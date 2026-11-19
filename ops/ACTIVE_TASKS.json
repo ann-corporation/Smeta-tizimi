@@ -33,6 +33,13 @@
       "note": "LANE-1 PR-6 channel parity, ACK in Obsidian. Reuse Android-free encrypted outbox in shared; preserve existing F2/voice. No Android UI or server changes. | Released via claude/release-codex-20261201 (2026-12-01)."
     },
     {
+      "id": "JARVIS-M3-NAVIGATION-20261119", "title": "Shared registered navigation and verified page context",
+      "owner": "codex", "machine": "Anvar", "branch": "codex/jarvis-m3-navigation", "base_sha": "49eea03e",
+      "status": "active", "depends_on": [], "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md"], "production_write_allowed": false,
+      "owns": ["frontend/src/lib/jarvis/navigation.ts", "frontend/functions/_shared/jarvis/navigation.ts", "frontend/functions/_shared/jarvis/navigation.test.ts", "frontend/functions/_shared/jarvis/chat.ts", "frontend/src/api/t2-agent-ish.ts", "frontend/src/umumiy/ui/AiChat.tsx", "frontend/src/umumiy/ui/AiChat.conversations.test.tsx", "frontend/src/admin/sahifalar/F2TarixNative.tsx", "frontend/src/admin/sahifalar/F2TarixNative.bugalter.test.tsx"],
+      "note": "L0 LANE-1 PR-4. Existing registry, menu permission filter, verified actor/company/object F2 context. Server transport unchanged; merge at L0."
+    },
+    {
       "id": "JARVIS-M3-F2-WRITE-20261119",
       "title": "Jarvis F2 and fact tools through existing preview and confirmation",
       "owner": "codex",
