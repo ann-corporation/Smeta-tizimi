@@ -33,6 +33,13 @@
       "note": "LANE-1 PR-6 channel parity, ACK in Obsidian. Reuse Android-free encrypted outbox in shared; preserve existing F2/voice. No Android UI or server changes. | Released via claude/release-codex-20261201 (2026-12-01)."
     },
     {
+      "id": "JARVIS-M3-DISK-READ-20261119", "title": "Existing Disk read tools in shared Jarvis model loop",
+      "owner": "codex", "machine": "Anvar", "branch": "codex/jarvis-m3-disk-read", "base_sha": "49eea03e",
+      "status": "ready_for_review", "depends_on": [], "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md"], "production_write_allowed": false,
+      "owns": ["frontend/src/lib/jarvis/disk-tools.ts", "frontend/functions/_shared/jarvis/disk-tools.ts", "frontend/functions/_shared/jarvis/disk-tools.test.ts", "frontend/functions/_shared/jarvis/chat.ts", "frontend/functions/api/agent-ish.ts"],
+      "note": "PR-5 read portion, existing hujjat-buyruq endpoint only. L0 notified of missing signed/stable-idempotency write preview contract, endpoint owner untouched."
+    },
+    {
       "id": "JARVIS-M3-F2-WRITE-20261119",
       "title": "Jarvis F2 and fact tools through existing preview and confirmation",
       "owner": "codex",
