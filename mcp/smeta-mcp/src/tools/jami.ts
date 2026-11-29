@@ -7,7 +7,25 @@ import { z } from 'zod';
 import { qatorTozala, son } from '../format';
 import { tool } from '../tool';
 
-const yaxlit = (x: number) => Math.round(x * 100) / 100;
+type Summa = { ustamasiz: number | null; ustamali: number | null; qqs: number | null; qqs_bilan: number | null };
+type Jami = Summa & { aktlar: number };
+const bushJami = (): Jami => ({ aktlar: 0, ustamasiz: 0, ustamali: 0, qqs: 0, qqs_bilan: 0 });
+const yaxlit = (x: number | null) => x === null ? null : Math.round(x * 100) / 100;
+const pulUstunlari = ['ustamasiz', 'ustamali', 'qqs', 'qqs_bilan'] as const;
+
+function qoshibBor(jami: Jami, akt: Summa) {
+  jami.aktlar++;
+  for (const ustun of pulUstunlari) {
+    const oldingi = jami[ustun];
+    const summa = akt[ustun];
+    jami[ustun] = oldingi === null || summa === null ? null : oldingi + summa;
+  }
+}
+
+function summaYaxlit(summa: Summa): Summa {
+  return { ustamasiz: yaxlit(summa.ustamasiz), ustamali: yaxlit(summa.ustamali),
+    qqs: yaxlit(summa.qqs), qqs_bilan: yaxlit(summa.qqs_bilan) };
+}
 
 export const f2Jami = tool({
   nom: 'f2_jami',
@@ -23,6 +41,7 @@ export const f2Jami = tool({
   },
   yozadi: false,
   bajar: async (a, mu) => mu.oqish(async (m) => {
+    const limit = a.limit ?? 200;
     const aktlar = await m.query<Record<string, unknown>>(
       `select a.id, a.raqam, a.oy, a.holat, a.shartnoma_id, a.obyekt_id, o.nom as obyekt
          from public.t2_akt a join public.t2_obyekt o on o.id = a.obyekt_id
@@ -31,32 +50,33 @@ export const f2Jami = tool({
           and (case when $3::text is null then coalesce(a.holat, '') not in ('bekor', 'bekor_qilingan') else a.holat = $3 end)
           and ($4::bigint is null or a.shartnoma_id = $4)
         order by a.shartnoma_id nulls last, o.nom, a.id limit $5`,
-      [a.kompaniya_id, a.oy ?? null, a.holat ?? null, a.shartnoma_id ?? null, a.limit ?? 200]);
+      [a.kompaniya_id, a.oy ?? null, a.holat ?? null, a.shartnoma_id ?? null, limit + 1]);
     const qatorlar: Array<Record<string, unknown>> = [];
-    const shart = new Map<string, { aktlar: number; ustamasiz: number; ustamali: number; qqs: number; qqs_bilan: number }>();
-    const jami = { aktlar: 0, ustamasiz: 0, ustamali: 0, qqs: 0, qqs_bilan: 0 };
+    const shart = new Map<string, Jami>();
+    const jami = bushJami();
     const xatolar: string[] = [];
-    for (const r of aktlar.rows) {
-      let p: Record<string, unknown> | null = null;
-      try {
-        const j = (await m.query<{ j: { ok?: boolean; paket?: Record<string, unknown> } }>('select public.t2_akt_summa_paket_v1($1, $2) as j', [r.id, mu.aktorKerak()])).rows[0]?.j;
-        p = j?.ok ? (j.paket ?? null) : null;
-      } catch (e) { xatolar.push(`akt ${String(r.id)}: ${(e as Error).message.slice(0, 120)}`); }
-      const u = son(p?.ustamasiz) ?? 0; const us = son(p?.ustamali) ?? 0; const q = son(p?.qqs) ?? 0; const qb = son(p?.qqs_bilan) ?? 0;
-      qatorlar.push(qatorTozala({ ...r, ustamasiz: yaxlit(u), ustamali: yaxlit(us), qqs: yaxlit(q), qqs_bilan: yaxlit(qb), narxsiz_qator: p?.narxsiz_soni ?? null }));
+    const kesilgan = aktlar.rows.length > limit;
+    for (const r of aktlar.rows.slice(0, limit)) {
+      const j = (await m.query<{ j: { ok?: boolean; paket?: Record<string, unknown> } }>('select public.t2_akt_summa_paket_v1($1, $2) as j', [r.id, mu.aktorKerak()])).rows[0]?.j;
+      const p = j?.ok ? (j.paket ?? null) : null;
+      if (!p) xatolar.push(`akt ${String(r.id)}: summa paketi qaytmadi`);
+      const summa = { ustamasiz: son(p?.ustamasiz), ustamali: son(p?.ustamali), qqs: son(p?.qqs), qqs_bilan: son(p?.qqs_bilan) };
+      qatorlar.push(qatorTozala({ ...r, ...summaYaxlit(summa), narxsiz_qator: p?.narxsiz_soni ?? null }));
       const k = r.shartnoma_id == null ? 'shartnomasiz' : String(r.shartnoma_id);
-      const s = shart.get(k) ?? { aktlar: 0, ustamasiz: 0, ustamali: 0, qqs: 0, qqs_bilan: 0 };
-      s.aktlar++; s.ustamasiz += u; s.ustamali += us; s.qqs += q; s.qqs_bilan += qb; shart.set(k, s);
-      jami.aktlar++; jami.ustamasiz += u; jami.ustamali += us; jami.qqs += q; jami.qqs_bilan += qb;
+      const guruh = shart.get(k) ?? bushJami();
+      qoshibBor(guruh, summa);
+      shart.set(k, guruh);
+      qoshibBor(jami, summa);
     }
-    const yx = (o: typeof jami) => ({ aktlar: o.aktlar, ustamasiz: yaxlit(o.ustamasiz), ustamali: yaxlit(o.ustamali), qqs: yaxlit(o.qqs), qqs_bilan: yaxlit(o.qqs_bilan) });
     return {
       filtr: { kompaniya_id: a.kompaniya_id, oy: a.oy ?? null, holat: a.holat ?? 'bekordan tashqari', shartnoma_id: a.shartnoma_id ?? null },
-      jami: yx(jami),
-      shartnoma_boyicha: Object.fromEntries([...shart].map(([k, v]) => [k, yx(v)])),
+      jami: { ...jami, ...summaYaxlit(jami) },
+      shartnoma_boyicha: Object.fromEntries([...shart].map(([k, v]) => [k, { ...v, ...summaYaxlit(v) }])),
       aktlar: qatorlar,
+      toliq: !kesilgan && pulUstunlari.every((ustun) => jami[ustun] !== null),
+      kesilgan,
       ...(xatolar.length ? { xatolar } : {}),
-      izoh: 'Pul: ustamasiz va ustamali — QQS siz; qqs_bilan — ustamali + QQS. Foydalanuvchiga avval QQS bilan, keyin ustamali (QQS siz) ko\'rsating.',
+      izoh: 'Pul: ustamasiz va ustamali — QQS siz; qqs_bilan — ustamali + QQS. Null — summa noma’lum. Kesilgan bo‘lsa, jami faqat qaytgan aktlarga tegishli.',
     };
   }),
 });

@@ -3,10 +3,37 @@ import { describe, expect, it } from 'vitest';
 import { hajmOshganmi, mumkinBor, qoldiqIshorali, yukJami, type MavjudAktQator, type MumkinQator } from '../src/ish-oqimi';
 import { avlodlar, bolimXarita, birlikNorm, f2CertYuki, f2YangilaYuki, moslash, narxTanla, qoldiqHolati, tarixTahlil } from '../src/pto';
 import { f2QoralamaTahrir } from '../src/tools/ish-oqimi';
+import { f2Jami } from '../src/tools/jami';
 import { TOOLLAR } from '../src/server';
 import { toolChaqir } from '../src/tool';
 import { aktBekor, f2QoralamaYangila, f2Yarat, ishOchir, ostatka, zamenaQosh } from '../src/tools/pto';
 import { mockMuhit } from './mock';
+
+describe('f2_jami — portfel yaxlitligi', () => {
+  const lot = [{ id: 1, shartnoma_id: 26 }, { id: 2, shartnoma_id: 26 }, { id: 3, shartnoma_id: 31 }];
+  const summalar = (n: number | null) => ({ ustamasiz: n, ustamali: n, qqs: n === null ? null : 0, qqs_bilan: n });
+  it('manfiy va nolni saqlaydi, noma’lum summa faqat tegishli jamiga o‘tadi', async () => {
+    const { mu } = mockMuhit((sql, p) => {
+      if (sql.includes('from public.t2_akt a')) return lot;
+      if (sql.includes('t2_akt_summa_paket_v1')) return [{ j: { ok: true, paket: summalar(p[0] === 1 ? -20.12 : p[0] === 2 ? 0 : null) } }];
+    });
+    const r = JSON.parse((await toolChaqir(f2Jami, mu, { kompaniya_id: 1 })).content[0].text);
+    expect(r).toMatchObject({
+      toliq: false, kesilgan: false, jami: { aktlar: 3, qqs_bilan: null },
+      shartnoma_boyicha: { 26: { qqs_bilan: -20.12 }, 31: { qqs_bilan: null } },
+      aktlar: [{ id: 1, qqs_bilan: -20.12 }, { id: 2, qqs_bilan: 0 }, { id: 3, qqs_bilan: null }],
+    });
+  });
+  it('limitni sezadi va qaytmagan paket uchun nol bermaydi', async () => {
+    const { mu, h } = mockMuhit((sql) => {
+      if (sql.includes('from public.t2_akt a')) return lot.slice(0, 2);
+      if (sql.includes('t2_akt_summa_paket_v1')) return [{ j: { ok: false } }];
+    });
+    const r = JSON.parse((await toolChaqir(f2Jami, mu, { kompaniya_id: 1, limit: 1 })).content[0].text);
+    expect(r).toMatchObject({ toliq: false, kesilgan: true, jami: { aktlar: 1, qqs_bilan: null }, xatolar: [expect.stringContaining('akt 1')] });
+    expect(h.sorovlar.filter((s) => s.sql.includes('t2_akt_summa_paket_v1'))).toHaveLength(1);
+  });
+});
 
 const M = (x: Partial<MumkinQator> & { qator_id: number; tur: string; mumkin: number }): MumkinQator =>
   ({ ota_id: null, kod: null, nom: `q${x.qator_id}`, birlik: 'm3', kat: null, smeta_narx: null, ...x });
