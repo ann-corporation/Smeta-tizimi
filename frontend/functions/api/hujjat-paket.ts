@@ -150,10 +150,14 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   }
 
   const chiqish: PaketChiqish = b.chiqish === 'excel' ? 'excel' : 'zip';
+  const topilgan = new Set(r.map((n) => n.kalit));
+  const topilmagan = [...tanlov].filter((k) => !topilgan.has(k));
+  if (topilmagan.length) return json({ ok: false, code: 'PAKET_TOLIQ_EMAS', topilmagan: topilmagan.slice(0, 50) }, 409);
   const sarlavha = typeof b.sarlavha === 'string' && b.sarlavha.trim() ? b.sarlavha.trim().slice(0, 120) : 'HUJJATLAR PAKETI';
   let natija;
   try { natija = await paketYigServer(r.filter((n) => tanlov.has(n.kalit)), sarlavha, chiqish, yetkazuvchi(ctx, kid)); }
   catch (e) { return json({ ok: false, code: 'YIGISH_XATO', xato: e instanceof Error ? e.message.slice(0, 200) : 'xato' }, 502); }
+  if (natija?.xatolar.length) return json({ ok: false, code: 'PAKET_TOLIQ_EMAS', xatolar: natija.xatolar.slice(0, 50), holatlar: natija.holatlar.slice(0, 300) }, 409);
   if (!natija || !natija.soni) return json({ ok: false, code: 'HUJJAT_YOQ', xatolar: natija?.xatolar ?? [], holatlar: natija?.holatlar?.slice(0, 300) ?? [] }, 422);
 
   const xatolar = natija.xatolar.slice(0, 50);

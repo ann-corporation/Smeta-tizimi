@@ -106,7 +106,10 @@ export async function yuklaGet(req: Request, env: Env): Promise<Response> {
     const ich: Record<string, Uint8Array> = {};
     for (const f of y.fayllar) {
       const o = await env.SNAPSHOT_R2.get(f.kalit);
-      if (o) ich[f.nom] = new Uint8Array(await o.arrayBuffer());
+      if (!o) return new Response('Paket to‘liq emas. Yangi havola so‘rang.', { status: 409, headers: { 'Cache-Control': 'no-store' } });
+      const bytes = new Uint8Array(await o.arrayBuffer());
+      if (!bytes.byteLength) return new Response('Paket fayli bo‘sh. Yangi havola so‘rang.', { status: 409, headers: { 'Cache-Control': 'no-store' } });
+      ich[f.nom] = bytes;
     }
     if (!Object.keys(ich).length) return new Response('Fayllar topilmadi.', { status: 404 });
     tana = zipSync(ich, { level: 0 }); mime = 'application/zip';

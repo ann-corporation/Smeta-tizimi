@@ -41,6 +41,12 @@ describe('/api/hujjat-paket orkestratori', () => {
     const r = await paketYigServer([N()], 'P', 'zip', yx);
     expect(r.soni).toBe(0); expect(r.xatolar.length).toBe(1);
   });
+  it('bitta faylning versiyasi tekshirilmasa chala ZIP chiqmaydi', async () => {
+    const r = await paketYigServer([N(), N({ kalit: 'f3:2', tur: 'forma3', sarlavha: 'F-3', fayl_id: 32, versiya: null })], 'P', 'zip', yet());
+    expect(r.soni).toBe(0);
+    expect(r.bytes.byteLength).toBe(0);
+    expect(r.holatlar).toEqual(expect.arrayContaining([expect.objectContaining({ kalit: 'f3:2', natija: 'eskirgan' })]));
+  });
   it('baho: yasaladigan hujjat token, to\'langan/Diskdagi (F-2 dan boshqa) bepul; narx yo\'q - null; hech narsa yechilmaydi', () => {
     const q = [N({ kalit: 'a', fayl_id: null, yasash: true }), N({ kalit: 'b', tolangan: true }), N({ kalit: 'm', tur: 'm29', fayl_id: 5 })];
     const narx = (k: number) => k;

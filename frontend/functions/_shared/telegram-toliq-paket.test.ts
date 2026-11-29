@@ -51,12 +51,13 @@ describe('bot hujjat paketi', () => {
     expect(Object.keys(z)).toContain(TARKIB_FAYL_NOMI);
     expect(strFromU8(z[TARKIB_FAYL_NOMI])).toContain('F-2');
   });
-  it('bitta hujjat olinmasa paket to\'xtamaydi (xato soni); hammasi yo\'q - bosh', async () => {
+  it('bitta hujjat olinmasa chala paketni yubormaydi', async () => {
     const y = yet({ diskdan: vi.fn(async (n) => { if (n.kalit === 'f2:2') throw new Error('x'); return { bytes: new Uint8Array([1]), faylNomi: 'a.xlsx' }; }) });
     const yubor = vi.fn(async () => true);
-    expect(await paketBajar([N(), N({ kalit: 'f2:2', akt_id: 2, fayl_id: 12 })], 'P', { yet: y, yubor })).toMatchObject({ holat: 'yuborildi', soni: 1, xato: 1 });
+    expect(await paketBajar([N(), N({ kalit: 'f2:2', akt_id: 2, fayl_id: 12 })], 'P', { yet: y, yubor })).toMatchObject({ holat: 'toliq_emas', soni: 1, xato: 1 });
     const bosh = yet({ diskdan: vi.fn(async () => { throw new Error('x'); }) });
-    expect((await paketBajar([N()], 'P', { yet: bosh, yubor })).holat).toBe('bosh');
+    expect((await paketBajar([N()], 'P', { yet: bosh, yubor })).holat).toBe('toliq_emas');
+    expect(yubor).not.toHaveBeenCalled();
   });
   it('Telegram chegarasi: katta ZIP yuborilmaydi (katta), yuborish xatosi - yuborilmadi; chegaradan oshgan reja yasalmaydi', async () => {
     expect(PAKET_TG_CHEGARA).toBeLessThanOrEqual(50 * 1024 * 1024);

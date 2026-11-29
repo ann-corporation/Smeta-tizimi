@@ -66,11 +66,12 @@ export async function paketYigish(reja: Pick<PaketReja, 'diskdan' | 'yasash'>, d
   const belgi = (n: Nomzod) => `${n.sarlavha}${n.obyekt_nom ? ` - ${n.obyekt_nom}` : ''}${n.oy ? ` ${n.oy}` : ''}`;
   const xatoIsh = (n: Nomzod, sabab: string, natija: 'xato' | 'eskirgan' = 'xato'): Ish => ({ xato: `${belgi(n)}: ${sabab}`, holat: { kalit: n.kalit, tur: n.tur, sarlavha: n.sarlavha, obyekt_id: n.obyekt_id, obyekt_nom: n.obyekt_nom, oy: n.oy, natija, sabab } });
   const ish = (manba: 'disk' | 'yasaldi', f: Yetkazuvchi['diskdan']) => async (n: Nomzod): Promise<Ish> => {
-    if (manba === 'disk' && diskVersiyasiEskirgan(n)) { bos(); return xatoIsh(n, t('Eski versiya'), 'eskirgan'); }
+    if (manba === 'disk' && (n.versiya == null || diskVersiyasiEskirgan(n))) { bos(); return xatoIsh(n, t('Eski versiya'), 'eskirgan'); }
     if (manba === 'yasaldi' && toxtatildi) { bos(); return xatoIsh(n, toxtatildi); }
     for (let urinish = 0; ; urinish++) {
       try {
         const r = await f(n);
+        if (!r.bytes.byteLength) throw new Error(t('Fayl bo‘sh'));
         bos();
         return { fayl: { n, bytes: r.bytes, faylNomi: kengaytmaBilan(r.faylNomi, r.bytes, r.mime, n.sarlavha), manba: r.manba ?? manba } };
       }
