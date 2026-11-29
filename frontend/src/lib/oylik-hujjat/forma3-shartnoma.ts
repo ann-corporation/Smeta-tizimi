@@ -6,12 +6,13 @@
  */
 import { sbT2F2TafsilotOl } from '../../api/t2-narx';
 import type { SvodYaxlit } from '../svod-yaxlit';
-import { ozgarishRoyxatOl } from '../../api/t2-document-control';
+import { forma3ShartnomaSmetaOl, ozgarishRoyxatOl } from '../../api/t2-document-control';
 import { aktlarBahosiOl } from './akt-baho';
 import { f3CertifiedHajm, f3CertifiedSources } from '../pto-document-lineage/f3-sources';
 import { f3AktlarniFiltrla, type Forma3ShartnomaObyekt } from '../forma3-export';
 import type { NakrutkaKoeffitsientlar } from '../../api/t2-nakrutka';
 import { nakopitelniyUstamaOl, nakopitelniyUstamaTayyorEmas, nakopitelniyYukla } from './nakopitelniy';
+import { summaPaket } from '../summa-paket';
 
 export type Forma3ShartnomaYuklash =
   | { ok: true; obyektlar: Forma3ShartnomaObyekt[] }
@@ -23,14 +24,26 @@ export type Forma3ShartnomaYuklash =
  */
 export async function forma3ShartnomaManbalari(p: {
   kompaniyaId: number;
+  shartnomaId?: number;
   obyektlar: ReadonlyArray<{ id: number; nom: string }>;
   oy: string;
   tanlangan: ReadonlySet<number>;
   onProgress?: (bajarildi: number, jami: number, nom: string) => void;
 }): Promise<Forma3ShartnomaYuklash> {
+  let smeta: Record<string, unknown> | null = null;
+  if (p.shartnomaId != null) {
+    try {
+      const r = await forma3ShartnomaSmetaOl(p.shartnomaId);
+      if (!r.obyektlar || typeof r.obyektlar !== 'object' || Array.isArray(r.obyektlar)) throw new Error('FORMA3_SMETA_YADRO_YOQ');
+      smeta = r.obyektlar;
+    }
+    catch { return { ok: false, xato: 'Amaldagi smeta summalari hisoblash yadrosidan o‘qilmadi.' }; }
+  }
   const out: Forma3ShartnomaObyekt[] = [];
   let i = 0;
   for (const ob of p.obyektlar) {
+    const yadro = smeta ? summaPaket(smeta[ob.id]) : null;
+    if (smeta && !yadro) return { ok: false, xato: `${ob.nom}: amaldagi smeta qiymati tasdiqlanmadi.` };
     p.onProgress?.(i, p.obyektlar.length, ob.nom);
     i++;
     const y = await nakopitelniyYukla(ob.id, `${p.oy}-01`);
@@ -73,6 +86,7 @@ export async function forma3ShartnomaManbalari(p: {
     out.push({
       obyekt_id: ob.id, obyektNom: ob.nom, manba,
       nakrutka: ustama.koeffitsientlar as Partial<NakrutkaKoeffitsientlar> | null, nkManba: ustama.javob?.nk_manba ?? null, podval: ustama.podval,
+      ...(yadro ? { smetaYadro: { pryamye: yadro.ustamasiz, itogo4: yadro.ustamali, qqs: yadro.qqs, vsego: yadro.qqs_bilan } } : {}),
       ozgarishlar, davrAktlari, aktlarJami,
     });
   }

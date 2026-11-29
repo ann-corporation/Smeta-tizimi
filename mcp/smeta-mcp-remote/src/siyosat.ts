@@ -13,7 +13,7 @@ import { toolChaqir, type ToolJavob, type ToolTarif } from '../../smeta-mcp/src/
 import { argYashir } from '../../smeta-mcp/src/maxfiy';
 import { bajarilmadi, f2Holat, f2QoralamaTahrir, f2QoralamaYarat, faktYoz, narxTuzat, podvalTahrir, qoshimchaIsh, yoyilma } from '../../smeta-mcp/src/tools/ish-oqimi';
 import { f2, f2Royxat, obyektHolat, obyektlar, pereraschet, qator, qatorQidir } from '../../smeta-mcp/src/tools/obyekt';
-import { aktBekor, f2QoralamaYangila, f2Yarat, faktJurnal, forma3, ishOchir, nakopitelniy, normativQidir, ostatka, shartnomaMoslash, slichitelniy, zamenaQosh } from '../../smeta-mcp/src/tools/pto';
+import { aktBekor, f2QoralamaYangila, f2Yarat, faktJurnal, forma3, forma3QaytaHisobla, ishOchir, nakopitelniy, normativQidir, ostatka, shartnomaMoslash, slichitelniy, zamenaQosh } from '../../smeta-mcp/src/tools/pto';
 import { snapshotFarq, snapshotOl, snapshotQaytar, snapshotRoyxat } from '../../smeta-mcp/src/tools/snapshot';
 import { f2Jami } from '../../smeta-mcp/src/tools/jami';
 import { minusFakt } from '../../smeta-mcp/src/tools/minus-fakt';
@@ -24,7 +24,7 @@ import { oqishMumkin, yozishMumkin, type Vakolat } from './vakolat';
 
 export const OQISH: ToolTarif[] = [obyektlar, obyektHolat, qator, qatorQidir, f2Royxat, f2, pereraschet, nakopitelniy, ostatka, faktJurnal, normativQidir, shartnomaMoslash, slichitelniy, yoyilma, snapshotRoyxat, snapshotFarq, f2Jami, transportTekshir];
 export const YOZISH: ToolTarif[] = [faktYoz, f2QoralamaYarat, f2QoralamaTahrir, f2QoralamaYangila, f2Holat, f2Yarat, zamenaQosh, ishOchir, aktBekor, forma3, bajarilmadi, qoshimchaIsh, narxTuzat, podvalTahrir, snapshotOl, snapshotQaytar,
-  faktQamrov, minusFakt, transportBelgila, transportYoy];
+  faktQamrov, minusFakt, transportBelgila, transportYoy, forma3QaytaHisobla];
 export const MASOFAVIY_TOOLLAR: ToolTarif[] = [...OQISH, ...YOZISH];
 
 /** Hech qachon masofadan ochilmaydigan toollar (test bilan qo'riqlanadi). */

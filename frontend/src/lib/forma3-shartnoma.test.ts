@@ -52,6 +52,17 @@ function ikkiObyekt(): Forma3ShartnomaObyekt[] {
 }
 
 describe('Forma 3 shartnoma — obyektlar bo‘yicha yig‘ish', () => {
+  it('G ustunini amaldagi server smetasidan oladi, F-2 bajarilishi va shartnoma bazasi alohida', () => {
+    const obs = ikkiObyekt();
+    const eski = f3ShartnomaYigish(obs, '2026-03');
+    obs[0].smetaYadro = { pryamye: 131.02, itogo4: 150.23, qqs: 18.03, vsego: 168.26 };
+    obs[1].smetaYadro = { pryamye: 90, itogo4: 100, qqs: 12, vsego: 112 };
+    const y = f3ShartnomaYigish(obs, '2026-03');
+    expect(y.jami.G).toEqual({ pryamye: 221.02, itogo4: 250.23, qqs: 30.03, vsego: 280.26 });
+    expect(y.jami.J).toEqual(eski.jami.J);
+    const h = forma3ShartnomaHujjat(obs, { davr: '2026-03', shartnomaRaqam: 'Test', shartnomaSumma: 500 });
+    expect(h.diqqat.some((d) => d.sabab.includes('стоимости договора'))).toBe(true);
+  });
   it('har obyekt O‘Z kf i bilan: obyekt summasi yagona obyekt-rejim F3 bilan teng, jami — yig‘indi', () => {
     const obs = ikkiObyekt();
     const y = f3ShartnomaYigish(obs, '2026-03');

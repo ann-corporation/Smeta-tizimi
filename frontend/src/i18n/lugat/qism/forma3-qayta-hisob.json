@@ -1,0 +1,7 @@
+{
+  "Forma 3 qayta hisoblanmoqda…": { "ru": "Пересчёт Формы 3…", "en": "Recalculating Form 3…" },
+  "Forma 3 ni qayta hisoblash": { "ru": "Пересчитать Форму 3", "en": "Recalculate Form 3" },
+  "{n} ta F‑2. Ustamasiz {a} → {b}. Ustamali {c}. QQS {d}. QQS bilan {e}.": { "ru": "Актов Ф-2: {n}. Без накруток {a} → {b}. С накрутками {c}. НДС {d}. С НДС {e}.", "en": "{n} Form 2 certificates. Direct costs {a} → {b}. With markups {c}. VAT {d}. With VAT {e}." },
+  "Forma 3 qoralamasi qayta hisoblandi": { "ru": "Черновик Формы 3 пересчитан", "en": "The Form 3 draft was recalculated" },
+  "Forma 3 ni qayta hisoblab bo‘lmadi": { "ru": "Не удалось пересчитать Форму 3", "en": "Unable to recalculate Form 3" }
+}

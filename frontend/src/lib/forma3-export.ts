@@ -1316,6 +1316,8 @@ export function forma3Hujjat(m: Forma3Manba, o: Forma3ExportOptions): Forma3Nati
 export interface Forma3ShartnomaObyekt {
   obyekt_id: number;
   obyektNom: string;
+  /** Amaldagi smeta (G), serverning yagona hisob yadrosidan. Shartnoma qiymati alohida. */
+  smetaYadro?: F3ShartnomaSumma;
   /** Faqat shu obyekt: nakopitelniy qatorlari + tasdiqlangan F2 oylik summalari (f2Oylik da akt_id bo'lsa — aktlar filtri ishlaydi). */
   manba: Forma3Manba;
   /** Shu obyektning O'Z nakrutka foizlari / meros izohi / maxsus podvali / НДС stavkasi. */
@@ -1420,6 +1422,7 @@ export function f3ShartnomaYigish(obyektlar: ReadonlyArray<Forma3ShartnomaObyekt
       const k = u.kaskad[c];
       ustun[c] = nkYoq ? { pryamye: k.pryamye, itogo4: null, qqs: null, vsego: null } : { pryamye: k.pryamye, itogo4: k.itogo4, qqs: k.qqs, vsego: k.vsego };
     }
+    if (ob.smetaYadro) ustun.G = ob.smetaYadro;
     const aktlar = ob.davrAktlari ?? [];
     /** Aktlar yig'indisi (har akt O'Z podvali bilan): noma'lum akt — butun summa null (NULL ≠ 0). */
     const aktYigindi = (list: ReadonlyArray<F3DavrAkt>): F3ShartnomaSumma => {
