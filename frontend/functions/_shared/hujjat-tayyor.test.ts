@@ -2,13 +2,32 @@ import { describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({ reestr: vi.fn() }));
 vi.mock('../../src/api/supabase', () => ({ sbT2AktReestrOl: m.reestr }));
-import { f2DiskdanTayyor, type TayyorOlDeps } from './hujjat-tayyor';
+import { f2DiskdanTayyor, f2DiskdanTezOl, type TayyorOlDeps } from './hujjat-tayyor';
 import { f2HujjatKaliti } from '../../src/api/f2-hujjat-kontekst';
 
 const akt = { id: 100, raqam: '3', oy: '2031-03', holat: 'tasdiqlangan', obyekt: 'Obyekt', kompaniya_id: 17 };
 const deps = (tayyor: Record<string, unknown>, bytes: Uint8Array | null = new Uint8Array([1, 2, 3])): TayyorOlDeps => ({
   rpc: vi.fn(async (nom: string) => nom === 't2_hujjat_tayyor_ol_v1' ? { httpOk: true, body: { ok: true, ...tayyor } } : { httpOk: true, body: { ok: true, kalit: 'r2/k', nom: 'F-2_3.xlsx' } }),
   r2Bayt: vi.fn(async () => bytes),
+});
+
+describe('f2DiskdanTezOl (ishlovchi navbatisiz)', () => {
+  const p = { actorId: 9, kompaniyaId: 17, obyektId: 5, aktId: 100 };
+  it('aniq akt va versiya bitta RPC dan keladi', async () => {
+    m.reestr.mockClear();
+    const rpc = vi.fn(async () => ({ httpOk: true, body: { ok: true, topildi: true, kalit: 'r2/k', versiya: 3, akt } }));
+    const d = { rpc, r2Bayt: vi.fn(async () => new Uint8Array([2, 3])) };
+    expect(await f2DiskdanTezOl(d, p)).toMatchObject({ diskVersiya: 3, obyektId: 5, arxivla: false, xesh: f2HujjatKaliti(5, '2031-03', '3') });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('t2_hujjat_tayyor_ol_v2', { p_actor: 9, p_kompaniya: 17, p_obyekt: 5, p_akt_id: 100 });
+    expect(m.reestr).not.toHaveBeenCalled();
+  });
+  it('ruxsat rad etilsa yoki baza ishlamasa R2 ga o‘tmaydi', async () => {
+    const rpc = vi.fn().mockResolvedValueOnce({ httpOk: false, body: { code: '42501' } }).mockRejectedValueOnce(new Error('timeout'));
+    const d = { rpc, r2Bayt: vi.fn() };
+    await expect(f2DiskdanTezOl(d, p)).rejects.toMatchObject({ status: 403 });
+    await expect(f2DiskdanTezOl(d, p)).rejects.toMatchObject({ status: 503 });
+    expect(d.r2Bayt).not.toHaveBeenCalled();
+  });
 });
 
 describe('f2DiskdanTayyor (Disk tayyor versiya, token yo‘q)', () => {

@@ -22,7 +22,7 @@ export type NavbatKalit = Pick<NavbatQator, 'tur' | 'manba_id'>;
 export type TugatNatija = 'ok' | 'otkazildi' | 'xato';
 
 export type YangilaDeps = {
-  ol: () => Promise<NavbatQator | null>;
+  ol: () => Promise<NavbatQator | 'band' | null>;
   tugat: (q: NavbatQator, natija: TugatNatija, xato: string | null, versiya: number | null) => Promise<void>;
   /** F-2 ni yasaydi (token YECHILMAYDI). Rad tashlashi mumkin. */
   yasaF2: (q: NavbatQator) => Promise<F2Tayyor>;
@@ -34,7 +34,7 @@ export type YangilaDeps = {
   yoz: (q: NavbatQator, t: F2Tayyor) => Promise<DiskArxivNatija>;
   hozir?: () => number;
 };
-export type IshlaNatija = { korildi: number; yangilandi: number; otkazildi: number; xato: number; xatolar: string[] };
+export type IshlaNatija = { korildi: number; yangilandi: number; otkazildi: number; xato: number; xatolar: string[]; band?: true };
 
 const qisqa = (e: unknown): string => (e instanceof Error ? e.message : String(e)).slice(0, 200);
 type QatorNatija = [natija: TugatNatija, xato: string | null, versiya: number | null];
@@ -46,6 +46,7 @@ export async function navbatniIshla(d: YangilaDeps, o: { limit?: number; byudjet
   const n: IshlaNatija = { korildi: 0, yangilandi: 0, otkazildi: 0, xato: 0, xatolar: [] };
   while (n.korildi < (o.limit ?? 5) && hozir() < tugash) {
     const q = await d.ol();
+    if (q === 'band') { n.band = true; break; }
     if (!q) break;
     n.korildi++;
     const [natija, sabab, versiya] = await hujjatniIshla(d, q).catch((e): QatorNatija => {
@@ -92,6 +93,7 @@ export function haqiqiyDeps(ctx: Ctx, o: { kompaniyaId?: number; turlar?: readon
     async ol() {
       const r = await hmRpc(env, 't2_hujjat_yangila_ol_v3', { p_kompaniya: o.kompaniyaId ?? null, p_turlar: o.turlar ?? null, p_tanlov: o.tanlov ?? null });
       if (!r.httpOk || r.body?.ok !== true || !('qator' in r.body)) throw new Error(`NAVBAT_OQILMADI: ${r.body?.code ?? 'RPC_XATO'}`);
+      if (r.body.band === true) return 'band';
       return r.body.qator as NavbatQator | null;
     },
     async tugat(q, natija, xato, versiya) {

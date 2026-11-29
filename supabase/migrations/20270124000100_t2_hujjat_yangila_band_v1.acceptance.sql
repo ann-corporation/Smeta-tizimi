@@ -59,6 +59,15 @@ begin
   if not exists (select 1 from public.t2_hujjat_yangila_navbat where id = v_id and holat = 'xato' and oxirgi_xato = 'FON_UZILDI') then
     raise exception 'FAIL: uzilgan ish xatosi saqlanmadi';
   end if;
-  raise notice 'OK: navbat tanlovi, kompaniya, eskirgan band, versiya, yangi tahrir va retry';
+
+  insert into public.t2_hujjat_yangila_navbat(kompaniya_id, tur, manba_id, holat, boshlandi, keyingi_vaqt)
+  values (v_komp, 'f2', -701240016, 'ishlanmoqda', clock_timestamp(), now()),
+         (v_komp, 'f2', -701240017, 'ishlanmoqda', clock_timestamp(), now()),
+         (v_komp, 'f2', -701240018, 'kutmoqda', null, now());
+  v_q := public.t2_hujjat_yangila_ol_v3(v_komp);
+  if v_q->>'band' is distinct from 'true' or v_q->'qator' <> 'null'::jsonb then
+    raise exception 'FAIL: kompaniya quvvati to''lganida ish band qilindi';
+  end if;
+  raise notice 'OK: navbat tanlovi, kompaniya quvvati, eskirgan band, versiya, yangi tahrir va retry';
 end $test$;
 rollback;

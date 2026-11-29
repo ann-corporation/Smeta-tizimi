@@ -11,17 +11,33 @@ create or replace function public.t2_hujjat_yangila_ol_v3(
   p_kompaniya bigint default null, p_turlar text[] default null, p_tanlov jsonb default null
 ) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $fn$
-declare v_qator jsonb;
+declare
+  v_qator jsonb;
+  v_band_soni integer;
+  v_band_kompaniyalar bigint[];
+  v_band_muddati timestamptz := now() - interval '15 minutes';
 begin
   if p_tanlov is not null and
      (p_kompaniya is null or jsonb_typeof(p_tanlov) is distinct from 'array') then
     return jsonb_build_object('ok', false, 'code', 'TANLOV_NOTOGRI');
   end if;
 
+  -- Qisqa tranzaksiya qulfi: parallel ishlovchilar bir xil bo'sh quvvatni hisoblamaydi.
+  if not pg_try_advisory_xact_lock(hashtextextended('t2_hujjat_yangila_ol_v3', 0)) then
+    return jsonb_build_object('ok', true, 'qator', null, 'band', true);
+  end if;
+  select coalesce(sum(k.soni), 0), coalesce(array_agg(k.kompaniya_id) filter (where k.soni >= 2), '{}')
+    into v_band_soni, v_band_kompaniyalar
+    from (select kompaniya_id, count(*) as soni from public.t2_hujjat_yangila_navbat
+           where holat = 'ishlanmoqda' and boshlandi >= v_band_muddati group by kompaniya_id) k;
+  if v_band_soni >= 8 or p_kompaniya = any(v_band_kompaniyalar) then
+    return jsonb_build_object('ok', true, 'qator', null, 'band', true);
+  end if;
+
   -- Har chaqiruvga cheklangan tiklash. Boshqa ishlovchi band qilgan satr kutilmaydi.
   with eskilar as (
     select n.id from public.t2_hujjat_yangila_navbat n
-     where n.holat = 'ishlanmoqda' and (n.boshlandi is null or n.boshlandi < now() - interval '15 minutes')
+     where n.holat = 'ishlanmoqda' and (n.boshlandi is null or n.boshlandi < v_band_muddati)
        and (p_kompaniya is null or n.kompaniya_id = p_kompaniya)
        and (p_turlar is null or n.tur = any(p_turlar))
        and (p_tanlov is null or p_tanlov @> jsonb_build_array(jsonb_build_object('tur', n.tur, 'manba_id', n.manba_id)))
@@ -42,6 +58,7 @@ begin
          or (n.holat = 'xato' and n.oxirgi_xato = 'VAQT_BUDJETI'))
        and n.tur <> '_backfill'
        and (p_kompaniya is null or n.kompaniya_id = p_kompaniya)
+       and n.kompaniya_id <> all(v_band_kompaniyalar)
        and (p_turlar is null or n.tur = any(p_turlar))
        and (p_tanlov is null or p_tanlov @> jsonb_build_array(jsonb_build_object('tur', n.tur, 'manba_id', n.manba_id)))
      order by n.keyingi_vaqt, n.id limit 1 for update skip locked
@@ -56,7 +73,7 @@ begin
   )
   select to_jsonb(band) || jsonb_build_object('aktor_id', public._t2_hujjat_yangila_aktor_v1(band.kompaniya_id))
     into v_qator from band;
-  return jsonb_build_object('ok', true, 'qator', v_qator);
+  return jsonb_build_object('ok', true, 'qator', v_qator, 'band', v_qator is null and v_band_soni > 0);
 end $fn$;
 
 create or replace function public.t2_hujjat_yangila_tugat_v2(
@@ -121,9 +138,39 @@ begin
   return jsonb_build_object('ok', true, 'qoshildi', v_qoshildi, 'davomi_bor', v_tanlandi = v_limit);
 end $fn$;
 
+-- Tayyor F-2 yo'li: reestr/hisobni ochmaydi. Akt va Disk ruxsatlari o'z RPC larida tekshiriladi.
+create or replace function public.t2_hujjat_tayyor_ol_v2(p_actor bigint, p_kompaniya bigint, p_obyekt bigint, p_akt_id bigint)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $fn$
+declare
+  v_fayl jsonb;
+  v_yukla jsonb;
+  v_akt record;
+begin
+  select a.id, a.raqam, a.oy, o.nom as obyekt into v_akt
+    from public.t2_akt a join public.t2_obyekt o on o.id = a.obyekt_id and o.kompaniya_id = a.kompaniya_id
+    where a.id = p_akt_id and a.tur = 'f2' and a.kompaniya_id = p_kompaniya and a.obyekt_id = p_obyekt
+      and a.holat <> 'bekor' and coalesce(a.raqam, '') !~* '(taxminiy|prorab)';
+  if not found then return jsonb_build_object('ok', true, 'topildi', false); end if;
+
+  perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya, p_actor);
+  perform public.t2_require_permission_v2(p_kompaniya, p_actor, 'f2.read');
+  v_fayl := public.t2_hujjat_tayyor_ol_v1(p_actor, p_kompaniya, p_akt_id);
+  if v_fayl->>'ok' is distinct from 'true' then return v_fayl; end if;
+  if v_fayl->>'fayl_id' is null or v_fayl->>'versiya' is null or v_fayl->>'eskirgan' = 'true'
+     or v_fayl->>'navbat_holat' in ('kutmoqda', 'ishlanmoqda', 'xato', 'otkazildi', 'tekshirilmadi') then
+    return jsonb_build_object('ok', true, 'topildi', false);
+  end if;
+
+  v_yukla := public.t2_hm_yuklab_v1(p_actor, (v_fayl->>'fayl_id')::bigint, (v_fayl->>'versiya')::integer);
+  if v_yukla->>'ok' is distinct from 'true' then return v_yukla; end if;
+  return v_yukla || jsonb_build_object('topildi', true, 'akt', to_jsonb(v_akt), 'versiya', v_fayl->'versiya', 'yangilandi', v_fayl->'yangilandi');
+end $fn$;
+
 revoke all on function public.t2_hujjat_yangila_ol_v3(bigint, text[], jsonb) from public, anon, authenticated;
 revoke all on function public.t2_hujjat_yangila_tugat_v2(bigint, timestamptz, text, text, integer) from public, anon, authenticated;
 revoke all on function public.t2_hujjat_yangila_backfill_v2(integer, integer) from public, anon, authenticated;
+revoke all on function public.t2_hujjat_tayyor_ol_v2(bigint, bigint, bigint, bigint) from public, anon, authenticated;
 grant execute on function public.t2_hujjat_yangila_ol_v3(bigint, text[], jsonb) to service_role;
 grant execute on function public.t2_hujjat_yangila_tugat_v2(bigint, timestamptz, text, text, integer) to service_role;
 grant execute on function public.t2_hujjat_yangila_backfill_v2(integer, integer) to service_role;
+grant execute on function public.t2_hujjat_tayyor_ol_v2(bigint, bigint, bigint, bigint) to service_role;

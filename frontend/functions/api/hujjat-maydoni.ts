@@ -11,6 +11,7 @@ import { hmQidirYuqori, hmRpc, rpcOk, rpcXato, sessiyaAktor, type HmEnv } from '
 import { r2Ochir, sha256Hex } from '../_shared/r2-saqlash';
 import { yetimAi, yetimKochir, yetimRoyxat } from '../_shared/disk-yetim';
 import { haqiqiyDeps, navbatniIshla } from '../_shared/hujjat-yangila';
+import { fondaYangila } from '../_shared/hujjat-fon';
 import { eskirganBelgila, navbatSorovlari } from '../../src/lib/hujjat-paket/eskirgan';
 
 const num = (v: unknown): number | null => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
@@ -92,7 +93,7 @@ export const onRequestGet: PagesFunction<HmEnv> = async (ctx) => {
         if (!rpcOk(res)) return rpcXato(res);
         // Ruxsat tekshirilgach, faqat birinchi ochiq sahifadan bitta F-2. Ichki sahifalash va tayyorlash alohida navbat boshlamaydi.
         if (!filtr.offset && q.get('fon') !== '0') {
-          ctx.waitUntil(navbatniIshla(haqiqiyDeps(ctx, { kompaniyaId: komp, turlar: ['f2'] }), { limit: 1, byudjetMs: 15_000 })
+          fondaYangila(ctx, 'paket_royxat', 200, () => navbatniIshla(haqiqiyDeps(ctx, { kompaniyaId: komp, turlar: ['f2'] }), { limit: 1, byudjetMs: 15_000 })
             .catch((e) => console.error('hujjat_yangila: fon xatosi', String(e).slice(0, 200))));
         }
         // F-2 dan boshqa turlar: eskirgan yoki holati tekshirilmagan Disk versiyasini belgilash.

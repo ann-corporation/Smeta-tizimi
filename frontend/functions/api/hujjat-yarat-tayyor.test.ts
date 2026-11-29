@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ tayyor: vi.fn(), sarf: vi.fn(), yasa: vi.fn(), arxiv: vi.fn() }));
-vi.mock('../_shared/hujjat-tayyor', () => ({ f2DiskdanTayyor: mocks.tayyor }));
+vi.mock('../_shared/hujjat-tayyor', () => ({ f2DiskdanTezOl: mocks.tayyor }));
 vi.mock('../_shared/hujjat-sarf', async (orig) => ({ ...(await orig<object>()), serverSarfla: mocks.sarf, serverQaytar: async () => true }));
 vi.mock('../_shared/hujjat-f2', async (orig) => ({ ...(await orig<object>()), f2Yasa: mocks.yasa }));
 vi.mock('../_shared/disk-yoz', async (orig) => ({ ...(await orig<object>()), diskArxivla: mocks.arxiv }));
 vi.mock('../../src/api/f2-hujjat-kontekst', async (orig) => ({ ...(await orig<object>()), hujjatDizayniniYukla: async () => undefined }));
 vi.mock('../../src/lib/hujjat-yozuvchi/tizim-imzo', async (orig) => ({ ...(await orig<object>()), tizimImzosiniQoy: (b: Uint8Array) => b }));
 import { onRequestPost } from './hujjat-yarat';
+import { ichkiRejimda } from '../_shared/hujjat-ichki';
 
 const base = { turi: 'f2_hujjat', obyektId: 79, davr: '2026-10', xesh: 'f2:79:2026-10:1', manba: { turi: 'f2', id: 246, kalit: 'f2:246', nom: 'F-2' } };
 const so = (body: unknown) => ({ request: new Request('https://t2.test/api/hujjat-yarat', { method: 'POST', headers: { Cookie: 'sess=x', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
@@ -46,4 +47,16 @@ describe('hujjat-yarat: Diskdagi tayyor F-2 (disk_afzal)', () => {
     expect(mocks.tayyor).not.toHaveBeenCalled();
     expect(mocks.yasa).toHaveBeenCalledTimes(1);
   });
+  it('og‘ir generator band bo‘lganda 300 ta tayyor F-2 so‘rovi kutmaydi', async () => {
+    mocks.tayyor.mockResolvedValue({ ...base, bytes: new Uint8Array([1, 2]), faylNomi: 'disk.xlsx', arxivla: false, diskVersiya: 5 });
+    await ichkiRejimda(so(Q), async () => {
+      const javoblar = await Promise.all(Array.from({ length: 300 }, () => onRequestPost(so({ ...Q, disk_afzal: 1 }))));
+      expect(javoblar.every((r) => r.status === 200 && r.headers.get('X-Hujjat-Manba') === 'disk')).toBe(true);
+      const fayllar = await Promise.all(javoblar.map((r) => r.arrayBuffer()));
+      expect(fayllar.every((b) => b.byteLength === 2)).toBe(true);
+    });
+    expect(mocks.yasa).not.toHaveBeenCalled();
+    expect(mocks.arxiv).not.toHaveBeenCalled();
+    expect(mocks.sarf).toHaveBeenCalledTimes(300);
+  }, 8_000);
 });

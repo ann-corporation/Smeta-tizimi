@@ -20,7 +20,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     const natija = await navbatniIshla(haqiqiyDeps(ctx), { limit, byudjetMs: 20_000 });
     if (natija.xato > 0) console.error(JSON.stringify({ hujjat_yangila: 'xato', soni: natija.xato, xatolar: natija.xatolar.slice(0, 5) }));
     const headers = { 'Cache-Control': 'no-store' };
-    if (natija.korildi > 0) return Response.json({ ok: true, backfill: { qoshildi: 0, keyinga_qoldi: true }, natija }, { headers });
+    if (natija.korildi > 0 || natija.band) return Response.json({ ok: true, backfill: { qoshildi: 0, keyinga_qoldi: true }, natija }, { headers });
 
     const bf = await hmRpc(ctx.env, 't2_hujjat_yangila_backfill_v2', { p_oy: 3, p_limit: 24 });
     if (!bf.httpOk || bf.body?.ok !== true) return Response.json({ ok: false, code: 'NAVBAT_BACKFILL_XATO', natija }, { status: 502 });

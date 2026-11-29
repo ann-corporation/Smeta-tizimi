@@ -120,6 +120,15 @@ describe('hujjat navbati cron', () => {
       rpc.mockRestore();
     }
   });
+
+  it('global yoki kompaniya quvvati band bo‘lsa eski hujjatlarni qo‘shmaydi', async () => {
+    const rpc = vi.spyOn(hujjatMaydoni, 'hmRpc').mockResolvedValueOnce({ httpOk: true, body: { ok: true, qator: null, band: true } });
+    try {
+      const javob = await navbatTick(ctx());
+      expect(await javob.json()).toMatchObject({ backfill: { keyinga_qoldi: true }, natija: { korildi: 0, band: true } });
+      expect(rpc).toHaveBeenCalledTimes(1);
+    } finally { rpc.mockRestore(); }
+  });
 });
 
 describe('boshqa turlar (F-3, nakopitelniy, M-29, slichitelniy, ostatka)', () => {
