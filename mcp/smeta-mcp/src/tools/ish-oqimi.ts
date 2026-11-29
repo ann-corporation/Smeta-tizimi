@@ -251,10 +251,13 @@ export const f2QoralamaTahrir = tool({
       }
       const t = qoralamaTahrirYuki(mavjud, { ozgartir: a.ozgartir, olibTashla: a.olib_tashla, qosh, ota: otaXarita });
       if (t.xato.length) throw new Error(`Tahrir rad etildi: ${t.xato.slice(0, 20).join('; ')}`);
-      const idlar = [...new Set([...mavjud.map((x) => x.qator_id), ...t.yuk.map((x) => x.qator_id)])];
-      const katlar = new Map((await m.query<{ id: number; kat: string | null; tur: string }>('select id, kat, tur from public.t2_qator where id = any($1::bigint[])', [idlar])).rows.map((r) => [Number(r.id), r]));
-      const nk = await nkOl(m, akt.obyekt_id);
-      const kesim = (yuk: ReadonlyArray<{ qator_id: number; certified_amount: number | null }>) => { const k = new Kesim(); for (const q of yuk) { const s = katlar.get(q.qator_id); if (s && s.tur !== 'bl') k.qosh(s.kat, q.certified_amount); } return k; };
+      const yadroSumma = async () => {
+        const r = (await m.query<{ j: { ok?: boolean; paket?: Record<string, unknown> } }>(
+          'select public.t2_akt_summa_paket_v1($1::bigint, $2::bigint) as j', [a.akt_id, aktor])).rows[0]?.j;
+        if (r?.ok !== true || !r.paket) throw new Error('F2_YADRO_SUMMA_YOQ — aktning moliyaviy paketi o‘qilmadi.');
+        return r.paket;
+      };
+      const oldingiSumma = await yadroSumma();
       const eski = mavjud.map((x) => ({ qator_id: x.qator_id, certified_amount: x.provenance_status === 'price_intentionally_absent' ? null : x.certified_amount, price_intentionally_absent: x.provenance_status === 'price_intentionally_absent', raw_snapshot: x.raw_snapshot ?? {} }));
       const res = await rpcOk(m, 't2_f2_qoralama_yangila_v1', {
         p_actor_id: aktor, p_kompaniya_id: akt.kompaniya_id, p_akt_id: a.akt_id, p_kutilgan_versiya: a.kutilgan_versiya ?? akt.versiya,
@@ -262,7 +265,7 @@ export const f2QoralamaTahrir = tool({
       }, aktor);
       return {
         akt_id: a.akt_id, raqam: akt.raqam, ozgardi: t.ozgardi, olindi: t.olindi, qoshildi: t.qoshildi, versiya: res.versiya ?? null,
-        oldin: { ...yukJami(eski), summa: uch(kesim(eski), nk) }, keyin: { ...yukJami(t.yuk), summa: uch(kesim(t.yuk), nk) },
+        oldin: { ...yukJami(eski), summa: oldingiSumma }, keyin: { ...yukJami(t.yuk), summa: await yadroSumma() },
         ...(res.ogohlantirish_soni ? { server_ogoh: res.ogohlantirish_soni } : {}),
       };
     });

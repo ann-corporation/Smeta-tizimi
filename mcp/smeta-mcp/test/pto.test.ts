@@ -252,17 +252,21 @@ describe('MINUS qatorlar («normaga keltirish») — F2 ga ishora bilan kiradi',
     expect(qoldiqHolati(-10, -4)).toBe('qoldiq'); expect(qoldiqHolati(-10, 1)).toBe('ortiqcha');
     expect(qoldiqHolati(10, 0)).toBe('nol');
   });
-  it('f2_qoralama_tahrir qosh_mumkindan: minus qator qo\'shiladi, jami kamayadi (mock)', async () => {
+  it('f2_qoralama_tahrir qosh_mumkindan: minus qator, oldin/keyin summalari akt yadrosidan (mock)', async () => {
+    let yozildi = false;
     const { mu, h } = mockMuhit((sql, p) => umumiy(sql, p)
       ?? (sql.includes('from public.t2_akt where id') ? [{ id: 821, obyekt_id: 900, kompaniya_id: 1, tur: 'f2', holat: 'qoralama', lifecycle_status: 'draft', versiya: 2, raqam: '5', oy: '2026-10-01' }]
         : sql.includes('from public.t2_akt_qator where akt_id') ? [{ qator_id: 11, hajm: 2.5, certified_quantity: 2.5, certified_unit_price: 10, certified_amount: 25, provenance_status: 'source_certified', certified_source_hash: null, raw_snapshot: {}, izoh: null }]
           : sql.includes('abs(h.f2_mumkin_hajm) > 0.000001') ? [{ qator_id: 12, ota_id: null, tur: 'rs', kod: null, nom: 'Chegirma', birlik: 'm3', kat: 'МАТ', mumkin: -2.5, smeta_narx: 10 }]
-            : sql.includes('select id, kat, tur from public.t2_qator') ? [{ id: 11, kat: 'МАТ', tur: 'rs' }, { id: 12, kat: 'МАТ', tur: 'rs' }]
-              : sql.includes('"t2_f2_qoralama_yangila_v1"(') ? [{ x: { ok: true, versiya: 3 } }] : []));
+            : sql.includes('select public.t2_akt_summa_paket_v1') ? [{ j: { ok: true, paket: yozildi
+              ? { ustamasiz: 0, ustamali: 0, qqs_bilan: 0 } : { ustamasiz: 25, ustamali: 26.75, qqs_bilan: 29.96 } } }]
+              : sql.includes('"t2_f2_qoralama_yangila_v1"(') ? (yozildi = true, [{ x: { ok: true, versiya: 3 } }]) : []));
     const j = await toolChaqir(f2QoralamaTahrir, mu, { akt_id: 821, qosh_mumkindan: [12] });
     expect(j.isError, j.content[0].text).toBeFalsy();
     const r = JSON.parse(j.content[0].text);
-    expect(r.natija).toMatchObject({ qoshildi: 1, oldin: { qatorlar: 1, summa: { ustamasiz: 25 } }, keyin: { qatorlar: 2, summa: { ustamasiz: 0 } } });
+    expect(r.natija).toMatchObject({ qoshildi: 1, oldin: { qatorlar: 1, summa: { ustamasiz: 25, ustamali: 26.75, qqs_bilan: 29.96 } }, keyin: { qatorlar: 2, summa: { ustamasiz: 0 } } });
+    expect(h.sorovlar.filter((x) => x.sql.includes('select public.t2_akt_summa_paket_v1'))).toHaveLength(2);
+    expect(h.sorovlar.at(-1)!.sql).toBe('ROLLBACK');
     const yuk = JSON.parse(String(chaqiruv(h, 't2_f2_qoralama_yangila_v1')!.params[4]));
     expect(yuk.find((q: { qator_id: number }) => q.qator_id === 12)).toMatchObject({ certified_quantity: -2.5, certified_unit_price: 10, certified_amount: -25 });
   });
