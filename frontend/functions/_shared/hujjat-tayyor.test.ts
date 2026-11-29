@@ -16,10 +16,16 @@ describe('f2DiskdanTayyor (Disk tayyor versiya, token yo‘q)', () => {
     m.reestr.mockResolvedValue({ ok: true, qatorlar: [akt] });
     const d = deps({ fayl_id: 5, versiya: 5, yangilandi: '2031-03-10T00:00:00Z', eskirgan: false });
     const a = await f2DiskdanTayyor(d, { actorId: 9, kompaniyaId: 17, obyektId: 5, aktId: 100 });
+    expect(d.rpc).toHaveBeenLastCalledWith('t2_hm_yuklab_v1', { p_actor: 9, p_fayl_id: 5, p_raqam: 5 });
     expect(a).toMatchObject({ faylNomi: 'F-2_3.xlsx', arxivla: false, turi: 'f2_hujjat', diskVersiya: 5, xesh: f2HujjatKaliti(5, '2031-03', '3') });
     // mazmun boshqacha bo‘lsa ham (yangi versiya) kalit bir xil -> qayta yuklash/yangi versiya token yechmaydi
     const b = await f2DiskdanTayyor(deps({ fayl_id: 5, versiya: 6, eskirgan: false }, new Uint8Array([9, 9])), { actorId: 9, kompaniyaId: 17, obyektId: 5, aktId: 100 });
     expect(b?.xesh).toBe(a?.xesh);
+  });
+  it('terminal xato eski faylni yuklashga ruxsat bermaydi', async () => {
+    const d = deps({ fayl_id: 5, versiya: 5, eskirgan: false, navbat_holat: 'xato' });
+    expect(await f2DiskdanTayyor(d, { actorId: 9, kompaniyaId: 17, obyektId: 5, aktId: 100 })).toBeNull();
+    expect(d.r2Bayt).not.toHaveBeenCalled();
   });
   it('eskirgan (navbatda), Diskda yo‘q, bekor, bayt yo‘q - null (chaqiruvchi qayta yasaydi)', async () => {
     m.reestr.mockResolvedValue({ ok: true, qatorlar: [akt] });

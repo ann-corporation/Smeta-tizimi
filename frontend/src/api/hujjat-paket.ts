@@ -10,7 +10,7 @@ import { kengaytmaBilan } from '../lib/hujjat-paket/fayl-nomi';
 import { tizimImzosiniQoy } from '../lib/hujjat-yozuvchi/tizim-imzo';
 import { yasashSorovi } from '../lib/hujjat-paket/yasash-sorov';
 export { yasashSorovi };
-import { filtrServerga, type PaketFiltr } from '../lib/hujjat-paket/nomzod';
+import { diskVersiyasiEskirgan, filtrServerga, type PaketFiltr } from '../lib/hujjat-paket/nomzod';
 import type { RoyxatQator } from '../lib/hujjat-paket/royxat';
 import type { Nomzod } from '../lib/hujjat-paket/nomzod';
 import { YetkazishXato, type Olingan, type Yetkazuvchi } from '../lib/hujjat-paket/yigish';
@@ -34,9 +34,10 @@ const fayloNomi = (h: string | null, zaxira: string): string => {
 };
 
 /** Diskdagi joriy versiya (BEPUL). */
-export async function diskdanOl(n: Pick<Nomzod, 'fayl_id' | 'sarlavha'>): Promise<Olingan> {
+export async function diskdanOl(n: Pick<Nomzod, 'fayl_id' | 'sarlavha'> & Partial<Pick<Nomzod, 'versiya'>>): Promise<Olingan> {
   if (n.fayl_id == null) throw new Error('Diskda fayl yo\'q');
-  const r = await vaqtliOqish(`/api/hujjat-maydoni-ol?id=${n.fayl_id}`, {}, 120_000);
+  const v = n.versiya == null ? '' : `&v=${n.versiya}`;
+  const r = await vaqtliOqish(`/api/hujjat-maydoni-ol?id=${n.fayl_id}${v}`, {}, 120_000);
   if (!r.ok) throw new Error(`Diskdan o'qilmadi (HTTP ${r.status})`);
   return { bytes: new Uint8Array(await r.arrayBuffer()), faylNomi: fayloNomi(r.headers.get('Content-Disposition'), `${n.sarlavha}.xlsx`), mime: r.headers.get('Content-Type') };
 }
@@ -129,6 +130,6 @@ export async function tayyorHolatOl(kompaniyaId: number, aktId: number): Promise
     const r = await vaqtliOqish(`/api/hujjat-maydoni?amal=tayyor&kompaniya_id=${kompaniyaId}&akt_id=${aktId}`);
     const j = await r.json().catch(() => null) as { ok?: boolean; fayl_id?: number | null; versiya?: number | null; yangilandi?: string | null; navbat_holat?: string | null; eskirgan?: boolean } | null;
     if (!r.ok || !j?.ok) return null;
-    return { faylId: j.fayl_id ?? null, versiya: j.versiya ?? null, yangilandi: j.yangilandi ?? null, yangilanmoqda: j.navbat_holat === 'kutmoqda' || j.navbat_holat === 'ishlanmoqda', eskirgan: j.eskirgan === true };
+    return { faylId: j.fayl_id ?? null, versiya: j.versiya ?? null, yangilandi: j.yangilandi ?? null, yangilanmoqda: j.navbat_holat === 'kutmoqda' || j.navbat_holat === 'ishlanmoqda', eskirgan: j.eskirgan === true || diskVersiyasiEskirgan(j) };
   } catch { return null; }
 }

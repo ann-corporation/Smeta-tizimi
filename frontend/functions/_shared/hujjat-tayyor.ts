@@ -9,6 +9,7 @@ import { f2HujjatKaliti } from '../../src/api/f2-hujjat-kontekst';
 import { mazmunXeshi } from '../../src/api/mazmun-xesh';
 import { kengaytmaBilan } from '../../src/lib/hujjat-paket/fayl-nomi';
 import { f2Manba } from '../../src/lib/disk-hujjat';
+import { diskVersiyasiEskirgan } from '../../src/lib/hujjat-paket/nomzod';
 import { f2DiskkaArxivlansinmi, type Tayyor } from './hujjat-f2';
 
 export type TayyorOlDeps = {
@@ -22,11 +23,11 @@ export type DiskTayyorNatija = Tayyor & { diskVersiya: number | null; yangilandi
 
 export async function f2DiskdanTayyor(d: TayyorOlDeps, p: { actorId: number; kompaniyaId: number; obyektId: number; aktId: number }): Promise<DiskTayyorNatija | null> {
   const h = await d.rpc('t2_hujjat_tayyor_ol_v1', { p_actor: p.actorId, p_kompaniya: p.kompaniyaId, p_akt_id: p.aktId });
-  if (!h.httpOk || h.body?.ok !== true || h.body.eskirgan === true || h.body.fayl_id == null) return null;
+  if (!h.httpOk || h.body?.ok !== true || h.body.eskirgan === true || h.body.fayl_id == null || diskVersiyasiEskirgan(h.body)) return null;
   const reestr = await sbT2AktReestrOl(p.obyektId, 'f2');
   const akt = reestr.ok ? (reestr.qatorlar ?? []).find((a) => a.id === p.aktId) : null;
   if (!akt || akt.kompaniya_id !== p.kompaniyaId || !f2DiskkaArxivlansinmi(akt)) return null;
-  const y = await d.rpc('t2_hm_yuklab_v1', { p_actor: p.actorId, p_fayl_id: Number(h.body.fayl_id), p_raqam: null });
+  const y = await d.rpc('t2_hm_yuklab_v1', { p_actor: p.actorId, p_fayl_id: Number(h.body.fayl_id), p_raqam: h.body.versiya != null ? Number(h.body.versiya) : null });
   if (!y.httpOk || y.body?.ok !== true) return null;
   const bytes = await d.r2Bayt(String(y.body.kalit));
   if (!bytes || !bytes.byteLength) return null;

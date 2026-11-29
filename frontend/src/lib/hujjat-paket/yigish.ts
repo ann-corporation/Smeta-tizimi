@@ -5,8 +5,9 @@
 import { paketZip } from '../f2-oylik-paket/eksport';
 import type { PaketFayl, PaketFaylTuri } from '../f2-oylik-paket/oylik';
 import { parallelIsh } from '../f2-oylik-paket/parallel';
+import { t } from '../../i18n/til';
 import { kengaytmaBilan } from './fayl-nomi';
-import { tarkibMatni, zipYollari, TUR_NOMI, type Nomzod, type PaketReja } from './nomzod';
+import { diskVersiyasiEskirgan, tarkibMatni, zipYollari, TUR_NOMI, type Nomzod, type PaketReja } from './nomzod';
 
 export type Olingan = { bytes: Uint8Array; faylNomi: string; /** Server aytgan manba (X-Hujjat-Manba): Diskdan berildi yoki hozir yasaldi (va Diskka yozildi). */ manba?: 'disk' | 'yasaldi'; /** Fayl mime (kengaytmasiz nom uchun). */ mime?: string | null };
 export type Yetkazuvchi = {
@@ -19,7 +20,7 @@ export type YigilganFayl = { n: Nomzod; bytes: Uint8Array; faylNomi: string; man
 
 /**
  * Hujjat bo'yicha natija (paket hech qachon jim tashlamaydi): `tayyor` - Diskdan berildi; `yangilandi` - hozir serverda yasalib Diskka qaytarib yozildi
- * (keyingi safar tayyor turadi); `eskirgan` - Diskdagi versiya berildi, lekin manba o'zgargan va fonda yangilanmoqda; `xato` - kirmadi (sabab bilan).
+ * (keyingi safar tayyor turadi); `eskirgan` - eski versiya paketga kirmadi; `xato` - boshqa sabab bilan kirmadi.
  */
 export type HujjatNatijasi = 'tayyor' | 'yangilandi' | 'eskirgan' | 'xato';
 export type HujjatHolati = { kalit: string; tur: string; sarlavha: string; obyekt_id: number | null; obyekt_nom: string | null; oy: string | null; natija: HujjatNatijasi; sabab?: string };
@@ -35,7 +36,7 @@ const xabar = (e: unknown): string => (e instanceof Error ? e.message : String(e
 const kech = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** Yasash yengilmi: Diskda tayyor fayl bor va fonda yangilanmayapti - server uni to'g'ridan beradi (og'ir hisob yo'q), shuning uchun ko'proq parallel. */
-export const yasashYengilmi = (n: Nomzod): boolean => n.fayl_id != null && (n as { yangilanmoqda?: boolean }).yangilanmoqda !== true;
+export const yasashYengilmi = (n: Nomzod): boolean => n.fayl_id != null && !diskVersiyasiEskirgan(n);
 
 /** Obyekt bo'yicha qisqa holat (UI: «Obyekt 1: 5 tayyor, 1 yangilandi, 2 xato»). Hujjat tartibi saqlanadi, xatolari bilan. */
 export type ObyektHolati = { obyekt_id: number | null; obyekt_nom: string; jami: number; tayyor: number; yangilandi: number; eskirgan: number; xato: number; xatolar: string[] };
@@ -46,7 +47,7 @@ export function obyektHolatlari(h: readonly HujjatHolati[]): ObyektHolati[] {
     let o = m.get(k);
     if (!o) { o = { obyekt_id: x.obyekt_id, obyekt_nom: x.obyekt_nom ?? 'Obyektsiz', jami: 0, tayyor: 0, yangilandi: 0, eskirgan: 0, xato: 0, xatolar: [] }; m.set(k, o); }
     o.jami++; o[x.natija]++;
-    if (x.natija === 'xato') o.xatolar.push(`${x.sarlavha}${x.oy ? ` ${x.oy}` : ''}: ${x.sabab ?? ''}`.trim());
+    if (x.sabab) o.xatolar.push(`${x.sarlavha}${x.oy ? ` ${x.oy}` : ''}: ${x.sabab}`);
   }
   return [...m.values()].sort((a, b) => a.obyekt_nom.localeCompare(b.obyekt_nom, 'ru'));
 }
@@ -63,11 +64,16 @@ export async function paketYigish(reja: Pick<PaketReja, 'diskdan' | 'yasash'>, d
   let toxtatildi: string | null = null;
   type Ish = { fayl: YigilganFayl } | { xato: string; holat: HujjatHolati };
   const belgi = (n: Nomzod) => `${n.sarlavha}${n.obyekt_nom ? ` - ${n.obyekt_nom}` : ''}${n.oy ? ` ${n.oy}` : ''}`;
-  const xatoIsh = (n: Nomzod, sabab: string): Ish => ({ xato: `${belgi(n)}: ${sabab}`, holat: { kalit: n.kalit, tur: n.tur, sarlavha: n.sarlavha, obyekt_id: n.obyekt_id, obyekt_nom: n.obyekt_nom, oy: n.oy, natija: 'xato', sabab } });
+  const xatoIsh = (n: Nomzod, sabab: string, natija: 'xato' | 'eskirgan' = 'xato'): Ish => ({ xato: `${belgi(n)}: ${sabab}`, holat: { kalit: n.kalit, tur: n.tur, sarlavha: n.sarlavha, obyekt_id: n.obyekt_id, obyekt_nom: n.obyekt_nom, oy: n.oy, natija, sabab } });
   const ish = (manba: 'disk' | 'yasaldi', f: Yetkazuvchi['diskdan']) => async (n: Nomzod): Promise<Ish> => {
+    if (manba === 'disk' && diskVersiyasiEskirgan(n)) { bos(); return xatoIsh(n, t('Eski versiya'), 'eskirgan'); }
     if (manba === 'yasaldi' && toxtatildi) { bos(); return xatoIsh(n, toxtatildi); }
     for (let urinish = 0; ; urinish++) {
-      try { const r = await f(n); bos(); return { fayl: { n, bytes: r.bytes, faylNomi: kengaytmaBilan(r.faylNomi, r.bytes, r.mime, n.sarlavha), manba: r.manba ?? manba } }; }
+      try {
+        const r = await f(n);
+        bos();
+        return { fayl: { n, bytes: r.bytes, faylNomi: kengaytmaBilan(r.faylNomi, r.bytes, r.mime, n.sarlavha), manba: r.manba ?? manba } };
+      }
       catch (e) {
         const x = e instanceof YetkazishXato ? e.o : {};
         if (x.vaqtinchalik && urinish < 1) { await kech(o.qaytaKutish ?? 500); continue; }
@@ -89,8 +95,7 @@ export async function paketYigish(reja: Pick<PaketReja, 'diskdan' | 'yasash'>, d
   const yigish = (n: Nomzod, r: Ish) => {
     if ('xato' in r) { xatolar.push(r.xato); holatlar.push(r.holat); return; }
     fayllar.push(r.fayl);
-    const eski = (n as { yangilanmoqda?: boolean }).yangilanmoqda === true && r.fayl.manba === 'disk';
-    holatlar.push({ kalit: n.kalit, tur: n.tur, sarlavha: n.sarlavha, obyekt_id: n.obyekt_id, obyekt_nom: n.obyekt_nom, oy: n.oy, natija: eski ? 'eskirgan' : r.fayl.manba === 'yasaldi' ? 'yangilandi' : 'tayyor' });
+    holatlar.push({ kalit: n.kalit, tur: n.tur, sarlavha: n.sarlavha, obyekt_id: n.obyekt_id, obyekt_nom: n.obyekt_nom, oy: n.oy, natija: r.fayl.manba === 'yasaldi' ? 'yangilandi' : 'tayyor' });
   };
   reja.diskdan.forEach((n, i) => yigish(n, diskNatija[i]));
   for (const n of reja.yasash) yigish(n, yasaNatija.get(n.kalit)!);

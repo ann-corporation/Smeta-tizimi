@@ -16,11 +16,12 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (k === 'rad') return Response.json({ ok: false, code: 'RAD' }, { status: 403 });
   try {
     const b = await ctx.request.json().catch(() => null) as { limit?: number } | null;
-    const bf = await hmRpc(ctx.env, 't2_hujjat_yangila_backfill_v1', { p_oy: 3 });
-    const limit = Math.min(Math.max(Number(b?.limit) || 4, 1), 10);
+    const limit = Math.min(Math.max(Math.trunc(Number(b?.limit)) || 4, 1), 10);
     const natija = await navbatniIshla(haqiqiyDeps(ctx), { limit, byudjetMs: 20_000 });
     if (natija.xato > 0) console.error(JSON.stringify({ hujjat_yangila: 'xato', soni: natija.xato, xatolar: natija.xatolar.slice(0, 5) }));
-    return Response.json({ ok: true, backfill: bf.body?.ok ? { qoshildi: bf.body.qoshildi, allaqachon: bf.body.allaqachon === true } : null, natija }, { headers: { 'Cache-Control': 'no-store' } });
+    const bf = await hmRpc(ctx.env, 't2_hujjat_yangila_backfill_v1', { p_oy: 3 });
+    if (!bf.httpOk || bf.body?.ok !== true) return Response.json({ ok: false, code: 'NAVBAT_BACKFILL_XATO', natija }, { status: 502 });
+    return Response.json({ ok: true, backfill: { qoshildi: bf.body.qoshildi, allaqachon: bf.body.allaqachon === true }, natija }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     return Response.json({ ok: false, code: 'YANGILA_XATO', xato: String((e as Error)?.message || e).slice(0, 200) }, { status: 500 });
   }

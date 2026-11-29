@@ -157,7 +157,7 @@ export function botYetkazuvchi(env: BotEnv, uid: number, kid: number): Yetkazuvc
   return {
     async diskdan(n) {
       if (n.fayl_id == null) throw new Error('Diskda fayl yo‘q');
-      const r = await botChaqiruvFayl(env, uid, { api: 'hujjat-maydoni-ol', method: 'GET', query: { id: n.fayl_id } }, middleware, maydonOlGet);
+      const r = await botChaqiruvFayl(env, uid, { api: 'hujjat-maydoni-ol', method: 'GET', query: { id: n.fayl_id, ...(n.versiya == null ? {} : { v: n.versiya }) } }, middleware, maydonOlGet);
       if (r.status !== 200 || !r.bayt) throw new Error(`Diskdan o‘qilmadi (HTTP ${r.status})`);
       return { bytes: r.bayt, faylNomi: nomOl(r.sarlavhalar, `${n.sarlavha}.xlsx`) };
     },

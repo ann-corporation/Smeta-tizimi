@@ -4,14 +4,15 @@
  * Bu yerda navbat qatorining `manba_id` si (SQL 20270119000501 bilan bir xil kodlash) nomzoddan hisoblanadi va navbat holati bo'yicha
  * `yangilanmoqda` belgisi qo'yiladi: paket uni «eskirgan» deb ko'rsatadi (hech narsa jim tashlanmaydi), fon yangilash esa o'z ishini qiladi.
  */
-import type { Nomzod } from './nomzod';
+import { diskVersiyasiEskirgan, type Nomzod } from './nomzod';
 
 /** Navbatda `manba_id` kodlangan turlar. */
 export const NAVBAT_TURLARI: readonly string[] = ['forma3', 'nakopitelniy', 'm29', 'slichitelniy', 'ostatka'];
 
 /** nakopitelniy/m29 = obyekt*1e6 + YYYYMM; slichitelniy/ostatka = obyekt; forma3 = forma3 id. Hisoblab bo'lmasa null. */
-export function navbatManbaId(n: Pick<Nomzod, 'tur' | 'obyekt_id' | 'oy' | 'forma3_id'>): number | null {
+export function navbatManbaId(n: Pick<Nomzod, 'tur' | 'obyekt_id' | 'oy' | 'forma3_id'> & Partial<Pick<Nomzod, 'akt_id'>>): number | null {
   switch (n.tur) {
+    case 'f2': return n.akt_id ?? null;
     case 'forma3': return n.forma3_id != null && n.forma3_id > 0 ? n.forma3_id : null;
     case 'slichitelniy': case 'ostatka': return n.obyekt_id != null && n.obyekt_id > 0 ? n.obyekt_id : null;
     case 'nakopitelniy': case 'm29': {
@@ -22,15 +23,15 @@ export function navbatManbaId(n: Pick<Nomzod, 'tur' | 'obyekt_id' | 'oy' | 'form
   }
 }
 
-/** Navbat holatini so'rash rejasi: tur -> manba_id lar (faqat Diskda fayli bor, boshqa tur hujjatlar). Takrorsiz, tur boshiga <= 500. */
-export function navbatSorovlari(nomzodlar: ReadonlyArray<Pick<Nomzod, 'tur' | 'obyekt_id' | 'oy' | 'forma3_id' | 'fayl_id'>>): Map<string, number[]> {
+/** Bitta RPC tur boshiga. F-2 uchun `paket_royxat` holatni allaqachon beradi, `paket_nomzod` esa bermaydi. */
+export function navbatSorovlari(nomzodlar: ReadonlyArray<Pick<Nomzod, 'tur' | 'obyekt_id' | 'oy' | 'forma3_id' | 'fayl_id'> & Partial<Pick<Nomzod, 'akt_id'>>>, f2 = false): Map<string, number[]> {
   const m = new Map<string, Set<number>>();
   for (const n of nomzodlar) {
-    if (n.fayl_id == null || !NAVBAT_TURLARI.includes(n.tur)) continue;
+    if (n.fayl_id == null || (n.tur === 'f2' && !f2)) continue;
     const id = navbatManbaId(n);
     if (id == null) continue;
     let s = m.get(n.tur); if (!s) { s = new Set(); m.set(n.tur, s); }
-    if (s.size < 500) s.add(id);
+    s.add(id);
   }
   return new Map([...m].map(([t, s]) => [t, [...s]]));
 }
@@ -39,15 +40,13 @@ type TayyorlaNomzod = Pick<Nomzod, 'kalit' | 'tur' | 'obyekt_id' | 'oy' | 'forma
 
 /**
  * Oldindan tayyorlash (egasi 2026-11-21): paketdan oldin qaysi hujjatlar Diskda eskirgan/yo'q. F-2: Diskda yo'q yoki fonda yangilanmoqda;
- * boshqa turlar: faqat yangilanmoqda (yo'qlari yuklab olishda yasaladi). Takror/taxminiy qoida bilan tashlanadi. `navbat_holat='xato'` (6 urinishdan keyin)
- * bu yerda sanalmaydi: ularni yuklab olish yo'li yasaydi.
+ * boshqa turlar: eskirgan fayllar. Xato va tekshirib bo'lmagan holat ham qoldiq sanog'iga kiradi.
  */
 export function tayyorlashKerak<T extends TayyorlaNomzod>(nomzodlar: readonly T[], tanlov?: ReadonlySet<string> | null): T[] {
   return nomzodlar.filter((n) => {
     if (n.takror || n.taxminiy || (tanlov && !tanlov.has(n.kalit))) return false;
-    if (n.navbat_holat === 'xato') return false;
-    if (n.tur === 'f2') return n.fayl_id == null || n.yangilanmoqda === true;
-    return NAVBAT_TURLARI.includes(n.tur) && n.fayl_id != null && n.yangilanmoqda === true;
+    if (n.tur === 'f2') return n.fayl_id == null || diskVersiyasiEskirgan(n);
+    return NAVBAT_TURLARI.includes(n.tur) && n.fayl_id != null && diskVersiyasiEskirgan(n);
   });
 }
 
@@ -55,7 +54,8 @@ export function tayyorlashKerak<T extends TayyorlaNomzod>(nomzodlar: readonly T[
 export function tezlatSorovlari(kerak: readonly TayyorlaNomzod[]): Map<string, number[]> {
   const m = new Map<string, Set<number>>();
   for (const n of kerak) {
-    const id = n.tur === 'f2' ? n.akt_id : navbatManbaId(n);
+    if (['xato', 'otkazildi', 'tekshirilmadi'].includes(n.navbat_holat ?? '')) continue;
+    const id = navbatManbaId(n);
     if (id == null) continue;
     let s = m.get(n.tur); if (!s) { s = new Set(); m.set(n.tur, s); }
     if (s.size < 500) s.add(id);
@@ -64,9 +64,9 @@ export function tezlatSorovlari(kerak: readonly TayyorlaNomzod[]): Map<string, n
 }
 
 /** Navbatda kutayotgan/ishlanayotgan hujjatga `yangilanmoqda` qo'yadi (o'zgartirmaydi - yangi massiv). `holat`: tur -> (manba_id -> navbat holati). */
-export function eskirganBelgila<T extends Pick<Nomzod, 'tur' | 'obyekt_id' | 'oy' | 'forma3_id' | 'fayl_id'>>(nomzodlar: readonly T[], holat: ReadonlyMap<string, ReadonlyMap<number, string>>): Array<T & { yangilanmoqda?: boolean; navbat_holat?: string }> {
+export function eskirganBelgila<T extends Pick<Nomzod, 'tur' | 'obyekt_id' | 'oy' | 'forma3_id' | 'fayl_id'> & Partial<Pick<Nomzod, 'akt_id'>>>(nomzodlar: readonly T[], holat: ReadonlyMap<string, ReadonlyMap<number, string>>): Array<T & { yangilanmoqda?: boolean; navbat_holat?: string }> {
   return nomzodlar.map((n) => {
-    if (n.fayl_id == null || !NAVBAT_TURLARI.includes(n.tur)) return n;
+    if (n.fayl_id == null) return n;
     const id = navbatManbaId(n);
     const h = id == null ? undefined : holat.get(n.tur)?.get(id);
     if (!h) return n;
