@@ -22,7 +22,7 @@ import type { Nomzod } from '../../src/lib/hujjat-paket/nomzod';
 import type { RoyxatQator } from '../../src/lib/hujjat-paket/royxat';
 import { kengaytmaBilan } from '../../src/lib/hujjat-paket/fayl-nomi';
 import { tizimImzosiniQoy } from '../../src/lib/hujjat-yozuvchi/tizim-imzo';
-import { YetkazishXato, type Yetkazuvchi } from '../../src/lib/hujjat-paket/yigish';
+import { YetkazishXato, yasashQaytaMs, type Yetkazuvchi } from '../../src/lib/hujjat-paket/yigish';
 import { yasashSorovi } from '../../src/lib/hujjat-paket/yasash-sorov';
 import { narxHisob, type TokenHolat } from '../../src/api/t2-token';
 
@@ -86,7 +86,9 @@ function yetkazuvchi(ctx: Ctx, kid: number): Yetkazuvchi {
       if (!s || n.obyekt_id == null) throw new Error('Bu hujjatni yasab bo\'lmaydi');
       const r = await ichki(ctx, yaratPost, 'hujjat-yarat', { json: { ...s.parametrlar, ...(s.tur === 'f2' ? { disk_afzal: 1 } : {}), amal: 'yarat', tur: s.tur, format: 'xlsx', kompaniya_id: kid, obyekt_id: n.obyekt_id } });
       if (!r.ok || /json/i.test(r.headers.get('Content-Type') ?? '')) {
-        throw new YetkazishXato(r.status === 402 ? 'Tokenlar yetarli emas' : `Yasalmadi (HTTP ${r.status})`, { toxtat: r.status === 402, vaqtinchalik: [408, 429, 502, 503, 504].includes(r.status) });
+        const j = await r.json().catch(() => null) as { code?: string; xato?: string } | null;
+        const qaytaMs = yasashQaytaMs(r.status, j?.code ?? null, r.headers.get('Retry-After'));
+        throw new YetkazishXato(j?.xato ?? (r.status === 402 ? 'Tokenlar yetarli emas' : `Yasalmadi (HTTP ${r.status})`), { toxtat: r.status === 402, vaqtinchalik: qaytaMs != null, ...(qaytaMs != null ? { qaytaMs } : {}) });
       }
       const manba = r.headers.get('X-Hujjat-Manba');
       return { bytes: new Uint8Array(await r.arrayBuffer()), faylNomi: faylNomi(r.headers, `${n.sarlavha}.xlsx`), ...(manba === 'disk' || manba === 'yasaldi' ? { manba } : {}) };
@@ -95,9 +97,7 @@ function yetkazuvchi(ctx: Ctx, kid: number): Yetkazuvchi {
 }
 
 /**
- * Oldindan tayyorlash: tanlangan hujjatlardan Diskda eskirgan/yo'q F-2 va yangilanayotgan boshqa turlarni navbatda DARHOL muddatli qiladi
- * (`t2_hujjat_yangila_tezlat_v1`) va cheklangan (3 ta, 20 s) sikl bilan aynan shu tanlovni yasaydi (token yechilmaydi).
- * Mijoz qolgan > 0 va yutuq bor ekan bir necha marta ketma-ket chaqiradi; yuklab olish vaqtida hammasi Diskda yangi turadi.
+ * Eskirgan hujjatlar navbatda qoladi. Javob generatsiyani kutmaydi, mijoz cheklangan oraliqda holatni qayta oladi.
  */
 async function tayyorla(ctx: Ctx, kid: number, filtr: Record<string, unknown>, kalitlar: ReadonlySet<string> | null): Promise<Response> {
   const r0 = await nomzodlar(ctx, kid, filtr, kalitlar);
@@ -111,10 +111,11 @@ async function tayyorla(ctx: Ctx, kid: number, filtr: Record<string, unknown>, k
     tanlov.push(...idlar.map((manba_id) => ({ tur, manba_id })));
   }
   if (!tanlov.length) return json({ ok: true, kerak: kerak.length, qolgan: kerak.length, korildi: 0, yangilandi: 0, xato: 0, xatolar: [] });
-  const n = await navbatniIshla(haqiqiyDeps(ctx, { kompaniyaId: kid, tanlov }), { limit: 3, byudjetMs: 20_000 }).catch((e) => ({ korildi: 0, yangilandi: 0, otkazildi: 0, xato: 1, xatolar: [e instanceof Error ? e.message.slice(0, 120) : 'xato'] }));
-  const r1 = await nomzodlar(ctx, kid, filtr, kalitlar);
-  const qolgan = r1 instanceof Response ? kerak.length : tayyorlashKerak(r1, kalitlar).length;
-  return json({ ok: true, kerak: kerak.length, qolgan, korildi: n.korildi, yangilandi: n.yangilandi, xato: n.xato, xatolar: n.xatolar.slice(0, 5) });
+  ctx.waitUntil(navbatniIshla(haqiqiyDeps(ctx, { kompaniyaId: kid, tanlov }), { limit: 3, byudjetMs: 20_000 })
+    .then((r) => { if (r.xato) console.error('HUJJAT_PAKET_FON_XATO', { kompaniya_id: kid, xatolar: r.xato }); })
+    .catch(() => { console.error('HUJJAT_PAKET_FON_XATO', { kompaniya_id: kid }); }));
+  return Response.json({ ok: true, kerak: kerak.length, qolgan: kerak.length, korildi: 0, yangilandi: 0, xato: 0, xatolar: [] },
+    { status: 202, headers: { 'Cache-Control': 'no-store', 'Retry-After': '3' } });
 }
 
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {

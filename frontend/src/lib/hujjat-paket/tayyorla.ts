@@ -1,9 +1,7 @@
 /**
- * Paketdan oldin oldindan tayyorlash sikli (TOZA; tarmoq `chaqir` orqali beriladi). Server har chaqiruvda bir necha hujjatni yangilaydi (cheklangan byudjet);
- * bu sikl `qolgan` 0 bo'lguncha, yutuq to'xtaguncha (ketma-ket 2 marta o'zgarishsiz) yoki `maks` urinishgacha takrorlaydi. Xato siklni to'xtatadi, lekin
- * paket yuklab olishni to'smaydi (qolganlari yuklab olish yo'li bilan yasaladi).
+ * Paketdan oldin hujjatlar holatini cheklangan marta oladi. HTTP 202 da fon ishlovchisiga vaqt beriladi.
  */
-export type TayyorlaJavob = { ok: true; kerak: number; qolgan: number; yangilandi: number; xato: number } | { ok: false; xabar: string };
+export type TayyorlaJavob = { ok: true; kerak: number; qolgan: number; yangilandi: number; xato: number; kutishMs?: number } | { ok: false; xabar: string };
 export type TayyorlaNatija = { boshida: number; qolgan: number; yangilandi: number; urinish: number; xabar?: string };
 
 export async function tayyorlaSikl(chaqir: () => Promise<TayyorlaJavob>, o: { maks?: number; tayyor?: (qolgan: number, boshida: number) => void } = {}): Promise<TayyorlaNatija> {
@@ -19,6 +17,11 @@ export async function tayyorlaSikl(chaqir: () => Promise<TayyorlaJavob>, o: { ma
     oxirgi = r.qolgan;
     o.tayyor?.(r.qolgan, boshida);
     if (r.qolgan <= 0) break;
+    if (r.kutishMs != null && urinish < maks) {
+      const kutishMs = Math.max(r.kutishMs, Math.min(2 ** urinish * 1000, 8000));
+      await new Promise<void>((resolve) => setTimeout(resolve, kutishMs + Math.floor(Math.random() * 400)));
+      continue;
+    }
     yutuqsiz = yutuq ? 0 : yutuqsiz + 1;
     if (yutuqsiz >= 2) break;
   }

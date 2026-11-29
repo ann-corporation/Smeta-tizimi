@@ -13,7 +13,7 @@ export { yasashSorovi };
 import { diskVersiyasiEskirgan, filtrServerga, type PaketFiltr } from '../lib/hujjat-paket/nomzod';
 import type { RoyxatQator } from '../lib/hujjat-paket/royxat';
 import type { Nomzod } from '../lib/hujjat-paket/nomzod';
-import { YetkazishXato, type Olingan, type Yetkazuvchi } from '../lib/hujjat-paket/yigish';
+import { YetkazishXato, yasashQaytaMs, type Olingan, type Yetkazuvchi } from '../lib/hujjat-paket/yigish';
 
 export type NomzodNatija = { ok: true; nomzodlar: Nomzod[]; jami: number; kesilgan: boolean } | { ok: false; xabar: string };
 
@@ -53,8 +53,8 @@ export function saytYetkazuvchi(kompaniyaId: number): Yetkazuvchi {
       // F-2: Diskdagi yangi versiya bo'lsa server shuni beradi (zudlik bilan); token yuklab olishda, mazmun kaliti bo'yicha bir marta.
       const r = await hujjatYarat({ kompaniyaId, obyektId: n.obyekt_id, tur: s.tur, format: 'xlsx', parametrlar: s.tur === 'f2' ? { ...s.parametrlar, disk_afzal: 1 } : s.parametrlar });
       if (!r.ok) {
-        // Token yetmasa qolgan yasash behuda urinmaydi (to'xtatiladi); tarmoq/502/503/504 - bir marta qayta uriladi; boshqasi - sabab bilan «xato».
-        throw new YetkazishXato(r.xabar, { toxtat: r.status === 402 || r.code === 'TOKEN_YETMAYDI', vaqtinchalik: [0, 408, 429, 502, 503, 504].includes(r.status) });
+        const qaytaMs = yasashQaytaMs(r.status, r.code, r.retryAfter ?? null);
+        throw new YetkazishXato(r.xabar, { toxtat: r.status === 402 || r.code === 'TOKEN_YETMAYDI', vaqtinchalik: qaytaMs != null, ...(qaytaMs != null ? { qaytaMs } : {}) });
       }
       return { bytes: r.bytes, faylNomi: r.faylNomi, ...(r.manba ? { manba: r.manba } : {}) };
     },
@@ -89,12 +89,16 @@ export async function tanlanganNomzodlar(kompaniyaId: number, filtr: PaketFiltr,
   return chiqish;
 }
 
-/** Oldindan tayyorlash: server eskirgan/yo'q hujjatlarni (bir chaqiruvda bir nechta) Diskda yangilaydi. Token yechilmaydi. */
+/** Oldindan tayyorlash: navbatdagi hujjat holatini oladi. Token yechilmaydi. */
 export async function paketTayyorla(kompaniyaId: number, filtr: PaketFiltr, kalitlar: ReadonlySet<string>): Promise<TayyorlaJavob> {
   try {
     const r = await vaqtliOqish('/api/hujjat-paket', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal: 'tayyorla', kompaniya_id: kompaniyaId, filtr: filtrServerga(filtr), kalitlar: [...kalitlar].slice(0, 3000) }) }, 90_000);
     const j = await r.json().catch(() => null) as { ok?: boolean; kerak?: number; qolgan?: number; yangilandi?: number; xato?: number; xato_matn?: string; code?: string } | null;
-    if (r.ok && j?.ok) return { ok: true, kerak: j.kerak ?? 0, qolgan: j.qolgan ?? 0, yangilandi: j.yangilandi ?? 0, xato: j.xato ?? 0 };
+    if (r.ok && j?.ok) {
+      const kutishMs = Math.min(Math.max(Number(r.headers.get('Retry-After')) || 3, 1), 15) * 1000;
+      return { ok: true, kerak: j.kerak ?? 0, qolgan: j.qolgan ?? 0, yangilandi: j.yangilandi ?? 0, xato: j.xato ?? 0,
+        ...(r.status === 202 ? { kutishMs } : {}) };
+    }
     return { ok: false, xabar: j?.code ? `${j.code}` : `HTTP ${r.status}` };
   } catch (e) { return { ok: false, xabar: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }

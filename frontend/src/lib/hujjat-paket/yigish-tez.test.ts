@@ -1,10 +1,32 @@
-import { describe, expect, it } from 'vitest';
-import { YetkazishXato, obyektHolatlari, paketYigish, yasashYengilmi, type Yetkazuvchi } from './yigish';
+import { describe, expect, it, vi } from 'vitest';
+import { YetkazishXato, obyektHolatlari, paketYigish, yasashQaytaMs, yasashYengilmi, type Yetkazuvchi } from './yigish';
 import { eskirganBelgila, navbatManbaId, navbatSorovlari, tayyorlashKerak, tezlatSorovlari } from './eskirgan';
 import { kengaytmaBilan } from './fayl-nomi';
 import { tayyorlaSikl, type TayyorlaJavob } from './tayyorla';
 import { f2DisktanOlinadi, paketReja, rejaF2Disk } from './nomzod';
 import type { Nomzod } from './nomzod';
+
+it('faqat hali boshlanmagan generatsiya uchun Retry-After orqali cheklangan takror', () => {
+  expect(yasashQaytaMs(503, 'HUJJAT_ISHLOVCHISI_BAND', '5')).toBe(5_000);
+  expect(yasashQaytaMs(429, null, '2')).toBe(2_000);
+  expect(yasashQaytaMs(429, null, '30')).toBeNull();
+  for (const status of [0, 408, 500, 502, 503, 504, 522]) expect(yasashQaytaMs(status, null, null)).toBeNull();
+});
+
+it('HTTP 202 dan keyin natija o‘zgarmasa ham kechikish bilan kutadi va urinish chegarasida to‘xtaydi', async () => {
+  vi.useFakeTimers();
+  try {
+    const chaqir = vi.fn(async () => ({ ok: true as const, kerak: 3, qolgan: 3, yangilandi: 0, xato: 0, kutishMs: 3_000 }));
+    const natija = tayyorlaSikl(chaqir, { maks: 3 });
+    await vi.advanceTimersByTimeAsync(2_999);
+    expect(chaqir).toHaveBeenCalledTimes(1);
+    await vi.runAllTimersAsync();
+    expect(await natija).toMatchObject({ urinish: 3, qolgan: 3 });
+    expect(chaqir).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 const N = (o: Partial<Nomzod> & { yangilanmoqda?: boolean } = {}): Nomzod => ({
   kalit: 'f2:1', tur: 'f2', sarlavha: 'F-2 1', holat: 'tasdiqlangan', loyiha_id: 1, loyiha_nom: 'L', shartnoma_id: 3, shartnoma_raqam: '7', obyekt_id: 5, obyekt_nom: 'Obyekt A',

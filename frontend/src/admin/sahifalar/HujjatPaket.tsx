@@ -92,7 +92,7 @@ export function HujjatPaket(p: { kompaniyaId: number; tashkilot?: string | null;
     setJarayon(t('Tayyorlanmoqda'));
     try {
       const n = await tayyorla();
-      toast(n.xabar ? `${t('Tayyorlab bo‘lmadi')}: ${n.xabar}` : n.qolgan > 0 ? t('{n} ta hujjat hali tayyor emas (yuklab olishda yasaladi)', { n: n.qolgan }) : t('Hujjatlar tayyor'), n.xabar || n.qolgan > 0 ? 'warn' : 'ok');
+      toast(n.xabar ? `${t('Tayyorlab bo‘lmadi')}: ${n.xabar}` : n.qolgan > 0 ? t('Paket to‘liq emas. {n} ta hujjat tayyor bo‘lmadi.', { n: n.qolgan }) : t('Hujjatlar tayyor'), n.xabar || n.qolgan > 0 ? 'warn' : 'ok');
     } finally { setJarayon(null); }
   };
 
@@ -100,7 +100,9 @@ export function HujjatPaket(p: { kompaniyaId: number; tashkilot?: string | null;
     if (!tanlov.size) { toast(t('Hujjat tanlanmagan'), 'warn'); return; }
     setJarayon('…'); setHolatlar([]);
     try {
-      try { await tayyorla(); } catch { /* tayyorlash to'smaydi: qolganlari yuklab olishda yasaladi */ }
+      const tayyor = await tayyorla();
+      if (tayyor.xabar) { toast(`${t('Tayyorlab bo‘lmadi')}: ${tayyor.xabar}`, 'warn'); return; }
+      if (tayyor.qolgan > 0) { toast(t('Paket to‘liq emas. {n} ta hujjat tayyor bo‘lmadi.', { n: tayyor.qolgan }), 'warn'); return; }
       const hammasi = await tanlanganNomzodlar(p.kompaniyaId, serverFiltr, tanlov);
       const topilgan = new Set(hammasi.map((n) => n.kalit));
       const yetishmaydi = [...tanlov].filter((k) => !topilgan.has(k)).length;

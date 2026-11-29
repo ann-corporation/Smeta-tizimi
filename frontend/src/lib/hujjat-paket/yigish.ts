@@ -26,10 +26,18 @@ export type HujjatNatijasi = 'tayyor' | 'yangilandi' | 'eskirgan' | 'xato';
 export type HujjatHolati = { kalit: string; tur: string; sarlavha: string; obyekt_id: number | null; obyekt_nom: string | null; oy: string | null; natija: HujjatNatijasi; sabab?: string };
 export type YigishNatija = { fayllar: YigilganFayl[]; xatolar: string[]; holatlar?: HujjatHolati[] };
 
-/** Yetkazuvchi xatosi: `vaqtinchalik` - bir marta qayta uriniladi (tarmoq/502/503/504); `toxtat` - qolgan YASASH to'xtatiladi (masalan token yetmaydi). */
+/** `vaqtinchalik` — server qayta urinish xavfsizligini bildirdi. `toxtat` — qolgan generatsiya to‘xtatiladi. */
 export class YetkazishXato extends Error {
-  readonly o: { vaqtinchalik?: boolean; toxtat?: boolean };
-  constructor(msg: string, o: { vaqtinchalik?: boolean; toxtat?: boolean } = {}) { super(msg); this.name = 'YetkazishXato'; this.o = o; }
+  readonly o: { vaqtinchalik?: boolean; toxtat?: boolean; qaytaMs?: number };
+  constructor(msg: string, o: YetkazishXato['o'] = {}) { super(msg); this.name = 'YetkazishXato'; this.o = o; }
+}
+
+/** Faqat server generatsiya boshlanmaganini aniq bildirsa, bitta takroriy so‘rov. */
+export function yasashQaytaMs(status: number, code: string | null, retryAfter: string | null): number | null {
+  if (status !== 429 && !(status === 503 && code === 'HUJJAT_ISHLOVCHISI_BAND')) return null;
+  const seconds = retryAfter?.trim() ?? '';
+  const ms = /^\d+$/.test(seconds) ? Number(seconds) * 1_000 : 1_000;
+  return ms <= 15_000 ? Math.max(1_000, ms) : null;
 }
 
 const xabar = (e: unknown): string => (e instanceof Error ? e.message : String(e)).slice(0, 200);
@@ -55,7 +63,7 @@ export function obyektHolatlari(h: readonly HujjatHolati[]): ObyektHolati[] {
 /**
  * Rejadagi hujjatlarni oladi. Uchta hovuz BIR VAQTDA ishlaydi (avval ketma-ket edi - Disk tugamaguncha yasash boshlanmasdi):
  *   Disk (bepul, `parallel`=6) | yasash-yengil (Diskda tayyor, `yengilParallel`=4) | yasash-og'ir (Diskda yo'q/eskirgan, `yasashParallel`=3: server/token yuki).
- * Bitta xato butun paketni to'xtatmaydi; vaqtinchalik xato (tarmoq/502/503/504) bir marta qayta uriladi; `toxtat` xatosi (token yetmaydi) qolgan yasashni
+ * Bitta xato butun yig‘ishni to‘xtatmaydi. Faqat xavfsiz deb belgilangan xato bir marta takrorlanadi. `toxtat` xatosi (token yetmaydi) qolgan yasashni
  * to'xtatadi, lekin ularning har biri sabab bilan `holatlar` va `xatolar` ga yoziladi - hech narsa jim tashlanmaydi.
  */
 export async function paketYigish(reja: Pick<PaketReja, 'diskdan' | 'yasash'>, d: Yetkazuvchi, o: { parallel?: number; yasashParallel?: number; yengilParallel?: number; qaytaKutish?: number; tayyor?: (bajarildi: number, jami: number) => void } = {}): Promise<YigishNatija> {
@@ -77,7 +85,11 @@ export async function paketYigish(reja: Pick<PaketReja, 'diskdan' | 'yasash'>, d
       }
       catch (e) {
         const x = e instanceof YetkazishXato ? e.o : {};
-        if (x.vaqtinchalik && urinish < 1) { await kech(o.qaytaKutish ?? 500); continue; }
+        if (x.vaqtinchalik && urinish < 1) {
+          const kutish = o.qaytaKutish ?? (x.qaytaMs ?? 500) + Math.floor(Math.random() * 500);
+          await kech(kutish);
+          continue;
+        }
         if (x.toxtat && manba === 'yasaldi') toxtatildi = `${xabar(e)} (qolgan hujjatlar yasalmadi)`;
         bos(); return xatoIsh(n, xabar(e));
       }
