@@ -50,10 +50,17 @@ describe('hujjat-yarat: Diskdagi tayyor F-2 (disk_afzal)', () => {
   it('og‘ir generator band bo‘lganda 300 ta tayyor F-2 so‘rovi kutmaydi', async () => {
     mocks.tayyor.mockResolvedValue({ ...base, bytes: new Uint8Array([1, 2]), faylNomi: 'disk.xlsx', arxivla: false, diskVersiya: 5 });
     await ichkiRejimda(so(Q), async () => {
-      const javoblar = await Promise.all(Array.from({ length: 300 }, () => onRequestPost(so({ ...Q, disk_afzal: 1 }))));
-      expect(javoblar.every((r) => r.status === 200 && r.headers.get('X-Hujjat-Manba') === 'disk')).toBe(true);
-      const fayllar = await Promise.all(javoblar.map((r) => r.arrayBuffer()));
-      expect(fayllar.every((b) => b.byteLength === 2)).toBe(true);
+      const boshlandi = performance.now();
+      const vaqtlar = await Promise.all(Array.from({ length: 300 }, async () => {
+        const r = await onRequestPost(so({ ...Q, disk_afzal: 1 }));
+        const fayl = await r.arrayBuffer();
+        expect([r.status, r.headers.get('X-Hujjat-Manba'), fayl.byteLength]).toEqual([200, 'disk', 2]);
+        return performance.now() - boshlandi;
+      }));
+      if (process.env.QURAI_DOC_TEST_METRICS === '1') {
+        vaqtlar.sort((a, b) => a - b);
+        console.info('QURAI cached F-2 in-process', { requests: vaqtlar.length, p95Ms: vaqtlar[284].toFixed(2), totalMs: vaqtlar[299].toFixed(2) });
+      }
     });
     expect(mocks.yasa).not.toHaveBeenCalled();
     expect(mocks.arxiv).not.toHaveBeenCalled();
