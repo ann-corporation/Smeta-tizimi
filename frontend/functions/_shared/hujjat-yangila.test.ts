@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { navbatniIshla, type NavbatQator, type YangilaDeps } from './hujjat-yangila';
 import { Rad, type F2Tayyor } from './hujjat-f2';
 import { boshqaTurMi, boshqaYasa, oylikManba } from './hujjat-boshqa';
+import * as hujjatMaydoni from './hujjat-maydoni';
+import { onRequestPost as navbatTick } from '../api/hujjat-yangila-tick';
 import * as nakopitelniy from '../../src/api/t2-nakopitelniy';
 import * as supabase from '../../src/api/supabase';
 
@@ -80,6 +82,42 @@ describe('navbatniIshla (fon yasash)', () => {
     for (const f of ['hujjat-yangila.ts', '../api/hujjat-yangila-tick.ts']) {
       const src = readFileSync(new URL(f, import.meta.url), 'utf8');
       expect(src).not.toMatch(/hujjat-sarf|serverSarfla|t2_token_sarfla/);
+    }
+  });
+});
+
+describe('hujjat navbati cron', () => {
+  const kalit = 'sinov-uchun-24-xonali-kalit';
+  const ctx = () => ({
+    env: { BILDIRISHNOMA_CRON_KALIT: kalit },
+    request: new Request('https://example.test/api/hujjat-yangila-tick', {
+      method: 'POST', headers: { 'X-Cron-Kalit': kalit }, body: JSON.stringify({ limit: 1 }),
+    }),
+  });
+
+  it('amaldagi ish borida eski hujjatlarni navbatga qo‘shmaydi', async () => {
+    const rpc = vi.spyOn(hujjatMaydoni, 'hmRpc').mockResolvedValueOnce({ httpOk: true, body: { ok: true, qator: Q({ tur: 'notanish' }) } })
+      .mockResolvedValueOnce({ httpOk: true, body: { ok: true } });
+    try {
+      const javob = await navbatTick(ctx());
+      expect(javob.status).toBe(200);
+      expect(await javob.json()).toMatchObject({ backfill: { qoshildi: 0, keyinga_qoldi: true }, natija: { korildi: 1 } });
+      expect(rpc.mock.calls.map(([, nom]) => nom)).toEqual(['t2_hujjat_yangila_ol_v3', 't2_hujjat_yangila_tugat_v2']);
+    } finally {
+      rpc.mockRestore();
+    }
+  });
+
+  it('bo‘sh navbatga kichik partiya qo‘shadi va davomi borligini bildiradi', async () => {
+    const rpc = vi.spyOn(hujjatMaydoni, 'hmRpc').mockResolvedValueOnce({ httpOk: true, body: { ok: true, qator: null } })
+      .mockResolvedValueOnce({ httpOk: true, body: { ok: true, qoshildi: 24, davomi_bor: true } });
+    try {
+      const javob = await navbatTick(ctx());
+      expect(javob.status).toBe(200);
+      expect(await javob.json()).toMatchObject({ backfill: { qoshildi: 24, davomi_bor: true }, natija: { korildi: 0 } });
+      expect(rpc).toHaveBeenLastCalledWith(expect.anything(), 't2_hujjat_yangila_backfill_v2', { p_oy: 3, p_limit: 24 });
+    } finally {
+      rpc.mockRestore();
     }
   });
 });

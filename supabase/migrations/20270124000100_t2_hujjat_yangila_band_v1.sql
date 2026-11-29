@@ -83,7 +83,47 @@ begin
   return public.t2_hujjat_yangila_tugat_v1(p_id, p_natija, p_xato, p_versiya);
 end $fn$;
 
+-- Eski F-2 hujjatlari navbatga kichik partiyalarda qo'shiladi.
+create or replace function public.t2_hujjat_yangila_backfill_v2(p_oy integer default 3, p_limit integer default 24)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $fn$
+declare
+  v_limit integer := least(greatest(coalesce(p_limit, 24), 1), 50);
+  v_tanlandi integer;
+  v_qoshildi integer;
+begin
+  if not pg_try_advisory_xact_lock(hashtextextended('t2_hujjat_yangila_backfill_v2', 0)) then
+    return jsonb_build_object('ok', true, 'davomi_bor', true, 'qoshildi', 0);
+  end if;
+  if exists (select 1 from public.t2_hujjat_yangila_navbat where tur = '_backfill' and manba_id = 0) then
+    return jsonb_build_object('ok', true, 'allaqachon', true, 'qoshildi', 0, 'davomi_bor', false);
+  end if;
+
+  with nomzod as materialized (
+    select a.id, a.kompaniya_id, a.obyekt_id, a.oy from public.t2_akt a
+     where a.tur = 'f2' and a.holat <> 'bekor' and coalesce(a.lifecycle_status, '') not in ('cancelled', 'superseded')
+       and a.oy >= (date_trunc('month', now()) - make_interval(months => greatest(coalesce(p_oy, 3), 1)))::date
+       and not public._t2_f2_taxminiy_v1(a.raqam, a.izoh)
+       and not exists (select 1 from public.t2_hujjat_yangila_navbat n where n.tur = 'f2' and n.manba_id = a.id)
+     order by a.oy desc, a.id limit v_limit
+  ), yozildi as (
+    insert into public.t2_hujjat_yangila_navbat (kompaniya_id, tur, manba_id, obyekt_id, keyingi_vaqt)
+    select n.kompaniya_id, 'f2', n.id, n.obyekt_id,
+           now() + make_interval(secs => (row_number() over (order by n.oy desc, n.id) * 5)::integer)
+      from nomzod n
+    on conflict (tur, manba_id) do nothing returning 1
+  )
+  select (select count(*) from nomzod), (select count(*) from yozildi) into v_tanlandi, v_qoshildi;
+
+  if v_tanlandi < v_limit then
+    insert into public.t2_hujjat_yangila_navbat (kompaniya_id, tur, manba_id, holat)
+    values (0, '_backfill', 0, 'tayyor') on conflict (tur, manba_id) do nothing;
+  end if;
+  return jsonb_build_object('ok', true, 'qoshildi', v_qoshildi, 'davomi_bor', v_tanlandi = v_limit);
+end $fn$;
+
 revoke all on function public.t2_hujjat_yangila_ol_v3(bigint, text[], jsonb) from public, anon, authenticated;
 revoke all on function public.t2_hujjat_yangila_tugat_v2(bigint, timestamptz, text, text, integer) from public, anon, authenticated;
+revoke all on function public.t2_hujjat_yangila_backfill_v2(integer, integer) from public, anon, authenticated;
 grant execute on function public.t2_hujjat_yangila_ol_v3(bigint, text[], jsonb) to service_role;
 grant execute on function public.t2_hujjat_yangila_tugat_v2(bigint, timestamptz, text, text, integer) to service_role;
+grant execute on function public.t2_hujjat_yangila_backfill_v2(integer, integer) to service_role;
