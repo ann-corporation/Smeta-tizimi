@@ -50,25 +50,25 @@ export const farqQur = (oldin: SummaJuft | null, keyin: SummaJuft | null): Summa
   farq: oldin && keyin ? { ustamasiz: ayir(oldin.ustamasiz, keyin.ustamasiz), ustamali: ayir(oldin.ustamali, keyin.ustamali), qqs_bilan: ayir(oldin.qqs_bilan, keyin.qqs_bilan) } : null,
 });
 
-type TQ = { id: number; ota_id: number | null; tur: string; kod: string | null; nom: string | null; birlik: string | null; hajm: number | null; narx: number | null; norma: number | null;
+export type TQ = { id: number; ota_id: number | null; tur: string; kod: string | null; nom: string | null; birlik: string | null; hajm: number | null; narx: number | null; norma: number | null;
   qoshimcha: boolean | null; zamena: boolean | null; replaces_line_id: number | null; obyekt_id: number; kat: string | null; versiya: number; tartib: number | null };
-const TQ_SQL = 'id, ota_id, tur, kod, nom, birlik, hajm, narx, norma, qoshimcha, zamena, replaces_line_id, obyekt_id, kat, versiya, tartib';
-const raqamQ = (r: TQ): TQ => ({ ...r, id: Number(r.id), ota_id: r.ota_id == null ? null : Number(r.ota_id), obyekt_id: Number(r.obyekt_id), hajm: r.hajm == null ? null : Number(r.hajm), narx: r.narx == null ? null : Number(r.narx), norma: r.norma == null ? null : Number(r.norma), versiya: Number(r.versiya), tartib: r.tartib == null ? null : Number(r.tartib) });
+export const TQ_SQL = 'id, ota_id, tur, kod, nom, birlik, hajm, narx, norma, qoshimcha, zamena, replaces_line_id, obyekt_id, kat, versiya, tartib';
+export const raqamQ = (r: TQ): TQ => ({ ...r, id: Number(r.id), ota_id: r.ota_id == null ? null : Number(r.ota_id), obyekt_id: Number(r.obyekt_id), hajm: r.hajm == null ? null : Number(r.hajm), narx: r.narx == null ? null : Number(r.narx), norma: r.norma == null ? null : Number(r.norma), versiya: Number(r.versiya), tartib: r.tartib == null ? null : Number(r.tartib) });
 /** Asl smeta qatori emas (qo'shimcha / zamena) — faqat shularni smeta qatlamida o'zgartirish mumkin (asl const). */
-const aslMi = (q: Pick<TQ, 'qoshimcha' | 'zamena' | 'replaces_line_id'>) => !q.qoshimcha && !q.zamena && q.replaces_line_id == null;
+export const aslMi = (q: Pick<TQ, 'qoshimcha' | 'zamena' | 'replaces_line_id'>) => !q.qoshimcha && !q.zamena && q.replaces_line_id == null;
 
-async function daraxtOl(m: Mijoz, obyektId: number) {
+export async function daraxtOl(m: Mijoz, obyektId: number) {
   return (await m.query<{ id: number; ota_id: number | null; tur: string; nom: string | null }>('select id, ota_id, tur, nom from public.t2_qator where obyekt_id = $1', [obyektId])).rows
     .map((r) => ({ ...r, id: Number(r.id), ota_id: r.ota_id == null ? null : Number(r.ota_id) }));
 }
 
-type AktQ = { qator_id: number; certified_quantity: number | null; hajm: number | null; certified_unit_price: number | null; certified_amount: number | null; raw_snapshot: Record<string, unknown> | null; manba_akt_qator_id: number | null };
-async function aktQatorlari(m: Mijoz, aktId: number): Promise<AktQ[]> {
+export type AktQ = { qator_id: number; certified_quantity: number | null; hajm: number | null; certified_unit_price: number | null; certified_amount: number | null; raw_snapshot: Record<string, unknown> | null; manba_akt_qator_id: number | null };
+export async function aktQatorlari(m: Mijoz, aktId: number): Promise<AktQ[]> {
   return (await m.query<AktQ>('select qator_id, certified_quantity, hajm, certified_unit_price, certified_amount, raw_snapshot, manba_akt_qator_id from public.t2_akt_qator where akt_id = $1 order by id', [aktId])).rows
     .map((r) => ({ ...r, qator_id: Number(r.qator_id), certified_quantity: r.certified_quantity == null ? null : Number(r.certified_quantity), hajm: r.hajm == null ? null : Number(r.hajm), certified_unit_price: r.certified_unit_price == null ? null : Number(r.certified_unit_price), certified_amount: r.certified_amount == null ? null : Number(r.certified_amount) }));
 }
 
-function qoralamaTekshir(akt: Awaited<ReturnType<typeof aktOl>>): void {
+export function qoralamaTekshir(akt: Awaited<ReturnType<typeof aktOl>>): void {
   if (akt.tur !== 'f2') throw new Error(`Akt #${akt.id} F2 emas.`);
   if (akt.holat !== 'qoralama' || !['draft', 'rejected'].includes(akt.lifecycle_status ?? 'draft')) {
     throw new Error(`AKT_QORALAMA_EMAS — tasdiqlangan/yuborilgan F-2 ga tegilmaydi (holat ${akt.holat}/${akt.lifecycle_status}). Tuzatish — F-2 ni bekor qilib qayta tuzish yoki tuzatish hujjati.`);

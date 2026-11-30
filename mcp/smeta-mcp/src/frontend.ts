@@ -39,3 +39,7 @@ export { hujjatDizayniniOrnat } from '../../../frontend/src/lib/hujjat-yozuvchi/
 // Hujjatlar paketi (hujjat_paket): sayt bilan bir xil toza reja/qoidalar (ikkinchi marta yozilmaydi).
 export { paketReja, qoidaBilanAjrat, tokenBahosi, TUR_NOMI, type Nomzod } from '../../../frontend/src/lib/hujjat-paket/nomzod';
 export { f2DiskdanTayyor, type DiskTayyorNatija } from '../../../frontend/functions/_shared/hujjat-tayyor';
+// Aqlli qidiruv (ish_top, zamena): lotin↔kirill, qidiruv kaliti, qurilish lug'ati — frontend bilan YAGONA manba.
+export { qidiruvKaliti, kirillLotin } from '../../../frontend/src/i18n/lotin-kirill';
+export { lotinKirill as ruLotinKirill, UZ_RU_LUGAT } from '../../../frontend/src/lib/qidiruv-normalizatsiya';
+export { lugatKengaytir } from '../../../frontend/src/lib/qurilish-lugat';

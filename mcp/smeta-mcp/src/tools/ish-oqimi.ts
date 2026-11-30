@@ -473,7 +473,7 @@ export const qoshimchaIsh = tool({
   nom: 'qoshimcha_ish',
   tavsif: 'Qo\'shimcha (smetadan tashqari) ish + resurslari (t2_ish_abc_saqla_v1, command additional): `ish {nom, birlik, hajm, kod?}`, '
     + '`resurslar [{nom, birlik, kat?, norma? (ish birligiga) | hajm?, narx?, narx_manba?, kod?}]` (≤60; norma bo\'lsa rs, aks holda mat/ob), ixtiyoriy `fakt_hajm` + `sana`. '
-    + '`ota_qator_id` berilmasa — «СМЕТАДАН ТАШҚАРИ ИШЛАР» bo\'limiga. `sabab` majburiy. Preview: taxminiy summa.',
+    + '`ota_qator_id` MAJBURIY (to\'g\'ri bo\'lim yoki bog\'liq ish; «СМЕТАДАН ТАШҚАРИ» bo\'limi ochilmaydi). Avval mavjud smeta normasi → `zamena` → oxirgi chora qo\'shimcha; bog\'liq qatordan keyin joylash va nusxa — `ish_qosh`. `sabab` majburiy. Preview: taxminiy summa.',
   kirish: {
     obyekt_id: obyektIdS, ota_qator_id: z.number().int().positive().optional(),
     ish: z.object({ nom: z.string().min(1).max(1000), birlik: z.string().min(1).max(50), hajm: z.number().positive(), kod: z.string().max(100).optional() }),
@@ -486,6 +486,8 @@ export const qoshimchaIsh = tool({
   yozadi: true,
   bajar: async (a, mu) => {
     const aktor = mu.aktorKerak(); const dry = quruq(a.dry_run);
+    // Egasi qoidasi (2026-11-30): qo'shimcha ish «СМЕТАДАН ТАШҚАРИ» bo'limiga TASHLANMAYDI — tegishli bo'lim ostida.
+    if (a.ota_qator_id == null) throw new Error('OTA_QATOR_KERAK — qo\'shimcha ish tegishli BO\'LIM (rz) ostiga qo\'shiladi: `ota_qator_id` bering («СМЕТАДАН ТАШҚАРИ» bo\'limi ochilmaydi). Bog\'liq qatordan keyin joylash va nusxa uchun — `ish_qosh`; avval mavjud smeta normasi yoki `zamena` ni tekshiring (`ish_top`).');
     for (const [i, r] of (a.resurslar ?? []).entries()) if (r.norma == null && r.hajm == null) throw new Error(`resurs ${i + 1}: norma yoki hajm kerak`);
     return mu.yozish({ tool: 'qoshimcha_ish', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: a.ish.nom.slice(0, 100) }, async (m) => {
       const ob = await obyektBormi(m, a.obyekt_id);
