@@ -17,7 +17,7 @@
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { serverQaytar, serverSarfla, sarfRad } from '../_shared/hujjat-sarf';
-import { ichkiRejimda } from '../_shared/hujjat-ichki';
+import { HujjatIshlovchisiBand, ichkiRejimda } from '../_shared/hujjat-ichki';
 import { sbT2AktReestrOl } from '../../src/api/supabase';
 import { hujjatDizayniniYukla } from '../../src/api/f2-hujjat-kontekst';
 import { Rad, f2Yasa, rad, type Tayyor } from '../_shared/hujjat-f2';
@@ -33,7 +33,7 @@ import { tasodifiyToken } from '../../src/lib/imzo/yadro';
 import { tizimImzoKodi, tizimImzosiniQoy } from '../../src/lib/hujjat-yozuvchi/tizim-imzo';
 import { NDS_SUKUT_FOIZ } from '../../src/lib/nakopitelniy-vedomost-export';
 import { diskArxivla, diskHolatiMatni, type DiskArxivNatija } from '../_shared/disk-yoz';
-import { f2DiskdanTayyor } from '../_shared/hujjat-tayyor';
+import { f2DiskdanTezOl } from '../_shared/hujjat-tayyor';
 import { hmRpc } from '../_shared/hujjat-maydoni';
 import { r2Oqi } from '../_shared/r2-saqlash';
 
@@ -100,22 +100,18 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     const format = b.format as HujjatFormat;
     if (!FORMATLAR.includes(format)) return Response.json({ ok: false, code: 'FORMAT_NOMA_LUM', xato: 'format: xlsx yoki pdf' }, { status: 400 });
 
-    let manbaDisk: number | null = null;
-    const tayyor = await ichkiRejimda(ctx, async () => {
+    const aktId = b.tur === 'f2' ? musbat(b.akt_id) : null;
+    if (b.tur === 'f2' && !aktId) throw new Rad(400, 'PARAMETR_YOQ', 'akt_id kerak');
+    const r2 = ctx.env.R2_CANONICAL;
+    // Diskda yangi fayl bo'lsa, og'ir generator o'rnini band qilmasdan ruxsat va aniq versiya bilan yuklanadi.
+    const disk = aktId && r2 && (b.disk_afzal === true || b.disk_afzal === 1)
+      ? await f2DiskdanTezOl({ rpc: (nom, args) => hmRpc(ctx.env as never, nom, args), r2Bayt: async (k) => { const o = await r2Oqi(r2, k); return o ? new Uint8Array(await new Response(o.body).arrayBuffer()) : null; } }, { actorId, kompaniyaId, obyektId, aktId })
+      : null;
+    const tayyor = disk ?? await ichkiRejimda(ctx, async () => {
       // YAGONA dizayn manbai: kompaniya «Hujjat dizayni» (hujjat.dizayn._uslub) HAR hujjat turi uchun shu yerda qo'llanadi
       // (ilgari faqat kontekst o'qiydigan turlarga tegardi; Worker da localStorage yo'q edi — sukut chiqardi).
       await hujjatDizayniniYukla(kompaniyaId);
-      if (b.tur === 'f2') {
-        const aktId = musbat(b.akt_id);
-        if (!aktId) throw new Rad(400, 'PARAMETR_YOQ', 'akt_id kerak');
-        /* Tayyor yo'l: Diskdagi yangi versiya bo'lsa - shuni beramiz (zudlik bilan); eskirgan/yo'q bo'lsa - yangidan yasaymiz. Token ikkala holda ham yuklab olishda (pastda). */
-        if ((b.disk_afzal === true || b.disk_afzal === 1) && ctx.env.R2_CANONICAL) {
-          const r2 = ctx.env.R2_CANONICAL;
-          const d = await f2DiskdanTayyor({ rpc: (nom, args) => hmRpc(ctx.env as never, nom, args), r2Bayt: async (k) => { const o = await r2Oqi(r2, k); return o ? new Uint8Array(await new Response(o.body).arrayBuffer()) : null; } }, { actorId, kompaniyaId, obyektId, aktId }).catch(() => null);
-          if (d) { manbaDisk = d.diskVersiya ?? 0; return d; }
-        }
-        return f2Yasa(kompaniyaId, obyektId, aktId);
-      }
+      if (aktId) return f2Yasa(kompaniyaId, obyektId, aktId);
       if (b.tur === 'forma3') {
         const sh = musbat(b.shartnoma_id), f3 = musbat(b.f3_id);
         if (!sh || !f3) throw new Rad(400, 'PARAMETR_YOQ', 'shartnoma_id va f3_id kerak');
@@ -157,10 +153,11 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       'Content-Disposition': 'attachment; filename*=UTF-8\'\'' + encodeURIComponent(faylNomi),
       'Content-Length': String(chiqish.byteLength),
       'X-Hujjat-Sarf': String(s.sarflandi), 'X-Hujjat-Bepul-Takror': s.bepulTakror ? '1' : '0',
-      'Cache-Control': 'private, no-store', 'X-Disk-Holat': manbaDisk != null ? 'tayyor' : diskHolatiMatni(diskNatija), 'X-Hujjat-Manba': manbaDisk != null ? 'disk' : 'yasaldi',
+      'Cache-Control': 'private, no-store', 'X-Disk-Holat': disk ? 'tayyor' : diskHolatiMatni(diskNatija), 'X-Hujjat-Manba': disk ? 'disk' : 'yasaldi',
     });
     return new Response(chiqish, { headers });
   } catch (e) {
+    if (e instanceof HujjatIshlovchisiBand) return Response.json({ ok: false, code: 'HUJJAT_ISHLOVCHISI_BAND', xato: e.message }, { status: 503, headers: { 'Retry-After': '5', 'Cache-Control': 'no-store' } });
     if (e instanceof Rad) return rad(e);
     return Response.json({ ok: false, code: 'HUJJAT_YASALMADI', xato: e instanceof Error ? e.message.slice(0, 200) : 'Hujjat yasalmadi' }, { status: 500 });
   }

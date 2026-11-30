@@ -66,6 +66,9 @@ ogirNavbatniOchir(); // brauzer uchun mo'ljallangan «og'ir so'rov» kutishi ser
 // limit 1: Cloudflare CPU chegarasi izolyat bo'yicha — bir izolyatda 2+ yasash bo'lsa «exceededCpu» bilan HAMMASI o'ldiriladi (prod 2026-11-21: bo'sh 503).
 // Parallellik izolyatlar orasida (Cloudflare har so'rovni boshqa izolyatga yo'naltira oladi). Kutish cheklangan — qotish yo'q.
 const SOZ = { limit: 1, maksKutishMs: 60_000, orinMuddatMs: 150_000, qadamMs: 200 };
+export class HujjatIshlovchisiBand extends Error {
+  constructor() { super('Hujjat ishlovchisi band. Birozdan so‘ng qayta urinib ko‘ring.'); }
+}
 /** Faqat testlar uchun: chegaralarni qisqartirish. */
 export function ichkiSozla(x: Partial<typeof SOZ>): void { Object.assign(SOZ, x); }
 const orinlar = new Map<symbol, number>();
@@ -79,6 +82,7 @@ const tirikOrinlar = (): number => { const endi = Date.now(); let n = 0; for (co
 async function orinOl(): Promise<symbol> {
   const boshi = Date.now();
   while (tirikOrinlar() >= SOZ.limit && Date.now() - boshi < SOZ.maksKutishMs) await new Promise((o) => setTimeout(o, SOZ.qadamMs));
+  if (tirikOrinlar() >= SOZ.limit) throw new HujjatIshlovchisiBand();
   const k = Symbol('ichki'); orinlar.set(k, Date.now()); return k;
 }
 

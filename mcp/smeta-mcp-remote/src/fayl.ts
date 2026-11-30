@@ -8,6 +8,7 @@ import { zipSync } from 'fflate';
 import type { Muhit } from '../../smeta-mcp/src/muhit';
 import type { ToolJavob } from '../../smeta-mcp/src/tool';
 import { f2HujjatKaliti } from '../../../frontend/src/api/f2-hujjat-kontekst';
+import { diskVersiyasiEskirgan } from '../../../frontend/src/lib/hujjat-paket/nomzod';
 import { serverSarfla } from '../../../frontend/functions/_shared/hujjat-sarf';
 import { havolalarYig, kompaniyalargaAylantir } from './doira';
 import type { Env } from './env';
@@ -27,9 +28,9 @@ export function kengaytmali(nom: string, mime?: unknown): string {
 }
 
 /** Disk faylini yuklash ruxsati (trafik hisobi yoziladi). */
-export async function hmYuklab(mu: Muhit, aktor: number, faylId: number): Promise<Record<string, unknown> | null> {
+export async function hmYuklab(mu: Muhit, aktor: number, faylId: number, versiya: number | null = null): Promise<Record<string, unknown> | null> {
   const r = await mu.yozish({ tool: 'hm_yuklab', args: { fayl_id: faylId }, dryRun: false, snapshot: false }, async (m) =>
-    (await m.query<{ j: Record<string, unknown> }>('select public.t2_hm_yuklab_v1($1, $2, $3) as j', [aktor, faylId, null])).rows[0]?.j ?? null);
+    (await m.query<{ j: Record<string, unknown> }>('select public.t2_hm_yuklab_v1($1, $2, $3) as j', [aktor, faylId, versiya])).rows[0]?.j ?? null);
   return r.natija;
 }
 
@@ -58,17 +59,17 @@ export async function f2Fayl(aktId: number, mu: Muhit, v: Vakolat, env: Env, ori
   });
   if (!info) return matn(`Akt ${aktId} topilmadi.`, true);
   const { akt, t } = info;
-  // t2_hm_yuklab_v1 trafik hisobini yozadi — o'qish tranzaksiyasida emas (snapshotsiz, audit bilan).
-  const y = t?.ok === true && t.eskirgan !== true && t.fayl_id != null ? await hmYuklab(mu, v.foydalanuvchiId, Number(t.fayl_id)) : null;
   if (akt.tur !== 'f2') return matn(`Akt ${aktId} — F-2 emas (tur: ${akt.tur}).`, true);
   if (!t || t.ok !== true || t.fayl_id == null) {
     return matn({ tayyor: false, akt_id: aktId, obyekt: akt.obyekt, sabab: 'Bu F-2 ning Diskdagi fayli hali yo\'q (sayt uni fonda tayyorlaydi).',
       maslahat: 'Foydalanuvchiga: saytdagi «Hujjatlar paketi» yoki F-2 sahifasidan yuklab oling; yoki 2–5 daqiqadan so\'ng qayta so\'rang.' });
   }
-  if (t.eskirgan === true) {
+  if (t.eskirgan === true || diskVersiyasiEskirgan({ navbat_holat: typeof t.navbat_holat === 'string' ? t.navbat_holat : null })) {
     return matn({ tayyor: false, akt_id: aktId, obyekt: akt.obyekt, sabab: 'F-2 o\'zgargan — Diskdagi fayl yangilanish navbatida (fon tayyorlamoqda).',
       maslahat: 'Foydalanuvchiga: 2–5 daqiqadan so\'ng qayta so\'rang (eski versiya berilmaydi).' });
   }
+  // Trafik hisobi o'qish tranzaksiyasidan tashqarida. Tekshirilgan versiya so'raladi.
+  const y = await hmYuklab(mu, v.foydalanuvchiId, Number(t.fayl_id), t.versiya != null ? Number(t.versiya) : null);
   if (!y || y.ok !== true || !y.kalit) return matn('Faylni Diskdan olib bo\'lmadi. Birozdan so\'ng qayta urinib ko\'ring.', true);
   if (!env.SNAPSHOT_R2) return matn('Fayl ombori (R2) ulanmagan — administratorga xabar bering.', true);
   const obj = await env.SNAPSHOT_R2.get(String(y.kalit));
@@ -105,7 +106,10 @@ export async function yuklaGet(req: Request, env: Env): Promise<Response> {
     const ich: Record<string, Uint8Array> = {};
     for (const f of y.fayllar) {
       const o = await env.SNAPSHOT_R2.get(f.kalit);
-      if (o) ich[f.nom] = new Uint8Array(await o.arrayBuffer());
+      if (!o) return new Response('Paket to‘liq emas. Yangi havola so‘rang.', { status: 409, headers: { 'Cache-Control': 'no-store' } });
+      const bytes = new Uint8Array(await o.arrayBuffer());
+      if (!bytes.byteLength) return new Response('Paket fayli bo‘sh. Yangi havola so‘rang.', { status: 409, headers: { 'Cache-Control': 'no-store' } });
+      ich[f.nom] = bytes;
     }
     if (!Object.keys(ich).length) return new Response('Fayllar topilmadi.', { status: 404 });
     tana = zipSync(ich, { level: 0 }); mime = 'application/zip';

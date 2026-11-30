@@ -15,10 +15,10 @@ export const PAKET_HAVOLA_DAQIQA = 15;
 export type PaketChiqish = 'zip' | 'excel';
 
 /** Saytdagi `yuklabOl` reja qoidasi (HujjatPaket.tsx). */
-export function paketRejaServer(nomzodlar: readonly Nomzod[]): Pick<PaketReja, 'diskdan' | 'yasash'> {
+export function paketRejaServer(nomzodlar: readonly Nomzod[]): Pick<PaketReja, 'diskdan' | 'yasash' | 'olinmaydi'> {
   const toza = nomzodlar.filter((n) => !n.takror && !n.taxminiy);
   const r0 = paketReja(toza, new Set(toza.map((n) => n.kalit)));
-  return rejaF2Disk(r0);
+  return { ...rejaF2Disk(r0), olinmaydi: r0.olinmaydi };
 }
 
 /** Token bahosi: sayt `yuklashBahosi` bilan bir xil (faqat to'lanmagan va yasaladiganlar). Hech narsa yozilmaydi. */
@@ -32,12 +32,14 @@ export type PaketNatija = { bytes: Uint8Array; nom: string; mime: string; soni: 
 /** Rejadagi hujjatlarni yig'ib ZIP yoki bitta Excel qiladi. Bo'sh paket - null (hech narsa yasalmadi). */
 export async function paketYigServer(nomzodlar: readonly Nomzod[], sarlavha: string, chiqish: PaketChiqish, yet: Yetkazuvchi): Promise<PaketNatija | null> {
   const reja = paketRejaServer(nomzodlar);
+  if (reja.olinmaydi.length) return { bytes: new Uint8Array(), nom: '', mime: '', soni: 0, xatolar: reja.olinmaydi.map((n) => n.sarlavha), holatlar: [] };
   if (!reja.diskdan.length && !reja.yasash.length) return null;
   const y: YigishNatija = await paketYigish(reja, yet, {});
-  if (!y.fayllar.length) return { bytes: new Uint8Array(), nom: '', mime: '', soni: 0, xatolar: y.xatolar, holatlar: y.holatlar ?? [] };
+  if (y.xatolar.length || !y.fayllar.length) return { bytes: new Uint8Array(), nom: '', mime: '', soni: 0, xatolar: y.xatolar, holatlar: y.holatlar ?? [] };
   if (chiqish === 'excel') {
     const e = await paketExcel(y, { sarlavha });
-    return { bytes: e.bytes, nom: 'hujjatlar-paketi.xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', soni: y.fayllar.length, xatolar: [...y.xatolar, ...e.otkazilgan], holatlar: y.holatlar ?? [] };
+    if (e.otkazilgan.length) return { bytes: new Uint8Array(), nom: '', mime: '', soni: 0, xatolar: e.otkazilgan, holatlar: y.holatlar ?? [] };
+    return { bytes: e.bytes, nom: 'hujjatlar-paketi.xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', soni: y.fayllar.length, xatolar: [], holatlar: y.holatlar ?? [] };
   }
   const z = paketZipi(y, { sarlavha, reja: { rad: [], olinmaydi: [] } });
   return { bytes: z.bytes, nom: 'hujjatlar-paketi.zip', mime: 'application/zip', soni: y.fayllar.length, xatolar: y.xatolar, holatlar: y.holatlar ?? [] };

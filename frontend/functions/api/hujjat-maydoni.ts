@@ -11,6 +11,7 @@ import { hmQidirYuqori, hmRpc, rpcOk, rpcXato, sessiyaAktor, type HmEnv } from '
 import { r2Ochir, sha256Hex } from '../_shared/r2-saqlash';
 import { yetimAi, yetimKochir, yetimRoyxat } from '../_shared/disk-yetim';
 import { haqiqiyDeps, navbatniIshla } from '../_shared/hujjat-yangila';
+import { fondaYangila } from '../_shared/hujjat-fon';
 import { eskirganBelgila, navbatSorovlari } from '../../src/lib/hujjat-paket/eskirgan';
 
 const num = (v: unknown): number | null => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
@@ -41,19 +42,18 @@ function saqlanadiganFiltr(xom: unknown): Record<string, unknown> {
   return f;
 }
 
-/** Boshqa tur hujjatlar uchun navbat holati (bitta RPC tur boshiga, parallel); xatoda nomzodlar o'zgarishsiz qaytadi. */
-async function eskirganQosh(env: HmEnv, kompaniyaId: number, nomzodlar: Array<Record<string, any>>): Promise<Array<Record<string, any>>> {
-  try {
-    const sorovlar = navbatSorovlari(nomzodlar as never);
-    if (!sorovlar.size) return nomzodlar;
-    const holat = new Map<string, Map<number, string>>();
-    await Promise.all([...sorovlar].map(async ([tur, idlar]) => {
-      const r = await hmRpc(env, 't2_hujjat_yangila_holat_v1', { p_kompaniya: kompaniyaId, p_tur: tur, p_idlar: idlar });
-      if (!rpcOk(r) || !Array.isArray(r.body.qatorlar)) return;
-      holat.set(tur, new Map((r.body.qatorlar as Array<{ manba_id: number; holat: string }>).map((x) => [Number(x.manba_id), String(x.holat)] as const)));
-    }));
-    return eskirganBelgila(nomzodlar as never, holat) as unknown as Array<Record<string, any>>;
-  } catch { return nomzodlar; }
+/** Navbat holati. O'qish xatosida fayl tayyor deb ko'rsatilmaydi. */
+async function eskirganQosh(env: HmEnv, kompaniyaId: number, nomzodlar: Array<Record<string, any>>, f2 = false): Promise<Array<Record<string, any>>> {
+  const sorovlar = navbatSorovlari(nomzodlar as never, f2);
+  if (!sorovlar.size) return nomzodlar;
+  const holat = new Map<string, Map<number, string>>();
+  await Promise.all([...sorovlar].map(async ([tur, idlar]) => {
+    const r = await hmRpc(env, 't2_hujjat_yangila_holat_v1', { p_kompaniya: kompaniyaId, p_tur: tur, p_idlar: idlar }).catch(() => null);
+    const qatorlar = r && rpcOk(r) && Array.isArray(r.body.qatorlar) ? r.body.qatorlar as Array<{ manba_id: number; holat: string }> : null;
+    const qiymatlar = qatorlar ? qatorlar.map((x) => [Number(x.manba_id), String(x.holat)] as const) : idlar.map((id) => [id, 'tekshirilmadi'] as const);
+    holat.set(tur, new Map(qiymatlar));
+  }));
+  return eskirganBelgila(nomzodlar as never, holat) as unknown as Array<Record<string, any>>;
 }
 
 async function javob(p: Promise<{ httpOk: boolean; body: any; raw: string }>) {
@@ -88,18 +88,28 @@ export const onRequestGet: PagesFunction<HmEnv> = async (ctx) => {
       // Hujjatlar paketi (universal): Disk + akt reestri nomzodlari (bitta RPC; sayt, Telegram, MCP, Jarvis). filtr - JSON, faqat ma'lum kalitlar.
       case 'paket_royxat': {
         if (!komp) return Response.json({ ok: false, code: 'KOMPANIYA_KERAK' }, { status: 400 });
-        // Fon yangilash: GitHub cron kechiksa ham, ro'yxat ochilganda muddati kelgan F-2 lar yangilanadi (token yechilmaydi).
-        ctx.waitUntil(navbatniIshla(haqiqiyDeps(ctx, { kompaniyaId: komp }), { limit: 2, byudjetMs: 15_000 }).catch(() => undefined));
-        const res = await hmRpc(ctx.env, 't2_hujjat_paket_royxat_v1', { p_actor: id, p_kompaniya: komp, p_filtr: paketFiltri(q.get('filtr')) });
+        const filtr = paketFiltri(q.get('filtr'));
+        const res = await hmRpc(ctx.env, 't2_hujjat_paket_royxat_v1', { p_actor: id, p_kompaniya: komp, p_filtr: filtr });
         if (!rpcOk(res)) return rpcXato(res);
-        // F-2 dan boshqa turlar: navbat holati (eskirgan Disk versiyasi paketda jim berilmasin). RPC yo'q/xato bo'lsa - ro'yxat o'zgarmaydi.
+        // Ruxsat tekshirilgach, faqat birinchi ochiq sahifadan bitta F-2. Ichki sahifalash va tayyorlash alohida navbat boshlamaydi.
+        if (!filtr.offset && q.get('fon') !== '0') {
+          fondaYangila(ctx, 'paket_royxat', 200, () => navbatniIshla(haqiqiyDeps(ctx, { kompaniyaId: komp, turlar: ['f2'] }), { limit: 1, byudjetMs: 15_000 })
+            .catch((e) => console.error('hujjat_yangila: fon xatosi', String(e).slice(0, 200))));
+        }
+        // F-2 dan boshqa turlar: eskirgan yoki holati tekshirilmagan Disk versiyasini belgilash.
         const body = res.body as { nomzodlar?: Array<Record<string, any>> };
         if (Array.isArray(body.nomzodlar)) body.nomzodlar = await eskirganQosh(ctx.env, komp, body.nomzodlar);
         return Response.json(body);
       }
       case 'filtr_royxat': return komp ? R('t2_hujjat_filtr_royxat_v1', { p_actor: id, p_kompaniya: komp }) : Response.json({ ok: false, code: 'KOMPANIYA_KERAK' }, { status: 400 });
       case 'tayyor': return komp ? R('t2_hujjat_tayyor_ol_v1', { p_actor: id, p_kompaniya: komp, p_akt_id: num(q.get('akt_id')) }) : Response.json({ ok: false, code: 'KOMPANIYA_KERAK' }, { status: 400 });
-      case 'paket_nomzod': return komp ? R('t2_hujjat_paket_nomzod_v1', { p_actor: id, p_kompaniya: komp, p_filtr: paketFiltri(q.get('filtr')) }) : Response.json({ ok: false, code: 'KOMPANIYA_KERAK' }, { status: 400 });
+      case 'paket_nomzod': {
+        if (!komp) return Response.json({ ok: false, code: 'KOMPANIYA_KERAK' }, { status: 400 });
+        const r = await hmRpc(ctx.env, 't2_hujjat_paket_nomzod_v1', { p_actor: id, p_kompaniya: komp, p_filtr: paketFiltri(q.get('filtr')) });
+        if (!rpcOk(r)) return rpcXato(r);
+        if (Array.isArray(r.body.nomzodlar)) r.body.nomzodlar = await eskirganQosh(ctx.env, komp, r.body.nomzodlar, true);
+        return Response.json(r.body);
+      }
       case 'odamlar': return R('t2_hm_odamlar_v1', { p_actor: id, p_kompaniya: komp, p_q: (q.get('q') || '').slice(0, 60) });
       case 'admin': return R('t2_hm_admin_v1', { p_actor: id, p_kompaniya: komp });
       case 'sozlama': return komp ? R('t2_hm_sozlama_v1', { p_actor: id, p_kompaniya: komp }) : Response.json({ ok: false, code: 'KOMPANIYA_KERAK' }, { status: 400 });

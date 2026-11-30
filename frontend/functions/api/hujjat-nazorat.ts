@@ -92,8 +92,14 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       // P4 ESF: shartnomaning mavjud Forma 3 lari (ESF bo'limi har biri uchun ochiladi).
       const shartnomaId = num(u.searchParams.get('shartnoma_id'));
       if (shartnomaId == null || !Number.isInteger(shartnomaId) || shartnomaId <= 0) return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
-      return reply('t2_forma3_shartnoma_royxat_v1', await rpc(ctx.env, 't2_forma3_shartnoma_royxat_v1',
+      return reply('t2_forma3_shartnoma_royxat_v2', await rpc(ctx.env, 't2_forma3_shartnoma_royxat_v2',
         { p_shartnoma_id: shartnomaId, p_actor_id: actorId }), 'FORMA3_SHARTNOMA_ROYXAT_FAILED');
+    }
+    if (amal === 'forma3-shartnoma-smeta') {
+      const shartnomaId = num(u.searchParams.get('shartnoma_id'));
+      if (shartnomaId == null || !Number.isSafeInteger(shartnomaId) || shartnomaId <= 0) return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+      return reply('t2_forma3_shartnoma_smeta_ol_v1', await rpc(ctx.env, 't2_forma3_shartnoma_smeta_ol_v1',
+        { p_shartnoma_id: shartnomaId, p_actor_id: actorId }), 'FORMA3_SMETA_FAILED');
     }
     if (obyektId == null) return Response.json({ ok: false, code: 'OBYEKT_REQUIRED' }, { status: 400 });
 
@@ -168,6 +174,21 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
         return reply('t2_forma3_qoida_belgila_v1', await rpc(ctx.env, 't2_forma3_qoida_belgila_v1', {
           p_forma3_id: Number(b.forma3_id), p_actor_id: actorId, p_qoida_manba: String(b.qoida_manba), p_operation_id: opId,
         }), 'FORMA3_QOIDA_FAILED');
+      case 'forma3-qayta-hisobla': {
+        const forma3Id = Number(b.forma3_id), kompaniyaId = Number(b.kompaniya_id), versiya = Number(b.kutilgan_versiya);
+        const yoz = b.dry_run === false;
+        if (![forma3Id, kompaniyaId].every((n) => Number.isSafeInteger(n) && n > 0)
+          || (yoz && (b.tasdiq !== true || !Number.isSafeInteger(versiya) || versiya <= 0 || !/^[a-f0-9]{32}$/.test(b.manba_xesh ?? '')))) {
+          return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+        }
+        const r = await rpc(ctx.env, 't2_forma3_qayta_hisobla_v1', { p_forma3_id: forma3Id, p_kompaniya_id: kompaniyaId, p_actor_id: actorId,
+          p_kutilgan_versiya: yoz ? versiya : null, p_manba_xesh: yoz ? b.manba_xesh : null, p_yoz: yoz });
+        if (r.httpOk && r.j?.ok === false) {
+          const status = r.j.code === 'FORMA3_DENIED' ? 403 : r.j.code === 'FORMA3_TOPILMADI' ? 404 : 409;
+          return Response.json(r.j, { status });
+        }
+        return reply('t2_forma3_qayta_hisobla_v1', r, 'FORMA3_HISOB_FAILED');
+      }
       case 'shartnoma-esf-id': {
         // P4 ESF tayyorlash: shartnomaning my3 / kapital.imv / kadastr ID maydonlari (20261215300000).
         const turi = b.id_turi == null || b.id_turi === '' ? null : String(b.id_turi);

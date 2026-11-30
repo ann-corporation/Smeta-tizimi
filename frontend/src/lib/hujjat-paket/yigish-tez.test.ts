@@ -1,10 +1,32 @@
-import { describe, expect, it } from 'vitest';
-import { YetkazishXato, obyektHolatlari, paketYigish, yasashYengilmi, type Yetkazuvchi } from './yigish';
+import { describe, expect, it, vi } from 'vitest';
+import { YetkazishXato, obyektHolatlari, paketYigish, yasashQaytaMs, yasashYengilmi, type Yetkazuvchi } from './yigish';
 import { eskirganBelgila, navbatManbaId, navbatSorovlari, tayyorlashKerak, tezlatSorovlari } from './eskirgan';
 import { kengaytmaBilan } from './fayl-nomi';
 import { tayyorlaSikl, type TayyorlaJavob } from './tayyorla';
 import { f2DisktanOlinadi, paketReja, rejaF2Disk } from './nomzod';
 import type { Nomzod } from './nomzod';
+
+it('faqat hali boshlanmagan generatsiya uchun Retry-After orqali cheklangan takror', () => {
+  expect(yasashQaytaMs(503, 'HUJJAT_ISHLOVCHISI_BAND', '5')).toBe(5_000);
+  expect(yasashQaytaMs(429, null, '2')).toBe(2_000);
+  expect(yasashQaytaMs(429, null, '30')).toBeNull();
+  for (const status of [0, 408, 500, 502, 503, 504, 522]) expect(yasashQaytaMs(status, null, null)).toBeNull();
+});
+
+it('HTTP 202 dan keyin natija o‘zgarmasa ham kechikish bilan kutadi va urinish chegarasida to‘xtaydi', async () => {
+  vi.useFakeTimers();
+  try {
+    const chaqir = vi.fn(async () => ({ ok: true as const, kerak: 3, qolgan: 3, yangilandi: 0, xato: 0, kutishMs: 3_000 }));
+    const natija = tayyorlaSikl(chaqir, { maks: 3 });
+    await vi.advanceTimersByTimeAsync(2_999);
+    expect(chaqir).toHaveBeenCalledTimes(1);
+    await vi.runAllTimersAsync();
+    expect(await natija).toMatchObject({ urinish: 3, qolgan: 3 });
+    expect(chaqir).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 const N = (o: Partial<Nomzod> & { yangilanmoqda?: boolean } = {}): Nomzod => ({
   kalit: 'f2:1', tur: 'f2', sarlavha: 'F-2 1', holat: 'tasdiqlangan', loyiha_id: 1, loyiha_nom: 'L', shartnoma_id: 3, shartnoma_raqam: '7', obyekt_id: 5, obyekt_nom: 'Obyekt A',
@@ -73,10 +95,12 @@ describe('paketYigish: hovuzlar, qayta urinish, to\'xtatish, holatlar', () => {
     expect(y.xatolar.every((x) => x.includes('Tokenlar yetarli emas'))).toBe(true);
   });
 
-  it('eskirgan: fonda yangilanayotgan Disk versiyasi «eskirgan» deb belgilanadi; obyekt bo\'yicha yig\'indi', async () => {
+  it('eskirgan: eski Disk versiyasi paketga yozilmaydi; obyekt bo\'yicha yig\'indi', async () => {
     const d: Yetkazuvchi = { diskdan: async () => ({ bytes: bayt, faylNomi: 'x' }), yasa: async () => { throw new Error('yo\'q'); } };
     const reja = { diskdan: [N({ kalit: 'm29:1', tur: 'm29' }), N({ kalit: 'nak:1', tur: 'nakopitelniy', yangilanmoqda: true } as never)], yasash: [N({ kalit: 'f2:9', fayl_id: null, obyekt_id: 6, obyekt_nom: 'Obyekt B' })] };
     const y = await paketYigish(reja, d);
+    expect(y.fayllar.map((f) => f.n.kalit)).toEqual(['m29:1']);
+    expect(y.xatolar).toHaveLength(2);
     expect(y.holatlar!.map((h) => h.natija)).toEqual(['tayyor', 'eskirgan', 'xato']);
     const o = obyektHolatlari(y.holatlar!);
     expect(o).toEqual([
@@ -153,7 +177,7 @@ describe('oldindan tayyorlash', () => {
   it('kerakli hujjatlar: F-2 yo\'q/eskirgan; boshqa tur faqat eskirgan; takror/taxminiy/xato/tanlanmagan tashlanadi', () => {
     const q = [E({ kalit: 'a', akt_id: 1 }), E({ kalit: 'b', akt_id: 2, yangilanmoqda: true }), E({ kalit: 'c', akt_id: 3, fayl_id: null }), E({ kalit: 'd', akt_id: 4, fayl_id: null, takror: true }),
       E({ kalit: 'e', akt_id: 5, yangilanmoqda: true, navbat_holat: 'xato' }), E({ kalit: 'f', tur: 'm29', yangilanmoqda: true }), E({ kalit: 'g', tur: 'm29' }), E({ kalit: 'h', akt_id: 6, yangilanmoqda: true })];
-    expect(tayyorlashKerak(q, new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).map((n) => n.kalit)).toEqual(['b', 'c', 'f']);
+    expect(tayyorlashKerak(q, new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).map((n) => n.kalit)).toEqual(['b', 'c', 'e', 'f']);
     const s = tezlatSorovlari(tayyorlashKerak(q, null));
     expect(s.get('f2')).toEqual([2, 3, 6]); expect(s.get('m29')).toEqual([5_203_103]);
   });

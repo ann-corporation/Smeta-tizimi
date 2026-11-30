@@ -15,6 +15,8 @@
   "Oygacha": { "ru": "По месяц", "en": "To month" },
   "Paket tayyor": { "ru": "Пакет готов", "en": "Package ready" },
   "Paket tayyor, {n} ta hujjat kiritilmadi (Tarkibga qarang)": { "ru": "Пакет готов, не вошло документов: {n} (см. Состав)", "en": "Package ready, {n} documents were not included (see Contents)" },
+  "Paket to‘liq emas. {n} ta hujjat tayyor bo‘lmadi.": { "ru": "Пакет неполный. Не готово документов: {n}.", "en": "The package is incomplete. {n} documents are unavailable." },
+  "Fayl bo‘sh": { "ru": "Файл пуст", "en": "The file is empty" },
   "Paketga kiradigan hujjat topilmadi.": { "ru": "Документов для пакета не найдено.", "en": "No documents found for the package." },
   "Paketni yuklab olish": { "ru": "Скачать пакет", "en": "Download package" },
   "Qoida bo‘yicha kiritilmaydi (taxminiy yoki oyga ikkinchi F-2): {n} ta": { "ru": "Не входят по правилу (приблизительные или второй Ф-2 за месяц): {n}", "en": "Excluded by rule (estimated or a second F-2 in the month): {n}" },

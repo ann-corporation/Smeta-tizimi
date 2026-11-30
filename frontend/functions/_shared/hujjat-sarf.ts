@@ -33,12 +33,13 @@ export async function sarfOperationId(p: { turi: string; kompaniyaId: number; ob
 }
 
 type RpcNatija = { httpOk: boolean; body: Record<string, unknown> | null };
-async function rpc(env: SarfEnv, nom: string, args: Record<string, unknown>): Promise<RpcNatija> {
+async function rpc(env: SarfEnv, nom: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<RpcNatija> {
   try {
     const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL || '') + '/rest/v1/rpc/' + nom, {
       method: 'POST',
       headers: { apikey: env.SUPABASE_KEY || '', Authorization: 'Bearer ' + (env.SUPABASE_KEY || ''), 'Content-Type': 'application/json' },
       body: JSON.stringify(args),
+      signal,
     });
     const j = await r.json().catch(() => null);
     return { httpOk: r.ok, body: j && typeof j === 'object' ? (j as Record<string, unknown>) : null };
@@ -110,8 +111,10 @@ export async function serverQaytar(env: SarfEnv, p: { actorId: number; kompaniya
   const op = `${qaytarOp.slice(0, 8)}-${qaytarOp.slice(8, 12)}-4${qaytarOp.slice(13, 16)}-${v}${qaytarOp.slice(17, 20)}-${qaytarOp.slice(20, 32)}`;
   const r = await rpc(env, 't2_token_qaytar_v1', {
     p_actor_id: p.actorId, p_kompaniya_id: p.kompaniyaId, p_sarf_operation_id: p.sarfOperationId, p_operation_id: op, p_sabab: 'server: arxivga saqlash bajarilmadi',
-  });
-  return r.httpOk && r.body?.ok === true;
+  }, AbortSignal.timeout(4_000));
+  if (r.httpOk && r.body?.ok === true) return true;
+  console.error('HUJJAT_TOKEN_QAYTARILMADI', { kompaniya_id: p.kompaniyaId, operation_id: p.sarfOperationId });
+  return false;
 }
 
 export function sarfRad(n: Extract<SarfNatija, { ok: false }>): Response {

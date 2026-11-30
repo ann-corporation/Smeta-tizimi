@@ -8,6 +8,8 @@ import { z } from 'zod';
 import type { Muhit } from '../../smeta-mcp/src/muhit';
 import type { ToolJavob } from '../../smeta-mcp/src/tool';
 import { paketReja, qoidaBilanAjrat, TUR_NOMI, type Nomzod } from '../../smeta-mcp/src/frontend';
+import { navbatManbaId } from '../../../frontend/src/lib/hujjat-paket/eskirgan';
+import { diskVersiyasiEskirgan } from '../../../frontend/src/lib/hujjat-paket/nomzod';
 import type { Env } from './env';
 import { HAVOLA_TTL, kengaytmali, YUKLA_YO_L } from './fayl';
 import { oqishMumkin, type Vakolat } from './vakolat';
@@ -37,31 +39,55 @@ export async function hujjatPaketMasofaviy(a: Kirish, mu: Muhit, v: Vakolat, env
     ...(a.loyiha_ids?.length ? { loyiha_ids: a.loyiha_ids } : {}), ...(a.shartnoma_ids?.length ? { shartnoma_ids: a.shartnoma_ids } : {}), ...(a.obyekt_ids?.length ? { obyekt_ids: a.obyekt_ids } : {}),
     ...(a.oy_dan ? { oy_dan: a.oy_dan } : {}), ...(a.oy_gacha ? { oy_gacha: a.oy_gacha } : {}), ...(a.turlar?.length ? { turlar: a.turlar } : {}), ...(a.holatlar?.length ? { holatlar: a.holatlar } : {}),
   };
-  const r = await mu.oqish(async (m) => (await m.query<{ r: { ok: boolean; code?: string; nomzodlar?: Nomzod[]; jami?: number; kesilgan?: boolean } }>(
-    'select public."t2_hujjat_paket_nomzod_v1"($1::bigint, $2::bigint, $3::jsonb) as r', [v.foydalanuvchiId, a.kompaniya_id, JSON.stringify(filtr)])).rows[0]?.r);
+  const r = await mu.oqish(async (m) => {
+    const r0 = (await m.query<{ r: { ok: boolean; code?: string; nomzodlar?: Nomzod[]; jami?: number; kesilgan?: boolean } }>(
+      'select public."t2_hujjat_paket_nomzod_v1"($1::bigint, $2::bigint, $3::jsonb) as r', [v.foydalanuvchiId, a.kompaniya_id, JSON.stringify(filtr)])).rows[0]?.r;
+    if (!r0?.ok || !r0.nomzodlar) return r0;
+    const kalitlar = r0.nomzodlar.filter((n) => n.fayl_id != null).flatMap((n) => {
+      const id = navbatManbaId(n);
+      return id != null ? [{ tur: n.tur, manba_id: id }] : [];
+    });
+    if (!kalitlar.length) return r0;
+    const navbat = await m.query<{ tur: string; manba_id: string; holat: string }>(`
+      select n.tur, n.manba_id, n.holat from public.t2_hujjat_yangila_navbat n
+      where n.kompaniya_id = $1 and exists (
+        select 1 from jsonb_to_recordset($2::jsonb) as k(tur text, manba_id bigint)
+        where k.tur = n.tur and k.manba_id = n.manba_id
+      )`, [a.kompaniya_id, JSON.stringify(kalitlar)]);
+    const holat = new Map(navbat.rows.map((n) => [`${n.tur}:${n.manba_id}`, n.holat]));
+    return { ...r0, nomzodlar: r0.nomzodlar.map((n) => ({
+      ...n, navbat_holat: holat.get(`${n.tur}:${navbatManbaId(n)}`) ?? null,
+    })) };
+  });
   if (!r?.ok || !r.nomzodlar) return matn(`${r?.code ?? 'NOMZOD_OQILMADI'}: nomzodlar o'qilmadi.`, true);
   const { yaroqli, rad } = qoidaBilanAjrat(r.nomzodlar);
   const reja = paketReja(r.nomzodlar, new Set(yaroqli.map((n) => n.kalit)));
+  const tayyormi = (n: Nomzod) => n.versiya != null && !diskVersiyasiEskirgan(n);
+  const diskdan = reja.diskdan.filter(tayyormi);
+  const yasaladi = [...reja.yasash, ...reja.diskdan.filter((n) => !tayyormi(n))];
   const qisqa = (n: Nomzod) => ({ tur: TUR_NOMI[n.tur] ?? n.tur, sarlavha: n.sarlavha, obyekt: n.obyekt_nom, oy: n.oy, holat: n.holat });
   const natija: Record<string, unknown> = {
     jami_nomzod: r.jami, kesilgan: r.kesilgan === true,
-    diskda_tayyor: reja.diskdan.length, saytda_yasaladi: reja.yasash.length, olinmaydi: reja.olinmaydi.length,
-    diskdan: reja.diskdan.slice(0, 150).map(qisqa),
-    yasaladi: reja.yasash.slice(0, 150).map(qisqa),
+    diskda_tayyor: diskdan.length, saytda_yasaladi: yasaladi.length, olinmaydi: reja.olinmaydi.length,
+    diskdan: diskdan.slice(0, 150).map(qisqa),
+    yasaladi: yasaladi.slice(0, 150).map(qisqa),
     rad_etilgan: rad.slice(0, 100).map((x) => ({ ...qisqa(x.nomzod), sabab: x.sabab })),
   };
   if (a.havola !== true) {
     return matn({ rejim: 'preview — hech narsa yuklanmadi. ZIP havola uchun havola:true.', ...natija,
-      eslatma: reja.yasash.length ? 'Diskda yo\'q yoki eskirgan hujjatlarni sayt fonda yangilaydi (bir necha daqiqa) yoki saytdagi «Hujjatlar paketi»dan yasaladi.' : undefined });
+      eslatma: yasaladi.length ? 'Diskda yo\'q yoki eskirgan hujjatlarni sayt fonda yangilaydi yoki saytdagi «Hujjatlar paketi»da ko\'rish mumkin.' : undefined });
   }
-  const tanlov = reja.diskdan.slice(0, PAKET_MAX_FAYL);
-  if (!tanlov.length) return matn({ rejim: 'havola', ...natija, xato: 'Diskda tayyor fayl yo\'q — paket bo\'sh. Saytdagi «Hujjatlar paketi»dan foydalaning yoki birozdan so\'ng qayta so\'rang.' });
+  if (r.kesilgan || yasaladi.length || reja.olinmaydi.length || diskdan.length > PAKET_MAX_FAYL) {
+    return matn({ rejim: 'havola', ...natija, code: 'PAKET_TOLIQ_EMAS', xato: 'Tanlov to‘liq tayyorlanmadi. Hujjatlarni yangilang yoki filtrni toraytiring.' }, true);
+  }
+  const tanlov = diskdan;
+  if (!tanlov.length) return matn({ rejim: 'havola', ...natija, xato: 'Diskda tayyor fayl yo\'q — paket bo\'sh. Saytdagi «Hujjatlar paketi»dan foydalaning yoki birozdan so\'ng qayta so\'rang.' }, true);
   const fayllar: Array<{ kalit: string; nom: string }> = [];
   const nomlar = new Set<string>();
   await mu.yozish({ tool: 'hujjat_paket', args: { kompaniya_id: a.kompaniya_id, soni: tanlov.length }, dryRun: false, snapshot: false }, async (m) => {
     for (const n of tanlov) {
       if (n.fayl_id == null) continue;
-      const y = (await m.query<{ j: Record<string, unknown> }>('select public.t2_hm_yuklab_v1($1, $2, $3) as j', [v.foydalanuvchiId, n.fayl_id, null])).rows[0]?.j;
+      const y = (await m.query<{ j: Record<string, unknown> }>('select public.t2_hm_yuklab_v1($1, $2, $3) as j', [v.foydalanuvchiId, n.fayl_id, n.versiya])).rows[0]?.j;
       if (!y || y.ok !== true || !y.kalit) continue;
       const papka = faylNomi(TUR_NOMI[n.tur] ?? String(n.tur));
       let nom = `${papka}/${kengaytmali(faylNomi(String(y.nom || n.sarlavha)), y.mime)}`;
@@ -69,11 +95,11 @@ export async function hujjatPaketMasofaviy(a: Kirish, mu: Muhit, v: Vakolat, env
       nomlar.add(nom); fayllar.push({ kalit: String(y.kalit), nom });
     }
   });
-  if (!fayllar.length) return matn({ rejim: 'havola', ...natija, xato: 'Disk fayllarini olib bo\'lmadi. Birozdan so\'ng qayta urinib ko\'ring.' }, true);
+  if (fayllar.length !== tanlov.length) return matn({ rejim: 'havola', ...natija, code: 'PAKET_TOLIQ_EMAS', xato: 'Disk fayllarini to‘liq olib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.' }, true);
   const kod = crypto.getRandomValues(new Uint8Array(32)).reduce((s, x) => s + x.toString(16).padStart(2, '0'), '');
   const oy = a.oy_dan && a.oy_gacha && a.oy_dan === a.oy_gacha ? `_${a.oy_dan}` : '';
   await env.OAUTH_KV.put(`yukla:${kod}`, JSON.stringify({ zip: true, nom: `Hujjatlar_paketi${oy}.zip`, fayllar, aktor: v.foydalanuvchiId }), { expirationTtl: HAVOLA_TTL });
   console.log(JSON.stringify({ tur: 'mcp_remote', tool: 'hujjat_paket', aktor: v.foydalanuvchiId, kompaniya: a.kompaniya_id, fayl: fayllar.length }));
   return matn({ rejim: 'havola', ...natija, zip_fayllar: fayllar.length, havola: `${origin}${YUKLA_YO_L}${kod}`, havola_muddati: '15 daqiqa',
-    token: 'bepul (Diskdagi tayyor fayllar)', izoh: 'Havolani foydalanuvchiga to\'liq bering. «saytda_yasaladi» dagilar ZIP da yo\'q — ularni sayt yasaydi.' });
+    token: 'bepul (Diskdagi tayyor fayllar)', izoh: 'Havolani foydalanuvchiga to\'liq bering.' });
 }
