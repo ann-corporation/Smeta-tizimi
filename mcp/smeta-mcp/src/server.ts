@@ -6,6 +6,7 @@ import { f2Import } from './tools/f2-import';
 import { HUJJAT_TOOLLAR } from './tools/hujjat';
 import { HUJJAT_PAKET_TOOLLAR } from './tools/hujjat-paket';
 import { bajarilmadi, f2Holat, f2QoralamaTahrir, f2QoralamaYarat, faktYoz, narxTuzat, podvalTahrir, qoshimchaIsh, yoyilma } from './tools/ish-oqimi';
+import { ishOlibTashla, ishQosh, normaOzgartir } from './tools/ish-atomar';
 import { f2Jami } from './tools/jami';
 import { minusFakt } from './tools/minus-fakt';
 import { f2, f2Royxat, obyektHolat, obyektlar, pereraschet, qator, qatorQidir } from './tools/obyekt';
@@ -29,6 +30,8 @@ export const TOOLLAR: ToolTarif[] = [
   // PTO qamrovi v1 (o'qish: nakopitelniy, ostatka, shartnoma_moslash, fakt_jurnal, normativ_qidir; yozish — dry_run standart true)
   nakopitelniy, ostatka, shartnomaMoslash, faktJurnal, normativQidir, slichitelniy,
   zamenaQosh, ishOchir, f2QoralamaYangila, f2Yarat, aktBekor, forma3,
+  // Ish + resurslar atomar (MCP 1-bosqich): olib tashlash / norma / qo'shish — dry_run standart true
+  ishOlibTashla, normaOzgartir, ishQosh,
   // Rasmiy hujjat (f2_excel: sayt dvigateli, token, Disk)
   ...HUJJAT_TOOLLAR,
   ...HUJJAT_PAKET_TOOLLAR,
