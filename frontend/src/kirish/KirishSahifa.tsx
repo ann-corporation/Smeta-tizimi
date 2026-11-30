@@ -139,6 +139,14 @@ export default function KirishSahifa() {
             </button>
           </div>
 
+          <AnimatePresence>
+            {error && (
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="entry-auth-error-wrap">
+                <div className="entry-auth-error" role="alert">{t(error)}</div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <div>
             {isLogin ? (
               <motion.div
@@ -215,14 +223,6 @@ export default function KirishSahifa() {
                       <button type="button" onClick={() => setParolKor(!parolKor)} aria-label={t(parolKor ? 'Parolni yashirish' : 'Parolni ko‘rsatish')} className="entry-eye">{parolKor ? <EyeOff size={17} /> : <Eye size={17} />}</button>
                     </div>
                   </div>
-
-                  <AnimatePresence>
-                    {error && (
-                      <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="entry-auth-error-wrap">
-                        <div className="entry-auth-error" role="alert">{t(error)}</div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
 
                   <button type="submit" disabled={loading || !login || !parol} className="entry-auth-submit">
                     {loading ? t('Tekshirilmoqda...') : (

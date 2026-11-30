@@ -4913,6 +4913,7 @@
 "Kirish usullari":"Способы входа",
 "Kirish usullariga o‘tish":"Перейти к способам входа",
 "Kirish va xavfsizlik":"Вход и безопасность",
+"Kirish xizmati vaqtincha javob bermayapti. Birozdan so‘ng qayta urinib ko‘ring.":"Служба входа временно не отвечает. Попробуйте снова чуть позже.",
 "Kirish yakunlanmadi. Ilovada qaytadan boshlang.":"Вход не завершён. Начните заново в приложении.",
 "Kirish yoki ro‘yxatdan o‘tish kerak. To‘lov platformada ushlanmaydi: narxni tomonlar kelishadi, to‘lov holati belgilanadi.":"Нужен вход или регистрация. Платформа не удерживает оплату: цену согласуют стороны, статус оплаты отмечается.",
 "Kiritildi: {soni}; xato yoki takror: {xato}":"Внесено: {soni}; ошибки или дубли: {xato}",

@@ -46,12 +46,15 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
     if (r.ok) {
       out.ok = true;
       out.supabase_key_role = 'service_role';
-    } else {
+    } else if (r.status === 401 || r.status === 403) {
       out.supabase_key_role = 'anon_or_low';
       out.tashxis = 'SUPABASE_KEY kanonik RPC (t2_men_v1) ni chaqira olmadi (HTTP '
         + r.status + '). U service_role kaliti bo\'lishi kerak. Cloudflare Pages '
         + '-> Settings -> Environment variables -> SUPABASE_KEY (Production VA '
         + 'Preview), keyin qayta deploy.';
+    } else {
+      out.supabase_key_role = 'unknown';
+      out.tashxis = 'Supabase sessiya RPC so‘rovi muvaffaqiyatsiz yakunlandi (HTTP ' + r.status + ').';
     }
   } catch (err) {
     out.supabase_key_role = 'unknown';

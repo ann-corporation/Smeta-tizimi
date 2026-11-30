@@ -19,6 +19,12 @@ type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string
 export const onRequestGet: PagesFunction<Env & { GOOGLE_ORIGINS?: string }> = async (ctx) =>
   Response.json({ ok: true, clientId: ctx.env.GOOGLE_CLIENT_ID || STANDART_CLIENT_ID, originlar: googleOriginlar(ctx.env) });
 
+const kirishXizmatiUzildi = () => Response.json({
+  ok: false,
+  code: 'AUTH_BACKEND_UNAVAILABLE',
+  xato: 'Kirish xizmati vaqtincha javob bermayapti. Birozdan so‘ng qayta urinib ko‘ring.',
+}, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const { SUPABASE_URL, SUPABASE_KEY } = ctx.env;
   const GOOGLE_CLIENT_ID = ctx.env.GOOGLE_CLIENT_ID || STANDART_CLIENT_ID;
@@ -41,18 +47,24 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   }
   const rpc = (nom: string, yuk: unknown) => fetch(supabaseBaseUrl(SUPABASE_URL) + '/rest/v1/rpc/' + nom, {
     method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(yuk),
-  });
+    signal: AbortSignal.timeout(12_000),
+  }).then((r) => r.ok ? r.json() : null).catch(() => null);
 
-  const g = await rpc('t2_google_kirish_v1', { p_email: t.p.email, p_ism: t.p.ism, p_sub: t.p.sub, p_ip_belgi: ipBelgi, p_operation_id: crypto.randomUUID() })
-    .then((r) => r.json()).catch(() => null) as { ok?: boolean; code?: string; xabar?: string; login?: string; rol?: string; yangi?: boolean; ulandi?: boolean; demo_obyekt_id?: number | null } | null;
-  if (!g?.ok || !g.login || !g.rol) {
-    const xabar = g?.xabar || (g?.code === 'GOOGLE_BOSHQA_HISOB' ? 'Bu email boshqa Google hisobiga bog‘langan.' : g?.code === 'FOYDALANUVCHI_FAOL_EMAS' ? 'Hisob faol emas.' : 'Google bilan kirib bo‘lmadi.');
-    return Response.json({ ok: false, code: g?.code, xato: xabar }, { status: 400 });
+  const g = await rpc('t2_google_kirish_v1', { p_email: t.p.email, p_ism: t.p.ism, p_sub: t.p.sub, p_ip_belgi: ipBelgi, p_operation_id: crypto.randomUUID() }) as {
+    ok?: boolean; code?: string; xabar?: string; login?: string; rol?: string; yangi?: boolean; ulandi?: boolean; demo_obyekt_id?: number | null;
+  } | null;
+  if (!g || typeof g.ok !== 'boolean') return kirishXizmatiUzildi();
+  if (!g.ok) {
+    const xabar = g.xabar || (g.code === 'GOOGLE_BOSHQA_HISOB' ? 'Bu email boshqa Google hisobiga bog‘langan.' : g.code === 'FOYDALANUVCHI_FAOL_EMAS' ? 'Hisob faol emas.' : 'Google bilan kirib bo‘lmadi.');
+    return Response.json({ ok: false, code: g.code, xato: xabar }, { status: 400 });
   }
+  if (!g.login || !g.rol) return kirishXizmatiUzildi();
 
-  const a = await rpc('t2_kirish_royxatga_ol', { p_login: g.login, p_rol: g.rol, p_gas_verified_parol: null })
-    .then((r) => r.json()).catch(() => null) as { ok?: boolean; foydalanuvchi_id?: number; azoliklar?: { kompaniya_id: number; rol: string }[] } | null;
-  if (!a?.ok || a.foydalanuvchi_id == null) return Response.json({ ok: false, code: 'ACTOR_RESOLVE_FAILED', xato: 'Kirish tasdiqlandi, lekin foydalanuvchi yozuvi olinmadi. Qayta urinib ko‘ring.' }, { status: 502 });
+  const a = await rpc('t2_kirish_royxatga_ol', { p_login: g.login, p_rol: g.rol, p_gas_verified_parol: null }) as {
+    ok?: boolean; foydalanuvchi_id?: number; azoliklar?: { kompaniya_id: number; rol: string }[];
+  } | null;
+  if (!a) return kirishXizmatiUzildi();
+  if (!a.ok || a.foydalanuvchi_id == null) return Response.json({ ok: false, code: 'ACTOR_RESOLVE_FAILED', xato: 'Kirish tasdiqlandi, lekin foydalanuvchi yozuvi olinmadi. Qayta urinib ko‘ring.' }, { status: 502 });
 
   let sess: string;
   try { sess = await imzola({ rol: g.rol as Rol, email: g.login, foydalanuvchi_id: a.foydalanuvchi_id, kompaniyalar: a.azoliklar || [] }, ctx.env.SESSIYA_KALIT); }

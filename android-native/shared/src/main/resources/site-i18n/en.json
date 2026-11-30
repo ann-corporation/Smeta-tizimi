@@ -4913,6 +4913,7 @@
 "Kirish usullari":"Sign-in methods",
 "Kirish usullariga o‘tish":"Go to sign-in methods",
 "Kirish va xavfsizlik":"Sign-in and security",
+"Kirish xizmati vaqtincha javob bermayapti. Birozdan so‘ng qayta urinib ko‘ring.":"Sign-in is temporarily unavailable. Please try again shortly.",
 "Kirish yakunlanmadi. Ilovada qaytadan boshlang.":"Sign-in was not completed. Start again in the app.",
 "Kirish yoki ro‘yxatdan o‘tish kerak. To‘lov platformada ushlanmaydi: narxni tomonlar kelishadi, to‘lov holati belgilanadi.":"Sign-in or registration is required. The platform does not hold payment: parties agree on the price and the payment status is recorded.",
 "Kiritildi: {soni}; xato yoki takror: {xato}":"Added: {soni}; errors or duplicates: {xato}",
