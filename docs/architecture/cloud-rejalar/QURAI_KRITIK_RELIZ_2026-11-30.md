@@ -29,13 +29,13 @@ Bular lokal sinov o‘lchovlari. API taqqosida `f2e9fd41` va reliz nomzodiga bir
 ```bash
 npm ci --ignore-scripts --prefix mcp/smeta-mcp
 node ops/hujjat-navbat-yuklama.mjs
-QURAI_DOC_TEST_METRICS=1 npm --prefix frontend test -- --no-file-parallelism --reporter verbose functions/api/hujjat-yarat-tayyor.test.ts functions/api/hujjat-paket-tayyorla.test.ts
+npm --prefix frontend test -- --no-file-parallelism --reporter verbose functions/api/hujjat-yarat-tayyor.test.ts functions/api/hujjat-paket-tayyorla.test.ts
 npm --prefix frontend run typecheck:functions
 npm --prefix mcp/smeta-mcp test
 npm --prefix mcp/smeta-mcp-remote test
 ```
 
-PostgreSQL dasturlari `pg_config` orqali yoki `QURAI_TEST_PG_BIN` bilan ko‘rsatiladi. Skript o‘z lokal test klasterini ochadi. API sinovida vaqtlarni chiqarish uchun `QURAI_DOC_TEST_METRICS=1` ishlatiladi.
+PostgreSQL dasturlari `pg_config` orqali yoki `QURAI_TEST_PG_BIN` bilan ko‘rsatiladi. Skript o‘z lokal test klasterini ochadi. API sinovi vaqtlarni test logiga chiqaradi.
 
 ### Jonli kuzatuv
 

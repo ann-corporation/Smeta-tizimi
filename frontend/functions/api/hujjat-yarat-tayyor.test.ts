@@ -57,10 +57,8 @@ describe('hujjat-yarat: Diskdagi tayyor F-2 (disk_afzal)', () => {
         expect([r.status, r.headers.get('X-Hujjat-Manba'), fayl.byteLength]).toEqual([200, 'disk', 2]);
         return performance.now() - boshlandi;
       }));
-      if (process.env.QURAI_DOC_TEST_METRICS === '1') {
-        vaqtlar.sort((a, b) => a - b);
-        console.info('QURAI cached F-2 in-process', { requests: vaqtlar.length, p95Ms: vaqtlar[284].toFixed(2), totalMs: vaqtlar[299].toFixed(2) });
-      }
+      vaqtlar.sort((a, b) => a - b);
+      console.info('QURAI cached F-2 in-process', { requests: vaqtlar.length, p95Ms: vaqtlar[284].toFixed(2), totalMs: vaqtlar[299].toFixed(2) });
     });
     expect(mocks.yasa).not.toHaveBeenCalled();
     expect(mocks.arxiv).not.toHaveBeenCalled();
