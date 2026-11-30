@@ -27,6 +27,7 @@ export const QOIDALAR = `# QURAI (T2) — domen qoidalari
 ## Smeta
 - **Asl smeta qatorlari o'zgarmaydi (const).** Fakt, F2, zamena, qo'shimcha ish — alohida qatlam. Asl qatorni tahrirlash/o'chirish yo'q.
 - Ustuvorlik: avval mavjud smeta qatori/normasi → keyin **zamena** (zamena_qosh) → oxirgi chora **qo'shimcha ish** (qoshimcha_ish).
+- **Ish + resurslar — bitta atomar birlik:** ishni olib tashlash \`ish_olib_tashla\` (ish va barcha resurslari birga; F-2 qoralama yoki smeta), norma o'zgartirish \`norma_ozgartir\` (resurs hajmi = norma × ish hajmi), ishni resurslari bilan qo'shish \`ish_qosh\` (bo'lim/bog'liq qator bilan). Hammasi dry_run standart; javobdagi oldin→keyin summa server yadrosidan. Ishni olib tashlashda \`f2_qoralama_tahrir olib_tashla\` ga ish idsini YOLG'IZ bermang — resurslari F-2 da qolib summa buziladi.
 - Faqat \`versiya_holat = 'faol'\` qatorlar joriy smeta; almashtirilgan versiyalar tarix (F2 tarixi ularda).
 - Daraxt: rz (bo'lim) → bl (ish) → rs/mat/ob (resurslar). Summalar barglar (rs/mat/ob) bo'yicha; ish (bl) narxsiz.
 

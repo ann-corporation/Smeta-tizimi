@@ -214,6 +214,47 @@ export const f2Holat = tool({
 
 // ───────────────────────────── 3. f2_qoralama_tahrir ─────────────────────────────
 
+export type F2TahrirArgs = { akt_id: number; ozgartir?: Array<{ qator_id: number; hajm?: number; narx?: number; narxsiz?: boolean }>; olib_tashla?: number[]; qosh_mumkindan?: number[];
+  narx_override?: Record<string, { narx: number; manba?: string }>; kutilgan_versiya?: number; operation_id?: string };
+
+/** F2 qoralama tahriri yadrosi (f2_qoralama_tahrir va ish_olib_tashla/norma_ozgartir/ish_qosh bir xil yo'ldan o'tadi). Tranzaksiya chaqiruvchida. */
+export async function f2TahrirYadro(m: Mijoz, aktor: number, a: F2TahrirArgs) {
+  const akt = await aktOl(m, a.akt_id);
+  if (akt.tur !== 'f2') throw new Error(`Akt #${a.akt_id} F2 emas.`);
+  if (akt.holat !== 'qoralama' || !['draft', 'rejected'].includes(akt.lifecycle_status ?? 'draft')) throw new Error(`AKT_QORALAMA_EMAS — ${xatoIzoh('AKT_QORALAMA_EMAS').split(' — ')[1]} (holat ${akt.holat}/${akt.lifecycle_status}).`);
+  const mavjud = (await m.query<MavjudAktQator>(`select qator_id, hajm, certified_quantity, certified_unit_price, certified_amount, provenance_status, certified_source_hash, raw_snapshot, izoh
+                                                   from public.t2_akt_qator where akt_id = $1 order by id`, [a.akt_id])).rows.map((x) => ({ ...x, qator_id: Number(x.qator_id) }));
+  let qosh: F2YukQator[] = [];
+  if (a.qosh_mumkindan?.length) {
+    const { rows } = await mumkinOl(m, akt.obyekt_id, a.qosh_mumkindan);
+    const bor = new Set(rows.map((r) => r.qator_id));
+    const yoq = a.qosh_mumkindan.filter((id) => !bor.has(id));
+    if (yoq.length) throw new Error(`qosh_mumkindan: ${yoq.length} ta qatorda fakt qoldig'i yo'q yoki «bajarilmadi»: ${yoq.slice(0, 20).join(', ')}`);
+    const manba = f2HujjatManba(akt.raqam);
+    qosh = rows.map((r) => f2Qator(r, r.mumkin, manba, a.narx_override?.[String(r.qator_id)]));
+  }
+  const otaXarita = new Map<number, number | null>();
+  if (a.olib_tashla?.length) {
+    for (const r of (await m.query<{ id: number; ota_id: number | null }>('select id, ota_id from public.t2_qator where id = any($1::bigint[])', [a.olib_tashla])).rows) otaXarita.set(Number(r.id), r.ota_id == null ? null : Number(r.ota_id));
+  }
+  const t = qoralamaTahrirYuki(mavjud, { ozgartir: a.ozgartir, olibTashla: a.olib_tashla, qosh, ota: otaXarita });
+  if (t.xato.length) throw new Error(`Tahrir rad etildi: ${t.xato.slice(0, 20).join('; ')}`);
+  const idlar = [...new Set([...mavjud.map((x) => x.qator_id), ...t.yuk.map((x) => x.qator_id)])];
+  const katlar = new Map((await m.query<{ id: number; kat: string | null; tur: string }>('select id, kat, tur from public.t2_qator where id = any($1::bigint[])', [idlar])).rows.map((r) => [Number(r.id), r]));
+  const nk = await nkOl(m, akt.obyekt_id);
+  const kesim = (yuk: ReadonlyArray<{ qator_id: number; certified_amount: number | null }>) => { const k = new Kesim(); for (const q of yuk) { const s = katlar.get(q.qator_id); if (s && s.tur !== 'bl') k.qosh(s.kat, q.certified_amount); } return k; };
+  const eski = mavjud.map((x) => ({ qator_id: x.qator_id, certified_amount: x.provenance_status === 'price_intentionally_absent' ? null : x.certified_amount, price_intentionally_absent: x.provenance_status === 'price_intentionally_absent', raw_snapshot: x.raw_snapshot ?? {} }));
+  const res = await rpcOk(m, 't2_f2_qoralama_yangila_v1', {
+    p_actor_id: aktor, p_kompaniya_id: akt.kompaniya_id, p_akt_id: a.akt_id, p_kutilgan_versiya: a.kutilgan_versiya ?? akt.versiya,
+    p_qatorlar: t.yuk, p_operation_id: a.operation_id ?? randomUUID(), p_manba: 'frontend_v2',
+  }, aktor);
+  return {
+    akt_id: a.akt_id, raqam: akt.raqam, ozgardi: t.ozgardi, olindi: t.olindi, qoshildi: t.qoshildi, versiya: res.versiya ?? null,
+    oldin: { ...yukJami(eski), summa: uch(kesim(eski), nk) }, keyin: { ...yukJami(t.yuk), summa: uch(kesim(t.yuk), nk) },
+    ...(res.ogohlantirish_soni ? { server_ogoh: res.ogohlantirish_soni } : {}),
+  };
+}
+
 export const f2QoralamaTahrir = tool({
   nom: 'f2_qoralama_tahrir',
   tavsif: 'F2 QORALAMA (yoki rad etilgan) qatorlarini tahrirlash (t2_f2_qoralama_yangila_v1, kutilgan versiya bilan): `ozgartir:[{qator_id, hajm?, narx?, narxsiz?}]` '
@@ -230,42 +271,7 @@ export const f2QoralamaTahrir = tool({
   yozadi: true,
   bajar: async (a, mu) => {
     const aktor = mu.aktorKerak(); const dry = quruq(a.dry_run);
-    return mu.yozish({ tool: 'f2_qoralama_tahrir', args: a, dryRun: dry, obyektId: async (m) => (await aktOl(m, a.akt_id)).obyekt_id, izoh: `akt #${a.akt_id}` }, async (m) => {
-      const akt = await aktOl(m, a.akt_id);
-      if (akt.tur !== 'f2') throw new Error(`Akt #${a.akt_id} F2 emas.`);
-      if (akt.holat !== 'qoralama' || !['draft', 'rejected'].includes(akt.lifecycle_status ?? 'draft')) throw new Error(`AKT_QORALAMA_EMAS — ${xatoIzoh('AKT_QORALAMA_EMAS').split(' — ')[1]} (holat ${akt.holat}/${akt.lifecycle_status}).`);
-      const mavjud = (await m.query<MavjudAktQator>(`select qator_id, hajm, certified_quantity, certified_unit_price, certified_amount, provenance_status, certified_source_hash, raw_snapshot, izoh
-                                                       from public.t2_akt_qator where akt_id = $1 order by id`, [a.akt_id])).rows.map((x) => ({ ...x, qator_id: Number(x.qator_id) }));
-      let qosh: F2YukQator[] = [];
-      if (a.qosh_mumkindan?.length) {
-        const { rows } = await mumkinOl(m, akt.obyekt_id, a.qosh_mumkindan);
-        const bor = new Set(rows.map((r) => r.qator_id));
-        const yoq = a.qosh_mumkindan.filter((id) => !bor.has(id));
-        if (yoq.length) throw new Error(`qosh_mumkindan: ${yoq.length} ta qatorda fakt qoldig'i yo'q yoki «bajarilmadi»: ${yoq.slice(0, 20).join(', ')}`);
-        const manba = f2HujjatManba(akt.raqam);
-        qosh = rows.map((r) => f2Qator(r, r.mumkin, manba, a.narx_override?.[String(r.qator_id)]));
-      }
-      const otaXarita = new Map<number, number | null>();
-      if (a.olib_tashla?.length) {
-        for (const r of (await m.query<{ id: number; ota_id: number | null }>('select id, ota_id from public.t2_qator where id = any($1::bigint[])', [a.olib_tashla])).rows) otaXarita.set(Number(r.id), r.ota_id == null ? null : Number(r.ota_id));
-      }
-      const t = qoralamaTahrirYuki(mavjud, { ozgartir: a.ozgartir, olibTashla: a.olib_tashla, qosh, ota: otaXarita });
-      if (t.xato.length) throw new Error(`Tahrir rad etildi: ${t.xato.slice(0, 20).join('; ')}`);
-      const idlar = [...new Set([...mavjud.map((x) => x.qator_id), ...t.yuk.map((x) => x.qator_id)])];
-      const katlar = new Map((await m.query<{ id: number; kat: string | null; tur: string }>('select id, kat, tur from public.t2_qator where id = any($1::bigint[])', [idlar])).rows.map((r) => [Number(r.id), r]));
-      const nk = await nkOl(m, akt.obyekt_id);
-      const kesim = (yuk: ReadonlyArray<{ qator_id: number; certified_amount: number | null }>) => { const k = new Kesim(); for (const q of yuk) { const s = katlar.get(q.qator_id); if (s && s.tur !== 'bl') k.qosh(s.kat, q.certified_amount); } return k; };
-      const eski = mavjud.map((x) => ({ qator_id: x.qator_id, certified_amount: x.provenance_status === 'price_intentionally_absent' ? null : x.certified_amount, price_intentionally_absent: x.provenance_status === 'price_intentionally_absent', raw_snapshot: x.raw_snapshot ?? {} }));
-      const res = await rpcOk(m, 't2_f2_qoralama_yangila_v1', {
-        p_actor_id: aktor, p_kompaniya_id: akt.kompaniya_id, p_akt_id: a.akt_id, p_kutilgan_versiya: a.kutilgan_versiya ?? akt.versiya,
-        p_qatorlar: t.yuk, p_operation_id: a.operation_id ?? randomUUID(), p_manba: 'frontend_v2',
-      }, aktor);
-      return {
-        akt_id: a.akt_id, raqam: akt.raqam, ozgardi: t.ozgardi, olindi: t.olindi, qoshildi: t.qoshildi, versiya: res.versiya ?? null,
-        oldin: { ...yukJami(eski), summa: uch(kesim(eski), nk) }, keyin: { ...yukJami(t.yuk), summa: uch(kesim(t.yuk), nk) },
-        ...(res.ogohlantirish_soni ? { server_ogoh: res.ogohlantirish_soni } : {}),
-      };
-    });
+    return mu.yozish({ tool: 'f2_qoralama_tahrir', args: a, dryRun: dry, obyektId: async (m) => (await aktOl(m, a.akt_id)).obyekt_id, izoh: `akt #${a.akt_id}` }, (m) => f2TahrirYadro(m, aktor, a));
   },
 });
 
