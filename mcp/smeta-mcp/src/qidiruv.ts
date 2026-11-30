@@ -60,6 +60,8 @@ export function sozMuqobil(asl: string): SozMuqobil {
       for (const [uz, rus] of Object.entries(UZ_RU_LUGAT)) if (kichik.startsWith(uz) || uz.startsWith(kichik)) for (const r of rus) yaqin.add(r);
     }
   }
+  // ko'chuvchi unli (лоток→лотк-и, песок→песк-а, узел→узл-ы): oxirgi bo'g'indagi о/е tushgan o'zak ham muqobil
+  if (!son) for (const w of [...ru]) { const m = /^(.{2,}?)[ое]([бвгджзклмнпрстфхцчшщ])$/.exec(w); if (m && w.length >= 4) ru.add(m[1] + m[2]); }
   return { asl, son, kod, ru: [...ru].filter(Boolean), lat: [...lat].filter(Boolean), yaqin: [...yaqin], qisqa: kichik.length <= 3 && !son };
 }
 
@@ -78,7 +80,12 @@ export function likeAndozalar(q: SorovTayyor): string[] {
   for (const s of q.sozlar) {
     for (const x of s.ru) { qosh(x); if (!s.son && x.length >= 5) { qosh(x.slice(0, -1)); if (x.length >= 6) qosh(x.slice(0, -2)); } }
     for (const y of s.yaqin) qosh(y);
-    if (s.kod) qosh(s.asl);
+    if (s.kod) {
+      qosh(s.asl);
+      const h = s.ru[s.ru.length - 1] ?? '';
+      qosh(h);
+      const ayr = /^([^\d-]+)(\d.*)$/.exec(h); if (ayr) qosh(ayr[1] + '-' + ayr[2]);
+    }
     // xato yozuvga chidamlilik: uzun so'zning boshi/o'rtasi (ruscha ko'rinish)
     const x = s.ru[s.ru.length - 1] ?? '';
     if (!s.son) {
@@ -157,7 +164,8 @@ export function baholash(q: SorovTayyor, kod: string | null | undefined, nom: st
   for (const s of q.sozlar) {
     let b = sozBahosi(s, matn, soz, lat, latSoz);
     if (s.kod) {
-      const sk = kodKalit(s.asl);
+      const sk0 = kodKalit(s.asl); const sk1 = kodKalit(ruLotinKirill(s.asl.toLowerCase()));
+      const sk = [sk0, sk1].find((x) => x.length >= 3 && (kodK === x || kodK.startsWith(x) || kodK.includes(x) || nomK.includes(x))) ?? sk0;
       if (kodK && kodK === sk) { b = { b: 1.15, izoh: `shifr «${kod}» aniq mos` }; kodMos = 'aniq'; }
       else if (kodK && sk.length >= 3 && kodK.startsWith(sk)) { b = { b: Math.max(b.b, 1.05), izoh: `shifr «${kod}» shu bilan boshlanadi` }; kodMos ??= 'boshi'; }
       else if (sk.length >= 3 && (kodK.includes(sk) || nomK.includes(sk))) { b = { b: Math.max(b.b, 0.9), izoh: `shifr «${sk}» ichida` }; kodMos ??= 'ichida'; }

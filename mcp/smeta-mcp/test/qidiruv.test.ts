@@ -37,6 +37,17 @@ describe('qidiruv: lotin/kirill, qisqartma, shifr, xato yozuv', () => {
     expect(a.ball).toBeGreaterThanOrEqual(b.ball);
     expect(a.sabab.length).toBeGreaterThan(0);
   });
+  it('regressiya: ko\'chuvchi unli (лоток→ЛОТКИ/ЛОТКОВ, песок→ПЕСКА, узел→УЗЛЫ) va shifr «lk-6»/«лк6» = «ЛК-6»', () => {
+    expect(ball('lotok', null, 'Установка новых кюветных лотков ЛК-6')).toBeGreaterThan(50);
+    expect(ball('лоток', null, 'Кюветные лотки ЛК-6')).toBeGreaterThan(50);
+    expect(ball('песок', null, 'Песка природного')).toBeGreaterThan(50);
+    expect(ball('uzel', null, 'Узлы крепления')).toBeGreaterThan(50);
+    expect(ball('lotok lk-6', null, 'Установка новых кюветных лотков ЛК-6')).toBeGreaterThan(80);
+    expect(ball('lk-6', null, 'Кюветные лотки ЛК-6')).toBeGreaterThan(50);
+    expect(ball('лк6', null, 'Кюветные лотки ЛК-6')).toBeGreaterThan(50);
+    expect(likeAndozalar(sorovTayyorla('lotok'))).toContain('%ЛОТК%');
+    expect(likeAndozalar(sorovTayyorla('лк6'))).toContain('%ЛК-6%');
+  });
   it('likeAndozalar: ruscha va lotin muqobillar KATTA harfda, Ё→Е, wildcard tozalangan', () => {
     const a = likeAndozalar(sorovTayyorla('beton_%'));
     expect(a).toContain('%БЕТОН%');
