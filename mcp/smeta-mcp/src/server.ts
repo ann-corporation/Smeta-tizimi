@@ -13,6 +13,8 @@ import { f2, f2Royxat, obyektHolat, obyektlar, pereraschet, qator, qatorQidir } 
 import { aktor, aktorTanla, sqlOqish, sxema } from './tools/oqish';
 import { aktBekor, f2QoralamaYangila, f2Yarat, faktJurnal, forma3, ishOchir, nakopitelniy, normativQidir, ostatka, shartnomaMoslash, slichitelniy, zamenaQosh } from './tools/pto';
 import { faktQamrov } from './tools/qamrov';
+import { ishTop } from './tools/qidiruv';
+import { zamena } from './tools/zamena';
 import { snapshotFarq, snapshotOl, snapshotQaytar, snapshotRoyxat } from './tools/snapshot';
 import { TRANSPORT_TOOLLAR } from './tools/transport';
 import { qatorOchir, qatorQosh, qatorTahrir, rpc, sqlYozish } from './tools/yozish';
@@ -32,6 +34,8 @@ export const TOOLLAR: ToolTarif[] = [
   zamenaQosh, ishOchir, f2QoralamaYangila, f2Yarat, aktBekor, forma3,
   // Ish + resurslar atomar (MCP 1-bosqich): olib tashlash / norma / qo'shish — dry_run standart true
   ishOlibTashla, normaOzgartir, ishQosh,
+  // MCP 2-bosqich: aqlli qidiruv (ish_top, faqat o'qish) va atomar zamena (dry_run standart true)
+  ishTop, zamena,
   // Rasmiy hujjat (f2_excel: sayt dvigateli, token, Disk)
   ...HUJJAT_TOOLLAR,
   ...HUJJAT_PAKET_TOOLLAR,

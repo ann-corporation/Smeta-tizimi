@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { bolimSummalari, bosKatKesim, jurnalQur, katKesimgaQosh, pereraschetYagona, YAGONA_HOLAT_USTUNLAR, YAGONA_QATOR_USTUNLAR, type BolimSumma, type JurnalHolat, type PNatijaQator } from '../frontend';
 import { pul, qatorTozala, sahifala, son, summaJuft } from '../format';
 import { holatlarOl, kesimJami, obyektBormi, qatorlarOl, serverPaket, ustamaOl, type HolatRow, type QatorRow, type Ustama } from '../malumot';
+import { sozMuqobil } from '../qidiruv';
 import { obyektIdS, tool } from '../tool';
 
 type T2QatorFE = Parameters<typeof jurnalQur>[0][number];
@@ -125,14 +126,18 @@ export const qator = tool({
 
 export const qatorQidir = tool({
   nom: 'qator_qidir',
-  tavsif: 'Obyekt ichida qator qidirish: `matn` (nom ilike, bo\'shliqlar bo\'yicha har so\'z), `kod` (prefiks/ilike), `tur` (rz/bl/rs/mat/ob). Holat summalari bilan.',
+  tavsif: 'Obyekt ichida qator qidirish: `matn` (nom, bo\'shliqlar bo\'yicha har so\'z; lotin/kirill va qisqartma muqobillari bilan: beton = бетон, жб = железобетон; yaxshiroq qidiruv — `ish_top`),`kod` (prefiks/ilike), `tur` (rz/bl/rs/mat/ob). Holat summalari bilan.',
   kirish: { obyekt_id: obyektIdS, matn: z.string().optional(), kod: z.string().optional(), tur: z.enum(['rz', 'bl', 'rs', 'mat', 'ob']).optional(), limit: z.number().int().positive().max(1000).optional(), offset: z.number().int().min(0).optional() },
   yozadi: false,
   bajar: async (a, mu) => mu.oqish(async (m) => {
     const sozlar = (a.matn ?? '').split(/\s+/).filter(Boolean).slice(0, 8);
     const params: unknown[] = [a.obyekt_id];
     const shart = ['q.obyekt_id = $1'];
-    for (const s of sozlar) { params.push(`%${s}%`); shart.push(`q.nom ilike $${params.length}`); }
+    for (const s of sozlar) {
+      const mq = sozMuqobil(s);
+      const andoza = [...new Set([s, ...mq.ru, ...mq.yaqin].map((x) => x.replace(/[%_\\]/g, '').toUpperCase().replace(/Ё/g, 'Е')).filter((x) => x.length >= 2))].map((x) => `%${x}%`);
+      params.push(andoza); shart.push(`(upper(replace(coalesce(q.nom, ''), 'Ё', 'Е')) like any($${params.length}::text[]))`);
+    }
     if (a.kod) { params.push(`%${a.kod}%`); shart.push(`q.kod ilike $${params.length}`); }
     if (a.tur) { params.push(a.tur); shart.push(`q.tur = $${params.length}`); }
     const limit = a.limit ?? 50, offset = a.offset ?? 0;

@@ -11,6 +11,7 @@ import { f2HujjatManba, hajmOshganmi, Kesim, qoldiqIshorali, uuidHosila, xatoIzo
 import { obyektBormi } from '../malumot';
 import { xatoMatni } from '../maxfiy';
 import { avlodlar, bolimXarita, f2CertYuki, f2YangilaYuki, moslash, qoldiqHolati, tarixTahlil, type DaraxtQator, type SmetaQ, type TarixRef } from '../pto';
+import { birXilNom } from '../qidiruv';
 import { obyektIdS, tool } from '../tool';
 import { ishNomzodlari, ishonchDarajasi, takliflarQur } from '../frontend';
 import {
@@ -37,7 +38,8 @@ export const zamenaQosh = tool({
     + '`ish {nom, birlik, hajm, kod?}`, `resurslar [{nom, birlik, kat?, norma?|hajm?, narx?, narx_manba?, kod?}]` (≤60; norma — ish birligiga, rs; normasiz — mat/ob), ixtiyoriy `fakt_hajm`+`sana`. '
     + 'Takror zamena (shu kod/birlik/nom) — mavjud qator qayta ishlatiladi (server zamena_qozon). `rejim:"resurs"` (resurs_zamena) — rs/mat/ob o\'rniga BITTA resurs (`resurslar[0]`). '
     + 'Ota va kutilgan versiya avtomatik (almashtirilayotgan qatorning otasi). `almashtirish_hajm` — birlik farqli bo\'lsa aslning qancha hajmini qoplashi (t2_zamena_almashtirish_belgila_v1). '
-    + '`sabab` majburiy. Asl qator o\'zgarmaydi; javobda asl qatorning qoldig\'i oldin→keyin (almashtirilgan_hajm).',
+    + '`sabab` majburiy. Asl qator o\'zgarmaydi; javobda asl qatorning qoldig\'i oldin→keyin (almashtirilgan_hajm). '
+    + 'DIQQAT: resurs zamenasida material nomi bir xil bo\'lsa RAD (MATERIAL_BIR_XIL — norma_ozgartir/narx_tuzat). Ish zamenasi resurslari, F-2 ga o\'tkazish va summa oldin/keyin uchun yaxshiroq tool — `zamena` (atomar).',
   kirish: {
     obyekt_id: obyektIdS, almashtirilayotgan_qator_id: z.number().int().positive(), rejim: z.enum(['ish', 'resurs']).optional().describe('standart: asl qator bl bo\'lsa "ish", rs/mat/ob bo\'lsa "resurs"'),
     ish: z.object({ nom: z.string().min(1).max(1000), birlik: z.string().min(1).max(50), hajm: z.number().refine((v) => v !== 0, 'hajm 0 bo\'lmasin'), kod: z.string().max(100).optional() }).optional(),
@@ -58,6 +60,10 @@ export const zamenaQosh = tool({
         if (!['rs', 'mat', 'ob'].includes(asl.tur)) throw new Error(`rejim "resurs": almashtiriladigan qator resurs (rs/mat/ob) bo'lsin, bu — ${asl.tur}`);
         if (a.resurslar?.length !== 1) throw new Error('rejim "resurs": `resurslar` da aynan bitta resurs bering');
         if (a.ish) ogoh.push('rejim "resurs": `ish` e\'tiborga olinmadi');
+        // Egasi qoidasi: material o'sha bo'lsa (faqat sarf/narx farqi) — ZAMENA EMAS. Ildiz sabab: eski tool nomni solishtirmasdi.
+        if (birXilNom(asl.nom, a.resurslar[0].nom).bir_xil) {
+          throw new Error(`MATERIAL_BIR_XIL — «${qisqa(asl.nom, 80)}» va «${qisqa(a.resurslar[0].nom, 80)}» bir xil material: bu ZAMENA EMAS. Sarf farqi — norma_ozgartir {ish_qator_id: ${asl.ota_id}, resurslar: [{qator_id: ${asl.id}, norma}]}; narx farqi — narx_tuzat {qator_id: ${asl.id}}. Boshqa material bo'lsa nomda marka/o'lchamni aniq yozing (yoki \`zamena\` tooli).`);
+        }
         // Sinov 2026-11-14: fakt_hajm resurs rejimida jimgina tashlab yuborilardi (asl_holat o'zgarmay qolardi) — endi aniq ogohlantiriladi.
         if (a.fakt_hajm != null) ogoh.push('rejim "resurs": `fakt_hajm` e\'tiborga olinmadi (faqat rejim "ish" da) — zamena resursi faktini fakt_yoz bilan kiriting; asl qator "almashtirilgan" ulushi zamena fakti bo\'yicha hisoblanadi');
       } else {

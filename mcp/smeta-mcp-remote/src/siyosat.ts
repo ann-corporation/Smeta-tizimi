@@ -7,6 +7,7 @@
  * toollari bor), f2_import (lokal fayl yo'li), f2_excel (lokal fayl yozadi, token yechadi).
  * v2 (2026-11-22): f2_jami, transport_tekshir (o'qish); fakt_qamrov, minus_fakt, transport_belgila, transport_yoy (dry_run standart).
  * v3 (2026-11-30): ish_olib_tashla, norma_ozgartir, ish_qosh — ish + resurslari atomar (dry_run standart, tasdiq:true bilan yoziladi).
+ * v4 (2026-12-01): ish_top (aqlli qidiruv, faqat o'qish) va zamena (atomar; dry_run standart, tasdiq:true bilan yoziladi; material bir xil bo'lsa rad).
  */
 import { z } from 'zod';
 import type { Muhit } from '../../smeta-mcp/src/muhit';
@@ -17,6 +18,8 @@ import { f2, f2Royxat, obyektHolat, obyektlar, pereraschet, qator, qatorQidir } 
 import { aktBekor, f2QoralamaYangila, f2Yarat, faktJurnal, forma3, ishOchir, nakopitelniy, normativQidir, ostatka, shartnomaMoslash, slichitelniy, zamenaQosh } from '../../smeta-mcp/src/tools/pto';
 import { snapshotFarq, snapshotOl, snapshotQaytar, snapshotRoyxat } from '../../smeta-mcp/src/tools/snapshot';
 import { ishOlibTashla, ishQosh, normaOzgartir } from '../../smeta-mcp/src/tools/ish-atomar';
+import { ishTop } from '../../smeta-mcp/src/tools/qidiruv';
+import { zamena } from '../../smeta-mcp/src/tools/zamena';
 import { f2Jami } from '../../smeta-mcp/src/tools/jami';
 import { minusFakt } from '../../smeta-mcp/src/tools/minus-fakt';
 import { faktQamrov } from '../../smeta-mcp/src/tools/qamrov';
@@ -24,9 +27,9 @@ import { transportBelgila, transportTekshir, transportYoy } from '../../smeta-mc
 import { havolaSoni, havolalarYig, kompaniyalargaAylantir } from './doira';
 import { oqishMumkin, yozishMumkin, type Vakolat } from './vakolat';
 
-export const OQISH: ToolTarif[] = [obyektlar, obyektHolat, qator, qatorQidir, f2Royxat, f2, pereraschet, nakopitelniy, ostatka, faktJurnal, normativQidir, shartnomaMoslash, slichitelniy, yoyilma, snapshotRoyxat, snapshotFarq, f2Jami, transportTekshir];
+export const OQISH: ToolTarif[] = [obyektlar, obyektHolat, qator, qatorQidir, f2Royxat, f2, pereraschet, nakopitelniy, ostatka, faktJurnal, normativQidir, shartnomaMoslash, slichitelniy, yoyilma, snapshotRoyxat, snapshotFarq, f2Jami, transportTekshir, ishTop];
 export const YOZISH: ToolTarif[] = [faktYoz, f2QoralamaYarat, f2QoralamaTahrir, f2QoralamaYangila, f2Holat, f2Yarat, zamenaQosh, ishOchir, aktBekor, forma3, bajarilmadi, qoshimchaIsh, narxTuzat, podvalTahrir, snapshotOl, snapshotQaytar,
-  faktQamrov, minusFakt, transportBelgila, transportYoy, ishOlibTashla, normaOzgartir, ishQosh];
+  faktQamrov, minusFakt, transportBelgila, transportYoy, ishOlibTashla, normaOzgartir, ishQosh, zamena];
 export const MASOFAVIY_TOOLLAR: ToolTarif[] = [...OQISH, ...YOZISH];
 
 /** Hech qachon masofadan ochilmaydigan toollar (test bilan qo'riqlanadi). */
@@ -81,6 +84,8 @@ export const XAVF_CHEGARA: Record<string, { kalitlar: string[]; max: number }> =
   bajarilmadi: { kalitlar: ['qator_idlar', 'bekor_idlar'], max: 100 },
   ish_olib_tashla: { kalitlar: ['ish_idlar'], max: 30 },
   norma_ozgartir: { kalitlar: ['resurslar'], max: 60 },
+  // zamena: bitta asl qator (ish yoki resurs) + yangi ish tarkibi ≤ 60 resurs; F-2 dan chiqadigan avlodlar ham shu bilan cheklanadi
+  zamena: { kalitlar: ['resurslar'], max: 60 },
 };
 /** O'chirish/bekor/qaytarish turidagi toollar — har biri bitta ob'ekt bilan (ro'yxat emas). */
 export function kattaOzgarish(tool: string, args: Record<string, unknown>): string | null {
