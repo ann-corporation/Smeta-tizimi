@@ -9,7 +9,7 @@
       "machine": "Anvar",
       "branch": "codex/jarvis-m3-windows-sync",
       "base_sha": "ae9f8c4f",
-      "status": "active",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -30,7 +30,7 @@
         "android-native/app/src/main/res/values-en/strings_jarvis_sync.xml",
         ".github/workflows/android-native.yml"
       ],
-      "note": "LANE-1 PR-6 channel parity, ACK in Obsidian. Reuse Android-free encrypted outbox in shared; preserve existing F2/voice. No Android UI or server changes."
+      "note": "LANE-1 PR-6 channel parity, ACK in Obsidian. Reuse Android-free encrypted outbox in shared; preserve existing F2/voice. No Android UI or server changes. | Released via claude/release-codex-20261201 (2026-12-01)."
     },
     {
       "id": "JARVIS-M3-F2-WRITE-20261119",
@@ -3665,7 +3665,7 @@
       "machine": "Anvar",
       "branch": "codex/jarvis-m3-native-context",
       "base_sha": "6b733cbc",
-      "status": "active",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -3677,7 +3677,7 @@
         "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/data/PeopleJarvisTest.kt",
         ".github/workflows/android-native.yml"
       ],
-      "note": "LANE-1 PR-6, shared Android/Windows input parity with existing server bounded context policy. Canonical history and business handlers unchanged."
+      "note": "LANE-1 PR-6, shared Android/Windows input parity with existing server bounded context policy. Canonical history and business handlers unchanged. | Released via claude/release-codex-20261201 (2026-12-01)."
     },
     {
       "id": "JARVIS-EVIDENCE-SUMMARY-20261119",
@@ -3686,7 +3686,7 @@
       "machine": "Anvar",
       "branch": "codex/jarvis-m3-evidence-summary",
       "base_sha": "6b733cbc",
-      "status": "active",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -3703,7 +3703,7 @@
         "docs/architecture/JARVIS_YADRO.md",
         ".github/workflows/android-native.yml"
       ],
-      "note": "Proven 1e6/million bypass of old numeric token guard. Model selects exact source paragraphs. No business writer or permission changes."
+      "note": "Proven 1e6/million bypass of old numeric token guard. Model selects exact source paragraphs. No business writer or permission changes. | Released via claude/release-codex-20261201 (2026-12-01)."
     },
     {
       "id": "JARVIS-CONTRACT-SCOPE-20261119",
@@ -3712,7 +3712,7 @@
       "machine": "anvar-laptop",
       "branch": "codex/jarvis-m3-contract-scope",
       "base_sha": "83e37c190a86efb190e4f0fb8308f87bb963f9cf",
-      "status": "ready_for_review",
+      "status": "completed",
       "owns": [
         "frontend/functions/_shared/jarvis/contract-scope.ts",
         "frontend/functions/_shared/jarvis/contract-scope.test.ts",
@@ -3723,7 +3723,7 @@
         "AGENTS.md"
       ],
       "production_write_allowed": false,
-      "note": "L0 telegram-bot-sifat ACK via KOORDINATSIYA 19.11; reuse t2_shartnoma_liniya_v1, no hardcoded aliases or production writes"
+      "note": "L0 telegram-bot-sifat ACK via KOORDINATSIYA 19.11; reuse t2_shartnoma_liniya_v1, no hardcoded aliases or production writes | Released via claude/release-codex-20261201 (2026-12-01)."
     },
     {
       "id": "JARVIS-MATERIAL-PRICES-20261119",
@@ -3732,7 +3732,7 @@
       "machine": "anvar-laptop",
       "branch": "codex/jarvis-m3-material-prices",
       "base_sha": "c098146053f9ca72e7db81aec0ae0954e0f21d17",
-      "status": "ready_for_review",
+      "status": "completed",
       "owns": [
         "frontend/functions/_shared/jarvis/material-prices.ts",
         "frontend/functions/_shared/jarvis/material-prices.test.ts",
@@ -3748,7 +3748,7 @@
         "AGENTS.md"
       ],
       "production_write_allowed": false,
-      "note": "L0 telegram-bot-sifat card and ACK KOORDINATSIYA 19.11. Source-preserving estimate stage; receipt prices remain a separate pending contract."
+      "note": "L0 telegram-bot-sifat card and ACK KOORDINATSIYA 19.11. Source-preserving estimate stage; receipt prices remain a separate pending contract. | Released via claude/release-codex-20261201 (2026-12-01)."
     },
     {
       "id": "JARVIS-TELEGRAM-READ-COMPLETE-20261119",
@@ -3757,7 +3757,7 @@
       "machine": "anvar-laptop",
       "branch": "codex/jarvis-m3-telegram-complete",
       "base_sha": "59182669e2370270b6c53e4552144af402692b1c",
-      "status": "ready_for_review",
+      "status": "completed",
       "owns": [
         "frontend/functions/_shared/telegram-jarvis.ts",
         "frontend/functions/_shared/telegram-jarvis.test.ts",
@@ -3769,7 +3769,7 @@
         "AGENTS.md"
       ],
       "production_write_allowed": false,
-      "note": "Expanded LANE-1 PR6 and ACK KOORDINATSIYA. Reuse existing transcript[] webhook sender, preserve signed guide/force_reply, no live messages."
+      "note": "Expanded LANE-1 PR6 and ACK KOORDINATSIYA. Reuse existing transcript[] webhook sender, preserve signed guide/force_reply, no live messages. | Released via claude/release-codex-20261201 (2026-12-01)."
     },
     {
       "id": "JARVIS-READ-AUTHORITY-PARITY-20261120",
@@ -3778,7 +3778,7 @@
       "machine": "Anvar",
       "branch": "codex/jarvis-read-authority-parity",
       "base_sha": "1d9eb5acfb23e7a451369e69a636c475580c7d86",
-      "status": "ready_for_review",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -3790,7 +3790,7 @@
         "frontend/functions/_shared/jarvis/read-authority.test.ts",
         "frontend/functions/api/ai-savol.test.ts"
       ],
-      "note": "L0 expanded LANE-1. Reuse visible/authority, no new permission policy. Foreign tenant and explicit denial must not reach RPC/R2. No main/prod writes."
+      "note": "L0 expanded LANE-1. Reuse visible/authority, no new permission policy. Foreign tenant and explicit denial must not reach RPC/R2. No main/prod writes. | Released via claude/release-codex-20261201 (2026-12-01)."
     },
     {
       "id": "JARVIS-M5-COMPACT-SIGNALS-20261121",
@@ -3799,7 +3799,7 @@
       "machine": "Anvar",
       "branch": "codex/jarvis-learning-counters",
       "base_sha": "1d9eb5acfb23e7a451369e69a636c475580c7d86",
-      "status": "ready_for_review",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -3817,7 +3817,7 @@
         "docs/architecture/JARVIS_SIGNALS.md"
       ],
       "production_write_allowed": false,
-      "note": "M5 of owner goal; fixed counter codes only, existing osuvchi RPC and storage/idempotency/settings/cardinality, no raw transcript or automatic learning/promotion. Old negative feedback weekly-proposal signal preserved. Read tail only; #738 authority guard retained in rehearsal. Same Codex AI-lane narrow API edits; L0 review/merge/release. No schema/prod/config changes."
+      "note": "M5 of owner goal; fixed counter codes only, existing osuvchi RPC and storage/idempotency/settings/cardinality, no raw transcript or automatic learning/promotion. Old negative feedback weekly-proposal signal preserved. Read tail only; #738 authority guard retained in rehearsal. Same Codex AI-lane narrow API edits; L0 review/merge/release. No schema/prod/config changes. | Released via claude/release-codex-20261201 (2026-12-01)."
     },
     {
       "id": "JARVIS-M3-TASK-PREVIEW-20261121",
@@ -3826,7 +3826,7 @@
       "machine": "Anvar",
       "branch": "codex/jarvis-task-preview",
       "base_sha": "cde74903c991abbba19d85d9f810bcaee3d30069",
-      "status": "ready_for_review",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -3842,7 +3842,7 @@
         "frontend/src/lib/jarvis/task-command.test.ts",
         "docs/architecture/JARVIS_TASK.md"
       ],
-      "note": "L0 expanded LANE-1, existing named task writer only. Signed preview then explicit actor/company-bound confirmation, existing operation idempotency and audit; no DB/main/prod writes. Core/channel wiring next bounded PR."
+      "note": "L0 expanded LANE-1, existing named task writer only. Signed preview then explicit actor/company-bound confirmation, existing operation idempotency and audit; no DB/main/prod writes. Core/channel wiring next bounded PR. | Released via claude/release-codex-20261201 (2026-12-01)."
     },
     {
       "id": "JARVIS-M2-WEB-CACHE-20261122",
@@ -3851,7 +3851,7 @@
       "machine": "Anvar",
       "branch": "codex/jarvis-encrypted-web-cache",
       "base_sha": "b0c53115922761f6bdf86bd99f97d270867e2ed2",
-      "status": "ready_for_review",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -3874,7 +3874,7 @@
         "android-native/shared/src/main/resources/site-i18n/en.json",
         "docs/architecture/JARVIS_CACHE.md"
       ],
-      "note": "L0 expanded AI lane. Separate encrypted cache keys; pending outbox untouched, migrate/delete legacy only after verified encrypted commit. No main/prod/DB writes."
+      "note": "L0 expanded AI lane. Separate encrypted cache keys; pending outbox untouched, migrate/delete legacy only after verified encrypted commit. No main/prod/DB writes. | Released via claude/release-codex-20261201 (2026-12-01)."
     },
     {
       "id": "JARVIS-NATIVE-WAREHOUSE-20261119",
@@ -3883,7 +3883,7 @@
       "machine": "Anvar",
       "branch": "codex/jarvis-m3-native-warehouse",
       "base_sha": "e7ef2a85",
-      "status": "active",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -3898,7 +3898,7 @@
         "android-native/app/src/main/java/uz/anncorp/smeta/feature/jarvis/JarvisWarehouseCard.kt",
         "android-native/ui-common/src/commonMain/kotlin/uz/anncorp/qurai/ui/screens/Jarvis.kt"
       ],
-      "note": "L0 19.11 urgent APK warehouse request, coordinated in Obsidian. Existing BFF warehouse endpoint, no calculation/parser duplication, preview remains ephemeral and scoped. PR <=600, merge at L0."
+      "note": "L0 19.11 urgent APK warehouse request, coordinated in Obsidian. Existing BFF warehouse endpoint, no calculation/parser duplication, preview remains ephemeral and scoped. PR <=600, merge at L0. | Released via claude/release-codex-20261201 (2026-12-01)."
     }
   ]
 }
