@@ -11,7 +11,7 @@
  * The R2 output holds wordings, codes, counts and hashed section words only - no price, name, object or company identity.
  */
 import {
-  holatBosh, holatStat, holatlarniBirlashtir, kompaktla, normaKodi, obyektQosh, studioQosh,
+  holatBosh, holatStat, holatlarniBirlashtir, kompaktla, normaKodi, obyektQosh, studioQosh, GLOBAL_NASHR_KANON,
   type Holat, type TajribaQator,
 } from '../../src/lib/smeta-ai/tajriba-indeks';
 import { uzRuOrgan } from '../../src/lib/smeta-ai/tajriba-uzru';
@@ -169,7 +169,7 @@ export async function tajribaTickIsh(d: TajribaDeps, hozir: Date, o: { majbur?: 
       yozildi += await qatlamYoz(d, `${prefix}c/${k}/`, await paketla(kk, uzRuOrgan(kk), { qatlam: 'kompaniya', kompaniya: k, qurildi }));
     }
     const hammasi = holatlarniBirlashtir(await Promise.all(globalHissa.map(holatOl)));
-    const gk = kompaktla(hammasi, { minObyekt: Infinity, minKompaniya: 5 });
+    const gk = kompaktla(hammasi, GLOBAL_NASHR_KANON);
     misol = gk.length; stat = holatStat(hammasi);
     const global = await paketla(gk, uzRuOrgan(gk), { qatlam: 'global', qurildi });
     yozildi += await qatlamYoz(d, prefix, global);
