@@ -2,7 +2,7 @@
 //   node db_export.mjs <out.jsonl>
 // Needs the `pg` package (resolve it with TAJRIBA_PG_DIR=<folder that has node_modules/pg> when it is not installed here) and
 // SMETA_DB_URL in the environment (never printed). Runs inside one READ ONLY transaction: it cannot write.
-// Same selection as supabase/manual/NOT_APPLIED_t2_tajriba_indeks_oqish_v1.sql (active object of type 'obyekt', active norm lines,
+// Work-row selection from migration 20270125000300 (active object of type 'obyekt', active norm lines,
 // no added extras / replacements). The output holds real smeta text: keep it OUTSIDE the repository (the repo is public).
 import fs from 'node:fs';
 import { createRequire } from 'node:module';

@@ -2,7 +2,7 @@
  * Nightly job of the experience index (POST /api/tajriba-tick, GitHub Actions .github/workflows/tajriba-tungi.yml).
  *
  * Incremental: a cursor (last object change ingested + last Studio confirmation id) lives in R2 next to the index, so every run only
- * reads what changed in the DB and current consent (READ-ONLY RPCs, supabase/manual/NOT_APPLIED_t2_tajriba_indeks_oqish_v1.sql):
+ * reads what changed in the DB and current consent (READ-ONLY RPCs, migration 20270125000300):
  *   - changed approved objects  -> their lines (an object is re-ingested as a whole: edits replace the old contribution)
  *   - Studio confirmations      -> existing table t2_smeta_tanlov_tajriba (no new table): compacted into the company's studio stream
  * Per company the private STATE (contribution keys) is kept at <prefix>c/<id>/holat.json.gz; the served layers are derived from it:
