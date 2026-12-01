@@ -39,7 +39,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   let b: { majbur?: unknown } = {};
   try { b = await ctx.request.json(); } catch { b = {}; }
   try {
-    return javob(await tajribaTickIsh(depsYarat(env), new Date(), { majbur: b.majbur === true }));
+    const result = await tajribaTickIsh(depsYarat(env), new Date(), { majbur: b.majbur === true });
+    return javob(result, result.ok ? 200 : 503);
   } catch {
     return javob({ ok: false, code: 'ISH_XATO' }, 500);
   }

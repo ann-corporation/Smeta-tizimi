@@ -128,6 +128,39 @@ describe('tajribaTickIsh', () => {
     expect(gzJson<{ kursor: { tanlovId: number } }>(f.r2.get(TAJRIBA_PREFIX + 'state.json.gz')!).kursor.tanlovId).toBe(6);
     expect(r.ok && (r as { obyekt: number }).obyekt).toBe(3);
   });
+  it('replays a partially persisted batch without counting the first company twice', async () => {
+    const options = { ozgargan: [], tanlov: [7, 8].map((company, index) => ({
+      id: index + 5, kompaniya_id: company, norma_kod: 'Е16-2-1-1', tavsif: 'Монтаж задвижек чугунных', birlik: 'шт',
+    })) };
+    const f = fake(options);
+    const originalPut = f.d.r2.put;
+    let fail = true;
+    f.d.r2.put = (key, bytes) => {
+      if (fail && key.endsWith('c/8/holat.json.gz')) return Promise.reject(new Error('stopped after company 7'));
+      return originalPut(key, bytes);
+    };
+    await expect(tajribaTickIsh(f.d, KUN)).rejects.toThrow('stopped after company 7');
+    expect(f.r2.has(TAJRIBA_PREFIX + 'state.json.gz')).toBe(false);
+    expect(f.r2.has(TAJRIBA_PREFIX + 'c/7/holat.json.gz')).toBe(true);
+    fail = false;
+    expect(await tajribaTickIsh(f.d, KUN)).toMatchObject({ ok: true, tanlov: 1, kompaniya: 2 });
+    for (const company of [7, 8]) {
+      const path = `${TAJRIBA_PREFIX}c/${company}/`;
+      const manifest = manifestOqi(f.r2.get(path + 'manifest.json.gz')!)!;
+      const shard = gzJson<{ m: Array<[string, string, Array<[string, number, number, number]>]> }>(f.r2.get(path + manifest.shardlar[0].k)!);
+      expect(shard.m[0][2]).toEqual([['Е16-2-1-1', 1, 0, 1]]);
+    }
+    expect(await tajribaTickIsh(f.d, KUN)).toMatchObject({ ok: true, tanlov: 0, yozildi: 0 });
+  });
+  it('preserves unreadable checkpoints and never replaces their contents with an empty history', async () => {
+    const f = fake();
+    const key = TAJRIBA_PREFIX + 'state.json.gz';
+    const damaged = new Uint8Array([1, 2, 3]);
+    f.r2.set(key, damaged);
+    await expect(tajribaTickIsh(f.d, KUN)).rejects.toThrow();
+    expect(f.r2.get(key)).toEqual(damaged);
+    expect(f.chaqiruv).toEqual([]);
+  });
   it('a failing object stops the run BEFORE its cursor (retried next night); nothing is published half-way', async () => {
     const f = fake({ xato: 't2_tajriba_obyekt_qatorlar_v1' });
     const r = await tajribaTickIsh(f.d, KUN);
@@ -146,6 +179,21 @@ describe('endpoints', () => {
     expect((await onRequestPost(ctx({}, { BILDIRISHNOMA_CRON_KALIT: '' }))).status).toBe(503);
     expect((await onRequestPost(ctx({ 'X-Cron-Kalit': 'x'.repeat(32) }))).status).toBe(403);
     expect((await onRequestPost(ctx({ 'X-Cron-Kalit': KALIT }, { R2_CANONICAL: undefined }))).status).toBe(503);
+  });
+  it('turns a failed object ingestion into a non-success status for the scheduler', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('/t2_tajriba_ozgargan_obyektlar_v1')) return Response.json([{ kompaniya_id: 7, obyekt_id: 1, yangilandi: '2026-11-01T00:00:00Z' }]);
+      if (url.endsWith('/t2_tajriba_global_hissa_v1')) return Response.json([]);
+      return Response.json({}, { status: 503 });
+    }));
+    const response = await onRequestPost({
+      ...ctx({ 'X-Cron-Kalit': KALIT }, { R2_CANONICAL: { async get() { return null; }, put: vi.fn() } }),
+      request: new Request('https://x.test/api/tajriba-tick', {
+        method: 'POST', headers: { 'X-Cron-Kalit': KALIT }, body: '{"majbur":true}',
+      }),
+    });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ ok: false, obyekt: 0, qoldi: false });
   });
   it('index route serves only index files; the private state and the cursor are never exposed', () => {
     expect(tajribaKalit('manifest.json.gz', null)).toBe(TAJRIBA_PREFIX + 'manifest.json.gz');

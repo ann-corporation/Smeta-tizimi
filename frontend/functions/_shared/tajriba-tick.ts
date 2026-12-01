@@ -22,6 +22,7 @@ export type TajribaDeps = {
   r2: { get(k: string): Promise<Uint8Array | null>; put(k: string, bayt: Uint8Array): Promise<void> };
 };
 type State = { v: 1; kursor: Kursor; kompaniyalar: number[]; globalHissa?: number[]; /** ingested, served layers not rebuilt yet */ iflos?: boolean };
+type CompanyState = Holat & { studioCursor?: number };
 const BOSH_KURSOR: Kursor = { obyektVaqt: null, tanlovId: 0 };
 const OBYEKT_PARTIYA = 5;
 const TANLOV_PARTIYA = 500;
@@ -43,7 +44,9 @@ export function qatorlarga(rows: unknown): TajribaQator[] {
 async function oqiJson<T>(d: TajribaDeps, k: string): Promise<T | null> {
   const b = await d.r2.get(k);
   if (!b) return null;
-  try { return gzJson<T>(b); } catch { return null; }
+  const decoded = gzJson<T>(b);
+  if (decoded == null) throw new Error('TAJRIBA_STATE_INVALID');
+  return decoded;
 }
 
 async function qatlamYoz(d: TajribaDeps, prefix: string, p: Paket): Promise<number> {
@@ -65,11 +68,22 @@ export async function tajribaTickIsh(d: TajribaDeps, hozir: Date, o: { majbur?: 
   const prefix = o.prefix ?? TAJRIBA_PREFIX;
   const partiya = o.obyektPartiya ?? OBYEKT_PARTIYA;
   const state: State = (await oqiJson<State>(d, prefix + 'state.json.gz')) ?? { v: 1, kursor: { ...BOSH_KURSOR }, kompaniyalar: [] };
-  const holatlar = new Map<number, Holat>();
+  if (state.v !== 1 || !state.kursor || !Number.isSafeInteger(state.kursor.tanlovId) || state.kursor.tanlovId < 0 ||
+    (state.kursor.obyektId != null && (!Number.isSafeInteger(state.kursor.obyektId) || state.kursor.obyektId < 0)) ||
+    (state.kursor.obyektVaqt != null && (typeof state.kursor.obyektVaqt !== 'string' || !Number.isFinite(Date.parse(state.kursor.obyektVaqt)))) ||
+    !Array.isArray(state.kompaniyalar) || state.kompaniyalar.some(k => !Number.isSafeInteger(k) || k <= 0)) throw new Error('TAJRIBA_STATE_INVALID');
+  const holatlar = new Map<number, CompanyState>();
   const ozgargan = new Set<number>();
-  const holatOl = async (k: number): Promise<Holat> => {
+  const holatOl = async (k: number): Promise<CompanyState> => {
     let h = holatlar.get(k);
-    if (!h) { const j = await oqiJson<Holat>(d, `${prefix}c/${k}/holat.json.gz`); h = j && j.v === 1 && j.m && j.o ? j : holatBosh(); holatlar.set(k, h); }
+    if (!h) {
+      const j = await oqiJson<CompanyState>(d, `${prefix}c/${k}/holat.json.gz`);
+      if (j ? j.v !== 1 || !j.m || typeof j.m !== 'object' || Array.isArray(j.m) || !j.o || typeof j.o !== 'object' || Array.isArray(j.o) ||
+        (j.studioCursor != null && (!Number.isSafeInteger(j.studioCursor) || j.studioCursor < 0))
+        : state.kompaniyalar.includes(k)) throw new Error('TAJRIBA_KOMPANIYA_STATE_INVALID');
+      h = j ?? holatBosh();
+      holatlar.set(k, h);
+    }
     return h;
   };
   let obyektSoni = 0, tanlovSoni = 0, xato: string | null = null;
@@ -109,14 +123,30 @@ export async function tajribaTickIsh(d: TajribaDeps, hozir: Date, o: { majbur?: 
       if (!Array.isArray(tl)) throw new Error('TANLOV_PARTIYA_INVALID');
       const list = tl as Array<{ id: number; kompaniya_id: number; norma_kod: string; tavsif: string | null; birlik: string | null }>;
       const by = new Map<number, typeof list>();
-      for (const t of list) { const l = by.get(t.kompaniya_id) ?? []; l.push(t); by.set(t.kompaniya_id, l); }
+      let cursor = state.kursor.tanlovId;
+      for (const t of list) {
+        if (!t || !Number.isSafeInteger(t.id) || t.id <= cursor || !Number.isSafeInteger(t.kompaniya_id) || t.kompaniya_id <= 0 ||
+          typeof t.norma_kod !== 'string' || (t.tavsif != null && typeof t.tavsif !== 'string') || (t.birlik != null && typeof t.birlik !== 'string')) {
+          throw new Error('TANLOV_PARTIYA_INVALID');
+        }
+        cursor = t.id;
+        const l = by.get(t.kompaniya_id) ?? [];
+        l.push(t);
+        by.set(t.kompaniya_id, l);
+      }
       for (const [k, l] of by) {
         const h = await holatOl(k);
-        tanlovSoni += studioQosh(h, String(k), l.map(t => ({ nom: t.tavsif, birlik: t.birlik, kod: t.norma_kod })));
+        const after = h.studioCursor ?? state.kursor.tanlovId;
+        const pending = l.filter(t => t.id > after);
+        if (pending.length) {
+          tanlovSoni += studioQosh(h, String(k), pending.map(t => ({ nom: t.tavsif, birlik: t.birlik, kod: t.norma_kod })));
+          h.studioCursor = pending[pending.length - 1].id;
+        }
+        // Keep a recovered tenant in the next publication even if its rows were already committed.
         ozgargan.add(k);
         if (!state.kompaniyalar.includes(k)) state.kompaniyalar.push(k);
       }
-      if (list.length) state.kursor.tanlovId = Math.max(state.kursor.tanlovId, ...list.map(t => t.id));
+      state.kursor.tanlovId = cursor;
       tanlovQoldi = list.length >= TANLOV_PARTIYA;
     } catch (e) { xato = 'TANLOV_' + (e instanceof Error ? e.message.slice(0, 60) : 'XATO'); }
   }
