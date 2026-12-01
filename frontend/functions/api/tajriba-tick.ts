@@ -2,7 +2,7 @@
  * POST /api/tajriba-tick - nightly experience-index job (GitHub Actions .github/workflows/tajriba-tungi.yml, 21:50 UTC).
  *  - Access ONLY with `X-Cron-Kalit` (BILDIRISHNOMA_CRON_KALIT, the same secret as telegram-kunlik / arxiv-tungi): unset 503, wrong 403.
  *  - Window 21:00-23:59 UTC (body.majbur=true lets the owner run it by hand).
- *  - Reads the DB through three READ-ONLY RPCs (NOT APPLIED yet: supabase/manual/NOT_APPLIED_t2_tajriba_indeks_oqish_v1.sql); writes R2 only.
+ *  - Reads the DB through READ-ONLY RPCs (NOT APPLIED yet: supabase/manual/NOT_APPLIED_t2_tajriba_indeks_oqish_v1.sql); writes R2 only.
  *  - The reply holds counts only (no wording, no name).
  */
 import { cronKalitTekshir } from './bildirishnoma-yetkaz';
