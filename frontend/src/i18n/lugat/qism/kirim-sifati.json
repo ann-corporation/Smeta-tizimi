@@ -1,0 +1,6 @@
+{
+  "Gazoblok birligini hisob-faktura bilan tekshiring": { "ru": "Сверьте единицу газоблока со счётом-фактурой", "en": "Check the aerated block unit against the invoice" },
+  "Gazoblok hajmi katta. Miqdor va birlikni tekshiring": { "ru": "Большой объём газоблока. Проверьте количество и единицу", "en": "Large aerated block volume. Check the quantity and unit" },
+  "Granit dona bilan kiritilgan. Hujjatdagi birlik va o‘lchamni tekshiring": { "ru": "Гранит внесён в штуках. Проверьте единицу и размеры в документе", "en": "Granite was recorded in pieces. Check the unit and dimensions on the document" },
+  "Bir hujjatdagi shu material turli birliklarda kiritilgan": { "ru": "Этот материал в одном документе внесён в разных единицах", "en": "This material is recorded in different units within one document" }
+}

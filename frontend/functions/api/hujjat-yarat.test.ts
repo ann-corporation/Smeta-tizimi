@@ -133,14 +133,19 @@ describe('ichki rejim (yuklovchilar uchun nisbiy fetch)', () => {
     } finally { ichkiSozla({ limit: 1, maksKutishMs: 60_000, qadamMs: 200 }); }
   });
 
-  it('qotgan (hech tugamaydigan) yasash keyingi so\'rovlarni abadiy to\'xtatmaydi — prod 2026-11-21', async () => {
+  it('band ishlovchi muddatdan keyin ortiqcha generatsiya boshlamaydi, bo‘shagach davom etadi', async () => {
     ichkiSozla({ limit: 1, maksKutishMs: 30, qadamMs: 2 });
+    let tugat!: () => void;
+    const band = new Promise<void>((resolve) => { tugat = resolve; });
+    const birinchi = ichkiRejimda(so({}), () => band);
     try {
-      void ichkiRejimda(so({}), () => new Promise<never>(() => {})); // uzilgan so'rov: va'da hech qachon tugamaydi
-      const t = Date.now();
-      expect(await ichkiRejimda(so({}), async () => 'tayyor')).toBe('tayyor');
-      expect(Date.now() - t).toBeLessThan(2_000);
-    } finally { ichkiOrinlarniTozala(); ichkiSozla({ limit: 1, maksKutishMs: 60_000, qadamMs: 200 }); }
+      const boshqa = vi.fn(async () => 'tayyor');
+      await expect(ichkiRejimda(so({}), boshqa)).rejects.toThrow('Hujjat ishlovchisi band');
+      expect(boshqa).not.toHaveBeenCalled();
+      tugat();
+      await birinchi;
+      await expect(ichkiRejimda(so({}), boshqa)).resolves.toBe('tayyor');
+    } finally { tugat(); await birinchi; ichkiOrinlarniTozala(); ichkiSozla({ limit: 1, maksKutishMs: 60_000, qadamMs: 200 }); }
   });
 
   it('har so\'rov o\'z kontekstida: parallel yasashda nisbiy fetch o\'z Cookie si bilan ketadi', async () => {

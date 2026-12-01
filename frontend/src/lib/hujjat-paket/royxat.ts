@@ -3,10 +3,10 @@
  * filtr holati <-> server filtri, yangilik matni («Excel tayyor · v5 · 2 daqiqa oldin»), tanlov va token bahosi (faqat TO'LANMAGAN hujjatlar),
  * saqlangan filtrlarni tozalash. Server filtrlaydi va sahifalaydi (t2_hujjat_paket_royxat_v1) - mijozda yuzlab aktni aylanish yo'q.
  */
-import { OY_RE, TUR_NOMI, TUR_TARTIB, katakBahosi, type Nomzod, type PaketFiltr, type PaketHolat } from './nomzod';
+import { OY_RE, TUR_NOMI, TUR_TARTIB, diskVersiyasiEskirgan, katakBahosi, type Nomzod, type PaketFiltr, type PaketHolat } from './nomzod';
 
 /** Server qaytaradigan qator: Nomzod + navbat holati va to'lov belgisi (SQL t2_hujjat_paket_royxat_v1). */
-export type RoyxatQator = Nomzod & { yangilanmoqda?: boolean; navbat_holat?: string | null; navbat_xato?: string | null; raqam?: string | null; tolangan?: boolean };
+export type RoyxatQator = Nomzod & { navbat_xato?: string | null; raqam?: string | null; tolangan?: boolean };
 
 /** UI filtr holati. */
 export type FiltrHolati = {
@@ -59,11 +59,11 @@ export function oyOraligi(dan: string | null, gacha: string | null): { dan: stri
 
 /** «Excel tayyor · v5 · 2 daqiqa oldin» / «yangilanmoqda» / «Diskda yo'q». `hozir` - ms (test uchun). */
 export function yangilikMatni(q: Pick<RoyxatQator, 'fayl_id' | 'versiya' | 'yangilandi' | 'yangilanmoqda' | 'navbat_holat'>, hozir: number = Date.now()): string {
-  if (q.navbat_holat === 'xato') return 'Yangilanmadi (qayta uriniladi)';
+  if (q.navbat_holat === 'xato') return 'Yangilanmadi';
   if (q.fayl_id == null) return q.yangilanmoqda ? 'Yangilanmoqda' : 'Diskda yo\'q';
   const v = q.versiya != null ? ` · v${q.versiya}` : '';
   const t = q.yangilandi ? ` · ${oldin(hozir - Date.parse(q.yangilandi))}` : '';
-  return `${q.yangilanmoqda ? 'Eski versiya' : 'Excel tayyor'}${v}${t}`;
+  return `${diskVersiyasiEskirgan(q) ? 'Eski versiya' : 'Excel tayyor'}${v}${t}`;
 }
 
 export function oldin(ms: number): string {

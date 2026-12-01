@@ -10,7 +10,7 @@ export type HujjatFormat = 'xlsx' | 'pdf';
 
 export type HujjatYaratNatija =
   | { ok: true; bytes: Uint8Array; faylNomi: string; mime: string; sarflandi: number; bepulTakror: boolean; /** X-Disk-Holat: 'ok' | 'otkazildi' | 'xato:<kod>' (Diskka yozish natijasi). */ diskHolat: string | null; /** X-Hujjat-Manba: Diskdagi tayyor fayl berildi ('disk') yoki hozir yasaldi ('yasaldi'). */ manba?: 'disk' | 'yasaldi' }
-  | { ok: false; status: number; code: string | null; xabar: string };
+  | { ok: false; status: number; code: string | null; xabar: string; retryAfter?: string | null };
 
 export type HujjatRoyxatQator = {
   kalit: string; tur: HujjatTur | string; sarlavha: string; holat: string; summa: number | null;
@@ -42,7 +42,7 @@ export async function hujjatYarat(p: { kompaniyaId: number; obyektId: number; tu
     if (r.status === 401) return { ok: false, status: 401, code: 'SESSION_EXPIRED', xabar: 'Sessiya tugadi — qayta kiring.' };
     // Haqiqiy sabab ko'rinsin: server xabari bo'lmasa - HTTP holat va javob boshi (jim «yaratilmadi» emas).
     const parcha = xom.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
-    return { ok: false, status: r.ok ? 502 : r.status, code: j?.code ?? null, xabar: j?.xato || j?.error || `Hujjat yaratilmadi (HTTP ${r.status}${j?.code ? ` ${j.code}` : ''}${parcha && !j ? `: ${parcha}` : ''})` };
+    return { ok: false, status: r.ok ? 502 : r.status, code: j?.code ?? null, retryAfter: r.headers.get('Retry-After'), xabar: j?.xato || j?.error || `Hujjat yaratilmadi (HTTP ${r.status}${j?.code ? ` ${j.code}` : ''}${parcha && !j ? `: ${parcha}` : ''})` };
   }
   const bytes = new Uint8Array(await r.arrayBuffer());
   return {

@@ -180,6 +180,7 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
   let yaxlitJS = 0; // svod yaxlit bo'limi qatorlari (ustamasiz, faqat QQS)
   /** Narxsiz qatorlar soni (mashinist mehnati sanalmaydi) — hujjat oxirida «Внимание: N строк без цены» (egasi 2026-11-06). */
   let narxsizN = 0;
+  let amaldagiSarfBor = false;
   const bolimJamiQatorlari: number[] = [];
   let birinchi = v.r;
 
@@ -192,18 +193,25 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
   const vedomost = new Map<string, VedQator>();
   /** `ishQatori` — barg ish (bl) o'z summasi bilan: ish uslubida, lekin pul qatori (audit C B3). */
   /** ishOstida — ishi (BL) shu aktda bor, lekin resurs avto emas (zamena/qo'shimcha bolalari, tur='mat'): № N.k va resurs (kursiv) ko'rinishi; «Тип» belgisi va import o'zgarmaydi. */
-  const resursYoz = (x: F2Qator, kod: string | null, norma: number | null, ishQator: number | null, ishQatori = false, ishOstida = false): number => {
+  const resursYoz = (x: F2Qator, kod: string | null, normativSarf: number | null, ish: { qator: number; hajm: number | null } | null, ishQatori = false, ishOstida = false): number => {
     // Kategoriya faqat qatorning o'zidan (tur bo'yicha МАТ/ОБ taxmin yo'q); yo'q — ustamasiz qism (podvalda alohida).
     const kat = nakrutkaKat(x.kat);
     /** m4: hujjat hajmi noma'lum — katak bo'sh (0 emas), summa formulaga bog'lanmaydi. */
     const hajmNomalum = (x as F2Qator & { hajmNomalum?: true }).hajmNomalum === true;
+    const ishQator = ish?.qator ?? null;
+    const ishHajmi = ish?.hajm ?? 0;
+    const amaldagiSarf = !o.formulasiz && !hajmNomalum && ishHajmi !== 0
+      && (normativSarf == null || Math.abs(yaxlit6(normativSarf * ishHajmi) - x.hajm) > 1e-6)
+      ? x.hajm / ishHajmi : null;
+    const norma = amaldagiSarf ?? normativSarf;
+    if (amaldagiSarf != null) amaldagiSarfBor = true;
     const narxBor = !x.narxsiz && x.narx != null;
     /* Summa narxsiz ham ma'lum bo'lishi mumkin (sertifikatlangan summa, yaxlit М/К) — yadro va server uni sanaydi, hujjat ham. */
     const summaBor = !x.narxsiz && x.summa != null;
     const hisob = narxBor ? yaxlit2(x.hajm * (x.narx as number)) : null;
     // Hujjat summasi qo'lda o'zgartirilgan (ARIFMETIKA), narxsiz ma'lum summa yoki hajm noma'lum — qiymat yoziladi.
     const summaQiymat = summaBor && (!narxBor || hajmNomalum || Math.abs((x.summa as number) - (hisob as number)) > 0.005);
-    const ishgaBogliq = !hajmNomalum && ishQator != null && norma != null && norma > 0 && x.ogoh !== 'RESURS_CHEGARA';
+    const ishgaBogliq = !hajmNomalum && ishQator != null && amaldagiSarf == null && norma != null && norma > 0 && x.ogoh !== 'RESURS_CHEGARA';
     /* Ongli narxsiz (masalan «затраты труда машинистов» — mashina narxi ichida, alohida to'lanmaydi): summa yo'q,
      * lekin bu MA'LUMOT YETISHMASLIGI EMAS — jami bo'sh bo'lmaydi (Game Club F2 №249: 31 shunday qator ИТОГО ni yo'qotardi).
      * Egasi qoidasi (2026-10-08): narxsiz qator jamini HECH QACHON bo'shatmaydi — faqat o'zi bo'sh qoladi. */
@@ -288,7 +296,7 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
         bolaRaqam = true;
         tarkib.push(blQ);
         qosh(ishJS);
-        for (const r of avto) resursYoz(tanlangan.get(r.id)!, r.kod, r.norma, blQ);
+        for (const r of avto) resursYoz(tanlangan.get(r.id)!, r.kod, r.norma, { qator: blQ, hajm: blHajmi });
       }
       for (const r of mustaqil) { tarkib.push(resursYoz(tanlangan.get(r.id)!, r.kod, null, null, false, bolaRaqam)); qosh(oxirgiSumma); }
     }
@@ -431,6 +439,7 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
   const jamiTolov = (yangiVsegoQator != null || eski.length) ? yaxlit2(yangiVsegoJS + eskiVsegoJS) : null;
   if (jamiTolov != null && Number.isFinite(jamiTolov) && !narxsizN) { v.bosh(); v.izoh(`Сумма прописью: ${summaSozBilan(jamiTolov)} с НДС`); }
   if (narxsizN) { v.bosh(); v.narxsizOgoh(narxsizN); }
+  if (amaldagiSarfBor) v.izoh('Для откорректированных ресурсов количество на единицу рассчитано по фактическим объёмам акта. Нормативный расход хранится в смете.');
   v.imzo(f2ImzoTomonlari(o.imzo));
   const ved = [...vedomost.values()];
   const narxlari = new Map<string, number>();

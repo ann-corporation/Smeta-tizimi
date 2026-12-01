@@ -92,7 +92,7 @@ export function HujjatPaket(p: { kompaniyaId: number; tashkilot?: string | null;
     setJarayon(t('Tayyorlanmoqda'));
     try {
       const n = await tayyorla();
-      toast(n.xabar ? `${t('Tayyorlab bo‘lmadi')}: ${n.xabar}` : n.qolgan > 0 ? t('{n} ta hujjat hali tayyor emas (yuklab olishda yasaladi)', { n: n.qolgan }) : t('Hujjatlar tayyor'), n.xabar || n.qolgan > 0 ? 'warn' : 'ok');
+      toast(n.xabar ? `${t('Tayyorlab bo‘lmadi')}: ${n.xabar}` : n.qolgan > 0 ? t('Paket to‘liq emas. {n} ta hujjat tayyor bo‘lmadi.', { n: n.qolgan }) : t('Hujjatlar tayyor'), n.xabar || n.qolgan > 0 ? 'warn' : 'ok');
     } finally { setJarayon(null); }
   };
 
@@ -100,19 +100,31 @@ export function HujjatPaket(p: { kompaniyaId: number; tashkilot?: string | null;
     if (!tanlov.size) { toast(t('Hujjat tanlanmagan'), 'warn'); return; }
     setJarayon('…'); setHolatlar([]);
     try {
-      try { await tayyorla(); } catch { /* tayyorlash to'smaydi: qolganlari yuklab olishda yasaladi */ }
-      const nomzodlar = (await tanlanganNomzodlar(p.kompaniyaId, serverFiltr, tanlov)).filter((n) => !n.takror && !n.taxminiy);
+      const tayyor = await tayyorla();
+      if (tayyor.xabar) { toast(`${t('Tayyorlab bo‘lmadi')}: ${tayyor.xabar}`, 'warn'); return; }
+      if (tayyor.qolgan > 0) { toast(t('Paket to‘liq emas. {n} ta hujjat tayyor bo‘lmadi.', { n: tayyor.qolgan }), 'warn'); return; }
+      const hammasi = await tanlanganNomzodlar(p.kompaniyaId, serverFiltr, tanlov);
+      const topilgan = new Set(hammasi.map((n) => n.kalit));
+      const yetishmaydi = [...tanlov].filter((k) => !topilgan.has(k)).length;
+      if (yetishmaydi) { toast(t('Paket to‘liq emas. {n} ta hujjat tayyor bo‘lmadi.', { n: yetishmaydi }), 'danger'); return; }
+      const nomzodlar = hammasi.filter((n) => !n.takror && !n.taxminiy);
       const reja0 = paketReja(nomzodlar, new Set(nomzodlar.map((n) => n.kalit)));
+      if (reja0.olinmaydi.length) { toast(t('Paket to‘liq emas. {n} ta hujjat tayyor bo‘lmadi.', { n: reja0.olinmaydi.length }), 'danger'); return; }
       // F-2: har doim server orqali (token yuklab olishda, mazmun kaliti bo'yicha bir marta; Diskda tayyor bo'lsa - zudlik bilan). Boshqa turlar Diskdan - bepul.
       const reja = rejaF2Disk(reja0);
       setJarayon('0/' + (reja.diskdan.length + reja.yasash.length));
       const y = await paketYigish(reja, saytYetkazuvchi(p.kompaniyaId), { tayyor: (b, j) => setJarayon(`${b}/${j}`) });
       const sarlavha = `${t('HUJJATLAR PAKETI')}${p.tashkilot ? ` · ${p.tashkilot}` : ''}`;
       setHolatlar(y.holatlar ?? []);
+      if (y.xatolar.length) { toast(t('Paket to‘liq emas. {n} ta hujjat tayyor bo‘lmadi.', { n: y.xatolar.length }), 'danger'); return; }
       if (!y.fayllar.length) { toast(y.xatolar[0] ?? t('Hujjat yasalmadi'), 'danger'); return; }
       if (format === 'zip') downloadBlob(paketZipi(y, { sarlavha, reja: { rad: [], olinmaydi: [] } }).bytes, 'hujjatlar-paketi.zip', 'application/zip');
-      else { const e = await paketExcel(y, { sarlavha }); downloadBlob(e.bytes, 'hujjatlar-paketi.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
-      toast(y.xatolar.length ? t('Paket tayyor, {n} ta hujjat kiritilmadi (Tarkibga qarang)', { n: y.xatolar.length }) : t('Paket tayyor'), y.xatolar.length ? 'warn' : 'ok');
+      else {
+        const e = await paketExcel(y, { sarlavha });
+        if (e.otkazilgan.length) { toast(t('Paket to‘liq emas. {n} ta hujjat tayyor bo‘lmadi.', { n: e.otkazilgan.length }), 'danger'); return; }
+        downloadBlob(e.bytes, 'hujjatlar-paketi.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      }
+      toast(t('Paket tayyor'), 'ok');
       void yukla();
     } catch (e) { toast(e instanceof Error ? e.message : t('Hujjat yasalmadi'), 'danger'); }
     finally { setJarayon(null); }

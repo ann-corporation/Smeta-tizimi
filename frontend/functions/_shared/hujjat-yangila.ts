@@ -17,12 +17,13 @@ import { mazmunXeshi } from '../../src/api/mazmun-xesh';
 import { serverNashrQoy, nusxaBiriktir } from './hujjat-nashr';
 import type { ImzoEnv } from './imzo';
 
-export type NavbatQator = { id: number; tur: string; manba_id: number; kompaniya_id: number; obyekt_id: number | null; urinish: number; aktor_id: number | null };
+export type NavbatQator = { id: number; tur: string; manba_id: number; kompaniya_id: number; obyekt_id: number | null; urinish: number; aktor_id: number | null; boshlandi: string };
+export type NavbatKalit = Pick<NavbatQator, 'tur' | 'manba_id'>;
 export type TugatNatija = 'ok' | 'otkazildi' | 'xato';
 
 export type YangilaDeps = {
-  ol: (limit: number) => Promise<NavbatQator[]>;
-  tugat: (id: number, natija: TugatNatija, xato?: string | null, versiya?: number | null) => Promise<void>;
+  ol: () => Promise<NavbatQator | 'band' | null>;
+  tugat: (q: NavbatQator, natija: TugatNatija, xato: string | null, versiya: number | null) => Promise<void>;
   /** F-2 ni yasaydi (token YECHILMAYDI). Rad tashlashi mumkin. */
   yasaF2: (q: NavbatQator) => Promise<F2Tayyor>;
   /** F-3 / nakopitelniy / M-29 / slichitelniy / ostatka ni yasaydi (token YECHILMAYDI). */
@@ -33,62 +34,72 @@ export type YangilaDeps = {
   yoz: (q: NavbatQator, t: F2Tayyor) => Promise<DiskArxivNatija>;
   hozir?: () => number;
 };
-export type IshlaNatija = { korildi: number; yangilandi: number; otkazildi: number; xato: number; xatolar: string[] };
+export type IshlaNatija = { korildi: number; yangilandi: number; otkazildi: number; xato: number; xatolar: string[]; band?: true };
 
 const qisqa = (e: unknown): string => (e instanceof Error ? e.message : String(e)).slice(0, 200);
+type QatorNatija = [natija: TugatNatija, xato: string | null, versiya: number | null];
 
-/** Muddati kelgan navbatni ishlaydi. `byudjetMs` - umumiy vaqt chegarasi (Worker so'rov limiti); undan oshsa qolganlari navbatda qoladi (keyingi tick). */
+/** Vaqt yetarli bo'lsa keyingi bitta ish olinadi. Boshlanmagan ishning urinish soni o'zgarmaydi. */
 export async function navbatniIshla(d: YangilaDeps, o: { limit?: number; byudjetMs?: number } = {}): Promise<IshlaNatija> {
   const hozir = d.hozir ?? Date.now;
-  const boshi = hozir();
-  const qatorlar = await d.ol(o.limit ?? 5);
-  const n: IshlaNatija = { korildi: qatorlar.length, yangilandi: 0, otkazildi: 0, xato: 0, xatolar: [] };
-  for (const q of qatorlar) {
-    if (o.byudjetMs != null && hozir() - boshi > o.byudjetMs) { await d.tugat(q.id, 'xato', 'VAQT_BUDJETI', null); n.xato++; continue; }
-    try {
-      if (boshqaTurMi(q.tur) && d.yasaBoshqa && d.yozBoshqa) {
-        if (!q.aktor_id) { await d.tugat(q.id, 'xato', 'AKTOR_YOQ', null); n.xato++; n.xatolar.push(`${q.tur}#${q.manba_id}: AKTOR_YOQ`); continue; }
-        const b = await d.yasaBoshqa(q as NavbatQator & { tur: BoshqaTur });
-        if (!b.arxivla) { await d.tugat(q.id, 'otkazildi', 'arxivlanmaydi', null); n.otkazildi++; continue; }
-        const rb = await d.yozBoshqa(q, b);
-        if (!rb.ok || !rb.disk.ok) {
-          const kod = !rb.ok ? rb.code : (rb.disk as { code?: string }).code ?? 'DISK_XATO';
-          await d.tugat(q.id, 'xato', `disk:${kod}`, null); n.xato++; n.xatolar.push(`${q.tur}#${q.manba_id}: disk:${kod}`); continue;
-        }
-        await d.tugat(q.id, 'ok', null, rb.disk.versiya); n.yangilandi++; continue;
-      }
-      if (q.tur !== 'f2') { await d.tugat(q.id, 'otkazildi', `tur_qollanmaydi:${q.tur}`, null); n.otkazildi++; continue; }
-      if (!q.aktor_id || !q.obyekt_id) { await d.tugat(q.id, 'xato', 'AKTOR_YOQ', null); n.xato++; n.xatolar.push(`#${q.manba_id}: AKTOR_YOQ`); continue; }
-      const t = await d.yasaF2(q);
-      if (!t.arxivla || !f2DiskkaArxivlansinmi(t.akt)) { await d.tugat(q.id, 'otkazildi', 'bekor_yoki_taxminiy', null); n.otkazildi++; continue; }
-      const r = await d.yoz(q, t);
-      if (!r.ok || !r.disk.ok) {
-        const kod = !r.ok ? r.code : (r.disk as { code?: string }).code ?? 'DISK_XATO';
-        await d.tugat(q.id, 'xato', `disk:${kod}`, null); n.xato++; n.xatolar.push(`#${q.manba_id}: disk:${kod}`); continue;
-      }
-      await d.tugat(q.id, 'ok', null, r.disk.versiya); n.yangilandi++;
-    } catch (e) {
-      // Akt endi yo'q / boshqa kompaniya / bekor: qayta urinish befoyda.
-      if (e instanceof Rad && (e.code === 'AKT_TOPILMADI' || e.status === 404 || (boshqaTurMi(q.tur) && ['HUJJAT_BOSH', 'F3_HISOBLANMADI', 'PARAMETR_YOQ'].includes(e.code)))) { await d.tugat(q.id, 'otkazildi', e.code, null).catch(() => undefined); n.otkazildi++; continue; }
-      await d.tugat(q.id, 'xato', qisqa(e), null).catch(() => undefined); n.xato++; n.xatolar.push(`#${q.manba_id}: ${qisqa(e)}`);
-    }
+  const tugash = hozir() + (o.byudjetMs ?? Infinity);
+  const n: IshlaNatija = { korildi: 0, yangilandi: 0, otkazildi: 0, xato: 0, xatolar: [] };
+  while (n.korildi < (o.limit ?? 5) && hozir() < tugash) {
+    const q = await d.ol();
+    if (q === 'band') { n.band = true; break; }
+    if (!q) break;
+    n.korildi++;
+    const [natija, sabab, versiya] = await hujjatniIshla(d, q).catch((e): QatorNatija => {
+      const doimiy = e instanceof Rad && (e.status === 404 || e.code === 'AKT_TOPILMADI'
+        || (boshqaTurMi(q.tur) && ['HUJJAT_BOSH', 'F3_HISOBLANMADI', 'PARAMETR_YOQ'].includes(e.code)));
+      return doimiy ? ['otkazildi', e.code, null] : ['xato', qisqa(e), null];
+    });
+    // RPC javobi yo'qolsa yangi ish band qilinmaydi. Navbat muddati o'tgach yozuv tiklanadi.
+    await d.tugat(q, natija, sabab, versiya);
+    if (natija === 'ok') n.yangilandi++;
+    else if (natija === 'otkazildi') n.otkazildi++;
+    else { n.xato++; n.xatolar.push(`${q.tur}#${q.manba_id}: ${sabab}`); }
   }
   return n;
+}
+
+async function hujjatniIshla(d: YangilaDeps, q: NavbatQator): Promise<QatorNatija> {
+  let r: DiskArxivNatija;
+  if (q.tur === 'f2') {
+    if (!q.aktor_id || !q.obyekt_id) return ['xato', 'AKTOR_YOQ', null];
+    const t = await d.yasaF2(q);
+    if (!t.arxivla || !f2DiskkaArxivlansinmi(t.akt)) return ['otkazildi', 'bekor_yoki_taxminiy', null];
+    r = await d.yoz(q, t);
+  } else if (boshqaTurMi(q.tur) && d.yasaBoshqa && d.yozBoshqa) {
+    if (!q.aktor_id) return ['xato', 'AKTOR_YOQ', null];
+    const t = await d.yasaBoshqa({ ...q, tur: q.tur });
+    if (!t.arxivla) return ['otkazildi', 'arxivlanmaydi', null];
+    r = await d.yozBoshqa(q, t);
+  } else return ['otkazildi', `tur_qollanmaydi:${q.tur}`, null];
+
+  if (!r.ok) return ['xato', `disk:${r.code}`, null];
+  if (!r.disk.ok) return ['xato', `disk:${r.disk.code ?? 'DISK_XATO'}`, null];
+  if (!r.disk.versiya) return ['xato', 'disk:FAYL_VERSIYASI_YOQ', null];
+  return ['ok', null, r.disk.versiya];
 }
 
 export type YangilaEnv = HmEnv & DiskEnv & { SESSIYA_KALIT: string };
 type Ctx = { request: Request; env: YangilaEnv };
 
 /** Worker: SQL RPC lari + ichki yuklovchilar (aktor sessiyasi serverda yasaladi; ruxsat DB dan yangidan olinadi - desktop/bff bilan bir xil usul). */
-export function haqiqiyDeps(ctx: Ctx, o: { kompaniyaId?: number | null; turlar?: readonly string[] | null } = {}): YangilaDeps {
+export function haqiqiyDeps(ctx: Ctx, o: { kompaniyaId?: number; turlar?: readonly string[]; tanlov?: readonly NavbatKalit[] } = {}): YangilaDeps {
   const env = ctx.env;
   return {
-    async ol(limit) {
-      // v2: F-2 birinchi (og'ir ostatka/slichitelniy tez F-2 ni to'smaydi) + ixtiyoriy tur filtri (migratsiya 20270121000101).
-      const r = await hmRpc(env, 't2_hujjat_yangila_ol_v2', { p_limit: limit, p_kompaniya: o.kompaniyaId ?? null, p_turlar: o.turlar?.length ? [...o.turlar] : null });
-      return r.httpOk && r.body?.ok ? (r.body.qatorlar as NavbatQator[]) : [];
+    async ol() {
+      const r = await hmRpc(env, 't2_hujjat_yangila_ol_v3', { p_kompaniya: o.kompaniyaId ?? null, p_turlar: o.turlar ?? null, p_tanlov: o.tanlov ?? null });
+      if (!r.httpOk || r.body?.ok !== true || !('qator' in r.body)) throw new Error(`NAVBAT_OQILMADI: ${r.body?.code ?? 'RPC_XATO'}`);
+      if (r.body.band === true) return 'band';
+      return r.body.qator as NavbatQator | null;
     },
-    async tugat(id, natija, xato, versiya) { await hmRpc(env, 't2_hujjat_yangila_tugat_v1', { p_id: id, p_natija: natija, p_xato: xato ?? null, p_versiya: versiya ?? null }); },
+    async tugat(q, natija, xato, versiya) {
+      const r = await hmRpc(env, 't2_hujjat_yangila_tugat_v2', { p_id: q.id, p_boshlandi: q.boshlandi, p_natija: natija, p_xato: xato, p_versiya: versiya });
+      if (!r.httpOk || r.body?.ok !== true) throw new Error(`NAVBAT_YAKUNLANMADI: ${r.body?.code ?? 'RPC_XATO'}`);
+    },
     async yasaF2(q) {
       const origin = new URL(ctx.request.url).origin;
       const cookie = await imzola({ rol: 'pto', foydalanuvchi_id: q.aktor_id as number }, env.SESSIYA_KALIT);
@@ -104,7 +115,7 @@ export function haqiqiyDeps(ctx: Ctx, o: { kompaniyaId?: number | null; turlar?:
       const request = new Request(origin + '/', { headers: { Cookie: 'sess=' + cookie, Origin: origin, 'Sec-Fetch-Site': 'same-origin' } });
       return ichkiRejimda({ ...ctx, request }, async () => { await hujjatDizayniniYukla(q.kompaniya_id); return boshqaYasa(q); });
     },
-    yozBoshqa: async (q, t) => diskArxivla(env, { actorId: q.aktor_id as number, kompaniyaId: q.kompaniya_id, obyektId: t.obyektId, turi: t.turi, faylNomi: t.faylNomi, bytes: t.bytes, davr: t.davr, xesh: await mazmunXeshi(t.bytes), manba: t.manba }),
+    yozBoshqa: (q, t) => diskArxivla(env, { actorId: q.aktor_id as number, kompaniyaId: q.kompaniya_id, obyektId: t.obyektId, turi: t.turi, faylNomi: t.faylNomi, bytes: t.bytes, davr: t.davr, xesh: t.xesh, manba: t.manba }),
     /* Disk operatsiya kaliti MAZMUN xeshi (token kaliti emas: u obyekt+oy+raqam, o'zgarishda bir xil qolardi -> yangi versiya yozilmasdi).
        Mazmun o'zgarmagan bo'lsa - bir xil operatsiya (versiya ortmaydi), o'zgargan bo'lsa - yangi versiya. */
     yoz: async (q, t) => {

@@ -22,7 +22,7 @@ import type { Nomzod } from '../../src/lib/hujjat-paket/nomzod';
 import type { RoyxatQator } from '../../src/lib/hujjat-paket/royxat';
 import { kengaytmaBilan } from '../../src/lib/hujjat-paket/fayl-nomi';
 import { tizimImzosiniQoy } from '../../src/lib/hujjat-yozuvchi/tizim-imzo';
-import { YetkazishXato, type Yetkazuvchi } from '../../src/lib/hujjat-paket/yigish';
+import { YetkazishXato, yasashQaytaMs, type Yetkazuvchi } from '../../src/lib/hujjat-paket/yigish';
 import { yasashSorovi } from '../../src/lib/hujjat-paket/yasash-sorov';
 import { narxHisob, type TokenHolat } from '../../src/api/t2-token';
 
@@ -48,7 +48,7 @@ const filtrTozala = (f: unknown): Record<string, unknown> => (f && typeof f === 
 async function nomzodlar(ctx: Ctx, kid: number, filtr: Record<string, unknown>, kalitlar: ReadonlySet<string> | null): Promise<RoyxatQator[] | Response> {
   const chiqish: RoyxatQator[] = [];
   for (let offset = 0; offset < 3000; offset += 500) {
-    const r = await ichki(ctx, maydonGet, 'hujjat-maydoni', { query: { amal: 'paket_royxat', kompaniya_id: kid, filtr: JSON.stringify({ ...filtr, offset, sahifa_limit: 500 }) } });
+    const r = await ichki(ctx, maydonGet, 'hujjat-maydoni', { query: { amal: 'paket_royxat', kompaniya_id: kid, fon: 0, filtr: JSON.stringify({ ...filtr, offset, sahifa_limit: 500 }) } });
     const j = await r.json().catch(() => null) as { ok?: boolean; nomzodlar?: RoyxatQator[]; jami?: number; code?: string } | null;
     if (!r.ok || !j?.ok || !Array.isArray(j.nomzodlar)) return json({ ok: false, code: j?.code ?? 'ROYXAT_OQILMADI' }, r.ok ? 502 : r.status);
     for (const n of j.nomzodlar) if (!kalitlar || kalitlar.has(n.kalit)) chiqish.push(n);
@@ -75,7 +75,7 @@ function yetkazuvchi(ctx: Ctx, kid: number): Yetkazuvchi {
   return {
     async diskdan(n: Nomzod) {
       if (n.fayl_id == null) throw new Error('Diskda fayl yo\'q');
-      const r = await ichki(ctx, maydonOlGet, 'hujjat-maydoni-ol', { query: { id: n.fayl_id } });
+      const r = await ichki(ctx, maydonOlGet, 'hujjat-maydoni-ol', { query: { id: n.fayl_id, ...(n.versiya == null ? {} : { v: n.versiya }) } });
       if (!r.ok) throw new Error(`Diskdan o'qilmadi (HTTP ${r.status})`);
       const bytes = new Uint8Array(await r.arrayBuffer()); const nom = faylNomi(r.headers, `${n.sarlavha}.xlsx`); const mime = r.headers.get('Content-Type');
       // F-2 Diskda imzosiz: paketga /api/hujjat-yarat bergan fayldek QURAI imzosi qo'yiladi.
@@ -86,7 +86,9 @@ function yetkazuvchi(ctx: Ctx, kid: number): Yetkazuvchi {
       if (!s || n.obyekt_id == null) throw new Error('Bu hujjatni yasab bo\'lmaydi');
       const r = await ichki(ctx, yaratPost, 'hujjat-yarat', { json: { ...s.parametrlar, ...(s.tur === 'f2' ? { disk_afzal: 1 } : {}), amal: 'yarat', tur: s.tur, format: 'xlsx', kompaniya_id: kid, obyekt_id: n.obyekt_id } });
       if (!r.ok || /json/i.test(r.headers.get('Content-Type') ?? '')) {
-        throw new YetkazishXato(r.status === 402 ? 'Tokenlar yetarli emas' : `Yasalmadi (HTTP ${r.status})`, { toxtat: r.status === 402, vaqtinchalik: [408, 429, 502, 503, 504].includes(r.status) });
+        const j = await r.json().catch(() => null) as { code?: string; xato?: string } | null;
+        const qaytaMs = yasashQaytaMs(r.status, j?.code ?? null, r.headers.get('Retry-After'));
+        throw new YetkazishXato(j?.xato ?? (r.status === 402 ? 'Tokenlar yetarli emas' : `Yasalmadi (HTTP ${r.status})`), { toxtat: r.status === 402, vaqtinchalik: qaytaMs != null, ...(qaytaMs != null ? { qaytaMs } : {}) });
       }
       const manba = r.headers.get('X-Hujjat-Manba');
       return { bytes: new Uint8Array(await r.arrayBuffer()), faylNomi: faylNomi(r.headers, `${n.sarlavha}.xlsx`), ...(manba === 'disk' || manba === 'yasaldi' ? { manba } : {}) };
@@ -95,20 +97,25 @@ function yetkazuvchi(ctx: Ctx, kid: number): Yetkazuvchi {
 }
 
 /**
- * Oldindan tayyorlash: tanlangan hujjatlardan Diskda eskirgan/yo'q F-2 va yangilanayotgan boshqa turlarni navbatda DARHOL muddatli qiladi
- * (`t2_hujjat_yangila_tezlat_v1` - migratsiya qo'llanmagan bo'lsa jim o'tkazib yuboriladi) va cheklangan (3 ta, 20 s) sikl bilan serverda yasaydi (token yechilmaydi).
- * Mijoz qolgan > 0 va yutuq bor ekan bir necha marta ketma-ket chaqiradi; yuklab olish vaqtida hammasi Diskda yangi turadi.
+ * Eskirgan hujjatlar navbatda qoladi. Javob generatsiyani kutmaydi, mijoz cheklangan oraliqda holatni qayta oladi.
  */
 async function tayyorla(ctx: Ctx, kid: number, filtr: Record<string, unknown>, kalitlar: ReadonlySet<string> | null): Promise<Response> {
   const r0 = await nomzodlar(ctx, kid, filtr, kalitlar);
   if (r0 instanceof Response) return r0;
-  const kerak = tayyorlashKerak(r0 as never[], kalitlar) as RoyxatQator[];
+  const kerak = tayyorlashKerak(r0, kalitlar);
   if (!kerak.length) return json({ ok: true, kerak: 0, qolgan: 0, korildi: 0, yangilandi: 0, xato: 0, xatolar: [] });
-  for (const [tur, idlar] of tezlatSorovlari(kerak as never[])) await hmRpc(ctx.env, 't2_hujjat_yangila_tezlat_v1', { p_kompaniya: kid, p_tur: tur, p_idlar: idlar }).catch(() => null);
-  const n = await navbatniIshla(haqiqiyDeps(ctx as never, { kompaniyaId: kid }), { limit: 3, byudjetMs: 20_000 }).catch((e) => ({ korildi: 0, yangilandi: 0, otkazildi: 0, xato: 1, xatolar: [e instanceof Error ? e.message.slice(0, 120) : 'xato'] }));
-  const r1 = await nomzodlar(ctx, kid, filtr, kalitlar);
-  const qolgan = r1 instanceof Response ? kerak.length : tayyorlashKerak(r1 as never[], kalitlar).length;
-  return json({ ok: true, kerak: kerak.length, qolgan, korildi: n.korildi, yangilandi: n.yangilandi, xato: n.xato, xatolar: n.xatolar.slice(0, 5) });
+  const tanlov = [];
+  for (const [tur, idlar] of tezlatSorovlari(kerak)) {
+    const r = await hmRpc(ctx.env, 't2_hujjat_yangila_tezlat_v1', { p_kompaniya: kid, p_tur: tur, p_idlar: idlar });
+    if (!r.httpOk || r.body?.ok !== true) return json({ ok: false, code: 'NAVBAT_TEZLATILMADI' }, 502);
+    tanlov.push(...idlar.map((manba_id) => ({ tur, manba_id })));
+  }
+  if (!tanlov.length) return json({ ok: true, kerak: kerak.length, qolgan: kerak.length, korildi: 0, yangilandi: 0, xato: 0, xatolar: [] });
+  ctx.waitUntil(navbatniIshla(haqiqiyDeps(ctx, { kompaniyaId: kid, tanlov }), { limit: 3, byudjetMs: 20_000 })
+    .then((r) => { if (r.xato) console.error('HUJJAT_PAKET_FON_XATO', { kompaniya_id: kid, xatolar: r.xato }); })
+    .catch(() => { console.error('HUJJAT_PAKET_FON_XATO', { kompaniya_id: kid }); }));
+  return Response.json({ ok: true, kerak: kerak.length, qolgan: kerak.length, korildi: 0, yangilandi: 0, xato: 0, xatolar: [] },
+    { status: 202, headers: { 'Cache-Control': 'no-store', 'Retry-After': '3' } });
 }
 
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {
@@ -133,11 +140,10 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (!b || !kid) return json({ ok: false, code: 'KOMPANIYA_KERAK' }, 400);
   if (b.amal !== 'baho' && b.amal !== 'yig' && b.amal !== 'tayyorla') return json({ ok: false, code: 'AMAL_NOMALUM' }, 400);
   const kalitlar = Array.isArray(b.kalitlar) ? new Set(b.kalitlar.map(String).slice(0, 3000)) : null;
+  if (b.amal === 'tayyorla') return tayyorla(ctx, kid, filtrTozala(b.filtr), kalitlar);
   const r = await nomzodlar(ctx, kid, filtrTozala(b.filtr), kalitlar);
   if (r instanceof Response) return r;
   const tanlov = kalitlar ?? new Set(r.map((n) => n.kalit));
-
-  if (b.amal === 'tayyorla') return tayyorla(ctx, kid, filtrTozala(b.filtr), kalitlar);
 
   if (b.amal === 'baho') {
     const x = paketBaho(r, tanlov, await narxFunksiya(ctx, kid));
@@ -145,10 +151,14 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   }
 
   const chiqish: PaketChiqish = b.chiqish === 'excel' ? 'excel' : 'zip';
+  const topilgan = new Set(r.map((n) => n.kalit));
+  const topilmagan = [...tanlov].filter((k) => !topilgan.has(k));
+  if (topilmagan.length) return json({ ok: false, code: 'PAKET_TOLIQ_EMAS', topilmagan: topilmagan.slice(0, 50) }, 409);
   const sarlavha = typeof b.sarlavha === 'string' && b.sarlavha.trim() ? b.sarlavha.trim().slice(0, 120) : 'HUJJATLAR PAKETI';
   let natija;
   try { natija = await paketYigServer(r.filter((n) => tanlov.has(n.kalit)), sarlavha, chiqish, yetkazuvchi(ctx, kid)); }
   catch (e) { return json({ ok: false, code: 'YIGISH_XATO', xato: e instanceof Error ? e.message.slice(0, 200) : 'xato' }, 502); }
+  if (natija?.xatolar.length) return json({ ok: false, code: 'PAKET_TOLIQ_EMAS', xatolar: natija.xatolar.slice(0, 50), holatlar: natija.holatlar.slice(0, 300) }, 409);
   if (!natija || !natija.soni) return json({ ok: false, code: 'HUJJAT_YOQ', xatolar: natija?.xatolar ?? [], holatlar: natija?.holatlar?.slice(0, 300) ?? [] }, 422);
 
   const xatolar = natija.xatolar.slice(0, 50);

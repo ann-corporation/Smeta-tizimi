@@ -11,7 +11,7 @@ import { f2Jami } from './tools/jami';
 import { minusFakt } from './tools/minus-fakt';
 import { f2, f2Royxat, obyektHolat, obyektlar, pereraschet, qator, qatorQidir } from './tools/obyekt';
 import { aktor, aktorTanla, sqlOqish, sxema } from './tools/oqish';
-import { aktBekor, f2QoralamaYangila, f2Yarat, faktJurnal, forma3, ishOchir, nakopitelniy, normativQidir, ostatka, shartnomaMoslash, slichitelniy, zamenaQosh } from './tools/pto';
+import { aktBekor, f2QoralamaYangila, f2Yarat, faktJurnal, forma3, forma3QaytaHisobla, ishOchir, nakopitelniy, normativQidir, ostatka, shartnomaMoslash, slichitelniy, zamenaQosh } from './tools/pto';
 import { faktQamrov } from './tools/qamrov';
 import { ishTop } from './tools/qidiruv';
 import { zamena } from './tools/zamena';
@@ -31,7 +31,7 @@ export const TOOLLAR: ToolTarif[] = [
   f2QoralamaYarat, f2Holat, f2QoralamaTahrir, podvalTahrir, narxTuzat, bajarilmadi, qoshimchaIsh, faktYoz, minusFakt,
   // PTO qamrovi v1 (o'qish: nakopitelniy, ostatka, shartnoma_moslash, fakt_jurnal, normativ_qidir; yozish — dry_run standart true)
   nakopitelniy, ostatka, shartnomaMoslash, faktJurnal, normativQidir, slichitelniy,
-  zamenaQosh, ishOchir, f2QoralamaYangila, f2Yarat, aktBekor, forma3,
+  zamenaQosh, ishOchir, f2QoralamaYangila, f2Yarat, aktBekor, forma3, forma3QaytaHisobla,
   // Ish + resurslar atomar (MCP 1-bosqich): olib tashlash / norma / qo'shish — dry_run standart true
   ishOlibTashla, normaOzgartir, ishQosh,
   // MCP 2-bosqich: aqlli qidiruv (ish_top, faqat o'qish) va atomar zamena (dry_run standart true)

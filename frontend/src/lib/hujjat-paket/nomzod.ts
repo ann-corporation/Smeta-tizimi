@@ -16,6 +16,7 @@ export type Nomzod = {
   obyekt_id: number | null; obyekt_nom: string | null; oy: string | null;
   akt_id: number | null; forma3_id: number | null; taxminiy: boolean; takror: boolean; qator_soni: number | null;
   fayl_id: number | null; versiya: number | null; bayt: number | null; yangilandi?: string | null; yasash: boolean;
+  yangilanmoqda?: boolean; navbat_holat?: string | null;
 };
 
 export type PaketFiltr = {
@@ -207,10 +208,11 @@ export function paketReja(nomzodlar: readonly Nomzod[], tanlov: Tanlov): PaketRe
  * F-2 Diskdan to'g'ridan olinadimi: Diskda fayl bor, fonda yangilanmayapti (eskirmagan), navbat xatosi yo'q VA allaqachon to'langan (qayta yuklash bepul).
  * Aks holda (eskirgan/yo'q/to'lanmagan) - server dvigateli (`/api/hujjat-yarat`: token shu yerda, kerak bo'lsa yangidan yasaydi va Diskka yozadi).
  */
-export const f2DisktanOlinadi = (n: Nomzod): boolean => {
-  const x = n as Nomzod & { yangilanmoqda?: boolean; navbat_holat?: string | null; tolangan?: boolean };
-  return n.tur === 'f2' && n.fayl_id != null && x.yangilanmoqda !== true && x.navbat_holat !== 'xato' && x.tolangan === true;
-};
+export const diskVersiyasiEskirgan = (n: Pick<Nomzod, 'yangilanmoqda' | 'navbat_holat'>): boolean =>
+  n.yangilanmoqda === true || ['kutmoqda', 'ishlanmoqda', 'xato', 'otkazildi', 'tekshirilmadi'].includes(n.navbat_holat ?? '');
+
+export const f2DisktanOlinadi = (n: Nomzod & { tolangan?: boolean }): boolean =>
+  n.tur === 'f2' && n.fayl_id != null && !diskVersiyasiEskirgan(n) && n.tolangan === true;
 
 /** Sayt va server uchun bitta qoida: F-2 yangi va to'langan bo'lsa Diskdan, qolgan F-2 server dvigateli orqali; boshqa turlar Diskdan (rejadagidek). */
 export function rejaF2Disk(r0: Pick<PaketReja, 'diskdan' | 'yasash'>): Pick<PaketReja, 'diskdan' | 'yasash'> {

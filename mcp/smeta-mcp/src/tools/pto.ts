@@ -599,4 +599,24 @@ export const forma3 = tool({
   },
 });
 
+export const forma3QaytaHisobla = tool({
+  nom: 'forma3_qayta_hisobla',
+  tavsif: 'Bog‘langan F-2 aktlari asosida mavjud F-3 qoralamasini yagona hisob yadrosidan qayta hisoblaydi. Avval dry_run (sukut). Yozish uchun preview qaytargan versiya, manba_xesh va tasdiq:true kerak.',
+  kirish: {
+    kompaniya_id: z.number().int().positive(), forma3_id: z.number().int().positive(),
+    kutilgan_versiya: z.number().int().positive().optional(), manba_xesh: z.string().regex(/^[a-f0-9]{32}$/).optional(),
+    dry_run: dryRunT, tasdiq: z.boolean().optional(),
+  },
+  yozadi: true,
+  bajar: async (a, mu) => {
+    const dry = quruq(a.dry_run);
+    if (!dry && (a.tasdiq !== true || !a.kutilgan_versiya || !a.manba_xesh)) throw new Error('Avval dry_run, keyin tasdiq, kutilgan_versiya va manba_xesh kerak.');
+    const aktor = mu.aktorKerak();
+    return mu.yozish({ tool: 'forma3_qayta_hisobla', args: a, dryRun: dry, snapshot: false, izoh: `F-3 #${a.forma3_id}` }, (m) => rpcOk(m, 't2_forma3_qayta_hisobla_v1', {
+      p_forma3_id: a.forma3_id, p_kompaniya_id: a.kompaniya_id, p_actor_id: aktor,
+      p_kutilgan_versiya: a.kutilgan_versiya ?? null, p_manba_xesh: a.manba_xesh ?? null, p_yoz: !dry,
+    }, aktor));
+  },
+});
+
 export const PTO_TOOLLAR = [zamenaQosh, ishOchir, f2QoralamaYangila, f2Yarat, aktBekor, nakopitelniy, ostatka, shartnomaMoslash, faktJurnal, normativQidir, forma3];
