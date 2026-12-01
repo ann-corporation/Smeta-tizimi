@@ -1,0 +1,207 @@
+/**
+ * IJRO HUJJATLARI (AOSR) & TOPSHIRIQLAR — AOSR reestri, ish hajmiga bog'lash/yaratish va ichki/hamkorlararo topshiriqlar.
+ */
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { obyektBormi } from '../malumot';
+import { obyektIdS, tool } from '../tool';
+import { azoTekshir, dryRunT, opS, qisqa, quruq, rpcOk, sanaS } from './ish-oqimi';
+
+// ───────────────────────────── 1. aosr ─────────────────────────────
+
+export const aosr = tool({
+  nom: 'aosr',
+  tavsif: 'Ijro hujjatlari (AOSR — t2_aosr_reestr_v2): `amal:"royxat"` — obyektning AOSR hujjatlari (ixtiyoriy `aosr_id` bo\'lsa bog\'langan ishlar ham); '
+    + '`amal:"bogla"` — mavjud AOSR (`aosr_id`) ni smeta ishlari + hajm bilan bog\'lash (`t2_aosr_bog_hajm_v1`); '
+    + '`amal:"qoralama_yarat"` — tanlangan ish qatorlari (`qator_ids`) uchun ommaviy AOSR qoralama yaratish (`t2_aosr_asos_qoralama_v1`).',
+  kirish: {
+    amal: z.enum(['royxat', 'bogla', 'qoralama_yarat']).optional().describe('standart: royxat'),
+    obyekt_id: obyektIdS.optional(),
+    aosr_id: z.number().int().positive().optional(),
+    bog: z.array(z.object({
+      qator_id: z.number().int().positive(),
+      hajm: z.number().min(0).nullable().optional(),
+      ochir: z.boolean().optional(),
+    })).min(1).max(500).optional(),
+    qator_ids: z.array(z.number().int().positive()).min(1).max(200).optional(),
+    holat: z.string().max(40).optional().describe('royxat filtri'),
+    limit: z.number().int().positive().max(200).optional(),
+    operation_id: opS,
+    dry_run: dryRunT,
+  },
+  yozadi: true,
+  bajar: async (a, mu) => {
+    const aktor = mu.aktorKerak();
+    const amal = a.amal ?? 'royxat';
+    if (amal === 'royxat') {
+      return mu.oqish(async (m) => {
+        if (!a.obyekt_id && !a.aosr_id) throw new Error('amal="royxat" uchun `obyekt_id` yoki `aosr_id` bering.');
+        if (a.aosr_id != null) {
+          const akt = (await m.query<Record<string, unknown>>('select * from public.t2_aosr_reestr_v2 where id = $1', [a.aosr_id])).rows[0];
+          if (!akt) throw new Error(`AOSR #${a.aosr_id} topilmadi.`);
+          if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(Number(akt.kompaniya_id))) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
+          await azoTekshir(m, Number(akt.kompaniya_id), aktor);
+          const bog = (await m.query(
+            'select b.qator_id, b.hajm, q.kod, q.nom, q.birlik from public.t2_aosr_bog b left join public.t2_qator q on q.id = b.qator_id where b.aosr_id = $1 order by b.qator_id',
+            [a.aosr_id])).rows;
+          return { aosr: akt, boglar: bog };
+        }
+        const ob = await obyektBormi(m, a.obyekt_id!);
+        if (ob.kompaniya_id != null) await azoTekshir(m, Number(ob.kompaniya_id), aktor);
+        const params: unknown[] = [a.obyekt_id];
+        const shart = ['obyekt_id = $1'];
+        if (a.holat) { params.push(a.holat); shart.push(`holat = $${params.length}`); }
+        const rows = (await m.query(
+          `select id, tur, raqam, sana, ish_nomi, bajarilgan, holat, boglangan_ish_soni, protokol_soni, versiya, yangilandi from public.t2_aosr_reestr_v2 where ${shart.join(' and ')} order by sana desc nulls last, id desc limit ${a.limit ?? 100}`,
+          params)).rows;
+        return { obyekt_id: a.obyekt_id, obyekt_nom: ob.nom, soni: rows.length, aosrlar: rows };
+      });
+    }
+
+    const dry = quruq(a.dry_run);
+    if (amal === 'bogla') {
+      if (!a.aosr_id || !a.bog?.length) throw new Error('amal="bogla" uchun `aosr_id` va `bog` majburiy.');
+      const aosrOl = async (m: Parameters<Parameters<typeof mu.yozish>[1]>[0]) => {
+        const r = (await m.query<{ id: number; obyekt_id: number; kompaniya_id: number; raqam: string | null; holat: string }>(
+          'select id, obyekt_id, kompaniya_id, raqam, holat from public.t2_aosr where id = $1', [a.aosr_id])).rows[0];
+        if (!r) throw new Error(`AOSR #${a.aosr_id} topilmadi.`);
+        return r;
+      };
+      return mu.yozish({ tool: 'aosr', args: a, dryRun: dry, obyektId: async (m) => Number((await aosrOl(m)).obyekt_id), izoh: `AOSR #${a.aosr_id}: ${a.bog.length} bog'` }, async (m) => {
+        const doc = await aosrOl(m);
+        const kid = Number(doc.kompaniya_id);
+        if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(kid)) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
+        await azoTekshir(m, kid, aktor);
+        const res = await rpcOk(m, 't2_aosr_bog_hajm_v1', {
+          p_actor_id: aktor,
+          p_kompaniya_id: kid,
+          p_aosr_id: Number(doc.id),
+          p_bog: a.bog,
+          p_operation_id: a.operation_id ?? randomUUID(),
+        }, aktor);
+        return { aosr_id: Number(doc.id), raqam: doc.raqam, obyekt_id: Number(doc.obyekt_id), natija: res };
+      });
+    }
+
+    if (!a.obyekt_id || !a.qator_ids?.length) throw new Error('amal="qoralama_yarat" uchun `obyekt_id` va `qator_ids` majburiy.');
+    return mu.yozish({ tool: 'aosr', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: `AOSR qoralama: ${a.qator_ids.length} ish` }, async (m) => {
+      const ob = await obyektBormi(m, a.obyekt_id!);
+      const kid = Number(ob.kompaniya_id);
+      await azoTekshir(m, kid, aktor);
+      const res = await rpcOk(m, 't2_aosr_asos_qoralama_v1', {
+        p_actor_id: aktor,
+        p_kompaniya_id: kid,
+        p_obyekt_id: a.obyekt_id,
+        p_qator_ids: [...new Set(a.qator_ids)],
+        p_operation_id: a.operation_id ?? randomUUID(),
+        p_kim: `mcp:actor:${aktor}`,
+      }, aktor);
+      return { obyekt_id: a.obyekt_id, natija: res };
+    });
+  },
+});
+
+// ───────────────────────────── 2. topshiriq ─────────────────────────────
+
+export const topshiriq = tool({
+  nom: 'topshiriq',
+  tavsif: 'Topshiriqlar (ish/reys/tamir/tekshiruv/tuzatish): `amal:"royxat"` — kompaniya topshiriqlari (`t2_topshiriq`); '
+    + '`amal:"ber"` — yangi topshiriq berish (`t2_topshiriq_ber_v1`); '
+    + '`amal:"otish"` — holatni o\'zgartirish (`qabul_qilindi|rad|bajarilmoqda|bajarildi|tasdiqlandi|qaytarildi|bekor`, `t2_topshiriq_otish_v1`).',
+  kirish: {
+    amal: z.enum(['royxat', 'ber', 'otish']).optional().describe('standart: royxat'),
+    kompaniya_id: z.number().int().positive(),
+    obyekt_id: obyektIdS.optional(),
+    tur: z.enum(['ish', 'reys', 'tamir', 'tekshiruv', 'tuzatish', 'boshqa']).optional(),
+    sarlavha: z.string().min(1).max(300).optional(),
+    matn: z.string().max(4000).optional(),
+    muddat: sanaS.optional(),
+    ijrochi_kompaniya_id: z.number().int().positive().optional(),
+    ijrochi_foydalanuvchi_id: z.number().int().positive().optional(),
+    aloqa_id: z.number().int().positive().optional(),
+    manba: z.record(z.string(), z.unknown()).optional(),
+    meta: z.record(z.string(), z.unknown()).optional(),
+    topshiriq_id: z.number().int().positive().optional(),
+    holat: z.enum(['berildi', 'qabul_qilindi', 'rad', 'bajarilmoqda', 'bajarildi', 'tasdiqlandi', 'qaytarildi', 'bekor']).optional(),
+    kutilgan_versiya: z.number().int().min(0).optional(),
+    izoh: z.string().max(1000).optional(),
+    dalil_hujjat_idlar: z.array(z.number().int().positive()).max(20).optional(),
+    limit: z.number().int().positive().max(200).optional(),
+    operation_id: opS,
+    dry_run: dryRunT,
+  },
+  yozadi: true,
+  bajar: async (a, mu) => {
+    const aktor = mu.aktorKerak();
+    if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(a.kompaniya_id)) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
+    const amal = a.amal ?? 'royxat';
+
+    if (amal === 'royxat') {
+      return mu.oqish(async (m) => {
+        await azoTekshir(m, a.kompaniya_id, aktor);
+        const params: unknown[] = [a.kompaniya_id];
+        const shart = ['(kompaniya_id = $1 or ijrochi_kompaniya_id = $1)'];
+        if (a.obyekt_id != null) { params.push(a.obyekt_id); shart.push(`obyekt_id = $${params.length}`); }
+        if (a.holat) { params.push(a.holat); shart.push(`holat = $${params.length}`); }
+        if (a.tur) { params.push(a.tur); shart.push(`tur = $${params.length}`); }
+        const rows = (await m.query(
+          `select id, kompaniya_id, obyekt_id, tur, ijrochi_kompaniya_id, ijrochi_foydalanuvchi_id, sarlavha, matn, muddat, holat, versiya, yaratildi, yangilandi
+             from public.t2_topshiriq where ${shart.join(' and ')} order by id desc limit ${a.limit ?? 50}`,
+          params)).rows;
+        return { kompaniya_id: a.kompaniya_id, soni: rows.length, topshiriqlar: rows };
+      });
+    }
+
+    const dry = quruq(a.dry_run);
+    if (amal === 'ber') {
+      if (!a.sarlavha) throw new Error('amal="ber" uchun `sarlavha` majburiy.');
+      return mu.yozish({ tool: 'topshiriq', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: `topshiriq: ${qisqa(a.sarlavha, 70)}` }, async (m) => {
+        await azoTekshir(m, a.kompaniya_id, aktor);
+        const res = await rpcOk(m, 't2_topshiriq_ber_v1', {
+          p_actor_id: aktor,
+          p_kompaniya_id: a.kompaniya_id,
+          p_operation_id: a.operation_id ?? randomUUID(),
+          p_tur: a.tur ?? 'ish',
+          p_ijrochi_kompaniya_id: a.ijrochi_kompaniya_id ?? a.kompaniya_id,
+          p_ijrochi_foydalanuvchi_id: a.ijrochi_foydalanuvchi_id ?? null,
+          p_aloqa_id: a.aloqa_id ?? null,
+          p_obyekt_id: a.obyekt_id ?? null,
+          p_sarlavha: a.sarlavha,
+          p_matn: a.matn ?? null,
+          p_muddat: a.muddat ?? null,
+          p_manba: a.manba ?? null,
+          p_meta: a.meta ?? null,
+        }, aktor);
+        return { kompaniya_id: a.kompaniya_id, sarlavha: a.sarlavha, natija: res };
+      });
+    }
+
+    if (!a.topshiriq_id || !a.holat || a.holat === 'berildi') {
+      throw new Error('amal="otish" uchun `topshiriq_id` va yangi `holat` (qabul_qilindi|rad|bajarilmoqda|bajarildi|tasdiqlandi|qaytarildi|bekor) majburiy.');
+    }
+    const tpOl = async (m: Parameters<Parameters<typeof mu.yozish>[1]>[0]) => {
+      const r = (await m.query<{ id: number; obyekt_id: number | null; kompaniya_id: number; ijrochi_kompaniya_id: number | null; versiya: number; holat: string }>(
+        'select id, obyekt_id, kompaniya_id, ijrochi_kompaniya_id, versiya, holat from public.t2_topshiriq where id = $1 and (kompaniya_id = $2 or ijrochi_kompaniya_id = $2)',
+        [a.topshiriq_id, a.kompaniya_id])).rows[0];
+      if (!r) throw new Error(`Topshiriq #${a.topshiriq_id} topilmadi.`);
+      return r;
+    };
+    return mu.yozish({ tool: 'topshiriq', args: a, dryRun: dry, obyektId: async (m) => (await tpOl(m)).obyekt_id ?? null, izoh: `topshiriq #${a.topshiriq_id} -> ${a.holat}` }, async (m) => {
+      await azoTekshir(m, a.kompaniya_id, aktor);
+      const t = await tpOl(m);
+      const res = await rpcOk(m, 't2_topshiriq_otish_v1', {
+        p_actor_id: aktor,
+        p_kompaniya_id: a.kompaniya_id,
+        p_operation_id: a.operation_id ?? randomUUID(),
+        p_topshiriq_id: Number(t.id),
+        p_kutilgan_versiya: a.kutilgan_versiya ?? Number(t.versiya),
+        p_holat: a.holat,
+        p_izoh: a.izoh ?? null,
+        p_dalil_hujjat_idlar: a.dalil_hujjat_idlar ?? null,
+      }, aktor);
+      return { topshiriq_id: Number(t.id), eski_holat: t.holat, yangi_holat: a.holat, natija: res };
+    });
+  },
+});
+
+export const IJRO_TOPSHIRIQ_TOOLLAR = [aosr, topshiriq];

@@ -25,7 +25,7 @@ const resursS = z.object({
 });
 type Daraxt = DaraxtQator & { tartib?: number | null };
 async function daraxtOl(m: Mijoz, obyektId: number): Promise<Daraxt[]> {
-  return (await m.query<Daraxt>('select id, ota_id, tur, nom, tartib from public.t2_qator where obyekt_id = $1', [obyektId])).rows
+  return (await m.query<Daraxt>("select id, ota_id, tur, nom, tartib from public.t2_qator where obyekt_id = $1 and coalesce(versiya_holat, 'faol') = 'faol'", [obyektId])).rows
     .map((r) => ({ ...r, id: Number(r.id), ota_id: r.ota_id == null ? null : Number(r.ota_id) }));
 }
 const num = (v: unknown) => (v == null || v === '' ? null : Number(v));

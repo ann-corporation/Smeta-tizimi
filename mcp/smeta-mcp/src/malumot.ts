@@ -30,13 +30,15 @@ export async function obyektBormi(m: Mijoz, obyektId: number): Promise<{ id: num
   return r.rows[0];
 }
 
-export async function qatorlarOl(m: Mijoz, obyektId: number): Promise<QatorRow[]> {
-  const r = await m.query<QatorRow>(`select ${QATOR_USTUNLAR} from public.t2_qator where obyekt_id = $1 order by tartib nulls last, id`, [obyektId]);
+export async function qatorlarOl(m: Mijoz, obyektId: number, faqatFaol = true): Promise<QatorRow[]> {
+  const f = faqatFaol ? " and coalesce(versiya_holat, 'faol') = 'faol'" : '';
+  const r = await m.query<QatorRow>(`select ${QATOR_USTUNLAR} from public.t2_qator where obyekt_id = $1${f} order by tartib nulls last, id`, [obyektId]);
   return r.rows;
 }
 
-export async function holatlarOl(m: Mijoz, obyektId: number, ustunlar = HOLAT_USTUNLAR): Promise<HolatRow[]> {
-  const r = await m.query<HolatRow>(`select ${ustunlar} from public.t2_qator_holat where obyekt_id = $1`, [obyektId]);
+export async function holatlarOl(m: Mijoz, obyektId: number, ustunlar = HOLAT_USTUNLAR, faqatFaol = true): Promise<HolatRow[]> {
+  const f = faqatFaol ? " and coalesce(versiya_holat, 'faol') = 'faol'" : '';
+  const r = await m.query<HolatRow>(`select ${ustunlar} from public.t2_qator_holat where obyekt_id = $1${f}`, [obyektId]);
   return r.rows;
 }
 
@@ -87,3 +89,32 @@ export function kesimJami(k: KatKesim): number | null {
   const bor = Object.keys(k.summalar).length > 0 || k.nomalumSoni > 0;
   return bor ? s : null;
 }
+
+export type SummaJuft = { ustamasiz: number | null; ustamali: number | null; qqs: number | null; qqs_bilan: number | null; narxsiz_soni: number | null };
+export type SummaFarq = { oldin: SummaJuft | null; keyin: SummaJuft | null; farq: { ustamasiz: number | null; ustamali: number | null; qqs_bilan: number | null } | null };
+
+const r2 = (x: number | null) => (x == null ? null : Math.round(x * 100) / 100);
+const ayir2 = (a: number | null | undefined, b: number | null | undefined) => (a == null || b == null ? null : Math.round((b - a) * 100) / 100);
+
+/** F-2 (akt) jami — FAQAT server yadrosidan: t2_akt_summa_paket_v1 (akt o'z podvali, svod/yaxlit). */
+export async function aktSummaServer(m: Mijoz, aktId: number, aktor: number): Promise<SummaJuft> {
+  const j = (await m.query<{ j: { ok?: boolean; code?: string; xato?: unknown; paket?: Record<string, unknown> } | null }>('select public.t2_akt_summa_paket_v1($1, $2) as j', [aktId, aktor])).rows[0]?.j;
+  if (!j || j.ok === false || !j.paket) {
+    const k = j && typeof j === 'object' ? String(j.code ?? j.xato ?? JSON.stringify(j)) : 'javob yo\'q';
+    throw new Error(`t2_akt_summa_paket_v1: ${k}`);
+  }
+  const p = j.paket;
+  return { ustamasiz: r2(son(p.ustamasiz)), ustamali: r2(son(p.ustamali)), qqs: r2(son(p.qqs)), qqs_bilan: r2(son(p.qqs_bilan)), narxsiz_soni: son(p.narxsiz_soni) };
+}
+
+/** Smeta (joriy versiya) jami — server yadrosi `_t2_summa_paket_v1(..., 'smeta_joriy')`. */
+export async function smetaSummaServer(m: Mijoz, obyektId: number): Promise<SummaJuft | null> {
+  const p = await serverPaket(m, obyektId, 'smeta_joriy');
+  if (!p) return null;
+  return { ustamasiz: r2(p.ustamasiz), ustamali: r2(p.ustamali), qqs: p.qqs_bilan != null && p.ustamali != null ? Math.round((p.qqs_bilan - p.ustamali) * 100) / 100 : null, qqs_bilan: r2(p.qqs_bilan), narxsiz_soni: null };
+}
+
+export const farqQur = (oldin: SummaJuft | null, keyin: SummaJuft | null): SummaFarq => ({
+  oldin, keyin,
+  farq: oldin && keyin ? { ustamasiz: ayir2(oldin.ustamasiz, keyin.ustamasiz), ustamali: ayir2(oldin.ustamali, keyin.ustamali), qqs_bilan: ayir2(oldin.qqs_bilan, keyin.qqs_bilan) } : null,
+});

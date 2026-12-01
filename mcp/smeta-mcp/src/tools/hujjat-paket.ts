@@ -11,7 +11,7 @@ import { z } from 'zod';
 import type { Mijoz } from '../db';
 import { paketReja, qoidaBilanAjrat, tokenBahosi, TUR_NOMI, type Nomzod } from '../frontend';
 import { dryRun, tool } from '../tool';
-import { bittaAkt, standartPapka, faylNomiTozala } from './hujjat';
+import { bittaAkt, faylNomiTozala, r2BaytOqi, standartPapka } from './hujjat';
 
 const OY = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -70,13 +70,36 @@ export const hujjatPaket = tool({
       try { yasaldi.push(await bittaAkt(mu, s, { tasdiq: true, papka, disk: a.disk === true })); }
       catch (e) { xatolar.push(`akt #${s.id}: ${e instanceof Error ? e.message : String(e)}`); }
     }
+    const diskBoshqa = reja.diskdan.filter((n) => n.tur !== 'f2' && n.fayl_id != null).slice(0, 50);
+    const diskYuklandi: Array<Record<string, unknown>> = [];
+    const r2Oqi = r2BaytOqi(process.env, globalThis.fetch);
+    if (diskBoshqa.length && r2Oqi) {
+      await fs.mkdir(papka, { recursive: true });
+      for (const n of diskBoshqa) {
+        try {
+          const y = (await mu.oqish((m: Mijoz) => m.query<{ y: { ok?: boolean; code?: string; kalit?: string; nom?: string; versiya?: number; raqam?: number } }>(
+            'select public."t2_hm_yuklab_v1"($1::bigint, $2::bigint, $3::integer) as y',
+            [aktor, n.fayl_id, n.versiya ?? null],
+          ))).rows[0]?.y;
+          if (!y?.ok || !y.kalit) { xatolar.push(`${n.kalit}: ${y?.code ?? 'DISK_YUKLANMADI'}`); continue; }
+          const bayt = await r2Oqi(String(y.kalit));
+          if (!bayt) { xatolar.push(`${n.kalit}: R2_FAYL_TOPILMADI`); continue; }
+          const faylNomi = faylNomiTozala(String(y.nom ?? `${n.kalit.replace(/:/g, '_')}.xlsx`));
+          const yol = path.join(papka, faylNomi);
+          await fs.writeFile(yol, bayt);
+          diskYuklandi.push({ kalit: n.kalit, tur: TUR_NOMI[n.tur] ?? n.tur, fayl: yol, hajm_bayt: bayt.byteLength, manba: 'disk' });
+        } catch (e) {
+          xatolar.push(`${n.kalit}: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+    }
     const boshqa = reja.yasash.filter((n) => !(n.tur === 'f2')).map((n) => n.sarlavha);
     const tarkib = ['HUJJATLAR PAKETI (MCP)', '', `F-2 yasaldi: ${yasaldi.length}`, ...aktlar.map((n) => `  ${n.sarlavha} ${n.obyekt_nom ?? ''} ${n.oy ?? ''}`.trimEnd()),
-      '', `Diskda tayyor (sayt/Telegram paketi beradi): ${reja.diskdan.length}`, ...(boshqa.length ? ['', `Sayt orqali yasaladi (MCP da yo'q): ${boshqa.join(', ')}`] : []), ...(xatolar.length ? ['', 'Xato:', ...xatolar] : [])].join('\r\n');
+      '', `Diskda tayyor (boshqa turlar yuklandi: ${diskYuklandi.length}/${reja.diskdan.filter((n) => n.tur !== 'f2').length}): ${reja.diskdan.length}`, ...(boshqa.length ? ['', `Sayt orqali yasaladi (MCP da yo'q): ${boshqa.join(', ')}`] : []), ...(xatolar.length ? ['', 'Xato:', ...xatolar] : [])].join('\r\n');
     await fs.mkdir(papka, { recursive: true });
     const tarkibFayl = path.join(papka, faylNomiTozala('Tarkib.txt'));
     await fs.writeFile(tarkibFayl, tarkib, 'utf8');
-    return { ...natija, papka, tarkib: tarkibFayl, yasaldi, xatolar, f2_chegara: aktlar.length < [...reja.yasash, ...reja.diskdan].filter((n) => n.tur === 'f2').length ? 'bir chaqiruvda ko\'pi bilan 20 ta F-2 yasaladi; qolganini qayta chaqiring' : undefined };
+    return { ...natija, papka, tarkib: tarkibFayl, yasaldi, ...(diskYuklandi.length ? { disk_yuklandi: diskYuklandi } : {}), xatolar, f2_chegara: aktlar.length < [...reja.yasash, ...reja.diskdan].filter((n) => n.tur === 'f2').length ? 'bir chaqiruvda ko\'pi bilan 20 ta F-2 yasaladi; qolganini qayta chaqiring' : undefined };
   },
 });
 

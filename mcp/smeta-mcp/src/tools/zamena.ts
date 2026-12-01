@@ -109,7 +109,7 @@ export const zamena = tool({
       if (!['bl', ...RESURS].includes(asl.tur)) throw new Error(`asl qator ish (bl) yoki resurs (rs/mat/ob) bo'lsin, bu — ${asl.tur}`);
       const rejim: 'ish' | 'resurs' = asl.tur === 'bl' ? 'ish' : 'resurs';
       if (asl.zamena || asl.replaces_line_id != null) ogoh.push(`asl qator #${asl.id} o'zi zamena (asl: #${asl.replaces_line_id ?? '?'}) — zamenaning zamenasi; odatda asl smeta qatorining o'zini almashtiring.`);
-      const oldingiZamena = (await m.query<{ id: number }>('select id from public.t2_qator where replaces_line_id = $1 limit 5', [asl.id])).rows.map((r) => Number(r.id));
+      const oldingiZamena = (await m.query<{ id: number }>("select id from public.t2_qator where replaces_line_id = $1 and coalesce(versiya_holat, 'faol') = 'faol' limit 5", [asl.id])).rows.map((r) => Number(r.id));
       if (oldingiZamena.length) ogoh.push(`bu qatorning zamenasi allaqachon bor (#${oldingiZamena.join(', #')}); server shu kod/birlik/nom bo'lsa mavjudini qayta ishlatadi.`);
       const daraxt = await daraxtOl(m, a.obyekt_id);
       const aslBolalar = rejim === 'ish' ? await bolalarOl(m, asl.id) : [];
@@ -240,11 +240,15 @@ export const zamena = tool({
       let f2: Record<string, unknown> | undefined;
       if (aktInfo) {
         const { akt, oldin, aslIdlar, aslF2, aktQ } = aktInfo;
-        if (rejim === 'resurs' && yangiTur && yangiTur !== 'rs' && faktHajm != null) {
-          await rpcOk(m, 't2_fakt_yoz_v2', {
-            p_obyekt_id: a.obyekt_id, p_sana: a.sana ?? new Date().toISOString().slice(0, 10), p_qatorlar: [{ qator_id: yangiId, hajm: faktHajm }], p_actor_id: aktor,
-            p_operation_id: uuidHosila(asos, 'fakt'), p_izoh: `zamena: ${a.sabab}`.slice(0, 500), p_raqam: null, p_actor_label: `mcp:actor:${aktor}`,
-          }, aktor);
+        if (rejim === 'resurs' && yangiId != null && faktHajm != null) {
+          if (yangiTur === 'rs') {
+            ogoh.push(`fakt_hajm (${faktHajm}) e'tiborga olinmadi: norma asosidagi resurs (rs) fakti ota ish (bl) orqali hisoblanadi; faqat mustaqil material/uskuna (mat/ob) ga to'g'ridan fakt yoziladi.`);
+          } else {
+            await rpcOk(m, 't2_fakt_yoz_v2', {
+              p_obyekt_id: a.obyekt_id, p_sana: a.sana ?? new Date().toISOString().slice(0, 10), p_qatorlar: [{ qator_id: yangiId, hajm: faktHajm }], p_actor_id: aktor,
+              p_operation_id: uuidHosila(asos, 'fakt'), p_izoh: `zamena: ${a.sabab}`.slice(0, 500), p_raqam: null, p_actor_label: `mcp:actor:${aktor}`,
+            }, aktor);
+          }
         }
         const nomzod = [yangiId, ...resIds];
         const mumkin = new Set((await mumkinOl(m, a.obyekt_id, nomzod)).rows.map((r) => r.qator_id));
