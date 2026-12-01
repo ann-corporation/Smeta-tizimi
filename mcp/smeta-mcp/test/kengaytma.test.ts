@@ -6,11 +6,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { qatorlarOl, holatlarOl } from '../src/malumot';
 import { TOOLLAR } from '../src/server';
 import { toolChaqir } from '../src/tool';
-import { f2Tuzatish, f2Podval, f2Tarix, forma3Bog } from '../src/tools/f2-kengaytma';
+import { f2Tuzatish, f2Podval, f2PodvalKorish, f2Tarix, forma3Bog } from '../src/tools/f2-kengaytma';
 import { ishTahrir, resursIshZamena, bolimYarat, smetaVersiyalar, smetaOzgarish } from '../src/tools/ish-kengaytma';
 import { rahbarPanel, shartnomaSvod, obyektMoliya } from '../src/tools/moliya';
-import { omborQoldiq, omborTarix, m29 } from '../src/tools/ombor-m29';
-import { aosr, topshiriq } from '../src/tools/ijro-topshiriq';
+import { omborQoldiq, omborTarix, m29, m29Royxat } from '../src/tools/ombor-m29';
+import { aosr, aosrRoyxat, topshiriq, topshiriqRoyxat } from '../src/tools/ijro-topshiriq';
 import { qatorQidir } from '../src/tools/obyekt';
 import { qoshimchaIsh } from '../src/tools/ish-oqimi';
 import { zamena } from '../src/tools/zamena';
@@ -246,6 +246,10 @@ describe('yangi F-2 va Forma 3 toollari', () => {
     const tar = JSON.parse((await toolChaqir(f2Tarix, mu, { akt_id: 20 })).content[0].text);
     expect(tar.lifecycle_tarix).toHaveLength(1);
 
+    const podKor = JSON.parse((await toolChaqir(f2PodvalKorish, mu, { akt_id: 20 })).content[0].text);
+    expect(podKor.akt_id).toBe(20);
+    expect(f2PodvalKorish.yozadi).toBe(false);
+
     const f3 = JSON.parse((await toolChaqir(forma3Bog, mu, { forma3_id: 44, akt_ids: [20, 21] })).content[0].text);
     expect(f3.natija.natija.soni).toBe(2);
     expect(h.sorovlar.some((s) => s.sql.includes('"t2_forma3_f2_bog_v1"('))).toBe(true);
@@ -327,6 +331,9 @@ describe('moliya, ombor/M-29, AOSR va topshiriq toollari', () => {
 
     const mRoy = JSON.parse((await toolChaqir(m29, mu, { amal: 'royxat', obyekt_id: 900 })).content[0].text);
     expect(mRoy.m29lar).toHaveLength(1);
+    const mRoyRo = JSON.parse((await toolChaqir(m29Royxat, mu, { obyekt_id: 900 })).content[0].text);
+    expect(mRoyRo.m29lar).toHaveLength(1);
+    expect(m29Royxat.yozadi).toBe(false);
 
     const mBaj = JSON.parse((await toolChaqir(m29, mu, { amal: 'bajar', obyekt_id: 900, davr: '2026-10', qatorlar: [{ nomi: 'Beton', birligi: 'm3', miqdor: 4 }] })).content[0].text);
     expect(mBaj.natija.natija.m29_id).toBe(31);
@@ -346,6 +353,13 @@ describe('moliya, ombor/M-29, AOSR va topshiriq toollari', () => {
 
     const aRoy = JSON.parse((await toolChaqir(aosr, mu, { amal: 'royxat', obyekt_id: 900 })).content[0].text);
     expect(aRoy.aosrlar).toHaveLength(1);
+    const aRoyRo = JSON.parse((await toolChaqir(aosrRoyxat, mu, { obyekt_id: 900 })).content[0].text);
+    expect(aRoyRo.aosrlar).toHaveLength(1);
+    expect(aosrRoyxat.yozadi).toBe(false);
+
+    const tRoyRo = JSON.parse((await toolChaqir(topshiriqRoyxat, mu, { kompaniya_id: 1 })).content[0].text);
+    expect(tRoyRo.topshiriqlar).toHaveLength(1);
+    expect(topshiriqRoyxat.yozadi).toBe(false);
 
     const aBog = JSON.parse((await toolChaqir(aosr, mu, { amal: 'bogla', aosr_id: 88, bog: [{ qator_id: 50, hajm: 10 }] })).content[0].text);
     expect(aBog.natija.natija.saqlandi).toBe(1);
@@ -361,5 +375,10 @@ describe('moliya, ombor/M-29, AOSR va topshiriq toollari', () => {
 
     const nomlar = TOOLLAR.map((t) => t.nom);
     expect(new Set(nomlar).size).toBe(nomlar.length);
+
+    const nq = TOOLLAR.find((t) => t.nom === 'normativ_qidir')!;
+    const badLim = await toolChaqir(nq, mu, { matn: 'бетон', obyekt_id: 900, limit: 5 });
+    expect(badLim.isError).toBe(true);
+    expect(badLim.content[0].text).toMatch(/Argument xatosi/);
   });
 });
