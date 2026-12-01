@@ -15,7 +15,7 @@ import {
   type Holat, type TajribaQator,
 } from '../../src/lib/smeta-ai/tajriba-indeks';
 import { uzRuOrgan } from '../../src/lib/smeta-ai/tajriba-uzru';
-import { gzJson, jsonGz, manifestOqi, paketla, TAJRIBA_PREFIX, type Kursor, type Paket } from '../../src/lib/smeta-ai/tajriba-paket';
+import { GLOBAL_NASHR_FAYL, gzJson, jsonGz, manifestOqi, paketla, sha256, TAJRIBA_PREFIX, type GlobalNashr, type Kursor, type Paket } from '../../src/lib/smeta-ai/tajriba-paket';
 
 export type TajribaDeps = {
   rpc(nom: string, args: Record<string, unknown>): Promise<any>;
@@ -131,7 +131,7 @@ export async function tajribaTickIsh(d: TajribaDeps, hozir: Date, o: { majbur?: 
 
   // Served layers are rebuilt when the backlog is drained (or on demand): per company, then the k-anonymous global layer.
   let yozildi = 0, misol = 0, stat: ReturnType<typeof holatStat> | null = null;
-  if (!qoldi && !xato && (state.iflos || o.majbur || hissaOzgardi)) {
+  if (!qoldi && !xato && (state.iflos || o.majbur || hissaOzgardi || !(await d.r2.get(prefix + GLOBAL_NASHR_FAYL)))) {
     const qurildi = hozir.toISOString();
     for (const k of state.kompaniyalar) {
       const h = await holatOl(k);
@@ -141,7 +141,15 @@ export async function tajribaTickIsh(d: TajribaDeps, hozir: Date, o: { majbur?: 
     const hammasi = holatlarniBirlashtir(await Promise.all(globalHissa.map(holatOl)));
     const gk = kompaktla(hammasi, { minObyekt: Infinity, minKompaniya: 5 });
     misol = gk.length; stat = holatStat(hammasi);
-    yozildi += await qatlamYoz(d, prefix, await paketla(gk, uzRuOrgan(gk), { qatlam: 'global', qurildi }));
+    const global = await paketla(gk, uzRuOrgan(gk), { qatlam: 'global', qurildi });
+    yozildi += await qatlamYoz(d, prefix, global);
+    const files: Record<string, string> = Object.fromEntries(global.manifest.shardlar.map(s => [s.k, s.sha256]));
+    if (global.manifest.uzru) files[global.manifest.uzru.k] = global.manifest.uzru.sha256;
+    files['manifest.json.gz'] = await sha256(global.fayllar.get('manifest.json.gz')!);
+    // A request can serve only bytes pinned by the completed publication.
+    const publication: GlobalNashr = { v: 1, kompaniyalar: globalHissa, fayllar: files };
+    await d.r2.put(prefix + GLOBAL_NASHR_FAYL, jsonGz(publication));
+    yozildi++;
     state.iflos = false;
     state.globalHissa = globalHissa;
     await d.r2.put(prefix + 'state.json.gz', jsonGz(state));

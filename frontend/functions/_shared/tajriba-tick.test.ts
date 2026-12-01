@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { oynadaMi, qatorlarga, tajribaTickIsh, type TajribaDeps } from './tajriba-tick';
-import { manifestOqi, gzJson, jsonGz, TAJRIBA_PREFIX } from '../../src/lib/smeta-ai/tajriba-paket';
+import { GLOBAL_NASHR_FAYL, manifestOqi, gzJson, jsonGz, TAJRIBA_PREFIX } from '../../src/lib/smeta-ai/tajriba-paket';
 import { onRequestPost } from '../api/tajriba-tick';
-import { tajribaKalit } from '../api/tajriba-indeks';
+import { onRequestGet, tajribaKalit } from '../api/tajriba-indeks';
+import { imzola } from './auth';
+
+afterEach(() => vi.unstubAllGlobals());
 
 // ---- fake DB + R2: SYNTHETIC rows only
 const SATR = (kod: string, nom: string) => ({ kod, nom, birlik: '100М3', bolim: ['ОБЪЕКТ', 'ФУНДАМЕНТЫ'] });
@@ -149,7 +152,42 @@ describe('endpoints', () => {
     expect(tajribaKalit('e/s03.json.gz', 7)).toBe(TAJRIBA_PREFIX + 'c/7/e/s03.json.gz');
     expect(tajribaKalit('holat.json.gz', 7)).toBeNull();
     expect(tajribaKalit('state.json.gz', null)).toBeNull();
+    expect(tajribaKalit(GLOBAL_NASHR_FAYL, null)).toBeNull();
     expect(tajribaKalit('../../x', null)).toBeNull();
     expect(tajribaKalit('manifest.json.gz', -1)).toBeNull();
+  });
+
+  it('blocks an old publication as soon as a contributor revokes consent, with no rebuild or browser cache', async () => {
+    const companies = [7, 8, 9, 10, 11];
+    const f = fake({
+      hissa: companies,
+      ozgargan: companies.map((id, i) => ({ kompaniya_id: id, obyekt_id: i + 1, yangilandi: '2026-11-03T00:00:00Z' })),
+      qatorlar: [SATR('Е6-1-1-1', 'УСТРОЙСТВО БЕТОННОЙ ПОДГОТОВКИ')],
+    });
+    await tajribaTickIsh(f.d, KUN, { obyektPartiya: 10 });
+    let consent = [...companies];
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(consent)));
+    const cookie = 'sess=' + await imzola({ rol: 'pto', foydalanuvchi_id: 5, kompaniyalar: [{ kompaniya_id: 7, rol: 'pto' }] }, KALIT);
+    const get = async (file: string, company?: number) => onRequestGet({
+      request: new Request(`https://x.test/api/tajriba-indeks?f=${encodeURIComponent(file)}${company ? '&kompaniya_id=' + company : ''}`, { headers: { Cookie: cookie } }),
+      env: { SESSIYA_KALIT: KALIT, SUPABASE_URL: 'https://p.supabase.co', SUPABASE_KEY: 'test',
+        R2_CANONICAL: { async get(key: string) { const bytes = f.r2.get(key); return bytes ? new Response(bytes.buffer as ArrayBuffer) : null; } } },
+    } as never);
+    const before = await get('manifest.json.gz');
+    expect(before.status).toBe(200);
+    expect(before.headers.get('Cache-Control')).toContain('no-store');
+    const manifest = manifestOqi(new Uint8Array(await before.arrayBuffer()))!;
+    const file = manifest.shardlar[0].k;
+    expect((await get(file)).status).toBe(200);
+    f.r2.set(TAJRIBA_PREFIX + 'e/s63.json.gz', jsonGz({ v: 1, m: [] }));
+    expect((await get('e/s63.json.gz')).status).toBe(404);
+    consent = companies.slice(1);
+    expect((await get('manifest.json.gz')).status).toBe(404);
+    expect((await get(file)).status).toBe(404);
+    expect((await get('manifest.json.gz', 7)).status).toBe(200);
+    expect((await get('manifest.json.gz', 8)).status).toBe(403);
+    consent = companies;
+    f.r2.set(TAJRIBA_PREFIX + file, jsonGz({ v: 1, m: [] }));
+    expect((await get(file)).status).toBe(404);
   });
 });
