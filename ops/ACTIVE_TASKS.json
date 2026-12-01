@@ -3770,6 +3770,27 @@
       ],
       "production_write_allowed": false,
       "note": "Expanded LANE-1 PR6 and ACK KOORDINATSIYA. Reuse existing transcript[] webhook sender, preserve signed guide/force_reply, no live messages."
+    },
+    {
+      "id": "JARVIS-READ-AUTHORITY-PARITY-20261120",
+      "title": "Apply shared read authority before deterministic and model dispatch",
+      "owner": "codex",
+      "machine": "Anvar",
+      "branch": "codex/jarvis-read-authority-parity",
+      "base_sha": "1d9eb5acfb23e7a451369e69a636c475580c7d86",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/functions/_shared/jarvis/read-tools.ts",
+        "frontend/functions/_shared/jarvis/read-authority.test.ts",
+        "frontend/functions/api/ai-savol.test.ts"
+      ],
+      "note": "L0 expanded LANE-1. Reuse visible/authority, no new permission policy. Foreign tenant and explicit denial must not reach RPC/R2. No main/prod writes."
     }
   ]
 }
