@@ -483,7 +483,7 @@ export const qoshimchaIsh = tool({
     + '`resurslar [{nom, birlik, kat?, norma? (ish birligiga) | hajm?, narx?, narx_manba?, kod?}]` (≤60; norma bo\'lsa rs, aks holda mat/ob), ixtiyoriy `fakt_hajm` + `sana`. '
     + '`ota_qator_id` MAJBURIY (to\'g\'ri bo\'lim yoki bog\'liq ish; «СМЕТАДАН ТАШҚАРИ» bo\'limi ochilmaydi). Avval mavjud smeta normasi → `zamena` → oxirgi chora qo\'shimcha; bog\'liq qatordan keyin joylash va nusxa — `ish_qosh`. `sabab` majburiy. Preview: taxminiy summa.',
   kirish: {
-    obyekt_id: obyektIdS, ota_qator_id: z.number().int().positive(),
+    obyekt_id: obyektIdS, ota_qator_id: z.number().int().positive().optional(),
     ish: z.object({ nom: z.string().min(1).max(1000), birlik: z.string().min(1).max(50), hajm: z.number().positive(), kod: z.string().max(100).optional() }),
     resurslar: z.array(z.object({
       nom: z.string().min(1).max(1000), birlik: z.string().min(1).max(50), kat: z.enum(KAT).optional(), norma: z.number().positive().optional(), hajm: z.number().positive().optional(),
@@ -500,7 +500,7 @@ export const qoshimchaIsh = tool({
     return mu.yozish({ tool: 'qoshimcha_ish', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: a.ish.nom.slice(0, 100) }, async (m) => {
       const ob = await obyektBormi(m, a.obyekt_id);
       const parent = (await m.query<{ versiya: number }>(
-        "select versiya from public.t2_qator where id = $1 and obyekt_id = $2 and tur in ('rz','bl') and versiya_holat = 'faol'",
+        "select versiya, tur from public.t2_qator where id = $1 and obyekt_id = $2 and tur in ('rz','bl') and versiya_holat = 'faol'",
         [a.ota_qator_id, a.obyekt_id],
       )).rows[0];
       if (!parent) throw new Error('PARENT_SECTION_REQUIRED — shu obyektning faol bo‘limini tanlang');
