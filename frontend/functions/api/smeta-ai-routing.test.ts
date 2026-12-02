@@ -81,3 +81,88 @@ describe('tanlash chaqiruvlarida fikrlash cheklovi (OpenRouter 2026-10-19: chiqi
   expect(TANLOV_FIKR).toEqual({effort:'low'});expect(sent[0]).toMatchObject({reasoning:{effort:'low'}});
  });
 });
+
+it('uses no provider or history lookups for an exact Studio work, but rejects ambiguous and scaled-unit shortcuts', async () => {
+  const work = { id: 'w1', tavsif: 'Устройство бетонной подготовки', birlik: 'm3', material: null,
+    nomzodlar: [{ id: 'n1', kod: 'E06-01-001-1', nom: 'УСТРОЙСТВО БЕТОННОЙ ПОДГОТОВКИ', birlik: 'м³' }] };
+  const fetchMock = vi.fn(async () => Response.json({ ok: true }));
+  vi.stubGlobal('fetch', fetchMock);
+  const exact = await run([work], 17, { amal: 'tanla' }, { SUPABASE_URL: 'https://test.supabase.co' });
+  expect(await exact.json()).toMatchObject({ model: 'local', tanlovlar: [{ id: 'w1', ishId: 'n1' }] });
+  expect(m.ai).not.toHaveBeenCalled();
+  expect(fetchMock).not.toHaveBeenCalled();
+  m.ai.mockResolvedValue({ model: 'test-model', text: '{"tanlovlar":[{"id":"w1","ishId":null}]}' });
+  const ambiguous = { ...work, id: 'w2', nomzodlar: [...work.nomzodlar, { ...work.nomzodlar[0], id: 'n2' }] };
+  const scaled = { ...work, id: 'w3', nomzodlar: [{ ...work.nomzodlar[0], birlik: '100 м³' }] };
+  const mixed = await run([ambiguous, work, scaled], 17, { amal: 'tanla' }, { SUPABASE_URL: 'https://test.supabase.co' });
+  expect(await mixed.json()).toMatchObject({ tanlovlar: [{ id: 'w2', ishId: null }, { id: 'w1', ishId: 'n1' }, { id: 'w3', ishId: null }] });
+  expect(m.ai).toHaveBeenCalledTimes(1);
+  expect(m.ai.mock.calls[0][5].text).not.toContain('"w1"');
+  expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/t2_studio_ish_amaliyot_qidir_v1'), expect.anything());
+  expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining('/t2_ish_tajriba_qidir_v1'), expect.anything());
+  expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining('/t2_norma_tajriba_v1'), expect.anything());
+});
+
+it('returns the exact match while recording only aggregate learning counters in the background', async () => {
+  const tasks: Promise<unknown>[] = [];
+  let release!: (r: Response) => void;
+  const db = vi.fn((_url: string, _init?: RequestInit) => new Promise<Response>(resolve => { release = resolve; }));
+  vi.stubGlobal('fetch', db);
+  const response = await onRequestPost({
+    request: new Request('https://test/api/smeta-ai', { method: 'POST', body: JSON.stringify({
+      amal: 'tanla', kompaniya_id: 17, sorovlar: [{ id: 'private-work', tavsif: 'Устройство бетонной подготовки',
+        birlik: 'm3', nomzodlar: [{ id: 'test-catalogue', kod: 'E06-01-001-1', nom: 'Устройство бетонной подготовки', birlik: 'м³' }] }],
+    }) }),
+    env: { SESSIYA_KALIT: 'test', SUPABASE_URL: 'https://test.supabase.co' },
+    waitUntil: (p: Promise<unknown>) => tasks.push(p),
+  } as never);
+  expect(await response.json()).toMatchObject({ ok: true, model: 'local' });
+  expect(tasks).toHaveLength(1);
+  const [url, init] = db.mock.calls[0];
+  expect(url).toContain('/t2_osuvchi_yoz_v1');
+  expect(JSON.parse(String(init?.body))).toMatchObject({ p_kompaniya_id: 17, p_actor_id: 7, p_amal: 'friksiya_yubor',
+    p_yuk: { qatorlar: [{ h: 'boshlandi', n: 1, o: 0 }, { h: 'tugadi', n: 1, o: 0 }] } });
+  expect(init?.body).not.toMatch(/private-work|test-catalogue|E06|бетон/i);
+  release(Response.json({ ok: true }));
+  await Promise.all(tasks);
+});
+
+it('reads selected norm usage without AI, preserves null shared counts, and rejects another company', async () => {
+  const amaliyot = { kompaniya_ishlari: 3, tizim_ishlari: null, resurslar: [{ kod: 'R-01', kompaniya: 2, tizim: null }] };
+  const db = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ ok: true, normalar: { 'E6-1-1-1': amaliyot } }));
+  vi.stubGlobal('fetch', db);
+  const env = { SUPABASE_URL: 'https://test.supabase.co' };
+  const request = { amal: 'resurs_amaliyoti', kod: 'Е06-01-001-1' };
+
+  expect((await run([], 99, request, env)).status).toBe(403);
+  expect(db).not.toHaveBeenCalled();
+
+  const response = await run([], 17, request, env);
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+  expect(await response.json()).toEqual({ ok: true, amaliyot });
+  expect(db).toHaveBeenCalledTimes(1);
+  expect(db.mock.calls[0][0]).toContain('/t2_studio_resurs_tajriba_v1');
+  expect(JSON.parse(String(db.mock.calls[0][1].body))).toEqual({ p_actor_id: 7, p_kompaniya_id: 17, p_kodlar: ['E6-1-1-1'] });
+  expect(m.ai).not.toHaveBeenCalled();
+});
+
+it.each(['suhbat', 'sahifa_suhbat'])('bounds optional context before %s without losing the provider answer', async amal => {
+  const db = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((_, reject) => {
+    const signal = init?.signal;
+    if (!signal) return reject(new Error('missing deadline'));
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+  }));
+  vi.stubGlobal('fetch', db);
+  m.ai.mockResolvedValue({ model: 'test-model', text: '{"javob":"Qaysi ish?","savollar":[],"ishlar":[],"oqish":[],"amallar":[]}' });
+
+  const r = await run([], 17, { amal, sahifa: 'fakt', xabarlar: [{ rol: 'user', matn: 'Beton tayyorlov' }] },
+    { SUPABASE_URL: 'https://test.supabase.co' });
+
+  expect(await r.json()).toMatchObject({ ok: true, tushunildi: true, javob: 'Qaysi ish?' });
+  expect(m.ai).toHaveBeenCalledTimes(1);
+  const requests = db.mock.calls;
+  expect(requests.map(([url]) => url.split('/').at(-1))).toEqual(
+    amal === 'suhbat' ? ['t2_smeta_xotira_v1'] : ['t2_smeta_xotira_v1', 't2_men_v1']);
+  expect(requests[0][1]?.signal?.aborted).toBe(true);
+  expect(requests.every(([, init]) => init?.signal === requests[0][1]?.signal)).toBe(true);
+});

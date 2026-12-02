@@ -1,4 +1,4 @@
-import { jarvisCacheRead, jarvisCacheUpdate } from './conversation-outbox';
+import { jarvisCachePrune, jarvisCacheRead, jarvisCacheUpdate } from './conversation-outbox';
 export type ConversationCache = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> & { flush(): Promise<void> };
 type LegacyStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Legacy = { session: LegacyStore | null; local: LegacyStore | null };
@@ -77,6 +77,7 @@ export async function openConversationCache(actor: number, company: number, onEr
       disabled.add(key); onError(); // preserve legacy/corrupt ciphertext; never overwrite unreadable history
     }
   }
+  void jarvisCachePrune({ actor, company }, tab).catch(() => undefined);
   const change = (key: string, raw: string | null) => {
     const item = entries.get(key);
     if (!item) throw Error('JARVIS_CACHE_SCOPE');

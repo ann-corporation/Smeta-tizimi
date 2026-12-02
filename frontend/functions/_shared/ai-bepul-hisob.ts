@@ -31,28 +31,30 @@ export function toshkentKunBoshi(now = new Date()): string {
 
 const sarlavha = (env: CfHisobEnv) => ({ apikey: String(env.SUPABASE_KEY), Authorization: 'Bearer ' + env.SUPABASE_KEY, 'Content-Type': 'application/json' });
 
-async function rpc(env: CfHisobEnv, nom: string, yuk: Record<string, unknown>): Promise<Record<string, unknown> | null> {
-  const r = await fetch(supabaseBaseUrl(String(env.SUPABASE_URL)) + '/rest/v1/rpc/' + nom, { method: 'POST', headers: sarlavha(env), body: JSON.stringify(yuk) }).catch(() => null);
+async function rpc(env: CfHisobEnv, nom: string, yuk: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown> | null> {
+  const r = await fetch(supabaseBaseUrl(String(env.SUPABASE_URL)) + '/rest/v1/rpc/' + nom, { method: 'POST', headers: sarlavha(env), body: JSON.stringify(yuk), signal }).catch(() => null);
   if (!r) return null;
   const d = await r.json().catch(() => null) as Record<string, unknown> | null;
   return r.ok ? d : { ok: false, code: r.status === 403 ? 'COMPANY_ACCESS_DENIED' : 'HISOB_XATOSI' };
 }
 
-async function bugunSoni(env: CfHisobEnv, filtr: string): Promise<number | null> {
+async function bugunSoni(env: CfHisobEnv, filtr: string, signal?: AbortSignal): Promise<number | null> {
   const q = `?select=id&amal=eq.${CF_AMAL}&vaqt=gte.${encodeURIComponent(toshkentKunBoshi())}&${filtr}&limit=1`;
-  const r = await fetch(supabaseBaseUrl(String(env.SUPABASE_URL)) + '/rest/v1/t2_agent_sarf' + q, { headers: { ...sarlavha(env), Prefer: 'count=exact' } }).catch(() => null);
+  const r = await fetch(supabaseBaseUrl(String(env.SUPABASE_URL)) + '/rest/v1/t2_agent_sarf' + q, { headers: { ...sarlavha(env), Prefer: 'count=exact' }, signal }).catch(() => null);
   if (!r || !r.ok) return null;
   const m = /\/(\d+)$/.exec(r.headers.get('content-range') ?? '');
   return m ? Number(m[1]) : null;
 }
 
 export async function workersAiHisobli<T extends { usage?: { input_tokens?: number; output_tokens?: number } }>(
-  env: CfHisobEnv, actor: number, kompaniyaId: number, chaqir: () => Promise<T>,
+  env: CfHisobEnv, actor: number, kompaniyaId: number, chaqir: () => Promise<T>, preflight?: AbortSignal,
 ): Promise<T> {
   if (!env.SUPABASE_URL || !env.SUPABASE_KEY) throw new AiByudjetXatosi('HISOB_XATOSI', XABAR.HISOB_XATOSI);
-  const t = await rpc(env, 't2_agent_sarf_tekshir_v1', { p_actor_id: actor, p_kompaniya_id: kompaniyaId });
+  const t = await rpc(env, 't2_agent_sarf_tekshir_v1', { p_actor_id: actor, p_kompaniya_id: kompaniyaId }, preflight);
+  preflight?.throwIfAborted();
   if (!t || t.ok === false) { const c = String(t?.code ?? 'HISOB_XATOSI'); throw new AiByudjetXatosi(c, XABAR[c] ?? XABAR.HISOB_XATOSI); }
-  const [u, k] = await Promise.all([bugunSoni(env, `actor_id=eq.${actor}`), bugunSoni(env, `kompaniya_id=eq.${kompaniyaId}`)]);
+  const [u, k] = await Promise.all([bugunSoni(env, `actor_id=eq.${actor}`, preflight), bugunSoni(env, `kompaniya_id=eq.${kompaniyaId}`, preflight)]);
+  preflight?.throwIfAborted();
   if (u === null || k === null) throw new AiByudjetXatosi('HISOB_XATOSI', XABAR.HISOB_XATOSI);
   if (u >= lim(env.JARVIS_CF_KUNLIK_FOYDALANUVCHI, KUNLIK_FOYDALANUVCHI)) throw new AiByudjetXatosi('KUNLIK_FOYDALANUVCHI', XABAR.KUNLIK_FOYDALANUVCHI);
   if (k >= lim(env.JARVIS_CF_KUNLIK_KOMPANIYA, KUNLIK_KOMPANIYA)) throw new AiByudjetXatosi('KUNLIK_KOMPANIYA', XABAR.KUNLIK_KOMPANIYA);

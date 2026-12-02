@@ -3,6 +3,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import type { Mijoz } from '../db';
 import { obyektBormi } from '../malumot';
 import { obyektIdS, tool } from '../tool';
 import { azoTekshir, dryRunT, opS, oyS, qisqa, quruq, rpcOk, sanaS } from './ish-oqimi';
@@ -137,15 +138,34 @@ export const omborTarix = tool({
   }),
 });
 
-// ───────────────────────────── 3. m29 ─────────────────────────────
+// ───────────────────────────── 3. m29_royxat + m29 ─────────────────────────────
+
+async function m29RoyxatOqish(m: Mijoz, obyektId: number, aktor: number) {
+  const ob = await obyektBormi(m, obyektId);
+  if (ob.kompaniya_id != null) await azoTekshir(m, Number(ob.kompaniya_id), aktor);
+  const rows = (await m.query(
+    'select id, obyekt_id, davr, holat, qator_soni, manfiy_qoldiq, trigger_bekor_soni, bajarildi, bekor_vaqt, bekor_sabab from public.t2_m29_hujjat where obyekt_id = $1 order by davr desc, id desc limit 100',
+    [obyektId])).rows;
+  return { obyekt_id: obyektId, obyekt_nom: ob.nom, m29lar: rows };
+}
+
+export const m29Royxat = tool({
+  nom: 'm29_royxat',
+  tavsif: 'Obyektning M-29 hujjatlari ro\'yxati (`t2_m29_hujjat`) — faqat o\'qish (READ ONLY). M-29 bajarish yoki bekor qilish uchun — `m29`.',
+  kirish: {
+    obyekt_id: obyektIdS,
+  },
+  yozadi: false,
+  bajar: async (a, mu) => mu.oqish((m) => m29RoyxatOqish(m, a.obyekt_id, mu.aktorKerak())),
+});
 
 export const m29 = tool({
   nom: 'm29',
-  tavsif: 'M-29 (material chiqimi — ombor faqat M-29 orqali kamayadi): `amal:"royxat"` — obyektning M-29 hujjatlari (`t2_m29_hujjat`); '
+  tavsif: 'M-29 (material chiqimi — ombor faqat M-29 orqali kamayadi): faqat ko\'rish uchun — `m29_royxat` dan foydalaning (`amal:"royxat"` eskirgan — `m29_royxat` dan foydalaning). '
     + '`amal:"bajar"` — `davr` (YYYY-MM) uchun materiallarni ombordan chiqim qilish (`t2_m29_bajar_v1`); '
     + '`amal:"bekor"` — bajarilgan M-29 (`m29_id`) ni bekor qilish va qoldiqni qaytarish (`t2_m29_bekor_v1`).',
   kirish: {
-    amal: z.enum(['royxat', 'bajar', 'bekor']).optional().describe('standart: royxat'),
+    amal: z.enum(['royxat', 'bajar', 'bekor']).optional().describe('standart: royxat (eskirgan — m29_royxat dan foydalaning)'),
     obyekt_id: obyektIdS.optional(),
     davr: oyS.optional().describe('bajar uchun majburiy: YYYY-MM'),
     qatorlar: z.array(z.object({
@@ -166,14 +186,7 @@ export const m29 = tool({
     const amal = a.amal ?? 'royxat';
     if (amal === 'royxat') {
       if (!a.obyekt_id) throw new Error('amal="royxat" uchun `obyekt_id` majburiy.');
-      return mu.oqish(async (m) => {
-        const ob = await obyektBormi(m, a.obyekt_id!);
-        if (ob.kompaniya_id != null) await azoTekshir(m, Number(ob.kompaniya_id), aktor);
-        const rows = (await m.query(
-          'select id, obyekt_id, davr, holat, qator_soni, manfiy_qoldiq, trigger_bekor_soni, bajarildi, bekor_vaqt, bekor_sabab from public.t2_m29_hujjat where obyekt_id = $1 order by davr desc, id desc limit 100',
-          [a.obyekt_id])).rows;
-        return { obyekt_id: a.obyekt_id, obyekt_nom: ob.nom, m29lar: rows };
-      });
+      return mu.oqish((m) => m29RoyxatOqish(m, a.obyekt_id!, aktor));
     }
 
     const dry = quruq(a.dry_run);
@@ -222,4 +235,4 @@ export const m29 = tool({
   },
 });
 
-export const OMBOR_M29_TOOLLAR = [omborQoldiq, omborTarix, m29];
+export const OMBOR_M29_TOOLLAR = [omborQoldiq, omborTarix, m29Royxat, m29];

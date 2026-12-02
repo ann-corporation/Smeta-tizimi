@@ -24,18 +24,19 @@ import { f2Jami } from '../../smeta-mcp/src/tools/jami';
 import { minusFakt } from '../../smeta-mcp/src/tools/minus-fakt';
 import { faktQamrov } from '../../smeta-mcp/src/tools/qamrov';
 import { transportBelgila, transportTekshir, transportYoy } from '../../smeta-mcp/src/tools/transport';
-import { f2Podval, f2Tarix, f2Tuzatish, forma3Bog } from '../../smeta-mcp/src/tools/f2-kengaytma';
+import { f2Podval, f2PodvalKorish, f2Tarix, f2Tuzatish, forma3Bog } from '../../smeta-mcp/src/tools/f2-kengaytma';
 import { bolimYarat, ishTahrir, resursIshZamena, smetaOzgarish, smetaVersiyalar } from '../../smeta-mcp/src/tools/ish-kengaytma';
 import { obyektMoliya, rahbarPanel, shartnomaSvod } from '../../smeta-mcp/src/tools/moliya';
-import { m29, omborQoldiq, omborTarix } from '../../smeta-mcp/src/tools/ombor-m29';
-import { aosr, topshiriq } from '../../smeta-mcp/src/tools/ijro-topshiriq';
+import { m29, m29Royxat, omborQoldiq, omborTarix } from '../../smeta-mcp/src/tools/ombor-m29';
+import { aosr, aosrRoyxat, topshiriq, topshiriqRoyxat } from '../../smeta-mcp/src/tools/ijro-topshiriq';
 import { havolaSoni, havolalarYig, kompaniyalargaAylantir } from './doira';
 import { oqishMumkin, yozishMumkin, type Vakolat } from './vakolat';
 
 export const OQISH: ToolTarif[] = [
   obyektlar, obyektHolat, qator, qatorQidir, f2Royxat, f2, pereraschet, nakopitelniy, ostatka, faktJurnal, normativQidir, shartnomaMoslash, slichitelniy, yoyilma,
   snapshotRoyxat, snapshotFarq, f2Jami, transportTekshir, ishTop,
-  f2Tarix, smetaVersiyalar, rahbarPanel, shartnomaSvod, obyektMoliya, omborQoldiq, omborTarix,
+  f2PodvalKorish, f2Tarix, smetaVersiyalar, rahbarPanel, shartnomaSvod, obyektMoliya, omborQoldiq, omborTarix,
+  m29Royxat, aosrRoyxat, topshiriqRoyxat,
 ];
 export const YOZISH: ToolTarif[] = [
   faktYoz, f2QoralamaYarat, f2QoralamaTahrir, f2QoralamaYangila, f2Holat, f2Yarat, zamenaQosh, ishOchir, aktBekor, forma3, bajarilmadi, qoshimchaIsh, narxTuzat, podvalTahrir, snapshotOl, snapshotQaytar,

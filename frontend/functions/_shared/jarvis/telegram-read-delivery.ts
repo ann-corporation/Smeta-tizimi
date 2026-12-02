@@ -1,10 +1,12 @@
 const LIMIT = 3500;
+const MAX_TRANSCRIPT_MESSAGES = 8;
 
-/** Every source character is delivered once; the final message retains the conversation controls. */
-export function telegramJarvisDelivery(body: string, guide: string): { matn: string; transcript?: string[] } {
+/** Bound delivered pages while retaining controls and a visible notice for longer responses. */
+export function telegramJarvisDelivery(body: string, guide: string, overflow = 'Javob qisqartirildi. So‘rovni toraytiring.'): { matn: string; transcript?: string[] } {
   if (!body || body.length + guide.length + 2 <= LIMIT) return { matn: body ? `${guide}\n\n${body}` : guide };
   const transcript: string[] = [];
-  for (let start = 0; start < body.length;) {
+  let start = 0;
+  for (; start < body.length && transcript.length < MAX_TRANSCRIPT_MESSAGES;) {
     let end = Math.min(start + LIMIT, body.length);
     if (end < body.length) {
       const line = body.lastIndexOf('\n', end - 1) + 1;
@@ -18,5 +20,5 @@ export function telegramJarvisDelivery(body: string, guide: string): { matn: str
     transcript.push(body.slice(start, end));
     start = end;
   }
-  return { matn: guide, transcript };
+  return { matn: start < body.length ? `${guide}\n\n${overflow}` : guide, transcript };
 }
