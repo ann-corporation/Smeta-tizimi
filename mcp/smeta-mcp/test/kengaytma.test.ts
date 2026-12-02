@@ -377,7 +377,7 @@ describe('moliya, ombor/M-29, AOSR va topshiriq toollari', () => {
     expect(new Set(nomlar).size).toBe(nomlar.length);
 
     const nq = TOOLLAR.find((t) => t.nom === 'normativ_qidir')!;
-    const badLim = await toolChaqir(nq, mu, { matn: 'бетон', obyekt_id: 900, limit: 5 });
+    const badLim = await toolChaqir(nq, mu, { matn: 'бетон', obyekt_id: 900, limit: 101 });
     expect(badLim.isError).toBe(true);
     expect(badLim.content[0].text).toMatch(/Argument xatosi/);
   });
