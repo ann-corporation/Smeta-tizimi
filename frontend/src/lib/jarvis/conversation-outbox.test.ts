@@ -43,7 +43,7 @@ it('keeps the durable head until matching acknowledgement and cannot resurrect a
 });
 
 const turn = (m: string, r: 'user' | 'ai' = 'user') => ({ r, m });
-const createHead = (preview: JarvisQueuedWrite['preview'] = turns, headCount = turns.length): JarvisQueuedWrite => ({
+const createHead = (preview: JarvisQueuedWrite['preview'] = turns, headCount = turns.length): Extract<JarvisQueuedWrite, { kind: 'create' }> => ({
   id: 'chat', kind: 'create', operation: 'chat', title: 'Synthetic chat', turns, preview, headCount,
 });
 
