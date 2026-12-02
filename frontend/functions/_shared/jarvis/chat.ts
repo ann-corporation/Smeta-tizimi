@@ -338,7 +338,9 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number, so: Yu
   let r = await askModel(request);
   let kir = r.usage?.inputTokens ?? 0;
   let chiq = r.usage?.outputTokens ?? 0;
-  const results: Array<NonNullable<Awaited<ReturnType<typeof reads.run>>>> = [];
+  type ReadAnswer = NonNullable<Awaited<ReturnType<typeof reads.run>>>;
+  const results: Array<{ call: string | null; answer: ReadAnswer }> = [];
+  const evidenceInput = () => toolEvidence(results.map(item => item.answer)).map((answer, index) => ({ call: results[index].call, ...answer }));
   const seen = new Set<string>();
   let continuationFailed = false;
   for (let step = 0; (allowedTools.length || writeTools.length || mcpTools.length || navigationEnabled || diskEnabled) && step < 6; step++) {
@@ -357,28 +359,27 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number, so: Yu
       const name = proposed.name.slice(7); const args = proposed.arguments;
       const signature = 'smeta__' + name + ':' + JSON.stringify(args);
       if (!mcpTools.some(tool => tool.name === name) || seen.has(signature) || Date.now() >= deadline) {
-        if (!results.length) results.push(reads.unavailable);
+        if (!results.length) results.push({ call: null, answer: reads.unavailable });
         break;
       }
       seen.add(signature); const started = Date.now(); let ok = true; let narrow = false;
-      try { results.push(await mcp.call(name, args)); } catch (error) {
+      try { results.push({ call: signature, answer: await mcp.call(name, args) }); } catch (error) {
         ok = false; narrow = error instanceof Error && error.message === 'MCP_NARROW_QUERY';
-        results.push(narrow ? { javob: text('Natija katta. Obyekt, davr yoki qator filtrini toraytiring.',
-          'Результат слишком большой. Уточните объект, период или фильтр строк.') } : reads.unavailable);
+        results.push({ call: signature, answer: narrow ? { javob: text('Natija katta. Obyekt, davr yoki qator filtrini toraytiring.',
+          'Результат слишком большой. Уточните объект, период или фильтр строк.') } : reads.unavailable });
       }
       await telemetriyaYoz(env, { actor, kompaniyaId: kid, yuza: 'jarvis', vositalar: ['smeta__' + name], manba: 'tool',
         ok, xatoKod: ok ? null : narrow ? 'MCP_NARROW_QUERY' : 'MCP_UNAVAILABLE', kechikishMs: Date.now() - started });
       if ((!ok && !narrow) || step === 5 || deadline - Date.now() < MIN_MODEL_WINDOW_MS) break;
       try {
         r = await askModel({ ...request, text: request.text + '\n\n' + tashqiMatnOra('read-tool-results',
-          JSON.stringify(toolEvidence(results).map((answer, index) => ({ call: [...seen][index], ...answer })))) }, CONTINUATION_TIMEOUT_MS);
+          JSON.stringify(evidenceInput())) }, CONTINUATION_TIMEOUT_MS);
         kir += r.usage?.inputTokens ?? 0; chiq += r.usage?.outputTokens ?? 0;
       } catch {
         continuationFailed = true;
         break;
       }
       continue;
-    }
     }
     const write = parseJarvisWriteCall(proposed);
     if (write && writeTools.some(tool => tool.nom === write.name) && preview && Date.now() < deadline) {
@@ -400,27 +401,31 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number, so: Yu
       seen.add(signature);
       const started = Date.now();
       const answer = await diskReadAnswer(env.jarvisDisk, kid, men ?? null, disk, text, savol);
-      results.push(answer);
+      results.push({ call: signature, answer });
       await telemetriyaYoz(env, { actor, kompaniyaId: kid, yuza: 'jarvis', vositalar: [disk.name], manba: 'tool', ok: !('code' in answer), xatoKod: 'code' in answer ? answer.code : null, kechikishMs: Date.now() - started });
-      if (step === 5 || Date.now() + 1000 >= deadline || 'rad' in answer && answer.rad) break;
-      try { r = await askModel({ ...request, totalTimeoutMs: deadline - Date.now(), text: request.text + '\n\n' + tashqiMatnOra('read-tool-results', JSON.stringify(toolEvidence(results).map((answer, index) => ({ call: [...seen][index], ...answer })))) });
+      if (step === 5 || deadline - Date.now() < MIN_MODEL_WINDOW_MS || 'rad' in answer && answer.rad) break;
+      try {
+        r = await askModel({ ...request, text: request.text + '\n\n' + tashqiMatnOra('read-tool-results', JSON.stringify(evidenceInput())) }, CONTINUATION_TIMEOUT_MS);
         kir += r.usage?.inputTokens ?? 0; chiq += r.usage?.outputTokens ?? 0;
-      } catch { break; }
+      } catch {
+        continuationFailed = true;
+        break;
+      }
       continue;
     }
     const parsed = parseJarvisToolCall(proposed);
     const call = parsed && allowedTools.includes(parsed.name) ? readToolCall(parsed.name, parsed.query, objectScope.history) : null;
     const signature = call ? call.name + ':' + JSON.stringify(call.args) : '';
     if (!call || seen.has(signature) || Date.now() >= deadline) {
-      if (!results.length) results.push(reads.unavailable);
+      if (!results.length) results.push({ call: null, answer: reads.unavailable });
       break;
     }
     seen.add(signature);
-    results.push(await reads.run(call, true) ?? reads.unavailable);
-    if (step === 5 || deadline - Date.now() < MIN_MODEL_WINDOW_MS || results.at(-1)?.rad) break;
+    results.push({ call: signature, answer: await reads.run(call, true) ?? reads.unavailable });
+    if (step === 5 || deadline - Date.now() < MIN_MODEL_WINDOW_MS || results.at(-1)?.answer.rad) break;
     try {
       r = await askModel({ ...request, text: request.text + '\n\n' + tashqiMatnOra('read-tool-results',
-        JSON.stringify(toolEvidence(results).map((answer, index) => ({ call: [...seen][index], ...answer })))) }, CONTINUATION_TIMEOUT_MS);
+        JSON.stringify(evidenceInput())) }, CONTINUATION_TIMEOUT_MS);
       kir += r.usage?.inputTokens ?? 0;
       chiq += r.usage?.outputTokens ?? 0;
     } catch {
@@ -429,24 +434,24 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number, so: Yu
     }
   }
   if (results.length) {
-    const evidence = results.map(item => item.javob).join('\n\n');
+    const evidence = results.map(item => item.answer.javob).join('\n\n');
     if (!continuationFailed && results.length > 1 && Date.now() + MIN_MODEL_WINDOW_MS <= deadline) {
       try {
         if (JSON.parse(r.text)?.tool_call != null) {
           r = await askModel({ ...request, jsonSchema: KASB_SXEMA,
             system: request.system + '\nNo tool calls remain. Return a short conclusion from the tool results only. harakatlar=[].',
-            text: request.text + '\n\n' + tashqiMatnOra('read-tool-results', JSON.stringify(toolEvidence(results))) }, CONTINUATION_TIMEOUT_MS);
+            text: request.text + '\n\n' + tashqiMatnOra('read-tool-results', JSON.stringify(evidenceInput())) }, CONTINUATION_TIMEOUT_MS);
           kir += r.usage?.inputTokens ?? 0; chiq += r.usage?.outputTokens ?? 0;
         }
       } catch { /* Verified evidence remains available when the conclusion fails. */ }
     }
-    const summary = results.length > 1 ? toolSummary(r.text, results.map(item => item.javob)) : null;
+    const summary = toolSummary(r.text, results.map(item => item.answer.javob));
     const javob = summary ? summary + '\n\n' + text('Dalil', 'Доказательства') + '\n' + evidence
       : continuationFailed ? text('Davomiy tekshiruv yakunlanmadi. Quyida tekshirilgan natijalar.',
         'Дополнительная проверка не завершилась. Ниже проверенные результаты.') + '\n\n' + evidence : evidence;
     const jr = await yozJurnal('savol', javob, qadamlar, { model: r.model, kirish: kir, chiqish: chiq });
     return { status: 200, body: { ok: true, kasb: ish, model: r.model, provider: r.provider,
-      ...(results.length === 1 ? results[0] : { sahifalar: results.flatMap(item => item.sahifalar ?? []) }),
+      ...(results.length === 1 ? results[0].answer : { sahifalar: results.flatMap(item => item.answer.sahifalar ?? []) }),
       javob, jurnal_id: jr?.ok ? Number(jr.data.id) : null } };
   }
   const ajr = javobniAjrat(r.text);
