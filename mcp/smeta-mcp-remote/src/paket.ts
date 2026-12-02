@@ -11,7 +11,7 @@ import { paketReja, qoidaBilanAjrat, TUR_NOMI, type Nomzod } from '../../smeta-m
 import { navbatManbaId } from '../../../frontend/src/lib/hujjat-paket/eskirgan';
 import { diskVersiyasiEskirgan } from '../../../frontend/src/lib/hujjat-paket/nomzod';
 import type { Env } from './env';
-import { HAVOLA_TTL, kengaytmali, YUKLA_YO_L } from './fayl';
+import { f2ExportStatus, HAVOLA_TTL, kengaytmali, YUKLA_YO_L } from './fayl';
 import { oqishMumkin, type Vakolat } from './vakolat';
 
 const OY = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -60,6 +60,17 @@ export async function hujjatPaketMasofaviy(a: Kirish, mu: Muhit, v: Vakolat, env
     })) };
   });
   if (!r?.ok || !r.nomzodlar) return matn(`${r?.code ?? 'NOMZOD_OQILMADI'}: nomzodlar o'qilmadi.`, true);
+  const ids = [...new Set(r.nomzodlar.filter(n => n.tur === 'f2' && n.akt_id != null).map(n => n.akt_id))];
+  const fresh = ids.length ? await mu.oqish(async m => (await m.query<{ id: number; j: Record<string, unknown> }>(
+    'select id, public.t2_hujjat_tayyor_ol_v1($1, $2, id) as j from unnest($3::bigint[]) as ids(id)',
+    [v.foydalanuvchiId, a.kompaniya_id, ids],
+  )).rows) : [];
+  const byId = new Map(fresh.map(row => [Number(row.id), row.j]));
+  for (const n of r.nomzodlar) {
+    if (n.tur !== 'f2') continue;
+    const j = byId.get(Number(n.akt_id));
+    if (!j || f2ExportStatus(j) !== 'current' || j.fayl_id !== n.fayl_id || j.versiya !== n.versiya) n.yasash = true;
+  }
   const { yaroqli, rad } = qoidaBilanAjrat(r.nomzodlar);
   const reja = paketReja(r.nomzodlar, new Set(yaroqli.map((n) => n.kalit)));
   const tayyormi = (n: Nomzod) => n.versiya != null && !diskVersiyasiEskirgan(n);
