@@ -21,5 +21,10 @@ export function warehouseCall(value: unknown): { warehouseId?: number } | null {
 }
 export function warehouseWriteIntent(question: string): boolean {
   const text = question.toLowerCase() + ' ' + qidiruvKaliti(question);
-  return /kirim|chiqim|prixod|rasxod|keldi|berdim|berildi|olib kel|приход|расход|оприход|выдай|спиши/.test(text);
+  if (/\b(?:hisobot|qoldiq|narx|summa|pul|qiymat|ostatok|otchet|otchyot|cena|qancha|necha)\b|сумма|остаток|отчёт|отчет|цена|сколько/iu.test(text)) {
+    return false;
+  }
+  const hasAction = /(?:kirim|chiqim|prixod|rasxod|keldi|berdim|berildi|olib\s*kel|tushdi|qabul\s*qil|приход|расход|оприход|выдай|спиши)/iu.test(text);
+  const hasQtyAndItem = /(?:^|\s)(?!20[2-3]\d\b)\d+(?:[.,]\d+)?\s*[a-zа-яёʻʼ'‘’²³]{1,20}/iu.test(text);
+  return hasAction && hasQtyAndItem;
 }

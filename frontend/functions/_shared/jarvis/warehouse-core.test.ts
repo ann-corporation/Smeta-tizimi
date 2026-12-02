@@ -29,3 +29,20 @@ it.each(['interactive', 'read-only'] as const)('shared core mode %s enforces war
     expect(transport).toHaveBeenLastCalledWith({ amal: 'tahlil', kompaniya_id: 17, sklad_id: 3, matn: '10 qop sement kirim qil' });
   } else { expect(transport).not.toHaveBeenCalled(); expect(result.body.warehouse_reply).toBeUndefined(); }
 });
+it('routes report/money questions like kirim summasi qancha? and chiqim hisoboti through money/read gates rather than warehouse preview', async () => {
+  boundary.context.mockResolvedValue({
+    kasb: { ok: true, data: { nom: 'PTO', rol: 'pto', profil: 'pto_smeta', vazifa: '', kategoriyalar: ['ombor'], boshqalar: [], namuna_savollar: [], harakatlar: [] } },
+    shaxsiy: { data: { til: 'uz' } }, uslub: null,
+    men: { ok: true, data: { context_kompaniyalar: [{ kompaniya_id: 17, permissions: ['smeta.read'] }] } },
+  });
+  const transport = vi.fn();
+  const rMoney = await kasbQuvur({ jarvisWarehouse: transport } as never, 7, 17, { savol: 'kirim summasi qancha?' }, () => {}, 'interactive');
+  expect(transport).not.toHaveBeenCalled();
+  expect(rMoney.body.warehouse_reply).toBeUndefined();
+  expect(rMoney.body.rad).toBe(true); // smeta_pul gate blocks unprivileged user instead of being bypassed!
+
+  boundary.model.mockResolvedValueOnce({ model: 'synthetic', provider: 'stub', text: JSON.stringify({ javob: 'Hisobot ko‘rsatildi.', harakatlar: [] }) });
+  const rReport = await kasbQuvur({ jarvisWarehouse: transport } as never, 7, 17, { savol: 'chiqim hisoboti' }, () => {}, 'interactive');
+  expect(transport).not.toHaveBeenCalled();
+  expect(rReport.body.warehouse_reply).toBeUndefined();
+});

@@ -4,7 +4,13 @@ import { kartaMatni } from '../telegram-ombor';
 import type { JarvisText } from './reply-language';
 
 /** All authority, matching, prices and preview signing stay in the warehouse endpoint. */
-export async function warehouseCommand(call: WarehouseTransport, company: number, question: string, warehouseId?: number): Promise<WarehouseSnapshot> {
+export async function warehouseCommand(
+  call: WarehouseTransport,
+  company: number,
+  question: string,
+  warehouseId?: number,
+  trustedSelection = false,
+): Promise<WarehouseSnapshot> {
   if (!question.trim() || question.length > 1000) return { company, question, warehouses: [], warehouseId: null, result: { ok: false, code: 'TEXT_TOO_LONG' } };
   const context = await call({ amal: 'kontekst' });
   const warehouses: WarehouseOption[] = context.ok === true && Array.isArray(context.omborlar)
@@ -15,9 +21,10 @@ export async function warehouseCommand(call: WarehouseTransport, company: number
   if (!warehouses.length) return { ...scope, result: { ok: false, code: 'PERMISSION_DENIED' } };
   const query = ' ' + qidiruvKaliti(question) + ' ';
   const named = warehouses.filter(row => query.includes(' ' + qidiruvKaliti(row.nomi) + ' '));
-  const selected = warehouseId != null ? warehouses.find(row => row.id === warehouseId)
-    : named.length === 1 ? named[0] : warehouses.length === 1 ? warehouses[0] : null;
-  if (warehouseId != null && !selected) return { ...scope, result: { ok: false, code: 'PERMISSION_DENIED' } };
+  const explicit = warehouseId != null ? warehouses.find(row => row.id === warehouseId) : undefined;
+  if (warehouseId != null && !explicit) return { ...scope, result: { ok: false, code: 'PERMISSION_DENIED' } };
+  const modelNamed = explicit && (trustedSelection || named.some(row => row.id === explicit.id)) ? explicit : undefined;
+  const selected = modelNamed ?? (named.length === 1 ? named[0] : (warehouseId == null && warehouses.length === 1 ? warehouses[0] : null));
   if (!selected) return scope;
   const result = await call({ amal: 'tahlil', kompaniya_id: company, sklad_id: selected.id, matn: question });
   return { ...scope, warehouseId: selected.id, result: result as WarehouseSnapshot['result'] };

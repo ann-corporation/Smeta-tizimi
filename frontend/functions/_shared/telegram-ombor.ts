@@ -49,10 +49,16 @@ async function ovozYukla(env: BotEnv, fileId: string): Promise<Blob | null> {
 }
 
 /* ───────── tasdiq tokenlari: xabar MATNIDA emas, ko'rinmas text_link URL ida (xom `#OB:eyJ…` foydalanuvchiga chiqmaydi) ───────── */
-const BELGI_URL = /#(ob|os)=([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/;
-const BELGI_MATN: Record<'ob' | 'os', RegExp> = { ob: /#OB:([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\s*$/, os: /#OS:([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?:\s|$)/ };
+export type BelgiKalit = 'ob' | 'os' | 'jw' | 'wq';
+const BELGI_URL = /#(ob|os|jw|wq)=([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/;
+const BELGI_MATN: Record<BelgiKalit, RegExp> = {
+  ob: /#OB:([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\s*$/,
+  os: /#OS:([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?:\s|$)/,
+  jw: /#JW:([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?:\s|$)/,
+  wq: /#WQ:([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?:\s|$)/,
+};
 const URL_MAX = 1900;   // entity URL chegarasi; undan uzun token eski usulda (matn oxirida) qoladi
-export function belgiliMatn(env: BotEnv, satrlar: string[], belgilar: { k: 'ob' | 'os'; q: string }[]): { matn: string; entities?: Record<string, unknown>[] } {
+export function belgiliMatn(env: BotEnv, satrlar: string[], belgilar: { k: BelgiKalit; q: string }[]): { matn: string; entities?: Record<string, unknown>[] } {
   const entities: Record<string, unknown>[] = []; const oxirgi: string[] = []; let ofs = 0;
   satrlar.forEach((s, i) => {
     const b = belgilar[i]; const url = b ? `${saytUrl(env)}/admin#${b.k}=${b.q}` : '';
@@ -62,7 +68,7 @@ export function belgiliMatn(env: BotEnv, satrlar: string[], belgilar: { k: 'ob' 
   });
   return { matn: [...satrlar, ...(oxirgi.length ? ['', ...oxirgi] : [])].join('\n'), ...(entities.length ? { entities } : {}) };
 }
-export function belgiOl(msg: { text?: string; entities?: { type?: string; url?: string }[] } | undefined, k: 'ob' | 'os'): string | null {
+export function belgiOl(msg: { text?: string; entities?: { type?: string; url?: string }[] } | undefined, k: BelgiKalit): string | null {
   for (const e of msg?.entities ?? []) {
     const m = e?.type === 'text_link' && typeof e.url === 'string' ? BELGI_URL.exec(e.url) : null;
     if (m && m[1] === k) return m[2];

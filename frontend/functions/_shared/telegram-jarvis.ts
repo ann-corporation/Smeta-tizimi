@@ -109,7 +109,7 @@ export async function telegramJarvisMenu(env: TgEnv, actor: number, til: TgTil):
 }
 
 export async function telegramJarvisSelect(env: TgEnv, actor: number, telegram: number, til: TgTil, data: string, message?: JarvisReplyTo & { text?: string }): Promise<JarvisBotReply> {
-  if (data.startsWith('j:w:')) return warehouseBotSelect(env, actor, til, data, message?.text ?? '');
+  if (data.startsWith('j:w:')) return warehouseBotSelect(env, actor, til, data, message ?? {});
   const decision = async (matn: string) => {
     const target = await conversationTarget(env, actor, telegram, message);
     return target ? prompt(env, actor, telegram, til, { ...target, mode: 'o' }, matn) : { matn };
@@ -188,8 +188,8 @@ async function conversationTarget(env: TgEnv, actor: number, telegram: number, r
 export async function telegramJarvisReply(
   env: TgEnv, actor: number, telegram: number, til: TgTil, replyTo: JarvisReplyTo | undefined, text: string,
 ): Promise<JarvisBotReply | null> {
-  if (replyTo?.from?.is_bot && typeof replyTo.text === 'string') {
-    const warehouse = await warehouseBotFollowup(env, actor, til, replyTo.text, text);
+  if (replyTo?.from?.is_bot && (typeof replyTo.text === 'string' || replyTo.entities?.length)) {
+    const warehouse = await warehouseBotFollowup(env, actor, til, replyTo, text);
     if (warehouse) return warehouse;
   }
   const target = await conversationTarget(env, actor, telegram, replyTo);

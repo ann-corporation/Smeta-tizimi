@@ -705,7 +705,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
 
     /* YAGONA YORDAMCHI (Jarvis) qatlami: navigatsiya, o'qish, yozuv taklifi — bepul va bir zumda; hal qilmasa mavjud oqim davom etadi. */
     const ya = yaRef.current;
-    const f2Write = jarvisF2WriteIntent(s) || warehouseWriteIntent(s);
+    const f2Write = jarvisF2WriteIntent(s) || (Boolean(ya?.kim?.ruxsatlar?.includes('warehouse.write')) && warehouseWriteIntent(s));
     if (f2Write) davomRef.current = null;
     if (ya && ya.sahifalar.length && !jarvisKichikGap(s) && !f2Write) {
       const davom = davomRef.current; davomRef.current = null;

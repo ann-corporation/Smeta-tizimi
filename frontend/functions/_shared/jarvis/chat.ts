@@ -147,7 +147,7 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number, so: Yu
     const answer = await reads.run({ name: 'task_list', args: tasks });
     return { status: 200, body: { ok: true, kasb: ish, model: 'local', provider: 'local', ...answer } };
   }
-  const isMoneyQuestion = !writeIntent && pulSorovi(savol, so.tarix);
+  const isMoneyQuestion = !f2Write && pulSorovi(savol, so.tarix);
   if (isMoneyQuestion && !kasb.kategoriyalar.includes('smeta_pul')) {
     const javob = text('Smeta qiymatini ko‘rish uchun lavozimingizga ruxsat kerak.', 'Для просмотра сметной стоимости нужен доступ.');
     await yozJurnal('rad', javob, qadamlar, { rad: true });
@@ -343,7 +343,7 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number, so: Yu
     if (proposed == null) break;
     const proposedName = typeof proposed === 'object' && !Array.isArray(proposed) ? (proposed as { name?: unknown }).name : null;
     if (typeof proposedName === 'string' && proposedName !== warehouseTool.name && proposedName !== navigationTool.name &&
-        !diskReadTools.some(t => t.name === proposedName) && !Object.hasOwn(jarvisTools, proposedName) &&
+        !diskReadTools.some(t => t.nom === proposedName) && !Object.hasOwn(jarvisTools, proposedName) &&
         !jarvisWriteTools.some(tool => tool.nom === proposedName)) {
       const page = sahifaQidirish(savol, 1)[0];
       await telemetriyaYoz(env, { actor, kompaniyaId: kid, yuza: 'jarvis', vositalar: ['unknown_tool'], manba: 'tool', ok: false, xatoKod: 'TOOL_YOQ' });
