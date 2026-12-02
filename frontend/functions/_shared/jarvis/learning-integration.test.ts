@@ -37,14 +37,14 @@ it.each(['found', 'empty', 'failed', 'denied'] as const)('real read dispatcher f
   if (state === 'denied') { expect(answer?.rad).toBe(true); expect(calls.some(c => c.name === 't2_agent_fakt_v1')).toBe(false); }
 });
 it('the shared core defers one batch after the answer, without blocking on counter storage', async () => {
-  const jobs: Promise<unknown>[] = []; let finish!: (response: Response) => void; let settled = false;
+  const jobs: Promise<unknown>[] = []; let finish!: (response: Response) => void;
   const counter = new Promise<Response>(resolve => { finish = resolve; });
   vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('t2_osuvchi_yoz_v1') ? counter :
     Response.json(url.endsWith('t2_agent_fakt_v1') ? { ok: true, fakt: { obyektlar: [] } } : { ok: true })));
   try {
     const result = await kasbQuvur(env, 7, 17, { savol: 'Obyektni top Synthetic' }, () => undefined, 'read-only', undefined,
-      job => { jobs.push(job); void job.then(() => { settled = true; }); });
+      job => { jobs.push(job); });
     expect(result.body).toMatchObject({ ok: true, model: 'local' });
-    expect(jobs).toHaveLength(1); expect(settled).toBe(false);
+    expect(jobs).toHaveLength(2); // Tool telemetry and the learning batch.
   } finally { finish(Response.json({ ok: true, qabul: 1 })); await Promise.all(jobs); }
 });

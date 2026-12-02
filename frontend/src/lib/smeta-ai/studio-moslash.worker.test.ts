@@ -13,7 +13,7 @@ const catalog: MoslashPaket = {
   tables: ['Покрытия', 'Покрытия'], titles: new Map([['Е11', 'Полы']]), units: new Map(), basis: null,
 };
 const wording = 'Покрытие пола плиткой керамической';
-const query = { id: 1, ishlar: [{ qidiruv: [wording], birlik: '100м2', bolim: 'Полы' }], qoshni: [], xotira: null } satisfies MoslashKirish;
+const query = { id: 1, ishlar: [{ qidiruv: [wording], birlik: 'м2', bolim: 'Полы' }], qoshni: [], xotira: null } satisfies MoslashKirish;
 
 async function openWorker() {
   vi.resetModules();
@@ -28,7 +28,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 it.each([[17, '2'], [18, '1']] as const)('checks company scope %s on the first search even while the global layer is pending', async (companyId, expected) => {
   const state = holatBosh();
-  for (const id of ['a', 'b', 'c']) obyektQosh(state, 'tenant', id, [{ nom: wording, birlik: '100м2', kod: 'Е11-01-011-2', bolim: ['Полы'] }]);
+  for (const id of ['a', 'b', 'c']) obyektQosh(state, 'tenant', id, [{ nom: wording, birlik: 'м2', kod: 'Е11-01-011-2', bolim: ['Полы'] }]);
   const { fayllar } = await paketla(kompaktla(state, null), null, { qatlam: 'kompaniya', kompaniya: companyId, qurildi: '2026-12-01' });
   vi.stubGlobal('fetch', (url: string) => {
     const params = new URL(url, 'https://synthetic.test').searchParams;
@@ -45,7 +45,7 @@ it('does not wait for history on a code search and budgets only one wait for tex
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   vi.stubGlobal('fetch', () => new Promise<Response>(() => undefined));
   const channel = await openWorker();
-  await channel.onmessage({ data: { ...query, id: 0, ishlar: [{ qidiruv: ['Е11-01-011-2'], birlik: '100м2' }] } });
+  await channel.onmessage({ data: { ...query, id: 0, ishlar: [{ qidiruv: ['Е11-01-011-2'], birlik: 'м2' }] } });
   expect(channel.postMessage.mock.calls[0][0].natija[0].nomzodlar[0].id).toBe('2');
   const textMatch = channel.onmessage({ data: query });
   expect(channel.postMessage).toHaveBeenCalledTimes(1);
