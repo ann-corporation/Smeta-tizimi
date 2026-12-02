@@ -89,6 +89,38 @@
       "note": "L0 LANE-1 PR-4. Existing registry, menu permission filter, verified actor/company/object F2 context. Server transport unchanged; merge at L0. Existing shared t2-agent-ish.ts adapter change adds optional current-act context; exclusive lock remains with T2-AI-ISHCHILAR-001. | Released via claude/release-20261202 (2026-12-02)."
     },
     {
+      "id": "JARVIS-MCP-DIRECT-20261121",
+      "title": "Connect unified Jarvis to the existing Smeta MCP worker using existing SSO",
+      "owner": "antigravity",
+      "machine": "Anvar",
+      "branch": "codex/jarvis-mcp-unified-tools",
+      "base_sha": "4a0c0d4d",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md",
+        "docs/mcp/REMOTE.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/src/lib/jarvis/mcp-contract.ts",
+        "frontend/functions/_shared/jarvis/mcp-client.ts",
+        "frontend/functions/_shared/jarvis/mcp-client.test.ts",
+        "frontend/functions/_shared/jarvis/chat.ts",
+        "frontend/functions/api/agent-ish.ts",
+        "frontend/functions/api/ai-savol.ts",
+        "frontend/functions/api/ai-savol.test.ts",
+        "mcp/smeta-mcp-remote/src/env.ts",
+        "mcp/smeta-mcp-remote/src/mcp.ts",
+        "mcp/smeta-mcp-remote/src/worker.ts",
+        "mcp/smeta-mcp-remote/src/jarvis.ts",
+        "mcp/smeta-mcp-remote/test/jarvis.test.ts",
+        "docs/mcp/JARVIS_ULANISH.md"
+      ],
+      "note": "Owner requests existing MCP, all channels same core. Existing SDK/tools/auth only; no production config/secret writes. App MCP reads only, existing signed writers retained; remaining writes/M4 not declared complete."
+    },
+    {
       "id": "JARVIS-M3-F2-WRITE-20261119",
       "title": "Jarvis F2 and fact tools through existing preview and confirmation",
       "owner": "codex",

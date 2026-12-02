@@ -14,6 +14,7 @@ import { kasbQuvur, type JarvisEnv, type Qadam } from '../_shared/jarvis/chat';
 import { jarvisSignalYoz } from '../_shared/jarvis/learning';
 import { onRequestPost as f2Buyruq } from './f2-buyruq';
 import { onRequestPost as hujjatBuyruq } from './hujjat-buyruq';
+import { smetaMcpClient } from '../_shared/jarvis/mcp-client';
 import type { JarvisPreviewCall } from '../../src/lib/jarvis/write-tools';
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
@@ -581,11 +582,14 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
   if (amal === 'kasb_savol') {
     if (kid == null) return xato('Kompaniyani tanlang', 422);
     if (!matn(so.savol, 2000)) return xato('savol kerak');
-    const jarvisEnv: JarvisEnv = { ...env, jarvisDisk: async body => {
-      const request = new Request(new URL('/api/hujjat-buyruq', ctx.request.url), { method: 'POST', headers: ctx.request.headers, body: JSON.stringify(body) });
-      const response = await hujjatBuyruq({ ...ctx, request } as Parameters<typeof hujjatBuyruq>[0]);
-      return { status: response.status, body: await response.json() as Record<string, unknown> };
-    } };
+    const jarvisEnv: JarvisEnv = { ...env,
+      jarvisDisk: async body => {
+        const request = new Request(new URL('/api/hujjat-buyruq', ctx.request.url), { method: 'POST', headers: ctx.request.headers, body: JSON.stringify(body) });
+        const response = await hujjatBuyruq({ ...ctx, request } as Parameters<typeof hujjatBuyruq>[0]);
+        return { status: response.status, body: await response.json() as Record<string, unknown> };
+      },
+      jarvisMcp: smetaMcpClient(env.SMETA_MCP, ctx.request, kid),
+    };
     const preview: JarvisPreviewCall = async (nom, args) => {
       const request = new Request(new URL('/api/f2-buyruq', ctx.request.url), { method: 'POST',
         headers: ctx.request.headers, body: JSON.stringify({ amal: 'vosita', kompaniya_id: kid, nom, args }) });
