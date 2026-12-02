@@ -4114,6 +4114,38 @@
         "frontend/functions/api/agent-ish.ts"
       ],
       "note": "PR-5 read portion, existing hujjat-buyruq endpoint only. L0 notified of missing signed/stable-idempotency write preview contract, endpoint owner untouched. | Released via claude/release-20261202 (2026-12-02)."
+    },
+    {
+      "id": "ANTIGRAVITY-MCP-AI-V040-20261203",
+      "title": "MCP v0.4.0: Superadmin, Kompaniya Admin, Shartnoma/Moliya, Kadr/HR va Ta'minot/Smeta Versiya toollari",
+      "owner": "antigravity",
+      "machine": "Anvar",
+      "branch": "antigravity/mcp-ai-v0.4.0",
+      "base_sha": "13e90935",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "mcp/smeta-mcp/src/korsatma.ts",
+        "mcp/smeta-mcp/src/server.ts",
+        "mcp/smeta-mcp/src/tools/ish-oqimi.ts",
+        "mcp/smeta-mcp/src/tools/platforma-superadmin.ts",
+        "mcp/smeta-mcp/src/tools/kompaniya-admin.ts",
+        "mcp/smeta-mcp/src/tools/shartnoma-moliya.ts",
+        "mcp/smeta-mcp/src/tools/kadr-hr.ts",
+        "mcp/smeta-mcp/src/tools/taminot-smeta.ts",
+        "mcp/smeta-mcp/test/ai-ustun.test.ts",
+        "mcp/smeta-mcp/test/smoke-baza.test.ts",
+        "mcp/smeta-mcp-remote/src/doira.ts",
+        "mcp/smeta-mcp-remote/src/mcp.ts",
+        "mcp/smeta-mcp-remote/src/siyosat.ts",
+        "mcp/smeta-mcp-remote/test/kengaytma.test.ts"
+      ],
+      "note": "Phase 1 AI pillar & MCP v0.4.0 upgrade on claude/release-20261202: full company + superadmin isolation + dry_run/tasdiq + live smoke."
     }
   ]
 }
