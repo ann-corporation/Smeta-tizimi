@@ -171,7 +171,8 @@ begin
   begin
     perform public._t2_akt_podval_nakrutka_sinxron_v1(array_remove(array[new.obyekt_id, case when tg_op = 'UPDATE' then old.obyekt_id end], null));
   exception when others then
-    raise warning 'qoralama podval sinxroni yiqildi: %', left(sqlerrm, 200); -- podval saqlash to'xtamasin
+    perform public.t2_audit_yoz(new.kompaniya_id, 'akt_podval_sinxron_xato', 'f2', new.obyekt_id,
+      jsonb_build_object('source', tg_table_name, 'source_id', new.id, 'sqlstate', sqlstate)::text, 'avto:podval', null);
   end;
   return null;
 end $f$;
@@ -198,7 +199,8 @@ begin
     end if;
     perform public._t2_akt_podval_nakrutka_sinxron_v1(v_arr);
   exception when others then
-    raise warning 'qoralama podval sinxroni yiqildi: %', left(sqlerrm, 200); -- koeffitsient saqlash to'xtamasin
+    perform public.t2_audit_yoz(v_k, 'akt_podval_sinxron_xato', 'f2', null,
+      jsonb_build_object('source', tg_table_name, 'shartnoma_id', v_sh, 'sqlstate', sqlstate)::text, 'avto:podval', null);
   end;
   return null;
 end $f$;

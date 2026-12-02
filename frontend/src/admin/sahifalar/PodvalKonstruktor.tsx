@@ -164,7 +164,9 @@ export function PodvalKonstruktor({ companyId, contractId, objectId }: { company
     setBand(true);
     const r = await sbPodvalSaqla({ kompaniyaId: companyId, doira: doiraParam, nom: tahrir.nom ?? 'Подвал', qatorlar: tahrir.qatorlar, id: tahrir.id, kutilganVersiya: aynanDoira?.versiya, operationId: tahrir.id ? undefined : yangiOperationId() });
     setBand(false);
-    setXabar(r.ok ? '✓ Saqlandi — shu doiradagi barcha hujjatlar endi shu podval bilan chiqadi' : r.sabab === 'versiya' ? 'Podval boshqa joyda o‘zgargan — sahifani yangilang' : r.error || 'Xato');
+    setXabar(r.ok ? '✓ Saqlandi — shu doiradagi barcha hujjatlar endi shu podval bilan chiqadi'
+      : r.code === 'SHARTNOMA_FOIZIDAN_FARQ' ? t('Shartnoma foizidan farq. Tegishli qatorga istisno dalilini kiriting.') + (r.error ? ' ' + r.error : '')
+      : r.sabab === 'versiya' ? 'Podval boshqa joyda o‘zgargan — sahifani yangilang' : r.error || 'Xato');
     if (r.ok) await yukla();
     return r.ok;
   };
@@ -225,7 +227,13 @@ export function PodvalKonstruktor({ companyId, contractId, objectId }: { company
                   <td>
                     {tahrir ? <input className="h-7 w-full px-1.5" value={q.nom} onChange={(e) => qatorYangila(i, { nom: e.target.value })} /> : q.nom}
                     {tahrir && q.tur !== 'jami' && <input className="mt-1 h-6 w-full px-1.5 text-[11px] text-text-dim" placeholder={t('Asos (shartnoma bandi, xat …)')} value={q.izoh ?? ''} onChange={(e) => qatorYangila(i, { izoh: e.target.value })} />}
+                    {tahrir && doira === 'obyekt' && q.tur === 'foiz' && q.manba === 'smeta' && q.koefKod &&
+                      <label className="mt-1 block text-[11px] text-text-dim">{t('Shartnomadan farq uchun dalil')}
+                        <input className="h-6 w-full px-1.5" maxLength={1000} value={q.istisno_dalil ?? ''}
+                          onChange={(e) => qatorYangila(i, { istisno_dalil: e.target.value || null })} />
+                      </label>}
                     {!tahrir && q.izoh && <div className="text-[11px] text-text-mute">{q.izoh}</div>}
+                    {!tahrir && q.istisno_dalil && <div className="text-[11px] text-text-mute">{q.istisno_dalil}</div>}
                   </td>
                   <td><span className={`fz-chip ${q.tur === 'jami' ? 'fz-chip--accent' : ''}`}>{t(TUR_NOMI[q.tur])}</span></td>
                   <td className="fz-c-num">

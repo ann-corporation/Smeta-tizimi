@@ -38,7 +38,7 @@ export async function amaldagiPodval(kompaniyaId: number, d: PodvalDoira): Promi
   return p ? { versiya: 1, nom: p.nom, qatorlar: p.qatorlar } : null;
 }
 
-type Natija = { ok: boolean; error?: string; sabab?: string; id?: number; versiya?: number; bordagi_versiya?: number };
+type Natija = { ok: boolean; error?: string; code?: string; sabab?: string; id?: number; versiya?: number; bordagi_versiya?: number };
 
 async function yoz(yuk: Record<string, unknown>): Promise<Natija> {
   try {
