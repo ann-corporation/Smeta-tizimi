@@ -18,8 +18,13 @@ import { zamena } from './tools/zamena';
 import { snapshotFarq, snapshotOl, snapshotQaytar, snapshotRoyxat } from './tools/snapshot';
 import { TRANSPORT_TOOLLAR } from './tools/transport';
 import { qatorOchir, qatorQosh, qatorTahrir, rpc, sqlYozish } from './tools/yozish';
+import { F2_KENGAYTMA_TOOLLAR } from './tools/f2-kengaytma';
+import { ISH_KENGAYTMA_TOOLLAR } from './tools/ish-kengaytma';
+import { MOLIYA_TOOLLAR } from './tools/moliya';
+import { OMBOR_M29_TOOLLAR } from './tools/ombor-m29';
+import { IJRO_TOPSHIRIQ_TOOLLAR } from './tools/ijro-topshiriq';
 
-export const VERSIYA = '0.2.0';
+export const VERSIYA = '0.3.0';
 
 export const TOOLLAR: ToolTarif[] = [
   // o'qish
@@ -41,6 +46,12 @@ export const TOOLLAR: ToolTarif[] = [
   ...HUJJAT_PAKET_TOOLLAR,
   // Transport auditi (transport_tekshir: material boshiga bitta usul; faqat o'qish)
   ...TRANSPORT_TOOLLAR,
+  // Kengaytirilgan domen toollari (v0.3.0): F-2 tuzatish/podval/tarix/F3-bog', smeta tahrir/bo'lim/o'zgarishlar, moliya, ombor/M-29, AOSR, topshiriqlar
+  ...F2_KENGAYTMA_TOOLLAR,
+  ...ISH_KENGAYTMA_TOOLLAR,
+  ...MOLIYA_TOOLLAR,
+  ...OMBOR_M29_TOOLLAR,
+  ...IJRO_TOPSHIRIQ_TOOLLAR,
 ];
 
 export function serverYasa(mu: Muhit): McpServer {

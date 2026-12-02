@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Mijoz } from '../db';
 import { podvalTekshir, standartPodval, type Podval } from '../frontend';
-import { obyektBormi } from '../malumot';
+import { farqQur, obyektBormi, smetaSummaServer } from '../malumot';
 import { xatoMatni } from '../maxfiy';
 import type { Muhit } from '../muhit';
 import {
@@ -376,11 +376,14 @@ export const narxTuzat = tool({
       }
       if (!narx.size) return { nom: qisqa(ob.nom, 50), ozgardi: 0, ...(nusxaStat ? { nusxa: nusxaStat } : {}), sabab: 'o\'zgartiriladigan qator yo\'q' };
       const ids = [...narx.keys()];
-      const oldinQ = (await m.query<TQ>(`select ${TQ_USTUN} from public.t2_qator where id = any($1::bigint[]) and obyekt_id = $2 for update`, [ids, id])).rows;
+      const oldinQ = (await m.query<TQ & { versiya_holat?: string | null }>(`select ${TQ_USTUN}, versiya_holat from public.t2_qator where id = any($1::bigint[]) and obyekt_id = $2 for update`, [ids, id])).rows;
       const notogri = oldinQ.filter((q) => !['rs', 'mat', 'ob'].includes(q.tur));
       if (notogri.length) throw new Error(`faqat rs/mat/ob narxi tuzatiladi; boshqa tur: ${notogri.slice(0, 10).map((q) => `#${q.id}(${q.tur})`).join(', ')}`);
       if (oldinQ.length !== ids.length) throw new Error('ba\'zi qatorlar bu obyektga tegishli emas');
+      const nofaol = oldinQ.filter((q) => q.versiya_holat != null && q.versiya_holat !== 'faol');
+      if (nofaol.length) ogoh.push(`DIQQAT: ${nofaol.length} ta eski/almashtirilgan versiya qatori (${nofaol.slice(0, 5).map((q) => `#${q.id}`).join(', ')}) tanlandi — ular faol smetaga kirmaydi.`);
       const nkOldin = await nkOl(m, id);
+      const smetaOldin = await smetaSummaServer(m, id);
       const upd = await m.query<{ id: number; narx: number | null; summa: number | null }>(
         `update public.t2_qator q set narx = v.narx, summa = case when q.hajm is null or v.narx is null then null else round(q.hajm * v.narx, 2) end
            from (select unnest($1::bigint[]) as id, unnest($2::numeric[]) as narx) v
@@ -389,7 +392,7 @@ export const narxTuzat = tool({
       let ishQayta = 0;
       if (otalar.length) {
         const bolalar = (await m.query<{ ota_id: number; summa: number | null }>(`select c.ota_id, c.summa from public.t2_qator c join public.t2_qator p on p.id = c.ota_id
-                                                                                  where c.ota_id = any($1::bigint[]) and p.tur = 'bl' and c.tur in ('rs','mat','ob')`, [otalar])).rows;
+                                                                                  where c.ota_id = any($1::bigint[]) and p.tur = 'bl' and c.tur in ('rs','mat','ob') and coalesce(c.versiya_holat, 'faol') = 'faol'`, [otalar])).rows;
         const xar = new Map<number, Array<{ summa: number | null }>>();
         for (const b of bolalar) { const arr = xar.get(Number(b.ota_id)) ?? []; arr.push({ summa: b.summa == null ? null : Number(b.summa) }); xar.set(Number(b.ota_id), arr); }
         const blId = [...xar.keys()];
@@ -402,11 +405,13 @@ export const narxTuzat = tool({
       const asl = oldinQ.filter((q) => !q.qoshimcha && !q.zamena && q.replaces_line_id == null).length;
       if (asl) ogoh.push(`DIQQAT: ${asl} ta asl smeta qatori narxi o'zgardi («asl smeta const» — snapshot_id bilan qaytarish mumkin).`);
       const nkKeyin = await nkOl(m, id);
+      const smetaKeyin = await smetaSummaServer(m, id);
       const yangi = new Map(upd.rows.map((r) => [Number(r.id), r]));
       const j = (x: NkRow | null) => x ? { pryamye: x.pryamye, itogo4: x.itogo4, vsego: x.vsego } : null;
+      const smetaFarq = smetaOldin || smetaKeyin ? farqQur(smetaOldin, smetaKeyin) : null;
       return {
         nom: qisqa(ob.nom, 50), ozgardi: upd.rowCount, ish_qayta_hisob: ishQayta, ...(nusxaStat ? { nusxa: nusxaStat } : {}),
-        jami: { oldin: j(nkOldin), keyin: j(nkKeyin) },
+        jami: { oldin: j(nkOldin), keyin: j(nkKeyin) }, ...(smetaFarq ? { smeta_summa: smetaFarq } : {}),
         ...(n ? { namuna: oldinQ.slice(0, n).map((q) => ({ qator_id: q.id, kod: q.kod, nom: qisqa(q.nom, 50), hajm: q.hajm, narx: [q.narx, yangi.get(q.id)?.narx ?? null], summa: [q.summa, yangi.get(q.id)?.summa ?? null] })) } : {}),
       };
     }));
@@ -500,13 +505,16 @@ export const qoshimchaIsh = tool({
         if (!o) throw new Error(`ota qator #${a.ota_qator_id} bu obyektda yo'q`);
         versiya = Number(o.versiya);
       }
+      const oldinSmeta = await smetaSummaServer(m, a.obyekt_id);
       const res = await rpcOk(m, 't2_ish_abc_saqla_v1', {
         p_actor_id: aktor, p_kompaniya_id: Number(ob.kompaniya_id), p_obyekt_id: a.obyekt_id, p_command: 'additional', p_ota_qator_id: a.ota_qator_id ?? null,
         p_almashtirilayotgan_qator_id: null, p_ish: a.ish, p_resurslar: a.resurslar ?? [], p_fakt_hajm: a.fakt_hajm ?? null, p_sana: a.sana ?? null,
         p_sabab: a.sabab, p_operation_id: a.operation_id ?? randomUUID(), p_kutilgan_versiya: versiya,
       }, aktor);
+      const keyinSmeta = await smetaSummaServer(m, a.obyekt_id);
+      const smetaFarq = oldinSmeta || keyinSmeta ? farqQur(oldinSmeta, keyinSmeta) : null;
       const t = qoshimchaTaxmin(a.ish.hajm, a.resurslar ?? []);
-      return { qator_id: res.qator_id ?? null, resurs_ids: res.resurs_ids ?? [], bolim_id: res.bolim_id ?? null, taxmin_summa_ustamasiz: t.summa, narxsiz_resurs: t.narxsiz, ...(a.fakt_hajm ? { fakt_hajm: a.fakt_hajm } : {}) };
+      return { qator_id: res.qator_id ?? null, resurs_ids: res.resurs_ids ?? [], bolim_id: res.bolim_id ?? null, taxmin_summa_ustamasiz: t.summa, narxsiz_resurs: t.narxsiz, ...(smetaFarq ? { smeta_summa: smetaFarq } : {}), ...(a.fakt_hajm ? { fakt_hajm: a.fakt_hajm } : {}) };
     });
   },
 });

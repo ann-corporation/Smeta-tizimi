@@ -1,6 +1,7 @@
 import { jarvisTools, type JarvisToolName } from '../../../src/lib/jarvis/tool-registry';
 import { rpcData, type RpcNatija } from '../agent-rpc';
 import { telemetriyaYoz } from '../ai-telemetriya';
+import type { JarvisSignalSink } from './learning';
 import { jarvisHasPermission } from './authority';
 import type { JarvisEnv } from './chat';
 import { cumulativeAnswer, cumulativeIntent } from './cumulative';
@@ -15,6 +16,7 @@ import { priceRowAnswer, priceRowIntent, priceSearchAnswer, priceSearchIntent } 
 import { jarvisText } from './reply-language';
 import { transportAnswer, transportIntent } from './transport';
 import { warehouseAnswer, warehouseIntent } from './warehouse';
+import { materialPriceAnswer, materialPriceIntent } from './material-prices';
 
 type Answer = { javob: string; rad?: boolean; dalil?: unknown; sahifalar?: Array<{ yol: string; nom: string }> };
 type LocalCall = { name: JarvisToolName; args: unknown };
@@ -25,7 +27,7 @@ const parsers = {
     const terms = estimatePriceIntent(q);
     return terms.length ? terms : null;
   },
-  norm_reference: normReference, catalog_price: catalogIntent, f2_register: f2RegisterIntent,
+  material_prices: materialPriceIntent, norm_reference: normReference, catalog_price: catalogIntent, f2_register: f2RegisterIntent,
   cumulative: cumulativeIntent, discrepancy: (q: string) => discrepancyIntent(q) || null,
   warehouse_balance: warehouseIntent, document_search: documentIntent,
   transport_tekshir: (q: string) => transportIntent(q) || null,
@@ -44,23 +46,24 @@ export function firstReadTool(names: readonly JarvisToolName[], query: string): 
   return null;
 }
 
-export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: RpcNatija | null, categories: readonly string[]) {
+export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: RpcNatija | null, categories: readonly string[], onSignal?: JarvisSignalSink) {
   const text = scope.text ?? jarvisText();
   const { actor, company } = scope;
   const denied = { rad: true, javob: text('Bu ma’lumotni ko‘rish uchun ruxsat kerak.', 'Для просмотра этих данных нужен доступ.') };
   const unavailable = { javob: text('Manbani hozir tekshirib bo‘lmadi. Keyinroq urinib ko‘ring.', 'Не удалось проверить источник. Повторите запрос позже.') };
   const visible = (name: JarvisToolName) => jarvisTools[name].permissions.every(permission => jarvisHasPermission(men, company, permission)) &&
-    (name !== 'estimate_price' || categories.includes('smeta_pul')) && (name !== 'cumulative' || categories.includes('f2_fakt_pul'));
+    (!['estimate_price', 'material_prices'].includes(name) || categories.includes('smeta_pul')) && (name !== 'cumulative' || categories.includes('f2_fakt_pul'));
 
-  async function run(call: LocalCall, modelRequested = false): Promise<Answer | null> {
+  async function run(call: LocalCall, _modelRequested = false): Promise<Answer | null> {
     const started = Date.now();
     const signal = AbortSignal.timeout(3500);
     const rpc: JarvisReadRpc = (name, body) => rpcData(env, name, body, signal);
     let answer: Answer | null;
     let error: string | null = null;
+    let noAnswer = false;
     const args = call.args;
     try {
-      if (modelRequested && !visible(call.name)) answer = denied;
+      if (!visible(call.name)) answer = denied;
       else switch (call.name) {
         case 'object_search': {
           if (!visible(call.name)) { answer = denied; break; }
@@ -69,6 +72,7 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
           if (found.tur === 'unavailable') { answer = unavailable; error = 'SOURCE_UNAVAILABLE'; break; }
           const rows = found.tur === 'bor' ? [found.obyekt] : found.tur === 'noaniq' ? found.variantlar : [];
           const links = rows.map(row => ({ yol: '/admin/holat/' + row.id, nom: row.nom.replace(/[\r\n<>\[\]*_\x60]/g, ' ').slice(0, 160) }));
+          noAnswer = links.length === 0;
           answer = { javob: links.length ? links.map(link => `- [${link.nom}](${link.yol})`).join('\n') :
             text('Mos obyekt topilmadi.', 'Подходящий объект не найден.'), sahifalar: links };
           break;
@@ -79,6 +83,7 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
         case 'discrepancy': answer = await discrepancyAnswer(rpc, scope, men); break;
         case 'estimate_row': answer = await estimateRowAnswer(rpc, scope, args as string, men); break;
         case 'estimate_price': answer = await estimatePriceAnswer(rpc, scope, args as string[], men, categories.includes('smeta_pul')); break;
+        case 'material_prices': answer = await materialPriceAnswer(rpc, scope, args as string[], men, categories.includes('smeta_pul')); break;
         case 'norm_reference': answer = await normAnswer(env, actor, company, args as string, men, text); break;
         case 'catalog_price': answer = typeof args === 'number' ? await priceRowAnswer(env.R2_CANONICAL, args, text)
           : await priceSearchAnswer(env.R2_CANONICAL, args as NonNullable<ReturnType<typeof priceSearchIntent>>, text); break;
@@ -87,7 +92,10 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
       }
     } catch { answer = unavailable; error = 'SOURCE_UNAVAILABLE'; }
     if (!answer) error = 'SOURCE_UNAVAILABLE';
+    if (answer && 'source_unavailable' in answer && answer.source_unavailable === true) error = 'SOURCE_UNAVAILABLE';
     if (answer?.rad) error = 'FORBIDDEN';
+    onSignal?.({ kind: answer?.rad ? 'permission_denied' : answer === null || noAnswer ? 'no_answer'
+      : error ? 'tool_failed' : 'tool_finished', tool: call.name, ms: Date.now() - started });
     await telemetriyaYoz(env, { actor, kompaniyaId: company, yuza: 'jarvis', vositalar: [call.name], manba: 'tool',
       ok: error === null, xatoKod: error, vositaXato: error ? 1 : 0, kechikishMs: Date.now() - started });
     return answer;

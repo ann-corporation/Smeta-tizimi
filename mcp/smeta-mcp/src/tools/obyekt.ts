@@ -3,6 +3,7 @@
  * ustamaliHisobla) — UI ko'rsatadigan raqamlar bilan bir xil. Pul: NDS siz; ustamasiz + ustamali (NDS alohida).
  */
 import { z } from 'zod';
+import { savepoint } from '../db';
 import { bolimSummalari, bosKatKesim, jurnalQur, katKesimgaQosh, pereraschetYagona, YAGONA_HOLAT_USTUNLAR, YAGONA_QATOR_USTUNLAR, type BolimSumma, type JurnalHolat, type PNatijaQator } from '../frontend';
 import { pul, qatorTozala, sahifala, son, summaJuft } from '../format';
 import { holatlarOl, kesimJami, obyektBormi, qatorlarOl, serverPaket, ustamaOl, type HolatRow, type QatorRow, type Ustama } from '../malumot';
@@ -126,13 +127,14 @@ export const qator = tool({
 
 export const qatorQidir = tool({
   nom: 'qator_qidir',
-  tavsif: 'Obyekt ichida qator qidirish: `matn` (nom, bo\'shliqlar bo\'yicha har so\'z; lotin/kirill va qisqartma muqobillari bilan: beton = бетон, жб = железобетон; yaxshiroq qidiruv — `ish_top`),`kod` (prefiks/ilike), `tur` (rz/bl/rs/mat/ob). Holat summalari bilan.',
-  kirish: { obyekt_id: obyektIdS, matn: z.string().optional(), kod: z.string().optional(), tur: z.enum(['rz', 'bl', 'rs', 'mat', 'ob']).optional(), limit: z.number().int().positive().max(1000).optional(), offset: z.number().int().min(0).optional() },
+  tavsif: 'Obyekt ichida qator qidirish: `matn` (nom, bo\'shliqlar bo\'yicha har so\'z; lotin/kirill va qisqartma muqobillari bilan: beton = бетон, жб = железобетон; yaxshiroq qidiruv — `ish_top`),`kod` (prefiks/ilike), `tur` (rz/bl/rs/mat/ob). Standart faqat faol smeta (`faqat_faol:false` — almashtirilganlar ham). Holat summalari bilan.',
+  kirish: { obyekt_id: obyektIdS, matn: z.string().optional(), kod: z.string().optional(), tur: z.enum(['rz', 'bl', 'rs', 'mat', 'ob']).optional(), faqat_faol: z.boolean().optional(), limit: z.number().int().positive().max(1000).optional(), offset: z.number().int().min(0).optional() },
   yozadi: false,
   bajar: async (a, mu) => mu.oqish(async (m) => {
     const sozlar = (a.matn ?? '').split(/\s+/).filter(Boolean).slice(0, 8);
     const params: unknown[] = [a.obyekt_id];
     const shart = ['q.obyekt_id = $1'];
+    if (a.faqat_faol !== false) shart.push("coalesce(q.versiya_holat, 'faol') = 'faol'");
     for (const s of sozlar) {
       const mq = sozMuqobil(s);
       const andoza = [...new Set([s, ...mq.ru, ...mq.yaqin].map((x) => x.replace(/[%_\\]/g, '').toUpperCase().replace(/Ё/g, 'Е')).filter((x) => x.length >= 2))].map((x) => `%${x}%`);
@@ -186,7 +188,17 @@ export const f2 = tool({
       ? { ...juft, ustamasiz: yadro.ustamasiz, ustamali: yadro.ustamali, nds: yadro.qqs_bilan != null ? Math.round((yadro.qqs_bilan - yadro.ustamali) * 100) / 100 : juft.nds,
           matn: `${pul(yadro.ustamasiz) ?? '—'} / ustamali ${pul(yadro.ustamali)}${yadro.qqs_bilan != null ? ` (+NDS ${pul(yadro.qqs_bilan - yadro.ustamali)})` : ''}`, manba: 'yadro:_t2_summa_paket_v1', ustamasiz_qism: yadro.ustamasiz_qism }
       : { ...juft, manba: 'zaxira:kesim' };
-    return { akt: qatorTozala(akt), summa, ...s };
+    // Ixtiyoriy qo'shimcha ma'lumot: SAVEPOINT ichida — xato bo'lsa butun READ ONLY tranzaksiya buzilmasin (oldin `.catch` tranzaksiyani abort qilib, f2 ni butunlay yiqitardi).
+    const podvalRes = await savepoint(m, 'f2_podval', () => m.query<Record<string, unknown>>('select blok, manba, yangilandi from public.t2_akt_podval where akt_id = $1 order by blok', [a.akt_id]));
+    const tuzatishRes = await savepoint(m, 'f2_tuzatish', () => m.query<Record<string, unknown>>('select id, raqam, holat, lifecycle_status from public.t2_akt where correction_of_akt_id = $1 order by id', [a.akt_id]));
+    const podvalRows = podvalRes.ok ? podvalRes.natija.rows : [];
+    const tuzatishRows = tuzatishRes.ok ? tuzatishRes.natija.rows : [];
+    return {
+      akt: qatorTozala(akt), summa,
+      ...(podvalRows.length ? { akt_podval: podvalRows.map(qatorTozala) } : {}),
+      ...(tuzatishRows.length ? { tuzatish_aktlari: tuzatishRows.map(qatorTozala) } : {}),
+      ...s,
+    };
   }),
 });
 

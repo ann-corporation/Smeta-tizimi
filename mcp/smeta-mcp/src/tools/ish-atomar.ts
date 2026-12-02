@@ -15,7 +15,7 @@ import { z } from 'zod';
 import type { Mijoz } from '../db';
 import { son } from '../format';
 import { blSumma, stornomi, uuidHosila, xatoIzoh, y2, y6, qoshimchaTaxmin } from '../ish-oqimi';
-import { obyektBormi, serverPaket } from '../malumot';
+import { aktSummaServer, farqQur, obyektBormi, smetaSummaServer, type SummaFarq, type SummaJuft } from '../malumot';
 import { avlodlar } from '../pto';
 import { obyektIdS, tool } from '../tool';
 import { aktOl, dryRunT, KAT, mumkinOl, opS, qisqa, quruq, rpcOk, sanaS } from './ish-oqimi';
@@ -24,31 +24,7 @@ import { ishOchirYadro } from './pto';
 
 // ───────────────────────────── umumiy ─────────────────────────────
 
-export type SummaJuft = { ustamasiz: number | null; ustamali: number | null; qqs: number | null; qqs_bilan: number | null; narxsiz_soni: number | null };
-export type SummaFarq = { oldin: SummaJuft | null; keyin: SummaJuft | null; farq: { ustamasiz: number | null; ustamali: number | null; qqs_bilan: number | null } | null };
-
-const r2 = (x: number | null) => (x == null ? null : y2(x));
-const ayir = (a: number | null | undefined, b: number | null | undefined) => (a == null || b == null ? null : y2(b - a));
-
-/** F-2 (akt) jami — FAQAT server yadrosidan: t2_akt_summa_paket_v1 (akt o'z podvali, svod/yaxlit). */
-export async function aktSummaServer(m: Mijoz, aktId: number, aktor: number): Promise<SummaJuft> {
-  const j = (await m.query<{ j: { ok?: boolean; code?: string; paket?: Record<string, unknown> } | null }>('select public.t2_akt_summa_paket_v1($1, $2) as j', [aktId, aktor])).rows[0]?.j;
-  if (!j || j.ok === false || !j.paket) throw new Error(`t2_akt_summa_paket_v1: ${xatoIzoh(j ?? 'javob yo\'q')}`);
-  const p = j.paket;
-  return { ustamasiz: r2(son(p.ustamasiz)), ustamali: r2(son(p.ustamali)), qqs: r2(son(p.qqs)), qqs_bilan: r2(son(p.qqs_bilan)), narxsiz_soni: son(p.narxsiz_soni) };
-}
-
-/** Smeta (joriy versiya) jami — server yadrosi `_t2_summa_paket_v1(..., 'smeta_joriy')`. */
-export async function smetaSummaServer(m: Mijoz, obyektId: number): Promise<SummaJuft | null> {
-  const p = await serverPaket(m, obyektId, 'smeta_joriy');
-  if (!p) return null;
-  return { ustamasiz: r2(p.ustamasiz), ustamali: r2(p.ustamali), qqs: p.qqs_bilan != null && p.ustamali != null ? y2(p.qqs_bilan - p.ustamali) : null, qqs_bilan: r2(p.qqs_bilan), narxsiz_soni: null };
-}
-
-export const farqQur = (oldin: SummaJuft | null, keyin: SummaJuft | null): SummaFarq => ({
-  oldin, keyin,
-  farq: oldin && keyin ? { ustamasiz: ayir(oldin.ustamasiz, keyin.ustamasiz), ustamali: ayir(oldin.ustamali, keyin.ustamali), qqs_bilan: ayir(oldin.qqs_bilan, keyin.qqs_bilan) } : null,
-});
+export { aktSummaServer, farqQur, smetaSummaServer, type SummaFarq, type SummaJuft };
 
 export type TQ = { id: number; ota_id: number | null; tur: string; kod: string | null; nom: string | null; birlik: string | null; hajm: number | null; narx: number | null; norma: number | null;
   qoshimcha: boolean | null; zamena: boolean | null; replaces_line_id: number | null; obyekt_id: number; kat: string | null; versiya: number; tartib: number | null };
@@ -57,8 +33,9 @@ export const raqamQ = (r: TQ): TQ => ({ ...r, id: Number(r.id), ota_id: r.ota_id
 /** Asl smeta qatori emas (qo'shimcha / zamena) — faqat shularni smeta qatlamida o'zgartirish mumkin (asl const). */
 export const aslMi = (q: Pick<TQ, 'qoshimcha' | 'zamena' | 'replaces_line_id'>) => !q.qoshimcha && !q.zamena && q.replaces_line_id == null;
 
-export async function daraxtOl(m: Mijoz, obyektId: number) {
-  return (await m.query<{ id: number; ota_id: number | null; tur: string; nom: string | null }>('select id, ota_id, tur, nom from public.t2_qator where obyekt_id = $1', [obyektId])).rows
+export async function daraxtOl(m: Mijoz, obyektId: number, faqatFaol = true) {
+  const f = faqatFaol ? " and coalesce(versiya_holat, 'faol') = 'faol'" : '';
+  return (await m.query<{ id: number; ota_id: number | null; tur: string; nom: string | null }>(`select id, ota_id, tur, nom from public.t2_qator where obyekt_id = $1${f}`, [obyektId])).rows
     .map((r) => ({ ...r, id: Number(r.id), ota_id: r.ota_id == null ? null : Number(r.ota_id) }));
 }
 
@@ -105,7 +82,7 @@ export const ishOlibTashla = tool({
         const mavjud = await aktQatorlari(m, aktId);
         const oddiy = new Set(mavjud.filter((q) => !stornomi(q)).map((q) => q.qator_id));
         const storno = new Set(mavjud.filter((q) => stornomi(q)).map((q) => q.qator_id));
-        const daraxt = await daraxtOl(m, akt.obyekt_id);
+        const daraxt = await daraxtOl(m, akt.obyekt_id, false);
         const tur = new Map(daraxt.map((q) => [q.id, q]));
         const olib = new Set<number>();
         const ishNatija: Array<Record<string, unknown>> = [];
@@ -234,7 +211,7 @@ export const normaOzgartir = tool({
           yangilandi.push(q.id); tasir.add(q.id);
         }
         if (yangilandi.length && !aslMi(ish)) {
-          const bolalar = (await m.query<{ summa: number | null }>(`select summa from public.t2_qator where ota_id = $1 and tur in ('rs','mat','ob')`, [ish.id])).rows.map((x) => ({ summa: x.summa == null ? null : Number(x.summa) }));
+          const bolalar = (await m.query<{ summa: number | null }>(`select summa from public.t2_qator where ota_id = $1 and tur in ('rs','mat','ob') and coalesce(versiya_holat, 'faol') = 'faol'`, [ish.id])).rows.map((x) => ({ summa: x.summa == null ? null : Number(x.summa) }));
           await m.query('update public.t2_qator set summa = $1 where id = $2', [blSumma(bolalar), ish.id]);
           tasir.add(ish.id);
         }
@@ -312,7 +289,7 @@ export const ishQosh = tool({
         if (s.tur !== 'bl') throw new Error(`nusxa #${s.id} ish (bl) emas (${s.tur}).`);
         nom = nom ?? s.nom ?? undefined; birlik = birlik ?? s.birlik ?? undefined; kod = kod ?? s.kod ?? undefined;
         if (!a.resurslar) {
-          const bolalar = (await m.query<TQ>(`select ${TQ_SQL} from public.t2_qator where ota_id = $1 and tur in ('rs','mat','ob') order by tartib nulls last, id`, [s.id])).rows.map(raqamQ);
+          const bolalar = (await m.query<TQ>(`select ${TQ_SQL} from public.t2_qator where ota_id = $1 and tur in ('rs','mat','ob') and coalesce(versiya_holat, 'faol') = 'faol' order by tartib nulls last, id`, [s.id])).rows.map(raqamQ);
           const koef = s.hajm && s.hajm > 0 ? a.ish.hajm / s.hajm : null;
           const dlist: string[] = [];
           resurslar = [];
