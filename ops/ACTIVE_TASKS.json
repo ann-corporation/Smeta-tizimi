@@ -9,7 +9,7 @@
       "machine": "anvar-laptop",
       "branch": "codex/jarvis-m3-registry-domain-reads",
       "base_sha": "49eea03e",
-      "status": "ready_for_review",
+      "status": "completed",
       "owns": [
         "frontend/functions/api/ai-savol.test.ts",
         "frontend/functions/_shared/jarvis/read-tools.ts",
@@ -25,7 +25,7 @@
         "AGENTS.md"
       ],
       "production_write_allowed": false,
-      "note": "L0 expanded LANE1, ACK KOORDINATSIYA. Existing handlers only; shared role visibility and footer money core, no new writes or formulas."
+      "note": "L0 expanded LANE1, ACK KOORDINATSIYA. Existing handlers only; shared role visibility and footer money core, no new writes or formulas. | Released via claude/release-20261202 (2026-12-02)."
     },
     {
       "id": "JARVIS-WINDOWS-TRANSCRIPT-20261119",
@@ -64,7 +64,7 @@
       "machine": "Anvar",
       "branch": "codex/jarvis-m3-navigation",
       "base_sha": "49eea03e",
-      "status": "ready_for_review",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -86,7 +86,7 @@
         "frontend/src/umumiy/kontekst/PTOWorkspaceContext.tsx",
         "frontend/src/umumiy/kontekst/PTOWorkspaceProvider.test.tsx"
       ],
-      "note": "L0 LANE-1 PR-4. Existing registry, menu permission filter, verified actor/company/object F2 context. Server transport unchanged; merge at L0. Existing shared t2-agent-ish.ts adapter change adds optional current-act context; exclusive lock remains with T2-AI-ISHCHILAR-001."
+      "note": "L0 LANE-1 PR-4. Existing registry, menu permission filter, verified actor/company/object F2 context. Server transport unchanged; merge at L0. Existing shared t2-agent-ish.ts adapter change adds optional current-act context; exclusive lock remains with T2-AI-ISHCHILAR-001. | Released via claude/release-20261202 (2026-12-02)."
     },
     {
       "id": "JARVIS-M3-F2-WRITE-20261119",
@@ -3999,7 +3999,7 @@
       "machine": "Anvar",
       "branch": "codex/jarvis-offline-tail",
       "base_sha": "49eea03e",
-      "status": "ready_for_review",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -4014,7 +4014,7 @@
         "frontend/src/umumiy/ui/AiChat.conversations.test.tsx",
         "docs/architecture/JARVIS_QUEUE.md"
       ],
-      "note": "L0 expanded AI lane, P1 source-level late turns loss. Reproduce then fix durable ordered tail/ack handoff; existing RPC/etag/idempotency only, no truncation or blocking new input. No main/prod/DB writes."
+      "note": "L0 expanded AI lane, P1 source-level late turns loss. Reproduce then fix durable ordered tail/ack handoff; existing RPC/etag/idempotency only, no truncation or blocking new input. No main/prod/DB writes. | Released via claude/release-20261202 (2026-12-02)."
     },
     {
       "id": "CODEX-RELEASE-FOLLOWUPS-20261202",
@@ -4023,7 +4023,7 @@
       "machine": "Anvar",
       "branch": "codex/reliz-followups-20261202",
       "base_sha": "49eea03e",
-      "status": "ready_for_review",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -4037,7 +4037,7 @@
         "frontend/src/lib/jarvis/conversation-cache.ts",
         "supabase/migrations/20270126000001_t2_shartnoma_liniya_faol_obyektlar.sql"
       ],
-      "note": "Review follow-ups to merged #713, #708, #721 and #759. Shared Telegram routing retains its existing ownership."
+      "note": "Review follow-ups to merged #713, #708, #721 and #759. Shared Telegram routing retains its existing ownership. | Released via claude/release-20261202 (2026-12-02)."
     },
     {
       "id": "ANTIGRAVITY-MCP-OQISH-AJRATISH-001",
@@ -4046,7 +4046,7 @@
       "machine": "Anvar",
       "branch": "antigravity/mcp-oqish-ajratish-001",
       "base_sha": "49eea03ea005581157ab19d9fa91c439ba9ed28f",
-      "status": "ready_for_review",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -4065,7 +4065,7 @@
         "mcp/smeta-mcp-remote/test/kengaytma.test.ts"
       ],
       "production_write_allowed": false,
-      "note": "Split f2_podval_korish, m29_royxat, aosr_royxat, topshiriq_royxat into readOnlyHint:true OQISH tools, clamp normativ_qidir limit 1..4, and add READ ONLY Postgres smoke-baza test."
+      "note": "Split f2_podval_korish, m29_royxat, aosr_royxat, topshiriq_royxat into readOnlyHint:true OQISH tools, clamp normativ_qidir limit 1..4, and add READ ONLY Postgres smoke-baza test. | Released via claude/release-20261202 (2026-12-02)."
     },
     {
       "id": "STUDIO-USAGE-LEARNING-20261201",
@@ -4074,7 +4074,7 @@
       "machine": "Anvar",
       "branch": "codex/studio-usage-learning-20261201",
       "base_sha": "49eea03e",
-      "status": "ready_for_review",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -4089,7 +4089,7 @@
         "supabase/migrations/20270125000002_t2_studio_resurs_tajriba_index.sql",
         "supabase/migrations/20270125000004_t2_studio_ish_amaliyot_qidir_v1.sql"
       ],
-      "note": "PR #771, shared Jarvis files reconciled with existing main ownership."
+      "note": "PR #771, shared Jarvis files reconciled with existing main ownership. | Released via claude/release-20261202 (2026-12-02)."
     },
     {
       "id": "JARVIS-M3-DISK-READ-20261119",
@@ -4098,7 +4098,7 @@
       "machine": "Anvar",
       "branch": "codex/jarvis-m3-disk-read",
       "base_sha": "49eea03e",
-      "status": "ready_for_review",
+      "status": "completed",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -4113,7 +4113,7 @@
         "frontend/functions/_shared/jarvis/chat.ts",
         "frontend/functions/api/agent-ish.ts"
       ],
-      "note": "PR-5 read portion, existing hujjat-buyruq endpoint only. L0 notified of missing signed/stable-idempotency write preview contract, endpoint owner untouched."
+      "note": "PR-5 read portion, existing hujjat-buyruq endpoint only. L0 notified of missing signed/stable-idempotency write preview contract, endpoint owner untouched. | Released via claude/release-20261202 (2026-12-02)."
     }
   ]
 }
