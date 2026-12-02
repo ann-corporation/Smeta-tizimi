@@ -3,6 +3,30 @@
   "_izoh": "Task ownership only. This is not domain ownership; each active task locks only its owns paths.",
   "tasks": [
     {
+      "id": "JARVIS-M2-OFFLINE-TAIL-20261122",
+      "title": "Recover all later turns while keeping pending operation payload immutable",
+      "owner": "codex",
+      "machine": "Anvar",
+      "branch": "codex/jarvis-offline-tail",
+      "base_sha": "49eea03e",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/src/lib/jarvis/conversation-outbox.ts",
+        "frontend/src/lib/jarvis/conversation-outbox.test.ts",
+        "frontend/src/umumiy/ui/AiChat.tsx",
+        "frontend/src/umumiy/ui/AiChat.offline-tail.test.tsx",
+        "frontend/src/umumiy/ui/AiChat.conversations.test.tsx",
+        "docs/architecture/JARVIS_QUEUE.md"
+      ],
+      "note": "L0 expanded AI lane, P1 source-level late turns loss. Reproduce then fix durable ordered tail/ack handoff; existing RPC/etag/idempotency only, no truncation or blocking new input. No main/prod/DB writes."
+    },
+    {
       "id": "JARVIS-WINDOWS-TRANSCRIPT-20261119",
       "title": "Windows scoped chat and durable transcript retry",
       "owner": "codex",
