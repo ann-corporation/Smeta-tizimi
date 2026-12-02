@@ -20,14 +20,15 @@ export function contractAlias(question: string): Alias | null {
   return bare ? { kind: 'contract', value: bare.replace(/\.$/, '') } : null;
 }
 
-type Contract = { id: number; raqam: string; nom: string | null; obyektlar: number[] };
+type Contract = { id: number; raqam: string; nom: string | null; obyektlar: number[]; faol_obyektlar?: number[] };
 type Failure = 'denied' | 'unavailable' | 'yoq' | 'noaniq';
 type Result = { tur: 'bor'; contract: { id: number; label: string }; objects: PulObyekt[] } |
   { [K in Failure]: { tur: K } }[Failure];
 const id = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const isContract = (row: unknown): row is Contract => record(row) && id(row.id) && typeof row.raqam === 'string' &&
-  (row.nom === null || typeof row.nom === 'string') && Array.isArray(row.obyektlar) && row.obyektlar.every(id);
+  (row.nom === null || typeof row.nom === 'string') && Array.isArray(row.obyektlar) && row.obyektlar.every(id) &&
+  (row.faol_obyektlar === undefined || (Array.isArray(row.faol_obyektlar) && row.faol_obyektlar.every(id)));
 const isObject = (row: unknown): row is PulObyekt => record(row) && id(row.id) && typeof row.nom === 'string';
 
 export async function resolveJarvisContract(rpc: JarvisReadRpc, scope: JarvisObjectScope, alias: Alias): Promise<Result> {
@@ -41,7 +42,8 @@ export async function resolveJarvisContract(rpc: JarvisReadRpc, scope: JarvisObj
     aliases(`${row.raqam} ${row.nom ?? ''}`).some(value => value.kind === 'lot' && value.value === alias.value));
   if (contracts.length !== 1) return { tur: contracts.length ? 'noaniq' : 'yoq' };
   const contract = contracts[0];
-  const wanted = new Set(contract.obyektlar);
+  const wanted = new Set(contract.faol_obyektlar ?? contract.obyektlar);
+  if (contract.faol_obyektlar && [...wanted].some(object => !contract.obyektlar.includes(object))) return { tur: 'unavailable' };
   const objects = obyektlar.filter(row => wanted.has(row.id));
   // Missing or duplicate source IDs are not silently converted into a partial successful scope.
   if (objects.length !== wanted.size || new Set(objects.map(row => row.id)).size !== objects.length) return { tur: 'unavailable' };

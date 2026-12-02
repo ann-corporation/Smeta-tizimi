@@ -31,6 +31,16 @@ it('keeps exact contract matching: C-41 does not match C-410', async () => {
   const rpc = vi.fn<JarvisReadRpc>().mockResolvedValue(reply(source()));
   expect(await resolveJarvisContract(rpc, scope, { kind: 'contract', value: 'c-410' })).toEqual({ tur: 'yoq' });
 });
+it('uses the verified active links without treating a cancelled object as an incomplete response', async () => {
+  const data = source();
+  data.obyektlar.pop();
+  const rpc = vi.fn<JarvisReadRpc>().mockResolvedValue(reply({
+    ...data, shartnomalar: [{ ...data.shartnomalar[0], faol_obyektlar: [711] }],
+  }));
+  expect(await resolveJarvisContract(rpc, scope, { kind: 'lot', value: '8' })).toMatchObject({
+    tur: 'bor', objects: [{ id: 711 }],
+  });
+});
 it.each(['duplicate-contract', 'missing-object', 'duplicate-object', 'invalid-contract'] as const)('rejects incomplete or ambiguous source: %s', async defect => {
   const data = source();
   if (defect === 'duplicate-contract') data.shartnomalar.push({ ...data.shartnomalar[0], id: 731 });
