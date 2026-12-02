@@ -29,10 +29,12 @@
  */
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
+import { studioTanlovSignali } from '../_shared/studio-tanlov-signali';
+import { birlikNormKalit } from '../../src/lib/smeta-ai/narx-birlik';
 import { rpcData } from '../_shared/agent-rpc';
 import { xotiraOqi } from '../_shared/jarvis-xotira';
 import { kimMendan, kimPromptBloki } from '../../src/lib/yordamchi/kim';
-import { normaKalit, tajribaMatni, xotiraBloklari, type NormaTajriba, type XotiraDarajalari } from '../../src/lib/smeta-ai/tajriba';
+import { normaAmaliyotKalit, normaKalit, xotiraBloklari, type NormaTajriba, type ResursAmaliyoti, type XotiraDarajalari } from '../../src/lib/smeta-ai/tajriba';
 import { aiPublicError, type AiRequest, type AiResponse, type AiTier } from '../_shared/ai';
 import { aiHisobli, AiByudjetXatosi, type HisobEnv } from '../_shared/ai-hisobli';
 import { exactPriceChoice, priceLane, utilityPriceAccepted, type RoutedPriceRequest } from '../_shared/smeta-ai-routing';
@@ -130,8 +132,9 @@ export async function ishonchliChaqir(chaqir: (req: AiRequest) => Promise<AiResp
 
 type Env = HisobEnv & { SESSIYA_KALIT: string };
 const fail = (code: string, status = 400, message?: string) => Response.json({ ok: false, code, message }, { status, headers: { 'Cache-Control': 'no-store' } });
-const posInt = (v: unknown) => Number.isSafeInteger(v) && (v as number) > 0;
+const posInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
+const PROMPT_CONTEXT_TIMEOUT_MS = 1200;
 
 export function xabarlarniTayyorla(raw: unknown): SuhbatXabari[] | null {
   if (!Array.isArray(raw) || !raw.length) return null;
@@ -139,6 +142,17 @@ export function xabarlarniTayyorla(raw: unknown): SuhbatXabari[] | null {
     .filter(x => x.matn);
   return out.length && out[out.length - 1].rol === 'user' ? out : null;
 }
+/** Only a unique exact catalogue description and identical unit basis can skip model ranking. */
+export function aniqIshTanla(s: TanlovSorovi) {
+  const normalize = (x: string) => x.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
+  const name = normalize(s.tavsif);
+  const unit = birlikNormKalit(s.birlik);
+  if (name.length < 15 || !unit || s.material || s.nomzodlar.length >= 20) return null;
+  const same = s.nomzodlar.filter(n => normalize(n.nom) === name);
+  if (same.length !== 1 || !same[0].kod || birlikNormKalit(same[0].birlik) !== unit) return null;
+  return { id: s.id, ishId: same[0].id, sabab: 'Katalogdagi ish nomi va o‘lchov birligi aynan mos.' };
+}
+
 export function sorovlarniTayyorla(raw: unknown): TanlovSorovi[] | null {
   if (!Array.isArray(raw) || !raw.length || raw.length > 40) return null;
   const out: TanlovSorovi[] = [];
@@ -152,7 +166,7 @@ export function sorovlarniTayyorla(raw: unknown): TanlovSorovi[] | null {
     }).filter(n => /^[A-Za-z0-9_:.-]{1,40}$/.test(n.id));
     const id = clip(s?.id, 40);
     // No candidates yet → the model may only answer with new normative phrasings (second search round).
-    if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) return null;
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(id) || out.some(row => row.id === id)) return null;
     const qidiruv = (Array.isArray(s.qidiruv) ? s.qidiruv : []).slice(0, 3).map(q => clip(q, 160)).filter(Boolean);
     out.push({ id, tavsif: clip(s.tavsif, 1200), birlik: clip(s.birlik, 10) as TanlovSorovi['birlik'], material: s.material == null ? null : clip(s.material, 120), nomzodlar, ...(qidiruv.length ? { qidiruv } : {}) });
   }
@@ -182,18 +196,17 @@ export function narxSorovlariniTayyorla(raw: unknown): RoutedPriceRequest[] | nu
   return out;
 }
 
-/** Per work: the norms estimators put for similarly described works in uploaded estimates; empty when unavailable. */
-async function amaliyotOqi(env: Env, actor: number, kompaniyaId: number, matnlar: string[]): Promise<Array<Array<{ kod: string; nom: string; soni: number; koef: string | null }>>> {
+/** Similar work phrases in the current company's active estimates. */
+async function amaliyotOqi(env: Env, actor: number, kompaniyaId: number, matnlar: string[]): Promise<Array<Array<{ kod: string; nom: string; soni: number }>>> {
   if (!matnlar.length) return [];
-  const r = await rpcData(env, 't2_ish_tajriba_qidir_v1', { p_actor_id: actor, p_kompaniya_id: kompaniyaId, p_matnlar: matnlar.slice(0, 40) }).catch(() => null);
-  return r?.ok && Array.isArray(r.data.natijalar) ? r.data.natijalar as Array<Array<{ kod: string; nom: string; soni: number; koef: string | null }>> : [];
+  const r = await rpcData(env, 't2_studio_ish_amaliyot_qidir_v1', { p_actor_id: actor, p_kompaniya_id: kompaniyaId, p_matnlar: matnlar.slice(0, 40) }, AbortSignal.timeout(800)).catch(() => null);
+  return r?.ok && Array.isArray(r.data.natijalar) ? r.data.natijalar as Array<Array<{ kod: string; nom: string; soni: number }>> : [];
 }
-/** Platform practice for the candidate norms (keyed by normaKalit); empty when unavailable — the choice still works. */
-async function tajribaOqi(env: Env, actor: number, kompaniyaId: number, kodlar: string[]): Promise<Record<string, NormaTajriba>> {
-  const k = [...new Set(kodlar.filter(Boolean))].slice(0, 200);
-  if (!k.length) return {};
-  const r = await rpcData(env, 't2_norma_tajriba_v1', { p_actor_id: actor, p_kompaniya_id: kompaniyaId, p_kodlar: k }).catch(() => null);
-  return r?.ok && r.data.normalar && typeof r.data.normalar === 'object' ? r.data.normalar as Record<string, NormaTajriba> : {};
+async function resursAmaliyotiOqi(env: Env, actor: number, company: number, codes: string[]): Promise<Record<string, ResursAmaliyoti> | null> {
+  const r = await rpcData(env, 't2_studio_resurs_tajriba_v1',
+    { p_actor_id: actor, p_kompaniya_id: company, p_kodlar: codes }, AbortSignal.timeout(800)).catch(() => null);
+  return r?.ok && r.data.normalar && typeof r.data.normalar === 'object'
+    ? r.data.normalar as Record<string, ResursAmaliyoti> : null;
 }
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
@@ -211,6 +224,13 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (Array.isArray(sess.kompaniyalar) && !sess.kompaniyalar.some(a => a.kompaniya_id === kompaniyaId) && sess.rol !== 'superadmin') return fail('FORBIDDEN', 403);
 
   try {
+    if (so.amal === 'resurs_amaliyoti') {
+      const key = typeof so.kod === 'string' && so.kod.length <= 100 ? normaAmaliyotKalit(so.kod) : null;
+      if (!key) return fail('SOROV_INVALID');
+      const result = await resursAmaliyotiOqi(ctx.env, sess.foydalanuvchi_id, kompaniyaId, [key]);
+      if (!result) return fail('RESURS_AMALIYOTI_UNAVAILABLE', 503);
+      return Response.json({ ok: true, amaliyot: result[key] ?? null }, { headers: { 'Cache-Control': 'no-store' } });
+    }
     if (so.amal === 'suhbat') {
       const xabarlar = xabarlarniTayyorla(so.xabarlar);
       // Owner 2026-10-16: "spetsifikatsiya yoki loyihani tashlab bersam AI o'zi tushunib smetani hal qilsin" — the drawing,
@@ -231,8 +251,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
         ...(joriy.length ? [] : ["DIQQAT: taklif qilingan ishlar ro'yxati BO'SH — oldingi javoblarda tasvirlangan bo'lsa ham hech biri smetaga yetmagan. Foydalanuvchi aytgan barcha ishlarni \"ishlar\" massivida to'liq bering."]),
         `Suhbat:\n<SUHBAT>\n${xabarlar.map(x => `${x.rol === 'user' ? 'Foydalanuvchi' : 'Smetachi'}: ${x.matn}`).join('\n')}\n</SUHBAT>`].join('\n\n');
       const chaqir = (req: AiRequest) => aiHisobli(ctx.env, sess.foydalanuvchi_id as number, kompaniyaId, 'smeta_ai', 'smeta_suhbat', req);
-      // Memory on three levels (system, company, this user) — read on every turn; a failed read never blocks the chat.
-      const xotira = await xotiraOqi(ctx.env, sess.foydalanuvchi_id as number, kompaniyaId);
+      // Optional context shares a deadline with the legacy fallback.
+      const xotira = await xotiraOqi(ctx.env, sess.foydalanuvchi_id, kompaniyaId, false, AbortSignal.timeout(PROMPT_CONTEXT_TIMEOUT_MS));
       const { r, obj, ogohlantirish } = await ishonchliChaqir(chaqir,
         { system: SMETACHI_TIZIM + xotiraBloklari(xotira) + foundationSourceContext(xabarlar.filter(x => x.rol === 'user').map(x => x.matn).join('\n')),
           text: hujjatMatn ? `${text}\n\n<HUJJAT nom="${clip(so.hujjat_nom, 120)}">\n${hujjatMatn}\n</HUJJAT>\nILOVA: foydalanuvchi yuborgan loyiha hujjati yuqorida. Har pozitsiyani ishga aylantiring, hajmni hujjatdagi sondan oling, hajmIzoh da pozitsiya №/qatorni ko'rsating; noaniq joyni so'rang.`
@@ -248,24 +268,47 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       return Response.json({ ok: true, ...out, tushunildi: !!obj, model: r.model, versiya: SMETACHI_VERSIYA, ...(ogohlantirish ? { ogohlantirish } : {}), ...(xom ? { xom } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
     }
     if (so.amal === 'tanla') {
-      const sorovlar = sorovlarniTayyorla(so.sorovlar);
-      if (!sorovlar) return fail('SOROV_INVALID');
+      const started = Date.now();
+      const record = (total: number, matched: number, invalidModel = false) => {
+        if (typeof ctx.waitUntil === 'function') ctx.waitUntil(studioTanlovSignali(ctx.env, sess.foydalanuvchi_id as number, kompaniyaId,
+          { total, matched, invalidModel, elapsedMs: Date.now() - started }));
+      };
+      const barchasi = sorovlarniTayyorla(so.sorovlar);
+      if (!barchasi) return fail('SOROV_INVALID');
+      const aniq = new Map(barchasi.flatMap(s => { const t = aniqIshTanla(s); return t ? [[s.id, t] as const] : []; }));
+      const sorovlar = barchasi.filter(s => !aniq.has(s.id));
+      if (!sorovlar.length) {
+        record(barchasi.length, barchasi.length);
+        return Response.json({ ok: true, tanlovlar: barchasi.map(s => aniq.get(s.id)), model: 'local' },
+          { headers: { 'Cache-Control': 'no-store' } });
+      }
       const chaqir = (req: AiRequest) => aiHisobli(ctx.env, sess.foydalanuvchi_id as number, kompaniyaId, 'smeta_ai', 'smeta_ish_tanlash', req);
-      // Practice of all estimators on the platform: how often each candidate norm was used and with which coefficient.
-      // Uploaded estimates as a dictionary: how practitioners normed works described like this one (grows with every estimate).
-      // The two lookups are independent: run together (latency was their sum, before the model call even started).
-      const [tajriba, amaliyot] = await Promise.all([
-        tajribaOqi(ctx.env, sess.foydalanuvchi_id as number, kompaniyaId, sorovlar.flatMap(x => x.nomzodlar.map(n => n.kod))),
+      // Private work-name evidence and scoped work/resource/coefficient usage are independent lookups.
+      const kodlar = [...new Set(sorovlar.flatMap(x => x.nomzodlar.map(n => normaAmaliyotKalit(n.kod))).filter((x): x is string => !!x))].slice(0, 200);
+      const [amaliyot, resurs] = await Promise.all([
         amaliyotOqi(ctx.env, sess.foydalanuvchi_id as number, kompaniyaId, sorovlar.map(x => (x.qidiruv ?? []).join(' ') || x.tavsif.slice(0, 200))),
+        kodlar.length ? resursAmaliyotiOqi(ctx.env, sess.foydalanuvchi_id, kompaniyaId, kodlar) : null,
       ]);
-      const malumot = sorovlar.map((x, i) => ({ ...x, nomzodlar: x.nomzodlar.map(n => { const t = tajribaMatni(tajriba[normaKalit(n.kod) ?? '']); return t ? { ...n, tajriba: t } : n; }),
-        ...(amaliyot[i]?.length ? { amaliyot: amaliyot[i].map(a => `${a.kod} — ${a.nom} (${a.soni} smeta qatori${a.koef ? `, ${a.koef}` : ''})`) } : {}) }));
+      const dalillar = resurs ?? {};
+      const tajriba: Record<string, NormaTajriba> = {};
+      const malumot = sorovlar.map((x, i) => ({ ...x, nomzodlar: x.nomzodlar.map(n => {
+        const evidence = dalillar[normaAmaliyotKalit(n.kod) ?? ''];
+        const legacyKey = normaKalit(n.kod);
+        if (legacyKey && evidence?.kompaniya_ishlari && typeof evidence.kompaniya_obyektlari === 'number') {
+          tajriba[legacyKey] = { smeta_soni: evidence.kompaniya_ishlari, obyekt_soni: evidence.kompaniya_obyektlari,
+            kompaniya_soni: 1, studio_soni: 0,
+            koeflar: (evidence.koeflar ?? []).filter(c => c.kompaniya > 0).map(c => ({ koef: c.koef, soni: c.kompaniya })) };
+        }
+        return { ...n, ...(evidence ? { resurs_amaliyoti: evidence } : {}) }; }),
+        ...(amaliyot[i]?.length ? { amaliyot: amaliyot[i].map(a => `${a.kod} — ${a.nom} (${a.soni} faol smeta qatori)`) } : {}) }));
       const { r, obj } = await ishonchliChaqir(chaqir,
-        { system: TANLOV_TIZIM, text: `<MALUMOT>\n${JSON.stringify(malumot)}\n</MALUMOT>`, tier: 'fast' as AiTier, temperature: 0, reasoning: TANLOV_FIKR, maxOutputTokens: 3000, jsonSchema: TANLOV_SXEMA },
+        { system: TANLOV_TIZIM + ' Resurs va koeffitsient amaliyoti — faol ish qatorlaridagi kuzatuv. Texnik moslik, koeffitsient sharti, sarf yoki narx uchun normativ asos talab qilinadi.', text: `<MALUMOT>\n${JSON.stringify(malumot)}\n</MALUMOT>`, tier: 'fast' as AiTier, temperature: 0, reasoning: TANLOV_FIKR, maxOutputTokens: 3000, jsonSchema: TANLOV_SXEMA },
         ['tanlovlar', 'choices']);
-      const tanlovlar = tanlovlarniTekshir(obj, sorovlar);
+      const modelTanlovlari = new Map(tanlovlarniTekshir(obj, sorovlar).map(t => [t.id, t]));
+      const tanlovlar = barchasi.map(s => aniq.get(s.id) ?? modelTanlovlari.get(s.id)!);
+      record(tanlovlar.length, tanlovlar.filter(t => t.ishId != null).length, obj === null);
       const xom = tanlovlar.every(x => !x.ishId) ? r.text.slice(0, 2000) : undefined;
-      return Response.json({ ok: true, tanlovlar, tajriba, model: r.model, ...(xom ? { xom } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
+      return Response.json({ ok: true, tanlovlar, tajriba, resurs_amaliyoti: dalillar, model: r.model, ...(xom ? { xom } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
     }
     if (so.amal === 'narx_tanla') {
       const sorovlar = narxSorovlariniTayyorla(so.sorovlar);
@@ -343,7 +386,11 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
         ...(oxirgi ? ["DIQQAT: bu oxirgi aylanish — \"oqish\": [] qaytaring va bor ma'lumot bilan javob bering."] : []),
       ].join('\n\n');
       const chaqir = (req: AiRequest) => aiHisobli(ctx.env, sess.foydalanuvchi_id as number, kompaniyaId, 'smeta_ai', `${sahifa}_yordam`, req);
-      const [xotira, men] = await Promise.all([xotiraOqi(ctx.env, sess.foydalanuvchi_id as number, kompaniyaId), rpcData(ctx.env, 't2_men_v1', { p_actor_id: sess.foydalanuvchi_id }).catch(() => null)]);
+      const deadline = AbortSignal.timeout(PROMPT_CONTEXT_TIMEOUT_MS);
+      const [xotira, men] = await Promise.all([
+        xotiraOqi(ctx.env, sess.foydalanuvchi_id, kompaniyaId, false, deadline),
+        rpcData(ctx.env, 't2_men_v1', { p_actor_id: sess.foydalanuvchi_id }, deadline).catch(() => null),
+      ]);
       /* KIM sessiyadan (t2_men_v1, aktor = sessiya): model «kim so'rayapti» deb so'ramaydi va matndagi da'voga ishonmaydi. */
       const kim = men?.ok ? kimPromptBloki(kimMendan(men.data as never, kompaniyaId, { sahifa })) : '';
       const { r, obj, ogohlantirish } = await ishonchliChaqir(chaqir,

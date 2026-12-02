@@ -107,6 +107,25 @@ describe('ishqalanish sensori', () => {
     const o = yozMock.mock.calls.map((c) => (c[0] as { yuk: { qatorlar: Array<{ o: number }> } }).yuk.qatorlar[0].o);
     expect(o).toEqual([1, 0]);
   });
+  it('keeps failed batches and late matching diagnostics with the original company', async () => {
+    yozMock.mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true });
+    friksiyaKontekst(5);
+    const old = friksiyaBoshla('smeta-studio', 'suhbat-qidiruv', Date.now, 5);
+    expect(await friksiyaYubor()).toBe(false);
+
+    friksiyaKontekst(6);
+    const next = friksiyaBoshla('smeta-studio', 'suhbat-qidiruv', Date.now, 6);
+    old.xato('NO_COMPATIBLE_MATCH');
+    old.tashlandi();
+    next.tugadi();
+    await friksiyaYubor(6);
+    await friksiyaYubor(5);
+
+    const [original, retry, newer, previous] = yozMock.mock.calls.map(([p]) => p);
+    expect(retry).toEqual(original);
+    expect(newer).toMatchObject({ kompaniyaId: 6, yuk: { qatorlar: [{ h: 'boshlandi' }, { h: 'tugadi' }] } });
+    expect(previous).toMatchObject({ kompaniyaId: 5, yuk: { qatorlar: [{ h: 'xato', k: 'NO_COMPATIBLE_MATCH', o: 1 }, { h: 'tashlandi' }] } });
+  });
   it('nol_qidiruv so‘zi maxfiy ma’lumotsiz normallashadi; 5+ raqam, e-pochta, juda qisqa so‘z tashlanadi', () => {
     expect(qidiruvSozi('  Gipsokarton <b> ')).toBe('gipsokarton <b>'.replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim());
     expect(qidiruvSozi('INN 123456789')).toBeNull();

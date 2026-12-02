@@ -16,6 +16,7 @@ import { estimateRowIntent } from '../_shared/jarvis/estimate-row';
 import { approvalsIntent } from '../_shared/jarvis/approvals';
 import { documentIntent } from '../_shared/jarvis/documents';
 import { verifiedPriceCandidates } from '../_shared/jarvis/prices';
+import { kasbQuvur } from '../_shared/jarvis/chat';
 import { buildCatalogSearch } from '../../src/lib/narx-katalog/catalog-search';
 import type { PriceRow } from '../../src/lib/narx-katalog/price-shards';
 import { onRequestPost } from './ai-savol';
@@ -130,6 +131,7 @@ it.each([
   expect(body.javob).not.toMatch(/111\s*111|222\s*222|999\s*999|М2000/);
   expect(JSON.parse(String(called('t2_agent_qidiruv_v1')[0][1]?.body))).toMatchObject({ p_actor_id: 7, p_kompaniya_id: 17,
     p_obyekt_id: 34, p_obyekt_sozlar: [], p_resurs_sozlar: expect.arrayContaining(['БЕТОН', 'М200']) });
+  expect(called('t2_smeta_xotira_v1')).toHaveLength(0);
   expect(bucket.get).not.toHaveBeenCalled();
   expect(ai).not.toHaveBeenCalled();
 });
@@ -562,10 +564,40 @@ it('model taklifi eski chatdan yozilmaydi, chaqiruv hisobli', async () => {
   });
   const r = await run('Narxlar haqida tushuntir', 17, { mode: 'interactive' }, { AI: { run: worker }, OPENROUTER_API_KEY: 'synthetic' });
   expect(await r.json()).toMatchObject({ ok: true, provider: 'openrouter', harakatlar: [], requires_approval: false });
+  expect(called('t2_smeta_xotira_v1')).toHaveLength(1);
+  expect(called('t2_agent_uslub_v1')).toHaveLength(1);
   expect(ai.mock.calls[0].slice(1, 5)).toEqual([7, 17, 'company_access', 'kasb_savol']);
   expect(called('t2_agent_harakat_taklif_v1')).toHaveLength(0);
   expect(called('t2_agent_jurnal_yoz_v1')).toHaveLength(0);
   expect(worker).not.toHaveBeenCalled();
+});
+it('answers when optional database context and a catalogue candidate stall together', async () => {
+  const original = rpc.getMockImplementation()!;
+  const signals: AbortSignal[] = [];
+  const sources = ['t2_agent_uslub_v1', 't2_smeta_xotira_v1', 't2_agent_bilim_v1', 't2_agent_qidiruv_v1'];
+  const get = vi.fn(() => new Promise<never>(() => undefined));
+  rpc.mockImplementation(async (url, init) => {
+    if (sources.some(name => url.endsWith('/' + name))) {
+      const signal = init?.signal;
+      if (!signal) throw new Error('Optional input is missing its deadline');
+      signals.push(signal);
+      return new Promise<Response>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+    }
+    return original(url, init);
+  });
+  ai.mockResolvedValue({ text: '{"javob":"Hisob tushuntirildi","harakatlar":[]}', provider: 'openrouter', model: 'test' });
+  try {
+    const r = await kasbQuvur({ SUPABASE_URL: 'https://unit.supabase.co', SUPABASE_KEY: 'test', R2_CANONICAL: { get } as unknown as R2Bucket },
+      7, 17, { savol: 'Beton M200 xususiyatlarini tushuntir', katalog: [{ id: 50, revision: 'a'.repeat(16) }] }, () => undefined, 'read-only');
+    expect(r.body).toMatchObject({ ok: true, provider: 'openrouter', javob: 'Hisob tushuntirildi' });
+    expect(signals).toHaveLength(sources.length);
+    expect(signals.every(signal => signal === signals[0])).toBe(true);
+    expect(signals[0].aborted).toBe(true);
+    expect(get).toHaveBeenCalledExactlyOnceWith('narx-katalog/CURRENT.json');
+    expect(ai.mock.calls[0][5].text).toContain('tizim-faktlari');
+    expect(ai.mock.calls[0][5].text).not.toMatch(/narx-indeksi|aniq-qidiruv/);
+    expect(called('t2_agent_uslub_yangila_v1')).toHaveLength(0);
+  } finally { rpc.mockImplementation(original); }
 });
 it('limit ishlamasa legacy 402 kontrakti saqlanadi', async () => {
   ai.mockRejectedValue(new ByudjetXatosi('BYUDJET_YOQ', 'AI uchun oylik limit belgilanmagan'));
@@ -596,6 +628,37 @@ it('rejects a Workers request above its daily limit without calling the model', 
   expect(await response.json()).toMatchObject({ ok: false, code: 'KUNLIK_FOYDALANUVCHI' });
   expect(worker).not.toHaveBeenCalled();
   expect(ai).not.toHaveBeenCalled();
+});
+it('stops an expired Workers request before it can start a billed model call', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  const binding = vi.fn();
+  const background: Promise<unknown>[] = [];
+  let start: ((signal: AbortSignal) => void) | undefined;
+  let release: (() => void) | undefined;
+  const enteredQuota = new Promise<AbortSignal>(resolve => { start = resolve; });
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (!url.includes('/t2_agent_sarf?')) return rpc(url, init);
+    if (!init?.signal) throw new Error('Quota read must use the preflight deadline');
+    start?.(init.signal);
+    await new Promise<void>(resolve => { release ??= resolve; init.signal!.addEventListener('abort', () => resolve(), { once: true }); });
+    return new Response('[]', { headers: { 'Content-Range': '*/0' } });
+  });
+  const answer = kasbQuvur({ SUPABASE_URL: 'https://unit.supabase.co', SUPABASE_KEY: 'test', AI: { run: binding } },
+    7, 17, { savol: 'Beton M200 xususiyatlarini tushuntir' }, () => undefined, 'read-only', undefined, p => background.push(p));
+  const timedOut = expect(answer).rejects.toMatchObject({ code: 'timeout' });
+  try {
+    const signal = await enteredQuota;
+    await vi.advanceTimersByTimeAsync(45_000);
+    await timedOut;
+    expect(signal.aborted).toBe(true);
+    expect(background).toHaveLength(1);
+    await Promise.all(background);
+    expect(binding).not.toHaveBeenCalled();
+    expect(called('t2_agent_sarf_yoz_v1')).toHaveLength(0);
+  } finally {
+    release?.();
+    vi.useRealTimers();
+  }
 });
 it('sessiyasiz help ham yopiq', async () => {
   auth.mockResolvedValue(null);
@@ -706,4 +769,35 @@ it('an ambiguous month is clarified and write or amount intents do not enter the
   expect(called('t2_akt_reestr_obyekt_v1')).toHaveLength(0);
   expect(f2RegisterIntent('F2 № S-2 ni tasdiqla')).toBeNull();
   expect(f2RegisterIntent('F2 reestri summasi qancha')).toBeNull();
+});
+
+it('answers usage without waiting for the telemetry write', async () => {
+  const original = rpc.getMockImplementation()!;
+  const background: Promise<unknown>[] = [];
+  let release!: (r: Response) => void;
+  men = () => Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: 17, permissions: ['smeta.read'] }] });
+  rpc.mockImplementation(async (url, init) => {
+    if (url.endsWith('/t2_ai_telemetriya_yoz_v1')) return new Promise<Response>(resolve => { release = resolve; });
+    if (url.endsWith('/t2_studio_resurs_tajriba_v1')) return Response.json({ ok: true, normalar: {
+      'E6-1-1-1': { kompaniya_ishlari: 3 }, 'E6-1-1-2': { kompaniya_ishlari: 7 },
+    } });
+    return original(url, init);
+  });
+  try {
+    const result = await onRequestPost({
+      request: new Request('https://unit.test/api/ai-savol', { method: 'POST', body: JSON.stringify({ savol: 'E06-01-001-1 va E06-01-001-2 necha marta ishlatilgan?', kompaniya_id: 17 }) }),
+      env: { SESSIYA_KALIT: 'test', SUPABASE_URL: 'https://unit.supabase.co', SUPABASE_KEY: 'test' },
+      waitUntil: (p: Promise<unknown>) => background.push(p),
+    } as never);
+    expect(await result.json()).toMatchObject({ provider: 'local', javob: expect.stringMatching(/kompaniya: 3[\s\S]+kompaniya: 7/) });
+    expect(called('t2_studio_resurs_tajriba_v1')).toHaveLength(1);
+    expect(called('t2_agent_uslub_v1')).toHaveLength(0);
+    expect(called('t2_smeta_xotira_v1')).toHaveLength(0);
+    expect(background).toHaveLength(1);
+    expect(ai).not.toHaveBeenCalled();
+  } finally {
+    release?.(Response.json({ ok: true }));
+    await Promise.all(background);
+    rpc.mockImplementation(original);
+  }
 });

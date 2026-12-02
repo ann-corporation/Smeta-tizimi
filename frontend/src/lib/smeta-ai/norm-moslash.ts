@@ -14,12 +14,12 @@
  * Nothing here chooses silently between different readings: the choice is a candidate + confidence the user can overrule.
  */
 import type { NormWork } from '../catalog-extraction/norm-catalog';
-import { MatnIndeks, ildizlar } from './matn-qidiruv';
+import { MatnIndeks, ildizlar, type Hujjat as QidiruvHujjati } from './matn-qidiruv';
 import { uzRuAlias } from './norm-lugat';
 import { kodKalit } from './resurs-kalit';
 import { qisqartmaOch, sinonimlar } from './norm-sinonim';
 import { xotiraBall, type Xotira } from './norm-xotira';
-import { tajribaOl, type TajribaIndeks, type TajribaNomzod } from './tajriba-qidir';
+import type { TajribaIndeks, TajribaNomzod } from './tajriba-qidir';
 
 export type NormManba = {
   allWorks(): NormWork[];
@@ -100,7 +100,7 @@ export function birlikAsoslari(text: string | null | undefined): Set<Asos> {
   return out;
 }
 /** true = same base; false = known and different; null = unknown on either side. */
-export function birlikMosmi(smeta: Set<Asos>, norma: Set<Asos>): boolean | null {
+export function birlikMosmi(smeta: ReadonlySet<Asos>, norma: ReadonlySet<Asos>): boolean | null {
   if (!smeta.size || !norma.size) return null;
   for (const a of smeta) if (norma.has(a)) return true;
   // м and км are one dimension but different bases: never silently the same measure.
@@ -109,6 +109,8 @@ export function birlikMosmi(smeta: Set<Asos>, norma: Set<Asos>): boolean | null 
 
 // ---------------------------------------------------------------- numbers
 const sonlar = (s: string): string[] => [...new Set((s.toLowerCase().replace(/(\d),(\d)/g, '$1.$2').match(/\d+(?:\.\d+)?/g) ?? []).map(x => String(Number(x))))];
+const taqqoslashMatni = (s: string): string => s.toLowerCase().replace(/ё/g, 'е').replace(/(\d),(\d)/g, '$1.$2')
+  .replace(/[^\p{L}\p{N}.]+/gu, ' ').replace(/(?<!\d)\.|\.(?!\d)/g, ' ').replace(/\s+/g, ' ').trim();
 
 // ---------------------------------------------------------------- collections
 const MAXSUS = new Set(['E29', 'E30', 'E31', 'E35', 'E37', 'E42', 'E43', 'E44', 'E45', 'E46', 'E47', 'E48']);
@@ -121,12 +123,12 @@ export const OGIRLIK = { bm: 0.15, mos: 0.45, birlik: 0.12, sonYes: 0.08, sonNo:
   bolim: 0.08, maxsus: 0.22, tamir: 0.18, qoshni: 0.07, prec: 0.10, bigram: 0.26, tabRef: 0.30, xotira: 0.10, tajriba: 0.30 };
 export type Ogirlik = typeof OGIRLIK;
 
-type Hujjat = { w: NormWork; coll: string; kodK: string; jadvalK: string; birlik: Set<Asos>; sonlar: string[]; boshi: string | null; stems: Set<string>; bigrams: Set<string> };
+type Hujjat = { w: NormWork; coll: string; kodK: string; jadvalK: string; birlik: ReadonlySet<Asos>; sonlar: string[]; boshi: string | null; stems: Set<string>; bigrams: Set<string> };
 const bigramlar = (stems: string[]) => { const s = new Set<string>(); for (let i = 0; i + 1 < stems.length; i++) s.add(stems[i] + ' ' + stems[i + 1]); return s; };
 type Hit = { d: Hujjat; z: number; mos: number; sabab: string[]; birlik: boolean | null };
 /** Everything about one query that does not depend on the weights (retrieval is the slow part: done once). */
 export type Kontekst = { smeta: Set<Asos>; tamir: boolean; hint: Set<string>; qSon: string[]; qBosh: string | null; qoshni: Map<string, number>;
-  qStems: Set<string>; qBigrams: Set<string>; hits: Array<{ id: number; ball: number; mos: number }>;
+  qStems: Set<string>; qBigrams: Set<string>; hits: Array<{ id: number; ball: number; mos: number }>; qMatn: string;
   /** Tables the line itself points to («К НОРМЕ 11-01-011-01»): canonical «Е11-1-11». */ tabRefs: Set<string>;
   /** Company memory score per canonical code. */ xotira: Map<string, number>; iboralar: string[];
   /** Experience-index candidates per canonical code (exemplars of approved smetas). */ tajriba?: Map<string, TajribaNomzod> };
@@ -144,18 +146,26 @@ export class NormMoslash {
     this.m = m; this.og = og;
     const works = m.allWorks();
     // Uzbek-named works are searchable by the Russian words of their glossary hits (their own name is never changed).
-    const matnlar = works.map(w => { const nom = w.name ?? ''; const a = uzRuAlias(nom); return a ? `${nom} ${a}` : nom; });
+    const qidiruv = new Array<QidiruvHujjati>(works.length);
+    const birliklar = new Map<string | null, Set<Asos>>();
     this.docs = works.map((w, i) => {
-      const st = ildizlar(matnlar[i]);
+      const nom = w.name ?? '';
+      const alias = uzRuAlias(nom);
+      const matn = alias ? `${nom} ${alias}` : nom;
+      const st = ildizlar(matn);
+      qidiruv[i] = { id: i, matn, ildizlar: st, kontekst: m.tableLabel(w.id) };
+      const measure = workMeasure(w);
+      let birlik = birliklar.get(measure);
+      if (!birlik) { birlik = birlikAsoslari(measure); birliklar.set(measure, birlik); }
       const kodK = kodKalit(w.code) ?? '';
-      return { w, coll: collKey(w.collection), kodK, jadvalK: kodK.split('-').slice(0, 3).join('-'), birlik: birlikAsoslari(workMeasure(w)), sonlar: sonlar(w.name ?? ''), boshi: st[0] ?? null,
+      return { w, coll: collKey(w.collection), kodK, jadvalK: kodK.split('-').slice(0, 3).join('-'), birlik, sonlar: sonlar(nom), boshi: st[0] ?? null,
         stems: new Set(st), bigrams: bigramlar(st) };
     });
     this.docs.forEach((d, i) => {
       const l = this.jadvalIdx.get(d.jadvalK) ?? []; l.push(i); this.jadvalIdx.set(d.jadvalK, l);
       const c = this.kodIdx.get(d.kodK) ?? []; c.push(i); this.kodIdx.set(d.kodK, c);
     });
-    this.idx = new MatnIndeks(works.map((w, i) => ({ id: i, matn: matnlar[i], kontekst: m.tableLabel(w.id) })));
+    this.idx = new MatnIndeks(qidiruv);
     if (m.collectionTitle) {
       const codes = [...new Set(this.docs.map(d => d.coll).filter(Boolean))];
       this.collCodes = codes;
@@ -176,7 +186,7 @@ export class NormMoslash {
   }
 
   /** Retrieval half: independent of the weights, so it is computed once per line and reused. */
-  kontekst(q: IshSorovi): Kontekst {
+  kontekst(q: IshSorovi, allowed?: (work: NormWork, collection: string) => boolean): Kontekst {
     // "#…" starts the estimator's own comment ("… #ДОРАБОТКА ВРУЧНУЮ …"): the norm wording is before it.
     const asosiy = q.nom.split('#')[0].trim() || q.nom;
     const tozaNom = asosiy.replace(/\[[^\]]*\]|\/[^/]*\//g, m2 => ` ${m2.slice(1, -1)} `);
@@ -185,36 +195,46 @@ export class NormMoslash {
     const qst = ildizlar(asosiy);
     // Abbreviations opened («ж/б» -> железобетонный) and everyday words translated («рытье» -> разработка): extra PHRASINGS, the line stays as written.
     const qisqa = qisqartmaOch(tozaNom), sin = sinonimlar(qisqa);
-    const iboralar = [...new Set([asosiy, tozaNom, qisqa, sin ? `${qisqa} ${sin}` : '', ...(q.qoshimcha ?? [])])].filter(Boolean);
+    const asl = q.tavsif?.split('#')[0].trim() ?? '';
+    const aslAlias = uzRuAlias(asl);
+    const iboralar = [...new Set([asosiy, tozaNom, qisqa, sin ? `${qisqa} ${sin}` : '', ...(q.qoshimcha ?? []), asl, aslAlias])].filter(Boolean);
     // The line may name its own table («ДОБАВЛЯТЬ К НОРМЕ 11-01-011-01»): the answer is a variant of that table.
     const tabRefs = new Set<string>();
     for (const m of asosiy.matchAll(/(?<![\d.-])(\d{1,2})-(\d{1,2})-(\d{1,3})(?:-\d{1,2})?(?![\d-])/g)) {
       for (const harf of ['Е', 'Ц']) { const key = `${harf}${Number(m[1])}-${Number(m[2])}-${Number(m[3])}`; if (this.jadvalIdx.has(key)) tabRefs.add(key); }
     }
     const xotira = xotiraBall(q.xotira, asosiy);
-    const hits = this.idx.qidir(iboralar, 200);
+    const smeta = birlikAsoslari(q.birlik);
+    const eligible = (i: number) => {
+      const d = this.docs[i];
+      return birlikMosmi(smeta, d.birlik) !== false && (!allowed || allowed(d.w, d.coll));
+    };
+    const hits = this.idx.qidir(iboralar, 200, eligible);
     const mavjud = new Set(hits.map(h => h.id));
     const top = hits[0]?.ball ?? 1;
-    const qosh = (i: number, ball: number) => { if (!mavjud.has(i)) { mavjud.add(i); hits.push({ id: i, ball, mos: 0.5 }); } };
+    const qosh = (i: number, ball: number) => { if (!mavjud.has(i) && eligible(i)) { mavjud.add(i); hits.push({ id: i, ball, mos: 0.5 }); } };
     for (const key of tabRefs) for (const i of this.jadvalIdx.get(key) ?? []) qosh(i, top * 0.6);
     for (const [kod, s] of xotira) if (s >= 0.5) for (const i of this.kodIdx.get(kod) ?? []) qosh(i, top * 0.7);
     // Exemplar kNN: codes the estimators actually used for similar wordings join the candidates BEFORE the re-rank.
-    const tj = (q.tajriba === undefined ? tajribaOl() : q.tajriba)?.qidir({ nom: asosiy, birlik: q.birlik, bolim: q.bolim, qoshni: q.qoshni }, 8);
+    const tj = q.tajriba?.qidir({ nom: asosiy, birlik: q.birlik, bolim: q.bolim, qoshni: q.qoshni }, 8);
     const tajriba = new Map<string, TajribaNomzod>((tj ?? []).map(x => [x.kod, x]));
     for (const [kod, x] of tajriba) if (x.ball >= 0.4) for (const i of this.kodIdx.get(kod) ?? []) qosh(i, top * 0.7);
-    return { smeta: birlikAsoslari(q.birlik), tamir: TAMIR_SOZ.test(`${asosiy} ${(q.bolim ?? []).join(' ')} ${q.tavsif ?? ''}`),
+    return { smeta, tamir: TAMIR_SOZ.test(`${asosiy} ${(q.bolim ?? []).join(' ')} ${q.tavsif ?? ''}`),
       hint: this.bolimToplamlari(q), qSon: sonlar(`${asosiy} ${q.sonlarMatn ?? ''}`), qBosh: qst[0] ?? null, qoshni, qStems: new Set(qst), qBigrams: bigramlar(qst),
-      hits, tabRefs, xotira, iboralar, tajriba };
+      hits, tabRefs, xotira, iboralar, tajriba, qMatn: taqqoslashMatni(asosiy) };
   }
 
   /**
    * Second retrieval restricted to the collections the section already uses (confirmed / auto-selected neighbours + the heading):
    * a work from the right sbornik that the global top-200 missed is added. Cheap: runs only when such collections exist.
    */
-  kengaytir(k: Kontekst, toplamlar: Iterable<string>): Kontekst {
+  kengaytir(k: Kontekst, toplamlar: Iterable<string>, allowed?: (work: NormWork, collection: string) => boolean): Kontekst {
     const set = new Set([...toplamlar].map(collKey).filter(Boolean));
     if (!set.size) return k;
-    const extra = this.idx.qidir(k.iboralar, 80, i => set.has(this.docs[i].coll));
+    const extra = this.idx.qidir(k.iboralar, 80, i => {
+      const d = this.docs[i];
+      return set.has(d.coll) && birlikMosmi(k.smeta, d.birlik) !== false && (!allowed || allowed(d.w, d.coll));
+    });
     if (!extra.length) return k;
     const mavjud = new Set(k.hits.map(h => h.id));
     const top = k.hits[0]?.ball ?? extra[0].ball;
@@ -228,6 +248,14 @@ export class NormMoslash {
     if (!k.hits.length) return [];
     const top = k.hits[0].ball || 1;
     const qoshniJami = [...k.qoshni.values()].reduce((a, b) => a + b, 0);
+    const aniq = new Set<number>();
+    if ((k.tajriba?.size || k.xotira.size) && k.qStems.size >= 4) {
+      const ibora = ` ${k.qMatn} `;
+      for (const h of k.hits) {
+        const d = this.docs[h.id];
+        if (birlikMosmi(k.smeta, d.birlik) === true && ` ${taqqoslashMatni(d.w.name ?? '')} `.includes(ibora)) aniq.add(h.id);
+      }
+    }
     const out: Hit[] = [];
     for (const h of k.hits) {
       const d = this.docs[h.id];
@@ -251,8 +279,11 @@ export class NormMoslash {
       if (k.hint.has(d.coll)) { z += og.bolim; sabab.push("bo'lim mos"); }
       if (qoshniJami) { const s = (k.qoshni.get(d.coll) ?? 0) / qoshniJami; if (s > 0) { z += og.qoshni * Math.min(1, 0.5 + s); sabab.push("qo'shni qatorlar mos"); } }
       if (k.tabRefs.has(d.jadvalK)) { z += og.tabRef; sabab.push('jadval shifri qatorda'); }
-      const xb = k.xotira.get(d.kodK); if (xb) { z += og.xotira * xb; sabab.push('kompaniya tajribasi'); }
-      const tb = k.tajriba?.get(d.kodK); if (tb) { z += og.tajriba * tb.ball; sabab.push(tb.sabab); }
+      // Repeated historical work can resolve ambiguity, but should not override a full catalogue phrase.
+      if (!aniq.size || aniq.has(h.id)) {
+        const xb = k.xotira.get(d.kodK); if (xb) { z += og.xotira * xb; sabab.push('kompaniya tajribasi'); }
+        const tb = k.tajriba?.get(d.kodK); if (tb) { z += og.tajriba * tb.ball; sabab.push(tb.sabab); }
+      }
       if (MAXSUS.has(d.coll) && !k.hint.has(d.coll)) z -= og.maxsus;
       if (TAMIR(d.coll) && !k.tamir) z -= og.tamir;
       out.push({ d, z, mos: h.mos, sabab, birlik: bm });

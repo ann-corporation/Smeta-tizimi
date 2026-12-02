@@ -46,10 +46,10 @@ export function ildizlar(matn: string): string[] {
   return out;
 }
 
-export type Hujjat = { id: number; matn: string; /** Optional weaker context (table/collection title). */ kontekst?: string | null };
+export type Hujjat = { id: number; matn: string; ildizlar?: readonly string[]; /** Optional weaker context (table/collection title). */ kontekst?: string | null };
 export type Topilma = { id: number; ball: number; mos: number };
 
-/** In-memory BM25 index; built once per catalogue (≈50k docs → well under a second). */
+/** In-memory BM25 index; built once per catalogue. */
 export class MatnIndeks {
   private post = new Map<string, Array<[number, number]>>();
   private len: Float32Array;
@@ -60,14 +60,19 @@ export class MatnIndeks {
     this.soni = docs.length;
     this.len = new Float32Array(docs.length);
     this.bosh = new Array(docs.length).fill(null);
+    const contextStems = new Map<string, string[]>();
     let total = 0;
     docs.forEach((d, i) => {
       const tf = new Map<string, number>();
-      const asosiy = ildizlar(d.matn);
+      const asosiy = d.ildizlar ?? ildizlar(d.matn);
       this.bosh[i] = asosiy[0] ?? null;
       for (const st of asosiy) tf.set(st, (tf.get(st) ?? 0) + 1);
       // Context words count half: they say what KIND of work/material, not which variant.
-      if (d.kontekst) for (const st of ildizlar(d.kontekst)) tf.set(st, (tf.get(st) ?? 0) + 0.5);
+      if (d.kontekst) {
+        let context = contextStems.get(d.kontekst);
+        if (!context) { context = ildizlar(d.kontekst); contextStems.set(d.kontekst, context); }
+        for (const st of context) tf.set(st, (tf.get(st) ?? 0) + 0.5);
+      }
       let l = 0;
       for (const [st, n] of tf) { l += n; const p = this.post.get(st); if (p) p.push([i, n]); else this.post.set(st, [[i, n]]); }
       this.len[i] = l; total += l;

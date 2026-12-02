@@ -7,6 +7,13 @@
  * qo'llangani (faqat kod, son va koeffitsient matni — narx, kompaniya, obyekt nomi chiqmaydi; baza: t2_norma_tajriba_v1).
  */
 export type NormaTajriba = { smeta_soni: number; obyekt_soni: number; kompaniya_soni: number; studio_soni: number; koeflar: Array<{ koef: string; soni: number }> };
+export type ResursAmaliyoti = {
+  kompaniya_ishlari: number;
+  kompaniya_obyektlari?: number;
+  tizim_ishlari: number | null;
+  koeflar?: Array<{ koef: string; kompaniya: number; tizim: number | null }>;
+  resurslar: Array<{ kod: string; kompaniya: number; tizim: number | null }>;
+};
 export type XotiraDarajalari = { tizim: Array<{ kalit: string; mazmun: string }>; kompaniya: Array<{ kalit: string; mazmun: string }>; foydalanuvchi: Array<{ kalit: string; mazmun: string }> };
 
 /** Same key as SQL t2_norma_kalit: Cyrillic/Latin letters unified, the base code only, Е310/Е311 = С310/С311. */
@@ -14,6 +21,12 @@ export function normaKalit(kod: string | null | undefined): string | null {
   const t = (kod ?? '').toUpperCase().replace(/[ЕСАОРХКТМН]/g, ch => 'ECAOPXKTMH'['ЕСАОРХКТМН'.indexOf(ch)]);
   const b = /^[A-Z]+[0-9]+(?:-[0-9]+)+/.exec(t)?.[0] ?? null;
   return b && /^E31[01]-/.test(b) ? 'C' + b.slice(1) : b;
+}
+
+/** Comparison key returned by t2_studio_resurs_tajriba_v1. Original norm codes remain display values. */
+export function normaAmaliyotKalit(kod: string | null | undefined): string | null {
+  const key = normaKalit(kod?.trim().replace(/[–—−]/g, '-'));
+  return key?.replace(/(^[A-Z]+|-)0+(?=\d)/g, '$1').replace(/^E(31[01])-/, 'C$1-') ?? null;
 }
 
 /** One line for the model and the UI: how often estimators used the norm and with which coefficient. */
