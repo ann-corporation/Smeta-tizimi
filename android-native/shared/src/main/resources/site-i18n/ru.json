@@ -4511,6 +4511,7 @@
 "Javob olinmadi. Qayta urining — takror xavfsiz (bir xil amal ID).":"Ответ не получен. Повторите — повтор безопасен (тот же ID операции).",
 "Javob olinmadi. Shu amal IDsi bilan qayta urinishingiz mumkin.":"Ответ не получен. Можно повторить с тем же ID операции.",
 "Javob olinmadi; ayni urinishni xavfsiz qayta yuborish mumkin.":"Ответ не получен; ту же попытку можно безопасно повторить.",
+"Javob qisqartirildi. So‘rovni toraytiring.":"Ответ сокращён. Уточните запрос.",
 "Javob shu ma’lumot toifasiga tayangan":"Ответ опирается на эту категорию данных",
 "Javob tasdiqlanmaguncha shu yozuv saqlanadi. Qayta yuborish ikkinchi harakat yaratmaydi.":"До подтверждения результата запись сохраняется. Повторная отправка не создаёт второго движения.",
 "Javob tili":"Язык ответа",

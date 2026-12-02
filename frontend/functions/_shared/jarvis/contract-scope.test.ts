@@ -7,7 +7,7 @@ const scope: JarvisObjectScope = { actor: 701, company: 702, question: '8-lot bo
 const source = () => ({ shartnomalar: [{ id: 730, raqam: 'C-41', nom: '8-lot Sinov', obyektlar: [711, 712] }],
   obyektlar: [{ id: 711, nom: 'Sinov A' }, { id: 712, nom: 'Sinov B' }] });
 const reply = (data: Record<string, unknown>) => ({ ok: true, status: 200, data });
-it.each(['8-lot bo‘yicha F-2 holati', 'lot 8 F2 holati', '8–лот ҳолати', 'Статус КС-2 по лот №8'])('recognizes a source-bound lot: %s', q => {
+it.each(['8-lot bo‘yicha F-2 holati', 'lot 8 F2 holati', '2026-05 lot 8', '8–лот ҳолати', 'Статус КС-2 по лот №8'])('recognizes a source-bound lot: %s', q => {
   expect(contractAlias(q)).toEqual({ kind: 'lot', value: '8' });
 });
 it.each(['shartnoma №C-41', 'шартнома C-41', 'договор C-41', '№C-41'])('recognizes contract number: %s', q => {

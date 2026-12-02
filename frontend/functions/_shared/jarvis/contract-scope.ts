@@ -3,7 +3,7 @@ import type { JarvisObjectScope, JarvisReadRpc } from './object-scope';
 
 type Alias = { kind: 'lot' | 'contract' | 'ambiguous'; value: string };
 const normalized = (s: string) => s.toLowerCase().replace(/[‐‑–—]/g, '-');
-const pattern = /(?:^|[^\p{L}\p{N}])(?:(\d+)\s*-?\s*(?:lot|лот)(?!\p{L})|(?:lot|лот)\s*(?:№|#)?\s*(\d+)(?![\p{L}\p{N}])|(?:shartnoma|шартнома|договор)\s*(?:№|#)?\s*([\p{L}\p{N}][\p{L}\p{N}./-]{0,59}))/gu;
+const pattern = /(?:^|[^\p{L}\p{N}])(?:(?<!\d-)(\d+)\s*-?\s*(?:lot|лот)(?!\p{L})|(?:lot|лот)\s*(?:№|#)?\s*(\d+)(?![\p{L}\p{N}])|(?:shartnoma|шартнома|договор)\s*(?:№|#)?\s*([\p{L}\p{N}][\p{L}\p{N}./-]{0,59}))/gu;
 function aliases(s: string): Alias[] {
   return Array.from(normalized(s).matchAll(pattern), m => ({ kind: m[1] || m[2] ? 'lot' : 'contract',
     value: (m[1] || m[2] || m[3]).replace(/\.$/, '') }));

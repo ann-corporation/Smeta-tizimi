@@ -1,4 +1,4 @@
-import { createStore, get, update } from 'idb-keyval';
+import { createStore, get, promisifyRequest, update } from 'idb-keyval';
 import { shifrla, shifrOch } from '../../ombor/ombor-idb';
 
 type Turn = { r: 'user' | 'ai'; m: string };
@@ -81,7 +81,33 @@ export async function jarvisOutboxRemove(scope: Scope, operation: string): Promi
 }
 
 /** Completed UI cache has its own namespace, never the durable pending head. */
-type CacheSlot = { revision: string; bytes: Uint8Array };
+type CacheSlot = { revision: string; bytes: Uint8Array; touchedAt?: number };
+const DAY_MS = 86_400_000;
+const TAB_SLOT = /^(?:active|id):([a-f0-9-]{36})$/;
+
+/** One transaction checks freshness and removes old completed tab slots, never pending writes or archives. */
+export async function jarvisCachePrune(scope: Scope, tab: string, now = Date.now()): Promise<void> {
+  const db = storage();
+  if (!db || typeof IDBKeyRange === 'undefined') return;
+  const prefix = `jarvis:cache:v1:${scope.actor}:${scope.company}:`;
+  await db('readwrite', store => {
+    const done = promisifyRequest(store.transaction);
+    const request = store.openCursor(IDBKeyRange.bound(prefix, prefix + '\uffff'));
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      const owner = TAB_SLOT.exec(String(cursor.key).slice(prefix.length))?.[1];
+      const value = cursor.value as CacheSlot | null;
+      if (owner && value?.bytes instanceof Uint8Array) {
+        const touched = value.touchedAt;
+        if (typeof touched !== 'number' || (owner === tab && touched < now - DAY_MS)) cursor.update({ ...value, touchedAt: now });
+        else if (owner !== tab && touched < now - 30 * DAY_MS) cursor.delete();
+      }
+      cursor.continue();
+    };
+    return done;
+  });
+}
 export async function jarvisCacheRead(key: string): Promise<unknown> {
   const db = storage();
   if (!db || !/^jarvis:cache:v1:[0-9]+:[0-9]+:[a-zA-Z0-9:-]+$/.test(key)) throw new Error('JARVIS_CACHE_UNAVAILABLE');
@@ -101,7 +127,7 @@ export async function jarvisCacheUpdate(key: string, change: (previous: unknown)
     let accepted = false;
     await update<CacheSlot | null>(key, current => {
       if (current?.revision !== previous?.revision) return current ?? null;
-      accepted = true; return { revision: crypto.randomUUID(), bytes };
+      accepted = true; return { revision: crypto.randomUUID(), bytes, touchedAt: Date.now() };
     }, db);
     if (accepted) return next;
   }
