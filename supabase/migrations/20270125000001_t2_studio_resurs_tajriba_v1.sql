@@ -1,5 +1,5 @@
 -- Match the same shifr across catalogue and estimate formatting, without rewriting source rows.
-create function public.t2_studio_resurs_kalit_v1(p_kod text)
+create or replace function public.t2_studio_resurs_kalit_v1(p_kod text)
 returns text language sql immutable set search_path = pg_catalog as $$
   select regexp_replace(
     regexp_replace(public.t2_norma_kalit(translate(trim(p_kod), '–—−', '---')), '(^[A-Z]+|-)0+(?=[0-9])', '\1', 'g'),
@@ -9,7 +9,7 @@ $$;
 revoke all on function public.t2_studio_resurs_kalit_v1(text) from public, anon, authenticated;
 grant execute on function public.t2_studio_resurs_kalit_v1(text) to service_role;
 
-create function public.t2_studio_resurs_tajriba_v1(p_actor_id bigint, p_kompaniya_id bigint, p_kodlar text[])
+create or replace function public.t2_studio_resurs_tajriba_v1(p_actor_id bigint, p_kompaniya_id bigint, p_kodlar text[])
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare g jsonb; result jsonb;
 begin

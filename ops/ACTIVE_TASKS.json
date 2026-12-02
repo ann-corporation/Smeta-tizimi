@@ -3,6 +3,30 @@
   "_izoh": "Task ownership only. This is not domain ownership; each active task locks only its owns paths.",
   "tasks": [
     {
+      "id": "STUDIO-USAGE-LEARNING-20261201",
+      "title": "Scoped Studio usage evidence and Jarvis latency",
+      "owner": "codex",
+      "machine": "Anvar",
+      "branch": "codex/studio-usage-learning-20261201",
+      "base_sha": "49eea03e",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/functions/_shared/jarvis/work-usage.ts",
+        "frontend/src/lib/smeta-ai/studio-moslash.worker.ts",
+        "supabase/tests/studio-resurs-tajriba-acceptance.sql",
+        "supabase/migrations/20270125000001_t2_studio_resurs_tajriba_v1.sql",
+        "supabase/migrations/20270125000002_t2_studio_resurs_tajriba_index.sql",
+        "supabase/migrations/20270125000004_t2_studio_ish_amaliyot_qidir_v1.sql"
+      ],
+      "note": "PR #771, shared Jarvis files reconciled with existing main ownership."
+    },
+    {
       "id": "JARVIS-WINDOWS-TRANSCRIPT-20261119",
       "title": "Windows scoped chat and durable transcript retry",
       "owner": "codex",

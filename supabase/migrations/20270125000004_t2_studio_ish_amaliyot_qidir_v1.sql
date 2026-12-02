@@ -1,5 +1,5 @@
 -- Work-name evidence is private to the company and uses only active estimate rows.
-create function public.t2_studio_ish_amaliyot_qidir_v1(p_actor_id bigint, p_kompaniya_id bigint, p_matnlar text[])
+create or replace function public.t2_studio_ish_amaliyot_qidir_v1(p_actor_id bigint, p_kompaniya_id bigint, p_matnlar text[])
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
   g jsonb;

@@ -651,7 +651,7 @@ it('stops an expired Workers request before it can start a billed model call', a
     await vi.advanceTimersByTimeAsync(45_000);
     await timedOut;
     expect(signal.aborted).toBe(true);
-    expect(background).toHaveLength(1);
+    expect(background).toHaveLength(2); // Model accounting and the learning batch.
     await Promise.all(background);
     expect(binding).not.toHaveBeenCalled();
     expect(called('t2_agent_sarf_yoz_v1')).toHaveLength(0);
@@ -793,7 +793,7 @@ it('answers usage without waiting for the telemetry write', async () => {
     expect(called('t2_studio_resurs_tajriba_v1')).toHaveLength(1);
     expect(called('t2_agent_uslub_v1')).toHaveLength(0);
     expect(called('t2_smeta_xotira_v1')).toHaveLength(0);
-    expect(background).toHaveLength(1);
+    expect(background).toHaveLength(2); // Tool telemetry and the learning batch.
     expect(ai).not.toHaveBeenCalled();
   } finally {
     release?.(Response.json({ ok: true }));

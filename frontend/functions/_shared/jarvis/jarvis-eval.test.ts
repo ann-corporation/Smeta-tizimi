@@ -139,7 +139,7 @@ it('returns verified sources on a slow continuation without launching another pa
     expect(body.javob).toContain(evalProjects[0].material);
     expect(body.javob).toContain(evalProjects[1].material);
     expect(boundary.model).toHaveBeenCalledTimes(3);
-    expect(background).toHaveLength(3); // Two tool telemetry writes and the unfinished accounted model call.
+    expect(background).toHaveLength(4); // Two telemetry writes, model accounting and the learning batch.
   } finally {
     release?.();
     await Promise.all(background);
@@ -324,7 +324,7 @@ it.each(['style', 'preview'] as const)('responds while optional %s recording is 
       ? { f2_preview: { token: 'synthetic-preview' } }
       : { javob: 'Sinov javobi', jurnal_id: 99 });
     expect(recording).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal));
-    expect(background).toHaveLength(1);
+    expect(background).toHaveLength(2); // Optional recording and the learning batch.
   } finally {
     release?.(Response.json({ ok: true }));
     await Promise.all(background);

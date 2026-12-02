@@ -65,8 +65,9 @@ try {
   assert.equal((await evidence(8, ['бетонная подготовка'])).code, 'COMPANY_ACCESS_DENIED');
   // PGlite is single-user. Exercise the identical index expression and predicate without its online-build mode.
   const indexSql = migration(index);
-  assert.match(indexSql, /create index concurrently/);
+  assert.match(indexSql, /create index concurrently if not exists/);
   await db.exec(indexSql.replace('index concurrently', 'index'));
+  await db.exec(readFileSync(new URL('./studio-resurs-tajriba-acceptance.sql', import.meta.url), 'utf8'));
   await db.exec('analyze public.t2_qator');
   const read = async (actor, codes) => (await db.query('select public.t2_studio_resurs_tajriba_v1($1,17,$2::text[]) as result', [actor, codes])).rows[0].result;
   const a = await read(7, ['E06-01-001-1', 'Е6–1–1–1', 'E6-1-1-2']);
