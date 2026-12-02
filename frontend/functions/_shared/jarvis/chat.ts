@@ -445,7 +445,8 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number, so: Yu
         }
       } catch { /* Verified evidence remains available when the conclusion fails. */ }
     }
-    const summary = toolSummary(r.text, results.map(item => item.answer.javob));
+    const hasMcp = results.some(item => item.call?.startsWith('smeta__'));
+    const summary = (results.length > 1 || hasMcp) ? toolSummary(r.text, results.map(item => item.answer.javob)) : null;
     const javob = summary ? summary + '\n\n' + text('Dalil', 'Доказательства') + '\n' + evidence
       : continuationFailed ? text('Davomiy tekshiruv yakunlanmadi. Quyida tekshirilgan natijalar.',
         'Дополнительная проверка не завершилась. Ниже проверенные результаты.') + '\n\n' + evidence : evidence;

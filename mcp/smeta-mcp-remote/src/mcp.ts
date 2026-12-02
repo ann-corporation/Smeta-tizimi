@@ -18,6 +18,7 @@ import { sqlOqish, sxema } from '../../smeta-mcp/src/tools/oqish';
 import { toolChaqir } from '../../smeta-mcp/src/tool';
 import { JAVOB_MAX } from './siyosat';
 import { normativUla } from './normativ';
+import { SMETA_MCP_READS } from '../../../frontend/src/lib/jarvis/mcp-contract';
 
 export const VERSIYA = '0.1.0';
 /** So'rov tanasi chegarasi (f2_yarat 5000 qator ≈ 0,5 MB). */
@@ -32,7 +33,8 @@ export function masofaviyServer(mu: Muhit, v: Vakolat, sayt?: string, faqatOqish
     ? `${KORSATMA.replace(/ RPC aktori:.*$/, '')} Aktor — tizim SSO sessiyasi; faqat joriy kompaniya. Faqat o'qish. smeta://qoidalar.` : KORSATMA_MASOFAVIY });
   s.registerResource('qoidalar', 'smeta://qoidalar', { title: 'QURAI domen qoidalari', description: 'NDS siz narx, ustamasiz/ustamali, asl smeta const, F2 narxi = max(smeta, xarid), dry_run/tasdiq.', mimeType: 'text/markdown' },
     async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'text/markdown', text: QOIDALAR }] }));
-  for (const t of (faqatOqish ? OQISH.filter(t => !t.yozadi) : MASOFAVIY_TOOLLAR)) {
+  const jarvisReads = new Set<string>(SMETA_MCP_READS);
+  for (const t of (faqatOqish ? OQISH.filter(t => !t.yozadi && jarvisReads.has(t.nom)) : MASOFAVIY_TOOLLAR)) {
     s.registerTool(t.nom, {
       description: masofaviyTavsif(t),
       inputSchema: masofaviyKirish(t),

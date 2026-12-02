@@ -48,6 +48,15 @@ it('rejects foreign-company and actor-mismatch before accessing the R2 gateway',
   expect((await toolChaqir(normativQidir, same.mu, { obyekt_id: 5, matn: 'synthetic' })).isError).toBe(true);
   expect(readNormativ).not.toHaveBeenCalled();
 });
+it('denies a company member without company.read and clamps older normative limits only', async () => {
+  const { mu } = fixture();
+  normativUla(mu, env, { ...authority, sess: { ...authority.sess, permissionsByCompany: { 17: [] } } });
+  expect((await toolChaqir(normativQidir, mu, { obyekt_id: 5, matn: 'synthetic', limit: 100 })).isError).toBe(true);
+  expect(readNormativ).not.toHaveBeenCalled();
+  normativUla(mu, env, authority);
+  expect((await toolChaqir(normativQidir, mu, { obyekt_id: 5, matn: 'synthetic', limit: 100 })).isError).not.toBe(true);
+  expect(readNormativ).toHaveBeenCalledWith(expect.anything(), 7, 17, expect.objectContaining({ limit: 4 }));
+});
 it.each(['ish', 'resurs'])('preserves the existing %s catalogue path', async tur => {
   const { mu, h } = fixture(); normativUla(mu, env, authority);
   expect((await toolChaqir(normativQidir, mu, { obyekt_id: 5, matn: 'synthetic', tur })).isError).not.toBe(true);
