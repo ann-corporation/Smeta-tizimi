@@ -3,6 +3,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import type { Mijoz } from '../db';
 import { aktSummaServer, farqQur } from '../malumot';
 import { tool } from '../tool';
 import { aktOl, azoTekshir, dryRunT, opS, qisqa, quruq, rpcOk } from './ish-oqimi';
@@ -70,16 +71,34 @@ export const f2Tuzatish = tool({
   },
 });
 
-// ───────────────────────────── 2. f2_podval ─────────────────────────────
+// ───────────────────────────── 2. f2_podval_korish + f2_podval ─────────────────────────────
+
+async function podvalKorishOqish(m: Mijoz, aktId: number, aktor: number) {
+  const akt = await aktOl(m, aktId);
+  if (akt.kompaniya_id != null) await azoTekshir(m, akt.kompaniya_id, aktor);
+  const rows = (await m.query('select akt_id, blok, manba, manba_akt_id, ishora, nk, qatorlar, itogo1, itogo2, itogo3, itogo4, nds_foiz, hujjat_pryamye, hujjat_itogo4, hujjat_nds, hujjat_vsego, masshtab, tekshiruv, versiya, yangilandi from public.t2_akt_podval where akt_id = $1 order by blok', [akt.id])).rows;
+  const paket = (await m.query<{ r: unknown }>('select public.t2_akt_podval_ol_v1($1, $2) as r', [akt.obyekt_id, aktor])).rows[0]?.r ?? null;
+  return { akt_id: akt.id, raqam: akt.raqam, obyekt_id: akt.obyekt_id, bloklar: rows, obyekt_podval_ol: paket };
+}
+
+export const f2PodvalKorish = tool({
+  nom: 'f2_podval_korish',
+  tavsif: 'F-2 aktining O\'Z podval ustamasi (`t2_akt_podval` + `t2_akt_podval_ol_v1`) — faqat o\'qish (READ ONLY). O\'zgartirish uchun — `f2_podval`.',
+  kirish: {
+    akt_id: z.number().int().positive(),
+  },
+  yozadi: false,
+  bajar: async (a, mu) => mu.oqish((m) => podvalKorishOqish(m, a.akt_id, mu.aktorKerak())),
+});
 
 export const f2Podval = tool({
   nom: 'f2_podval',
-  tavsif: 'F-2 aktining O\'Z podval ustamasi (t2_akt_podval_ol_v1 / t2_akt_podval_yoz_v1): '
-    + '`amal:"korish"` — akt podvali holati; `amal:"yoz"` — nk foizlari (`foizlar`: ztr_soc/tr_mat/skl_mat/skl_mk/tr_kab/prochie/tr_ob/zag_ob/strax/risk/nds yoki kirill kalitlar, mavjud/standart ustiga qo\'shiladi); '
+  tavsif: 'F-2 aktining O\'Z podval ustamasini yozish (`t2_akt_podval_yoz_v1`): faqat ko\'rish uchun — `f2_podval_korish` dan foydalaning (`amal:"korish"` eskirgan — `f2_podval_korish` dan foydalaning). '
+    + '`amal:"yoz"` — nk foizlari (`foizlar`: ztr_soc/tr_mat/skl_mat/skl_mk/tr_kab/prochie/tr_ob/zag_ob/strax/risk/nds yoki kirill kalitlar, mavjud/standart ustiga qo\'shiladi); '
     + '`amal:"storno"` — `manba_akt_id` ning import/akt podvalidan ishora-teskari nusxa.',
   kirish: {
     akt_id: z.number().int().positive(),
-    amal: z.enum(['korish', 'yoz', 'storno']).optional().describe('standart: korish'),
+    amal: z.enum(['korish', 'yoz', 'storno']).optional().describe('standart: korish (eskirgan — f2_podval_korish dan foydalaning)'),
     blok: z.string().max(120).optional().describe('standart bo\'sh ("") — aktning o\'z qatorlari; storno uchun manba_akt_id'),
     manba: z.enum(['smeta', 'import', 'storno', 'backfill']).optional().describe('yozishda manba (standart smeta)'),
     manba_akt_id: z.number().int().positive().optional().describe('storno manba akt_id'),
@@ -93,13 +112,7 @@ export const f2Podval = tool({
     const aktor = mu.aktorKerak();
     const amal = a.amal ?? 'korish';
     if (amal === 'korish') {
-      return mu.oqish(async (m) => {
-        const akt = await aktOl(m, a.akt_id);
-        if (akt.kompaniya_id != null) await azoTekshir(m, akt.kompaniya_id, aktor);
-        const rows = (await m.query('select akt_id, blok, manba, manba_akt_id, ishora, nk, qatorlar, itogo1, itogo2, itogo3, itogo4, nds_foiz, hujjat_pryamye, hujjat_itogo4, hujjat_nds, hujjat_vsego, masshtab, tekshiruv, versiya, yangilandi from public.t2_akt_podval where akt_id = $1 order by blok', [akt.id])).rows;
-        const paket = (await m.query<{ r: unknown }>('select public.t2_akt_podval_ol_v1($1, $2) as r', [akt.obyekt_id, aktor])).rows[0]?.r ?? null;
-        return { akt_id: akt.id, raqam: akt.raqam, obyekt_id: akt.obyekt_id, bloklar: rows, obyekt_podval_ol: paket };
-      });
+      return mu.oqish((m) => podvalKorishOqish(m, a.akt_id, aktor));
     }
     const dry = quruq(a.dry_run);
     const blok = a.blok ?? '';
@@ -164,12 +177,10 @@ export const f2Tarix = tool({
     const akt = await aktOl(m, a.akt_id);
     if (akt.kompaniya_id == null) throw new Error(`Akt #${akt.id}: kompaniya_id aniqlanmadi`);
     await azoTekshir(m, akt.kompaniya_id, aktor);
-    const [tarix, tuzatishlar, podval, manba] = await Promise.all([
-      m.query('select * from public.t2_akt_lifecycle_history_v1($1, $2, $3)', [akt.kompaniya_id, akt.id, aktor]),
-      m.query('select id, raqam, oy, holat, lifecycle_status, hujjat_jami, yaratildi from public.t2_akt where correction_of_akt_id = $1 order by id', [akt.id]),
-      m.query('select blok, manba, manba_akt_id, itogo1, itogo2, itogo3, itogo4, nds_foiz, hujjat_vsego, yangilandi from public.t2_akt_podval where akt_id = $1 order by blok', [akt.id]),
-      m.query('select m.id, m.raqam, m.oy, m.holat, m.lifecycle_status, m.hujjat_jami from public.t2_akt a join public.t2_akt m on m.id = a.correction_of_akt_id where a.id = $1', [akt.id]),
-    ]);
+    const tarix = await m.query('select * from public.t2_akt_lifecycle_history_v1($1, $2, $3)', [akt.kompaniya_id, akt.id, aktor]);
+    const tuzatishlar = await m.query('select id, raqam, oy, holat, lifecycle_status, hujjat_jami, yaratildi from public.t2_akt where correction_of_akt_id = $1 order by id', [akt.id]);
+    const podval = await m.query('select blok, manba, manba_akt_id, itogo1, itogo2, itogo3, itogo4, nds_foiz, hujjat_vsego, yangilandi from public.t2_akt_podval where akt_id = $1 order by blok', [akt.id]);
+    const manba = await m.query('select m.id, m.raqam, m.oy, m.holat, m.lifecycle_status, m.hujjat_jami from public.t2_akt a join public.t2_akt m on m.id = a.correction_of_akt_id where a.id = $1', [akt.id]);
     return {
       akt_id: akt.id,
       raqam: akt.raqam,
@@ -229,4 +240,4 @@ export const forma3Bog = tool({
   },
 });
 
-export const F2_KENGAYTMA_TOOLLAR = [f2Tuzatish, f2Podval, f2Tarix, forma3Bog];
+export const F2_KENGAYTMA_TOOLLAR = [f2PodvalKorish, f2Tuzatish, f2Podval, f2Tarix, forma3Bog];

@@ -5,7 +5,26 @@ const db = vi.hoisted(() => new Map<string, unknown>());
 const fail = vi.hoisted(() => ({ read: '', update: '', afterWrite: '' }));
 const writes = vi.hoisted(() => [] as string[]);
 vi.mock('idb-keyval', () => ({
-  createStore: () => ({}),
+  createStore: () => (_mode: string, callback: (store: object) => Promise<unknown>) => {
+    let finish!: () => void;
+    const transaction = new Promise<void>(resolve => { finish = resolve; });
+    return callback({ transaction, openCursor: ([min, max]: [string, string]) => {
+      const entries = [...db.keys()].filter(key => key >= min && key <= max);
+      let request: { result?: object; onsuccess?: () => void };
+      let position = 0;
+      const advance = () => queueMicrotask(() => {
+        const key = entries[position++];
+        request.result = key ? { key, value: db.get(key), update: (value: unknown) => db.set(key, value),
+          delete: () => db.delete(key), continue: advance } : undefined;
+        request.onsuccess?.();
+        if (!key) finish();
+      });
+      request = {};
+      advance();
+      return request;
+    } });
+  },
+  promisifyRequest: (transaction: Promise<void>) => transaction,
   get: async (key: string) => { if (key === fail.read) throw Error('read'); return db.get(key); },
   update: async (key: string, change: (current: unknown) => unknown) => {
     if (key === fail.update) throw Error('write');
@@ -16,7 +35,7 @@ vi.mock('idb-keyval', () => ({
 }));
 
 import { openConversationCache } from './conversation-cache';
-import { jarvisCacheRead, jarvisCacheUpdate, jarvisOutboxRead } from './conversation-outbox';
+import { jarvisCachePrune, jarvisCacheRead, jarvisCacheUpdate, jarvisOutboxRead } from './conversation-outbox';
 
 function storage(seed: Record<string, string> = {}) {
   const values = new Map(Object.entries(seed));
@@ -35,6 +54,34 @@ const archive = (id: string, text: string, time = Date.now()) =>
 
 beforeEach(() => { db.clear(); writes.length = 0; fail.read = ''; fail.update = ''; fail.afterWrite = ''; vi.stubGlobal('indexedDB', {}); });
 afterEach(() => vi.unstubAllGlobals());
+
+it('prunes stale tabs in the exact scope, preserving fresh tabs, legacy slots and pending writes', async () => {
+  vi.stubGlobal('IDBKeyRange', { bound: (min: string, max: string) => [min, max] });
+  const current = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const old = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const legacy = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const fresh = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const now = Date.UTC(2026, 11, 2);
+  const stale = { touchedAt: now - 31 * 86400000, bytes: new Uint8Array(40) };
+  const oldActive = key(7, 17, 'active', old);
+  const oldId = key(7, 17, 'id', old);
+  db.set(oldActive, stale); db.set(oldId, stale);
+  db.set(key(7, 17, 'active', current), stale);
+  db.set(key(7, 17, 'id', fresh), { ...stale, touchedAt: now });
+  db.set(key(7, 17, 'id', legacy), { bytes: stale.bytes });
+  db.set(key(7, 18, 'active', old), stale);
+  db.set(key(7, 17, 'archive'), stale);
+  db.set('jarvis:pending:v1:7:17', stale);
+  await jarvisCachePrune({ actor: 7, company: 17 }, current, now);
+  expect(db.has(oldActive)).toBe(false);
+  expect(db.has(oldId)).toBe(false);
+  expect(db.get(key(7, 17, 'active', current))).toMatchObject({ touchedAt: now });
+  expect(db.get(key(7, 17, 'id', legacy))).toMatchObject({ touchedAt: now });
+  expect(db.get(key(7, 17, 'id', fresh))).toMatchObject({ touchedAt: now });
+  expect(db.get(key(7, 18, 'active', old))).toBe(stale);
+  expect(db.get(key(7, 17, 'archive'))).toBe(stale);
+  expect(db.get('jarvis:pending:v1:7:17')).toBe(stale);
+});
 
 it('migrates legacy values only after verified encryption and strips sensitive active fields', async () => {
   const session = storage({ 'jarvis-chat:7:17': JSON.stringify(active), 'jarvis-chat:7:17:id': 's1' });

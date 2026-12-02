@@ -4,8 +4,9 @@ import { onRequestPost as interactivePost } from '../../api/agent-ish';
 import { kontekstKeshTozala } from '../agent-kontekst-kesh';
 import { evalActor, evalCompany, evalLexicon, evalProjects } from './eval-fixture';
 
-const boundary = vi.hoisted(() => ({ auth: vi.fn(), model: vi.fn(), preview: vi.fn() }));
+const boundary = vi.hoisted(() => ({ auth: vi.fn(), model: vi.fn(), preview: vi.fn(), disk: vi.fn() }));
 vi.mock('../../api/f2-buyruq', () => ({ onRequestPost: boundary.preview }));
+vi.mock('../../api/hujjat-buyruq', () => ({ onRequestPost: boundary.disk }));
 vi.mock('../auth', () => ({ tekshir: boundary.auth }));
 vi.mock('../agent-hisob', async load => ({ ...(await load<typeof import('../agent-hisob')>()), aiHisobli: boundary.model }));
 
@@ -24,7 +25,7 @@ const actStatuses = {
 } as const;
 const billingUsage = { inputTokens: 180, outputTokens: 40 };
 const baseCategories = ['obyektlar', 'smeta_pul', 'f2_fakt_pul', 'ombor'];
-let configuration = { categories: baseCategories, missingFooter: false, foreignResponse: false, writePermission: false };
+let configuration = { categories: baseCategories, missingFooter: false, foreignResponse: false, writePermission: false, readPermission: true, domainReads: false, diskPermission: false };
 
 const remote = vi.fn(async (input: string, init?: RequestInit) => {
   const name = input.split('/').at(-1);
@@ -34,7 +35,9 @@ const remote = vi.fn(async (input: string, init?: RequestInit) => {
   const project = evalProjects.find(row => row.id === args.p_obyekt_id);
   switch (name) {
     case 't2_agent_kasb_v1': return Response.json({ ok: true, nom: 'Sinov PTO', rol: 'pto', profil: 'pto_smeta', vazifa: 'Sinov', boshqalar: [], namuna_savollar: [], kategoriyalar: configuration.categories, harakatlar: ['ombor_kirim'] });
-    case 't2_men_v1': return Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: evalCompany, permissions: ['warehouse.read', 'f2.read', ...(configuration.writePermission ? ['f2.prepare', 'fakt.write'] : [])] }] });
+    case 't2_men_v1': return Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: evalCompany, effective_role: configuration.domainReads ? 'pto' : undefined, permissions: ['warehouse.read', 'f2.read', ...(configuration.readPermission ? ['smeta.read'] : []), ...(configuration.domainReads ? ['company.read', 'document.read'] : []), ...(configuration.writePermission ? ['f2.prepare', 'fakt.write'] : []), ...(configuration.diskPermission ? ['document.read'] : [])] }] });
+    case 't2_topshiriqlar_v1': return Response.json({ ok: true, qatorlar: [], keyingi_id: null });
+    case 't2_hujjat_kiruvchi_v1': return Response.json({ ok: true, zanjirlar: [] });
     case 't2_agent_fakt_v1': return Response.json({ ok: true, fakt: { obyektlar: args.p_obyekt_id == null ? objects : objects.filter(row => row.id === args.p_obyekt_id) }, ishlatilgan: configuration.categories });
     case 't2_obyekt_nakrutka_v1': {
       if (!project) return Response.json({ ok: false, code: 'OBJECT_SCOPE' }, { status: 403 });
@@ -58,21 +61,22 @@ const remote = vi.fn(async (input: string, init?: RequestInit) => {
 });
 
 beforeEach(() => {
-  configuration = { categories: baseCategories, missingFooter: false, foreignResponse: false, writePermission: false };
+  configuration = { categories: baseCategories, missingFooter: false, foreignResponse: false, writePermission: false, readPermission: true, domainReads: false, diskPermission: false };
   boundary.auth.mockResolvedValue({ foydalanuvchi_id: evalActor, kompaniyalar: [{ kompaniya_id: evalCompany }] });
   boundary.model.mockReset();
   boundary.preview.mockReset();
+  boundary.disk.mockReset();
   kontekstKeshTozala(); remote.mockClear();
   vi.stubGlobal('fetch', remote);
 });
 afterEach(() => vi.unstubAllGlobals());
 
-type ResponseBody = { ok?: boolean; rad?: boolean; javob?: string; xabar?: string; dalil?: unknown; harakatlar?: unknown[]; f2_preview?: unknown };
-const query = async (savol: string, payload: Record<string, unknown> = {}, interactive = false) => {
+type ResponseBody = { ok?: boolean; rad?: boolean; javob?: string; xabar?: string; dalil?: unknown; harakatlar?: unknown[]; f2_preview?: unknown; jurnal_id?: number };
+const query = async (savol: string, payload: Record<string, unknown> = {}, interactive = false, waitUntil?: (p: Promise<unknown>) => void) => {
   const request = new Request('https://synthetic.test/api/' + (interactive ? 'agent-ish' : 'ai-savol'), {
     method: 'POST', body: JSON.stringify({ savol, kompaniya_id: evalCompany, actor: 99119, ...(interactive ? { amal: 'kasb_savol' } : {}), ...payload }),
   });
-  const result = await (interactive ? interactivePost : readPost)({ env, request } as never);
+  const result = await (interactive ? interactivePost : readPost)({ env, request, waitUntil } as never);
   return { status: result.status, body: await result.json() as ResponseBody };
 };
 const rpc = (name: string) => remote.mock.calls.filter(([url]) => url.endsWith('/' + name)).map(([, init]) => JSON.parse(String(init?.body)));
@@ -85,6 +89,38 @@ const mockModel = (answer: string, material: string) => boundary.model.mockResol
 
 const fixtures = Object.entries(evalLexicon).flatMap(([language, lexicon]) =>
   evalProjects.map(project => ({ key: `${language}/${project.id}`, language: language as EvalLanguage, lexicon, project })));
+
+it('disk/deterministic preserves original authenticated request and invokes only the existing read endpoint', async () => {
+  configuration.diskPermission = true;
+  boundary.disk.mockResolvedValue(Response.json({ ok: true, natija: { ishlatilgan: 0, limit: null, foiz: null } }));
+  const request = new Request('https://test.invalid/api/agent-ish', { method: 'POST', headers: { Authorization: 'Bearer synthetic-device' },
+    body: JSON.stringify({ amal: 'kasb_savol', kompaniya_id: evalCompany, savol: 'Disk qancha joy olgan?' }) });
+  const response = await interactivePost({ env, request } as never);
+  expect(response.status).toBe(200);
+  expect((await response.json() as ResponseBody).javob).toContain('0 bayt');
+  const forwarded = boundary.disk.mock.calls[0][0].request as Request;
+  expect(new URL(forwarded.url).pathname).toBe('/api/hujjat-buyruq');
+  expect(forwarded.headers.get('Authorization')).toBe('Bearer synthetic-device');
+  expect(await forwarded.json()).toEqual({ amal: 'vosita', nom: 'fayl_kvota', args: { kompaniya_id: evalCompany } });
+  expect(boundary.model).not.toHaveBeenCalled(); expect(boundary.preview).not.toHaveBeenCalled();
+});
+it('disk/model tool joins the same bounded billed loop', async () => {
+  configuration.diskPermission = true;
+  boundary.disk.mockResolvedValue(Response.json({ ok: true, natija: { ishlatilgan: 0, limit: 100, foiz: 0 } }));
+  boundary.model.mockResolvedValueOnce({ model: 'synthetic', provider: 'openrouter', text: JSON.stringify({ javob: '', harakatlar: [], tool_call: { name: 'fayl_kvota', arguments: {} } }) })
+    .mockResolvedValueOnce({ model: 'synthetic', provider: 'openrouter', text: JSON.stringify({ javob: 'Disk tekshirildi.', harakatlar: [], tool_call: null }) });
+  const { body } = await query('Yordam bering', {}, true);
+  expect(body.javob).toContain('100 bayt'); expect(boundary.disk).toHaveBeenCalledTimes(1);
+  expect(boundary.model).toHaveBeenCalledTimes(2);
+  expect(boundary.model.mock.calls[1][5].text).toContain('read-tool-results');
+  expect(rpc('t2_agent_harakat_taklif_v1')).toEqual([]);
+});
+it.each([['fayl_yukla', true], ['fayl_kvota', false]])('disk/rejects model write or missing capability %s', async (name, permitted) => {
+  configuration.diskPermission = permitted;
+  boundary.model.mockResolvedValue({ model: 'synthetic', provider: 'openrouter', text: JSON.stringify({ javob: '', harakatlar: [], tool_call: { name, arguments: {} } }) });
+  await query('Yordam bering', {}, true);
+  expect(boundary.disk).not.toHaveBeenCalled(); expect(boundary.preview).not.toHaveBeenCalled();
+});
 
 it('model/tools: limits the billed loop to six verified, scoped read calls', async () => {
   for (const { material } of evalProjects) {
@@ -105,6 +141,27 @@ it('model/tools: limits the billed loop to six verified, scoped read calls', asy
   expect(boundary.model.mock.calls[1][5].text).toContain('javob_parts');
 });
 
+it('model/domain-tools: combines task inbox, approvals and the canonical money core without writing', async () => {
+  configuration.domainReads = true;
+  const project = evalProjects[0];
+  for (const [name, question] of [['task_list', 'Mening ochiq topshiriqlarim'], ['approval_queue', 'Tasdiqlash navbati'],
+    ['estimate_total', `${project.name} smeta qiymati ustama va QQS bilan`]]) {
+    boundary.model.mockResolvedValueOnce({ provider: 'openrouter', model: 'synthetic-eval', usage: billingUsage,
+      text: JSON.stringify({ javob: '', harakatlar: [], tool_call: { name, arguments: { query: question } } }) });
+  }
+  boundary.model.mockResolvedValueOnce({ provider: 'openrouter', model: 'synthetic-eval', usage: billingUsage,
+    text: JSON.stringify({ javob: 'Tekshirilgan manbalar.', harakatlar: [] }) });
+  const { body } = await query('Jarayonlar bo‘yicha mavjud ma’lumotlarni tekshir', { obyekt_id: project.id });
+  expect(boundary.model).toHaveBeenCalledTimes(4);
+  expect(rpc('t2_topshiriqlar_v1')).toHaveLength(1);
+  expect(rpc('t2_hujjat_kiruvchi_v1')).toHaveLength(1);
+  expect(rpc('t2_obyekt_nakrutka_v1')).toEqual([{ p_actor_id: evalActor, p_obyekt_id: project.id }]);
+  expect(moneyValues(body.javob ?? '')).toEqual(project.money);
+  expect(body.javob).toContain('topshiriq'); expect(body.javob).toContain('Tasdiqlash navbati');
+  expect(rpc('t2_ai_telemetriya_yoz_v1').filter(args => args.p_manba === 'tool')).toHaveLength(3);
+  expect(rpc('t2_agent_harakat_taklif_v1')).toEqual([]);
+});
+
 it('model/tools: never executes a fabricated name or tenant override', async () => {
   boundary.model.mockResolvedValueOnce({ provider: 'openrouter', model: 'synthetic-eval', usage: billingUsage,
     text: JSON.stringify({ javob: 'Synthetic unverified answer', harakatlar: [],
@@ -112,6 +169,39 @@ it('model/tools: never executes a fabricated name or tenant override', async () 
   const { body } = await query('Material bo‘yicha mavjud ma’lumotlarni tekshir');
   expect(rpc('t2_sklad_markaziy_qoldiq_v1')).toEqual([]);
   expect(body.javob).not.toContain('Synthetic unverified answer');
+});
+
+it('returns verified sources on a slow continuation without launching another paid model call', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  const reference = (material: string) => ({ provider: 'openrouter', model: 'synthetic-eval', usage: billingUsage,
+    text: JSON.stringify({ javob: '', harakatlar: [],
+      tool_call: { name: 'warehouse_balance', arguments: { query: 'Ombor #7 qoldig‘i: ' + material } } }) });
+  let release: (() => void) | undefined;
+  let continuationStarted: (() => void) | undefined;
+  const started = new Promise<void>(resolve => { continuationStarted = resolve; });
+  boundary.model.mockResolvedValueOnce(reference(evalProjects[0].material));
+  boundary.model.mockResolvedValueOnce(reference(evalProjects[1].material));
+  boundary.model.mockImplementationOnce(() => new Promise(resolve => {
+    release = () => resolve(reference(evalProjects[2].material));
+    continuationStarted?.();
+  }));
+  const background: Promise<unknown>[] = [];
+  try {
+    const result = query('Materiallar bo‘yicha mavjud ma’lumotlarni tekshir', {}, false, p => background.push(p));
+    await started;
+    expect(boundary.model.mock.calls[2][5].totalTimeoutMs).toBe(8000);
+    await vi.advanceTimersByTimeAsync(8000);
+    const { body } = await result;
+    expect(body.javob).toContain('Davomiy tekshiruv yakunlanmadi');
+    expect(body.javob).toContain(evalProjects[0].material);
+    expect(body.javob).toContain(evalProjects[1].material);
+    expect(boundary.model).toHaveBeenCalledTimes(3);
+    expect(background).toHaveLength(4); // Two telemetry writes, model accounting and the learning batch.
+  } finally {
+    release?.();
+    await Promise.all(background);
+    vi.useRealTimers();
+  }
 });
 
 it.each(fixtures)('money/official $key', async ({ language, lexicon, project }) => {
@@ -183,6 +273,15 @@ it.each(fixtures)('permission/finance $key', async ({ language, lexicon, project
   const { body } = await query(lexicon.money(project.name));
   expect(body.rad).toBe(true);
   expect(body.javob).toContain(localized[language].denied);
+  expect(moneyValues(body.javob ?? '')).toEqual([]);
+  expect(rpc('t2_obyekt_nakrutka_v1')).toEqual([]);
+  expect(boundary.model).not.toHaveBeenCalled();
+});
+
+it.each(fixtures)('permission/source-capability $key', async ({ lexicon, project }) => {
+  configuration.readPermission = false;
+  const { body } = await query(lexicon.money(project.name));
+  expect(body.rad).toBe(true);
   expect(moneyValues(body.javob ?? '')).toEqual([]);
   expect(rpc('t2_obyekt_nakrutka_v1')).toEqual([]);
   expect(boundary.model).not.toHaveBeenCalled();
@@ -265,6 +364,39 @@ it.each(['f2_qoralama_tahrir', 'fakt_yoz'])('write tool %s returns only a server
   expect(rpc('t2_token_sarfla_v1')).toEqual([]);
   expect(rpc('t2_agent_harakat_taklif_v1')).toEqual([]);
 });
+
+it.each(['style', 'preview'] as const)('responds while optional %s recording is still pending', async kind => {
+  const preview = kind === 'preview';
+  configuration.writePermission = preview;
+  const deferredRpc = preview ? 't2_ai_telemetriya_yoz_v1' : 't2_agent_uslub_yangila_v1';
+  const background: Promise<unknown>[] = [];
+  let release: ((value: Response) => void) | undefined;
+  const pending = new Promise<Response>(resolve => { release = resolve; });
+  const recording = vi.fn();
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+    const endpoint = url.split('/').at(-1);
+    if (endpoint === 't2_agent_uslub_v1') return Promise.resolve(Response.json({ ok: true, yoqilgan: !preview }));
+    if (endpoint === deferredRpc) { recording(init?.signal); return pending; }
+    return remote(url, init);
+  });
+  const tool_call = preview
+    ? { name: 'f2_qoralama_tahrir', arguments: { akt_id: 41, ozgartir: [{ qator_id: 53, hajm: 2 }] } }
+    : null;
+  boundary.model.mockResolvedValue({ provider: 'openrouter', model: 'synthetic', text: JSON.stringify({ javob: 'Sinov javobi', harakatlar: [], tool_call }) });
+  boundary.preview.mockResolvedValue(Response.json({ ok: true, holat: 'tasdiq_kerak', token: 'synthetic-preview' }));
+  try {
+    const { body } = await query(preview ? '41 F-2 da 53 hajmini 2 qil' : 'Materiallar haqida tushuntir', {}, true, p => background.push(p));
+    expect(body).toMatchObject(preview
+      ? { f2_preview: { token: 'synthetic-preview' } }
+      : { javob: 'Sinov javobi', jurnal_id: 99 });
+    expect(recording).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal));
+    expect(background).toHaveLength(2); // Optional recording and the learning batch.
+  } finally {
+    release?.(Response.json({ ok: true }));
+    await Promise.all(background);
+  }
+});
+
 it.each([false, true])('read-only or missing capability never invokes preview (%s)', async interactive => {
   configuration.writePermission = !interactive;
   boundary.model.mockResolvedValue({ provider: 'openrouter', model: 'synthetic', text: JSON.stringify({ javob: '', harakatlar: [],

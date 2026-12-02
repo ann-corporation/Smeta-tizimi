@@ -135,10 +135,16 @@ export function F2TarixNative() {
 
   const obyektId = Number(params.get('obyekt'));
   const validId = Number.isSafeInteger(obyektId) && obyektId > 0;
+  const requestedAkt = params.get('akt');
+  const requestedAktId = requestedAkt != null && /^[1-9]\d*$/.test(requestedAkt) && Number.isSafeInteger(Number(requestedAkt)) ? Number(requestedAkt) : null;
   // Obyekt almashsa — belgilar va oyna tozalanadi (bir amal faqat bitta obyekt aktlari).
   useEffect(() => { setTanlangan(new Set()); setBekorOyna(null); setStornoOyna(null); }, [obyektId]);
-  const f2Reestr = useMemo(() => reestr.filter((a) => a.tur === 'f2'), [reestr]);
-  const selectedAkt = f2Reestr.find((a) => a.id === selectedAktId) ?? f2Reestr[0] ?? null;
+  const f2Reestr = useMemo(() => reestr.filter((a) => a.tur === 'f2' && a.obyekt_id === obyektId), [reestr, obyektId]);
+  const selectedAkt = f2Reestr.find((a) => a.id === (requestedAkt != null ? requestedAktId : selectedAktId)) ?? (requestedAkt != null ? null : f2Reestr[0] ?? null);
+  const aktTanla = (id: number | null) => {
+    setSelectedAktId(id);
+    setParams(old => { const next = new URLSearchParams(old); if (id != null) next.set('akt', String(id)); else next.delete('akt'); return next; }, { replace: true });
+  };
   useEffect(() => {
     const id = selectedAkt?.id;
     if (id == null) return;
@@ -352,7 +358,7 @@ export function F2TarixNative() {
     toast(t('Storno qoralamasi yaratildi. Tasdiqlash — shu sahifada; yangi pozitsiyalarni «F2 tayyorlash»da shu qoralama ostiga qo‘shing.'), 'ok');
     setStornoOyna(null);
     await yuklash();
-    setSelectedAktId(yangiAktId);
+    aktTanla(yangiAktId);
   }
   async function bekorTugadi(n: { bajarildi: number[]; xato: unknown }) {
     if (n.bajarildi.length) {
@@ -414,7 +420,7 @@ export function F2TarixNative() {
                     <div key={akt.id} className="flex items-start">
                     {bekorMumkin(akt) && <input type="checkbox" className="ml-2 mt-3 shrink-0" aria-label={t('F2 №{r} ni bekor qilish uchun tanlash', { r: akt.raqam || String(akt.id) })}
                       checked={tanlangan.has(akt.id)} onChange={(e) => belgila(akt.id, e.target.checked)} />}
-                    <button type="button" className="fz-list__q min-w-0 flex-1" aria-current={active} onClick={() => setSelectedAktId(akt.id)}>
+                    <button type="button" className="fz-list__q min-w-0 flex-1" aria-current={active} onClick={() => aktTanla(akt.id)}>
                       <span className="min-w-0">
                         <span className="fz-list__nom block truncate">{davrNomi(akt.oy, tilLocale()) || t('Davr noma’lum')}</span>
                         <span className="fz-list__sub">№ {akt.raqam || '—'} · {t('{n} qator', { n: akt.qator_soni ?? '—' })}</span>
@@ -459,7 +465,7 @@ export function F2TarixNative() {
                     {mayPrepare && stornoQilinadiAkt(selectedAkt) && <button type="button" data-testid="pereraschet-tugma" className="fz-btn fz-btn--primary" title={t('Eski F2 minus (tepada) + yangi hajmlar faktdan (pastda) — bitta hujjat; fakt o‘zgarmaydi')} onClick={() => setPereraschetOyna({ id: selectedAkt.id, raqam: selectedAkt.raqam, oy: selectedAkt.oy, hujjat_jami: selectedAkt.hujjat_jami })} disabled={savingId != null}><Calculator />{t('Pereraschet')}</button>}
                     {mayPrepare && stornoQilinadiAkt(selectedAkt) && <button type="button" className="fz-btn" title={t('Shu F2 qatorlaridan minus (storno) qoralama yaratadi; asl F2 o‘zgarmaydi')} onClick={() => setStornoOyna({ id: selectedAkt.id, raqam: selectedAkt.raqam, oy: selectedAkt.oy, hujjat_jami: selectedAkt.hujjat_jami })} disabled={savingId != null}><RotateCcw />{t('Storno (minus) F2 yaratish')}</button>}
                     {bekorMumkin(selectedAkt) && <button type="button" className="fz-btn fz-btn--danger" onClick={() => setBekorOyna([bekorAkt(selectedAkt)])} disabled={savingId != null}><Ban />{t('Bekor qilish')}</button>}
-                    {selectedAkt.holat === 'qoralama' && !f2YozishYopiq && <ArxivTugma tur="akt" id={selectedAkt.id} nom={`F2 № ${selectedAkt.raqam ?? selectedAkt.id}`} kichik={false} onDone={() => { setSelectedAktId(null); void yuklash(); }} />}
+                    {selectedAkt.holat === 'qoralama' && !f2YozishYopiq && <ArxivTugma tur="akt" id={selectedAkt.id} nom={`F2 № ${selectedAkt.raqam ?? selectedAkt.id}`} kichik={false} onDone={() => { aktTanla(null); void yuklash(); }} />}
                   </>}
                   ostida={<>
                     {importAkt?.id === selectedAkt.id && importAkt.import === 'xato' && selectedAkt.lifecycle_status === 'approved' && <p className="fz-note fz-note--warn"><ShieldAlert />{t('Hujjat manbasi (import yoki tizim) o‘qilmadi — zakazchikka yuborish yashirildi. Sahifani yangilang.')}</p>}

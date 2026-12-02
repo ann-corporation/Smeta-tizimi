@@ -1,4 +1,5 @@
 type Part = { ref: string; text: string };
+const MAX_METADATA = 1200;
 function parts(answer: string, result: number): Part[] {
   let size = 0;
   return answer.split(/\r?\n[\t ]*\r?\n/).flatMap((text, paragraph): Part[] => {
@@ -12,7 +13,10 @@ function parts(answer: string, result: number): Part[] {
 export function toolEvidence<T extends { javob: string }>(results: readonly T[]) {
   return results.map(({ javob, ...metadata }, result) => {
     const offered = parts(javob, result);
-    return { ...metadata, javob_parts: offered, excerpt_omitted: offered.map(part => part.text).join('\n\n') !== javob };
+    const encoded = JSON.stringify(metadata);
+    const keepMetadata = encoded.length <= MAX_METADATA;
+    return { ...(keepMetadata ? metadata : {}), javob_parts: offered,
+      excerpt_omitted: !keepMetadata || offered.map(part => part.text).join('\n\n') !== javob };
   });
 }
 

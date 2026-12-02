@@ -18,13 +18,17 @@ export function priceRowIntent(question: string): number | null {
   return ids.length === 1 ? Number(ids[0][1]) : null;
 }
 
-async function withinPriceDeadline<T>(work: Promise<T>): Promise<T | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+async function withinPriceDeadline<T>(work: Promise<T>, signal = AbortSignal.timeout(2300)): Promise<T | null> {
+  const safe = work.catch(() => null);
+  if (signal.aborted) return null;
+  let expire: () => void = () => undefined;
   try {
-    return await Promise.race([work.catch(() => null),
-      new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 2300); })]);
+    return await Promise.race([safe, new Promise<null>(resolve => {
+      expire = () => resolve(null);
+      signal.addEventListener('abort', expire, { once: true });
+    })]);
   } finally {
-    if (timer !== undefined) clearTimeout(timer);
+    signal.removeEventListener('abort', expire);
   }
 }
 
@@ -78,7 +82,7 @@ export async function priceSearchAnswer(bucket: PriceBucket | undefined, query: 
 }
 
 /** Browser input is a candidate identity only. Every displayed field comes from the same published release. */
-export async function verifiedPriceCandidates(bucket: PriceBucket | undefined, question: string, candidates: unknown) {
+export async function verifiedPriceCandidates(bucket: PriceBucket | undefined, question: string, candidates: unknown, signal?: AbortSignal) {
   if (!bucket || !Array.isArray(candidates)) return [];
   const wanted = new Map<number, string>();
   for (const candidate of candidates.slice(0, 6)) {
@@ -86,7 +90,8 @@ export async function verifiedPriceCandidates(bucket: PriceBucket | undefined, q
   }
   const terms = qidiruvSozlari(question).resurs.map(normName).filter(Boolean);
   if (!wanted.size || !terms.length) return [];
-  const rows = await withinPriceDeadline(katalogSnapshotlari(bucket, [...wanted.keys()]));
+  if (signal?.aborted) return [];
+  const rows = await withinPriceDeadline(katalogSnapshotlari(bucket, [...wanted.keys()]), signal);
   const spec = characteristics(terms.join(' '));
   return [...(rows?.values() ?? [])].flatMap(row => {
     if (wanted.get(row.id) !== row.revision || !net(row)) return [];

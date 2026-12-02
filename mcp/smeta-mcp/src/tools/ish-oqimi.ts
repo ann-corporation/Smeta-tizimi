@@ -510,15 +510,15 @@ export const qoshimchaIsh = tool({
     for (const [i, r] of (a.resurslar ?? []).entries()) if (r.norma == null && r.hajm == null) throw new Error(`resurs ${i + 1}: norma yoki hajm kerak`);
     return mu.yozish({ tool: 'qoshimcha_ish', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: a.ish.nom.slice(0, 100) }, async (m) => {
       const ob = await obyektBormi(m, a.obyekt_id);
-      let versiya: number | null = null;
-      if (a.ota_qator_id) {
-        const o = (await m.query<{ versiya: number; tur: string }>('select versiya, tur from public.t2_qator where id = $1 and obyekt_id = $2', [a.ota_qator_id, a.obyekt_id])).rows[0];
-        if (!o) throw new Error(`ota qator #${a.ota_qator_id} bu obyektda yo'q`);
-        versiya = Number(o.versiya);
-      }
+      const parent = (await m.query<{ versiya: number }>(
+        "select versiya, tur from public.t2_qator where id = $1 and obyekt_id = $2 and tur in ('rz','bl') and versiya_holat = 'faol'",
+        [a.ota_qator_id, a.obyekt_id],
+      )).rows[0];
+      if (!parent) throw new Error('PARENT_SECTION_REQUIRED — shu obyektning faol bo‘limini tanlang');
+      const versiya = Number(parent.versiya);
       const oldinSmeta = await smetaSummaServer(m, a.obyekt_id);
       const res = await rpcOk(m, 't2_ish_abc_saqla_v1', {
-        p_actor_id: aktor, p_kompaniya_id: Number(ob.kompaniya_id), p_obyekt_id: a.obyekt_id, p_command: 'additional', p_ota_qator_id: a.ota_qator_id ?? null,
+        p_actor_id: aktor, p_kompaniya_id: Number(ob.kompaniya_id), p_obyekt_id: a.obyekt_id, p_command: 'additional', p_ota_qator_id: a.ota_qator_id,
         p_almashtirilayotgan_qator_id: null, p_ish: a.ish, p_resurslar: a.resurslar ?? [], p_fakt_hajm: a.fakt_hajm ?? null, p_sana: a.sana ?? null,
         p_sabab: a.sabab, p_operation_id: a.operation_id ?? randomUUID(), p_kutilgan_versiya: versiya,
       }, aktor);

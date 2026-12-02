@@ -16,6 +16,9 @@ const cases: Array<[JarvisToolName, string[], unknown]> = [
     expect.objectContaining({ warehouse: 7 })],
   ['document_search', ['Hujjat №50 ni och', 'Ҳужжат №50 ни кўрсат', 'Открой документ №50'], { id: 50 }],
   ['transport_tekshir', ['Transport tekshir', 'Транспорт текшир', 'Проверь транспорт'], true],
+  ['task_list', ['Mening ochiq topshiriqlarim', 'Менинг очиқ топшириқларим', 'Мои открытые задачи'], 'open'],
+  ['approval_queue', ['Tasdiqlash navbati', 'Тасдиқлаш навбати', 'Моя очередь согласования'], true],
+  ['estimate_total', ['Smeta qiymati ustama va QQS bilan', 'Смета қиймати устама ва ҚҚС билан', 'Стоимость сметы с НДС и накруткой'], null],
 ];
 const languages = ['uz-Latn', 'uz-Cyrl', 'ru'];
 it.each(cases.flatMap(([name, queries, expected]) => queries.map((query, index) => ({

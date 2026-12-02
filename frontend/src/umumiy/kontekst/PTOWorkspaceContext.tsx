@@ -217,6 +217,7 @@ export function hasScopeParams(params: URLSearchParams): boolean {
 /** Canonical URL for a scope; every non-scope parameter (panel, tab, …) is preserved. */
 export function scopeToParams(base: URLSearchParams, next: PtoScope): URLSearchParams {
   const params = new URLSearchParams(base);
+  if (readPtoScope(base).objectId !== next.objectId) params.delete('akt');
   withoutScopeAliases(params);
   if (next.projectId != null) params.set('loyiha', String(next.projectId));
   if (next.objectId != null) params.set('obyekt', String(next.objectId));

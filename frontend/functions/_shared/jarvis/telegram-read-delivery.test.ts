@@ -39,3 +39,10 @@ it('retains a long unbroken source URL and does not manufacture markup or action
   expect(result.transcript!.join('')).toBe(body);
   expect(Object.keys(result).sort()).toEqual(['matn', 'transcript']);
 });
+it('limits oversized transcripts and discloses the omitted remainder', () => {
+  const body = 'x'.repeat(200000);
+  const result = telegramJarvisDelivery(body, guide, 'Javob qisqartirildi.');
+  expect(result.matn).toBe(guide + '\n\nJavob qisqartirildi.');
+  expect(result.transcript).toHaveLength(8);
+  expect(result.transcript!.join('')).toBe(body.slice(0, 28000));
+});

@@ -10,9 +10,9 @@ export function useFriksiya(sahifa: string, amal: string, kompaniyaId: number | 
   useEffect(() => { friksiyaKontekst(kompaniyaId); }, [kompaniyaId]);
   useEffect(() => {
     if (!faol) return undefined;
-    const k = friksiyaBoshla(sahifa, amal);
+    const k = friksiyaBoshla(sahifa, amal, Date.now, kompaniyaId ?? null);
     ref.current = k;
     return () => { k.tashlandi(); if (ref.current === k) ref.current = null; };
-  }, [sahifa, amal, faol]);
+  }, [sahifa, amal, faol, kompaniyaId]);
   return () => ref.current ?? { tugadi: () => undefined, tashlandi: () => undefined, xato: () => undefined, tugagan: () => true };
 }

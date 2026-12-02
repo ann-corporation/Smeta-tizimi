@@ -15,6 +15,8 @@ import type { Birlik, IshNiyati, TanlovNomzodi, TanlovSorovi } from './protokol'
 import { MatnIndeks } from './matn-qidiruv';
 import { NormMoslash, type MoslashNomzod } from './norm-moslash';
 import type { Xotira } from './norm-xotira';
+import type { TajribaIndeks } from './tajriba-qidir';
+import { kodKalit } from './resurs-kalit';
 
 export type AiKatalog = NormDetailSource & {
   search(q: string, page: number): { rows: NormWork[]; total: number };
@@ -30,7 +32,10 @@ export type AiKatalog = NormDetailSource & {
   collectionTitle?(code: string | null): string | null;
 };
 
-const workMeasure = (k: AiKatalog, code: string | null) => k.unit(code)?.text ?? (k.sourceBasis ? code : null);
+export type MoslashKatalog = Pick<AiKatalog, 'allWorks' | 'collectionTitle' | 'tableLabel' | 'unit' | 'sourceBasis'>;
+export type IshMoslashSorovi = Pick<IshNiyati, 'qidiruv' | 'birlik' | 'toplam'> & { tavsif?: string; id?: string; bolim?: string };
+export type QoshniIsh = Pick<AiIsh, 'id' | 'bolim'> & { tanlangan: Pick<TanlanganIsh, 'kod'> | null };
+const workMeasure = (k: Pick<AiKatalog, 'unit' | 'sourceBasis'>, code: string | null) => k.unit(code)?.text ?? (k.sourceBasis ? code : null);
 
 type IshIndeksi = { idx: MatnIndeks; works: NormWork[]; byId: Map<string, number> };
 const ISH_INDEKS = new WeakMap<object, IshIndeksi>();
@@ -46,19 +51,16 @@ export function ishIndeksi(k: AiKatalog): IshIndeksi | null {
   }
   return x;
 }
-const KOD = /^[EЕЦУCС]\d{1,3}(?:-\d+){1,4}$/i;
-const EXACT_WORKS = new WeakMap<AiKatalog, Map<string, NormWork[]>>();
+const KOD = /^[EЕЦУCС]\d{1,3}(?:[-–—−]\d+){1,4}$/i;
+const EXACT_WORKS = new WeakMap<MoslashKatalog, Map<string, NormWork[]>>();
 
-function exactCode(code: string): string {
-  return code.trim().toUpperCase().replace(/^Е/, 'E').replace(/^С/, 'C');
-}
-
-function exactWorkIndex(k: AiKatalog): Map<string, NormWork[]> {
+function exactWorkIndex(k: MoslashKatalog): Map<string, NormWork[]> {
   let codes = EXACT_WORKS.get(k);
   if (!codes) {
     codes = new Map();
     for (const work of k.allWorks!()) {
-      const workCode = exactCode(work.code);
+      const workCode = kodKalit(work.code);
+      if (!workCode) continue;
       const variants = codes.get(workCode);
       if (variants) variants.push(work);
       else codes.set(workCode, [work]);
@@ -101,12 +103,21 @@ const son = (s: string) => Number(s.replace(',', '.'));
  * false for another band, null when the norm or the description has no distance. Production run 2026-10-16: "5 км" got
  * С310-2023 (9,5–10 км) — "5" never matched "5,0" and the per-table cap hid the right band.
  */
-export function masofaOraligi(nom: string, izoh: string): boolean | null {
+function masofaQiymati(izoh: string): number | null {
   const d = /(\d+(?:[.,]\d+)?)\s*(?:км|km)(?![a-zа-я])/i.exec(izoh);
+  return d ? son(d[1]) : null;
+}
+
+function masofagaMos(nom: string, x: number | null): boolean | null {
+  if (x === null) return null;
   const r = /(?:СВ\.?\s*(\d+(?:[.,]\d+)?)\s*)?ДО\s*(\d+(?:[.,]\d+)?)\s*КМ/i.exec(nom);
-  if (!d || !r) return null;
-  const x = son(d[1]), a = r[1] ? son(r[1]) : 0, b = son(r[2]);
+  if (!r) return null;
+  const a = r[1] ? son(r[1]) : 0, b = son(r[2]);
   return x > a && x <= b;
+}
+
+export function masofaOraligi(nom: string, izoh: string): boolean | null {
+  return masofagaMos(nom, masofaQiymati(izoh));
 }
 function bm25Nomzodlar(k: AiKatalog, x: IshIndeksi, ish: Pick<IshNiyati, 'qidiruv' | 'birlik' | 'toplam'> & { tavsif?: string }, limit: number): TanlovNomzodi[] {
   const hint = new Set(ish.toplam ?? []);
@@ -193,7 +204,7 @@ export function birlikMos(k: Pick<AiKatalog, 'unit' | 'sourceBasis'>, w: NormWor
 // ------------------------------------------------------------------------------------------------------------------
 const MOSLASH = new WeakMap<object, NormMoslash>();
 /** One pipeline per catalogue revision (≈ 2 s to build for 48 000 works): never rebuilt per line. */
-export function moslashOl(k: AiKatalog): NormMoslash | null {
+export function moslashOl(k: MoslashKatalog): NormMoslash | null {
   if (!k.allWorks) return null;
   let x = MOSLASH.get(k);
   if (!x) {
@@ -204,23 +215,28 @@ export function moslashOl(k: AiKatalog): NormMoslash | null {
 }
 const TOPLAM_KOD = /^([EЕЦУ]\d+)-/i;
 /** Collections ("Е06") of the works already chosen in the same section: they steer the next lines of that section. */
-export function qoshniToplamlar(ish: Pick<AiIsh, 'id' | 'bolim'>, boshqalar: readonly AiIsh[]): string[] {
+export function qoshniToplamlar(ish: Pick<AiIsh, 'id' | 'bolim'>, boshqalar: readonly QoshniIsh[]): string[] {
   return boshqalar.filter(o => o.id !== ish.id && o.bolim === ish.bolim && o.tanlangan).map(o => TOPLAM_KOD.exec(o.tanlangan!.kod)?.[1]).filter((c): c is string => !!c);
 }
 export type AvtoNatija = { nomzodlar: TanlovNomzodi[]; avto: TanlanganIsh | null; holat: 'AVTO' | 'TEKSHIRISH' | 'TOPILMADI' | 'KOD'; ms: number; kodTekshirish?: true };
 
 /** The text company memory is keyed on: the line's own normative phrase (the same text avtoTanlov searches with). */
 export const xotiraMatni = (ish: Pick<IshNiyati, 'qidiruv'> & { tavsif?: string }): string => ish.qidiruv.find(q => !KOD.test(q.trim())) ?? ish.tavsif ?? '';
+export const tajribaKerak = (ish: IshMoslashSorovi): boolean =>
+  ish.qidiruv.length ? ish.qidiruv.some(q => !KOD.test(q.trim())) : !!ish.tavsif?.trim();
 
 const toNomzod =(n: MoslashNomzod): TanlovNomzodi => ({ id: n.id, kod: n.kod, nom: n.nom, birlik: n.birlik, jadval: n.jadval, toplam: n.toplam, ishonch: n.ishonch });
 
-export function avtoTanlov(k: AiKatalog, ish: Pick<IshNiyati, 'qidiruv' | 'birlik' | 'toplam'> & { tavsif?: string; id?: string; bolim?: string }, boshqalar: readonly AiIsh[] = [], limit = 20, xotira: Xotira | null = null): AvtoNatija | null {
+export function avtoTanlov(k: MoslashKatalog, ish: IshMoslashSorovi, boshqalar: readonly QoshniIsh[] = [], limit = 20, xotira: Xotira | null = null, tajriba?: TajribaIndeks | null): AvtoNatija | null {
   if (!k.allWorks) return null;
   const t0 = performance.now();
-  const codeQueries = new Set(ish.qidiruv.filter(q => KOD.test(q.trim())).map(exactCode));
+  const izoh = ish.tavsif?.trim() || ish.qidiruv.join(' ');
+  const masofa = masofaQiymati(izoh);
+  const codeQueries = new Set(ish.qidiruv.filter(q => KOD.test(q.trim())).map(kodKalit).filter((code): code is string => code != null));
   const exact = new Map([...codeQueries].flatMap(q => exactWorkIndex(k).get(q) ?? []).map(w => [w.id, w]));
   if (exact.size) {
-    const compatible = [...exact.values()].map(w => ({ w, unitMatch: birlikMos(k, w, ish.birlik) })).filter(x => x.unitMatch !== false);
+    const compatible = [...exact.values()].map(w => ({ w, unitMatch: birlikMos(k, w, ish.birlik) }))
+      .filter(({ w, unitMatch }) => unitMatch !== false && masofagaMos(w.name ?? '', masofa) !== false);
     const candidates: TanlovNomzodi[] = compatible.slice(0, limit).map(({ w, unitMatch }) => ({ id: w.id, kod: w.code, nom: w.name ?? '',
       birlik: workMeasure(k, w.unitCode), jadval: k.tableLabel(w.id), toplam: k.collectionTitle?.(w.collection) ?? w.collection ?? null,
       ishonch: codeQueries.size === 1 && exact.size === 1 && unitMatch === true && w.name?.trim() ? 0.99 : 0.5 }));
@@ -232,24 +248,17 @@ export function avtoTanlov(k: AiKatalog, ish: Pick<IshNiyati, 'qidiruv' | 'birli
   const matnli = ish.qidiruv.filter(q => !KOD.test(q.trim()));
   if (codeQueries.size && !matnli.length) return { nomzodlar: [], avto: null, holat: 'TOPILMADI', kodTekshirish: true, ms: Math.round((performance.now() - t0) * 100) / 100 };
   const nm = moslashOl(k)!;
-  const izoh = `${ish.tavsif ?? ''} ${ish.qidiruv.join(' ')}`;
   const sonlar = tavsifSonlari(ish.tavsif);
   const hint = new Set((ish.toplam ?? []).map(c => c.replace(/^Е/, 'E')));
+  const allowed = (work: NormWork, collection: string) => (!MAXSUS_TOPLAM.has(collection) || hint.has(collection))
+    && masofagaMos(work.name ?? '', masofa) !== false && !aytilmaganShart(work.name ?? '', izoh);
   const nom = matnli[0] ?? ish.tavsif ?? '';
-  const kont0 = nm.kontekst({ nom, birlik: ish.birlik, xotira, bolim: ish.bolim ? [ish.bolim] : [], tavsif: ish.tavsif ?? null, sonlarMatn: ish.tavsif ?? null,
+  const kont0 = nm.kontekst({ nom, birlik: ish.birlik, xotira, tajriba, bolim: ish.bolim ? [ish.bolim] : [], tavsif: ish.tavsif ?? null, sonlarMatn: ish.tavsif ?? null,
     qoshni: ish.id ? qoshniToplamlar({ id: ish.id, bolim: ish.bolim ?? '' }, boshqalar) : [],
-    qoshimcha: [...matnli.slice(1), ...(sonlar.length && matnli[0] ? [`${matnli[0]} ${sonlar.join(' ')}`] : [])] });
+    qoshimcha: [...matnli.slice(1), ...(sonlar.length && matnli[0] ? [`${matnli[0]} ${sonlar.join(' ')}`] : [])] }, allowed);
   // Second retrieval inside the collections this section already uses (chosen neighbours + the heading).
-  const kont = nm.kengaytir(kont0, [...kont0.qoshni.keys(), ...kont0.hint]);
-  // Production fixes kept as hard rules: special-purpose collections only when the model named them; no norm with a condition the user
-  // never stated; a stated transport distance keeps only its band.
-  let raw = nm.rerank(kont, Math.max(limit, 40)).filter(h => {
-    const c = h.d.coll;
-    if (MAXSUS_TOPLAM.has(c) && !hint.has(c)) return false;
-    return !aytilmaganShart(h.d.w.name ?? '', izoh);
-  });
-  if (raw.some(h => masofaOraligi(h.d.w.name ?? '', izoh) === true)) raw = raw.filter(h => masofaOraligi(h.d.w.name ?? '', izoh) !== false);
-  raw = raw.slice(0, limit);
+  const kont = nm.kengaytir(kont0, [...kont0.qoshni.keys(), ...kont0.hint], allowed);
+  const raw = nm.rerank(kont, limit);
   const r = nm.natija(raw);
   const shortlist = raw.map((h): TanlovNomzodi => { const top = r.nomzodlar.find(n => n.id === h.d.w.id); return top ? toNomzod(top) : { id: h.d.w.id, kod: h.d.w.code, nom: h.d.w.name ?? '', birlik: workMeasure(k, h.d.w.unitCode),
     jadval: k.tableLabel(h.d.w.id), toplam: k.collectionTitle?.(h.d.w.collection) ?? h.d.w.collection ?? null }; });
