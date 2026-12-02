@@ -12,7 +12,10 @@ const YARATUVCHI: Vakolat = {
 };
 
 describe('masofaviy MCP kengaytmasi (policy, doira, xavf)', () => {
-  const yangiOqish = ['f2_tarix', 'smeta_versiyalar', 'rahbar_panel', 'shartnoma_svod', 'obyekt_moliya', 'ombor_qoldiq', 'ombor_tarix'];
+  const yangiOqish = [
+    'f2_podval_korish', 'f2_tarix', 'smeta_versiyalar', 'rahbar_panel', 'shartnoma_svod', 'obyekt_moliya',
+    'ombor_qoldiq', 'ombor_tarix', 'm29_royxat', 'aosr_royxat', 'topshiriq_royxat',
+  ];
   const yangiYozish = ['f2_tuzatish', 'f2_podval', 'forma3_bog', 'ish_tahrir', 'resurs_ish_zamena', 'bolim_yarat', 'smeta_ozgarish', 'm29', 'aosr', 'topshiriq'];
 
   it('barcha yangi toollar ro\'yxatda, noyob, TAQIQLANGAN ga kirmaydi', () => {
@@ -28,6 +31,49 @@ describe('masofaviy MCP kengaytmasi (policy, doira, xavf)', () => {
       expect(yozishArgs(t, { dry_run: false })).toHaveProperty('xato');
       expect(yozishArgs(t, { dry_run: false, tasdiq: true })).toMatchObject({ haqiqiy: true, args: { dry_run: false } });
     }
+  });
+
+  it('yangi o\'qish toollari faqat o\'qish huquqli (kuzatuvchi) foydalanuvchi uchun tasdiqsiz ishlaydi', async () => {
+    const RAHBAR: Vakolat = {
+      foydalanuvchiId: 19,
+      superadmin: false,
+      kompaniyalar: [{ kompaniya_id: 2, rol: 'rahbar' }],
+      sess: {
+        ...propsSess({ foydalanuvchi_id: 19, login: 'reader', iat: Date.now() }),
+        rol: 'rahbar',
+        kompaniyalar: [{ kompaniya_id: 2, rol: 'rahbar' }],
+      },
+    };
+    const { mu } = mockMuhit((sql) => {
+      if (sql.includes('t2_actor_kompaniya_azo_tekshir')) return [{ r: 'rahbar' }];
+      if (sql.includes('from public.t2_obyekt o where o.id')) return [{ id: 10, kompaniya_id: 2 }];
+      if (sql.includes('from public.t2_obyekt where id')) return [{ id: 10, nom: 'Obyekt', kompaniya_id: 2 }];
+      if (sql.includes('from public.t2_akt a left join')) return [{ id: 20, kompaniya_id: 2 }];
+      if (sql.includes('from public.t2_akt where id')) return [{ id: 20, obyekt_id: 10, kompaniya_id: 2, tur: 'f2', holat: 'qoralama', lifecycle_status: 'draft', versiya: 1, raqam: '1', oy: '2026-10-01' }];
+      if (sql.includes('from public.t2_akt_podval')) return [];
+      if (sql.includes('t2_akt_podval_ol_v1')) return [{ r: null }];
+      if (sql.includes('from public.t2_m29_hujjat')) return [{ id: 31, obyekt_id: 10, davr: '2026-10', holat: 'bajarildi' }];
+      if (sql.includes('from public.t2_aosr_reestr_v2')) return [{ id: 41, raqam: 'A-1', holat: 'yangi' }];
+      if (sql.includes('from public.t2_kompaniya')) return [{ id: 2, kompaniya_id: 2 }];
+      if (sql.includes('from public.t2_topshiriq')) return [{ id: 51, kompaniya_id: 2, sarlavha: 'Topshiriq', holat: 'berildi' }];
+      return [];
+    });
+
+    const f2p = await masofaviyChaqir(OQISH.find((t) => t.nom === 'f2_podval_korish')!, mu, RAHBAR, { akt_id: 20 }, () => {});
+    expect(Boolean(f2p.isError)).toBe(false);
+    const m29r = await masofaviyChaqir(OQISH.find((t) => t.nom === 'm29_royxat')!, mu, RAHBAR, { obyekt_id: 10 }, () => {});
+    expect(Boolean(m29r.isError)).toBe(false);
+    const aosrr = await masofaviyChaqir(OQISH.find((t) => t.nom === 'aosr_royxat')!, mu, RAHBAR, { obyekt_id: 10 }, () => {});
+    expect(Boolean(aosrr.isError)).toBe(false);
+    const topr = await masofaviyChaqir(OQISH.find((t) => t.nom === 'topshiriq_royxat')!, mu, RAHBAR, { kompaniya_id: 2 }, () => {});
+    expect(Boolean(topr.isError)).toBe(false);
+
+    // Xuddi shu rahbar (faqat o'qish) haqiqiy yozish (m29 dry_run:false + tasdiq:true) da rad etiladi
+    const m29y = await masofaviyChaqir(YOZISH.find((t) => t.nom === 'm29')!, mu, RAHBAR, {
+      amal: 'bajar', obyekt_id: 10, davr: '2026-10', qatorlar: [{ nomi: 'Beton', birligi: 'm3', miqdor: 1 }], dry_run: false, tasdiq: true,
+    }, () => {});
+    expect(m29y.isError).toBe(true);
+    expect(m29y.content[0].text).toMatch(/RUXSAT_YOQ/);
   });
 
   it('doira: yangi domen ID lari (forma3, m29, aosr, sklad, ozgarish, topshiriq, source_akt_id, obyekt_ids) yig\'iladi va tekshiriladi', async () => {

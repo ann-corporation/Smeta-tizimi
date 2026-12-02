@@ -4007,6 +4007,34 @@
         "supabase/migrations/20270126000001_t2_shartnoma_liniya_faol_obyektlar.sql"
       ],
       "note": "Review follow-ups to merged #713, #708, #721 and #759. Shared Telegram routing retains its existing ownership."
+    },
+    {
+      "id": "ANTIGRAVITY-MCP-OQISH-AJRATISH-001",
+      "title": "MCP: o'qish amallarini ajratish va haqiqiy-baza READ ONLY smoke test",
+      "owner": "antigravity",
+      "machine": "Anvar",
+      "branch": "antigravity/mcp-oqish-ajratish-001",
+      "base_sha": "49eea03ea005581157ab19d9fa91c439ba9ed28f",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "ops/handoff/ANTIGRAVITY_MCP_OQISH_AJRATISH_SMOKE_002.md"
+      ],
+      "owns": [
+        "mcp/smeta-mcp/package.json",
+        "mcp/smeta-mcp/src/korsatma.ts",
+        "mcp/smeta-mcp/src/tools/f2-kengaytma.ts",
+        "mcp/smeta-mcp/src/tools/ijro-topshiriq.ts",
+        "mcp/smeta-mcp/src/tools/ombor-m29.ts",
+        "mcp/smeta-mcp/src/tools/pto.ts",
+        "mcp/smeta-mcp/test/kengaytma.test.ts",
+        "mcp/smeta-mcp/test/smoke-baza.test.ts",
+        "mcp/smeta-mcp-remote/src/siyosat.ts",
+        "mcp/smeta-mcp-remote/test/kengaytma.test.ts"
+      ],
+      "production_write_allowed": false,
+      "note": "Split f2_podval_korish, m29_royxat, aosr_royxat, topshiriq_royxat into readOnlyHint:true OQISH tools, clamp normativ_qidir limit 1..4, and add READ ONLY Postgres smoke-baza test."
     }
   ]
 }

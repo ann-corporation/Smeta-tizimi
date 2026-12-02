@@ -3,19 +3,61 @@
  */
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import type { Mijoz } from '../db';
 import { obyektBormi } from '../malumot';
 import { obyektIdS, tool } from '../tool';
 import { azoTekshir, dryRunT, opS, qisqa, quruq, rpcOk, sanaS } from './ish-oqimi';
 
-// ───────────────────────────── 1. aosr ─────────────────────────────
+// ───────────────────────────── 1. aosr_royxat + aosr ─────────────────────────────
+
+async function aosrRoyxatOqish(
+  m: Mijoz,
+  a: { obyekt_id?: number; aosr_id?: number; holat?: string; limit?: number },
+  aktor: number,
+  kompaniyaDoira: number[] | null | undefined,
+) {
+  if (!a.obyekt_id && !a.aosr_id) throw new Error('`obyekt_id` yoki `aosr_id` bering.');
+  if (a.aosr_id != null) {
+    const akt = (await m.query<Record<string, unknown>>('select * from public.t2_aosr_reestr_v2 where id = $1', [a.aosr_id])).rows[0];
+    if (!akt) throw new Error(`AOSR #${a.aosr_id} topilmadi.`);
+    if (kompaniyaDoira && !kompaniyaDoira.includes(Number(akt.kompaniya_id))) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
+    await azoTekshir(m, Number(akt.kompaniya_id), aktor);
+    const bog = (await m.query(
+      'select b.qator_id, b.hajm, q.kod, q.nom, q.birlik from public.t2_aosr_bog b left join public.t2_qator q on q.id = b.qator_id where b.aosr_id = $1 order by b.qator_id',
+      [a.aosr_id])).rows;
+    return { aosr: akt, boglar: bog };
+  }
+  const ob = await obyektBormi(m, a.obyekt_id!);
+  if (ob.kompaniya_id != null) await azoTekshir(m, Number(ob.kompaniya_id), aktor);
+  const params: unknown[] = [a.obyekt_id];
+  const shart = ['obyekt_id = $1'];
+  if (a.holat) { params.push(a.holat); shart.push(`holat = $${params.length}`); }
+  const rows = (await m.query(
+    `select id, tur, raqam, sana, ish_nomi, bajarilgan, holat, boglangan_ish_soni, protokol_soni, versiya, yangilandi from public.t2_aosr_reestr_v2 where ${shart.join(' and ')} order by sana desc nulls last, id desc limit ${a.limit ?? 100}`,
+    params)).rows;
+  return { obyekt_id: a.obyekt_id, obyekt_nom: ob.nom, soni: rows.length, aosrlar: rows };
+}
+
+export const aosrRoyxat = tool({
+  nom: 'aosr_royxat',
+  tavsif: 'Ijro hujjatlari (AOSR — t2_aosr_reestr_v2) ro\'yxati yoki bitta AOSR tafsiloti (`aosr_id`) — faqat o\'qish (READ ONLY). Bog\'lash yoki qoralama yaratish uchun — `aosr`.',
+  kirish: {
+    obyekt_id: obyektIdS.optional(),
+    aosr_id: z.number().int().positive().optional(),
+    holat: z.string().max(40).optional(),
+    limit: z.number().int().positive().max(200).optional(),
+  },
+  yozadi: false,
+  bajar: async (a, mu) => mu.oqish((m) => aosrRoyxatOqish(m, a, mu.aktorKerak(), mu.kompaniyaDoira)),
+});
 
 export const aosr = tool({
   nom: 'aosr',
-  tavsif: 'Ijro hujjatlari (AOSR — t2_aosr_reestr_v2): `amal:"royxat"` — obyektning AOSR hujjatlari (ixtiyoriy `aosr_id` bo\'lsa bog\'langan ishlar ham); '
+  tavsif: 'Ijro hujjatlari (AOSR) ga yozish: faqat ko\'rish uchun — `aosr_royxat` dan foydalaning (`amal:"royxat"` eskirgan — `aosr_royxat` dan foydalaning). '
     + '`amal:"bogla"` — mavjud AOSR (`aosr_id`) ni smeta ishlari + hajm bilan bog\'lash (`t2_aosr_bog_hajm_v1`); '
     + '`amal:"qoralama_yarat"` — tanlangan ish qatorlari (`qator_ids`) uchun ommaviy AOSR qoralama yaratish (`t2_aosr_asos_qoralama_v1`).',
   kirish: {
-    amal: z.enum(['royxat', 'bogla', 'qoralama_yarat']).optional().describe('standart: royxat'),
+    amal: z.enum(['royxat', 'bogla', 'qoralama_yarat']).optional().describe('standart: royxat (eskirgan — aosr_royxat dan foydalaning)'),
     obyekt_id: obyektIdS.optional(),
     aosr_id: z.number().int().positive().optional(),
     bog: z.array(z.object({
@@ -34,28 +76,7 @@ export const aosr = tool({
     const aktor = mu.aktorKerak();
     const amal = a.amal ?? 'royxat';
     if (amal === 'royxat') {
-      return mu.oqish(async (m) => {
-        if (!a.obyekt_id && !a.aosr_id) throw new Error('amal="royxat" uchun `obyekt_id` yoki `aosr_id` bering.');
-        if (a.aosr_id != null) {
-          const akt = (await m.query<Record<string, unknown>>('select * from public.t2_aosr_reestr_v2 where id = $1', [a.aosr_id])).rows[0];
-          if (!akt) throw new Error(`AOSR #${a.aosr_id} topilmadi.`);
-          if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(Number(akt.kompaniya_id))) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
-          await azoTekshir(m, Number(akt.kompaniya_id), aktor);
-          const bog = (await m.query(
-            'select b.qator_id, b.hajm, q.kod, q.nom, q.birlik from public.t2_aosr_bog b left join public.t2_qator q on q.id = b.qator_id where b.aosr_id = $1 order by b.qator_id',
-            [a.aosr_id])).rows;
-          return { aosr: akt, boglar: bog };
-        }
-        const ob = await obyektBormi(m, a.obyekt_id!);
-        if (ob.kompaniya_id != null) await azoTekshir(m, Number(ob.kompaniya_id), aktor);
-        const params: unknown[] = [a.obyekt_id];
-        const shart = ['obyekt_id = $1'];
-        if (a.holat) { params.push(a.holat); shart.push(`holat = $${params.length}`); }
-        const rows = (await m.query(
-          `select id, tur, raqam, sana, ish_nomi, bajarilgan, holat, boglangan_ish_soni, protokol_soni, versiya, yangilandi from public.t2_aosr_reestr_v2 where ${shart.join(' and ')} order by sana desc nulls last, id desc limit ${a.limit ?? 100}`,
-          params)).rows;
-        return { obyekt_id: a.obyekt_id, obyekt_nom: ob.nom, soni: rows.length, aosrlar: rows };
-      });
+      return mu.oqish((m) => aosrRoyxatOqish(m, a, aktor, mu.kompaniyaDoira));
     }
 
     const dry = quruq(a.dry_run);
@@ -101,15 +122,49 @@ export const aosr = tool({
   },
 });
 
-// ───────────────────────────── 2. topshiriq ─────────────────────────────
+// ───────────────────────────── 2. topshiriq_royxat + topshiriq ─────────────────────────────
+
+async function topshiriqRoyxatOqish(
+  m: Mijoz,
+  a: { kompaniya_id: number; obyekt_id?: number; holat?: string; tur?: string; limit?: number },
+  aktor: number,
+  kompaniyaDoira: number[] | null | undefined,
+) {
+  if (kompaniyaDoira && !kompaniyaDoira.includes(a.kompaniya_id)) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
+  await azoTekshir(m, a.kompaniya_id, aktor);
+  const params: unknown[] = [a.kompaniya_id];
+  const shart = ['(kompaniya_id = $1 or ijrochi_kompaniya_id = $1)'];
+  if (a.obyekt_id != null) { params.push(a.obyekt_id); shart.push(`obyekt_id = $${params.length}`); }
+  if (a.holat) { params.push(a.holat); shart.push(`holat = $${params.length}`); }
+  if (a.tur) { params.push(a.tur); shart.push(`tur = $${params.length}`); }
+  const rows = (await m.query(
+    `select id, kompaniya_id, obyekt_id, tur, ijrochi_kompaniya_id, ijrochi_foydalanuvchi_id, sarlavha, matn, muddat, holat, versiya, yaratildi, yangilandi
+       from public.t2_topshiriq where ${shart.join(' and ')} order by id desc limit ${a.limit ?? 50}`,
+    params)).rows;
+  return { kompaniya_id: a.kompaniya_id, soni: rows.length, topshiriqlar: rows };
+}
+
+export const topshiriqRoyxat = tool({
+  nom: 'topshiriq_royxat',
+  tavsif: 'Kompaniya topshiriqlari ro\'yxati (`t2_topshiriq`) — faqat o\'qish (READ ONLY). Topshiriq berish yoki holatini o\'zgartirish uchun — `topshiriq`.',
+  kirish: {
+    kompaniya_id: z.number().int().positive(),
+    obyekt_id: obyektIdS.optional(),
+    tur: z.enum(['ish', 'reys', 'tamir', 'tekshiruv', 'tuzatish', 'boshqa']).optional(),
+    holat: z.enum(['berildi', 'qabul_qilindi', 'rad', 'bajarilmoqda', 'bajarildi', 'tasdiqlandi', 'qaytarildi', 'bekor']).optional(),
+    limit: z.number().int().positive().max(200).optional(),
+  },
+  yozadi: false,
+  bajar: async (a, mu) => mu.oqish((m) => topshiriqRoyxatOqish(m, a, mu.aktorKerak(), mu.kompaniyaDoira)),
+});
 
 export const topshiriq = tool({
   nom: 'topshiriq',
-  tavsif: 'Topshiriqlar (ish/reys/tamir/tekshiruv/tuzatish): `amal:"royxat"` — kompaniya topshiriqlari (`t2_topshiriq`); '
+  tavsif: 'Topshiriqlar (ish/reys/tamir/tekshiruv/tuzatish) ga yozish: faqat ko\'rish uchun — `topshiriq_royxat` dan foydalaning (`amal:"royxat"` eskirgan — `topshiriq_royxat` dan foydalaning). '
     + '`amal:"ber"` — yangi topshiriq berish (`t2_topshiriq_ber_v1`); '
     + '`amal:"otish"` — holatni o\'zgartirish (`qabul_qilindi|rad|bajarilmoqda|bajarildi|tasdiqlandi|qaytarildi|bekor`, `t2_topshiriq_otish_v1`).',
   kirish: {
-    amal: z.enum(['royxat', 'ber', 'otish']).optional().describe('standart: royxat'),
+    amal: z.enum(['royxat', 'ber', 'otish']).optional().describe('standart: royxat (eskirgan — topshiriq_royxat dan foydalaning)'),
     kompaniya_id: z.number().int().positive(),
     obyekt_id: obyektIdS.optional(),
     tur: z.enum(['ish', 'reys', 'tamir', 'tekshiruv', 'tuzatish', 'boshqa']).optional(),
@@ -137,19 +192,7 @@ export const topshiriq = tool({
     const amal = a.amal ?? 'royxat';
 
     if (amal === 'royxat') {
-      return mu.oqish(async (m) => {
-        await azoTekshir(m, a.kompaniya_id, aktor);
-        const params: unknown[] = [a.kompaniya_id];
-        const shart = ['(kompaniya_id = $1 or ijrochi_kompaniya_id = $1)'];
-        if (a.obyekt_id != null) { params.push(a.obyekt_id); shart.push(`obyekt_id = $${params.length}`); }
-        if (a.holat) { params.push(a.holat); shart.push(`holat = $${params.length}`); }
-        if (a.tur) { params.push(a.tur); shart.push(`tur = $${params.length}`); }
-        const rows = (await m.query(
-          `select id, kompaniya_id, obyekt_id, tur, ijrochi_kompaniya_id, ijrochi_foydalanuvchi_id, sarlavha, matn, muddat, holat, versiya, yaratildi, yangilandi
-             from public.t2_topshiriq where ${shart.join(' and ')} order by id desc limit ${a.limit ?? 50}`,
-          params)).rows;
-        return { kompaniya_id: a.kompaniya_id, soni: rows.length, topshiriqlar: rows };
-      });
+      return mu.oqish((m) => topshiriqRoyxatOqish(m, a, aktor, mu.kompaniyaDoira));
     }
 
     const dry = quruq(a.dry_run);
@@ -204,4 +247,4 @@ export const topshiriq = tool({
   },
 });
 
-export const IJRO_TOPSHIRIQ_TOOLLAR = [aosr, topshiriq];
+export const IJRO_TOPSHIRIQ_TOOLLAR = [aosrRoyxat, aosr, topshiriqRoyxat, topshiriq];
