@@ -10,6 +10,7 @@ import { documentAnswer, documentIntent } from './documents';
 import { estimatePriceAnswer, estimatePriceIntent } from './estimate-prices';
 import { estimateRowAnswer, estimateRowIntent } from './estimate-row';
 import { f2RegisterAnswer, f2RegisterIntent } from './f2-register';
+import { workUsageAnswer, workUsageIntent } from './work-usage';
 import { normAnswer, normReference } from './normative';
 import { resolveJarvisObject, type JarvisObjectScope, type JarvisReadRpc } from './object-scope';
 import { priceRowAnswer, priceRowIntent, priceSearchAnswer, priceSearchIntent } from './prices';
@@ -30,7 +31,7 @@ const parsers = {
     const terms = estimatePriceIntent(q);
     return terms.length ? terms : null;
   },
-  material_prices: materialPriceIntent, norm_reference: normReference, catalog_price: catalogIntent, f2_register: f2RegisterIntent,
+  material_prices: materialPriceIntent, work_usage: workUsageIntent, norm_reference: normReference, catalog_price: catalogIntent, f2_register: f2RegisterIntent,
   cumulative: cumulativeIntent, discrepancy: (q: string) => discrepancyIntent(q) || null,
   warehouse_balance: warehouseIntent, document_search: documentIntent,
   transport_tekshir: (q: string) => transportIntent(q) || null,
@@ -52,7 +53,7 @@ export function firstReadTool(names: readonly JarvisToolName[], query: string): 
   return null;
 }
 
-export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: RpcNatija | null, categories: readonly string[], onSignal?: JarvisSignalSink) {
+export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: RpcNatija | null, categories: readonly string[], onSignal?: JarvisSignalSink, defer?: (work: Promise<unknown>) => void) {
   const text = scope.text ?? jarvisText();
   const { actor, company } = scope;
   const denied = { rad: true, javob: text('Bu ma’lumotni ko‘rish uchun ruxsat kerak.', 'Для просмотра этих данных нужен доступ.') };
@@ -91,6 +92,7 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
         case 'estimate_row': answer = await estimateRowAnswer(rpc, scope, args as string, men); break;
         case 'estimate_price': answer = await estimatePriceAnswer(rpc, scope, args as string[], men, categories.includes('smeta_pul')); break;
         case 'material_prices': answer = await materialPriceAnswer(rpc, scope, args as string[], men, categories.includes('smeta_pul')); break;
+        case 'work_usage': answer = visible(call.name) ? await workUsageAnswer(rpc, actor, company, args as NonNullable<ReturnType<typeof workUsageIntent>>, text) : denied; break;
         case 'norm_reference': answer = await normAnswer(env, actor, company, args as string, men, text); break;
         case 'catalog_price': answer = typeof args === 'number' ? await priceRowAnswer(env.R2_CANONICAL, args, text)
           : await priceSearchAnswer(env.R2_CANONICAL, args as NonNullable<ReturnType<typeof priceSearchIntent>>, text); break;
@@ -108,8 +110,10 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
     if (answer?.rad) error = 'FORBIDDEN';
     onSignal?.({ kind: answer?.rad ? 'permission_denied' : answer === null || noAnswer ? 'no_answer'
       : error ? 'tool_failed' : 'tool_finished', tool: call.name, ms: Date.now() - started });
-    await telemetriyaYoz(env, { actor, kompaniyaId: company, yuza: 'jarvis', vositalar: [call.name], manba: 'tool',
+    const telemetry = telemetriyaYoz(env, { actor, kompaniyaId: company, yuza: 'jarvis', vositalar: [call.name], manba: 'tool',
       ok: error === null, xatoKod: error, vositaXato: error ? 1 : 0, kechikishMs: Date.now() - started });
+    if (defer) defer(telemetry);
+    else await telemetry;
     return answer;
   }
   return { visible, run, unavailable };

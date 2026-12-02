@@ -19,8 +19,9 @@ const BYUDJET_XABAR: Record<string, string> = {
 };
 
 /** BARCHA model chaqiruvlari shu orqali: (1) limit tekshiruvi — limit yo'q/tugagan bo'lsa model CHAQIRILMAYDI; (2) chaqiruv; (3) haqiqiy sarf jurnalga. */
-export async function aiHisobli(env: AiEnv & AgentRpcEnv, actor: number, kid: number | null, profil: string | null, amal: string, req: AiRequest): Promise<AiResponse> {
-  const t = await rpcData(env, 't2_agent_sarf_tekshir_v1', { p_actor_id: actor, p_kompaniya_id: kid });
+export async function aiHisobli(env: AiEnv & AgentRpcEnv, actor: number, kid: number | null, profil: string | null, amal: string, req: AiRequest, preflight?: AbortSignal): Promise<AiResponse> {
+  const t = await rpcData(env, 't2_agent_sarf_tekshir_v1', { p_actor_id: actor, p_kompaniya_id: kid }, preflight);
+  preflight?.throwIfAborted();
   if (!t.ok) { const c = String(t.data.code ?? ''); await telemetriyaYoz(env, { actor, kompaniyaId: kid, yuza: yuzaAniqla(amal, profil), ok: false, xatoKod: c || 'HISOB_XATOSI', niyat: amal }); throw new ByudjetXatosi(c, BYUDJET_XABAR[c] ?? 'AI hozir mavjud emas'); }
   const t0 = Date.now();
   const yuza = yuzaAniqla(amal, profil);

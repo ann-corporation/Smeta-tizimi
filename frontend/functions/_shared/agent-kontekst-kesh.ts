@@ -50,15 +50,12 @@ export async function keshliRpc(env: AgentRpcEnv, actor: number, kid: number | n
   return p;
 }
 
-/** Aktor + kompaniya konteksti: lavozim (kasb), kim (men), shaxsiy sozlama, uslub — BITTA parallel to'lqinda (keshdan yoki bazadan). */
-export async function kontekstOl(env: AgentRpcEnv, actor: number, kid: number): Promise<{ kasb: RpcNatija; men: RpcNatija | null; shaxsiy: RpcNatija; uslub: RpcNatija | null }> {
-  const [kasb, shaxsiy, uslub, men] = await Promise.all([
+/** Identity, permissions and explicit reply language are shared by both local and model-backed answers. */
+export async function kontekstOl(env: AgentRpcEnv, actor: number, kid: number): Promise<{ kasb: RpcNatija; men: RpcNatija | null; shaxsiy: RpcNatija }> {
+  const [kasb, shaxsiy, men] = await Promise.all([
     keshliRpc(env, actor, kid, 't2_agent_kasb_v1', { p_actor_id: actor, p_kompaniya_id: kid }),
     keshliRpc(env, actor, null, 't2_agent_shaxsiy_v1', { p_actor_id: actor }),
-    /* O'rganilgan uslub har xabarda yangilanadi (o'qi-o'zgartir-yoz): KESHLANMAYDI, aks holda tez ketma-ket xabarlarda yangilanish yo'qoladi.
-       Migratsiya qo'llanmagan bo'lsa yoki xato bo'lsa — jim o'tkazib yuboriladi. Parallel to'lqinda, qo'shimcha kutish yo'q. */
-    keshliRpc(env, actor, null, 't2_agent_uslub_v1', { p_actor_id: actor }, 0).catch(() => null),
     keshliRpc(env, actor, null, 't2_men_v1', { p_actor_id: actor }).catch(() => null),
   ]);
-  return { kasb, men, shaxsiy, uslub };
+  return { kasb, men, shaxsiy };
 }

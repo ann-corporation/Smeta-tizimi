@@ -69,12 +69,12 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-type ResponseBody = { ok?: boolean; rad?: boolean; javob?: string; xabar?: string; dalil?: unknown; harakatlar?: unknown[]; f2_preview?: unknown };
-const query = async (savol: string, payload: Record<string, unknown> = {}, interactive = false) => {
+type ResponseBody = { ok?: boolean; rad?: boolean; javob?: string; xabar?: string; dalil?: unknown; harakatlar?: unknown[]; f2_preview?: unknown; jurnal_id?: number };
+const query = async (savol: string, payload: Record<string, unknown> = {}, interactive = false, waitUntil?: (p: Promise<unknown>) => void) => {
   const request = new Request('https://synthetic.test/api/' + (interactive ? 'agent-ish' : 'ai-savol'), {
     method: 'POST', body: JSON.stringify({ savol, kompaniya_id: evalCompany, actor: 99119, ...(interactive ? { amal: 'kasb_savol' } : {}), ...payload }),
   });
-  const result = await (interactive ? interactivePost : readPost)({ env, request } as never);
+  const result = await (interactive ? interactivePost : readPost)({ env, request, waitUntil } as never);
   return { status: result.status, body: await result.json() as ResponseBody };
 };
 const rpc = (name: string) => remote.mock.calls.filter(([url]) => url.endsWith('/' + name)).map(([, init]) => JSON.parse(String(init?.body)));
@@ -135,6 +135,39 @@ it('model/tools: never executes a fabricated name or tenant override', async () 
   const { body } = await query('Material bo‘yicha mavjud ma’lumotlarni tekshir');
   expect(rpc('t2_sklad_markaziy_qoldiq_v1')).toEqual([]);
   expect(body.javob).not.toContain('Synthetic unverified answer');
+});
+
+it('returns verified sources on a slow continuation without launching another paid model call', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  const reference = (material: string) => ({ provider: 'openrouter', model: 'synthetic-eval', usage: billingUsage,
+    text: JSON.stringify({ javob: '', harakatlar: [],
+      tool_call: { name: 'warehouse_balance', arguments: { query: 'Ombor #7 qoldig‘i: ' + material } } }) });
+  let release: (() => void) | undefined;
+  let continuationStarted: (() => void) | undefined;
+  const started = new Promise<void>(resolve => { continuationStarted = resolve; });
+  boundary.model.mockResolvedValueOnce(reference(evalProjects[0].material));
+  boundary.model.mockResolvedValueOnce(reference(evalProjects[1].material));
+  boundary.model.mockImplementationOnce(() => new Promise(resolve => {
+    release = () => resolve(reference(evalProjects[2].material));
+    continuationStarted?.();
+  }));
+  const background: Promise<unknown>[] = [];
+  try {
+    const result = query('Materiallar bo‘yicha mavjud ma’lumotlarni tekshir', {}, false, p => background.push(p));
+    await started;
+    expect(boundary.model.mock.calls[2][5].totalTimeoutMs).toBe(8000);
+    await vi.advanceTimersByTimeAsync(8000);
+    const { body } = await result;
+    expect(body.javob).toContain('Davomiy tekshiruv yakunlanmadi');
+    expect(body.javob).toContain(evalProjects[0].material);
+    expect(body.javob).toContain(evalProjects[1].material);
+    expect(boundary.model).toHaveBeenCalledTimes(3);
+    expect(background).toHaveLength(4); // Two telemetry writes, model accounting and the learning batch.
+  } finally {
+    release?.();
+    await Promise.all(background);
+    vi.useRealTimers();
+  }
 });
 
 it.each(fixtures)('money/official $key', async ({ language, lexicon, project }) => {
@@ -297,6 +330,39 @@ it.each(['f2_qoralama_tahrir', 'fakt_yoz'])('write tool %s returns only a server
   expect(rpc('t2_token_sarfla_v1')).toEqual([]);
   expect(rpc('t2_agent_harakat_taklif_v1')).toEqual([]);
 });
+
+it.each(['style', 'preview'] as const)('responds while optional %s recording is still pending', async kind => {
+  const preview = kind === 'preview';
+  configuration.writePermission = preview;
+  const deferredRpc = preview ? 't2_ai_telemetriya_yoz_v1' : 't2_agent_uslub_yangila_v1';
+  const background: Promise<unknown>[] = [];
+  let release: ((value: Response) => void) | undefined;
+  const pending = new Promise<Response>(resolve => { release = resolve; });
+  const recording = vi.fn();
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+    const endpoint = url.split('/').at(-1);
+    if (endpoint === 't2_agent_uslub_v1') return Promise.resolve(Response.json({ ok: true, yoqilgan: !preview }));
+    if (endpoint === deferredRpc) { recording(init?.signal); return pending; }
+    return remote(url, init);
+  });
+  const tool_call = preview
+    ? { name: 'f2_qoralama_tahrir', arguments: { akt_id: 41, ozgartir: [{ qator_id: 53, hajm: 2 }] } }
+    : null;
+  boundary.model.mockResolvedValue({ provider: 'openrouter', model: 'synthetic', text: JSON.stringify({ javob: 'Sinov javobi', harakatlar: [], tool_call }) });
+  boundary.preview.mockResolvedValue(Response.json({ ok: true, holat: 'tasdiq_kerak', token: 'synthetic-preview' }));
+  try {
+    const { body } = await query(preview ? '41 F-2 da 53 hajmini 2 qil' : 'Materiallar haqida tushuntir', {}, true, p => background.push(p));
+    expect(body).toMatchObject(preview
+      ? { f2_preview: { token: 'synthetic-preview' } }
+      : { javob: 'Sinov javobi', jurnal_id: 99 });
+    expect(recording).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal));
+    expect(background).toHaveLength(2); // Optional recording and the learning batch.
+  } finally {
+    release?.(Response.json({ ok: true }));
+    await Promise.all(background);
+  }
+});
+
 it.each([false, true])('read-only or missing capability never invokes preview (%s)', async interactive => {
   configuration.writePermission = !interactive;
   boundary.model.mockResolvedValue({ provider: 'openrouter', model: 'synthetic', text: JSON.stringify({ javob: '', harakatlar: [],
