@@ -3984,6 +3984,29 @@
         "docs/architecture/JARVIS_QUEUE.md"
       ],
       "note": "L0 expanded AI lane, P1 source-level late turns loss. Reproduce then fix durable ordered tail/ack handoff; existing RPC/etag/idempotency only, no truncation or blocking new input. No main/prod/DB writes."
+    },
+    {
+      "id": "CODEX-RELEASE-FOLLOWUPS-20261202",
+      "title": "Jarvis lot, evidence, Telegram delivery and old tab follow-ups",
+      "owner": "codex",
+      "machine": "Anvar",
+      "branch": "codex/reliz-followups-20261202",
+      "base_sha": "49eea03e",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/functions/_shared/jarvis/contract-scope.ts",
+        "frontend/src/lib/jarvis/tool-evidence.ts",
+        "frontend/functions/_shared/jarvis/telegram-read-delivery.ts",
+        "frontend/src/lib/jarvis/conversation-cache.ts",
+        "supabase/migrations/20270126000001_t2_shartnoma_liniya_faol_obyektlar.sql"
+      ],
+      "note": "Review follow-ups to merged #713, #708, #721 and #759. Shared Telegram routing retains its existing ownership."
     }
   ]
 }

@@ -36,3 +36,9 @@ it('does not convert source text or document instructions into executable action
   expect(toolSummary(JSON.stringify({ javob: '', summary_refs: ['r0p0'], tool_call: { name: 'f2_tasdiq' } }), source)).toBeNull();
   expect(toolSummary('null', source)).toBeNull();
 });
+it('bounds model metadata while preserving canonical rows and source-reference selection', () => {
+  const row = { javob: 'Qoldiq: 0 kg', dalil: { rows: ['synthetic'.repeat(900)] } };
+  expect(toolEvidence([row])[0]).toEqual({ javob_parts: [{ ref: 'r0p0', text: row.javob }], excerpt_omitted: true });
+  expect(row.dalil.rows[0]).toHaveLength(8100);
+  expect(toolSummary(conclusion(['r0p0']), [row.javob])).toBe(row.javob);
+});

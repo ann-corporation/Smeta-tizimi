@@ -86,7 +86,7 @@ async function prompt(env: TgEnv, actor: number, telegram: number, til: TgTil, t
   await holatYoz(telegram, 'jarvis', { company: target.company, id: target.id, mode: target.mode } satisfies JarvisHolat, 3600);
   const guide = tgT('Savolingizni yozing — shu suhbatda davom etamiz.', til);
   const url = `${saytUrl(env)}/admin${PREFIX}${value}:${signature}`;
-  return { ...telegramJarvisDelivery(body, guide), options: {
+  return { ...telegramJarvisDelivery(body, guide, tgT('Javob qisqartirildi. So‘rovni toraytiring.', til)), options: {
     reply_markup: FORCE_REPLY,
     entities: [{ type: 'text_link', offset: 0, length: guide.length, url }],
   } };
@@ -222,7 +222,8 @@ async function jarvisSuhbat(env: TgEnv, actor: number, telegram: number, til: Tg
     xabarlar: [{ r: 'user', m: savol }, { r: 'ai', m: javob }],
   });
   if (!sent(result.status) || result.body?.ok !== true || result.body.id !== id || !VERSION.test(result.body.etag ?? '')) {
-    return telegramJarvisDelivery(javob, tgT('Xabar suhbatga saqlanmadi. /jarvis orqali yangilangan suhbatni oching.', til));
+    return telegramJarvisDelivery(javob, tgT('Xabar suhbatga saqlanmadi. /jarvis orqali yangilangan suhbatni oching.', til),
+      tgT('Javob qisqartirildi. So‘rovni toraytiring.', til));
   }
   const links = Array.isArray(answer.body?.sahifalar) ? answer.body.sahifalar.slice(0, 3).flatMap(page => {
     if (typeof page?.yol !== 'string' || page.yol.length > 240 || !/^\/admin(?:$|[/?#])/.test(page.yol)) return [];

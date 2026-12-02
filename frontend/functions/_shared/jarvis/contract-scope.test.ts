@@ -7,7 +7,7 @@ const scope: JarvisObjectScope = { actor: 701, company: 702, question: '8-lot bo
 const source = () => ({ shartnomalar: [{ id: 730, raqam: 'C-41', nom: '8-lot Sinov', obyektlar: [711, 712] }],
   obyektlar: [{ id: 711, nom: 'Sinov A' }, { id: 712, nom: 'Sinov B' }] });
 const reply = (data: Record<string, unknown>) => ({ ok: true, status: 200, data });
-it.each(['8-lot bo‘yicha F-2 holati', 'lot 8 F2 holati', '8–лот ҳолати', 'Статус КС-2 по лот №8'])('recognizes a source-bound lot: %s', q => {
+it.each(['8-lot bo‘yicha F-2 holati', 'lot 8 F2 holati', '2026-05 lot 8', '8–лот ҳолати', 'Статус КС-2 по лот №8'])('recognizes a source-bound lot: %s', q => {
   expect(contractAlias(q)).toEqual({ kind: 'lot', value: '8' });
 });
 it.each(['shartnoma №C-41', 'шартнома C-41', 'договор C-41', '№C-41'])('recognizes contract number: %s', q => {
@@ -30,6 +30,16 @@ it('binds only authenticated actor/company and returns IDs/names, never contract
 it('keeps exact contract matching: C-41 does not match C-410', async () => {
   const rpc = vi.fn<JarvisReadRpc>().mockResolvedValue(reply(source()));
   expect(await resolveJarvisContract(rpc, scope, { kind: 'contract', value: 'c-410' })).toEqual({ tur: 'yoq' });
+});
+it('uses the verified active links without treating a cancelled object as an incomplete response', async () => {
+  const data = source();
+  data.obyektlar.pop();
+  const rpc = vi.fn<JarvisReadRpc>().mockResolvedValue(reply({
+    ...data, shartnomalar: [{ ...data.shartnomalar[0], faol_obyektlar: [711] }],
+  }));
+  expect(await resolveJarvisContract(rpc, scope, { kind: 'lot', value: '8' })).toMatchObject({
+    tur: 'bor', objects: [{ id: 711 }],
+  });
 });
 it.each(['duplicate-contract', 'missing-object', 'duplicate-object', 'invalid-contract'] as const)('rejects incomplete or ambiguous source: %s', async defect => {
   const data = source();
