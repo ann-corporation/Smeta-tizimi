@@ -86,6 +86,25 @@ export type BankNavbatQator = {
   takliflar: BankTaklif[]; oylik: BankOylikNomzod[]; aniqlanmagan: boolean;
 };
 export type BankNavbat = { ok: true; qatorlar: BankNavbatQator[]; jami: { kutmoqda: number; qabul: number } };
+/** Asosiy vositalar reestri (0100/0200). null = noma'lum (0 emas); balans_qiymat = boshlang'ich − jurnaldagi yig'ilgan eskirish. */
+export type BuxOsUsul = 'togri_chiziqli' | 'kamayuvchi' | 'yoq';
+export type BuxOsMuammo = 'qiymat_yoq' | 'sana_yoq' | 'muddat_yoq' | 'obyekt_yoq';
+export type BuxOs = {
+  id: number; inv_raqam: string; nom: string; hisob_kod: string; eskirish_kod: string; xarajat_kod: string; obyekt_id: number | null;
+  boshlangich_qiymat: number | null; qoldiq_qiymat: number; foydalanish_sanasi: string | null; muddat_oy: number | null; usul: BuxOsUsul; koeff: number;
+  chiqarilgan_sana: string | null; izoh: string | null; yigilgan: number; balans_qiymat: number | null; muammo: BuxOsMuammo | null;
+};
+export type BuxOsRoyxat = {
+  ok: true; gacha: string; qatorlar: BuxOs[];
+  jami: { soni: number; qiymatsiz: number; boshlangich: number | null; yigilgan: number | null; balans: number | null; muammoli: number };
+};
+export type AmortNatija = {
+  ok: boolean; dry?: boolean; code?: string; xabar?: string; error?: string; takror?: boolean; oy?: string; yangi?: number; storno?: number; jami?: number; yozildi?: number;
+  yopiq_davr_otkazildi?: number; yopiq_davr_ogohlantirish?: number;
+  otkazilgan?: { qiymat_yoq: number; sana_yoq: number; muddat_yoq: number; obyekt_yoq: number; hisob_yoq: number };
+  qatorlar?: Array<{ os_id: number; inv_raqam: string | null; oy: string; dt: string; kt: string; obyekt_id: number | null; farq: number; yopiq: boolean }>;
+};
+export type BuxOsYoz = Partial<Omit<BuxOs, 'yigilgan' | 'balans_qiymat' | 'muammo'>>;
 export type KassaKitob = {
   ok: true; kassa_hisob: string; dan: string; gacha: string; ochilish: number; yopilish: number;
   kunlar: Array<{ sana: string; kirim: number; chiqim: number; qoldiq: number }>;
@@ -116,6 +135,7 @@ export const buxSverkaOl = (k: number, f: BuxFiltr) => oqi<BuxSverka>('bux_sverk
 export const buxSverkaTomonlarOl = (k: number) => oqi<BuxSverkaTomonlar>('bux_sverka_tomonlar_v1', k);
 export const buxBankTaklifOl = (k: number, f: BuxFiltr = {}) => oqi<BankNavbat>('bux_bank_taklif_v1', k, f);
 export const buxKassaKitobOl = (k: number, f: BuxFiltr) => oqi<KassaKitob>('bux_kassa_kitob_v1', k, f);
+export const buxOsOl = (k: number, f: BuxFiltr = {}) => oqi<BuxOsRoyxat>('bux_os_v1', k, f);
 export const buxNdsOl = (k: number, f: BuxFiltr) => oqi<BuxNds>('bux_nds_v1', k, f);
 export const buxTolovOl = (k: number, f: BuxFiltr) => oqi<BuxTolovRoyxat>('bux_tolov_v1', k, f);
 
@@ -166,6 +186,11 @@ export type BankYuk = { kalit: string; sana: string; summa: number; yonalish: 'k
 export const buxBankImport = (p: { kompaniyaId: number; qatorlar: ReadonlyArray<BankYuk>; operationId: string }): Promise<Omit<YozNatija, 'takror'> & { yangi?: number; takror?: number; xato?: number }> =>
   yozAmali({ amal: 'bux_bank_import_v1', kompaniya_id: p.kompaniyaId, qatorlar: p.qatorlar, operation_id: p.operationId }) as unknown as Promise<Omit<YozNatija, 'takror'> & { yangi?: number; takror?: number; xato?: number }>;
 
+export const buxOsSaqla = (p: { kompaniyaId: number; amal: 'saqla' | 'chiqar' | 'ochir'; os: BuxOsYoz; operationId: string }): Promise<YozNatija & { id?: number }> =>
+  yozAmali({ amal: 'bux_os_saqla_v1', kompaniya_id: p.kompaniyaId, os_amal: p.amal, os: p.os, operation_id: p.operationId });
+export const buxAmortYurgiz = (p: { kompaniyaId: number; oy: string; dry: boolean; operationId: string }): Promise<AmortNatija> =>
+  yozAmali({ amal: 'bux_amort_yurgiz_v1', kompaniya_id: p.kompaniyaId, oy: p.oy, dry: p.dry, operation_id: p.operationId }) as unknown as Promise<AmortNatija>;
+
 /** Xato kodini oddiy so'zga aylantiradi. */
 export function buxXato(r: { error?: string; xabar?: string; code?: string } | null | undefined): string {
   const m = `${r?.code ?? ''} ${r?.error ?? ''} ${r?.xabar ?? ''}`;
@@ -187,6 +212,16 @@ export function buxXato(r: { error?: string; xabar?: string; code?: string } | n
   if (/SALDO_ALLAQACHON/.test(m)) return 'Boshlang‘ich qoldiq allaqachon yozilgan. Avval uni bekor qiling.';
   if (/KEYINGI_OY_BOR/.test(m)) return 'Keyingi oyga tannarx yozilgan: avval o‘sha oyni bekor qiling.';
   if (/QOIDA_OCHIRILGAN|QARSHI_HISOB_YOQ/.test(m)) return 'Kerakli qoida yoki qarshi hisob yo‘q yoki o‘chirilgan.';
+  if (/OS_INV_TAKROR/.test(m)) return 'Bu inventar raqami allaqachon bor.';
+  if (/OS_NOM_INV/.test(m)) return 'Inventar raqami va nomi kerak.';
+  if (/OS_QIYMAT_NOTOGRI/.test(m)) return 'Qiymat noto‘g‘ri: boshlang‘ich qiymat 0 dan katta, tugatish qiymati undan kichik bo‘lishi kerak.';
+  if (/OS_MUDDAT/.test(m)) return 'Foydali muddat 1–600 oy bo‘lishi kerak.';
+  if (/OS_SANA/.test(m)) return 'Sana noto‘g‘ri (chiqarish sanasi foydalanishga berilgandan oldin bo‘lmasin).';
+  if (/OS_USUL_HISOB/.test(m)) return 'Usul yoki hisob kodi noto‘g‘ri (0100/0200 turkumi, Debet 2010/2510/9420).';
+  if (/OS_AMORTIZATSIYA_BOR/.test(m)) return 'Amortizatsiya yozilgan vositani o‘chirib bo‘lmaydi: chiqarish sanasini belgilang.';
+  if (/OS_YOQ/.test(m)) return 'Asosiy vosita topilmadi.';
+  if (/OBYEKT_YOQ/.test(m)) return 'Obyekt shu kompaniyada topilmadi.';
+  if (/AMORT_KELAJAK/.test(m)) return 'Kelajak oylar uchun amortizatsiya yozilmaydi.';
   if (/SANA_SUMMA/.test(m)) return 'Sana va summa (0 emas) kiritilishi kerak.';
   if (/KALIT_YOQ|QIYMAT_0_100/.test(m)) return 'Qoida qiymati noto‘g‘ri.';
   return r?.xabar || r?.error || r?.code || 'Saqlab bo‘lmadi.';

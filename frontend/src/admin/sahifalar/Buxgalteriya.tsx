@@ -16,6 +16,7 @@ import { Kartochka } from '../buxgalteriya/Kartochka';
 import { Hisobot } from '../buxgalteriya/Hisobot';
 import { Saldo } from '../buxgalteriya/Saldo';
 import { Tannarx } from '../buxgalteriya/Tannarx';
+import { AsosiyVositalar } from '../buxgalteriya/AsosiyVositalar';
 import { SverkaTomon } from '../buxgalteriya/SverkaTomon';
 import { BankAniq } from '../buxgalteriya/BankAniq';
 import { Kassa } from '../buxgalteriya/Kassa';
@@ -23,7 +24,7 @@ import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-stor
 import { Izoh, XatoQator } from '../buxgalteriya/umumiy';
 import { bugun, bugunOyBoshi, chorakBoshi, kirit, yilBoshi, type Davr } from '../buxgalteriya/yordamchi';
 
-type Tab = 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa';
+type Tab = 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'os';
 const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['hisobkitob', () => t('Kontragent bilan hisob-kitob'), () => t('Kim bizga qarz, biz kimga qarz — hujjatlargacha, akt-sverka bilan.')],
   ['bank', () => t('Bank va kassa'), () => t('To‘lovlar va bank ko‘chirmasini yuklash.')],
@@ -38,6 +39,7 @@ const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['sverka', () => t('Akt sverki (tomonlar)'), () => t('Ikki kompaniya o‘rtasida akt sverki: ikkala daftardan, qator-ma‘qator farq (акт сверки).')],
   ['hisobot', () => t('Balans va foyda-zarar'), () => t('Balans va foyda-zarar hisoboti jurnaldan (баланс, прибыли и убытки); Excel.')],
   ['tannarx', () => t('Tannarx'), () => t('Obyekt xarajatini sotilgan tannarxga o‘tkazish: ko‘rik, yozish, bekor (себестоимость).')],
+  ['os', () => t('Asosiy vositalar'), () => t('Asosiy vositalar reestri (0100/0200) va oylik amortizatsiya: ko‘rik, yozish (основные средства, амортизация).')],
   ['saldo', () => t('Boshlang‘ich qoldiq'), () => t('1C dan o‘tish: ОСВ eksportini yuklash, ko‘rik, bitta partiya bilan yozish (начальные остатки).')],
   ['davr', () => t('Davrni yopish'), () => t('Oyni yopish va yopiq oyga yozishni bloklash (закрытие периода).')],
 ];
@@ -181,6 +183,7 @@ export function Buxgalteriya() {
               {tab === 'sverka' && <SverkaTomon kid={kid} davr={davr} versiya={versiya} />}
               {tab === 'hisobot' && <Hisobot kid={kid} davr={davr} versiya={versiya} />}
               {tab === 'tannarx' && <Tannarx kid={kid} onOzgardi={ozgardi} tasdiqlaydi={tasdiqlaydi} />}
+              {tab === 'os' && <AsosiyVositalar kid={kid} versiya={versiya} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} onOzgardi={ozgardi} />}
               {tab === 'saldo' && <Saldo kid={kid} onOzgardi={ozgardi} tasdiqlaydi={tasdiqlaydi} />}
               {tab === 'nds' && <Nds kid={kid} davr={davr} versiya={versiya} />}
               {tab === 'jurnal' && <Jurnal kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} hisob={jurnalHisob} onHisob={setJurnalHisob} onOzgardi={ozgardi} yozadi={yozadi} />}

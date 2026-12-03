@@ -521,6 +521,14 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_bux_tashqi_sync_v1"
     },
     {
+      "amal": "bux_os_saqla_v1",
+      "rpc": "t2_bux_os_saqla_v1"
+    },
+    {
+      "amal": "bux_amort_yurgiz_v1",
+      "rpc": "t2_bux_amort_yurgiz_v1"
+    },
+    {
       "amal": "shartnoma_oylik_paket_saqla_v1",
       "rpc": "t2_shartnoma_oylik_paket_saqla_v1"
     },

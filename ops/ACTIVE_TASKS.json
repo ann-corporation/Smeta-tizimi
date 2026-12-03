@@ -4407,6 +4407,37 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "BUXGALTERIYA-S8-ASOSIY-VOSITA-20261204",
+      "title": "Buxgalteriya S8: asosiy vositalar (0100/0200) reestri + oylik amortizatsiya RPC (idempotent), ekran, pglite",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bux-s8-asosiy-vosita",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "depends_on": [
+        "BUXGALTERIYA-ADR-20261204"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270204001500_t2_bux_asosiy_vosita_v1.sql",
+        "supabase/migrations/20270204001500_t2_bux_asosiy_vosita_v1.rollback.sql",
+        "supabase/migrations/20270204001500_t2_bux_asosiy_vosita_v1.acceptance.sql",
+        "supabase/tests/buxgalteriya-os-pglite.mjs",
+        ".github/workflows/buxgalteriya-os-sql.yml",
+        "frontend/src/admin/buxgalteriya/AsosiyVositalar.tsx",
+        "frontend/src/admin/buxgalteriya/AsosiyVositalar.test.tsx",
+        "frontend/src/lib/buxgalteriya/os.ts",
+        "frontend/src/lib/buxgalteriya/os.test.ts",
+        "frontend/src/i18n/lugat/qism/buxgalteriya-os.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Umumiy fayllarga faqat 1–2 qatorli additive ulanish: sb.ts, sb-yoz.ts, t2-bux-hisob.ts, testlar/t2_kompaniya.test.cjs (RPC royxati), Buxgalteriya.tsx (yangi tab), ilovalar.ts, pageCatalog.ts, generated.ts, android site-i18n. Migratsiya prodga qollanmagan."
     }
   ]
 }

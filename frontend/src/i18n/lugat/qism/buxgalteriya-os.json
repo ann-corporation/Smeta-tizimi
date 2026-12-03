@@ -1,0 +1,254 @@
+{
+  "To‘g‘ri chiziqli": {
+    "ru": "Линейный",
+    "en": "Straight-line"
+  },
+  "Kamayuvchi qoldiq": {
+    "ru": "Уменьшаемого остатка",
+    "en": "Reducing balance"
+  },
+  "Amortizatsiya yo‘q (yer)": {
+    "ru": "Без амортизации (земля)",
+    "en": "No depreciation (land)"
+  },
+  "Inventar raqami va nomi kerak.": {
+    "ru": "Нужны инвентарный номер и наименование.",
+    "en": "Inventory number and name are required."
+  },
+  "Qiymat noto‘g‘ri: boshlang‘ich qiymat 0 dan katta, tugatish qiymati undan kichik bo‘lishi kerak.": {
+    "ru": "Неверная стоимость: первоначальная больше 0, ликвидационная меньше неё.",
+    "en": "Invalid value: initial cost must be above 0 and the residual value below it."
+  },
+  "Foydali muddat 1–600 oy bo‘lishi kerak.": {
+    "ru": "Срок полезного использования — от 1 до 600 месяцев.",
+    "en": "Useful life must be 1–600 months."
+  },
+  "Obyekt raqami noto‘g‘ri.": {
+    "ru": "Неверный номер объекта.",
+    "en": "Invalid site number."
+  },
+  "Asosiy vosita saqlandi": {
+    "ru": "Основное средство сохранено",
+    "en": "Fixed asset saved"
+  },
+  "Chiqarish sanasi (YYYY-MM-DD); bo‘sh qoldirsangiz chiqarish bekor qilinadi": {
+    "ru": "Дата выбытия (ГГГГ-ММ-ДД); если оставить пустым, выбытие отменяется",
+    "en": "Disposal date (YYYY-MM-DD); leave empty to cancel the disposal"
+  },
+  "Chiqarish sanasi saqlandi. Keyingi oylar uchun «Yozish» farqni to‘g‘rilaydi": {
+    "ru": "Дата выбытия сохранена. «Записать» исправит разницу за следующие месяцы",
+    "en": "Disposal date saved. \"Post\" will correct the difference for later months"
+  },
+  "Vosita reestrdan o‘chiriladi (faqat amortizatsiyasiz). Davom etasizmi?": {
+    "ru": "Средство будет удалено из реестра (только без амортизации). Продолжить?",
+    "en": "The asset will be deleted from the register (only if it has no depreciation). Continue?"
+  },
+  "O‘chirish": {
+    "ru": "Удалить",
+    "en": "Delete"
+  },
+  "Vosita o‘chirildi": {
+    "ru": "Средство удалено",
+    "en": "Asset deleted"
+  },
+  "Amortizatsiya yozildi: {yangi} ta yangi, {storno} ta tuzatish": {
+    "ru": "Амортизация проведена: новых — {yangi}, исправлений — {storno}",
+    "en": "Depreciation posted: {yangi} new, {storno} corrections"
+  },
+  "{n} ta o‘zgarish yopiq oyga tegishli — yozilmadi (davrni qayta oching)": {
+    "ru": "{n} изм. относятся к закрытому месяцу — не проведены (откройте период)",
+    "en": "{n} changes belong to a closed month and were not posted (reopen the period)"
+  },
+  "Asosiy vositalar (основные средства): reestr va amortizatsiya": {
+    "ru": "Основные средства: реестр и амортизация",
+    "en": "Fixed assets: register and depreciation"
+  },
+  "Amortizatsiya foydalanishga berilgan oydan keyingi oydan boshlanadi; yig‘indi boshlang‘ich qiymat minus tugatish qiymatiga tiyinigacha teng. Usul, muddat va hisoblar (Debet 2010/2510/9420, Kredit 0200) T — buxgalter tasdig‘ini kutadi. Qiymat, sana yoki muddat kiritilmagan vosita amortizatsiya BERMAYDI (0 deb yozilmaydi).": {
+    "ru": "Амортизация начинается со следующего месяца после ввода в эксплуатацию; сумма равна первоначальной стоимости минус ликвидационная с точностью до тийина. Метод, срок и счета (Дт 2010/2510/9420, Кт 0200) — T: ждут подтверждения бухгалтера. Если стоимость, дата или срок не указаны, амортизация НЕ начисляется (0 не пишется).",
+    "en": "Depreciation starts the month after the asset is put into use; the total equals the initial cost minus the residual value to the tiyin. Method, life and accounts (Dr 2010/2510/9420, Cr 0200) are T: pending accountant confirmation. An asset without cost, date or life gets NO depreciation (0 is never written)."
+  },
+  "Yangi vosita": {
+    "ru": "Новое средство",
+    "en": "New asset"
+  },
+  "Asosiy vosita kartasi": {
+    "ru": "Карточка основного средства",
+    "en": "Fixed asset card"
+  },
+  "Inventar raqami": {
+    "ru": "Инвентарный номер",
+    "en": "Inventory number"
+  },
+  "Boshlang‘ich qiymat (so‘m)": {
+    "ru": "Первоначальная стоимость (сум)",
+    "en": "Initial cost (UZS)"
+  },
+  "noma‘lum": {
+    "ru": "неизвестно",
+    "en": "unknown"
+  },
+  "Tugatish qiymati (so‘m)": {
+    "ru": "Ликвидационная стоимость (сум)",
+    "en": "Residual value (UZS)"
+  },
+  "Foydalanishga berilgan sana": {
+    "ru": "Дата ввода в эксплуатацию",
+    "en": "In-service date"
+  },
+  "Foydali muddat (oy)": {
+    "ru": "Срок полезного использования (мес.)",
+    "en": "Useful life (months)"
+  },
+  "Usul": {
+    "ru": "Метод",
+    "en": "Method"
+  },
+  "Koeffitsiyent (1–3)": {
+    "ru": "Коэффициент (1–3)",
+    "en": "Factor (1–3)"
+  },
+  "Amortizatsiya Debeti": {
+    "ru": "Дебет амортизации",
+    "en": "Depreciation debit"
+  },
+  "Obyekt raqami (2010 uchun)": {
+    "ru": "Номер объекта (для 2010)",
+    "en": "Site number (for 2010)"
+  },
+  "Vositalar: {n}; boshlang‘ich qiymat:": {
+    "ru": "Средств: {n}; первоначальная стоимость:",
+    "en": "Assets: {n}; initial cost:"
+  },
+  "yig‘ilgan eskirish (0200):": {
+    "ru": "накопленный износ (0200):",
+    "en": "accumulated depreciation (0200):"
+  },
+  "balans qiymati:": {
+    "ru": "балансовая стоимость:",
+    "en": "carrying amount:"
+  },
+  "qiymati noma‘lum: {n}": {
+    "ru": "стоимость неизвестна: {n}",
+    "en": "cost unknown: {n}"
+  },
+  "Asosiy vositalar reestri": {
+    "ru": "Реестр основных средств",
+    "en": "Fixed asset register"
+  },
+  "Inv. №": {
+    "ru": "Инв. №",
+    "en": "Inv. no."
+  },
+  "Usul / muddat": {
+    "ru": "Метод / срок",
+    "en": "Method / life"
+  },
+  "Debet": {
+    "ru": "Дебет",
+    "en": "Debit"
+  },
+  "Boshlang‘ich": {
+    "ru": "Первоначальная",
+    "en": "Initial"
+  },
+  "Eskirish": {
+    "ru": "Износ",
+    "en": "Depreciation"
+  },
+  "Balans qiymati": {
+    "ru": "Балансовая стоимость",
+    "en": "Carrying amount"
+  },
+  "Hali asosiy vosita kiritilmagan.": {
+    "ru": "Основных средств пока нет.",
+    "en": "No fixed assets yet."
+  },
+  "chiqarilgan": {
+    "ru": "выбыло",
+    "en": "disposed"
+  },
+  "oy": {
+    "ru": "мес.",
+    "en": "mo."
+  },
+  "Tahrirlash": {
+    "ru": "Редактировать",
+    "en": "Edit"
+  },
+  "Chiqarish": {
+    "ru": "Выбытие",
+    "en": "Dispose"
+  },
+  "Oylik amortizatsiya": {
+    "ru": "Месячная амортизация",
+    "en": "Monthly depreciation"
+  },
+  "Tanlangan oygacha (shu oy ham) hisoblanadi; kechikkan oylar to‘ldiriladi. Takror yurgizish zarar qilmaydi: faqat farq yoziladi (reestr o‘zgarsa — ishorali tuzatish). Yopiq oyga yozilmaydi. Oyni yopishdan OLDIN bajaring.": {
+    "ru": "Считается до выбранного месяца включительно; пропущенные месяцы добираются. Повторный запуск безопасен: пишется только разница (при изменении реестра — исправление со знаком). В закрытый месяц не пишется. Выполняйте ДО закрытия месяца.",
+    "en": "Calculated up to and including the chosen month; missed months are caught up. Re-running is safe: only the difference is posted (a register change posts a signed correction). Closed months are not written. Run BEFORE closing the month."
+  },
+  "Ko‘rik": {
+    "ru": "Просмотр",
+    "en": "Preview"
+  },
+  "Amortizatsiyani yozish": {
+    "ru": "Провести амортизацию",
+    "en": "Post depreciation"
+  },
+  "Yangi: {y}; tuzatish: {s}; jami farq:": {
+    "ru": "Новых: {y}; исправлений: {s}; общая разница:",
+    "en": "New: {y}; corrections: {s}; total difference:"
+  },
+  "yopiq oy sababli o‘tkazilgan: {n}": {
+    "ru": "пропущено из-за закрытого месяца: {n}",
+    "en": "skipped because of a closed month: {n}"
+  },
+  "Amortizatsiya bermaydigan vositalar: {n} (qiymat/sana/muddat/obyekt/hisob kiritilmagan).": {
+    "ru": "Средства без начисления амортизации: {n} (не указаны стоимость/дата/срок/объект/счёт).",
+    "en": "Assets with no depreciation: {n} (cost/date/life/site/account missing)."
+  },
+  "Amortizatsiya ko‘rigi": {
+    "ru": "Просмотр амортизации",
+    "en": "Depreciation preview"
+  },
+  "Debet / Kredit": {
+    "ru": "Дебет / Кредит",
+    "en": "Debit / Credit"
+  },
+  "Yoziladi": {
+    "ru": "Будет проведено",
+    "en": "To be posted"
+  },
+  "O‘zgarish yo‘q.": {
+    "ru": "Изменений нет.",
+    "en": "No changes."
+  },
+  "yopiq": {
+    "ru": "закрыт",
+    "en": "closed"
+  },
+  "Boshlang‘ich qiymat kiritilmagan — amortizatsiya yozilmaydi": {
+    "ru": "Не указана первоначальная стоимость — амортизация не начисляется",
+    "en": "Initial cost missing: no depreciation is posted"
+  },
+  "Foydalanishga berilgan sana kiritilmagan — amortizatsiya yozilmaydi": {
+    "ru": "Не указана дата ввода в эксплуатацию — амортизация не начисляется",
+    "en": "In-service date missing: no depreciation is posted"
+  },
+  "Foydali muddat kiritilmagan — amortizatsiya yozilmaydi": {
+    "ru": "Не указан срок полезного использования — амортизация не начисляется",
+    "en": "Useful life missing: no depreciation is posted"
+  },
+  "Debet 2010 uchun obyekt tanlanmagan — amortizatsiya yozilmaydi": {
+    "ru": "Для Дт 2010 не выбран объект — амортизация не начисляется",
+    "en": "No site selected for debit 2010: no depreciation is posted"
+  },
+  "Asosiy vositalar": {
+    "ru": "Основные средства",
+    "en": "Fixed assets"
+  },
+  "Asosiy vositalar reestri (0100/0200) va oylik amortizatsiya: ko‘rik, yozish (основные средства, амортизация).": {
+    "ru": "Реестр основных средств (0100/0200) и месячная амортизация: просмотр и проведение.",
+    "en": "Fixed asset register (0100/0200) and monthly depreciation: preview and posting."
+  }
+}
