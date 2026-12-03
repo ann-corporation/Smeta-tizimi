@@ -64,6 +64,8 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   bux_taqsim_saqla_v1: 'financial.write',
   bux_bank_import_v1: 'financial.write',
   bux_tashqi_v1: 'financial.write',
+  bux_os_saqla_v1: 'financial.write',
+  bux_amort_yurgiz_v1: 'financial.write',
   shartnoma_oylik_paket_saqla_v1: 'document.write',
   /* Shartnoma / DS asl fayli bog'i (20261203000900): RPC ham document.write ni tekshiradi. */
   shartnoma_hujjat_bogla_v1: 'document.write',

@@ -91,7 +91,7 @@ export type BuxOsUsul = 'togri_chiziqli' | 'kamayuvchi' | 'yoq';
 export type BuxOsMuammo = 'qiymat_yoq' | 'sana_yoq' | 'muddat_yoq' | 'obyekt_yoq';
 export type BuxOs = {
   id: number; inv_raqam: string; nom: string; hisob_kod: string; eskirish_kod: string; xarajat_kod: string; obyekt_id: number | null;
-  boshlangich_qiymat: number | null; qoldiq_qiymat: number; foydalanish_sanasi: string | null; muddat_oy: number | null; usul: BuxOsUsul; koeff: number;
+  boshlangich_qiymat: number | null; qoldiq_qiymat: number; foydalanish_sanasi: string | null; muddat_oy: number | null; usul: BuxOsUsul; tezlik: number;
   chiqarilgan_sana: string | null; izoh: string | null; yigilgan: number; balans_qiymat: number | null; muammo: BuxOsMuammo | null;
 };
 export type BuxOsRoyxat = {

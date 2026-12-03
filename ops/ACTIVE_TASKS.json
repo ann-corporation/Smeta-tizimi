@@ -4437,7 +4437,7 @@
         "frontend/src/i18n/lugat/qism/buxgalteriya-os.json"
       ],
       "production_write_allowed": false,
-      "note": "Umumiy fayllarga faqat 1–2 qatorli additive ulanish: sb.ts, sb-yoz.ts, t2-bux-hisob.ts, testlar/t2_kompaniya.test.cjs (RPC royxati), Buxgalteriya.tsx (yangi tab), ilovalar.ts, pageCatalog.ts, generated.ts, android site-i18n. Migratsiya prodga qollanmagan."
+      "note": "Umumiy fayllarga faqat 1–2 qatorli additive ulanish: sb.ts, sb-yoz.ts, t2-bux-hisob.ts, testlar/t2_kompaniya.test.cjs (RPC royxati), functions/_shared/write-command-policy.ts, src/lib/reestr/amal-hali-yoq.ts, Buxgalteriya.tsx (yangi tab), ilovalar.ts, pageCatalog.ts, generated.ts, android site-i18n. Migratsiya prodga qollanmagan."
     }
   ]
 }

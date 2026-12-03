@@ -2,7 +2,7 @@
 -- DUBLIKAT YASALMAYDI: yagona daftar t2_bux_provodka o'z joyida; bu yerda faqat OS reestri (t2_bux_os) va 3 RPC. Provodka: manba_tur='amortizatsiya', manba_id=OS id.
 --   Dt  2010 (obyekt ishlab chiqarishi) | 2510 (umumishlab chiqarish) | 9420 (ma'muriy)  /  Kt 0200 (eskirish; 02xx)  - hisob OS kartasida (T: buxgalter tasdig'i).
 -- Qoidalar: summa numeric(18,2) so'm, QQS yo'q (amortizatsiya QQS siz). null != 0: qiymati, muddati yoki foydalanish sanasi noma'lum OS amortizatsiya BERMAYDI
---   (hisobotda «otkazilgan» soni bilan); 2010 ga obyektsiz yozilmaydi. Usul OS bo'yicha: togri_chiziqli (sukut) | kamayuvchi (qoldiq qiymat bo'yicha, koeff/muddat) | yoq (yer, tugallanmagan qurilish).
+--   (hisobotda «otkazilgan» soni bilan); 2010 ga obyektsiz yozilmaydi. Usul OS bo'yicha: togri_chiziqli (sukut) | kamayuvchi (qoldiq qiymat bo'yicha, tezlik/muddat) | yoq (yer, tugallanmagan qurilish).
 --   Foydalanishga berilgan oydan KEYINGI oydan boshlanadi; chiqarilgan oyi ham hisoblanadi, keyingisi yo'q (T). Yig'indi ssof qiymat - tugatish qiymati ga tiyinigacha teng.
 -- Yurgizish IDEMPOTENT (cron emas, RPC): har chaqiruv jadvaldagi «bo'lishi kerak» summani jurnal sof summasi bilan solishtiradi, faqat DELTA yoziladi (OS tahrirlansa ishorali tuzatish);
 --   o'tgan oylar ham kechikkan bo'lsa to'ldiriladi. Yopiq oyga (davr_blok=true) yozilmaydi, o'tkazilgan deb sanaladi (mavjud _t2_bux_sync tamoyili).
@@ -23,7 +23,7 @@ create table if not exists public.t2_bux_os (
   foydalanish_sanasi date,
   muddat_oy integer check (muddat_oy is null or muddat_oy between 1 and 600),
   usul text not null default 'togri_chiziqli' check (usul in ('togri_chiziqli', 'kamayuvchi', 'yoq')),
-  koeff numeric(4, 2) not null default 2 check (koeff >= 1 and koeff <= 3),
+  tezlik numeric(4, 2) not null default 2 check (tezlik >= 1 and tezlik <= 3),
   chiqarilgan_sana date,
   izoh text check (izoh is null or length(izoh) <= 300),
   aktor_id bigint,
@@ -34,7 +34,7 @@ create table if not exists public.t2_bux_os (
 );
 comment on table public.t2_bux_os is 'Asosiy vositalar reestri (0100/0200). Qiymat/muddat/sana NULL = noma''lum: amortizatsiya yozilmaydi (0 emas). Amortizatsiya provodkalari t2_bux_provodka da (manba_tur=amortizatsiya, manba_id=id).';
 comment on column public.t2_bux_os.xarajat_kod is 'Amortizatsiya Debeti: 2010 (obyekt, obyekt_id majburiy), 2510 (umumishlab chiqarish), 9420 (ma''muriy). T - buxgalter tasdig''i.';
-comment on column public.t2_bux_os.usul is 'togri_chiziqli | kamayuvchi (qoldiq qiymatning koeff/muddat qismi) | yoq (amortizatsiya yo''q: yer). Usul va muddat T.';
+comment on column public.t2_bux_os.usul is 'togri_chiziqli | kamayuvchi (qoldiq qiymatning tezlik/muddat qismi) | yoq (amortizatsiya yo''q: yer). Usul va muddat T.';
 create unique index if not exists t2_bux_os_inv_uq on public.t2_bux_os(kompaniya_id, lower(btrim(inv_raqam)));
 alter table public.t2_bux_os enable row level security;
 revoke all on public.t2_bux_os from anon, authenticated;
@@ -61,7 +61,7 @@ begin
     exit when v_oy > v_son;
     if p_os.usul = 'kamayuvchi' then
       if v_k = p_os.muddat_oy then v_amt := v_bal - p_os.qoldiq_qiymat;
-      else v_amt := round(least(v_bal * p_os.koeff / p_os.muddat_oy, v_bal - p_os.qoldiq_qiymat), 2); end if;
+      else v_amt := round(least(v_bal * p_os.tezlik / p_os.muddat_oy, v_bal - p_os.qoldiq_qiymat), 2); end if;
       v_bal := v_bal - v_amt;
     else
       v_cum := round(v_dep * v_k / p_os.muddat_oy, 2);
@@ -93,7 +93,7 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'inv_raqam', r.inv_raqam, 'nom', r.nom, 'hisob_kod', r.hisob_kod, 'eskirish_kod', r.eskirish_kod, 'xarajat_kod', r.xarajat_kod,
            'obyekt_id', r.obyekt_id, 'boshlangich_qiymat', r.boshlangich_qiymat, 'qoldiq_qiymat', r.qoldiq_qiymat, 'foydalanish_sanasi', r.foydalanish_sanasi, 'muddat_oy', r.muddat_oy,
-           'usul', r.usul, 'koeff', r.koeff, 'chiqarilgan_sana', r.chiqarilgan_sana, 'izoh', r.izoh, 'yigilgan', r.yigilgan, 'balans_qiymat', r.balans_qiymat, 'muammo', r.muammo) order by r.inv_raqam, r.id), '[]'::jsonb),
+           'usul', r.usul, 'tezlik', r.tezlik, 'chiqarilgan_sana', r.chiqarilgan_sana, 'izoh', r.izoh, 'yigilgan', r.yigilgan, 'balans_qiymat', r.balans_qiymat, 'muammo', r.muammo) order by r.inv_raqam, r.id), '[]'::jsonb),
          jsonb_build_object('soni', count(*), 'qiymatsiz', count(*) filter (where r.boshlangich_qiymat is null),
            'boshlangich', sum(r.boshlangich_qiymat), 'yigilgan', sum(r.yigilgan) filter (where r.boshlangich_qiymat is not null), 'balans', sum(r.balans_qiymat),
            'muammoli', count(*) filter (where r.muammo is not null))
@@ -140,7 +140,7 @@ begin
       v_hk := coalesce(nullif(p_os ->> 'hisob_kod', ''), '0100'); v_ek := coalesce(nullif(p_os ->> 'eskirish_kod', ''), '0200'); v_xk := coalesce(nullif(p_os ->> 'xarajat_kod', ''), '2010');
       v_ob := nullif(p_os ->> 'obyekt_id', '')::bigint; v_q := nullif(p_os ->> 'boshlangich_qiymat', '')::numeric; v_qq := coalesce(nullif(p_os ->> 'qoldiq_qiymat', '')::numeric, 0);
       v_fs := nullif(p_os ->> 'foydalanish_sanasi', '')::date; v_mo := nullif(p_os ->> 'muddat_oy', '')::integer; v_us := coalesce(nullif(p_os ->> 'usul', ''), 'togri_chiziqli');
-      v_kf := coalesce(nullif(p_os ->> 'koeff', '')::numeric, 2); v_ch := nullif(p_os ->> 'chiqarilgan_sana', '')::date; v_iz := nullif(left(btrim(coalesce(p_os ->> 'izoh', '')), 300), '');
+      v_kf := coalesce(nullif(p_os ->> 'tezlik', '')::numeric, 2); v_ch := nullif(p_os ->> 'chiqarilgan_sana', '')::date; v_iz := nullif(left(btrim(coalesce(p_os ->> 'izoh', '')), 300), '');
     exception when others then return jsonb_build_object('ok', false, 'code', 'OS_QIYMAT_NOTOGRI'); end;
     if v_inv is null or v_nom is null then return jsonb_build_object('ok', false, 'code', 'OS_NOM_INV'); end if;
     if v_q is not null and (v_q <= 0 or v_qq < 0 or v_qq >= v_q) then return jsonb_build_object('ok', false, 'code', 'OS_QIYMAT_NOTOGRI'); end if;
@@ -151,11 +151,11 @@ begin
     if (select count(*) from public.t2_bux_hisob h where h.kompaniya_id = p_kompaniya_id and h.faol and h.kod in (v_hk, v_ek)) <> 2 then return jsonb_build_object('ok', false, 'code', 'HISOB_NOTOGRI'); end if;
     if exists (select 1 from public.t2_bux_os x where x.kompaniya_id = p_kompaniya_id and lower(btrim(x.inv_raqam)) = lower(v_inv) and x.id is distinct from v_id) then return jsonb_build_object('ok', false, 'code', 'OS_INV_TAKROR'); end if;
     if v_id is null then
-      insert into public.t2_bux_os(kompaniya_id, inv_raqam, nom, hisob_kod, eskirish_kod, xarajat_kod, obyekt_id, boshlangich_qiymat, qoldiq_qiymat, foydalanish_sanasi, muddat_oy, usul, koeff, chiqarilgan_sana, izoh, aktor_id)
+      insert into public.t2_bux_os(kompaniya_id, inv_raqam, nom, hisob_kod, eskirish_kod, xarajat_kod, obyekt_id, boshlangich_qiymat, qoldiq_qiymat, foydalanish_sanasi, muddat_oy, usul, tezlik, chiqarilgan_sana, izoh, aktor_id)
       values (p_kompaniya_id, v_inv, v_nom, v_hk, v_ek, v_xk, v_ob, v_q, v_qq, v_fs, v_mo, v_us, v_kf, v_ch, v_iz, p_actor_id) returning id into v_id;
     else
       update public.t2_bux_os set inv_raqam = v_inv, nom = v_nom, hisob_kod = v_hk, eskirish_kod = v_ek, xarajat_kod = v_xk, obyekt_id = v_ob, boshlangich_qiymat = v_q, qoldiq_qiymat = v_qq,
-             foydalanish_sanasi = v_fs, muddat_oy = v_mo, usul = v_us, koeff = v_kf, chiqarilgan_sana = v_ch, izoh = v_iz, yangilandi = now(), aktor_id = p_actor_id where id = v_id;
+             foydalanish_sanasi = v_fs, muddat_oy = v_mo, usul = v_us, tezlik = v_kf, chiqarilgan_sana = v_ch, izoh = v_iz, yangilandi = now(), aktor_id = p_actor_id where id = v_id;
     end if;
     perform public.t2_audit_yoz(p_kompaniya_id, 'bux_os_saqla', 'buxgalteriya', v_ob, format('os=%s inv=%s', v_id, v_inv), 'actor:' || p_actor_id, null);
     v_res := jsonb_build_object('ok', true, 'id', v_id);
