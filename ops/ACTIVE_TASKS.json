@@ -4290,7 +4290,7 @@
       "machine": "anvar-laptop",
       "branch": "claude/jarvis-tezlik-rpc",
       "base_sha": "4e2d841d",
-      "status": "in_progress",
+      "status": "completed",
       "owns": [
         "frontend/functions/_shared/jarvis/chat.ts",
         "frontend/functions/_shared/jarvis/model.ts",
@@ -4303,7 +4303,7 @@
         "AGENTS.md"
       ],
       "production_write_allowed": false,
-      "note": "overlaps stale locks whose branches are merged (JARVIS-DOMAIN-READ-REGISTRY-20261119, JARVIS-MCP-DIRECT-20261121, ANTIGRAVITY-JARVIS-SUPERADMIN-COPILOT-20261203, T2-AI-ISHCHILAR-001 ai.ts). Model chaqiruvi/prompt/stream o'zgarmaydi; ai.ts tegilmadi (hisob aiHisobli agent-hisob.ts da)."
+      "note": "overlaps stale locks whose branches are merged (JARVIS-DOMAIN-READ-REGISTRY-20261119, JARVIS-MCP-DIRECT-20261121, ANTIGRAVITY-JARVIS-SUPERADMIN-COPILOT-20261203, T2-AI-ISHCHILAR-001 ai.ts). Model chaqiruvi/prompt/stream o'zgarmaydi; ai.ts tegilmadi (hisob aiHisobli agent-hisob.ts da). | Merged to main (#807/#795/#793), qulf bo'shatildi (JARVIS-CTX-SAQLASH-20261203)."
     },
     {
       "id": "JARVIS-MULOQOT-20261203",
@@ -4312,7 +4312,7 @@
       "machine": "anvar-laptop",
       "branch": "claude/jarvis-muloqot",
       "base_sha": "jarvis-tezlik-rpc (#793)",
-      "status": "in_progress",
+      "status": "completed",
       "owns": [
         "frontend/functions/_shared/jarvis/chat.ts",
         "frontend/functions/_shared/jarvis/muloqot.ts",
@@ -4334,7 +4334,7 @@
         "AGENTS.md"
       ],
       "production_write_allowed": false,
-      "note": "#793 ustiga stack. LLM chaqirilmaydi; streaming, asbob sikli, model registry, ai.ts tegilmadi. Qulf konfliktlari: chat.ts — #793 (stack, u merge bo'lgach yopiladi); t2-agent-ish.ts/AiChat.tsx — eskirgan qulflar (tarmoqlari merge bo'lgan)."
+      "note": "#793 ustiga stack. LLM chaqirilmaydi; streaming, asbob sikli, model registry, ai.ts tegilmadi. Qulf konfliktlari: chat.ts — #793 (stack, u merge bo'lgach yopiladi); t2-agent-ish.ts/AiChat.tsx — eskirgan qulflar (tarmoqlari merge bo'lgan). | Merged to main (#807/#795/#793), qulf bo'shatildi (JARVIS-CTX-SAQLASH-20261203)."
     },
     {
       "id": "JARVIS-STREAM-20261203",
@@ -4343,7 +4343,7 @@
       "machine": "anvar-laptop",
       "branch": "claude/jarvis-stream",
       "base_sha": "jarvis-muloqot (#795)",
-      "status": "ready_for_review",
+      "status": "completed",
       "owns": [
         "frontend/functions/_shared/ai-oqim.ts",
         "frontend/functions/_shared/ai-oqim.test.ts",
@@ -4364,7 +4364,37 @@
         "AGENTS.md"
       ],
       "production_write_allowed": false,
-      "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+      "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan. | Merged to main (#807/#795/#793), qulf bo'shatildi (JARVIS-CTX-SAQLASH-20261203)."
+    },
+    {
+      "id": "JARVIS-CTX-SAQLASH-20261203",
+      "title": "Jarvis suhbat konteksti (shu akt/obyekt) serverda saqlanadi: t2_jarvis_ctx + get/upsert RPC, waitUntil yozuv",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/jarvis-ctx-saqlash",
+      "base_sha": "c3f5fb25",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270202000200_t2_jarvis_ctx_v1.sql",
+        "supabase/migrations/20270202000200_t2_jarvis_ctx_v1.rollback.sql",
+        "supabase/migrations/20270202000200_t2_jarvis_ctx_v1.acceptance.sql",
+        "supabase/tests/jarvis-ctx-pglite.mjs",
+        "frontend/functions/_shared/jarvis/ctx-store.ts",
+        "frontend/functions/_shared/jarvis/chat.ts",
+        "frontend/functions/api/agent-ish.ctx.test.ts",
+        "frontend/src/lib/jarvis/entity-ctx.ts",
+        "frontend/src/lib/jarvis/entity-ctx.test.ts",
+        "frontend/src/api/t2-agent-ish.ts",
+        "frontend/src/umumiy/ui/AiChat.tsx"
+      ],
+      "depends_on": [
+        "JARVIS-MULOQOT-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya YOZILGAN, QO'LLANMAGAN (egasi qarori bilan). Yangi cron YO'Q: TTL funksiyasi qo'lda/tungi oynada. Boshqa faol qulflar bilan konflikt bo'lsa PR tavsifida."
     }
   ]
 }

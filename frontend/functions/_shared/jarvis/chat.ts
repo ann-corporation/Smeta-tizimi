@@ -38,7 +38,8 @@ import { uslubBolimi, uslubYangila, type UslubXususiyat } from '../agent-uslub';
 import { jarvisKichikGap, jarvisRahmatJavobi } from '../../../src/lib/jarvis/intent';
 import { qidiruvSozlari } from '../../../src/lib/jarvis/qidiruv-sozlari';
 import { studioKontekstTekshir } from '../../../src/lib/jarvis/studio-kontekst';
-import { ctxBirlash, ctxQollash, ctxTozala, ctxYig } from '../../../src/lib/jarvis/entity-ctx';
+import { ctxBirlash, ctxEntitilari, ctxHavolasi, ctxQollash, ctxTeng, ctxTozala, ctxYig, suhbatIdTozala, type JarvisCtx } from '../../../src/lib/jarvis/entity-ctx';
+import { ctxOqi, ctxYoz } from './ctx-store';
 import { JAVOB_FORMATI, jarvisTemperature, jarvisUslubIshorasi, promptTartibla } from './muloqot';
 export type JarvisEnv = JarvisModelEnv & Partial<NormativEnv> & {
   AGENT_ISH_YOQILGAN?: string; R2_CANONICAL?: R2Bucket; jarvisDisk?: DiskTransport; jarvisWarehouse?: WarehouseTransport; SMETA_MCP?: McpService; JARVIS_MCP_KALIT?: string; jarvisMcp?: JarvisMcpClient;
@@ -84,13 +85,19 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
   const deadline = t0 + CHAT_TIMEOUT_MS;
   const savol = matn(soXom.savol, 2000) ?? '';
   /* Kontekst ko'chishi: «shu akt/obyekt/smeta» (id berilmagan) — oldingi javobdagi id ishlatiladi (mijoz oxirgi javobning `ctx` ini qaytaradi; faqat butun musbat sonlar). */
-  const oxirgiCtx = ctxTozala(soXom.ctx);
-  const { so, oldingi } = ctxQollash(soXom, savol, oxirgiCtx);
+  const mijozCtx = ctxTozala(soXom.ctx);
+  /* 2026-12-03 (JARVIS-CTX-SAQLASH): mijoz ctx yuborgan bo'lsa (sahifa yangilanmagan) baza kerak emas. Sahifa qayta yuklangan/yangi isolate bo'lsa
+     va savolda «shu akt/obyekt» havolasi bo'lsa — saqlangan ctx t2_jarvis_ctx dan o'qiladi: kontekst RPC bilan PARALLEL boshlanadi (kesh/#793 parallelligi saqlanadi). */
+  const suhbatId = suhbatIdTozala(soXom.suhbat_id);
+  const havola = ctxHavolasi(savol);
+  const ctxOqish = kid != null && suhbatId && !mijozCtx && (havola.obyekt || havola.akt || havola.smeta) ? ctxOqi(env, actor, kid, suhbatId) : null;
   const sessiya = crypto.randomUUID();
   /* 2026-10-20 (tezlik): baza uzoqda (~0.3 s har borib-kelish) — bir-biriga bog'liq bo'lmagan chaqiruvlar PARALLEL.
      2026-11-14: aktor+lavozim+kim+sozlama BITTA kontekst chaqiruvida (`kontekstOl`, qisqa TTL kesh): keyingi xabarlarda bu RPC'lar bazaga bormaydi.
      «Lavozimingiz aniqlanmoqda» kabi texnik qadam chatga chiqarilmaydi (log yo'q). */
   const ktx = await kontekstOl(env, actor, kid);
+  const oxirgiCtx: JarvisCtx | null = ctxBirlash(ctxOqish ? await ctxOqish : null, mijozCtx);
+  const { so, oldingi } = ctxQollash(soXom, savol, oxirgiCtx);
   const { kasb: kr, shaxsiy: sh, men } = ktx;
   if (!kr.ok) return { status: kr.status, body: kr.data };
   if (kid == null && (!men?.ok || men.data.platform_role !== 'superadmin')) {
@@ -107,6 +114,14 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
   /* Javobga qo'shiladigan ixcham ctx: shu navbatda ishlatilgan id'lar (+ oldingilar; obyekt almashsa akt/smeta tashlanadi). */
   const javobCtx = () => ctxBirlash(oxirgiCtx, ctxYig({ obyekt_id: objectId, akt_id: pageContextHolati?.akt_id ?? oldingi?.akt_id ?? so.akt_id, smeta_id: oldingi?.smeta_id ?? so.smeta_id })) ?? undefined;
   let pageContextHolati: { akt_id?: number } | null = null;
+  /* Javob ctx'i + serverda saqlash: yozuv javobni TO'SMAYDI (waitUntil; yo'q bo'lsa kutiladi). Mijoz ctx'ni o'zgartirmagan bo'lsa yozilmaydi. */
+  const ctxChiqar = async (): Promise<JarvisCtx | undefined> => {
+    const c = javobCtx();
+    if (!c || !suhbatId || kid == null || mode !== 'interactive' || ctxTeng(c, oxirgiCtx)) return c;
+    const work = ctxYoz(env, actor, kid, suhbatId, ctxEntitilari(c, matn(so.obyekt_nomi, 80), Date.now()));
+    if (!defer) await work; else { try { defer(work); } catch { await work; } }
+    return c;
+  };
   const objectScope = kid != null ? { actor, company: kid, question: savol, history: so.tarix, objectId, text } : null;
   const yozJurnal = async (tur: string, javob: string, qadamlar: Qadam[], extra: { toifalar?: string[]; model?: string; kirish?: number; chiqish?: number; rad?: boolean }) =>
     mode === 'read-only' ? null : rpcData(env, 't2_agent_jurnal_yoz_v1', { p_actor_id: actor, p_kompaniya_id: kid, p_sessiya: sessiya, p_profil: kasb.profil, p_rol: kasb.rol, p_tur: tur, p_savol: savol.slice(0, 600), p_javob: javob.slice(0, 2000),
@@ -584,7 +599,7 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
     await jurnalKech('savol', javob, qadamlar, { model: r.model, kirish: kir, chiqish: chiq });
     return { status: 200, body: { ok: true, kasb: ish, model: r.model, provider: r.provider,
       ...(results.length === 1 ? results[0].answer : { sahifalar: results.flatMap(item => item.answer.sahifalar ?? []) }),
-      javob, jurnal_id: null, ctx: javobCtx() } };
+      javob, jurnal_id: null, ctx: await ctxChiqar() } };
   }
   const ajr = javobniAjrat(r.text);
   qd('📥', `Javob olindi (${r.model}): ${kir + chiq} token`);
@@ -621,5 +636,5 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
   if (sahifalar.length) qd('🧭', `Tegishli sahifa: ${sahifalar.map((x) => x.nom).join(', ')}`);
   if (uslubP && !defer) await uslubP;
   qd('🏁', `Tayyor: ${((Date.now() - t0) / 1000).toFixed(1)} s · ${kir + chiq} token`);
-  return { status: 200, body: { ok: true, kasb: ish, javob: ajr.javob, harakatlar, sahifalar, toifalar: ishlatilgan, model: r.model, model_manba: m.data.model_manba ?? null, provider: r.provider, ms: Date.now() - t0, jurnal_id: jid, ctx: javobCtx() } };
+  return { status: 200, body: { ok: true, kasb: ish, javob: ajr.javob, harakatlar, sahifalar, toifalar: ishlatilgan, model: r.model, model_manba: m.data.model_manba ?? null, provider: r.provider, ms: Date.now() - t0, jurnal_id: jid, ctx: await ctxChiqar() } };
 }

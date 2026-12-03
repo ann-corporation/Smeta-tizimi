@@ -68,3 +68,41 @@ export function ctxQollash<T extends Record<string, unknown>>(so: T, savol: stri
   if (h.smeta && ctx.smeta_id && butun(so.smeta_id) === undefined) oldingi.smeta_id = ctx.smeta_id;
   return { so: yangi as T, oldingi: Object.keys(oldingi).length ? oldingi : null };
 }
+
+/* --- Serverda saqlash (JARVIS-CTX-SAQLASH-20261203): t2_jarvis_ctx — suhbat boshiga oxirgi 10 ta entity {kind,id,label?,ts}. --- */
+export type CtxEntity = { kind: 'obyekt' | 'akt' | 'smeta'; id: number; label?: string; ts: number };
+export const CTX_ENTITY_LIMIT = 10;
+const KIND_KALIT = { obyekt: 'obyekt_id', akt: 'akt_id', smeta: 'smeta_id' } as const;
+const SUHBAT_ID = /^[A-Za-z0-9_.-]{1,40}$/;
+/** Mijoz yuborgan suhbat id'si (klient_id bilan bir xil shakl); yaroqsiz bo'lsa null — saqlash o'tkazib yuboriladi. */
+export const suhbatIdTozala = (v: unknown): string | null => (typeof v === 'string' && SUHBAT_ID.test(v) ? v : null);
+
+/** ctx -> entity'lar (obyekt, akt, smeta tartibida; faqat shu navbatdagi id'lar). Label faqat obyekt nomi (<=80). */
+export function ctxEntitilari(ctx: JarvisCtx | null, obyektNomi: string | null | undefined, ts: number): CtxEntity[] {
+  if (!ctx) return [];
+  const out: CtxEntity[] = [];
+  for (const kind of ['obyekt', 'akt', 'smeta'] as const) {
+    const id = ctx[KIND_KALIT[kind]];
+    if (!id) continue;
+    const label = kind === 'obyekt' && obyektNomi ? obyektNomi.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+    out.push({ kind, id, ...(label ? { label } : {}), ts });
+  }
+  return out;
+}
+
+/** Saqlangan entity'lar (eskidan yangiga) -> ctx: ketma-ket birlashtiriladi, shuning uchun yangi obyekt eski akt/smeta'ni tashlaydi. */
+export function entitilardanCtx(entities: unknown): JarvisCtx | null {
+  if (!Array.isArray(entities)) return null;
+  let ctx: JarvisCtx | null = null;
+  for (const e of entities.slice(-CTX_ENTITY_LIMIT)) {
+    if (!e || typeof e !== 'object') continue;
+    const kind = (e as { kind?: unknown }).kind;
+    if (kind !== 'obyekt' && kind !== 'akt' && kind !== 'smeta') continue;
+    const bir = ctxTozala({ [KIND_KALIT[kind]]: (e as { id?: unknown }).id });
+    if (bir) ctx = ctxBirlash(ctx, bir);
+  }
+  return ctx;
+}
+
+export const ctxTeng = (a: JarvisCtx | null, b: JarvisCtx | null): boolean =>
+  KALITLAR.every((k) => (a?.[k] ?? null) === (b?.[k] ?? null));
