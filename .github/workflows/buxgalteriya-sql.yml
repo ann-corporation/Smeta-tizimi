@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/buxgalteriya-sql.yml'
       - 'supabase/migrations/*buxgalteriya*'
+      - 'supabase/migrations/20270204001600_t2_bux_sync_yaxlitlash_v1*'
       - 'supabase/tests/buxgalteriya-pglite.mjs'
 permissions:
   contents: read

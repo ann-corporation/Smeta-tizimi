@@ -142,6 +142,57 @@ const idempotent = async (k, a, label) => {
   assert.equal(r.yopiq_davr_otkazildi, 0, `${label}: otkazilgan delta yo'q`);
 };
 
+/** Deterministik tasodifiy ketma-ketlik (urug' 20261204): har sinxrondan keyin jurnal = hujjatlar, Dt=Kt, idempotent. Jurnal tarkibini (id siz) qaytaradi. */
+const runFuzz = async nom => {
+const F = await mkKompaniya(nom, 'INN-' + nom); const bugF = await mkAktor(F, 'bugalter'); await boshlash(bugF, F);
+const OF = await mkObyekt(F); const KF = await mkKontragent(F, 'FK'); const SFa = await mkShartnoma(F, 'F-A', true, KF, OF); const SFs = await mkShartnoma(F, 'F-S', false, KF);
+let st32 = 20261204; const rnd = () => { st32 |= 0; st32 = st32 + 0x6D2B79F5 | 0; let t = Math.imul(st32 ^ st32 >>> 15, 1 | st32); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const pick = a => a[Math.floor(rnd() * a.length)]; const amt = () => (1 + Math.floor(rnd() * 5_000_000)) / 100;
+const day = () => `2026-0${5 + Math.floor(rnd() * 3)}-${String(1 + Math.floor(rnd() * 27)).padStart(2, '0')}`;
+const ids = { f3: [], tolov: [], asos: [], xar: [] };
+const kerakFarq = async () => (await one(`select count(*)::int n from (
+  (select (e->>'manba_tur') mt, (e->>'manba_id')::bigint mid, e->>'qism' q, (e->>'sana')::date s, e->>'dt_kod' d, e->>'kt_kod' k, sum((e->>'summa')::numeric) v
+     from jsonb_array_elements(public._t2_bux_kerak_v3($1)) e group by 1,2,3,4,5,6 having sum((e->>'summa')::numeric) <> 0
+   except
+   select manba_tur, manba_id, qism, sana, dt_kod, kt_kod, sum(summa) from public.t2_bux_provodka where kompaniya_id=$1 and manba_tur = any(public._t2_bux_turlar()) group by 1,2,3,4,5,6 having sum(summa) <> 0)
+  union all
+  (select manba_tur, manba_id, qism, sana, dt_kod, kt_kod, sum(summa) from public.t2_bux_provodka where kompaniya_id=$1 and manba_tur = any(public._t2_bux_turlar()) group by 1,2,3,4,5,6 having sum(summa) <> 0
+   except
+   select (e->>'manba_tur'), (e->>'manba_id')::bigint, e->>'qism', (e->>'sana')::date, e->>'dt_kod', e->>'kt_kod', sum((e->>'summa')::numeric)
+     from jsonb_array_elements(public._t2_bux_kerak_v3($1)) e group by 1,2,3,4,5,6 having sum((e->>'summa')::numeric) <> 0)) x`, [F])).n;
+for (let i = 0; i < 80; i++) {
+  const a = Math.floor(rnd() * 12);
+  if (a === 0) ids.f3.push(await mkF3(F, SFa, rnd() < 0.1 ? null : amt(), day(), OF));
+  else if (a === 1 && ids.f3.length) { const id = pick(ids.f3); const w = rnd(); if (w < 0.4) await db.query('update public.t2_forma3 set sotuv_summa=$2 where id=$1', [id, amt()]); else if (w < 0.7) await db.query('update public.t2_forma3 set sotuv_sana=$2 where id=$1', [id, day()]); else await db.query(`update public.t2_forma3 set holat=$2 where id=$1`, [id, pick(['tayyor', 'bekor', 'imzolangan', 'qoralama'])]); }
+  else if (a === 2) ids.tolov.push(await mkTolov(F, pick([SFa, SFs]), amt(), day(), pick(['tolov', 'tolov', 'qaytarim'])));
+  else if (a === 3 && ids.tolov.length) { const id = pick(ids.tolov); if (rnd() < 0.5) await db.query('update public.t2_tolov set summa=$2 where id=$1', [id, amt()]); else await db.query(`update public.t2_tolov set holat=$2 where id=$1`, [id, pick(['faol', 'bekor'])]); }
+  else if (a === 4) ids.asos.push(await mkAsos(F, SFs, pick(['yetkazib_berish', 'bajarilgan_ish', 'tolov', 'boshlangich_qoldiq']), rnd() < 0.1 ? null : amt(), day(), { sklad: rnd() < 0.5 ? 3 : null, tolov: rnd() < 0.2 && ids.tolov.length ? pick(ids.tolov) : null }));
+  else if (a === 5 && ids.asos.length) { const id = pick(ids.asos); const w = rnd(); if (w < 0.4) await db.query('update public.t2_qarz_asos set summa=$2 where id=$1', [id, amt()]); else if (w < 0.7) await db.query('update public.t2_qarz_asos set sklad_harakat_id=$2 where id=$1', [id, rnd() < 0.5 ? 5 : null]); else await db.query(`update public.t2_qarz_asos set holat=$2 where id=$1`, [id, pick(['faol', 'bekor'])]); }
+  else if (a === 6) ids.xar.push(await mkXarajat(F, amt(), pick(['ЧЕЛ', 'МАШ', 'МАТ', 'ОБ', 'SUB', 'OTK', null]), day(), OF));
+  else if (a === 7 && ids.xar.length) await db.query('update public.t2_xarajat set summa=$2, kat=$3 where id=$1', [pick(ids.xar), amt(), pick(['ЧЕЛ', 'МАТ', 'ОБ'])]);
+  else if (a === 8 && ids.f3.length) await db.query('delete from public.t2_forma3 where id=$1', [ids.f3.splice(Math.floor(rnd() * ids.f3.length), 1)[0]]);
+  else if (a === 9 && ids.xar.length) await db.query('delete from public.t2_xarajat where id=$1', [ids.xar.splice(Math.floor(rnd() * ids.xar.length), 1)[0]]);
+  else if (a === 10) await call('t2_bux_qolda_provodka_v1', bugF, F, day(), pick(['5010', '5110']), pick(['6810', '8310']), amt(), null, null, null, 'fuzz', op());
+  if (rnd() < 0.5) {
+    const before = await cnt(F); const d = await sync(bugF, F, true); assert.equal(await cnt(F), before, 'dry yozmaydi');
+    const real = await sync(bugF, F); assert.equal(real.yangi + real.storno, d.yangi + d.storno, 'dry = real');
+    await idempotent(F, bugF, `fuzz#${i}`); assert.equal(await kerakFarq(), 0, `fuzz#${i}: jurnal = bo'lishi kerak to'plam`); await invariantlar(F, bugF, `fuzz#${i}`);
+  }
+}
+await sync(bugF, F); assert.equal(await kerakFarq(), 0); await invariantlar(F, bugF, 'fuzz oxiri');
+assert.ok(await cnt(F) > 50);
+return { F, dump: (await rows(`select sana::text, dt_kod, kt_kod, summa::text, manba_tur, qism, tur, (manba_id - min(manba_id) over (partition by manba_tur))::text as mid, (kontragent_id is not null) as kg, (obyekt_id is not null) as og, (storno_id is not null) as st from public.t2_bux_provodka where kompaniya_id = $1 order by 1,2,3,5,6,8,4,7,9,10,11`, [F])) };
+};
+
+const fuzzOld = await runFuzz('FO'); ok(`ESKI _t2_bux_sync: tasodifiy ketma-ketlik (80 qadam) ${fuzzOld.dump.length} provodka`);
+// yaxlitlash tuzatishi (20270204001600) - ESKI/YANGI taqqoslash uchun yuklanadi, qolgan hamma bo'limlar YANGI funksiya bilan
+const FIX = '20270204001600_t2_bux_sync_yaxlitlash_v1';
+const DEF = "select pg_get_functiondef('public._t2_bux_sync(bigint,bigint,text[],jsonb,boolean)'::regprocedure) as d";
+const defOld = (await one(DEF)).d;
+await db.exec(await sql(M + FIX + '.sql')); await db.exec(await sql(M + FIX + '.sql'));
+assert.match((await one(`select pg_get_functiondef('public._t2_bux_sync(bigint,bigint,text[],jsonb,boolean)'::regprocedure) as d`)).d, /BUX_YAXLITLASH_V1/);
+assert.equal(((await one(`select pg_get_functiondef('public._t2_bux_sync(bigint,bigint,text[],jsonb,boolean)'::regprocedure) as d`)).d.match(/BUX_YAXLITLASH_V1/g) || []).length, 1); ok('yaxlitlash migratsiyasi: marker bitta, takror yurgizish zararsiz');
+
 // ---------------------------------------------------------------- 3. Kompaniyalar va asosiy ssenariy (A = pudratchi)
 const A = await mkKompaniya('A', 'INN-A'); const B = await mkKompaniya('B', 'INN-B'); const C = await mkKompaniya('C', 'INN-C');
 const bugA = await mkAktor(A, 'bugalter'); const rahA = await mkAktor(A, 'rahbar'); const buyA = await mkAktor(A, 'buyurtmachi'); const ptoA = await mkAktor(A, 'pto');
@@ -430,52 +481,25 @@ assert.ok(tabs.length >= 10); for (const t of tabs) { assert.equal(t.relrowsecur
 ok(`RLS yoqilgan, anon/authenticated yo'q: ${tabs.length} jadval, barcha bux funksiyalar yopiq`);
 
 // ---------------------------------------------------------------- 13. Tasodifiy ketma-ketlik (deterministik urug')
-const F = await mkKompaniya('F', 'INN-F'); const bugF = await mkAktor(F, 'bugalter'); await boshlash(bugF, F);
-const OF = await mkObyekt(F); const KF = await mkKontragent(F, 'FK'); const SFa = await mkShartnoma(F, 'F-A', true, KF, OF); const SFs = await mkShartnoma(F, 'F-S', false, KF);
-let st32 = 20261204; const rnd = () => { st32 |= 0; st32 = st32 + 0x6D2B79F5 | 0; let t = Math.imul(st32 ^ st32 >>> 15, 1 | st32); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const pick = a => a[Math.floor(rnd() * a.length)]; const amt = () => (1 + Math.floor(rnd() * 5_000_000)) / 100;
-const day = () => `2026-0${5 + Math.floor(rnd() * 3)}-${String(1 + Math.floor(rnd() * 27)).padStart(2, '0')}`;
-const ids = { f3: [], tolov: [], asos: [], xar: [] };
-const kerakFarq = async () => (await one(`select count(*)::int n from (
-  (select (e->>'manba_tur') mt, (e->>'manba_id')::bigint mid, e->>'qism' q, (e->>'sana')::date s, e->>'dt_kod' d, e->>'kt_kod' k, sum((e->>'summa')::numeric) v
-     from jsonb_array_elements(public._t2_bux_kerak_v3($1)) e group by 1,2,3,4,5,6 having sum((e->>'summa')::numeric) <> 0
-   except
-   select manba_tur, manba_id, qism, sana, dt_kod, kt_kod, sum(summa) from public.t2_bux_provodka where kompaniya_id=$1 and manba_tur = any(public._t2_bux_turlar()) group by 1,2,3,4,5,6 having sum(summa) <> 0)
-  union all
-  (select manba_tur, manba_id, qism, sana, dt_kod, kt_kod, sum(summa) from public.t2_bux_provodka where kompaniya_id=$1 and manba_tur = any(public._t2_bux_turlar()) group by 1,2,3,4,5,6 having sum(summa) <> 0
-   except
-   select (e->>'manba_tur'), (e->>'manba_id')::bigint, e->>'qism', (e->>'sana')::date, e->>'dt_kod', e->>'kt_kod', sum((e->>'summa')::numeric)
-     from jsonb_array_elements(public._t2_bux_kerak_v3($1)) e group by 1,2,3,4,5,6 having sum((e->>'summa')::numeric) <> 0)) x`, [F])).n;
-for (let i = 0; i < 80; i++) {
-  const a = Math.floor(rnd() * 12);
-  if (a === 0) ids.f3.push(await mkF3(F, SFa, rnd() < 0.1 ? null : amt(), day(), OF));
-  else if (a === 1 && ids.f3.length) { const id = pick(ids.f3); const w = rnd(); if (w < 0.4) await db.query('update public.t2_forma3 set sotuv_summa=$2 where id=$1', [id, amt()]); else if (w < 0.7) await db.query('update public.t2_forma3 set sotuv_sana=$2 where id=$1', [id, day()]); else await db.query(`update public.t2_forma3 set holat=$2 where id=$1`, [id, pick(['tayyor', 'bekor', 'imzolangan', 'qoralama'])]); }
-  else if (a === 2) ids.tolov.push(await mkTolov(F, pick([SFa, SFs]), amt(), day(), pick(['tolov', 'tolov', 'qaytarim'])));
-  else if (a === 3 && ids.tolov.length) { const id = pick(ids.tolov); if (rnd() < 0.5) await db.query('update public.t2_tolov set summa=$2 where id=$1', [id, amt()]); else await db.query(`update public.t2_tolov set holat=$2 where id=$1`, [id, pick(['faol', 'bekor'])]); }
-  else if (a === 4) ids.asos.push(await mkAsos(F, SFs, pick(['yetkazib_berish', 'bajarilgan_ish', 'tolov', 'boshlangich_qoldiq']), rnd() < 0.1 ? null : amt(), day(), { sklad: rnd() < 0.5 ? 3 : null, tolov: rnd() < 0.2 && ids.tolov.length ? pick(ids.tolov) : null }));
-  else if (a === 5 && ids.asos.length) { const id = pick(ids.asos); const w = rnd(); if (w < 0.4) await db.query('update public.t2_qarz_asos set summa=$2 where id=$1', [id, amt()]); else if (w < 0.7) await db.query('update public.t2_qarz_asos set sklad_harakat_id=$2 where id=$1', [id, rnd() < 0.5 ? 5 : null]); else await db.query(`update public.t2_qarz_asos set holat=$2 where id=$1`, [id, pick(['faol', 'bekor'])]); }
-  else if (a === 6) ids.xar.push(await mkXarajat(F, amt(), pick(['ЧЕЛ', 'МАШ', 'МАТ', 'ОБ', 'SUB', 'OTK', null]), day(), OF));
-  else if (a === 7 && ids.xar.length) await db.query('update public.t2_xarajat set summa=$2, kat=$3 where id=$1', [pick(ids.xar), amt(), pick(['ЧЕЛ', 'МАТ', 'ОБ'])]);
-  else if (a === 8 && ids.f3.length) await db.query('delete from public.t2_forma3 where id=$1', [ids.f3.splice(Math.floor(rnd() * ids.f3.length), 1)[0]]);
-  else if (a === 9 && ids.xar.length) await db.query('delete from public.t2_xarajat where id=$1', [ids.xar.splice(Math.floor(rnd() * ids.xar.length), 1)[0]]);
-  else if (a === 10) await call('t2_bux_qolda_provodka_v1', bugF, F, day(), pick(['5010', '5110']), pick(['6810', '8310']), amt(), null, null, null, 'fuzz', op());
-  if (rnd() < 0.5) {
-    const before = await cnt(F); const d = await sync(bugF, F, true); assert.equal(await cnt(F), before, 'dry yozmaydi');
-    const real = await sync(bugF, F); assert.equal(real.yangi + real.storno, d.yangi + d.storno, 'dry = real');
-    await idempotent(F, bugF, `fuzz#${i}`); assert.equal(await kerakFarq(), 0, `fuzz#${i}: jurnal = bo'lishi kerak to'plam`); await invariantlar(F, bugF, `fuzz#${i}`);
-  }
-}
-await sync(bugF, F); assert.equal(await kerakFarq(), 0); await invariantlar(F, bugF, 'fuzz oxiri');
-assert.ok(await cnt(F) > 50); ok(`tasodifiy ketma-ketlik (80 qadam, urug' 20261204): jurnal = hujjatlar, Dt=Kt, idempotent har sinxrondan keyin; ${await cnt(F)} provodka`);
+const fuzzNew = await runFuzz('FN');
+assert.deepEqual(fuzzNew.dump, fuzzOld.dump); ok(`ESKI vs YANGI ekvivalentlik: 2 xonali summalarda ${fuzzNew.dump.length} provodka jurnali butunlay bir xil`);
 
-// ---------------------------------------------------------------- 14. Manba ustunlari yaxlitlanmagan bo'lsa (BASE jadval turi repoda yo'q - tekshirilmagan)
-if (process.env.BUX_PROPOSED_FIX) await db.exec(await readFile(process.env.BUX_PROPOSED_FIX, 'utf8'));
+// ---------------------------------------------------------------- 14. Manba summasi 2 xonadan ortiq (fixture: oddiy numeric) - tuzatishdan keyin yaqinlashadi
 await db.exec('alter table public.t2_xarajat alter column summa type numeric');
 const H = await mkKompaniya('H'); const bugH = await mkAktor(H, 'bugalter'); await boshlash(bugH, H);
 await mkXarajat(H, 100.005, 'ЧЕЛ', '2026-06-01');
 const conv = []; for (let i = 0; i < 6; i++) { const x = await sync(bugH, H); conv.push(x.yangi + x.storno); }
 const converges = conv[conv.length - 1] === 0;
-if (process.env.BUX_STRICT_ROUNDING === '1') assert.ok(converges, `3 xonali manba summasi sinxronni tinchitmaydi: ${conv}`);
-else console.log(`NOTE yaxlitlanmagan (3 xonali) manba summasi: sinxron yaqinlashadi=${converges} (delta/iteratsiya: ${conv.join(',')}); BUX_STRICT_ROUNDING=1 qat'iy`);
+assert.ok(converges, `3 xonali manba summasi sinxronni tinchitmaydi: ${conv}`); assert.equal(conv[1], 0, '2-sinxronda delta 0'); assert.equal(cents((await one(`select sum(summa)::text s from public.t2_bux_provodka where kompaniya_id=$1`, [H])).s) % 1, 0);
+ok('yaxlitlanmagan (100.005) manba: 2-sinxronda delta 0, jurnal 100.01');
+// acceptance + rollback (haqiqiy fayllar)
+const strip = t => t.replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, '');
+await db.exec(strip(await sql(M + FIX + '.acceptance.sql'))); ok("20270204001600 .acceptance.sql o'tdi");
+await db.exec(await sql(M + FIX + '.rollback.sql'));
+assert.equal((await one(DEF)).d, defOld, "rollback: funksiya ta'rifi aynan eski");
+await db.exec(await sql(M + FIX + '.rollback.sql'));
+await assert.rejects(db.exec(strip(await sql(M + FIX + '.acceptance.sql'))), /ACCEPTANCE_BUX_YAXLITLASH FAIL/);
+await db.exec(await sql(M + FIX + '.sql')); assert.match((await one(DEF)).d, /BUX_YAXLITLASH_V1/);
+ok("rollback: eski ta'rif aynan tiklanadi (takror zararsiz), acceptance eski funksiyada FAIL beradi, qayta qo'llash ishlaydi");
 console.log(`\nBUXGALTERIYA PGLITE: ${nOk} blok OK`);
 await db.close();

@@ -4410,7 +4410,7 @@
     },
     {
       "id": "BUXGALTERIYA-S0-PGLITE-20261204",
-      "title": "Buxgalteriya S0: t2_bux_* daftar yadrosining pglite tekshiruvi (faqat test, migratsiya yoq)",
+      "title": "Buxgalteriya S0: t2_bux_* pglite tekshiruvi + _t2_bux_sync yaxlitlash tuzatishi",
       "owner": "claude",
       "machine": "Anvar",
       "branch": "claude/bux-s0-pglite",
@@ -4426,10 +4426,13 @@
       ],
       "owns": [
         "supabase/tests/buxgalteriya-pglite.mjs",
-        ".github/workflows/buxgalteriya-sql.yml"
+        ".github/workflows/buxgalteriya-sql.yml",
+        "supabase/migrations/20270204001600_t2_bux_sync_yaxlitlash_v1.sql",
+        "supabase/migrations/20270204001600_t2_bux_sync_yaxlitlash_v1.rollback.sql",
+        "supabase/migrations/20270204001600_t2_bux_sync_yaxlitlash_v1.acceptance.sql"
       ],
       "production_write_allowed": false,
-      "note": "Faqat test. Migratsiya 20270204001600 zahiralangan, QOLLANMAGAN (PR tanasida taklif matni)."
+      "note": "Migratsiya 20270204001600 prodga QOLLANMAGAN (egasi qarori kerak). Faqat sum(summa)->sum(round(summa,2))."
     }
   ]
 }
