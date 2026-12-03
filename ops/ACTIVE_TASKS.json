@@ -4407,6 +4407,27 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "WINDOWS-ADR-20261203",
+      "title": "Windows/Android ekotizim hujjatlari: ADR, parite matritsasi, KMP reja, reliz kanallari",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/windows-adr-paritet",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "docs/architecture/ADR_WINDOWS_ILOVA_ROLLARI.md",
+        "docs/architecture/PLATFORMA_PARITET.md",
+        "docs/architecture/KMP_SHARED_REJA.md",
+        "docs/architecture/RELIZ_KANALLAR_WINDOWS_ANDROID.md"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat hujjat; kod, CI va maxfiy malumotga tegilmadi."
     }
   ]
 }
