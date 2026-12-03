@@ -18,6 +18,8 @@ export const BILDIRISHNOMA_MATN: Readonly<Record<string, string>> = {
   'tekshiruv.qaror': 'PTO texnadzor taklifi bo‘yicha qaror qildi',
   'tekshiruv.akt_yangilandi': 'F-2 yangilandi: o‘zgarishlarni ko‘ring',
   'chizma.qaror': 'Chizma revizyasi bo‘yicha qaror keldi',
+  'tomon.taqdim': 'Sizga yangi taqdim keldi',
+  'tomon.qaror': 'Taqdim bo‘yicha qaror keldi',
 };
 
 /** Muddat qatori (Telegram matnida va ro'yxatda). */

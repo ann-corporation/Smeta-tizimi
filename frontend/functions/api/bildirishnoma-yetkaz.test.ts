@@ -72,4 +72,26 @@ describe('/api/bildirishnoma-yetkaz', () => {
     expect(await (await post()).json()).toMatchObject({ ok: true, olindi: 0 });
     expect(f).toHaveBeenCalledTimes(1);
   });
+  it('FCM sozlangan: push partiyasi alohida navbatdan; Telegram yo‘q bo‘lsa ham ishlaydi, token/matn javobga chiqmaydi', async () => {
+    const kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
+    const bytes = new Uint8Array(await crypto.subtle.exportKey('pkcs8', kp.privateKey) as ArrayBuffer); let bin = ''; for (const x of bytes) bin += String.fromCharCode(x);
+    const PEM = `-----BEGIN PRIVATE KEY-----\n${btoa(bin)}\n-----END PRIVATE KEY-----`;
+    const QT = 'q'.repeat(32); const natijaYuki: unknown[] = [];
+    const f = vi.fn(async (u: string, init?: RequestInit) => {
+      const url = String(u);
+      if (url.endsWith('/rpc/t2_bildirishnoma_push_navbat_v1')) return json({ ok: true, qatorlar: [{ id: 9, foydalanuvchi_id: 7, mavzu: 'chizma.qaror', parametrlar: {}, urinish: 1, qurilmalar: [{ token: QT, til: 'en' }] }] });
+      if (url.startsWith('https://oauth2.googleapis.com/')) return json({ access_token: 'AT', expires_in: 3600 });
+      if (url.startsWith('https://fcm.googleapis.com/')) { expect(JSON.parse(String(init?.body)).message.notification.title).toBe('A decision on the drawing revision arrived'); return json({}); }
+      if (url.endsWith('/rpc/t2_bildirishnoma_push_natija_v1')) { natijaYuki.push(JSON.parse(String(init?.body))); return json({ ok: true, yangilandi: 1 }); }
+      return json({ ok: false });
+    });
+    vi.stubGlobal('fetch', f);
+    const r = await post(env({ TELEGRAM_BOT_TOKEN: undefined, FCM_PROJECT_ID: 'p', FCM_CLIENT_EMAIL: 'svc@p.iam.gserviceaccount.com', FCM_PRIVATE_KEY: PEM }));
+    const d = await r.json() as Record<string, unknown>;
+    expect(r.status).toBe(200);
+    expect(d).toMatchObject({ ok: true, push: true, push_olindi: 1, push_yozildi: 1, push_yuborildi: 1 });
+    expect(natijaYuki).toEqual([{ p_natijalar: [{ id: 9, holat: 'yuborildi' }], p_max_urinish: 3 }]);
+    expect(JSON.stringify(d)).not.toContain(QT);
+    expect(f.mock.calls.some((c) => String(c[0]).includes('/rpc/t2_bildirishnoma_tg_navbat_v1'))).toBe(false);
+  });
 });

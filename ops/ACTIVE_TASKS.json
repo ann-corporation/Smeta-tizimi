@@ -4386,6 +4386,37 @@
         "mcp/smeta-mcp/package.json"
       ],
       "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
+    },
+    {
+      "id": "OUTBOX-YETKAZISH-20261203",
+      "title": "t2_outbox bildirishnomalari: Telegram (taqdim/qaror/murojaat) + push (FCM) yetkazish: backoff, dead-letter, idempotentlik",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/outbox-yetkazish",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270203000500_t2_outbox_yetkazish_v1.sql",
+        "supabase/migrations/20270203000500_t2_outbox_yetkazish_v1.rollback.sql",
+        "supabase/migrations/20270203000500_t2_outbox_yetkazish_v1.acceptance.sql",
+        "supabase/tests/outbox-yetkazish-pglite.mjs",
+        ".github/workflows/outbox-yetkazish-sql.yml",
+        "frontend/functions/_shared/fcm.ts",
+        "frontend/functions/_shared/bildirishnoma-push.ts",
+        "frontend/functions/_shared/bildirishnoma-push.test.ts",
+        "frontend/functions/api/bildirishnoma-yetkaz.ts",
+        "frontend/functions/api/bildirishnoma-yetkaz.test.ts",
+        "frontend/src/lib/bildirishnoma-matn.ts",
+        "frontend/src/i18n/lugat/qism/bildirishnoma.json",
+        "android-native/shared/src/main/resources/site-i18n/en.json",
+        "android-native/shared/src/main/resources/site-i18n/ru.json"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Mavjud t2_outbox -> t2_bildirishnoma -> Telegram navbati kengaytirildi (ikkinchi outbox/bot yo'q). Cron YARATILMAGAN; migratsiya qo'llanmagan; FCM sirlari sozlanmaguncha push o'chiq."
     }
   ]
 }
