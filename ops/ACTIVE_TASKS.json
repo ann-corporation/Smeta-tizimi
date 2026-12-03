@@ -4410,6 +4410,33 @@
         ".github/workflows/pto-invariant-sql.yml"
       ],
       "note": "Test-only; no migration (slot 20270203000100 unused). Two kutilgan_buzilish documented (I1c storno reestr, I7b nakopitelniy null->0)."
+    },
+    {
+      "id": "STORNO-REESTR-20261204",
+      "title": "Storno/minus F-2 akt reestrda manfiy qator (F-2 jami = reestr jami); PTO invariant I1c yashil",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/storno-reestr-manfiy",
+      "base_sha": "2d76e560",
+      "status": "ready_for_review",
+      "depends_on": [
+        "PTO-INVARIANT-PGLITE-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "supabase/migrations/20270204000500_t2_f2_storno_reestr_manfiy_v1.sql",
+        "supabase/migrations/20270204000500_t2_f2_storno_reestr_manfiy_v1.rollback.sql",
+        "supabase/migrations/20270204000500_t2_f2_storno_reestr_manfiy_v1.acceptance.sql",
+        "supabase/tests/storno-reestr-ekvivalent.mjs",
+        "supabase/tests/pto-invariant-pglite.mjs",
+        ".github/workflows/pto-invariant-sql.yml",
+        "frontend/src/lib/sverka-1c/f2-moslash.storno.test.ts"
+      ],
+      "note": "Stacked on #826 (base claude/pto-invariantlar). Migration never applied (L0). Egasi qarori 04.12 A2 variant 1. pto-invariant-pglite.mjs shared with #826 entry (stack)."
     }
   ]
 }
