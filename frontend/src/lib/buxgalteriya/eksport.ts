@@ -7,6 +7,7 @@ import { sumRefs } from '../hujjat-yozuvchi/formula';
 import { RasmiyVaraq, bugunSana, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, ustunHarfi, type Qiymat } from '../hujjat-yozuvchi';
 import { yaxlit2, yigindi2 } from '../hisob-yadro';
 import { sverkaQatorlari, saldoTomoni } from './hisob';
+import { rasmiyKod } from './forma12';
 import type { BuxHisobot, BuxHujjatQator, BuxOsv, BuxSverka, KassaKitob } from '../../api/t2-bux-hisob';
 
 export type SverkaKirish = {
@@ -152,27 +153,28 @@ export function osvHujjat(k: OsvKirish): { bytes: Uint8Array; faylNomi: string }
   return { bytes, faylNomi: hujjatFaylNomi({ obyekt: k.kompaniya ?? 'ОСВ', hujjat: 'ОСВ', davr: `${k.osv.dan}_${k.osv.gacha}` }) };
 }
 
-/** Balans / Foyda va zarar (jurnaldan) — RUS Excel: kod | ko'rsatkich | summa. Jami qatorlari qalin; xarita T (tekshirilsin) belgisi izohda. */
+/** Forma № 1 (Бухгалтерский баланс) / Forma № 2 (Отчёт о финансовых результатах), jurnaldan — RUS Excel: код строки | показатель | счета | сумма. Jami qalin; rasmiy qator kodlari va xarita T (tekshirilsin). Qurilish F-2/F-3 EMAS. */
 export function hisobotHujjat(k: { kompaniya: string | null; h: BuxHisobot }): { bytes: Uint8Array; faylNomi: string } {
   const balans = k.h.forma === 'balans';
   const v = new RasmiyVaraq({
-    nom: balans ? 'Баланс' : 'Прибыли и убытки',
+    nom: balans ? 'Форма 1' : 'Форма 2',
     kattaHarf: false,
-    sarlavha: balans ? 'БУХГАЛТЕРСКИЙ БАЛАНС (по данным журнала проводок)' : 'ОТЧЁТ О ПРИБЫЛЯХ И УБЫТКАХ (по данным журнала проводок)',
-    ostSarlavha: [balans ? `на ${ddmmyyyy(k.h.gacha)}` : `за период с ${ddmmyyyy(k.h.dan ?? '')} по ${ddmmyyyy(k.h.gacha)}`, 'Т — форма и соответствие статей счетам не подтверждены бухгалтером; суммы с НДС.'],
+    sarlavha: balans ? 'ФОРМА № 1. БУХГАЛТЕРСКИЙ БАЛАНС (по данным журнала проводок)' : 'ФОРМА № 2. ОТЧЁТ О ФИНАНСОВЫХ РЕЗУЛЬТАТАХ (по данным журнала проводок)',
+    ostSarlavha: [balans ? `на ${ddmmyyyy(k.h.gacha)}` : `за период с ${ddmmyyyy(k.h.dan ?? '')} по ${ddmmyyyy(k.h.gacha)}`, 'Т — форма, коды строк и соответствие статей счетам не подтверждены главным бухгалтером; суммы с НДС.'],
     titul: [['Организация:', k.kompaniya ?? null], ['Дата составления:', ddmmyyyy(bugunSana())]],
     ustunlar: [
-      { sarlavha: 'Код', kenglik: 10, tur: 'kod' },
-      { sarlavha: 'Показатель', kenglik: 56, tur: 'matn' },
+      { sarlavha: 'Код строки (Т)', kenglik: 12, tur: 'kod' },
+      { sarlavha: 'Показатель', kenglik: 54, tur: 'matn' },
       { sarlavha: 'Счета', kenglik: 26, tur: 'kod' },
       { sarlavha: 'Сумма', kenglik: 20, tur: 'pul' },
     ],
     yonalish: 'portrait',
   });
-  for (const q of k.h.qatorlar) v.qator(q.tur === 'jami' ? 'jami' : 'ish', () => [q.kod, q.nom_ru, q.hisoblar.join(', ') || null, yaxlit2(q.summa)] as Qiymat[]);
+  const forma = k.h.forma;
+  for (const q of k.h.qatorlar) v.qator(q.tur === 'jami' ? 'jami' : 'ish', () => [rasmiyKod(forma, q.kod) ?? q.kod, q.nom_ru, q.hisoblar.join(', ') || null, yaxlit2(q.summa)] as Qiymat[]);
   v.imzo(imzoTomonlari(['СОСТАВИЛ', 'ПРОВЕРИЛ']));
   const { bytes } = rasmiyKitob([v]);
-  return { bytes, faylNomi: hujjatFaylNomi({ obyekt: k.kompaniya ?? 'Баланс', hujjat: balans ? 'БАЛАНС' : 'ПРИБЫЛИ_УБЫТКИ', davr: `${k.h.dan ?? ''}_${k.h.gacha}` }) };
+  return { bytes, faylNomi: hujjatFaylNomi({ obyekt: k.kompaniya ?? (balans ? 'Форма_1' : 'Форма_2'), hujjat: balans ? 'ФОРМА_1_БАЛАНС' : 'ФОРМА_2_ФИН_РЕЗУЛЬТАТЫ', davr: `${k.h.dan ?? ''}_${k.h.gacha}` }) };
 }
 
 const SVERKA_HOLAT_RU: Record<string, string> = { mos: 'Совпадает', sana_farq: 'Расхождение по дате', summa_farq: 'Расхождение по сумме', faqat_men: 'Только у нас', faqat_ular: 'Только у контрагента' };

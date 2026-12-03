@@ -4407,6 +4407,42 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "BUXGALTERIYA-S10-FORMA12-20261204",
+      "title": "Buxgalteriya S10 (hisobot): Forma № 1 / № 2 ekrani, shakl tahriri, Excel, rasmiy qator kodlari (T)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bux-s10-forma12",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "depends_on": [
+        "BUXGALTERIYA-ADR-20261204"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
+      ],
+      "owns": [
+        "frontend/src/admin/buxgalteriya/Hisobot.tsx",
+        "frontend/src/admin/buxgalteriya/FormaTahrir.tsx",
+        "frontend/src/lib/buxgalteriya/forma12.ts",
+        "frontend/src/lib/buxgalteriya/forma12.test.ts",
+        "frontend/src/lib/buxgalteriya/eksport.ts",
+        "frontend/src/api/t2-bux-hisob.ts",
+        "frontend/src/admin/sahifalar/Buxgalteriya.tsx",
+        "frontend/src/i18n/lugat/qism/bux-forma12.json",
+        "android-native/shared/src/main/resources/site-i18n/en.json",
+        "android-native/shared/src/main/resources/site-i18n/ru.json",
+        "supabase/migrations/20270204001700_t2_bux_hisobot_forma12_v1.sql",
+        "supabase/migrations/20270204001700_t2_bux_hisobot_forma12_v1.rollback.sql",
+        "supabase/migrations/20270204001700_t2_bux_hisobot_forma12_v1.acceptance.sql",
+        "supabase/tests/buxgalteriya-forma12-pglite.mjs",
+        ".github/workflows/buxgalteriya-forma12-sql.yml"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya 20270204001700 prodga QOLLANMAGAN (additiv JSON maydonlar). Rasmiy qator kodlari T — bosh buxgalter tasdig'i."
     }
   ]
 }
