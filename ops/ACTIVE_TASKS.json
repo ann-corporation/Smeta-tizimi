@@ -4365,6 +4365,30 @@
       ],
       "production_write_allowed": false,
       "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+    },
+    {
+      "id": "PTO-INVARIANT-PGLITE-20261203",
+      "title": "PTO line consistency invariants (F-2/reestr/slichitelniy/nakopitelniy/F-3/podval) in pglite",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/pto-invariantlar",
+      "base_sha": "c3f5fb25",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "supabase/tests/pto-invariant-pglite.mjs",
+        "supabase/tests/lib/migratsiya-yuklash.mjs",
+        "supabase/tests/lib/pto-sxema.mjs",
+        "supabase/tests/lib/pto-zanjir.mjs",
+        "supabase/tests/lib/pto-oracle.mjs",
+        ".github/workflows/pto-invariant-sql.yml"
+      ],
+      "note": "Test-only; no migration (slot 20270203000100 unused). Two kutilgan_buzilish documented (I1c storno reestr, I7b nakopitelniy null->0)."
     }
   ]
 }
