@@ -1,0 +1,24 @@
+name: t2_qator_holat zm SQL equivalence
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/t2-qator-holat-zm-sql.yml'
+      - 'supabase/migrations/20270130000100_t2_qator_holat_zm_lateral_v1*'
+      - 'supabase/tests/t2-qator-holat-zm-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  qator-holat-zm-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL equivalence only (old view vs new view)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/zm-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/zm-db/node_modules/@electric-sql/pglite" node supabase/tests/t2-qator-holat-zm-pglite.mjs

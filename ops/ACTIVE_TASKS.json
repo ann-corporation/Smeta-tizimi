@@ -4271,6 +4271,28 @@
       ],
       "production_write_allowed": false,
       "note": "Owner requests existing MCP connection, not another server. Same readNormativ and canonical bucket, publishedOnly, verified actor/company. Shared reader changes are types only; no normative text, migrations, config or production writes. L0 merges and releases; Combined submission in PR #740; binding shared by both routes."
+    },
+    {
+      "id": "QATOR-HOLAT-ZM-20261203",
+      "title": "t2_qator_holat zm (zamena) qismi oynali o'qishda butun obyektni skanlamaydi",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/qator-holat-zm",
+      "base_sha": "cea67aee",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270130000100_t2_qator_holat_zm_lateral_v1.sql",
+        "supabase/migrations/20270130000100_t2_qator_holat_zm_lateral_v1.rollback.sql",
+        "supabase/tests/t2-qator-holat-zm-pglite.mjs",
+        ".github/workflows/t2-qator-holat-zm-sql.yml"
+      ],
+      "production_write_allowed": false,
+      "note": "PR #802 taklif 3. View create or replace (faqat zm); hech narsa prodga qo'llanmagan; yangi indeks yo'q. Dalil: pglite eski<->yangi view EXCEPT ALL + prod EXPLAIN (faqat o'qish)."
     }
   ]
 }
