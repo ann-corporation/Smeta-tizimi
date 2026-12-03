@@ -53,7 +53,7 @@ export function kutishJami(k: BugunKutayotgan): { hujjat: number; murojaatJavob:
 }
 
 /** Taqdim resursi → odam tilida (F2, Forma-3/hujjat, АОСР). */
-export const TAQDIM_RESURS_NOMI: Record<string, string> = { f2: 'Forma-2 aktlar', hujjat: 'Hujjatlar (Forma-3 va boshqa)', aosr: 'АОСР (yashirin ishlar)' };
+export const TAQDIM_RESURS_NOMI: Record<string, string> = { f2: 'Forma-2 aktlar', hujjat: 'Hujjatlar (Forma-3 va boshqa)', aosr: 'АОСР (yashirin ishlar)', lab_protokol: 'Laboratoriya protokollari' };
 
 /** Portfel qatorlarini pudratchi bo'yicha guruhlash (tartib saqlanadi). */
 export function pudratchiBoyicha(b: Bugun): Array<{ id: number; nom: string; obyektlar: BugunObyekt[] }> {

@@ -4415,6 +4415,35 @@
         "frontend/src/i18n/lugat/qism/aosr-boglanish.json"
       ],
       "note": "Mavjud t2_aosr_bog(hajm)/t2_tomon_murojaat/t2_tomon_taqdim kengaytiriladi; yangi jadval yoq. Umumiy fayllarga additiv hunklar: functions/api/tomon.ts, src/api/t2-nazorat.ts, TaqdimlarInbox.tsx, App.tsx, site-i18n lugat. Migratsiya qollanmagan."
+    },
+    {
+      "id": "LAB-STOL-20261204",
+      "title": "Laboratoriya stoli: laboratoriya kompaniyasi protokolni yuklaydi va taqdim qiladi",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/laboratoriya-stol",
+      "base_sha": "c2488b58",
+      "status": "ready_for_review",
+      "depends_on": ["AOSR-BOGLANISH-20261203"],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "supabase/migrations/20270204000300_t2_lab_stol_v1.sql",
+        "supabase/migrations/20270204000300_t2_lab_stol_v1.rollback.sql",
+        "supabase/migrations/20270204000300_t2_lab_stol_v1.acceptance.sql",
+        "supabase/tests/lab-stol-pglite.mjs",
+        ".github/workflows/lab-stol-sql.yml",
+        "frontend/functions/api/laboratoriya-stol.test.ts",
+        "frontend/src/admin/laboratoriya/LabStol.tsx",
+        "frontend/src/admin/laboratoriya/LabProtokolYuklash.tsx",
+        "frontend/src/admin/laboratoriya/lab-stol.test.tsx",
+        "frontend/src/admin/zakazchik/AosrLabPaneli.tsx",
+        "frontend/src/i18n/lugat/qism/lab-stol.json"
+      ],
+      "note": "Mavjud t2_lab_sinov_sorov/t2_tomon_taqdim/t2_tomon_grant kengaytiriladi; yangi jadval yoq. Additiv hunklar: functions/api/laboratoriya.ts, functions/api/tomon.ts, LabKabinet.tsx, NazoratAosrStoli.tsx, TaqdimlarInbox.tsx, t2-lab-sorov.ts, t2-nazorat.ts, bugun-yordam.ts, site-i18n lugat. PR #834 ustiga stack. Migratsiya qollanmagan."
     }
   ]
 }

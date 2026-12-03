@@ -13,8 +13,9 @@ import { tugma } from '../zakazchik/tomon-yordam';
 import { ProtokolForma } from './ProtokolForma';
 import { SinovSorovYubor } from './SinovSorovYubor';
 import { SorovlarRoyxati } from './SorovlarRoyxati';
+import { LabStol } from './LabStol';
 
-type Rejim = 'kelgan' | 'yuborilgan';
+type Rejim = 'kelgan' | 'yuborilgan' | 'stol';
 
 export default function LabKabinet() {
   const { joriy } = useKompaniya();
@@ -44,6 +45,11 @@ export default function LabKabinet() {
   return (
     <Sahifa sarlavha="Laboratoriya" tavsif="Sinov so‘rovlari: pudratchi so‘raydi → laboratoriya protokolni to‘ldiradi → protokol АОСР va ish qatoriga o‘zi ilova bo‘ladi">
       <div className="space-y-3">
+        <div className="flex gap-2" role="tablist" aria-label={t('Laboratoriya bo‘limlari')}>
+          <button type="button" role="tab" aria-selected={rejim !== 'stol'} className={`fz-btn fz-btn--sm ${rejim !== 'stol' ? 'fz-btn--primary' : ''}`} onClick={() => setRejim('kelgan')}>{t('So‘rovlar')}</button>
+          <button type="button" role="tab" aria-selected={rejim === 'stol'} className={`fz-btn fz-btn--sm ${rejim === 'stol' ? 'fz-btn--primary' : ''}`} onClick={() => { setRejim('stol'); setTanlangan(null); setQayta(null); }}>{t('Laboratoriya stoli')}</button>
+        </div>
+        {rejim === 'stol' ? <LabStol kompaniyaId={kompaniyaId} yangilash={yangilash} /> : (<>
         <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={t('Bugun')}>
           <button type="button" onClick={() => { setRejim('kelgan'); setTanlangan(null); setQayta(null); }} className={`fz-card p-4 text-left ${rejim === 'kelgan' ? 'ring-2 ring-accent' : ''}`}>
             <div className="text-xs text-text-dim">{t('Bugun: kelgan so‘rovlar')}</div><div className="text-2xl font-semibold tabular-nums">{soni?.kelgan ?? '—'}</div></button>
@@ -69,6 +75,7 @@ export default function LabKabinet() {
             )}
           </Bolim>
         </div>
+        </>)}
       </div>
     </Sahifa>
   );

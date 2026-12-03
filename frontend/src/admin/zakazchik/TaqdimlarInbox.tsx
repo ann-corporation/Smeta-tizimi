@@ -20,13 +20,14 @@ import { AosrTaqdimKorinish } from './AosrTaqdimKorinish';
 import { AosrDalillari, F2Tekshiruvi } from '../nazorat/KorikPanellari';
 import { AosrQamrovPaneli } from './AosrQamrov';
 import { AosrRemarklar } from './AosrRemarklar';
+import { AosrLabPaneli, LabProtokolKorinish } from './AosrLabPaneli';
 import { useQatorIzohlari } from './qator-izohlari-hook';
 import { HODISA_NOMI, inp, oyMatn, pul, sana, TAQDIM_HOLAT_NOMI, tugma, tugmaAsosiy } from './tomon-yordam';
 import { SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
 
 const OCHIQ = ['yuborilgan', 'ko_rilmoqda'];
 const KORINADIGAN_QATOR = 200;
-const TUR_FILTR = [['', 'Hammasi'], ['f2', 'Ф-2'], ['aosr', 'АОСР']] as const;
+const TUR_FILTR = [['', 'Hammasi'], ['f2', 'Ф-2'], ['aosr', 'АОСР'], ['lab_protokol', 'Lab protokol']] as const;
 
 export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id: number; yangila: () => void }) {
   const [d, setD] = useState<TaqdimTafsilot | null>(null);
@@ -62,7 +63,7 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
       <section className={`fz-doc__sheet ${q.holat === 'rad' ? 'fz-doc__sheet--danger' : OCHIQ.includes(q.holat) ? 'fz-doc__sheet--draft' : ''}`}>
         <div className="fz-doc__top">
           <div className="min-w-0">
-            <div className="fz-doc__eyebrow">{q.resurs === 'f2' ? t('Ф-2 · bajarilgan ishlar akti') : q.resurs === 'aosr' ? t('АОСР · yashirin ishlar akti') : t('Yuborilgan hujjat')}</div>
+            <div className="fz-doc__eyebrow">{q.resurs === 'f2' ? t('Ф-2 · bajarilgan ishlar akti') : q.resurs === 'aosr' ? t('АОСР · yashirin ishlar akti') : q.resurs === 'lab_protokol' ? t('Laboratoriya protokoli') : t('Yuborilgan hujjat')}</div>
             <h3 className="fz-doc__title">{q.nom} <HolatBelgi holat={q.holat} turi="taqdim" /></h3>
             <div className="fz-doc__meta">
               <span>{t('Kimdan')}: <b>{q.etuvchi_nom}</b></span><span>{t('Kimga')}: <b>{q.qabul_qiluvchi_nom}</b></span>
@@ -82,8 +83,10 @@ export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id
         {q.document_id != null && <a className="fz-btn fz-btn--sm self-start" href={hujjatYuklabOlishUrl(q.document_id)}>{t('Hujjat faylini yuklab olish')}</a>}
       </section>
 
+      {q.resurs === 'lab_protokol' && <LabProtokolKorinish snapshot={q.snapshot} />}
       {q.resurs === 'aosr' && <AosrTaqdimKorinish snapshot={q.snapshot} />}
       {q.resurs === 'aosr' && <AosrDalillari kompaniyaId={kompaniyaId} taqdimId={id} />}
+      {q.resurs === 'aosr' && q.manba_id != null && <AosrLabPaneli kompaniyaId={kompaniyaId} aosrId={q.manba_id} />}
       {q.resurs === 'aosr' && q.manba_id != null && <AosrRemarklar kompaniyaId={kompaniyaId} aosrId={q.manba_id} taqdimId={id} taqdimHolat={q.holat} kelgan={q.kelgan} yangila={() => { yangila(); void ol(); }} />}
       {q.resurs === 'f2' && aktId != null && <F2Tekshiruvi kompaniyaId={kompaniyaId} taqdimId={id} />}
       {q.resurs === 'f2' && aktId != null && <AosrQamrovPaneli kompaniyaId={kompaniyaId} taqdimId={id} />}
@@ -135,7 +138,7 @@ export default function TaqdimlarInbox() {
   const [qidirParam] = useSearchParams();
   const [yonalish, setYonalish] = useState<'kelgan' | 'yuborilgan'>(() => (qidirParam.get('yonalish') === 'yuborilgan' ? 'yuborilgan' : 'kelgan'));
   const [holat, setHolat] = useState('');
-  const [tur, setTur] = useState(() => { const x = qidirParam.get('tur'); return x === 'f2' || x === 'aosr' ? x : ''; });
+  const [tur, setTur] = useState(() => { const x = qidirParam.get('tur'); return x === 'f2' || x === 'aosr' || x === 'lab_protokol' ? x : ''; });
   const [royxat, setRoyxat] = useState<TaqdimQisqa[]>([]);
   const [tanlangan, setTanlangan] = useState<number | null>(() => { const v = Number(qidirParam.get('id')); return Number.isFinite(v) && v > 0 ? v : null; });
   const [xato, setXato] = useState('');

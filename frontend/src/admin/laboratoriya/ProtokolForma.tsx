@@ -24,7 +24,7 @@ const QARZ_MATNI: Record<string, string> = {
 export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: number; id: number; onTayyor: () => void }) {
   const [d, setD] = useState<SorovTafsilot | null>(null);
   const [qiymat, setQiymat] = useState<Record<string, string>>({});
-  const [natija, setNatija] = useState<'mos' | 'mos_emas' | ''>('');
+  const [natija, setNatija] = useState<'mos' | 'mos_emas' | 'nomalum' | ''>('');
   const [raqam, setRaqam] = useState('');
   const [sana, setSana] = useState(new Date().toISOString().slice(0, 10));
   const [xulosa, setXulosa] = useState('');
@@ -54,7 +54,7 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
   const yopiq = s.holat !== 'ochiq' && s.holat !== 'bajarildi';
 
   const yubor = async () => {
-    const xato = maydonXatosi(s.maydonlar, qiymat);
+    const xato = natija === 'nomalum' ? null : maydonXatosi(s.maydonlar, qiymat);
     if (xato) { toast(xato, 'danger'); return; }
     if (!natija) { toast(t('Natijani tanlang: mos yoki mos emas'), 'danger'); return; }
     if (!raqam.trim()) { toast(t('Protokol raqamini kiriting'), 'danger'); return; }
@@ -73,7 +73,7 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
       xulosa, summa, invoysRaqam: invRaqam, invoysSana: invSana, bartarafMuddati: muddat, documentIds: idlar });
     setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
-    toast(natija === 'mos_emas' ? t('Protokol yuborildi — pudratchiga predpisaniya ochildi') : t('Protokol yuborildi va АОСР ga ilova qilindi'), 'ok');
+    toast(natija !== 'mos' ? t('Protokol yuborildi — pudratchiga predpisaniya ochildi') : t('Protokol yuborildi va АОСР ga ilova qilindi'), 'ok');
     const q = QARZ_MATNI[r.natija.qarz];
     if (q) toast(t(q), r.natija.qarz === 'yozildi' ? 'ok' : 'warn');
     onTayyor(); void ol();
@@ -89,7 +89,7 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
       </div>
       {!s.men_laboratoriyaman && (
         <div className="space-y-1 text-sm" data-testid="protokol-korish">
-          <div>{t('Natija')}: <b>{s.natija === 'kutilmoqda' ? t('Kutilmoqda') : s.natija === 'mos' ? t('Mos') : t('Mos emas')}</b>{s.protokol_raqam ? ` · № ${s.protokol_raqam}` : ''}{s.protokol_sana ? ` · ${s.protokol_sana}` : ''}</div>
+          <div>{t('Natija')}: <b>{s.natija === 'kutilmoqda' ? t('Kutilmoqda') : s.natija === 'mos' ? t('Mos') : s.natija === 'nomalum' ? t('Noma‘lum') : t('Mos emas')}</b>{s.protokol_raqam ? ` · № ${s.protokol_raqam}` : ''}{s.protokol_sana ? ` · ${s.protokol_sana}` : ''}</div>
           {s.maydonlar.filter((m) => s.natija_maydon[m.kalit] != null).map((m) => <div key={m.kalit} className="text-xs text-text-dim">{m.nom}: {String(s.natija_maydon[m.kalit])}{m.birlik ? ` ${m.birlik}` : ''}</div>)}
           {s.xulosa && <p className="whitespace-pre-wrap rounded border border-border px-2 py-1 text-xs">{s.xulosa}</p>}
           {s.predpisaniya_id != null && <p className="text-xs text-danger">{t('Predpisaniya ochilgan — «Murojaatlar» sahifasida; tuzatgach qayta sinov so‘rang.')}</p>}
@@ -112,8 +112,8 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
           <div className="space-y-1">
             <div className="text-xs font-semibold">{t('Natija')} *</div>
             <div className="flex flex-wrap items-center gap-3">
-              {(['mos', 'mos_emas'] as const).map((n) => (
-                <label key={n} className="inline-flex items-center gap-1.5 text-sm"><input type="radio" name="lab-natija" checked={natija === n} onChange={() => setNatija(n)} />{n === 'mos' ? t('Mos') : t('Mos emas')}</label>))}
+              {(['mos', 'mos_emas', 'nomalum'] as const).map((n) => (
+                <label key={n} className="inline-flex items-center gap-1.5 text-sm"><input type="radio" name="lab-natija" checked={natija === n} onChange={() => setNatija(n)} />{n === 'mos' ? t('Mos') : n === 'mos_emas' ? t('Mos emas') : t('Noma‘lum')}</label>))}
               {maslahat && natija !== maslahat.natija && (
                 <button type="button" className="text-[11px] text-accent underline" onClick={() => setNatija(maslahat.natija)}>
                   {t('Maslahat')}: {maslahat.natija === 'mos' ? t('mos') : t('mos emas')} ({maslahat.sabab})</button>)}
@@ -122,8 +122,8 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
           <div className="grid gap-2 md:grid-cols-3">
             <label className="text-xs text-text-dim">{t('Protokol №')} *<input className={`${inp} mt-1 block w-full`} value={raqam} onChange={(e) => setRaqam(e.target.value)} /></label>
             <label className="text-xs text-text-dim">{t('Protokol sanasi')}<input type="date" className={`${inp} mt-1 block w-full`} value={sana} onChange={(e) => setSana(e.target.value)} /></label>
-            {natija === 'mos_emas' && <label className="text-xs text-text-dim">{t('Bartaraf etish muddati')}<input type="date" className={`${inp} mt-1 block w-full`} value={muddat} onChange={(e) => setMuddat(e.target.value)} /></label>}
-            <label className="text-xs text-text-dim md:col-span-3">{t('Xulosa')}{natija === 'mos_emas' ? ' *' : ''}<textarea className={`${inp} mt-1 block h-14 w-full`} value={xulosa} onChange={(e) => setXulosa(e.target.value)} /></label>
+            {natija !== 'mos' && natija !== '' && <label className="text-xs text-text-dim">{t('Bartaraf etish muddati')}<input type="date" className={`${inp} mt-1 block w-full`} value={muddat} onChange={(e) => setMuddat(e.target.value)} /></label>}
+            <label className="text-xs text-text-dim md:col-span-3">{t('Xulosa')}{natija === 'mos_emas' || natija === 'nomalum' ? ' *' : ''}<textarea className={`${inp} mt-1 block h-14 w-full`} value={xulosa} onChange={(e) => setXulosa(e.target.value)} /></label>
             <label className="text-xs text-text-dim">{t('Hisob summasi (QQS bilan)')}<span className="mt-1 block"><Kiritma tur="money" qiymat={summa} ozgardi={setSumma} /></span></label>
             <label className="text-xs text-text-dim">{t('Hisob-faktura №')}<input className={`${inp} mt-1 block w-full`} value={invRaqam} onChange={(e) => setInvRaqam(e.target.value)} /></label>
             <label className="text-xs text-text-dim">{t('Hisob-faktura sanasi')}<input type="date" className={`${inp} mt-1 block w-full`} value={invSana} onChange={(e) => setInvSana(e.target.value)} /></label>
