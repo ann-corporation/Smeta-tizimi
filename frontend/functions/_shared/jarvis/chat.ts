@@ -258,8 +258,9 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number, so: Yu
     ? jarvisWriteTools.filter(tool => tool.ruxsat.every(p => jarvisHasPermission(men, kid, p))) : [];
   const mcpAllowed = so.studio == null && kasb.kategoriyalar.includes('smeta_pul') && kasb.kategoriyalar.includes('f2_fakt_pul') &&
     SMETA_MCP_PERMISSIONS.every(permission => jarvisHasPermission(men, kid, permission));
+  const mcpCompanyRead = mcpAllowed && jarvisHasPermission(men, kid, 'company.read');
   const mcp = mcpAllowed ? env.jarvisMcp : undefined;
-  const discovery = await mcp?.open().catch(() => null);
+  const discovery = await mcp?.open({ companyRead: mcpCompanyRead }).catch(() => null);
   if (mcp && !discovery) await telemetriyaYoz(env, { actor, kompaniyaId: kid, yuza: 'jarvis',
     vositalar: ['smeta_mcp_discovery'], manba: 'tool', ok: false, xatoKod: 'MCP_UNAVAILABLE' });
   const mcpTools = discovery?.tools ?? [];
@@ -363,7 +364,7 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number, so: Yu
         break;
       }
       seen.add(signature); const started = Date.now(); let ok = true; let narrow = false;
-      try { results.push({ call: signature, answer: await mcp.call(name, args) }); } catch (error) {
+      try { results.push({ call: signature, answer: await mcp.call(name, args, { companyRead: mcpCompanyRead }) }); } catch (error) {
         ok = false; narrow = error instanceof Error && error.message === 'MCP_NARROW_QUERY';
         results.push({ call: signature, answer: narrow ? { javob: text('Natija katta. Obyekt, davr yoki qator filtrini toraytiring.',
           'Результат слишком большой. Уточните объект, период или фильтр строк.') } : reads.unavailable });
@@ -435,7 +436,8 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number, so: Yu
   }
   if (results.length) {
     const evidence = results.map(item => item.answer.javob).join('\n\n');
-    if (!continuationFailed && results.length > 1 && Date.now() + MIN_MODEL_WINDOW_MS <= deadline) {
+    const hasMcp = results.some(item => item.call?.startsWith('smeta__'));
+    if (!continuationFailed && (results.length > 1 || hasMcp) && Date.now() + MIN_MODEL_WINDOW_MS <= deadline) {
       try {
         if (JSON.parse(r.text)?.tool_call != null) {
           r = await askModel({ ...request, jsonSchema: KASB_SXEMA,
@@ -445,7 +447,6 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number, so: Yu
         }
       } catch { /* Verified evidence remains available when the conclusion fails. */ }
     }
-    const hasMcp = results.some(item => item.call?.startsWith('smeta__'));
     const summary = (results.length > 1 || hasMcp) ? toolSummary(r.text, results.map(item => item.answer.javob)) : null;
     const javob = summary ? summary + '\n\n' + text('Dalil', 'Доказательства') + '\n' + evidence
       : continuationFailed ? text('Davomiy tekshiruv yakunlanmadi. Quyida tekshirilgan natijalar.',

@@ -68,5 +68,7 @@ it('retains local stdio SQL compatibility when the host has no R2 gateway', asyn
     : sql.includes('t2_normativ_qidir_v1') ? [{ r: { ok: true, natijalar: [{ norma_kod: '4.02.06-04', nom: 'Synthetic' }] } }] : []);
   const reply = await toolChaqir(normativQidir, mu, { obyekt_id: 5, matn: 'synthetic', tahrir: '2020' });
   expect(reply.isError).not.toBe(true); expect(readNormativ).not.toHaveBeenCalled();
-  expect(h.sorovlar.find(q => q.sql.includes('t2_normativ_qidir_v1'))?.params).toEqual([7, 17, 'synthetic', '2020', 3]);
+  expect(h.sorovlar.find(q => q.sql.includes('t2_normativ_qidir_v1'))?.params).toEqual([7, 17, 'synthetic', '2020', 4]);
+  const longQuery = await toolChaqir(normativQidir, mu, { obyekt_id: 5, matn: 'a'.repeat(121) });
+  expect(longQuery.isError).toBe(true);
 });

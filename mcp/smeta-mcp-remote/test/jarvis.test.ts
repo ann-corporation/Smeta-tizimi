@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { imzola, type Sess } from '../../../frontend/functions/_shared/auth';
 import { roleAuthority } from '../../../frontend/functions/_shared/role-authority';
-import { SMETA_MCP_PERMISSIONS, SMETA_MCP_READS } from '../../../frontend/src/lib/jarvis/mcp-contract';
+import { SMETA_MCP_PERMISSIONS, SMETA_MCP_READS, MAX_JARVIS_MCP_TOOLS } from '../../../frontend/src/lib/jarvis/mcp-contract';
 import { mockHovuz } from '../../smeta-mcp/test/mock';
 import type { Env } from '../src/env';
 import * as siyosat from '../src/siyosat';
 import { SOROV_MAX } from '../src/mcp';
 import worker from '../src/worker';
-import { smetaMcpClient } from '../../../frontend/functions/_shared/jarvis/mcp-client';
+import { clearMcpDiscoveryCache, smetaMcpClient } from '../../../frontend/functions/_shared/jarvis/mcp-client';
 
 vi.mock('cloudflare:workers', () => ({ WorkerEntrypoint: class {}, env: {} }));
 vi.mock('../../../frontend/functions/_shared/role-authority', async orig => ({
@@ -28,11 +28,11 @@ async function rpc(method: string, params?: unknown, headers: Record<string, str
   { waitUntil: (p: Promise<unknown>) => pending.push(p) } as never);
 }
 beforeEach(async () => {
-  vi.restoreAllMocks(); vi.clearAllMocks(); pending = [];
+  vi.restoreAllMocks(); vi.clearAllMocks(); clearMcpDiscoveryCache(); pending = [];
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   cookie = `sess=${await imzola({ rol: 'superadmin', foydalanuvchi_id: 7, kompaniyalar: [{ kompaniya_id: 99, rol: 'admin' }] }, secret)}`;
   live = { rol: 'pto', foydalanuvchi_id: 7, exp: Date.now() + 10000, jti: 'db', kompaniyalar: [company, { kompaniya_id: 99, rol: 'pto' }],
-    permissionsByCompany: { 17: [...SMETA_MCP_PERMISSIONS] }, explicitDenialsByCompany: { 17: [] }, modullarOffByCompany: { 17: [] } };
+    permissionsByCompany: { 17: [...SMETA_MCP_PERMISSIONS, 'company.read'] }, explicitDenialsByCompany: { 17: [] }, modullarOffByCompany: { 17: [] } };
   vi.mocked(roleAuthority).mockImplementation(async s => ({ ...s, ...live }));
   vi.mocked(env.MCP_RATE.limit).mockResolvedValue({ success: true });
   h = mockHovuz(() => []); pool.get.mockReturnValue(h);
@@ -43,7 +43,7 @@ describe('existing worker SSO read-only MCP (real SDK, mocked SQL/roleAuthority)
       waitUntil: (p: Promise<unknown>) => pending.push(p),
     } as never) };
     const client = smetaMcpClient(service, new Request('https://app.test/api/agent-ish', { headers: { Cookie: cookie } }), 17)!;
-    expect((await client.open()).tools).toHaveLength(SMETA_MCP_READS.length);
+    expect((await client.open()).tools).toHaveLength(MAX_JARVIS_MCP_TOOLS);
     const answer = await client.call('obyektlar', {});
     expect(answer.javob.length).toBeGreaterThan(0);
     expect(answer.dalil).toEqual({ tur: 'smeta-mcp', vosita: 'obyektlar', kompaniya_id: 17 });
@@ -118,4 +118,14 @@ it('current-main OAuth admin/file tools stay absent from Jarvis SSO even for a l
   expect(Boolean(result.error || result.result?.isError)).toBe(true);
  }
  expect(pool.get).not.toHaveBeenCalled();await Promise.all(pending);
+});
+
+it('hides normativ_qidir on server discovery and blocks call when company.read permission is missing', async () => {
+  live.permissionsByCompany![17] = [...SMETA_MCP_PERMISSIONS];
+  const list = (await (await rpc('tools/list')).json()).result.tools.map((t: { name: string }) => t.name);
+  expect(list).not.toContain('normativ_qidir');
+  const res = await (await rpc('tools/call', { name: 'normativ_qidir', arguments: { qidir: 'beton' } })).json();
+  expect(Boolean(res.error || res.result?.isError)).toBe(true);
+  expect(pool.get).not.toHaveBeenCalled();
+  await Promise.all(pending);
 });

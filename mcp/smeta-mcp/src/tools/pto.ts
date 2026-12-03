@@ -511,9 +511,12 @@ export const normativQidir = tool({
   bajar: async (a, mu) => {
     const aktor = mu.aktorKerak();
     const normativLimit = Math.min(4, Math.max(1, a.limit ?? 4));
-    if ((a.tur ?? 'normativ') === 'normativ' && mu.normativQidir) {
-      const company = await mu.oqish(async m => Number((await obyektBormi(m, a.obyekt_id)).kompaniya_id));
-      return { tur: 'normativ', ...await mu.normativQidir(company, a.matn.slice(0, 120), normativLimit, a.tahrir) };
+    if ((a.tur ?? 'normativ') === 'normativ') {
+      if (a.matn.trim().length > 120) throw new Error('normativ_qidir (tur=normativ): `matn` 120 belgigacha bo\'lishi kerak.');
+      if (mu.normativQidir) {
+        const company = await mu.oqish(async m => Number((await obyektBormi(m, a.obyekt_id)).kompaniya_id));
+        return { tur: 'normativ', ...await mu.normativQidir(company, a.matn.trim(), normativLimit, a.tahrir) };
+      }
     }
     return mu.oqish(async (m) => {
       const ob = await obyektBormi(m, a.obyekt_id);

@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { smetaMcpClient, type McpService } from './mcp-client';
+import { MAX_JARVIS_MCP_TOOLS, SMETA_MCP_READS } from '../../../src/lib/jarvis/mcp-contract';
+import { clearMcpDiscoveryCache, smetaMcpClient, type McpService } from './mcp-client';
 
 const schema = { type: 'object', additionalProperties: false, properties: { obyekt_id: { type: 'integer' } } };
 let calls: Array<{ method: string; params: Record<string, unknown>; request: Request }>;
@@ -19,7 +20,7 @@ const service: McpService = { fetch: vi.fn(async request => {
 }) };
 const request = () => new Request('https://app.example/api/agent-ish', { headers: { Cookie: 'sess=synthetic',
   Authorization: 'Bearer must-not-forward', 'X-Jarvis-Company': '999' } });
-beforeEach(() => { calls = []; change = (_method, value) => value; vi.clearAllMocks(); });
+beforeEach(() => { calls = []; change = (_method, value) => value; clearMcpDiscoveryCache(); vi.clearAllMocks(); });
 
 it('uses existing MCP discovery/resource/call with original session and server company, keeping source values', async () => {
   const client = smetaMcpClient(service, request(), 902)!;
@@ -129,4 +130,45 @@ it('binds current company for existing f2_jami while keeping model company argum
  expect(discovery.tools[0].inputSchema.properties).not.toHaveProperty('kompaniya_id');expect(discovery.tools[0].inputSchema.required).toEqual([]);
  await client.call('f2_jami',{oy:'2026-11-01'});expect(calls.at(-1)?.params).toMatchObject({arguments:{kompaniya_id:902,oy:'2026-11-01'}});
  await expect(client.call('f2_jami',{kompaniya_id:999})).rejects.toThrow('MCP_CALL_DENIED');
+});
+
+it('hides normativ_qidir when company.read is missing and caps/simplifies discovered schemas', async () => {
+  change = (method, value) => method === 'tools/list' ? { tools: SMETA_MCP_READS.map(name => ({
+    name,
+    annotations: { readOnlyHint: true },
+    inputSchema: { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', additionalProperties: false,
+      properties: { tur: { description: 'drop me', anyOf: [{ type: 'string', enum: ['normativ', 'resurs'] }, { type: 'null' }] } } },
+  })) } : value;
+  const full = await smetaMcpClient(service, request(), 902)!.open({ companyRead: true });
+  expect(full.tools).toHaveLength(MAX_JARVIS_MCP_TOOLS);
+  expect(full.tools.some(t => t.name === 'normativ_qidir')).toBe(true);
+  expect((full.tools[0].inputSchema.properties as Record<string, Record<string, unknown>>).tur).toEqual({
+    type: 'string', enum: ['normativ', 'resurs'],
+  });
+  expect(full.tools[0].inputSchema).not.toHaveProperty('$schema');
+
+  const noCompanyRead = smetaMcpClient(service, request(), 902)!;
+  const restricted = await noCompanyRead.open({ companyRead: false });
+  expect(restricted.tools).toHaveLength(MAX_JARVIS_MCP_TOOLS);
+  expect(restricted.tools.some(t => t.name === 'normativ_qidir')).toBe(false);
+  await expect(noCompanyRead.call('normativ_qidir', { qidir: 'M200' }, { companyRead: false })).rejects.toThrow('MCP_CALL_DENIED');
+});
+
+it('caches discovery for 5 minutes per service, company and companyRead flag, and chunks multi-line evidence cleanly', async () => {
+  vi.useFakeTimers();
+  try {
+    const longLines = Array.from({ length: 60 }, (_, i) => `Qator-${i + 1}: 100 m³ × 2500 = 250000 so'm`).join('\n');
+    change = (method, value) => method === 'tools/call' ? { content: [{ type: 'text', text: longLines }] } : value;
+    await smetaMcpClient(service, request(), 902)!.open({ companyRead: true });
+    const cachedReply = await smetaMcpClient(service, request(), 902)!.call('fakt_jurnal', {}, { companyRead: true });
+    expect(calls.filter(c => c.method === 'tools/list')).toHaveLength(1);
+    const paragraphs = cachedReply.javob.split('\n\n');
+    expect(paragraphs.length).toBeGreaterThan(1);
+    expect(paragraphs.every(p => p.length <= 1600)).toBe(true);
+    expect(cachedReply.javob).toContain("Qator-60: 100 m³ × 2500 = 250000 so'm");
+
+    await vi.advanceTimersByTimeAsync(5 * 60_000 + 1);
+    await smetaMcpClient(service, request(), 902)!.open({ companyRead: true });
+    expect(calls.filter(c => c.method === 'tools/list')).toHaveLength(2);
+  } finally { vi.useRealTimers(); }
 });

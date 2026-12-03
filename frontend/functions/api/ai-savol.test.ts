@@ -7,6 +7,7 @@ vi.mock('../_shared/agent-hisob', async (load) => ({
 }));
 import { ByudjetXatosi } from '../_shared/agent-hisob';
 import { kontekstKeshTozala } from '../_shared/agent-kontekst-kesh';
+import { clearMcpDiscoveryCache } from '../_shared/jarvis/mcp-client';
 import { objectTotalIntent } from '../_shared/jarvis/object-finance';
 import { f2RegisterIntent } from '../_shared/jarvis/f2-register';
 import { warehouseIntent } from '../_shared/jarvis/warehouse';
@@ -67,7 +68,7 @@ const called = (name: string) => rpc.mock.calls.filter(([url]) => url.endsWith('
 
 beforeEach(() => {
   auth.mockResolvedValue({ foydalanuvchi_id: 7, kompaniyalar: [{ kompaniya_id: 17 }] });
-  ai.mockReset(); rpc.mockClear(); kontekstKeshTozala();
+  ai.mockReset(); rpc.mockClear(); kontekstKeshTozala(); clearMcpDiscoveryCache();
   categories = ['obyektlar', 'smeta_pul'];
   men = () => Response.json({ ok: true, context_kompaniyalar: [
     { kompaniya_id: 17, permissions: ['warehouse.read', 'company.read', 'f2.read'] },
@@ -144,10 +145,42 @@ it.each([true, false])('legacy/channel API uses the same authenticated MCP core,
   } finally { clock.mockRestore(); }
   const body = await response.json();
   if (allowed) {
-    expect(ai.mock.calls[0].at(-1).totalTimeoutMs).toBeLessThanOrEqual(27000);
+    expect(ai.mock.calls[0][5].totalTimeoutMs).toBeLessThanOrEqual(27000);
     expect(body).toMatchObject({ javob: 'Synthetic source: −3 m³; narx noma’lum.', dalil: { tur: 'smeta-mcp', kompaniya_id: 17 } });
     expect(methods).toEqual(['initialize', 'notifications/initialized', 'tools/list', 'resources/read', 'tools/call']);
   } else { expect(service.fetch).not.toHaveBeenCalled(); }
+});
+
+it('renders toolSummary + Dalil for smeta__ results and hides normativ_qidir when company.read is absent', async () => {
+  categories = ['obyektlar', 'smeta_pul', 'f2_fakt_pul'];
+  men = () => Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: 17,
+    permissions: ['smeta.read', 'f2.read', 'fakt.read', 'document.read', 'narx.read'] }] });
+  let discoveredNames: string[] = [];
+  const service = { fetch: vi.fn(async (request: Request) => {
+    const { id, method } = await request.json() as { id: number; method: string };
+    if (method === 'notifications/initialized') return new Response(null, { status: 202 });
+    const result = method === 'initialize' ? { protocolVersion: '2025-06-18', capabilities: { tools: {} } }
+      : method === 'tools/list' ? { tools: [
+        { name: 'fakt_jurnal', annotations: { readOnlyHint: true }, inputSchema: { type: 'object', properties: { obyekt_id: { type: 'integer' } } } },
+        { name: 'normativ_qidir', annotations: { readOnlyHint: true }, inputSchema: { type: 'object', properties: { qidir: { type: 'string' } } } },
+      ] }
+      : method === 'resources/read' ? { contents: [{ uri: 'smeta://qoidalar', text: 'NULL != 0.' }] }
+      : { content: [{ type: 'text', text: 'Fakt #34: −3 m³; narx noma’lum.\n\nIzoh: Sinov Bino.' }] };
+    return Response.json({ jsonrpc: '2.0', id, result });
+  }) };
+  ai.mockImplementationOnce(async (_env, _actor, _kid, _profile, _amal, req) => {
+    const toolProp = (req as { jsonSchema?: { schema?: { properties?: { tool_call?: { anyOf?: Array<{ properties?: { name?: { const?: string } } }> } } } } })
+      .jsonSchema?.schema?.properties?.tool_call?.anyOf ?? [];
+    discoveredNames = toolProp.map(branch => branch.properties?.name?.const).filter((v): v is string => typeof v === 'string');
+    return { text: JSON.stringify({ javob: '', harakatlar: [], tool_call: { name: 'smeta__fakt_jurnal', arguments: { obyekt_id: 34 } } }), provider: 'synthetic', model: 'synthetic' };
+  }).mockResolvedValueOnce({ text: JSON.stringify({ javob: 'x', summary_refs: ['r0p0'], harakatlar: [], tool_call: null }), provider: 'synthetic', model: 'synthetic' });
+  const response = await onRequestPost({ request: new Request('https://unit.test/api/ai-savol', {
+    method: 'POST', headers: { Cookie: 'sess=synthetic' }, body: JSON.stringify({ savol: 'Fakt tarixini tekshir', kompaniya_id: 17 }),
+  }), env: { SESSIYA_KALIT: 'test', SUPABASE_URL: 'https://unit.supabase.co', SUPABASE_KEY: 'test', SMETA_MCP: service } } as never);
+  const body = await response.json() as Record<string, unknown>;
+  expect(discoveredNames).toContain('smeta__fakt_jurnal');
+  expect(discoveredNames).not.toContain('smeta__normativ_qidir');
+  expect(String(body.javob)).toBe('Fakt #34: −3 m³; narx noma’lum.\n\nDalil\nFakt #34: −3 m³; narx noma’lum.\n\nIzoh: Sinov Bino.');
 });
 
 it.each([
