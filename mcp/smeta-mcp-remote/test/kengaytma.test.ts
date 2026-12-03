@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { havolalarYig, kompaniyalargaAylantir } from '../src/doira';
-import { kattaOzgarish, MASOFAVIY_TOOLLAR, masofaviyChaqir, OQISH, TAQIQLANGAN, YOZISH, yozishArgs } from '../src/siyosat';
+import { kattaOzgarish, MASOFAVIY_TOOLLAR, masofaviyChaqir, OQISH, SUPERADMIN_MASOFAVIY, superadminChaqir, TAQIQLANGAN, YOZISH, yozishArgs } from '../src/siyosat';
+import { masofaviyServer } from '../src/mcp';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { mockMuhit } from '../../smeta-mcp/test/mock';
 import { propsSess, type Vakolat } from '../src/vakolat';
 
@@ -123,11 +126,62 @@ describe('masofaviy MCP kengaytmasi (policy, doira, xavf)', () => {
     expect([...r.kompaniyalar]).toEqual([2]);
   });
 
-  it('xavf chegarasi: m29, aosr, forma3_bog va resurs_ish_zamena limitlari ishlaydi', () => {
+  it('xavf chegarasi: m29, aosr, forma3_bog, resurs_ish_zamena va v0.4.0 limitlari ishlaydi', () => {
     const arr = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
     expect(kattaOzgarish('m29', { qatorlar: arr(151) })).toMatch(/chegarasi 150/);
     expect(kattaOzgarish('aosr', { qator_ids: arr(151) })).toMatch(/chegarasi 150/);
     expect(kattaOzgarish('forma3_bog', { akt_ids: arr(101) })).toMatch(/chegarasi 100/);
     expect(kattaOzgarish('resurs_ish_zamena', { ishlar: arr(11) })).toMatch(/chegarasi 10/);
+    expect(kattaOzgarish('moliya_yoz', { qatorlar: arr(151) })).toMatch(/chegarasi 150/);
+    expect(kattaOzgarish('kadr_yoz', { kadr_ids: arr(151) })).toMatch(/chegarasi 150/);
+  });
+
+  it('v0.4.0 kompaniya toollari ro\'yxatda, yangi doira ID lari va superadmin izolyatsiyasi ishlaydi', async () => {
+    const nomlar = MASOFAVIY_TOOLLAR.map((t) => t.nom);
+    for (const n of ['kompaniya_holat', 'shartnoma_royxat', 'narx_manba_royxat', 'kadr_holat', 'taminot_royxat']) {
+      expect(OQISH.some((t) => t.nom === n && !t.yozadi)).toBe(true);
+    }
+    for (const n of ['azolik_boshqar', 'obyekt_boshqar', 'shartnoma_boshqar', 'moliya_yoz', 'narx_manba', 'kadr_yoz', 'taminot_boshqar', 'smeta_versiya_boshqar']) {
+      expect(YOZISH.some((t) => t.nom === n && t.yozadi)).toBe(true);
+    }
+    for (const s of ['tizim_holat', 'audit_va_navbat', 'kompaniya_boshqar', 'ai_nazorat']) {
+      expect(nomlar).not.toContain(s);
+      expect(SUPERADMIN_MASOFAVIY.some((t) => t.nom === s)).toBe(true);
+    }
+
+    const h = havolalarYig('azolik_boshqar', { azolik_id: 11, tolov_id: 22, versiya_id: 33, kadr_ids: [44], zayavka_id: 55 });
+    expect([...h.azolik]).toEqual([11]);
+    expect([...h.tolov]).toEqual([22]);
+    expect([...h.versiya]).toEqual([33]);
+    expect([...h.kadr]).toEqual([44]);
+    expect([...h.zayavka]).toEqual([55]);
+
+    const { mu } = mockMuhit(() => []);
+    // Oddiy foydalanuvchi superadminChaqir orqali ham rad etiladi va listTools da ko'rmaydi
+    const denied = await superadminChaqir(SUPERADMIN_MASOFAVIY[0], mu, YARATUVCHI, {}, () => {});
+    expect(denied.isError).toBe(true);
+    expect(denied.content[0].text).toMatch(/RUXSAT_YOQ/);
+
+    const SA: Vakolat = { ...YARATUVCHI, superadmin: true };
+    const sNormal = masofaviyServer(mu, YARATUVCHI);
+    const sAdmin = masofaviyServer(mu, SA);
+    const [a1, b1] = InMemoryTransport.createLinkedPair();
+    const [a2, b2] = InMemoryTransport.createLinkedPair();
+    await Promise.all([sNormal.connect(a1), sAdmin.connect(a2)]);
+    const c1 = new Client({ name: 't1', version: '1' });
+    const c2 = new Client({ name: 't2', version: '1' });
+    await Promise.all([c1.connect(b1), c2.connect(b2)]);
+    const l1 = (await c1.listTools()).tools.map((x) => x.name);
+    const l2 = (await c2.listTools()).tools.map((x) => x.name);
+    expect(l1).not.toContain('tizim_holat');
+    expect(l1).not.toContain('kompaniya_boshqar');
+    expect(l2).toEqual(expect.arrayContaining(['tizim_holat', 'audit_va_navbat', 'kompaniya_boshqar', 'ai_nazorat']));
+    await Promise.all([c1.close(), c2.close()]);
+
+    // Superadmin yozuvda ham tasdiq:true majburiy
+    const kp = SUPERADMIN_MASOFAVIY.find((t) => t.nom === 'kompaniya_boshqar')!;
+    const noConfirm = await superadminChaqir(kp, mu, SA, { amal: 'token_toldir', kompaniya_id: 2, miqdor: 100, dry_run: false }, () => {});
+    expect(noConfirm.isError).toBe(true);
+    expect(noConfirm.content[0].text).toMatch(/tasdiq:true/);
   });
 });

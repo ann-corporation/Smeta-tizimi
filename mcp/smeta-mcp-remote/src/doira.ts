@@ -7,7 +7,8 @@ import type { Mijoz } from '../../smeta-mcp/src/db';
 
 export type Tur =
   | 'obyekt' | 'qator' | 'akt' | 'snapshot' | 'shartnoma' | 'loyiha' | 'kompaniya' | 'bajarilmadi'
-  | 'forma3' | 'm29' | 'aosr' | 'sklad' | 'ozgarish' | 'topshiriq';
+  | 'forma3' | 'm29' | 'aosr' | 'sklad' | 'ozgarish' | 'topshiriq'
+  | 'azolik' | 'tolov' | 'buyurtma' | 'versiya' | 'kadr' | 'naryad' | 'manba' | 'shartnoma_hujjat' | 'zayavka';
 export type Havolalar = Record<Tur, Set<number>>;
 
 const KALIT: Record<string, Tur> = {
@@ -27,6 +28,15 @@ const KALIT: Record<string, Tur> = {
   sklad_id: 'sklad',
   ozgarish_id: 'ozgarish',
   topshiriq_id: 'topshiriq',
+  azolik_id: 'azolik',
+  tolov_id: 'tolov',
+  buyurtma_id: 'buyurtma',
+  versiya_id: 'versiya',
+  kadr_id: 'kadr', kadr_ids: 'kadr',
+  naryad_id: 'naryad',
+  manba_id: 'manba',
+  bog_id: 'shartnoma_hujjat',
+  zayavka_id: 'zayavka',
 };
 /** Kalitlari qator id si bo'lgan yozuvlar ({ "123": narx }). */
 const QATOR_KALITLI = new Set(['narx_override', 'narxlar']);
@@ -36,6 +46,7 @@ const ILDIZ_ID: Record<string, Tur> = { qator: 'qator' };
 const bosh = (): Havolalar => ({
   obyekt: new Set(), qator: new Set(), akt: new Set(), snapshot: new Set(), shartnoma: new Set(), loyiha: new Set(), kompaniya: new Set(), bajarilmadi: new Set(),
   forma3: new Set(), m29: new Set(), aosr: new Set(), sklad: new Set(), ozgarish: new Set(), topshiriq: new Set(),
+  azolik: new Set(), tolov: new Set(), buyurtma: new Set(), versiya: new Set(), kadr: new Set(), naryad: new Set(), manba: new Set(), shartnoma_hujjat: new Set(), zayavka: new Set(),
 });
 const idmi = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
 
@@ -80,6 +91,17 @@ export async function kompaniyalargaAylantir(m: Mijoz, h: Havolalar, ruxsatIds?:
     ['sklad', 'select s.id, s.kompaniya_id from public.t2_sklad_mustaqil s where s.id = any($1::bigint[])'],
     ['ozgarish', 'select z.id, z.kompaniya_id from public.t2_smeta_ozgarish z where z.id = any($1::bigint[])'],
     ['topshiriq', topshiriqSql, ruxsatIds?.length ? [ruxsatIds] : undefined],
+    ['azolik', 'select a.id, a.kompaniya_id from public.t2_azolik a where a.id = any($1::bigint[])'],
+    ['tolov', 'select t.id, t.kompaniya_id from public.t2_tolov t where t.id = any($1::bigint[])'],
+    ['buyurtma', ruxsatIds?.length
+      ? 'select b.id, case when b.kompaniya_id = any($2::bigint[]) then b.kompaniya_id when b.ijrochi_kompaniya_id = any($2::bigint[]) then b.ijrochi_kompaniya_id else b.kompaniya_id end as kompaniya_id from public.t2_buyurtma b where b.id = any($1::bigint[])'
+      : 'select b.id, b.kompaniya_id from public.t2_buyurtma b where b.id = any($1::bigint[])', ruxsatIds?.length ? [ruxsatIds] : undefined],
+    ['versiya', 'select v.id, v.kompaniya_id from public.t2_smeta_versiya v where v.id = any($1::bigint[])'],
+    ['kadr', 'select k.id, k.kompaniya_id from public.t2_kadr_mustaqil k where k.id = any($1::bigint[])'],
+    ['naryad', 'select n.id, n.kompaniya_id from public.t2_naryad n where n.id = any($1::bigint[])'],
+    ['manba', 'select m.id, m.kompaniya_id from public.t2_narx_manba m where m.id = any($1::bigint[])'],
+    ['shartnoma_hujjat', 'select h.id, h.kompaniya_id from public.t2_shartnoma_hujjat h where h.id = any($1::bigint[])'],
+    ['zayavka', 'select z.id, z.kompaniya_id from public.t2_zayavka_royxat z where z.id = any($1::bigint[])'],
   ];
   const kompaniyalar = new Set<number>();
   const topilmadi: string[] = [];
