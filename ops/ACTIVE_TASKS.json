@@ -4391,6 +4391,36 @@
       ],
       "production_write_allowed": false,
       "note": "Audit + 4 low-risk null fixes; no SQL."
+    },
+    {
+      "id": "NULL-AUDIT-2-20261204",
+      "title": "Null audit 2: qolgan 4 holat (rahbar_pult SQL, lrv-plus, ostatka, sverka f2-moslash)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/pul-null-audit-2",
+      "base_sha": "f0f2e2a52",
+      "status": "ready_for_review",
+      "owns": [
+        "docs/audit/PUL_NULL_AUDIT_2026-12.md",
+        ".github/workflows/rahbar-pult-null-sql.yml",
+        "supabase/migrations/20270204000100_t2_rahbar_pult_pul_null_v1.sql",
+        "supabase/migrations/20270204000100_t2_rahbar_pult_pul_null_v1.rollback.sql",
+        "supabase/migrations/20270204000100_t2_rahbar_pult_pul_null_v1.acceptance.sql",
+        "supabase/tests/rahbar-pult-null-pglite.mjs",
+        "frontend/src/lib/lrv-plus-export.ts",
+        "frontend/src/lib/lrv-plus-export.null.test.ts",
+        "frontend/src/lib/sverka-1c/f2-moslash.ts",
+        "frontend/src/lib/sverka-1c/f2-moslash.null.test.ts",
+        "frontend/src/components/sverka-import/SverkaMoslashBolimi.tsx"
+      ],
+      "depends_on": [
+        "NULL-AUDIT-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Stacked on claude/pul-null-audit (#825). 3 fixes + 1 documented legit; SQL migration never applied."
     }
   ]
 }

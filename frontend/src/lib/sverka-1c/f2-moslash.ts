@@ -123,7 +123,9 @@ export type ShartnomaMoslashNatija = {
   sotuvsizF2: F2Birlik[];
   /** F2 si yo'q Продажа. */
   f2sizSotuv: MoslashF3[];
-  jami: { sotuv: number; f2QqsBilan: number; f2Boglangan: number; farq: number; tizimdaYoqF2: number; reestrsizF2: number };
+  /** `f2QqsBilan`/`farq` — ma'lum summalar yig'indisi (raqam o'zgarmagan); `nomalumSoni` — summasi noma'lum (null) F2 birliklari
+   *  soni: 0 bo'lib jim kirmaydi, UI da ko'rsatiladi (NULL-AUDIT-2). */
+  jami: { sotuv: number; f2QqsBilan: number; f2Boglangan: number; farq: number; tizimdaYoqF2: number; reestrsizF2: number; nomalumSoni: number };
 };
 
 /** Продажа ↔ F2 jadvali. `tanlov` — operator o'zgartirgan to'plam (forma3 id → kalitlar); berilmasa — sukut taklifi. */
@@ -152,6 +154,7 @@ export function shartnomaMoslash(m: MoslashShartnoma, tanlov?: ReadonlyMap<numbe
     jami: {
       sotuv: sotuvJami, f2QqsBilan: f2Jami, f2Boglangan: sotuvlar.reduce((a, s) => a + s.f2QqsBilan, 0), farq: sotuvJami - f2Jami,
       tizimdaYoqF2: birliklar.filter((b) => b.ogoh.includes('TIZIMDA_YOQ')).length, reestrsizF2: birliklar.filter((b) => b.ogoh.includes('REESTR_YOQ')).length,
+      nomalumSoni: birliklar.filter((b) => b.asosiy == null).length,
     },
   };
 }

@@ -196,9 +196,9 @@ export function SverkaMoslashBolimi({ companyId, rejim, shartnomalar, moslash, y
       </div>
       <div className="fz-kpis">
         <div className="fz-kpi"><div className="fz-kpi__label">{t('1C Продажа (F3), QQS bilan')}</div><div className="fz-kpi__value">{pul(natija.jami.sotuv)}</div></div>
-        <div className="fz-kpi"><div className="fz-kpi__label">{t('F2 jami, QQS bilan')}</div><div className="fz-kpi__value">{pul(natija.jami.f2QqsBilan)}</div>
+        <div className="fz-kpi"><div className="fz-kpi__label">{t('F2 jami, QQS bilan')}</div><div className="fz-kpi__value">{pul(natija.jami.f2QqsBilan)}{natija.jami.nomalumSoni > 0 && <span className="fz-chip fz-chip--warn" style={{ marginLeft: 4 }}>{t('{n} ta noma’lum', { n: String(natija.jami.nomalumSoni) })}</span>}</div>
           <div className="fz-kpi__sub">{t('Продажага bog‘langan: {b}', { b: pul(natija.jami.f2Boglangan) })}</div></div>
-        <div className="fz-kpi"><div className="fz-kpi__label">{t('Farq (F3 − F2)')}</div><div className="fz-kpi__value" style={qoldiqRang(natija.jami.farq)}>{pul(natija.jami.farq)}</div>
+        <div className="fz-kpi"><div className="fz-kpi__label">{t('Farq (F3 − F2)')}</div><div className="fz-kpi__value" style={qoldiqRang(natija.jami.farq)}>{pul(natija.jami.farq)}{natija.jami.nomalumSoni > 0 && <span className="fz-chip fz-chip--warn" style={{ marginLeft: 4 }}>{t('{n} ta noma’lum', { n: String(natija.jami.nomalumSoni) })}</span>}</div>
           <div className="fz-kpi__sub">{t('Farq ichida F2 bo‘lmagan xat (lump-sum) qatorlari bo‘lishi mumkin')}</div></div>
       </div>
       {(natija.jami.tizimdaYoqF2 > 0 || natija.jami.reestrsizF2 > 0) && (
