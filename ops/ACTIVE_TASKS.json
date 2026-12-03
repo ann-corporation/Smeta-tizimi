@@ -4365,6 +4365,27 @@
       ],
       "production_write_allowed": false,
       "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+    },
+    {
+      "id": "JONLI-DB-TEST-QORIQCHI-20261203",
+      "title": "MCP live-DB tests run only with QURAI_LIVE_DB=1",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/jonli-db-test-qoriqchi",
+      "base_sha": "c3f5fb25",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "mcp/smeta-mcp/test/smoke-baza.test.ts",
+        "mcp/smeta-mcp/vitest.config.mjs",
+        "mcp/smeta-mcp/package.json"
+      ],
+      "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
     }
   ]
 }
