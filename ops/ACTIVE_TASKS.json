@@ -4365,6 +4365,27 @@
       ],
       "production_write_allowed": false,
       "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+    },
+    {
+      "id": "SIFAT-CI-ZOD-20261203",
+      "title": "Migratsiya CI tekshiruvi (rollback + versiya yagonaligi) va mcp lockfile xavfsizlik yangilanishi (zod allaqachon 4.6.7)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/migratsiya-ci-zod",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        ".github/workflows/migratsiya-tekshir.yml",
+        "tools/ci/migratsiya-tekshir.mjs",
+        "tools/ci/migratsiya-tekshir.test.mjs",
+        "mcp/smeta-mcp/package-lock.json",
+        "mcp/smeta-mcp-remote/package-lock.json"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false
     }
   ]
 }
