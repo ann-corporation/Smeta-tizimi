@@ -263,6 +263,13 @@ begin
   v_fakt := jsonb_build_object(
     'jami', case when v_jami is null then null else round(v_jami, 2) end,
     'toliq', v_toliq, 'yetishmaydi', to_jsonb(v_yet), 'kesim', v_k, 'manba', v_man,
+    -- Material: ikkala manba ALOHIDA (egasi 2026-12-04); farq = buxgalteriya − prixod, biri null bo'lsa farq null; asos: buxgalteriya, u null bo'lsa prixod.
+    'mat', jsonb_build_object(
+      'buxgalteriya', case when v_bux ? 'МАТ' then round((v_bux->>'МАТ')::numeric, 2) end,
+      'prixod', case when v_prix_jami is null then null else round(v_prix_jami, 2) end,
+      'prixod_narxsiz_soni', coalesce(v_prix_narxsiz, 0),
+      'farq', case when v_bux ? 'МАТ' and v_prix_jami is not null then round((v_bux->>'МАТ')::numeric - v_prix_jami, 2) end,
+      'asos', v_man->>'МАТ'),
     'prixod', jsonb_build_object('jami', case when v_prix_jami is null then null else round(v_prix_jami, 2) end,
                                  'soni', coalesce(v_prix_soni, 0), 'narxsiz_soni', coalesce(v_prix_narxsiz, 0)),
     'bux', jsonb_build_object('jami', (select sum(z.v::numeric) from jsonb_each_text(v_bux) z(k, v)), 'qator_soni', v_bux_soni));

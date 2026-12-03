@@ -51,11 +51,19 @@ export function PnlTanasi({ n }: { n: PnlNatija }) {
         <div className="text-[22px] font-semibold tabular-nums"><Pul v={n.foyda.ustamali} /> <span className="text-[12px] font-normal text-text-mute">{t('ustamali')}</span></div>
         <div className="text-[13px] text-text-mute tabular-nums">{t('ustamasiz')}: <Pul v={n.foyda.ustamasiz} /></div>
         <div className="mt-1 text-[13px] text-text-mute tabular-nums">
-          {t('F2 yopilgan')}: <Pul v={n.f2?.ustamali} /> · {t('Xarajat')}: <Pul v={n.fakt.jami} />
+          {t('F2 yopilgan')}: <Pul v={n.f2?.ustamali} /> · {t('Xarajat')}: <Pul v={n.fakt.jami} />{n.fakt.mat.asos && <> ({t('material')}: {n.fakt.mat.asos === 'bux' ? t('buxgalteriya') : t('prixod')})</>}
           {n.foyda.sabab && <> · <span data-testid="pnl-sabab">{(SABAB[n.foyda.sabab] ?? (() => n.foyda.sabab ?? ''))()}</span></>}
           {n.fakt.yetishmaydi.length > 0 && <> ({n.fakt.yetishmaydi.join(', ')})</>}
         </div>
       </div>
+      <p className="md:col-span-3 text-[13px] tabular-nums" data-testid="pnl-mat">
+        {t('Material')}: {t('buxgalteriya')} <Pul v={n.fakt.mat.buxgalteriya} /> | {t('prixod')} <Pul v={n.fakt.mat.prixod} /> | {t('farq')}{' '}
+        <span data-testid="pnl-mat-farq" className={n.fakt.mat.farq != null && n.fakt.mat.farq !== 0 ? 'fz-chip fz-chip--warn' : ''}
+          title={n.fakt.mat.farq != null && n.fakt.mat.farq !== 0 ? t('Buxgalteriya va prixod mos emas') : undefined}>
+          {n.fakt.mat.farq != null && n.fakt.mat.farq !== 0 && <span aria-hidden="true">⚠ </span>}<Pul v={n.fakt.mat.farq} />
+        </span>
+        {n.fakt.mat.asos && <> · <span data-testid="pnl-mat-asos" className="text-text-mute">{t('foyda asosi')}: {n.fakt.mat.asos === 'bux' ? t('buxgalteriya') : t('prixod')}</span></>}
+      </p>
       {q && n.manba !== 'smeta' && (
         <p className="md:col-span-3 text-[12px] text-text-mute tabular-nums" data-testid="pnl-qamrov">
           {t('Qamrov')}: {q.foizSumma == null ? '—' : `${q.foizSumma}%`}

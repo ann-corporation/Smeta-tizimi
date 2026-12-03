@@ -14,7 +14,8 @@ export type PnlQamrov = {
   narxliSoni: number | null; narxsizSoni: number | null; qatorSoni: number | null;
   ndsOtkazildi: number; hududBoshqa: number; hududNomalum: number; engEskiSana: string | null;
 };
-export type PnlFakt = { jami: number | null; toliq: boolean; yetishmaydi: string[]; prixodJami: number | null; prixodNarxsiz: number };
+export type PnlFakt = { jami: number | null; toliq: boolean; yetishmaydi: string[]; prixodJami: number | null; prixodNarxsiz: number;
+  mat: { buxgalteriya: number | null; prixod: number | null; farq: number | null; asos: 'bux' | 'prixod' | null } };
 export type PnlFoyda = { toliq: boolean; ustamali: number | null; ustamasiz: number | null; sabab: string | null };
 export type PnlNatija = {
   obyekt: { id: number; nom: string };
@@ -36,6 +37,7 @@ const son0 = (x: unknown): number => sonYoki(x) ?? 0;
 export function pnlTozala(x: Record<string, unknown>): PnlNatija {
   const g = (k: string): Record<string, unknown> => (obyektmi(x[k]) ? (x[k] as Record<string, unknown>) : {});
   const ob = g('obyekt'), hu = g('hudud'), fk = g('fakt'), fo = g('foyda'), px = obyektmi(fk.prixod) ? fk.prixod : {};
+  const mt = obyektmi(fk.mat) ? fk.mat : {};
   const qm = obyektmi(x.qamrov) ? x.qamrov : null;
   const fr = obyektmi(x.farq) ? x.farq : null;
   const manba = (PNL_MANBALAR as readonly string[]).includes(String(x.manba)) ? (x.manba as PnlManba) : 'smeta';
@@ -55,6 +57,7 @@ export function pnlTozala(x: Record<string, unknown>): PnlNatija {
       jami: sonYoki(fk.jami), toliq: fk.toliq === true,
       yetishmaydi: Array.isArray(fk.yetishmaydi) ? fk.yetishmaydi.map(String) : [],
       prixodJami: sonYoki(px.jami), prixodNarxsiz: son0(px.narxsiz_soni),
+      mat: { buxgalteriya: sonYoki(mt.buxgalteriya), prixod: sonYoki(mt.prixod), farq: sonYoki(mt.farq), asos: mt.asos === 'bux' || mt.asos === 'prixod' ? mt.asos : null },
     },
     foyda: { toliq: fo.toliq === true, ustamali: sonYoki(fo.ustamali), ustamasiz: sonYoki(fo.ustamasiz), sabab: typeof fo.sabab === 'string' ? fo.sabab : null },
   };

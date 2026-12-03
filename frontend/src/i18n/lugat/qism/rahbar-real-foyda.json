@@ -130,5 +130,33 @@
   "Real foyda/zarar yuklanmadi. Qayta urinib ko‘ring.": {
     "ru": "Реальная прибыль/убыток не загружены. Повторите.",
     "en": "Real profit/loss failed to load. Try again."
+  },
+  "Material": {
+    "ru": "Материал",
+    "en": "Material"
+  },
+  "buxgalteriya": {
+    "ru": "бухгалтерия",
+    "en": "accounting"
+  },
+  "prixod": {
+    "ru": "приход",
+    "en": "receipts"
+  },
+  "farq": {
+    "ru": "разница",
+    "en": "difference"
+  },
+  "foyda asosi": {
+    "ru": "основа прибыли",
+    "en": "profit basis"
+  },
+  "material": {
+    "ru": "материал",
+    "en": "material"
+  },
+  "Buxgalteriya va prixod mos emas": {
+    "ru": "Бухгалтерия и приход не совпадают",
+    "en": "Accounting and receipts do not match"
   }
 }

@@ -176,10 +176,14 @@ try {
   assert.equal(num(f2.foyda.ustamasiz), num(f2.f2.ustamasiz) - num(f2.fakt.jami));
   assert.equal(num(f2.foyda.ustamali), Math.round((num(f2.f2.ustamali) - num(f2.fakt.jami)) * 100) / 100);
   assert.equal(f2.foyda.toliq, true);
+  // Material: ikkala manba alohida; biri null -> farq null
+  assert.equal(f2.fakt.mat.buxgalteriya, null); assert.equal(f2.fakt.mat.farq, null); assert.equal(f2.fakt.mat.asos, 'prixod');
+  assert.equal(num(f2.fakt.mat.prixod), prix);
+  assert.equal(s.fakt.mat.prixod, null); assert.equal(s.fakt.mat.buxgalteriya, null); assert.equal(s.fakt.mat.farq, null); assert.equal(s.fakt.mat.asos, null);
   // bux МАТ bo'lsa prixod ikki marta sanalmaydi
   await db.exec(`insert into public.t2_xarajat values (6,1,10,'МАТ',2000,'faol')`);
   const f3 = await pnl();
-  assert.equal(f3.fakt.manba.МАТ, 'bux'); assert.equal(num(f3.fakt.jami), 900 + 400 + 50 + 2000);
+  assert.equal(f3.fakt.manba.МАТ, 'bux'); assert.equal(num(f3.fakt.mat.buxgalteriya), 2000); assert.equal(num(f3.fakt.mat.prixod), prix); assert.equal(num(f3.fakt.mat.farq), 2000 - prix); assert.equal(f3.fakt.mat.asos, 'bux'); assert.equal(num(f3.fakt.jami), 900 + 400 + 50 + 2000);
 
   // ── Faqat o'qish: PG tomonidan stable ──
   assert.equal((await q(`select provolatile from pg_proc where proname='t2_rahbar_pult_pnl_v1'`))[0].provolatile, 's');
