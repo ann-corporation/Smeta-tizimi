@@ -251,4 +251,7 @@ begin
   end loop;
 end $$;
 
+comment on function public.t2_f2_aosr_qamrov_v1(bigint, bigint, bigint, bigint) is 'F-2 akt qatorlarining АОСР qamrovi. Smeta qatori faqat akt_qator.qator_id orqali (F-2 tarixi qatori) o''qiladi. versiya: tarix (F-2 akt tarixi, faol/almashtirilgan farqsiz).';
+comment on function public.t2_aosr_dalil_v1(bigint, bigint, bigint) is 'АОСР dalil: bog''langan qator nomi/ota bo''limi (t2_aosr_bog.qator_id bo''yicha nuqtaviy). versiya: tarix (АОСР bog''i tarixiy qatorga ishora qiladi).';
+
 commit;
