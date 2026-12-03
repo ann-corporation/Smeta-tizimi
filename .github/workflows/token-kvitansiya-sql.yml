@@ -1,0 +1,25 @@
+name: Token kvitansiya SQL acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/token-kvitansiya-sql.yml'
+      - 'supabase/migrations/*token_kvitansiya*'
+      - 'supabase/migrations/20270111200000_t2_oylik_paket_tez_v1.sql'
+      - 'supabase/tests/token-kvitansiya-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  token-kvitansiya-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL acceptance only (OLD-vs-NEW sarfla, kvitansiya, qaytarish, sinov bonusi)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/kv-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/kv-db/node_modules/@electric-sql/pglite" node supabase/tests/token-kvitansiya-pglite.mjs

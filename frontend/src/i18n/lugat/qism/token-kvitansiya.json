@@ -1,0 +1,58 @@
+{
+  "Kvitansiyalar": {
+    "ru": "Квитанции",
+    "en": "Receipts"
+  },
+  "Har yechim uchun isbot: mazmun xeshi, token va narx. Oʻzgarmagan hujjatni qayta yuklash — bepul (mavjud kvitansiya).": {
+    "ru": "Доказательство каждого списания: хеш содержимого, токены и цена. Повторная загрузка неизменённого документа — бесплатно (существующая квитанция).",
+    "en": "Proof for every charge: content hash, tokens and price. Re-downloading an unchanged document is free (existing receipt)."
+  },
+  "Hali kvitansiya yoʻq.": {
+    "ru": "Квитанций пока нет.",
+    "en": "No receipts yet."
+  },
+  "Mazmun xeshi": {
+    "ru": "Хеш содержимого",
+    "en": "Content hash"
+  },
+  "oʻzim": {
+    "ru": "я",
+    "en": "me"
+  },
+  "Qaytarilgan": {
+    "ru": "Возвращено",
+    "en": "Refunded"
+  },
+  "Toʻlangan": {
+    "ru": "Оплачено",
+    "en": "Paid"
+  },
+  "Tizim xatosi: qaytarish": {
+    "ru": "Системная ошибка: вернуть",
+    "en": "System error: refund"
+  },
+  "Sabab (kamida 10 belgi)": {
+    "ru": "Причина (не менее 10 символов)",
+    "en": "Reason (at least 10 characters)"
+  },
+  "Xato dalili (id)": {
+    "ru": "Доказательство ошибки (id)",
+    "en": "Error evidence (id)"
+  },
+  "Qaytarishni tasdiqlash": {
+    "ru": "Подтвердить возврат",
+    "en": "Confirm refund"
+  },
+  "Kvitansiya qaytarildi": {
+    "ru": "Квитанция возвращена",
+    "en": "Receipt refunded"
+  },
+  "Yana yuklash": {
+    "ru": "Загрузить ещё",
+    "en": "Load more"
+  },
+  "QQS bilan {s} soʻm": {
+    "ru": "с НДС {s} сум",
+    "en": "{s} UZS incl. VAT"
+  }
+}

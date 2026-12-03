@@ -328,6 +328,8 @@ export const onRequestPost: PagesFunction<{
         moslash_qutisi_v1: 'kompaniya_actor',
         /* Egasi 2026-10-02: token balansi, tarif, narxlar, harakatlar (sotiladigan PTO). */
         token_holat_v1: 'kompaniya_actor',
+        /* Egasi 04.12 (token qoidalari C): kompaniya kvitansiyalari (hash + narx + QQS; payload yo'q). `stable`; a'zolik RPC ichida. */
+        token_kvitansiya_royxat_v1: 'kompaniya_actor',
         /* Egasi 2026-10-21 («Telegram modeli»): kompaniyada qaysi modullar yoqilgan — menyu shundan (a'zolik ichida). */
         modul_holat_v1: 'kompaniya_actor',
         /* Egasi 2026-10-02: fayl menejeri — kompaniya fayllari loyiha/obyekt/tur bo'yicha (a'zolik ichida). */
@@ -477,6 +479,19 @@ export const onRequestPost: PagesFunction<{
         if (tur != null && tur !== '') {
           if (tur !== 'f2' && tur !== 'fakt') return Response.json({ ok: false, error: 'tur f2 yoki fakt bo\'lishi kerak' });
           q.set('p_tur', tur);
+        }
+      }
+      if (so.soro === 'token_kvitansiya_royxat_v1') {
+        const { limit, oldin } = so as { limit?: unknown; oldin?: unknown };
+        if (limit != null) {
+          const lim = Number(limit);
+          if (!Number.isInteger(lim) || lim < 1 || lim > 200) return Response.json({ ok: false, error: 'limit 1..200' });
+          q.set('p_limit', String(lim));
+        }
+        if (oldin != null && oldin !== '') {
+          const o = Number(oldin);
+          if (!Number.isSafeInteger(o) || o <= 0) return Response.json({ ok: false, error: "oldin noto'g'ri" });
+          q.set('p_oldin', String(o));
         }
       }
       if (so.soro === 'aosr_slichitelniy_v1' && (so as { limit?: unknown }).limit != null) {

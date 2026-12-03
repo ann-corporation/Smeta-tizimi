@@ -89,6 +89,7 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   token_sarfla_v1: "Billing/token: AI orqali bajarilmaydi (egasi/superadmin sahifasi)",
   token_toldir_v1: "Billing/token: AI orqali bajarilmaydi (egasi/superadmin sahifasi)",
   token_yakunla_v1: "Billing/token: AI orqali bajarilmaydi (egasi/superadmin sahifasi)",
+  token_kvitansiya_qaytar_v1: "Billing/token: kvitansiyani qaytarish — faqat superadmin, AI orqali bajarilmaydi",
   tolov_sorov_yarat_v1: "Billing/token: AI orqali bajarilmaydi (egasi/superadmin sahifasi)",
   viborka_qabul_yoz: "Smeta/katalog tahriri: Smeta studiyasi sahifasida; AI yuzasi keyingi qadamda",
   viborka_smetadan_toldir: "Smeta/katalog tahriri: Smeta studiyasi sahifasida; AI yuzasi keyingi qadamda",

@@ -4407,6 +4407,34 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "TOKEN-KVITANSIYA-20261204",
+      "title": "Token qoidalari C: isbotli kvitansiya (xesh), bepul takror = mavjud kvitansiya, admin qaytarish, sinov bonusi bir marta, QQS ko'rsatish",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/token-kvitansiya",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270204001100_t2_token_kvitansiya_v1.sql",
+        "supabase/migrations/20270204001100_t2_token_kvitansiya_v1.rollback.sql",
+        "supabase/migrations/20270204001100_t2_token_kvitansiya_v1.acceptance.sql",
+        "supabase/tests/token-kvitansiya-pglite.mjs",
+        ".github/workflows/token-kvitansiya-sql.yml",
+        "frontend/src/lib/kvitansiya/qqs.ts",
+        "frontend/src/lib/kvitansiya/xesh.ts",
+        "frontend/src/lib/kvitansiya/kvitansiya.test.ts",
+        "frontend/src/admin/sahifalar/TokenKvitansiyalar.tsx",
+        "frontend/src/admin/sahifalar/TokenKvitansiyalar.test.tsx",
+        "frontend/src/i18n/lugat/qism/token-kvitansiya.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya prodga qollanmagan. Mavjud fayllarga kichik additiv o'zgarish: t2-token.ts, token-hujjat.ts, Tokenlar.tsx, sb.ts, sb-yoz.ts, write-command-policy.ts. t2_token_sarfla_v1 javobiga faqat kvitansiya_id/qqs_foiz qo'shildi (OLD-vs-NEW test)."
     }
   ]
 }

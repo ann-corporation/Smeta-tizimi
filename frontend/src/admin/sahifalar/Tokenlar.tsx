@@ -5,7 +5,9 @@ import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { yangiOperationId } from '../../api/supabase';
-import { narxHisob, tokenHolatOl, tokenXato, tolovSorovYarat, type NarxTafsilot, type TokenHarakat, type TokenHolat } from '../../api/t2-token';
+import { narxHisob, tokenHolatOl, tokenKvitansiyalar, tokenXato, tolovSorovYarat, type NarxTafsilot, type TokenHarakat, type TokenHolat, type TokenKvitansiya } from '../../api/t2-token';
+import { qqsBilan, sonMatn } from '../../lib/kvitansiya/qqs';
+import { TokenKvitansiyalar } from './TokenKvitansiyalar';
 import { t, tilLocale } from '../../i18n/til';
 import { DiskRejalari } from '../../hujjat-maydoni/DiskRejalari';
 import { balansOlchov, kunlikSarf, type KunSarf } from '../../lib/token-korinish';
@@ -14,6 +16,12 @@ const TUR_NOMI: Record<TokenHarakat['tur'], string> = { oylik: 'Obuna (oylik)', 
 const HOLAT_NOMI: Record<string, string> = { kutilmoqda: 'Kutilmoqda', tasdiqlandi: 'Tasdiqlandi', rad: 'Rad etildi', bekor: 'Bekor qilindi' };
 const son = (x: number | null | undefined) => (x == null ? '—' : Number(x).toLocaleString(tilLocale(), { maximumFractionDigits: 2 }));
 const kirit = 'rounded-md border border-border bg-surface px-2 py-1.5 text-[13px] text-text outline-none focus:border-accent';
+/** Narx yoniga «QQS bilan …» (yagona qoida, barcha rollar; foiz yoki narx noma'lum bo'lsa — hech narsa, 0 emas). */
+const qqsQo = (som: number | null | undefined, foiz: number | null | undefined) => {
+  const n = qqsBilan(som, foiz);
+  return n ? ` · ${t('QQS bilan {s} soʻm', { s: sonMatn(n.jami, tilLocale()) })}` : '';
+};
+const KV_SAHIFA = 50;
 /* Mijozga: narx qanday shakllanishi — tannarx/foyda tilga olinmaydi (egasi 2026-10-27). */
 const QANDAY_HISOB_KALIT = 'Narx tizim hisoblagan kataklar soni boʻyicha. Har sarfning hisobi pastda koʻrinadi. Bir xil hujjatni qayta yuklash bepul; xato boʻlsa token qaytadi; maʼlumot kiritish bepul.';
 const HOLAT_MUHR: Record<string, string> = { kutilmoqda: 'fz-stamp--warn', tasdiqlandi: 'fz-stamp--ok', rad: 'fz-stamp--danger', bekor: '' };
@@ -44,7 +52,7 @@ function SarfGrafik({ kunlar }: { kunlar: KunSarf[] }) {
 
 /** Sarf hisobining izohi: nima uchun, qancha birlik, yakuniy narx. Tannarx va foyda — faqat platforma superadminiga
  *  (egasi 2026-10-27; server ham ularni boshqalarga yubormaydi — functions/_shared/tizim-maxfiy.ts). */
-function HisobIzoh({ h, meta, superadmin }: { h: NarxTafsilot; meta: TokenHarakat['meta']; superadmin: boolean }) {
+function HisobIzoh({ h, meta, superadmin, qqs }: { h: NarxTafsilot; meta: TokenHarakat['meta']; superadmin: boolean; qqs: number | null }) {
   return (
     <div className="grid gap-x-6 gap-y-0.5 text-[12px] text-text-dim md:grid-cols-2">
       {meta?.sabab && <div className="md:col-span-2 text-text">{String(meta.sabab)}</div>}
@@ -52,7 +60,7 @@ function HisobIzoh({ h, meta, superadmin }: { h: NarxTafsilot; meta: TokenHaraka
       <div>{t('Hajm')}: <b className="text-text">{son(h.birlik_soni)}</b> {t('birlik')} ({son(h.qism)} × {son(h.birlik)})</div>
       {superadmin && <div>{t('Tannarx')}: {son(h.asos_som)} + {son(h.qism)} × {son(h.birlik_som)} = <b className="text-text">{son(h.tannarx_som)} {t('soʻm')}</b></div>}
       {superadmin && <div>{t('Foyda')}: {son(h.foyda_foiz)}% {h.min_som ? `· ${t('min')} ${son(h.min_som)}` : ''} {h.max_som ? `· ${t('max')} ${son(h.max_som)}` : ''}</div>}
-      <div>{t('Yakuniy narx')}: <b className="text-text">{son(h.yakuniy_som)} {t('soʻm')}</b></div>
+      <div>{t('Yakuniy narx')}: <b className="text-text">{son(h.yakuniy_som)} {t('soʻm')}</b>{qqsQo(h.yakuniy_som, qqs)}</div>
       <div>{t('Token')}: {son(h.yakuniy_som)} ÷ {son(h.token_som)} = <b className="text-text">{son(h.token)}</b></div>
     </div>
   );
@@ -69,13 +77,24 @@ export function Tokenlar() {
   const [h, setH] = useState<TokenHolat | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   const [yuk, setYuk] = useState(false);
+  const [kv, setKv] = useState<TokenKvitansiya[]>([]);
+  const [qqs, setQqs] = useState<number | null>(null);
+  const [kvYana, setKvYana] = useState(false);
+  const kvYukla = useCallback(async (oldin?: number) => {
+    if (!kid) return;
+    const r = await tokenKvitansiyalar({ kompaniyaId: kid, limit: KV_SAHIFA, oldin });
+    if (!r.ok) return;
+    setQqs(r.qqsFoiz); setKvYana(r.kvitansiyalar.length === KV_SAHIFA);
+    setKv((eski) => (oldin ? [...eski, ...r.kvitansiyalar] : r.kvitansiyalar));
+  }, [kid]);
   const yukla = useCallback(async () => {
     if (!kid) return;
     setYuk(true);
     const r = await tokenHolatOl(kid);
     setYuk(false);
     if (r.ok) { setH(r.natija); setXato(null); } else setXato(r.error);
-  }, [kid]);
+    void kvYukla();
+  }, [kid, kvYukla]);
   useEffect(() => { void yukla(); }, [yukla]);
 
   const [paket, setPaket] = useState('');
@@ -143,7 +162,7 @@ export function Tokenlar() {
             <div className="mt-2 flex flex-col gap-1">
               <span>{h.superadmin ? t('Narx = tannarx (tizim hisoblagan kataklar soni boʻyicha) + foyda. Har sarfning toʻliq hisobi pastda koʻrinadi. Bir xil hujjatni qayta yuklash bepul; xato boʻlsa token qaytadi; maʼlumot kiritish bepul.') : QANDAY_HISOB}</span>
               <span>{t('Faqat tizim oʻzi hisoblab yozgan katak sanaladi (summa, jami, nakrutka — formula). Matn, ish nomlari va hujjatdan koʻchirilgan sonlar sanalmaydi. Tekshirish: Excel → «Выделить группу ячеек» → «Формулы».')}</span>
-              {f2Misol && <span className="text-text">{t('Masalan: F2 (213 hisoblangan katak) = {s} soʻm = {n} token', { s: son(f2Misol.yakuniy_som), n: son(f2Misol.token) })}</span>}
+              {f2Misol && <span className="text-text">{t('Masalan: F2 (213 hisoblangan katak) = {s} soʻm = {n} token', { s: son(f2Misol.yakuniy_som), n: son(f2Misol.token) })}{qqsQo(f2Misol.yakuniy_som, qqs)}</span>}
             </div>
           </details>
 
@@ -155,6 +174,7 @@ export function Tokenlar() {
                   className={`rounded-lg border p-3 text-left transition-colors ${paket === p.kod ? 'border-accent bg-accent/10' : 'border-border hover:border-accent/50 hover:bg-surface-2'}`}>
                   <div className="text-[13px] font-semibold text-text">{t(p.nom)}</div>
                   <div className="text-lg font-bold tabular-nums text-text">{son(p.narx_som)} {t('soʻm')}</div>
+                  {qqsQo(p.narx_som, qqs) && <div className="text-[11px] text-text-dim">{qqsQo(p.narx_som, qqs).slice(3)}</div>}
                   <div className="text-[11px] text-text-mute">{t('1 token = {s} soʻm', { s: son(p.narx_som / p.token) })}</div>
                 </button>
               ))}
@@ -209,13 +229,16 @@ export function Tokenlar() {
                           : t('Bepul')}
                         {n.min_som ? ` · ${t('min')} ${son(n.min_som)}` : ''}{n.max_som ? ` · ${t('max')} ${son(n.max_som)}` : ''}
                       </td>
-                      <td className="fz-c-num text-[12px] text-text-dim">{m && m.token > 0 ? `${son(misolN)} → ${son(m.yakuniy_som)} ${t('soʻm')} = ${son(m.token)} ${t('token')}` : '—'}</td>
+                      <td className="fz-c-num text-[12px] text-text-dim">{m && m.token > 0 ? `${son(misolN)} → ${son(m.yakuniy_som)} ${t('soʻm')}${qqsQo(m.yakuniy_som, qqs)} = ${son(m.token)} ${t('token')}` : '—'}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </section>
+
+          <TokenKvitansiyalar royxat={kv} qqsFoiz={qqs} superadmin={h.superadmin} onYangila={() => void yukla()}
+            ko={{ bor: kvYana, yana: () => void kvYukla(kv[kv.length - 1]?.id) }} />
 
           <section className="fz-card" aria-label={t('Harakatlar')}>
             <div className="fz-card__head"><h2 className="fz-card__title flex items-center gap-2"><ReceiptText size={15} className="text-accent" />{t('Token nimaga sarflandi (oʻzgarmas daftar)')}</h2></div>
@@ -239,7 +262,7 @@ export function Tokenlar() {
                         </td>
                         <td className={`fz-c-num font-semibold ${x.miqdor < 0 ? 'text-danger' : 'text-ok'}`}>{x.miqdor > 0 ? '+' : ''}{son(x.miqdor)}</td>
                       </tr>
-                      {ochiq === x.id && hisob && <tr><td /><td colSpan={3} className="pb-2"><HisobIzoh h={hisob} meta={x.meta} superadmin={h.superadmin} /></td></tr>}
+                      {ochiq === x.id && hisob && <tr><td /><td colSpan={3} className="pb-2"><HisobIzoh h={hisob} meta={x.meta} superadmin={h.superadmin} qqs={qqs} /></td></tr>}
                     </Fragment>
                   );
                 })}
