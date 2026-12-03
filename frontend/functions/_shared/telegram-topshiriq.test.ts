@@ -144,6 +144,16 @@ describe('tasdiq (✅)', () => {
   });
 });
 
+describe('yordam matni', () => {
+  it('/topshiriq va /topshiriqlar misol bilan; ru/en tarjima bor', async () => {
+    expect(await updateIshla(ENV, msg('/yordam'))).toBe('yordam');
+    expect(oxirgi().text).toContain('/topshiriq — bir xabarda topshiriq: /topshiriq Ertaga 3-blok armaturasini tekshirish — Alisherga');
+    expect(oxirgi().text).toContain('/topshiriqlar — ');
+    const { tgT } = await import('./telegram');
+    expect(tgT('menga berilgan ochiq topshiriqlar (tugma bilan holat o‘zgartirish)', 'ru')).toContain('поручения');
+  });
+});
+
 describe('/topshiriqlar', () => {
   it('faqat ochiq topshiriqlar; keyingi qadam tugmasi mavjud g:zs oqimiga', async () => {
     expect(await updateIshla(ENV, msg('/topshiriqlar'))).toBe('topshiriqlar');

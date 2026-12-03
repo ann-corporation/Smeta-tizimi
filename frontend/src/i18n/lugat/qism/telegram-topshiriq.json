@@ -33,5 +33,7 @@
   "Ochiq topshiriqlarim:": { "ru": "Мои открытые поручения:", "en": "My open tasks:" },
   "✅ Bajarildi": { "ru": "✅ Выполнено", "en": "✅ Done" },
   "▶ Boshlash": { "ru": "▶ Начать", "en": "▶ Start" },
-  "Qabul qilish": { "ru": "Принять", "en": "Accept" }
+  "Qabul qilish": { "ru": "Принять", "en": "Accept" },
+  "bir xabarda topshiriq: /topshiriq Ertaga 3-blok armaturasini tekshirish — Alisherga": { "ru": "поручение одним сообщением: /topshiriq Завтра проверить арматуру 3-го блока — Алишеру", "en": "assign a task in one message: /topshiriq Tomorrow check block 3 rebar — to Alisher" },
+  "menga berilgan ochiq topshiriqlar (tugma bilan holat o‘zgartirish)": { "ru": "мои открытые поручения (смена статуса кнопкой)", "en": "my open tasks (change status with a button)" }
 }
