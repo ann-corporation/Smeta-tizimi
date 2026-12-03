@@ -48,6 +48,7 @@ it.skipIf(!runtime)('runs real SQL, scheduled indexing, R2 reads, consent revoca
           case 't2_tajriba_obyekt_qatorlar_v1': return read('select t2_tajriba_obyekt_qatorlar_v1($1) result', [args.p_obyekt_id]);
           case 't2_tajriba_tanlovlar_v1': return read('select t2_tajriba_tanlovlar_v1($1,$2) result', [args.p_id, args.p_limit]);
           case 't2_tajriba_global_hissa_v1': return read('select t2_tajriba_global_hissa_v1() result');
+          case 't2_tajriba_kompaniya_oqish_v1': return read('select t2_tajriba_kompaniya_oqish_v1($1) result', [args.p_kompaniya_id]);
           default: throw new Error('Unknown RPC: ' + name);
         }
       },
@@ -57,7 +58,11 @@ it.skipIf(!runtime)('runs real SQL, scheduled indexing, R2 reads, consent revoca
     expect(await tajribaTickIsh(deps, start, { obyektPartiya: 3 })).toMatchObject({ ok: true, obyekt: 3, qoldi: true, tanlov: 0 });
     expect(await tajribaTickIsh(deps, start, { obyektPartiya: 3 })).toMatchObject({ ok: true, obyekt: 0, qoldi: false, global_misol: 1 });
 
-    vi.stubGlobal('fetch', async (url: string) => {
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/t2_tajriba_kompaniya_oqish_v1')) {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { p_kompaniya_id?: number };
+        return Response.json(await deps.rpc('t2_tajriba_kompaniya_oqish_v1', { p_kompaniya_id: body.p_kompaniya_id }));
+      }
       if (!url.endsWith('/t2_tajriba_global_hissa_v1')) return new Response('', { status: 404 });
       return Response.json(await deps.rpc('t2_tajriba_global_hissa_v1', {}));
     });
@@ -83,11 +88,18 @@ it.skipIf(!runtime)('runs real SQL, scheduled indexing, R2 reads, consent revoca
     expect(await get(manifest.shardlar[0].k)).toMatchObject({ status: 404 });
     expect(await tajribaTickIsh(deps, start)).toMatchObject({ ok: true, obyekt: 1, tanlov: 0, global_misol: 0 });
     expect(manifestOqi(r2.get(tenant)!)?.misol).toBe(1);
+    await db.exec(`reset role; update t2_tajriba_sozlama set oqish = false where kompaniya_id = 7; set role service_role;`);
+    expect((await onRequestGet({
+      request: new Request('https://local.test/api/tajriba-indeks?f=manifest.json.gz&kompaniya_id=7', { headers: { Cookie: cookie } }),
+      env: { SESSIYA_KALIT: key, SUPABASE_URL: 'https://test.supabase.co', SUPABASE_KEY: 'synthetic',
+        R2_CANONICAL: { async get(name: string) { const bytes = r2.get(name); return bytes ? new Response(bytes.buffer as ArrayBuffer) : null; } } },
+    } as never)).status).toBe(404);
 
     await db.exec('reset role');
     expect(await read("select has_function_privilege('anon','public.t2_tajriba_obyekt_qatorlar_v1(bigint)','execute') result")).toBe(false);
     await db.exec(readMigration(version + '.rollback'));
     expect(await read("select to_regprocedure('public.t2_tajriba_global_hissa_v1()') is null result")).toBe(true);
+    expect(await read("select to_regprocedure('public.t2_tajriba_kompaniya_oqish_v1(bigint)') is null result")).toBe(true);
     expect(await read('select count(*)::int result from t2_qator')).toBe(6);
   } finally {
     vi.unstubAllGlobals();

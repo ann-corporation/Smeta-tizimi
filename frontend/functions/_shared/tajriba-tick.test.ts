@@ -214,7 +214,9 @@ describe('endpoints', () => {
     });
     await tajribaTickIsh(f.d, KUN, { obyektPartiya: 10 });
     let consent = [...companies];
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json(consent)));
+    let companyRead = true;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      url.endsWith('/t2_tajriba_kompaniya_oqish_v1') ? Response.json(companyRead) : Response.json(consent)));
     const cookie = 'sess=' + await imzola({ rol: 'pto', foydalanuvchi_id: 5, kompaniyalar: [{ kompaniya_id: 7, rol: 'pto' }] }, KALIT);
     const get = async (file: string, company?: number) => onRequestGet({
       request: new Request(`https://x.test/api/tajriba-indeks?f=${encodeURIComponent(file)}${company ? '&kompaniya_id=' + company : ''}`, { headers: { Cookie: cookie } }),
@@ -233,6 +235,9 @@ describe('endpoints', () => {
     expect((await get('manifest.json.gz')).status).toBe(404);
     expect((await get(file)).status).toBe(404);
     expect((await get('manifest.json.gz', 7)).status).toBe(200);
+    companyRead = false;
+    expect((await get('manifest.json.gz', 7)).status).toBe(404);
+    companyRead = true;
     expect((await get('manifest.json.gz', 8)).status).toBe(403);
     consent = companies;
     f.r2.set(TAJRIBA_PREFIX + file, jsonGz({ v: 1, m: [] }));

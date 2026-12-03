@@ -6,6 +6,7 @@
  * Bytes are returned opaque (gzip); the client verifies every shard against the manifest sha256.
  */
 import { tekshir } from '../_shared/auth';
+import { cachedAuthority } from '../_shared/permission-policy';
 import { rpcData, type AgentRpcEnv } from '../_shared/agent-rpc';
 import { GLOBAL_NASHR_FAYL, gzJson, sha256, TAJRIBA_PREFIX, type GlobalNashr } from '../../src/lib/smeta-ai/tajriba-paket';
 
@@ -54,12 +55,15 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   const kompaniya = kRaw == null ? null : /^[1-9]\d{0,15}$/.test(kRaw) ? Number(kRaw) : NaN;
   const key = Number.isNaN(kompaniya) ? null : tajribaKalit(url.searchParams.get('f'), kompaniya);
   if (!key) return Response.json({ ok: false, code: 'TAJRIBA_PATH_INVALID' }, { status: 400 });
-  if (kompaniya != null && sess.rol !== 'superadmin' && !(sess.kompaniyalar ?? []).some(k => k.kompaniya_id === kompaniya)) {
+  const auth = cachedAuthority(ctx) ?? sess;
+  if (kompaniya != null && auth.rol !== 'superadmin' && !(auth.kompaniyalar ?? []).some(k => k.kompaniya_id === kompaniya)) {
     return Response.json({ ok: false, code: 'FORBIDDEN' }, { status: 403 });
   }
   const bucket = ctx.env.R2_CANONICAL;
   if (!bucket) return unavailable();
   if (kompaniya == null) return globalFayl(ctx.env, bucket, key, url.searchParams.get('f')!);
+  const consent = await rpcData(ctx.env, 't2_tajriba_kompaniya_oqish_v1', { p_kompaniya_id: kompaniya }, AbortSignal.timeout(1200));
+  if (!consent.ok || consent.data.natija !== true) return unavailable();
   const obj = await bucket.get(key);
   if (!obj) return unavailable();
   return new Response(obj.body, { headers: responseHeaders });

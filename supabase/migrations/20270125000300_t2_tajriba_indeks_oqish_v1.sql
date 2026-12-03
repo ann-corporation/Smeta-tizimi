@@ -13,7 +13,7 @@ returns jsonb language sql stable security definer set search_path = public, pg_
     left join public.t2_qator q on q.obyekt_id = o.id and q.kompaniya_id = o.kompaniya_id and q.tur = 'bl'
     where o.tur = 'obyekt'
     group by o.kompaniya_id, o.id, o.yangilandi
-    having (greatest(o.yangilandi, max(q.yangilandi)), o.id) > (p_vaqt, p_oxirgi_obyekt_id)
+    having (greatest(o.yangilandi, max(q.yangilandi)), o.id) > (coalesce(p_vaqt, '1970-01-01T00:00:00Z'::timestamptz), coalesce(p_oxirgi_obyekt_id, 0))
     order by yangilandi, o.id
     limit greatest(1, least(coalesce(p_limit, 5), 20))
   ) z
@@ -46,7 +46,7 @@ $$;
 create or replace function public.t2_tajriba_tanlovlar_v1(p_id bigint, p_limit int default 500)
 returns jsonb language sql stable security definer set search_path = public, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'kompaniya_id', t.kompaniya_id, 'norma_kod', t.norma_kod, 'tavsif', t.tavsif, 'birlik', t.birlik) order by t.id), '[]'::jsonb)
-  from (select * from public.t2_smeta_tanlov_tajriba where id > p_id order by id limit greatest(1, least(coalesce(p_limit, 500), 1000))) t
+  from (select * from public.t2_smeta_tanlov_tajriba where id > coalesce(p_id, 0) order by id limit greatest(1, least(coalesce(p_limit, 500), 1000))) t
 $$;
 
 revoke all on function public.t2_tajriba_ozgargan_obyektlar_v1(timestamptz, bigint, int) from public, anon, authenticated;
@@ -57,9 +57,15 @@ returns jsonb language sql stable security invoker set search_path = public, pg_
   select coalesce(jsonb_agg(s.kompaniya_id order by s.kompaniya_id), '[]'::jsonb)
     from public.t2_tajriba_sozlama s where s.hissa is true and s.oqish is true
 $$;
+create or replace function public.t2_tajriba_kompaniya_oqish_v1(p_kompaniya_id bigint)
+returns boolean language sql stable security invoker set search_path = public, pg_temp as $$
+  select coalesce((select s.oqish from public.t2_tajriba_sozlama s where s.kompaniya_id = p_kompaniya_id), true)
+$$;
 revoke all on function public.t2_tajriba_global_hissa_v1() from public, anon, authenticated;
+revoke all on function public.t2_tajriba_kompaniya_oqish_v1(bigint) from public, anon, authenticated;
 grant execute on function public.t2_tajriba_ozgargan_obyektlar_v1(timestamptz, bigint, int) to service_role;
 grant execute on function public.t2_tajriba_obyekt_qatorlar_v1(bigint) to service_role;
 grant execute on function public.t2_tajriba_tanlovlar_v1(bigint, int) to service_role;
 grant execute on function public.t2_tajriba_global_hissa_v1() to service_role;
+grant execute on function public.t2_tajriba_kompaniya_oqish_v1(bigint) to service_role;
 
