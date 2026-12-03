@@ -17,6 +17,7 @@ export const BILDIRISHNOMA_MATN: Readonly<Record<string, string>> = {
   'tekshiruv.yuborildi': 'Texnadzor F-2 ni ko‘rib chiqdi',
   'tekshiruv.qaror': 'PTO texnadzor taklifi bo‘yicha qaror qildi',
   'tekshiruv.akt_yangilandi': 'F-2 yangilandi: o‘zgarishlarni ko‘ring',
+  'narx.sakrash': 'Resurs narxi keskin o‘zgardi',
   'chizma.qaror': 'Chizma revizyasi bo‘yicha qaror keldi',
 };
 
@@ -51,6 +52,7 @@ export function bildirishnomaHavolasi(b: { havola?: string | null; mavzu: string
     if (b.mavzu === 'tekshiruv.yuborildi') return akt && ob ? `/admin/f2-tayyorlash?obyekt=${ob}&akt=${akt}` : '/admin/f2-tayyorlash';
     return tok ? `/tekshiruv/${tok}` : null;
   }
+  if (b.mavzu.startsWith('narx.')) { const ob = musbatId(p.obyekt_id); return ob ? `/admin/holat/${ob}` : null; }
   if (b.mavzu.startsWith('chizma.')) return '/admin/chizmalar';
   if (b.mavzu.startsWith('tomon.')) return '/admin/murojaatlar';
   return null;

@@ -44,6 +44,10 @@ export function telegramMatni(q: Pick<NavbatQator, 'mavzu' | 'parametrlar'>, til
   const p = q.parametrlar ?? {};
   const raqam = typeof p.raqam === 'string' && p.raqam.trim() ? p.raqam.trim().slice(0, 60) : null;
   if (raqam) qatorlar[0] += ` — № ${raqam}`;
+  // narx.sakrash: resurs nomi va foiz (payload: nom, foiz) — raqam bazada hisoblangan, bu yerda faqat ko'rsatiladi.
+  if (q.mavzu === 'narx.sakrash' && typeof p.nom === 'string' && p.nom.trim()) {
+    qatorlar[0] += ' — ' + p.nom.trim().slice(0, 80) + (typeof p.foiz === 'number' && Number.isFinite(p.foiz) ? ' (' + (p.foiz > 0 ? '+' : '') + String(p.foiz).replace('.', ',') + '%)' : '');
+  }
   const muddat = muddatKorinishi(p.muddat);
   if (muddat) qatorlar.push(tarjima(MUDDAT_MATN, til, { muddat }));
   return qatorlar.join('\n');

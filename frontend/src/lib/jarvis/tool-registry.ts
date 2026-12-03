@@ -16,6 +16,7 @@ export const jarvisTools = {
   task_list: { mode: 'read', description: 'Read my open tasks or tasks due today in the current object context. Query: Mening ochiq topshiriqlarim.', permissions: ['company.read'] },
   approval_queue: { mode: 'read', description: 'Read documents awaiting my decision; does not approve or sign. Query: Tasdiqlash navbati.', permissions: ['document.read'] },
   estimate_total: { mode: 'read', description: 'Read object estimate cost with source footer markup and VAT using the existing money core. Query: Smeta qiymati ustama va QQS bilan.', permissions: ['smeta.read'] },
+  narx_dinamika: { mode: 'read', description: 'Read resource price dynamics of an object from the cache: remaining-work price growth, sensitivity of one resource to a percent change, resources with unknown price, and a labelled PROGNOZ trend. No live recalculation. Query: Obyektda qolgan ish qancha qimmatlashadi? Sement 20% oshsa foydamiz qancha kamayadi?', permissions: ['smeta.read'] },
 } as const;
 
 export type JarvisToolName = keyof typeof jarvisTools;

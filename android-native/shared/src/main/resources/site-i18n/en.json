@@ -8503,6 +8503,7 @@
 "Resurs kodi yo‘q":"Resource code missing",
 "Resurs miqdori":"Resource quantity",
 "Resurs mosligi hal qilinmaguncha tasdiqlanmaydi":"Not confirmed until the resource match is resolved",
+"Resurs narxi keskin o‘zgardi":"A resource price changed sharply",
 "Resurs nomi noma’lum":"Resource name unknown",
 "Resurs nomi turgan ustun":"Column with the resource name",
 "Resurs normalari":"Resource norms",

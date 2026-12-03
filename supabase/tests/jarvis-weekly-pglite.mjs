@@ -11,7 +11,10 @@ const migration = '../migrations/20270121000100_t2_jarvis_haftalik_taklif_v1';
 const registry = await sql('../../frontend/src/lib/jarvis/tool-registry.ts');
 const names = [...registry.matchAll(/^  ([a-z_]+): \{ mode: 'read'/gm)].map(match => match[1]);
 assert.ok(names.length >= 10);
-const actualMigration = await sql(migration + '.sql');
+// Lug'at manbasi: eng yangi funksiya ta'rifi — NARX-DINAMIKA-F6 migratsiyasi (create or replace; 'read.narx_dinamika' qo'shilgan).
+const f6 = await sql('../migrations/20270201000600_t2_narx_dinamika_f6_v1.sql');
+const actualMigration = f6.slice(f6.indexOf('-- >>> HAFTALIK'), f6.indexOf('-- <<< HAFTALIK'));
+assert.ok(actualMigration.includes('t2_jarvis_haftalik_taklif_v1'));
 const vocabulary = actualMigration.match(/c\.amal in \(([^)]*'read\.[^)]*)\)\s*and c\.hodisa = 'xato'/)?.[1];
 assert.ok(vocabulary);
 for (const name of names) assert.ok(vocabulary.includes(`'read.${name}'`), `weekly vocabulary missing ${name}`);
@@ -38,6 +41,7 @@ try {
   await db.exec(extract(existing, 'create table if not exists public.t2_agent_taklif (', '\n);'));
   await db.exec(extract(existing, 'create or replace function public.t2_agent_taklif_yarat_v1(', '\nend $$;'));
   await db.exec(await sql(migration + '.sql'));
+  await db.exec(actualMigration);   // F6: yangi lug'atli funksiya asl migratsiya ustiga
   await db.exec((await sql(migration + '.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, ''));
   const config = (await db.query("select proconfig from pg_proc where oid='public.t2_jarvis_haftalik_taklif_v1(bigint,uuid)'::regprocedure")).rows[0].proconfig;
   assert.ok(config.some(value => value.toLowerCase() === 'timezone=utc'));

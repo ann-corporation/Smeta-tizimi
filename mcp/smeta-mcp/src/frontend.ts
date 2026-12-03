@@ -43,3 +43,7 @@ export { f2DiskdanTayyor, type DiskTayyorNatija } from '../../../frontend/functi
 export { qidiruvKaliti, kirillLotin } from '../../../frontend/src/i18n/lotin-kirill';
 export { lotinKirill as ruLotinKirill, UZ_RU_LUGAT } from '../../../frontend/src/lib/qidiruv-normalizatsiya';
 export { lugatKengaytir } from '../../../frontend/src/lib/qurilish-lugat';
+// Narx dinamikasi (F6): sof hisob/format/prognoz — Jarvis (functions/_shared/jarvis/narx-dinamika.ts) bilan YAGONA manba.
+export { kutilayotganOsish, qamrovDaraja } from '../../../frontend/src/lib/narx-dinamika/hisob';
+export { nomalumRoyxat, paketTekshir, resursKalitSoz, resursTanla, sezgirlikHisobla } from '../../../frontend/src/lib/narx-dinamika/javob';
+export { PROGNOZ_MIN_OY, prognozQur } from '../../../frontend/src/lib/narx-dinamika/prognoz';

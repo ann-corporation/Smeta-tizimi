@@ -83,3 +83,10 @@ describe('Telegram yetkazish natijasi (qayta yubormaslik)', () => {
     expect(xulosa(n)).toEqual({ yuborildi: 2, xato: 0, otkazildi: 1, nomalum: 0 });
   });
 });
+
+it('narx.sakrash: resurs nomi va foiz Telegram matnida; havola obyektga', () => {
+  const q = { mavzu: 'narx.sakrash', parametrlar: { nom: 'Цемент М400', foiz: 25.5, obyekt_id: 7 } };
+  expect(telegramMatni(q, 'uz')).toBe('Resurs narxi keskin o‘zgardi — Цемент М400 (+25,5%)');
+  expect(telegramMatni(q, 'ru')).toBe('Цена ресурса резко изменилась — Цемент М400 (+25,5%)');
+  expect(telegramMatni({ mavzu: 'narx.sakrash', parametrlar: {} }, 'uz')).toBe('Resurs narxi keskin o‘zgardi');
+});

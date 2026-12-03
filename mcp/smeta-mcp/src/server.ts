@@ -28,6 +28,7 @@ import { KOMPANIYA_ADMIN_TOOLLAR } from './tools/kompaniya-admin';
 import { SHARTNOMA_MOLIYA_TOOLLAR } from './tools/shartnoma-moliya';
 import { KADR_HR_TOOLLAR } from './tools/kadr-hr';
 import { TAMINOT_SMETA_TOOLLAR } from './tools/taminot-smeta';
+import { NARX_DINAMIKA_TOOLLAR } from './tools/narx-dinamika';
 
 export const VERSIYA = '0.4.0';
 
@@ -63,6 +64,8 @@ export const TOOLLAR: ToolTarif[] = [
   ...SHARTNOMA_MOLIYA_TOOLLAR,
   ...KADR_HR_TOOLLAR,
   ...TAMINOT_SMETA_TOOLLAR,
+  // Narx dinamikasi (F6): narx_dinamika (o'qish, keshdan), narx_kuzatuv_yoz (dry_run standart, operation_id)
+  ...NARX_DINAMIKA_TOOLLAR,
 ];
 
 export function serverYasa(mu: Muhit): McpServer {

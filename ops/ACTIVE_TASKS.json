@@ -4345,6 +4345,40 @@
       ],
       "production_write_allowed": false,
       "note": "Migration FILE only; no cron in this PR (owner decision); applying is owner decision (DB 491/500 MB). Stacked on #806. Additive edits to F1-owned files (stack base #806): narx-dinamika/tiplar.ts (types appended) and reestr/domen.ts (t2_obyekt_narx prefix) — not in owns to avoid lock conflict with F1."
+    },
+    {
+      "id": "NARX-DINAMIKA-F6-20261203",
+      "title": "Narx dinamikasi F6: Jarvis narx_dinamika, MCP narx_dinamika/narx_kuzatuv_yoz, signal (chegara sukut o'chiq), PROGNOZ (faqat migratsiya fayli)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/narx-dinamika-f6",
+      "base_sha": "ecf60dc3",
+      "status": "ready_for_review",
+      "depends_on": [
+        "NARX-DINAMIKA-F4-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md",
+        "docs/architecture/NARX_DINAMIKASI.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270201000600_t2_narx_dinamika_f6_v1*.sql",
+        "supabase/tests/narx-dinamika-f6-pglite.mjs",
+        "supabase/tests/jarvis-weekly-pglite.mjs",
+        ".github/workflows/narx-dinamika-f6-sql.yml",
+        "frontend/src/lib/narx-dinamika/javob.ts",
+        "frontend/src/lib/narx-dinamika/javob.test.ts",
+        "frontend/src/lib/narx-dinamika/prognoz.ts",
+        "frontend/src/lib/narx-dinamika/prognoz.test.ts",
+        "frontend/src/lib/narx-dinamika/test-fix.ts",
+        "frontend/functions/_shared/jarvis/narx-dinamika.ts",
+        "frontend/functions/_shared/jarvis/narx-dinamika.test.ts",
+        "mcp/smeta-mcp/src/tools/narx-dinamika.ts",
+        "mcp/smeta-mcp/test/narx-dinamika.test.ts"
+      ],
+      "production_write_allowed": false,
+      "note": "Migration FILE only (6xx — hech qachon qo'llanmagan); prodga so'rov YO'Q. Additiv edits to files owned by others (minimal): jarvis/tool-registry.ts, read-tools.ts(+test), chat.ts (local list), bildirishnoma-matn.ts, bildirishnoma-yetkaz.ts(+test), i18n qism/bildirishnoma.json, smeta-mcp server.ts/korsatma.ts/frontend.ts. Signal chegarasi egasi qarori — boshlang'ich qiymat YO'Q (o'chiq). Stacked on #811."
     }
   ]
 }
