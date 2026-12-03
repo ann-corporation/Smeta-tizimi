@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { KORSATMA, QOIDALAR } from '../../smeta-mcp/src/korsatma';
 import { olish, qidir, SECURITY_META } from './chatgpt';
 import { Muhit } from '../../smeta-mcp/src/muhit';
+import { sqlTimeoutMs } from '../../smeta-mcp/src/db';
 import type { Env, Props } from './env';
 import { hyperdriveHovuz } from './hovuz';
 import { MASOFAVIY_TOOLLAR, OQISH, SUPERADMIN_MASOFAVIY, masofaviyChaqir, masofaviyKirish, masofaviyTavsif, superadminChaqir } from './siyosat';
@@ -164,7 +165,7 @@ export async function mcpVakolatFetch(request: Request, env: Env, ctx: Pick<McpC
   const v = await vakolat();
   if (!v) return jsonXato(403, 'Hisob faol emas yoki vakolatni tekshirib bo\'lmadi — tizimga qayta ulaning (connector qayta avtorizatsiya).');
   const t = Number(env.SMETA_MCP_TIMEOUT_MS);
-  const mu = new Muhit({ dbUrl: null, aktorId: v.foydalanuvchiId, auditFayl: null, dbRol: null, timeoutMs: Number.isFinite(t) && t > 0 ? t : 25_000, sslVerify: false },
+  const mu = new Muhit({ dbUrl: null, aktorId: v.foydalanuvchiId, auditFayl: null, dbRol: null, timeoutMs: Number.isFinite(t) && t > 0 ? t : 25_000, sqlTimeoutMs: sqlTimeoutMs(Number(env.SMETA_SQL_TIMEOUT_MS)), sslVerify: false },
     () => hyperdriveHovuz(env.HYPERDRIVE.connectionString));
   normativUla(mu, env, v);
   const server = masofaviyServer(mu, v, env.SAYT_URL, faqatOqish, faqatOqish ? undefined : { env, origin: new URL(request.url).origin });

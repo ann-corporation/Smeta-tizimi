@@ -58,7 +58,7 @@ export class Muhit {
   }
 
   oqish<T>(fn: (m: Mijoz) => Promise<T>): Promise<T> {
-    return tranzaksiya(this.hovuz(), { readOnly: true, kontekst: { aktorId: this.aktorId }, timeoutMs: this.sozlama.timeoutMs, dbRol: this.sozlama.dbRol }, fn);
+    return tranzaksiya(this.hovuz(), { readOnly: true, kontekst: { aktorId: this.aktorId }, timeoutMs: this.sozlama.timeoutMs, sqlTimeoutMs: this.sozlama.sqlTimeoutMs, dbRol: this.sozlama.dbRol }, fn);
   }
 
   async yozish<T>(p: YozishParam, fn: (m: Mijoz, ogoh: string[]) => Promise<T>): Promise<YozishNatija<T>> {

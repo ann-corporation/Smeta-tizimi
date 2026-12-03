@@ -30,6 +30,29 @@ export function tranzaksiyaBuyrugi(sql: string): string | null {
   return m ? m[1].replace(/\s+/g, ' ') : null;
 }
 
+/**
+ * EXPLAIN ANALYZE (har yozilishi): `EXPLAIN ANALYZE …`, `EXPLAIN (ANALYZE, BUFFERS) …`, `explain (buffers, analyse true)`, izoh/ko'p bo'shliq/
+ * katta-kichik harf bilan ham. ANALYZE so'rovni HAQIQATDA bajaradi (bazaga og'ir) — faqat `explain_analyze:true` bilan ruxsat.
+ * `(analyze false|off|0)` bajarmaydi — ruxsat. Konservativ: shubhali bo'lsa true.
+ */
+export function explainAnalyzeMi(sql: string): boolean {
+  const s = izohsiz(sql).toLowerCase();
+  const re = /\bexplain\b/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s))) {
+    const keyin = s.slice(m.index + m[0].length).replace(/^\s+/, '');
+    if (keyin.startsWith('(')) {
+      let chuqur = 0, i = 0;
+      for (; i < keyin.length; i++) { if (keyin[i] === '(') chuqur++; else if (keyin[i] === ')' && --chuqur === 0) break; }
+      for (const op of keyin.slice(1, i).split(',')) {
+        const t = op.trim().split(/\s+/);
+        if (/^analy[sz]e$/.test(t[0] ?? '') && !/^(false|off|0)$/.test(t[1] ?? '')) return true;
+      }
+    } else if (/^analy[sz]e\b/.test(keyin)) return true;
+  }
+  return false;
+}
+
 /** Bitta SELECT-shakl so'rovmi (subquery'ga o'raladigan): select/with/values/table, ichida `;` yo'q. */
 export function oralaMumkin(sql: string): boolean {
   const s = izohsiz(sql).replace(/;\s*$/, '');

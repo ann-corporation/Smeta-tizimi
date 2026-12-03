@@ -4365,6 +4365,33 @@
       ],
       "production_write_allowed": false,
       "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+    },
+    {
+      "id": "MCP-SQL-HIMOYA-20261203",
+      "title": "MCP sql_oqish va o'qish toollari himoyasi: statement_timeout 15 s, lock_timeout, EXPLAIN ANALYZE flag, qator chegarasi",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/mcp-sql-himoya",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "mcp/smeta-mcp/src/db.ts",
+        "mcp/smeta-mcp/src/sql.ts",
+        "mcp/smeta-mcp/src/config.ts",
+        "mcp/smeta-mcp/src/muhit.ts",
+        "mcp/smeta-mcp/src/tools/oqish.ts",
+        "mcp/smeta-mcp/test/sql-himoya.test.ts",
+        "mcp/smeta-mcp/test/tranzaksiya.test.ts",
+        "mcp/smeta-mcp/test/mock.ts",
+        "mcp/smeta-mcp-remote/src/mcp.ts",
+        "mcp/smeta-mcp-remote/src/env.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat MCP kodi; DB migratsiya/prod yozuv yo'q. muhit.ts da bitta qator (sqlTimeoutMs uzatish) — JARVIS-MCP-R2-NORMATIVES-20261121 (ready_for_review) bilan ustma-ust, additiv. src/server.ts ro'yxatlari tegilmagan."
     }
   ]
 }

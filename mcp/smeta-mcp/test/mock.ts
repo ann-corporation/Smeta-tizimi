@@ -39,4 +39,4 @@ export function mockMuhit(javob: Javobchi, qism: Partial<Sozlama> = {}) {
 }
 
 /** Kontekst/tranzaksiya so'rovlarini tashlab, faqat «ish» so'rovlari. */
-export const ishSorovlari = (s: Sorov[]) => s.filter((x) => !/^(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)/.test(x.sql) && !x.sql.includes("set_config('statement_timeout'"));
+export const ishSorovlari = (s: Sorov[]) => s.filter((x) => !/^(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE|SET LOCAL (statement_timeout|lock_timeout|idle_in))/.test(x.sql) && !x.sql.includes("set_config('statement_timeout'"));

@@ -39,6 +39,8 @@ export interface Env {
   SAYT_URL?: string;
   /** Ixtiyoriy var: tranzaksiya vaqt chegarasi (ms). */
   SMETA_MCP_TIMEOUT_MS?: string;
+  /** Ixtiyoriy var: o'qish so'rovi statement_timeout (ms); standart 15000, eng ko'pi 30000. */
+  SMETA_SQL_TIMEOUT_MS?: string;
   NORMATIV_R2_PREFIX?: string;
   NORMATIV_DB_FALLBACK?: string;
 }
