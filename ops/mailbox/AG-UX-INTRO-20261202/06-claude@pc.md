@@ -8,7 +8,7 @@ Egasi: «antigravity ishini ham o'zinga ol. u endi ishlamaydi, o'zing tugatishin
 |---|---|---|
 | 1–4 | PR-1/PR-2 (Antigravity) qabul qilindi | PublicEntry, KirishSahifa, AdminShell, KompaniyaTanlagich, mobil.css |
 | 5 | Tuzatildi — telefonda obyekt nomi butun qator, shtamp/summa quyida | IshJoylarim.tsx |
-| 6 | Topbar qismi PR-2 da. ZanjirChizigi o'zgartirilMADI: testlar avvalgi qarorni qayd etadi (desktopda o'raladi, izoh 2 qator) — egasi qarori kerak | — |
+| 6 | Topbar — PR-2; Zanjir chizig'i egasi qarori (2026-12-03) bilan barcha ekranlarda 1 qator, izoh 1 qator | ZanjirChizigi.tsx (+test) |
 | 7 | Tuzatildi — sahifa AI tugmasi/oynasi telefonda pastki tab ustida | AiYordamchiPanel.tsx, mobil.css |
 | 8 | Tuzatildi — jadval min 560px + o'z ichida surish; ≤1023px AI paneli jadval ostida | studio-desk.css |
 | 9 | Tuzatildi — tab lentasi faol tabni ko'rinishga suradi; «F2 raqami» min 140px | BolimTablari.tsx, F2TayyorlashNative.tsx |
