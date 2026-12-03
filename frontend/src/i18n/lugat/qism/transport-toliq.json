@@ -1,0 +1,7 @@
+{
+  "Bu material perevozka / avtovozka ishi bilan qoplangan — podval transport foizi olinmaydi. Usulni o‘zgartirish: Jarvis yoki MCP (transport_belgila).": {
+    "ru": "Этот материал покрыт работой перевозки / автовозки — процент транспорта в подвале не начисляется. Изменить способ: Jarvis или MCP (transport_belgila).",
+    "en": "This material is covered by a haulage / truck-transport work item — the podval transport percent is not charged. To change the method use Jarvis or MCP (transport_belgila)."
+  },
+  "perevozka ishi": { "ru": "работа перевозки", "en": "haulage work" }
+}

@@ -9,6 +9,8 @@
  */
 
 /** t·km qatori nomi oldidagi belgi (hujjatda materialning tagida ko'rinadi). */
+import { perevozkaIshimi, tashishShifrimi } from './transport-yoy/tasnif';
+
 export const TKM_PREFIKS = 'ТРАНСПОРТ: '; // egasi 2026-11-21: strelka kerak emas
 
 /** Transport maydonlari (`t2_qator`). */
@@ -28,7 +30,7 @@ export function tkmQatorlar(rows: readonly TransportMaydon[] | null | undefined)
 /** Transport-% bazasidan chiqariladigan materiallar: qator id → usul (tkm / narx_ichida). Bo'sh xarita — hisob o'zgarmaydi. */
 export function transportUsulXaritasi(rows: readonly TransportMaydon[] | null | undefined): Map<number, string> {
   const m = new Map<number, string>();
-  for (const r of rows ?? []) if (r.transport_usul === 'tkm' || r.transport_usul === 'narx_ichida') m.set(r.id, r.transport_usul);
+  for (const r of rows ?? []) if (r.transport_usul === 'tkm' || r.transport_usul === 'narx_ichida' || r.transport_usul === 'ish') m.set(r.id, r.transport_usul);
   return m;
 }
 
@@ -70,11 +72,15 @@ export function transportTartib<T extends { id: number }>(royxat: readonly T[], 
 }
 
 /** Е310 / С310 (avtovozka) va Е311 (pogruzka-razgruzka) normativ ish shifrlari (kirill va lotin harflari). */
-const TASHISH_KOD = /^\s*[ЕЕEСC]\s*31[01]\b/i;
-export const tashishIshimi = (kod: string | null | undefined): boolean => TASHISH_KOD.test(kod ?? '');
+/**
+ * Perevozka / avtovozka ishi: shifr Е310 / С310 / Е311 (kirill va lotin) YOKI (nom berilsa) nomida перевозк / автовоз — `transport-yoy/tasnif.ts` bilan bir xil namuna.
+ * «СПРАВОЧНО: Работы Е310/Е311» qatori shu belgiga tayanadi. nom berilmasa — faqat shifr (eski xatti-harakat).
+ */
+export const tashishIshimi = (kod: string | null | undefined, nom?: string | null): boolean =>
+  nom === undefined ? tashishShifrimi(kod) : tashishShifrimi(kod) || perevozkaIshimi({ tur: 'bl', kod: '', nom });
 
 /** Yashirin «Транспорт» ustuni (L) belgilari: material usuli / t·km qatori / Е310-311 ish. SUMIF/SUMIFS shu belgilarga tayanadi. */
-export const TR_BELGI = { tkmQator: 'т·км', tashish: 'Е310/311' } as const;
+export const TR_BELGI = { tkmQator: 'т·км', tashish: 'Е310/311', ish: 'ish' } as const;
 
 /** «СПРАВОЧНО: транспорт» matnlari (H katagida SUMIF formulasi; qiymat — keshi). */
 export const SPRAVKA_SARLAVHA = 'СПРАВОЧНО: транспорт';
@@ -82,6 +88,8 @@ export const SPRAVKA_NOMLAR = {
   tkm: 'Транспорт т·км (отдельные строки, без процентов)',
   foiz: 'Транспорт процентом (подвал, к привозным материалам)',
   tashish: 'Работы Е310/Е311 (автовозка, погрузка-разгрузка)',
+  /** Faqat perevozka/avtovozka ishi bilan qoplangan material bor hujjatda. */
+  ish: 'Материалы, покрытые перевозкой / автовозкой (исключены из базы транспортных расходов, %)',
 } as const;
 
 export const som = (x: number | null): string => (x == null ? 'не определено' : `${fmtSom.format(x)} сум`);

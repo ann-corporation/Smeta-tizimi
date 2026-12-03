@@ -11,7 +11,7 @@ const USTUNLAR = 'id,transport_usul,transport_manba_qator_id,transport_zichlik,t
 const num = (x: number | string | null | undefined): number | null => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x));
 
 export async function transportMalumotOl(obyektId: number): Promise<Map<number, Satr>> {
-  const filtrlar = ['transport_usul=in.(foiz,tkm,narx_ichida)', 'transport_manba_qator_id=gt.0'] /* 
+  const filtrlar = ['transport_usul=in.(foiz,tkm,narx_ichida,ish)', 'transport_manba_qator_id=gt.0'] /* 
 ot.is.null shlyuz/shimda yo'q — qo'llab-quvvatlanadigan operatorlar */;
   const javoblar = await Promise.all(filtrlar.map((f) => t2ToliqOqi<Satr>(sbOqi, { jadval: 't2_qator', filtr: `obyekt_id=eq.${obyektId}&${f}`, ustunlar: USTUNLAR, limit: 200000 }, 'id')));
   const m = new Map<number, Satr>();

@@ -4,7 +4,7 @@
  * Toza mantiq + ombor (sessionStorage) — tarmoq/DB yo'q. Yuk faqat TAKLIF: yozish baribir preview → bitta «Tasdiqlash» (RPC himoyasi) orqali.
  * Pul hisoblanmaydi; o'qish mantiqi `varaq.ts` (bir manba) — `/api/f2-moslash` fayl_oqi javobi ham shu funksiyadan foydalanadi.
  */
-import { daraxtResurslari, transportVaraqOqi, transportVaraqmi, transportYoyYuki, type TransportYoyYuk, type VaraqGrid } from './varaq';
+import { daraxtPerevozka, daraxtResurslari, transportVaraqOqi, transportVaraqmi, transportYoyYuki, type TransportYoyYuk, type VaraqGrid } from './varaq';
 import { yoyYukiAjrat, type YoyYuk } from './panel';
 
 export type SmetaTransportTaklifi = { varaq: string } & TransportYoyYuk;
@@ -14,7 +14,7 @@ export function smetaTransportTaklifi(varaqlar: ReadonlyArray<{ name: string; ro
   for (const sh of varaqlar) {
     if (chiqarish.includes(sh.name) || !transportVaraqmi(sh.name, sh.rows as VaraqGrid)) continue;
     const v = transportVaraqOqi(sh.rows as VaraqGrid);
-    if (v) return { varaq: sh.name, ...transportYoyYuki(v, daraxtResurslari(tree)) };
+    if (v) return { varaq: sh.name, ...transportYoyYuki(v, daraxtResurslari(tree), 0.5, daraxtPerevozka(tree)) };
   }
   return null;
 }

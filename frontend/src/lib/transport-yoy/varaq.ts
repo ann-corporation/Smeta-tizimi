@@ -6,6 +6,7 @@
  * «tender / qo'shimcha» bo'lim YARATILMAYDI — t·km qatorlari materialning o'z ishi ostida (RPC).
  */
 import { normBir } from '../f2-match-engine';
+import { guruhlarniTasnifla, perevozkaIshimi, type PerevozkaNomzod } from './tasnif';
 
 type Katak = string | number | null | undefined;
 export type VaraqGrid = ReadonlyArray<ReadonlyArray<Katak>>;
@@ -13,7 +14,8 @@ export type VaraqGrid = ReadonlyArray<ReadonlyArray<Katak>>;
 export type TransportVaraqQator = { material: string; birlik: string | null; miqdor: number | null; tonna: number | null; km: number | null; hisob_tkm: number | null; narx: number | null; summa: number | null };
 export type TransportVaraq = { qatorlar: TransportVaraqQator[]; tkm_narx: number | null; ogohlantirish: string[] };
 export type TransportYoyGuruh = { material: string; birlik?: string; miqdor?: number; zichlik: number; km: number; hisob_tkm?: number; kodlar?: string[]; nom_pattern?: string };
-export type TransportYoyYuk = { tkm_narx: number | null; qatorlar: TransportYoyGuruh[]; topilmadi: string[]; ogohlantirish: string[] };
+/** `ish` — perevozka/avtovozka qatori bilan qoplangan guruhlar: t·km qatori YARATILMAYDI (ikki marta haulage bo'lardi); materiallar usul=ish deb belgilanadi (transport_belgila). */
+export type TransportYoyYuk = { tkm_narx: number | null; qatorlar: TransportYoyGuruh[]; topilmadi: string[]; ogohlantirish: string[]; ish?: Array<{ material: string; qoplovchi: string }> };
 export type ResursQator = { kod?: string | null; nom?: string | null; birlik?: string | null };
 
 const s = (x: Katak): string => (x == null ? '' : String(x).replace(/\s+/g, ' ').trim());
@@ -94,7 +96,7 @@ export function zichlikHisobla(q: TransportVaraqQator): number | null {
 }
 
 /** Varaq qatorlari + smeta resurslari → `transport_yoy` yuki (kodlar: birlik mos va nom o'xshashligi >= chegara). */
-export function transportYoyYuki(v: TransportVaraq, resurslar: readonly ResursQator[], chegara = 0.5): TransportYoyYuk {
+export function transportYoyYuki(v: TransportVaraq, resurslar: readonly ResursQator[], chegara = 0.5, perevozka: readonly PerevozkaNomzod[] = []): TransportYoyYuk {
   const ogoh = [...v.ogohlantirish]; const topilmadi: string[] = []; const qatorlar: TransportYoyGuruh[] = [];
   for (const q of v.qatorlar) {
     const z = zichlikHisobla(q);
@@ -114,7 +116,13 @@ export function transportYoyYuki(v: TransportVaraq, resurslar: readonly ResursQa
     if (!kodlar.size) topilmadi.push(`${q.material}: kod topilmadi (nom_pattern taklif qilindi)`);
     qatorlar.push(g);
   }
-  return { tkm_narx: v.tkm_narx, qatorlar, topilmadi, ogohlantirish: ogoh };
+  // Bitta usul: perevozka/avtovozka qatori materialni nomi bilan qoplasa — `ish` (t·km yoyilmaydi), aks holda `tkm`.
+  const t = guruhlarniTasnifla(qatorlar, perevozka);
+  const ish = t.filter((x) => x.usul === 'ish');
+  if (!ish.length) return { tkm_narx: v.tkm_narx, qatorlar, topilmadi, ogohlantirish: ogoh };
+  ogoh.push(`${ish.length} ta guruh perevozka/avtovozka qatori bilan qoplangan (${ish.slice(0, 3).map((x) => x.guruh.material).join(', ')}${ish.length > 3 ? ', …' : ''}) — t·km yoyilmaydi (ikki marta haulage bo'lmasin); ularni usul=ish deb belgilang`);
+  return { tkm_narx: v.tkm_narx, qatorlar: t.filter((x) => x.usul === 'tkm').map((x) => x.guruh), topilmadi, ogohlantirish: ogoh,
+    ish: ish.map((x) => ({ material: x.guruh.material, qoplovchi: x.qoplovchi! })) };
 }
 
 /** Smeta daraxtidan (AktNode/tree) tekis resurslar ro'yxati (kod + nom + birlik). */
@@ -123,7 +131,20 @@ export function daraxtResurslari(tree: unknown): ResursQator[] {
   const yur = (n: unknown) => {
     if (!n || typeof n !== 'object') return;
     const o = n as { kod?: string; nom?: string; bir?: string; birlik?: string; type?: string; children?: unknown[] };
-    if (o.kod && o.nom && o.type !== 'rz' && o.type !== 'bl') out.push({ kod: o.kod, nom: o.nom, birlik: o.bir ?? o.birlik ?? null });
+    // Perevozka/avtovozka qatorlari (masalan hamroh «Т·КМ») material emas — t·km yoyish ularni material deb topmasin.
+    if (o.kod && o.nom && o.type !== 'rz' && o.type !== 'bl' && !perevozkaIshimi({ tur: o.type, kod: o.kod, nom: o.nom })) out.push({ kod: o.kod, nom: o.nom, birlik: o.bir ?? o.birlik ?? null });
+    for (const c of o.children ?? []) yur(c);
+  };
+  if (Array.isArray(tree)) tree.forEach(yur); else yur(tree);
+  return out;
+}
+/** Smeta daraxtidagi perevozka/avtovozka ish va resurslari (bl / rs) — import tasnifi uchun. */
+export function daraxtPerevozka(tree: unknown): PerevozkaNomzod[] {
+  const out: PerevozkaNomzod[] = [];
+  const yur = (n: unknown) => {
+    if (!n || typeof n !== 'object') return;
+    const o = n as { kod?: string; nom?: string; type?: string; children?: unknown[] };
+    if (o.nom && o.type !== 'rz' && perevozkaIshimi({ tur: o.type, kod: o.kod, nom: o.nom })) out.push({ kod: o.kod ?? null, nom: o.nom });
     for (const c of o.children ?? []) yur(c);
   };
   if (Array.isArray(tree)) tree.forEach(yur); else yur(tree);

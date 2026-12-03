@@ -53,7 +53,7 @@ describe('Jarvis: transport kirishi', () => {
   });
   it('belgila: usul va idlar; aktor/kompaniya maydoni taqiq', () => {
     expect(vositaSorov('transport_belgila', { obyekt_id: 5, qator_idlar: [3, 4], usul: 'narx_ichida' })).toMatchObject({ amal: 'taklif', a: { qator_idlar: [3, 4], usul: 'narx_ichida' } });
-    expect(vositaSorov('transport_belgila', { obyekt_id: 5, qator_idlar: [3], usul: 'ish' })).toMatchObject({ xato: 'USUL_NOTOGRI' });
+    expect(vositaSorov('transport_belgila', { obyekt_id: 5, qator_idlar: [3], usul: 'xx' })).toMatchObject({ xato: 'USUL_NOTOGRI' });
     expect(vositaSorov('transport_belgila', { obyekt_id: 5, qator_idlar: [3], usul: 'tkm', actor_id: 1 })).toMatchObject({ xato: 'ARGUMENT_TAQIQLANGAN' });
     expect(vositaSorov('transport_tekshir', {})).toEqual({ xato: 'OBYEKT_KERAK' });
     expect(vositaSorov('transport_tekshir', { obyekt_id: 5 })).toMatchObject({ amal: 'oqish', a: { obyekt_id: 5 } });

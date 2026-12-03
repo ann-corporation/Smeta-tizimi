@@ -4415,6 +4415,49 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya hech qachon qo'llanmagan (slot 20270203000600). Pul hisobiga ta'sir yo'q: faqat audit yozuvi va UI taklifi."
+    },
+    {
+      "id": "TRANSPORT-TOLIQ-20261204",
+      "title": "Transport to'liq qoida (egasi 04.12, A10): foiz / t·km / perevozka-avtovozka ishi; «5% istisnosi» SQL jami + F-2 podval + Excel SUMIF",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/transport-toliq",
+      "base_sha": "a35c2f22b",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270204000600_t2_transport_toliq_v1.sql",
+        "supabase/migrations/20270204000600_t2_transport_toliq_v1.rollback.sql",
+        "supabase/migrations/20270204000600_t2_transport_toliq_v1.acceptance.sql",
+        "supabase/tests/transport-toliq-pglite.mjs",
+        ".github/workflows/transport-sql.yml",
+        "frontend/src/lib/transport-yoy/tasnif.ts",
+        "frontend/src/lib/transport-yoy/tasnif.test.ts",
+        "frontend/src/lib/transport-yoy/tasnif-namunalar.json",
+        "frontend/src/lib/transport-yoy/varaq.ts",
+        "frontend/src/lib/transport-yoy/smeta-yuk.ts",
+        "frontend/src/lib/transport-yoy/kirish.ts",
+        "frontend/src/lib/transport-yoy/kirish.test.ts",
+        "frontend/src/lib/transport-yoy/panel.ts",
+        "frontend/src/lib/transport-yoy/panel.test.ts",
+        "frontend/src/lib/f2-transport.ts",
+        "frontend/src/lib/f2-transport-ish.test.ts",
+        "frontend/src/lib/f2-hujjat.ts (faqat transport belgi / СПРАВОЧНО bloki)",
+        "frontend/src/lib/nakrutka-podval.ts (faqat transport SUMIFS)",
+        "frontend/src/lib/hisob-yadro/kategoriya.ts (faqat trChiqaradimi)",
+        "frontend/src/api/t2-transport.ts",
+        "frontend/src/umumiy/daraxt/TransportQatorBlok.tsx",
+        "frontend/src/lib/jarvis/f2-vositalar.ts (faqat transport_belgila)",
+        "frontend/src/lib/jarvis/write-tools.ts (faqat transport_belgila)",
+        "frontend/src/i18n/lugat/qism/transport-toliq.json",
+        "mcp/smeta-mcp/src/tools/transport.ts",
+        "mcp/smeta-mcp/src/korsatma.ts (faqat Transport qoidasi)"
+      ],
+      "depends_on": ["TRANSPORT-QOLDIQ-20261203"],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya hech qachon qo'llanmagan (slot 20270204000600). Pul: ish belgisi yo'q obyektda natija aynan avvalgidek (OLD-vs-NEW pglite + vitest); faqat qo'lda usul=ish qo'yilgan material transport-% idan chiqadi. Stack: PR #830 ustida."
     }
   ]
 }

@@ -44,8 +44,16 @@ describe('belgilaKirish', () => {
     if (kirishXatomi(k)) throw new Error('kutilmagan');
     expect(belgilaRpcYuki(k, 7)).toEqual({ p_actor_id: 7, p_obyekt_id: 5, p_qator_idlar: [3, 4], p_usul: 'tkm' });
   });
+  it('usul=ish: qoplovchi qator (ish_qator_id) majburiy, boshqa usulda ortiqcha; RPC yukiga faqat ish da p_ish_qator_id', () => {
+    expect(belgilaKirish({ obyekt_id: 5, qator_idlar: [1], usul: 'ish' })).toMatchObject({ xato: 'ISH_QATOR_KERAK' });
+    expect(belgilaKirish({ obyekt_id: 5, qator_idlar: [1], usul: 'foiz', ish_qator_id: 9 })).toMatchObject({ xato: 'ISH_QATOR_ORTIQCHA' });
+    const k = belgilaKirish({ obyekt_id: 5, qator_idlar: [1, 2], usul: 'ish', ish_qator_id: '9' });
+    expect(k).toEqual({ obyekt_id: 5, qator_idlar: [1, 2], usul: 'ish', ish_qator_id: 9 });
+    if (kirishXatomi(k)) throw new Error('kutilmagan');
+    expect(belgilaRpcYuki(k, 7)).toEqual({ p_actor_id: 7, p_obyekt_id: 5, p_qator_idlar: [1, 2], p_usul: 'ish', p_ish_qator_id: 9 });
+  });
   it('noma’lum usul, bo‘sh/katta/noto‘g‘ri idlar rad', () => {
-    expect(belgilaKirish({ obyekt_id: 5, qator_idlar: [1], usul: 'ish' })).toMatchObject({ xato: 'USUL_NOTOGRI' });
+    expect(belgilaKirish({ obyekt_id: 5, qator_idlar: [1], usul: 'xx' })).toMatchObject({ xato: 'USUL_NOTOGRI' });
     expect(belgilaKirish({ obyekt_id: 5, qator_idlar: [], usul: 'foiz' })).toMatchObject({ xato: 'QATOR_IDLAR_NOTOGRI' });
     expect(belgilaKirish({ obyekt_id: 5, qator_idlar: [1, 2, 3], usul: 'foiz' }, 2)).toMatchObject({ xato: 'QATOR_IDLAR_NOTOGRI' });
     expect(belgilaKirish({ obyekt_id: 5, qator_idlar: [1, 'x'], usul: 'foiz' })).toMatchObject({ xato: 'QATOR_IDLAR_NOTOGRI' });

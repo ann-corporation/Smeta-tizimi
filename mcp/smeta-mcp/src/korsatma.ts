@@ -8,7 +8,7 @@ export const KORSATMA = 'QURAI (T2) bazasi bilan to\'g\'ridan-to\'g\'ri ishlash.
   + 'Yozuvchi toollar avtomatik snapshot oladi (snapshot sxemasi bo\'lsa), bazaga audit yozadi; dry_run:true — preview + ROLLBACK. '
   + 'RPC aktori: SMETA_AKTOR_ID yoki aktor_tanla. Sxema: `sxema` tooli. '
   + 'Rasmiy Ф-2 Excel: `f2_excel` (avval preview — token narxi; `tasdiq:true` token yechadi va faylni yozadi); `hujjat_paket` (barcha tayyor hujjatlar). '
-  + 'Transport (3 tur: ish / t·km / foiz; material uchun bitta usul): transport_tekshir, transport_belgila, transport_yoy (qoidalar — smeta://qoidalar «Transport»; transport ikki marta olinmaydi). '
+  + 'Transport (material uchun BITTA usul: foiz / t·km / perevozka-avtovozka ishi (usul=ish) / narx ichida): transport_tekshir, transport_belgila, transport_yoy (qoidalar — smeta://qoidalar «Transport»; transport ikki marta olinmaydi). '
   + 'Kengaytma: F-2 tuzatish/podval/tarix/F-3 bog\'lash (`f2_tuzatish`, `f2_podval_korish`, `f2_podval`, `f2_tarix`, `forma3_bog`), smeta (`ish_tahrir`, `resurs_ish_zamena`, `bolim_yarat`, `smeta_versiyalar`, `smeta_ozgarish`), '
   + 'moliya (`rahbar_panel`, `shartnoma_svod`, `obyekt_moliya`, `shartnoma_royxat`, `shartnoma_boshqar`, `moliya_yoz`, `narx_manba_royxat`, `narx_manba`), '
   + 'ombor/M-29/ta\'minot (`ombor_qoldiq`, `ombor_tarix`, `m29_royxat`, `m29`, `taminot_royxat`, `taminot_boshqar`), '
@@ -26,8 +26,9 @@ export const QOIDALAR = `# QURAI (T2) — domen qoidalari
 - Minus qator normal (normaga keltirish) — ishorasi bilan saqlanadi, tashlanmaydi.
 
 ## Transport (3 tur — material uchun BITTA usul; ikki marta olinmaydi)
-- **ish**: Е310/С310 (avtovozka), Е311 (pogruzka-razgruzka) — oddiy bl qatorlar (yuk: grunt/chiqindi). Material transporti emas.
+- **ish** (perevozka / avtovozka): alohida ish qatorlari — shifr Е310/С310 (avtovozka), Е311, «Т·КМ» yoki nomida «перевозк / автовоз». Ish o'z haqini o'zi oladi; u qoplagan material uchun podval transport-% OLINMAYDI.
 - **tkm**: mahalliy ommaviy material (asfalt, ГПС, shag'al, beton, temirbeton) — «Расчёт затрат транспорта» varag'i: t·km qatori materialning tagida (kod «Т·КМ», kat МАШ, norma/hajm = material x zichlik x km). Material \`transport_usul = tkm\` bo'ladi va podval transport-% bazasidan chiqariladi.
+- **Aniq qoida («5% istisnosi»):** sukut bo'yicha material podvaldagi transport-% oladi (foiz). Material allaqachon t·km (tkm) YOKI perevozka/avtovozka ishi (usul=ish: transport_belgila usul=ish ish_qator_id=…) bilan qoplangan, yoki narxida yetkazish bor (narx_ichida) bo'lsa — transport-% bazasidan CHIQARILADI (SQL jami, F-2 podval va Excel SUMIF — hammasida). Bitta material = bitta usul. transport_tekshir: t·km + % = XATO (TKM_VA_FOIZ); % + perevozka nomi mosligi = OGOHLANTIRISH (FOIZ_VA_PEREVOZKA).
 - **foiz**: podvaldagi «ТРАНСПОРТ ... ПРИВОЗНЫЕ МАТЕРИАЛЫ %» (sukut, usul NULL). **narx_ichida**: yetkazish material narxida (qo'shimcha transport yo'q; %-bazadan chiqariladi).
 - Smeta yuklanganda transport varag'i bo'lsa: \`transport_yoy\` (dry_run standart true) — preview'dagi farq/topilmaganlarni foydalanuvchiga ko'rsating, so'ng tasdiqlang. Usulni qo'lda belgilash: \`transport_belgila\`. Tekshirish: \`transport_tekshir\` (xato_soni = 0 bo'lishi shart; F-2 tasdiqlash aks holda rad etiladi). Transport uchun alohida «tender / qo'shimcha» bo'lim ochilmaydi.
 ## Smeta
