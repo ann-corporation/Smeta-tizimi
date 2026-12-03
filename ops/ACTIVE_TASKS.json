@@ -4388,6 +4388,27 @@
       "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
     },
     {
+      "id": "TUNGI-VACUUM-20261203",
+      "title": "Tungi VACUUM (ANALYZE) cron joblari (nofaol yaratiladi), UTC 22-00; prod ga tegilmagan",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/tungi-vacuum",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270202000400_tungi_vacuum_cron_v1.sql",
+        "supabase/migrations/20270202000400_tungi_vacuum_cron_v1.rollback.sql",
+        "supabase/migrations/20270202000400_tungi_vacuum_cron_v1.acceptance.sql",
+        "supabase/tests/tungi-vacuum-cron-pglite.mjs"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
       "id": "YANGILIKLAR-TUNGI-20261204",
       "title": "Nima yangi: 04.12 kechasi PR'lari uchun QORALAMA yozuvlar (e'lon qilinmagan)",
       "owner": "claude",
