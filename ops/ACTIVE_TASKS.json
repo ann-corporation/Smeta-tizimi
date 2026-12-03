@@ -4271,6 +4271,30 @@
       ],
       "production_write_allowed": false,
       "note": "Owner requests existing MCP connection, not another server. Same readNormativ and canonical bucket, publishedOnly, verified actor/company. Shared reader changes are types only; no normative text, migrations, config or production writes. L0 merges and releases; Combined submission in PR #740; binding shared by both routes."
+    },
+    {
+      "id": "TELEGRAM-TOPSHIRIQ-20261203",
+      "title": "Telegram bot: bir xabarda topshiriq berish (LLM siz parser, preview → tasdiq → mavjud /api/topshiriq ber) + /topshiriqlar",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/telegram-topshiriq",
+      "base_sha": "cea67aee",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "frontend/functions/_shared/telegram-topshiriq.ts",
+        "frontend/functions/_shared/telegram-topshiriq.test.ts",
+        "frontend/functions/_shared/telegram-topshiriq-parser.ts",
+        "frontend/functions/_shared/telegram-topshiriq-parser.test.ts",
+        "frontend/src/i18n/lugat/qism/telegram-topshiriq.json",
+        "frontend/yangiliklar/20261203-telegram-topshiriq.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Yangi migratsiya YO'Q; yozish mavjud /api/topshiriq amal 'ber' (t2_topshiriq_ber_v1). Minimal additiv tegish: api/telegram/webhook.ts (tt: callback, /topshiriq, /topshiriqlar, matn niyati), _shared/telegram.ts (lugat import), _shared/telegram-toliq-qoshimcha.ts (Top/topshiriqlarOl export). Bot webhook sirlari/ulash o'zgarmadi. L0 merge qiladi."
     }
   ]
 }
