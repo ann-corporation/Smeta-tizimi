@@ -82,7 +82,7 @@ begin
   select (select count(*) from oshgan),
          coalesce((select jsonb_agg(jsonb_build_object('qator_id', o.qator_id, 'kod', o.kod, 'nom', left(o.nom, 200), 'birlik', o.birlik,
                    'f2_hajm', o.f2_hajm, 'fakt_hajm', o.fakt_hajm, 'ortiqcha_hajm', o.ortiqcha_hajm,
-                   'ortiqcha_summa', case when o.f2_narx is null then null else round(o.ortiqcha_hajm * o.f2_narx, 2) end,
+                   'ortiqcha_summa', case when o.f2_narx is null then null else o.ortiqcha_hajm * o.f2_narx end,
                    'f2_summa', o.f2_summa,
                    'aktlar', (select coalesce(jsonb_agg(z.akt_id order by z.akt_id), '[]'::jsonb) from (
                         select distinct aq.akt_id from public.t2_akt_qator aq join public.t2_akt a on a.id = aq.akt_id
