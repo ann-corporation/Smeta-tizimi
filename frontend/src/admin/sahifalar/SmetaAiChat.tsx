@@ -181,7 +181,7 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
       return { ...i, nomzodlar: r.nomzodlar, tanlangan: !i.tanlangan && r.avto ? r.avto : i.tanlangan };
     });
     for (const i of next.filter(x => !x.tanlangan)) qadam(t('Katalogdan qidiryapman «{q}» — {n} ta nomzod', { q: i.qidiruv[0] ?? i.tavsif, n: i.nomzodlar.length }));
-    for (const i of next.filter(x => x.tanlangan && !x.tanlangan.qolda && !list.find(o => o.id === x.id)?.tanlangan)) qadam(t('«{i}» → {k} {n} — tizim tanlovi', { i: i.tavsif, k: i.tanlangan!.kod, n: i.tanlangan!.nom.slice(0, 70) }), 'ok');
+    for (const i of next.filter(x => x.tanlangan && !x.tanlangan.qolda && !list.find(o => o.id === x.id)?.tanlangan)) qadam(t('«{i}» → {k} {n} — tizim tanlovi', { i: i.tavsif, k: i.tanlangan!.kod, n: i.tanlangan!.nom.slice(0, 70) }), i.tanlangan!.taxmin ? 'savol' : 'ok');
     next = next.map(i => i.tanlangan && !i.tanlangan.qolda && tanlovZidmi(i, { ...i.tanlangan, id: i.tanlangan.workId }, next) ? { ...i, tanlangan: null } : i);
     if (tirik.current) setIshlar(next);
     const shnqDalilKesh = new Map<string, Promise<unknown[]>>();
@@ -294,7 +294,9 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
         const asoslangan = await asosla(birlashtir(ishlar, [...ishlar, tez.ish]));
         if (!tirik.current) return;
         const yangiIsh = asoslangan.find(i => i.id === tez.ish.id);
-        setXabarlar(x => [...x, { rol: 'assistant', matn: yangiIsh?.tanlangan
+        setXabarlar(x => [...x, { rol: 'assistant', matn: yangiIsh?.tanlangan?.taxmin
+          ? t('«{i}» → {k} {n}, {h} {b}. Ish turi aniq, lekin variant (qalinlik, diametr va h.k.) aytilmagan — eng yaqinini oldim: «Ha, to‘g‘ri» ni bosing yoki ro‘yxatdan almashtiring.', { i: tez.ish.tavsif, k: yangiIsh.tanlangan.kod, n: yangiIsh.tanlangan.nom, h: tez.ish.hajmIfoda ?? '', b: tez.ish.birlik })
+          : yangiIsh?.tanlangan
           ? t('«{i}» → {k} {n}, {h} {b}.', { i: tez.ish.tavsif, k: yangiIsh.tanlangan.kod, n: yangiIsh.tanlangan.nom, h: tez.ish.hajmIfoda ?? '', b: tez.ish.birlik })
           : t('«{i}» uchun bir nechta norma mos keladi — quyidagi variantlardan birini tanlang.', { i: tez.ish.tavsif }) }]);
         if (yangiIsh?.tanlangan && yangiIsh.hajm && !tasdiqKerak(yangiIsh)) avtoQosh.current = yangiIsh.id;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tezNiyat } from './tez-niyat';
-import { aytilmaganShart, hajmgaMos, jadvalUstun, parametrMatni } from './worker';
+import { aytilmaganShart, hajmgaMos, jadvalUstun, parametrMatni, qatorAniq } from './worker';
 
 describe('tezNiyat: one clear work with its quantity, no model', () => {
   it('reads the work, the physical unit and the stated quantity', () => {
@@ -48,5 +48,20 @@ describe('catalogue matching helpers', () => {
     expect(jadvalUstun([a, { kod: 'Е11-01-027-1', ishonch: 0.1 }])).toBe(a);
     expect(jadvalUstun([a, { kod: 'Е11-01-027-1', ishonch: 0.5 }])).toBeNull();
     expect(jadvalUstun([{ ...a, ishonch: 0.2 }, b])).toBeNull();
+  });
+});
+
+describe('qatorAniq: the row is the system’s own decision only when the user stated its parameter', () => {
+  const qatorlar = [
+    { kod: 'Е16-04-005-1', nom: 'Прокладка трубопроводов из полипропиленовых труб диаметром 20 мм' },
+    { kod: 'Е16-04-005-2', nom: 'Прокладка трубопроводов из полипропиленовых труб диаметром 25 мм' },
+    { kod: 'Е16-04-005-3', nom: 'Прокладка трубопроводов из полипропиленовых труб диаметром 32 мм' },
+  ];
+  it('stated diameter settles the row', () => {
+    expect(qatorAniq(qatorlar[1], qatorlar, 'Ichki suv quvuri polipropilen 25 mm')).toBe(true);
+  });
+  it('no diameter, or no neighbour rows to compare — it stays an assumption', () => {
+    expect(qatorAniq(qatorlar[1], qatorlar, 'Ichki suv quvuri polipropilen')).toBe(false);
+    expect(qatorAniq(qatorlar[1], [qatorlar[1]], 'polipropilen 25 mm')).toBe(false);
   });
 });

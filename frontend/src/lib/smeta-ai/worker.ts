@@ -311,11 +311,18 @@ export function avtoTanlov(k: MoslashKatalog, ish: IshMoslashSorovi, boshqalar: 
   const top = r.tanlangan;
   if (!top) {
     // Owner 2026-12-03: «o'zi aniq bir ishni belgilamasdan faqat variant beradi». When every real alternative is a row of the SAME
-    // normative table, the work itself is settled: the system takes the leading row and says which variant it took (the user
-    // switches the row in one click). Different tables competing stay for the model / the user.
+    // normative table, the work itself is settled. The ROW is the system's own decision only when the user's numbers settle it
+    // (qatorAniq); otherwise the leading row is ONE proposed variant marked as an assumption — owner 2026-10-16: an assumption
+    // is never added without the user's yes (one click, or switch the row). Different tables competing stay for the model / user.
     const jadval = jadvalUstun(r.nomzodlar);
-    if (jadval) return { nomzodlar: shortlist, holat: 'AVTO', ms, avto: { workId: jadval.id, kod: jadval.kod, nom: jadval.nom, birlik: jadval.birlik,
-      sabab: `ish turi aniq (${jadval.jadval ?? jadvalKalit(jadval.kod)} jadvali, ishonch ${Math.round(jadval.ishonch * 100)}%); variant: ${jadval.nom.slice(0, 120)} — boshqa variant kerak bo‘lsa ro‘yxatdan almashtiring` } };
+    if (jadval) {
+      const aniq = qatorAniq(jadval, shortlist, parametrMatni(ish.tavsif, ish.hajmIfoda));
+      const jadvalNom = jadval.jadval ?? jadvalKalit(jadval.kod);
+      return { nomzodlar: shortlist, holat: aniq ? 'AVTO' : 'TEKSHIRISH', ms, avto: { workId: jadval.id, kod: jadval.kod, nom: jadval.nom, birlik: jadval.birlik,
+        ...(aniq
+          ? { sabab: `ish turi aniq (${jadvalNom} jadvali, ishonch ${Math.round(jadval.ishonch * 100)}%); qator aytilgan parametr bo‘yicha` }
+          : { taxmin: true, sabab: `TAXMIN: ish turi aniq (${jadvalNom} jadvali), lekin qator (parametr) aytilmagan — eng yaqin variant olindi: ${jadval.nom.slice(0, 120)}. Tasdiqlang yoki ro‘yxatdan almashtiring` }) } };
+    }
   }
   return { nomzodlar: shortlist, holat: r.holat, ms,
     avto: top ? { workId: top.id, kod: top.kod, nom: top.nom, birlik: top.birlik, sabab: `tizim tanlovi (ishonch ${Math.round(top.ishonch * 100)}%; ${top.sabab.join(', ') || 'nom bo‘yicha eng yaqin'}) — tekshiring` } : null };
@@ -337,6 +344,22 @@ export function jadvalUstun<T extends { kod: string; ishonch: number }>(nomzodla
   if (!raqib.length) return top;
   // Another table is shown, but far behind: the leading table still decides (armatura 65% vs 12%, gipsokarton 52% vs 8%).
   return top.ishonch >= JADVAL_USTUN_KUCHLI && raqib.every(n => n.ishonch <= top.ishonch * JADVAL_RAQIB_ULUSH) ? top : null;
+}
+const sonlariOl = (t: string) => new Set((t.match(/\d+(?:[.,]\d+)?/g) ?? []).map(x => x.replace('.', ',')));
+/**
+ * The row of a decided table is settled only by what the USER said: the numbers that tell this row from its table neighbours
+ * (diameter, thickness, soil group, bucket size…) must all be in the user's own text. Real approved smetas (775 lines, 2026-12-03):
+ * a table pick without this check hit the exact row only ≈54% of the time — that stays a variant for the user, never a silent add.
+ */
+export function qatorAniq(top: { kod: string; nom: string }, nomzodlar: readonly { kod: string; nom: string }[], foydalanuvchiMatni: string): boolean {
+  const j = jadvalKalit(top.kod);
+  const qoshni = nomzodlar.filter(n => n.kod !== top.kod && jadvalKalit(n.kod) === j);
+  if (!qoshni.length) return false;
+  const umumiy = qoshni.map(n => sonlariOl(n.nom));
+  const farq = [...sonlariOl(top.nom)].filter(x => !umumiy.every(u => u.has(x)));
+  if (!farq.length) return false;
+  const aytilgan = sonlariOl(foydalanuvchiMatni);
+  return farq.every(x => aytilgan.has(x));
 }
 /** A leading row this confident decides its table even with a weak competing table (≤ JADVAL_RAQIB_ULUSH of its confidence). */
 export const JADVAL_USTUN_KUCHLI = 0.45;

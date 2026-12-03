@@ -1,5 +1,18 @@
 {
-  "Tushundim: «{i}», {h} {b} — modelsiz, katalogdan o‘zim tanlayman": { "ru": "Понял: «{i}», {h} {b} — без модели, выбираю норму из каталога сам", "en": "Understood: “{i}”, {h} {b} — no model needed, picking the norm from the catalogue myself" },
-  "«{i}» → {k} {n}, {h} {b}.": { "ru": "«{i}» → {k} {n}, {h} {b}.", "en": "“{i}” → {k} {n}, {h} {b}." },
-  "«{i}» uchun bir nechta norma mos keladi — quyidagi variantlardan birini tanlang.": { "ru": "Для «{i}» подходит несколько норм — выберите один из вариантов ниже.", "en": "Several norms fit “{i}” — choose one of the options below." }
+  "Tushundim: «{i}», {h} {b} — modelsiz, katalogdan o‘zim tanlayman": {
+    "ru": "Понял: «{i}», {h} {b} — без модели, выбираю норму из каталога сам",
+    "en": "Understood: “{i}”, {h} {b} — no model needed, picking the norm from the catalogue myself"
+  },
+  "«{i}» → {k} {n}, {h} {b}.": {
+    "ru": "«{i}» → {k} {n}, {h} {b}.",
+    "en": "“{i}” → {k} {n}, {h} {b}."
+  },
+  "«{i}» uchun bir nechta norma mos keladi — quyidagi variantlardan birini tanlang.": {
+    "ru": "Для «{i}» подходит несколько норм — выберите один из вариантов ниже.",
+    "en": "Several norms fit “{i}” — choose one of the options below."
+  },
+  "«{i}» → {k} {n}, {h} {b}. Ish turi aniq, lekin variant (qalinlik, diametr va h.k.) aytilmagan — eng yaqinini oldim: «Ha, to‘g‘ri» ni bosing yoki ro‘yxatdan almashtiring.": {
+    "ru": "«{i}» → {k} {n}, {h} {b}. Вид работы ясен, но вариант (толщина, диаметр и т. п.) не указан — взял ближайший: нажмите «Да, верно» или замените из списка.",
+    "en": "“{i}” → {k} {n}, {h} {b}. The kind of work is clear, but the variant (thickness, diameter, etc.) was not stated — took the closest one: press “Yes, correct” or swap it from the list."
+  }
 }

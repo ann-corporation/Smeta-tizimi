@@ -13715,6 +13715,7 @@
 "«{i}» → {k} {n} — tizim tanlovi":"«{i}» → {k} {n} — выбор системы",
 "«{i}» → {k} {n} — {s}":"«{i}» → {k} {n} — {s}",
 "«{i}» → {k} {n}, {h} {b}.":"«{i}» → {k} {n}, {h} {b}.",
+"«{i}» → {k} {n}, {h} {b}. Ish turi aniq, lekin variant (qalinlik, diametr va h.k.) aytilmagan — eng yaqinini oldim: «Ha, to‘g‘ri» ni bosing yoki ro‘yxatdan almashtiring.":"«{i}» → {k} {n}, {h} {b}. Вид работы ясен, но вариант (толщина, диаметр и т. п.) не указан — взял ближайший: нажмите «Да, верно» или замените из списка.",
 "«{i}»: mos norma topilmadi{q}":"«{i}»: подходящая норма не найдена{q}",
 "«{login}» hisobi shu hisobga birlashtiriladi:":"Учётная запись «{login}» будет объединена с этой:",
 "«{m}» maydonini to‘ldiring.":"Заполните поле «{m}».",

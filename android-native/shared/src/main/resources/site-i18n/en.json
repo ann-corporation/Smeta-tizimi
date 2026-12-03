@@ -13715,6 +13715,7 @@
 "«{i}» → {k} {n} — tizim tanlovi":"“{i}” → {k} {n} — system choice",
 "«{i}» → {k} {n} — {s}":"«{i}» → {k} {n} — {s}",
 "«{i}» → {k} {n}, {h} {b}.":"“{i}” → {k} {n}, {h} {b}.",
+"«{i}» → {k} {n}, {h} {b}. Ish turi aniq, lekin variant (qalinlik, diametr va h.k.) aytilmagan — eng yaqinini oldim: «Ha, to‘g‘ri» ni bosing yoki ro‘yxatdan almashtiring.":"“{i}” → {k} {n}, {h} {b}. The kind of work is clear, but the variant (thickness, diameter, etc.) was not stated — took the closest one: press “Yes, correct” or swap it from the list.",
 "«{i}»: mos norma topilmadi{q}":"«{i}»: no fitting norm found{q}",
 "«{login}» hisobi shu hisobga birlashtiriladi:":"The account “{login}” will be merged into this one:",
 "«{m}» maydonini to‘ldiring.":"Fill in the “{m}” field.",
