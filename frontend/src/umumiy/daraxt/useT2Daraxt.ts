@@ -118,7 +118,7 @@ export function useT2Daraxt(obyektId: number | null) {
   /** `oldindan` — daraxt o'qishi bilan PARALLEL boshlangan so'rov (tezlik: ketma-ket to'lqin yo'q); natija faqat daraxt muvaffaqiyatli o'qilgach qo'llanadi. */
   const narxNazorati = useCallback(async (id: number, e: number, oldindan?: ReturnType<typeof priceControlOl> | null) => {
     const raqam = ++narxNavbat.current;
-    const p = await (oldindan ?? priceControlOl(id)).catch(() => null);
+    const p = await (oldindan ?? priceControlOl(id, { yangi: true })).catch(() => null);
     if (raqam === narxNavbat.current && tirik(e, id)) { setPrice(p?.ok ? p.qatorlar : []); keshgaYoz(id, e); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keshgaYoz]);

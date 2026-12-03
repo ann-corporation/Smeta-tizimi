@@ -4365,6 +4365,35 @@
       ],
       "production_write_allowed": false,
       "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+    },
+    {
+      "id": "OBYEKT-SAHIFA-YUK-20261203",
+      "title": "Obyekt sahifasi: og'ir RPC'lar navbat + dedupe + kesh + timeoutda qayta urinmaslik",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/obyekt-sahifa-yuk",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "frontend/src/lib/og-ir-rpc-navbat.ts",
+        "frontend/src/lib/og-ir-rpc-navbat.test.tsx",
+        "frontend/src/lib/useKorinadi.ts",
+        "frontend/src/components/og-ir/OgirSorovXato.tsx",
+        "frontend/src/i18n/lugat/qism/og-ir-sorov.json",
+        "frontend/src/api/t2-price-control.ts",
+        "frontend/src/api/t2-qator-muhr.ts",
+        "frontend/src/api/t2-nakrutka.ts",
+        "frontend/src/api/t2-obyekt-paket.ts",
+        "frontend/src/api/t2-rahbar-panel.ts",
+        "frontend/src/umumiy/daraxt/MuhrFarqXulosa.tsx",
+        "frontend/src/umumiy/daraxt/useT2Daraxt.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "HolatNative.tsx / ProjectNavigator.tsx / PTOWorkspaceContext.tsx tegilmadi (boshqa branchlar egasi) — patch PR tavsifida."
     }
   ]
 }
