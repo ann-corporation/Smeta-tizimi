@@ -4271,6 +4271,28 @@
       ],
       "production_write_allowed": false,
       "note": "Owner requests existing MCP connection, not another server. Same readNormativ and canonical bucket, publishedOnly, verified actor/company. Shared reader changes are types only; no normative text, migrations, config or production writes. L0 merges and releases; Combined submission in PR #740; binding shared by both routes."
+    },
+    {
+      "id": "QATOR-OQISH-TEZLIK-20261203",
+      "title": "t2_qator o'qish tezligi: sekin so'rovlar tashxisi; naryad fakt o'qishi obyekt anchori bilan",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/qator-oqish-tezlik",
+      "base_sha": "cea67aee",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "frontend/src/api/t2-naryad.ts",
+        "frontend/src/api/t2-naryad-fakt-hozir.test.ts",
+        "frontend/src/admin/sahifalar/Naryad.tsx",
+        "frontend/src/admin/sahifalar/Naryad.test.tsx"
+      ],
+      "production_write_allowed": false,
+      "note": "Prod faqat sql_oqish (READ ONLY). ish-oqimi.ts/pto.ts qulflangan - patchlar PR #798 tavsifida. Migratsiya yo'q."
     }
   ]
 }
