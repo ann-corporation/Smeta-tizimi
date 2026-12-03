@@ -91,7 +91,7 @@ object DataModule {
     fun sessionRepository(api: BffApi, json: Json) = SessionRepository(api, json)
 
     @Provides @Singleton
-    fun appDb(@ApplicationContext c: Context): AppDb = AppDb.open(c, name = Demo.scoped(c, "qurai.db")).also { db -> if (Demo.enabled(c)) kotlinx.coroutines.runBlocking { Demo.seed(c, db) } }
+    fun appDb(@ApplicationContext c: Context): AppDb = AppDb.open(c, name = Demo.scoped(c, "qurai.db")).also { db -> if (Demo.enabled(c)) kotlinx.coroutines.runBlocking { Demo.seed(c, db); uz.anncorp.smeta.core.demo.DemoFoto.seed(c, db) } }
 
     @Provides @Singleton
     fun workContext() = WorkContext()
@@ -159,7 +159,11 @@ object DataModule {
     fun photoProcessor(@ApplicationContext c: Context) = uz.anncorp.smeta.core.media.PhotoProcessor(c)
 
     @Provides @Singleton
-    fun photoRepository(@ApplicationContext c: Context, outbox: OutboxRepository) = PhotoRepository(outbox, File(c.noBackupFilesDir, Demo.scoped(c, "photos")))
+    fun photoRepository(@ApplicationContext c: Context, db: AppDb) = PhotoRepository(
+        // Photos drain on network + battery-not-low (PhotoWorkScheduler); same DAO as the generic outbox, so one queue.
+        OutboxRepository(db.outbox(), if (Demo.enabled(c)) object : OutboxScheduler { override fun schedule() {} } else PhotoWorkScheduler(c), PhotoRepository.Companion::cleanup),
+        File(c.noBackupFilesDir, Demo.scoped(c, "photos")),
+    )
 
     @Provides @Singleton
     fun faktRepository(db: AppDb, outbox: OutboxRepository, json: Json) = FaktRepository(db, outbox, json)

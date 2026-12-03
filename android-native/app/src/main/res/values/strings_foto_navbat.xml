@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Foto navbati, Uzbek (Latin) -->
+<resources>
+    <string name="fq_title">Foto navbati</string>
+    <string name="fq_empty">Navbat bo\'sh</string>
+    <string name="fq_empty_hint">Internet yo\'q joyda olingan suratlar shu yerda kutadi va aloqa tiklanganda o\'zi yuboriladi.</string>
+    <string name="fq_summary">Kutayotgan: %1$d ta · %2$s</string>
+    <string name="fq_hint_auto">Internet bor va batareya past bo\'lmaganda avtomatik yuboriladi.</string>
+    <string name="fq_hint_local">Fayl telefondan faqat server qabul qilganini tasdiqlagandan keyin o\'chiriladi.</string>
+    <string name="fq_retry_all">Rad etilganlarni qayta yuborish (%1$d)</string>
+    <string name="fq_discard_failed">Rad etilganlarni o\'chirish</string>
+    <string name="fq_send_now">Hozir yuborish</string>
+    <string name="fq_discard">O\'chirish</string>
+    <string name="fq_discard_title">Fotoni o\'chirish?</string>
+    <string name="fq_discard_body">«%1$s» obyekti uchun foto serverga yuborilmagan. O\'chirsangiz, telefondagi fayl ham o\'chadi va qaytarib bo\'lmaydi.</string>
+    <string name="fq_discard_all_body">Rad etilgan %1$d ta foto va ularning fayllari telefondan o\'chadi. Qaytarib bo\'lmaydi.</string>
+    <string name="fq_linked_row">Smeta qatoriga bog\'langan</string>
+    <string name="fq_linked_naryad">Naryadga bog\'langan</string>
+    <string name="fq_r_file_missing">Fayl telefonda topilmadi. Suratni qayta oling.</string>
+    <string name="fq_r_file_corrupt">Fayl o\'zgargan yoki buzilgan. Suratni qayta oling.</string>
+    <string name="fq_r_too_large">Foto juda katta (8 MB dan oshadi).</string>
+    <string name="fq_r_bad_payload">Yozuv buzilgan. Fotoni o\'chirib, qayta oling.</string>
+    <string name="fq_r_network">Aloqa yo\'q. Tarmoq paydo bo\'lganda qayta uriniladi.</string>
+    <string name="fq_r_server">Server band yoki xato berdi. Keyinroq qayta uriniladi.</string>
+</resources>

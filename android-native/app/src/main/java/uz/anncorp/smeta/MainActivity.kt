@@ -132,6 +132,7 @@ private const val OBJECT = "object/{id}"
 private const val FAKT = "fakt/{id}"
 private const val DRAFT = "draft/{id}"
 private const val OUTBOX = "outbox"
+private const val PHOTO_QUEUE = "photo_queue"
 private const val APPROVAL = "approval/{id}"
 private const val PHOTO = "photo/{id}?naryad={naryad}"
 private const val SIGNUP = "signup"
@@ -250,7 +251,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         }
         composable(APPROVAL, idArg) { ApprovalDetailScreen(onBack = { nav.popBackStack() }) }
         composable(PHOTO, idArg + listOf(navArgument("naryad") { type = NavType.LongType; defaultValue = -1L })) {
-            PhotoScreen(onBack = { nav.popBackStack() }, onQueued = { nav.navigate(OUTBOX) { popUpTo(PHOTO) { inclusive = true } } })
+            PhotoScreen(onBack = { nav.popBackStack() }, onQueued = { nav.navigate(PHOTO_QUEUE) { popUpTo(PHOTO) { inclusive = true } } }, onQueue = { nav.navigate(PHOTO_QUEUE) })
         }
         composable(MODUL, listOf(navArgument("code") { type = NavType.StringType })) { uz.anncorp.smeta.feature.modul.ModuleScreen(onBack = { nav.popBackStack() }, onDebtors = { nav.navigate(QARZDOR) }) }
         composable(PICK_SMETA) { PickObjectScreen(R.string.mod_estimate, onBack = { nav.popBackStack() }) { nav.navigate("smeta/$it") } }
@@ -305,6 +306,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
             }
         }) }
         composable(PAKET) { uz.anncorp.smeta.feature.hujjat.PaketScreen(onBack = { nav.popBackStack() }) }
+        composable(PHOTO_QUEUE) { uz.anncorp.smeta.feature.photo.PhotoQueueScreen(onBack = { nav.popBackStack() }) }
         composable(OUTBOX) { OutboxScreen(onBack = { nav.popBackStack() }, onEditDraft = { nav.navigate("draft/$it") }) }
     }
     uz.anncorp.smeta.feature.jarvis.JarvisOverlay(visible = !jarvisHidden, epoch = jarvisEpoch, scrollHidden = fabHidden)

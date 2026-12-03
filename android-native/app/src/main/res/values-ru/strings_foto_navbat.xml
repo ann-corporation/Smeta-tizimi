@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Foto navbati, Russian -->
+<resources>
+    <string name="fq_title">Очередь фото</string>
+    <string name="fq_empty">Очередь пуста</string>
+    <string name="fq_empty_hint">Снимки, сделанные без интернета, ждут здесь и отправятся сами, когда появится связь.</string>
+    <string name="fq_summary">Ожидают: %1$d · %2$s</string>
+    <string name="fq_hint_auto">Отправка идёт автоматически при наличии сети и не низком заряде батареи.</string>
+    <string name="fq_hint_local">Файл удаляется с телефона только после подтверждения сервера.</string>
+    <string name="fq_retry_all">Повторить отклонённые (%1$d)</string>
+    <string name="fq_discard_failed">Удалить отклонённые</string>
+    <string name="fq_send_now">Отправить сейчас</string>
+    <string name="fq_discard">Удалить</string>
+    <string name="fq_discard_title">Удалить фото?</string>
+    <string name="fq_discard_body">Фото по объекту «%1$s» не отправлено на сервер. Если удалить, файл на телефоне тоже будет удалён без возможности восстановления.</string>
+    <string name="fq_discard_all_body">%1$d отклонённых фото и их файлы будут удалены с телефона без возможности восстановления.</string>
+    <string name="fq_linked_row">Привязано к строке сметы</string>
+    <string name="fq_linked_naryad">Привязано к наряду</string>
+    <string name="fq_r_file_missing">Файл не найден на телефоне. Сделайте снимок заново.</string>
+    <string name="fq_r_file_corrupt">Файл изменён или повреждён. Сделайте снимок заново.</string>
+    <string name="fq_r_too_large">Фото слишком большое (больше 8 МБ).</string>
+    <string name="fq_r_bad_payload">Запись повреждена. Удалите фото и снимите заново.</string>
+    <string name="fq_r_network">Нет связи. Повтор при появлении сети.</string>
+    <string name="fq_r_server">Сервер занят или вернул ошибку. Повтор позже.</string>
+</resources>

@@ -28,3 +28,9 @@ Still open: texnadzor acceptance for the external party (needs /api/tomon + nazo
 Native now: Settings (photo pick/crop/upload/remove via /api/mobil/avatar -> R2 r2Yoz, name/phone, language, theme, per-type notification switches + Telegram bot prefs, PIN/biometrics, active session + sign out other devices with device re-enrolment, cache, about/update check, log out) and texnadzor acceptance (/api/tomon taqdimlar + f2_tekshiruv + nazorat_qaror, server step-up PIN). BFF allow-list: profil GET/yangila/boshqa_sessiyalar_chiqish, tomon (nazorat sections/decisions), telegram (status + sozlama).
 
 Still open: a real list of other sessions/devices (needs a self-service device list RPC), avatar shown to other users (people lists), row-level cumulative table.
+
+## Offline photo queue (done, 04.12)
+
+| # | Feature | Status | Notes |
+| --- | --- | --- | --- |
+| done | Offline photo queue ("Foto navbati") | done | Photos are stored in app-private storage (noBackupFilesDir, not the gallery) and queued in the outbox with object / estimate row / work-order link. Drain by WorkManager on network + battery-not-low (`PhotoWorkScheduler`); the user's "send now" ignores the battery rule. Idempotent (outbox id = operation id, sha256), resumable (upload -> link -> row link), JPEG ceiling 8 MB with a quality ladder (2 MP / q85 first), failures kept with a reason, queue screen with retry / retry all / discard. The local file is deleted only after the server confirmed. Demo: `DemoFoto.seed`. |

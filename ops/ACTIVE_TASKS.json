@@ -4386,6 +4386,37 @@
         "mcp/smeta-mcp/package.json"
       ],
       "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
+    },
+    {
+      "id": "ANDROID-FOTO-NAVBAT-20261204",
+      "title": "Android offline photo queue: battery-aware drain, size ceiling, queue screen (retry/discard), demo data",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/android-foto-navbat",
+      "base_sha": "9c456704",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/data/PhotoQueueCore.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/data/PhotoQueue.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/demo/DemoFoto.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/media/ImageMath.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/media/PhotoProcessor.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/feature/photo/PhotoQueueScreen.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/feature/photo/PhotoQueueViewModel.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/feature/photo/PhotoScreen.kt",
+        "android-native/app/src/main/res/values/strings_foto_navbat.xml",
+        "android-native/app/src/main/res/values-ru/strings_foto_navbat.xml",
+        "android-native/app/src/main/res/values-en/strings_foto_navbat.xml",
+        "android-native/app/src/test/java/uz/anncorp/smeta/core/data/PhotoQueueCoreTest.kt",
+        "android-native/ROADMAP.md"
+      ],
+      "note": "One-line wiring edits in shared files: MainActivity.kt (route photo_queue) and core/data/DataModule.kt (photoRepository provider + DemoFoto.seed call). Does not touch OutboxProcessor / Outbox.kt (PR #832)."
     }
   ]
 }

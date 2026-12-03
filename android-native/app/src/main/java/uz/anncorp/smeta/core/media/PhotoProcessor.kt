@@ -47,11 +47,11 @@ class PhotoProcessor(private val context: Context) {
         }
         val out = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, m, true)
         if (out !== decoded) decoded.recycle()
-        val buf = ByteArrayOutputStream()
-        out.compress(Bitmap.CompressFormat.JPEG, ImageMath.JPEG_QUALITY, buf)
+        // Quality 85 normally fits far below the ceiling; a detailed scene steps the quality down until it does.
+        val encoded = ImageMath.encodeWithin(uz.anncorp.smeta.core.data.PHOTO_MAX_UPLOAD_BYTES) { q -> ByteArrayOutputStream().also { out.compress(Bitmap.CompressFormat.JPEG, q, it) }.toByteArray() }
         val w = out.width; val h = out.height
         out.recycle()
-        val clean = JpegExif.strip(buf.toByteArray())
+        val clean = JpegExif.strip(encoded)
         ProcessedPhoto(clean, w, h, ImageMath.sha256Hex(clean), lat, lng)
     }
 }
