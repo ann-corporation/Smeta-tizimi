@@ -4271,6 +4271,26 @@
       ],
       "production_write_allowed": false,
       "note": "Owner requests existing MCP connection, not another server. Same readNormativ and canonical bucket, publishedOnly, verified actor/company. Shared reader changes are types only; no normative text, migrations, config or production writes. L0 merges and releases; Combined submission in PR #740; binding shared by both routes."
+    },
+    {
+      "id": "QATOR-HOLAT-OBYEKT-20261203",
+      "title": "MCP qator_qidir: t2_qator_holat join carries the object filter (prod DB load)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/qator-holat-obyekt",
+      "base_sha": "cea67aee",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "mcp/smeta-mcp/src/tools/qidiruv.ts",
+        "mcp/smeta-mcp/test/qator-holat-obyekt.test.ts"
+      ],
+      "note": "Code only. ish-oqimi.ts (MUMKIN/ORTIQCHA, 3 joins) needs the same filter but is locked by ANTIGRAVITY-MCP-AI-V040-20261203; patch handed over in the PR body."
     }
   ]
 }
