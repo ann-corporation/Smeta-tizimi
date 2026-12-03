@@ -112,6 +112,7 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   cat_birlik_latin: { domen: 'smeta', izoh: 'birlik katalogi (lotin)' },
   norm_birlik: { domen: 'smeta', izoh: 'birlik normallashtirish' },
   norm_text: { domen: 'smeta', izoh: 'matn normallashtirish (katalog kaliti)' },
+  t2_pto_nazorat_v1: { domen: 'ijro', izoh: 'PTO nazorat hisoboti: F-2 akt <-> reestr <-> fakt farqlari (faqat oqish)' },
   t2_obyekt_nk_v1: { domen: 'smeta', izoh: 'obyekt nakrutkasi (smeta podvalidan)' },
   t2_obyekt_doira_ok: { domen: 'loyiha', izoh: 'obyekt doirasi ruxsati - loyiha tekshiruvi' },
   t2_obyekt_kompaniya_azo: { domen: 'platforma', izoh: 'a\'zolik tekshiruvi (kompaniya doirasi)' },
