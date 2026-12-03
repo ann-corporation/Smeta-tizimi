@@ -26,6 +26,7 @@ import { diskReadAnswer } from './disk-tools';
 import { telemetriyaYoz } from '../ai-telemetriya';
 import { jarvisSignalBatch, type JarvisSignalSink } from './learning';
 import { jarvisLanguage, jarvisText } from './reply-language';
+import { javobOqimi } from '../ai-oqim';
 import { callJarvisModel, type JarvisModelEnv } from './model';
 import { jarvisPreflightBoshla } from './model-preflight';
 import type { JarvisMcpClient, McpService } from './mcp-client';
@@ -45,6 +46,8 @@ export type JarvisEnv = JarvisModelEnv & Partial<NormativEnv> & {
 const sonmi = (v: unknown) => v != null && v !== '' && Number.isSafeInteger(Number(v)) && Number(v) > 0;
 const matn = (v: unknown, n: number) => (v == null || String(v).trim() === '' ? null : String(v).trim().slice(0, n));
 
+/** Javob matnini model yozayotgan paytda bo'lak-bo'lak chiqarish (faqat interaktiv oqim); `reset` — chiqarilgan matn yaroqsiz (asbob chaqiruvi / provider almashdi). */
+export type JavobOqimiChiqish = { delta: (matn: string) => void; reset: () => void; signal?: AbortSignal };
 export type Qadam = { ms: number; belgi: string; matn: string };
 const KASB_SXEMA = {
   name: 'kasb_javobi',
@@ -66,9 +69,9 @@ const MIN_MODEL_WINDOW_MS = 5_000;
  * Har qadam `log` orqali chiqariladi (jonli ko'rinadi va jurnalga yoziladi). Ruxsatsiz mavzu modelga umuman yuborilmaydi.
  */
 export async function kasbQuvur(env: JarvisEnv, actor: number, kid: number | null, so: Yuk, log: (belgi: string, matn: string) => void,
-  mode: 'interactive' | 'read-only' = 'interactive', preview?: JarvisPreviewCall, waitUntil?: (work: Promise<unknown>) => void) {
+  mode: 'interactive' | 'read-only' = 'interactive', preview?: JarvisPreviewCall, waitUntil?: (work: Promise<unknown>) => void, oqim?: JavobOqimiChiqish) {
   const signals = jarvisSignalBatch(env, actor, kid);
-  try { return await kasbQuvurIchki(env, actor, kid, so, log, mode, preview, signals.record, waitUntil); }
+  try { return await kasbQuvurIchki(env, actor, kid, so, log, mode, preview, signals.record, waitUntil, oqim); }
   finally {
     const work = signals.flush();
     if (waitUntil) { try { waitUntil(work); } catch { await work; } } else await work;
@@ -76,7 +79,7 @@ export async function kasbQuvur(env: JarvisEnv, actor: number, kid: number | nul
 }
 
 async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null, soXom: Yuk, log: (belgi: string, matn: string) => void,
-  mode: 'interactive' | 'read-only', preview: JarvisPreviewCall | undefined, signal: JarvisSignalSink, defer?: (work: Promise<unknown>) => void): Promise<{ status: number; body: Record<string, unknown> }> {
+  mode: 'interactive' | 'read-only', preview: JarvisPreviewCall | undefined, signal: JarvisSignalSink, defer?: (work: Promise<unknown>) => void, oqim?: JavobOqimiChiqish): Promise<{ status: number; body: Record<string, unknown> }> {
   const t0 = Date.now();
   const deadline = t0 + CHAT_TIMEOUT_MS;
   const savol = matn(soXom.savol, 2000) ?? '';
@@ -417,7 +420,13 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
   request.system += '\n\n' + dinamikTizim;
   /* Harorat: asbobsiz, faktsiz suhbat navbatida 0.3; asbob (o'qish/yozuv/MCP/disk/ombor) yoki fakt bloki (aniq qidiruv, narx indeksi, studio) bo'lsa 0.1. Navigatsiya tugmasi asbob hisoblanmaydi. */
   request.temperature = jarvisTemperature(!!(allowedTools.length || writeTools.length || mcpTools.length || diskEnabled || warehouseVisible || aniq || katalog.length || studio));
+  /* Oqim faqat BIRINCHI model chaqiruvida: u to'g'ridan-to'g'ri javob bo'lsa matn shu yerda ko'rinadi; asbob natijasidan keyingi javob serverda yig'iladi (yakunda almashtiriladi). */
+  let matnOqimi = oqim ? javobOqimi(oqim.delta) : null;
+  let birinchi = true;
   const askModel = async (input: AiRequest, maxWait = CHAT_TIMEOUT_MS) => {
+    const oqimli = !!oqim && birinchi; birinchi = false;
+    if (oqim && oqim.signal) input = { ...input, signal: oqim.signal };
+    if (oqimli && matnOqimi) input = { ...input, onDelta: (c) => matnOqimi!.push(c), onReset: () => { matnOqimi = javobOqimi(oqim.delta); oqim.reset(); } };
     const timeout = Math.min(maxWait, deadline - Date.now());
     const timedOut = () => new AiGatewayError('timeout', 'Jarvis model deadline elapsed');
     if (timeout < MIN_MODEL_WINDOW_MS) throw timedOut();
@@ -439,6 +448,7 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
     } finally { if (timer !== undefined) clearTimeout(timer); }
   };
   let r = await askModel(request);
+  if (oqim && matnOqimi && matnOqimi.emitted > 0) { try { if ((JSON.parse(r.text) as { tool_call?: unknown } | null)?.tool_call != null) oqim.reset(); } catch { /* JSON emas — yakunda almashtiriladi */ } }
   let kir = r.usage?.inputTokens ?? 0;
   let chiq = r.usage?.outputTokens ?? 0;
   type ReadAnswer = NonNullable<Awaited<ReturnType<NonNullable<typeof reads>['run']>>>;
