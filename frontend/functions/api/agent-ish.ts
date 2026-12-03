@@ -580,9 +580,16 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
   }
 
   if (amal === 'kasb_savol') {
-    if (kid == null) return xato('Kompaniyani tanlang', 422);
+    if (kid == null) {
+      let superadminOk = platformaSuperadminmi(ctx);
+      if (!superadminOk) {
+        const men = await keshliRpc(env, k.actor, null, 't2_men_v1', { p_actor_id: k.actor }).catch(() => null);
+        superadminOk = !!men?.ok && men.data.platform_role === 'superadmin';
+      }
+      if (!superadminOk) return xato('Kompaniyani tanlang', 422);
+    }
     if (!matn(so.savol, 2000)) return xato('savol kerak');
-    const jarvisEnv: JarvisEnv = { ...env,
+    const jarvisEnv: JarvisEnv = kid != null ? { ...env,
       jarvisDisk: async body => {
         const request = new Request(new URL('/api/hujjat-buyruq', ctx.request.url), { method: 'POST', headers: ctx.request.headers, body: JSON.stringify(body) });
         const response = await hujjatBuyruq({ ...ctx, request } as Parameters<typeof hujjatBuyruq>[0]);
@@ -594,14 +601,14 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
         const result = await response.json() as Record<string, unknown>;
         return { ...result, ok: response.ok && result.ok === true };
       },
-    };
-    const preview: JarvisPreviewCall = async (nom, args) => {
+    } : env;
+    const preview: JarvisPreviewCall | undefined = kid != null ? async (nom, args) => {
       const request = new Request(new URL('/api/f2-buyruq', ctx.request.url), { method: 'POST',
         headers: ctx.request.headers, body: JSON.stringify({ amal: 'vosita', kompaniya_id: kid, nom, args }) });
       const response = await f2Buyruq({ ...ctx, request } as Parameters<typeof f2Buyruq>[0]);
       const result = await response.json() as Record<string, unknown>;
       return { ...result, ok: response.ok && result.ok !== false };
-    };
+    } : undefined;
     const t0 = Date.now();
     if (so.oqim !== true) {
       const qadamlar: Qadam[] = [];

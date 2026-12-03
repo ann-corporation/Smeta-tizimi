@@ -140,7 +140,7 @@ export type KasbYakun = {
 };
 
 /** Savolni yuboradi va AI qadamlarini JONLI oladi (NDJSON). `qadam` har yangi qadamda chaqiriladi; yakunda to'liq natija qaytadi. */
-export async function kasbSavolOqim(k: number, savol: string, o: { sahifa?: string; obyektId?: number | null; aktId?: number | null; obyektNomi?: string | null; tarix?: Array<{ rol: 'user' | 'assistant'; matn: string }>; qadam?: (q: Qadam) => void; signal?: AbortSignal;
+export async function kasbSavolOqim(k: number | null, savol: string, o: { sahifa?: string; obyektId?: number | null; aktId?: number | null; obyektNomi?: string | null; tarix?: Array<{ rol: 'user' | 'assistant'; matn: string }>; qadam?: (q: Qadam) => void; signal?: AbortSignal;
   /** Platform price index rows found in the browser for a price question (public reference data, R2). */
   katalog?: KatalogKontekst[]; studio?: StudioKontekst | null } = {}): Promise<KasbYakun> {
   let r: Response;

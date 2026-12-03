@@ -51,7 +51,37 @@ export async function keshliRpc(env: AgentRpcEnv, actor: number, kid: number | n
 }
 
 /** Identity, permissions and explicit reply language are shared by both local and model-backed answers. */
-export async function kontekstOl(env: AgentRpcEnv, actor: number, kid: number): Promise<{ kasb: RpcNatija; men: RpcNatija | null; shaxsiy: RpcNatija }> {
+export async function kontekstOl(env: AgentRpcEnv, actor: number, kid: number | null): Promise<{ kasb: RpcNatija; men: RpcNatija | null; shaxsiy: RpcNatija }> {
+  if (kid == null) {
+    const [muhit, shaxsiy, men] = await Promise.all([
+      keshliRpc(env, actor, null, 't2_agent_muhit_v1', { p_actor_id: actor, p_kompaniya_id: null, p_profil: 'platform_orchestrator' }),
+      keshliRpc(env, actor, null, 't2_agent_shaxsiy_v1', { p_actor_id: actor }),
+      keshliRpc(env, actor, null, 't2_men_v1', { p_actor_id: actor }).catch(() => null),
+    ]);
+    const isSa = muhit.ok && !!men?.ok && men.data.platform_role === 'superadmin';
+    const kasb: RpcNatija = isSa ? {
+      ok: true,
+      status: 200,
+      data: {
+        ok: true,
+        rol: 'superadmin',
+        profil: 'platform_orchestrator',
+        nom: 'Platforma Boshqaruvchisi',
+        vazifa: 'Butun platforma holati, kompaniyalar, AI sarfi, bilim bazasi va rivojlanish takliflarini nazorat qilish.',
+        kategoriyalar: ['obyektlar'],
+        harakatlar: [],
+        namuna_savollar: ['Platforma holati qanday?', 'Kutilayotgan takliflarni ko‘rsat', 'AI sarfi va limitlar qanday?'],
+        taqiq_izoh: null,
+        boshqalar: [],
+        global_muhit: muhit.data,
+      },
+    } : {
+      ok: false,
+      status: muhit.ok ? 403 : muhit.status,
+      data: muhit.ok ? { ok: false, code: 'SUPERADMIN_KERAK', error: 'Tizim rejimi faqat platforma superadmini uchun' } : muhit.data,
+    };
+    return { kasb, men, shaxsiy };
+  }
   const [kasb, shaxsiy, men] = await Promise.all([
     keshliRpc(env, actor, kid, 't2_agent_kasb_v1', { p_actor_id: actor, p_kompaniya_id: kid }),
     keshliRpc(env, actor, null, 't2_agent_shaxsiy_v1', { p_actor_id: actor }),

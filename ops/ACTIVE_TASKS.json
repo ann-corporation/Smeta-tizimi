@@ -89,18 +89,44 @@
       "note": "L0 LANE-1 PR-4. Existing registry, menu permission filter, verified actor/company/object F2 context. Server transport unchanged; merge at L0. Existing shared t2-agent-ish.ts adapter change adds optional current-act context; exclusive lock remains with T2-AI-ISHCHILAR-001. | Released via claude/release-20261202 (2026-12-02)."
     },
     {
-      "id": "JARVIS-M3-WAREHOUSE-20261119", "title": "Jarvis warehouse preview and existing confirmation workflow",
-      "owner": "antigravity", "machine": "Anvar", "branch": "codex/jarvis-m3-warehouse", "base_sha": "4a0c0d4d",
-      "status": "ready_for_review", "depends_on": [], "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md"], "production_write_allowed": false,
+      "id": "JARVIS-M3-WAREHOUSE-20261119",
+      "title": "Jarvis warehouse preview and existing confirmation workflow",
+      "owner": "antigravity",
+      "machine": "Anvar",
+      "branch": "codex/jarvis-m3-warehouse",
+      "base_sha": "4a0c0d4d",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
       "owns": [
-        "android-native/shared/src/main/resources/site-i18n/ru.json", "android-native/shared/src/main/resources/site-i18n/en.json",
-        "frontend/src/lib/jarvis/warehouse-command.ts", "frontend/src/lib/jarvis/WarehouseCard.tsx", "frontend/src/lib/jarvis/WarehouseCard.test.tsx",
-        "frontend/functions/_shared/jarvis/warehouse-command.ts", "frontend/functions/_shared/jarvis/warehouse-command.test.ts",
-        "frontend/functions/_shared/jarvis/warehouse-core.test.ts", "frontend/functions/_shared/jarvis/warehouse-routing.test.ts", "frontend/functions/_shared/jarvis/warehouse-telegram.ts", "frontend/functions/_shared/jarvis/warehouse-telegram.test.ts",
-        "frontend/functions/_shared/jarvis/chat.ts", "frontend/functions/api/agent-ish.ts",
-        "frontend/src/umumiy/ui/AiChat.tsx", "frontend/functions/_shared/telegram-jarvis.ts",
-        "frontend/src/i18n/lugat/qism/telegram-jarvis.json", "frontend/functions/_shared/telegram-ombor.ts", "frontend/functions/_shared/telegram-ombor-savol.test.ts", "frontend/src/components/ombor/OmborKiritish.tsx",
-        "frontend/src/lib/jarvis/write-tools.ts", "frontend/src/lib/jarvis/write-tools.test.ts", "frontend/functions/_shared/jarvis/read-tools.test.ts", "frontend/src/lib/yordamchi/vosita/f2-mcp-liniya.ts", "frontend/src/i18n/lugat/qism/jarvis-f2-errors.json"
+        "android-native/shared/src/main/resources/site-i18n/ru.json",
+        "android-native/shared/src/main/resources/site-i18n/en.json",
+        "frontend/src/lib/jarvis/warehouse-command.ts",
+        "frontend/src/lib/jarvis/WarehouseCard.tsx",
+        "frontend/src/lib/jarvis/WarehouseCard.test.tsx",
+        "frontend/functions/_shared/jarvis/warehouse-command.ts",
+        "frontend/functions/_shared/jarvis/warehouse-command.test.ts",
+        "frontend/functions/_shared/jarvis/warehouse-core.test.ts",
+        "frontend/functions/_shared/jarvis/warehouse-routing.test.ts",
+        "frontend/functions/_shared/jarvis/warehouse-telegram.ts",
+        "frontend/functions/_shared/jarvis/warehouse-telegram.test.ts",
+        "frontend/functions/_shared/jarvis/chat.ts",
+        "frontend/functions/api/agent-ish.ts",
+        "frontend/src/umumiy/ui/AiChat.tsx",
+        "frontend/functions/_shared/telegram-jarvis.ts",
+        "frontend/src/i18n/lugat/qism/telegram-jarvis.json",
+        "frontend/functions/_shared/telegram-ombor.ts",
+        "frontend/functions/_shared/telegram-ombor-savol.test.ts",
+        "frontend/src/components/ombor/OmborKiritish.tsx",
+        "frontend/src/lib/jarvis/write-tools.ts",
+        "frontend/src/lib/jarvis/write-tools.test.ts",
+        "frontend/functions/_shared/jarvis/read-tools.test.ts",
+        "frontend/src/lib/yordamchi/vosita/f2-mcp-liniya.ts",
+        "frontend/src/i18n/lugat/qism/jarvis-f2-errors.json"
       ],
       "note": "L0 expanded LANE-1 PR-3 plus explicit 19.11 F2 review followups. Existing warehouse endpoint/cards only. No SQL or model confirmation. Shared API and webhook adapter changes retain their existing locks. Review and merge at L0."
     },
@@ -4162,6 +4188,31 @@
         "mcp/smeta-mcp-remote/test/kengaytma.test.ts"
       ],
       "note": "Phase 1 AI pillar & MCP v0.4.0 upgrade on claude/release-20261202: full company + superadmin isolation + dry_run/tasdiq + live smoke."
+    },
+    {
+      "id": "ANTIGRAVITY-JARVIS-SUPERADMIN-COPILOT-20261203",
+      "title": "Jarvis Stage 2: Superadmin global chat (kompaniya_id = null) + A3 UI/RPC support",
+      "owner": "antigravity",
+      "machine": "Anvar",
+      "branch": "antigravity/jarvis-superadmin-copilot",
+      "base_sha": "13e90935",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/functions/_shared/agent-kontekst-kesh.ts",
+        "frontend/functions/_shared/jarvis/learning.ts",
+        "frontend/functions/_shared/jarvis/model.ts",
+        "frontend/functions/_shared/jarvis/navigation.ts",
+        "frontend/functions/_shared/jarvis/chat.ts",
+        "frontend/src/umumiy/ui/AiChat.tsx",
+        "frontend/src/i18n/lugat/qism/ai-mutaxassis-korinish.json"
+      ],
+      "note": "Stage 2 Jarvis Global Copilot for verified superadmin when kompaniya_id is null; non-superadmin fails closed (422/403)."
     }
   ]
 }

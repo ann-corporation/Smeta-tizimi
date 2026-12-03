@@ -758,7 +758,8 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
         return;
       }
     }
-    if (!kompaniyaId) {   // kompaniya/lavozim yo'q: tokensiz «Tizim yordamchisi» (lug'at + sahifa katalogi), kompaniya ma'lumotisiz
+    const superadminGlobal = kompaniyaId == null && yordamchi?.kim?.platformSuperadmin === true;
+    if (!kompaniyaId && !superadminGlobal) {   // kompaniya/lavozim yo'q: tokensiz «Tizim yordamchisi» (lug'at + sahifa katalogi), kompaniya ma'lumotisiz
       setXabarlar((p) => [...p, { id, rol: 'user', matn: s }]);
       const y = await tizimYordamSavol(s, sahifa);
       if (gen.current !== boshlangich) return;
@@ -770,7 +771,9 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     const kichik = jarvisKichikGap(s);
     if (kichik) {
       const javob = kichik === 'rahmat' ? t('Arzimaydi! Yana savol bo‘lsa — yozing.')
-        : kasb ? `${t('Salom! Men —')} **${kasb.nom}**. ${kasb.vazifa}` : t('Salom! Men Jarvis — sizga qanday yordam bera olaman?');
+        : kasb ? `${t('Salom! Men —')} **${kasb.nom}**. ${kasb.vazifa}`
+        : superadminGlobal ? `${t('Salom! Men —')} **${t('Platforma boshqaruvchisi')}**.`
+        : t('Salom! Men Jarvis — sizga qanday yordam bera olaman?');
       setXabarlar((p) => [...p, { id, rol: 'user', matn: s }, { id: id + 'a', rol: 'ai', matn: javob }]);
       return;
     }
@@ -779,7 +782,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     busy.current = true;
     const ctrl = new AbortController(); abort.current = ctrl;
     // The role label may still be loading; the server always decides whether the model may receive this draft.
-    const studio = (!kasb || kasb.kategoriyalar.includes('smeta_pul')) ? studioKontekstOl(kompaniyaId, sahifa) : null;
+    const studio = kompaniyaId != null && (!kasb || kasb.kategoriyalar.includes('smeta_pul')) ? studioKontekstOl(kompaniyaId, sahifa) : null;
     // Price question → the platform price index (R2) is searched here and sent as context (owner 2026-10-15).
     const katalog = narxSavolimi(s) ? await vaqtBilan(katalogKonteksti(s).catch(() => [] as KatalogKontekst[]), 4000, [] as KatalogKontekst[]) : [];
     if (ctrl.signal.aborted || gen.current !== boshlangich) {
@@ -804,7 +807,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       .filter((q, i, a) => a.findIndex((z) => z.yol === q.yol) === i);
     setXabarlar((p) => p.map((x) => (x.id === id + 'a' ? {
       ...x, jonli: false, yakun, xato: !yakun.ok, qadamlar: yakun.qadamlar ?? x.qadamlar, sahifalar: sahMerge.length ? sahMerge : undefined,
-      taklif: yakun.ok && yakun.f2_preview ? f2PreviewCard(kompaniyaId, yakun.f2_preview) : undefined,
+      taklif: kompaniyaId != null && yakun.ok && yakun.f2_preview ? f2PreviewCard(kompaniyaId, yakun.f2_preview) : undefined,
       matn: yakun.ok ? (yakun.javob ?? '') : t(XATO_MATNI[yakun.code ?? ''] ?? yakun.error ?? 'AI javob bera olmadi'),
     } : x)));
   };
@@ -890,15 +893,27 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4" aria-live="polite">
         {studioScope && kasb?.kategoriyalar.includes('smeta_pul') && <p className="rounded-lg border border-border p-2 text-xs text-text-dim">{t('Jarvis joriy qoralamani o‘qiydi; u hali tasdiqlangan hujjat emas.')}</p>}
         {xabarlar.length === 0 && !kompaniyaId && (
-          <div className="rounded-xl border border-border bg-surface-2 p-3 text-sm">
-            <div className="flex items-center gap-2 font-semibold text-text"><Bot size={16} className="text-accent" /> {t('Tizim yordamchisi')}</div>
-            <p className="mt-1 text-xs text-text-dim">{t('Kompaniya tanlanmagan: men tizim haqida (atamalar, sahifalar, hisob mantig‘i) javob beraman. Kompaniyani tanlasangiz — lavozimingizga mos AI ishchi sizning ma‘lumotlaringiz bo‘yicha ishlaydi.')}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {['F2 nima?', 'Nakopitelniy qayerda?', 'Narxsiz qator jamiga qanday kiradi?', ...UMUMIY_SAVOLLAR].map((x) => (
-                <button key={x} type="button" disabled={outboxLoading} onClick={() => void yubor(t(x))} className="rounded-full border border-accent/40 px-2.5 py-1 text-xs text-accent hover:bg-accent/10">{t(x)}</button>
-              ))}
+          yordamchi?.kim?.platformSuperadmin ? (
+            <div className="rounded-xl border border-border bg-surface-2 p-3 text-sm" data-testid="jarvis-superadmin-global">
+              <div className="flex items-center gap-2 font-semibold text-text"><Bot size={16} className="text-accent" /> {t('Platforma boshqaruvchisi')}</div>
+              <p className="mt-1 text-xs text-text-dim">{t('Global superadmin rejimi: platforma holati, kompaniyalar statistikasi, AI sarfi va takliflar bo‘yicha ishlaydi.')}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {['Platforma holati qanday?', 'Kutilayotgan takliflarni ko‘rsat', 'AI sarfi va limitlar qanday?', ...UMUMIY_SAVOLLAR].map((x) => (
+                  <button key={x} type="button" disabled={outboxLoading} onClick={() => void yubor(t(x))} className="rounded-full border border-accent/40 px-2.5 py-1 text-xs text-accent hover:bg-accent/10">{t(x)}</button>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="rounded-xl border border-border bg-surface-2 p-3 text-sm">
+              <div className="flex items-center gap-2 font-semibold text-text"><Bot size={16} className="text-accent" /> {t('Tizim yordamchisi')}</div>
+              <p className="mt-1 text-xs text-text-dim">{t('Kompaniya tanlanmagan: men tizim haqida (atamalar, sahifalar, hisob mantig‘i) javob beraman. Kompaniyani tanlasangiz — lavozimingizga mos AI ishchi sizning ma‘lumotlaringiz bo‘yicha ishlaydi.')}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {['F2 nima?', 'Nakopitelniy qayerda?', 'Narxsiz qator jamiga qanday kiradi?', ...UMUMIY_SAVOLLAR].map((x) => (
+                  <button key={x} type="button" disabled={outboxLoading} onClick={() => void yubor(t(x))} className="rounded-full border border-accent/40 px-2.5 py-1 text-xs text-accent hover:bg-accent/10">{t(x)}</button>
+                ))}
+              </div>
+            </div>
+          )
         )}
         {xabarlar.length === 0 && kasb && (
           <div className="rounded-xl border border-border bg-surface-2 p-3 text-sm">
