@@ -43,7 +43,7 @@ describe('NarxDinamikaPanel', () => {
     const royxat = await screen.findByTestId('narx-nomalum-royxat');
     expect(within(royxat).getAllByTestId('narx-nomalum-qator')).toHaveLength(1);
     const h = within(royxat).getByTestId('narx-kiritish') as HTMLAnchorElement;
-    expect(h.getAttribute('href')).toBe('/admin/logistika?obyekt=5');
+    expect(h.getAttribute('href')).toBe('/admin/logistika');
     const jadval = screen.getByTestId('narx-resurs-jadval');
     expect(within(jadval).queryByText(/Sintetik material C/)).toBeNull();
     expect(within(jadval).getAllByTestId('narx-resurs-qator')).toHaveLength(2);

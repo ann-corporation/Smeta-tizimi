@@ -8,10 +8,14 @@ import { t } from '../../i18n/til';
 import { NOMALUM, foizMatni, hajmMatni, pulMatni } from '../format-yagona';
 import type { NarxKeshHolati, NarxManba, NarxIshonch, NarxQamrov } from './tiplar';
 
-/** «narx kiritish» havolasi: ta'minot/sklad (prixod) sahifasi. Narx kiritish F2 bosqichida prixodga qo'shiladi; yo'l bitta joyda. */
+/**
+ * «narx kiritish» havolasi: ombor kirimi (prixod) formasi — OmborKiritish (F2 shu yerga narx maydonini qo'shadi).
+ * Haqiqiy yo'l: /admin/logistika (reestr 'logistika', Ta'minot va sklad) -> TestSklad ('omborchi' tabi, sukut) -> OmborIshJoyi -> OmborKiritish.
+ * Sahifa URL orqali tab/obyekt qabul QILMAYDI (tab holati lokal; sukut tab «Zayavkalar»), shuning uchun parametrsiz.
+ */
 export const NARX_KIRITISH_YOLI = '/admin/logistika';
-export function narxKiritishHavolasi(obyektId: number | null | undefined): string {
-  return obyektId != null && obyektId > 0 ? `${NARX_KIRITISH_YOLI}?obyekt=${obyektId}` : NARX_KIRITISH_YOLI;
+export function narxKiritishHavolasi(_obyektId?: number | null): string {
+  return NARX_KIRITISH_YOLI;
 }
 
 const son = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);

@@ -36,8 +36,8 @@ describe('narx dinamikasi ko‘rinish qoidalari', () => {
     expect(qamrovChizigi(null)).toBeNull();
   });
 
-  it('«narx kiritish» havolasi obyekt kontekstini saqlaydi', () => {
-    expect(narxKiritishHavolasi(7)).toBe('/admin/logistika?obyekt=7');
+  it('«narx kiritish» havolasi ombor kirimi sahifasiga (URL parametrsiz) olib boradi', () => {
+    expect(narxKiritishHavolasi(7)).toBe('/admin/logistika');
     expect(narxKiritishHavolasi(null)).toBe('/admin/logistika');
   });
 
