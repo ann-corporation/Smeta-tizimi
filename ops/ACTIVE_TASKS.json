@@ -4293,6 +4293,38 @@
       ],
       "production_write_allowed": false,
       "note": "overlaps stale locks whose branches are merged (JARVIS-DOMAIN-READ-REGISTRY-20261119, JARVIS-MCP-DIRECT-20261121, ANTIGRAVITY-JARVIS-SUPERADMIN-COPILOT-20261203, T2-AI-ISHCHILAR-001 ai.ts). Model chaqiruvi/prompt/stream o'zgarmaydi; ai.ts tegilmadi (hisob aiHisobli agent-hisob.ts da)."
+    },
+    {
+      "id": "JARVIS-MULOQOT-20261203",
+      "title": "Jarvis muloqot: jurnal waitUntil, tabiiy uslub/harorat, statik prompt prefiksi, shu akt/obyekt konteksti",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/jarvis-muloqot",
+      "base_sha": "jarvis-tezlik-rpc (#793)",
+      "status": "in_progress",
+      "owns": [
+        "frontend/functions/_shared/jarvis/chat.ts",
+        "frontend/functions/_shared/jarvis/muloqot.ts",
+        "frontend/functions/_shared/jarvis/chat.muloqot.test.ts",
+        "frontend/functions/_shared/jarvis/jarvis-eval.test.ts",
+        "frontend/functions/_shared/agent-kasb.ts",
+        "frontend/functions/_shared/agent-kasb.test.ts",
+        "frontend/functions/api/agent-ish.test.ts",
+        "frontend/src/lib/jarvis/entity-ctx.ts",
+        "frontend/src/lib/jarvis/intent.ts",
+        "frontend/src/lib/jarvis/intent.test.ts",
+        "frontend/src/api/t2-agent-ish.ts",
+        "frontend/src/umumiy/ui/AiChat.tsx",
+        "ops/ACTIVE_TASKS.json"
+      ],
+      "depends_on": [
+        "JARVIS-TEZLIK-RPC-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "#793 ustiga stack. LLM chaqirilmaydi; streaming, asbob sikli, model registry, ai.ts tegilmadi."
     }
   ]
 }
