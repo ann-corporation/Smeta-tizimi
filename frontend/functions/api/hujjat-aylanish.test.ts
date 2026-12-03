@@ -69,6 +69,8 @@ describe('oqishYuki', () => {
     expect(oqishYuki('xatlar', new URLSearchParams("kompaniya_id=3&yonalish=x&holat=a;drop"))).toEqual({ p_kompaniya_id: 3, p_yonalish: null, p_holat: null, p_limit: 100 });
     expect(oqishYuki('zanjir', new URLSearchParams('kompaniya_id=3'))).toBe('zanjir_id kerak');
     expect(oqishYuki('bildirishnomalar', new URLSearchParams('oqilmagan=1'))).toEqual({ p_faqat_oqilmagan: true, p_limit: 50, p_keyin_id: null });
+    expect(oqishYuki('bildirishnomalar', new URLSearchParams('obyekt_id=12&keyin_id=31&limit=20'))).toEqual({ p_faqat_oqilmagan: false, p_limit: 20, p_keyin_id: 31, p_obyekt_id: 12 });
+    expect(oqishYuki('bildirishnomalar', new URLSearchParams('obyekt_id=abc'))).not.toHaveProperty('p_obyekt_id');
     expect(oqishYuki('boshqa', new URLSearchParams('kompaniya_id=3'))).toBe('Bo‘lim ochiq emas');
   });
 });

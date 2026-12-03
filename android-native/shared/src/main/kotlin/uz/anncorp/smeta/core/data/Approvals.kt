@@ -114,7 +114,8 @@ private fun payloadCode(body: JsonElement?): String? = body.obj()?.get("code").s
 
 /** [zanjirId] = the approval chain the notification points at (parametrlar.zanjir_id), so a tap can open it. */
 data class NotificationItem(val id: Long, val mavzu: String, val yaratildi: String?, val oqildi: Boolean, val zanjirId: Long? = null, val xatId: Long? = null, val obyektId: Long? = null)
-data class NotificationList(val items: List<NotificationItem>, val unread: Int)
+/** [serverPaged] = the server sent `bor_yana` (obyekt_id column, p_obyekt_id filter, keyset cursor [nextId] exist); false = old server, the device filters/pages by itself. */
+data class NotificationList(val items: List<NotificationItem>, val unread: Int, val serverPaged: Boolean = false, val hasMore: Boolean? = null, val nextId: Long? = null)
 
 fun parseNotifications(body: JsonElement?): NotificationList? {
     val p = payload(body) ?: return null
@@ -125,10 +126,11 @@ fun parseNotifications(body: JsonElement?): NotificationList? {
             o["id"].num()?.toLong() ?: return@mapNotNull null, o["mavzu"].str().orEmpty(), o["yaratildi"].str(), o["oqildi"].str() != null,
             o["parametrlar"].obj()?.get("zanjir_id").num()?.toLong()?.takeIf { it > 0 },
             o["parametrlar"].obj()?.get("xat_id").num()?.toLong()?.takeIf { it > 0 },
-            o["parametrlar"].obj()?.get("obyekt_id").num()?.toLong()?.takeIf { it > 0 },
+            (o["obyekt_id"].num() ?: o["parametrlar"].obj()?.get("obyekt_id").num())?.toLong()?.takeIf { it > 0 },
         )
     }
-    return NotificationList(items, p["oqilmagan"].num()?.toInt() ?: items.count { !it.oqildi })
+    val more = p["bor_yana"].str()?.let { it == "true" }
+    return NotificationList(items, p["oqilmagan"].num()?.toInt() ?: items.count { !it.oqildi }, serverPaged = more != null, hasMore = more, nextId = p["keyingi_id"].num()?.toLong()?.takeIf { it > 0 })
 }
 
 /** Known topics (frontend/src/lib/bildirishnoma-matn.ts); unknown topics are shown by their raw topic string. */
@@ -147,9 +149,9 @@ fun notifKind(mavzu: String): NotifKind = when (mavzu) {
     else -> NotifKind.OTHER
 }
 
-/** Notifications read path. The server pages by id: [beforeId] = the smallest id already shown (RPC `p_keyin_id`); `oqilmagan=1` = unread only. Limit is capped at 200 by the RPC. */
-fun notificationsPath(limit: Int, onlyUnread: Boolean = false, beforeId: Long? = null): String =
-    "/api/hujjat-aylanish?bolim=bildirishnomalar&limit=${limit.coerceIn(1, 200)}" + (if (onlyUnread) "&oqilmagan=1" else "") + (beforeId?.takeIf { it > 0 }?.let { "&keyin_id=$it" } ?: "")
+/** Notifications read path. The server pages by id: [beforeId] = the cursor (RPC `p_keyin_id`; the previous page's `keyingi_id`, or the smallest id shown on an old server); `oqilmagan=1` = unread only; [obyektId] = server-side object filter (ignored by an old server, so the device still filters). Limit is capped at 50 by the new RPC (200 by the old one). */
+fun notificationsPath(limit: Int, onlyUnread: Boolean = false, beforeId: Long? = null, obyektId: Long? = null): String =
+    "/api/hujjat-aylanish?bolim=bildirishnomalar&limit=${limit.coerceIn(1, 200)}" + (if (onlyUnread) "&oqilmagan=1" else "") + (beforeId?.takeIf { it > 0 }?.let { "&keyin_id=$it" } ?: "") + (obyektId?.takeIf { it > 0 }?.let { "&obyekt_id=$it" } ?: "")
 
 fun markReadPayload(ids: List<Long>): JsonObject = buildJsonObject {
     put("amal", "bildirishnoma_oqildi")
@@ -241,8 +243,8 @@ class TodayRepository(private val api: BffApi) {
     }
 
     /** Notifications centre: up to [limit] newest notifications (server max is the RPC's own cap), optionally only unread. Null = failed. */
-    suspend fun notifications(limit: Int = 100, onlyUnread: Boolean = false, beforeId: Long? = null): NotificationList? {
-        val r = api.bff(notificationsPath(limit, onlyUnread, beforeId))
+    suspend fun notifications(limit: Int = 100, onlyUnread: Boolean = false, beforeId: Long? = null, obyektId: Long? = null): NotificationList? {
+        val r = api.bff(notificationsPath(limit, onlyUnread, beforeId, obyektId))
         return if (r.ok) parseNotifications(r.body) else null
     }
 

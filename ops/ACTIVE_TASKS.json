@@ -4412,6 +4412,32 @@
       ],
       "production_write_allowed": false,
       "note": "Server filtri yo‘q (mavzu/obyekt_id) — qurilmada filtrlanadi; frontend/functions tegilmadi."
+    },
+    {
+      "id": "BILDIRISHNOMA-OBYEKT-SERVER-20261204",
+      "title": "t2_bildirishnomalar_v1: obyekt_id + p_obyekt_id filtri + keyset (bor_yana/keyingi_id); Android feature-detect",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/bildirishnoma-obyekt-server",
+      "base_sha": "b9511775b",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270204000800_t2_bildirishnomalar_obyekt_v1.sql",
+        "supabase/migrations/20270204000800_t2_bildirishnomalar_obyekt_v1.rollback.sql",
+        "supabase/migrations/20270204000800_t2_bildirishnomalar_obyekt_v1.acceptance.sql",
+        "supabase/tests/bildirishnoma-obyekt-pglite.mjs",
+        ".github/workflows/bildirishnoma-sql.yml",
+        "frontend/functions/api/hujjat-aylanish.ts",
+        "frontend/functions/api/hujjat-aylanish.test.ts"
+      ],
+      "depends_on": [
+        "ANDROID-BILDIRISH-B9-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya prodga qollanmagan. Android fayllari #827 egaligida (stack): Approvals.kt, NotificationsScreen.kt va testlar."
     }
   ]
 }

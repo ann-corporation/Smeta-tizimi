@@ -127,6 +127,8 @@ class SettingsContractTest {
         assertEquals(listOf(5L, 3L, 2L), filterNotifications(items, setOf(NotifGroup.LETTERS), NotifFilter()).map { it.id })
         assertEquals(listOf(NotifGroup.APPROVALS, NotifGroup.LETTERS, NotifGroup.OTHER), notifGroupsPresent(items))
         assertEquals(listOf(1L, 2L), notifObjectsPresent(items))
+        // feature-detect: the device filter still applies on top of a server-filtered page (old servers ignore obyekt_id)
+        assertEquals(listOf(5L, 3L), filterNotifications(items.filter { it.obyektId == 1L }, emptySet(), NotifFilter(obyektId = 1)).map { it.id })
     }
 
     @Test fun cropMathStaysInsideTheImageAndFollowsThePan() {
