@@ -24,6 +24,9 @@ export function pgTurlariniOrnat(): void {
   pg.types.setTypeParser(1082, (v: string) => v);
 }
 
+/** Bir obyekt uchun MCP snapshot oralig'i (bazadagi snapshot.ol dedupe bilan bir xil — 10 daqiqa). */
+export const SNAPSHOT_KESH_MS = 10 * 60 * 1000;
+
 export class Muhit {
   private _hovuz: Hovuz | null = null;
   aktorId: number | null;
@@ -32,6 +35,8 @@ export class Muhit {
    * foydalanuvchining kompaniyalari; ro'yxat beruvchi toollar (obyektlar) shu bilan filtrlanadi.
    */
   kompaniyaDoira: number[] | null = null;
+  /** Sessiya ichida obyekt → oxirgi MCP snapshot (10 daqiqada bir martadan ko'p olinmaydi). */
+  private readonly snapshotKesh = new Map<number, { id: number; vaqt: number }>();
   constructor(readonly sozlama: Sozlama, private readonly hovuzYasa: (s: Sozlama) => Hovuz = (s) => { pgTurlariniOrnat(); return pgHovuz(s); }) {
     this.aktorId = sozlama.aktorId;
   }
@@ -54,12 +59,18 @@ export class Muhit {
   async yozish<T>(p: YozishParam, fn: (m: Mijoz, ogoh: string[]) => Promise<T>): Promise<YozishNatija<T>> {
     const ogoh: string[] = [];
     const dryRun = p.dryRun === true;
-    return tranzaksiya(this.hovuz(), { rollback: dryRun, kontekst: { aktorId: this.aktorId }, timeoutMs: this.sozlama.timeoutMs, dbRol: this.sozlama.dbRol }, async (m) => {
+    let yangiSnapshot: { obyektId: number; id: number } | null = null;
+    const natija = await tranzaksiya(this.hovuz(), { rollback: dryRun, kontekst: { aktorId: this.aktorId }, timeoutMs: this.sozlama.timeoutMs, dbRol: this.sozlama.dbRol }, async (m) => {
       const obyektId = typeof p.obyektId === 'function' ? await p.obyektId(m) : p.obyektId ?? null;
       let snapshotId: number | null = null;
-      if (obyektId != null && !dryRun && p.snapshot !== false) {
+      const kesh = obyektId != null ? this.snapshotKesh.get(obyektId) : undefined;
+      if (obyektId != null && !dryRun && p.snapshot !== false && kesh && Date.now() - kesh.vaqt < SNAPSHOT_KESH_MS) {
+        // Sessiyada shu obyektga 10 daqiqa ichida snapshot olingan — qaytish nuqtasi o'sha (prodni bo'g'maslik uchun).
+        snapshotId = kesh.id;
+      } else if (obyektId != null && !dryRun && p.snapshot !== false) {
         const s = await snapshotOl(m, obyektId, 'mcp_oldi', `${p.tool}${p.izoh ? ': ' + p.izoh : ''}`.slice(0, 500), this.aktorId ? `mcp:actor:${this.aktorId}` : 'mcp');
         snapshotId = s.id;
+        if (s.id != null) yangiSnapshot = { obyektId, id: s.id };
         if (s.ogohlantirish) ogoh.push(s.ogohlantirish);
       } else if (obyektId == null && !dryRun && p.snapshot !== false) {
         ogoh.push('obyekt aniqlanmadi — snapshot olinmadi (obyekt_id bering).');
@@ -73,6 +84,10 @@ export class Muhit {
         obyekt_id: obyektId, snapshot_id: snapshotId, audit_baza: auditBaza, ogohlantirishlar: ogoh, natija,
       };
     });
+    // Faqat COMMIT bo'lgach keshlanadi (ROLLBACK bo'lgan snapshot id qaytish nuqtasi bo'la olmaydi).
+    const ys = yangiSnapshot as { obyektId: number; id: number } | null; // closure ichida o'rnatiladi
+    if (ys) this.snapshotKesh.set(ys.obyektId, { id: ys.id, vaqt: Date.now() });
+    return natija;
   }
 }
 
