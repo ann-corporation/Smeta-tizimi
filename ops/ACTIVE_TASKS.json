@@ -4314,8 +4314,7 @@
         "frontend/src/lib/jarvis/intent.ts",
         "frontend/src/lib/jarvis/intent.test.ts",
         "frontend/src/api/t2-agent-ish.ts",
-        "frontend/src/umumiy/ui/AiChat.tsx",
-        "ops/ACTIVE_TASKS.json"
+        "frontend/src/umumiy/ui/AiChat.tsx"
       ],
       "depends_on": [
         "JARVIS-TEZLIK-RPC-20261203"
@@ -4324,7 +4323,7 @@
         "AGENTS.md"
       ],
       "production_write_allowed": false,
-      "note": "#793 ustiga stack. LLM chaqirilmaydi; streaming, asbob sikli, model registry, ai.ts tegilmadi."
+      "note": "#793 ustiga stack. LLM chaqirilmaydi; streaming, asbob sikli, model registry, ai.ts tegilmadi. Qulf konfliktlari: chat.ts — #793 (stack, u merge bo'lgach yopiladi); t2-agent-ish.ts/AiChat.tsx — eskirgan qulflar (tarmoqlari merge bo'lgan)."
     }
   ]
 }
