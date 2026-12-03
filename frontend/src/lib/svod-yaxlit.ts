@@ -100,21 +100,22 @@ export function bolimJamilari(
   faktHajm: (id: number) => number | null, svod: SvodYaxlit | null | undefined,
   /** Qator fakt summasi (QQS siz) — berilsa hajm × narx o'rniga shu (masalan F2 narxidagi fakt, `faktSummaF2Narxda`). null — noma'lum. */
   faktSumma?: (id: number, narx: number) => number | null,
-): Map<number, { qqssiz: number; svodSumma: number | null; smeta: number; fakt: number; faktNomalum: number }> {
-  const out = new Map<number, { qqssiz: number; svodSumma: number | null; smeta: number; fakt: number; faktNomalum: number }>();
+): Map<number, { qqssiz: number; svodSumma: number | null; smeta: number; fakt: number; faktNomalum: number; smetaNomalum: number }> {
+  const out = new Map<number, { qqssiz: number; svodSumma: number | null; smeta: number; fakt: number; faktNomalum: number; smetaNomalum: number }>();
   for (const b of svod?.bolimlar ?? []) {
     const ids = yaxlitQatorIdlari(qatorlar, { ...svod!, bolimlar: [b] });
-    let smeta = 0, fakt = 0, faktNomalum = 0;
+    let smeta = 0, fakt = 0, faktNomalum = 0, smetaNomalum = 0;
     const bolasi = new Set(qatorlar.filter((q) => q.ota_id != null).map((q) => q.ota_id as number));
     for (const q of qatorlar) {
       if (!ids.has(q.id) || bolasi.has(q.id) || q.narx == null) continue;
-      smeta += (q.hajm ?? 0) * q.narx;
+      // Hajm noma'lum (null) — smeta summasi noma'lum: 0 deb yig'ilmaydi, soni smetaNomalum da (narx ma'lum, hajm yo'q).
+      if (q.hajm == null) smetaNomalum++; else smeta += q.hajm * q.narx;
       // Fakt noma'lum — 0 emas: faqat ma'lum qatorlar yig'iladi, noma'lumlar soni qaytariladi (diqqat uchun).
       const fh = faktHajm(q.id);
       const fs = fh == null ? null : faktSumma ? faktSumma(q.id, q.narx) : fh * q.narx;
       if (fs == null) faktNomalum++; else fakt += fs;
     }
-    out.set(Number(b.qator_id), { qqssiz: Number(b.qqssiz), svodSumma: b.svod_summa == null ? null : Number(b.svod_summa), smeta: r2(smeta), fakt: r2(fakt), faktNomalum });
+    out.set(Number(b.qator_id), { qqssiz: Number(b.qqssiz), svodSumma: b.svod_summa == null ? null : Number(b.svod_summa), smeta: r2(smeta), fakt: r2(fakt), faktNomalum, smetaNomalum });
   }
   return out;
 }

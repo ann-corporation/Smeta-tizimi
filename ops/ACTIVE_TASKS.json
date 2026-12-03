@@ -4365,6 +4365,32 @@
       ],
       "production_write_allowed": false,
       "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+    },
+    {
+      "id": "NULL-AUDIT-20261203",
+      "title": "Pul yollarida null audit: noma'lum 0 bo'lib yashirilmasin",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/pul-null-audit",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "docs/audit/PUL_NULL_AUDIT_2026-12.md",
+        "frontend/src/lib/qarzdorlik/eksport.ts",
+        "frontend/src/lib/qarzdorlik/eksport.null.test.ts",
+        "frontend/src/lib/svod-yaxlit.ts",
+        "frontend/src/lib/svod-yaxlit.null.test.ts",
+        "frontend/src/lib/smeta-versiya/faollashtirish-farq.ts",
+        "frontend/src/lib/smeta-versiya/faollashtirish-farq.null.test.ts",
+        "frontend/src/lib/sotuv/panel-korinish.ts",
+        "frontend/src/lib/sotuv/korinish.test.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Audit + 4 low-risk null fixes; no SQL."
     }
   ]
 }
