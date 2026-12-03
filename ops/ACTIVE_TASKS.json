@@ -4414,6 +4414,36 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya qollanmagan, cron yoq, prod DB ga tegilmagan. Mavjud arxiv platformasi kengaytirildi (yangi arxivlovchi emas)."
+    },
+    {
+      "id": "BAZA-TOZALASH-20261204",
+      "title": "Baza tozalash: sovutish ochligi tuzatildi, tasdiqlangan-issiq snapshot bloklarini qayta sovutish, dry-run SQL, reja",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/baza-tozalash-reja",
+      "base_sha": "ce1f774a3",
+      "status": "ready_for_review",
+      "owns": [
+        "docs/ops/BAZA_TOZALASH_REJA_2026-12.md",
+        "ops/sql/baza_tozalash_dry_run.sql",
+        "supabase/migrations/20270204000400_baza_tozalash_v1.sql",
+        "supabase/migrations/20270204000400_baza_tozalash_v1.rollback.sql",
+        "supabase/migrations/20270204000400_baza_tozalash_v1.acceptance.sql",
+        "supabase/tests/baza-tozalash-pglite.mjs",
+        ".github/workflows/baza-tozalash-sql.yml",
+        ".github/workflows/arxiv-tungi.yml",
+        "frontend/functions/api/arxiv-tick.ts",
+        "frontend/functions/api/arxiv-tick.test.ts"
+      ],
+      "depends_on": [
+        "R2-ARXIV-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/ops/R2_ARXIV_REJA.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Stacked on claude/r2-arxiv. Migratsiya qollanmagan, cron yoq, prod DB ga tegilmagan."
     }
   ]
 }
