@@ -66,7 +66,7 @@ it.each([false, true])('recovers an R2 table and adds the catalogue recipe after
   const command = vi.fn(() => true);
   let id = 0;
   render(<SmetaAiChat doc={emptyDoc('d')} katalog={catalog} kompaniyaId={7} command={command} newId={() => 'id' + ++id} />);
-  fireEvent.change(screen.getByLabelText('Smetachiga xabar'), { target: { value: '2 m3 podbetonka' } });
+  fireEvent.change(screen.getByLabelText('Smetachiga xabar'), { target: { value: 'podbetonka quyamiz' } });
   fireEvent.click(screen.getByRole('button', { name: 'Yuborish' }));
   await screen.findByText(/ShNQ: 4\.02\.06-04, 06-01-001, PDF 7/);
   expect(shnqQueries).toEqual(rephrase ? ['монолитная заливка', 'бетонная подготовка'] : ['монолитная заливка']);
@@ -168,4 +168,22 @@ it('a follow-up prose-only reply does not erase previously grounded works', asyn
   await screen.findByText('Takliflar saqlangan');
   expect(screen.getByDisplayValue('48*0,6*0,1')).toBeTruthy();
   expect(screen.getByRole('button', { name: /Tayyorlarini smetaga qo‘shish \(1\)/ })).toBeTruthy();
+});
+
+it('one clear work with its quantity skips the model reply and is added without another click', async () => {
+  const right = { ...work, code: 'E6-1-1-3', name: 'ПОДГОТОВКА БЕТОННАЯ', tableCode: 'E6-1-1' };
+  const catalog = {
+    ...katalog, allWorks: () => [right],
+    detail: () => ({ work: right, workCodeAmbiguous: false, recipeCount: 1, recipes: [
+      { id: 'recipe', resourceStatus: 'EXACT', norm: '0.25', candidates: [{ code: 'R-001', name: 'Synthetic resource' }], candidateCount: 1, prices: [], priceCount: 0 },
+    ] }),
+  } as unknown as AiKatalog;
+  const command = vi.fn((_c: StudioCommand) => true);
+  let id = 0;
+  render(<SmetaAiChat doc={emptyDoc('d')} katalog={catalog} kompaniyaId={7} command={command} newId={() => 'id' + ++id} />);
+  fireEvent.change(screen.getByLabelText('Smetachiga xabar'), { target: { value: 'Podbetonka quyish 8 m³' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Yuborish' }));
+  await waitFor(() => expect(command).toHaveBeenCalledWith(expect.objectContaining({ type: 'BATCH' })));
+  expect(calls.some(c => c.amal === 'suhbat')).toBe(false);
+  await screen.findByText(/1 ta ish smetaga qo‘shildi/);
 });

@@ -80,7 +80,7 @@ export async function shnqNomzodlar(catalog: AiKatalog, company: number, work: A
         if (candidates.has(row.id)) continue;
         const collection = row.collection?.replace(/^Е/, 'E').replace(/^E0+(?=\d)/, 'E');
         if (collection && MAXSUS_TOPLAM.has(collection) && !allowedSpecial.has(collection)) continue;
-        if (!row.name || birlikMos(catalog, row, work.birlik) !== true || aytilmaganShart(row.name, work.tavsif) ||
+        if (!row.name || birlikMos(catalog, row, work.birlik) !== true || aytilmaganShart(row.name, `${work.tavsif} ${work.qidiruv.join(' ')}`) ||
             masofaOraligi(row.name, work.tavsif) === false) continue;
         const candidate = {
           id: row.id, kod: row.code, nom: row.name, birlik: catalog.unit(row.unitCode)?.text ?? row.unitCode,

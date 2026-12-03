@@ -1,0 +1,5 @@
+{
+  "Tushundim: «{i}», {h} {b} — modelsiz, katalogdan o‘zim tanlayman": { "ru": "Понял: «{i}», {h} {b} — без модели, выбираю норму из каталога сам", "en": "Understood: “{i}”, {h} {b} — no model needed, picking the norm from the catalogue myself" },
+  "«{i}» → {k} {n}, {h} {b}.": { "ru": "«{i}» → {k} {n}, {h} {b}.", "en": "“{i}” → {k} {n}, {h} {b}." },
+  "«{i}» uchun bir nechta norma mos keladi — quyidagi variantlardan birini tanlang.": { "ru": "Для «{i}» подходит несколько норм — выберите один из вариантов ниже.", "en": "Several norms fit “{i}” — choose one of the options below." }
+}

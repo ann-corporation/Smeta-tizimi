@@ -4271,6 +4271,35 @@
       ],
       "production_write_allowed": false,
       "note": "Owner requests existing MCP connection, not another server. Same readNormativ and canonical bucket, publishedOnly, verified actor/company. Shared reader changes are types only; no normative text, migrations, config or production writes. L0 merges and releases; Combined submission in PR #740; binding shared by both routes."
+    },
+    {
+      "id": "STUDIO-ANIQ-ISH-20261203",
+      "title": "Smeta Studio decides one exact norm for a clear work sentence (fast intent, table decision, quantity-safe matching) with an intent eval",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/studio-aniq-ish",
+      "base_sha": "29fba335",
+      "status": "in_progress",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "frontend/src/lib/smeta-ai/tez-niyat.ts",
+        "frontend/src/lib/smeta-ai/tez-niyat.test.ts",
+        "frontend/src/lib/smeta-ai/niyat-eval.ts",
+        "frontend/src/lib/smeta-ai/niyat-eval.local.test.ts",
+        "frontend/src/lib/smeta-ai/niyat-katalog.local.test.ts",
+        "frontend/src/lib/smeta-ai/worker.ts",
+        "frontend/src/lib/smeta-ai/norm-moslash.ts",
+        "frontend/src/lib/smeta-ai/shnq-moslash.ts",
+        "frontend/src/admin/sahifalar/SmetaAiChat.tsx",
+        "frontend/src/admin/sahifalar/SmetaAiChat.test.tsx",
+        "frontend/src/i18n/lugat/qism/smeta-studio-tez-niyat.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Owner 2026-12-03 brief (via parent session). Overlaps stale codex locks SMETA-STUDIO-WORKSPACE-V2-20261022 and T2-SMETACHI-RELIABILITY-20261009: no unmerged branch touches these files; codex work merged 2026-12-02."
     }
   ]
 }

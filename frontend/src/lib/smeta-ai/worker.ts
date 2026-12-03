@@ -33,7 +33,7 @@ export type AiKatalog = NormDetailSource & {
 };
 
 export type MoslashKatalog = Pick<AiKatalog, 'allWorks' | 'collectionTitle' | 'tableLabel' | 'unit' | 'sourceBasis'>;
-export type IshMoslashSorovi = Pick<IshNiyati, 'qidiruv' | 'birlik' | 'toplam'> & { tavsif?: string; id?: string; bolim?: string };
+export type IshMoslashSorovi = Pick<IshNiyati, 'qidiruv' | 'birlik' | 'toplam'> & { tavsif?: string; id?: string; bolim?: string; hajmIfoda?: string | null };
 export type QoshniIsh = Pick<AiIsh, 'id' | 'bolim'> & { tanlangan: Pick<TanlanganIsh, 'kod'> | null };
 const workMeasure = (k: Pick<AiKatalog, 'unit' | 'sourceBasis'>, code: string | null) => k.unit(code)?.text ?? (k.sourceBasis ? code : null);
 
@@ -75,11 +75,15 @@ function exactWorkIndex(k: MoslashKatalog): Map<string, NormWork[]> {
  * кирпичом»). A candidate with such a condition is offered only when the description mentions it.
  */
 const AYTILMAGAN_SHART: Array<[RegExp, RegExp]> = [
-  [/ОБЛИЦОВК|ЛИЦЕВ/i, /облиц|лицев|lits|fasad|qoplama/i],
+  // Tiling / cladding IS the work when the user says kafel, plitka, keramogranit… (intent eval 2026-12-03: «20 m² kafel» lost every tiling norm).
+  [/ОБЛИЦОВК|ЛИЦЕВ/i, /облиц|лицев|lits|fasad|qoplama|kafel|кафел|plit|плит|keramogranit|керамогранит|marmar|mramor|мрамор|granit|гранит|gipsokarton|гипсокартон|panel|панел/i],
   [/СЕЙСМИЧ/i, /сейсм|seysm/i],
+  [/ОБЛЕГЧЕНН/i, /облегч|yengillash/i],
+  // A machine brand in the norm name («бульдозерами Б-10М», «KOMATSU», «Салар 50») only when the user named that machine.
+  [/КОМАТСУ|OMATSU|САЛАР|ЧЕТРА|ATLAS|VOLVO|HITACHI|LIEBHER|HYUNDAI|CATERPILLAR|JCB|WIRTGEN|Б-10М|СУПЕР-\d/i, /komatsu|коматсу|salar|салар|chetra|четра|atlas|volvo|hitachi|liebher|hyundai|caterpillar|jcb|wirtgen|b-?10|б-?10|super|супер/i],
   [/МЕРЗЛ/i, /мерзл|muzla/i],
   [/С\s+КРЕПЛЕНИ/i, /крепл|krepl|mahkamla/i],
-  [/ТЕПЛОИЗОЛЯЦ|УТЕПЛ/i, /тепло|утепл|issiqlik|izolyats/i],
+  [/ТЕПЛОИЗОЛЯЦ|УТЕПЛ/i, /тепло|утепл|utepl|issiqlik|izolyats|paxta|пахта|vata|вата|penoplast|пенопласт/i],
   [/ВОЗДУШН\S*\s+ПРОСЛОЙК|КОЛОДЦЕВ/i, /прослой|колодц|bo['‘’]?shliq/i],
   // Production run 2026-10-16 (Amfiteatr): hand excavation got the conveyor norm E1-2-64, soil haulage the embankment norm E1-2-19.
   [/ТРАНСПОРТЕР|КОНВЕЙЕР/i, /транспортер|конвейер|transporter|konveyer/i],
@@ -88,14 +92,30 @@ const AYTILMAGAN_SHART: Array<[RegExp, RegExp]> = [
   [/ДЕЙСТВУЮЩ\S*\s+ЖЕЛЕЗН/i, /железн|temir\s*yo/i],
   [/ОТСЫПК\S*\s+НАСЫП/i, /насып|отсып|nasip|ko['‘’]?tarma/i],
 ];
+const matnliIboralar = (q: readonly string[]) => q.filter(x => !KOD.test(x.trim())).join(' ');
 export function aytilmaganShart(nom: string, tavsif: string): boolean {
-  return AYTILMAGAN_SHART.some(([n, t]) => n.test(nom) && !t.test(tavsif));
+  // «без облицовки», «без креплений» deny the condition: only what the norm adds counts.
+  const bor = nom.replace(/(?:^|[\s(,.;:])БЕЗ\s+[^\s,.;:()]+/giu, ' ');
+  return AYTILMAGAN_SHART.some(([n, t]) => n.test(bor) && !t.test(tavsif));
 }
 /** Collections for special structures; a building work never lands there unless the estimator asked for it. */
 export const MAXSUS_TOPLAM = new Set(['E29', 'E30', 'E31', 'E35', 'E37', 'E42']);
 /** Numbers that distinguish norms (bucket 0,5 м3, soil group 2, 380 мм) taken from the user's own description. */
-export function tavsifSonlari(tavsif: string | null | undefined): string[] {
-  return [...new Set((tavsif ?? '').match(/\d+(?:[.,]\d+)?/g) ?? [])].map(s => s.replace('.', ',')).slice(0, 6);
+export function tavsifSonlari(tavsif: string | null | undefined, hajmIfoda?: string | null): string[] {
+  return [...new Set(parametrMatni(tavsif, hajmIfoda).match(/\d+(?:[.,]\d+)?/g) ?? [])].map(s => s.replace('.', ',')).slice(0, 6);
+}
+/** Number + unit of an amount of work (area, volume, mass, count), not of a norm parameter. Thickness / diameter / depth stay. */
+const MIQDOR = /(\d+(?:[.,]\d+)?)\s*(?:(?:kv|кв)\.?\s*(?:m|м|metr|метр)\w*|(?:m|м)\s*[²³23](?![\p{L}\d])|(?:kub|куб)\w*|(?:tonna|тонн)\w*|(?:t|т)(?![\p{L}\d])|ta(?![\p{L}\d])|dona\w*|шт\w*|(?:ga|га)(?![\p{L}\d]))/giu;
+/**
+ * The description without the quantity of work: «20 m² kafel» must not pull «подливка толщиной 20 мм», «32 m²» — «32-проводных»
+ * (intent eval 2026-12-03: 9 of 35 everyday requests went to a wrong table only because the amount was read as a parameter).
+ * Numbers of the quantity formula are dropped too («quvur 30 metr» with hajmIfoda «30»).
+ */
+export function parametrMatni(tavsif: string | null | undefined, hajmIfoda?: string | null): string {
+  let s = (tavsif ?? '').replace(MIQDOR, ' ');
+  const formula = new Set((hajmIfoda ?? '').match(/\d+(?:[.,]\d+)?/g)?.map(x => x.replace('.', ',')) ?? []);
+  if (formula.size) s = s.replace(/\d+(?:[.,]\d+)?/g, x => (formula.has(x.replace('.', ',')) ? ' ' : x));
+  return s.replace(/\s{2,}/g, ' ').trim();
 }
 const son = (s: string) => Number(s.replace(',', '.'));
 /**
@@ -106,6 +126,27 @@ const son = (s: string) => Number(s.replace(',', '.'));
 function masofaQiymati(izoh: string): number | null {
   const d = /(\d+(?:[.,]\d+)?)\s*(?:км|km)(?![a-zа-я])/i.exec(izoh);
   return d ? son(d[1]) : null;
+}
+
+/**
+ * Volume bands of excavation norms («в котлованах объемом до 500 м3», «от 1000 до 3000 м3»): false when the quantity of the work is
+ * outside the band, null when the norm has no band or the quantity is unknown (intent eval: a 120 м3 pit got the 1000–3000 м3 table).
+ */
+export function hajmgaMos(nom: string, hajm: number | null): boolean | null {
+  if (hajm == null || !Number.isFinite(hajm)) return null;
+  const m = /ОБЪЕ\s?МОМ\s+(ДО|БОЛЕЕ|СВЫШЕ|ОТ)\s+(\d[\d ]*(?:[.,]\d+)?)\s*(?:М3\s*)?(?:ДО\s+(\d[\d ]*(?:[.,]\d+)?))?/iu.exec(nom.replace(/[–—-]/g, ' '));
+  if (!m) return null;
+  const n = (x: string) => Number(x.replace(/\s/g, '').replace(',', '.'));
+  const kalit = m[1].toUpperCase(), a = n(m[2]), b = m[3] ? n(m[3]) : null;
+  if (kalit === 'ДО') return hajm <= a;
+  if (b != null) return hajm > a && hajm <= b;
+  return hajm > a;
+}
+/** The quantity of the work in its physical unit: the formula when given, else «120 m³» / «15 kub» in the description. */
+export function ishHajmi(tavsif: string | null | undefined, hajmIfoda?: string | null): number | null {
+  if (hajmIfoda) { try { const v = Number(ifodaHisobla(hajmIfoda).qiymat.replace(',', '.')); return Number.isFinite(v) ? v : null; } catch { return null; } }
+  const m = /(\d+(?:[.,]\d+)?)\s*(?:(?:m|м)\s*[³3](?![\p{L}\d])|(?:kub|куб)\p{L}*)/iu.exec(tavsif ?? '');
+  return m ? Number(m[1].replace(',', '.')) : null;
 }
 
 function masofagaMos(nom: string, x: number | null): boolean | null {
@@ -119,12 +160,12 @@ function masofagaMos(nom: string, x: number | null): boolean | null {
 export function masofaOraligi(nom: string, izoh: string): boolean | null {
   return masofagaMos(nom, masofaQiymati(izoh));
 }
-function bm25Nomzodlar(k: AiKatalog, x: IshIndeksi, ish: Pick<IshNiyati, 'qidiruv' | 'birlik' | 'toplam'> & { tavsif?: string }, limit: number): TanlovNomzodi[] {
+function bm25Nomzodlar(k: AiKatalog, x: IshIndeksi, ish: Pick<IshNiyati, 'qidiruv' | 'birlik' | 'toplam'> & { tavsif?: string; hajmIfoda?: string | null }, limit: number): TanlovNomzodi[] {
   const hint = new Set(ish.toplam ?? []);
   const direct = ish.qidiruv.filter(q => KOD.test(q.trim())).flatMap(q => k.search(q.trim(), 0).rows.slice(0, 3));
   const matnli = ish.qidiruv.filter(q => !KOD.test(q.trim()));
   // The model's phrase plus the description's numbers: "…экскаваторами" + "0,5 2" reaches "КОВШОМ 0,5 … ГРУППА ГРУНТОВ 2".
-  const sonlar = tavsifSonlari(ish.tavsif);
+  const sonlar = tavsifSonlari(ish.tavsif, ish.hajmIfoda);
   // Two rankings merged by turns — the plain phrases (the base norm) and phrase + numbers (the exact variant) — so the numbers
   // never crowd out the base norm ("380" alone pulled only facing-brick walls).
   const asosiy = x.idx.qidir(matnli, 150), sonli = sonlar.length && matnli[0] ? x.idx.qidir([`${matnli[0]} ${sonlar.join(' ')}`], 150) : [];
@@ -248,12 +289,15 @@ export function avtoTanlov(k: MoslashKatalog, ish: IshMoslashSorovi, boshqalar: 
   const matnli = ish.qidiruv.filter(q => !KOD.test(q.trim()));
   if (codeQueries.size && !matnli.length) return { nomzodlar: [], avto: null, holat: 'TOPILMADI', kodTekshirish: true, ms: Math.round((performance.now() - t0) * 100) / 100 };
   const nm = moslashOl(k)!;
-  const sonlar = tavsifSonlari(ish.tavsif);
+  const sonlar = tavsifSonlari(ish.tavsif, ish.hajmIfoda);
   const hint = new Set((ish.toplam ?? []).map(c => c.replace(/^Е/, 'E')));
+  // A condition counts as stated when the user OR the model's normative phrase names it («Облицовка стен плиткой» for «kafel»).
+  const shartMatni = `${izoh} ${matnliIboralar(ish.qidiruv)}`;
+  const hajm = ish.birlik === 'м3' ? ishHajmi(ish.tavsif, ish.hajmIfoda) : null;
   const allowed = (work: NormWork, collection: string) => (!MAXSUS_TOPLAM.has(collection) || hint.has(collection))
-    && masofagaMos(work.name ?? '', masofa) !== false && !aytilmaganShart(work.name ?? '', izoh);
+    && masofagaMos(work.name ?? '', masofa) !== false && hajmgaMos(work.name ?? '', hajm) !== false && !aytilmaganShart(work.name ?? '', shartMatni);
   const nom = matnli[0] ?? ish.tavsif ?? '';
-  const kont0 = nm.kontekst({ nom, birlik: ish.birlik, xotira, tajriba, bolim: ish.bolim ? [ish.bolim] : [], tavsif: ish.tavsif ?? null, sonlarMatn: ish.tavsif ?? null,
+  const kont0 = nm.kontekst({ nom, birlik: ish.birlik, xotira, tajriba, bolim: ish.bolim ? [ish.bolim] : [], tavsif: parametrMatni(ish.tavsif, ish.hajmIfoda) || null, sonlarMatn: parametrMatni(ish.tavsif, ish.hajmIfoda) || null,
     qoshni: ish.id ? qoshniToplamlar({ id: ish.id, bolim: ish.bolim ?? '' }, boshqalar) : [],
     qoshimcha: [...matnli.slice(1), ...(sonlar.length && matnli[0] ? [`${matnli[0]} ${sonlar.join(' ')}`] : [])] }, allowed);
   // Second retrieval inside the collections this section already uses (chosen neighbours + the heading).
@@ -265,9 +309,38 @@ export function avtoTanlov(k: MoslashKatalog, ish: IshMoslashSorovi, boshqalar: 
   const ms = Math.round((performance.now() - t0) * 100) / 100;
   if (codeQueries.size) return { nomzodlar: shortlist, avto: null, holat: shortlist.length ? 'TEKSHIRISH' : 'TOPILMADI', kodTekshirish: true, ms };
   const top = r.tanlangan;
+  if (!top) {
+    // Owner 2026-12-03: «o'zi aniq bir ishni belgilamasdan faqat variant beradi». When every real alternative is a row of the SAME
+    // normative table, the work itself is settled: the system takes the leading row and says which variant it took (the user
+    // switches the row in one click). Different tables competing stay for the model / the user.
+    const jadval = jadvalUstun(r.nomzodlar);
+    if (jadval) return { nomzodlar: shortlist, holat: 'AVTO', ms, avto: { workId: jadval.id, kod: jadval.kod, nom: jadval.nom, birlik: jadval.birlik,
+      sabab: `ish turi aniq (${jadval.jadval ?? jadvalKalit(jadval.kod)} jadvali, ishonch ${Math.round(jadval.ishonch * 100)}%); variant: ${jadval.nom.slice(0, 120)} — boshqa variant kerak bo‘lsa ro‘yxatdan almashtiring` } };
+  }
   return { nomzodlar: shortlist, holat: r.holat, ms,
     avto: top ? { workId: top.id, kod: top.kod, nom: top.nom, birlik: top.birlik, sabab: `tizim tanlovi (ishonch ${Math.round(top.ishonch * 100)}%; ${top.sabab.join(', ') || 'nom bo‘yicha eng yaqin'}) — tekshiring` } : null };
 }
+
+/** "15-01-090-3" → "15-01-090": the normative table (the kind of work); the last part is the variant row. */
+export function jadvalKalit(kod: string): string {
+  const p = kod.replace(/^[EЕЦУCС]/i, '').split('-');
+  return p.length >= 4 ? p.slice(0, 3).join('-') : p.slice(0, Math.max(2, p.length - 1)).join('-');
+}
+/** Minimum confidence of the leading row before its table counts as decided (intent eval 2026-12-03 — see niyat-eval). */
+export const JADVAL_USTUN_CHEGARA = 0.3;
+/** The leading candidate when all real alternatives shown are rows of its own table and its unit fits; otherwise null. */
+export function jadvalUstun<T extends { kod: string; ishonch: number }>(nomzodlar: readonly T[]): T | null {
+  const top = nomzodlar[0];
+  if (!top || top.ishonch < JADVAL_USTUN_CHEGARA) return null;
+  const j = jadvalKalit(top.kod);
+  const raqib = nomzodlar.filter(n => jadvalKalit(n.kod) !== j);
+  if (!raqib.length) return top;
+  // Another table is shown, but far behind: the leading table still decides (armatura 65% vs 12%, gipsokarton 52% vs 8%).
+  return top.ishonch >= JADVAL_USTUN_KUCHLI && raqib.every(n => n.ishonch <= top.ishonch * JADVAL_RAQIB_ULUSH) ? top : null;
+}
+/** A leading row this confident decides its table even with a weak competing table (≤ JADVAL_RAQIB_ULUSH of its confidence). */
+export const JADVAL_USTUN_KUCHLI = 0.45;
+export const JADVAL_RAQIB_ULUSH = 0.3;
 
 /**
  * ≤ 3 candidates for the user (the chosen one first), each with its confidence; empty when nothing fits ("mos topilmadi").
