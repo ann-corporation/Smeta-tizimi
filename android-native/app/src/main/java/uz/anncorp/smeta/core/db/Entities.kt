@@ -105,13 +105,6 @@ data class DraftEntity(
     val goesBelowZero: Boolean get() = hajm < 0.0 && faktHajm + hajm < -1e-9
 }
 
-object OutboxState {
-    const val PENDING = "PENDING"
-    const val FAILED = "FAILED"
-    const val PAUSED = "PAUSED"
-    const val DONE = "DONE"
-}
-
 /** The queued write. [id] IS the server operation_id, so inserting the same id twice is a no-op and a replay is harmless. */
 @Entity(tableName = "outbox")
 data class OutboxEntity(

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -111,6 +112,12 @@ fun MainScreen(sv: Services, me: SessionUser) {
     var scopeOpen by remember { mutableStateOf(false) }
     var scope by remember { mutableStateOf(WorkScope()) }
     var unread by remember { mutableStateOf(0) }
+    var navbatOpen by remember { mutableStateOf(false) }
+    // Offline write queue: resume after (re)login, replay on reconnect, show the count of undelivered writes.
+    LaunchedEffect(sv) { sv.offline.resumeAfterLogin(); sv.offline.start(this) }
+    val navbatRows by sv.offline.rows.collectAsState()
+    val navbatBlocked by sv.offline.unavailable.collectAsState()
+    val navbatN = navbatRows.unsentCount()
     val jarvis = remember(me.id, place?.companyId) { JarvisState() }
     // The language setting retranslates the shared menu titles (Android strings; unknown titles stay Uzbek).
     val lang = DesktopPrefs.lang
@@ -192,6 +199,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
                 )
                 if (mod.needsObject) QSelect(obj, shown, { it.nom }, { applyScope(scope.copy(obyektId = it.id)) }, placeholder = "Obyekt tanlang", minWidth = if (Q.layout.wide) 240 else 120, modifier = Modifier.weight(1f, fill = false))
                 Box(Modifier.weight(1f))
+                if (navbatN > 0 || navbatBlocked != null) QButton(if (Q.layout.wide) NavbatTx.badge(navbatN) else "$navbatN", { navbatOpen = true }, kind = if (navbatRows.any { it.state == uz.anncorp.smeta.core.db.OutboxState.FAILED } || navbatBlocked != null) QButtonKind.Danger else QButtonKind.Secondary, icon = QIcons.RefreshCw)
                 QButton(if (Q.layout.wide) "Yangilash (F5)" else "", { tick++ }, icon = QIcons.RefreshCw)
                 QButton(if (Q.layout.wide) "Jarvis (Ctrl+K)" else "", { jarvisOpen = !jarvisOpen; if (jarvisOpen) focusTick++ }, kind = if (jarvisOpen) QButtonKind.Primary else QButtonKind.Secondary, icon = QIcons.Sparkles)
             }
@@ -200,6 +208,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
             Column(Modifier.width(420.dp).fillMaxHeight().background(Q.colors.surface)) { jarvisPanel() }
         }) else null,
     ) {
+        if (navbatOpen) OfflineNavbatDialog(sv.offline) { navbatOpen = false }
         if (scopeOpen) QDialog(I18n.s("ier_context", "Kontekst"), { scopeOpen = false }, dismissText = I18n.s("ier_d_close", "Yopish")) { ScopeBody(leaves, hier, scope, ::applyScope) }
         Column(Modifier.fillMaxSize()) {
             objects?.Banner()

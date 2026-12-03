@@ -12,6 +12,8 @@ import uz.anncorp.smeta.core.data.EncryptedCache
 import uz.anncorp.smeta.core.data.Loaded
 import uz.anncorp.smeta.core.data.JarvisRepository
 import uz.anncorp.smeta.core.data.JarvisOutbox
+import uz.anncorp.smeta.core.data.FileOutboxStore
+import uz.anncorp.smeta.core.data.OfflineWriteQueue
 import uz.anncorp.smeta.core.data.SessionRepository
 import uz.anncorp.smeta.core.data.TokenStore
 import java.util.concurrent.TimeUnit
@@ -37,6 +39,12 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
     val jarvisOutbox = JarvisOutbox(java.io.File(AppPaths.root, "jarvis-outbox"), cipher, json) {
         if (demo) "00000000-0000-4000-8000-000000000000" else tokens.load()?.deviceId
     }
+    /** Offline write queue (fakt writes): encrypted at rest with the same DPAPI cipher, one file per device credential; replayed with the original operation_id. */
+    val offline = OfflineWriteQueue(
+        FileOutboxStore(java.io.File(AppPaths.root, "outbox"), cipher, json) { if (demo) null else tokens.load()?.deviceId },
+        { row -> api.bff("/api/sb-yoz", "POST", json.parseToJsonElement(row.payloadJson)) },
+        json,
+    )
     val auth = AuthRepository(
         base, tokens, json, BuildInfo.VERSION,
         deviceName = { System.getenv("COMPUTERNAME") ?: "Windows" },
