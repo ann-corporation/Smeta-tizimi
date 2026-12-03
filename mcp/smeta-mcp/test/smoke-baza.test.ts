@@ -1,5 +1,5 @@
 /**
- * Haqiqiy-baza smoke test (SMETA_DB_URL kerak; env bo'lmasa `describe.skipIf` bilan tashlanadi).
+ * Haqiqiy-baza smoke test (QURAI_LIVE_DB=1 va SMETA_DB_URL kerak; aks holda `describe.skipIf` bilan tashlanadi va vitest.config sukut bo'yicha chiqaradi).
  *
  * Kafolatlar (prod jadvallarida count/max(id) solishtirilmaydi):
  *  - Har o'qish tooli (va yozuvchi toollarning o'qish amali) haqiqiy `BEGIN TRANSACTION READ ONLY` ichida ishlaydi;
@@ -16,6 +16,9 @@ import { TOOLLAR } from '../src/server';
 import { toolChaqir } from '../src/tool';
 
 const DB_URL = process.env.SMETA_DB_URL?.trim();
+// Jonli baza faqat aniq ruxsat bilan: QURAI_LIVE_DB=1 (SMETA_DB_URL muhitda turgani yetarli emas — 2026-12-03 agent oddiy
+// `vitest run` bilan IO tanqis prod pool'ga ulanib ketgan). vitest.config.mjs ham bu faylni sukut bo'yicha chiqarib tashlaydi.
+const JONLI = process.env.QURAI_LIVE_DB === '1' && !!DB_URL;
 
 const SQL_XATO_RE = /\b(42703|42P01|25P02)\b|column .* does not exist|relation .* does not exist|current transaction is aborted/i;
 
@@ -82,7 +85,7 @@ function tekshiruvchiHovuz(asosiy: Hovuz, holat: TxHolat): Hovuz {
   };
 }
 
-describe.skipIf(!DB_URL)('Haqiqiy-baza READ ONLY smoke test', () => {
+describe.skipIf(!JONLI)('Haqiqiy-baza READ ONLY smoke test', () => {
   let mu: Muhit;
   let fix: Fixture;
   const txHolat: TxHolat = { roTasdiqSoni: 0, rollbackSoni: 0, commitSoni: 0 };
