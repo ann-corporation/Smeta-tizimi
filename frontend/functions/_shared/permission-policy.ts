@@ -71,7 +71,9 @@ export const SCOPED_APIS = new Set(['object-financials','contract-scope','sb','s
   'muhr-isit',
   /* Transport turi (t·km / foiz / narx ichida): audit — smeta.read; yoy (hisob aktidan taqsimlash) va belgila — smeta.write.
      Handler aktorni faqat sessiyadan oladi, begona obyekt 404; RPC lar a'zolik/ruxsatni bazada takror tekshiradi (transport.test.ts). */
-  'transport']);
+  'transport',
+  /* Narx dinamikasi (F5): keshdan o'qish/yangilash/rahbar yig'indisi. Darvoza smeta.read; handler narx.dinamika.read (= smeta+f2+narx.read; rahbar — financial.read ham) ni tekshiradi. */
+  'narx-dinamika']);
 
 export function requestPermission(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams): string | null {
   if (!SCOPED_APIS.has(api) || api === 'sessiya') return null;
@@ -100,6 +102,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'system-control') return (b.kompaniya_id || q.get('kompaniya_id')) ? (method === 'GET' ? 'control.company.read' : 'control.company.write') : (method === 'GET' ? 'control.global.read' : 'control.global.write');
   if (api === 'smeta-studio') return b.amal === 'saqla' ? 'smeta.write' : 'smeta.read';
   if (api === 'smeta-yukla') return 'smeta.write';
+  if (api === 'narx-dinamika') return b.amal === 'rahbar' ? 'financial.read' : 'smeta.read';
   if (api === 'transport') return b.amal === 'yoy' || b.amal === 'belgila' ? 'smeta.write' : 'smeta.read';
   if (api === 'f2-moslash') return 'f2.import';
   if (api === 'smeta-narx-agent') return 'narx.read';

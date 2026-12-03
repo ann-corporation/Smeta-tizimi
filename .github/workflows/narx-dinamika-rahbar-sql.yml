@@ -1,0 +1,24 @@
+name: Narx dinamikasi rahbar SQL acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/narx-dinamika-rahbar-sql.yml'
+      - 'supabase/migrations/*t2_narx_dinamika_rahbar*'
+      - 'supabase/tests/narx-dinamika-rahbar-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  narx-dinamika-rahbar-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL acceptance only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/narx-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/narx-db/node_modules/@electric-sql/pglite" node supabase/tests/narx-dinamika-rahbar-pglite.mjs

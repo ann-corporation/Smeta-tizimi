@@ -4345,6 +4345,43 @@
       ],
       "production_write_allowed": false,
       "note": "Migration FILE only; no cron in this PR (owner decision); applying is owner decision (DB 491/500 MB). Stacked on #806. Additive edits to F1-owned files (stack base #806): narx-dinamika/tiplar.ts (types appended) and reestr/domen.ts (t2_obyekt_narx prefix) — not in owns to avoid lock conflict with F1."
+    },
+    {
+      "id": "NARX-DINAMIKA-F5-20261203",
+      "title": "Narx dinamikasi F5: obyekt «Narx dinamikasi» tabi, rahbar plitkasi «Narx xavfi», Excel eksport, /api/narx-dinamika shlyuzi",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/narx-dinamika-f5",
+      "base_sha": "ecf60dc3",
+      "status": "ready_for_review",
+      "depends_on": [
+        "NARX-DINAMIKA-F4-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md",
+        "docs/architecture/NARX_DINAMIKASI.md"
+      ],
+      "owns": [
+        "frontend/functions/api/narx-dinamika.ts",
+        "frontend/functions/api/narx-dinamika.test.ts",
+        "frontend/functions/_shared/narx-dinamika-ruxsat.ts",
+        "frontend/src/api/narx-dinamika-api.ts",
+        "frontend/src/admin/sahifalar/NarxDinamikaPanel.tsx",
+        "frontend/src/admin/sahifalar/NarxDinamikaPanel.test.tsx",
+        "frontend/src/admin/sahifalar/NarxXavfiPlitka.tsx",
+        "frontend/src/admin/sahifalar/NarxXavfiPlitka.test.tsx",
+        "frontend/src/lib/narx-dinamika/korinish.ts",
+        "frontend/src/lib/narx-dinamika/korinish.test.ts",
+        "frontend/src/lib/narx-dinamika/eksport.ts",
+        "frontend/src/lib/narx-dinamika/fixture.ts",
+        "frontend/src/i18n/lugat/qism/narx-dinamika.json",
+        "supabase/migrations/20270201000500_t2_narx_dinamika_rahbar_v1*.sql",
+        "supabase/tests/narx-dinamika-rahbar-pglite.mjs",
+        ".github/workflows/narx-dinamika-rahbar-sql.yml"
+      ],
+      "production_write_allowed": false,
+      "note": "Migration FILE only (rahbar yig'indisi RPC); applying is owner decision (DB 491/500 MB). No prod access used. Stacked on #811. Additive edits to shared files (not locked here): functions/_shared/permission-policy.ts (SCOPED_APIS + requestPermission), admin/sahifalar/HolatNative.tsx (yangi tab), admin/sahifalar/DirektorPult.tsx(+test) (plitka), android-native site-i18n ru/en (generated)."
     }
   ]
 }
