@@ -182,7 +182,7 @@ export function Buxgalteriya() {
               {tab === 'hisobot' && <Hisobot kid={kid} davr={davr} versiya={versiya} />}
               {tab === 'tannarx' && <Tannarx kid={kid} onOzgardi={ozgardi} tasdiqlaydi={tasdiqlaydi} />}
               {tab === 'saldo' && <Saldo kid={kid} onOzgardi={ozgardi} tasdiqlaydi={tasdiqlaydi} />}
-              {tab === 'nds' && <Nds kid={kid} davr={davr} versiya={versiya} />}
+              {tab === 'nds' && <Nds kid={kid} davr={davr} versiya={versiya} yozadi={yozadi} onOzgardi={ozgardi} />}
               {tab === 'jurnal' && <Jurnal kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} hisob={jurnalHisob} onHisob={setJurnalHisob} onOzgardi={ozgardi} yozadi={yozadi} />}
               {(tab === 'reja' || tab === 'qoida' || tab === 'davr') && <Sozlama kid={kid} holat={holat} onOzgardi={ozgardi} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} bolim={tab} versiya={versiya} />}
             </div>

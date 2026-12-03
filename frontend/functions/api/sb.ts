@@ -289,6 +289,7 @@ export const onRequestPost: PagesFunction<{
         bux_osv_v1: 'kompaniya_actor',
         bux_kontragent_v1: 'kompaniya_actor',
         bux_nds_v1: 'kompaniya_actor',
+        bux_qqs_holat_v1: 'kompaniya_actor',
         bux_tolov_v1: 'kompaniya_actor',
   bux_kartochka_v1: 'kompaniya_actor',
   bux_pul_korinish_v1: 'kompaniya_actor',

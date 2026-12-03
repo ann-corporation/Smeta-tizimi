@@ -4407,6 +4407,37 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "BUXGALTERIYA-S7-QQS-ESF-20261204",
+      "title": "Buxgalteriya S7: QQS va ESF holatlari (kiruvchi QQS xavf/to'lov qoidasi, deklaratsiya tekshiruvi)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/bux-s7-qqs-esf",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270204001400_t2_bux_qqs_esf_v1.sql",
+        "supabase/migrations/20270204001400_t2_bux_qqs_esf_v1.rollback.sql",
+        "supabase/migrations/20270204001400_t2_bux_qqs_esf_v1.acceptance.sql",
+        "supabase/tests/bux-qqs-esf-pglite.mjs",
+        ".github/workflows/bux-qqs-esf-sql.yml",
+        "frontend/src/admin/buxgalteriya/EsfHolat.tsx",
+        "frontend/src/admin/buxgalteriya/Nds.tsx",
+        "frontend/src/lib/buxgalteriya/qqs.ts",
+        "frontend/src/lib/buxgalteriya/qqs.test.ts",
+        "frontend/src/i18n/lugat/qism/buxgalteriya-s7.json"
+      ],
+      "depends_on": [
+        "BUXGALTERIYA-ADR-20261204"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
+      ],
+      "production_write_allowed": false,
+      "note": "S7. Faqat ichki holat; Didox/Soliq integratsiyasi YO'Q (didox-webhook 501 qoladi). Umumiy ro'yxat fayllariga bir qatorlik qo'shimchalar: sb.ts, sb-yoz.ts, write-command-policy.ts, ilovalar.ts, amal-hali-yoq.ts, api/t2-bux-hisob.ts, sahifalar/Buxgalteriya.tsx; generatsiya: android-native site-i18n ru/en.json."
     }
   ]
 }

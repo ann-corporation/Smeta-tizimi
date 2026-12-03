@@ -1,0 +1,26 @@
+name: Bux QQS ESF SQL acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/bux-qqs-esf-sql.yml'
+      - 'supabase/migrations/20270204001400_t2_bux_qqs_esf_v1*'
+      - 'supabase/migrations/20261126500000_t2_buxgalteriya_asos_v1.sql'
+      - 'supabase/migrations/20261126500100_t2_buxgalteriya_rpc_v1.sql'
+      - 'supabase/tests/bux-qqs-esf-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  bux-qqs-esf-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL acceptance only (no real DB, no secrets)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/bux-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/bux-db/node_modules/@electric-sql/pglite" node supabase/tests/bux-qqs-esf-pglite.mjs
