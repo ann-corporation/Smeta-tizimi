@@ -27,6 +27,7 @@ import { telemetriyaYoz } from '../ai-telemetriya';
 import { jarvisSignalBatch, type JarvisSignalSink } from './learning';
 import { jarvisLanguage, jarvisText } from './reply-language';
 import { callJarvisModel, type JarvisModelEnv } from './model';
+import { jarvisPreflightBoshla } from './model-preflight';
 import type { JarvisMcpClient, McpService } from './mcp-client';
 import { SMETA_MCP_PERMISSIONS } from '../../../src/lib/jarvis/mcp-contract';
 import type { NormativEnv } from '../normativ-read';
@@ -192,6 +193,17 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
   }
   const sahifaYoli = matn(so.sahifa, 160);
   const optionalContext = AbortSignal.timeout(1200);
+  /* 2026-12-03 (tezlik): modelga kerak bo'ladigan, lekin bir-biriga bog'liq bo'lmagan ketma-ket kutishlar o'qishlar bilan PARALLEL boshlanadi:
+     limit tekshiruvi (sarf_tekshir), MCP discovery, sahifa konteksti. Natijalar eski joyida kutiladi — limit rad etsa model baribir CHAQIRILMAYDI. */
+  let preflightRpc = jarvisPreflightBoshla(env, actor, kid);
+  const mcpAllowed = kid != null && so.studio == null && kasb.kategoriyalar.includes('smeta_pul') && kasb.kategoriyalar.includes('f2_fakt_pul') &&
+    SMETA_MCP_PERMISSIONS.every(permission => jarvisHasPermission(men, kid, permission));
+  const mcpCompanyRead = mcpAllowed && kid != null && jarvisHasPermission(men, kid, 'company.read');
+  const mcp = mcpAllowed ? env.jarvisMcp : undefined;
+  const discoveryP = Promise.resolve(mcp?.open({ companyRead: mcpCompanyRead })).catch(() => null);
+  const pageContextP = objectScope && so.studio == null
+    ? verifiedPageContext((name, body) => rpcData(env, name, body, AbortSignal.timeout(3500)), objectScope, men ?? null, so.akt_id, so.sahifa).catch(() => null)
+    : Promise.resolve(null);
   const sz = kid != null ? qidiruvSozlari(savol) : { obyekt: [], resurs: [] };
   let ishlatilgan: string[] = [];
   let taqiqlangan: string[] = [];
@@ -303,11 +315,7 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
   const allowedTools = !reads || so.studio != null ? [] : jarvisToolNames.filter(reads.visible);
   const writeTools = kid != null && mode === 'interactive' && so.studio == null && preview
     ? jarvisWriteTools.filter(tool => tool.ruxsat.every(p => jarvisHasPermission(men, kid, p))) : [];
-  const mcpAllowed = kid != null && so.studio == null && kasb.kategoriyalar.includes('smeta_pul') && kasb.kategoriyalar.includes('f2_fakt_pul') &&
-    SMETA_MCP_PERMISSIONS.every(permission => jarvisHasPermission(men, kid, permission));
-  const mcpCompanyRead = mcpAllowed && kid != null && jarvisHasPermission(men, kid, 'company.read');
-  const mcp = mcpAllowed ? env.jarvisMcp : undefined;
-  const discovery = await mcp?.open({ companyRead: mcpCompanyRead }).catch(() => null);
+  const discovery = await discoveryP; // MCP ochilishi o'qishlar bilan parallel boshlangan (yuqorida)
   if (mcp && !discovery) await telemetriyaYoz(env, { actor, kompaniyaId: kid, yuza: 'jarvis',
     vositalar: ['smeta_mcp_discovery'], manba: 'tool', ok: false, xatoKod: 'MCP_UNAVAILABLE' });
   const mcpTools = discovery?.tools ?? [];
@@ -318,7 +326,7 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
     text: (tarixMatni ? tashqiMatnOra('suhbat-tarixi', tarixMatni) + '\n\n' : '') + tashqiMatnOra('tizim-faktlari', faktJson) + (aniq ? '\n\n' + tashqiMatnOra('aniq-qidiruv', JSON.stringify(aniq)) : '') + (katalog.length ? '\n\n' + tashqiMatnOra('narx-indeksi', JSON.stringify(katalog)) : '') + (studio ? '\n\n' + tashqiMatnOra('studio-qoralama', JSON.stringify({ title: studio.title, summary: studio.summary })) : '') + '\n\nFOYDALANUVCHI SAVOLI: ' + savol,
     tier: profilDarajasi(kasb.profil), model, maxOutputTokens: 1200, temperature: 0.1, jsonSchema: KASB_SXEMA,
   };
-  const pageContext = objectScope && so.studio == null ? await verifiedPageContext((name, body) => rpcData(env, name, body, AbortSignal.timeout(3500)), objectScope, men ?? null, so.akt_id, so.sahifa).catch(() => null) : null;
+  const pageContext = await pageContextP;
   if (so.akt_id != null && !pageContext && jarvisF2WriteIntent(savol)) return { status: 200, body: { ok: true, rad: true, javob: text('Joriy F2 hujjatini tekshirib bo‘lmadi. Kerakli obyekt va F2 ni qayta tanlang.', 'Не удалось проверить текущий КС-2. Выберите объект и акт заново.') } };
   if (pageContext) request.text += '\n\n' + tashqiMatnOra('joriy-sahifa', JSON.stringify(pageContext));
   if (allowedTools.length || writeTools.length || mcpTools.length) {
@@ -380,7 +388,8 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
     const timedOut = () => new AiGatewayError('timeout', 'Jarvis model deadline elapsed');
     if (timeout < MIN_MODEL_WINDOW_MS) throw timedOut();
     const preflight = new AbortController();
-    const accounted = callJarvisModel(env, actor, kid, kasb.profil, { ...input, totalTimeoutMs: timeout }, preflight.signal);
+    const early = preflightRpc; preflightRpc = undefined; // erta limit tekshiruvi faqat birinchi chaqiruvga; keyingilari o'zinikini qiladi
+    const accounted = callJarvisModel(env, actor, kid, kasb.profil, { ...input, totalTimeoutMs: timeout }, preflight.signal, { preflightRpc: early, defer });
     if (!defer) return accounted;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {

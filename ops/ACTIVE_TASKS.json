@@ -4282,6 +4282,28 @@
       ],
       "production_write_allowed": false,
       "note": "Owner requests existing MCP connection, not another server. Same readNormativ and canonical bucket, publishedOnly, verified actor/company. Shared reader changes are types only; no normative text, migrations, config or production writes. L0 merges and releases; Combined submission in PR #740; binding shared by both routes."
+    },
+    {
+      "id": "JARVIS-TEZLIK-RPC-20261203",
+      "title": "Jarvis tezlik: sarf_tekshir/MCP/sahifa konteksti parallel, sarf_yoz va telemetriya waitUntil",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/jarvis-tezlik-rpc",
+      "base_sha": "4e2d841d",
+      "status": "in_progress",
+      "owns": [
+        "frontend/functions/_shared/jarvis/chat.ts",
+        "frontend/functions/_shared/jarvis/model.ts",
+        "frontend/functions/_shared/jarvis/model-preflight.ts",
+        "frontend/functions/_shared/jarvis/chat.tezlik.test.ts",
+        "frontend/functions/_shared/agent-hisob.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "overlaps stale locks whose branches are merged (JARVIS-DOMAIN-READ-REGISTRY-20261119, JARVIS-MCP-DIRECT-20261121, ANTIGRAVITY-JARVIS-SUPERADMIN-COPILOT-20261203, T2-AI-ISHCHILAR-001 ai.ts). Model chaqiruvi/prompt/stream o'zgarmaydi; ai.ts tegilmadi (hisob aiHisobli agent-hisob.ts da)."
     }
   ]
 }
