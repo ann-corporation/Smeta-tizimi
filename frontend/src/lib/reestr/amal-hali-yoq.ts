@@ -147,5 +147,7 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   'tomon:tolov_xabar_bekor': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'tomon:tolov_qaror': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'tomon:tekshiruv_yoz': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  'tomon:aosr_remark': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  'tomon:aosr_qayta_yubor': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'tomon:aosr_foto': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
 };

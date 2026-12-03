@@ -152,6 +152,7 @@ export const GENERATED_SITE_MAP = {
     "subpudrat",
     "murojaatlar",
     "nazorat",
+    "nazorat/aosr",
     "nazorat/tekshiruv",
     "nazorat/jurnal",
     "laboratoriya",
