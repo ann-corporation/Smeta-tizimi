@@ -4290,6 +4290,33 @@
       ],
       "production_write_allowed": false,
       "note": "Design only: no code, no migrations. Phases F0-F6 are separate future PRs; applying migrations is the owner decision."
+    },
+    {
+      "id": "NARX-DINAMIKA-F1-20261203",
+      "title": "Narx dinamikasi F1: t2_narx_kuzatuv/t2_narx_davr + t2_narx_joriy_v1 (faqat migratsiya fayli)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/narx-dinamika-f1",
+      "base_sha": "0044605e",
+      "status": "ready_for_review",
+      "depends_on": [
+        "NARX-DINAMIKA-DIZAYN-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md",
+        "docs/architecture/NARX_DINAMIKASI.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270130000100_t2_narx_kuzatuv_v1*.sql",
+        "supabase/tests/narx-kuzatuv-pglite.mjs",
+        ".github/workflows/narx-dinamika-sql.yml",
+        "frontend/src/lib/narx-dinamika/",
+        "frontend/src/lib/reestr/domen.ts",
+        "frontend/src/lib/reestr/domen-katalog.snapshot.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Migration FILE only; applying is owner decision (DB 491/500 MB, F0 storage plan first)."
     }
   ]
 }
