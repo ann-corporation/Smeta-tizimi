@@ -78,6 +78,21 @@ describe('yozish oqimi', () => {
     expect(sql).not.toContain('COMMIT');
     expect(h.ochiq).toBe(0);
   });
+  it('sessiya keshi: bir obyektga 12 soatda bitta snapshot; boshqa obyekt — alohida; xato bo\'lsa keshlanmaydi', async () => {
+    const { mu, h } = mockMuhit(javobchi({ snapshotBor: true }));
+    const ish = async (m: { query: (s: string) => Promise<{ rows: unknown[] }> }) => (await m.query('ISH')).rows;
+    const snapSoni = () => h.sorovlar.filter((x) => x.sql.startsWith('select snapshot.ol(')).length;
+    const r1 = await mu.yozish({ tool: 't', args: {}, obyektId: 151 }, ish);
+    const r2 = await mu.yozish({ tool: 't', args: {}, obyektId: 151 }, ish);
+    expect(snapSoni()).toBe(1);
+    expect(r2.snapshot_id).toBe(r1.snapshot_id);
+    await mu.yozish({ tool: 't', args: {}, obyektId: 152 }, ish);
+    expect(snapSoni()).toBe(2);
+    const x = mockMuhit(javobchi({ snapshotBor: true, xato: true }));
+    await expect(x.mu.yozish({ tool: 't', args: {}, obyektId: 7 }, async (m) => m.query('ISH'))).rejects.toThrow();
+    await expect(x.mu.yozish({ tool: 't', args: {}, obyektId: 7 }, async (m) => m.query('ISH'))).rejects.toThrow();
+    expect(x.h.sorovlar.filter((s) => s.sql.startsWith('select snapshot.ol(')).length).toBe(2);
+  });
   it('o\'qish — READ ONLY va oxirida ROLLBACK', async () => {
     const { mu, h } = mockMuhit(() => [{ x: 1 }]);
     await mu.oqish((m) => m.query('select 1'));
