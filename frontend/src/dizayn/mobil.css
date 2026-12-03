@@ -63,6 +63,13 @@
   }
 }
 
+/* Sahifa AI yordamchisi (Fakt / F2): telefonda suzuvchi tugma va oyna pastki tab-panelni (Jarvis tabini) yopmasin (UX audit №7). */
+@media (max-width: 767px) {
+  .ai-yordamchi-fab { right: 12px !important; bottom: calc(68px + env(safe-area-inset-bottom)) !important; }
+  .ai-yordamchi-oyna { right: 8px !important; left: 8px; width: auto !important; max-width: none !important;
+    bottom: calc(64px + env(safe-area-inset-bottom)) !important; max-height: calc(100dvh - 140px) !important; }
+}
+
 /* Jarvis ochiq (telefon, to'liq ekran): pastki tab-panel umuman ko'rinmaydi (AiHelper html[data-jarvis-ochiq] qo'yadi). */
 html[data-jarvis-ochiq] .mobil-tab { display: none !important; }
 

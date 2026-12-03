@@ -366,10 +366,11 @@ function AdminShellInner() {
             {mahkam ? <PanelLeftClose strokeWidth={1.75} /> : <PanelLeftOpen strokeWidth={1.75} />}
             {sidebarKengaygan && <span>{mahkam ? t('Panelni yig‘ish') : t('Panelni mahkamlash')}</span>}
           </button>
-          <button type="button" onClick={() => yangiMenyuQoy(!yangiMenyu)} aria-pressed={yangiMenyu} title={yangiMenyu ? t('Eski menyuga qaytish') : t('Yangi menyu (7 ish joyi)')} className="fz-nav__item os-desktop-only">
+          {/* UX audit №14: asosiy menyu — 7 ish joyi. Almashgich akkaunt menyusida; bu yerda faqat eski menyudan qaytish yo'li qoladi. */}
+          {!yangiMenyu && <button type="button" onClick={() => yangiMenyuQoy(true)} title={t('Yangi menyu (7 ish joyi)')} className="fz-nav__item os-desktop-only">
             <LayoutDashboard strokeWidth={1.75} />
-            {sidebarKengaygan && <span>{yangiMenyu ? t('Eski menyuga qaytish') : t('Yangi menyu (7 ish joyi)')}</span>}
-          </button>
+            {sidebarKengaygan && <span>{t('Yangi menyu (7 ish joyi)')}</span>}
+          </button>}
           <button
             type="button"
             onClick={handleLogout}

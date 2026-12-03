@@ -105,7 +105,7 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
   useEffect(() => {
     const on = () => {
       const acc = document.getElementById('entry-account')?.getBoundingClientRect();
-      setAccVisible(!!acc && acc.height > 0 && acc.top < window.innerHeight && acc.bottom > 0);
+      setAccVisible(!!acc && acc.height > 0 && window.innerHeight > acc.top && acc.bottom > 0);
     };
     on();
     window.addEventListener('scroll', on, { passive: true });
@@ -255,7 +255,7 @@ function MobileCta({ label, onStart }: { label: string; onStart: () => void }) {
   useEffect(() => {
     const on = () => {
       const acc = document.getElementById('entry-account')?.getBoundingClientRect();
-      const accVisible = !!acc && acc.top < window.innerHeight && acc.bottom > 0;
+      const accVisible = !!acc && window.innerHeight > acc.top && acc.bottom > 0;
       setShow(window.scrollY > window.innerHeight * 0.9 && !accVisible);
     };
     on();

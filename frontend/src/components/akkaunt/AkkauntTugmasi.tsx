@@ -16,6 +16,7 @@ import { RANG_RE, rangUstidaMatn, useProfil } from '../../api/profil';
 import { t } from '../../i18n/til';
 import { initsiallar, kompaniyaRollari, rolNomi } from './akkaunt-lib';
 import { zichlikOqi, zichlikQollash } from './korinish-sozlama';
+import { useYangiMenyu } from '../../lib/nav/yangiMenyu';
 
 export function Avatar({ ism, rasm, rang, olcham = 32 }: { ism: string; rasm?: string | null; rang?: string | null; olcham?: number }) {
   const [xato, setXato] = useState(false);
@@ -49,6 +50,7 @@ export function AkkauntTugmasi() {
   const profil = useProfil().data?.profil ?? null;
   const kamaytir = useReducedMotion();
   const [ochiq, setOchiq] = useState(false);
+  const [yangiMenyu, yangiMenyuQoy] = useYangiMenyu();
   const tugmaRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -198,6 +200,16 @@ export function AkkauntTugmasi() {
                 <MavzuTanlagich />
               </div>,
             )}
+            {/* UX audit №14: menyu ko'rinishi — ikkinchi darajali sozlama, sidebar pastidan shu yerga ko'chdi (faqat keng ekran). */}
+            <div className="os-desktop-only px-3 pb-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] text-text-dim">{t('Menyu')}</span>
+                <div role="group" aria-label={t('Menyu')} className="inline-flex rounded-md border border-[var(--border)] p-0.5">
+                  <button type="button" data-akkaunt-el aria-pressed={yangiMenyu} onClick={() => yangiMenyuQoy(true)} className={`rounded px-2 py-1 text-[12px] ${yangiMenyu ? 'bg-[var(--accent-soft)] text-text' : 'text-text-dim hover:text-text'}`}>{t('7 ish joyi')}</button>
+                  <button type="button" data-akkaunt-el aria-pressed={!yangiMenyu} onClick={() => yangiMenyuQoy(false)} className={`rounded px-2 py-1 text-[12px] ${!yangiMenyu ? 'bg-[var(--accent-soft)] text-text' : 'text-text-dim hover:text-text'}`}>{t('Guruhli')}</button>
+                </div>
+              </div>
+            </div>
 
             <div className="p-2 border-t border-[var(--border)]">
               <button type="button" data-akkaunt-el onClick={() => { void tizimdanChiq(); }} className={`${unsur} text-[var(--danger)]`}>
