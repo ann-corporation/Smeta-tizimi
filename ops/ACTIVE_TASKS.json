@@ -4271,6 +4271,27 @@
       ],
       "production_write_allowed": false,
       "note": "Owner requests existing MCP connection, not another server. Same readNormativ and canonical bucket, publishedOnly, verified actor/company. Shared reader changes are types only; no normative text, migrations, config or production writes. L0 merges and releases; Combined submission in PR #740; binding shared by both routes."
+    },
+    {
+      "id": "OGIR-SOROVLAR-20261203",
+      "title": "Heavy query analysis (pastki/ortiqcha, cron 37/8, object-financials) + narrow index migration; no prod access",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/ogir-sorovlar-indeks",
+      "base_sha": "cea67aee",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270129000200_t2_ogir_sorovlar_indeks_v1.sql",
+        "supabase/migrations/20270129000200_t2_ogir_sorovlar_indeks_v1.rollback.sql",
+        "supabase/migrations/20270129000200_t2_ogir_sorovlar_indeks_v1.acceptance.sql",
+        "docs/ops/OGIR_SOROVLAR_2026-12-03.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Code/migration analysis only, prod DB not touched (overloaded). Owner reviews and applies migration; cron changes only recommended in PR body."
     }
   ]
 }
