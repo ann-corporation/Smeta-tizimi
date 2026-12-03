@@ -2,7 +2,7 @@
  * POST /api/tajriba-tick - nightly experience-index job (GitHub Actions .github/workflows/tajriba-tungi.yml, 21:50 UTC).
  *  - Access ONLY with `X-Cron-Kalit` (BILDIRISHNOMA_CRON_KALIT, the same secret as telegram-kunlik / arxiv-tungi): unset 503, wrong 403.
  *  - Window 21:00-23:59 UTC (body.majbur=true lets the owner run it by hand).
- *  - Reads the DB through three READ-ONLY RPCs (NOT APPLIED yet: supabase/manual/NOT_APPLIED_t2_tajriba_indeks_oqish_v1.sql); writes R2 only.
+ *  - Reads the DB through READ-ONLY RPCs (migration 20270125000300); writes R2 only.
  *  - The reply holds counts only (no wording, no name).
  */
 import { cronKalitTekshir } from './bildirishnoma-yetkaz';
@@ -39,7 +39,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   let b: { majbur?: unknown } = {};
   try { b = await ctx.request.json(); } catch { b = {}; }
   try {
-    return javob(await tajribaTickIsh(depsYarat(env), new Date(), { majbur: b.majbur === true }));
+    const result = await tajribaTickIsh(depsYarat(env), new Date(), { majbur: b.majbur === true });
+    return javob(result, result.ok ? 200 : 503);
   } catch {
     return javob({ ok: false, code: 'ISH_XATO' }, 500);
   }

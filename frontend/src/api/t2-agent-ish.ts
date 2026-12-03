@@ -132,6 +132,7 @@ export type HarakatTaklif = {
 export type SahifaIshora = { yol: string; nom: string };
 export type KasbYakun = {
   ochish?: import('../lib/jarvis/navigation').JarvisOpen;
+  warehouse_reply?: import('../lib/jarvis/warehouse-command').WarehouseSnapshot;
   f2_preview?: import('../lib/jarvis/write-tools').JarvisPreview;
   ok: boolean; status?: number; javob?: string; rad?: boolean; kasb?: { nom: string; rol: string; profil: string }; harakatlar?: HarakatTaklif[];
   sahifalar?: SahifaIshora[]; model_manba?: 'foydalanuvchi' | 'kompaniya' | 'platforma' | null;
@@ -139,7 +140,7 @@ export type KasbYakun = {
 };
 
 /** Savolni yuboradi va AI qadamlarini JONLI oladi (NDJSON). `qadam` har yangi qadamda chaqiriladi; yakunda to'liq natija qaytadi. */
-export async function kasbSavolOqim(k: number, savol: string, o: { sahifa?: string; obyektId?: number | null; aktId?: number | null; obyektNomi?: string | null; tarix?: Array<{ rol: 'user' | 'assistant'; matn: string }>; qadam?: (q: Qadam) => void; signal?: AbortSignal;
+export async function kasbSavolOqim(k: number | null, savol: string, o: { sahifa?: string; obyektId?: number | null; aktId?: number | null; obyektNomi?: string | null; tarix?: Array<{ rol: 'user' | 'assistant'; matn: string }>; qadam?: (q: Qadam) => void; signal?: AbortSignal;
   /** Platform price index rows found in the browser for a price question (public reference data, R2). */
   katalog?: KatalogKontekst[]; studio?: StudioKontekst | null } = {}): Promise<KasbYakun> {
   let r: Response;

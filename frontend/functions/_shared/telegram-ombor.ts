@@ -49,10 +49,16 @@ async function ovozYukla(env: BotEnv, fileId: string): Promise<Blob | null> {
 }
 
 /* ───────── tasdiq tokenlari: xabar MATNIDA emas, ko'rinmas text_link URL ida (xom `#OB:eyJ…` foydalanuvchiga chiqmaydi) ───────── */
-const BELGI_URL = /#(ob|os)=([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/;
-const BELGI_MATN: Record<'ob' | 'os', RegExp> = { ob: /#OB:([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\s*$/, os: /#OS:([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?:\s|$)/ };
+export type BelgiKalit = 'ob' | 'os' | 'jw' | 'wq';
+const BELGI_URL = /#(ob|os|jw|wq)=([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/;
+const BELGI_MATN: Record<BelgiKalit, RegExp> = {
+  ob: /#OB:([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\s*$/,
+  os: /#OS:([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?:\s|$)/,
+  jw: /#JW:([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?:\s|$)/,
+  wq: /#WQ:([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?:\s|$)/,
+};
 const URL_MAX = 1900;   // entity URL chegarasi; undan uzun token eski usulda (matn oxirida) qoladi
-export function belgiliMatn(env: BotEnv, satrlar: string[], belgilar: { k: 'ob' | 'os'; q: string }[]): { matn: string; entities?: Record<string, unknown>[] } {
+export function belgiliMatn(env: BotEnv, satrlar: string[], belgilar: { k: BelgiKalit; q: string }[]): { matn: string; entities?: Record<string, unknown>[] } {
   const entities: Record<string, unknown>[] = []; const oxirgi: string[] = []; let ofs = 0;
   satrlar.forEach((s, i) => {
     const b = belgilar[i]; const url = b ? `${saytUrl(env)}/admin#${b.k}=${b.q}` : '';
@@ -62,7 +68,7 @@ export function belgiliMatn(env: BotEnv, satrlar: string[], belgilar: { k: 'ob' 
   });
   return { matn: [...satrlar, ...(oxirgi.length ? ['', ...oxirgi] : [])].join('\n'), ...(entities.length ? { entities } : {}) };
 }
-export function belgiOl(msg: { text?: string; entities?: { type?: string; url?: string }[] } | undefined, k: 'ob' | 'os'): string | null {
+export function belgiOl(msg: { text?: string; entities?: { type?: string; url?: string }[] } | undefined, k: BelgiKalit): string | null {
   for (const e of msg?.entities ?? []) {
     const m = e?.type === 'text_link' && typeof e.url === 'string' ? BELGI_URL.exec(e.url) : null;
     if (m && m[1] === k) return m[2];
@@ -189,7 +195,7 @@ const tanlovTozala = (x: unknown): Tanlov => {
 };
 
 /** Server javobi → Telegram xabari. `savol`/`variantlar` va «QQS bilan/siz» savoli uchun inline tugmalar (imzolangan `#OS:` token xabar matnida). */
-async function javobYasa(env: BotEnv, uid: number, ombor: { id: number; kompaniya_id: number; nomi: string }, j: Javob, til: TgTil, c: SavolCtx): Promise<BotJavob> {
+export async function javobYasa(env: BotEnv, uid: number, ombor: { id: number; kompaniya_id: number; nomi: string }, j: Javob, til: TgTil, c: SavolCtx): Promise<BotJavob> {
   const karta = kartaMatni(j, til);
   const variantlar = ((j.variantlar as { yorliq?: unknown; tanlov?: unknown }[] | undefined) ?? [])
     .filter((x) => typeof x?.yorliq === 'string' && x.yorliq).slice(0, 6).map((x) => ({ yorliq: String(x.yorliq).slice(0, 60), tanlov: tanlovTozala(x.tanlov) }));
@@ -200,7 +206,7 @@ async function javobYasa(env: BotEnv, uid: number, ombor: { id: number; kompaniy
     try { belgi = await tokenYarat(String(env.SESSIYA_KALIT), { a: uid, k: ombor.kompaniya_id, s: ombor.id, op: 'sv', p: { matn: c.matn, t: c.t, r: c.r, n: ombor.nomi, v: variantlar.map((x) => x.tanlov) } satisfies Record<string, unknown> }); } catch { belgi = ''; }
   }
   if (j.holat === 'tasdiq_kerak' && j.token) {
-    const qatorlar: Record<string, unknown>[][] = [[{ text: tgT('Tasdiqlash', til), callback_data: OMBOR_HA }, { text: tgT('Bekor', til), callback_data: OMBOR_YOQ }]];
+    const qatorlar: Record<string, unknown>[][] = [[...(narxSorov ? [] : [{ text: tgT('Tasdiqlash', til), callback_data: OMBOR_HA }]), { text: tgT('Bekor', til), callback_data: OMBOR_YOQ }]];
     if (narxSorov && belgi) qatorlar.push([{ text: tgT('QQS bilan', til), callback_data: 'os:r:b' }, { text: tgT('QQS siz', til), callback_data: 'os:r:s' }]);
     return { ...belgiliMatn(env, [`${tgT('Ombor', til)}: ${ombor.nomi}`, ...karta.split('\n')], [{ k: 'ob', q: j.token }, ...(belgi ? [{ k: 'os' as const, q: belgi }] : [])]), markup: { inline_keyboard: qatorlar } };
   }

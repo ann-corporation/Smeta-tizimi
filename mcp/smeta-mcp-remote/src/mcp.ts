@@ -10,7 +10,7 @@ import { olish, qidir, SECURITY_META } from './chatgpt';
 import { Muhit } from '../../smeta-mcp/src/muhit';
 import type { Env, Props } from './env';
 import { hyperdriveHovuz } from './hovuz';
-import { MASOFAVIY_TOOLLAR, OQISH, masofaviyChaqir, masofaviyKirish, masofaviyTavsif } from './siyosat';
+import { MASOFAVIY_TOOLLAR, OQISH, SUPERADMIN_MASOFAVIY, masofaviyChaqir, masofaviyKirish, masofaviyTavsif, superadminChaqir } from './siyosat';
 import { vakolatOl, type Vakolat } from './vakolat';
 import { f2Fayl } from './fayl';
 import { hujjatPaketMasofaviy, paketKirish } from './paket';
@@ -111,6 +111,14 @@ export function masofaviyServer(mu: Muhit, v: Vakolat, sayt?: string, faqatOqish
         const text = j.content[0]?.text ?? '';
         return text.length > JAVOB_MAX ? { ...j, content: [{ type: 'text' as const, text: `${text.slice(0, JAVOB_MAX)}\n…[qisqartirildi — limit/offset bilan toraytiring]` }] } : j;
       });
+    }
+    for (const t of SUPERADMIN_MASOFAVIY) {
+      s.registerTool(t.nom, {
+        description: `[FAQAT SUPERADMIN] ${masofaviyTavsif(t)}`,
+        inputSchema: masofaviyKirish(t),
+        annotations: { readOnlyHint: !t.yozadi, destructiveHint: t.yozadi, openWorldHint: false },
+        _meta: SECURITY_META,
+      }, async (args: unknown) => superadminChaqir(t, mu, v, args));
     }
   }
   return s;

@@ -16,12 +16,20 @@ import { misolId, TAJRIBA_FORMAT } from './tajriba-indeks';
 import type { UzRu } from './tajriba-uzru';
 
 export const TAJRIBA_PREFIX = 'normativ/tajriba/v1/';
+export const GLOBAL_NASHR_FAYL = 'global-nashr.json.gz';
+export type GlobalNashr = { v: 1; kompaniyalar: number[]; fayllar: Record<string, string> };
 const SHARD_HEDEF_BAYT = 400_000;
 const MAX_SHARD = 64;
 const MAX_OCHILGAN = 32 * 1024 * 1024;
 const MAX_GZ = 8 * 1024 * 1024;
 
-export type Kursor = { /** ISO time of the last object change already ingested */ obyektVaqt: string | null; /** last Studio confirmation id ingested */ tanlovId: number };
+export type Kursor = {
+  /** ISO time and its tie-breaker for the last ingested object. Older states replay the boundary once. */
+  obyektVaqt: string | null;
+  obyektId?: number;
+  /** Last Studio confirmation id ingested. */
+  tanlovId: number;
+};
 export type ShardInfo = { k: string; sha256: string; bayt: number; n: number };
 export type PaketManifest = {
   format: typeof TAJRIBA_FORMAT; qatlam: 'global' | 'kompaniya'; kompaniya?: number; qurildi: string;

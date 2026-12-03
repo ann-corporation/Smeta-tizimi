@@ -23,8 +23,13 @@ import { ISH_KENGAYTMA_TOOLLAR } from './tools/ish-kengaytma';
 import { MOLIYA_TOOLLAR } from './tools/moliya';
 import { OMBOR_M29_TOOLLAR } from './tools/ombor-m29';
 import { IJRO_TOPSHIRIQ_TOOLLAR } from './tools/ijro-topshiriq';
+import { SUPERADMIN_TOOLLAR } from './tools/platforma-superadmin';
+import { KOMPANIYA_ADMIN_TOOLLAR } from './tools/kompaniya-admin';
+import { SHARTNOMA_MOLIYA_TOOLLAR } from './tools/shartnoma-moliya';
+import { KADR_HR_TOOLLAR } from './tools/kadr-hr';
+import { TAMINOT_SMETA_TOOLLAR } from './tools/taminot-smeta';
 
-export const VERSIYA = '0.3.0';
+export const VERSIYA = '0.4.0';
 
 export const TOOLLAR: ToolTarif[] = [
   // o'qish
@@ -52,6 +57,12 @@ export const TOOLLAR: ToolTarif[] = [
   ...MOLIYA_TOOLLAR,
   ...OMBOR_M29_TOOLLAR,
   ...IJRO_TOPSHIRIQ_TOOLLAR,
+  // v0.4.0: Superadmin, kompaniya boshqaruvi, shartnoma/moliya, kadr/oylik, ta'minot/buyurtma, smeta versiya
+  ...SUPERADMIN_TOOLLAR,
+  ...KOMPANIYA_ADMIN_TOOLLAR,
+  ...SHARTNOMA_MOLIYA_TOOLLAR,
+  ...KADR_HR_TOOLLAR,
+  ...TAMINOT_SMETA_TOOLLAR,
 ];
 
 export function serverYasa(mu: Muhit): McpServer {
