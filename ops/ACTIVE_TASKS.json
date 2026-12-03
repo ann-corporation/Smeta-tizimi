@@ -4324,6 +4324,36 @@
       ],
       "production_write_allowed": false,
       "note": "#793 ustiga stack. LLM chaqirilmaydi; streaming, asbob sikli, model registry, ai.ts tegilmadi. Qulf konfliktlari: chat.ts — #793 (stack, u merge bo'lgach yopiladi); t2-agent-ish.ts/AiChat.tsx — eskirgan qulflar (tarmoqlari merge bo'lgan)."
+    },
+    {
+      "id": "JARVIS-STREAM-20261203",
+      "title": "Jarvis oqim (streaming): model tokenlari gateway → chat → NDJSON → UI; birinchi ko‘rinadigan token ≤1.5 s",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/jarvis-stream",
+      "base_sha": "jarvis-muloqot (#795)",
+      "status": "ready_for_review",
+      "owns": [
+        "frontend/functions/_shared/ai-oqim.ts",
+        "frontend/functions/_shared/ai-oqim.test.ts",
+        "frontend/functions/_shared/ai.ts",
+        "frontend/functions/_shared/jarvis/chat.ts",
+        "frontend/functions/api/agent-ish.ts",
+        "frontend/functions/api/agent-ish.oqim.test.ts",
+        "frontend/src/api/t2-agent-ish.ts",
+        "frontend/src/api/jarvis-oqim.olchov.test.ts",
+        "frontend/src/umumiy/ui/AiChat.tsx",
+        "frontend/src/umumiy/ui/AiChat.oqim.test.tsx",
+        "frontend/src/i18n/lugat/qism/jarvis-oqim.json"
+      ],
+      "depends_on": [
+        "JARVIS-MULOQOT-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
     }
   ]
 }
