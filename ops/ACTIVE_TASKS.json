@@ -4271,6 +4271,32 @@
       ],
       "production_write_allowed": false,
       "note": "Owner requests existing MCP connection, not another server. Same readNormativ and canonical bucket, publishedOnly, verified actor/company. Shared reader changes are types only; no normative text, migrations, config or production writes. L0 merges and releases; Combined submission in PR #740; binding shared by both routes."
+    },
+    {
+      "id": "OBYEKT-MOLIYA-BOLAK-20261203",
+      "title": "Obyekt moliyasi: paketli (<=5) progressiv o‘qish, qayta urinish bo‘roni to‘xtatildi, server cap 10",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/obyekt-moliya-bolak",
+      "base_sha": "origin/main",
+      "status": "in_progress",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "frontend/functions/api/object-financials.ts",
+        "frontend/functions/api/object-financials.test.ts",
+        "frontend/src/api/t2-object-financials.ts",
+        "frontend/src/components/pto-workspace/useObjectFinancials.ts",
+        "frontend/src/components/pto-workspace/useObjectFinancials.chunks.test.tsx",
+        "frontend/src/components/pto-workspace/ProjectNavigator.tsx",
+        "frontend/src/components/pto-workspace/ProjectNavigator.test.tsx",
+        "frontend/src/components/pto-workspace/financials.test.ts",
+        "frontend/src/i18n/lugat/qism/obyekt-moliya-bolak.json"
+      ],
+      "production_write_allowed": false
     }
   ]
 }
