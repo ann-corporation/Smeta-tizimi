@@ -40,6 +40,7 @@ export const ARXIV_SIYOSATLARI: readonly ArxivSiyosat[] = [
   SAQLANADI('snapshot.qaytarish_jurnal', 'kichik; qaytarish tarixi'),
   SAQLANADI('snapshot.r2_yetim', 'R2 yetim kalitlar ro\'yxati (tozalash uchun)'),
   SAQLANADI('snapshot.jadval_royxat', 'sozlama jadvali'),
+  SAQLANADI('snapshot.bolak_iz', "kichik indeks: bo'lak izi -> mazmun xeshi; bolak_mazmun o'chsa cascade bilan o'chadi"),
   SAQLANADI('t2_smeta_revision', 'FK: t2_smeta_versiya/t2_smeta_ozgarish havola qiladi; 22 qator, jsonb ustunni R2 ga ko\'chirish alohida ADR'),
   SAQLANADI('t2_qator_muhr', 'biznes ma\'lumoti (muhrlangan qatorlar), arxivlanmaydi'),
   SAQLANADI('t2_smeta_versiya_pozitsiya', 'faol versiya ma\'lumoti'),

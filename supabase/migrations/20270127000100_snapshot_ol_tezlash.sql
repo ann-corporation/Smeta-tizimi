@@ -22,6 +22,11 @@ revoke all on snapshot.bolak_iz from public;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'anon') then execute 'revoke all on snapshot.bolak_iz from anon, authenticated'; end if;
 end $$;
+-- Saqlash siyosati reyestri (TS: functions/_shared/arxiv-siyosat.ts bilan mos bo'lishi shart)
+insert into public.t2_arxiv_siyosat (jadval, rejim, saqlash_kun, kalit, kalit_tur, vaqt, shart_ustun, shart_emas, format, tiklash, izoh) values
+  ('snapshot.bolak_iz', 'saqlanadi', null, null, null, null, null, null, '-', '-', 'kichik indeks: bo''lak izi -> mazmun xeshi; bolak_mazmun o''chsa cascade bilan o''chadi')
+on conflict (jadval) do nothing;
+
 comment on table snapshot.bolak_iz is 'Bo''lak izi (PK+xmin+shakl sha256) → mazmun xeshi; snapshot.ol o''zgarmagan bo''lakni qayta to''plamasligi uchun.';
 
 -- Bo'laklar: iz + (faqat yangi bo'laklar uchun) mazmun. Bitta buyruq — bitta ko'rinish.
