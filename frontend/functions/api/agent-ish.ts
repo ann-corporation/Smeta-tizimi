@@ -15,6 +15,7 @@ import { jarvisSignalYoz } from '../_shared/jarvis/learning';
 import { onRequestPost as warehousePost } from './ombor-buyruq';
 import { onRequestPost as f2Buyruq } from './f2-buyruq';
 import { onRequestPost as hujjatBuyruq } from './hujjat-buyruq';
+import { smetaMcpClient } from '../_shared/jarvis/mcp-client';
 import type { JarvisPreviewCall } from '../../src/lib/jarvis/write-tools';
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
@@ -601,6 +602,7 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
         const result = await response.json() as Record<string, unknown>;
         return { ...result, ok: response.ok && result.ok === true };
       },
+      jarvisMcp: smetaMcpClient(env.SMETA_MCP, ctx.request, kid),
     } : env;
     const preview: JarvisPreviewCall | undefined = kid != null ? async (nom, args) => {
       const request = new Request(new URL('/api/f2-buyruq', ctx.request.url), { method: 'POST',

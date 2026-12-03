@@ -4213,6 +4213,64 @@
         "frontend/src/i18n/lugat/qism/ai-mutaxassis-korinish.json"
       ],
       "note": "Stage 2 Jarvis Global Copilot for verified superadmin when kompaniya_id is null; non-superadmin fails closed (422/403)."
+    },
+    {
+      "id": "JARVIS-MCP-DIRECT-20261121",
+      "title": "Connect unified Jarvis to the existing Smeta MCP worker using existing SSO",
+      "owner": "antigravity",
+      "machine": "Anvar",
+      "branch": "codex/jarvis-mcp-unified-tools",
+      "base_sha": "4a0c0d4d",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md",
+        "docs/mcp/REMOTE.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/src/lib/jarvis/mcp-contract.ts",
+        "frontend/functions/_shared/jarvis/mcp-client.ts",
+        "frontend/functions/_shared/jarvis/mcp-client.test.ts",
+        "frontend/functions/_shared/jarvis/chat.ts",
+        "frontend/functions/api/agent-ish.ts",
+        "frontend/functions/api/ai-savol.ts",
+        "frontend/functions/api/ai-savol.test.ts",
+        "mcp/smeta-mcp-remote/src/env.ts",
+        "mcp/smeta-mcp-remote/src/mcp.ts",
+        "mcp/smeta-mcp-remote/src/worker.ts",
+        "mcp/smeta-mcp-remote/src/jarvis.ts",
+        "mcp/smeta-mcp-remote/test/jarvis.test.ts",
+        "docs/mcp/JARVIS_ULANISH.md"
+      ],
+      "note": "Owner requests existing MCP, all channels same core. Existing SDK/tools/auth only; no production config/secret writes. App MCP reads only, existing signed writers retained; remaining writes/M4 not declared complete."
+    },
+    {
+      "id": "JARVIS-MCP-R2-NORMATIVES-20261121",
+      "title": "Existing MCP normative search uses the canonical published R2 reader",
+      "owner": "codex",
+      "machine": "Anvar",
+      "branch": "codex/jarvis-mcp-r2-normatives",
+      "base_sha": "49eea03e",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "mcp/smeta-mcp/src/muhit.ts",
+        "mcp/smeta-mcp/src/tools/pto.ts",
+        "mcp/smeta-mcp-remote/src/normativ.ts",
+        "mcp/smeta-mcp-remote/test/normativ.test.ts",
+        "frontend/functions/_shared/normativ-evidence.ts",
+        "frontend/functions/_shared/normativ-r2-index.ts",
+        "frontend/functions/_shared/normativ-read.ts",
+        "docs/mcp/NORMATIV_R2.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Owner requests existing MCP connection, not another server. Same readNormativ and canonical bucket, publishedOnly, verified actor/company. Shared reader changes are types only; no normative text, migrations, config or production writes. L0 merges and releases; Combined submission in PR #740; binding shared by both routes."
     }
   ]
 }
