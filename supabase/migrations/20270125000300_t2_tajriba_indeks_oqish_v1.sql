@@ -5,13 +5,17 @@
 
 -- 1) Changes include archived objects and replaced rows so a later read can remove stale examples.
 create or replace function public.t2_tajriba_ozgargan_obyektlar_v1(p_vaqt timestamptz, p_oxirgi_obyekt_id bigint, p_limit int default 5)
-returns jsonb language sql stable security definer set search_path = public, pg_temp as $$
+returns jsonb language sql stable security definer set search_path = public, pg_temp set statement_timeout = '30s' as $$
   select coalesce(jsonb_agg(jsonb_build_object('kompaniya_id', z.kompaniya_id, 'obyekt_id', z.obyekt_id, 'yangilandi', z.yangilandi) order by z.yangilandi, z.obyekt_id), '[]'::jsonb)
   from (
     select o.kompaniya_id, o.id as obyekt_id, greatest(o.yangilandi, max(q.yangilandi)) as yangilandi
     from public.t2_obyekt o
     left join public.t2_qator q on q.obyekt_id = o.id and q.kompaniya_id = o.kompaniya_id and q.tur = 'bl'
     where o.tur = 'obyekt'
+      -- Only objects touched at/after the cursor are aggregated (not the whole table on every batch): the object itself or one of its lines.
+      and (o.yangilandi >= coalesce(p_vaqt, '1970-01-01T00:00:00Z'::timestamptz)
+           or exists (select 1 from public.t2_qator c where c.obyekt_id = o.id and c.kompaniya_id = o.kompaniya_id and c.tur = 'bl'
+                      and c.yangilandi >= coalesce(p_vaqt, '1970-01-01T00:00:00Z'::timestamptz)))
     group by o.kompaniya_id, o.id, o.yangilandi
     having (greatest(o.yangilandi, max(q.yangilandi)), o.id) > (coalesce(p_vaqt, '1970-01-01T00:00:00Z'::timestamptz), coalesce(p_oxirgi_obyekt_id, 0))
     order by yangilandi, o.id
