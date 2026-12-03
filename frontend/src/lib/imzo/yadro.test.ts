@@ -127,4 +127,10 @@ describe('kanonik mazmun xeshi (fayl baytlari emas)', () => {
     expect(qisqaKod('a1b2c3d4e5f60718' + '0'.repeat(48))).toMatch(/^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/);
     expect(qisqaKod('a'.repeat(64))).not.toBe(qisqaKod('b'.repeat(64)));
   });
+
+  it('qisqa kod vektorlari SQL _t2_imzo_kod_v1 bilan bir xil (supabase/tests/imzo-tekshir-kod-pglite.mjs)', () => {
+    const v: Array<[string, string]> = [['f'.repeat(64), 'ZZZZZ-ZZZZZ'], ['0123456789abcdef'.repeat(4), '04HMA-SW9NF'], ['a1b2c3d4e5f60718293a4b5c6d7e8f90'.repeat(2), 'M6SC7-N75YR'],
+      ['8' + '0'.repeat(63), 'G0000-00000'], ['deadbeefcafe0123' + '1'.repeat(48), 'VTPVX-VYAZR']];
+    for (const [x, kod] of v) expect(qisqaKod(x)).toBe(kod);
+  });
 });

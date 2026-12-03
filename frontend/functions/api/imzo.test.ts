@@ -48,7 +48,7 @@ const imzolash = async (k: CryptoKey, x: Uint8Array) => b64uKodla(new Uint8Array
 
 const manba = (ochiq: string, over: Record<string, unknown> = {}) => ({
   ok: true, kompaniya_id: 17, obyekt_id: null, hujjat_id: 42, hujjat_sha256: SHA, foydalanuvchi_id: 7, imzolovchi: 'Test Imzochi', rol: 'pto', usul: 'tizim', tomon: 'texnadzor', imzolovchi_kompaniya_id: 21, imzolovchi_kompaniya: 'Texnadzor MChJ',
-  nomidan_kompaniya_id: 22, nomidan_kompaniya: 'Buyurtmachi MChJ', oldingi_xesh: IMZO_BOSH_XESH, ochiq_kalit: ochiq, r2_obyekt: 'k/1', mime_type: 'application/pdf', fayl_nomi: 'a.pdf', hajm: 10, ...over,
+  nomidan_kompaniya_id: null, nomidan_kompaniya: null, oldingi_xesh: IMZO_BOSH_XESH, ochiq_kalit: ochiq, r2_obyekt: 'k/1', mime_type: 'application/pdf', fayl_nomi: 'a.pdf', hajm: 10, ...over,
 });
 
 beforeEach(() => { vakolatKeshTozala(); parolUrinish.tozala(); yozUrinish.tozala(); ochiqUrinish.tozala(); });
@@ -108,16 +108,16 @@ describe('/api/imzo - imzo qo\'yish', () => {
     const k = await kalit();
     const rpcs: Rpcs = { t2_imzo_manba_v1: manba(k.ochiq), t2_imzo_yoz_v1: { ok: true, id: 1, token: 'T'.repeat(22) }, t2_token_sarfla_v1: { ok: true, sarflandi: 3 }, t2_token_qaytar_v1: { ok: true } };
     const f = mockFetch(rpcs);
-    const t = await J(await post({ amal: 'tayyorla', hujjat_id: 42, kalit_id: KALIT_ID, tomon: 'texnadzor', imzo_kompaniya_id: 21, nomidan_kompaniya_id: 22 }));
+    const t = await J(await post({ amal: 'tayyorla', hujjat_id: 42, kalit_id: KALIT_ID, tomon: 'texnadzor', imzo_kompaniya_id: 21 }));
     expect(t.ok).toBe(true);
     const m: ImzoMazmun = t.mazmun;
     return { k, f, m };
   }
-  const yoz = (m: ImzoMazmun, imzo: string, over: Record<string, unknown> = {}) => post({ amal: 'yoz', hujjat_id: m.hujjat_id, kalit_id: m.kalit_id, tomon: m.tomon, imzo_kompaniya_id: 21, nomidan_kompaniya_id: 22, vaqt: m.vaqt, nonce: m.nonce, oldingi_xesh: m.oldingi_xesh, mazmun_xesh: m.mazmun_xesh, imzo, ...over });
+  const yoz = (m: ImzoMazmun, imzo: string, over: Record<string, unknown> = {}) => post({ amal: 'yoz', hujjat_id: m.hujjat_id, kalit_id: m.kalit_id, tomon: m.tomon, imzo_kompaniya_id: 21, vaqt: m.vaqt, nonce: m.nonce, oldingi_xesh: m.oldingi_xesh, mazmun_xesh: m.mazmun_xesh, imzo, ...over });
 
   it('tayyorla: xabar serverdagi manbalardan (ism/rol/xesh/zanjir/vaqt/nonce), actor sessiyadan', async () => {
     const { m } = await tayyor();
-    expect(m).toMatchObject({ kompaniya_id: 17, hujjat_id: 42, hujjat_sha256: SHA, mazmun_xesh: SHA, foydalanuvchi_id: 7, imzolovchi: 'Test Imzochi', rol: 'pto', usul: 'tizim', tomon: 'texnadzor', imzolovchi_kompaniya: 'Texnadzor MChJ', nomidan_kompaniya: 'Buyurtmachi MChJ', oldingi_xesh: IMZO_BOSH_XESH });
+    expect(m).toMatchObject({ kompaniya_id: 17, hujjat_id: 42, hujjat_sha256: SHA, mazmun_xesh: SHA, foydalanuvchi_id: 7, imzolovchi: 'Test Imzochi', rol: 'pto', usul: 'tizim', tomon: 'texnadzor', imzolovchi_kompaniya: 'Texnadzor MChJ', nomidan_kompaniya: null, nomidan_kompaniya_id: null, oldingi_xesh: IMZO_BOSH_XESH });
     expect(m.vaqt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
   });
 
@@ -155,7 +155,7 @@ describe('/api/imzo - imzo qo\'yish', () => {
 
   it('manba rad etsa (begona kalit/hujjat) - yozilmaydi; xato kodi sizib chiqmaydi', async () => {
     const f = mockFetch({ t2_imzo_manba_v1: { ok: false, code: 'HUJJAT_TOPILMADI' }, t2_imzo_yoz_v1: { ok: true } });
-    const r = await post({ amal: 'tayyorla', hujjat_id: 42, kalit_id: KALIT_ID, tomon: 'texnadzor', imzo_kompaniya_id: 21, nomidan_kompaniya_id: 22 });
+    const r = await post({ amal: 'tayyorla', hujjat_id: 42, kalit_id: KALIT_ID, tomon: 'texnadzor', imzo_kompaniya_id: 21 });
     expect(r.status).toBe(403); expect((await J(r)).code).toBe('HUJJAT_TOPILMADI');
     expect(calls(f, 't2_imzo_yoz_v1')).toHaveLength(0);
   });
@@ -163,18 +163,33 @@ describe('/api/imzo - imzo qo\'yish', () => {
   it('tomon/kompaniya/nomidan RPC ga aynan sessiya actor bilan uzatiladi; noto\'g\'ri id - 400, RPC chaqirilmaydi', async () => {
     const { f } = await tayyor();
     const b = JSON.parse(String(calls(f, 't2_imzo_manba_v1')[0][1]!.body));
-    expect(b).toMatchObject({ p_actor_id: 7, p_imzo_kompaniya_id: 21, p_tomon: 'texnadzor', p_nomidan_id: 22 });
+    expect(b).toMatchObject({ p_actor_id: 7, p_imzo_kompaniya_id: 21, p_tomon: 'texnadzor', p_nomidan_id: null });
     const n = calls(f, 't2_imzo_manba_v1').length;
     expect((await post({ amal: 'tayyorla', hujjat_id: 42, kalit_id: KALIT_ID, tomon: 'texnadzor', nomidan_kompaniya_id: 'x' })).status).toBe(400);
     expect((await post({ amal: 'tayyorla', hujjat_id: 42, kalit_id: KALIT_ID })).status).toBe(400);
     expect(calls(f, 't2_imzo_manba_v1')).toHaveLength(n);
   });
 
-  it('vakolat yo\'q (aloqasiz kompaniya nomidan) - 400 VAKOLAT_YOQ', async () => {
-    mockFetch({ t2_imzo_manba_v1: { ok: false, code: 'VAKOLAT_YOQ' } });
-    const r = await post({ amal: 'tayyorla', hujjat_id: 42, kalit_id: KALIT_ID, tomon: 'texnadzor', nomidan_kompaniya_id: 99 });
-    expect(r.status).toBe(400); expect((await J(r)).code).toBe('VAKOLAT_YOQ');
+  it('EGASI QARORI C4: boshqa kompaniya nomidan imzo - tayyorla ham, yoz ham 400 IMZO_BOSHQA_KOMPANIYA, bazaga HECH NIMA chaqirilmaydi', async () => {
+    const k = await kalit();
+    const f = mockFetch({ t2_imzo_manba_v1: manba(k.ochiq), t2_imzo_yoz_v1: { ok: true, id: 1, token: 'T'.repeat(22) }, t2_token_sarfla_v1: { ok: true, sarflandi: 3 } });
+    for (const nm of [22, 21, 99]) {
+      const r = await post({ amal: 'tayyorla', hujjat_id: 42, kalit_id: KALIT_ID, tomon: 'texnadzor', imzo_kompaniya_id: 21, nomidan_kompaniya_id: nm });
+      expect(r.status).toBe(400); expect((await J(r)).code).toBe('IMZO_BOSHQA_KOMPANIYA');
+      const y = await post({ amal: 'yoz', hujjat_id: 42, kalit_id: KALIT_ID, tomon: 'texnadzor', imzo_kompaniya_id: 21, nomidan_kompaniya_id: nm, vaqt: new Date().toISOString(), nonce: 'n'.repeat(22), oldingi_xesh: IMZO_BOSH_XESH, mazmun_xesh: SHA, imzo: 'A'.repeat(86) });
+      expect(y.status).toBe(400); expect((await J(y)).code).toBe('IMZO_BOSHQA_KOMPANIYA');
+    }
+    expect(calls(f, 't2_imzo_manba_v1')).toHaveLength(0);
+    expect(calls(f, 't2_token_sarfla_v1')).toHaveLength(0);
+    expect(calls(f, 't2_imzo_yoz_v1')).toHaveLength(0);
   });
+
+  it('SQL guard javobi (IMZO_BOSHQA_KOMPANIYA) ham 400 sifatida o\'tadi, matni sizib chiqmaydi', async () => {
+    mockFetch({ t2_imzo_manba_v1: { ok: false, code: 'IMZO_BOSHQA_KOMPANIYA' } });
+    const r = await post({ amal: 'tayyorla', hujjat_id: 42, kalit_id: KALIT_ID, tomon: 'texnadzor' });
+    expect(r.status).toBe(400); expect((await J(r)).code).toBe('IMZO_BOSHQA_KOMPANIYA');
+  });
+
 
   it('replay: bir imzo ikkinchi marta - SQL IMZO_TAKROR qaytaradi va 400 bo\'ladi', async () => {
     const { k, f, m } = await tayyor();

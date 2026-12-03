@@ -8,7 +8,7 @@ import { Printer, X } from 'lucide-react';
 import { t } from '../i18n/til';
 import { qrMatritsa } from '../lib/imzo/qr';
 import { BELGI_CHIZIQ, BELGI_VIEWBOX, BELGI_YOLLAR, QR_BELGI_ICHKI, qrBelgiJoyi } from '../lib/imzo/qr-belgi';
-import { joriyHujjatDizayni } from '../lib/hujjat-yozuvchi/dizayn';import { sanaMatni, tekshiruvHavolasi } from '../lib/imzo/qr-varaq';
+import { joriyHujjatDizayni } from '../lib/hujjat-yozuvchi/dizayn';import { kodHavolasi, sanaMatni, tekshiruvHavolasi } from '../lib/imzo/qr-varaq';
 import type { KanonMazmun } from '../lib/imzo/mazmun';
 import type { ImzoKorinish } from '../api/t2-imzo';
 import { tomonMatni } from '../components/imzo/ImzoUi';
@@ -89,6 +89,7 @@ export function ChopKorinish({ kanon, token, origin, sarlavha, imzolar, yopish }
             <tr key={i}><td>{tomonMatni(q)}</td><td>{q.imzolovchi_kompaniya}</td><td>{q.imzolovchi}</td><td>{t('Elektron imzolangan')}</td><td>{sanaMatni(q.vaqt)}</td><td>{q.kod}</td></tr>
           ))}</tbody></table>
         )}
+        {imzolar.length > 0 && <p style={{ fontSize: 10, margin: '4px 0 0' }} data-chop-kod-havola="1">{t('Imzoni tekshirish')}: {kodHavolasi(origin).replace(/^https?:\/\//, '')} · {t('Kod')}</p>}
       </section>
       {logo && <div className="chop-past" data-chop-past="1"><span>{'QURAI · qurai.uz'}</span><span>{url.replace(/^https?:\/\//, '')}</span></div>}
     </div>

@@ -1,0 +1,11 @@
+{
+  "Imzoni tekshirish": { "ru": "Проверка подписи", "en": "Verify signature" },
+  "Hujjatdagi «Imzo kodi» ni kiriting (masalan, 04HMA-SW9NF).": { "ru": "Введите «Код подписи» из документа (например, 04HMA-SW9NF).", "en": "Enter the \"Signature code\" printed on the document (e.g. 04HMA-SW9NF)." },
+  "Imzo kodi": { "ru": "Код подписи", "en": "Signature code" },
+  "Bu kod bo‘yicha imzo topilmadi. Kodni tekshirib, qayta kiriting.": { "ru": "Подпись с этим кодом не найдена. Проверьте код и введите снова.", "en": "No signature found for this code. Check the code and try again." },
+  "Haqiqiy: hujjat imzolangandan beri o‘zgarmagan.": { "ru": "Подлинно: документ не менялся с момента подписания.", "en": "Genuine: the document has not changed since it was signed." },
+  "O‘zgargan: hujjat imzolangandan keyin o‘zgartirilgan.": { "ru": "Изменён: документ был изменён после подписания.", "en": "Changed: the document was modified after signing." },
+  "Imzo holati tasdiqlanmadi (quyida batafsil).": { "ru": "Состояние подписи не подтверждено (подробности ниже).", "en": "Signature status not confirmed (details below)." },
+  "Mazmun xeshi (SHA-256)": { "ru": "Хеш содержимого (SHA-256)", "en": "Content hash (SHA-256)" },
+  "Tomon imzo blokida ko‘rinadi. Faqat o‘zingiz a‘zo bo‘lgan kompaniya sifatida imzolanadi; boshqa kompaniya nomidan imzolash mumkin emas.": { "ru": "Сторона отображается в блоке подписи. Подписывать можно только от имени компании, в которой вы состоите; подписывать от имени другой компании нельзя.", "en": "The party is shown in the signature block. You sign only as a company you belong to; signing on behalf of another company is not allowed." }
+}

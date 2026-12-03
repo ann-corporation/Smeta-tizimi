@@ -51,6 +51,7 @@ describe('IMZO varag\'i xlsx ga', () => {
     expect(hammasi).toContain('Texnik nazorat (Buyurtmachi nomidan)'); expect(hammasi).toContain('Технадзор (от имени Заказчика)'); expect(hammasi).toContain('Nazorat MChJ');
     expect(hammasi).toContain('Imzo kutilmoqda'); expect(hammasi).toContain('Buyurtmachi');
     expect(hammasi).toContain('smeta-tizimi.pages.dev/t/' + 'T'.repeat(22)); expect(hammasi).toMatch(/[0-9A-Z]{5}-[0-9A-Z]{5}/);
+    expect(hammasi).toContain('smeta-tizimi.pages.dev/tekshir');   // QR o'qilmasa qo'lda tekshirish sahifasi bosilgan
     expect(w.getCell('A1').font?.bold).toBe(true);   // uslub qo'shildi
   });
 

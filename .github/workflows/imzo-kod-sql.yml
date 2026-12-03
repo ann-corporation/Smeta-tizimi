@@ -1,0 +1,25 @@
+name: Imzo kod SQL acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/imzo-kod-sql.yml'
+      - 'supabase/migrations/*t2_imzo_tekshir_kod*'
+      - 'supabase/migrations/20261218000000_t2_shaxsiy_imzo_v1.sql'
+      - 'supabase/tests/imzo-tekshir-kod-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  imzo-kod-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL acceptance only (pglite)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/imzo-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/imzo-db/node_modules/@electric-sql/pglite" node supabase/tests/imzo-tekshir-kod-pglite.mjs

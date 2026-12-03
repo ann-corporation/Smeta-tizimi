@@ -699,6 +699,7 @@
         "frontend/src/lib/jarvis/intent.ts",
         "frontend/src/api/ai-savol-contract.test.ts",
         "frontend/src/App.tsx",
+        "frontend/src/lib/company-authorization/permission-integration.test.ts",
         "frontend/src/admin/AdminShell.tsx"
       ],
       "depends_on": [],
@@ -1101,6 +1102,7 @@
         "frontend/src/admin/sahifalar/BossDashboard.tsx",
         "frontend/src/admin/pages/",
         "frontend/src/App.tsx",
+        "frontend/src/lib/company-authorization/permission-integration.test.ts",
         "frontend/src/admin/AdminShell.tsx",
         "frontend/src/lib/pageTitle.ts",
         "frontend/testlar/t2_boss_panel.test.cjs",
@@ -1149,6 +1151,7 @@
         "frontend/src/api/t2-control.ts",
         "frontend/src/test02/TestSystemControl.tsx",
         "frontend/src/App.tsx",
+        "frontend/src/lib/company-authorization/permission-integration.test.ts",
         "frontend/src/admin/AdminShell.tsx",
         "docs/architecture/SYSTEM_CONTROL_CENTER_V1.md",
         "ops/handoff/CTRL-001.md"
@@ -2350,6 +2353,7 @@
         "frontend/src/lib/m29/m29.test.ts",
         "frontend/src/admin/sahifalar/M29Native.tsx",
         "frontend/src/App.tsx",
+        "frontend/src/lib/company-authorization/permission-integration.test.ts",
         "frontend/src/admin/AdminShell.tsx",
         "ops/ACTIVE_TASKS.json"
       ],
@@ -2458,6 +2462,7 @@
       "status": "completed",
       "owns": [
         "frontend/src/App.tsx",
+        "frontend/src/lib/company-authorization/permission-integration.test.ts",
         "frontend/src/lib/f2-exact-write.ts",
         "frontend/src/lib/f2-exact-write.test.ts",
         "frontend/src/admin/sahifalar/F2ImportV3.tsx",
@@ -2656,6 +2661,7 @@
         "frontend/src/lib/sayt-xaritasi/",
         "frontend/src/admin/sahifalar/SaytXaritasi.tsx",
         "frontend/src/App.tsx",
+        "frontend/src/lib/company-authorization/permission-integration.test.ts",
         "frontend/src/admin/AdminShell.tsx",
         "frontend/src/lib/pageTitle.ts",
         "frontend/testlar/t2_sayt_xaritasi.test.cjs",
@@ -3344,6 +3350,7 @@
         "frontend/functions/api/permission-middleware.test.ts",
         "frontend/functions/api/sb.ts",
         "frontend/src/App.tsx",
+        "frontend/src/lib/company-authorization/permission-integration.test.ts",
         "frontend/src/admin/AdminShell.tsx",
         "frontend/src/admin/pages/KompaniyaPage.tsx",
         "frontend/src/admin/sahifalar/F2Reestr.test.tsx",
@@ -3486,6 +3493,7 @@
         "frontend/src/umumiy/ui/Tasdiq.tsx",
         "frontend/src/umumiy/ui/SahifaYuklanmoqda.tsx",
         "frontend/src/App.tsx",
+        "frontend/src/lib/company-authorization/permission-integration.test.ts",
         "frontend/src/admin/sahifalar/F2EgizakNusxa.tsx",
         "frontend/src/i18n/lugat/qism/tasdiq-oyna.json",
         "frontend/src/admin/sahifalar/SmetaStudio.tsx",
@@ -4407,6 +4415,49 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "IMZO-HASH-QR-20261204",
+      "title": "Imzo: ochiq tekshiruv KODI (/tekshir/:kod, /api/imzo-kod), chop/Excelda havola, boshqa kompaniya nomidan imzo taqiqi (egasi C4); prodga tegilmagan",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/imzo-hash",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_SHAXSIY_IMZO.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270204001000_t2_imzo_tekshir_kod_v1.sql",
+        "supabase/migrations/20270204001000_t2_imzo_tekshir_kod_v1.rollback.sql",
+        "supabase/migrations/20270204001000_t2_imzo_tekshir_kod_v1.acceptance.sql",
+        "supabase/tests/imzo-tekshir-kod-pglite.mjs",
+        ".github/workflows/imzo-kod-sql.yml",
+        "frontend/functions/_shared/imzo-ochiq.ts",
+        "frontend/functions/api/imzo-kod.ts",
+        "frontend/functions/api/imzo-kod.test.ts",
+        "frontend/functions/api/imzo-ochiq.ts",
+        "frontend/functions/api/imzo.ts",
+        "frontend/functions/api/imzo.test.ts",
+        "frontend/src/imzo/ImzoKodTekshiruv.tsx",
+        "frontend/src/imzo/ImzoKodTekshiruv.test.tsx",
+        "frontend/src/imzo/ChopKorinish.tsx",
+        "frontend/src/admin/sahifalar/Imzo.tsx",
+        "frontend/src/api/t2-imzo.ts",
+        "frontend/src/lib/imzo/qr-varaq.ts",
+        "frontend/src/lib/imzo/qr-varaq.test.ts",
+        "frontend/src/lib/imzo/yadro.test.ts",
+        "frontend/src/i18n/lugat/qism/imzo-tekshir-kod.json",
+        "frontend/src/App.tsx",
+        "frontend/src/lib/company-authorization/permission-integration.test.ts",
+        "frontend/src/lib/sayt-xaritasi/generated.ts",
+        "android-native/shared/src/main/resources/site-i18n/ru.json",
+        "android-native/shared/src/main/resources/site-i18n/en.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya prodga qollanmagan. Eski 20261218 acceptance 10b (nomidan ruxsat) yangi qoida bilan ziddir - yangi acceptance bilan almashadi."
     }
   ]
 }

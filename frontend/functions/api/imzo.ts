@@ -38,8 +38,11 @@ const json = (b: unknown, status = 200) => Response.json(b, { status, headers: N
 const TALAB_KODLARI = new Set([
   'HUJJAT_TAYYOR_EMAS',
   'PAROL_XATO', 'QAYTA_KIRISH_KERAK', 'QURILMA_NOTOGRI', 'KALIT_NOTOGRI', 'KALIT_LIMIT', 'KALIT_BAND', 'KALIT_YOQ', 'KALIT_BEKOR', 'SABAB_KERAK', 'VAQT_NOTOGRI',
-  'TOMON_NOTOGRI', 'VAKOLAT_YOQ', 'HUJJAT_TOPILMADI', 'HUJJAT_TAYYOR_EMAS', 'MALUMOT_ESKIRGAN', 'ZANJIR_YANGILANDI', 'VAQT_OYNASI', 'TALAB_NOTOGRI', 'IMZO_TAKROR', 'RUXSAT_YOQ',
+  'TOMON_NOTOGRI', 'VAKOLAT_YOQ', 'IMZO_BOSHQA_KOMPANIYA', 'HUJJAT_TOPILMADI', 'HUJJAT_TAYYOR_EMAS', 'MALUMOT_ESKIRGAN', 'ZANJIR_YANGILANDI', 'VAQT_OYNASI', 'TALAB_NOTOGRI', 'IMZO_TAKROR', 'RUXSAT_YOQ',
 ]);
+
+/** Egasi qarori C4: boshqa kompaniya NOMIDAN imzolash taqiqlangan (SQL `t2_imzo_manba_v1` ham rad etadi; bu - tezkor birinchi qatlam). */
+const boshqaKompaniya = () => json({ ok: false, code: 'IMZO_BOSHQA_KOMPANIYA' }, 400);
 
 export const parolUrinish = tezlikOmbori();
 export const yozUrinish = tezlikOmbori();
@@ -170,6 +173,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     case 'tayyorla': {
       const hujjat = musbat(b.hujjat_id); const sk = ixtiyoriMusbat(b.imzo_kompaniya_id); const nm = ixtiyoriMusbat(b.nomidan_kompaniya_id);
       if (!hujjat || typeof b.kalit_id !== 'string' || typeof b.tomon !== 'string' || sk === undefined || nm === undefined) return talab();
+      if (nm !== null) return boshqaKompaniya();
       const m = await imzoRpc(env, 't2_imzo_manba_v1', { p_actor_id: a.id, p_hujjat_id: hujjat, p_kalit_id: b.kalit_id, p_imzo_kompaniya_id: sk, p_tomon: b.tomon, p_nomidan_id: nm });
       if (!m?.ok) return rpcXato(m);
       const mazmun = await serverMazmunXeshi(env, m);
@@ -189,6 +193,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       const hujjat = musbat(b.hujjat_id); const sk = ixtiyoriMusbat(b.imzo_kompaniya_id); const nm = ixtiyoriMusbat(b.nomidan_kompaniya_id);
       if (!hujjat || sk === undefined || nm === undefined || typeof b.tomon !== 'string' || typeof b.kalit_id !== 'string' || typeof b.vaqt !== 'string' || typeof b.nonce !== 'string' || typeof b.oldingi_xesh !== 'string'
         || typeof b.mazmun_xesh !== 'string' || typeof b.imzo !== 'string') return talab();
+      if (nm !== null) return boshqaKompaniya();
       if (yozUrinish.oshdi('y:' + a.id, 20, 60_000)) return json({ ok: false, code: 'KOP_URINISH' }, 429);
       const m = await imzoRpc(env, 't2_imzo_manba_v1', { p_actor_id: a.id, p_hujjat_id: hujjat, p_kalit_id: b.kalit_id, p_imzo_kompaniya_id: sk, p_tomon: b.tomon, p_nomidan_id: nm });
       if (!m?.ok) return rpcXato(m);
