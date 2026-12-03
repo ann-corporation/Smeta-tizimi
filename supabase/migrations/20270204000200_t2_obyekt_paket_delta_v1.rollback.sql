@@ -24,3 +24,4 @@ drop function if exists public.t2_obyekt_jurnal_koef_tr();
 drop function if exists public.t2_obyekt_jurnal_qaytarish_tr();
 drop table if exists public.t2_obyekt_jurnal;
 drop table if exists public.t2_obyekt_jurnal_chegara;
+delete from public.t2_arxiv_siyosat where jadval = 't2_obyekt_jurnal';

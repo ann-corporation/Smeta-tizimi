@@ -407,3 +407,11 @@ comment on function public.t2_obyekt_paket_delta_v1(bigint, bigint, text, text) 
   'Obyekt paketi delta (ADR §1.3): gorizont (xid8 xmin) dan beri o''zgargan faol qatorlar (+ajdodlar), o''chirilganlar, ota->bolalar tartibi, F2 ro''yxati, kerak bo''lsa meta. toliq_kerak=true bo''lsa mijoz to''liq paketni oladi.';
 revoke all on function public.t2_obyekt_paket_delta_v1(bigint, bigint, text, text) from public, anon, authenticated;
 grant execute on function public.t2_obyekt_paket_delta_v1(bigint, bigint, text, text) to service_role;
+
+comment on function public.t2_obyekt_jurnal_qaytarish_tr() is
+  'Snapshot qaytarish jurnali triggeri: har qaytarish uchun obyektga bitta ''toliq'' jurnal yozuvi (qator qiymatini o''qimaydi). versiya: texnik (jurnalga faqat yozadi; smeta qator versiyasi hisobiga kirmaydi).';
+
+-- Saqlash siyosati reyestri (TS: functions/_shared/arxiv-siyosat.ts bilan mos bo'lishi shart)
+insert into public.t2_arxiv_siyosat (jadval, rejim, saqlash_kun, kalit, kalit_tur, vaqt, shart_ustun, shart_emas, format, tiklash, izoh) values
+  ('t2_obyekt_jurnal', 'saqlanadi', null, null, null, null, null, null, '-', '-', 'delta jurnali: t2_obyekt_jurnal_tozala_v1 o''zi tozalaydi (saqlash chegarasi); sovuq arxivga o''tkazilmaydi')
+on conflict (jadval) do nothing;
