@@ -25,6 +25,16 @@ describe('exemplar candidates in the matching pipeline', () => {
     expect(r[0].d.w.code).toBe('Е11-01-011-2');
     expect(r[0].sabab).toContain('ilgari 3 ta smetada shu shifr ishlatilgan');
   });
+  it('the index orders candidates but does not lift the calibrated confidence (auto decision stays evidence-only)', () => {
+    const k = nm.kontekst({ ...q, tajriba: idx });
+    const withIdx = nm.rerank(k, 3), bez = nm.rerank({ ...k, tajriba: undefined }, 3);
+    expect(withIdx[0].z).toBeGreaterThan(withIdx[0].zAsos);
+    const cur = nm.natija(withIdx).nomzodlar.find(n => n.id === withIdx[0].d.w.id);
+    const ref = nm.natija(bez).nomzodlar.find(n => n.id === withIdx[0].d.w.id);
+    // the confidence of a candidate is computed from its evidence without the index term (same z; the margin may differ by rank only)
+    expect(withIdx[0].zAsos).toBeCloseTo(bez.find(h => h.d.w.id === withIdx[0].d.w.id)!.z, 10);
+    expect(cur).toBeTruthy(); expect(ref).toBeTruthy();
+  });
   it('without the index the pipeline behaves exactly as before (no reason, no boost)', () => {
     const r = nm.qidir({ ...q, tajriba: null }, 3);
     expect(r.flatMap(x => x.sabab).join(' ')).not.toContain('ilgari');

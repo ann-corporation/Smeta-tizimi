@@ -52,9 +52,11 @@ describe.skipIf(!EVAL_OUT || !EVAL_ROOT)('korpus qator eval', () => {
       return x;
     };
     const diag = new Map<string, { sanoq: { kod: string; n: number }[]; lead: string; want: string }>();
-    const run = (tajriba: boolean, soz: QatorSozlama | false, rec = false): Matcher => j => {
+    const autoLog = new Map<string, Map<string, string>>();
+    const run = (tajriba: boolean, soz: QatorSozlama | false, rec = false, tag = ''): Matcher => j => {
       const r = avtoTanlov(ak, { qidiruv: [j.nom], birlik: birlikEnum(j.birlik)!, toplam: [], bolim: j.bolim.join(' / ') }, [], 20, null, tajriba ? idxFor(j) : null, soz)!;
       if (rec && r.qatorSanoq) diag.set(j.id, { sanoq: r.qatorSanoq, lead: r.qatorSanoq[0]?.kod ?? '', want: haqiqiyKod(j)! });
+      if (tag && r.avto && !r.avto.taxmin) (autoLog.get(tag) ?? autoLog.set(tag, new Map()).get(tag)!).set(j.id, r.avto.kod);
       const top3 = r.holat === 'TOPILMADI' ? [] : r.nomzodlar.slice(0, 3);
       return { nomzodlar: top3.map(x => ({ id: x.id, kod: x.kod })), tanlangan: r.avto && !r.avto.taxmin ? { id: r.avto.workId, kod: r.avto.kod } : null };
     };
@@ -62,8 +64,16 @@ describe.skipIf(!EVAL_OUT || !EVAL_ROOT)('korpus qator eval', () => {
     const ts = new Set(test.map(j => j.id));
     const met = (m: Matcher) => { const a = ishMetrika(birlikli, m), t = ishMetrika(birlikli.filter(j => ts.has(j.id)), m); const f = (x: typeof a) => ({ n: x.n, avtoulush: x.avtoulush, avtoAniqlik: x.avtoAniqlik, top1: x.top1, top3: x.top3, avtoTogri: x.avtoTogri }); return { hammasi: f(a), test: f(t) }; };
     const out: Record<string, unknown> = { obyekt: obyektlar.length };
-    out.A_indekssiz = met(run(false, false));
-    out.B_indeks_qoidasiz = met(run(true, false));
+    out.A_indekssiz = met(run(false, false, false, 'A'));
+    out.B_indeks_qoidasiz = met(run(true, false, false, 'B'));
+    {
+      // auto picks of B that A did not make: how many, how many wrong (the index lifted them over the threshold)
+      const a = autoLog.get('A') ?? new Map<string, string>(), b = autoLog.get('B') ?? new Map<string, string>();
+      const want = new Map(birlikli.map(j => [j.id, haqiqiyKod(j)!]));
+      const yangi = [...b].filter(([id]) => !a.has(id));
+      out.avtoFarqi = { A_avto: a.size, B_avto: b.size, Bda_yangi: yangi.length, yangidaXato: yangi.filter(([id, kod]) => kodKalit(kod) !== want.get(id)).length,
+        ikkalasidaAvtoLekinFarqli: [...b].filter(([id, kod]) => a.has(id) && kodKalit(a.get(id)!) !== kodKalit(kod)).length };
+    }
     // C records the usage of every settled-table/row-not-stated case; the grid is computed from it.
     out.C_taklif = met(run(true, { ...QATOR_SOZLAMA, ishonchli: false }, true));
     const rows = [...diag.values()];
