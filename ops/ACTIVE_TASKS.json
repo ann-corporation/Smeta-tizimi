@@ -4395,6 +4395,34 @@
       ],
       "production_write_allowed": false,
       "note": "#499. Android xatti-harakati o'zgarmadi (OutboxProcessor endi shared OutboxEngine ustida yupqa qobiq). Ombor Windows'da serverning preview-token oqimi (ombor-buyruq) — navbatga qo'yib bo'lmaydi, qolgan."
+    },
+    {
+      "id": "DEMO-FIXTURE-20261204",
+      "title": "Demo rejimi: 66 ta sintetik bildirishnoma (sahifalash) + Windows demo oflayn navbat tumbleri",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/demo-fixture-kengaytma",
+      "base_sha": "f155c1d14",
+      "status": "ready_for_review",
+      "owns": [
+        "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/DemoNotifications.kt",
+        "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/data/DemoNotificationsTest.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/demo/Demo.kt",
+        "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/DemoNet.kt",
+        "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/DemoApi.kt",
+        "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/Services.kt",
+        "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/Shell.kt",
+        "android-native/desktop/src/test/kotlin/uz/anncorp/qurai/desktop/DemoOfflineTest.kt",
+        "ops/ACTIVE_TASKS.json"
+      ],
+      "depends_on": [
+        "claude/windows-oflayn-navbat"
+      ],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat demo (Android debug files/demo.flag, desktop QURAI_DEMO=1); prod kod yo'li o'zgarmagan. Stacked: #832 ustida. #833 (windows-m29) DemoApi.kt/Shell.kt ni ham o'zgartiradi: mening o'zgarishlarim boshqa qatorlarda (bildirishnoma marshruti, top bar tugmasi), qo'shishda matn konflikti kutilmaydi."
     }
   ]
 }

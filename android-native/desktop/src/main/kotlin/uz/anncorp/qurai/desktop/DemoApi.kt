@@ -71,7 +71,7 @@ class DesktopDemoApi(private val json: Json) : BffApi {
                 else -> ok("""{"ok":true,"daraja":4,"shaxsiy":true,"yol":[],"papkalar":[{"id":1,"nom":"Rasmlar","tizim":false}],"fayllar":[{"id":10,"nom":"Mening rejam.pdf","mime":"application/pdf","bayt":2097152,"versiya":3,"yangilandi":"2026-11-16T07:30:00+00:00","savatda":null,"izohlar":0}]}""")
             }
             path.startsWith("/api/hujjat-aylanish") && method == "GET" -> when {
-                path.contains("bolim=kiruvchi") -> ok(asset("inbox")); path.contains("bolim=bildirishnomalar") -> ok(asset("notes")); else -> ApiResult(400, null)
+                path.contains("bolim=kiruvchi") -> ok(asset("inbox")); path.contains("bolim=bildirishnomalar") -> ok(uz.anncorp.smeta.core.data.DemoNotifications.page(path)); else -> ApiResult(400, null)
             }
             path.startsWith("/api/sb") -> {
                 val o = body as? JsonObject
