@@ -1,0 +1,24 @@
+name: F2 qoralama preview SQL
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/f2-preview-sql.yml'
+      - 'supabase/migrations/20270203000300_t2_f2_qoralama_preview_v1*'
+      - 'supabase/tests/f2-qoralama-preview-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  f2-preview-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL acceptance only (preview == saved)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/f2-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/f2-db/node_modules/@electric-sql/pglite" node supabase/tests/f2-qoralama-preview-pglite.mjs

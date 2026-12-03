@@ -4365,6 +4365,38 @@
       ],
       "production_write_allowed": false,
       "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+    },
+    {
+      "id": "F2-QORALAMA-SERVER-HISOB-20261204",
+      "title": "F-2 oynasi: saqlanmagan qoralama jami server yadrosidan (preview == saqlangan)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/f2-qoralama-server-hisob",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270203000300_t2_f2_qoralama_preview_v1.sql",
+        "supabase/migrations/20270203000300_t2_f2_qoralama_preview_v1.rollback.sql",
+        "supabase/migrations/20270203000300_t2_f2_qoralama_preview_v1.acceptance.sql",
+        "supabase/tests/f2-qoralama-preview-pglite.mjs",
+        ".github/workflows/f2-preview-sql.yml",
+        "frontend/functions/api/sb.ts (faqat f2_qoralama_preview_v1 soro)",
+        "frontend/functions/api/sb-f2-qoralama-preview.test.ts",
+        "frontend/src/api/t2-f2-qoralama-preview.ts",
+        "frontend/src/umumiy/ui/useF2QoralamaServerJami.ts",
+        "frontend/src/umumiy/ui/useF2QoralamaServerJami.test.tsx",
+        "frontend/src/admin/sahifalar/F2SaqlanmaganJami.tsx",
+        "frontend/src/lib/f2-qoralama-saqlanmagan.ts",
+        "frontend/src/lib/f2-qoralama-saqlanmagan.test.ts",
+        "frontend/src/i18n/lugat/qism/f2-saqlanmagan.json",
+        "frontend/src/admin/sahifalar/F2TayyorlashNative.tsx (jami bloklari + hook)"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya QO'LLANMAGAN (L0 qo'llaydi). Slot 20270203000300."
     }
   ]
 }

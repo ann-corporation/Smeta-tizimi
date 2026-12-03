@@ -224,6 +224,9 @@ export const onRequestPost: PagesFunction<{
         /* Egasi 2026-11-18 (Windows/Android ilova): bitta akt summa paketi (QQS bilan / ustamali / ustamasiz) — yagona yadro `_t2_summa_paket_v1`, faqat o'qish.
            `stable`; a'zolik + f2.read RPC ichida; actor sessiyadan. */
         akt_summa_paket_v1: 'akt_actor',
+        /* 20270203000300 (egasi 2026-11-17 «F2 oynasi: saqlanmagan qoralama ham server dvigatelidan»): SAQLANMAGAN qoralama qatorlari -> yagona yadro
+           jami. RPC `stable` (yozolmaydi); qatorlar uzun bo'lgani uchun POST + `Prefer: tx=rollback` (pastda). a'zolik + f2.read RPC ichida. */
+        f2_qoralama_preview_v1: 'obyekt_actor',
         /* Egasi 2026-11-03: F2 hujjat podvali (akt, blok) va backfill nomzodlari. stable; a'zolik + f2.read RPC ichida. */
         akt_podval_ol_v1: 'obyekt_actor',
         akt_podval_nomzod_v1: 'obyekt_actor',
@@ -890,13 +893,38 @@ export const onRequestPost: PagesFunction<{
         q.set('p_limit', String(Number.isFinite(lim) ? lim : 20));
       }
 
+      /* F2 qoralama preview: qatorlar URL ga sig'maydi -> POST body (RPC baribir `stable`: PostgREST faqat o'qiydi, tx=rollback qo'shimcha kafolat). */
+      let previewBody: string | null = null;
+      if (so.soro === 'f2_qoralama_preview_v1') {
+        const xom = so as unknown as { akt_id?: unknown; qatorlar?: unknown };
+        let aktId: number | null = null;
+        if (xom.akt_id != null && xom.akt_id !== '') {
+          aktId = Number(xom.akt_id);
+          if (!Number.isSafeInteger(aktId) || aktId <= 0) return Response.json({ ok: false, error: "akt_id noto'g'ri" });
+        }
+        if (!Array.isArray(xom.qatorlar) || xom.qatorlar.length > 20000) return Response.json({ ok: false, error: "qatorlar massiv (<= 20000) bo'lishi kerak" });
+        const num = (v: unknown) => (v == null ? null : typeof v === 'number' && Number.isFinite(v) ? v : NaN);
+        const qatorlar: Array<Record<string, unknown>> = [];
+        for (const r of xom.qatorlar as Array<Record<string, unknown>>) {
+          const id = Number(r?.qatorId ?? r?.qator_id);
+          const miqdor = num(r?.certifiedQuantity ?? r?.certified_quantity), narx = num(r?.certifiedUnitPrice ?? r?.certified_unit_price), summa = num(r?.certifiedAmount ?? r?.certified_amount);
+          if (!Number.isSafeInteger(id) || id <= 0 || miqdor == null || Number.isNaN(miqdor) || Number.isNaN(narx) || Number.isNaN(summa)) return Response.json({ ok: false, error: "qator noto'g'ri" });
+          const raw = (r?.rawSnapshot ?? r?.raw_snapshot) as { stornoOf?: unknown } | null | undefined;
+          qatorlar.push({ qator_id: id, certified_quantity: miqdor, certified_unit_price: narx, certified_amount: summa,
+            price_intentionally_absent: (r?.priceIntentionallyAbsent ?? r?.price_intentionally_absent) === true,
+            ...(raw && raw.stornoOf != null ? { raw_snapshot: { stornoOf: String(raw.stornoOf) } } : {}) });
+        }
+        previewBody = JSON.stringify({ p_obyekt_id: Number(q.get('p_obyekt_id')), p_akt_id: aktId, p_actor_id: Number(q.get('p_actor_id')), p_qatorlar: qatorlar });
+      }
       const rr = await fetch(
         supabaseBaseUrl(ctx.env.SUPABASE_URL) +
-          '/rest/v1/rpc/t2_' + so.soro + '?' + q.toString(),
+          '/rest/v1/rpc/t2_' + so.soro + (previewBody ? '' : '?' + q.toString()),
         {
+          ...(previewBody ? { method: 'POST', body: previewBody } : {}),
           headers: {
             apikey: ctx.env.SUPABASE_KEY,
             Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY,
+            ...(previewBody ? { 'Content-Type': 'application/json', Prefer: 'tx=rollback' } : {}),
           },
         });
       if (!rr.ok) {
