@@ -30,7 +30,7 @@ export type NakopitelniyQator = {
   joriy_hajm: number; joriy_summa: number; joriy_qoralama_summa: number;
   jami_hajm: number; jami_summa: number;
   f2_mumkin_hajm: number;
-  qoldiq_hajm: number; qoldiq_summa: number;
+  qoldiq_hajm: number; /** NULL = smeta summasi noma'lum (narxsiz qator; 20270203000100) — 0 emas. */ qoldiq_summa: number | null;
   /** Zamena qoplagan qism (t2_almashtirilgan_hajm; qoldiq_* shuni ALLAQACHON ayirgan). Eski RPC da yo'q. */
   almashtirilgan_hajm?: number; almashtirilgan_summa?: number | null;
   /** Zamena qatori qaysi asl qator o'rniga (smeta-model `almashtiradi`; hujjatda «взамен поз. N»). */

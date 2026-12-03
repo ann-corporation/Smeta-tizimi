@@ -21,4 +21,5 @@ export const ZANJIR = [
   { fayl: '20261221950000_t2_pul_bilan_yopiladi_v2.sql', bolak: { tarkib: 'public.t2_nakopitelniy_v2', dan: "d := pg_get_functiondef('public.t2_nakopitelniy_v2", gacha: '-- R) Rahbar' } },
   { fayl: '20270104000000_t2_f2_mumkin_ishorali_v1.sql', olma: /^do\s+\$migr\$/i },
   { fayl: '20270104000000_t2_f2_mumkin_ishorali_v1.sql', bolak: { tarkib: 'F2_MUMKIN_ISHORALI', dan: '-- 1) funksiya', gacha: '-- 3) t2_ai_kontekst' } },
+  { fayl: '20270203000100_t2_nakopitelniy_qoldiq_null_v1.sql' },
 ];

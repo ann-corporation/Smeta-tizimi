@@ -4290,7 +4290,7 @@
       "machine": "anvar-laptop",
       "branch": "claude/jarvis-tezlik-rpc",
       "base_sha": "4e2d841d",
-      "status": "in_progress",
+      "status": "merged",
       "owns": [
         "frontend/functions/_shared/jarvis/chat.ts",
         "frontend/functions/_shared/jarvis/model.ts",
@@ -4303,7 +4303,7 @@
         "AGENTS.md"
       ],
       "production_write_allowed": false,
-      "note": "overlaps stale locks whose branches are merged (JARVIS-DOMAIN-READ-REGISTRY-20261119, JARVIS-MCP-DIRECT-20261121, ANTIGRAVITY-JARVIS-SUPERADMIN-COPILOT-20261203, T2-AI-ISHCHILAR-001 ai.ts). Model chaqiruvi/prompt/stream o'zgarmaydi; ai.ts tegilmadi (hisob aiHisobli agent-hisob.ts da)."
+      "note": "overlaps stale locks whose branches are merged (JARVIS-DOMAIN-READ-REGISTRY-20261119, JARVIS-MCP-DIRECT-20261121, ANTIGRAVITY-JARVIS-SUPERADMIN-COPILOT-20261203, T2-AI-ISHCHILAR-001 ai.ts). Model chaqiruvi/prompt/stream o'zgarmaydi; ai.ts tegilmadi (hisob aiHisobli agent-hisob.ts da). | Merged to main 2026-12-03 (#793/#795/#807)."
     },
     {
       "id": "JARVIS-MULOQOT-20261203",
@@ -4312,7 +4312,7 @@
       "machine": "anvar-laptop",
       "branch": "claude/jarvis-muloqot",
       "base_sha": "jarvis-tezlik-rpc (#793)",
-      "status": "in_progress",
+      "status": "merged",
       "owns": [
         "frontend/functions/_shared/jarvis/chat.ts",
         "frontend/functions/_shared/jarvis/muloqot.ts",
@@ -4334,7 +4334,7 @@
         "AGENTS.md"
       ],
       "production_write_allowed": false,
-      "note": "#793 ustiga stack. LLM chaqirilmaydi; streaming, asbob sikli, model registry, ai.ts tegilmadi. Qulf konfliktlari: chat.ts — #793 (stack, u merge bo'lgach yopiladi); t2-agent-ish.ts/AiChat.tsx — eskirgan qulflar (tarmoqlari merge bo'lgan)."
+      "note": "#793 ustiga stack. LLM chaqirilmaydi; streaming, asbob sikli, model registry, ai.ts tegilmadi. Qulf konfliktlari: chat.ts — #793 (stack, u merge bo'lgach yopiladi); t2-agent-ish.ts/AiChat.tsx — eskirgan qulflar (tarmoqlari merge bo'lgan). | Merged to main 2026-12-03 (#793/#795/#807)."
     },
     {
       "id": "JARVIS-STREAM-20261203",
@@ -4343,7 +4343,7 @@
       "machine": "anvar-laptop",
       "branch": "claude/jarvis-stream",
       "base_sha": "jarvis-muloqot (#795)",
-      "status": "ready_for_review",
+      "status": "merged",
       "owns": [
         "frontend/functions/_shared/ai-oqim.ts",
         "frontend/functions/_shared/ai-oqim.test.ts",
@@ -4364,7 +4364,28 @@
         "AGENTS.md"
       ],
       "production_write_allowed": false,
-      "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+      "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan. | Merged to main 2026-12-03 (#793/#795/#807)."
+    },
+    {
+      "id": "JONLI-DB-TEST-QORIQCHI-20261203",
+      "title": "MCP live-DB tests run only with QURAI_LIVE_DB=1",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/jonli-db-test-qoriqchi",
+      "base_sha": "c3f5fb25",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "mcp/smeta-mcp/test/smoke-baza.test.ts",
+        "mcp/smeta-mcp/vitest.config.mjs",
+        "mcp/smeta-mcp/package.json"
+      ],
+      "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
     },
     {
       "id": "PTO-INVARIANT-PGLITE-20261203",
@@ -4389,6 +4410,32 @@
         ".github/workflows/pto-invariant-sql.yml"
       ],
       "note": "Test-only; no migration (slot 20270203000100 unused). Two kutilgan_buzilish documented (I1c storno reestr, I7b nakopitelniy null->0)."
+    },
+    {
+      "id": "NAKOP-NULL-20261203",
+      "title": "t2_nakopitelniy_v2: narxsiz qatorda qoldiq_summa NULL (I7b)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/nakopitelniy-null-tuzatish",
+      "base_sha": "9336049c5",
+      "status": "ready_for_review",
+      "depends_on": [
+        "PTO-INVARIANT-PGLITE-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "supabase/migrations/20270203000100_t2_nakopitelniy_qoldiq_null_v1.sql",
+        "supabase/migrations/20270203000100_t2_nakopitelniy_qoldiq_null_v1.rollback.sql",
+        "supabase/migrations/20270203000100_t2_nakopitelniy_qoldiq_null_v1.acceptance.sql",
+        "supabase/tests/pto-invariant-pglite.mjs",
+        "supabase/tests/lib/pto-zanjir.mjs",
+        "frontend/src/api/t2-nakopitelniy.ts"
+      ],
+      "note": "#826 ustiga stack (PR base claude/pto-invariantlar). Faqat qator qoldiq_summa: coalesce(smeta summa,0) -> NULL; jami o'zgarmaydi. Migratsiya qo'llanmagan. I1c tegilmadi."
     }
   ]
 }

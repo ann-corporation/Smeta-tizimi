@@ -5,7 +5,7 @@
 //   I4  F-2 ustamasiz jami  =  F-3 (t2_forma3.bajarilgan_f2_summa; yarat_v1 va qayta_hisobla_v1)
 //   I5  podval jami (hujjat_*)  =  F-2 jami (har akt, har blok; storno ishorali)
 //   I6  fakt >= F-2 (har qator, ishora hisobga olinadi; salbiy nazorat: buzilish aniqlanadi)
-//   I7  smeta qoldig'i = smeta - F-2 (- almashtirilgan): holat va nakopitelniy qator-qator, jami
+//   I7  smeta qoldig'i = smeta - F-2 (- almashtirilgan): holat va nakopitelniy qator-qator, jami (I7b: narxsiz qator qoldigi NULL; I7c: OLD-vs-NEW ekvivalentlik)
 // ESKI/NUSXA YO'Q: hamma funksiya/view HAQIQIY migratsiya fayllaridan o'qiladi (lib/migratsiya-yuklash.mjs: eng oxirgi ta'rif;
 // pg_get_*def bilan yamalgan zanjirlar — lib/pto-zanjir.mjs da fayl tartibida qayta o'ynaladi). STUB faqat: asosiy jadvallar
 // (migratsiyalarda CREATE TABLE yo'q) va autentifikatsiya/audit chegarasi (t2_actor_kompaniya_azo_tekshir, t2_require_permission_v2,
@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { STUB_SQL, jadvallarYuklash, funksiyalarYuklash, zanjirYuklash } from './lib/pto-sxema.mjs';
+import { faylIboralari } from './lib/migratsiya-yuklash.mjs';
 import { ZANJIR } from './lib/pto-zanjir.mjs';
 import { tiyin, matn, nkBirlash, kaskad, jam } from './lib/pto-oracle.mjs';
 const runtime = process.env.PGLITE_DIR ? pathToFileURL(resolve(process.env.PGLITE_DIR, 'dist/index.js')).href : '@electric-sql/pglite';
@@ -43,7 +44,7 @@ await db.exec('set check_function_bodies = on');
 const viewDef = (await Q("select pg_get_viewdef('public.t2_qator_holat'::regclass, true) as d"))[0].d;
 for (const belgi of ['_t2_f2_mumkin_v1', 'zr.v', 'als.s', 'versiya_holat', '_t2_f2_narxda_v1']) assert.ok(viewDef.includes(belgi), 'view yamog\'i yo\'q: ' + belgi);
 const nakDef = (await Q("select pg_get_functiondef('public.t2_nakopitelniy_v2(bigint,bigint,date,integer,boolean,integer)'::regprocedure) as d"))[0].d;
-for (const belgi of ['t2_pul_bilan_yopiladi_v1', 'zr.v', 'versiya_holat', '_t2_akt_qator_yaxlit_summami_v1', 'hisob_yadro_v2']) assert.ok(nakDef.includes(belgi), 'nakopitelniy yamog\'i yo\'q: ' + belgi);
+for (const belgi of ['t2_pul_bilan_yopiladi_v1', 'zr.v', 'versiya_holat', '_t2_akt_qator_yaxlit_summami_v1', 'hisob_yadro_v2', 'nakop_null_v1']) assert.ok(nakDef.includes(belgi), 'nakopitelniy yamog\'i yo\'q: ' + belgi);
 
 // ───────────────────────────── 2. sintetik fixture ─────────────────────────────
 const mul = (h, narx) => matn(tiyin(narx) * BigInt(h));          // butun hajm x narx -> aniq 2 xonali matn
@@ -341,9 +342,39 @@ for (const ob of [11, 12, 21]) {
   eq(norm(j.qoldiq_summa), matn(qoldSum), `obyekt ${ob}: jami qoldiq != Σ qator qoldig'i`); n9 += 3;
 }
 assert.deepEqual(nullQoldiq.map(x => x.qator), [1108], 'narxsiz qator qoldigi: kutilgan faqat 1108');
-assert.equal(nullQoldiq[0].holat_qoldiq_summa, null); assert.equal(norm(nullQoldiq[0].nakopitelniy_qoldiq_summa), '0.00');
-buzilish('I7b', 'narxsiz qatorda smeta qoldigi: nakopitelniy = holat (NULL != 0)', "t2_nakopitelniy_v2 qator qoldig'ini coalesce(q.summa,0) - ... bilan hisoblaydi (20261106370000 + yamoqlar): smeta summasi NOMA'LUM (narx yo'q) qatorda qoldiq_summa = 0.00 chiqadi, t2_qator_holat esa NULL beradi. MONEY qoidasi (null = noma'lum, 0 emas) buziladi, lekin nakopitelniy jamilari (Σ) bu qatorni 0 deb yig'adi — tuzatish jami summalarni qatorning qaysi tomonga 'null' qilishiga bog'liq (egasi qarori) va t2_nakopitelniy_v2 15 ta migratsiya bilan yamalgan, shuning uchun 'kichik va xavfsiz' emas; ushbu PR da TUZATILMADI.", nullQoldiq);
+// I7b (20270203000100_t2_nakopitelniy_qoldiq_null_v1): narxsiz qatorda smeta summasi NOMA'LUM -> qoldiq_summa NULL (0 emas), holat bilan bir xil
+assert.equal(nullQoldiq[0].holat_qoldiq_summa, null); assert.equal(nullQoldiq[0].nakopitelniy_qoldiq_summa, null);
+for (const ob of [11, 12, 21]) for (const q of nak[ob].qatorlar) { const h = H[q.qator_id]; if (h && ['rs', 'mat', 'ob'].includes(q.tur) && h.qoldiq_summa == null) assert.equal(q.qoldiq_summa, null, "qator " + q.qator_id + ": nakopitelniy qoldiq_summa NULL bo'lishi kerak"); }
+// jami konvensiyasi O'ZGARMAGAN: faqat malum qismlar yig'indisi + narxsiz qator hisoblagichi (yangi bayroq yo'q)
+assert.equal(Number(nak[11].jami.smeta_summa_nomalum), 1); n9 += 3;
+ok('I7b', "narxsiz qatorda smeta qoldigi: nakopitelniy qoldiq_summa = holat = NULL (0 emas); jami = malum qismlar yig'indisi + smeta_summa_nomalum hisoblagichi", n9);
 ok('I7', 'smeta qoldig\'i = smeta - F-2 (- almashtirilgan): qator-qator (holat va nakopitelniy bir xil) va obyekt jami = Σ qatorlar', n9);
+
+// --- I7c: OLD-vs-NEW ekvivalentlik: t2_nakopitelniy_v2 20270203000100 dan OLDIN (haqiqiy .rollback.sql) va KEYIN (haqiqiy .sql) ---
+// Butun #826 fixture, har obyekt, ikki rejim (faqat faol / hammasi): har qator/ustun/jami BIR XIL, faqat eski qiymati NOMA'LUMDAN (coalesce(summa,0)) kelgan katak farq qiladi.
+{
+  const MIG = '20270203000100_t2_nakopitelniy_qoldiq_null_v1';
+  const yoz = async f => { for (const x of faylIboralari(f)) await db.exec(x); };
+  const chaq = async () => { const out = {}; for (const ob of [11, 12, 21]) for (const faol of [true, false]) { const n = (await Q('select public.t2_nakopitelniy_v2($1, 1, null, 5000, $2, 0) as n', [ob, faol]))[0].n; assert.equal(n.ok, true); delete n.generated_at; out[ob + '/' + (faol ? 'faol' : 'hammasi')] = n; } return out; };
+  const farqlar = (a, b, yol = '', out = []) => {
+    if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) a.forEach((x, i) => farqlar(x, b[i], yol + '[' + ((x && x.qator_id) ?? i) + ']', out));
+    else if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) { for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) farqlar(a[k], b[k], yol ? yol + '.' + k : k, out); }
+    else if (J(a) !== J(b)) out.push({ yol, eski: a, yangi: b });
+    return out;
+  };
+  const YANGI = await chaq();
+  await yoz(MIG + '.rollback.sql');
+  const ESKI = await chaq();
+  assert.ok(!(await Q("select pg_get_functiondef('public.t2_nakopitelniy_v2(bigint,bigint,date,integer,boolean,integer)'::regprocedure) as d"))[0].d.includes('nakop_null_v1'), "rollback eski ta'rifni tiklamadi");
+  await yoz(MIG + '.sql'); await yoz(MIG + '.sql');                  // qayta qo'llash (idempotent: ikkinchi marta ham xato bermaydi)
+  eq(farqlar(YANGI, await chaq()), [], "rollback -> qayta qo'llash natijani o'zgartirdi");
+  const F = farqlar(ESKI, YANGI);
+  // 1108 (narxsiz material, ikkala rejim) va 1101 (Razdel 1: fixture rollup'i bitta daraja — ichki rz 1102/1110 summasi NULL, shuning uchun 1101 summasi ham NOMA'LUM; faqat 'hammasi' rejimida qatorga kiradi)
+  const kutilgan = [{ yol: '11/faol.qatorlar[1108].qoldiq_summa', eski: 0, yangi: null }, { yol: '11/hammasi.qatorlar[1101].qoldiq_summa', eski: 0, yangi: null }, { yol: '11/hammasi.qatorlar[1108].qoldiq_summa', eski: 0, yangi: null }];
+  eq(F, kutilgan, 'OLD-vs-NEW: faqat narxsiz qator (1108; hammasi-rejimida yigma 1101 ham) qoldiq_summa: 0 -> NULL; boshqa HAMMA katak bir xil. Farqlar: ' + J(F));
+  let nKatak = 0; for (const k of Object.keys(ESKI)) nKatak += J(ESKI[k]).split('":').length - 1;
+  ok('I7c', "OLD-vs-NEW (haqiqiy rollback.sql / .sql): butun fixture, 3 obyekt x 2 rejim — faqat 11/qator 1108 (+ 'hammasi' rejimida yig'ma 1101) qoldiq_summa 0 -> NULL; qolgan barcha qator/ustun/jami bir xil; rollback va qayta qo'llash idempotent", nKatak);
+}
 
 // ───────────────────────────── 6. hisobot ─────────────────────────────
 console.log(J(NATIJA.map(x => ({ id: x.id, holat: x.holat, tekshiruv: x.tekshiruv, ...(x.sabab ? { sabab: x.sabab.slice(0, 120) } : {}) })), null, 1));
