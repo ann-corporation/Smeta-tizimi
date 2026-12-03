@@ -1,0 +1,26 @@
+name: Summa paket SQL (bir skan)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/summa-paket-sql.yml'
+      - 'supabase/migrations/20270202000100_t2_summa_paket_bir_skan_v1*.sql'
+      - 'supabase/migrations/20270123000101_t2_summa_transport_yagona.sql'
+      - 'supabase/migrations/20261121000000_t2_akt_podval_v1.sql'
+      - 'supabase/tests/summa-paket-bir-skan-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  summa-paket-bir-skan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL equivalence (old vs new _t2_summa_paket_v1)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/summa-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/summa-db/node_modules/@electric-sql/pglite" node supabase/tests/summa-paket-bir-skan-pglite.mjs
