@@ -299,6 +299,28 @@ describe('MINUS qatorlar («normaga keltirish») — F2 ga ishora bilan kiradi',
   });
 });
 
+describe('f2_qoralama_tahrir pereraschet minus (mock)', () => {
+  it('qosh_ortiqcha: hajm = fakt − tasdiqlangan F-2, narx = F-2 narxi; qoralamada bori otkaziladi', async () => {
+    const { mu, h } = mockMuhit((sql, p) => umumiy(sql, p)
+      ?? (sql.includes('from public.t2_akt where id') ? [{ id: 2130, obyekt_id: 151, kompaniya_id: 1, tur: 'f2', holat: 'qoralama', lifecycle_status: 'draft', versiya: 9, raqam: '40', oy: '2026-11-01' }]
+        : sql.includes('from public.t2_akt_qator where akt_id') ? [{ qator_id: 13, hajm: 1, certified_quantity: 1, certified_unit_price: 5, certified_amount: 5, provenance_status: 'source_certified', certified_source_hash: null, raw_snapshot: {}, izoh: null }]
+          : sql.includes('h.f2_hajm - greatest(coalesce(h.fakt_hajm, 0), 0) > 0.000001') ? [
+            { qator_id: 826000, ota_id: 825979, tur: 'rs', kod: '006327', nom: 'Beton B20', birlik: 'М3', kat: 'МАТ', ortiqcha: -1036.845845, f2_narx: 492188, smeta_narx: 508929 },
+            { qator_id: 828343, ota_id: 828342, tur: 'bl', kod: 'E6-1-34-2', nom: 'Rigel', birlik: '100 м3', kat: null, ortiqcha: -3.44702, f2_narx: null, smeta_narx: 0 },
+            { qator_id: 13, ota_id: 1, tur: 'rs', kod: null, nom: 'qoralamada bor', birlik: 'т', kat: 'МАТ', ortiqcha: -1, f2_narx: 5, smeta_narx: 5 }]
+            : sql.includes('select public.t2_akt_summa_paket_v1') ? [{ j: { ok: true, paket: { ustamasiz: 0, ustamali: 0, qqs_bilan: 0 } } }]
+              : sql.includes('"t2_f2_qoralama_yangila_v1"(') ? [{ x: { ok: true, versiya: 10 } }] : []));
+    const j = await toolChaqir(f2QoralamaTahrir, mu, { akt_id: 2130, ortiqcha_bolim_id: 825768 });
+    expect(j.isError, j.content[0].text).toBeFalsy();
+    const r = JSON.parse(j.content[0].text);
+    expect(r.natija).toMatchObject({ qoshildi: 2, ortiqcha_minus_qoshildi: 2, otkazildi_qoralamada_bor: 1 });
+    const yuk = JSON.parse(String(chaqiruv(h, 't2_f2_qoralama_yangila_v1')!.params[4]));
+    expect(yuk.find((q: { qator_id: number }) => q.qator_id === 826000)).toMatchObject({ certified_quantity: -1036.845845, certified_unit_price: 492188, raw_snapshot: { hajmManba: 'pereraschet_ortiqcha' } });
+    expect(yuk.find((q: { qator_id: number }) => q.qator_id === 828343)).toMatchObject({ certified_quantity: -3.44702, certified_unit_price: null, price_intentionally_absent: true });
+    expect(yuk.filter((q: { qator_id: number }) => q.qator_id === 13)).toHaveLength(1);
+  });
+});
+
 describe('f2_yarat (mock)', () => {
   it('certified qatorlar, bl narxsiz, t2_akt_yarat_v2', async () => {
     const { mu, h } = mockMuhit((sql, p) => umumiy(sql, p)
