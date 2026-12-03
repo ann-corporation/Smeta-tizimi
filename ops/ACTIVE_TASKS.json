@@ -4311,12 +4311,40 @@
         "supabase/migrations/20270201000100_t2_narx_kuzatuv_v1*.sql",
         "supabase/tests/narx-kuzatuv-pglite.mjs",
         ".github/workflows/narx-dinamika-sql.yml",
-        "frontend/src/lib/narx-dinamika/",
+        "frontend/src/lib/narx-dinamika/tiplar.ts",
+        "frontend/src/lib/narx-dinamika/joriy.ts",
+        "frontend/src/lib/narx-dinamika/joriy.test.ts",
         "frontend/src/lib/reestr/domen.ts",
         "frontend/src/lib/reestr/domen-katalog.snapshot.json"
       ],
       "production_write_allowed": false,
       "note": "Migration FILE only; applying is owner decision (DB 491/500 MB, F0 storage plan first)."
+    },
+    {
+      "id": "NARX-DINAMIKA-F4-20261203",
+      "title": "Narx dinamikasi F4: hisob dvigateli + t2_obyekt_narx_kesh (faqat migratsiya fayli)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/narx-dinamika-f4",
+      "base_sha": "a4cb43bc",
+      "status": "ready_for_review",
+      "depends_on": [
+        "NARX-DINAMIKA-F1-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md",
+        "docs/architecture/NARX_DINAMIKASI.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270201000400_t2_narx_dinamika_hisob_v1*.sql",
+        "supabase/tests/narx-dinamika-hisob-pglite.mjs",
+        ".github/workflows/narx-dinamika-hisob-sql.yml",
+        "frontend/src/lib/narx-dinamika/hisob.ts",
+        "frontend/src/lib/narx-dinamika/hisob.test.ts"
+      ],
+      "production_write_allowed": false,
+      "note": "Migration FILE only; no cron in this PR (owner decision); applying is owner decision (DB 491/500 MB). Stacked on #806. Additive edits to F1-owned files (stack base #806): narx-dinamika/tiplar.ts (types appended) and reestr/domen.ts (t2_obyekt_narx prefix) — not in owns to avoid lock conflict with F1."
     }
   ]
 }
