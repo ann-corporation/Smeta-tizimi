@@ -9,6 +9,7 @@
 --   nds_bilan           -> p_narx = QQS SIZ qiymat (chaqiruvchi beradi), p_narx_xom = QQS bilan xom qiymat (>= p_narx), ikkalasi MAJBURIY (F1 qoidasi).
 --   nomalum             -> QQS holati noma'lum: t2_sklad_harakat.narx NULL qoladi (M-29/summalar o'zgarmaydi, «QQS siz» deb da'vo qilinmaydi);
 --                          kuzatuv narx=p_narx, nds_holati='nomalum', ishonch 'kuzatilgan' ('tasdiqlangan' emas).
+-- p_ishonch: chaqiruvchi QQS siz qiymatni HISOBLAGAN bo'lsa (matn/Jarvis yo'li) 'taxminiy' beradi (F1 qiymatlaridan eng past ishonch); default 'kuzatilgan'.
 -- Kuzatuv: manba_tur='prixod' (F1 manba_ck da 'xarid' yo'q; joriy_v1 uni «xarid» qatlami = daraja 2 deb ataydi), manba_id = harakat_id,
 --   operation_id = md5('narx_kuzatuv_prixod:'||p_operation_id)::uuid (deterministik => qayta yuborish ikkinchi kuzatuv yozmaydi).
 -- Kuzatuv yozilmasa (kutilmagan xato) prixod SAQLANADI (ombor ishi to'smaydi); javobda kuzatuv.ok=false + code; qayta yuborish to'ldiradi.
@@ -18,7 +19,8 @@
 create or replace function public.t2_ombor_prixod_v3(
   p_actor_id bigint, p_kompaniya_id bigint, p_sklad_id bigint, p_nomi text, p_birligi text, p_miqdor numeric, p_sana date,
   p_postavshik text, p_tur text, p_izoh text, p_sf text,
-  p_narx numeric, p_nds_holati text, p_narx_xom numeric, p_operation_id uuid
+  p_narx numeric, p_nds_holati text, p_narx_xom numeric, p_operation_id uuid,
+  p_ishonch text default 'kuzatilgan'
 ) returns jsonb
 language plpgsql security definer set search_path to ''
 as $function$
@@ -27,7 +29,8 @@ declare
   v_sana date := coalesce(p_sana, (pg_catalog.now() at time zone 'Asia/Tashkent')::date);
   v_res jsonb; v_k jsonb; v_hid bigint; v_xom numeric;
 begin
-  if v_nds not in ('nds_siz', 'nds_bilan', 'nomalum') then
+  -- ishonch: faqat 'kuzatilgan' (kuzatilgan qiymat) yoki 'taxminiy' (QQS siz qiymat HISOBLANGAN — kuzatilmagan). 'tasdiqlangan' bu yerdan berilmaydi (hujjat + inson kerak).
+  if v_nds not in ('nds_siz', 'nds_bilan', 'nomalum') or coalesce(p_ishonch, 'kuzatilgan') not in ('kuzatilgan', 'taxminiy') then
     return pg_catalog.jsonb_build_object('ok', false, 'code', 'INVALID_INPUT');
   end if;
   if p_narx is not null then
@@ -54,7 +57,7 @@ begin
       pg_catalog.md5('narx_kuzatuv_prixod:' || p_operation_id::text)::uuid,
       null, p_nomi, p_birligi, 'МАТ', null, v_sana, p_narx, v_nds, v_xom, 'prixod', v_hid,
       pg_catalog.jsonb_build_object('sklad_id', p_sklad_id, 'postavshik', nullif(pg_catalog.btrim(coalesce(p_postavshik, '')), '')),
-      'kuzatilgan', null);
+      coalesce(p_ishonch, 'kuzatilgan'), null);
   exception when others then
     v_k := pg_catalog.jsonb_build_object('ok', false, 'code', 'KUZATUV_XATO');   -- savepoint: faqat kuzatuv qaytadi, prixod saqlanadi
   end;
@@ -62,8 +65,8 @@ begin
     'ok', coalesce((v_k ->> 'ok')::boolean, false), 'id', v_k -> 'id', 'takror', v_k -> 'takror', 'code', v_k -> 'code'));
 end $function$;
 
-revoke all on function public.t2_ombor_prixod_v3(bigint, bigint, bigint, text, text, numeric, date, text, text, text, text, numeric, text, numeric, uuid) from public, anon, authenticated;
-grant execute on function public.t2_ombor_prixod_v3(bigint, bigint, bigint, text, text, numeric, date, text, text, text, text, numeric, text, numeric, uuid) to service_role;
+revoke all on function public.t2_ombor_prixod_v3(bigint, bigint, bigint, text, text, numeric, date, text, text, text, text, numeric, text, numeric, uuid, text) from public, anon, authenticated;
+grant execute on function public.t2_ombor_prixod_v3(bigint, bigint, bigint, text, text, numeric, date, text, text, text, text, numeric, text, numeric, uuid, text) to service_role;
 
-comment on function public.t2_ombor_prixod_v3(bigint, bigint, bigint, text, text, numeric, date, text, text, text, text, numeric, text, numeric, uuid) is
+comment on function public.t2_ombor_prixod_v3(bigint, bigint, bigint, text, text, numeric, date, text, text, text, text, numeric, text, numeric, uuid, text) is
   'Prixod + (ixtiyoriy narx bo''lsa) t2_narx_kuzatuv (manba_tur=prixod) bitta tranzaksiyada. QQS hisoblanmaydi; narxsiz prixod kuzatuv yozmaydi. versiya: texnik';

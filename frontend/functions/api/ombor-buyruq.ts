@@ -321,6 +321,8 @@ async function yozish_(env: Env, baza: Record<string, unknown>, b: Record<string
       // Eski yo'l (narx_rejim='bilan'): yagona QQS stavkasi (narxSizga) bilan keltiriladi, xom = kiritilgan qiymat (preview ko'rsatadi va so'raydi).
       const ndsAniq = b.nds_holati === 'nds_siz' || b.nds_holati === 'nds_bilan' || b.nds_holati === 'nomalum' ? b.nds_holati : null;
       let narx: number = narxKir; let nds: 'nds_siz' | 'nds_bilan' | 'nomalum' = 'nds_siz'; let xom: number | null = null;
+      // Hisoblangan QQS siz qiymat (matn/Jarvis yo'li) kuzatilgan narx emas -> ishonch 'taxminiy' (F1 dagi eng past qiymat).
+      let ishonch: 'kuzatilgan' | 'taxminiy' = b.narx_hisoblangan === true ? 'taxminiy' : 'kuzatilgan';
       if (ndsAniq) {
         nds = ndsAniq;
         if (nds === 'nds_bilan') {
@@ -330,11 +332,12 @@ async function yozish_(env: Env, baza: Record<string, unknown>, b: Record<string
       } else if (narxRejimTekshir(b.narx_rejim) === 'bilan') {
         const siz = narxSizga(narxKir, 'bilan');
         if (!yaroqli(siz)) return { status: 400, data: { ok: false, code: 'INVALID_INPUT' } as Record<string, unknown> };
-        narx = siz; nds = 'nds_bilan'; xom = narxKir;
+        narx = siz; nds = 'nds_bilan'; xom = narxKir; ishonch = 'taxminiy';
       }
+      if (ishonch === 'taxminiy' && nds !== 'nds_bilan') return { status: 400, data: { ok: false, code: 'INVALID_INPUT' } as Record<string, unknown> };
       // t2_ombor_prixod_v3 (20270201000200): prixod + haqiqiy xarid kuzatuvi BIR tranzaksiyada. Qo'llanmagan (404) bo'lsa — v2 (narxli, kuzatuvsiz; faqat QQS holati ma'lum bo'lsa),
       // u ham yo'q bo'lsa v1 (narxsiz) — javobda `narx_saqlanmadi`.
-      const r3 = await rpc<Record<string, unknown>>(env, 't2_ombor_prixod_v3', { ...prixod, p_narx: narx, p_nds_holati: nds, p_narx_xom: xom });
+      const r3 = await rpc<Record<string, unknown>>(env, 't2_ombor_prixod_v3', { ...prixod, p_narx: narx, p_nds_holati: nds, p_narx_xom: xom, p_ishonch: ishonch });
       if (r3.status !== 404) return r3;
       if (nds !== 'nomalum') {
         const r2 = await rpc<Record<string, unknown>>(env, 't2_ombor_prixod_v2', { ...prixod, p_narx: narx });
@@ -551,7 +554,7 @@ async function tasdiq(ctx: Context, s: Sess, kid: number, sid: number, b: Record
   if (p.tur === 'tuzat') {
     r = await rpc(env, 't2_ombor_tuzat_v1', { p_actor_id: aid, p_kompaniya_id: kid, p_sklad_id: sid, p_harakat_id: p.harakat_id, p_yangi: p.yangi ?? null, p_sabab: String(p.sabab ?? 'omborchi buyrug\'i'), p_operation_id: y.op });
   } else if (p.tur === 'prixod' || p.tur === 'chiqim') {
-    r = await yozish_(env, { p_actor_id: aid, p_kompaniya_id: kid, p_sklad_id: sid }, { operatsiya: p.tur, nomi: p.nomi, birligi: p.birligi, miqdor: p.miqdor, sana: p.sana, kontragent: p.kontragent, obyekt_id: p.obyekt_id, izoh: p.izoh, narx: p.narx, operation_id: y.op });
+    r = await yozish_(env, { p_actor_id: aid, p_kompaniya_id: kid, p_sklad_id: sid }, { operatsiya: p.tur, nomi: p.nomi, birligi: p.birligi, miqdor: p.miqdor, sana: p.sana, kontragent: p.kontragent, obyekt_id: p.obyekt_id, izoh: p.izoh, ...(p.narx_rejim === 'bilan' && p.narx != null && p.narx_kiritilgan != null ? { narx: p.narx, nds_holati: 'nds_bilan', narx_xom: p.narx_kiritilgan, narx_hisoblangan: true } : { narx: p.narx }), operation_id: y.op });
   } else return fail('TOKEN_YAROQSIZ', 403);
   taklifKeshTozala(kid, sid);
   // O'rganish: yozuv muvaffaqiyatli bo'lgandagina, tasdiqlangan moslik (ibora → mavjud nom) kompaniya lug'atiga (best-effort; token ichidagi ma'lumot HMAC bilan himoyalangan).

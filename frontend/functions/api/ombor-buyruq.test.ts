@@ -345,9 +345,25 @@ it('yoz (F2): narxsiz prixod v3 ni chaqirmaydi; eski narx_rejim=bilan yoli xom +
   await post({ ...baza, narx: 1120, narx_rejim: 'bilan', operation_id: crypto.randomUUID() });
   expect(yozuvlar()[0]).toMatchObject({ nom: 't2_ombor_prixod_v3', body: { p_nds_holati: 'nds_bilan', p_narx_xom: 1120 } });
   expect(Number((yozuvlar()[0].body as { p_narx: number }).p_narx)).toBeCloseTo(1000, 2);
+  expect(yozuvlar()[0].body).toMatchObject({ p_ishonch: 'taxminiy' });
   chaqiruvlar = []; yozishJavob = { ok: true, narx: 1000, manba_tur: 'prixod', sana: '2026-12-01', nds_holati: 'nds_siz' };
   const r = await post({ amal: 'joriy_narx', kompaniya_id: 1, sklad_id: 9, nomi: 'Qum', birligi: 'm3' }, OQUVCHI);
   expect(r.status).toBe(200); expect(await r.json()).toMatchObject({ narx: 1000, manba_tur: 'prixod' });
   expect(chaqiruvlar[0]).toMatchObject({ nom: 't2_narx_joriy_v1', body: { p_kompaniya_id: 1, p_nom: 'Qum', p_birlik: 'm3' } });
   expect(yozuvlar()).toHaveLength(0);
+});
+
+it('tasdiq (matn/Jarvis): QQS bilan hisoblangan qiymat kuzatuvga nds_bilan + xom + ishonch taxminiy bilan yoziladi; QQS siz yol ozgarmaydi', async () => {
+  qoldiqJavob = [guruh('Тест миx', 'кг', 120, 0.97)];
+  const olish = async (rejim: 'bilan' | 'siz') => (await (await post({ amal: 'vosita', nom: 'ombor_kirim', kompaniya_id: 1, sklad_id: 9, args: { nomi: 'mix', miqdor: 50, birlik: 'кг', narx: 1120, narx_rejim: rejim } })).json() as { token: string });
+  let d = await olish('bilan');
+  await post({ amal: 'vosita', nom: 'ombor_tasdiq', kompaniya_id: 1, sklad_id: 9, args: { token: d.token, tasdiqlayman: true } });
+  const b = yozuvlar()[0].body as Record<string, unknown>;
+  expect(yozuvlar()[0].nom).toBe('t2_ombor_prixod_v3');
+  expect(b).toMatchObject({ p_nds_holati: 'nds_bilan', p_narx_xom: 1120, p_ishonch: 'taxminiy' });
+  expect(Number(b.p_narx)).toBeCloseTo(1000, 2);
+  chaqiruvlar = [];
+  d = await olish('siz');
+  await post({ amal: 'vosita', nom: 'ombor_tasdiq', kompaniya_id: 1, sklad_id: 9, args: { token: d.token, tasdiqlayman: true } });
+  expect(yozuvlar()[0].body).toMatchObject({ p_narx: 1120, p_nds_holati: 'nds_siz', p_narx_xom: null, p_ishonch: 'kuzatilgan' });
 });

@@ -18,9 +18,9 @@ const q = async (text, params = []) => (await db.query(text, params)).rows;
 const K = 1, A = 10, SK = 9;
 // prixod(): narx / nds / xom ixtiyoriy
 const prixod = async (o = {}, op = randomUUID()) => (await q(
-  'select public.t2_ombor_prixod_v3($1,$2,$3,$4,$5,$6,$7::date,$8,$9,$10,$11,$12,$13,$14,$15) as r',
+  'select public.t2_ombor_prixod_v3($1,$2,$3,$4,$5,$6,$7::date,$8,$9,$10,$11,$12,$13,$14,$15,$16) as r',
   [o.actor ?? A, o.komp ?? K, SK, o.nom ?? 'Sement M400', o.birlik ?? 'tn', o.miqdor ?? 10, o.sana ?? '2026-12-01', o.postavshik ?? 'Ahmad MCHJ', null, null, null,
-    o.narx ?? null, o.nds ?? null, o.xom ?? null, op]))[0].r;
+    o.narx ?? null, o.nds ?? null, o.xom ?? null, op, o.ishonch ?? null]))[0].r;
 const cnt = async (t) => (await q(`select count(*)::int c from public.${t}`))[0].c;
 const num = (v) => (v === null || v === undefined ? null : Number(v));
 
@@ -94,6 +94,13 @@ try {
   assert.equal(kz.length, 1); assert.equal(num(kz[0].narx), 1000000); assert.equal(num(kz[0].narx_xom), 1120000); assert.equal(kz[0].nds_holati, 'nds_bilan');
   assert.equal(num((await q('select narx from public.t2_sklad_harakat where id = $1', [r.harakat_id]))[0].narx), 1000000, 'harakat.narx = QQS siz qiymat');
 
+  // ── 4b) Hisoblangan QQS siz qiymat: ishonch taxminiy; tasdiqlangan/noto'g'ri qiymat rad; default kuzatilgan ──
+  r = await prixod({ nom: 'Armatura A500', narx: 1000, nds: 'nds_bilan', xom: 1120, ishonch: 'taxminiy' });
+  assert.equal(r.ok, true);
+  assert.equal((await q('select ishonch from public.t2_narx_kuzatuv where manba_id = $1', [r.harakat_id]))[0].ishonch, 'taxminiy');
+  assert.equal((await q(`select ishonch from public.t2_narx_kuzatuv where nom_key not like '%ARMATURA%' and nom_key not like '%armatura%' and nds_holati = 'nds_bilan' limit 1`))[0].ishonch, 'kuzatilgan');
+  assert.equal((await prixod({ nom: 'Y', narx: 5, nds: 'nds_siz', ishonch: 'tasdiqlangan' })).code, 'INVALID_INPUT');
+
   // ── 5) QQS noma'lum: kuzatuv bor (nomalum), harakat.narx NULL, ishonch tasdiqlangan emas ──
   r = await prixod({ nom: 'Shebyon', narx: 250000 });
   assert.equal(r.ok, true); assert.equal(r.kuzatuv.ok, true);
@@ -114,14 +121,14 @@ try {
   assert.equal(j2.narx, null);
 
   // ── 8) Ruxsatlar ──
-  const g = (await q(`select has_function_privilege('anon','public.t2_ombor_prixod_v3(bigint,bigint,bigint,text,text,numeric,date,text,text,text,text,numeric,text,numeric,uuid)','execute') a,
-    has_function_privilege('service_role','public.t2_ombor_prixod_v3(bigint,bigint,bigint,text,text,numeric,date,text,text,text,text,numeric,text,numeric,uuid)','execute') s`))[0];
+  const g = (await q(`select has_function_privilege('anon','public.t2_ombor_prixod_v3(bigint,bigint,bigint,text,text,numeric,date,text,text,text,text,numeric,text,numeric,uuid,text)','execute') a,
+    has_function_privilege('service_role','public.t2_ombor_prixod_v3(bigint,bigint,bigint,text,text,numeric,date,text,text,text,text,numeric,text,numeric,uuid,text)','execute') s`))[0];
   assert.deepEqual(g, { a: false, s: true });
 
   // ── 9) Rollback fayli faqat v3 ni olib tashlaydi; kuzatuvlar qoladi ──
   const kBefore = await cnt('t2_narx_kuzatuv');
   await db.exec((await sql(mig + '.rollback.sql')).replace(/^begin;\s*/m, '').replace(/^commit;\s*/m, ''));
-  assert.equal((await q(`select to_regprocedure('public.t2_ombor_prixod_v3(bigint,bigint,bigint,text,text,numeric,date,text,text,text,text,numeric,text,numeric,uuid)') as p`))[0].p, null);
+  assert.equal((await q(`select to_regprocedure('public.t2_ombor_prixod_v3(bigint,bigint,bigint,text,text,numeric,date,text,text,text,text,numeric,text,numeric,uuid,text)') as p`))[0].p, null);
   assert.equal(await cnt('t2_narx_kuzatuv'), kBefore);
   console.log('prixod-narx-kuzatuv-pglite: OK');
 } finally { await db.close(); }

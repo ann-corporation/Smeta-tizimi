@@ -28,7 +28,7 @@ const rejimKalit = (k: number, s: number) => `ombor-narx-rejim:${k}:${s}`;
 const rejimOl = (k: number, s: number): Rejim => { try { return localStorage.getItem(rejimKalit(k, s)) === 'siz' ? 'siz' : 'bilan'; } catch { return 'bilan'; } };
 const rejimSaqla = (k: number, s: number, r: Rejim) => { try { localStorage.setItem(rejimKalit(k, s), r); } catch { /* xotirasiz ham ishlaydi */ } };
 /** F2: `nds` — narxning QQS holati (sukut «noma'lum», taxmin qilinmaydi); `narxSiz` — «QQS bilan» da foydalanuvchi bergan QQS siz qiymat (majburiy). */
-type Karta = { nomi: string; birligi: string; miqdor: string; narx: string; narxSiz: string; nds: Nds; kontragent: string; sana: string; yangi: boolean; qoldiq: number | null; op: string; narxSoraldi?: boolean };
+type Karta = { nomi: string; birligi: string; miqdor: string; narx: string; narxSiz: string; narxSizHisoblangan?: boolean; nds: Nds; kontragent: string; sana: string; yangi: boolean; qoldiq: number | null; op: string; narxSoraldi?: boolean };
 
 export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId: number; skladId: number; onYozildi: () => void }) {
   const [tur, setTur] = useState<Tur>('prixod');
@@ -86,7 +86,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
     // Narx ixtiyoriy: yozilmagan va tarixda ham yo'q bo'lsa — bir marta yumshoq so'raladi; «O'tkazib yuborish» yoki ikkinchi «Saqlash» baribir saqlaydi.
     if (tur === 'prixod' && !narx && !karta.narxSoraldi && !narxsizDavom) { setKarta({ ...karta, narxSoraldi: true }); return; }
     setBand(true);
-    const r = await omborYoz(kompaniyaId, skladId, { operatsiya: tur, nomi: karta.nomi.trim(), birligi: karta.birligi.trim(), miqdor: m, ...(tur === 'prixod' && narx ? (karta.nds === 'nds_bilan' ? { narx: siz, narx_xom: narx, nds_holati: 'nds_bilan' as const } : { narx, nds_holati: karta.nds }) : {}), sana: karta.sana, kontragent: karta.kontragent.trim() || undefined, operation_id: karta.op });
+    const r = await omborYoz(kompaniyaId, skladId, { operatsiya: tur, nomi: karta.nomi.trim(), birligi: karta.birligi.trim(), miqdor: m, ...(tur === 'prixod' && narx ? (karta.nds === 'nds_bilan' ? { narx: siz, narx_xom: narx, nds_holati: 'nds_bilan' as const, ...(karta.narxSizHisoblangan ? { narx_hisoblangan: true } : {}) } : { narx, nds_holati: karta.nds }) : {}), sana: karta.sana, kontragent: karta.kontragent.trim() || undefined, operation_id: karta.op });
     setBand(false);
     if (!r.ok) { setXato(omborXatoMatni(r.code)); return; }
     toast(`${tur === 'prixod' ? t('Kirim yozildi') : t('Chiqim yozildi')}: ${karta.nomi.trim()} ${n(Number(m))} ${karta.birligi}`, 'ok');
@@ -132,7 +132,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
   const sizKiriting = t('QQS siz narxni kiriting.');
   const miqdorN = karta ? Number(karta.miqdor.replace(',', '.')) : NaN;
   // «Hisoblash» (foydalanuvchi bosganda, ko'rinadigan): QQS bilan narx -> QQS siz, yagona stavka (hisob-yadro); natija tahrirlanadi.
-  const qqsSizHisobla = () => { if (karta && narxN > 0) { const v = narxSizga(narxN, 'bilan', qqs); if (v != null) setKarta({ ...karta, narxSiz: String(v) }); } };
+  const qqsSizHisobla = () => { if (karta && narxN > 0) { const v = narxSizga(narxN, 'bilan', qqs); if (v != null) setKarta({ ...karta, narxSiz: String(v), narxSizHisoblangan: true }); } };
   // Oxirgi ma'lum narx (t2_narx_joriy_v1): material + birlik ma'lum bo'lganda, faqat kirimda.
   const [joriy, setJoriy] = useState<OmborJoriyNarx | null>(null);
   const jNomi = karta?.nomi.trim() ?? ''; const jBirlik = karta?.birligi.trim() ?? '';
@@ -202,7 +202,7 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
         {(['nds_siz', 'nds_bilan', 'nomalum'] as const).map((h) => <button key={h} type="button" aria-pressed={karta.nds === h} className={`fz-btn min-h-[40px] ${karta.nds === h ? 'fz-btn--primary' : ''}`} onClick={() => setKarta({ ...karta, nds: h })}>{ndsYorliq(h)}</button>)}
       </div>}
       {kirimMi && karta.nds === 'nds_bilan' && <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label={t('QQS siz narx')}>
-        <MoneyInput aria-label={t('QQS siz narx (majburiy)')} placeholder={t('QQS siz narx (majburiy)')} inputMode="decimal" value={karta.narxSiz} onValueChange={(v) => setKarta({ ...karta, narxSiz: v })} className={`${inp} sm:w-64`} />
+        <MoneyInput aria-label={t('QQS siz narx (majburiy)')} placeholder={t('QQS siz narx (majburiy)')} inputMode="decimal" value={karta.narxSiz} onValueChange={(v) => setKarta({ ...karta, narxSiz: v, narxSizHisoblangan: false })} className={`${inp} sm:w-64`} />
         <button type="button" className="fz-btn min-h-[40px]" disabled={!(narxN > 0)} onClick={qqsSizHisobla}>{t('Hisoblash')} ({qqs}%)</button>
       </div>}
       {kirimMi && narxN > 0 && <p className="m-0 mt-2 text-[12px] text-text-dim">{karta.nds === 'nomalum'

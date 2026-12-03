@@ -108,7 +108,7 @@ describe('kirim: aqlli taklif -> bir bosishlik karta', () => {
     expect((screen.getByLabelText('QQS siz narx (majburiy)') as HTMLInputElement).value.replace(/\s/g, '')).toBe('1000');
     fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
     await waitFor(() => expect(api.omborYoz).toHaveBeenCalledTimes(1));
-    expect(api.omborYoz.mock.calls[0][2]).toMatchObject({ narx: '1000', narx_xom: '1120', nds_holati: 'nds_bilan' });
+    expect(api.omborYoz.mock.calls[0][2]).toMatchObject({ narx: '1000', narx_xom: '1120', nds_holati: 'nds_bilan', narx_hisoblangan: true });
   });
   it('F2: QQS noma\'lum — narx nds_holati:nomalum bilan yuboriladi', async () => {
     api.omborTaklif.mockResolvedValue({ ok: true, tur: 'prixod', qqs_foiz: 12, kontragentlar: [], takliflar: [T('Test truba f25', 'm')] });
