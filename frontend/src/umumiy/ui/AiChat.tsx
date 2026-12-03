@@ -797,6 +797,8 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       sahifa, signal: ctrl.signal, katalog, studio, obyektId: ya?.joriyObyekt?.id ?? null,
       aktId: ['/admin/f2-tarix', '/admin/f2-tayyorlash'].includes(sahifa) ? Number(new URLSearchParams(location.search).get('akt')) || null : null,
       obyektNomi: ya?.joriyObyekt?.nom ?? null, tarix: tarixOl(id),
+      // «shu akt/obyekt/smeta»: oxirgi javobdagi id'lar (mahalliy javoblar ctx yo'q — ular o'tkazib yuboriladi).
+      ctx: [...xabarlarRef.current].reverse().find((x) => x.yakun?.ctx)?.yakun?.ctx ?? null,
       qadam: (q) => { if (gen.current === boshlangich) setXabarlar((p) => p.map((x) => (x.id === id + 'a' ? { ...x, qadamlar: [...(x.qadamlar ?? []), q] } : x))); },
     });
     if (gen.current !== boshlangich) return;   // kompaniya almashdi — eski javob ko'rsatilmaydi
