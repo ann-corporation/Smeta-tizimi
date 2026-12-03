@@ -4422,9 +4422,9 @@
         "docs/architecture/NARX_DINAMIKASI.md"
       ],
       "owns": [
-        "supabase/migrations/20270204000500_t2_rahbar_pult_pnl_v1.sql",
-        "supabase/migrations/20270204000500_t2_rahbar_pult_pnl_v1.rollback.sql",
-        "supabase/migrations/20270204000500_t2_rahbar_pult_pnl_v1.acceptance.sql",
+        "supabase/migrations/20270204000900_t2_rahbar_pult_pnl_v1.sql",
+        "supabase/migrations/20270204000900_t2_rahbar_pult_pnl_v1.rollback.sql",
+        "supabase/migrations/20270204000900_t2_rahbar_pult_pnl_v1.acceptance.sql",
         "supabase/tests/rahbar-pult-pnl-pglite.mjs",
         ".github/workflows/rahbar-pnl-sql.yml",
         "frontend/src/api/t2-rahbar-pnl.ts",

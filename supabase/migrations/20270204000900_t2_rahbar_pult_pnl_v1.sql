@@ -1,4 +1,4 @@
--- 20270204000500 — NARX-DINAMIKA R1 (egasi qarori B, 2026-12-04): direktor uchun «Real foyda / zarar» — obyekt qiymati TANLANGAN narx manbasida,
+-- 20270204000900 — NARX-DINAMIKA R1 (egasi qarori B, 2026-12-04): direktor uchun «Real foyda / zarar» — obyekt qiymati TANLANGAN narx manbasida,
 -- ustama (накладные) JONLI qayta hisoblanadi, haqiqiy xarajat (ombor prixodi + buxgalteriya xarajati) bilan solishtiriladi.
 -- FAQAT O'QISH (stable). Yangi jadval YO'Q, trigger YO'Q. Mavjud pul funksiyalari O'ZGARTIRILMAYDI (faqat chaqiriladi):
 --   _t2_summa_paket_kesh_v1 (smeta / F2 paketi, tayyor hisob), _t2_summa_agg_v1 (kategoriya yig'indisi), _t2_obyekt_nk_v1 (ustama koeffitsientlari),

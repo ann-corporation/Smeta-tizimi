@@ -9,7 +9,7 @@ const { PGlite } = await import(runtime);
 const db = new PGlite();
 const sql = f => readFile(new URL(f, import.meta.url), 'utf8');
 const M = '../migrations/';
-const yangi = await sql(M + '20270204000500_t2_rahbar_pult_pnl_v1.sql');
+const yangi = await sql(M + '20270204000900_t2_rahbar_pult_pnl_v1.sql');
 
 // ── Statik: mavjud pul funksiyalari o'zgarmagan (faqat bitta yangi funksiya) ──
 const defs = [...yangi.matchAll(/create or replace function\s+([a-z0-9_.]+)/gi)].map(m => m[1]);
@@ -99,8 +99,8 @@ try {
       (4,4,1,'C-1','Sement','т',11,'C1',public.t2_resurs_nom_kalit('Sement'),public.t2_resurs_birlik_kalit('т'),null);
     update public.t2_narx_manba_qator set nds_holati=null;`);
   // yadro funksiyalari ichida kod_key = t2_resurs_nom_kalit(kod): 'C-1' -> 'C1' (testda shunday kiritilgan)
-  await db.exec(await sql(M + '20270204000500_t2_rahbar_pult_pnl_v1.sql'));
-  await db.exec((await sql(M + '20270204000500_t2_rahbar_pult_pnl_v1.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, ''));
+  await db.exec(await sql(M + '20270204000900_t2_rahbar_pult_pnl_v1.sql'));
+  await db.exec((await sql(M + '20270204000900_t2_rahbar_pult_pnl_v1.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, ''));
 
   // ── Ruxsat / tenant / validatsiya ──
   assert.equal((await pnl(1, 7, 12)).code, 'OBYEKT_SCOPE_MISMATCH');
