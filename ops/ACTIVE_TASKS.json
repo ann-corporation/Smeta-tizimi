@@ -4407,6 +4407,30 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "PTO-E2E-20261203",
+      "title": "PTO asosiy yo'li e2e (mock BFF): smeta -> fakt -> F-2 -> tasdiq -> nakopitelniy -> eksport",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/pto-e2e",
+      "base_sha": "3dd5c12c",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/e2e/pto/mock-bff.ts",
+        "frontend/e2e/pto/fixtures.ts",
+        "frontend/e2e/pto/handlers.ts",
+        "frontend/e2e/pto/pto-asosiy-yol.spec.ts",
+        ".github/workflows/e2e.yml",
+        "ops/ACTIVE_TASKS.json"
+      ],
+      "note": "Mavjud Playwright e2e (smoke job) kengaytirildi; real backend/login yo'q, hamma /api/* tarmoq qatlamida mock."
     }
   ]
 }
