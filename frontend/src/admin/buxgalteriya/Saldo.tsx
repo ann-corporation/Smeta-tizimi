@@ -12,6 +12,7 @@ import { readWorkbookGrids, type Grid } from '../../lib/qarzdorlik/parse';
 import { Izoh, Son, XatoQator } from './umumiy';
 import { bugun, kirit, td, th, yorliq } from './yordamchi';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
+import { OsvSverka } from './OsvSverka';
 
 const MAYDON_NOM: Record<SaldoMaydon, () => string> = {
   hisob: () => t('Hisob (счёт)'), kontragent: () => t('Kontragent'), shartnoma: () => t('Shartnoma'), dt: () => t('Debet'), kt: () => t('Kredit'), saldo: () => t('Saldo (ishorali)'),
@@ -111,6 +112,7 @@ export function Saldo({ kid, onOzgardi, tasdiqlaydi }: { kid: number; onOzgardi:
           )}
         </div>
       )}
+      <OsvSverka kid={kid} onOzgardi={onOzgardi} tasdiqlaydi={tasdiqlaydi} />
     </div>
   );
 }

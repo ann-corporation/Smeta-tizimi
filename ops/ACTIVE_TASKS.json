@@ -4407,6 +4407,34 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "BUX-S6-1C-OSV-20261204",
+      "title": "Buxgalteriya S6: 1C OSV parseri + QURAI OSV <-> 1C OSV parallel sverka (migratsiyasiz; prod ga tegilmagan)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bux-s6-1c-osv",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "depends_on": [
+        "BUXGALTERIYA-ADR-20261204"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
+      ],
+      "owns": [
+        "frontend/src/lib/buxgalteriya/osv-parser.ts",
+        "frontend/src/lib/buxgalteriya/osv-sverka.ts",
+        "frontend/src/lib/buxgalteriya/osv.test.ts",
+        "frontend/src/admin/buxgalteriya/OsvSverka.tsx",
+        "frontend/src/admin/buxgalteriya/OsvSverka.test.tsx",
+        "frontend/src/admin/buxgalteriya/Saldo.tsx",
+        "frontend/src/i18n/lugat/qism/buxgalteriya-osv-sverka.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Yangi RPC/migratsiya yoq (mavjud t2_bux_osv_v1 va t2_bux_saldo_import_v1). 20270204001300 slot ishlatilmadi."
     }
   ]
 }
