@@ -4399,7 +4399,8 @@
         "supabase/migrations/20270202000100_t2_summa_paket_bir_skan_v1.sql",
         "supabase/migrations/20270202000100_t2_summa_paket_bir_skan_v1.rollback.sql",
         "supabase/tests/summa-paket-bir-skan-pglite.mjs",
-        ".github/workflows/summa-paket-sql.yml"
+        ".github/workflows/summa-paket-sql.yml",
+        "frontend/src/lib/reestr/domen.ts"
       ],
       "depends_on": [],
       "must_read": [
