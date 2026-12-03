@@ -621,10 +621,16 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
     const { readable, writable } = new TransformStream();
     const w = writable.getWriter(); const enc = new TextEncoder();
     const yoz = (o: Record<string, unknown>) => w.write(enc.encode(JSON.stringify(o) + '\n')).catch(() => undefined);
+    /* Mijoz uzilsa/bekor qilsa — model so'rovi to'xtaydi (w.closed rad etiladi, yozuv xato beradi). */
+    const bekor = new AbortController();
+    w.closed.catch(() => bekor.abort());
+    ctx.request.signal?.addEventListener('abort', () => bekor.abort(), { once: true });
+    void yoz({ t: 'ulandi', ms: Date.now() - t0 });
+    const matnOqimi = { delta: (d: string) => { void yoz({ t: 'matn', d }); }, reset: () => { void yoz({ t: 'tozala' }); }, signal: bekor.signal };
     const ish = (async () => {
       const qadamlar: Qadam[] = [];
       try {
-        const r = await kasbQuvur(jarvisEnv, k.actor, kid, so, (b, m) => { const q = { ms: Date.now() - t0, belgi: b, matn: m }; qadamlar.push(q); void yoz({ t: 'qadam', ...q }); }, 'interactive', preview, ctx.waitUntil?.bind(ctx));
+        const r = await kasbQuvur(jarvisEnv, k.actor, kid, so, (b, m) => { const q = { ms: Date.now() - t0, belgi: b, matn: m }; qadamlar.push(q); void yoz({ t: 'qadam', ...q }); }, 'interactive', preview, ctx.waitUntil?.bind(ctx), matnOqimi);
         await yoz({ t: 'yakun', status: r.status, ...r.body, qadamlar });
       } catch (e) {
         const m = aiXatoMalumoti(e);
