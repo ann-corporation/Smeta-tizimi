@@ -4386,6 +4386,25 @@
         "mcp/smeta-mcp/package.json"
       ],
       "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
+    },
+    {
+      "id": "TAURI-TOXTATISH-20261204",
+      "title": "Tauri CI/reliz trigger'larini to'xtatish (egasi qarori 04.12), kod o'chirilmaydi",
+      "owner": "claude",
+      "branch": "claude/tauri-toxtatish",
+      "status": "ready_for_review",
+      "production_write_allowed": false,
+      "owns": [
+        ".github/workflows/mobile.yml",
+        ".github/workflows/desktop-windows.yml"
+      ],
+      "note": "Faqat workflow trigger'lari workflow_dispatch ga qisqartirildi.",
+      "base_sha": "9c456704b162db8dcbf72b84df16ed31d4e9c21c",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ]
     }
   ]
 }
