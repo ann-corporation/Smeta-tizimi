@@ -4407,6 +4407,37 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "BUXGALTERIYA-S1-20261204",
+      "title": "Buxgalteriya S1: analitika (kat, material, qator_id) + t2_bux_mat_sverka_v1 + MAT sverka ekrani (A, B, farq)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bux-s1-analitika",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "depends_on": [
+        "BUXGALTERIYA-ADR-20261204"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270204001200_t2_bux_analitika_mat_sverka_v1.sql",
+        "supabase/migrations/20270204001200_t2_bux_analitika_mat_sverka_v1.rollback.sql",
+        "supabase/migrations/20270204001200_t2_bux_analitika_mat_sverka_v1.acceptance.sql",
+        "supabase/tests/bux-mat-sverka-pglite.mjs",
+        "supabase/tests/fixtures/bux-mat-kalit.json",
+        ".github/workflows/bux-mat-sverka-sql.yml",
+        "frontend/src/admin/buxgalteriya/MatSverka.tsx",
+        "frontend/src/lib/buxgalteriya/mat-sverka.ts",
+        "frontend/src/lib/buxgalteriya/mat-sverka.test.ts",
+        "frontend/src/i18n/lugat/qism/buxgalteriya-mat-sverka.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya prodga qollanmagan. Umumiy fayllarga kichik additive qoshimcha: Buxgalteriya.tsx (tab), t2-bux-hisob.ts (API), sb.ts/sb-yoz.ts/write-command-policy.ts/ilovalar.ts/amal-hali-yoq.ts/generated.ts/pageCatalog.ts/t2_kompaniya.test.cjs (reyestr), android site-i18n (generator)."
     }
   ]
 }

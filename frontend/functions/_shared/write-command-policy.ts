@@ -52,6 +52,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   bux_davr_v1: 'financial.write',
   bux_shablon_tanla_v1: 'financial.write',
   bux_davr_blok_v1: 'financial.write',
+  bux_mat_manba_v1: 'financial.write',
   bux_hisob_tasdiq_v1: 'financial.write',
   bux_saldo_import_v1: 'financial.write',
   bux_saldo_bekor_v1: 'financial.write',

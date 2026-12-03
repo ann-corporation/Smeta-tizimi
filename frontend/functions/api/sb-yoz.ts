@@ -104,6 +104,7 @@ const AMALLAR = {
   bux_davr_v1: { rpc: 't2_bux_davr_v1' },
   bux_shablon_tanla_v1: { rpc: 't2_bux_shablon_tanla_v1' },
   bux_davr_blok_v1: { rpc: 't2_bux_davr_blok_v1' },
+  bux_mat_manba_v1: { rpc: 't2_bux_mat_manba_v1' },
   bux_hisob_tasdiq_v1: { rpc: 't2_bux_hisob_tasdiq_v1' },
   bux_saldo_import_v1: { rpc: 't2_bux_saldo_import_v1' },
   bux_saldo_bekor_v1: { rpc: 't2_bux_saldo_bekor_v1' },
@@ -1397,6 +1398,9 @@ export const onRequestPost: PagesFunction<{
       } else if (amal === 'bux_davr_blok_v1') {
         if (typeof so.blok !== 'boolean') return xato400('blok (true/false) talab qilinadi.');
         yuk = { ...asos, p_blok: so.blok };
+      } else if (amal === 'bux_mat_manba_v1') {
+        if (!['xarajat', 'daftar'].includes(String(so.manba))) return xato400('manba xarajat yoki daftar bo‘lishi kerak.');
+        yuk = { ...asos, p_manba: String(so.manba) };
       } else if (amal === 'bux_hisob_tasdiq_v1') {
         const kodlar = so.kodlar;
         if (!Array.isArray(kodlar) || kodlar.length === 0 || kodlar.length > 200 || kodlar.some((x) => !/^\d{4}$/.test(String(x)))) return xato400('1–200 ta hisob kodi (4 raqam) talab qilinadi.');

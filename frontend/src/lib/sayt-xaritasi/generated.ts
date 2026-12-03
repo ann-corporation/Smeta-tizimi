@@ -473,6 +473,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_bux_davr_blok_v1"
     },
     {
+      "amal": "bux_mat_manba_v1",
+      "rpc": "t2_bux_mat_manba_v1"
+    },
+    {
       "amal": "bux_hisob_tasdiq_v1",
       "rpc": "t2_bux_hisob_tasdiq_v1"
     },
