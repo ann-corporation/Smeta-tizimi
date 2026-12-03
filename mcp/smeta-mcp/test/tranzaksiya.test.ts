@@ -78,7 +78,7 @@ describe('yozish oqimi', () => {
     expect(sql).not.toContain('COMMIT');
     expect(h.ochiq).toBe(0);
   });
-  it('sessiya keshi: bir obyektga 10 daqiqada bitta snapshot; boshqa obyekt — alohida; xato bo\'lsa keshlanmaydi', async () => {
+  it('sessiya keshi: bir obyektga 12 soatda bitta snapshot; boshqa obyekt — alohida; xato bo\'lsa keshlanmaydi', async () => {
     const { mu, h } = mockMuhit(javobchi({ snapshotBor: true }));
     const ish = async (m: { query: (s: string) => Promise<{ rows: unknown[] }> }) => (await m.query('ISH')).rows;
     const snapSoni = () => h.sorovlar.filter((x) => x.sql.startsWith('select snapshot.ol(')).length;
