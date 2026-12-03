@@ -602,7 +602,7 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
         const result = await response.json() as Record<string, unknown>;
         return { ...result, ok: response.ok && result.ok === true };
       },
-      jarvisMcp: smetaMcpClient(env.SMETA_MCP, ctx.request, kid),
+      jarvisMcp: smetaMcpClient(env.SMETA_MCP, ctx.request, kid, undefined, { sessiya: env.SESSIYA_KALIT, jarvis: env.JARVIS_MCP_KALIT }),
     } : env;
     const preview: JarvisPreviewCall | undefined = kid != null ? async (nom, args) => {
       const request = new Request(new URL('/api/f2-buyruq', ctx.request.url), { method: 'POST',

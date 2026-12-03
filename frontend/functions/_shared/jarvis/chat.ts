@@ -37,7 +37,7 @@ import { jarvisKichikGap, jarvisRahmatJavobi } from '../../../src/lib/jarvis/int
 import { qidiruvSozlari } from '../../../src/lib/jarvis/qidiruv-sozlari';
 import { studioKontekstTekshir } from '../../../src/lib/jarvis/studio-kontekst';
 export type JarvisEnv = JarvisModelEnv & Partial<NormativEnv> & {
-  AGENT_ISH_YOQILGAN?: string; R2_CANONICAL?: R2Bucket; jarvisDisk?: DiskTransport; jarvisWarehouse?: WarehouseTransport; SMETA_MCP?: McpService; jarvisMcp?: JarvisMcpClient;
+  AGENT_ISH_YOQILGAN?: string; R2_CANONICAL?: R2Bucket; jarvisDisk?: DiskTransport; jarvisWarehouse?: WarehouseTransport; SMETA_MCP?: McpService; JARVIS_MCP_KALIT?: string; jarvisMcp?: JarvisMcpClient;
 };
 const sonmi = (v: unknown) => v != null && v !== '' && Number.isSafeInteger(Number(v)) && Number(v) > 0;
 const matn = (v: unknown, n: number) => (v == null || String(v).trim() === '' ? null : String(v).trim().slice(0, n));

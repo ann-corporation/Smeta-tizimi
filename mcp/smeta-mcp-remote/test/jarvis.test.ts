@@ -8,6 +8,7 @@ import * as siyosat from '../src/siyosat';
 import { SOROV_MAX } from '../src/mcp';
 import worker from '../src/worker';
 import { clearMcpDiscoveryCache, smetaMcpClient } from '../../../frontend/functions/_shared/jarvis/mcp-client';
+import { jarvisBelgiTekshir, jarvisBelgiYasa } from '../../../frontend/functions/_shared/jarvis/mcp-belgi';
 
 vi.mock('cloudflare:workers', () => ({ WorkerEntrypoint: class {}, env: {} }));
 vi.mock('../../../frontend/functions/_shared/role-authority', async orig => ({
@@ -50,6 +51,40 @@ describe('existing worker SSO read-only MCP (real SDK, mocked SQL/roleAuthority)
     expect(pool.get).toHaveBeenCalled();
     expect(h.sorovlar.some(q => q.params.some(p => Array.isArray(p) && p.includes(17) && !p.includes(99)))).toBe(true);
     await Promise.all(pending);
+  });
+  it('JARVIS_MCP_KALIT belgisi: Worker bosh SESSIYA_KALIT siz ishlaydi, vakolat bazadan', async () => {
+    const jkalit = 'synthetic-jarvis-mcp-belgi-kalit-0123456789';
+    const workerEnv = { ...env, SESSIYA_KALIT: undefined, JARVIS_MCP_KALIT: jkalit } as unknown as Env;
+    const service = { fetch: (request: Request) => worker.fetch(request, workerEnv, {
+      waitUntil: (p: Promise<unknown>) => pending.push(p),
+    } as never) };
+    const client = smetaMcpClient(service, new Request('https://app.test/api/agent-ish', { headers: { Cookie: cookie } }), 17,
+      undefined, { sessiya: secret, jarvis: jkalit })!;
+    expect((await client.open()).tools).toHaveLength(MAX_JARVIS_MCP_TOOLS);
+    expect(vi.mocked(roleAuthority).mock.calls[0][0]).toMatchObject({ foydalanuvchi_id: 7 });
+    // Belgi yo'q (kalit bermagan sayt) yoki noto'g'ri kalit — 401, cookie'ga qaytilmaydi.
+    clearMcpDiscoveryCache();
+    const plain = smetaMcpClient({ fetch: r2 => service.fetch(r2) }, new Request('https://app.test/api/agent-ish', { headers: { Cookie: cookie } }), 17)!;
+    await expect(plain.open()).rejects.toThrow();
+    const yot = await jarvisBelgiYasa({ foydalanuvchi_id: 7, exp: Date.now() + 60_000 }, 'boshqa-kalit-boshqa-kalit-boshqa-kalit-0');
+    const r = await worker.fetch(new Request('https://mcp.test/jarvis/mcp', { method: 'POST', headers: {
+      Cookie: cookie, 'X-Jarvis-Company': '17', 'X-Jarvis-Belgi': yot!, 'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-06-18' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }), { ...env, JARVIS_MCP_KALIT: jkalit } as unknown as Env,
+      { waitUntil: (p: Promise<unknown>) => pending.push(p) } as never);
+    expect(r.status).toBe(401);
+    await Promise.all(pending);
+  });
+  it('belgi: muddat, imzo va tuzilma tekshiriladi', async () => {
+    const k = 'synthetic-jarvis-mcp-belgi-kalit-0123456789';
+    const now = 1_000_000_000_000;
+    const b = (await jarvisBelgiYasa({ foydalanuvchi_id: 7, exp: now + 3_600_000 }, k, now))!;
+    expect(await jarvisBelgiTekshir(b, k, now)).toMatchObject({ u: 7 });
+    expect(await jarvisBelgiTekshir(b, k, now + 3 * 60_000)).toBeNull();
+    expect(await jarvisBelgiTekshir(b + '0', k, now)).toBeNull();
+    expect(await jarvisBelgiTekshir(b, 'qisqa', now)).toBeNull();
+    expect(await jarvisBelgiYasa({ foydalanuvchi_id: 7, exp: now - 1 }, k, now)).toBeNull();
+    expect(await jarvisBelgiYasa({ foydalanuvchi_id: 7, exp: now + 1000 }, 'qisqa', now)).toBeNull();
   });
   it('fails closed without config, cookie, valid signature or unexpired session', async () => {
     const saved = env.SESSIYA_KALIT; delete env.SESSIYA_KALIT;
