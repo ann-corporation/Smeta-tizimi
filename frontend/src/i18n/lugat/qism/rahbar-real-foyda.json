@@ -1,0 +1,134 @@
+{
+  "Smeta narxi (shartnoma)": {
+    "ru": "Сметная цена (договор)",
+    "en": "Estimate price (contract)"
+  },
+  "Choraklik katalog": {
+    "ru": "Квартальный каталог",
+    "en": "Quarterly catalogue"
+  },
+  "Birja takliflari": {
+    "ru": "Предложения биржи",
+    "en": "Exchange offers"
+  },
+  "Ombor kirimi (prixod)": {
+    "ru": "Приход на склад",
+    "en": "Warehouse receipts"
+  },
+  "Buxgalteriya fakturasi": {
+    "ru": "Счёт-фактура бухгалтерии",
+    "en": "Accounting invoice"
+  },
+  "Tasdiqlangan F2 yo‘q": {
+    "ru": "Нет утверждённой Ф2",
+    "en": "No approved F2"
+  },
+  "Smeta yo‘q": {
+    "ru": "Нет сметы",
+    "en": "No estimate"
+  },
+  "Xarajat to‘liq kiritilmagan": {
+    "ru": "Расходы введены не полностью",
+    "en": "Costs not fully entered"
+  },
+  "Manba qiymati yo‘q": {
+    "ru": "Нет значения источника",
+    "en": "No source value"
+  },
+  "Shartnoma (smeta)": {
+    "ru": "Договор (смета)",
+    "en": "Contract (estimate)"
+  },
+  "Joriy narxlarda": {
+    "ru": "По текущим ценам",
+    "en": "At current prices"
+  },
+  "Farq, ustamali": {
+    "ru": "Разница, с накладными",
+    "en": "Difference, with overhead"
+  },
+  "ustamasiz": {
+    "ru": "без накладных",
+    "en": "without overhead"
+  },
+  "ustamali": {
+    "ru": "с накладными",
+    "en": "with overhead"
+  },
+  "Bu manba bazada hali yo‘q.": {
+    "ru": "Этого источника в базе ещё нет.",
+    "en": "This source is not in the database yet."
+  },
+  "Tanlangan manbada narx topilmadi — joriy qiymat noma’lum.": {
+    "ru": "В выбранном источнике цена не найдена — текущая стоимость неизвестна.",
+    "en": "No price found in the selected source — current value is unknown."
+  },
+  "Real foyda / zarar": {
+    "ru": "Реальная прибыль / убыток",
+    "en": "Real profit / loss"
+  },
+  "F2 yopilgan": {
+    "ru": "Закрыто по Ф2",
+    "en": "Closed by F2"
+  },
+  "Xarajat": {
+    "ru": "Расходы",
+    "en": "Costs"
+  },
+  "Qamrov": {
+    "ru": "Охват",
+    "en": "Coverage"
+  },
+  "narxi topilmagan qatorlar": {
+    "ru": "строки без найденной цены",
+    "en": "lines with no price found"
+  },
+  "hududi noma’lum narxlar": {
+    "ru": "цены с неизвестным регионом",
+    "en": "prices with unknown region"
+  },
+  "boshqa hudud (ishlatilmadi)": {
+    "ru": "другой регион (не использовано)",
+    "en": "other region (not used)"
+  },
+  "QQS holati noma’lum/QQS bilan (ishlatilmadi)": {
+    "ru": "НДС неизвестен/с НДС (не использовано)",
+    "en": "VAT unknown/incl. VAT (not used)"
+  },
+  "eng eski narx": {
+    "ru": "самая старая цена",
+    "en": "oldest price"
+  },
+  "qisman (taxminiy)": {
+    "ru": "частично (ориентировочно)",
+    "en": "partial (estimate)"
+  },
+  "Obyekt": {
+    "ru": "Объект",
+    "en": "Object"
+  },
+  "Narx manbasi": {
+    "ru": "Источник цен",
+    "en": "Price source"
+  },
+  "Hudud (shahar)": {
+    "ru": "Регион (город)",
+    "en": "Region (city)"
+  },
+  "obyekt hududi": {
+    "ru": "регион объекта",
+    "en": "object region"
+  },
+  "Obyekt yo‘q": {
+    "ru": "Нет объектов",
+    "en": "No objects"
+  },
+  "Yuklanmoqda…": {
+    "ru": "Загрузка…",
+    "en": "Loading…"
+  },
+  "Real foyda/zarar yuklanmadi. Qayta urinib ko‘ring.": {
+    "ru": "Реальная прибыль/убыток не загружены. Повторите.",
+    "en": "Real profit/loss failed to load. Try again."
+  }
+}

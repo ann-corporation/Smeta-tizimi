@@ -10,6 +10,7 @@ vi.mock('../../api/t2-rahbar-pult', async (orig) => ({
   ...(await orig<typeof import('../../api/t2-rahbar-pult')>()),
   useRahbarPult: () => ({ data: m.data, isError: m.error, isLoading: m.loading, isFetching: false, refetch: vi.fn() }),
 }));
+vi.mock('../../components/rahbar-panel/RealFoydaPanel', () => ({ RealFoydaPanel: () => <div data-testid="real-foyda-mock" /> }));
 import DirektorPult from './DirektorPult';
 
 const xom = {
@@ -40,6 +41,7 @@ describe('DirektorPult', () => {
     expect(screen.getByTestId('pult-qarz').textContent).toContain('—');
     expect(screen.getByTestId('pult-xavfli').textContent).toContain('Obyekt A');
     expect(screen.getByTestId('pult-hujjat').textContent).toContain('49');
+    expect(screen.getByTestId('real-foyda-mock')).toBeTruthy();
   });
   it('yuklanmoqda va xato holatlari', () => {
     m.error = true;

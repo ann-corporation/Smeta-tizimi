@@ -16,6 +16,7 @@ import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
 import { SinovBoshlash } from '../components/SinovBoshlash';
 import { useRahbarPult, type RahbarPult } from '../../api/t2-rahbar-pult';
+import { RealFoydaPanel } from '../../components/rahbar-panel/RealFoydaPanel';
 
 /** Plitka: sarlavha, katta raqam, izoh; butun plitka havola. */
 export function Plitka({ yol, nom, children, ost, xavf = false, testId }: {
@@ -120,6 +121,7 @@ export default function DirektorPult() {
           </div>
         )}
         {d && <PultPlitkalari d={d} />}
+        {d && <RealFoydaPanel kompaniyaId={joriy.id} />}
         {yangilanmoqda && (
           <p className="text-[12px] text-text-mute" role="status">
             {t('Ba’zi obyektlar hisobi yangilanmoqda (jonli hisoblanadi), ko‘rsatkichlar to‘g‘ri, lekin sekinroq yuklanishi mumkin.')}

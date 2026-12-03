@@ -4407,6 +4407,39 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "NARX-PNL-R1-20261204",
+      "title": "Narx dinamikasi R1: real foyda/zarar RPC (t2_rahbar_pult_pnl_v1) + direktor pultida panel; faqat o'qish, prodga tegilmagan",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/narx-pnl-f1",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/NARX_DINAMIKASI.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270204000500_t2_rahbar_pult_pnl_v1.sql",
+        "supabase/migrations/20270204000500_t2_rahbar_pult_pnl_v1.rollback.sql",
+        "supabase/migrations/20270204000500_t2_rahbar_pult_pnl_v1.acceptance.sql",
+        "supabase/tests/rahbar-pult-pnl-pglite.mjs",
+        ".github/workflows/rahbar-pnl-sql.yml",
+        "frontend/src/api/t2-rahbar-pnl.ts",
+        "frontend/src/components/rahbar-panel/RealFoydaPanel.tsx",
+        "frontend/src/components/rahbar-panel/RealFoydaPanel.test.tsx",
+        "frontend/functions/api/sb-rahbar-pnl.test.ts",
+        "frontend/src/i18n/lugat/qism/rahbar-real-foyda.json",
+        "frontend/src/admin/sahifalar/DirektorPult.tsx",
+        "frontend/src/admin/sahifalar/DirektorPult.test.tsx",
+        "frontend/functions/api/sb.ts",
+        "android-native/shared/src/main/resources/site-i18n/en.json",
+        "android-native/shared/src/main/resources/site-i18n/ru.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya prodga qollanmagan. sb.ts: faqat rahbar_pult_pnl_v1 qatorlari (F3 #818 bilan qo'shni qatorlar)."
     }
   ]
 }
