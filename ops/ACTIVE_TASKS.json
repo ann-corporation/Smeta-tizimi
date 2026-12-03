@@ -4286,7 +4286,7 @@
         "docs/governance/CONSTITUTION.md"
       ],
       "owns": [
-        "docs/arxitektura/NARX_DINAMIKASI.md"
+        "docs/architecture/NARX_DINAMIKASI.md"
       ],
       "production_write_allowed": false,
       "note": "Design only: no code, no migrations. Phases F0-F6 are separate future PRs; applying migrations is the owner decision."
