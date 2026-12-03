@@ -4386,6 +4386,32 @@
         "mcp/smeta-mcp/package.json"
       ],
       "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
+    },
+    {
+      "id": "WINDOWS-RAHBAR-20261204",
+      "title": "Windows: full boss panel + debtors drill-down; Rahbar contract moved to :shared",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/windows-rahbar-panel",
+      "base_sha": "9c456704",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/Rahbar.kt",
+        "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/Qarzdor.kt",
+        "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/data/RahbarContractTest.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/data/RahbarRepo.kt",
+        "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/RahbarPanel.kt",
+        "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/Repo.kt",
+        "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/Modules.kt",
+        "android-native/desktop/src/main/resources/demo/qarz_svod.json"
+      ],
+      "note": "Existing BFF only (rahbar_panel_v1, qarz_svod_v1). DemoApi.kt/Shell.kt not touched; demo fixture qarz_svod.json extended."
     }
   ]
 }

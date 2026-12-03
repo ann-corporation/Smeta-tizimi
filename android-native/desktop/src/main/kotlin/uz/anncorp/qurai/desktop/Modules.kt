@@ -355,14 +355,14 @@ fun NarxScreen(c: Ctx) {
 @Composable
 fun MoneyScreen(c: Ctx) {
     val mny = load(c.place.companyId, c.tick) { c.repo.money(c.place.companyId) }
-    val debts = load(c.place.companyId, c.tick) { c.repo.debts(c.place.companyId) }
     var tab by remember { mutableStateOf(0) }
-    Page("Moliya", "Hamma summa: QQS bilan, ustamali, ustamasiz (serverdan, qurilmada hisoblanmaydi)") {
+    Page(T("Moliya"), T("Hamma summa: QQS bilan, ustamali, ustamasiz (serverdan, qurilmada hisoblanmaydi)")) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QSecondaryButton(onClick = { tab = 0 }) { Text(if (tab == 0) "\u25CF Obyektlar bo'yicha" else "Obyektlar bo'yicha") }
-            QSecondaryButton(onClick = { tab = 1 }) { Text(if (tab == 1) "\u25CF Qarzdorlar" else "Qarzdorlar") }
+            listOf(T("Rahbar paneli"), T("Obyektlar bo'yicha"), T("Qarzdorlar")).forEachIndexed { i, label -> QSecondaryButton(onClick = { tab = i }) { Text(if (tab == i) "● " + label else label) } }
         }
-        if (tab == 0) {
+        if (tab == 0) { RahbarPanelTab(c); return@Page }
+        if (tab == 2) { DebtorsTab(c); return@Page }
+        run {
             if (mny == null) { QLoading(); return@Page }
             mny.Banner()
             val m = mny.valueOrNull().orEmpty()
@@ -386,23 +386,6 @@ fun MoneyScreen(c: Ctx) {
                     QCol("Fakt %", 80.dp, true, { m[it.id]?.factPct }) { formatPercent(m[it.id]?.factPct) },
                     QCol("F-2 %", 80.dp, true, { m[it.id]?.f2Pct }) { formatPercent(m[it.id]?.f2Pct) },
                 ), modifier = Modifier.weight(1f), key = { it.id },
-            )
-        } else {
-            if (debts == null) { QLoading(); return@Page }
-            debts.Banner()
-            val rows = debts.valueOrNull().orEmpty()
-            val known = rows.mapNotNull { it.debt }
-            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) { QKv("Qarz jami (ma'lum qatorlar)", money(if (known.isEmpty()) null else known.sum())); QKv("Shartnoma", rows.size.toString()) }
-            GridTable(
-                rows, listOf(
-                    QCol("Kontragent", 260.dp, sort = { it.counterparty?.lowercase() }) { it.counterparty ?: "" },
-                    QCol("Shartnoma", 200.dp, sort = { it.number }) { listOfNotNull(it.number, it.name).joinToString(" ") },
-                    QCol("Summa", 150.dp, true, { it.contractSum }) { money(it.contractSum) },
-                    QCol("F-3 sotuv", 150.dp, true, { it.f3Sale }) { money(it.f3Sale) },
-                    QCol("To'langan", 150.dp, true, { it.paid }) { money(it.paid) },
-                    QCol("Qarz", 150.dp, true, { it.debt }) { money(it.debt) },
-                    QCol("Oxirgi to'lov", 110.dp, sort = { it.lastPayment }) { formatDate(it.lastPayment) },
-                ), modifier = Modifier.weight(1f),
             )
         }
     }
