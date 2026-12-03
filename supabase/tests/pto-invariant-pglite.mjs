@@ -16,6 +16,10 @@ import { pathToFileURL } from 'node:url';
 import { STUB_SQL, jadvallarYuklash, funksiyalarYuklash, zanjirYuklash } from './lib/pto-sxema.mjs';
 import { ZANJIR } from './lib/pto-zanjir.mjs';
 import { tiyin, matn, nkBirlash, kaskad, jam } from './lib/pto-oracle.mjs';
+import { writeFileSync } from 'node:fs';
+// ESKI rejim (faqat OLD-vs-NEW ekvivalentlik uchun, storno-reestr-ekvivalent.mjs): _t2_f2_reestr_avto_v1 ni storno-reestr migratsiyasidan
+// OLDINGI HAQIQIY ta'rifga (20261222200000: storno -> «storno_otkazildi») qaytaradi. Oddiy ishga tushirishda — YANGI ta'rif (20270204000500).
+const ESKI = process.env.PTO_ESKI_REESTR === '1';
 const runtime = process.env.PGLITE_DIR ? pathToFileURL(resolve(process.env.PGLITE_DIR, 'dist/index.js')).href : '@electric-sql/pglite';
 const { PGlite } = await import(runtime);
 const db = new PGlite();
@@ -32,12 +36,13 @@ const HAQIQIY_FN = [
   ['_t2_summa_paket_hisob_v1', 2], ['_t2_summa_paket_jam_v1', 1], ['_t2_obyekt_nk_v1', 1], ['t2_nakrutka_podval_smeta_nk_v1', null],
   ['t2_qator_asl_v1', null], ['_t2_smeta_qatlam_qator_v1', null], ['_t2_summa_agg_v1', 7], ['_t2_summa_agg_v1', 5], ['_t2_summa_paket_v1', null],
   ['t2_akt_summa_paket_v1', 2], ['_t2_f2_ustamali', null], ['t2_akt_podval_yoz_v1', null], ['_t2_akt_podval_smeta_v1', null],
-  ['_t2_f2_reestr_oldingi_v1', null], ['_t2_f2_reestr_avto_v1', 1], ['_t2_f2_taxminiy_v1', null], ['_t2_f2_oy_takror_v1', null],
+  ['_t2_f2_reestr_oldingi_v1', null], ['_t2_f2_reestr_avto_v1', 1], ['_t2_f2_reestr_bekor_v1', 1], ['t2_f2_reestr_storno_toldir_v1', null], ['_t2_f2_taxminiy_v1', null], ['_t2_f2_oy_takror_v1', null],
   ['t2_forma3_yarat_v1', null], ['t2_forma3_qayta_hisobla_v1', null], ['_t2_forma3_f2_versiya_v1', null],
   ['_t2_f2_narxda_v1', null], ['t2_almashtirilgan_oz_hajm', 1], ['t2_zamena_reja_hajm', 1],
 ];
 await funksiyalarYuklash(db, HAQIQIY_FN, log);
 await zanjirYuklash(db, ZANJIR, log);
+if (ESKI) await zanjirYuklash(db, [{ fayl: '20261222200000_t2_f2_reestr_correction_v1.sql', faqat: /create or replace function public\._t2_f2_reestr_avto_v1/i }], log);
 await db.exec('set check_function_bodies = on');
 // yuklangan zanjirning oxirgi holati (yamoqlar ishlaganini tasdiqlash)
 const viewDef = (await Q("select pg_get_viewdef('public.t2_qator_holat'::regclass, true) as d"))[0].d;
@@ -200,25 +205,58 @@ for (const sid of Object.keys(S.akt)) {
 // bekor/qoralama aktlar o'zining paketini beradi (o'lchov 'aktlar'), lekin obyekt jamiga KIRMAYDI (quyida I2)
 ok('I1a', 'akt F-2 jami (t2_akt_summa_paket_v1 = f2_jami) = mustaqil oracle, har akt, 4 ustun (ustamasiz/ustamali/QQS/QQS bilan)', n1);
 // reestr
-const reestr = await Q(`select akt_id, qqssiz::text a, qqs::text b, qqs_bilan::text c, kim from public.t2_f2_reestr_jami where holat='faol' order by akt_id`);
+const reestr = await Q(`select akt_id, qqssiz::text a, qqs::text b, qqs_bilan::text c, kim, holat_matn from public.t2_f2_reestr_jami where holat='faol' order by akt_id`);
 let n2 = 0;
 for (const sid of Object.keys(S.akt)) {
   const a = S.akt[sid]; const row = reestr.find(z => z.akt_id == sid);
-  if (a.holat !== 'tasdiqlangan' || a.storno) { assert.equal(row, undefined, `akt ${sid}: reestrda bo'lmasligi kerak`); continue; }
+  if (a.holat !== 'tasdiqlangan' || (ESKI && a.storno)) { assert.equal(row, undefined, `akt ${sid}: reestrda bo'lmasligi kerak`); continue; }
   assert.ok(row, `akt ${sid}: reestr qatori yo'q`);
+  if (a.storno) { assert.ok(tiyin(row.a) < 0n && tiyin(row.c) < 0n, `akt ${sid}: storno reestr qatori MANFIY bo'lishi kerak`); assert.ok(tiyin(row.b) < 0n, `akt ${sid}: storno QQS manfiy`);
+    assert.equal(row.kim, 'avto:' + sid); assert.equal(row.holat_matn, 'Сторно'); }
   eq([row.a, row.b, row.c], [norm(paketAkt[sid].ustamali), norm(paketAkt[sid].qqs), norm(paketAkt[sid].qqs_bilan)], `akt ${sid}: reestr != paket`);
   n2 += 3;
 }
-ok('I1b', 'reestr (t2_f2_reestr_jami: qqssiz=ustamali, qqs, qqs_bilan) = akt paketi, har tasdiqlangan akt; draft/bekor aktlar reestrda YO\'Q', n2);
-// storno: reestr yangi qator ochmaydi -> obyekt darajasida F-2 jami != reestr jami (storno qadar)
+ok('I1b', 'reestr (t2_f2_reestr_jami: qqssiz=ustamali, qqs, qqs_bilan) = akt paketi, har tasdiqlangan akt (storno akt — MANFIY qator, holat_matn «Сторно»); draft/bekor aktlar reestrda YO\'Q', n2);
+// storno: reestrda O'Z manfiy qatori bor (egasi qarori 04.12) -> obyekt darajasida F-2 jami = reestr jami (ustamali = qqssiz, QQS, QQS bilan), tiyingacha
 {
   const ob = 11; const f2 = guruhlar(tasdiqlangan(ob)); const rj = reestr.filter(z => tasdiqlangan(ob).includes(Number(z.akt_id)));
-  const rSum = rj.reduce((s, z) => s + tiyin(z.a), 0n);
+  const sum = k => rj.reduce((s, z) => s + tiyin(z[k]), 0n);
   const stornoJami = tiyin(norm(paketAkt[1005].ustamali));
-  assert.equal(matn(f2.ustamali - rSum), matn(stornoJami), 'F-2(ustamali, storno bilan) - reestr = storno akt ustamalisi');
-  assert.notEqual(f2.ustamali, rSum);
-  buzilish('I1c', 'obyekt F-2 jami (storno akt bilan) = reestr jami', 'STORNO AKT REESTRGA YOZILMAYDI: _t2_f2_reestr_avto_v1 (20261222200000) manfiy hujjat_jami uchun «storno_otkazildi» qaytaradi va yangi qator ochmaydi — asl aktning reestr yozuvi o\'z joyida qoladi. Natija: storno (pereraschet) bor obyektda Σ F-2 (tizim) = Σ reestr + Σ storno. Loyiha qarori (reestr = imzolangan rasmiy ro\'yxat, storno unga kirmaydi) bo\'lishi mumkin — shuning uchun tuzatilmadi, egasi qarori kerak.',
-    { obyekt: ob, tizim_f2_ustamali: matn(f2.ustamali), reestr_qqssiz: matn(rSum), farq: matn(f2.ustamali - rSum), storno_akt: 1005 });
+  if (ESKI) {
+    assert.equal(matn(f2.ustamali - sum('a')), matn(stornoJami), 'F-2(ustamali, storno bilan) - reestr = storno akt ustamalisi');
+    assert.notEqual(f2.ustamali, sum('a'));
+    buzilish('I1c', 'obyekt F-2 jami (storno akt bilan) = reestr jami', 'ESKI rejim: STORNO AKT REESTRGA YOZILMAYDI (_t2_f2_reestr_avto_v1 20261222200000 «storno_otkazildi»).',
+      { obyekt: ob, tizim_f2_ustamali: matn(f2.ustamali), reestr_qqssiz: matn(sum('a')), farq: matn(f2.ustamali - sum('a')), storno_akt: 1005 });
+  } else {
+    eq([matn(sum('a')), matn(sum('b')), matn(sum('c'))], [matn(f2.ustamali), matn(f2.qqs), matn(f2.qqs_bilan)], "obyekt 11: reestr jami != F-2 jami (storno bilan)");
+    assert.ok(stornoJami < 0n && rj.some(z => Number(z.akt_id) === 1005), 'storno akt reestrda manfiy qator bilan');
+    ok('I1c', "obyekt F-2 jami (storno akt bilan) = reestr jami: ustamali (qqssiz), QQS, QQS bilan tiyingacha; storno qatori manfiy", 3);
+  }
+}
+// --- I1d: storno reestr qatori — takror xavfsiz, bekor qilinsa yopiladi, mavjud storno aktlar uchun alohida backfill (dry-run + yozish, takror xavfsiz) ---
+if (!ESKI) {
+  const soni = async () => Number((await Q("select count(*)::int c from public.t2_f2_reestr_jami where holat='faol'"))[0].c);
+  const n0 = await soni();
+  assert.equal((await Q('select public._t2_f2_reestr_avto_v1(1005) as r'))[0].r.holat, 'bor', 'takror chaqiruv: bor');
+  assert.equal(await soni(), n0, 'takror chaqiruv yangi qator ochmaydi');
+  await db.exec('begin');
+  assert.equal((await Q('select public._t2_f2_reestr_bekor_v1(1005) as r'))[0].r.holat, 'bekor', 'storno akt bekor -> avto qator bekor');
+  assert.equal(await soni(), n0 - 1);
+  await db.exec('rollback');
+  await db.exec('begin');
+  await db.exec("update public.t2_f2_reestr_jami set holat='bekor' where akt_id = 1005");   // prodagi holatni modellashtiradi: storno akt bor, reestr qatori yo'q
+  const qu = (await Q('select public.t2_f2_reestr_storno_toldir_v1(1, true) as r'))[0].r;
+  assert.equal(qu.nomzod_jami, 1); assert.equal(qu.nomzodlar[0].akt_id, 1005); assert.equal(norm(qu.nomzodlar[0].ustamali), '-39873.38'); assert.deepEqual(qu.nomzodlar[0].asl_aktlar, ['1001']);
+  assert.equal(await soni(), n0 - 1, 'dry-run hech narsa yozmaydi');
+  const yo = (await Q('select public.t2_f2_reestr_storno_toldir_v1(1, false) as r'))[0].r;
+  assert.equal(yo.yangi, 1); assert.equal(await soni(), n0);
+  const yana = (await Q('select public.t2_f2_reestr_storno_toldir_v1(1, false) as r'))[0].r;
+  assert.equal(yana.nomzod_jami, 0); assert.equal(yana.yangi, 0); assert.equal(await soni(), n0, 'backfill takrori xavfsiz');
+  const tiklangan = (await Q("select qqssiz::text a, qqs::text b, qqs_bilan::text c from public.t2_f2_reestr_jami where akt_id = 1005 and holat='faol'"))[0];
+  eq([tiklangan.a, tiklangan.b, tiklangan.c], [norm(paketAkt[1005].ustamali), norm(paketAkt[1005].qqs), norm(paketAkt[1005].qqs_bilan)], 'backfill qatori = akt paketi');
+  await db.exec('rollback');
+  eq(await soni(), n0, 'rollbackdan keyin holat tiklandi');
+  ok('I1d', "storno reestr qatori: takror chaqiruv xavfsiz; storno bekor -> qator bekor; mavjud storno aktlar uchun backfill (dry-run yozmaydi, yozish takror xavfsiz, qator = akt paketi)", 12);
 }
 // --- I2: obyekt F-2 jami: akt paketlari yig'indisi = _t2_summa_paket_v1 'f2' = nakopitelniy jami = oracle ---
 const nak = {}; for (const ob of [11, 12, 21]) { const n = (await Q('select public.t2_nakopitelniy_v2($1, 1, null, 5000, true, 0) as n', [ob]))[0].n; assert.equal(n.ok, true); assert.equal(n.keyingi_offset ?? null, null); nak[ob] = n; }
@@ -346,6 +384,20 @@ buzilish('I7b', 'narxsiz qatorda smeta qoldigi: nakopitelniy = holat (NULL != 0)
 ok('I7', 'smeta qoldig\'i = smeta - F-2 (- almashtirilgan): qator-qator (holat va nakopitelniy bir xil) va obyekt jami = Σ qatorlar', n9);
 
 // ───────────────────────────── 6. hisobot ─────────────────────────────
+if (process.env.PTO_SNAPSHOT) {   // OLD-vs-NEW ekvivalentlik uchun to'liq holat surati (vaqt tamg'alari chiqarilgan)
+  const toza = rows => rows.map(r => Object.fromEntries(Object.entries(r).filter(([k]) => !/(^|_)(yaratildi|yangilandi|created_at|updated_at|at)$/.test(k))));
+  const surat = {
+    reestr: toza(await Q("select akt_id, shartnoma_id, kompaniya_id, raqam, davr, oy::text, qqssiz::text, qqs::text, qqs_bilan::text, holat, holat_matn, kim, forma3_id from public.t2_f2_reestr_jami order by akt_id, id")),
+    reestrJavob, paketAkt,
+    nak,
+    holat: toza(await Q('select * from public.t2_qator_holat order by qator_id')),
+    forma3: toza(await Q('select * from public.t2_forma3 order by id')), forma3Akt: await Q('select forma3_id, akt_id from public.t2_forma3_akt order by 1, 2'),
+    podval: toza(await Q('select akt_id, blok, manba, ishora, nk::text, hujjat_pryamye::text, hujjat_itogo4::text, hujjat_nds::text, hujjat_vsego::text from public.t2_akt_podval order by akt_id, blok')),
+    akt: toza(await Q('select id, obyekt_id, holat, lifecycle_status, hujjat_jami::text, oy::text from public.t2_akt order by id')),
+    invariantlar: NATIJA.map(x => ({ id: x.id, holat: x.holat })),
+  };
+  writeFileSync(process.env.PTO_SNAPSHOT, JSON.stringify(surat));
+}
 console.log(J(NATIJA.map(x => ({ id: x.id, holat: x.holat, tekshiruv: x.tekshiruv, ...(x.sabab ? { sabab: x.sabab.slice(0, 120) } : {}) })), null, 1));
 console.log('KUTILGAN BUZILISHLAR:', J(BUZ.map(b => ({ id: b.id, dalil: b.dalil })), null, 1));
 assert.ok(NATIJA.length >= 10);
