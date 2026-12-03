@@ -14,7 +14,7 @@ import { xatoMatni } from '../maxfiy';
 import type { Muhit } from '../muhit';
 import {
   blSumma, f2Qator, f2HujjatManba, f2QoralamaYuki, faktNolYuki, Kesim, kfUch, lifecycleYol, LIFECYCLE, narxNusxa, PODVAL_KODLAR, podvalFoizQoy,
-  qoralamaTahrirYuki, qoshimchaTaxmin, SABAB_KODLAR, uuidHosila, xatoIzoh, y2, yukJami, type F2YukQator, type Kf, type MavjudAktQator, type MumkinQator,
+  qoralamaTahrirYuki, qoshimchaTaxmin, SABAB_KODLAR, stornomi, uuidHosila, xatoIzoh, y2, yukJami, type F2YukQator, type Kf, type MavjudAktQator, type MumkinQator,
   type PodvalQatorX, type Uch,
 } from '../ish-oqimi';
 import { obyektIdS, tool } from '../tool';
@@ -104,6 +104,46 @@ const MUMKIN_SQL = (baj: boolean) => `
      and abs(h.f2_mumkin_hajm) > 0.000001 and ($2::bigint[] is null or q.id = any($2::bigint[]))
      ${baj ? "and not exists (select 1 from public.t2_qator_bajarilmadi b where b.qator_id = q.id and b.holat = 'faol')" : ''}
    order by q.tartib nulls last, q.id`;
+
+/**
+ * «Ortiqcha F-2» (pereraschet MINUS): tasdiqlangan F-2 hajmi faktdan katta, smeta hajmi manfiy emas
+ * (_t2_f2_mumkin_v1 bu farqni 0 ga kesadi). Hajm = max(fakt,0) − F2 (manfiy), narx = tasdiqlangan F-2 narxi (f2_summa / f2_hajm).
+ * Tasdiqlangan F-2 ga tegilmaydi; ilgari minus qilingan qator (F2 = fakt) qayta tushmaydi.
+ */
+const ORTIQCHA_SQL = (baj: boolean) => `
+  with recursive pastki as (
+    select q.id from public.t2_qator q where $3::bigint is not null and q.id = $3::bigint and q.obyekt_id = $1
+    union all
+    select c.id from public.t2_qator c join pastki p on c.ota_id = p.id where c.obyekt_id = $1)
+  select q.id as qator_id, q.ota_id, q.tur, q.kod, q.nom, q.birlik, q.kat,
+         greatest(coalesce(h.fakt_hajm, 0), 0) - h.f2_hajm as ortiqcha,
+         case when h.f2_summa is not null and abs(h.f2_hajm) > 0.000001 then h.f2_summa / h.f2_hajm end as f2_narx,
+         h.smeta_narx
+    from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id
+   where q.obyekt_id = $1 and coalesce(q.versiya_holat, 'faol') = 'faol' and q.tur in ('bl','rs','mat','ob')
+     and coalesce(q.hajm, 0) >= 0 and h.f2_hajm is not null
+     and h.f2_hajm - greatest(coalesce(h.fakt_hajm, 0), 0) > 0.000001
+     and ($2::bigint[] is null or q.id = any($2::bigint[]))
+     and ($3::bigint is null or q.id in (select id from pastki))
+     ${baj ? "and not exists (select 1 from public.t2_qator_bajarilmadi b where b.qator_id = q.id and b.holat = 'faol')" : ''}
+   order by q.tartib nulls last, q.id`;
+
+export type OrtiqchaQator = { qator_id: number; ota_id: number | null; tur: string; kod: string | null; nom: string | null; birlik: string | null; kat: string | null; ortiqcha: number; f2_narx: number | null; smeta_narx: number | null };
+export async function ortiqchaOl(m: Mijoz, obyektId: number, idlar: number[] | null, bolimId: number | null): Promise<OrtiqchaQator[]> {
+  const baj = await jadvalBor(m, 'public.t2_qator_bajarilmadi');
+  const r = await m.query<OrtiqchaQator>(ORTIQCHA_SQL(baj), [obyektId, idlar, bolimId]);
+  return r.rows.map((x) => ({ ...x, qator_id: Number(x.qator_id), ortiqcha: Number(x.ortiqcha), f2_narx: x.f2_narx == null ? null : Number(x.f2_narx), smeta_narx: x.smeta_narx == null ? null : Number(x.smeta_narx) }));
+}
+
+/** Bo'lim (ota qator) ostidagi f2_mumkin ≠ 0 qatorlar id lari. */
+export async function bolimMumkinIdlar(m: Mijoz, obyektId: number, bolimId: number): Promise<number[]> {
+  const r = await m.query<{ id: number }>(`with recursive pastki as (
+      select q.id from public.t2_qator q where q.id = $2 and q.obyekt_id = $1
+      union all select c.id from public.t2_qator c join pastki p on c.ota_id = p.id where c.obyekt_id = $1)
+    select id from pastki`, [obyektId, bolimId]);
+  const ids = r.rows.map((x) => Number(x.id));
+  return (await mumkinOl(m, obyektId, ids)).rows.map((x) => x.qator_id);
+}
 
 export async function mumkinOl(m: Mijoz, obyektId: number, idlar: number[] | null = null): Promise<{ rows: MumkinQator[]; bajHisobda: boolean }> {
   const baj = await jadvalBor(m, 'public.t2_qator_bajarilmadi');
@@ -231,6 +271,9 @@ export const f2Holat = tool({
 // ───────────────────────────── 3. f2_qoralama_tahrir ─────────────────────────────
 
 export type F2TahrirArgs = { akt_id: number; ozgartir?: Array<{ qator_id: number; hajm?: number; narx?: number; narxsiz?: boolean }>; olib_tashla?: number[]; qosh_mumkindan?: number[];
+  /** Bo'lim ostidagi barcha f2_mumkin ≠ 0 qatorlar (plyus va oddiy minus). */ mumkin_bolim_id?: number;
+  /** Pereraschet MINUS: tasdiqlangan F-2 > fakt bo'lgan qatorlar (id lar). */ qosh_ortiqcha?: number[];
+  /** Pereraschet MINUS: bo'lim ostidagi barcha ortiqcha qatorlar. */ ortiqcha_bolim_id?: number;
   narx_override?: Record<string, { narx: number; manba?: string }>; kutilgan_versiya?: number; operation_id?: string };
 
 /** F2 qoralama tahriri yadrosi (f2_qoralama_tahrir va ish_olib_tashla/norma_ozgartir/ish_qosh bir xil yo'ldan o'tadi). Tranzaksiya chaqiruvchida. */
@@ -241,13 +284,38 @@ export async function f2TahrirYadro(m: Mijoz, aktor: number, a: F2TahrirArgs) {
   const mavjud = (await m.query<MavjudAktQator>(`select qator_id, hajm, certified_quantity, certified_unit_price, certified_amount, provenance_status, certified_source_hash, raw_snapshot, izoh
                                                    from public.t2_akt_qator where akt_id = $1 order by id`, [a.akt_id])).rows.map((x) => ({ ...x, qator_id: Number(x.qator_id) }));
   let qosh: F2YukQator[] = [];
-  if (a.qosh_mumkindan?.length) {
-    const { rows } = await mumkinOl(m, akt.obyekt_id, a.qosh_mumkindan);
+  const qoralamada = new Set(mavjud.filter((x) => !stornomi(x)).map((x) => x.qator_id));
+  const otkazildi: number[] = [];
+  let mumkinIdlar = a.qosh_mumkindan ?? [];
+  if (a.mumkin_bolim_id != null) {
+    const b = await bolimMumkinIdlar(m, akt.obyekt_id, a.mumkin_bolim_id);
+    for (const id of b) if (qoralamada.has(id)) otkazildi.push(id); else if (!mumkinIdlar.includes(id)) mumkinIdlar = [...mumkinIdlar, id];
+  }
+  if (mumkinIdlar.length) {
+    const { rows } = await mumkinOl(m, akt.obyekt_id, mumkinIdlar);
     const bor = new Set(rows.map((r) => r.qator_id));
-    const yoq = a.qosh_mumkindan.filter((id) => !bor.has(id));
+    const yoq = mumkinIdlar.filter((id) => !bor.has(id));
     if (yoq.length) throw new Error(`qosh_mumkindan: ${yoq.length} ta qatorda fakt qoldig'i yo'q yoki «bajarilmadi»: ${yoq.slice(0, 20).join(', ')}`);
     const manba = f2HujjatManba(akt.raqam);
     qosh = rows.map((r) => f2Qator(r, r.mumkin, manba, a.narx_override?.[String(r.qator_id)]));
+  }
+  let ortiqchaSoni = 0;
+  if (a.qosh_ortiqcha?.length || a.ortiqcha_bolim_id != null) {
+    const rows = await ortiqchaOl(m, akt.obyekt_id, a.qosh_ortiqcha?.length ? a.qosh_ortiqcha : null, a.ortiqcha_bolim_id ?? null);
+    if (a.qosh_ortiqcha?.length) {
+      const bor = new Set(rows.map((r) => r.qator_id));
+      const yoq = a.qosh_ortiqcha.filter((id) => !bor.has(id));
+      if (yoq.length) throw new Error(`qosh_ortiqcha: ${yoq.length} ta qatorda tasdiqlangan F-2 faktdan katta emas (yoki «bajarilmadi»/smeta minus): ${yoq.slice(0, 20).join(', ')}`);
+    }
+    const manba = f2HujjatManba(akt.raqam);
+    const qoshId = new Set(qosh.map((q) => q.qator_id));
+    for (const r of rows) {
+      if (qoralamada.has(r.qator_id) || qoshId.has(r.qator_id)) { otkazildi.push(r.qator_id); continue; }
+      const ov = a.narx_override?.[String(r.qator_id)] ?? (r.f2_narx != null ? { narx: r.f2_narx, manba: 'цена утверждённого КС-2 (перерасчёт)' } : undefined);
+      const y = f2Qator(r, r.ortiqcha, manba, ov);
+      qosh.push({ ...y, raw_snapshot: { ...y.raw_snapshot, hajmManba: 'pereraschet_ortiqcha' } });
+      ortiqchaSoni++;
+    }
   }
   const otaXarita = new Map<number, number | null>();
   if (a.olib_tashla?.length) {
@@ -269,6 +337,7 @@ export async function f2TahrirYadro(m: Mijoz, aktor: number, a: F2TahrirArgs) {
   }, aktor);
   return {
     akt_id: a.akt_id, raqam: akt.raqam, ozgardi: t.ozgardi, olindi: t.olindi, qoshildi: t.qoshildi, versiya: res.versiya ?? null,
+    ...(ortiqchaSoni ? { ortiqcha_minus_qoshildi: ortiqchaSoni } : {}), ...(otkazildi.length ? { otkazildi_qoralamada_bor: otkazildi.length, otkazildi_namuna: otkazildi.slice(0, 20) } : {}),
     oldin: { ...yukJami(eski), summa: oldingiSumma }, keyin: { ...yukJami(t.yuk), summa: await yadroSumma() },
     ...(res.ogohlantirish_soni ? { server_ogoh: res.ogohlantirish_soni } : {}),
   };
@@ -278,12 +347,16 @@ export const f2QoralamaTahrir = tool({
   nom: 'f2_qoralama_tahrir',
   tavsif: 'F2 QORALAMA (yoki rad etilgan) qatorlarini tahrirlash (t2_f2_qoralama_yangila_v1, kutilgan versiya bilan): `ozgartir:[{qator_id, hajm?, narx?, narxsiz?}]` '
     + '(narx → summa = hajm×narx; narxsiz:true — ongli narxsiz), `olib_tashla:[qator_id]`, `qosh_mumkindan:[qator_id]` (fakt qoldig\'idan, smeta narxi yoki `narx_override`). '
+    + 'PERERASCHET: `qosh_ortiqcha:[qator_id]` yoki `ortiqcha_bolim_id` — tasdiqlangan F-2 hajmi faktdan katta qatorlarga MANFIY qator (hajm = fakt − F2, narx = tasdiqlangan F-2 narxi); `mumkin_bolim_id` — bo\'lim ostidagi plyus qoldiq. Minus va plyusni BIRGA kiriting. '
     + 'Storno qatorlari tegilmaydi. Tasdiqlangan/yuborilgan F2 rad etiladi. Javob: oldin/keyin qator soni va summa (ustamasiz/ustamali/QQS bilan).',
   kirish: {
     akt_id: z.number().int().positive(),
     ozgartir: z.array(z.object({ qator_id: z.number().int().positive(), hajm: z.number().optional(), narx: z.number().min(0).optional(), narxsiz: z.boolean().optional() })).max(5000).optional(),
     olib_tashla: z.array(z.number().int().positive()).max(5000).optional(),
     qosh_mumkindan: z.array(z.number().int().positive()).max(5000).optional(),
+    mumkin_bolim_id: z.number().int().positive().optional().describe('bo\'lim (ota qator) ostidagi barcha f2_mumkin ≠ 0 qatorlar'),
+    qosh_ortiqcha: z.array(z.number().int().positive()).max(5000).optional().describe('pereraschet MINUS: tasdiqlangan F-2 > fakt qatorlar'),
+    ortiqcha_bolim_id: z.number().int().positive().optional().describe('pereraschet MINUS: bo\'lim ostidagi barcha ortiqcha qatorlar'),
     narx_override: z.record(z.string().regex(/^\d+$/), z.object({ narx: z.number().min(0), manba: z.string().max(200).optional() })).optional(),
     kutilgan_versiya: z.number().int().optional(), operation_id: opS, dry_run: dryRunT,
   },
