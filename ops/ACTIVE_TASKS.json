@@ -4271,6 +4271,25 @@
       ],
       "production_write_allowed": false,
       "note": "Owner requests existing MCP connection, not another server. Same readNormativ and canonical bucket, publishedOnly, verified actor/company. Shared reader changes are types only; no normative text, migrations, config or production writes. L0 merges and releases; Combined submission in PR #740; binding shared by both routes."
+    },
+    {
+      "id": "NARX-DINAMIKA-DIZAYN-20261203",
+      "title": "Narx dinamikasi (resurs narxlari vaqt bo'yicha): audit va dizayn hujjati",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/narx-dinamika-dizayn",
+      "base_sha": "cea67aee",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "docs/arxitektura/NARX_DINAMIKASI.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Design only: no code, no migrations. Phases F0-F6 are separate future PRs; applying migrations is the owner decision."
     }
   ]
 }
