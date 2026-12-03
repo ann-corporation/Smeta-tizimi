@@ -94,3 +94,18 @@ describe('Amfiteatr tipidagi chekka holatlar (sintetik)', () => {
     expect(n.jami.minus).toBe(2_310_300);
   });
 });
+
+describe('A20: bo\'lim filtri — ko\'chirilgan qo\'shimcha qator o\'z bo\'limida qoladi', () => {
+  it('rz ostidagi narxsiz qo\'shimcha MAT (fakt 0, F-2 bor) bo\'lim bo\'yicha ham к снятию da', () => {
+    const qs = [q(1, null, 'rz', null, 'СМЕТА'), q(2, 1, 'rz', null, 'РАЗДЕЛ'), q(3, 2, 'mat', 1, 'АРМАТУРА'),
+      q(6, 2, 'mat', 0.5, 'АРМАТУРА ДОП', { narx: null, qoshimcha: true }), q(7, 1, 'rz', null, 'БОШҚА'), q(8, 7, 'mat', 1, 'БЕТОН')];
+    const h = (id: number) => ({ qator_id: id, fakt_hajm: 0, fakt_summa: 0, f2_hajm: 1, f2_summa: 100, f2_summa_yoq: 0 }) as unknown as T2QatorHolat;
+    const hs = [h(3), h(6), h(8)];
+    const hammasi = pereraschetYagona(qs, hs);
+    expect(hammasi.hisobda.map((x) => x.qatorId).sort()).toEqual([3, 6, 8]);
+    const b2 = pereraschetYagona(qs, hs, { bolimId: 2 });
+    expect(b2.hisobda.map((x) => x.qatorId).sort()).toEqual([3, 6]);
+    expect(b2.jami.minus).toBe(200);
+    expect(pereraschetYagona(qs, hs, { bolimId: 7 }).hisobda.map((x) => x.qatorId)).toEqual([8]);
+  });
+});

@@ -135,14 +135,13 @@ export async function ortiqchaOl(m: Mijoz, obyektId: number, idlar: number[] | n
   return r.rows.map((x) => ({ ...x, qator_id: Number(x.qator_id), ortiqcha: Number(x.ortiqcha), f2_narx: x.f2_narx == null ? null : Number(x.f2_narx), smeta_narx: x.smeta_narx == null ? null : Number(x.smeta_narx) }));
 }
 
-/** Bo'lim (ota qator) ostidagi f2_mumkin ≠ 0 qatorlar id lari. */
-export async function bolimMumkinIdlar(m: Mijoz, obyektId: number, bolimId: number): Promise<number[]> {
+/** Bo'lim (ota qator) ostidagi barcha qator id lari (arzon; t2_qator_holat hisoblanmaydi). */
+export async function bolimIdlari(m: Mijoz, obyektId: number, bolimId: number): Promise<number[]> {
   const r = await m.query<{ id: number }>(`with recursive pastki as (
       select q.id from public.t2_qator q where q.id = $2 and q.obyekt_id = $1
       union all select c.id from public.t2_qator c join pastki p on c.ota_id = p.id where c.obyekt_id = $1)
     select id from pastki`, [obyektId, bolimId]);
-  const ids = r.rows.map((x) => Number(x.id));
-  return (await mumkinOl(m, obyektId, ids)).rows.map((x) => x.qator_id);
+  return r.rows.map((x) => Number(x.id));
 }
 
 export async function mumkinOl(m: Mijoz, obyektId: number, idlar: number[] | null = null): Promise<{ rows: MumkinQator[]; bajHisobda: boolean }> {
@@ -286,15 +285,16 @@ export async function f2TahrirYadro(m: Mijoz, aktor: number, a: F2TahrirArgs) {
   let qosh: F2YukQator[] = [];
   const qoralamada = new Set(mavjud.filter((x) => !stornomi(x)).map((x) => x.qator_id));
   const otkazildi: number[] = [];
-  let mumkinIdlar = a.qosh_mumkindan ?? [];
-  if (a.mumkin_bolim_id != null) {
-    const b = await bolimMumkinIdlar(m, akt.obyekt_id, a.mumkin_bolim_id);
-    for (const id of b) if (qoralamada.has(id)) otkazildi.push(id); else if (!mumkinIdlar.includes(id)) mumkinIdlar = [...mumkinIdlar, id];
-  }
-  if (mumkinIdlar.length) {
-    const { rows } = await mumkinOl(m, akt.obyekt_id, mumkinIdlar);
+  const aniq = a.qosh_mumkindan ?? [];
+  // Bo'lim rejimi: avval arzon daraxt id lari, so'ng t2_qator_holat BIR marta (aniq + bo'lim id lari birga).
+  const bolimIds = a.mumkin_bolim_id != null ? await bolimIdlari(m, akt.obyekt_id, a.mumkin_bolim_id) : [];
+  const soraladi = [...new Set([...aniq, ...bolimIds])];
+  if (soraladi.length) {
+    const aniqSet = new Set(aniq);
+    let { rows } = await mumkinOl(m, akt.obyekt_id, soraladi);
+    rows = rows.filter((r) => { if (!aniqSet.has(r.qator_id) && qoralamada.has(r.qator_id)) { otkazildi.push(r.qator_id); return false; } return true; });
     const bor = new Set(rows.map((r) => r.qator_id));
-    const yoq = mumkinIdlar.filter((id) => !bor.has(id));
+    const yoq = aniq.filter((id) => !bor.has(id));
     if (yoq.length) throw new Error(`qosh_mumkindan: ${yoq.length} ta qatorda fakt qoldig'i yo'q yoki «bajarilmadi»: ${yoq.slice(0, 20).join(', ')}`);
     const manba = f2HujjatManba(akt.raqam);
     qosh = rows.map((r) => f2Qator(r, r.mumkin, manba, a.narx_override?.[String(r.qator_id)]));
