@@ -72,7 +72,8 @@ describe('radMatni va kasbPrompti', () => {
   it('prompt: yopiq toifalar nomi bor, boshqa ishchilar ro‘yxati bor, o‘zini bajaruvchi emas', () => {
     const p = kasbPrompti(kasb, ['obyektlar', 'ombor'], ['moliya', 'kadr']);
     expect(p).toContain('Prorab yordamchisi'); expect(p).toContain('YOPIQ toifalar'); expect(p).toContain('to‘lov, xarajat'); expect(p).toContain('Bugalter yordamchisi: To‘lov');
-    expect(p).toContain('hech narsani bajarmaysan');
+    // 2026-12-03: «hech narsani bajarmaysan» agent-tool (preview+tasdiq) bilan zid edi — endi aniq qoida + aniqlashtiruvchi savol.
+    expect(p).not.toContain('hech narsani bajarmaysan'); expect(p).toContain('tasdig‘idan keyin'); expect(p).toContain('BITTA qisqa aniqlashtiruvchi savol');
   });
   it('faktMatni uzunlikni cheklaydi', () => {
     expect(faktMatni({ a: 'x'.repeat(100) }, 50).endsWith('…[qisqartirildi]')).toBe(true);
