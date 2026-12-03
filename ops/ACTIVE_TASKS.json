@@ -4288,9 +4288,10 @@
       "production_write_allowed": false,
       "owns": [
         "mcp/smeta-mcp/src/tools/qidiruv.ts",
-        "mcp/smeta-mcp/test/qator-holat-obyekt.test.ts"
+        "mcp/smeta-mcp/test/qator-holat-obyekt.test.ts",
+        "mcp/smeta-mcp/src/tools/ish-oqimi.ts"
       ],
-      "note": "Code only. ish-oqimi.ts (MUMKIN/ORTIQCHA, 3 joins) needs the same filter but is locked by ANTIGRAVITY-MCP-AI-V040-20261203; patch handed over in the PR body."
+      "note": "Code only. ish-oqimi.ts included after its lock (ANTIGRAVITY-MCP-AI-V040, PR #780 merged) was closed in #808."
     }
   ]
 }
