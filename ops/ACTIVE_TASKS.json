@@ -3557,7 +3557,7 @@
       "machine": "Anvar",
       "branch": "claude/telegram-bot-v1",
       "base_sha": "f0eddfc05253717e6c259fad86d68fc7cafcbfbc",
-      "status": "ready_for_review",
+      "status": "done",
       "owns": [
         "frontend/functions/_shared/telegram.ts",
         "frontend/functions/api/telegram/",
@@ -3575,7 +3575,7 @@
         "docs/product/TELEGRAM_BOT_REJA.md"
       ],
       "production_write_allowed": false,
-      "note": "Migratsiya faqat fayl (L0 qo'llaydi). Boshqa lane larga minimal additiv tegish: App.tsx (/tg route), components/akkaunt/Bolimlar.tsx (Kanallar kartasida TelegramKarta), BoshqaruvPanel.tsx (Telegram bot bo'limi), api/topshiriq.ts (ber muvaffaqiyatidan keyin opt-in xabar), tsconfig.functions.json (resolveJsonModule), sayt-xaritasi/generated.ts (generator). Eski stub functions/tg/webhook.ts (matnni log qilardi) o'chirildi."
+      "note": "Migratsiya faqat fayl (L0 qo'llaydi). Boshqa lane larga minimal additiv tegish: App.tsx (/tg route), components/akkaunt/Bolimlar.tsx (Kanallar kartasida TelegramKarta), BoshqaruvPanel.tsx (Telegram bot bo'limi), api/topshiriq.ts (ber muvaffaqiyatidan keyin opt-in xabar), tsconfig.functions.json (resolveJsonModule), sayt-xaritasi/generated.ts (generator). Eski stub functions/tg/webhook.ts (matnni log qilardi) o'chirildi. YOPILDI 2026-12-03: PR #196 main'ga 2026-10-28 da merge qilingan (gh pr view 196 — MERGED)."
     },
     {
       "id": "C11-WAREHOUSE-LEDGER-20261027",
@@ -4271,6 +4271,28 @@
       ],
       "production_write_allowed": false,
       "note": "Owner requests existing MCP connection, not another server. Same readNormativ and canonical bucket, publishedOnly, verified actor/company. Shared reader changes are types only; no normative text, migrations, config or production writes. L0 merges and releases; Combined submission in PR #740; binding shared by both routes."
+    },
+    {
+      "id": "FON-ISHLAR-KORINADI-20261203",
+      "title": "Fon workflowlari 'success' bilan jim no-op qilmasin: ::warning:: + step summary, HTTP xato — fail, fon-ishlar-holati jadvali",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/fon-ishlar-korinadi",
+      "base_sha": "cea67aee",
+      "status": "in_progress",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "owns": [
+        ".github/workflows/bilim-kuzatuv.yml",
+        ".github/workflows/telegram-kunlik.yml",
+        ".github/workflows/agent-task.yml",
+        ".github/workflows/fon-ishlar-holati.yml",
+        "ops/ACTIVE_TASKS.json"
+      ],
+      "production_write_allowed": false,
+      "note": "tajriba-tungi.yml / tajriba-tick PR #791 da — tegilmaydi. Sir/o'zgaruvchi qo'shilmaydi; endpoint kodi o'zgarmaydi (mavjud JSON maydonlari yetarli)."
     }
   ]
 }
