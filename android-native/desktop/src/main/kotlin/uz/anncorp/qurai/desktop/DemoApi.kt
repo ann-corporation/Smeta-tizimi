@@ -87,6 +87,8 @@ class DesktopDemoApi(private val json: Json) : BffApi {
                     s("soro") == "bajarilmadi_royxat_v1" -> ok("""{"ok":true,"natija":{"ok":true,"qatorlar":[]}}""")
                     jadval == "t2_nakrutka_podval_royxat" -> ok("""{"ok":true,"toliq":true,"qatorlar":[]}""")
                     s("soro") == "sklad_markaziy_qoldiq_v1" -> ok(asset("ombor_central"))
+                    jadval == "t2_m29_hujjat" -> ok(asset("m29_docs"))
+                    jadval == "t2_sklad_harakat" && s("filtr")?.contains("m29_hujjat_id=") == true -> ok(asset("m29_lines"))
                     jadval == "t2_sklad_harakat" -> ok(asset("ombor_moves"))
                     jadval == "t2_sklad_qoldiq" -> ok(asset("ombor_stock"))
                     jadval == "t2_sklad_royxat" -> ok(asset("ombor_warehouses"))
