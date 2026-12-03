@@ -408,7 +408,7 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
     try { proposed = (JSON.parse(r.text) as { tool_call?: unknown } | null)?.tool_call; } catch { break; }
     if (proposed == null) break;
     const proposedName = typeof proposed === 'object' && !Array.isArray(proposed) ? (proposed as { name?: unknown }).name : null;
-    if (typeof proposedName === 'string' && proposedName !== warehouseTool.name && proposedName !== navigationTool.name &&
+    if (typeof proposedName === 'string' && !(mcp && proposedName.startsWith('smeta__')) && proposedName !== warehouseTool.name && proposedName !== navigationTool.name &&
         !diskReadTools.some(t => t.nom === proposedName) && !Object.hasOwn(jarvisTools, proposedName) &&
         !jarvisWriteTools.some(tool => tool.nom === proposedName)) {
       const page = sahifaQidirish(savol, 1)[0];
