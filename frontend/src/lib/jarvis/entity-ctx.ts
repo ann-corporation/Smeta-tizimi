@@ -70,7 +70,7 @@ export function ctxQollash<T extends Record<string, unknown>>(so: T, savol: stri
 }
 
 /* --- Serverda saqlash (JARVIS-CTX-SAQLASH-20261203): t2_jarvis_ctx — suhbat boshiga oxirgi 10 ta entity {kind,id,label?,ts}. --- */
-export type CtxEntity = { kind: 'obyekt' | 'akt' | 'smeta'; id: number; label?: string; ts: number };
+export type CtxEntity = { kind: 'obyekt' | 'akt'; id: number; label?: string; ts: number };
 export const CTX_ENTITY_LIMIT = 10;
 const KIND_KALIT = { obyekt: 'obyekt_id', akt: 'akt_id', smeta: 'smeta_id' } as const;
 const SUHBAT_ID = /^[A-Za-z0-9_.-]{1,40}$/;
@@ -81,7 +81,7 @@ export const suhbatIdTozala = (v: unknown): string | null => (typeof v === 'stri
 export function ctxEntitilari(ctx: JarvisCtx | null, obyektNomi: string | null | undefined, ts: number): CtxEntity[] {
   if (!ctx) return [];
   const out: CtxEntity[] = [];
-  for (const kind of ['obyekt', 'akt', 'smeta'] as const) {
+  for (const kind of ['obyekt', 'akt'] as const) { // smeta saqlanmaydi: smeta_id manbai noaniq (faqat mijoz ctx'da)
     const id = ctx[KIND_KALIT[kind]];
     if (!id) continue;
     const label = kind === 'obyekt' && obyektNomi ? obyektNomi.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
@@ -97,7 +97,7 @@ export function entitilardanCtx(entities: unknown): JarvisCtx | null {
   for (const e of entities.slice(-CTX_ENTITY_LIMIT)) {
     if (!e || typeof e !== 'object') continue;
     const kind = (e as { kind?: unknown }).kind;
-    if (kind !== 'obyekt' && kind !== 'akt' && kind !== 'smeta') continue;
+    if (kind !== 'obyekt' && kind !== 'akt') continue;
     const bir = ctxTozala({ [KIND_KALIT[kind]]: (e as { id?: unknown }).id });
     if (bir) ctx = ctxBirlash(ctx, bir);
   }

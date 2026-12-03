@@ -4,7 +4,7 @@
 -- ISHGA TUSHIRILMAGAN (production'ga qo'llash egasi qarori bilan, alohida).
 --
 -- HAJM BAHOSI (DB 491/500 MB — byudjet juda tor, shuning uchun ataylab kichik):
---   bitta qator: entities <=10 ta x ({kind<=6 B, id<=8 B, label<=80 B, ts 13 B} + kalitlar ~30 B) = <=~1.4 KB jsonb; odatda 3-4 ta, label'siz = ~0.3 KB.
+--   bitta qator: entities <=10 ta x ({kind<=6 B (obyekt|akt; 'smeta' saqlanmaydi — smeta_id manbai noaniq), id<=8 B, label<=80 B, ts 13 B} + kalitlar ~30 B) = <=~1.4 KB jsonb; odatda 3-4 ta, label'siz = ~0.3 KB.
 --   qator + PK indeksi + sarlavha overhead ~0.15 KB => eng yomon ~1.6 KB, odatda ~0.5 KB.
 --   (kompaniya, foydalanuvchi) boshiga <=20 qator (yozishda eng eskisi o'chadi) => eng yomon ~32 KB/foydalanuvchi, odatda ~5-10 KB.
 --   100 faol foydalanuvchi: eng yomon ~3.2 MB, real <1 MB. Yozuv faqat ctx o'zgarganda (mijoz oxirgi ctx ni qaytarsa — yozilmaydi).
@@ -12,7 +12,7 @@
 --   tungi tozalash oynasida chaqiriladi; shu paytgacha 20-qator limiti (lazy) o'sishni cheklaydi.
 -- MAXFIYLIK: PK (kompaniya_id, actor_id, suhbat_id). Jadval to'g'ridan yopiq (RLS + no_direct_access + revoke); faqat service_role RPC,
 --   actor sessiyadan, a'zolik t2_agent_scope_guard_v1 bilan. Har RPC qatorni actor_id + kompaniya_id bo'yicha cheklaydi (faqat o'z qatorlari).
---   Obyekt/akt/smeta id'lari yozishda ham, o'qishda ham SHU kompaniyaga tegishliligi bo'yicha qayta tekshiriladi (begona/o'chirilgan id tashlanadi).
+--   Obyekt/akt id'lari yozishda ham, o'qishda ham SHU kompaniyaga tegishliligi bo'yicha qayta tekshiriladi (begona/o'chirilgan id tashlanadi).
 
 create table if not exists public.t2_jarvis_ctx (
   kompaniya_id bigint not null references public.t2_kompaniya(id) on delete cascade,
@@ -31,7 +31,7 @@ create policy t2_jarvis_ctx_no_direct_access on public.t2_jarvis_ctx using (fals
 revoke all on table public.t2_jarvis_ctx from public, anon, authenticated;
 grant select, insert, update, delete on table public.t2_jarvis_ctx to service_role;
 
--- Kirish entity'larini tozalaydi: faqat kind in (obyekt, akt, smeta), id musbat butun, SHU kompaniyada mavjud; oxirgi 10 (kind,id bo'yicha takrorsiz, eng yangisi qoladi).
+-- Kirish entity'larini tozalaydi: faqat kind in (obyekt, akt), id musbat butun, SHU kompaniyada mavjud; oxirgi 10 (kind,id bo'yicha takrorsiz, eng yangisi qoladi).
 create or replace function public._t2_jarvis_ctx_tozala_v1(p_kompaniya_id bigint, p_entities jsonb)
 returns jsonb language sql stable set search_path = public, pg_temp as $$
   with raw as (
@@ -46,8 +46,7 @@ returns jsonb language sql stable set search_path = public, pg_temp as $$
       from raw r
      where r.id is not null and r.id <= 9007199254740991 and (
        (r.kind = 'obyekt' and exists (select 1 from public.t2_obyekt o where o.id = r.id and o.kompaniya_id = p_kompaniya_id))
-       or (r.kind = 'akt' and exists (select 1 from public.t2_akt a join public.t2_obyekt o on o.id = a.obyekt_id where a.id = r.id and o.kompaniya_id = p_kompaniya_id))
-       or (r.kind = 'smeta' and exists (select 1 from public.t2_smeta_paket s where s.id = r.id and s.kompaniya_id = p_kompaniya_id)))
+       or (r.kind = 'akt' and exists (select 1 from public.t2_akt a join public.t2_obyekt o on o.id = a.obyekt_id where a.id = r.id and o.kompaniya_id = p_kompaniya_id)))
   ), dedup as (
     select distinct on (kind, id) kind, id, label, ts, n from ok order by kind, id, n desc
   ), last10 as (

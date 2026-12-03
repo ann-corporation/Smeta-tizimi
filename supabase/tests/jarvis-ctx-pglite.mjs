@@ -64,13 +64,13 @@ try {
   assert.equal((await yoz(7, 99, 'conv-1', [e('obyekt', 500)])).code, 'COMPANY_ACCESS_DENIED');
   assert.deepEqual((await ol(9, 99, 'conv-1')).entities, []);
 
-  // 6) Begona kompaniya id'lari yozilmaydi (obyekt/akt/smeta) va o'qishda ham filtrlanadi.
+  // 6) Begona kompaniya id'lari yozilmaydi (obyekt/akt; smeta turi umuman saqlanmaydi) va o'qishda ham filtrlanadi.
   const foreign = await yoz(7, 17, 'conv-x', [e('obyekt', 500), e('akt', 900), e('smeta', 901), e('obyekt', 3), e('smeta', 21)]);
   assert.equal(foreign.ok, true);
-  assert.deepEqual((await ol(7, 17, 'conv-x')).entities.map(x => [x.kind, x.id]), [['obyekt', 3], ['smeta', 21]]);
+  assert.deepEqual((await ol(7, 17, 'conv-x')).entities.map(x => [x.kind, x.id]), [['obyekt', 3]]);
   assert.equal((await yoz(7, 17, 'conv-y', [e('obyekt', 500)])).saqlandi, false);
   await db.exec("update public.t2_obyekt set kompaniya_id = 99 where id = 3"); // o'qishda qayta tekshiruv
-  assert.deepEqual((await ol(7, 17, 'conv-x')).entities.map(x => [x.kind, x.id]), [['smeta', 21]]);
+  assert.deepEqual((await ol(7, 17, 'conv-x')).entities.map(x => [x.kind, x.id]), []);
   await db.exec("update public.t2_obyekt set kompaniya_id = 17 where id = 3");
 
   // 7) Payload/shakl himoyasi.
@@ -94,7 +94,7 @@ try {
   assert.equal(deleted, 2);
   assert.equal((await db.query('select count(*)::int c from public.t2_jarvis_ctx')).rows[0].c, before - 2);
   assert.equal((await db.query('select public.t2_jarvis_ctx_tozala_v1() as n')).rows[0].n, 0);
-  assert.ok((await ol(7, 17, 'conv-x')).entities.length > 0);
+  assert.equal((await ol(7, 17, 'conv-z')).entities.length, 1);
 
   // 10) RLS: anon/authenticated jadvalni ko'ra olmaydi; service_role RPC orqali ishlaydi.
   await db.exec('set role authenticated');
