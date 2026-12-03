@@ -44,6 +44,11 @@ const OQISH: Record<string, string> = {
   tekshiruv: 't2_nazorat_tekshiruv_tafsilot_v1',
   aosr_korik: 't2_nazorat_aosr_korik_v1',
   f2_tekshiruv: 't2_nazorat_f2_tekshiruv_v1',
+  /* АОСР <-> fakt <-> F-2 izlanuvchanligi, remarklar, texnadzor stoli (20270203000800) */
+  aosr_qamrov: 't2_f2_aosr_qamrov_v1',
+  aosr_dalil: 't2_aosr_dalil_v1',
+  aosr_remarklar: 't2_aosr_remarklar_v1',
+  nazorat_aosr_stol: 't2_nazorat_aosr_stol_v1',
   /* Nazorat = funksiya (buyurtmachi xodimi / vakil / ichki / mustaqil) */
   nazorat_sozlama: 't2_nazorat_sozlama_ol_v1',
   nazorat_tayinlar: 't2_nazorat_tayinlar_v1',
@@ -83,6 +88,8 @@ const YOZISH: Record<string, string> = {
   sub_qaror: 't2_sub_akt_qaror_v1',
   tekshiruv_yoz: 't2_nazorat_tekshiruv_yoz_v1',
   aosr_foto: 't2_aosr_foto_biriktir_v1',
+  aosr_remark: 't2_aosr_remark_yoz_v1',
+  aosr_qayta_yubor: 't2_aosr_qayta_yubor_v1',
   nazorat_sozlama_saqla: 't2_nazorat_sozlama_saqla_v1',
   tayinlash: 't2_nazorat_tayinlash_v1',
   tayinlash_bekor: 't2_nazorat_tayinlash_bekor_v1',
@@ -359,6 +366,21 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       if (idlar.length < 1 || idlar.length > 20 || !idlar.every(sonmi)) return 'document_ids: 1–20 ta musbat son';
       return { p_kompaniya_id, p_aosr_id: son(so.aosr_id), p_document_ids: idlar.map(Number) };
     }
+    case 'aosr_remark': {
+      if (!sonmi(so.taqdim_id)) return 'taqdim_id kerak';
+      const sarlavha = matn(so.sarlavha, 200);
+      if (!sarlavha || sarlavha.length < 3) return 'Sarlavha kamida 3 belgi';
+      const turi = so.turi == null || so.turi === '' ? 'remark' : String(so.turi);
+      if (!['remark', 'predpisaniya'].includes(turi)) return 'turi: remark | predpisaniya';
+      const muhimlik = so.muhimlik == null || so.muhimlik === '' ? 'oddiy' : String(so.muhimlik);
+      if (!['past', 'oddiy', 'yuqori', 'kritik'].includes(muhimlik)) return 'muhimlik: past | oddiy | yuqori | kritik';
+      const muddat = so.muddat == null || so.muddat === '' ? null : String(so.muddat);
+      if (muddat != null && !/^d{4}-d{2}-d{2}$/.test(muddat)) return 'muddat YYYY-MM-DD bo‘lishi kerak';
+      return { p_kompaniya_id, p_taqdim_id: son(so.taqdim_id), p_turi: turi, p_sarlavha: sarlavha, p_matn: matn(so.matn, 4000), p_muhimlik: muhimlik, p_muddat: muddat, p_operation_id: opId(so.operation_id) };
+    }
+    case 'aosr_qayta_yubor':
+      if (!sonmi(so.aosr_id)) return 'aosr_id kerak';
+      return { p_kompaniya_id, p_aosr_id: son(so.aosr_id), p_izoh: matn(so.izoh, 1000), p_operation_id: opId(so.operation_id) };
     case 'loyiha_umumiy':
       return { p_kompaniya_id };
     case 'murojaat_bekor':
@@ -399,6 +421,13 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
     case 'tekshiruv': return sonmi(q.get('tekshiruv_id')) ? { p_kompaniya_id, p_id: Number(q.get('tekshiruv_id')) } : 'tekshiruv_id kerak';
     case 'aosr_korik': return sonmi(q.get('taqdim_id')) ? { p_kompaniya_id, p_taqdim_id: Number(q.get('taqdim_id')) } : 'taqdim_id kerak';
     case 'f2_tekshiruv': return sonmi(q.get('taqdim_id')) || sonmi(q.get('akt_id')) ? { p_kompaniya_id, p_taqdim_id: ixtSon(q.get('taqdim_id')), p_akt_id: ixtSon(q.get('akt_id')) } : 'taqdim_id yoki akt_id kerak';
+    case 'aosr_qamrov': return sonmi(q.get('taqdim_id')) || sonmi(q.get('akt_id')) ? { p_kompaniya_id, p_taqdim_id: ixtSon(q.get('taqdim_id')), p_akt_id: ixtSon(q.get('akt_id')) } : 'taqdim_id yoki akt_id kerak';
+    case 'aosr_dalil': case 'aosr_remarklar': return sonmi(q.get('aosr_id')) ? { p_kompaniya_id, p_aosr_id: Number(q.get('aosr_id')) } : 'aosr_id kerak';
+    case 'nazorat_aosr_stol': {
+      const f = q.get('filtr') || 'kutayotgan';
+      if (!['kutayotgan', 'remarkli', 'hammasi'].includes(f)) return 'filtr: kutayotgan | remarkli | hammasi';
+      return { p_kompaniya_id, p_obyekt_id: ixtSon(q.get('obyekt_id')), p_filtr: f, p_limit: ixtSon(q.get('limit')) ?? 100 };
+    }
     case 'aloqa': return sonmi(q.get('aloqa_id')) ? { p_kompaniya_id, p_aloqa_id: Number(q.get('aloqa_id')) } : 'aloqa_id kerak';
     case 'taqdim': return sonmi(q.get('taqdim_id')) ? { p_kompaniya_id, p_taqdim_id: Number(q.get('taqdim_id')) } : 'taqdim_id kerak';
     case 'taqdimlar': {
@@ -429,6 +458,7 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
   try { const j = JSON.parse(text) as { code?: string; message?: string }; code = j.code ?? ''; msg = j.message ?? ''; } catch { /* matn emas */ }
   if (/LAB_SINOV_KUTILMOQDA/.test(msg)) return { status: 409, body: { ok: false, code: 'LAB_SINOV_KUTILMOQDA', error: 'Sinov natijasi kutilmoqda — protokol kelmaguncha АОСР tasdiqqa yuborilmaydi' } };
   if (/LAB_MOS_EMAS/.test(msg)) return { status: 409, body: { ok: false, code: 'LAB_MOS_EMAS', error: 'Majburiy sinov natijasi «mos emas» — qayta sinovdan mos chiqmaguncha АОСР tasdiqqa yuborilmaydi' } };
+  if (/AOSR_REMARK_OCHIQ/.test(msg)) return { status: 409, body: { ok: false, code: 'AOSR_REMARK_OCHIQ', error: 'Akt bo‘yicha yopilmagan remark bor — avval remarklarni yoping' } };
   if (code === '42501' && /DALIL_BEGONA/.test(msg)) return { status: 403, body: { ok: false, code: 'DALIL_BEGONA', error: 'Dalil fayli sizning kompaniyangizniki emas yoki hali saqlanmagan' } };
   if (code === '42501') {
     if (/TOMON_ROL_YETARLI_EMAS/.test(msg)) return { status: 403, body: { ok: false, code: 'ROL_YETARLI_EMAS', error: 'Sizning rolingiz bu amal uchun yetarli emas' } };

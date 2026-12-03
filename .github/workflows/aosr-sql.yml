@@ -1,0 +1,24 @@
+name: AOSR boglanish SQL acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/aosr-sql.yml'
+      - 'supabase/migrations/*t2_aosr_boglanish*'
+      - 'supabase/tests/aosr-boglanish-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  aosr-boglanish-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL acceptance only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/aosr-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/aosr-boglanish-pglite.mjs

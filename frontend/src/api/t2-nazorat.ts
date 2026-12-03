@@ -63,3 +63,29 @@ export async function tekshiruvYoz(k: number, p: TekshiruvYozuv) {
   return r.ok ? r : { ...r, error: (r.code && XATO[r.code]) || r.error };
 }
 export const aosrFotoBiriktir = (k: number, aosrId: number, documentIds: number[]) => tomonYoz<{ qoshildi: number }>('aosr_foto', k, { aosr_id: aosrId, document_ids: documentIds });
+
+/* ───── АОСР <-> fakt <-> F-2 qamrov, remark sikli, texnadzor stoli (20270203000800) ───── */
+export type QamrovHolat = 'qoplangan' | 'qisman' | 'hajm_nomalum' | 'kutmoqda' | 'yoq' | 'nomalum' | 'kerak_emas' | 'resurs_qatori';
+export type AosrQamrov = {
+  akt_id: number; qisqartirilgan: boolean;
+  xulosa: { jami_qator: number; resurs_qatori: number; qoplangan: number; qisman: number; hajm_nomalum: number; kutmoqda: number; yoq: number; nomalum: number; kerak_emas: number; ochiq_soni: number; fakt_korinadi: boolean };
+  qatorlar: Array<{ akt_qator_id: number; qator_id: number; kod: string | null; nom: string | null; birlik: string | null; f2_hajm: number | null; fakt_hajm: number | null; yashirin: boolean | null;
+    holat: QamrovHolat; tasdiq_hajm: number | null; aosrlar: Array<{ aosr_id: number; asos: string; hajm: number | null }> }>;
+};
+export type AosrRemark = {
+  id: number; turi: string; sarlavha: string; matn: string | null; muhimlik: Muhimlik; muddat: string | null; holat: 'ochiq' | 'bajarildi' | 'yopildi' | 'bekor'; raund: number;
+  taqdim_id: number | null; javob_matn: string | null; yopish_izoh: string | null; yaratildi: string; menga: boolean; kechikkan: boolean;
+};
+export type AosrRemarklar = { aosr_id: number; remarklar: AosrRemark[]; ochiq: number; tekshirishda: number };
+export type AosrStolFiltr = 'kutayotgan' | 'remarkli' | 'hammasi';
+export type AosrStol = {
+  filtr: AosrStolFiltr; jami: { kutayotgan: number; ochiq_remark: number; tekshirishda: number; tuzatishda: number };
+  qatorlar: Array<{ taqdim_id: number; aloqa_id: number; aosr_id: number; nom: string; obyekt_id: number | null; obyekt_nom: string | null; holat: string; taqdim_vaqti: string; qayta: boolean;
+    ochiq_remark: number; tekshirishda: number; kechikkan: number; bog_soni: number }>;
+};
+export const aosrQamrovOl = (k: number, p: { taqdimId?: number | null; aktId?: number | null }) => tomonOqi<AosrQamrov>('aosr_qamrov', k, { taqdim_id: p.taqdimId, akt_id: p.aktId });
+export const aosrRemarklarOl = (k: number, aosrId: number) => tomonOqi<AosrRemarklar>('aosr_remarklar', k, { aosr_id: aosrId });
+export const aosrStolOl = (k: number, p: { filtr?: AosrStolFiltr; obyektId?: number | null } = {}) => tomonOqi<AosrStol>('nazorat_aosr_stol', k, { filtr: p.filtr, obyekt_id: p.obyektId });
+export const aosrRemarkYoz = (k: number, p: { taqdimId: number; turi?: 'remark' | 'predpisaniya'; sarlavha: string; matn?: string; muhimlik?: Muhimlik; muddat?: string; operationId?: string }) =>
+  tomonYoz<{ id: number; holat: string; taqdim_holat?: string }>('aosr_remark', k, { taqdim_id: p.taqdimId, turi: p.turi ?? 'remark', sarlavha: p.sarlavha, matn: p.matn || null, muhimlik: p.muhimlik ?? 'oddiy', muddat: p.muddat || null, operation_id: p.operationId ?? yangiOperationId() });
+export const aosrQaytaYubor = (k: number, aosrId: number, izoh?: string) => tomonYoz<{ id: number; holat: string }>('aosr_qayta_yubor', k, { aosr_id: aosrId, izoh: izoh || null, operation_id: yangiOperationId() });

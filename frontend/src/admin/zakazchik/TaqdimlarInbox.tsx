@@ -18,6 +18,8 @@ import { TolovXabarlariKelgan } from './TolovXabarlari';
 import { QatorIzohMuloqot, QatorIzohTugma } from './QatorIzohlari';
 import { AosrTaqdimKorinish } from './AosrTaqdimKorinish';
 import { AosrDalillari, F2Tekshiruvi } from '../nazorat/KorikPanellari';
+import { AosrQamrovPaneli } from './AosrQamrov';
+import { AosrRemarklar } from './AosrRemarklar';
 import { useQatorIzohlari } from './qator-izohlari-hook';
 import { HODISA_NOMI, inp, oyMatn, pul, sana, TAQDIM_HOLAT_NOMI, tugma, tugmaAsosiy } from './tomon-yordam';
 import { SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
@@ -26,7 +28,7 @@ const OCHIQ = ['yuborilgan', 'ko_rilmoqda'];
 const KORINADIGAN_QATOR = 200;
 const TUR_FILTR = [['', 'Hammasi'], ['f2', 'Ф-2'], ['aosr', 'АОСР']] as const;
 
-function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id: number; yangila: () => void }) {
+export function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id: number; yangila: () => void }) {
   const [d, setD] = useState<TaqdimTafsilot | null>(null);
   const [izoh, setIzoh] = useState('');
   const [hammasi, setHammasi] = useState(false);
@@ -82,7 +84,9 @@ function Tafsilot({ kompaniyaId, id, yangila }: { kompaniyaId: number; id: numbe
 
       {q.resurs === 'aosr' && <AosrTaqdimKorinish snapshot={q.snapshot} />}
       {q.resurs === 'aosr' && <AosrDalillari kompaniyaId={kompaniyaId} taqdimId={id} />}
+      {q.resurs === 'aosr' && q.manba_id != null && <AosrRemarklar kompaniyaId={kompaniyaId} aosrId={q.manba_id} taqdimId={id} taqdimHolat={q.holat} kelgan={q.kelgan} yangila={() => { yangila(); void ol(); }} />}
       {q.resurs === 'f2' && aktId != null && <F2Tekshiruvi kompaniyaId={kompaniyaId} taqdimId={id} />}
+      {q.resurs === 'f2' && aktId != null && <AosrQamrovPaneli kompaniyaId={kompaniyaId} taqdimId={id} />}
 
       {q.resurs === 'f2' && (
         <div className="fz-table-wrap max-h-96">

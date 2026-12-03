@@ -4386,6 +4386,35 @@
         "mcp/smeta-mcp/package.json"
       ],
       "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
+    },
+    {
+      "id": "AOSR-BOGLANISH-20261203",
+      "title": "AOSR <-> fakt <-> F-2 qamrov, remark sikli, texnadzor stoli",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/aosr-fakt-f2-boglanish",
+      "base_sha": "9c456704",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "supabase/migrations/20270203000800_t2_aosr_boglanish_v1.sql",
+        "supabase/migrations/20270203000800_t2_aosr_boglanish_v1.rollback.sql",
+        "supabase/migrations/20270203000800_t2_aosr_boglanish_v1.acceptance.sql",
+        "supabase/tests/aosr-boglanish-pglite.mjs",
+        ".github/workflows/aosr-sql.yml",
+        "frontend/functions/api/tomon-aosr-boglanish.test.ts",
+        "frontend/src/admin/zakazchik/AosrQamrov.tsx",
+        "frontend/src/admin/zakazchik/AosrRemarklar.tsx",
+        "frontend/src/admin/zakazchik/aosr-boglanish.test.tsx",
+        "frontend/src/admin/nazorat/NazoratAosrStoli.tsx",
+        "frontend/src/i18n/lugat/qism/aosr-boglanish.json"
+      ],
+      "note": "Mavjud t2_aosr_bog(hajm)/t2_tomon_murojaat/t2_tomon_taqdim kengaytiriladi; yangi jadval yoq. Umumiy fayllarga additiv hunklar: functions/api/tomon.ts, src/api/t2-nazorat.ts, TaqdimlarInbox.tsx, App.tsx, site-i18n lugat. Migratsiya qollanmagan."
     }
   ]
 }

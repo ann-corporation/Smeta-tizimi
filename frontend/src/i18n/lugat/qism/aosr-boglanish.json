@@ -1,0 +1,170 @@
+{
+  "Akt qayta yuborildi": {
+    "ru": "Акт отправлен повторно",
+    "en": "Act resubmitted"
+  },
+  "Akt remarklari": {
+    "ru": "Замечания к акту",
+    "en": "Act remarks"
+  },
+  "Akt shart emas": {
+    "ru": "Акт не требуется",
+    "en": "Act not required"
+  },
+  "Akt yo‘q": {
+    "ru": "Акта нет",
+    "en": "No act"
+  },
+  "Aniqlanmagan": {
+    "ru": "Не определено",
+    "en": "Undetermined"
+  },
+  "Avval barcha remarklarga javob bering": {
+    "ru": "Сначала ответьте на все замечания",
+    "en": "Reply to all remarks first"
+  },
+  "Barcha yashirin ishlar АОСР bilan qoplangan": {
+    "ru": "Все скрытые работы покрыты АОСР",
+    "en": "All hidden works are covered by AOSR"
+  },
+  "Birinchi 1000 qator ko‘rsatildi": {
+    "ru": "Показаны первые 1000 строк",
+    "en": "First 1000 rows shown"
+  },
+  "F-2 hajm": {
+    "ru": "Объём Ф-2",
+    "en": "F-2 volume"
+  },
+  "Filtr": {
+    "ru": "Фильтр",
+    "en": "Filter"
+  },
+  "Javob": {
+    "ru": "Ответ",
+    "en": "Reply"
+  },
+  "Kutayotgan": {
+    "ru": "Ожидают",
+    "en": "Pending"
+  },
+  "Muddati o‘tgan": {
+    "ru": "Просрочено",
+    "en": "Overdue"
+  },
+  "Murojaatlarda ochish": {
+    "ru": "Открыть в обращениях",
+    "en": "Open in requests"
+  },
+  "Nima tuzatilishi kerak": {
+    "ru": "Что нужно исправить",
+    "en": "What must be fixed"
+  },
+  "Ochiq remark": {
+    "ru": "Открытые замечания",
+    "en": "Open remarks"
+  },
+  "Qayta yuborishdan oldin barcha remarklarga javob bering": {
+    "ru": "Перед повторной отправкой ответьте на все замечания",
+    "en": "Reply to all remarks before resubmitting"
+  },
+  "Qoplangan": {
+    "ru": "Покрыто",
+    "en": "Covered"
+  },
+  "Remark matni": {
+    "ru": "Текст замечания",
+    "en": "Remark text"
+  },
+  "Remark sarlavhasi": {
+    "ru": "Заголовок замечания",
+    "en": "Remark title"
+  },
+  "Remark yozildi, akt tuzatishga qaytarildi": {
+    "ru": "Замечание записано, акт возвращён на исправление",
+    "en": "Remark saved, act returned for correction"
+  },
+  "Remark yozish": {
+    "ru": "Написать замечание",
+    "en": "Write remark"
+  },
+  "Remark yo‘q": {
+    "ru": "Замечаний нет",
+    "en": "No remarks"
+  },
+  "Remark": {
+    "ru": "Замечание",
+    "en": "Remark"
+  },
+  "Remarklar": {
+    "ru": "Замечания",
+    "en": "Remarks"
+  },
+  "Ro‘yxatdan aktni tanlang": {
+    "ru": "Выберите акт из списка",
+    "en": "Select an act from the list"
+  },
+  "Tasdiqlangan hajm": {
+    "ru": "Подтверждённый объём",
+    "en": "Confirmed volume"
+  },
+  "Tekshiruvda": {
+    "ru": "На проверке",
+    "en": "Under review"
+  },
+  "Tuzatilgan aktni qayta yuborish": {
+    "ru": "Отправить исправленный акт повторно",
+    "en": "Resubmit corrected act"
+  },
+  "qayta yuborilgan": {
+    "ru": "отправлен повторно",
+    "en": "resubmitted"
+  },
+  "{n}-raund": {
+    "ru": "раунд {n}",
+    "en": "round {n}"
+  },
+  "АОСР qamrovi": {
+    "ru": "Покрытие АОСР",
+    "en": "AOSR coverage"
+  },
+  "Qisman qoplangan": {
+    "ru": "Покрыто частично",
+    "en": "Partially covered"
+  },
+  "Akt bor, hajmi ko‘rsatilmagan": {
+    "ru": "Акт есть, объём не указан",
+    "en": "Act exists, volume not stated"
+  },
+  "Akt qaror kutmoqda": {
+    "ru": "Акт ожидает решения",
+    "en": "Act awaits decision"
+  },
+  "Resurs qatori": {
+    "ru": "Строка ресурса",
+    "en": "Resource row"
+  },
+  "Qaror kutayotgan": {
+    "ru": "Ожидают решения",
+    "en": "Awaiting decision"
+  },
+  "Ochiq remarkli": {
+    "ru": "С открытыми замечаниями",
+    "en": "With open remarks"
+  },
+  "Tuzatishda va kutayotgan": {
+    "ru": "На исправлении и ожидающие",
+    "en": "Under correction and pending"
+  },
+  "Texnadzor stoli: АОСР": {
+    "ru": "Стол технадзора: АОСР",
+    "en": "Technical supervision desk: AOSR"
+  },
+  "Sizga yuborilgan АОСР lar: qaror kutayotganlar, ochiq remarklar va tuzatishga qaytarilganlar": {
+    "ru": "АОСР, направленные вам: ожидающие решения, открытые замечания и возвращённые на исправление",
+    "en": "AOSR sent to you: awaiting decision, open remarks and returned for correction"
+  },
+  "Texnadzor stoli": {
+    "ru": "Стол технадзора",
+    "en": "Technical supervision desk"
+  }
+}
