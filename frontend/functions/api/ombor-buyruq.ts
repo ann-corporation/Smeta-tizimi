@@ -211,7 +211,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const kid = butun(b.kompaniya_id), sid = butun(b.sklad_id);
   if (!kid || !sid) return fail('COMPANY_REQUIRED', 400);
   const yozish = ['yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'narx_qoy', 'lugat_tahrir'].includes(amal);
-  if (!['qoldiq', 'royxat', 'tarix', 'eslatma', 'taklif', 'hisobot', 'eksport', 'eksport_reja', 'narx_qoy', 'yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'lugat_royxat', 'lugat_tahrir'].includes(amal)) return fail('AMAL_NOMALUM', 400);
+  if (!['qoldiq', 'royxat', 'tarix', 'eslatma', 'taklif', 'hisobot', 'eksport', 'eksport_reja', 'narx_qoy', 'joriy_narx', 'yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'lugat_royxat', 'lugat_tahrir'].includes(amal)) return fail('AMAL_NOMALUM', 400);
   const rad = ruxsat(s, kid, false) ?? (yozish && amal !== 'tahlil' ? ruxsat(s, kid, true) : null);
   if (rad) return rad;
   const baza = { p_actor_id: aid, p_kompaniya_id: kid, p_sklad_id: sid };
@@ -223,6 +223,15 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     case 'qoldiq':
       if (typeof b.sana === 'string' && b.sana) return qoldiqSana(ctx.env, kid, sid, b.sana, filtr(b.filtr), lim, off);
       return rpcNatija(await rpc(ctx.env, 't2_ombor_qoldiq_v2', { ...baza, p_filtr: filtr(b.filtr), p_limit: lim, p_offset: off }));
+    case 'joriy_narx': {
+      // Prixod formasida material yonida «oxirgi ma'lum narx» (faqat o'qiydi; F1 t2_narx_joriy_v1 — manba/sana/QQS holati bilan). Noma'lum = narx:null (0 emas).
+      const nom = String(b.nomi ?? '').trim().slice(0, 500); const bir = String(b.birligi ?? '').trim().slice(0, 100);
+      if (!nom) return fail('INVALID_INPUT', 400);
+      const sana = typeof b.sana === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.sana) ? b.sana : null;
+      const r = await rpc(ctx.env, 't2_narx_joriy_v1', { p_kompaniya_id: kid, p_kod: null, p_nom: nom, p_birlik: bir, ...(sana ? { p_sana: sana } : {}) });
+      if (r.status === 404) return json({ ok: true, narx: null, yorliq: 'nomalum', migratsiya_yoq: true });   // F1 migratsiyasi hali qo'llanmagan — jim, narx noma'lum
+      return rpcNatija(r);
+    }
     case 'narx_qoy': {
       // Narxsiz yozilgan kirimga narx keyin qo'yiladi (asl yozuv o'zgarmaydi — append-only; narx alohida jadvalda).
       const hid = butun(b.harakat_id); const narx = Number(String(b.narx ?? '').replace(',', '.').replace(/\s/g, ''));
@@ -304,13 +313,33 @@ async function yozish_(env: Env, baza: Record<string, unknown>, b: Record<string
   if (b.operatsiya === 'prixod') {
     const prixod = { ...umumiy, p_postavshik: b.kontragent ? String(b.kontragent).slice(0, 500) : null, p_tur: b.tur ? String(b.tur).slice(0, 200) : null, p_izoh: b.izoh ? String(b.izoh).slice(0, 1000) : null, p_sf: b.sf ? String(b.sf).slice(0, 200) : null };
     const narxKir = b.narx == null || b.narx === '' ? null : Number(String(b.narx).replace(',', '.').replace(/\s/g, ''));
-    // Kanonik saqlash — QQS siz. narx_rejim = 'bilan' bo'lsa kiritilgan narx QQS bilan deb olinadi va yagona QQS stavkasi bilan keltiriladi (sukut: allaqachon QQS siz).
-    const narxXom = narxKir == null || !(Number.isFinite(narxKir) && narxKir > 0 && narxKir <= 1e12) ? narxKir : narxSizga(narxKir, narxRejimTekshir(b.narx_rejim) ?? 'siz');
-    if (narxXom != null && !(Number.isFinite(narxXom) && narxXom > 0 && narxXom <= 1e12)) return { status: 400, data: { ok: false, code: 'INVALID_INPUT' } as Record<string, unknown> };
-    if (narxXom != null) {
-      // Narx (QQS siz) bilan: t2_ombor_prixod_v2 (migratsiya 20270107...). Hali qo'llanmagan bo'lsa (404) — narxsiz yoziladi va javobda `narx_saqlanmadi` bayrog'i.
-      const r2 = await rpc<Record<string, unknown>>(env, 't2_ombor_prixod_v2', { ...prixod, p_narx: narxXom });
-      if (r2.status !== 404) return r2;
+    const yaroqli = (x: number | null): x is number => x != null && Number.isFinite(x) && x > 0 && x <= 1e12;
+    if (narxKir != null && !yaroqli(narxKir)) return { status: 400, data: { ok: false, code: 'INVALID_INPUT' } as Record<string, unknown> };
+    if (narxKir != null) {
+      // QQS holati: aniq `nds_holati` (forma) yoki eski `narx_rejim` (Jarvis/matn). Forma yo'lida QQS bu yerda HISOBLANMAYDI:
+      //   nds_siz — narx QQS siz; nds_bilan — narx = QQS siz qiymat (foydalanuvchi bergan), narx_xom = QQS bilan xom qiymat (ikkalasi majburiy); nomalum — QQS holati noma'lum.
+      // Eski yo'l (narx_rejim='bilan'): yagona QQS stavkasi (narxSizga) bilan keltiriladi, xom = kiritilgan qiymat (preview ko'rsatadi va so'raydi).
+      const ndsAniq = b.nds_holati === 'nds_siz' || b.nds_holati === 'nds_bilan' || b.nds_holati === 'nomalum' ? b.nds_holati : null;
+      let narx: number = narxKir; let nds: 'nds_siz' | 'nds_bilan' | 'nomalum' = 'nds_siz'; let xom: number | null = null;
+      if (ndsAniq) {
+        nds = ndsAniq;
+        if (nds === 'nds_bilan') {
+          xom = b.narx_xom == null || b.narx_xom === '' ? null : Number(String(b.narx_xom).replace(',', '.').replace(/\s/g, ''));
+          if (!yaroqli(xom) || xom < narx) return { status: 400, data: { ok: false, code: 'NARX_XOM_REQUIRED' } as Record<string, unknown> };
+        }
+      } else if (narxRejimTekshir(b.narx_rejim) === 'bilan') {
+        const siz = narxSizga(narxKir, 'bilan');
+        if (!yaroqli(siz)) return { status: 400, data: { ok: false, code: 'INVALID_INPUT' } as Record<string, unknown> };
+        narx = siz; nds = 'nds_bilan'; xom = narxKir;
+      }
+      // t2_ombor_prixod_v3 (20270201000200): prixod + haqiqiy xarid kuzatuvi BIR tranzaksiyada. Qo'llanmagan (404) bo'lsa — v2 (narxli, kuzatuvsiz; faqat QQS holati ma'lum bo'lsa),
+      // u ham yo'q bo'lsa v1 (narxsiz) — javobda `narx_saqlanmadi`.
+      const r3 = await rpc<Record<string, unknown>>(env, 't2_ombor_prixod_v3', { ...prixod, p_narx: narx, p_nds_holati: nds, p_narx_xom: xom });
+      if (r3.status !== 404) return r3;
+      if (nds !== 'nomalum') {
+        const r2 = await rpc<Record<string, unknown>>(env, 't2_ombor_prixod_v2', { ...prixod, p_narx: narx });
+        if (r2.status !== 404) return r2;
+      }
       const r1 = await rpc<Record<string, unknown>>(env, 't2_ombor_prixod_v1', prixod);
       return r1.data && r1.status < 400 && (r1.data as { ok?: boolean }).ok !== false ? { ...r1, data: { ...r1.data, narx_saqlanmadi: true } } : r1;
     }

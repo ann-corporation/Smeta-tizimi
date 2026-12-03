@@ -25,9 +25,9 @@ const post = (body: unknown, sess: Sess | null = OMBORCHI) => onRequestPost({
 
 const guruh = (nomi: string, birligi: string, qoldiq: number, ball: number) => ({ kalit: 'k:' + nomi, nomi, birligi, tur: null, qoldiq, kirim: qoldiq, chiqim: 0, variantlar_soni: 1, ball, oxirgi_sana: '2026-11-01' });
 type Chaqiruv = { nom: string; body: Record<string, unknown> };
-let chaqiruvlar: Chaqiruv[]; let qoldiqJavob: unknown[]; let yozishJavob: Record<string, unknown>; let harakatQator: unknown[]; let restChaqiruvlar: string[]; let v2Yoq = false; let narxKeyin: unknown[] = [];
+let chaqiruvlar: Chaqiruv[]; let qoldiqJavob: unknown[]; let yozishJavob: Record<string, unknown>; let harakatQator: unknown[]; let restChaqiruvlar: string[]; let v2Yoq = false; let v3Yoq = false; let narxKeyin: unknown[] = [];
 beforeEach(() => {
-  chaqiruvlar = []; v2Yoq = false; narxKeyin = []; harakatQator = []; restChaqiruvlar = []; qoldiqJavob = []; yozishJavob = { ok: true, takror: false, harakat_id: 55 };
+  chaqiruvlar = []; v2Yoq = false; v3Yoq = false; narxKeyin = []; harakatQator = []; restChaqiruvlar = []; qoldiqJavob = []; yozishJavob = { ok: true, takror: false, harakat_id: 55 };
   ai.aiHisobli.mockReset();
   vi.stubGlobal('fetch', vi.fn(async (url: unknown, init?: RequestInit) => {
     const u = String(url); const nom = /\/rpc\/([a-z0-9_]+)/.exec(u)?.[1];
@@ -35,6 +35,7 @@ beforeEach(() => {
       const body = JSON.parse(String(init?.body ?? '{}')); chaqiruvlar.push({ nom, body });
       if (nom === 't2_ombor_qoldiq_v2') return Response.json({ ok: true, jami: qoldiqJavob.length, qatorlar: qoldiqJavob });
       if (nom === 't2_audit_yoz') return Response.json(null);
+      if (nom === 't2_ombor_prixod_v3' && v3Yoq) return Response.json({ code: 'PGRST202' }, { status: 404 });
       if (nom === 't2_ombor_prixod_v2' && v2Yoq) return Response.json({ code: 'PGRST202' }, { status: 404 });
       if (nom === 't2_ombor_harakat_royxat_v1') return Response.json({ ok: true, qatorlar: [{ id: 5, nomi: 'Тест', obyomi: 3 }] });
       return Response.json(yozishJavob);
@@ -233,8 +234,8 @@ it('vosita: ombor_kirim faqat QORALAMA (token) beradi, yozmaydi; yozish faqat om
   expect(yozuvlar().length).toBe(0);
   const ok = await post({ amal: 'vosita', nom: 'ombor_tasdiq', kompaniya_id: 1, sklad_id: 9, args: { token: d.token, tasdiqlayman: true } });
   expect(ok.status).toBe(200);
-  const y = yozuvlar(); expect(y).toHaveLength(1); expect(y[0].nom).toBe('t2_ombor_prixod_v2');
-  expect(y[0].body).toMatchObject({ p_actor_id: 7, p_nomi: 'Тест миx', p_miqdor: '50', p_narx: 1500, p_postavshik: 'Альфа-снаб' });
+  const y = yozuvlar(); expect(y).toHaveLength(1); expect(y[0].nom).toBe('t2_ombor_prixod_v3');
+  expect(y[0].body).toMatchObject({ p_actor_id: 7, p_nomi: 'Тест миx', p_miqdor: '50', p_narx: 1500, p_nds_holati: 'nds_siz', p_narx_xom: null, p_postavshik: 'Альфа-снаб' });
 });
 it('vosita: faqat o\'qish ruxsatli foydalanuvchi qoralama oladi, lekin tasdiq (yozish) 403; begona kompaniya 403; noma\'lum vosita 400', async () => {
   qoldiqJavob = [guruh('Тест миx', 'кг', 120, 0.97)];
@@ -266,14 +267,17 @@ it('eksport hisobot: .xlsx fayl, token serverSarfla orqali (turi ombor_hisobot)'
   const bayt = new Uint8Array(await r.arrayBuffer()); expect(bayt[0]).toBe(0x50);
   expect(chaqiruvlar.some((c) => c.nom === 't2_token_sarfla_v1' && c.body.p_actor_id === 7)).toBe(true);
 });
-it('yoz: narx bilan t2_ombor_prixod_v2; migratsiya qo\'llanmagan bo\'lsa (404) narxsiz v1 ga tushadi va narx_saqlanmadi bayrog\'i', async () => {
+it('yoz: narx bilan t2_ombor_prixod_v3 (kuzatuv bilan); v3 yoq bolsa v2, u ham yoq bolsa narxsiz v1 + narx_saqlanmadi', async () => {
   const op = crypto.randomUUID();
-  const j = await (await post({ amal: 'yoz', kompaniya_id: 1, sklad_id: 9, operatsiya: 'prixod', nomi: 'Тест', birligi: 'шт', miqdor: '3', narx: '1 500,5', kontragent: 'Бета', operation_id: op })).json() as Record<string, unknown>;
-  expect(j.ok).toBe(true); expect(yozuvlar()[0]).toMatchObject({ nom: 't2_ombor_prixod_v2', body: { p_narx: 1500.5, p_postavshik: 'Бета' } });
+  const j = await (await post({ amal: 'yoz', kompaniya_id: 1, sklad_id: 9, operatsiya: 'prixod', nomi: 'Тест', birligi: 'шт', miqdor: '3', narx: '1 500,5', nds_holati: 'nds_siz', kontragent: 'Бета', operation_id: op })).json() as Record<string, unknown>;
+  expect(j.ok).toBe(true); expect(yozuvlar()[0]).toMatchObject({ nom: 't2_ombor_prixod_v3', body: { p_narx: 1500.5, p_nds_holati: 'nds_siz', p_narx_xom: null, p_postavshik: 'Бета', p_operation_id: op } });
+  chaqiruvlar = []; v3Yoq = true;
+  await post({ amal: 'yoz', kompaniya_id: 1, sklad_id: 9, operatsiya: 'prixod', nomi: 'Тест', birligi: 'шт', miqdor: '3', narx: 100, operation_id: op });
+  expect(yozuvlar().map((c) => c.nom)).toEqual(['t2_ombor_prixod_v3', 't2_ombor_prixod_v2']);
   chaqiruvlar = []; v2Yoq = true;
   const j2 = await (await post({ amal: 'yoz', kompaniya_id: 1, sklad_id: 9, operatsiya: 'prixod', nomi: 'Тест', birligi: 'шт', miqdor: '3', narx: 100, operation_id: op })).json() as Record<string, unknown>;
   expect(j2).toMatchObject({ ok: true, narx_saqlanmadi: true });
-  expect(yozuvlar().map((c) => c.nom)).toEqual(['t2_ombor_prixod_v2', 't2_ombor_prixod_v1']);
+  expect(yozuvlar().map((c) => c.nom)).toEqual(['t2_ombor_prixod_v3', 't2_ombor_prixod_v2', 't2_ombor_prixod_v1']);
   chaqiruvlar = [];
   expect((await post({ amal: 'yoz', kompaniya_id: 1, sklad_id: 9, operatsiya: 'prixod', nomi: 'Тест', birligi: 'шт', miqdor: '3', narx: -1, operation_id: op })).status).toBe(400);
   expect(yozuvlar()).toHaveLength(0);
@@ -319,4 +323,31 @@ it('narx QQS bilan/siz: sukut «bilan» (bir marta so\'raladi), kanonik QQS siz 
   const op = crypto.randomUUID();
   await post({ amal: 'yoz', kompaniya_id: 1, sklad_id: 9, operatsiya: 'prixod', nomi: 'Тест', birligi: 'шт', miqdor: '3', narx: '1 120', narx_rejim: 'bilan', operation_id: op });
   expect(yozuvlar().at(-1)!.body.p_narx).toBe(1000);
+});
+it('yoz (F2): QQS bilan — xom va QQS siz majburiy, server QQS HISOBLAMAYDI; nomalum QQS v2 ga tushmaydi', async () => {
+  const op = () => crypto.randomUUID(); const baza = { amal: 'yoz', kompaniya_id: 1, sklad_id: 9, operatsiya: 'prixod', nomi: 'Beton', birligi: 'm3', miqdor: '2' };
+  expect((await post({ ...baza, narx: 1000, nds_holati: 'nds_bilan', operation_id: op() })).status).toBe(400);
+  expect((await post({ ...baza, narx: 1000, narx_xom: 900, nds_holati: 'nds_bilan', operation_id: op() })).status).toBe(400);
+  expect(yozuvlar()).toHaveLength(0);
+  const j = await (await post({ ...baza, narx: 1000, narx_xom: '1 120', nds_holati: 'nds_bilan', operation_id: op() })).json() as Record<string, unknown>;
+  expect(j.ok).toBe(true); expect(yozuvlar()[0]).toMatchObject({ nom: 't2_ombor_prixod_v3', body: { p_narx: 1000, p_nds_holati: 'nds_bilan', p_narx_xom: 1120 } });
+  chaqiruvlar = []; v3Yoq = true;
+  const n = await (await post({ ...baza, narx: 500, nds_holati: 'nomalum', operation_id: op() })).json() as Record<string, unknown>;
+  expect(n).toMatchObject({ ok: true, narx_saqlanmadi: true });
+  expect(yozuvlar().map((c) => c.nom)).toEqual(['t2_ombor_prixod_v3', 't2_ombor_prixod_v1']);
+  expect(yozuvlar()[0].body).toMatchObject({ p_nds_holati: 'nomalum', p_narx: 500 });
+});
+it('yoz (F2): narxsiz prixod v3 ni chaqirmaydi; eski narx_rejim=bilan yoli xom + QQS siz beradi; joriy_narx oqiydi', async () => {
+  const baza = { amal: 'yoz', kompaniya_id: 1, sklad_id: 9, operatsiya: 'prixod', nomi: 'Qum', birligi: 'm3', miqdor: '5' };
+  await post({ ...baza, operation_id: crypto.randomUUID() });
+  expect(yozuvlar().map((c) => c.nom)).toEqual(['t2_ombor_prixod_v1']);
+  chaqiruvlar = [];
+  await post({ ...baza, narx: 1120, narx_rejim: 'bilan', operation_id: crypto.randomUUID() });
+  expect(yozuvlar()[0]).toMatchObject({ nom: 't2_ombor_prixod_v3', body: { p_nds_holati: 'nds_bilan', p_narx_xom: 1120 } });
+  expect(Number((yozuvlar()[0].body as { p_narx: number }).p_narx)).toBeCloseTo(1000, 2);
+  chaqiruvlar = []; yozishJavob = { ok: true, narx: 1000, manba_tur: 'prixod', sana: '2026-12-01', nds_holati: 'nds_siz' };
+  const r = await post({ amal: 'joriy_narx', kompaniya_id: 1, sklad_id: 9, nomi: 'Qum', birligi: 'm3' }, OQUVCHI);
+  expect(r.status).toBe(200); expect(await r.json()).toMatchObject({ narx: 1000, manba_tur: 'prixod' });
+  expect(chaqiruvlar[0]).toMatchObject({ nom: 't2_narx_joriy_v1', body: { p_kompaniya_id: 1, p_nom: 'Qum', p_birlik: 'm3' } });
+  expect(yozuvlar()).toHaveLength(0);
 });

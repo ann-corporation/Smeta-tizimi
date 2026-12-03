@@ -4317,6 +4317,36 @@
       ],
       "production_write_allowed": false,
       "note": "Migration FILE only; applying is owner decision (DB 491/500 MB, F0 storage plan first)."
+    },
+    {
+      "id": "NARX-DINAMIKA-F2-20261203",
+      "title": "Narx dinamikasi F2: prixodda haqiqiy xarid narxi -> t2_narx_kuzatuv (ixtiyoriy narx, QQS holati, oxirgi ma'lum narx)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/narx-dinamika-f2",
+      "base_sha": "a4cb43bc",
+      "status": "ready_for_review",
+      "depends_on": [
+        "NARX-DINAMIKA-F1-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md",
+        "docs/architecture/NARX_DINAMIKASI.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270201000200_t2_prixod_narx_kuzatuv_v1*.sql",
+        "supabase/tests/prixod-narx-kuzatuv-pglite.mjs",
+        "frontend/functions/api/ombor-buyruq.ts",
+        "frontend/functions/api/ombor-buyruq.test.ts",
+        "frontend/src/api/t2-ombor.ts",
+        "frontend/src/components/ombor/OmborKiritish.tsx",
+        "frontend/src/components/ombor/prixod-narx.ts",
+        "frontend/src/components/ombor/OmborIshJoyi.test.tsx",
+        "frontend/src/i18n/lugat/qism/narx-prixod.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Migration FILE only; applying is owner decision. Owner questions on who enters the price remain open: entry is optional."
     }
   ]
 }

@@ -1,0 +1,98 @@
+{
+  "Narxning QQS holati": {
+    "ru": "Состояние НДС цены",
+    "en": "VAT status of the price"
+  },
+  "QQS noma‘lum": {
+    "ru": "НДС неизвестен",
+    "en": "VAT unknown"
+  },
+  "QQS siz narx": {
+    "ru": "Цена без НДС",
+    "en": "Price excl. VAT"
+  },
+  "QQS siz narx (majburiy)": {
+    "ru": "Цена без НДС (обязательно)",
+    "en": "Price excl. VAT (required)"
+  },
+  "Hisoblash": {
+    "ru": "Рассчитать",
+    "en": "Calculate"
+  },
+  "Narx (ixtiyoriy, QQS bilan)": {
+    "ru": "Цена (необязательно, с НДС)",
+    "en": "Price (optional, incl. VAT)"
+  },
+  "Narx (ixtiyoriy, QQS siz)": {
+    "ru": "Цена (необязательно, без НДС)",
+    "en": "Price (optional, excl. VAT)"
+  },
+  "Narx (ixtiyoriy, QQS holati noma‘lum)": {
+    "ru": "Цена (необязательно, НДС неизвестен)",
+    "en": "Price (optional, VAT status unknown)"
+  },
+  "QQS siz narxni kiriting (yoki «Hisoblash» ni bosing).": {
+    "ru": "Введите цену без НДС (или нажмите «Рассчитать»).",
+    "en": "Enter the price excl. VAT (or press “Calculate”)."
+  },
+  "QQS siz narx QQS bilan narxdan katta bo‘la olmaydi.": {
+    "ru": "Цена без НДС не может быть больше цены с НДС.",
+    "en": "The price excl. VAT cannot exceed the price incl. VAT."
+  },
+  "QQS holati noma‘lum — narx kuzatuv sifatida yoziladi, QQS siz deb hisoblanmaydi.": {
+    "ru": "Статус НДС неизвестен — цена записывается как наблюдение и не считается ценой без НДС.",
+    "en": "VAT status unknown — the price is recorded as an observation and is not treated as excl. VAT."
+  },
+  "QQS siz narxni kiriting.": {
+    "ru": "Введите цену без НДС.",
+    "en": "Enter the price excl. VAT."
+  },
+  "Oxirgi ma‘lum narx": {
+    "ru": "Последняя известная цена",
+    "en": "Latest known price"
+  },
+  "noma‘lum": {
+    "ru": "неизвестно",
+    "en": "unknown"
+  },
+  "QQS holati noma‘lum": {
+    "ru": "статус НДС неизвестен",
+    "en": "VAT status unknown"
+  },
+  "taxminiy": {
+    "ru": "ориентировочно",
+    "en": "estimated"
+  },
+  "kirim (haqiqiy xarid)": {
+    "ru": "приход (фактическая закупка)",
+    "en": "receipt (actual purchase)"
+  },
+  "faktura (haqiqiy xarid)": {
+    "ru": "счёт-фактура (фактическая закупка)",
+    "en": "invoice (actual purchase)"
+  },
+  "tijorat taklifi": {
+    "ru": "коммерческое предложение",
+    "en": "commercial offer"
+  },
+  "katalog nashri": {
+    "ru": "издание каталога",
+    "en": "catalog edition"
+  },
+  "narx protokoli": {
+    "ru": "протокол цен",
+    "en": "price protocol"
+  },
+  "qo‘lda kiritilgan": {
+    "ru": "введено вручную",
+    "en": "entered manually"
+  },
+  "indeks bahosi": {
+    "ru": "индексная оценка",
+    "en": "index estimate"
+  },
+  "manba noma‘lum": {
+    "ru": "источник неизвестен",
+    "en": "source unknown"
+  }
+}

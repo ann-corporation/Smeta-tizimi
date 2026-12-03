@@ -87,7 +87,12 @@ export const omborTarix = (k: number, s: number, kalit: string, birlik: string, 
   chaqir<OmborTarix>({ amal: 'tarix', ...asos(k, s), kalit, birlik, limit, offset });
 export const omborEslatma = (k: number, s: number, q: string, limit = 8) =>
   chaqir<{ ok: true; takliflar: OmborEslatma[] }>({ amal: 'eslatma', ...asos(k, s), q, limit });
-export type YozInput = { operatsiya: 'prixod' | 'chiqim'; nomi: string; birligi: string; miqdor: string; /** birlik narxi QQS siz (faqat kirim) */ narx?: string; /** narx QQS bilanmi/sizmi (server QQS siz ga keltiradi) */ narx_rejim?: 'bilan' | 'siz'; sana?: string; kontragent?: string; tur?: string; izoh?: string; obyekt_id?: number | null; operation_id: string };
+export type YozInput = { operatsiya: 'prixod' | 'chiqim'; nomi: string; birligi: string; miqdor: string; /** birlik narxi QQS siz (faqat kirim) */ narx?: string; /** narx QQS bilanmi/sizmi (server QQS siz ga keltiradi) — eski yo'l (matn/Jarvis) */ narx_rejim?: 'bilan' | 'siz';
+  /** F2 (forma): narxning QQS holati. nds_bilan: `narx` = QQS SIZ qiymat (foydalanuvchi bergan), `narx_xom` = QQS bilan xom qiymat — ikkalasi majburiy; server QQS hisoblamaydi */ nds_holati?: 'nds_siz' | 'nds_bilan' | 'nomalum'; narx_xom?: string; sana?: string; kontragent?: string; tur?: string; izoh?: string; obyekt_id?: number | null; operation_id: string };
+/** F2: material uchun oxirgi ma'lum narx (t2_narx_joriy_v1; QQS siz). `narx === null` — noma'lum (0 emas). */
+export type OmborJoriyNarx = { ok: true; narx: number | null; manba?: string | null; manba_tur?: string | null; sana?: string | null; nds_holati?: 'nds_siz' | 'nds_bilan' | 'nomalum' | null; yorliq?: string | null; taxminiy?: boolean; eskirgan_kun?: number | null; migratsiya_yoq?: boolean };
+export const omborJoriyNarx = (k: number, s: number, nomi: string, birligi: string, sana?: string) =>
+  chaqir<OmborJoriyNarx>({ amal: 'joriy_narx', ...asos(k, s), nomi, birligi, ...(sana ? { sana } : {}) });
 export const omborYoz = (k: number, s: number, y: YozInput) =>
   chaqir<{ ok: true; takror?: boolean; harakat_id: number; qoldiq_keyin?: number }>({ amal: 'yoz', ...asos(k, s), ...y });
 export const omborTuzat = (k: number, s: number, p: { harakat_id: number; yangi: Record<string, unknown> | null; sabab: string; operation_id: string }) =>

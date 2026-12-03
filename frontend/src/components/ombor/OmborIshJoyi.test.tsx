@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 // Faqat sintetik ma'lumot; tarmoq va hisoblash serveri soxta.
 const api = vi.hoisted(() => ({
   omborQoldiq: vi.fn(), omborQoldiqSana: vi.fn(), omborRoyxat: vi.fn(), omborTarix: vi.fn(), omborYoz: vi.fn(), omborTuzat: vi.fn(), omborEksport: vi.fn(),
-  omborTahlilMatn: vi.fn(), omborTahlilOvoz: vi.fn(), omborTasdiq: vi.fn(), omborTaklif: vi.fn(), omborHisobot: vi.fn(), omborNarxQoy: vi.fn(),
+  omborTahlilMatn: vi.fn(), omborTahlilOvoz: vi.fn(), omborTasdiq: vi.fn(), omborTaklif: vi.fn(), omborHisobot: vi.fn(), omborNarxQoy: vi.fn(), omborJoriyNarx: vi.fn(),
 }));
 vi.mock('../../api/t2-ombor', () => api);
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: vi.fn() }));
@@ -21,6 +21,7 @@ beforeEach(() => {
   api.omborQoldiq.mockResolvedValue({ ok: true, jami: 1, limit: 50, offset: 0, turlar: ['Sintetik'], qatorlar: [G('Тест труба ф25', 'м', 175)] });
   api.omborHisobot.mockResolvedValue({ ok: true, davr: { belgi: 'bugun', dan: '2026-11-17', gacha: '2026-11-17' }, jami: JAMI, chetlatilgan: 0, jami_qator: 0, limit: 50, offset: 0, qatorlar: [] });
   api.omborYoz.mockResolvedValue({ ok: true, harakat_id: 1, qoldiq_keyin: 180 });
+  api.omborJoriyNarx.mockResolvedValue({ ok: true, narx: null, yorliq: 'nomalum' });
 });
 afterEach(cleanup);
 const montaj = (yozish = true) => render(<OmborIshJoyi kompaniyaId={1} skladId={9} skladNomi="Test ombor" yozishMumkin={yozish} />);
@@ -63,23 +64,71 @@ describe('OmborIshJoyi: sodda tuzilma', () => {
 });
 
 describe('kirim: aqlli taklif -> bir bosishlik karta', () => {
-  it('taklifdan tanlash kartani to\'ldiradi (birlik, odatiy miqdor, narx QQS bilan, yetkazuvchi) -> bitta operation_id; narx QQS siz ga keltirishga server tomonidan (narx_rejim)', async () => {
+  it('taklifdan tanlash kartani to\'ldiradi (birlik, miqdor, yetkazuvchi); narx OLDINDAN TO\'LDIRILMAYDI, QQS holati sukut noma\'lum -> bitta operation_id', async () => {
     api.omborTaklif.mockResolvedValue({ ok: true, tur: 'prixod', qqs_foiz: 12, kontragentlar: [],
       takliflar: [T('Test truba f25', 'm', { miqdor_median: 8, narx_oxirgi: 1000, narx_oxirgi_qqs: 1120, kontragent: 'Sintetik MChJ' })] });
     montaj(); await taklifTanla(/Test truba f25/);
     expect((screen.getByLabelText('Birlik') as HTMLInputElement).value).toBe('m');
     expect((screen.getByLabelText('Miqdor') as HTMLInputElement).value).toBe('8');
     expect((screen.getByLabelText('Yetkazuvchi') as HTMLInputElement).value).toBe('Sintetik MChJ');
-    expect((screen.getByLabelText('Narx (ixtiyoriy)') as HTMLInputElement).value.replace(/\s/g, '')).toBe('1120'); // sukut «QQS bilan»
-    expect(screen.getByRole('button', { name: 'QQS bilan' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText('1 000', { exact: false })).toBeTruthy(); // QQS siz ham ko'rinadi
+    expect((screen.getByLabelText('Narx (ixtiyoriy)') as HTMLInputElement).value).toBe('');
+    expect(screen.getByRole('button', { name: 'QQS noma‘lum' }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.change(screen.getByLabelText('Miqdor'), { target: { value: '5,5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'O‘tkazib yuborish' }));
     await waitFor(() => expect(api.omborYoz).toHaveBeenCalledTimes(1));
     const [k, s, y] = api.omborYoz.mock.calls[0];
     expect([k, s]).toEqual([1, 9]);
-    expect(y).toMatchObject({ operatsiya: 'prixod', nomi: 'Test truba f25', birligi: 'm', miqdor: '5.5', narx: '1120', narx_rejim: 'bilan', kontragent: 'Sintetik MChJ' });
+    expect(y).toMatchObject({ operatsiya: 'prixod', nomi: 'Test truba f25', birligi: 'm', miqdor: '5.5', kontragent: 'Sintetik MChJ' });
+    expect(y.narx).toBeUndefined(); expect(y.nds_holati).toBeUndefined();
     expect(String(y.operation_id)).toMatch(/^[0-9a-f-]{36}$/i);
+  });
+  it('F2: QQS siz narx -> narx + nds_holati:nds_siz', async () => {
+    api.omborTaklif.mockResolvedValue({ ok: true, tur: 'prixod', qqs_foiz: 12, kontragentlar: [], takliflar: [T('Test truba f25', 'm')] });
+    montaj(); await taklifTanla(/Test truba f25/);
+    fireEvent.click(screen.getByRole('button', { name: 'QQS siz' }));
+    fireEvent.change(screen.getByLabelText('Narx (ixtiyoriy)'), { target: { value: '1000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
+    await waitFor(() => expect(api.omborYoz).toHaveBeenCalledTimes(1));
+    expect(api.omborYoz.mock.calls[0][2]).toMatchObject({ narx: '1000', nds_holati: 'nds_siz' });
+    expect(api.omborYoz.mock.calls[0][2].narx_rejim).toBeUndefined();
+  });
+  it('F2: QQS bilan — QQS siz qiymat majburiy (jimgina hisoblanmaydi); «Hisoblash» ko\'rinadigan to\'ldiradi; yuborishda narx=QQS siz, narx_xom=xom', async () => {
+    api.omborTaklif.mockResolvedValue({ ok: true, tur: 'prixod', qqs_foiz: 12, kontragentlar: [], takliflar: [T('Test truba f25', 'm')] });
+    montaj(); await taklifTanla(/Test truba f25/);
+    fireEvent.click(screen.getByRole('button', { name: 'QQS bilan' }));
+    fireEvent.change(screen.getByLabelText('Narx (ixtiyoriy)'), { target: { value: '1120' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/QQS siz narxni kiriting/);
+    expect(api.omborYoz).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('QQS siz narx (majburiy)'), { target: { value: '1500' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/katta bo‘la olmaydi/));
+    fireEvent.click(screen.getByRole('button', { name: /Hisoblash/ }));
+    expect((screen.getByLabelText('QQS siz narx (majburiy)') as HTMLInputElement).value.replace(/\s/g, '')).toBe('1000');
+    fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
+    await waitFor(() => expect(api.omborYoz).toHaveBeenCalledTimes(1));
+    expect(api.omborYoz.mock.calls[0][2]).toMatchObject({ narx: '1000', narx_xom: '1120', nds_holati: 'nds_bilan' });
+  });
+  it('F2: QQS noma\'lum — narx nds_holati:nomalum bilan yuboriladi', async () => {
+    api.omborTaklif.mockResolvedValue({ ok: true, tur: 'prixod', qqs_foiz: 12, kontragentlar: [], takliflar: [T('Test truba f25', 'm')] });
+    montaj(); await taklifTanla(/Test truba f25/);
+    fireEvent.change(screen.getByLabelText('Narx (ixtiyoriy)'), { target: { value: '900' } });
+    expect(screen.getByText(/QQS siz deb hisoblanmaydi/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
+    await waitFor(() => expect(api.omborYoz).toHaveBeenCalledTimes(1));
+    expect(api.omborYoz.mock.calls[0][2]).toMatchObject({ narx: '900', nds_holati: 'nomalum' });
+  });
+  it('F2: oxirgi ma\'lum narx material yonida — manba, sana va QQS holati bilan; noma\'lum bo\'lsa «noma\'lum» (0 emas)', async () => {
+    api.omborTaklif.mockResolvedValue({ ok: true, tur: 'prixod', qqs_foiz: 12, kontragentlar: [], takliflar: [T('Test truba f25', 'm')] });
+    api.omborJoriyNarx.mockResolvedValue({ ok: true, narx: 1200000, manba_tur: 'prixod', sana: '2026-12-01', nds_holati: 'nds_siz', taxminiy: false });
+    montaj(); await taklifTanla(/Test truba f25/);
+    const q = await screen.findByTestId('joriy-narx');
+    expect(q.textContent).toMatch(/1\s?200\s?000 \/ m/); expect(q.textContent).toContain('kirim (haqiqiy xarid)'); expect(q.textContent).toContain('2026-12-01'); expect(q.textContent).toContain('QQS siz');
+    expect(api.omborJoriyNarx).toHaveBeenCalledWith(1, 9, 'Test truba f25', 'm');
+    cleanup(); api.omborJoriyNarx.mockResolvedValue({ ok: true, narx: null, yorliq: 'nomalum' });
+    montaj(); await taklifTanla(/Test truba f25/);
+    expect((await screen.findByTestId('joriy-narx')).textContent).toContain('noma‘lum');
   });
   it('narx ixtiyoriy: bo\'sh bo\'lsa bir marta yumshoq so\'raladi, «O\'tkazib yuborish» yoki ikkinchi «Saqlash» baribir saqlaydi (hech qachon to\'smaydi)', async () => {
     api.omborTaklif.mockResolvedValue({ ok: true, tur: 'prixod', qqs_foiz: 12, kontragentlar: [], takliflar: [T('Test truba f25', 'm')] });
@@ -96,16 +145,6 @@ describe('kirim: aqlli taklif -> bir bosishlik karta', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Saqlash' }));
     await waitFor(() => expect(api.omborYoz).toHaveBeenCalledTimes(1));
-  });
-  it('QQS siz tanlansa eslab qolinadi (ombor bo\'yicha), narx o\'sha narxni saqlab o\'zgaradi; server narx_rejim:siz oladi', async () => {
-    api.omborTaklif.mockResolvedValue({ ok: true, tur: 'prixod', qqs_foiz: 12, kontragentlar: [], takliflar: [T('Test truba f25', 'm', { narx_oxirgi: 1000, narx_oxirgi_qqs: 1120 })] });
-    montaj(); await taklifTanla(/Test truba f25/);
-    fireEvent.click(screen.getByRole('button', { name: 'QQS siz' }));
-    expect((screen.getByLabelText('Narx (ixtiyoriy)') as HTMLInputElement).value.replace(/\s/g, '')).toBe('1000');
-    expect(localStorage.getItem('ombor-narx-rejim:1:9')).toBe('siz');
-    fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
-    await waitFor(() => expect(api.omborYoz).toHaveBeenCalled());
-    expect(api.omborYoz.mock.calls[0][2]).toMatchObject({ narx: '1000', narx_rejim: 'siz' });
   });
   it('yangi nom (taklifda yo\'q) o\'zi qabul qilinadi — chiqimda narx maydoni yo\'q va so\'ralmaydi', async () => {
     montaj();
