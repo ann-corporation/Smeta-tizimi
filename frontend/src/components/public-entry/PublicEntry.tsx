@@ -113,7 +113,11 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
     return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
   }, []);
   const kutilmoqda = sessiyaKutilmoqda && !kirgan;
-  const startButton = (extra = '') => kutilmoqda ? <span className={`entry-cta-skel ${extra}`} role="status" aria-busy="true" aria-label={t('Yuklanmoqda...')} data-testid="entry-cta-skel" /> : <Magnetic><button type="button" className={`entry-primary ${extra}`} onClick={() => choose('signup')}>{text(kirgan ? c.openApp : c.start)}<ArrowRight size={18} aria-hidden="true" /></button></Magnetic>;
+  const ctaSkelet = (extra: string) => <span className={`entry-cta-skel ${extra}`} role="status" aria-busy="true" aria-label={t('Yuklanmoqda...')} data-testid="entry-cta-skel" />;
+  const startButton = (extra = '') => {
+    if (kutilmoqda) return ctaSkelet(extra);
+    return <Magnetic><button type="button" className={`entry-primary ${extra}`} onClick={() => choose('signup')}>{text(kirgan ? c.openApp : c.start)}<ArrowRight size={18} aria-hidden="true" /></button></Magnetic>;
+  };
 
   return <MotionConfig reducedMotion="user"><div className="public-entry" data-acc-visible={accVisible ? 'true' : undefined}>
     <a className="entry-skip" href="#entry-account">{text(c.skip)}</a>
