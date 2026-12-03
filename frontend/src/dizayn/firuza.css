@@ -560,7 +560,7 @@ h1, h2 { font-family: var(--font-display); }
   .fz-pagehead { padding: 14px var(--space-5, 20px) 10px; gap: var(--space-3, 12px); }
   .fz-pagehead__title { font-size: 19px; line-height: 24px; }
   .fz-pagehead__desc { font-size: 12px; line-height: 17px; margin-top: 2px; }
-  .os-app-shell .os-context-bar { min-height: 44px; padding: 4px var(--space-4, 16px); gap: 8px; }
+  .os-app-shell .os-context-bar { min-height: 44px; padding: 4px var(--space-4, 16px); gap: 6px; }
 }
 @media (max-height: 800px) {
   .fz-pagehead__desc { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }

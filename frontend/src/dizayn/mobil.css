@@ -18,18 +18,19 @@
    * Til tanlagichi menyu (drawer) ichida; «Ish joyi:» yorlig'i yashirin (tanlagich o'zi aniq). PTO doira tanlagichlari
    * tugma ortidagi panelda (PTOWorkspaceBar) — panel `.os-context-bar` ga nisbatan joylashadi. */
   .os-app-shell .os-context-bar {
-    position: relative; gap: 4px; flex-wrap: nowrap; min-height: 52px; align-items: center;
+    position: relative; gap: 6px; flex-wrap: nowrap; min-height: 52px; align-items: center;
     padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right));
     padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: 4px;
   }
+  .os-app-shell:not([data-embed]) .os-context-bar .os-yuza-wrap { display: none; }
   .os-app-shell .os-context-bar > * { flex-shrink: 0; }
-  .os-app-shell .os-context-bar [data-kurs="kompaniya-tanlagich"] { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; }
-  .os-app-shell .os-context-bar [data-kurs="kompaniya-tanlagich"] > * { display: flex; min-width: 0; max-width: 100%; }
+  .os-app-shell .os-context-bar [data-kurs="kompaniya-tanlagich"] { display: block; flex: 1 1 112px; min-width: 112px; }
+  .os-app-shell .os-context-bar [data-kurs="kompaniya-tanlagich"] > * { display: flex; align-items: center; min-width: 0; width: 100%; max-width: 100%; }
   .os-app-shell .os-context-bar [data-kurs="kompaniya-tanlagich"] .os-ish-yorliq { display: none; }
-  .os-app-shell .os-context-bar [data-kurs="kompaniya-tanlagich"] .relative { min-width: 0; flex: 1 1 0; }
-  .os-app-shell .os-context-bar [data-kurs="kompaniya-tanlagich"] select { min-width: 0; width: 100%; max-width: 100%; text-overflow: ellipsis; }
-  .os-app-shell .os-context-bar > .ml-auto { gap: 2px; }
-  .os-app-shell .os-context-bar .os-menu-button { width: 44px; height: 44px; }
+  .os-app-shell .os-context-bar [data-kurs="kompaniya-tanlagich"] .relative:has(select) { min-width: 0; flex: 1 1 0; }
+  .os-app-shell .os-context-bar [data-kurs="kompaniya-tanlagich"] select { min-width: 0; width: 100%; max-width: 100%; height: 36px; font-size: 13px; padding-left: 8px; padding-right: 22px; text-overflow: ellipsis; }
+  .os-app-shell .os-context-bar > .ml-auto { gap: 4px; }
+  .os-app-shell .os-context-bar .os-menu-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
 
   /* Tegish maydoni 44px (jadval ichidagi zich boshqaruvlar bundan mustasno). */
   .os-workspace :is(button, [role="button"], select, .tugma, .fz-btn, a.fz-btn, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])):not(:is(table, [role="grid"], [role="table"], .studio-desk) *) { min-height: 44px; }

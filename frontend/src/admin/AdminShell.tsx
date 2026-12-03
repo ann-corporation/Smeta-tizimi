@@ -107,6 +107,8 @@ function AdminShellInner() {
   // katta ochiladigan bo'lmasa faqat belgichalari ko'rinib turadigan".
   const [kengaygan, setKengaygan] = useState(false);
   const [mobilMenyuOchiq, setMobilMenyuOchiq] = useState(false);
+  const [modullarOchiq, setModullarOchiq] = useState(false);
+  const modullarKutmoqda = !k.globalRejim && !!k.joriy && (tanlovQuery.isPending || modullarOchiq);
   const [mahkam, setMahkam] = useState<boolean>(() => {
     /* Navigatsiya oqimi (2026-11-11): sukut — mahkam ochiq panel (yozuvlar ko'rinadi); faqat ikonka «rels» — foydalanuvchi o'zi yig'sa. */
     try { const v = localStorage.getItem('fz-sidebar-mahkam'); return v == null ? true : v === '1'; } catch { return true; }
@@ -278,7 +280,7 @@ function AdminShellInner() {
   return (
     <div className="os-app-shell flex h-screen overflow-hidden text-text relative font-sans" data-embed={appEmbedMi() ? "1" : undefined}>
       <HotkeyYordam />
-      {!k.globalRejim && k.joriy && <ModullarimBirinchi kompaniyaId={k.joriy.id} />}
+      {!k.globalRejim && k.joriy && <ModullarimBirinchi kompaniyaId={k.joriy.id} onOchiqOzgar={setModullarOchiq} />}
       <IsmQadam />
       <CommandPalette bandlar={palitraBandlari} permissions={k.joriy?.permissions} />
       <YordamchiSahifaYozuvchi bandlar={palitraBandlari} />
@@ -385,19 +387,30 @@ function AdminShellInner() {
       <KursYurish />
       <main className="os-workspace relative z-10 flex-1 overflow-hidden flex flex-col">
         {/* YAGONA kompaniya konteksti — barcha /admin/* sahifalari shuni ishlatadi */}
-        <div className="os-context-bar flex-shrink-0 flex flex-wrap items-center gap-3 z-20">
-          <button type="button" className="os-mobile-only os-menu-button" aria-label={mobilMenyuOchiq ? 'Navigatsiyani yopish' : 'Navigatsiyani ochish'} aria-expanded={mobilMenyuOchiq} onClick={() => setMobilMenyuOchiq((open) => !open)}>
+        <div className="os-context-bar flex-shrink-0 flex flex-wrap items-center gap-2 z-20">
+          <button type="button" className="os-mobile-only os-menu-button inline-flex items-center justify-center rounded-md" aria-label={mobilMenyuOchiq ? 'Navigatsiyani yopish' : 'Navigatsiyani ochish'} aria-expanded={mobilMenyuOchiq} onClick={() => setMobilMenyuOchiq((open) => !open)}>
             {mobilMenyuOchiq ? <X size={17} /> : <Menu size={17} />}
           </button>
-          <YuzaBelgisi modul={ilovalar.find((i) => i.kod === joriyIlova)?.nom ?? null} />
+          <span className="os-yuza-wrap flex-shrink-0"><YuzaBelgisi modul={ilovalar.find((i) => i.kod === joriyIlova)?.nom ?? null} /></span>
           <span className="os-mobil-yashir"><IlovaIshgaTushirgich ilovalar={ilovalar} joriy={joriyIlova} onTanla={(kod) => { setOxirgiIlova(kod); setHammasiRejim(false); try { localStorage.setItem('fz-ilova', kod); } catch { /* xotira yopiq */ } }} /></span>
-          <span className="os-mobil-yashir"><OrqaOldinga /></span>
+          <span className="hidden 2xl:contents"><OrqaOldinga /></span>
           <span data-kurs="kompaniya-tanlagich" className="contents"><KompaniyaTanlagich /></span>
           {k.superadmin && <span className="hidden rounded-md border border-accent/25 px-2 py-1 text-[10px] text-accent 2xl:inline">{t('Platforma roli')}: superadmin</span>}
           {k.superadmin && k.joriy?.membershipRole && <span className="hidden text-[10px] text-text-dim 2xl:inline">{t('Kompaniyadagi rol')}: {k.joriy.membershipRole}</span>}
           <PTOWorkspaceBar />
           <span data-kurs="jarvis" className="contents os-mobil-yashir"><AiHelperTugma /></span>
-          <div className="ml-auto flex items-center gap-2"><button type="button" onClick={() => window.dispatchEvent(new CustomEvent('palitra:och'))} data-kurs="qidirish" aria-label={t('Sahifa yoki obyekt izlash...')} title={t('Sahifa yoki obyekt izlash...')} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2 text-[12px] text-text-dim hover:text-text"><Search size={14} aria-hidden="true" /><span className="hidden xl:inline">{t('Qidirish')}</span></button><span className="os-mobil-yashir"><NimaYangiBelgi /><KursYordam /><QollanmaBoshqaruv foydalanuvchi={sess.data?.email} /></span><span className="os-mobil-yashir"><TilTanlagich ixcham /></span><Qongiroqcha /><AkkauntTugmasi /></div>
+          <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('palitra:och'))} data-kurs="qidirish" aria-label={t('Sahifa yoki obyekt izlash...')} title={t('Sahifa yoki obyekt izlash...')} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2 text-[12px] text-text-dim hover:text-text">
+              <Search size={14} aria-hidden="true" /><span className="hidden 2xl:inline">{t('Qidirish')}</span>
+            </button>
+            <span className="os-mobil-yashir">
+              <span className="inline-flex items-center gap-0.5 rounded-lg border border-border/60 bg-surface-2/40 px-1 py-0.5">
+                <NimaYangiBelgi /><KursYordam /><QollanmaBoshqaruv foydalanuvchi={sess.data?.email} bloklangan={modullarKutmoqda} />
+              </span>
+            </span>
+            <span className="os-mobil-yashir"><TilTanlagich ixcham /></span>
+            <Qongiroqcha /><AkkauntTugmasi />
+          </div>
         </div>
 
         {/* ⚠️ 2026-09-07 (Claude, P0): AVVAL bu yerda `sess.data.yozaOladi`

@@ -121,16 +121,14 @@ export function AkkauntTugmasi() {
         aria-expanded={ochiq}
         aria-controls={ochiq ? panelId : undefined}
         aria-label={t('Akkaunt menyusi')}
+        title={`${nomKorinish} · ${kompaniyaNomi} (${rolMatn})`}
         onClick={() => setOchiq((v) => !v)}
-        className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-1.5 py-1 hover:bg-[var(--surface-3)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--focus)] max-w-[300px]"
+        className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-1.5 py-1 hover:bg-[var(--surface-3)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--focus)] max-w-[190px]"
       >
         <Avatar ism={bosh} rang={avatarRang} />
-        <span className="hidden sm:flex flex-col items-start min-w-0 leading-tight">
-          <span className="text-[12px] font-semibold text-text truncate max-w-[150px]">{nomKorinish}</span>
-          <span className="flex items-center gap-1 min-w-0">
-            <span className="fz-chip fz-chip--accent truncate max-w-[110px]" title={kompaniyaNomi}>{kompaniyaNomi}</span>
-            <span className="fz-chip truncate max-w-[90px]">{rolMatn}</span>
-          </span>
+        <span className="hidden 2xl:flex flex-col items-start min-w-0 leading-tight">
+          <span className="text-[12px] font-semibold text-text truncate max-w-[116px]">{nomKorinish}</span>
+          <span className="text-[10.5px] font-medium text-text-dim truncate max-w-[116px]">{rolMatn}</span>
         </span>
         <ChevronDown size={14} className="text-text-dim hidden sm:block" aria-hidden="true" />
       </button>
