@@ -4286,8 +4286,8 @@
         "docs/governance/CONSTITUTION.md"
       ],
       "owns": [
-        "supabase/migrations/20270130000100_t2_qator_holat_zm_lateral_v1.sql",
-        "supabase/migrations/20270130000100_t2_qator_holat_zm_lateral_v1.rollback.sql",
+        "supabase/migrations/20270131000100_t2_qator_holat_zm_lateral_v1.sql",
+        "supabase/migrations/20270131000100_t2_qator_holat_zm_lateral_v1.rollback.sql",
         "supabase/tests/t2-qator-holat-zm-pglite.mjs",
         ".github/workflows/t2-qator-holat-zm-sql.yml"
       ],

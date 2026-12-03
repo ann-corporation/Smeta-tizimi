@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/t2-qator-holat-zm-sql.yml'
-      - 'supabase/migrations/20270130000100_t2_qator_holat_zm_lateral_v1*'
+      - 'supabase/migrations/20270131000100_t2_qator_holat_zm_lateral_v1*'
       - 'supabase/tests/t2-qator-holat-zm-pglite.mjs'
 permissions:
   contents: read

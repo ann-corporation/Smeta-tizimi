@@ -1,4 +1,4 @@
-// Sintetik test (real ma'lumot yo'q, prodga ulanmaydi): 20270130000100_t2_qator_holat_zm_lateral_v1.
+// Sintetik test (real ma'lumot yo'q, prodga ulanmaydi): 20270131000100_t2_qator_holat_zm_lateral_v1.
 //   PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/t2-qator-holat-zm-pglite.mjs
 // ESKI view (rollback fayli = prod ta'rifi) t2_qator_holat_old nomi bilan, YANGI view (migratsiya) t2_qator_holat nomi
 // bilan yaratiladi; butun obyekt, oyna (qator_id > a and <= b) va qator_id in (...) o'qishlari EXCEPT ALL bilan
@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 const runtime = process.env.PGLITE_DIR;
 const { PGlite } = await import(runtime ? pathToFileURL(resolve(runtime, 'dist/index.js')).href : '@electric-sql/pglite');
 const db = new PGlite();
-const nom = '20270130000100_t2_qator_holat_zm_lateral_v1';
+const nom = '20270131000100_t2_qator_holat_zm_lateral_v1';
 const file = (n) => readFile(new URL(`../migrations/${n}`, import.meta.url), 'utf8');
 const migratsiya = await file(`${nom}.sql`);
 const rollback = await file(`${nom}.rollback.sql`);

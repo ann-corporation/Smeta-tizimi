@@ -1,34 +1,8 @@
--- 20270130000100_t2_qator_holat_zm_lateral_v1
---
--- MAQSAD: t2_qator_holat dagi `zm` (zamena) qismi har o'qishda (oynali: qator_id > $2 and <= $3,
--- t2ToliqOqiParallel) butun t2_qator jadvalini skanlab, replaces_line_id to'plamini qurardi
--- (prod, obyekt 153, 5000 qator oynasi: 1.07 s, 76 925 buffer, ~27 % shu qismda).
---
--- YANGI SHAKL: zm — LATERAL, faqat view'ning JORIY qatori uchun: q.id yoki q.ota_id replaces_line_id to'plamida bo'lsa.
--- To'plam (prodda ~500 ta, t2_qator_replaces_line_ix qisman indeksi bo'yicha index-only skan, ~400 buffer) so'rovga BIR marta
--- hashed SubPlan sifatida quriladi; qator uchun tekshiruv — xesh qidiruvi (buffer 0). Eski shakl esa har o'qishda
--- obyektning HAMMA qatorini (t2_qator_komp_idx) skanlab, filtrlardi. Per-qator EXISTS (indeks nuqtaviy qidiruvi) varianti
--- sinab ko'rildi: oyna 5275 qator uchun ~25 700 buffer (qator boshiga 5) — butun obyektda eskisidan YOMON, shuning uchun rad etildi.
--- t2_almashtirilgan_hajm(q.id) faqat shart rost bo'lganda chaqiriladi (avvalgidek: qatorga bir marta).
--- Ekvivalentlik: eski zm qatori z uchun `z.id IN (replaces to'plami) OR z.ota_id IN (to'plam)`, ulanish zm.id = q.id
--- (obyekt_id sharti o'sha qatorning o'zi — doim rost). Yangisi xuddi shu predikatni q ga qo'llaydi:
--- q.ota_id NULL -> IN false (eski IN da ham NULL -> qator zm ga kirmaydi). Boshqa obyekt qatori
--- zamenasi (replaces_line_id obyektlararo) ham to'plamga global kirardi — yangisida ham to'plam global (obyekt bo'yicha cheklanmagan).
--- OFFSET 0 — MAJBURIY to'siq: usiz planner WHERE ni join filter ga ko'tarib, t2_almashtirilgan_hajm ni HAR qator uchun
--- chaqiradi (prodda EXPLAIN bilan ko'rilgan: statement timeout). OFFSET 0 bilan funksiya faqat shart rost bo'lganda ishlaydi.
--- Ustunlar, turlar, tartib, grant, reloptions o'zgarmaydi (create or replace). Yangi indeks YO'Q.
--- Dalil: supabase/tests/t2-qator-holat-zm-pglite.mjs (eski view <-> yangi view, EXCEPT ALL ikki tomon = 0).
--- Eslatma: t2_obyekt_paket_muhr_v1 view md5 ni muhrlaydi — qo'llangach mavjud paket muhrlari «eskirgan» bo'ladi.
--- Rollback: .rollback.sql.
-
+-- 20270131000100_t2_qator_holat_zm_lateral_v1 — ROLLBACK
+-- t2_qator_holat ni oldingi (prod, 2026-12-03 o'lchovida) ta'rifga qaytaradi: zm — butun jadval skani.
+-- Bu matn prod pg_get_viewdef('public.t2_qator_holat') dan aynan olingan (md5 b79f69d996d677605f9174d3c73e143d).
+-- Grant va reloptions create or replace da saqlanadi.
 begin;
-
-do $pre$
-begin
-  if md5(pg_get_viewdef('public.t2_qator_holat'::regclass)) <> 'b79f69d996d677605f9174d3c73e143d' then
-    raise exception 'HOLAT_ZM: t2_qator_holat kutilgan ta''rifda emas (md5 mos emas) — rollback ni yangilamasdan qo''llanmaydi';
-  end if;
-end $pre$;
 
 create or replace view public.t2_qator_holat as
  SELECT q.id,
@@ -118,15 +92,15 @@ create or replace view public.t2_qator_holat as
                    FROM t2_qator p0
                   WHERE ((p0.id = q.ota_id) AND (p0.tur = 'rz'::text))))))
          OFFSET 0) hs ON (true))
-     LEFT JOIN LATERAL ( SELECT q.id AS id,
-            q.obyekt_id AS obyekt_id,
-            t2_almashtirilgan_hajm(q.id) AS v
-          WHERE ((q.id IN ( SELECT zz.replaces_line_id
+     LEFT JOIN ( SELECT z.obyekt_id,
+            z.id,
+            t2_almashtirilgan_hajm(z.id) AS v
+           FROM t2_qator z
+          WHERE ((z.id IN ( SELECT zz.replaces_line_id
                    FROM t2_qator zz
-                  WHERE (zz.replaces_line_id IS NOT NULL))) OR (q.ota_id IN ( SELECT zz.replaces_line_id
+                  WHERE (zz.replaces_line_id IS NOT NULL))) OR (z.ota_id IN ( SELECT zz.replaces_line_id
                    FROM t2_qator zz
-                  WHERE (zz.replaces_line_id IS NOT NULL))))
-         OFFSET 0) zm ON (true))
+                  WHERE (zz.replaces_line_id IS NOT NULL))))) zm ON (((zm.id = q.id) AND (zm.obyekt_id = q.obyekt_id))))
      CROSS JOIN LATERAL ( SELECT
                 CASE
                     WHEN (zm.id IS NOT NULL) THEN zm.v
@@ -180,6 +154,5 @@ create or replace view public.t2_qator_holat as
                     WHEN (((bl.bl_soni > 0) OR (hs.hajm IS NOT NULL)) AND ((d.direct_fakt_hajm = (0)::numeric) OR COALESCE(hs.stale, false))) THEN 'BL_NORMA'::text
                     ELSE 'DIRECT'::text
                 END AS fakt_manbasi) e);
-
 
 commit;
