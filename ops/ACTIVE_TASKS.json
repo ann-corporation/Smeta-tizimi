@@ -4365,6 +4365,32 @@
       ],
       "production_write_allowed": false,
       "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+    },
+    {
+      "id": "ANDROID-BILDIRISH-B9-20261203",
+      "title": "Android: bildirishnomalar markazi (paging + tur/obyekt filtri) + B9 status bar rangi yozuvi",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/android-bildirishnoma-b9",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "android-native/ROADMAP.md",
+        "android-native/app/src/main/java/uz/anncorp/smeta/feature/today/NotificationsScreen.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/data/Settings.kt",
+        "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/Approvals.kt",
+        "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/data/ApprovalsTest.kt",
+        "android-native/app/src/test/java/uz/anncorp/smeta/core/data/P10ContractsTest.kt",
+        "android-native/app/src/main/res/values/strings_p6.xml",
+        "android-native/app/src/main/res/values-ru/strings_p6.xml",
+        "android-native/app/src/main/res/values-en/strings_p6.xml"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Server filtri yo‘q (mavzu/obyekt_id) — qurilmada filtrlanadi; frontend/functions tegilmadi."
     }
   ]
 }
