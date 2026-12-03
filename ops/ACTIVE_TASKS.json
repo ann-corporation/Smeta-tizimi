@@ -4365,6 +4365,34 @@
       ],
       "production_write_allowed": false,
       "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+    },
+    {
+      "id": "R2-ARXIV-20261203",
+      "title": "R2 arxiv: t2_signal sovuq arxivi, t2_ozgarish muhr-xavfsiz sharti, dry-run reja, tiklash oquvchisi, snapshot N-songgi",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/r2-arxiv",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "docs/ops/R2_ARXIV_REJA.md",
+        "supabase/migrations/20270202000500_r2_arxiv_v1.sql",
+        "supabase/migrations/20270202000500_r2_arxiv_v1.rollback.sql",
+        "supabase/migrations/20270202000500_r2_arxiv_v1.acceptance.sql",
+        "supabase/tests/r2-arxiv-pglite.mjs",
+        "ops/scripts/r2-arxiv.mjs",
+        "frontend/functions/_shared/arxiv-reja.ts",
+        "frontend/functions/_shared/arxiv-reja.test.ts",
+        "frontend/functions/_shared/arxiv-siyosat.ts",
+        "frontend/functions/_shared/arxiv.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/ops/MALUMOT_SAQLASH_SIYOSATI.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya qollanmagan, cron yoq, prod DB ga tegilmagan. Mavjud arxiv platformasi kengaytirildi (yangi arxivlovchi emas)."
     }
   ]
 }

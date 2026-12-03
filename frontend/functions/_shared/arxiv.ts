@@ -8,7 +8,7 @@
  * Idempotent: kalit mazmun xeshiga bog'liq - qayta yurganda bir xil obyekt qayta yoziladi, manifest upsert, o'chirilganlar qayta chiqmaydi.
  */
 import { gunzipSync, gzipSync } from 'fflate';
-import { arxivKalit, sha256Hex } from './r2-saqlash';
+import { arxivKalit, sha256Hex } from './r2-saqlash.ts';
 import type { ArxivSiyosat } from './arxiv-siyosat';
 
 export const PARTIYA_QATOR = 1000;
