@@ -4365,6 +4365,27 @@
       ],
       "production_write_allowed": false,
       "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+    },
+    {
+      "id": "TUNGI-VACUUM-20261203",
+      "title": "Tungi VACUUM (ANALYZE) cron joblari (nofaol yaratiladi), UTC 22-00; prod ga tegilmagan",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/tungi-vacuum",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270202000400_tungi_vacuum_cron_v1.sql",
+        "supabase/migrations/20270202000400_tungi_vacuum_cron_v1.rollback.sql",
+        "supabase/migrations/20270202000400_tungi_vacuum_cron_v1.acceptance.sql",
+        "supabase/tests/tungi-vacuum-cron-pglite.mjs"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
     }
   ]
 }
