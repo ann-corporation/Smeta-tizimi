@@ -44,6 +44,14 @@ class DesktopDemoApi(private val json: Json) : BffApi {
         val all = listOf(edits, removed).filter { it.isNotEmpty() }.joinToString(",")
         return ok("""{"ok":true,"holat":"tasdiq_kerak","token":"demo-f2-token","tavsif":"Demo: F-2 qoralama tahriri","ogohlantirish":["Demo rejimi: hech narsa saqlanmaydi"],"preview":{"qatorlar":[$all],"jami":{"oldin":{"qqs_bilan":415520000,"ustamali":371000000,"ustamasiz":330000000},"keyin":{"qqs_bilan":401200000,"ustamali":358200000,"ustamasiz":318400000},"farq":{"qqs_bilan":-14320000,"ustamali":-12800000,"ustamasiz":-11600000}},"natijalar":[{"rpc":"t2_f2_qoralama_yangila_v1","ok":true}]}}""")
     }
+    /** Server act sum package (synthetic): acts 499/500 have none (unknown, shown as a dash), the rest carry the three separate figures. */
+    private fun demoActSumma(aktId: Long?): ApiResult = when (aktId) {
+        503L -> ok("""{"ok":true,"natija":{"ok":true,"akt_id":503,"paket":{"qqs_bilan":197712000,"ustamali":176528571,"ustamasiz":140700000,"narxsiz_soni":2}}}""")
+        502L -> ok("""{"ok":true,"natija":{"ok":true,"akt_id":502,"paket":{"qqs_bilan":96300000,"ustamali":85982143,"ustamasiz":68500000,"narxsiz_soni":0}}}""")
+        501L -> ok("""{"ok":true,"natija":{"ok":true,"akt_id":501,"paket":{"qqs_bilan":554954000,"ustamali":495494643,"ustamasiz":394800000,"narxsiz_soni":0}}}""")
+        else -> ok("""{"ok":true,"natija":{"ok":false,"code":"NO_PRICED_ROWS"}}""")
+    }
+
     override suspend fun bff(path: String, method: String, body: JsonElement?, etag: String?): ApiResult {
         val session = json.parseToJsonElement(asset("session")).jsonObject
         return when {
@@ -51,6 +59,7 @@ class DesktopDemoApi(private val json: Json) : BffApi {
             path.startsWith("/api/ish-joyi") -> ok(session["ish_joyi"].toString())
             path.startsWith("/api/profil") -> ok("""{"ok":true,"profil":{"ism":"Demo foydalanuvchi","telefon":"+998 90 000 00 00","email":"demo@example.test"}}""")
             path.startsWith("/api/obyekt-paket") -> ok(asset("paket"))
+            path.startsWith("/api/obyekt-tugun-summa") -> ok(asset("tugun"))   // F-2 daraxt: server node sums (synthetic)
             path.startsWith("/api/foto-dalil") -> ok(asset("foto"))
             path.startsWith("/api/sb-yoz") -> ok(asset("fakt_ok"))
             path.startsWith("/api/agent-ish") && (((body as? JsonObject)?.get("savol") as? JsonPrimitive)?.content.orEmpty().lowercase().let { it.contains("hajmini") || it.contains("kirim qil") }) ->
@@ -80,6 +89,7 @@ class DesktopDemoApi(private val json: Json) : BffApi {
                 when {
                     s("soro") == "rahbar_panel_v1" -> ok(asset("panel"))
                     s("soro") == "akt_reestr_obyekt_v1" -> ok(asset("f2list"))
+                    s("soro") == "akt_summa_paket_v1" -> demoActSumma((o?.get("akt_id") as? JsonPrimitive)?.content?.toLongOrNull())
                     s("soro") == "akt_reestr_kompaniya_v1" -> ok(asset("f2reestr"))
                     s("soro") == "qarz_svod_v1" -> ok(asset("qarz_svod"))
                     // Demo markup context (synthetic coefficients, no real object): the same shape as the server's obyekt_nakrutka_v1 / podval list.
@@ -98,6 +108,8 @@ class DesktopDemoApi(private val json: Json) : BffApi {
                     // "Fakt = F2" sources (approved F2 acts / live fakt documents and their rows): demo has one approved F2 and no fakt documents.
                     jadval == "t2_akt" && s("filtr")?.contains("tur=eq.f2") == true -> ok("""{"ok":true,"qatorlar":[{"id":501}]}""")
                     jadval == "t2_akt" && s("filtr")?.contains("tur=eq.fakt") == true -> ok("""{"ok":true,"qatorlar":[]}""")
+                    jadval == "t2_akt_qator" && s("filtr")?.contains("=eq.503") == true -> ok("""{"ok":true,"qatorlar":[{"id":9101,"akt_id":503,"qator_id":1002,"hajm":60.25,"narx":650000,"summa":39162500},{"id":9102,"akt_id":503,"qator_id":1003,"hajm":10.74,"narx":9800000,"summa":105252000},{"id":9103,"akt_id":503,"qator_id":1004,"hajm":410,"narx":820000,"summa":336200000},{"id":9104,"akt_id":503,"qator_id":1005,"hajm":120,"narx":null,"summa":null}]}""")
+                    jadval == "t2_akt_qator" && s("filtr")?.contains("=eq.502") == true -> ok("""{"ok":true,"qatorlar":[{"id":9201,"akt_id":502,"qator_id":1007,"hajm":129.45,"narx":1450000,"summa":187702500},{"id":9202,"akt_id":502,"qator_id":1008,"hajm":-4,"narx":210000,"summa":-840000}]}""")
                     jadval == "t2_akt_qator" && s("filtr")?.contains("501") == true -> ok("""{"ok":true,"qatorlar":[{"id":9001,"akt_id":501,"qator_id":1008,"hajm":60,"narx":215000,"summa":12900000,"certified_quantity":null,"certified_unit_price":null,"certified_amount":null}]}""")
                     jadval == "t2_akt_qator" -> ok("""{"ok":true,"qatorlar":[]}""")
                     jadval == "t2_akt" -> ok(asset("akt501"))

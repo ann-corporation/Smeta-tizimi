@@ -4386,6 +4386,30 @@
         "mcp/smeta-mcp/package.json"
       ],
       "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
+    },
+    {
+      "id": "WINDOWS-F2-DARAXT-20261204",
+      "title": "Windows: smeta daraxti (RZ>BL>RS) hajm/summa ustunlari + F-2 roʼyxati summalari + qoralama faqat oʼqish",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/windows-f2-daraxt",
+      "base_sha": "9c456704",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/NodeSums.kt",
+        "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/data/NodeSumsTest.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/data/NodeSumsRepository.kt",
+        "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/F2Daraxt.kt",
+        "android-native/desktop/src/test/kotlin/uz/anncorp/qurai/desktop/F2DaraxtTest.kt",
+        "android-native/desktop/src/main/resources/demo/tugun.json"
+      ],
+      "note": "Additive hunks in shared files (merge trivial): desktop Modules.kt (SmetaScreen/F2Screen columns), DemoApi.kt (new entries only)."
     }
   ]
 }
