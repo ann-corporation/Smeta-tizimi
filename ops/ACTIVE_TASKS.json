@@ -95,7 +95,7 @@
       "machine": "Anvar",
       "branch": "codex/jarvis-m3-warehouse",
       "base_sha": "4a0c0d4d",
-      "status": "ready_for_review",
+      "status": "merged",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -128,7 +128,7 @@
         "frontend/src/lib/yordamchi/vosita/f2-mcp-liniya.ts",
         "frontend/src/i18n/lugat/qism/jarvis-f2-errors.json"
       ],
-      "note": "L0 expanded LANE-1 PR-3 plus explicit 19.11 F2 review followups. Existing warehouse endpoint/cards only. No SQL or model confirmation. Shared API and webhook adapter changes retain their existing locks. Review and merge at L0."
+      "note": "L0 expanded LANE-1 PR-3 plus explicit 19.11 F2 review followups. Existing warehouse endpoint/cards only. No SQL or model confirmation. Shared API and webhook adapter changes retain their existing locks. Review and merge at L0. | Lock closed 2026-12-03 by owner decision (stale locks): PR #673 merged; branch 0 commits ahead of main."
     },
     {
       "id": "JARVIS-M3-F2-WRITE-20261119",
@@ -169,7 +169,7 @@
       "machine": "Anvar",
       "branch": "codex/fakt-root-node",
       "base_sha": "3122a8d01fb99a0106105dcff7521b5fce4d9828",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "frontend/src/admin/sahifalar/FaktJurnal.tsx",
         "frontend/src/admin/sahifalar/FaktJurnal.root-node.test.tsx"
@@ -180,7 +180,7 @@
         "docs/governance/CONSTITUTION.md"
       ],
       "production_write_allowed": false,
-      "note": "L0 assignment in KOORDINATSIYA 07.11 evening: virtual Bo‘limsiz, search and restore; one PR <=400 lines, no financial/RPC/F2 changes. Shared registry entry and news129 explicitly assigned by L0; no broad shared-file lock."
+      "note": "L0 assignment in KOORDINATSIYA 07.11 evening: virtual Bo‘limsiz, search and restore; one PR <=400 lines, no financial/RPC/F2 changes. Shared registry entry and news129 explicitly assigned by L0; no broad shared-file lock. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/fakt-root-node has 0 commits ahead of main, last commit 2026-11-08."
     },
     {
       "id": "DESKTOP-D2-ETAG-20261031",
@@ -189,7 +189,7 @@
       "title": "D2 triggersiz obyekt paketi ETag, snapshot va HTTP304",
       "branch": "codex/desktop-d2-etag",
       "base_sha": "fc65e64582c4b1fa792d556c2a073540f6ad1ebc",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "supabase/migrations/*t2_obyekt_paket_muhr_v1*.sql",
         "supabase/tests/desktop-etag-pglite.mjs",
@@ -208,7 +208,7 @@
         "docs/architecture/OBYEKT_PAKET_OFFLINE_DESKTOP_V1.md"
       ],
       "production_write_allowed": false,
-      "note": "2026-11-03 L0: PR216 exact main adaptation incl. new additive package migration f2_summa_yoq + akt_podval; full/build scheduled by parent only. Local commit, no push before parent review. Deployed historical migrations immutable.",
+      "note": "2026-11-03 L0: PR216 exact main adaptation incl. new additive package migration f2_summa_yoq + akt_podval; full/build scheduled by parent only. Local commit, no push before parent review. Deployed historical migrations immutable. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/desktop-d2-etag has 0 commits ahead of main, last commit 2026-11-04.",
       "verification": "2026-11-03 exact main fc65e645 merged: PGlite88PASS, focused Vitest35PASS, app/functions TS PASS, lint PASS with existing warnings, diff PASS. Full/build deferred to parent single-process schedule. Governance FAIL existing C11 ledger/contract overlap. No production SQL, no push."
     },
     {
@@ -218,7 +218,7 @@
       "machine": "noutbuk",
       "branch": "codex/desktop-d3-retained",
       "base_sha": "c785517dcddebca333df932ee8d0fc4d883f62f8",
-      "status": "active",
+      "status": "superseded",
       "production_write_allowed": false,
       "owns": [
         "frontend/src/lib/hisob-yadro/holat.ts",
@@ -237,7 +237,7 @@
       "must_read": [
         "docs/architecture/OBYEKT_PAKET_OFFLINE_DESKTOP_V1.md"
       ],
-      "note": "PR217 D3a aligned to exact main; shared signed/null core, optional f2_summa_yoq transport; no push, SQL extension and final D3b integration owned by parent L0. Parent bounded extension: packet null fixture/test wording, one optional-field comment, quantity-only precision helper and fail-closed missing zero-amount guard with own regressions; Obsidian note logged by parent."
+      "note": "PR217 D3a aligned to exact main; shared signed/null core, optional f2_summa_yoq transport; no push, SQL extension and final D3b integration owned by parent L0. Parent bounded extension: packet null fixture/test wording, one optional-field comment, quantity-only precision helper and fail-closed missing zero-amount guard with own regressions; Obsidian note logged by parent. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/desktop-d3-retained has 0 commits ahead of main, last commit 2026-11-04."
     },
     {
       "id": "DESKTOP-D1B-AUTH-20261103",
@@ -246,7 +246,7 @@
       "title": "Bounded D1b online object authorization, ephemeral key lifecycle and native command ACL",
       "branch": "codex/desktop-d1b-auth-20261103",
       "base_sha": "fc65e645",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "frontend/src/ombor/sessiya.ts",
         "frontend/src/ombor/sessiya.test.ts",
@@ -274,7 +274,7 @@
         "AGENTS.md",
         "docs/architecture/OBYEKT_PAKET_OFFLINE_DESKTOP_V1.md"
       ],
-      "note": "Explicit parent sublease under Claude L0 Desktop03.11, old D1 oqish and native shell ownership retained. Own task entry only. No hook/auth/server integration, D7 lease, external session writes or production writes. Commit only; parent reviews before push."
+      "note": "Explicit parent sublease under Claude L0 Desktop03.11, old D1 oqish and native shell ownership retained. Own task entry only. No hook/auth/server integration, D7 lease, external session writes or production writes. Commit only; parent reviews before push. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/desktop-d1b-auth-20261103 has 0 commits ahead of main, last commit 2026-11-04."
     },
     {
       "id": "PTO-RECONCILIATION-20261026",
@@ -283,7 +283,7 @@
       "machine": "Anvar",
       "branch": "codex/pto-reconciliation-20261026",
       "base_sha": "a4fe8b65",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "frontend/src/lib/pereraschet.ts",
         "frontend/src/lib/pereraschet-export.ts",
@@ -297,7 +297,7 @@
         "docs/governance/CONSTITUTION.md",
         "docs/governance/OWNER_AUTHORIZATION.md"
       ],
-      "note": "L0 request 2026-10-26 17:40: separate narrow PR for JQA01/02 after integration sandbox. PereraschetBolimi UI uses retained DIZAYN author ownership with scoped integration sublease for two review reasons and shared SummaJuft only. Unknown F2 stays NULL; amount-only balance review-only, no automatic correction. No DB/DDL. Baseline main has unrelated historical overlapping locks; guard remains unchanged."
+      "note": "L0 request 2026-10-26 17:40: separate narrow PR for JQA01/02 after integration sandbox. PereraschetBolimi UI uses retained DIZAYN author ownership with scoped integration sublease for two review reasons and shared SummaJuft only. Unknown F2 stays NULL; amount-only balance review-only, no automatic correction. No DB/DDL. Baseline main has unrelated historical overlapping locks; guard remains unchanged. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/pto-reconciliation-20261026 has 0 commits ahead of main, last commit 2026-11-03."
     },
     {
       "id": "FAKT-WINDOWING-20261026",
@@ -306,7 +306,7 @@
       "machine": "Anvar",
       "branch": "codex/fakt-windowing-20261026",
       "base_sha": "a4fe8b65",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "frontend/testlar/pto-integration-20261026/",
         "frontend/src/i18n/lugat/qism/fakt-ish-maydoni-20261026.json"
@@ -326,7 +326,7 @@
         ],
         "basis": "L0 17:40 and18:50 asks for isolated small PR on current main after154. Runtime author ownership retained, no transfer of other files; L0 review/merge."
       },
-      "note": "Windowing/header/search on main95e9f743 compatibility: preserve whole-object Fakt=F2, chosen month, factless-F2 filter and resource replacement/exclusion. Six focused files49PASS incl300eligible factless+Cyrillic without200cap, app/functionsTS,lint/build pass; final static gate rerun after materializing missing trackedMCP build file. Guard23baseline errors unchanged;163separate own-lock release. No business writer or main promotion. Historical a2a41073 CI5PASS precedes this merge, newheadneedsfreshCI."
+      "note": "Windowing/header/search on main95e9f743 compatibility: preserve whole-object Fakt=F2, chosen month, factless-F2 filter and resource replacement/exclusion. Six focused files49PASS incl300eligible factless+Cyrillic without200cap, app/functionsTS,lint/build pass; final static gate rerun after materializing missing trackedMCP build file. Guard23baseline errors unchanged;163separate own-lock release. No business writer or main promotion. Historical a2a41073 CI5PASS precedes this merge, newheadneedsfreshCI. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/fakt-windowing-20261026 has 0 commits ahead of main, last commit 2026-11-03."
     },
     {
       "id": "DESKTOP-D1-STORE-20261031",
@@ -335,7 +335,7 @@
       "title": "D1a shifrlangan mijoz ombori va server tasdiq holati",
       "branch": "codex/desktop-d1-store",
       "base_sha": "fc4f0eab8bba5e24d9752f5e1d27618742999ee7",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "frontend/src/ombor/saqlash.ts",
         "frontend/src/ombor/ombor-idb.ts",
@@ -350,7 +350,8 @@
       "must_read": [
         "docs/architecture/OBYEKT_PAKET_OFFLINE_DESKTOP_V1.md"
       ],
-      "production_write_allowed": false
+      "production_write_allowed": false,
+      "note": "Lock closed 2026-12-03 by owner decision (stale locks): branch codex/desktop-d1-store has 0 commits ahead of main, last commit 2026-11-02."
     },
     {
       "id": "DESKTOP-TAURI-SHELL-20261031",
@@ -359,7 +360,7 @@
       "title": "Qabul qilingan D6 Tauri Windows qobig‘i va lokal build",
       "branch": "codex/desktop-tauri-shell",
       "base_sha": "fc4f0eab8bba5e24d9752f5e1d27618742999ee7",
-      "status": "active",
+      "status": "superseded",
       "owns": [
         "frontend/src-tauri/",
         "frontend/src/desktop/",
@@ -369,7 +370,8 @@
       "must_read": [
         "docs/architecture/OBYEKT_PAKET_OFFLINE_DESKTOP_V1.md"
       ],
-      "production_write_allowed": false
+      "production_write_allowed": false,
+      "note": "Lock closed 2026-12-03 by owner decision (stale locks): branch codex/desktop-tauri-shell has 0 commits ahead of main, last commit 2026-11-02."
     },
     {
       "id": "SMETA-VERSIYA-SIGNED-20261027",
@@ -378,7 +380,7 @@
       "machine": "Anvar",
       "branch": "codex/signed-dava-20261027",
       "base_sha": "8b596fb820dca6204a27fd2963331ca3fb64de3f",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "frontend/src/lib/smeta-versiya/hisob.ts",
         "frontend/src/lib/smeta-versiya/dava-export.ts",
@@ -392,7 +394,7 @@
         "docs/governance/AGENT_CAPABILITY_POLICY.md"
       ],
       "production_write_allowed": false,
-      "note": "Explicit C6 sublease by Claude L0 in Obsidian KOORDINATSIYA 2026-10-27. Only signed nonzero denominators and signed export inclusion; source pricing and P1 SQL trust stay L0. Synthetic tests, no DB writes/migrations; final main integration L0."
+      "note": "Explicit C6 sublease by Claude L0 in Obsidian KOORDINATSIYA 2026-10-27. Only signed nonzero denominators and signed export inclusion; source pricing and P1 SQL trust stay L0. Synthetic tests, no DB writes/migrations; final main integration L0. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/signed-dava-20261027 has 0 commits ahead of main, last commit 2026-10-29."
     },
     {
       "id": "C11-WAREHOUSE-CONTRACT-20261027",
@@ -401,7 +403,7 @@
       "title": "C11 warehouse/supply canonical map and first-release contract",
       "branch": "codex/c11-warehouse-contract-20261027",
       "base_sha": "4fd84562a2aee44a145f6f79da67e8d4622cb23b",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "docs/architecture/warehouse/"
       ],
@@ -412,7 +414,7 @@
         "docs/architecture/ekotizim/E3_DOMEN_CHEGARALARI.md"
       ],
       "production_write_allowed": false,
-      "note": "L0 kech(5) and directowner assign onlyC11 warehouse/supply toCodex. Docs/owner guide only; single-ledger evolution, receipt-onlypreview first. No DB mutation or commercial source published; separate model/RPC PR reviewed/appliedL0."
+      "note": "L0 kech(5) and directowner assign onlyC11 warehouse/supply toCodex. Docs/owner guide only; single-ledger evolution, receipt-onlypreview first. No DB mutation or commercial source published; separate model/RPC PR reviewed/appliedL0. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/c11-warehouse-contract-20261027 has 0 commits ahead of main, last commit 2026-10-29."
     },
     {
       "id": "OWNERSHIP-COORD-20261026",
@@ -471,7 +473,7 @@
       "machine": "Anvar",
       "branch": "codex/construct-runtime-audit-20261030",
       "base_sha": "567c58b7013ffbd567eda573391696e7a7f59295",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "frontend/src/lib/f2-import-parse/xlsxReader.ts",
         "frontend/src/lib/f2-import-parse/xlsxReader.test.ts",
@@ -488,7 +490,7 @@
         "docs/governance/OWNER_AUTHORIZATION.md"
       ],
       "production_write_allowed": false,
-      "note": "Owner requests actual Construct catalogue and import audit, CatalogMigration/R2 enrichment. Identical synthetic export: source core reads3 sheets, old shared reader returned0. Narrow XML QName/attribute-order fix; no business data or source prices changed. Immutable R2 review release stays separate from active catalogue. Code released to mainffe8995; exactCI39980267426 SUCCESS2675PASS/17skip; Production84a5f6f1 SUCCESS. R2 immutable review library117 objects plus6 evidence readback verified. Existing active pointer unchanged. Historical checkpoint23.10: GUI/source adapter/real corpus were not yet verified; subsequent adapter integration is present in main. Refresh30.10: all48083 native coefficient keys/31340links match web with0diff; external-release112shards/432277recipes PASS. Added optional sealed full-native gate; GUIblocked expired subscription/web session, no productionwrites. Evidence D:/CatalogMigration/construct-2-data/audit-20261030; see mailbox02 and Obsidian. 2026-10-23 owner explicitly authorizes complete source-library integration and main/deploy. Core catalog-extraction and koef-katalog existing ownership retained, Codex narrow source-adapter sublease recorded in coordination; shared calc/model/commands untouched."
+      "note": "Owner requests actual Construct catalogue and import audit, CatalogMigration/R2 enrichment. Identical synthetic export: source core reads3 sheets, old shared reader returned0. Narrow XML QName/attribute-order fix; no business data or source prices changed. Immutable R2 review release stays separate from active catalogue. Code released to mainffe8995; exactCI39980267426 SUCCESS2675PASS/17skip; Production84a5f6f1 SUCCESS. R2 immutable review library117 objects plus6 evidence readback verified. Existing active pointer unchanged. Historical checkpoint23.10: GUI/source adapter/real corpus were not yet verified; subsequent adapter integration is present in main. Refresh30.10: all48083 native coefficient keys/31340links match web with0diff; external-release112shards/432277recipes PASS. Added optional sealed full-native gate; GUIblocked expired subscription/web session, no productionwrites. Evidence D:/CatalogMigration/construct-2-data/audit-20261030; see mailbox02 and Obsidian. 2026-10-23 owner explicitly authorizes complete source-library integration and main/deploy. Core catalog-extraction and koef-katalog existing ownership retained, Codex narrow source-adapter sublease recorded in coordination; shared calc/model/commands untouched. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/construct-runtime-audit-20261030 has 0 commits ahead of main, last commit 2026-11-02."
     },
     {
       "id": "SMETA-STUDIO-WORKSPACE-V2-20261022",
@@ -497,7 +499,7 @@
       "machine": "Anvar",
       "branch": "codex/row-order-control-20261023",
       "base_sha": "7a734d6c520fa8c1ed8fcd5113cbc1e2eed1ff45",
-      "status": "in_progress",
+      "status": "superseded",
       "owns": [
         "ops/ACTIVE_TASKS.json",
         "ops/mailbox/SMETA-STUDIO-WORKSPACE-V2-20261022/",
@@ -575,7 +577,7 @@
         "docs/architecture/SMETA_STUDIO_WORKSPACE_V2.md"
       ],
       "production_write_allowed": false,
-      "note": "2026-10-23 owner rejected released layout as inconvenient and requested a radical 2/3-panel workbench. Codex owns Studio layout/worksheet/inspector styling within existing leases; no core calculation, DB, billing or other-agent paths changed. Main baseline12a5ce6f. Prior release evidence in mailbox08. Implementation complete. Source reviewer PASS after fixing coefficient scope and two keyboard P2 issues. Focused interactions14PASS, keyboard2PASS, i18n3PASS; final build/full and remote CI recorded separately. Owner release authorization remains active. 2026-10-23 owner explicitly requests final main deploy. Row-order controls: Studio works/sections, grouped same-parent move preserving selected order and undo, invoice draft rows, first/last and Alt keyboard, i18n. Other-agent editor leases remain untouched; global rollout is not complete."
+      "note": "2026-10-23 owner rejected released layout as inconvenient and requested a radical 2/3-panel workbench. Codex owns Studio layout/worksheet/inspector styling within existing leases; no core calculation, DB, billing or other-agent paths changed. Main baseline12a5ce6f. Prior release evidence in mailbox08. Implementation complete. Source reviewer PASS after fixing coefficient scope and two keyboard P2 issues. Focused interactions14PASS, keyboard2PASS, i18n3PASS; final build/full and remote CI recorded separately. Owner release authorization remains active. 2026-10-23 owner explicitly requests final main deploy. Row-order controls: Studio works/sections, grouped same-parent move preserving selected order and undo, invoice draft rows, first/last and Alt keyboard, i18n. Other-agent editor leases remain untouched; global rollout is not complete. | Lock closed 2026-12-03 by owner decision (stale locks): stale: codex/row-order-control-20261023 last commit 2026-10-23, 0 commits ahead, no PR."
     },
     {
       "id": "T2-ROLES-CONTROL-20261017",
@@ -619,7 +621,7 @@
       "machine": "noutbuk-public-entry",
       "branch": "codex/public-entry-ui-20261008",
       "base_sha": "1ef3e6d4b8b282fda8e534196c7d55d1918f135f",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "ops/handoff/T2_PUBLIC_ENTRY_SUPPORT_20261008.md",
         "ops/mailbox/T2-PUBLIC-ENTRY-UI-20261008/"
@@ -659,7 +661,8 @@
         "ops/handoff/T2_PUBLIC_ENTRY_SUPPORT_20261008.md"
       ],
       "production_write_allowed": false,
-      "_izoh": "Egasi 2026-10-08 qurishni boshla dedi. Registry faqat yangi isolated task row bilan additiv yangilandi; boshqa task owns/status o'zgarmadi. Auth/server/AI agent platformasi tahrirlanmaydi; operator support backend binding Claude bilan koordinatsiyada. Main/prod release Claude'da."
+      "_izoh": "Egasi 2026-10-08 qurishni boshla dedi. Registry faqat yangi isolated task row bilan additiv yangilandi; boshqa task owns/status o'zgarmadi. Auth/server/AI agent platformasi tahrirlanmaydi; operator support backend binding Claude bilan koordinatsiyada. Main/prod release Claude'da.",
+      "note": "Lock closed 2026-12-03 by owner decision (stale locks): branch codex/public-entry-ui-20261008 has 0 commits ahead of main, last commit 2026-10-09."
     },
     {
       "id": "T2-JARVIS-ANSWER-20261006",
@@ -735,7 +738,7 @@
       "machine": "noutbuk",
       "branch": "codex/catalog-hierarchy-review-v1",
       "base_sha": "2099628",
-      "status": "in_progress",
+      "status": "superseded",
       "owns": [
         "ops/catalog-hierarchy/",
         "frontend/src/lib/resource-semantics/",
@@ -758,7 +761,8 @@
           "ops/ACTIVE_TASKS.json"
         ],
         "to": "T2-CLAUDE-CATALOG-RELEASE-20261021"
-      }
+      },
+      "note": "Lock closed 2026-12-03 by owner decision (stale locks): branch codex/catalog-hierarchy-review-v1 has 0 commits ahead of main, last commit 2026-10-06."
     },
     {
       "id": "T2-SMETA-STUDIO-PRO-UI-002",
@@ -1761,7 +1765,7 @@
       "owner": "codex",
       "branch": "codex/t2-daily-workflow-reliability-v1",
       "base_sha": "7a49befb611408c8b39ebd8e564465eb423b61bf",
-      "status": "ready_for_review",
+      "status": "superseded",
       "lane_of": "T2-PTO-DAILY-WORKFLOW-CLOSURE-007",
       "owns": [
         "ops/handoff/T2_PTO_DAILY_WORKFLOW_RELIABILITY_V1_CODEX.md"
@@ -1777,7 +1781,8 @@
         "ops/handoff/T2_PTO_DAILY_WORKFLOW_RELIABILITY_V1_CODEX.md"
       ],
       "production_write_allowed": false,
-      "_izoh": "2026-09-06: native T2 kundalik workflow reliability checkpointi. Integration f182bd7 ga yangilandi; live LRV approved-F2 rollup view migratsiyasi qayd etildi; source gate'lar PASS. Candidate Cloudflare deployi authenticated vertikal smoke bilan hali tasdiqlanmagan, Sheets bridge esa owner aktivatsiyasi va round-trip dalilini kutmoqda."
+      "_izoh": "2026-09-06: native T2 kundalik workflow reliability checkpointi. Integration f182bd7 ga yangilandi; live LRV approved-F2 rollup view migratsiyasi qayd etildi; source gate'lar PASS. Candidate Cloudflare deployi authenticated vertikal smoke bilan hali tasdiqlanmagan, Sheets bridge esa owner aktivatsiyasi va round-trip dalilini kutmoqda.",
+      "note": "Lock closed 2026-12-03 by owner decision (stale locks): branch codex/t2-daily-workflow-reliability-v1 has 0 commits ahead of main, last commit 2026-09-06."
     },
     {
       "id": "HERM-001",
@@ -1960,7 +1965,7 @@
       "machine": "noutbuk",
       "branch": "claude/smeta-anatomiya-v1",
       "base_sha": "4e6dcce",
-      "status": "in_progress",
+      "status": "superseded",
       "owns": [],
       "depends_on": [
         "SMETA-ANAT-001"
@@ -1972,7 +1977,8 @@
         "ops/handoff/SMETA_ANATOMIYA_IKKI_QISM_2026-09-25.md"
       ],
       "production_write_allowed": false,
-      "_izoh": "Egasi 2026-09-25: ishni 2 qismga bo‘lish. A — faqat repo (real fayl/Excel/login yo‘q). B — Claude noutbukda (SMETA-ANAT-001). | 2026-09-25: egasi PTO liniyasini bitta agentga berdi — barcha owns yo‘llari PTO-LINIYA-YAKUN-001 ga ochiq ko‘chirildi (ops/handoff/PTO_LINIYA_YAKUNIY_TOPSHIRIQ_2026-09-25.md §1.3)."
+      "_izoh": "Egasi 2026-09-25: ishni 2 qismga bo‘lish. A — faqat repo (real fayl/Excel/login yo‘q). B — Claude noutbukda (SMETA-ANAT-001). | 2026-09-25: egasi PTO liniyasini bitta agentga berdi — barcha owns yo‘llari PTO-LINIYA-YAKUN-001 ga ochiq ko‘chirildi (ops/handoff/PTO_LINIYA_YAKUNIY_TOPSHIRIQ_2026-09-25.md §1.3).",
+      "note": "Lock closed 2026-12-03 by owner decision (stale locks): branch claude/smeta-anatomiya-v1 has 0 commits ahead of main, last commit 2026-09-25."
     },
     {
       "id": "PTO-LINIYA-YAKUN-001",
@@ -2304,7 +2310,7 @@
       "machine": "codex-local",
       "branch": "codex/pto-document-fidelity-v1",
       "base_sha": "1dd256f31d01ff604238218fb846fedf90d5a589",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "supabase/migrations/20261104100000_t2_workbench_certified_amount_v1.sql",
         "supabase/migrations/20261104100000_t2_workbench_certified_amount_v1.rollback.sql",
@@ -2327,7 +2333,8 @@
         "docs/architecture/FILE_TRUTH_AND_SECONDARY_REPLICA_V1.md"
       ],
       "production_write_allowed": false,
-      "_izoh": "Approved F2 certified_amount endi Workbench exact RPC orqali o‘tadi; Forma-3 approved F2 source amountdan, Forma-2/Nakopitelniy hosila ustunlari live Excel formula bilan ishlaydi. Migration source-ready, production apply qilinmagan."
+      "_izoh": "Approved F2 certified_amount endi Workbench exact RPC orqali o‘tadi; Forma-3 approved F2 source amountdan, Forma-2/Nakopitelniy hosila ustunlari live Excel formula bilan ishlaydi. Migration source-ready, production apply qilinmagan.",
+      "note": "Lock closed 2026-12-03 by owner decision (stale locks): branch codex/pto-document-fidelity-v1 has 0 commits ahead of main, last commit 2026-09-27."
     },
     {
       "id": "T2-M29-001",
@@ -2711,7 +2718,7 @@
       "machine": "noutbuk",
       "branch": "claude/t2-smeta-studio-v1",
       "base_sha": "aab72560c1918cd07200fc105cdb5174b9d3005d",
-      "status": "in_progress",
+      "status": "superseded",
       "owns": [
         "frontend/src/lib/catalog-extraction/",
         "frontend/src/lib/smeta-studio/calc.ts",
@@ -2759,7 +2766,7 @@
       ],
       "production_write_allowed": false,
       "_izoh": "R2 private bucket norm-katalog/<rev>/ — additive REVIEW_ONLY reference shards (biznes ma’lumoti emas). Supabase free rejada va 552 MB (>500 MB): 1M qatorli Postgres importi pullik rejani talab qilardi — shu sabab R2 tanlandi. 2026-10-06: t2_smeta_studio_qoralama_v1 production ga qo‘llandi (shadow 11/11).",
-      "note": "2026-10-09 owner: Claude weekly limit exhausted; resource-match.ts/test.ts, abc-hujjat.ts/test.ts and SmetaStudioNarxlash.tsx delegated to T2-SMETACHI-RELIABILITY-20261009 for candidate pagination/pricing diagnostics and honest partial export only. Remaining Studio/backend paths stay in this task.",
+      "note": "2026-10-09 owner: Claude weekly limit exhausted; resource-match.ts/test.ts, abc-hujjat.ts/test.ts and SmetaStudioNarxlash.tsx delegated to T2-SMETACHI-RELIABILITY-20261009 for candidate pagination/pricing diagnostics and honest partial export only. Remaining Studio/backend paths stay in this task. | Lock closed 2026-12-03 by owner decision (stale locks): branch claude/t2-smeta-studio-v1 has 0 commits ahead of main, last commit 2026-10-06.",
       "workspace_v2_sublease": "2026-10-22: direct Anvar Studio reconstruction instruction; only exact frontend files transferred to SMETA-STUDIO-WORKSPACE-V2-20261022. Remaining owns retained; Claude L0 release unchanged."
     },
     {
@@ -2841,7 +2848,7 @@
       "machine": "noutbuk",
       "branch": "claude/t2-smeta-studio-v1",
       "base_sha": "c4bbf971",
-      "status": "in_progress",
+      "status": "superseded",
       "owns": [
         "frontend/src/_shared/versiya.ts",
         "frontend/src/_shared/versiya.test.ts"
@@ -2852,7 +2859,8 @@
         "docs/governance/CONSTITUTION.md"
       ],
       "production_write_allowed": false,
-      "_izoh": "Topilmalar va o‘lchovlar: Obsidian 20_PROJECTS/Smeta-tizimi/F2_IMPORT_UX_SINOV_2026-10-06.md. F2ImportV3.tsx (T2-ZAKAZCHIK-TOMON-001 additiv) da faqat 1 qatorlik fmt() matn tuzatish — KOORDINATSIYA da qayd. 2026-10-12 direct owner continuation after Claude weekly limit: workbench UI/test lease transferred to T2-SMETACHI-RELIABILITY-20261009; version/reload protection retained."
+      "_izoh": "Topilmalar va o‘lchovlar: Obsidian 20_PROJECTS/Smeta-tizimi/F2_IMPORT_UX_SINOV_2026-10-06.md. F2ImportV3.tsx (T2-ZAKAZCHIK-TOMON-001 additiv) da faqat 1 qatorlik fmt() matn tuzatish — KOORDINATSIYA da qayd. 2026-10-12 direct owner continuation after Claude weekly limit: workbench UI/test lease transferred to T2-SMETACHI-RELIABILITY-20261009; version/reload protection retained.",
+      "note": "Lock closed 2026-12-03 by owner decision (stale locks): branch claude/t2-smeta-studio-v1 has 0 commits ahead of main, last commit 2026-10-06."
     },
     {
       "id": "T2-AI-ISHCHILAR-001",
@@ -2874,7 +2882,7 @@
         "release": "PREVIEW_EVAL_PENDING",
         "note": "Direct owner: preserve expert planner, cheap bounded helper. Full2189PASS17skip, build/TS/lint/tekshir/governance/diff PASS. Conservative exact local references, helper search/equivalent same-price references, complex/uncertain primary, length metering. No paid model eval, DB/config mutation or main integration. API and reliability test lease transferred from same Codex reliability lane; no other Studio engine files touched."
       },
-      "status": "in_progress",
+      "status": "superseded",
       "owns": [
         "supabase/migrations/20261106260000_t2_agent_ish_muhiti_v1*.sql",
         "supabase/tests/t2_agent_ish_muhiti_contract.sql",
@@ -2949,7 +2957,8 @@
         ],
         "to": "T2-CLAUDE-CATALOG-RELEASE-20261021"
       },
-      "workspace_v2_sublease": "2026-10-22: direct Anvar Studio reconstruction instruction; only exact frontend files transferred to SMETA-STUDIO-WORKSPACE-V2-20261022. Remaining owns retained; Claude L0 release unchanged."
+      "workspace_v2_sublease": "2026-10-22: direct Anvar Studio reconstruction instruction; only exact frontend files transferred to SMETA-STUDIO-WORKSPACE-V2-20261022. Remaining owns retained; Claude L0 release unchanged.",
+      "note": "Lock closed 2026-12-03 by owner decision (stale locks): stale: codex/smeta-ai-cost-routing-20261019 last commit 2026-10-19, 0 commits ahead, no PR."
     },
     {
       "id": "T2-CATALOG-UPLOAD-SCOPES-001",
@@ -2958,7 +2967,7 @@
       "machine": "noutbuk",
       "branch": "codex/catalog-upload-scopes-v1",
       "base_sha": "1ef3e6d4b8b282fda8e534196c7d55d1918f135f",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "frontend/functions/api/catalog-release.ts",
         "frontend/functions/api/catalog-release.test.ts",
@@ -2975,7 +2984,7 @@
       ],
       "production_write_allowed": false,
       "_izoh": "Direct owner 2026-10-08. Existing company imports retained; platform ingestion to content-addressed private R2. Existing locked studio/price catalog API and DB truth unchanged. Shared control/dictionaries additive only. Deployment/integration handled by Claude.",
-      "note": "2026-10-10 generated.ts derived RES v2 entry transferred to T2-SMETACHI-RELIABILITY-20261009; other catalogue locks retained."
+      "note": "2026-10-10 generated.ts derived RES v2 entry transferred to T2-SMETACHI-RELIABILITY-20261009; other catalogue locks retained. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/catalog-upload-scopes-v1 has 0 commits ahead of main, last commit 2026-10-08."
     },
     {
       "id": "T2-SMETA-SOURCE-FIDELITY-DATA-20261008",
@@ -3007,7 +3016,7 @@
       "machine": "noutbuk",
       "branch": "codex/smeta-ai-reliability-v2",
       "base_sha": "bfe6d13369583667bb9d261cf3eb2037a45c7819",
-      "status": "in_progress",
+      "status": "superseded",
       "owns": [
         "frontend/src/umumiy/daraxt/SmetaTree.interaction.test.tsx",
         "frontend/src/test02/TestLoyiha.tsx",
@@ -3137,7 +3146,7 @@
         "docs/architecture/SMETA_ANATOMIYA_V1.md"
       ],
       "production_write_allowed": false,
-      "note": "2026-10-10 direct owner: remove code-based pricing; materials catalogue-first by resource name/characteristics/unit, company estimates secondary named offers, automatic hours and exception-only review. company-prices.ts/test explicitly transferred from paused Claude Studio lane; unrelated locks retained. Owner expansion: readonly period/region market comparison in Studio, Oferta, NarxNazorat, Narxlar, Holat; RES name/unit-only additive v2 and NULL-only writes. Gateway lease is smeta_narxla_res mapping/validation ONLY; IJRO block stays Claude-owned. Safe migration validation uses rollback transaction, no actual estimate mutation. 2026-10-11 direct owner urgent: corrective F2 negative rows block act save after two hours manual mapping on office Chrome. Add independent local working draft/resume without relaxing canonical act validation; existing system-file picker lease retained. Owner 2026-10-11 correction: unresolved rows including negatives must WARN, not block saving a canonical draft act from confirmed bindings. All original rows preserved in server working draft before act creation; no automatic approval. Owner urgent 2026-10-11: Amfiteatr/Suniy page latency; narrow read-pagination COUNT policy and additive object/id cursor index. No business values or tenant policy changes.",
+      "note": "2026-10-10 direct owner: remove code-based pricing; materials catalogue-first by resource name/characteristics/unit, company estimates secondary named offers, automatic hours and exception-only review. company-prices.ts/test explicitly transferred from paused Claude Studio lane; unrelated locks retained. Owner expansion: readonly period/region market comparison in Studio, Oferta, NarxNazorat, Narxlar, Holat; RES name/unit-only additive v2 and NULL-only writes. Gateway lease is smeta_narxla_res mapping/validation ONLY; IJRO block stays Claude-owned. Safe migration validation uses rollback transaction, no actual estimate mutation. 2026-10-11 direct owner urgent: corrective F2 negative rows block act save after two hours manual mapping on office Chrome. Add independent local working draft/resume without relaxing canonical act validation; existing system-file picker lease retained. Owner 2026-10-11 correction: unresolved rows including negatives must WARN, not block saving a canonical draft act from confirmed bindings. All original rows preserved in server working draft before act creation; no automatic approval. Owner urgent 2026-10-11: Amfiteatr/Suniy page latency; narrow read-pagination COUNT policy and additive object/id cursor index. No business values or tenant policy changes. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/smeta-ai-reliability-v2 has 0 commits ahead of main, last commit 2026-10-12.",
       "workspace_v2_sublease": "2026-10-22: direct Anvar Studio reconstruction instruction; only exact frontend files transferred to SMETA-STUDIO-WORKSPACE-V2-20261022. Remaining owns retained; Claude L0 release unchanged."
     },
     {
@@ -3169,7 +3178,7 @@
       "machine": "noutbuk-f2-recovery",
       "branch": "codex/f2-import-recovery-v1",
       "base_sha": "ee2a7028",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "frontend/src/lib/f2-moslash-v3/",
         "frontend/src/admin/sahifalar/F2V3Workbench.qoshilgan.test.tsx",
@@ -3214,7 +3223,7 @@
         "docs/architecture/SMETA_F2_NAKOPITELNIY_CHANGE_CONTROL_V1.md"
       ],
       "production_write_allowed": false,
-      "note": "Direct owner takeover from Claude, 2026-10-18. Eleven uncommitted Claude files copied byte-for-byte to isolated worktree; original C:/Temp/GAS-token-mon remains untouched. No automatic removal of the claimed 47 rows. Core edit/cancel/resume ready for review on 2026-10-19. SQL acceptance and normalized-newline rollback roundtrip PASS; migration NOT applied. Arbitrary move prototype excluded (preserved in ca263ee7); position metadata and resource-to-many-work creation UI remain follow-up. Production/main remain integrator lane.",
+      "note": "Direct owner takeover from Claude, 2026-10-18. Eleven uncommitted Claude files copied byte-for-byte to isolated worktree; original C:/Temp/GAS-token-mon remains untouched. No automatic removal of the claimed 47 rows. Core edit/cancel/resume ready for review on 2026-10-19. SQL acceptance and normalized-newline rollback roundtrip PASS; migration NOT applied. Arbitrary move prototype excluded (preserved in ca263ee7); position metadata and resource-to-many-work creation UI remain follow-up. Production/main remain integrator lane. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/f2-import-recovery-v1 has 0 commits ahead of main, last commit 2026-10-19.",
       "release_sublease_20261021": {
         "owner_authorization": "Direct owner asks Codex to finish Claude work and deploy main",
         "paths": [
@@ -3230,7 +3239,7 @@
       "machine": "noutbuk-catalog-integration",
       "branch": "codex/catalog-integration-gates-20261015",
       "base_sha": "4a76f572f6d0c6bb75e3764b80903be7a977825e",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "ops/catalog-integration/",
         "ops/handoff/T2_CATALOG_INTEGRATION_GATES_20261015.md",
@@ -3243,7 +3252,7 @@
         "docs/governance/AGENT_COMMS_PROTOCOL.md"
       ],
       "production_write_allowed": false,
-      "note": "Isolated source/release gate and tests only; Claude owns Studio, coefficient API/builder, pricing bindings. No copied business engine, no source archive changes."
+      "note": "Isolated source/release gate and tests only; Claude owns Studio, coefficient API/builder, pricing bindings. No copied business engine, no source archive changes. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/catalog-integration-gates-20261015 has 0 commits ahead of main, last commit 2026-10-15."
     },
     {
       "id": "T2-CONTRACT-SCOPE-20261019",
@@ -3252,7 +3261,7 @@
       "machine": "noutbuk-contract-scope",
       "branch": "codex/contract-scope-v1",
       "base_sha": "139d4ffdd11a9fe43646213d3fa07543a726362e",
-      "status": "in_progress",
+      "status": "superseded",
       "owns": [
         "frontend/src/lib/contract-scope/",
         "frontend/src/components/contract-scope/",
@@ -3273,7 +3282,8 @@
         "docs/architecture/SMETA_F2_NAKOPITELNIY_CHANGE_CONTROL_V1.md"
       ],
       "production_write_allowed": false,
-      "_izoh": "User direct 19-Oct: universal mixed contractual/non-ShNQ scope. Existing canonical IDs/F2/F3 reused. No invented norms or inferred contract remainder. Holat insertion sublease from own reliability task; other functions untouched. Integrator owns release."
+      "_izoh": "User direct 19-Oct: universal mixed contractual/non-ShNQ scope. Existing canonical IDs/F2/F3 reused. No invented norms or inferred contract remainder. Holat insertion sublease from own reliability task; other functions untouched. Integrator owns release.",
+      "note": "Lock closed 2026-12-03 by owner decision (stale locks): branch codex/contract-scope-v1 has 0 commits ahead of main, last commit 2026-10-19."
     },
     {
       "id": "T2-RAHBAR-DECISION-20261015",
@@ -3557,7 +3567,7 @@
       "machine": "Anvar",
       "branch": "claude/telegram-bot-v1",
       "base_sha": "f0eddfc05253717e6c259fad86d68fc7cafcbfbc",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "frontend/functions/_shared/telegram.ts",
         "frontend/functions/api/telegram/",
@@ -3575,7 +3585,7 @@
         "docs/product/TELEGRAM_BOT_REJA.md"
       ],
       "production_write_allowed": false,
-      "note": "Migratsiya faqat fayl (L0 qo'llaydi). Boshqa lane larga minimal additiv tegish: App.tsx (/tg route), components/akkaunt/Bolimlar.tsx (Kanallar kartasida TelegramKarta), BoshqaruvPanel.tsx (Telegram bot bo'limi), api/topshiriq.ts (ber muvaffaqiyatidan keyin opt-in xabar), tsconfig.functions.json (resolveJsonModule), sayt-xaritasi/generated.ts (generator). Eski stub functions/tg/webhook.ts (matnni log qilardi) o'chirildi."
+      "note": "Migratsiya faqat fayl (L0 qo'llaydi). Boshqa lane larga minimal additiv tegish: App.tsx (/tg route), components/akkaunt/Bolimlar.tsx (Kanallar kartasida TelegramKarta), BoshqaruvPanel.tsx (Telegram bot bo'limi), api/topshiriq.ts (ber muvaffaqiyatidan keyin opt-in xabar), tsconfig.functions.json (resolveJsonModule), sayt-xaritasi/generated.ts (generator). Eski stub functions/tg/webhook.ts (matnni log qilardi) o'chirildi. | Lock closed 2026-12-03 by owner decision (stale locks): branch claude/telegram-bot-v1 has 0 commits ahead of main, last commit 2026-10-29."
     },
     {
       "id": "C11-WAREHOUSE-LEDGER-20261027",
@@ -3584,7 +3594,7 @@
       "machine": "Anvar",
       "branch": "codex/c11-warehouse-ledger-20261027",
       "base_sha": "f0eddfc05253717e6c259fad86d68fc7cafcbfbc",
-      "status": "ready_for_review",
+      "status": "superseded",
       "owns": [
         "supabase/migrations/20261113810000_c11_warehouse_receipt_v1.sql",
         "supabase/migrations/20261113810000_c11_warehouse_receipt_v1.rollback.sql",
@@ -3599,7 +3609,7 @@
         "C:/Temp/GAS-c11-contract-20261027/docs/architecture/warehouse/C11_CONTRACT.md"
       ],
       "production_write_allowed": false,
-      "note": "L0 review 2026-10-28 (3), PR189 only: self-seeded rollback acceptance, permission-checked receipt list/totals, <=1000 rows and exact receipt replay. Clean worktree C:/Temp/GAS-c11-ledger-review-20261028, working branch codex/c11-ledger-review-20261028; delivery to existing PR189 branch. PR190/182 frozen, no push. Synthetic SQL runner uses explicit mock guards; target Supabase acceptance/apply/merge remain L0. No production DDL/DML by Codex."
+      "note": "L0 review 2026-10-28 (3), PR189 only: self-seeded rollback acceptance, permission-checked receipt list/totals, <=1000 rows and exact receipt replay. Clean worktree C:/Temp/GAS-c11-ledger-review-20261028, working branch codex/c11-ledger-review-20261028; delivery to existing PR189 branch. PR190/182 frozen, no push. Synthetic SQL runner uses explicit mock guards; target Supabase acceptance/apply/merge remain L0. No production DDL/DML by Codex. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/c11-warehouse-ledger-20261027 has 0 commits ahead of main, last commit 2026-10-28."
     },
     {
       "id": "RAHBAR-PANEL-20261028",
@@ -3608,7 +3618,7 @@
       "machine": "cloud",
       "branch": "claude/rahbar-panel-server",
       "base_sha": "9bd0aae2",
-      "status": "in_progress",
+      "status": "superseded",
       "owns": [
         "supabase/migrations/20261114200000_t2_rahbar_panel_v1.sql",
         "supabase/migrations/20261114200000_t2_rahbar_panel_v1.rollback.sql",
@@ -3634,7 +3644,7 @@
         "ops/mailbox/KOORDINATSIYA-L0-CLOUD-20261028/01-kelishuv.md"
       ],
       "production_write_allowed": false,
-      "note": "Issue #195 (L0 → cloud, egasi 2026-10-29). Migratsiyani prodga faqat L0 qo'llaydi. Keyingi PR'lar: (2) SummaJuft kengaytirish + inventarizatsiya, (3) panel §1–§5, (4) §6–§7."
+      "note": "Issue #195 (L0 → cloud, egasi 2026-10-29). Migratsiyani prodga faqat L0 qo'llaydi. Keyingi PR'lar: (2) SummaJuft kengaytirish + inventarizatsiya, (3) panel §1–§5, (4) §6–§7. | Lock closed 2026-12-03 by owner decision (stale locks): branch claude/rahbar-panel-server has 0 commits ahead of main, last commit 2026-10-29."
     },
     {
       "id": "STUDIO-EASY-ESTIMATE-20261102",
@@ -3643,7 +3653,7 @@
       "machine": "Anvar",
       "branch": "codex/studio-easy-estimate-20261102",
       "base_sha": "09f6c483ae371f831f5d8f15a99f3f6a4b0cd3f1",
-      "status": "in_progress",
+      "status": "superseded",
       "owns": [
         "frontend/src/admin/sahifalar/NormKatalogPanel.tsx",
         "frontend/src/admin/sahifalar/NormKatalogPanel.test.tsx",
@@ -3658,7 +3668,7 @@
         "docs/governance/CONSTITUTION.md"
       ],
       "production_write_allowed": false,
-      "note": "Owner resumes UX request 02.11: reduce re-entry and scrolling from selection to quantity and shared command. Existing exact parseQuantityInput reused. SmetaStudio/Claude design and calc/catalog-bridge/commands untouched. No production business writes."
+      "note": "Owner resumes UX request 02.11: reduce re-entry and scrolling from selection to quantity and shared command. Existing exact parseQuantityInput reused. SmetaStudio/Claude design and calc/catalog-bridge/commands untouched. No production business writes. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/studio-easy-estimate-20261102 has 0 commits ahead of main, last commit 2026-11-02."
     },
     {
       "id": "TRANSPORT-V1-20261103",
@@ -3666,7 +3676,7 @@
       "owner": "claude",
       "machine": "cloud",
       "branch": "claude/logistika-v1",
-      "status": "in_progress",
+      "status": "superseded",
       "owns": [
         "supabase/migrations/20261123000000_t2_transport_v1.sql",
         "supabase/migrations/20261123000000_t2_transport_v1.rollback.sql",
@@ -3689,7 +3699,8 @@
         "ops/mailbox/KOORDINATSIYA-L0-CLOUD-20261028/01-kelishuv.md"
       ],
       "production_write_allowed": false,
-      "note": "Yangi /admin/transport. Ombor (C11, Codex) kodiga tegilmaydi; /admin/logistika sahifasi o'zgarmaydi. Migratsiya 20261123xxxxxx (koordinator ajratgan oraliq). Xarajat obyektga faqat mavjud t2_xarajat_kirit_v1 orqali. Prodga faqat L0."
+      "note": "Yangi /admin/transport. Ombor (C11, Codex) kodiga tegilmaydi; /admin/logistika sahifasi o'zgarmaydi. Migratsiya 20261123xxxxxx (koordinator ajratgan oraliq). Xarajat obyektga faqat mavjud t2_xarajat_kirit_v1 orqali. Prodga faqat L0. | Lock closed 2026-12-03 by owner decision (stale locks): branch claude/logistika-v1 has 0 commits ahead of main, last commit 2026-11-03.",
+      "base_sha": "7d2c96b9"
     },
     {
       "id": "UY-SOTUV-V1-20261103",
@@ -3698,7 +3709,7 @@
       "machine": "cloud",
       "branch": "claude/uy-sotuv-v1",
       "base_sha": "c7f437e02d76e9449402755f84a4247be512f13d",
-      "status": "in_progress",
+      "status": "superseded",
       "owns": [
         "supabase/migrations/20261124000000_t2_uy_sotuv_v1*.sql",
         "frontend/functions/_shared/sotuv-yuk.ts",
@@ -3714,7 +3725,7 @@
         "docs/governance/CONSTITUTION.md"
       ],
       "production_write_allowed": false,
-      "note": "Egasi 2026-11-03: «uy ham sotadi — 0 dan 100 gacha, sotuvchi ham oluvchi uchun». Umumiy fayllarga faqat qo'shimcha qatorlar: sb.ts/sb-yoz.ts (sotuv_* ro'yxati), write-command-policy, permission-policy (sotuv_ → sales.*), tenant-yozish (ID_JADVAL), effective-authorization/permission-labels (sales.*, rol sotuvchi), t2_kompaniya.test.cjs KUTILGAN. S2 (UI) umumiy fayllari: App.tsx (sotuv marshruti), lib/nav/navReestr.ts + navFiltr.test.ts (Uy sotish guruhi), route-permission.ts (sotuv → sales.read), umumiy/marshrutTekshir.ts, sayt-xaritasi/pageCatalog.ts + generated.ts. Migratsiya prodga — faqat L0."
+      "note": "Egasi 2026-11-03: «uy ham sotadi — 0 dan 100 gacha, sotuvchi ham oluvchi uchun». Umumiy fayllarga faqat qo'shimcha qatorlar: sb.ts/sb-yoz.ts (sotuv_* ro'yxati), write-command-policy, permission-policy (sotuv_ → sales.*), tenant-yozish (ID_JADVAL), effective-authorization/permission-labels (sales.*, rol sotuvchi), t2_kompaniya.test.cjs KUTILGAN. S2 (UI) umumiy fayllari: App.tsx (sotuv marshruti), lib/nav/navReestr.ts + navFiltr.test.ts (Uy sotish guruhi), route-permission.ts (sotuv → sales.read), umumiy/marshrutTekshir.ts, sayt-xaritasi/pageCatalog.ts + generated.ts. Migratsiya prodga — faqat L0. | Lock closed 2026-12-03 by owner decision (stale locks): branch claude/uy-sotuv-v1 has 0 commits ahead of main, last commit 2026-11-03."
     },
     {
       "id": "TENDER-V1-20261103",
@@ -3723,7 +3734,7 @@
       "machine": "cloud",
       "branch": "claude/tender-v1",
       "base_sha": "c7f437e0",
-      "status": "in_progress",
+      "status": "superseded",
       "owns": [
         "supabase/migrations/20261122000200_t2_tender_protsess_v1.sql",
         "supabase/migrations/20261122000200_t2_tender_protsess_v1.rollback.sql",
@@ -3754,7 +3765,7 @@
         "ops/mailbox/KOORDINATSIYA-L0-CLOUD-20261028/01-kelishuv.md"
       ],
       "production_write_allowed": false,
-      "note": "Egasi 2026-11-03: «tendr ... mukammal jarayon». P2/P3 (t2_birja_*, t2_buyurtma) ustiga additiv; migratsiya 20261122000200 prodga FAQAT L0 qo'llaydi. PR-T1 (claude/tender-v1): baza + shlyuz + api + lib; PR-T2 (claude/tender-v1-ui): UI. v1 RPC lar (elon/golib/yop/tafsilot) service_role dan yig'iladi (muhr va tasdiq aylanib o'tilmasin)."
+      "note": "Egasi 2026-11-03: «tendr ... mukammal jarayon». P2/P3 (t2_birja_*, t2_buyurtma) ustiga additiv; migratsiya 20261122000200 prodga FAQAT L0 qo'llaydi. PR-T1 (claude/tender-v1): baza + shlyuz + api + lib; PR-T2 (claude/tender-v1-ui): UI. v1 RPC lar (elon/golib/yop/tafsilot) service_role dan yig'iladi (muhr va tasdiq aylanib o'tilmasin). | Lock closed 2026-12-03 by owner decision (stale locks): branch claude/tender-v1 has 0 commits ahead of main, last commit 2026-11-03."
     },
     {
       "id": "JARVIS-NATIVE-CONTEXT-20261119",
@@ -4164,7 +4175,7 @@
       "machine": "Anvar",
       "branch": "antigravity/mcp-ai-v0.4.0",
       "base_sha": "13e90935",
-      "status": "ready_for_review",
+      "status": "merged",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -4187,7 +4198,7 @@
         "mcp/smeta-mcp-remote/src/siyosat.ts",
         "mcp/smeta-mcp-remote/test/kengaytma.test.ts"
       ],
-      "note": "Phase 1 AI pillar & MCP v0.4.0 upgrade on claude/release-20261202: full company + superadmin isolation + dry_run/tasdiq + live smoke."
+      "note": "Phase 1 AI pillar & MCP v0.4.0 upgrade on claude/release-20261202: full company + superadmin isolation + dry_run/tasdiq + live smoke. | Lock closed 2026-12-03 by owner decision (stale locks): PR #780 merged; branch antigravity/mcp-ai-v0.4.0 has 0 commits ahead of main, last commit 2026-12-03."
     },
     {
       "id": "ANTIGRAVITY-JARVIS-SUPERADMIN-COPILOT-20261203",
@@ -4196,7 +4207,7 @@
       "machine": "Anvar",
       "branch": "antigravity/jarvis-superadmin-copilot",
       "base_sha": "13e90935",
-      "status": "ready_for_review",
+      "status": "merged",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -4212,7 +4223,7 @@
         "frontend/src/umumiy/ui/AiChat.tsx",
         "frontend/src/i18n/lugat/qism/ai-mutaxassis-korinish.json"
       ],
-      "note": "Stage 2 Jarvis Global Copilot for verified superadmin when kompaniya_id is null; non-superadmin fails closed (422/403)."
+      "note": "Stage 2 Jarvis Global Copilot for verified superadmin when kompaniya_id is null; non-superadmin fails closed (422/403). | Lock closed 2026-12-03 by owner decision (stale locks): PR #781 merged; branch 0 commits ahead of main."
     },
     {
       "id": "JARVIS-MCP-DIRECT-20261121",
@@ -4221,7 +4232,7 @@
       "machine": "Anvar",
       "branch": "codex/jarvis-mcp-unified-tools",
       "base_sha": "4a0c0d4d",
-      "status": "ready_for_review",
+      "status": "merged",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -4244,7 +4255,7 @@
         "mcp/smeta-mcp-remote/test/jarvis.test.ts",
         "docs/mcp/JARVIS_ULANISH.md"
       ],
-      "note": "Owner requests existing MCP, all channels same core. Existing SDK/tools/auth only; no production config/secret writes. App MCP reads only, existing signed writers retained; remaining writes/M4 not declared complete."
+      "note": "Owner requests existing MCP, all channels same core. Existing SDK/tools/auth only; no production config/secret writes. App MCP reads only, existing signed writers retained; remaining writes/M4 not declared complete. | Lock closed 2026-12-03 by owner decision (stale locks): PR #740 merged; branch 0 commits ahead of main."
     },
     {
       "id": "JARVIS-MCP-R2-NORMATIVES-20261121",
@@ -4271,6 +4282,110 @@
       ],
       "production_write_allowed": false,
       "note": "Owner requests existing MCP connection, not another server. Same readNormativ and canonical bucket, publishedOnly, verified actor/company. Shared reader changes are types only; no normative text, migrations, config or production writes. L0 merges and releases; Combined submission in PR #740; binding shared by both routes."
+    },
+    {
+      "id": "JARVIS-TEZLIK-RPC-20261203",
+      "title": "Jarvis tezlik: sarf_tekshir/MCP/sahifa konteksti parallel, sarf_yoz va telemetriya waitUntil",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/jarvis-tezlik-rpc",
+      "base_sha": "4e2d841d",
+      "status": "merged",
+      "owns": [
+        "frontend/functions/_shared/jarvis/chat.ts",
+        "frontend/functions/_shared/jarvis/model.ts",
+        "frontend/functions/_shared/jarvis/model-preflight.ts",
+        "frontend/functions/_shared/jarvis/chat.tezlik.test.ts",
+        "frontend/functions/_shared/agent-hisob.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "overlaps stale locks whose branches are merged (JARVIS-DOMAIN-READ-REGISTRY-20261119, JARVIS-MCP-DIRECT-20261121, ANTIGRAVITY-JARVIS-SUPERADMIN-COPILOT-20261203, T2-AI-ISHCHILAR-001 ai.ts). Model chaqiruvi/prompt/stream o'zgarmaydi; ai.ts tegilmadi (hisob aiHisobli agent-hisob.ts da). | Merged to main 2026-12-03 (#793/#795/#807)."
+    },
+    {
+      "id": "JARVIS-MULOQOT-20261203",
+      "title": "Jarvis muloqot: jurnal waitUntil, tabiiy uslub/harorat, statik prompt prefiksi, shu akt/obyekt konteksti",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/jarvis-muloqot",
+      "base_sha": "jarvis-tezlik-rpc (#793)",
+      "status": "merged",
+      "owns": [
+        "frontend/functions/_shared/jarvis/chat.ts",
+        "frontend/functions/_shared/jarvis/muloqot.ts",
+        "frontend/functions/_shared/jarvis/chat.muloqot.test.ts",
+        "frontend/functions/_shared/jarvis/jarvis-eval.test.ts",
+        "frontend/functions/_shared/agent-kasb.ts",
+        "frontend/functions/_shared/agent-kasb.test.ts",
+        "frontend/functions/api/agent-ish.test.ts",
+        "frontend/src/lib/jarvis/entity-ctx.ts",
+        "frontend/src/lib/jarvis/intent.ts",
+        "frontend/src/lib/jarvis/intent.test.ts",
+        "frontend/src/api/t2-agent-ish.ts",
+        "frontend/src/umumiy/ui/AiChat.tsx"
+      ],
+      "depends_on": [
+        "JARVIS-TEZLIK-RPC-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "#793 ustiga stack. LLM chaqirilmaydi; streaming, asbob sikli, model registry, ai.ts tegilmadi. Qulf konfliktlari: chat.ts — #793 (stack, u merge bo'lgach yopiladi); t2-agent-ish.ts/AiChat.tsx — eskirgan qulflar (tarmoqlari merge bo'lgan). | Merged to main 2026-12-03 (#793/#795/#807)."
+    },
+    {
+      "id": "JARVIS-STREAM-20261203",
+      "title": "Jarvis oqim (streaming): model tokenlari gateway → chat → NDJSON → UI; birinchi ko‘rinadigan token ≤1.5 s",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/jarvis-stream",
+      "base_sha": "jarvis-muloqot (#795)",
+      "status": "merged",
+      "owns": [
+        "frontend/functions/_shared/ai-oqim.ts",
+        "frontend/functions/_shared/ai-oqim.test.ts",
+        "frontend/functions/_shared/ai.ts",
+        "frontend/functions/_shared/jarvis/chat.ts",
+        "frontend/functions/api/agent-ish.ts",
+        "frontend/functions/api/agent-ish.oqim.test.ts",
+        "frontend/src/api/t2-agent-ish.ts",
+        "frontend/src/api/jarvis-oqim.olchov.test.ts",
+        "frontend/src/umumiy/ui/AiChat.tsx",
+        "frontend/src/umumiy/ui/AiChat.oqim.test.tsx",
+        "frontend/src/i18n/lugat/qism/jarvis-oqim.json"
+      ],
+      "depends_on": [
+        "JARVIS-MULOQOT-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan. | Merged to main 2026-12-03 (#793/#795/#807)."
+    },
+    {
+      "id": "JONLI-DB-TEST-QORIQCHI-20261203",
+      "title": "MCP live-DB tests run only with QURAI_LIVE_DB=1",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/jonli-db-test-qoriqchi",
+      "base_sha": "c3f5fb25",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "mcp/smeta-mcp/test/smoke-baza.test.ts",
+        "mcp/smeta-mcp/vitest.config.mjs",
+        "mcp/smeta-mcp/package.json"
+      ],
+      "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
     },
     {
       "id": "QATOR-HOLAT-OBYEKT-20261203",
