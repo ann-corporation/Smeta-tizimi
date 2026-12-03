@@ -878,6 +878,31 @@ describe('agent-ish shlyuzi', () => {
       expect((await post({ amal: 'kasb_savol', savol: 'Salom' })).status).toBe(422);
       expect((await post({ amal: 'kasb_savol', kompaniya_id: 9, savol: 'Omborda nima bor?' })).status).toBe(403);
     });
+    it('superadmin kompaniyasiz global kasb_savol rejimida tizim ko‘rsatkichlari bilan javob beradi, oddiy rol rad etiladi', async () => {
+      let sentBody = '';
+      const f = vi.fn(async (u: string, init?: RequestInit) => {
+        const s = sarfRpc(u); if (s) return s;
+        const url = String(u);
+        if (url.includes('t2_agent_muhit_v1')) return rpcJavob({ ok: true, scope: 'global', qoidalar: [{ doira: 'yadro', kod: 'k', matn: 'rule' }], xotira: [], manbalar: [], model: 'google/gemini-2.5-flash-lite' });
+        if (url.includes('t2_men_v1')) return rpcJavob({ ok: true, platform_role: 'superadmin', foydalanuvchi: { id: 7, ism: 'Anvar', login: 'anvar' }, context_kompaniyalar: [{ kompaniya_id: 1, nom: 'A' }] });
+        if (url.includes('t2_agent_markaz_v1')) return rpcJavob({ ok: true, kompaniyalar: 12, kutilmoqda: 3 });
+        if (url.includes('t2_agent_taklif_royxat_v1')) return rpcJavob({ ok: true, natija: [{ id: 101, sarlavha: 'Yangi qoida' }] });
+        if (url.includes('t2_agent_bilim_v1') || url.includes('t2_agent_uslub_v1') || url.includes('t2_agent_shaxsiy_v1')) return rpcJavob({ ok: true, natija: [] });
+        if (url.includes('openrouter.ai')) {
+          sentBody = String(init?.body ?? '{}');
+          return rpcJavob({ choices: [{ message: { content: JSON.stringify({ javob: 'Platformada 12 ta kompaniya va 3 ta kutilayotgan taklif bor.', harakatlar: [] }) } }], usage: { prompt_tokens: 10, completion_tokens: 8 } });
+        }
+        return new Response('{}', { status: 500 });
+      });
+      vi.stubGlobal('fetch', f);
+      const r = await postSa({ amal: 'kasb_savol', savol: 'Platforma holati qanday?' }, env({ OPENROUTER_API_KEY: 'k', GROQ_API_KEY: undefined }));
+      expect(r.status).toBe(200);
+      const j = await r.json() as { ok: boolean; kasb: { profil: string; rol: string }; javob: string };
+      expect(j).toMatchObject({ ok: true, kasb: { rol: 'superadmin', profil: 'platform_orchestrator' }, javob: 'Platformada 12 ta kompaniya va 3 ta kutilayotgan taklif bor.' });
+      expect(sentBody).toContain('platforma_global');
+      expect(sentBody).toContain('12');
+      expect(f.mock.calls.some(([u]) => String(u).includes('t2_agent_fakt_v1') || String(u).includes('t2_agent_jurnal_yoz_v1') || String(u).includes('t2_agent_harakat_taklif_v1'))).toBe(false);
+    });
   });
 
   it('noma‘lum amal rad', async () => {

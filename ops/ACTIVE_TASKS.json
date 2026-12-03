@@ -4114,6 +4114,31 @@
         "frontend/functions/api/agent-ish.ts"
       ],
       "note": "PR-5 read portion, existing hujjat-buyruq endpoint only. L0 notified of missing signed/stable-idempotency write preview contract, endpoint owner untouched. | Released via claude/release-20261202 (2026-12-02)."
+    },
+    {
+      "id": "ANTIGRAVITY-JARVIS-SUPERADMIN-COPILOT-20261203",
+      "title": "Jarvis Stage 2: Superadmin global chat (kompaniya_id = null) + A3 UI/RPC support",
+      "owner": "antigravity",
+      "machine": "Anvar",
+      "branch": "antigravity/jarvis-superadmin-copilot",
+      "base_sha": "13e90935",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/functions/_shared/agent-kontekst-kesh.ts",
+        "frontend/functions/_shared/jarvis/learning.ts",
+        "frontend/functions/_shared/jarvis/model.ts",
+        "frontend/functions/_shared/jarvis/navigation.ts",
+        "frontend/functions/_shared/jarvis/chat.ts",
+        "frontend/src/umumiy/ui/AiChat.tsx",
+        "frontend/src/i18n/lugat/qism/ai-mutaxassis-korinish.json"
+      ],
+      "note": "Stage 2 Jarvis Global Copilot for verified superadmin when kompaniya_id is null; non-superadmin fails closed (422/403)."
     }
   ]
 }

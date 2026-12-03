@@ -10,11 +10,11 @@ type WorkersBinding = { run(model: string, input: {
 }): Promise<WorkersAnswer> };
 export type JarvisModelEnv = AiEnv & AgentRpcEnv & CfHisobEnv & { AI?: WorkersBinding; AI_MODEL?: string };
 
-export async function callJarvisModel(env: JarvisModelEnv, actor: number, company: number, profile: string, request: AiRequest, preflight?: AbortSignal) {
+export async function callJarvisModel(env: JarvisModelEnv, actor: number, company: number | null, profile: string, request: AiRequest, preflight?: AbortSignal) {
   const external = [env.OPENROUTER_API_KEY, env.GEMINI_API_KEY, env.GROQ_API_KEY, env.OPENAI_API_KEY, env.ANTHROPIC_API_KEY]
     .some(key => !!key?.trim());
   const binding = env.AI;
-  if (external || !binding) return aiHisobli(env, actor, company, profile, 'kasb_savol', request, preflight);
+  if (external || !binding || company == null) return aiHisobli(env, actor, company, profile, 'kasb_savol', request, preflight);
 
   const model = env.AI_MODEL?.trim() || '@cf/meta/llama-3.1-8b-instruct-fast';
   try {
