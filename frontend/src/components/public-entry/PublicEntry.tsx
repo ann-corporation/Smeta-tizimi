@@ -28,7 +28,7 @@ export const OWNER_PHONE = '+998505012566';
 const PHONE_LABEL = '+998 50 501 25 66';
 /** Product name is a brand, not translatable copy. */
 export const BRAND = 'QURAI', BRAND_WORD = 'QUR', BRAND_NUMBER = 'AI';
-type Props = { children: ReactNode; onChooseAuth: (mode: 'login' | 'signup') => void; screenshots?: readonly ProductScreenshot[]; supportPort?: PublicSupportPort; /** Allaqachon tizimda: «Tizimga kirish» o'rniga ilovaga o'tish tugmasi. */ kirgan?: boolean; onOpenApp?: () => void };
+type Props = { children: ReactNode; onChooseAuth: (mode: 'login' | 'signup') => void; screenshots?: readonly ProductScreenshot[]; supportPort?: PublicSupportPort; /** Allaqachon tizimda: «Tizimga kirish» o'rniga ilovaga o'tish tugmasi. */ kirgan?: boolean; /** Sessiya javobi hali kelmagan: kirish tugmalari o'rniga neytral skelet (noto'g'ri «Tizimga kirish» chaqnamasin). */ sessiyaKutilmoqda?: boolean; onOpenApp?: () => void };
 type Local = (s: EntryCopy) => string;
 
 const copy = {
@@ -76,7 +76,7 @@ function SectionHead({ eyebrow, title, note, id }: { eyebrow: string; title: str
   </Reveal>;
 }
 
-export function PublicEntry({ children, onChooseAuth, screenshots = [], supportPort, kirgan = false, onOpenApp }: Props) {
+export function PublicEntry({ children, onChooseAuth, screenshots = [], supportPort, kirgan = false, sessiyaKutilmoqda = false, onOpenApp }: Props) {
   const { til, t } = useTil();
   const c = copy[til === 'ru' ? 'ru' : til === 'en' ? 'en' : 'uz'];
   const [help, setHelp] = useState(false);
@@ -112,11 +112,12 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
     window.addEventListener('resize', on, { passive: true });
     return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
   }, []);
-  const startButton = (extra = '') => <Magnetic><button type="button" className={`entry-primary ${extra}`} onClick={() => choose('signup')}>{text(kirgan ? c.openApp : c.start)}<ArrowRight size={18} aria-hidden="true" /></button></Magnetic>;
+  const kutilmoqda = sessiyaKutilmoqda && !kirgan;
+  const startButton = (extra = '') => kutilmoqda ? <span className={`entry-cta-skel ${extra}`} role="status" aria-busy="true" aria-label={t('Yuklanmoqda...')} data-testid="entry-cta-skel" /> : <Magnetic><button type="button" className={`entry-primary ${extra}`} onClick={() => choose('signup')}>{text(kirgan ? c.openApp : c.start)}<ArrowRight size={18} aria-hidden="true" /></button></Magnetic>;
 
   return <MotionConfig reducedMotion="user"><div className="public-entry" data-acc-visible={accVisible ? 'true' : undefined}>
     <a className="entry-skip" href="#entry-account">{text(c.skip)}</a>
-    <EntryHeader c={c} text={text} local={local} onLogin={() => choose('login')} kirgan={kirgan} start={startButton('entry-primary--sm')} />
+    <EntryHeader c={c} text={text} local={local} onLogin={() => choose('login')} kirgan={kirgan || kutilmoqda} start={startButton('entry-primary--sm')} />
     <main>
       <Hero local={local}>
         <p className="entry-eyebrow"><i className="entry-rhomb" aria-hidden="true" />{local(scopeCopy.eyebrow)}</p>
@@ -124,7 +125,7 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
         <p className="entry-description">{local(ic.lead)}</p>
         <div className="entry-actions">
           {startButton()}
-          {!kirgan && <button type="button" className="entry-small-button entry-hero-login" onClick={() => choose('login')}>{text(c.login)}</button>}
+          {!kirgan && !kutilmoqda && <button type="button" className="entry-small-button entry-hero-login" onClick={() => choose('login')}>{text(c.login)}</button>}
           <a className="entry-secondary" href="#entry-chain">{text(c.tour)}<ChevronDown size={17} aria-hidden="true" /></a>
           <a className="entry-secondary" href="#entry-download">{t('Yuklab olish')}</a>
         </div>
