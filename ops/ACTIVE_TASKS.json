@@ -4430,6 +4430,7 @@
         "supabase/migrations/20270204000400_baza_tozalash_v1.rollback.sql",
         "supabase/migrations/20270204000400_baza_tozalash_v1.acceptance.sql",
         "supabase/tests/baza-tozalash-pglite.mjs",
+        "supabase/tests/baza-tozalash-onboarding-pglite.mjs",
         ".github/workflows/baza-tozalash-sql.yml",
         ".github/workflows/arxiv-tungi.yml",
         "frontend/functions/api/arxiv-tick.ts",

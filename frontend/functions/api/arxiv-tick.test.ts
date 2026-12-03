@@ -139,6 +139,21 @@ describe('baza tozalash: navbat ochligi va qayta sovutish', () => {
   });
 
 
+  it('onboarding jurnali: partiya 8 qator, ochir_v1 xulosalash javobi (ochirildi 0, xulosalandi N) xato emas, qator soni mos', async () => {
+    const put = new Map<string, Uint8Array>();
+    const idlar = Array.from({ length: 3 }, (_, i) => `0000000${i}-0000-0000-0000-000000000000`);
+    const { c, d } = mk({ rpc: (nom, a) => {
+      if (nom === 't2_arxiv_batch_v1') return a.p_jadval === 't2_onboarding_command_log' ? idlar.map((k) => ({ k, t: '2026-11-01T00:00:00Z', r: { operation_id: k, natija: { ok: true, obyekt_id: 5 } } })) : [];
+      if (nom === 't2_arxiv_ochir_v1') return { ok: true, ochirildi: 0, xulosalandi: 3, rejim: 'xulosa' };
+      return undefined;
+    } });
+    d.r2 = { async put(k, b) { put.set(k, b); }, async get(k) { return put.get(k) ?? null; }, async boshHajm(k) { return put.get(k)?.length ?? null; } };
+    const r = await arxivTickIsh(d, {}, tun, { pauzaMs: 0 });
+    expect(r.ishlar[0]).toMatchObject({ jadval: 't2_onboarding_command_log', partiya: 1, qator: 3, xato: null });
+    expect(c.find((x) => x.nom === 't2_arxiv_batch_v1')?.a.p_limit).toBe(8);
+    expect(c.find((x) => x.nom === 't2_arxiv_ochir_v1')?.a.p_idlar).toEqual(idlar);
+  });
+
   const gz = gzipSync(new TextEncoder().encode('[1,2]'));
   const shaOk = async () => sha256Hex(new TextEncoder().encode('[1,2]'));
   it('qayta sovutish: R2 HEAD hajmi, gunzip+sha256 mos bo\'lsagina DB sovut chaqiriladi', async () => {

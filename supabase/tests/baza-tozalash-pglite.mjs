@@ -26,6 +26,8 @@ try {
     create table public.t2_addrepl_command (operation_id uuid primary key, created_at timestamptz not null default now());
     create table public.t2_f2_import_draft_qator (id bigint generated always as identity primary key, yaratildi timestamptz not null default now(), holat text);
     create table public.t2_signal (id bigint generated always as identity primary key, state text, updated_at timestamptz default now(), resolved_at timestamptz);
+    create table public.t2_arxiv_siyosat (jadval text primary key, rejim text, saqlash_kun int, kalit text, kalit_tur text, vaqt text, shart_ustun text, shart_emas text);
+    create table public.t2_arxiv_bolak (id bigint generated always as identity primary key, jadval text, r2_key text, qator_soni int, ochirildi timestamptz);
     create table public.t2_qator_muhr (id bigint generated always as identity primary key, qator_id bigint, bosqich int default 0, yopildi timestamptz, sovuq_id bigint);
   `);
   // HAQIQIY sovutish migratsiyasi (snapshot.sovuq_* funksiyalari) - fork emas
