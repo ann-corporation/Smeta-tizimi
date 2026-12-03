@@ -321,6 +321,24 @@ describe('f2_qoralama_tahrir pereraschet minus (mock)', () => {
   });
 });
 
+describe('f2_qoralama_tahrir mumkin_bolim_id (mock)', () => {
+  it('t2_qator_holat bir marta so’raladi; qoralamada bori o’tkaziladi', async () => {
+    const { mu, h } = mockMuhit((sql, p) => umumiy(sql, p)
+      ?? (sql.includes('from public.t2_akt where id') ? [{ id: 2130, obyekt_id: 151, kompaniya_id: 1, tur: 'f2', holat: 'qoralama', lifecycle_status: 'draft', versiya: 9, raqam: '40', oy: '2026-11-01' }]
+        : sql.includes('from public.t2_akt_qator where akt_id') ? [{ qator_id: 21, hajm: 1, certified_quantity: 1, certified_unit_price: 5, certified_amount: 5, provenance_status: 'source_certified', certified_source_hash: null, raw_snapshot: {}, izoh: null }]
+          : sql.includes('select id from pastki') ? [{ id: 20 }, { id: 21 }, { id: 22 }]
+            : sql.includes('abs(h.f2_mumkin_hajm) > 0.000001') ? [
+              { qator_id: 21, ota_id: 20, tur: 'rs', kod: null, nom: 'bor', birlik: 'т', kat: 'МАТ', mumkin: 1, smeta_narx: 5 },
+              { qator_id: 22, ota_id: 20, tur: 'rs', kod: null, nom: 'yangi', birlik: 'т', kat: 'МАТ', mumkin: 2, smeta_narx: 5 }]
+              : sql.includes('select public.t2_akt_summa_paket_v1') ? [{ j: { ok: true, paket: { ustamasiz: 0, ustamali: 0, qqs_bilan: 0 } } }]
+                : sql.includes('"t2_f2_qoralama_yangila_v1"(') ? [{ x: { ok: true, versiya: 10 } }] : []));
+    const j = await toolChaqir(f2QoralamaTahrir, mu, { akt_id: 2130, mumkin_bolim_id: 20 });
+    expect(j.isError, j.content[0].text).toBeFalsy();
+    expect(JSON.parse(j.content[0].text).natija).toMatchObject({ qoshildi: 1, otkazildi_qoralamada_bor: 1 });
+    expect(h.sorovlar.filter((x) => x.sql.includes('abs(h.f2_mumkin_hajm) > 0.000001'))).toHaveLength(1);
+  });
+});
+
 describe('f2_yarat (mock)', () => {
   it('certified qatorlar, bl narxsiz, t2_akt_yarat_v2', async () => {
     const { mu, h } = mockMuhit((sql, p) => umumiy(sql, p)
