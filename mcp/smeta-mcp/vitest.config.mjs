@@ -12,7 +12,11 @@ const stubPlagin = {
   },
 };
 
+// Jonli bazaga ulanadigan testlar (smoke-baza, *.live.test.ts) faqat QURAI_LIVE_DB=1 bo'lsa ishga tushadi.
+export const JONLI_TESTLAR = ['test/smoke-baza.test.ts', 'test/**/*.live.test.ts'];
+const jonli = process.env.QURAI_LIVE_DB === '1';
+
 export default defineConfig({
   plugins: [stubPlagin],
-  test: { include: ['test/**/*.test.ts'], environment: 'node', server: { deps: { inline: [/frontend[\\/]src/] } } },
+  test: { include: ['test/**/*.test.ts'], exclude: jonli ? ['**/node_modules/**'] : ['**/node_modules/**', ...JONLI_TESTLAR], environment: 'node', server: { deps: { inline: [/frontend[\\/]src/] } } },
 });
