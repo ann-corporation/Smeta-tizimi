@@ -121,6 +121,10 @@ const AMALLAR = {
   /* Egasi 2026-11-05: shartnoma / DS asl fayli (kanonik R2, /api/hujjat-yukla) ↔ shartnoma bog'i. RPC a'zolik + document.write ni o'zi tekshiradi; idempotent. */
   shartnoma_hujjat_bogla_v1: { rpc: 't2_shartnoma_hujjat_bogla_v1' },
   shartnoma_hujjat_ajrat_v1: { rpc: 't2_shartnoma_hujjat_ajrat_v1' },
+  /* NARX-DINAMIKA-F3 (20270201000300): narx indekslari (qo'lda/CSV) va shartnomaning narx-o'zgarish sharti. RPC a'zolik + capability ni o'zi tekshiradi; idempotent. */
+  narx_indeks_yoz_v1: { rpc: 't2_narx_indeks_yoz_v1' },
+  narx_indeks_bekor_v1: { rpc: 't2_narx_indeks_bekor_v1' },
+  shartnoma_narx_shart_saqla_v1: { rpc: 't2_shartnoma_narx_shart_saqla_v1' },
   /* Egasi 2026-11-03: UY SOTISH (20261124000000) — inventar, narx, bitim, bron, grafik, to'lov. Yuk: _shared/sotuv-yuk.ts (oq ro'yxat);
      RPC a'zolik + sales.* ni o'zi tekshiradi; idempotent (operation_id). */
   sotuv_loyiha_saqla_v1: { rpc: 't2_sotuv_loyiha_saqla_v1' },
@@ -1316,6 +1320,49 @@ export const onRequestPost: PagesFunction<{
         return Response.json({ ok: false, error: 'Shartnoma hujjati: bog\' va operatsiya talab qilinadi.' }, { status: 400 });
       }
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_id: Number(so.id), p_operation_id: so.operation_id };
+    } else if (amal === 'narx_indeks_yoz_v1') {
+      /* Narx indekslari: 1–500 qator (qo'lda yoki CSV); maydonlar oq ro'yxatdan, qiymatlar RPC da qat'iy tekshiriladi (atomar). */
+      const qs = so.qatorlar;
+      const kalitlar = ['kat', 'hudud', 'davr', 'davr_tur', 'baza_davr', 'koef', 'manba_tur', 'manba_matn', 'hujjat_ref'];
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !Array.isArray(qs) || qs.length === 0 || qs.length > 500) {
+        return Response.json({ ok: false, error: 'Narx indekslari: 1–500 qator va operatsiya talab qilinadi.' }, { status: 400 });
+      }
+      const qatorlar: Record<string, unknown>[] = [];
+      for (const x of qs) {
+        if (!x || typeof x !== 'object' || Array.isArray(x)) return Response.json({ ok: false, error: 'Narx indekslari: qator obyekt bo‘lishi kerak.' }, { status: 400 });
+        const r: Record<string, unknown> = {};
+        for (const k of kalitlar) {
+          const v = (x as Record<string, unknown>)[k];
+          if (v === undefined || v === null) continue;
+          if (typeof v !== 'string' && typeof v !== 'number') return Response.json({ ok: false, error: 'Narx indekslari: maydon matn yoki son bo‘lishi kerak.' }, { status: 400 });
+          r[k] = typeof v === 'string' ? v.slice(0, 400) : v;
+        }
+        qatorlar.push(r);
+      }
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_operation_id: so.operation_id, p_qatorlar: qatorlar };
+    } else if (amal === 'narx_indeks_bekor_v1') {
+      const kv = Number(so.kutilgan_versiya);
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !Number.isSafeInteger(Number(so.id)) || Number(so.id) <= 0
+          || !Number.isSafeInteger(kv) || kv <= 0) {
+        return Response.json({ ok: false, error: 'Narx indeksi: yozuv, versiya va operatsiya talab qilinadi.' }, { status: 400 });
+      }
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_id: Number(so.id), p_kutilgan_versiya: kv, p_operation_id: so.operation_id };
+    } else if (amal === 'shartnoma_narx_shart_saqla_v1') {
+      /* Shartnoma narx-o'zgarish sharti: rejim oq ro'yxatdan; qolgan qiymatlar RPC da tekshiriladi; optimistik versiya (0 = hali saqlanmagan). */
+      const kv = Number(so.kutilgan_versiya ?? 0);
+      const m = so.malumot && typeof so.malumot === 'object' && !Array.isArray(so.malumot) ? so.malumot as Record<string, unknown> : null;
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !Number.isSafeInteger(Number(so.shartnoma_id)) || Number(so.shartnoma_id) <= 0
+          || !Number.isSafeInteger(kv) || kv < 0 || !m || !['qatiy', 'indeksli', 'haqiqiy_xarajat', 'nomalum'].includes(String(m.rejim))) {
+        return Response.json({ ok: false, error: 'Narx sharti: shartnoma, rejim (qatiy | indeksli | haqiqiy_xarajat | nomalum), versiya va operatsiya talab qilinadi.' }, { status: 400 });
+      }
+      const toza: Record<string, unknown> = { rejim: String(m.rejim) };
+      for (const k of ['baza_sana', 'chegara_foiz', 'izoh', 'hujjat_ref']) {
+        const v = m[k];
+        if (v == null || v === '') continue;
+        if (typeof v !== 'string' && typeof v !== 'number') return Response.json({ ok: false, error: 'Narx sharti: maydon matn yoki son bo‘lishi kerak.' }, { status: 400 });
+        toza[k] = typeof v === 'string' ? v.slice(0, 1100) : v;
+      }
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_shartnoma_id: Number(so.shartnoma_id), p_malumot: toza, p_kutilgan_versiya: kv, p_operation_id: so.operation_id };
     } else if (amal === 'qarzdorlik_import_v1') {
       /* Qarzdorlik Excel importi: ≤300 shartnoma, jami ≤5000 asos qatori; maydonlar oq ro'yxatdan. */
       const shs = so.shartnomalar;

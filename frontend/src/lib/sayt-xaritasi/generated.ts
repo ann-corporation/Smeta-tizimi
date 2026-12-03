@@ -18,6 +18,7 @@ export const GENERATED_SITE_MAP = {
     "/admin/nakrutka",
     "/admin/narxlar",
     "/admin/narx-manbalari",
+    "/admin/narx-indekslari",
     "/admin/oferta",
     "/admin/fakt",
     "/admin/naryad",
@@ -133,6 +134,7 @@ export const GENERATED_SITE_MAP = {
     "buxgalteriya",
     "nakrutka",
     "narx-manbalari",
+    "narx-indekslari",
     "narx-dalil",
     "narx-tekshiruv",
     "naryad",
@@ -531,6 +533,18 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "shartnoma_hujjat_ajrat_v1",
       "rpc": "t2_shartnoma_hujjat_ajrat_v1"
+    },
+    {
+      "amal": "narx_indeks_yoz_v1",
+      "rpc": "t2_narx_indeks_yoz_v1"
+    },
+    {
+      "amal": "narx_indeks_bekor_v1",
+      "rpc": "t2_narx_indeks_bekor_v1"
+    },
+    {
+      "amal": "shartnoma_narx_shart_saqla_v1",
+      "rpc": "t2_shartnoma_narx_shart_saqla_v1"
     },
     {
       "amal": "sotuv_loyiha_saqla_v1",

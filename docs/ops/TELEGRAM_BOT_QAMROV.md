@@ -78,6 +78,7 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/nakrutka | ❌ | ❌ | — | — | ❌ → ❌ | ustama foizlari kartasi, o'qish (PR 4) |
 | /admin/narxlar | ❌ | ❌ | — | ❌ | ❌ → ❌ | narx signali bildirishnomasi (PR 5) |
 | /admin/narx-manbalari | ❌ | ❌ | — | — | ❌ → ❌ | PR 5 |
+| /admin/narx-indekslari | ❌ | ❌ | — | — | ❌ → ❌ | — |
 | /admin/oferta | ❌ | ❌ | ❌ | ❌ | ❌ → ❌ | tender oferta holati (PR 6) |
 | /admin/fakt | ✅ | ✅ | — | — | qisman → ✅ | kiritish (PR 1) + fakt jurnali: oy/sahifa/tafsilot (PR 2) |
 | /admin/naryad | ❌ | ❌ | ❌ | ❌ | ❌ → ❌ | brigada topshirig'i: prorab uchun ro'yxat + «bajarildi» (PR 3) |
@@ -148,9 +149,9 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 
 | | ✅ | qisman | ❌ |
 |---|---|---|---|
-| PR 1 gacha | 1 | 14 | 66 |
+| PR 1 gacha | 1 | 14 | 67 |
 | PR 1 dan keyin | 1 | 18 | 62 |
-| PR 2 dan keyin | 3 | 18 | 60 |
+| PR 2 dan keyin | 3 | 18 | 61 |
 
 PR 2: `/admin/fakt` va `/admin/topshiriqlar` qisman→✅; `/admin/murojaatlar` va `/admin/tokenlar` ❌→qisman (murojaat javobi/to'ldirish — Mini App havolasi).
 

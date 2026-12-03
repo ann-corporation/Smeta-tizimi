@@ -1,8 +1,4 @@
 {
-  "Disk": {
-    "ru": "Диск",
-    "en": "Disk"
-  },
  "AI ishchilar": {
   "ru": "AI-агенты",
   "en": "AI agents"
@@ -50,6 +46,10 @@
  "Direktor pulti": {
   "ru": "Директорский пульт",
   "en": "Director console"
+ },
+ "Disk": {
+  "ru": "Диск",
+  "en": "Disk"
  },
  "F2": {
   "ru": "Ф-2",
@@ -114,14 +114,6 @@
  "Hujjatlar dizayni": {
   "ru": "Оформление документов",
   "en": "Document design"
- },
- "Hujjatlarim": {
-  "ru": "Мои документы",
-  "en": "My documents"
- },
- "Hujjatlarim (disk)": {
-  "ru": "Мои документы (диск)",
-  "en": "My documents (drive)"
  },
  "Integratsiyalar va audit": {
   "ru": "Интеграции и аудит",
@@ -230,6 +222,10 @@
  "Narx dalili (Обоснование цен)": {
   "ru": "Обоснование цен",
   "en": "Price justification"
+ },
+ "Narx indekslari (oʻzgarish koeffitsientlari)": {
+  "ru": "Индексы цен (коэффициенты изменения)",
+  "en": "Price indices (change coefficients)"
  },
  "Narx manbalari (katalog, faktura, КП)": {
   "ru": "Источники цен (каталог, счета-фактуры, КП)",

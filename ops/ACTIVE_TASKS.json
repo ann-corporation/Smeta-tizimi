@@ -4317,6 +4317,38 @@
       ],
       "production_write_allowed": false,
       "note": "Migration FILE only; applying is owner decision (DB 491/500 MB, F0 storage plan first)."
+    },
+    {
+      "id": "NARX-DINAMIKA-F3-20261203",
+      "title": "Narx dinamikasi F3: t2_narx_indeks + _t2_narx_indeks_koef_v1 (haqiqiy) + t2_shartnoma_narx_shart, UI/MCP (faqat migratsiya fayli)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/narx-dinamika-f3",
+      "base_sha": "a4cb43bc",
+      "status": "ready_for_review",
+      "depends_on": [
+        "NARX-DINAMIKA-F1-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md",
+        "docs/architecture/NARX_DINAMIKASI.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270201000300_t2_narx_indeks_shart_v1*.sql",
+        "supabase/tests/narx-indeks-pglite.mjs",
+        "frontend/src/admin/sahifalar/NarxIndekslari*.tsx",
+        "frontend/src/components/shartnoma-liniya/ShartnomaNarxShart*.tsx",
+        "frontend/src/api/t2-narx-indeks.ts",
+        "frontend/src/lib/narx-indeks/",
+        "frontend/src/i18n/lugat/qism/narx-indeks.json",
+        "mcp/smeta-mcp/src/tools/shartnoma-moliya.ts (faqat narx_shart amali va shartnoma_royxat narx_shart maydoni)",
+        "mcp/smeta-mcp/test/narx-shart.test.ts",
+        "frontend/functions/api/sb.ts (faqat narx_indeks_royxat_v1, shartnoma_narx_shart_royxat_v1)",
+        "frontend/functions/api/sb-yoz.ts (faqat narx_indeks_yoz_v1, narx_indeks_bekor_v1, shartnoma_narx_shart_saqla_v1)"
+      ],
+      "production_write_allowed": false,
+      "note": "Migration FILE only; applying is owner decision (DB 491/500 MB). Prod DB was NOT queried. Stacked on F1 (PR #806). Rasmiy O'zbek indeksi mavjudligi NOMA'LUM — kompaniya kiritadi, manba bilan belgilanadi."
     }
   ]
 }

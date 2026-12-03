@@ -1,0 +1,278 @@
+{
+  "Rasmiy (hujjat bilan)": {
+    "ru": "Официальный (с документом)",
+    "en": "Official (with document)"
+  },
+  "Ichki (kompaniya hisobi)": {
+    "ru": "Внутренний (расчёт компании)",
+    "en": "Internal (company calculation)"
+  },
+  "Boshqa manba": {
+    "ru": "Другой источник",
+    "en": "Other source"
+  },
+  "chorak": {
+    "ru": "квартал",
+    "en": "quarter"
+  },
+  "Resurs kategoriyasi kerak (masalan МАТ).": {
+    "ru": "Нужна категория ресурса (например МАТ).",
+    "en": "Resource category is required (e.g. МАТ)."
+  },
+  "Davr notoʻgʻri (YYYY-MM, YYYY-MM-DD, DD.MM.YYYY yoki YYYY-Q1).": {
+    "ru": "Неверный период (YYYY-MM, YYYY-MM-DD, DD.MM.YYYY или YYYY-Q1).",
+    "en": "Invalid period (YYYY-MM, YYYY-MM-DD, DD.MM.YYYY or YYYY-Q1)."
+  },
+  "Baza davr notoʻgʻri.": {
+    "ru": "Неверный базовый период.",
+    "en": "Invalid base period."
+  },
+  "Koeffitsient 0 dan katta va 100 dan oshmagan nisbat boʻlishi kerak (100 bazali emas).": {
+    "ru": "Коэффициент должен быть отношением больше 0 и не более 100 (не с базой 100).",
+    "en": "The coefficient must be a ratio above 0 and at most 100 (not base-100)."
+  },
+  "Manba matni majburiy (3–300 belgi).": {
+    "ru": "Текст источника обязателен (3–300 символов).",
+    "en": "Source text is required (3–300 characters)."
+  },
+  "Rasmiy indeks uchun hujjat havolasi majburiy.": {
+    "ru": "Для официального индекса обязательна ссылка на документ.",
+    "en": "An official index requires a document reference."
+  },
+  "Indeks saqlandi": {
+    "ru": "Индекс сохранён",
+    "en": "Index saved"
+  },
+  "{n} ta indeks qatori saqlandi": {
+    "ru": "Сохранено строк индекса: {n}",
+    "en": "{n} index rows saved"
+  },
+  "Indeksni bekor qilish": {
+    "ru": "Отменить индекс",
+    "en": "Cancel index"
+  },
+  "{kat} · {davr} indeksi bekor qilinsinmi? Shu davrga tayanuvchi taxminiy narx yoʻqoladi.": {
+    "ru": "Отменить индекс {kat} · {davr}? Ориентировочная цена на основе этого периода пропадёт.",
+    "en": "Cancel the {kat} · {davr} index? Estimated prices based on this period will disappear."
+  },
+  "Bekor qilish": {
+    "ru": "Отменить",
+    "en": "Cancel"
+  },
+  "Narx indekslari": {
+    "ru": "Индексы цен",
+    "en": "Price indices"
+  },
+  "Resurs narxlarining oʻzgarish koeffitsientlari (kompaniya kiritadi). Rasmiy indeks mavjudligi tasdiqlanmagan — har bir qator manbasi bilan belgilanadi; indeks yoʻq davr uchun taxminiy narx berilmaydi.": {
+    "ru": "Коэффициенты изменения цен ресурсов (вводит компания). Наличие официального индекса не подтверждено — каждая строка помечается источником; для периода без индекса ориентировочная цена не выдаётся.",
+    "en": "Resource price change coefficients (entered by the company). An official index is not confirmed to exist, so every row is labelled by source; no estimated price is produced for a period without an index."
+  },
+  "Indeks qoʻshish": {
+    "ru": "Добавить индекс",
+    "en": "Add index"
+  },
+  "Kategoriya": {
+    "ru": "Категория",
+    "en": "Category"
+  },
+  "Hudud (boʻsh = umumiy)": {
+    "ru": "Регион (пусто = общий)",
+    "en": "Region (empty = general)"
+  },
+  "Davr": {
+    "ru": "Период",
+    "en": "Period"
+  },
+  "Baza davr": {
+    "ru": "Базовый период",
+    "en": "Base period"
+  },
+  "Koeffitsient": {
+    "ru": "Коэффициент",
+    "en": "Coefficient"
+  },
+  "Manba turi": {
+    "ru": "Тип источника",
+    "en": "Source type"
+  },
+  "Manba (kim/qaysi nashr)": {
+    "ru": "Источник (кто/какое издание)",
+    "en": "Source (who/which edition)"
+  },
+  "Hujjat havolasi": {
+    "ru": "Ссылка на документ",
+    "en": "Document reference"
+  },
+  "Qoʻshish": {
+    "ru": "Добавить",
+    "en": "Add"
+  },
+  "Koeffitsient — davr darajasining baza davr darajasiga nisbati (1,085 = +8,5%; 100 bazali emas).": {
+    "ru": "Коэффициент — отношение уровня периода к уровню базового периода (1,085 = +8,5%; не с базой 100).",
+    "en": "Coefficient — ratio of the period level to the base period level (1.085 = +8.5%; not base-100)."
+  },
+  "CSV import": {
+    "ru": "Импорт CSV",
+    "en": "CSV import"
+  },
+  "qator tayyor": {
+    "ru": "строк готово",
+    "en": "rows ready"
+  },
+  "xato": {
+    "ru": "ошибок",
+    "en": "errors"
+  },
+  "Qator": {
+    "ru": "Строка",
+    "en": "Row"
+  },
+  "Hammasini saqlash": {
+    "ru": "Сохранить всё",
+    "en": "Save all"
+  },
+  "Indeks kiritilmagan — taxminiy narx hisoblanmaydi.": {
+    "ru": "Индексы не введены — ориентировочная цена не рассчитывается.",
+    "en": "No index entered — no estimated price is calculated."
+  },
+  "Hudud": {
+    "ru": "Регион",
+    "en": "Region"
+  },
+  "Manba": {
+    "ru": "Источник",
+    "en": "Source"
+  },
+  "Nomaʼlum (shartnoma tekshirilmagan)": {
+    "ru": "Неизвестно (договор не проверен)",
+    "en": "Unknown (contract not reviewed)"
+  },
+  "Qatʼiy narx (oʻzgarmaydi)": {
+    "ru": "Фиксированная цена (не меняется)",
+    "en": "Fixed price (does not change)"
+  },
+  "Indeks boʻyicha oʻzgaradi": {
+    "ru": "Меняется по индексу",
+    "en": "Changes by index"
+  },
+  "Haqiqiy xarajat boʻyicha": {
+    "ru": "По фактическим затратам",
+    "en": "By actual cost"
+  },
+  "Narx sharti saqlandi": {
+    "ru": "Условие цены сохранено",
+    "en": "Price clause saved"
+  },
+  "Narx oʻzgarishi sharti": {
+    "ru": "Условие изменения цены",
+    "en": "Price change clause"
+  },
+  "kiritilmagan": {
+    "ru": "не введено",
+    "en": "not entered"
+  },
+  "Rejim": {
+    "ru": "Режим",
+    "en": "Mode"
+  },
+  "Baza sana": {
+    "ru": "Базовая дата",
+    "en": "Base date"
+  },
+  "Chegara, %": {
+    "ru": "Порог, %",
+    "en": "Threshold, %"
+  },
+  "Hujjat havolasi (band/bet)": {
+    "ru": "Ссылка на документ (пункт/страница)",
+    "en": "Document reference (clause/page)"
+  },
+  "Izoh": {
+    "ru": "Примечание",
+    "en": "Note"
+  },
+  "Saqlash": {
+    "ru": "Сохранить",
+    "en": "Save"
+  },
+  "Yozuv boshqa joyda oʻzgargan — sahifani yangilab, qayta urinib koʻring.": {
+    "ru": "Запись изменена в другом месте — обновите страницу и повторите.",
+    "en": "The record was changed elsewhere — refresh the page and try again."
+  },
+  "Bu kategoriya/hudud/davr/baza uchun faol indeks bor — avval uni bekor qiling.": {
+    "ru": "Для этой категории/региона/периода/базы уже есть активный индекс — сначала отмените его.",
+    "en": "An active index already exists for this category/region/period/base — cancel it first."
+  },
+  "Fayldagi qatorlar serverda qabul qilinmadi.": {
+    "ru": "Строки файла не приняты сервером.",
+    "en": "The file rows were not accepted by the server."
+  },
+  "Indeksli rejim uchun baza sana majburiy.": {
+    "ru": "Для режима по индексу базовая дата обязательна.",
+    "en": "A base date is required for index mode."
+  },
+  "Chegara 0 dan 1000 gacha foiz boʻlishi kerak.": {
+    "ru": "Порог должен быть процентом от 0 до 1000.",
+    "en": "The threshold must be a percentage from 0 to 1000."
+  },
+  "Sana yoki son notoʻgʻri.": {
+    "ru": "Дата или число неверны.",
+    "en": "The date or number is invalid."
+  },
+  "Shartnoma topilmadi.": {
+    "ru": "Договор не найден.",
+    "en": "Contract not found."
+  },
+  "Bu amal uchun ruxsat yoʻq.": {
+    "ru": "Нет разрешения на это действие.",
+    "en": "You do not have permission for this action."
+  },
+  "Saqlab boʻlmadi.": {
+    "ru": "Не удалось сохранить.",
+    "en": "Could not save."
+  },
+  "Narx indekslari (oʻzgarish koeffitsientlari)": {
+    "ru": "Индексы цен (коэффициенты изменения)",
+    "en": "Price indices (change coefficients)"
+  },
+  "Fayl boʻsh.": {
+    "ru": "Файл пуст.",
+    "en": "The file is empty."
+  },
+  "Sarlavhada majburiy ustun yoʻq.": {
+    "ru": "В заголовке нет обязательного столбца.",
+    "en": "A required column is missing from the header."
+  },
+  "Bir faylda koʻpi bilan 500 qator.": {
+    "ru": "В одном файле не более 500 строк.",
+    "en": "At most 500 rows per file."
+  },
+  "davr_tur: oy yoki chorak.": {
+    "ru": "davr_tur: oy (месяц) или chorak (квартал).",
+    "en": "davr_tur: oy (month) or chorak (quarter)."
+  },
+  "Manba turi: rasmiy, ichki yoki boshqa.": {
+    "ru": "Тип источника: rasmiy, ichki или boshqa.",
+    "en": "Source type: rasmiy, ichki or boshqa."
+  },
+  "Chorak 1, 4, 7 yoki 10-oydan boshlanadi.": {
+    "ru": "Квартал начинается с 1, 4, 7 или 10-го месяца.",
+    "en": "A quarter starts in month 1, 4, 7 or 10."
+  },
+  "Faylda takror qator (bir xil kategoriya/hudud/davr/baza).": {
+    "ru": "В файле повторяющаяся строка (та же категория/регион/период/база).",
+    "en": "Duplicate row in the file (same category/region/period/base)."
+  },
+  "CSV ni tekshirish": {
+    "ru": "Проверить CSV",
+    "en": "Validate CSV"
+  },
+  "CSV matni": {
+    "ru": "Текст CSV",
+    "en": "CSV text"
+  },
+  "CSV matnini Excel/CSV dan nusxalab qoʻying. Ustunlar: kat, davr, baza_davr, koef (majburiy); hudud, davr_tur, manba_tur, manba_matn, hujjat_ref. Manba ustunlari boʻlmasa — yuqoridagi forma qiymati olinadi.": {
+    "ru": "Вставьте текст CSV (можно скопировать из Excel). Столбцы: kat, davr, baza_davr, koef (обязательные); hudud, davr_tur, manba_tur, manba_matn, hujjat_ref. Если столбцов источника нет — берутся значения формы выше.",
+    "en": "Paste CSV text (can be copied from Excel). Columns: kat, davr, baza_davr, koef (required); hudud, davr_tur, manba_tur, manba_matn, hujjat_ref. If source columns are absent, the form values above are used."
+  }
+}

@@ -18,7 +18,7 @@ export const QAMROV: Readonly<Record<string, Qamrov>> = {
   holat: q(['mcp_transport_tekshir', 'mcp_transport_taqsimla', 'mcp_transport_belgila', 'niyat:oqish']), 'loyiha-smeta': q(['niyat:oqish'], ['loyiha qatorini smetaga bog‘lash']),
   'smeta-narxlash': q(['niyat:oqish', 'niyat:yozuv'], ['ommaviy narxlash (RES)']), 'narx-dalil': q([], ['narx dalilini shakllantirish/eksport']),
   'narx-tekshiruv': q(['niyat:oqish']), nakrutka: q([], ['nakrutka foizini belgilash']), narxlar: q(['niyat:oqish']),
-  'narx-manbalari': q([], ['katalog/faktura/КП yuklash']), oferta: q([], ['oferta tuzish']),
+  'narx-manbalari': q([], ['katalog/faktura/КП yuklash']), 'narx-indekslari': q([], ['narx indeksini kiritish/CSV import']), oferta: q([], ['oferta tuzish']),
   fakt: q(['mcp_fakt_yoz', 'mcp_bajarilmadi', 'mcp_zamena_qosh', 'mcp_narx_tuzat', 'mcp_qator_qidir', 'mcp_ostatka', 'mcp_fakt_jurnal', 'mcp_obyekt_holat', 'niyat:yozuv', 'niyat:oqish', 'zamena_korsatma', 'zamena_saqla'], ['resurs zamenasi (Zamena tugmasi)', 'bajarilmadi belgilash (oyna)']),
   naryad: q(['niyat:oqish'], ['naryad yaratish/qabul qilish']), foto: q([], ['foto yuklash']), bugun: q(['bugun']),
   m29: q([], ['M-29 yaratish']),
