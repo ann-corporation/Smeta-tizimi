@@ -901,7 +901,11 @@ describe('agent-ish shlyuzi', () => {
       expect(j).toMatchObject({ ok: true, kasb: { rol: 'superadmin', profil: 'platform_orchestrator' }, javob: 'Platformada 12 ta kompaniya va 3 ta kutilayotgan taklif bor.' });
       expect(sentBody).toContain('platforma_global');
       expect(sentBody).toContain('12');
-      expect(f.mock.calls.some(([u]) => String(u).includes('t2_agent_fakt_v1') || String(u).includes('t2_agent_jurnal_yoz_v1') || String(u).includes('t2_agent_harakat_taklif_v1'))).toBe(false);
+      expect(f.mock.calls.some(([u]) => String(u).includes('t2_agent_fakt_v1') || String(u).includes('t2_agent_harakat_taklif_v1'))).toBe(false);
+      // global suhbat ham audit iziga yoziladi (egasi 2026-12-03): kompaniya_id = null, ruxsatni baza (scope guard) tekshiradi
+      const jurnal = f.mock.calls.find(([u]) => String(u).includes('t2_agent_jurnal_yoz_v1'));
+      expect(jurnal).toBeTruthy();
+      expect(JSON.parse(String((jurnal![1] as RequestInit).body))).toMatchObject({ p_actor_id: 7, p_kompaniya_id: null, p_tur: 'savol' });
     });
 
     it('oddiy foydalanuvchi kompaniyasiz (global) kasb_savol yubora olmaydi — bazadagi rol bo‘yicha rad, model chaqirilmaydi', async () => {

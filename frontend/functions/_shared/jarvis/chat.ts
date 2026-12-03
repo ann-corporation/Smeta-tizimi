@@ -93,7 +93,7 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
   const objectId = sonmi(so.obyekt_id) ? Number(so.obyekt_id) : null;
   const objectScope = kid != null ? { actor, company: kid, question: savol, history: so.tarix, objectId, text } : null;
   const yozJurnal = async (tur: string, javob: string, qadamlar: Qadam[], extra: { toifalar?: string[]; model?: string; kirish?: number; chiqish?: number; rad?: boolean }) =>
-    (mode === 'read-only' || kid == null) ? null : rpcData(env, 't2_agent_jurnal_yoz_v1', { p_actor_id: actor, p_kompaniya_id: kid, p_sessiya: sessiya, p_profil: kasb.profil, p_rol: kasb.rol, p_tur: tur, p_savol: savol.slice(0, 600), p_javob: javob.slice(0, 2000),
+    mode === 'read-only' ? null : rpcData(env, 't2_agent_jurnal_yoz_v1', { p_actor_id: actor, p_kompaniya_id: kid, p_sessiya: sessiya, p_profil: kasb.profil, p_rol: kasb.rol, p_tur: tur, p_savol: savol.slice(0, 600), p_javob: javob.slice(0, 2000),
       p_qadamlar: qadamlar, p_toifalar: extra.toifalar ?? [], p_model: extra.model ?? null, p_kirish: extra.kirish ?? 0, p_chiqish: extra.chiqish ?? 0, p_ms: Date.now() - t0, p_rad: extra.rad === true });
   const qadamlar: Qadam[] = [];
   const qd = (b: string, m: string) => { qadamlar.push({ ms: Date.now() - t0, belgi: b, matn: m }); log(b, m); };
