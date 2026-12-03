@@ -903,6 +903,20 @@ describe('agent-ish shlyuzi', () => {
       expect(sentBody).toContain('12');
       expect(f.mock.calls.some(([u]) => String(u).includes('t2_agent_fakt_v1') || String(u).includes('t2_agent_jurnal_yoz_v1') || String(u).includes('t2_agent_harakat_taklif_v1'))).toBe(false);
     });
+
+    it('oddiy foydalanuvchi kompaniyasiz (global) kasb_savol yubora olmaydi — bazadagi rol bo‘yicha rad, model chaqirilmaydi', async () => {
+      const f = vi.fn(async (u: string) => {
+        const s = sarfRpc(u); if (s) return s;
+        const url = String(u);
+        if (url.includes('t2_men_v1')) return rpcJavob({ ok: true, platform_role: null, foydalanuvchi: { id: 7 }, context_kompaniyalar: [{ kompaniya_id: 1, nom: 'A', effective_role: 'kuzatuvchi', permissions: [] }] });
+        return new Response('{}', { status: 500 });
+      });
+      vi.stubGlobal('fetch', f);
+      // klient o'zini superadmin deb ko'rsatadigan maydonlarni yuboradi — e'tiborga olinmaydi
+      const r = await post({ amal: 'kasb_savol', savol: 'Platforma holati qanday?', platformSuperadmin: true, rol: 'superadmin' }, env({ OPENROUTER_API_KEY: 'k' }));
+      expect(r.status).toBeGreaterThanOrEqual(400);
+      expect(f.mock.calls.some(([u]) => String(u).includes('openrouter.ai') || String(u).includes('t2_agent_markaz_v1') || String(u).includes('t2_agent_taklif_royxat_v1'))).toBe(false);
+    });
   });
 
   it('noma‘lum amal rad', async () => {
