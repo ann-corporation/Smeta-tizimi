@@ -4407,6 +4407,26 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "YANGILIKLAR-TUNGI-20261204",
+      "title": "Nima yangi: 04.12 kechasi PR'lari uchun QORALAMA yozuvlar (e'lon qilinmagan)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/yangiliklar-tungi",
+      "base_sha": "9c456704",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/yangiliklar-qoralama/",
+        "frontend/src/_shared/yangiliklar-qoralama.test.ts"
+      ],
+      "note": "Fayllar yangiliklar/ ga emas — funksiyalar prodga chiqqach git mv bilan e'lon qilinadi."
     }
   ]
 }
