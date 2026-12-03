@@ -12,6 +12,7 @@ import { taskPayload } from '../_shared/jarvis-vazifa';
  */
 import { kasbQuvur, type JarvisEnv, type Qadam } from '../_shared/jarvis/chat';
 import { jarvisSignalYoz } from '../_shared/jarvis/learning';
+import { onRequestPost as warehousePost } from './ombor-buyruq';
 import { onRequestPost as f2Buyruq } from './f2-buyruq';
 import { onRequestPost as hujjatBuyruq } from './hujjat-buyruq';
 import type { JarvisPreviewCall } from '../../src/lib/jarvis/write-tools';
@@ -588,11 +589,19 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
       if (!superadminOk) return xato('Kompaniyani tanlang', 422);
     }
     if (!matn(so.savol, 2000)) return xato('savol kerak');
-    const jarvisEnv: JarvisEnv = kid != null ? { ...env, jarvisDisk: async body => {
-      const request = new Request(new URL('/api/hujjat-buyruq', ctx.request.url), { method: 'POST', headers: ctx.request.headers, body: JSON.stringify(body) });
-      const response = await hujjatBuyruq({ ...ctx, request } as Parameters<typeof hujjatBuyruq>[0]);
-      return { status: response.status, body: await response.json() as Record<string, unknown> };
-    } } : env;
+    const jarvisEnv: JarvisEnv = kid != null ? { ...env,
+      jarvisDisk: async body => {
+        const request = new Request(new URL('/api/hujjat-buyruq', ctx.request.url), { method: 'POST', headers: ctx.request.headers, body: JSON.stringify(body) });
+        const response = await hujjatBuyruq({ ...ctx, request } as Parameters<typeof hujjatBuyruq>[0]);
+        return { status: response.status, body: await response.json() as Record<string, unknown> };
+      },
+      jarvisWarehouse: async body => {
+        const request = new Request(new URL('/api/ombor-buyruq', ctx.request.url), { method: 'POST', headers: ctx.request.headers, body: JSON.stringify(body) });
+        const response = await warehousePost({ ...ctx, request } as Parameters<typeof warehousePost>[0]);
+        const result = await response.json() as Record<string, unknown>;
+        return { ...result, ok: response.ok && result.ok === true };
+      },
+    } : env;
     const preview: JarvisPreviewCall | undefined = kid != null ? async (nom, args) => {
       const request = new Request(new URL('/api/f2-buyruq', ctx.request.url), { method: 'POST',
         headers: ctx.request.headers, body: JSON.stringify({ amal: 'vosita', kompaniya_id: kid, nom, args }) });

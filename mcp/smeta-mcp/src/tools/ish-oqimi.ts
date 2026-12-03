@@ -51,6 +51,22 @@ export async function azoTekshir(m: Mijoz, kompaniyaId: number, aktor: number): 
   try { await m.query('select public.t2_actor_kompaniya_azo_tekshir($1::bigint, $2::bigint)', [kompaniyaId, aktor]); } catch (e) { throw new Error(`aktor #${aktor} kompaniya #${kompaniyaId} a'zosi emas: ${xatoMatni(e)}`); }
 }
 
+/** Aktor kompaniyada kerakli capability ruxsatlaridan biriga egami (`t2_permission_allowed_v2`; tranzaksiyani abort qilmaydi). */
+export async function ruxsatTekshir(m: Mijoz, kompaniyaId: number, aktor: number, permissions: string | readonly string[]): Promise<void> {
+  const kerak = Array.isArray(permissions) ? permissions : [permissions];
+  for (const p of kerak) {
+    const ok = (await m.query<{ ok: boolean }>('select public.t2_permission_allowed_v2($1::bigint, $2::bigint, $3::text) as ok', [kompaniyaId, aktor, p])).rows[0]?.ok;
+    if (ok === true) return;
+  }
+  throw new Error(`RUXSAT_YOQ: ${kerak.join(' | ')} talab qilinadi.`);
+}
+
+/** Aktor faol platforma superadminimi (`t2_platforma_superadmin`). */
+export async function superadminTekshir(m: Mijoz, aktor: number): Promise<void> {
+  const ok = (await m.query<{ ok: boolean }>('select public.t2_platforma_superadmin($1::bigint) as ok', [aktor])).rows[0]?.ok;
+  if (ok !== true) throw new Error('RUXSAT_YOQ: bu amal faqat platforma superadmini uchun.');
+}
+
 export type NkRow = Kf & { pryamye: number | null; itogo4: number | null; nds: number | null; vsego: number | null; nk_manba: string | null; nakrutka_podval_id: number | null; koeffitsientlar: Record<string, unknown> | null };
 export async function nkOl(m: Mijoz, obyektId: number): Promise<NkRow | null> {
   const r = await m.query<NkRow>(`select kf_chel, kf_mash, kf_mat, kf_ob, kf_mk, kf_kab, kf_bezsklad, pryamye, itogo4, nds, vsego, nk_manba, nakrutka_podval_id, koeffitsientlar
