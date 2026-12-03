@@ -4407,6 +4407,28 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "BUXGALTERIYA-ADR-20261204",
+      "title": "Buxgalteriya daftari: ADR + inventar + yol xaritasi + tadqiqot (faqat docs, migratsiya yoq)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/buxgalteriya-adr",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/BUXGALTERIYA_V1.md",
+        "docs/architecture/BUXGALTERIYA_1C_ORNIGA.md"
+      ],
+      "owns": [
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md",
+        "docs/research/BUXGALTERIYA_TADQIQOT_UZ_1C.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat hujjat. Prod DB ga tegilmagan."
     }
   ]
 }
