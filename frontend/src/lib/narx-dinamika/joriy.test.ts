@@ -22,7 +22,7 @@ describe('narx-dinamika joriy', () => {
     expect(joriyYigindi([{ hajm: 2, joriy: bor(10) }, { hajm: 5, joriy: yoq }, { hajm: 1, joriy: bor(7, true) }])).toEqual({ jami: 27, nomalum: 1, taxminiy: 1 });
   });
   it('SQL imzosi tiplar bilan mos (muzlatilgan)', () => {
-    const sql = readFileSync(join(process.cwd(), '..', 'supabase', 'migrations', '20270130000100_t2_narx_kuzatuv_v1.sql'), 'utf8');
+    const sql = readFileSync(join(process.cwd(), '..', 'supabase', 'migrations', '20270201000100_t2_narx_kuzatuv_v1.sql'), 'utf8');
     const imzo = /function public\.t2_narx_joriy_v1\(([\s\S]*?)\)\s*returns/.exec(sql)?.[1] ?? '';
     const nomlar = [...imzo.matchAll(/p_(\w+)/g)].map((m) => m[1]);
     expect(nomlar).toEqual(['kompaniya_id', 'kod', 'nom', 'birlik', 'hudud', 'sana', 'qator_id', 'kat', 'baza_narx', 'baza_sana', 'xarid_kun']);

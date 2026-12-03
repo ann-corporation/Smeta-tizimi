@@ -10,7 +10,7 @@ const runtime = process.env.PGLITE_DIR ? pathToFileURL(resolve(process.env.PGLIT
 const { PGlite } = await import(runtime);
 const db = new PGlite();
 const sql = file => readFile(new URL(file, import.meta.url), 'utf8');
-const migration = '../migrations/20270130000100_t2_narx_kuzatuv_v1';
+const migration = '../migrations/20270201000100_t2_narx_kuzatuv_v1';
 const extract = (source, start, end) => {
   const from = source.indexOf(start); const to = source.indexOf(end, from);
   assert.ok(from >= 0 && to > from, `extract: ${start}`); return source.slice(from, to + end.length);

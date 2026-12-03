@@ -32,7 +32,7 @@
 --   O'sish: tipik 6 000 kuzatuv + ~4 500 davr ~ 2,9 MB; doc §7 eng yomon 29 000 kuzatuv + 29 000 davr ~ 15 MB
 --   (9,9 + 5,5) — bu 9 MB zaxiradan KATTA: shu sabab qo'llashdan oldin F0 saqlash qarori (tarif yoki arxiv) SHART.
 --   Katalog nashrlari (213 691 qator) R2 da qoladi; Supabase ga faqat ishlatilgan qator snapshoti yoziladi.
--- Keyingi migratsiya vaqt tamg'alari band: F2 20270130000200, F3 20270130000300, F4 20270130000400.
+-- Keyingi migratsiya vaqt tamg'alari band: F2 20270201000200, F3 20270201000300, F4 20270201000400.
 -- Migratsiyada o'z begin/commit YO'Q (siblinglar kabi; ijrochi tranzaksiyada qo'llaydi).
 
 create table if not exists public.t2_narx_kuzatuv (
