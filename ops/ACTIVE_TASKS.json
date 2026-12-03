@@ -4407,6 +4407,29 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "BUXGALTERIYA-S0-PGLITE-20261204",
+      "title": "Buxgalteriya S0: t2_bux_* daftar yadrosining pglite tekshiruvi (faqat test, migratsiya yoq)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bux-s0-pglite",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "depends_on": [
+        "BUXGALTERIYA-ADR-20261204"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
+      ],
+      "owns": [
+        "supabase/tests/buxgalteriya-pglite.mjs",
+        ".github/workflows/buxgalteriya-sql.yml"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat test. Migratsiya 20270204001600 zahiralangan, QOLLANMAGAN (PR tanasida taklif matni)."
     }
   ]
 }

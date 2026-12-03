@@ -1,0 +1,24 @@
+name: Buxgalteriya SQL (pglite)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/buxgalteriya-sql.yml'
+      - 'supabase/migrations/*buxgalteriya*'
+      - 'supabase/tests/buxgalteriya-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  buxgalteriya-pglite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL (pglite) - real t2_bux migrations, no real DB
+        run: |
+          npm install --prefix "$RUNNER_TEMP/bux-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/bux-db/node_modules/@electric-sql/pglite" node supabase/tests/buxgalteriya-pglite.mjs
