@@ -4386,6 +4386,37 @@
         "mcp/smeta-mcp/package.json"
       ],
       "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
+    },
+    {
+      "id": "OBYEKT-PAKET-DELTA-20261204",
+      "title": "Obyekt paketi delta sinxronizatsiyasi: xid8 jurnal + snapshot-xmin gorizonti, gateway, Android Room delta",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/obyekt-paket-delta",
+      "base_sha": "9c456704b",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "supabase/migrations/20270204000200_t2_obyekt_paket_delta_v1.sql",
+        "supabase/migrations/20270204000200_t2_obyekt_paket_delta_v1.rollback.sql",
+        "supabase/migrations/20270204000200_t2_obyekt_paket_delta_v1.acceptance.sql",
+        "supabase/tests/obyekt-paket-delta-pglite.mjs",
+        ".github/workflows/obyekt-paket-delta-sql.yml",
+        "frontend/functions/api/obyekt-paket.ts",
+        "frontend/functions/api/obyekt-paket.delta.test.ts",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/data/PaketDelta.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/data/Repositories.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/db/Daos.kt",
+        "android-native/app/src/test/java/uz/anncorp/smeta/core/data/PaketDeltaTest.kt",
+        "android-native/ROADMAP.md",
+        "docs/architecture/OBYEKT_PAKET_OFFLINE_DESKTOP_V1.md"
+      ],
+      "note": "Migratsiya hech qayerga qo'llanmagan; gateway bayroqlari (OBYEKT_PAKET_DELTA=1) o'chiq. frontend/src/api/t2-obyekt-paket.ts (#819) tegilmadi."
     }
   ]
 }

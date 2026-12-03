@@ -1,6 +1,7 @@
 package uz.anncorp.smeta.core.data
 
 import android.content.Context
+import androidx.room.withTransaction
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -124,21 +125,64 @@ class RowsRepository(private val api: BffApi, private val db: AppDb, private val
     }
 
     /**
-     * Fills the local row cache. Preferred source is the object packet (one call, ETag 304 when unchanged); a 403 there
-     * (no smeta/F-2/price read) falls back to the per-row status table, which a field role may still be allowed to read.
+     * Fills the local row cache. Preferred source is the object packet; a 403 there (no smeta/F-2/price read) falls back to the
+     * per-row status table, which a field role may still be allowed to read. With a stored horizon only the changes since then are
+     * downloaded and applied in one transaction ([planSync]); anything unclear (too old, damaged, server says so) reloads in full.
      */
     suspend fun sync(obyektId: Long): SyncResult {
         val meta = db.meta()
-        val haveRows = db.qator().count(obyektId) > 0
-        val etag = if (haveRows && meta.get("rows_src:$obyektId") == RowSource.PACKET) meta.get("paket_etag:$obyektId") else null
-        val p = api.bff("/api/obyekt-paket?obyekt_id=$obyektId", etag = etag)
-        if (p.status == 304) { touch(obyektId); return SyncResult.Ok }
-        if (p.ok) {
-            val data = parsePaket(p.body)?.takeIf { it.obyektId == obyektId } ?: return SyncResult.Failed("BAD_SHAPE")
-            store(obyektId, data.rows, RowSource.PACKET, p.etag, data.nodes)
+        val plan = planSync(
+            haveRows = db.qator().count(obyektId) > 0, haveNodes = db.node().count(obyektId) > 0,
+            source = meta.get("rows_src:$obyektId"), etag = meta.get("paket_etag:$obyektId")?.takeIf { it.isNotBlank() },
+            xmin = meta.get("paket_xmin:$obyektId"), kod = meta.get("paket_kod:$obyektId"),
+            fullAt = meta.get("paket_full_ts:$obyektId")?.toLongOrNull(), now = now(),
+        )
+        var fullEtag: String? = null
+        when (plan) {
+            is SyncPlan.Delta -> {
+                val r = api.bff("/api/obyekt-paket?obyekt_id=$obyektId&dan_xmin=${plan.xmin}&kod=${plan.kod}", etag = plan.etag)
+                if (r.status == 304) { touch(obyektId); return SyncResult.Ok }
+                if (r.status == 403) return tableFallback(obyektId)
+                if (!r.ok) return r.failure()
+                // A server with delta switched off answers with the whole packet: take it as it is.
+                val whole = parsePaket(r.body)?.takeIf { it.obyektId == obyektId }
+                if (whole != null) { storeFull(obyektId, whole, r.etag, null); return SyncResult.Ok }
+                val reply = parseDelta(r.body, obyektId)
+                if (reply is DeltaReply.Changes) {
+                    val merged = applyDelta(db.node().list(obyektId), reply.delta)
+                    if (merged != null) { storeDelta(obyektId, merged, reply.delta, r.etag); return SyncResult.Ok }
+                }
+                // damaged / too old / unknown shape: full reload below, never a conditional one
+            }
+            is SyncPlan.Full -> fullEtag = plan.etag
+        }
+        return syncFull(obyektId, fullEtag)
+    }
+
+    private suspend fun syncFull(obyektId: Long, etag: String?): SyncResult {
+        // The horizon is taken BEFORE the download: changes committed in between are replayed (idempotently) by the next delta.
+        val probe = if (etag == null) api.bff("/api/obyekt-paket?obyekt_id=$obyektId&dan_xmin=$DELTA_PROBE_XMIN&kod=$DELTA_PROBE_KOD") else null
+        if (probe != null && probe.status == 403) return tableFallback(obyektId)
+        if (probe != null && probe.networkError) return probe.failure()
+        var horizon: Pair<String, String>? = null
+        var p: ApiResult? = null
+        if (probe != null && probe.ok) {
+            val rep = parseDelta(probe.body, obyektId)
+            if (rep is DeltaReply.FullNeeded && rep.xmin != null && rep.kod != null) horizon = rep.xmin to rep.kod
+            else if (rep == null && parsePaket(probe.body)?.obyektId == obyektId) p = probe   // delta is off on the server: the probe already is the packet
+        }
+        val answer = p ?: api.bff("/api/obyekt-paket?obyekt_id=$obyektId", etag = etag)
+        if (answer.status == 304) { touch(obyektId); return SyncResult.Ok }
+        if (answer.ok) {
+            val data = parsePaket(answer.body)?.takeIf { it.obyektId == obyektId } ?: return SyncResult.Failed("BAD_SHAPE")
+            storeFull(obyektId, data, answer.etag, horizon)
             return SyncResult.Ok
         }
-        if (p.status != 403) return p.failure()
+        if (answer.status != 403) return answer.failure()
+        return tableFallback(obyektId)
+    }
+
+    private suspend fun tableFallback(obyektId: Long): SyncResult {
         val t = api.bff("/api/sb", "POST", holatRequest(obyektId))
         if (!t.ok) return t.failure()
         val rows = parseSb(t.body) ?: return SyncResult.Failed("BAD_SHAPE")
@@ -147,14 +191,36 @@ class RowsRepository(private val api: BffApi, private val db: AppDb, private val
         return SyncResult.Ok
     }
 
-    private suspend fun store(obyektId: Long, rows: List<QatorEntity>, src: String, etag: String?, nodes: List<uz.anncorp.smeta.core.db.NodeEntity> = emptyList()) {
+    private suspend fun storeFull(obyektId: Long, data: PaketData, etag: String?, horizon: Pair<String, String>?) =
+        store(obyektId, data.rows, RowSource.PACKET, etag, data.nodes, horizon)
+
+    /** Rows, tree, ETag, horizon and totals change together or not at all. */
+    private suspend fun storeDelta(obyektId: Long, nodes: List<uz.anncorp.smeta.core.db.NodeEntity>, d: PaketDelta, etag: String?) {
+        val rows = rowsFromNodes(obyektId, nodes)
+        db.withTransaction {
+            db.qator().replaceForObyekt(obyektId, rows)
+            db.node().replaceForObyekt(obyektId, nodes)
+            val m = db.meta()
+            m.put(MetaEntity("paket_etag:$obyektId", etag.orEmpty()))   // the old seal would answer 304 for a state we no longer hold
+            m.put(MetaEntity("paket_xmin:$obyektId", d.xmin)); m.put(MetaEntity("paket_kod:$obyektId", d.kod))
+            m.put(MetaEntity("totals:$obyektId", json.encodeToString(computeTotals(rows))))
+            m.put(MetaEntity("rows_ts:$obyektId", now().toString()))
+        }
+    }
+
+    private suspend fun store(
+        obyektId: Long, rows: List<QatorEntity>, src: String, etag: String?, nodes: List<uz.anncorp.smeta.core.db.NodeEntity> = emptyList(),
+        horizon: Pair<String, String>? = null,
+    ) = db.withTransaction {
         db.qator().replaceForObyekt(obyektId, rows)
         db.node().replaceForObyekt(obyektId, nodes)
         val m = db.meta()
         m.put(MetaEntity("rows_src:$obyektId", src))
-        if (etag != null) m.put(MetaEntity("paket_etag:$obyektId", etag))
+        m.put(MetaEntity("paket_etag:$obyektId", etag.orEmpty()))
+        m.put(MetaEntity("paket_xmin:$obyektId", horizon?.first.orEmpty())); m.put(MetaEntity("paket_kod:$obyektId", horizon?.second.orEmpty()))
+        m.put(MetaEntity("paket_full_ts:$obyektId", now().toString()))
         m.put(MetaEntity("totals:$obyektId", json.encodeToString(computeTotals(rows))))
-        touch(obyektId)
+        m.put(MetaEntity("rows_ts:$obyektId", now().toString()))
     }
 
     private suspend fun touch(obyektId: Long) = db.meta().put(MetaEntity("rows_ts:$obyektId", now().toString()))
