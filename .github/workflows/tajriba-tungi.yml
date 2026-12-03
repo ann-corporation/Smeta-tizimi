@@ -2,12 +2,15 @@ name: tajriba-tungi
 
 # Tungi tajriba indeksi (R2): tasdiqlangan smetalar va Studio tanlovlaridan ILGARI KO'RILMAGANLARI indeksga qo'shiladi
 # (frontend/functions/_shared/tajriba-tick.ts; indeks R2 normativ/tajriba/v1/ da, bazada emas). Postgres R2 ga yoza olmaydi -
-# shu workflow Pages Function /api/tajriba-tick ni chaqiradi. Oyna 21:00-24:00 UTC (endpoint ham tekshiradi).
+# shu workflow Pages Function /api/tajriba-tick ni chaqiradi. Oyna 17:00-06:00 UTC (endpoint ham tekshiradi). GitHub cron 4-19 soat kechikadi - shuning uchun uch marta;
+# keyingilari ilgari ko'rilganlarni qayta ishlamaydi (kursor), ish bo'lmasa darrov tugaydi.
 # Sirlar arxiv-tungi / telegram-kunlik bilan bir xil: BILDIRISHNOMA_CRON_KALIT + repo o'zgaruvchisi PROD_URL.
 # Chaqiruv <= 5 obyekt + <= 500 tanlov; "qoldi":true bo'lsa davom etadi; <= 40 chaqiruv.
 on:
   schedule:
+    - cron: '20 17 * * *'
     - cron: '50 21 * * *'
+    - cron: '20 1 * * *'
   workflow_dispatch:
 
 permissions:
@@ -43,7 +46,7 @@ jobs:
               exit 1
             fi
             if jq -e '.oyna == false' resp.json >/dev/null; then
-              if [ "$i" -eq 1 ]; then echo "::notice::Tungi o‘rganish oynasi yopiq."; exit 0; fi
+              if [ "$i" -eq 1 ]; then echo "::warning::Tungi o‘rganish oynasi yopiq - bu ishga tushirish hech narsa indekslamadi."; exit 0; fi
               echo "::error::Indeks navbati tugamasidan vaqt oynasi yopildi."
               exit 1
             fi

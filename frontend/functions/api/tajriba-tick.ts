@@ -1,7 +1,7 @@
 /**
- * POST /api/tajriba-tick - nightly experience-index job (GitHub Actions .github/workflows/tajriba-tungi.yml, 21:50 UTC).
+ * POST /api/tajriba-tick - nightly experience-index job (GitHub Actions .github/workflows/tajriba-tungi.yml, 17:20 / 21:50 / 01:20 UTC).
  *  - Access ONLY with `X-Cron-Kalit` (BILDIRISHNOMA_CRON_KALIT, the same secret as telegram-kunlik / arxiv-tungi): unset 503, wrong 403.
- *  - Window 21:00-23:59 UTC (body.majbur=true lets the owner run it by hand).
+ *  - Window 17:00-05:59 UTC (body.majbur=true lets the owner run it by hand).
  *  - Reads the DB through READ-ONLY RPCs (migration 20270125000300); writes R2 only.
  *  - The reply holds counts only (no wording, no name).
  */

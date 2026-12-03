@@ -48,9 +48,11 @@ describe('qatorlarga', () => {
 });
 
 describe('tajribaTickIsh', () => {
-  it('window: outside 21:00-24:00 UTC nothing runs unless forced', async () => {
+  it('window: outside 17:00-06:00 UTC nothing runs unless forced', async () => {
     const f = fake();
-    expect(oynadaMi(new Date('2026-11-16T14:00:00Z'))).toBe(false);
+    // The late GitHub starts seen 2026-11-27..12-02 (02:41, 03:49 UTC) and the extra 17:20 / 01:20 crons fall inside.
+    for (const s of ['17:20', '21:50', '23:59', '00:00', '01:20', '02:41', '03:49', '05:59']) expect(oynadaMi(new Date(`2026-11-16T${s}:00Z`)), s).toBe(true);
+    for (const s of ['06:00', '10:14', '14:00', '16:59']) expect(oynadaMi(new Date(`2026-11-16T${s}:00Z`)), s).toBe(false);
     expect(await tajribaTickIsh(f.d, new Date('2026-11-16T14:00:00Z'))).toMatchObject({ oyna: false, qoldi: false });
     expect(f.chaqiruv).toEqual([]);
   });
