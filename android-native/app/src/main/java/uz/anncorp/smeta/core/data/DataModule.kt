@@ -174,7 +174,7 @@ object DataModule {
     fun peopleRepository(api: BffApi) = PeopleRepository(api)
 
     @Provides @Singleton
-    fun settingsRepository(api: BffApi) = SettingsRepository(api) { DeviceInfo(Build.MODEL ?: "Android", "Android ${Build.VERSION.RELEASE}", BuildConfig.VERSION_NAME) }
+    fun settingsRepository(api: BffApi) = SettingsRepository(api) { DeviceInfo(Build.MODEL ?: "Android", "Android ${Build.VERSION.RELEASE}", BuildConfig.VERSION_NAME, PLATFORM_ANDROID) }
 
     @Provides @Singleton
     fun nazoratRepository(api: BffApi) = NazoratRepository(api)

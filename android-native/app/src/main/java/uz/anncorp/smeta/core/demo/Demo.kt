@@ -127,6 +127,7 @@ private class DemoBff(private val context: Context, private val json: Json, priv
             path.startsWith("/api/ish-joyi") && path.contains("bolim=ish_stoli") -> ok(asset("ish_stoli_${demoParty(path)}.json"))
             // The file nowork.flag simulates a fresh company-less account (onboarding screen).
             path.startsWith("/api/ish-joyi") -> if (File(context.filesDir, "nowork.flag").exists()) ok("""{"ok":true,"ish_joylari":[]}""") else if (File(context.filesDir, "boss.flag").exists()) ok(session["ish_joyi"].toString().replace("\"prorab\"", "\"direktor\"")) else ApiResult(200, session["ish_joyi"])
+            path.startsWith("/api/sessiyalar") -> if (method == "GET") ok("""{"ok":true,"sessiyalar":[{"device_id":"00000000-0000-4000-8000-0000000000aa","platforma":"android","qurilma_nomi":"Demo telefon","os":"Android 14","ilova_versiya":"0.2.0","yaratildi":1700000000000,"oxirgi_kirish":1700000500000,"tugaydi":1900000000000,"joriy":true},{"device_id":"00000000-0000-4000-8000-0000000000bb","platforma":"windows","qurilma_nomi":"Demo PC","os":"Windows 11","ilova_versiya":"0.2.0","yaratildi":1690000000000,"oxirgi_kirish":1699000000000,"tugaydi":1900000000000,"joriy":false}]}""") else ok("""{"ok":true,"soni":1,"takror":false}""")
             path.startsWith("/api/profil") && method == "POST" -> profil(body as? JsonObject)
             path.startsWith("/api/profil") -> ok(profilJson())
             path.startsWith("/api/telegram") -> telegram(method, body as? JsonObject)

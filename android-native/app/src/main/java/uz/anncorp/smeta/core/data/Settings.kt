@@ -42,7 +42,7 @@ sealed interface SignOutOthers {
 }
 
 /** Device label sent along so the re-enrolled device keeps a readable name in the admin device list. */
-data class DeviceInfo(val name: String?, val os: String?, val appVersion: String?)
+data class DeviceInfo(val name: String?, val os: String?, val appVersion: String?, val platform: String? = null)
 
 object ProfileRules {
     const val NAME_MIN = 2
@@ -124,7 +124,7 @@ class SettingsRepository(private val api: BffApi, private val device: () -> Devi
         val d = device()
         val r = api.bff("/api/profil", "POST", buildJsonObject {
             put("amal", "boshqa_sessiyalar_chiqish")
-            d.name?.let { put("qurilma_nomi", it) }; d.os?.let { put("os", it) }; d.appVersion?.let { put("ilova_versiya", it) }
+            d.name?.let { put("qurilma_nomi", it) }; d.os?.let { put("os", it) }; d.appVersion?.let { put("ilova_versiya", it) }; d.platform?.let { put("platforma", it) }
         })
         return call(r) { o ->
             val q = o["qurilma"] as? JsonObject

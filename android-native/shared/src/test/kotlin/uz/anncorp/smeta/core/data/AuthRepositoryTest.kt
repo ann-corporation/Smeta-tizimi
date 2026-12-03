@@ -36,6 +36,15 @@ class AuthRepositoryTest {
 
     private fun enrolOk() = MockResponse().setBody("""{"ok":true,"device_id":"$device","token":"$token","tugaydi":4000000000000}""")
 
+    @Test fun desktopEnrolsAsWindowsNotAndroid() = runTest {
+        val win = AuthRepository(server.url("/"), tokens, json, "0.2.0", { "PC" }, { "Windows 11" }, platform = PLATFORM_WINDOWS)
+        server.enqueue(MockResponse().setHeader("Set-Cookie", "sess=abc; Path=/; HttpOnly").setBody("""{"ok":true}"""))
+        server.enqueue(enrolOk())
+        assertEquals(AuthOutcome.Success, win.loginPassword(win.newSession(), "fake-user", "fake-pass"))
+        server.takeRequest()
+        assertEquals(PLATFORM_WINDOWS, (json.parseToJsonElement(server.takeRequest().body.readUtf8()) as JsonObject)["platforma"]!!.jsonPrimitive.content)
+    }
+
     @Test fun passwordLoginEnrolsDeviceWithTemporaryCookieThenDropsIt() = runTest {
         server.enqueue(MockResponse().setHeader("Set-Cookie", "sess=abc; Path=/; HttpOnly").setBody("""{"ok":true}"""))
         server.enqueue(enrolOk())
@@ -52,6 +61,7 @@ class AuthRepositoryTest {
         val body = json.parseToJsonElement(enrol.body.readUtf8()) as JsonObject
         assertNotNull(body["operation_id"])
         assertEquals("0.1.1", body["ilova_versiya"]!!.jsonPrimitive.content)
+        assertEquals(PLATFORM_ANDROID, body["platforma"]!!.jsonPrimitive.content)
 
         assertEquals(DeviceCredential(device, token, 4000000000000), tokens.load())
         // The cookie must be gone after enrolment.

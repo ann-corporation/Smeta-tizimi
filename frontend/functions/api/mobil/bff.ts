@@ -1,5 +1,5 @@
 import { imzola, sessiyaOl, SESSIYA_MUDDAT_MS } from '../../_shared/auth';
-import { base64url, DESKTOP_SESSION_MS, desktopDenyCode, desktopFail, desktopRpc, deviceHash, ilovaVersiya, verifiedDesktopDevice, type DesktopEnv } from '../../_shared/desktop-device';
+import { base64url, bindBffDevice, enrollDevice, DESKTOP_SESSION_MS, desktopDenyCode, desktopFail, desktopRpc, deviceHash, ilovaVersiya, platforma, verifiedDesktopDevice, type DesktopEnv } from '../../_shared/desktop-device';
 import { onRequest as existingMiddleware } from '../_middleware';
 import { onRequestGet as sessionGet } from '../sessiya';
 import { onRequestGet as packetGet } from '../obyekt-paket';
@@ -13,6 +13,7 @@ import { onRequestGet as hujjatAylanishGet, onRequestPost as hujjatAylanishPost 
 import { onRequestGet as fotoDalilGet, onRequestPost as fotoDalilPost } from '../foto-dalil';
 import { onRequestGet as profilGet, onRequestPost as profilPost } from '../profil';
 import { onRequestPost as kirishTaklifPost } from '../kirish-taklif';
+import { onRequestGet as sessiyalarGet, onRequestPost as sessiyalarPost } from '../sessiyalar';
 import { onRequestPost as aiSavolPost } from '../ai-savol';
 import { onRequestPost as agentIshPost } from '../agent-ish';
 import { onRequestGet as qulfGet, onRequestPost as qulfPost } from '../qulf';
@@ -50,6 +51,8 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/foto-dalil': { GET: fotoDalilGet, POST: fotoDalilPost },
   '/api/profil': { GET: profilGet, POST: profilPost },
   '/api/kirish-taklif': { POST: kirishTaklifPost },
+  // O'z-o'ziga xizmat: o'z qurilma-sessiyalari ro'yxati + yopish (joriy qurilma BFF'da bog'lanadi).
+  '/api/sessiyalar': { GET: sessiyalarGet, POST: sessiyalarPost },
   '/api/ai-savol': { POST: aiSavolPost },
   '/api/agent-ish': { POST: agentIshPost },
   '/api/qulf': { GET: qulfGet, POST: qulfPost },
@@ -77,7 +80,8 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   // Logistika yuk birjasi (haydovchi/yuk egasi): web bilan bir xil handler; aktor sessiyadan, ruxsat/tenant RPC ichida. Faqat oq ro'yxatdagi amallar.
   '/api/yuk-tashish': { POST: yukTashishPost },
 } as never;
-export const MOBIL_PATH = /^\/api\/(sessiya|ish-joyi|modullarim|company|sb|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish)(?:\?[^#\s]*)?$/;
+const MOBIL_SESSIYALAR_AMAL: ReadonlySet<string> = new Set(['bekor','boshqalar_bekor']);
+export const MOBIL_PATH = /^\/api\/(sessiya|ish-joyi|modullarim|company|sb|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish)(?:\?[^#\s]*)?$/;
 /** /api/profil also hosts account-security actions (parol, google/telegram ulash, hisob_birlashtir, usul_uz, birlashtir_*): the native device token may NOT reach them.
  *  Exposed: GET (own profile + session window), the @username / people-search / invite-answer actions (USERNAME_V1), `yangila` (name, phone, language, avatar colour)
  *  and `boshqa_sessiyalar_chiqish` (sign out everywhere; the BFF re-enrols THIS device so it stays signed in, see reissueDevice). */
@@ -121,6 +125,7 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
     case '/api/hujjat-paket': return method === 'GET' ? target.searchParams.get('amal') === 'ol' : amalRuxsat(MOBIL_PAKET_AMAL, method, body);
     case '/api/ombor-ovoz': return method === 'POST';
     case '/api/yuk-tashish': return method === 'POST' && yukTashishAmalRuxsat(body);
+    case '/api/sessiyalar': return method === 'GET' || amalRuxsat(MOBIL_SESSIYALAR_AMAL, method, body);
     case '/api/telegram': return method === 'GET' || amalRuxsat(MOBIL_TELEGRAM_AMAL, method, body);
     case '/api/tomon': return method === 'GET' ? MOBIL_TOMON_OQISH.has(target.searchParams.get('bolim') ?? '') : amalRuxsat(MOBIL_TOMON_YOZISH, method, body);
     default: return true;
@@ -141,10 +146,10 @@ export async function reissueDevice(env: DesktopEnv, actorId: number, body: unkn
   const deviceId = crypto.randomUUID();
   const sessiyaExp = Date.now() + DESKTOP_SESSION_MS - 1000;
   try {
-    const sess = await desktopRpc(env, 't2_desktop_qurilma_yarat_v2', {
+    const sess = await enrollDevice(env, {
       p_actor_id: actorId, p_device_id: deviceId, p_token_hash: await deviceHash(token), p_sessiya_exp: sessiyaExp, p_operation_id: crypto.randomUUID(),
       p_qurilma_nomi: matn(o.qurilma_nomi, 120), p_os: matn(o.os, 60), p_ilova_versiya: ilovaVersiya(o.ilova_versiya),
-    });
+    }, platforma(o.platforma));
     if (sess.ok !== true || sess.device_id !== deviceId || typeof sess.tugaydi !== 'number') return { ok: true, qurilma: null, code: 'QAYTA_KIRISH_KERAK' };
     // Best effort: the old record is already dead (stamp), revoking keeps the device list clean.
     await desktopRpc(env, 't2_desktop_qurilma_bekor_v1', { p_actor_id: actorId, p_device_id: oldDeviceId, p_operation_id: crypto.randomUUID() }).catch(() => null);
@@ -207,6 +212,7 @@ export const onRequestPost: PagesFunction<Env> = async ctx => {
       ...(b.method === 'POST' ? { body: typeof b.body === 'string' ? b.body : JSON.stringify(b.body ?? {}) } : {}),
     });
     const data = {};
+    bindBffDevice(request, device.device_id);
     const internal = { ...ctx, request, data, next: () => handler({ ...ctx, request, data } as typeof ctx) as Promise<Response> };
     const response = await existingMiddleware(internal as typeof ctx);
     const responseHeaders = new Headers(response.headers);

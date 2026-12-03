@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ses_title">Qurilmalar ro\'yxati</string>
+    <string name="ses_hint">Hisobingizga ulangan ilova qurilmalari. Bu yerdan ishonmagan qurilmani yopishingiz mumkin.</string>
+    <string name="ses_empty">Faol qurilma topilmadi.</string>
+    <string name="ses_unknown_device">Nomsiz qurilma</string>
+    <string name="ses_platform_unknown">Noma\'lum tur</string>
+    <string name="ses_current">Shu qurilma</string>
+    <string name="ses_last_seen">Oxirgi faollik: %1$s</string>
+    <string name="ses_sign_out">Chiqarish</string>
+    <string name="ses_sign_out_body">Bu qurilmadagi seans yopiladi va u qayta kirishi kerak bo\'ladi.</string>
+    <string name="ses_sign_out_all">Boshqa qurilmalarni chiqarish</string>
+    <string name="ses_sign_out_all_body">Shu qurilmadan boshqa barcha ilova qurilmalari yopiladi. Bu qurilmada tizimda qolasiz.</string>
+    <string name="ses_done">Bajarildi.</string>
+    <string name="ses_err_network">Tarmoq yo\'q. Qayta urinib ko\'ring.</string>
+    <string name="ses_err_current">Joriy qurilmani bu yerdan yopib bo\'lmaydi. Profil bo\'limidagi \"Chiqish\" tugmasidan foydalaning.</string>
+    <string name="ses_err_gone">Qurilma topilmadi yoki allaqachon yopilgan.</string>
+    <string name="ses_err_server">Xatolik yuz berdi. Keyinroq urinib ko\'ring.</string>
+</resources>

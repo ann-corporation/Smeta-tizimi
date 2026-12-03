@@ -1,6 +1,6 @@
 import { sessiyaOl, tekshir } from '../../_shared/auth';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../../_shared/role-authority';
-import { base64url, desktopCsrfAllowed, desktopDenyCode, desktopFail, desktopRpc, deviceHash, ilovaVersiya, positiveId, uuid, verifiedDesktopDevice, type DesktopEnv } from '../../_shared/desktop-device';
+import { base64url, desktopCsrfAllowed, desktopDenyCode, desktopFail, desktopRpc, deviceHash, enrollDevice, ilovaVersiya, platforma, positiveId, uuid, verifiedDesktopDevice, type DesktopEnv } from '../../_shared/desktop-device';
 
 /** Optional device label (display only, never an authority). Control characters removed, bounded. */
 const matn = (v: unknown, max: number): string | null => {
@@ -39,11 +39,11 @@ const command: PagesFunction<DesktopEnv> = async ctx => {
     const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
     const deviceId = crypto.randomUUID();
     // Policy (kill switch, per-user cap, minimum app version) is enforced inside the RPC, not here.
-    const r = await desktopRpc(ctx.env, 't2_desktop_qurilma_yarat_v2', {
+    const r = await enrollDevice(ctx.env, {
       p_actor_id: sess.foydalanuvchi_id, p_device_id: deviceId, p_token_hash: await deviceHash(token),
       p_sessiya_exp: sess.exp, p_operation_id: b.operation_id,
       p_qurilma_nomi: matn(b.qurilma_nomi, 120), p_os: matn(b.os, 60), p_ilova_versiya: ilovaVersiya(b.ilova_versiya),
-    });
+    }, platforma(b.platforma));
     // Duplicate operation cannot return a previously issued secret (only its hash exists).
     if (r.ok !== true) {
       const code = String(r.code || 'DEVICE_FORBIDDEN');

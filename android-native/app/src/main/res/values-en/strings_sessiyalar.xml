@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ses_title">Device list</string>
+    <string name="ses_hint">App devices signed in to your account. Sign out any device you do not trust.</string>
+    <string name="ses_empty">No active devices found.</string>
+    <string name="ses_unknown_device">Unnamed device</string>
+    <string name="ses_platform_unknown">Unknown type</string>
+    <string name="ses_current">This device</string>
+    <string name="ses_last_seen">Last active: %1$s</string>
+    <string name="ses_sign_out">Sign out</string>
+    <string name="ses_sign_out_body">The session on this device will be closed and it will need to sign in again.</string>
+    <string name="ses_sign_out_all">Sign out other devices</string>
+    <string name="ses_sign_out_all_body">Every other app device will be signed out. You stay signed in on this device.</string>
+    <string name="ses_done">Done.</string>
+    <string name="ses_err_network">No network. Try again.</string>
+    <string name="ses_err_current">The current device cannot be signed out here. Use Log out in the profile.</string>
+    <string name="ses_err_gone">Device not found or already signed out.</string>
+    <string name="ses_err_server">Something went wrong. Try again later.</string>
+</resources>

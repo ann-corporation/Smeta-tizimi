@@ -633,6 +633,7 @@ fun SettingsScreen(c: Ctx) {
             Text(I18n.s("qa2_theme", "Mavzu"), fontWeight = FontWeight.SemiBold)
             QFilterBar(listOf(true, false), DesktopPrefs.dark, { if (it) I18n.s("qa2_theme_dark", "Qorong'i") else I18n.s("qa2_theme_light", "Yorug'") }, { DesktopPrefs.chooseDark(it) })
         }
+        DeviceSessionsPanel(c.sv.api, c.me.offline)
         QPanel {
             Text("Ilova", fontWeight = FontWeight.SemiBold)
             Text("QURAI Windows v${BuildInfo.VERSION}")

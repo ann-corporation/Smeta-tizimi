@@ -42,6 +42,7 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
         deviceName = { System.getenv("COMPUTERNAME") ?: "Windows" },
         osName = { System.getProperty("os.name") ?: "Windows" },
         base = http,
+        platform = uz.anncorp.smeta.core.data.PLATFORM_WINDOWS,
     )
     var session = SessionRepository(realApi, json); private set
     var jarvis = JarvisRepository(realApi); private set

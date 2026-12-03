@@ -4386,6 +4386,49 @@
         "mcp/smeta-mcp/package.json"
       ],
       "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
+    },
+    {
+      "id": "SESSIYA-ROYXAT-20261203",
+      "title": "Qurilma-sessiyalar ro'yxati: o'zinikini ko'rish/yopish (Android + Windows), desktop platforma identifikatori",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/sessiyalar-ozi-xizmat",
+      "base_sha": "9c456704",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "supabase/migrations/20270203000900_t2_desktop_sessiyalar_ozi_xizmat_v1.sql",
+        "supabase/migrations/20270203000900_t2_desktop_sessiyalar_ozi_xizmat_v1.rollback.sql",
+        "supabase/migrations/20270203000900_t2_desktop_sessiyalar_ozi_xizmat_v1.acceptance.sql",
+        "supabase/tests/desktop-sessiyalar-pglite.mjs",
+        "frontend/functions/api/sessiyalar.ts",
+        "frontend/functions/api/sessiyalar.test.ts",
+        "frontend/functions/_shared/desktop-device.ts",
+        "frontend/functions/api/mobil/bff.ts",
+        "frontend/functions/api/desktop/qurilma.ts",
+        "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/DeviceSessions.kt",
+        "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/AuthRepository.kt",
+        "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/data/DeviceSessionsTest.kt",
+        "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/data/AuthRepositoryTest.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/feature/settings/DeviceSessionsSection.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/feature/settings/SettingsScreen.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/data/Settings.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/data/DataModule.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/demo/Demo.kt",
+        "android-native/app/src/main/res/values/strings_sessiyalar.xml",
+        "android-native/app/src/main/res/values-en/strings_sessiyalar.xml",
+        "android-native/app/src/main/res/values-ru/strings_sessiyalar.xml",
+        "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/DeviceSessionsPanel.kt",
+        "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/Modules.kt",
+        "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/Services.kt",
+        "android-native/ROADMAP.md"
+      ],
+      "note": "Mavjud t2_desktop_qurilma jadvali kengaytirildi (platforma ustuni), ikkinchi sessiya jadvali yo'q. Migratsiya faylda, qo'llanmagan."
     }
   ]
 }

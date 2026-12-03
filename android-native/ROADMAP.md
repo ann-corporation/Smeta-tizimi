@@ -27,4 +27,4 @@ Still open: texnadzor acceptance for the external party (needs /api/tomon + nazo
 
 Native now: Settings (photo pick/crop/upload/remove via /api/mobil/avatar -> R2 r2Yoz, name/phone, language, theme, per-type notification switches + Telegram bot prefs, PIN/biometrics, active session + sign out other devices with device re-enrolment, cache, about/update check, log out) and texnadzor acceptance (/api/tomon taqdimlar + f2_tekshiruv + nazorat_qaror, server step-up PIN). BFF allow-list: profil GET/yangila/boshqa_sessiyalar_chiqish, tomon (nazorat sections/decisions), telegram (status + sozlama).
 
-Still open: a real list of other sessions/devices (needs a self-service device list RPC), avatar shown to other users (people lists), row-level cumulative table.
+DONE (Round P10b): own device-session list + sign out one / all others (GET/POST /api/sessiyalar, migration 20270203000900 file-only, Android Settings + Windows Settings panel; the desktop now enrols as `windows`, no longer looks like Android). Still open: avatar shown to other users (people lists), row-level cumulative table.

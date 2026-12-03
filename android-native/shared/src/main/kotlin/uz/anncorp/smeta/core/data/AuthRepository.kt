@@ -75,6 +75,8 @@ class AuthRepository(
     private val versionName: String,
     private val deviceName: () -> String,
     private val osName: () -> String,
+    /** Client identity sent at enrolment ([PLATFORM_ANDROID] / [PLATFORM_WINDOWS]); the desktop passes its own so it no longer looks like Android. */
+    private val platform: String = PLATFORM_ANDROID,
     private val base: OkHttpClient = OkHttpClient(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
@@ -191,6 +193,7 @@ class AuthRepository(
             put("qurilma_nomi", deviceName().take(100))
             put("os", osName().take(50))
             put("ilova_versiya", versionName)
+            put("platforma", platform)
         }
         val res = call(session, "POST", "/api/desktop/qurilma", body)
         try {
