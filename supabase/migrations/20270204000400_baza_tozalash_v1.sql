@@ -80,6 +80,13 @@ returns jsonb language sql immutable set search_path to 'pg_catalog', 'pg_temp' 
   select case when octet_length((select v from a)::text) <= 500 then (select v from a) else (select v from b) end
 $$;
 
+-- Ruxsat ro'yxati (allowlist): faqat shu buyruqlarning 7+ kunlik qatorlari xulosalanadi. Boshqa HAR QANDAY buyruq (jumladan noma'lum/NULL) xulosalanmaydi.
+-- Ro'yxat supabase/tests/onboarding-rpc-inventory.json dan (holat='xavfsiz'); pglite testi tenglikni tekshiradi. Yangi RPC avtomatik "xavfli" hisoblanadi.
+create or replace function public._t2_onboarding_xulosa_ruxsat_v1(p_command text)
+returns boolean language sql immutable set search_path to 'pg_catalog', 'pg_temp' as $$
+  select coalesce(p_command in ('bajarilmadi_bekor', 'bux_bank_qabul_v1', 'bux_boshlash_v1', 'bux_davr_blok_v1', 'bux_hisob_saqla_v1', 'bux_kassa_bekor_v1', 'bux_moslik_saqla_v1', 'bux_saldo_bekor_v1', 'bux_storno_v1', 'forma3_f2_bog_v1', 'hr_kpi_qoida_saqla_v1', 'hr_tabel_saqla_v1', 'ish_joyi_qoshil', 'ish_joyi_taklif_yarat', 'smeta_versiya_bekor', 'smeta_versiya_moslik_yoz', 'smeta_versiya_qaror', 't2_shartnoma_hujjat_ajrat_v1', 't2_shartnoma_hujjat_bogla_v1', 'tolov_taqsimot_saqla_v1', 'usta_fakt_qoralama_v1', 'usta_zayavka_v1'), false)
+$$;
+
 -- ochir_v1: onboarding jurnali uchun DELETE o'rniga xulosalash (boshqa jadvallar - aynan r2-arxiv versiyasi). Manifest talabi va qayta tekshiruv saqlanadi.
 create or replace function public.t2_arxiv_ochir_v1(p_jadval text, p_r2_key text, p_idlar text[])
 returns jsonb language plpgsql security definer set search_path to 'public', 'pg_temp'
@@ -99,6 +106,7 @@ begin
            natija = public._t2_onboarding_xulosa_v1(q.natija) || jsonb_build_object('arxivlangan', true),
            arxivlangan_at = now()
      where q.operation_id = any (p_idlar::uuid[]) and q.arxivlangan_at is null
+       and public._t2_onboarding_xulosa_ruxsat_v1(q.command)
        and q.created_at < now() - make_interval(days => s.saqlash_kun);
     get diagnostics v_n = row_count;
     update public.t2_arxiv_bolak set ochirildi = now() where id = m.id;
@@ -124,7 +132,7 @@ returns text language sql immutable set search_path to 'public', 'pg_temp' as $$
       || ' and q.vaqt < (select min(m2.asos_vaqt) from public.t2_qator_muhr m2 where m2.qator_id = q.qator_id and m2.yopildi is null)))'
     when 't2_signal' then
       ' and q.state in (''resolved'', ''dismissed'') and coalesce(q.resolved_at, q.updated_at) < now() - interval ''14 days'''
-    when 't2_onboarding_command_log' then ' and q.arxivlangan_at is null'
+    when 't2_onboarding_command_log' then ' and q.arxivlangan_at is null and public._t2_onboarding_xulosa_ruxsat_v1(q.command)'
     else ''
   end
 $$;
@@ -151,7 +159,7 @@ begin
     'public._t2_arxiv_snap_sovuq_mi_v1(text, integer, boolean)',
     'public.t2_arxiv_tozalash_snap_tasdiqli_v1(integer, integer, boolean)',
     'public.t2_arxiv_tozalash_snap_sovut_v1(text, bigint, integer, boolean)',
-    'public._t2_onboarding_xulosa_v1(jsonb)', 'public.t2_arxiv_ochir_v1(text, text, text[])', 'public._t2_arxiv_shart_v1(text)',
+    'public._t2_onboarding_xulosa_v1(jsonb)', 'public._t2_onboarding_xulosa_ruxsat_v1(text)', 'public.t2_arxiv_ochir_v1(text, text, text[])', 'public._t2_arxiv_shart_v1(text)',
     'public.t2_arxiv_tozalash_onboarding_tikla_v1(text, jsonb)'] loop
     execute 'revoke all on function ' || f || ' from public, anon, authenticated';
     execute 'grant execute on function ' || f || ' to service_role';

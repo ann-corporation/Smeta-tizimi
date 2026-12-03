@@ -7,6 +7,8 @@ on:
       - 'supabase/migrations/20261128000000_snapshot_r2_sovuq_v1.sql'
       - 'supabase/tests/baza-tozalash-pglite.mjs'
       - 'supabase/tests/baza-tozalash-onboarding-pglite.mjs'
+      - 'supabase/tests/onboarding-rpc-*'
+      - 'supabase/migrations/*.sql'
       - 'supabase/migrations/20270202000500_r2_arxiv_v1*'
       - 'ops/sql/baza_tozalash_dry_run.sql'
 permissions:
@@ -27,3 +29,4 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/bt-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
           PGLITE_DIR="$RUNNER_TEMP/bt-db/node_modules/@electric-sql/pglite" node supabase/tests/baza-tozalash-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/bt-db/node_modules/@electric-sql/pglite" node supabase/tests/baza-tozalash-onboarding-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/bt-db/node_modules/@electric-sql/pglite" node supabase/tests/onboarding-rpc-replay-pglite.mjs

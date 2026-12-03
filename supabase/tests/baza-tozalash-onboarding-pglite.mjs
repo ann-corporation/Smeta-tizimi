@@ -38,7 +38,7 @@ try {
       if found then return v_prev || jsonb_build_object('takror', true); end if;
       insert into public.t_ijro values (p_op, 1);
       v_res := jsonb_build_object('ok', true, 'obyekt_id', 5, 'kompaniya_id', 9, 'qatorlar', (select jsonb_agg(jsonb_build_object('id', g, 'nom', repeat('x', 200))) from generate_series(1, 300) g));
-      insert into public.t2_onboarding_command_log (operation_id, actor_id, command, natija) values (p_op, 1, 't_buyruq', v_res);
+      insert into public.t2_onboarding_command_log (operation_id, actor_id, command, natija) values (p_op, 1, 'bux_hisob_saqla_v1', v_res);
       return v_res;
     end $f$;
   `);
@@ -79,7 +79,7 @@ try {
   const row = await one(`select * from public.t2_onboarding_command_log where operation_id = $1`, [op1]);
   assert.deepEqual(row.xulosa, { ok: true, obyekt_id: 5, kompaniya_id: 9 }, 'xulosa saqlandi (skalyarlar), og\'ir qatorlar yo\'q');
   assert.equal(row.natija.arxivlangan, true); assert.equal(row.natija.qatorlar, undefined);
-  assert.ok(row.arxivlangan_at); assert.equal(Number(row.actor_id), 1); assert.equal(row.command, 't_buyruq'); assert.ok(row.created_at);
+  assert.ok(row.arxivlangan_at); assert.equal(Number(row.actor_id), 1); assert.equal(row.command, 'bux_hisob_saqla_v1'); assert.ok(row.created_at);
   assert.ok(Number((await one(`select octet_length(natija::text) b from public.t2_onboarding_command_log where operation_id = $1`, [op1])).b) < 500);
   // yangi qator (op2) tegilmadi
   assert.equal((await one(`select natija->>'arxivlangan' a from public.t2_onboarding_command_log where operation_id = $1`, [op2])).a, null);

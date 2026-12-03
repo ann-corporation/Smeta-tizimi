@@ -53,6 +53,13 @@ select to_char(date_trunc('month', created_at), 'YYYY-MM') as oy, count(*) as qa
   from public.t2_onboarding_command_log group by 1 order by 1 limit 24;
 commit;
 
+-- D6b. t2_onboarding_command_log: buyruq bo'yicha hajm (7+ kunlik). Xulosalanadigan buyruqlar: docs/ops/BAZA_TOZALASH_REJA_2026-12.md §4.1 jadvalidagi «xavfsiz» qatorlar.
+begin read only; set local statement_timeout = '20s'; set local lock_timeout = '2s';
+select command, count(*) as qator, count(*) filter (where created_at < now() - interval '7 days') as eski_7kun,
+       sum(pg_column_size(natija)) filter (where created_at < now() - interval '7 days') / 1048576.0 as eski_natija_mb, max(pg_column_size(natija)) as eng_katta_bayt
+  from public.t2_onboarding_command_log group by 1 order by 4 desc nulls last limit 60;
+commit;
+
 -- D7. t2_addrepl_command, t2_f2_import_draft_qator, t2_signal: arxiv nomzodlari (jadval hajmi bilan)
 begin read only; set local statement_timeout = '20s'; set local lock_timeout = '2s';
 select 't2_addrepl_command' as jadval, count(*) as qator, count(*) filter (where created_at < now() - interval '7 days') as nomzod,

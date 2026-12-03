@@ -40,6 +40,7 @@ returns text language sql immutable set search_path to 'public', 'pg_temp' as $$
 $$;
 drop function if exists public.t2_arxiv_tozalash_onboarding_tikla_v1(text, jsonb);
 drop function if exists public._t2_onboarding_xulosa_v1(jsonb);
+drop function if exists public._t2_onboarding_xulosa_ruxsat_v1(text);
 drop function if exists public.t2_arxiv_tozalash_snap_sovut_v1(text, bigint, integer, boolean);
 drop function if exists public.t2_arxiv_tozalash_snap_tasdiqli_v1(integer, integer, boolean);
 drop function if exists public._t2_arxiv_snap_sovuq_mi_v1(text, integer, boolean);

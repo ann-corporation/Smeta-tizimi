@@ -55,6 +55,106 @@ Takroriy operation_id: `if found` yo'li xulosani (`takror: true, arxivlangan: tr
 Arxiv tick: `t2_arxiv_ochir_v1` shu jadval uchun DELETE o'rniga xulosalaydi (manifest va son tekshiruvi, 7 kun qayta tekshiruvi saqlangan; allaqachon xulosalangan qator `_t2_arxiv_shart_v1` bilan qayta nomzod bo'lmaydi => idempotent). Partiya 8 qator (`ARXIV_JADVAL_LIMIT`). Tiklash: `t2_arxiv_tozalash_onboarding_tikla_v1(r2_key, qatorlar)` to'liq natijani qaytaradi.
 Boshqa jadvallar (t2_addrepl_command, f2_import_draft_qator, t2_signal): mavjud qoidalar (`t2_arxiv_siyosat`) bilan; yangi qoida kiritilmadi.
 
+
+### 4.1 Har bir RPC bo'yicha avtomatik tekshiruv (merge sharti, 04.12)
+
+**Tanlangan yo'l: ruxsat ro'yxati (allowlist), standart - rad.** Migratsiyada `_t2_onboarding_xulosa_ruxsat_v1(command)`: faqat quyida «xavfsiz» deb belgilangan 22 ta buyruqning 7+ kunlik qatorlari xulosalanadi. Boshqa HAR QANDAY buyruq (jumladan NULL, noma'lum va kelajakda qo'shiladigan yangi RPC) 7 kunlik qoidadan CHIQARILGAN: `_t2_arxiv_shart_v1` (nomzod tanlash) ham, `t2_arxiv_ochir_v1` (xulosalash) ham ro'yxatni tekshiradi (ikki qavat). Xulosa kalitlari o'zgarmadi (`ok, code, holat, status, xato, kod, *_id`, <=500 bayt); xavfli RPC larni xulosa kalitlariga qo'shib "tuzatish" tanlanmadi - sabab: ular o'qiydigan maydonlar ko'pincha ichma-ich obyekt/massiv (`timesheet`, `nazorat_qaror`, `qatorlar` ...), 500 baytga sig'maydi.
+
+**Inventar:** 85 ta RPC (migratsiyalardagi SO'NGGI ta'riflar; `t2_onboarding_command_log` dan `operation_id` bo'yicha natija qaytaradigan). Fayl: `supabase/tests/onboarding-rpc-inventory.json` (generator: `onboarding-rpc-inventory-build.mjs`). Natija: **22 xavfsiz / 63 xavfli / 0 yuklab bo'lmadi** (pglite: 74 sinaldi, 11 replay yo'liga yetilmadi - ularning hammasi «xavfli» va ro'yxatdan tashqarida).
+
+**Qoida:** mijoz kodida (`frontend/functions`, `frontend/src`, `mcp/smeta-mcp`, android-native) RPC nomi/`sb-yoz` amal kaliti/o'ramchi funksiya orqali o'qiladigan maydonlar (evristik skaner) funksiyaning o'z natija kalitlari bilan kesishtiriladi. Hammasi xulosa kalitlarida bo'lsa - «xavfsiz». Mijoz chaqiruvi topilmasa yoki o'qiladigan maydon aniqlanmasa - «xavfli» (isbotlanmagan = xavfli). Bu **evristika**: dinamik kirish (`r[k]`) yoki butun javobni uzatish uni aldashi mumkin - shuning uchun ro'yxat qisqa va konservativ, kengaytirish faqat inspektor dry-run D6b dan keyin, alohida PR bilan.
+
+**pglite testi** (`supabase/tests/onboarding-rpc-replay-pglite.mjs`, jadval asosida, har RPC uchun): haqiqiy ta'rif yuklanadi -> jurnal qatori 8 kunlik -> batch/yoz/ochir -> xuddi shu `operation_id` bilan haqiqiy funksiya qayta chaqiriladi -> boshqa jadvallar xeshi o'zgarmagan (yon ta'sir 0), mijoz o'qiydigan maydonlar javobda, `arxivlangan:true`; «xavfli» qatorlar nomzod ham bo'lmaydi, `ochir_v1` majburan chaqirilsa ham tegmaydi (natija xeshi o'zgarmaydi). Drift tekshiruvi: yangi onboarding RPC inventarsiz qo'shilsa test qulaydi; ruxsat ro'yxati (migratsiya) == inventar.
+**Halol cheklov:** to'liq sxema yo'q, shuning uchun BIRINCHI bajarilish pglite'da emas - jurnal qatori shu buyruqning namunaviy natijasi bilan joylanadi, haqiqiy funksiya faqat replay yo'lida ishlaydi (yetishmagan jadval/funksiyalar avtomatik stub). Replay yo'liga yetib bo'lmagan RPC lar jimgina o'tkazilmaydi: `REPLAY_YETILMADI`/`YUKLANMADI` deb belgilanadi va ro'yxatdan chiqariladi.
+
+| RPC | buyruq | mijoz o'qiydigan maydonlar | xulosada bormi | holat | pglite |
+|---|---|---|---|---|---|
+| `t2_ish_joyi_taklif_yarat_v1` | `ish_joyi_taklif_yarat` | `ok` | ha | xavfsiz | sinaldi |
+| `t2_ish_joyi_qoshil_v1` | `ish_joyi_qoshil` | `ok` | ha | xavfsiz | sinaldi |
+| `t2_bajarilmadi_bekor_v1` | `bajarilmadi_bekor` | `id` | ha | xavfsiz | sinaldi |
+| `t2_smeta_versiya_moslik_yoz_v1` | `smeta_versiya_moslik_yoz` | `code` | ha | xavfsiz | sinaldi |
+| `t2_smeta_versiya_qaror_v1` | `smeta_versiya_qaror` | `code`, `ok` | ha | xavfsiz | sinaldi |
+| `t2_smeta_versiya_bekor_v1` | `smeta_versiya_bekor` | `code`, `ok` | ha | xavfsiz | sinaldi |
+| `t2_tolov_taqsimot_saqla_v1` | `tolov_taqsimot_saqla_v1` | `code`, `ok` | ha | xavfsiz | sinaldi |
+| `t2_forma3_f2_bog_v1` | `forma3_f2_bog_v1` | `code`, `ok` | ha | xavfsiz | sinaldi |
+| `t2_hr_tabel_saqla_v1` | `hr_tabel_saqla_v1` | `ok` | ha | xavfsiz | sinaldi |
+| `t2_bux_boshlash_v1` | `bux_boshlash_v1` | `ok` | ha | xavfsiz | sinaldi |
+| `t2_bux_hisob_saqla_v1` | `bux_hisob_saqla_v1` | `ok` | ha | xavfsiz | sinaldi |
+| `t2_bux_moslik_saqla_v1` | `bux_moslik_saqla_v1` | `ok` | ha | xavfsiz | sinaldi |
+| `t2_bux_storno_v1` | `bux_storno_v1` | `ok` | ha | xavfsiz | sinaldi |
+| `t2_shartnoma_hujjat_bogla_v1` | `t2_shartnoma_hujjat_bogla_v1` | `code`, `ok` | ha | xavfsiz | sinaldi |
+| `t2_shartnoma_hujjat_ajrat_v1` | `t2_shartnoma_hujjat_ajrat_v1` | `code`, `ok` | ha | xavfsiz | sinaldi |
+| `t2_usta_fakt_qoralama_v1` | `usta_fakt_qoralama_v1` | `code`, `ok`, `qator_id` | ha | xavfsiz | sinaldi |
+| `t2_usta_zayavka_v1` | `usta_zayavka_v1` | `code`, `holat`, `ok` | ha | xavfsiz | sinaldi |
+| `t2_hr_kpi_qoida_saqla_v1` | `hr_kpi_qoida_saqla_v1` | `code` | ha | xavfsiz | sinaldi |
+| `t2_bux_davr_blok_v1` | `bux_davr_blok_v1` | `code`, `ok` | ha | xavfsiz | sinaldi |
+| `t2_bux_saldo_bekor_v1` | `bux_saldo_bekor_v1` | `ok` | ha | xavfsiz | sinaldi |
+| `t2_bux_bank_qabul_v1` | `bux_bank_qabul_v1` | `ok` | ha | xavfsiz | sinaldi |
+| `t2_bux_kassa_bekor_v1` | `bux_kassa_bekor_v1` | `code`, `ok` | ha | xavfsiz | sinaldi |
+| `t2_kompaniya_yarat_v1` | `kompaniya_yarat` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_parol_belgila_v1` | `parol_belgila` | - | isbotlanmagan | xavfli | replay yetilmadi |
+| `t2_obyekt_yarat_v1` | `obyekt_yarat` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_smeta_narxla_res_v1` | `t2_smeta_narxla_res_v1` | - | isbotlanmagan | xavfli | replay yetilmadi |
+| `t2_resurs_kategoriya_belgila_v1` | `resurs_kategoriya_belgila` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_nakrutka_koef_saqla_v1` | `nakrutka_koef_saqla` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_azolik_ruxsat_set_v2` | `azolik_ruxsat_set_v2` | - | isbotlanmagan | xavfli | replay yetilmadi |
+| `t2_azolik_ruxsat_qoshimcha_ber_v1` | `azolik_ruxsat_ber` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_azolik_ruxsat_qoshimcha_olib_tashla_v1` | `azolik_ruxsat_olib_tashla` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_ish_abc_ochir_v1` | `ish_abc_ochir` | - | isbotlanmagan | xavfli | replay yetilmadi |
+| `t2_ish_abc_tahrir_v1` | `ish_abc_tahrir` | - | isbotlanmagan | xavfli | replay yetilmadi |
+| `t2_smeta_import_bulk_unlocked_v1` | `smeta_import_bulk` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_smeta_narxla_res_v2` | `t2_smeta_narxla_res_v2` | - | isbotlanmagan | xavfli | replay yetilmadi |
+| `t2_membership_command_v3` | `?` | - | isbotlanmagan | xavfli | replay yetilmadi |
+| `t2_kompaniya_royxat_soraw_v1` | `kompaniya_royxat_soraw` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_kompaniya_royxat_tasdiqla_v1` | `kompaniya_royxat_tasdiqla` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_kompaniya_royxat_rad_et_v1` | `kompaniya_royxat_rad_et` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_smeta_tozalash_v1` | `smeta_tozalash` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_shartnoma_qamrov_saqla_v1` | `shartnoma_qamrov_saqla` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_shartnoma_saqla_v2` | `shartnoma_saqla_v2` | `code`, `id`, `ok`, `xabar` | yo'q | xavfli | sinaldi |
+| `t2_resurs_ish_zamena_v1` | `resurs_ish_zamena` | `ish`, `ok`, `qator_id`, `resurs_idlar`, `resurs_ids`, `resurslar` | yo'q | xavfli | replay yetilmadi |
+| `t2_f2_qoralama_yangila_v1` | `f2_qoralama_yangila` | `akt_id`, `code`, `f2`, `narxsiz`, `nom`, `ogohlantirish_soni`, `ok`, `qator_id`, `qatorlar`, `resurs_tushgan_soni`, `takror`, `versiya`, `xabar` | yo'q | xavfli | replay yetilmadi |
+| `t2_sverka_yozuv_v1` | `sverka_yozuv_v1` | `code`, `ok`, `xabar` | yo'q | xavfli | sinaldi |
+| `t2_smeta_narxla_res_v3` | `t2_smeta_narxla_res_v3` | `narxsiz_qoldi`, `ok`, `yozildi` | yo'q | xavfli | replay yetilmadi |
+| `t2_bajarilmadi_belgila_v1` | `bajarilmadi_belgila` | `hajm`, `otkazildi`, `yaratildi`, `zamena` | yo'q | xavfli | sinaldi |
+| `t2_smeta_versiya_yarat_v1` | `smeta_versiya_yarat` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_smeta_versiya_pozitsiya_yoz_v1` | `smeta_versiya_pozitsiya_yoz` | `birlik`, `blok`, `kod`, `raqam`, `razdel`, `resurslar`, `tartib` | yo'q | xavfli | sinaldi |
+| `t2_f2_reestr_yoz_v1` | `f2_reestr_yoz_v1` | `code`, `natija`, `ok`, `xato`, `yangi`, `yangilandi` | yo'q | xavfli | sinaldi |
+| `t2_sverka_import_v1` | `sverka_import_v1` | `code`, `natija`, `ok`, `takror`, `xabar`, `xato`, `yangi` | yo'q | xavfli | sinaldi |
+| `t2_smeta_versiya_faollashtir_v1` | `smeta_versiya_faollashtir` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_qarzdorlik_saqla_v1` | `qarzdorlik_saqla_v1` | `code`, `ok`, `xabar` | yo'q | xavfli | sinaldi |
+| `t2_qarzdorlik_import_v1` | `qarzdorlik_import_v1` | `code`, `ok`, `qator_qoshildi`, `qator_takror`, `shartnoma_yangi`, `shartnoma_yangilandi` | yo'q | xavfli | sinaldi |
+| `t2_shartnoma_oylik_paket_saqla_v1` | `t2_shartnoma_oylik_paket_saqla_v1` | `code`, `ok`, `versiya` | yo'q | xavfli | sinaldi |
+| `t2_hr_xodim_saqla_v1` | `hr_xodim_saqla_v1` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_hr_sxema_saqla_v1` | `hr_sxema_saqla_v1` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_hr_kalendar_saqla_v1` | `hr_kalendar_saqla_v1` | `holat`, `id`, `izoh`, `tur` | yo'q | xavfli | sinaldi |
+| `t2_hr_tuzatma_saqla_v1` | `hr_tuzatma_saqla_v1` | `id`, `versiya` | yo'q | xavfli | sinaldi |
+| `t2_hr_tuzatma_qaror_v1` | `hr_tuzatma_qaror_v1` | `id`, `versiya` | yo'q | xavfli | sinaldi |
+| `t2_hr_oylik_hisobla_v1` | `hr_oylik_hisobla_v1` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_bux_avto_provodka_v1` | `bux_avto_provodka_v1` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_bux_qolda_provodka_v1` | `bux_qolda_provodka_v1` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_bux_davr_v1` | `bux_davr_v1` | `code`, `kod`, `ogohlantirishlar`, `ok` | yo'q | xavfli | sinaldi |
+| `t2_bux_bank_import_v1` | `bux_bank_import_v1` | `code`, `ok`, `takror`, `xato`, `yangi` | yo'q | xavfli | sinaldi |
+| `t2_bux_tashqi_sync_v1` | `bux_tashqi_sync_v1` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_usta_fakt_qaror_v1` | `usta_fakt_qaror_v1` | `code`, `hajm`, `obyekt_id`, `ok`, `qaror`, `qator_id`, `sana` | yo'q | xavfli | sinaldi |
+| `t2_bux_shablon_tanla_v1` | `bux_shablon_tanla_v1` | `moslik_qoshildi`, `ok` | yo'q | xavfli | sinaldi |
+| `t2_bux_hisob_tasdiq_v1` | `bux_hisob_tasdiq_v1` | `ok`, `tasdiqlandi` | yo'q | xavfli | sinaldi |
+| `t2_bux_hisobot_saqla_v1` | `bux_hisobot_saqla_v1` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_bux_saldo_import_v1` | `bux_saldo_import_v1` | `ok`, `xatolar`, `yozildi` | yo'q | xavfli | sinaldi |
+| `t2_bux_tannarx_v1` | `bux_tannarx_v1` | `dry`, `ok`, `soni` | yo'q | xavfli | sinaldi |
+| `t2_bux_taqsim_saqla_v1` | `bux_taqsim_saqla_v1` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_bux_bank_yuklash_v1` | `bux_bank_yuklash_v1` | `ok`, `takror`, `yangi` | yo'q | xavfli | sinaldi |
+| `t2_bux_kassa_yoz_v1` | `bux_kassa_yoz_v1` | `code`, `manfiy_qoldiq`, `ok`, `raqam` | yo'q | xavfli | sinaldi |
+| `t2_kirish_taklif_yarat_v1` | `kirish_taklif_yarat` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_kompaniya_ozi_och_v1` | `kompaniya_ozi_och` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_hisob_birlashtir_v2` | `hisob_birlashtir_v2` | `code`, `kochirilgan_kompaniyalar`, `ok`, `qolgan_rollar` | yo'q | xavfli | sinaldi |
+| `t2_usul_uz_v1` | `usul_uz` | `ok`, `tur` | yo'q | xavfli | sinaldi |
+| `t2_username_belgila_v1` | `username_belgila` | `code`, `ok`, `username` | yo'q | xavfli | sinaldi |
+| `t2_kompaniya_taklif_yubor_v1` | `kompaniya_taklif_yubor` | `code`, `ok`, `profil`, `telefon_taklif` | yo'q | xavfli | sinaldi |
+| `t2_kompaniya_taklif_javob_v1` | `taklif_javob` | `holat`, `kompaniya_id`, `ok`, `rol` | yo'q | xavfli | sinaldi |
+| `t2_sinov_boshlash_v1` | `sinov_boshlash` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_sinov_demo_v1` | `sinov_demo` | - | isbotlanmagan | xavfli | sinaldi |
+| `t2_sinov_holat_v1` | `?` | `ok` | isbotlanmagan | xavfli | replay yetilmadi |
+
 ## 5. Inspektor uchun aniq qadamlar (tartib; har biri oldin dry-run)
 
 0. Oldindan: baza to'liq TIKLANGANIDAN keyin (hozir tiklanmoqda), tungi oyna (Toshkent 22:00-06:00), `lock_timeout` 3s. Hech narsa avto-jadvalga qo'yilmagan. Hamma prod qadamni FAQAT inspektor bajaradi.
