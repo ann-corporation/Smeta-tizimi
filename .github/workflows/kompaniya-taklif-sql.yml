@@ -1,0 +1,24 @@
+name: Kompaniya taklif SQL acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/kompaniya-taklif-sql.yml'
+      - 'supabase/migrations/*kompaniya_taklif_onboard*'
+      - 'supabase/tests/kompaniya-taklif-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  kompaniya-taklif-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL acceptance only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/kt-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/kt-db/node_modules/@electric-sql/pglite" node supabase/tests/kompaniya-taklif-pglite.mjs

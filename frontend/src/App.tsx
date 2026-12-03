@@ -12,6 +12,7 @@ import KirishSahifa from './kirish/KirishSahifa';
 import QoshilSahifa from './kirish/QoshilSahifa';
 import TaklifSahifa from './kirish/TaklifSahifa';
 import UlashSahifa from './kirish/UlashSahifa';
+import KompaniyaTaklifSahifa from './kirish/KompaniyaTaklifSahifa';
 import { BrauzerKirish, IlovaQaytdi } from './kirish/IlovaKirish';
 
 const AdminShell = lazy(() => import('./admin/AdminShell'));
@@ -160,6 +161,7 @@ export default function App() {
         <Route path="/taklif/:token" element={<TaklifSahifa />} />
         {/* T5: obyektni ulashish havolasi — qabul qilgan odam obyektni o'z ish joyida faqat ko'radi. */}
         <Route path="/ulash/:kod" element={<UlashSahifa />} />
+        <Route path="/kompaniya-taklif/:kod" element={<KompaniyaTaklifSahifa />} />
         {/* Telegram Mini App (@qur_uz_bot menyu tugmasi): imzolangan initData → oddiy sessiya → rol bosh sahifasi. */}
         <Route path="/tg" element={<Suspense fallback={<SahifaYuklanmoqda />}><TgKirish /></Suspense>} />
         <Route path="/tender" element={<Suspense fallback={<SahifaYuklanmoqda />}><TenderOchiq /></Suspense>} />
