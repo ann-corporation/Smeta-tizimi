@@ -4386,6 +4386,35 @@
         "mcp/smeta-mcp/package.json"
       ],
       "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
+    },
+    {
+      "id": "TRANSPORT-QOLDIQ-20261203",
+      "title": "Transport qoldiq (#742/#744): smeta importidagi transport varag'i -> Transport paneli taklifi + F-2 tasdiq audit bloki",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/transport-qoldiq",
+      "base_sha": "9c456704b",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270203000600_t2_transport_tasdiq_asos_v1.sql",
+        "supabase/migrations/20270203000600_t2_transport_tasdiq_asos_v1.rollback.sql",
+        "supabase/migrations/20270203000600_t2_transport_tasdiq_asos_v1.acceptance.sql",
+        "supabase/tests/transport-tasdiq-asos-pglite.mjs",
+        ".github/workflows/transport-sql.yml",
+        "frontend/src/lib/transport-yoy/smeta-yuk.ts",
+        "frontend/src/lib/transport-yoy/smeta-yuk.test.ts",
+        "frontend/src/admin/sahifalar/TransportPanel.tsx",
+        "frontend/src/admin/sahifalar/smeta-yuklash/Bosqichlar.tsx",
+        "frontend/src/admin/sahifalar/SmetaYuklaNative.tsx (faqat transport taklifi bloki)",
+        "frontend/functions/api/f2-moslash.ts (faqat transport_yoy bloki: umumiy funksiyaga o'tkazildi)",
+        "frontend/src/i18n/lugat/qism/transport-qoldiq.json"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya hech qachon qo'llanmagan (slot 20270203000600). Pul hisobiga ta'sir yo'q: faqat audit yozuvi va UI taklifi."
     }
   ]
 }
