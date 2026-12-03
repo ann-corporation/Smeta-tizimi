@@ -4300,6 +4300,30 @@
       ],
       "production_write_allowed": false,
       "note": "Owner 2026-12-03 brief (via parent session). Overlaps stale codex locks SMETA-STUDIO-WORKSPACE-V2-20261022 and T2-SMETACHI-RELIABILITY-20261009: no unmerged branch touches these files; codex work merged 2026-12-02."
+    },
+    {
+      "id": "STUDIO-KORPUS-QATOR-20261203",
+      "title": "Smeta Studio picks the norm table row from the experience index (deterministic) with a leave-one-object-out eval",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/studio-korpus-qator",
+      "base_sha": "f52aa0e0",
+      "status": "in_progress",
+      "depends_on": [
+        "STUDIO-ANIQ-ISH-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "frontend/src/lib/smeta-ai/qator-tajriba.ts",
+        "frontend/src/lib/smeta-ai/qator-tajriba.test.ts",
+        "frontend/src/lib/smeta-ai/korpus-qator-eval.local.test.ts",
+        "frontend/src/lib/smeta-ai/worker.ts"
+      ],
+      "production_write_allowed": false,
+      "note": "Stacks on PR #790 (claude/studio-aniq-ish, not merged); worker.ts overlaps that task until #790 merges."
     }
   ]
 }

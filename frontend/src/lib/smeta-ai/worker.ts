@@ -17,6 +17,7 @@ import { NormMoslash, type MoslashNomzod } from './norm-moslash';
 import type { Xotira } from './norm-xotira';
 import type { TajribaIndeks } from './tajriba-qidir';
 import { kodKalit } from './resurs-kalit';
+import { QATOR_SOZLAMA, qatorEngKop, qatorSanoqlari, qatorTajribaSababi, qatorTartibla, type QatorSanoq, type QatorSozlama } from './qator-tajriba';
 
 export type AiKatalog = NormDetailSource & {
   search(q: string, page: number): { rows: NormWork[]; total: number };
@@ -259,7 +260,8 @@ const TOPLAM_KOD = /^([EЕЦУ]\d+)-/i;
 export function qoshniToplamlar(ish: Pick<AiIsh, 'id' | 'bolim'>, boshqalar: readonly QoshniIsh[]): string[] {
   return boshqalar.filter(o => o.id !== ish.id && o.bolim === ish.bolim && o.tanlangan).map(o => TOPLAM_KOD.exec(o.tanlangan!.kod)?.[1]).filter((c): c is string => !!c);
 }
-export type AvtoNatija = { nomzodlar: TanlovNomzodi[]; avto: TanlanganIsh | null; holat: 'AVTO' | 'TEKSHIRISH' | 'TOPILMADI' | 'KOD'; ms: number; kodTekshirish?: true };
+export type AvtoNatija = { nomzodlar: TanlovNomzodi[]; avto: TanlanganIsh | null; holat: 'AVTO' | 'TEKSHIRISH' | 'TOPILMADI' | 'KOD'; ms: number; kodTekshirish?: true;
+  /** Settled table, row not stated: how often estimators used each row of the table (experience index); diagnostics + eval. */ qatorSanoq?: QatorSanoq[] };
 
 /** The text company memory is keyed on: the line's own normative phrase (the same text avtoTanlov searches with). */
 export const xotiraMatni = (ish: Pick<IshNiyati, 'qidiruv'> & { tavsif?: string }): string => ish.qidiruv.find(q => !KOD.test(q.trim())) ?? ish.tavsif ?? '';
@@ -268,7 +270,7 @@ export const tajribaKerak = (ish: IshMoslashSorovi): boolean =>
 
 const toNomzod =(n: MoslashNomzod): TanlovNomzodi => ({ id: n.id, kod: n.kod, nom: n.nom, birlik: n.birlik, jadval: n.jadval, toplam: n.toplam, ishonch: n.ishonch });
 
-export function avtoTanlov(k: MoslashKatalog, ish: IshMoslashSorovi, boshqalar: readonly QoshniIsh[] = [], limit = 20, xotira: Xotira | null = null, tajriba?: TajribaIndeks | null): AvtoNatija | null {
+export function avtoTanlov(k: MoslashKatalog, ish: IshMoslashSorovi, boshqalar: readonly QoshniIsh[] = [], limit = 20, xotira: Xotira | null = null, tajriba?: TajribaIndeks | null, qatorSoz: QatorSozlama | false = QATOR_SOZLAMA): AvtoNatija | null {
   if (!k.allWorks) return null;
   const t0 = performance.now();
   const izoh = ish.tavsif?.trim() || ish.qidiruv.join(' ');
@@ -318,7 +320,28 @@ export function avtoTanlov(k: MoslashKatalog, ish: IshMoslashSorovi, boshqalar: 
     if (jadval) {
       const aniq = qatorAniq(jadval, shortlist, parametrMatni(ish.tavsif, ish.hajmIfoda));
       const jadvalNom = jadval.jadval ?? jadvalKalit(jadval.kod);
-      return { nomzodlar: shortlist, holat: aniq ? 'AVTO' : 'TEKSHIRISH', ms, avto: { workId: jadval.id, kod: jadval.kod, nom: jadval.nom, birlik: jadval.birlik,
+      let qatorSanoq: QatorSanoq[] | undefined;
+      if (!aniq && tajriba && qatorSoz) {
+        // The row is not stated: ask what estimators used for a similar wording, among the rows of THIS table only.
+        const j = jadvalKalit(jadval.kod);
+        const qatorlar = shortlist.filter(n => jadvalKalit(n.kod) === j);
+        const sanoq = qatorSanoqlari(qatorlar, tajriba.qidir({ nom, birlik: ish.birlik, bolim: ish.bolim ? [ish.bolim] : [], qoshni: [...kont0.qoshni.keys()] }, 60));
+        qatorSanoq = sanoq;
+        const eng = qatorEngKop(sanoq, qatorSoz);
+        // Held-out data (see PR): only a clearly dominant row beats the existing ranking; a weak majority is worse than it.
+        if (eng?.ustun) {
+          const tartib = qatorTartibla(shortlist, sanoq);
+          const tanlov = tartib.find(n => n.kod === eng.kod) ?? jadval;
+          const nomzodlar = [tanlov, ...tartib.filter(n => n !== tanlov)];
+          const sabab = qatorTajribaSababi(eng.n);
+          const ishonchli = eng.ustun && qatorSoz.ishonchli;
+          return { nomzodlar, holat: ishonchli ? 'AVTO' : 'TEKSHIRISH', ms, qatorSanoq: sanoq, avto: { workId: tanlov.id, kod: tanlov.kod, nom: tanlov.nom, birlik: tanlov.birlik,
+            ...(ishonchli
+              ? { sabab: `ish turi aniq (${jadvalNom} jadvali); qator tajribadan: ${sabab} (${Math.round(eng.ulush * 100)}%)` }
+              : { taxmin: true, sabab: `TAXMIN: ish turi aniq (${jadvalNom} jadvali), lekin qator (parametr) aytilmagan — ${sabab}: ${tanlov.nom.slice(0, 120)}. Tasdiqlang yoki ro‘yxatdan almashtiring` }) } };
+        }
+      }
+      return { nomzodlar: shortlist, holat: aniq ? 'AVTO' : 'TEKSHIRISH', ms, ...(qatorSanoq && { qatorSanoq }), avto: { workId: jadval.id, kod: jadval.kod, nom: jadval.nom, birlik: jadval.birlik,
         ...(aniq
           ? { sabab: `ish turi aniq (${jadvalNom} jadvali, ishonch ${Math.round(jadval.ishonch * 100)}%); qator aytilgan parametr bo‘yicha` }
           : { taxmin: true, sabab: `TAXMIN: ish turi aniq (${jadvalNom} jadvali), lekin qator (parametr) aytilmagan — eng yaqin variant olindi: ${jadval.nom.slice(0, 120)}. Tasdiqlang yoki ro‘yxatdan almashtiring` }) } };
