@@ -43,12 +43,27 @@ function joylar(model: SlichitelniyModel): Map<number, Joy> {
 
 export function pereraschetYagona(qatorlar: readonly T2Qator[], holatlar: readonly T2QatorHolat[], k: YagonaKirish = {}): PYagona {
   const model = slichitelniyModeli(qatorlar, holatlar, { svodYaxlit: k.svodYaxlit ?? null });
-  return pereraschetModeldan(model, yaxlitQatorIdlari(qatorlar, k.svodYaxlit), k.bolimId ?? null);
+  return pereraschetModeldan(model, yaxlitQatorIdlari(qatorlar, k.svodYaxlit), k.bolimId ?? null, haqiqiyOtalar(qatorlar));
 }
 
-export function pereraschetModeldan(model: SlichitelniyModel, yaxlitIdlar: ReadonlySet<number> | null, bolimId: number | null = null): PYagona {
+/** Smeta daraxtidagi HAQIQIY ota (ota_id). Model qo'shimcha/zamena qatorlarini ko'rinish uchun boshqa bo'limga ko'chiradi
+ *  («ДОПОЛНИТЕЛЬНЫЕ РАБОТЫ», asl qator yoni) — bo'lim filtri esa qator smetada qaysi bo'limda turganiga qarab ishlashi kerak (A20). */
+function haqiqiyOtalar(qatorlar: readonly T2Qator[]): ReadonlyMap<number, number | null> {
+  return new Map(qatorlar.map((q) => [q.id, q.ota_id ?? null]));
+}
+
+/** Qator (id) haqiqiy daraxtda `bolimId` ostidami (yoki o'zimi). */
+function haqiqiyOstida(id: number, bolimId: number, ota: ReadonlyMap<number, number | null>): boolean {
+  for (let p: number | null | undefined = id, n = 0; p != null && n < 64; p = ota.get(p), n++) if (p === bolimId) return true;
+  return false;
+}
+
+export function pereraschetModeldan(model: SlichitelniyModel, yaxlitIdlar: ReadonlySet<number> | null, bolimId: number | null = null,
+  otalar: ReadonlyMap<number, number | null> | null = null): PYagona {
   const joy = joylar(model);
-  const ruxsat = bolimId == null ? null : new Set([...joy].filter(([, j]) => j.ajdodlar.includes(bolimId)).map(([i]) => i));
+  // Bo'lim filtri: ko'rinish daraxti YOKI haqiqiy smeta daraxti bo'yicha shu bo'lim ostida (qo'shimcha/zamena ko'chirilgan bo'lsa ham tushib qolmasin).
+  const ruxsat = bolimId == null ? null : new Set([...joy].filter(([i, j]) => j.ajdodlar.includes(bolimId)
+    || (otalar != null && haqiqiyOstida(model.qatorlar[i].id, bolimId, otalar))).map(([i]) => i));
   const yuk = slichitelniyTsiklYuki(model, yaxlitIdlar, ruxsat);
 
   const natijaQ: PNatijaQator[] = [];
