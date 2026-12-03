@@ -13,6 +13,8 @@
  *   - modeldan kelgan ichki xato klientga berilmaydi.
  */
 
+import { sseOqi } from './ai-oqim';
+
 export type AiProvider = 'gemini' | 'groq' | 'openai' | 'anthropic' | 'openrouter';
 
 /** Model darajasi: qaysi ish qaysi modelga ketishini SERVER belgilaydi (klient model nomini yubormaydi). */
@@ -48,6 +50,12 @@ export type AiRequest = {
   web?: { maxResults: number };
   /** Butun chaqiruv (barcha provider va urinishlar) uchun umumiy muddat, ms. Berilmasa: workload bo'lsa 180 s, aks holda 60 s. */
   totalTimeoutMs?: number;
+  /** OQIM: berilsa va provider OpenAI-mos chat bo'lsa (groq/openrouter) — model matni bo'lak-bo'lak shu yerga beriladi. Provider oqimlay olmasa chaqirilmaydi (oddiy javob). */
+  onDelta?: (chunk: string) => void;
+  /** Bo'lak berilgandan keyin xato bo'lib boshqa providerga o'tilsa — chaqiruvchi ko'rsatilgan matnni tozalashi uchun. */
+  onReset?: () => void;
+  /** Foydalanuvchi bekor qilsa (mijoz uzildi) — so'rov to'xtaydi va boshqa providerga o'tilmaydi. */
+  signal?: AbortSignal;
 };
 
 export type AiUsage = {
@@ -209,9 +217,13 @@ async function fetchWithTimeout(
   url: string,
   init: RequestInit,
   timeoutMs: number,
+  outer?: AbortSignal,
 ): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onOuter = () => controller.abort();
+  outer?.addEventListener('abort', onOuter, { once: true });
+  if (outer?.aborted) controller.abort();
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (error: any) {
@@ -221,6 +233,7 @@ async function fetchWithTimeout(
     throw error;
   } finally {
     clearTimeout(timer);
+    outer?.removeEventListener('abort', onOuter);
   }
 }
 
@@ -235,7 +248,9 @@ async function providerFetch(
 ): Promise<{ body: JsonObject; headers: Headers }> {
   const key = keyFor(env, provider);
   const model = modelFor(env, provider, request.tier, request.model);
+  const streaming = !!request.onDelta && (provider === 'openrouter' || provider === 'groq');
   const payload = providerPayload(provider, model, request);
+  if (streaming) { payload.stream = true; if (provider === 'groq') payload.stream_options = { include_usage: true }; }
   const prepared = providerInit(provider, key, model, payload);
   let lastStatus = 0;
   /* Har urinish umumiy muddatdan qolgan vaqtdan oshmaydi; vaqt qolmasa — aniq timeout (keyingi provider ham sinalmaydi). */
@@ -245,24 +260,26 @@ async function providerFetch(
     return q;
   };
 
-  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
-    const response = await fetchWithTimeout(prepared.url, prepared.init, qolgan());
-    const raw = await response.text();
-    let body: JsonObject = {};
-    try {
-      body = raw ? JSON.parse(raw) as JsonObject : {};
-    } catch {
-      body = { raw };
+  /* Oqim: javob `text/event-stream` bo'lsa — bo'laklar onDelta ga, oxirida oddiy tana shaklida yig'iladi; aks holda (provider oqimlamadi) oddiy JSON. */
+  const tanaOl = async (response: Response): Promise<JsonObject> => {
+    if (streaming && response.ok && response.body && (response.headers.get('content-type') ?? '').includes('text/event-stream')) {
+      return await sseOqi(response.body, request.onDelta!, { qolgan, signal: request.signal,
+        onTimeout: () => new AiGatewayError('timeout', 'AI provider javobi uchun vaqt tugadi') }) as unknown as JsonObject;
     }
+    const raw = await response.text();
+    try { return raw ? JSON.parse(raw) as JsonObject : {}; } catch { return { raw }; }
+  };
 
-    if (response.ok) return { body, headers: response.headers };
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    const response = await fetchWithTimeout(prepared.url, prepared.init, qolgan(), request.signal);
+    if (response.ok) return { body: await tanaOl(response), headers: response.headers };
+    const raw = await response.text();
     lastStatus = response.status;
     // A model without structured-output support rejects json_schema (400): retry once with plain json_object.
     if (response.status === 400 && provider === 'openrouter' && (payload.response_format as JsonObject | undefined)?.type === 'json_schema') {
       const fallback = providerInit(provider, key, model, { ...payload, response_format: { type: 'json_object' } });
-      const r2 = await fetchWithTimeout(fallback.url, fallback.init, qolgan());
-      const raw2 = await r2.text();
-      if (r2.ok) { try { return { body: JSON.parse(raw2) as JsonObject, headers: r2.headers }; } catch { return { body: { raw: raw2 }, headers: r2.headers }; } }
+      const r2 = await fetchWithTimeout(fallback.url, fallback.init, qolgan(), request.signal);
+      if (r2.ok) return { body: await tanaOl(r2), headers: r2.headers };
     }
     if (!retryableStatus(response.status) || attempt === maxRetries) {
       throw new AiGatewayError('provider_unavailable', 'AI provider so\'rovni qabul qilmadi', response.status);
@@ -529,14 +546,17 @@ export async function aiCall(env: AiEnv, request: AiRequest): Promise<AiResponse
   const jami = request.totalTimeoutMs ?? (request.workload ? 180000 : 60000);
   const deadline = Date.now() + Math.min(Math.max(jami, 5000), 300000);
 
+  let bolakBerildi = false;
+  const reqOqim: AiRequest = request.onDelta ? { ...request, onDelta: (c: string) => { bolakBerildi = true; request.onDelta!(c); } } : request;
   for (const provider of providers) {
+    if (request.signal?.aborted) throw new AiGatewayError('timeout', 'AI so‘rovi bekor qilindi');
     if (deadline - Date.now() < 3000) {
       if (!lastError) lastError = new AiGatewayError('timeout', 'AI javobi uchun umumiy vaqt tugadi');
       break;
     }
     try {
       const model = modelFor(env, provider, request.tier, request.model);
-      const { body } = await providerFetch(provider, env, { ...request, text }, timeoutMs, maxRetries, maxRetryDelayMs, deadline);
+      const { body } = await providerFetch(provider, env, { ...reqOqim, text }, timeoutMs, maxRetries, maxRetryDelayMs, deadline);
       const parsed = textFromProvider(provider, body);
       // Studio validates finishReason itself. Return a billed-but-truncated result for metering instead
       // of silently paying another provider and losing the first generation's usage.
@@ -547,6 +567,8 @@ export async function aiCall(env: AiEnv, request: AiRequest): Promise<AiResponse
         ...(provider === 'openrouter' && typeof body.id === 'string' ? { generationId: body.id } : {}) };
     } catch (error) {
       lastError = error;
+      if (request.signal?.aborted) throw error instanceof AiGatewayError ? error : new AiGatewayError('timeout', 'AI so‘rovi bekor qilindi');
+      if (bolakBerildi) { bolakBerildi = false; request.onReset?.(); }
       /* Timeout/format xatosi ham boshqa provider bilan sinab ko'riladi;
          barcha urinishlar tugagach faqat umumiy public xabar qaytadi. */
     }
