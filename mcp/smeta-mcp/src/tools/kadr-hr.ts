@@ -57,6 +57,7 @@ export const kadrHolat = tool({
 
     if (bolim === 'oylik') {
       const oy = a.oy ?? new Date().toISOString().slice(0, 7);
+      await ruxsatTekshir(m, a.kompaniya_id, aktor, 'payroll.read');
       const tasdiqlangan = await rpcOk(m, 't2_hr_oylik_buxgalteriya_v1', { p_kompaniya_id: a.kompaniya_id, p_actor_id: aktor, p_oy: oy }, aktor);
       const qoralama = (await m.query(
         `select y.id, y.kadr_id, k.ism_sharif, y.holat, y.norma_kun, y.kun_ishlagan, y.baza, y.kpi_f2, y.bonus, y.jarima, y.hisoblangan, y.ndfl, y.inps, y.sof, y.versiya
@@ -115,6 +116,8 @@ export const kadrYoz = tool({
       await azoTekshir(m, a.kompaniya_id, aktor);
 
       if (a.amal === 'xodim_saqla') {
+        await ruxsatTekshir(m, a.kompaniya_id, aktor, 'hr.write');
+        if (a.pii) await ruxsatTekshir(m, a.kompaniya_id, aktor, 'hr.pii.write');
         const res = await rpcOk(m, 't2_hr_xodim_saqla_v1', {
           p_actor_id: aktor,
           p_kompaniya_id: a.kompaniya_id,
@@ -130,6 +133,7 @@ export const kadrYoz = tool({
 
       if (a.amal === 'tabel_saqla') {
         if (!a.oy || !a.qatorlar?.length) throw new Error('tabel_saqla: `oy` va `qatorlar` majburiy.');
+        await ruxsatTekshir(m, a.kompaniya_id, aktor, ['hr.tabel.write', 'hr.write']);
         const res = await rpcOk(m, 't2_hr_tabel_saqla_v1', {
           p_actor_id: aktor,
           p_kompaniya_id: a.kompaniya_id,
@@ -142,6 +146,7 @@ export const kadrYoz = tool({
 
       if (a.amal === 'oylik_hisobla') {
         if (!a.oy || !a.oylik_amal) throw new Error('oylik_hisobla: `oy` va `oylik_amal` (hisobla|tasdiqla|qaytar) majburiy.');
+        await ruxsatTekshir(m, a.kompaniya_id, aktor, 'payroll.write');
         const res = await rpcOk(m, 't2_hr_oylik_hisobla_v1', {
           p_actor_id: aktor,
           p_kompaniya_id: a.kompaniya_id,
@@ -154,6 +159,7 @@ export const kadrYoz = tool({
       }
 
       if (!a.naryad_amal) throw new Error('naryad: `naryad_amal` majburiy.');
+      await ruxsatTekshir(m, a.kompaniya_id, aktor, ['hr.write', 'hr.tabel.write', 'payroll.write', 'smeta.write']);
       const res = await rpcOk(m, 't2_naryad_yoz_v1', {
         p_kompaniya_id: a.kompaniya_id,
         p_actor_id: aktor,

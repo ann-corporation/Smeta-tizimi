@@ -87,6 +87,8 @@ export const shartnomaBoshqar = tool({
       if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(a.kompaniya_id)) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
       await azoTekshir(m, a.kompaniya_id, aktor);
 
+      await ruxsatTekshir(m, a.kompaniya_id, aktor, 'document.write');
+
       if (a.amal === 'saqla') {
         if (!a.malumot) throw new Error('saqla: `malumot` ({raqam, loyiha_id, ...}) majburiy.');
         let ver = a.kutilgan_versiya ?? null;
@@ -110,7 +112,6 @@ export const shartnomaBoshqar = tool({
 
       if (a.amal === 'obyekt_bogla') {
         if (!a.obyekt_id || !a.shartnoma_id) throw new Error('obyekt_bogla: `obyekt_id` va `shartnoma_id` majburiy.');
-        await ruxsatTekshir(m, a.kompaniya_id, aktor, 'document.write');
         const ob = await obyektBormi(m, a.obyekt_id);
         if (Number(ob.kompaniya_id) !== a.kompaniya_id) throw new Error(`Obyekt #${a.obyekt_id} bu kompaniyaga tegishli emas.`);
         const sh = (await m.query<{ id: number }>('select id from public.t2_shartnoma where id = $1 and kompaniya_id = $2', [a.shartnoma_id, a.kompaniya_id])).rows[0];
@@ -123,6 +124,10 @@ export const shartnomaBoshqar = tool({
         if (!a.shartnoma_id || !a.obyekt_id || !a.qator_id || !a.qamrov_holat || !a.sabab?.trim()) {
           throw new Error('qamrov: `shartnoma_id`, `obyekt_id`, `qator_id`, `qamrov_holat`, `sabab` majburiy.');
         }
+        const obQ = await obyektBormi(m, a.obyekt_id);
+        if (Number(obQ.kompaniya_id) !== a.kompaniya_id) throw new Error(`Obyekt #${a.obyekt_id} bu kompaniyaga tegishli emas.`);
+        const shQ = (await m.query<{ id: number }>('select id from public.t2_shartnoma where id = $1 and kompaniya_id = $2', [a.shartnoma_id, a.kompaniya_id])).rows[0];
+        if (!shQ) throw new Error(`Shartnoma #${a.shartnoma_id} topilmadi.`);
         const q = (await m.query<{ versiya: number }>('select versiya from public.t2_qator where id = $1 and obyekt_id = $2', [a.qator_id, a.obyekt_id])).rows[0];
         if (!q) throw new Error(`Qator #${a.qator_id} obyekt #${a.obyekt_id} da topilmadi.`);
         const res = await rpcOk(m, 't2_shartnoma_qamrov_saqla_v1', {
@@ -143,6 +148,8 @@ export const shartnomaBoshqar = tool({
 
       if (a.amal === 'hujjat_bogla') {
         if (!a.shartnoma_id || !a.document_id) throw new Error('hujjat_bogla: `shartnoma_id` va `document_id` majburiy.');
+        const shH = (await m.query<{ id: number }>('select id from public.t2_shartnoma where id = $1 and kompaniya_id = $2', [a.shartnoma_id, a.kompaniya_id])).rows[0];
+        if (!shH) throw new Error(`Shartnoma #${a.shartnoma_id} topilmadi.`);
         const res = await rpcOk(m, 't2_shartnoma_hujjat_bogla_v1', {
           p_actor_id: aktor,
           p_kompaniya_id: a.kompaniya_id,

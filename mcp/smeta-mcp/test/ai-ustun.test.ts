@@ -156,3 +156,32 @@ describe('v0.4.0 AI ustuni MCP toollari', () => {
     expect(smetaVersiyaBoshqar.yozadi).toBe(true);
   });
 });
+
+describe('v0.4.0 capability (ruxsat) tekshiruvi — a\'zolik yetarli emas', () => {
+  const ruxsatsiz = (sql: string) => {
+    if (sql.includes("n.nspname = 'snapshot'")) return [{ bor: false }];
+    if (sql.includes("to_regprocedure('public.t2_audit_yoz")) return [{ bor: false }];
+    if (sql.includes('t2_actor_kompaniya_azo_tekshir')) return [{ r: 'kuzatuvchi' }];
+    if (sql.includes('t2_permission_allowed_v2')) return [{ ok: false }];
+    if (sql.includes('from public.t2_azolik where')) return [{ id: 5, kompaniya_id: 1, rol: 'pto', holat: 'faol', ruxsat_versiya: 1 }];
+    return undefined;
+  };
+  const holatlar: Array<[string, any, Record<string, unknown>]> = [
+    ['azolik_boshqar qosh', azolikBoshqar, { amal: 'qosh', kompaniya_id: 1, login: 'x1', rol: 'boss', dry_run: false }],
+    ['azolik_boshqar rol_ozgartir', azolikBoshqar, { amal: 'rol_ozgartir', azolik_id: 5, yangi_rol: 'boss', dry_run: false }],
+    ['obyekt_boshqar sozlama_saqla', obyektBoshqar, { amal: 'sozlama_saqla', kompaniya_id: 1, kalit: 'k', qiymat: 1, dry_run: false }],
+    ['kadr_holat oylik', kadrHolat, { kompaniya_id: 1, bolim: 'oylik', oy: '2026-11' }],
+    ['kadr_yoz xodim_saqla', kadrYoz, { amal: 'xodim_saqla', kompaniya_id: 1, dry_run: false }],
+    ['kadr_yoz oylik_hisobla', kadrYoz, { amal: 'oylik_hisobla', kompaniya_id: 1, oy: '2026-11', oylik_amal: 'tasdiqla', dry_run: false }],
+    ['shartnoma_boshqar saqla', shartnomaBoshqar, { amal: 'saqla', kompaniya_id: 1, malumot: { raqam: '1' }, dry_run: false }],
+    ['taminot_boshqar buyurtma_otish', taminotBoshqar, { amal: 'buyurtma_otish', kompaniya_id: 1, buyurtma_id: 1, holat: 'x', dry_run: false }],
+  ];
+  for (const [nom, t, args] of holatlar) {
+    it(`${nom}: capability yo'q -> RUXSAT_YOQ`, async () => {
+      const { mu } = mockMuhit(ruxsatsiz);
+      const r = await toolChaqir(t, mu, args);
+      expect(r.isError).toBe(true);
+      expect(r.content[0]?.text).toMatch(/RUXSAT_YOQ/);
+    });
+  }
+});

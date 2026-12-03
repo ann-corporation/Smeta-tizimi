@@ -103,6 +103,7 @@ export const azolikBoshqar = tool({
         if (!a.kompaniya_id || !a.login || !a.rol) throw new Error('qosh: `kompaniya_id`, `login`, `rol` majburiy.');
         if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(a.kompaniya_id)) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
         await azoTekshir(m, a.kompaniya_id, aktor);
+        await ruxsatTekshir(m, a.kompaniya_id, aktor, 'company.member.manage');
         const res = await rpcOk(m, 't2_azolik_qosh_v1', {
           p_actor_id: aktor,
           p_kompaniya_id: a.kompaniya_id,
@@ -119,6 +120,7 @@ export const azolikBoshqar = tool({
         if (!a.kompaniya_id || !a.qiymat || !a.rol) throw new Error('taklif_yubor: `kompaniya_id`, `qiymat`, `rol` majburiy.');
         if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(a.kompaniya_id)) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
         await azoTekshir(m, a.kompaniya_id, aktor);
+        await ruxsatTekshir(m, a.kompaniya_id, aktor, 'company.member.manage');
         const res = await rpcOk(m, 't2_kompaniya_taklif_yubor_v1', {
           p_actor_id: aktor,
           p_kompaniya_id: a.kompaniya_id,
@@ -138,6 +140,7 @@ export const azolikBoshqar = tool({
       if (a.kompaniya_id != null && a.kompaniya_id !== kid) throw new Error('A\'zolik ko\'rsatilgan kompaniyaga tegishli emas.');
       if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(kid)) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
       await azoTekshir(m, kid, aktor);
+      await ruxsatTekshir(m, kid, aktor, 'company.member.manage');
 
       if (a.amal === 'rol_ozgartir') {
         if (!a.yangi_rol) throw new Error('rol_ozgartir: `yangi_rol` majburiy.');
@@ -223,6 +226,7 @@ export const obyektBoshqar = tool({
       return mu.yozish({ tool: 'obyekt_boshqar', args: a, dryRun: dry, izoh: `sozlama: ${a.kalit}` }, async (m) => {
         if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(a.kompaniya_id!)) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
         await azoTekshir(m, a.kompaniya_id!, aktor);
+        await ruxsatTekshir(m, a.kompaniya_id!, aktor, 'company.profile.update');
         const res = await rpcOk(m, 't2_kompaniya_sozlama_saqla_v1', {
           p_actor_id: aktor,
           p_kompaniya_id: a.kompaniya_id,
@@ -255,6 +259,7 @@ export const obyektBoshqar = tool({
         return { amal: a.amal, obyekt_id: a.obyekt_id, natija: res };
       }
 
+      await ruxsatTekshir(m, kid, aktor, ['smeta.write', 'company.write']);
       const res = await rpcOk(m, 't2_obyekt_yakunlash_v1', { p_obyekt_id: a.obyekt_id, p_actor_id: aktor }, aktor);
       return { amal: a.amal, obyekt_id: a.obyekt_id, natija: res };
     });

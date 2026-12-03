@@ -119,6 +119,8 @@ export const taminotBoshqar = tool({
       if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(a.kompaniya_id)) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
       await azoTekshir(m, a.kompaniya_id, aktor);
 
+      if (a.amal.startsWith('buyurtma_')) await ruxsatTekshir(m, a.kompaniya_id, aktor, ['procurement.write', 'warehouse.write', 'document.write']);
+
       if (a.amal === 'buyurtma_yarat') {
         const res = await rpcOk(m, 't2_buyurtma_yarat_v1', {
           p_actor_id: aktor, p_kompaniya_id: a.kompaniya_id, p_operation_id: op,
@@ -192,6 +194,9 @@ export const taminotBoshqar = tool({
         if (!a.sklad_id || !a.obyekt_id || !a.nomi || !a.birligi || !a.miqdor) {
           throw new Error('markaziy_berdim: `sklad_id`, `obyekt_id`, `nomi`, `birligi`, `miqdor` majburiy.');
         }
+        await ruxsatTekshir(m, a.kompaniya_id, aktor, ['warehouse.write', 'document.write']);
+        const obM = await obyektBormi(m, a.obyekt_id);
+        if (Number(obM.kompaniya_id) !== a.kompaniya_id) throw new Error(`Obyekt #${a.obyekt_id} bu kompaniyaga tegishli emas.`);
         const res = await rpcOk(m, 't2_sklad_markaziy_berdim_v1', {
           p_actor_id: aktor, p_kompaniya_id: a.kompaniya_id, p_sklad_id: a.sklad_id, p_obyekt_id: a.obyekt_id,
           p_nomi: a.nomi.trim(), p_birligi: a.birligi.trim(), p_miqdor: a.miqdor, p_sana: a.sana ?? null,
@@ -252,6 +257,11 @@ export const smetaVersiyaBoshqar = tool({
       const kid = Number(ob.kompaniya_id);
       if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(kid)) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
       await azoTekshir(m, kid, aktor);
+      await ruxsatTekshir(m, kid, aktor, 'smeta.write');
+      if ((a.amal === 'versiya_qaror' || a.amal === 'versiya_bekor') && a.versiya_id) {
+        const vv = (await m.query<{ id: number }>('select id from public.t2_smeta_versiya where id = $1 and obyekt_id = $2 and kompaniya_id = $3', [a.versiya_id, a.obyekt_id, kid])).rows[0];
+        if (!vv) throw new Error(`Versiya #${a.versiya_id} bu obyektga tegishli emas.`);
+      }
 
       if (a.amal === 'versiya_yarat') {
         if (!a.nom) throw new Error('versiya_yarat: `nom` majburiy.');
