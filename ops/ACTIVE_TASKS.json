@@ -4365,6 +4365,25 @@
       ],
       "production_write_allowed": false,
       "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+    },
+    {
+      "id": "TOKEN-SENTRY-DIZAYN-20261203",
+      "title": "Design docs: ecosystem token charging (5.4) and Sentry vs GlitchTip error monitoring (6)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/token-sentry-dizayn",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "docs/architecture/TOKEN_EKOTIZIM_HARAKATLAR_V1.md",
+        "docs/architecture/XATO_KUZATUV_SENTRY_GLITCHTIP_V1.md"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Design only: no code, no migration, no SDK, no DSN. Reuses existing token ledger (t2_token_harakat/t2_token_narx/saga)."
     }
   ]
 }
