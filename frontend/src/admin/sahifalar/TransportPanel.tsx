@@ -8,6 +8,9 @@ import {
   bolimlar, tasdiqHolati, transportKartalar, yoyJadval, yoyXulosa,
   type AuditJavob, type PanelQator, type YangilaFn, type YoyJavob, type YoyYuk,
 } from '../../lib/transport-yoy/panel';
+import { taklifniOchir, taklifniOl } from '../../lib/transport-yoy/smeta-yuk';
+
+const ombor = () => (typeof sessionStorage === 'undefined' ? null : sessionStorage);
 
 const som = (n: number | null | undefined) => (n == null ? '—' : new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(n));
 const ishorali = (n: number | null | undefined) => (n == null ? '—' : `${n > 0 ? '+' : ''}${som(n)}`);
@@ -22,10 +25,12 @@ export function TransportPanel({ kompaniyaId, obyektId, qatorlar, audit, auditXa
 }) {
   const kartalar = useMemo(() => transportKartalar(qatorlar, audit), [qatorlar, audit]);
   const rzlar = useMemo(() => bolimlar(qatorlar), [qatorlar]);
-  const [yuk, setYuk] = useState<YoyYuk | null>(boshlangichYuk);
+  /* Smeta yuklash ustasi shu obyekt uchun «трансп.» varag'idan taklif qoldirgan bo'lsa — panel uni tayyor holda ochadi (preview + tasdiq baribir kerak). */
+  const [saqlangan] = useState(() => (boshlangichYuk ? null : taklifniOl(ombor(), obyektId)));
+  const [yuk, setYuk] = useState<YoyYuk | null>(boshlangichYuk ?? saqlangan?.yuk ?? null);
   const [rzId, setRzId] = useState<number | ''>('');
-  const [narxMatn, setNarxMatn] = useState(boshlangichYuk?.tkm_narx != null ? String(boshlangichYuk.tkm_narx) : '');
-  const [fayl, setFayl] = useState('');
+  const [narxMatn, setNarxMatn] = useState(() => { const n = (boshlangichYuk ?? saqlangan?.yuk)?.tkm_narx; return n != null ? String(n) : ''; });
+  const [fayl, setFayl] = useState(saqlangan?.fayl ?? '');
   const [oqilmoqda, setOqilmoqda] = useState(false);
   const [natija, setNatija] = useState<YoyJavob | null>(null);
   const [band, setBand] = useState(false);
@@ -71,6 +76,7 @@ export function TransportPanel({ kompaniyaId, obyektId, qatorlar, audit, auditXa
     const r = await transportYoyYoz(kompaniyaId, { ...chaqiruv(), majburiy: holat.majburiy });
     setBand(false);
     if (!r.ok || r.yozildi !== true) { setXabar({ ok: false, matn: transportXatoMatni(r.code, r.xabar) }); return; }
+    taklifniOchir(ombor(), obyektId);
     setXabar({ ok: true, matn: `${t('Yozildi')}: ${r.yaratildi ?? 0} ${t('ta t·km qatori')}` });
     setNatija(null); setQabul(false);
     await yangila();
@@ -144,6 +150,7 @@ export function TransportPanel({ kompaniyaId, obyektId, qatorlar, audit, auditXa
             </>
           )}
         </div>
+        {saqlangan && yuk === saqlangan.yuk && <p className="mt-2 text-[12px] text-text-dim" data-testid="transport-taklif-manba">{t('Smeta yuklashdan olingan taklif')}{saqlangan.fayl ? ` — ${saqlangan.fayl}` : ''}. {t('Bo‘lim va narxni tekshirib, «Ko‘rish» ni bosing.')}</p>}
         {yuk && (yuk.topilmadi?.length ?? 0) > 0 && <p className="mt-2 text-[12px] text-warn">{t('Faylda mos resurs topilmagan materiallar')}: {yuk.topilmadi!.slice(0, 6).join('; ')}</p>}
         {yuk && (yuk.ogohlantirish?.length ?? 0) > 0 && <p className="mt-1 text-[12px] text-text-mute">{yuk.ogohlantirish!.slice(0, 3).join(' · ')}</p>}
 

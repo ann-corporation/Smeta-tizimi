@@ -27,6 +27,7 @@ import { nakrutkaPodvaliniOqi, nakrutkaVaraqlari } from '../../lib/smeta-anatomi
 import { SmetaPodvalNakrutka, podvalniAvtoYoz } from './SmetaPodvalNakrutka';
 import type { Katak, KirishKitob } from '../../lib/smeta-anatomiya/turlar';
 import { HamrohVaraqlarPaneli } from './HamrohVaraqlarPaneli';
+import { smetaTransportTaklifi, taklifniSaqla } from '../../lib/transport-yoy/smeta-yuk';
 import { smetaQaytaImportDiff, type SmetaReimportDiff, type SmetaReimportLine } from '../../lib/smeta-reimport-diff';
 import { podvalBlokTuri, resBolimKategoriya, resursMkKabAniqla } from '../../lib/res-kategoriya';
 import { resBloklari } from '../../lib/smeta-anatomiya/res-blok';
@@ -1172,6 +1173,8 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
   const [phase, setPhase] = useState('');
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ qator_soni: number } | null>(null);
+  /** Fayldagi «Расчёт затрат транспорта» varag'idan tayyorlangan t·km taklifi (Transport panelida ochiladi); hamroh — perevozka qatorlari ham qo'shilgan (ikki marta xavfi). */
+  const [transportTaklif, setTransportTaklif] = useState<{ varaq: string; soni: number; hamroh: boolean } | null>(null);
   /** Import boshlanishida obyektda smeta bor edimi: yo'q bo'lsa (YANGI smeta) — podval foizlari avtomatik saqlanadi. */
   const smetaOldinBor = useRef<boolean | null>(null);
   /** Import tugashi bilan fayl podvali obyektga yozildi (sahifa qayta chizilsa ham podval yo'qolmaydi) — ichki avto-yozuv takrorlanmasin. */
@@ -1965,6 +1968,12 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
       if (j.rollup_xato) setRollupObyekt(Number(objectId));
       yakunla('tayyor', (j.qator_soni || 0) + ' qator yozildi' + (j.rollup_xato ? ' — jamlar hisoblanmadi, «Jamlarni qayta hisoblash» ni bosing' : ''));
       setResult({ qator_soni: j.qator_soni || 0 }); setPhase('Tayyor');
+      // Transport hisobi varag'i bor bo'lsa — t·km taklifi obyekt bo'yicha saqlanadi (Transport paneli tayyor holda ochadi); yozuv — faqat panelda, preview + tasdiq bilan.
+      try {
+        const lrvResVaraqlar = Object.entries(varaqTeglari).filter(([, v]) => v === 'lrv' || v === 'res').map(([k]) => k);
+        const tk = smetaTransportTaklifi(book.sheets.flatMap((s) => { const sh = book.sheet(s.name); return sh ? [{ name: s.name, rows: sh.rows }] : []; }), importTree, lrvResVaraqlar);
+        if (tk && taklifniSaqla(typeof sessionStorage === 'undefined' ? null : sessionStorage, Number(objectId), tk, rawFile.current?.name ?? null)) setTransportTaklif({ varaq: tk.varaq, soni: tk.qatorlar.length, hamroh: hamrohTanlov.transport.length > 0 });
+      } catch { /* transport taklifi yordamchi: import buzilmaydi */ }
       setObjects(prev => prev.map(o => o.id === Number(objectId) ? { ...o, qator_soni: j.qator_soni ?? o.qator_soni } : o));
       // Foizlar DOIM smeta podvalidan (egasi): import tugagach fayl podvali darhol yoziladi; tashqi sahifa qayta chizilganda yo'qolmaydi.
       const pv = await podvalniAvtoYoz({ kompaniyaId: companyId, obyektId: Number(objectId), oqish: nakrutkaOqish, fayl: rawFile.current?.name, mavjudSmeta: smetaOldinBor.current === true });
@@ -2111,7 +2120,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
   }, [tahlil, hamroh, korinish, excelTizim, formulaHisobot]);
   if (xulosa) natijaKorinish.current = xulosa;
   const oqimQadami = bosqichIndeksi({ natija: !!result, band: busy || importQadamlari.length > 0, kitob: !!book, ustunlar: !!cols, tahlil: !!xulosa });
-  const yanaFayl = () => { reset(); setBook(null); rawFile.current = null; natijaKorinish.current = null; setImportQadamlari([]); setPhase(''); setError(''); };
+  const yanaFayl = () => { reset(); setTransportTaklif(null); setBook(null); rawFile.current = null; natijaKorinish.current = null; setImportQadamlari([]); setPhase(''); setError(''); };
   const natijaRejimi = !!result;
   const varaqQatorlari = book ? book.sheets.map((s) => {
     const teg = varaqTeglari[s.name] ?? 'etibor_bermaslik';
@@ -2142,6 +2151,8 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
           onSmeta={yonaltirish?.onSmetaOchish}
           onFakt={yonaltirish?.onFaktgaOtish}
           narxsizSoni={natijaKorinish.current?.narxsizSoni ?? 0}
+          transportMatn={transportTaklif ? t('Faylda «{varaq}» transport hisobi varag‘i topildi ({n} material guruhi). Obyektning «Transport» bo‘limida «Hisob aktidan taqsimlash» tayyor: t·km qatorlarini ko‘rib chiqib, bitta «Tasdiqlash» bilan yozing.', { varaq: transportTaklif.varaq, n: transportTaklif.soni }) : undefined}
+          transportOgoh={transportTaklif?.hamroh ? t('Diqqat: perevozka qatorlari «Hamroh varaqlar» orqali ham qo‘shildi. Ikkalasini birga qo‘llasangiz transport ikki marta hisoblanadi — bitta usulni tanlang.') : undefined}
           onNarxlash={yonaltirish?.onNarxlashOchish}
           onYana={yanaFayl}
         />
