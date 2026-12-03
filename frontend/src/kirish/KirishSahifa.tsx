@@ -160,15 +160,14 @@ export default function KirishSahifa() {
                 <p className="entry-auth-note">{t('Email yoki Google orqali — parol shart emas. Hisobingiz bo‘lmasa, avtomatik ochiladi.')}</p>
 
                 {/* Uch aniq yo'l (emailsiz kirish, 2026-11-13): telefon+parol | Telegram | email kod (Google — sozlangan bo'lsa, email panelida). */}
-                <div className="entry-auth-tiles" role="group" aria-label={t('Kirish usuli')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8, margin: '12px 0' }}>
+                <div className="entry-auth-tiles" role="group" aria-label={t('Kirish usuli')}>
                   {([
                     ['parol', t('Telefon va parol'), <Phone key="p" size={18} aria-hidden="true" />],
                     ...(tgYoqilgan ? [['telegram', t('Telegram orqali'), <Send key="t" size={18} aria-hidden="true" />] as const] : []),
                     ['email', t('Email kod'), <Mail key="e" size={18} aria-hidden="true" />],
                   ] as const).map(([k, nom, ikon]) => (
-                    <button key={k} type="button" className="entry-auth-alt" aria-pressed={usul === k} aria-expanded={usul === k}
+                    <button key={k} type="button" className="entry-auth-alt entry-auth-tile" aria-pressed={usul === k} aria-expanded={usul === k}
                       aria-controls={k === 'parol' ? 'entry-parol-forma' : `entry-usul-${k}`}
-                      style={{ minHeight: 64, flexDirection: 'column', gap: 4, justifyContent: 'center', fontWeight: usul === k ? 700 : 500, outline: usul === k ? '2px solid currentColor' : undefined }}
                       onClick={() => { setUsul(k); setError(''); }}>
                       {ikon}<span>{nom}</span>
                     </button>
