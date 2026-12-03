@@ -94,7 +94,10 @@ yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 
          kompaniya qatlami (kompaniya_id) faqat shu kompaniya a'zosi yoki superadmin uchun (aks holda 403); holat/kursor fayllari hech qachon berilmaydi (src/lib/smeta-ai/tajriba-indeks.test.ts).
          /api/tajriba-tick - sessiyasiz tungi FON ISHI (GitHub Actions): faqat X-Cron-Kalit == BILDIRISHNOMA_CRON_KALIT (sozlanmagan -> 503, noto'g'ri -> 403);
          javobda faqat sonlar, bazadan faqat o'qiydi (_shared/tajriba-tick.test.ts). */
-      'tajriba-indeks', 'tajriba-tick']);
+      'tajriba-indeks', 'tajriba-tick',
+      /* Kompaniya taklif onboarding (2026-12-03, KOMPANIYA-ONBOARDING-20261203): /api/kompaniya-taklif - actor FAQAT sessiyadan, origin tekshiruvi (CSRF); ochiq kod bazaga YOZILMAYDI (faqat SHA-256 xesh),
+         kod javobda bir marta; a'zolik/boshqaruvchi roli/INN/tenant/tezlik cheklovi/operation_id har RPC ichida bazada (supabase/tests/kompaniya-taklif-pglite.mjs, functions/api/kompaniya-taklif.test.ts). */
+      'kompaniya-taklif']);
     const routes=readdirSync(resolve(root,'frontend/functions/api')).filter(n=>n.endsWith('.ts')&&!n.endsWith('.test.ts')&&!n.startsWith('_')).map(n=>n.slice(0,-3));
     expect(routes.filter(n=>!SCOPED_APIS.has(n)&&!exceptions.has(n))).toEqual([]);
   });

@@ -4412,7 +4412,12 @@
         "supabase/tests/kompaniya-taklif-pglite.mjs",
         ".github/workflows/kompaniya-taklif-sql.yml",
         "android-native/shared/src/main/resources/site-i18n/en.json",
-        "android-native/shared/src/main/resources/site-i18n/ru.json"
+        "android-native/shared/src/main/resources/site-i18n/ru.json",
+        "frontend/src/lib/reestr/amal-hali-yoq.ts",
+        "frontend/src/lib/reestr/domen.ts",
+        "frontend/src/lib/reestr/domen-meros.json",
+        "frontend/src/lib/reestr/domen.arxitektura.test.ts",
+        "frontend/src/lib/company-authorization/permission-integration.test.ts"
       ],
       "depends_on": [],
       "must_read": [

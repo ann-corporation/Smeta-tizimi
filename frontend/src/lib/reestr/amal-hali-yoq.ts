@@ -148,4 +148,9 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   'tomon:tolov_qaror': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'tomon:tekshiruv_yoz': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'tomon:aosr_foto': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  'kompaniya-taklif:yarat': "Tashqi kompaniya onboarding: faqat sahifa orqali (havola/qabul/superadmin ko'rigi); AI yuzasi kerak emas",
+  'kompaniya-taklif:bekor': "Tashqi kompaniya onboarding: faqat sahifa orqali (havola/qabul/superadmin ko'rigi); AI yuzasi kerak emas",
+  'kompaniya-taklif:korish': "Tashqi kompaniya onboarding: faqat sahifa orqali (havola/qabul/superadmin ko'rigi); AI yuzasi kerak emas",
+  'kompaniya-taklif:qabul': "Tashqi kompaniya onboarding: faqat sahifa orqali (havola/qabul/superadmin ko'rigi); AI yuzasi kerak emas",
+  'kompaniya-taklif:tekshiruv_qaror': "Tashqi kompaniya onboarding: faqat sahifa orqali (havola/qabul/superadmin ko'rigi); AI yuzasi kerak emas",
 };
