@@ -4365,6 +4365,35 @@
       ],
       "production_write_allowed": false,
       "note": "#795 ustiga stack. Yangi provider yo‘q: mavjud gateway (ai.ts) ichida OpenAI-mos SSE (groq/openrouter); boshqa providerlar/Workers AI oqimsiz fallback. Qulf konfliktlari (T2-AI-ISHCHILAR-001 codex ai.ts/agent-ish*/t2-agent-ish.ts — 19.10 dan eskirgan; antigravity ready_for_review: chat.ts/agent-ish.ts/AiChat.tsx): hunklar kichik va additiv, PR tavsifida sanab o‘tilgan."
+    },
+    {
+      "id": "PTO-NAZORAT-HISOBOT-20261203",
+      "title": "PTO nazorat hisoboti: t2_pto_nazorat_v1 + karta (A11/A13)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/pto-nazorat-hisobot",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270203000200_t2_pto_nazorat_v1.sql",
+        "supabase/migrations/20270203000200_t2_pto_nazorat_v1.rollback.sql",
+        "supabase/migrations/20270203000200_t2_pto_nazorat_v1.acceptance.sql",
+        "supabase/tests/pto-nazorat-pglite.mjs",
+        ".github/workflows/pto-nazorat-sql.yml",
+        "frontend/functions/api/hujjat-nazorat.ts",
+        "frontend/functions/api/hujjat-nazorat.pto.test.ts",
+        "frontend/src/api/t2-document-control.ts",
+        "frontend/src/admin/pages/HujjatNazoratPage.tsx",
+        "frontend/src/admin/nazorat/PtoNazoratKarta.tsx",
+        "frontend/src/admin/nazorat/PtoNazoratKarta.test.tsx",
+        "frontend/src/i18n/lugat/qism/pto-nazorat.json"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat o‘qish hisobot; migratsiya prodga L0 qo‘llaydi. permission-policy.ts tegilmadi (hujjat-nazorat marshruti mavjud)."
     }
   ]
 }

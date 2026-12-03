@@ -7,6 +7,8 @@
  *        (t2_nakopitelniy_v2: sahifa ≤ 5000, javobda keyingi_offset — mijoz
  *         null bo'lguncha o'qiydi; egasi qarori Q4, 2026-09-25)
  *   GET  /api/hujjat-nazorat?amal=closeout&obyekt_id=<n>
+ *   GET  /api/hujjat-nazorat?amal=pto-nazorat&kompaniya_id=<n>&obyekt_id=<n>[&limit=<1..200>]
+ *        (t2_pto_nazorat_v1: FAQAT O'QISH hisobot — F-2≠reestr, F-2>fakt, yetim reestr, narxsiz, dublikat gumon; a'zolik bazada)
  *   GET  /api/hujjat-nazorat?amal=ozgarish-royxat&obyekt_id=<n>[&limit=<n>]
  *   GET  /api/hujjat-nazorat?amal=forma3-royxat&obyekt_id=<n>[&loyiha_id=<n>]
  *   GET  /api/hujjat-nazorat?amal=forma3-shartnoma-aktlar&shartnoma_id=<n>&davr_boshi=YYYY-MM-DD&davr_oxiri=YYYY-MM-DD
@@ -115,6 +117,14 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
           { p_obyekt_id: obyektId, p_actor_id: actorId, p_davr: davr, p_limit: limit ?? 500,
             p_faqat_faol: u.searchParams.get('faqat_faol') !== '0',
             p_offset: num(u.searchParams.get('offset')) ?? 0 }), 'NAKOPITELNIY_FAILED');
+      case 'pto-nazorat': {
+        const kompaniyaId = num(u.searchParams.get('kompaniya_id'));
+        if (kompaniyaId == null || !Number.isSafeInteger(kompaniyaId) || kompaniyaId <= 0 || !Number.isSafeInteger(obyektId) || obyektId <= 0)
+          return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+        const lim = limit == null ? 50 : Math.min(Math.max(Math.trunc(limit) || 50, 1), 200);
+        return reply('t2_pto_nazorat_v1', await rpc(ctx.env, 't2_pto_nazorat_v1',
+          { p_kompaniya_id: kompaniyaId, p_actor_id: actorId, p_obyekt_id: obyektId, p_limit: lim }), 'PTO_NAZORAT_FAILED');
+      }
       case 'closeout':
         return reply('t2_obyekt_yakunlash_v1', await rpc(ctx.env, 't2_obyekt_yakunlash_v1',
           { p_obyekt_id: obyektId, p_actor_id: actorId }), 'CLOSEOUT_FAILED');

@@ -1,0 +1,134 @@
+{
+  "PTO nazorat": {
+    "ru": "PTO контроль",
+    "en": "PTO control"
+  },
+  "Faqat ko‘rish: hech narsa o‘zi tuzatilmaydi.": {
+    "ru": "Только просмотр: ничего не исправляется автоматически.",
+    "en": "View only: nothing is fixed automatically."
+  },
+  "F-2 ≠ reestr": {
+    "ru": "Ф-2 ≠ реестр",
+    "en": "F-2 ≠ registry"
+  },
+  "Akt ustamali jami (QQSsiz) rasmiy reestrdagi jamidan farq qiladi.": {
+    "ru": "Итог акта с надбавкой (без НДС) отличается от итога в официальном реестре.",
+    "en": "Act total with markup (ex-VAT) differs from the official registry total."
+  },
+  "F-2 > fakt": {
+    "ru": "Ф-2 > факт",
+    "en": "F-2 > actual"
+  },
+  "Qator bo‘yicha F-2 hajmi faktdan oshgan.": {
+    "ru": "Объём Ф-2 по строке превышает факт.",
+    "en": "F-2 quantity per line exceeds actual."
+  },
+  "Yetim reestr qatori": {
+    "ru": "Строка реестра-сирота",
+    "en": "Orphan registry line"
+  },
+  "Reestr qatorida akt yo‘q yoki akt bekor qilingan.": {
+    "ru": "У строки реестра нет акта или акт аннулирован.",
+    "en": "Registry line has no act or the act is cancelled."
+  },
+  "Narxsiz qatorlar": {
+    "ru": "Строки без цены",
+    "en": "Unpriced lines"
+  },
+  "Jamiga kirgan, lekin narxi yo‘q yoki nol qatorlar.": {
+    "ru": "Строки в итоге, но без цены или с нулевой.",
+    "en": "Lines included in totals but with no or zero price."
+  },
+  "Dublikat gumoni": {
+    "ru": "Подозрение на дубликат",
+    "en": "Duplicate suspect"
+  },
+  "Bir xil kod, bo‘lim va hajm — faqat gumon, o‘zi tuzatilmaydi.": {
+    "ru": "Одинаковые код, раздел и объём — только подозрение, автоматически не исправляется.",
+    "en": "Same code, section and quantity — suspicion only, never auto-fixed."
+  },
+  "reestr": {
+    "ru": "реестр",
+    "en": "registry"
+  },
+  "akt": {
+    "ru": "акт",
+    "en": "act"
+  },
+  "farq": {
+    "ru": "разница",
+    "en": "difference"
+  },
+  "fakt": {
+    "ru": "факт",
+    "en": "actual"
+  },
+  "ortiqcha": {
+    "ru": "превышение",
+    "en": "excess"
+  },
+  "narx": {
+    "ru": "цена",
+    "en": "price"
+  },
+  "summa": {
+    "ru": "сумма",
+    "en": "amount"
+  },
+  "akt bog‘lanmagan": {
+    "ru": "акт не привязан",
+    "en": "act not linked"
+  },
+  "akt bekor": {
+    "ru": "акт аннулирован",
+    "en": "act cancelled"
+  },
+  "akt topilmadi": {
+    "ru": "акт не найден",
+    "en": "act not found"
+  },
+  "shartnoma ko‘p obyektli": {
+    "ru": "договор на несколько объектов",
+    "en": "multi-object contract"
+  },
+  "taxminiy akt": {
+    "ru": "предполагаемый акт",
+    "en": "probable act"
+  },
+  "narx nol": {
+    "ru": "цена ноль",
+    "en": "zero price"
+  },
+  "narx yo‘q": {
+    "ru": "цены нет",
+    "en": "no price"
+  },
+  "gumon": {
+    "ru": "подозрение",
+    "en": "suspect"
+  },
+  "bitta aktda": {
+    "ru": "в одном акте",
+    "en": "in one act"
+  },
+  "aktlar orasida": {
+    "ru": "между актами",
+    "en": "across acts"
+  },
+  "Ro‘yxat qisqartirilgan: {n} dan {m} tasi ko‘rsatilmoqda.": {
+    "ru": "Список сокращён: показано {m} из {n}.",
+    "en": "List truncated: showing {m} of {n}."
+  },
+  "Jami noma‘lum (solishtirib bo‘lmadi): {a}; reestrsiz tasdiqlangan akt: {b}.": {
+    "ru": "Не удалось сравнить: {a}; утверждённых актов без реестра: {b}.",
+    "en": "Could not compare: {a}; approved acts without registry: {b}."
+  },
+  "PTO nazorat yuklanmoqda…": {
+    "ru": "PTO контроль загружается…",
+    "en": "Loading PTO control…"
+  },
+  "PTO nazoratni yuklab bo‘lmadi.": {
+    "ru": "Не удалось загрузить PTO контроль.",
+    "en": "Could not load PTO control."
+  }
+}
