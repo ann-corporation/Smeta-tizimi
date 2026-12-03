@@ -47,6 +47,9 @@ yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 
          ma'lumoti yo'q. Actor faqat sessiyadan (body'dan hech qachon); origin tekshiruvi, parol/birlashtirish urinish limiti;
          har RPC bazada actor faolligini tekshiradi (profil.test.ts, 20261110200000_t2_profil_xavfsizlik_v1.acceptance.sql). */
       'profil',
+      /* Qurilma-sessiyalar o'z-o'ziga xizmat (2026-12-03): /api/sessiyalar - FAQAT SESSIYA egasining o'z qurilmalari (kompaniya ma'lumoti yo'q). Actor faqat sessiya cookie'sidan (BFF bearer -> cookie), tanadan hech qachon;
+         POST: origin/Sec-Fetch-Site tekshiruvi + operation_id; joriy qurilma BFF dan (bffDeviceId); begona/yo'q qurilma bir xil DEVICE_NOT_FOUND; token/hash/IP qaytmaydi (sessiyalar.test.ts; acceptance 20270203000900). */
+      'sessiyalar',
       /* Email kod bilan kirish/ro'yxat (2026-10-26): login'dan OLDINGI ochiq nuqta (kirish/kirish-google kabi) — sessiya yo'q.
          Kod HMAC xeshi, 10 daqiqa, 5 urinish, email/IP limitlari bazada; origin tekshiruvi (kirish-email.test.ts). */
       'kirish-email',
