@@ -17,6 +17,16 @@ begin;
 create index if not exists t2_narx_manba_qator_plat_kod_idx on public.t2_narx_manba_qator (kod_key) where kompaniya_id is null and kod_key is not null and kod_key <> '';
 create index if not exists t2_narx_manba_qator_plat_nom_idx on public.t2_narx_manba_qator (nom_key, birlik_key) where kompaniya_id is null;
 
+-- Markaziy pul yordamchilari (egasi tasdig'i 2026-12-04; HISOB_YADRO_SQL ga ro'yxatdan o'tkazilgan): rahbar paneli «farq/yaxlitlash» arifmetikasi FAQAT shu yerda.
+-- null = noma'lum: ikki tomondan biri null bo'lsa natija null (0 emas). Yaxlitlash: numeric round(x, 2) (yarim tiyin — noldan uzoqqa), eski satrlik round bilan aynan bir xil.
+create or replace function public._t2_pul_yaxlit_v1(a numeric) returns numeric language sql immutable parallel safe set search_path = public, pg_temp
+as $$ select round(a, 2) $$;
+create or replace function public._t2_pul_farq_v1(a numeric, b numeric) returns numeric language sql immutable parallel safe set search_path = public, pg_temp
+as $$ select case when a is null or b is null then null else round(a - b, 2) end $$;
+revoke all on function public._t2_pul_yaxlit_v1(numeric) from public, anon, authenticated;
+revoke all on function public._t2_pul_farq_v1(numeric, numeric) from public, anon, authenticated;
+grant execute on function public._t2_pul_yaxlit_v1(numeric), public._t2_pul_farq_v1(numeric, numeric) to service_role;
+
 create or replace function public.t2_rahbar_pult_pnl_v1(
   p_kompaniya_id bigint, p_actor_id bigint, p_obyekt_id bigint,
   p_manba text default 'smeta', p_hudud text default null, p_yil integer default null, p_kvartal integer default null)
@@ -220,10 +230,10 @@ begin
 
   if v_joriy is not null and v_p0 is not null then
     v_farq := jsonb_build_object(
-      'ustamali', round((v_joriy->>'ustamali')::numeric - (v_p0->>'ustamali')::numeric, 2),
-      'ustamasiz', round((v_joriy->>'ustamasiz')::numeric - (v_p0->>'ustamasiz')::numeric, 2),
-      'qqs', round((v_joriy->>'qqs')::numeric - (v_p0->>'qqs')::numeric, 2),
-      'qqs_bilan', round((v_joriy->>'qqs_bilan')::numeric - (v_p0->>'qqs_bilan')::numeric, 2));
+      'ustamali', public._t2_pul_farq_v1((v_joriy->>'ustamali')::numeric, (v_p0->>'ustamali')::numeric),
+      'ustamasiz', public._t2_pul_farq_v1((v_joriy->>'ustamasiz')::numeric, (v_p0->>'ustamasiz')::numeric),
+      'qqs', public._t2_pul_farq_v1((v_joriy->>'qqs')::numeric, (v_p0->>'qqs')::numeric),
+      'qqs_bilan', public._t2_pul_farq_v1((v_joriy->>'qqs_bilan')::numeric, (v_p0->>'qqs_bilan')::numeric));
   end if;
 
   -- ───────── Haqiqiy xarajat (QQS siz): ombor prixodi + buxgalteriya xarajati ─────────
@@ -248,29 +258,29 @@ begin
       v_x := v_prix_jami; v_man := v_man || jsonb_build_object(kk, 'prixod');
     elsif v_x is not null then v_man := v_man || jsonb_build_object(kk, 'bux');
     end if;
-    v_k := v_k || jsonb_build_object(kk, case when v_x is null then null else round(v_x, 2) end);
+    v_k := v_k || jsonb_build_object(kk, public._t2_pul_yaxlit_v1(v_x));
     v_c0 := coalesce((v_p0->'kesim'->>(case kk when 'ЧЕЛ' then 'chel' when 'МАШ' then 'mash' when 'МАТ' then 'mat' else 'ob' end))::numeric, 0);
     if v_c0 > 0 and (v_x is null or (kk = 'МАТ' and v_man->>kk = 'prixod' and coalesce(v_prix_narxsiz, 0) > 0)) then
       v_yet := v_yet || kk;
     end if;
   end loop;
-  v_k := v_k || jsonb_build_object('KATSIZ', case when v_bux ? 'KATSIZ' then round((v_bux->>'KATSIZ')::numeric, 2) end,
-                                    'SUB', case when v_bux ? 'SUB' then round((v_bux->>'SUB')::numeric, 2) end,
-                                    'OTK', case when v_bux ? 'OTK' then round((v_bux->>'OTK')::numeric, 2) end);
+  v_k := v_k || jsonb_build_object('KATSIZ', public._t2_pul_yaxlit_v1(case when v_bux ? 'KATSIZ' then (v_bux->>'KATSIZ')::numeric end),
+                                    'SUB', public._t2_pul_yaxlit_v1(case when v_bux ? 'SUB' then (v_bux->>'SUB')::numeric end),
+                                    'OTK', public._t2_pul_yaxlit_v1(case when v_bux ? 'OTK' then (v_bux->>'OTK')::numeric end));
   select sum(z.v::numeric) into v_jami from jsonb_each_text(v_k) z(k, v) where z.v is not null;
   v_toliq := v_p0 is not null and array_length(v_yet, 1) is null and (v_p0->>'ustamasiz')::numeric > 0;
 
   v_fakt := jsonb_build_object(
-    'jami', case when v_jami is null then null else round(v_jami, 2) end,
+    'jami', public._t2_pul_yaxlit_v1(v_jami),
     'toliq', v_toliq, 'yetishmaydi', to_jsonb(v_yet), 'kesim', v_k, 'manba', v_man,
     -- Material: ikkala manba ALOHIDA (egasi 2026-12-04); farq = buxgalteriya − prixod, biri null bo'lsa farq null; asos: buxgalteriya, u null bo'lsa prixod.
     'mat', jsonb_build_object(
-      'buxgalteriya', case when v_bux ? 'МАТ' then round((v_bux->>'МАТ')::numeric, 2) end,
-      'prixod', case when v_prix_jami is null then null else round(v_prix_jami, 2) end,
+      'buxgalteriya', public._t2_pul_yaxlit_v1(case when v_bux ? 'МАТ' then (v_bux->>'МАТ')::numeric end),
+      'prixod', public._t2_pul_yaxlit_v1(v_prix_jami),
       'prixod_narxsiz_soni', coalesce(v_prix_narxsiz, 0),
-      'farq', case when v_bux ? 'МАТ' and v_prix_jami is not null then round((v_bux->>'МАТ')::numeric - v_prix_jami, 2) end,
+      'farq', public._t2_pul_farq_v1(case when v_bux ? 'МАТ' then (v_bux->>'МАТ')::numeric end, v_prix_jami),
       'asos', v_man->>'МАТ'),
-    'prixod', jsonb_build_object('jami', case when v_prix_jami is null then null else round(v_prix_jami, 2) end,
+    'prixod', jsonb_build_object('jami', public._t2_pul_yaxlit_v1(v_prix_jami),
                                  'soni', coalesce(v_prix_soni, 0), 'narxsiz_soni', coalesce(v_prix_narxsiz, 0)),
     'bux', jsonb_build_object('jami', (select sum(z.v::numeric) from jsonb_each_text(v_bux) z(k, v)), 'qator_soni', v_bux_soni));
 
@@ -278,8 +288,8 @@ begin
   v_foyda := jsonb_build_object(
     'asos', 'f2_yopilgan_minus_xarajat',
     'toliq', v_toliq and v_f2 is not null,
-    'ustamali', case when v_toliq and v_f2 is not null and v_jami is not null then round((v_f2->>'ustamali')::numeric - v_jami, 2) end,
-    'ustamasiz', case when v_toliq and v_f2 is not null and v_jami is not null then round((v_f2->>'ustamasiz')::numeric - v_jami, 2) end,
+    'ustamali', case when v_toliq and v_f2 is not null and v_jami is not null then public._t2_pul_farq_v1((v_f2->>'ustamali')::numeric, v_jami) end,
+    'ustamasiz', case when v_toliq and v_f2 is not null and v_jami is not null then public._t2_pul_farq_v1((v_f2->>'ustamasiz')::numeric, v_jami) end,
     'sabab', case when v_f2 is null then 'f2_yoq' when v_p0 is null then 'smeta_yoq' when not v_toliq then 'xarajat_toliq_emas' else null end);
 
   return jsonb_build_object(

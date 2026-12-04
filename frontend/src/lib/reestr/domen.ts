@@ -289,6 +289,7 @@ export function asosNom(nom: string): string {
 export const HISOB_YADRO_SQL: readonly string[] = [
   '_t2_summa_paket_hisob_v1', '_t2_summa_paket_jam_v1', '_t2_summa_agg_v1', '_t2_summa_paket_v1', '_t2_kaskad_yakun_v1', '_t2_summa_paket_tashqari_v1',
   't2_nakrutka_yaxlit_qosh_v1', 't2_nakrutka_yaxlit_qosh_v2', 't2_svod_yaxlit_obyekt_v1', 't2_narxla',
+  '_t2_pul_yaxlit_v1', '_t2_pul_farq_v1', // markaziy pul yordamchilari: farq/yaxlitlash (egasi tasdig'i 04.12); t2_rahbar_pult_pnl_v1 shularni chaqiradi
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */

@@ -13,7 +13,9 @@ const yangi = await sql(M + '20270204000900_t2_rahbar_pult_pnl_v1.sql');
 
 // ── Statik: mavjud pul funksiyalari o'zgarmagan (faqat bitta yangi funksiya) ──
 const defs = [...yangi.matchAll(/create or replace function\s+([a-z0-9_.]+)/gi)].map(m => m[1]);
-assert.deepEqual(defs, ['public.t2_rahbar_pult_pnl_v1'], 'migratsiya boshqa funksiyani qayta yozmasligi kerak');
+assert.deepEqual(defs, ['public._t2_pul_yaxlit_v1', 'public._t2_pul_farq_v1', 'public.t2_rahbar_pult_pnl_v1'], 'migratsiya faqat 2 ta markaziy pul yordamchisi + pnl funksiyasini yozadi, boshqa funksiyani qayta yozmaydi');
+// Inline round(<pul>, 2) YO'Q: yaxlitlash/farq faqat markaziy yordamchilarda (domen.arxitektura c-guard bilan bir xil qoida).
+assert.ok(!/round\s*\([^;]*,\s*2\s*\)/.test(yangi.slice(yangi.indexOf('create or replace function public.t2_rahbar_pult_pnl_v1')).replace(/--.*$/gm, '')), 'pnl funksiyasida inline round(.., 2) qolmasligi kerak');
 assert.ok(!/\b(insert|update|delete)\s+(into|public)/i.test(yangi.replace(/--.*$/gm, '')), 'faqat o\'qish');
 assert.ok(!/create trigger|create table/i.test(yangi), 'trigger/jadval yo\'q');
 
@@ -100,6 +102,7 @@ try {
     update public.t2_narx_manba_qator set nds_holati=null;`);
   // yadro funksiyalari ichida kod_key = t2_resurs_nom_kalit(kod): 'C-1' -> 'C1' (testda shunday kiritilgan)
   await db.exec(await sql(M + '20270204000900_t2_rahbar_pult_pnl_v1.sql'));
+  await db.exec(await sql('./fixtures/rahbar-pnl-eski-v1.sql'));   // OLD (helpersiz) tana: t2_rahbar_pult_pnl_eski_v1
   await db.exec((await sql(M + '20270204000900_t2_rahbar_pult_pnl_v1.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, ''));
 
   // ── Ruxsat / tenant / validatsiya ──
@@ -184,6 +187,48 @@ try {
   await db.exec(`insert into public.t2_xarajat values (6,1,10,'МАТ',2000,'faol')`);
   const f3 = await pnl();
   assert.equal(f3.fakt.manba.МАТ, 'bux'); assert.equal(num(f3.fakt.mat.buxgalteriya), 2000); assert.equal(num(f3.fakt.mat.prixod), prix); assert.equal(num(f3.fakt.mat.farq), 2000 - prix); assert.equal(f3.fakt.mat.asos, 'bux'); assert.equal(num(f3.fakt.jami), 900 + 400 + 50 + 2000);
+
+  // ── OLD-vs-NEW: helper kiritilgach natija AYNAN o'zgarmagan (jsonb teng; faqat generated_at = now() olib tashlanadi) ──
+  const MANBALAR = ['smeta', 'katalog', 'birja', 'prixod', 'faktura'];
+  let solishtirildi = 0, nullli = 0, manfiy = 0, tie = 0;
+  const bir = async (label) => {
+    for (const ob of [10, 11]) for (const m of MANBALAR) for (const h of [null, 'Toshkent']) {
+      const prm = [1, 7, ob, m, h, null, null];
+      const [n, o] = await Promise.all([
+        q('select public.t2_rahbar_pult_pnl_v1($1,$2,$3,$4,$5,$6,$7) r', prm), q('select public.t2_rahbar_pult_pnl_eski_v1($1,$2,$3,$4,$5,$6,$7) r', prm)]);
+      const a = n[0].r, b = o[0].r; delete a.generated_at; delete b.generated_at;
+      assert.deepEqual(a, b, `OLD!=NEW: ${label} ob=${ob} manba=${m} hudud=${h}`);
+      assert.equal(JSON.stringify(a), JSON.stringify(b));
+      solishtirildi++;
+      const js = JSON.stringify(a);
+      if (a.fakt && (a.fakt.mat.farq === null || a.farq === null)) nullli++;
+      if (/-\d+\.\d/.test(js)) manfiy++;
+      if (/\.\d{2}[,}\]]/.test(js) && a.fakt && a.fakt.jami != null) tie++;
+    }
+  };
+  const holat = async (label, xar, sk, nk = '') => {
+    await db.exec(`delete from public.t2_xarajat; delete from public.t2_sklad_harakat; delete from public.t2_ombor_narx_keyin; ${xar}; ${sk}; ${nk}`);
+    await bir(label);
+  };
+  await holat('bosh (xarajat/prixod yo\'q)', '', '');
+  await holat('faqat bux, МАТ null summa', `insert into public.t2_xarajat values (1,1,10,'ЧЕЛ',900.005,'faol'),(2,1,10,'МАШ',null,'faol'),(3,1,10,'МАТ',null,'faol'),(4,1,11,'МАТ',100.115,'faol')`, '');
+  await holat('yarim tiyin tielar (bux)', `insert into public.t2_xarajat values (1,1,10,'ЧЕЛ',1000.005,'faol'),(2,1,10,'МАШ',499.995,'faol'),(3,1,10,'МАТ',2000.125,'faol'),(4,1,10,'ОБ',0.005,'faol'),(5,1,10,null,0.015,'faol'),(6,1,10,'SUB',10.025,'faol'),(7,1,10,'OTK',10.035,'faol')`,
+    `insert into public.t2_sklad_harakat(id,kompaniya_id,obyekt_id,operatsiya,sana,nomi,birligi,obyomi,narx) values (1,1,10,'prixod','2026-11-01','Sement','т',0.5,0.01),(2,1,10,'prixod','2026-11-02','Qum','м3',3,0.335)`);
+  await holat('manfiy xarajat va storno', `insert into public.t2_xarajat values (1,1,10,'ЧЕЛ',-250.555,'faol'),(2,1,10,'МАШ',-0.005,'faol'),(3,1,10,'МАТ',-1999.995,'faol'),(4,1,10,'ЧЕЛ',3000.01,'faol'),(5,1,10,'ОБ',-5,'bekor')`,
+    `insert into public.t2_sklad_harakat(id,kompaniya_id,obyekt_id,operatsiya,sana,nomi,birligi,obyomi,narx) values (1,1,10,'prixod','2026-11-01','Sement','т',-3,11.115),(2,1,10,'prixod','2026-11-02','Qum','м3',7,20)`);
+  await holat('katta sonlar', `insert into public.t2_xarajat values (1,1,10,'ЧЕЛ',123456789012.345,'faol'),(2,1,10,'МАШ',999999999999.995,'faol'),(3,1,10,'МАТ',987654321098.765,'faol'),(4,1,10,'ОБ',1e12,'faol')`,
+    `insert into public.t2_sklad_harakat(id,kompaniya_id,obyekt_id,operatsiya,sana,nomi,birligi,obyomi,narx) values (1,1,10,'prixod','2026-11-01','Sement','т',1234567.891,98765.4321),(2,1,10,'prixod','2026-11-02','Qum','м3',1e9,1.005)`);
+  await holat('bux МАТ yo\'q, prixod narxsiz + keyin narx', '', `insert into public.t2_sklad_harakat(id,kompaniya_id,obyekt_id,operatsiya,sana,nomi,birligi,obyomi,narx) values (1,1,10,'prixod','2026-11-01','Sement','т',40,11),(2,1,10,'prixod','2026-12-01','Sement','т',60,null),(3,1,10,'prixod','2026-12-02','Qum','м3',null,5),(4,1,11,'prixod','2026-12-02','Sement','т',1,1)`,
+    "insert into public.t2_ombor_narx_keyin values (1,2,13.335);");
+  await holat('to\'liq: bux ЧЕЛ/МАШ/МАТ/ОB + prixod (farq)', `insert into public.t2_xarajat values (1,1,10,'ЧЕЛ',900,'faol'),(2,1,10,'МАШ',400,'faol'),(3,1,10,'МАТ',2000.5,'faol'),(4,1,10,'ОБ',10,'faol')`,
+    `insert into public.t2_sklad_harakat(id,kompaniya_id,obyekt_id,operatsiya,sana,nomi,birligi,obyomi,narx) values (1,1,10,'prixod','2026-11-01','Sement','т',40,11.0049),(2,1,10,'prixod','2026-11-02','Qum','м3',10,1)`);
+  await holat('bux МАТ = 0 va prixod = 0', `insert into public.t2_xarajat values (1,1,10,'МАТ',0,'faol'),(2,1,10,'ЧЕЛ',0,'faol')`, `insert into public.t2_sklad_harakat(id,kompaniya_id,obyekt_id,operatsiya,sana,nomi,birligi,obyomi,narx) values (1,1,10,'prixod','2026-11-01','Sement','т',0,5)`);
+  // Boshqa smeta holati: narxsiz/boshqa narxlar bilan ham (katalog/faktura farqi ishlaydi)
+  await db.exec(`update public.t2_narx_manba_qator set narx = 12.3456 where id = 1; update public.t2_qator set narx = 9.995, summa = 999.5 where id = 3`);
+  await holat('smeta narxi o\'zgargan (kasr narx)', `insert into public.t2_xarajat values (1,1,10,'ЧЕЛ',900,'faol'),(2,1,10,'МАШ',400,'faol'),(3,1,10,'МАТ',-12.505,'faol')`, `insert into public.t2_sklad_harakat(id,kompaniya_id,obyekt_id,operatsiya,sana,nomi,birligi,obyomi,narx) values (1,1,10,'prixod','2026-11-01','Sement','т',3,1.115)`);
+  assert.ok(solishtirildi >= 180, 'OLD=NEW solishtirishlar soni: ' + solishtirildi);
+  assert.ok(nullli > 0 && manfiy > 0, 'fixture null/manfiy holatlarni qamrashi kerak');
+  console.log(`OLD=NEW: ${solishtirildi} solishtirish (9 holat x 2 obyekt x 5 manba x 2 hudud), null-farqli ${nullli}, manfiyli ${manfiy}, tiyin-tie ${tie}`);
 
   // ── Faqat o'qish: PG tomonidan stable ──
   assert.equal((await q(`select provolatile from pg_proc where proname='t2_rahbar_pult_pnl_v1'`))[0].provolatile, 's');

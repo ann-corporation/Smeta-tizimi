@@ -5,6 +5,7 @@ on:
       - '.github/workflows/rahbar-pnl-sql.yml'
       - 'supabase/migrations/*rahbar_pult_pnl*'
       - 'supabase/tests/rahbar-pult-pnl-pglite.mjs'
+      - 'supabase/tests/fixtures/rahbar-pnl-eski-v1.sql'
 permissions:
   contents: read
 jobs:
