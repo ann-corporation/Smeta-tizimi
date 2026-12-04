@@ -131,7 +131,7 @@ begin
          where p.kompaniya_id = p_kompaniya_id and p.sana between v_oy and v_son and p.obyekt_id is not null and p.manba_tur <> all (v_skip)
          group by p.obyekt_id) z
      where z.baza > 0;
-    v_a := case when v_pn > 0 and v_pool > 0 and v_tb > 0 then round(v_pool * v_ulush / 100, 2) else 0 end;
+    v_a := case when v_pn > 0 and v_pool > 0 and v_tb > 0 then public._t2_bux_pul_v1(v_pool, v_ulush, 100) else 0 end;
 
     -- maqsad (eng katta qoldiq usuli: yig'indi A ga AYNAN teng) va mavjud (avval) -> farq
     with b as (select * from jsonb_to_recordset(v_b) as x(obyekt_id bigint, baza numeric)),
@@ -239,7 +239,7 @@ begin
       select c.*,
              case when c.daromad <= 0 then 0::numeric
                   when c.f2 is null or c.f2 <= 0 then null
-                  else round(greatest(c.xarajat, 0) * least(1::numeric, c.daromad / c.f2), 2) end as hedef,
+                  else public._t2_bux_pul_v1(greatest(c.xarajat, 0), least(1::numeric, c.daromad / c.f2)) end as hedef,
              case when c.daromad <= 0 then null when c.f2 is null or c.f2 <= 0 then 'f2_baza_yoq' else null end as sabab
         from c
     )
