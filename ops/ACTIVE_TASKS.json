@@ -4744,7 +4744,6 @@
         "mcp/smeta-mcp/src/db.ts",
         "mcp/smeta-mcp/src/sql.ts",
         "mcp/smeta-mcp/src/config.ts",
-        "mcp/smeta-mcp/src/muhit.ts",
         "mcp/smeta-mcp/src/tools/oqish.ts",
         "mcp/smeta-mcp/test/sql-himoya.test.ts",
         "mcp/smeta-mcp/test/tranzaksiya.test.ts",
