@@ -4669,6 +4669,26 @@
       ],
       "production_write_allowed": false,
       "note": "HolatNative.tsx / ProjectNavigator.tsx / PTOWorkspaceContext.tsx tegilmadi (boshqa branchlar egasi) — patch PR tavsifida."
+    },
+    {
+      "id": "I18N-QOROVUL-JSX-IFODA-20261204",
+      "title": "i18n qorovul: JSX {…} ifodasidagi > operatori matn emas",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/i18n-qorovul-jsx-ifoda",
+      "base_sha": "2325b34c8",
+      "status": "ready_for_review",
+      "owns": [
+        "frontend/src/i18n/qorovul.test.ts",
+        "frontend/src/i18n/qorovul-matn.ts",
+        "frontend/src/i18n/qorovul-matn.test.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat JSX {…} ichidagi taqqoslash/arrow > niqoblanadi; baza.json tegilmadi."
     }
   ]
 }

@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { LUGAT_EN as en, LUGAT_RU as ru } from './lugat';
+import { ochiqMatnlar } from './qorovul-matn';
 
 const ILDIZ = join(__dirname, '..', '..');
 const SRC = join(ILDIZ, 'src');
@@ -23,19 +24,6 @@ function fayllar(dir: string): string[] {
   });
 }
 const yol = (p: string) => relative(ILDIZ, p).replace(/\\/g, '/');
-const HARF = /[A-Za-zА-Яа-яЎўҚқҒғҲҳ]{2,}/;
-
-/** Tarjimaga o'tmagan interfeys matnlari: JSX matn tugunlari va placeholder/title/aria-label/alt atributlari. */
-export function ochiqMatnlar(kod: string): string[] {
-  const r: string[] = [];
-  for (const m of kod.matchAll(/>([^<>{}`;=]*?)</g)) {
-    const s = m[1].replace(/&[a-z]+;/g, ' ').trim();
-    if (HARF.test(s)) r.push(s);
-  }
-  for (const m of kod.matchAll(/\b(?:placeholder|title|aria-label|alt)="([^"]*)"/g)) if (HARF.test(m[1])) r.push(m[1]);
-  return r;
-}
-
 const tsxFayllar = fayllar(SRC).filter((p) => p.endsWith('.tsx'));
 const sanoq = Object.fromEntries(tsxFayllar.map((p) => [yol(p), ochiqMatnlar(readFileSync(p, 'utf8')).length]).filter(([, n]) => (n as number) > 0));
 
