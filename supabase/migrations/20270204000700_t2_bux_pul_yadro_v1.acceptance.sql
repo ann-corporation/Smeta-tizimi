@@ -1,4 +1,4 @@
--- ACCEPTANCE: 20270204001000_t2_bux_pul_yadro_v1. BEGIN..ROLLBACK, faqat sintetik sonlar (haqiqiy summa yo'q).
+-- ACCEPTANCE: 20270204000700_t2_bux_pul_yadro_v1. BEGIN..ROLLBACK, faqat sintetik sonlar (haqiqiy summa yo'q).
 -- Tekshiradi: yadro round() va ::numeric(18,2) bilan bir xil natija beradi; NULL -> NULL; bol sukut 1.
 begin;
 

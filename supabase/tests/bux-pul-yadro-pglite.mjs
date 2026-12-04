@@ -12,7 +12,7 @@ const BUX = [
   '20261126500000_t2_buxgalteriya_asos_v1', '20261126500100_t2_buxgalteriya_rpc_v1', '20261216200000_t2_buxgalteriya_yadro_v2',
   '20261216210000_t2_buxgalteriya_p2', '20261216220000_t2_buxgalteriya_p3', '20261216230000_t2_buxgalteriya_p4',
 ];
-const YADRO = '20270204001000_t2_bux_pul_yadro_v1';
+const YADRO = '20270204000700_t2_bux_pul_yadro_v1';
 
 const STUB = `
 create role anon; create role authenticated; create role service_role;
