@@ -46,6 +46,22 @@
     <string name="p8_nk_f3">F-3</string>
     <string name="p8_nk_web">Full table (web)</string>
     <string name="p8_nk_hint">Files come from the single server document engine; the app calculates nothing itself.</string>
+    <string name="nk_rows_open">Row table</string>
+    <string name="nk_rows_title">Cumulative · rows</string>
+    <string name="nk_rows_search">Code or name</string>
+    <string name="nk_rows_period">Period</string>
+    <string name="nk_rows_est">Estimate</string>
+    <string name="nk_rows_prev">Previous</string>
+    <string name="nk_rows_cur">This period</string>
+    <string name="nk_rows_total">Total done</string>
+    <string name="nk_rows_left">Remaining</string>
+    <string name="nk_rows_unit">Unit: %1$s</string>
+    <string name="nk_rows_count">%1$d rows</string>
+    <string name="nk_rows_empty">No rows found</string>
+    <string name="nk_rows_hint">Only rows with progress. Row sums are without markup and without VAT; the server calculates everything.</string>
+    <string name="nk_rows_markup">Estimate with markup (ИТОГО-4)</string>
+    <string name="nk_rows_plain">Estimate without markup</string>
+    <string name="nk_rows_err">Could not load the rows</string>
 
     <string name="p8_rv_title">Resource statement</string>
     <string name="p8_rv_empty">No resources found</string>
