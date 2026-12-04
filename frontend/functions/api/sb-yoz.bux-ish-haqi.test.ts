@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { imzola } from '../_shared/auth';
 import { onRequestPost } from './sb-yoz';
+import { writeCommandPermission } from '../_shared/write-command-policy';
 const env = { SUPABASE_URL: 'https://test.supabase.co', SUPABASE_KEY: 'test-key', SESSIYA_KALIT: 'k'.repeat(32) };
 const op = '11111111-1111-4111-8111-111111111111';
 const asos = { amal: 'bux_ish_haqi_hujjat_yoz_v1', kompaniya_id: 17, tur: 'tolov', kadr_id: 5, oy: '2026-03-01', sana: '2026-03-31', summa: 100, operation_id: op };
@@ -32,4 +33,11 @@ describe('bux_ish_haqi_hujjat_yoz_v1: hisob (4 raqam) tekshiruvi', () => {
     const { res, rpc } = await run({ ...asos, hisob });
     expect(res.status).toBe(400); expect(rpc).toHaveLength(0);
   });
+});
+describe('ish haqi hujjati — BFF ruxsati (payroll.write)', () => {
+  it('ikkala amal payroll.write talab qiladi', () => {
+    expect(writeCommandPermission('bux_ish_haqi_hujjat_yoz_v1')).toBe('payroll.write');
+    expect(writeCommandPermission('bux_ish_haqi_hujjat_bekor_v1')).toBe('payroll.write');
+  });
+  /* Rad etish middleware'da (permission-middleware.test.ts: payroll.write yo'q → 403). */
 });
