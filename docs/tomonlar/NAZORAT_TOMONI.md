@@ -1,60 +1,149 @@
-# Nazorat tomoni: joriy holat (2026-12-05)
+# Buyurtmachi va nazorat tomoni: joriy holat (2026-12-05)
 
-Tomonlar: buyurtmachi (davlat buyurtmachisi, direksiya), texnadzor, laboratoriya, davlat organlari, «Shaffof qurilish».
-Maqsad: `EKOTIZIM_ARXITEKTURA_V3.md` §2.2, §3.5, §6.4, §7 (S2, S3, S4, S10, S11).
-Manba: `origin/main` `67df6baed`, hamda ochiq PR'lar #834, #845, #853. Sahifa faqat dalil beradi, reja emas. Yo'llar repo ildizidan.
+Tomonlar:
+- buyurtmachi, ya'ni investor, davlat buyurtmachisi va direksiya, 7 bo'limi bilan;
+- texnadzor;
+- laboratoriya;
+- davlat organlari;
+- «Shaffof qurilish».
 
-## 1. Holat jadvali
+Asos:
+- `EKOTIZIM_EGASI_QARORLARI_2026-12-05.md` (#877). U V3 dan ustun.
+- `EKOTIZIM_ARXITEKTURA_V3.md` §3.5, §6.4, §7 (S2, S3, S4, S10, S11).
 
-| Tomon | Asosiy vazifa (V3 maqsadi) | Hozir main'da | Bosish (kirishdan) | Yetishmaydi |
-|---|---|---|---|---|
-| Buyurtmachi | F-2 tasdiqlash: Telegram kartasi → [Tasdiq], 1–2 bosish | `/admin/zakazchik` → «Qaror chiqarish» → `/admin/taqdimlar?id=` → [Qabul qilish]. Manba: `ZakazchikKabinet.tsx:40`, `TaqdimlarInbox.tsx:119`. RPC: `t2_tomon_qaror_v1` | ~3 | Telegram'da bir bosishli tasdiq yo'q: `[Tasdiqlash]` faqat `hujjat.tasdiq_kutmoqda` uchun (`functions/_shared/telegram-tugma.ts:47`). `tomon.*` xabari taqdimga emas, `/admin/murojaatlar` ga olib boradi (`lib/bildirishnoma-matn.ts:55`). Qarorda imzo yo'q. Direksiya yoki davlat buyurtmachisi profili yo'q: rol erkin matn (`20261106200000_t2_tomon_aloqa_v1.sql:50`) |
-| Buyurtmachi | F-2 «qizil bayroq» | Bor: `TaqdimlarInbox.tsx:85` → `KorikPanellari.tsx:67` → `t2_nazorat_f2_tekshiruv_v1`. Bayroqlar: `akt_yoq`, `akt_kutmoqda`, `hajm_oshgan` (`api/t2-nazorat.ts:31`) | taqdim ichida | Bayroq faqat taqdim ochilganda ko'rinadi. Portfel yoki obyekt kesimida ro'yxat yo'q. Kartada (S1 Kutilmoqda) yo'q |
-| Buyurtmachi | To'lov qarori | `BugunBolimi.tsx:71,95` («To'lov xabari»), RPC `t2_tomon_tolov_qaror_v1`, `t2_zakazchik_tolov_yoz_v1` | ~2–3 | To'lov qarori kartasi Telegram'da yo'q |
-| Texnadzor | AOSR imzolash: havola → hujjat → [Imzolash], 2 bosish | `/admin/nazorat` → «АОСР qarori» → taqdim → [Qabul]. Dalil (`AosrDalillari`, `t2_nazorat_aosr_korik_v1`): protokol, foto, ish qatorlari. Yo'nalish: `TaqdimlarInbox.tsx:84` | 3–4 | Hisobsiz kirish yo'q: `/tekshiruv/:token` sessiya talab qiladi (`tekshiruv/TekshiruvPanel.tsx:6`). AOSR qarori (`t2_tomon_qaror_v1`) imzoga (`t2_imzo_yoz_v1`) bog'lanmagan |
-| Texnadzor | Remark va predpisaniya | Tekshiruv `t2_nazorat_tekshiruv_yoz_v1` predpisaniya ochadi. «Mos emas» bo'lsa foto va izoh shart (`api/t2-nazorat.ts:38`). Pudratchida banner: `PredpisaniyaOgohlantirish.tsx` | 3 | Ochiq remark AOSR tasdig'ini to'smaydi. Buni #834 qo'shadi |
-| Texnadzor | AOSR foto/GPS dalili | Foto bor: `AosrFotoBiriktir.tsx:18` → `t2_aosr_foto_biriktir_v1` | — | GPS yoki geotag yo'q (`admin/nazorat` da `gps`/`latitude` topilmadi) |
-| Texnadzor | Imzolangan hujjatlar reestri | Faqat shaxsiy ro'yxat: `/admin/imzo?bolim=mening` (`t2_imzo_mening_v1`) | — | Obyekt kesimidagi reestr yo'q |
-| Laboratoriya | Sinov so'roviga javob: havola → PDF → [Yuborish], 3 bosish | `/admin/laboratoriya` (LabKabinet) → so'rov → `ProtokolForma` → yuborish. RPC: `t2_lab_sorov_natija_v1` (`20261214500000`) | ~3 (hisob bilan) | Hisobsiz havola yo'q: hisob va faol `aloqa` kerak |
-| Laboratoriya | Protokol ↔ AOSR bog'lash | Bor: `t2_lab_sinov_sorov.aosr_id`, `_t2_lab_aosr_holat`. «Mos emas» predpisaniya ochadi (`20261214500000:9,82,154`) | — | Namuna QR yorlig'i yo'q. Lab imzosi yo'q |
-| Davlat organi | Faqat o'qish paneli, ruxsatnoma muddati | Yo'q. Izlar: `inspeksiya` vakolat roli (`20261218300000:215`), `ekspertiza_javob` zanjir turi (`HujjatAylanish.tsx:37`). Eng yaqin mexanizm: `/ulash/:kod`, faqat o'qish | — | Panel, rol profili va ruxsatnoma muddati kartasi yo'q |
-| Shaffof qurilish | Yuklash paketi (S11) | Yo'q. Faqat backlog (`docs/architecture/EKOTIZIM_QAMROV_2026-12.md:435`). Yaqin qism: `functions/api/hujjat-paket.ts` | — | Eksport formati va API hujjati yo'q (V3 §6.6) |
-| Hammasi | ERI, ya'ni 2-daraja imzo (S10) | Tizim ichidagi imzo bor (`t2_imzo_yoz_v1`, `/t/:token`). `usul` ustuni `'eri'` ga ruxsat beradi, lekin ishlatilmaydi (`20261218000000:46`). UI o'zi «ERI emas» deydi (`Imzo.tsx:151`) | — | E-IMZO integratsiyasi yo'q |
+Manba: `origin/main` `67df6baed` va ochiq PR'lar #834, #845, #853. Sahifa faqat dalil beradi. Fayl yo'llari repo ildizidan, migratsiyalar `supabase/migrations/` ichida.
 
-## 2. Ochiq PR'lar nima qo'shadi (tungi poezd, 05.12 01:07)
+Holat belgilari:
+- **bor**: vazifa ishlaydi, buyurtmachi unga yetib boradi.
+- **qisman**: mexanizm bor, lekin buyurtmachiga yopiq yoki chala.
+- **yo'q**: vazifa yo'q.
 
-- **#834** (`claude/aosr-fakt-f2-boglanish`).
-  - Yuza: AOSR stoli `/admin/nazorat/aosr` (`NazoratAosrStoli.tsx`). Buyurtmachi taqdimida F-2 ↔ AOSR qamrovi va remarklar (`AosrQamrov.tsx`, `AosrRemarklar.tsx`).
-  - RPC: `t2_f2_aosr_qamrov_v1`, `t2_aosr_dalil_v1`, `t2_aosr_remarklar_v1`, `t2_aosr_remark_yoz_v1`, `t2_aosr_qayta_yubor_v1`, `t2_nazorat_aosr_stol_v1`.
-  - Qo'riqchi: `_t2_aosr_tasdiq_qorovul` (`AOSR_REMARK_OCHIQ`).
-- **#845** (`claude/laboratoriya-stol`, #834 ustida).
-  - Yuza: `LabStol.tsx`, `LabProtokolYuklash.tsx`, `zakazchik/AosrLabPaneli.tsx`.
-  - RPC: `t2_lab_protokol_yukla_v1`, `t2_lab_protokol_qayta_yubor_v1`, `t2_lab_stol_v1`, `t2_lab_obyektlar_v1`, `t2_aosr_lab_v1`.
-  - O'zgarishlar: `nomalum` natija qo'shiladi, `namuna` faqat matn. Qo'riqchiga lab sharti qo'shiladi: `AOSR_LAB_MOS_EMAS`, `AOSR_LAB_KUTILMOQDA`.
-- **#853** (`claude/imzo-hash`).
-  - Yuza: ochiq `/tekshir/:kod` (`ImzoKodTekshiruv.tsx`, `functions/api/imzo-kod.ts`).
-  - RPC: `t2_imzo_kod_ochiq_v1`.
-  - C4: boshqa kompaniya nomidan imzo taqiqlanadi (`IMZO_BOSHQA_KOMPANIYA`).
-  - ERI qo'shilmaydi.
+Bosish soni kirishdan boshlab baholangan.
 
-## 3. Mobil va Windows
+## 0. Umumiy cheklovlar (har bo'limga ta'sir qiladi)
 
-- Android: `feature/nazorat/NazoratScreen.kt` va `core/data/Nazorat.kt:63-80` bor. Ular inbox, `f2_tekshiruv` va `nazorat_qaror` ni qamraydi.
-- Androidda yo'q: tekshiruv formasi, AOSR dalili, lab, buyurtmachi kabineti.
-- Windows (Compose, `android-native/desktop`): nazorat, lab va buyurtmachi ekrani yo'q.
+- **Bo'lim tushunchasi yo'q.** Buyurtmachi xodimining roli `t2_azolik.rol` dan olinadi: boss, rahbar, pto, bugalter, kuzatuvchi, buyurtmachi va boshqalar (`docs/architecture/ekotizim/E1_TOMON_MODELI.md:105`). `lavozim` faqat obyekt imzochisida bor (`20261111500000_t2_obyekt_imzochi_v1.sql:55`). «Direksiya» faqat hujjatlarda uchraydi.
+- **Tomon amaliga rol ruxsati** (`_t2_tomon_rol_ok`, `20261214990000_t2_tomon_rol_murojaat_tiklash_v1.sql:3-12`):
+  - `qaror`: boss, rahbar, director, admin, buyurtmachi, inspektor.
+  - `murojaat`: bulardan tashqari loyihachi va pto ham.
+  - Natija: buyurtmachining **buxgalteri** to'lov xabarini yoza olmaydi va qaror chiqara olmaydi.
+- **`buyurtmachi` rolining ruxsatlari**: `company.read, project.read, object.read, document.read, financial.read` (`20261216800000_t2_ruxsat_yadro_rollar_v1.acceptance.sql:68`). Unda `procurement.*`, `accounting.*`, `financial.write` yo'q.
+- **Grant katalogi** (`20261106200000_t2_tomon_aloqa_v1.sql:32-42`): obyekt_holat, shartnoma_xulosa, f2, hujjat, aosr, remark, grafik, tolov_holati, foto, fakt, lab_natija, sub_akt.
+  - `smeta` resursi **yo'q**, shuning uchun buyurtmachi pudratchi smetasini ko'ra olmaydi.
+  - `remark` granti nofaol (`:38`).
+- **Kirish sahifasi**: boss/rahbar `RolBoshSahifa` ga tushadi, kabinetga emas (`frontend/src/App.tsx:190-192`). Bu buyurtmachi rahbariga +1 bosish.
 
-## 4. Platformadan (Q1–Q3) kerak bo'lganlar
+## 1. Buyurtmachi: bo'limlar va vazifalar
 
-| # | Nima | Qatlam | Kim uchun | Bo'lak |
-|---|---|---|---|---|
-| P1 | `t2_havola_amal_yarat_v1`, `_och_v1`, `_bajar_v1` va BFF `havola-amal.ts`. Amal turlari: `imzo` (AOSR, F-2), `tasdiq`, `protokol_yuklash`. Daraja 1/2 | Q2 + Q3 | texnadzor, buyurtmachi, lab | S2 |
-| P2 | Tomon qarori ↔ imzo bog'lanishi: `t2_tomon_qaror_v1` va `t2_nazorat_qaror_v1` qabul qilinganda `t2_imzo_*` yozuvi va operativ tasdiq (SMS/Telegram kodi, hujjat xeshi) | Q2 | texnadzor, buyurtmachi | S2/S3 |
-| P3 | `t2_kutilmoqda_v1` da tomon kartalari: `tomon_taqdim` (AOSR, F-2, `lab_protokol`), `nazorat` predpisaniya, lab so'rovi, F-2 qizil bayroq (`t2_nazorat_f2_tekshiruv_v1` natijasi) | Q2 + Q3 | hammasi | S1/S4 |
-| P4 | Telegram: `tomon.taqdim` uchun [Tasdiq]/[Rad] tugmasi (`telegram-tugma.ts`) va xabar havolasini `/admin/taqdimlar?id=` ga to'g'rilash (`bildirishnoma-matn.ts:55`, bu sayt fayli bo'lgani uchun men qilaman) | Q3 | buyurtmachi, texnadzor | S4 |
-| P5 | AOSR foto meta: `t2_aosr_foto_biriktir_v1` ga `meta jsonb` (lat, lon, aniqlik, olingan vaqt, qurilma), qo'shimcha jadval yo'q (V3 §6.8: 1–3 MB/yil) | Q2 | texnadzor, GP | S3 |
-| P6 | Lab namuna QR: `t2_havola_amal` ning uzoq muddatli «ko'rish» turi (V3 §9.2) | Q2 | lab | S3 |
-| P7 | Portfel yoki obyekt kesimida F-2 bayroqlari: `t2_nazorat_f2_tekshiruv_v1` ning ko'p aktli o'qish varianti, faqat o'qish | Q2 | buyurtmachi, direksiya | S4 |
-| P8 | Davlat organi va direksiya profili: tomon roli enum yoki ma'lumotnoma (`buyurtmachi_davlat`, `direksiya`, `inspeksiya`, `ekspertiza`) | Q1 | davlat, direksiya | S4/S11 |
-| P9 | Obyekt kesimidagi imzolangan hujjatlar reestri: `t2_imzo_*` dan obyekt bo'yicha faqat o'qish RPC | Q2 | texnadzor, davlat | S3 |
+| Bo'lim | Vazifa | Holat | Bosish | Dalil (yuza → RPC) | Yetishmaydi |
+|---|---|---|---|---|---|
+| Rahbariyat | Portfel: shartnoma, smeta, F-2, F-3, to'langan, qarz | bor | 1–2 | `/admin/zakazchik` (`BugunBolimi.tsx:65-73`, `ZakazchikKabinet.tsx:88-131`) → `t2_zakazchik_bugun_v1` (`20261214000000:81-135`) | Raqamlar pudratchi bergan grant bilan cheklangan |
+| Rahbariyat | Obyekt holati | bor | 2 | `/admin/zakazchik/obyekt/:aloqa/:obyekt` (`ObyektPortali.tsx:57-110`) → `t2_zakazchik_obyektlar_v2` | — |
+| Rahbariyat | F-2, F-3, AOSR bo'yicha qaror | bor | 3 | `ZakazchikKabinet.tsx:40` → `TaqdimlarInbox.tsx:119` → `t2_tomon_qaror_v1` | Telegram'da bir bosishli tasdiq yo'q: `[Tasdiqlash]` faqat `hujjat.tasdiq_kutmoqda` uchun (`functions/_shared/telegram-tugma.ts:47`). Qaror imzoga bog'lanmagan |
+| Rahbariyat | Texnadzor tayinlash (o'z xodimi yoki yollangan) | bor | 1–2 | `NazoratTayinlash.tsx` → `t2_nazorat_tayinlash_v1`, `t2_tomon_vakolat_ber_v1` (`20261218300000:174,204`) | — |
+| Rahbariyat | Oylik hisobot yoki digest | qisman | 2 | Excel, token `hujjat` (`BugunBolimi.tsx:51-57`) | Push digest yo'q. Buyurtmachi tomonidagi F-2 tasdig'i `t2_outbox` ga yozilmaydi (`EKOTIZIM_ILOVALAR_V1.md:13`) |
+| Rahbariyat | Pudratchilar va grantlar | qisman | 2 | `/admin/kontragentlar` (`sahifa.ts:124`) → `t2_tomon_grant_*` | `buyurtmachi` rolida menyu yo'q (RAHBARIYAT, financial.write yoki ICHKI_ISH kerak) |
+| Texnik nazorat | Obyektda tekshiruv: chek-list, foto, avtomatik predpisaniya | bor | 3 | `/admin/nazorat/tekshiruv` (`TekshiruvForma.tsx`) → `t2_nazorat_tekshiruv_yoz_v1` (`20261214100000:135`) | GPS yo'q (`admin/nazorat` da `gps`/`latitude` topilmadi) |
+| Texnik nazorat | AOSR qabuli: dalil (protokol, foto), keyin qabul, tuzatish yoki rad | bor | 3–4 | `TaqdimlarInbox.tsx:84` (`AosrDalillari`) → `t2_nazorat_aosr_korik_v1`, `t2_nazorat_qaror_v1` | Ochiq remark tasdiqni to'smaydi (#834 qo'shadi). Imzo yo'q |
+| Texnik nazorat | Predpisaniya: berish, tuzatish fotosi, yopish | bor | 3 | `/admin/murojaatlar?yangi=predpisaniya` → `t2_tomon_murojaat_*` (`20261106240000`) | — |
+| Texnik nazorat | F-2 tekshiruvi («qizil bayroq»: akt_yoq, akt_kutmoqda, hajm_oshgan) | qisman | 3 | `TaqdimlarInbox.tsx:85` → `KorikPanellari.tsx:67` → `t2_nazorat_f2_tekshiruv_v1` | Bayroq faqat taqdim ichida. Portfel yoki obyekt kesimi yo'q. Smeta bilan solishtirilmaydi |
+| PTO / smeta ekspertizasi | Pudratchi smetasini ko'rish | yo'q | — | `obyekt-paket.ts:54-59` faqat o'z kompaniyasiga ochiq | `smeta` grant resursi yo'q |
+| PTO / smeta ekspertizasi | Yuborilgan F-2 qatorlarini ko'rish | bor | 3 | `TaqdimlarInbox.tsx:87-100` → `t2_tomon_taqdim_tafsilot_v1` (snapshot va xesh) | — |
+| PTO / smeta ekspertizasi | Qatorga izoh va javob sikli | bor | 4 | `QatorIzohlari.tsx` → `t2_izoh_yoz_v1`, `t2_izoh_hal_v1` (`20261108100000`) | 3 bosishdan ko'p |
+| PTO / smeta ekspertizasi | F-2 ni smeta yoki shartnoma limiti bilan solishtirish, narx tekshiruvi | yo'q | — | `/admin/narx-tekshiruv` ichki (`sahifa.ts:104`) | Buyurtmachi uchun yo'q |
+| PTO / smeta ekspertizasi | O'zgarish yoki qo'shimcha ish so'rovi, ekspertiza izohi | qisman | 3–4 | `ObyektSorovlari.tsx` → `t2_tomon_murojaat_yarat_v1`. Zanjir: `ekspertiza_javob` (`HujjatAylanish.tsx:37`) | Izoh smeta qatoriga bog'lanmagan |
+| Tender komissiyasi | Tender yaratish, e'lon | qisman | 3–4 | `/admin/tender` (`TenderSahifa.tsx`) → `t2_tender_saqla_v1`, `t2_tender_otish_v1` (`20261122000200:228,340`) | `procurement.*` kerak, `buyurtmachi` rolida yo'q. «Bosh pudrat» turi yo'q (`20261108000000:348-354`) |
+| Tender komissiyasi | Takliflarni yig'ish: yopiq, savol-javob, raund | bor | — | Ochiq `/tender` (`functions/api/tender-ochiq.ts`) → `t2_tender_taklif_v2`, `savol_ber`, `raund` | — |
+| Tender komissiyasi | Takliflarni solishtirish (narx 60, muddat 20, reyting 20) | bor | 3 | `TenderTaqqos.tsx:126` → `t2_tender_baholash_saqla_v1` (`:545`) | Yaratish bilan bir xil ruxsat to'sig'i |
+| Tender komissiyasi | G'olib → shartnoma va quruvchi aloqasi | qisman | 4–5 | `t2_tender_golib_v2` (`:587`) `t2_buyurtma` yaratadi | G'olib → `t2_tomon_aloqa`/shartnoma qadami yo'q (`EKOTIZIM_ILOVALAR_V1.md:126`) |
+| Tender komissiyasi | Loyihachi tanlash | yo'q | — | Faqat `loyihalash` tender turi bor (`20261108000000:353`) | Loyihachi oqimi va mezonlari yo'q |
+| Tender komissiyasi | Quruvchi profili va reytingi | qisman | — | `t2_tender_yetkazuvchilar_v1` (`t2_baho` o'rtachasi), `t2_reyting_baho` (`20261216500000`) | Profil va portfel yo'q (litsenziya, o'tgan obyektlar) |
+| Tender komissiyasi | Tender bayonnomasi | bor | 3 | `TenderOchiqBoshqaruv.tsx:136` → `t2_tn_bayonnoma_v1` (token `hujjat`) | — |
+| Moliya | Pudratchiga qarz (F-3 − to'langan) | bor | 1 | `BugunBolimi.tsx:128-131` → `t2_zakazchik_bugun_v1` | `tolov_holati` granti bo'lmasa NULL |
+| Moliya | To'lovni qayd etish → pudratchi tasdiqlaydi | qisman | 2–3 | `TolovXabarlari.tsx` → `t2_zakazchik_tolov_yoz_v1`, `t2_tomon_tolov_qaror_v1` (`20261214000000:138-220`) | Buxgalter `qaror` ro'yxatida emas |
+| Moliya | Akt-sverka | qisman | 3–4 | `/admin/buxgalteriya` (`SverkaTomon.tsx`) → `t2_bux_sverka_v1` (`20261216220000`) | Kabinetdan havola yo'q. `accounting.*` va module.erp kerak |
+| Moliya | Ichki to'lov tasdig'i, byudjet va reja | yo'q | — | Faqat portfel ustunlari bor | Byudjet, limit va to'lov grafigi yo'q |
+| Yuridik | Shartnomalar reestri (raqam, summa, %) | qisman | 2 | `ZakazchikKabinet.tsx:124-126`, `ObyektPortali.tsx:76-82` → grant `shartnoma_xulosa` | Faqat xulosa |
+| Yuridik | Shartnoma kartasi, DS va fayllar | yo'q | — | `t2_shartnoma_hujjat_*_v1` faqat o'z kompaniyasiga ochiq (`20261203000900:42-105`). `/admin/shartnoma-liniya` ichki (`sahifa.ts:120`) | Qarshi tomon uchun o'qish yo'li yo'q |
+| Yuridik | Xat, talabnoma, ogohlantirish reestri | bor | 3 | `/admin/hujjat-aylanish` → `t2_xat_yubor_v1`, `t2_xat_qabul_v1` (`20261127000000:109-112`) | — |
+| Yuridik | Pretenziya, jarima, DS kelishuvi oqimi | yo'q | — | `EKOTIZIM_QAMROV_2026-12.md:78` | — |
+| Ekspluatatsiyaga qabul | Yakuniy qabul dalolatnomasi (KS-11/KS-14 turi) | yo'q | — | Jadval va RPC yo'q (`EKOTIZIM_QAMROV_2026-12.md:229-230`) | — |
+| Ekspluatatsiyaga qabul | Ijro hujjatlari paketi buyurtmachiga | qisman | — | `functions/api/hujjat-paket.ts:1-9` faqat o'z kompaniyasiga. Yuborish UI faqat f2/aosr (`ZakazchigaYuborish.tsx:20`) | Paket buyurtmachiga bormaydi |
+| Ekspluatatsiyaga qabul | Qabul qilingan AOSR arxivi | bor | 2–3 | `TaqdimlarInbox.tsx:169` (holat `qabul`) | — |
+| Ekspluatatsiyaga qabul | Nuqson ro'yxati, kafolat muddati, obyekt pasporti | yo'q | — | Faqat remark va predpisaniya bor. `kafolat` faqat tender bahosida uchraydi (`20261122000200:70`) | — |
 
-Keyingi qadam (2-faza, V3 §7.3): S10 ERI va S11 Shaffof eksport, huquqiy tasdiq (V3 §8.1) va API hujjatidan keyin.
+## 2. Texnadzor, laboratoriya, davlat, Shaffof
+
+| Tomon | Vazifa | Holat | Bosish | Dalil | Yetishmaydi |
+|---|---|---|---|---|---|
+| Texnadzor | AOSR imzolash: havola → hujjat → [Imzolash] | qisman | 3–4 | `/admin/nazorat` → taqdim → [Qabul]. Mobil: `feature/nazorat/NazoratScreen.kt` | Hisobsiz kirish yo'q: `/tekshiruv/:token` sessiya talab qiladi (`tekshiruv/TekshiruvPanel.tsx:6`). Qaror va `t2_imzo_yoz_v1` bog'lanmagan |
+| Texnadzor | Imzolangan hujjatlar reestri (obyekt kesimida) | qisman | — | Faqat shaxsiy ro'yxat: `/admin/imzo?bolim=mening` | Obyekt reestri yo'q |
+| Laboratoriya | Sinov so'roviga javob | bor | ~3 | `/admin/laboratoriya` → `ProtokolForma` → `t2_lab_sorov_natija_v1` (`20261214500000`) | Hisobsiz havola yo'q: hisob va `aloqa` kerak |
+| Laboratoriya | Protokolni AOSR'ga bog'lash | bor | — | `t2_lab_sinov_sorov.aosr_id`, `_t2_lab_aosr_holat` (`20261214500000:82,154`) | Namuna QR va lab imzosi yo'q |
+| Davlat | Faqat o'qish paneli, ruxsatnoma muddati | yo'q | — | Faqat izlar bor: `inspeksiya` vakolati (`20261218300000:215`) va `/ulash/:kod` | Panel va profil yo'q |
+| Shaffof qurilish | Yuklash paketi (S11) | yo'q | — | Faqat backlog (`EKOTIZIM_QAMROV_2026-12.md:435`). Yaqin qism: `hujjat-paket.ts` | Format va API yo'q (V3 §6.6) |
+| Hammasi | ERI, ya'ni 2-daraja imzo (S10) | yo'q | — | `usul` ustunida `'eri'` qiymati bor, lekin ishlatilmaydi (`20261218000000:46`). UI «ERI emas» deydi (`Imzo.tsx:151`) | E-IMZO yo'q |
+
+## 3. Ochiq PR'lar (tungi poezd, 05.12 01:07)
+
+- **#834**:
+  - `NazoratAosrStoli.tsx` (`/admin/nazorat/aosr`), `AosrQamrov.tsx`, `AosrRemarklar.tsx`.
+  - `t2_f2_aosr_qamrov_v1`, `t2_aosr_dalil_v1`, `t2_aosr_remark_*`, `t2_aosr_qayta_yubor_v1`, `t2_nazorat_aosr_stol_v1`.
+  - Qo'riqchi `_t2_aosr_tasdiq_qorovul` (`AOSR_REMARK_OCHIQ`).
+- **#845**:
+  - `LabStol.tsx`, `LabProtokolYuklash.tsx`, `AosrLabPaneli.tsx`.
+  - `t2_lab_protokol_yukla_v1`, `t2_lab_stol_v1`, `t2_aosr_lab_v1`.
+  - Qo'riqchiga `AOSR_LAB_MOS_EMAS` va `AOSR_LAB_KUTILMOQDA` qo'shiladi.
+- **#853**:
+  - Ochiq `/tekshir/:kod`.
+  - C4: boshqa kompaniya nomidan imzo taqiqi.
+  - ERI yo'q.
+
+Mobil:
+- Androidda faqat texnadzor inbox, `f2_tekshiruv` va `nazorat_qaror` bor (`core/data/Nazorat.kt:63-80`).
+- Windows (Compose) ilovasida bu tomonlar uchun ekran yo'q.
+
+## 4. Platformadan (Q1–Q3) so'rovlar
+
+| # | Nima | Qatlam | Bo'lak |
+|---|---|---|---|
+| P1 | `t2_havola_amal_*` va `havola-amal.ts`. Amallar: imzo, tasdiq, protokol_yuklash | Q2+Q3 | S2 |
+| P2 | Tomon qarori (`t2_tomon_qaror_v1`, `t2_nazorat_qaror_v1`) → `t2_imzo_*` va operativ tasdiq | Q2 | S2/S3 |
+| P3 | `t2_kutilmoqda_v1` da tomon kartalari: taqdim, predpisaniya, lab so'rovi, F-2 bayrog'i | Q2+Q3 | S1/S4 |
+| P4 | Telegram'da `tomon.taqdim` uchun [Tasdiq]/[Rad] tugmalari | Q3 | S4 |
+| P5 | `t2_aosr_foto_biriktir_v1` ga `meta jsonb` (GPS) | Q2 | S3 |
+| P6 | Lab namuna QR: `t2_havola_amal` ning «ko'rish» turi | Q2 | S3 |
+| P7 | `t2_nazorat_f2_tekshiruv_v1` ning portfel kesimi | Q2 | S4 |
+| P8 | Tomon roli ma'lumotnomasi: buyurtmachi_davlat, direksiya, inspeksiya, ekspertiza | Q1 | S4 |
+| P9 | Obyekt kesimidagi imzo reestri | Q2 | S3 |
+| P10 | Buyurtmachi bo'limlari (E1 ustida): rol yoki bo'lim → ruxsat to'plami. Masalan, buxgalter `tolov` amaliga, tender komissiyasi `procurement.*` ga | Q1 | — |
+| P11 | `smeta` grant resursi va pudratchi smetasining faqat o'qish ko'rinishi; F-2 ↔ smeta farqi | Q1+Q2 | S4 |
+| P12 | Tender g'olibi → `t2_tomon_aloqa` va shartnoma; tender turlari `bosh_pudrat`, `loyihalash` (loyihachi tanlash) | Q2 | S13 |
+| P13 | Qarshi tomon uchun shartnoma va DS fayllarini o'qish (grant `shartnoma_hujjat`) | Q2 | — |
+| P14 | Ijro paketi va yakuniy qabul dalolatnomasi taqdim resursi sifatida; nuqson = P4 izoh turi, kafolat muddati | Q2 | S14 |
+
+## 5. Pullik amal kodlari (egasi qarori §1.4, sukut narxi 0, `tasdiqlanmagan`)
+
+Hozir `t2_token_narx` jadvalida faqat quyidagi kodlar bor: smeta_import, f2_import, katalog_import, f2_qoralama, hujjat, f2_hujjat, ai_kirish, ai_chiqish, hujjat_xotira, hujjat_trafik.
+- Tender bayonnomasi ham, kabinet hisoboti ham `hujjat` kodi bilan yechiladi.
+- Imzo `hujjat` ni imzolovchi kompaniyadan yechadi (`functions/api/imzo.ts:212`).
+
+Kerakli yangi kodlar:
+
+| Kod | Kim to'laydi | Qayerda yechiladi |
+|---|---|---|
+| `buyurtmachi_nazorat_panel` | buyurtmachi | portfel paneli; obyekt-oy uchun |
+| `buyurtmachi_hisobot` | buyurtmachi | kabinet Excel hisoboti (hozir `hujjat`) |
+| `f2_tekshiruv` | buyurtmachi | F-2 qizil bayroq tekshiruvi (`t2_nazorat_f2_tekshiruv_v1`) |
+| `tender_elon` | buyurtmachi | tender e'loni (`t2_tender_otish_v1` → e'lon) |
+| `tender_bayonnoma` | buyurtmachi | bayonnoma (hozir `hujjat`) |
+| `pudratchi_tanlash` | buyurtmachi | g'olibni tanlash va quruvchi/loyihachi bilan aloqa ochish |
+| `profil_korish` | buyurtmachi | quruvchi yoki loyihachi profili va reytingini ochish |
+| `lab_buyurtma_olish` | laboratoriya | QURAI orqali sinov so'rovini qabul qilish |
+| `lab_protokol` | laboratoriya | protokol topshirish (`t2_lab_sorov_natija_v1`, `t2_lab_protokol_yukla_v1`) |
+| `texnadzor_shartnoma` | texnadzor | vakolat yoki shartnoma olish (`t2_tomon_vakolat_ber_v1`) |
+| `texnadzor_hisobot` | texnadzor | nazorat hisoboti (jurnal eksporti) |
+| `eri_imzo_sorov` | so'rovchi | ERI so'rovi (S10) |
+| `shaffof_eksport` | quruvchi yoki buyurtmachi | Shaffof qurilish paketi (S11) |
+
+Davlat organlari o'z vositalari uchun to'lamaydi (egasi qarori §1.3).
