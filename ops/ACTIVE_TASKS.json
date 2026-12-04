@@ -4764,6 +4764,101 @@
       "note": "One-line wiring edits in shared files: MainActivity.kt (route photo_queue) and core/data/DataModule.kt (photoRepository provider + DemoFoto.seed call). Does not touch OutboxProcessor / Outbox.kt (PR #832)."
     },
     {
+      "id": "BOT-HIMOYA-20261204",
+      "title": "Bot himoyasi: IP/sessiya token-bucket, /api/sb DB guard, hajm chegaralari",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bot-himoya",
+      "base_sha": "9c456704",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/functions/_middleware.ts",
+        "frontend/functions/_shared/bot-himoya.ts",
+        "frontend/functions/_shared/bot-himoya.test.ts",
+        "docs/ops/BOT_HIMOYA.md"
+      ],
+      "note": "Egasi 04.12 C12. Migratsiya yoq (slot 20270204000700 ishlatilmadi). Dashboard: ixtiyoriy WAF Rate Limiting qoidasi (docs/ops/BOT_HIMOYA.md)."
+    },
+    {
+      "id": "TOKEN-SENTRY-DIZAYN-20261203",
+      "title": "Design docs: ecosystem token charging (5.4) and Sentry vs GlitchTip error monitoring (6)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/token-sentry-dizayn",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "docs/architecture/TOKEN_EKOTIZIM_HARAKATLAR_V1.md",
+        "docs/architecture/XATO_KUZATUV_SENTRY_GLITCHTIP_V1.md"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Design only: no code, no migration, no SDK, no DSN. Reuses existing token ledger (t2_token_harakat/t2_token_narx/saga)."
+    },
+    {
+      "id": "MCP-SQL-HIMOYA-20261203",
+      "title": "MCP sql_oqish va o'qish toollari himoyasi: statement_timeout 15 s, lock_timeout, EXPLAIN ANALYZE flag, qator chegarasi",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/mcp-sql-himoya",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "mcp/smeta-mcp/src/db.ts",
+        "mcp/smeta-mcp/src/sql.ts",
+        "mcp/smeta-mcp/src/config.ts",
+        "mcp/smeta-mcp/src/tools/oqish.ts",
+        "mcp/smeta-mcp/test/sql-himoya.test.ts",
+        "mcp/smeta-mcp/test/tranzaksiya.test.ts",
+        "mcp/smeta-mcp/test/mock.ts",
+        "mcp/smeta-mcp-remote/src/mcp.ts",
+        "mcp/smeta-mcp-remote/src/env.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat MCP kodi; DB migratsiya/prod yozuv yo'q. muhit.ts da bitta qator (sqlTimeoutMs uzatish) — JARVIS-MCP-R2-NORMATIVES-20261121 (ready_for_review) bilan ustma-ust, additiv. src/server.ts ro'yxatlari tegilmagan."
+    },
+    {
+      "id": "BUX-S6-1C-OSV-20261204",
+      "title": "Buxgalteriya S6: 1C OSV parseri + QURAI OSV <-> 1C OSV parallel sverka (migratsiyasiz; prod ga tegilmagan)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bux-s6-1c-osv",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "depends_on": [
+        "BUXGALTERIYA-ADR-20261204"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
+      ],
+      "owns": [
+        "frontend/src/lib/buxgalteriya/osv-parser.ts",
+        "frontend/src/lib/buxgalteriya/osv-sverka.ts",
+        "frontend/src/lib/buxgalteriya/osv.test.ts",
+        "frontend/src/admin/buxgalteriya/OsvSverka.tsx",
+        "frontend/src/admin/buxgalteriya/OsvSverka.test.tsx",
+        "frontend/src/admin/buxgalteriya/Saldo.tsx",
+        "frontend/src/i18n/lugat/qism/buxgalteriya-osv-sverka.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Yangi RPC/migratsiya yoq (mavjud t2_bux_osv_v1 va t2_bux_saldo_import_v1). 20270204001300 slot ishlatilmadi."
+    },
+    {
       "id": "NARX-PNL-R1-20261204",
       "title": "Narx dinamikasi R1: real foyda/zarar RPC (t2_rahbar_pult_pnl_v1) + direktor pultida panel; faqat o'qish, prodga tegilmagan",
       "owner": "claude",
