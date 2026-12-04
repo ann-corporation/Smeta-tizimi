@@ -109,6 +109,8 @@ const AMALLAR = {
   bux_saldo_import_v1: { rpc: 't2_bux_saldo_import_v1' },
   bux_saldo_bekor_v1: { rpc: 't2_bux_saldo_bekor_v1' },
   bux_tannarx_v1: { rpc: 't2_bux_tannarx_v1' },
+  bux_ustama_taqsimot_v1: { rpc: 't2_bux_ustama_taqsimot_v1' },
+  bux_tannarx_ulushli_v1: { rpc: 't2_bux_tannarx_ulushli_v1' },
   bux_hisobot_saqla_v1: { rpc: 't2_bux_hisobot_saqla_v1' },
   bux_bank_yuklash_v1: { rpc: 't2_bux_bank_yuklash_v1' },
   bux_bank_qabul_v1: { rpc: 't2_bux_bank_qabul_v1' },
@@ -1422,6 +1424,15 @@ export const onRequestPost: PagesFunction<{
         if (!/^\d{4}-\d{2}(-\d{2})?$/.test(String(so.oy || '')) || !['yop', 'bekor'].includes(String(so.tannarx_amal))) return xato400('oy va amal (yop/bekor) talab qilinadi.');
         const oy = String(so.oy);
         yuk = { ...asos, p_oy: oy.length === 7 ? `${oy}-01` : oy, p_amal: String(so.tannarx_amal), p_dry: so.dry === true };
+      } else if (amal === 'bux_ustama_taqsimot_v1' || amal === 'bux_tannarx_ulushli_v1') {
+        const oyOk = (v: unknown) => /^d{4}-d{2}(-d{2})?$/.test(String(v || ''));
+        if (!oyOk(so.dan) || (so.gacha != null && so.gacha !== '' && !oyOk(so.gacha))) return xato400('dan (oy) talab qilinadi; gacha ixtiyoriy (YYYY-MM).');
+        const oyKun = (v: unknown) => (String(v).length === 7 ? `${String(v)}-01` : String(v));
+        yuk = { ...asos, p_dan: oyKun(so.dan), p_gacha: so.gacha != null && so.gacha !== '' ? oyKun(so.gacha) : null, p_dry: so.dry === true };
+        if (amal === 'bux_ustama_taqsimot_v1' && so.baza != null && so.baza !== '') {
+          if (so.baza !== 1 && so.baza !== 2) return xato400('baza 1 yoki 2 bo‘lishi kerak.');
+          yuk = { ...yuk, p_baza: so.baza };
+        }
       } else if (amal === 'bux_hisobot_saqla_v1') {
         const qs = so.qatorlar;
         if (!['balans', 'foyda_zarar'].includes(String(so.forma)) || !Array.isArray(qs) || qs.length > 100) return xato400('forma va ≤100 qator talab qilinadi.');

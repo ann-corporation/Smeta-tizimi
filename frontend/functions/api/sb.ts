@@ -299,6 +299,7 @@ export const onRequestPost: PagesFunction<{
   bux_sverka_tomonlar_v1: 'kompaniya_actor',
   bux_sozlama_v1: 'kompaniya_actor',
   bux_mat_sverka_v1: 'kompaniya_actor',
+  bux_ustama_holat_v1: 'kompaniya_actor',
   bux_m29_narxsiz_v1: 'kompaniya_actor',
         /* Egasi 2026-11-03: shartnoma oylik paketi arxivi (versiyalar + manifest + hozirgi iz) va fakt/F2 saqlashdan oldingi ogohlantirish. `stable`; a'zolik RPC ichida. */
         shartnoma_oylik_paket_royxat_v1: 'kompaniya_actor',

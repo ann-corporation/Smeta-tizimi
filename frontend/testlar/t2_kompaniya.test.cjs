@@ -168,7 +168,7 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       /* 2026-11-04: buxgalteriya (accounting.write/approve RPC ichida tekshiriladi; idempotent operation_id). */
                       't2_bux_boshlash_v1', 't2_bux_hisob_saqla_v1', 't2_bux_moslik_saqla_v1', 't2_bux_avto_provodka_v1',
                       't2_bux_qolda_provodka_v1', 't2_bux_storno_v1', 't2_bux_davr_v1', 't2_bux_bank_import_v1', 't2_bux_tashqi_sync_v1',
-                      't2_bux_shablon_tanla_v1', 't2_bux_davr_blok_v1', 't2_bux_mat_manba_v1', 't2_bux_hisob_tasdiq_v1',
+                      't2_bux_shablon_tanla_v1', 't2_bux_davr_blok_v1', 't2_bux_mat_manba_v1', 't2_bux_ustama_taqsimot_v1', 't2_bux_tannarx_ulushli_v1', 't2_bux_hisob_tasdiq_v1',
                       't2_bux_saldo_import_v1', 't2_bux_saldo_bekor_v1', 't2_bux_tannarx_v1', 't2_bux_hisobot_saqla_v1',
                       't2_bux_bank_yuklash_v1', 't2_bux_bank_qabul_v1', 't2_bux_kassa_yoz_v1', 't2_bux_kassa_bekor_v1', 't2_bux_taqsim_saqla_v1',
                       /* 2026-11-04: yuk birjasi (egasi tomoni; procurement.write/approve RPC ichida; yuk _shared/yuk-birjasi-yuk.ts oq ro'yxati). */

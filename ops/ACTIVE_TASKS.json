@@ -4493,10 +4493,14 @@
         "supabase/migrations/20270204002100_t2_bux_ustama_tannarx_v1.rollback.sql",
         "supabase/migrations/20270204002100_t2_bux_ustama_tannarx_v1.acceptance.sql",
         "supabase/tests/bux-ustama-tannarx-pglite.mjs",
-        ".github/workflows/bux-ustama-tannarx-sql.yml"
+        ".github/workflows/bux-ustama-tannarx-sql.yml",
+        "frontend/src/admin/buxgalteriya/UstamaTaqsimot.tsx",
+        "frontend/src/lib/buxgalteriya/ustama.ts",
+        "frontend/src/lib/buxgalteriya/ustama.test.ts",
+        "frontend/src/i18n/lugat/qism/buxgalteriya-ustama-taqsimot.json"
       ],
       "production_write_allowed": false,
-      "note": "PR base = claude/bux-s2-m29 (#864; _t2_bux_kerak_v3 oilasi S1->S2->S3 ketma-ket). Migratsiya prodga qollanmagan. Ekran (Ustama taqsimoti) va sb-yoz/policy ulanishi keyingi qadam."
+      "note": "PR base = claude/bux-s2-m29 (#864; _t2_bux_kerak_v3 oilasi S1->S2->S3 ketma-ket). Migratsiya prodga qollanmagan. Umumiy fayllarga kichik additive qoshimcha: Buxgalteriya.tsx (tab), t2-bux-hisob.ts (API), sb.ts/sb-yoz.ts/write-command-policy.ts (step-up)/amal-hali-yoq.ts/ilovalar.ts/pageCatalog.ts/generated.ts/t2_kompaniya.test.cjs (reyestr), android site-i18n (generator)."
     }
   ]
 }

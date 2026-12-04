@@ -1,0 +1,194 @@
+{
+  "Oraliq noto‘g‘ri: «dan» «gacha» dan keyin yoki 36 oydan ko‘p.": {
+    "ru": "Неверный диапазон: «с» позже «по» или больше 36 месяцев.",
+    "en": "Invalid range: \"from\" is after \"to\" or longer than 36 months."
+  },
+  "Yozildi: {n} ta provodka; yopiq oy o‘tkazildi: {y}": {
+    "ru": "Записано проводок: {n}; закрытых месяцев пропущено: {y}",
+    "en": "Posted entries: {n}; closed months skipped: {y}"
+  },
+  "Ustama taqsimoti va tannarx": {
+    "ru": "Распределение накладных и себестоимость",
+    "en": "Overhead allocation and cost of sales"
+  },
+  "1) Ustama (накладные, hisob 2510) oyligi obyektlarga baza ulushi bo‘yicha taqsimlanadi (Dt 2010 / Kt 2510, tiyingacha), qolgani 9420. 2) Tannarx: obyekt 2010 xarajati daromad / F-2 bajarilgan ulushiga ko‘ra 9110 ga o‘tadi. Avval ko‘rik, keyin tasdiqlash; qayta yurgizish faqat farqni yozadi, yopiq oy o‘tkaziladi. Baza va tannarx usuli — T: bosh buxgalter tasdiqlaydi.": {
+    "ru": "1) Накладные расходы (счёт 2510) за месяц распределяются по объектам пропорционально базе (Дт 2010 / Кт 2510, с точностью до тийина), остаток — на 9420. 2) Себестоимость: затраты объекта (2010) переходят в 9110 пропорционально доходу / выполненному по Ф-2. Сначала просмотр, затем подтверждение; повторный запуск записывает только разницу, закрытые месяцы пропускаются. База и метод — T: подтверждает главный бухгалтер.",
+    "en": "1) The month's overhead (account 2510) is allocated to objects in proportion to a base (Dr 2010 / Cr 2510, to the tiyin); the remainder goes to 9420. 2) Cost of sales: object cost (2010) moves to 9110 in proportion to revenue / F-2 performed. Preview first, then confirm; a re-run writes only the difference and closed months are skipped. Base and method are T: confirmed by the chief accountant."
+  },
+  "Qadam": {
+    "ru": "Шаг",
+    "en": "Step"
+  },
+  "1. Ustama taqsimoti": {
+    "ru": "1. Распределение накладных",
+    "en": "1. Overhead allocation"
+  },
+  "2. Ulushli tannarx (9110)": {
+    "ru": "2. Пропорциональная себестоимость (9110)",
+    "en": "2. Proportional cost of sales (9110)"
+  },
+  "Sozlamadagi baza": {
+    "ru": "База из настроек",
+    "en": "Configured base"
+  },
+  "1 — oyning to‘g‘ri xarajati (ustamasiz)": {
+    "ru": "1 — прямые затраты месяца (без накладных)",
+    "en": "1 — the month's direct cost (excl. overhead)"
+  },
+  "2 — oyning daromadi (9010)": {
+    "ru": "2 — доход месяца (9010)",
+    "en": "2 — the month's revenue (9010)"
+  },
+  "Faqat ko‘rik qilingan oy va baza bilan": {
+    "ru": "Только для просмотренных месяцев и базы",
+    "en": "Only for the previewed months and base"
+  },
+  "Tasdiqlash va yozish": {
+    "ru": "Подтвердить и записать",
+    "en": "Confirm and post"
+  },
+  "Tasdiqlash uchun bosh buxgalter huquqi (accounting.approve) kerak.": {
+    "ru": "Для подтверждения нужно право главного бухгалтера (accounting.approve).",
+    "en": "Confirming requires chief accountant rights (accounting.approve)."
+  },
+  "NAK (ustama) xarajat qatorlari: {n}": {
+    "ru": "Строки затрат NAK (накладные): {n}",
+    "en": "NAK (overhead) expense rows: {n}"
+  },
+  "Tannarx qoidasi (tannarx.yopish) yoki daromad qoidasi o‘chirilgan.": {
+    "ru": "Правило себестоимости (tannarx.yopish) или правило дохода отключено.",
+    "en": "The cost-of-sales rule (tannarx.yopish) or the revenue rule is disabled."
+  },
+  "Ko‘rik (jurnalga yozilmagan)": {
+    "ru": "Просмотр (в журнал не записано)",
+    "en": "Preview (not posted to the journal)"
+  },
+  "Yopiq oy o‘tkazildi: {n}": {
+    "ru": "Закрытых месяцев пропущено: {n}",
+    "en": "Closed months skipped: {n}"
+  },
+  "Taqsimot farqi:": {
+    "ru": "Разница распределения:",
+    "en": "Allocation difference:"
+  },
+  "Ustama (2510):": {
+    "ru": "Накладные (2510):",
+    "en": "Overhead (2510):"
+  },
+  "Baza jami:": {
+    "ru": "База, итого:",
+    "en": "Base total:"
+  },
+  "Taqsimlanadi:": {
+    "ru": "Распределяется:",
+    "en": "Allocated:"
+  },
+  "Qoldiq (9420):": {
+    "ru": "Остаток (9420):",
+    "en": "Remainder (9420):"
+  },
+  "Avval yozilgan": {
+    "ru": "Ранее записано",
+    "en": "Previously posted"
+  },
+  "Yoziladi (farq)": {
+    "ru": "Будет записано (разница)",
+    "en": "To post (difference)"
+  },
+  "Tannarx farqi:": {
+    "ru": "Разница себестоимости:",
+    "en": "Cost difference:"
+  },
+  "F-2 bazasi yo‘q obyektlar: {n}": {
+    "ru": "Объекты без базы Ф-2: {n}",
+    "en": "Objects without an F-2 base: {n}"
+  },
+  "Ulushli tannarx ko‘rigi": {
+    "ru": "Просмотр пропорциональной себестоимости",
+    "en": "Proportional cost preview"
+  },
+  "F-2 bajarilgan": {
+    "ru": "Выполнено по Ф-2",
+    "en": "F-2 performed"
+  },
+  "Tannarx (9110)": {
+    "ru": "Себестоимость (9110)",
+    "en": "Cost of sales (9110)"
+  },
+  "O‘zgarish yo‘q": {
+    "ru": "Без изменений",
+    "en": "No change"
+  },
+  "Yopiq oy — o‘tkazildi": {
+    "ru": "Месяц закрыт — пропущен",
+    "en": "Closed month — skipped"
+  },
+  "Yopiq oy (qat‘iy blok o‘chiq) — yozildi": {
+    "ru": "Закрытый месяц (жёсткая блокировка выключена) — записано",
+    "en": "Closed month (strict block off) — posted"
+  },
+  "Baza yo‘q — taqsimlanmadi": {
+    "ru": "Нет базы — не распределено",
+    "en": "No base — not allocated"
+  },
+  "Ustama yo‘q": {
+    "ru": "Накладных нет",
+    "en": "No overhead"
+  },
+  "Ustama qoldig‘i musbat emas": {
+    "ru": "Остаток накладных не положителен",
+    "en": "Overhead balance is not positive"
+  },
+  "Taqsimot bazasi (obyektlar xarajati yoki daromadi) yo‘q: ustama 2510 da qoladi.": {
+    "ru": "Нет базы распределения (затрат или дохода объектов): накладные остаются на 2510.",
+    "en": "No allocation base (object cost or revenue): overhead stays in 2510."
+  },
+  "Shu oyda 2510 bo‘yicha harakat yo‘q.": {
+    "ru": "В этом месяце нет движения по 2510.",
+    "en": "No movement on 2510 this month."
+  },
+  "2510 oylik harakati musbat emas: taqsimlanmaydi.": {
+    "ru": "Движение по 2510 за месяц не положительно: не распределяется.",
+    "en": "The month's 2510 movement is not positive: not allocated."
+  },
+  "Oy yopilgan: provodka yozilmaydi.": {
+    "ru": "Месяц закрыт: проводки не записываются.",
+    "en": "Month is closed: no entries are posted."
+  },
+  "F-2 bajarilgan summasi (baza) yo‘q: tannarx hisoblanmadi.": {
+    "ru": "Нет суммы выполнено по Ф-2 (база): себестоимость не рассчитана.",
+    "en": "No F-2 performed amount (base): cost not calculated."
+  },
+  "Taqsimot qoidasi (ustama.taqsimot) yo‘q yoki o‘chirilgan.": {
+    "ru": "Правило распределения (ustama.taqsimot) отсутствует или отключено.",
+    "en": "The allocation rule (ustama.taqsimot) is missing or disabled."
+  },
+  "Taqsimot qoidasida Dt va Kt bir xil.": {
+    "ru": "В правиле распределения Дт и Кт совпадают.",
+    "en": "Dr and Cr are the same in the allocation rule."
+  },
+  "Taqsimlanadigan ulush 0 dan katta va 100 dan oshmasligi kerak.": {
+    "ru": "Доля распределения должна быть больше 0 и не больше 100.",
+    "en": "The allocated share must be above 0 and at most 100."
+  },
+  "Taqsimot bazasi 1 yoki 2 bo‘lishi kerak.": {
+    "ru": "База распределения должна быть 1 или 2.",
+    "en": "The allocation base must be 1 or 2."
+  },
+  "Qoldiq qoidasida Dt va Kt bir xil.": {
+    "ru": "В правиле остатка Дт и Кт совпадают.",
+    "en": "Dr and Cr are the same in the remainder rule."
+  },
+  "Ustama taqsimoti": {
+    "ru": "Распределение накладных",
+    "en": "Overhead allocation"
+  },
+  "Ustama (накладные, 2510) xarajatini obyektlarga taqsimlash va tannarxni (9110) ulushli yopish: avval ko‘rik, keyin tasdiqlash.": {
+    "ru": "Распределение накладных расходов (2510) по объектам и пропорциональное закрытие себестоимости (9110): сначала просмотр, затем подтверждение.",
+    "en": "Allocate overhead (2510) to objects and close cost of sales (9110) proportionally: preview first, then confirm."
+  },
+  "Ustama taqsimotini ochish": {
+    "ru": "Открыть распределение накладных",
+    "en": "Open overhead allocation"
+  }
+}

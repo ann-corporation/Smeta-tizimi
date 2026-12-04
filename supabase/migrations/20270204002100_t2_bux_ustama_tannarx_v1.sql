@@ -11,6 +11,7 @@
 -- 5) t2_bux_ustama_taqsimot_v1 (YOZISH, accounting.approve; dry = ko'rik): OY oxirida 2510 oyligi (Dt-Kt, manba 'ustama'/'tannarx'/'boshlangich_saldo' dan tashqari) ->
 --    obyektlarga baza ulushi bo'yicha Dt 2010/Kt 2510 (kat=NAK, manba_tur='ustama'), tiyingacha (eng katta qoldiq usuli: yig'indi AYNAN teng), qoldiq Dt 9420/Kt 2510.
 --    DELTA: qayta yurgizish = 0 o'zgarish; manba o'zgarsa faqat farq (storno/yangi). Yopiq oy o'tkaziladi va SANALADI. Baza yo'q -> taqsimot yo'q, sabab 'baza_yoq' (ustama 2510 da qoladi).
+-- 5b) p_baza (1|2) = shu yurgizish uchun bazani tanlash (sukut: param.ustama_baza); t2_bux_ustama_holat_v1 (o'qish); _t2_bux_hujjat_nomi: 'ustama', 'tannarx' yorliqlari.
 -- 6) t2_bux_tannarx_ulushli_v1 (YOZISH, accounting.approve; dry = ko'rik): obyekt 2010 -> 9110 ULUSHLI: yig'ma xarajat x min(1, tan olingan daromad (9010) / F-2 bajarilgan summa (t2_forma3.bajarilgan_f2_summa, faol F-3)).
 --    F-2 bazasi yo'q -> NULL + sabab 'f2_baza_yoq' (provodka YO'Q, 0 emas). manba_tur='tannarx' (mavjud t2_bux_tannarx_v1 bilan BIR yig'ma: ikki marta sanalmaydi). Delta, yopiq oy o'tkaziladi.
 -- BIR MANBA - BIR HISOB (§4): to'g'ri xarajat Dt 2010 (ustamasiz); ustama Dt 2510 -> taqsimotda Dt 2010 (bir marta); 2510 oyligi manba 'ustama' bilan hech qachon takror sanalmaydi.
@@ -76,7 +77,7 @@ begin
 end $$;
 
 -- 5. USTAMA TAQSIMOTI (ko'rik -> tasdiq). p_dan/p_gacha = oy (har qanday sana; oyning 1-kuniga keltiriladi), ko'pi bilan 36 oy.
-create or replace function public.t2_bux_ustama_taqsimot_v1(p_actor_id bigint, p_kompaniya_id bigint, p_dan date, p_gacha date, p_dry boolean, p_operation_id uuid)
+create or replace function public.t2_bux_ustama_taqsimot_v1(p_actor_id bigint, p_kompaniya_id bigint, p_dan date, p_gacha date, p_dry boolean, p_operation_id uuid, p_baza integer default null)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_prev jsonb; v_q jsonb; v_dan date; v_gacha date; v_blok boolean; v_oy date; v_son date; v_yopiq boolean; v_dry boolean := coalesce(p_dry, false);
@@ -92,6 +93,7 @@ begin
   end if;
   perform public._t2_bux_ruxsat(p_kompaniya_id, p_actor_id, case when v_dry then 'accounting.read' else 'accounting.approve' end);
   if p_dan is null then return jsonb_build_object('ok', false, 'code', 'DAVR_NOTOGRI'); end if;
+  if p_baza is not null and p_baza not in (1, 2) then return jsonb_build_object('ok', false, 'code', 'BAZA_NOTOGRI'); end if;
   v_dan := date_trunc('month', p_dan)::date; v_gacha := date_trunc('month', coalesce(p_gacha, p_dan))::date;
   if v_gacha < v_dan or v_gacha > (v_dan + interval '35 months')::date then return jsonb_build_object('ok', false, 'code', 'DAVR_NOTOGRI'); end if;
   perform public._t2_bux_qoida_kafolat(p_kompaniya_id, k) from unnest(array['ustama.taqsimot', 'ustama.qoldiq', 'param.ustama_baza', 'param.ustama_ulush', 'xarajat.nak']::text[]) as k;
@@ -99,7 +101,7 @@ begin
   if not (v_q ->> 'yoqilgan')::boolean then
     return jsonb_build_object('ok', false, 'code', 'QOIDA_OCHIRILGAN', 'sabab', v_q ->> 'sabab', 'xabar', 'Ustama taqsimoti qoidasi (ustama.taqsimot) yoki parametrlari yo''q/noto''g''ri: provodka yozilmaydi.');
   end if;
-  v_t_dt := v_q ->> 'dt_kod'; v_pool_h := v_q ->> 'kt_kod'; v_q_dt := v_q ->> 'qoldiq_dt_kod'; v_ulush := (v_q ->> 'ulush')::numeric; v_baza := (v_q ->> 'baza')::integer;
+  v_t_dt := v_q ->> 'dt_kod'; v_pool_h := v_q ->> 'kt_kod'; v_q_dt := v_q ->> 'qoldiq_dt_kod'; v_ulush := (v_q ->> 'ulush')::numeric; v_baza := coalesce(p_baza, (v_q ->> 'baza')::integer);
   perform pg_advisory_xact_lock(hashtextextended('t2_bux_ustama:' || p_kompaniya_id, 0));
   v_blok := coalesce((select s.davr_blok from public.t2_bux_sozlama s where s.kompaniya_id = p_kompaniya_id), true);
 
@@ -269,13 +271,48 @@ begin
   return v_res;
 end $$;
 
+-- 6b. Qoida holati (O'QISH, ekran uchun): taqsimot qoidasi/parametrlari, ulushli tannarx qoidasi, NAK xarajat soni
+create or replace function public.t2_bux_ustama_holat_v1(p_kompaniya_id bigint, p_actor_id bigint)
+returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v_tdt text; v_tkt text; v_dar text; v_nak integer;
+begin
+  perform public._t2_bux_ruxsat(p_kompaniya_id, p_actor_id, 'accounting.read');
+  select m.dt_kod, m.kt_kod into v_tdt, v_tkt from public.t2_bux_moslik m where m.kompaniya_id = p_kompaniya_id and m.kalit = 'tannarx.yopish';
+  select m.kt_kod into v_dar from public.t2_bux_moslik m where m.kompaniya_id = p_kompaniya_id and m.kalit = 'sotuv.realizatsiya';
+  select count(*)::integer into v_nak from public.t2_xarajat x where x.kompaniya_id = p_kompaniya_id and x.holat = 'faol' and x.kat = 'NAK';
+  return jsonb_build_object('ok', true, 'qoida', public._t2_bux_ustama_qoida(p_kompaniya_id),
+    'tannarx', jsonb_build_object('yoqilgan', v_tdt is not null and v_tkt is not null and v_dar is not null and v_tdt <> v_tkt, 'dt_kod', v_tdt, 'kt_kod', v_tkt),
+    'nak_soni', v_nak);
+end $$;
+
+-- 6c. Hujjat yorlig'i (jurnal drill-down): 'ustama' (obyekt taqsimoti / 9420 qoldiq) va 'tannarx' (mavjud + ulushli: bitta manba turi). Boshqa turlar S2 dagidek.
+create or replace function public._t2_bux_hujjat_nomi(p_kompaniya_id bigint, p_tur text, p_id bigint) returns text
+language sql stable security definer set search_path = public, pg_temp as $$
+  select case
+    when p_tur = 'ustama' and p_id is null then 'Ustama qoldig''i (9420)'
+    when p_id is null then null
+    when p_tur = 'forma3' then (select coalesce(nullif(btrim(coalesce(f.raqam, '')), ''), '#' || f.id) from public.t2_forma3 f where f.id = p_id and f.kompaniya_id = p_kompaniya_id)
+    when p_tur = 'tolov' then (select coalesce(nullif(btrim(coalesce(t.hujjat_raqam, '')), ''), '#' || t.id) from public.t2_tolov t where t.id = p_id and t.kompaniya_id = p_kompaniya_id)
+    when p_tur in ('ombor_kirim', 'qarz_yetkazish', 'qarz_ish', 'qarz_tolov', 'qarz_boshlangich') then
+      (select coalesce(nullif(btrim(coalesce(a.hujjat_raqam, '')), ''), nullif(btrim(coalesce(a.nomi, '')), ''), '#' || a.id) from public.t2_qarz_asos a where a.id = p_id and a.kompaniya_id = p_kompaniya_id)
+    when p_tur = 'xarajat' then (select coalesce(nullif(btrim(coalesce(x.hujjat_ref, '')), ''), '#' || x.id) from public.t2_xarajat x where x.id = p_id and x.kompaniya_id = p_kompaniya_id)
+    when p_tur = 'taqdim' then (select coalesce(nullif(btrim(coalesce(q.nom, '')), ''), '#' || q.id) from public.t2_tomon_taqdim q where q.id = p_id and q.qabul_qiluvchi_kompaniya_id = p_kompaniya_id)
+    when p_tur = 'm29' then (select 'M-29 ' || j.davr || ' (' || h.nomi || ')' from public.t2_sklad_harakat h join public.t2_m29_hujjat j on j.id = h.m29_hujjat_id where h.id = p_id and h.kompaniya_id = p_kompaniya_id)
+    when p_tur = 'ustama' then 'Ustama taqsimoti: ' || coalesce((select o.nom from public.t2_obyekt o where o.id = p_id and o.kompaniya_id = p_kompaniya_id), '#' || p_id)
+    when p_tur = 'tannarx' then 'Tannarx: ' || coalesce((select o.nom from public.t2_obyekt o where o.id = p_id and o.kompaniya_id = p_kompaniya_id), '#' || p_id)
+    else '#' || p_id end;
+$$;
+
 -- Grantlar (V1 dagidek: faqat service_role)
 revoke all on function public._t2_bux_kerak_v3(bigint) from public, anon, authenticated;
 revoke all on function public._t2_bux_kerak_v3_s3asos(bigint) from public, anon, authenticated;
 revoke all on function public._t2_bux_ustama_qoida(bigint) from public, anon, authenticated;
-revoke all on function public.t2_bux_ustama_taqsimot_v1(bigint, bigint, date, date, boolean, uuid) from public, anon, authenticated;
+revoke all on function public.t2_bux_ustama_taqsimot_v1(bigint, bigint, date, date, boolean, uuid, integer) from public, anon, authenticated;
+revoke all on function public.t2_bux_ustama_holat_v1(bigint, bigint) from public, anon, authenticated;
+revoke all on function public._t2_bux_hujjat_nomi(bigint, text, bigint) from public, anon, authenticated;
 revoke all on function public.t2_bux_tannarx_ulushli_v1(bigint, bigint, date, date, boolean, uuid) from public, anon, authenticated;
-grant execute on function public.t2_bux_ustama_taqsimot_v1(bigint, bigint, date, date, boolean, uuid) to service_role;
+grant execute on function public.t2_bux_ustama_taqsimot_v1(bigint, bigint, date, date, boolean, uuid, integer) to service_role;
+grant execute on function public.t2_bux_ustama_holat_v1(bigint, bigint) to service_role;
 grant execute on function public.t2_bux_tannarx_ulushli_v1(bigint, bigint, date, date, boolean, uuid) to service_role;
 
 commit;

@@ -108,6 +108,8 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   bux_saldo_bekor_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   bux_mat_manba_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   bux_tannarx_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  bux_ustama_taqsimot_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  bux_tannarx_ulushli_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   bux_hisobot_saqla_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   bux_bank_yuklash_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   bux_bank_qabul_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",

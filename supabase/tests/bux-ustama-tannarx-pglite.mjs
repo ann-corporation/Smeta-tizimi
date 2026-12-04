@@ -95,6 +95,7 @@ const tan = (db, dan, gacha = null, dry = false) => call(db, TAN, [dan, gacha, d
 const qolda = (db, sana, dt, kt, summa, obyekt = null) => call(db, `select public.t2_bux_qolda_provodka_v1(10,1,$1,$2,$3,$4,null,null,$5,'t',$6) as r`, [sana, dt, kt, summa, obyekt, randomUUID()]);
 const sumQ = async (db, where) => (await q(db, `select coalesce(sum(summa),0)::text s from public.t2_bux_provodka where kompaniya_id=1 and ${where}`))[0].s;
 const ustamaByObj = async (db, oy) => Object.fromEntries((await q(db, `select obyekt_id, sum(summa)::text s from public.t2_bux_provodka where kompaniya_id=1 and manba_tur='ustama' and dt_kod='2010' and to_char(sana,'YYYY-MM')=$1 group by 1 order by 1`, [oy])).map((x) => [x.obyekt_id, x.s]));
+const cntUstOy = async (db, oy) => (await q(db, `select count(*)::int n from public.t2_bux_provodka where manba_tur='ustama' and to_char(sana,'YYYY-MM')=$1`, [oy]))[0].n;
 const cntUst = async (db) => (await q(db, `select count(*)::int n from public.t2_bux_provodka where manba_tur='ustama'`))[0].n;
 async function seed3(db) {
   await seed(db);
@@ -236,7 +237,7 @@ assert.equal((await ust(db, null)).code, 'DAVR_NOTOGRI'); assert.equal((await us
 // ruxsat + tenant
 await assert.rejects(() => call(db, `select public.t2_bux_ustama_taqsimot_v1(20,1,'2026-03-01',null,false,$1) as r`, [randomUUID()]), /PERMISSION_DENIED/);
 await assert.rejects(() => call(db, `select public.t2_bux_tannarx_ulushli_v1(20,1,'2026-03-01',null,false,$1) as r`, [randomUUID()]), /PERMISSION_DENIED/);
-assert.deepEqual(await q(db, `select has_function_privilege('authenticated','public.t2_bux_ustama_taqsimot_v1(bigint,bigint,date,date,boolean,uuid)','execute') a, has_function_privilege('service_role','public.t2_bux_ustama_taqsimot_v1(bigint,bigint,date,date,boolean,uuid)','execute') s`), [{ a: false, s: true }]);
+assert.deepEqual(await q(db, `select has_function_privilege('authenticated','public.t2_bux_ustama_taqsimot_v1(bigint,bigint,date,date,boolean,uuid,integer)','execute') a, has_function_privilege('service_role','public.t2_bux_ustama_taqsimot_v1(bigint,bigint,date,date,boolean,uuid,integer)','execute') s`), [{ a: false, s: true }]);
 assert.equal((await q(db, `select count(*)::int n from public.t2_bux_provodka where kompaniya_id=2`))[0].n, 0, 'boshqa kompaniya jurnaliga tegilmagan');
 
 // ================= baza = daromad (param.ustama_baza=2) =================
@@ -250,6 +251,23 @@ await db.exec(`update public.t2_bux_moslik set qiymat=1 where kompaniya_id=1 and
 // boshlang'ich saldo 2510 oyligi sanalmaydi (qolda emas, manba boshlangich_saldo)
 await db.exec(`insert into public.t2_bux_provodka(kompaniya_id,sana,dt_kod,kt_kod,summa,manba_tur,qism,tur) values (1,'2026-07-05','2510','8710',999,'boshlangich_saldo','asosiy','qolda'),(1,'2026-07-06','2010','8710',500,'boshlangich_saldo','asosiy','qolda')`);
 r = await ust(db, '2026-07-01'); assert.equal(r.oylar[0].holat, 'ustama_yoq', 'boshlang\'ich saldo ustama puli emas');
+
+// ================= p_baza: shu yurgizish uchun bazani tanlash; holat RPC; hujjat yorliqlari =================
+await db.exec(`insert into public.t2_xarajat(kompaniya_id,obyekt_id,sana,kat,summa) values (1,1,'2026-10-05','МАШ',100),(1,2,'2026-10-06','МАШ',300),(1,null,'2026-10-07','NAK',400)`);
+await sync(db); await qolda(db, '2026-10-10', '4010', '9010', 300, O1); await qolda(db, '2026-10-11', '4010', '9010', 100, O2);
+const ustB = (dry, baza) => call(db, `select public.t2_bux_ustama_taqsimot_v1(10,1,'2026-10-01',null,$1,$2,$3) as r`, [dry, randomUUID(), baza]);
+r = await ustB(true, null); assert.deepEqual(r.oylar[0].qatorlar.map((x) => Number(x.summa)), [100, 300], 'sukut baza=1 (togri xarajat)');
+r = await ustB(true, 2); assert.deepEqual(r.oylar[0].qatorlar.map((x) => Number(x.summa)), [300, 100], 'p_baza=2 (daromad): korik'); assert.equal(r.baza_turi, 2);
+assert.equal(await cntUstOy(db, '2026-10'), 0, 'korik yozmaydi');
+assert.equal((await ustB(false, 3)).code, 'BAZA_NOTOGRI');
+r = await ustB(false, 2); assert.deepEqual(await ustamaByObj(db, '2026-10'), { [O1]: '300.00', [O2]: '100.00' });
+const h = await call(db, `select public.t2_bux_ustama_holat_v1(1,10) as r`);
+assert.equal(h.ok, true); assert.equal(h.qoida.yoqilgan, true); assert.equal(h.tannarx.yoqilgan, true); assert.ok(h.nak_soni === 4);
+await assert.rejects(() => call(db, `select public.t2_bux_ustama_holat_v1(1,20) as r`), /PERMISSION_DENIED/);
+const lab = (await jur(db)).qatorlar.filter((x) => x.manba_tur === 'ustama').map((x) => x.hujjat);
+assert.ok(lab.includes('Ustama taqsimoti: O1') && lab.every((x) => /^Ustama (taqsimoti: |qoldig)/.test(x)), 'hujjat yorligi: ' + [...new Set(lab)].join('|'));
+assert.equal(await call(db, `select public._t2_bux_hujjat_nomi(1,'tannarx',1) as r`), 'Tannarx: O1');
+assert.equal(await call(db, `select public._t2_bux_hujjat_nomi(1,'forma3',null) as r`), null, 'boshqa turlar ozgarmagan');
 
 // ================= tannarx ulushli =================
 const tdb = await nuevo(S1, S2, S3); await seed3(tdb);
@@ -294,6 +312,8 @@ assert.equal((await q(db, `select to_regproc('public.t2_bux_ustama_taqsimot_v1')
 assert.equal(await cntUst(db), ust0, 'jurnal o\'zgarmas');
 assert.equal((await q(db, `select count(*)::int n from public.t2_bux_moslik where kalit like 'ustama.%' or kalit='xarajat.nak' or kalit like 'param.ustama%'`))[0].n, 0);
 assert.equal(await defOf(db, 'public._t2_bux_kerak_v3(bigint)'), await defOf(oldDb, 'public._t2_bux_kerak_v3(bigint)'), 'rollback: v3 S2 dagi bilan bir xil');
+assert.equal(await defOf(db, 'public._t2_bux_hujjat_nomi(bigint,text,bigint)'), await defOf(oldDb, 'public._t2_bux_hujjat_nomi(bigint,text,bigint)'), 'rollback: hujjat yorligi S2 dagi bilan bir xil');
+assert.equal((await q(db, `select to_regproc('public.t2_bux_ustama_holat_v1') a`))[0].a, null);
 await db.exec(await sql(`../migrations/${S3}.sql`)); // qayta qo'llash
 await sync(db);
 console.log('bux-ustama-tannarx-pglite: OK');
