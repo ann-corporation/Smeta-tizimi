@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
+const { findLockConflicts } = require('./governance-lock.cjs');
 
 const root = path.resolve(__dirname, '..');
 const required = [
@@ -31,8 +32,6 @@ try {
 if (!tasks || !Array.isArray(tasks.tasks)) {
   errors.push('ops/ACTIVE_TASKS.json must contain a tasks array');
 } else {
-  const active = tasks.tasks.filter((task) => ['active', 'in_progress', 'ready_for_review'].includes(task.status));
-  const seen = new Map();
   for (const task of tasks.tasks) {
     for (const field of ['id', 'title', 'owner', 'branch', 'base_sha', 'status', 'owns', 'depends_on', 'must_read', 'production_write_allowed']) {
       if (!(field in task)) errors.push(`${task.id || '<unknown>'}: missing ${field}`);
@@ -40,19 +39,7 @@ if (!tasks || !Array.isArray(tasks.tasks)) {
     if (task.production_write_allowed !== false) errors.push(`${task.id || '<unknown>'}: production_write_allowed must be false`);
     if (!Array.isArray(task.owns)) errors.push(`${task.id || '<unknown>'}: owns must be an array`);
   }
-  for (const task of active) {
-    for (const owned of task.owns || []) {
-      const key = String(owned).replaceAll('\\', '/').replace(/^\.\//, '').replace(/\/$/, '').toLowerCase();
-      if (!key) continue;
-      for (const [otherKey, otherTask] of seen) {
-        const overlap = key === otherKey || key.startsWith(otherKey + '/') || otherKey.startsWith(key + '/');
-        if (overlap && otherTask.id !== task.id) {
-          errors.push(`owned-path lock conflict: ${task.id} (${owned}) vs ${otherTask.id} (${otherTask.owned})`);
-        }
-      }
-      seen.set(key, { id: task.id, owned });
-    }
-  }
+  errors.push(...findLockConflicts(tasks.tasks));
 }
 
 // CURRENT_STATE is append-only. Use the newest main_sha entry instead of the
