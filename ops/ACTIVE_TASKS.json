@@ -4940,7 +4940,7 @@
       "machine": "anvar-laptop",
       "branch": "claude/pult-timeout",
       "base_sha": "61633f60",
-      "status": "ready_for_review",
+      "status": "merged",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -4955,7 +4955,7 @@
         "android-native/shared/src/main/resources/site-i18n/ru.json"
       ],
       "production_write_allowed": false,
-      "note": "Frontend only: no migrations. DB slowness analysis (index proposals) is in the PR body."
+      "note": "Frontend only: no migrations. DB slowness analysis (index proposals) is in the PR body. PR #869 main ga merge qilindi 2026-12-04; qulf bo'shatildi."
     },
     {
       "id": "OBYEKT-MOLIYA-LAZY-20261204",
