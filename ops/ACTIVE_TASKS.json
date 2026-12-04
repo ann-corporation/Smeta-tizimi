@@ -5151,6 +5151,190 @@
       "note": "Q4 nazorat tomoni sessiyasi, 1-faza 1-band: faqat dalil, yangi tadqiqot emas."
     },
     {
+      "id": "JARVIS-HAFTALIK-WORK-USAGE-20261203",
+      "title": "Jarvis weekly proposal vocabulary: add read.work_usage via new migration",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/jarvis-haftalik-work-usage",
+      "base_sha": "cea67aee",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270130000100_t2_jarvis_haftalik_work_usage_v1.sql",
+        "supabase/migrations/20270130000100_t2_jarvis_haftalik_work_usage_v1.rollback.sql",
+        "supabase/tests/jarvis-weekly-pglite.mjs",
+        ".github/workflows/jarvis-sql.yml"
+      ],
+      "production_write_allowed": false,
+      "note": "Migration FILE only, not applied to any DB. Unblocks red jarvis-weekly-sql check (PR #794)."
+    },
+    {
+      "id": "QATOR-HOLAT-ZM-20261203",
+      "title": "t2_qator_holat zm (zamena) qismi oynali o'qishda butun obyektni skanlamaydi",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/qator-holat-zm",
+      "base_sha": "cea67aee",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270131000100_t2_qator_holat_zm_lateral_v1.sql",
+        "supabase/migrations/20270131000100_t2_qator_holat_zm_lateral_v1.rollback.sql",
+        "supabase/tests/t2-qator-holat-zm-pglite.mjs",
+        ".github/workflows/t2-qator-holat-zm-sql.yml"
+      ],
+      "production_write_allowed": false,
+      "note": "PR #802 taklif 3. View create or replace (faqat zm); hech narsa prodga qo'llanmagan; yangi indeks yo'q. Dalil: pglite eski<->yangi view EXCEPT ALL + prod EXPLAIN (faqat o'qish)."
+    },
+    {
+      "id": "SUMMA-PAKET-BIR-SKAN-20261203",
+      "title": "_t2_summa_paket_v1: obyekt t2_qator skani podval soniga bog'liq emas (N podval = 1 skan)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/summa-paket-bir-skan",
+      "base_sha": "c3f5fb25",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270202000100_t2_summa_paket_bir_skan_v1.sql",
+        "supabase/migrations/20270202000100_t2_summa_paket_bir_skan_v1.rollback.sql",
+        "supabase/tests/summa-paket-bir-skan-pglite.mjs",
+        ".github/workflows/summa-paket-sql.yml",
+        "frontend/src/lib/reestr/domen.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Yangi migratsiya fayli, prodda QO'LLANMAGAN (egasi qo'llaydi). _t2_summa_agg_v1 va hisob funksiyalari tegilmagan. Prodga so'rov yuborilmadi (ortiqcha yuklama): faqat repo + pglite."
+    },
+    {
+      "id": "PTO-NAZORAT-HISOBOT-20261203",
+      "title": "PTO nazorat hisoboti: t2_pto_nazorat_v1 + karta (A11/A13)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/pto-nazorat-hisobot",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270203000200_t2_pto_nazorat_v1.sql",
+        "supabase/migrations/20270203000200_t2_pto_nazorat_v1.rollback.sql",
+        "supabase/migrations/20270203000200_t2_pto_nazorat_v1.acceptance.sql",
+        "supabase/tests/pto-nazorat-pglite.mjs",
+        ".github/workflows/pto-nazorat-sql.yml",
+        "frontend/functions/api/hujjat-nazorat.ts",
+        "frontend/functions/api/hujjat-nazorat.pto.test.ts",
+        "frontend/src/api/t2-document-control.ts",
+        "frontend/src/admin/pages/HujjatNazoratPage.tsx",
+        "frontend/src/admin/nazorat/PtoNazoratKarta.tsx",
+        "frontend/src/admin/nazorat/PtoNazoratKarta.test.tsx",
+        "frontend/src/i18n/lugat/qism/pto-nazorat.json"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat o‘qish hisobot; migratsiya prodga L0 qo‘llaydi. permission-policy.ts tegilmadi (hujjat-nazorat marshruti mavjud)."
+    },
+    {
+      "id": "F2-QORALAMA-SERVER-HISOB-20261204",
+      "title": "F-2 oynasi: saqlanmagan qoralama jami server yadrosidan (preview == saqlangan)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/f2-qoralama-server-hisob",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270203000300_t2_f2_qoralama_preview_v1.sql",
+        "supabase/migrations/20270203000300_t2_f2_qoralama_preview_v1.rollback.sql",
+        "supabase/migrations/20270203000300_t2_f2_qoralama_preview_v1.acceptance.sql",
+        "supabase/tests/f2-qoralama-preview-pglite.mjs",
+        ".github/workflows/f2-preview-sql.yml",
+        "frontend/functions/api/f2-qoralama-preview.ts",
+        "frontend/functions/api/f2-qoralama-preview.test.ts",
+        "frontend/functions/_shared/permission-policy.ts (faqat f2-qoralama-preview qatorlari)",
+        "frontend/src/api/t2-f2-qoralama-preview.ts",
+        "frontend/src/umumiy/ui/useF2QoralamaServerJami.ts",
+        "frontend/src/umumiy/ui/useF2QoralamaServerJami.test.tsx",
+        "frontend/src/admin/sahifalar/F2SaqlanmaganJami.tsx",
+        "frontend/src/lib/f2-qoralama-saqlanmagan.ts",
+        "frontend/src/lib/f2-qoralama-saqlanmagan.test.ts",
+        "frontend/src/i18n/lugat/qism/f2-saqlanmagan.json",
+        "frontend/src/admin/sahifalar/F2TayyorlashNative.tsx (jami bloklari + hook)"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya QO'LLANMAGAN (L0 qo'llaydi). Slot 20270203000300."
+    },
+    {
+      "id": "TRANSPORT-QOLDIQ-20261203",
+      "title": "Transport qoldiq (#742/#744): smeta importidagi transport varag'i -> Transport paneli taklifi + F-2 tasdiq audit bloki",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/transport-qoldiq",
+      "base_sha": "9c456704b",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270203000600_t2_transport_tasdiq_asos_v1.sql",
+        "supabase/migrations/20270203000600_t2_transport_tasdiq_asos_v1.rollback.sql",
+        "supabase/migrations/20270203000600_t2_transport_tasdiq_asos_v1.acceptance.sql",
+        "supabase/tests/transport-tasdiq-asos-pglite.mjs",
+        ".github/workflows/transport-sql.yml",
+        "frontend/src/lib/transport-yoy/smeta-yuk.ts",
+        "frontend/src/lib/transport-yoy/smeta-yuk.test.ts",
+        "frontend/src/admin/sahifalar/TransportPanel.tsx",
+        "frontend/src/admin/sahifalar/smeta-yuklash/Bosqichlar.tsx",
+        "frontend/src/admin/sahifalar/SmetaYuklaNative.tsx (faqat transport taklifi bloki)",
+        "frontend/functions/api/f2-moslash.ts (faqat transport_yoy bloki: umumiy funksiyaga o'tkazildi)",
+        "frontend/src/i18n/lugat/qism/transport-qoldiq.json"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya hech qachon qo'llanmagan (slot 20270203000600). Pul hisobiga ta'sir yo'q: faqat audit yozuvi va UI taklifi."
+    },
+    {
+      "id": "BUXGALTERIYA-S0-PGLITE-20261204",
+      "title": "Buxgalteriya S0: t2_bux_* pglite tekshiruvi + _t2_bux_sync yaxlitlash tuzatishi",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bux-s0-pglite",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "depends_on": [
+        "BUXGALTERIYA-ADR-20261204"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
+      ],
+      "owns": [
+        "supabase/tests/buxgalteriya-pglite.mjs",
+        ".github/workflows/buxgalteriya-sql.yml",
+        "supabase/migrations/20270204001600_t2_bux_sync_yaxlitlash_v1.sql",
+        "supabase/migrations/20270204001600_t2_bux_sync_yaxlitlash_v1.rollback.sql",
+        "supabase/migrations/20270204001600_t2_bux_sync_yaxlitlash_v1.acceptance.sql"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya 20270204001600 prodga QOLLANMAGAN (egasi qarori kerak). Faqat sum(summa)->sum(round(summa,2))."
+    },
+    {
       "id": "Q1-IMZO-BEPUL-20261205",
       "title": "Q1: imzo bepul - /api/imzo token yechmaydi (pul modeli v3 §1a)",
       "owner": "claude",
