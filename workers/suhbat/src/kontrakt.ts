@@ -112,7 +112,9 @@ export const XATO_KODLARI = [
 export type XatoKod = (typeof XATO_KODLARI)[number];
 
 export class SuhbatXato extends Error {
-  constructor(public kod: XatoKod, public status = 400) { super(kod); }
+  readonly kod: XatoKod;
+  readonly status: number;
+  constructor(kod: XatoKod, status = 400) { super(kod); this.kod = kod; this.status = status; }
 }
 
 /* ---------- validatorlar (tashqi kirish faqat shular orqali) ---------- */
