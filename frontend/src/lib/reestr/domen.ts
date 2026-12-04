@@ -213,7 +213,6 @@ export const OTORITET: readonly Otoritet[] = [
   { fakt: 'Token yechish', domen: 'platforma', funksiya: 't2_token_sarfla_v1', izoh: 'har natijali ish shu orqali; qayta yuklash takror yechmaydi' },
   { fakt: 'Xodim oylik hisobi', domen: 'kadr', funksiya: '_t2_hr_hisob_v1', izoh: 'tabel + naryad + KPI; buxgalteriyaga faqat t2_hr_oylik_buxgalteriya_v1' },
   { fakt: 'Buxgalteriya jurnali', domen: 'moliya', funksiya: 't2_bux_jurnal_v1', izoh: 'provodka o\'zgarmas (storno bilan)' },
-  { fakt: 'Buxgalteriya pul arifmetikasi (miqdor x narx, ulush, amortizatsiya)', domen: 'moliya', funksiya: '_t2_bux_pul_v1', izoh: 'round(a*b/bol,2) faqat shu yerda; ::numeric(p,2) cast yoki qo\'lda round yozilmaydi' },
   { fakt: 'Obyekt moliyaviy ko\'rsatkichi', domen: 'moliya', funksiya: 't2_object_financials_v1', izoh: 'summalar smetadan, to\'lov/xarajat moliyadan' },
   { fakt: 'Sklad qoldig\'i', domen: 'resurs', funksiya: 't2_sklad_ombor_qoldiq_v1', izoh: 'bitta qoldiq manbasi (ko\'rinish)' },
   { fakt: 'Signal (ogohlantirish) yaratish', domen: 'platforma', funksiya: 't2_signal_emit', izoh: 'domenlar signalni faqat shu orqali chiqaradi' },
@@ -290,8 +289,9 @@ export function asosNom(nom: string): string {
 export const HISOB_YADRO_SQL: readonly string[] = [
   '_t2_summa_paket_hisob_v1', '_t2_summa_paket_jam_v1', '_t2_summa_agg_v1', '_t2_summa_paket_v1', '_t2_kaskad_yakun_v1', '_t2_summa_paket_tashqari_v1',
   't2_nakrutka_yaxlit_qosh_v1', 't2_nakrutka_yaxlit_qosh_v2', 't2_svod_yaxlit_obyekt_v1', 't2_narxla',
-  // buxgalteriya pul yadrosi (egasi qarori 2026-12-04): miqdor x narx, summa x foiz, amortizatsiya - so'mga yaxlitlash faqat shu yerda
-  '_t2_bux_pul_v1',
+  // Ombor harakati (hajm x narx) markaziy yaxlitlash: round(hajm*narx,2) BITTA joyda, null kirish -> null. M-29 sarfi va MAT sverka prixodi shuni chaqiradi.
+  // Egasi tasdiqladi 2026-12-04 (PR #860, #864).
+  '_t2_sklad_summa_v1',
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */
