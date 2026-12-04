@@ -1,13 +1,14 @@
 /**
  * Superadmin pulti manbalari — har biri alohida yuklanadi; biri o'qilmasa, faqat o'sha blok «noma'lum».
- * Yangi API yo'q: /api/boshqaruv (umumiy, tolovlar, token_saga), AI markazi, /api/system-control, token holati (kurs).
+ * Yangi API yo'q: /api/boshqaruv (umumiy, tolovlar, token_saga, xarajat), AI markazi, /api/system-control, token holati (kurs).
  */
 import { useCallback, useEffect, useState } from 'react';
 import { t } from '../../../i18n/til';
-import { boshqaruvOqi, type BSagaKutilmoqda, type BTolov, type BUmumiy } from '../../../api/t2-boshqaruv';
+import { boshqaruvOqi, type BSagaKutilmoqda, type BTolov, type BUmumiy, type BXarajat } from '../../../api/t2-boshqaruv';
 import { markazOl, type Markaz } from '../../../api/t2-agent-ish';
 import { systemControlGlobalOl } from '../../../api/t2-control';
 import { tokenHolatOl } from '../../../api/t2-token';
+import { oyKaliti } from './pult-hisob';
 import type { SystemIncident, SystemJob } from '../../../components/system-control/types';
 
 export type Manba<T> = { d: T | null; xato: string | null };
@@ -25,6 +26,7 @@ export function usePultManbalar(kompaniyaId: number | null) {
   const [saga, setSaga] = useState<Manba<{ kutilmoqda: BSagaKutilmoqda[] }>>(BOSH);
   const [ai, setAi] = useState<Manba<Markaz>>(BOSH);
   const [tizim, setTizim] = useState<Manba<{ incidents: SystemIncident[]; jobs: SystemJob[] }>>(BOSH);
+  const [xarajat, setXarajat] = useState<Manba<BXarajat>>(BOSH);
   const [kurs, setKurs] = useState<Manba<number>>(BOSH);
   const [vaqt, setVaqt] = useState<Date | null>(null);
 
@@ -34,6 +36,7 @@ export function usePultManbalar(kompaniyaId: number | null) {
       oqi(() => boshqaruvOqi<BTolov[]>('tolovlar')).then(setTolov),
       oqi(() => boshqaruvOqi<{ kutilmoqda: BSagaKutilmoqda[] }>('token_saga')).then(setSaga),
       oqi(markazOl).then(setAi),
+      oqi(() => boshqaruvOqi<BXarajat>('xarajat', { oy_dan: oyKaliti(new Date(), -1), oy_gacha: oyKaliti() })).then(setXarajat),
       systemControlGlobalOl().then((r) => setTizim({ d: { incidents: r.incidents ?? [], jobs: r.jobs ?? [] }, xato: null }))
         .catch((e: unknown) => setTizim({ d: null, xato: (e as { code?: string })?.code ?? String(e) })),
       kompaniyaId
@@ -44,5 +47,5 @@ export function usePultManbalar(kompaniyaId: number | null) {
   }, [kompaniyaId]);
   useEffect(() => { void yukla(); }, [yukla]);
 
-  return { umumiy, tolov, saga, ai, tizim, kurs, vaqt, yukla };
+  return { umumiy, tolov, saga, ai, tizim, xarajat, kurs, vaqt, yukla };
 }
