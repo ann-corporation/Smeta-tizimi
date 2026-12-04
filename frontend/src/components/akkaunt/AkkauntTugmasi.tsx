@@ -16,6 +16,7 @@ import { RANG_RE, rangUstidaMatn, useProfil } from '../../api/profil';
 import { t } from '../../i18n/til';
 import { initsiallar, kompaniyaRollari, rolNomi } from './akkaunt-lib';
 import { zichlikOqi, zichlikQollash } from './korinish-sozlama';
+import { useYangiMenyu } from '../../lib/nav/yangiMenyu';
 
 export function Avatar({ ism, rasm, rang, olcham = 32 }: { ism: string; rasm?: string | null; rang?: string | null; olcham?: number }) {
   const [xato, setXato] = useState(false);
@@ -49,6 +50,7 @@ export function AkkauntTugmasi() {
   const profil = useProfil().data?.profil ?? null;
   const kamaytir = useReducedMotion();
   const [ochiq, setOchiq] = useState(false);
+  const [yangiMenyu, yangiMenyuQoy] = useYangiMenyu();
   const tugmaRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -121,16 +123,14 @@ export function AkkauntTugmasi() {
         aria-expanded={ochiq}
         aria-controls={ochiq ? panelId : undefined}
         aria-label={t('Akkaunt menyusi')}
+        title={`${nomKorinish} · ${kompaniyaNomi} (${rolMatn})`}
         onClick={() => setOchiq((v) => !v)}
-        className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-1.5 py-1 hover:bg-[var(--surface-3)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--focus)] max-w-[300px]"
+        className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-1.5 py-1 hover:bg-[var(--surface-3)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--focus)] max-w-[190px]"
       >
         <Avatar ism={bosh} rang={avatarRang} />
-        <span className="hidden sm:flex flex-col items-start min-w-0 leading-tight">
-          <span className="text-[12px] font-semibold text-text truncate max-w-[150px]">{nomKorinish}</span>
-          <span className="flex items-center gap-1 min-w-0">
-            <span className="fz-chip fz-chip--accent truncate max-w-[110px]" title={kompaniyaNomi}>{kompaniyaNomi}</span>
-            <span className="fz-chip truncate max-w-[90px]">{rolMatn}</span>
-          </span>
+        <span className="hidden 2xl:flex flex-col items-start min-w-0 leading-tight">
+          <span className="text-[12px] font-semibold text-text truncate max-w-[116px]">{nomKorinish}</span>
+          <span className="text-[10.5px] font-medium text-text-dim truncate max-w-[116px]">{rolMatn}</span>
         </span>
         <ChevronDown size={14} className="text-text-dim hidden sm:block" aria-hidden="true" />
       </button>
@@ -200,6 +200,16 @@ export function AkkauntTugmasi() {
                 <MavzuTanlagich />
               </div>,
             )}
+            {/* UX audit №14: menyu ko'rinishi — ikkinchi darajali sozlama, sidebar pastidan shu yerga ko'chdi (faqat keng ekran). */}
+            <div className="os-desktop-only px-3 pb-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] text-text-dim">{t('Menyu')}</span>
+                <div role="group" aria-label={t('Menyu')} className="inline-flex rounded-md border border-[var(--border)] p-0.5">
+                  <button type="button" data-akkaunt-el aria-pressed={yangiMenyu} onClick={() => yangiMenyuQoy(true)} className={`rounded px-2 py-1 text-[12px] ${yangiMenyu ? 'bg-[var(--accent-soft)] text-text' : 'text-text-dim hover:text-text'}`}>{t('7 ish joyi')}</button>
+                  <button type="button" data-akkaunt-el aria-pressed={!yangiMenyu} onClick={() => yangiMenyuQoy(false)} className={`rounded px-2 py-1 text-[12px] ${!yangiMenyu ? 'bg-[var(--accent-soft)] text-text' : 'text-text-dim hover:text-text'}`}>{t('Guruhli')}</button>
+                </div>
+              </div>
+            </div>
 
             <div className="p-2 border-t border-[var(--border)]">
               <button type="button" data-akkaunt-el onClick={() => { void tizimdanChiq(); }} className={`${unsur} text-[var(--danger)]`}>

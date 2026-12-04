@@ -68,7 +68,7 @@ export default function QoshilSahifa() {
           <button type="button" className="tugma tugma-asosiy w-full" disabled={holat === 'band' || !kod} onClick={() => void bos()}>
             {holat === 'band' ? <Loader2 size={14} className="animate-spin" /> : null} {t('Qo‘shilish')}</button>
         </>}
-        {xabar && <p role={holat === 'xato' ? 'alert' : 'status'} className={holat === 'xato' ? 'text-sm text-rose-400' : 'text-sm text-emerald-400'}>{xabar}</p>}
+        {xabar && <p role={holat === 'xato' ? 'alert' : 'status'} className={holat === 'xato' ? 'text-sm text-danger' : 'text-sm text-ok'}>{xabar}</p>}
       </div>
     </div>
   );
