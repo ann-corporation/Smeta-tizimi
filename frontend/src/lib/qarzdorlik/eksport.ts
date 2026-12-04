@@ -18,6 +18,28 @@ export type EksportShartnoma = {
   qatorlar: ReadonlyArray<AsosQator>;
 };
 
+/**
+ * ИТОГО qatori: noma'lum (null) 0 ga aylantirilmaydi. Ma'lum qiymatlar yig'iladi (egasi qoidasi), nechta pozitsiyada
+ * qiymat noma'lum - `nomalum` da; birorta ma'lum qiymat yo'q bo'lsa jami null.
+ * Barcha qiymatlar ma'lum bo'lsa natija eski `reduce(... ?? 0)` bilan bir xil.
+ */
+export function eksportJamilari(
+  shartnomalar: ReadonlyArray<Pick<EksportShartnoma, 'summa'>>,
+  hisoblar: ReadonlyArray<Pick<ReturnType<typeof qarzHisobla>, 'boshlangich' | 'qabul' | 'tolangan' | 'qarz'>>,
+): { jamiH: number | null; jamiI: number | null; jamiJ: number | null; jamiK: number | null; nomalum: { H: number; I: number; J: number; K: number } } {
+  const yig = (xs: ReadonlyArray<number | null>): { v: number | null; n: number } => {
+    let v: number | null = null; let n = 0;
+    for (const x of xs) { if (x == null) n++; else v = (v ?? 0) + x; }
+    return { v, n };
+  };
+  const H = yig(shartnomalar.map((s) => s.summa ?? null));
+  // I = boshlangich + qabul: ikkalasi ham noma'lum bo'lsa pozitsiya noma'lum.
+  const I = yig(hisoblar.map((h) => (h.boshlangich == null && h.qabul == null ? null : (h.boshlangich ?? 0) + (h.qabul ?? 0))));
+  const J = yig(hisoblar.map((h) => h.tolangan ?? null));
+  const K = yig(hisoblar.map((h) => h.qarz ?? null));
+  return { jamiH: H.v, jamiI: I.v, jamiJ: J.v, jamiK: K.v, nomalum: { H: H.n, I: I.n, J: J.n, K: K.n } };
+}
+
 const SANA_FMT = 'dd.mm.yyyy';
 const PUL_FMT = '#,##0.00;[Red]-#,##0.00;"–"';
 const SON_FMT = '#,##0.###;[Red]-#,##0.###;"–"';
@@ -118,15 +140,15 @@ export async function qarzdorlikXlsxYarat(shartnomalar: ReadonlyArray<EksportSha
 
   // Jami
   const jr = ws.getRow(r + 1);
-  const jamiH = shartnomalar.reduce((a, s) => a + (s.summa ?? 0), 0);
   const hisoblar = shartnomalar.map((s) => qarzHisobla({ qatorlar: s.qatorlar, tolovT2: s.tolovT2 ?? null, shartnomaSumma: s.summa, spravkaQarz: s.spravkaQarz }));
-  const jamiI = hisoblar.reduce((a, h) => a + (h.boshlangich ?? 0) + (h.qabul ?? 0), 0);
-  const jamiJ = hisoblar.reduce((a, h) => a + (h.tolangan ?? 0), 0);
-  const jamiK = hisoblar.reduce((a, h) => a + (h.qarz ?? 0), 0);
-  const sumFormula = (col: string, res: number) => ({ formula: pozQatorlar.length ? pozQatorlar.map((p) => `${col}${p}`).join('+') : '0', result: res });
+  const { jamiH, jamiI, jamiJ, jamiK, nomalum } = eksportJamilari(shartnomalar, hisoblar);
+  // Noma'lum (null) 0 ga aylanmaydi: ma'lumi yo'q ustun jami bo'sh qoladi, qisman noma'lum bo'lsa izohda son ko'rsatiladi.
+  const sumFormula = (col: string, res: number | null) => (res == null ? null : { formula: pozQatorlar.length ? pozQatorlar.map((p) => `${col}${p}`).join('+') : '0', result: res });
   jr.getCell(1).value = 'ИТОГО ПО ВСЕМ ПОЗИЦИЯМ';
   jr.getCell(8).value = sumFormula('H', jamiH); jr.getCell(9).value = sumFormula('I', jamiI);
   jr.getCell(10).value = sumFormula('J', jamiJ); jr.getCell(11).value = sumFormula('K', jamiK);
+  const nomMatn = (['H', 'I', 'J', 'K'] as const).filter((c) => nomalum[c] > 0).map((c) => `${c}: ${nomalum[c]}`).join(', ');
+  if (nomMatn) jr.getCell(12).value = `Сумма неизвестна у позиций (${nomMatn}) — в итог не входят`;
   for (let c = 1; c <= 15; c++) {
     const cell = jr.getCell(c);
     cell.font = { ...shrift, bold: true };
