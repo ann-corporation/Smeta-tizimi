@@ -8,13 +8,20 @@ import { resolveJarvisObject, type JarvisObjectScope, type JarvisReadRpc } from 
 import { f2RegisterAnswer, f2RegisterIntent } from './f2-register';
 import { f2NavigationSelection } from '../../../src/lib/jarvis/f2-navigation-evidence';
 
-export function navigationVisible(men: RpcNatija | null, company: number, key: string): boolean {
-  const contexts = men?.data.context_kompaniyalar;
-  if (!men?.ok || !Array.isArray(contexts)) return false;
-  const matches = contexts.filter(row => row?.kompaniya_id === company);
+export function navigationVisible(men: RpcNatija | null, company: number | null, key: string): boolean {
   const registered = SAHIFALAR.find(row => row.kalit === key);
   const page = NAV_SAHIFALAR.find(row => row.yol === registered?.yol);
-  if (matches.length !== 1 || !page || !Array.isArray(matches[0].permissions)) return false;
+  if (!men?.ok || !page) return false;
+  if (company == null) {
+    if (men.data.platform_role !== 'superadmin') return false;
+    return sahifaKorinadi(page.guruh, page.yol, {
+      superadmin: true, rol: 'superadmin', permissions: [], modullar: [],
+    });
+  }
+  const contexts = men.data.context_kompaniyalar;
+  if (!Array.isArray(contexts)) return false;
+  const matches = contexts.filter(row => row?.kompaniya_id === company);
+  if (matches.length !== 1 || !Array.isArray(matches[0].permissions)) return false;
   const context = matches[0];
   const denied = Array.isArray(context.explicit_denials) ? context.explicit_denials : [];
   const off: string[] = Array.isArray(context.modullar_off) ? context.modullar_off : [];

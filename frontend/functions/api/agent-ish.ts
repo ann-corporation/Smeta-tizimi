@@ -12,8 +12,10 @@ import { taskPayload } from '../_shared/jarvis-vazifa';
  */
 import { kasbQuvur, type JarvisEnv, type Qadam } from '../_shared/jarvis/chat';
 import { jarvisSignalYoz } from '../_shared/jarvis/learning';
+import { onRequestPost as warehousePost } from './ombor-buyruq';
 import { onRequestPost as f2Buyruq } from './f2-buyruq';
 import { onRequestPost as hujjatBuyruq } from './hujjat-buyruq';
+import { smetaMcpClient } from '../_shared/jarvis/mcp-client';
 import type { JarvisPreviewCall } from '../../src/lib/jarvis/write-tools';
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
@@ -579,20 +581,36 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
   }
 
   if (amal === 'kasb_savol') {
-    if (kid == null) return xato('Kompaniyani tanlang', 422);
+    if (kid == null) {
+      let superadminOk = platformaSuperadminmi(ctx);
+      if (!superadminOk) {
+        const men = await keshliRpc(env, k.actor, null, 't2_men_v1', { p_actor_id: k.actor }).catch(() => null);
+        superadminOk = !!men?.ok && men.data.platform_role === 'superadmin';
+      }
+      if (!superadminOk) return xato('Kompaniyani tanlang', 422);
+    }
     if (!matn(so.savol, 2000)) return xato('savol kerak');
-    const jarvisEnv: JarvisEnv = { ...env, jarvisDisk: async body => {
-      const request = new Request(new URL('/api/hujjat-buyruq', ctx.request.url), { method: 'POST', headers: ctx.request.headers, body: JSON.stringify(body) });
-      const response = await hujjatBuyruq({ ...ctx, request } as Parameters<typeof hujjatBuyruq>[0]);
-      return { status: response.status, body: await response.json() as Record<string, unknown> };
-    } };
-    const preview: JarvisPreviewCall = async (nom, args) => {
+    const jarvisEnv: JarvisEnv = kid != null ? { ...env,
+      jarvisDisk: async body => {
+        const request = new Request(new URL('/api/hujjat-buyruq', ctx.request.url), { method: 'POST', headers: ctx.request.headers, body: JSON.stringify(body) });
+        const response = await hujjatBuyruq({ ...ctx, request } as Parameters<typeof hujjatBuyruq>[0]);
+        return { status: response.status, body: await response.json() as Record<string, unknown> };
+      },
+      jarvisWarehouse: async body => {
+        const request = new Request(new URL('/api/ombor-buyruq', ctx.request.url), { method: 'POST', headers: ctx.request.headers, body: JSON.stringify(body) });
+        const response = await warehousePost({ ...ctx, request } as Parameters<typeof warehousePost>[0]);
+        const result = await response.json() as Record<string, unknown>;
+        return { ...result, ok: response.ok && result.ok === true };
+      },
+      jarvisMcp: smetaMcpClient(env.SMETA_MCP, ctx.request, kid, undefined, { sessiya: env.SESSIYA_KALIT, jarvis: env.JARVIS_MCP_KALIT }),
+    } : env;
+    const preview: JarvisPreviewCall | undefined = kid != null ? async (nom, args) => {
       const request = new Request(new URL('/api/f2-buyruq', ctx.request.url), { method: 'POST',
         headers: ctx.request.headers, body: JSON.stringify({ amal: 'vosita', kompaniya_id: kid, nom, args }) });
       const response = await f2Buyruq({ ...ctx, request } as Parameters<typeof f2Buyruq>[0]);
       const result = await response.json() as Record<string, unknown>;
       return { ...result, ok: response.ok && result.ok !== false };
-    };
+    } : undefined;
     const t0 = Date.now();
     if (so.oqim !== true) {
       const qadamlar: Qadam[] = [];
@@ -603,10 +621,16 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
     const { readable, writable } = new TransformStream();
     const w = writable.getWriter(); const enc = new TextEncoder();
     const yoz = (o: Record<string, unknown>) => w.write(enc.encode(JSON.stringify(o) + '\n')).catch(() => undefined);
+    /* Mijoz uzilsa/bekor qilsa — model so'rovi to'xtaydi (w.closed rad etiladi, yozuv xato beradi). */
+    const bekor = new AbortController();
+    w.closed.catch(() => bekor.abort());
+    ctx.request.signal?.addEventListener('abort', () => bekor.abort(), { once: true });
+    void yoz({ t: 'ulandi', ms: Date.now() - t0 });
+    const matnOqimi = { delta: (d: string) => { void yoz({ t: 'matn', d }); }, reset: () => { void yoz({ t: 'tozala' }); }, signal: bekor.signal };
     const ish = (async () => {
       const qadamlar: Qadam[] = [];
       try {
-        const r = await kasbQuvur(jarvisEnv, k.actor, kid, so, (b, m) => { const q = { ms: Date.now() - t0, belgi: b, matn: m }; qadamlar.push(q); void yoz({ t: 'qadam', ...q }); }, 'interactive', preview, ctx.waitUntil?.bind(ctx));
+        const r = await kasbQuvur(jarvisEnv, k.actor, kid, so, (b, m) => { const q = { ms: Date.now() - t0, belgi: b, matn: m }; qadamlar.push(q); void yoz({ t: 'qadam', ...q }); }, 'interactive', preview, ctx.waitUntil?.bind(ctx), matnOqimi);
         await yoz({ t: 'yakun', status: r.status, ...r.body, qadamlar });
       } catch (e) {
         const m = aiXatoMalumoti(e);

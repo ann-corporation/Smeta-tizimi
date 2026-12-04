@@ -10,7 +10,11 @@ export const KORSATMA = 'QURAI (T2) bazasi bilan to\'g\'ridan-to\'g\'ri ishlash.
   + 'Rasmiy Ф-2 Excel: `f2_excel` (avval preview — token narxi; `tasdiq:true` token yechadi va faylni yozadi); `hujjat_paket` (barcha tayyor hujjatlar). '
   + 'Transport (3 tur: ish / t·km / foiz; material uchun bitta usul): transport_tekshir, transport_belgila, transport_yoy (qoidalar — smeta://qoidalar «Transport»; transport ikki marta olinmaydi). '
   + 'Kengaytma: F-2 tuzatish/podval/tarix/F-3 bog\'lash (`f2_tuzatish`, `f2_podval_korish`, `f2_podval`, `f2_tarix`, `forma3_bog`), smeta (`ish_tahrir`, `resurs_ish_zamena`, `bolim_yarat`, `smeta_versiyalar`, `smeta_ozgarish`), '
-  + 'moliya (`rahbar_panel`, `shartnoma_svod`, `obyekt_moliya`), ombor va M-29 (`ombor_qoldiq`, `ombor_tarix`, `m29_royxat`, `m29`), ijro va topshiriqlar (`aosr_royxat`, `aosr`, `topshiriq_royxat`, `topshiriq`).';
+  + 'moliya (`rahbar_panel`, `shartnoma_svod`, `obyekt_moliya`, `shartnoma_royxat`, `shartnoma_boshqar`, `moliya_yoz`, `narx_manba_royxat`, `narx_manba`), '
+  + 'ombor/M-29/ta\'minot (`ombor_qoldiq`, `ombor_tarix`, `m29_royxat`, `m29`, `taminot_royxat`, `taminot_boshqar`), '
+  + 'kompaniya/kadr/versiya (`kompaniya_holat`, `azolik_boshqar`, `obyekt_boshqar`, `kadr_holat`, `kadr_yoz`, `smeta_versiya_boshqar`), '
+  + 'ijro va topshiriqlar (`aosr_royxat`, `aosr`, `topshiriq_royxat`, `topshiriq`), '
+  + 'superadmin (`tizim_holat`, `audit_va_navbat`, `kompaniya_boshqar`, `ai_nazorat`).';
 
 /** Domen qoidalari (har LLM to'g'ri ishlatishi uchun; masofaviy serverda `smeta://qoidalar` resursi). */
 export const QOIDALAR = `# QURAI (T2) — domen qoidalari

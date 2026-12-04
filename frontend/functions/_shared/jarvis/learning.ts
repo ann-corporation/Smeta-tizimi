@@ -28,7 +28,7 @@ export function jarvisSignalRow(signal: JarvisSignal) {
 /** Best effort, same <=2s ceiling as telemetry. Host passes authenticated actor/company.
  * Retries may reuse the SAME event operationId; invalid supplied IDs are rejected, never regenerated.
  */
-export async function jarvisSignalYoz(env: AgentRpcEnv, actor: number, company: number, signal: JarvisSignal,
+export async function jarvisSignalYoz(env: AgentRpcEnv, actor: number, company: number | null, signal: JarvisSignal,
   operationId?: unknown): Promise<boolean> {
   const batch = jarvisSignalBatch(env, actor, company, operationId);
   batch.record(signal);
@@ -37,7 +37,7 @@ export async function jarvisSignalYoz(env: AgentRpcEnv, actor: number, company: 
 
 export type JarvisSignalSink = (signal: JarvisSignal) => void;
 /** Request-local aggregation: one bounded RPC per turn, not one write per tool. */
-export function jarvisSignalBatch(env: AgentRpcEnv, actor: number, company: number, operationId?: unknown) {
+export function jarvisSignalBatch(env: AgentRpcEnv, actor: number, company: number | null, operationId?: unknown) {
   const rows = new Map<string, NonNullable<ReturnType<typeof jarvisSignalRow>>>();
   let pending: Promise<boolean> | undefined;
   const record: JarvisSignalSink = signal => {
@@ -53,7 +53,7 @@ export function jarvisSignalBatch(env: AgentRpcEnv, actor: number, company: numb
   async function writeRows(batch: Array<NonNullable<ReturnType<typeof jarvisSignalRow>>>) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      if (!batch.length || !Number.isSafeInteger(actor) || actor <= 0 || !Number.isSafeInteger(company) || company <= 0 ||
+      if (!batch.length || !Number.isSafeInteger(actor) || actor <= 0 || company == null || !Number.isSafeInteger(company) || company <= 0 ||
         !env.SUPABASE_URL || !env.SUPABASE_KEY || (operationId !== undefined && (typeof operationId !== 'string' || !uuid.test(operationId)))) return false;
       const write = rpcData(env, 't2_osuvchi_yoz_v1', {
         p_actor_id: actor, p_kompaniya_id: company, p_operation_id: operationId ?? crypto.randomUUID(),

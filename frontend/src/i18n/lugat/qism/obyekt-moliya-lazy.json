@@ -1,0 +1,4 @@
+{
+  "Qisman / noma’lum": { "ru": "Частично / неизвестно", "en": "Partial / unknown" },
+  "Qisman — hamma obyekt hali yuklanmagan (ko‘ringanda yuklanadi)": { "ru": "Частично — не все объекты ещё загружены (загрузятся при появлении на экране)", "en": "Partial — not all objects are loaded yet (they load when scrolled into view)" }
+}

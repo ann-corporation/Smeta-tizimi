@@ -29,6 +29,11 @@ import { bolimYarat, ishTahrir, resursIshZamena, smetaOzgarish, smetaVersiyalar 
 import { obyektMoliya, rahbarPanel, shartnomaSvod } from '../../smeta-mcp/src/tools/moliya';
 import { m29, m29Royxat, omborQoldiq, omborTarix } from '../../smeta-mcp/src/tools/ombor-m29';
 import { aosr, aosrRoyxat, topshiriq, topshiriqRoyxat } from '../../smeta-mcp/src/tools/ijro-topshiriq';
+import { SUPERADMIN_OQISH_TOOLLAR, SUPERADMIN_TOOLLAR, SUPERADMIN_YOZISH_TOOLLAR } from '../../smeta-mcp/src/tools/platforma-superadmin';
+import { azolikBoshqar, kompaniyaHolat, obyektBoshqar } from '../../smeta-mcp/src/tools/kompaniya-admin';
+import { moliyaYoz, narxManba, narxManbaRoyxat, shartnomaBoshqar, shartnomaRoyxat } from '../../smeta-mcp/src/tools/shartnoma-moliya';
+import { kadrHolat, kadrYoz } from '../../smeta-mcp/src/tools/kadr-hr';
+import { smetaVersiyaBoshqar, taminotBoshqar, taminotRoyxat } from '../../smeta-mcp/src/tools/taminot-smeta';
 import { havolaSoni, havolalarYig, kompaniyalargaAylantir } from './doira';
 import { oqishMumkin, yozishMumkin, type Vakolat } from './vakolat';
 
@@ -37,13 +42,20 @@ export const OQISH: ToolTarif[] = [
   snapshotRoyxat, snapshotFarq, f2Jami, transportTekshir, ishTop,
   f2PodvalKorish, f2Tarix, smetaVersiyalar, rahbarPanel, shartnomaSvod, obyektMoliya, omborQoldiq, omborTarix,
   m29Royxat, aosrRoyxat, topshiriqRoyxat,
+  kompaniyaHolat, shartnomaRoyxat, narxManbaRoyxat, kadrHolat, taminotRoyxat,
 ];
 export const YOZISH: ToolTarif[] = [
   faktYoz, f2QoralamaYarat, f2QoralamaTahrir, f2QoralamaYangila, f2Holat, f2Yarat, zamenaQosh, ishOchir, aktBekor, forma3, bajarilmadi, qoshimchaIsh, narxTuzat, podvalTahrir, snapshotOl, snapshotQaytar,
   faktQamrov, minusFakt, transportBelgila, transportYoy, ishOlibTashla, normaOzgartir, ishQosh, zamena, forma3QaytaHisobla,
   f2Tuzatish, f2Podval, forma3Bog, ishTahrir, resursIshZamena, bolimYarat, smetaOzgarish, m29, aosr, topshiriq,
+  azolikBoshqar, obyektBoshqar, shartnomaBoshqar, moliyaYoz, narxManba, kadrYoz, taminotBoshqar, smetaVersiyaBoshqar,
 ];
 export const MASOFAVIY_TOOLLAR: ToolTarif[] = [...OQISH, ...YOZISH];
+
+/** Faqat platforma superadmini ko'radigan/chaqiradigan maxsus boshqaruv toollari (`v.superadmin === true`). */
+export const SUPERADMIN_OQISH: ToolTarif[] = SUPERADMIN_OQISH_TOOLLAR;
+export const SUPERADMIN_YOZISH: ToolTarif[] = SUPERADMIN_YOZISH_TOOLLAR;
+export const SUPERADMIN_MASOFAVIY: ToolTarif[] = SUPERADMIN_TOOLLAR;
 
 /** Hech qachon masofadan ochilmaydigan toollar (test bilan qo'riqlanadi). */
 export const TAQIQLANGAN = ['sql_yozish', 'rpc', 'sql_oqish', 'sxema', 'aktor', 'aktor_tanla', 'qator_tahrir', 'qator_qosh', 'qator_ochir', 'f2_import', 'f2_excel'];
@@ -103,6 +115,10 @@ export const XAVF_CHEGARA: Record<string, { kalitlar: string[]; max: number }> =
   aosr: { kalitlar: ['bog', 'qator_ids'], max: 150 },
   forma3_bog: { kalitlar: ['akt_ids', 'reestr_ids'], max: 100 },
   resurs_ish_zamena: { kalitlar: ['ishlar'], max: 10 },
+  moliya_yoz: { kalitlar: ['qatorlar', 'ochirilgan'], max: 150 },
+  narx_manba: { kalitlar: ['qatorlar'], max: 200 },
+  kadr_yoz: { kalitlar: ['qatorlar', 'kadr_ids'], max: 150 },
+  taminot_boshqar: { kalitlar: ['qatorlar'], max: 100 },
 };
 /** O'chirish/bekor/qaytarish turidagi toollar — har biri bitta ob'ekt bilan (ro'yxat emas). */
 export function kattaOzgarish(tool: string, args: Record<string, unknown>): string | null {
@@ -151,6 +167,30 @@ export async function masofaviyChaqir(t: ToolTarif, mu: Muhit, v: Vakolat, xom: 
   const text = j.content[0]?.text ?? '';
   if (text.length > JAVOB_MAX) {
     return { ...j, content: [{ type: 'text', text: `${text.slice(0, JAVOB_MAX)}\n…[javob ${text.length} belgidan ${JAVOB_MAX} gacha qisqartirildi — limit/offset/korsat yoki filtr bilan toraytiring]` }] };
+  }
+  return j;
+}
+
+/** Platforma superadmini toollari: `v.superadmin` majburiy, yozishda dry_run + tasdiq:true saqlanadi, global scope ruxsat etiladi. */
+export async function superadminChaqir(t: ToolTarif, mu: Muhit, v: Vakolat, xom: unknown, log: ChaqiruvLog = (y) => console.log(JSON.stringify(y))): Promise<ToolJavob> {
+  const t0 = Date.now();
+  const yoz = (ok: boolean, sabab: string, haqiqiy?: boolean) => log({ tur: 'mcp_remote', superadmin: true, tool: t.nom, aktor: v.foydalanuvchiId, ok, sabab, haqiqiy_yozish: haqiqiy ?? false, args: argYashir(xom), ms: Date.now() - t0 });
+  if (!v.superadmin) { yoz(false, 'superadmin_emas'); return xato('RUXSAT_YOQ — faqat platforma superadmini uchun.'); }
+  const p = z.object(masofaviyKirish(t)).strict().safeParse(xom ?? {});
+  if (!p.success) { yoz(false, 'argument'); return xato(`Argument xatosi: ${p.error.issues.map((i) => `${i.path.join('.') || '(ildiz)'}: ${i.message}`).join('; ')}`); }
+  let args = p.data as Record<string, unknown>;
+  let haqiqiy = false;
+  if (t.yozadi) {
+    const y = yozishArgs(t, args);
+    if ('xato' in y) { yoz(false, 'tasdiq'); return xato(y.xato); }
+    args = y.args; haqiqiy = y.haqiqiy;
+  }
+  mu.kompaniyaDoira = v.kompaniyalar.map((k) => k.kompaniya_id);
+  const j = await toolChaqir(t, mu, args);
+  yoz(!j.isError, j.isError ? 'tool_xato' : 'ok', haqiqiy);
+  const text = j.content[0]?.text ?? '';
+  if (text.length > JAVOB_MAX) {
+    return { ...j, content: [{ type: 'text', text: `${text.slice(0, JAVOB_MAX)}\n…[qisqartirildi — limit/offset bilan toraytiring]` }] };
   }
   return j;
 }

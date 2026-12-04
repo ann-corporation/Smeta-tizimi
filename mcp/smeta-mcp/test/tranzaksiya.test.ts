@@ -7,11 +7,14 @@ describe('kontekst', () => {
   it('service_role claims, t2.manba=baza (audit check ruxsat etgan), t2.kim=mcp:actor:<id>, statement_timeout; READ ONLY', () => {
     const s = kontekstSorovlari({ readOnly: true, kontekst: { aktorId: 42 }, timeoutMs: 9000 });
     expect(s[0].sql).toBe('BEGIN TRANSACTION READ ONLY');
-    expect(s[1].sql).toContain("set_config('request.jwt.claims'");
-    expect(s[1].sql).toContain("set_config('t2.manba', 'baza', true)");
+    expect(s[1].sql).toBe("SET LOCAL statement_timeout = '15000ms'");
+    expect(s[2].sql).toBe("SET LOCAL lock_timeout = '3000ms'");
+    expect(s[3].sql).toContain('idle_in_transaction_session_timeout');
+    expect(s[4].sql).toContain("set_config('request.jwt.claims'");
+    expect(s[4].sql).toContain("set_config('t2.manba', 'baza', true)");
     // t2_ozgarish_manba_check: frontend/sheets/baza/import/markirovka/narxlash/rollup/ai/kopruk — 'mcp' yo'q.
-    expect(s[1].sql).not.toContain("'t2.manba', 'mcp'");
-    expect(s[1].params).toEqual(['9000', JSON.stringify({ role: 'service_role', t2_actor_id: 42 }), 'mcp:actor:42']);
+    expect(s[4].sql).not.toContain("'t2.manba', 'mcp'");
+    expect(s[4].params).toEqual([JSON.stringify({ role: 'service_role', t2_actor_id: 42 }), 'mcp:actor:42']);
   });
   it('dbRol — set local role', () => {
     const s = kontekstSorovlari({ kontekst: { aktorId: null }, timeoutMs: 1000, dbRol: 'service_role' });
@@ -77,6 +80,21 @@ describe('yozish oqimi', () => {
     expect(sql.at(-1)).toBe('ROLLBACK');
     expect(sql).not.toContain('COMMIT');
     expect(h.ochiq).toBe(0);
+  });
+  it('sessiya keshi: bir obyektga 26 soatda bitta snapshot; boshqa obyekt — alohida; xato bo\'lsa keshlanmaydi', async () => {
+    const { mu, h } = mockMuhit(javobchi({ snapshotBor: true }));
+    const ish = async (m: { query: (s: string) => Promise<{ rows: unknown[] }> }) => (await m.query('ISH')).rows;
+    const snapSoni = () => h.sorovlar.filter((x) => x.sql.startsWith('select snapshot.ol(')).length;
+    const r1 = await mu.yozish({ tool: 't', args: {}, obyektId: 151 }, ish);
+    const r2 = await mu.yozish({ tool: 't', args: {}, obyektId: 151 }, ish);
+    expect(snapSoni()).toBe(1);
+    expect(r2.snapshot_id).toBe(r1.snapshot_id);
+    await mu.yozish({ tool: 't', args: {}, obyektId: 152 }, ish);
+    expect(snapSoni()).toBe(2);
+    const x = mockMuhit(javobchi({ snapshotBor: true, xato: true }));
+    await expect(x.mu.yozish({ tool: 't', args: {}, obyektId: 7 }, async (m) => m.query('ISH'))).rejects.toThrow();
+    await expect(x.mu.yozish({ tool: 't', args: {}, obyektId: 7 }, async (m) => m.query('ISH'))).rejects.toThrow();
+    expect(x.h.sorovlar.filter((s) => s.sql.startsWith('select snapshot.ol(')).length).toBe(2);
   });
   it('o\'qish — READ ONLY va oxirida ROLLBACK', async () => {
     const { mu, h } = mockMuhit(() => [{ x: 1 }]);

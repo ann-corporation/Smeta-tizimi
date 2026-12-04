@@ -1,5 +1,5 @@
 /**
- * Haqiqiy-baza smoke test (SMETA_DB_URL kerak; env bo'lmasa `describe.skipIf` bilan tashlanadi).
+ * Haqiqiy-baza smoke test (QURAI_LIVE_DB=1 va SMETA_DB_URL kerak; aks holda `describe.skipIf` bilan tashlanadi va vitest.config sukut bo'yicha chiqaradi).
  *
  * Kafolatlar (prod jadvallarida count/max(id) solishtirilmaydi):
  *  - Har o'qish tooli (va yozuvchi toollarning o'qish amali) haqiqiy `BEGIN TRANSACTION READ ONLY` ichida ishlaydi;
@@ -16,11 +16,15 @@ import { TOOLLAR } from '../src/server';
 import { toolChaqir } from '../src/tool';
 
 const DB_URL = process.env.SMETA_DB_URL?.trim();
+// Jonli baza faqat aniq ruxsat bilan: QURAI_LIVE_DB=1 (SMETA_DB_URL muhitda turgani yetarli emas — 2026-12-03 agent oddiy
+// `vitest run` bilan IO tanqis prod pool'ga ulanib ketgan). vitest.config.mjs ham bu faylni sukut bo'yicha chiqarib tashlaydi.
+const JONLI = process.env.QURAI_LIVE_DB === '1' && !!DB_URL;
 
 const SQL_XATO_RE = /\b(42703|42P01|25P02)\b|column .* does not exist|relation .* does not exist|current transaction is aborted/i;
 
 type Fixture = {
   aktorId: number;
+  superadminId: number | null;
   kompaniyaId: number;
   obyektId: number;
   aktId: number | null;
@@ -81,7 +85,7 @@ function tekshiruvchiHovuz(asosiy: Hovuz, holat: TxHolat): Hovuz {
   };
 }
 
-describe.skipIf(!DB_URL)('Haqiqiy-baza READ ONLY smoke test', () => {
+describe.skipIf(!JONLI)('Haqiqiy-baza READ ONLY smoke test', () => {
   let mu: Muhit;
   let fix: Fixture;
   const txHolat: TxHolat = { roTasdiqSoni: 0, rollbackSoni: 0, commitSoni: 0 };
@@ -117,8 +121,12 @@ describe.skipIf(!DB_URL)('Haqiqiy-baza READ ONLY smoke test', () => {
       const skRow = (await m.query<{ id: number }>("select id from public.t2_sklad_mustaqil where kompaniya_id = $1 and holat = 'faol' order by id limit 1", [kompaniyaId])).rows[0];
       const aosrRow = (await m.query<{ id: number }>('select id from public.t2_aosr where obyekt_id = $1 order by id desc limit 1', [obyektId])).rows[0];
       const shRow = (await m.query<{ id: number }>('select id from public.t2_shartnoma where kompaniya_id = $1 order by id desc limit 1', [kompaniyaId])).rows[0];
+      const saRow = (await m.query<{ foydalanuvchi_id: number }>(
+        "select a.foydalanuvchi_id from public.t2_azolik a join public.t2_foydalanuvchi u on u.id = a.foydalanuvchi_id where a.holat = 'faol' and a.rol = 'superadmin' and u.holat = 'faol' order by a.foydalanuvchi_id limit 1",
+      )).rows[0];
       return {
         aktorId,
+        superadminId: saRow ? Number(saRow.foydalanuvchi_id) : null,
         kompaniyaId,
         obyektId,
         aktId: aktRow ? Number(aktRow.id) : null,
@@ -243,4 +251,25 @@ describe.skipIf(!DB_URL)('Haqiqiy-baza READ ONLY smoke test', () => {
 
   it('topshiriq_royxat', () => tekshir('topshiriq_royxat', 'topshiriq_royxat', { kompaniya_id: fix.kompaniyaId, limit: 20 }), 60_000);
   it('topshiriq (royxat)', () => tekshir('topshiriq (royxat)', 'topshiriq', { amal: 'royxat', kompaniya_id: fix.kompaniyaId, limit: 20 }), 60_000);
+
+  it('kompaniya_holat', () => tekshir('kompaniya_holat', 'kompaniya_holat', { kompaniya_id: fix.kompaniyaId, ruxsat_katalog: true, rol: 'pto' }), 60_000);
+  it('shartnoma_royxat', () => tekshir('shartnoma_royxat', 'shartnoma_royxat', { kompaniya_id: fix.kompaniyaId, tolov_limit: 20 }), 60_000);
+  it('narx_manba_royxat', () => tekshir('narx_manba_royxat', 'narx_manba_royxat', { kompaniya_id: fix.kompaniyaId, limit: 20 }), 60_000);
+  it('kadr_holat (xodimlar)', () => tekshir('kadr_holat (xodimlar)', 'kadr_holat', { kompaniya_id: fix.kompaniyaId, bolim: 'xodimlar', limit: 20 }), 60_000);
+  it('kadr_holat (oylik)', () => tekshir('kadr_holat (oylik)', 'kadr_holat', { kompaniya_id: fix.kompaniyaId, bolim: 'oylik', oy: '2026-11', limit: 20 }), 60_000);
+  it('kadr_holat (naryadlar)', () => tekshir('kadr_holat (naryadlar)', 'kadr_holat', { kompaniya_id: fix.kompaniyaId, bolim: 'naryadlar', limit: 20 }), 60_000);
+  it('taminot_royxat (zayavkalar)', () => tekshir('taminot_royxat (zayavkalar)', 'taminot_royxat', { kompaniya_id: fix.kompaniyaId, turi: 'zayavkalar', limit: 20 }), 60_000);
+  it('taminot_royxat (buyurtmalar)', () => tekshir('taminot_royxat (buyurtmalar)', 'taminot_royxat', { kompaniya_id: fix.kompaniyaId, turi: 'buyurtmalar', limit: 20 }), 60_000);
+
+  async function tekshirSuperadmin(label: string, nom: string, args: unknown) {
+    if (!fix.superadminId) return;
+    const old = mu.aktorId;
+    mu.aktorId = fix.superadminId;
+    try { await tekshir(label, nom, args); } finally { mu.aktorId = old; }
+  }
+  it('tizim_holat (umumiy)', () => tekshirSuperadmin('tizim_holat (umumiy)', 'tizim_holat', { bolim: 'umumiy' }), 60_000);
+  it('tizim_holat (kompaniyalar)', () => tekshirSuperadmin('tizim_holat (kompaniyalar)', 'tizim_holat', { bolim: 'kompaniyalar', limit: 10 }), 60_000);
+  it('tizim_holat (ai_telemetriya)', () => tekshirSuperadmin('tizim_holat (ai_telemetriya)', 'tizim_holat', { bolim: 'ai_telemetriya', kun: 7, limit: 10 }), 60_000);
+  it('audit_va_navbat (audit)', () => tekshirSuperadmin('audit_va_navbat (audit)', 'audit_va_navbat', { turi: 'audit', limit: 10 }), 60_000);
+  it('audit_va_navbat (import_navbat)', () => tekshirSuperadmin('audit_va_navbat (import_navbat)', 'audit_va_navbat', { turi: 'import_navbat', limit: 10 }), 60_000);
 });
