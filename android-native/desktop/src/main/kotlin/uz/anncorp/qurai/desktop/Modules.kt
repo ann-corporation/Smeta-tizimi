@@ -100,7 +100,7 @@ internal fun Page(title: String, sub: String? = null, content: @Composable andro
 /** Labels come from design/tokens.json (same as the site and Android): one wording for every platform. */
 private fun statusUz(s: F2Status, raw: String?): String = uz.anncorp.smeta.core.ui.DesignTokens.status["f2"]?.get(s.code)?.label ?: raw ?: T_DASH
 
-private const val T_DASH = "\u2014"
+internal const val T_DASH = "\u2014"
 
 /** The server sum package in the owner's order: QQS bilan first, then ustamali (ITOGO-4), then ustamasiz (direct). */
 @Composable
@@ -288,7 +288,10 @@ fun NakopScreen(c: Ctx) = NeedObject(c) { o ->
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf<String?>(null) }
     var msg by remember { mutableStateOf<String?>(null) }
-    Page("Nakopitelniy / Slichitelniy: ${o.nom}", "Hujjatni server tayyorlaydi; fayl Documents\\QURAI papkasiga saqlanadi") {
+    var tab by remember(o.id) { mutableStateOf(0) }
+    Page("Nakopitelniy / Slichitelniy: ${o.nom}", "Qatorlar jadvali yoki server tayyorlaydigan hujjat (Documents\\QURAI papkasiga saqlanadi)") {
+        QTabs(listOf(0, 1), tab, { if (it == 0) "Qatorlar jadvali" else "Hujjatlar (Excel / PDF)" }, { tab = it })
+        if (tab == 0) { NakopRowsPane(c, o); return@Page }
         if (gen == null) { QLoading(); return@Page }
         val items = (gen as? Loaded.Fresh)?.data
         if (items == null) { Text("Hujjatlar ro'yxatini yuklab bo'lmadi (oflayn yoki ruxsat yo'q)", color = MaterialTheme.colorScheme.error); return@Page }
