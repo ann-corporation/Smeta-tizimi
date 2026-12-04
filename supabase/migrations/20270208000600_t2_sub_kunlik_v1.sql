@@ -202,9 +202,9 @@ begin
       'kunlik', coalesce((select jsonb_agg(e order by e->>'sana', e->>'yozildi') from jsonb_array_elements(l.kunlik) e), '[]'::jsonb),
       'kunlik_soni', coalesce(jsonb_array_length(l.kunlik), 0),
       'kunlik_nomalum_soni', (select count(*) from jsonb_array_elements(coalesce(l.kunlik, '[]'::jsonb)) e where jsonb_typeof(e->'hajm') is distinct from 'number'),
-      'kunlik_jami', case when l.kunlik is null or jsonb_array_length(l.kunlik) = 0
-                            or exists (select 1 from jsonb_array_elements(l.kunlik) e where jsonb_typeof(e->'hajm') is distinct from 'number') then null
-                          else (select sum((e->>'hajm')::numeric) from jsonb_array_elements(l.kunlik) e) end) as r
+      -- Bosh sessiya qarori 05.12: hajmsiz kun (faqat foto/izoh) aktga qator bo'lib tushmaydi, dalil bo'lib qoladi; jami faqat hajmli kunlar.
+      -- Hajmli kun bo'lmasa jami NULL (noma'lum, 0 emas).
+      'kunlik_jami', (select sum((e->>'hajm')::numeric) from jsonb_array_elements(coalesce(l.kunlik, '[]'::jsonb)) e where jsonb_typeof(e->'hajm') = 'number')) as r
       from public.t2_sub_akt_qator l
       join public.t2_sub_topshiriq t on t.id = l.topshiriq_id
       join public.t2_qator q on q.id = t.qator_id
@@ -215,10 +215,12 @@ end $$;
 comment on function public.t2_sub_kunlik_royxat_v1(bigint, bigint, bigint) is 'versiya: tarix - topshirilgan qator nomi/birligi id bo''yicha (topshiriq qator versiyasiga bog''liq emas); smeta narxi/summasi chiqmaydi.';
 
 -- 6. SUBPUDRATCHI: akt qatori hajmini kunlik yig'indisidan to'ldirish (qoralama). Avval HAMMA tekshiriladi, keyin yoziladi.
---    Kunligi yo'q qator o'zgarmaydi. Birorta kunlik hajm NULL -> KUNLIK_HAJM_NOMALUM (0 deb olinmaydi). Deterministik -> qayta chaqiruv bir xil natija.
+--    Kunligi yo'q qator o'zgarmaydi. Hajmsiz kun (faqat foto/izoh) butun aktni rad etmaydi: u kun hajmga qo'shilmaydi (0 deb ham olinmaydi),
+--    dalil bo'lib qoladi va javobda «N kun hajmsiz, faqat dalil» ogohlantirishi qaytadi. Faqat hajmsiz kunlari bor qator o'zgarmaydi.
+--    Deterministik -> qayta chaqiruv bir xil natija.
 create or replace function public.t2_sub_akt_kunlikdan_v1(p_actor_id bigint, p_kompaniya_id bigint, p_sub_akt_id bigint, p_qator_idlar bigint[] default null)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare a public.t2_sub_akt; v_gc bigint; v_bad jsonb; v_out jsonb; v_n integer;
+declare a public.t2_sub_akt; v_gc bigint; v_bad jsonb; v_out jsonb; v_n integer; v_hajmsiz integer;
 begin
   perform public._t2_sub_azo(p_actor_id, p_kompaniya_id, 'fakt');
   select * into a from public.t2_sub_akt where id = p_sub_akt_id and sub_kompaniya_id = p_kompaniya_id for update;
@@ -250,8 +252,8 @@ begin
            case when h.t_holat <> 'faol' then 'TOPSHIRIQ_BEKOR'
                 when h.soni = 0 and p_qator_idlar is not null then 'KUNLIK_YOQ'
                 when h.soni = 0 then null
-                when h.nomalum > 0 then 'KUNLIK_HAJM_NOMALUM'
-                when h.jami is null or h.jami <= 0 then 'KUNLIK_HAJM_YOQ'
+                when h.jami is null then null   -- faqat hajmsiz kunlar: qator o'zgarmaydi, ogohlantirishda ko'rinadi
+                when h.jami <= 0 then 'KUNLIK_HAJM_YOQ'
                 when h.jami > h.t_hajm - h.ishlatilgan + 0.000001 then 'HAJM_ORTIQ'
            end as sabab
       from _t2_sub_kunlik_h h) z
@@ -261,14 +263,18 @@ begin
   end if;
 
   select coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'eski_hajm', h.eski, 'yangi_hajm', h.jami) order by h.id), '[]'::jsonb), count(*)
-    into v_out, v_n from _t2_sub_kunlik_h h where h.soni > 0;
-  update public.t2_sub_akt_qator l set hajm = h.jami from _t2_sub_kunlik_h h where l.id = h.id and h.soni > 0 and l.hajm is distinct from h.jami;
+    into v_out, v_n from _t2_sub_kunlik_h h where h.soni > 0 and h.jami is not null;
+  update public.t2_sub_akt_qator l set hajm = h.jami from _t2_sub_kunlik_h h where l.id = h.id and h.soni > 0 and h.jami is not null and l.hajm is distinct from h.jami;
   if v_n > 0 then
     update public.t2_sub_akt set versiya = versiya + 1, yangilandi = now() where id = a.id;
     perform public.t2_audit_yoz(p_kompaniya_id, 'sub_akt_kunlikdan', 'sub_akt', a.obyekt_id,
       format('sub_akt_id=%s qatorlar=%s', a.id, v_n), 'actor:' || p_actor_id, null);
   end if;
+  select coalesce(sum(h.nomalum), 0) into v_hajmsiz from _t2_sub_kunlik_h h;
   return jsonb_build_object('ok', true, 'id', a.id, 'yangilandi', v_out,
+    'hajmsiz_kunlar', v_hajmsiz,
+    'ogohlantirish', case when v_hajmsiz > 0 then format('%s kun hajmsiz, faqat dalil', v_hajmsiz) end,
+    'faqat_dalil', (select coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'hajmsiz_kun', h.nomalum) order by h.id), '[]'::jsonb) from _t2_sub_kunlik_h h where h.nomalum > 0),
     'kunliksiz', (select coalesce(jsonb_agg(h.id order by h.id), '[]'::jsonb) from _t2_sub_kunlik_h h where h.soni = 0));
 end $$;
 

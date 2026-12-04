@@ -97,11 +97,12 @@ begin
   if not (r->'kunliksiz') @> to_jsonb(l2) then raise exception 'ACC_FAIL 5b: %', r; end if;
   r := t2_sub_akt_kunlikdan_v1(uy, y, ak);   -- deterministik
   if not (r->>'ok')::boolean or (select hajm from t2_sub_akt_qator where id = l1) <> 5.5 then raise exception 'ACC_FAIL 5c: %', r; end if;
-  -- NULL hajmli kunlik -> rad, hech narsa o'zgarmaydi
+  -- Hajmsiz kun (faqat izoh) -> akt rad ETILMAYDI: o'sha kun hajmga qo'shilmaydi, dalil bo'ladi, ogohlantirish qaytadi
   r := t2_sub_kunlik_yoz_v1(uy, y, l2, v_kun, null, 'faqat izoh', null, o3);
   if not (r->>'ok')::boolean then raise exception 'ACC_FAIL 5d: %', r; end if;
   r := t2_sub_akt_kunlikdan_v1(uy, y, ak);
-  if (r->>'ok')::boolean or r->>'code' <> 'QATOR_NOTOGRI' or position('KUNLIK_HAJM_NOMALUM' in r::text) = 0 or (select hajm from t2_sub_akt_qator where id = l2) <> 1 then
+  if not (r->>'ok')::boolean or (r->>'hajmsiz_kunlar')::int <> 1 or r->>'ogohlantirish' <> '1 kun hajmsiz, faqat dalil'
+     or (select hajm from t2_sub_akt_qator where id = l2) <> 1 or (select hajm from t2_sub_akt_qator where id = l1) <> 5.5 then
     raise exception 'ACC_FAIL 5e: %', r; end if;
   -- o'chirish
   r := t2_sub_kunlik_yoz_v1(uy, y, l2, null, null, null, null, gen_random_uuid(), o3);
