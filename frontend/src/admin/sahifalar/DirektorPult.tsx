@@ -111,12 +111,12 @@ export default function DirektorPult() {
       </>}>
       <div className="os-workbench mx-auto flex w-full max-w-[1280px] flex-col gap-4 text-text">
         <SinovBoshlash />
-        {q.isLoading && <Skelet qatorlar={6} />}
+        {q.isLoading && !q.isError && <Skelet qatorlar={6} />}
         {q.isError && (
           <div role="alert" className="fz-note fz-note--danger">
             <AlertTriangle aria-hidden="true" />
-            <span>{t('Direktor pulti yuklanmadi. Qayta urinib ko‘ring.')}</span>
-            <button type="button" className="fz-btn fz-btn--sm ml-auto" onClick={() => void q.refetch()}>{t('Qayta urinish')}</button>
+            <span>{t('Ma’lumotni olib bo‘lmadi')}. {t('Server sekin javob bermoqda yoki tarmoq uzildi. Qayta urinib ko‘ring.')}</span>
+            <button type="button" className="fz-btn fz-btn--sm ml-auto" onClick={() => void q.refetch()} disabled={q.isFetching}>{t('Qayta urinish')}</button>
           </div>
         )}
         {d && <PultPlitkalari d={d} />}

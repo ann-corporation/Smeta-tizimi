@@ -1,0 +1,13 @@
+{
+  "Ruxsat yo‘q": { "ru": "Нет доступа", "en": "No access" },
+  "Bosh sahifaga qaytish": { "ru": "Вернуться на главную", "en": "Back to home" },
+  "Bu kompaniyaga a’zoligingiz yo‘q (yoki bekor qilingan).": { "ru": "Вы не состоите в этой компании (или членство отозвано).", "en": "You are not a member of this company (or your membership was revoked)." },
+  "Rolingiz tanilmadi. Administratorga murojaat qiling.": { "ru": "Ваша роль не распознана. Обратитесь к администратору.", "en": "Your role was not recognised. Contact the administrator." },
+  "Bu kompaniya topilmadi yoki faol emas.": { "ru": "Компания не найдена или неактивна.", "en": "This company was not found or is inactive." },
+  "Rolingiz bu sahifaga ruxsat bermaydi.": { "ru": "Ваша роль не даёт доступа к этой странице.", "en": "Your role does not allow access to this page." },
+  "Sessiya muddati tugagan.": { "ru": "Срок сессии истёк.", "en": "Your session has expired." },
+  "Bu sahifani ko‘rish uchun ruxsatingiz yo‘q.": { "ru": "У вас нет доступа к этой странице.", "en": "You do not have access to this page." },
+  "Menyu": { "ru": "Меню", "en": "Menu" },
+  "7 ish joyi": { "ru": "7 рабочих мест", "en": "7 workspaces" },
+  "Guruhli": { "ru": "По группам", "en": "Grouped" }
+}
