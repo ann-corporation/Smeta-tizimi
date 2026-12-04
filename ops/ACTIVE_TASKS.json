@@ -523,9 +523,6 @@
         "frontend/src/lib/smeta-ai/protokol.ts",
         "frontend/src/lib/smeta-ai/prompt.ts",
         "frontend/src/i18n/lugat/ru.json",
-        "frontend/src/components/pto-workspace/ProjectNavigator.test.tsx",
-        "android-native/shared/src/main/resources/site-i18n/en.json",
-        "android-native/shared/src/main/resources/site-i18n/ru.json",
         "frontend/src/i18n/lugat/en.json",
         "ops/mailbox/INBOX.md",
         "frontend/src/lib/smeta-studio/quantity-input.ts",
@@ -780,9 +777,6 @@
         "frontend/src/admin/sahifalar/SmetaStudio.tsx",
         "frontend/src/admin/sahifalar/SmetaStudio.test.tsx",
         "frontend/src/i18n/lugat/ru.json",
-        "frontend/src/components/pto-workspace/ProjectNavigator.test.tsx",
-        "android-native/shared/src/main/resources/site-i18n/en.json",
-        "android-native/shared/src/main/resources/site-i18n/ru.json",
         "frontend/src/i18n/lugat/en.json",
         "ops/ACTIVE_TASKS.json",
         "ops/handoff/T2_SMETA_STUDIO_PRO_UI_002.md"
@@ -812,9 +806,6 @@
         "frontend/src/admin/sahifalar/NormSmetaWorkbench.test.tsx",
         "frontend/src/admin/sahifalar/KatalogManbaImport.tsx",
         "frontend/src/i18n/lugat/ru.json",
-        "frontend/src/components/pto-workspace/ProjectNavigator.test.tsx",
-        "android-native/shared/src/main/resources/site-i18n/en.json",
-        "android-native/shared/src/main/resources/site-i18n/ru.json",
         "frontend/src/i18n/lugat/en.json",
         "frontend/scripts/catalog-extraction/",
         "ops/handoff/T2_CATALOG_EXTRACTION_INTEGRATION_001.md",
@@ -2963,9 +2954,6 @@
         "owner_authorization": "Direct owner asks Codex to finish Claude work and deploy main",
         "paths": [
           "frontend/src/i18n/lugat/ru.json",
-        "frontend/src/components/pto-workspace/ProjectNavigator.test.tsx",
-        "android-native/shared/src/main/resources/site-i18n/en.json",
-        "android-native/shared/src/main/resources/site-i18n/ru.json",
           "frontend/src/i18n/lugat/en.json"
         ],
         "to": "T2-CLAUDE-CATALOG-RELEASE-20261021"
@@ -3371,9 +3359,6 @@
         "frontend/src/components/coefficient-review/ConstructReference.tsx",
         "frontend/src/i18n/lugat/en.json",
         "frontend/src/i18n/lugat/ru.json",
-        "frontend/src/components/pto-workspace/ProjectNavigator.test.tsx",
-        "android-native/shared/src/main/resources/site-i18n/en.json",
-        "android-native/shared/src/main/resources/site-i18n/ru.json",
         "frontend/src/lib/catalog-oracle/README_RU.md",
         "frontend/src/lib/catalog-oracle/catalog-regression.test.ts",
         "frontend/src/lib/catalog-oracle/coefficient-scope.test.ts",
@@ -4947,6 +4932,30 @@
       ],
       "production_write_allowed": false,
       "note": "Design only: no code, no migrations. Phases F0-F6 are separate future PRs; applying migrations is the owner decision."
+    },
+    {
+      "id": "PULT-TIMEOUT-20261204",
+      "title": "Direktor pulti: 15 s so'rov chegarasi, xato holati va Qayta urinish",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/pult-timeout",
+      "base_sha": "61633f60",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "frontend/src/admin/sahifalar/DirektorPult.tsx",
+        "frontend/src/admin/sahifalar/DirektorPult.test.tsx",
+        "frontend/src/api/t2-rahbar-pult.ts",
+        "frontend/src/i18n/lugat/qism/direktor-pult-xato.json",
+        "android-native/shared/src/main/resources/site-i18n/en.json",
+        "android-native/shared/src/main/resources/site-i18n/ru.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Frontend only: no migrations. DB slowness analysis (index proposals) is in the PR body."
     },
     {
       "id": "OBYEKT-MOLIYA-LAZY-20261204",
