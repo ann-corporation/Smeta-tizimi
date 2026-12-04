@@ -230,6 +230,52 @@ export const HUJJAT_TURLARI = {
     taqdim: { resurs: 'sub_akt', manbaJadval: 't2_sub_akt' },
     tokenKalit: 'SUB_AKT',
   },
+  akt_sverka: {
+    kalit: 'akt_sverka', nom: 'Akt-sverka (o\'zaro hisob-kitob)', nomRu: 'Акт сверки взаимных расчётов', holat: 'ishlaydi',
+    eksport: { modul: 'lib/buxgalteriya/eksport.ts', izoh: 'aktSverkaHujjat (kontragent bo\'yicha, 1C shakli) va sverkaTomonHujjat (ikki tomon hisobi); manba RPC bux_kontragent_v1, bux_sverka_v1' },
+    majburiy: [
+      { kalit: 'kompaniya', nom: 'Kompaniya', manba: 'kompaniya' },
+      { kalit: 'kontragent', nom: 'Kontragent', manba: 'tomon' },
+      { kalit: 'davr', nom: 'Davr (dan–gacha)', manba: 'qolda' },
+      { kalit: 'hujjatlar', nom: 'Davr hujjatlari va ochilish saldosi', manba: 'buxgalteriya' },
+      { kalit: 'summa', nom: 'Saldo (QQS bilan)', manba: 'hisob-yadro' },
+    ],
+    tekshiruv: ['summa'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'arxiv'],
+    imzo: { tayyorlaydi: 'pudratchi', tasdiqlaydi: [] },
+    taqdim: null,
+    tokenKalit: 'AKT_SVERKI',
+  },
+  naryad: {
+    kalit: 'naryad', nom: 'Naryad-topshiriq (brigada)', nomRu: 'Наряд-задание бригаде', holat: 'ishlaydi',
+    eksport: { modul: 'lib/naryad/hujjat.ts', izoh: 'naryadHujjat: brigada hajmi va rastsenkasi, smeta mehnati bilan tejash/ortiqcha; manba RPC naryad_ol_v1 (bitta)' },
+    majburiy: [
+      { kalit: 'obyekt', nom: 'Obyekt', manba: 'obyekt' },
+      { kalit: 'brigada', nom: 'Usta / brigada', manba: 'naryad' },
+      { kalit: 'qatorlar', nom: 'Smeta qatorlari va brigada hajmi', manba: 'smeta' },
+      { kalit: 'summa', nom: 'Summa (QQS siz, to\'g\'ri xarajat)', manba: 'hisob-yadro' },
+    ],
+    tekshiruv: ['fakt', 'summa'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'arxiv'],
+    imzo: { tayyorlaydi: 'pudratchi', tasdiqlaydi: [] },
+    taqdim: null,
+    tokenKalit: 'NARYAD',
+  },
+  ish_haqi_vedomost: {
+    kalit: 'ish_haqi_vedomost', nom: 'Ish haqi hisoblash vedomosti', nomRu: 'Ведомость начисления заработной платы', holat: 'ishlaydi',
+    eksport: { modul: 'lib/hr/eksport.ts', izoh: 'ishHaqiVedomosti: oylik qoralama (tabel + KPI F-2 + premiya - jarima - NDFL/INPS); manba RPC hr_kpi_v1' },
+    majburiy: [
+      { kalit: 'kompaniya', nom: 'Kompaniya', manba: 'kompaniya' },
+      { kalit: 'oy', nom: 'Hisobot oyi', manba: 'qolda' },
+      { kalit: 'xodimlar', nom: 'Xodimlar, tabel va KPI', manba: 'kadr' },
+      { kalit: 'summa', nom: 'Hisoblangan va to\'lanadigan', manba: 'hisob-yadro' },
+    ],
+    tekshiruv: ['summa'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'arxiv'],
+    imzo: { tayyorlaydi: 'pudratchi', tasdiqlaydi: [] },
+    taqdim: null,
+    tokenKalit: 'ISH_HAQI_VEDOMOST',
+  },
 } as const satisfies Record<HujjatKalit, HujjatTuri>;
 
 export const HUJJAT_KALITLARI = Object.keys(HUJJAT_TURLARI) as HujjatKalit[];

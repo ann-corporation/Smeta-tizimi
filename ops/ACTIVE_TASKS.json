@@ -5149,6 +5149,27 @@
       ],
       "production_write_allowed": false,
       "note": "Q4 nazorat tomoni sessiyasi, 1-faza 1-band: faqat dalil, yangi tadqiqot emas."
+    },
+    {
+      "id": "Q4-QURUVCHI-HUJJAT-UCHTALIK-20261205",
+      "title": "Quruvchi hujjatlari: reestr inventari + akt-sverka, naryad, ish haqi vedomosti yagona dvigatelda",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/q4-hujjat-uchtalik",
+      "base_sha": "560c14746",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "owns": [
+        "docs/tomonlar/QURUVCHI_HUJJATLAR.md",
+        "frontend/src/lib/hujjat-dvigatel/reestr.ts",
+        "frontend/src/lib/hujjat-dvigatel/turlar.ts",
+        "frontend/src/lib/hujjat-dvigatel/reestr.test.ts"
+      ],
+      "production_write_allowed": false,
+      "note": "Q4 quruvchi tomoni: yangi generator yo'q, migratsiya yo'q, yangi token qoidasi yo'q (mavjud kalitlar)."
     }
   ]
 }
