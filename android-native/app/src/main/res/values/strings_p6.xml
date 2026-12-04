@@ -45,4 +45,8 @@
     <string name="nt_empty">Bildirishnoma yo\'q</string>
     <string name="nt_mark_all">Hammasini o\'qilgan deb belgilash</string>
     <string name="nt_other">Yangi xabar</string>
+    <string name="nt_type_all">Barcha turlar</string>
+    <string name="nt_object_all">Barcha obyektlar</string>
+    <string name="nt_load_more">Yana yuklash</string>
+    <string name="nt_loading_more">Yuklanmoqda...</string>
 </resources>
