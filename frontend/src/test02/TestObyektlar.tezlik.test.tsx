@@ -12,7 +12,7 @@ vi.mock('../umumiy/kontekst/PTOWorkspaceContext', () => ({ usePTOWorkspace: () =
 vi.mock('../components/pto-workspace/useLineage', () => ({
   useCompanyLineage: () => ({ data: { loyihalar: [{ id: 1, nom: 'Loyiha' }], shartnomalar: [], obyektlar: [{ id: 10, loyiha_id: 1 }] }, isPending: false, error: null, refetch: vi.fn() }),
 }));
-vi.mock('../components/pto-workspace/useObjectFinancials', () => ({ useObjectFinancials: () => ({ loading: false, failed: false, retry: vi.fn(), sum: () => ({ smeta: { known: 0, present: 0, unknown: 0, total: 0 }, fakt: { known: 0, present: 0, unknown: 0, total: 0 }, f2: { known: 0, present: 0, unknown: 0, total: 0 }, ostatka: { known: 0, present: 0, unknown: 0, total: 0 }, legacy: 0 }) }) }));
+vi.mock('../components/pto-workspace/useObjectFinancials', () => ({ useObjectFinancials: () => ({ loading: false, failed: false, retry: vi.fn(), state: () => 'ready', sum: () => ({ smeta: { known: 0, present: 0, unknown: 0, total: 0 }, fakt: { known: 0, present: 0, unknown: 0, total: 0 }, f2: { known: 0, present: 0, unknown: 0, total: 0 }, ostatka: { known: 0, present: 0, unknown: 0, total: 0 }, legacy: 0 }) }) }));
 vi.mock('../components/pto-workspace/useMarkupTotals', () => ({ useMarkupTotals: () => ({ loading: false, failed: false, sum: () => ({ known: 0, present: 0, unknown: 0, total: 0 }) }) }));
 vi.mock('../umumiy/ui/PortfelSummaJuft', () => ({ PortfelSummaJuft: () => null }));
 vi.mock('../components/pto-workspace/ObyektGrafik', () => ({ KatTaqsimot: () => null, LoyihaStack: () => null, ProgressQadam: () => null }));

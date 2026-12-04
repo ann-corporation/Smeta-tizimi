@@ -1,4 +1,4 @@
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BolimTablariKontekst, joriyTabGuruhi, tabXotiraKaliti, tabXotiraOl, tabXotiraYoz } from './bolimTablariKontekst';
 import { usePTOWorkspace } from '../umumiy/kontekst/PTOWorkspaceContext';
@@ -25,18 +25,25 @@ export default function BolimTablari() {
   }, [joriyTab, kompaniyaId, obyektId, search]);
 
   /* Tab havolasi: shu tabning o'z oxirgi query'si bo'lsa — o'sha; bo'lmasa obyekt/loyiha/davr konteksti (scopeSearch). */
+  /* UX audit №9: tor ekranda faol tab ko'rinish maydoniga suriladi (lenta o'zi gorizontal suriladi). */
+  const lenta = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = lenta.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [pathname]);
+
   const tabSearch = (yol: string) => (joriyTab?.yol === yol ? search : tabXotiraOl(tabXotiraKaliti(kompaniyaId, obyektId, yol))) ?? ws.scopeSearch(obyektId);
 
   return (
     <div className="flex flex-1 flex-col">
       {tablar && tablar.length > 1 && (
-        <nav aria-label={t('Bo‘lim sahifalari')} className="sticky top-0 z-10 flex flex-shrink-0 gap-1 overflow-x-auto border-b border-border bg-bg/90 px-3 backdrop-blur-sm sm:px-4">
+        <nav ref={lenta} aria-label={t('Bo‘lim sahifalari')} className="sticky top-0 z-10 flex flex-shrink-0 gap-1 overflow-x-auto overscroll-x-contain border-b border-border bg-bg/90 px-3 backdrop-blur-sm sm:px-4">
           {tablar.map((tb) => (
             <NavLink
               key={tb.yol}
               to={{ pathname: tb.yol, search: tabSearch(tb.yol) }}
               end
-              className={({ isActive }) => `whitespace-nowrap border-b-2 px-3 py-2 text-[13px] font-medium transition-colors ${isActive ? 'border-accent text-text' : 'border-transparent text-text-dim hover:text-text'}`}
+              className={({ isActive }) => `shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] font-medium transition-colors ${isActive ? 'border-accent text-text' : 'border-transparent text-text-dim hover:text-text'}`}
             >
               {t(tb.nom)}
             </NavLink>
