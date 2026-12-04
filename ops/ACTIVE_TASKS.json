@@ -4435,6 +4435,32 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya qollanmagan, cron yoq, prod DB ga tegilmagan. Mavjud arxiv platformasi kengaytirildi (yangi arxivlovchi emas)."
+    },
+    {
+      "id": "Q1-S0-BEKOR-F2-ARXIV-20261205",
+      "title": "Q1 S0: bekor F-2 akt qatorlari (t2_akt_qator) R2 sovuq arxiviga, hosila triggerlarsiz o'chirish/tiklash",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/q1-s0-bekor-f2-arxiv",
+      "base_sha": "a97631d02",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270208000100_t2_akt_qator_bekor_arxiv_v1.sql",
+        "supabase/migrations/20270208000100_t2_akt_qator_bekor_arxiv_v1.rollback.sql",
+        "supabase/migrations/20270208000100_t2_akt_qator_bekor_arxiv_v1.acceptance.sql",
+        "supabase/tests/akt-qator-bekor-arxiv-pglite.mjs",
+        ".github/workflows/arxiv-sql.yml",
+        "frontend/functions/api/arxiv-tick.test.ts"
+      ],
+      "depends_on": [
+        "R2-ARXIV-20261203"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/ops/MALUMOT_SAQLASH_SIYOSATI.md"
+      ],
+      "production_write_allowed": false,
+      "note": "#821 ustiga stack. arxiv-siyosat.ts ga bitta QATOR qatori (R2-ARXIV egaligi, shu stack ichida). Migratsiya qollanmagan, prod DB ga yozilmagan; qollash egasi ruxsati bilan tungi poezdda, keyin VACUUM FULL t2_akt_qator."
     }
   ]
 }
