@@ -137,26 +137,34 @@ export type KasbYakun = {
   ok: boolean; status?: number; javob?: string; rad?: boolean; kasb?: { nom: string; rol: string; profil: string }; harakatlar?: HarakatTaklif[];
   sahifalar?: SahifaIshora[]; model_manba?: 'foydalanuvchi' | 'kompaniya' | 'platforma' | null;
   toifalar?: string[]; model?: string; ms?: number; jurnal_id?: number | null; qadamlar?: Qadam[]; error?: string; code?: string;
+  /** Shu javobda ishlatilgan id'lar («shu akt/obyekt» uchun); mijoz keyingi so'rovda qaytaradi. */
+  ctx?: import('../lib/jarvis/entity-ctx').JarvisCtx;
 };
 
 /** Savolni yuboradi va AI qadamlarini JONLI oladi (NDJSON). `qadam` har yangi qadamda chaqiriladi; yakunda to'liq natija qaytadi. */
 export async function kasbSavolOqim(k: number | null, savol: string, o: { sahifa?: string; obyektId?: number | null; aktId?: number | null; obyektNomi?: string | null; tarix?: Array<{ rol: 'user' | 'assistant'; matn: string }>; qadam?: (q: Qadam) => void; signal?: AbortSignal;
+  /** Model yozayotgan javob matni (to'planib borgan JAMI matn); yakunda server `javob` i uni almashtiradi. Bo'sh qator — matn yaroqsiz bo'ldi (tozalash). */
+  matn?: (jami: string) => void;
   /** Platform price index rows found in the browser for a price question (public reference data, R2). */
-  katalog?: KatalogKontekst[]; studio?: StudioKontekst | null } = {}): Promise<KasbYakun> {
+  katalog?: KatalogKontekst[]; studio?: StudioKontekst | null;
+  /** Oldingi javobdagi `ctx` (obyekt/akt/smeta id) — «shu akt» kabi havolalar uchun. */
+  ctx?: import('../lib/jarvis/entity-ctx').JarvisCtx | null } = {}): Promise<KasbYakun> {
   let r: Response;
   try {
     r = await fetch('/api/agent-ish', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, signal: o.signal,
-      body: JSON.stringify({ amal: 'kasb_savol', kompaniya_id: k, savol, sahifa: o.sahifa, obyekt_id: o.obyektId ?? undefined, akt_id: o.aktId ?? undefined, ...(o.obyektNomi ? { obyekt_nomi: o.obyektNomi } : {}), ...(o.tarix?.length ? { tarix: o.tarix } : {}), oqim: true, ...(o.katalog?.length ? { katalog: o.katalog } : {}), ...(o.studio ? { studio: o.studio } : {}) }) });
+      body: JSON.stringify({ amal: 'kasb_savol', kompaniya_id: k, savol, sahifa: o.sahifa, obyekt_id: o.obyektId ?? undefined, akt_id: o.aktId ?? undefined, ...(o.ctx ? { ctx: o.ctx } : {}), ...(o.obyektNomi ? { obyekt_nomi: o.obyektNomi } : {}), ...(o.tarix?.length ? { tarix: o.tarix } : {}), oqim: true, ...(o.katalog?.length ? { katalog: o.katalog } : {}), ...(o.studio ? { studio: o.studio } : {}) }) });
   } catch (e) { return { ok: false, error: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
   if (!(r.headers.get('content-type') ?? '').includes('x-ndjson') || !r.body) {
     try { return { ...(await r.json() as KasbYakun), status: r.status }; } catch { return { ok: false, error: `Server javob bermadi (HTTP ${r.status})` }; }
   }
-  const reader = r.body.getReader(); const dec = new TextDecoder(); let bufer = ''; let yakun: KasbYakun | null = null;
+  const reader = r.body.getReader(); const dec = new TextDecoder(); let bufer = ''; let yakun: KasbYakun | null = null; let jamiMatn = '';
   const qator = (x: string) => {
     if (!x.trim()) return;
     try {
       const j = JSON.parse(x) as { t?: string } & Record<string, unknown>;
       if (j.t === 'qadam') o.qadam?.({ ms: Number(j.ms) || 0, belgi: String(j.belgi ?? ''), matn: String(j.matn ?? '') });
+      else if (j.t === 'matn' && typeof j.d === 'string') { jamiMatn += j.d; o.matn?.(jamiMatn); }
+      else if (j.t === 'tozala') { jamiMatn = ''; o.matn?.(''); }
       else if (j.t === 'yakun') { const { t: _t, ...qolgan } = j; void _t; yakun = qolgan as unknown as KasbYakun; }
     } catch { /* buzilgan satr — o'tkazib yuboriladi */ }
   };

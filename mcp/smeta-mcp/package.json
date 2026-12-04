@@ -11,7 +11,7 @@
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:smoke": "vitest run test/smoke-baza.test.ts",
+    "test:smoke": "node -e \"process.env.QURAI_LIVE_DB=process.env.QURAI_LIVE_DB||''; if(process.env.QURAI_LIVE_DB!=='1'){console.error('QURAI_LIVE_DB=1 kerak (jonli baza, faqat egasi ruxsati bilan)');process.exit(1)}\" && vitest run test/smoke-baza.test.ts",
     "smoke": "node dist/index.js --smoke",
     "start": "node dist/index.js"
   },

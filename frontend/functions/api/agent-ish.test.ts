@@ -525,7 +525,7 @@ describe('agent-ish shlyuzi', () => {
       const f = toliq('{"javob":"Omborda **10 t** sement bor.","harakatlar":[]}'); vi.stubGlobal('fetch', f);
       const r = await post({ amal: 'kasb_savol', kompaniya_id: 5, savol: 'Omborda sement qancha?' }, env({ OPENROUTER_API_KEY: 'k', GROQ_API_KEY: undefined }));
       const j = await r.json() as { javob: string; qadamlar: Array<{ belgi: string; matn: string }>; jurnal_id: number };
-      expect(j.javob).toContain('10 t'); expect(j.jurnal_id).toBe(55);
+      expect(j.javob).toContain('10 t'); expect(j.jurnal_id).toBeNull(); // 2026-12-03: jurnal waitUntil'ga ketadi (javobdan keyin) — id javobda yo'q
       const matnlar = j.qadamlar.map((q) => q.matn).join(' | ');
       expect(matnlar).toMatch(/Lavozim: prorab/); expect(matnlar).toMatch(/Savol tahlil qilindi/); expect(matnlar).toMatch(/Olindi:.*yopiq: to‘lov/); expect(matnlar).toMatch(/Qoidalar yuklandi: 1 ta/); expect(matnlar).toMatch(/Model: google\/gemini-2\.5-flash-lite/); expect(matnlar).toMatch(/Tayyor:/);
       const jurnal = JSON.parse(String((f.mock.calls.find(([u]) => String(u).includes('t2_agent_jurnal_yoz_v1')) as unknown as [string, RequestInit])[1].body));

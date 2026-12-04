@@ -797,7 +797,11 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       sahifa, signal: ctrl.signal, katalog, studio, obyektId: ya?.joriyObyekt?.id ?? null,
       aktId: ['/admin/f2-tarix', '/admin/f2-tayyorlash'].includes(sahifa) ? Number(new URLSearchParams(location.search).get('akt')) || null : null,
       obyektNomi: ya?.joriyObyekt?.nom ?? null, tarix: tarixOl(id),
+      // «shu akt/obyekt/smeta»: oxirgi javobdagi id'lar (mahalliy javoblar ctx yo'q — ular o'tkazib yuboriladi).
+      ctx: [...xabarlarRef.current].reverse().find((x) => x.yakun?.ctx)?.yakun?.ctx ?? null,
       qadam: (q) => { if (gen.current === boshlangich) setXabarlar((p) => p.map((x) => (x.id === id + 'a' ? { ...x, qadamlar: [...(x.qadamlar ?? []), q] } : x))); },
+      // OQIM: model yozayotgan matn darrov ko'rinadi (yakunda server javobi uni almashtiradi).
+      matn: (jami) => { if (gen.current === boshlangich && !ctrl.signal.aborted) setXabarlar((p) => p.map((x) => (x.id === id + 'a' && x.jonli ? { ...x, matn: jami } : x))); },
     });
     if (gen.current !== boshlangich) return;   // kompaniya almashdi — eski javob ko'rsatilmaydi
     setBand(false);
@@ -953,8 +957,9 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
                 {m.xato && <span className="fz-stamp fz-stamp--danger ml-auto">{t('Xato')}</span>}
                 {!m.xato && m.yakun?.rad && <span className="fz-stamp fz-stamp--warn ml-auto">{t('Doiradan tashqari')}</span>}
               </div>}
-              {m.rol === 'ai' && m.jonli && !m.qadamlar?.length && <span className="text-xs text-text-dim">{t('Ulanmoqda…')}</span>}
-              {m.matn && <div className="prose prose-invert prose-sm max-w-none"><Markdown matn={m.matn} bogla={markdownBogla} /></div>}
+              {m.rol === 'ai' && m.jonli && !m.qadamlar?.length && !m.matn && <span className="text-xs text-text-dim">{t('Ulanmoqda…')}</span>}
+              {m.rol === 'ai' && m.jonli && !m.matn && <span className="inline-flex items-center gap-1 text-xs text-text-dim" role="status" data-testid="jarvis-yozmoqda">{t('Jarvis yozmoqda…')}<span aria-hidden className="animate-pulse">●●●</span></span>}
+              {m.matn && <div className="prose prose-invert prose-sm max-w-none"><Markdown matn={m.matn} bogla={markdownBogla} />{m.jonli && <span aria-hidden className="animate-pulse text-accent" data-testid="jarvis-kursor">▍</span>}</div>}
               {m.rol === 'ai' && m.yakun?.rad && <div className="mt-1 text-[11px] text-warn">🛑 {t('Doiradan tashqari savol — model chaqirilmadi')}</div>}
               {m.rol === 'ai' && (m.qadamlar?.length || m.jonli) ? <AiQadamlar qadamlar={m.qadamlar ?? []} jonli={m.jonli === true} /> : null}
               <OtishTugmalari royxat={m.sahifalar ?? m.yakun?.sahifalar} ochish={ochish} />
