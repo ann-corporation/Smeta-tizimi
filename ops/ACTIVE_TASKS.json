@@ -4407,6 +4407,35 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+    },
+    {
+      "id": "BUXGALTERIYA-S11-ISH-HAQI-20261204",
+      "title": "Buxgalteriya S11: ish haqi to'lov/avans/zachet/ushlanma hujjatlari + holat/taqsimlash ekrani",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bux-s11-ish-haqi",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "depends_on": [
+        "BUXGALTERIYA-ADR-20261204"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270204001800_t2_bux_ish_haqi_hujjat_v1.sql",
+        "supabase/migrations/20270204001800_t2_bux_ish_haqi_hujjat_v1.rollback.sql",
+        "supabase/migrations/20270204001800_t2_bux_ish_haqi_hujjat_v1.acceptance.sql",
+        "supabase/tests/buxgalteriya-ish-haqi-pglite.mjs",
+        ".github/workflows/buxgalteriya-ish-haqi-sql.yml",
+        "frontend/src/admin/buxgalteriya/IshHaqi.tsx",
+        "frontend/src/api/t2-bux-ish-haqi.ts",
+        "frontend/src/i18n/lugat/qism/bux-ish-haqi.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya 20270204001800 prodga QOLLANMAGAN. Ulanish nuqtalari (qisqa qo'shimchalar): Buxgalteriya.tsx tab, sb.ts, sb-yoz.ts, write-command-policy.ts, ilovalar.ts, amal-hali-yoq.ts. Stavkalar T (null = kiritilmagan)."
     }
   ]
 }

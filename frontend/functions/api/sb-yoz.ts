@@ -113,6 +113,8 @@ const AMALLAR = {
   bux_bank_qabul_v1: { rpc: 't2_bux_bank_qabul_v1' },
   bux_kassa_yoz_v1: { rpc: 't2_bux_kassa_yoz_v1' },
   bux_kassa_bekor_v1: { rpc: 't2_bux_kassa_bekor_v1' },
+  bux_ish_haqi_hujjat_yoz_v1: { rpc: 't2_bux_ish_haqi_hujjat_yoz_v1' },
+  bux_ish_haqi_hujjat_bekor_v1: { rpc: 't2_bux_ish_haqi_hujjat_bekor_v1' },
   bux_taqsim_saqla_v1: { rpc: 't2_bux_taqsim_saqla_v1' },
   bux_bank_import_v1: { rpc: 't2_bux_bank_import_v1' },
   bux_tashqi_v1: { rpc: 't2_bux_tashqi_sync_v1' },
@@ -1438,6 +1440,12 @@ export const onRequestPost: PagesFunction<{
       } else if (amal === 'bux_kassa_yoz_v1') {
         if (!['kirim', 'chiqim'].includes(String(so.tur)) || sanaXato(so.sana) || !so.sana || sonXato(so.summa) || so.summa == null || !/^\d{4}$/.test(String(so.qarshi || '')) || idXato(so.kontragent_id) || idXato(so.shartnoma_id) || idXato(so.obyekt_id)) return xato400('kassa order maydonlari noto‘g‘ri.');
         yuk = { ...asos, p_tur: String(so.tur), p_sana: String(so.sana), p_summa: Number(so.summa), p_qarshi: String(so.qarshi), p_kontragent_id: butun(so.kontragent_id), p_shartnoma_id: butun(so.shartnoma_id), p_obyekt_id: butun(so.obyekt_id), p_asos: matn(so.asos, 300) };
+      } else if (amal === 'bux_ish_haqi_hujjat_yoz_v1') {
+        if (!['tolov', 'avans', 'zachet', 'ushlanma'].includes(String(so.tur)) || idXato(so.kadr_id) || so.kadr_id == null || sanaXato(so.oy) || !so.oy || sanaXato(so.sana) || !so.sana || sonXato(so.summa) || so.summa == null || (so.hisob != null && !/^d{4}$/.test(String(so.hisob)))) return xato400('ish haqi hujjati maydonlari noto‘g‘ri.');
+        yuk = { ...asos, p_tur: String(so.tur), p_kadr_id: Number(so.kadr_id), p_oy: String(so.oy), p_sana: String(so.sana), p_summa: Number(so.summa), p_hisob: so.hisob == null ? null : String(so.hisob), p_izoh: matn(so.izoh, 300) };
+      } else if (amal === 'bux_ish_haqi_hujjat_bekor_v1') {
+        if (idXato(so.hujjat_id) || so.hujjat_id == null) return xato400('hujjat talab qilinadi.');
+        yuk = { ...asos, p_hujjat_id: Number(so.hujjat_id) };
       } else if (amal === 'bux_kassa_bekor_v1') {
         if (idXato(so.order_id) || so.order_id == null) return xato400('order talab qilinadi.');
         yuk = { ...asos, p_order_id: Number(so.order_id) };
