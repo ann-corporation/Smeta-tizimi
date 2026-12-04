@@ -102,7 +102,7 @@ it('tenant: boshqa kompaniya konteksti yoki ruxsat yo‘q — manbaga murojaat q
 const davr = (oylar: Array<[string, number]>): RpcNatija => ({ ok: true, status: 200, data: { ok: true, kalit: 'k:C400', oylar: oylar.map(([oy, n]) => ({ oy, n: 2, ortacha_narx: n })) } });
 it('PROGNOZ: >=3 oylik nuqta — yorliq va trend; <3 — prognoz yo‘q; tugash sanasi yo‘q — so‘raydi', async () => {
   const base = { t2_narx_dinamika_v1: dinamika() };
-  const intent = { tur: 'prognoz', resurs: ['ЦЕМЕНТ', 'М400'], tugash: '2027-06' } as const;
+  const intent = { tur: 'prognoz' as const, resurs: ['ЦЕМЕНТ', 'М400'], tugash: '2027-06' };
   const ok = await ask(intent, { ...base, t2_narx_davr_v1: davr([['2026-09-01', 100], ['2026-10-01', 110], ['2026-11-01', 120]]) });
   expect(ok.javob).toContain('**PROGNOZ** (fakt emas');
   expect(ok.javob).toContain('2027-06 oyiga taxminan 190,00 so‘m');
