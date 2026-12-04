@@ -1,0 +1,19 @@
+{
+  "id": "EKOTIZIM-QAMROV-20261204",
+  "title": "Ekotizim qamrov auditi: tomonlar x hayot sikli, holat bahosi (0-5), keyingi 10 bo'lak",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/ekotizim-qamrov-2026-12",
+  "base_sha": "61633f609",
+  "status": "ready_for_review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "docs/architecture/EKOTIZIM_QAMROV_2026-12.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Docs-only audit: no code, no migrations, no prod queries."
+}
