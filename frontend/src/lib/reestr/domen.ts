@@ -286,6 +286,7 @@ export function asosNom(nom: string): string {
 }
 
 /** SQL hisob yadrosi: pul/QQS arifmetikasi FAQAT shu funksiyalarda yoziladi (frontendda lib/hisob-yadro). Boshqalari - meros ro'yxatida. */
+/* _t2_summa_agg_guruh_v1 (PR #809): _t2_summa_agg_v1 ning bir skanli guruhli shakli - summa paket agregati (ustamasiz/ustamali, QQS siz); ifodalari so'zma-so'z bir xil, jsonb tengligi pglite testida isbotlangan. Shuning uchun yadroda. */
 export const HISOB_YADRO_SQL: readonly string[] = [
   '_t2_summa_paket_hisob_v1', '_t2_summa_paket_jam_v1', '_t2_summa_agg_v1', '_t2_summa_agg_guruh_v1', '_t2_summa_paket_v1', '_t2_kaskad_yakun_v1', '_t2_summa_paket_tashqari_v1',
   't2_nakrutka_yaxlit_qosh_v1', 't2_nakrutka_yaxlit_qosh_v2', 't2_svod_yaxlit_obyekt_v1', 't2_narxla',
