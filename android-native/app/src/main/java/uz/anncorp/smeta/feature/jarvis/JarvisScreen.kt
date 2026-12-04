@@ -44,6 +44,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -118,10 +120,17 @@ class JarvisViewModel @Inject constructor(
     private val _ui = MutableStateFlow(JarvisUi(busy = ctx.current.value != null))
     val ui: StateFlow<JarvisUi> = _ui.asStateFlow()
     /** The object the chat was opened from (route arg `obyekt`); sent with every question so «shu obyekt» is exact. */
-    private val objectId: Long? = saved.get<Long>("obyekt")?.takeIf { it > 0 }
-    /** True when opened from an object card / smeta tree (`jarvis?obyekt=ID`): "shu obyekt" questions are about that object. */
-    val scoped: Boolean = objectId != null
-    val objectName: StateFlow<String?> = (objectId?.let { id -> objects.get().observeOne(id).map { it?.nom } } ?: flowOf(null)).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    private val routeObject: Long? = saved.get<Long>("obyekt")?.takeIf { it > 0 }
+    /** The floating Jarvis: the object of the screen under it (set by [setScreenObject]); the explicit route argument wins. */
+    private val screenObject = MutableStateFlow<Long?>(null)
+    private val objectId: Long? get() = routeObject ?: screenObject.value
+    /** True when the chat is about one object (opened from it, or floating over its screen): "shu obyekt" questions are about that object. */
+    val scoped: Boolean get() = objectId != null
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val objectName: StateFlow<String?> = screenObject.flatMapLatest { s -> (routeObject ?: s)?.let { id -> objects.get().observeOne(id).map { it?.nom } } ?: flowOf(null) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun setScreenObject(id: Long?) { screenObject.value = id?.takeIf { it > 0 } }
     private var cursor: ChatCursor? = null
     private var summaryOnly = false
     private var restored = false
