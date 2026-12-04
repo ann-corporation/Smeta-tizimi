@@ -90,8 +90,8 @@ describe('c) pul/QQS hisobi yadrodan tashqarida (SQL)', () => {
     const yangi = b.pul.filter((x) => !ruxsat.has(x));
     expect(
       yangi,
-      'YANGI pul/QQS hisobi (1.12, *0.12, round(pul,2), (pul)::numeric(p,2)) yadrodan tashqarida:\n' + royxat(yangi) +
-        '\n\nNima qilish kerak: summa/QQS/ustama arifmetikasini yozmang - _t2_summa_paket_v1 / _t2_summa_agg_v1 / _t2_kaskad_yakun_v1 (SQL) yoki lib/hisob-yadro (frontend) natijasini o\'qing; buxgalteriyada (t2_bux_*) miqdor x narx / ulush / amortizatsiya - public._t2_bux_pul_v1(a, b, bol). ' +
+      'YANGI pul/QQS hisobi (1.12, *0.12, round(pul,2)) yadrodan tashqarida:\n' + royxat(yangi) +
+        '\n\nNima qilish kerak: summa/QQS/ustama arifmetikasini yozmang - _t2_summa_paket_v1 / _t2_summa_agg_v1 / _t2_kaskad_yakun_v1 (SQL) yoki lib/hisob-yadro (frontend) natijasini o\'qing. ' +
         'Narx QQS siz saqlanadi; QQS bilan summa faqat yadrodan. Haqiqiy yadro funksiyasi bo\'lsa - domen.ts -> HISOB_YADRO_SQL (egasi tasdig\'i bilan).',
     ).toEqual([]);
     expect(Object.keys(meros.pul).length).toBeLessThanOrEqual(CHEGARA.pul);
