@@ -5,13 +5,13 @@ import type { T2Obyekt } from '../../api/supabase';
 import { ProjectNavigator } from './ProjectNavigator';
 import { aggregateFinancials } from './financials';
 import type { ObjectFinancials } from '../../api/t2-object-financials';
-const m = vi.hoisted(() => ({ line: {} as unknown, open: vi.fn(), failed: false, retry: vi.fn(), rows: [] as ObjectFinancials[] }));
+const m = vi.hoisted(() => ({ line: {} as unknown, open: vi.fn(), failed: false, retry: vi.fn(), rows: [] as ObjectFinancials[], state: 'auto' as string }));
 vi.mock('../../api/t2-rahbar-panel', () => ({ useRahbarPanel: () => ({ data: undefined }) }));
 vi.mock('./useLineage', () => ({useCompanyLineage: () => ({data:m.line,isPending:false,error:null,refetch:vi.fn()})}));
 vi.mock('./useMarkupTotals',()=>({useMarkupTotals:()=>({loading:false,failed:false,sum:()=>({known:150,present:1,unknown:1,total:2})})}));
-vi.mock('./useObjectFinancials', () => ({useObjectFinancials: () => ({loading:false,failed:m.failed,retry:m.retry,sum:(ids:number[])=>aggregateFinancials(ids,m.rows)})}));
+vi.mock('./useObjectFinancials', () => ({useObjectFinancials: () => ({loading:false,failed:m.failed,retry:m.retry,state:()=>m.state!=='auto'?m.state:m.failed?'failed':'ready',sum:(ids:number[])=>aggregateFinancials(ids,m.rows)})}));
 const objects = [{id:10,nom:'Obyekt A',loyiha_id:1,jami:100,qator_soni:20,razdel:2,ish:5,resurs:13,narxsiz:0},{id:11,nom:'Obyekt B',loyiha_id:1,jami:null,qator_soni:10,razdel:1,ish:2,resurs:7,narxsiz:3}] as T2Obyekt[];
-beforeEach(() => { m.open.mockReset(); m.failed=false; m.retry.mockReset(); m.rows=[{obyekt_id:10,smeta:{known:100,unknown:0},fakt:{known:65,unknown:0},f2:{known:25,unknown:0},ostatka:{known:42,unknown:0}},{obyekt_id:11,smeta:{known:null,unknown:3},fakt:{known:0,unknown:0},f2:{known:0,unknown:0},ostatka:{known:null,unknown:1}}]; m.line={loyihalar:[{id:1,nom:'Bog‘'}],shartnomalar:[{id:100,loyiha_id:1,raqam:'1',nom:'Asosiy',obyektlar:[10,11],tomonlar:[]}],obyektlar:objects}; });
+beforeEach(() => { m.state='auto'; m.open.mockReset(); m.failed=false; m.retry.mockReset(); m.rows=[{obyekt_id:10,smeta:{known:100,unknown:0},fakt:{known:65,unknown:0},f2:{known:25,unknown:0},ostatka:{known:42,unknown:0}},{obyekt_id:11,smeta:{known:null,unknown:3},fakt:{known:0,unknown:0},f2:{known:0,unknown:0},ostatka:{known:null,unknown:1}}]; m.line={loyihalar:[{id:1,nom:'Bog‘'}],shartnomalar:[{id:100,loyiha_id:1,raqam:'1',nom:'Asosiy',obyektlar:[10,11],tomonlar:[]}],obyektlar:objects}; });
 afterEach(cleanup);
 function start(url='/admin/obyektlar') { render(<MemoryRouter initialEntries={[url]}><ProjectNavigator companyId={17} objects={objects} onOpen={m.open} onEdit={vi.fn()} onArchive={vi.fn()} /></MemoryRouter>); }
 describe('project → contract → object navigator', () => {
@@ -34,6 +34,18 @@ describe('project → contract → object navigator', () => {
     fireEvent.change(screen.getByLabelText('Navigator qidiruvi'),{target:{value:'Obyekt B'}});
     expect(screen.queryByText('Obyekt A')).toBeNull(); expect(screen.getByText('Obyekt B')).toBeTruthy();
     expect(screen.getAllByText(/narxsiz resurslar summaga kirmagan — Narxlar bo‘limida/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('progressive financials', () => {
+  it('renders names and statuses before totals; loading is a placeholder and failure is "—", never 0', () => {
+    m.state = 'loading'; start('/admin/obyektlar?loyiha=1&shartnoma=100');
+    expect(screen.getByText('Obyekt A')).toBeTruthy(); expect(screen.getByText('Obyekt B')).toBeTruthy();
+    expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
+    expect(screen.getByLabelText('Moliyaviy ko‘rsatkichlar').textContent?.replace('F2','')).not.toMatch(/[0-9]/);
+    cleanup(); m.state = 'failed'; start('/admin/obyektlar?loyiha=1&shartnoma=100');
+    expect(screen.getByText('Obyekt A')).toBeTruthy(); expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    expect(screen.getByLabelText('Moliyaviy ko‘rsatkichlar').textContent?.replace('F2','')).not.toMatch(/[0-9]/);
   });
 });
 
