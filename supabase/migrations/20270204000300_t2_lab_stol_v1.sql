@@ -544,6 +544,6 @@ end $$;
 
 comment on function public.t2_lab_sorov_yarat_v1(bigint, bigint, bigint, text, bigint, bigint, bigint, text, text, integer, date, text, boolean, bigint, uuid) is 'Laboratoriya sinov so''rovi. versiya: tarix (t2_qator o''qilmaydi; faqat id va obyekt tegishliligi tekshiriladi).';
 comment on function public.t2_lab_protokol_yukla_v1(bigint, bigint, bigint, bigint, text, bigint, bigint, text, text, jsonb, bigint[], bigint, text, uuid) is 'Laboratoriya protokolni o''zi yuklaydi. versiya: tarix (t2_qator o''qilmaydi; faqat id va obyekt tegishliligi tekshiriladi).';
-comment on function public.t2_nazorat_aosr_stol_v1(bigint, bigint, bigint, text, integer) is 'Nazoratchi АОСР stoli. versiya: tarix (t2_qator o''qilmaydi).';
+comment on function public.t2_nazorat_aosr_stol_v1(bigint, bigint, bigint, text, integer) is 'Nazoratchi АОСР stoli. versiya: texnik (t2_qator o''qilmaydi; qo''riqchining blok skaneri keyingi izohlardagi t2_qator nomini ham ushlaydi).';
 
 commit;
