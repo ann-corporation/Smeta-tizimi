@@ -1,0 +1,10 @@
+{
+  "Ma’lumotni olib bo‘lmadi": {
+    "ru": "Не удалось получить данные",
+    "en": "Could not load the data"
+  },
+  "Server sekin javob bermoqda yoki tarmoq uzildi. Qayta urinib ko‘ring.": {
+    "ru": "Сервер отвечает слишком долго или пропала сеть. Попробуйте ещё раз.",
+    "en": "The server is responding slowly or the network dropped. Please try again."
+  }
+}
