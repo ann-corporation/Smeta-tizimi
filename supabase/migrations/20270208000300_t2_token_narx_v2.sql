@@ -12,9 +12,11 @@ create table if not exists public.t2_token_narx_tolovchi (
   amal_kodi text not null check (amal_kodi ~ '^[a-z0-9_]+$'),
   tolovchi text not null check (tolovchi ~ '^[a-z0-9_]+$'),     -- GC, sub, usta, buyurtmachi, brigada, boshlovchi, qiymat_oluvchi ... (kichik harf: gc, sub, ...)
   token numeric(12,4) not null default 0 check (token >= 0),    -- komissiya_turi='qatiy': token soni; 'foiz': foiz (0..100)
-  komissiya_turi text not null default 'qatiy' check (komissiya_turi in ('qatiy', 'foiz')),
+  -- qatiy: token soni; foiz: 0..100; koeff: real xarajat x token (disk/AI kabi o'lchanadigan resurs, egasi 05.12: disk = 2 x xarajat)
+  komissiya_turi text not null default 'qatiy' check (komissiya_turi in ('qatiy', 'foiz', 'koeff')),
+  parametr jsonb check (parametr is null or jsonb_typeof(parametr) = 'object'),   -- bepul kvota, xarajat birligi va h.k.
   toifa text not null default 'pullik' check (toifa in ('bepul', 'pullik')),   -- v3 §1: bepul = qotirilgan
-  birlik text not null default 'amal' check (birlik in ('amal', 'hujjat', 'obyekt_oy')),  -- pullik: nima uchun bir marta
+  birlik text not null default 'amal' check (birlik in ('amal', 'hujjat', 'obyekt_oy', 'gb_oy')),  -- pullik: nima uchun bir marta
   holat text not null default 'tasdiqlanmagan' check (holat in ('tasdiqlanmagan', 'tasdiqlangan')),
   pul_oqimi text check (pul_oqimi is null or pul_oqimi ~ '^[a-z0-9_]+$'),  -- bitta pul oqimi = bir nechta amal ustida
   yechish_nuqtasi boolean not null default false,               -- shu oqim shu to'lovchidan AYNAN shu amalda yechiladi
@@ -78,6 +80,14 @@ insert into public.t2_token_narx_tolovchi (amal_kodi, tolovchi, pul_oqimi, birli
   ('pasport_ochish',            'hujjat_yasovchi', 'pasport_ochish',   'hujjat',    'obyekt pasportini ochish, bir marta')
 on conflict (amal_kodi, tolovchi) do nothing;
 
+-- Disk (egasi 05.12, «AI token kabi»): foydalanuvchiga 100 MB, kompaniyaga jami 300 MB bepul; ortig'i real xarajatning 2 baravari
+-- (xarajat $10/GB -> $20/GB). Egasi raqamlarni o'zi bergan - holat 'tasdiqlangan'. Token yechadigan kod bu PR da YO'Q.
+insert into public.t2_token_narx_tolovchi (amal_kodi, tolovchi, toifa, birlik, komissiya_turi, token, holat, tasdiqlandi, pul_oqimi, parametr, izoh) values
+  ('disk_ortiqcha', 'kompaniya', 'pullik', 'gb_oy', 'koeff', 2, 'tasdiqlangan', now(), 'disk',
+   '{"bepul_mb_foydalanuvchi": 100, "bepul_mb_kompaniya": 300, "xarajat_usd_gb_oy": 10}'::jsonb,
+   'egasi 05.12: kvotadan ortiq disk = 2 x real xarajat, AI token kabi o''lchanadi')
+on conflict (amal_kodi, tolovchi) do nothing;
+
 -- v3 (c): to'lov oqimining yechish nuqtasi - to'lov yozilganda (narx hali 0/tasdiqlanmagan, ya'ni hech narsa yechilmaydi).
 update public.t2_token_narx_tolovchi set yechish_nuqtasi = true where amal_kodi = 'tolov_yoz' and not yechish_nuqtasi;
 
@@ -85,7 +95,7 @@ update public.t2_token_narx_tolovchi set yechish_nuqtasi = true where amal_kodi 
 create or replace function public.t2_token_narx_jadval_v1(p_amal_kodi text default null) returns jsonb
 language sql stable security definer set search_path = public, pg_temp as $$
   select jsonb_build_object('ok', true, 'qatorlar', coalesce(jsonb_agg(jsonb_build_object(
-    'amal_kodi', amal_kodi, 'tolovchi', tolovchi, 'toifa', toifa, 'birlik', birlik, 'token', token, 'komissiya_turi', komissiya_turi, 'holat', holat,
+    'amal_kodi', amal_kodi, 'tolovchi', tolovchi, 'toifa', toifa, 'birlik', birlik, 'token', token, 'komissiya_turi', komissiya_turi, 'parametr', parametr, 'holat', holat,
     'pul_oqimi', pul_oqimi, 'yechish_nuqtasi', yechish_nuqtasi, 'izoh', izoh, 'tasdiqlandi', tasdiqlandi)
     order by amal_kodi, tolovchi), '[]'::jsonb))
   from public.t2_token_narx_tolovchi where p_amal_kodi is null or amal_kodi = p_amal_kodi;
