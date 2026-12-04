@@ -107,7 +107,7 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
     const agg = financials.sum(objectIds)[metric];
     if (metric === 'smeta') return <>
       {/* Egasi 2026-10-27: QQS bilan (katta) + ustamali va ustamasiz (kichik) — yagona QiymatUchlik (PortfelSummaJuft). */}
-      <PortfelSummaJuft className={kartada ? tekis : undefined} obyektlar={objectIds.map(obyektId => ({ obyektId, shartnomaId: sid ?? null }))} ustamasiz={agg.present === 0 ? null : agg.known} />
+      <PortfelSummaJuft className={kartada ? tekis : undefined} kompaniyaId={companyId} obyektlar={objectIds.map(obyektId => ({ obyektId, shartnomaId: sid ?? null }))} ustamasiz={agg.present === 0 ? null : agg.known} />
       {agg.unknown > 0 && <span className="mt-1 block text-[11px] font-normal text-text-mute">{t('narxsiz resurslar summaga kirmagan — Narxlar bo‘limida')}</span>}
     </>;
     if ((metric === 'fakt' || metric === 'f2') && paketlar.size > 0) {
