@@ -35,6 +35,11 @@ bucket_name = "smeta-tizimi-canonical"
 binding = "SMETA_MCP"
 service = "smeta-mcp"
 
+# Suhbat (ichki messenger) -> qurai-suhbat Worker (DO + R2). Worker prodda bo'lmaganda BFF /api/suhbat* 503 qaytaradi, UI yashirin qoladi.
+[[services]]
+binding = "SUHBAT"
+service = "qurai-suhbat"
+
 [vars]
 # D2 kompozit muhr/304 (obyekt-paket): muhr funksiyalari prodda; 304 ~50 ms vs 2-5 s
 OBYEKT_PAKET_ETAG = "1"
