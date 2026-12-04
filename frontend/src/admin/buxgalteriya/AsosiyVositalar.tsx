@@ -20,7 +20,7 @@ const USUL_NOM: Record<string, () => string> = {
 const shakldan = (o: BuxOs): OsShakl => ({
   inv_raqam: o.inv_raqam, nom: o.nom, xarajat_kod: o.xarajat_kod, obyekt_id: o.obyekt_id == null ? '' : String(o.obyekt_id),
   boshlangich_qiymat: o.boshlangich_qiymat == null ? '' : String(o.boshlangich_qiymat), qoldiq_qiymat: String(o.qoldiq_qiymat), foydalanish_sanasi: o.foydalanish_sanasi ?? '',
-  muddat_oy: o.muddat_oy == null ? '' : String(o.muddat_oy), usul: o.usul, tezlik: String(o.tezlik), izoh: o.izoh ?? '',
+  muddat_oy: o.muddat_oy == null ? '' : String(o.muddat_oy), usul: o.usul, koeff: String(o.koeff), izoh: o.izoh ?? '',
 });
 
 /** Asosiy vositalar (0100/0200): reestr + oylik amortizatsiya (ko'rik → yozish, idempotent). Usul va muddat — T (buxgalter tasdig'i). Noma'lum maydon amortizatsiya BERMAYDI (0 emas). */
@@ -102,7 +102,7 @@ export function AsosiyVositalar({ kid, versiya, yozadi, tasdiqlaydi, onOzgardi }
           <label><span className={yorliq}>{t('Foydali muddat (oy)')}</span><input inputMode="numeric" className={kirit} value={forma.f.muddat_oy} onChange={(e) => set({ muddat_oy: e.target.value })} placeholder={t('noma‘lum')} /></label>
           <label><span className={yorliq}>{t('Usul')}</span>
             <select className={kirit} value={forma.f.usul} onChange={(e) => set({ usul: e.target.value as OsShakl['usul'] })}>{OS_USULLAR.map((u) => <option key={u} value={u}>{USUL_NOM[u]()}</option>)}</select></label>
-          {forma.f.usul === 'kamayuvchi' && <label><span className={yorliq}>{t('Koeffitsiyent (1–3)')}</span><input inputMode="decimal" className={kirit} value={forma.f.tezlik} onChange={(e) => set({ tezlik: e.target.value })} /></label>}
+          {forma.f.usul === 'kamayuvchi' && <label><span className={yorliq}>{t('Koeffitsiyent (1–3)')}</span><input inputMode="decimal" className={kirit} value={forma.f.koeff} onChange={(e) => set({ koeff: e.target.value })} /></label>}
           <label><span className={yorliq}>{t('Amortizatsiya Debeti')}</span>
             <select className={kirit} value={forma.f.xarajat_kod} onChange={(e) => set({ xarajat_kod: e.target.value })}>{OS_XARAJAT_KODLAR.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
           <label><span className={yorliq}>{t('Obyekt raqami (2010 uchun)')}</span><input inputMode="numeric" className={kirit} value={forma.f.obyekt_id} onChange={(e) => set({ obyekt_id: e.target.value })} /></label>

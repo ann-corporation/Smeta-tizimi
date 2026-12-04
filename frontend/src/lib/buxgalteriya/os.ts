@@ -11,10 +11,10 @@ export const OS_XARAJAT_KODLAR: ReadonlyArray<string> = ['2010', '2510', '9420']
 
 export type OsShakl = {
   inv_raqam: string; nom: string; xarajat_kod: string; obyekt_id: string; boshlangich_qiymat: string; qoldiq_qiymat: string;
-  foydalanish_sanasi: string; muddat_oy: string; usul: BuxOsUsul; tezlik: string; izoh: string;
+  foydalanish_sanasi: string; muddat_oy: string; usul: BuxOsUsul; koeff: string; izoh: string;
 };
 export const OS_BOSH_SHAKL: OsShakl = {
-  inv_raqam: '', nom: '', xarajat_kod: '2010', obyekt_id: '', boshlangich_qiymat: '', qoldiq_qiymat: '0', foydalanish_sanasi: '', muddat_oy: '', usul: 'togri_chiziqli', tezlik: '2', izoh: '',
+  inv_raqam: '', nom: '', xarajat_kod: '2010', obyekt_id: '', boshlangich_qiymat: '', qoldiq_qiymat: '0', foydalanish_sanasi: '', muddat_oy: '', usul: 'togri_chiziqli', koeff: '2', izoh: '',
 };
 
 const bosh = (s: string) => s.trim() === '';
@@ -23,7 +23,7 @@ const son = (s: string): number | null => { if (bosh(s)) return null; const n = 
 /** Shakl → server obyekti. Bo'sh maydon null (noma'lum), 0 EMAS. Xato bo'lsa sabab kodi. */
 export function osShakldan(f: OsShakl, id?: number): { ok: true; os: BuxOsYoz } | { ok: false; xato: 'nom_inv' | 'qiymat' | 'muddat' | 'obyekt' } {
   if (bosh(f.inv_raqam) || bosh(f.nom)) return { ok: false, xato: 'nom_inv' };
-  const q = son(f.boshlangich_qiymat); const qq = son(f.qoldiq_qiymat) ?? 0; const mo = son(f.muddat_oy); const ob = son(f.obyekt_id); const kf = son(f.tezlik) ?? 2;
+  const q = son(f.boshlangich_qiymat); const qq = son(f.qoldiq_qiymat) ?? 0; const mo = son(f.muddat_oy); const ob = son(f.obyekt_id); const kf = son(f.koeff) ?? 2;
   if (Number.isNaN(q) || Number.isNaN(qq) || Number.isNaN(kf) || (q != null && (q <= 0 || qq < 0 || qq >= q))) return { ok: false, xato: 'qiymat' };
   if (Number.isNaN(mo) || (mo != null && (!Number.isInteger(mo) || mo < 1 || mo > 600))) return { ok: false, xato: 'muddat' };
   if (Number.isNaN(ob) || (ob != null && (!Number.isInteger(ob) || ob <= 0))) return { ok: false, xato: 'obyekt' };
@@ -31,7 +31,7 @@ export function osShakldan(f: OsShakl, id?: number): { ok: true; os: BuxOsYoz } 
     ok: true,
     os: {
       ...(id != null ? { id } : {}), inv_raqam: f.inv_raqam.trim(), nom: f.nom.trim(), xarajat_kod: f.xarajat_kod, obyekt_id: ob, boshlangich_qiymat: q, qoldiq_qiymat: qq,
-      foydalanish_sanasi: bosh(f.foydalanish_sanasi) ? null : f.foydalanish_sanasi, muddat_oy: mo, usul: f.usul, tezlik: kf, izoh: bosh(f.izoh) ? null : f.izoh.trim(),
+      foydalanish_sanasi: bosh(f.foydalanish_sanasi) ? null : f.foydalanish_sanasi, muddat_oy: mo, usul: f.usul, koeff: kf, izoh: bosh(f.izoh) ? null : f.izoh.trim(),
     },
   };
 }
