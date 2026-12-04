@@ -10,9 +10,9 @@ export function YuzaBelgisi({ modul, yuza, className = '' }: { modul?: string | 
   const matn = yuzaBelgisi(y);
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${className}`} data-yuza={y} aria-label={yuzaBelgisi(y, modul)} title={yuzaBelgisi(y, modul)}>
-      <img src="/brand/favicon.svg" alt="" width={20} height={20} className="rounded-[5px]" aria-hidden="true" />
-      <span className="text-[12px] font-semibold tracking-wide text-text">{matn}</span>
-      {modul ? <span className="hidden text-[11px] text-text-dim xl:inline">{`· ${modul}`}</span> : null}
+      <img src="/brand/favicon.svg" alt="" width={20} height={20} className="rounded-[5px] flex-shrink-0" aria-hidden="true" />
+      <span className="hidden 2xl:inline text-[12px] font-semibold tracking-wide text-text">{matn}</span>
+      {modul ? <span className="hidden 2xl:inline text-[11px] text-text-dim">{`· ${modul}`}</span> : null}
     </span>
   );
 }

@@ -10,12 +10,42 @@ export type QulfHolatJavob = QulfJavob & {
   qulf_yoqilgan?: boolean; rp_id?: string; sessiya_iat?: number; kalit_pinsiz?: boolean; qolgan_soniya?: number; tasdiq_bor?: boolean;
 };
 
+/** `amal=holat` bir yuklamada bir necha joydan so'raladi (qulf provayderi, fokus, sozlama bo'limi) va javob sekin bo'lishi mumkin:
+ *  kutilayotgan so'rovga ULANAMIZ, muvaffaqiyatli javob esa HOLAT_KESH_MS davomida qayta ishlatiladi. `yangi: true` (PIN/kalit o'zgargach) — doim yangi so'rov. */
+export const HOLAT_KESH_MS = 2_000;
+type QulfSoz = QulfJavob & { status: number };
+let holatUchishda: Promise<QulfSoz> | null = null;
+let holatKesh: { t: number; r: QulfSoz } | null = null;
+/** Sinov uchun. */
+export function qulfHolatKeshiniTozala(): void { holatUchishda = null; holatKesh = null; }
+
+async function holatSorov(): Promise<QulfSoz> {
+  try {
+    const r = await fetch('/api/qulf?amal=holat', { credentials: 'same-origin', cache: 'no-store' });
+    const j = await r.json().catch(() => ({})) as QulfJavob;
+    return { ...j, ok: r.ok && j.ok !== false, status: r.status };
+  } catch { return { ok: false, code: 'TARMOQ', status: 0, error: 'Aloqa yo‘q' }; }
+}
+
+function holatBirlashgan(yangi: boolean): Promise<QulfSoz> {
+  if (!yangi) {
+    if (holatUchishda) return holatUchishda;
+    if (holatKesh && Date.now() - holatKesh.t < HOLAT_KESH_MS) return Promise.resolve(holatKesh.r);
+  }
+  const p: Promise<QulfSoz> = holatSorov().then((r) => {
+    if (holatUchishda === p) holatUchishda = null;
+    if (r.status > 0 && r.status < 500) holatKesh = { t: Date.now(), r };
+    return r;
+  });
+  holatUchishda = p;
+  return p;
+}
+
 /** Interseptorli fetch: /api/qulf so'rovlariga interseptor aralashmaydi (STEP_UP qayta urinishi yo'q), lekin Windows ilovada tasdiq tokenini yozib oladi. */
 export async function qulfSoz<T extends QulfJavob = QulfJavob>(amal: string, body: Record<string, unknown> = {}): Promise<T & { status: number }> {
+  if (amal === 'holat') return await holatBirlashgan(body.yangi === true) as T & { status: number };
   try {
-    const r = amal === 'holat'
-      ? await fetch('/api/qulf?amal=holat', { credentials: 'same-origin', cache: 'no-store' })
-      : await fetch('/api/qulf', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, ...body }) });
+    const r = await fetch('/api/qulf', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, ...body }) });
     const j = await r.json().catch(() => ({})) as T;
     return { ...j, ok: r.ok && (j as QulfJavob).ok !== false, status: r.status };
   } catch { return { ok: false, code: 'TARMOQ', status: 0, error: 'Aloqa yo‘q' } as T & { status: number }; }

@@ -78,7 +78,7 @@ describe('Naryad sahifasi', () => {
     const yuk = m.qabul.mock.calls[0][0];
     expect(yuk.naryadId).toBe(5); expect(yuk.versiya).toBe(2);
     expect(yuk.qatorlar).toEqual([{ id: 1, qabul_hajm: 10, fakt_hozir: 5 }, { id: 2, qabul_hajm: 4, fakt_hozir: null }]);
-    expect(m.faktHozir).toHaveBeenCalledWith([100, 101]);
+    expect(m.faktHozir).toHaveBeenCalledWith(10, [100, 101]);
   });
 
   it('naryad bo‘lmasa — bo‘sh ro‘yxat xabari', async () => {

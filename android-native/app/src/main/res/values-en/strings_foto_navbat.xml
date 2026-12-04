@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Photo queue, English -->
+<resources>
+    <string name="fq_title">Photo queue</string>
+    <string name="fq_empty">The queue is empty</string>
+    <string name="fq_empty_hint">Photos taken without a connection wait here and are sent on their own once you are back online.</string>
+    <string name="fq_summary">Waiting: %1$d · %2$s</string>
+    <string name="fq_hint_auto">Sent automatically when there is a network and the battery is not low.</string>
+    <string name="fq_hint_local">The file is deleted from the phone only after the server confirms it.</string>
+    <string name="fq_retry_all">Retry rejected (%1$d)</string>
+    <string name="fq_discard_failed">Discard rejected</string>
+    <string name="fq_send_now">Send now</string>
+    <string name="fq_discard">Discard</string>
+    <string name="fq_discard_title">Discard this photo?</string>
+    <string name="fq_discard_body">The photo for «%1$s» has not reached the server. If you discard it, the file on the phone is deleted too and cannot be recovered.</string>
+    <string name="fq_discard_all_body">%1$d rejected photos and their files will be deleted from the phone and cannot be recovered.</string>
+    <string name="fq_linked_row">Linked to an estimate row</string>
+    <string name="fq_linked_naryad">Linked to a work order</string>
+    <string name="fq_r_file_missing">The file is missing on the phone. Take the photo again.</string>
+    <string name="fq_r_file_corrupt">The file changed or is damaged. Take the photo again.</string>
+    <string name="fq_r_too_large">The photo is too large (over 8 MB).</string>
+    <string name="fq_r_bad_payload">The entry is damaged. Discard the photo and take it again.</string>
+    <string name="fq_r_network">No connection. It will retry when the network is back.</string>
+    <string name="fq_r_server">The server is busy or returned an error. It will retry later.</string>
+</resources>
