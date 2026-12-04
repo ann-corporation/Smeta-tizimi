@@ -1,0 +1,23 @@
+{
+  "id": "ENT-001",
+  "title": "Entity and project participant backend contract",
+  "owner": "codex",
+  "branch": "codex/entity-participant-backend",
+  "base_sha": "5c78421c36fb567cb0dad6e761cba4701d6ff3fe",
+  "status": "completed",
+  "owns": [
+    "supabase/migrations/20260830040000_t2_entity_participant_command_contract.sql",
+    "supabase/migrations/20260830041000_t2_participant_canonical_read_model.sql",
+    "supabase/tests/t2_entity_participant_command_contract.sql",
+    "frontend/functions/api/sb-yoz.ts",
+    "docs/architecture/ENTITY_PARTICIPANT_BACKEND_RECONCILIATION.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "docs/architecture/"
+  ],
+  "production_write_allowed": false
+}

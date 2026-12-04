@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
 const { findLockConflicts } = require('./governance-lock.cjs');
+const { loadTasks } = require('./governance-tasks.cjs');
 
 const root = path.resolve(__dirname, '..');
 const required = [
@@ -24,13 +25,15 @@ let stateText = '';
 let tasks;
 try {
   stateText = fs.readFileSync(path.join(root, 'docs/governance/CURRENT_STATE.md'), 'utf8');
-  tasks = JSON.parse(fs.readFileSync(path.join(root, 'ops/ACTIVE_TASKS.json'), 'utf8'));
+  const loaded = loadTasks(root);
+  tasks = { tasks: loaded.tasks };
+  errors.push(...loaded.errors);
 } catch (err) {
   errors.push(`cannot read governance state: ${err.message}`);
 }
 
 if (!tasks || !Array.isArray(tasks.tasks)) {
-  errors.push('ops/ACTIVE_TASKS.json must contain a tasks array');
+  errors.push('ops/tasks/*.json could not be loaded');
 } else {
   for (const task of tasks.tasks) {
     for (const field of ['id', 'title', 'owner', 'branch', 'base_sha', 'status', 'owns', 'depends_on', 'must_read', 'production_write_allowed']) {

@@ -1,0 +1,33 @@
+{
+  "id": "F2-IMPORT-V3-001",
+  "title": "F2 import V3 — Tizim1 sxemasi + xotira/doira o‘rganish/tartib/nazorat, ikki oynali, qo‘shimcha/zamena universal",
+  "owner": "claude",
+  "machine": "noutbuk",
+  "branch": "claude/f2-import-v3",
+  "base_sha": "96fd92e",
+  "status": "superseded",
+  "owns": [
+    "docs/architecture/F2_IMPORT_V3.md",
+    "frontend/src/lib/f2-moslash-v3/",
+    "frontend/src/lib/f2-match-engine/",
+    "frontend/src/lib/f2-import-parse/",
+    "frontend/src/admin/sahifalar/F2ImportNative.tsx",
+    "frontend/src/admin/sahifalar/F2ImportNative.test.ts",
+    "frontend/src/admin/sahifalar/F2ImportNative.ui.test.tsx",
+    "frontend/src/admin/sahifalar/F2TwoPaneWorkbench.tsx",
+    "frontend/src/admin/sahifalar/F2TwoPaneWorkbench.test.ts",
+    "frontend/src/lib/smeta-anatomiya/f2.ts",
+    "frontend/src/lib/smeta-anatomiya/f2.test.ts"
+  ],
+  "depends_on": [
+    "SMETA-ANAT-001"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/architecture/F2_IMPORT_V3.md",
+    "docs/architecture/SMETA_ANATOMIYA_V1.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "2026-09-29 Product Ownerning yangi topshirig‘i bilan Codex mustaqil F2 importer yakunlash vazifasini oldi; davomiylik F2-IMPORT-ROBUSTNESS-001 da, eski branch va commitlar saqlangan."
+}
