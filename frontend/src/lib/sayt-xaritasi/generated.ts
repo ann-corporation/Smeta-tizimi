@@ -92,6 +92,7 @@ export const GENERATED_SITE_MAP = {
     "/taklif",
     "/taklif/:token",
     "/ulash/:kod",
+    "/kompaniya-taklif/:kod",
     "/tg",
     "/tender",
     "/tender/:lotId",
