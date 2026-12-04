@@ -36,9 +36,15 @@ export type BAudit ={ id: number; vaqt: string; kompaniya_id: number; kompaniya:
 export type BXarajatQator = { id: number; oy: string; manba: string; nom: string; summa: number | null; valyuta: 'USD' | 'UZS'; izoh: string | null; yaratildi: string; yangilandi: string | null };
 export type BXarajat = { qatorlar: BXarajatQator[]; jami?: Partial<Record<'USD' | 'UZS', { summa: number | null; nomalum_soni: number }>> };
 
+/** Platforma #907: kompaniya disk sarfi (bayt). Shaxsiy (kompaniyasiz) fayllar kirmaydi. */
+export type BDisk = { jami: { kompaniya_soni: number; bayt: number; ortiqcha_bayt: number }; qatorlar: { kompaniya_id: number; nom: string; bayt: number; limit_bayt: number | null; ortiqcha_bayt: number; foydalanuvchi: number }[] };
+/** Hujjat daromadi: token daftaridagi sof sarf (qaytarishlar ayirilgan) — oy, kompaniya, amal kesimi. */
+export type BHujjatDaromadQator = { oy: string; kompaniya_id: number; kompaniya: string; amal: string | null; soni: number; token: number; qaytarilgan_soni?: number; birlik: number | null };
+export type BHujjatDaromad = { qatorlar: BHujjatDaromadQator[]; token_som: number | null };
+
 type Javob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 
-export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
+export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat' | 'disk' | 'hujjat_daromad', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
   const q = new URLSearchParams({ bolim });
   for (const [k, v] of Object.entries(p)) if (v != null && v !== '') q.set(k, String(v));
   try {
