@@ -5136,6 +5136,32 @@
       ],
       "production_write_allowed": false,
       "note": "Deploy yo'q. CI ga suhbat-worker job qo'shildi (faqat shu job). Suhbat sessiyasi."
+    },
+    {
+      "id": "SUHBAT-M1-SAYT-20261205",
+      "title": "Q4 Suhbat: BFF + sayt Suhbatlar sahifasi",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/suhbat-sayt",
+      "base_sha": "f6a89d54f",
+      "status": "ready_for_review",
+      "depends_on": [
+        "SUHBAT-M1-YADRO-20261205"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/SUHBAT_ADR_2026-12.md"
+      ],
+      "owns": [
+        "frontend/functions/api/suhbat.ts",
+        "frontend/functions/api/suhbat-ws.ts",
+        "frontend/functions/api/suhbat.test.ts",
+        "frontend/src/suhbat/",
+        "frontend/src/i18n/lugat/qism/suhbat.json",
+        "supabase/migrations/20270203000100_t2_suhbat_meta_v1*"
+      ],
+      "production_write_allowed": false,
+      "note": "Reestrga bitta sahifa qo'shildi (sahifa.ts, App.tsx, marshrutTekshir, nav fixture/snapshot, sayt xaritasi, TG matritsa). Migratsiya faqat funksiyalar, DB ga qo'llanmagan. [[services]] SUHBAT binding Platformadan."
     }
   ]
 }
