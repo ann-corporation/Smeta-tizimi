@@ -103,5 +103,6 @@ it('tablar: jurnal, fikr, sozlamalar ochiladi', async () => {
 it('production helper canonical provider ichida, global helper admin yo‘lida takrorlanmaydi', () => {
   const shell = readFileSync('src/admin/AdminShell.tsx', 'utf8');
   expect(shell).toMatch(/<KompaniyaProvider>[\s\S]*<AiHelper\s*\/>[\s\S]*<\/KompaniyaProvider>/);
-  expect(readFileSync('src/App.tsx', 'utf8')).toContain("pathname.startsWith('/admin/') ? null : <AiHelper />");
+  expect(readFileSync('src/App.tsx', 'utf8')).toContain('aiYordamchiKerakmi(pathname) ? <AiHelper /> : null');
+  expect(readFileSync('src/umumiy/ui/ai-yordamchi-yol.ts', 'utf8')).toContain("pathname.startsWith('/admin/')");
 });

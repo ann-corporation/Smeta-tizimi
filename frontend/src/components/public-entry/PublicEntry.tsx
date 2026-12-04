@@ -28,7 +28,7 @@ export const OWNER_PHONE = '+998505012566';
 const PHONE_LABEL = '+998 50 501 25 66';
 /** Product name is a brand, not translatable copy. */
 export const BRAND = 'QURAI', BRAND_WORD = 'QUR', BRAND_NUMBER = 'AI';
-type Props = { children: ReactNode; onChooseAuth: (mode: 'login' | 'signup') => void; screenshots?: readonly ProductScreenshot[]; supportPort?: PublicSupportPort; /** Allaqachon tizimda: «Tizimga kirish» o'rniga ilovaga o'tish tugmasi. */ kirgan?: boolean; onOpenApp?: () => void };
+type Props = { children: ReactNode; onChooseAuth: (mode: 'login' | 'signup') => void; screenshots?: readonly ProductScreenshot[]; supportPort?: PublicSupportPort; /** Allaqachon tizimda: «Tizimga kirish» o'rniga ilovaga o'tish tugmasi. */ kirgan?: boolean; /** Sessiya javobi hali kelmagan: kirish tugmalari o'rniga neytral skelet (noto'g'ri «Tizimga kirish» chaqnamasin). */ sessiyaKutilmoqda?: boolean; onOpenApp?: () => void };
 type Local = (s: EntryCopy) => string;
 
 const copy = {
@@ -76,7 +76,7 @@ function SectionHead({ eyebrow, title, note, id }: { eyebrow: string; title: str
   </Reveal>;
 }
 
-export function PublicEntry({ children, onChooseAuth, screenshots = [], supportPort, kirgan = false, onOpenApp }: Props) {
+export function PublicEntry({ children, onChooseAuth, screenshots = [], supportPort, kirgan = false, sessiyaKutilmoqda = false, onOpenApp }: Props) {
   const { til, t } = useTil();
   const c = copy[til === 'ru' ? 'ru' : til === 'en' ? 'en' : 'uz'];
   const [help, setHelp] = useState(false);
@@ -101,22 +101,45 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
     document.getElementById('entry-account')?.focus({ preventScroll: true });
   };
   const faq = [[c.q1, c.a1], [c.q2, c.a2], [c.q3, c.a3]];
-  const startButton = (extra = '') => <Magnetic><button type="button" className={`entry-primary ${extra}`} onClick={() => choose('signup')}>{text(kirgan ? c.openApp : c.start)}<ArrowRight size={18} aria-hidden="true" /></button></Magnetic>;
+  const [accVisible, setAccVisible] = useState(false);
+  useEffect(() => {
+    const on = () => {
+      const acc = document.getElementById('entry-account')?.getBoundingClientRect();
+      setAccVisible(!!acc && acc.height > 0 && window.innerHeight > acc.top && acc.bottom > 0);
+    };
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    window.addEventListener('resize', on, { passive: true });
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
+  }, []);
+  const kutilmoqda = sessiyaKutilmoqda && !kirgan;
+  const ctaSkelet = (extra: string) => <span className={`entry-cta-skel ${extra}`} role="status" aria-busy="true" aria-label={t('Yuklanmoqda...')} data-testid="entry-cta-skel" />;
+  const startButton = (extra = '') => {
+    if (kutilmoqda) return ctaSkelet(extra);
+    return <Magnetic><button type="button" className={`entry-primary ${extra}`} onClick={() => choose('signup')}>{text(kirgan ? c.openApp : c.start)}<ArrowRight size={18} aria-hidden="true" /></button></Magnetic>;
+  };
 
-  return <MotionConfig reducedMotion="user"><div className="public-entry">
+  return <MotionConfig reducedMotion="user"><div className="public-entry" data-acc-visible={accVisible ? 'true' : undefined}>
     <a className="entry-skip" href="#entry-account">{text(c.skip)}</a>
-    <EntryHeader c={c} text={text} local={local} onLogin={() => choose('login')} kirgan={kirgan} start={startButton('entry-primary--sm')} />
+    <EntryHeader c={c} text={text} local={local} onLogin={() => choose('login')} kirgan={kirgan || kutilmoqda} start={startButton('entry-primary--sm')} />
     <main>
       <Hero local={local}>
         <p className="entry-eyebrow"><i className="entry-rhomb" aria-hidden="true" />{local(scopeCopy.eyebrow)}</p>
         <h1>{local(scopeCopy.title)}<br /><span>{local(ic.accent)}</span></h1>
         <p className="entry-description">{local(ic.lead)}</p>
-        <div className="entry-actions">{startButton()}<a className="entry-secondary" href="#entry-chain">{text(c.tour)}<ChevronDown size={17} aria-hidden="true" /></a><a className="entry-secondary" href="#entry-download">{t('Yuklab olish')}</a></div>
+        <div className="entry-actions">
+          {startButton()}
+          {!kirgan && !kutilmoqda && <button type="button" className="entry-small-button entry-hero-login" onClick={() => choose('login')}>{text(c.login)}</button>}
+          <a className="entry-secondary" href="#entry-chain">{text(c.tour)}<ChevronDown size={17} aria-hidden="true" /></a>
+          <a className="entry-secondary" href="#entry-download">{t('Yuklab olish')}</a>
+        </div>
         <div className="entry-hero-facts">
           <span className="entry-free"><i className="entry-rhomb" aria-hidden="true" />{local(ic.free)}</span>
           <a className="entry-hero-contact" href={`tel:${OWNER_PHONE}`}><Phone size={15} aria-hidden="true" />{PHONE_LABEL}<span>{text(c.contact)}</span></a>
         </div>
       </Hero>
+
+      <section className="entry-section entry-join"><div><p className="entry-eyebrow"><i className="entry-rhomb" aria-hidden="true" />{BRAND}</p><h2>{local(scopeCopy.account)}</h2><p className="entry-section-description">{local(scopeCopy.accountNote)}</p><p className="entry-free"><i className="entry-rhomb" aria-hidden="true" />{local(ic.free)}</p><a className="entry-hero-contact" href={`tel:${OWNER_PHONE}`}><Phone size={16} aria-hidden="true" />{PHONE_LABEL}</a></div><section id="entry-account" tabIndex={-1} aria-label={text(c.login)} className="entry-account">{children}</section></section>
 
       <AppDownloads />
 
@@ -188,7 +211,6 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
       </section>
 
       <section className="entry-section entry-faq"><h2>{text(c.faq)}</h2>{faq.map(([q, a]) => <details key={q}><summary>{text(q)}<ChevronDown size={18} aria-hidden="true" /></summary><p>{text(a)}</p></details>)}</section>
-      <section className="entry-section entry-join"><div><p className="entry-eyebrow"><i className="entry-rhomb" aria-hidden="true" />{BRAND}</p><h2>{local(scopeCopy.account)}</h2><p className="entry-section-description">{local(scopeCopy.accountNote)}</p><p className="entry-free"><i className="entry-rhomb" aria-hidden="true" />{local(ic.free)}</p><a className="entry-hero-contact" href={`tel:${OWNER_PHONE}`}><Phone size={16} aria-hidden="true" />{PHONE_LABEL}</a></div><section id="entry-account" tabIndex={-1} aria-label={text(c.login)} className="entry-account">{children}</section></section>
       <section id="entry-contact" className="entry-contact"><div><p className="entry-eyebrow">{text(c.contact)}</p><h2>{text(c.contactTitle)}</h2><p>{text(c.contactText)}</p></div><a href={`tel:${OWNER_PHONE}`} className="entry-phone"><span>{text(c.call)}</span><strong>{PHONE_LABEL}</strong><ArrowUpRight size={22} aria-hidden="true" /></a></section>
     </main>
     <footer className="entry-footer"><span>{text(c.footer)}</span><a href="#entry-account" onClick={() => choose('signup')}>{text(c.signup)}<ArrowUpRight size={14} aria-hidden="true" /></a></footer>
@@ -204,7 +226,7 @@ function EntryHeader({ c, text, local, onLogin, start, kirgan = false }: { c: ty
   return <header className="entry-header">
     <a className="entry-brand" href="#entry-top"><svg className="entry-brand-mark" viewBox="-66.89 -65.5 137.01 137.01" aria-hidden="true" fill="none" strokeWidth={9}><path d="M-26 -34V12A15 15 0 0 0 4 12V-34" stroke="currentColor" /><path d="M4 -34H18A14 14 0 0 1 18 -6H4" stroke="currentColor" /><path d="M13 -6L41.94 37.11" stroke="currentColor" /><circle r="56" className="entry-brand-ring" /><path d="M41.94 37.11L60 64" className="entry-brand-ring" /></svg><span className="entry-brand-word">{BRAND_WORD}<span className="entry-brand-number">{BRAND_NUMBER}</span></span><span className="entry-yuza" data-yuza={yuzaAniqla()}>{"· " + yuzaAniqla()}</span></a>
     <nav aria-label={text(c.capabilities)}><a href="#entry-chain">{text(c.workflow)}</a><a href="#entry-roles">{local(scopeCopy.audiences)}</a><a href="#entry-features">{text(c.capabilities)}</a><a href="#entry-pricing">{local(ic.priceEyebrow)}</a><a href="#entry-contact">{text(c.contact)}</a></nav>
-    <div className="entry-header-actions"><TilTanlagich ixcham /><button type="button" className="entry-small-button" onClick={onLogin}>{text(kirgan ? c.openApp : c.login)}</button><span className="entry-header-start">{start}</span></div>
+    <div className={`entry-header-actions ${kirgan ? 'is-kirgan' : ''}`}><TilTanlagich ixcham />{!kirgan && <button type="button" className="entry-small-button" onClick={onLogin}>{text(c.login)}</button>}<span className="entry-header-start">{start}</span></div>
     <motion.i className="entry-progress" style={{ scaleX: bar }} aria-hidden="true" />
   </header>;
 }
@@ -238,7 +260,7 @@ function MobileCta({ label, onStart }: { label: string; onStart: () => void }) {
   useEffect(() => {
     const on = () => {
       const acc = document.getElementById('entry-account')?.getBoundingClientRect();
-      const accVisible = !!acc && acc.top < window.innerHeight && acc.bottom > 0;
+      const accVisible = !!acc && window.innerHeight > acc.top && acc.bottom > 0;
       setShow(window.scrollY > window.innerHeight * 0.9 && !accVisible);
     };
     on();

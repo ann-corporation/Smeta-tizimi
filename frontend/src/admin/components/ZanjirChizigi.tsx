@@ -19,8 +19,9 @@ export type ZanjirBelgi = ZanjirQadamId;
 
 /* Telefon (<768px): 8 qadam birinchi ekranni to'ldirmasin — BITTA qatorli yon-aylantiriladigan lenta (snap).
  * Desktop: qadamlar o'raladi; izoh 2 qatorgacha (to'liq matn aria-label/title da). */
-const ZANJIR_OL = 'm-0 flex min-w-0 list-none flex-wrap gap-1.5 p-0 max-md:flex-nowrap max-md:snap-x max-md:snap-mandatory max-md:overflow-x-auto max-md:pb-1';
-const ZANJIR_LI = 'min-w-0 flex-1 basis-[7.5rem] max-md:shrink-0 max-md:basis-[9.5rem] max-md:snap-start';
+/* Egasi 2026-12-03 (UX audit №6): zanjir har doim BITTA qator — desktopda 2 qatorga o'ralib sarlavha uyumini oshirardi; sig'masa gorizontal suriladi. */
+const ZANJIR_OL = 'm-0 flex min-w-0 list-none flex-nowrap gap-1.5 overflow-x-auto p-0.5 pb-1 snap-x max-md:snap-mandatory';
+const ZANJIR_LI = 'min-w-0 flex-1 shrink-0 basis-[7.5rem] snap-start max-md:basis-[9.5rem]';
 
 const IKONKA: Record<QadamHolat, ComponentType<{ className?: string; 'aria-hidden'?: boolean }>> = { done: Check, current: ArrowRight, blocked: AlertTriangle, not_started: CircleDashed, unknown: HelpCircle };
 const HOLAT_NOMI: Record<QadamHolat, () => string> = {
@@ -98,7 +99,7 @@ function Chizig({ obyektId: id, joriy, aosr, qoshimcha }: { obyektId: number; jo
                   <span className="min-w-0 truncate font-semibold">{q.nom}</span>
                   <span className="ml-auto shrink-0" role="img" aria-label={HOLAT_NOMI[q.holat]()}><Ikonka aria-hidden className="h-3.5 w-3.5" /></span>
                 </span>
-                <span className="min-w-0 text-xs leading-tight opacity-80 line-clamp-2" data-testid={`zanjir-izoh-${q.id}`}>{q.izoh}</span>
+                <span className="min-w-0 text-xs leading-tight opacity-80 line-clamp-1" data-testid={`zanjir-izoh-${q.id}`}>{q.izoh}</span>
               </Link>
             </li>
           );
