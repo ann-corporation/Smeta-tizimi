@@ -11,7 +11,6 @@ const sql = (f) => readFile(new URL(f, import.meta.url), 'utf8');
 const BUX = [
   '20261126500000_t2_buxgalteriya_asos_v1', '20261126500100_t2_buxgalteriya_rpc_v1', '20261216200000_t2_buxgalteriya_yadro_v2',
   '20261216210000_t2_buxgalteriya_p2', '20261216220000_t2_buxgalteriya_p3', '20261216230000_t2_buxgalteriya_p4',
-  '20270204001000_t2_bux_pul_yadro_v1',
 ];
 const S1 = '20270204001200_t2_bux_analitika_mat_sverka_v1';
 const S4 = '20270204002000_t2_bux_obyekt_pnl_v1';

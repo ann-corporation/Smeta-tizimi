@@ -4,7 +4,6 @@ on:
     paths:
       - '.github/workflows/bux-obyekt-pnl-sql.yml'
       - 'supabase/migrations/*t2_buxgalteriya_*'
-      - 'supabase/migrations/20270204001000_*'
       - 'supabase/migrations/20270204001200_*'
       - 'supabase/migrations/20270204002000_*'
       - 'supabase/tests/bux-obyekt-pnl-pglite.mjs'

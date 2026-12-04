@@ -4,7 +4,6 @@ on:
     paths:
       - '.github/workflows/bux-mat-sverka-sql.yml'
       - 'supabase/migrations/*t2_buxgalteriya_*'
-      - 'supabase/migrations/20270204001000_*'
       - 'supabase/migrations/20270204001200_*'
       - 'supabase/tests/bux-mat-sverka-pglite.mjs'
       - 'supabase/tests/fixtures/bux-mat-kalit.json'
