@@ -1,0 +1,20 @@
+{
+  "AI tekshiruvi": { "ru": "Проверка ИИ", "en": "AI check" },
+  "Qabul tayyorligi: AI tekshiruvi": { "ru": "Готовность к приёмке: проверка ИИ", "en": "Acceptance readiness: AI check" },
+  "AI qabul tayyorligini o‘qib, nima yetishmasligini va kim nima qilishini aytadi. Yozuv qilmaydi.": {
+    "ru": "ИИ читает готовность к приёмке, говорит, чего не хватает и кто что должен сделать. Ничего не записывает.",
+    "en": "AI reads the acceptance readiness, says what is missing and who must do what. It writes nothing."
+  },
+  "Obyekt yakuniy qabulga tayyormi? Nima yetishmaydi?": {
+    "ru": "Готов ли объект к итоговой приёмке? Чего не хватает?",
+    "en": "Is the object ready for final acceptance? What is missing?"
+  },
+  "Qabul dalolatnomasidan oldin pudratchi nima qilishi kerak?": {
+    "ru": "Что должен сделать подрядчик до акта приёмки?",
+    "en": "What must the contractor do before the acceptance act?"
+  },
+  "Texnik nazorat va laboratoriyadan nima kutilmoqda?": {
+    "ru": "Что ожидается от технадзора и лаборатории?",
+    "en": "What is expected from technical supervision and the laboratory?"
+  }
+}

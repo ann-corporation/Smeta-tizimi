@@ -5163,6 +5163,30 @@
       ],
       "production_write_allowed": false,
       "note": "Ekspluatatsiyaga qabul PR1. Faqat mavjud oqish funksiyalari."
+    },
+    {
+      "id": "Q4-QABUL-AI-20261205",
+      "title": "Q4 qabul: qabul tayyorligiga AI tekshiruvi",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/q4-qabul-ai",
+      "base_sha": "36ce8cb16",
+      "status": "ready_for_review",
+      "depends_on": [
+        "Q4-QABUL-TAYYORLIK-20261205"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "frontend/src/admin/zakazchik/qabul-tayyorlik-ai.ts",
+        "frontend/src/admin/zakazchik/QabulTayyorlikAi.tsx",
+        "frontend/src/admin/zakazchik/qabul-tayyorlik-ai.test.tsx",
+        "frontend/src/i18n/lugat/qism/qabul-tayyorlik-ai.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Egasi 2026-12-05: AI eng kuchli tomon. Oraliq: sahifa turi f2; P15 qabul turi Platformada."
     }
   ]
 }
