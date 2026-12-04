@@ -1,6 +1,6 @@
 {
  "src/App.tsx": 2,
- "src/admin/AdminShell.tsx": 11,
+ "src/admin/AdminShell.tsx": 10,
  "src/admin/buxgalteriya/IshHaqi.tsx": 0,
  "src/admin/document-center/DocumentCenterDemo.tsx": 1,
  "src/admin/pages/HujjatNazoratPage.tsx": 2,
@@ -78,7 +78,7 @@
  "src/umumiy/hujjat/HujjatTomonlari.tsx": 1,
  "src/umumiy/kontekst/KompaniyaKerak.tsx": 10,
  "src/umumiy/kontekst/PTOWorkspaceContext.tsx": 13,
- "src/umumiy/kontekst/RuxsatGuard.tsx": 5,
+ "src/umumiy/kontekst/RuxsatGuard.tsx": 2,
  "src/umumiy/ui/CommandPalette.tsx": 1,
  "src/umumiy/ui/F2NavbatChip.tsx": 2,
  "src/umumiy/ui/QatorTahrirModal.tsx": 4,

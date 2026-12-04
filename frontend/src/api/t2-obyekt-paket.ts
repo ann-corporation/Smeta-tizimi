@@ -5,6 +5,7 @@
  */
 import { OQISH_CHEGARA_MS, vaqtliFetch } from './supabase';
 import type { PaketXom } from '../ombor/paket';
+import { OGIR_USTUVOR, ogirRpc } from '../lib/og-ir-rpc-navbat';
 
 export type PaketJavob =
   | { ok: true; paket: PaketXom }
@@ -23,7 +24,12 @@ export async function obyektPaketOl(obyektId: number): Promise<PaketJavob> {
 }
 
 /** D2: 304 — faqat oldingi tasdiqlangan paket/muhr jufti bor caller uchun. */
-export async function obyektPaketTekshir(obyektId: number, etag?: string): Promise<PaketTekshirJavob> {
+export function obyektPaketTekshir(obyektId: number, etag?: string): Promise<PaketTekshirJavob> {
+  // Og'ir (t2_obyekt_paket_etag_v1 / paket): navbat + dedupe; keshsiz — ETag/304 mantig'i o'z keshi.
+  return ogirRpc('obyekt-paket:' + obyektId + ':' + (etag ?? ''), () => obyektPaketTekshirYakka(obyektId, etag), { ustuvor: OGIR_USTUVOR.paket, ttlMs: 0 });
+}
+
+async function obyektPaketTekshirYakka(obyektId: number, etag?: string): Promise<PaketTekshirJavob> {
   try {
     const r = await vaqtliFetch('/api/obyekt-paket?obyekt_id=' + encodeURIComponent(String(obyektId)),
       { credentials: 'same-origin', cache: 'no-store', ...(etag ? { headers: { 'If-None-Match': etag } } : {}) } as RequestInit, OQISH_CHEGARA_MS);

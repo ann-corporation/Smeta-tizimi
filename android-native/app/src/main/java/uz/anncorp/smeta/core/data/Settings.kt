@@ -202,6 +202,18 @@ class SettingsRepository(private val api: BffApi, private val device: () -> Devi
 fun <T> visibleNotifications(items: List<T>, muted: Set<NotifGroup>, groupOf: (T) -> NotifGroup): List<T> =
     if (muted.isEmpty()) items else items.filter { groupOf(it) !in muted }
 
+/** Notification centre filters (applied on the device: the server only knows unread-only and the id cursor). [group]/[obyektId] null = any. */
+data class NotifFilter(val unreadOnly: Boolean = false, val group: NotifGroup? = null, val obyektId: Long? = null)
+
+fun filterNotifications(items: List<NotificationItem>, muted: Set<NotifGroup>, f: NotifFilter): List<NotificationItem> =
+    visibleNotifications(items, muted) { notifKind(it.mavzu).group() }.filter { n ->
+        (!f.unreadOnly || !n.oqildi) && (f.group == null || notifKind(n.mavzu).group() == f.group) && (f.obyektId == null || n.obyektId == f.obyektId)
+    }
+
+/** Groups and objects that actually occur in [items], so the centre offers only filters that can match something. */
+fun notifGroupsPresent(items: List<NotificationItem>): List<NotifGroup> = items.map { notifKind(it.mavzu).group() }.distinct().sortedBy { it.ordinal }
+fun notifObjectsPresent(items: List<NotificationItem>): List<Long> = items.mapNotNull { it.obyektId }.distinct()
+
 /** Square crop of an image for the avatar. Pure math, unit tested; the UI draws with these numbers. */
 object AvatarCrop {
     const val MAX_ZOOM = 4f
