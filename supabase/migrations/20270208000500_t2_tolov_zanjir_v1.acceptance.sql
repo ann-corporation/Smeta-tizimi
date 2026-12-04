@@ -8,22 +8,20 @@ begin
   for r in select table_name, column_name, is_nullable, column_default
              from information_schema.columns
             where table_schema = 'public'
-              and ((table_name = 't2_shartnoma' and column_name in ('retention_foiz', 'kafolat_oy', 'avans_zachet_foiz'))
+              and ((table_name = 't2_shartnoma' and column_name in ('retention_foiz', 'retention_baza', 'kafolat_oy', 'avans_zachet_foiz', 'yakuniy_qabul_sana'))
+                or (table_name = 't2_obyekt' and column_name = 'yakuniy_qabul_sana')
                 or (table_name = 't2_tolov' and column_name in ('akt_id', 'sub_akt_id'))) loop
     if r.is_nullable <> 'YES' or r.column_default is not null then
       raise exception 'ACCEPT: %.% nullable/defaultsiz emas', r.table_name, r.column_name;
     end if;
   end loop;
   if (select count(*) from information_schema.columns where table_schema = 'public'
-        and ((table_name = 't2_shartnoma' and column_name in ('retention_foiz', 'kafolat_oy', 'avans_zachet_foiz'))
-          or (table_name = 't2_tolov' and column_name in ('akt_id', 'sub_akt_id')))) <> 5 then
-    raise exception 'ACCEPT: 5 ta nullable ustun kutilgan';
+        and ((table_name = 't2_shartnoma' and column_name in ('retention_foiz', 'retention_baza', 'kafolat_oy', 'avans_zachet_foiz', 'yakuniy_qabul_sana'))
+                or (table_name = 't2_obyekt' and column_name = 'yakuniy_qabul_sana')
+          or (table_name = 't2_tolov' and column_name in ('akt_id', 'sub_akt_id')))) <> 8 then
+    raise exception 'ACCEPT: 8 ta nullable ustun kutilgan';
   end if;
-  -- retention_baza: egasi qarori — sukut 'f3_qqs' (to'lanadigan F-3, QQS bilan)
-  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 't2_shartnoma'
-                   and column_name = 'retention_baza' and is_nullable = 'NO' and column_default like '''f3_qqs''%') then
-    raise exception 'ACCEPT: retention_baza default f3_qqs emas';
-  end if;
+  -- retention_baza NULL = yo'nalish standarti (buyurtmachi f3_qqs, sub f2_ustamali) — RPC da hal qilinadi
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 't2_shartnoma' and column_name = 'retention_muddat') then
     raise exception 'ACCEPT: retention_muddat (oy) bo''lmasligi kerak - kafolat_oy + yakuniy qabul sanasi';
   end if;
@@ -61,7 +59,8 @@ begin
   if exists (select 1 from public.t2_tolov where akt_id is not null or sub_akt_id is not null) then
     raise exception 'ACCEPT: migratsiya t2_tolov ni to''ldirmasligi kerak edi';
   end if;
-  if exists (select 1 from public.t2_shartnoma where retention_foiz is not null or avans_zachet_foiz is not null) then
+  if exists (select 1 from public.t2_shartnoma where retention_foiz is not null or retention_baza is not null or avans_zachet_foiz is not null or yakuniy_qabul_sana is not null)
+     or exists (select 1 from public.t2_obyekt where yakuniy_qabul_sana is not null) then
     raise exception 'ACCEPT: migratsiya foizlarni to''ldirmasligi kerak edi (NULL = noma''lum)';
   end if;
 end $$;

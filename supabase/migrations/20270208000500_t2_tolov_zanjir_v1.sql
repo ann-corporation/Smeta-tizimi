@@ -2,16 +2,20 @@
 -- QO'LLANMAYDI — egasi tasdiqlaydi (DB 498/500 MB).
 --
 -- Egasi qarorlari (2026-12-05, boss sessiyasi) qo'llandi:
---   R1. Retention HAR AKT bo'yicha; qaytarish SANASI = yakuniy qabul dalolatnomasi sanasi + kafolat muddati (t2_shartnoma.kafolat_oy).
---       Yakuniy qabul sanasi uchun tizimda maydon YO'Q -> NULL (noma'lum), ochiq masala. kafolat_oy noma'lum -> NULL.
---   R2. Retention bazasi shartnoma parametri: retention_baza in ('f3_qqs','f2_ustamali'), default 'f3_qqs' (to'lanadigan F-3, QQS bilan)
+--   R1. Retention HAR AKT bo'yicha; qaytarish SANASI = yakuniy qabul sanasi + kafolat muddati (t2_shartnoma.kafolat_oy).
+--       Yakuniy qabul sanasi: t2_shartnoma.yakuniy_qabul_sana, bo'lmasa akt obyektining t2_obyekt.yakuniy_qabul_sana
+--       (yakuniy qabul dalolatnomasidan; Nazorat #904 ulaydi, hozir hech kim to'ldirmaydi). NULL -> sana_sabab YAKUNIY_QABUL_SANA_YOQ.
+--   R2. Retention bazasi shartnoma parametri: retention_baza in ('f3_qqs','f2_ustamali'). NULL = yo'nalish standarti:
+--       buyurtmachi shartnomasi -> 'f3_qqs' (to'lanadigan F-3, QQS bilan), sub shartnomasi -> 'f2_ustamali' (sub akt jami_qqs_siz).
+--       Sub uchun 'f3_qqs' tanlansa -> NULL (sub F3/ESF yo'q, #858).
 --       + retention_foiz. Oy bilan muddat (retention_muddat) olib tashlandi.
 --   R3. Avans zachoti ANIQ, har akt: akt summasi x t2_shartnoma.avans_zachet_foiz (NULL = noma'lum), avans qoldig'i bilan cheklanadi.
 --       Hisobiy (jamidan) variant yo'q.
 --   R4. NULL = noma'lum hamma joyda.
 --
 -- Nima qo'shiladi:
---   1. t2_shartnoma: retention_foiz, retention_baza, kafolat_oy (Q2-c bilan umumiy nom), avans_zachet_foiz.
+--   1. t2_shartnoma: retention_foiz, retention_baza, kafolat_oy (Q2-c bilan umumiy nom), avans_zachet_foiz, yakuniy_qabul_sana;
+--      t2_obyekt: yakuniy_qabul_sana.
 --   2. t2_tolov.akt_id -> t2_akt, t2_tolov.sub_akt_id -> t2_sub_akt (nullable FK; ikkalasi birga emas; tenant trigger).
 --   3. t2_tolov_zanjir_v1    — buyurtmachi -> GC (F2 akt -> F3 -> to'lov) va GC -> sub (sub akt -> to'lov); har aktda retention + zachet.
 --   4. t2_retention_holat_v1 — shartnoma va akt bo'yicha retention.
@@ -29,21 +33,23 @@
 -- Pul qoidasi: to'lov va F3 sotuv QQS BILAN (kalitda `_qqs_bilan`); F2 akt ustamasiz/ustamali va sub akt QQS SIZ.
 --   Darajalar aralashtirilmaydi: avans (QQS bilan) faqat F3 akt summasi (QQS bilan) bilan zachet qilinadi.
 --   Akt F3 summasi: aktning yagona faol sotuv F3 si FAQAT shu aktni qamrasa — sotuv_summa; aks holda NULL (ulush formulasi yozilmadi).
--- Hajm: 6 ustun (NULL / fast default, metadata-only), 2 qisman indeks (bo'sh), 0 jadval. versiya: t2_qator o'qilmaydi.
+-- Hajm: 8 ustun (NULL / fast default, metadata-only), 2 qisman indeks (bo'sh), 0 jadval. versiya: t2_qator o'qilmaydi.
 begin;
 
 -- 1. Shartnoma parametrlari (t2_shartnoma)
 alter table public.t2_shartnoma add column if not exists retention_foiz numeric;
-alter table public.t2_shartnoma add column if not exists retention_baza text not null default 'f3_qqs';
+alter table public.t2_shartnoma add column if not exists retention_baza text;
 alter table public.t2_shartnoma add column if not exists kafolat_oy integer;
 alter table public.t2_shartnoma add column if not exists avans_zachet_foiz numeric;
+alter table public.t2_shartnoma add column if not exists yakuniy_qabul_sana date;
+alter table public.t2_obyekt add column if not exists yakuniy_qabul_sana date;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 't2_shartnoma_retention_foiz_chk' and conrelid = 'public.t2_shartnoma'::regclass) then
     alter table public.t2_shartnoma add constraint t2_shartnoma_retention_foiz_chk
       check (retention_foiz is null or (retention_foiz >= 0 and retention_foiz <= 100));
   end if;
   if not exists (select 1 from pg_constraint where conname = 't2_shartnoma_retention_baza_chk' and conrelid = 'public.t2_shartnoma'::regclass) then
-    alter table public.t2_shartnoma add constraint t2_shartnoma_retention_baza_chk check (retention_baza in ('f3_qqs', 'f2_ustamali'));
+    alter table public.t2_shartnoma add constraint t2_shartnoma_retention_baza_chk check (retention_baza is null or retention_baza in ('f3_qqs', 'f2_ustamali'));
   end if;
   if not exists (select 1 from pg_constraint where conname = 't2_shartnoma_kafolat_oy_chk' and conrelid = 'public.t2_shartnoma'::regclass) then
     alter table public.t2_shartnoma add constraint t2_shartnoma_kafolat_oy_chk check (kafolat_oy is null or (kafolat_oy >= 0 and kafolat_oy <= 240));
@@ -54,7 +60,9 @@ do $$ begin
   end if;
 end $$;
 comment on column public.t2_shartnoma.retention_foiz is 'Ushlab qolish (retention) foizi 0..100, har aktdan. NULL = noma''lum, 0 = ushlanmaydi.';
-comment on column public.t2_shartnoma.retention_baza is 'Retention bazasi: f3_qqs (to''lanadigan F-3, QQS bilan; sukut) yoki f2_ustamali (F2 ustamali, QQS siz).';
+comment on column public.t2_shartnoma.retention_baza is 'Retention bazasi: f3_qqs (to''lanadigan F-3, QQS bilan) yoki f2_ustamali (F2 ustamali / sub akt, QQS siz). NULL = standart: buyurtmachi shartnomasi f3_qqs, sub shartnomasi f2_ustamali.';
+comment on column public.t2_shartnoma.yakuniy_qabul_sana is 'Yakuniy qabul dalolatnomasi sanasi (shartnoma bo''yicha). NULL = noma''lum; bo''lmasa obyekt sanasi olinadi. Retention qaytarish = shu sana + kafolat_oy.';
+comment on column public.t2_obyekt.yakuniy_qabul_sana is 'Obyektning yakuniy qabul dalolatnomasi sanasi. NULL = noma''lum.';
 comment on column public.t2_shartnoma.kafolat_oy is 'Kafolat muddati, oy. Retention qaytarish sanasi = yakuniy qabul sanasi + kafolat_oy. NULL = noma''lum.';
 comment on column public.t2_shartnoma.avans_zachet_foiz is 'Har akt summasidan avans zachoti foizi 0..100 (avans qoldig''i bilan cheklanadi). NULL = noma''lum.';
 
@@ -207,7 +215,7 @@ declare
   v_av_soni bigint; v_av numeric; v_qoldiq numeric; v_yakuniy date; v_qaytarish date; v_sana_sabab text;
   v_baza numeric; v_baza_sabab text; v_daraja text; v_ret numeric; v_ret_holat text;
   v_zb numeric; v_z numeric; v_z_sabab text; v_debitor boolean; v_sh bigint;
-  v_ret_jami numeric; v_ret_nomalum int; v_z_jami numeric; v_z_nomalum int;
+  v_ret_jami numeric; v_ret_nomalum int; v_z_jami numeric; v_z_nomalum int; v_rb text; v_q_max date; v_q_nomalum int;
 begin
   for q in select x from jsonb_array_elements(coalesce(p_svod, '[]'::jsonb)) x loop
     v_sh := (q->>'shartnoma_id')::bigint;
@@ -217,11 +225,8 @@ begin
     select count(*), sum(t.summa) into v_av_soni, v_av
       from public.t2_tolov t where t.shartnoma_id = v_sh and t.kompaniya_id = p_kompaniya_id and t.holat <> 'bekor' and t.tur = 'avans';
     v_qoldiq := v_av;
-    -- Yakuniy qabul dalolatnomasi sanasi: tizimda maydon yo'q -> NULL (noma'lum). Ochiq masala (egasi).
-    v_yakuniy := null;
-    v_qaytarish := case when v_yakuniy is not null and s.kafolat_oy is not null then (v_yakuniy + make_interval(months => s.kafolat_oy))::date end;
-    v_sana_sabab := case when v_yakuniy is null then 'YAKUNIY_QABUL_SANA_YOQ' when s.kafolat_oy is null then 'KAFOLAT_OY_NOMALUM' end;
-    v_akt := '[]'::jsonb; v_ret_jami := 0; v_ret_nomalum := 0; v_z_jami := 0; v_z_nomalum := 0;
+    v_rb := coalesce(s.retention_baza, case when v_debitor then 'f3_qqs' else 'f2_ustamali' end);
+    v_akt := '[]'::jsonb; v_ret_jami := 0; v_ret_nomalum := 0; v_z_jami := 0; v_z_nomalum := 0; v_q_max := null; v_q_nomalum := 0;
 
     for e in
       select x from jsonb_array_elements(case when v_debitor
@@ -230,11 +235,16 @@ begin
                                where (z->>'shartnoma_id')::bigint = v_sh and z->>'holat' = 'qabul'), '[]'::jsonb) end) x
        order by (x->>'oy')::date, coalesce((x->>'akt_id')::bigint, (x->>'id')::bigint)
     loop
+      -- Qaytarish sanasi (R1): shartnoma yakuniy qabul sanasi, bo'lmasa akt obyektiniki, + kafolat_oy
+      v_yakuniy := coalesce(s.yakuniy_qabul_sana, (select o.yakuniy_qabul_sana from public.t2_obyekt o where o.id = (e->>'obyekt_id')::bigint));
+      v_qaytarish := case when v_yakuniy is not null and s.kafolat_oy is not null then (v_yakuniy + make_interval(months => s.kafolat_oy))::date end;
+      v_sana_sabab := case when v_yakuniy is null then 'YAKUNIY_QABUL_SANA_YOQ' when s.kafolat_oy is null then 'KAFOLAT_OY_NOMALUM' end;
+      if v_qaytarish is null then v_q_nomalum := v_q_nomalum + 1; else v_q_max := greatest(v_q_max, v_qaytarish); end if;
       -- Retention bazasi (R2)
       v_baza := null; v_baza_sabab := null;
       if v_debitor then
-        v_daraja := s.retention_baza;
-        if s.retention_baza = 'f3_qqs' then
+        v_daraja := v_rb;
+        if v_rb = 'f3_qqs' then
           v_baza := (e->>'f3_qqs')::numeric; v_baza_sabab := e->>'f3_sabab';
         else
           select (u->>'ustamali')::numeric into v_baza
@@ -243,8 +253,8 @@ begin
         end if;
         v_zb := (e->>'f3_qqs')::numeric;
       else
-        v_daraja := case when s.retention_baza = 'f2_ustamali' then 'sub_akt_qqs_siz' else 'f3_qqs' end;
-        if s.retention_baza = 'f2_ustamali' then
+        v_daraja := case when v_rb = 'f2_ustamali' then 'sub_akt_qqs_siz' else 'f3_qqs' end;
+        if v_rb = 'f2_ustamali' then
           v_baza := (e->>'jami_qqs_siz')::numeric; if v_baza is null then v_baza_sabab := 'SUB_AKT_NARXSIZ'; end if;
         else
           v_baza_sabab := 'SUB_F3_YOQ';
@@ -285,19 +295,24 @@ begin
         'oy', e->'oy',
         'retention', jsonb_build_object('baza', v_baza, 'baza_daraja', v_daraja, 'baza_sabab', v_baza_sabab,
                                         'foiz', s.retention_foiz, 'summa', v_ret, 'holat', v_ret_holat,
-                                        'qaytarish_sanasi', v_qaytarish, 'sana_sabab', v_sana_sabab),
+                                        'yakuniy_qabul_sana', v_yakuniy, 'kafolat_oy', s.kafolat_oy,
+                                        'qaytarish_sanasi', v_qaytarish, 'qaytarish_sanasi_matn', coalesce(v_qaytarish::text, 'noma''lum'),
+                                        'sana_sabab', v_sana_sabab),
         'avans_zachet', jsonb_build_object('baza_qqs_bilan', v_zb, 'foiz', s.avans_zachet_foiz, 'summa_qqs_bilan', v_z,
                                            'qoldiq_keyin_qqs_bilan', case when v_av_soni > 0 then v_qoldiq end, 'sabab', v_z_sabab)));
     end loop;
 
     v_out := v_out || jsonb_build_array(jsonb_build_object(
       'shartnoma_id', v_sh, 'raqam', s.raqam, 'yonalish', q->>'yonalish',
-      'parametr', jsonb_build_object('retention_foiz', s.retention_foiz, 'retention_baza', s.retention_baza,
+      'parametr', jsonb_build_object('retention_foiz', s.retention_foiz, 'retention_baza', s.retention_baza, 'retention_baza_amal', v_rb,
                                      'kafolat_oy', s.kafolat_oy, 'avans_zachet_foiz', s.avans_zachet_foiz,
-                                     'yakuniy_qabul_sana', v_yakuniy),
+                                     'yakuniy_qabul_sana', s.yakuniy_qabul_sana),
       'retention_jami', case when v_ret_nomalum = 0 and jsonb_array_length(v_akt) > 0 then v_ret_jami end,
       'retention_nomalum_akt', v_ret_nomalum,
-      'qaytarish_sanasi', v_qaytarish, 'sana_sabab', v_sana_sabab,
+      -- shartnoma darajasi: hamma akt sanasi ma'lum bo'lsa eng kechi, aks holda NULL
+      'qaytarish_sanasi', case when v_q_nomalum = 0 then v_q_max end,
+      'qaytarish_sanasi_matn', coalesce((case when v_q_nomalum = 0 then v_q_max end)::text, 'noma''lum'),
+      'sana_sabab', case when jsonb_array_length(v_akt) = 0 then 'AKT_YOQ' when v_q_nomalum > 0 then 'BAZI_AKT_SANASI_NOMALUM' end,
       'avans_soni', v_av_soni, 'avans_qqs_bilan', v_av,
       'zachet_jami_qqs_bilan', case when v_av_soni > 0 and v_z_nomalum = 0 then v_z_jami end,
       'zachet_nomalum_akt', case when v_av_soni > 0 then v_z_nomalum end,
@@ -324,7 +339,7 @@ begin
     (select coalesce(jsonb_agg(jsonb_build_object('shartnoma_id', h->'shartnoma_id', 'raqam', h->'raqam', 'yonalish', h->'yonalish',
                                                   'parametr', h->'parametr', 'retention_jami', h->'retention_jami',
                                                   'retention_nomalum_akt', h->'retention_nomalum_akt',
-                                                  'qaytarish_sanasi', h->'qaytarish_sanasi', 'sana_sabab', h->'sana_sabab',
+                                                  'qaytarish_sanasi', h->'qaytarish_sanasi', 'qaytarish_sanasi_matn', h->'qaytarish_sanasi_matn', 'sana_sabab', h->'sana_sabab',
                                                   'aktlar', (select coalesce(jsonb_agg(a - 'avans_zachet'), '[]'::jsonb) from jsonb_array_elements(h->'aktlar') a))), '[]'::jsonb)
        from jsonb_array_elements(v_h) h));
 end $$;
@@ -426,7 +441,7 @@ begin
     'shartnomasiz_sub_aktlar', v_shsiz,
     'sub_akt_chegara', 200,
     'platforma_kutilmoqda', jsonb_build_array(
-      jsonb_build_object('kalit', 'yakuniy_qabul_sana', 'pr', null, 'izoh', 'yakuniy qabul dalolatnomasi sanasi maydoni yo''q - retention qaytarish sanasi NULL'),
+      jsonb_build_object('kalit', 'yakuniy_qabul_sana', 'pr', 904, 'izoh', 'ustun bor (shartnoma/obyekt); yakuniy qabul dalolatnomasidan to''ldirish - Nazorat #904'),
       jsonb_build_object('kalit', 'sub_esf', 'pr', 858, 'izoh', 'sub -> GC ESF holati (#858 bilan)'),
       jsonb_build_object('kalit', 'sub_ishchi_tolov', 'pr', 862, 'izoh', 'sub -> ishchi to''lovi (#862)')),
     'qoida', jsonb_build_object(

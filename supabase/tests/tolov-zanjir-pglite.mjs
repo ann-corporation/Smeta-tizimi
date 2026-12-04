@@ -105,7 +105,7 @@ try {
   await xato(`update public.t2_shartnoma set avans_zachet_foiz = 101 where id = 10`, /avans_zachet_foiz_chk/);
   await xato(`update public.t2_shartnoma set kafolat_oy = 300 where id = 10`, /kafolat_oy_chk/);
   const param = await q1('select retention_baza b, retention_foiz f, kafolat_oy k, avans_zachet_foiz z from public.t2_shartnoma where id = 10');
-  assert.deepEqual(param, { b: 'f3_qqs', f: null, k: null, z: null });
+  assert.deepEqual(param, { b: null, f: null, k: null, z: null }); // NULL = noma'lum / yo'nalish standarti
 
   await db.exec(`
     insert into public.t2_tolov (id,kompaniya_id,shartnoma_id,sana,summa,tur,akt_id,sub_akt_id) values
@@ -149,6 +149,8 @@ try {
   assert.deepEqual(a10.aktlar.map(x => num(x.retention.summa)), [56, 28]);
   assert.deepEqual(a10.aktlar.map(x => x.retention.baza_daraja), ['f3_qqs', 'f3_qqs']);
   assert.equal(a10.aktlar[0].retention.qaytarish_sanasi, null);
+  assert.equal(a10.aktlar[0].retention.qaytarish_sanasi_matn, "noma'lum");
+  assert.equal(a10.hisob.qaytarish_sanasi, null); assert.equal(a10.hisob.sana_sabab, 'BAZI_AKT_SANASI_NOMALUM');
   assert.equal(a10.aktlar[0].retention.sana_sabab, 'YAKUNIY_QABUL_SANA_YOQ');
   assert.equal(a10.aktlar[0].retention.holat, 'ushlanmoqda');
   assert.equal(num(a10.hisob.retention_jami), 84);
@@ -177,7 +179,10 @@ try {
   assert.equal(num(s11.sub_aktlar[0].tolangan_aktga_qqs_bilan), 300);
   assert.equal(s11.aktga_bogsiz_tolov_qqs_bilan, null);
   assert.equal(s11.sub_aktlar[0].retention.holat, 'nomalum');
-  assert.equal(s11.sub_aktlar[0].retention.baza_sabab, 'SUB_F3_YOQ');   // sub ESF/F3 — #858
+  // R2: sub uchun standart baza f2_ustamali = sub akt jami_qqs_siz
+  assert.equal(num(s11.sub_aktlar[0].retention.baza), 100); assert.equal(s11.sub_aktlar[0].retention.baza_daraja, 'sub_akt_qqs_siz');
+  assert.equal(s11.sub_aktlar[0].retention.baza_sabab, null); assert.equal(s11.hisob.parametr.retention_baza_amal, 'f2_ustamali');
+  assert.equal(a10.hisob.parametr.retention_baza_amal, 'f3_qqs');
   assert.deepEqual(z.shartnomasiz_sub_aktlar.map(x => x.id), [2]);
   assert.equal(z.shartnomasiz_sub_aktlar[0].jami_qqs_siz, null); // narxsiz -> NULL (mavjud royxat qoidasi)
   assert.deepEqual(z.platforma_kutilmoqda.map(x => x.kalit), ['yakuniy_qabul_sana', 'sub_esf', 'sub_ishchi_tolov']);
@@ -214,7 +219,7 @@ try {
 
   // R2: retention_baza = f2_ustamali — akt bo'yicha yadro (_t2_f2_ustamali) chaqiriladi
   await db.exec(`delete from public.ustamali_chaqiruv; update public.t2_shartnoma set retention_baza = 'f2_ustamali' where id = 10;
-    update public.t2_shartnoma set retention_baza = 'f2_ustamali', retention_foiz = 10 where id = 11; update public.t2_shartnoma set retention_foiz = 0 where id = 12;`);
+    update public.t2_shartnoma set retention_foiz = 10 where id = 11; update public.t2_shartnoma set retention_foiz = 0 where id = 12;`);
   const rt = await retention();
   assert.deepEqual(rt.qatorlar.map(r => r.shartnoma_id), [10, 12, 13, 11]);
   const r10 = rt.qatorlar[0];
@@ -229,6 +234,28 @@ try {
   assert.equal(num(r11.aktlar[0].retention.baza), 100); assert.equal(r11.aktlar[0].retention.baza_daraja, 'sub_akt_qqs_siz');
   assert.equal(num(r11.retention_jami), 10);
 
+  // Sub uchun f3_qqs tanlansa -> NULL (sub F3/ESF yo'q, #858)
+  await db.exec(`update public.t2_shartnoma set retention_baza = 'f3_qqs' where id = 11`);
+  const r11f3 = (await retention(1, 7, 11)).qatorlar[0];
+  assert.equal(r11f3.aktlar[0].retention.baza, null); assert.equal(r11f3.aktlar[0].retention.baza_sabab, 'SUB_F3_YOQ');
+  assert.equal(r11f3.retention_jami, null);
+
+  // R1: qaytarish sanasi = yakuniy qabul sanasi (shartnoma, bo'lmasa akt obyekti) + kafolat_oy
+  await db.exec(`update public.t2_obyekt set yakuniy_qabul_sana = '2020-06-30' where id = 100`);
+  let rq = (await retention(1, 7, 10)).qatorlar[0];
+  assert.deepEqual(rq.aktlar.map(x => [x.retention.yakuniy_qabul_sana, x.retention.qaytarish_sanasi, x.retention.holat, x.retention.sana_sabab]),
+    [['2020-06-30', '2021-06-30', 'qaytarish_vaqti', null], ['2020-06-30', '2021-06-30', 'qaytarish_vaqti', null]]);
+  assert.equal(rq.qaytarish_sanasi, '2021-06-30'); assert.equal(rq.qaytarish_sanasi_matn, '2021-06-30'); assert.equal(rq.sana_sabab, null);
+  await db.exec(`update public.t2_shartnoma set yakuniy_qabul_sana = '2099-01-31', kafolat_oy = 1 where id = 10`);   // shartnoma sanasi ustun
+  rq = (await retention(1, 7, 10)).qatorlar[0];
+  assert.deepEqual(rq.aktlar.map(x => [x.retention.qaytarish_sanasi, x.retention.holat]), [['2099-02-28', 'ushlanmoqda'], ['2099-02-28', 'ushlanmoqda']]);
+  assert.equal(rq.parametr.yakuniy_qabul_sana, '2099-01-31');
+  await db.exec(`update public.t2_shartnoma set kafolat_oy = null where id = 10`);
+  rq = (await retention(1, 7, 10)).qatorlar[0];
+  assert.equal(rq.aktlar[0].retention.qaytarish_sanasi, null); assert.equal(rq.aktlar[0].retention.sana_sabab, 'KAFOLAT_OY_NOMALUM');
+  const rq13 = (await retention(1, 7, 13)).qatorlar[0];                   // obyekt 102 sanasi yo'q
+  assert.equal(rq13.aktlar[0].retention.sana_sabab, 'YAKUNIY_QABUL_SANA_YOQ');
+
   // Grantlar
   for (const f of ['t2_tolov_zanjir_v1(bigint,bigint,bigint,bigint)', 't2_retention_holat_v1(bigint,bigint,bigint)', 't2_avans_zachet_v1(bigint,bigint,bigint)']) {
     const g = await q1(`select has_function_privilege('anon','public.${f}','execute') a, has_function_privilege('authenticated','public.${f}','execute') u, has_function_privilege('service_role','public.${f}','execute') s`);
@@ -239,10 +266,12 @@ try {
   const rb = (await sql(MIG + '.rollback.sql')).replace(/^begin;\s*/m, '').replace(/^commit;\s*$/m, '');
   await xato(rb, /ROLLBACK_TOXTADI/);
   await db.exec(`update public.t2_tolov set akt_id = null, sub_akt_id = null;
-    update public.t2_shartnoma set retention_foiz = null, retention_baza = 'f3_qqs', avans_zachet_foiz = null;`);
+    update public.t2_shartnoma set retention_foiz = null, retention_baza = null, avans_zachet_foiz = null;`);
+  await xato(rb, /yakuniy_qabul_sana/);
+  await db.exec(`update public.t2_shartnoma set yakuniy_qabul_sana = null; update public.t2_obyekt set yakuniy_qabul_sana = null;`);
   await db.exec(rb);
   const qolgan = (await db.query(`select table_name || '.' || column_name c from information_schema.columns where table_schema='public'
-    and column_name in ('akt_id','sub_akt_id','retention_foiz','retention_baza','avans_zachet_foiz','kafolat_oy') and table_name in ('t2_tolov','t2_shartnoma')`)).rows.map(r => r.c);
+    and column_name in ('akt_id','sub_akt_id','retention_foiz','retention_baza','avans_zachet_foiz','kafolat_oy','yakuniy_qabul_sana') and table_name in ('t2_tolov','t2_shartnoma','t2_obyekt')`)).rows.map(r => r.c);
   assert.deepEqual(qolgan, ['t2_shartnoma.kafolat_oy']);
   assert.equal((await q1(`select to_regprocedure('public.t2_tolov_zanjir_v1(bigint,bigint,bigint,bigint)') f`)).f, null);
   assert.equal((await q1('select count(*)::int n from public.t2_tolov')).n, 6);

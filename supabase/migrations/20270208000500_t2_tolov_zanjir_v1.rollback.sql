@@ -5,8 +5,12 @@ do $$ begin
   if exists (select 1 from public.t2_tolov where akt_id is not null or sub_akt_id is not null) then
     raise exception 'ROLLBACK_TOXTADI: t2_tolov.akt_id/sub_akt_id to''ldirilgan - avval egasi bilan kelishing';
   end if;
-  if exists (select 1 from public.t2_shartnoma where retention_foiz is not null or retention_baza <> 'f3_qqs' or avans_zachet_foiz is not null) then
+  if exists (select 1 from public.t2_shartnoma where retention_foiz is not null or retention_baza is not null or avans_zachet_foiz is not null) then
     raise exception 'ROLLBACK_TOXTADI: t2_shartnoma.retention_* to''ldirilgan - avval egasi bilan kelishing';
+  end if;
+  if exists (select 1 from public.t2_shartnoma where yakuniy_qabul_sana is not null)
+     or exists (select 1 from public.t2_obyekt where yakuniy_qabul_sana is not null) then
+    raise exception 'ROLLBACK_TOXTADI: yakuniy_qabul_sana to''ldirilgan (Nazorat #904) - avval egasi bilan kelishing';
   end if;
 end $$;
 
@@ -32,6 +36,8 @@ alter table public.t2_shartnoma drop constraint if exists t2_shartnoma_avans_zac
 alter table public.t2_shartnoma drop column if exists retention_foiz;
 alter table public.t2_shartnoma drop column if exists retention_baza;
 alter table public.t2_shartnoma drop column if exists avans_zachet_foiz;
+alter table public.t2_shartnoma drop column if exists yakuniy_qabul_sana;
+alter table public.t2_obyekt drop column if exists yakuniy_qabul_sana;
 -- kafolat_oy (va uning cheklovi) QOLDIRILADI: Q2-c (buyurtmachi) ham shu ustunni ishlatadi; bo'sh nullable ustun zararsiz.
 
 commit;
