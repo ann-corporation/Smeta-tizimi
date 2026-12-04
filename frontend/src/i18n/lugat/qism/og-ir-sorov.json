@@ -1,0 +1,5 @@
+{
+  "Ma’lumot hozir og‘ir hisoblanmoqda — birozdan so‘ng qayta urinib ko‘ring": { "ru": "Данные сейчас считаются долго — повторите попытку чуть позже", "en": "The data is taking a long time to compute right now — please try again shortly" },
+  "Qayta urinish": { "ru": "Повторить", "en": "Retry" },
+  "Ma’lumot yuklanmadi.": { "ru": "Не удалось загрузить данные.", "en": "Could not load the data." }
+}

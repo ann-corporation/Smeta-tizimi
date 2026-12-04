@@ -5,9 +5,14 @@
  * /api/muhr-isit (R2 -> baza, xesh tekshiruvi bilan) chaqiriladi va qayta o'qiladi. Xato bo'lsa — jim: avvalgi natija (belgi bor, tafsilot yo'q).
  */
 import { sbSoroQatorlar } from './supabase';
+import { OGIR_USTUVOR, ogirRpc } from '../lib/og-ir-rpc-navbat';
 import { muhrSovuqKerak, type QatorMuhrFarq } from '../lib/qator-muhr/farq';
 
-export async function qatorMuhrFarqOl(obyektId: number) {
+export function qatorMuhrFarqOl(obyektId: number, opt: { yangi?: boolean } = {}) {
+  return ogirRpc('muhr_farq:' + obyektId, () => qatorMuhrFarqYakka(obyektId), { ustuvor: OGIR_USTUVOR.muhr, yangi: opt.yangi });
+}
+
+async function qatorMuhrFarqYakka(obyektId: number) {
   const oqi = () => sbSoroQatorlar<QatorMuhrFarq>('qator_muhr_farq_obyekt_v1', { obyekt_id: obyektId });
   const r = await oqi();
   if (!r.ok || !(r.qatorlar ?? []).some(muhrSovuqKerak)) return r;
