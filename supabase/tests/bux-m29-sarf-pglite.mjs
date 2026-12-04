@@ -246,3 +246,15 @@ await newDb.exec(await sql(`../migrations/${S2}.sql`)); // qayta qo'llash
 assert.deepEqual(await qoida(newDb, 1), { dt_kod: '2010', kt_kod: '1010' });
 await sync(newDb);
 console.log('bux-m29-sarf-pglite: OK');
+
+// ================= OLD-vs-NEW: M-29 sarf summasi: markaziy _t2_sklad_summa_v1 == eski round(obyomi * coalesce(h_narx, o_narx), 2) =================
+{
+  const db = await nuevo(S1);
+  const g = await q(db, `
+    with v(h, hn, o) as (values (3,100,null),(3,null,33.335),(0.5,0.01,5),(1.005,null,1),(7,0.005,null),(2.5,null,0.5),(123456.789,987.654,1),(5,null,null),(0.001,0.001,0.001),(10,12.345,99))
+    select h::text ht, public._t2_sklad_summa_v1(h::numeric, coalesce(hn::numeric, o::numeric))::text yangi,
+           case when coalesce(hn, o) is null then null else round(h::numeric * coalesce(hn::numeric, o::numeric), 2)::text end eski from v`);
+  assert.equal(g.length, 10);
+  for (const r of g) assert.equal(r.yangi, r.eski, `M-29 OLD=NEW: ${r.ht}`);
+  assert.equal(g.filter((r) => r.yangi === null).length, 1, 'narxsiz -> null (0 emas)');
+}
