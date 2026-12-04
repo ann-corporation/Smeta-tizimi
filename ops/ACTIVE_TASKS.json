@@ -5059,14 +5059,6 @@
       "note": "Faqat lock-conflict istisnosi (aniq 2 yo'l). Egasi tasdig'i: 'Ha, qil', 2026-12-04. site-i18n-sync testi o'zgarmagan."
     },
     {
-<<<<<<< HEAD
-      "id": "Q1-TOMON-ROL-CONTRACT-20261205",
-      "title": "Q1: tomon va rol modeli contract testlari (faqat test, xatti-harakat o'zgarmaydi)",
-      "owner": "claude",
-      "machine": "Anvar",
-      "branch": "claude/q1-tomon-rol-contract",
-      "base_sha": "67df6baed",
-=======
       "id": "EGASI-QARORLARI-20261205",
       "title": "Q0: ekotizim egasi qarorlari — pul modeli v2, tomon/bolim, dublikat yoq, sessiyalar",
       "owner": "claude",
@@ -5092,7 +5084,6 @@
       "machine": "Anvar",
       "branch": "claude/pul-tamoyillari-20261205",
       "base_sha": "ed106d3c8",
->>>>>>> origin/main
       "status": "ready_for_review",
       "depends_on": [],
       "must_read": [
@@ -5100,16 +5091,6 @@
         "docs/governance/CONSTITUTION.md"
       ],
       "owns": [
-<<<<<<< HEAD
-        "supabase/tests/tomon-rol-contract-pglite.mjs",
-        "supabase/tests/lib/tomon-rol-golden.json",
-        "frontend/src/lib/reestr/tomon-rol.contract.test.ts",
-        "frontend/src/lib/reestr/__snapshots__/tomon-rol.contract.test.ts.snap",
-        ".github/workflows/tomon-rol-contract-sql.yml"
-      ],
-      "production_write_allowed": false,
-      "note": "Yangi jadval/migratsiya yo'q. EKOTIZIM_ARXITEKTURA_V3 §6.5 ni testlar bilan muzlatadi."
-=======
         "docs/architecture/EKOTIZIM_EGASI_QARORLARI_2026-12-05.md"
       ],
       "production_write_allowed": false,
@@ -5133,7 +5114,29 @@
       ],
       "production_write_allowed": false,
       "note": "Q4 nazorat tomoni sessiyasi, 1-faza 1-band: faqat dalil, yangi tadqiqot emas."
->>>>>>> origin/main
+    },
+    {
+      "id": "Q1-TOMON-ROL-CONTRACT-20261205",
+      "title": "Q1: tomon va rol modeli contract testlari (faqat test, xatti-harakat o'zgarmaydi)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/q1-tomon-rol-contract",
+      "base_sha": "67df6baed",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "supabase/tests/tomon-rol-contract-pglite.mjs",
+        "supabase/tests/lib/tomon-rol-golden.json",
+        "frontend/src/lib/reestr/tomon-rol.contract.test.ts",
+        "frontend/src/lib/reestr/__snapshots__/tomon-rol.contract.test.ts.snap",
+        ".github/workflows/tomon-rol-contract-sql.yml"
+      ],
+      "production_write_allowed": false,
+      "note": "Yangi jadval/migratsiya yo'q. EKOTIZIM_ARXITEKTURA_V3 §6.5 ni testlar bilan muzlatadi."
     }
   ]
 }
