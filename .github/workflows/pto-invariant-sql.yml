@@ -1,0 +1,25 @@
+name: PTO invariant SQL
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/pto-invariant-sql.yml'
+      - 'supabase/tests/pto-invariant-pglite.mjs'
+      - 'supabase/tests/lib/**'
+      - 'supabase/migrations/**'
+permissions:
+  contents: read
+jobs:
+  pto-invariant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL (pglite) PTO invariants only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pto-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/pto-db/node_modules/@electric-sql/pglite" node supabase/tests/pto-invariant-pglite.mjs

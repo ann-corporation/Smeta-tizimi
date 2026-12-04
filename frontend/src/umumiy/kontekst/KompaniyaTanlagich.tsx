@@ -65,7 +65,7 @@ export function KompaniyaTanlagich() {
   if (k.kompaniyalar.length === 1 && !k.superadmin) {
     return (
       <span className="inline-flex items-center gap-1.5 text-[11px] text-text-dim">
-        <IshJoyiBelgi turi={k.kompaniyalar[0].turi} /> <span className="os-ish-yorliq">{t('Ish joyi:')}</span> <b className="min-w-0 truncate text-text">{k.kompaniyalar[0].nom}</b> <IshJoyiAmallari />
+        <IshJoyiBelgi turi={k.kompaniyalar[0].turi} /> <span className="os-ish-yorliq hidden 2xl:inline">{t('Ish joyi:')}</span> <b className="min-w-0 truncate max-w-[165px] 2xl:max-w-[230px] text-text">{k.kompaniyalar[0].nom}</b> <IshJoyiAmallari />
       </span>
     );
   }
@@ -75,12 +75,12 @@ export function KompaniyaTanlagich() {
   return (
     <span className="inline-flex items-center gap-1.5">
       {k.globalRejim ? <Globe size={12} className="text-accent" /> : <IshJoyiBelgi turi={k.joriy?.turi} />}
-      <span className="os-ish-yorliq text-[11px] text-text-dim">{t('Ish joyi:')}</span>
+      <span className="os-ish-yorliq hidden 2xl:inline text-[11px] text-text-dim">{t('Ish joyi:')}</span>
       <span className="relative inline-flex items-center">
         <select
           value={joriyQiymat}
           onChange={(e) => { const v = e.target.value; if (v === 'global') k.globalGa(); else k.tanla(Number(v)); }}
-          className="appearance-none bg-[var(--surface-2)] border border-border rounded pl-2 pr-6 py-0.5
+          className="appearance-none bg-[var(--surface-2)] border border-border rounded pl-2 pr-6 py-0.5 max-w-[165px] 2xl:max-w-[230px] truncate
                      text-[11px] font-medium text-text outline-none focus:border-accent/50 cursor-pointer"
         >
           {joriyQiymat === '' && <option value="" disabled>{t('— kompaniyani tanlang —')}</option>}
