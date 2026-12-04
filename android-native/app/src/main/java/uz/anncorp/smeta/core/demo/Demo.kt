@@ -261,7 +261,7 @@ private class DemoBff(private val context: Context, private val json: Json, priv
                 path.contains("bolim=xatlar") -> ok("""{"ok":true,"natija":[{"id":9,"turi":"talabnoma","mavzu":"Armatura yetkazish muddati","holat":"yuborilgan","sana":"2026-11-13","javob_muddati":"2026-11-14","kiruvchi_raqam":"K-17","chiquvchi_raqam":"C-3","kiruvchi":true,"qarshi_nom":"Buyurtmachi MChJ","kechikkan":true},{"id":8,"turi":"xat","mavzu":"Ish grafigi","holat":"javob_berildi","sana":"2026-11-05","chiquvchi_raqam":"C-2","kiruvchi":false,"qarshi_nom":"Buyurtmachi MChJ","kechikkan":false}]}""")
                 path.contains("bolim=xat&") -> ok("""{"ok":true,"xat":{"id":9,"turi":"talabnoma","mavzu":"Armatura yetkazish muddati","matn":"Armatura yetkazib berish muddatini 20-noyabrgacha tasdiqlang.","holat":"yuborilgan","sana":"2026-11-13","javob_muddati":"2026-11-14","kiruvchi_raqam":"K-17","chiquvchi_raqam":"C-3","kiruvchi":true,"yuboruvchi_nom":"Buyurtmachi MChJ","qabul_nom":"Demo kompaniya"}}""")
                 path.contains("bolim=kiruvchi") -> ok(asset("inbox.json"))
-                path.contains("bolim=bildirishnomalar") -> ok(asset("notes.json"))
+                path.contains("bolim=bildirishnomalar") -> ok(uz.anncorp.smeta.core.data.DemoNotifications.page(path))
                 path.contains("bolim=zanjir") -> ok(asset(if (path.contains("zanjir_id=8")) "zanjir8.json" else "zanjir7.json"))
                 else -> ApiResult(400, null)
             }
