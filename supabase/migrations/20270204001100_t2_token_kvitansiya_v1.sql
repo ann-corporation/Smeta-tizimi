@@ -298,7 +298,7 @@ revoke all on function public._t2_token_referal_toqnashuv_v1(bigint, bigint) fro
 -- Taklif kodi (bir foydalanuvchi — bitta barqaror kod; takror chaqiruv bir xil kodni qaytaradi)
 create or replace function public.t2_token_referal_kod_ol_v1(p_actor_id bigint, p_operation_id uuid default null) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_kod text; v_i int := 0;
+declare v_kod text; v_i int := 0; v_k bigint;
 begin
   if p_actor_id is null or p_actor_id <= 0 or not exists (select 1 from public.t2_foydalanuvchi where id = p_actor_id and holat = 'faol') then
     return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
@@ -313,6 +313,8 @@ begin
     exception when unique_violation then v_i := v_i + 1; if v_i > 5 then raise; end if;
     end;
   end loop;
+  select kompaniya_id into v_k from public.t2_azolik where foydalanuvchi_id = p_actor_id and holat = 'faol' order by id limit 1;  -- per-user amal: audit foydalanuvchining birinchi faol kompaniyasiga (yo'q bo'lsa null)
+  perform public.t2_audit_yoz(v_k, 'token_referal_kod_ol', 'token', null, format('foydalanuvchi=%s kod=%s', p_actor_id, v_kod), 'actor:' || p_actor_id, null);
   return jsonb_build_object('ok', true, 'kod', v_kod);
 end $$;
 revoke all on function public.t2_token_referal_kod_ol_v1(bigint, uuid) from public, anon, authenticated;
@@ -321,7 +323,7 @@ grant execute on function public.t2_token_referal_kod_ol_v1(bigint, uuid) to ser
 -- Kodni bog'lash (taklif qilingan foydalanuvchi o'zi; faqat BIRINCHI pullik xariddan OLDIN; bir marta)
 create or replace function public.t2_token_referal_bogla_v1(p_actor_id bigint, p_kod text, p_tur text default 'foydalanuvchi', p_operation_id uuid default null) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare s public.t2_token_sozlama%rowtype; v_inv bigint; v_r public.t2_token_referal%rowtype; v_t text; v_kod text := upper(btrim(coalesce(p_kod, '')));
+declare s public.t2_token_sozlama%rowtype; v_inv bigint; v_r public.t2_token_referal%rowtype; v_t text; v_kod text := upper(btrim(coalesce(p_kod, ''))); v_k bigint;
 begin
   if p_actor_id is null or p_actor_id <= 0 or not exists (select 1 from public.t2_foydalanuvchi where id = p_actor_id and holat = 'faol') then
     return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
@@ -343,6 +345,8 @@ begin
   if exists (select 1 from public.t2_token_harakat h join public.t2_azolik a on a.kompaniya_id = h.kompaniya_id and a.foydalanuvchi_id = p_actor_id
               where h.tur = 'toldirish' and h.meta ? 'sorov_id') then return jsonb_build_object('ok', false, 'code', 'XARID_BOR'); end if;
   insert into public.t2_token_referal(taklif_qiluvchi_id, taklif_qilingan_id, kod) values (v_inv, p_actor_id, v_kod);
+  select kompaniya_id into v_k from public.t2_azolik where foydalanuvchi_id = p_actor_id and holat = 'faol' order by id limit 1;  -- per-user amal: audit foydalanuvchining birinchi faol kompaniyasiga (yo'q bo'lsa null)
+  perform public.t2_audit_yoz(v_k, 'token_referal_bogla', 'token', v_inv, format('taklif_qilingan=%s taklif_qiluvchi=%s', p_actor_id, v_inv), 'actor:' || p_actor_id, null);
   return jsonb_build_object('ok', true, 'holat', 'kutilmoqda');
 end $$;
 revoke all on function public.t2_token_referal_bogla_v1(bigint, text, text, uuid) from public, anon, authenticated;

@@ -217,6 +217,8 @@ try {
   };
   const kod20 = (await kodOl(20)).kod;
   eq([kod20.length, (await kodOl(20)).kod], [8, kod20], 'taklif kodi barqaror');
+  const auditN = async (amal) => (await q(`select count(*)::int c from public.t2_audit_jurnal where amal = $1`, [amal]))[0].c;
+  eq(await auditN('token_referal_kod_ol'), 1, 'kod_ol: yangi kod -> aynan 1 audit; takror chaqiruv audit qoshmadi');
   eq((await RB(21, kod20)).code, 'REFERAL_OCHIQ_EMAS', 'standart: referal o\'chiq (egasi raqamlarni tasdiqlaguncha)');
   await db.exec('update public.t2_token_sozlama set referal_yoqilgan = true');
   // himoya holatlari (qator yaratilmaydi)
@@ -231,8 +233,11 @@ try {
   eq((await RB(21, kod20, 'kompaniya')).code, 'HALI_YOQ', 'flag yoqilsa ham mantiq yo\'q'); await db.exec('update public.t2_token_sozlama set referal_kompaniya_yoqilgan = false');
   eq((await q('select count(*)::int c from public.t2_token_referal'))[0].c, 0, 'rad etilgan urinishlar qator qoldirmaydi');
   // muvaffaqiyatli bog'lash, idempotent, hayotda bir marta
+  eq(await auditN('token_referal_bogla'), 0, 'bogla: rad etilgan urinishlar audit yozmaydi');
   eq((await RB(21, kod20)).holat, 'kutilmoqda', 'bog\'landi');
+  eq(await auditN('token_referal_bogla'), 1, 'bogla: muvaffaqiyatli insert -> aynan 1 audit');
   eq((await RB(21, kod20)).takror, true, 'bog\'lash idempotent');
+  eq(await auditN('token_referal_bogla'), 1, 'bogla: takror audit qoshmadi');
   const kod27 = (await kodOl(27)).kod;
   eq((await RB(21, kod27)).code, 'ALLAQACHON_TAKLIF_QILINGAN', 'har akkaunt hayotida bir marta taklif qilinadi');
   eq(await bonusSoni(11), 0, 'ro\'yxatdan o\'tish uchun bonus yo\'q');
