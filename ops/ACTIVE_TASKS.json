@@ -4469,6 +4469,34 @@
       ],
       "production_write_allowed": false,
       "note": "PR base = claude/bux-s1-analitika (#860, merge qilinmagan). Migratsiya prodga qollanmagan. Umumiy fayllarga kichik additive qoshimcha: Jurnal.tsx (banner), t2-bux-hisob.ts (API), hisob.ts (MANBA_NOM), sb.ts/ilovalar.ts/pageCatalog.ts (oqish RPC reyestri), android site-i18n (generator)."
+    },
+    {
+      "id": "BUXGALTERIYA-S3-20261204",
+      "title": "Buxgalteriya S3: ustama (2510) -> obyektlarga taqsimot + 2010->9110 ulushli tannarx (oylik, delta)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bux-s3-ustama",
+      "base_sha": "bd99bee2b",
+      "status": "ready_for_review",
+      "depends_on": [
+        "BUXGALTERIYA-ADR-20261204",
+        "BUXGALTERIYA-S1-20261204",
+        "BUXGALTERIYA-S2-20261204"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270204002100_t2_bux_ustama_tannarx_v1.sql",
+        "supabase/migrations/20270204002100_t2_bux_ustama_tannarx_v1.rollback.sql",
+        "supabase/migrations/20270204002100_t2_bux_ustama_tannarx_v1.acceptance.sql",
+        "supabase/tests/bux-ustama-tannarx-pglite.mjs",
+        ".github/workflows/bux-ustama-tannarx-sql.yml"
+      ],
+      "production_write_allowed": false,
+      "note": "PR base = claude/bux-s2-m29 (#864; _t2_bux_kerak_v3 oilasi S1->S2->S3 ketma-ket). Migratsiya prodga qollanmagan. Ekran (Ustama taqsimoti) va sb-yoz/policy ulanishi keyingi qadam."
     }
   ]
 }
