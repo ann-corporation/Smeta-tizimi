@@ -5114,6 +5114,24 @@
       ],
       "production_write_allowed": false,
       "note": "Q4 nazorat tomoni sessiyasi, 1-faza 1-band: faqat dalil, yangi tadqiqot emas."
+    },
+    {
+      "id": "Q3-SUHBAT-BINDING-20261205",
+      "title": "Q3: frontend/wrangler.toml - SUHBAT service binding (qurai-suhbat)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/q3-suhbat-binding",
+      "base_sha": "08bc9f774",
+      "status": "ready_for_review",
+      "owns": [
+        "frontend/wrangler.toml"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Suhbat PR2 uchun. Worker yoq paytida BFF 503, UI yashirin."
     }
   ]
 }
