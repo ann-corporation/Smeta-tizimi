@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ImzoKodTekshiruv, { kodTozala } from './ImzoKodTekshiruv';
 import * as api from '../api/t2-imzo';
+import * as mazmun from '../lib/imzo/mazmun';
 
 const XESH = 'b'.repeat(64);
 const imzo = (o: Record<string, unknown> = {}) => ({
@@ -19,6 +20,28 @@ function korsat(yol: string) {
   return render(<QueryClientProvider client={qc}><MemoryRouter initialEntries={[yol]}><Routes><Route path="/tekshir" element={<ImzoKodTekshiruv />} /><Route path="/tekshir/:kod" element={<ImzoKodTekshiruv />} /></Routes></MemoryRouter></QueryClientProvider>);
 }
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+describe('ImzoKodTekshiruv: fayl tarmoqqa chiqmaydi (yuklash-qoriqchi BOSHLIQ istisnosi asosi)', () => {
+  it('fayl tanlanganda fetch / sendBeacon / XHR chaqirilmaydi; xesh brauzerda hisoblanadi', async () => {
+    const s = vi.spyOn(api, 'kodTekshir').mockResolvedValue(ochiq('haqiqiy') as never);
+    vi.spyOn(mazmun, 'hujjatMazmunXeshi').mockResolvedValue(XESH);
+    const fetchSpy = vi.fn(); vi.stubGlobal('fetch', fetchSpy);
+    const beacon = vi.fn(); Object.defineProperty(navigator, 'sendBeacon', { value: beacon, configurable: true });
+    const xhr = vi.spyOn(XMLHttpRequest.prototype, 'open');
+    const { container } = korsat('/tekshir/04HMA-SW9NF');
+    await waitFor(() => expect(container.querySelector('[data-holat="haqiqiy"]')).toBeTruthy());
+    const inp = screen.getByLabelText('Faylni tanlang') as HTMLInputElement;
+    const fayl = new File([new Uint8Array([1, 2, 3])], 'akt.xlsx');
+    Object.defineProperty(fayl, 'arrayBuffer', { value: async () => new Uint8Array([1, 2, 3]).buffer });
+    fireEvent.change(inp, { target: { files: [fayl] } });
+    await screen.findByText(/Mos: fayl mazmuni/);
+    expect(fetchSpy).toHaveBeenCalledTimes(0);
+    expect(beacon).toHaveBeenCalledTimes(0);
+    expect(xhr).toHaveBeenCalledTimes(0);
+    expect(s).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+});
 
 describe('ImzoKodTekshiruv', () => {
   it('kodTozala: Crockford va shakl', () => {
