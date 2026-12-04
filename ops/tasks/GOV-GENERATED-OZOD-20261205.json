@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/gov-generated-ozod",
   "base_sha": "d1a3625a3",
-  "status": "ready_for_review",
+  "status": "completed",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -18,5 +18,5 @@
     "frontend/testlar/t2_governance_generated_ozod.test.cjs"
   ],
   "production_write_allowed": false,
-  "note": "Faqat lock-conflict istisnosi (aniq 2 yo'l). Egasi tasdig'i: 'Ha, qil', 2026-12-04. site-i18n-sync testi o'zgarmagan."
+  "note": "Faqat lock-conflict istisnosi (aniq 2 yo'l). Egasi tasdig'i: 'Ha, qil', 2026-12-04. site-i18n-sync testi o'zgarmagan. | PR #873 merged; Q1-ACTIVE-TASKS-SPLIT da completed qilindi."
 }
