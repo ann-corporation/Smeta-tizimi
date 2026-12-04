@@ -81,6 +81,7 @@ const IshJoylarim = lazy(() => import('./admin/sahifalar/IshJoylarim'));
 const Bugun = lazy(() => import('./admin/sahifalar/Bugun'));
 const RuxsatlarJadvali = lazy(() => import('./admin/sahifalar/RuxsatlarJadvali'));
 const KursSahifa = lazy(() => import('./components/kurs/KursSahifa'));
+const Kutilmoqda = lazy(() => import('./admin/kutilmoqda/Kutilmoqda'));
 const Topshiriqlar = lazy(() => import('./admin/sahifalar/Topshiriqlar'));
 const Mutaxassis = lazy(() => import('./admin/sahifalar/Mutaxassis'));
 const BoshqaruvPanel = lazy(() => import('./admin/sahifalar/BoshqaruvPanel'));
@@ -278,6 +279,7 @@ export default function App() {
           {/* Egasi 2026-10-02: har hujjat turi uchun rang mavzusi. */}
           {/* Egasi 2026-10-02: token balansi, obuna, superadmin to'lov tasdig'i. */}
           {/* «Telegram modeli» markazi: barcha ish joylari + barcha joylardan «Mening ishlarim». */}
+          <Route path="kutilmoqda" element={<Suspense fallback={<SahifaYuklanmoqda />}><Kutilmoqda /></Suspense>} />
           <Route path="topshiriqlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><Topshiriqlar /></Suspense>} />
           {/* Yetkazuvchi tomoni «Bugun» (ekotizim V3): kelgan so'rovlar, takliflar, buyurtmalar, transport. */}
           <Route path="yetkazuvchi" element={<Suspense fallback={<SahifaYuklanmoqda />}><YetkazuvchiBugun /></Suspense>} />

@@ -4955,6 +4955,42 @@
       ],
       "production_write_allowed": false,
       "note": "Frontend only: no migrations. DB slowness analysis (index proposals) is in the PR body."
+    },
+    {
+      "id": "S1-KUTILMOQDA-20261204",
+      "title": "S1 Sizdan kutilmoqda: yagona inbox (read-only RPC, BFF, sahifa)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/s1-kutilmoqda",
+      "base_sha": "69fd7b6e6",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270206000100_t2_kutilmoqda_v1.sql",
+        "supabase/migrations/20270206000100_t2_kutilmoqda_v1.rollback.sql",
+        "supabase/migrations/20270206000100_t2_kutilmoqda_v1.acceptance.sql",
+        "supabase/tests/kutilmoqda-pglite.mjs",
+        ".github/workflows/kutilmoqda-sql.yml",
+        "frontend/functions/api/kutilmoqda.ts",
+        "frontend/functions/api/kutilmoqda.test.ts",
+        "frontend/functions/_shared/permission-policy.ts",
+        "frontend/src/api/t2-kutilmoqda.ts",
+        "frontend/src/lib/kutilmoqda/kutilmoqda.ts",
+        "frontend/src/lib/kutilmoqda/kutilmoqda.test.ts",
+        "frontend/src/admin/kutilmoqda/Kutilmoqda.tsx",
+        "frontend/src/admin/kutilmoqda/Kutilmoqda.test.tsx",
+        "frontend/src/App.tsx",
+        "frontend/src/lib/reestr/domen.ts",
+        "frontend/src/lib/sayt-xaritasi/pageCatalog.ts",
+        "frontend/src/lib/sayt-xaritasi/generated.ts",
+        "frontend/src/i18n/lugat/qism/kutilmoqda.json"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat o'qish RPC + sahifa; token kodi yo'q (javob/ko'rish/imzo bepul). Migratsiya prodga qo'llanmagan."
     }
   ]
 }

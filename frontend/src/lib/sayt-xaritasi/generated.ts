@@ -167,6 +167,7 @@ export const GENERATED_SITE_MAP = {
     "korzinka",
     "tizim-sozlama",
     "f2-eski",
+    "kutilmoqda",
     "topshiriqlar",
     "yetkazuvchi",
     "ish-joylarim",
