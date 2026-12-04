@@ -5052,6 +5052,72 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya PR tungi migratsiya poyezdidan keyin push qilinadi. Obuna/tarif va cron.job_run_details qismlari olib tashlangan."
+    },
+    {
+      "id": "R2-ARXIV-20261203",
+      "title": "R2 arxiv: t2_signal sovuq arxivi, t2_ozgarish muhr-xavfsiz sharti, dry-run reja, tiklash oquvchisi, snapshot N-songgi",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/r2-arxiv",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "docs/ops/R2_ARXIV_REJA.md",
+        "supabase/migrations/20270202000500_r2_arxiv_v1.sql",
+        "supabase/migrations/20270202000500_r2_arxiv_v1.rollback.sql",
+        "supabase/migrations/20270202000500_r2_arxiv_v1.acceptance.sql",
+        "supabase/tests/r2-arxiv-pglite.mjs",
+        "ops/scripts/r2-arxiv.mjs",
+        "frontend/functions/_shared/arxiv-reja.ts",
+        "frontend/functions/_shared/arxiv-reja.test.ts",
+        "frontend/functions/_shared/arxiv-siyosat.ts",
+        "frontend/functions/_shared/arxiv.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/ops/MALUMOT_SAQLASH_SIYOSATI.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya qollanmagan, cron yoq, prod DB ga tegilmagan. Mavjud arxiv platformasi kengaytirildi (yangi arxivlovchi emas)."
+    },
+    {
+      "id": "EGASI-QARORLARI-20261205",
+      "title": "Q0: ekotizim egasi qarorlari — pul modeli v2, tomon/bolim, dublikat yoq, sessiyalar",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/egasi-qarorlari-20261205",
+      "base_sha": "67df6baed",
+      "status": "merged",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "docs/architecture/EKOTIZIM_EGASI_QARORLARI_2026-12-05.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat hujjat. Egasi qarori 2026-12-04/05."
+    },
+    {
+      "id": "PUL-TAMOYIL-V3-20261205",
+      "title": "Q0: pul modeli v3 — halol: imzo bepul, faqat tizim qilgan ish uchun",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/pul-tamoyillari-20261205",
+      "base_sha": "ed106d3c8",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "docs/architecture/EKOTIZIM_EGASI_QARORLARI_2026-12-05.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat hujjat. Egasi 2026-12-05: imzo uchun pul olinmaydi, qilgan ishi uchun."
     }
   ]
 }
