@@ -10,7 +10,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
 import { ozgarishSoni } from '../../umumiy/ui/ozgarish-soni';
 import { Link } from 'react-router-dom';
-import { Activity, Bot, Building2, Coins, CreditCard, Crown, FileSearch, Send, Settings, ToggleLeft, Users } from 'lucide-react';
+import { Activity, Bot, Building2, Coins, CreditCard, Crown, FileSearch, Send, Settings, ToggleLeft, Users, Wrench } from 'lucide-react';
 import { Sahifa, Skelet } from '../../umumiy/ui/Sahifa';
 import { matnSora, tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { GrafikPanel, Legenda, OylikUstunlar, Tasma, UfqiyUstunlar } from '../../components/boshqaruv-grafik/Grafiklar';
@@ -26,6 +26,7 @@ const SystemControlPage = lazy(() => import('../pages/SystemControlPage'));
 const AiMarkaz = lazy(() => import('../ai-markaz/AiMarkaz').then((m) => ({ default: m.AiMarkaz })));
 const CatalogReleasePanel = lazy(() => import('../catalog-release/CatalogReleasePanel'));
 const TelegramBotPanel = lazy(() => import('../../telegram/TelegramBotPanel'));
+const AiMuhandis = lazy(() => import('../ai-muhandis/AiMuhandis').then((m) => ({ default: m.AiMuhandis })));
 const NarxIndeksPaneli = lazy(() => import('../catalog-release/NarxIndeksPaneli'));
 
 const son = (x: number | null | undefined) => (x == null ? '—' : Number(x).toLocaleString('ru-RU', { maximumFractionDigits: 2 }));
@@ -34,7 +35,7 @@ const ROLLAR = ['superadmin', 'admin', 'boss', 'rahbar', 'bugalter', 'pto', 'pro
 const AMAL_NOMI: Record<string, string> = { smeta_import: 'Smeta import', f2_import: 'F2 import', katalog_import: 'Katalog import', f2_qoralama: 'F2 qoralama', f2_hujjat: 'F2 hujjati', hujjat: 'Hujjat', ai_kirish: 'AI kiruvchi', ai_chiqish: 'AI chiquvchi' };
 const TUR_NOMI: Record<string, string> = { oylik: 'Oylik', toldirish: 'To‘lov', bonus: 'Bonus', sarf: 'Sarf', qaytarish: 'Qaytarish', tuzatish: 'Tuzatish' };
 
-type Bolim = 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'tolovlar' | 'token' | 'audit' | 'sozlamalar' | 'funksiyalar' | 'ai' | 'katalog' | 'telegram';
+type Bolim = 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'tolovlar' | 'token' | 'audit' | 'sozlamalar' | 'funksiyalar' | 'ai' | 'muhandis' | 'katalog' | 'telegram';
 const BOLIMLAR: { id: Bolim; nom: string; Ikonka: typeof Users }[] = [
   { id: 'umumiy', nom: 'Umumiy', Ikonka: Activity },
   { id: 'foydalanuvchilar', nom: 'Foydalanuvchilar', Ikonka: Users },
@@ -45,6 +46,7 @@ const BOLIMLAR: { id: Bolim; nom: string; Ikonka: typeof Users }[] = [
   { id: 'sozlamalar', nom: 'Sozlamalar', Ikonka: Settings },
   { id: 'katalog', nom: 'Kataloglar', Ikonka: FileSearch },
   { id: 'ai', nom: 'AI markazi', Ikonka: Bot },
+  { id: 'muhandis', nom: 'AI muhandis', Ikonka: Wrench },
   { id: 'telegram', nom: 'Telegram bot', Ikonka: Send },
   { id: 'funksiyalar', nom: 'Funksiyalar va tizim', Ikonka: ToggleLeft },
 ];
@@ -647,6 +649,7 @@ export default function BoshqaruvPanel() {
       {bolim === 'sozlamalar' && <Sozlamalar kompaniyaId={joriy?.id ?? null} />}
       {bolim === 'katalog' && <Suspense fallback={<Yuklanmoqda />}><div className="space-y-4"><NarxIndeksPaneli /><CatalogReleasePanel /></div></Suspense>}
       {bolim === 'ai' && <Suspense fallback={<Yuklanmoqda />}><AiMarkaz kompaniyalar={(komp.d ?? []).map((k) => ({ id: k.id, nom: k.nom }))} /></Suspense>}
+      {bolim === 'muhandis' && <Suspense fallback={<Yuklanmoqda />}><AiMuhandis /></Suspense>}
       {bolim === 'funksiyalar' && <Funksiyalar />}
       {bolim === 'telegram' && <Suspense fallback={<Yuklanmoqda />}><TelegramBotPanel /></Suspense>}
     </Sahifa>
