@@ -1,0 +1,32 @@
+﻿amal,token,narx_qqs_bilan_uzs,narx_qqssiz_uzs,baza_36oy_sarf_token,ulush_pct,manba
+hujjat,140,14000,12500,29558762,48.3,"[F: repo formulasi (10 000 + 500 x ceil(yacheyka/100)) x 1,3; ~200 yacheyka (AOSR, M-29, F3) = 14 300 so'm]"
+f2_hujjat,450,45000,40179,8347008,13.6,"[F: repo formulasi (20 000 + 1 000 x ceil(yacheyka/100)) x 1,3; ~1 500 yacheyka = 45 500 so'm]"
+ai_query,4,400,357,3058302,5.0,[F: repo AI formulasi: 3 000 kirish + 1 000 chiqish LLM-token ~ 396 so'm]
+hujjat_paket,400,40000,35714,2967825,4.8,[T] obyekt hujjat paketi (ZIP/arxiv)
+transport_check,40,4000,3571,2967825,4.8,[T] t-km / yo'l varaqasi tekshiruvi
+eri_imzo_so_rov,15,1500,1339,1669402,2.7,"[T; R: 9.8-bolim: ERI/E-IMZO alohida token xizmati] kuchaytirilgan ERI bilan imzo sorovi (sorov yuboruvchi tolaydi, imzolovchi bepul)"
+ai_agent_task,25,2500,2232,1391168,2.3,[T] ko'p bosqichli Jarvis topshirig'i (Claude-Code uslubida)
+rfq_lead_unlock,25,2500,2232,1142245,1.9,[T] RFQ lead ochish (yetkazuvchi)
+f2_ai_check,60,6000,5357,1112934,1.8,[T] F-2 avtomatik tekshiruv + qizil bayroqlar
+drawing_version,40,4000,3571,981545,1.6,[T] chizma versiyasini tarqatish
+object_evidence,500,50000,44643,855824,1.4,[T] bank uchun obyekt dalil hisoboti
+shaffof_yuklash,150,15000,13393,834701,1.4,[T; R: 9.5/9.8-bolim: Shaffof qurilishga yuklash ko'prigi paketi]
+audit_paket,400,40000,35714,799465,1.3,[T] audit paketi (shartnoma-F-2-ESF-to'lov)
+sverka,80,8000,7143,741956,1.2,[T] akt-sverka
+contact_unlock,20,2000,1786,567509,0.9,[T] kontakt ochish
+rfi_card,15,1500,1339,490773,0.8,[T] RFI kartasi
+tender_bid,100,10000,8929,472189,0.8,[T] tender taklifi yuborish
+pereraschet,150,15000,13393,417350,0.7,[T] qayta narxlash taklifi
+verified_badge,600,60000,53571,373317,0.6,"[T] ""tekshirilgan"" nishon, 12 oyga bir martalik (obuna emas)"
+passport_unit,100,10000,8929,347308,0.6,[T] UK: xonadon raqamli pasportini ochish (bir martalik)
+author_journal,20,2000,1786,327182,0.5,[T] mualliflik nazorati yozuvi
+price_list_upload,30,3000,2679,279599,0.5,[T] prays yuklash/normalizatsiya
+tender_package,200,20000,17857,278597,0.5,"[T] tender hujjat paketi (tajriba, F-2, litsenziya)"
+rfq_post,30,3000,2679,250737,0.4,[T] material/xizmat RFQ e'lon qilish
+boost,100,10000,8929,213574,0.3,[T] e'lon/profilni ko'tarish (7 kun)
+tranche_check,300,30000,26786,205398,0.3,[T] transh ijro dalili tekshiruvi
+bank_api_query,5,500,446,171165,0.3,[T] bank API so'rovi
+defect_card,10,1000,893,130240,0.2,[T] nuqson kartasi yo'naltirish
+smeta_import,130,13000,11607,120568,0.2,"[F: repo formulasi (5 000 + 500 x ceil(yacheyka/1000)) x 1,3; ~10 000 yacheyka]"
+freight_post,10,1000,893,83579,0.1,[T] yuk e'loni (yuk birjasi)
+buyer_inspection,800,80000,71429,34759,0.1,[T] xaridor uchun mustaqil tekshiruv (ixtiyoriy)
