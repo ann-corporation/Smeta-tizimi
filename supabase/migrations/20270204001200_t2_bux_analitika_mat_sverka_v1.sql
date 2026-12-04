@@ -147,7 +147,7 @@ end $$;
 
 -- 7. MAT sverka (O'QISH). Rejim: obyekt yo'q -> obyektlar; obyekt bor -> materiallar; obyekt + material -> hujjatlar (material '' = materialsiz chelak).
 -- A: faza 1 (mat_manba_a='xarajat') t2_xarajat kat=МАТ faol (material kesimi YO'Q: «materialsiz» chelak); faza 2 ('daftar') daftar 2010 kat=МАТ sof (Dt - Kt).
--- B: t2_sklad_harakat prixod, narx NOT NULL, summa = _t2_bux_pul_v1(obyomi, narx) (yadro), QQS siz; narxsiz qatorlar summaga QO'SHILMAYDI, soni alohida.
+-- B: t2_sklad_harakat prixod, narx NOT NULL, summa = round(obyomi * narx, 2), QQS siz; narxsiz qatorlar summaga QO'SHILMAYDI, soni alohida.
 create or replace function public.t2_bux_mat_sverka_v1(p_kompaniya_id bigint, p_actor_id bigint, p_obyekt_id bigint default null,
   p_dan date default null, p_gacha date default null, p_material text default null, p_limit integer default 500)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
@@ -180,7 +180,7 @@ begin
          and (p_dan is null or p.sana >= p_dan) and (p_gacha is null or p.sana <= p_gacha)
        group by coalesce(p.obyekt_id, 0)
     ), b as (
-      select h.obyekt_id, sum(public._t2_bux_pul_v1(h.obyomi, h.narx)) as summa, count(*) filter (where h.narx is not null)::integer as soni, count(*) filter (where h.narx is null)::integer as narxsiz
+      select h.obyekt_id, sum((h.obyomi * h.narx)::numeric(18, 2)) as summa, count(*) filter (where h.narx is not null)::integer as soni, count(*) filter (where h.narx is null)::integer as narxsiz
         from public.t2_sklad_harakat h
        where h.kompaniya_id = p_kompaniya_id and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol' and h.obyekt_id is not null
          and (p_dan is null or h.sana >= p_dan) and (p_gacha is null or h.sana <= p_gacha)
@@ -218,7 +218,7 @@ begin
          and (p_dan is null or p.sana >= p_dan) and (p_gacha is null or p.sana <= p_gacha)
        group by coalesce(p.material, '')
     ), b0 as (
-      select coalesce(public._t2_bux_mat_kalit(h.nomi), '(nomsiz)') as mkey, h.nomi, h.narx, public._t2_bux_pul_v1(h.obyomi, h.narx) as summa
+      select coalesce(public._t2_bux_mat_kalit(h.nomi), '(nomsiz)') as mkey, h.nomi, h.narx, (h.obyomi * h.narx)::numeric(18, 2) as summa
         from public.t2_sklad_harakat h
        where h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol'
          and (p_dan is null or h.sana >= p_dan) and (p_gacha is null or h.sana <= p_gacha)
@@ -246,7 +246,7 @@ begin
               and x.obyekt_id = p_obyekt_id and (p_dan is null or x.sana >= p_dan) and (p_gacha is null or x.sana <= p_gacha)
             union all select 1 from public.t2_bux_provodka p where v_manba = 'daftar' and p.kompaniya_id = p_kompaniya_id
               and p.obyekt_id = p_obyekt_id and p.kat = 'МАТ' and (p.dt_kod = '2010' or p.kt_kod = '2010') and (p_dan is null or p.sana >= p_dan) and (p_gacha is null or p.sana <= p_gacha)) t2),
-           sum(public._t2_bux_pul_v1(h.obyomi, h.narx)), (count(*) filter (where h.narx is not null))::integer, (count(*) filter (where h.narx is null))::integer
+           sum((h.obyomi * h.narx)::numeric(18, 2)), (count(*) filter (where h.narx is not null))::integer, (count(*) filter (where h.narx is null))::integer
       into v_a, v_a_soni, v_b, v_b_soni, v_narxsiz
       from public.t2_sklad_harakat h
      where h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id and h.operatsiya = 'prixod' and coalesce(h.holat, 'faol') = 'faol'
@@ -262,7 +262,7 @@ begin
   -- ===== 3. HUJJATLAR (obyekt + material) =====
   select coalesce(jsonb_agg(d.j order by d.sana, d.tomon, d.id), '[]'::jsonb), count(*)::integer into v_q, v_jami from (
     select 'B'::text as tomon, h.id, h.sana, jsonb_build_object('tomon', 'B', 'id', h.id, 'sana', h.sana, 'nomi', h.nomi, 'birligi', h.birligi, 'obyomi', h.obyomi, 'narx', h.narx,
-             'summa', public._t2_bux_pul_v1(h.obyomi, h.narx), 'narxsiz', h.narx is null, 'postavshik', h.postavshik, 'turi', h.turi, 'manba', h.manba,
+             'summa', case when h.narx is null then null else (h.obyomi * h.narx)::numeric(18, 2) end, 'narxsiz', h.narx is null, 'postavshik', h.postavshik, 'turi', h.turi, 'manba', h.manba,
              'hujjat', (select coalesce(nullif(btrim(coalesce(a.hujjat_raqam, '')), ''), nullif(btrim(coalesce(a.nomi, '')), '')) from public.t2_qarz_asos a
                          where a.sklad_harakat_id = h.id and a.kompaniya_id = p_kompaniya_id order by a.id limit 1)) as j
       from public.t2_sklad_harakat h
