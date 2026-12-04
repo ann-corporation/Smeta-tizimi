@@ -8,9 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { t } from '../../../i18n/til';
 import type { BKompaniya } from '../../../api/t2-boshqaruv';
 import { DbHajmPanel } from '../DbHajmPanel';
-import { hujjatDaromad, kirimHisobla, oyKaliti, qatorSom, sofHisobla, tavsiyalar, xarajatQatorlari } from './pult-hisob';
-import { HujjatDaromadBolimi } from './HujjatDaromadBolimi';
-import { DiskBolimi } from './DiskBolimi';
+import { kirimHisobla, oyKaliti, qatorSom, sofHisobla, tavsiyalar, xarajatQatorlari } from './pult-hisob';
 import { XarajatShakli, type XarajatBoshlangich } from './XarajatShakli';
 import { usePultManbalar } from './usePultManbalar';
 
@@ -44,8 +42,7 @@ function Bolim({ sarlavha, children, label }: { sarlavha: string; children: Reac
 }
 
 export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompaniya[] | null; kompaniyaId: number | null }) {
-  const { umumiy, tolov, saga, ai, tizim, xarajat: qolda, disk, hujjat, kurs, vaqt, yukla } = usePultManbalar(kompaniyaId);
-  const hd = hujjatDaromad(hujjat.d?.qatorlar ?? null, oyKaliti(), hujjat.d?.token_som ?? null);
+  const { umumiy, tolov, saga, ai, tizim, xarajat: qolda, kurs, vaqt, yukla } = usePultManbalar(kompaniyaId);
   const [shakl, setShakl] = useState<XarajatBoshlangich | null>(null);
 
   const oy = oyKaliti();
@@ -67,7 +64,6 @@ export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompa
   const tv = tavsiyalar({
     qolda: qolda.d?.qatorlar ?? null, oy, oldingiOy: oyKaliti(new Date(), -1), usdKurs: kurs.d, sof,
     kutilmoqdaTolov: kirim?.kutilmoqda ?? null, saga: sagaSoni, ai: ai.d, jiddiyXato: jiddiy,
-    hujjat: hd, disk: disk.d?.qatorlar ?? null,
   });
 
   return (
@@ -102,11 +98,6 @@ export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompa
           <Karta testId="pult-sof" sarlavha={t('Sof foyda / zarar')} rang={sofRang} qiymat={<Q v={som(sof.sofSom)} />}
             izoh={sof.sofSom == null && sof.malumSofSom != null ? t('faqat ma’lum xarajatlar bo‘yicha: {s}', { s: som(sof.malumSofSom) ?? '' }) : undefined} />
         </div>
-      </Bolim>
-
-      {/* ── Hujjat daromadi — asosiy daromad ── */}
-      <Bolim sarlavha={t('Hujjat daromadi — tur, kompaniya va oy bo‘yicha')}>
-        <HujjatDaromadBolimi h={hd} xato={hujjat.xato} umumiy={umumiy.d} somM={som} />
       </Bolim>
 
       {/* ── Tizim holati ── */}
@@ -225,8 +216,10 @@ export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompa
       </Bolim>
 
       {/* ── Disk ── */}
-      <Bolim sarlavha={t('Disk sarfi — kompaniyalar bo‘yicha')}>
-        <DiskBolimi d={disk.d} xato={disk.xato} />
+      <Bolim sarlavha={t('Disk sarfi — kompaniya va foydalanuvchi kesimida')}>
+        <p className="karta p-3 text-[12px] text-text-dim" data-testid="pult-disk">
+          <Q v={null} /> — {t('kompaniya/foydalanuvchi kesimidagi disk o‘lchovi hali bazada yo‘q. Qoida: foydalanuvchiga 100 MB, kompaniyaga jami 300 MB bepul; ortig‘i real xarajatning 2 baravari token bilan. O‘lchov Platforma bilan keyingi bosqichda ulanadi.')}
+        </p>
       </Bolim>
     </div>
   );
