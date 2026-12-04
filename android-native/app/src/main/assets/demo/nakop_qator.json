@@ -1,0 +1,8 @@
+{"ok":true,"davr":"2026-10-01","qatorlar_jami":4,"qatorlar_korsatildi":4,"truncated":false,"offset":0,"limit":2000,"keyingi_offset":null,
+ "davrlar":[{"oy":"2026-09-01","joriy":false,"oldingi":true},{"oy":"2026-10-01","joriy":true,"oldingi":false}],
+ "jami":{"smeta_summa":96000000,"oldingi_summa":12000000,"joriy_tasdiqlangan_summa":8000000,"jami_tasdiqlangan_summa":20000000,"qoldiq_summa":76000000,"bajarilish_foiz":20.83,"smeta_nakrutka":{"pryamye":96000000,"itogo4":118000000,"nds":14160000,"nds_foiz":12,"vsego":132160000}},
+ "qatorlar":[
+  {"qator_id":1001,"tartib":1,"kod":"1","nom":"Asosiy bino · beton ishlari","birlik":null,"tur":"rz","smeta_summa":96000000},
+  {"qator_id":1002,"tartib":2,"kod":"ЕНиР 6-1","nom":"Beton M300 quyish","birlik":"м3","tur":"rs","smeta_hajm":120,"smeta_summa":72000000,"oldingi_hajm":20,"oldingi_summa":12000000,"joriy_hajm":10,"joriy_summa":6000000,"jami_hajm":30,"jami_summa":18000000,"qoldiq_hajm":90,"qoldiq_summa":54000000,"bajarilish_foiz":25},
+  {"qator_id":1003,"tartib":3,"kod":"ЕНиР 6-2","nom":"Armatura A500C d12","birlik":"т","tur":"mat","smeta_hajm":8,"smeta_summa":24000000,"oldingi_hajm":0,"oldingi_summa":0,"joriy_hajm":0.5,"joriy_summa":1500000,"jami_hajm":0.5,"jami_summa":1500000,"qoldiq_hajm":7.5,"qoldiq_summa":22500000,"bajarilish_foiz":6.25},
+  {"qator_id":1004,"tartib":4,"kod":"ЕНиР 6-3","nom":"Ustama narxsiz ish (minus akt)","birlik":"шт","tur":"rs","smeta_hajm":null,"smeta_summa":null,"oldingi_hajm":2,"oldingi_summa":null,"joriy_hajm":-1,"joriy_summa":null,"jami_hajm":1,"jami_summa":null,"qoldiq_hajm":null,"qoldiq_summa":null,"bajarilish_foiz":null}]}
