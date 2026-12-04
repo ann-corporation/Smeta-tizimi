@@ -4671,6 +4671,48 @@
       "note": "HolatNative.tsx / ProjectNavigator.tsx / PTOWorkspaceContext.tsx tegilmadi (boshqa branchlar egasi) — patch PR tavsifida."
     },
     {
+      "id": "INTRO-TEZLIK-20261203",
+      "title": "Intro tezligi: admin chunklarsiz bosh sahifa, qulf holati bir marta, sessiya skeleti va admin timeout",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/intro-tezlik",
+      "base_sha": "7230ae09",
+      "status": "in_progress",
+      "depends_on": [
+        "PR #785 (claude/ux-toliq)"
+      ],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/src/App.tsx",
+        "frontend/src/qulf/api.ts",
+        "frontend/src/qulf/QulfProvider.tsx",
+        "frontend/src/qulf/holat-birlashgan.test.tsx",
+        "frontend/src/lib/sessiya-holat.ts",
+        "frontend/src/lib/sessiya-holat.test.ts",
+        "frontend/src/kirish/KirishSahifa.tsx",
+        "frontend/src/kirish/KirishSahifa.skelet.test.tsx",
+        "frontend/src/kirish/kutilayotgan-kod.ts",
+        "frontend/src/kirish/QoshilSahifa.tsx",
+        "frontend/src/kirish/UlashSahifa.tsx",
+        "frontend/src/components/public-entry/PublicEntry.tsx",
+        "frontend/src/components/public-entry/public-entry.css",
+        "frontend/src/admin/SessiyaKutish.tsx",
+        "frontend/src/admin/SessiyaKutish.test.tsx",
+        "frontend/src/admin/AdminShell.tsx",
+        "frontend/src/umumiy/ui/ai-yordamchi-yol.ts",
+        "frontend/src/umumiy/ui/ai-yordamchi-yol.test.ts",
+        "frontend/scripts/intro-zanjir.mjs",
+        "frontend/scripts/intro-zanjir.test.mjs",
+        "frontend/vite.config.ts",
+        "frontend/vitest.setup.ts",
+        "frontend/src/i18n/lugat/qism/intro-tezlik.json"
+      ],
+      "note": "Code only; no production writes. Stacks on #785 (overlaps PublicEntry/KirishSahifa/AdminShell)."
+    },
+    {
       "id": "I18N-QOROVUL-JSX-IFODA-20261204",
       "title": "i18n qorovul: JSX {…} ifodasidagi > operatori matn emas",
       "owner": "claude",

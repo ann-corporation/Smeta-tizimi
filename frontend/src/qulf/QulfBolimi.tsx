@@ -37,7 +37,7 @@ export function QulfBolimi() {
   const [rejim, setRejim] = useState<string>('pin');
 
   const yukla = useCallback(async () => {
-    const r = await qulfSoz<QulfHolatJavob>('holat');
+    const r = await qulfSoz<QulfHolatJavob>('holat', { yangi: true });
     setH(r.ok ? r : null); setYuk(false);
     if (r.ok) void tashqiYangila();
   }, [tashqiYangila]);
