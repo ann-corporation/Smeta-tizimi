@@ -5048,6 +5048,29 @@
       ],
       "production_write_allowed": false,
       "note": "Faqat hujjat. Egasi qarori 2026-12-04/05."
+    },
+    {
+      "id": "Q1-TOKEN-NARX-V2-20261205",
+      "title": "Token narx jadvali v2: amal kodi, ko'p to'lovchi, yechish nuqtasi (narxlar 0, tasdiqlanmagan)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/q1-token-narx-v2",
+      "base_sha": "ed106d3c8",
+      "status": "active",
+      "owns": [
+        "supabase/migrations/20270208000300_t2_token_narx_v2.sql",
+        "supabase/migrations/20270208000300_t2_token_narx_v2.rollback.sql",
+        "supabase/migrations/20270208000300_t2_token_narx_v2.acceptance.sql",
+        "supabase/tests/token-narx-v2-pglite.mjs",
+        ".github/workflows/token-narx-sql.yml",
+        "frontend/src/lib/reestr/domen-katalog.snapshot.json"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Narx jadvali faqat; token yechadigan kod yo'q. t2_tarif/t2_obuna tegilmaydi."
     }
   ]
 }
