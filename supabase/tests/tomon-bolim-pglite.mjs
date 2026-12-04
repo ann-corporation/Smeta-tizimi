@@ -39,6 +39,10 @@ try {
     (1, 3, 'pudratchi', 'laboratoriya', 'faol', 1), (1, 2, 'pudratchi', 'loyihachi', 'faol', 1);`);
   const oldin = await q('select id, taklif_rol, qabul_rol from public.t2_tomon_aloqa order by id');
 
+  // Ruxsat katalogi: asl eng oxirgi ta'rif (20261124000000)
+  const uy = await sql('../migrations/20261124000000_t2_uy_sotuv_v1.sql');
+  const c0 = uy.indexOf('create or replace function public.t2_permission_catalog_v2()');
+  await db.exec(uy.slice(c0, uy.indexOf('$;', c0) + 3));
   const mig = await sql(`../migrations/${NOM}.sql`);
   await db.exec(mig);
 
@@ -85,6 +89,17 @@ try {
   await xato(`insert into public.t2_tomon_bolim (yonalish, kalit, nom, nom_ru, rollar) values ('buyurtmachi','x1','Xx','Xx','{bosh_direktor}')`,
     /check/i, 'a\'zo roli ro\'yxatidan tashqari rol rad');
   await xato(`insert into public.t2_tomon_bolim (yonalish, kalit, nom, nom_ru) values ('yoq_tomon','x1','Xx','Xx')`, /foreign key/i, 'noma\'lum tomon FK rad');
+
+  // 4b. P10: buyurtmachi 7 bo'limi -> ruxsat to'plami
+  const bb = await q(`select kalit, ruxsatlar from public.t2_tomon_bolim where yonalish = 'buyurtmachi' order by tartib`);
+  tekshir(bb.length === 7 && bb.every((b) => b.ruxsatlar.length > 0), "P10: buyurtmachining 7 bo'limi, har birida ruxsat to'plami");
+  const rx = Object.fromEntries(bb.map((b) => [b.kalit, b.ruxsatlar]));
+  tekshir(['procurement.read', 'procurement.write', 'procurement.approve'].every((p) => rx.tender.includes(p)), 'tender komissiyasi: procurement.*');
+  tekshir(rx.moliya.includes('accounting.approve') && rx.moliya.includes('financial.write'), "moliya (buxgalter): to'lov qarori");
+  tekshir(!rx.yuridik.includes('financial.write') && !rx.texnik_nazorat.includes('accounting.approve'), "bo'limlar ortiqcha pul ruxsati olmaydi");
+  tekshir(z.bolimlar.find((b) => b.kalit === 'tender').ruxsatlar.includes('procurement.approve'), 'RPC ruxsatlarni qaytaradi');
+  await xato(`update public.t2_tomon_bolim set ruxsatlar = '{hamma.narsa}' where yonalish = 'buyurtmachi' and kalit = 'tender'`,
+    /check/i, "katalogda yo'q ruxsat kaliti rad");
 
   // 5. Grantlar
   const g = await one(`select has_function_privilege('service_role','public.t2_tomon_bolim_royxat_v1(text)','execute') s,

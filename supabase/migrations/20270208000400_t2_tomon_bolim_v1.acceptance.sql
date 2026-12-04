@@ -28,3 +28,7 @@ select 'ACC6' as t,
    and not has_function_privilege('anon', 'public.t2_tomon_bolim_royxat_v1(text)', 'execute')
    and not has_function_privilege('authenticated', 'public.t2_tomon_bolim_royxat_v1(text)', 'execute')
    and not has_table_privilege('authenticated', 'public.t2_tomon_bolim', 'select') as ok;
+
+-- ACC7: P10 - buyurtmachining 7 bo'limi ruxsat to'plami bilan, hammasi joriy katalogda.
+select 'ACC7' as t, count(*) = 7 and bool_and(cardinality(ruxsatlar) > 0 and ruxsatlar <@ public.t2_permission_catalog_v2()) as ok
+  from public.t2_tomon_bolim where yonalish = 'buyurtmachi';

@@ -61,6 +61,9 @@ create table if not exists public.t2_tomon_bolim (
   -- t2_azolik.rol qiymatlari (t2_role_permissions_v2 rollari). Yangi a'zo roli qo'shilsa - shu ro'yxat ham kengaytiriladi.
   rollar   text[]  not null default '{}' check (rollar <@ array['boss','rahbar','admin','pto','prorab','bugalter','kuzatuvchi','omborchi',
                     'mexanik','kadr','taminotchi','usta','brigadir','haydovchi','inspektor','loyihachi','sotuvchi','buyurtmachi','pudratchi']::text[]),
+  -- P10: bo'limning ruxsat to'plami (t2_permission_catalog_v2 kalitlari). A'zoga avtomatik BERILMAYDI: UI bo'lim tanlanganda
+  -- mavjud individual ruxsat konstruktoriga (t2_azolik ruxsatlari) shablon sifatida taklif qiladi. Bo'sh = hali belgilanmagan.
+  ruxsatlar text[] not null default '{}' check (ruxsatlar <@ public.t2_permission_catalog_v2()),
   faol     boolean not null default true,
   tartib   integer not null default 0,
   primary key (yonalish, kalit)
@@ -116,6 +119,18 @@ insert into public.t2_tomon_bolim (yonalish, kalit, nom, nom_ru, rollar, tartib)
   ('inspeksiya', 'shaffof_qurilish',   '«Shaffof qurilish»',             '«Прозрачное строительство»',     '{}', 20)
 on conflict (yonalish, kalit) do nothing;
 
+-- P10: Buyurtmachi 7 bo'limi -> ruxsat to'plami (NAZORAT_TOMONI.md, #876). Boshqa tomonlar keyingi so'rovlar bilan.
+update public.t2_tomon_bolim b set ruxsatlar = v.r from (values
+  ('rahbariyat',     '{company.read,project.read,object.read,document.read,financial.read,quality.read,f2.read,f2.approve,procurement.approve,accounting.approve}'::text[]),
+  ('texnik_nazorat', '{object.read,fakt.read,f2.read,quality.read,quality.inspect,quality.decide,document.read,document.write}'::text[]),
+  ('pto_ekspertiza', '{project.read,object.read,smeta.read,narx.read,fakt.read,f2.read,document.read}'::text[]),
+  ('tender',         '{procurement.read,procurement.write,procurement.approve,narx.read,smeta.read,document.read}'::text[]),
+  ('moliya',         '{financial.read,financial.write,accounting.read,accounting.write,accounting.approve,f2.read,document.read}'::text[]),
+  ('yuridik',        '{project.read,document.read,document.write}'::text[]),
+  ('ekspluatatsiya', '{object.read,quality.read,quality.inspect,document.read,document.write}'::text[])
+) v(k, r)
+ where b.yonalish = 'buyurtmachi' and b.kalit = v.k and b.ruxsatlar = '{}';
+
 -- ───────── 4. O'qish RPC ─────────
 -- p_yonalish: kalit yoki taxallus (zakazchik, pudratchi...). O'z bo'limi yo'q tomon guruhning asosiy tomoniga tushadi
 -- (buyurtma -> buyurtmachi, pudrat -> bosh_pudratchi, loyiha -> loyihachi, nazorat -> texnadzor, logistika -> tashuvchi,
@@ -137,7 +152,7 @@ begin
     end if;
   end if;
   return jsonb_build_object('ok', true, 'yonalish', v_k, 'manba', v_manba, 'bolimlar', coalesce((
-    select jsonb_agg(jsonb_build_object('yonalish', b.yonalish, 'kalit', b.kalit, 'nom', b.nom, 'nom_ru', b.nom_ru, 'rollar', to_jsonb(b.rollar),
+    select jsonb_agg(jsonb_build_object('yonalish', b.yonalish, 'kalit', b.kalit, 'nom', b.nom, 'nom_ru', b.nom_ru, 'rollar', to_jsonb(b.rollar), 'ruxsatlar', to_jsonb(b.ruxsatlar),
                                         'rolsiz', cardinality(b.rollar) = 0) order by b.yonalish, b.tartib, b.kalit)
       from public.t2_tomon_bolim b
      where b.faol and (p_yonalish is null or b.yonalish = v_manba)), '[]'::jsonb));
