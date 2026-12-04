@@ -5114,6 +5114,25 @@
       ],
       "production_write_allowed": false,
       "note": "Q4 nazorat tomoni sessiyasi, 1-faza 1-band: faqat dalil, yangi tadqiqot emas."
+    },
+    {
+      "id": "TOMON-BILDIRISH-HAVOLA-20261205",
+      "title": "tomon.* bildirishnomasi aniq taqdim/murojaatni ochadi",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/tomon-bildirish-havola",
+      "base_sha": "67df6baed",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "owns": [
+        "frontend/src/lib/bildirishnoma-matn.ts",
+        "frontend/src/lib/bildirishnoma-matn.tomon.test.ts"
+      ],
+      "production_write_allowed": false,
+      "note": "Buyurtmachi va nazorat tomoni sessiyasi; bosh sessiya ruxsati 05.12."
     }
   ]
 }
