@@ -59,6 +59,7 @@ class DesktopDemoApi(private val json: Json) : BffApi {
             path.startsWith("/api/hujjat-royxat") -> ok(asset("hujjatlar"))
             path.startsWith("/api/tekshiruv") -> if (method == "POST") ok("""{"ok":true,"qaror":"qabul"}""") else ok(asset("f2taklif"))
             path.startsWith("/api/hujjat-nazorat") && method == "GET" && path.contains("amal=nakopitelniy") -> ok(asset("nakop_qator"))
+            path.startsWith("/api/hujjat-yarat") -> ok(asset("gen_list"))
             path.startsWith("/api/ombor-ovoz") -> ok("""{"ok":true,"text":"817 F-2 da 1074871 hajmini 2 qil","draft_only":true}""")
             (path.startsWith("/api/agent-ish") || path.startsWith("/api/ai-savol")) -> ok("""{"ok":true,"agent":"Jarvis","javob":"**Demo rejimi.** Bugun 3 ta ish bor:\n\n- 2 ta fakt kiritish\n- 1 ta tasdiqlash\n\nBirinchi navbatda **tasdiqlashni** ko'rib chiqing.","provider":"demo"}""")
             path.startsWith("/api/ombor-buyruq") -> when (((body as? JsonObject)?.get("amal") as? JsonPrimitive)?.content) {
