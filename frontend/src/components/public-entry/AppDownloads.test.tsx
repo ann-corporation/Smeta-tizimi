@@ -130,7 +130,7 @@ describe('AppDownloads', () => {
       .toBe(`${window.location.origin}/android/1.2.3/${'ab'.repeat(32)}/smeta-1.2.3-debug.apk`);
     expect(within(and).getByRole('note').textContent).toMatch(/imzolanmagan/);
     expect(within(and).getByText('ab'.repeat(32))).toBeTruthy();
-    expect(within(and).getByText(/Nomaʼlum manbalarga ruxsat/)).toBeTruthy();
+    expect(within(and).getByText(/Noma’lum manbalarga ruxsat/)).toBeTruthy();
     expect(within(and).getByRole('button', { name: 'SHA-256 ni nusxalash' })).toBeTruthy();
   });
 
