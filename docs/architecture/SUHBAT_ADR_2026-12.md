@@ -34,6 +34,20 @@ Kunlik limit 00:00 UTC'da tiklanadi. Oshsa, amal xato beradi, pul yechilmaydi.
 | Pages/Workers so'rov (sayt bilan umumiy) | 100 000 | Faqat WS upgrade + BFF ≈ 3–5 000. WS xabarlari Pages Function'dan o'tmaydi |
 | R2 (bucket umumiy) | 10 GB, A 1 mln/oy, B 10 mln/oy, egress bepul | Foto o'rtacha 300 KB × 1 000/kun ≈ **9 GB/oy. Media Free uchun asosiy xavf** |
 
+**Bosqichma-bosqich hisob [T]** — taxminlar: o'rtacha 4 a'zo, xabarlarning 10% ida media (siqilgan, 150 KB),
+matn 300 B; faol foydalanuvchi har biri ~20 ulanish/tarix so'rovi/kun.
+
+| Xabar/kun | Faol odam | DO so'rov/kun (limit 100k) | SQLite yozish/kun (limit 100k) | DO xotira/yil (5 GB) | R2 media/oy (10 GB, umumiy) |
+|---|---|---|---|---|---|
+| 100 | ~20 | ~1 000 (1%) | ~500 (0,5%) | ~11 MB | ~45 MB |
+| 1 000 | ~100 | ~8 000 (8%) | ~5 000 (5%) | ~110 MB | ~450 MB |
+| 10 000 | ~300 | ~66 000 (66%) | ~50 000 (50%) | ~1,1 GB (arxiv bilan ~0,55) | **~4,5 GB → 2 oyda 10 GB** |
+
+**Qayerda chegaraga yetadi:** (1) **birinchi R2**: ~3–5 ming xabar/kun (10% media) da 10 GB bucket (sayt bilan umumiy)
+2–4 oyda to'ladi → chora: originalni 60–90 kundan keyin o'chirish (eskiz qoladi) yoki R2 ortig'i ($0.015/GB-oy,
+to'lov usuli kerak → egasi qarori); (2) **DO so'rovlari**: ~15 000 xabar/kun (fan-out 4), birlashtirish (coalescing)
+bilan ~20 000; (3) **SQLite yozish**: ~20 000 xabar/kun. Xotira (5 GB) yillar davomida yetadi.
+
 **Xulosa.** Matnli messenger pilot hajmida Free'ga sig'adi. Limitning taxminan 2/3 qismi ishlatiladi. Yangi oylik to'lov kerak emas.
 Ikki xavf bor:
 - **Media R2 hajmi.** Choralar: klientda siqish (foto ≤ 1600 px, ~150 KB), 90 kundan keyin original o'chiriladi va faqat eskiz qoladi (sozlanadi), kompaniyaga kvota.
@@ -77,7 +91,14 @@ V3 §6.2'dagi `t2_suhbat_oqilgan` boshqa narsa: u "Kutilmoqda" kartalarining kur
 | 5 | **Q2 Suhbat: push + oflayn navbat** | Telegram yig'ma xabari, IndexedDB outbox, qayta ulanish |
 | 6 | **Q2 Suhbat: arxiv** | R2 sovuq arxiv, eski tarixni yuklash, hisoblagich va 70% ogohlantirish |
 
-M2: kanallar, @eslatma, pin, reaksiya, so'rovnoma, kontakt va katalog, hujjat kartalari, avtomatik obyekt guruhi, Jarvis bot. M2'da `t2_suhbat_obyekt` (obyekt → suhbat id) bo'lishi mumkin: < 0,1 MB, rollback va kontrakt test bilan.
+**AI suhbat ishtirokchisi (egasi, 05.12: «tizimning eng kuchli tomoni AI»).** Jarvis suhbatga a'zo sifatida qo'shiladi
+(`azo.rol = 'bot'`, mavjud `t2_jarvis_*` va `/api/agent-ish` orqali, yangi AI tizimi yo'q). Uch amal: (a) **xulosa**
+(o'qilmaganlar yoki tanlangan oraliq), (b) **xabardan topshiriq** (mavjud P1 topshiriq RPC, preview → tasdiq),
+(c) **javob taklifi** (faqat so'ragan odamga ko'rinadi, yuborilmaydi). M1 da joy qoldiriladi: kontraktda `rol:'bot'`,
+xabar `turi` kengaytiriladigan (`matn` → keyin `ai`, `karta`), WS'da `ai_sorov` freymi zaxira. Ishga tushishi — M2
+(token: AI amallari mavjud Jarvis token qoidasi bo'yicha; oddiy yozishma bepul qoladi).
+
+M2: kanallar, @eslatma, pin, reaksiya, so'rovnoma, kontakt va katalog, hujjat kartalari, avtomatik obyekt guruhi, Jarvis bot (AI ishtirokchi). M2'da `t2_suhbat_obyekt` (obyekt → suhbat id) bo'lishi mumkin: < 0,1 MB, rollback va kontrakt test bilan.
 M3: qo'ng'iroqlar, yopiq arxiv eksporti.
 
 Qaytarish: Worker alohida. BFF binding olib tashlansa, sayt ishlashda davom etadi va "Suhbatlar" yashiriladi. Postgres'da o'zgarish yo'q.
