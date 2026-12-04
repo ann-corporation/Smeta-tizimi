@@ -9,7 +9,7 @@ Audit of web features that field and office users need most and that are still w
 | done P5 | Boss panel (`rahbar_panel_v1`) | high | M | |
 | 1 | F-2 PDF / Excel open | high | M | Needs server: add `/api/hujjat-ol` + `/api/hujjat-royxat` to the BFF allow-list and a binary download path in `ApiClient`; then `PdfRenderer` viewer |
 | 2 | Documents (hujjatlar) list + PDF/image viewer | high | M | Same server work as above |
-| 3 | Notifications center (full list, filters) | medium | S | Today shows only the last 5; `hujjat-aylanish?bolim=bildirishnomalar` already allowed |
+| done B9 | Notifications centre (full list, filters) | medium | S | Cursor paging (`keyin_id`, pages of 50, "Load more"), unread-only asked from the server (`oqilmagan=1`), type (group) and object chips filtered on the device. Fixed: the `limit` param was never sent (server default 50 was used). Missing server params: `mavzu`/group and `obyekt_id` filters, and `obyekt_id` as a column of `t2_bildirishnomalar_v1` (today only read from `parametrlar.obyekt_id` when the event carries it) |
 | 4 | Per-row QQS / markup package in the tree | medium | M | Server would have to return a per-node sum package; today rows carry only the markup-free amount |
 | 5 | Resource statement (resurs vedomost), M-29 | medium | L | Packet already has resources; needs aggregation read |
 | 6 | Smeta editing (rows, prices, replacements) | medium | L | Web-only on purpose until offline conflict rules exist |
@@ -28,3 +28,7 @@ Still open: texnadzor acceptance for the external party (needs /api/tomon + nazo
 Native now: Settings (photo pick/crop/upload/remove via /api/mobil/avatar -> R2 r2Yoz, name/phone, language, theme, per-type notification switches + Telegram bot prefs, PIN/biometrics, active session + sign out other devices with device re-enrolment, cache, about/update check, log out) and texnadzor acceptance (/api/tomon taqdimlar + f2_tekshiruv + nazorat_qaror, server step-up PIN). BFF allow-list: profil GET/yangila/boshqa_sessiyalar_chiqish, tomon (nazorat sections/decisions), telegram (status + sozlama).
 
 Still open: a real list of other sessions/devices (needs a self-service device list RPC), avatar shown to other users (people lists), row-level cumulative table.
+
+## Round B9
+
+Status / navigation bar colour follows the APP theme (not the phone theme) from the first frame: `MainActivity.applyBars` is called in `onCreate` before Compose and again on every theme change (done earlier; this round only records it and adds the notifications centre filters above).

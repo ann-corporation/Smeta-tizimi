@@ -91,7 +91,7 @@ export type KassaKitob = {
   kunlar: Array<{ sana: string; kirim: number; chiqim: number; qoldiq: number }>;
   orderlar: Array<{ id: number; tur: 'kirim' | 'chiqim'; yil: number; raqam: number; sana: string; summa: number; qarshi_hisob: string; asos: string | null; kontragent: string | null; holat: 'faol' | 'bekor' }>;
 };
-export type BuxFiltr = { obyekt_id?: number | null; material?: string | null; qarshi_kompaniya_id?: number | null; forma?: string | null; dan?: string | null; gacha?: string | null; kontragent_id?: number | null; shartnoma_id?: number | null; hisob?: string | null; limit?: number };
+export type BuxFiltr = { qism?: string | null; obyekt_id?: number | null; material?: string | null; qarshi_kompaniya_id?: number | null; forma?: string | null; dan?: string | null; gacha?: string | null; kontragent_id?: number | null; shartnoma_id?: number | null; hisob?: string | null; limit?: number };
 
 async function oqi<T>(soro: string, kompaniyaId: number, f: BuxFiltr = {}): Promise<{ ok: true; natija: T } | { ok: false; error: string }> {
   try {
@@ -138,6 +138,23 @@ export type MatSverka = MatSverkaObyektlar | MatSverkaMateriallar | MatSverkaHuj
 /** material: undefined = obyekt darajasi; MATERIALSIZ = «materialsiz» chelak hujjatlari. */
 export const MATERIALSIZ = '__materialsiz__';
 export const buxMatSverkaOl = (k: number, f: BuxFiltr) => oqi<MatSverka>('bux_mat_sverka_v1', k, f);
+/** Obyekt foyda/zarar DAFTARDAN (S4): daromad (9010), 2010 element kesimi, MAT A va B + farq, foyda_A / foyda_B. null = noma'lum (0 emas) + sabab. */
+export type PnlElement = { kat: string; summa: number; soni: number };
+export type ObyektPnl = {
+  ok: true; rejim: 'pnl'; obyekt_id: number; obyekt_nom: string | null; a_manba: 'xarajat' | 'daftar'; dan: string | null; gacha: string | null;
+  daromad: { summa: number | null; qqs: number | null; qator_soni: number; sabablar: string[] };
+  elementlar: PnlElement[]; xarajat_daftar: number | null;
+  boshqa_xarajat: { summa: number | null; soni: number | null };
+  ustama: { summa: number | null; soni: number | null; holat: 'taqsimlangan' | 'taqsimlanmagan' };
+  mat: { a_summa: number | null; a_soni: number; b_summa: number | null; b_soni: number; narxsiz_qator: number; farq: number | null; holat: MatHolat | null; sabablar: string[] };
+  foyda_A: number | null; foyda_B: number | null; foyda_farq: number | null; sabab_A: string[]; sabab_B: string[];
+  ustamali: { foyda_A: number | null; foyda_B: number | null; ustama: number | null; sabablar: string[] };
+  tannarx_9110: number | null; davr_xarajat: number | null;
+  qamrov: { daftar_qator_soni: number; nomalum_element_summa: number | null; nomalum_element_soni: number; narxsiz_prixod_soni: number };
+};
+export type ObyektPnlHujjat = { id: number; sana: string; dt: string; kt: string; manba_tur: string; manba_id: number | null; tur: string; summa: number; hujjat: string | null };
+export type ObyektPnlHujjatlar = { ok: true; rejim: 'hujjatlar'; obyekt_id: number; obyekt_nom: string | null; qism: string; dan: string | null; gacha: string | null; jami: number; limit: number; qatorlar: ObyektPnlHujjat[] };
+export const buxObyektPnlOl = (k: number, f: BuxFiltr) => oqi<ObyektPnl | ObyektPnlHujjatlar>('bux_obyekt_pnl_v1', k, f);
 export const buxMatManba = (kompaniyaId: number, manba: 'xarajat' | 'daftar', operationId: string): Promise<AktNatija & { code?: string; xabar?: string; mat_manba_a?: string }> =>
   yozAmali({ amal: 'bux_mat_manba_v1', kompaniya_id: kompaniyaId, manba, operation_id: operationId });
 export const buxTolovOl = (k: number, f: BuxFiltr) => oqi<BuxTolovRoyxat>('bux_tolov_v1', k, f);
