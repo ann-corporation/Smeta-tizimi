@@ -1,0 +1,5 @@
+{
+  "Kirish tekshirilmoqda…": { "ru": "Проверка входа…", "en": "Checking sign-in…" },
+  "Kirishni tekshirish odatdagidan uzoq davom etmoqda": { "ru": "Проверка входа занимает больше обычного", "en": "Checking your sign-in is taking longer than usual" },
+  "Server sekin javob bermoqda yoki aloqa uzilgan. Qayta urinib ko‘ring.": { "ru": "Сервер отвечает медленно или нет связи. Повторите попытку.", "en": "The server is responding slowly or the connection was lost. Please try again." }
+}

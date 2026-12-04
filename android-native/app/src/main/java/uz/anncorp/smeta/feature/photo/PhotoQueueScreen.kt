@@ -32,9 +32,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -168,22 +168,27 @@ private fun reasonText(item: PhotoQueueItem): String = when (item.failure) {
 /** Small preview decoded off the main thread; the placeholder stays when the file is gone. */
 @Composable
 private fun Thumb(item: PhotoQueueItem) {
-    val bmp by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, item.file) {
-        value = if (item.file.isBlank()) null else withContext(Dispatchers.IO) {
-            runCatching {
-                val f = File(item.file)
-                if (!f.exists()) return@runCatching null
-                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeFile(f.path, o)
-                var s = 1; while (o.outWidth / (s * 2) >= 160 && o.outHeight / (s * 2) >= 160) s *= 2
-                BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s })?.asImageBitmap()
-            }.getOrNull()
-        }
-    }
+    var bmp by remember(item.file) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(item.file) { bmp = loadThumb(item.file) }
     Box(Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
         val b = bmp
         if (b != null) Image(b, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         else Icon(Icons.Filled.PhotoLibrary, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Decodes a downsampled preview on the IO dispatcher; null when the path is blank, the file is gone or undecodable. */
+private suspend fun loadThumb(path: String): androidx.compose.ui.graphics.ImageBitmap? {
+    if (path.isBlank()) return null
+    return withContext(Dispatchers.IO) {
+        runCatching {
+            val f = File(path)
+            if (!f.exists()) return@runCatching null
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(f.path, o)
+            var s = 1; while (o.outWidth / (s * 2) >= 160 && o.outHeight / (s * 2) >= 160) s *= 2
+            BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s })?.asImageBitmap()
+        }.getOrNull()
     }
 }
 
