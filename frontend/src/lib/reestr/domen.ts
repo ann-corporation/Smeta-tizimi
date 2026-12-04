@@ -292,6 +292,9 @@ export const HISOB_YADRO_SQL: readonly string[] = [
   // Ombor harakati (hajm x narx) markaziy yaxlitlash: round(hajm*narx,2) BITTA joyda, null kirish -> null. M-29 sarfi va MAT sverka prixodi shuni chaqiradi.
   // Egasi tasdiqladi 2026-12-04 (PR #860, #864).
   '_t2_sklad_summa_v1',
+  // OCHIQ ISTISNO (inspektor ro'yxati, PR #865): ustama taqsimoti ulushi - round(pool*ulush/100, 2) va ulushli tannarx - round(xarajat*daromad/f2, 2).
+  // Hajm x narx emas, markaziy yordamchiga moslashtirilmaydi. Egasi tasdig'i kutilmoqda; yangi yordamchi yo'q.
+  't2_bux_ustama_taqsimot_v1', 't2_bux_tannarx_ulushli_v1',
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */
