@@ -1,0 +1,25 @@
+{
+  "id": "T2-LRV-CLOSURE-006-ANTIGRAVITY-PREAUDIT",
+  "title": "Early partial audit of integrated F2-exact-source law + Price Control core + baseline/manifest approach (not the final audit)",
+  "owner": "antigravity",
+  "branch": null,
+  "base_sha": null,
+  "base_ref": "origin/integration/next-main-release-v1",
+  "status": "completed",
+  "lane_of": "T2-GAS-EXIT-LRV-CONTROL-001",
+  "owns": [
+    "ops/handoff/T2_LRV_CLOSURE_006_ANTIGRAVITY_PREAUDIT_RESULT.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_LRV_CLOSURE_006_CLAUDE.md",
+    "ops/handoff/T2_LRV_CLOSURE_006_ANTIGRAVITY_PREAUDIT.md",
+    "ops/handoff/T2_LRV_EXACT_F2_INTEGRATION_003.md",
+    "ops/handoff/T2_REAL_PARK_LRV_VERTICAL_SLICE_004.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "COMPLETED 2026-09-04 -- ops/handoff/T2_LRV_CLOSURE_006_ANTIGRAVITY_PREAUDIT_RESULT.md pushed (b9ee37b/20a2908): all 3 sections PASS with real file:line citations, spot-checked independently by Claude (certified_amount non-GENERATED claim verified directly against the migration). Also committed its own 3 previously-uncommitted 2026-09-03 contract docs from the main worktree. Does NOT by itself satisfy T2-GAS-EXIT-LRV-CONTROL-001 closure -- see T2-LRV-CLOSURE-006-ANTIGRAVITY-MERGE-AUDIT for the follow-on lane."
+}

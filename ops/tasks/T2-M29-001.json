@@ -1,0 +1,24 @@
+{
+  "id": "T2-M29-001",
+  "title": "M-29: material norma (tasdiqlangan F2) ↔ haqiqiy sarf (sklad), oylik va boshidan beri, pul ta'siri",
+  "owner": "claude",
+  "machine": "noutbuk",
+  "branch": "claude/m29-v1",
+  "base_sha": "93c9211",
+  "status": "completed",
+  "owns": [
+    "frontend/src/lib/m29/index.ts",
+    "frontend/src/lib/m29/export.ts",
+    "frontend/src/lib/m29/m29.test.ts",
+    "frontend/src/admin/sahifalar/M29Native.tsx",
+    "frontend/src/App.tsx",
+    "frontend/src/admin/AdminShell.tsx",
+    "ops/ACTIVE_TASKS.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "Egasi 2026-09-28: M29 oylik va umumiy davr uchun yo'q edi; resurs/ostatka nazorati foydaga bog'liq. Faqat o'qish — migratsiya yo'q."
+}

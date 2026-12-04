@@ -1,0 +1,30 @@
+{
+  "id": "F2-IMPORT-YAGONA-001",
+  "title": "Yagona F2 import: eski F2 sahifalari (f2-eski, test/f2native, test/smeta F2 tab) va GAS smeta yuklovchi TestImport olib tashlandi",
+  "owner": "claude",
+  "machine": "noutbuk",
+  "branch": "claude/f2-integr",
+  "base_sha": "1273392",
+  "status": "completed",
+  "owns": [
+    "frontend/src/App.tsx",
+    "frontend/src/lib/f2-exact-write.ts",
+    "frontend/src/lib/f2-exact-write.test.ts",
+    "frontend/src/admin/sahifalar/F2ImportV3.tsx",
+    "frontend/src/test02/TestSmetaBirlashgan.tsx",
+    "frontend/src/umumiy/kontekst/PTOWorkspaceContext.tsx",
+    "frontend/testlar/t2_hujjat.test.cjs",
+    "frontend/testlar/t2_kozgu.test.cjs",
+    "frontend/testlar/t2_pto_visible_surface.test.cjs",
+    "tizim02/MULOQOT.md",
+    "ops/ACTIVE_TASKS.json"
+  ],
+  "depends_on": [
+    "SMETA-ANAT-YAGONA-001"
+  ],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "Egasi 2026-09-30: \"bitta manba bo‘lishi kerak, zaxira keyingi agentlarni chalkashtiradi\". Yagona F2 import /admin/f2 (V3); eski manzillar /admin/f2 ga yo‘naltiriladi; test/smeta \"Smeta yuklash\" tabi SmetaYuklaNative ni ko‘rsatadi."
+}
