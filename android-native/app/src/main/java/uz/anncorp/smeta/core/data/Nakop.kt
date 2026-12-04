@@ -66,3 +66,28 @@ class NakopRepository @Inject constructor(private val api: BffApi, private val d
         return SyncResult.Ok
     }
 }
+
+/** Row-level cumulative table (read only, through the mobile BFF `GET /api/hujjat-nazorat?amal=nakopitelniy`). Not cached: a statement is large and the server is the only source. */
+@Singleton
+class NakopRowsRepository @Inject constructor(private val api: BffApi) {
+    /** All pages of the (optional) month; a failed page returns [RowsResult.Failed] and nothing partial. */
+    suspend fun load(objectId: Long, period: String?): RowsResult {
+        var status = 200
+        var net = false
+        val r = loadAllNakopPages { off ->
+            val res = api.bff(nakopPath(objectId, period, offset = off), "GET")
+            if (!res.ok) { status = res.status; net = res.networkError; null } else parseNakopPage(res.body).also { if (it == null) status = 502 }
+        }
+        return when (r) {
+            is NakopLoad.Ok -> RowsResult.Ready(r.rows, r.first)
+            is NakopLoad.Failed -> if (net) RowsResult.Offline else if (status == 403) RowsResult.Forbidden else RowsResult.Failed(r.code)
+        }
+    }
+}
+
+sealed interface RowsResult {
+    data class Ready(val rows: List<NakopRow>, val first: NakopPage) : RowsResult
+    data object Offline : RowsResult
+    data object Forbidden : RowsResult
+    data class Failed(val code: String) : RowsResult
+}
