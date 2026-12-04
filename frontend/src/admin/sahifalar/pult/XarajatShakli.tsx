@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { t } from '../../../i18n/til';
 import { boshqaruvYoz } from '../../../api/t2-boshqaruv';
 import { toast } from '../../../umumiy/ui/Toast';
+import { MoneyInput } from '../../../umumiy/ui/MoneyInput';
 import { MANBA_NOMI, oyKaliti, type Valyuta } from './pult-hisob';
 
 export type XarajatBoshlangich = { oy?: string; manba?: string; nom?: string; summa?: number | null; valyuta?: Valyuta; izoh?: string | null };
@@ -43,7 +44,7 @@ export function XarajatShakli({ boshlangich, saqlandi, yopil }: { boshlangich: X
         </select>
       </label>
       <label className="text-[12px] text-text-dim md:col-span-2">{t('Nomi')}<input className={`${kir} mt-1 w-full`} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={120} required /></label>
-      <label className="text-[12px] text-text-dim">{t('Summa (bo‘sh — noma’lum)')}<input inputMode="decimal" className={`${kir} mt-1 w-full`} value={summa} onChange={(e) => setSumma(e.target.value)} /></label>
+      <label className="text-[12px] text-text-dim">{t('Summa (bo‘sh — noma’lum)')}<MoneyInput className={`${kir} mt-1 w-full`} value={summa} onValueChange={setSumma} /></label>
       <label className="text-[12px] text-text-dim">{t('Valyuta')}
         <select className={`${kir} mt-1 w-full`} value={valyuta} onChange={(e) => setValyuta(e.target.value as Valyuta)}><option value="USD">{t('USD')}</option><option value="UZS">{t('So‘m')}</option></select>
       </label>
