@@ -1,0 +1,83 @@
+# ADR: QURAI Suhbat (ichki messenger), 2026-12
+
+Holat: **TAKLIF**. Bosh sessiya ko'rib chiqadi. Pullik qism yo'q, shuning uchun M1 kutmasdan boshlanadi.
+Egasi so'zi: «Xuddi Telegramdagidek gaplashiladigan messenger, har bir foydalanuvchining o'ziniki».
+Funksiyalar Telegram darajasida bo'ladi. Nom, dizayn va brend QURAI'niki, Telegram ko'rinishi nusxalanmaydi.
+Pul: yozishma va qo'ng'iroq bepul, chunki bu ishtirok (egasi, pul modeli v3). Token sarfi yo'q.
+
+## 1. Qaror qisqacha
+
+| Savol | Qaror |
+|---|---|
+| Saqlash | Har suhbat uchun bitta **`SuhbatChat` Durable Object**, SQLite backend. Xabarlar, a'zolar, o'qish kursorlari shu yerda saqlanadi. Har foydalanuvchiga bitta **`SuhbatUser` DO**: suhbatlar ro'yxati, o'qilmaganlar, onlayn holat. **Xabar matni va fayli Postgres'ga YOZILMAYDI.** M1'da Supabase'da yangi jadval yo'q. |
+| Real vaqt | Klient faqat bitta WebSocket ochadi, u **o'z `SuhbatUser` DO**'siga ulanadi. Hibernation API ishlatiladi: bo'sh turgan ulanish uchun duration hisoblanmaydi. "Yozmoqda" va onlayn holat faqat xotirada turadi, SQLite'ga yozilmaydi. |
+| Auth | Mavjud QURAI sessiyasi ishlatiladi: `sess` cookie yoki desktop/mobil Bearer, `sessiyaOl` + `roleAuthority` orqali yangi DB vakolati olinadi. BFF `frontend/functions/api/suhbat*.ts` tekshiradi va **service binding** orqali `qurai-suhbat` Worker'iga uzatadi. Worker'ning ochiq marshruti yo'q (`workers_dev=false`), identifikator faqat BFF sarlavhasidan keladi. Yangi parol, token yoki sir yo'q. |
+| Egalik | 1:1 va shaxsiy guruh **foydalanuvchiniki**: `kompaniya_id` yo'q, odam kompaniyadan chiqsa ham yozishma unda qoladi. Kompaniya va obyekt guruhi **kompaniyaniki** (`kompaniya_id`). Bunday guruhga kirish har ulanishda tekshiriladi: faol a'zolik `roleAuthority.permissionsByCompany` orqali. Kompaniyadan chiqqan odam guruhdan avtomatik chiqadi, tarix kompaniyada qoladi. |
+| Kim bilan yozisha oladi (M1) | Kamida bitta umumiy kompaniyadagi odam yoki `t2_tomon_aloqa` orqali bog'langan tomon a'zosi. M2'da kontaktlar va katalog qo'shiladi. 1:1 suhbat nomi deterministik (`dm:<min>:<max>`), shuning uchun dublikat suhbat paydo bo'lmaydi. |
+| Media | R2, mavjud `smeta-tizimi-canonical` bucket, `suhbat/<suhbat>/<sha256>` prefiksi. Yangi bucket ochilmaydi. Yuklash va olish BFF orqali, a'zolik DO'da tekshiriladi. Dublikat sha256 bilan aniqlanadi (`r2-saqlash.ts`, `r2-dublikat` naqshi). DO'da faqat kalit, hajm, mime va eskiz meta turadi. Foto eskizini klient yaratadi. Ovoz opus/webm formatida. Chegara 50 MB. |
+| Push | Har xabarni `t2_outbox` yoki `t2_bildirishnoma`'ga **yozish yo'q**, aks holda Postgres to'ladi. `SuhbatUser` DO quyidagicha ishlaydi: foydalanuvchi oflayn bo'lsa va o'qilmagan xabar bo'lsa, alarm 2 daqiqadan keyin yig'ma xabar yuboradi: «3 ta yangi xabar: Ali, Obyekt-7 guruhi» va deep-link. Xabar mavjud Telegram bot orqali ketadi, BFF `/api/suhbat-push` ichida `_shared/telegram.ts` ishlatiladi, `chat_id` mavjud `t2_tg_*` bog'lanishidan olinadi. Matn ko'rsatish foydalanuvchi sozlamasi bilan. Android uchun background push hozir yo'q (FCM yo'q), ilova ochiq bo'lsa WS ishlaydi, fonda Telegram ishlaydi, FCM keyinroq Ilovalar sessiyasi bilan. |
+| Oflayn navbat | Klientda IndexedDB outbox bor, Android'da Room. Har xabarda `klient_id` (uuid = `operation_id`) bor. DO'da `unique(klient_id)` turadi, takror yuborishda xuddi shu xabar qaytadi (idempotent). |
+| Qidiruv | Suhbat ichida DO SQLite'da `qidiruv` ustuni bo'ylab qidiriladi. Ustun lotin va kirillni bir xil qiladi (`qidiruvKaliti` mantiqi). FTS5 yo'q, chunki u qator yozuvini ko'paytiradi. Kerak bo'lsa M2'da o'lchab qo'shiladi. |
+| Arxiv | Jarvis naqshi (`t2_jarvis_suhbat_sync_archive`, `jarvis-conversation-archive`) qo'llanadi. DO'dagi 180 kundan eski xabarlar gzip partiyalarda R2'ga ko'chadi: `suhbat-arxiv/<suhbat>/<seq_from>-<seq_to>.json.gz`. DO'da faqat `(seq oralig'i, sha256, bayt)` indeksi qoladi. Eski tarix aylantirilganda BFF orqali R2'dan olinadi. |
+
+## 2. Free limitlar va hajm hisobi
+Manba: developers.cloudflare.com/durable-objects/platform/pricing va limits, 2026-12 holati. Faqat SQLite DO.
+Kunlik limit 00:00 UTC'da tiklanadi. Oshsa, amal xato beradi, pul yechilmaydi.
+
+| Resurs (Free, kunlik) | Limit | Taxmin [T]: 300 faol / ~1000 foydalanuvchi, 10 000 xabar/kun, o'rtacha 4 a'zo |
+|---|---|---|
+| DO so'rovlari (HTTP, RPC, WS xabar, alarm) | 100 000 | Xabar 1 (WS) + 1 (User→Chat RPC) + 4 (a'zolarga fan-out) ≈ 60 000. Fan-out 1–2 s oynada birlashtiriladi, ulanish va tarix ≈ 10 000. **Jami ≈ 55–70 000** |
+| SQLite qator yozish | 100 000 | Xabar 1 + kursor (debounce) ≈ 1 + User ro'yxat yangilanishi ≈ 1–2 → **≈ 40–50 000** |
+| SQLite qator o'qish | 5 000 000 | Tarix 50 qatorlik sahifa bilan → ≈ 0,5–1 mln |
+| Duration | 13 000 GB-s | Hibernation bilan ≈ 1–3 000 GB-s |
+| DO xotirasi | 5 GB (akkaunt) | 300 B/xabar → ≈ 1 GB/yil. 180 kunlik arxiv bilan 0,5 GB atrofida turadi |
+| Pages/Workers so'rov (sayt bilan umumiy) | 100 000 | Faqat WS upgrade + BFF ≈ 3–5 000. WS xabarlari Pages Function'dan o'tmaydi |
+| R2 (bucket umumiy) | 10 GB, A 1 mln/oy, B 10 mln/oy, egress bepul | Foto o'rtacha 300 KB × 1 000/kun ≈ **9 GB/oy. Media Free uchun asosiy xavf** |
+
+**Xulosa.** Matnli messenger pilot hajmida Free'ga sig'adi. Limitning taxminan 2/3 qismi ishlatiladi. Yangi oylik to'lov kerak emas.
+Ikki xavf bor:
+- **Media R2 hajmi.** Choralar: klientda siqish (foto ≤ 1600 px, ~150 KB), 90 kundan keyin original o'chiriladi va faqat eskiz qoladi (sozlanadi), kompaniyaga kvota.
+- **Katta guruhlarda fan-out.** 50 a'zoli guruh xabar boshiga ~50 so'rov beradi. Chora: guruh ≥ 20 a'zo bo'lsa, oflayn a'zolarga bump faqat alarm partiyasida (30 s) yuboriladi.
+
+Kuzatuv: Worker kunlik hisoblagichni yuritadi. 3 kun ketma-ket 70% dan oshsa, bosh sessiyaga xabar boradi, egasi Workers Paid ($5/oy) bo'yicha qaror qiladi. Hozir **so'ralmaydi**.
+M3 qo'ng'iroqlar (Cloudflare Realtime/TURN) alohida xarajat hisobi bilan keyin ko'riladi.
+
+## 3. Mavjud aktivlar xaritasi (dublikat yo'q)
+
+| Ehtiyoj | Mavjud aktiv | Qanday ishlatiladi |
+|---|---|---|
+| Auth, sessiya | `_shared/auth.ts` (`sessiyaOl`), `_shared/role-authority.ts`, `mobil-bilet.ts`, desktop Bearer | BFF chaqiradi, **o'zgartirilmaydi** |
+| R2 yozish/o'qish, dedup | `_shared/r2-saqlash.ts` (`r2Yoz/r2Oqi/sha256Hex`), `api/r2-dublikat.ts`, `R2_CANONICAL` binding | media va arxiv uchun |
+| Arxiv naqshi | `t2_jarvis_suhbat_sync_archive` migratsiyasi, `_shared/jarvis-conversation-archive.ts`, `api/arxiv-tick.ts`, `jarvis-suhbat-sync.ts` (etag, sahifalash) | sha256 ko'rsatkichli gzip partiyalar, kursorli sahifalash |
+| Telegram yetkazish | `_shared/telegram.ts` (`tgApi`), `telegram-tugma.ts`, `t2_tg_kirish_*` (chat bog'lanishi), `bildirishnoma-yetkaz` | push xulosasi shu bot orqali ketadi |
+| Hodisa / qo'ng'iroqcha | `t2_outbox` → `t2_bildirishnoma` | Xabarlar uchun **ishlatilmaydi** (hajm). M2 hujjat kartalari mavjud hodisalardan o'qiladi |
+| Service binding naqshi | `SMETA_MCP` → `smeta-mcp` Worker (`frontend/wrangler.toml`) | `SUHBAT` → `qurai-suhbat` xuddi shunday ulanadi |
+| Tomon / kompaniya | `t2_kompaniya`, `t2_azolik`, `t2_tomon_aloqa` (E1) | kim bilan yozishish va kompaniya guruhi egaligi |
+| Qidiruv kaliti | `qidiruvKaliti()` (i18n) | xabar `qidiruv` ustuni |
+| Hujjat kartalari (M2) | V3 §3.3 `fz-*` karta, `t2_kutilmoqda_v1`, `t2_tomon_qaror_v1`, `t2_imzo_*` | kartadagi tugma mavjud RPC'ni chaqiradi |
+| Jarvis bot (M2) | `t2_jarvis_*`, `/api/agent-ish` | bot a'zo bo'ladi, preview → tasdiq |
+
+Nom ziddiyati: «suhbat» so'zi Jarvis'da ham bor (`t2_jarvis_suhbat`). Messenger kodi faqat `workers/suhbat/`, `frontend/src/suhbat/`, `api/suhbat*` va `t2_suhbat_*` ichida bo'ladi. Jarvis fayllariga tegilmaydi.
+V3 §6.2'dagi `t2_suhbat_oqilgan` boshqa narsa: u "Kutilmoqda" kartalarining kursori, Platforma sessiyasiniki. Messenger kursori DO ichida turadi.
+
+## 4. Boshqalardan kerak (bosh sessiya orqali)
+1. **Platforma:** `frontend/wrangler.toml`'ga `[[services]] binding="SUHBAT" service="qurai-suhbat"` qo'shish. Bu PR2 bilan bir vaqtda kerak.
+2. **Bosh sessiya / egasi:** `qurai-suhbat` Worker deploy'i, Free plan, yangi to'lov yo'q. `SUHBAT_ICHKI_KALIT` sirini Worker va Pages'ga o'rnatish. Bu push uchun, PR5.
+3. **Ilovalar:** kontrakt `workers/suhbat/kontrakt/*.schema.json` (v1) bo'yicha Android va Windows yuzalari.
+
+## 5. M1 PR rejasi (kichik vertikallar; har birida "Mavjud:" bo'limi bo'ladi)
+
+| # | PR | Tarkib |
+|---|---|---|
+| 0 | **Q0 Suhbat: ADR** | shu hujjat |
+| 1 | **Q2 Suhbat: yadro Worker + DO** | `workers/suhbat/`: `SuhbatChat`, `SuhbatUser`, 1:1 va guruh, matn, tarixni kursor bilan sahifalash, WS hibernation, `klient_id` idempotentligi, kontrakt JSON sxemasi v1, sof-funksiya va kontrakt testlari |
+| 2 | **Q4 Suhbat: BFF + sayt "Suhbatlar"** | `api/suhbat.ts` (auth, WS proxy), `frontend/src/suhbat/**`: ro'yxat, oyna, real vaqt, o'qilmaganlar soni; reestrga e'lon; i18n `qism/suhbat.json` |
+| 3 | **Q2 Suhbat: xabar amallari** | javob, forward, tahrir, o'chirish, o'qildi, "yozmoqda", onlayn holat, suhbat ichida qidiruv |
+| 4 | **Q2 Suhbat: media** | foto, fayl, ovoz (R2), eskiz, kvota |
+| 5 | **Q2 Suhbat: push + oflayn navbat** | Telegram yig'ma xabari, IndexedDB outbox, qayta ulanish |
+| 6 | **Q2 Suhbat: arxiv** | R2 sovuq arxiv, eski tarixni yuklash, hisoblagich va 70% ogohlantirish |
+
+M2: kanallar, @eslatma, pin, reaksiya, so'rovnoma, kontakt va katalog, hujjat kartalari, avtomatik obyekt guruhi, Jarvis bot. M2'da `t2_suhbat_obyekt` (obyekt → suhbat id) bo'lishi mumkin: < 0,1 MB, rollback va kontrakt test bilan.
+M3: qo'ng'iroqlar, yopiq arxiv eksporti.
+
+Qaytarish: Worker alohida. BFF binding olib tashlansa, sayt ishlashda davom etadi va "Suhbatlar" yashiriladi. Postgres'da o'zgarish yo'q.
