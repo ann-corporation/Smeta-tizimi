@@ -1,0 +1,21 @@
+{
+  "id": "SIFAT-CI-ZOD-20261203",
+  "title": "Migratsiya CI tekshiruvi (rollback + versiya yagonaligi) va mcp lockfile xavfsizlik yangilanishi (zod allaqachon 4.6.7)",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/migratsiya-ci-zod",
+  "base_sha": "c3f5fb259",
+  "status": "ready_for_review",
+  "owns": [
+    ".github/workflows/migratsiya-tekshir.yml",
+    "tools/ci/migratsiya-tekshir.mjs",
+    "tools/ci/migratsiya-tekshir.test.mjs",
+    "mcp/smeta-mcp/package-lock.json",
+    "mcp/smeta-mcp-remote/package-lock.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false
+}
