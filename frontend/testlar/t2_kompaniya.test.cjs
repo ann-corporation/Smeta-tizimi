@@ -171,6 +171,10 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       't2_bux_shablon_tanla_v1', 't2_bux_davr_blok_v1', 't2_bux_hisob_tasdiq_v1',
                       't2_bux_saldo_import_v1', 't2_bux_saldo_bekor_v1', 't2_bux_tannarx_v1', 't2_bux_hisobot_saqla_v1',
                       't2_bux_bank_yuklash_v1', 't2_bux_bank_qabul_v1', 't2_bux_kassa_yoz_v1', 't2_bux_kassa_bekor_v1', 't2_bux_taqsim_saqla_v1',
+                      /* 2026-12-04 (egasi tasdig'i, PR #862): ish haqi hujjati — yozish va bekor qilish.
+                         Ruxsat RPC ichida: accounting.write + payroll.write → faqat bugalter va direktor (boss/admin/superadmin); pto RAD.
+                         SECURITY DEFINER, search_path qat'iy, t2_audit_yoz; idempotent operation_id. */
+                      't2_bux_ish_haqi_hujjat_yoz_v1', 't2_bux_ish_haqi_hujjat_bekor_v1',
                       /* 2026-11-04: yuk birjasi (egasi tomoni; procurement.write/approve RPC ichida; yuk _shared/yuk-birjasi-yuk.ts oq ro'yxati). */
                       't2_yb_yuk_saqla_v1', 't2_yb_yuk_elon_v1', 't2_yb_yuk_javob_v1', 't2_yb_yuk_bekor_v1', 't2_yb_yuk_tasdiq_v1', 't2_yb_yuk_baho_v1', 't2_yb_yuk_nizo_v1',
                       /* 2026-11-05: ish kartasi (smeta.write RPC ichida; idempotent operation_id, CAS). */
