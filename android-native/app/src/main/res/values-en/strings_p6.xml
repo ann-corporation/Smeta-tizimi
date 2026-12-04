@@ -45,4 +45,8 @@
     <string name="nt_empty">No notifications</string>
     <string name="nt_mark_all">Mark all as read</string>
     <string name="nt_other">New message</string>
+    <string name="nt_type_all">All types</string>
+    <string name="nt_object_all">All sites</string>
+    <string name="nt_load_more">Load more</string>
+    <string name="nt_loading_more">Loading...</string>
 </resources>

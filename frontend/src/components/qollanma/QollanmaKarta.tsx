@@ -58,7 +58,7 @@ export function QollanmaOyna({ karta, obyektId, tushunarli, keyinroq, korsatmang
  * AdminShell sarlavhasidagi «?» tugmasi + birinchi tashrifda avtomatik karta. Kartasi yo'q sahifada hech narsa chiqmaydi.
  * `foydalanuvchi` — sessiya emaili (har foydalanuvchiga alohida «ko'rildi» belgisi); hali noma'lum bo'lsa avtomatik karta kutadi.
  */
-export function QollanmaBoshqaruv({ foydalanuvchi }: { foydalanuvchi: string | null | undefined }) {
+export function QollanmaBoshqaruv({ foydalanuvchi, bloklangan = false }: { foydalanuvchi: string | null | undefined; bloklangan?: boolean }) {
   const joy = useLocation();
   const karta = kartaTop(joy.pathname, joy.search);
   const obyektId = urlObyekti(joy.pathname, joy.search);
@@ -70,13 +70,14 @@ export function QollanmaBoshqaruv({ foydalanuvchi }: { foydalanuvchi: string | n
 
   useEffect(() => {
     if (!karta) { setOchiq(null); oxirgi.current = null; return; }
+    if (bloklangan) { setOchiq((prev) => (prev?.avto ? null : prev)); return; }
     if (!foyd) return;                                   // sessiya hali kelmagan — kutamiz
     const belgi = foyd + '|' + karta.kalit;
     if (oxirgi.current === belgi) return;                // shu karta sahifasida qolyapmiz (boshqa obyekt) — qayta chiqmaydi
     oxirgi.current = belgi;
     setOchiq(avtoKorsatilsinmi(foyd, karta.kalit) ? { kalit: karta.kalit, avto: true, chip: mobil } : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mobil faqat birinchi ochilishda hal qiladi (o'lcham o'zgarsa qayta chiqarmaymiz)
-  }, [karta, foyd]);
+  }, [karta, foyd, bloklangan]);
 
   if (!karta) return null;
   const korinadi = ochiq?.kalit === karta.kalit;

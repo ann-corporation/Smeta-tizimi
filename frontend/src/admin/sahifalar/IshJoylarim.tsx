@@ -62,15 +62,20 @@ function IshQatori({ x, onOch }: { x: MeningIshim; onOch: (x: MeningIshim) => vo
   return <li>
     <button type="button" onClick={() => onOch(x)} className="fz-list__q items-center" style={{ gridTemplateColumns: 'auto minmax(0, 1fr) auto' }}>
       <Avatar id={x.kompaniya_id} nom={x.kompaniya_nom} kichik />
+      {/* Telefonda (UX audit №5): obyekt nomi butun 1-qatorni oladi; shtamp, summa va vaqt — quyi qatorda. */}
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="fz-list__nom truncate">{x.obyekt_nom}</span>
-          <span className={`fz-stamp ${tasdiq ? 'fz-stamp--warn' : 'fz-stamp--draft'}`}>{tasdiq ? t('Tasdiq kutmoqda') : t('Qoralama')}</span>
+        <span className="fz-list__nom truncate" title={x.obyekt_nom}>{x.obyekt_nom}</span>
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span className={`fz-stamp shrink-0 ${tasdiq ? 'fz-stamp--warn' : 'fz-stamp--draft'}`}>{tasdiq ? t('Tasdiq kutmoqda') : t('Qoralama')}</span>
+          <span className="fz-list__sub min-w-0 truncate">F2 · {davr} · {x.kompaniya_nom}</span>
         </span>
-        <span className="fz-list__sub truncate">F2 · {davr} · {x.kompaniya_nom}</span>
+        <span className="flex items-center gap-2 sm:hidden">
+          <span className="fz-list__sum">{summa(x.summa)}</span>
+          <span className="text-[12px] text-text-mute">{qachon(x.yangilandi)}</span>
+        </span>
       </span>
-      <span className="flex flex-col items-end gap-0.5">
-        <span className="fz-list__sum">{summa(x.summa)}</span>
+      <span className="hidden flex-col items-end gap-0.5 sm:flex">
+        <span className="fz-list__sum whitespace-nowrap">{summa(x.summa)}</span>
         <span className="text-[12px] text-text-mute">{qachon(x.yangilandi)}</span>
       </span>
     </button>
