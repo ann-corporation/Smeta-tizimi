@@ -10,8 +10,8 @@ import { AsosiyVositalar } from './AsosiyVositalar';
 const royxat = {
   ok: true as const, gacha: '2026-12-04',
   qatorlar: [
-    { id: 1, inv_raqam: 'T-1', nom: 'Ekskavator', hisob_kod: '0100', eskirish_kod: '0200', xarajat_kod: '2010', obyekt_id: 7, boshlangich_qiymat: 1200, qoldiq_qiymat: 0, foydalanish_sanasi: '2026-01-15', muddat_oy: 12, usul: 'togri_chiziqli' as const, tezlik: 2, chiqarilgan_sana: null, izoh: null, yigilgan: 300, balans_qiymat: 900, muammo: null },
-    { id: 2, inv_raqam: 'T-4', nom: 'Qiymatsiz', hisob_kod: '0100', eskirish_kod: '0200', xarajat_kod: '2010', obyekt_id: 7, boshlangich_qiymat: null, qoldiq_qiymat: 0, foydalanish_sanasi: null, muddat_oy: null, usul: 'togri_chiziqli' as const, tezlik: 2, chiqarilgan_sana: null, izoh: null, yigilgan: 0, balans_qiymat: null, muammo: 'qiymat_yoq' as const },
+    { id: 1, inv_raqam: 'T-1', nom: 'Ekskavator', hisob_kod: '0100', eskirish_kod: '0200', xarajat_kod: '2010', obyekt_id: 7, boshlangich_qiymat: 1200, qoldiq_qiymat: 0, foydalanish_sanasi: '2026-01-15', muddat_oy: 12, usul: 'togri_chiziqli' as const, koeff: 2, chiqarilgan_sana: null, izoh: null, yigilgan: 300, balans_qiymat: 900, muammo: null },
+    { id: 2, inv_raqam: 'T-4', nom: 'Qiymatsiz', hisob_kod: '0100', eskirish_kod: '0200', xarajat_kod: '2010', obyekt_id: 7, boshlangich_qiymat: null, qoldiq_qiymat: 0, foydalanish_sanasi: null, muddat_oy: null, usul: 'togri_chiziqli' as const, koeff: 2, chiqarilgan_sana: null, izoh: null, yigilgan: 0, balans_qiymat: null, muammo: 'qiymat_yoq' as const },
   ],
   jami: { soni: 2, qiymatsiz: 1, boshlangich: 1200, yigilgan: 300, balans: 900, muammoli: 1 },
 };

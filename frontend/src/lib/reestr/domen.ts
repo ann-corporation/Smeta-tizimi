@@ -289,6 +289,9 @@ export function asosNom(nom: string): string {
 export const HISOB_YADRO_SQL: readonly string[] = [
   '_t2_summa_paket_hisob_v1', '_t2_summa_paket_jam_v1', '_t2_summa_agg_v1', '_t2_summa_paket_v1', '_t2_kaskad_yakun_v1', '_t2_summa_paket_tashqari_v1',
   't2_nakrutka_yaxlit_qosh_v1', 't2_nakrutka_yaxlit_qosh_v2', 't2_svod_yaxlit_obyekt_v1', 't2_narxla',
+  // Asosiy vosita amortizatsiyasi (to'g'ri chiziqli va kamayuvchi qoldiq): round(asos*koeff/muddat,2) BITTA joyda; null kirish -> null.
+  // Egasi tasdiqladi 2026-12-04 (PR #861).
+  '_t2_bux_amort_v1',
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */

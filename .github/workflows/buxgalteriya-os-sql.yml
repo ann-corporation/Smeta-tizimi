@@ -5,6 +5,7 @@ on:
       - '.github/workflows/buxgalteriya-os-sql.yml'
       - 'supabase/migrations/*t2_buxgalteriya*'
       - 'supabase/migrations/*t2_bux_asosiy_vosita*'
+      - 'supabase/migrations/*t2_bux_pul_yadro*'
       - 'supabase/tests/buxgalteriya-os-pglite.mjs'
 permissions:
   contents: read

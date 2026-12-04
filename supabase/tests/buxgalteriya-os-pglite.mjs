@@ -60,9 +60,20 @@ try {
   assert.ok(line, 'acceptance xabari yo\'q');
   assert.ok(!/FAIL/.test(line), line);
   console.log(line);
+  // OLD-vs-NEW: markaziy _t2_bux_amort_v1 == eski inline round(asos * koeff / muddat, 2) (kamayuvchi: koeff, to'g'ri chiziqli: otgan oy)
+  {
+    const g = (await db.query(`
+      with v(a, k, m) as (values (1000,2,4),(900,2,3),(1000,1,3),(1000,3,7),(33.335,2,5),(1200,5,12),(1000,2,600),(0.01,1,1),(123456.78,2.5,36),(500,7,12),(null,2,4),(1000,null,4),(1000,2,null))
+      select a::text at, k::text kt, m::text mt, public._t2_bux_amort_v1(a::numeric, k::numeric, m::integer)::text yangi,
+             case when a is null or k is null or m is null then null else round(a::numeric * k::numeric / m::integer, 2)::text end eski from v`)).rows;
+    assert.equal(g.length, 13);
+    for (const r of g) assert.equal(r.yangi, r.eski, `amort OLD=NEW: ${r.at} * ${r.kt} / ${r.mt}`);
+    assert.equal(g.filter(r => r.yangi === null).length, 3, 'null kirish -> null (0 emas)');
+    assert.equal((await db.query(`select public._t2_bux_amort_v1(100, 1, 0) as r`)).rows[0].r, null, 'muddat 0 -> null');
+  }
   // Rollback: amortizatsiyasiz bo'sh bazada ishlaydi va hamma narsani olib tashlaydi
   await db.exec(await sql(`${S8}.rollback.sql`));
-  assert.equal((await db.query(`select count(*)::int as n from pg_proc where proname in ('t2_bux_os_v1','t2_bux_os_saqla_v1','t2_bux_amort_yurgiz_v1','_t2_bux_os_jadval')`)).rows[0].n, 0);
+  assert.equal((await db.query(`select count(*)::int as n from pg_proc where proname in ('t2_bux_os_v1','t2_bux_os_saqla_v1','t2_bux_amort_yurgiz_v1','_t2_bux_os_jadval','_t2_bux_amort_v1')`)).rows[0].n, 0);
   assert.equal((await db.query(`select to_regclass('public.t2_bux_os') is null as g`)).rows[0].g, true);
   // Qayta qo'llash (forward) + rollback bir marta takrorlanadi
   await db.exec(await sql(`${S8}.sql`));

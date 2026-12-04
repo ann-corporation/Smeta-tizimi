@@ -1472,11 +1472,11 @@ export const onRequestPost: PagesFunction<{
         /* Asosiy vosita (0100/0200): saqla (id yo'q = yangi) | chiqar | ochir. Maydonlar RPC da qayta tekshiriladi; bu yerda faqat shakl/uzunlik. */
         const os = so.os as Record<string, unknown> | null;
         if (!['saqla', 'chiqar', 'ochir'].includes(String(so.os_amal)) || !os || typeof os !== 'object' || Array.isArray(os)) return xato400('amal (saqla/chiqar/ochir) va os talab qilinadi.');
-        if (idXato(os.id) || idXato(os.obyekt_id) || sanaXato(os.foydalanish_sanasi) || sanaXato(os.chiqarilgan_sana) || sonXato(os.boshlangich_qiymat) || sonXato(os.qoldiq_qiymat) || sonXato(os.muddat_oy) || sonXato(os.tezlik)) return xato400('asosiy vosita maydonlari noto‘g‘ri.');
+        if (idXato(os.id) || idXato(os.obyekt_id) || sanaXato(os.foydalanish_sanasi) || sanaXato(os.chiqarilgan_sana) || sonXato(os.boshlangich_qiymat) || sonXato(os.qoldiq_qiymat) || sonXato(os.muddat_oy) || sonXato(os.koeff)) return xato400('asosiy vosita maydonlari noto‘g‘ri.');
         yuk = { ...asos, p_amal: String(so.os_amal), p_os: {
           id: butun(os.id), inv_raqam: matn(os.inv_raqam, 60), nom: matn(os.nom, 200), hisob_kod: matn(os.hisob_kod, 4), eskirish_kod: matn(os.eskirish_kod, 4), xarajat_kod: matn(os.xarajat_kod, 4),
           obyekt_id: butun(os.obyekt_id), boshlangich_qiymat: os.boshlangich_qiymat ?? null, qoldiq_qiymat: os.qoldiq_qiymat ?? null, foydalanish_sanasi: matn(os.foydalanish_sanasi, 10),
-          muddat_oy: os.muddat_oy ?? null, usul: matn(os.usul, 20), tezlik: os.tezlik ?? null, chiqarilgan_sana: matn(os.chiqarilgan_sana, 10), izoh: matn(os.izoh, 300) } };
+          muddat_oy: os.muddat_oy ?? null, usul: matn(os.usul, 20), koeff: os.koeff ?? null, chiqarilgan_sana: matn(os.chiqarilgan_sana, 10), izoh: matn(os.izoh, 300) } };
       } else if (amal === 'bux_amort_yurgiz_v1') {
         if (!/^d{4}-d{2}(-d{2})?$/.test(String(so.oy || ''))) return xato400('oy talab qilinadi.');
         const oy = String(so.oy);

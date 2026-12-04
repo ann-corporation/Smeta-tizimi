@@ -44,7 +44,7 @@ begin
   -- 2. Boshqa OS lar: tiyinli bo'linish, kamayuvchi, 2510, noma'lum, obyektsiz 2010
   r := public.t2_bux_os_saqla_v1(ua, ka, 'saqla', jsonb_build_object('inv_raqam', 'T-2', 'nom', '1000/3', 'boshlangich_qiymat', 1000, 'foydalanish_sanasi', '2026-01-31', 'muddat_oy', 3, 'xarajat_kod', '2510'), gen_random_uuid());
   os2 := (r->>'id')::bigint;
-  r := public.t2_bux_os_saqla_v1(ua, ka, 'saqla', jsonb_build_object('inv_raqam', 'T-3', 'nom', 'kamayuvchi', 'boshlangich_qiymat', 1000, 'qoldiq_qiymat', 100, 'foydalanish_sanasi', '2026-01-10', 'muddat_oy', 4, 'usul', 'kamayuvchi', 'tezlik', 2, 'obyekt_id', o), gen_random_uuid());
+  r := public.t2_bux_os_saqla_v1(ua, ka, 'saqla', jsonb_build_object('inv_raqam', 'T-3', 'nom', 'kamayuvchi', 'boshlangich_qiymat', 1000, 'qoldiq_qiymat', 100, 'foydalanish_sanasi', '2026-01-10', 'muddat_oy', 4, 'usul', 'kamayuvchi', 'koeff', 2, 'obyekt_id', o), gen_random_uuid());
   os3 := (r->>'id')::bigint;
   r := public.t2_bux_os_saqla_v1(ua, ka, 'saqla', jsonb_build_object('inv_raqam', 'T-4', 'nom', 'qiymati noma''lum', 'foydalanish_sanasi', '2026-01-10', 'muddat_oy', 4, 'obyekt_id', o), gen_random_uuid());
   os4 := (r->>'id')::bigint;
