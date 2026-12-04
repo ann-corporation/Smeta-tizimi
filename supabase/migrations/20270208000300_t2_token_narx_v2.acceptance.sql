@@ -1,7 +1,10 @@
 begin;
 do $$ begin
-  if (select count(*) from public.t2_token_narx_tolovchi) < 24 then raise exception 'ACCEPT: seed yetarli emas'; end if;
-  if exists (select 1 from public.t2_token_narx_tolovchi where token <> 0 or holat <> 'tasdiqlanmagan' or yechish_nuqtasi) then raise exception 'ACCEPT: sukut 0/tasdiqlanmagan/yechish=false buzilgan'; end if;
+  if (select count(*) from public.t2_token_narx_tolovchi where toifa = 'bepul') < 40 then raise exception 'ACCEPT: bepul seed yetarli emas'; end if;
+  if (select count(*) from public.t2_token_narx_tolovchi where toifa = 'pullik') < 19 then raise exception 'ACCEPT: pullik seed yetarli emas'; end if;
+  if exists (select 1 from public.t2_token_narx_tolovchi where token <> 0 or holat <> 'tasdiqlanmagan') then raise exception 'ACCEPT: sukut 0/tasdiqlanmagan buzilgan'; end if;
+  if exists (select 1 from public.t2_token_narx_tolovchi where yechish_nuqtasi and amal_kodi <> 'tolov_yoz') then raise exception 'ACCEPT: yechish nuqtasi faqat tolov_yoz'; end if;
+  if not exists (select 1 from public.t2_token_narx_tolovchi where amal_kodi in ('hujjat_imzo','imzo_tizim','imzo_eri') and toifa = 'bepul') then raise exception 'ACCEPT: imzo bepul emas'; end if;
   if has_table_privilege('authenticated', 'public.t2_token_narx_tolovchi', 'select') then raise exception 'ACCEPT: jadval yopiq bo''lishi kerak'; end if;
   if (select count(*) from public.t2_token_narx_tolovchi where amal_kodi = 'tolov_yoz') <> 2 then raise exception 'ACCEPT: ko''p to''lovchi'; end if;
 end $$;

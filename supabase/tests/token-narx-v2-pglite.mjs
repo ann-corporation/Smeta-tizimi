@@ -28,26 +28,36 @@ const apply = async () => db.exec(await sql(base + '.sql'));
 await apply();
 await apply(); // qayta qo'llash xavfsiz
 const rows = await q('select * from public.t2_token_narx_tolovchi');
-assert.ok(rows.length >= 24);
-assert.ok(rows.every(r => Number(r.token) === 0 && r.holat === 'tasdiqlanmagan' && r.yechish_nuqtasi === false), 'sukut 0/tasdiqlanmagan/yechish=false');
+assert.ok(rows.length >= 59);
+assert.ok(rows.every(r => Number(r.token) === 0 && r.holat === 'tasdiqlanmagan'), 'sukut 0/tasdiqlanmagan');
+assert.deepEqual(rows.filter(r => r.yechish_nuqtasi).map(r => r.amal_kodi + '/' + r.tolovchi).sort(), ['tolov_yoz/gc', 'tolov_yoz/sub'], 'v3 (c): yechish nuqtasi = to\'lov yozilganda');
 const payers = async a => (await q('select tolovchi from public.t2_token_narx_tolovchi where amal_kodi=$1 order by 1', [a])).map(r => r.tolovchi);
+const toifa = async a => (await q('select toifa from public.t2_token_narx_tolovchi where amal_kodi=$1', [a]))[0]?.toifa;
 assert.deepEqual(await payers('tolov_yoz'), ['gc', 'sub']);
-assert.deepEqual(await payers('sub_akt_qaror'), ['gc', 'sub']);
 assert.deepEqual(await payers('naryad_hisoblandi'), ['brigada', 'gc']);
-assert.deepEqual(await payers('havola_tasdiq'), ['boshlovchi', 'qiymat_oluvchi']);
-assert.equal((await payers('s7_panel_korish')).length, 0);
+// v3 (a): bepul qotirilgan - imzo (ikki daraja), qaror, ko'rish, havola, o'z ma'lumoti, eksport
+for (const k of ['imzo_tizim', 'imzo_eri', 'hujjat_imzo', 'eri_imzo_sorov', 'tasdiq', 'rad', 'qaytarish', 'izoh', 'javob', 'hujjat_korish', 'kutilmoqda_korish',
+  's7_panel_korish', 'havola_amal', 'havola_tasdiq', 'royxatdan_otish', 'azo_rol', 'fakt_yoz', 'sub_kunlik_yoz', 'foto_yoz', 'ombor_yoz', 'eksport',
+  'sub_akt_qaror', 'usta_fakt_qaror_v1', 'tolov_qaror', 'texnadzor_qabul', 'nuqson_karta', 'kafolat_dalvo', 'qabul_zanjir'])
+  assert.equal(await toifa(k), 'bepul', k);
+for (const k of ['tender_elon', 'pudratchi_tanlash', 'f2_tekshiruv', 'lab_protokol', 'yakuniy_qabul', 'defekt_vedomost', 'topshirish_paket', 'pasport_ochish', 'buyurtmachi_nazorat_panel'])
+  assert.equal(await toifa(k), 'pullik', k);
+assert.equal((await q(`select birlik from public.t2_token_narx_tolovchi where amal_kodi='buyurtmachi_nazorat_panel'`))[0].birlik, 'obyekt_oy');
 await db.exec((await sql(base + '.acceptance.sql')).replace(/^begin;\s*/m, '').replace(/^rollback;\s*/m, ''));
 const jadval = await code('select public.t2_token_narx_jadval_v1($1) as r', ['tolov_yoz']);
-assert.equal(jadval.qatorlar.length, 2);
-assert.ok((await code('select public.t2_token_narx_jadval_v1() as r')).qatorlar.length >= 24);
+assert.equal(jadval.qatorlar.length, 2); assert.equal(jadval.qatorlar[0].toifa, 'pullik');
+// Bepul qotirilgan: narx ham, yechish nuqtasi ham, to'lovchi ham qo'yib bo'lmaydi (CHECK).
+await assert.rejects(db.exec(`update public.t2_token_narx_tolovchi set token=1 where amal_kodi='hujjat_imzo'`), /bepul/);
+await assert.rejects(db.exec(`update public.t2_token_narx_tolovchi set pul_oqimi='x', yechish_nuqtasi=true where amal_kodi='tasdiq'`), /bepul/);
+await assert.rejects(db.exec(`update public.t2_token_narx_tolovchi set tolovchi='gc' where amal_kodi='sub_kunlik_yoz'`), /bepul/);
+// Davlat organlari to'lamaydi.
+await assert.rejects(db.exec(`insert into public.t2_token_narx_tolovchi (amal_kodi, tolovchi) values ('x_amal', 'inspeksiya')`), /davlat/);
 // Yechish nuqtasi: bir oqim + to'lovchi = bitta amal.
-await db.exec(`update public.t2_token_narx_tolovchi set yechish_nuqtasi=true where amal_kodi='tolov_qaror' and tolovchi='gc'`);
-await assert.rejects(db.exec(`update public.t2_token_narx_tolovchi set yechish_nuqtasi=true where amal_kodi='tolov_yoz' and tolovchi='gc'`), /t2_token_narx_tolovchi_yechish_uq|duplicate/);
-await db.exec(`update public.t2_token_narx_tolovchi set yechish_nuqtasi=true where amal_kodi='tolov_yoz' and tolovchi='sub'`); // boshqa to'lovchi — mumkin
-await assert.rejects(db.exec(`update public.t2_token_narx_tolovchi set yechish_nuqtasi=true, pul_oqimi=null where amal_kodi='sub_topshir'`), /yechish/);
-await assert.rejects(db.exec(`update public.t2_token_narx_tolovchi set token=-1 where amal_kodi='sub_topshir'`));
-await assert.rejects(db.exec(`update public.t2_token_narx_tolovchi set komissiya_turi='foiz', token=150 where amal_kodi='sub_topshir'`));
-await db.exec(`update public.t2_token_narx_tolovchi set yechish_nuqtasi=false`);
+await assert.rejects(db.exec(`update public.t2_token_narx_tolovchi set pul_oqimi='tolov', yechish_nuqtasi=true where amal_kodi='naryad_hisoblandi' and tolovchi='gc'`), /t2_token_narx_tolovchi_yechish_uq|duplicate/);
+await assert.rejects(db.exec(`update public.t2_token_narx_tolovchi set yechish_nuqtasi=true, pul_oqimi=null where amal_kodi='tender_elon'`), /yechish/);
+await assert.rejects(db.exec(`update public.t2_token_narx_tolovchi set token=-1 where amal_kodi='tender_elon'`));
+await assert.rejects(db.exec(`update public.t2_token_narx_tolovchi set komissiya_turi='foiz', token=150 where amal_kodi='tender_elon'`));
+await db.exec(`update public.t2_token_narx_tolovchi set yechish_nuqtasi = (amal_kodi = 'tolov_yoz')`);
 // Tasdiqlash: faqat superadmin, idempotent.
 const op = randomUUID();
 const tasdiq = (actor, a, p, t, o) => code('select public.t2_token_narx_tasdiqla_v1($1,$2,$3,$4,$5) as r', [actor, a, p, t, o]);
@@ -56,6 +66,7 @@ await assert.rejects(tasdiq(null, 'tolov_yoz', 'gc', 5, op), /SUPERADMIN_KERAK/)
 assert.equal((await tasdiq(1, 'tolov_yoz', 'gc', 5, null)).code, 'OPERATION_REQUIRED');
 assert.equal((await tasdiq(1, 'yoq_kod', 'gc', 5, op)).code, 'TOPILMADI');
 assert.equal((await tasdiq(1, 'tolov_yoz', 'gc', -1, op)).code, 'QIYMAT_NOTOGRI');
+assert.equal((await tasdiq(1, 'hujjat_imzo', 'hech_kim', 5, randomUUID())).code, 'BEPUL_QOTIRILGAN');
 assert.equal((await tasdiq(1, 'tolov_yoz', 'gc', 5, op)).idempotent, false);
 assert.equal((await tasdiq(1, 'tolov_yoz', 'gc', 5, op)).idempotent, true);
 assert.equal((await tasdiq(1, 'tolov_yoz', 'gc', 9, op)).idempotent, true); // takror operation qiymatni o'zgartirmaydi
@@ -65,10 +76,13 @@ assert.equal((await q(`select * from public.audit_fix where amal='tasdiq'`)).len
 assert.equal(Number((await q(`select token from public.t2_token_narx_tolovchi where amal_kodi='tolov_yoz' and tolovchi='sub'`))[0].token), 0);
 // Yechish nuqtasi RPC
 const yn = (actor, a, p, y, o) => code('select public.t2_token_narx_yechish_nuqtasi_v1($1,$2,$3,$4,$5) as r', [actor, a, p, y, o]);
-await assert.rejects(yn(2, 'tolov_qaror', 'gc', true, randomUUID()), /SUPERADMIN_KERAK/);
-assert.equal((await yn(1, 'tolov_qaror', 'gc', true, randomUUID())).ok, true);
-assert.equal((await yn(1, 'tolov_yoz', 'gc', true, randomUUID())).code, 'OQIM_BAND');
-assert.equal((await yn(1, 'tolov_qaror', 'gc', true, randomUUID())).idempotent, true);
+await assert.rejects(yn(2, 'tolov_yoz', 'gc', false, randomUUID()), /SUPERADMIN_KERAK/);
+assert.equal((await yn(1, 'tolov_qaror', 'hech_kim', true, randomUUID())).code, 'BEPUL_QOTIRILGAN');
+assert.equal((await yn(1, 'tolov_yoz', 'gc', true, randomUUID())).idempotent, true);
+assert.equal((await yn(1, 'tolov_yoz', 'gc', false, randomUUID())).ok, true);
+assert.equal((await yn(1, 'tolov_yoz', 'gc', true, randomUUID())).ok, true);
+await db.exec(`update public.t2_token_narx_tolovchi set pul_oqimi='tolov' where amal_kodi='naryad_hisoblandi' and tolovchi='gc'`);
+assert.equal((await yn(1, 'naryad_hisoblandi', 'gc', true, randomUUID())).code, 'OQIM_BAND');
 // Grantlar
 const g = (await q(`select has_function_privilege('authenticated','public.t2_token_narx_jadval_v1(text)','execute') a,
   has_function_privilege('service_role','public.t2_token_narx_tasdiqla_v1(bigint,text,text,numeric,uuid)','execute') s,
@@ -79,5 +93,5 @@ await db.exec(await sql(base + '.rollback.sql'));
 assert.equal((await q(`select to_regclass('public.t2_token_narx_tolovchi') as r`))[0].r, null);
 assert.equal((await q(`select count(*)::int c from pg_proc where proname like 't2_token_narx_%'`))[0].c, 0);
 await apply();
-assert.ok((await q('select count(*)::int c from public.t2_token_narx_tolovchi'))[0].c >= 24);
+assert.ok((await q('select count(*)::int c from public.t2_token_narx_tolovchi'))[0].c >= 59);
 console.log('token-narx-v2 pglite OK');
