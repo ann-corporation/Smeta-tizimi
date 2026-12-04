@@ -10,15 +10,11 @@ import { ishJoylarim, type IshJoyiKarta } from '../api/t2-ish-joyi';
 import { kodBilanQabul } from '../api/t2-tomon';
 import { t } from '../i18n/til';
 
-const KALIT = 't2_ulash_kod';
-const tozala = (kod: string) => kod.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40);
+import { ULASH_KALIT as KALIT, kodniTozala as tozala, kutilayotganUlashKodi } from './kutilayotgan-kod';
+export { kutilayotganUlashKodi };
 /** Havolani qabul qila oladigan rollar (bazadagi «boshqarish» bilan bir xil). */
 const BOSHQARUVCHI = new Set(['superadmin', 'admin', 'boss', 'rahbar', 'director']);
 
-/** Kirish sahifasi uchun: ulashish havolasidan kelingan bo'lsa — kod (bir martalik). */
-export function kutilayotganUlashKodi(): string | null {
-  try { const k = sessionStorage.getItem(KALIT); return k ? tozala(k) : null; } catch { return null; }
-}
 function kodniUnut() { try { sessionStorage.removeItem(KALIT); } catch { /* yo'q bo'lsa ham */ } }
 function kodniEslab(kod: string) { try { sessionStorage.setItem(KALIT, kod); } catch { /* havola qayta ochiladi */ } }
 const KONTEKST_KALIT = 't2_kompaniya_kontekst';

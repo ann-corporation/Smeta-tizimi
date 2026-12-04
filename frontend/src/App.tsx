@@ -5,17 +5,19 @@ import { SAHIFALAR } from './lib/reestr/sahifa';
 import { useEffect } from 'react';
 import { titleForPath } from './lib/pageTitle';
 import { SahifaYuklanmoqda } from './umumiy/ui/SahifaYuklanmoqda';
+import { aiYordamchiKerakmi } from './umumiy/ui/ai-yordamchi-yol';
 import { TasdiqContainer } from './umumiy/ui/Tasdiq';
 import { ToastContainer } from './umumiy/ui/Toast';
 import SahifaTopilmadi from './umumiy/ui/SahifaTopilmadi';
 import KirishSahifa from './kirish/KirishSahifa';
-import QoshilSahifa from './kirish/QoshilSahifa';
-import TaklifSahifa from './kirish/TaklifSahifa';
-import UlashSahifa from './kirish/UlashSahifa';
 import { BrauzerKirish, IlovaQaytdi } from './kirish/IlovaKirish';
 
 const AdminShell = lazy(() => import('./admin/AdminShell'));
 const BossShell = lazy(() => import('./boss/BossShell'));
+/* INTRO-TEZLIK-20261203: taklif/ulash sahifalari api/t2-* (supabase, hisob-yadro) ni tortadi — ommaviy bosh sahifa ularni yuklamasin. */
+const QoshilSahifa = lazy(() => import('./kirish/QoshilSahifa'));
+const TaklifSahifa = lazy(() => import('./kirish/TaklifSahifa'));
+const UlashSahifa = lazy(() => import('./kirish/UlashSahifa'));
 const TgKirish = lazy(() => import('./telegram/TgKirish'));
 
 // Admin pages — tez yuklash (2026-10-30): hammasi lazy; Suspense + xato chegarasi qobiq Outlet'ida
@@ -136,7 +138,7 @@ const ErpSifat = lazy(() => import('./erp/sahifalar/ErpSifat'));
 
 function GlobalAiHelper() {
   const { pathname } = useLocation();
-  return pathname === '/admin' || pathname.startsWith('/admin/') ? null : <AiHelper />;
+  return aiYordamchiKerakmi(pathname) ? <AiHelper /> : null;
 }
 
 /** Eski /admin/hujjat-maydoni havolalari buzilmasin: yagona «Hujjatlar» sahifasiga (?document_id= saqlanadi). */
@@ -155,11 +157,11 @@ export default function App() {
         {/* «Telegram modeli»: ish joyiga taklif havolasi (kirish talab qilinsa — kirgach shu yerga qaytadi). */}
         <Route path="/brauzer-kirish" element={<BrauzerKirish />} />
         <Route path="/ilova-qaytdi" element={<IlovaQaytdi />} />
-        <Route path="/qoshil/:kod" element={<QoshilSahifa />} />
-        <Route path="/taklif" element={<TaklifSahifa />} />
-        <Route path="/taklif/:token" element={<TaklifSahifa />} />
+        <Route path="/qoshil/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><QoshilSahifa /></Suspense>} />
+        <Route path="/taklif" element={<Suspense fallback={<SahifaYuklanmoqda />}><TaklifSahifa /></Suspense>} />
+        <Route path="/taklif/:token" element={<Suspense fallback={<SahifaYuklanmoqda />}><TaklifSahifa /></Suspense>} />
         {/* T5: obyektni ulashish havolasi — qabul qilgan odam obyektni o'z ish joyida faqat ko'radi. */}
-        <Route path="/ulash/:kod" element={<UlashSahifa />} />
+        <Route path="/ulash/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><UlashSahifa /></Suspense>} />
         {/* Telegram Mini App (@qur_uz_bot menyu tugmasi): imzolangan initData → oddiy sessiya → rol bosh sahifasi. */}
         <Route path="/tg" element={<Suspense fallback={<SahifaYuklanmoqda />}><TgKirish /></Suspense>} />
         <Route path="/tender" element={<Suspense fallback={<SahifaYuklanmoqda />}><TenderOchiq /></Suspense>} />

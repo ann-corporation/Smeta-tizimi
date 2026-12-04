@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { gas } from './client';
+import { sessiyaOl } from '../lib/sessiya-holat';
 import { navbatgaQoshish } from '../_shared/navbat';
 import { tizimImzoFoydalanuvchi } from '../lib/hujjat-yozuvchi/tizim-imzo-foydalanuvchi';
 import { yangiUid } from '../_shared/idempotent';
@@ -1342,10 +1343,12 @@ export function useSessiya() {
   return useQuery({
     queryKey: ['sessiya'],
     queryFn: async () => {
-      const r = await fetch('/api/sessiya');
-      if (r.status === 401 || r.status === 403) throw new Error("Sessiya yo'q");
-      if (!r.ok) throw new Error('Server xatosi: ' + r.status);
-      const s = await (r.json() as Promise<{ ok: boolean; rol: string; email: string; yozaOladi: boolean; tugaydi: number }>);
+      /* Bitta yuklamada bir necha joy (ilova qulfi, kirish sahifasi, qobiq) sessiyani so'raydi — yagona birlashgan so'rov (lib/sessiya-holat). */
+      const n = await sessiyaOl();
+      if (n.holat === 'yoq') throw new Error("Sessiya yo'q");
+      if (n.holat === 'xato') throw new Error(n.xato);
+      const s = n.sessiya;
+      if (!s) throw new Error('Server xatosi: javob o‘qilmadi');
       tizimImzoFoydalanuvchi(s?.email); // hujjatlardagi tizim imzosi: «kim yaratdi»
       return s;
     },

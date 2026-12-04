@@ -36,7 +36,7 @@ export function QulfOyna({ rejim, pinBor, biometrik, usullar, onOchildi, onBekor
     setH(pinBosh());
     if (r.code === 'QAYTA_KIRISH_KERAK') { setXabar(t('Xavfsizlik uchun tizimga qayta kiring.')); return; }
     if (r.code === 'BLOKLANGAN' || r.code === 'PIN_NOTOGRI') {
-      const hl = await qulfSoz<QulfHolatJavob>('holat');
+      const hl = await qulfSoz<QulfHolatJavob>('holat', { yangi: true });
       const s = r.code === 'BLOKLANGAN' ? Number(r.qolgan_soniya) || Number(hl.qolgan_soniya) || 900 : Number(hl.qolgan_soniya) || 0;
       setBlokSoniya(s); setQolgan(typeof hl.qolgan_urinish === 'number' ? hl.qolgan_urinish : null);
       setXabar(r.code === 'BLOKLANGAN' ? null : t('PIN noto‘g‘ri'));
