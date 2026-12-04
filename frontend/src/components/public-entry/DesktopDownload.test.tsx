@@ -57,7 +57,7 @@ describe('desktop release', () => {
       const download = await screen.findByRole('link', { name: 'Windows uchun yuklab olish' });
       const base = `${window.location.origin}/windows/9.8.7/${manifest.sha256}/`;
       expect(download.getAttribute('href')).toBe(base + 'Example%20App_9.8.7_x64-setup.exe');
-      expect(screen.getByRole('link', { name: /yoʻriqnomasi/ }).getAttribute('href')).toBe(base + 'INSTALL_RU.md');
+      expect(screen.getByRole('link', { name: /yo‘riqnomasi/ }).getAttribute('href')).toBe(base + 'INSTALL_RU.md');
       expect(screen.getByText(/raqamli imzolanmagan/)).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'SHA-256 ni nusxalash' }));
       await screen.findByText('SHA-256 nusxalandi');
