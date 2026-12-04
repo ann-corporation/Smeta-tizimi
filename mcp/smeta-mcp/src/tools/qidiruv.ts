@@ -78,7 +78,7 @@ export const ishTop = tool({
       const r = await m.query<Record<string, unknown>>(
         `select q.id, q.ota_id, q.tur, q.kod, q.nom, q.birlik, q.kat, q.hajm, q.narx, q.qoshimcha, q.zamena, q.replaces_line_id,
                 h.smeta_hajm, h.fakt_hajm, h.f2_hajm, h.qoldiq_hajm, h.f2_mumkin_hajm, h.almashtirilgan_hajm
-           from public.t2_qator q left join public.t2_qator_holat h on h.qator_id = q.id
+           from public.t2_qator q left join public.t2_qator_holat h on h.qator_id = q.id and h.obyekt_id = $1
           where q.obyekt_id = $1 and coalesce(q.versiya_holat, 'faol') = 'faol' and q.tur = any($2::text[]) and ${andozaShart('q.nom', 'q.kod', '$3')}
           limit 4000`, [a.obyekt_id, turlar, andoza]);
       type Nomzod = { row: Record<string, unknown>; mos: Mos };

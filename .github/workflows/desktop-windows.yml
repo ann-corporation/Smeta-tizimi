@@ -1,11 +1,10 @@
 name: Desktop Windows acceptance
 
+# TO'XTATILGAN (04.12.2026, egasi qarori: «tauri kerak emas hozir to'xtat»).
+# Bu Tauri Windows qobig'ining qabul testi; Windows mahsuloti — Compose Desktop (android-native/desktop, ADR #822).
+# Kod o'chirilmagan. Qayta yoqish: pull_request paths trigger'ini qaytarish.
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/desktop-windows.yml'
-      - 'frontend/src-tauri/**'
-      - 'frontend/src/desktop/**'
+  workflow_dispatch:
 
 permissions:
   contents: read
