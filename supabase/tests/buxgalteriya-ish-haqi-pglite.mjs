@@ -209,7 +209,7 @@ ok('sof NULL: to\'lov/ushlanma rad (0 emas); operation_id takrori bitta hujjat')
 
 // 3.3 maydon tekshiruvlari
 for (const [args, code] of [
-  [['tolov', k1, '2026-03-15', '2026-03-31', 1], 'HUJJAT_MAYDON'], [['tolov', k1, '2026-03-01', '2026-03-31', -5], 'HUJJAT_MAYDON'], [['tolov', k1, '2026-03-01', '2026-03-31', 0.004], 'HUJJAT_MAYDON'],
+  [['tolov', k1, '2026-03-15', '2026-03-31', 1], 'HUJJAT_MAYDON'], [['tolov', k1, '2026-03-01', '2026-03-31', -5], 'HUJJAT_MAYDON'], [['tolov', k1, '2026-03-01', '2026-03-31', 0], 'HUJJAT_MAYDON'], [['tolov', k1, '2026-03-01', '2026-03-31', 0.004], 'SUMMA_XONA'], [['tolov', k1, '2026-03-01', '2026-03-31', 100.005], 'SUMMA_XONA'],
   [['qarz', k1, '2026-03-01', '2026-03-31', 5], 'HUJJAT_MAYDON'], [['tolov', kT, '2026-03-01', '2026-03-31', 5], 'KADR_YOQ'], [['tolov', k1, '2026-03-01', '2026-03-31', 5, '6010'], 'HISOBNOTOGRI'],
 ]) {
   const x = await yoz(bug, S, ...args); assert.equal(x.ok, false); assert.ok([code, 'HISOB_NOTOGRI'].includes(x.code), `${code}: ${JSON.stringify(x)}`);
@@ -332,6 +332,10 @@ ok('ruxsat (pto yozolmaydi), tenant izolyatsiyasi (begona xodim/hujjat/holat)');
   const F = await mkKompaniya('S11F'); const bf = await mkAktor(F, 'bugalter'); await boshlash(bf, F);
   const kf = await mkKadr(F, 'F'); await mkOylik(F, kf, '2026-03-01', 1000, 100, 0, 900); await sync(bf, F);
   const faol = [];
+  // pul kiritish yaxlitlanmaydi: 100.005 rad (SUMMA_XONA), 100.01 aynan saqlanadi
+  { const r1 = await yoz(bf, F, 'tolov', kf, '2026-03-01', '2026-03-20', 100.005); assert.equal(r1.ok, false); assert.equal(r1.code, 'SUMMA_XONA', JSON.stringify(r1));
+    const r2 = await yoz(bf, F, 'tolov', kf, '2026-03-01', '2026-03-20', 100.01); assert.equal(r2.ok, true, JSON.stringify(r2));
+    assert.equal((await one('select summa::text s from public.t2_bux_ish_haqi_hujjat where id=$1', [r2.id])).s, '100.01'); faol.push(r2.id); }
   for (let i = 0; i < 60; i++) {
     const t = ['tolov', 'avans', 'zachet', 'tolov'][Math.floor(rnd() * 4)];
     if (rnd() < 0.25 && faol.length) { const j = Math.floor(rnd() * faol.length); const x = await bekor(bf, F, faol[j]); if (x.ok) faol.splice(j, 1); }

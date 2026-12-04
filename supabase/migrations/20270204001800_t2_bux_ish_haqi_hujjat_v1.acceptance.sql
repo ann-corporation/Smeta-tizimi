@@ -21,6 +21,9 @@ begin
   insert into public.t2_hr_oylik (kompaniya_id, kadr_id, oy, holat, hisoblangan, ndfl, inps, sof) values (ka, km, '2026-03-01', 'tasdiqlangan', 600, 99, 1, 500);
   insert into public.t2_hr_oylik (kompaniya_id, kadr_id, oy, holat, hisoblangan, ndfl, inps, sof) values (ka, km2, '2026-03-01', 'tasdiqlangan', 600, null, null, null);
 
+  r := public.t2_bux_ish_haqi_hujjat_yoz_v1(ua, ka, 'tolov', km, '2026-03-01', '2026-03-31', 100.005, null, 'xona', gen_random_uuid());
+  rep := rep || (case when r->>'code' = 'SUMMA_XONA' then 'OK   100.005 rad (SUMMA_XONA), yaxlitlanmaydi' else 'FAIL SUMMA_XONA: ' || r::text end);
+
   r := public.t2_bux_ish_haqi_hujjat_yoz_v1(ua, ka, 'tolov', km, '2026-03-01', '2026-03-31', 200, null, 'qisman', gen_random_uuid());
   r2 := public.t2_bux_ish_haqi_hujjat_yoz_v1(ua, ka, 'tolov', km, '2026-03-01', '2026-03-31', 300.01, null, 'ortiqcha', gen_random_uuid());
   rep := rep || (case when (r->>'ok')::boolean and (r->>'qoldiq')::numeric = 300 and r2->>'code' = 'ORTIQCHA_SUMMA' then 'OK   qisman to''lov 200 (qoldiq 300), ortiqcha rad' else 'FAIL tolov: ' || r::text || r2::text end);

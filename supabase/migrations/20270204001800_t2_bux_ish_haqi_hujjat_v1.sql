@@ -87,8 +87,10 @@ begin
   if found then return v_prev; end if;
   perform public._t2_bux_ruxsat(p_kompaniya_id, p_actor_id, 'accounting.write');
   if p_tur is null or p_tur not in ('tolov', 'avans', 'zachet', 'ushlanma') or p_sana is null or p_oy is null or p_oy <> date_trunc('month', p_oy)::date
-     or p_summa is null or p_summa::numeric(18, 2) <= 0 then return jsonb_build_object('ok', false, 'code', 'HUJJAT_MAYDON'); end if;
-  v_sum := p_summa::numeric(18, 2);
+     or p_summa is null or p_summa <= 0 then return jsonb_build_object('ok', false, 'code', 'HUJJAT_MAYDON'); end if;
+  -- pul kiritishni yaxlitlamaymiz: 2 xonadan ortiq kasr rad etiladi (100.005 jimgina 100.01 bo'lmaydi)
+  if p_summa <> trunc(p_summa, 2) then return jsonb_build_object('ok', false, 'code', 'SUMMA_XONA'); end if;
+  v_sum := p_summa;
   if p_kadr_id is null or not exists (select 1 from public.t2_kadr_mustaqil k where k.id = p_kadr_id and k.kompaniya_id = p_kompaniya_id) then return jsonb_build_object('ok', false, 'code', 'KADR_YOQ'); end if;
   perform pg_advisory_xact_lock(hashtextextended('t2_bux_ish_haqi:' || p_kompaniya_id, 0));
   v_kalit := 'ish_haqi.' || case p_tur when 'tolov' then 'tolash' else p_tur end;
