@@ -80,7 +80,10 @@ await db.exec(`
   create function public.t2_require_permission_v2(p_k bigint, p_a bigint, p_perm text) returns void language plpgsql stable as $f$
     declare v_rol text := public.t2_actor_kompaniya_azo_tekshir(p_k, p_a);
     begin
-      if not (v_rol = 'bugalter' or (v_rol in ('rahbar', 'director', 'boss') and p_perm in ('accounting.read', 'accounting.approve')) or (v_rol = 'pto' and p_perm = 'accounting.read')) then
+      -- haqiqiy t2_role_permissions_v2 ga mos: pto financial.write orqali accounting.write ga EGA, payroll.write ga YO'Q;
+      -- boss/admin/superadmin to'liq katalog (payroll.write bor); bugalter payroll.write ga ega
+      if not (v_rol in ('bugalter', 'boss', 'admin', 'superadmin') or (v_rol in ('rahbar', 'director') and p_perm in ('accounting.read', 'accounting.approve'))
+              or (v_rol = 'pto' and p_perm in ('accounting.read', 'accounting.write'))) then
         raise exception 'PERMISSION_DENIED: %', p_perm using errcode = '42501';
       end if;
     end $f$;
@@ -318,6 +321,11 @@ ok('davr bloki: yopiq oyga hujjat ham bekor ham rad');
 // 3.11 ruxsat va tenant
 await fails(yoz(bugT, S, 'avans', k1, '2026-03-01', '2026-03-05', 1), '42501', /PERMISSION_DENIED/);
 await fails(yoz(ptoS, S, 'avans', k1, '2026-03-01', '2026-03-05', 1), '42501', /PERMISSION_DENIED/);
+// pto accounting.write ga ega, lekin payroll.write ga yo'q: yoz ham, bekor ham rad (faqat bugalter va boss/admin/superadmin)
+await fails(bekor(ptoS, S, h1), '42501', /PERMISSION_DENIED/);
+{ const bossS = await mkAktor(S, 'boss');
+  const yb = await yoz(bossS, S, 'avans', k3, '2026-03-01', '2026-03-06', 1); assert.equal(yb.ok, true, 'boss payroll.write: yoz ' + JSON.stringify(yb));
+  const bb = await bekor(bossS, S, yb.id); assert.equal(bb.ok, true, 'boss payroll.write: bekor ' + JSON.stringify(bb)); }
 await fails(holat(S, bugT, '2026-03-01'), '42501', /PERMISSION_DENIED/);
 assert.equal((await yoz(bugT, T2, 'tolov', k1, '2026-03-01', '2026-03-31', 1)).code, 'KADR_YOQ', 'begona kompaniya xodimi');
 assert.equal((await yoz(bugT, T2, 'tolov', kT, '2026-02-01', '2026-02-28', 1)).code, 'OYLIK_TASDIQLANMAGAN');
