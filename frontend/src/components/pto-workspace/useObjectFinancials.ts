@@ -1,12 +1,13 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { T2Obyekt } from '../../api/supabase';
 import { CHUNK_SIZE, objectFinancialsChunkOl, type ObjectFinancials } from '../../api/t2-object-financials';
 import { onEntityChanged } from '../../api/entity-consistency';
 import { makeFinancialSummarizer } from './financials';
 
 export const RETRY_DELAY_MS = 5_000;
-export type FinancialScopeState = 'ready' | 'loading' | 'failed';
+/** 'partial' — ba'zi obyektlar hali so'ralmagan (lazy): jami qisman, «noma'lum» — hech qachon 0 emas. */
+export type FinancialScopeState = 'ready' | 'loading' | 'failed' | 'partial';
 const EMPTY: readonly ObjectFinancials[] = [];
 
 /**
@@ -27,11 +28,24 @@ export function useObjectFinancials(companyId: number, objects: readonly T2Obyek
     const allowed = scopeKey === null ? null : new Set(scopeKey ? scopeKey.split(',').map(Number) : []);
     return [...new Map(objects.filter(o => o.kompaniya_id === companyId && (!allowed || allowed.has(o.id))).map(o => [o.id, o])).values()].sort((a, b) => a.id - b.id);
   }, [objects, companyId, scopeKey]);
+  /* Paketlar barqaror: scope o'sganda (ildiz ko'rinishda qatorlar ko'ringan sari) avval olingan paket qayta so'ralmaydi —
+     faqat yangi id'lar yangi paketlarga bo'linadi. Scope'dan chiqqan id bor paket qayta tuziladi. */
+  const partition = useRef<{ companyId: number; chunks: number[][] }>({ companyId, chunks: [] });
   const chunks = useMemo(() => {
-    const out: T2Obyekt[][] = [];
-    for (let i = 0; i < ordered.length; i += CHUNK_SIZE) out.push(ordered.slice(i, i + CHUNK_SIZE));
-    return out;
-  }, [ordered]);
+    if (partition.current.companyId !== companyId) partition.current = { companyId, chunks: [] };
+    const byId = new Map(ordered.map(o => [o.id, o]));
+    const kept: number[][] = [];
+    const assigned = new Set<number>();
+    for (const c of partition.current.chunks) {
+      const ids = c.filter(id => byId.has(id));
+      if (ids.length) { kept.push(ids); ids.forEach(id => assigned.add(id)); }
+    }
+    const fresh = ordered.filter(o => !assigned.has(o.id)).map(o => o.id);
+    for (let i = 0; i < fresh.length; i += CHUNK_SIZE) kept.push(fresh.slice(i, i + CHUNK_SIZE));
+    partition.current.chunks = kept;
+    return kept.map(c => c.map(id => byId.get(id)!));
+  }, [ordered, companyId]);
+  const allIds = useMemo(() => new Set(objects.filter(o => o.kompaniya_id === companyId).map(o => o.id)), [objects, companyId]);
   const enabled = Number.isInteger(companyId) && companyId > 0;
   const queries = useQueries({
     queries: chunks.map(chunk => ({
@@ -55,17 +69,17 @@ export function useObjectFinancials(companyId: number, objects: readonly T2Obyek
   const status = (i: number): FinancialScopeState => { const q = queries[i]; return q.isError ? 'failed' : q.data ? 'ready' : 'loading'; };
   const statusKey = queries.map(q => q.status).join('|');
   const state = useCallback((ids: readonly number[]): FinancialScopeState => {
-    let loading = false;
+    let loading = false, partial = false;
     for (const id of new Set(ids)) {
       const i = chunkOf.get(id);
-      if (i === undefined) continue;
+      if (i === undefined) { if (allIds.has(id)) partial = true; continue; }
       const s = status(i);
       if (s === 'failed') return 'failed';
       if (s === 'loading') loading = true;
     }
-    return loading ? 'loading' : 'ready';
+    return loading ? 'loading' : partial ? 'partial' : 'ready';
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chunkOf, statusKey, rows]);
+  }, [chunkOf, allIds, statusKey, rows]);
   const retry = useCallback(() => { queries.forEach(q => { if (q.isError) void q.refetch(); }); },
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [statusKey]);

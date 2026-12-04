@@ -4971,6 +4971,9 @@
         "docs/governance/CONSTITUTION.md"
       ],
       "owns": [
+        "frontend/src/components/pto-workspace/useVisibleObjects.ts",
+        "frontend/src/components/pto-workspace/ProjectNavigator.lazy.test.tsx",
+        "frontend/src/i18n/lugat/qism/obyekt-moliya-lazy.json",
         "frontend/src/components/pto-workspace/useObjectFinancials.ts",
         "frontend/src/components/pto-workspace/ProjectNavigator.tsx",
         "frontend/src/components/pto-workspace/useObjectFinancials.scope.test.tsx",
