@@ -97,6 +97,10 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
   const amount = (objectIds: number[], metric: FinancialMetric, sid?: number, kartada = false) => {
     // Kartada (KPI) barcha 3 qiymat bir xil CHAP tekislanadi; jadval katagida o'ng (raqam ustuni).
     const tekis = kartada ? 'items-start text-left' : 'items-end text-right';
+    const holat = financials.state(objectIds);
+    /* NULL ≠ 0: yuklanmagan yoki o‘qilmagan summa hech qachon 0 bo‘lib chiqmaydi. */
+    if (holat === 'loading') return <span className="text-text-mute" role="status" aria-busy="true" aria-label={t('Hisoblanmoqda…')}>{kartada ? t('Hisoblanmoqda…') : '…'}</span>;
+    if (holat === 'failed') return <span className="text-text-mute" title={t('Moliyaviy ko‘rsatkich o‘qilmadi — Qayta urinish tugmasini bosing')}>—</span>;
     const agg = financials.sum(objectIds)[metric];
     if (metric === 'smeta') return <>
       {/* Egasi 2026-10-27: QQS bilan (katta) + ustamali va ustamasiz (kichik) — yagona QiymatUchlik (PortfelSummaJuft). */}
@@ -128,7 +132,7 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
   };
   const row = (key: string, name: string, objectIds: number[], action: () => void, icon: ReactNode, subtitle?: string, sid?: number) => {
     return <tr key={key}>
-      <th scope="row" className="min-w-[240px] p-3 text-left font-normal" style={{ position: 'static', background: 'transparent', textTransform: 'none', letterSpacing: 0, height: 'auto', borderBottom: '1px solid var(--border)' }}><button type="button" className="flex w-full items-start gap-3 text-left" onClick={action}>{icon}<span className="min-w-0 flex-1"><span className="block font-semibold text-text">{name}</span>{subtitle && <span className="mt-0.5 block text-[12px] text-text-dim">{subtitle}</span>}{!financials.loading && <span className="mt-1.5 block max-w-[240px]"><Bajarilish f={financials.sum(objectIds)} /></span>}</span><ChevronRight size={17} className="ml-auto shrink-0 text-text-mute" /></button></th>
+      <th scope="row" className="min-w-[240px] p-3 text-left font-normal" style={{ position: 'static', background: 'transparent', textTransform: 'none', letterSpacing: 0, height: 'auto', borderBottom: '1px solid var(--border)' }}><button type="button" className="flex w-full items-start gap-3 text-left" onClick={action}>{icon}<span className="min-w-0 flex-1"><span className="block font-semibold text-text">{name}</span>{subtitle && <span className="mt-0.5 block text-[12px] text-text-dim">{subtitle}</span>}{financials.state(objectIds) === 'ready' && <span className="mt-1.5 block max-w-[240px]"><Bajarilish f={financials.sum(objectIds)} /></span>}</span><ChevronRight size={17} className="ml-auto shrink-0 text-text-mute" /></button></th>
       {FINANCIAL_METRICS.map(metric => <td key={metric} className="p-3 text-right" title={sid != null ? t(contractBasis) : undefined}>{amount(objectIds,metric,sid)}</td>)}
     </tr>;
   };
@@ -144,9 +148,9 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
       {contractRaw && <><ChevronRight size={14} className="text-text-mute" /><span aria-current="page" className="font-semibold">{contract ? `№ ${raqamTozala(contract.raqam)} · ${contract.nom ?? ''}` : t('Shartnomaga biriktirilmagan')}</span></>}
     </nav>
     <div aria-label={t('Moliyaviy ko‘rsatkichlar')} className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4">
-      {FINANCIAL_METRICS.map(metric => <div key={metric} className="fz-card" style={{ padding: 14 }}><div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: metricRang[metric], boxShadow: metric === 'ostatka' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />{t(financialLabels[metric])}</span><b className="fz-kpi__value min-w-0 [overflow-wrap:anywhere]">{financials.loading ? t('Hisoblanmoqda…') : amount(ids,metric,contract?.id,true)}</b></div></div>)}
+      {FINANCIAL_METRICS.map(metric => <div key={metric} className="fz-card" style={{ padding: 14 }}><div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: metricRang[metric], boxShadow: metric === 'ostatka' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />{t(financialLabels[metric])}</span><b className="fz-kpi__value min-w-0 [overflow-wrap:anywhere]">{amount(ids,metric,contract?.id,true)}</b></div></div>)}
     </div>
-    {!financials.loading && !financials.failed && ids.length > 0 && <div className="fz-panel">
+    {financials.state(ids) === 'ready' && ids.length > 0 && <div className="fz-panel">
       <div className="fz-panel__h"><span>{t('Umumiy bajarilish')}</span><span>{t('smeta = 100%')}</span></div>
       <Bajarilish f={scopeFin} katta />
       <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11.5px] text-text-mute">
@@ -180,9 +184,9 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
         <div className="flex items-start gap-2">
           <Building2 size={19} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
           <button className="min-w-0 flex-1 break-words text-left text-[15px] font-semibold hover:underline" style={{ fontFamily: 'var(--font-display)' }} onClick={() => onOpen(o,contract?.id)}>{o.nom}</button>
-          {!financials.loading && !financials.failed && <span className={`fz-stamp ${muhr.ton ? `fz-stamp--${muhr.ton}` : ''}`}>{t(muhr.soz)}</span>}
+          {financials.state([o.id]) === 'ready' && <span className={`fz-stamp ${muhr.ton ? `fz-stamp--${muhr.ton}` : ''}`}>{t(muhr.soz)}</span>}
         </div>
-        {!financials.loading && !financials.failed && <ProgressQadam fin={fin} />}
+        {financials.state([o.id]) === 'ready' && <ProgressQadam fin={fin} />}
         <KatTaqsimot obyekt={o} />
         <div className="grid grid-cols-1 gap-x-3 gap-y-3 min-[480px]:grid-cols-2">{FINANCIAL_METRICS.map(metric => <div key={metric} className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: metricRang[metric], boxShadow: metric === 'ostatka' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />{t(financialLabels[metric])}</span><b className="min-w-0 break-words text-[15px] font-semibold [overflow-wrap:anywhere]">{amount([o.id],metric,contract?.id,true)}</b></div>)}</div>
         {technicalDetails([o.id],o.nom)}
