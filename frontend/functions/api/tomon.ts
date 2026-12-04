@@ -375,7 +375,7 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       const muhimlik = so.muhimlik == null || so.muhimlik === '' ? 'oddiy' : String(so.muhimlik);
       if (!['past', 'oddiy', 'yuqori', 'kritik'].includes(muhimlik)) return 'muhimlik: past | oddiy | yuqori | kritik';
       const muddat = so.muddat == null || so.muddat === '' ? null : String(so.muddat);
-      if (muddat != null && !/^d{4}-d{2}-d{2}$/.test(muddat)) return 'muddat YYYY-MM-DD bo‘lishi kerak';
+      if (muddat != null && !/^\d{4}-\d{2}-\d{2}$/.test(muddat)) return 'muddat YYYY-MM-DD bo‘lishi kerak';
       return { p_kompaniya_id, p_taqdim_id: son(so.taqdim_id), p_turi: turi, p_sarlavha: sarlavha, p_matn: matn(so.matn, 4000), p_muhimlik: muhimlik, p_muddat: muddat, p_operation_id: opId(so.operation_id) };
     }
     case 'aosr_qayta_yubor':
