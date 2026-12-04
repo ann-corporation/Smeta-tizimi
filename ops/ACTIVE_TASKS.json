@@ -1,5 +1,5 @@
 {
   "_schema": "agent-governance-v2",
-  "_izoh": "Task ownership only. INDEKS: har task alohida fayl ops/tasks/<ID>.json (merge konflikti bo'lmasin). Bu yerga task yozilmaydi; yuklovchi: ops/governance-tasks.cjs (--faol, --kochir).",
+  "_izoh": "Task ownership only. This is not domain ownership; each active task locks only its owns paths.",
   "tasks": []
 }
