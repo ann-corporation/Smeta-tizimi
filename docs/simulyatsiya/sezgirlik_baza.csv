@@ -1,0 +1,17 @@
+﻿parametr,kalit,minus20,plus20,baza,d_minus_pct,d_plus_pct,diapazon_pct,orin
+Viral koeffitsiyent (hamma taklif oqimlari),viral,3742793302,6522984546,4926440462,-24.0,32.4,56.4,1
+GP o'rtacha obyekt soni,obj_per_gp,3832250913,6139465462,4926440462,-22.2,24.6,46.8,2
+Faollik (har birlikka harakatlar soni),usage,3967506581,5885425716,4926440462,-19.5,19.5,38.9,3
+Pulli hisoblar ulushi (to'lovchi konversiyasi),payer,3957748571,5864528522,4926440462,-19.7,19.0,38.7,4
+Organik o'sish (SEO/Telegram),organic,4364204494,5460315743,4926440462,-11.4,10.8,22.2,5
+Yangi obyekt boshiga ochiladigan hisoblar (konversiya),conv,4434804518,5431823748,4926440462,-10.0,10.3,20.2,6
+Churn (hamma tomon),churn,5423900709,4480974087,4926440462,10.1,-9.0,19.1,7
+Obyekt boshlanish tezligi (oyiga),obj_start,4489489800,5370619491,4926440462,-8.9,9.0,17.9,8
+Bozor ochilish oyi (+-3 oy siljish),mp_launch_shift,5177475842,4729416458,4926440462,5.1,-4.0,9.1,9
+Bozor sig'imi (TAM),tam,4710992737,5085409160,4926440462,-4.4,3.2,7.6,10
+Egasining obyektlari soni (seed),owner_obj,4769417800,5080600028,4926440462,-3.2,3.1,6.3,11
+"Token narxi (so'm/token, QQS bilan; elastiklik hisobga olinadi)",price,4743974772,5035741096,4926440462,-3.7,2.2,5.9,12
+Bozor (marketplace) faolligi,mp,4871533986,4981346938,4926440462,-1.1,1.1,2.2,13
+Referral bonus tokenlari,ref,4948813135,4904068977,4926440462,0.5,-0.5,0.9,14
+Sinov tokenlari (500 -> +-20%),trial,4932671155,4920213892,4926440462,0.1,-0.1,0.3,15
+AI tannarx ulushi (operatsion hissaga),ai_cogs,4926440462,4926440462,4926440462,0.0,0.0,0.0,16
