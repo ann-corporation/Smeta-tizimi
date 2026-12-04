@@ -309,7 +309,10 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         composable(PHOTO_QUEUE) { uz.anncorp.smeta.feature.photo.PhotoQueueScreen(onBack = { nav.popBackStack() }) }
         composable(OUTBOX) { OutboxScreen(onBack = { nav.popBackStack() }, onEditDraft = { nav.navigate("draft/$it") }) }
     }
-    uz.anncorp.smeta.feature.jarvis.JarvisOverlay(visible = !jarvisHidden, epoch = jarvisEpoch, scrollHidden = fabHidden)
+    uz.anncorp.smeta.feature.jarvis.JarvisOverlay(
+        visible = !jarvisHidden, epoch = jarvisEpoch, scrollHidden = fabHidden,
+        screenObject = uz.anncorp.smeta.feature.jarvis.screenObjectId(route, here?.arguments?.getLong("id")),
+    )
     }
 }
 

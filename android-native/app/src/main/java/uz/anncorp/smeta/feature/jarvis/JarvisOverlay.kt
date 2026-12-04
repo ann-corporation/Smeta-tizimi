@@ -43,7 +43,7 @@ import kotlin.math.roundToInt
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun JarvisOverlay(visible: Boolean, epoch: Int, scrollHidden: Boolean = false) {
+fun JarvisOverlay(visible: Boolean, epoch: Int, scrollHidden: Boolean = false, screenObject: Long? = null) {
     if (!Features.JARVIS || !visible) return
     var open by rememberSaveable { mutableStateOf(false) }
     // The dragged position is remembered across launches (offsets from the resting place, in px).
@@ -76,7 +76,9 @@ fun JarvisOverlay(visible: Boolean, epoch: Int, scrollHidden: Boolean = false) {
     if (open) {
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(onDismissRequest = { open = false }, sheetState = sheet, contentWindowInsets = { WindowInsets(0) }) {
-            JarvisScreen(onBack = { open = false }, vm = hiltViewModel<JarvisViewModel>(key = "jarvis-overlay-$epoch"), embedded = true)
+            val vm = hiltViewModel<JarvisViewModel>(key = "jarvis-overlay-$epoch")
+            androidx.compose.runtime.LaunchedEffect(vm, screenObject) { vm.setScreenObject(screenObject) }
+            JarvisScreen(onBack = { open = false }, vm = vm, embedded = true)
         }
     }
 }
