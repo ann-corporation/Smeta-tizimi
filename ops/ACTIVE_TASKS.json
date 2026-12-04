@@ -5078,39 +5078,16 @@
       "note": "Faqat hujjat. Egasi qarori 2026-12-04/05."
     },
     {
-<<<<<<< HEAD
-      "id": "Q2-S7-TOLOV-ZANJIR-20261205",
-      "title": "Q2 S7: to'lov zanjiri, retention, akt bog'lash (o'qish RPC)",
-      "owner": "claude",
-      "machine": "Anvar",
-      "branch": "claude/q2-s7-tolov-zanjir",
-=======
       "id": "PUL-TAMOYIL-V3-20261205",
       "title": "Q0: pul modeli v3 — halol: imzo bepul, faqat tizim qilgan ish uchun",
       "owner": "claude",
       "machine": "Anvar",
       "branch": "claude/pul-tamoyillari-20261205",
->>>>>>> origin/main
       "base_sha": "ed106d3c8",
       "status": "ready_for_review",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
-<<<<<<< HEAD
-        "docs/governance/CONSTITUTION.md",
-        "docs/architecture/DOMEN_SHARTNOMALARI.md"
-      ],
-      "owns": [
-        "supabase/migrations/20270208000500_t2_tolov_zanjir_v1.sql",
-        "supabase/migrations/20270208000500_t2_tolov_zanjir_v1.rollback.sql",
-        "supabase/migrations/20270208000500_t2_tolov_zanjir_v1.acceptance.sql",
-        "supabase/tests/tolov-zanjir-pglite.mjs",
-        ".github/workflows/tolov-zanjir-sql.yml",
-        "frontend/src/lib/reestr/domen.ts"
-      ],
-      "production_write_allowed": false,
-      "note": "QO'LLANMAYDI - egasi tasdiqlaydi (DB 498/500 MB; o'sish ~16 KB). Faqat o'qish RPC + 4 nullable ustun. Sub ESF #858, sub->ishchi #862 tashqarida."
-=======
         "docs/governance/CONSTITUTION.md"
       ],
       "owns": [
@@ -5137,7 +5114,31 @@
       ],
       "production_write_allowed": false,
       "note": "Q4 nazorat tomoni sessiyasi, 1-faza 1-band: faqat dalil, yangi tadqiqot emas."
->>>>>>> origin/main
+    },
+    {
+      "id": "Q2-S7-TOLOV-ZANJIR-20261205",
+      "title": "Q2 S7: to'lov zanjiri, retention, akt bog'lash (o'qish RPC)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/q2-s7-tolov-zanjir",
+      "base_sha": "ed106d3c8",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md",
+        "docs/architecture/DOMEN_SHARTNOMALARI.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270208000500_t2_tolov_zanjir_v1.sql",
+        "supabase/migrations/20270208000500_t2_tolov_zanjir_v1.rollback.sql",
+        "supabase/migrations/20270208000500_t2_tolov_zanjir_v1.acceptance.sql",
+        "supabase/tests/tolov-zanjir-pglite.mjs",
+        ".github/workflows/tolov-zanjir-sql.yml",
+        "frontend/src/lib/reestr/domen.ts"
+      ],
+      "production_write_allowed": false,
+      "note": "QO'LLANMAYDI - egasi tasdiqlaydi (DB 498/500 MB; o'sish ~16 KB). Faqat o'qish RPC + 4 nullable ustun. Sub ESF #858, sub->ishchi #862 tashqarida."
     }
   ]
 }
