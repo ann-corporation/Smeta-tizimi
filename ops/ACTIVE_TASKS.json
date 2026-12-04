@@ -5029,6 +5029,28 @@
       ],
       "production_write_allowed": false,
       "note": "Faqat lock-conflict istisnosi (aniq 2 yo'l). Egasi tasdig'i: 'Ha, qil', 2026-12-04. site-i18n-sync testi o'zgarmagan."
+    },
+    {
+      "id": "S0-BAZA-DIETA-20261205",
+      "title": "Q1 S0: baza dietasi — GPS siyraklash (t2_yb_joy) + cron tarix tozalash",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/s0-baza-dieta",
+      "base_sha": "67df6baed",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270207000100_s0_baza_dieta_v1.sql",
+        "supabase/migrations/20270207000100_s0_baza_dieta_v1.rollback.sql",
+        "supabase/migrations/20270207000100_s0_baza_dieta_v1.acceptance.sql",
+        "supabase/tests/s0-baza-dieta-pglite.mjs"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya PR tungi migratsiya poyezdidan keyin push qilinadi. Obuna/tarif qismi olib tashlangan (boshqa sessiya)."
     }
   ]
 }
