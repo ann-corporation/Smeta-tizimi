@@ -11,7 +11,6 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   'boshqaruv:foydalanuvchi_holat': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:narx': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:sozlama': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
-  'boshqaruv:tarif': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:tizim_ruxsat_ber': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:tizim_ruxsat_ol': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:token_saga_hal': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",

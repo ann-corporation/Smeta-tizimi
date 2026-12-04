@@ -1871,6 +1871,7 @@
 "Butun platforma (superadmin)":"Whole platform (superadmin)",
 "Butun platforma bo‘yicha audit jurnali.":"Audit log across the whole platform.",
 "Butun platforma uchun — faqat superadmin.":"For the whole platform — superadmin only.",
+"Butun platforma: foydalanuvchilar, kompaniyalar, token hisobi, audit, sozlamalar va funksiyalar":"Whole platform: users, companies, token accounting, audit, settings and features",
 "Butun platforma: foydalanuvchilar, obunalar, hisob, audit, sozlamalar va funksiyalar":"Whole platform: users, subscriptions, accounting, audit, settings and features",
 "Butun platformani kuzatadi. Faqat siz (superadmin) boshqarasiz; kompaniyalar ularni ko‘rmaydi va o‘zgartira olmaydi.":"They oversee the whole platform. Only you (superadmin) manage them; companies cannot see or change them.",
 "Butun tizim uchun":"For the whole system",

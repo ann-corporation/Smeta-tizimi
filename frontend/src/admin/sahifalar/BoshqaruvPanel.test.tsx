@@ -9,11 +9,11 @@ vi.mock('../../api/t2-token', async () => ({
   // narxHisob — haqiqiy (server formulasi bilan bir xil), qolganlari soxta.
   narxHisob: (await vi.importActual<typeof import('../../api/t2-token')>('../../api/t2-token')).narxHisob,
   tokenHolatOl: vi.fn(async () => ({ ok: true, natija: {
-    tariflar: [{ kod: 'free', nom: 'Bepul', oylik_token: 300, narx_som: 0 }], demo_obyekt_id: null,
+    demo_obyekt_id: null,
     sozlama: { token_som: 100, foyda_foiz: 30, royxat_bonus_token: 500, usd_kurs: 12700, tolov_rekvizit: null },
     narxlar: [{ amal: 'f2_hujjat', nom: 'F2 hujjati', tur: 'yacheyka', birlik: 100, asos_som: 20000, birlik_som: 1000, min_som: 30000, max_som: null, foyda_foiz: null, izoh: null, faol: true }],
   } })),
-  tokenToldir: vi.fn(), obunaBelgila: vi.fn(), demoManbaBelgila: vi.fn(), tokenXato: () => 'xato',
+  tokenToldir: vi.fn(), demoManbaBelgila: vi.fn(), tokenXato: () => 'xato',
 }));
 vi.mock('../../api/supabase', () => ({ sbT2ObyektlarOlKomp: vi.fn(async () => ({ ok: true, qatorlar: [] })) }));
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: m.toast }));
@@ -24,7 +24,7 @@ import BoshqaruvPanel from './BoshqaruvPanel';
 
 const UMUMIY = {
   foydalanuvchi: { jami: 7, faol: 7, google: 1, yangi_7: 1, yangi_30: 4 }, kompaniya: { jami: 4, yangi_30: 2 }, obyekt: 37, smeta_qator_taxmin: 1,
-  obunalar: [{ kod: 'free', nom: 'Bepul', narx_som: 0, soni: 3 }], oylik_tushum_som: 0,
+
   token: { berilgan: 30300, sotilgan: 0, sarflangan: 0, sarf_30: 0, qoldiq: 30300 }, token_amal: [], royxat_oxirgi: [], demo_obyekt: null,
 };
 const FOYD = [{ id: 9, login: 'aziz.pto', ism: 'Aziz', email: null, holat: 'faol', yaratildi: '2026-10-02T00:00:00Z', google: false, parol: true, ozi_royxat: true, azoliklar: [{ azolik_id: 1, kompaniya_id: 2, kompaniya: 'Aziz — PTO', rol: 'boss' }] }];

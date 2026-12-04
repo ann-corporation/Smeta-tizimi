@@ -77,7 +77,6 @@ export const hmUlashBekor = (ulashId: number) => yoz({ amal: 'ulash', op: 'bekor
 export const hmSozlamaYoz = (kompaniyaId: number, p: { havolaRuxsat?: boolean; ortiqcha?: boolean }) => yoz({ amal: 'sozlama', kompaniya_id: kompaniyaId, havola_ruxsat: p.havolaRuxsat, ortiqcha: p.ortiqcha });
 export const hmAbadiy = (faylId: number) => yoz({ amal: 'abadiy', fayl_id: faylId });
 export const hmBosh = (kompaniyaId: number | null, tur: 'savat' | 'eski_versiyalar') => yoz({ amal: 'bosh', kompaniya_id: kompaniyaId, tur });
-export const hmRejaOl = (kompaniyaId: number, tarifKod: string, oylar: number) => yoz<{ ok: true; token: number; tugaydi: string }>({ amal: 'reja', kompaniya_id: kompaniyaId, tarif_kod: tarifKod, oylar, operation_id: crypto.randomUUID() });
 
 export async function hmYukla(p: { file: File; kompaniyaId?: number | null; papkaId?: number | null; faylId?: number | null }): Promise<HmNatija<{ ok: true; fayl_id: number; raqam: number; ozgarmadi?: boolean }>> {
   if (p.file.size > HM_KATTA_CHEGARA) return hmYuklaKatta(p); // > 90 MB: bo'lakli yuklash

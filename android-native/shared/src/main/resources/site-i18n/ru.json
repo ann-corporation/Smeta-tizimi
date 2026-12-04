@@ -1871,6 +1871,7 @@
 "Butun platforma (superadmin)":"Вся платформа (суперадмин)",
 "Butun platforma bo‘yicha audit jurnali.":"Журнал аудита по всей платформе.",
 "Butun platforma uchun — faqat superadmin.":"Для всей платформы — только суперадмин.",
+"Butun platforma: foydalanuvchilar, kompaniyalar, token hisobi, audit, sozlamalar va funksiyalar":"Вся платформа: пользователи, компании, учёт токенов, аудит, настройки и функции",
 "Butun platforma: foydalanuvchilar, obunalar, hisob, audit, sozlamalar va funksiyalar":"Вся платформа: пользователи, подписки, учёт, аудит, настройки и функции",
 "Butun platformani kuzatadi. Faqat siz (superadmin) boshqarasiz; kompaniyalar ularni ko‘rmaydi va o‘zgartira olmaydi.":"Наблюдают за всей платформой. Управляете только вы (суперадмин); компании их не видят и не могут менять.",
 "Butun tizim uchun":"Для всей системы",
