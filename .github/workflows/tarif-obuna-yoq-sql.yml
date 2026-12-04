@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/tarif-obuna-yoq-sql.yml'
       - 'supabase/migrations/*t2_tarif_obuna_yoq*'
+      - 'supabase/migrations/*t2_disk_bepul_kvota*'
       - 'supabase/tests/tarif-obuna-yoq-pglite.mjs'
 permissions:
   contents: read

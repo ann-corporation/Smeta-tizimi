@@ -5,7 +5,8 @@
 import { vaqtliOqish } from './vaqtli-fetch';
 import { HM_KATTA_CHEGARA, hmYuklaKatta } from './t2-hujjat-maydoni-2';
 
-export type Kvota = { ishlatilgan: number; limit: number; chegara: number; ortiqcha: boolean; foiz: number | null };
+/** ortiqcha_narx_kodi: limitdan oshgan disk narxi narx jadvalidagi (t2_token_narx_tolovchi) shu amal_kodi bo'yicha — UI keyin ko'rsatadi. */
+export type Kvota = { ishlatilgan: number; limit: number; chegara: number; ortiqcha: boolean; foiz: number | null; ortiqcha_narx_kodi?: 'disk_ortiqcha' };
 /** 	izim - tizim papkasi (o'chirib/ko'chirib/nomlab bo'lmaydi; server majburlaydi: TIZIM_PAPKA). */
 export type HmPapka = { id: number; nom: string; tizim?: boolean };
 export type HmFayl = { id: number; nom: string; mime: string; bayt: number | null; versiya: number | null; yangilandi: string; savatda: string | null; qulf_kim: number | null; qulf_ism: string | null; izohlar: number;

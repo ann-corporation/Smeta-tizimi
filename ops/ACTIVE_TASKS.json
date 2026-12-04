@@ -5150,10 +5150,13 @@
         "supabase/migrations/20270210000100_t2_tarif_obuna_yoq_v1.acceptance.sql",
         "supabase/migrations/20270210000100_t2_tarif_obuna_yoq_v1.rollback.sql",
         "supabase/migrations/20270210000100_t2_tarif_obuna_yoq_v1.sql",
+        "supabase/migrations/20270210000200_t2_disk_bepul_kvota_v1.acceptance.sql",
+        "supabase/migrations/20270210000200_t2_disk_bepul_kvota_v1.rollback.sql",
+        "supabase/migrations/20270210000200_t2_disk_bepul_kvota_v1.sql",
         "supabase/tests/tarif-obuna-yoq-pglite.mjs"
       ],
       "production_write_allowed": false,
-      "note": "Egasi qarori 2026-12-05: obuna yo'q, faqat token. Migratsiya prodga tungi poyezdda, egasi ruxsati bilan. t2_tarif/t2_obuna DROP — keyingi PR."
+      "note": "Egasi qarori 2026-12-05: obuna yo'q, faqat token. Migratsiya prodga tungi poyezdda, egasi ruxsati bilan. t2_tarif/t2_obuna DROP — keyingi PR. Egasi 05.12: disk bepul 100 MB shaxsiy / 300 MB kompaniya (20270210000200), ortig'i token bilan (narx: #886 disk_ortiqcha)."
     }
   ]
 }

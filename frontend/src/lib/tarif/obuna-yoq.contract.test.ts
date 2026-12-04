@@ -97,3 +97,26 @@ describe('obuna yo‘q: migratsiya', () => {
     expect(buzgan).toEqual([]);
   });
 });
+
+describe('disk bepul kvotasi: 100 MB shaxsiy / 300 MB kompaniya (egasi, 2026-12-05)', () => {
+  const D = '20270210000200_t2_disk_bepul_kvota_v1';
+  const up = sqlIzohsiz(oqi(join(MIGR, `${D}.sql`)));
+  const down = sqlIzohsiz(oqi(join(MIGR, `${D}.rollback.sql`)));
+
+  it('bepul limitlar va fallback 100 MB / 300 MB, kvota javobida narx kodi', () => {
+    expect(up).toMatch(/set disk_bepul_shaxsiy_bayt = 104857600, disk_bepul_kompaniya_bayt = 314572800 where id = 1/);
+    expect(up).toMatch(/disk_bepul_shaxsiy_bayt from public\.t2_token_sozlama where id = 1\), 104857600\)/);
+    expect(up).toMatch(/disk_bepul_kompaniya_bayt from public\.t2_token_sozlama where id = 1\), 314572800\)/);
+    expect(up).toMatch(/'ortiqcha_narx_kodi', 'disk_ortiqcha'/);
+  });
+
+  it('#886 ga bog‘liq emas, token yechmaydi, fayl/versiyaga tegmaydi', () => {
+    expect(up).not.toMatch(/t2_token_narx_tolovchi|t2_token_harakat|t2_token_yech|insert\s+into|delete\s+from|t2_hm_versiya\s+set|truncate/i);
+  });
+
+  it('rollback 200 MB / 1 GB ni tiklaydi', () => {
+    expect(down).toMatch(/set disk_bepul_shaxsiy_bayt = 209715200 where id = 1 and disk_bepul_shaxsiy_bayt = 104857600/);
+    expect(down).toMatch(/set disk_bepul_kompaniya_bayt = 1073741824 where id = 1 and disk_bepul_kompaniya_bayt = 314572800/);
+    expect(down).not.toMatch(/ortiqcha_narx_kodi/);
+  });
+});
