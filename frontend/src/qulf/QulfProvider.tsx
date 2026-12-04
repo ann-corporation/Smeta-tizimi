@@ -9,6 +9,7 @@ import { interseptorOrnat } from './interseptor';
 import { BOSH_STANDART_DAQ, biometrikIshlaydi, keyingiTekshiruvMs, qulfKerakmi, yangiSessiyami } from './mantiq';
 import { QulfOyna } from './QulfOyna';
 import { tizimdanChiq } from '../umumiy/kontekst/chiqish';
+import { sessiyaOl } from '../lib/sessiya-holat';
 
 const LS_OXIRGI = 'qulf.oxirgi';
 const LS_QULF = 'qulf.qulf';
@@ -44,9 +45,20 @@ export function QulfProvider({ children }: { children: ReactNode }) {
   const yoqilgan = holat ? (holat.ok && (holat.qulf_yoqilgan ?? (!!holat.pin_bor && !holat.pin_kalit_boshqa))) : lsOl(LS_YOQ) === '1';
   const daq = holat?.bosh_vaqt_daq ?? (Number(lsOl(LS_DAQ)) || BOSH_STANDART_DAQ);
 
+  const kirgan = useRef(false);
+  const yangiSessiya = useRef(false);
   const yangila = useCallback(async () => {
+    const yangiKirish = yangiSessiya.current; yangiSessiya.current = false;
+    /* Ilova qulfi FAQAT kirgan foydalanuvchi uchun: kirmagan odam (ommaviy kirish sahifasi) uchun /api/qulf so'ralmaydi.
+       Sessiya so'rovi qobiq/kirish sahifasi bilan BIRLASHADI (lib/sessiya-holat) — qo'shimcha yuk yo'q. */
+    if (!kirgan.current) {
+      const s = await sessiyaOl({ yangi: yangiKirish });
+      if (s.holat === 'yoq') { setHolat(null); lsYoz(LS_YOQ, null); return; }
+      if (s.holat === 'xato') return; // vaqtincha xato: oldingi holat saqlanadi
+      kirgan.current = true;
+    }
     const r = await qulfSoz<QulfHolatJavob>('holat');
-    if (r.status === 401 || r.status === 501) { setHolat(null); lsYoz(LS_YOQ, null); return; }
+    if (r.status === 401 || r.status === 501) { if (r.status === 401) kirgan.current = false; setHolat(null); lsYoz(LS_YOQ, null); return; }
     if (!r.ok) return; // vaqtincha xato: oldingi holat saqlanadi
     /* Yangi kirish (server sessiya_iat saqlanganidan yangi): eski faollik vaqti va qulf bayrog'i yaroqsiz -- kirgan zahoti qulflanmasin. */
     if (typeof r.sessiya_iat === 'number') {
@@ -75,8 +87,9 @@ export function QulfProvider({ children }: { children: ReactNode }) {
     void yangila();
     const f = () => { if (document.visibilityState === 'visible') void yangila(); };
     window.addEventListener('focus', f);
-    window.addEventListener('qulf:yangila', f);
-    return () => { window.removeEventListener('focus', f); window.removeEventListener('qulf:yangila', f); };
+    const kirdi = () => { yangiSessiya.current = true; void yangila(); }; // kirish tugadi: sessiya keshini o'tkazib qayta o'qiymiz
+    window.addEventListener('qulf:yangila', kirdi);
+    return () => { window.removeEventListener('focus', f); window.removeEventListener('qulf:yangila', kirdi); };
   }, [yangila]);
 
   // Step-up interseptori
