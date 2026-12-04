@@ -285,9 +285,9 @@ export function topshiriqHarakatlari(holat: string, y: 0 | 1): { holat: string; 
   if (holat === 'bajarildi') return [{ holat: 'tasdiqlandi' }, { holat: 'qaytarildi' }];
   return ['berildi', 'qabul_qilindi', 'bajarilmoqda', 'qaytarildi'].includes(holat) ? [{ holat: 'bekor' }] : [];
 }
-type Top = { id?: number; sarlavha?: string; holat?: string; muddat?: string | null; obyekt_nom?: string | null; beruvchi_nom?: string; oxirgi_izoh?: string | null; versiya?: number };
+export type Top = { id?: number; sarlavha?: string; holat?: string; muddat?: string | null; obyekt_nom?: string | null; beruvchi_nom?: string; oxirgi_izoh?: string | null; versiya?: number };
 const yonStr = (y: 0 | 1) => (y === 0 ? 'menga' : 'mendan');
-async function topshiriqlarOl(env: BotEnv, uid: number, kid: number, y: 0 | 1) {
+export async function topshiriqlarOl(env: BotEnv, uid: number, kid: number, y: 0 | 1) {
   const r = await botChaqiruv<{ ok?: boolean; qatorlar?: Top[] }>(env, uid, { api: 'topshiriq', method: 'GET', query: { kompaniya_id: kid, yonalish: yonStr(y), limit: 100 } }, middleware, topGet);
   return r.status === 200 && r.body?.ok && Array.isArray(r.body.qatorlar) ? r.body.qatorlar.filter((t) => musbat(t.id)) : r.status === 200 ? 500 : r.status;
 }

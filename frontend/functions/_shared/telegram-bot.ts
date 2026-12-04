@@ -237,6 +237,8 @@ export const yordamMatni = (til: TgTil) => [
   '/obyektlar — ' + tgT('obyektlar ro‘yxati', til),
   '/jarvis — ' + tgT('Jarvis ga savol (tokenlar sarflanadi)', til),
   '/fakt — ' + tgT('fakt qoralamasi: /fakt <obyekt#> <nima va qancha> (tokenlar sarflanadi)', til),
+  '/topshiriq — ' + tgT('bir xabarda topshiriq: /topshiriq Ertaga 3-blok armaturasini tekshirish — Alisherga', til),
+  '/topshiriqlar — ' + tgT('menga berilgan ochiq topshiriqlar (tugma bilan holat o‘zgartirish)', til),
   '/kunlik — ' + tgT('kunlik xulosani yoqish/o‘chirish', til),
   '/menyu — ' + tgT('asosiy menyu: obyekt, fakt, F-2, hujjat, tasdiqlar', til),
   '/til — ' + tgT('tilni o‘zgartirish (uz, ru, en)', til),
