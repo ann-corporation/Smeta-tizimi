@@ -5031,6 +5031,25 @@
       "note": "Faqat lock-conflict istisnosi (aniq 2 yo'l). Egasi tasdig'i: 'Ha, qil', 2026-12-04. site-i18n-sync testi o'zgarmagan."
     },
     {
+      "id": "EGASI-QARORLARI-20261205",
+      "title": "Q0: ekotizim egasi qarorlari — pul modeli v2, tomon/bolim, dublikat yoq, sessiyalar",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/egasi-qarorlari-20261205",
+      "base_sha": "67df6baed",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "docs/architecture/EKOTIZIM_EGASI_QARORLARI_2026-12-05.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat hujjat. Egasi qarori 2026-12-04/05."
+    },
+    {
       "id": "S1-KUTILMOQDA-20261204",
       "title": "S1 Sizdan kutilmoqda: yagona inbox (read-only RPC, BFF, sahifa)",
       "owner": "claude",
