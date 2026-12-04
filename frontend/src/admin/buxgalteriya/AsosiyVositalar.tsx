@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
-import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
+import { matnSora, tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { yangiOperationId } from '../../api/supabase';
 import { buxAmortYurgiz, buxOsOl, buxOsSaqla, buxXato, type AmortNatija, type BuxOs, type BuxOsRoyxat } from '../../api/t2-bux-hisob';
 import { OS_BOSH_SHAKL, OS_USULLAR, OS_XARAJAT_KODLAR, osMuammoMatni, osShakldan, type OsShakl } from '../../lib/buxgalteriya/os';
@@ -55,7 +55,7 @@ export function AsosiyVositalar({ kid, versiya, yozadi, tasdiqlaydi, onOzgardi }
     op.current = yangiOperationId(); setForma(null); setXato(null); toast(t('Asosiy vosita saqlandi'), 'ok'); void yukla(); onOzgardi();
   };
   const chiqar = async (o: BuxOs) => {
-    const sana = window.prompt(t('Chiqarish sanasi (YYYY-MM-DD); bo‘sh qoldirsangiz chiqarish bekor qilinadi'), o.chiqarilgan_sana ?? '');
+    const sana = await matnSora({ matn: t('Chiqarish sanasi (YYYY-MM-DD); bo‘sh qoldirsangiz chiqarish bekor qilinadi'), boshlangich: o.chiqarilgan_sana ?? '' });
     if (sana == null) return;
     const r = await buxOsSaqla({ kompaniyaId: kid, amal: 'chiqar', os: { id: o.id, chiqarilgan_sana: sana.trim() || null }, operationId: yangiOperationId() });
     if (!r.ok) { setXato(buxXato(r)); return; }
