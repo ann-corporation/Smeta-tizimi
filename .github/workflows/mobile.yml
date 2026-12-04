@@ -4,15 +4,11 @@
 # (via env, never echoed). The ONLY job with contents:write is `release`, scoped to v* tags; it never checks out code.
 name: Mobile
 
+# TO'XTATILGAN (04.12.2026, egasi qarori: «tauri kerak emas hozir to'xtat»).
+# Tauri bo'yicha avtomatik build/reliz ishlamaydi: PR, push va v* teg trigger'lari olib tashlandi.
+# Kod o'chirilmagan. Qayta yoqish: avvalgi trigger'larni (pull_request paths, push tags v*) qaytarish.
 on:
-  pull_request:
-    paths:
-      - 'frontend/src-tauri/**'
-      - 'frontend/src/desktop/**'
-      - '.github/workflows/mobile.yml'
   workflow_dispatch:
-  push:
-    tags: ['v*']
 
 permissions:
   contents: read
