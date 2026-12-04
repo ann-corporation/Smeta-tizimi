@@ -1,7 +1,7 @@
 # Ekotizim: egasi qarorlari (2026-12-05) — barcha sessiyalar uchun majburiy
 
 Holat: **QAROR** (egasi og'zaki, 2026-12-04 kech / 12-05). Bu hujjat `EKOTIZIM_ARXITEKTURA_V3.md` dan **ustun**:
-ziddiyat bo'lsa shu hujjat amal qiladi. Narxlar raqami bu yerda YO'Q — ular token narx jadvalida sozlanadi (§1.4).
+ziddiyat bo'lsa shu hujjat amal qiladi. Narxlar raqami bu yerda YO'Q — ular token narx jadvalida sozlanadi (§1.6).
 
 ## 0. Egasi so'zlari (asos)
 
@@ -11,35 +11,66 @@ ziddiyat bo'lsa shu hujjat amal qiladi. Narxlar raqami bu yerda YO'Q — ular to
 > «Har bir tomon ichida bo'limlari bo'ladi, ularni ham bitirish kerak.»
 > «Tizimda bor narsalar ko'p — qaytadan qurib dublikatga to'ldirmasligi kerak.»
 
-## 1. Pul modeli v2 — «qiymat olgan to'laydi»
+## 1. Pul modeli v3 — «halol: tizim qilgan ish uchun to'lanadi»
 
-1.1. **Asosiy qoida.** QURAI orqali qiymat olgan yoki pul topgan har bir tomon to'laydi. «Javob beruvchi doim bepul»
-qoidasi (V3 §5, 04.12 kechki tasdiq) **bekor qilindi**. Hech bir tomon doimiy bepul emas.
+> Egasi (2026-12-05): «Imzo uchun pul olinmaydi. Tizim halol ishlashi kerak — qilgan ishi uchun pul olishi kerak.
+> Imzo uchun pul so'rab foydalanuvchini qochirib o'tirmasin.»
 
-1.2. **Ishqalanishsiz kirish saqlanadi.** Tashqi tomon birinchi amalni hisob ochmasdan, havola orqali bajara oladi
-(tarmoq o'sishi uchun). Lekin u amal ham kimdir hisobidan: amalni boshlagan tomon to'laydi **yoki** pul topgan tomon
-qiymatni olganda to'laydi. Bepul faqat: tanishuv uchun cheklangan sinov hajmi (bir martalik, kompaniyaga).
+1.1. **Asosiy qoida.** Token faqat **QURAI siz uchun haqiqiy ish qilganda** yoki **QURAI orqali haqiqiy qiymat (pul,
+buyurtma, tanlov natijasi) olganingizda** yechiladi. Ishtirok etish, javob berish va o'z ma'lumotingiz bilan ishlash
+uchun pul olinmaydi. Tizim tekinga ham ishlamaydi: ish qilgan joyda haqini oladi (v2 «hech kim doimiy bepul emas»
+yo'nalishi saqlanadi, lekin faqat qilingan ish uchun).
 
-1.3. **Kim nima uchun to'laydi (yo'nalish; narx emas):**
+1.2. **Hech qachon pul olinmaydi (hamma tomon uchun):**
+- imzo — har ikki daraja (operativ tasdiq va ERI; ERI provayderining o'z narxi bo'lsa, QURAI ustiga qo'shmaydi);
+- tasdiq, rad, qaytarish, izoh, javob, savol;
+- ko'rish: hujjat, kartochka, «Sizdan kutilmoqda», bildirishnoma, panelni oddiy ko'rish;
+- havola orqali bir martalik amal (tashqi tomon, hisobsiz);
+- ro'yxatdan o'tish, profil, a'zo qo'shish, rol berish;
+- o'z ma'lumotini kiritish (fakt, kunlik fakt, foto dalil, ombor harakati) — bu ish foydalanuvchiniki, tizimniki emas;
+- o'z ma'lumotini olib chiqish (eksport) — foydalanuvchi qamalib qolmaydi.
+
+1.3. **Pul olinadi — tizim ish qilganda (qiymat yaratilganda):**
+- rasmiy hujjat yasash: F-2, AOSR, M-29, nakopitelniy, Forma-3, paketlar (ko'rib chiqish/preview bepul; tayyor
+  rasmiy fayl olinganda bir marta; o'sha hujjatni qayta yuklash bepul);
+- hisob-kitob va tahlil: smeta narxlash, pereraschet, sverka, F-2 avtomatik tekshiruvi («qizil bayroq»), AI (Jarvis,
+  Studio) — model xarajati bor joyda;
+- tashkil qilish xizmatlari: tender o'tkazish, takliflarni yig'ish va solishtirish, pudratchi/loyihachi tanlash
+  tahlili, reyting hisobotlari;
+- bozor: QURAI orqali **bitim bo'lganda** (buyurtma qabul qilindi / to'lov tushdi) — qiymat olgan tomondan bir marta.
+
+1.4. **Halollik qoidalari (majburiy):**
+- **Bir qiymat — bir to'lov.** Bitta pul oqimi yoki bitta hujjat uchun token faqat bir joyda yechiladi (narx jadvalida
+  «yechish nuqtasi» belgisi). Pul oqimida yechish nuqtasi — **to'lov yozilganda** (pul haqiqatan tushganda), akt
+  qabulida emas.
+- **Oldindan ko'rinadi.** Pullik amal tugmasida narx yoziladi; bajarilgach kvitansiya (#854). Yashirin yechish yo'q.
+- **Xato uchun qaytariladi.** Tizim xatosi tufayli muvaffaqiyatsiz amal — token qaytadi.
+- **Token tugasa ham asosiy ish to'xtamaydi.** Imzo, tasdiq, ko'rish, javob, o'z ma'lumotini kiritish va eksport doim
+  ishlaydi; faqat pullik ish (§1.3) to'xtaydi.
+- **Kichik foydalanuvchiga sinov hajmi** — tanishuv uchun bir martalik bepul token (mavjud bonus mexanizmi).
+
+1.5. **Kim nima uchun to'laydi (yo'nalish; narx emas; faqat §1.3 dagi ish uchun):**
 
 | Tomon | Nima uchun to'laydi |
 |---|---|
 | **Buyurtmachi** (direksiya, investor, davlat buyurtmachisi) | obyekt nazorat paneli va hisobotlari, F-2 tekshiruvi/qizil bayroq, tender o'tkazish, quruvchi va loyihachi tanlash (taklif yig'ish, solishtirish, reyting ko'rish), to'lov va qarz nazorati |
 | **Quruvchi** (bosh pudratchi) | hujjatlar (F-2, AOSR, M-29, nakopitelniy…), smeta/narx, ombor, moliya, tender va buyurtmalarga ishtirok, sub boshqaruvi |
-| **Subpudratchi / brigada** | buyurtma yoki sub-akt orqali pul olganda (komissiya yoki amal tokeni) |
-| **Laboratoriya** | QURAI orqali buyurtma olganda va protokol topshirganda |
-| **Texnadzor** (mustaqil / tashkilot) | QURAI orqali shartnoma/obyekt olganda; ish vositalari (qabul, hisobot) uchun |
+| **Subpudratchi / brigada** | o'zi yasagan rasmiy hujjat (sub-akt fayli); QURAI orqali kelgan to'lov yozilganda — bir marta. Kunlik fakt kiritish, sub-aktni yuborish, imzo — bepul. Ishchi (usta) hech narsa to'lamaydi |
+| **Laboratoriya** | QURAI orqali yangi buyurtma (mijoz) olganda — bir marta; protokolni yuklash, imzolash — bepul |
+| **Texnadzor** (mustaqil / tashkilot) | QURAI orqali yangi shartnoma/obyekt olganda; tizim yasagan hisobotlar. AOSR/F-2 qabul qilish, imzo — bepul |
 | **Loyihachi** | tender/buyurtma olganda, muallif nazorati, hujjat almashinuvi |
 | **Yetkazuvchi, haydovchi, texnika egasi** | so'rov (RFQ) / reys / buyurtma olganda, premium ko'rinish |
 | **Bank, sug'urta, auditor, UK** | dalil paneli, tekshiruv, ma'lumot so'rovi |
 | **Davlat organlari** | o'z vositalari uchun to'lamaydi (ochiq tekshiruv); ma'lumot eksporti quruvchi/buyurtmachi hisobidan |
 
-1.4. **Texnik qoida.** Faqat token (obuna yo'q — oldingi qaror o'z kuchida). Har pullik amal = token narx jadvalidagi
+1.6. **Texnik qoida.** Faqat token (obuna yo'q — oldingi qaror o'z kuchida). Har pullik amal = token narx jadvalidagi
 bitta yozuv (amal kodi → token), kod ichida qattiq narx yo'q; komissiya turi ham shu jadvalda. Yangi pullik amal
 qo'shgan PR narx jadvaliga yozuv qo'shadi (sukut narxi egasi tasdiqlaguncha `0` va `tasdiqlanmagan` belgisi bilan).
 Mavjud token daftari (`t2_token_*`, `t2_token_sarfla_v1`) ishlatiladi — yangi billing tizimi YO'Q.
 
-1.5. Simulyatsiya (`docs/simulyatsiya/`) bu modelga qayta hisoblanadi — **faqat egasi so'raganda**.
+Imzo uchun hozirgi token yechish (`functions/api/imzo.ts`) olib tashlanadi (Platforma, kichik PR).
+
+1.7. Simulyatsiya (`docs/simulyatsiya/`) bu modelga qayta hisoblanadi — **faqat egasi so'raganda**.
 
 ## 2. Tomon → bo'lim → rol (har tomon ichini ham bitirish)
 
