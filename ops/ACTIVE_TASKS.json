@@ -5114,6 +5114,36 @@
       ],
       "production_write_allowed": false,
       "note": "Q4 nazorat tomoni sessiyasi, 1-faza 1-band: faqat dalil, yangi tadqiqot emas."
+    },
+    {
+      "id": "Q1-YANGI-AZO-ROLLAR-20261205",
+      "title": "Q1: yangi a'zo rollari (yurist, laborant, dispetcher, sifat, mehnat_muhofaza, tender, ekspert)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/q1-yangi-azo-rollar",
+      "base_sha": "08bc9f774",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "supabase/migrations/20261124000000_t2_uy_sotuv_v1.sql"
+      ],
+      "owns": [
+        "supabase/migrations/20270208000700_t2_yangi_azo_rollar_v1.sql",
+        "supabase/migrations/20270208000700_t2_yangi_azo_rollar_v1.rollback.sql",
+        "supabase/migrations/20270208000700_t2_yangi_azo_rollar_v1.acceptance.sql",
+        "supabase/tests/yangi-azo-rollar-pglite.mjs",
+        ".github/workflows/yangi-azo-rollar-sql.yml",
+        "frontend/src/lib/company-authorization/effective-authorization.ts",
+        "frontend/src/lib/company-authorization/permission-labels.ts",
+        "frontend/src/api/t2-ish-joyi.ts",
+        "frontend/functions/_shared/ish-joyi-yuk.ts",
+        "frontend/src/admin/components/OdamTakliflari.tsx",
+        "frontend/src/i18n/lugat/qism/yangi-azo-rollar.json",
+        "frontend/src/lib/reestr/__snapshots__/reestr.ishJoylari.test.ts.snap"
+      ],
+      "production_write_allowed": false,
+      "note": "Egasi 05.12: bo'limlar katalogi (#891) uchun 7 yangi a'zo roli; mavjud rollar ruxsati o'zgarmaydi. QO'LLANMAYDI — egasi tasdiqlaydi."
     }
   ]
 }
