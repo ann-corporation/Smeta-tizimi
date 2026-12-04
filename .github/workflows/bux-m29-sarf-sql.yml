@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/bux-m29-sarf-sql.yml'
       - 'supabase/migrations/*t2_buxgalteriya_*'
+      - 'supabase/migrations/20270204001000_*'
       - 'supabase/migrations/20270204001200_*'
       - 'supabase/migrations/20270204001900_*'
       - 'supabase/tests/bux-m29-sarf-pglite.mjs'
