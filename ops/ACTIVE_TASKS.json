@@ -2804,7 +2804,7 @@
       "machine": "noutbuk",
       "branch": "main",
       "base_sha": "4d7a361",
-      "status": "in_progress",
+      "status": "completed",
       "owns": [
         "supabase/migrations/20261106200000_t2_tomon_aloqa_v1.sql",
         "supabase/migrations/20261106200000_t2_tomon_aloqa_v1.rollback.sql",
@@ -2839,7 +2839,8 @@
         "ops/handoff/T2_ZAKAZCHIK_TOMON_001.md"
       ],
       "production_write_allowed": false,
-      "_izoh": "Egasi qoidasi 2026-10-05: o‘zgaruvchan ma’lumot — Supabase, o‘zgarmas — R2. Tomon jadvallari (aloqa/grant/taqdim holati) o‘zgaruvchan → Supabase; F2 qatorlari NUSXALANMAYDI (o‘zgarmas tasdiqlangan aktdan o‘qiladi), hujjat nusxasi R2 reyestridan (t2_document_registry). /api/sb va /api/sb-yoz izolyatsiyasiga TEGILMAYDI — kompaniyalararo ko‘rinish faqat alohida tomon.ts shlyuzi orqali. Umumiy (egasiz) fayllarga faqat additiv tegiladi: AdminShell.tsx (menyu guruhi), App.tsx (marshrutlar), i18n lugat ru/en (yangi kalitlar), sayt-xaritasi/generated.ts (regeneratsiya). Prod bazaga migratsiya 20261106200000 qo‘llangan (rollback-sinovli, 53/53). 2026-10-06: R2 takrorlanishini to‘xtatish — t2_document_canonical_reserve_v1 ga sha256 dedupe (shu kompaniya+loyiha+obyekt+tur+revision da bir xil mazmun qayta saqlanmaydi) va F2 importda «tizimdagi F2 fayldan tanlash». 2026-10-06: umumiy MUROJAAT primitivi (remark/predpisaniya/ekspertiza/mualliflik/savol/sinov so‘rovi/yetkazish talabi): t2_tomon_murojaat*, /admin/murojaatlar; dalil — R2 reyestridan. (AI agent platformasi 2026-10-06 dan T2-AI-ISHCHILAR-001 ga ko‘chirildi.)"
+      "_izoh": "Egasi qoidasi 2026-10-05: o‘zgaruvchan ma’lumot — Supabase, o‘zgarmas — R2. Tomon jadvallari (aloqa/grant/taqdim holati) o‘zgaruvchan → Supabase; F2 qatorlari NUSXALANMAYDI (o‘zgarmas tasdiqlangan aktdan o‘qiladi), hujjat nusxasi R2 reyestridan (t2_document_registry). /api/sb va /api/sb-yoz izolyatsiyasiga TEGILMAYDI — kompaniyalararo ko‘rinish faqat alohida tomon.ts shlyuzi orqali. Umumiy (egasiz) fayllarga faqat additiv tegiladi: AdminShell.tsx (menyu guruhi), App.tsx (marshrutlar), i18n lugat ru/en (yangi kalitlar), sayt-xaritasi/generated.ts (regeneratsiya). Prod bazaga migratsiya 20261106200000 qo‘llangan (rollback-sinovli, 53/53). 2026-10-06: R2 takrorlanishini to‘xtatish — t2_document_canonical_reserve_v1 ga sha256 dedupe (shu kompaniya+loyiha+obyekt+tur+revision da bir xil mazmun qayta saqlanmaydi) va F2 importda «tizimdagi F2 fayldan tanlash». 2026-10-06: umumiy MUROJAAT primitivi (remark/predpisaniya/ekspertiza/mualliflik/savol/sinov so‘rovi/yetkazish talabi): t2_tomon_murojaat*, /admin/murojaatlar; dalil — R2 reyestridan. (AI agent platformasi 2026-10-06 dan T2-AI-ISHCHILAR-001 ga ko‘chirildi.)",
+      "note": " | 2026-12-04: 06.11 dan beri main da in_progress turgan eskirgan lock yopildi (ish main da; #834/#845 ni bloklayotgan edi)."
     },
     {
       "id": "T2-F2-IMPORT-UX-001",
@@ -4677,7 +4678,7 @@
       "machine": "anvar-laptop",
       "branch": "claude/intro-tezlik",
       "base_sha": "7230ae09",
-      "status": "in_progress",
+      "status": "completed",
       "depends_on": [
         "PR #785 (claude/ux-toliq)"
       ],
@@ -4710,7 +4711,7 @@
         "frontend/vitest.setup.ts",
         "frontend/src/i18n/lugat/qism/intro-tezlik.json"
       ],
-      "note": "Code only; no production writes. Stacks on #785 (overlaps PublicEntry/KirishSahifa/AdminShell)."
+      "note": "Code only; no production writes. Stacks on #785 (overlaps PublicEntry/KirishSahifa/AdminShell). | PR #801 main ga merge qilindi (2026-12-04)."
     },
     {
       "id": "I18N-QOROVUL-JSX-IFODA-20261204",
@@ -4731,6 +4732,77 @@
       ],
       "production_write_allowed": false,
       "note": "Faqat JSX {…} ichidagi taqqoslash/arrow > niqoblanadi; baza.json tegilmadi."
+    },
+    {
+      "id": "ANDROID-FOTO-NAVBAT-20261204",
+      "title": "Android offline photo queue: battery-aware drain, size ceiling, queue screen (retry/discard), demo data",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/android-foto-navbat",
+      "base_sha": "9c456704",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/data/PhotoQueueCore.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/data/PhotoQueue.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/demo/DemoFoto.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/media/ImageMath.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/media/PhotoProcessor.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/feature/photo/PhotoQueueScreen.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/feature/photo/PhotoQueueViewModel.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/feature/photo/PhotoScreen.kt",
+        "android-native/app/src/main/res/values/strings_foto_navbat.xml",
+        "android-native/app/src/main/res/values-ru/strings_foto_navbat.xml",
+        "android-native/app/src/main/res/values-en/strings_foto_navbat.xml",
+        "android-native/app/src/test/java/uz/anncorp/smeta/core/data/PhotoQueueCoreTest.kt"
+      ],
+      "note": "One-line wiring edits in shared files: MainActivity.kt (route photo_queue) and core/data/DataModule.kt (photoRepository provider + DemoFoto.seed call). Does not touch OutboxProcessor / Outbox.kt (PR #832)."
+    },
+    {
+      "id": "BOT-HIMOYA-20261204",
+      "title": "Bot himoyasi: IP/sessiya token-bucket, /api/sb DB guard, hajm chegaralari",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bot-himoya",
+      "base_sha": "9c456704",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/functions/_middleware.ts",
+        "frontend/functions/_shared/bot-himoya.ts",
+        "frontend/functions/_shared/bot-himoya.test.ts",
+        "docs/ops/BOT_HIMOYA.md"
+      ],
+      "note": "Egasi 04.12 C12. Migratsiya yoq (slot 20270204000700 ishlatilmadi). Dashboard: ixtiyoriy WAF Rate Limiting qoidasi (docs/ops/BOT_HIMOYA.md)."
+    },
+    {
+      "id": "TOKEN-SENTRY-DIZAYN-20261203",
+      "title": "Design docs: ecosystem token charging (5.4) and Sentry vs GlitchTip error monitoring (6)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/token-sentry-dizayn",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "docs/architecture/TOKEN_EKOTIZIM_HARAKATLAR_V1.md",
+        "docs/architecture/XATO_KUZATUV_SENTRY_GLITCHTIP_V1.md"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Design only: no code, no migration, no SDK, no DSN. Reuses existing token ledger (t2_token_harakat/t2_token_narx/saga)."
     },
     {
       "id": "MCP-SQL-HIMOYA-20261203",
@@ -4757,6 +4829,34 @@
       ],
       "production_write_allowed": false,
       "note": "Faqat MCP kodi; DB migratsiya/prod yozuv yo'q. muhit.ts da bitta qator (sqlTimeoutMs uzatish) — JARVIS-MCP-R2-NORMATIVES-20261121 (ready_for_review) bilan ustma-ust, additiv. src/server.ts ro'yxatlari tegilmagan."
+    },
+    {
+      "id": "BUX-S6-1C-OSV-20261204",
+      "title": "Buxgalteriya S6: 1C OSV parseri + QURAI OSV <-> 1C OSV parallel sverka (migratsiyasiz; prod ga tegilmagan)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bux-s6-1c-osv",
+      "base_sha": "3dd5c12cf",
+      "status": "ready_for_review",
+      "depends_on": [
+        "BUXGALTERIYA-ADR-20261204"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
+      ],
+      "owns": [
+        "frontend/src/lib/buxgalteriya/osv-parser.ts",
+        "frontend/src/lib/buxgalteriya/osv-sverka.ts",
+        "frontend/src/lib/buxgalteriya/osv.test.ts",
+        "frontend/src/admin/buxgalteriya/OsvSverka.tsx",
+        "frontend/src/admin/buxgalteriya/OsvSverka.test.tsx",
+        "frontend/src/admin/buxgalteriya/Saldo.tsx",
+        "frontend/src/i18n/lugat/qism/buxgalteriya-osv-sverka.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Yangi RPC/migratsiya yoq (mavjud t2_bux_osv_v1 va t2_bux_saldo_import_v1). 20270204001300 slot ishlatilmadi."
     }
   ]
 }
