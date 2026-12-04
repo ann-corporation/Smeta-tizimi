@@ -1,0 +1,34 @@
+-- Rollback: 20270208000500_t2_tolov_zanjir_v1. Ustunlarda ma'lumot bo'lsa TO'XTAYDI (yozuv yo'qolmasin).
+begin;
+
+do $$ begin
+  if exists (select 1 from public.t2_tolov where akt_id is not null or sub_akt_id is not null) then
+    raise exception 'ROLLBACK_TOXTADI: t2_tolov.akt_id/sub_akt_id to''ldirilgan - avval egasi bilan kelishing';
+  end if;
+  if exists (select 1 from public.t2_shartnoma where retention_foiz is not null or retention_muddat is not null) then
+    raise exception 'ROLLBACK_TOXTADI: t2_shartnoma.retention_* to''ldirilgan - avval egasi bilan kelishing';
+  end if;
+end $$;
+
+drop function if exists public.t2_tolov_zanjir_v1(bigint, bigint, bigint, bigint);
+drop function if exists public.t2_avans_zachet_v1(bigint, bigint, bigint);
+drop function if exists public.t2_retention_holat_v1(bigint, bigint, bigint);
+drop function if exists public._t2_avans_zachet_hisob_v1(bigint, jsonb);
+drop function if exists public._t2_retention_hisob_v1(bigint, jsonb, jsonb);
+drop function if exists public._t2_tolov_zanjir_sub_aktlar_v1(bigint, bigint, bigint, bigint);
+drop function if exists public._t2_tolov_zanjir_svod_v1(bigint, bigint, bigint, bigint);
+
+drop trigger if exists trg_t2_tolov_akt_bog on public.t2_tolov;
+drop function if exists public._t2_tolov_akt_bog_trg();
+drop index if exists public.t2_tolov_akt_idx;
+drop index if exists public.t2_tolov_sub_akt_idx;
+alter table public.t2_tolov drop constraint if exists t2_tolov_akt_bitta_chk;
+alter table public.t2_tolov drop column if exists akt_id;
+alter table public.t2_tolov drop column if exists sub_akt_id;
+
+alter table public.t2_shartnoma drop constraint if exists t2_shartnoma_retention_foiz_chk;
+alter table public.t2_shartnoma drop constraint if exists t2_shartnoma_retention_muddat_chk;
+alter table public.t2_shartnoma drop column if exists retention_foiz;
+alter table public.t2_shartnoma drop column if exists retention_muddat;
+
+commit;
