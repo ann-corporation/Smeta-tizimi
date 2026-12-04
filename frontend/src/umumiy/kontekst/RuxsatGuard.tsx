@@ -40,18 +40,17 @@ const REASON_MATN: Record<string, string> = {
 
 function RuxsatYoq({ reason }: { reason?: string }) {
   const auth = reason === 'AUTH_REQUIRED';
-  const matn = reason === 'SUPERADMIN_REQUIRED' ? t('Bu sahifa faqat platforma administratori uchun.') : (REASON_MATN[reason || ''] || 'Bu sahifani ko‘rish uchun ruxsatingiz yo‘q.');
+  const matn = reason === 'SUPERADMIN_REQUIRED' ? t('Bu sahifa faqat platforma administratori uchun.') : t(REASON_MATN[reason || ''] || 'Bu sahifani ko‘rish uchun ruxsatingiz yo‘q.');
+  // Faqat mavzu tokenlari (UX audit №11): Ganch (yorug') mavzuda ham o'qiladi.
   return (
-    <div className="p-8 max-w-lg">
-      <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-5 py-4">
-        <div className="flex items-center gap-2 text-rose-100 font-medium"><ShieldAlert size={16} /> Ruxsat yo‘q</div>
-        <p className="text-[13px] text-rose-100/80 mt-2">
-          {matn}
-        </p>
-        <div className="mt-3">
+    <div className="mx-auto max-w-lg p-4 sm:p-8">
+      <div role="alert" className="fz-note fz-note--danger flex-col gap-2 px-5 py-4">
+        <div className="flex items-center gap-2 font-medium text-danger"><ShieldAlert size={16} aria-hidden="true" /> {t('Ruxsat yo‘q')}</div>
+        <p className="text-[13px] text-text-dim">{matn}</p>
+        <div className="mt-1">
           {auth
-            ? <button onClick={tizimdanChiq} className="inline-flex items-center gap-1.5 rounded-md bg-rose-500/20 hover:bg-rose-500/30 px-3 py-1.5 text-[13px] font-medium text-rose-100"><LogOut size={13} /> Chiqib, qayta kirish</button>
-            : <a href="/admin" className="inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/15 px-3 py-1.5 text-[13px] font-medium text-text"><RefreshCw size={13} /> Bosh sahifaga qaytish</a>}
+            ? <button type="button" onClick={tizimdanChiq} className="fz-btn fz-btn--danger"><LogOut size={13} aria-hidden="true" /> {t('Chiqib, qayta kirish')}</button>
+            : <a href="/admin" className="fz-btn"><RefreshCw size={13} aria-hidden="true" /> {t('Bosh sahifaga qaytish')}</a>}
         </div>
       </div>
     </div>

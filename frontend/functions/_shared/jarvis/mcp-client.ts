@@ -1,4 +1,6 @@
 import { MAX_JARVIS_MCP_TOOLS, SMETA_MCP_READS } from '../../../src/lib/jarvis/mcp-contract';
+import { tekshir } from '../auth';
+import { JARVIS_BELGI_SARLAVHA, jarvisBelgiYasa, jarvisKalitBormi } from './mcp-belgi';
 
 export type McpService = { fetch(request: Request): Promise<Response> };
 export type McpAccessOptions = { companyRead?: boolean };
@@ -79,15 +81,28 @@ function formatMcpEvidence(text: string): string {
   return out.join('\n\n');
 }
 
+/** Worker kalitlari: `jarvis` (JARVIS_MCP_KALIT) bo'lsa sayt cookie'ni `sessiya` (SESSIYA_KALIT) bilan o'zi tekshirib,
+ *  Worker'ga qisqa muddatli belgi yuboradi — Worker'ga bosh sessiya kaliti kerak bo'lmaydi. */
+export type McpKalitlar = { sessiya?: string; jarvis?: string };
+
 /** Request-scoped client of the EXISTING stateless Smeta MCP. Never connects to a caller URL. */
-export function smetaMcpClient(service: McpService | undefined, request: Request, company: number, deadline = Date.now() + 45000) {
+export function smetaMcpClient(service: McpService | undefined, request: Request, company: number, deadline = Date.now() + 45000,
+  kalitlar: McpKalitlar = {}) {
   const cookie = request.headers.get('Cookie');
   if (!service || !cookie || !Number.isSafeInteger(company) || company <= 0) return undefined;
   let sequence = 0;
+  let belgiVada: Promise<string | null> | undefined;
+  const belgi = () => {
+    if (!jarvisKalitBormi(kalitlar.jarvis) || !kalitlar.sessiya) return Promise.resolve(null);
+    belgiVada ??= tekshir(cookie, kalitlar.sessiya).then(s => jarvisBelgiYasa(s, kalitlar.jarvis)).catch(() => null);
+    return belgiVada;
+  };
   async function exchange(method: string, params: RecordValue, signal: AbortSignal): Promise<RecordValue> {
     const id = method.startsWith('notifications/') ? undefined : ++sequence;
+    const b = await belgi();
     const response = await service!.fetch(new Request('https://smeta-mcp.internal/jarvis/mcp', {
       method: 'POST', signal, headers: { Cookie: cookie!, 'X-Jarvis-Company': String(company),
+        ...(b ? { [JARVIS_BELGI_SARLAVHA]: b } : {}),
         'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-06-18' },
       body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
     }));

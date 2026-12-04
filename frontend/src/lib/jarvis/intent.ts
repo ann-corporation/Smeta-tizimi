@@ -9,7 +9,8 @@ const SALOM = new Set([
   'привет', 'здравствуй', 'здравствуйте', 'добрый', 'хайрли', 'xayrli',
 ]);
 const HOL = new Set(['qalaysan', 'qalaysiz', 'qalesan', 'qalesiz', 'yaxshimisan', 'yaxshimisiz', 'qalay', 'gap', 'gaplar', 'дела']);
-const RAHMAT = new Set(['rahmat', 'raxmat', 'rahmatlar', 'tashakkur', 'спасибо', 'thanks', 'thank', 'zor', 'ajoyib', 'ok', 'okey', 'tushunarli', 'xop', 'mayli']);
+/* Faqat aniq minnatdorchilik. «ok/xop/mayli/tushunarli/zor/ajoyib» — suhbat davomi bo'lishi mumkin (oldingi savolga javob), shuning uchun qolip emas, modelga ketadi. */
+const RAHMAT = new Set(['rahmat', 'raxmat', 'rahmatlar', 'tashakkur', 'спасибо', 'thanks', 'thank']);
 /** Ruxsat etilgan, lekin o'zi kichik suhbat belgisi bo'lmagan so'zlar (murojaat, to'ldiruvchi). */
 const NEYTRAL = new Set(['jarvis', 'джарвис', 'aka', 'uka', 'dost', 'brat', 'jigar', 'katta', 'большое', 'yaxshi', 'nima', 'ishlar',
   'kun', 'kech', 'tong', 'день', 'утро', 'вечер', 'как', 'ты', 'вы', 'how', 'are', 'you', 'senga', 'sizga', 'sizni', 'seni']);

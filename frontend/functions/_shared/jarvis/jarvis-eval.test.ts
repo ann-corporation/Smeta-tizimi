@@ -196,7 +196,7 @@ it('returns verified sources on a slow continuation without launching another pa
     expect(body.javob).toContain(evalProjects[0].material);
     expect(body.javob).toContain(evalProjects[1].material);
     expect(boundary.model).toHaveBeenCalledTimes(3);
-    expect(background).toHaveLength(4); // Two telemetry writes, model accounting and the learning batch.
+    expect(background).toHaveLength(5); // Two telemetry writes, model accounting, the learning batch and (2026-12-03) the deferred journal write.
   } finally {
     release?.();
     await Promise.all(background);
@@ -388,9 +388,9 @@ it.each(['style', 'preview'] as const)('responds while optional %s recording is 
     const { body } = await query(preview ? '41 F-2 da 53 hajmini 2 qil' : 'Materiallar haqida tushuntir', {}, true, p => background.push(p));
     expect(body).toMatchObject(preview
       ? { f2_preview: { token: 'synthetic-preview' } }
-      : { javob: 'Sinov javobi', jurnal_id: 99 });
+      : { javob: 'Sinov javobi', jurnal_id: null }); // jurnal endi javobdan keyin (waitUntil) yoziladi
     expect(recording).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal));
-    expect(background).toHaveLength(2); // Optional recording and the learning batch.
+    expect(background).toHaveLength(preview ? 2 : 3); // Optional recording, the learning batch (+ the deferred journal write on a plain answer).
   } finally {
     release?.(Response.json({ ok: true }));
     await Promise.all(background);

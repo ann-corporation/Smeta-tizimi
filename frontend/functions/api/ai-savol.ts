@@ -42,7 +42,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (!ctx.env.SUPABASE_URL || !ctx.env.SUPABASE_KEY) return xato('Supabase AI konteksti sozlanmagan', 503);
 
   try {
-    const result = await kasbQuvur({ ...ctx.env, jarvisMcp: smetaMcpClient(ctx.env.SMETA_MCP, ctx.request, company) }, actor, company, {
+    const result = await kasbQuvur({ ...ctx.env, jarvisMcp: smetaMcpClient(ctx.env.SMETA_MCP, ctx.request, company, undefined, { sessiya: ctx.env.SESSIYA_KALIT, jarvis: ctx.env.JARVIS_MCP_KALIT }) }, actor, company, {
       savol, obyekt_id: id(body.obyekt_id), tarix: body.tarix,
     }, () => undefined, 'read-only', undefined, ctx.waitUntil?.bind(ctx));
     if (result.body.ok === true) return javob(result.body);

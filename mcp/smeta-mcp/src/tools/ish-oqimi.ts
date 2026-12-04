@@ -99,7 +99,7 @@ export const javob = (dry: boolean, natijalar: Array<Record<string, unknown>>, q
 
 const MUMKIN_SQL = (baj: boolean) => `
   select q.id as qator_id, q.ota_id, q.tur, q.kod, q.nom, q.birlik, q.kat, h.f2_mumkin_hajm as mumkin, h.smeta_narx
-    from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id
+    from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id and h.obyekt_id = $1
    where q.obyekt_id = $1 and coalesce(q.versiya_holat, 'faol') = 'faol' and q.tur in ('bl','rs','mat','ob')
      and abs(h.f2_mumkin_hajm) > 0.000001 and ($2::bigint[] is null or q.id = any($2::bigint[]))
      ${baj ? "and not exists (select 1 from public.t2_qator_bajarilmadi b where b.qator_id = q.id and b.holat = 'faol')" : ''}
@@ -119,7 +119,7 @@ const ORTIQCHA_SQL = (baj: boolean) => `
          greatest(coalesce(h.fakt_hajm, 0), 0) - h.f2_hajm as ortiqcha,
          case when h.f2_summa is not null and abs(h.f2_hajm) > 0.000001 then h.f2_summa / h.f2_hajm end as f2_narx,
          h.smeta_narx
-    from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id
+    from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id and h.obyekt_id = $1
    where q.obyekt_id = $1 and coalesce(q.versiya_holat, 'faol') = 'faol' and q.tur in ('bl','rs','mat','ob')
      and coalesce(q.hajm, 0) >= 0 and h.f2_hajm is not null
      and h.f2_hajm - greatest(coalesce(h.fakt_hajm, 0), 0) > 0.000001
@@ -135,14 +135,13 @@ export async function ortiqchaOl(m: Mijoz, obyektId: number, idlar: number[] | n
   return r.rows.map((x) => ({ ...x, qator_id: Number(x.qator_id), ortiqcha: Number(x.ortiqcha), f2_narx: x.f2_narx == null ? null : Number(x.f2_narx), smeta_narx: x.smeta_narx == null ? null : Number(x.smeta_narx) }));
 }
 
-/** Bo'lim (ota qator) ostidagi f2_mumkin ≠ 0 qatorlar id lari. */
-export async function bolimMumkinIdlar(m: Mijoz, obyektId: number, bolimId: number): Promise<number[]> {
+/** Bo'lim (ota qator) ostidagi barcha qator id lari (arzon; t2_qator_holat hisoblanmaydi). */
+export async function bolimIdlari(m: Mijoz, obyektId: number, bolimId: number): Promise<number[]> {
   const r = await m.query<{ id: number }>(`with recursive pastki as (
       select q.id from public.t2_qator q where q.id = $2 and q.obyekt_id = $1
       union all select c.id from public.t2_qator c join pastki p on c.ota_id = p.id where c.obyekt_id = $1)
     select id from pastki`, [obyektId, bolimId]);
-  const ids = r.rows.map((x) => Number(x.id));
-  return (await mumkinOl(m, obyektId, ids)).rows.map((x) => x.qator_id);
+  return r.rows.map((x) => Number(x.id));
 }
 
 export async function mumkinOl(m: Mijoz, obyektId: number, idlar: number[] | null = null): Promise<{ rows: MumkinQator[]; bajHisobda: boolean }> {
@@ -286,15 +285,16 @@ export async function f2TahrirYadro(m: Mijoz, aktor: number, a: F2TahrirArgs) {
   let qosh: F2YukQator[] = [];
   const qoralamada = new Set(mavjud.filter((x) => !stornomi(x)).map((x) => x.qator_id));
   const otkazildi: number[] = [];
-  let mumkinIdlar = a.qosh_mumkindan ?? [];
-  if (a.mumkin_bolim_id != null) {
-    const b = await bolimMumkinIdlar(m, akt.obyekt_id, a.mumkin_bolim_id);
-    for (const id of b) if (qoralamada.has(id)) otkazildi.push(id); else if (!mumkinIdlar.includes(id)) mumkinIdlar = [...mumkinIdlar, id];
-  }
-  if (mumkinIdlar.length) {
-    const { rows } = await mumkinOl(m, akt.obyekt_id, mumkinIdlar);
+  const aniq = a.qosh_mumkindan ?? [];
+  // Bo'lim rejimi: avval arzon daraxt id lari, so'ng t2_qator_holat BIR marta (aniq + bo'lim id lari birga).
+  const bolimIds = a.mumkin_bolim_id != null ? await bolimIdlari(m, akt.obyekt_id, a.mumkin_bolim_id) : [];
+  const soraladi = [...new Set([...aniq, ...bolimIds])];
+  if (soraladi.length) {
+    const aniqSet = new Set(aniq);
+    let { rows } = await mumkinOl(m, akt.obyekt_id, soraladi);
+    rows = rows.filter((r) => { if (!aniqSet.has(r.qator_id) && qoralamada.has(r.qator_id)) { otkazildi.push(r.qator_id); return false; } return true; });
     const bor = new Set(rows.map((r) => r.qator_id));
-    const yoq = mumkinIdlar.filter((id) => !bor.has(id));
+    const yoq = aniq.filter((id) => !bor.has(id));
     if (yoq.length) throw new Error(`qosh_mumkindan: ${yoq.length} ta qatorda fakt qoldig'i yo'q yoki «bajarilmadi»: ${yoq.slice(0, 20).join(', ')}`);
     const manba = f2HujjatManba(akt.raqam);
     qosh = rows.map((r) => f2Qator(r, r.mumkin, manba, a.narx_override?.[String(r.qator_id)]));
@@ -669,7 +669,7 @@ export const yoyilma = tool({
       const rows = (await m.query<{ id: number; kat: string | null; fakt_hajm: number | null; fakt_summa: number | null; mumkin: number | null; smeta_narx: number | null; baj: boolean }>(
         `select q.id, q.kat, h.fakt_hajm, h.fakt_summa, h.f2_mumkin_hajm as mumkin, h.smeta_narx,
                 ${baj ? "exists (select 1 from public.t2_qator_bajarilmadi b where b.qator_id = q.id and b.holat = 'faol')" : 'false'} as baj
-           from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id
+           from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id and h.obyekt_id = $1
           where q.obyekt_id = $1 and coalesce(q.versiya_holat,'faol') = 'faol' and q.tur in ('rs','mat','ob')`, [id])).rows;
       const fK = new Kesim(); const mK = new Kesim(); let bajSoni = 0;
       for (const r of rows) {
