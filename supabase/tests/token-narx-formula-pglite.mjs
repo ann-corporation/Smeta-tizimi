@@ -8,7 +8,7 @@ const { PGlite } = await import(runtime);
 const db = new PGlite();
 const sql = file => readFile(new URL(file, import.meta.url), 'utf8');
 const v2 = '../migrations/20270208000300_t2_token_narx_v2';
-const base = '../migrations/20270208001500_t2_token_narx_formula_v1';
+const base = '../migrations/20270208001600_t2_token_narx_formula_v1';
 const extract = (source, start, end) => {
   const from = source.indexOf(start); const to = source.indexOf(end, from);
   assert.ok(from >= 0 && to > from, start); return source.slice(from, to + end.length);
