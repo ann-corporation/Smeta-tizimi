@@ -98,9 +98,9 @@ internal fun Page(title: String, sub: String? = null, content: @Composable andro
 }
 
 /** Labels come from design/tokens.json (same as the site and Android): one wording for every platform. */
-private fun statusUz(s: F2Status, raw: String?): String = uz.anncorp.smeta.core.ui.DesignTokens.status["f2"]?.get(s.code)?.label ?: raw ?: T_DASH
+internal fun statusUz(s: F2Status, raw: String?): String = uz.anncorp.smeta.core.ui.DesignTokens.status["f2"]?.get(s.code)?.label ?: raw ?: T_DASH
 
-private const val T_DASH = "\u2014"
+internal const val T_DASH = "\u2014"
 
 /** The server sum package in the owner's order: QQS bilan first, then ustamali (ITOGO-4), then ustamasiz (direct). */
 @Composable
