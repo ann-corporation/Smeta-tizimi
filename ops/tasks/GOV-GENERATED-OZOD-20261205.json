@@ -1,0 +1,22 @@
+{
+  "id": "GOV-GENERATED-OZOD-20261205",
+  "title": "Governance: site-i18n generator chiqishlari (ru/en.json) lock-conflict'dan ozod",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/gov-generated-ozod",
+  "base_sha": "d1a3625a3",
+  "status": "ready_for_review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "ops/governance-check.cjs",
+    "ops/governance-lock.cjs",
+    "ops/governance-generated-exempt.json",
+    "frontend/testlar/t2_governance_generated_ozod.test.cjs"
+  ],
+  "production_write_allowed": false,
+  "note": "Faqat lock-conflict istisnosi (aniq 2 yo'l). Egasi tasdig'i: 'Ha, qil', 2026-12-04. site-i18n-sync testi o'zgarmagan."
+}
