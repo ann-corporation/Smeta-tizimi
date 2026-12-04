@@ -18,13 +18,14 @@ import { Saldo } from '../buxgalteriya/Saldo';
 import { Tannarx } from '../buxgalteriya/Tannarx';
 import { SverkaTomon } from '../buxgalteriya/SverkaTomon';
 import { MatSverka } from '../buxgalteriya/MatSverka';
+import { ObyektFoyda } from '../buxgalteriya/ObyektFoyda';
 import { BankAniq } from '../buxgalteriya/BankAniq';
 import { Kassa } from '../buxgalteriya/Kassa';
 import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-store';
 import { Izoh, XatoQator } from '../buxgalteriya/umumiy';
 import { bugun, bugunOyBoshi, chorakBoshi, kirit, yilBoshi, type Davr } from '../buxgalteriya/yordamchi';
 
-type Tab = 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'matsverka';
+type Tab = 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'matsverka' | 'obyektfoyda';
 const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['hisobkitob', () => t('Kontragent bilan hisob-kitob'), () => t('Kim bizga qarz, biz kimga qarz — hujjatlargacha, akt-sverka bilan.')],
   ['bank', () => t('Bank va kassa'), () => t('To‘lovlar va bank ko‘chirmasini yuklash.')],
@@ -40,6 +41,7 @@ const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['hisobot', () => t('Balans va foyda-zarar'), () => t('Balans va foyda-zarar hisoboti jurnaldan (баланс, прибыли и убытки); Excel.')],
   ['tannarx', () => t('Tannarx'), () => t('Obyekt xarajatini sotilgan tannarxga o‘tkazish: ko‘rik, yozish, bekor (себестоимость).')],
   ['matsverka', () => t('MAT sverka'), () => t('Material tannarxi ikki manbadan: buxgalteriya (A) va ombor prixodi (B), farq bilan; obyekt → material → hujjat.')],
+  ['obyektfoyda', () => t('Obyekt foydasi'), () => t('Obyekt foyda/zarari daftardan: daromad, xarajat elementlari, MAT ikki manbadan (A va B) — foyda A va foyda B yonma-yon.')],
   ['saldo', () => t('Boshlang‘ich qoldiq'), () => t('1C dan o‘tish: ОСВ eksportini yuklash, ko‘rik, bitta partiya bilan yozish (начальные остатки).')],
   ['davr', () => t('Davrni yopish'), () => t('Oyni yopish va yopiq oyga yozishni bloklash (закрытие периода).')],
 ];
@@ -92,6 +94,7 @@ export function Buxgalteriya() {
     { id: 'bux_foyda_zarar', nom: t('Foyda zarar hisobotini ochish'), kalitlar: ['foyda zarar hisoboti', 'отчет о прибылях и убытках', 'profit and loss'], run: () => setTab('hisobot') },
     { id: 'bux_saldo', nom: t('Boshlang‘ich qoldiq importini ochish'), kalitlar: ['boshlangich qoldiq', 'начальные остатки', 'opening balances'], run: () => setTab('saldo') },
     { id: 'bux_matsverka', nom: t('MAT sverkani ochish'), kalitlar: ['mat sverka', 'material sverka', 'material tannarxi', 'сверка материалов'], run: () => setTab('matsverka') },
+    { id: 'bux_obyektfoyda', nom: t('Obyekt foydasini ochish'), kalitlar: ['obyekt foydasi', 'obyekt foyda zarar', 'foyda zarar obyekt', 'прибыль объекта', 'object profit'], run: () => setTab('obyektfoyda') },
     { id: 'bux_tannarx', nom: t('Tannarx qadamini ochish'), kalitlar: ['tannarx', 'себестоимость', 'cost of sales'], run: () => setTab('tannarx') },
     { id: 'bux_davr', nom: t('Davrni yopish bo‘limini ochish'), kalitlar: ['davrni yopish', 'закрытие периода', 'close period'], run: () => setTab('davr') },
   ] : []);
@@ -184,6 +187,7 @@ export function Buxgalteriya() {
               {tab === 'sverka' && <SverkaTomon kid={kid} davr={davr} versiya={versiya} />}
               {tab === 'hisobot' && <Hisobot kid={kid} davr={davr} versiya={versiya} />}
               {tab === 'matsverka' && <MatSverka kid={kid} davr={davr} versiya={versiya} tasdiqlaydi={tasdiqlaydi} />}
+              {tab === 'obyektfoyda' && <ObyektFoyda kid={kid} davr={davr} versiya={versiya} onMatOch={() => setTab('matsverka')} />}
               {tab === 'tannarx' && <Tannarx kid={kid} onOzgardi={ozgardi} tasdiqlaydi={tasdiqlaydi} />}
               {tab === 'saldo' && <Saldo kid={kid} onOzgardi={ozgardi} tasdiqlaydi={tasdiqlaydi} />}
               {tab === 'nds' && <Nds kid={kid} davr={davr} versiya={versiya} />}

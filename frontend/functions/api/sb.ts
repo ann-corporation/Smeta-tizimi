@@ -299,6 +299,7 @@ export const onRequestPost: PagesFunction<{
   bux_sverka_tomonlar_v1: 'kompaniya_actor',
   bux_sozlama_v1: 'kompaniya_actor',
   bux_mat_sverka_v1: 'kompaniya_actor',
+  bux_obyekt_pnl_v1: 'kompaniya_actor',
         /* Egasi 2026-11-03: shartnoma oylik paketi arxivi (versiyalar + manifest + hozirgi iz) va fakt/F2 saqlashdan oldingi ogohlantirish. `stable`; a'zolik RPC ichida. */
         shartnoma_oylik_paket_royxat_v1: 'kompaniya_actor',
         /* Egasi 2026-11-05: shartnoma kartasi — DS lar va asl fayllar (kanonik R2; yuklab olish /api/hujjat-ol). stable; a'zolik + document.read. */
@@ -561,7 +562,7 @@ export const onRequestPost: PagesFunction<{
           q.set('p_forma', forma);
         }
         const oid = (so as Record<string, unknown>).obyekt_id;
-        if (so.soro === 'bux_mat_sverka_v1' && oid != null && String(oid) !== '') {
+        if ((so.soro === 'bux_mat_sverka_v1' || so.soro === 'bux_obyekt_pnl_v1') && oid != null && String(oid) !== '') {
           const id = Number(oid);
           if (!Number.isSafeInteger(id) || id <= 0) return Response.json({ ok: false, error: "obyekt_id noto'g'ri" });
           q.set('p_obyekt_id', String(id));
@@ -570,6 +571,11 @@ export const onRequestPost: PagesFunction<{
         if (so.soro === 'bux_mat_sverka_v1' && mat != null) {
           if (typeof mat !== 'string' || mat.length > 200) return Response.json({ ok: false, error: "material matn (<=200) bo'lishi kerak" });
           q.set('p_material', mat === '__materialsiz__' ? '' : mat);
+        }
+        const qism = (so as Record<string, unknown>).qism;
+        if (so.soro === 'bux_obyekt_pnl_v1' && qism != null && qism !== '') {
+          if (typeof qism !== 'string' || !/^(daromad|NOMALUM|[A-Za-zЀ-ӿ]{2,8})$/.test(qism)) return Response.json({ ok: false, error: "qism noto'g'ri" });
+          q.set('p_qism', qism);
         }
         const lim = (so as Record<string, unknown>).limit;
         if (lim != null && lim !== '') {

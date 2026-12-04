@@ -1,6 +1,7 @@
 {
  "src/App.tsx": 2,
  "src/admin/AdminShell.tsx": 11,
+ "src/admin/buxgalteriya/ObyektFoyda.tsx": 0,
  "src/admin/document-center/DocumentCenterDemo.tsx": 1,
  "src/admin/pages/HujjatNazoratPage.tsx": 2,
  "src/admin/pages/KompaniyaPage.tsx": 1,

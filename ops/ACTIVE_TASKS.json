@@ -4438,6 +4438,37 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan. Umumiy fayllarga kichik additive qoshimcha: Buxgalteriya.tsx (tab), t2-bux-hisob.ts (API), sb.ts/sb-yoz.ts/write-command-policy.ts/ilovalar.ts/amal-hali-yoq.ts/generated.ts/pageCatalog.ts/t2_kompaniya.test.cjs (reyestr), android site-i18n (generator)."
+    },
+    {
+      "id": "BUXGALTERIYA-S4-20261204",
+      "title": "Buxgalteriya S4: obyekt foyda/zarar daftardan (t2_bux_obyekt_pnl_v1) + «Obyekt foydasi» ekrani (MAT A va B, foyda_A/foyda_B)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bux-s4-obyekt-pnl",
+      "base_sha": "9c9d4d006",
+      "status": "ready_for_review",
+      "depends_on": [
+        "BUXGALTERIYA-ADR-20261204",
+        "BUXGALTERIYA-S1-20261204"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270204002000_t2_bux_obyekt_pnl_v1.sql",
+        "supabase/migrations/20270204002000_t2_bux_obyekt_pnl_v1.rollback.sql",
+        "supabase/migrations/20270204002000_t2_bux_obyekt_pnl_v1.acceptance.sql",
+        "supabase/tests/bux-obyekt-pnl-pglite.mjs",
+        ".github/workflows/bux-obyekt-pnl-sql.yml",
+        "frontend/src/admin/buxgalteriya/ObyektFoyda.tsx",
+        "frontend/src/lib/buxgalteriya/obyekt-pnl.ts",
+        "frontend/src/lib/buxgalteriya/obyekt-pnl.test.ts",
+        "frontend/src/i18n/lugat/qism/buxgalteriya-obyekt-pnl.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya prodga qollanmagan; faqat oqish RPC. PR bazasi claude/bux-s1-analitika (S1, #860). Umumiy fayllarga kichik additive qoshimcha: Buxgalteriya.tsx (tab), t2-bux-hisob.ts (API), sb.ts (oqish), ilovalar.ts, pageCatalog.ts, android site-i18n, i18n/baza.json (generator). _t2_bux_sync/_t2_bux_kerak_* va #852 fayllariga TEGILMAGAN."
     }
   ]
 }

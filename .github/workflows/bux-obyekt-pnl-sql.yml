@@ -1,0 +1,26 @@
+name: Buxgalteriya obyekt foyda/zarar SQL
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/bux-obyekt-pnl-sql.yml'
+      - 'supabase/migrations/*t2_buxgalteriya_*'
+      - 'supabase/migrations/20270204001200_*'
+      - 'supabase/migrations/20270204002000_*'
+      - 'supabase/tests/bux-obyekt-pnl-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  bux-obyekt-pnl-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL (pglite) only - real t2_bux migrations + S1 + S4
+        run: |
+          npm install --prefix "$RUNNER_TEMP/bux-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/bux-db/node_modules/@electric-sql/pglite" node supabase/tests/bux-obyekt-pnl-pglite.mjs
