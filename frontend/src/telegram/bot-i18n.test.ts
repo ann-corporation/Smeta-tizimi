@@ -15,11 +15,12 @@ describe('i18n: yangi bot matnlarining hammasi uz/ru/en da', () => {
     const toliq2 = JSON.parse(readFileSync(join(process.cwd(), 'src/i18n/lugat/qism/telegram-toliq-bot-2.json'), 'utf8')) as Record<string, { ru: string; en: string }>;
     const sifat = JSON.parse(readFileSync(join(process.cwd(), 'src/i18n/lugat/qism/telegram-sifat.json'), 'utf8')) as Record<string, { ru: string; en: string }>;
     const jarvis = JSON.parse(readFileSync(join(process.cwd(), 'src/i18n/lugat/qism/telegram-jarvis.json'), 'utf8')) as Record<string, { ru: string; en: string }>;
+    const topshiriq = JSON.parse(readFileSync(join(process.cwd(), 'src/i18n/lugat/qism/telegram-topshiriq.json'), 'utf8')) as Record<string, { ru: string; en: string }>;
     const yoq: string[] = [];
     for (const f of fayllar) {
       const s = readFileSync(join(process.cwd(), 'functions', f), 'utf8');
       for (const m of s.matchAll(/tgT\(\s*(?:\w+\s*\?\s*)?'((?:[^'\\]|\\.)*)'(?:\s*:\s*'((?:[^'\\]|\\.)*)')?/g)) {
-        for (const k of [m[1], m[2]].filter(Boolean) as string[]) { const e = lug[k] ?? kirish[k] ?? bot2[k] ?? usern[k] ?? kanal[k] ?? reliz[k] ?? toliq[k] ?? toliq2[k] ?? sifat[k] ?? jarvis[k]; if (!e?.ru || !e?.en) yoq.push(k); }
+        for (const k of [m[1], m[2]].filter(Boolean) as string[]) { const e = lug[k] ?? kirish[k] ?? bot2[k] ?? usern[k] ?? kanal[k] ?? reliz[k] ?? toliq[k] ?? toliq2[k] ?? sifat[k] ?? jarvis[k] ?? topshiriq[k]; if (!e?.ru || !e?.en) yoq.push(k); }
       }
     }
     expect(yoq).toEqual([]);
