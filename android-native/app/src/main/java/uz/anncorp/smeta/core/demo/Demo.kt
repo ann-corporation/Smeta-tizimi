@@ -271,6 +271,7 @@ private class DemoBff(private val context: Context, private val json: Json, priv
                 if ((o?.get("zanjir_id") as? JsonPrimitive)?.content == "8") ApiResult(200, buildJsonObject { put("ok", false); put("code", "NAVBAT_EMAS") }, "NAVBAT_EMAS")
                 else ok("""{"ok":true,"id":7,"holat":"jarayonda"}""")
             }
+            path.startsWith("/api/hujjat-nazorat") && path.contains("amal=nakopitelniy") -> ok(asset("nakop_qator.json"))
             path.startsWith("/api/hujjat-royxat") -> ok(DEMO_DOCS)
             path.startsWith("/api/hujjat-yarat") -> ok(asset("gen_list.json"))
             path.startsWith("/api/foto-dalil") -> ok("""{"ok":true,"id":900}""")
