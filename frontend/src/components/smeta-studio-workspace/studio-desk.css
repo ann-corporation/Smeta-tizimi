@@ -216,7 +216,8 @@
 
 /* Moslashuvchanlik: 1024 gacha stol, undan pastda ustma-ust */
 @media (max-width: 1250px) {
-  .studio-worksheet .fz-table { min-width: 0; }
+  /* UX audit №8: ustunlar ustma-ust tushmasin — tor ishchi maydonda jadval o'z o'rovchisi ichida gorizontal suriladi. */
+  .studio-worksheet .fz-table { min-width: 560px; }
   .studio-worksheet .c-chk { width: 26px; } .studio-worksheet .c-unit { width: 44px; } .studio-worksheet .c-qty { width: 84px; } .studio-worksheet .c-amt { width: 108px; }
   .studio-worksheet .fz-table td, .studio-worksheet .fz-table th { padding-left: 6px; padding-right: 6px; }
   .studio-columns[data-panels='3'] { --studio-left: 210px !important; --studio-right: 300px !important; }
@@ -272,7 +273,8 @@
 .studio-ai-body > section { min-height:100%; }
 .studio-desk[data-simple=true] .studio-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(320px,380px); }
 .studio-desk[data-simple=true] .studio-library:not([hidden]) { position:absolute; inset:0 auto 0 0; z-index:20; width:min(420px,100%); max-height:100%; box-shadow:var(--shadow-lg,0 12px 32px #0002); background:var(--surface); }
-@media (max-width: 760px) {
+/* Planshet va telefon: jadval to'liq enda, doimiy AI paneli uning ostida (yonma-yon 380px panel jadvalni siqib qo'yardi). */
+@media (max-width: 1023px) {
  .studio-desk[data-simple=true] .studio-columns { grid-template-columns:minmax(0,1fr); height:auto; }
  .studio-ai-permanent { min-height:360px; max-height:65dvh; }
  .studio-desk[data-simple=true] .studio-workarea { height:55dvh; min-height:320px; }
