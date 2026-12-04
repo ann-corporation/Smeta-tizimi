@@ -6,11 +6,11 @@
  * noma'lum resurslar alohida varaqda baza narxda.
  */
 import { t } from '../../i18n/til';
+import { yaxlit2N as yaxlit } from '../hisob-yadro';
 import { exceljsJadvalUslubi } from '../hujjat-yozuvchi/exceljs-dizayn';
 import { ishonchYorliq, manbaYorliq } from './korinish';
 import type { NarxDinamikaPaket } from './tiplar';
 
-const yaxlit = (x: number | null | undefined): number | null => (typeof x === 'number' && Number.isFinite(x) ? Math.round(x * 100) / 100 : null);
 const yaxlitHajm = (x: number | null | undefined): number | null => (typeof x === 'number' && Number.isFinite(x) ? Math.round(x * 1e6) / 1e6 : null);
 
 export interface NarxEksportKirish { paket: NarxDinamikaPaket; obyektNomi: string; hisobSana: string; kesh: 'toza' | 'eskirgan' | 'yoq' }

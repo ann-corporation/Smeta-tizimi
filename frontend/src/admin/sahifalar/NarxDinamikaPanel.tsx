@@ -5,6 +5,7 @@ import { t } from '../../i18n/til';
 import { narxDinamikaOqi, narxDinamikaYangila, narxXatoKaliti } from '../../api/narx-dinamika-api';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { narxDinamikaXlsx } from '../../lib/narx-dinamika/eksport';
+import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import {
   eskirganYorliq, farq, farqFoiz, hajm, ishonchYorliq, keshYorliq, manbaYorliq, narxKiritishHavolasi, pul, qamrovChizigi, sanaMatni,
 } from '../../lib/narx-dinamika/korinish';
@@ -57,7 +58,8 @@ export function NarxDinamikaPanel({ kompaniyaId, obyektId, obyektNomi }: { kompa
     setEksportBand(true); setXabar(null);
     try {
       const { bytes, faylNomi } = await narxDinamikaXlsx({ paket, obyektNomi: obyektNomi ?? `#${obyektId}`, hisobSana: javob.hisob_sana, kesh: javob.kesh });
-      downloadBlob(bytes, faylNomi);
+      const r = await hujjatTokenBilan({ kompaniyaId, bytes, hujjat: 'NARX_DINAMIKA', obyekt: obyektId, sabab: `Narx dinamikasi · ${obyektNomi ?? `#${obyektId}`} · ${javob.hisob_sana}`.slice(0, 120) }, () => downloadBlob(bytes, faylNomi));
+      if (r.ok) { if (r.xabar) setXabar({ tur: 'ok', matn: r.xabar }); } else setXabar({ tur: 'xato', matn: r.xabar });
     } catch { setXabar({ tur: 'xato', matn: t('Excel fayli tuzilmadi. Qayta urinib ko‘ring.') }); }
     finally { setEksportBand(false); }
   };

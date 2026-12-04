@@ -4,19 +4,20 @@ import { MemoryRouter } from 'react-router-dom';
 import { sintetikPaket } from '../../lib/narx-dinamika/fixture';
 import type { NarxDinamikaJavob } from '../../lib/narx-dinamika/tiplar';
 
-const m = vi.hoisted(() => ({ oqi: vi.fn(), yangila: vi.fn(), xlsx: vi.fn(), yuklab: vi.fn() }));
+const m = vi.hoisted(() => ({ oqi: vi.fn(), yangila: vi.fn(), xlsx: vi.fn(), yuklab: vi.fn(), token: vi.fn() }));
 vi.mock('../../api/narx-dinamika-api', async (orig) => ({
   ...(await orig<typeof import('../../api/narx-dinamika-api')>()),
   narxDinamikaOqi: m.oqi, narxDinamikaYangila: m.yangila,
 }));
 vi.mock('../../lib/narx-dinamika/eksport', () => ({ narxDinamikaXlsx: m.xlsx }));
 vi.mock('../../lib/construction-document-control/export/download-helper', () => ({ downloadBlob: m.yuklab }));
+vi.mock('../../lib/token-hujjat', () => ({ hujjatTokenBilan: m.token }));
 import { NarxDinamikaPanel } from './NarxDinamikaPanel';
 
 const javob = (o: Partial<NarxDinamikaJavob> = {}): NarxDinamikaJavob => ({ ok: true, obyekt_id: 5, hisob_sana: '2026-12-03', kesh: 'toza', hisoblandi: '2026-12-03T10:00:00Z', hisob_ms: 120, paket: sintetikPaket(), ...o });
 const chiz = () => render(<MemoryRouter><NarxDinamikaPanel kompaniyaId={1} obyektId={5} obyektNomi="Sintetik obyekt" /></MemoryRouter>);
 
-beforeEach(() => { m.oqi.mockResolvedValue(javob()); m.yangila.mockResolvedValue({ ok: true, yangilandi: true, hisob_sana: '2026-12-03' }); m.xlsx.mockResolvedValue({ bytes: new Uint8Array([1]), faylNomi: 'x.xlsx', qatorSoni: 1 }); });
+beforeEach(() => { m.token.mockImplementation(async (_p: unknown, yetkaz: () => void) => { yetkaz(); return { ok: true, xabar: '', sarflandi: 0, yacheykalar: 0, bepulTakror: false }; }); m.oqi.mockResolvedValue(javob()); m.yangila.mockResolvedValue({ ok: true, yangilandi: true, hisob_sana: '2026-12-03' }); m.xlsx.mockResolvedValue({ bytes: new Uint8Array([1]), faylNomi: 'x.xlsx', qatorSoni: 1 }); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('NarxDinamikaPanel', () => {
@@ -117,6 +118,7 @@ describe('NarxDinamikaPanel', () => {
     fireEvent.click(screen.getByTestId('narx-excel'));
     await waitFor(() => expect(m.yuklab).toHaveBeenCalledTimes(1));
     expect(m.xlsx.mock.calls[0][0]).toMatchObject({ obyektNomi: 'Sintetik obyekt', kesh: 'toza' });
+    expect(m.token.mock.calls[0][0]).toMatchObject({ kompaniyaId: 1, hujjat: 'NARX_DINAMIKA', obyekt: 5 }); // fayl faqat token orqali
   });
 
   it('server xatosi: alert + qayta urinish; kategoriya noma‘lum qatori alohida ko‘rinadi', async () => {
