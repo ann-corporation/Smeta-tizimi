@@ -99,7 +99,7 @@ export const javob = (dry: boolean, natijalar: Array<Record<string, unknown>>, q
 
 const MUMKIN_SQL = (baj: boolean) => `
   select q.id as qator_id, q.ota_id, q.tur, q.kod, q.nom, q.birlik, q.kat, h.f2_mumkin_hajm as mumkin, h.smeta_narx
-    from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id
+    from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id and h.obyekt_id = $1
    where q.obyekt_id = $1 and coalesce(q.versiya_holat, 'faol') = 'faol' and q.tur in ('bl','rs','mat','ob')
      and abs(h.f2_mumkin_hajm) > 0.000001 and ($2::bigint[] is null or q.id = any($2::bigint[]))
      ${baj ? "and not exists (select 1 from public.t2_qator_bajarilmadi b where b.qator_id = q.id and b.holat = 'faol')" : ''}
@@ -119,7 +119,7 @@ const ORTIQCHA_SQL = (baj: boolean) => `
          greatest(coalesce(h.fakt_hajm, 0), 0) - h.f2_hajm as ortiqcha,
          case when h.f2_summa is not null and abs(h.f2_hajm) > 0.000001 then h.f2_summa / h.f2_hajm end as f2_narx,
          h.smeta_narx
-    from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id
+    from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id and h.obyekt_id = $1
    where q.obyekt_id = $1 and coalesce(q.versiya_holat, 'faol') = 'faol' and q.tur in ('bl','rs','mat','ob')
      and coalesce(q.hajm, 0) >= 0 and h.f2_hajm is not null
      and h.f2_hajm - greatest(coalesce(h.fakt_hajm, 0), 0) > 0.000001
@@ -669,7 +669,7 @@ export const yoyilma = tool({
       const rows = (await m.query<{ id: number; kat: string | null; fakt_hajm: number | null; fakt_summa: number | null; mumkin: number | null; smeta_narx: number | null; baj: boolean }>(
         `select q.id, q.kat, h.fakt_hajm, h.fakt_summa, h.f2_mumkin_hajm as mumkin, h.smeta_narx,
                 ${baj ? "exists (select 1 from public.t2_qator_bajarilmadi b where b.qator_id = q.id and b.holat = 'faol')" : 'false'} as baj
-           from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id
+           from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id and h.obyekt_id = $1
           where q.obyekt_id = $1 and coalesce(q.versiya_holat,'faol') = 'faol' and q.tur in ('rs','mat','ob')`, [id])).rows;
       const fK = new Kesim(); const mK = new Kesim(); let bajSoni = 0;
       for (const r of rows) {
