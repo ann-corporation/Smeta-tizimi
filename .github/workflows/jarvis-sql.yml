@@ -9,6 +9,9 @@ on:
       - '.github/workflows/bilim-kuzatuv.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   jarvis-weekly-sql:
     runs-on: ubuntu-latest
