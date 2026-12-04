@@ -108,6 +108,8 @@ fun MainScreen(sv: Services, me: SessionUser) {
     var jarvisOpen by remember { mutableStateOf(false) }
     var focusTick by remember { mutableStateOf(0) }
     var objId by remember { mutableStateOf<Long?>(null) }
+    /** F-2 module: the company registry (all objects) or the chosen object's acts. */
+    var f2Reestr by remember { mutableStateOf(false) }
     var scopeOpen by remember { mutableStateOf(false) }
     var scope by remember { mutableStateOf(WorkScope()) }
     var unread by remember { mutableStateOf(0) }
@@ -212,7 +214,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
                         Mod.Today -> TodayScreen(ctx) { mod = it }
                         Mod.Objects -> ObjectsScreen(ctx, onGo = { mod = it }) { applyScope(scope.copy(obyektId = it.id)) }
                         Mod.Smeta -> SmetaScreen(ctx)
-                        Mod.F2 -> F2Screen(ctx)
+                        Mod.F2 -> F2Entry(ctx, f2Reestr, { f2Reestr = it }) { oid -> applyScope(scope.copy(obyektId = oid)) }
                         Mod.Fakt -> FaktScreen(ctx)
                         Mod.Foto -> FotoScreen(ctx)
                         Mod.Nakop -> NakopScreen(ctx)
