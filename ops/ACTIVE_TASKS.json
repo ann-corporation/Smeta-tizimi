@@ -5138,7 +5138,7 @@
         "frontend/src/lib/reestr/domen.ts"
       ],
       "production_write_allowed": false,
-      "note": "QO'LLANMAYDI - egasi tasdiqlaydi (DB 498/500 MB; o'sish ~16 KB). Faqat o'qish RPC + 4 nullable ustun. Sub ESF #858, sub->ishchi #862 tashqarida."
+      "note": "QO'LLANMAYDI - egasi tasdiqlaydi (DB 498/500 MB; o'sish ~16 KB). Faqat o'qish RPC + nullable ustunlar. Egasi qarorlari 05.12: retention har akt (yakuniy qabul + kafolat_oy), retention_baza f3_qqs|f2_ustamali, aniq avans zachet foizi. Sub ESF #858, sub->ishchi #862 tashqarida."
     }
   ]
 }
