@@ -1,0 +1,20 @@
+{
+  "id": "OWNERSHIP-COORD-20261026",
+  "title": "Release inactive Codex editor slots while retaining unfinished semantic tasks",
+  "owner": "codex",
+  "machine": "Anvar",
+  "branch": "codex/ownership-coord-20261026",
+  "base_sha": "a4fe8b6583556c725ae0aab00db392cd48fcc9ec",
+  "status": "ready_for_review",
+  "owns": [
+    "ops/handoff/OWNERSHIP_COORD_20261026.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/OWNER_AUTHORIZATION.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Human asks continued work with parallel agents. Only four Codex-owned editor-slot records are changed; all original statuses/backlogs and every Claude task stay unchanged. Main remains unchanged until L0 review/merge. Guard remains enabled, foreign overlaps and production flag policy error are explicitly open."
+}
