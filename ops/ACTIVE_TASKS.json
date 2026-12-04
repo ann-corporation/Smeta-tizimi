@@ -5036,7 +5036,11 @@
         "frontend/src/lib/sayt-xaritasi/generated.ts",
         "frontend/src/i18n/lugat/qism/kutilmoqda.json",
         "android-native/shared/src/main/resources/site-i18n/en.json",
-        "android-native/shared/src/main/resources/site-i18n/ru.json"
+        "android-native/shared/src/main/resources/site-i18n/ru.json",
+        "frontend/src/lib/reestr/sahifa.ts",
+        "frontend/src/lib/reestr/__fixtures__/nav-guruhlar.json",
+        "frontend/src/lib/reestr/__snapshots__/reestr.ishJoylari.test.ts.snap",
+        "docs/ops/TELEGRAM_BOT_QAMROV.md"
       ],
       "depends_on": [],
       "must_read": [

@@ -70,6 +70,7 @@ export const GENERATED_SITE_MAP = {
     "/admin/tokenlar",
     "/admin/ai-agentlar",
     "/admin/korzinka",
+    "/admin/kutilmoqda",
     "/admin/ish-joylarim",
     "/admin/kurs",
     "/admin/topshiriqlar",

@@ -1046,6 +1046,18 @@
         ]
       },
       {
+        "nom": "Sizdan kutilmoqda",
+        "ikonka": "ClipboardList",
+        "sahifalar": [
+          {
+            "yol": "/admin/kutilmoqda",
+            "ilova": "yadro",
+            "nom": "Sizdan kutilmoqda",
+            "ruxsat": []
+          }
+        ]
+      },
+      {
         "nom": "Ish joylarim",
         "ikonka": "LayoutDashboard",
         "sahifalar": [
