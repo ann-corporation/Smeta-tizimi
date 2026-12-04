@@ -4,7 +4,7 @@
  *  • `X-Telegram-Bot-Api-Secret-Token` tekshiriladi (TELEGRAM_WEBHOOK_SECRET); sir sozlanmagan → 503 (fail closed).
  *  • Javob DARHOL 200 — ishlov `waitUntil` da. update_id bo'yicha idempotent (t2_telegram_update_qabul_v1), foydalanuvchi
  *    bo'yicha daqiqalik limit. Faqat shaxsiy chat. Xabar matni/username logga yozilmaydi.
- *  • Buyruqlar: /start <kod> (ulash), /start, /yordam (/help), /men, /ilova (/app), /chiqish, /bugun, /obyektlar, /jarvis, /kunlik, /fakt; rasm → foto-dalil (+ qatorga biriktirish);
+ *  • Buyruqlar: /start <kod> (ulash), /start, /yordam (/help), /men, /ilova (/app), /chiqish, /bugun, /obyektlar, /jarvis, /kunlik, /fakt, /topshiriq (bir xabarda topshiriq: preview→tasdiq), /topshiriqlar; rasm → foto-dalil (+ qatorga biriktirish);
  *    callback_query (menyu, hujjat tasdiqi) — _shared/telegram-bot.ts (V2: docs/architecture/TELEGRAM_BOT_V2.md). Ulanmagan foydalanuvchi
  *    faqat «ulang» ko'rsatmasini oladi. Ulangan foydalanuvchi FAQAT o'z t2_foydalanuvchi sifatida (t2_men_v1).
  */
@@ -24,6 +24,8 @@ import { chuqurHavolaOl, toliqCallback, toliqMatn } from '../../_shared/telegram
 import { asosiyMenyuJavobi, doimiyMenyu, menyuAmali, rolOl } from '../../_shared/telegram-toliq-yadro';
 import { type RelizEnv, relizElon, relizTop, relizYubor, relizlarniOl } from '../../_shared/telegram-reliz';
 import { superadminUid } from '../../_shared/telegram-kanal';
+import { TT, topshiriqCallback, topshiriqPreview, topshiriqlarim } from '../../_shared/telegram-topshiriq';
+import { topshiriqNiyatimi } from '../../_shared/telegram-topshiriq-parser';
 import { telegramJarvisMenu, telegramJarvisReply, telegramJarvisSelect, type JarvisBotReply, type JarvisReplyTo } from '../../_shared/telegram-jarvis';
 
 type Xabar = { message_id?: number; reply_to_message?: JarvisReplyTo & { text?: string }; text?: string; caption?: string; photo?: TgRasm[]; document?: TgHujjat; voice?: { file_id?: string; file_size?: number }; audio?: { file_id?: string; file_size?: number }; contact?: { phone_number?: string; user_id?: number }; chat?: { id?: number; type?: string }; from?: { id?: number; is_bot?: boolean; language_code?: string; username?: string } };
@@ -140,6 +142,14 @@ async function callbackAjrat(env: TgEnv, cb: Callback, tgId: number | undefined)
     await javobBer(k.toast || undefined);
     if (k.tugmalarniOlibTashla && Number.isSafeInteger(cb.message?.message_id)) await tgApi(env, 'editMessageReplyMarkup', { chat_id: chat.id, message_id: cb.message?.message_id, reply_markup: { inline_keyboard: [] } });
     return k.amal;
+  }
+  if (typeof cb.data === 'string' && cb.data.startsWith(TT)) {
+    /* TOPSHIRIQ (bir xabarda): preview → «Yaratish» → mavjud /api/topshiriq 'ber'; draft preview xabarida, hammasi serverda qayta tekshiriladi. */
+    const x = await topshiriqCallback(env, a.foydalanuvchi_id, til, cb);
+    await javobBer(x.toast || undefined);
+    if (x.xabar) await yubor(env, chat.id as number, x.xabar);
+    if (x.tugmalarniOlibTashla && Number.isSafeInteger(cb.message?.message_id)) await tgApi(env, 'editMessageReplyMarkup', { chat_id: chat.id, message_id: cb.message?.message_id, reply_markup: { inline_keyboard: [] } });
+    return 'cb:' + x.amal;
   }
   if (typeof cb.data === 'string' && cb.data.startsWith('g:')) {
     /* TO'LIQ BOT: menyu, obyekt kartasi, fakt, F-2, hujjat, tasdiqlar (telegram-toliq*.ts) — hammasi mavjud shlyuzlar orqali; yozish faqat preview + «Tasdiqlash». */
@@ -296,7 +306,9 @@ export async function updateIshla(env: TgEnv, u: Update): Promise<string> {
     if (msg.text.trim()) {
       // Bot savol bergan bo'lsa («240», «@user», fakt matni) — shuni yakunlaydi; aks holda mazmuni bo'yicha: ombor / fakt / Jarvis (yordam ro'yxati emas).
       const aloqa: Aloqa = { yubor: (j) => yubor(env, chatId, j), jarvisYubor: (r) => jarvisYubor(env, chatId, r), matn: (s) => xabarYubor(env, chatId, s) };
-      return await kutilganIshla(env, uid, til, chatId, msg.text, aloqa) ?? await oddiyMatnIshla(env, uid, til, chatId, chatId === tgId, msg.text.slice(0, 1000), aloqa);
+      return await kutilganIshla(env, uid, til, chatId, msg.text, aloqa)
+        ?? (topshiriqNiyatimi(msg.text) ? (await yubor(env, chatId, await topshiriqPreview(env, uid, til, chatId, msg.text.slice(0, 600))), 'topshiriq_preview') : null)
+        ?? await oddiyMatnIshla(env, uid, til, chatId, chatId === tgId, msg.text.slice(0, 1000), aloqa);
     }
   }
 
@@ -330,6 +342,8 @@ export async function updateIshla(env: TgEnv, u: Update): Promise<string> {
       if (b.arg) await yubor(env, chatId, await jarvisJavobi(env, uid, til, b.arg));
       else if (chatId === tgId) await jarvisYubor(env, chatId, await telegramJarvisMenu(env, uid, til));
       return 'jarvis';
+    case 'topshiriq': case 'vazifa': await yubor(env, chatId, await topshiriqPreview(env, uid, til, chatId, (b?.arg ?? '').slice(0, 600))); return 'topshiriq_preview';
+    case 'topshiriqlar': case 'vazifalar': await yubor(env, chatId, await topshiriqlarim(env, uid, til)); return 'topshiriqlar';
     case 'kunlik': await yubor(env, chatId, await kunlikAmali(env, uid, til, b?.arg ?? '')); return 'kunlik';
     case 'fakt': {
       // /fakt <obyekt#> <matn> — mavjud yo'l; /fakt yoki /fakt <matn> (obyektsiz) — kontekst: standart obyekt, yo'q bo'lsa «qaysi obyekt?» (kutilgan niyat).

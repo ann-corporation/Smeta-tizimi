@@ -1,4 +1,5 @@
 import { vaqtliOqish } from './vaqtli-fetch';
+import { OGIR_USTUVOR, OGIR_TIMEOUT_KOD, ogirRpc, ogirTimeoutmi, ogirXabar } from '../lib/og-ir-rpc-navbat';
 /**
  * t2-price-control.ts — T2-REAL-PARK-LRV-VERTICAL-SLICE-004.
  * Reads /api/sb {soro:'price_control_v1'|'f2_exact_qatorlar_v1'} ->
@@ -22,18 +23,27 @@ export type PriceControlLine = {
   price_state: PriceState;
 };
 
-async function soroOqi<T>(body: Record<string, unknown>): Promise<{ ok: boolean; natija?: T; error?: string }> {
-  const r = await vaqtliOqish('/api/sb', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  return r.json();
+async function soroOqi<T>(body: Record<string, unknown>): Promise<{ ok: boolean; natija?: T; error?: string; code?: string }> {
+  try {
+    const r = await vaqtliOqish('/api/sb', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (r.status === 504) return { ok: false, error: ogirXabar({ status: 504 }, ''), code: OGIR_TIMEOUT_KOD };
+    const j = await r.json() as { ok: boolean; natija?: T; error?: string };
+    return ogirTimeoutmi(j) ? { ...j, ok: false, error: ogirXabar(j, ''), code: OGIR_TIMEOUT_KOD } : j;
+  } catch (e) {
+    return { ok: false, error: ogirXabar(e, 'Tarmoq xatosi'), ...(ogirTimeoutmi(e) ? { code: OGIR_TIMEOUT_KOD } : {}) };
+  }
 }
 
-export async function priceControlOl(obyektId: number): Promise<{ ok: boolean; qatorlar: PriceControlLine[]; error?: string }> {
-  const r = await soroOqi<{ ok: boolean; qatorlar: PriceControlLine[] }>({ soro: 'price_control_v1', obyekt_id: obyektId });
-  if (!r.ok || !r.natija || r.natija.ok !== true) return { ok: false, qatorlar: [], error: r.error || 'Narx nazorati o\'qilmadi' };
-  return { ok: true, qatorlar: r.natija.qatorlar || [] };
+/** Narx nazorati — og'ir RPC: navbat + dedupe + 45 s kesh. `yangi: true` (tahrirdan keyin) keshni chetlab o'tadi. */
+export function priceControlOl(obyektId: number, opt: { yangi?: boolean } = {}): Promise<{ ok: boolean; qatorlar: PriceControlLine[]; error?: string; code?: string }> {
+  return ogirRpc('price_control:' + obyektId, async () => {
+    const r = await soroOqi<{ ok: boolean; qatorlar: PriceControlLine[] }>({ soro: 'price_control_v1', obyekt_id: obyektId });
+    if (!r.ok || !r.natija || r.natija.ok !== true) return { ok: false, qatorlar: [], error: r.error || 'Narx nazorati o‘qilmadi', ...(r.code ? { code: r.code } : {}) };
+    return { ok: true, qatorlar: r.natija.qatorlar || [] };
+  }, { ustuvor: OGIR_USTUVOR.narx, yangi: opt.yangi });
 }
 
 export type F2ExactLine = {

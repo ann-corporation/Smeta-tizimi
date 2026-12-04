@@ -4456,6 +4456,221 @@
       "note": "Code only. ish-oqimi.ts included after its lock (ANTIGRAVITY-MCP-AI-V040, PR #780 merged) was closed in #808."
     },
     {
+      "id": "QATOR-OQISH-TEZLIK-20261203",
+      "title": "t2_qator o'qish tezligi: sekin so'rovlar tashxisi; naryad fakt o'qishi obyekt anchori bilan",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/qator-oqish-tezlik",
+      "base_sha": "cea67aee",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "frontend/src/api/t2-naryad.ts",
+        "frontend/src/api/t2-naryad-fakt-hozir.test.ts",
+        "frontend/src/admin/sahifalar/Naryad.tsx",
+        "frontend/src/admin/sahifalar/Naryad.test.tsx"
+      ],
+      "production_write_allowed": false,
+      "note": "Prod faqat sql_oqish (READ ONLY). ish-oqimi.ts/pto.ts qulflangan - patchlar PR #798 tavsifida. Migratsiya yo'q."
+    },
+    {
+      "id": "SIFAT-CI-ZOD-20261203",
+      "title": "Migratsiya CI tekshiruvi (rollback + versiya yagonaligi) va mcp lockfile xavfsizlik yangilanishi (zod allaqachon 4.6.7)",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/migratsiya-ci-zod",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        ".github/workflows/migratsiya-tekshir.yml",
+        "tools/ci/migratsiya-tekshir.mjs",
+        "tools/ci/migratsiya-tekshir.test.mjs",
+        "mcp/smeta-mcp/package-lock.json",
+        "mcp/smeta-mcp-remote/package-lock.json"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false
+    },
+    {
+      "id": "NULL-AUDIT-20261203",
+      "title": "Pul yollarida null audit: noma'lum 0 bo'lib yashirilmasin",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/pul-null-audit",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "docs/audit/PUL_NULL_AUDIT_2026-12.md",
+        "frontend/src/lib/qarzdorlik/eksport.ts",
+        "frontend/src/lib/qarzdorlik/eksport.null.test.ts",
+        "frontend/src/lib/svod-yaxlit.ts",
+        "frontend/src/lib/svod-yaxlit.null.test.ts",
+        "frontend/src/lib/smeta-versiya/faollashtirish-farq.ts",
+        "frontend/src/lib/smeta-versiya/faollashtirish-farq.null.test.ts",
+        "frontend/src/lib/sotuv/panel-korinish.ts",
+        "frontend/src/lib/sotuv/korinish.test.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Audit + 4 low-risk null fixes; no SQL."
+    },
+    {
+      "id": "PTO-INVARIANT-PGLITE-20261203",
+      "title": "PTO line consistency invariants (F-2/reestr/slichitelniy/nakopitelniy/F-3/podval) in pglite",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/pto-invariantlar",
+      "base_sha": "c3f5fb25",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "supabase/tests/pto-invariant-pglite.mjs",
+        "supabase/tests/lib/migratsiya-yuklash.mjs",
+        "supabase/tests/lib/pto-sxema.mjs",
+        "supabase/tests/lib/pto-zanjir.mjs",
+        "supabase/tests/lib/pto-oracle.mjs",
+        ".github/workflows/pto-invariant-sql.yml"
+      ],
+      "note": "Test-only; no migration (slot 20270203000100 unused). Two kutilgan_buzilish documented (I1c storno reestr, I7b nakopitelniy null->0)."
+    },
+    {
+      "id": "PTO-E2E-20261203",
+      "title": "PTO asosiy yo'li e2e (mock BFF): smeta -> fakt -> F-2 -> tasdiq -> nakopitelniy -> eksport",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/pto-e2e",
+      "base_sha": "3dd5c12c",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "production_write_allowed": false,
+      "owns": [
+        "frontend/e2e/pto/mock-bff.ts",
+        "frontend/e2e/pto/fixtures.ts",
+        "frontend/e2e/pto/handlers.ts",
+        "frontend/e2e/pto/pto-asosiy-yol.spec.ts",
+        ".github/workflows/e2e.yml",
+        "ops/ACTIVE_TASKS.json"
+      ],
+      "note": "Mavjud Playwright e2e (smoke job) kengaytirildi; real backend/login yo'q, hamma /api/* tarmoq qatlamida mock."
+    },
+    {
+      "id": "TELEGRAM-TOPSHIRIQ-20261203",
+      "title": "Telegram bot: bir xabarda topshiriq berish (LLM siz parser, preview → tasdiq → mavjud /api/topshiriq ber) + /topshiriqlar",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/telegram-topshiriq",
+      "base_sha": "cea67aee",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "frontend/functions/_shared/telegram-topshiriq.ts",
+        "frontend/functions/_shared/telegram-topshiriq.test.ts",
+        "frontend/functions/_shared/telegram-topshiriq-parser.ts",
+        "frontend/functions/_shared/telegram-topshiriq-parser.test.ts",
+        "frontend/src/i18n/lugat/qism/telegram-topshiriq.json",
+        "frontend/yangiliklar/20261203-telegram-topshiriq.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Yangi migratsiya YO'Q; yozish mavjud /api/topshiriq amal 'ber' (t2_topshiriq_ber_v1). Minimal additiv tegish: api/telegram/webhook.ts (tt: callback, /topshiriq, /topshiriqlar, matn niyati), _shared/telegram.ts (lugat import), _shared/telegram-toliq-qoshimcha.ts (Top/topshiriqlarOl export). Bot webhook sirlari/ulash o'zgarmadi. L0 merge qiladi."
+    },
+    {
+      "id": "ANDROID-BILDIRISH-B9-20261203",
+      "title": "Android: bildirishnomalar markazi (paging + tur/obyekt filtri) + B9 status bar rangi yozuvi",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/android-bildirishnoma-b9",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "android-native/ROADMAP.md",
+        "android-native/app/src/main/java/uz/anncorp/smeta/feature/today/NotificationsScreen.kt",
+        "android-native/app/src/main/java/uz/anncorp/smeta/core/data/Settings.kt",
+        "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/Approvals.kt",
+        "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/data/ApprovalsTest.kt",
+        "android-native/app/src/test/java/uz/anncorp/smeta/core/data/P10ContractsTest.kt",
+        "android-native/app/src/main/res/values/strings_p6.xml",
+        "android-native/app/src/main/res/values-ru/strings_p6.xml",
+        "android-native/app/src/main/res/values-en/strings_p6.xml"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Server filtri yo‘q (mavzu/obyekt_id) — qurilmada filtrlanadi; frontend/functions tegilmadi."
+    },
+    {
+      "id": "TAURI-TOXTATISH-20261204",
+      "title": "Tauri CI/reliz trigger'larini to'xtatish (egasi qarori 04.12), kod o'chirilmaydi",
+      "owner": "claude",
+      "branch": "claude/tauri-toxtatish",
+      "status": "ready_for_review",
+      "production_write_allowed": false,
+      "owns": [
+        ".github/workflows/mobile.yml",
+        ".github/workflows/desktop-windows.yml"
+      ],
+      "note": "Faqat workflow trigger'lari workflow_dispatch ga qisqartirildi.",
+      "base_sha": "9c456704b162db8dcbf72b84df16ed31d4e9c21c",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ]
+    },
+    {
+      "id": "OBYEKT-SAHIFA-YUK-20261203",
+      "title": "Obyekt sahifasi: og'ir RPC'lar navbat + dedupe + kesh + timeoutda qayta urinmaslik",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/obyekt-sahifa-yuk",
+      "base_sha": "c3f5fb259",
+      "status": "ready_for_review",
+      "owns": [
+        "frontend/src/lib/og-ir-rpc-navbat.ts",
+        "frontend/src/lib/og-ir-rpc-navbat.test.tsx",
+        "frontend/src/lib/useKorinadi.ts",
+        "frontend/src/components/og-ir/OgirSorovXato.tsx",
+        "frontend/src/i18n/lugat/qism/og-ir-sorov.json",
+        "frontend/src/api/t2-price-control.ts",
+        "frontend/src/api/t2-qator-muhr.ts",
+        "frontend/src/api/t2-nakrutka.ts",
+        "frontend/src/api/t2-obyekt-paket.ts",
+        "frontend/src/api/t2-rahbar-panel.ts",
+        "frontend/src/umumiy/daraxt/MuhrFarqXulosa.tsx",
+        "frontend/src/umumiy/daraxt/useT2Daraxt.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "HolatNative.tsx / ProjectNavigator.tsx / PTOWorkspaceContext.tsx tegilmadi (boshqa branchlar egasi) — patch PR tavsifida."
+    },
+    {
       "id": "INTRO-TEZLIK-20261203",
       "title": "Intro tezligi: admin chunklarsiz bosh sahifa, qulf holati bir marta, sessiya skeleti va admin timeout",
       "owner": "claude",

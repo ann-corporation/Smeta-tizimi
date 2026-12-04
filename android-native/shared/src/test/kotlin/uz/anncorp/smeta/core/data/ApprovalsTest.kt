@@ -112,6 +112,14 @@ class ApprovalsTest {
         assertEquals("""{"amal":"bildirishnoma_oqildi","idlar":[31,30]}""", markReadPayload(listOf(31, 30)).toString())
     }
 
+    @Test fun notificationsPathPagesByIdCursor() {
+        assertEquals("/api/hujjat-aylanish?bolim=bildirishnomalar&limit=50", notificationsPath(50))
+        assertEquals("/api/hujjat-aylanish?bolim=bildirishnomalar&limit=200&oqilmagan=1&keyin_id=31", notificationsPath(999, true, 31))
+        assertEquals("/api/hujjat-aylanish?bolim=bildirishnomalar&limit=1", notificationsPath(0, false, 0))
+        val n = parseNotifications(parse("""{"ok":true,"oqilmagan":0,"qatorlar":[{"id":9,"mavzu":"hujjat.tasdiqlandi","oqildi":null,"parametrlar":{"obyekt_id":"12"}},{"id":8,"mavzu":"x","parametrlar":{}}]}"""))!!
+        assertEquals(12L, n.items[0].obyektId); assertNull(n.items[1].obyektId)
+    }
+
     @Test fun todayIsRoleAware() = runBlocking {
         val seen = mutableListOf<String>()
         val api = object : BffApi {

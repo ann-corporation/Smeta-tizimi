@@ -85,12 +85,17 @@ export const naryadBekor = (p: { kompaniyaId: number; naryadId: number; versiya:
 export const lugatKompaniyaSaqla = (p: { kompaniyaId: number; operationId: string; qiymat: LugatQoshimcha | null }) =>
   yoz({ kompaniyaId: p.kompaniyaId, amal: 'lugat_saqla', operationId: p.operationId, yuk: { qiymat: p.qiymat } });
 
-/** Qatorlarning hozirgi fakt/smeta hajmi (naryad qabulida farqni hisoblash uchun). O'qib bo'lmasa — null (taxmin qilinmaydi). */
-export async function faktHozirOl(qatorIdlar: number[]): Promise<Map<number, FaktHozir> | null> {
+/**
+ * Qatorlarning hozirgi fakt/smeta hajmi (naryad qabulida farqni hisoblash uchun). O'qib bo'lmasa — null (taxmin qilinmaydi).
+ * `obyekt_id=eq.N` MAJBURIY: shlyuz `t2_qator_holat` ni faqat obyekt anchori bilan ochadi (ANCHOR_MAJBURIY); view ham
+ * zamena hisobini faqat `h.obyekt_id` sharti kelganda shu obyektga toraytiradi.
+ */
+export async function faktHozirOl(obyektId: number, qatorIdlar: number[]): Promise<Map<number, FaktHozir> | null> {
+  if (!Number.isSafeInteger(obyektId) || obyektId <= 0) return null;
   const ids = [...new Set(qatorIdlar.filter((x) => Number.isSafeInteger(x) && x > 0))].slice(0, 200);
   if (!ids.length) return new Map();
   const r = await sbOqi<{ qator_id: number; fakt_hajm: number | null; smeta_hajm: number | null }>({
-    jadval: 't2_qator_holat', filtr: `qator_id=in.(${ids.join(',')})`, ustunlar: 'qator_id,fakt_hajm,smeta_hajm', limit: 1000,
+    jadval: 't2_qator_holat', filtr: `obyekt_id=eq.${obyektId}&qator_id=in.(${ids.join(',')})`, ustunlar: 'qator_id,fakt_hajm,smeta_hajm', limit: 1000,
   });
   if (!r.ok || r.toliq === false || !Array.isArray(r.qatorlar)) return null;
   return new Map(r.qatorlar.map((x) => [Number(x.qator_id), { fakt_hajm: son(x.fakt_hajm), smeta_hajm: son(x.smeta_hajm) }]));
