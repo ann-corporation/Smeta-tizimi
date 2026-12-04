@@ -151,4 +151,5 @@
     <string name="ombor_cmd_m_nowarehouse">No central warehouse found. Pick a warehouse first.</string>
     <string name="ombor_cmd_suggest">Names entered before</string>
     <string name="ombor_cmd_m_failed">The command failed. Try again later.</string>
+    <string name="ombor_cmd_m_expired">The command has expired (15 minutes). Send it again.</string>
     <string name="ombor_computed_note">Balance is computed from receipt and issue movements.</string></resources>

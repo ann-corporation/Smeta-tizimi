@@ -21,7 +21,9 @@ Audit of web features that field and office users need most and that are still w
 
 Native now: warehouse (stock, receipts and issues lists, item card with history, fuzzy Latin/Cyrillic search, typed and voice commands with a server-parsed preview), company F-2 registry, cumulative statement per object (files from the server document engine), fact acceptance (usta drafts, PIN step-up through the API client), debtors drill-down with the per-object boss panel, resource statement. Hub duplicate (Director console / Boss panel) removed.
 
-Still open: texnadzor acceptance for the external party (needs /api/tomon + nazorat in the mobile BFF), row-level cumulative table (needs /api/hujjat-nazorat in the BFF), POST /api/ombor-buyruq server contract (the app codes against an assumed shape), profile photo / sessions / notification settings (need /api/profil actions in the BFF allow-list), voice command server endpoint in the BFF allow-list.
+The warehouse client (Android + Windows) is aligned with the real POST /api/ombor-buyruq contract and pinned by OmborServerContractTest (shared); the BFF allow-list MOBIL_OMBOR_AMAL is unchanged.
+
+Still open: texnadzor acceptance for the external party (needs /api/tomon + nazorat in the mobile BFF), row-level cumulative table (needs /api/hujjat-nazorat in the BFF), profile photo / sessions / notification settings (need /api/profil actions in the BFF allow-list), voice command server endpoint in the BFF allow-list.
 
 ## Round P10 (0.1.10)
 
