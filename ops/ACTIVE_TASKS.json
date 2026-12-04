@@ -5140,7 +5140,9 @@
         "frontend/functions/_shared/ish-joyi-yuk.ts",
         "frontend/src/admin/components/OdamTakliflari.tsx",
         "frontend/src/i18n/lugat/qism/yangi-azo-rollar.json",
-        "frontend/src/lib/reestr/__snapshots__/reestr.ishJoylari.test.ts.snap"
+        "frontend/src/lib/reestr/__snapshots__/reestr.ishJoylari.test.ts.snap",
+        "android-native/shared/src/main/resources/site-i18n/ru.json",
+        "android-native/shared/src/main/resources/site-i18n/en.json"
       ],
       "production_write_allowed": false,
       "note": "Egasi 05.12: bo'limlar katalogi (#891) uchun 7 yangi a'zo roli; mavjud rollar ruxsati o'zgarmaydi. QO'LLANMAYDI — egasi tasdiqlaydi."
