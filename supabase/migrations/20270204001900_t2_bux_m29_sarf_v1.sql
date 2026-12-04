@@ -76,7 +76,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
   select m.harakat_id, m.hujjat_id, m.davr, m.sana, m.obyekt_id, m.nomi, m.birligi, m.obyomi, m.kalit,
          coalesce(m.h_narx, o.narx),
          case when m.h_narx is not null then 'harakat' when o.narx is not null then 'ortacha' else null end,
-         public._t2_bux_pul_v1(m.obyomi, coalesce(m.h_narx, o.narx))
+         public._t2_sklad_summa_v1(m.obyomi, coalesce(m.h_narx, o.narx))
     from m left join ort o on o.harakat_id = m.harakat_id
 $$;
 

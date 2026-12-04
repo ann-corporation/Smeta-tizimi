@@ -11,7 +11,6 @@ const sql = (f) => readFile(new URL(f, import.meta.url), 'utf8');
 const BUX = [
   '20261126500000_t2_buxgalteriya_asos_v1', '20261126500100_t2_buxgalteriya_rpc_v1', '20261216200000_t2_buxgalteriya_yadro_v2',
   '20261216210000_t2_buxgalteriya_p2', '20261216220000_t2_buxgalteriya_p3', '20261216230000_t2_buxgalteriya_p4',
-  '20270204001000_t2_bux_pul_yadro_v1',
 ];
 const S1 = '20270204001200_t2_bux_analitika_mat_sverka_v1';
 const S2 = '20270204001900_t2_bux_m29_sarf_v1';
@@ -248,12 +247,12 @@ assert.deepEqual(await qoida(newDb, 1), { dt_kod: '2010', kt_kod: '1010' });
 await sync(newDb);
 console.log('bux-m29-sarf-pglite: OK');
 
-// ================= OLD-vs-NEW: M-29 sarf summasi: markaziy _t2_bux_pul_v1 == eski round(obyomi * coalesce(h_narx, o_narx), 2) =================
+// ================= OLD-vs-NEW: M-29 sarf summasi: markaziy _t2_sklad_summa_v1 == eski round(obyomi * coalesce(h_narx, o_narx), 2) =================
 {
   const db = await nuevo(S1);
   const g = await q(db, `
     with v(h, hn, o) as (values (3,100,null),(3,null,33.335),(0.5,0.01,5),(1.005,null,1),(7,0.005,null),(2.5,null,0.5),(123456.789,987.654,1),(5,null,null),(0.001,0.001,0.001),(10,12.345,99))
-    select h::text ht, public._t2_bux_pul_v1(h::numeric, coalesce(hn::numeric, o::numeric))::text yangi,
+    select h::text ht, public._t2_sklad_summa_v1(h::numeric, coalesce(hn::numeric, o::numeric))::text yangi,
            case when coalesce(hn, o) is null then null else round(h::numeric * coalesce(hn::numeric, o::numeric), 2)::text end eski from v`);
   assert.equal(g.length, 10);
   for (const r of g) assert.equal(r.yangi, r.eski, `M-29 OLD=NEW: ${r.ht}`);
