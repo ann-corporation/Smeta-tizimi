@@ -4285,6 +4285,28 @@
       "note": "Owner requests existing MCP connection, not another server. Same readNormativ and canonical bucket, publishedOnly, verified actor/company. Shared reader changes are types only; no normative text, migrations, config or production writes. L0 merges and releases; Combined submission in PR #740; binding shared by both routes."
     },
     {
+      "id": "FON-ISHLAR-KORINADI-20261203",
+      "title": "Fon workflowlari 'success' bilan jim no-op qilmasin: ::warning:: + step summary, HTTP xato — fail, fon-ishlar-holati jadvali",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/fon-ishlar-korinadi",
+      "base_sha": "cea67aee",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "owns": [
+        ".github/workflows/bilim-kuzatuv.yml",
+        ".github/workflows/telegram-kunlik.yml",
+        ".github/workflows/agent-task.yml",
+        ".github/workflows/fon-ishlar-holati.yml",
+        "ops/ACTIVE_TASKS.json"
+      ],
+      "production_write_allowed": false,
+      "note": "tajriba-tungi.yml / tajriba-tick PR #791 da — tegilmaydi. Sir/o'zgaruvchi qo'shilmaydi; endpoint kodi o'zgarmaydi (mavjud JSON maydonlari yetarli)."
+    },
+    {
       "id": "JARVIS-TEZLIK-RPC-20261203",
       "title": "Jarvis tezlik: sarf_tekshir/MCP/sahifa konteksti parallel, sarf_yoz va telemetriya waitUntil",
       "owner": "claude",

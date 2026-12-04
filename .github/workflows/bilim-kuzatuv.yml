@@ -3,7 +3,8 @@ name: bilim-kuzatuv
 # Boshqaruvchi agent: tasdiqlangan me'yor/qonun sahifalarini DAVRIY tekshiradi (har kuni). Sahifa o'zgarmagan bo'lsa token sarflanmaydi;
 # o'zgargan bo'lsa AI faqat bilim TAKLIFI tayyorlaydi — kuchga kirishi uchun Boshqaruv → AI markazi'da superadmin tasdig'i shart.
 # Yoqish: GitHub sir KUZATUV_KALIT (kamida 24 belgi) + repo o'zgaruvchisi PROD_URL (masalan https://qurai.uz);
-# Cloudflare Pages sirlari: KUZATUV_KALIT (shu qiymat) va KUZATUV_ACTOR_ID (superadmin foydalanuvchi id). Sozlanmasa ish jim o'tkazib yuboriladi.
+# Cloudflare Pages sirlari: KUZATUV_KALIT (shu qiymat) va KUZATUV_ACTOR_ID (superadmin foydalanuvchi id).
+# Sozlanmasa ish o'tkazib yuboriladi, lekin ::warning:: va $GITHUB_STEP_SUMMARY da ko'rinadi; HTTP xato (non-2xx) ishni YIQITADI.
 on:
   schedule:
     - cron: '17 3 * * *'
@@ -26,23 +27,65 @@ jobs:
       - name: Me'yor sahifalarini tekshirish
         run: |
           if [ -z "$KUZATUV_KALIT" ] || [ -z "$PROD_URL" ]; then
-            echo "KUZATUV_KALIT yoki PROD_URL sozlanmagan — o'tkazib yuborildi."; exit 0
+            yoq=""
+            [ -z "$KUZATUV_KALIT" ] && yoq="$yoq KUZATUV_KALIT (sir)"
+            [ -z "$PROD_URL" ] && yoq="$yoq PROD_URL (o'zgaruvchi)"
+            echo "::warning::bilim-kuzatuv ISHLAMADI: sozlanmagan:$yoq. Me'yor sahifalari tekshirilmayapti va dushanbadagi haftalik Jarvis hisoboti (#748) yaratilmaydi."
+            {
+              echo "### bilim-kuzatuv: ISH BAJARILMADI"
+              echo "- Sozlanmagan:$yoq"
+              echo "- To'silgan: kunlik me'yor/qonun sahifalarini tekshirish; dushanba \`rivojlanish_tahlil\` (haftalik Jarvis hisoboti)."
+              echo "- Egasi: GitHub Secrets: \`KUZATUV_KALIT\` (>= 24 belgi), Variables: \`PROD_URL\`; Cloudflare Pages sirlari: \`KUZATUV_KALIT\`, \`KUZATUV_ACTOR_ID\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          xato=0
           chaqir() {
             data="{\"amal\":\"$1\"}"
             if [ "$1" = "rivojlanish_tahlil" ]; then
               op=$(node -e 'const {createHash}=require("node:crypto"); const d=new Date(); d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7-7); const h=createHash("sha256").update("qurai:jarvis-weekly:"+d.toISOString().slice(0,10)).digest("hex"); console.log([h.slice(0,8),h.slice(8,12),"8"+h.slice(13,16),"8"+h.slice(17,20),h.slice(20,32)].join("-"))')
               data="{\"amal\":\"$1\",\"operation_id\":\"$op\"}"
             fi
-            code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/agent-ish" \
+            rm -f resp.json
+            if ! code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/agent-ish" \
               -H 'Content-Type: application/json' -H "X-Kuzatuv-Kalit: $KUZATUV_KALIT" \
-              --data "$data" --max-time 120 || echo 000)
-            echo "$1 -> HTTP $code"; head -c 600 resp.json; echo
-            if [ "$code" != "200" ]; then echo "::warning::$1 muvaffaqiyatsiz (HTTP $code)"; fi
+              --data "$data" --max-time 120); then code=000; fi
+            echo "$1 -> HTTP $code"; head -c 600 resp.json 2>/dev/null; echo
+            case "$code" in
+              2??) ;;
+              *)
+                echo "::error::bilim-kuzatuv: $1 muvaffaqiyatsiz (HTTP $code)."
+                echo "- **$1**: XATO, HTTP $code" >> "$GITHUB_STEP_SUMMARY"
+                xato=1; return 0 ;;
+            esac
             if [ "$1" = "rivojlanish_tahlil" ]; then
-              if [ "$code" != "200" ]; then return 1; fi
-              node -e 'const r=JSON.parse(require("node:fs").readFileSync("resp.json","utf8")); if(r.jarvis_hafta?.ok!==true){console.error("Jarvis weekly source unavailable; legacy success is insufficient"); process.exit(1)}'
+              if ! node -e 'const r=JSON.parse(require("node:fs").readFileSync("resp.json","utf8")); if(r.jarvis_hafta?.ok!==true){process.exit(1)}'; then
+                echo "::error::bilim-kuzatuv: haftalik Jarvis manbasi mavjud emas (jarvis_hafta.ok != true)."
+                echo "- **rivojlanish_tahlil**: XATO, jarvis_hafta.ok != true" >> "$GITHUB_STEP_SUMMARY"
+                xato=1
+              else
+                echo "- **rivojlanish_tahlil**: haftalik hisobot tayyorlandi" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              return 0
+            fi
+            # bilim_yigish: javob maydonlari bilan "ish yo'q" va xatoni ajratamiz
+            if ! jq -e '.ok == true' resp.json >/dev/null 2>&1; then
+              echo "::error::bilim-kuzatuv: $1 javobi ok:true emas."
+              echo "- **$1**: XATO, javob ok:true emas" >> "$GITHUB_STEP_SUMMARY"
+              xato=1; return 0
+            fi
+            korildi=$(jq -r '.korildi // 0' resp.json); ozgardi=$(jq -r '.ozgardi // 0' resp.json); xatolar=$(jq -r '.xatolar // 0' resp.json)
+            if [ "$korildi" = "0" ]; then
+              echo "::warning::bilim-kuzatuv: kuzatiladigan faol sahifa yo'q (korildi:0) — hech narsa tekshirilmadi. Boshqaruv → AI markazi'da kuzatuv sahifalarini qo'shing."
+              echo "- **$1**: ISH BAJARILMADI — kuzatiladigan faol sahifa yo'q (korildi:0)" >> "$GITHUB_STEP_SUMMARY"
+            else
+              if [ "$xatolar" != "0" ]; then
+                echo "::warning::bilim-kuzatuv: $xatolar ta sahifani yuklab bo'lmadi (ko'rildi: $korildi)."
+              fi
+              echo "- **$1**: ko'rildi $korildi, o'zgardi $ozgardi, sahifa xatosi $xatolar" >> "$GITHUB_STEP_SUMMARY"
             fi
           }
+          echo "### bilim-kuzatuv natijasi" >> "$GITHUB_STEP_SUMMARY"
           chaqir bilim_yigish                                    # har kuni: me'yor sahifalari
           if [ "$(date -u +%u)" = "1" ]; then chaqir rivojlanish_tahlil; fi   # dushanba: signallardan tizim yaxshilash takliflari
+          exit "$xato"
