@@ -9,13 +9,9 @@ import { Link2, Loader2 } from 'lucide-react';
 import { ishJoyiXato, qoshil } from '../api/t2-ish-joyi';
 import { t } from '../i18n/til';
 
-const KALIT = 't2_qoshil_kod';
-const tozala = (kod: string) => kod.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40);
+import { QOSHIL_KALIT as KALIT, kodniTozala as tozala, kutilayotganTaklifKodi } from './kutilayotgan-kod';
+export { kutilayotganTaklifKodi };
 
-/** Kirish sahifasi uchun: taklif havolasidan kelingan bo'lsa — kod (bir martalik). */
-export function kutilayotganTaklifKodi(): string | null {
-  try { const k = sessionStorage.getItem(KALIT); return k ? tozala(k) : null; } catch { return null; }
-}
 function kodniUnut() { try { sessionStorage.removeItem(KALIT); } catch { /* yo'q bo'lsa ham */ } }
 function kodniEslab(kod: string) { try { sessionStorage.setItem(KALIT, kod); } catch { /* saqlab bo'lmasa — havola qayta ochiladi */ } }
 /** Qo'shilgan ish joyini faol qilish: KompaniyaKontekst tanlovi ({uid, id, global}) shu foydalanuvchi uchun yangilanadi. */
@@ -68,7 +64,7 @@ export default function QoshilSahifa() {
           <button type="button" className="tugma tugma-asosiy w-full" disabled={holat === 'band' || !kod} onClick={() => void bos()}>
             {holat === 'band' ? <Loader2 size={14} className="animate-spin" /> : null} {t('Qo‘shilish')}</button>
         </>}
-        {xabar && <p role={holat === 'xato' ? 'alert' : 'status'} className={holat === 'xato' ? 'text-sm text-rose-400' : 'text-sm text-emerald-400'}>{xabar}</p>}
+        {xabar && <p role={holat === 'xato' ? 'alert' : 'status'} className={holat === 'xato' ? 'text-sm text-danger' : 'text-sm text-ok'}>{xabar}</p>}
       </div>
     </div>
   );

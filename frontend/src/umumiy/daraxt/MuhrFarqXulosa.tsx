@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { qatorMuhrFarqOl } from '../../api/t2-qator-muhr';
+import { OgirSorovXato } from '../../components/og-ir/OgirSorovXato';
 import { muhrXaritasi, muhrXulosa, MUHR_MAYDON_NOMI, type QatorMuhrFarq } from '../../lib/qator-muhr/farq';
 
 /**
@@ -9,8 +10,10 @@ import { muhrXaritasi, muhrXulosa, MUHR_MAYDON_NOMI, type QatorMuhrFarq } from '
  * `yangilash` o'zgarsa (daraxt qayta yuklangan) — qayta o'qiladi. O'qib bo'lmasa (masalan migratsiya hali qo'llanmagan) —
  * jim: belgi ko'rinmaydi, smeta ishlashda davom etadi.
  */
-export function useMuhrFarq(obyektId: number | null, qatorlar: readonly { id?: number | null; versiya?: number | null }[] | null | undefined) {
+export function useMuhrFarq(obyektId: number | null, qatorlar: readonly { id?: number | null; versiya?: number | null }[] | null | undefined, yoqilgan = true) {
   const [royxat, setRoyxat] = useState<QatorMuhrFarq[]>([]);
+  /** So'rov xatosi (timeout bo'lsa — «og'ir hisoblanmoqda»); `qaytaUrinish` bilan qayta so'raladi. */
+  const [xato, setXato] = useState<string | null>(null);
   /* Massiv havolasiga emas, mazmun imzosiga bog'lanadi: har renderda yangi massiv qaytsa ham (masalan bo'sh `[]`)
    * cheksiz qayta o'qish/render bo'lmaydi; qator tahrirlansa versiya o'zgaradi — imzo yangilanadi. */
   const imzo = useMemo(() => {
@@ -24,33 +27,40 @@ export function useMuhrFarq(obyektId: number | null, qatorlar: readonly { id?: n
    * birinchi qatorlar kelishi (bo'shdan to'lgan) qayta o'qishni talab qilmaydi — ochilishdagi o'qish uni qoplaydi. */
   const sorov = useRef(0);
   const oxirgiImzo = useRef('');
-  const oqi = useCallback((id: number) => {
+  const oqi = useCallback((id: number, yangi = false) => {
     const n = ++sorov.current;
-    void qatorMuhrFarqOl(id).then((r) => { if (n === sorov.current && r.ok) setRoyxat((r.qatorlar || []) as QatorMuhrFarq[]); }).catch(() => { /* jim */ });
+    void (yangi ? qatorMuhrFarqOl(id, { yangi }) : qatorMuhrFarqOl(id)).then((r) => {
+      if (n !== sorov.current) return;
+      if (r.ok) { setRoyxat((r.qatorlar || []) as QatorMuhrFarq[]); setXato(null); }
+      else setXato(r.error ?? 'xato');
+    }).catch((e) => { if (n === sorov.current) setXato(e instanceof Error ? e.message : 'xato'); });
   }, []);
   useEffect(() => {
     setRoyxat((p) => (p.length ? [] : p));
     oxirgiImzo.current = '';
-    if (obyektId == null) { sorov.current++; return; }
+    setXato(null);
+    if (obyektId == null || !yoqilgan) { sorov.current++; return; }
     oqi(obyektId);
     const hisob = sorov;
     return () => { hisob.current++; };
-  }, [obyektId, oqi]);
+  }, [obyektId, oqi, yoqilgan]);
   useEffect(() => {
     const oldingi = oxirgiImzo.current;
     oxirgiImzo.current = imzo;
-    if (obyektId == null || imzo.startsWith('0:') || oldingi === '' || oldingi.startsWith('0:')) return;
+    if (obyektId == null || !yoqilgan || imzo.startsWith('0:') || oldingi === '' || oldingi.startsWith('0:')) return;
     setRoyxat((p) => (p.length ? [] : p));
-    oqi(obyektId);
+    oqi(obyektId, true); // qatorlar o'zgargan — keshsiz
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imzo]);  const xarita = useMemo(() => muhrXaritasi(royxat), [royxat]);
-  return { royxat, xarita };
+  const qaytaUrinish = useCallback(() => { if (obyektId != null) oqi(obyektId, true); }, [obyektId, oqi]);
+  return { royxat, xarita, xato, qaytaUrinish };
 }
 
 /** Daraxt ustidagi xulosa: nechta o'zgargan / qo'shilgan / o'chirilgan; o'chirilganlar ro'yxati shu yerda (daraxtda yo'q). */
-export function MuhrFarqXulosa({ royxat }: { royxat: readonly QatorMuhrFarq[] }) {
+export function MuhrFarqXulosa({ royxat, xato, onQayta }: { royxat: readonly QatorMuhrFarq[]; xato?: string | null; onQayta?: () => void }) {
   const x = useMemo(() => muhrXulosa(royxat), [royxat]);
   const ochirilgan = useMemo(() => royxat.filter((f) => f.holat === 'ochirilgan'), [royxat]);
+  if (xato && onQayta) return <OgirSorovXato nom="muhr" xato={xato} onQayta={onQayta} />;
   if (!x.jami) return null;
   const qismlar = [
     x.ozgargan ? `${x.ozgargan} ${t('ta o‘zgargan')}` : '',
