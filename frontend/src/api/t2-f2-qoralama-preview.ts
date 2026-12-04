@@ -1,5 +1,5 @@
 /**
- * Saqlanmagan F-2 qoralama jami - SERVER yadrosidan (`/api/sb` soro `f2_qoralama_preview_v1` -> `t2_f2_qoralama_preview_v1`,
+ * Saqlanmagan F-2 qoralama jami - SERVER yadrosidan (`/api/f2-qoralama-preview` -> `t2_f2_qoralama_preview_v1`,
  * yagona `_t2_summa_paket_v1`). Faqat o'qish; bazaga hech narsa yozilmaydi. Brauzerda hisob yo'q: qatorlar saqlash payloadi
  * shaklida yuboriladi, javob - saqlagandan keyingi aktning summa paketi bilan bir xil (supabase/tests/f2-qoralama-preview-pglite.mjs).
  */
@@ -13,9 +13,9 @@ export type F2PreviewQator = {
 export type F2PreviewNatija = { paket: SummaPaket; qatorlar: Array<{ qator_id: number; hajm: number | null; narx: number | null; summa: number | null }>; qatorSoni: number };
 
 export async function f2QoralamaPreview(p: { obyektId: number; aktId: number | null; qatorlar: readonly F2PreviewQator[]; signal?: AbortSignal }): Promise<F2PreviewNatija> {
-  const r = await vaqtliOqish('/api/sb', {
+  const r = await vaqtliOqish('/api/f2-qoralama-preview', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: p.signal,
-    body: JSON.stringify({ soro: 'f2_qoralama_preview_v1', obyekt_id: p.obyektId, ...(p.aktId != null ? { akt_id: p.aktId } : {}), qatorlar: p.qatorlar }),
+    body: JSON.stringify({ obyekt_id: p.obyektId, ...(p.aktId != null ? { akt_id: p.aktId } : {}), qatorlar: p.qatorlar }),
   }, 15_000);
   const j = await r.json() as { ok?: boolean; error?: string; natija?: { ok?: boolean; code?: string; paket?: unknown; qatorlar?: unknown; qator_soni?: unknown } };
   if (!j.ok || !j.natija) throw new Error(j.error || 'F2 server hisobi olinmadi.');
