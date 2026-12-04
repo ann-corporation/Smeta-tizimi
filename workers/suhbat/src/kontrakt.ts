@@ -15,7 +15,8 @@ export const SAHIFA_SUKUT = 50;
 export const KORINISH_MAX = 120;
 
 export type SuhbatTuri = 'dm' | 'guruh';
-export type AzoRol = 'egasi' | 'admin' | 'azo';
+/** 'bot' — AI ishtirokchi (Jarvis) uchun zaxira (ADR §5, M2). */
+export type AzoRol = 'egasi' | 'admin' | 'azo' | 'bot';
 
 /** BFF tekshirgan aktor: foydalanuvchi va uning FAOL kompaniyalari (yangi DB vakolatidan). */
 export type Aktor = { u: number; kompaniyalar: number[] };
@@ -72,18 +73,11 @@ export type WsServer =
   | { t: 'ack'; klient_id: string; suhbat: string; seq: number }
   | { t: 'xato'; kod: XatoKod; klient_id?: string };
 
-export type XatoKod =
-  | 'NOTOGRI_SOROV'
-  | 'AKTOR_YOQ'
-  | 'SUHBAT_TOPILMADI'
-  | 'AZO_EMAS'
-  | 'KOMPANIYA_YOPIQ'
-  | 'MATN_BOSH'
-  | 'MATN_UZUN'
-  | 'KLIENT_ID_ZIDD'
-  | 'TURI_ZIDD'
-  | 'AZO_KOP'
-  | 'ICHKI_XATO';
+export const XATO_KODLARI = [
+  'NOTOGRI_SOROV', 'AKTOR_YOQ', 'SUHBAT_TOPILMADI', 'AZO_EMAS', 'KOMPANIYA_YOPIQ', 'MATN_BOSH', 'MATN_UZUN',
+  'KLIENT_ID_ZIDD', 'TURI_ZIDD', 'AZO_KOP', 'ICHKI_XATO',
+] as const;
+export type XatoKod = (typeof XATO_KODLARI)[number];
 
 export class SuhbatXato extends Error {
   constructor(public kod: XatoKod, public status = 400) { super(kod); }

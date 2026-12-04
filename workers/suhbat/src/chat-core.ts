@@ -7,7 +7,7 @@
  */
 import { qidiruvKaliti } from '../../../frontend/src/i18n/lotin-kirill';
 import {
-  GURUH_AZO_MAX, SAHIFA_MAX, SAHIFA_SUKUT, SuhbatXato,
+  GURUH_AZO_MAX, SAHIFA_MAX, SAHIFA_SUKUT, SuhbatXato, matnTekshir,
   type Aktor, type AzoRol, type SuhbatInfo, type SuhbatTuri, type Xabar,
 } from './kontrakt';
 import { bitta, type Sql } from './sql';
@@ -119,6 +119,7 @@ export type YozKirish = { klient_id: string; matn: string; javob_seq?: number | 
  */
 export function xabarYoz(sql: Sql, aktor: Aktor, k: YozKirish): { xabar: Xabar; yangi: boolean } {
   const m = kirish(sql, aktor);
+  k = { ...k, matn: matnTekshir(k.matn) }; // har kirish yo'li (HTTP, WS, ichki) uchun bir xil normallash
   const bor = bitta(sql.exec<XabarQator>(`select ${USTUNLAR} from xabar where klient_id = ?`, k.klient_id));
   if (bor) {
     if (Number(bor.muallif) !== aktor.u || bor.matn !== k.matn) throw new SuhbatXato('KLIENT_ID_ZIDD', 409);
