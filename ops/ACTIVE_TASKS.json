@@ -4438,6 +4438,37 @@
       ],
       "production_write_allowed": false,
       "note": "Migratsiya prodga qollanmagan. Umumiy fayllarga kichik additive qoshimcha: Buxgalteriya.tsx (tab), t2-bux-hisob.ts (API), sb.ts/sb-yoz.ts/write-command-policy.ts/ilovalar.ts/amal-hali-yoq.ts/generated.ts/pageCatalog.ts/t2_kompaniya.test.cjs (reyestr), android site-i18n (generator)."
+    },
+    {
+      "id": "BUXGALTERIYA-S2-20261204",
+      "title": "Buxgalteriya S2: M-29 narxli sarf -> daftar 2010 (obyekt, kat=МАТ, material) + narxsiz sarf bannerini Jurnalga",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/bux-s2-m29",
+      "base_sha": "9c9d4d006",
+      "status": "ready_for_review",
+      "depends_on": [
+        "BUXGALTERIYA-ADR-20261204",
+        "BUXGALTERIYA-S1-20261204"
+      ],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/ADR_BUXGALTERIYA_DAFTAR.md",
+        "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
+      ],
+      "owns": [
+        "supabase/migrations/20270204001900_t2_bux_m29_sarf_v1.sql",
+        "supabase/migrations/20270204001900_t2_bux_m29_sarf_v1.rollback.sql",
+        "supabase/migrations/20270204001900_t2_bux_m29_sarf_v1.acceptance.sql",
+        "supabase/tests/bux-m29-sarf-pglite.mjs",
+        ".github/workflows/bux-m29-sarf-sql.yml",
+        "frontend/src/admin/buxgalteriya/M29Banner.tsx",
+        "frontend/src/lib/buxgalteriya/m29-narxsiz.ts",
+        "frontend/src/lib/buxgalteriya/m29-narxsiz.test.ts",
+        "frontend/src/i18n/lugat/qism/buxgalteriya-m29-sarf.json"
+      ],
+      "production_write_allowed": false,
+      "note": "PR base = claude/bux-s1-analitika (#860, merge qilinmagan). Migratsiya prodga qollanmagan. Umumiy fayllarga kichik additive qoshimcha: Jurnal.tsx (banner), t2-bux-hisob.ts (API), hisob.ts (MANBA_NOM), sb.ts/ilovalar.ts/pageCatalog.ts (oqish RPC reyestri), android site-i18n (generator)."
     }
   ]
 }

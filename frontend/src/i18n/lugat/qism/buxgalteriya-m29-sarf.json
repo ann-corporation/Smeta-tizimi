@@ -1,0 +1,20 @@
+{
+  "M-29 sarf qoidasi (m29.sarf) o‘chirilgan": { "ru": "Правило расхода М-29 (m29.sarf) отключено", "en": "M-29 usage rule (m29.sarf) is disabled" },
+  "M-29 sarf qoidasida Dt va Kt bir xil": { "ru": "В правиле расхода М-29 дебет и кредит совпадают", "en": "The M-29 usage rule has the same debit and credit" },
+  "Ombor kirimi qoidasi (xarid.ombor) o‘chirilgan": { "ru": "Правило прихода на склад (xarid.ombor) отключено", "en": "The warehouse receipt rule (xarid.ombor) is disabled" },
+  "Ombor kirimi to‘g‘ridan-to‘g‘ri 2010 ga yozilmoqda": { "ru": "Приход на склад проводится сразу в 2010", "en": "Warehouse receipts are posted straight to 2010" },
+  "Xarajat МАТ qoidasi (xarajat.mat) yoqilgan": { "ru": "Включено правило расхода МАТ (xarajat.mat)", "en": "The МАТ expense rule (xarajat.mat) is enabled" },
+  "M-29 sarfi 2010 ga yozilmayapti: {sabab}. Material tannarxi ikki marta sanalmasligi uchun shunday qilingan.": {
+    "ru": "Расход М-29 не проводится в 2010: {sabab}. Так сделано, чтобы себестоимость материалов не считалась дважды.",
+    "en": "M-29 usage is not posted to 2010: {sabab}. This avoids counting material cost twice."
+  },
+  "{n} ta M-29 sarf qatorining narxi topilmadi — ular 2010 ga tushmadi (0 deb sanalmaydi). Ombor prixodiga narx kiriting.": {
+    "ru": "Не найдена цена у строк расхода М-29: {n} — они не попали в 2010 (не считаются нулём). Укажите цену в приходе на склад.",
+    "en": "No price found for {n} M-29 usage lines — they were not posted to 2010 (not counted as zero). Enter a price on the warehouse receipt."
+  },
+  "M-29 sarf Kt hisobi ombor kirimi Dt hisobi bilan mos emas — zaxira hisobi muvozanatdan chiqadi (T).": {
+    "ru": "Кредит расхода М-29 не совпадает с дебетом прихода на склад — счёт запасов разбалансируется (T).",
+    "en": "The M-29 usage credit account differs from the warehouse receipt debit account — the inventory account will go out of balance (T)."
+  },
+  "M-29 sarf (2010)": { "ru": "Расход М-29 (2010)", "en": "M-29 usage (2010)" }
+}

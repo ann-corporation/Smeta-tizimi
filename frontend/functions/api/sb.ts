@@ -299,6 +299,7 @@ export const onRequestPost: PagesFunction<{
   bux_sverka_tomonlar_v1: 'kompaniya_actor',
   bux_sozlama_v1: 'kompaniya_actor',
   bux_mat_sverka_v1: 'kompaniya_actor',
+  bux_m29_narxsiz_v1: 'kompaniya_actor',
         /* Egasi 2026-11-03: shartnoma oylik paketi arxivi (versiyalar + manifest + hozirgi iz) va fakt/F2 saqlashdan oldingi ogohlantirish. `stable`; a'zolik RPC ichida. */
         shartnoma_oylik_paket_royxat_v1: 'kompaniya_actor',
         /* Egasi 2026-11-05: shartnoma kartasi — DS lar va asl fayllar (kanonik R2; yuklab olish /api/hujjat-ol). stable; a'zolik + document.read. */
@@ -561,7 +562,7 @@ export const onRequestPost: PagesFunction<{
           q.set('p_forma', forma);
         }
         const oid = (so as Record<string, unknown>).obyekt_id;
-        if (so.soro === 'bux_mat_sverka_v1' && oid != null && String(oid) !== '') {
+        if ((so.soro === 'bux_mat_sverka_v1' || so.soro === 'bux_m29_narxsiz_v1') && oid != null && String(oid) !== '') {
           const id = Number(oid);
           if (!Number.isSafeInteger(id) || id <= 0) return Response.json({ ok: false, error: "obyekt_id noto'g'ri" });
           q.set('p_obyekt_id', String(id));

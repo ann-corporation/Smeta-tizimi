@@ -140,6 +140,14 @@ export const MATERIALSIZ = '__materialsiz__';
 export const buxMatSverkaOl = (k: number, f: BuxFiltr) => oqi<MatSverka>('bux_mat_sverka_v1', k, f);
 export const buxMatManba = (kompaniyaId: number, manba: 'xarajat' | 'daftar', operationId: string): Promise<AktNatija & { code?: string; xabar?: string; mat_manba_a?: string }> =>
   yozAmali({ amal: 'bux_mat_manba_v1', kompaniya_id: kompaniyaId, manba, operation_id: operationId });
+/** M-29 narxli sarf (S2): qoida holati + narxsiz sarf (baho topilmagan -> 2010 ga tushmaydi, null != 0). */
+export type M29Qoida = { yoqilgan: boolean; sabab: string | null; ogohlantirish: string[]; dt_kod: string | null; kt_kod: string | null };
+export type M29NarxsizQator = { harakat_id: number; hujjat_id: number; davr: string; sana: string; obyekt_id: number; obyekt_nom: string | null; nomi: string; material: string | null; birligi: string | null; obyomi: number };
+export type M29Narxsiz = {
+  ok: true; qoida: M29Qoida; limit: number; narxsiz: M29NarxsizQator[];
+  jami: { m29_qator: number; narxli_qator: number; ortacha_narxli_qator: number; narxli_summa: number | null; narxsiz_qator: number };
+};
+export const buxM29NarxsizOl = (k: number, f: BuxFiltr = {}) => oqi<M29Narxsiz>('bux_m29_narxsiz_v1', k, f);
 export const buxTolovOl = (k: number, f: BuxFiltr) => oqi<BuxTolovRoyxat>('bux_tolov_v1', k, f);
 
 type YozNatija = AktNatija & { code?: string; xabar?: string };
