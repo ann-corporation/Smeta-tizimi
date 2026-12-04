@@ -62,3 +62,19 @@ describe('kontrakt v1', () => {
     for (const f of yomon) expect(() => wsKlientOqi(JSON.stringify(f))).toThrow();
   });
 });
+
+describe('media va disk kvotasi (PR4 kontrakti, egasi 05.12)', () => {
+  const hisob = { turi: 'foydalanuvchi', id: 2 };
+  it('media xabari va kvota holati sxemaga mos', () => {
+    const media = { kalit: 'suhbat/dm-1-2/' + 'a'.repeat(64), sha256: 'a'.repeat(64), bayt: 153600, mime: 'image/jpeg', nom: 'beton.jpg', eskiz: null, davomiylik_ms: null, hisob };
+    expect(tekshir('mediaMeta', media)).toBe(true);
+    expect(tekshir('xabar', { suhbat: 'dm-1-2', seq: 3, klient_id: uuid(), muallif: 2, vaqt: 5, turi: 'media', matn: null, javob_seq: null, tahrirlandi: null, ochirildi: false, media })).toBe(true);
+    const kvota = { hisob: { turi: 'kompaniya', id: 10 }, ishlatilgan: 314572800, limit: 314572800, chegara: 314572800, ortiqcha_bayt: 153600, narx_token: 0.4, tasdiq_kerak: true };
+    expect(tekshir('kvotaHolat', kvota)).toBe(true);
+    expect(() => tekshir('kvotaHolat', { ...kvota, tasdiq_kerak: undefined })).toThrow();
+    expect(() => tekshir('mediaMeta', { ...media, hisob: { turi: 'suhbat', id: 1 } })).toThrow();
+  });
+  it('KVOTA_TUGADI — xato kodi kontraktda', () => {
+    expect(XATO_KODLARI).toContain('KVOTA_TUGADI');
+  });
+});

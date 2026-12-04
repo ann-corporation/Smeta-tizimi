@@ -27,11 +27,43 @@ export type Xabar = {
   klient_id: string;
   muallif: number;
   vaqt: number;
-  turi: 'matn';
+  turi: 'matn' | 'media';
   matn: string | null;
   javob_seq: number | null;
   tahrirlandi: number | null;
   ochirildi: boolean;
+  /** Media xabarida (PR4) — meta; fayl R2'da. Matnli xabarda maydon yo'q yoki null. */
+  media?: MediaMeta | null;
+};
+
+/**
+ * Media meta (PR4). Hajm egasining disk kvotasiga yoziladi: 1:1/shaxsiy guruhda yuboruvchi (foydalanuvchi),
+ * kompaniya guruhida kompaniya. Hisob — Platforma disk/token yadrosi (_t2_hm_kvota_v1, t2_token_sarfla_v1); bu yerda faqat natija.
+ */
+export type MediaMeta = {
+  kalit: string;
+  sha256: string;
+  bayt: number;
+  mime: string;
+  nom: string | null;
+  eskiz: string | null;
+  davomiylik_ms: number | null;
+  hisob: { turi: 'foydalanuvchi' | 'kompaniya'; id: number };
+};
+
+/**
+ * Kvota holati — media yuklashdan OLDIN (band qilish javobi) va KVOTA_TUGADI xatosida. Raqamlar Platformadan
+ * (t2_token_sozlama: bepul hajm; ortiqcha narx tokenda). tasdiq_kerak=true — klient narxni ko'rsatadi va
+ * `tasdiq:true` bilan qayta yuboradi; tasdiqsiz token yechilmaydi.
+ */
+export type KvotaHolat = {
+  hisob: { turi: 'foydalanuvchi' | 'kompaniya'; id: number };
+  ishlatilgan: number;
+  limit: number;
+  chegara: number;
+  ortiqcha_bayt: number;
+  narx_token: number | null;
+  tasdiq_kerak: boolean;
 };
 
 export type SuhbatInfo = {
@@ -75,7 +107,7 @@ export type WsServer =
 
 export const XATO_KODLARI = [
   'NOTOGRI_SOROV', 'AKTOR_YOQ', 'SUHBAT_TOPILMADI', 'AZO_EMAS', 'KOMPANIYA_YOPIQ', 'MATN_BOSH', 'MATN_UZUN',
-  'KLIENT_ID_ZIDD', 'TURI_ZIDD', 'AZO_KOP', 'ICHKI_XATO',
+  'KLIENT_ID_ZIDD', 'TURI_ZIDD', 'AZO_KOP', 'ICHKI_XATO', 'KVOTA_TUGADI',
 ] as const;
 export type XatoKod = (typeof XATO_KODLARI)[number];
 
