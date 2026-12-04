@@ -4291,7 +4291,7 @@
       "machine": "Anvar",
       "branch": "claude/obyekt-moliya-bolak",
       "base_sha": "origin/main",
-      "status": "ready_for_review",
+      "status": "merged",
       "depends_on": [],
       "must_read": [
         "AGENTS.md",
@@ -4308,7 +4308,8 @@
         "frontend/src/components/pto-workspace/financials.test.ts",
         "frontend/src/i18n/lugat/qism/obyekt-moliya-bolak.json"
       ],
-      "production_write_allowed": false
+      "production_write_allowed": false,
+      "note": "PR #799 main ga merge qilindi 2026-12-04T07:07Z; qulf bo'shatildi."
     },
     {
       "id": "JARVIS-TEZLIK-RPC-20261203",
@@ -4931,6 +4932,27 @@
       ],
       "production_write_allowed": false,
       "note": "Design only: no code, no migrations. Phases F0-F6 are separate future PRs; applying migrations is the owner decision."
+    },
+    {
+      "id": "OBYEKT-MOLIYA-LAZY-20261204",
+      "title": "Obyektlar sahifasi: loyiha ochilganda faqat shu loyiha obyektlari uchun moliya so'rovi (lazy scope)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/obyekt-moliya-lazy",
+      "base_sha": "61633f609",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "frontend/src/components/pto-workspace/useObjectFinancials.ts",
+        "frontend/src/components/pto-workspace/ProjectNavigator.tsx",
+        "frontend/src/components/pto-workspace/useObjectFinancials.scope.test.tsx"
+      ],
+      "production_write_allowed": false,
+      "note": "Frontend only, no migration. null stays unknown, never 0."
     }
   ]
 }

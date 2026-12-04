@@ -15,12 +15,18 @@ const EMPTY: readonly ObjectFinancials[] = [];
  * foydalanuvchi «Qayta urinish» bosmaguncha so'rov yuborilmaydi (fokus/qayta mount ham so'rov yubormaydi).
  * Yuklanmagan/yiqilgan obyekt jamiga 0 bo'lib kirmaydi: summarizer uni «noma'lum» deb hisoblaydi.
  */
-export function useObjectFinancials(companyId: number, objects: readonly T2Obyekt[]) {
+export function useObjectFinancials(companyId: number, objects: readonly T2Obyekt[], scope?: readonly number[]) {
   const cache = useQueryClient();
   useEffect(() => onEntityChanged(event => {
     if (event.detail.kompaniyaId === companyId) void cache.invalidateQueries({ queryKey: ['pto-object-financials', companyId] });
   }), [cache, companyId]);
-  const ordered = useMemo(() => [...new Map(objects.filter(o => o.kompaniya_id === companyId).map(o => [o.id, o])).values()].sort((a, b) => a.id - b.id), [objects, companyId]);
+  /* scope berilsa — faqat shu id'lar so'raladi (ochilgan loyiha); scope'dan tashqari obyekt so'ralmaydi va
+     «noma'lum» bo'lib qoladi (0 emas). undefined — kompaniyaning hamma obyekti. */
+  const scopeKey = scope ? [...new Set(scope)].sort((a, b) => a - b).join(',') : null;
+  const ordered = useMemo(() => {
+    const allowed = scopeKey === null ? null : new Set(scopeKey ? scopeKey.split(',').map(Number) : []);
+    return [...new Map(objects.filter(o => o.kompaniya_id === companyId && (!allowed || allowed.has(o.id))).map(o => [o.id, o])).values()].sort((a, b) => a.id - b.id);
+  }, [objects, companyId, scopeKey]);
   const chunks = useMemo(() => {
     const out: T2Obyekt[][] = [];
     for (let i = 0; i < ordered.length; i += CHUNK_SIZE) out.push(ordered.slice(i, i + CHUNK_SIZE));

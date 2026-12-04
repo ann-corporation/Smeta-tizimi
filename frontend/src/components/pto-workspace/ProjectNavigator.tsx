@@ -61,13 +61,16 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
   onChanged?: () => void;
 }) {
   const { data: line, isPending, error, refetch } = useCompanyLineage(companyId);
-  const financials = useObjectFinancials(companyId, objects);
   /** Fakt va F2 uchligi — server paketi (rahbar paneli); panel o‘qilmasa ustamasiz yorlig‘i bilan eski ko‘rinish. */
   /** Og'ir paket (~14 s) sahifa ochilishida so'ralmaydi: foydalanuvchi tugmani bossa yoki keshda tayyor bo'lsa. */
   const [rpSorandi, setRpSorandi] = useState(false);
   const rp = useRahbarPanel(companyId, undefined, null, rpSorandi);
   const paketlar = useMemo(() => new Map((rp.data?.obyektlar ?? []).map(o => [o.obyekt_id, { fakt: o.fakt, f2: o.f2 }] as const)), [rp.data]);
   const [params, setParams] = useSearchParams();
+  /* Loyiha ochilganda faqat shu loyiha obyektlari so'raladi (baza yuki); zanjir yuklanguncha hech narsa so'ralmaydi. */
+  const rawProject = params.get('loyiha');
+  const scope = !line ? [] : rawProject === null ? undefined : projectObjects(line, rawProject === 'biriktirilmagan' ? null : Number(rawProject));
+  const financials = useObjectFinancials(companyId, objects, scope);
   const [query, setQuery] = useState('');
   const summarize = useMemo(() => makeSummarizer(objects), [objects]);
   const projectRaw = params.get('loyiha');
