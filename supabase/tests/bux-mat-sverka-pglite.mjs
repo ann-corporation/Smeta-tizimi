@@ -210,3 +210,15 @@ assert.equal((await q(newDb, `select to_regproc('public.t2_bux_mat_sverka_v1') p
 assert.equal((await q(newDb, `select to_regprocedure('public._t2_bux_kerak_v3_s1asos(bigint)') p`))[0].p, null);
 await call(newDb, SYNC, [randomUUID()]); // eski zanjir ishlaydi
 console.log('bux-mat-sverka-pglite: OK');
+
+// ================= OLD-vs-NEW: markaziy _t2_sklad_summa_v1 == eski (hajm*narx)::numeric(18,2) =================
+{
+  const db = await nuevo(true);
+  const g = await q(db, `
+    with v(h, n) as (values (10,100),(3,33.335),(0.5,0.01),(1.005,1),(7,0.005),(2.5,0.5),(-4,12.345),(0.001,0.001),(123456.789,987.654),(null,5),(5,null),(null,null),(0,10))
+    select h::text ht, n::text nt, public._t2_sklad_summa_v1(h::numeric, n::numeric)::text yangi,
+           case when n is null or h is null then null else (h::numeric * n::numeric)::numeric(18, 2)::text end eski from v`);
+  assert.ok(g.length === 13);
+  for (const r of g) assert.equal(r.yangi, r.eski, `sklad_summa OLD=NEW: ${r.ht} x ${r.nt}`);
+  assert.equal(g.filter((r) => r.yangi === null).length, 3, 'null kirish -> null (0 emas)');
+}
