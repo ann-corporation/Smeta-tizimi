@@ -9,6 +9,7 @@ import { csvGrid } from '../../lib/buxgalteriya/bank';
 import { osvKoruv, osvOqi, osvSaldoQatorlar, type OsvParse } from '../../lib/buxgalteriya/osv-parser';
 import { osvSverka, type SverkaHolat } from '../../lib/buxgalteriya/osv-sverka';
 import type { SaldoMoslik } from '../../lib/buxgalteriya/saldo';
+import { aslFaylSaqla } from '../../api/t2-asl-fayl';
 import { Izoh, Son, XatoQator } from './umumiy';
 import { bugun, kirit, td, th, yorliq } from './yordamchi';
 
@@ -38,6 +39,7 @@ export function OsvSverka({ kid, onOzgardi, tasdiqlaydi }: { kid: number; onOzga
 
   const faylTanla = async (f: File | undefined) => {
     if (!f) return;
+    void aslFaylSaqla(f, { kompaniyaId: kid, turi: 'asl_boshqa' });
     try {
       const grid = /\.csv$|\.txt$/i.test(f.name) ? csvGrid(await f.text()) : ((await readWorkbookGrids(await f.arrayBuffer()))[0]?.grid ?? []);
       const p = osvOqi(grid);
