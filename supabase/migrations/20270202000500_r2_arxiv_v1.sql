@@ -144,4 +144,6 @@ begin
   end loop;
 end $g$;
 
+comment on function public._t2_arxiv_shart_v1(text) is 'Arxiv sovuq-sharti: muhr oynasidan oldingi o''zgarish yozuvlari (muhr jadvali orqali). versiya: tarix (qator o''zgarish tarixi, faol/almashtirilgan farqsiz).';
+
 commit;
