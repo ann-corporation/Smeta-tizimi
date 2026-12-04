@@ -4914,6 +4914,25 @@
       "note": "PR #790 merge bo'ldi (STUDIO-ANIQ-ISH merged); worker.ts va norm-moslash.ts endi faqat shu vazifada."
     },
     {
+      "id": "NARX-DINAMIKA-DIZAYN-20261203",
+      "title": "Narx dinamikasi (resurs narxlari vaqt bo'yicha): audit va dizayn hujjati",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/narx-dinamika-dizayn",
+      "base_sha": "cea67aee",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "docs/architecture/NARX_DINAMIKASI.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Design only: no code, no migrations. Phases F0-F6 are separate future PRs; applying migrations is the owner decision."
+    },
+    {
       "id": "NARX-PNL-R1-20261204",
       "title": "Narx dinamikasi R1: real foyda/zarar RPC (t2_rahbar_pult_pnl_v1) + direktor pultida panel; faqat o'qish, prodga tegilmagan",
       "owner": "claude",
