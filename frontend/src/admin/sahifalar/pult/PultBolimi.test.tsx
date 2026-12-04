@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { BTolov, BXarajatQator } from '../../../api/t2-boshqaruv';
-import { hujjatDaromad, kirimHisobla, oyKaliti, sofHisobla, tavsiyalar, xarajatQatorlari } from './pult-hisob';
+import { kirimHisobla, oyKaliti, sofHisobla, tavsiyalar, xarajatQatorlari } from './pult-hisob';
 
 const m = vi.hoisted(() => ({ oqi: vi.fn(), yoz: vi.fn(), toast: vi.fn(), markaz: vi.fn(), tizim: vi.fn(), token: vi.fn() }));
 vi.mock('../../../api/t2-boshqaruv', () => ({ boshqaruvOqi: m.oqi, boshqaruvYoz: m.yoz }));
@@ -88,47 +88,14 @@ describe('pult-hisob: qo‘lda xarajat va tavsiya', () => {
   });
 });
 
-const HUJJAT = { token_som: 100, qatorlar: [
-  { oy: `${OY}-01`, kompaniya_id: 1, kompaniya: 'Alfa', amal: 'f2_hujjat', soni: 4, token: 1200, birlik: 850 },
-  { oy: `${OY}-01`, kompaniya_id: 2, kompaniya: 'Beta', amal: 'f2_hujjat', soni: 1, token: 300, birlik: 200 },
-  { oy: `${OY}-01`, kompaniya_id: 1, kompaniya: 'Alfa', amal: 'smeta_import', soni: 2, token: 500, birlik: null },
-  { oy: `${oyKaliti(new Date(), -1)}-01`, kompaniya_id: 1, kompaniya: 'Alfa', amal: 'f2_hujjat', soni: 2, token: 1000, birlik: 400 },
-] };
-const DISK = { jami: { kompaniya_soni: 3, bayt: 80_000_000, ortiqcha_bayt: 0 }, qatorlar: [
-  { kompaniya_id: 2, nom: 'Beta', bayt: 77_000_000, limit_bayt: 314_572_800, ortiqcha_bayt: 0, foydalanuvchi: 4 },
-  { kompaniya_id: 3, nom: 'Bosh', bayt: 0, limit_bayt: 314_572_800, ortiqcha_bayt: 0, foydalanuvchi: 1 },
-] };
-
-describe('hujjat daromadi', () => {
-  it('tur, kompaniya va oy kesimi; ulush; so‘m = token × narx; narx noma’lum bo‘lsa null', () => {
-    const h = hujjatDaromad(HUJJAT.qatorlar, OY, 100)!;
-    expect(h.jami).toEqual({ soni: 7, token: 2000, som: 200000 });
-    expect(h.turlar.map((x) => [x.amal, x.soni, x.token, x.ulush])).toEqual([['f2_hujjat', 5, 1500, 75], ['smeta_import', 2, 500, 25]]);
-    expect(h.kompaniyalar.map((x) => [x.kompaniya, x.token])).toEqual([['Alfa', 1700], ['Beta', 300]]);
-    expect(h.oylar.map((x) => x.token)).toEqual([1000, 2000]);
-    expect(hujjatDaromad(HUJJAT.qatorlar, OY, null)!.jami.som).toBeNull();
-    expect(hujjatDaromad(null, OY, 100)).toBeNull();
-  });
-  it('tavsiya: eng ko‘p tur va o‘tgan oyga nisbatan o‘zgarish', () => {
-    const h = hujjatDaromad(HUJJAT.qatorlar, OY, 100);
-    const tv = tavsiyalar({ qolda: [], oy: OY, oldingiOy: oyKaliti(new Date(), -1), usdKurs: 1, sof: sofHisobla(0, [], 1), kutilmoqdaTolov: 0, saga: 0, ai: null, jiddiyXato: 0, hujjat: h,
-      disk: [{ nom: 'Gamma', ortiqcha_bayt: 5 }] });
-    expect(tv.find((x) => x.matn.startsWith('Hujjat daromadining'))?.p).toMatchObject({ f: 75, t: 'F2 hujjati', n: 5 });
-    expect(tv.find((x) => x.matn.startsWith('Hujjat daromadi o‘tgan'))?.p).toMatchObject({ f: '+100', a: 1000, b: 2000 });
-    expect(tv.find((x) => x.matn.includes('disk limitidan'))?.p).toMatchObject({ n: 1, k: 'Gamma' });
-  });
-});
-
 describe('PultBolimi', () => {
   beforeEach(() => {
     m.yoz.mockReset(); m.toast.mockReset(); m.oqi.mockReset(); m.markaz.mockReset(); m.tizim.mockReset(); m.token.mockReset();
     m.oqi.mockImplementation(async (bolim: string) => ({ ok: true, natija:
       bolim === 'tolovlar' ? TOLOVLAR
       : bolim === 'xarajat' ? { qatorlar: [] }
-      : bolim === 'disk' ? DISK
-      : bolim === 'hujjat_daromad' ? HUJJAT
       : bolim === 'token_saga' ? { kutilmoqda: [{ sarf_operation_id: 'x' }] }
-      : { oylik_tushum_som: 300000, token: { sotilgan: 7000 }, token_amal: [{ amal: 'f2_hujjat', token: 900, soni: 3 }] } }));
+      : { oylik_tushum_som: 300000, token: { sotilgan: 7000 } } }));
     m.markaz.mockResolvedValue({ ok: true, natija: { oy_sarfi_usd: 10, mijoz_oy_usd: 14, foyda_oy_usd: 4, ustama_foiz: 40, limit_usd: 50, kompaniyalar: [{ kompaniya_id: 1, nom: 'Alfa', narx_usd: 10, mijoz_usd: 14, token: 1800, chaqiruv: 12, limit_usd: null, ustama_foiz: 40 }] } });
     m.tizim.mockResolvedValue({ incidents: [{ id: 'i1', severity: 'critical', module: 'f2', code: 'X', message: 'F2 yiqildi', count: 3, status: 'open' }, { id: 'i2', severity: 'info', module: 'ai', code: 'Y', message: 'eski', count: 1, status: 'resolved' }], jobs: [{ id: 'j1', type: 'arxiv', module: 'db', status: 'running' }, { id: 'j2', type: 'arxiv', module: 'db', status: 'failed' }] });
     m.token.mockResolvedValue({ ok: true, natija: { sozlama: { usd_kurs: 12700 } } });
@@ -150,8 +117,7 @@ describe('PultBolimi', () => {
     expect(within(screen.getByTestId('xarajat-cloudflare_r2')).getAllByText('noma’lum').length).toBe(2);
     expect(within(screen.getByTestId('xarajat-ai')).getByText('$10.00')).toBeTruthy();
     expect(screen.getByText('Baza hajmi paneli')).toBeTruthy();
-    expect(within(screen.getByTestId('pult-disk')).getByText('Beta')).toBeTruthy();
-    expect(within(screen.getByTestId('pult-hujjat')).getAllByText('F2 hujjati').length).toBeGreaterThan(0);
+    expect(within(screen.getByTestId('pult-disk')).getByText('noma’lum')).toBeTruthy();
   });
 
   it('manba o‘qilmasa o‘sha blok noma’lum, qolganlari ishlaydi', async () => {
@@ -192,15 +158,5 @@ describe('PultBolimi', () => {
     fireEvent.click(within(shakl).getByRole('button', { name: 'Saqlash' }));
     expect(m.yoz).not.toHaveBeenCalled();
     expect(m.toast).toHaveBeenCalledWith(expect.stringMatching(/manfiy/), 'warn');
-  });
-
-  it('hujjat daromadi o‘qilmasa — noma’lum va butun davr bo‘yicha zaxira (token_amal)', async () => {
-    const asl = m.oqi.getMockImplementation()!;
-    m.oqi.mockImplementation(async (bolim: string, p?: unknown) => (bolim === 'hujjat_daromad' || bolim === 'disk' ? { ok: false, error: 'Server xatosi' } : asl(bolim, p)));
-    render(<PultBolimi kompaniyalar={komp} kompaniyaId={1} />);
-    const z = await screen.findByTestId('pult-hujjat-zaxira');
-    expect(within(z).getByText('F2 hujjati')).toBeTruthy();
-    expect(within(z).getByText(/3 ta · 900 token/)).toBeTruthy();
-    expect(within(screen.getByTestId('pult-disk')).getByText('noma’lum')).toBeTruthy();
   });
 });
