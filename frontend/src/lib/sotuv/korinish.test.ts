@@ -143,6 +143,15 @@ describe('panel', () => {
     const a = agingQur({ muddati_otgan: 30, k0_30: 10, k31_90: 20, k90: 0, kelajak: 40 });
     expect(a.map((x) => x.ulush)).toEqual([0.25, 0.5, 0, 1]);
   });
+  it('aging: null ustun nomalum bayrogi bilan, malum bolsa eski natija bilan bir xil', () => {
+    const eski = (q: Record<string, number | null>) => ['k0_30', 'k31_90', 'k90', 'kelajak'].map((k) => Math.max(0, q[k] ?? 0));
+    const toliq = { muddati_otgan: 30, k0_30: 10, k31_90: 20, k90: 0, kelajak: 40 };
+    expect(agingQur(toliq).map((x) => x.summa)).toEqual(eski(toliq));
+    expect(agingQur(toliq).some((x) => x.nomalum)).toBe(false);
+    const bosh = agingQur({ ...toliq, k31_90: null } as never);
+    expect(bosh.find((x) => x.kalit === 'k31_90')).toMatchObject({ summa: 0, nomalum: true });
+    expect(bosh.filter((x) => x.nomalum)).toHaveLength(1);
+  });
   it('ustun ulushlari va 12 oy prognoz', () => {
     expect(ustunUlush([0, 5, 10, null])).toEqual([0, 0.5, 1, 0]);
     const p = prognoz12([{ oy: '2026-12', summa: 7 }], new Date('2026-11-15T00:00:00'));

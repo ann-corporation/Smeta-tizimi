@@ -79,5 +79,16 @@ export default defineConfig(({ mode }) => {
       }
     }
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        /* INTRO-TEZLIK-20261203: lucide ikonlari har biri alohida ~0.3 KB chunkka bo'linardi (ommaviy bosh sahifada ~35 ta so'rov).
+         * Kamida 2 ta chunkda ishlatiladigan ikonlar bitta «ikonlar» chunkiga yig'iladi (qolganlari o'z sahifasi bilan qoladi). */
+        codeSplitting: {
+          groups: [{ name: 'ikonlar', test: /node_modules[\\/]lucide-react/, minShareCount: 2 }],
+        },
+      },
+    },
+  },
   }
 })
