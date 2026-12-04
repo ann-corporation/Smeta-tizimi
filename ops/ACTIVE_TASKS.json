@@ -5067,6 +5067,25 @@
       ],
       "production_write_allowed": false,
       "note": "Faqat hujjat. Egasi 2026-12-05: imzo uchun pul olinmaydi, qilgan ishi uchun."
+    },
+    {
+      "id": "NAZORAT-TOMONI-HOLAT-20261205",
+      "title": "Nazorat tomoni (buyurtmachi, texnadzor, lab, davlat, Shaffof) joriy holat sahifasi",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/nazorat-tomoni-holat",
+      "base_sha": "67df6baed",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/architecture/EKOTIZIM_ARXITEKTURA_V3.md"
+      ],
+      "owns": [
+        "docs/tomonlar/NAZORAT_TOMONI.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Q4 nazorat tomoni sessiyasi, 1-faza 1-band: faqat dalil, yangi tadqiqot emas."
     }
   ]
 }
