@@ -2,8 +2,8 @@
 -- Reja: docs/architecture/BUXGALTERIYA_YOL_XARITASI.md (S11). Mavjud t2_bux_* daftarini KENGAYTIRADI (parallel daftar yo'q): provodka t2_bux_provodka ga
 -- manba_tur='ish_haqi_hujjat' bilan yoziladi; HR (t2_hr_oylik, t2_hr_sozlama) o'zgarmaydi. Prodga qo'llanmaydi (egasi qarori).
 -- Pul qoidalari: numeric(18,2); sof NULL (INPS/NDFL stavkasi kiritilmagan) bo'lsa to'lov/zachet/ushlanma RAD (NULL != 0); to'lov+zachet+ushlanma+bank <= sof (ortiqcha rad).
--- Hisob kodlari (T - bosh buxgalter tasdiqlasin): ish_haqi.avans 4310/5110 (rejadagi 4310 «yetkazuvchilarga berilgan avans»: xodim avansi uchun alohida hisobni qoida orqali almashtiring),
--- ish_haqi.zachet 6710/4310, ish_haqi.ushlanma 6710/NULL (Kt kiritilmaguncha o'chirilgan - taxminiy hisob yo'q).
+-- Hisob kodlari (T - bosh buxgalter tasdiqlasin): ish_haqi.avans 4220/5110 va ish_haqi.zachet 6710/4220 (BHMS 21: 4220 «Xodimlarga berilgan avanslar»; 4310 - yetkazuvchi avansi, ishlatilmaydi),
+-- ish_haqi.ushlanma 6710/NULL (Kt kiritilmaguncha o'chirilgan - taxminiy hisob yo'q). 4220 hisob rejasi seed'ida yo'q edi: qo'shiladi (T) va Balans A5 («berilgan avanslar») ga kiritiladi.
 begin;
 
 create table if not exists public.t2_bux_ish_haqi_hujjat (
@@ -36,11 +36,29 @@ insert into public.t2_bux_shablon(shablon, kalit, dt_kod, kt_kod, qiymat, izoh)
 select s.shablon, r.kalit, r.dt_kod, r.kt_kod, null, r.izoh
   from (select distinct shablon from public.t2_bux_shablon) s
   cross join (values
-    ('ish_haqi.avans', '4310', '5110', 'Xodimga avans berildi. T - 4310 rejada yetkazuvchi avansi; xodim avansi hisobini buxgalter almashtiradi'),
-    ('ish_haqi.zachet', '6710', '4310', 'Avansni oylikka zachet qilish. T - avans hisobi bilan bir xil bo''lsin'),
+    ('ish_haqi.avans', '4220', '5110', 'Xodimga avans berildi (4220 Xodimlarga berilgan avanslar). T - tekshirilsin'),
+    ('ish_haqi.zachet', '6710', '4220', 'Avansni oylikka zachet qilish. T - avans hisobi (4220) bilan bir xil bo''lsin'),
     ('ish_haqi.ushlanma', '6710', null, 'Ish haqidan ushlab qolish (garov va h.k.). Kt hisobi kiritilmaguncha o''chirilgan. T')
   ) as r(kalit, dt_kod, kt_kod, izoh)
 on conflict (shablon, kalit) do nothing;
+
+-- 4220 «Xodimlarga berilgan avanslar»: hisob rejasida yo'q edi. Hisob qo'shilgan kompaniyalarga (tekshirilsin=T), Balans A5 ga, va yangi kompaniyalar seed'iga.
+insert into public.t2_bux_hisob(kompaniya_id, kod, nom_uz, nom_ru, tur, kontragent_analitika, standart, tekshirilsin)
+select z.kompaniya_id, '4220', 'Xodimlarga berilgan avanslar', 'Авансы, выданные работникам', 'aktiv', false, true, true
+  from (select distinct kompaniya_id from public.t2_bux_hisob) z
+on conflict (kompaniya_id, kod) do nothing;
+update public.t2_bux_hisobot_qator set hisoblar = array_append(hisoblar, '4220')
+ where forma = 'balans' and kod = 'A5' and '4310' = any(hisoblar) and not ('4220' = any(hisoblar));
+do $seed$
+declare v_def text; v_old text := E'(''5010'', ''Kassa (so''''m)'','; v_new text;
+begin
+  v_def := pg_get_functiondef('public._t2_bux_hisob_seed(bigint)'::regprocedure);
+  if v_def like '%BUX_ISH_HAQI_4220_V1%' then return; end if;
+  if (length(v_def) - length(replace(v_def, v_old, ''))) <> length(v_old) then raise exception 'BUX_ISH_HAQI: _t2_bux_hisob_seed kutilgan moslik topilmadi'; end if;
+  v_new := replace(v_def, v_old, E'(''4220'', ''Xodimlarga berilgan avanslar'', ''Авансы, выданные работникам'', ''aktiv'', false), /* BUX_ISH_HAQI_4220_V1 */\n      ' || v_old);
+  execute v_new;
+end
+$seed$;
 
 -- ICHKI: oylik bo'yicha to'lanishi mumkin bo'lgan qoldiq (sof - bank - to'lov - zachet - ushlanma). sof NULL -> NULL (0 emas).
 create or replace function public._t2_bux_ish_haqi_qoldiq(p_kompaniya_id bigint, p_oylik_id bigint) returns numeric
@@ -202,6 +220,18 @@ begin
   execute v_new;
 end
 $mig$;
+
+-- Bank takliflari (t2_bux_bank_taklif_v1): hujjat orqali to'lov/zachet/ushlanma bor oylik nomzod sifatida taklif qilinmasin (qabul baribir rad etadi). Marker usuli; hujjat yo'q bo'lsa natija o'zgarmaydi.
+do $mig2$
+declare v_def text; v_old text := 'b2.oylik_id = y.id and b2.holat = ''qabul'');'; v_new text;
+begin
+  v_def := pg_get_functiondef('public.t2_bux_bank_taklif_v1(bigint, bigint, integer)'::regprocedure);
+  if v_def like '%BUX_ISH_HAQI_TAKLIF_V1%' then return; end if;
+  if (length(v_def) - length(replace(v_def, v_old, ''))) <> length(v_old) then raise exception 'BUX_ISH_HAQI: t2_bux_bank_taklif_v1 kutilgan moslik topilmadi'; end if;
+  v_new := replace(v_def, v_old, 'b2.oylik_id = y.id and b2.holat = ''qabul'')' || E'\n       and not exists (select 1 from public.t2_bux_ish_haqi_hujjat hh where hh.kompaniya_id = p_kompaniya_id and hh.oylik_id = y.id and hh.holat = ''faol'' and hh.tur in (''tolov'', ''zachet'', ''ushlanma'')); /* BUX_ISH_HAQI_TAKLIF_V1 */');
+  execute v_new;
+end
+$mig2$;
 
 revoke all on function public._t2_bux_ish_haqi_qoldiq(bigint, bigint), public._t2_bux_ish_haqi_avans_qoldiq(bigint, bigint) from public, anon, authenticated;
 revoke all on function public.t2_bux_ish_haqi_hujjat_yoz_v1(bigint, bigint, text, bigint, date, date, numeric, text, text, uuid),

@@ -39,6 +39,11 @@ begin
   r := public.t2_bux_ish_haqi_hujjat_yoz_v1(ua, ka, 'ushlanma', km, '2026-03-01', '2026-03-31', 10, null, null, gen_random_uuid());
   rep := rep || (case when r->>'code' = 'QOIDA_OCHIRILGAN' then 'OK   ushlanma Kt hisobi kiritilmaguncha o''chirilgan' else 'FAIL ushlanma: ' || r::text end);
 
+  select coalesce(sum(case when dt_kod = '4220' then summa when kt_kod = '4220' then -summa else 0 end), 0) into n
+    from public.t2_bux_provodka where kompaniya_id = ka and manba_tur = 'ish_haqi_hujjat';
+  rep := rep || (case when n = 0 then 'OK   4220 (xodim avansi): avans 100 - zachet 100 = 0' else 'FAIL 4220: ' || n end);
+  rep := rep || (case when exists (select 1 from public.t2_bux_hisob h where h.kompaniya_id = ka and h.kod = '4220' and h.tekshirilsin) then 'OK   4220 hisob rejada (T)' else 'FAIL 4220 hisob yo''q' end);
+
   select coalesce(sum(case when dt_kod = '6710' then summa when kt_kod = '6710' then -summa else 0 end), 0) into n
     from public.t2_bux_provodka where kompaniya_id = ka and manba_tur = 'ish_haqi_hujjat';
   rep := rep || (case when n = 300 then 'OK   hujjat provodkalari 6710 Dt = 200 + 100' else 'FAIL 6710 hujjat: ' || n end);

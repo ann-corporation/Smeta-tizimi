@@ -146,12 +146,23 @@ const idempotent = async (k, a, label) => {
 
 // ---------------------------------------------------------------- 3. S11 migratsiyasi
 const BEFORE_DEF = (await one(`select pg_get_functiondef('public.t2_bux_bank_qabul_v1(bigint,bigint,bigint,bigint,bigint,uuid)'::regprocedure) as d`)).d;
+const TAKLIF = 'public.t2_bux_bank_taklif_v1(bigint,bigint,integer)'; const SEED = 'public._t2_bux_hisob_seed(bigint)';
+const BEFORE_TAKLIF = (await one(`select pg_get_functiondef('${TAKLIF}'::regprocedure) as d`)).d;
+const BEFORE_SEED = (await one(`select pg_get_functiondef('${SEED}'::regprocedure) as d`)).d;
+// OLD nusxa (taqqoslash uchun): asl ta'rif boshqa nom bilan
+await db.exec(BEFORE_TAKLIF.replace('t2_bux_bank_taklif_v1', 't2_bux_bank_taklif_old'));
+const KSEED = await (async () => { await db.query("insert into public.t2_kompaniya(nom, kod) values ('S11PRE','S11PRE')"); const id = (await one("select id::int from public.t2_kompaniya where kod='S11PRE'")).id;
+  await db.query("insert into public.fx_azolik values ($1, 4999, 'bugalter')", [id]); await call('t2_bux_boshlash_v1', 4999, id, op()); return id; })();
+assert.equal((await one("select count(*)::int n from public.t2_bux_hisob where kompaniya_id=$1 and kod='4220'", [KSEED])).n, 0, '4220 seed da yo\'q edi');
 await db.exec(await sql(M + S11 + '.sql'));
 const BANK_DEF = `select pg_get_functiondef('public.t2_bux_bank_qabul_v1(bigint,bigint,bigint,bigint,bigint,uuid)'::regprocedure) as d`;
 assert.match((await one(BANK_DEF)).d, /BUX_ISH_HAQI_V1/);
 await db.exec(await sql(M + S11 + '.sql')); // takror qo'llash zararsiz (marker, on conflict)
 assert.equal(((await one(BANK_DEF)).d.match(/BUX_ISH_HAQI_V1/g) ?? []).length, 1);
 assert.equal((await one(`select count(*)::int n from public.t2_bux_shablon where kalit like 'ish_haqi.%' and kalit in ('ish_haqi.avans','ish_haqi.zachet','ish_haqi.ushlanma')`)).n, 6);
+assert.equal((await one("select count(*)::int n from public.t2_bux_hisob where kompaniya_id=$1 and kod='4220' and tekshirilsin", [KSEED])).n, 1, 'mavjud kompaniyaga 4220 (T) qo\'shildi');
+assert.match((await one(`select pg_get_functiondef('${TAKLIF}'::regprocedure) as d`)).d, /BUX_ISH_HAQI_TAKLIF_V1/);
+assert.ok((await one("select '4220' = any(hisoblar) as b from public.t2_bux_hisobot_qator where forma='balans' and kod='A5' and kompaniya_id is null")).b, 'Balans A5 da 4220');
 ok('S11 migratsiyasi yuklandi; takror qo\'llash zararsiz; qoidalar har ikki shablonga (avans/zachet/ushlanma)');
 
 const yoz = (a, k, tur, kadr, oy, sana, summa, hisob = null, izoh = null) => call('t2_bux_ish_haqi_hujjat_yoz_v1', a, k, tur, kadr, oy, sana, summa, hisob, izoh, op());
@@ -164,6 +175,7 @@ const n6710 = (k, where = '') => net(k, '6710', where);
 const mart = `and sana between '2026-03-01' and '2026-03-31'`;
 
 const S = await mkKompaniya('S11A'); const bug = await mkAktor(S, 'bugalter'); await boshlash(bug, S);
+assert.equal((await one("select count(*)::int n from public.t2_bux_hisob where kompaniya_id=$1 and kod='4220' and tekshirilsin and standart", [S])).n, 1, 'yangi kompaniya seed\'ida 4220 (T)');
 const T2 = await mkKompaniya('S11B'); const bugT = await mkAktor(T2, 'bugalter'); await boshlash(bugT, T2);
 const ptoS = await mkAktor(S, 'pto');
 const k1 = await mkKadr(S, 'Xodim Bir'), k2 = await mkKadr(S, 'Xodim Ikki'), k3 = await mkKadr(S, 'Xodim Uch'), kT = await mkKadr(T2, 'Begona');
@@ -208,13 +220,13 @@ ok('maydon/kadr/hisob/oylik holati tekshiruvlari');
 
 // 3.4 avans -> zachet
 const av = await yoz(bug, S, 'avans', k3, '2026-03-01', '2026-03-05', 100);
-assert.equal(av.ok, true); assert.equal(cents(av.avans_qoldiq), 10000); assert.equal(await net(S, '4310', `and manba_tur='ish_haqi_hujjat'`), 10000);
+assert.equal(av.ok, true); assert.equal(cents(av.avans_qoldiq), 10000); assert.equal(await net(S, '4220', `and manba_tur='ish_haqi_hujjat'`), 10000);
 assert.equal((await yoz(bug, S, 'zachet', k3, '2026-03-01', '2026-03-31', 100.01)).code, 'AVANS_YETMAYDI');
 const zc = await yoz(bug, S, 'zachet', k3, '2026-03-01', '2026-03-31', 60);
 assert.equal(zc.ok, true); assert.equal(cents(zc.avans_qoldiq), 4000); assert.equal(cents(zc.qoldiq), 450 * 100 - 5000 - 6000);
-assert.equal(await net(S, '4310', `and manba_tur='ish_haqi_hujjat'`), 4000, 'avans 100 - zachet 60 = 40 qolgan (4310)');
+assert.equal(await net(S, '4220', `and manba_tur='ish_haqi_hujjat'`), 4000, 'avans 100 - zachet 60 = 40 qolgan (4220)');
 assert.equal((await bekor(bug, S, av.id)).code, 'AVANS_ZACHETDA');
-await invariantlar(S, bug, 'avans'); ok('avans 100 -> zachet 60 (4310 qoldiq 40), avans yetmasa rad, zachetdagi avans bekor qilinmaydi');
+await invariantlar(S, bug, 'avans'); ok('avans 100 -> zachet 60 (4220 qoldiq 40), avans yetmasa rad, zachetdagi avans bekor qilinmaydi');
 // avans oylikdan oldin (oylik hali yo'q)
 const av2 = await yoz(bug, S, 'avans', k3, '2026-06-01', '2026-06-03', 10);
 assert.equal(av2.ok, true); assert.equal(av2.oylik_id, null);
@@ -250,6 +262,8 @@ ok('bekor = storno (jurnal o\'zgarmas), takror/yo\'q hujjat rad, qoldiq qaytadi'
 // 3.8 bank yo'li bilan ikki marta to'lanmaydi (P4 bank_qabul + marker)
 await call('t2_bux_bank_yuklash_v1', bug, S, [{ sana: '2026-03-31', summa: 450, yonalish: 'chiqim', kalit: 'B3' }, { sana: '2026-03-31', summa: 870.01, yonalish: 'chiqim', kalit: 'B1' }], op());
 const [bq1, bq3] = (await rows(`select id::int from public.t2_bux_bank_qator where kompaniya_id=$1 and kalit in ('B1','B3') order by kalit`, [S])).map(x => x.id);
+{ const T = await call('t2_bux_bank_taklif_v1', S, bug, 200); const tk = T.qatorlar.find(q => q.id === bq3);
+  assert.ok(tk && !tk.oylik.some(x => x.oylik_id === o3), 'hujjatli oylik (k3) nomzod emas'); assert.ok(!(T.qatorlar.find(q => q.id === bq1).oylik.some(x => x.oylik_id === o1)), 'k1 ham'); }
 assert.equal((await call('t2_bux_bank_qabul_v1', bug, S, bq3, null, o3, op())).code, 'OYLIK_HUJJATDA_TOLANGAN', 'k3 da hujjat bilan to\'lov bor');
 assert.equal((await call('t2_bux_bank_qabul_v1', bug, S, bq1, null, o1, op())).code, 'OYLIK_HUJJATDA_TOLANGAN', 'k1 da (bekor qilinmagan) 370.01 to\'lov bor');
 // hujjat yo'q oylik: eski xatti-harakat o'zgarmaydi (OLD-vs-NEW: bank yo'li to'liq summani bir marta yozadi)
@@ -259,6 +273,14 @@ const [bq4, bq4b] = (await rows(`select id::int from public.t2_bux_bank_qator wh
 assert.equal((await call('t2_bux_bank_qabul_v1', bug, S, bq4, null, o4, op())).ok, true);
 assert.equal((await call('t2_bux_bank_qabul_v1', bug, S, bq4b, null, o4, op())).code, 'OYLIK_TOLANGAN');
 assert.equal(await cnt(S, "and manba_tur='bank_ish_haqi'"), 1);
+{ // OLD-vs-NEW: hujjatsiz va bank to'lamagan oylik nomzod bo'lib qoladi
+  const k5 = await mkKadr(S, 'Xodim Besh'); const o5 = await mkOylik(S, k5, '2026-03-01', 330, 19, 0, 311);
+  await call('t2_bux_bank_yuklash_v1', bug, S, [{ sana: '2026-03-31', summa: 311, yonalish: 'chiqim', kalit: 'B5' }], op());
+  const N5 = await call('t2_bux_bank_taklif_v1', S, bug, 200); assert.ok(N5.qatorlar.some(q => q.oylik.some(x => x.oylik_id === o5)), 'hujjatsiz oylik hali nomzod'); }
+await call('t2_bux_bank_yuklash_v1', bugT, T2, [{ sana: '2026-03-31', summa: 123, yonalish: 'chiqim', kalit: 'Z1' }], op());
+await mkOylik(T2, kT, '2026-03-01', 150, 27, 0, 123);
+assert.deepEqual(await call('t2_bux_bank_taklif_v1', T2, bugT, 200), await call('t2_bux_bank_taklif_old', T2, bugT, 200), 'OLD = NEW (hujjat yo\'q)');
+assert.equal((await call('t2_bux_bank_taklif_v1', T2, bugT, 200)).qatorlar[0].oylik.length, 1);
 // teskari tomon: bank to'laganidan keyin hujjat orqali ortiqcha to'lov bo'lmaydi
 await sync(bug, S);
 assert.equal((await yoz(bug, S, 'tolov', k4, '2026-03-01', '2026-03-31', 0.01)).code, 'ORTIQCHA_SUMMA');
@@ -270,8 +292,8 @@ ok('bank + hujjat: hujjatli oylik bank yo\'li bilan qayta to\'lanmaydi; hujjatsi
 let hs = await holat(S, bug, '2026-03-01');
 assert.deepEqual(hs.sozlama.yetishmaydi, ['ndfl_foiz', 'inps_foiz', 'ish_beruvchi_foiz']); assert.equal(hs.sozlama.ndfl_foiz, null); assert.equal(hs.sozlama.belgi, 'T');
 assert.equal(hs.qoidalar['ish_haqi.tolash'], true); assert.equal(hs.qoidalar['ish_haqi.ushlanma'], true);
-assert.equal(hs.jami.sof_nomalum, 1, 'k2 sof noma\'lum'); assert.equal(hs.jami.xodim, 4);
-assert.equal(cents(hs.jami.sof), 87001 + 45000 + 27000, 'jami sof faqat ma\'lumlardan (k2 yig\'indiga 0 bo\'lib kirmaydi)');
+assert.equal(hs.jami.sof_nomalum, 1, 'k2 sof noma\'lum'); assert.equal(hs.jami.xodim, 5);
+assert.equal(cents(hs.jami.sof), 87001 + 45000 + 27000 + 31100, 'jami sof faqat ma\'lumlardan (k2 yig\'indiga 0 bo\'lib kirmaydi)');
 assert.equal(hs.xodimlar.find(x => x.kadr_id === k2).sof, null); assert.equal(hs.xodimlar.find(x => x.kadr_id === k2).qoldiq, null);
 await db.query("insert into public.t2_hr_sozlama(kompaniya_id, ndfl_foiz, inps_foiz) values ($1, 12, null)", [S]);
 await call('t2_bux_moslik_saqla_v1', bug, S, 'param.ish_beruvchi_foiz', null, null, 12, op());
@@ -298,9 +320,9 @@ await fails(yoz(bugT, S, 'avans', k1, '2026-03-01', '2026-03-05', 1), '42501', /
 await fails(yoz(ptoS, S, 'avans', k1, '2026-03-01', '2026-03-05', 1), '42501', /PERMISSION_DENIED/);
 await fails(holat(S, bugT, '2026-03-01'), '42501', /PERMISSION_DENIED/);
 assert.equal((await yoz(bugT, T2, 'tolov', k1, '2026-03-01', '2026-03-31', 1)).code, 'KADR_YOQ', 'begona kompaniya xodimi');
-assert.equal((await yoz(bugT, T2, 'tolov', kT, '2026-03-01', '2026-03-31', 1)).code, 'OYLIK_TASDIQLANMAGAN');
+assert.equal((await yoz(bugT, T2, 'tolov', kT, '2026-02-01', '2026-02-28', 1)).code, 'OYLIK_TASDIQLANMAGAN');
 assert.equal((await bekor(bugT, T2, h1)).code, 'HUJJAT_YOQ', 'begona hujjat bekor qilinmaydi');
-assert.equal((await holat(T2, bugT, '2026-03-01')).xodimlar.length, 0);
+assert.deepEqual((await holat(T2, bugT, '2026-03-01')).xodimlar.map(x => x.ism), ['Begona']);
 await invariantlar(T2, bugT, 'tenant');
 ok('ruxsat (pto yozolmaydi), tenant izolyatsiyasi (begona xodim/hujjat/holat)');
 
@@ -336,6 +358,10 @@ for (const t of ['zachet', 'ushlanma', 'tolov', 'avans']) {
 await db.exec(RB);
 assert.doesNotMatch((await one(BANK_DEF)).d, /BUX_ISH_HAQI_V1/);
 assert.equal((await one(BANK_DEF)).d, BEFORE_DEF, 'rollback: P4 bank_qabul ta\'rifi aynan tiklandi');
+assert.equal((await one(`select pg_get_functiondef('${TAKLIF}'::regprocedure) as d`)).d, BEFORE_TAKLIF, 'rollback: bank_taklif ta\'rifi aynan tiklandi');
+assert.equal((await one(`select pg_get_functiondef('${SEED}'::regprocedure) as d`)).d, BEFORE_SEED, 'rollback: hisob seed ta\'rifi aynan tiklandi');
+assert.equal((await one("select count(*)::int n from public.t2_bux_hisob where kod='4220' and kompaniya_id=$1", [KSEED])).n, 0, 'rollback: ishlatilmagan 4220 olib tashlandi');
+assert.equal((await one("select bool_or('4220' = any(hisoblar)) as b from public.t2_bux_hisobot_qator where forma='balans' and kod='A5'")).b, false);
 assert.equal((await one("select to_regclass('public.t2_bux_ish_haqi_hujjat') as t")).t, null);
 await db.exec(await sql(M + S11 + '.sql')); assert.match((await one(BANK_DEF)).d, /BUX_ISH_HAQI_V1/);
 ok('rollback: faol hujjat bo\'lsa rad; bekordan keyin jadval/funksiyalar ketadi, P4 ta\'rifi aynan tiklanadi, qayta qo\'llash ishlaydi');
