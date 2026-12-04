@@ -73,10 +73,34 @@ export function yozilganJadvallar(tana: string): string[] {
 }
 
 const PUL_SOZ = /summa|narx|jami|qqs|nds|ustama|price|amount|tolov|pul|total|nakrutka|koef|kf\b|prochie|itogo/;
+/** Cast nishoni uchun qo'shimcha pul so'zlari (ombor/OS: miqdor x narx, qiymat). */
+const PUL_SOZ_CAST = /qiymat|obyomi|hajm/;
+/** Buxgalteriya (moliya) funksiyalari: bu yerda HAR qanday so'mga yaxlitlangan ko'paytma/bo'linma - pul hisobi (nomidan qat'i nazar). */
+const BUX_FN = /^_?t2_bux_/;
 
-/** Pul/QQS hisobi nishonlari: "1.12", "* 0.12", "/ 112", round(<pul ifoda>, 2). Bo'sh massiv - toza. */
-export function pulHisobiNishonlari(tana: string): string[] {
+/** `(...)::numeric(p, 2)` - ko'paytma/bo'linmani so'mga yaxlitlash (round(...,2) ning cast shakli). Ichki ifodani qaytaradi. */
+function castIchkilari(tana: string): string[] {
   const out: string[] = [];
+  for (const m of tana.matchAll(/\)\s*::\s*numeric\s*\(\s*\d+\s*,\s*2\s*\)/g)) {
+    let d = 0;
+    let k = m.index;
+    for (; k >= 0; k--) {
+      if (tana[k] === ')') d++;
+      else if (tana[k] === '(') { d--; if (d === 0) break; }
+    }
+    if (k >= 0) out.push(tana.slice(k + 1, m.index));
+  }
+  return out;
+}
+
+/**
+ * Pul/QQS hisobi nishonlari: "1.12", "* 0.12", "/ 112", round(<pul ifoda>, 2), (<pul ifoda>)::numeric(p, 2).
+ * `nom` berilsa va u buxgalteriya funksiyasi (t2_bux_*) bo'lsa - so'mga yaxlitlangan HAR ko'paytma/bo'linma nishon
+ * (o'zgaruvchi nomini almashtirib chetlab o'tib bo'lmaydi). Bo'sh massiv - toza.
+ */
+export function pulHisobiNishonlari(tana: string, nom?: string): string[] {
+  const out: string[] = [];
+  const bux = nom != null && BUX_FN.test(nom);
   if (/(?<![\d.])1\.12(?![\d])/.test(tana)) out.push('1.12');
   if (/[*]\s*0?\.12(?![\d])/.test(tana)) out.push('*0.12');
   if (/[/*]\s*112(?![\d.])/.test(tana)) out.push('*|/112');
@@ -88,7 +112,10 @@ export function pulHisobiNishonlari(tana: string): string[] {
     const qo = qavsOxiri(tana, qb);
     if (qo < 0) continue;
     const ichki = tana.slice(qb + 1, qo);
-    if (/,\s*2\s*$/.test(ichki) && PUL_SOZ.test(ichki)) { out.push('round(pul,2)'); break; }
+    if (/,\s*2\s*$/.test(ichki) && (PUL_SOZ.test(ichki) || (bux && /[*/]/.test(ichki)))) { out.push('round(pul,2)'); break; }
+  }
+  for (const ichki of castIchkilari(tana)) {
+    if (/[*/]/.test(ichki) && (bux || PUL_SOZ.test(ichki) || PUL_SOZ_CAST.test(ichki))) { out.push('(pul)::numeric(p,2)'); break; }
   }
   return out;
 }
@@ -138,7 +165,7 @@ export function buzilishlarniTop(ildiz: string, deps: TahlilDeps, katalog: { jad
       const to = deps.egasi(t);
       if (to && to.domen !== fo.domen) yozish.add(f.nom + '>' + t);
     }
-    if (!deps.hisobYadro.includes(f.nom) && pulHisobiNishonlari(f.tana).length) pul.add(f.nom);
+    if (!deps.hisobYadro.includes(f.nom) && pulHisobiNishonlari(f.tana, f.nom).length) pul.add(f.nom);
     if (!deps.ruxsatManba.includes(f.nom) && rolRoyxatiNishonlari(f.tana).length) rol.add(f.nom);
   }
   const egasiz = new Set<string>();
