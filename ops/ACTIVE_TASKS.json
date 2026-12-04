@@ -5114,6 +5114,28 @@
       ],
       "production_write_allowed": false,
       "note": "Q4 nazorat tomoni sessiyasi, 1-faza 1-band: faqat dalil, yangi tadqiqot emas."
+    },
+    {
+      "id": "Q2-IJRO-PAKET-REESTR-20261205",
+      "title": "Q2-b: ijro paketi ZIP reyestrga (document_type=ijro_paket) - taqdim hujjat uchun",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/q2-ijro-paket-reestr",
+      "base_sha": "08bc9f774",
+      "status": "ready_for_review",
+      "owns": [
+        "frontend/functions/api/hujjat-paket.ts",
+        "frontend/functions/api/hujjat-paket-ijro.contract.test.ts",
+        "frontend/functions/_shared/disk-yoz.ts",
+        "frontend/functions/_shared/disk-yoz.test.ts",
+        "frontend/src/lib/disk-hujjat.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Migratsiya yoq. Yuborish tugmasi Quruvchi, inbox Nazorat."
     }
   ]
 }
