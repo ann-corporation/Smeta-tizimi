@@ -509,6 +509,14 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_bux_kassa_bekor_v1"
     },
     {
+      "amal": "bux_ish_haqi_hujjat_yoz_v1",
+      "rpc": "t2_bux_ish_haqi_hujjat_yoz_v1"
+    },
+    {
+      "amal": "bux_ish_haqi_hujjat_bekor_v1",
+      "rpc": "t2_bux_ish_haqi_hujjat_bekor_v1"
+    },
+    {
       "amal": "bux_taqsim_saqla_v1",
       "rpc": "t2_bux_taqsim_saqla_v1"
     },
