@@ -5007,6 +5007,30 @@
       ],
       "production_write_allowed": false,
       "note": "Docs-only audit: no code, no migrations, no prod queries."
+    },
+    {
+      "id": "M3-SOTUV-SAHIFALARI-20261205",
+      "title": "M3: ochiq sotuv sahifalari /ijro va /imzo (statik, flagsiz)",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/m3-sotuv-sahifalari",
+      "base_sha": "d1a3625a3",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "frontend/src/ochiq-sotuv",
+        "frontend/src/App.tsx",
+        "frontend/src/i18n/lugat/qism/sotuv-ochiq.json",
+        "frontend/src/lib/sayt-xaritasi/generated.ts",
+        "android-native/shared/src/main/resources/site-i18n/en.json",
+        "android-native/shared/src/main/resources/site-i18n/ru.json"
+      ],
+      "production_write_allowed": false,
+      "note": "Frontend only, no migration, no prod access. Yangi marshrut /ijro, /imzo; reestr/menyu (sahifa.ts, nav-guruhlar) tegilmagan."
     }
   ]
 }
