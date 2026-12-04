@@ -25,7 +25,7 @@ try {
     create table public.t2_ozgarish (id bigint generated always as identity primary key, vaqt timestamptz not null, qator_id bigint, jadval text not null, kim text, manba text);
     create table public.t2_qator_muhr (id bigint generated always as identity primary key, qator_id bigint not null, asos_vaqt timestamptz not null, yopildi timestamptz);
     create table public.t2_signal (id bigint generated always as identity primary key, state text not null, updated_at timestamptz not null, resolved_at timestamptz, title text);
-    create table public.t2_onboarding_command_log (operation_id uuid primary key, created_at timestamptz not null);
+    create table public.t2_onboarding_command_log (operation_id uuid primary key, created_at timestamptz not null, command text, natija jsonb);
     create table public.t2_addrepl_command (operation_id uuid primary key, created_at timestamptz not null);
     create table public.t2_audit_log (id bigint generated always as identity primary key, yaratilgan_vaqt timestamptz not null);
     create table public.t2_f2_import_draft_qator (id bigint generated always as identity primary key, yaratildi timestamptz not null, holat text);
@@ -54,6 +54,8 @@ try {
   await db.exec(await sql('../migrations/20261224300000_t2_arxiv_platforma_v1.sql'));
   await db.exec(await sql('../migrations/20270103000000_t2_arxiv_saqlash_7kun_v1.sql').then((s) => s.replace(/alter table snapshot\.bolak_mazmun set \([^;]*;/, '')));
   await db.exec(await sql('../migrations/20270202000500_r2_arxiv_v1.sql'));
+  // prod holati: #848 (20270204000400) ochir/shart tanalarini o'zgartirgan - B shu ustiga quriladi, rollback shu holatga qaytaradi.
+  await db.exec(await sql('../migrations/20270204000400_baza_tozalash_v1.sql'));
   const asl = {
     shart: await def('public._t2_arxiv_shart_v1(text)'),
     ochir: await def('public.t2_arxiv_ochir_v1(text,text,text[])'),
@@ -133,6 +135,11 @@ try {
   // ───────── boshqa jadvallar: aynan avvalgi xatti-harakat ─────────
   assert.equal(await fn('_t2_arxiv_shart_v1', 't2_audit_log'), '');
   assert.match(await fn('_t2_arxiv_shart_v1', 't2_signal'), /resolved/);
+
+  // ───────── #848 regressiyasi yo'q: onboarding xulosalash shoxi B dan keyin ham bor (prod 05.12 tekshiruvi) ─────────
+  assert.match((await one(`select public._t2_arxiv_shart_v1('t2_onboarding_command_log') as x`)).x, /arxivlangan_at is null/, 'onboarding sharti saqlangan');
+  assert.match(await def('public.t2_arxiv_ochir_v1(text,text,text[])'), /xulosalandi/, 'onboarding xulosalash saqlangan');
+  assert.match(await def('public.t2_arxiv_ochir_v1(text,text,text[])'), /disable trigger user/, 'akt_qator triggersiz ochirish');
 
   // ───────── ruxsatlar ─────────
   for (const f of ['public._t2_arxiv_shart_v1(text)', 'public.t2_arxiv_ochir_v1(text,text,text[])', 'public.t2_arxiv_tikla_v1(text,text,jsonb)']) {

@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/arxiv-sql.yml'
       - 'supabase/migrations/*arxiv*'
+      - 'supabase/migrations/20270204000400_baza_tozalash_v1.sql'
       - 'supabase/tests/r2-arxiv-pglite.mjs'
       - 'supabase/tests/akt-qator-bekor-arxiv-pglite.mjs'
       - 'frontend/functions/_shared/arxiv*.ts'

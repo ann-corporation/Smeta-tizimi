@@ -1,4 +1,5 @@
 -- 20270208000100 - Q1 S0: BEKOR qilingan F-2 akt qatorlari R2 sovuq arxiviga (t2_akt_qator). QO'LLANMAYDI (egasi tasdiqlaydi, tungi poezd).
+-- 05.12: funksiya tanalari 20270204000400 (#848, prod) ustiga qurilgan - onboarding xulosalash shoxi saqlanadi.
 -- Asos (prod o'lchovi 05.12, faqat o'qish): t2_akt_qator 75 MB (heap 58 + indeks 18), 77 078 qator. Shundan F-2 BEKOR aktlar (55 ta)
 -- 25 877 qator (33,6 %) - deyarli hammasida og'ir raw_snapshot (o'rtacha 557 B). Ular hech qaysi hisobga kirmaydi (bekor), faqat tarix.
 -- Yangi platforma EMAS: 20261224300000 + 20270202000500 (#821) qator-arxiv ramkasi (batch -> R2 -> qayta o'qish -> manifest -> o'chirish,
@@ -29,6 +30,7 @@ returns text language sql immutable set search_path to 'public', 'pg_temp' as $$
       || ' and q.vaqt < (select min(m2.asos_vaqt) from public.t2_qator_muhr m2 where m2.qator_id = q.qator_id and m2.yopildi is null)))'
     when 't2_signal' then
       ' and q.state in (''resolved'', ''dismissed'') and coalesce(q.resolved_at, q.updated_at) < now() - interval ''14 days'''
+    when 't2_onboarding_command_log' then ' and q.arxivlangan_at is null and public._t2_onboarding_xulosa_ruxsat_v1(q.command)'
     when 't2_akt_qator' then
       ' and exists (select 1 from public.t2_akt a where a.id = q.akt_id and a.tur = ''f2'' and a.holat = ''bekor'''
       || ' and coalesce(a.lifecycle_cancelled_at, a.yangilandi) < now() - interval ''21 days'')'
@@ -51,6 +53,19 @@ begin
   if not found then return jsonb_build_object('ok', false, 'code', 'MANIFEST_YOQ'); end if;
   if p_idlar is null or cardinality(p_idlar) = 0 or cardinality(p_idlar) > 2000 or cardinality(p_idlar) <> m.qator_soni then
     return jsonb_build_object('ok', false, 'code', 'SON_MOS_EMAS');
+  end if;
+  -- Onboarding jurnali: DELETE o'rniga xulosalash (20270204000400 dan aynan).
+  if s.jadval = 't2_onboarding_command_log' then
+    update public.t2_onboarding_command_log q
+       set xulosa = public._t2_onboarding_xulosa_v1(q.natija),
+           natija = public._t2_onboarding_xulosa_v1(q.natija) || jsonb_build_object('arxivlangan', true),
+           arxivlangan_at = now()
+     where q.operation_id = any (p_idlar::uuid[]) and q.arxivlangan_at is null
+       and public._t2_onboarding_xulosa_ruxsat_v1(q.command)
+       and q.created_at < now() - make_interval(days => s.saqlash_kun);
+    get diagnostics v_n = row_count;
+    update public.t2_arxiv_bolak set ochirildi = now() where id = m.id;
+    return jsonb_build_object('ok', true, 'ochirildi', 0, 'xulosalandi', v_n, 'rejim', 'xulosa');
   end if;
   -- Bekor F-2 qatorlari: hosila triggerlari (hujjat navbati, oylik to'plam, ko'zgu, kesh, qulf) shu tranzaksiyada ishlamaydi. FK qoladi.
   if s.jadval = 't2_akt_qator' then execute 'alter table public.t2_akt_qator disable trigger user'; end if;

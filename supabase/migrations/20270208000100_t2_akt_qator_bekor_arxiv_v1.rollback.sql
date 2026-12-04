@@ -1,7 +1,7 @@
 -- ROLLBACK 20270208000100_t2_akt_qator_bekor_arxiv_v1. OGOHLANTIRISH: bekor F-2 qatorlari allaqachon arxivlangan bo'lsa, AVVAL ularni tikla
 -- (POST /api/arxiv-tick {amal:'tikla', jadval:'t2_akt_qator', r2_key, sha256} yoki ops/scripts/r2-arxiv.mjs --tikla) - tiklash shu migratsiyadagi
 -- t2_arxiv_tikla_v1 bilan (hosila triggerlarsiz) bajarilishi kerak; keyin rollback. Manifest (t2_arxiv_bolak) o'chirilmaydi.
--- Funksiyalar asl matniga qaytadi: _t2_arxiv_shart_v1 va t2_arxiv_ochir_v1 - 20270202000500; t2_arxiv_tikla_v1 - 20261224300000.
+-- Funksiyalar asl matniga qaytadi: _t2_arxiv_shart_v1 va t2_arxiv_ochir_v1 - 20270204000400 (#848, prod); t2_arxiv_tikla_v1 - 20261224300000.
 begin;
 set local lock_timeout = '3s';
 
@@ -20,6 +20,7 @@ returns text language sql immutable set search_path to 'public', 'pg_temp' as $$
       || ' and q.vaqt < (select min(m2.asos_vaqt) from public.t2_qator_muhr m2 where m2.qator_id = q.qator_id and m2.yopildi is null)))'
     when 't2_signal' then
       ' and q.state in (''resolved'', ''dismissed'') and coalesce(q.resolved_at, q.updated_at) < now() - interval ''14 days'''
+    when 't2_onboarding_command_log' then ' and q.arxivlangan_at is null and public._t2_onboarding_xulosa_ruxsat_v1(q.command)'
     else ''
   end
 $$;
@@ -36,7 +37,18 @@ begin
   if p_idlar is null or cardinality(p_idlar) = 0 or cardinality(p_idlar) > 2000 or cardinality(p_idlar) <> m.qator_soni then
     return jsonb_build_object('ok', false, 'code', 'SON_MOS_EMAS');
   end if;
-  -- Muddat, siyosat sharti VA jadvalga xos shart QAYTA tekshiriladi: o'zgargan/yangilangan/jonli bo'lib qolgan qator o'chirilmaydi.
+  if s.jadval = 't2_onboarding_command_log' then
+    update public.t2_onboarding_command_log q
+       set xulosa = public._t2_onboarding_xulosa_v1(q.natija),
+           natija = public._t2_onboarding_xulosa_v1(q.natija) || jsonb_build_object('arxivlangan', true),
+           arxivlangan_at = now()
+     where q.operation_id = any (p_idlar::uuid[]) and q.arxivlangan_at is null
+       and public._t2_onboarding_xulosa_ruxsat_v1(q.command)
+       and q.created_at < now() - make_interval(days => s.saqlash_kun);
+    get diagnostics v_n = row_count;
+    update public.t2_arxiv_bolak set ochirildi = now() where id = m.id;
+    return jsonb_build_object('ok', true, 'ochirildi', 0, 'xulosalandi', v_n, 'rejim', 'xulosa');
+  end if;
   execute format('delete from public.%1$I q where q.%2$I = any($1::%3$s[]) and q.%4$I < now() - make_interval(days => %5$s)%6$s%7$s',
     s.jadval, s.kalit, s.kalit_tur, s.vaqt, s.saqlash_kun,
     case when s.shart_ustun is not null then format(' and q.%I is distinct from %L', s.shart_ustun, s.shart_emas) else '' end,
