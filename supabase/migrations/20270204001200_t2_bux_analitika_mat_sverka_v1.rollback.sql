@@ -8,6 +8,7 @@ drop function if exists public._t2_bux_mat_farq(numeric, numeric, integer, boole
 drop function if exists public._t2_bux_kerak_v3(bigint);
 alter function public._t2_bux_kerak_v3_s1asos(bigint) rename to _t2_bux_kerak_v3;
 drop function if exists public._t2_bux_mat_kalit(text);
+drop function if exists public._t2_sklad_summa_v1(numeric, numeric);
 
 create or replace function public._t2_bux_sync(p_kompaniya_id bigint, p_actor_id bigint, p_turlar text[], p_kerak jsonb, p_dry boolean)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
