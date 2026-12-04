@@ -5059,28 +5059,6 @@
       "note": "Faqat lock-conflict istisnosi (aniq 2 yo'l). Egasi tasdig'i: 'Ha, qil', 2026-12-04. site-i18n-sync testi o'zgarmagan."
     },
     {
-<<<<<<< HEAD
-      "id": "Q2-ZAKAZCHIK-BUGUN-NULL-20261205",
-      "title": "Q2: t2_zakazchik_bugun_v1 tolangan.summa NULL (0 emas) - NULL qoidasi",
-      "owner": "claude",
-      "machine": "anvar-laptop",
-      "branch": "claude/q2-zakazchik-bugun-null",
-      "base_sha": "67df6baed",
-      "status": "ready_for_review",
-      "owns": [
-        "supabase/migrations/20270208000200_t2_zakazchik_bugun_null_v1.sql",
-        "supabase/migrations/20270208000200_t2_zakazchik_bugun_null_v1.rollback.sql",
-        "supabase/migrations/20270208000200_t2_zakazchik_bugun_null_v1.acceptance.sql",
-        "frontend/src/admin/zakazchik/bugun-null.contract.test.ts",
-        "frontend/src/api/t2-tomon.ts"
-      ],
-      "depends_on": [],
-      "must_read": [
-        "AGENTS.md"
-      ],
-      "production_write_allowed": false,
-      "note": "Faqat funksiya. Qarz natijasi o'zgarmaydi. Qo'llash egasi ruxsati bilan."
-=======
       "id": "EGASI-QARORLARI-20261205",
       "title": "Q0: ekotizim egasi qarorlari — pul modeli v2, tomon/bolim, dublikat yoq, sessiyalar",
       "owner": "claude",
@@ -5136,7 +5114,28 @@
       ],
       "production_write_allowed": false,
       "note": "Q4 nazorat tomoni sessiyasi, 1-faza 1-band: faqat dalil, yangi tadqiqot emas."
->>>>>>> origin/main
+    },
+    {
+      "id": "Q2-ZAKAZCHIK-BUGUN-NULL-20261205",
+      "title": "Q2: t2_zakazchik_bugun_v1 tolangan.summa NULL (0 emas) - NULL qoidasi",
+      "owner": "claude",
+      "machine": "anvar-laptop",
+      "branch": "claude/q2-zakazchik-bugun-null",
+      "base_sha": "67df6baed",
+      "status": "ready_for_review",
+      "owns": [
+        "supabase/migrations/20270208000200_t2_zakazchik_bugun_null_v1.sql",
+        "supabase/migrations/20270208000200_t2_zakazchik_bugun_null_v1.rollback.sql",
+        "supabase/migrations/20270208000200_t2_zakazchik_bugun_null_v1.acceptance.sql",
+        "frontend/src/admin/zakazchik/bugun-null.contract.test.ts",
+        "frontend/src/api/t2-tomon.ts"
+      ],
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Faqat funksiya. Qarz natijasi o'zgarmaydi. Qo'llash egasi ruxsati bilan."
     }
   ]
 }
