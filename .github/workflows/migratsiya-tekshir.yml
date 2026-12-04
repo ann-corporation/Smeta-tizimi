@@ -1,0 +1,26 @@
+name: Migratsiya tekshiruvi
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'tools/ci/migratsiya-tekshir*.mjs'
+      - '.github/workflows/migratsiya-tekshir.yml'
+permissions:
+  contents: read
+jobs:
+  migratsiya-tekshir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Bazaga ulanmaydi: faqat fayl nomlari va git diff.
+      - name: Skript unit testi
+        run: node tools/ci/migratsiya-tekshir.test.mjs
+      - name: Yangi migratsiyalarda .rollback.sql va versiya yagonaligi
+        run: node tools/ci/migratsiya-tekshir.mjs --base "origin/${{ github.base_ref }}"
