@@ -5040,7 +5040,12 @@
         "frontend/src/lib/reestr/sahifa.ts",
         "frontend/src/lib/reestr/__fixtures__/nav-guruhlar.json",
         "frontend/src/lib/reestr/__snapshots__/reestr.ishJoylari.test.ts.snap",
-        "docs/ops/TELEGRAM_BOT_QAMROV.md"
+        "docs/ops/TELEGRAM_BOT_QAMROV.md",
+        "frontend/functions/_shared/katalog-nom.json",
+        "frontend/src/lib/nav/navFiltr.test.ts",
+        "frontend/src/lib/yordamchi/sinonim.ts",
+        "frontend/src/lib/yordamchi/vosita/qamrov.ts",
+        "frontend/src/umumiy/marshrutTekshir.ts"
       ],
       "depends_on": [],
       "must_read": [
