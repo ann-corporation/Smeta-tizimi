@@ -17,6 +17,7 @@ import { ASOS_TURLAR, qarzHisobla, qatorSumma, royxatJami, type AsosQator, type 
 import { parseVaraqlar, readWorkbookGrids, sonOl, type ImportNatija } from '../../lib/qarzdorlik/parse';
 import { qarzdorlikXlsxYarat } from '../../lib/qarzdorlik/eksport';
 import { DebitorPanel } from './DebitorPanel';
+import { TolovZanjirPaneli } from './TolovZanjirPaneli';
 import { ZanjirChizigi } from '../components/ZanjirChizigi';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 
@@ -340,6 +341,7 @@ export function Qarzdorlik() {
         <ZanjirChizigi joriy="tolov" />
         {xato && <p role="alert" className="text-[13px] text-danger">{xato}</p>}
         {kid != null && <DebitorPanel kid={kid} />}
+        {kid != null && <TolovZanjirPaneli kid={kid} shartnomalar={royxat?.shartnomalar ?? null} />}
         {import_ && kid && <ImportOyna kid={kid} obyektlar={royxat?.obyektlar ?? []} onYop={() => setImport(false)} onTayyor={() => { setImport(false); void yukla(); }} />}
 
         <div className="flex flex-wrap items-center gap-2">
