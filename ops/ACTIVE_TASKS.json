@@ -5029,6 +5029,25 @@
       ],
       "production_write_allowed": false,
       "note": "Faqat lock-conflict istisnosi (aniq 2 yo'l). Egasi tasdig'i: 'Ha, qil', 2026-12-04. site-i18n-sync testi o'zgarmagan."
+    },
+    {
+      "id": "QURUVCHI-TOMONI-DOC-20261205",
+      "title": "Q4 docs: Quruvchi tomoni — 11 bo'lim holati",
+      "owner": "claude",
+      "machine": "Anvar",
+      "branch": "claude/quruvchi-tomoni-doc",
+      "base_sha": "67df6baed",
+      "status": "ready_for_review",
+      "depends_on": [],
+      "must_read": [
+        "AGENTS.md",
+        "docs/governance/CONSTITUTION.md"
+      ],
+      "owns": [
+        "docs/tomonlar/QURUVCHI_TOMONI.md"
+      ],
+      "production_write_allowed": false,
+      "note": "Docs-only: kod, migratsiya va prod so'rovi yo'q."
     }
   ]
 }
