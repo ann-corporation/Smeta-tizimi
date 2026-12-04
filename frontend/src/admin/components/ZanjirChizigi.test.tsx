@@ -46,17 +46,19 @@ describe('ZanjirChizigi — rol va qo‘shimcha sonlar', () => {
 });
 
 describe('ZanjirChizigi — telefon lentasi va to‘liq matn', () => {
-  it('telefonda bitta qatorli yon-aylantiriladigan lenta (snap), desktopda o‘raladi; to‘liq matn aria-label da, izoh 2 qatorgacha', () => {
+  // Egasi 2026-12-03: zanjir barcha ekranlarda BITTA qator (o'ralmaydi), sig'masa yon-aylantiriladi; izoh 1 qator, to'liq matn aria-label/title da.
+  it('barcha ekranlarda bitta qatorli yon-aylantiriladigan lenta (snap); to‘liq matn aria-label da, izoh 1 qator', () => {
     m.akt.mockReturnValue(new Promise(() => undefined)); m.davom.mockReturnValue(new Promise(() => undefined));
     chiz({ qoshimcha: { slichitelniy: { farqli: 7, barglar: 20 } } });
     const ol = screen.getByTestId('zanjir-chizigi').querySelector('ol')!;
-    expect(ol.className).toMatch(/\bflex-wrap\b/);                // desktop: o'raladi
-    expect(ol.className).toMatch(/max-md:flex-nowrap/);
-    expect(ol.className).toMatch(/max-md:overflow-x-auto/);
-    expect(ol.className).toMatch(/max-md:snap-x/);
+    expect(ol.className).toMatch(/\bflex-nowrap\b/);
+    expect(ol.className).not.toMatch(/\bflex-wrap\b/);
+    expect(ol.className).toMatch(/\boverflow-x-auto\b/);
+    expect(ol.className).toMatch(/\bsnap-x\b/);
     const a = screen.getByTestId('zanjir-qadam-slichitelniy');
     expect(a.getAttribute('aria-label')).toMatch(/7 qatorda farq bor/);
-    expect(screen.getByTestId('zanjir-izoh-slichitelniy').className).toMatch(/line-clamp-2/);
+    expect(a.getAttribute('title')).toMatch(/7 qatorda farq bor/);
+    expect(screen.getByTestId('zanjir-izoh-slichitelniy').className).toMatch(/line-clamp-1/);
     expect(screen.getByTestId('zanjir-izoh-slichitelniy').className).not.toMatch(/\btruncate\b/);
   });
 });
@@ -152,11 +154,12 @@ describe('ZanjirChizigi', () => {
     expect(screen.getByTestId('zanjir-qadam-fakt').closest('li')?.getAttribute('data-holat')).not.toBe('current');
   });
 
-  it('mobil: qatorlar o‘raladi (flex-wrap), qat’iy min-width yo‘q', () => {
+  it('qatorlar o‘ralmaydi (flex-nowrap, yon-aylantirish), qat’iy min-width yo‘q', () => {
     m.akt.mockReturnValue(new Promise(() => undefined)); m.davom.mockReturnValue(new Promise(() => undefined));
     chiz();
     const ol = screen.getByTestId('zanjir-chizigi').querySelector('ol');
-    expect(ol?.className).toContain('flex-wrap');
+    expect(ol?.className).toContain('flex-nowrap');
+    expect(ol?.className).toContain('overflow-x-auto');
     expect(screen.getByTestId('zanjir-chizigi').innerHTML).not.toMatch(/min-w-\[\d/);
   });
 });
