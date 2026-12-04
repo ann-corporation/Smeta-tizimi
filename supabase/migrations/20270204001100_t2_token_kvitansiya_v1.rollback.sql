@@ -59,6 +59,20 @@ begin
   return jsonb_build_object('ok', true, 'sarflandi', v_narx, 'hisob', v_h, 'balans', v_balans - v_narx);
 end $$;
 
+drop trigger if exists t2_token_referal_xarid_qaytdi on public.t2_token_harakat;
+drop trigger if exists t2_token_referal_xarid on public.t2_token_harakat;
+drop function if exists public._t2_token_referal_xarid_qaytdi_trg();
+drop function if exists public._t2_token_referal_xarid_trg();
+drop function if exists public.t2_token_referal_holat_v1(bigint, bigint);
+drop function if exists public.t2_token_referal_bekor_v1(bigint, bigint, text, uuid);
+drop function if exists public._t2_token_referal_bekor_v1(bigint, text);
+drop function if exists public.t2_token_referal_bogla_v1(bigint, text, text, uuid);
+drop function if exists public.t2_token_referal_kod_ol_v1(bigint, uuid);
+drop function if exists public._t2_token_referal_toqnashuv_v1(bigint, bigint);
+drop table if exists public.t2_token_referal;
+drop table if exists public.t2_token_referal_kod;
+alter table public.t2_token_sozlama drop column if exists referal_yoqilgan, drop column if exists referal_foiz, drop column if exists referal_max_token,
+  drop column if exists referal_oy_limit, drop column if exists referal_kompaniya_yoqilgan;
 drop trigger if exists t2_sinov_bonus_bir_marta on public.t2_token_harakat;
 drop function if exists public._t2_token_sinov_bonus_bir_marta_trg();
 drop table if exists public.t2_token_sinov_bonus_hisob;

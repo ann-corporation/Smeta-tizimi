@@ -32,13 +32,16 @@ const saga = await sql(M + '20261106800000_t2_token_saga_v1.sql');
 const bosh = await sql(M + '20261105300000_t2_boshqaruv_panel_v1.sql');
 const sa = await sql(M + '20260914120000_t2_platforma_superadmin_context_v1.sql');
 const azo = await sql(M + '20260830052000_t2_company_storage_foundation_v1.sql');
+const tolov = await sql(M + '20261105310000_t2_token_narx_v2_tolov.sql');
 const yangi = await sql(M + NEW + '.sql');
 const acceptance = await sql(M + NEW + '.acceptance.sql');
 const rollback = await sql(M + NEW + '.rollback.sql');
 
 try {
   await db.exec(`create role anon; create role authenticated; create role service_role;
-    create table public.t2_kompaniya(id bigint primary key);
+    create table public.t2_kompaniya(id bigint primary key, inn text, telefon text);
+    create table public.t2_foydalanuvchi(id bigint primary key, login text, email text, telefon text, holat text default 'faol');
+    create table public.t2_token_paket(kod text primary key); insert into public.t2_token_paket values ('p1100');
     create table public.t2_azolik(id bigint generated always as identity primary key, kompaniya_id bigint, foydalanuvchi_id bigint, rol text, holat text);
     create table public.t2_audit_jurnal(amal text, tur text, obyekt bigint, izoh text, kim text);
     create function public.t2_audit_yoz(k bigint, amal text, tur text, o bigint, izoh text, kim text, ip text) returns void language sql as
@@ -48,6 +51,8 @@ try {
   await db.exec(extract(azo, 'create or replace function public.t2_actor_kompaniya_azo_tekshir', 'end $$;'));
   await db.exec(extract(sa, 'create or replace function public.t2_platforma_superadmin', '$$;'));
   await db.exec(extract(bosh, 'create or replace function public._t2_boshqaruv_tekshir', 'end $$;'));
+  // REAL to'lov so'rovi + tasdiqlash (referal triggeri shu yo'ldan ishga tushadi)
+  await db.exec(extract(tolov, 'create table if not exists public.t2_tolov_sorov (', 'revoke all on public.t2_tolov_sorov from anon, authenticated;'));
   // REAL daftar + balans + sozlama + saga
   await db.exec(extract(pto, 'create table if not exists public.t2_token_harakat (', 'for each row execute function public.t2_token_harakat_ozgarmas_trg();'));
   await db.exec(extract(pto, 'create or replace function public.t2_token_balans', 'where kompaniya_id = p_kompaniya_id $$;'));
@@ -59,6 +64,7 @@ try {
   await db.exec(extract(narx2, 'create or replace function public.t2_token_hisobla_v2', 'end $$;'));
   await db.exec(extract(paket, 'create or replace function public.t2_token_hisobla_paket_v1', 'end $$;'));
   await db.exec(extract(tez, 'create or replace function public.t2_token_yangi_xeshlar_v1', 'end $fn$;'));
+  await db.exec(extract(tolov, 'create or replace function public.t2_tolov_hal_qil_v1', 'end $$;'));
   await db.exec(extract(saga, 'create table if not exists public.t2_token_saga (', 'execute function public._t2_token_saga_trg();'));
   await db.exec(extract(saga, 'create or replace function public.t2_token_yakunla_v1', 'end $$;'));
   await db.exec(extract(saga, 'create or replace function public.t2_token_qaytar_v1', 'end $function$;'));
@@ -190,6 +196,106 @@ try {
   await bonus(3, 8, u(403)); await bonus(3, 8, u(404)); eq(await sanoq(8), 1, 'yangi hisob: aynan bir marta');
   await bonus(2, 7, u(405), 'Operator bonusi (qo\'lda)'); eq(await sanoq(7), 2, 'operator bonusi to\'silmaydi');
   await bonus(3, null, u(406)); await bonus(3, null, u(407)); eq((await q(`select count(*)::int c from public.t2_token_harakat where foydalanuvchi_id is null and tur = 'bonus'`))[0].c, 2, 'foydalanuvchisiz qator trigger tegmaydi');
+
+
+  // ═══ 4b. REFERAL (foydalanuvchi -> foydalanuvchi) ═══
+  await db.exec(`insert into public.t2_kompaniya(id, inn, telefon) values (11,'111111111',null),(12,'222222222',null),(13,'333333333',null),(14,'444444444',null),(15,'111111111',null),(17,'717171717',null),(18,'818181818',null),(19,'919191919',null),(20,'202020202',null),(21,'212121212',null);
+    insert into public.t2_foydalanuvchi(id, login, email, telefon) values (20,'a','a@x.uz','+998 90 111 22 33'),(21,'b','b@x.uz','998901234567'),(22,'c','c@x.uz','90-111-22-33'),(23,'d','A@X.UZ',null),
+      (24,'e','e@x.uz','998935550001'),(25,'f','f@x.uz','998935550002'),(27,'g','g@x.uz','998935550003'),(28,'h','h@x.uz','998935550004'),(29,'i','i@x.uz','998935550005'),(30,'j','j@x.uz','998935550006'),(31,'k','k@x.uz','998935550007'),(32,'l','l@x.uz',null);
+    insert into public.t2_azolik(kompaniya_id, foydalanuvchi_id, rol, holat) values (11,20,'boss','faol'),(12,21,'boss','faol'),(13,22,'boss','faol'),(14,23,'boss','faol'),(15,24,'boss','faol'),(11,25,'pto','faol'),
+      (17,27,'boss','faol'),(18,28,'boss','faol'),(19,29,'boss','faol'),(20,30,'boss','faol'),(21,31,'boss','faol'),(21,32,'boss','faol');`);
+  const RB = (a, kod, tur) => q('select public.t2_token_referal_bogla_v1($1::bigint,$2::text,$3::text) r', [a, kod, tur ?? 'foydalanuvchi']).then((r) => r[0].r);
+  const kodOl = async (a) => (await q('select public.t2_token_referal_kod_ol_v1($1::bigint) r', [a]))[0].r;
+  const holatQ = async (inv) => (await q('select * from public.t2_token_referal where taklif_qilingan_id = $1', [inv]))[0];
+  const bonusSoni = async (kid) => (await q(`select count(*)::int c from public.t2_token_harakat where kompaniya_id = $1 and tur = 'bonus' and amal = 'referal'`, [kid]))[0].c;
+  const bal = async (kid) => Number((await q('select public.t2_token_balans($1) b', [kid]))[0].b);
+  let sorovN = 0;
+  const xarid = async (kid, uid, token) => {
+    const [{ id }] = await q(`insert into public.t2_tolov_sorov(kompaniya_id, foydalanuvchi_id, paket_kod, token, summa_som, usul, operation_id) values ($1,$2,'p1100',$3::numeric,$3::numeric*100,'otkazma',$4::uuid) returning id`, [kid, uid, token, u(7000 + ++sorovN)]);
+    await q('select public.t2_tolov_hal_qil_v1(99, $1::bigint, $2::text, null::text) r', [id, 'tasdiqlandi']);
+    return { id, op: (await q(`select md5('t2_tolov_sorov:' || $1::text)::uuid::text o`, [id]))[0].o };
+  };
+  const kod20 = (await kodOl(20)).kod;
+  eq([kod20.length, (await kodOl(20)).kod], [8, kod20], 'taklif kodi barqaror');
+  eq((await RB(21, kod20)).code, 'REFERAL_OCHIQ_EMAS', 'standart: referal o\'chiq (egasi raqamlarni tasdiqlaguncha)');
+  await db.exec('update public.t2_token_sozlama set referal_yoqilgan = true');
+  // himoya holatlari (qator yaratilmaydi)
+  eq((await RB(20, kod20)).code, 'OZINI_TAKLIF', 'o\'zini taklif');
+  eq((await RB(25, kod20)).code, 'BIR_KOMPANIYA', 'bir kompaniya');
+  eq((await RB(24, kod20)).code, 'BIR_INN', 'bir INN');
+  eq((await RB(22, kod20)).code, 'BIR_TELEFON', 'bir telefon (format farqli)');
+  eq((await RB(23, kod20)).code, 'BIR_EMAIL', 'bir e-mail (registr farqli)');
+  eq((await RB(21, 'ZZZZZZZZ')).code, 'KOD_TOPILMADI', 'noma\'lum kod');
+  eq((await RB(21, kod20, 'kompaniya')).code, 'REFERAL_KOMPANIYA_OCHIQ_EMAS', 'kompaniya->kompaniya o\'chiq (flag)');
+  await db.exec('update public.t2_token_sozlama set referal_kompaniya_yoqilgan = true');
+  eq((await RB(21, kod20, 'kompaniya')).code, 'HALI_YOQ', 'flag yoqilsa ham mantiq yo\'q'); await db.exec('update public.t2_token_sozlama set referal_kompaniya_yoqilgan = false');
+  eq((await q('select count(*)::int c from public.t2_token_referal'))[0].c, 0, 'rad etilgan urinishlar qator qoldirmaydi');
+  // muvaffaqiyatli bog'lash, idempotent, hayotda bir marta
+  eq((await RB(21, kod20)).holat, 'kutilmoqda', 'bog\'landi');
+  eq((await RB(21, kod20)).takror, true, 'bog\'lash idempotent');
+  const kod27 = (await kodOl(27)).kod;
+  eq((await RB(21, kod27)).code, 'ALLAQACHON_TAKLIF_QILINGAN', 'har akkaunt hayotida bir marta taklif qilinadi');
+  eq(await bonusSoni(11), 0, 'ro\'yxatdan o\'tish uchun bonus yo\'q');
+  // birinchi pullik xarid -> bonus 10% (floor), taklif qiluvchiga; taklif qilinganga qo'shimcha yo'q
+  const b11 = await bal(11); const b12 = await bal(12);
+  const x1 = await xarid(12, 21, 1100);
+  const rf1 = await holatQ(21);
+  eq([rf1.holat, Number(rf1.bonus_token), rf1.xarid_operation_id], ['bonus_berilgan', 110, x1.op], 'bonus = 10% xarid');
+  eq([await bal(11), await bal(12), await bonusSoni(12)], [b11 + 110, b12 + 1100, 0], 'taklif qiluvchi +110; taklif qilingan faqat o\'z xaridi, bonus yo\'q');
+  const bk = (await q(`select * from public.t2_token_kvitansiya where operation_id = $1`, [rf1.bonus_operation_id]))[0];
+  eq([bk.tur, Number(bk.token), Number(bk.kompaniya_id), Number(bk.foydalanuvchi_id), bk.narx_som], ['referal_bonus', 110, 11, 20, null], 'bonusga kvitansiya');
+  eq((await q(`select tur, amal, foydalanuvchi_id::int u from public.t2_token_harakat where operation_id = $1`, [rf1.bonus_operation_id]))[0], { tur: 'bonus', amal: 'referal', u: 20 }, 'daftarda alohida bonus qatori');
+  // idempotentlik: tasdiqni qayta, ikkinchi xarid
+  await q('select public.t2_tolov_hal_qil_v1(99, $1::bigint, $2::text, null::text) r', [x1.id, 'tasdiqlandi']);
+  await xarid(12, 21, 1100);
+  eq(await bonusSoni(11), 1, 'faqat BIRINCHI xarid: qayta tasdiq va 2-xarid bonus bermaydi');
+  // 1 referal uchun cheklov (500) va oylik limit
+  await RB(27, kod20); const x27 = await xarid(17, 27, 12000);
+  eq(Number((await holatQ(27)).bonus_token), 500, '1 referal uchun <= 500 token');
+  await db.exec('update public.t2_token_sozlama set referal_oy_limit = 2');
+  await RB(28, kod20); await xarid(18, 28, 1100);
+  eq([(await holatQ(28)).holat, (await holatQ(28)).sabab], ['rad', 'OYLIK_LIMIT'], 'oylik limit');
+  eq(await bonusSoni(11), 2, 'limitdan keyin bonus yozilmadi');
+  await db.exec('update public.t2_token_sozlama set referal_oy_limit = 5');
+  // xarid paytida to'qnashuv paydo bo'ldi (bir kompaniyaga qo'shildi) -> bonus yo'q
+  await RB(29, kod20); await db.exec(`insert into public.t2_azolik(kompaniya_id, foydalanuvchi_id, rol, holat) values (11, 29, 'pto', 'faol')`);
+  await xarid(19, 29, 1100);
+  eq([(await holatQ(29)).holat, (await holatQ(29)).sabab], ['rad', 'BIR_KOMPANIYA'], 'xarid paytida qayta tekshiruv');
+  // xarid paytida referal o'chirilgan -> rad (keyingi xarid "birinchi" bo'lib qolmaydi)
+  await RB(30, kod20); await db.exec('update public.t2_token_sozlama set referal_yoqilgan = false');
+  await xarid(20, 30, 1100); await db.exec('update public.t2_token_sozlama set referal_yoqilgan = true');
+  eq([(await holatQ(30)).holat, (await holatQ(30)).sabab], ['rad', 'REFERAL_OCHIQ_EMAS'], 'o\'chiq paytdagi xarid');
+  await xarid(20, 30, 1100); eq(await bonusSoni(11), 2, 'keyingi xarid bonus bermaydi');
+  // oldin xarid qilgan akkaunt keyin bog'lana olmaydi
+  await xarid(21, 31, 1100); eq((await RB(31, kod20)).code, 'XARID_BOR', 'avval xarid qilgan taklif qilinishi mumkin emas');
+  // to'lov HECH QACHON to'smaydi: referal xatosi — ogohlantirish
+  await db.exec('alter table public.t2_token_referal rename to t2_token_referal_x');
+  await RB(32, kod20).catch(() => null);
+  await db.exec('alter table public.t2_token_referal_x rename to t2_token_referal');
+  // birinchi xarid qaytarildi (bog'langan manfiy tuzatish) -> bonus bekor
+  const c11 = await bal(11);
+  await q(`insert into public.t2_token_harakat(kompaniya_id, miqdor, tur, izoh, operation_id, bogliq_operation_id) values (12, -1100, 'tuzatish', 'xarid qaytarildi', $1, $2)`, [u(7100), x1.op]);
+  const r1b = await holatQ(21);
+  eq([r1b.holat, Number(r1b.bekor_token), Number(r1b.bekor_qoldiq), await bal(11)], ['bekor', 110, 0, c11 - 110], 'xarid qaytarilsa bonus bekor');
+  eq((await q('select k.v->>\'holat\' as holat from (select public.t2_token_kvitansiya_royxat_v1(11, 20, 200, null) r) z, jsonb_array_elements(z.r->\'kvitansiyalar\') k(v) where (k.v->>\'id\')::bigint = $1', [bk.id]))[0].holat, 'bekor', 'kvitansiya holati: bekor');
+  await q('select public._t2_token_referal_bekor_v1($1::bigint, $2::text)', [r1b.id, 'takror']);
+  eq(await bal(11), c11 - 110, 'bekor idempotent');
+  // admin qo'lda bekor: balans minusga tushmaydi, yechilmagani qoldiq
+  const left = await bal(11); await q(`insert into public.t2_token_harakat(kompaniya_id, miqdor, tur, amal, operation_id) values (11, $1, 'sarf', 'ai_sarf', $2)`, [-(left - 100), u(7200)]);
+  const ra = (a, id, sabab) => q('select public.t2_token_referal_bekor_v1($1::bigint,$2::bigint,$3::text) r', [a, id, sabab]).then((r) => r[0].r);
+  ok(/SUPERADMIN_KERAK/.test(await xato(() => ra(7, (x27.id, (0)), 'sabab yetarli uzun'))), 'oddiy foydalanuvchi referalni bekor qila olmaydi');
+  const r27 = await holatQ(27);
+  eq((await ra(99, r27.id, 'qisqa')).code, 'SABAB_KERAK', 'sabab majburiy');
+  const ab = await ra(99, r27.id, 'xarid qaytarildi (qo\'lda)');
+  eq([ab.ok, ab.bekor_token, ab.qoldiq, await bal(11)], [true, 100, 400, 0], 'qisman bekor: balans minusga tushmaydi, qoldiq ko\'rinadi');
+  eq((await ra(99, r27.id, 'xarid qaytarildi (qo\'lda)')).takror, true, 'admin bekor idempotent');
+  eq((await q(`select count(*)::int c from public.t2_audit_jurnal where amal = 'token_referal_bekor'`))[0].c, 1, 'audit');
+  // referal bonus kvitansiyasi tizim-xatosi RPC bilan qaytarilmaydi
+  eq((await R({ kv: bk.id, op: u(7300) })).code, 'TUR_NOTOGRI', 'bonus kvitansiyasi sarf-qaytarish yo\'li bilan bekor qilinmaydi');
+  // o'z holati
+  const h20 = (await q('select public.t2_token_referal_holat_v1(11, 20) r'))[0].r;
+  eq([h20.yoqilgan, h20.kod, h20.bonus_soni, Number(h20.max_token), h20.oy_limit], [true, kod20, 0, 500, 5], 'holat RPC (bekor qilinganlar hisobga olinmaydi)');
+  ok(/42501|a'zosi emas/.test(await xato(() => q('select public.t2_token_referal_holat_v1(11, 21)'))), 'begona kompaniya holatini ko\'rmaydi');
 
   // ═══ 5. Acceptance (REAL fayl) ═══
   await db.exec(acceptance);

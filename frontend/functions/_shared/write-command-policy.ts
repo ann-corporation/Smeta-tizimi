@@ -87,6 +87,9 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   token_sarfla_v1: 'company.read',
   token_qaytar_v1: 'company.read',
   token_yakunla_v1: 'company.read',
+  token_referal_kod_ol_v1: 'company.read', // 20270204001100: o'z kodi (RPC a'zolikni tekshiradi)
+  token_referal_bogla_v1: 'company.read',
+  token_referal_bekor_v1: 'control.global.write', // faqat superadmin; RPC ham tekshiradi
   token_kvitansiya_qaytar_v1: 'control.global.write', // 20270204001100: faqat superadmin; RPC ham tekshiradi
   tolov_sorov_yarat_v1: 'financial.write',
   token_toldir_v1: 'control.global.write',

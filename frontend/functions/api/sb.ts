@@ -330,6 +330,8 @@ export const onRequestPost: PagesFunction<{
         token_holat_v1: 'kompaniya_actor',
         /* Egasi 04.12 (token qoidalari C): kompaniya kvitansiyalari (hash + narx + QQS; payload yo'q). `stable`; a'zolik RPC ichida. */
         token_kvitansiya_royxat_v1: 'kompaniya_actor',
+        /* Egasi 04.12 (C9): o'z taklif kodi + referal holati; a'zolik RPC ichida. */
+        token_referal_holat_v1: 'kompaniya_actor',
         /* Egasi 2026-10-21 («Telegram modeli»): kompaniyada qaysi modullar yoqilgan — menyu shundan (a'zolik ichida). */
         modul_holat_v1: 'kompaniya_actor',
         /* Egasi 2026-10-02: fayl menejeri — kompaniya fayllari loyiha/obyekt/tur bo'yicha (a'zolik ichida). */

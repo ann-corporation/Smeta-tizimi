@@ -18,8 +18,15 @@
 --     trigger (faqat sinov bonusi qatorlari); eski berilganlar shu jadvalga ko'chiriladi (qayta berilmaydi).
 --  6. QQS: t2_token_sozlama.qqs_foiz — yagona manba (barcha tomonlar uchun bir xil, rolga qarab istisno YO'Q). Narxlar QQS siz saqlanadi
 --     (yakuniy_som), UI «QQS bilan» ko'rsatadi. Qiymat 12 — egasi tasdig'ini kutadi (PR savollari).
---  7. REFERAL (foydalanuvchi -> foydalanuvchi kredit): mexanizm repoda YO'Q — pul mantig'i o'ylab topilmadi. Kelajak: alohida
---     'bonus' daftar yozuvi (meta.sabab='taklif'), shu jadvaldagi bir-hisob-bir-marta qoidasi bilan (TOKEN_EKOTIZIM_HARAKATLAR_V1 §3.3).
+--  7. REFERAL (foydalanuvchi -> foydalanuvchi; egasi javobi C9): konservativ, suiiste'molga chidamli, HAMMA raqamlar t2_token_sozlama da
+--     (referal_yoqilgan DEFAULT false — raqamlarni egasi tasdiqlaguncha o'chiq). Bonus FAQAT taklif qilinganning BIRINCHI PULLIK xaridi
+--     (t2_tolov_hal_qil_v1 'toldirish') tasdiqlangach: taklif qiluvchiga xarid tokenining referal_foiz% i (butun token, pastga), 1 referal uchun
+--     <= referal_max_token, oyiga <= referal_oy_limit. Faqat ro'yxatdan o'tish uchun bonus yo'q; taklif qilinganga sinov tokenidan boshqa bonus yo'q.
+--     Bonus yo'q: o'zini taklif, bir kompaniya/INN, bir telefon/e-mail; har akkaunt hayotida bir marta taklif qilinadi (taklif_qilingan_id UNIQUE).
+--     Bonus daftarda alohida 'bonus' qatori (amal='referal') + kvitansiya (tur='referal_bonus'). Birinchi xarid qaytarilsa (bogliq_operation_id bilan
+--     manfiy tuzatish/qaytarish yoki superadmin RPC) bonus bekor: daftarga manfiy 'tuzatish' (balans minusga tushmaydi; yechilmagan qismi bekor_qoldiq da).
+--     Kompaniya->kompaniya referal: referal_kompaniya_yoqilgan=false (o'chirilgan; RPC REFERAL_KOMPANIYA_OCHIQ_EMAS qaytaradi).
+--     Referal triggeri to'lovni HECH QACHON to'smaydi (xato — ogohlantirish, referal 'kutilmoqda' qoladi).
 -- Qaytarish: .rollback.sql (kvitansiya ma'lumoti o'chadi; daftar va narxlar tegilmaydi).
 
 -- ═══ 1. QQS sozlamasi ═══
@@ -31,7 +38,8 @@ create table if not exists public.t2_token_kvitansiya (
   id bigint generated always as identity primary key,
   kompaniya_id bigint not null references public.t2_kompaniya(id) on delete cascade,
   foydalanuvchi_id bigint,
-  operation_id uuid not null unique,                  -- yechilgan 'sarf' daftar yozuvi
+  tur text not null default 'sarf' check (tur in ('sarf', 'referal_bonus')),
+  operation_id uuid not null unique,                  -- yechilgan 'sarf' (yoki referal bonus) daftar yozuvi
   amal text not null,                                 -- token amali (f2_hujjat / hujjat / smeta_import ...)
   hujjat_turi text,                                   -- meta.hujjat (F-2, AOSR, ...) — nom, payload emas
   mazmun_xesh text,                                   -- NULL = xesh noma'lum (0 emas)
@@ -56,6 +64,11 @@ create or replace function public._t2_token_kvitansiya_trg() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_xesh text; v_som numeric; v_qqs numeric;
 begin
+  if new.tur = 'bonus' then
+    insert into public.t2_token_kvitansiya(kompaniya_id, foydalanuvchi_id, tur, operation_id, amal, hujjat_turi, token, yaratildi)
+    values (new.kompaniya_id, new.foydalanuvchi_id, 'referal_bonus', new.operation_id, new.amal, 'referal', new.miqdor, new.yaratildi) on conflict (operation_id) do nothing;
+    return new;
+  end if;
   if new.amal in ('ai_kirish', 'ai_chiqish', 'ai_sarf', 'disk_reja', 'hujjat_xotira', 'hujjat_trafik') then return new; end if;
   v_xesh := nullif(new.meta->>'xesh', '');
   if v_xesh is null and jsonb_typeof(new.meta->'fayl_xeshlar_yangi') = 'array' and jsonb_array_length(new.meta->'fayl_xeshlar_yangi') > 0 then
@@ -74,7 +87,7 @@ end $$;
 revoke all on function public._t2_token_kvitansiya_trg() from public, anon, authenticated;
 drop trigger if exists t2_token_kvitansiya_trg on public.t2_token_harakat;
 create trigger t2_token_kvitansiya_trg after insert on public.t2_token_harakat
-  for each row when (new.tur = 'sarf' and new.miqdor < 0 and new.operation_id is not null) execute function public._t2_token_kvitansiya_trg();
+  for each row when (new.operation_id is not null and ((new.tur = 'sarf' and new.miqdor < 0) or (new.tur = 'bonus' and new.amal = 'referal' and new.miqdor > 0))) execute function public._t2_token_kvitansiya_trg();
 
 -- Mavjud (qaytarilmagan) kvitansiya: shu kompaniya + amal + xesh. Topilmasa NULL (kvitansiyagacha to'langan eski sarf).
 create or replace function public._t2_token_kvitansiya_mavjud_v1(p_kompaniya_id bigint, p_amal text, p_xesh text) returns bigint
@@ -192,6 +205,7 @@ begin
   if exists (select 1 from public.t2_token_harakat where operation_id = p_operation_id) then return jsonb_build_object('ok', true, 'takror', true); end if;
   select * into v_k from public.t2_token_kvitansiya where id = p_kvitansiya_id;
   if not found then return jsonb_build_object('ok', false, 'code', 'KVITANSIYA_TOPILMADI'); end if;
+  if v_k.tur <> 'sarf' then return jsonb_build_object('ok', false, 'code', 'TUR_NOTOGRI', 'xato', 'Referal bonusi alohida bekor qilinadi.'); end if;
   perform pg_advisory_xact_lock(hashtextextended('t2_token:' || v_k.kompaniya_id, 0));
   if exists (select 1 from public.t2_token_harakat where tur = 'qaytarish' and bogliq_operation_id = v_k.operation_id) then
     return jsonb_build_object('ok', true, 'takror', true, 'code', 'ALLAQACHON_QAYTARILGAN', 'balans', public.t2_token_balans(v_k.kompaniya_id));
@@ -217,11 +231,238 @@ begin
     'kvitansiyalar', (select coalesce(jsonb_agg(x order by (x->>'id')::bigint desc), '[]'::jsonb) from (
       select jsonb_build_object('id', k.id, 'amal', k.amal, 'hujjat', k.hujjat_turi, 'xesh', k.mazmun_xesh, 'token', k.token, 'narx_som', k.narx_som,
                'qqs_foiz', k.qqs_foiz, 'vaqt', k.yaratildi, 'mening', k.foydalanuvchi_id = p_actor_id,
-               'holat', case when q.id is null then 'tolangan' else 'qaytarilgan' end, 'qaytarildi', q.yaratildi) x
+               'tur', k.tur, 'holat', case when q.id is null then (case when k.tur = 'sarf' then 'tolangan' else 'berilgan' end) else (case when k.tur = 'sarf' then 'qaytarilgan' else 'bekor' end) end, 'qaytarildi', q.yaratildi) x
         from public.t2_token_kvitansiya k
-        left join public.t2_token_harakat q on q.tur = 'qaytarish' and q.bogliq_operation_id = k.operation_id
+        left join public.t2_token_harakat q on q.bogliq_operation_id = k.operation_id and ((k.tur = 'sarf' and q.tur = 'qaytarish') or (k.tur = 'referal_bonus' and q.tur = 'tuzatish'))
        where k.kompaniya_id = p_kompaniya_id and (p_oldin is null or k.id < p_oldin)
        order by k.id desc limit v_lim) z));
 end $$;
 revoke all on function public.t2_token_kvitansiya_royxat_v1(bigint, bigint, integer, bigint) from public, anon, authenticated;
 grant execute on function public.t2_token_kvitansiya_royxat_v1(bigint, bigint, integer, bigint) to service_role;
+
+-- ═══ 7. REFERAL (foydalanuvchi -> foydalanuvchi). Raqamlar sozlamada; standart: o'chiq ═══
+alter table public.t2_token_sozlama add column if not exists referal_yoqilgan boolean not null default false;
+alter table public.t2_token_sozlama add column if not exists referal_foiz numeric(5,2) not null default 10 check (referal_foiz >= 0 and referal_foiz <= 100);
+alter table public.t2_token_sozlama add column if not exists referal_max_token numeric(12,2) not null default 500 check (referal_max_token >= 0);
+alter table public.t2_token_sozlama add column if not exists referal_oy_limit integer not null default 5 check (referal_oy_limit >= 0);
+alter table public.t2_token_sozlama add column if not exists referal_kompaniya_yoqilgan boolean not null default false;
+
+create table if not exists public.t2_token_referal_kod (
+  foydalanuvchi_id bigint primary key, kod text not null unique, yaratildi timestamptz not null default now());
+alter table public.t2_token_referal_kod enable row level security;
+revoke all on public.t2_token_referal_kod from anon, authenticated;
+
+create table if not exists public.t2_token_referal (
+  id bigint generated always as identity primary key,
+  taklif_qiluvchi_id bigint not null,
+  taklif_qilingan_id bigint not null unique,           -- har akkaunt hayotida faqat bir marta taklif qilinadi
+  kod text not null,
+  holat text not null default 'kutilmoqda' check (holat in ('kutilmoqda', 'bonus_berilgan', 'rad', 'bekor')),
+  sabab text,
+  xarid_operation_id uuid,                             -- birinchi pullik xarid (daftar 'toldirish')
+  xarid_token numeric(14,2),
+  bonus_token numeric(14,2),
+  bonus_operation_id uuid unique,
+  bekor_token numeric(14,2),                           -- bekor qilishda haqiqatda yechilgan
+  bekor_qoldiq numeric(14,2),                          -- yechib bo'lmagan qism (taklif qiluvchi sarflab bo'lgan) — operator ko'radi
+  yaratildi timestamptz not null default now(),
+  hal_qilindi timestamptz,
+  check (taklif_qiluvchi_id <> taklif_qilingan_id));
+create index if not exists t2_token_referal_oy_idx on public.t2_token_referal(taklif_qiluvchi_id, hal_qilindi) where holat = 'bonus_berilgan';
+create index if not exists t2_token_referal_xarid_idx on public.t2_token_referal(xarid_operation_id) where xarid_operation_id is not null;
+alter table public.t2_token_referal enable row level security;
+revoke all on public.t2_token_referal from anon, authenticated;
+comment on table public.t2_token_referal is 'Referal (foydalanuvchi->foydalanuvchi): bonus faqat taklif qilinganning birinchi pullik xaridi tasdiqlangach. Raqamlar t2_token_sozlama.referal_*; standart OCHIQ EMAS.';
+
+-- To'qnashuv: o'zini taklif, bir kompaniya, bir INN, bir telefon (oxirgi 9 raqam), bir e-mail. NULL/bo'sh = noma'lum: moslik hisoblanmaydi.
+create or replace function public._t2_token_referal_toqnashuv_v1(p_a bigint, p_b bigint) returns text
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v_ta text; v_tb text; v_ea text; v_eb text;
+begin
+  if p_a is null or p_b is null then return 'NOMALUM'; end if;
+  if p_a = p_b then return 'OZINI_TAKLIF'; end if;
+  if exists (select 1 from public.t2_azolik x join public.t2_azolik y on y.kompaniya_id = x.kompaniya_id
+              where x.foydalanuvchi_id = p_a and y.foydalanuvchi_id = p_b and x.holat = 'faol' and y.holat = 'faol') then return 'BIR_KOMPANIYA'; end if;
+  if exists (select 1 from public.t2_azolik x join public.t2_kompaniya kx on kx.id = x.kompaniya_id and nullif(btrim(kx.inn), '') is not null
+              join public.t2_azolik y on y.foydalanuvchi_id = p_b and y.holat = 'faol'
+              join public.t2_kompaniya ky on ky.id = y.kompaniya_id and btrim(ky.inn) = btrim(kx.inn)
+              where x.foydalanuvchi_id = p_a and x.holat = 'faol') then return 'BIR_INN'; end if;
+  select nullif(right(regexp_replace(coalesce(telefon, ''), '\D', '', 'g'), 9), ''), nullif(lower(btrim(coalesce(email, ''))), '') into v_ta, v_ea from public.t2_foydalanuvchi where id = p_a;
+  select nullif(right(regexp_replace(coalesce(telefon, ''), '\D', '', 'g'), 9), ''), nullif(lower(btrim(coalesce(email, ''))), '') into v_tb, v_eb from public.t2_foydalanuvchi where id = p_b;
+  if v_ta is not null and length(v_ta) >= 7 and v_ta = v_tb then return 'BIR_TELEFON'; end if;
+  if v_ea is not null and v_ea = v_eb then return 'BIR_EMAIL'; end if;
+  return null;
+end $$;
+revoke all on function public._t2_token_referal_toqnashuv_v1(bigint, bigint) from public, anon, authenticated;
+
+-- Taklif kodi (bir foydalanuvchi — bitta barqaror kod; takror chaqiruv bir xil kodni qaytaradi)
+create or replace function public.t2_token_referal_kod_ol_v1(p_actor_id bigint, p_operation_id uuid default null) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_kod text; v_i int := 0;
+begin
+  if p_actor_id is null or p_actor_id <= 0 or not exists (select 1 from public.t2_foydalanuvchi where id = p_actor_id and holat = 'faol') then
+    return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
+  perform pg_advisory_xact_lock(hashtextextended('t2_referal_kod:' || p_actor_id, 0));
+  select kod into v_kod from public.t2_token_referal_kod where foydalanuvchi_id = p_actor_id;
+  if found then return jsonb_build_object('ok', true, 'kod', v_kod); end if;
+  loop
+    v_kod := upper(substr(encode(sha256(convert_to('referal:' || p_actor_id || ':' || clock_timestamp()::text || ':' || random()::text || ':' || v_i, 'UTF8')), 'hex'), 1, 8));
+    begin
+      insert into public.t2_token_referal_kod(foydalanuvchi_id, kod) values (p_actor_id, v_kod);
+      exit;
+    exception when unique_violation then v_i := v_i + 1; if v_i > 5 then raise; end if;
+    end;
+  end loop;
+  return jsonb_build_object('ok', true, 'kod', v_kod);
+end $$;
+revoke all on function public.t2_token_referal_kod_ol_v1(bigint, uuid) from public, anon, authenticated;
+grant execute on function public.t2_token_referal_kod_ol_v1(bigint, uuid) to service_role;
+
+-- Kodni bog'lash (taklif qilingan foydalanuvchi o'zi; faqat BIRINCHI pullik xariddan OLDIN; bir marta)
+create or replace function public.t2_token_referal_bogla_v1(p_actor_id bigint, p_kod text, p_tur text default 'foydalanuvchi', p_operation_id uuid default null) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare s public.t2_token_sozlama%rowtype; v_inv bigint; v_r public.t2_token_referal%rowtype; v_t text; v_kod text := upper(btrim(coalesce(p_kod, '')));
+begin
+  if p_actor_id is null or p_actor_id <= 0 or not exists (select 1 from public.t2_foydalanuvchi where id = p_actor_id and holat = 'faol') then
+    return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
+  select * into s from public.t2_token_sozlama where id = 1;
+  if coalesce(p_tur, 'foydalanuvchi') = 'kompaniya' then
+    return jsonb_build_object('ok', false, 'code', case when coalesce(s.referal_kompaniya_yoqilgan, false) then 'HALI_YOQ' else 'REFERAL_KOMPANIYA_OCHIQ_EMAS' end);
+  end if;
+  if not coalesce(s.referal_yoqilgan, false) then return jsonb_build_object('ok', false, 'code', 'REFERAL_OCHIQ_EMAS'); end if;
+  perform pg_advisory_xact_lock(hashtextextended('t2_referal_bogla:' || p_actor_id, 0));
+  select k.foydalanuvchi_id into v_inv from public.t2_token_referal_kod k where k.kod = v_kod;
+  select * into v_r from public.t2_token_referal where taklif_qilingan_id = p_actor_id;
+  if found then
+    if v_inv is not null and v_r.taklif_qiluvchi_id = v_inv then return jsonb_build_object('ok', true, 'takror', true, 'holat', v_r.holat); end if;
+    return jsonb_build_object('ok', false, 'code', 'ALLAQACHON_TAKLIF_QILINGAN');
+  end if;
+  if v_inv is null then return jsonb_build_object('ok', false, 'code', 'KOD_TOPILMADI'); end if;
+  v_t := public._t2_token_referal_toqnashuv_v1(v_inv, p_actor_id);
+  if v_t is not null then return jsonb_build_object('ok', false, 'code', v_t); end if;
+  if exists (select 1 from public.t2_token_harakat h join public.t2_azolik a on a.kompaniya_id = h.kompaniya_id and a.foydalanuvchi_id = p_actor_id
+              where h.tur = 'toldirish' and h.meta ? 'sorov_id') then return jsonb_build_object('ok', false, 'code', 'XARID_BOR'); end if;
+  insert into public.t2_token_referal(taklif_qiluvchi_id, taklif_qilingan_id, kod) values (v_inv, p_actor_id, v_kod);
+  return jsonb_build_object('ok', true, 'holat', 'kutilmoqda');
+end $$;
+revoke all on function public.t2_token_referal_bogla_v1(bigint, text, text, uuid) from public, anon, authenticated;
+grant execute on function public.t2_token_referal_bogla_v1(bigint, text, text, uuid) to service_role;
+
+-- Bekor qilish (ichki): bonus_berilgan -> bekor; manfiy 'tuzatish' (balans minusga tushmaydi, yechilmagani bekor_qoldiq da). Idempotent.
+create or replace function public._t2_token_referal_bekor_v1(p_referal_id bigint, p_sabab text) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare r public.t2_token_referal%rowtype; v_k bigint; v_bal numeric; v_yech numeric;
+begin
+  select * into r from public.t2_token_referal where id = p_referal_id for update;
+  if not found then return jsonb_build_object('ok', false, 'code', 'TOPILMADI'); end if;
+  if r.holat = 'bekor' then return jsonb_build_object('ok', true, 'takror', true); end if;
+  if r.holat <> 'bonus_berilgan' then return jsonb_build_object('ok', false, 'code', 'BONUS_YOQ', 'holat', r.holat); end if;
+  select h.kompaniya_id into v_k from public.t2_token_harakat h where h.operation_id = r.bonus_operation_id;
+  perform pg_advisory_xact_lock(hashtextextended('t2_token:' || v_k, 0));
+  v_bal := public.t2_token_balans(v_k);
+  v_yech := least(r.bonus_token, greatest(v_bal, 0));
+  if v_yech > 0 then
+    insert into public.t2_token_harakat(kompaniya_id, miqdor, tur, amal, izoh, meta, operation_id, bogliq_operation_id)
+    values (v_k, -v_yech, 'tuzatish', 'referal', left('Referal bonusi bekor qilindi: ' || coalesce(p_sabab, ''), 300),
+            jsonb_build_object('referal_id', r.id, 'manba', 'referal_bekor'), md5('t2_referal_bekor:' || r.id)::uuid, r.bonus_operation_id)
+    on conflict (operation_id) do nothing;
+  end if;
+  update public.t2_token_referal set holat = 'bekor', sabab = left(p_sabab, 300), bekor_token = v_yech, bekor_qoldiq = bonus_token - v_yech, hal_qilindi = now() where id = r.id;
+  return jsonb_build_object('ok', true, 'bekor_token', v_yech, 'qoldiq', r.bonus_token - v_yech);
+end $$;
+revoke all on function public._t2_token_referal_bekor_v1(bigint, text) from public, anon, authenticated;
+
+-- Birinchi pullik xarid tasdiqlandi (daftar 'toldirish', meta.sorov_id) -> bonus. To'lovni HECH QACHON to'smaydi.
+create or replace function public._t2_token_referal_xarid_trg() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_uid bigint; r public.t2_token_referal%rowtype; s public.t2_token_sozlama%rowtype; v_t text; v_k bigint; v_bonus numeric; v_op uuid;
+begin
+  begin
+    select foydalanuvchi_id into v_uid from public.t2_tolov_sorov where id = nullif(new.meta->>'sorov_id', '')::bigint;
+    if v_uid is null then return new; end if;
+    select * into r from public.t2_token_referal where taklif_qilingan_id = v_uid and holat = 'kutilmoqda' for update;
+    if not found then return new; end if;
+    select * into s from public.t2_token_sozlama where id = 1;
+    perform pg_advisory_xact_lock(hashtextextended('t2_referal:' || r.taklif_qiluvchi_id, 0));
+    v_t := case
+      when not coalesce(s.referal_yoqilgan, false) then 'REFERAL_OCHIQ_EMAS'
+      else public._t2_token_referal_toqnashuv_v1(r.taklif_qiluvchi_id, r.taklif_qilingan_id) end;
+    if v_t is null then
+      select a.kompaniya_id into v_k from public.t2_azolik a where a.foydalanuvchi_id = r.taklif_qiluvchi_id and a.holat = 'faol' order by (a.rol = 'boss') desc, a.id limit 1;
+      if v_k is null then v_t := 'KOMPANIYA_YOQ'; end if;
+    end if;
+    if v_t is null and (select count(*) from public.t2_token_referal x where x.taklif_qiluvchi_id = r.taklif_qiluvchi_id and x.holat = 'bonus_berilgan'
+                           and x.hal_qilindi >= date_trunc('month', now())) >= s.referal_oy_limit then v_t := 'OYLIK_LIMIT'; end if;
+    v_bonus := least(floor(new.miqdor * s.referal_foiz / 100), s.referal_max_token);
+    if v_t is null and v_bonus <= 0 then v_t := 'BONUS_NOL'; end if;
+    if v_t is not null then
+      update public.t2_token_referal set holat = 'rad', sabab = v_t, xarid_operation_id = new.operation_id, xarid_token = new.miqdor, hal_qilindi = now() where id = r.id;
+      return new;
+    end if;
+    v_op := md5('t2_referal_bonus:' || r.id)::uuid;
+    insert into public.t2_token_harakat(kompaniya_id, foydalanuvchi_id, miqdor, tur, amal, izoh, meta, operation_id)
+    values (v_k, r.taklif_qiluvchi_id, v_bonus, 'bonus', 'referal', 'Referal bonusi (taklif qilinganning birinchi xaridi)',
+            jsonb_build_object('referal_id', r.id, 'xarid_operation_id', new.operation_id), v_op)
+    on conflict (operation_id) do nothing;
+    update public.t2_token_referal set holat = 'bonus_berilgan', xarid_operation_id = new.operation_id, xarid_token = new.miqdor, bonus_token = v_bonus, bonus_operation_id = v_op, hal_qilindi = now() where id = r.id;
+  exception when others then
+    raise warning 'REFERAL_XATO (to''lov to''smaydi): %', sqlerrm;
+  end;
+  return new;
+end $$;
+revoke all on function public._t2_token_referal_xarid_trg() from public, anon, authenticated;
+drop trigger if exists t2_token_referal_xarid on public.t2_token_harakat;
+create trigger t2_token_referal_xarid after insert on public.t2_token_harakat
+  for each row when (new.tur = 'toldirish' and new.miqdor > 0 and new.meta ? 'sorov_id') execute function public._t2_token_referal_xarid_trg();
+
+-- Birinchi xarid qaytarildi (bogliq_operation_id bilan manfiy tuzatish/qaytarish) -> bonus avtomatik bekor
+create or replace function public._t2_token_referal_xarid_qaytdi_trg() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_id bigint;
+begin
+  begin
+    select id into v_id from public.t2_token_referal where xarid_operation_id = new.bogliq_operation_id and holat = 'bonus_berilgan';
+    if v_id is not null then perform public._t2_token_referal_bekor_v1(v_id, 'birinchi xarid qaytarildi'); end if;
+  exception when others then raise warning 'REFERAL_BEKOR_XATO: %', sqlerrm;
+  end;
+  return new;
+end $$;
+revoke all on function public._t2_token_referal_xarid_qaytdi_trg() from public, anon, authenticated;
+drop trigger if exists t2_token_referal_xarid_qaytdi on public.t2_token_harakat;
+create trigger t2_token_referal_xarid_qaytdi after insert on public.t2_token_harakat
+  for each row when (new.bogliq_operation_id is not null and new.miqdor < 0 and new.tur in ('tuzatish', 'qaytarish') and coalesce(new.meta->>'manba', '') <> 'referal_bekor')
+  execute function public._t2_token_referal_xarid_qaytdi_trg();
+
+-- Superadmin: qo'lda bekor (xarid qaytarilgan, lekin bog'lanmagan tuzatish bilan)
+create or replace function public.t2_token_referal_bekor_v1(p_actor_id bigint, p_referal_id bigint, p_sabab text, p_operation_id uuid default null) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_adm bigint; v_r jsonb;
+begin
+  v_adm := public._t2_boshqaruv_tekshir(p_actor_id);
+  if length(btrim(coalesce(p_sabab, ''))) < 10 then return jsonb_build_object('ok', false, 'code', 'SABAB_KERAK'); end if;
+  v_r := public._t2_token_referal_bekor_v1(p_referal_id, btrim(p_sabab));
+  if (v_r->>'ok')::boolean and v_r->>'takror' is null then
+    perform public.t2_audit_yoz(v_adm, 'token_referal_bekor', 'token', p_referal_id, format('referal=%s sabab=%s', p_referal_id, left(btrim(p_sabab), 200)), 'actor:' || p_actor_id, null);
+  end if;
+  return v_r;
+end $$;
+revoke all on function public.t2_token_referal_bekor_v1(bigint, bigint, text, uuid) from public, anon, authenticated;
+grant execute on function public.t2_token_referal_bekor_v1(bigint, bigint, text, uuid) to service_role;
+
+-- Foydalanuvchi o'z referal holati (kod, natijalar, joriy qoida). Boshqa foydalanuvchi shaxsi chiqmaydi.
+create or replace function public.t2_token_referal_holat_v1(p_kompaniya_id bigint, p_actor_id bigint) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare s public.t2_token_sozlama%rowtype;
+begin
+  perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
+  select * into s from public.t2_token_sozlama where id = 1;
+  return jsonb_build_object('ok', true, 'yoqilgan', s.referal_yoqilgan, 'foiz', s.referal_foiz, 'max_token', s.referal_max_token, 'oy_limit', s.referal_oy_limit,
+    'kod', (select kod from public.t2_token_referal_kod where foydalanuvchi_id = p_actor_id),
+    'kutilmoqda', (select count(*) from public.t2_token_referal where taklif_qiluvchi_id = p_actor_id and holat = 'kutilmoqda'),
+    'bonus_soni', (select count(*) from public.t2_token_referal where taklif_qiluvchi_id = p_actor_id and holat = 'bonus_berilgan'),
+    'bonus_jami', (select coalesce(sum(bonus_token), 0) from public.t2_token_referal where taklif_qiluvchi_id = p_actor_id and holat = 'bonus_berilgan'),
+    'oy_bonus_soni', (select count(*) from public.t2_token_referal where taklif_qiluvchi_id = p_actor_id and holat = 'bonus_berilgan' and hal_qilindi >= date_trunc('month', now())),
+    'meni_taklif_qilgan', exists (select 1 from public.t2_token_referal where taklif_qilingan_id = p_actor_id));
+end $$;
+revoke all on function public.t2_token_referal_holat_v1(bigint, bigint) from public, anon, authenticated;
+grant execute on function public.t2_token_referal_holat_v1(bigint, bigint) to service_role;

@@ -93,6 +93,18 @@ export function kvitansiyaQaytar(p: { kvitansiyaId: number; sabab: string; dalil
   return yozAmali({ amal: 'token_kvitansiya_qaytar_v1', kvitansiya_id: p.kvitansiyaId, sabab: p.sabab, dalil_id: p.dalilId, operation_id: yangiOperationId() });
 }
 
+/** Referal (foydalanuvchi -> foydalanuvchi): o'z taklif kodi, kodni bog'lash, holat. Raqamlar serverda (t2_token_sozlama). */
+export type ReferalHolat = { yoqilgan: boolean; kod: string | null; bonus_soni: number; max_token: number | string; oy_limit: number; foiz: number | string };
+export function referalKodOl(): Promise<AktNatija & { kod?: string }> { return yozAmali({ amal: 'token_referal_kod_ol_v1' }); }
+export function referalBogla(kod: string): Promise<AktNatija & { code?: string; holat?: string }> { return yozAmali({ amal: 'token_referal_bogla_v1', kod }); }
+export async function referalHolat(kompaniyaId: number): Promise<{ ok: true; holat: ReferalHolat } | { ok: false; error: string }> {
+  try {
+    const r = await vaqtliOqish('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro: 'token_referal_holat_v1', kompaniya_id: kompaniyaId }) });
+    const j = await r.json() as { ok: boolean; natija?: ReferalHolat; error?: string };
+    return j.ok && j.natija ? { ok: true, holat: j.natija } : { ok: false, error: j.error || 'Referal holatini o‘qib bo‘lmadi' };
+  } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
+}
+
 export function tokenSarfla(p: { kompaniyaId: number; amal: TokenAmal; birlikSoni?: number; operationId: string; meta?: Record<string, string | number | string[] | number[]> }): Promise<SarfNatija> {
   return yozAmali({ amal: 'token_sarfla_v1', kompaniya_id: p.kompaniyaId, tur_amal: p.amal, birlik_soni: p.birlikSoni ?? 1, operation_id: p.operationId, meta: p.meta ?? {} });
 }

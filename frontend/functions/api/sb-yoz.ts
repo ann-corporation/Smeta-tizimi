@@ -159,6 +159,10 @@ const AMALLAR = {
   token_yakunla_v1: { rpc: 't2_token_yakunla_v1' },
   /* Egasi 04.12 (token qoidalari C): kvitansiyani QAYTARISH — faqat superadmin (RPC ichida), sabab + tizim xatosi dalili majburiy. */
   token_kvitansiya_qaytar_v1: { rpc: 't2_token_kvitansiya_qaytar_v1' },
+  /* Egasi 04.12 (C9): foydalanuvchi->foydalanuvchi referal; bekor — faqat superadmin. */
+  token_referal_kod_ol_v1: { rpc: 't2_token_referal_kod_ol_v1' },
+  token_referal_bogla_v1: { rpc: 't2_token_referal_bogla_v1' },
+  token_referal_bekor_v1: { rpc: 't2_token_referal_bekor_v1' },
   /* Egasi 2026-10-02: token sotib olish so'rovi (o'tkazma; superadmin tasdiqlaydi — /api/boshqaruv). */
   tolov_sorov_yarat_v1: { rpc: 't2_tolov_sorov_yarat_v1' },
   token_toldir_v1: { rpc: 't2_token_toldir_v1' },
@@ -908,6 +912,17 @@ export const onRequestPost: PagesFunction<{
         return Response.json({ ok: false, error: 'Kvitansiya, sabab, xato dalili va operatsiya talab qilinadi.' }, { status: 400 });
       }
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kvitansiya_id: Number(so.kvitansiya_id), p_sabab: String(so.sabab).slice(0, 500), p_dalil_id: String(so.dalil_id).slice(0, 64), p_operation_id: so.operation_id };
+    } else if (amal === 'token_referal_kod_ol_v1') {
+      if (!sess.foydalanuvchi_id) return Response.json({ ok: false, error: 'Kirish talab qilinadi.' }, { status: 400 });
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_operation_id: uuidRe.test(String(so.operation_id || '')) ? so.operation_id : null };
+    } else if (amal === 'token_referal_bogla_v1') {
+      if (!sess.foydalanuvchi_id || typeof so.kod !== 'string' || !so.kod.trim()) return Response.json({ ok: false, error: 'Taklif kodi talab qilinadi.' }, { status: 400 });
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kod: String(so.kod).trim().slice(0, 32), p_tur: 'foydalanuvchi', p_operation_id: uuidRe.test(String(so.operation_id || '')) ? so.operation_id : null };
+    } else if (amal === 'token_referal_bekor_v1') {
+      if (!sess.foydalanuvchi_id || !Number.isSafeInteger(Number(so.referal_id)) || Number(so.referal_id) <= 0 || typeof so.sabab !== 'string') {
+        return Response.json({ ok: false, error: 'Referal va sabab talab qilinadi.' }, { status: 400 });
+      }
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_referal_id: Number(so.referal_id), p_sabab: String(so.sabab).slice(0, 500), p_operation_id: uuidRe.test(String(so.operation_id || '')) ? so.operation_id : null };
     } else if (amal === 'token_yakunla_v1') {
       // Billing saga: amal muvaffaqiyatli tugadi — sarf «yakunlandi» (operator navbatiga tushmaydi, qaytarilmaydi).
       if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.sarf_operation_id || ''))) {
