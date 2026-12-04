@@ -24,7 +24,6 @@ await db.exec(`
   create role anon; create role authenticated; create role service_role;
   create schema cron;
   create table cron.job(jobid bigserial primary key, jobname text unique, schedule text, command text, active boolean default true);
-  create table cron.job_run_details(runid bigserial primary key, start_time timestamptz, end_time timestamptz);
   create function cron.schedule(n text, s text, c text) returns bigint language sql as $$insert into cron.job(jobname, schedule, command) values (n, s, c) returning jobid$$;
   create function cron.unschedule(n text) returns boolean language sql as $$delete from cron.job where jobname = n returning true$$;
   create table t2_foydalanuvchi(id bigint primary key, holat text);
@@ -126,15 +125,12 @@ ok((await q('select t2_yb_joy_tozala_v1() r'))[0].r.ochirildi === 0, 'joy_ttl_ku
 ok((await q('select t2_yb_joy_tozala_v1(10) r'))[0].r.ochirildi === 1, 'explicit days arg overrides setting (deletes the 29-day row, archived row kept)');
 ok(!(await q(`select has_function_privilege('authenticated','public.t2_yb_joy_tozala_v1(integer)','execute') x`))[0].x, 'purge fn not callable by authenticated');
 
-// cron: idempotent, own jobs only, job_run_details cleanup removes only > 7 d
+// cron: idempotent, own job only, existing cron-tarix-tozala untouched
 await db.exec(`insert into cron.job(jobname, schedule, command) values ('cron-tarix-tozala', '15 23 * * *', 'select 1')`);
 await db.exec(cronli(migr)); await db.exec(cronli(migr));
 const jobs = await q(`select jobname, schedule, command from cron.job order by jobname`);
-ok(jobs.length === 3 && jobs.some((j) => j.jobname === 'cron-tarix-tozala' && j.command === 'select 1'), 'cron: 2 new jobs, existing cron-tarix-tozala untouched, idempotent');
-ok(jobs.find((j) => j.jobname === 't2-cron-tarix-7kun').schedule === '10 23 * * *' && jobs.find((j) => j.jobname === 't2-yb-joy-tozala').schedule === '25 23 * * *', 'cron: night UTC schedules');
-await db.exec(`insert into cron.job_run_details(start_time, end_time) values (now() - interval '8 days', now() - interval '8 days'), (now() - interval '6 days', now() - interval '6 days'), (now(), null), (now() - interval '9 days', null)`);
-await db.exec(jobs.find((j) => j.jobname === 't2-cron-tarix-7kun').command);
-ok((await q('select count(*)::int n from cron.job_run_details'))[0].n === 2, 'job_run_details: only rows older than 7 days removed');
+ok(jobs.length === 2 && jobs.some((j) => j.jobname === 'cron-tarix-tozala' && j.command === 'select 1'), 'cron: only t2-yb-joy-tozala added, existing cron-tarix-tozala untouched, idempotent');
+ok(!jobs.some((j) => /job_run_details/.test(j.command)) && jobs.find((j) => j.jobname === 't2-yb-joy-tozala').schedule === '25 23 * * *', 'cron: no job_run_details job here; TTL job at night UTC');
 await db.exec(jobs.find((j) => j.jobname === 't2-yb-joy-tozala').command); ok(true, 'cron command for TTL runs');
 
 // rollback restores previous function bodies

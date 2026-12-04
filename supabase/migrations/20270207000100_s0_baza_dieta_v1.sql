@@ -1,5 +1,5 @@
 -- Q1 / S0 «BAZA DIETASI» (S0-BAZA-DIETA-20261205). Free tarif 500 MB, baza 498 MB: o'sishni to'xtatish.
--- Ikki qism, hammasi qaytariladi (.rollback.sql), ma'lumot DROP QILINMAYDI (obuna/tarif qismi bu migratsiyada YO'Q):
+-- Hammasi qaytariladi (.rollback.sql), ma'lumot DROP QILINMAYDI:
 --   1) t2_yb_joy (GPS): yozuv QOLADI, lekin siyrak va chegaralangan. Yozish faqat faol reysda (bron|yolda — avvalgidek);
 --      ikki saqlangan nuqta orasida >= joy_min_soniya VA/YOKI >= joy_min_metr bo'lmasa — YOZILMAYDI (ping tashlab yuboriladi);
 --      iz (jsonb) uzunligi joy_iz_max bilan chegaralangan; joy_ttl_kun dan eski qatorlar kunlik cron bilan tozalanadi.
@@ -7,9 +7,6 @@
 --      iz >=150 m, 120 nuqta) aynan qaytadi. Default: siyrak YOQILGAN.
 --      Eslatma: jadval hozir 32 kB (har reys uchun BITTA qator, row-per-ping emas) — bu ishning foydasi o'sishni oldini olish
 --      (har ping tashuvchi qatorini ham yangilardi: dead tuple/WAL), hozirgi MB tejami ~0.
---   2) cron.job_run_details: 7 kundan eski qatorlar kunlik o'chiriladi (~3 MB; pg_cron tarixi cheksiz o'sadi).
---      Prod'da 'cron-tarix-tozala' (23:15 UTC) nomli job allaqachon bor, uning buyrug'i repo migratsiyalarida YO'Q (qo'lda yaratilgan);
---      shuning uchun unga TEGILMAYDI, alohida nomli job qo'shiladi (qaysi biri qattiqroq bo'lsa o'sha ishlaydi, o'chirish idempotent).
 -- Migratsiyada o'z begin/commit YO'Q (qo'llovchi o'raydi).
 
 -- ───────────── 1a. Sozlamalar (mavjud t2_yb_sozlama; qiymat ustiga yozilmaydi) ─────────────
@@ -147,17 +144,14 @@ do $grant$ declare f text; begin
   end loop;
 end $grant$;
 
--- ───────────── 2 + 1f. pg_cron: GPS TTL va cron tarixi (idempotent: bor bo'lsa avval olib tashlanadi) ─────────────
--- UTC (Toshkent 04:xx): tungi oyna (22:00-00:00 UTC). Band minutlar: kesh 21-24/51-54, 22:30, 22:40, 23:05, 23:15 (cron-tarix-tozala), 23:35+.
+-- ───────────── 1f. pg_cron: GPS TTL (idempotent: bor bo'lsa avval olib tashlanadi) ─────────────
+-- UTC: tungi oyna (22:00-00:00). Band minutlar: kesh 21-24/51-54, 22:30, 22:40, 23:05, 23:15 (cron-tarix-tozala), 23:35+.
 do $cron$
 begin
   if not exists (select 1 from pg_extension where extname = 'pg_cron') then
-    raise warning 'pg_cron yoqilmagan — S0 baza dietasi joblari yaratilmadi (SQL ko''rsatma uchun migratsiya sarlavhasiga qarang)';
+    raise warning 'pg_cron yoqilmagan — S0 GPS TTL joby yaratilmadi';
     return;
   end if;
-  if exists (select 1 from cron.job where jobname = 't2-cron-tarix-7kun') then perform cron.unschedule('t2-cron-tarix-7kun'); end if;
-  perform cron.schedule('t2-cron-tarix-7kun', '10 23 * * *',
-    $c$delete from cron.job_run_details where coalesce(end_time, start_time) < now() - interval '7 days'$c$);
   if exists (select 1 from cron.job where jobname = 't2-yb-joy-tozala') then perform cron.unschedule('t2-yb-joy-tozala'); end if;
   perform cron.schedule('t2-yb-joy-tozala', '25 23 * * *', $c$select public.t2_yb_joy_tozala_v1()$c$);
 end $cron$;

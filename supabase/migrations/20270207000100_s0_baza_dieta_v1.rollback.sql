@@ -1,6 +1,6 @@
 -- ROLLBACK: 20270207000100_s0_baza_dieta_v1 (Q1/S0 baza dietasi).
 -- 1) Ping RPC lari (p1, p2) va sozlama saqlash — oldingi (20261216400000 / 20261216410000) ta'riflari AYNAN qaytariladi.
--- 2) Yangi yordamchi/TTL funksiyalar va ikki cron job olib tashlanadi; joy_* sozlama qatorlari o'chiriladi.
+-- 2) Yangi yordamchi/TTL funksiyalar va cron job olib tashlanadi; joy_* sozlama qatorlari o'chiriladi.
 -- t2_yb_joy ma'lumotlari tegilmaydi (TTL o'chirgan GPS qatorlari QAYTMAYDI — ular eski ping nuqtalari edi).
 -- Migratsiyada o'z begin/commit YO'Q.
 
@@ -74,7 +74,6 @@ end $grant$;
 do $cron$
 begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    if exists (select 1 from cron.job where jobname = 't2-cron-tarix-7kun') then perform cron.unschedule('t2-cron-tarix-7kun'); end if;
     if exists (select 1 from cron.job where jobname = 't2-yb-joy-tozala') then perform cron.unschedule('t2-yb-joy-tozala'); end if;
   end if;
 end $cron$;
