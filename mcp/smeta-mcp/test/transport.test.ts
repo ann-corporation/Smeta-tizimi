@@ -69,6 +69,24 @@ describe('transport_belgila', () => {
     expect(sorovlar.some((s) => /snapshot/i.test(s.sql))).toBe(false);
   });
 
+  it('usul=ish: ish_qator_id 5-parametr bilan RPC ga; ish_qator_id yoq yoki boshqa usulda ortiqcha — xato (RPC chaqirilmaydi)', async () => {
+    const { mu, h } = mockMuhit(javobB({ ...ok, usul: 'ish', ish_qator_id: 77 }));
+    const j = await toolChaqir(transportBelgila, mu, { obyekt_id: 5, qator_idlar: [11], usul: 'ish', ish_qator_id: 77 });
+    expect(j.isError).toBeFalsy();
+    const rpc = ishSorovlari(h.sorovlar).find((s) => s.sql.includes('t2_qator_transport_belgila_v1'))!;
+    expect(rpc.params).toEqual([7, 5, [11], 'ish', 77]);
+    const yoq = mockMuhit(javobB(ok));
+    expect((await toolChaqir(transportBelgila, yoq.mu, { obyekt_id: 5, qator_idlar: [11], usul: 'ish' })).isError).toBe(true);
+    expect((await toolChaqir(transportBelgila, yoq.mu, { obyekt_id: 5, qator_idlar: [11], usul: 'foiz', ish_qator_id: 77 })).isError).toBe(true);
+    expect(yoq.h.sorovlar.some((s) => s.sql.includes('t2_qator_transport_belgila_v1'))).toBe(false);
+  });
+
+  it('tekshir: ogohlantirishlar (FOIZ_VA_PEREVOZKA) qaytadi, toza=true (bloklamaydi)', async () => {
+    const { mu } = mockMuhit(javob({ ok: true, obyekt_id: 5, xulosa: { xato_soni: 0, ogoh_soni: 1 }, materiallar: [], xatolar: [], ogohlantirishlar: [{ kod: 'FOIZ_VA_PEREVOZKA', qator_id: 6, xabar: 'x' }] }));
+    const r = JSON.parse((await toolChaqir(transportTekshir, mu, { obyekt_id: 5 })).content[0].text); const n = r.natija ?? r;
+    expect(n.toza).toBe(true); expect(n.ogohlantirishlar[0].kod).toBe('FOIZ_VA_PEREVOZKA');
+  });
+
   it('server rad etsa (yaroqsiz qator) — xato, kod ko\'rinadi', async () => {
     const { mu } = mockMuhit(javobB({ ok: false, code: 'QATOR_YARAMAYDI', error: 'material emas', qator_idlar: [9] }));
     const j = await toolChaqir(transportBelgila, mu, { obyekt_id: 5, qator_idlar: [9], usul: 'foiz' });
