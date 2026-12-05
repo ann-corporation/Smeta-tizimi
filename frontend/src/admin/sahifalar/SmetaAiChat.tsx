@@ -46,6 +46,7 @@ import { StudioMoslashFonda } from '../../lib/smeta-ai/studio-moslash-fonda';
 import { friksiyaBoshla } from '../../lib/osuvchi/friksiya';
 import { birlashtir, katalogSahifasi, kichikNomzodlar, nomzodlarTopEski, smetagaQoshish, xotiraMatni, tanlovSorovi, tanlovDalili, tanlovZidmi, tasdiqKerak, type AiIsh, type AiKatalog, type IshMoslashSorovi } from '../../lib/smeta-ai/worker';
 import { ifodaHisobla } from '../../lib/smeta-ai/ifoda';
+import { tezNiyat } from '../../lib/smeta-ai/tez-niyat';
 import { foundationReference } from '../../lib/smeta-ai/normative-reference';
 import { shnqNomzodlar } from '../../lib/smeta-ai/shnq-moslash';
 import { includedWorkReviews } from '../../lib/smeta-ai/included-work';
@@ -163,7 +164,8 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
     const xotira = xotiraOl(kompaniyaId);   // company memory: codes confirmed here before for similar text come first
     const client = moslashniBoshlash();
     const run = async (items: IshMoslashSorovi[], context: AiIsh[]) => {
-      const results = await client?.mosla(items.map(({ id, bolim, tavsif, birlik, qidiruv, toplam }) => ({ id, bolim, tavsif, birlik, qidiruv, toplam })),
+      // hajmIfoda lets the matcher drop the quantity's own numbers («20 m²» is not «толщиной 20 мм») and check volume bands.
+      const results = await client?.mosla(items.map(({ id, bolim, tavsif, birlik, qidiruv, toplam, hajmIfoda }) => ({ id, bolim, tavsif, birlik, qidiruv, toplam, hajmIfoda })),
         context.map(({ id, bolim, tanlangan }) => ({ id, bolim, tanlangan: tanlangan ? { kod: tanlangan.kod } : null })), xotira);
       return new Map(items.map((item, index) => [item.id, results?.[index] ?? null]));
     };
@@ -179,7 +181,7 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
       return { ...i, nomzodlar: r.nomzodlar, tanlangan: !i.tanlangan && r.avto ? r.avto : i.tanlangan };
     });
     for (const i of next.filter(x => !x.tanlangan)) qadam(t('Katalogdan qidiryapman «{q}» — {n} ta nomzod', { q: i.qidiruv[0] ?? i.tavsif, n: i.nomzodlar.length }));
-    for (const i of next.filter(x => x.tanlangan && !x.tanlangan.qolda && !list.find(o => o.id === x.id)?.tanlangan)) qadam(t('«{i}» → {k} {n} — tizim tanlovi', { i: i.tavsif, k: i.tanlangan!.kod, n: i.tanlangan!.nom.slice(0, 70) }), 'ok');
+    for (const i of next.filter(x => x.tanlangan && !x.tanlangan.qolda && !list.find(o => o.id === x.id)?.tanlangan)) qadam(t('«{i}» → {k} {n} — tizim tanlovi', { i: i.tavsif, k: i.tanlangan!.kod, n: i.tanlangan!.nom.slice(0, 70) }), i.tanlangan!.taxmin ? 'savol' : 'ok');
     next = next.map(i => i.tanlangan && !i.tanlangan.qolda && tanlovZidmi(i, { ...i.tanlangan, id: i.tanlangan.workId }, next) ? { ...i, tanlangan: null } : i);
     if (tirik.current) setIshlar(next);
     const shnqDalilKesh = new Map<string, Promise<unknown[]>>();
@@ -284,6 +286,23 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
     moslashniBoshlash();
     qadam(t('Xabaringizni o‘qiyapman; smetadagi {n} ish{h} bilan solishtiraman', { n: Object.keys(doc.occurrences).length, h: yuborilganIlova ? t(' va biriktirilgan «{f}»', { f: yuborilganIlova.nom }) : '' }));
     try {
+      // One clearly stated work with its quantity («20 m² kafel teraman») needs no model: the glossary gives the intent at once,
+      // the catalogue decides the norm and a decided work is added (one «Bekor qilish» undoes it). Anything else goes to the model.
+      const tez = yuborilganIlova ? null : tezNiyat(m, `tz${Date.now().toString(36)}`);
+      if (tez) {
+        qadam(t('Tushundim: «{i}», {h} {b} — modelsiz, katalogdan o‘zim tanlayman', { i: tez.ish.tavsif, h: tez.ish.hajmIfoda ?? '', b: tez.ish.birlik }), 'ok');
+        const asoslangan = await asosla(birlashtir(ishlar, [...ishlar, tez.ish]));
+        if (!tirik.current) return;
+        const yangiIsh = asoslangan.find(i => i.id === tez.ish.id);
+        setXabarlar(x => [...x, { rol: 'assistant', matn: yangiIsh?.tanlangan?.taxmin
+          ? t('«{i}» → {k} {n}, {h} {b}. Ish turi aniq, lekin variant (qalinlik, diametr va h.k.) aytilmagan — eng yaqinini oldim: «Ha, to‘g‘ri» ni bosing yoki ro‘yxatdan almashtiring.', { i: tez.ish.tavsif, k: yangiIsh.tanlangan.kod, n: yangiIsh.tanlangan.nom, h: tez.ish.hajmIfoda ?? '', b: tez.ish.birlik })
+          : yangiIsh?.tanlangan
+          ? t('«{i}» → {k} {n}, {h} {b}.', { i: tez.ish.tavsif, k: yangiIsh.tanlangan.kod, n: yangiIsh.tanlangan.nom, h: tez.ish.hajmIfoda ?? '', b: tez.ish.birlik })
+          : t('«{i}» uchun bir nechta norma mos keladi — quyidagi variantlardan birini tanlang.', { i: tez.ish.tavsif }) }]);
+        if (yangiIsh?.tanlangan && yangiIsh.hajm && !tasdiqKerak(yangiIsh)) avtoQosh.current = yangiIsh.id;
+        setIshlar(asoslangan);
+        return;
+      }
       const focused=[...ishHavolalari(doc)].find(([,id])=>id===selectedWorkId);
       const selection=focused ? `\nINTERFEYSDA TANLANGAN ISH: [${focused[0]}]. Foydalanuvchi "shu ish" desa shu havola nazarda tutiladi. Tanlashning o‘zi hech qanday o‘zgartirish yoki koeffitsient sharoitini tasdiqlamaydi.` : '';
       const r = await smetachiSuhbat(kompaniyaId, yangi, ishlar, doc.context.objectLabel || doc.context.title,
@@ -328,6 +347,15 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
   const overlaps = useMemo(() => includedWorkReviews(ishlar, doc), [ishlar, doc]);
   const tayyor = useMemo(() => ishlar.filter(i => i.tanlangan && i.hajm && !overlaps.has(i.id) && !tasdiqKerak(i)), [ishlar, overlaps]);
   const tasdiqKutadi = ishlar.filter(i => tasdiqKerak(i));
+  // A work the system itself decided from a single clear sentence is added without another click (owner 2026-12-03:
+  // «o'zi aniq bir ishni belgilamasdan faqat variant beradi»). It waits until the reply is finished and the line is really ready.
+  const avtoQosh = useRef<string | null>(null);
+  useEffect(() => {
+    const id = avtoQosh.current;
+    if (!id || band) return;
+    avtoQosh.current = null;
+    if (tayyor.some(i => i.id === id)) void qosh();
+  });
   async function qosh(): Promise<boolean> {
     let applied = false;
     if (tasdiqKutadi.length) qadam(t('{n} ta ishda AI taxmini tasdiqlanmagan — ular qo‘shilmaydi: {l}', { n: tasdiqKutadi.length, l: tasdiqKutadi.map(i => i.tavsif).join('; ') }), 'savol');

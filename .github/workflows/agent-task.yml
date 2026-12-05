@@ -67,7 +67,7 @@ jobs:
           3) Git bilan ishlamang (commit/push/PR ni workflow qiladi). Faqat fayllarni o'zgartiring. \
           4) frontend/ da gate'lar yashil bo'lsin: npx tsc -b, npx tsc -p tsconfig.functions.json --noEmit, npx oxlint, npm run i18n:baza, tegishli npx vitest run <fayl>. Test yozing. \
           5) Migratsiya kerak bo'lsa: supabase/migrations ga SQL + .rollback.sql, supabase/tests ga test qo'shing; bazaga QO'LLAMANG. \
-          6) Sir/kalit/parol yozmang; tenant izolyatsiyasini buzmang; ops/ACTIVE_TASKS.json dagi boshqa vazifa egaliklariga tegmang. \
+          6) Sir/kalit/parol yozmang; tenant izolyatsiyasini buzmang; ops/tasks/<ID>.json dagi boshqa vazifa egaliklariga tegmang (o'zingniki - yangi fayl ops/tasks/<ID>.json). \
           7) Qabul mezonlari bajarilmasa yoki xavfli bo'lsa fayllarni o'zgartirmang va sababini RESULT.md ga yozing." \
             --max-turns 60 --permission-mode acceptEdits \
             --allowedTools "Read,Glob,Grep,Edit,Write,Bash(npx tsc:*),Bash(npx oxlint:*),Bash(npx vitest:*),Bash(npm run i18n:baza:*),Bash(npm run tekshir:*),Bash(node:*),Bash(ls:*),Bash(cat:*)" \
