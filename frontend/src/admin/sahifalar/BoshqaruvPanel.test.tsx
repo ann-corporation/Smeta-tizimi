@@ -67,6 +67,7 @@ describe('Boshqaruv paneli', () => {
 
   it('umumiy ko‘rsatkichlar ko‘rinadi', async () => {
     render(<MemoryRouter><BoshqaruvPanel /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /Umumiy/ }));
     expect(await screen.findByText('Foydalanuvchilar', { selector: 'div' })).toBeTruthy();
     expect(screen.getByText('30 300')).toBeTruthy();
   });

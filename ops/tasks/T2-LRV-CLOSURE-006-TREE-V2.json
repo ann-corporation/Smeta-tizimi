@@ -1,0 +1,23 @@
+{
+  "id": "T2-LRV-CLOSURE-006-TREE-V2",
+  "title": "Smeta/LRV tree UX redesign V2 (re-adapt density/preset/quick-filter/drawer shell without dropping isEditMode/onNodeDrop)",
+  "owner": "codex",
+  "branch": "codex/t2-smeta-tree-ux-v2",
+  "base_sha": "4c3ab4b22ebda81ae743b5ae73cdda10dee5acc6",
+  "head": "9cbd869fb1f72d6cda0290fb4414313a4b93d45a",
+  "base_ref": "origin/integration/next-main-release-v1",
+  "status": "merged",
+  "lane_of": "T2-GAS-EXIT-LRV-CONTROL-001",
+  "owns": [
+    "frontend/src/umumiy/daraxt/"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_SMETA_TREE_IMPLEMENTATION_001_CLAUDE.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "MERGED into integration/next-main-release-v1 2026-09-04 -- reviewed component-by-component (not blind), see ops/handoff/T2_LRV_CLOSURE_006_CLAUDE_INTEGRATION_REVIEW.md: isEditMode/edits/setEdits/onNodeDrop confirmed preserved (drag/drop handler bodies byte-unchanged from the pre-V1 baseline, only surrounding layout changed), preset/quick-filter confirmed to actually gate rendered columns/rows (not cosmetic), NAZORAT column confirmed wired to a real existing PriceControlLine type. Gates independently re-run in a separate worktree (not Codex's own report): tsc -b clean, vitest 143/143 (then 150/150 once merged with dbindep), oxlint 0 new warnings, vite build clean. Visual/responsive claims (1366/1536/1920/125%) NOT independently re-verified in-browser this round (Codex itself disclosed the same limitation; preview_start is bound to the user's own working directory, not a disposable review worktree, and touching it is out of bounds) -- honest gap, not claimed as PASS. Claude then wired frontend/src/test02/TestDaraxt.tsx (the actual Tizim_02-native SmetaTree consumer, numeric t2_obyekt.id) to pass priceControlLines -- Holat.tsx (legacy GAS-identity admin page) was correctly NOT wired, no GAS<->t2_obyekt id bridge exists."
+}
