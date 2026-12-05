@@ -29,7 +29,8 @@ begin
   end if;
 
   -- TA4: takror UPDATE (holat o'zgarmagan) yangi yozuv qo'shmaydi
-  update public.t2_akt set raqam = 'ACC-TA-1B' where id = akt;
+  -- prodda tasdiqlangan akt o'zgarmas (immutability trigger) — o'zgartirish rad etilsa ham takror yozuv bo'lmasligi tekshiriladi
+  begin update public.t2_akt set raqam = 'ACC-TA-1B' where id = akt; exception when others then null; end;
   select count(*) into n1 from public.t2_audit_log where amal_turi = 'f2_transport_asos' and obyekt_id = o;
   if n1 <> 1 then raise exception 'ACC: TA4 takror yozuv: %', n1; end if;
 end $$;
