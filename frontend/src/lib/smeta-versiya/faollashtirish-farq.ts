@@ -31,7 +31,7 @@ export type FarqQator = {
   /** summa farqi (yangi − eski), ustamasiz; biri noma'lum bo'lsa null. */
   farq: number | null;
   /** Eski qatordagi tasdiqlangan F2 (pozitsiya qatori + uning resurslari). */
-  f2: { hajm: number | null; summa: number } | null;
+  f2: { hajm: number | null; summa: number; /** F2 summasi noma'lum (null) qatori bor — summa 0 emas, ma'lumlar yig'indisi. */ summaNomalum?: true } | null;
   /** Pereraschet ishorasi: minus — eski F2 summasi; plus — min(F2 hajm, yangi hajm) × yangi narx; ortiqcha — yangi hajmdan oshgan F2 hajmi. */
   pereraschet: { minus: number; plus: number | null; ortiqchaHajm: number } | null;
 };
@@ -39,7 +39,7 @@ export type FarqJami = {
   eski: number; yangi: number; farq: number;
   eskiKesim: KatKesim; yangiKesim: KatKesim; farqKesim: KatKesim;
   eskiNarxsiz: number; yangiNarxsiz: number;
-  f2Summa: number; minus: number; plus: number; plusNomalum: number;
+  f2Summa: number; /** F2 summasi noma'lum (null) bo'lgan pozitsiyalar soni (f2Summa ga 0 deb kirmaydi). */ f2Nomalum: number; minus: number; plus: number; plusNomalum: number;
   holatlar: Record<MoslikHolat, number>;
 };
 
@@ -62,10 +62,10 @@ export function faollashtirishFarqi(p: {
   const yangiById = new Map(p.yangiQatorlar.map((x) => [x.id, x]));
   const bolalar = new Map<number, number[]>();
   for (const q of p.eskiQatorlar) if (q.ota_id != null) bolalar.set(q.ota_id, [...(bolalar.get(q.ota_id) ?? []), q.id]);
-  const f2ById = new Map(p.f2.map((x) => [x.qator_id, { hajm: son(x.f2_hajm) ?? 0, summa: son(x.f2_summa) ?? 0 }]));
+  const f2ById = new Map(p.f2.map((x) => [x.qator_id, { hajm: son(x.f2_hajm) ?? 0, summa: son(x.f2_summa) ?? 0, nom: son(x.f2_summa) == null }]));
 
   const holatlar = { ozgarmagan: 0, kamaygan: 0, oshgan: 0, almashtirilgan: 0, ochirilgan: 0, yangi: 0, noaniq: 0 } as Record<MoslikHolat, number>;
-  let minus = 0; let plus = 0; let plusNomalum = 0; let f2Summa = 0;
+  let minus = 0; let plus = 0; let plusNomalum = 0; let f2Summa = 0; let f2Nomalum = 0;
 
   const qatorlar: FarqQator[] = p.mosliklar.map((m) => {
     holatlar[m.holat] = (holatlar[m.holat] ?? 0) + 1;
@@ -88,10 +88,11 @@ export function faollashtirishFarqi(p: {
     let f2: FarqQator['f2'] = null;
     if (eskiId != null) {
       const oz = f2ById.get(eskiId);
-      let summa = oz?.summa ?? 0;
-      for (const b of bolalar.get(eskiId) ?? []) summa += f2ById.get(b)?.summa ?? 0;
+      let summa = oz?.summa ?? 0; let summaNomalum = oz?.nom === true;
+      for (const b of bolalar.get(eskiId) ?? []) { summa += f2ById.get(b)?.summa ?? 0; if (f2ById.get(b)?.nom) summaNomalum = true; }
       const hajm = oz && oz.hajm !== 0 ? oz.hajm : null;
-      if (summa !== 0 || hajm != null) f2 = { hajm, summa: r2(summa) };
+      if (summa !== 0 || hajm != null || summaNomalum) f2 = { hajm, summa: r2(summa), ...(summaNomalum ? { summaNomalum: true as const } : {}) };
+      if (summaNomalum) f2Nomalum++;
     }
     let pereraschet: FarqQator['pereraschet'] = null;
     if (f2 && f2.summa !== 0) {
@@ -132,7 +133,7 @@ export function faollashtirishFarqi(p: {
     jami: {
       eski, yangi, farq: r2(yangi - eski), eskiKesim, yangiKesim, farqKesim,
       eskiNarxsiz: eb.filter((q) => son(q.narx) == null).length, yangiNarxsiz: yb.filter((q) => son(q.narx) == null).length,
-      f2Summa: r2(f2Summa), minus: r2(minus), plus: r2(plus), plusNomalum, holatlar,
+      f2Summa: r2(f2Summa), f2Nomalum, minus: r2(minus), plus: r2(plus), plusNomalum, holatlar,
     },
   };
 }
