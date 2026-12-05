@@ -1,0 +1,35 @@
+{
+  "id": "RAHBAR-PANEL-20261028",
+  "title": "Rahbar paneli + yagona summa paketi (issue #195) — PR1: server + api turlari",
+  "owner": "claude",
+  "machine": "cloud",
+  "branch": "claude/rahbar-panel-server",
+  "base_sha": "9bd0aae2",
+  "status": "superseded",
+  "owns": [
+    "supabase/migrations/20261114200000_t2_rahbar_panel_v1.sql",
+    "supabase/migrations/20261114200000_t2_rahbar_panel_v1.rollback.sql",
+    "supabase/migrations/20261114200000_t2_rahbar_panel_v1.acceptance.sql",
+    "frontend/functions/api/sb.ts (faqat rahbar_panel_v1 o'qish ro'yxati)",
+    "frontend/functions/_shared/permission-policy.ts (faqat rahbar_panel → financial.read)",
+    "frontend/src/api/t2-rahbar-panel.ts",
+    "frontend/src/lib/summa-paket.ts",
+    "frontend/src/umumiy/ui/SummaJuft.tsx (PR2: server paket + kesim)",
+    "frontend/src/umumiy/ui/QiymatUchlik.tsx (PR2: kesim + kiritilmagan)",
+    "frontend/src/umumiy/ui/SummaKesimi.tsx",
+    "frontend/public/yangiliklar.json (PR2 yozuvi)",
+    "frontend/src/admin/sahifalar/BossDashboard.tsx (PR3: boshqaruv markazi)",
+    "frontend/src/components/rahbar-panel/RahbarMarkaz.tsx",
+    "frontend/src/lib/rahbar-panel/markaz.ts",
+    "frontend/src/i18n/lugat/qism/rahbar-markaz.json",
+    "frontend/src/components/rahbar-panel/RahbarTahlil.tsx (PR4)",
+    "frontend/src/lib/rahbar-panel/eksport.ts (PR4)"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "ops/mailbox/KOORDINATSIYA-L0-CLOUD-20261028/01-kelishuv.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Issue #195 (L0 → cloud, egasi 2026-10-29). Migratsiyani prodga faqat L0 qo'llaydi. Keyingi PR'lar: (2) SummaJuft kengaytirish + inventarizatsiya, (3) panel §1–§5, (4) §6–§7. | Lock closed 2026-12-03 by owner decision (stale locks): branch claude/rahbar-panel-server has 0 commits ahead of main, last commit 2026-10-29."
+}

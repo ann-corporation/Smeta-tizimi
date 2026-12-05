@@ -172,11 +172,36 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: 'false'
 
+  # Suhbat (messenger) Worker - workers/suhbat (Cloudflare Worker + Durable Objects, ADR SUHBAT_ADR_2026-12). Deploy QILINMAYDI -
+  # faqat typecheck, test (node:sqlite, runtime'siz) va wrangler --dry-run bundle (sirsiz).
+  suhbat-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: workers/suhbat
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: workers/suhbat/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Testlar
+        run: npx vitest run
+      - name: Worker bundle (wrangler --dry-run, deploy emas)
+        run: npx wrangler deploy --dry-run --outdir dist/wr
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+
   # Yagona yig'ma holat: majburiy tekshiruv sifatida faqat shuni belgilash kifoya.
   # perf ataylab kiritilmagan (u ma'lumot uchun, continue-on-error).
   ci-gate:
     if: always()
-    needs: [static, unit, build, mcp, mcp-remote]
+    needs: [static, unit, build, mcp, mcp-remote, suhbat-worker]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
