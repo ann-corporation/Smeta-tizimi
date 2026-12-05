@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({ f2TekshiruvOl: vi.fn() }));
 vi.mock('../../api/t2-nazorat', async (asl) => ({ ...(await asl<typeof import('../../api/t2-nazorat')>()), f2TekshiruvOl: m.f2TekshiruvOl }));
+vi.mock('../../api/t2-token', async (asl) => ({ ...(await asl<typeof import('../../api/t2-token')>()), tokenHolatOl: () => Promise.resolve({ ok: false, error: 'yoq' }) }));
 
 import F2Bayroqlar from './F2Bayroqlar';
 import { bayroqHisob, f2KutayotganTaqdimlar } from './f2-bayroq-yordam';
@@ -51,6 +52,7 @@ describe('F2Bayroqlar paneli', () => {
     const q8 = qatorlar.find((q) => within(q).queryByText('F-2 №8'))!;
     expect(within(q8).getByText(/toza/)).toBeTruthy();
     expect(screen.getByText(/1 ta aktda ogohlantirish/)).toBeTruthy();
+    expect(screen.getByTestId('f2-bayroq-ai')).toBeTruthy();
   });
 
   it('kutayotgan F-2 bo‘lmasa panel chizilmaydi va so‘rov yuborilmaydi', () => {
@@ -63,6 +65,7 @@ describe('F2Bayroqlar paneli', () => {
     m.f2TekshiruvOl.mockResolvedValue({ ok: false, error: 'Ruxsat yo‘q' });
     render(<MemoryRouter><F2Bayroqlar kompaniyaId={5} taqdimlar={[taqdim()]} /></MemoryRouter>);
     expect(await screen.findByText('Tekshiruv ochilmadi')).toBeTruthy();
+    expect(screen.queryByTestId('f2-bayroq-ai')).toBeNull();
   });
 
   it('fakt yopiq — «fakt yopiq» belgisi, hajm bayrog‘i yo‘q', async () => {

@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/pul-null-audit",
   "base_sha": "c3f5fb259",
-  "status": "ready_for_review",
+  "status": "completed",
   "owns": [
     "docs/audit/PUL_NULL_AUDIT_2026-12.md",
     "frontend/src/lib/qarzdorlik/eksport.ts",
@@ -22,5 +22,5 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Audit + 4 low-risk null fixes; no SQL."
+  "note": "Audit + 4 low-risk null fixes; no SQL. | Merged to main via #825 (lock released during prod-apply preparation, 2026-12-05)."
 }

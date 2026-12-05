@@ -4,10 +4,11 @@
  */
 import type { TransportUsul } from './kirish';
 import { yaxlit2 } from '../hisob-yadro/yaxlit';
+import { perevozkaIshimi } from './tasnif';
 
-export type AuditXulosa = { material_soni?: number; foiz?: number; tkm?: number; narx_ichida?: number; tkm_qator_soni?: number; xato_soni?: number };
+export type AuditXulosa = { material_soni?: number; foiz?: number; tkm?: number; narx_ichida?: number; ish?: number; tkm_qator_soni?: number; xato_soni?: number; ogoh_soni?: number };
 export type AuditXato = { kod: string; qator_id: number; xabar: string };
-export type AuditJavob = { ok?: boolean; xulosa?: AuditXulosa; xatolar?: AuditXato[]; materiallar?: Array<Record<string, unknown>> };
+export type AuditJavob = { ok?: boolean; xulosa?: AuditXulosa; xatolar?: AuditXato[]; ogohlantirishlar?: AuditXato[]; materiallar?: Array<Record<string, unknown>> };
 export type YoyGuruhNatija = {
   material: string; holat: string; sabab?: string | null; topilgan_soni?: number | null; allaqachon_soni?: number | null;
   miqdor_hisob?: number | null; miqdor_tizim?: number | null; tkm_hisob?: number | null; tkm_tizim?: number | null; farq_som?: number | null;
@@ -49,16 +50,16 @@ export function transportKartalar(qatorlar: readonly PanelQator[], audit: AuditJ
     tkm: yig(qatorlar.filter(tkmQatormi)),
     foiz: { soni: x?.foiz ?? foizQator },
     narxIchida: { soni: x?.narx_ichida ?? narxQator },
-    yuk: yig(qatorlar.filter((q) => q.tur === 'bl' && yukIshiKodmi(q.kod))),
+    yuk: yig(qatorlar.filter((q) => q.tur === 'bl' && (yukIshiKodmi(q.kod) || perevozkaIshimi(q)))),
     xatoSoni: x?.xato_soni ?? audit?.xatolar?.length ?? 0,
   };
 }
 
 /** Smeta ro'yxatidagi belgi: foiz — belgi yo'q; tkm / narx_ichida — belgi; t·km qatorining o'zi — «T·KM». */
-export type TransportBelgi = { usul: 'tkm' | 'narx_ichida' | null; tkmQator: boolean };
+export type TransportBelgi = { usul: 'tkm' | 'narx_ichida' | 'ish' | null; tkmQator: boolean };
 export function transportBelgisi(q: PanelQator): TransportBelgi | null {
   if (tkmQatormi(q)) return { usul: null, tkmQator: true };
-  if (q.transport_usul === 'tkm' || q.transport_usul === 'narx_ichida') return { usul: q.transport_usul, tkmQator: false };
+  if (q.transport_usul === 'tkm' || q.transport_usul === 'narx_ichida' || q.transport_usul === 'ish') return { usul: q.transport_usul, tkmQator: false };
   return null;
 }
 export function transportBelgiXaritasi(qatorlar: readonly PanelQator[]): Map<number, TransportBelgi> {
@@ -66,7 +67,7 @@ export function transportBelgiXaritasi(qatorlar: readonly PanelQator[]): Map<num
   for (const q of qatorlar) { const b = transportBelgisi(q); if (b) m.set(Number(q.id), b); }
   return m;
 }
-export const BELGI_MATN: Record<'tkm' | 'narx_ichida' | 'tkmQator', string> = { tkm: 't·km', narx_ichida: 'narx ichida', tkmQator: 'T·KM' };
+export const BELGI_MATN: Record<'tkm' | 'narx_ichida' | 'ish' | 'tkmQator', string> = { tkm: 't·km', narx_ichida: 'narx ichida', ish: 'perevozka ishi', tkmQator: 'T·KM' };
 
 export const USUL_NOMI: Record<TransportUsul, string> = { foiz: 'Foiz (podvaldagi transport %)', tkm: 't·km (alohida qator)', narx_ichida: 'Narx ichida (yetkazish narxda)' };
 
@@ -114,13 +115,13 @@ export function tasdiqHolati(p: { bloklangan: boolean; qabul: boolean; yozilishi
 }
 
 /* ───────── yuklangan hisob varag'i (`transport_yoy` yuki) ───────── */
-export type YoyYuk = { varaq?: string; tkm_narx: number | null; qatorlar: Array<Record<string, unknown>>; topilmadi?: string[]; ogohlantirish?: string[] };
+export type YoyYuk = { varaq?: string; tkm_narx: number | null; qatorlar: Array<Record<string, unknown>>; topilmadi?: string[]; ogohlantirish?: string[]; ish?: Array<{ material: string; qoplovchi: string }> };
 /** Smeta yuklashdagi fayl javobi (`handleFaylOqi`) ichidan `transport_yoy` ni ajratadi (tuzilmasi noto'g'ri bo'lsa — null). */
 export function yoyYukiAjrat(javob: unknown): YoyYuk | null {
   const y = (javob as { transport_yoy?: unknown } | null)?.transport_yoy as Partial<YoyYuk> | undefined;
   if (!y || !Array.isArray(y.qatorlar) || y.qatorlar.length === 0) return null;
   const narx = typeof y.tkm_narx === 'number' && Number.isFinite(y.tkm_narx) ? y.tkm_narx : null;
-  return { varaq: typeof y.varaq === 'string' ? y.varaq : undefined, tkm_narx: narx, qatorlar: y.qatorlar as Array<Record<string, unknown>>, topilmadi: Array.isArray(y.topilmadi) ? y.topilmadi.map(String) : [], ogohlantirish: Array.isArray(y.ogohlantirish) ? y.ogohlantirish.map(String) : [] };
+  return { varaq: typeof y.varaq === 'string' ? y.varaq : undefined, tkm_narx: narx, qatorlar: y.qatorlar as Array<Record<string, unknown>>, topilmadi: Array.isArray(y.topilmadi) ? y.topilmadi.map(String) : [], ogohlantirish: Array.isArray(y.ogohlantirish) ? y.ogohlantirish.map(String) : [], ...(Array.isArray(y.ish) && y.ish.length ? { ish: y.ish } : {}) };
 }
 
 /* ───────── matnli preview (Jarvis / Telegram / ilova — bitta shakl) ───────── */

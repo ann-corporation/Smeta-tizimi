@@ -95,13 +95,9 @@
     "ru": "Расход за 30 дней",
     "en": "Spend, 30 days"
   },
-  "Obunasiz": {
-    "ru": "Без подписки",
-    "en": "No subscription"
-  },
-  "Faol obunalardan kutilayotgan oylik tushum: {s} · sotilgan token (jami): {n}": {
-    "ru": "Ожидаемая месячная выручка с активных подписок: {s} · продано токенов (всего): {n}",
-    "en": "Expected monthly revenue from active subscriptions: {s} · tokens sold (total): {n}"
+  "Sotilgan token (jami): {n}": {
+    "ru": "Продано токенов (всего): {n}",
+    "en": "Tokens sold (total): {n}"
   },
   "Chiqim — manbalar bo‘yicha (shu oy)": {
     "ru": "Расход — по источникам (этот месяц)",

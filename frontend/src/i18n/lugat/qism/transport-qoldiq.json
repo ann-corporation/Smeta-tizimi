@@ -1,0 +1,18 @@
+{
+  "Faylda «{varaq}» transport hisobi varag‘i topildi ({n} material guruhi). Obyektning «Transport» bo‘limida «Hisob aktidan taqsimlash» tayyor: t·km qatorlarini ko‘rib chiqib, bitta «Tasdiqlash» bilan yozing.": {
+    "ru": "В файле найден лист расчёта транспорта «{varaq}» ({n} групп материалов). В разделе «Транспорт» объекта готово «Распределение по акту расчёта»: проверьте строки т·км и запишите одним «Подтвердить».",
+    "en": "A transport calculation sheet «{varaq}» was found in the file ({n} material groups). The object's «Transport» section has «Distribute from calculation sheet» ready: review the t·km rows and write them with a single «Confirm»."
+  },
+  "Diqqat: perevozka qatorlari «Hamroh varaqlar» orqali ham qo‘shildi. Ikkalasini birga qo‘llasangiz transport ikki marta hisoblanadi — bitta usulni tanlang.": {
+    "ru": "Внимание: строки перевозки добавлены и через «Сопутствующие листы». Если применить оба способа, транспорт посчитается дважды — выберите один.",
+    "en": "Warning: freight rows were also added through «Companion sheets». Applying both would charge transport twice — pick one method."
+  },
+  "Smeta yuklashdan olingan taklif": {
+    "ru": "Предложение из загрузки сметы",
+    "en": "Proposal from the estimate upload"
+  },
+  "Bo‘lim va narxni tekshirib, «Ko‘rish» ni bosing.": {
+    "ru": "Проверьте раздел и цену, затем нажмите «Просмотр».",
+    "en": "Check the section and price, then press «Preview»."
+  }
+}

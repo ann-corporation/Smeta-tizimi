@@ -138,14 +138,13 @@ export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompa
       <Bolim sarlavha={t('Kirim — kompaniyalar bo‘yicha')}>
         <div className="fz-table-wrap">
           <table className="fz-table" aria-label={t('Kirim — kompaniyalar bo‘yicha')}>
-            <thead><tr className="text-left text-[11px] uppercase text-text-mute"><th className="p-2">{t('Kompaniya')}</th><th className="p-2">{t('Tarif')}</th><th className="p-2 text-right">{t('To‘lov (shu oy)')}</th><th className="p-2 text-right">{t('Token balans')}</th><th className="p-2 text-right">{t('Sarf 30 kun')}</th></tr></thead>
+            <thead><tr className="text-left text-[11px] uppercase text-text-mute"><th className="p-2">{t('Kompaniya')}</th><th className="p-2 text-right">{t('To‘lov (shu oy)')}</th><th className="p-2 text-right">{t('Token balans')}</th><th className="p-2 text-right">{t('Sarf 30 kun')}</th></tr></thead>
             <tbody>
               {(kompaniyalar ?? []).map((k) => {
                 const tl = kirim?.kompaniyalar.find((x) => x.kompaniya_id === k.id);
                 return (
                   <tr key={k.id} className="border-t border-border/60">
                     <td className="p-2 text-text">{k.nom}</td>
-                    <td className="p-2 text-text-dim">{k.tarif?.nom ?? t('Obunasiz')}</td>
                     <td className="p-2 text-right tabular-nums">{kirim ? (som(tl?.som ?? 0)) : <Q v={null} sabab={tolov.xato} />}</td>
                     <td className="p-2 text-right tabular-nums">{son(k.balans)}</td>
                     <td className="p-2 text-right tabular-nums text-text-dim">{son(k.sarf_30)}</td>
@@ -155,7 +154,7 @@ export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompa
             </tbody>
           </table>
           <p className="p-2 text-[11px] text-text-mute">
-            {t('Faol obunalardan kutilayotgan oylik tushum: {s} · sotilgan token (jami): {n}', { s: som(umumiy.d?.oylik_tushum_som) ?? t('noma’lum'), n: son(umumiy.d?.token.sotilgan) ?? t('noma’lum') })}
+            {t('Sotilgan token (jami): {n}', { n: son(umumiy.d?.token.sotilgan) ?? t('noma’lum') })}
           </p>
         </div>
       </Bolim>
