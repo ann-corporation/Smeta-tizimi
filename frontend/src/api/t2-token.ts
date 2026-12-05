@@ -1,7 +1,7 @@
 /**
  * Token (kredit) tizimi — sotiladigan PTO (egasi, 2026-10-02). Model: Obsidian BUSINESS_MODEL "TOKEN TIZIMI".
  * O'qish: /api/sb `token_holat_v1`. Yozish: /api/sb-yoz `token_sarfla_v1` / `token_qaytar_v1` / `tolov_sorov_yarat_v1` (a'zo),
- * `token_toldir_v1` / `obuna_belgila_v1` / `demo_manba_belgila_v1` (faqat superadmin — RPC ichida tekshiriladi).
+ * `token_toldir_v1` / `demo_manba_belgila_v1` (faqat superadmin — RPC ichida tekshiriladi).
  * Daftar o'zgarmas: har harakat alohida qator, operation_id idempotent, minus balans yo'q.
  *
  * NARX v2 (egasi: "xarajatdan tannarx + superadmin qo'ygan foyda foizi; F2 ≈ 30–100 ming so'm"):
@@ -20,7 +20,6 @@ export type TokenNarx = {
   narx?: number; minimum?: number;
 };
 export type TokenSozlama = { token_som: number; foyda_foiz: number; royxat_bonus_token: number; usd_kurs: number; tolov_rekvizit: string | null };
-export type TokenTarif = { kod: string; nom: string; oylik_token: number; narx_som: number };
 export type TokenPaket = { kod: string; nom: string; token: number; narx_som: number };
 export type NarxTafsilot = {
   amal: string; nom: string; birlik_soni: number; birlik: number; qism: number; asos_som: number; birlik_som: number;
@@ -34,10 +33,8 @@ export type TokenHarakat = {
 export type TolovSorov = { id: number; vaqt: string; paket: string | null; token: number; summa_som: number; usul: 'otkazma' | 'payme' | 'click'; holat: 'kutilmoqda' | 'tasdiqlandi' | 'rad' | 'bekor'; sabab: string | null };
 export type TokenHolat = {
   balans: number;
-  obuna: { tarif: string; nom: string; oylik_token: number; boshlandi: string; tugaydi: string | null } | null;
-  tariflar: TokenTarif[]; narxlar: TokenNarx[]; harakatlar: TokenHarakat[];
-  /** Hujjat maydoni (disk) rejalari va kompaniya disk holati (t2_token_holat_v1 kengaytmasi). */
-  disk_tariflar?: Array<{ kod: string; nom: string; disk_bayt: number; narx_som: number }>;
+  narxlar: TokenNarx[]; harakatlar: TokenHarakat[];
+  /** Kompaniya disk holati (limit/ishlatilgan). Obuna va disk narxlari YO'Q (t2_tarif_obuna_yoq_v1). */
   disk?: { kvota: { ishlatilgan: number; limit: number; chegara: number; ortiqcha: boolean; foiz: number | null }; reja: { kod: string; tugaydi: string } | null } | null;
   sozlama: TokenSozlama; paketlar: TokenPaket[]; sorovlar: TolovSorov[];
   superadmin: boolean; demo_obyekt_id: number | null;
@@ -120,10 +117,6 @@ export function tokenYakunla(p: { kompaniyaId: number; sarfOperationId: string }
 
 export function tokenToldir(p: { maqsadKompaniyaId: number; miqdor: number; tur: 'toldirish' | 'bonus' | 'tuzatish'; izoh: string }): Promise<SarfNatija> {
   return yozAmali({ amal: 'token_toldir_v1', maqsad_kompaniya_id: p.maqsadKompaniyaId, miqdor: p.miqdor, tur_harakat: p.tur, izoh: p.izoh, operation_id: yangiOperationId() });
-}
-
-export function obunaBelgila(p: { maqsadKompaniyaId: number; tarif: string; oylar: number }): Promise<SarfNatija> {
-  return yozAmali({ amal: 'obuna_belgila_v1', maqsad_kompaniya_id: p.maqsadKompaniyaId, tarif: p.tarif, oylar: p.oylar, operation_id: yangiOperationId() });
 }
 
 export function demoManbaBelgila(obyektId: number | null): Promise<SarfNatija> {

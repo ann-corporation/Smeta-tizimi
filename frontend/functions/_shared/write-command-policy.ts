@@ -61,6 +61,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   bux_bank_qabul_v1: 'financial.write',
   bux_kassa_yoz_v1: 'financial.write',
   bux_kassa_bekor_v1: 'financial.write',
+  bux_qqs_esf_yoz_v1: 'financial.write',
   bux_taqsim_saqla_v1: 'financial.write',
   bux_bank_import_v1: 'financial.write',
   bux_tashqi_v1: 'financial.write',

@@ -148,10 +148,11 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
   const rowT = new Map(((o.rows ?? []) as unknown as readonly TransportMaydon[]).map((r) => [r.id, r] as const));
   const usulOf = (id: number): string | null => rowT.get(id)?.transport_usul ?? null;
   const trBor = tkm.size > 0 || [...tanlangan.keys()].some((id) => trChiqaradimi(usulOf(id)));
+  const ishBor = [...tanlangan.keys()].some((id) => usulOf(id) === 'ish');
   /** Material qatori varaqdagi o'rni (t·km qatori formulasi shunga bog'lanadi) va transport-% bazasidan chiqarilgan summalar. */
   const rowInfo = new Map<number, { r: number; norma: number | null }>();
   const trks: Partial<Record<TrKalit, number>> = {};
-  let tkmJS = 0; let tashishJS = 0; let joriyTashish = false;
+  let tkmJS = 0; let tashishJS = 0; let ishJS = 0; let joriyTashish = false;
   const eski = o.eskiBloklar ?? [];
   const yangiBor = tanlangan.size > 0;
   if (!yangiBor && !eski.some((b) => b.qatorlar.length)) throw new Error('F2_HUJJAT_BOSH');
@@ -236,11 +237,11 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
       if (Math.abs(yaxlit6(m.hajm * z * km) - x.hajm) > 1e-6) return null;
       return { hajm: { f: `ROUND(F${mi.r}*${z}*${km},6)`, v: yaxlit6(x.hajm) }, norma: mi.norma != null ? { f: `ROUND(E${mi.r}*${z}*${km},6)`, v: yaxlit6(mi.norma * z * km) } : null };
     })();
-    const tashish = ishQatori ? tashishIshimi(kod) : joriyTashish;
+    const tashish = ishQatori ? tashishIshimi(kod, x.nom) : joriyTashish;
     const trBelgi = tkmMid != null ? TR_BELGI.tkmQator : trChiqaradimi(usulOf(x.id)) ? usulOf(x.id)! : tashish ? TR_BELGI.tashish : '';
     if (oxirgiSumma != null && !yaxlitQator) {
       if (tkmMid != null) tkmJS += oxirgiSumma;
-      else if (trChiqaradimi(usulOf(x.id))) { const tk = trKaliti(kat); if (tk) trks[tk] = (trks[tk] ?? 0) + oxirgiSumma; }
+      else if (trChiqaradimi(usulOf(x.id))) { const tk = trKaliti(kat); if (tk) trks[tk] = (trks[tk] ?? 0) + oxirgiSumma; if (usulOf(x.id) === 'ish') ishJS += oxirgiSumma; }
       if (tashish && tkmMid == null) tashishJS += oxirgiSumma;
     }
     const guruh = resursGuruhKaliti(kat, x.nom, x.birlik);
@@ -277,7 +278,7 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
     const qosh = (x: number | null) => { bolimJS += x ?? 0; };
     for (const ish of ishlar) {
       const bl = tanlangan.get(ish.id);
-      joriyTashish = tashishIshimi(ish.kod);
+      joriyTashish = tashishIshimi(ish.kod, ish.nom);
       const avto = bl ? ish.resurslar.filter((r) => r.avto && tanlangan.has(r.id)) : [];
       const mustaqil = transportTartib(ish.resurslar.filter((r) => tanlangan.has(r.id) && (!r.avto || !bl)), tkm);
       let blQ: number | null = null;
@@ -415,7 +416,7 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
     yangiVsegoJS = yp.natija.H.vsego ?? 0;
     /* СПРАВОЧНО: транспорт - faqat t·km qatori bor hujjatda (aks holda hujjat o'zgarmaydi). H katakda TIRIK SUMIF formulalari
        (yashirin L belgi ustuni; % — podvaldagi transport qatorlari yig'indisi). Jamilarga kirmaydi (podvaldan keyin). */
-    if (tkm.size) {
+    if (tkm.size || ishBor) {
       const qv = yp.natija.H.qiymat;
       const foizKod = ['tr_mat', 'tr_kab', 'tr_ob'].filter((kk) => yp.qator[kk] != null);
       const foizQ = foizKod.length && foizKod.every((kk) => qv[kk] != null) ? yaxlit2(foizKod.reduce((t, kk) => t + (qv[kk] as number), 0)) : null;
@@ -426,6 +427,7 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
       satr(SPRAVKA_NOMLAR.tkm, { f: `SUMIF(${rL},"${TR_BELGI.tkmQator}",${rH})`, v: yaxlit2(tkmJS) });
       satr(SPRAVKA_NOMLAR.foiz, foizQ == null ? null : { f: foizKod.map((kk) => `H${yp.qator[kk]}`).join('+'), v: foizQ });
       satr(SPRAVKA_NOMLAR.tashish, { f: `SUMIF(${rL},"${TR_BELGI.tashish}",${rH})`, v: yaxlit2(tashishJS) });
+      if (ishBor) satr(SPRAVKA_NOMLAR.ish, { f: `SUMIF(${rL},"${TR_BELGI.ish}",${rH})`, v: yaxlit2(ishJS) });
     }
   }
   if (eski.length) {

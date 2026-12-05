@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Coins, CreditCard, Crown, ReceiptText, ShieldCheck } from 'lucide-react';
+import { ChevronDown, ChevronRight, Coins, CreditCard, Crown, ReceiptText } from 'lucide-react';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
@@ -147,10 +147,7 @@ export function Tokenlar() {
               <span className="text-[12.5px] text-text-dim">{olchov.kunlarga == null
                 ? t('Oxirgi 30 kunda sarf yo‘q — balans qancha vaqtga yetishini hisoblab bo‘lmaydi.')
                 : t('Oxirgi 30 kun sur’atida (kuniga ≈ {k} token) balans ≈ {n} kunga yetadi.', { k: son(Math.round((olchov.kunlik ?? 0) * 10) / 10), n: olchov.kunlarga })}</span>
-              <div className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2">
-                <div className="flex flex-col gap-0.5"><span className="fz-panel__h flex items-center gap-1.5"><ShieldCheck size={13} className="text-accent" />{t('Obuna')}</span>
-                  <b className="text-[14px] text-text">{h.obuna ? t(h.obuna.nom) : t('Obuna yoʻq')}</b>
-                  <span className="text-[12px] text-text-dim">{h.obuna && h.obuna.oylik_token > 0 ? t('{n} token/oy', { n: son(h.obuna.oylik_token) }) : t('Tokenlarni paket bilan sotib oling')}</span></div>
+              <div className="grid gap-3 border-t border-border pt-3">
                 <div className="flex flex-col gap-0.5"><span className="fz-panel__h">{t('30 kunlik sarf')}</span><b className="text-[14px] tabular-nums text-text">{son(olchov.sarf30)} {t('token')}</b>
                   <span className="text-[12px] text-text-dim">{t('≈ {s} soʻm', { s: son(olchov.sarf30 * h.sozlama.token_som) })}</span></div>
               </div>
@@ -208,7 +205,7 @@ export function Tokenlar() {
             )}
           </section>
 
-          {kid && <DiskRejalari h={h} kompaniyaId={kid} onOzgardi={() => void yukla()} />}
+          {kid && <DiskRejalari h={h} />}
 
           <section className="fz-card" aria-label={t('Narxlar')}>
             <div className="fz-card__head"><h2 className="fz-card__title">{t('Amallar narxi')}</h2></div>

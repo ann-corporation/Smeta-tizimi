@@ -1,0 +1,25 @@
+name: Buxgalteriya Forma 1/2 SQL (pglite)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/buxgalteriya-forma12-sql.yml'
+      - 'supabase/migrations/*buxgalteriya*'
+      - 'supabase/migrations/20270204001700_t2_bux_hisobot_forma12_v1*'
+      - 'supabase/tests/buxgalteriya-forma12-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  buxgalteriya-forma12-pglite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL (pglite) - real t2_bux migrations, no real DB
+        run: |
+          npm install --prefix "$RUNNER_TEMP/bux-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/bux-db/node_modules/@electric-sql/pglite" node supabase/tests/buxgalteriya-forma12-pglite.mjs
