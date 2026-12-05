@@ -1,0 +1,174 @@
+{
+  "2026-yildan har ESF xavf darajasi oladi: yuqori xavfli ESF bo‘yicha kiruvchi QQS faqat to‘langandan keyin hisobga olinadi. Xavf darajasi va to‘lov sanasi hozircha qo‘lda kiritiladi (Didox/Soliq bilan ulanish yo‘q). Qoidani buxgalter tasdiqlasin (T).": {
+    "ru": "С 2026 года каждая ЭСФ получает уровень риска: входящий НДС по ЭСФ высокого риска принимается к зачёту только после оплаты. Уровень риска и дата оплаты пока вводятся вручную (интеграции с Didox/Налоговой нет). Правило должен подтвердить бухгалтер (T).",
+    "en": "Since 2026 every e-invoice (ESF) gets a risk level: input VAT on a high-risk ESF is recognised only after payment. Risk level and payment date are entered manually for now (no Didox/Tax Committee integration). The accountant should confirm the rule (T)."
+  },
+  "Bu davrda kiruvchi QQS yo‘q.": {
+    "ru": "В этом периоде входящего НДС нет.",
+    "en": "No input VAT in this period."
+  },
+  "Deklaratsiya bilan solishtirish": {
+    "ru": "Сверка с декларацией",
+    "en": "Comparison with the declaration"
+  },
+  "Deklaratsiya: chiqarilgan QQS": {
+    "ru": "Декларация: исчисленный НДС",
+    "en": "Declaration: output VAT"
+  },
+  "Deklaratsiya: hisobga olinadigan QQS": {
+    "ru": "Декларация: НДС к зачёту",
+    "en": "Declaration: input VAT credited"
+  },
+  "Deklaratsiyadagi summani qo‘lda kiriting. Kiritilmasa — tekshirilmagan (nol emas). Kiruvchi QQS faqat «hisobga olinadi» qismi bilan solishtiriladi.": {
+    "ru": "Введите сумму из декларации вручную. Если не введена — не проверено (не ноль). Входящий НДС сверяется только с частью «принимается к зачёту».",
+    "en": "Enter the declaration amount manually. If left blank it is unchecked (not zero). Input VAT is compared only with the \"recognised\" part."
+  },
+  "ESF holati": {
+    "ru": "Статус ЭСФ",
+    "en": "ESF status"
+  },
+  "ESF holati (Forma-3)": {
+    "ru": "Статус ЭСФ (Форма-3)",
+    "en": "ESF status (Form-3)"
+  },
+  "ESF kiritish": {
+    "ru": "Ввод ЭСФ",
+    "en": "Enter ESF"
+  },
+  "ESF raqami": {
+    "ru": "Номер ЭСФ",
+    "en": "ESF number"
+  },
+  "ESF sanasi": {
+    "ru": "Дата ЭСФ",
+    "en": "ESF date"
+  },
+  "ESF tayyorlanmagan": {
+    "ru": "ЭСФ не подготовлена",
+    "en": "ESF not prepared"
+  },
+  "ESF yo‘q": {
+    "ru": "ЭСФ нет",
+    "en": "No ESF"
+  },
+  "ESF": {
+    "ru": "ЭСФ",
+    "en": "ESF"
+  },
+  "Farq bor: hujjatlar holatini tekshiring.": {
+    "ru": "Есть расхождение: проверьте статусы документов.",
+    "en": "Difference found: check the document statuses."
+  },
+  "Hisobga olinmaydigan kiruvchi QQS: {n} ta hujjat, jami": {
+    "ru": "Входящий НДС не к зачёту: документов — {n}, всего",
+    "en": "Input VAT not recognised: {n} documents, total"
+  },
+  "Kiruvchi ESF holati": {
+    "ru": "Статус входящих ЭСФ",
+    "en": "Incoming ESF status"
+  },
+  "Kiruvchi QQS holatlari": {
+    "ru": "Статусы входящего НДС",
+    "en": "Input VAT statuses"
+  },
+  "QQS reyestri ↔ deklaratsiya": {
+    "ru": "Реестр НДС ↔ декларация",
+    "en": "VAT register ↔ declaration"
+  },
+  "QQS va ESF holati": {
+    "ru": "НДС и статус ЭСФ",
+    "en": "VAT and ESF status"
+  },
+  "Reyestr deklaratsiyaga mos.": {
+    "ru": "Реестр соответствует декларации.",
+    "en": "The register matches the declaration."
+  },
+  "Reyestr − deklaratsiya (kiruvchi)": {
+    "ru": "Реестр − декларация (входящий)",
+    "en": "Register − declaration (input)"
+  },
+  "Reyestr − deklaratsiya (sotuv)": {
+    "ru": "Реестр − декларация (продажи)",
+    "en": "Register − declaration (sales)"
+  },
+  "Sotuv ESF holati": {
+    "ru": "Статус ЭСФ по продажам",
+    "en": "Sales ESF status"
+  },
+  "Summasiz hujjat: {n}": {
+    "ru": "Документов без суммы: {n}",
+    "en": "Documents without amount: {n}"
+  },
+  "Xavf": {
+    "ru": "Риск",
+    "en": "Risk"
+  },
+  "Yetkazuvchiga to‘langan sana": {
+    "ru": "Дата оплаты поставщику",
+    "en": "Date paid to supplier"
+  },
+  "ESF hali qabul qilinmagan: QQS hisobga olinmaydi.": {
+    "ru": "ЭСФ ещё не принята: НДС к зачёту не принимается.",
+    "en": "ESF not yet accepted: VAT is not recognised."
+  },
+  "ESF kiritilmagan": {
+    "ru": "ЭСФ не введена",
+    "en": "ESF not entered"
+  },
+  "ESF kutilmoqda": {
+    "ru": "ЭСФ ожидается",
+    "en": "ESF pending"
+  },
+  "ESF qabul qilingan va xavf past/o‘rta yoki yuqori xavfli ESF to‘langan.": {
+    "ru": "ЭСФ принята, риск низкий/средний, либо ЭСФ высокого риска оплачена.",
+    "en": "ESF accepted and risk is low/medium, or the high-risk ESF has been paid."
+  },
+  "ESF qabul qilingan, lekin xavf darajasi kiritilmagan. Noma‘lum — «past» emas: hisobga olinmaydi.": {
+    "ru": "ЭСФ принята, но уровень риска не введён. Неизвестно — не «низкий»: к зачёту не принимается.",
+    "en": "ESF accepted but the risk level is not entered. Unknown is not \"low\": not recognised."
+  },
+  "ESF rad etilgan": {
+    "ru": "ЭСФ отклонена",
+    "en": "ESF rejected"
+  },
+  "Hisobga olinadi": {
+    "ru": "Принимается к зачёту",
+    "en": "Recognised"
+  },
+  "Hujjat bo‘yicha ESF holati kiritilmagan: QQS hisobga olinmaydi.": {
+    "ru": "Статус ЭСФ по документу не введён: НДС к зачёту не принимается.",
+    "en": "No ESF status entered for the document: VAT is not recognised."
+  },
+  "QQS summasi nol (masalan, QQS to‘lamaydigan kontragent).": {
+    "ru": "Сумма НДС равна нулю (например, контрагент не плательщик НДС).",
+    "en": "VAT amount is zero (e.g. a non-VAT-paying counterparty)."
+  },
+  "QQS yo‘q": {
+    "ru": "Без НДС",
+    "en": "No VAT"
+  },
+  "Rad etilgan ESF bo‘yicha QQS hisobga olinmaydi.": {
+    "ru": "По отклонённой ЭСФ НДС к зачёту не принимается.",
+    "en": "VAT on a rejected ESF is not recognised."
+  },
+  "Xavf noma‘lum": {
+    "ru": "Риск неизвестен",
+    "en": "Risk unknown"
+  },
+  "Yuqori xavfli ESF: kiruvchi QQS faqat to‘langandan keyin hisobga olinadi.": {
+    "ru": "ЭСФ высокого риска: входящий НДС принимается к зачёту только после оплаты.",
+    "en": "High-risk ESF: input VAT is recognised only after payment."
+  },
+  "ESF tayyor": {
+    "ru": "ЭСФ готова",
+    "en": "ESF ready"
+  },
+  "ESF yuborildi": {
+    "ru": "ЭСФ отправлена",
+    "en": "ESF sent"
+  },
+  "ESF qabul qilingan": {
+    "ru": "ЭСФ принята",
+    "en": "ESF accepted"
+  }
+}

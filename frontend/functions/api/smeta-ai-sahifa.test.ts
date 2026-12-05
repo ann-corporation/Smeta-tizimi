@@ -36,6 +36,20 @@ describe('sahifa_suhbat (fakt/F2 AI yordamchisi)', () => {
     expect(m.ai.mock.calls[0][4]).toBe('f2_yordam');
     expect(j.amallar.map((a: { tur: string }) => a.tur)).toEqual(['narx']);
   });
+  it.each([['nazorat', 'nazorat_yordam', 'NAZORAT (buyurtmachi'], ['qabul', 'qabul_yordam', 'QABUL TAYYORLIGI']])(
+    '%s sahifasi (P15): %s hisobi, o‘z prompti, server har qanday yozuv amalini tashlaydi', async (sahifa, kod, sarlavha) => {
+      const yozuv = ['fakt_hajm', 'material_ol', 'zamena', 'bajarilmaydi', 'f2_hajm', 'faktdan_ol', 'narx', 'narx_tuzat', 'och', 'arxivla', 'tasdiq', 'rad'];
+      m.ai.mockResolvedValue(javob({ javob: 'АОСР yo‘q', savollar: [], oqish: [{ vosita: 'tekshir', arg: null }, { vosita: 'qidir', arg: 'x' }],
+        amallar: [...yozuv.map(tur => ({ tur, qator: 4, qiymat: '1', izoh: '' })), { tur: 'korsat', qator: 4, qiymat: null, izoh: '' }] }));
+      const r = await run({ sahifa });
+      const j = await js(r);
+      expect(r.status).toBe(200);
+      expect(m.ai.mock.calls[0].slice(1, 5)).toEqual([7, 17, 'smeta_ai', kod]);
+      expect(m.ai.mock.calls[0][5].system).toContain(sarlavha);
+      expect(m.ai.mock.calls[0][5].jsonSchema.schema.properties.amallar.items.properties.tur.enum).toEqual(['korsat']);
+      expect(j.amallar).toEqual([{ tur: 'korsat', qator: 4, qiymat: null, izoh: '' }]);
+      expect(j.oqish).toEqual([{ vosita: 'tekshir', arg: null }]);
+    });
   it('oxirgi aylanishda yetishmagan dalil muvaffaqiyat sifatida berilmaydi', async () => {
     m.ai.mockResolvedValue(javob({ javob: 'Javob', savollar: [], oqish: [{ vosita: 'qidir', arg: 'beton' }], amallar: [{ tur: 'fakt_hajm', qator: 12, qiymat: '+5', izoh: 'unverified' }] }));
     const response = await run({ oxirgi: true });

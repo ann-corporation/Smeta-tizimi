@@ -52,6 +52,8 @@ Maqsad: Construct 2 darajasidagi "bir zumda" ishlash, bitta hisob yadrosi (`fron
 - Triggerni chetlab o'tuvchi `snapshot.qaytar` uchun matn yamog'i EMAS — `snapshot.qaytarish_jurnal` ga AFTER INSERT trigger jurnalga `tur='toliq'` yozadi; versiya faollashtirish oddiy triggerlar bilan qamraladi (>5000 → `toliq`).
 - Saqlash: pg_cron kunlik, 30 kundan eski yozuvlar o'chiriladi; issiq jadvallarda yuk import paytida o'lchanadi.
 
+**Amalga oshirilgan (2026-12-04, migratsiya 20270204000200):** jurnal `t2_obyekt_jurnal` statement-darajasi transition-table triggerlari bilan (t2_qator, t2_akt_qator, t2_akt, meta manbalari, nakrutka koef, snapshot qaytarish); `t2_obyekt_paket_delta_v1(obyekt, actor, dan_xmin, kod)` o'zgargan faol qatorlar + ajdodlar + almashtirish bog'lari, o'chirilganlar, ota→tartiblangan bolalar, F2 ro'yxati, kerak bo'lsa meta qaytaradi; `t2_obyekt_paket_toliq_v1` to'liq paket + ETag + X-Paket-Xmin/Kod (bitta snapshot). Saqlash chegarasi `t2_obyekt_jurnal_chegara.pastki` (`t2_obyekt_jurnal_tozala_v1` oldinga suradi; cron alohida). Kod muhri `t2_obyekt_paket_kod_v1` paket/ko'rinish ta'rifi o'zgarsa barcha gorizontlarni yaroqsiz qiladi. Mijoz to'liq yuklashdan OLDIN gorizont oladi (probe), shuning uchun oradagi o'zgarishlar keyingi deltada takror keladi (idempotent).
+
 ### 1.4 Shlyuz
 `frontend/functions/api/obyekt-paket.ts`: PR1a — faqat `GET ?obyekt_id=` (paket). PR1b — ETag/304 (muhr); PR3 — `?dan_xmin=` (delta).
 - Auth/tenant `sb.ts` bilan bir xil (`tekshir` → `roleAuthority` → `otaKompaniyasi`); `otaKompaniyasi*` → `functions/_shared/ota-kompaniya.ts`. `p_actor_id` doim sessiyadan.

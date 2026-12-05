@@ -130,6 +130,7 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/tokenlar | ✅ | ❌ | — | ❌ | ❌ → qisman | balans + oxirgi sarflar (PR 2); to'ldirish — Mini App havolasi |
 | /admin/ai-agentlar | ❌ | ❌ | — | — | ❌ → ❌ | Jarvis orqali |
 | /admin/korzinka | ❌ | ❌ | — | — | ❌ → ❌ | PR 6 |
+| /admin/suhbatlar | ❌ | ❌ | — | — | ❌ → ❌ | ichki messenger (Suhbat M1); Telegram — faqat yig'ma push (PR5) |
 | /admin/ish-joylarim | ❌ | ❌ | — | — | ❌ → qisman | kompaniya tanlash (shu PR); yangi kompaniya/ro'yxatdan o'tish — PR 2 |
 | /admin/kurs | ❌ | ❌ | — | — | ❌ → ❌ | rolga mos kurs qadamlari (PR 6) |
 | /admin/topshiriqlar | ✅ | ✅ | — | ✅ | qisman → ✅ | menga/men bergan ro'yxat + holat o'zgartirish tasdiq bilan (PR 2) |
@@ -144,13 +145,13 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/tizim-xaritasi | ❌ | — | — | — | ❌ → ❌ | `/menyu` o'rnini bosadi |
 | /admin/fayl-boglash | ❌ | ❌ | — | — | ❌ → ❌ | texnik; botga kerak emas |
 
-## 4. Hisob (sahifa darajasida, 81 sahifa)
+## 4. Hisob (sahifa darajasida, 82 sahifa)
 
 | | ✅ | qisman | ❌ |
 |---|---|---|---|
-| PR 1 gacha | 1 | 14 | 66 |
-| PR 1 dan keyin | 1 | 18 | 62 |
-| PR 2 dan keyin | 3 | 18 | 60 |
+| PR 1 gacha | 1 | 14 | 67 |
+| PR 1 dan keyin | 1 | 18 | 63 |
+| PR 2 dan keyin | 3 | 18 | 61 |
 
 PR 2: `/admin/fakt` va `/admin/topshiriqlar` qisman→✅; `/admin/murojaatlar` va `/admin/tokenlar` ❌→qisman (murojaat javobi/to'ldirish — Mini App havolasi).
 
