@@ -16,6 +16,7 @@ import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
 import { SinovBoshlash } from '../components/SinovBoshlash';
 import { useRahbarPult, type RahbarPult } from '../../api/t2-rahbar-pult';
+import { NarxXavfiPlitka } from './NarxXavfiPlitka';
 
 /** Plitka: sarlavha, katta raqam, izoh; butun plitka havola. */
 export function Plitka({ yol, nom, children, ost, xavf = false, testId }: {
@@ -120,6 +121,8 @@ export default function DirektorPult() {
           </div>
         )}
         {d && <PultPlitkalari d={d} />}
+        {/* Narx dinamikasi (F5): alohida endpoint, faqat keshdan; ruxsati yo'q rahbarda plitka yashirinadi. */}
+        {d && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><NarxXavfiPlitka kompaniyaId={joriy.id} /></div>}
         {yangilanmoqda && (
           <p className="text-[12px] text-text-mute" role="status">
             {t('Ba’zi obyektlar hisobi yangilanmoqda (jonli hisoblanadi), ko‘rsatkichlar to‘g‘ri, lekin sekinroq yuklanishi mumkin.')}
