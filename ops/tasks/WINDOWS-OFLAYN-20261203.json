@@ -1,0 +1,30 @@
+{
+  "id": "WINDOWS-OFLAYN-20261203",
+  "title": "Windows oflayn yozuv navbati (fakt): shifrlangan fayl navbat, operation_id bilan qayta yuborish; outbox yadrosi :shared ga",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/windows-oflayn-navbat",
+  "base_sha": "c3f5fb259",
+  "status": "ready_for_review",
+  "owns": [
+    "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/OutboxCore.kt",
+    "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/db/OutboxState.kt",
+    "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/FileOutbox.kt",
+    "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/OfflineWriteQueue.kt",
+    "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/data/OfflineWriteQueueTest.kt",
+    "android-native/app/src/main/java/uz/anncorp/smeta/core/data/Outbox.kt",
+    "android-native/app/src/main/java/uz/anncorp/smeta/core/db/Entities.kt",
+    "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/OfflineNavbat.kt",
+    "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/FaktJurnal.kt",
+    "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/Services.kt",
+    "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/Shell.kt",
+    "android-native/desktop/src/test/kotlin/uz/anncorp/qurai/desktop/OfflineQueueDesktopTest.kt",
+    "ops/tasks/WINDOWS-OFLAYN-20261203.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false,
+  "note": "#499. Android xatti-harakati o'zgarmadi (OutboxProcessor endi shared OutboxEngine ustida yupqa qobiq). Ombor Windows'da serverning preview-token oqimi (ombor-buyruq) — navbatga qo'yib bo'lmaydi, qolgan."
+}

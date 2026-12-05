@@ -15,7 +15,7 @@ Audit of web features that field and office users need most and that are still w
 | 6 | Smeta editing (rows, prices, replacements) | medium | L | Web-only on purpose until offline conflict rules exist |
 | 7 | Finance / payments entry, debtors drill-down | medium | L | Boss panel shows totals only |
 | 8 | AOSR / executive documents | medium | L | |
-| 9 | Delta sync for the packet (txid horizon) instead of full re-download | performance | M | ADR OBYEKT_PAKET_OFFLINE_DESKTOP_V1 section 1.5 |
+| done (code; server flag off) | Delta sync for the packet (xid8 snapshot-xmin horizon) instead of full re-download | performance | M | ADR OBYEKT_PAKET_OFFLINE_DESKTOP_V1 section 1.3; migration 20270204000200 + gateway `OBYEKT_PAKET_DELTA=1` + `PaketDelta.kt`; full reload when the horizon is older than the journal window, the code seal changed, >5000 changes or any merge check fails; a full reload also every 24 h |
 
 ## Round P8 (0.1.9)
 

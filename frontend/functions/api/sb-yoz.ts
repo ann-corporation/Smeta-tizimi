@@ -113,6 +113,7 @@ const AMALLAR = {
   bux_bank_qabul_v1: { rpc: 't2_bux_bank_qabul_v1' },
   bux_kassa_yoz_v1: { rpc: 't2_bux_kassa_yoz_v1' },
   bux_kassa_bekor_v1: { rpc: 't2_bux_kassa_bekor_v1' },
+  bux_qqs_esf_yoz_v1: { rpc: 't2_bux_qqs_esf_yoz_v1' },
   bux_taqsim_saqla_v1: { rpc: 't2_bux_taqsim_saqla_v1' },
   bux_bank_import_v1: { rpc: 't2_bux_bank_import_v1' },
   bux_tashqi_v1: { rpc: 't2_bux_tashqi_sync_v1' },
@@ -1438,6 +1439,13 @@ export const onRequestPost: PagesFunction<{
       } else if (amal === 'bux_kassa_yoz_v1') {
         if (!['kirim', 'chiqim'].includes(String(so.tur)) || sanaXato(so.sana) || !so.sana || sonXato(so.summa) || so.summa == null || !/^\d{4}$/.test(String(so.qarshi || '')) || idXato(so.kontragent_id) || idXato(so.shartnoma_id) || idXato(so.obyekt_id)) return xato400('kassa order maydonlari noto‘g‘ri.');
         yuk = { ...asos, p_tur: String(so.tur), p_sana: String(so.sana), p_summa: Number(so.summa), p_qarshi: String(so.qarshi), p_kontragent_id: butun(so.kontragent_id), p_shartnoma_id: butun(so.shartnoma_id), p_obyekt_id: butun(so.obyekt_id), p_asos: matn(so.asos, 300) };
+      } else if (amal === 'bux_qqs_esf_yoz_v1') {
+        const xavf = so.esf_xavf == null || so.esf_xavf === '' ? null : String(so.esf_xavf);
+        const holat = so.esf_holat == null || so.esf_holat === '' ? null : String(so.esf_holat);
+        if (idXato(so.qarz_asos_id) || so.qarz_asos_id == null || sanaXato(so.esf_sana) || sanaXato(so.tolangan_sana)
+          || (xavf != null && !['past', 'orta', 'yuqori'].includes(xavf)) || (holat != null && !['kutilmoqda', 'qabul', 'rad'].includes(holat))) return xato400('hujjat, ESF holati, xavf va sana noto‘g‘ri.');
+        yuk = { ...asos, p_qarz_asos_id: Number(so.qarz_asos_id), p_esf_raqam: matn(so.esf_raqam, 64), p_esf_sana: so.esf_sana ? String(so.esf_sana) : null,
+          p_esf_xavf: xavf, p_esf_holat: holat, p_tolangan_sana: so.tolangan_sana ? String(so.tolangan_sana) : null };
       } else if (amal === 'bux_kassa_bekor_v1') {
         if (idXato(so.order_id) || so.order_id == null) return xato400('order talab qilinadi.');
         yuk = { ...asos, p_order_id: Number(so.order_id) };
