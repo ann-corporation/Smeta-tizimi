@@ -92,12 +92,12 @@ export async function hujjatniImzola(s: ImzolashSorovi): Promise<ImzolashNatija>
   const bytes = new Uint8Array(await blob.arrayBuffer());
   if ((await sha256Hex(bytes)) !== m.hujjat_sha256 || (await hujjatMazmunXeshi(bytes)) !== m.mazmun_xesh) return xato('HUJJAT_MOS_EMAS');
 
-  // Token SERVERDA yechiladi (/api/imzo yoz: t2_token_sarfla_v1, idempotent; imzo yozilmasa qaytariladi) - mijozda ikkilamchi yechim yo'q.
+  // Imzo BEPUL (pul modeli v3 §1a): server ham, mijoz ham token yechmaydi.
   const imzo = await xabarImzola(kalit, imzoXabar(m));
-  const y = await post<{ token: string; sarflandi?: number }>({ amal: 'yoz', hujjat_id: s.hujjatId, kalit_id: m.kalit_id, tomon: m.tomon, imzo_kompaniya_id: s.imzoKompaniyaId ?? null,
+  const y = await post<{ token: string }>({ amal: 'yoz', hujjat_id: s.hujjatId, kalit_id: m.kalit_id, tomon: m.tomon, imzo_kompaniya_id: s.imzoKompaniyaId ?? null,
     nomidan_kompaniya_id: s.nomidanKompaniyaId ?? null, vaqt: m.vaqt, nonce: m.nonce, oldingi_xesh: m.oldingi_xesh, mazmun_xesh: m.mazmun_xesh, imzo });
   if (!y.ok) return xato(y.code);
-  return { ok: true, token: y.token, xabar: y.sarflandi ? `${y.sarflandi} token` : '' };
+  return { ok: true, token: y.token, xabar: '' };
 }
 export const hujjatImzolariOl = (hujjatId: number) => get<{ imzolar: ImzoKorinish[] }>('amal=hujjat&hujjat_id=' + Number(hujjatId));
 export const meningImzolarimOl = () => get<{ imzolar: ImzoKorinish[] }>('amal=mening');

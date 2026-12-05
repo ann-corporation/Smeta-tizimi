@@ -1,0 +1,20 @@
+{
+  "id": "DESKTOP-TAURI-SHELL-20261031",
+  "owner": "codex",
+  "machine": "noutbuk",
+  "title": "Qabul qilingan D6 Tauri Windows qobig‘i va lokal build",
+  "branch": "codex/desktop-tauri-shell",
+  "base_sha": "fc4f0eab8bba5e24d9752f5e1d27618742999ee7",
+  "status": "superseded",
+  "owns": [
+    "frontend/src-tauri/",
+    "frontend/src/desktop/",
+    "ops/handoff/DESKTOP_TAURI_SHELL_20261031.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "docs/architecture/OBYEKT_PAKET_OFFLINE_DESKTOP_V1.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Lock closed 2026-12-03 by owner decision (stale locks): branch codex/desktop-tauri-shell has 0 commits ahead of main, last commit 2026-11-02."
+}

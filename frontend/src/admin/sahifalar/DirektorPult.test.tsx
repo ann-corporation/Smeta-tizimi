@@ -1,14 +1,14 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { rahbarPultTozala, type RahbarPult } from '../../api/t2-rahbar-pult';
+import { PULT_CHEGARA_MS, rahbarPultOl, rahbarPultTozala, type RahbarPult } from '../../api/t2-rahbar-pult';
 
-const m = vi.hoisted(() => ({ data: null as unknown, error: false, loading: false }));
+const m = vi.hoisted(() => ({ data: null as unknown, error: false, loading: false, refetch: vi.fn() }));
 vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => ({ joriy: { id: 17, nom: 'DEMO' } }) }));
 vi.mock('../../api/t2-rahbar-pult', async (orig) => ({
   ...(await orig<typeof import('../../api/t2-rahbar-pult')>()),
-  useRahbarPult: () => ({ data: m.data, isError: m.error, isLoading: m.loading, isFetching: false, refetch: vi.fn() }),
+  useRahbarPult: () => ({ data: m.data, isError: m.error, isLoading: m.loading, isFetching: false, refetch: m.refetch }),
 }));
 import DirektorPult from './DirektorPult';
 
@@ -26,7 +26,7 @@ const xom = {
 function chiz() {
   return render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><DirektorPult /></QueryClientProvider></MemoryRouter>);
 }
-afterEach(() => { cleanup(); m.data = null; m.error = false; m.loading = false; });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); m.refetch.mockClear(); m.data = null; m.error = false; m.loading = false; });
 
 describe('DirektorPult', () => {
   it('oltita plitka, har biri havola; noma’lum summa — «—», nol emas', () => {
@@ -45,6 +45,28 @@ describe('DirektorPult', () => {
     m.error = true;
     chiz();
     expect(screen.getByRole('alert')).toBeTruthy();
+  });
+  it('xato holati: «Ma’lumotni olib bo‘lmadi» + «Qayta urinish» tugmasi qayta so‘raydi, skelet yo‘q', () => {
+    m.error = true;
+    chiz();
+    expect(screen.getByRole('alert').textContent).toContain('Ma’lumotni olib bo‘lmadi');
+    fireEvent.click(screen.getByRole('button', { name: 'Qayta urinish' }));
+    expect(m.refetch).toHaveBeenCalledTimes(1);
+  });
+  it('server javob bermasa so‘rov ' + PULT_CHEGARA_MS / 1000 + ' s da uziladi (skelet abadiy turmaydi)', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn((_u: string, init: RequestInit) => new Promise((_res, rej) => {
+      init.signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError')));
+    })));
+    const p = rahbarPultOl(17);
+    await vi.advanceTimersByTimeAsync(PULT_CHEGARA_MS - 1);
+    let tugadi = false; void p.then(() => { tugadi = true; });
+    await Promise.resolve();
+    expect(tugadi).toBe(false);
+    await vi.advanceTimersByTimeAsync(2);
+    const r = await p;
+    expect(r.ok).toBe(false);
+    expect(PULT_CHEGARA_MS).toBeLessThanOrEqual(15_000);
   });
   it('buzuq javob xavfsiz tozalanadi (paket null, sanoq 0)', () => {
     const d = rahbarPultTozala({ ok: true });
