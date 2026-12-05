@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hujjatTekshir } from '../hujjat-yozuvchi';
-import { navbatdagiQadam, qarorQollash, qaytaYuborish, egasiAmallari, menQarorChiqaraman, type ZanjirModel } from './zanjir';
+import { navbatdagiQadam, qarorQollash, qaytaYuborish, egasiAmallari, menQarorChiqaraman, STANDART_ZANJIRLAR, type ZanjirModel } from './zanjir';
 import { shablonToliqligi, SHABLON_TURLARI, type ShablonKirish } from './toliqlik';
 import { shablonYoz } from './shablon';
 
@@ -47,6 +47,8 @@ const TOLIQ: Record<string, ShablonKirish> = {
   akt_osvidetelstvovaniya: { raqam: '2', sana: '2026-11-04', obyekt: 'Объект А', ishNomi: 'Армирование фундамента', loyiha: 'Шифр 01-КЖ', ishTavsifi: 'Армирование выполнено', xulosa: 'Разрешается бетонирование' },
   predpisaniya: { raqam: '3', sana: '2026-11-04', obyekt: 'Объект А', pudratchi: 'Подрядчик А', muddat: '2026-11-10', normativ: 'ШНК 3.03.01', nuqsonlar: [{ matn: 'Защитный слой меньше проектного', joy: 'ось 1–3' }] },
   soprovod_xat: { raqam: '4', sana: '2026-11-04', qabulQiluvchi: 'Заказчик А', mavzu: 'Передача исполнительной документации', ilovalar: [{ nom: 'АОСР № 1', varaqlar: 3 }] },
+  yakuniy_qabul: { raqam: '5', sana: '2026-12-05', obyekt: 'Объект А', zakazchik: 'Заказчик А', pudratchi: 'Генподрядчик А', shartnoma: '№ 1 от 01.01.2026', ishBoshlanishi: '2026-01-10', ishTugashi: '2026-11-30',
+    komissiya: [{ nom: 'Иванов И.И.', lavozim: 'Председатель', tashkilot: 'Заказчик А' }], qabulQarori: 'qabul' },
 };
 
 describe('shablon to‘liqligi', () => {
@@ -61,6 +63,23 @@ describe('shablon to‘liqligi', () => {
     expect(shablonToliqligi('predpisaniya', k).map((y) => y.nom)).not.toContain('Срок устранения');
     expect(shablonToliqligi('predpisaniya', { ...k, nuqsonlar: [{ matn: 'A' }] }).map((y) => y.nom)).toContain('Срок устранения');
   });
+});
+
+describe('yakuniy_qabul (KS-11 turidagi akt)', () => {
+  it('qabul qilinmasa nuqsonlar ro‘yxati majburiy; qaror tanlanmasa — yetishmaydi', () => {
+    expect(shablonToliqligi('yakuniy_qabul', { ...TOLIQ.yakuniy_qabul, qabulQarori: 'qabul_emas' }).map((y) => y.nom)).toEqual(['Перечень недоделок']);
+    expect(shablonToliqligi('yakuniy_qabul', { ...TOLIQ.yakuniy_qabul, qabulQarori: null }).map((y) => y.nom)).toEqual(['Решение комиссии']);
+  });
+  it('akt matni ruscha: qaror, nuqsonlar va 5 imzo roli', () => {
+    const r = shablonYoz('yakuniy_qabul', { ...TOLIQ.yakuniy_qabul, qabulQarori: 'qabul_emas', nuqsonlar: [{ matn: 'Не завершено благоустройство', joy: 'двор' }] });
+    expect(r.yetishmaydi).toBe(0);
+    const t = hujjatTekshir(r.bytes);
+    expect(t.matnlar.some((x) => x.includes('объект не принят в эксплуатацию'))).toBe(true);
+    expect(t.matnlar.some((x) => x.includes('Не завершено благоустройство'))).toBe(true);
+    for (const rol of ['ЗАКАЗЧИК', 'ПОДРЯДЧИК', 'ТЕХНАДЗОР', 'ПРОЕКТИРОВЩИК', 'ЭКСПЛУАТИРУЮЩАЯ ОРГАНИЗАЦИЯ']) expect(t.matnlar.some((x) => x.startsWith(rol + ':')), rol).toBe(true);
+    expect(JSON.stringify(t.matnlar)).not.toMatch(/юридическ|qonuniy/i);
+  });
+  it('standart zanjir: pudratchi → texnadzor → buyurtmachi', () => { expect(STANDART_ZANJIRLAR.yakuniy_qabul).toEqual(['pudratchi', 'texnadzor', 'buyurtmachi']); });
 });
 
 describe('shablon hujjatlari (hujjat-yozuvchi standarti)', () => {

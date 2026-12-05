@@ -201,6 +201,20 @@ export const HUJJAT_TURLARI = {
     taqdim: null,
     tokenKalit: null, tokenYoq: 'Shablon hujjatlari hozircha tokensiz (egasi qarori kerak)',
   },
+  yakuniy_qabul: {
+    kalit: 'yakuniy_qabul', nom: 'Yakuniy qabul dalolatnomasi', nomRu: 'Акт приёмки законченного строительством объекта', holat: 'ishlaydi',
+    eksport: { modul: 'lib/hujjat-aylanish/shablon.ts', izoh: 'KS-11 turidagi akt: komissiya, qaror, qolgan nuqsonlar' },
+    majburiy: [
+      { kalit: 'obyekt', nom: 'Obyekt', manba: 'obyekt' },
+      { kalit: 'komissiya', nom: 'Qabul komissiyasi', manba: 'qolda' },
+      { kalit: 'nuqsonlar', nom: 'Qolgan nuqsonlar', manba: 'qolda' },
+    ],
+    tekshiruv: ['fakt'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'yuborildi', 'qaror', 'arxiv'],
+    imzo: { tayyorlaydi: 'pudratchi', tasdiqlaydi: ['texnadzor', 'buyurtmachi'] },
+    taqdim: { resurs: 'hujjat', manbaJadval: null },
+    tokenKalit: 'YAKUNIY_QABUL',
+  },
   zayavka: {
     kalit: 'zayavka', nom: 'Material zayavkasi', nomRu: 'Заявка на материалы', holat: 'rejada',
     eksport: null,
