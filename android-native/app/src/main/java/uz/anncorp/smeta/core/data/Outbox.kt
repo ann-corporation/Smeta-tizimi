@@ -14,58 +14,14 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import uz.anncorp.smeta.core.db.OutboxDao
 import uz.anncorp.smeta.core.db.OutboxEntity
 import uz.anncorp.smeta.core.db.OutboxState
 import java.util.concurrent.TimeUnit
 
-/** How one send attempt is judged. */
-enum class SendVerdict { SUCCESS, UNAUTHORIZED, REJECTED, RETRY }
-
 /**
- * 2xx with ok != false -> SUCCESS. 401 -> UNAUTHORIZED (pause, login). Other 4xx, or a 2xx carrying ok:false
- * (the write endpoint reports validation problems that way) -> REJECTED (user must fix). 408/429/5xx/network -> RETRY.
- */
-fun judge(r: ApiResult): SendVerdict = when {
-    r.networkError -> SendVerdict.RETRY
-    r.unauthorized -> SendVerdict.UNAUTHORIZED
-    r.status == 408 || r.status == 429 || r.status >= 500 -> SendVerdict.RETRY
-    r.status in 400..499 -> SendVerdict.REJECTED
-    r.ok -> if (parseFaktResult(r.body)?.ok == false) SendVerdict.REJECTED else SendVerdict.SUCCESS
-    else -> SendVerdict.RETRY
-}
-
-fun rejectionReason(r: ApiResult): String {
-    val fr = parseFaktResult(r.body)
-    return fr?.error?.takeIf { it.isNotBlank() } ?: r.code ?: "HTTP ${r.status}"
-}
-
-/**
- * Machine-readable part of a rejection (the server code and, for M-29, the stock shortages), kept on the FAILED entry so a screen can offer
- * the consent the server asked for. Null when the answer carries neither. Done entries use [OutboxEntity.info] for their summary instead.
- */
-fun rejectionInfo(r: ApiResult): String? {
-    val o = r.body as? JsonObject ?: return null
-    val code = r.code ?: o["code"].str()
-    val short = o["yetmaydi"].arr()
-    if (code == null && short == null) return null
-    return buildJsonObject {
-        code?.let { put("kod", it) }
-        if (short != null) put("yetmaydi", JsonArray(short.take(8)))
-    }.toString()
-}
-
-enum class DrainResult { IDLE, RETRY_LATER, NEEDS_LOGIN }
-
-/**
- * FIFO outbox state machine, independent of Android so it can be unit-tested. Entries move
- * PENDING -> DONE | FAILED(visible reason) | back to PENDING (retry) | PAUSED (401, until login).
- * A rejected (FAILED) entry does not block the entries behind it.
+ * Room-backed face of the shared [OutboxEngine] (judge / rejectionReason / rejectionInfo / DrainResult live in :shared and are the same
+ * code the Windows app runs). Behaviour and constructor are unchanged.
  */
 class OutboxProcessor(
     private val dao: OutboxDao,
@@ -73,38 +29,21 @@ class OutboxProcessor(
     private val json: Json,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    suspend fun drain(): DrainResult {
-        while (true) {
-            val e = dao.nextPending() ?: return DrainResult.IDLE.also { dao.purgeDoneBefore(now() - KEEP_DONE_MS) }
-            val r = send(e)
-            // A multi-step entry (photo) may have saved progress while sending: always build on the stored row, not the stale copy.
-            val cur = dao.get(e.id) ?: e
-            when (judge(r)) {
-                SendVerdict.SUCCESS -> dao.upsert(cur.copy(state = OutboxState.DONE, attempts = e.attempts + 1, lastError = null, info = if (e.kind == KIND_PHOTO) null else summarise(r)))
-                SendVerdict.UNAUTHORIZED -> { dao.pauseAllPending(); return DrainResult.NEEDS_LOGIN }
-                SendVerdict.REJECTED -> dao.upsert(cur.copy(state = OutboxState.FAILED, attempts = e.attempts + 1, lastError = rejectionReason(r), info = rejectionInfo(r)))
-                SendVerdict.RETRY -> {
-                    dao.upsert(cur.copy(attempts = e.attempts + 1, lastError = if (r.networkError) "network" else "HTTP ${r.status}"))
-                    return DrainResult.RETRY_LATER
-                }
-            }
-        }
-    }
+    private val engine = OutboxEngine(DaoStore(dao), { r -> send(r.toEntity()) }, json, now, setOf(KIND_PHOTO))
 
-    private fun summarise(r: ApiResult): String? {
-        val fr = parseFaktResult(r.body) ?: return null
-        val o: JsonObject = buildJsonObject {
-            fr.raqam?.let { put("raqam", it) }
-            fr.jami?.let { put("jami", it) }
-            put("over", buildJsonArray { fr.over.forEach { add(buildJsonObject { put("nom", it.nom); it.chegara?.let { c -> put("chegara", c) }; it.bor?.let { b -> put("bor", b) }; it.qoshilmoqda?.let { q -> put("qosh", q) } }) } })
-            put("narxsiz", fr.unpricedCount)
-            put("takror", fr.replay)
-        }
-        return json.encodeToString(JsonObject.serializer(), o)
-    }
+    suspend fun drain(): DrainResult = engine.drain()
 
-    private companion object { const val KEEP_DONE_MS = 7L * 24 * 3600 * 1000 }
+    private class DaoStore(private val dao: OutboxDao) : OutboxStore {
+        override suspend fun nextPending() = dao.nextPending()?.toRow()
+        override suspend fun get(id: String) = dao.get(id)?.toRow()
+        override suspend fun upsert(row: OutboxRow) = dao.upsert(row.toEntity())
+        override suspend fun pauseAllPending() = dao.pauseAllPending()
+        override suspend fun purgeDoneBefore(before: Long) = dao.purgeDoneBefore(before)
+    }
 }
+
+private fun OutboxEntity.toRow() = OutboxRow(id, kind, payloadJson, obyektId, obyektNom, lineCount, state, attempts, lastError, info, createdAt)
+private fun OutboxRow.toEntity() = OutboxEntity(id, kind, payloadJson, obyektId, obyektNom, lineCount, state, attempts, lastError, info, createdAt)
 
 /** UI-side facade: enqueue (idempotent), resume after login, retry, edit-as-draft, delete. */
 class OutboxRepository(private val dao: OutboxDao, private val scheduler: OutboxScheduler, private val cleanup: (OutboxEntity) -> Unit = {}) {

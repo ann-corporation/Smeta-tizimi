@@ -149,13 +149,13 @@ describe('bildirishnoma «o‘qildi»', () => {
 });
 
 describe('token balansi', () => {
-  const holat = { status: 200, body: { ok: true, natija: { balans: 1250.5, obuna: { nom: 'Pro', tugaydi: '2026-12-31' }, harakatlar: [
+  const holat = { status: 200, body: { ok: true, natija: { balans: 1250.5, harakatlar: [
     { tur: 'sarf', miqdor: -30, amal: 'f2_hujjat', yaratildi: '2026-11-18T09:00:00' }, { tur: 'toldirish', miqdor: 500, yaratildi: '2026-11-01' }, { tur: 'sarf', miqdor: -12, amal: 'ai_kirish', yaratildi: '2026-11-17T09:00:00' }] } } };
-  it('bitta ish joyi: balans, obuna, faqat sarflar; to‘ldirish havolasi', async () => {
+  it('bitta ish joyi: balans, faqat sarflar; to‘ldirish havolasi', async () => {
     yonalt({}, () => holat);
     const r = (await call('g:tk')).xabar!;
     expect(net.amal.mock.calls.find(([, , c]) => c.json?.soro)![2].json).toEqual({ soro: 'token_holat_v1', kompaniya_id: KID });
-    expect(r.matn).toContain('Balans: 1250,5'); expect(r.matn).toContain('Pro'); expect(r.matn).toContain('f2_hujjat'); expect(r.matn).not.toContain('toldirish');
+    expect(r.matn).toContain('Balans: 1250,5'); expect(r.matn).toContain('f2_hujjat'); expect(r.matn).not.toContain('toldirish');
     expect(tugmalar(r).some((t) => /tokenlar/.test((t as any).web_app?.url ?? (t as any).url ?? ''))).toBe(true);
   });
   it('bir necha ish joyi: avval tanlash; begona kompaniya — topilmadi; 402/403 matni', async () => {

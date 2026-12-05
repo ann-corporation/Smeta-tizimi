@@ -36,7 +36,7 @@ export function f2YaxlitdanChiqadi(kat: string | null | undefined): boolean {
 export const TR_KALITLAR = ['ТР_МАТ', 'ТР_КАБ', 'ТР_ОБ'] as const;
 export type TrKalit = typeof TR_KALITLAR[number];
 /** Transport-% dan chiqariladigan usullar. */
-export const trChiqaradimi = (usul: string | null | undefined): boolean => usul === 'tkm' || usul === 'narx_ichida';
+export const trChiqaradimi = (usul: string | null | undefined): boolean => usul === 'tkm' || usul === 'narx_ichida' || usul === 'ish'; // ish = perevozka/avtovozka ishi qoplagan (20270204000600)
 /** Kategoriya → chiqarish kaliti (ЧЕЛ/МАШ — yo'q). */
 export function trKaliti(kat: string | null | undefined): TrKalit | null {
   const k = katAniqla(kat);

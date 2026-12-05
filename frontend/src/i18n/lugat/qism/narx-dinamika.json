@@ -1,0 +1,306 @@
+{
+  "Protokol narxi": {
+    "ru": "Цена по протоколу",
+    "en": "Protocol price"
+  },
+  "KP / katalog": {
+    "ru": "КП / каталог",
+    "en": "Quote / catalog"
+  },
+  "Indeks bahosi": {
+    "ru": "Оценка по индексу",
+    "en": "Index estimate"
+  },
+  "Kuzatilgan": {
+    "ru": "Наблюдаемая",
+    "en": "Observed"
+  },
+  "Taxminiy": {
+    "ru": "Приблизительно",
+    "en": "Approximate"
+  },
+  "Kesh: toza": {
+    "ru": "Кэш: актуален",
+    "en": "Cache: fresh"
+  },
+  "Kesh: eskirgan": {
+    "ru": "Кэш: устарел",
+    "en": "Cache: stale"
+  },
+  "Kesh: yo‘q": {
+    "ru": "Кэш: нет",
+    "en": "Cache: none"
+  },
+  "Smeta, baza narxda (joriy narxi ma‘lum qism)": {
+    "ru": "Смета по базовым ценам (часть с известной текущей ценой)",
+    "en": "Estimate at base prices (part with a known current price)"
+  },
+  "Smeta, joriy narxda (joriy narxi ma‘lum qism)": {
+    "ru": "Смета по текущим ценам (часть с известной текущей ценой)",
+    "en": "Estimate at current prices (part with a known current price)"
+  },
+  "Smeta farqi (ustamasiz)": {
+    "ru": "Разница по смете (без накладных)",
+    "en": "Estimate difference (before markup)"
+  },
+  "Joriy narxi noma‘lum qism (baza narxda, ALOHIDA)": {
+    "ru": "Часть с неизвестной текущей ценой (по базовой, ОТДЕЛЬНО)",
+    "en": "Part with an unknown current price (at base price, SEPARATE)"
+  },
+  "Qolgan ish: kutilayotgan o‘sish (ustamasiz)": {
+    "ru": "Остаток работ: ожидаемый рост (без накладных)",
+    "en": "Remaining work: expected increase (before markup)"
+  },
+  "Qolgan ish: kutilayotgan o‘sish (ustamali, taxminiy)": {
+    "ru": "Остаток работ: ожидаемый рост (с накладными, приблизительно)",
+    "en": "Remaining work: expected increase (with markup, approximate)"
+  },
+  "Qolgan ish: joriy narxi noma‘lum qism (baza narxda)": {
+    "ru": "Остаток работ: часть с неизвестной текущей ценой (по базовой)",
+    "en": "Remaining work: part with an unknown current price (at base price)"
+  },
+  "Qamrov: joriy narxi ma‘lum ulush, %": {
+    "ru": "Охват: доля с известной текущей ценой, %",
+    "en": "Coverage: share with a known current price, %"
+  },
+  "Qamrov: joriy narxi noma‘lum ulush, %": {
+    "ru": "Охват: доля с неизвестной текущей ценой, %",
+    "en": "Coverage: share with an unknown current price, %"
+  },
+  "Kategoriya noma‘lum": {
+    "ru": "Категория неизвестна",
+    "en": "Category unknown"
+  },
+  "Qiymat (QQS siz)": {
+    "ru": "Значение (без НДС)",
+    "en": "Value (excl. VAT)"
+  },
+  "Smeta baza": {
+    "ru": "Смета, база",
+    "en": "Estimate, base"
+  },
+  "Smeta joriy": {
+    "ru": "Смета, текущая",
+    "en": "Estimate, current"
+  },
+  "Smeta farqi": {
+    "ru": "Разница по смете",
+    "en": "Estimate difference"
+  },
+  "Noma‘lum (baza)": {
+    "ru": "Неизвестно (база)",
+    "en": "Unknown (base)"
+  },
+  "Qolgan baza": {
+    "ru": "Остаток, база",
+    "en": "Remaining, base"
+  },
+  "Qolgan joriy": {
+    "ru": "Остаток, текущая",
+    "en": "Remaining, current"
+  },
+  "Qolgan farqi": {
+    "ru": "Разница по остатку",
+    "en": "Remaining difference"
+  },
+  "Qolgan noma‘lum (baza)": {
+    "ru": "Остаток неизвестно (база)",
+    "en": "Remaining unknown (base)"
+  },
+  "Baza narx": {
+    "ru": "Базовая цена",
+    "en": "Base price"
+  },
+  "Joriy narx": {
+    "ru": "Текущая цена",
+    "en": "Current price"
+  },
+  "Farq, %": {
+    "ru": "Разница, %",
+    "en": "Difference, %"
+  },
+  "Qolgan ish farqi": {
+    "ru": "Разница по остатку работ",
+    "en": "Remaining work difference"
+  },
+  "Narx sanasi": {
+    "ru": "Дата цены",
+    "en": "Price date"
+  },
+  "Narxi noma‘lum": {
+    "ru": "Цена неизвестна",
+    "en": "Price unknown"
+  },
+  "Qolgan (baza narxda)": {
+    "ru": "Остаток (по базовой цене)",
+    "en": "Remaining (at base price)"
+  },
+  "Narx dinamikasi": {
+    "ru": "Динамика цен",
+    "en": "Price dynamics"
+  },
+  "Hisob sanasi": {
+    "ru": "Дата расчёта",
+    "en": "Calculation date"
+  },
+  "Kesh": {
+    "ru": "Кэш",
+    "en": "Cache"
+  },
+  "Narxlar QQS siz; asosiy raqam ustamasiz, ustamali — taxminiy. Bo‘sh katak = noma‘lum (0 emas).": {
+    "ru": "Цены без НДС; основная цифра без накладных, с накладными — приблизительно. Пустая ячейка = неизвестно (не 0).",
+    "en": "Prices exclude VAT; the main figure is before markup, with markup is approximate. An empty cell means unknown (not 0)."
+  },
+  "Hisob hozir boshqa so‘rov bilan bajarilmoqda — birozdan keyin qayta urinib ko‘ring.": {
+    "ru": "Расчёт сейчас выполняется другим запросом — повторите чуть позже.",
+    "en": "The calculation is being run by another request — try again shortly."
+  },
+  "Hisob yangi (oxirgi 60 soniyada hisoblangan) — qayta hisoblash shart emas.": {
+    "ru": "Расчёт свежий (выполнен за последние 60 секунд) — пересчёт не нужен.",
+    "en": "The calculation is fresh (done in the last 60 seconds) — no need to recalculate."
+  },
+  "Qayta hisoblandi.": {
+    "ru": "Пересчитано.",
+    "en": "Recalculated."
+  },
+  "Smeta, F2 yoki narxlar o‘zgargan — ko‘rsatilgan raqamlar oxirgi hisobdan. «Qayta hisoblash» ni bosing.": {
+    "ru": "Смета, Ф-2 или цены изменились — показаны цифры последнего расчёта. Нажмите «Пересчитать».",
+    "en": "The estimate, F2 or prices have changed — figures are from the last calculation. Press \"Recalculate\"."
+  },
+  "Bu sana uchun narx dinamikasi hisoblanmagan. «Qayta hisoblash» ni bosing — raqamlar o‘ylab topilmaydi.": {
+    "ru": "Для этой даты динамика цен не рассчитана. Нажмите «Пересчитать» — цифры не выдумываются.",
+    "en": "Price dynamics are not calculated for this date. Press \"Recalculate\" — numbers are never made up."
+  },
+  "Hisoblangan sanalar": {
+    "ru": "Рассчитанные даты",
+    "en": "Calculated dates"
+  },
+  "Smeta: baza narxda": {
+    "ru": "Смета: по базовым ценам",
+    "en": "Estimate: at base prices"
+  },
+  "Joriy narxi ma‘lum qism": {
+    "ru": "Часть с известной текущей ценой",
+    "en": "Part with a known current price"
+  },
+  "Smeta: joriy narxda": {
+    "ru": "Смета: по текущим ценам",
+    "en": "Estimate: at current prices"
+  },
+  "Noma‘lum qism baza narxda": {
+    "ru": "Неизвестная часть по базовой цене",
+    "en": "Unknown part at base price"
+  },
+  "faqat narxi ma‘lum qism": {
+    "ru": "только часть с известной ценой",
+    "en": "known-price part only"
+  },
+  "Qolgan ish: kutilayotgan o‘sish": {
+    "ru": "Остаток работ: ожидаемый рост",
+    "en": "Remaining work: expected increase"
+  },
+  "Narxi noma‘lum qism (baza narxda)": {
+    "ru": "Часть с неизвестной ценой (по базовой)",
+    "en": "Unknown-price part (at base price)"
+  },
+  "F2 hajmi smetadan oshgan {n} qator qolgan ish o‘sishiga kirmaydi.": {
+    "ru": "{n} строк, где объём Ф-2 превышает смету, не входят в рост остатка работ.",
+    "en": "{n} rows where the F2 quantity exceeds the estimate are not part of the remaining-work increase."
+  },
+  "Narx qamrovi": {
+    "ru": "Охват ценами",
+    "en": "Price coverage"
+  },
+  "Narx qamrovi (qolgan ish qiymati bo‘yicha)": {
+    "ru": "Охват ценами (по стоимости остатка работ)",
+    "en": "Price coverage (by remaining work value)"
+  },
+  "Joriy narxi ma‘lum": {
+    "ru": "Текущая цена известна",
+    "en": "Current price known"
+  },
+  "shundan taxminiy": {
+    "ru": "из них приблизительно",
+    "en": "of which approximate"
+  },
+  "Joriy narxi noma‘lum": {
+    "ru": "Текущая цена неизвестна",
+    "en": "Current price unknown"
+  },
+  "Qolgan ish qiymati yo‘q — qamrov ulushi aniqlanmaydi.": {
+    "ru": "Стоимость остатка работ отсутствует — доля охвата не определяется.",
+    "en": "There is no remaining-work value — the coverage share cannot be determined."
+  },
+  "Baza narxsiz qator": {
+    "ru": "Строк без базовой цены",
+    "en": "Rows without a base price"
+  },
+  "Kalitsiz qator": {
+    "ru": "Строк без ключа",
+    "en": "Rows without a key"
+  },
+  "Yaxlit ichidagi qator": {
+    "ru": "Строк внутри укрупнённых",
+    "en": "Rows inside lump-sum items"
+  },
+  "Narxi noma‘lum (baza)": {
+    "ru": "Цена неизвестна (база)",
+    "en": "Price unknown (base)"
+  },
+  "Eng katta farqli resurslar": {
+    "ru": "Ресурсы с наибольшей разницей",
+    "en": "Resources with the largest difference"
+  },
+  "Joriy narxi ma‘lum resurs yo‘q.": {
+    "ru": "Ресурсов с известной текущей ценой нет.",
+    "en": "No resources with a known current price."
+  },
+  "Qatorlarda baza narx har xil — vaznli o‘rtacha": {
+    "ru": "Базовая цена в строках различается — взвешенное среднее",
+    "en": "Base price differs between rows — weighted average"
+  },
+  "Ro‘yxat qisqartirilgan: {a} / {b} resurs ko‘rsatilgan.": {
+    "ru": "Список сокращён: показано {a} из {b} ресурсов.",
+    "en": "List truncated: showing {a} of {b} resources."
+  },
+  "Joriy narxi noma‘lum resurslar": {
+    "ru": "Ресурсы с неизвестной текущей ценой",
+    "en": "Resources with an unknown current price"
+  },
+  "Bu resurslar baza (smeta) narxida qoladi va «joriy» deb hisoblanmaydi — narx kiriting.": {
+    "ru": "Эти ресурсы остаются по базовой (сметной) цене и не считаются «текущими» — введите цену.",
+    "en": "These resources stay at the base (estimate) price and are not treated as \"current\" — enter a price."
+  },
+  "Narxi noma‘lum resurs yo‘q.": {
+    "ru": "Ресурсов с неизвестной ценой нет.",
+    "en": "No resources with an unknown price."
+  },
+  "narx kiritish": {
+    "ru": "ввести цену",
+    "en": "enter price"
+  },
+  "Narx xavfi": {
+    "ru": "Ценовой риск",
+    "en": "Price risk"
+  },
+  "Hisoblangan obyekt": {
+    "ru": "Рассчитано объектов",
+    "en": "Objects calculated"
+  },
+  "Eskirgan yoki keshsiz": {
+    "ru": "Устарело или без кэша",
+    "en": "Stale or no cache"
+  },
+  "Narx dinamikasi bazada hali yoqilmagan.": {
+    "ru": "Динамика цен в базе ещё не включена.",
+    "en": "Price dynamics are not yet enabled in the database."
+  },
+  "Narx xavfi yuklanmadi.": {
+    "ru": "Ценовой риск не загружен.",
+    "en": "Price risk failed to load."
+  },
+  "Narx dinamikasini ko‘rishga ruxsat yo‘q.": {
+    "ru": "Нет доступа к динамике цен.",
+    "en": "No access to price dynamics."
+  }
+}

@@ -69,6 +69,9 @@ import { qidiruvTayyorla } from '../../lib/qidiruv-normalizatsiya';
 import { useHotkeys } from '../../lib/hotkeys/useHotkeys';
 import { t2ObyektNakrutka } from '../../api/t2-nakrutka';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
+import { F2SaqlanmaganJami } from './F2SaqlanmaganJami';
+import { useF2QoralamaServerJami } from '../../umumiy/ui/useF2QoralamaServerJami';
+import { f2QoralamaSaqlanmaganmi } from '../../lib/f2-qoralama-saqlanmagan';
 import { useAktPodvallar } from '../../umumiy/ui/useAktPodvallar';
 import { useUstamaliSumma } from '../../umumiy/ui/useUstamaliSumma';
 import { eskiBloklarHujjat, pereraschetBaholash, pereraschetBloklari, type PereraschetSmetaQator as PereraschetSmetaQatorT } from '../../lib/f2-pereraschet';
@@ -438,6 +441,15 @@ export function F2TayyorlashNative() {
   const narxniQollash = (ids: number[], narx: number) => setK((o) => { const n = { ...o.narx }; const ns = { ...o.narxsiz }; for (const id of ids) { n[id] = sonMatn(narx); delete ns[id]; } return { ...o, narx: n, narxsiz: ns }; });
   const olibList = useMemo(() => olibTashlanganlar(bolimlar, k), [bolimlar, k]);
   const tayyor = qatorlar.length > 0 && jami.xato === 0;
+  /* Egasi 2026-11-17: saqlanmagan qoralama jami SERVER yadrosidan (t2_f2_qoralama_preview_v1 -> _t2_summa_paket_v1), saqlash payloadi bilan bir xil qatorlar. */
+  const previewQatorlar = useMemo(() => {
+    if (!validId || qatorlar.length === 0) return null;
+    if (aktId == null) return f2Yuk(qatorlar, raqam, manba);
+    if (!akt || aktKorish) return null; // tasdiqlangan/ko'rish rejimi - muzlagan akt jami (alohida yo'l)
+    return stornoBlokniSaqla(aktQatorlar, f2Yuk(qatorlar, akt.raqam ?? raqam, manba)).qatorlar;
+  }, [validId, qatorlar, aktId, akt, aktKorish, aktQatorlar, raqam, manba]);
+  const serverJami = useF2QoralamaServerJami({ obyektId: validId ? obyektId : null, aktId, qatorlar: previewQatorlar });
+  const saqlanmagan = previewQatorlar != null && f2QoralamaSaqlanmaganmi(previewQatorlar, aktId == null ? null : akt ? akt.qatorlar : null);
   /** Faqat storno bloki tahrirlangan bo'lsa ham qoralama saqlanadi (yangi plyus qatorlarsiz). */
   const stornoOzgardi = aktId != null && stornoTahrir != null;
   /** DUBLIKAT HIMOYASI (egasi 2026-10-25): shu obyektda shu raqam bor — BLOK; summasi ±0,5% teng F2 / pereraschet — ogohlantirish. */
@@ -1271,7 +1283,7 @@ export function F2TayyorlashNative() {
       {validId && !loading && !error && bolimlar.length > 0 && <>
         <F2QoralamaSarlavha raqam={aktId != null ? (akt?.raqam ?? raqam) : raqam} muhr={aktKorish ? 'locked' : aktId != null ? 'edit' : 'draft'} davr={davrNomi(oy, tilLocale())} obyekt={obyektNom} manba={manba}
           shartnoma={avto.shartnoma} ishSoni={jami.ish} qatorSoni={jami.qator}
-          jami={<SummaJuft obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right [&_[data-testid=summa-ustamali]]:text-[20px] [&_[data-testid=summa-ustamali]]:font-semibold" />} />
+          jami={<F2SaqlanmaganJami server={serverJami} saqlanmagan={saqlanmagan} obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right [&_[data-testid=summa-ustamali]]:text-[20px] [&_[data-testid=summa-ustamali]]:font-semibold" />} />
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-[clamp(12rem,16vw,16rem)_minmax(0,1fr)] xl:h-[max(30rem,calc(100dvh-8rem))] xl:grid-cols-[clamp(12rem,15vw,16rem)_minmax(0,1fr)_clamp(15rem,19vw,20rem)]">
           {bolimPaneli}
           <section className="karta flex max-h-[78vh] min-h-0 flex-col overflow-hidden xl:max-h-none" aria-label={t('F2 ishlari')}>
@@ -1332,7 +1344,7 @@ export function F2TayyorlashNative() {
           <button type="button" onClick={tekshiruvgaOtish} className={`fz-chip ${holatChip.cls} cursor-pointer`} style={{ height: 24, border: 0 }} title={t('Tekshiruv')}>{holatChip.matn}</button>
           <div className="ml-auto flex flex-wrap items-center gap-3">
             <div className="flex flex-col items-end"><small className="text-[11px] font-semibold uppercase tracking-wide text-text-mute">{t('Jami')}</small>
-              <SummaJuft obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right" /></div>
+              <F2SaqlanmaganJami server={serverJami} saqlanmagan={saqlanmagan} obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right" /></div>
             <div role="group" aria-label={t('Qo‘shimcha amallar')} className="flex items-center gap-1 border-l border-border pl-3">
               <button type="button" aria-pressed={vedomostOchiq} disabled={qatorlar.length === 0} onClick={() => setVedomostOchiq((o) => !o)} className={`fz-btn fz-btn--sm ${vedomostOchiq ? '' : 'fz-btn--ghost'}`}>{t('Resurs vedomosti')}</button>
               <Link to={`/admin/f2-tarix?obyekt=${obyektId}`} className="fz-btn fz-btn--ghost fz-btn--sm">{t('F2 tarixi')}</Link>

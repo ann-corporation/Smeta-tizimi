@@ -53,6 +53,8 @@ export const ADMIN_MARSHRUTLARI = [
   'chizmalar', 'loyihachi', 'loyiha-smeta', 'solishtiruv',
   /* 2026-11-18: Hujjat maydoni (Hujjatlarim / Kompaniya diski). */
   'hujjat-maydoni',
+  /* 2026-12-05: Suhbatlar (ichki messenger, M1). */
+  'suhbatlar',
 ] as const;
 
 /**

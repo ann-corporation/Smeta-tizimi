@@ -41,7 +41,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     't2_norm', 't2_lrv', 't2_svod', 't2_shaxsiy_smeta', 't2_xom', 't2_resurs', 't2_material_alias', 't2_zamena',
     't2_almashtirilgan', 't2_qoshimcha_ish', 't2_resource_observation', 't2_work', 't2_ish_turi', 't2_ish_abc',
     't2_ish_kartasi', 't2_ish_resurslar', 't2_ish_tajriba', 't2_catalog', 't2_katalog', 't2_bosqich_katalog', 't2_birlik',
-    't2_kat', 't2_nom', 't2_tasnif', 't2_markirovka', 't2_soxta_rz', 't2_versiya', 't2_summa', 't2_kesh', 't2_obyekt_kesh', 't2_obyekt_natija_kesh',
+    't2_kat', 't2_nom', 't2_tasnif', 't2_markirovka', 't2_soxta_rz', 't2_versiya', 't2_summa', 't2_kesh', 't2_obyekt_kesh', 't2_obyekt_narx', 't2_obyekt_natija_kesh',
     't2_obyekt_jami', 't2_obyekt_nakrutka', 't2_obyekt_nk', 't2_obyekt_paket', 't2_manba', 't2_hisob', 't2_ustamasiz',
     't2_rollup', 't2_kaskad', 't2_f2_ustamali', 't2_ilk_matn', 't2_qator_muhr', 't2_topilmaganlar',
   ],
@@ -88,7 +88,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     't2_korzinkadan', 't2_korzinkaga', 't2_invariant', 't2_json', 't2_son', 't2_yashirin', 't2_butunmi', 't2_kasrmi', 't2_kopruk',
     't2_butunlay', 't2_qidiruv', 't2_lugat', 'rls_auto_enable', 't2_erp_amal',
     // 2026-11-13: tizim hajmi, telefon normallashtirish, telegram kirish, solishtiruv (modullararo yaxlitlik tekshiruvi)
-    't2_baza', 't2_telefon', 't2_tg', 't2_solishtiruv', 't2_moslash',
+    't2_baza', 't2_telefon', 't2_tg', 't2_suhbat', 't2_solishtiruv', 't2_moslash',
     'v_boss', 't2_ozi', 't2_tahrir',
   ],
 };
@@ -112,6 +112,7 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   cat_birlik_latin: { domen: 'smeta', izoh: 'birlik katalogi (lotin)' },
   norm_birlik: { domen: 'smeta', izoh: 'birlik normallashtirish' },
   norm_text: { domen: 'smeta', izoh: 'matn normallashtirish (katalog kaliti)' },
+  t2_aosr_remark_yoz_v1: { domen: 'tomonlar', izoh: 'АОСР remarki = tomon murojaati (t2_tomon_murojaat/hodisa) yozuvi; ijro jadvalini yozmaydi' },
   t2_obyekt_nk_v1: { domen: 'smeta', izoh: 'obyekt nakrutkasi (smeta podvalidan)' },
   t2_obyekt_doira_ok: { domen: 'loyiha', izoh: 'obyekt doirasi ruxsati - loyiha tekshiruvi' },
   t2_obyekt_kompaniya_azo: { domen: 'platforma', izoh: 'a\'zolik tekshiruvi (kompaniya doirasi)' },
@@ -214,6 +215,7 @@ export const OTORITET: readonly Otoritet[] = [
   { fakt: 'Token yechish', domen: 'platforma', funksiya: 't2_token_sarfla_v1', izoh: 'har natijali ish shu orqali; qayta yuklash takror yechmaydi' },
   { fakt: 'Xodim oylik hisobi', domen: 'kadr', funksiya: '_t2_hr_hisob_v1', izoh: 'tabel + naryad + KPI; buxgalteriyaga faqat t2_hr_oylik_buxgalteriya_v1' },
   { fakt: 'Buxgalteriya jurnali', domen: 'moliya', funksiya: 't2_bux_jurnal_v1', izoh: 'provodka o\'zgarmas (storno bilan)' },
+  { fakt: 'Buxgalteriya pul arifmetikasi (miqdor x narx, ulush, amortizatsiya)', domen: 'moliya', funksiya: '_t2_bux_pul_v1', izoh: 'round(a*b/bol,2) faqat shu yerda; ::numeric(p,2) cast yoki qo\'lda round yozilmaydi' },
   { fakt: 'Obyekt moliyaviy ko\'rsatkichi', domen: 'moliya', funksiya: 't2_object_financials_v1', izoh: 'summalar smetadan, to\'lov/xarajat moliyadan' },
   { fakt: 'Sklad qoldig\'i', domen: 'resurs', funksiya: 't2_sklad_ombor_qoldiq_v1', izoh: 'bitta qoldiq manbasi (ko\'rinish)' },
   { fakt: 'Signal (ogohlantirish) yaratish', domen: 'platforma', funksiya: 't2_signal_emit', izoh: 'domenlar signalni faqat shu orqali chiqaradi' },
@@ -290,6 +292,8 @@ export function asosNom(nom: string): string {
 export const HISOB_YADRO_SQL: readonly string[] = [
   '_t2_summa_paket_hisob_v1', '_t2_summa_paket_jam_v1', '_t2_summa_agg_v1', '_t2_summa_paket_v1', '_t2_kaskad_yakun_v1', '_t2_summa_paket_tashqari_v1',
   't2_nakrutka_yaxlit_qosh_v1', 't2_nakrutka_yaxlit_qosh_v2', 't2_svod_yaxlit_obyekt_v1', 't2_narxla',
+  // buxgalteriya pul yadrosi (egasi qarori 2026-12-04): miqdor x narx, summa x foiz, amortizatsiya - so'mga yaxlitlash faqat shu yerda
+  '_t2_bux_pul_v1',
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */

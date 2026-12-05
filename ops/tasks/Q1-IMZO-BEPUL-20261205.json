@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/q1-imzo-bepul",
   "base_sha": "222304610",
-  "status": "ready_for_review",
+  "status": "completed",
   "owns": [
     "frontend/functions/api/imzo.ts",
     "frontend/functions/api/imzo-nashr.test.ts",
@@ -17,5 +17,5 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Faqat BFF+mijoz; migratsiya yoq. Egasi 05.12: imzo uchun pul olinmaydi."
+  "note": "Faqat BFF+mijoz; migratsiya yoq. Egasi 05.12: imzo uchun pul olinmaydi. | Merged to main via #895 (lock released during prod-apply preparation, 2026-12-05)."
 }

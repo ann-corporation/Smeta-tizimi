@@ -1,0 +1,140 @@
+/** SUHBAT M1 — /api/suhbat BFF: aktor faqat sessiyadan, Worker'ga faqat faol kompaniyalar, ruxsat RPC'dan, CSRF, binding yo'q → 503. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { imzola } from '../_shared/auth';
+import { vakolatKeshTozala } from '../_shared/role-authority';
+import { onRequestPost } from './suhbat';
+import { onRequestGet as wsGet } from './suhbat-ws';
+
+const BAZA = { SESSIYA_KALIT: 'k'.repeat(32), SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_KEY: 'service-key' };
+const MEN = {
+  ok: true, platform_role: 'none', foydalanuvchi: { holat: 'faol' },
+  azoliklar: [{ kompaniya_id: 17, rol: 'pto', faol: true }], context_kompaniyalar: [{ kompaniya_id: 17, effective_role: 'pto' }],
+};
+type Rpcs = Record<string, unknown | ((b: any) => unknown)>;
+function mockFetch(rpcs: Rpcs) {
+  const f = vi.fn(async (url: string, init?: RequestInit) => {
+    const nom = String(url).split('/rpc/')[1];
+    const body = init?.body ? JSON.parse(String(init.body)) : {};
+    if (nom === 't2_men_v1') return Response.json(MEN);
+    if (!(nom in rpcs)) throw new Error('kutilmagan rpc: ' + nom);
+    const v = rpcs[nom];
+    return Response.json(typeof v === 'function' ? (v as (b: unknown) => unknown)(body) : v);
+  });
+  vi.stubGlobal('fetch', f);
+  return f;
+}
+const chaqiruv = (f: ReturnType<typeof mockFetch>, nom: string) =>
+  f.mock.calls.filter(c => String(c[0]).endsWith('/rpc/' + nom)).map(c => JSON.parse(String((c[1] as RequestInit).body)));
+
+/** Worker o'rnini bosuvchi: kelgan so'rovlarni yozadi va berilgan javobni qaytaradi. */
+function workerMock(javob: (r: Request) => unknown = () => ({ ok: true }), status = 200) {
+  const kelgan: Request[] = [];
+  return { kelgan, SUHBAT: { fetch: vi.fn(async (r: Request) => { kelgan.push(r); return Response.json(javob(r), { status }); }) } };
+}
+
+async function cookie(kompaniyalar = [{ kompaniya_id: 17, rol: 'pto' }]) {
+  return 'sess=' + await imzola({ rol: 'pto', email: 'sinov', foydalanuvchi_id: 7, kompaniyalar } as never, BAZA.SESSIYA_KALIT);
+}
+async function post(env: object, body: unknown, o: { login?: boolean; origin?: string } = {}) {
+  const h: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (o.login !== false) h.Cookie = await cookie();
+  if (o.origin) h.Origin = o.origin;
+  return onRequestPost({ request: new Request('https://qurai.uz/api/suhbat', { method: 'POST', headers: h, body: JSON.stringify(body) }), env: { ...BAZA, ...env }, data: {} } as never);
+}
+const J = (r: Response): Promise<any> => r.json();
+
+beforeEach(() => vakolatKeshTozala());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+describe('/api/suhbat', () => {
+  it('Worker binding yo\'q → 503 SUHBAT_OCHIQ_EMAS (UI yashiradi)', async () => {
+    mockFetch({});
+    const r = await post({}, { amal: 'royxat' });
+    expect([r.status, (await J(r)).code]).toEqual([503, 'SUHBAT_OCHIQ_EMAS']);
+  });
+
+  it('sessiyasiz → 401, begona origin → 403; Worker chaqirilmaydi', async () => {
+    const f = mockFetch({});
+    const w = workerMock();
+    expect((await post(w, { amal: 'royxat' }, { login: false })).status).toBe(401);
+    expect((await post(w, { amal: 'royxat' }, { origin: 'https://yomon.example' })).status).toBe(403);
+    expect(w.SUHBAT.fetch).not.toHaveBeenCalled();
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('aktor faqat sessiyadan: tanadagi actor/kompaniyaga ishonilmaydi, kompaniyalar DB vakolatidan', async () => {
+    mockFetch({ t2_suhbat_profillar_v1: { ok: true, profillar: {} } });
+    const w = workerMock(() => ({ ok: true, royxat: [] }));
+    await post(w, { amal: 'royxat', actor_id: 1, kompaniya_id: 99, kompaniyalar: [99] });
+    const r = w.kelgan[0];
+    expect(new URL(r.url).pathname).toBe('/v1/royxat');
+    expect([r.headers.get('x-suhbat-u'), r.headers.get('x-suhbat-k')]).toEqual(['7', '17']);
+  });
+
+  it('royxat: hamroh va oxirgi muallif ismlari profillar RPC dan', async () => {
+    const f = mockFetch({ t2_suhbat_profillar_v1: { ok: true, profillar: { 9: { id: 9, ism: 'Ali' } } } });
+    const w = workerMock(() => ({ ok: true, royxat: [{ suhbat: 'dm-7-9', hamroh: 9, oxirgi_muallif: 9 }, { suhbat: 'g-' + '0'.repeat(8) + '-0000-4000-8000-' + '0'.repeat(12), hamroh: null, oxirgi_muallif: 7 }] }));
+    const j = await J(await post(w, { amal: 'royxat' }));
+    expect(j).toMatchObject({ ok: true, men: 7, profillar: { 9: { ism: 'Ali' } } });
+    expect(chaqiruv(f, 't2_suhbat_profillar_v1')[0]).toEqual({ p_actor_id: 7, p_idlar: [9, 7] });
+  });
+
+  it('dm: ruxsat RPC rad etsa 403 va suhbat yaratilmaydi', async () => {
+    mockFetch({ t2_suhbat_hamroh_ruxsat_v1: { ok: true, ruxsat: [], profillar: {} } });
+    const w = workerMock();
+    const r = await post(w, { amal: 'dm', hamroh: 9 });
+    expect([r.status, (await J(r)).code]).toEqual([403, 'RUXSAT_YOQ']);
+    expect(w.SUHBAT.fetch).not.toHaveBeenCalled();
+    expect((await post(w, { amal: 'dm', hamroh: 7 })).status).toBe(400); // o'zi bilan
+  });
+
+  it('dm: kompaniyadosh — Worker /v1/dm ga ketadi', async () => {
+    const f = mockFetch({ t2_suhbat_hamroh_ruxsat_v1: { ok: true, ruxsat: [9], profillar: { 9: { id: 9, ism: 'Ali' } } } });
+    const w = workerMock(() => ({ ok: true, yangi: true, info: { id: 'dm-7-9' } }));
+    const j = await J(await post(w, { amal: 'dm', hamroh: 9 }));
+    expect(j).toMatchObject({ ok: true, info: { id: 'dm-7-9' }, profillar: { 9: { ism: 'Ali' } } });
+    expect(chaqiruv(f, 't2_suhbat_hamroh_ruxsat_v1')[0]).toEqual({ p_actor_id: 7, p_idlar: [9], p_kompaniya_id: null });
+    expect(await w.kelgan[0].json()).toEqual({ hamroh: 9 });
+  });
+
+  it('guruh: begona kompaniya yoki ruxsatsiz a\'zo → 403', async () => {
+    mockFetch({ t2_suhbat_hamroh_ruxsat_v1: (b: any) => ({ ok: true, ruxsat: b.p_idlar.filter((x: number) => x !== 13), profillar: {} }) });
+    const w = workerMock(() => ({ ok: true }));
+    const klient_id = '00000000-0000-4000-8000-000000000001';
+    expect((await post(w, { amal: 'guruh', klient_id, nom: 'X', azolar: [9], kompaniya_id: 99 })).status).toBe(403);
+    expect((await post(w, { amal: 'guruh', klient_id, nom: 'X', azolar: [9, 13], kompaniya_id: 17 })).status).toBe(403);
+    expect(w.SUHBAT.fetch).not.toHaveBeenCalled();
+    expect((await post(w, { amal: 'guruh', klient_id, nom: 'Obyekt-7', azolar: [9, 7], kompaniya_id: 17 })).status).toBe(200);
+    expect(await w.kelgan[0].json()).toEqual({ klient_id, nom: 'Obyekt-7', azolar: [9], kompaniya_id: 17 });
+  });
+
+  it('yubor/tarix/oqildi: Worker yo\'li va xato kodi o\'tkaziladi; noto\'g\'ri suhbat id → 400', async () => {
+    mockFetch({});
+    const w = workerMock(r => (new URL(r.url).pathname.endsWith('/xabar') ? { ok: false, kod: 'AZO_EMAS' } : { ok: true }), 403);
+    const r = await post(w, { amal: 'yubor', suhbat: 'dm-7-9', klient_id: '00000000-0000-4000-8000-000000000002', matn: 'salom' });
+    expect([r.status, (await J(r)).code]).toEqual([403, 'AZO_EMAS']);
+    await post(w, { amal: 'tarix', suhbat: 'dm-7-9', oldin: 40, limit: 20 });
+    expect(w.kelgan[1].url).toBe('https://suhbat.ichki/v1/suhbat/dm-7-9/xabarlar?oldin=40&limit=20');
+    expect((await post(w, { amal: 'tarix', suhbat: '../royxat' })).status).toBe(400);
+    expect((await post(w, { amal: 'oqildi', suhbat: 'dm-7-9', seq: 0 })).status).toBe(400);
+    expect((await post(w, { amal: 'nomalum' })).status).toBe(400);
+  });
+});
+
+describe('/api/suhbat-ws', () => {
+  const ws = async (env: object, h: Record<string, string>) =>
+    wsGet({ request: new Request('https://qurai.uz/api/suhbat-ws', { headers: h }), env: { ...BAZA, ...env }, data: {} } as never);
+
+  it('Upgrade shart, begona origin rad, aktor sarlavhalari Worker\'ga', async () => {
+    mockFetch({});
+    const w = workerMock(() => ({ ok: true }));
+    const c = await cookie();
+    expect((await ws(w, { Cookie: c })).status).toBe(426);
+    expect((await ws(w, { Cookie: c, Upgrade: 'websocket', Origin: 'https://yomon.example' })).status).toBe(403);
+    expect((await ws(w, { Upgrade: 'websocket' })).status).toBe(401);
+    expect(w.SUHBAT.fetch).not.toHaveBeenCalled();
+    await ws(w, { Cookie: c, Upgrade: 'websocket', Origin: 'https://qurai.uz' });
+    const r = w.kelgan[0];
+    expect([new URL(r.url).pathname, r.headers.get('Upgrade'), r.headers.get('x-suhbat-u'), r.headers.get('x-suhbat-k')]).toEqual(['/v1/ws', 'websocket', '7', '17']);
+  });
+});
