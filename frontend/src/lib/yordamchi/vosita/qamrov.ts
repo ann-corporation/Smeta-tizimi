@@ -46,6 +46,7 @@ export const QAMROV: Readonly<Record<string, Qamrov>> = {
   kompaniya: q([], ['a’zo/modul boshqaruvi']), 'system-control': q([], ['integratsiya sozlamalari']),
   'tizim-sozlama': q(['xotira_korsat', 'xotira_yoz', 'xotira_unut']), 'hujjat-dizayn': q([], ['hujjat dizayni sozlamalari']), tokenlar: q([], ['obuna/token to‘ldirish']),
   'ai-agentlar': q(['xotira_korsat', 'ishchi_holat', 'ishchi_topshir'], ['AI ishchilarni yoqish/o‘chirish va jadval sozlamalari (boss)']), korzinka: q([], ['tiklash']),
+  suhbatlar: q([], ['xabar yozish, suhbat/guruh ochish (Jarvis sahifani ochadi; xabar matni sahifada yoziladi)']),
   'ish-joylarim': q(['bugun']), kurs: q([]), topshiriqlar: q(['bugun']), mutaxassis: q([], ['xizmat e’lon qilish']),
   osuvchi: q(['niyat:oqish'], ['taklifni qabul/rad']), akkaunt: q([], ['akkaunt sozlamalari']), sozlamalar: q(['xotira_korsat', 'xotira_yoz', 'xotira_unut']),
   boshqaruv: q([], ['platforma boshqaruvi']), 'tizim-xaritasi': q([]), 'fayl-boglash': q([], ['fayl bog‘lash']),

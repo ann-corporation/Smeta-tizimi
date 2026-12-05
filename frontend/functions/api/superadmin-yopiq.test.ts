@@ -15,7 +15,7 @@ const env = { SUPABASE_URL: 'https://test.supabase.co', SUPABASE_KEY: 'test-key'
 const op = '11111111-1111-4111-8111-111111111111';
 const HISOB = { amal: 'f2_hujjat', nom: 'F2', birlik_soni: 792, birlik: 100, qism: 8, asos_som: 20000, birlik_som: 1000, tannarx_som: 28000, foyda_foiz: 30, min_som: 30000, max_som: 100000, yakuniy_som: 36400, token_som: 100, token: 364 };
 const holat = (superadmin: boolean) => ({
-  balans: 136, superadmin, obuna: null, tariflar: [], paketlar: [], sorovlar: [], demo_obyekt_id: null,
+  balans: 136, superadmin, paketlar: [], sorovlar: [], demo_obyekt_id: null,
   sozlama: { token_som: 100, foyda_foiz: 30, royxat_bonus_token: 500, usd_kurs: 12700, tolov_rekvizit: 'X' },
   narxlar: [{ amal: 'f2_hujjat', nom: 'F2', tur: 'yacheyka', birlik: 100, narx: 1, minimum: 1, asos_som: 20000, birlik_som: 1000, min_som: 30000, max_som: 100000, foyda_foiz: null, izoh: null, faol: true }],
   harakatlar: [{ id: 2, miqdor: -364, tur: 'sarf', amal: 'f2_hujjat', birlik_soni: 792, izoh: null, yaratildi: '2026-10-02T10:00:00Z', meta: { sabab: 'F2 №1', hisob: HISOB } }],

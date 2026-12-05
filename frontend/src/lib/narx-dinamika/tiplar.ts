@@ -64,3 +64,81 @@ export interface NarxJoriySorov {
   baza_sana?: string | null;
   xarid_kun?: number | null;
 }
+
+// ───────────────────────── F4 (additiv): hisob dvigateli + kesh o'qish API ─────────────────────────
+// SQL: t2_narx_dinamika_v1 (o'qish, FAQAT keshdan), t2_narx_dinamika_yangila_v1 (qo'lda yangilash). Hujjat: NARX_DINAMIKASI.md §4, §7.
+// Pul: QQS SIZ; asosiy raqam USTAMASIZ; ustamali har doim taxminiy. NULL = noma'lum (0 EMAS); noma'lum qism ALOHIDA (baza narxda).
+export type NarxKeshHolati = 'toza' | 'eskirgan' | 'yoq';
+export interface NarxMalumQism { baza: number; joriy: number; farq: number }
+export interface NarxUstamali {
+  taxminiy: true;
+  baza: number; malum_baza: number; malum_joriy: number; malum_farq: number; nomalum_baza: number;
+}
+export interface NarxSmetaBlok {
+  /** malum + nomalum, BAZA narxda (mavjud smeta jamiga mos, yaxlit ichidagi qatorlarsiz). */
+  baza: number;
+  malum: NarxMalumQism;
+  /** Joriy narxi NOMA'LUM qism: baza narxda ko'rsatiladi, «joriy» deb HISOBLANMAYDI. */
+  nomalum: { baza: number };
+  /** null — ustama yadrosi hisoblanmadi (ustamali_xato yoki obyekt koeffitsientlari yo'q). */
+  ustamali: NarxUstamali | null;
+}
+export interface NarxQoldiqBlok extends NarxSmetaBlok {
+  /** F2 hajmi smetadan oshgan qism (H3 ga KIRMAYDI), baza narxda. */
+  ortiqcha: { baza_summa: number; soni: number };
+}
+export interface NarxQamrov {
+  olchov: 'qoldiq_baza_abs';
+  jami: number; malum: number; nomalum: number; taxminiy: number;
+  /** null — qolgan ish qiymati 0 (ulush aniqlanmaydi; 0 emas). */
+  malum_foiz: number | null; nomalum_foiz: number | null;
+  resurs_soni: number; qator_soni: number;
+  qoldiqli_malum_resurs_soni: number; qoldiqli_nomalum_resurs_soni: number; qoldiqli_taxminiy_resurs_soni: number;
+  bazasiz_qator_soni: number; kalitsiz_qator_soni: number; yaxlit_qator_soni: number;
+}
+export interface NarxKatQatori {
+  kat: string | null;
+  smeta_baza_malum: number; smeta_joriy_malum: number; smeta_baza_nomalum: number;
+  qoldiq_baza_malum: number; qoldiq_joriy_malum: number; qoldiq_baza_nomalum: number;
+}
+export interface NarxResursQatori {
+  /** 'k:<kod_key>' | 'n:<nom_key>' | '?' (kalitsiz). */
+  kalit: string; kod: string | null; nom: string | null; birlik: string | null; kat: string | null;
+  qator_soni: number; hajm: number; qoldiq_hajm: number;
+  baza_narx: number; baza_narx_har_xil: boolean;
+  joriy_narx: number; farq: number; farq_foiz: number | null;
+  smeta_baza: number; smeta_joriy: number; smeta_farq: number;
+  qoldiq_baza: number; qoldiq_joriy: number; qoldiq_farq: number;
+  manba: NarxManba | null; daraja: 1 | 2 | 3 | 4 | null; ishonch: NarxIshonch | null; taxminiy: boolean;
+  narx_sana: string | null; eskirgan_kun: number | null;
+}
+export interface NarxNomalumResurs {
+  kalit: string; kod: string | null; nom: string | null; birlik: string | null; kat: string | null;
+  qator_soni: number; hajm: number; qoldiq_hajm: number; baza_narx: number; smeta_baza: number; qoldiq_baza: number;
+}
+export interface NarxDinamikaPaket {
+  ok: true; versiya: 1; obyekt_id: number; hisob_sana: string; baza_sana: string | null;
+  pul: { qqs: 'qqs_siz'; asosiy: 'ustamasiz'; ustamali_taxminiy: true };
+  smeta: NarxSmetaBlok; qoldiq: NarxQoldiqBlok; qamrov: NarxQamrov;
+  kat: NarxKatQatori[];
+  /** |qoldiq farqi| va qoldiq qiymati bo'yicha eng katta resurslar (kesilgan bo'lishi mumkin: `kesilgan`). */
+  resurslar: NarxResursQatori[];
+  nomalum_resurslar: NarxNomalumResurs[];
+  kesilgan: { malum_jami: number; malum_royxatda: number; nomalum_jami: number; nomalum_royxatda: number; limit: number };
+  ustamali_xato?: string;
+}
+export interface NarxDinamikaJavob {
+  ok: true; obyekt_id: number; hisob_sana: string; kesh: NarxKeshHolati;
+  hisoblandi?: string; hisob_ms?: number | null;
+  paket: NarxDinamikaPaket | null;
+  /** kesh='yoq' bo'lsa: shu obyektning boshqa keshlangan sanalari. */
+  mavjud_sanalar?: string[];
+}
+export interface NarxDinamikaXato { ok: false; code: 'OBYEKT_NOT_FOUND' | 'SANA_NOTOGRI' | 'INVALID_INPUT' }
+export interface NarxDinamikaYangilandi {
+  ok: true; yangilandi: boolean; sabab?: 'yangi' | 'band'; hisob_sana: string; hisob_ms?: number; hisoblandi?: string;
+}
+/** SQL: t2_narx_dinamika_v1(p_kompaniya_id, p_actor_id, p_obyekt_id, p_sana, p_kat, p_resurs_limit) */
+export interface NarxDinamikaSorov { obyekt_id: number; sana?: string; kat?: string | null; resurs_limit?: number }
+/** SQL: t2_narx_dinamika_yangila_v1(p_kompaniya_id, p_actor_id, p_obyekt_id, p_sana, p_majbur, p_baza_sana) */
+export interface NarxDinamikaYangilaSorov { obyekt_id: number; sana?: string; majbur?: boolean; baza_sana?: string | null }

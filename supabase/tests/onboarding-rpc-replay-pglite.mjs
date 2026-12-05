@@ -160,8 +160,10 @@ try {
   // ---- yakuniy holat: qoida "xavfsiz" bo'lsa-yu pglite SINALDI_OK bo'lmasa - ruxsat ro'yxatidan CHIQARILADI
   const yakun = inv.map((e, i) => {
     const r = natijalar[i];
-    const holat = e.qoida_holat === 'xavfsiz' && r.holat === 'SINALDI_OK' ? 'xavfsiz' : 'xavfli';
-    const sabab = e.qoida_holat === 'xavfsiz' && r.holat !== 'SINALDI_OK' ? `pglite: ${r.holat === 'YUKLANMADI' ? "yuklab bo'lmadi" : r.holat} - ${r.izoh}` : e.sabab;
+    // Ruxsat ro'yxati (20270204000400) ga kirmagan buyruq: pglite OK bo'lsa ham ARXIVLANMAYDI (ro'yxatni kengaytirish alohida migratsiya + egasi qarori) — xavfli.
+    const ruxsatda = !!e.command && migRuxsat.includes(e.command);
+    const holat = e.qoida_holat === 'xavfsiz' && r.holat === 'SINALDI_OK' && ruxsatda ? 'xavfsiz' : 'xavfli';
+    const sabab = e.qoida_holat === 'xavfsiz' && r.holat !== 'SINALDI_OK' ? `pglite: ${r.holat === 'YUKLANMADI' ? "yuklab bo'lmadi" : r.holat} - ${r.izoh}` : e.qoida_holat === 'xavfsiz' && !ruxsatda ? "ruxsat ro'yxatida yo'q (20270204000400): pglite SINALDI_OK, lekin buyruq ro'yxatga kiritilmagan - arxivlanmaydi (ro'yxatni kengaytirish alohida migratsiya)" : e.sabab;
     return { ...e, pglite: r.holat, pglite_izoh: r.izoh || undefined, holat, sabab };
   });
   const sana = (a) => a.reduce((m, x) => ((m[x.pglite] = (m[x.pglite] ?? 0) + 1), m), {});

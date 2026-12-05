@@ -2882,5 +2882,34 @@
   "sabab": "command aniqlanmadi (literal emas)",
   "pglite": "REPLAY_YETILMADI",
   "pglite_izoh": "column \"foydalanuvchi_id\" does not exist"
+ },
+ {
+  "rpc": "t2_bux_qqs_esf_yoz_v1",
+  "imzo": "t2_bux_qqs_esf_yoz_v1(bigint,bigint,bigint,text,date,text,text,date,uuid)",
+  "command": "bux_qqs_esf_yoz_v1",
+  "natija_kalitlari": [
+   "bux_qqs_esf_yoz",
+   "bux_qqs_esf_yoz_v1",
+   "buxgalteriya",
+   "code",
+   "kutilmoqda",
+   "ok",
+   "orta",
+   "past",
+   "qabul",
+   "qarz_asos_id",
+   "yetkazib_berish"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/buxgalteriya/EsfHolat.tsx",
+   "frontend/src/api/t2-bux-hisob.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfli",
+  "sabab": "ruxsat ro'yxatida yo'q (20270204000400): pglite SINALDI_OK, lekin buyruq ro'yxatga kiritilmagan - arxivlanmaydi (ro'yxatni kengaytirish alohida migratsiya)",
+  "pglite": "SINALDI_OK"
  }
 ]
