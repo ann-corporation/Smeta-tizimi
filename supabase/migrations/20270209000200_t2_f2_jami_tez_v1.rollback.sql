@@ -1,4 +1,4 @@
--- Rollback: 20270209000100_t2_f2_jami_tez_v1 — eski ta'riflar (prod 2026-12-05 holati; md5 prosrc 7 arg agg: 21bc71825e1921eca4c8a1e783af8aff, transport_chiqar: 5dd961e12a98b9bb9cf70c672a0f9db5).
+-- Rollback: 20270209000200_t2_f2_jami_tez_v1 — eski ta'riflar (prod 2026-12-05 holati; md5 prosrc 7 arg agg: 21bc71825e1921eca4c8a1e783af8aff, transport_chiqar: 5dd961e12a98b9bb9cf70c672a0f9db5).
 begin;
 
 create or replace function public._t2_summa_agg_v1(p_obyekt_ids bigint[], p_olchov text, p_akt_ids bigint[], p_dan date, p_gacha date, p_podval text, p_blok text)

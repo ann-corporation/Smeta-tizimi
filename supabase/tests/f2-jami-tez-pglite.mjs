@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 const runtime = process.env.PGLITE_DIR ? pathToFileURL(resolve(process.env.PGLITE_DIR, 'dist/index.js')).href : '@electric-sql/pglite';
 const { PGlite } = await import(runtime);
 const file = f => readFile(new URL('../migrations/' + f, import.meta.url), 'utf8');
-const NEW = '20270209000100_t2_f2_jami_tez_v1';
+const NEW = '20270209000200_t2_f2_jami_tez_v1';
 const slice = (s, a, b) => { const i = s.indexOf(a); const j = b ? s.indexOf(b, i) : s.length; assert.ok(i >= 0 && j > i, 'anchor: ' + a); return s.slice(i, j); };
 
 const eskiAgg = await file('20270123000101_t2_summa_transport_yagona.sql');

@@ -7,9 +7,9 @@
   "base_sha": "039ebd3c9",
   "status": "ready_for_review",
   "owns": [
-    "supabase/migrations/20270209000100_t2_f2_jami_tez_v1.sql",
-    "supabase/migrations/20270209000100_t2_f2_jami_tez_v1.rollback.sql",
-    "supabase/migrations/20270209000100_t2_f2_jami_tez_v1.acceptance.sql",
+    "supabase/migrations/20270209000200_t2_f2_jami_tez_v1.sql",
+    "supabase/migrations/20270209000200_t2_f2_jami_tez_v1.rollback.sql",
+    "supabase/migrations/20270209000200_t2_f2_jami_tez_v1.acceptance.sql",
     "supabase/tests/f2-jami-tez-pglite.mjs",
     ".github/workflows/f2-jami-sql.yml"
   ],

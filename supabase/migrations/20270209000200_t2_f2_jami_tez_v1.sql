@@ -16,7 +16,7 @@
 --  C) t2_qator_transport_usul_ix: qisman indeks (obyekt_id) WHERE transport_usul IN ('tkm','narx_ichida') (~16 kB).
 --  D) t2_obyekt_jami: faqat ch (farzand bormi) kesimi: DISTINCT ota_id LEFT JOIN => NOT EXISTS (ota_id = q.id AND obyekt_id = o.id). Ustun/tur/tartib o'zgarmagan.
 -- Yangi saqlanadigan ma'lumot YO'Q (kesh jadvali qo'shilmaydi); jami hajm = faqat C indeksi (~16 kB).
--- Qo'llash: egasi. Rollback: 20270209000100_t2_f2_jami_tez_v1.rollback.sql. Dalil: supabase/tests/f2-jami-tez-pglite.mjs.
+-- Qo'llash: egasi. Rollback: 20270209000200_t2_f2_jami_tez_v1.rollback.sql. Dalil: supabase/tests/f2-jami-tez-pglite.mjs.
 begin;
 
 -- A) summa agregati: custom reja

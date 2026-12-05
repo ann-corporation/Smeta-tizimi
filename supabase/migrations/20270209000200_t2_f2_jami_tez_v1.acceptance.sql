@@ -1,4 +1,4 @@
--- Acceptance (faqat o'qish): 20270209000100_t2_f2_jami_tez_v1 qo'llangach.
+-- Acceptance (faqat o'qish): 20270209000200_t2_f2_jami_tez_v1 qo'llangach.
 -- 1) atributlar: ikkala funksiya plpgsql, stable, custom reja.
 select p.proname, l.lanname, p.provolatile, p.proconfig
   from pg_proc p join pg_language l on l.oid = p.prolang
