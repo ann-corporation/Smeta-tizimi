@@ -455,4 +455,24 @@ describe('mobil BFF: tekshiruv (PTO texnadzor takliflari)', () => {
     for (const amal of ['saqla', 'holat', 'qidir', 'kod_ber', 'kod_ol', 'bog', 'hujjat', 'import', '']) await refused(await bff('/api/tekshiruv', 'POST', { amal }));
     await refused(await bff('/api/tekshiruv', 'PUT', { amal: 'qaror' }));
   });
+});describe('mobil BFF: nakopitelniy (hujjat-nazorat GET amal=nakopitelniy only)', () => {
+  it('is on the path allow-list', () => { expect(MOBIL_PATH.test('/api/hujjat-nazorat?amal=nakopitelniy&obyekt_id=5')).toBe(true); });
+  it('refuses POST (writes) and every other amal', async () => {
+    expect((await bff('/api/hujjat-nazorat', 'POST', { amal: 'ozgarish-yarat', obyekt_id: 5 })).status).toBe(400);
+    for (const q of ['', '?amal=workbench&obyekt_id=5', '?amal=closeout&obyekt_id=5', '?amal=ozgarish-royxat&obyekt_id=5'])
+      expect((await bff('/api/hujjat-nazorat' + q)).status).toBe(400);
+  });
+  it('routes GET amal=nakopitelniy to the handler as the device actor', async () => {
+    const base = globalThis.fetch as unknown as (raw: string, init?: RequestInit) => Promise<Response>;
+    vi.stubGlobal('fetch', vi.fn(async (raw: string, init?: RequestInit) => {
+      const u = new URL(String(raw));
+      if (u.pathname.endsWith('/t2_obyekt')) return Response.json([{ kompaniya_id: 8 }]);
+      if (u.pathname.endsWith('/t2_men_v1')) return Response.json({ ok: true, platform_role: 'none', foydalanuvchi: { holat: 'faol' }, context_kompaniyalar: [{ kompaniya_id: 8, effective_role: 'pto', permissions: ['company.read', 'document.read', 'f2.read'] }] });
+      if (u.pathname.endsWith('/t2_nakopitelniy_v2')) { calls.push({ path: u.pathname, body: JSON.parse(String(init?.body)) }); return Response.json({ ok: true, qatorlar: [], keyingi_offset: null }); }
+      return base(raw, init);
+    }));
+    const r = await bff('/api/hujjat-nazorat?amal=nakopitelniy&obyekt_id=5&davr=2026-11-01&limit=500&offset=0');
+    expect(r.status).toBe(200);
+    expect(calls.find(c => c.path.endsWith('/t2_nakopitelniy_v2'))?.body).toMatchObject({ p_obyekt_id: 5, p_actor_id: 7, p_davr: '2026-11-01' });
+  });
 });

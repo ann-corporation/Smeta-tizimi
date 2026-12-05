@@ -1,0 +1,23 @@
+{
+  "id": "T2-PTO-CLOSURE-007-ANTIGRAVITY-F2-CUTOVER-AUDIT",
+  "title": "Independent re-verification of Codex's F2 canonical cutover (codex/t2-f2-canonical-cutover-v1 @ 161d5c9) -- flag-off no-op proof, v2-only write, matcher-response-is-not-source, blocking-vs-silent handling",
+  "owner": "antigravity",
+  "branch": null,
+  "base_sha": null,
+  "base_ref": "origin/integration/next-main-release-v1",
+  "status": "active",
+  "lane_of": "T2-PTO-DAILY-WORKFLOW-CLOSURE-007",
+  "owns": [
+    "ops/handoff/T2_PTO_CLOSURE_007_ANTIGRAVITY_F2_CUTOVER_AUDIT_RESULT.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_PTO_CLOSURE_007_ANTIGRAVITY_F2_CUTOVER_AUDIT.md",
+    "ops/handoff/T2_PTO_CLOSURE_007_CODEX_F2_CANONICAL_CUTOVER.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "New lane opened 2026-09-05, running in parallel with Claude's own independent review of the same branch (not a substitute for it -- two independent reviews, results compared). Read-only/audit-only, no DB needed (all tests are mocked). Specifically asks Antigravity to render a judgment on Codex's own self-disclosed open question: exactWrite() blocks ANY zero/missing price+amount combination entirely, which is stricter than f2ExactPayloadQur's own priceIntentionallyAbsent allowance -- is this the right conservative default, or does it wrongly block a legitimate no-price F2 row?"
+}

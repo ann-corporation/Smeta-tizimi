@@ -24,6 +24,7 @@ const NOM: Record<ShablonTuri, { sarlavha: string; fayl: string; varaq: string }
   akt_osvidetelstvovaniya: { sarlavha: 'АКТ ОСВИДЕТЕЛЬСТВОВАНИЯ', fayl: 'АКТ_ОСВИДЕТЕЛЬСТВОВАНИЯ', varaq: 'Акт' },
   predpisaniya: { sarlavha: 'ПРЕДПИСАНИЕ ТЕХНИЧЕСКОГО НАДЗОРА', fayl: 'ПРЕДПИСАНИЕ', varaq: 'Предписание' },
   soprovod_xat: { sarlavha: 'СОПРОВОДИТЕЛЬНОЕ ПИСЬМО', fayl: 'ПИСЬМО', varaq: 'Письмо' },
+  yakuniy_qabul: { sarlavha: 'АКТ ПРИЁМКИ ЗАКОНЧЕННОГО СТРОИТЕЛЬСТВОМ ОБЪЕКТА', fayl: 'АКТ_ПРИЁМКИ_ОБЪЕКТА', varaq: 'Акт приёмки' },
 };
 
 const ustun = (sarlavha: string, kenglik: number, tur: RasmiyUstun['tur'] = 'matn'): RasmiyUstun => ({ sarlavha, kenglik, tur });
@@ -94,6 +95,30 @@ function varaqYasa(tur: ShablonTuri, k: ShablonKirish): RasmiyVaraq {
     v.blok([{ c1: 0, c2: 4, matn: 'О выполнении предписания письменно уведомить технический надзор в указанный срок. Невыполнение влечёт приостановку работ на участке.', tur: 'izoh' }]);
     return v;
   }
+  if (tur === 'yakuniy_qabul') {
+    const v = new RasmiyVaraq({
+      nom: n.varaq, kattaHarf: false, sarlavha, yonalish: 'portrait',
+      ostSarlavha: ['(приёмка объекта, законченного строительством, приёмочной комиссией)'],
+      titul: umumiyTitul(k, [
+        ['Заказчик:', bosh(k.zakazchik)], ['Генподрядчик:', bosh(k.pudratchi)], ['Технический надзор:', bosh(k.texnadzor)],
+        ['Проектная организация:', bosh(k.loyihachi)], ['Эксплуатирующая организация:', bosh(k.ekspluatatsiya)],
+        ['Договор подряда:', bosh(k.shartnoma)], ['Начало работ:', sanaRu(k.ishBoshlanishi)], ['Окончание работ:', sanaRu(k.ishTugashi)],
+        ['Проектная документация:', bosh(k.loyiha)],
+      ]),
+      ustunlar: [ustun('№ п/п', 6, 'tartib'), ustun('Ф.И.О. члена комиссии', 34), ustun('Должность', 30), ustun('Организация', 30)],
+    });
+    for (const q of k.komissiya ?? []) v.qator('oddiy', [null, q.nom, q.lavozim ?? null, q.tashkilot ?? null]);
+    if (!(k.komissiya ?? []).length) v.qator('oddiy', [null, null, null, null]);
+    v.bosh();
+    const qaror = k.qabulQarori === 'qabul' ? 'объект принят в эксплуатацию' : k.qabulQarori === 'qabul_emas' ? 'объект не принят в эксплуатацию' : 'объект принят / не принят в эксплуатацию (нужное указать) ____________________';
+    v.blok([{ c1: 0, c2: 3, matn: `Решение комиссии: ${qaror}`, tur: 'qalin' }]);
+    if (bosh(k.xulosa)) v.blok([{ c1: 0, c2: 3, matn: bosh(k.xulosa)!, tur: 'qiymat' }]);
+    v.blok([{ c1: 0, c2: 3, matn: 'Перечень оставшихся недоделок:', tur: 'qalin' }]);
+    const nuq = (k.nuqsonlar ?? []).filter((q) => bosh(q.matn));
+    if (!nuq.length) v.blok([{ c1: 0, c2: 3, matn: 'недоделок нет / ____________________', tur: 'qiymat' }]);
+    nuq.forEach((q, i) => v.blok([{ c1: 0, c2: 3, matn: `${i + 1}. ${q.matn}${bosh(q.joy) ? ` (${q.joy})` : ''}${sanaRu(q.muddat) ? `; срок устранения: ${sanaRu(q.muddat)}` : ''}`, tur: 'qiymat' }]));
+    return v;
+  }
   const v = new RasmiyVaraq({
     nom: n.varaq, kattaHarf: false, sarlavha, yonalish: 'portrait',
     titul: umumiyTitul(k, [['Кому:', bosh(k.qabulQiluvchi)], ['От кого:', bosh(k.yuboruvchi)], ['Тема:', bosh(k.mavzu)], ['Просим ответить до:', sanaRu(k.muddat)]]),
@@ -111,6 +136,7 @@ const IMZO_ROLLAR: Record<ShablonTuri, readonly ImzoRol[]> = {
   akt_osvidetelstvovaniya: ['ЗАКАЗЧИК', 'ТЕХНАДЗОР', 'ПОДРЯДЧИК'],
   predpisaniya: ['ТЕХНАДЗОР', 'ПОДРЯДЧИК'],
   soprovod_xat: ['СОСТАВИЛ'],
+  yakuniy_qabul: ['ЗАКАЗЧИК', 'ПОДРЯДЧИК', 'ТЕХНАДЗОР', 'ПРОЕКТИРОВЩИК', 'ЭКСПЛУАТИРУЮЩАЯ ОРГАНИЗАЦИЯ'],
 };
 
 /** Shablonni .xlsx ga yozadi. Yetishmagan maydonlar hujjat ichida «ПОЗИЦИИ, ТРЕБУЮЩИЕ ВНИМАНИЯ» sifatida ko'rinadi. */
@@ -118,7 +144,7 @@ export function shablonYoz(tur: ShablonTuri, k: ShablonKirish): ShablonNatija {
   const v = varaqYasa(tur, k);
   const yetishmaydi = shablonToliqligi(tur, k);
   v.diqqat(yetishmaydi.map((y) => ({ nom: y.nom, sabab: y.sabab })));
-  const nomlar: ImzoNomlar = { zakazchik: k.zakazchik ?? undefined, pudratchi: k.pudratchi ?? undefined, texnadzor: k.texnadzor ?? undefined, tuzuvchi: k.tuzuvchi ?? undefined, tekshiruvchi: k.tekshiruvchi ?? undefined };
+  const nomlar: ImzoNomlar = { zakazchik: k.zakazchik ?? undefined, pudratchi: k.pudratchi ?? undefined, texnadzor: k.texnadzor ?? undefined, loyihachi: k.loyihachi ?? undefined, ekspluatatsiya: k.ekspluatatsiya ?? undefined, tuzuvchi: k.tuzuvchi ?? undefined, tekshiruvchi: k.tekshiruvchi ?? undefined };
   v.imzo(imzoTomonlari(IMZO_ROLLAR[tur], nomlar));
   const { bytes } = rasmiyKitob([v]);
   return { bytes, faylNomi: hujjatFaylNomi({ obyekt: k.obyekt ?? undefined, hujjat: NOM[tur].fayl, davr: k.sana ?? bugunSana() }), yetishmaydi: yetishmaydi.length };

@@ -3,8 +3,13 @@
  * Majburiy maydon yetishmasa — nima va nega yetishmasligi qaytadi; hujjat o'zida «ПОЗИЦИИ, ТРЕБУЮЩИЕ ВНИМАНИЯ» sifatida chiqadi.
  * AI yordamchi (qoralama yozish) shu tekshiruvdan keyin ishlaydi: avval qoida, keyin ma'no (docs §6).
  */
-export type ShablonTuri = 'lab_protokol' | 'akt_osvidetelstvovaniya' | 'predpisaniya' | 'soprovod_xat';
-export const SHABLON_TURLARI: readonly ShablonTuri[] = ['lab_protokol', 'akt_osvidetelstvovaniya', 'predpisaniya', 'soprovod_xat'];
+export type ShablonTuri = 'lab_protokol' | 'akt_osvidetelstvovaniya' | 'predpisaniya' | 'soprovod_xat' | 'yakuniy_qabul';
+export const SHABLON_TURLARI: readonly ShablonTuri[] = ['lab_protokol', 'akt_osvidetelstvovaniya', 'predpisaniya', 'soprovod_xat', 'yakuniy_qabul'];
+
+/** Shablon fayli berilganda token yechish kodi (meta.hujjat yorlig'i; narx `hujjat` toifasi bo'yicha — kod bo'yicha alohida qator shart emas). */
+export const SHABLON_TOKEN_KODI: Readonly<Record<ShablonTuri, string>> = {
+  lab_protokol: 'LAB_PROTOKOL', akt_osvidetelstvovaniya: 'AKT_OSVIDETELSTVOVANIYA', predpisaniya: 'PREDPISANIYA', soprovod_xat: 'SOPROVOD_XAT', yakuniy_qabul: 'YAKUNIY_QABUL',
+};
 
 export type ShablonKirish = {
   obyekt?: string | null; raqam?: string | null; sana?: string | null;
@@ -20,6 +25,11 @@ export type ShablonKirish = {
   /** soprovod_xat */
   qabulQiluvchi?: string | null; yuboruvchi?: string | null; mavzu?: string | null; matn?: string | null;
   ilovalar?: ReadonlyArray<{ nom: string; varaqlar?: number | null; izoh?: string | null }>;
+  /** yakuniy_qabul (KS-11 turidagi akt): shartnoma, muddatlar, ishtirokchilar, komissiya, qaror. Qolgan kamchiliklar — `nuqsonlar`. */
+  shartnoma?: string | null; ishBoshlanishi?: string | null; ishTugashi?: string | null; loyihachi?: string | null; ekspluatatsiya?: string | null;
+  komissiya?: ReadonlyArray<{ nom: string; lavozim?: string | null; tashkilot?: string | null }>;
+  /** qabul — объект принят в эксплуатацию; qabul_emas — не принят. */
+  qabulQarori?: 'qabul' | 'qabul_emas' | null;
   /** Umumiy xulosa / qaror matni. */
   xulosa?: string | null;
 };
@@ -57,6 +67,16 @@ const QOIDALAR: Record<ShablonTuri, Qoida[]> = {
     { nom: 'Срок устранения', sabab: 'не указан срок', yetishmaydi: (k) => yoq(k.muddat) && !((k.nuqsonlar ?? []).length > 0 && (k.nuqsonlar ?? []).every((q) => !yoq(q.muddat))) },
     { nom: 'Нарушения', sabab: 'не перечислено ни одного нарушения', yetishmaydi: (k) => !(k.nuqsonlar ?? []).some((q) => !yoq(q.matn)) },
     { nom: 'Основание', sabab: 'не указана норма (пункт ШНК/КМК)', yetishmaydi: (k) => yoq(k.normativ) },
+  ],
+  yakuniy_qabul: [
+    ...UMUMIY,
+    { nom: 'Заказчик', sabab: 'не указан заказчик', yetishmaydi: (k) => yoq(k.zakazchik) },
+    { nom: 'Генподрядчик', sabab: 'не указан генподрядчик', yetishmaydi: (k) => yoq(k.pudratchi) },
+    { nom: 'Договор', sabab: 'не указан договор подряда (номер, дата)', yetishmaydi: (k) => yoq(k.shartnoma) },
+    { nom: 'Сроки строительства', sabab: 'не указаны даты начала и окончания работ', yetishmaydi: (k) => yoq(k.ishBoshlanishi) || yoq(k.ishTugashi) },
+    { nom: 'Комиссия', sabab: 'не указан ни один член комиссии', yetishmaydi: (k) => !(k.komissiya ?? []).some((q) => !yoq(q.nom)) },
+    { nom: 'Решение комиссии', sabab: 'не указано решение (принят / не принят в эксплуатацию)', yetishmaydi: (k) => k.qabulQarori !== 'qabul' && k.qabulQarori !== 'qabul_emas' },
+    { nom: 'Перечень недоделок', sabab: 'объект не принят — не указаны причины и недоделки', yetishmaydi: (k) => k.qabulQarori === 'qabul_emas' && !(k.nuqsonlar ?? []).some((q) => !yoq(q.matn)) },
   ],
   soprovod_xat: [
     { nom: 'Номер документа', sabab: 'не указан номер', yetishmaydi: (k) => yoq(k.raqam) },
