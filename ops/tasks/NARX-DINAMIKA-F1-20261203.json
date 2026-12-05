@@ -18,7 +18,9 @@
     "supabase/migrations/20270201000100_t2_narx_kuzatuv_v1*.sql",
     "supabase/tests/narx-kuzatuv-pglite.mjs",
     ".github/workflows/narx-dinamika-sql.yml",
-    "frontend/src/lib/narx-dinamika/",
+    "frontend/src/lib/narx-dinamika/tiplar.ts",
+    "frontend/src/lib/narx-dinamika/joriy.ts",
+    "frontend/src/lib/narx-dinamika/joriy.test.ts",
     "frontend/src/lib/reestr/domen-katalog.snapshot.json"
   ],
   "production_write_allowed": false,
