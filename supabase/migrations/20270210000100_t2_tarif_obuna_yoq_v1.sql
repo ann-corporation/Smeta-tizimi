@@ -199,3 +199,6 @@ do $$ begin
   if exists (select 1 from pg_roles where rolname = 'anon') then revoke all on table public.t2_tarif, public.t2_obuna from anon; end if;
   if exists (select 1 from pg_roles where rolname = 'authenticated') then revoke all on table public.t2_tarif, public.t2_obuna from authenticated; end if;
 end $$;
+
+-- AGENTS.md §2c: t2_qator bu yerda faqat pg_class bahosi (regclass -> reltuples) uchun; qator o'qilmaydi, shuning uchun versiya_holat kerak emas (izoh — faqat metadata).
+comment on function public.t2_boshqaruv_umumiy_v1(bigint) is 'versiya: texnik — t2_qator faqat katalog bahosi (pg_class.reltuples, regclass) sifatida ishlatiladi, qator o''qilmaydi.';

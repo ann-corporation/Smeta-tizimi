@@ -249,6 +249,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "dispetcher": [
     "bugun",
+    "suhbatlar",
     "ish-joylarim",
     "kurs",
     "topshiriqlar",
@@ -264,6 +265,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "ekspert": [
     "bugun",
+    "suhbatlar",
     "ish-joylarim",
     "kurs",
     "topshiriqlar",
@@ -371,6 +373,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "laborant": [
     "bugun",
+    "suhbatlar",
     "ish-joylarim",
     "kurs",
     "topshiriqlar",
@@ -415,6 +418,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "mehnat_muhofaza": [
     "bugun",
+    "suhbatlar",
     "ish-joylarim",
     "kurs",
     "topshiriqlar",
@@ -718,6 +722,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "sifat": [
     "bugun",
+    "suhbatlar",
     "ish-joylarim",
     "kurs",
     "topshiriqlar",
@@ -871,6 +876,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "tender": [
     "bugun",
+    "suhbatlar",
     "ish-joylarim",
     "kurs",
     "topshiriqlar",
@@ -919,6 +925,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "yurist": [
     "bugun",
+    "suhbatlar",
     "ish-joylarim",
     "kurs",
     "topshiriqlar",
