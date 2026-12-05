@@ -18,6 +18,7 @@ import { onRequestPost as agentIshPost } from '../agent-ish';
 import { onRequestGet as qulfGet, onRequestPost as qulfPost } from '../qulf';
 import { onRequestGet as hujjatRoyxatGet } from '../hujjat-royxat';
 import { onRequestGet as hujjatOlGet } from '../hujjat-ol';
+import { onRequestGet as hujjatNazoratGet } from '../hujjat-nazorat';
 import { onRequestGet as hujjatMaydoniGet, onRequestPost as hujjatMaydoniPost } from '../hujjat-maydoni';
 import { onRequestGet as hujjatMaydoniOlGet } from '../hujjat-maydoni-ol';
 import { onRequestPost as hujjatBuyruqPost } from '../hujjat-buyruq';
@@ -56,6 +57,8 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   // P6 documents: canonical registry list + binary download (F-2 PDF/Excel, drawings). GET only; same authorization as the web, bytes stream through unchanged.
   '/api/hujjat-royxat': { GET: hujjatRoyxatGet },
   '/api/hujjat-ol': { GET: hujjatOlGet },
+  // Q4: qator darajasidagi nakopitelniy (o'qish). GET only, faqat amal=nakopitelniy (yolRuxsat); POST (ozgarish-* yozuvlari) ochilmaydi.
+  '/api/hujjat-nazorat': { GET: hujjatNazoratGet },
   // Hujjat maydoni (Disk): ro'yxat/amallar JSON, yuklab olish, Jarvis vositalari; yuklash (multipart) ilova uchun keyingi bosqich.
   '/api/hujjat-maydoni': { GET: hujjatMaydoniGet, POST: hujjatMaydoniPost },
   '/api/hujjat-maydoni-ol': { GET: hujjatMaydoniOlGet },
@@ -77,7 +80,7 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   // Logistika yuk birjasi (haydovchi/yuk egasi): web bilan bir xil handler; aktor sessiyadan, ruxsat/tenant RPC ichida. Faqat oq ro'yxatdagi amallar.
   '/api/yuk-tashish': { POST: yukTashishPost },
 } as never;
-export const MOBIL_PATH = /^\/api\/(sessiya|ish-joyi|modullarim|company|sb|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish)(?:\?[^#\s]*)?$/;
+export const MOBIL_PATH = /^\/api\/(sessiya|ish-joyi|modullarim|company|sb|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish)(?:\?[^#\s]*)?$/;
 /** /api/profil also hosts account-security actions (parol, google/telegram ulash, hisob_birlashtir, usul_uz, birlashtir_*): the native device token may NOT reach them.
  *  Exposed: GET (own profile + session window), the @username / people-search / invite-answer actions (USERNAME_V1), `yangila` (name, phone, language, avatar colour)
  *  and `boshqa_sessiyalar_chiqish` (sign out everywhere; the BFF re-enrols THIS device so it stays signed in, see reissueDevice). */
@@ -119,6 +122,7 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
     case '/api/f2-buyruq': return amalRuxsat(MOBIL_F2_AMAL, method, body);
     case '/api/tekshiruv': return method === 'GET' ? target.searchParams.get('amal') === 'akt' && !target.searchParams.has('token') : amalRuxsat(MOBIL_TEKSHIRUV_AMAL, method, body);
     case '/api/hujjat-paket': return method === 'GET' ? target.searchParams.get('amal') === 'ol' : amalRuxsat(MOBIL_PAKET_AMAL, method, body);
+    case '/api/hujjat-nazorat': return method === 'GET' && target.searchParams.get('amal') === 'nakopitelniy';
     case '/api/ombor-ovoz': return method === 'POST';
     case '/api/yuk-tashish': return method === 'POST' && yukTashishAmalRuxsat(body);
     case '/api/telegram': return method === 'GET' || amalRuxsat(MOBIL_TELEGRAM_AMAL, method, body);

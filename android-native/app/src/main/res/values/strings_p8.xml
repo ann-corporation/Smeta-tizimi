@@ -47,6 +47,22 @@
     <string name="p8_nk_f3">F-3</string>
     <string name="p8_nk_web">To\'liq jadval (veb)</string>
     <string name="p8_nk_hint">Fayllar serverdagi yagona hujjat dvigatelidan olinadi, ilova o\'zi hisoblamaydi.</string>
+    <string name="nk_rows_open">Qatorlar jadvali</string>
+    <string name="nk_rows_title">Nakopitelniy · qatorlar</string>
+    <string name="nk_rows_search">Shifr yoki nom</string>
+    <string name="nk_rows_period">Davr</string>
+    <string name="nk_rows_est">Smeta</string>
+    <string name="nk_rows_prev">Oldingi</string>
+    <string name="nk_rows_cur">Joriy davr</string>
+    <string name="nk_rows_total">Jami bajarilgan</string>
+    <string name="nk_rows_left">Qoldiq</string>
+    <string name="nk_rows_unit">Birlik: %1$s</string>
+    <string name="nk_rows_count">%1$d qator</string>
+    <string name="nk_rows_empty">Qator topilmadi</string>
+    <string name="nk_rows_hint">Faqat bajarilishi bor qatorlar. Qatorlardagi summalar ustamasiz va QQS siz; hammasini server hisoblaydi.</string>
+    <string name="nk_rows_markup">Smeta ustamali (ИТОГО-4)</string>
+    <string name="nk_rows_plain">Smeta ustamasiz</string>
+    <string name="nk_rows_err">Qatorlarni yuklab bo\'lmadi</string>
 
     <string name="p8_rv_title">Resurs vedomost</string>
     <string name="p8_rv_empty">Resurs topilmadi</string>
@@ -152,4 +168,5 @@
     <string name="ombor_cmd_m_nowarehouse">Markaziy ombor topilmadi. Avval omborni tanlang.</string>
     <string name="ombor_cmd_suggest">Oldin kiritilgan nomlar</string>
     <string name="ombor_cmd_m_failed">Buyruq bajarilmadi. Keyinroq urinib ko\'ring.</string>
+    <string name="ombor_cmd_m_expired">Buyruq muddati tugagan (15 daqiqa). Qaytadan yuboring.</string>
     <string name="ombor_computed_note">Qoldiq kirim va chiqim harakatlaridan hisoblangan.</string></resources>

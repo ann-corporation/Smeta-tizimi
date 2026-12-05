@@ -19,7 +19,7 @@ Yangi g'oya → `IDEA_INBOX.md`; egasi qarori → `DECISIONS.md`; risk → `RISK
 ## 2. Repo qoidalari
 - `docs/governance/CONSTITUTION.md` — texnik konstitutsiya (Supabase haqiqat, nomli RPC, tenant, actor, operation_id, versiya). Buzilmaydi.
 - `docs/architecture/*` — qabul qilingan kontraktlar (faqat vazifaga tegishli bo'lsa).
-- `ops/ACTIVE_TASKS.json` — task qulflari (`owns` — faqat shu yo'llarni tahrirlang); `ops/mailbox/INBOX.md` — boshqa mashinadagi agentlar uchun.
+- `ops/tasks/<ID>.json` — task qulflari, har task alohida fayl (`owns` — faqat shu yo'llarni tahrirlang; `ops/ACTIVE_TASKS.json` faqat indeks, unga task yozilmaydi); `ops/mailbox/INBOX.md` — boshqa mashinadagi agentlar uchun.
 - `docs/governance/OWNER_AUTHORIZATION.md`, `AGENT_CAPABILITY_POLICY.md` — egasining doimiy ruxsati va agent chegaralari (Antigravity — faqat audit).
 - Handoff oldidan: `node ops/governance-check.cjs`.
 
