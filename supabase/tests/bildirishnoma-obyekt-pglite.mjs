@@ -13,8 +13,8 @@ const q = async (text, p = []) => (await db.query(text, p)).rows;
 const list = async (...a) => (await q('select public.t2_bildirishnomalar_v1($1,$2,$3,$4,$5) as r', a))[0].r;
 try {
   await db.exec(`create role anon; create role authenticated; create role service_role;
-    create table public.t2_kompaniya(id bigint generated always as identity primary key, nom text);
-    create table public.t2_foydalanuvchi(id bigint generated always as identity primary key, holat text);
+    create table public.t2_kompaniya(id bigint generated always as identity primary key, nom text not null, kod text not null default gen_random_uuid()::text);
+    create table public.t2_foydalanuvchi(id bigint generated always as identity primary key, login text not null default gen_random_uuid()::text, holat text);
     create table public.t2_azolik(foydalanuvchi_id bigint, kompaniya_id bigint, holat text, rol text);`);
   // REAL outbox + bildirishnoma schema and the ORIGINAL 4-arg function from the F1 migration.
   await db.exec(extract(f1, 'create table if not exists public.t2_outbox (', '\n);'));

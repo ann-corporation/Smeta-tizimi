@@ -11,10 +11,10 @@ const eski = '../migrations/20261203000500_t2_hujjat_eslatma_cron_v1';
 const yangi = '../migrations/20270203000500_t2_outbox_yetkazish_v1';
 try {
   await db.exec(`create role anon; create role authenticated; create role service_role;
-    create table public.t2_kompaniya(id bigint generated always as identity primary key);
-    create table public.t2_foydalanuvchi(id bigint generated always as identity primary key, holat text not null default 'faol');
+    create table public.t2_kompaniya(id bigint generated always as identity primary key, nom text, kod text);
+    create table public.t2_foydalanuvchi(id bigint generated always as identity primary key, login text not null, holat text not null default 'faol');
     create table public.t2_azolik(id bigint generated always as identity primary key, foydalanuvchi_id bigint, kompaniya_id bigint, holat text, rol text);
-    create table public.t2_outbox(id bigint generated always as identity primary key, yaratildi timestamptz not null default now());
+    create table public.t2_outbox(id bigint generated always as identity primary key, kompaniya_id bigint, mavzu text not null, entity_jadval text not null, entity_id bigint not null, yaratildi timestamptz not null default now());
     create table public.t2_bildirishnoma(
       id bigint generated always as identity primary key, foydalanuvchi_id bigint not null references public.t2_foydalanuvchi(id),
       kompaniya_id bigint, outbox_id bigint not null references public.t2_outbox(id), mavzu text not null, sarlavha_kalit text not null,
