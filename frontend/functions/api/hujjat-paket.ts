@@ -7,12 +7,16 @@
  *   POST { amal:'yig',  kompaniya_id, filtr?, kalitlar?, chiqish:'zip'|'excel', sarlavha? }
  *        -> <= 25 MB: fayl baytlari (Content-Disposition, X-Paket-Soni, X-Paket-Xatolar); `yetkazish:'havola'` so'ralsa (qurilma ilovalari) har doim havola
  *        -> >  25 MB: JSON { ok, havola, hajm, soni, xatolar } (R2, 15 daqiqa, faqat shu aktor ochadi; hech qachon rad etilmaydi)
+ *   `reestr:'ijro_paket', obyekt_id` (faqat ZIP): paket hujjat reyestriga document_type='ijro_paket' bilan saqlanadi (Disk + taqdim `hujjat`
+ *        resursi shu id bilan yuboriladi). Javobda `X-Reestr-Id` / `reestr_id`. Saqlanmasa - xato qaytadi (jim yutilmaydi). Token yechilmaydi.
  *   GET  ?amal=ol&k=<r2 kalit> -> R2 dagi tayyor paket (aktorniki va muddati tugamagan bo'lsa)
  */
 import { hmRpc, sessiyaAktor, type HmEnv } from '../_shared/hujjat-maydoni';
 import { haqiqiyDeps, navbatniIshla } from '../_shared/hujjat-yangila';
 import { tayyorlashKerak, tezlatSorovlari } from '../../src/lib/hujjat-paket/eskirgan';
-import { r2Yoz } from '../_shared/r2-saqlash';
+import { r2Yoz, sha256Hex } from '../_shared/r2-saqlash';
+import { diskArxivla } from '../_shared/disk-yoz';
+import { kalitQism, type DiskManba } from '../../src/lib/disk-hujjat';
 import { PAKET_BAYT_CHEGARA, PAKET_HAVOLA_DAQIQA, paketBaho, paketKalitAktorniki, paketR2Kalit, paketYigServer, type PaketChiqish } from '../_shared/hujjat-paket-yig';
 import { onRequestGet as maydonGet } from './hujjat-maydoni';
 import { onRequestGet as maydonOlGet } from './hujjat-maydoni-ol';
@@ -135,7 +139,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const a = await sessiyaAktor(ctx);
   if (a instanceof Response) return a;
-  const b = await ctx.request.json().catch(() => null) as { amal?: string; kompaniya_id?: unknown; filtr?: unknown; kalitlar?: unknown; chiqish?: unknown; sarlavha?: unknown; yetkazish?: unknown } | null;
+  const b = await ctx.request.json().catch(() => null) as { amal?: string; kompaniya_id?: unknown; filtr?: unknown; kalitlar?: unknown; chiqish?: unknown; sarlavha?: unknown; yetkazish?: unknown; reestr?: unknown; obyekt_id?: unknown } | null;
   const kid = butun(b?.kompaniya_id);
   if (!b || !kid) return json({ ok: false, code: 'KOMPANIYA_KERAK' }, 400);
   if (b.amal !== 'baho' && b.amal !== 'yig' && b.amal !== 'tayyorla') return json({ ok: false, code: 'AMAL_NOMALUM' }, 400);
@@ -151,6 +155,11 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   }
 
   const chiqish: PaketChiqish = b.chiqish === 'excel' ? 'excel' : 'zip';
+  const ijro = b.reestr === 'ijro_paket';
+  const ijroObyekt = ijro ? butun(b.obyekt_id) : null;
+  if (b.reestr !== undefined && !ijro) return json({ ok: false, code: 'REESTR_TURI_NOMALUM' }, 400);
+  if (ijro && (chiqish !== 'zip' || !ijroObyekt)) return json({ ok: false, code: 'IJRO_PAKET_OBYEKT_ZIP_KERAK' }, 400);
+  if (ijro && r.some((n) => tanlov.has(n.kalit) && n.obyekt_id !== ijroObyekt)) return json({ ok: false, code: 'IJRO_PAKET_BOSHQA_OBYEKT' }, 409);
   const topilgan = new Set(r.map((n) => n.kalit));
   const topilmagan = [...tanlov].filter((k) => !topilgan.has(k));
   if (topilmagan.length) return json({ ok: false, code: 'PAKET_TOLIQ_EMAS', topilmagan: topilmagan.slice(0, 50) }, 409);
@@ -163,14 +172,22 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
 
   const xatolar = natija.xatolar.slice(0, 50);
   const holatlar = natija.holatlar.slice(0, 300);
+  let reestrId: number | null = null;
+  if (ijro && ijroObyekt) {
+    const xesh = await sha256Hex(natija.bytes);
+    const manba: DiskManba = { turi: 'ijro_paket', id: ijroObyekt, kalit: kalitQism('ijro_paket', { obyektId: ijroObyekt, kompaniyaId: kid }, null, xesh.slice(0, 12)), nom: `Ijro paketi — ${sarlavha}` };
+    const s = await diskArxivla(ctx.env, { actorId: a.actorId, kompaniyaId: kid, obyektId: ijroObyekt, turi: 'ijro_paket', faylNomi: 'ijro-paketi.zip', bytes: natija.bytes, davr: null, xesh, manba, mime: 'application/zip' });
+    if (!s.ok) return json({ ok: false, code: 'REESTR_SAQLANMADI', sabab: s.code }, 502);
+    reestrId = s.documentId;
+  }
   if (b.yetkazish !== 'havola' && natija.bytes.byteLength <= PAKET_BAYT_CHEGARA) {
     return new Response(natija.bytes as unknown as BodyInit, { headers: {
       'Content-Type': natija.mime, 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(natija.nom)}`,
-      'X-Paket-Soni': String(natija.soni), 'X-Paket-Xatolar': encodeURIComponent(JSON.stringify(xatolar)).slice(0, 4000), 'Cache-Control': 'no-store',
+      'X-Paket-Soni': String(natija.soni), ...(reestrId != null ? { 'X-Reestr-Id': String(reestrId) } : {}), 'X-Paket-Xatolar': encodeURIComponent(JSON.stringify(xatolar)).slice(0, 4000), 'Cache-Control': 'no-store',
     } });
   }
   if (!ctx.env.R2_CANONICAL) return json({ ok: false, code: 'R2_YOQ', xato: 'Katta paketni saqlab bo\'lmadi' }, 503);
   const kalit = paketR2Kalit(a.actorId, crypto.randomUUID(), natija.nom);
   await r2Yoz(ctx.env.R2_CANONICAL, kalit, natija.bytes, { httpMetadata: { contentType: natija.mime }, customMetadata: { muddat: String(Date.now() + PAKET_HAVOLA_DAQIQA * 60_000) } });
-  return json({ ok: true, havola: `/api/hujjat-paket?amal=ol&k=${encodeURIComponent(kalit)}`, hajm: natija.bytes.byteLength, soni: natija.soni, xatolar, holatlar });
+  return json({ ok: true, havola: `/api/hujjat-paket?amal=ol&k=${encodeURIComponent(kalit)}`, hajm: natija.bytes.byteLength, soni: natija.soni, xatolar, holatlar, reestr_id: reestrId });
 };
