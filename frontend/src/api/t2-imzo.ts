@@ -42,7 +42,7 @@ export const XATO_MATNI: Readonly<Record<string, string>> = {
   HUJJAT_TOPILMADI: 'Hujjat topilmadi yoki imzolashga ruxsatingiz yo‘q.', HUJJAT_TAYYOR_EMAS: 'Hujjat hali tayyor emas yoki yangi tahrirga almashtirilgan.',
   HUJJAT_OQILMADI: 'Hujjat faylini serverda o‘qib bo‘lmadi.', HUJJAT_MOS_EMAS: 'Yuklangan fayl serverdagi hujjat bilan mos emas - imzolanmadi.',
   ZANJIR_YANGILANDI: 'Hujjatga shu payt boshqa imzo qo‘yildi. Qayta urinib ko‘ring.', MALUMOT_ESKIRGAN: 'Ma‘lumot yangilandi. Qayta urinib ko‘ring.', VAQT_OYNASI: 'Vaqt oynasi o‘tib ketdi. Qayta urinib ko‘ring.',
-  IMZO_YAROQSIZ: 'Imzo tekshiruvdan o‘tmadi.', VAKOLAT_YOQ: 'Bu kompaniya nomidan imzolash uchun faol aloqa (vakolat) yo‘q.', TOMON_NOTOGRI: 'Tomon noto‘g‘ri tanlangan.',
+  IMZO_YAROQSIZ: 'Imzo tekshiruvdan o‘tmadi.', VAKOLAT_YOQ: 'Bu kompaniya nomidan imzolash uchun faol aloqa (vakolat) yo‘q.', IMZO_BOSHQA_KOMPANIYA: 'Boshqa kompaniya nomidan imzolash mumkin emas: faqat o‘z kompaniyangiz sifatida imzolang.', TOMON_NOTOGRI: 'Tomon noto‘g‘ri tanlangan.',
   SERVER_YANGILANMAGAN: 'Server hali yangilanmagan (imzo API yoqilmagan).', TARMOQ: 'Tarmoq xatosi.', SERVER_XATO: 'Server xatosi.',
   TOKEN_YETMAYDI: 'Token yetmaydi: «Tokenlar va obuna» bo‘limida sotib oling.', TOKEN_XATO: 'Token hisobini tekshirib bo‘lmadi. Keyinroq urinib ko‘ring.',
   TOPILMADI: 'Topilmadi.', IDB_YOQ: 'Brauzer kalitni saqlay olmaydi (IndexedDB yo‘q yoki yopiq rejim).',
@@ -110,6 +110,17 @@ export async function ochiqTekshir(token: string): Promise<OchiqNatija> {
   try {
     const r = await fetch('/api/imzo-ochiq?token=' + encodeURIComponent(token));
     const j = await r.json().catch(() => null) as OchiqNatija | null;
+    if (r.ok && j && j.ok) return j;
+    return { ok: false, code: (j as { code?: string } | null)?.code ?? 'SERVER_XATO', status: r.status };
+  } catch { return { ok: false, code: 'TARMOQ', status: 0 }; }
+}
+
+/** Qisqa imzo kodi (XXXXX-XXXXX) bo'yicha ochiq tekshiruv (/api/imzo-kod). `xulosa` - kod egasi imzoning holati. */
+export type KodNatija = { ok: true; tur: 'imzo'; xulosa: ImzoHolati | null; hujjat: { turi: string | null; tahrir: string | null; sana: string | null; kompaniya: string | null }; imzolar: ImzoKorinish[] } | { ok: false; code: string; status: number };
+export async function kodTekshir(kod: string): Promise<KodNatija> {
+  try {
+    const r = await fetch('/api/imzo-kod?kod=' + encodeURIComponent(kod));
+    const j = await r.json().catch(() => null) as KodNatija | null;
     if (r.ok && j && j.ok) return j;
     return { ok: false, code: (j as { code?: string } | null)?.code ?? 'SERVER_XATO', status: r.status };
   } catch { return { ok: false, code: 'TARMOQ', status: 0 }; }

@@ -65,13 +65,17 @@ export const SCOPED_APIS = new Set(['object-financials','contract-scope','sb','s
   'hujjat-nazorat','hujjat-ol','hujjat-royxat','hujjat-yarat','hujjat-yukla','boss-dashboard','boss-documents','system-control','tomon','loyihachi','loyiha-smeta','loyiha-ai-oqish','loyiha-ekstraksiya','foto-dalil','foto-ai','hujjat-aylanish','laboratoriya','agent-ish','ai-ishchi','ai-savol','ai-parse','gas','boshqaruv','agent-control',
   /* Obyekt paketi (ADR OBYEKT_PAKET §1.4): smeta + holat + F2 ro'yxati + nakrutka — faqat o'qish. */
   'obyekt-paket','obyekt-tugun-summa','normativ-qidir',
+  /* Saqlanmagan F-2 qoralama jami (faqat o'qish, alohida POST handler; sb.ts o'qish eshigi GET bo'lib qoladi): body.obyekt_id -> kompaniya middleware'da. */
+  'f2-qoralama-preview',
   /* P6/P7 Grafik + cashflow: o'qish — hujjat o'qish (buyurtmachi ham grant bilan); yozish (override) — loyiha yozuvi, rol bazada ham tekshiriladi. */
   'grafik',
   /* SMETA CONST sovuq muhrni isitish (ADR_MUHR_R2 §4): obyekt_id -> t2_obyekt.kompaniya_id middleware'da; begona obyekt = 403, R2/bazaga tegilmaydi. */
   'muhr-isit',
   /* Transport turi (t·km / foiz / narx ichida): audit — smeta.read; yoy (hisob aktidan taqsimlash) va belgila — smeta.write.
      Handler aktorni faqat sessiyadan oladi, begona obyekt 404; RPC lar a'zolik/ruxsatni bazada takror tekshiradi (transport.test.ts). */
-  'transport']);
+  'transport',
+  /* Narx dinamikasi (F5): keshdan o'qish/yangilash/rahbar yig'indisi. Darvoza smeta.read; handler narx.dinamika.read (= smeta+f2+narx.read; rahbar — financial.read ham) ni tekshiradi. */
+  'narx-dinamika']);
 
 export function requestPermission(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams): string | null {
   if (!SCOPED_APIS.has(api) || api === 'sessiya') return null;
@@ -79,6 +83,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'object-financials') return 'object.read';
   if (api === 'muhr-isit') return 'smeta.read'; // asl qiymatni R2 dan qaytaradi (xesh bilan tekshirilgan); biznes qiymatini o'zgartirmaydi, javobda qaytarmaydi
   if (api === 'obyekt-tugun-summa') return 'smeta.read'; // obyekt-paket bilan bir xil darvoza (handler f2.read + narx.read ni ham talab qiladi)
+  if (api === 'f2-qoralama-preview') return 'f2.read'; // RPC a'zolik + f2.read ni bazada takror tekshiradi
   if (api === 'obyekt-paket') return 'smeta.read'; // shlyuz qo'shimcha f2.read + narx.read ni ham talab qiladi
 
   if (api === 'contract-scope') return method === 'GET' ? 'smeta.read' : 'smeta.write';
@@ -100,6 +105,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'system-control') return (b.kompaniya_id || q.get('kompaniya_id')) ? (method === 'GET' ? 'control.company.read' : 'control.company.write') : (method === 'GET' ? 'control.global.read' : 'control.global.write');
   if (api === 'smeta-studio') return b.amal === 'saqla' ? 'smeta.write' : 'smeta.read';
   if (api === 'smeta-yukla') return 'smeta.write';
+  if (api === 'narx-dinamika') return b.amal === 'rahbar' ? 'financial.read' : 'smeta.read';
   if (api === 'transport') return b.amal === 'yoy' || b.amal === 'belgila' ? 'smeta.write' : 'smeta.read';
   if (api === 'f2-moslash') return 'f2.import';
   if (api === 'smeta-narx-agent') return 'narx.read';

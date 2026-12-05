@@ -113,10 +113,12 @@ export function YopishqoqPanel({ children }: { children: ReactNode }) {
 }
 
 /** Import natijasi: nima yozildi, muammolar, keyingi qadamlar. */
-export function NatijaEkrani({ qatorSoni, sanoq, muammolar, rollupXato, narxsizSoni = 0, onSmeta, onFakt, onNarxlash, onYana }: {
+export function NatijaEkrani({ qatorSoni, sanoq, muammolar, rollupXato, narxsizSoni = 0, transportMatn, transportOgoh, onSmeta, onFakt, onNarxlash, onYana }: {
   qatorSoni: number; sanoq: YuklashSanoq | null; muammolar: readonly Muammo[]; rollupXato?: boolean;
   /** Narxsiz qolgan resurslar soni — keyingi qadam «narxlash» bo‘lishini aytadi. */
   narxsizSoni?: number;
+  /** Transport hisobi varag'i topilsa: t·km taklifi tayyor ekani; transportOgoh — hamroh perevozka bilan ikki marta xavfi. */
+  transportMatn?: string; transportOgoh?: string;
   onSmeta?: () => void; onFakt?: () => void; onNarxlash?: () => void; onYana?: () => void;
 }) {
   return (
@@ -126,6 +128,8 @@ export function NatijaEkrani({ qatorSoni, sanoq, muammolar, rollupXato, narxsizS
       {sanoq && <SanoqQatori sanoq={sanoq} />}
       {rollupXato && <p className="text-[12.5px] text-warn">{t('Jami summalar hali hisoblanmadi — «Jamlarni qayta hisoblash» tugmasini bosing.')}</p>}
       <MuammolarRoyxati muammolar={muammolar} bosh={t('Yuklashda muammo bo‘lmadi.')} />
+      {transportMatn && <div className="fz-note fz-note--info" data-testid="transport-taklif"><Info aria-hidden="true" /><span>{transportMatn}</span></div>}
+      {transportOgoh && <div role="alert" className="fz-note fz-note--warn" data-testid="transport-ikki-marta"><AlertTriangle aria-hidden="true" /><span>{transportOgoh}</span></div>}
       <div className="fz-note fz-note--info" data-testid="keyingi-qadam">
         <Info aria-hidden="true" />
         <span>

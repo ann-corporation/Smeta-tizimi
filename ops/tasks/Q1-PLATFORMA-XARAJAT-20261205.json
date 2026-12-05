@@ -1,0 +1,22 @@
+{
+  "id": "Q1-PLATFORMA-XARAJAT-20261205",
+  "title": "Q1: platforma oylik xarajatlari (superadmin pult PR2)",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/q1-platforma-xarajat",
+  "base_sha": "08bc9f774",
+  "status": "ready_for_review",
+  "owns": [
+    "supabase/migrations/20270208000800_t2_platforma_xarajat_v1.sql",
+    "supabase/migrations/20270208000800_t2_platforma_xarajat_v1.rollback.sql",
+    "supabase/migrations/20270208000800_t2_platforma_xarajat_v1.acceptance.sql",
+    "supabase/tests/platforma-xarajat-pglite.mjs",
+    ".github/workflows/platforma-xarajat-sql.yml"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Superadmin pult sessiyasi BFF (/api/boshqaruv xarajat) ni o’zi qo’shadi. Migratsiya qollanmagan."
+}
