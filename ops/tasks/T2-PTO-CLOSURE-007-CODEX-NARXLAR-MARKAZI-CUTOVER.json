@@ -1,0 +1,26 @@
+{
+  "id": "T2-PTO-CLOSURE-007-CODEX-NARXLAR-MARKAZI-CUTOVER",
+  "title": "Full GAS-free cutover of /admin/narxlar (Narxlar markazi): t2_narx_belgila/t2_narx_sana_qosh RPCs matching the already-written sb-yoz.ts gateway contract, then flag-gated native UI reusing TestNarxlar.tsx -- a large, multi-milestone owner-requested goal, not a single bounded task",
+  "owner": "codex",
+  "branch": "codex/t2-narxlar-markazi-cutover-v1",
+  "base_sha": "9151569",
+  "base_ref": "origin/integration/next-main-release-v1",
+  "status": "merged",
+  "lane_of": "T2-PTO-DAILY-WORKFLOW-CLOSURE-007",
+  "owns": [
+    "supabase/migrations/*_t2_narx_belgila*.sql",
+    "supabase/migrations/*_t2_narx_sana_qosh*.sql",
+    "frontend/src/admin/sahifalar/NarxlarNative.tsx",
+    "ops/handoff/T2_PTO_CLOSURE_007_CODEX_NARXLAR_MARKAZI_CUTOVER_REPORT.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_PTO_CLOSURE_007_CODEX_NARXLAR_MARKAZI_CUTOVER.md",
+    "frontend/src/api/t2-narx.ts"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "2026-09-05: owner explicitly asked for large, multi-milestone independent goals for idle agent capacity (verbatim: 'katta katta ishlarni ber goal qilib beraman shu bilan ishlab yuraveradi'), as opposed to the earlier single tightly-bounded lane pattern. Claude found the read side of this domain (t2_narx_markaz/t2_topilmaganlar/t2_narx_qol_xavf views, documented in t2-narx.ts) and the sb-yoz.ts write gateway (narx_belgila/narx_sana_qosh parameter shaping, lines 481-528) already fully built -- only the actual t2_narx_belgila/t2_narx_sana_qosh RPCs are missing (0 matches across all local migrations) and there is a working TestNarxlar.tsx UI with zero canonical route wiring, mirroring the exact pattern already solved for F2Import. production_write_allowed:true narrative belongs in the brief's synthetic-data-then-cleanup section, per this ledger's standing convention -- the flag itself stays false. 2026-09-05 MERGED (Claude review): commit e46af72930f3552ba7c97a605c5fb2f768b9d959 read in full -- correctly fails closed on multi-company actor ambiguity (legacy gateway has no company-context param, so the RPC resolves a single active membership and refuses to guess), CHEL/MASH derived strictly from unit (matches the hard project law against category-dropdown poisoning), optimistic lock + audit trail on both RPCs, kirgan=yozildi+tashlandi invariant enforced on the date-price bulk insert with an explicit reject reason per dropped row. Independently ran tsc -b/oxlint/vitest(234/234)/vite build/governance-check -- all clean; also found and fixed a genuinely stale allowlist test (testlar/t2_kompaniya.test.cjs's hardcoded 76-RPC expected list, missing 4 legitimate RPCs added earlier this session by Claude and Codex -- unrelated to this branch, just never updated). Claude then did the one piece Codex's own report explicitly left out (flag-gate Narxlar.tsx -> NarxlarNative.tsx, byte-for-byte legacy body preserved, confirmed via diff) -- this lane is now fully closed end to end."
+}
