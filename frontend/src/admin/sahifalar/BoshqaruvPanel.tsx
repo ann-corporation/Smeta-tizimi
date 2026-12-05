@@ -10,7 +10,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
 import { ozgarishSoni } from '../../umumiy/ui/ozgarish-soni';
 import { Link } from 'react-router-dom';
-import { Activity, Bot, Building2, Coins, CreditCard, Crown, FileSearch, Send, Settings, ToggleLeft, Users } from 'lucide-react';
+import { Activity, Bot, Building2, Coins, CreditCard, Crown, FileSearch, Gauge, Send, Settings, ToggleLeft, Users } from 'lucide-react';
 import { Sahifa, Skelet } from '../../umumiy/ui/Sahifa';
 import { matnSora, tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { GrafikPanel, Legenda, OylikUstunlar, Tasma, UfqiyUstunlar } from '../../components/boshqaruv-grafik/Grafiklar';
@@ -21,6 +21,7 @@ import { demoManbaBelgila, narxHisob, obunaBelgila, tokenHolatOl, tokenToldir, t
 import { t } from '../../i18n/til';
 import { boshqaruvOqi, boshqaruvYoz, type BAudit, type BFoydalanuvchi, type BKompaniya, type BSagaKutilmoqda, type BTokenDaftar, type BTolov, type BUmumiy } from '../../api/t2-boshqaruv';
 import { markazOl, ustamaBelgila } from '../../api/t2-agent-ish';
+import { PultBolimi } from './pult/PultBolimi';
 
 const SystemControlPage = lazy(() => import('../pages/SystemControlPage'));
 const AiMarkaz = lazy(() => import('../ai-markaz/AiMarkaz').then((m) => ({ default: m.AiMarkaz })));
@@ -34,8 +35,9 @@ const ROLLAR = ['superadmin', 'admin', 'boss', 'rahbar', 'bugalter', 'pto', 'pro
 const AMAL_NOMI: Record<string, string> = { smeta_import: 'Smeta import', f2_import: 'F2 import', katalog_import: 'Katalog import', f2_qoralama: 'F2 qoralama', f2_hujjat: 'F2 hujjati', hujjat: 'Hujjat', ai_kirish: 'AI kiruvchi', ai_chiqish: 'AI chiquvchi' };
 const TUR_NOMI: Record<string, string> = { oylik: 'Oylik', toldirish: 'To‘lov', bonus: 'Bonus', sarf: 'Sarf', qaytarish: 'Qaytarish', tuzatish: 'Tuzatish' };
 
-type Bolim = 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'tolovlar' | 'token' | 'audit' | 'sozlamalar' | 'funksiyalar' | 'ai' | 'katalog' | 'telegram';
+type Bolim = 'pult' | 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'tolovlar' | 'token' | 'audit' | 'sozlamalar' | 'funksiyalar' | 'ai' | 'katalog' | 'telegram';
 const BOLIMLAR: { id: Bolim; nom: string; Ikonka: typeof Users }[] = [
+  { id: 'pult', nom: 'Pult', Ikonka: Gauge },
   { id: 'umumiy', nom: 'Umumiy', Ikonka: Activity },
   { id: 'foydalanuvchilar', nom: 'Foydalanuvchilar', Ikonka: Users },
   { id: 'kompaniyalar', nom: 'Kompaniyalar va obunalar', Ikonka: Building2 },
@@ -619,7 +621,7 @@ function Yuklanmoqda() { return <Skelet qatorlar={4} />; }
 
 export default function BoshqaruvPanel() {
   const { joriy, superadmin } = useKompaniya() as ReturnType<typeof useKompaniya> & { superadmin?: boolean };
-  const [bolim, setBolim] = useState<Bolim>('umumiy');
+  const [bolim, setBolim] = useState<Bolim>('pult');
   const komp = useOqi<BKompaniya[]>('kompaniyalar', {}, '');
   const [tariflar, setTariflar] = useState<TokenTarif[]>([]);
   useEffect(() => { if (joriy?.id) void tokenHolatOl(joriy.id).then((h) => { if (h.ok) setTariflar(h.natija.tariflar); }); }, [joriy?.id]);
@@ -638,6 +640,7 @@ export default function BoshqaruvPanel() {
           </button>
         ))}
       </nav>
+      {bolim === 'pult' && <PultBolimi kompaniyalar={komp.d} kompaniyaId={joriy?.id ?? null} />}
       {bolim === 'umumiy' && <Umumiy />}
       {bolim === 'foydalanuvchilar' && <Foydalanuvchilar kompaniyalar={komp.d ?? []} />}
       {bolim === 'kompaniyalar' && <Kompaniyalar d={komp.d} xato={komp.xato} yukla={() => void komp.yukla()} tariflar={tariflar} />}

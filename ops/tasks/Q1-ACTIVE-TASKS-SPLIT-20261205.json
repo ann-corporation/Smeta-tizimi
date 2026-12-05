@@ -1,0 +1,21 @@
+{
+  "id": "Q1-ACTIVE-TASKS-SPLIT-20261205",
+  "title": "Q1: task qulflari har task alohida fayl (ops/tasks/<ID>.json) - ACTIVE_TASKS merge konfliktlari tugaydi",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/q1-active-tasks-split",
+  "base_sha": "560c14746",
+  "status": "ready_for_review",
+  "owns": [
+    "ops/governance-tasks.cjs",
+    "ops/governance-check.cjs",
+    "frontend/testlar/t2_governance_tasks.test.cjs",
+    "frontend/testlar/t2_pto_closure_hermes.test.cjs"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false,
+  "note": "ops/ACTIVE_TASKS.json va ops/tasks/ papkasi qulflanmaydi (hamma yozadi)."
+}
