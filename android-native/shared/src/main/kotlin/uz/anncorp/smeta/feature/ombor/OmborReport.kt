@@ -22,14 +22,28 @@ import uz.anncorp.smeta.core.data.str
  */
 
 /** One answer button of the question. Only the fields the server sent are set. */
-data class AskOption(val label: String, val amal: String? = null, val kontragent: String? = null, val nomi: String? = null, val birligi: String? = null)
+data class AskOption(
+    val label: String, val amal: String? = null, val kontragent: String? = null, val nomi: String? = null, val birligi: String? = null,
+    /** «Yangi: …» button of a material question (server `tanlov.yangi`): the name is a NEW material, not an existing one. */
+    val isNew: Boolean = false,
+    /** «Yangi: …» button of a supplier question (server `tanlov.kontragent_yangi`). */
+    val partyNew: Boolean = false,
+    /** Object choice (holat `obyekt_tanlang`, server `tanlov.obyekt`). */
+    val obyekt: String? = null,
+)
 
 /** [text] is the question, [options] its buttons (possibly empty: then the user simply types more), [heard] the text it refers to. */
 data class AskQuestion(val text: String, val options: List<AskOption>, val heard: String?)
 
-/** `holat: "savol"` -> the question; any other answer -> null. A question without text still gets a neutral one (null text -> empty string, the UI shows its own hint). */
+/**
+ * The server asks a question with answer buttons in three states (frontend/functions/api/ombor-buyruq.ts): `savol` (direction / supplier / material),
+ * `obyekt_tanlang` (which object) and `toldirish_kerak` (a missing name or quantity; buttons only when it offers material names). Any other answer -> null.
+ * `savol` without text still gets a neutral question (the UI shows its own hint); the other two need the server's text, else they are not a question.
+ */
 fun parseAskQuestion(root: JsonObject): AskQuestion? {
-    if (root["holat"].str() != "savol") return null
+    val holat = root["holat"].str()
+    if (holat != "savol" && holat != "obyekt_tanlang" && holat != "toldirish_kerak") return null
+    if (holat != "savol" && root["savol"].str().isNullOrBlank()) return null
     val options = root["variantlar"].arr().orEmpty().mapNotNull { e ->
         val o = e.obj() ?: return@mapNotNull null
         val label = o["yorliq"].str()?.trim().orEmpty()
@@ -37,19 +51,31 @@ fun parseAskQuestion(root: JsonObject): AskQuestion? {
         val amal = t["amal"].str()?.takeIf { it == "prixod" || it == "chiqim" }
         val party = t["kontragent"].str()?.trim()?.takeIf { it.isNotEmpty() }
         val name = t["nomi"].str()?.trim()?.takeIf { it.isNotEmpty() }
-        if (label.isEmpty() || (amal == null && party == null && name == null)) null else AskOption(label, amal, party, name, t["birligi"].str()?.trim()?.takeIf { it.isNotEmpty() })
+        val obyekt = t["obyekt"].str()?.trim()?.takeIf { it.isNotEmpty() }
+        if (label.isEmpty() || (amal == null && party == null && name == null && obyekt == null)) null
+        else AskOption(
+            label, amal, party, name, t["birligi"].str()?.trim()?.takeIf { it.isNotEmpty() },
+            isNew = (t["yangi"] as? JsonPrimitive)?.booleanOrNull == true, partyNew = (t["kontragent_yangi"] as? JsonPrimitive)?.booleanOrNull == true, obyekt = obyekt,
+        )
     }.take(6)
     return AskQuestion(root["savol"].str()?.trim().orEmpty(), options, root["matn"].str()?.takeIf { it.isNotBlank() })
 }
 
-/** The retry request of a tapped button: the original text plus `tanlov` (server-side `tanlov` = amal / kontragent / nomi / birligi). */
+/**
+ * The retry request of a tapped button: the original text plus `tanlov` (server-side `tanlov` = amal / kontragent / nomi / birligi / yangi / kontragent_yangi / obyekt,
+ * ombor-buyruq.ts:331-339). `yangi` and `kontragent_yangi` MUST be echoed: without them the server treats a «Yangi» button as an existing choice.
+ */
 fun askAnswerBody(companyId: Long, skladId: Long, lang: String, text: String, choice: AskOption): JsonObject = buildJsonObject {
-    put("amal", "tahlil"); put("kompaniya_id", companyId); put("sklad_id", skladId); put("til", if (lang.lowercase().startsWith("ru")) "rus" else "uzb"); put("matn", text.trim().take(500))
+    put("amal", "tahlil"); put("kompaniya_id", companyId); put("sklad_id", skladId); put("til", serverLang(lang)); put("matn", text.trim().take(500))
+    if (isRussian(lang)) put("javob_til", "ru")
     put("tanlov", buildJsonObject {
         choice.amal?.let { put("amal", it) }
         choice.kontragent?.let { put("kontragent", it.take(200)) }
         choice.nomi?.let { put("nomi", it.take(500)) }
         choice.birligi?.let { put("birligi", it.take(100)) }
+        choice.obyekt?.let { put("obyekt", it.take(80)) }
+        if (choice.isNew) put("yangi", true)
+        if (choice.partyNew) put("kontragent_yangi", true)
     })
 }
 
