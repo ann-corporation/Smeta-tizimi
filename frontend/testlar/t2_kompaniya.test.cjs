@@ -113,6 +113,11 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                          ichida o'sha `t2_addrepl_execute_v1` (rol, versiya, OLD o'zgarmaydi,
                          audit); faqat service_role, actor sessiyadan. */
                       't2_ish_resurslar_bilan_yarat_v1',
+                      /* 2026-12-04 (egasi tasdig'i, PR #854): token kvitansiya qaytarish va referal.
+                         kvitansiya_qaytar / referal_bekor — FAQAT superadmin (_t2_boshqaruv_tekshir; BFF control.global.write);
+                         referal_kod_ol / referal_bogla — faol foydalanuvchining o'zi (BFF company.read; referal sukut bo'yicha o'chiq).
+                         Hammasi SECURITY DEFINER, qat'iy search_path, t2_audit_yoz. */
+                      't2_token_kvitansiya_qaytar_v1', 't2_token_referal_kod_ol_v1', 't2_token_referal_bogla_v1', 't2_token_referal_bekor_v1',
                       // Egasi 2026-10-01: fakt kiritishda qo'shimcha ish/zamena, smetasiz obyekt; ish turlari katalogi.
                       't2_fakt_smetadan_tashqari_v1', 't2_ish_turi_saqla_v1', 't2_ish_abc_saqla_v1', 't2_ish_abc_ochir_v1', 't2_ish_abc_tahrir_v1', 't2_ish_abc_ochir_v1', 't2_ish_abc_tahrir_v1', 't2_ish_abc_ochir_v2', 't2_ish_abc_tahrir_v2', 't2_resurs_ish_zamena_v1', 't2_smeta_bolim_yarat_v1', 't2_shartnoma_saqla_v2', 't2_sverka_yozuv_v1', 't2_sverka_import_v1', 't2_f2_reestr_yoz_v1', 't2_tolov_taqsimot_saqla_v1', 't2_forma3_f2_bog_v1', 't2_fayl_amal_v1', 't2_m29_bajar_v1', 't2_m29_bekor_v1', 't2_token_sarfla_v1', 't2_token_qaytar_v1', 't2_token_yakunla_v1', 't2_tolov_sorov_yarat_v1', 't2_token_toldir_v1', 't2_obuna_belgila_v1', 't2_demo_manba_belgila_v1',
                       /* 2026-09-05, T2-PTO-CLOSURE-007 (Codex): catalog

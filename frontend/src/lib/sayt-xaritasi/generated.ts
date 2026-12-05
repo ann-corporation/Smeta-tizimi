@@ -660,6 +660,22 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_token_yakunla_v1"
     },
     {
+      "amal": "token_kvitansiya_qaytar_v1",
+      "rpc": "t2_token_kvitansiya_qaytar_v1"
+    },
+    {
+      "amal": "token_referal_kod_ol_v1",
+      "rpc": "t2_token_referal_kod_ol_v1"
+    },
+    {
+      "amal": "token_referal_bogla_v1",
+      "rpc": "t2_token_referal_bogla_v1"
+    },
+    {
+      "amal": "token_referal_bekor_v1",
+      "rpc": "t2_token_referal_bekor_v1"
+    },
+    {
       "amal": "tolov_sorov_yarat_v1",
       "rpc": "t2_tolov_sorov_yarat_v1"
     },
