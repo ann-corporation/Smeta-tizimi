@@ -35,3 +35,10 @@ Still open: a real list of other sessions/devices (needs a self-service device l
 ## Round B9
 
 Status / navigation bar colour follows the APP theme (not the phone theme) from the first frame: `MainActivity.applyBars` is called in `onCreate` before Compose and again on every theme change (done earlier; this round only records it and adds the notifications centre filters above).
+
+## Real-run findings (05.12, main after #883/#888/#893)
+
+Found by launching both apps on main (screenshots in `D:\Dev\ilova-skrinshot\`). Not fixed yet:
+- Windows: at a 1360 px window the Nakop "Qatorlar jadvali" table cuts off its right-hand columns (JORIY ...). Needs a horizontal scroll or narrower columns.
+- Android: Nakopitelniy (from the "Yana" hub) asks for the object again even when an object is already selected in the context bar. Open `nakop/{id}` directly when an object is selected (as the Disk "Tizimda ochish" path already does).
+- #913 / #920 vs server #924: the `korinish` preview returns JSON (`varaqlar`), not file bytes: render it in-app. `narx_aniq:false` means a minimum price: the button must read "12 tokendan".

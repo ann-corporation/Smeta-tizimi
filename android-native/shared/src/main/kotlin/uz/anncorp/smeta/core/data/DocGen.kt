@@ -18,6 +18,16 @@ import kotlinx.serialization.json.put
 data class GenItem(
     val key: String, val type: String, val title: String, val state: String, val amount: Double?,
     val params: Map<String, Long>, val formats: List<String>,
+    /** The server's `parametrlar` object as JSON text: sent back unchanged, so a new type with text / boolean parameters needs no app change. */
+    val rawParams: String? = null,
+    /** Server-announced type name (`tur_nom`, from the document registry); null on older servers -> [genTypeLabel] falls back. */
+    val typeName: String? = null,
+    /** Token price of building it (`narx_token`); null = the server did not say (never shown as 0). */
+    val priceTokens: Int? = null,
+    /** `bepul`: already paid / a repeat download costs nothing. */
+    val free: Boolean = false,
+    /** `korinish`: the server can show a free preview (amal 'korinish'). */
+    val previewable: Boolean = false,
 ) {
     val isF2: Boolean get() = type == "f2"
     val isF3: Boolean get() = type == "forma3"
@@ -25,9 +35,37 @@ data class GenItem(
 
 fun genListRequestBody(companyId: Long, objectId: Long) = buildJsonObject { put("amal", "royxat"); put("kompaniya_id", companyId); put("obyekt_id", objectId) }
 
-fun genCreateRequestBody(companyId: Long, objectId: Long, item: GenItem, format: String) = buildJsonObject {
-    put("amal", "yarat"); put("tur", item.type); put("format", format); put("kompaniya_id", companyId); put("obyekt_id", objectId)
-    item.params.forEach { (k, v) -> put(k, v) }
+fun genCreateRequestBody(companyId: Long, objectId: Long, item: GenItem, format: String) = genItemBody("yarat", companyId, objectId, item) { put("format", format) }
+
+/** Free preview request (only for items with [GenItem.previewable]): no token is taken. */
+fun genPreviewRequestBody(companyId: Long, objectId: Long, item: GenItem) = genItemBody("korinish", companyId, objectId, item) {}
+
+private val RESERVED = setOf("amal", "tur", "format", "kompaniya_id", "obyekt_id")
+
+private fun genItemBody(amal: String, companyId: Long, objectId: Long, item: GenItem, extra: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit) = buildJsonObject {
+    put("amal", amal); put("tur", item.type); put("kompaniya_id", companyId); put("obyekt_id", objectId)
+    val raw = item.rawParams?.let { runCatching { kotlinx.serialization.json.Json.parseToJsonElement(it) }.getOrNull() }.obj()
+    if (raw != null) raw.forEach { (k, v) -> if (k !in RESERVED) put(k, v) } else item.params.forEach { (k, v) -> put(k, v) }
+    extra()
+}
+
+/** Section title of a type: the server's registry name when given, else a known label, else the raw code (a new type still shows). */
+fun genTypeLabel(item: GenItem): String = item.typeName?.takeIf { it.isNotBlank() } ?: KNOWN_TYPES[item.type] ?: item.type.ifBlank { "Hujjat" }
+
+private val KNOWN_TYPES = mapOf(
+    "f2" to "Forma-2 (bajarilgan ishlar akti)", "forma3" to "Forma-3", "nakopitelniy" to "Nakopitelniy vedomost", "m29" to "M-29 (material sarfi)",
+    "slichitelniy" to "Slichitelniy vedomost", "ostatka" to "Ostatka vedomosti", "aosr" to "AOSR (yashirin ishlar dalolatnomasi)",
+)
+
+/** Items grouped by type, in the server's order (first appearance): one universal screen, no per-type screen. */
+fun groupGenItems(items: List<GenItem>): List<Pair<String, List<GenItem>>> =
+    items.groupBy { it.type }.values.map { genTypeLabel(it.first()) to it }
+
+/** Button text: the format, plus the price when the server announced it (`bepul` wins). */
+fun genButtonLabel(item: GenItem, format: String): String = format.uppercase() + when {
+    item.free -> " · bepul"
+    item.priceTokens != null -> " · ${item.priceTokens} token"
+    else -> ""
 }
 
 const val GEN_PATH = "/api/hujjat-yarat"
@@ -43,6 +81,9 @@ fun parseGenList(body: JsonElement?): List<GenItem>? {
         GenItem(
             key = key, type = o["tur"].str().orEmpty(), title = o["sarlavha"].str()?.takeIf { it.isNotBlank() } ?: key, state = o["holat"].str().orEmpty(),
             amount = o["summa"].num(), params = params, formats = o["formatlar"].arr()?.mapNotNull { it.str() }.orEmpty(),
+            rawParams = o["parametrlar"].obj()?.toString(), typeName = o["tur_nom"].str(),
+            priceTokens = o["narx_token"].num()?.takeIf { it >= 0 }?.toInt(),
+            free = (o["bepul"] as? JsonPrimitive)?.booleanOrNull == true, previewable = (o["korinish"] as? JsonPrimitive)?.booleanOrNull == true,
         )
     }
 }
@@ -73,6 +114,13 @@ class DocGenRepository(private val api: BffApi) {
     suspend fun list(companyId: Long, objectId: Long): List<GenItem>? {
         val r = api.bff(GEN_PATH, "POST", genListRequestBody(companyId, objectId))
         return if (r.ok) parseGenList(r.body) else null
+    }
+
+    /** Free preview (HTML from the server's document view); same error mapping as [generate]. Only for [GenItem.previewable]. */
+    suspend fun preview(companyId: Long, objectId: Long, item: GenItem): GenResult {
+        val r = api.bffPostBytes(GEN_PATH, genPreviewRequestBody(companyId, objectId, item), DOC_MAX_BYTES)
+        if (!r.ok || r.bytes == null || r.bytes.isEmpty()) return mapGenError(r.status, r.code)
+        return GenResult.Ready(r.filename ?: safeFileName(item.title, "korinish") + ".html", r.mime?.takeIf { it.isNotBlank() } ?: "text/html", r.bytes)
     }
 
     /** Asks the server for the final file. Nothing is built or laid out on the device. */
