@@ -1,0 +1,19 @@
+{
+  "id": "NARX-DINAMIKA-DIZAYN-20261203",
+  "title": "Narx dinamikasi (resurs narxlari vaqt bo'yicha): audit va dizayn hujjati",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/narx-dinamika-dizayn",
+  "base_sha": "cea67aee",
+  "status": "ready_for_review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "docs/architecture/NARX_DINAMIKASI.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Design only: no code, no migrations. Phases F0-F6 are separate future PRs; applying migrations is the owner decision."
+}

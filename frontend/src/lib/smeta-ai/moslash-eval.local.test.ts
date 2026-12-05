@@ -175,7 +175,7 @@ describe.skipIf(!DIRS.length || !ROOT)('moslash eval: real approved smetas', () 
       if (!b) return { nomzodlar: [], tanlangan: null };
       const r = avtoTanlov(ak, { qidiruv: [j.nom], birlik: b, toplam: [], bolim: j.bolim.join(' / ') })!;
       const top3 = r.holat === 'TOPILMADI' ? [] : r.nomzodlar.slice(0, 3);
-      return { nomzodlar: top3.map(x => ({ id: x.id, kod: x.kod })), tanlangan: r.avto ? { id: r.avto.workId, kod: r.avto.kod } : null };
+      return { nomzodlar: top3.map(x => ({ id: x.id, kod: x.kod })), tanlangan: r.avto && !r.avto.taxmin ? { id: r.avto.workId, kod: r.avto.kod } : null };
     };
     const baseMs = { birlikli: ishMetrika(birlikli, baseline), test: ishMetrika(birlikli.filter(j => testSet.has(j.id)), baseline),
       ruscha: ishMetrika(birlikli.filter(j => ruSet.has(j.id)), baseline) };

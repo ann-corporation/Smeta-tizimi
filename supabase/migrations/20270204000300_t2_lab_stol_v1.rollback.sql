@@ -283,7 +283,7 @@ begin
   for c in select conname from pg_constraint where conrelid = 'public.t2_tomon_taqdim'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%manba_jadval%' loop
     execute format('alter table public.t2_tomon_taqdim drop constraint %I', c.conname);
   end loop;
-  alter table public.t2_tomon_taqdim add constraint t2_tomon_taqdim_manba_jadval_check check (manba_jadval in ('t2_akt', 't2_document_registry', 't2_aosr'));
+  alter table public.t2_tomon_taqdim add constraint t2_tomon_taqdim_manba_jadval_check check (manba_jadval in ('t2_akt', 't2_aosr', 't2_chizma_revizya', 't2_document_registry', 't2_sub_akt'));
   for c in select conname from pg_constraint where conrelid = 'public.t2_lab_sinov_sorov'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%natija%' loop
     execute format('alter table public.t2_lab_sinov_sorov drop constraint %I', c.conname);
   end loop;

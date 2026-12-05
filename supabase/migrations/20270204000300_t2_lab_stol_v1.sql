@@ -46,7 +46,8 @@ begin
     execute format('alter table public.t2_tomon_taqdim drop constraint %I', c.conname);
   end loop;
   alter table public.t2_tomon_taqdim add constraint t2_tomon_taqdim_manba_jadval_check
-    check (manba_jadval in ('t2_akt', 't2_document_registry', 't2_aosr', 't2_lab_sinov_sorov'));
+    -- PROD-REBASE: prodning joriy ro'yxati (t2_akt, t2_aosr, t2_chizma_revizya, t2_document_registry, t2_sub_akt) + t2_lab_sinov_sorov.
+    check (manba_jadval in ('t2_akt', 't2_aosr', 't2_chizma_revizya', 't2_document_registry', 't2_sub_akt', 't2_lab_sinov_sorov'));
 end $$;
 
 -- 3. АОСР sinov holati: «mos emas» VA «noma'lum» (hech qachon mos emas), qayta sinov zanjiri bo'ylab (keyingi qayta sinov «mos» bo'lsa asl yopiladi).

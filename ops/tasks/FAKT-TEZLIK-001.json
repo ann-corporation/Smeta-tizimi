@@ -1,0 +1,26 @@
+{
+  "id": "FAKT-TEZLIK-001",
+  "title": "LRV/Fakt sahifalari: katta smetada qotmaslik (qisman holat yangilash, daraxt joyida qoladi, qidiruv kechiktirilgan)",
+  "owner": "claude",
+  "machine": "noutbuk",
+  "branch": "claude/fakt-tezlik-v1",
+  "base_sha": "9363751",
+  "status": "merged",
+  "owns": [
+    "frontend/src/admin/sahifalar/FaktNative.tsx",
+    "frontend/src/admin/sahifalar/HolatNative.tsx",
+    "frontend/src/umumiy/daraxt/SmetaTree.tsx",
+    "frontend/src/umumiy/daraxt/useT2Daraxt.ts",
+    "frontend/src/umumiy/daraxt/useT2Daraxt.test.ts",
+    "frontend/src/lib/fakt-yangilash.ts",
+    "frontend/src/lib/fakt-yangilash.test.ts",
+    "frontend/src/api/t2-holat-qisman.ts"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "Egasi 2026-09-23: 27000 qatorli smetada qotish. O‘lchov (Navoiy STR 25 037 qator): hisob ~100 ms, lekin har fakt saqlanganda ~16 MB qayta o‘qilib daraxt ekrandan olinardi."
+}
