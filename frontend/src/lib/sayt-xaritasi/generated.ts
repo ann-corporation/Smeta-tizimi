@@ -97,6 +97,8 @@ export const GENERATED_SITE_MAP = {
     "/tender",
     "/tender/:lotId",
     "/t/:token",
+    "/tekshir",
+    "/tekshir/:kod",
     "/tekshiruv/:token",
     "/bozor",
     "/bozor/e/:elonId",
