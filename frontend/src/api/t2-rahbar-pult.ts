@@ -78,12 +78,15 @@ export function rahbarPultTozala(x: Record<string, unknown>): RahbarPult {
   };
 }
 
+/** Direktor pulti so'rovi chegarasi: 15 s (AbortController — vaqtliOqish). Bazada sekinlik bo'lsa skelet abadiy turmaydi, xato + «Qayta urinish» chiqadi. */
+export const PULT_CHEGARA_MS = 15_000;
+
 export async function rahbarPultOl(kompaniyaId: number): Promise<{ ok: true; natija: RahbarPult } | { ok: false; error: string; code?: string }> {
   try {
     const r = await vaqtliOqish('/api/sb', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ soro: 'rahbar_pult_v1', kompaniya_id: kompaniyaId }),
-    });
+    }, PULT_CHEGARA_MS);
     const j = await r.json() as { ok: boolean; natija?: Record<string, unknown>; error?: string };
     if (!j.ok || !obyektmi(j.natija)) return { ok: false, error: j.error || 'Direktor pultini o‘qib bo‘lmadi.' };
     if (j.natija.ok !== true) return { ok: false, error: 'Direktor pultini o‘qib bo‘lmadi.', code: typeof j.natija.code === 'string' ? j.natija.code : undefined };
@@ -93,7 +96,7 @@ export async function rahbarPultOl(kompaniyaId: number): Promise<{ ok: true; nat
 
 export function useRahbarPult(kompaniyaId: number | null | undefined) {
   return useQuery({
-    queryKey: ['rahbar-pult-v1', kompaniyaId], enabled: kompaniyaId != null, staleTime: 60_000, retry: 1,
+    queryKey: ['rahbar-pult-v1', kompaniyaId], enabled: kompaniyaId != null, staleTime: 60_000, retry: 0, // retry yo'q: 15 s chegara ikki marta kutdirmasin; qayta urinish — tugma bilan
     queryFn: async () => {
       const r = await rahbarPultOl(kompaniyaId as number);
       if (!r.ok) throw new Error(r.error);

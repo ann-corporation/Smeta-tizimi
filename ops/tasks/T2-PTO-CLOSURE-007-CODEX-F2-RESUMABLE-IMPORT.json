@@ -1,0 +1,25 @@
+{
+  "id": "T2-PTO-CLOSURE-007-CODEX-F2-RESUMABLE-IMPORT",
+  "title": "Wire the already-drafted-but-unapplied t2_f2_import_job_v1 resumable job/checkpoint model into F2ImportNative so large F2 source files no longer hit the flat 20000-row/15MB rejection wall",
+  "owner": "codex",
+  "branch": "codex/t2-f2-resumable-import-v1",
+  "base_sha": "9151569",
+  "base_ref": "origin/integration/next-main-release-v1",
+  "status": "merged_ui_wired_by_claude",
+  "lane_of": "T2-PTO-DAILY-WORKFLOW-CLOSURE-007",
+  "owns": [
+    "supabase/migrations/20260922120000_t2_f2_import_job_v1*.sql",
+    "ops/handoff/T2_PTO_CLOSURE_007_CODEX_F2_RESUMABLE_IMPORT_REPORT.md"
+  ],
+  "depends_on": [
+    "T2-PTO-CLOSURE-007-CODEX-F2-CANONICAL-CUTOVER"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_PTO_CLOSURE_007_CODEX_F2_RESUMABLE_IMPORT.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "New lane opened 2026-09-05, deliberately scoped to exactly ONE of the 4 gaps Codex itself identified (20k-row ceiling / no durable job / non-durable draft / no R2 storage) after the owner's explicit sharp feedback that open-ended re-analysis (the redundant codex/t2-gas-exit-inventory-v1 branch) is not acceptable -- only bounded, closeable work is. The t2_f2_import_job_v1 migration already exists (inherited from an earlier, different task) but is explicitly marked 'NOT applied to production. NOT reviewed' in its own header and was never wired to any UI -- this lane is Codex reviewing/applying that existing draft for real and connecting it to F2ImportNative, with a single measurable done-when-X acceptance test (a ~30000-row synthetic file that would have been rejected before this lane must now process end-to-end via a checkpoint/resume flow). R2 file storage and Nakopitelniy reconciliation are explicitly OUT of scope for this lane by design, to keep it closeable. 2026-09-05 MERGED (Claude review): commit d75b1d14e854777bb4665fa071a092522e80c771 reviewed and merged -- durable job/checkpoint RPCs plus stale-draft-version guard, tested live in BEGIN...ROLLBACK (32000-row checkpoint, draft restore, stale-version rejection, foreign actor blocked), zero production residue. Codex's own report is explicit that wiring F2ImportNative's 20000-row/15MB reject wall to this new job model is OUT of its ownership and left for Claude -- that UI wiring is NOT done yet, tracked as the remaining open item on this lane before it can be called fully closed. Backend is safe to ship now regardless (inert until wired, and the flag defaults off). UPDATE 2026-09-05 (Claude): migration re-reviewed and APPLIED to real production (tuoyrzadkgoltpqkdiyx) via apply_migration, confirmed in list_migrations; acceptance logic re-run against real obyekt/actor data, self-rolled-back, zero residue confirmed via row counts. UI wiring done -- see T2-PTO-CLOSURE-007-CLAUDE-F2-RESUMABLE-UI and ops/handoff/T2_PTO_CLOSURE_007_CLAUDE_F2_RESUMABLE_UI_REPORT.md for the full account (including a real BAD_STATUS_TRANSITION bug caught and fixed before shipping: the review checkpoint must use status='running', not 'paused', because this RPC own state machine does not allow paused->completed)."
+}

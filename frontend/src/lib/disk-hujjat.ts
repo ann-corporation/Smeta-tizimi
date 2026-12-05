@@ -71,7 +71,7 @@ export function shartnomaHujjatManba(p: { tur: 'shartnoma_oylik_paket' | 'sverka
 }
 
 /** Server hujjat turi -> registry document_type (mavjud arxiv turlari bilan bir xil). */
-export const DISK_HUJJAT_TURI: Readonly<Record<string, string>> = { f2: 'f2_hujjat', forma3: 'f3', nakopitelniy: 'nakopitelniy', m29: 'm29', slichitelniy: 'slichitelniy', ostatka: 'ostatka' };
+export const DISK_HUJJAT_TURI: Readonly<Record<string, string>> = { f2: 'f2_hujjat', forma3: 'f3', nakopitelniy: 'nakopitelniy', m29: 'm29', slichitelniy: 'slichitelniy', ostatka: 'ostatka', ijro_paket: 'ijro_paket' };
 
 
 /* ---------------------------------------------------------------------------------------------------------------------------------
