@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/pto-keys-moslash",
   "base_sha": "8c5974bdf3e8bbd5166b3a7d51444e12bc943d4a",
-  "status": "ready_for_review",
+  "status": "completed",
   "owns": [
     "supabase/migrations/20261106820000_t2_shartnoma_svod_sverka_v1.sql",
     "supabase/migrations/20261106820000_t2_shartnoma_svod_sverka_v1.rollback.sql",
@@ -22,5 +22,6 @@
   ],
   "production_write_allowed": false,
   "release_sha": null,
-  "verification": "vitest src/lib/nakopitelniy-svod.test.ts; npm run tekshir; supabase/tests/t2_shartnoma_svod_sverka_contract.sql (L0, BEGIN…ROLLBACK)"
+  "verification": "vitest src/lib/nakopitelniy-svod.test.ts; npm run tekshir; supabase/tests/t2_shartnoma_svod_sverka_contract.sql (L0, BEGIN…ROLLBACK)",
+  "note": "Merged to main via #6 (lock released during prod-apply preparation, 2026-12-05)."
 }

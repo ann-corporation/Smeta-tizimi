@@ -367,7 +367,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
         ['tanlovlar', 'savol']);
       return Response.json({ ok: true, ...koefTanlovlariniTekshir(obj, sorovlar), model: r.model }, { headers: { 'Cache-Control': 'no-store' } });
     }
-    // Sahifa AI yordamchisi (fakt / F2 tayyorlash): Studio agenti bilan bir xil tartib — model o'qish vositalarini so'raydi
+    // Sahifa AI yordamchisi (fakt / F2 / buyruq; P15: nazorat / qabul — FAQAT O'QISH, yozuv amali server tomonda tashlanadi).
+    // Hisob kodi: `${sahifa}_yordam` (fakt_yordam, f2_yordam, nazorat_yordam, qabul_yordam). Studio agenti bilan bir xil tartib — model o'qish vositalarini so'raydi
     // (brauzer foydalanuvchining o'z ma'lumoti ustida bajaradi) va amallarni faqat TAKLIF qiladi; yozuv — foydalanuvchi tasdig'i bilan.
     if (so.amal === 'sahifa_suhbat') {
       const sahifa = sahifaTuri(so.sahifa);

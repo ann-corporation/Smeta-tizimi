@@ -33,7 +33,7 @@ export const ADMIN_MARSHRUTLARI = [
   /* 2026-10-26: yagona navigatsiya reestridagi (lib/nav/navReestr.ts) qolgan yo'llar — navFiltr.test.ts tekshiradi. */
   'smeta-studio', 'm29', 'aosr', 'narx-dalil', 'nakrutka', 'narx-manbalari', 'oferta', 'loyiha', 'shartnoma-liniya', 'qarzdorlik',
   'crm', 'aloqalar', 'kontragentlar', 'yetkazuvchi', 'subpudratchi', 'subpudrat', 'zakazchik', 'taqdimlar', 'murojaatlar', 'laboratoriya', 'hujjat-aylanish', 'moliya', 'logistika', 'zayavka', 'tender', 'tender-ochiq', 'yuk-birjasi', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'yuk-chaqirish', 'haydovchi', 'erp', 'f2-reestr',
-  'nakopitelniy', 'tizim-sozlama', 'hujjat-dizayn', 'tokenlar', 'ai-agentlar', 'korzinka', 'ish-joylarim',
+  'nakopitelniy', 'tizim-sozlama', 'hujjat-dizayn', 'tokenlar', 'ai-agentlar', 'korzinka', 'ish-joylarim', 'kutilmoqda',
   'topshiriqlar', 'mutaxassis', 'boshqaruv', 'sayt-xaritasi', 'akkaunt', 'imzo', 'tizim-xaritasi', 'kurs', 'osuvchi',
   /* 2026-11-03: Uy sotish. */
   'sotuv',
@@ -53,6 +53,8 @@ export const ADMIN_MARSHRUTLARI = [
   'chizmalar', 'loyihachi', 'loyiha-smeta', 'solishtiruv',
   /* 2026-11-18: Hujjat maydoni (Hujjatlarim / Kompaniya diski). */
   'hujjat-maydoni',
+  /* 2026-12-05: Suhbatlar (ichki messenger, M1). */
+  'suhbatlar',
 ] as const;
 
 /**
