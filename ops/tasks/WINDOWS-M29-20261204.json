@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/windows-m29",
   "base_sha": "9c456704b",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",

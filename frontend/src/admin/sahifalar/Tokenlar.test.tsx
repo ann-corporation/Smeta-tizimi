@@ -13,7 +13,7 @@ import { tokenHolatTozala } from '../../../functions/_shared/tizim-maxfiy';
 
 const HISOB = { amal: 'f2_hujjat', nom: 'F2 hujjati (Excel / ko\'rish)', birlik_soni: 792, birlik: 100, qism: 8, asos_som: 20000, birlik_som: 1000, tannarx_som: 28000, foyda_foiz: 30, min_som: 30000, max_som: 100000, yakuniy_som: 36400, token_som: 100, token: 364 };
 const HOLAT = {
-  balans: 136, obuna: null, tariflar: [], superadmin: false, demo_obyekt_id: null,
+  balans: 136, superadmin: false, demo_obyekt_id: null,
   sozlama: { token_som: 100, foyda_foiz: 30, royxat_bonus_token: 500, usd_kurs: 12700, tolov_rekvizit: 'Karta 8600 **** 0000, A. Ahatqulov' },
   narxlar: [{ amal: 'f2_hujjat', nom: "F2 hujjati (Excel / ko'rish)", tur: 'yacheyka', birlik: 100, asos_som: 20000, birlik_som: 1000, min_som: 30000, max_som: 100000, foyda_foiz: null, izoh: null, faol: true }],
   paketlar: [{ kod: 'p500', nom: '500 token', token: 500, narx_som: 50000 }, { kod: 'p1100', nom: '1 100 token (+10%)', token: 1100, narx_som: 100000 }],
