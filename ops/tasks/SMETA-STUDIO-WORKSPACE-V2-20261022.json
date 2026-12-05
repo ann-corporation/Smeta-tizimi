@@ -1,0 +1,87 @@
+{
+  "id": "SMETA-STUDIO-WORKSPACE-V2-20261022",
+  "title": "Studio workspace: shared AI/manual commands, contextual coefficients, review and recoverable drafts",
+  "owner": "codex",
+  "machine": "Anvar",
+  "branch": "codex/row-order-control-20261023",
+  "base_sha": "7a734d6c520fa8c1ed8fcd5113cbc1e2eed1ff45",
+  "status": "superseded",
+  "owns": [
+    "ops/ACTIVE_TASKS.json",
+    "ops/mailbox/SMETA-STUDIO-WORKSPACE-V2-20261022/",
+    "docs/architecture/SMETA_STUDIO_WORKSPACE_V2.md",
+    "frontend/src/admin/sahifalar/SmetaStudio.test.tsx",
+    "frontend/src/admin/sahifalar/StudioKoeffitsientlar.tsx",
+    "frontend/src/admin/sahifalar/StudioKoeffitsientlar.test.tsx",
+    "frontend/src/admin/sahifalar/StudioBosqichlar.tsx",
+    "frontend/src/admin/sahifalar/SmetaAiChat.tsx",
+    "frontend/src/admin/sahifalar/studioAgent.ts",
+    "frontend/src/lib/smeta-studio/koef-notation.ts",
+    "frontend/src/lib/smeta-studio/koef-notation.test.ts",
+    "frontend/src/lib/smeta-studio/coefficient-agent.ts",
+    "frontend/src/lib/smeta-studio/coefficient-agent.test.ts",
+    "frontend/src/lib/smeta-studio/workspace-review.ts",
+    "frontend/src/lib/smeta-studio/workspace-review.test.ts",
+    "frontend/src/lib/smeta-studio/draft-library.ts",
+    "frontend/src/lib/smeta-studio/draft-library.test.ts",
+    "frontend/src/lib/smeta-studio/export-adapter.ts",
+    "frontend/src/lib/smeta-studio/export-adapter.test.ts",
+    "frontend/src/lib/smeta-ai/protokol.ts",
+    "frontend/src/lib/smeta-ai/prompt.ts",
+    "frontend/src/i18n/lugat/ru.json",
+    "frontend/src/i18n/lugat/en.json",
+    "ops/mailbox/INBOX.md",
+    "frontend/src/lib/smeta-studio/quantity-input.ts",
+    "frontend/src/lib/smeta-studio/quantity-input.test.ts",
+    "frontend/src/components/row-order/",
+    "frontend/src/test02/TestFaktura.tsx",
+    "docs/architecture/ROW_ORDER_CONTROL.md"
+  ],
+  "released_editor_paths": [
+    {
+      "path": "frontend/src/admin/sahifalar/SmetaStudio.tsx",
+      "recipient": [
+        "DIZAYN-FIRUZA-V1-20261025"
+      ],
+      "why": "Текущая редакторская блокировка передана активной задаче из-за пересечения owns; тематический backlog и статус исходной задачи сохранены."
+    },
+    {
+      "path": "frontend/src/components/smeta-studio-pro/EstimateOutline.tsx",
+      "recipient": [
+        "DIZAYN-FIRUZA-V1-20261025"
+      ],
+      "why": "Текущая редакторская блокировка передана активной задаче из-за пересечения owns; тематический backlog и статус исходной задачи сохранены."
+    },
+    {
+      "path": "frontend/src/components/smeta-studio-pro/EstimateEditingWorkspace.tsx",
+      "recipient": [
+        "DIZAYN-FIRUZA-V1-20261025"
+      ],
+      "why": "Текущая редакторская блокировка передана активной задаче из-за пересечения owns; тематический backlog и статус исходной задачи сохранены."
+    },
+    {
+      "path": "frontend/src/components/smeta-studio-pro/SmetaDocumentPanel.tsx",
+      "recipient": [
+        "DIZAYN-FIRUZA-V1-20261025"
+      ],
+      "why": "Текущая редакторская блокировка передана активной задаче из-за пересечения owns; тематический backlog и статус исходной задачи сохранены."
+    },
+    {
+      "path": "frontend/src/components/smeta-studio-workspace/",
+      "recipient": [
+        "DIZAYN-FIRUZA-V1-20261025"
+      ],
+      "why": "Текущая редакторская блокировка передана активной задаче из-за пересечения owns; тематический backlog и статус исходной задачи сохранены."
+    }
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/OWNER_AUTHORIZATION.md",
+    "docs/governance/AGENT_CAPABILITY_POLICY.md",
+    "docs/architecture/SMETA_STUDIO_WORKSPACE_V2.md"
+  ],
+  "production_write_allowed": false,
+  "note": "2026-10-23 owner rejected released layout as inconvenient and requested a radical 2/3-panel workbench. Codex owns Studio layout/worksheet/inspector styling within existing leases; no core calculation, DB, billing or other-agent paths changed. Main baseline12a5ce6f. Prior release evidence in mailbox08. Implementation complete. Source reviewer PASS after fixing coefficient scope and two keyboard P2 issues. Focused interactions14PASS, keyboard2PASS, i18n3PASS; final build/full and remote CI recorded separately. Owner release authorization remains active. 2026-10-23 owner explicitly requests final main deploy. Row-order controls: Studio works/sections, grouped same-parent move preserving selected order and undo, invoice draft rows, first/last and Alt keyboard, i18n. Other-agent editor leases remain untouched; global rollout is not complete. | Lock closed 2026-12-03 by owner decision (stale locks): stale: codex/row-order-control-20261023 last commit 2026-10-23, 0 commits ahead, no PR."
+}
