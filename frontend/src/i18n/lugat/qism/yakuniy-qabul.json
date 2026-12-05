@@ -1,0 +1,54 @@
+{
+  "Yakuniy qabul dalolatnomasi (obyektni topshirish)": {
+    "ru": "Акт итоговой приёмки (сдача объекта)",
+    "en": "Final acceptance act (object handover)"
+  },
+  "Yakuniy qabul dalolatnomasi": {
+    "ru": "Акт итоговой приёмки",
+    "en": "Final acceptance act"
+  },
+  "Loyihalovchi tashkilot": {
+    "ru": "Проектная организация",
+    "en": "Design organization"
+  },
+  "Ekspluatatsiya qiluvchi tashkilot": {
+    "ru": "Эксплуатирующая организация",
+    "en": "Operating organization"
+  },
+  "Pudrat shartnomasi (raqam, sana)": {
+    "ru": "Договор подряда (номер, дата)",
+    "en": "Construction contract (number, date)"
+  },
+  "Ishlar boshlangan sana": {
+    "ru": "Дата начала работ",
+    "en": "Work start date"
+  },
+  "Ishlar tugagan sana": {
+    "ru": "Дата окончания работ",
+    "en": "Work end date"
+  },
+  "Loyiha shifri": {
+    "ru": "Шифр проекта",
+    "en": "Project code"
+  },
+  "Komissiya a’zolari (har qator: F.I.O., lavozim, tashkilot)": {
+    "ru": "Члены комиссии (каждая строка: Ф.И.О., должность, организация)",
+    "en": "Commission members (one per line: full name, position, organization)"
+  },
+  "Obyekt foydalanishga qabul qilindi": {
+    "ru": "Объект принят в эксплуатацию",
+    "en": "Object accepted for operation"
+  },
+  "Obyekt qabul qilinmadi": {
+    "ru": "Объект не принят",
+    "en": "Object not accepted"
+  },
+  "Qolgan nuqsonlar (har qator — bitta nuqson)": {
+    "ru": "Оставшиеся недоделки (каждая строка — одна недоделка)",
+    "en": "Remaining defects (one per line)"
+  },
+  "Qo‘shimcha xulosa": {
+    "ru": "Дополнительное заключение",
+    "en": "Additional conclusion"
+  }
+}
