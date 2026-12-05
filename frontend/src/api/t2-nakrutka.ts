@@ -16,7 +16,7 @@ import { vaqtliOqish } from './vaqtli-fetch';
 import { yangiOperationId } from './supabase';
 import { ustamaOzgardi } from '../umumiy/ui/ustama-kesh';
 import { paketdanOl } from './t2-nakrutka-paket';
-import { birlash } from './birlash';
+import { OGIR_USTUVOR, ogirRpc } from '../lib/og-ir-rpc-navbat';
 import type { SvodYaxlit } from '../lib/svod-yaxlit';
 
 export const NAKRUTKA_KOEF_KODLAR = [
@@ -92,7 +92,8 @@ type ObyektNakrutka = Awaited<ReturnType<typeof t2ObyektNakrutkaYakka>>;
 export async function t2ObyektNakrutka(obyektId: number, shartnomaId?: number | null): Promise<ObyektNakrutka> {
   const v = await paketdanOl(obyektId, shartnomaId);
   if (v) return v as ObyektNakrutka;
-  return birlash('nakrutka:' + obyektId + ':' + (shartnomaId ?? ''), () => t2ObyektNakrutkaYakka(obyektId, shartnomaId));
+  // Navbat + dedupe (keshsiz: koeffitsient o'zgarsa darhol yangi; 5 daqiqalik kesh react-query da — USTAMA_STALE_MS).
+  return ogirRpc('nakrutka:' + obyektId + ':' + (shartnomaId ?? ''), () => t2ObyektNakrutkaYakka(obyektId, shartnomaId), { ustuvor: OGIR_USTUVOR.nakrutka, ttlMs: 0 });
 }
 
 async function t2ObyektNakrutkaYakka(obyektId: number, shartnomaId?: number | null): Promise<{

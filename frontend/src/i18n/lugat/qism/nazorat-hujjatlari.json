@@ -1,0 +1,17 @@
+{
+  "Nuqson dalolatnomasi": { "ru": "Дефектный акт", "en": "Defect report" },
+  "Beton namunalarini olish akti": { "ru": "Акт отбора образцов бетона", "en": "Concrete sampling report" },
+  "Takliflar solishtirma jadvali (tender)": { "ru": "Сравнительная таблица предложений (тендер)", "en": "Bid comparison table (tender)" },
+  "Nuqsonlar (har qator: nuqson; joyi)": { "ru": "Дефекты (каждая строка: дефект; место)", "en": "Defects (one per line: defect; location)" },
+  "Xulosa (kim hisobidan bartaraf etiladi)": { "ru": "Заключение (за чей счёт устраняется)", "en": "Conclusion (at whose expense it is fixed)" },
+  "Konstruksiya (o‘qlar, belgi)": { "ru": "Конструкция (оси, отметка)", "en": "Structure (axes, level)" },
+  "Beton sinfi (loyiha bo‘yicha)": { "ru": "Класс бетона (по проекту)", "en": "Concrete class (per design)" },
+  "Beton yetkazuvchi": { "ru": "Поставщик бетона", "en": "Concrete supplier" },
+  "Yotqizilgan hajm, m³": { "ru": "Объём укладки, м³", "en": "Placed volume, m³" },
+  "Normativ hujjat (GOST/O‘z DSt)": { "ru": "Нормативный документ (ГОСТ/O‘z DSt)", "en": "Standard (GOST/O‘z DSt)" },
+  "Namunalar (har qator: seriya; soni; joyi; izoh)": { "ru": "Образцы (каждая строка: серия; количество; место; примечание)", "en": "Samples (one per line: series; count; location; note)" },
+  "Xarid predmeti": { "ru": "Предмет закупки", "en": "Subject of procurement" },
+  "Takliflar (har qator: ishtirokchi; summa QQS siz; muddat; kafolat; izoh)": { "ru": "Предложения (каждая строка: участник; сумма без НДС; срок; гарантия; примечание)", "en": "Bids (one per line: bidder; amount excl. VAT; term; warranty; note)" },
+  "G‘olib (ishtirokchi nomi)": { "ru": "Победитель (наименование участника)", "en": "Winner (bidder name)" },
+  "Tanlov asosi": { "ru": "Обоснование выбора", "en": "Selection rationale" }
+}

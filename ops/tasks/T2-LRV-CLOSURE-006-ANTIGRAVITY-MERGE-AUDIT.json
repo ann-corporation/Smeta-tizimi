@@ -1,0 +1,24 @@
+{
+  "id": "T2-LRV-CLOSURE-006-ANTIGRAVITY-MERGE-AUDIT",
+  "title": "Independent re-verification of the Tree V2 + DB-independent merge (6da04f4) and the new f2IstisnolarniAniqla exception categories",
+  "owner": "antigravity",
+  "branch": null,
+  "base_sha": null,
+  "base_ref": "origin/integration/next-main-release-v1",
+  "status": "active",
+  "lane_of": "T2-GAS-EXIT-LRV-CONTROL-001",
+  "owns": [
+    "ops/handoff/T2_LRV_CLOSURE_006_ANTIGRAVITY_MERGE_AUDIT_RESULT.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_LRV_CLOSURE_006_ANTIGRAVITY_MERGE_AUDIT.md",
+    "ops/handoff/T2_LRV_CLOSURE_006_CLAUDE_INTEGRATION_REVIEW.md",
+    "ops/handoff/T2_LRV_PRODUCT_AUDIT_001_ANTIGRAVITY.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "New lane opened 2026-09-04. Read-only/audit-only. Do not trust T2_LRV_CLOSURE_006_CLAUDE_INTEGRATION_REVIEW.md's own claims -- re-derive from the actual merged code (SmetaTree.tsx, TestDaraxt.tsx, catalog-ingest/index.ts) and re-run gates independently. Also sanity-checks the new f2IstisnolarniAniqla() exception categories against Antigravity's own T2_LRV_PRODUCT_AUDIT_001_ANTIGRAVITY.md acceptance criteria."
+}

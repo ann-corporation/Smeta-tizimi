@@ -68,21 +68,28 @@ import javax.inject.Inject
 data class NotificationsUi(
     val loading: Boolean = true,
     val failed: Boolean = false,
-    val unreadOnly: Boolean = false,
+    val filter: uz.anncorp.smeta.core.data.NotifFilter = uz.anncorp.smeta.core.data.NotifFilter(),
+    val loadingMore: Boolean = false,
+    /** The last server page was full, so older notifications may exist. */
+    val hasMore: Boolean = false,
+    val objectNames: Map<Long, String> = emptyMap(),
     val items: List<NotificationItem> = emptyList(),
     val unread: Int = 0,
     val waiting: List<ApprovalItem> = emptyList(),
     /** Groups switched off in Settings > Notifications (this device only). */
     val muted: Set<uz.anncorp.smeta.core.data.NotifGroup> = emptySet(),
 ) {
-    val visible: List<NotificationItem> get() = uz.anncorp.smeta.core.data.visibleNotifications(items, muted) { notifKind(it.mavzu).group() }
-    val shown: List<NotificationItem> get() = if (unreadOnly) visible.filter { !it.oqildi } else visible
+    val unreadOnly: Boolean get() = filter.unreadOnly
+    val shown: List<NotificationItem> get() = uz.anncorp.smeta.core.data.filterNotifications(items, muted, filter)
+    val groups: List<uz.anncorp.smeta.core.data.NotifGroup> get() = uz.anncorp.smeta.core.data.notifGroupsPresent(items).filter { it !in muted }
+    val objects: List<Long> get() = uz.anncorp.smeta.core.data.notifObjectsPresent(items)
 }
 
 /** Notifications centre: the full server list (read/unread filter, mark read) plus the approvals waiting in my queue. Same server reads as the Today tab. */
 @HiltViewModel
 class NotificationsViewModel @Inject constructor(
     private val today: TodayRepository, private val approvals: ApprovalsRepository, private val ctx: WorkContext, private val prefs: uz.anncorp.smeta.core.data.Prefs,
+    private val db: uz.anncorp.smeta.core.db.AppDb,
 ) : ViewModel() {
     private val _state = MutableStateFlow(NotificationsUi(muted = prefs.mutedGroups.value))
     val state: StateFlow<NotificationsUi> = _state.asStateFlow()
@@ -91,17 +98,50 @@ class NotificationsViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
-            val list = today.notifications(100)
+            val list = today.notifications(PAGE, _state.value.unreadOnly)
             val companyId = ctx.current.value?.companyId
             val waiting = companyId?.let { approvals.inbox(it) }?.takeIf { it.first == SyncResult.Ok }?.second
             _state.update { cur ->
                 if (list == null && waiting == null) cur.copy(loading = false, failed = cur.items.isEmpty() && cur.waiting.isEmpty())
-                else cur.copy(loading = false, failed = false, items = list?.items ?: cur.items, unread = list?.unread ?: cur.unread, waiting = waiting ?: cur.waiting)
+                else cur.copy(loading = false, failed = false, items = list?.items ?: cur.items, unread = list?.unread ?: cur.unread, waiting = waiting ?: cur.waiting, hasMore = list?.let { it.items.size >= PAGE } ?: cur.hasMore)
             }
+            resolveObjects()
         }
     }
 
-    fun setUnreadOnly(v: Boolean) = _state.update { it.copy(unreadOnly = v) }
+    /** Older page: the server cursor is the smallest id on screen (rows come newest first). */
+    fun loadMore() {
+        val cur = _state.value
+        if (cur.loadingMore || !cur.hasMore) return
+        val before = cur.items.minOfOrNull { it.id } ?: return
+        _state.update { it.copy(loadingMore = true) }
+        viewModelScope.launch {
+            val page = today.notifications(PAGE, cur.unreadOnly, before)
+            _state.update { s ->
+                if (page == null) s.copy(loadingMore = false)
+                else s.copy(loadingMore = false, items = (s.items + page.items).distinctBy { it.id }, unread = page.unread, hasMore = page.items.size >= PAGE)
+            }
+            resolveObjects()
+        }
+    }
+
+    /** Object names come from the local object cache; an object missing there stays a numbered chip. */
+    private suspend fun resolveObjects() {
+        val missing = _state.value.objects.filter { it !in _state.value.objectNames }
+        if (missing.isEmpty()) return
+        val found = missing.mapNotNull { id -> db.obyekt().get(id)?.nom?.let { id to it } }.toMap()
+        if (found.isNotEmpty()) _state.update { it.copy(objectNames = it.objectNames + found) }
+    }
+
+    /** Unread-only is also asked from the server (so paging walks unread rows); the rest is filtered on the device. */
+    fun setUnreadOnly(v: Boolean) {
+        if (_state.value.unreadOnly == v) return
+        _state.update { it.copy(filter = it.filter.copy(unreadOnly = v), items = emptyList(), hasMore = false) }
+        refresh()
+    }
+
+    fun setGroup(g: uz.anncorp.smeta.core.data.NotifGroup?) = _state.update { it.copy(filter = it.filter.copy(group = g)) }
+    fun setObject(id: Long?) = _state.update { it.copy(filter = it.filter.copy(obyektId = id)) }
 
     /** Marks [ids] read: the list updates locally right away and is rolled back if the server refuses. */
     fun markRead(ids: List<Long>) {
@@ -111,6 +151,8 @@ class NotificationsViewModel @Inject constructor(
         viewModelScope.launch { if (!today.markRead(ids)) _state.value = before }
     }
 }
+
+private const val PAGE = 50
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -131,13 +173,36 @@ fun NotificationsScreen(onBack: () -> Unit, onOpenApproval: (Long) -> Unit, onOp
                             FilterChip(selected = ui.unreadOnly, onClick = { vm.setUnreadOnly(true) }, label = { Text(stringResource(R.string.nt_filter_unread) + if (ui.unread > 0) " (${ui.unread})" else "") })
                         }
                     }
+                    if (ui.groups.size > 1) item {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            FilterChip(selected = ui.filter.group == null, onClick = { vm.setGroup(null) }, label = { Text(stringResource(R.string.nt_type_all)) })
+                            ui.groups.forEach { g -> FilterChip(selected = ui.filter.group == g, onClick = { vm.setGroup(if (ui.filter.group == g) null else g) }, label = { Text(stringResource(notifGroupRes(g))) }) }
+                        }
+                    }
+                    if (ui.objects.size > 1) item {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            FilterChip(selected = ui.filter.obyektId == null, onClick = { vm.setObject(null) }, label = { Text(stringResource(R.string.nt_object_all)) })
+                            ui.objects.forEach { id -> FilterChip(selected = ui.filter.obyektId == id, onClick = { vm.setObject(if (ui.filter.obyektId == id) null else id) }, label = { Text(ui.objectNames[id] ?: "#$id", maxLines = 1) }) }
+                        }
+                    }
                     if (ui.unread > 0) item { TextButton(onClick = { vm.markRead(ui.items.filter { !it.oqildi }.map { it.id }) }, modifier = Modifier.heightIn(min = TouchTarget)) { Text(stringResource(R.string.nt_mark_all)) } }
                     if (ui.shown.isEmpty()) item { CenterMessage(Icons.Filled.Notifications, stringResource(R.string.nt_empty), modifier = Modifier.padding(top = 24.dp)) }
                     items(ui.shown, key = { it.id }) { n -> NotificationRow(n, onOpenApproval, onOpenLetter, vm::markRead) }
+                    if (ui.hasMore) item(key = "more") {
+                        TextButton(onClick = vm::loadMore, enabled = !ui.loadingMore, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(if (ui.loadingMore) R.string.nt_loading_more else R.string.nt_load_more)) }
+                    }
                 }
             }
         }
     }
+}
+
+private fun notifGroupRes(g: uz.anncorp.smeta.core.data.NotifGroup): Int = when (g) {
+    uz.anncorp.smeta.core.data.NotifGroup.APPROVALS -> R.string.p10_ng_approvals
+    uz.anncorp.smeta.core.data.NotifGroup.LETTERS -> R.string.p10_ng_letters
+    uz.anncorp.smeta.core.data.NotifGroup.DEADLINES -> R.string.p10_ng_deadlines
+    uz.anncorp.smeta.core.data.NotifGroup.DRAWINGS -> R.string.p10_ng_drawings
+    uz.anncorp.smeta.core.data.NotifGroup.OTHER -> R.string.p10_ng_other
 }
 
 @Composable
