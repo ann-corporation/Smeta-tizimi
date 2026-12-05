@@ -6,13 +6,13 @@ do $acc$
 declare
   u1 bigint; u2 bigint; ob bigint; b1 bigint; b2 bigint; b3 bigint; res jsonb; n integer; h text; kk timestamptz;
 begin
-  insert into public.t2_foydalanuvchi (holat) values ('faol') returning id into u1;
-  insert into public.t2_foydalanuvchi (holat) values ('faol') returning id into u2;
-  insert into public.t2_outbox default values returning id into ob;
+  insert into public.t2_foydalanuvchi (login, holat) values ('_ACC_OUTBOX_'||gen_random_uuid(), 'faol') returning id into u1;
+  insert into public.t2_foydalanuvchi (login, holat) values ('_ACC_OUTBOX_'||gen_random_uuid(), 'faol') returning id into u2;
+  insert into public.t2_outbox (kompaniya_id, mavzu, entity_jadval, entity_id) values ((select min(id) from public.t2_kompaniya), 'acc.outbox', 't2_akt', 0) returning id into ob;
   insert into public.t2_bildirishnoma (foydalanuvchi_id, outbox_id, mavzu, sarlavha_kalit) values (u1, ob, 'tomon.taqdim', 'x') returning id into b1;
-  insert into public.t2_outbox default values returning id into ob;
+  insert into public.t2_outbox (kompaniya_id, mavzu, entity_jadval, entity_id) values ((select min(id) from public.t2_kompaniya), 'acc.outbox', 't2_akt', 0) returning id into ob;
   insert into public.t2_bildirishnoma (foydalanuvchi_id, outbox_id, mavzu, sarlavha_kalit) values (u2, ob, 'chizma.qaror', 'x') returning id into b2;
-  insert into public.t2_outbox default values returning id into ob;
+  insert into public.t2_outbox (kompaniya_id, mavzu, entity_jadval, entity_id) values ((select min(id) from public.t2_kompaniya), 'acc.outbox', 't2_akt', 0) returning id into ob;
   insert into public.t2_bildirishnoma (foydalanuvchi_id, outbox_id, mavzu, sarlavha_kalit) values (u1, ob, 'izoh.yozildi', 'x') returning id into b3;
 
   -- 1. Mavzular
@@ -76,7 +76,7 @@ begin
   if h <> 'yuborildi' then raise exception 'FAIL push qayta ochildi'; end if;
   -- foydalanuvchi sozlamasi: push o'chirildi -> yangi qator ochilmaydi
   if (public.t2_bildirishnoma_qurilma_ochir_v1(u1) ->> 'ochirildi')::int <> 1 then raise exception 'FAIL ochir'; end if;
-  insert into public.t2_outbox default values returning id into ob;
+  insert into public.t2_outbox (kompaniya_id, mavzu, entity_jadval, entity_id) values ((select min(id) from public.t2_kompaniya), 'acc.outbox', 't2_akt', 0) returning id into ob;
   insert into public.t2_bildirishnoma (foydalanuvchi_id, outbox_id, mavzu, sarlavha_kalit) values (u1, ob, 'tomon.qaror', 'x');
   perform public.t2_bildirishnoma_push_navbat_v1(25, 3);
   select count(*) into n from public.t2_bildirishnoma_push; if n <> 1 then raise exception 'FAIL push o''chirilgan qurilma %', n; end if;
