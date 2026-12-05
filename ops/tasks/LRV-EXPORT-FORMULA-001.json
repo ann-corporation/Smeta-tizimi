@@ -1,0 +1,25 @@
+{
+  "id": "LRV-EXPORT-FORMULA-001",
+  "title": "LRV_PLUS eksport: $ yo‘q, bl qatorida birlik narxi; Hermes ishlaridan saqlangan parser tuzatishlari",
+  "owner": "claude",
+  "machine": "noutbuk",
+  "branch": "claude/lrv-export-formula-v1",
+  "base_sha": "7b0a3f4651f2515f339253d76ec26116334c8739",
+  "status": "merged",
+  "owns": [
+    "frontend/src/lib/lrv-plus-export.ts",
+    "frontend/src/lib/lrv-plus-export.test.ts",
+    "frontend/src/lib/smeta-source-analysis.ts",
+    "frontend/src/lib/smeta-source-analysis.test.ts",
+    "frontend/src/admin/sahifalar/SmetaYuklaNative.tsx",
+    "ops/handoff/T2_PTO_SMETA_XLSX_RUNTIME_FIX_003.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "Egasi 2026-09-24: qator ko‘chirilsa $ li formula begona katakni o‘qiydi; ish qatorida H dan oldingi bo‘sh katakda bir birlik narxi kerak.",
+  "note": " 2026-10-23 owner-directed namespace/relationship reader regression sublease -> CATALOG-IMPORT-AUDIT-20261023; other fidelity paths unchanged."
+}

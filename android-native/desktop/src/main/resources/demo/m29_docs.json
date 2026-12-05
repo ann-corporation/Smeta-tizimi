@@ -1,0 +1,6 @@
+{"ok":true,"toliq":true,"qatorlar":[
+ {"id":9101,"obyekt_id":101,"davr":"2026-11","holat":"bajarildi","qator_soni":3,"trigger_bekor_soni":0,"manfiy_qoldiq":false,"bajarildi":"2026-11-28T10:15:00+00:00"},
+ {"id":9100,"obyekt_id":101,"davr":"2026-10","holat":"bajarildi","qator_soni":null,"trigger_bekor_soni":2,"manfiy_qoldiq":true,"bajarildi":"2026-10-30T09:00:00+00:00"},
+ {"id":9099,"obyekt_id":101,"davr":"2026-09","holat":"bekor","qator_soni":2,"trigger_bekor_soni":0,"manfiy_qoldiq":false,"bajarildi":"2026-09-29T08:00:00+00:00"},
+ {"id":9102,"obyekt_id":102,"davr":"2026-11","holat":"bajarildi","qator_soni":1,"trigger_bekor_soni":0,"manfiy_qoldiq":false,"bajarildi":"2026-11-27T12:00:00+00:00"}
+]}

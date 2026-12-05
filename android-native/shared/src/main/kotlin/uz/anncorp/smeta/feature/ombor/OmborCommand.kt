@@ -77,6 +77,8 @@ sealed interface ConfirmOutcome {
     data object Saved : ConfirmOutcome
     data object Offline : ConfirmOutcome
     data object Forbidden : ConfirmOutcome
+    /** The confirmation token is no longer valid: expired after 15 minutes (410 TOKEN_MUDDATI_OTGAN) or not this actor/company/warehouse's (403 TOKEN_YAROQSIZ). Ask again for a fresh card. */
+    data object TokenRejected : ConfirmOutcome
     data object LowStock : ConfirmOutcome
     data class Failed(val code: String?) : ConfirmOutcome
 }
@@ -90,20 +92,28 @@ interface OmborCommandApi {
     suspend fun answer(companyId: Long, skladId: Long, text: String, lang: String, choice: AskOption): CommandOutcome
     suspend fun confirm(companyId: Long, skladId: Long, token: String): ConfirmOutcome
     /** Names entered before in this warehouse (most recent / most frequent first). Null = could not load (autocomplete just stays empty). */
-    suspend fun suggest(companyId: Long, skladId: Long, query: String): List<NameSuggestion>?
+    suspend fun suggest(companyId: Long, skladId: Long, query: String, issue: Boolean = false): List<NameSuggestion>?
 }
 
+/** Server token errors of `tasdiq` (ombor-buyruq.ts:518-519). Note TOKEN_YAROQSIZ is HTTP 403 like PERMISSION_DENIED, so the code, not the status, decides. */
+fun isTokenRejected(code: String?): Boolean = code == "TOKEN_MUDDATI_OTGAN" || code == "TOKEN_YAROQSIZ"
+
+fun isRussian(lang: String): Boolean = lang.lowercase().startsWith("ru")
+
 /** The server's speech-to-text language codes. */
-fun serverLang(lang: String): String = if (lang.lowercase().startsWith("ru")) "rus" else "uzb"
+fun serverLang(lang: String): String = if (isRussian(lang)) "rus" else "uzb"
 
 fun textCommandBody(companyId: Long, skladId: Long, text: String, lang: String, priceMode: String? = null): JsonObject = buildJsonObject {
     put("amal", "tahlil"); put("kompaniya_id", companyId); put("sklad_id", skladId); put("til", serverLang(lang)); put("matn", text.trim().take(500))
+    // `javob_til` ("ru") makes the server word its clarifying question in Russian (ombor-buyruq.ts:330); `til` is only the speech-to-text language.
+    if (isRussian(lang)) put("javob_til", "ru")
     if (priceMode == "bilan" || priceMode == "siz") put("narx_rejim", priceMode)
 }
 
 @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
 fun audioCommandBody(companyId: Long, skladId: Long, audio: RecordedAudio, lang: String): JsonObject = buildJsonObject {
     put("amal", "tahlil"); put("kompaniya_id", companyId); put("sklad_id", skladId); put("til", serverLang(lang)); put("mime", audio.mime)
+    if (isRussian(lang)) put("javob_til", "ru")
     put("audio_b64", kotlin.io.encoding.Base64.encode(audio.bytes))
 }
 
@@ -127,8 +137,9 @@ fun confirmBody(companyId: Long, skladId: Long, token: String): JsonObject = bui
     put("amal", "tasdiq"); put("kompaniya_id", companyId); put("sklad_id", skladId); put("token", token)
 }
 
-fun suggestBody(companyId: Long, skladId: Long, query: String, supplier: String? = null): JsonObject = buildJsonObject {
-    put("amal", "taklif"); if (!supplier.isNullOrBlank()) put("yetkazuvchi", supplier.trim().take(200)); put("kompaniya_id", companyId); put("sklad_id", skladId); put("q", query.trim().take(120)); put("limit", 6)
+/** `tur` = "chiqim" makes the server suggest what is IN STOCK (with the balance); the default "prixod" suggests from receipt history (ombor-buyruq.ts:585). */
+fun suggestBody(companyId: Long, skladId: Long, query: String, supplier: String? = null, issue: Boolean = false): JsonObject = buildJsonObject {
+    put("amal", "taklif"); if (issue) put("tur", "chiqim"); if (!supplier.isNullOrBlank()) put("yetkazuvchi", supplier.trim().take(200)); put("kompaniya_id", companyId); put("sklad_id", skladId); put("q", query.trim().take(120)); put("limit", 6)
 }
 
 /** `{ok, takliflar:[{nomi, birligi, postavshik, qabul_qiluvchi, narx}]}` -> suggestions; null when the shape is not a successful answer. */
@@ -208,7 +219,7 @@ fun parseCommandReply(body: JsonElement?): CommandOutcome {
             return CommandOutcome.Preview(CommandPreview(CommandKind.BALANCE, root["buyruq"].obj()?.get("nomi").str().orEmpty().trim(), "", null, null, "", "", reportText(h), heard))
         }
         "qoldiq_yetmaydi" -> return CommandOutcome.LowStock
-        "savol" -> return parseAskQuestion(root)?.let { CommandOutcome.Question(it) } ?: CommandOutcome.NotUnderstood
+        "savol", "obyekt_tanlang", "toldirish_kerak" -> return parseAskQuestion(root)?.let { CommandOutcome.Question(it) } ?: CommandOutcome.NotUnderstood
         else -> return CommandOutcome.NotUnderstood
     }
 }
@@ -254,6 +265,7 @@ class BffOmborCommandApi(private val api: BffApi) : OmborCommandApi {
         val code = r.code ?: (r.body.obj()?.get("code")).str()
         return when {
             r.networkError -> ConfirmOutcome.Offline
+            isTokenRejected(code) -> ConfirmOutcome.TokenRejected
             r.status == 403 || code == "PERMISSION_DENIED" -> ConfirmOutcome.Forbidden
             code == "QOLDIQ_YETMAYDI" -> ConfirmOutcome.LowStock
             !r.ok -> ConfirmOutcome.Failed(code ?: "HTTP ${r.status}")
@@ -262,8 +274,8 @@ class BffOmborCommandApi(private val api: BffApi) : OmborCommandApi {
         }
     }
 
-    override suspend fun suggest(companyId: Long, skladId: Long, query: String): List<NameSuggestion>? {
-        val r = api.bff(COMMAND_PATH, "POST", suggestBody(companyId, skladId, query))
+    override suspend fun suggest(companyId: Long, skladId: Long, query: String, issue: Boolean): List<NameSuggestion>? {
+        val r = api.bff(COMMAND_PATH, "POST", suggestBody(companyId, skladId, query, issue = issue))
         return if (r.ok) parseSuggestions(r.body) else null
     }
 }
