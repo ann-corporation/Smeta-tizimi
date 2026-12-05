@@ -11,4 +11,5 @@
     <string name="gen_err_tokens">Не хватает токенов. Пополните в разделе «Токены и подписка» на сайте.</string>
     <string name="gen_err_data">Документ не создан: данные объекта неполные (например, строка не найдена в смете).</string>
     <string name="gen_err_server">Не удалось создать документ. Повторите попытку.</string>
+    <string name="gen_preview_free">Просмотр (бесплатно)</string>
 </resources>

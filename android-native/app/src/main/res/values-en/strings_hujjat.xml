@@ -11,4 +11,5 @@
     <string name="gen_err_tokens">Not enough tokens. Top up under "Tokens and subscription" on the website.</string>
     <string name="gen_err_data">Document not generated: the object data is incomplete (for example a row is missing in the estimate).</string>
     <string name="gen_err_server">Could not generate the document. Please try again.</string>
+    <string name="gen_preview_free">Preview (free)</string>
 </resources>
