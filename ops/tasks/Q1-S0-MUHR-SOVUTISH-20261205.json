@@ -1,0 +1,24 @@
+{
+  "id": "Q1-S0-MUHR-SOVUTISH-20261205",
+  "title": "Muhr R2 sovutishi to'xtab qolgani: nomzod so'rovi byudjetni yeydi",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/q1-s0-muhr-sovutish",
+  "base_sha": "67df6baed",
+  "status": "ready_for_review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/architecture/ADR_MUHR_R2.md"
+  ],
+  "owns": [
+    "mcp/smeta-mcp-remote/src/sovutish.ts",
+    "mcp/smeta-mcp-remote/test/muhr-sovutish.test.ts",
+    "supabase/migrations/20270203000000_t2_qator_muhr_nomzod_v2.sql",
+    "supabase/migrations/20270203000000_t2_qator_muhr_nomzod_v2.rollback.sql",
+    "supabase/migrations/20270203000000_t2_qator_muhr_nomzod_v2.acceptance.sql",
+    "docs/architecture/ADR_MUHR_R2.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Prod yozuv yo'q. Migratsiya va Worker deploy faqat egasi tasdig'i bilan. | Prod: migratsiya 05.12 03:16-03:20 qo'llandi (egasi ruxsati), schema_migrations yozildi."
+}
