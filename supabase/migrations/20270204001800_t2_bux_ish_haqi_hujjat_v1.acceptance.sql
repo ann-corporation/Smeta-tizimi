@@ -54,7 +54,7 @@ begin
   begin
     perform public.t2_bux_ish_haqi_hujjat_yoz_v1(ub, ka, 'avans', km, '2026-03-01', '2026-03-05', 1, null, null, gen_random_uuid());
     rep := rep || 'FAIL begona kompaniyaga yozildi'::text;
-  exception when others then rep := rep || 'OK   begona kompaniyaga yozib bo''lmaydi'; end;
+  exception when others then rep := rep || 'OK   begona kompaniyaga yozib bo''lmaydi'::text; end;
 
   if exists (select 1 from unnest(rep) x where x like 'FAIL%') then
     raise exception 'ACCEPTANCE_BUX_ISH_HAQI FAIL:%', E'\n' || array_to_string(rep, E'\n');
