@@ -1,0 +1,28 @@
+{
+  "id": "CTRL-001B",
+  "title": "System Control Center CORE: capability registry, flag precedence, kill-switch, health aggregation, audit, Control Center screen",
+  "owner": "claude",
+  "base_sha": "d1d1315e87a27e05b187820af3990ba91125500f",
+  "base_ref": "origin/main",
+  "branch": "claude/ctrl-capability-registry-v1",
+  "status": "completed",
+  "lane_of": "CTRL-001",
+  "owns": [
+    "supabase/migrations/2026090*_t2_capability_registry*.sql",
+    "Smeta tizimi/93_T2Control.js",
+    "frontend/src/api/t2-control.ts",
+    "frontend/src/test02/TestSystemControl.tsx",
+    "frontend/src/App.tsx",
+    "frontend/src/admin/AdminShell.tsx",
+    "docs/architecture/SYSTEM_CONTROL_CENTER_V1.md",
+    "ops/handoff/CTRL-001.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "docs/architecture/SYSTEM_CONTROL_CENTER_V1.md"
+  ],
+  "production_write_allowed": false
+}
