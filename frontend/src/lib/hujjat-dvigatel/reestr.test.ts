@@ -38,7 +38,8 @@ describe('hujjat dvigateli reestri', () => {
   });
 
   it('shablon turlarining majburiy maydonlari ShablonKirish maydonlari (haqiqiy)', () => {
-    const haqiqiy = new Set<keyof ShablonKirish>(['obyekt', 'raqam', 'sana', 'laboratoriya', 'sinovTuri', 'normativ', 'korsatkichlar', 'ishNomi', 'ishTavsifi', 'muddat', 'nuqsonlar', 'qabulQiluvchi', 'yuboruvchi', 'ilovalar', 'komissiya']);
+    const haqiqiy = new Set<keyof ShablonKirish>(['obyekt', 'raqam', 'sana', 'laboratoriya', 'sinovTuri', 'normativ', 'korsatkichlar', 'ishNomi', 'ishTavsifi', 'muddat', 'nuqsonlar', 'qabulQiluvchi', 'yuboruvchi', 'ilovalar', 'komissiya',
+      'pudratchi', 'konstruksiya', 'marka', 'namunalar', 'mavzu', 'takliflar', 'golib']);
     for (const k of SHABLON_TURLARI) for (const m of HUJJAT_TURLARI[k].majburiy) expect(haqiqiy.has(m.kalit as keyof ShablonKirish), `${k}.${m.kalit}`).toBe(true);
   });
 
