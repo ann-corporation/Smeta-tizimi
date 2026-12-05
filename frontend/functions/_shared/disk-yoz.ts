@@ -68,23 +68,26 @@ export type DiskArxivNatija = { ok: true; documentId: number; disk: DiskYozNatij
  */
 export async function diskArxivla(env: DiskEnv, p: {
   actorId: number; kompaniyaId: number; obyektId: number; turi: string; faylNomi: string; bytes: Uint8Array; davr: string | null; xesh: string; manba: DiskManba;
+  /** Fayl turi; berilmasa XLSX (server yasagan jadval hujjatlari). Ijro paketi - application/zip. */
+  mime?: string;
 }): Promise<DiskArxivNatija> {
   try {
     if (!env.R2_CANONICAL || !env.SUPABASE_URL || !env.SUPABASE_KEY) { diskXatoJurnal('arxivla', { kompaniyaId: p.kompaniyaId, kalit: p.manba.kalit, code: 'CONFIG' }); return { ok: false, code: 'CONFIG' }; }
     const documentType = DISK_HUJJAT_TURI[p.turi] ?? (Object.values(DISK_HUJJAT_TURI).includes(p.turi) ? p.turi : null);
     if (!documentType || !p.bytes.byteLength) { diskXatoJurnal('arxivla', { kompaniyaId: p.kompaniyaId, kalit: p.manba.kalit, code: 'TUR_NOMALUM' }); return { ok: false, code: 'TUR_NOMALUM' }; }
     const sha = await sha256Hex(p.bytes);
+    const mime = p.mime || XLSX;
     // eslint-disable-next-line no-control-regex
     const nom = p.faylNomi.replace(/[\\/\u0000-\u001f]+/g, '_').replace(/\s+/g, '_').slice(0, 180) || 'hujjat.xlsx';
     const saqla = async (op: string): Promise<{ ok: true; documentId: number } | { ok: false; code: string; registryId?: number }> => {
       const res = await rpc(env, 't2_document_canonical_reserve_v1', {
         p_kompaniya_id: p.kompaniyaId, p_actor_id: p.actorId, p_loyiha_id: null, p_obyekt_id: p.obyektId, p_document_type: documentType,
-        p_original_filename: nom, p_mime_type: XLSX, p_expected_size: p.bytes.byteLength, p_client_sha256: sha, p_operation_id: op, p_revision: p.davr,
+        p_original_filename: nom, p_mime_type: mime, p_expected_size: p.bytes.byteLength, p_client_sha256: sha, p_operation_id: op, p_revision: p.davr,
       });
       if (!res.ok) return { ok: false, code: String(res.body?.code || 'RESERVE_XATO') };
       const documentId = Number(res.body.document_id);
       if (res.body.canonical_storage_status !== 'stored') {
-        try { await r2Yoz(env.R2_CANONICAL as R2Bucket, String(res.body.r2_key), p.bytes, { httpMetadata: { contentType: XLSX }, customMetadata: { sha256: sha, document_id: String(documentId), operation_id: op, kompaniya_id: String(p.kompaniyaId) } }); }
+        try { await r2Yoz(env.R2_CANONICAL as R2Bucket, String(res.body.r2_key), p.bytes, { httpMetadata: { contentType: mime }, customMetadata: { sha256: sha, document_id: String(documentId), operation_id: op, kompaniya_id: String(p.kompaniyaId) } }); }
         catch { return { ok: false, code: 'R2_XATO', registryId: documentId }; }
         const fin = await rpc(env, 't2_document_canonical_finalize_v1', {
           p_kompaniya_id: p.kompaniyaId, p_actor_id: p.actorId, p_document_id: documentId, p_operation_id: op, p_r2_key: String(res.body.r2_key),

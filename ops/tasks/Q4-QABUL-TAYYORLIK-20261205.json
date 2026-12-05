@@ -1,0 +1,24 @@
+{
+  "id": "Q4-QABUL-TAYYORLIK-20261205",
+  "title": "Q4 qabul: buyurtmachi obyekt portalida Qabul tayyorligi paneli",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/q4-qabul-tab",
+  "base_sha": "c37c5801f",
+  "status": "ready_for_review",
+  "depends_on": [
+    "Q4-S4-F2-BAYROQ-20261205"
+  ],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "owns": [
+    "frontend/src/admin/zakazchik/QabulTayyorlik.tsx",
+    "frontend/src/admin/zakazchik/qabul-tayyorlik-yordam.ts",
+    "frontend/src/admin/zakazchik/qabul-tayyorlik.test.tsx",
+    "frontend/src/admin/zakazchik/obyekt-portali.test.tsx",
+    "frontend/src/i18n/lugat/qism/qabul-tayyorlik.json"
+  ],
+  "production_write_allowed": false,
+  "note": "Ekspluatatsiyaga qabul PR1. Faqat mavjud oqish funksiyalari."
+}
