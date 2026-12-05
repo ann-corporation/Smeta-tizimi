@@ -13,7 +13,7 @@ import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-store';
 
 /** Dala rollari birinchi (kadrlar xodimi ham faqat shularni beradi); qolganlari — direktor uchun. */
-export const ODAM_TAKLIF_ROLLARI = ['usta', 'brigadir', 'haydovchi', 'omborchi', 'mexanik', 'inspektor', 'kadr', 'taminotchi', 'pto', 'prorab', 'bugalter', 'rahbar', 'loyihachi', 'sotuvchi', 'buyurtmachi', 'pudratchi', 'kuzatuvchi'] as const;
+export const ODAM_TAKLIF_ROLLARI = ['usta', 'brigadir', 'haydovchi', 'omborchi', 'mexanik', 'inspektor', 'kadr', 'taminotchi', 'pto', 'prorab', 'bugalter', 'rahbar', 'loyihachi', 'sotuvchi', 'yurist', 'laborant', 'dispetcher', 'sifat', 'mehnat_muhofaza', 'tender', 'ekspert', 'buyurtmachi', 'pudratchi', 'kuzatuvchi'] as const;
 
 const HOLAT_NOMI: Record<TaklifHolat, string> = {
   kutmoqda: 'Kutmoqda', ishlatildi: 'Qabul qilingan', bekor: 'Bekor qilingan', bloklangan: 'Bloklangan (ko‘p xato kod)', muddati_otgan: 'Muddati tugagan',

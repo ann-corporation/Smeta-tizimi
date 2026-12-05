@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/windows-rahbar-panel",
   "base_sha": "9c456704",
-  "status": "ready_for_review",
+  "status": "completed",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -22,5 +22,5 @@
     "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/Modules.kt",
     "android-native/desktop/src/main/resources/demo/qarz_svod.json"
   ],
-  "note": "Existing BFF only (rahbar_panel_v1, qarz_svod_v1). DemoApi.kt/Shell.kt not touched; demo fixture qarz_svod.json extended."
+  "note": "Existing BFF only (rahbar_panel_v1, qarz_svod_v1). DemoApi.kt/Shell.kt not touched; demo fixture qarz_svod.json extended. | Merged to main via #838 (lock released during prod-apply preparation, 2026-12-05)."
 }
