@@ -47,9 +47,7 @@ describe('boshqaruv shlyuzi — yozish yuki', () => {
       .toEqual({ p_token_som: 100, p_foyda_foiz: 30, p_royxat_bonus: 500, p_usd_kurs: 12700, p_tolov_rekvizit: 'Karta 8600…' });
     expect(yozishYuki('tolov_hal', { sorov_id: 3, qaror: 'tasdiqlandi' })).toEqual({ p_sorov_id: 3, p_qaror: 'tasdiqlandi', p_sabab: null });
     expect(yozishYuki('tolov_hal', { sorov_id: 3, qaror: 'ok' })).toMatch(/qaror/);
-    expect(yozishYuki('tarif', { kod: 'pto_start', nom: 'PTO Start', oylik_token: 1500, narx_som: 99000, faol: false }))
-      .toEqual({ p_kod: 'pto_start', p_nom: 'PTO Start', p_oylik_token: 1500, p_narx_som: 99000, p_faol: false });
-    expect(yozishYuki('tarif', { kod: 'x', nom: '', oylik_token: 1, narx_som: 1 })).toMatch(/kod/);
+    expect(yozishYuki('tarif', { kod: 'pto_start', nom: 'PTO Start', oylik_token: 1500, narx_som: 99000 })).toBe('Amal ochiq emas');
   });
 
   it('noma‘lum amal va actor almashtirish urinishi o‘tmaydi', () => {

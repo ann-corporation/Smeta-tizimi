@@ -1,0 +1,30 @@
+{
+ "Yurist": {
+  "ru": "Юрист",
+  "en": "Lawyer"
+ },
+ "Laborant": {
+  "ru": "Лаборант",
+  "en": "Lab technician"
+ },
+ "Dispetcher": {
+  "ru": "Диспетчер",
+  "en": "Dispatcher"
+ },
+ "Sifat nazoratchisi (OTK)": {
+  "ru": "Контролёр качества (ОТК)",
+  "en": "Quality controller (QC)"
+ },
+ "Mehnat muhofazasi muhandisi": {
+  "ru": "Инженер по охране труда",
+  "en": "Occupational safety engineer"
+ },
+ "Tender mutaxassisi": {
+  "ru": "Тендерный специалист",
+  "en": "Tender specialist"
+ },
+ "Ekspert": {
+  "ru": "Эксперт",
+  "en": "Expert"
+ }
+}
