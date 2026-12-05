@@ -131,6 +131,7 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/ai-agentlar | ❌ | ❌ | — | — | ❌ → ❌ | Jarvis orqali |
 | /admin/korzinka | ❌ | ❌ | — | — | ❌ → ❌ | PR 6 |
 | /admin/kutilmoqda | ❌ | ❌ | — | — | ❌ → ❌ | «Sizdan kutilmoqda» inbox (S1, #872); Telegram kanal — keyingi bo'lak |
+| /admin/suhbatlar | ❌ | ❌ | — | — | ❌ → ❌ | ichki messenger (Suhbat M1); Telegram — faqat yig'ma push (PR5) |
 | /admin/ish-joylarim | ❌ | ❌ | — | — | ❌ → qisman | kompaniya tanlash (shu PR); yangi kompaniya/ro'yxatdan o'tish — PR 2 |
 | /admin/kurs | ❌ | ❌ | — | — | ❌ → ❌ | rolga mos kurs qadamlari (PR 6) |
 | /admin/topshiriqlar | ✅ | ✅ | — | ✅ | qisman → ✅ | menga/men bergan ro'yxat + holat o'zgartirish tasdiq bilan (PR 2) |
@@ -145,13 +146,13 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/tizim-xaritasi | ❌ | — | — | — | ❌ → ❌ | `/menyu` o'rnini bosadi |
 | /admin/fayl-boglash | ❌ | ❌ | — | — | ❌ → ❌ | texnik; botga kerak emas |
 
-## 4. Hisob (sahifa darajasida, 82 sahifa; +1: /admin/kutilmoqda S1 — barcha qatorlarda ❌ ga qo'shildi)
+## 4. Hisob (sahifa darajasida, 83 sahifa; +1: /admin/suhbatlar (Suhbat M1), +1: /admin/kutilmoqda (S1) — ikkalasi ham barcha qatorlarda ❌ ga qo'shildi)
 
 | | ✅ | qisman | ❌ |
 |---|---|---|---|
-| PR 1 gacha | 1 | 14 | 67 |
-| PR 1 dan keyin | 1 | 18 | 63 |
-| PR 2 dan keyin | 3 | 18 | 61 |
+| PR 1 gacha | 1 | 14 | 68 |
+| PR 1 dan keyin | 1 | 18 | 64 |
+| PR 2 dan keyin | 3 | 18 | 62 |
 
 PR 2: `/admin/fakt` va `/admin/topshiriqlar` qisman→✅; `/admin/murojaatlar` va `/admin/tokenlar` ❌→qisman (murojaat javobi/to'ldirish — Mini App havolasi).
 

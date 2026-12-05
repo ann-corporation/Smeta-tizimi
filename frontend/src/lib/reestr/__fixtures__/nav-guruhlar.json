@@ -1058,6 +1058,18 @@
         ]
       },
       {
+        "nom": "Suhbatlar",
+        "ikonka": "Users",
+        "sahifalar": [
+          {
+            "yol": "/admin/suhbatlar",
+            "ilova": "yadro",
+            "nom": "Suhbatlar",
+            "ruxsat": []
+          }
+        ]
+      },
+      {
         "nom": "Ish joylarim",
         "ikonka": "LayoutDashboard",
         "sahifalar": [

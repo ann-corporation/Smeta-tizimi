@@ -174,7 +174,7 @@ export async function bildirishnomaOqildi(env: BotEnv, uid: number, til: TgTil, 
 }
 
 /* ═════════ 4) TOKEN BALANSI VA OXIRGI SARFLAR ═════════ */
-type TokenHolat = { balans?: number; obuna?: { nom?: string; tugaydi?: string | null } | null; harakatlar?: { miqdor?: number; tur?: string; amal?: string | null; izoh?: string | null; yaratildi?: string }[] };
+type TokenHolat = { balans?: number; harakatlar?: { miqdor?: number; tur?: string; amal?: string | null; izoh?: string | null; yaratildi?: string }[] };
 export async function tokenBalansi(env: BotEnv, uid: number, til: TgTil, kid: number | null): Promise<BotJavob> {
   const ks = await kompaniyalar(env, uid);
   const orqa = orqaQatori(til, 'g:m');
@@ -189,7 +189,6 @@ export async function tokenBalansi(env: BotEnv, uid: number, til: TgTil, kid: nu
   const sarf = (h.harakatlar ?? []).filter((x) => x.tur === 'sarf').slice(0, 5);
   return {
     matn: [yol(til, tgT('Tokenlar', til), bosh(k.nom, 40)), `${tgT('Balans', til)}: ${typeof h.balans === 'number' ? sonMatni(h.balans) : '—'}`,
-      ...(h.obuna ? [`${tgT('Obuna', til)}: ${bosh(h.obuna.nom, 40)}${h.obuna.tugaydi ? ' · ' + bosh(h.obuna.tugaydi, 10) : ''}`] : []),
       ...(sarf.length ? [tgT('So‘nggi sarflar:', til), ...sarf.map((x) => `• ${bosh(x.yaratildi, 10)} — ${sonMatni(Math.abs(Number(x.miqdor)))} · ${bosh(x.amal ?? x.izoh, 40) || '—'}`)] : [tgT('Sarflar hali yo‘q.', til)])].join('\n'),
     markup: { inline_keyboard: [[miniAppYoliTugma(env, til, '/admin/tokenlar', 'Tokenlarni to‘ldirish')], ...(ks.length > 1 ? [[{ text: tgT('Ish joyini almashtirish', til), callback_data: 'g:tk' }]] : []), orqa] },
   };

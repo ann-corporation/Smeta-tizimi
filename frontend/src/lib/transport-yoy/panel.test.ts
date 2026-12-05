@@ -41,6 +41,7 @@ describe('transport belgisi', () => {
     expect(transportBelgisi(MAT(2, 'foiz'))).toBeNull();
     expect(transportBelgisi(MAT(3, 'tkm'))).toEqual({ usul: 'tkm', tkmQator: false });
     expect(transportBelgisi(MAT(4, 'narx_ichida'))).toEqual({ usul: 'narx_ichida', tkmQator: false });
+    expect(transportBelgisi(MAT(6, 'ish'))).toEqual({ usul: 'ish', tkmQator: false });
     expect(transportBelgisi(TKM(5, 3, 1))).toEqual({ usul: null, tkmQator: true });
     expect([...transportBelgiXaritasi([MAT(1), MAT(3, 'tkm'), TKM(5, 3, 1)]).keys()]).toEqual([3, 5]);
   });

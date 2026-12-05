@@ -69,8 +69,8 @@ export const F2_VOSITALAR: readonly Vosita[] = [
     tavsif: 'Hisob aktidan («Расчёт затрат транспорта» varag\'i) t·km transportini TAQSIMLASH QORALAMASI: har material tagiga bitta t·km qatori, materialga usul=tkm (podval transport-% bazasidan chiqadi — transport IKKI MARTA olinmaydi). Preview: guruhlar (topilgan qator, miqdor/t·km tizim vs hisob, so\'m farqi, holat). Bloklangan (farq/topilmadi/qisman) bo\'lsa `majburiy:true` faqat foydalanuvchi aniq qabul qilsa. Preview + token; yozmaydi.',
     kirish: { obyekt_id: 'majburiy', rz_id: 'bo\'lim/uchastka qator id (majburiy)', tkm_narx: '1 t·km narxi, so\'m QQS siz (majburiy)', qatorlar: '[{material, zichlik>0, km≥0, miqdor?, hisob_tkm?, kodlar?|nom_pattern?}] (1..40)', majburiy: 'true — bloklangan guruhlarni ham yozish (foydalanuvchi qabul qilgandan keyin)' } },
   { nom: 'transport_belgila', versiya: 1, yozadi: false, tasdiqKerak: true, ruxsat: ['smeta.write'],
-    tavsif: 'Material qatorlariga transport usulini belgilash QORALAMASI: foiz (podvaldagi transport %, sukut) | tkm (alohida t·km qatori) | narx_ichida (yetkazish narxda). Faqat faol material qatorlari; t·km qatori bor materialni foiz/narx_ichida ga o\'tkazib bo\'lmaydi. Preview + token; yozmaydi.',
-    kirish: { obyekt_id: 'majburiy', qator_idlar: '[material qator id] (1..200)', usul: 'foiz | tkm | narx_ichida' } },
+    tavsif: 'Material qatorlariga transport usulini belgilash QORALAMASI: foiz (podvaldagi transport %, sukut) | tkm (alohida t·km qatori) | narx_ichida (yetkazish narxda) | ish (perevozka/avtovozka ishi qoplagan; ish_qator_id kerak). Faqat faol material qatorlari; t·km qatori bor materialni foiz/narx_ichida ga o\'tkazib bo\'lmaydi. Preview + token; yozmaydi.',
+    kirish: { obyekt_id: 'majburiy', qator_idlar: '[material qator id] (1..200)', usul: 'foiz | tkm | narx_ichida | ish', ish_qator_id: 'faqat usul=ish: qoplovchi perevozka/avtovozka qatori id' } },
   { nom: 'f2_tasdiq', versiya: 1, yozadi: true, tasdiqKerak: true, ruxsat: [],
     tavsif: 'Preview tokenini tasdiqlab YOZADI (har yozuv token yechadi). Faqat foydalanuvchi «Tasdiqlash» bosgandan keyin (tasdiqlayman: true). Ma\'lumot preview dan keyin o\'zgargan bo\'lsa — rad.',
     kirish: { token: 'preview tokeni (majburiy)', tasdiqlayman: 'true (majburiy)' } },
@@ -271,7 +271,7 @@ export function vositaSorov(nom: unknown, args: unknown): VositaSorov {
     case 'transport_belgila': {
       const k = belgilaKirish(x, TRANSPORT_JARVIS_QATOR);
       if (kirishXatomi(k)) return xato(k.xato, k.tafsilot);
-      return ok('taklif', { obyekt_id: k.obyekt_id, qator_idlar: k.qator_idlar, usul: k.usul });
+      return ok('taklif', { obyekt_id: k.obyekt_id, qator_idlar: k.qator_idlar, usul: k.usul, ...(k.ish_qator_id ? { ish_qator_id: k.ish_qator_id } : {}) });
     }
     case 'f2_tasdiq':
       if (x.tasdiqlayman !== true) return xato('TASDIQ_KERAK');
