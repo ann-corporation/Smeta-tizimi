@@ -113,6 +113,7 @@ const AMALLAR = {
   bux_bank_qabul_v1: { rpc: 't2_bux_bank_qabul_v1' },
   bux_kassa_yoz_v1: { rpc: 't2_bux_kassa_yoz_v1' },
   bux_kassa_bekor_v1: { rpc: 't2_bux_kassa_bekor_v1' },
+  bux_qqs_esf_yoz_v1: { rpc: 't2_bux_qqs_esf_yoz_v1' },
   bux_taqsim_saqla_v1: { rpc: 't2_bux_taqsim_saqla_v1' },
   bux_bank_import_v1: { rpc: 't2_bux_bank_import_v1' },
   bux_tashqi_v1: { rpc: 't2_bux_tashqi_sync_v1' },
@@ -157,6 +158,12 @@ const AMALLAR = {
   token_sarfla_v1: { rpc: 't2_token_sarfla_v1' },
   token_qaytar_v1: { rpc: 't2_token_qaytar_v1' },
   token_yakunla_v1: { rpc: 't2_token_yakunla_v1' },
+  /* Egasi 04.12 (token qoidalari C): kvitansiyani QAYTARISH — faqat superadmin (RPC ichida), sabab + tizim xatosi dalili majburiy. */
+  token_kvitansiya_qaytar_v1: { rpc: 't2_token_kvitansiya_qaytar_v1' },
+  /* Egasi 04.12 (C9): foydalanuvchi->foydalanuvchi referal; bekor — faqat superadmin. */
+  token_referal_kod_ol_v1: { rpc: 't2_token_referal_kod_ol_v1' },
+  token_referal_bogla_v1: { rpc: 't2_token_referal_bogla_v1' },
+  token_referal_bekor_v1: { rpc: 't2_token_referal_bekor_v1' },
   /* Egasi 2026-10-02: token sotib olish so'rovi (o'tkazma; superadmin tasdiqlaydi — /api/boshqaruv). */
   tolov_sorov_yarat_v1: { rpc: 't2_tolov_sorov_yarat_v1' },
   token_toldir_v1: { rpc: 't2_token_toldir_v1' },
@@ -900,6 +907,23 @@ export const onRequestPost: PagesFunction<{
         return Response.json({ ok: false, error: 'Sarf va operatsiya talab qilinadi.' }, { status: 400 });
       }
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_sarf_operation_id: so.sarf_operation_id, p_operation_id: so.operation_id, p_sabab: so.sabab ? String(so.sabab).slice(0, 300) : null };
+    } else if (amal === 'token_kvitansiya_qaytar_v1') {
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !Number.isSafeInteger(Number(so.kvitansiya_id)) || Number(so.kvitansiya_id) <= 0
+          || typeof so.sabab !== 'string' || typeof so.dalil_id !== 'string') {
+        return Response.json({ ok: false, error: 'Kvitansiya, sabab, xato dalili va operatsiya talab qilinadi.' }, { status: 400 });
+      }
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kvitansiya_id: Number(so.kvitansiya_id), p_sabab: String(so.sabab).slice(0, 500), p_dalil_id: String(so.dalil_id).slice(0, 64), p_operation_id: so.operation_id };
+    } else if (amal === 'token_referal_kod_ol_v1') {
+      if (!sess.foydalanuvchi_id) return Response.json({ ok: false, error: 'Kirish talab qilinadi.' }, { status: 400 });
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_operation_id: uuidRe.test(String(so.operation_id || '')) ? so.operation_id : null };
+    } else if (amal === 'token_referal_bogla_v1') {
+      if (!sess.foydalanuvchi_id || typeof so.kod !== 'string' || !so.kod.trim()) return Response.json({ ok: false, error: 'Taklif kodi talab qilinadi.' }, { status: 400 });
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kod: String(so.kod).trim().slice(0, 32), p_tur: 'foydalanuvchi', p_operation_id: uuidRe.test(String(so.operation_id || '')) ? so.operation_id : null };
+    } else if (amal === 'token_referal_bekor_v1') {
+      if (!sess.foydalanuvchi_id || !Number.isSafeInteger(Number(so.referal_id)) || Number(so.referal_id) <= 0 || typeof so.sabab !== 'string') {
+        return Response.json({ ok: false, error: 'Referal va sabab talab qilinadi.' }, { status: 400 });
+      }
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_referal_id: Number(so.referal_id), p_sabab: String(so.sabab).slice(0, 500), p_operation_id: uuidRe.test(String(so.operation_id || '')) ? so.operation_id : null };
     } else if (amal === 'token_yakunla_v1') {
       // Billing saga: amal muvaffaqiyatli tugadi — sarf «yakunlandi» (operator navbatiga tushmaydi, qaytarilmaydi).
       if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.sarf_operation_id || ''))) {
@@ -1438,6 +1462,13 @@ export const onRequestPost: PagesFunction<{
       } else if (amal === 'bux_kassa_yoz_v1') {
         if (!['kirim', 'chiqim'].includes(String(so.tur)) || sanaXato(so.sana) || !so.sana || sonXato(so.summa) || so.summa == null || !/^\d{4}$/.test(String(so.qarshi || '')) || idXato(so.kontragent_id) || idXato(so.shartnoma_id) || idXato(so.obyekt_id)) return xato400('kassa order maydonlari noto‘g‘ri.');
         yuk = { ...asos, p_tur: String(so.tur), p_sana: String(so.sana), p_summa: Number(so.summa), p_qarshi: String(so.qarshi), p_kontragent_id: butun(so.kontragent_id), p_shartnoma_id: butun(so.shartnoma_id), p_obyekt_id: butun(so.obyekt_id), p_asos: matn(so.asos, 300) };
+      } else if (amal === 'bux_qqs_esf_yoz_v1') {
+        const xavf = so.esf_xavf == null || so.esf_xavf === '' ? null : String(so.esf_xavf);
+        const holat = so.esf_holat == null || so.esf_holat === '' ? null : String(so.esf_holat);
+        if (idXato(so.qarz_asos_id) || so.qarz_asos_id == null || sanaXato(so.esf_sana) || sanaXato(so.tolangan_sana)
+          || (xavf != null && !['past', 'orta', 'yuqori'].includes(xavf)) || (holat != null && !['kutilmoqda', 'qabul', 'rad'].includes(holat))) return xato400('hujjat, ESF holati, xavf va sana noto‘g‘ri.');
+        yuk = { ...asos, p_qarz_asos_id: Number(so.qarz_asos_id), p_esf_raqam: matn(so.esf_raqam, 64), p_esf_sana: so.esf_sana ? String(so.esf_sana) : null,
+          p_esf_xavf: xavf, p_esf_holat: holat, p_tolangan_sana: so.tolangan_sana ? String(so.tolangan_sana) : null };
       } else if (amal === 'bux_kassa_bekor_v1') {
         if (idXato(so.order_id) || so.order_id == null) return xato400('order talab qilinadi.');
         yuk = { ...asos, p_order_id: Number(so.order_id) };

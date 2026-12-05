@@ -31,7 +31,6 @@ const YOZISH: Record<string, string> = {
   narx: 't2_boshqaruv_narx_v2_saqla',
   sozlama: 't2_boshqaruv_sozlama_saqla_v1',
   tolov_hal: 't2_tolov_hal_qil_v1',
-  tarif: 't2_boshqaruv_tarif_saqla_v1',
   token_saga_hal: 't2_boshqaruv_token_saga_hal_v1',
   tizim_ruxsat_ber: 't2_tizim_xaritasi_ruxsat_ber_v1',
   tizim_ruxsat_ol: 't2_tizim_xaritasi_ruxsat_ol_v1',
@@ -72,11 +71,6 @@ export function yozishYuki(amal: string, so: Record<string, unknown>): Record<st
     case 'tolov_hal':
       if (!sonmi(so.sorov_id) || !['tasdiqlandi', 'rad'].includes(String(so.qaror))) return 'sorov_id va qaror (tasdiqlandi/rad) kerak';
       return { p_sorov_id: Number(so.sorov_id), p_qaror: String(so.qaror), p_sabab: matn(so.sabab, 300) };
-    case 'tarif': {
-      const [t, s] = [Number(so.oylik_token), Number(so.narx_som)];
-      if (!/^[a-z_]{2,30}$/.test(String(so.kod || '')) || !String(so.nom || '').trim() || ![t, s].every(Number.isFinite)) return 'kod, nom, oylik_token, narx_som kerak';
-      return { p_kod: String(so.kod), p_nom: String(so.nom).slice(0, 100), p_oylik_token: t, p_narx_som: s, p_faol: so.faol !== false };
-    }
     case 'token_saga_hal': {
       const sabab = String(so.sabab ?? '').trim();
       if (!UUID.test(String(so.sarf_operation_id ?? '')) || !['qaytar', 'yakunlandi'].includes(String(so.qaror)) || sabab.length < 3) {

@@ -78,6 +78,7 @@ export const GENERATED_SITE_MAP = {
     "/admin/akkaunt",
     "/admin/imzo",
     "/admin/sozlamalar",
+    "/admin/suhbatlar",
     "/admin/bugun",
     "/admin/ruxsatlar-jadvali",
     "/admin/boshqaruv",
@@ -96,6 +97,8 @@ export const GENERATED_SITE_MAP = {
     "/tender",
     "/tender/:lotId",
     "/t/:token",
+    "/tekshir",
+    "/tekshir/:kod",
     "/tekshiruv/:token",
     "/bozor",
     "/bozor/e/:elonId",
@@ -141,6 +144,7 @@ export const GENERATED_SITE_MAP = {
     "narxlar",
     "mindmap",
     "documents",
+    "suhbatlar",
     "hujjat-maydoni",
     "hujjat-nazorat",
     "participants",
@@ -152,6 +156,7 @@ export const GENERATED_SITE_MAP = {
     "subpudrat",
     "murojaatlar",
     "nazorat",
+    "nazorat/aosr",
     "nazorat/tekshiruv",
     "nazorat/jurnal",
     "laboratoriya",
@@ -509,6 +514,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_bux_kassa_bekor_v1"
     },
     {
+      "amal": "bux_qqs_esf_yoz_v1",
+      "rpc": "t2_bux_qqs_esf_yoz_v1"
+    },
+    {
       "amal": "bux_taqsim_saqla_v1",
       "rpc": "t2_bux_taqsim_saqla_v1"
     },
@@ -627,6 +636,22 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "token_yakunla_v1",
       "rpc": "t2_token_yakunla_v1"
+    },
+    {
+      "amal": "token_kvitansiya_qaytar_v1",
+      "rpc": "t2_token_kvitansiya_qaytar_v1"
+    },
+    {
+      "amal": "token_referal_kod_ol_v1",
+      "rpc": "t2_token_referal_kod_ol_v1"
+    },
+    {
+      "amal": "token_referal_bogla_v1",
+      "rpc": "t2_token_referal_bogla_v1"
+    },
+    {
+      "amal": "token_referal_bekor_v1",
+      "rpc": "t2_token_referal_bekor_v1"
     },
     {
       "amal": "tolov_sorov_yarat_v1",
