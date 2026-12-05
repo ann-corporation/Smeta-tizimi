@@ -1,0 +1,21 @@
+{
+  "AI izohi": { "ru": "Пояснение ИИ", "en": "AI explanation" },
+  "token": { "ru": "токенов", "en": "tokens" },
+  "F-2 bayroqlari: AI izohi": { "ru": "Флаги Ф-2: пояснение ИИ", "en": "F-2 flags: AI explanation" },
+  "AI server tekshiruvini o‘qib, bayroqlarni izohlaydi va pudratchidan nima so‘rashni aytadi. Yozuv qilmaydi.": {
+    "ru": "ИИ читает серверную проверку, поясняет флаги и подсказывает, что запросить у подрядчика. Ничего не записывает.",
+    "en": "AI reads the server check, explains the flags and tells you what to ask the contractor. It writes nothing."
+  },
+  "Bayroqlarni izohla: nima sabab va pudratchidan nima so‘rash kerak?": {
+    "ru": "Поясни флаги: в чём причина и что запросить у подрядчика?",
+    "en": "Explain the flags: what is the cause and what should I ask the contractor?"
+  },
+  "Qaysi aktni birinchi ko‘rib chiqish kerak va nega?": {
+    "ru": "Какой акт рассмотреть первым и почему?",
+    "en": "Which act should be reviewed first and why?"
+  },
+  "АОСР yo‘q yashirin ishlar ro‘yxatini ber": {
+    "ru": "Дай список скрытых работ без АОСР",
+    "en": "List the hidden works without an AOSR"
+  }
+}
