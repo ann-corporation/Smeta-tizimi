@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/transport-qoldiq",
   "base_sha": "9c456704b",
-  "status": "ready_for_review",
+  "status": "completed",
   "owns": [
     "supabase/migrations/20270203000600_t2_transport_tasdiq_asos_v1.sql",
     "supabase/migrations/20270203000600_t2_transport_tasdiq_asos_v1.rollback.sql",
@@ -25,5 +25,5 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Migratsiya hech qachon qo'llanmagan (slot 20270203000600). Pul hisobiga ta'sir yo'q: faqat audit yozuvi va UI taklifi."
+  "note": "Migratsiya hech qachon qo'llanmagan (slot 20270203000600). Pul hisobiga ta'sir yo'q: faqat audit yozuvi va UI taklifi. | PR #830 (stack base of #850) merges first; lock released so #850 (TRANSPORT-TOLIQ) can own the same paths."
 }
