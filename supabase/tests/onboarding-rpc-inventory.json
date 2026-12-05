@@ -1,0 +1,2886 @@
+[
+ {
+  "rpc": "t2_kompaniya_yarat_v1",
+  "imzo": "t2_kompaniya_yarat_v1(bigint,text,text,text,uuid)",
+  "command": "kompaniya_yarat",
+  "natija_kalitlari": [
+   "code",
+   "kod",
+   "kompaniya_yarat",
+   "ok",
+   "onboarding",
+   "xato"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/company.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_parol_belgila_v1",
+  "imzo": "t2_parol_belgila_v1(bigint,bigint,bigint,text,uuid)",
+  "command": "parol_belgila",
+  "natija_kalitlari": [
+   "code",
+   "company",
+   "foydalanuvchi_id",
+   "ok",
+   "onboarding",
+   "parol_belgila",
+   "request",
+   "user"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/company.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "column \"foydalanuvchi_id\" does not exist"
+ },
+ {
+  "rpc": "t2_obyekt_yarat_v1",
+  "imzo": "t2_obyekt_yarat_v1(bigint,bigint,bigint,text,uuid)",
+  "command": "obyekt_yarat",
+  "natija_kalitlari": [
+   "admin",
+   "boss",
+   "code",
+   "director",
+   "loyiha_id",
+   "nom",
+   "obyekt",
+   "obyekt_id",
+   "obyekt_yarat",
+   "ok",
+   "ready",
+   "superadmin",
+   "versiya",
+   "xato"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "mcp/smeta-mcp/src/tools/kompaniya-admin.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_smeta_narxla_res_v1",
+  "imzo": "t2_smeta_narxla_res_v1(bigint,bigint,bigint,uuid,jsonb)",
+  "command": "t2_smeta_narxla_res_v1",
+  "natija_kalitlari": [
+   "admin",
+   "boss",
+   "director",
+   "kiritilgan",
+   "mat",
+   "mos",
+   "narxlash",
+   "narxsiz",
+   "narxsiz_qoldi",
+   "obyekt_id",
+   "ok",
+   "public",
+   "rs",
+   "smeta",
+   "smeta_narxla_res",
+   "superadmin",
+   "t2_smeta_narxla_res_v1",
+   "takror",
+   "yaroqli_manba",
+   "yozildi",
+   "ziddiyatli_manba"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz chaqiruvi topilmadi (evristika qoldirgan bolishi mumkin), isbotlanmagan",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "p_narxlar JSON array bo'lishi shart"
+ },
+ {
+  "rpc": "t2_resurs_kategoriya_belgila_v1",
+  "imzo": "t2_resurs_kategoriya_belgila_v1(bigint,bigint,text,text,text,uuid)",
+  "command": "resurs_kategoriya_belgila",
+  "natija_kalitlari": [
+   "admin",
+   "boss",
+   "code",
+   "director",
+   "id",
+   "kategoriya",
+   "ok",
+   "resurs_kategoriya_belgila",
+   "superadmin",
+   "versiya"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz chaqiruvi topilmadi (evristika qoldirgan bolishi mumkin), isbotlanmagan",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_nakrutka_koef_saqla_v1",
+  "imzo": "t2_nakrutka_koef_saqla_v1(bigint,bigint,bigint,text,numeric,uuid)",
+  "command": "nakrutka_koef_saqla",
+  "natija_kalitlari": [
+   "admin",
+   "boss",
+   "code",
+   "director",
+   "id",
+   "koef_kod",
+   "nakrutka_koef_saqla",
+   "ok",
+   "public",
+   "qiymat",
+   "superadmin",
+   "versiya"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz chaqiruvi topilmadi (evristika qoldirgan bolishi mumkin), isbotlanmagan",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_azolik_ruxsat_set_v2",
+  "imzo": "t2_azolik_ruxsat_set_v2(bigint,bigint,bigint,jsonb,bigint,uuid)",
+  "command": "azolik_ruxsat_set_v2",
+  "natija_kalitlari": [
+   "actor",
+   "admin",
+   "after",
+   "azolik",
+   "azolik_id",
+   "azolik_ruxsat_set_v2",
+   "before",
+   "boss",
+   "code",
+   "company",
+   "member",
+   "ok",
+   "operation",
+   "permissions",
+   "request",
+   "version",
+   "versiya"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/company.ts",
+   "mcp/smeta-mcp/src/tools/kompaniya-admin.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "replay natijasi kutilgandek emas: {\"ok\":false,\"code\":\"OPERATION_CONFLICT\"}"
+ },
+ {
+  "rpc": "t2_azolik_ruxsat_qoshimcha_ber_v1",
+  "imzo": "t2_azolik_ruxsat_qoshimcha_ber_v1(bigint,bigint,bigint,text,uuid)",
+  "command": "azolik_ruxsat_ber",
+  "natija_kalitlari": [
+   "admin",
+   "azolik",
+   "azolik_id",
+   "azolik_ruxsat_ber",
+   "code",
+   "ok",
+   "ruxsat",
+   "superadmin"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/company.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_azolik_ruxsat_qoshimcha_olib_tashla_v1",
+  "imzo": "t2_azolik_ruxsat_qoshimcha_olib_tashla_v1(bigint,bigint,bigint,text,uuid)",
+  "command": "azolik_ruxsat_olib_tashla",
+  "natija_kalitlari": [
+   "admin",
+   "azolik",
+   "azolik_id",
+   "azolik_ruxsat_olib_tashla",
+   "code",
+   "ok",
+   "ruxsat",
+   "superadmin"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/company.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_ish_abc_ochir_v1",
+  "imzo": "t2_ish_abc_ochir_v1(bigint,bigint,bigint,bigint,text,uuid)",
+  "command": "ish_abc_ochir",
+  "natija_kalitlari": [
+   "_request",
+   "admin",
+   "boss",
+   "code",
+   "director",
+   "ish_abc_ochir",
+   "ok",
+   "public",
+   "superadmin",
+   "takror"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/src/lib/f2-moslash-v3/qoshilgan.ts",
+   "mcp/smeta-mcp/src/tools/ish-atomar.ts",
+   "mcp/smeta-mcp/src/tools/pto.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "argument of NOT must be type boolean, not type jsonb"
+ },
+ {
+  "rpc": "t2_ish_abc_tahrir_v1",
+  "imzo": "t2_ish_abc_tahrir_v1(bigint,bigint,bigint,bigint,jsonb,jsonb,numeric,date,text,uuid)",
+  "command": "ish_abc_tahrir",
+  "natija_kalitlari": [
+   "_request",
+   "admin",
+   "boss",
+   "code",
+   "director",
+   "eski_ochirildi",
+   "ish_abc_tahrir",
+   "mat",
+   "ok",
+   "public",
+   "replaces_line_id",
+   "rs",
+   "superadmin",
+   "takror"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/src/lib/f2-moslash-v3/qoshilgan.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "argument of NOT must be type boolean, not type jsonb"
+ },
+ {
+  "rpc": "t2_smeta_import_bulk_unlocked_v1",
+  "imzo": "t2_smeta_import_bulk_unlocked_v1(bigint,bigint,bigint,uuid,bigint,jsonb)",
+  "command": "smeta_import_bulk",
+  "natija_kalitlari": [
+   "admin",
+   "birlik",
+   "boss",
+   "code",
+   "director",
+   "import",
+   "kod",
+   "local_id",
+   "mat",
+   "nom",
+   "obyekt_id",
+   "ok",
+   "parent_local_id",
+   "public",
+   "qator_soni",
+   "rs",
+   "smeta",
+   "smeta_import_bulk",
+   "superadmin",
+   "tur"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz chaqiruvi topilmadi (evristika qoldirgan bolishi mumkin), isbotlanmagan",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_smeta_narxla_res_v2",
+  "imzo": "t2_smeta_narxla_res_v2(bigint,bigint,bigint,uuid,jsonb)",
+  "command": "t2_smeta_narxla_res_v2",
+  "natija_kalitlari": [
+   "admin",
+   "boss",
+   "director",
+   "kiritilgan",
+   "mat",
+   "mos",
+   "narxlash",
+   "narxsiz",
+   "narxsiz_qoldi",
+   "obyekt_id",
+   "ok",
+   "public",
+   "rs",
+   "smeta",
+   "smeta_narxla_res",
+   "superadmin",
+   "t2_smeta_narxla_res_v2",
+   "takror",
+   "yaroqli_manba",
+   "yozildi",
+   "ziddiyatli_manba"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz chaqiruvi topilmadi (evristika qoldirgan bolishi mumkin), isbotlanmagan",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "p_narxlar JSON array bo'lishi shart"
+ },
+ {
+  "rpc": "t2_membership_command_v3",
+  "imzo": "t2_membership_command_v3(bigint,bigint,bigint,text,jsonb,uuid)",
+  "command": null,
+  "natija_kalitlari": [
+   "actor",
+   "admin",
+   "after_role",
+   "azolik",
+   "azolik_id",
+   "azolik_qosh",
+   "azolik_rol_ozgartir",
+   "before_role",
+   "boss",
+   "bugalter",
+   "buyurtmachi",
+   "code",
+   "company",
+   "email",
+   "foydalanuvchi_id",
+   "holat",
+   "ism",
+   "member",
+   "ok",
+   "onboarding",
+   "operation",
+   "payload",
+   "prorab",
+   "pto",
+   "pudratchi",
+   "rahbar",
+   "request",
+   "rol",
+   "t2_platform_roles"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "command aniqlanmadi (literal emas)",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "replay natijasi kutilgandek emas: {\"ok\":false,\"code\":\"COMMAND_INVALID\"}"
+ },
+ {
+  "rpc": "t2_kompaniya_royxat_soraw_v1",
+  "imzo": "t2_kompaniya_royxat_soraw_v1(bigint,text,text,text,uuid)",
+  "command": "kompaniya_royxat_soraw",
+  "natija_kalitlari": [
+   "code",
+   "holat",
+   "kompaniya_royxat_soraw",
+   "ok",
+   "royxat_id",
+   "xato"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/company.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_kompaniya_royxat_tasdiqla_v1",
+  "imzo": "t2_kompaniya_royxat_tasdiqla_v1(bigint,bigint,uuid)",
+  "command": "kompaniya_royxat_tasdiqla",
+  "natija_kalitlari": [
+   "code",
+   "holat",
+   "kompaniya_royxat_tasdiqla",
+   "ok",
+   "onboarding",
+   "royxat_id",
+   "tasdiqlandi"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/company.ts",
+   "mcp/smeta-mcp/src/tools/platforma-superadmin.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_kompaniya_royxat_rad_et_v1",
+  "imzo": "t2_kompaniya_royxat_rad_et_v1(bigint,bigint,text,uuid)",
+  "command": "kompaniya_royxat_rad_et",
+  "natija_kalitlari": [
+   "code",
+   "holat",
+   "kompaniya_royxat_rad_et",
+   "ok",
+   "rad_etildi",
+   "royxat_id"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/company.ts",
+   "mcp/smeta-mcp/src/tools/platforma-superadmin.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_smeta_tozalash_v1",
+  "imzo": "t2_smeta_tozalash_v1(bigint,bigint,bigint,uuid)",
+  "command": "smeta_tozalash",
+  "natija_kalitlari": [
+   "bogliq",
+   "code",
+   "import",
+   "obyekt_id",
+   "ochirilgan_qator_soni",
+   "ok",
+   "smeta",
+   "smeta_tozalash",
+   "xato"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/smeta-yukla.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_shartnoma_qamrov_saqla_v1",
+  "imzo": "t2_shartnoma_qamrov_saqla_v1(bigint,bigint,bigint,bigint,bigint,text,numeric,text,bigint,uuid,integer)",
+  "command": "shartnoma_qamrov_saqla",
+  "natija_kalitlari": [
+   "admin",
+   "bordagi_versiya",
+   "boss",
+   "code",
+   "director",
+   "hajm_override",
+   "holat",
+   "id",
+   "kiritilgan",
+   "obyekt_id",
+   "ok",
+   "qator_id",
+   "shartnoma",
+   "shartnoma_id",
+   "shartnoma_qamrov_saqla",
+   "shartnoma_qamrov_saqlandi",
+   "superadmin",
+   "versiya"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "mcp/smeta-mcp/src/tools/shartnoma-moliya.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_shartnoma_saqla_v2",
+  "imzo": "t2_shartnoma_saqla_v2(bigint,bigint,bigint,integer,jsonb,jsonb,jsonb,uuid)",
+  "command": "shartnoma_saqla_v2",
+  "natija_kalitlari": [
+   "admin",
+   "boss",
+   "code",
+   "director",
+   "holat",
+   "id",
+   "inn",
+   "izoh",
+   "jami_nds_bilan",
+   "kontragent_id",
+   "loyiha_id",
+   "nds",
+   "nom",
+   "ok",
+   "pto",
+   "raqam",
+   "rekvizit",
+   "rol",
+   "shartnoma",
+   "shartnoma_saqla_v2",
+   "summa_bez_nds",
+   "superadmin",
+   "taraf",
+   "tomon_kompaniya_id",
+   "turi",
+   "versiya",
+   "xabar"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "id",
+   "ok",
+   "xabar"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/ShartnomaLiniya.tsx",
+   "frontend/src/api/t2-shartnoma-liniya.ts",
+   "frontend/src/lib/reestr/amal.ts",
+   "mcp/smeta-mcp/src/tools/shartnoma-moliya.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: xabar",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_resurs_ish_zamena_v1",
+  "imzo": "t2_resurs_ish_zamena_v1(bigint,bigint,bigint,bigint,jsonb,text,uuid,bigint,integer)",
+  "command": "resurs_ish_zamena",
+  "natija_kalitlari": [
+   "_request",
+   "additional",
+   "bolim_id",
+   "code",
+   "eski_ochirildi",
+   "ish",
+   "mat",
+   "ok",
+   "public",
+   "qator_id",
+   "qator_idlar",
+   "resurs_almashtirish",
+   "resurs_id",
+   "resurs_idlar",
+   "resurs_ids",
+   "resurs_ish_zamena",
+   "resurslar",
+   "rs",
+   "smeta",
+   "takror",
+   "xabar"
+  ],
+  "mijoz_maydonlari": [
+   "ish",
+   "ok",
+   "qator_id",
+   "resurs_idlar",
+   "resurs_ids",
+   "resurslar"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/F2ImportV3.tsx",
+   "frontend/src/admin/sahifalar/F2V3Workbench.tsx",
+   "mcp/smeta-mcp/src/tools/ish-kengaytma.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: ish,resurs_idlar,resurs_ids,resurslar",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "replay natijasi kutilgandek emas: {\"ok\":false,\"code\":\"ISHLAR_1_10\",\"xabar\":\"Kamida bitta, ko'pi bilan 10 ta ish ki"
+ },
+ {
+  "rpc": "t2_f2_qoralama_yangila_v1",
+  "imzo": "t2_f2_qoralama_yangila_v1(bigint,bigint,bigint,integer,jsonb,uuid,text)",
+  "command": "f2_qoralama_yangila",
+  "natija_kalitlari": [
+   "_request",
+   "akt_id",
+   "certified_amount",
+   "certified_quantity",
+   "certified_source_hash",
+   "certified_unit_price",
+   "code",
+   "contract",
+   "draft",
+   "eski_qator_soni",
+   "eski_qatorlar",
+   "f2",
+   "f2_qoralama_yangila",
+   "fakt",
+   "holat",
+   "izoh",
+   "narxsiz",
+   "narxsiz_avto",
+   "nom",
+   "ogohlantirish",
+   "ogohlantirish_soni",
+   "ok",
+   "public",
+   "qator_id",
+   "qator_soni",
+   "qatorlar",
+   "qoralama",
+   "rad_etilgandan_qaytdi",
+   "raw_snapshot",
+   "resurs_tushgan",
+   "resurs_tushgan_soni",
+   "takror",
+   "version",
+   "versiya",
+   "xabar"
+  ],
+  "mijoz_maydonlari": [
+   "akt_id",
+   "code",
+   "f2",
+   "narxsiz",
+   "nom",
+   "ogohlantirish_soni",
+   "ok",
+   "qator_id",
+   "qatorlar",
+   "resurs_tushgan_soni",
+   "takror",
+   "versiya",
+   "xabar"
+  ],
+  "mijozlar": [
+   "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/DemoApi.kt",
+   "android-native/shared/src/test/kotlin/uz/anncorp/smeta/feature/f2draft/F2DraftTest.kt",
+   "frontend/functions/_shared/f2-buyruq-yadro.ts",
+   "frontend/functions/api/f2-buyruq.ts",
+   "frontend/src/admin/sahifalar/F2ImportV3.tsx",
+   "frontend/src/admin/sahifalar/F2StornoBlokTahrir.tsx",
+   "frontend/src/admin/sahifalar/F2TayyorlashNative.tsx",
+   "frontend/src/api/supabase.ts",
+   "frontend/src/lib/f2-storno-daraxt.ts",
+   "frontend/src/lib/reestr/amal.ts",
+   "mcp/smeta-mcp/src/tools/ish-atomar.ts",
+   "mcp/smeta-mcp/src/tools/ish-oqimi.ts",
+   "mcp/smeta-mcp/src/tools/pto.ts",
+   "mcp/smeta-mcp/src/tools/zamena.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: f2,narxsiz,nom,ogohlantirish_soni,qatorlar,resurs_tushgan_soni,takror,versiya,xabar",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "replay natijasi kutilgandek emas: {\"ok\":false,\"code\":\"OPERATION_SCOPE_MISMATCH\"}"
+ },
+ {
+  "rpc": "t2_ish_joyi_taklif_yarat_v1",
+  "imzo": "t2_ish_joyi_taklif_yarat_v1(bigint,bigint,text,text,integer,integer,text,uuid)",
+  "command": "ish_joyi_taklif_yarat",
+  "natija_kalitlari": [
+   "brigadir",
+   "bugalter",
+   "buyurtmachi",
+   "code",
+   "haydovchi",
+   "inspektor",
+   "ish_joyi_taklif_yarat",
+   "kadr",
+   "kompaniya",
+   "kuzatuvchi",
+   "mexanik",
+   "ok",
+   "omborchi",
+   "prorab",
+   "pto",
+   "public",
+   "pudratchi",
+   "rahbar",
+   "taklif_id",
+   "taminotchi",
+   "usta",
+   "xabar"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/ish-joyi-yuk.ts",
+   "frontend/functions/api/boshqaruv.ts",
+   "frontend/functions/api/foto-dalil.ts",
+   "frontend/functions/api/grafik.ts",
+   "frontend/functions/api/hujjat-aylanish.ts",
+   "frontend/functions/api/ish-joyi.ts",
+   "frontend/functions/api/laboratoriya.ts",
+   "frontend/functions/api/loyiha-smeta.ts",
+   "frontend/functions/api/loyihachi.ts",
+   "frontend/functions/api/mutaxassis.ts",
+   "frontend/functions/api/tomon.ts",
+   "frontend/functions/api/topshiriq.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "o'qiladigan maydonlarning hammasi xulosada",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_ish_joyi_qoshil_v1",
+  "imzo": "t2_ish_joyi_qoshil_v1(bigint,text,uuid)",
+  "command": "ish_joyi_qoshil",
+  "natija_kalitlari": [
+   "code",
+   "ish_joyi_qoshil",
+   "ish_joyi_qoshildi",
+   "kompaniya",
+   "kompaniya_id",
+   "mavjud",
+   "nom",
+   "ok",
+   "public",
+   "rol",
+   "xabar"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/ish-joyi-yuk.ts",
+   "frontend/functions/api/boshqaruv.ts",
+   "frontend/functions/api/foto-dalil.ts",
+   "frontend/functions/api/grafik.ts",
+   "frontend/functions/api/hujjat-aylanish.ts",
+   "frontend/functions/api/ish-joyi.ts",
+   "frontend/functions/api/laboratoriya.ts",
+   "frontend/functions/api/loyiha-smeta.ts",
+   "frontend/functions/api/loyihachi.ts",
+   "frontend/functions/api/mutaxassis.ts",
+   "frontend/functions/api/tomon.ts",
+   "frontend/functions/api/topshiriq.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "o'qiladigan maydonlarning hammasi xulosada",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_sverka_yozuv_v1",
+  "imzo": "t2_sverka_yozuv_v1(bigint,bigint,bigint,text,bigint,integer,jsonb,uuid)",
+  "command": "sverka_yozuv_v1",
+  "natija_kalitlari": [
+   "code",
+   "davr_boshi",
+   "davr_oxiri",
+   "ds",
+   "faol",
+   "holat",
+   "id",
+   "imzolangan",
+   "izoh",
+   "jami_nds_bilan",
+   "nakopitelniy_svod",
+   "nds_foiz",
+   "ok",
+   "qoralama",
+   "raqam",
+   "sana",
+   "sotuv",
+   "sotuv_sana",
+   "sotuv_summa",
+   "sverka_yozuv_v1",
+   "tayyor",
+   "tur",
+   "versiya",
+   "xabar"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok",
+   "xabar"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/F2ImportV3.tsx",
+   "frontend/src/admin/sahifalar/NakopitelniyVedomost.tsx",
+   "frontend/src/api/t2-nakopitelniy.ts",
+   "frontend/src/api/t2-shartnoma-hujjat.ts",
+   "frontend/src/components/sverka-import/SverkaImportPanel.tsx",
+   "frontend/src/lib/oylik-hujjat/nakopitelniy.ts",
+   "frontend/src/lib/reestr/amal.ts",
+   "mcp/smeta-mcp/src/tools/shartnoma-moliya.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: xabar",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_smeta_narxla_res_v3",
+  "imzo": "t2_smeta_narxla_res_v3(bigint,bigint,bigint,uuid,jsonb,boolean)",
+  "command": "t2_smeta_narxla_res_v3",
+  "natija_kalitlari": [
+   "admin",
+   "boss",
+   "director",
+   "kiritilgan",
+   "mat",
+   "mos",
+   "narxlash",
+   "narxsiz",
+   "narxsiz_qoldi",
+   "nol_ham",
+   "obyekt_id",
+   "ok",
+   "public",
+   "rs",
+   "smeta",
+   "smeta_narxla_res",
+   "superadmin",
+   "t2_smeta_narxla_res_v3",
+   "takror",
+   "yaroqli_manba",
+   "yozildi",
+   "ziddiyatli_manba"
+  ],
+  "mijoz_maydonlari": [
+   "narxsiz_qoldi",
+   "ok",
+   "yozildi"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/FaktNarxlash.tsx",
+   "frontend/src/admin/sahifalar/SmetaNarxlashResNative.tsx",
+   "frontend/src/api/t2-smeta-narxlash.ts",
+   "frontend/src/components/narx/OmmaviyNarxlash.tsx",
+   "frontend/src/lib/reestr/amal.ts",
+   "frontend/src/lib/smeta-ai/ommaviy-narx.ts",
+   "mcp/smeta-mcp/src/tools/taminot-smeta.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: narxsiz_qoldi,yozildi",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "p_narxlar JSON array bo'lishi shart"
+ },
+ {
+  "rpc": "t2_bajarilmadi_belgila_v1",
+  "imzo": "t2_bajarilmadi_belgila_v1(bigint,bigint,bigint,jsonb,text,text,bigint,date,bigint,uuid)",
+  "command": "bajarilmadi_belgila",
+  "natija_kalitlari": [
+   "bajarilmadi_belgila",
+   "bl",
+   "boshqa_pudratchi",
+   "buyurtmachi_chiqardi",
+   "code",
+   "hajm",
+   "loyiha_ozgardi",
+   "mat",
+   "material_yoq",
+   "ok",
+   "otkazildi",
+   "public",
+   "rs",
+   "texnik_sabab",
+   "yaratildi",
+   "zamena"
+  ],
+  "mijoz_maydonlari": [
+   "hajm",
+   "otkazildi",
+   "yaratildi",
+   "zamena"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/f2-buyruq-yadro.ts",
+   "frontend/functions/api/f2-buyruq.ts",
+   "frontend/src/lib/yordamchi/hujjat-oqim.ts",
+   "mcp/smeta-mcp/src/tools/ish-oqimi.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: hajm,otkazildi,yaratildi,zamena",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bajarilmadi_bekor_v1",
+  "imzo": "t2_bajarilmadi_bekor_v1(bigint,bigint,bigint,text,uuid)",
+  "command": "bajarilmadi_bekor",
+  "natija_kalitlari": [
+   "bajarilmadi_bekor",
+   "bekor",
+   "code",
+   "id",
+   "ok",
+   "public"
+  ],
+  "mijoz_maydonlari": [
+   "id"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/f2-buyruq-yadro.ts",
+   "frontend/functions/api/f2-buyruq.ts",
+   "frontend/src/lib/yordamchi/hujjat-oqim.ts",
+   "mcp/smeta-mcp/src/tools/ish-oqimi.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"id\":5,\"ok\":true,\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_smeta_versiya_yarat_v1",
+  "imzo": "t2_smeta_versiya_yarat_v1(bigint,bigint,bigint,text,text,date,jsonb,text,uuid)",
+  "command": "smeta_versiya_yarat",
+  "natija_kalitlari": [
+   "bazaviy_revision_id",
+   "code",
+   "dastlabki",
+   "ekspertiza",
+   "ekspertizaga_topshirilgan",
+   "korrektirovka",
+   "ok",
+   "public",
+   "smeta_versiya_yarat",
+   "versiya_id"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/SmetaVersiyaFarq.tsx",
+   "frontend/src/api/t2-smeta-versiya.ts",
+   "mcp/smeta-mcp/src/tools/taminot-smeta.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_smeta_versiya_pozitsiya_yoz_v1",
+  "imzo": "t2_smeta_versiya_pozitsiya_yoz_v1(bigint,bigint,bigint,jsonb,uuid)",
+  "command": "smeta_versiya_pozitsiya_yoz",
+  "natija_kalitlari": [
+   "birlik",
+   "blok",
+   "code",
+   "kod",
+   "ls_kod",
+   "ls_nom",
+   "ok",
+   "otkazildi",
+   "public",
+   "raqam",
+   "razdel",
+   "resurslar",
+   "smeta_versiya_pozitsiya_yoz",
+   "tartib",
+   "yozildi"
+  ],
+  "mijoz_maydonlari": [
+   "birlik",
+   "blok",
+   "kod",
+   "raqam",
+   "razdel",
+   "resurslar",
+   "tartib"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/SmetaVersiyaFarq.tsx",
+   "frontend/src/api/t2-smeta-versiya.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: birlik,blok,raqam,razdel,resurslar,tartib",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_smeta_versiya_moslik_yoz_v1",
+  "imzo": "t2_smeta_versiya_moslik_yoz_v1(bigint,bigint,bigint,jsonb,boolean,uuid)",
+  "command": "smeta_versiya_moslik_yoz",
+  "natija_kalitlari": [
+   "almashtirilgan",
+   "code",
+   "joriy_birlik",
+   "joriy_kod",
+   "joriy_nom",
+   "kamaygan",
+   "ochirilgan",
+   "ok",
+   "oshgan",
+   "otkazildi",
+   "ozgarmagan",
+   "public",
+   "qator_id",
+   "qolgan",
+   "smeta_versiya_moslik_yoz",
+   "tartib",
+   "tayyor",
+   "usul",
+   "yangi",
+   "yozildi"
+  ],
+  "mijoz_maydonlari": [
+   "code"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/SmetaVersiyaFarq.tsx",
+   "frontend/src/api/t2-smeta-versiya.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"code\":\"KOD\",\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_smeta_versiya_qaror_v1",
+  "imzo": "t2_smeta_versiya_qaror_v1(bigint,bigint,bigint,jsonb,uuid)",
+  "command": "smeta_versiya_qaror",
+  "natija_kalitlari": [
+   "code",
+   "izoh",
+   "kutilgan_versiya",
+   "kutilmoqda",
+   "moslik_id",
+   "ok",
+   "public",
+   "qaror",
+   "qurilgan",
+   "qurilmagan",
+   "smeta_versiya_qaror",
+   "tasdiq",
+   "tasdiqlandi",
+   "versiya",
+   "yangi",
+   "yangilandi",
+   "ziddiyatlar"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/SmetaVersiyaFarq.tsx",
+   "frontend/src/api/t2-smeta-versiya.ts",
+   "mcp/smeta-mcp/src/tools/taminot-smeta.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"code\":\"KOD\",\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_smeta_versiya_bekor_v1",
+  "imzo": "t2_smeta_versiya_bekor_v1(bigint,bigint,bigint,text,uuid)",
+  "command": "smeta_versiya_bekor",
+  "natija_kalitlari": [
+   "bekor",
+   "code",
+   "ok",
+   "public",
+   "smeta_versiya_bekor",
+   "versiya_id"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/SmetaVersiyaFarq.tsx",
+   "frontend/src/api/t2-smeta-versiya.ts",
+   "mcp/smeta-mcp/src/tools/taminot-smeta.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"code\":\"KOD\",\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_f2_reestr_yoz_v1",
+  "imzo": "t2_f2_reestr_yoz_v1(bigint,bigint,jsonb,uuid)",
+  "command": "f2_reestr_yoz_v1",
+  "natija_kalitlari": [
+   "akt_id",
+   "code",
+   "davr",
+   "f2_reestr_yoz_v1",
+   "holat",
+   "holat_matn",
+   "i",
+   "id",
+   "lot",
+   "nakopitelniy_svod",
+   "natija",
+   "obyekt_ish",
+   "ok",
+   "oy",
+   "qqs",
+   "qqs_bilan",
+   "qqssiz",
+   "raqam",
+   "shartnoma_id",
+   "xato",
+   "yangi",
+   "yangilandi"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "natija",
+   "ok",
+   "xato",
+   "yangi",
+   "yangilandi"
+  ],
+  "mijozlar": [
+   "frontend/src/api/t2-sverka-import.ts",
+   "frontend/src/components/sverka-import/F2ReestrBolimi.tsx",
+   "frontend/src/lib/reestr/amal.ts",
+   "mcp/smeta-mcp/src/tools/shartnoma-moliya.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: natija,yangi,yangilandi",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_sverka_import_v1",
+  "imzo": "t2_sverka_import_v1(bigint,bigint,jsonb,uuid)",
+  "command": "sverka_import_v1",
+  "natija_kalitlari": [
+   "avans",
+   "code",
+   "davr_boshi",
+   "f2_bog",
+   "f3_holat",
+   "holat",
+   "i",
+   "id",
+   "izoh",
+   "nakopitelniy_svod",
+   "natija",
+   "nds_foiz",
+   "obyekt_id",
+   "ok",
+   "operation_id",
+   "qaytarim",
+   "qoralama",
+   "raqam",
+   "sana",
+   "shartnoma_id",
+   "sotuv",
+   "summa",
+   "sverka_import_v1",
+   "takror",
+   "taqsimot",
+   "tayyor",
+   "tolov",
+   "tur",
+   "xabar",
+   "xato",
+   "yangi"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "natija",
+   "ok",
+   "takror",
+   "xabar",
+   "xato",
+   "yangi"
+  ],
+  "mijozlar": [
+   "frontend/src/api/t2-sverka-import.ts",
+   "frontend/src/components/sverka-import/SverkaImportPanel.tsx",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: natija,takror,xabar,yangi",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_tolov_taqsimot_saqla_v1",
+  "imzo": "t2_tolov_taqsimot_saqla_v1(bigint,bigint,bigint,jsonb,uuid)",
+  "command": "tolov_taqsimot_saqla_v1",
+  "natija_kalitlari": [
+   "code",
+   "nakopitelniy_svod",
+   "ok",
+   "tolov_taqsimot_saqla_v1"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/write-command-policy.ts",
+   "frontend/src/api/t2-sverka-import.ts",
+   "frontend/src/components/sverka-import/SverkaMoslashBolimi.tsx",
+   "frontend/src/lib/reestr/amal.ts",
+   "mcp/smeta-mcp/src/tools/shartnoma-moliya.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"code\":\"KOD\",\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_forma3_f2_bog_v1",
+  "imzo": "t2_forma3_f2_bog_v1(bigint,bigint,bigint,bigint[],bigint[],uuid)",
+  "command": "forma3_f2_bog_v1",
+  "natija_kalitlari": [
+   "code",
+   "forma3_f2_bog_v1",
+   "nakopitelniy_svod",
+   "ok"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/api/t2-sverka-import.ts",
+   "frontend/src/components/sverka-import/SverkaMoslashBolimi.tsx",
+   "frontend/src/lib/reestr/amal.ts",
+   "mcp/smeta-mcp/src/tools/f2-kengaytma.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"code\":\"KOD\",\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_smeta_versiya_faollashtir_v1",
+  "imzo": "t2_smeta_versiya_faollashtir_v1(bigint,bigint,bigint,jsonb,jsonb,uuid)",
+  "command": "smeta_versiya_faollashtir",
+  "natija_kalitlari": [
+   "almashtirilgan",
+   "almashtirilgan_qator_soni",
+   "almashtirilgan_versiya_id",
+   "birlik",
+   "bl",
+   "code",
+   "dastlabki",
+   "hajm",
+   "import",
+   "kat",
+   "kod",
+   "kod_nom_birlik",
+   "mat",
+   "moslik",
+   "muhr",
+   "muhr_xato",
+   "narx",
+   "nom",
+   "norma",
+   "obyekt_id",
+   "ochirilgan",
+   "ok",
+   "qator_id",
+   "qator_soni",
+   "rs",
+   "rz",
+   "smeta",
+   "smeta_versiya_faollashtir",
+   "summa",
+   "tayyor",
+   "tur",
+   "xato",
+   "yangi",
+   "yangi_qator_soni",
+   "yuklanmoqda"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/SmetaVersiyaFarq.tsx",
+   "frontend/src/lib/smeta-versiya/faollashtirish-farq.ts",
+   "mcp/smeta-mcp/src/tools/taminot-smeta.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_qarzdorlik_saqla_v1",
+  "imzo": "t2_qarzdorlik_saqla_v1(bigint,bigint,bigint,integer,jsonb,jsonb,jsonb,uuid)",
+  "command": "qarzdorlik_saqla_v1",
+  "natija_kalitlari": [
+   "bajarilgan_ish",
+   "bekor",
+   "birlik",
+   "code",
+   "hajm",
+   "hujjat_raqam",
+   "id",
+   "izoh",
+   "narx",
+   "nomi",
+   "ok",
+   "prognoz",
+   "qarz",
+   "qarz_asos_saqla",
+   "qarzdorlik_saqla_v1",
+   "sana",
+   "shartnoma",
+   "sklad_harakat_id",
+   "summa",
+   "tahrir",
+   "tolangan",
+   "tolov",
+   "tolov_id",
+   "versiya",
+   "xabar",
+   "yangi",
+   "yetkazib_berish"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok",
+   "xabar"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/Qarzdorlik.tsx",
+   "frontend/src/api/t2-qarzdorlik.ts",
+   "frontend/src/lib/reestr/amal.ts",
+   "mcp/smeta-mcp/src/tools/shartnoma-moliya.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: xabar",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_qarzdorlik_import_v1",
+  "imzo": "t2_qarzdorlik_import_v1(bigint,bigint,jsonb,bigint,uuid)",
+  "command": "qarzdorlik_import_v1",
+  "natija_kalitlari": [
+   "bajarilgan_ish",
+   "birlik",
+   "code",
+   "hajm",
+   "hujjat_raqam",
+   "inn",
+   "izoh",
+   "kontragent",
+   "kontragent_yangi",
+   "narx",
+   "nom",
+   "nomi",
+   "ok",
+   "postavshik",
+   "predmet",
+   "prognoz",
+   "qarz",
+   "qarzdorlik_import",
+   "qarzdorlik_import_v1",
+   "qator_qoshildi",
+   "qator_takror",
+   "raqam",
+   "sana",
+   "shartnoma",
+   "shartnoma_yangi",
+   "shartnoma_yangilandi",
+   "subpudrat",
+   "summa",
+   "tolangan",
+   "tolov",
+   "turi",
+   "yetkazib_berish"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok",
+   "qator_qoshildi",
+   "qator_takror",
+   "shartnoma_yangi",
+   "shartnoma_yangilandi"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/Qarzdorlik.tsx",
+   "frontend/src/api/t2-qarzdorlik.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: qator_qoshildi,qator_takror,shartnoma_yangi,shartnoma_yangilandi",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_shartnoma_oylik_paket_saqla_v1",
+  "imzo": "t2_shartnoma_oylik_paket_saqla_v1(bigint,bigint,bigint,text,jsonb,bigint,text,bigint,uuid)",
+  "command": "t2_shartnoma_oylik_paket_saqla_v1",
+  "natija_kalitlari": [
+   "code",
+   "id",
+   "iz",
+   "obyekt_soni",
+   "ok",
+   "oy",
+   "shartnoma",
+   "shartnoma_oylik_paket",
+   "t2_shartnoma_oylik_paket_saqla_v1",
+   "topshirildi",
+   "vaqt",
+   "versiya"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok",
+   "versiya"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/F2OylikPaket.tsx",
+   "frontend/src/api/t2-shartnoma-oylik-paket.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: versiya",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_hr_xodim_saqla_v1",
+  "imzo": "t2_hr_xodim_saqla_v1(bigint,bigint,bigint,jsonb,jsonb,jsonb,integer,uuid)",
+  "command": "hr_xodim_saqla_v1",
+  "natija_kalitlari": [
+   "baza_summa",
+   "baza_turi",
+   "bosh_sana",
+   "code",
+   "dan",
+   "faol",
+   "foydalanuvchi_id",
+   "gacha",
+   "grafik",
+   "hr",
+   "hr_xodim_saqla",
+   "hr_xodim_saqla_v1",
+   "ism",
+   "kadr_id",
+   "lavozim",
+   "manzil",
+   "obyekt_id",
+   "obyekt_soni",
+   "ok",
+   "pasport",
+   "pinfl",
+   "qabul_sana",
+   "rol",
+   "sxema_id",
+   "telefon",
+   "ulush_foiz",
+   "versiya"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/src/admin/hr/HrXodimlar.tsx",
+   "frontend/src/api/t2-hr.ts",
+   "frontend/src/lib/reestr/amal.ts",
+   "mcp/smeta-mcp/src/tools/kadr-hr.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_hr_sxema_saqla_v1",
+  "imzo": "t2_hr_sxema_saqla_v1(bigint,bigint,jsonb,jsonb,uuid)",
+  "command": "hr_sxema_saqla_v1",
+  "natija_kalitlari": [
+   "code",
+   "f2_baza",
+   "f2_foiz",
+   "f2_rejim",
+   "hr",
+   "hr_sxema_saqla",
+   "hr_sxema_saqla_v1",
+   "id",
+   "inps_foiz",
+   "izoh",
+   "kun_soat",
+   "ndfl_foiz",
+   "nom",
+   "ok",
+   "sxema_id"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/src/admin/hr/HrXodimlar.tsx",
+   "frontend/src/api/t2-hr.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_hr_kalendar_saqla_v1",
+  "imzo": "t2_hr_kalendar_saqla_v1(bigint,bigint,jsonb,jsonb,uuid)",
+  "command": "hr_kalendar_saqla_v1",
+  "natija_kalitlari": [
+   "bayram",
+   "code",
+   "dam",
+   "holat",
+   "hr",
+   "hr_kalendar_saqla",
+   "hr_kalendar_saqla_v1",
+   "id",
+   "izoh",
+   "kun_soni",
+   "nom",
+   "ok",
+   "otgul",
+   "otpusk",
+   "tatil_soni",
+   "tur"
+  ],
+  "mijoz_maydonlari": [
+   "holat",
+   "id",
+   "izoh",
+   "tur"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/hr/HrTabelKalendar.tsx",
+   "frontend/src/api/t2-hr.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: izoh,tur",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_hr_tabel_saqla_v1",
+  "imzo": "t2_hr_tabel_saqla_v1(bigint,bigint,text,jsonb,uuid)",
+  "command": "hr_tabel_saqla_v1",
+  "natija_kalitlari": [
+   "code",
+   "holat",
+   "hr",
+   "hr_tabel_saqla",
+   "hr_tabel_saqla_v1",
+   "kunlar",
+   "ok",
+   "qoralama",
+   "saqlandi",
+   "yopiq_kadrlar"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/hr/HrTabelKalendar.tsx",
+   "frontend/src/admin/sahifalar/UstaBugun.tsx",
+   "frontend/src/api/t2-hr.ts",
+   "frontend/src/lib/reestr/amal.ts",
+   "mcp/smeta-mcp/src/tools/kadr-hr.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_hr_tuzatma_saqla_v1",
+  "imzo": "t2_hr_tuzatma_saqla_v1(bigint,bigint,jsonb,integer,uuid)",
+  "command": "hr_tuzatma_saqla_v1",
+  "natija_kalitlari": [
+   "akt_id",
+   "bekor",
+   "code",
+   "fayl_id",
+   "foiz",
+   "holat",
+   "hr",
+   "hr_tuzatma_bekor",
+   "hr_tuzatma_saqla",
+   "hr_tuzatma_saqla_v1",
+   "id",
+   "izoh",
+   "jarima",
+   "obyekt_id",
+   "ok",
+   "sabab",
+   "sifat_id",
+   "summa",
+   "versiya"
+  ],
+  "mijoz_maydonlari": [
+   "id",
+   "versiya"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/hr/HrPul.tsx",
+   "frontend/src/api/t2-hr.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: versiya",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_hr_tuzatma_qaror_v1",
+  "imzo": "t2_hr_tuzatma_qaror_v1(bigint,bigint,bigint,text,text,integer,uuid)",
+  "command": "hr_tuzatma_qaror_v1",
+  "natija_kalitlari": [
+   "admin",
+   "code",
+   "holat",
+   "hr",
+   "hr_tuzatma_qaror",
+   "hr_tuzatma_qaror_v1",
+   "id",
+   "ok",
+   "superadmin",
+   "tasdiqlangan",
+   "versiya"
+  ],
+  "mijoz_maydonlari": [
+   "id",
+   "versiya"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/write-command-policy.ts",
+   "frontend/src/admin/hr/HrPul.tsx",
+   "frontend/src/api/t2-hr.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: versiya",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_hr_oylik_hisobla_v1",
+  "imzo": "t2_hr_oylik_hisobla_v1(bigint,bigint,text,text,jsonb,uuid)",
+  "command": "hr_oylik_hisobla_v1",
+  "natija_kalitlari": [
+   "amal",
+   "baza",
+   "bonus",
+   "code",
+   "hisobla",
+   "hisoblangan",
+   "hr",
+   "hr_oylik_hisobla_v1",
+   "inps",
+   "jarima",
+   "kadr_id",
+   "kpi_f2",
+   "kun_ishlagan",
+   "ndfl",
+   "norma_kun",
+   "ogohlantirish",
+   "ok",
+   "otkazildi",
+   "qator_soni",
+   "qoralama",
+   "rad_etilgan",
+   "sabab",
+   "sof",
+   "tasdiqla"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "mcp/smeta-mcp/src/tools/kadr-hr.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_boshlash_v1",
+  "imzo": "t2_bux_boshlash_v1(bigint,bigint,uuid)",
+  "command": "bux_boshlash_v1",
+  "natija_kalitlari": [
+   "bux_boshlash",
+   "bux_boshlash_v1",
+   "buxgalteriya",
+   "code",
+   "hisob_qoshildi",
+   "moslik_qoshildi",
+   "ok"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/Buxgalteriya.tsx",
+   "frontend/src/api/t2-bux-hisob.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_hisob_saqla_v1",
+  "imzo": "t2_bux_hisob_saqla_v1(bigint,bigint,text,text,text,text,boolean,boolean,uuid)",
+  "command": "bux_hisob_saqla_v1",
+  "natija_kalitlari": [
+   "aktiv",
+   "aktiv_passiv",
+   "bux_hisob_saqla",
+   "bux_hisob_saqla_v1",
+   "buxgalteriya",
+   "code",
+   "daromad",
+   "kod",
+   "ok",
+   "passiv",
+   "xabar",
+   "xarajat"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/buxgalteriya/Sozlama.tsx",
+   "frontend/src/api/t2-bux-hisob.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_moslik_saqla_v1",
+  "imzo": "t2_bux_moslik_saqla_v1(bigint,bigint,text,text,text,numeric,uuid)",
+  "command": "bux_moslik_saqla_v1",
+  "natija_kalitlari": [
+   "bux_moslik_saqla",
+   "bux_moslik_saqla_v1",
+   "buxgalteriya",
+   "code",
+   "kalit",
+   "ok"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/buxgalteriya/Sozlama.tsx",
+   "frontend/src/api/t2-bux-hisob.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_avto_provodka_v1",
+  "imzo": "t2_bux_avto_provodka_v1(bigint,bigint,boolean,uuid)",
+  "command": "bux_avto_provodka_v1",
+  "natija_kalitlari": [
+   "asos_summasiz",
+   "bux_avto_provodka",
+   "bux_avto_provodka_v1",
+   "buxgalteriya",
+   "chel_ikki_manba_ogohlantirish",
+   "code",
+   "dry",
+   "f3_summasiz",
+   "month",
+   "ok",
+   "storno",
+   "tayyor",
+   "xabar",
+   "xarajat_kategoriyasiz",
+   "yangi",
+   "yopiq_davr_ogohlantirish"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz chaqiruvi topilmadi (evristika qoldirgan bolishi mumkin), isbotlanmagan",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_qolda_provodka_v1",
+  "imzo": "t2_bux_qolda_provodka_v1(bigint,bigint,date,text,text,numeric,bigint,bigint,bigint,text,uuid)",
+  "command": "bux_qolda_provodka_v1",
+  "natija_kalitlari": [
+   "asosiy",
+   "bux_qolda_provodka",
+   "bux_qolda_provodka_v1",
+   "buxgalteriya",
+   "code",
+   "id",
+   "month",
+   "ok",
+   "qolda",
+   "yopiq_davr_ogohlantirish"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz chaqiruvi topilmadi (evristika qoldirgan bolishi mumkin), isbotlanmagan",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_storno_v1",
+  "imzo": "t2_bux_storno_v1(bigint,bigint,bigint,text,uuid)",
+  "command": "bux_storno_v1",
+  "natija_kalitlari": [
+   "bux_storno",
+   "bux_storno_v1",
+   "buxgalteriya",
+   "code",
+   "id",
+   "month",
+   "ok",
+   "storno",
+   "xabar",
+   "yopiq_davr_ogohlantirish"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/write-command-policy.ts",
+   "frontend/src/admin/buxgalteriya/Jurnal.tsx",
+   "frontend/src/api/t2-bux-hisob.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_davr_v1",
+  "imzo": "t2_bux_davr_v1(bigint,bigint,date,text,boolean,text,uuid)",
+  "command": "bux_davr_v1",
+  "natija_kalitlari": [
+   "bux_davr",
+   "bux_davr_v1",
+   "buxgalteriya",
+   "code",
+   "holat",
+   "kod",
+   "month",
+   "ogohlantirishlar",
+   "ok",
+   "oy",
+   "xabar",
+   "yop"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "kod",
+   "ogohlantirishlar",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/buxgalteriya/Sozlama.tsx",
+   "frontend/src/api/t2-bux-hisob.ts",
+   "frontend/src/lib/reestr/amal-ijro.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: ogohlantirishlar",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_bank_import_v1",
+  "imzo": "t2_bux_bank_import_v1(bigint,bigint,jsonb,uuid)",
+  "command": "bux_bank_import_v1",
+  "natija_kalitlari": [
+   "bux_bank_import",
+   "bux_bank_import_v1",
+   "buxgalteriya",
+   "code",
+   "holat",
+   "hujjat_raqam",
+   "i",
+   "izoh",
+   "kalit",
+   "kirim",
+   "natija",
+   "ok",
+   "sana",
+   "shartnoma_id",
+   "summa",
+   "takror",
+   "xato",
+   "yangi"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok",
+   "takror",
+   "xato",
+   "yangi"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/write-command-policy.ts",
+   "frontend/src/admin/buxgalteriya/Bank.tsx",
+   "frontend/src/api/t2-bux-hisob.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: takror,yangi",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_tashqi_sync_v1",
+  "imzo": "t2_bux_tashqi_sync_v1(bigint,bigint,text,jsonb,uuid)",
+  "command": "bux_tashqi_sync_v1",
+  "natija_kalitlari": [
+   "asosiy",
+   "bux_tashqi_sync",
+   "bux_tashqi_sync_v1",
+   "buxgalteriya",
+   "code",
+   "dt_kod",
+   "kontragent_id",
+   "kt_kod",
+   "manba_id",
+   "manba_tur",
+   "obyekt_id",
+   "ok",
+   "qism",
+   "sana",
+   "shartnoma_id",
+   "summa",
+   "yangi"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz chaqiruvi topilmadi (evristika qoldirgan bolishi mumkin), isbotlanmagan",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_shartnoma_hujjat_bogla_v1",
+  "imzo": "t2_shartnoma_hujjat_bogla_v1(bigint,bigint,bigint,bigint,bigint,text,text,uuid)",
+  "command": "t2_shartnoma_hujjat_bogla_v1",
+  "natija_kalitlari": [
+   "asosiy",
+   "canonical_storage_status",
+   "code",
+   "ds",
+   "id",
+   "ilova",
+   "ok",
+   "shartnoma",
+   "shartnoma_hujjat_bogla",
+   "status",
+   "t2_shartnoma_hujjat_bogla_v1",
+   "takror"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/api/t2-shartnoma-hujjat.ts",
+   "frontend/src/components/shartnoma-liniya/ShartnomaHujjatlar.tsx",
+   "frontend/src/lib/reestr/amal.ts",
+   "mcp/smeta-mcp/src/tools/shartnoma-moliya.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"code\":\"KOD\",\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_shartnoma_hujjat_ajrat_v1",
+  "imzo": "t2_shartnoma_hujjat_ajrat_v1(bigint,bigint,bigint,uuid)",
+  "command": "t2_shartnoma_hujjat_ajrat_v1",
+  "natija_kalitlari": [
+   "bekor",
+   "code",
+   "holat",
+   "id",
+   "ok",
+   "shartnoma",
+   "shartnoma_hujjat_ajrat",
+   "t2_shartnoma_hujjat_ajrat_v1"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/api/t2-shartnoma-hujjat.ts",
+   "frontend/src/components/shartnoma-liniya/ShartnomaHujjatlar.tsx",
+   "frontend/src/lib/reestr/amal.ts",
+   "mcp/smeta-mcp/src/tools/shartnoma-moliya.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"code\":\"KOD\",\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_usta_fakt_qoralama_v1",
+  "imzo": "t2_usta_fakt_qoralama_v1(bigint,bigint,bigint,date,jsonb,text,bigint,uuid)",
+  "command": "usta_fakt_qoralama_v1",
+  "natija_kalitlari": [
+   "code",
+   "fakt",
+   "hajm",
+   "holat",
+   "ok",
+   "public",
+   "qator_id",
+   "qator_soni",
+   "takror",
+   "usta_fakt_qoralama",
+   "usta_fakt_qoralama_v1"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok",
+   "qator_id"
+  ],
+  "mijozlar": [
+   "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/FaktContract.kt",
+   "frontend/functions/_shared/telegram-bot-oqim.ts",
+   "frontend/src/api/t2-usta.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "o'qiladigan maydonlarning hammasi xulosada",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_usta_fakt_qaror_v1",
+  "imzo": "t2_usta_fakt_qaror_v1(bigint,bigint,bigint[],text,text,uuid)",
+  "command": "usta_fakt_qaror_v1",
+  "natija_kalitlari": [
+   "akt_id",
+   "aktlar",
+   "code",
+   "error",
+   "fakt",
+   "hajm",
+   "obyekt_id",
+   "ok",
+   "public",
+   "qaror",
+   "qator_id",
+   "qator_soni",
+   "rad",
+   "sana",
+   "takror",
+   "tasdiqlangan",
+   "usta_fakt_qaror",
+   "usta_fakt_qaror_v1"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "hajm",
+   "obyekt_id",
+   "ok",
+   "qaror",
+   "qator_id",
+   "sana"
+  ],
+  "mijozlar": [
+   "android-native/app/src/main/java/uz/anncorp/smeta/core/data/FaktQabul.kt",
+   "android-native/app/src/test/java/uz/anncorp/smeta/core/data/P8ContractsTest.kt",
+   "frontend/functions/_shared/permission-policy.ts",
+   "frontend/functions/_shared/write-command-policy.ts",
+   "frontend/functions/api/sb.ts",
+   "frontend/src/admin/sahifalar/UstaKutilmoqda.tsx",
+   "frontend/src/api/t2-usta.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: hajm,qaror,sana",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_usta_zayavka_v1",
+  "imzo": "t2_usta_zayavka_v1(bigint,bigint,bigint,text,numeric,text,date,text,uuid)",
+  "command": "usta_zayavka_v1",
+  "natija_kalitlari": [
+   "code",
+   "holat",
+   "id",
+   "ok",
+   "public",
+   "submitted",
+   "takror",
+   "taminot",
+   "usta_zayavka",
+   "usta_zayavka_v1"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "holat",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/api/t2-usta.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "o'qiladigan maydonlarning hammasi xulosada",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_hr_kpi_qoida_saqla_v1",
+  "imzo": "t2_hr_kpi_qoida_saqla_v1(bigint,bigint,jsonb,boolean,uuid)",
+  "command": "hr_kpi_qoida_saqla_v1",
+  "natija_kalitlari": [
+   "aosr_vaqtida",
+   "brigadir",
+   "chegara_kun",
+   "code",
+   "f2_hajm",
+   "f2_vaqtida",
+   "hr",
+   "hr_kpi_qoida_saqla",
+   "hr_kpi_qoida_saqla_v1",
+   "ishchi",
+   "korsatkich",
+   "maqsad",
+   "muhandis",
+   "naryad_qabul",
+   "ok",
+   "prorab",
+   "pto",
+   "qoida_soni",
+   "rol_soni",
+   "usta"
+  ],
+  "mijoz_maydonlari": [
+   "code"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/hr/HrXodimlar.tsx",
+   "frontend/src/api/t2-hr.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"code\":\"KOD\",\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_shablon_tanla_v1",
+  "imzo": "t2_bux_shablon_tanla_v1(bigint,bigint,text,uuid)",
+  "command": "bux_shablon_tanla_v1",
+  "natija_kalitlari": [
+   "bux_shablon_tanla",
+   "bux_shablon_tanla_v1",
+   "buxgalteriya",
+   "code",
+   "moslik_qoshildi",
+   "ok",
+   "shablon"
+  ],
+  "mijoz_maydonlari": [
+   "moslik_qoshildi",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/buxgalteriya/Sozlama.tsx",
+   "frontend/src/api/t2-bux-hisob.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: moslik_qoshildi",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_davr_blok_v1",
+  "imzo": "t2_bux_davr_blok_v1(bigint,bigint,boolean,uuid)",
+  "command": "bux_davr_blok_v1",
+  "natija_kalitlari": [
+   "bux_davr_blok",
+   "bux_davr_blok_v1",
+   "buxgalteriya",
+   "code",
+   "davr_blok",
+   "ok"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/write-command-policy.ts",
+   "frontend/src/admin/buxgalteriya/Sozlama.tsx",
+   "frontend/src/api/t2-bux-hisob.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"code\":\"KOD\",\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_hisob_tasdiq_v1",
+  "imzo": "t2_bux_hisob_tasdiq_v1(bigint,bigint,text[],uuid)",
+  "command": "bux_hisob_tasdiq_v1",
+  "natija_kalitlari": [
+   "bux_hisob_tasdiq",
+   "bux_hisob_tasdiq_v1",
+   "buxgalteriya",
+   "code",
+   "ok",
+   "tasdiqlandi"
+  ],
+  "mijoz_maydonlari": [
+   "ok",
+   "tasdiqlandi"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/write-command-policy.ts",
+   "frontend/src/admin/buxgalteriya/Sozlama.tsx",
+   "frontend/src/api/t2-bux-hisob.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: tasdiqlandi",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_hisobot_saqla_v1",
+  "imzo": "t2_bux_hisobot_saqla_v1(bigint,bigint,text,jsonb,uuid)",
+  "command": "bux_hisobot_saqla_v1",
+  "natija_kalitlari": [
+   "balans",
+   "bux_hisobot_saqla",
+   "bux_hisobot_saqla_v1",
+   "buxgalteriya",
+   "code",
+   "forma",
+   "hisob",
+   "hisoblar",
+   "jami_kodlar",
+   "kod",
+   "nom_ru",
+   "nom_uz",
+   "ok",
+   "qator",
+   "tur"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz chaqiruvi topilmadi (evristika qoldirgan bolishi mumkin), isbotlanmagan",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_saldo_import_v1",
+  "imzo": "t2_bux_saldo_import_v1(bigint,bigint,date,text,jsonb,boolean,uuid)",
+  "command": "bux_saldo_import_v1",
+  "natija_kalitlari": [
+   "asosiy",
+   "boshlangich_saldo",
+   "bux_saldo_import",
+   "bux_saldo_import_v1",
+   "buxgalteriya",
+   "code",
+   "dry",
+   "dt",
+   "farq",
+   "hisob",
+   "jami_dt",
+   "jami_kt",
+   "kod",
+   "kontragent_id",
+   "kt",
+   "net",
+   "obyekt_id",
+   "ok",
+   "otkazildi",
+   "qarshi",
+   "qator",
+   "qolda",
+   "shartnoma_id",
+   "xabar",
+   "xatolar",
+   "yozildi",
+   "yozilishi"
+  ],
+  "mijoz_maydonlari": [
+   "ok",
+   "xatolar",
+   "yozildi"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/write-command-policy.ts",
+   "frontend/src/admin/buxgalteriya/Saldo.tsx",
+   "frontend/src/api/t2-bux-hisob.ts",
+   "frontend/src/lib/buxgalteriya/saldo.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: xatolar,yozildi",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_saldo_bekor_v1",
+  "imzo": "t2_bux_saldo_bekor_v1(bigint,bigint,uuid)",
+  "command": "bux_saldo_bekor_v1",
+  "natija_kalitlari": [
+   "bux_saldo_bekor",
+   "bux_saldo_bekor_v1",
+   "buxgalteriya",
+   "code",
+   "ok",
+   "storno"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/write-command-policy.ts",
+   "frontend/src/admin/buxgalteriya/Saldo.tsx",
+   "frontend/src/api/t2-bux-hisob.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_tannarx_v1",
+  "imzo": "t2_bux_tannarx_v1(bigint,bigint,date,text,boolean,uuid)",
+  "command": "bux_tannarx_v1",
+  "natija_kalitlari": [
+   "amal",
+   "asosiy",
+   "avto",
+   "avval",
+   "bux_tannarx",
+   "bux_tannarx_v1",
+   "buxgalteriya",
+   "code",
+   "daromad",
+   "dry",
+   "dt",
+   "farq",
+   "jami",
+   "kt",
+   "month",
+   "obyekt_id",
+   "ok",
+   "oy",
+   "qatorlar",
+   "soni",
+   "tannarx",
+   "xabar",
+   "xarajat",
+   "yop"
+  ],
+  "mijoz_maydonlari": [
+   "dry",
+   "ok",
+   "soni"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/buxgalteriya/Tannarx.tsx",
+   "frontend/src/api/t2-bux-hisob.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: dry,soni",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_taqsim_saqla_v1",
+  "imzo": "t2_bux_taqsim_saqla_v1(bigint,bigint,bigint,jsonb,uuid)",
+  "command": "bux_taqsim_saqla_v1",
+  "natija_kalitlari": [
+   "bux_taqsim_saqla",
+   "bux_taqsim_saqla_v1",
+   "buxgalteriya",
+   "code",
+   "kadr_id",
+   "obyekt_id",
+   "ok",
+   "taqsimlanmagan",
+   "ulush",
+   "ulush_jami"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz chaqiruvi topilmadi (evristika qoldirgan bolishi mumkin), isbotlanmagan",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_bank_yuklash_v1",
+  "imzo": "t2_bux_bank_yuklash_v1(bigint,bigint,jsonb,uuid)",
+  "command": "bux_bank_yuklash_v1",
+  "natija_kalitlari": [
+   "bux_bank_yuklash",
+   "bux_bank_yuklash_v1",
+   "buxgalteriya",
+   "code",
+   "hujjat_raqam",
+   "inn",
+   "izoh",
+   "kalit",
+   "kirim",
+   "kontragent",
+   "ok",
+   "sana",
+   "summa",
+   "takror",
+   "xato",
+   "yangi",
+   "yonalish"
+  ],
+  "mijoz_maydonlari": [
+   "ok",
+   "takror",
+   "yangi"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/buxgalteriya/BankAniq.tsx",
+   "frontend/src/api/t2-bux-hisob.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: takror,yangi",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_bank_qabul_v1",
+  "imzo": "t2_bux_bank_qabul_v1(bigint,bigint,bigint,bigint,bigint,uuid)",
+  "command": "bux_bank_qabul_v1",
+  "natija_kalitlari": [
+   "asosiy",
+   "bank_ish_haqi",
+   "bux_bank_qabul",
+   "bux_bank_qabul_v1",
+   "buxgalteriya",
+   "code",
+   "ok",
+   "oylik_id",
+   "provodka_id",
+   "qabul",
+   "qolda",
+   "takror",
+   "tolov_id",
+   "xabar"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/write-command-policy.ts",
+   "frontend/src/admin/buxgalteriya/BankAniq.tsx",
+   "frontend/src/api/t2-bux-hisob.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_kassa_yoz_v1",
+  "imzo": "t2_bux_kassa_yoz_v1(bigint,bigint,text,date,numeric,text,bigint,bigint,bigint,text,uuid)",
+  "command": "bux_kassa_yoz_v1",
+  "natija_kalitlari": [
+   "asosiy",
+   "bux_kassa_yoz",
+   "bux_kassa_yoz_v1",
+   "buxgalteriya",
+   "code",
+   "id",
+   "kassa",
+   "kirim",
+   "manfiy_qoldiq",
+   "ok",
+   "qolda",
+   "qoldiq",
+   "raqam",
+   "tur",
+   "yil"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "manfiy_qoldiq",
+   "ok",
+   "raqam"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/write-command-policy.ts",
+   "frontend/src/admin/buxgalteriya/Kassa.tsx",
+   "frontend/src/api/t2-bux-hisob.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: manfiy_qoldiq,raqam",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_kassa_bekor_v1",
+  "imzo": "t2_bux_kassa_bekor_v1(bigint,bigint,bigint,uuid)",
+  "command": "bux_kassa_bekor_v1",
+  "natija_kalitlari": [
+   "bux_kassa_bekor",
+   "bux_kassa_bekor_v1",
+   "buxgalteriya",
+   "code",
+   "ok",
+   "storno"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/write-command-policy.ts",
+   "frontend/src/admin/buxgalteriya/Kassa.tsx",
+   "frontend/src/api/t2-bux-hisob.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfsiz",
+  "sabab": "pglite: REPLAY_YETILMADI - replay natijasi kutilgandek emas: {\"ok\":true,\"code\":\"KOD\",\"qatorlar\":[{\"id\":0,\"nom\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_kirish_taklif_yarat_v1",
+  "imzo": "t2_kirish_taklif_yarat_v1(bigint,bigint,text,text,text,text,text,integer,uuid)",
+  "command": "kirish_taklif_yarat",
+  "natija_kalitlari": [
+   "bekor",
+   "code",
+   "kirish",
+   "kirish_taklif_yarat",
+   "ok",
+   "taklif_actor",
+   "taklif_id",
+   "taklif_komp",
+   "taklif_tel",
+   "telefon",
+   "tugaydi"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/kirish-taklif.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_kompaniya_ozi_och_v1",
+  "imzo": "t2_kompaniya_ozi_och_v1(bigint,text,text,text,uuid)",
+  "command": "kompaniya_ozi_och",
+  "natija_kalitlari": [
+   "azolik_id",
+   "boss",
+   "code",
+   "free",
+   "kod",
+   "kompaniya_id",
+   "kompaniya_ozi_och",
+   "ok",
+   "onboarding",
+   "rol",
+   "sinovdan",
+   "xato"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/company.ts",
+   "frontend/src/lib/nav/boshSahifa.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_hisob_birlashtir_v2",
+  "imzo": "t2_hisob_birlashtir_v2(bigint,bigint,text,uuid)",
+  "command": "hisob_birlashtir_v2",
+  "natija_kalitlari": [
+   "allaqachon",
+   "birlashtirildi",
+   "birlashtirilgan_id",
+   "boshqa_jadvallar",
+   "code",
+   "email",
+   "faol",
+   "google",
+   "hisob_birlashtir_v2",
+   "kochirilgan_kompaniyalar",
+   "kompaniya_id",
+   "ok",
+   "qolgan_rollar",
+   "rol",
+   "uzildi",
+   "xato"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "kochirilgan_kompaniyalar",
+   "ok",
+   "qolgan_rollar"
+  ],
+  "mijozlar": [
+   "frontend/functions/api/profil.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: kochirilgan_kompaniyalar,qolgan_rollar",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_usul_uz_v1",
+  "imzo": "t2_usul_uz_v1(bigint,bigint,uuid)",
+  "command": "usul_uz",
+  "natija_kalitlari": [
+   "code",
+   "email",
+   "google",
+   "ok",
+   "parol",
+   "tur",
+   "usul_uz",
+   "uzildi",
+   "xato"
+  ],
+  "mijoz_maydonlari": [
+   "ok",
+   "tur"
+  ],
+  "mijozlar": [
+   "frontend/functions/api/profil.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: tur",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_username_belgila_v1",
+  "imzo": "t2_username_belgila_v1(bigint,text,uuid)",
+  "command": "username_belgila",
+  "natija_kalitlari": [
+   "code",
+   "o_zgarmadi",
+   "ok",
+   "username",
+   "username_belgila"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok",
+   "username"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/telegram-username.ts",
+   "frontend/functions/api/profil.ts",
+   "frontend/functions/api/telegram/webhook.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: username",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_kompaniya_taklif_yubor_v1",
+  "imzo": "t2_kompaniya_taklif_yubor_v1(bigint,bigint,text,text,uuid)",
+  "command": "kompaniya_taklif_yubor",
+  "natija_kalitlari": [
+   "bugalter",
+   "buyurtmachi",
+   "code",
+   "holat",
+   "kompaniya_taklif_yubor",
+   "kutmoqda",
+   "ok",
+   "onboarding",
+   "profil",
+   "prorab",
+   "pto",
+   "pudratchi",
+   "rahbar",
+   "taklif_id",
+   "taklif_un",
+   "telefon",
+   "telefon_taklif",
+   "tur"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok",
+   "profil",
+   "telefon_taklif"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/telegram-sifat.ts",
+   "frontend/functions/_shared/telegram-username.ts",
+   "frontend/functions/api/company.ts",
+   "mcp/smeta-mcp/src/tools/kompaniya-admin.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: profil,telefon_taklif",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_kompaniya_taklif_javob_v1",
+  "imzo": "t2_kompaniya_taklif_javob_v1(bigint,bigint,boolean,uuid)",
+  "command": "taklif_javob",
+  "natija_kalitlari": [
+   "azolik_id",
+   "bekor",
+   "code",
+   "holat",
+   "kompaniya_id",
+   "ok",
+   "onboarding",
+   "qabul",
+   "rad",
+   "rol",
+   "taklif_javob",
+   "taklif_qabul"
+  ],
+  "mijoz_maydonlari": [
+   "holat",
+   "kompaniya_id",
+   "ok",
+   "rol"
+  ],
+  "mijozlar": [
+   "frontend/functions/api/profil.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: rol",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_sinov_boshlash_v1",
+  "imzo": "t2_sinov_boshlash_v1(bigint,uuid)",
+  "command": "sinov_boshlash",
+  "natija_kalitlari": [
+   "balans",
+   "bonus",
+   "bonus_token",
+   "boss",
+   "code",
+   "free",
+   "kod",
+   "kompaniya_id",
+   "ok",
+   "onboarding",
+   "rol",
+   "sabab",
+   "sinov_boshlangich",
+   "sinov_boshlash",
+   "t2_sinov_limit",
+   "xato"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/company.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_sinov_demo_v1",
+  "imzo": "t2_sinov_demo_v1(bigint,uuid)",
+  "command": "sinov_demo",
+  "natija_kalitlari": [
+   "code",
+   "demo_obyekt_id",
+   "kompaniya_id",
+   "obyekt",
+   "ok",
+   "sinov_demo",
+   "t2_sinov_limit",
+   "xato"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/company.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_sinov_holat_v1",
+  "imzo": "t2_sinov_holat_v1(bigint)",
+  "command": null,
+  "natija_kalitlari": [
+   "balans",
+   "boshlangan",
+   "boshlash_mumkin",
+   "code",
+   "demo_mavjud",
+   "demo_obyekt_id",
+   "haqiqiy",
+   "kompaniya_id",
+   "ok"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/functions/api/company.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "command aniqlanmadi (literal emas)",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "column \"foydalanuvchi_id\" does not exist"
+ }
+]
