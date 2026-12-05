@@ -1,0 +1,36 @@
+{
+  "izoh": "Perevozka/avtovozka ish namunasi - TS (tasnif.ts) va SQL (_t2_transport_tashish_v1 / _t2_transport_nom_mos_v1) UCHUN BITTA MANBA. Sintetik. Ikkala tomon shu fayldan test qilinadi (vitest + supabase/tests/transport-toliq-pglite.mjs).",
+  "tashish": [
+    { "tur": "bl", "kod": "Е310-0101", "nom": "Перевозка грунта автосамосвалами", "mos": true },
+    { "tur": "bl", "kod": "С310-1005", "nom": "", "mos": true },
+    { "tur": "bl", "kod": "E311-0001", "nom": "Погрузка", "mos": true },
+    { "tur": "bl", "kod": " c310 ", "nom": "", "mos": true },
+    { "tur": "bl", "kod": "", "nom": "Автовозка щебня на 14,5 км", "mos": true },
+    { "tur": "bl", "kod": "", "nom": "Perevozka materiallar (samosval)", "mos": true },
+    { "tur": "bl", "kod": "", "nom": "Avtovozka grunt", "mos": true },
+    { "tur": "rs", "kod": "Т·КМ", "nom": "ПЕРЕВОЗКА: ГПС — 7 469,8158 М3 = 11 204,7237 Т × 14,5 КМ", "mos": true },
+    { "tur": "bl", "kod": "РАСЧЁТ Т·КМ", "nom": "РАСЧЁТ", "mos": true },
+    { "tur": "rs", "kod": "T·KM", "nom": "x", "mos": true },
+    { "tur": "rz", "kod": "", "nom": "ПЕРЕВОЗКА ГРУЗОВ (трансп.)", "mos": false },
+    { "tur": "bl", "kod": "Е3101-1", "nom": "", "mos": false },
+    { "tur": "bl", "kod": "Е312-1", "nom": "", "mos": false },
+    { "tur": "bl", "kod": "С201-1", "nom": "Бетонирование", "mos": false },
+    { "tur": "rs", "kod": "12303", "nom": "ГПС", "mos": false },
+    { "tur": "mat", "kod": "", "nom": "Щебень", "mos": false },
+    { "tur": "bl", "kod": "", "nom": "Транспортные расходы на привозные материалы", "mos": false },
+    { "tur": "bl", "kod": "", "nom": "Транспортные расходы на перевозку оборудования", "mos": false },
+    { "tur": "bl", "kod": "", "nom": "Привозные материалы - перевозка", "mos": false },
+    { "tur": "bl", "kod": null, "nom": null, "mos": false }
+  ],
+  "nomMos": [
+    { "material": "ГПС (гравийно-песчаная смесь)", "ish": "ПЕРЕВОЗКА: ГПС — 7 469 М3 × 14,5 КМ", "mos": true },
+    { "material": "Щебень фракции 20-40 мм", "ish": "Перевозка щебня автосамосвалами", "mos": true },
+    { "material": "Бетон В15", "ish": "Автовозка бетона на 12 км", "mos": true },
+    { "material": "АСФАЛЬТОБЕТОН", "ish": "ПЕРЕВОЗКА: Асфальтобетон — 100 Т", "mos": true },
+    { "material": "Песок", "ish": "Перевозка щебня", "mos": false },
+    { "material": "Перфоратор", "ish": "Перевозка щебня автосамосвалами", "mos": false },
+    { "material": "Кабель", "ish": "Перевозка грузов автомобилями-самосвалами", "mos": false },
+    { "material": "", "ish": "Перевозка", "mos": false },
+    { "material": "Цемент", "ish": "", "mos": false }
+  ]
+}

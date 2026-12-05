@@ -3,8 +3,10 @@
  *
  *   GET /api/obyekt-paket?obyekt_id=N   → butun paket (ustunli JSON, t2_obyekt_paket_v1)
  *
+ * Delta (ADR §1.3, OBYEKT_PAKET_DELTA=1, ETAG=1 ham kerak): ?obyekt_id=N&dan_xmin=<xid8>&kod=<md5> — gorizontdan beri o'zgarganlar (t2_obyekt_paket_delta_v1);
+ *   to'liq javob X-Paket-Xmin/X-Paket-Kod beradi (t2_obyekt_paket_toliq_v1). Bayroq o'chiq bo'lsa dan_xmin e'tiborsiz — to'liq paket.
  * Sukut: PR1a. OBYEKT_PAKET_ETAG=1 — D2 kompozit muhr/304 (migratsiya qo'llangandan keyin).
- * 200 wrapper RPC tanasi va ETag'i bitta STABLE snapshot'dan. R2/delta bu bosqichda yo'q.
+ * 200 wrapper RPC tanasi va ETag'i bitta STABLE snapshot'dan. R2 bu bosqichda yo'q.
  * Qoidalar:
  *   - Auth/tenant `sb.ts` bilan bir xil: tekshir → roleAuthority → otaKompaniyasi (a'zolik). `p_actor_id` doim sessiyadan.
  *   - Paket smeta + F2 ro'yxati + nakrutkani birga beradi — smeta.read + f2.read + narx.read hammasi shart.
@@ -21,12 +23,16 @@ import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shar
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { muhrMos, paketMuhr } from '../_shared/obyekt-etag';
 
-type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string; OBYEKT_PAKET_ETAG?: string };
+type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string; OBYEKT_PAKET_ETAG?: string; OBYEKT_PAKET_DELTA?: string };
 
 /** Paket uchun kerakli ruxsatlar (obyekt kompaniyasida hammasi bo'lishi shart). */
 export const PAKET_RUXSATLARI = ['smeta.read', 'f2.read', 'narx.read'] as const;
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
+const GORIZONT_HEADERS = ['X-Paket-Xmin', 'X-Paket-Kod'] as const;
+const GORIZONT_FORMAT: Record<string, RegExp> = { 'X-Paket-Xmin': /^[0-9]{1,19}$/, 'X-Paket-Kod': /^[0-9a-f]{32}$/ };
+/** Delta so'rovi bitta bazaga og'irlik solmasin: 12 s dan keyin uziladi (mijoz keyin to'liq/eski keshga tushadi). */
+const DELTA_CHEGARA_MS = 12_000;
 const xato = (status: number, code: string, error: string) => Response.json({ ok: false, code, error }, { status, headers: NO_STORE });
 const upstreamHolat = (s: number) => (s === 403 || s === 401 ? 403 : s === 404 ? 404 : s === 400 ? 400 : 502);
 
@@ -63,6 +69,12 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
     const rpc = supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/';
     const args = '?p_obyekt_id=' + obyektId + '&p_actor_id=' + sess.foydalanuvchi_id;
     const etagYoqilgan = env.OBYEKT_PAKET_ETAG === '1';
+    const deltaYoqilgan = etagYoqilgan && env.OBYEKT_PAKET_DELTA === '1';
+    const sorovXmin = url.searchParams.get('dan_xmin');
+    const sorovKod = url.searchParams.get('kod');
+    const deltaSorovi = deltaYoqilgan && sorovXmin != null;
+    if (deltaSorovi && (!GORIZONT_FORMAT['X-Paket-Xmin'].test(sorovXmin) || !sorovKod || !GORIZONT_FORMAT['X-Paket-Kod'].test(sorovKod)))
+      return xato(400, 'DELTA_PARAM', 'dan_xmin/kod noto‘g‘ri');
     if (etagYoqilgan && ctx.request.headers.has('If-None-Match')) {
       const probe = await fetch(rpc + 't2_obyekt_paket_muhr_v1' + args, { headers });
       if (!probe.ok) return xavfsizUpstream(probe.status, await probe.text().catch(() => ''), upstreamHolat(probe.status));
@@ -72,12 +84,15 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
         status: 304, headers: { ...NO_STORE, ETag: muhr, Vary: 'Cookie, Authorization' },
       });
     }
-    const up = await fetch(rpc + (etagYoqilgan ? 't2_obyekt_paket_etag_v1' : 't2_obyekt_paket_v1') + args, { headers });
+    const rpcNomi = deltaSorovi ? 't2_obyekt_paket_delta_v1' : deltaYoqilgan ? 't2_obyekt_paket_toliq_v1' : etagYoqilgan ? 't2_obyekt_paket_etag_v1' : 't2_obyekt_paket_v1';
+    const rpcArgs = deltaSorovi ? args + '&p_dan_xmin=' + sorovXmin + '&p_kod=' + sorovKod : args;
+    const up = await fetch(rpc + rpcNomi + rpcArgs, { headers, ...(deltaSorovi ? { signal: AbortSignal.timeout(DELTA_CHEGARA_MS) } : {}) });
     if (!up.ok || !up.body) return xavfsizUpstream(up.status, await up.text().catch(() => ''), upstreamHolat(up.status));
     const muhr = up.headers.get('ETag');
-    if (etagYoqilgan && !paketMuhr(muhr)) return xato(502, 'PAKET_MUHR_INVALID', 'Obyekt holatini tekshirib bo‘lmadi.');
+    if (etagYoqilgan && !(deltaSorovi && muhr == null) && !paketMuhr(muhr)) return xato(502, 'PAKET_MUHR_INVALID', 'Obyekt holatini tekshirib bo‘lmadi.');
     return new Response(up.body, { headers: { ...NO_STORE, 'Content-Type': 'application/json; charset=utf-8',
       ...(etagYoqilgan && muhr ? { ETag: muhr, Vary: 'Cookie, Authorization' } : {}),
+      ...(deltaYoqilgan ? Object.fromEntries(GORIZONT_HEADERS.flatMap((h) => { const v = up.headers.get(h); return v && GORIZONT_FORMAT[h].test(v) ? [[h, v]] : []; })) : {}),
     } });
   } catch (err: unknown) {
     return xavfsizUpstream(502, err);

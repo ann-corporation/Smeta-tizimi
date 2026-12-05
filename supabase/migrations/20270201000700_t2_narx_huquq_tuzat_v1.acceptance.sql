@@ -1,0 +1,1 @@
+select not has_table_privilege('service_role','public.t2_narx_kuzatuv','insert') and not has_function_privilege('service_role','public._t2_narx_signal_tekshir_v1(bigint,bigint,date,jsonb)','execute') as ok;

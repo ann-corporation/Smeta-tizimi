@@ -101,6 +101,10 @@ interface NodeDao {
     @Query("SELECT * FROM smeta_node WHERE obyektId = :obyektId ORDER BY ord")
     fun all(obyektId: Long): Flow<List<NodeEntity>>
 
+    /** The cached tree in depth-first order (input of the delta merge). */
+    @Query("SELECT * FROM smeta_node WHERE obyektId = :obyektId ORDER BY ord")
+    suspend fun list(obyektId: Long): List<NodeEntity>
+
     @Query("SELECT COUNT(*) FROM smeta_node WHERE obyektId = :obyektId")
     suspend fun count(obyektId: Long): Int
 

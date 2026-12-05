@@ -9,8 +9,18 @@
  *      (kiritma + Ctrl+S, mavjud modal «Saqlash») orqali, egasining aniq tasdig'i bilan.
  * Har sahifaning vositalar ro'yxati shu yerda — ro'yxatda yo'q vosita/amal tashlanadi.
  */
-export const SAHIFALAR = ['fakt', 'f2', 'buyruq'] as const;
+export const SAHIFALAR = ['fakt', 'f2', 'buyruq', 'nazorat', 'qabul'] as const;
 export type SahifaTuri = typeof SAHIFALAR[number];
+
+/**
+ * FAQAT O'QISH sahifalari (P15, egasi: «har nazorat funksiyasiga AI izoh va tekshiruv»): buyurtmachi / texnadzor ko'rinishi.
+ * AI bu sahifalarda faqat tushuntiradi va tekshiradi — hech qanday yozuv amali taklif qilinmaydi. Ruxsat etilgan yagona amal
+ * — `korsat` (jadvalda qatorni ko'rsatish, yozuv emas). Server ham shu bo'yicha tashlaydi (sahifaJavobiniTekshir):
+ * model (yoki soxta javob) yozuv amalini qaytarsa ham u brauzerga yetib bormaydi.
+ */
+export const FAQAT_OQISH_SAHIFALAR: readonly SahifaTuri[] = ['nazorat', 'qabul'];
+export const YOZUVSIZ_AMALLAR: readonly string[] = ['korsat'];
+export const faqatOqish = (sahifa: SahifaTuri) => FAQAT_OQISH_SAHIFALAR.includes(sahifa);
 
 export const SAHIFA_VOSITALARI: Record<SahifaTuri, { oqish: readonly string[]; amal: readonly string[] }> = {
   fakt: {
@@ -32,6 +42,11 @@ export const SAHIFA_VOSITALARI: Record<SahifaTuri, { oqish: readonly string[]; a
     oqish: ['qidir', 'holat', 'narxsiz', 'qoldiq', 'lugat', 'naryad', 'kelishuv', 'mening_naryadim', 'loyiha_farq', 'loyiha_tahrir', 'slichitelniy', 'asossiz'],
     amal: ['fakt_hajm', 'narx_tuzat', 'korsat', 'och', 'arxivla'],
   },
+  /** Nazorat (buyurtmachi / texnadzor): tekshir — F-2 ↔ AOSR ↔ fakt xulosasi (mavjud `f2_tekshiruv` o'qishi: AOSR yo'q, AOSR kutmoqda,
+   *  hajm faktdan katta); holat — nazorat uyi (`nazorat_uy`: kutayotgan AOSR/F-2, ochiq/kechikkan predpisaniya). Yozuv amali YO'Q. */
+  nazorat: { oqish: ['tekshir', 'holat'], amal: ['korsat'] },
+  /** Qabul tayyorligi: tekshir — chek-list (AOSR, F-2, ochiq murojaat, laboratoriya mos_emas); holat — obyekt nazorat xulosasi. Yozuv amali YO'Q. */
+  qabul: { oqish: ['tekshir', 'holat'], amal: ['korsat'] },
 };
 
 export type OqishSorovi = { vosita: string; arg: string | null };
@@ -63,6 +78,8 @@ export function sahifaJavobiniTekshir(raw: unknown, sahifa: SahifaTuri): SahifaJ
     const r = (x ?? {}) as Record<string, unknown>;
     const tur = str(r.tur, 30);
     if (!v.amal.includes(tur)) continue;
+    // Ikkinchi qulf: faqat o'qish sahifasida ro'yxat keyin kengaytirilsa ham yozuv amali o'tmaydi.
+    if (faqatOqish(sahifa) && !YOZUVSIZ_AMALLAR.includes(tur)) continue;
     const q = Number(r.qator);
     const qator = r.qator == null || r.qator === '' ? null : Number.isSafeInteger(q) && q > 0 ? q : NaN;
     if (Number.isNaN(qator)) continue;
