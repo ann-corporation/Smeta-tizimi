@@ -1,0 +1,46 @@
+{
+  "Qabul tayyorligi": {
+    "ru": "Готовность к приёмке",
+    "en": "Handover readiness"
+  },
+  "{n} ta band tayyor emas": {
+    "ru": "Не готовы пунктов: {n}",
+    "en": "{n} item(s) not ready"
+  },
+  "Qabulga tayyor (ma’lumotlar bo‘yicha)": {
+    "ru": "Готово к приёмке (по данным)",
+    "en": "Ready for handover (by the data)"
+  },
+  "Bu ko‘rsatkich, qabulni bloklamaydi. Yakuniy qabul dalolatnomasi keyingi bosqichda.": {
+    "ru": "Это показатель, он не блокирует приёмку. Итоговый акт приёмки — на следующем этапе.",
+    "en": "This is an indicator and does not block handover. The final handover act comes in a later stage."
+  },
+  "Band tayyor": {
+    "ru": "Пункт готов",
+    "en": "Item ready"
+  },
+  "Band tayyor emas": {
+    "ru": "Пункт не готов",
+    "en": "Item not ready"
+  },
+  "Band bo‘yicha ma’lumot yo‘q": {
+    "ru": "Нет данных по пункту",
+    "en": "No data for this item"
+  },
+  "qabul qilingan": {
+    "ru": "принято",
+    "en": "accepted"
+  },
+  "qaror kutmoqda": {
+    "ru": "ждут решения",
+    "en": "awaiting decision"
+  },
+  "mos emas natija": {
+    "ru": "не соответствует",
+    "en": "non-conforming"
+  },
+  "F-2 aktlar": {
+    "ru": "Акты Ф-2",
+    "en": "F-2 acts"
+  }
+}

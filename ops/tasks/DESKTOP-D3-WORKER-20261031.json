@@ -1,0 +1,28 @@
+{
+  "id": "DESKTOP-D3-WORKER-20261031",
+  "title": "Desktop D3 Worker read-model foundation",
+  "owner": "codex",
+  "machine": "noutbuk",
+  "branch": "codex/desktop-d3-retained",
+  "base_sha": "c785517dcddebca333df932ee8d0fc4d883f62f8",
+  "status": "superseded",
+  "production_write_allowed": false,
+  "owns": [
+    "frontend/src/lib/hisob-yadro/holat.ts",
+    "frontend/src/lib/hisob-yadro/holat.paritet.test.ts",
+    "frontend/src/lib/hisob-yadro/daraxt-yigish*",
+    "frontend/src/ombor/paket.ts",
+    "frontend/src/ombor/hisob*",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "supabase/tests/desktop-hisob-parity.mjs",
+    "ops/handoff/DESKTOP_D3_WORKER_20261031.md",
+    "frontend/src/ombor/paket.test.ts",
+    "frontend/src/api/t2-daraxt-ustunlar.ts (optional-field comment only)"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "docs/architecture/OBYEKT_PAKET_OFFLINE_DESKTOP_V1.md"
+  ],
+  "note": "PR217 D3a aligned to exact main; shared signed/null core, optional f2_summa_yoq transport; no push, SQL extension and final D3b integration owned by parent L0. Parent bounded extension: packet null fixture/test wording, one optional-field comment, quantity-only precision helper and fail-closed missing zero-amount guard with own regressions; Obsidian note logged by parent. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/desktop-d3-retained has 0 commits ahead of main, last commit 2026-11-04."
+}
