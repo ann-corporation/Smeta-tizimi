@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/pto-invariantlar",
   "base_sha": "c3f5fb25",
-  "status": "ready_for_review",
+  "status": "completed",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -20,5 +20,5 @@
     "supabase/tests/lib/pto-oracle.mjs",
     ".github/workflows/pto-invariant-sql.yml"
   ],
-  "note": "Test-only; no migration (slot 20270203000100 unused). Two kutilgan_buzilish documented (I1c storno reestr, I7b nakopitelniy null->0)."
+  "note": "Test-only; no migration (slot 20270203000100 unused). Two kutilgan_buzilish documented (I1c storno reestr, I7b nakopitelniy null->0). | Merged to main via #826 (lock released during prod-apply preparation, 2026-12-05)."
 }
