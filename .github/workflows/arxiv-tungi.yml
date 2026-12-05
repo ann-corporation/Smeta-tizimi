@@ -43,3 +43,19 @@ jobs:
             grep -q '"oyna":false' resp.json && break
             sleep 30
           done
+      # Snapshot sovutish alohida bosqich: jadval arxivi band/xatoli bo'lsa ham navbat unga yetadi (docs/ops/BAZA_TOZALASH_REJA_2026-12.md §2).
+      - name: Snapshot sovutish
+        env:
+          SNAP_BODY: ${{ github.event_name == 'workflow_dispatch' && '{"amal":"snapshot","majbur":true}' || '{"amal":"snapshot"}' }}
+        run: |
+          if [ -z "$BILDIRISHNOMA_CRON_KALIT" ] || [ -z "$PROD_URL" ]; then exit 0; fi
+          for i in $(seq 1 30); do
+            code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/arxiv-tick" \
+              -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" \
+              --data "$SNAP_BODY" --max-time 120 || echo 000)
+            echo "HTTP $code"; head -c 300 resp.json; echo
+            if [ "$code" != "200" ]; then echo "::warning::arxiv-tungi snapshot muvaffaqiyatsiz (HTTP $code)"; exit 0; fi
+            grep -q '"qoldi":true' resp.json || break
+            grep -q '"oyna":false' resp.json && break
+            sleep 20
+          done

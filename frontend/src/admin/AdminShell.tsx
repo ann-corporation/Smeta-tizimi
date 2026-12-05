@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useSessiya } from '../api/hooks';
+import { SessiyaKutish } from './SessiyaKutish';
+import { sessiyaQaytaOl } from '../lib/sessiya-holat';
 import { HotkeyYordam } from '../lib/hotkeys/HotkeyYordam';
 import { AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, Crown } from 'lucide-react';
 import { Map, LogOut, Building2, Tags, Calculator, FileOutput, HardHat, ShieldAlert, Settings, FileText, Link2, FileStack, Gauge, FlaskConical, LayoutDashboard, BarChart, ClipboardList, Briefcase, Box, Trash2, Users, FolderKanban, Menu, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
@@ -177,14 +179,8 @@ function AdminShellInner() {
   const handleLogout = tizimdanChiq;
 
   if (sess.isLoading) {
-    return (
-      <div className="h-screen bg-bg flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-8 h-8 border-2 border-white/20 border-t-accent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-text-dim text-sm">Kirish tekshirilmoqda…</p>
-        </div>
-      </div>
-    );
+    /* 10 s dan oshsa — aniq xabar + «Qayta urinish» (osilib qolgan so'rov uziladi, yangisi boshlanadi); xato bo'lsa matni ham chiqadi. */
+    return <SessiyaKutish xato={sess.failureReason?.message ?? null} onQayta={() => { sessiyaQaytaOl(); void sess.refetch(); }} />;
   }
 
   const sessiyaYoq = sess.isError && (sess.error as Error)?.message === "Sessiya yo'q";

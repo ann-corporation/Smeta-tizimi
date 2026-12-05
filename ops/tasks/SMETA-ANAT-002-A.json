@@ -1,0 +1,22 @@
+{
+  "id": "SMETA-ANAT-002-A",
+  "title": "A qismi (GitHub agenti): Oferta V2 anatomiya ustida, katta obyekt tezligi, Ostatka eksporti, lint qoidasi, CURRENT_STATE",
+  "owner": "claude",
+  "machine": "noutbuk",
+  "branch": "claude/smeta-anatomiya-v1",
+  "base_sha": "4e6dcce",
+  "status": "superseded",
+  "owns": [],
+  "depends_on": [
+    "SMETA-ANAT-001"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/architecture/SMETA_ANATOMIYA_V1.md",
+    "ops/handoff/SMETA_ANATOMIYA_IKKI_QISM_2026-09-25.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "Egasi 2026-09-25: ishni 2 qismga bo‘lish. A — faqat repo (real fayl/Excel/login yo‘q). B — Claude noutbukda (SMETA-ANAT-001). | 2026-09-25: egasi PTO liniyasini bitta agentga berdi — barcha owns yo‘llari PTO-LINIYA-YAKUN-001 ga ochiq ko‘chirildi (ops/handoff/PTO_LINIYA_YAKUNIY_TOPSHIRIQ_2026-09-25.md §1.3).",
+  "note": "Lock closed 2026-12-03 by owner decision (stale locks): branch claude/smeta-anatomiya-v1 has 0 commits ahead of main, last commit 2026-09-25."
+}
