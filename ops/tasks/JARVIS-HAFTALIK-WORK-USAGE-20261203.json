@@ -1,0 +1,22 @@
+{
+  "id": "JARVIS-HAFTALIK-WORK-USAGE-20261203",
+  "title": "Jarvis weekly proposal vocabulary: add read.work_usage via new migration",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/jarvis-haftalik-work-usage",
+  "base_sha": "cea67aee",
+  "status": "ready_for_review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "supabase/migrations/20270130000100_t2_jarvis_haftalik_work_usage_v1.sql",
+    "supabase/migrations/20270130000100_t2_jarvis_haftalik_work_usage_v1.rollback.sql",
+    "supabase/tests/jarvis-weekly-pglite.mjs",
+    ".github/workflows/jarvis-sql.yml"
+  ],
+  "production_write_allowed": false,
+  "note": "Migration FILE only, not applied to any DB. Unblocks red jarvis-weekly-sql check (PR #794)."
+}
