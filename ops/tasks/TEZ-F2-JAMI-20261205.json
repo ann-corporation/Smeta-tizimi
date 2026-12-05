@@ -1,0 +1,23 @@
+{
+  "id": "TEZ-F2-JAMI-20261205",
+  "title": "F-2 ekranlari va obyekt jamilari tezligi: summa agregati custom reja, transport qisman indeks, t2_obyekt_jami jonli yo'l (natija bir xil)",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/tez-f2-jami",
+  "base_sha": "039ebd3c9",
+  "status": "ready_for_review",
+  "owns": [
+    "supabase/migrations/20270209000100_t2_f2_jami_tez_v1.sql",
+    "supabase/migrations/20270209000100_t2_f2_jami_tez_v1.rollback.sql",
+    "supabase/migrations/20270209000100_t2_f2_jami_tez_v1.acceptance.sql",
+    "supabase/tests/f2-jami-tez-pglite.mjs",
+    ".github/workflows/f2-jami-sql.yml"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Prodga YOZILMADI (faqat sql_oqish). t2_qator_holat (fakt ekrani) va frontend tegilmagan. #809 (_t2_summa_paket_v1 bir skan) bilan ustma-ust: #809 matni prod dan eski (tashqari_v1 yo'q) — qo'llashdan oldin ko'rib chiqing."
+}
