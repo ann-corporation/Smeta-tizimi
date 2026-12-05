@@ -34,7 +34,7 @@ function kutilganTomonlar(hujjatTuri: string): ImzoTomon[] {
   return [...m];
 }
 
-function HujjatQatori({ d, kompaniyaId, userId, tomon, imzoKomp, nomidan }: { d: { id: string; filename: string; type: string; createdAt: string; mime: string }; kompaniyaId: number; userId: number; tomon: ImzoTomon; imzoKomp: number | null; nomidan: number | null }) {
+function HujjatQatori({ d, kompaniyaId, userId, tomon, imzoKomp }: { d: { id: string; filename: string; type: string; createdAt: string; mime: string }; kompaniyaId: number; userId: number; tomon: ImzoTomon; imzoKomp: number | null }) {
   const qc = useQueryClient();
   const [ochiq, setOchiq] = useState(false);
   const [qp] = useSearchParams();
@@ -46,7 +46,7 @@ function HujjatQatori({ d, kompaniyaId, userId, tomon, imzoKomp, nomidan }: { d:
 
   const imzola = async () => {
     setBand(true);
-    const r = await hujjatniImzola({ userId, kompaniyaId, hujjatId: id, tomon, imzoKompaniyaId: imzoKomp, nomidanKompaniyaId: nomidan });
+    const r = await hujjatniImzola({ userId, kompaniyaId, hujjatId: id, tomon, imzoKompaniyaId: imzoKomp, nomidanKompaniyaId: null });
     setBand(false);
     if (!r.ok) { toast(r.xabar || xatoMatni(r.code), 'danger'); return; }
     toast(r.xabar ? `${t('Imzolandi')} · ${r.xabar}` : t('Imzolandi'), 'ok');
@@ -97,18 +97,15 @@ function Imzolash() {
   const userId = k.foydalanuvchi?.id; const kompaniyaId = k.joriyId;
   const [tomon, setTomon] = useState<ImzoTomon>('pudratchi');
   const [imzoKomp, setImzoKomp] = useState<number | null>(null);
-  const [nomidan, setNomidan] = useState('');
   const q = useQuery({ queryKey: ['imzo-hujjatlar', kompaniyaId], enabled: !!kompaniyaId, queryFn: () => hujjatRoyxatOl({ kompaniyaId: kompaniyaId as number, limit: 100 }) });
   if (!userId || !kompaniyaId) return <Nota tur="warn">{t('Avval kompaniyani tanlang.')}</Nota>;
-  const nom = nomidan.trim() === '' ? null : Number(nomidan);
   return (
     <div className="flex flex-col gap-3">
-      <Karta sarlavha="Kim sifatida imzolaysiz" tavsif="Tomon imzo blokida ko‘rinadi. Boshqa kompaniya nomidan (masalan, alohida texnadzor kompaniyasi - Buyurtmachi nomidan) imzolasangiz, faol aloqa tekshiriladi.">
-        <div className="grid gap-2 sm:grid-cols-3">
+      <Karta sarlavha="Kim sifatida imzolaysiz" tavsif="Tomon imzo blokida ko‘rinadi. Faqat o‘zingiz a‘zo bo‘lgan kompaniya sifatida imzolanadi; boshqa kompaniya nomidan imzolash mumkin emas.">
+        <div className="grid gap-2 sm:grid-cols-2">
           <Lbl yorliq="Tomon"><select className={INPUT_SINF} style={INPUT_STIL} value={tomon} onChange={(e) => setTomon(e.target.value as ImzoTomon)}>{IMZO_TOMONLAR.map((x) => <option key={x} value={x}>{TOMON_NOMI[x].uz}</option>)}</select></Lbl>
           <Lbl yorliq="Imzolovchi kompaniya"><select className={INPUT_SINF} style={INPUT_STIL} value={imzoKomp ?? ''} onChange={(e) => setImzoKomp(e.target.value ? Number(e.target.value) : null)}>
             <option value="">{t('Hujjat egasi kompaniyasi')}</option>{k.kompaniyalar.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}</select></Lbl>
-          <Lbl yorliq="Nomidan (kompaniya raqami, ixtiyoriy)"><input className={INPUT_SINF} style={INPUT_STIL} inputMode="numeric" value={nomidan} onChange={(e) => setNomidan(e.target.value.replace(/\D/g, ''))} /></Lbl>
         </div>
       </Karta>
       {q.isLoading && <Skelet qatorlar={4} />}
@@ -116,7 +113,7 @@ function Imzolash() {
       {q.data && !q.data.documents.length && <p className="text-[13px] text-text-dim m-0">{t('Hujjat markazida hujjat yo‘q.')}</p>}
       <ul className="m-0 p-0 list-none flex flex-col gap-2">
         {(q.data?.documents ?? []).filter((d) => !tanlangan || d.id === tanlangan).map((d) => (
-          <HujjatQatori key={d.id} d={d} kompaniyaId={kompaniyaId} userId={userId} tomon={tomon} imzoKomp={imzoKomp} nomidan={nom !== null && Number.isFinite(nom) ? nom : null} />
+          <HujjatQatori key={d.id} d={d} kompaniyaId={kompaniyaId} userId={userId} tomon={tomon} imzoKomp={imzoKomp} />
         ))}
       </ul>
     </div>

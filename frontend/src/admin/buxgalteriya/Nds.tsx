@@ -3,6 +3,7 @@ import { t } from '../../i18n/til';
 import { buxNdsOl, type BuxNds, type BuxNdsQator } from '../../api/t2-bux-hisob';
 import { ndsJami, MANBA_NOM } from '../../lib/buxgalteriya/hisob';
 import { Izoh, Son, XatoQator } from './umumiy';
+import { EsfHolat } from './EsfHolat';
 import { ddmmyyyy, td, th, type Davr } from './yordamchi';
 
 function Reyestr({ nom, qatorlar, izoh }: { nom: string; qatorlar: BuxNdsQator[]; izoh: string }) {
@@ -38,7 +39,7 @@ function Reyestr({ nom, qatorlar, izoh }: { nom: string; qatorlar: BuxNdsQator[]
 }
 
 /** QQS reyestri: sotuv (chiqarilgan QQS) va xarid (hisobga olinadigan QQS). */
-export function Nds({ kid, davr, versiya }: { kid: number; davr: Davr; versiya: number }) {
+export function Nds({ kid, davr, versiya, yozadi = false, onOzgardi }: { kid: number; davr: Davr; versiya: number; yozadi?: boolean; onOzgardi?: () => void }) {
   const [d, setD] = useState<BuxNds | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   const yukla = useCallback(async () => {
@@ -59,6 +60,7 @@ export function Nds({ kid, davr, versiya }: { kid: number; davr: Davr; versiya: 
       </div>
       <Reyestr nom={t('Sotuv reyestri')} qatorlar={d?.sotuv ?? []} izoh={t('Forma-3 (hisob-faktura) bo‘yicha realizatsiya va chiqarilgan QQS.')} />
       <Reyestr nom={t('Xarid reyestri')} qatorlar={d?.xarid ?? []} izoh={t('Ombor kirimi va subpudrat dalolatnomalari bo‘yicha xarid va hisobga olinadigan QQS. QQS to‘lamaydigan kontragentda QQS ajratilmaydi.')} />
+      <EsfHolat kid={kid} davr={davr} versiya={versiya} yozadi={yozadi} onOzgardi={onOzgardi} />
     </div>
   );
 }

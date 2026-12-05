@@ -1,0 +1,25 @@
+name: Tarif obuna yoq SQL acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/tarif-obuna-yoq-sql.yml'
+      - 'supabase/migrations/*t2_tarif_obuna_yoq*'
+      - 'supabase/migrations/*t2_disk_bepul_kvota*'
+      - 'supabase/tests/tarif-obuna-yoq-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  tarif-obuna-yoq-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL acceptance only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tarif-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/tarif-db/node_modules/@electric-sql/pglite" node supabase/tests/tarif-obuna-yoq-pglite.mjs

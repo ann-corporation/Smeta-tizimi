@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/android-bildirishnoma-b9",
   "base_sha": "c3f5fb259",
-  "status": "ready_for_review",
+  "status": "completed",
   "owns": [
     "android-native/ROADMAP.md",
     "android-native/app/src/main/java/uz/anncorp/smeta/feature/today/NotificationsScreen.kt",
@@ -22,5 +22,5 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Server filtri yo‘q (mavzu/obyekt_id) — qurilmada filtrlanadi; frontend/functions tegilmadi."
+  "note": "Server filtri yo‘q (mavzu/obyekt_id) — qurilmada filtrlanadi; frontend/functions tegilmadi. | Merged to main via #827 (lock released during prod-apply preparation, 2026-12-05)."
 }

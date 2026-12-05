@@ -21,6 +21,7 @@ import { materialPriceAnswer, materialPriceIntent } from './material-prices';
 import { taskListAnswer, taskListIntent } from './tasks';
 import { approvalsAnswer, approvalsIntent, approvalsVisible } from './approvals';
 import { pulJavobi, pulSorovi } from '../agent-pul-javob';
+import { narxDinamikaAnswer, narxDinamikaIntent, type NarxDinamikaIntent } from './narx-dinamika';
 
 type Answer = { javob: string; rad?: boolean; dalil?: unknown; sahifalar?: Array<{ yol: string; nom: string }> };
 type LocalCall = { name: JarvisToolName; args: unknown };
@@ -37,6 +38,7 @@ const parsers = {
   transport_tekshir: (q: string) => transportIntent(q) || null,
   task_list: taskListIntent, approval_queue: (q: string) => approvalsIntent(q) || null,
   estimate_total: (q: string, history?: unknown) => pulSorovi(q, history) ? q : null,
+  narx_dinamika: (q: string) => narxDinamikaIntent(q),
 } satisfies Record<JarvisToolName, (query: string) => unknown>;
 
 export function readToolCall(name: JarvisToolName, query: string, history?: unknown): LocalCall | null {
@@ -59,7 +61,7 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
   const denied = { rad: true, javob: text('Bu ma’lumotni ko‘rish uchun ruxsat kerak.', 'Для просмотра этих данных нужен доступ.') };
   const unavailable = { javob: text('Manbani hozir tekshirib bo‘lmadi. Keyinroq urinib ko‘ring.', 'Не удалось проверить источник. Повторите запрос позже.') };
   const visible = (name: JarvisToolName) => jarvisTools[name].permissions.every(permission => jarvisHasPermission(men, company, permission)) &&
-    (!['estimate_price', 'material_prices', 'estimate_total'].includes(name) || categories.includes('smeta_pul')) &&
+    (!['estimate_price', 'material_prices', 'estimate_total', 'narx_dinamika'].includes(name) || categories.includes('smeta_pul')) &&
     (name !== 'approval_queue' || approvalsVisible(men, company)) && (name !== 'cumulative' || categories.includes('f2_fakt_pul'));
 
   async function run(call: LocalCall, _modelRequested = false): Promise<Answer | null> {
@@ -100,6 +102,7 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
         case 'document_search': answer = await documentAnswer(rpc, scope, args as NonNullable<ReturnType<typeof documentIntent>>, men); break;
         case 'task_list': answer = await taskListAnswer(rpc, scope, args as 'today' | 'open', men); break;
         case 'approval_queue': answer = await approvalsAnswer(rpc, scope, men); break;
+        case 'narx_dinamika': answer = await narxDinamikaAnswer(rpc, scope, args as NarxDinamikaIntent, men); break;
         case 'estimate_total': answer = !visible(call.name) ? denied : await pulJavobi(rpc, {
           actor, kid: company, savol: String(args), tarix: scope.history, obyektId: scope.objectId, ruxsat: categories, text,
         }); break;
