@@ -286,13 +286,14 @@ fun omborBody(amal: String, companyId: Long, skladId: Long, build: kotlinx.seria
     put("amal", amal); put("kompaniya_id", companyId); put("sklad_id", skladId); build()
 }
 
-fun omborText(companyId: Long, skladId: Long, text: String, tanlov: JsonObject? = null): JsonObject = buildJsonObject {
-    textCommandBody(companyId, skladId, text, "uzb").forEach { (k, v) -> put(k, v) }
+fun omborText(companyId: Long, skladId: Long, text: String, tanlov: JsonObject? = null, lang: String = "uz"): JsonObject = buildJsonObject {
+    textCommandBody(companyId, skladId, text, lang).forEach { (k, v) -> put(k, v) }
     if (tanlov != null && tanlov.isNotEmpty()) put("tanlov", tanlov)
 }
 
-fun omborEdited(companyId: Long, skladId: Long, tur: String, nomi: String, birligi: String, miqdor: Double, kontragent: String, izoh: String): JsonObject =
-    editedCommandBody(companyId, skladId, if (tur == "chiqim" || tur == "rasxod") CommandKind.ISSUE else CommandKind.RECEIVE, nomi, birligi, miqdor, kontragent, izoh, null)
+/** [obyekt] = the object name the preview showed (the server looks it up again; dropping it would silently lose the object on the re-checked card). */
+fun omborEdited(companyId: Long, skladId: Long, tur: String, nomi: String, birligi: String, miqdor: Double, kontragent: String, izoh: String, obyekt: String? = null): JsonObject =
+    editedCommandBody(companyId, skladId, if (tur == "chiqim" || tur == "rasxod") CommandKind.ISSUE else CommandKind.RECEIVE, nomi, birligi, miqdor, kontragent, izoh, obyekt?.takeIf { it.isNotBlank() })
 
 fun omborConfirm(companyId: Long, skladId: Long, token: String): JsonObject = confirmBody(companyId, skladId, token)
 
@@ -319,7 +320,7 @@ fun parseOmborReply(r: ApiResult): OmborReply {
             OmborReply.Preview(token, tur, p.s("nomi").orEmpty(), p.s("birligi").orEmpty(), p.n("miqdor"), p.s("kontragent").orEmpty(), p.s("obyekt").orEmpty(), p.s("izoh").orEmpty(),
                 p["ogohlantirish"].strList(), p.s("narx_sorov") == "true" || p.b("narx_sorov") == true, p.n("qoldiq_hozir"), p.n("qoldiq_keyin"), heard)
         }
-        "savol", "toldirish_kerak" -> OmborReply.Ask(root.s("savol")?.takeIf { it.isNotBlank() } ?: "Aniqroq yozing: nima, qancha, kirimmi yoki chiqimmi?", variants, heard)
+        "savol", "toldirish_kerak", "obyekt_tanlang" -> OmborReply.Ask(root.s("savol")?.takeIf { it.isNotBlank() } ?: "Aniqroq yozing: nima, qancha, kirimmi yoki chiqimmi?", variants, heard)
         "tushunilmadi" -> OmborReply.Ask(root.s("savol")?.takeIf { it.isNotBlank() } ?: "Tushunmadim. Masalan: «sement 10 qop keldi»", variants, heard)
         "javob" -> {
             val rows = root["nomzodlar"].arr().orEmpty().mapNotNull { e -> e.obj()?.let { o -> o.s("nomi")?.takeIf { it.isNotBlank() }?.let { nm -> "$nm: ${omborFmt(o.n("qoldiq"))} ${o.s("birligi").orEmpty()}".trim() } } }
