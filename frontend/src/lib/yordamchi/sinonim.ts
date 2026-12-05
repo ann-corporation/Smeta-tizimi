@@ -25,6 +25,7 @@ export const SAHIFA_SINONIM: Readonly<Record<string, Sinonim>> = {
   '/admin/naryad': { uz: ['naryad', 'naryadlar', 'brigada topshirigi', 'usta naryadi'], ru: ['наряд', 'наряды', 'наряд-задание'], en: ['work order', 'work orders', 'crew order'] },
   '/admin/nakrutka': { uz: ['nakrutka', 'ustama'], ru: ['накрутка', 'наценка'], en: ['markup', 'overhead'] },
   '/admin/narxlar': { uz: ['narxlar nazorati', 'narxlar'], ru: ['контроль цен', 'цены'], en: ['price control', 'prices'] },
+  '/admin/narx-indekslari': { uz: ['narx indekslari', 'indeks koeffitsient', 'narx oʻzgarishi'], ru: ['индексы цен', 'коэффициенты изменения цен'], en: ['price indices', 'price change coefficients'] },
   '/admin/narx-manbalari': { uz: ['narx manbalari', 'katalog', 'faktura'], ru: ['источники цен', 'каталог'], en: ['price sources', 'catalog'] },
   '/admin/oferta': { uz: ['oferta', 'tender oferta'], ru: ['оферта', 'тендерная оферта'], en: ['offer', 'tender offer'] },
   '/admin/grafik': { uz: ['grafik', 'ish grafigi', 'gantt', 'pul oqimi', 'cashflow', 'kechikish'], ru: ['график', 'график работ', 'диаграмма ганта', 'денежный поток'], en: ['schedule', 'gantt', 'cash flow', 'work schedule'] },

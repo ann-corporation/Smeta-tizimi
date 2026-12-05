@@ -299,10 +299,14 @@ export const onRequestPost: PagesFunction<{
   bux_kassa_kitob_v1: 'kompaniya_actor',
   bux_sverka_tomonlar_v1: 'kompaniya_actor',
   bux_sozlama_v1: 'kompaniya_actor',
+  bux_os_v1: 'kompaniya_actor',
         /* Egasi 2026-11-03: shartnoma oylik paketi arxivi (versiyalar + manifest + hozirgi iz) va fakt/F2 saqlashdan oldingi ogohlantirish. `stable`; a'zolik RPC ichida. */
         shartnoma_oylik_paket_royxat_v1: 'kompaniya_actor',
         /* Egasi 2026-11-05: shartnoma kartasi — DS lar va asl fayllar (kanonik R2; yuklab olish /api/hujjat-ol). stable; a'zolik + document.read. */
         shartnoma_hujjat_royxat_v1: 'kompaniya_actor',
+        /* NARX-DINAMIKA-F3: kompaniya narx indekslari ro'yxati va shartnomaning narx-o'zgarish sharti. `stable`; a'zolik + narx.read / financial.read RPC ichida. */
+        narx_indeks_royxat_v1: 'kompaniya_actor',
+        shartnoma_narx_shart_royxat_v1: 'kompaniya_actor',
         shartnoma_oylik_paket_tekshir_v1: 'obyekt_actor',
         /* Egasi 2026-10-23: shartnoma svodi (nakopitelniy F2 nazorati) va akt-sverka — DS, F2 reestri, sotuv, to'lov. `stable`, a'zolik + f2.read ichida. */
         shartnoma_svod_v1: 'kompaniya_actor',
@@ -329,6 +333,10 @@ export const onRequestPost: PagesFunction<{
         moslash_qutisi_v1: 'kompaniya_actor',
         /* Egasi 2026-10-02: token balansi, tarif, narxlar, harakatlar (sotiladigan PTO). */
         token_holat_v1: 'kompaniya_actor',
+        /* Egasi 04.12 (token qoidalari C): kompaniya kvitansiyalari (hash + narx + QQS; payload yo'q). `stable`; a'zolik RPC ichida. */
+        token_kvitansiya_royxat_v1: 'kompaniya_actor',
+        /* Egasi 04.12 (C9): o'z taklif kodi + referal holati; a'zolik RPC ichida. */
+        token_referal_holat_v1: 'kompaniya_actor',
         /* Egasi 2026-10-21 («Telegram modeli»): kompaniyada qaysi modullar yoqilgan — menyu shundan (a'zolik ichida). */
         modul_holat_v1: 'kompaniya_actor',
         /* Egasi 2026-10-02: fayl menejeri — kompaniya fayllari loyiha/obyekt/tur bo'yicha (a'zolik ichida). */
@@ -480,6 +488,19 @@ export const onRequestPost: PagesFunction<{
           q.set('p_tur', tur);
         }
       }
+      if (so.soro === 'token_kvitansiya_royxat_v1') {
+        const { limit, oldin } = so as { limit?: unknown; oldin?: unknown };
+        if (limit != null) {
+          const lim = Number(limit);
+          if (!Number.isInteger(lim) || lim < 1 || lim > 200) return Response.json({ ok: false, error: 'limit 1..200' });
+          q.set('p_limit', String(lim));
+        }
+        if (oldin != null && oldin !== '') {
+          const o = Number(oldin);
+          if (!Number.isSafeInteger(o) || o <= 0) return Response.json({ ok: false, error: "oldin noto'g'ri" });
+          q.set('p_oldin', String(o));
+        }
+      }
       if (so.soro === 'aosr_slichitelniy_v1' && (so as { limit?: unknown }).limit != null) {
         const lim = Number((so as { limit?: unknown }).limit);
         if (!Number.isInteger(lim) || lim < 1 || lim > 1000) return Response.json({ ok: false, error: 'limit 1..1000' });
@@ -511,7 +532,7 @@ export const onRequestPost: PagesFunction<{
           q.set('p_shartnoma_id', String(sid));
         }
       }
-      if (so.soro === 'shartnoma_hujjat_royxat_v1') {
+      if (so.soro === 'shartnoma_hujjat_royxat_v1' || so.soro === 'shartnoma_narx_shart_royxat_v1') {
         const sid = Number(so.shartnoma_id);
         if (!Number.isSafeInteger(sid) || sid <= 0) return Response.json({ ok: false, error: "shartnoma_id majburiy" });
         q.set('p_shartnoma_id', String(sid));
