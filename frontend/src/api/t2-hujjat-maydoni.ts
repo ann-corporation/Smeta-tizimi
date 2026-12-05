@@ -5,7 +5,8 @@
 import { vaqtliOqish } from './vaqtli-fetch';
 import { HM_KATTA_CHEGARA, hmYuklaKatta } from './t2-hujjat-maydoni-2';
 
-export type Kvota = { ishlatilgan: number; limit: number; chegara: number; ortiqcha: boolean; foiz: number | null };
+/** ortiqcha_narx_kodi: limitdan oshgan disk narxi narx jadvalidagi (t2_token_narx_tolovchi) shu amal_kodi bo'yicha — UI keyin ko'rsatadi. */
+export type Kvota = { ishlatilgan: number; limit: number; chegara: number; ortiqcha: boolean; foiz: number | null; ortiqcha_narx_kodi?: 'disk_ortiqcha' };
 /** 	izim - tizim papkasi (o'chirib/ko'chirib/nomlab bo'lmaydi; server majburlaydi: TIZIM_PAPKA). */
 export type HmPapka = { id: number; nom: string; tizim?: boolean };
 export type HmFayl = { id: number; nom: string; mime: string; bayt: number | null; versiya: number | null; yangilandi: string; savatda: string | null; qulf_kim: number | null; qulf_ism: string | null; izohlar: number;
@@ -77,7 +78,6 @@ export const hmUlashBekor = (ulashId: number) => yoz({ amal: 'ulash', op: 'bekor
 export const hmSozlamaYoz = (kompaniyaId: number, p: { havolaRuxsat?: boolean; ortiqcha?: boolean }) => yoz({ amal: 'sozlama', kompaniya_id: kompaniyaId, havola_ruxsat: p.havolaRuxsat, ortiqcha: p.ortiqcha });
 export const hmAbadiy = (faylId: number) => yoz({ amal: 'abadiy', fayl_id: faylId });
 export const hmBosh = (kompaniyaId: number | null, tur: 'savat' | 'eski_versiyalar') => yoz({ amal: 'bosh', kompaniya_id: kompaniyaId, tur });
-export const hmRejaOl = (kompaniyaId: number, tarifKod: string, oylar: number) => yoz<{ ok: true; token: number; tugaydi: string }>({ amal: 'reja', kompaniya_id: kompaniyaId, tarif_kod: tarifKod, oylar, operation_id: crypto.randomUUID() });
 
 export async function hmYukla(p: { file: File; kompaniyaId?: number | null; papkaId?: number | null; faylId?: number | null }): Promise<HmNatija<{ ok: true; fayl_id: number; raqam: number; ozgarmadi?: boolean }>> {
   if (p.file.size > HM_KATTA_CHEGARA) return hmYuklaKatta(p); // > 90 MB: bo'lakli yuklash

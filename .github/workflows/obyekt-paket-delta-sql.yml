@@ -1,0 +1,26 @@
+name: obyekt-paket-delta-sql
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/obyekt-paket-delta-sql.yml'
+      - 'supabase/migrations/20270204000200_t2_obyekt_paket_delta_v1*'
+      - 'supabase/migrations/20261122000000_t2_obyekt_paket_muhr_v1.sql'
+      - 'supabase/migrations/20261211200000_t2_obyekt_paket_f2_narx_v1.sql'
+      - 'supabase/tests/obyekt-paket-delta-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  delta-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL test only (pglite, no real database)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/delta-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/delta-db/node_modules/@electric-sql/pglite" node supabase/tests/obyekt-paket-delta-pglite.mjs

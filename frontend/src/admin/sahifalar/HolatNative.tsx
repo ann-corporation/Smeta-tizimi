@@ -52,6 +52,7 @@ import { MuhrFarqXulosa, useMuhrFarq } from '../../umumiy/daraxt/MuhrFarqXulosa'
 import { IshVaraq } from './IshVaraq';
 import { useMobilEkran } from '../../lib/mobil/useMobilEkran';
 import { TransportPanel } from './TransportPanel';
+import { NarxDinamikaPanel } from './NarxDinamikaPanel';
 import { useTransport } from '../../lib/transport-yoy/useTransport';
 
 /**
@@ -71,7 +72,7 @@ export function HolatNative() {
   /* Sahifa ichida (yoki qayta) bosilganda ham: hash o'zgarsa yoki havola yana bosilsa (location.key) — bo'lim ochiladi. */
   const location = useLocation();
   useEffect(() => { if (location.hash === '#slichitelniy') setExportsOpen(true); }, [location.hash, location.key]);
-  const panelTab = requestedPanel === 'smeta' ? 'yuklash' : requestedPanel === 'versiya' ? 'versiya' : requestedPanel === 'transport' ? 'transport' : 'smeta';
+  const panelTab = requestedPanel === 'smeta' ? 'yuklash' : requestedPanel === 'versiya' ? 'versiya' : requestedPanel === 'transport' ? 'transport' : requestedPanel === 'narx-dinamika' ? 'narx-dinamika' : 'smeta';
   const [activeTab, setActiveTab] = useState(panelTab);
   /** Yuklash ustasidan «Yangi versiya sifatida saqlash» — fayl «Versiyalar va farq» formasiga oldindan qo'yiladi. */
   const [versiyaFayli, setVersiyaFayli] = useState<File | null>(null);
@@ -374,7 +375,7 @@ export function HolatNative() {
   const kutilayotgan = istisno.royxat.filter((o) => o.holat === 'qoralama').length;
 
   const TABLAR = [
-    ['smeta', 'Smeta va bajarilish'], ['resurs', 'Resurslar'], ['narx', 'Narxlar nazorati'], ['yuklash', 'Smeta yuklash'], ['versiya', 'Versiyalar va farq'], ['transport', 'Transport'], ['shartnoma', 'Shartnoma doirasi'],
+    ['smeta', 'Smeta va bajarilish'], ['resurs', 'Resurslar'], ['narx', 'Narxlar nazorati'], ['yuklash', 'Smeta yuklash'], ['versiya', 'Versiyalar va farq'], ['transport', 'Transport'], ['narx-dinamika', 'Narx dinamikasi'], ['shartnoma', 'Shartnoma doirasi'],
   ] as const;
   const eksportQator = (nom: string, tavsif: string, tugma: string, korishNomi: string, onExcel: () => void, onKorish: () => void, sarlavhaTitle: string, qoshimcha?: ReactNode) => (
     <div className="grid items-center gap-x-4 gap-y-1 border-b border-border py-2.5 last:border-b-0" style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
@@ -574,6 +575,12 @@ export function HolatNative() {
               <section className="fz-card">
                 <div className="fz-card__head" style={{ minHeight: 44, padding: '8px 16px' }}><h3 className="fz-card__title" style={{ fontSize: 14, lineHeight: '20px' }}>{t('Transport turi')}</h3></div>
                 <div className="p-4"><TransportPanel kompaniyaId={joriy.id} obyektId={obyektId} qatorlar={transport.qatorlar} audit={transport.audit} auditXato={transport.xato} yuklanmoqda={transport.yuklanmoqda} yangila={transport.yangila} onQatorgaOt={transportQatorgaOt} /></div>
+              </section>
+            )}
+            {activeTab === 'narx-dinamika' && joriy?.id != null && (
+              <section className="fz-card">
+                <div className="fz-card__head" style={{ minHeight: 44, padding: '8px 16px' }}><h3 className="fz-card__title" style={{ fontSize: 14, lineHeight: '20px' }}>{t('Narx dinamikasi')}</h3></div>
+                <div className="p-4"><NarxDinamikaPanel key={`${joriy.id}:${obyektId}`} kompaniyaId={joriy.id} obyektId={obyektId} obyektNomi={obyektNom} /></div>
               </section>
             )}
             <section hidden={activeTab !== 'resurs'} className="fz-card">

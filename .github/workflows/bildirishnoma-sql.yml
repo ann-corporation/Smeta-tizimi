@@ -1,0 +1,24 @@
+name: Bildirishnoma SQL acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/bildirishnoma-sql.yml'
+      - 'supabase/migrations/*bildirishnomalar_obyekt*'
+      - 'supabase/tests/bildirishnoma-obyekt-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  bildirishnoma-obyekt-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL acceptance only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/bildirish-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/bildirish-db/node_modules/@electric-sql/pglite" node supabase/tests/bildirishnoma-obyekt-pglite.mjs
