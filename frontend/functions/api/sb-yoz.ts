@@ -2388,6 +2388,10 @@ export const onRequestPost: PagesFunction<{
       if (!Array.isArray(so.qatorlar) || !so.qatorlar.length || so.qatorlar.length > 80) {
         return Response.json({ ok: false, error: 'Podval qatorlari 1..80 bo\'lishi shart' });
       }
+      if (so.qatorlar.some((q: { istisno_dalil?: unknown } | null) => q?.istisno_dalil != null &&
+          (typeof q.istisno_dalil !== 'string' || q.istisno_dalil.length > 1000))) {
+        return Response.json({ ok: false, error: 'Istisno dalili matn bo‘lishi va 1000 belgidan oshmasligi kerak' }, { status: 400 });
+      }
       if (JSON.stringify(so.qatorlar).length > 60000) {
         return Response.json({ ok: false, error: 'Podval juda katta' });
       }
@@ -3751,6 +3755,9 @@ export const onRequestPost: PagesFunction<{
     let natija: any;
     try { natija = JSON.parse(matn); } catch {
       return xavfsizUpstream(502, matn);
+    }
+    if (amal === 'nakrutka_podval_saqla' && natija?.code === 'SHARTNOMA_FOIZIDAN_FARQ') {
+      return Response.json({ ...natija, error: natija.error || 'Shartnoma foizidan farq qilgan qatorga istisno dalilini kiriting.', amal }, { status: 409 });
     }
 
     /* Baza `{ok:false, sabab:'ziddiyat'|'invariant', …}` qaytarishi

@@ -1,0 +1,140 @@
+{
+  "id": "T2-SMETACHI-RELIABILITY-20261009",
+  "title": "Smetachi: reply integrity, norm evidence and safe readiness",
+  "owner": "codex",
+  "machine": "noutbuk",
+  "branch": "codex/smeta-ai-reliability-v2",
+  "base_sha": "bfe6d13369583667bb9d261cf3eb2037a45c7819",
+  "status": "superseded",
+  "owns": [
+    "frontend/src/umumiy/daraxt/SmetaTree.interaction.test.tsx",
+    "frontend/src/test02/TestLoyiha.tsx",
+    "frontend/src/admin/sahifalar/HolatNative.workspace.test.tsx",
+    "frontend/src/lib/forma3-export.ts",
+    "frontend/src/lib/forma3-export.hujjat.test.ts",
+    "frontend/src/lib/nakopitelniy-vedomost-export.ts",
+    "frontend/src/lib/nakopitelniy-vedomost-export.hujjat.test.ts",
+    "frontend/src/admin/sahifalar/F2ImportV3.tsx (working draft + explicit match trigger; system file picker unchanged)",
+    "frontend/functions/api/sb.ts (pagination count policy only; active IJRO read whitelist unchanged)",
+    "frontend/functions/api/sb-sahifalash.test.ts",
+    "supabase/migrations/20261106430000_t2_object_cursor_read_index_v1.sql",
+    "supabase/migrations/20261106430000_t2_object_cursor_read_index_v1.rollback.sql",
+    "supabase/migrations/20261106430000_t2_object_cursor_read_index_v1.acceptance.sql",
+    "supabase/migrations/20261106420000_t2_import_mandatory_rollup_v2.sql",
+    "supabase/migrations/20261106420000_t2_import_mandatory_rollup_v2.rollback.sql",
+    "supabase/migrations/20261106420000_t2_import_mandatory_rollup_v2.acceptance.sql",
+    "frontend/src/api/supabase.ts",
+    "frontend/src/api/t2-toliq-oqish.ts",
+    "frontend/src/api/t2-toliq-oqish.test.ts",
+    "frontend/src/lib/smeta-ai/ifoda.test.ts",
+    "frontend/src/lib/smeta-ai/ifoda.ts",
+    "frontend/src/lib/smeta-ai/included-work.test.ts",
+    "frontend/src/lib/smeta-ai/included-work.ts",
+    "frontend/src/lib/smeta-ai/internet-narx.test.ts",
+    "frontend/src/lib/smeta-ai/internet-narx.ts",
+    "frontend/src/lib/smeta-ai/matn-qidiruv.test.ts",
+    "frontend/src/lib/smeta-ai/matn-qidiruv.ts",
+    "frontend/src/lib/smeta-ai/normative-reference.test.ts",
+    "frontend/src/lib/smeta-ai/normative-reference.ts",
+    "frontend/src/lib/smeta-ai/protokol.test.ts",
+    "frontend/src/lib/smeta-ai/tajriba.test.ts",
+    "frontend/src/lib/smeta-ai/tajriba.ts",
+    "frontend/src/lib/smeta-ai/worker.test.ts",
+    "frontend/src/lib/smeta-ai/worker.ts",
+    "frontend/src/admin/sahifalar/SmetaAiChat.test.tsx",
+    "frontend/src/admin/sahifalar/SmetaAiChat.scope.test.tsx",
+    "frontend/src/admin/sahifalar/SmetaStudioNarxlash.tsx",
+    "frontend/src/admin/sahifalar/SmetaStudioNarxlash.test.tsx",
+    "frontend/src/lib/smeta-studio/company-prices.ts",
+    "frontend/src/lib/smeta-studio/company-prices.test.ts",
+    "frontend/src/lib/smeta-studio/market-comparison.ts",
+    "frontend/src/lib/smeta-studio/market-comparison.test.ts",
+    "frontend/src/admin/sahifalar/NarxNazoratNative.tsx",
+    "frontend/src/admin/sahifalar/OfertaNative.tsx",
+    "frontend/src/admin/sahifalar/NarxlarNative.tsx",
+    "frontend/src/lib/narx-dalil/semantik.ts",
+    "frontend/src/lib/narx-dalil/semantik.test.ts",
+    "frontend/src/lib/narx-dalil/taklif.ts",
+    "frontend/src/lib/narx-dalil/narx-dalil.test.ts",
+    "frontend/src/lib/smeta-studio/resource-match.ts",
+    "frontend/src/lib/smeta-studio/resource-match.test.ts",
+    "frontend/src/lib/smeta-studio/abc-hujjat.ts",
+    "frontend/src/lib/smeta-studio/abc-hujjat.test.ts",
+    "ops/handoff/T2_SMETACHI_RELIABILITY_20261009.md",
+    "frontend/src/lib/res-narxlash.ts",
+    "frontend/src/lib/res-narxlash.test.ts",
+    "frontend/functions/api/sb-yoz.ts (smeta_narxla_res mapping and validation only)",
+    "supabase/migrations/20261106410000_t2_smeta_price_name_unit_v2.sql",
+    "supabase/migrations/20261106410000_t2_smeta_price_name_unit_v2.rollback.sql",
+    "supabase/migrations/20261106410000_t2_smeta_price_name_unit_v2.acceptance.sql",
+    "frontend/testlar/t2_kompaniya.test.cjs (RES v2 named RPC allowlist only)",
+    "frontend/src/admin/sahifalar/F2V3Workbench.operator.test.tsx"
+  ],
+  "released_editor_paths": [
+    {
+      "path": "frontend/src/components/smeta-studio-pro/MarketPriceComparison.tsx",
+      "recipient": [
+        "DIZAYN-FIRUZA-V1-20261025"
+      ],
+      "why": "Текущая редакторская блокировка передана активной задаче из-за пересечения owns; тематический backlog и статус исходной задачи сохранены."
+    },
+    {
+      "path": "frontend/src/components/smeta-studio-pro/MarketPriceComparison.test.tsx",
+      "recipient": [
+        "DIZAYN-FIRUZA-V1-20261025"
+      ],
+      "why": "Текущая редакторская блокировка передана активной задаче из-за пересечения owns; тематический backlog и статус исходной задачи сохранены."
+    },
+    {
+      "path": "frontend/src/admin/sahifalar/HolatNative.tsx",
+      "recipient": [
+        "DIZAYN-FIRUZA-V1-20261025"
+      ],
+      "why": "Текущая редакторская блокировка передана активной задаче из-за пересечения owns; тематический backlog и статус исходной задачи сохранены."
+    },
+    {
+      "path": "frontend/src/test02/TestObyektlar.tsx",
+      "recipient": [
+        "DIZAYN-FIRUZA-V1-20261025"
+      ],
+      "why": "Текущая редакторская блокировка передана активной задаче из-за пересечения owns; тематический backlog и статус исходной задачи сохранены."
+    },
+    {
+      "path": "frontend/src/components/pto-workspace/",
+      "recipient": [
+        "DIZAYN-FIRUZA-V1-20261025"
+      ],
+      "why": "Текущая редакторская блокировка передана активной задаче из-за пересечения owns; тематический backlog и статус исходной задачи сохранены."
+    },
+    {
+      "path": "frontend/src/umumiy/daraxt/SmetaTree.tsx",
+      "recipient": [
+        "DIZAYN-FIRUZA-V1-20261025"
+      ],
+      "why": "Текущая редакторская блокировка передана активной задаче из-за пересечения owns; тематический backlog и статус исходной задачи сохранены."
+    },
+    {
+      "path": "frontend/src/admin/sahifalar/NakopitelniyVedomost.tsx",
+      "recipient": [
+        "DIZAYN-FIRUZA-V1-20261025"
+      ],
+      "why": "Текущая редакторская блокировка передана активной задаче из-за пересечения owns; тематический backlog и статус исходной задачи сохранены."
+    },
+    {
+      "path": "frontend/src/index.css",
+      "recipient": [
+        "DIZAYN-FIRUZA-V1-20261025"
+      ],
+      "why": "Текущая редакторская блокировка передана активной задаче из-за пересечения owns; тематический backlog и статус исходной задачи сохранены."
+    }
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/architecture/SMETA_ANATOMIYA_V1.md"
+  ],
+  "production_write_allowed": false,
+  "note": "2026-10-10 direct owner: remove code-based pricing; materials catalogue-first by resource name/characteristics/unit, company estimates secondary named offers, automatic hours and exception-only review. company-prices.ts/test explicitly transferred from paused Claude Studio lane; unrelated locks retained. Owner expansion: readonly period/region market comparison in Studio, Oferta, NarxNazorat, Narxlar, Holat; RES name/unit-only additive v2 and NULL-only writes. Gateway lease is smeta_narxla_res mapping/validation ONLY; IJRO block stays Claude-owned. Safe migration validation uses rollback transaction, no actual estimate mutation. 2026-10-11 direct owner urgent: corrective F2 negative rows block act save after two hours manual mapping on office Chrome. Add independent local working draft/resume without relaxing canonical act validation; existing system-file picker lease retained. Owner 2026-10-11 correction: unresolved rows including negatives must WARN, not block saving a canonical draft act from confirmed bindings. All original rows preserved in server working draft before act creation; no automatic approval. Owner urgent 2026-10-11: Amfiteatr/Suniy page latency; narrow read-pagination COUNT policy and additive object/id cursor index. No business values or tenant policy changes. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/smeta-ai-reliability-v2 has 0 commits ahead of main, last commit 2026-10-12.",
+  "workspace_v2_sublease": "2026-10-22: direct Anvar Studio reconstruction instruction; only exact frontend files transferred to SMETA-STUDIO-WORKSPACE-V2-20261022. Remaining owns retained; Claude L0 release unchanged."
+}
