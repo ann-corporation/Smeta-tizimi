@@ -196,6 +196,16 @@
             "modul": "module.narx"
           },
           {
+            "yol": "/admin/narx-indekslari",
+            "ilova": "pto",
+            "nom": "Narx indekslari (oʻzgarish koeffitsientlari)",
+            "ruxsat": [
+              "control.company.read",
+              "narx.write"
+            ],
+            "modul": "module.narx"
+          },
+          {
             "yol": "/admin/oferta",
             "ilova": "pto",
             "nom": "Tender oferta",

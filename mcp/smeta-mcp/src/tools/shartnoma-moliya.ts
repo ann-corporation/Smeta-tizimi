@@ -37,7 +37,12 @@ export const shartnomaRoyxat = tool({
         order by sana desc nulls last, id desc limit $3`,
       [a.kompaniya_id, a.shartnoma_id ?? null, a.tolov_limit ?? 50])).rows;
 
-    return { kompaniya_id: a.kompaniya_id, liniya, qarzdorlik, tolovlar };
+    // NARX-DINAMIKA-F3: bitta shartnoma so'ralganda — uning narx-o'zgarish sharti (qator yo'q bo'lsa rejim 'nomalum', saqlangan:false).
+    const narxShart = a.shartnoma_id != null
+      ? await rpcOk(m, 't2_shartnoma_narx_shart_royxat_v1', { p_kompaniya_id: a.kompaniya_id, p_actor_id: aktor, p_shartnoma_id: a.shartnoma_id }, aktor)
+      : undefined;
+
+    return { kompaniya_id: a.kompaniya_id, liniya, qarzdorlik, tolovlar, ...(narxShart ? { narx_shart: narxShart.shart } : {}) };
   }),
 });
 
@@ -48,9 +53,9 @@ export const shartnomaBoshqar = tool({
   tavsif: 'Shartnoma boshqaruvi (`dry_run:true` standart + ROLLBACK): '
     + '`saqla` (`t2_shartnoma_saqla_v2`) | `obyekt_bogla` (`obyekt_id`, `shartnoma_id`) | '
     + '`qamrov` (`shartnoma_id`, `obyekt_id`, `qator_id`, `holat`: kiritilgan|chiqarilgan, `sabab`) | '
-    + '`hujjat_bogla` / `hujjat_ajrat`.',
+    + '`hujjat_bogla` / `hujjat_ajrat` | `narx_shart` (`shartnoma_id`, `narx_shart`: {rejim: qatiy|indeksli|haqiqiy_xarajat|nomalum, baza_sana?, chegara_foiz?, izoh?, hujjat_ref?}, `kutilgan_versiya`; `financial.write`; rejim hujjatdan olinadi, taxmin qilinmaydi).',
   kirish: {
-    amal: z.enum(['saqla', 'obyekt_bogla', 'qamrov', 'hujjat_bogla', 'hujjat_ajrat']),
+    amal: z.enum(['saqla', 'obyekt_bogla', 'qamrov', 'hujjat_bogla', 'hujjat_ajrat', 'narx_shart']),
     kompaniya_id: z.number().int().positive(),
     shartnoma_id: z.number().int().positive().optional(),
     obyekt_id: obyektIdS.optional(),
@@ -75,6 +80,13 @@ export const shartnomaBoshqar = tool({
     hujjat_tur: z.string().max(60).optional(),
     izoh: z.string().max(500).optional(),
     bog_id: z.number().int().positive().optional().describe('hujjat_ajrat uchun bog yozuvi id'),
+    narx_shart: z.object({
+      rejim: z.enum(['qatiy', 'indeksli', 'haqiqiy_xarajat', 'nomalum']),
+      baza_sana: sanaS.optional(),
+      chegara_foiz: z.number().min(0).max(1000).optional(),
+      izoh: z.string().max(1000).optional(),
+      hujjat_ref: z.string().max(300).optional(),
+    }).optional().describe('narx_shart: shartnomadagi narx ozgarishi sharti'),
     operation_id: opS,
     dry_run: dryRunT,
   },
@@ -87,7 +99,27 @@ export const shartnomaBoshqar = tool({
       if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(a.kompaniya_id)) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
       await azoTekshir(m, a.kompaniya_id, aktor);
 
-      await ruxsatTekshir(m, a.kompaniya_id, aktor, 'document.write');
+      await ruxsatTekshir(m, a.kompaniya_id, aktor, a.amal === 'narx_shart' ? 'financial.write' : 'document.write');
+
+      if (a.amal === 'narx_shart') {
+        if (!a.shartnoma_id || !a.narx_shart) throw new Error('narx_shart: `shartnoma_id` va `narx_shart` ({rejim, ...}) majburiy.');
+        const sh = (await m.query<{ id: number }>('select id from public.t2_shartnoma where id = $1 and kompaniya_id = $2', [a.shartnoma_id, a.kompaniya_id])).rows[0];
+        if (!sh) throw new Error(`Shartnoma #${a.shartnoma_id} topilmadi.`);
+        let ver = a.kutilgan_versiya ?? null;
+        if (ver == null) {
+          const bor = (await m.query<{ versiya: number }>('select versiya from public.t2_shartnoma_narx_shart where shartnoma_id = $1 and kompaniya_id = $2', [a.shartnoma_id, a.kompaniya_id])).rows[0];
+          ver = bor ? Number(bor.versiya) : 0;
+        }
+        const res = await rpcOk(m, 't2_shartnoma_narx_shart_saqla_v1', {
+          p_actor_id: aktor,
+          p_kompaniya_id: a.kompaniya_id,
+          p_shartnoma_id: a.shartnoma_id,
+          p_malumot: a.narx_shart,
+          p_kutilgan_versiya: ver,
+          p_operation_id: op,
+        }, aktor);
+        return { amal: a.amal, shartnoma_id: a.shartnoma_id, natija: res };
+      }
 
       if (a.amal === 'saqla') {
         if (!a.malumot) throw new Error('saqla: `malumot` ({raqam, loyiha_id, ...}) majburiy.');

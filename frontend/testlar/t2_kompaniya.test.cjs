@@ -60,6 +60,10 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       /* 2026-10-02: platforma katalogi — superadmin (RPC ichida _t2_boshqaruv_tekshir). */
                       't2_platforma_narx_manba_yoz_v1', 't2_platforma_narx_manba_bekor_v1', 't2_obyekt_hudud_belgila_v1',
                       't2_narx_protokol_yarat_v1', 't2_narx_protokol_tasdiqla_v1', 't2_narx_protokol_bekor_v1',
+                      /* 2026-12-04 (egasi tasdig'i, PR #818): narx indeksi va shartnoma narx sharti. RPC ichida a'zolik +
+                         narx.write (indeks yoz/bekor: pto, prorab, direktor) va financial.write (narx sharti: bugalter, pto, direktor);
+                         SECURITY DEFINER, search_path '', t2_audit_yoz; BFF ham shu ruxsatni talab qiladi. */
+                      't2_narx_indeks_yoz_v1', 't2_narx_indeks_bekor_v1', 't2_shartnoma_narx_shart_saqla_v1',
                       't2_obyekt_hujjat_yoz', 't2_obyekt_hujjat_ochir',
                       't2_sklad_yarat', 't2_kadr_yarat', 't2_texnika_yarat',
                       /* 2026-10-29 C11 PR-B: markaziy ombor kirimi (≤1000 qator, idempotent) va storno; RPC ichida a'zolik + document.write. */
