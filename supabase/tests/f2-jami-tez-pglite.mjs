@@ -1,4 +1,4 @@
-// TEZ-F2-JAMI (20270209000100): ESKI va YANGI ta'riflar natijasi AYNAN teng (pglite, sintetik; prodga ulanmaydi).
+// TEZ-F2-JAMI (20270209000200): ESKI va YANGI ta'riflar natijasi AYNAN teng (pglite, sintetik; prodga ulanmaydi).
 // Eski ta'riflar migratsiya fayllaridan o'qiladi: 7 arg agg (20270123000101, md5 prod bilan teng), eski paket/5-arg (20261121000000),
 // _t2_transport_chiqar_v1 (20270120210000), t2_obyekt_jami (rollback fayldagi prod ta'rifi). Tekshiradi:
 //  1) agg (siz va har podval 'bor'), paket (_t2_summa_paket_v1 barcha o'lchovlar), transport_chiqar, t2_obyekt_jami — matn darajasida teng;
