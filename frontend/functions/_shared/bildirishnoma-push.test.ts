@@ -15,7 +15,7 @@ describe('push matni (PII-minimal)', () => {
     expect(await bittaPush(q(1), m)).toEqual({ id: 1, holat: 'yuborildi' });
     const [token, x] = m.yubor.mock.calls[0];
     expect(token).toBe(T1);
-    expect(x).toEqual({ sarlavha: 'Вам поступило новое представление', havola: '/admin/murojaatlar' });
+    expect(x).toEqual({ sarlavha: 'Вам поступило новое представление', havola: '/admin/murojaatlar?id=4' }); // main (#882): havola aniq taqdimni ochadi
     expect(JSON.stringify(x)).not.toMatch(/SECRET|123456/);
     expect(pushSarlavhasi('hujjat.xat_keldi', 'en')).toBe('You have received a new letter');
     expect(pushSarlavhasi('izoh.yozildi', 'uz')).toBeNull();
