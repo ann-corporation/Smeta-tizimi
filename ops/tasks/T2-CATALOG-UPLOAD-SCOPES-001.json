@@ -1,0 +1,26 @@
+{
+  "id": "T2-CATALOG-UPLOAD-SCOPES-001",
+  "title": "Owner: company catalogue uploads and superadmin immutable platform source uploads; PTO reference R2 receipt",
+  "owner": "codex",
+  "machine": "noutbuk",
+  "branch": "codex/catalog-upload-scopes-v1",
+  "base_sha": "1ef3e6d4b8b282fda8e534196c7d55d1918f135f",
+  "status": "superseded",
+  "owns": [
+    "frontend/functions/api/catalog-release.ts",
+    "frontend/functions/api/catalog-release.test.ts",
+    "frontend/src/lib/catalog-release/",
+    "frontend/src/admin/catalog-release/",
+    "frontend/src/admin/sahifalar/BoshqaruvPanel.tsx",
+    "ops/handoff/T2_CATALOG_UPLOAD_SCOPES_001.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/OWNER_AUTHORIZATION.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "Direct owner 2026-10-08. Existing company imports retained; platform ingestion to content-addressed private R2. Existing locked studio/price catalog API and DB truth unchanged. Shared control/dictionaries additive only. Deployment/integration handled by Claude.",
+  "note": "2026-10-10 generated.ts derived RES v2 entry transferred to T2-SMETACHI-RELIABILITY-20261009; other catalogue locks retained. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/catalog-upload-scopes-v1 has 0 commits ahead of main, last commit 2026-10-08."
+}
