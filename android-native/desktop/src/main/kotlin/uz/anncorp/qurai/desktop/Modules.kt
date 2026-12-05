@@ -66,6 +66,7 @@ import uz.anncorp.smeta.core.data.ApprovalsRepository
 import uz.anncorp.smeta.core.data.Workplace
 import uz.anncorp.smeta.core.data.f2MonthLabel
 import uz.anncorp.smeta.core.data.formatPercent
+import uz.anncorp.smeta.core.data.parseNodeSums
 import uz.anncorp.smeta.core.data.notifKind
 import uz.anncorp.smeta.core.data.formatIsoStamp
 import java.time.LocalDate
@@ -117,6 +118,9 @@ fun PackStrip(label: String, p: SumPack?) {
 fun SmetaScreen(c: Ctx) = NeedObject(c) { o ->
     val pk = load(o.id, c.tick) { c.repo.packet(o.id) }
     val mny = load(c.place.companyId, c.tick) { c.repo.money(c.place.companyId) }
+    // Per-node sums (ustamali / ustamasiz / QQS bilan) are the SERVER's (single smeta core); a missing one stays an unknown dash, never 0.
+    val ns = load(o.id, c.tick) { c.sv.read("tugun:${o.id}", { c.sv.api.bff(uz.anncorp.smeta.core.data.nodeSumsPath(o.id)) }, ::parseNodeSums) }
+    val sums = ns?.valueOrNull()?.nodes.orEmpty()
     var q by remember(o.id) { mutableStateOf("") }
     var expanded by remember(o.id) { mutableStateOf(setOf<Long>()) }
     var sel by remember(o.id) { mutableStateOf<Long?>(null) }
@@ -131,6 +135,7 @@ fun SmetaScreen(c: Ctx) = NeedObject(c) { o ->
             QSecondaryButton(onClick = { expanded = emptySet() }) { Text("Yig'ish") }
             QHint("${p.nodes.size} ta tugun, ${p.blCount} ta ish")
         }
+        if (ns != null && sums.isEmpty()) QHint(T("Ustamali summalar serverdan olinmadi: «—» nomaʼlum degani, nol emas."))
         val vis = remember(p, expanded, q) { visibleNodes(p.nodes, if (q.isBlank()) expanded else p.nodes.filter { it.hasChildren }.map { it.id }.toSet(), q) }
         val selNode = sel?.let { p.byId[it] }
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -139,11 +144,16 @@ fun SmetaScreen(c: Ctx) = NeedObject(c) { o ->
             vis, listOf(
                 QCol("Kod / nom", 290.dp) { x -> "\u2003".repeat(x.depth) + (if (x.hasChildren) (if (x.id in expanded || q.isNotBlank()) "\u25BE " else "\u25B8 ") else "\u2003") + (x.kod?.let { "$it  " } ?: "") + x.nom },
                 QCol("Birlik", 70.dp) { x -> uz.anncorp.smeta.core.data.displayUnit(x.birlik) },
-                QCol("Hajm", 90.dp, true) { x -> if (x.isRz) "" else qty(x.hajm) },
+                QCol(T("Smeta hajm"), 90.dp, true) { x -> if (x.isRz) "" else qty(x.hajm) },
+                QCol(T("Fakt hajm"), 90.dp, true) { x -> if (x.isBl) qty(x.faktHajm) else "" },
+                QCol(T("F-2 hajm"), 90.dp, true) { x -> if (x.isBl) qty(x.f2Hajm) else "" },
                 QCol("Narx", 110.dp, true) { x -> if (x.isRz) "" else money(x.narx) },
-                QCol("Smeta summa", 130.dp, true) { x -> money(if (x.isRz) x.roll else x.summa) },
-                QCol("Fakt", 120.dp, true) { x -> if (x.isBl) money(x.faktSumma) else "" },
-                QCol("F-2", 120.dp, true) { x -> if (x.isBl) money(x.f2Summa) else "" },
+                QCol(T("Smeta ustamali"), 130.dp, true) { x -> if (x.isBl || x.isRz) money(sums[x.id]?.smeta?.ustamali) else "" },
+                QCol(T("Smeta ustamasiz"), 130.dp, true) { x -> money(sums[x.id]?.smeta?.ustamasiz ?: if (x.isRz) x.roll else x.summa) },
+                QCol(T("Fakt ustamali"), 120.dp, true) { x -> if (x.isBl || x.isRz) money(sums[x.id]?.fakt?.ustamali) else "" },
+                QCol(T("F-2 ustamali"), 120.dp, true) { x -> if (x.isBl || x.isRz) money(sums[x.id]?.f2?.ustamali) else "" },
+                QCol(T("Fakt ustamasiz"), 120.dp, true) { x -> if (x.isBl) money(sums[x.id]?.fakt?.ustamasiz ?: x.faktSumma) else "" },
+                QCol(T("F-2 ustamasiz"), 120.dp, true) { x -> if (x.isBl) money(sums[x.id]?.f2?.ustamasiz ?: x.f2Summa) else "" },
             ), modifier = Modifier.fillMaxSize(), key = { it.id },
             onClick = { x -> sel = x.id; if (x.hasChildren) expanded = if (x.id in expanded) expanded - x.id else expanded + x.id },
         )
@@ -193,6 +203,8 @@ fun F2Screen(c: Ctx) = NeedObject(c) { o ->
     val acts = load(o.id, c.tick + refreshF2) { c.repo.f2Acts(o.id) }
     val mny = load(c.place.companyId, c.tick) { c.repo.money(c.place.companyId) }
     val gen = load(o.id, c.tick) { Loaded.Fresh(DocGenRepository(c.sv.api).list(c.place.companyId, o.id).orEmpty()) }
+    val actIds = acts?.valueOrNull().orEmpty().map { it.id }
+    val actSums = load(actIds, c.tick + refreshF2) { Loaded.Fresh(fetchActSums(c, actIds)) }?.valueOrNull().orEmpty()
     var pick by remember(o.id) { mutableStateOf<F2Act?>(null) }
     var editing by remember(o.id) { mutableStateOf<F2Act?>(null) }
     val scope = rememberCoroutineScope()
@@ -210,6 +222,9 @@ fun F2Screen(c: Ctx) = NeedObject(c) { o ->
                     QCol("Oy", 90.dp, sort = { it.oy }) { f2MonthLabel(it.oy) ?: T_DASH },
                     QCol("Raqam", 140.dp, sort = { it.raqam }) { it.raqam ?: T_DASH },
                     QCol("Holat", 140.dp, sort = { it.state.ordinal }) { statusUz(it.state, it.status) },
+                    QCol(T("Ustamali"), 130.dp, true) { money(actFigure(actSums, it.id) { p -> p.ustamali }) },
+                    QCol(T("Ustamasiz"), 130.dp, true) { money(actFigure(actSums, it.id) { p -> p.ustamasiz }) },
+                    QCol(T("QQS bilan"), 130.dp, true) { money(actFigure(actSums, it.id) { p -> p.qqsBilan }) },
                     QCol("Qator", 80.dp, true, { it.rows }) { it.rows?.toString() ?: T_DASH },
                     QCol("Narxsiz", 80.dp, true, { it.unpriced }) { it.unpriced?.toString() ?: T_DASH },
                     QCol("Minus", 80.dp, true, { it.negativeRows }) { it.negativeRows?.toString() ?: T_DASH },
@@ -218,7 +233,9 @@ fun F2Screen(c: Ctx) = NeedObject(c) { o ->
             )
         }
         val a = pick
+        QHint(T("Akt summalari serverdan: ustamali asosiy, ustamasiz va QQS bilan alohida. «—» nomaʼlum degani, nol emas."))
         if (a != null) AktSummaStrip(c, a.id)
+        if (a != null && a.state == F2Status.DRAFT) QHint(T("Qoralama: qatorlar quyida faqat oʼqish uchun; tahrirlash alohida ekranda."))
         if (a != null) F2StepBar(c, a) { pick = null; refreshF2++ }
         if (a != null) QButton("F-2 tayyorlash: qatorlarni tahrirlash", { editing = a }, kind = QButtonKind.Primary, icon = QIcons.Pencil)
         if (a != null) ActRows(c, o, a)
