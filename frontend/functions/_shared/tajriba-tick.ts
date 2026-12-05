@@ -26,8 +26,11 @@ type CompanyState = Holat & { studioCursor?: number };
 const BOSH_KURSOR: Kursor = { obyektVaqt: null, tanlovId: 0 };
 const OBYEKT_PARTIYA = 5;
 const TANLOV_PARTIYA = 500;
-export const OYNA_BOSH_SOAT = 21; // UTC, like arxiv-tungi
-export const oynadaMi = (d: Date) => d.getUTCHours() >= OYNA_BOSH_SOAT;
+// UTC [17, 24) + [0, 6) — the same low-load window as arxiv-tick (Toshkent 22:00-11:00). It was [21, 24): GitHub starts the
+// 21:50 cron 4-19 h late, so every run from 2026-11-27 to 12-02 landed outside the window and indexed nothing.
+export const OYNA_BOSH_SOAT = 17;
+export const OYNA_OXIR_SOAT = 6;
+export const oynadaMi = (d: Date) => d.getUTCHours() >= OYNA_BOSH_SOAT || d.getUTCHours() < OYNA_OXIR_SOAT;
 
 type RpcQator = { kod?: unknown; nom?: unknown; birlik?: unknown; bolim?: unknown };
 /** RPC rows (ordered by position) -> index lines; the neighbours of a line are the codes of the lines around it. */

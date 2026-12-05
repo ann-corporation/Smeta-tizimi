@@ -75,7 +75,7 @@ const BASES: Array<[RegExp, Asos]> = [
   [/(?:^|[^а-яa-z0-9])(?:л|литр)(?![а-яa-z])/, 'Л'],
 ];
 /** Count-like nouns used as a measure ("1 вентилятор", "1 изделие", "стык"): a piece. */
-const DONA_SOZ = /^(?:\d+(?:[.,]\d+)?\s*)?(?:вентилятор|изделие|опора|узел|пост|прибор|стык|шкаф|аппарат|агрегат|установка|точка|светильник|насос|счетчик|скважина|колодец|кран|бак|емкость|ванна|унитаз|мойка|умывальник|люк|дверь|окно|блок)/;
+const DONA_SOZ = /^(?:\d+(?:[.,]\d+)?\s*)?(?:вентилятор|изделие|опора|узел|пост|прибор|стык|шкаф|аппарат|агрегат|установка|точка|светильник|насос|счетчик|скважина|колодец|кран|бак|емкость|ванна|унитаз|мойка|умывальник|люк|дверь|окно|блок|дерев|кустарник|саженц|сеянц|растени|пн[яеи]|пень)/;
 
 function lat2cyr(s: string): string {
   const m: Record<string, string> = { a: 'а', b: 'в', c: 'с', e: 'е', h: 'н', k: 'к', m: 'м', o: 'о', p: 'р', t: 'т', x: 'х', y: 'у' };
@@ -125,7 +125,7 @@ export type Ogirlik = typeof OGIRLIK;
 
 type Hujjat = { w: NormWork; coll: string; kodK: string; jadvalK: string; birlik: ReadonlySet<Asos>; sonlar: string[]; boshi: string | null; stems: Set<string>; bigrams: Set<string> };
 const bigramlar = (stems: string[]) => { const s = new Set<string>(); for (let i = 0; i + 1 < stems.length; i++) s.add(stems[i] + ' ' + stems[i + 1]); return s; };
-type Hit = { d: Hujjat; z: number; mos: number; sabab: string[]; birlik: boolean | null };
+type Hit = { d: Hujjat; z: number; /** z without the experience-index term: the auto decision is calibrated on this (the index orders, it does not lift confidence) */ zAsos: number; mos: number; sabab: string[]; birlik: boolean | null };
 /** Everything about one query that does not depend on the weights (retrieval is the slow part: done once). */
 export type Kontekst = { smeta: Set<Asos>; tamir: boolean; hint: Set<string>; qSon: string[]; qBosh: string | null; qoshni: Map<string, number>;
   qStems: Set<string>; qBigrams: Set<string>; hits: Array<{ id: number; ball: number; mos: number }>; qMatn: string;
@@ -262,6 +262,7 @@ export class NormMoslash {
       const bm = birlikMosmi(k.smeta, d.birlik);
       if (bm === false) continue;
       const sabab: string[] = [];
+      let zTajriba = 0;
       let z = og.bm * (h.ball / top) + og.mos * h.mos;
       if (bm === true) { z += og.birlik; sabab.push('birlik mos'); }
       if (k.qSon.length) {
@@ -282,11 +283,11 @@ export class NormMoslash {
       // Repeated historical work can resolve ambiguity, but should not override a full catalogue phrase.
       if (!aniq.size || aniq.has(h.id)) {
         const xb = k.xotira.get(d.kodK); if (xb) { z += og.xotira * xb; sabab.push('kompaniya tajribasi'); }
-        const tb = k.tajriba?.get(d.kodK); if (tb) { z += og.tajriba * tb.ball; sabab.push(tb.sabab); }
+        const tb = k.tajriba?.get(d.kodK); if (tb) { zTajriba = og.tajriba * tb.ball; z += zTajriba; sabab.push(tb.sabab); }
       }
       if (MAXSUS.has(d.coll) && !k.hint.has(d.coll)) z -= og.maxsus;
       if (TAMIR(d.coll) && !k.tamir) z -= og.tamir;
-      out.push({ d, z, mos: h.mos, sabab, birlik: bm });
+      out.push({ d, z, zAsos: z - zTajriba, mos: h.mos, sabab, birlik: bm });
     }
     return out.sort((a, b) => b.z - a.z || a.d.w.code.localeCompare(b.d.w.code)).slice(0, limit);
   }
@@ -298,10 +299,10 @@ export class NormMoslash {
   natija(raw: Hit[], ms = 0, koef: IshonchKoef = ISHONCH_KOEF, chegara = AVTO_CHEGARA): MoslashNatija {
     const nomzodlar = raw.slice(0, MAX_NOMZOD).map((r, i): MoslashNomzod => {
       const w = r.d.w;
-      const margin = r.z - (raw[i + 1]?.z ?? 0);
+      const margin = r.zAsos - (raw[i + 1]?.zAsos ?? 0);
       return { id: w.id, kod: w.code, nom: w.name ?? '', birlik: workMeasure(w), jadval: this.m.tableLabel(w.id),
         toplam: this.m.collectionTitle?.(w.collection) ?? w.collection ?? null,
-        ishonch: ishonchHisobla({ z: r.z, margin, mos: r.mos, birlikTrue: r.birlik === true, orin: i }, koef), sabab: r.sabab };
+        ishonch: ishonchHisobla({ z: r.zAsos, margin, mos: r.mos, birlikTrue: r.birlik === true, orin: i }, koef), sabab: r.sabab };
     });
     // The top candidate decides whether anything is shown; the runners-up stay only while they are real alternatives.
     const top = nomzodlar[0] && nomzodlar[0].ishonch >= MIN_CHEGARA ? nomzodlar[0] : null;

@@ -1,0 +1,30 @@
+{
+  "id": "T2-CATALOG-EXTRACTION-INTEGRATION-001",
+  "title": "Ochiq normativ extraction paketini mavjud katalog oynasiga review-only ulash",
+  "owner": "codex",
+  "machine": "noutbuk",
+  "branch": "codex/catalog-extraction-integration-v1",
+  "base_sha": "a0cf0bf8f2ab7648ba4b09b2341a0c7e68f95713",
+  "status": "superseded",
+  "owns": [
+    "frontend/src/lib/catalog-extraction/",
+    "frontend/src/admin/sahifalar/KatalogExtractionReview.tsx",
+    "frontend/src/admin/sahifalar/KatalogExtractionReview.test.tsx",
+    "frontend/src/admin/sahifalar/NormSmetaWorkbench.tsx",
+    "frontend/src/admin/sahifalar/NormSmetaWorkbench.test.tsx",
+    "frontend/src/admin/sahifalar/KatalogManbaImport.tsx",
+    "frontend/src/i18n/lugat/ru.json",
+    "frontend/src/i18n/lugat/en.json",
+    "frontend/scripts/catalog-extraction/",
+    "ops/handoff/T2_CATALOG_EXTRACTION_INTEGRATION_001.md",
+    "ops/mailbox/T2-CATALOG-EXTRACTION-INTEGRATION-001/"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "2026-10-05 Claude (integrator): Codex checkpointlari 97ea8982/fe668d21/aab72560 to‘liq olindi (fast-forward) va T2-UNIVERSAL-SMETA-STUDIO-001 ga topshirildi; owns locklari o‘sha taskka o‘tdi."
+}

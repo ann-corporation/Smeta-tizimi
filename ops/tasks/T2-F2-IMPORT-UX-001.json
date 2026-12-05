@@ -1,0 +1,21 @@
+{
+  "id": "T2-F2-IMPORT-UX-001",
+  "title": "F2 import ish joyi: razdel ochib-yopishda siljish, nomzodga aylanmaslik, sahifa sakrashi, siqilish, deploy paytida ish yo‘qolishi (egasi sinovi 2026-10-06)",
+  "owner": "claude",
+  "machine": "noutbuk",
+  "branch": "claude/t2-smeta-studio-v1",
+  "base_sha": "c4bbf971",
+  "status": "superseded",
+  "owns": [
+    "frontend/src/_shared/versiya.ts",
+    "frontend/src/_shared/versiya.test.ts"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "Topilmalar va o‘lchovlar: Obsidian 20_PROJECTS/Smeta-tizimi/F2_IMPORT_UX_SINOV_2026-10-06.md. F2ImportV3.tsx (T2-ZAKAZCHIK-TOMON-001 additiv) da faqat 1 qatorlik fmt() matn tuzatish — KOORDINATSIYA da qayd. 2026-10-12 direct owner continuation after Claude weekly limit: workbench UI/test lease transferred to T2-SMETACHI-RELIABILITY-20261009; version/reload protection retained.",
+  "note": "Lock closed 2026-12-03 by owner decision (stale locks): branch claude/t2-smeta-studio-v1 has 0 commits ahead of main, last commit 2026-10-06."
+}

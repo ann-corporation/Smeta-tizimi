@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({ zakazchikObyektlarOl: vi.fn(), taqdimlarOl: vi.fn(
 vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => ({ joriy: { id: 5, nom: 'Zakazchik MCHJ', rol: 'boss' } }) }));
 vi.mock('../../api/t2-tomon', async (asl) => ({ ...(await asl<typeof import('../../api/t2-tomon')>()), zakazchikObyektlarOl: m.zakazchikObyektlarOl, taqdimlarOl: m.taqdimlarOl }));
 
+vi.mock('./QabulTayyorlik', () => ({ default: () => null }));
 import ObyektPortali from './ObyektPortali';
 import { bajarilishFoizi, holatYigindisi } from './obyekt-portali-yordam';
 
