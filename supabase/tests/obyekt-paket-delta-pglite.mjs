@@ -79,6 +79,9 @@ await db.exec(`
   insert into t2_akt(id,obyekt_id,holat,tur,raqam,oy) values (20,4,'qoralama','f2','F-1','2026-12-01'),(21,4,'tasdiqlangan','fakt','FK','2026-12-01');
   insert into t2_akt_qator(id,akt_id,qator_id,hajm) values (30,20,2,4),(31,21,3,2);
 `);
+// Saqlash siyosati reyestri (prodda bor: 20261224300000) — asl migratsiyadagi CREATE TABLE.
+const arxPlat = await readFile(M('20261224300000_t2_arxiv_platforma_v1.sql'), 'utf8');
+await db.exec(arxPlat.slice(arxPlat.indexOf('create table if not exists public.t2_arxiv_siyosat'), arxPlat.indexOf(');', arxPlat.indexOf('check (rejim <> ')) + 2));
 await db.exec(await readFile(M('20270204000200_t2_obyekt_paket_delta_v1.sql'), 'utf8'));
 for (const f of ['t2_obyekt_paket_delta_v1(bigint,bigint,text,text)', 't2_obyekt_paket_toliq_v1(bigint,bigint)', 't2_obyekt_jurnal_tozala_v1(integer,integer)'])
   ok((await db.query(`select to_regprocedure('${f}') p`)).rows[0].p, f);

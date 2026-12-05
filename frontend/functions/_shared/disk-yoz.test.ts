@@ -137,3 +137,19 @@ describe('diskArxivla - qotgan band operatsiya (prod 2026-11-21)', () => {
     jurnal.mockRestore();
   });
 });
+describe('diskArxivla - ijro paketi (Q2-b: ZIP reyestrga, taqdim `hujjat`)', () => {
+  it('document_type=ijro_paket, mime application/zip reserve va R2 ga o‘tadi; XLSX standarti o‘zgarmaydi', async () => {
+    const c = rpcMock({ t2_document_canonical_reserve_v1: { ok: true, document_id: 12, r2_key: 'docs/17/_/80/d12/r1', canonical_storage_status: 'reserved' }, t2_disk_tizim_yoz_v1: { ok: true, fayl_id: 5, raqam: 1, yangi: true } });
+    const s = r2();
+    const ijroManba = { turi: 'ijro_paket', id: 80, kalit: 'ijro_paket:80:-:abc123', nom: 'Ijro paketi — Karting' };
+    const r = await diskArxivla(env(s.bucket), { ...base, turi: 'ijro_paket', faylNomi: 'ijro-paketi.zip', davr: null, manba: ijroManba, mime: 'application/zip' });
+    expect(r).toMatchObject({ ok: true, documentId: 12 });
+    expect(c[0].args).toMatchObject({ p_document_type: 'ijro_paket', p_mime_type: 'application/zip', p_original_filename: 'ijro-paketi.zip', p_obyekt_id: 80 });
+    expect(s.put).toHaveBeenCalledWith('docs/17/_/80/d12/r1', bytes, expect.objectContaining({ httpMetadata: { contentType: 'application/zip' } }));
+    expect(c[2].args).toMatchObject({ p_registry_id: 12, p_hujjat_kalit: 'ijro_paket:80:-:abc123', p_manba_turi: 'ijro_paket' });
+    rpcMock({ t2_document_canonical_reserve_v1: { ok: true, document_id: 13, r2_key: 'k', canonical_storage_status: 'stored' } });
+    const c2 = rpcMock({ t2_document_canonical_reserve_v1: { ok: true, document_id: 13, r2_key: 'k', canonical_storage_status: 'stored' } });
+    await diskArxivla(env(r2().bucket), base);
+    expect(c2[0].args.p_mime_type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  });
+});
