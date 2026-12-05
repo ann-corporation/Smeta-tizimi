@@ -1,0 +1,28 @@
+{
+  "id": "STOR-001",
+  "title": "Multi-company storage foundation + visible slice",
+  "owner": "claude",
+  "base_sha": "37e5f0ec8c55c510285ff1087406701c4a55271e",
+  "base_ref": "origin/main",
+  "branch": "integration/storage-visible-final",
+  "status": "live",
+  "owns": [
+    "supabase/migrations/20260830052000_t2_company_storage_foundation_v1.sql",
+    "Smeta tizimi/97_T2Storage.js",
+    "Smeta tizimi/96_T2Papka.js",
+    "frontend/src/api/t2-storage.ts",
+    "frontend/src/test02/TestSaqlash.tsx",
+    "frontend/src/components/storage/",
+    "frontend/functions/api/gas.ts",
+    "ops/releases/STOR-001.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/ACTIVE_TASKS.json"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "Storage migration + GAS deploy completed 2026-09-01 under explicit product-owner OPTION-(b) approval; flag reset to false for future edits."
+}

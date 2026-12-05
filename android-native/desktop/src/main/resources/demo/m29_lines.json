@@ -1,0 +1,5 @@
+{"ok":true,"toliq":true,"qatorlar":[
+ {"id":7001,"nomi":"Armatura A500 d12","birligi":"t","obyomi":2.5,"operatsiya":"rasxod","holat":"faol"},
+ {"id":7002,"nomi":"Beton M300","birligi":"m3","obyomi":14,"operatsiya":"rasxod","holat":"faol"},
+ {"id":7003,"nomi":"Sement M400 (qop 50 kg)","birligi":"qop","obyomi":null,"operatsiya":"rasxod","holat":"faol"}
+]}

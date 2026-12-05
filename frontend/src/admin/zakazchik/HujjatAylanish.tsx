@@ -20,7 +20,7 @@ import {
   type Kiruvchi, type XatQisqa, type XatTafsilot, type XatTuri, type ZanjirQisqa, type ZanjirTafsilot,
 } from '../../api/t2-hujjat-aylanish';
 import { STANDART_ZANJIRLAR, egasiAmallari, menQarorChiqaraman, type ZanjirModel } from '../../lib/hujjat-aylanish/zanjir';
-import { SHABLON_TURLARI, type ShablonTuri } from '../../lib/hujjat-aylanish/toliqlik';
+import { SHABLON_TOKEN_KODI, SHABLON_TURLARI, type ShablonTuri } from '../../lib/hujjat-aylanish/toliqlik';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { diskJoy } from '../../lib/disk-joy';
 import { t } from '../../i18n/til';
@@ -34,10 +34,12 @@ const XAT_TUR_NOMI: Record<XatTuri, string> = { xat: 'Xat', soprovod: 'Soprovod 
 const XAT_HOLAT_NOMI: Record<string, string> = { yuborilgan: 'Yuborilgan', olindi: 'Qabul qilindi', javob_berildi: 'Javob berilgan' };
 const HUJJAT_TURI_NOMI: Record<string, string> = {
   aosr: 'АОСР (yashirin ishlar akti)', lab_protokol: 'Laboratoriya protokoli', akt_osvidetelstvovaniya: 'Osvidetelstvovaniya akti',
-  loyiha_ozgarish: 'Loyiha o‘zgarishi', ekspertiza_javob: 'Ekspertiza izohiga javob',
+  yakuniy_qabul: 'Yakuniy qabul dalolatnomasi (obyektni topshirish)',
+  nuqson_dalolatnoma: 'Nuqson dalolatnomasi', namuna_akti: 'Beton namunalarini olish akti', taklif_solishtirma: 'Takliflar solishtirma jadvali (tender)', loyiha_ozgarish: 'Loyiha o‘zgarishi', ekspertiza_javob: 'Ekspertiza izohiga javob',
 };
 const SHABLON_NOMI: Record<ShablonTuri, string> = {
-  lab_protokol: 'Laboratoriya sinov protokoli', akt_osvidetelstvovaniya: 'Osvidetelstvovaniya akti', predpisaniya: 'Texnik nazorat predpisaniyasi', soprovod_xat: 'Soprovod xat',
+  lab_protokol: 'Laboratoriya sinov protokoli', akt_osvidetelstvovaniya: 'Osvidetelstvovaniya akti', predpisaniya: 'Texnik nazorat predpisaniyasi', soprovod_xat: 'Soprovod xat', yakuniy_qabul: 'Yakuniy qabul dalolatnomasi',
+  nuqson_dalolatnoma: 'Nuqson dalolatnomasi', namuna_akti: 'Beton namunalarini olish akti', taklif_solishtirma: 'Takliflar solishtirma jadvali (tender)',
 };
 
 const kech = (b: boolean) => (b ? <span className="ml-1 rounded bg-danger/15 px-1 text-[11px] text-danger">{t('muddat o‘tgan')}</span> : null);
@@ -295,14 +297,29 @@ function Xatlar({ kompaniyaId, aloqalar, tanlangan, tanlash }: { kompaniyaId: nu
 }
 
 /* ───────────── Shablonlar ───────────── */
-const MAYDONLAR: Record<ShablonTuri, ReadonlyArray<{ k: string; nom: string; katta?: boolean }>> = {
+const MAYDONLAR: Record<ShablonTuri, ReadonlyArray<{ k: string; nom: string; katta?: boolean; tanlov?: ReadonlyArray<readonly [string, string]> }>> = {
   lab_protokol: [{ k: 'laboratoriya', nom: 'Laboratoriya' }, { k: 'sinovTuri', nom: 'Sinov turi' }, { k: 'konstruksiya', nom: 'Konstruksiya / namuna olingan joy' }, { k: 'marka', nom: 'Marka / sinf' },
     { k: 'normativ', nom: 'Normativ hujjat (ShNK/GOST)' }, { k: 'xulosa', nom: 'Xulosa (mos / mos emas)', katta: true }],
   akt_osvidetelstvovaniya: [{ k: 'ishNomi', nom: 'Nima ko‘rsatilmoqda' }, { k: 'loyiha', nom: 'Loyiha shifri / chizmalar' }, { k: 'ishTavsifi', nom: 'Bajarilgan ishlar tavsifi', katta: true },
     { k: 'materiallar', nom: 'Materiallar (sertifikatlar)', katta: true }, { k: 'chetlanishlar', nom: 'Loyihadan chetlanishlar', katta: true }, { k: 'xulosa', nom: 'Komissiya qarori', katta: true }],
   predpisaniya: [{ k: 'muddat', nom: 'Bartaraf etish muddati' }, { k: 'normativ', nom: 'Asos (norma, band)' }, { k: 'nuqsonlar', nom: 'Nuqsonlar (har qator — bitta nuqson)', katta: true }],
+  yakuniy_qabul: [{ k: 'zakazchik', nom: 'Buyurtmachi' }, { k: 'texnadzor', nom: 'Texnik nazorat' }, { k: 'loyihachi', nom: 'Loyihalovchi tashkilot' }, { k: 'ekspluatatsiya', nom: 'Ekspluatatsiya qiluvchi tashkilot' },
+    { k: 'shartnoma', nom: 'Pudrat shartnomasi (raqam, sana)' }, { k: 'ishBoshlanishi', nom: 'Ishlar boshlangan sana' }, { k: 'ishTugashi', nom: 'Ishlar tugagan sana' }, { k: 'loyiha', nom: 'Loyiha shifri' },
+    { k: 'komissiya', nom: 'Komissiya a’zolari (har qator: F.I.O., lavozim, tashkilot)', katta: true },
+    { k: 'qabulQarori', nom: 'Komissiya qarori', tanlov: [['', '— tanlang —'], ['qabul', 'Obyekt foydalanishga qabul qilindi'], ['qabul_emas', 'Obyekt qabul qilinmadi']] },
+    { k: 'nuqsonlar', nom: 'Qolgan nuqsonlar (har qator — bitta nuqson)', katta: true }, { k: 'xulosa', nom: 'Qo‘shimcha xulosa', katta: true }],
   soprovod_xat: [{ k: 'qabulQiluvchi', nom: 'Kimga' }, { k: 'mavzu', nom: 'Mavzu' }, { k: 'muddat', nom: 'Javob muddati' }, { k: 'matn', nom: 'Matn', katta: true }, { k: 'ilovalar', nom: 'Ilovalar (har qator — bitta hujjat)', katta: true }],
+  nuqson_dalolatnoma: [{ k: 'pudratchi', nom: 'Pudratchi' }, { k: 'zakazchik', nom: 'Buyurtmachi' }, { k: 'muddat', nom: 'Bartaraf etish muddati' }, { k: 'normativ', nom: 'Asos (norma, band)' },
+    { k: 'nuqsonlar', nom: 'Nuqsonlar (har qator: nuqson; joyi)', katta: true }, { k: 'xulosa', nom: 'Xulosa (kim hisobidan bartaraf etiladi)', katta: true }],
+  namuna_akti: [{ k: 'laboratoriya', nom: 'Laboratoriya' }, { k: 'texnadzor', nom: 'Texnik nazorat' }, { k: 'konstruksiya', nom: 'Konstruksiya (o‘qlar, belgi)' }, { k: 'marka', nom: 'Beton sinfi (loyiha bo‘yicha)' },
+    { k: 'yetkazuvchi', nom: 'Beton yetkazuvchi' }, { k: 'betonHajmi', nom: 'Yotqizilgan hajm, m³' }, { k: 'normativ', nom: 'Normativ hujjat (GOST/O‘z DSt)' },
+    { k: 'namunalar', nom: 'Namunalar (har qator: seriya; soni; joyi; izoh)', katta: true }],
+  taklif_solishtirma: [{ k: 'mavzu', nom: 'Xarid predmeti' }, { k: 'takliflar', nom: 'Takliflar (har qator: ishtirokchi; summa QQS siz; muddat; kafolat; izoh)', katta: true },
+    { k: 'golib', nom: 'G‘olib (ishtirokchi nomi)' }, { k: 'xulosa', nom: 'Tanlov asosi', katta: true }],
 };
+
+/** Hujjatni kim tayyorlaydi — joriy kompaniya nomi shu maydonga tushadi (qolganlari formadan). Ko'rsatilmagan tur — pudratchi (avvalgi xulq). */
+const TAYYORLOVCHI: Partial<Record<ShablonTuri, 'pudratchi' | 'texnadzor' | 'zakazchik'>> = { nuqson_dalolatnoma: 'texnadzor', taklif_solishtirma: 'zakazchik' };
 
 function Shablonlar() {
   const { joriy } = useKompaniya();
@@ -310,19 +327,37 @@ function Shablonlar() {
   const [q, setQ] = useState<Record<string, string>>({});
   const [yetishmaydi, setYetishmaydi] = useState<Array<{ nom: string; sabab: string }>>([]);
   const ol = (k: string, v: string) => setQ((x) => ({ ...x, [k]: v }));
+  const maydonBoshqaruvi = (m: (typeof MAYDONLAR)[ShablonTuri][number]) => {
+    const qiymat = q[m.k] ?? '';
+    if (m.tanlov) return <select className={`${inp} mt-1 block w-full`} value={qiymat} onChange={(e) => ol(m.k, e.target.value)}>{m.tanlov.map(([v, nom]) => <option key={v} value={v}>{t(nom)}</option>)}</select>;
+    if (m.katta) return <textarea className={`${inp} mt-1 block h-16 w-full`} value={qiymat} onChange={(e) => ol(m.k, e.target.value)} />;
+    return <input className={`${inp} mt-1 block w-full`} value={qiymat} onChange={(e) => ol(m.k, e.target.value)} />;
+  };
   const qatorlar = (s: string) => (q[s] ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
   const yukla = async () => {
     const { shablonYoz } = await import('../../lib/hujjat-aylanish/shablon');
     const { downloadBlob } = await import('../../lib/construction-document-control/export/download-helper');
+    const qaror = q.qabulQarori;
+    const qabulQarori: 'qabul' | 'qabul_emas' | undefined = tur === 'yakuniy_qabul' && (qaror === 'qabul' || qaror === 'qabul_emas') ? qaror : undefined;
+    const { namunaQatori, nuqsonQatori, taklifQatori } = await import('../../lib/hujjat-aylanish/kiritma');
+    const meniki = TAYYORLOVCHI[tur] ?? 'pudratchi';
     const kirish = {
-      ...q, obyekt: q.obyekt, raqam: q.raqam, sana: q.sana, pudratchi: joriy?.nom ?? q.pudratchi, yuboruvchi: joriy?.nom ?? q.yuboruvchi,
-      nuqsonlar: tur === 'predpisaniya' ? qatorlar('nuqsonlar').map((matn) => ({ matn })) : undefined,
+      ...q, obyekt: q.obyekt, raqam: q.raqam, sana: q.sana, yuboruvchi: joriy?.nom ?? q.yuboruvchi,
+      pudratchi: meniki === 'pudratchi' ? joriy?.nom ?? q.pudratchi : q.pudratchi,
+      texnadzor: meniki === 'texnadzor' ? joriy?.nom ?? q.texnadzor : q.texnadzor,
+      zakazchik: meniki === 'zakazchik' ? joriy?.nom ?? q.zakazchik : q.zakazchik,
+      nuqsonlar: tur === 'predpisaniya' || tur === 'yakuniy_qabul' ? qatorlar('nuqsonlar').map((matn) => ({ matn }))
+        : tur === 'nuqson_dalolatnoma' ? qatorlar('nuqsonlar').map(nuqsonQatori) : undefined,
+      namunalar: tur === 'namuna_akti' ? qatorlar('namunalar').map(namunaQatori) : undefined,
+      takliflar: tur === 'taklif_solishtirma' ? qatorlar('takliflar').map(taklifQatori) : undefined,
       ilovalar: tur === 'soprovod_xat' ? qatorlar('ilovalar').map((nom) => ({ nom })) : undefined,
       korsatkichlar: undefined,
+      komissiya: tur === 'yakuniy_qabul' ? qatorlar('komissiya').map((x) => { const [nom, lavozim, tashkilot] = x.split(',').map((y) => y.trim()); return { nom, lavozim: lavozim || null, tashkilot: tashkilot || null }; }) : undefined,
+      qabulQarori,
     };
     const r = shablonYoz(tur, kirish);
     if (!joriy) return;
-    const tk = await hujjatTokenBilan({ kompaniyaId: joriy.id, bytes: r.bytes, hujjat: tur.toUpperCase(), disk: diskJoy({ tur: 'hujjat_aylanish', kompaniyaId: joriy.id, qism: `-`, qismNom: ` `.trim(), faylNomi: r.faylNomi }), sabab: `${tur} · ${q.obyekt ?? ''} · ${q.raqam ?? ''}` }, () => downloadBlob(r.bytes, r.faylNomi));
+    const tk = await hujjatTokenBilan({ kompaniyaId: joriy.id, bytes: r.bytes, hujjat: SHABLON_TOKEN_KODI[tur], disk: diskJoy({ tur: 'hujjat_aylanish', kompaniyaId: joriy.id, qism: `-`, qismNom: ` `.trim(), faylNomi: r.faylNomi }), sabab: `${tur} · ${q.obyekt ?? ''} · ${q.raqam ?? ''}` }, () => downloadBlob(r.bytes, r.faylNomi));
     if (!tk.ok) { toast(tk.xabar, 'danger'); return; }
     if (tk.xabar) toast(tk.xabar, 'ok');
     setYetishmaydi((await import('../../lib/hujjat-aylanish/toliqlik')).shablonToliqligi(tur, kirish));
@@ -338,9 +373,7 @@ function Shablonlar() {
         <label className="text-xs text-text-dim">{t('Sana')}<input type="date" className={`${inp} mt-1 block w-full`} value={q.sana ?? ''} onChange={(e) => ol('sana', e.target.value)} /></label>
         <label className="text-xs text-text-dim">{t('Obyekt')}<input className={`${inp} mt-1 block w-full`} value={q.obyekt ?? ''} onChange={(e) => ol('obyekt', e.target.value)} /></label>
         {MAYDONLAR[tur].map((m) => (
-          <label key={m.k} className={`text-xs text-text-dim ${m.katta ? 'md:col-span-2' : ''}`}>{t(m.nom)}
-            {m.katta ? <textarea className={`${inp} mt-1 block h-16 w-full`} value={q[m.k] ?? ''} onChange={(e) => ol(m.k, e.target.value)} />
-              : <input className={`${inp} mt-1 block w-full`} value={q[m.k] ?? ''} onChange={(e) => ol(m.k, e.target.value)} />}</label>))}
+          <label key={m.k} className={`text-xs text-text-dim ${m.katta ? 'md:col-span-2' : ''}`}>{t(m.nom)}{maydonBoshqaruvi(m)}</label>))}
       </div>
       <div className="mt-3"><button type="button" className={tugmaAsosiy} onClick={() => void yukla()}>{t('Hujjatni yuklab olish (.xlsx)')}</button></div>
       {yetishmaydi.length > 0 && <ul className="mt-2 list-disc pl-5 text-xs text-danger">{yetishmaydi.map((y) => <li key={y.nom}>{y.nom}: {y.sabab}</li>)}</ul>}

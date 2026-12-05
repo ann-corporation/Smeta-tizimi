@@ -1,0 +1,8 @@
+{
+  "F-2 qizil bayroq": { "ru": "Красный флаг Ф-2", "en": "F-2 red flag" },
+  "F-2 qizil bayroq: qaror kutayotgan aktlar tekshiruvi": { "ru": "Красный флаг Ф-2: проверка актов, ожидающих решения", "en": "F-2 red flag: check of acts awaiting decision" },
+  "{n} ta aktda ogohlantirish": { "ru": "Предупреждения в {n} акт(ах)", "en": "Warnings in {n} act(s)" },
+  "Tekshiruv ochilmadi": { "ru": "Проверка недоступна", "en": "Check unavailable" },
+  "fakt yopiq": { "ru": "факт закрыт", "en": "fact hidden" },
+  "Eng yangi {n} ta akt ko‘rsatildi.": { "ru": "Показаны {n} самых новых актов.", "en": "Showing the {n} newest acts." }
+}
