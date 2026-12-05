@@ -1,0 +1,334 @@
+/**
+ * Suhbatlar — QURAI ichki messenger (M1). Chapda suhbatlar ro'yxati, o'ngda ochiq suhbat. Real vaqt — WebSocket
+ * (`/api/suhbat-ws`), uzilganda HTTP'ga o'tadi; yuborilmagan xabar navbatda qoladi va ulanish tiklanganda qayta ketadi.
+ * Dizayn QURAI'niki (Tailwind + lucide), Telegram ko'rinishi nusxalanmaydi. ADR: docs/architecture/SUHBAT_ADR_2026-12.md.
+ */
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Check, CheckCheck, Clock, MessageSquarePlus, RotateCw, Reply, Search, Send, Users, X } from 'lucide-react';
+import { t, tilLocale } from '../i18n/til';
+import { qidiruvKaliti } from '../i18n/lotin-kirill';
+import { toast } from '../umumiy/ui/Toast';
+import { BOSH_HOLAT, jamiOqilmagan, reducer, royxatFiltr, suhbatNomi, type Kutilayotgan, type Profil, type RoyxatElement, type Xabar } from './holat';
+import { SuhbatUlanish, suhbatApi } from './api';
+
+const XATO: Record<string, string> = {
+  RUXSAT_YOQ: 'Bu odam bilan suhbat ochib bo‘lmaydi: umumiy kompaniyangiz yo‘q.',
+  AZO_EMAS: 'Siz bu suhbat a’zosi emassiz.',
+  KOMPANIYA_YOPIQ: 'Bu kompaniya guruhi sizga yopiq.',
+  MATN_UZUN: 'Xabar juda uzun (4096 belgigacha).',
+  TARMOQ: 'Aloqa yo‘q. Xabar navbatda qoladi.',
+};
+const xatoMatn = (kod: string) => t(XATO[kod] ?? 'Amal bajarilmadi.');
+const NOMALUM = 'Suhbat';
+
+function vaqtMatn(ms: number): string {
+  if (!ms) return '';
+  const d = new Date(ms);
+  const bugun = new Date().toDateString() === d.toDateString();
+  return new Intl.DateTimeFormat(tilLocale(), bugun ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: 'short' }).format(d);
+}
+
+function Avatar({ nom, guruh }: { nom: string; guruh?: boolean }) {
+  return (
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-sm font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-100">
+      {guruh ? <Users size={18} /> : (nom.trim()[0] ?? '?').toUpperCase()}
+    </div>
+  );
+}
+
+export default function SuhbatlarSahifa() {
+  const [h, dispatch] = useReducer(reducer, BOSH_HOLAT);
+  const [params, setParams] = useSearchParams();
+  const ochiq = params.get('s');
+  const [holat, setHolat] = useState<'yuklanmoqda' | 'tayyor' | 'yopiq' | 'xato'>('yuklanmoqda');
+  const [wsOchiq, setWsOchiq] = useState(false);
+  const [qidiruv, setQidiruv] = useState('');
+  const [yangiOyna, setYangiOyna] = useState(false);
+  const ulanish = useRef<SuhbatUlanish | null>(null);
+  const holatRef = useRef(h);
+  holatRef.current = h;
+
+  const royxatYukla = useCallback(async () => {
+    const r = await suhbatApi.royxat();
+    if (r.ok) { dispatch({ t: 'royxat_keldi', men: r.men, royxat: r.royxat, profillar: r.profillar }); setHolat('tayyor'); }
+    else setHolat(r.code === 'SUHBAT_OCHIQ_EMAS' ? 'yopiq' : 'xato');
+  }, []);
+
+  useEffect(() => { void royxatYukla(); }, [royxatYukla]);
+
+  useEffect(() => {
+    if (holat !== 'tayyor') return;
+    const u = new SuhbatUlanish(f => dispatch({ t: 'server', f }), ochiqmi => {
+      setWsOchiq(ochiqmi);
+      if (ochiqmi) for (const k of holatRef.current.kutilayotgan) if (!k.xato) u.yubor({ t: 'yubor', suhbat: k.suhbat, klient_id: k.klient_id, matn: k.matn, javob_seq: k.javob_seq });
+    });
+    ulanish.current = u;
+    u.ulan();
+    return () => { u.yop(); ulanish.current = null; };
+  }, [holat]);
+
+  const och = (id: string | null) => setParams(p => { const n = new URLSearchParams(p); if (id) n.set('s', id); else n.delete('s'); return n; }, { replace: false });
+
+  const yubor = useCallback(async (k: Kutilayotgan) => {
+    dispatch({ t: 'kutilmoqda', k });
+    if (ulanish.current?.yubor({ t: 'yubor', suhbat: k.suhbat, klient_id: k.klient_id, matn: k.matn, javob_seq: k.javob_seq })) return;
+    const r = await suhbatApi.yubor(k.suhbat, k.klient_id, k.matn, k.javob_seq);
+    if (r.ok) dispatch({ t: 'server', f: { t: 'xabar', xabar: r.xabar } });
+    else if (r.code !== 'TARMOQ') dispatch({ t: 'kutilgan_xato', klient_id: k.klient_id, xato: r.code });
+  }, []);
+
+  const filtr = useMemo(() => royxatFiltr(h, qidiruv, qidiruvKaliti, t(NOMALUM)), [h, qidiruv]);
+  const element = h.royxat.find(e => e.suhbat === ochiq) ?? null;
+
+  if (holat === 'yuklanmoqda') return <div className="p-6 text-sm text-slate-500">{t('Yuklanmoqda…')}</div>;
+  if (holat === 'yopiq') return <div className="p-6 text-sm text-slate-500">{t('Suhbatlar hali yoqilmagan. Tez orada ishga tushadi.')}</div>;
+  if (holat === 'xato') {
+    return (
+      <div className="p-6 text-sm">
+        {t('Suhbatlarni yuklab bo‘lmadi.')}{' '}
+        <button className="text-blue-600 underline" onClick={() => { setHolat('yuklanmoqda'); void royxatYukla(); }}>{t('Qayta urinish')}</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-[calc(100dvh-4rem)] min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+      <aside className={`${ochiq ? 'hidden md:flex' : 'flex'} w-full flex-col border-r border-slate-200 md:w-80 dark:border-slate-700`}>
+        <div className="flex items-center gap-2 border-b border-slate-200 p-3 dark:border-slate-700">
+          <h1 className="flex-1 text-base font-semibold">{t('Suhbatlar')}</h1>
+          {jamiOqilmagan(h) > 0 && <span className="rounded-full bg-blue-600 px-2 text-xs text-white">{jamiOqilmagan(h)}</span>}
+          <span title={wsOchiq ? t('Onlayn') : t('Ulanmoqda…')} className={`h-2 w-2 rounded-full ${wsOchiq ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+          <button className="rounded p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800" title={t('Yangi suhbat')} aria-label={t('Yangi suhbat')} onClick={() => setYangiOyna(true)}>
+            <MessageSquarePlus size={18} />
+          </button>
+        </div>
+        <label className="m-2 flex items-center gap-2 rounded-md bg-slate-100 px-2 py-1.5 dark:bg-slate-800">
+          <Search size={16} className="text-slate-400" />
+          <input className="w-full bg-transparent text-sm outline-none" placeholder={t('Qidirish')} value={qidiruv} onChange={e => setQidiruv(e.target.value)} />
+        </label>
+        <ul className="flex-1 overflow-y-auto">
+          {filtr.length === 0 && <li className="p-4 text-center text-sm text-slate-500">{h.royxat.length ? t('Hech narsa topilmadi.') : t('Hali suhbat yo‘q. Yangi suhbat boshlang.')}</li>}
+          {filtr.map(e => {
+            const nom = suhbatNomi(h, e, t(NOMALUM));
+            return (
+              <li key={e.suhbat}>
+                <button onClick={() => och(e.suhbat)} className={`flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800 ${e.suhbat === ochiq ? 'bg-blue-50 dark:bg-slate-800' : ''}`}>
+                  <Avatar nom={nom} guruh={e.turi === 'guruh'} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline gap-2">
+                      <span className="flex-1 truncate text-sm font-medium">{nom}</span>
+                      <span className="shrink-0 text-xs text-slate-400">{vaqtMatn(e.oxirgi_vaqt)}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="flex-1 truncate text-xs text-slate-500">
+                        {e.oxirgi_muallif === h.men && e.oxirgi_korinish ? t('Siz: ') : ''}{e.oxirgi_korinish ?? ''}
+                      </span>
+                      {e.oqilmagan > 0 && <span className="rounded-full bg-blue-600 px-1.5 text-xs text-white">{e.oqilmagan}</span>}
+                    </div>
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </aside>
+      <section className={`${ochiq ? 'flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col`}>
+        {element
+          ? <SuhbatOynasi key={element.suhbat} h={h} element={element} dispatch={dispatch} yubor={yubor} ulanish={ulanish} orqaga={() => och(null)} />
+          : <div className="m-auto text-sm text-slate-400">{ochiq ? t('Suhbat topilmadi.') : t('Suhbatni tanlang')}</div>}
+      </section>
+      {yangiOyna && <YangiSuhbat onYop={() => setYangiOyna(false)} onOchildi={(id, profillar) => { dispatch({ t: 'profillar', profillar }); setYangiOyna(false); void royxatYukla().then(() => och(id)); }} />}
+    </div>
+  );
+}
+
+type OynaProps = {
+  h: typeof BOSH_HOLAT; element: RoyxatElement; dispatch: React.Dispatch<Parameters<typeof reducer>[1]>;
+  yubor(k: Kutilayotgan): Promise<void>; ulanish: React.RefObject<SuhbatUlanish | null>; orqaga(): void;
+};
+
+function SuhbatOynasi({ h, element, dispatch, yubor, ulanish, orqaga }: OynaProps) {
+  const id = element.suhbat;
+  const xabarlar = h.xabarlar[id];
+  const kutilayotgan = h.kutilayotgan.filter(k => k.suhbat === id);
+  const [matn, setMatn] = useState('');
+  const [javob, setJavob] = useState<Xabar | null>(null);
+  const [yuklanmoqda, setYuklanmoqda] = useState(false);
+  const pastki = useRef<HTMLDivElement | null>(null);
+  const nom = suhbatNomi(h, element, t(NOMALUM));
+
+  const tarix = useCallback(async (oldin: number | null) => {
+    setYuklanmoqda(true);
+    const r = await suhbatApi.tarix(id, oldin);
+    setYuklanmoqda(false);
+    if (r.ok) dispatch({ t: 'tarix_keldi', suhbat: id, xabarlar: r.xabarlar, yana: r.yana });
+    else toast(xatoMatn(r.code), 'danger');
+  }, [id, dispatch]);
+
+  useEffect(() => { if (!xabarlar) void tarix(null); }, [xabarlar, tarix]);
+  useEffect(() => { pastki.current?.scrollIntoView({ block: 'end' }); }, [xabarlar?.length, kutilayotgan.length]);
+
+  // Ochiq suhbatdagi oxirgi xabar — o'qildi (WS bo'lsa WS, aks holda HTTP).
+  const oxirgi = xabarlar?.at(-1)?.seq ?? 0;
+  useEffect(() => {
+    if (!oxirgi || oxirgi <= element.oqilgan) return;
+    if (ulanish.current?.yubor({ t: 'oqildi', suhbat: id, seq: oxirgi })) return;
+    void suhbatApi.oqildi(id, oxirgi).then(r => { if (r.ok && r.element) dispatch({ t: 'server', f: { t: 'royxat', element: r.element } }); });
+  }, [oxirgi, element.oqilgan, id, ulanish, dispatch]);
+
+  const jonat = () => {
+    const m = matn.trim();
+    if (!m) return;
+    if ([...m].length > 4096) { toast(xatoMatn('MATN_UZUN'), 'danger'); return; }
+    void yubor({ klient_id: crypto.randomUUID(), suhbat: id, matn: m, javob_seq: javob?.seq ?? null, vaqt: Date.now() });
+    setMatn('');
+    setJavob(null);
+  };
+
+  const muallifNomi = (u: number) => (u === h.men ? t('Siz') : h.profillar[String(u)]?.ism ?? t('A’zo'));
+  const bySeq = new Map((xabarlar ?? []).map(x => [x.seq, x]));
+
+  return (
+    <>
+      <header className="flex items-center gap-3 border-b border-slate-200 p-3 dark:border-slate-700">
+        <button className="rounded p-1 hover:bg-slate-100 md:hidden dark:hover:bg-slate-800" aria-label={t('Orqaga')} onClick={orqaga}><ArrowLeft size={18} /></button>
+        <Avatar nom={nom} guruh={element.turi === 'guruh'} />
+        <div className="min-w-0">
+          <div className="truncate text-sm font-semibold">{nom}</div>
+          <div className="text-xs text-slate-500">{element.turi === 'guruh' ? t('Guruh') : t('Shaxsiy suhbat')}</div>
+        </div>
+      </header>
+      <div className="flex-1 space-y-1.5 overflow-y-auto bg-slate-50 p-3 dark:bg-slate-950">
+        {h.yana[id] && (
+          <div className="text-center">
+            <button disabled={yuklanmoqda} className="text-xs text-blue-600 underline disabled:opacity-50" onClick={() => void tarix(xabarlar?.[0]?.seq ?? null)}>{t('Oldingi xabarlar')}</button>
+          </div>
+        )}
+        {!xabarlar && <div className="text-center text-sm text-slate-400">{t('Yuklanmoqda…')}</div>}
+        {xabarlar?.length === 0 && kutilayotgan.length === 0 && <div className="mt-8 text-center text-sm text-slate-400">{t('Birinchi xabarni yozing.')}</div>}
+        {xabarlar?.map(x => {
+          const meniki = x.muallif === h.men;
+          const asl = x.javob_seq != null ? bySeq.get(x.javob_seq) : undefined;
+          return (
+            <div key={x.seq} className={`group flex ${meniki ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-sm shadow-sm ${meniki ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-800'}`}>
+                {!meniki && element.turi === 'guruh' && <div className="text-xs font-semibold text-blue-700 dark:text-blue-300">{muallifNomi(x.muallif)}</div>}
+                {x.javob_seq != null && (
+                  <div className={`mb-1 border-l-2 pl-2 text-xs ${meniki ? 'border-white/60 text-white/80' : 'border-blue-500 text-slate-500'}`}>
+                    {asl ? `${muallifNomi(asl.muallif)}: ${asl.matn ?? t('o‘chirilgan')}` : t('Oldingi xabarga javob')}
+                  </div>
+                )}
+                <div className="whitespace-pre-wrap break-words">{x.ochirildi ? <i>{t('Xabar o‘chirildi')}</i> : x.matn}</div>
+                <div className={`mt-0.5 flex items-center justify-end gap-1 text-[10px] ${meniki ? 'text-white/70' : 'text-slate-400'}`}>
+                  <button className="hidden group-hover:inline" title={t('Javob berish')} aria-label={t('Javob berish')} onClick={() => setJavob(x)}><Reply size={12} /></button>
+                  {x.tahrirlandi != null && <span>{t('tahrirlangan')}</span>}
+                  <span>{vaqtMatn(x.vaqt)}</span>
+                  {meniki && <Check size={12} />}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+        {kutilayotgan.map(k => (
+          <div key={k.klient_id} className="flex justify-end">
+            <div className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-sm text-white shadow-sm ${k.xato ? 'bg-red-500' : 'bg-blue-400'}`}>
+              <div className="whitespace-pre-wrap break-words">{k.matn}</div>
+              <div className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-white/80">
+                {k.xato
+                  ? <button className="flex items-center gap-1 underline" onClick={() => { dispatch({ t: 'kutilgan_qayta', klient_id: k.klient_id }); void yubor({ ...k, xato: undefined }); }} title={xatoMatn(k.xato)}><RotateCw size={12} />{t('Qayta yuborish')}</button>
+                  : <><Clock size={12} />{t('Yuborilmoqda')}</>}
+              </div>
+            </div>
+          </div>
+        ))}
+        <div ref={pastki} />
+      </div>
+      {javob && (
+        <div className="flex items-center gap-2 border-t border-slate-200 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+          <Reply size={14} className="text-blue-600" />
+          <span className="flex-1 truncate">{muallifNomi(javob.muallif)}: {javob.matn}</span>
+          <button aria-label={t('Bekor qilish')} onClick={() => setJavob(null)}><X size={14} /></button>
+        </div>
+      )}
+      <form className="flex items-end gap-2 border-t border-slate-200 p-2 dark:border-slate-700" onSubmit={e => { e.preventDefault(); jonat(); }}>
+        <textarea
+          rows={1} value={matn} onChange={e => setMatn(e.target.value)} placeholder={t('Xabar yozing…')}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); jonat(); } }}
+          className="max-h-40 min-h-[2.5rem] flex-1 resize-none rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+        />
+        <button type="submit" disabled={!matn.trim()} className="rounded-full bg-blue-600 p-2.5 text-white disabled:opacity-40" aria-label={t('Yuborish')}><Send size={18} /></button>
+      </form>
+    </>
+  );
+}
+
+function YangiSuhbat({ onYop, onOchildi }: { onYop: () => void; onOchildi: (id: string, profillar: Record<string, Profil>) => void }) {
+  const [soz, setSoz] = useState('');
+  const [topildi, setTopildi] = useState<Profil[]>([]);
+  const [guruh, setGuruh] = useState(false);
+  const [tanlangan, setTanlangan] = useState<Profil[]>([]);
+  const [nom, setNom] = useState('');
+  const [band, setBand] = useState(false);
+
+  useEffect(() => {
+    const q = soz.trim();
+    if (q.length < 2) { setTopildi([]); return; }
+    const taymer = setTimeout(() => { void suhbatApi.kompaniyadosh(q).then(r => setTopildi(r.ok ? r.royxat : [])); }, 250);
+    return () => clearTimeout(taymer);
+  }, [soz]);
+
+  const dm = async (p: Profil) => {
+    setBand(true);
+    const r = await suhbatApi.dm(p.id);
+    setBand(false);
+    if (r.ok) onOchildi(r.info.id, r.profillar); else toast(xatoMatn(r.code), 'danger');
+  };
+  const guruhYarat = async () => {
+    if (!nom.trim() || !tanlangan.length) return;
+    setBand(true);
+    const r = await suhbatApi.guruh(crypto.randomUUID(), nom.trim(), tanlangan.map(p => p.id), null);
+    setBand(false);
+    if (r.ok) onOchildi(r.info.id, r.profillar); else toast(xatoMatn(r.code), 'danger');
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={t('Yangi suhbat')} onClick={onYop}>
+      <div className="w-full max-w-md rounded-lg bg-white p-4 shadow-xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+        <div className="mb-3 flex items-center gap-2">
+          <h2 className="flex-1 font-semibold">{guruh ? t('Yangi guruh') : t('Yangi suhbat')}</h2>
+          <button className="text-xs text-blue-600 underline" onClick={() => setGuruh(g => !g)}>{guruh ? t('Shaxsiy suhbat') : t('Guruh yaratish')}</button>
+          <button aria-label={t('Yopish')} onClick={onYop}><X size={18} /></button>
+        </div>
+        {guruh && <input className="mb-2 w-full rounded-md border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" placeholder={t('Guruh nomi')} value={nom} onChange={e => setNom(e.target.value)} maxLength={128} />}
+        <input autoFocus className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" placeholder={t('Ism yoki @username (kompaniyadoshlar)')} value={soz} onChange={e => setSoz(e.target.value)} />
+        {guruh && tanlangan.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {tanlangan.map(p => <span key={p.id} className="flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-800">{p.ism}<button aria-label={t('Olib tashlash')} onClick={() => setTanlangan(s => s.filter(x => x.id !== p.id))}><X size={12} /></button></span>)}
+          </div>
+        )}
+        <ul className="mt-2 max-h-64 overflow-y-auto">
+          {soz.trim().length >= 2 && topildi.length === 0 && <li className="p-2 text-sm text-slate-500">{t('Hech kim topilmadi.')}</li>}
+          {topildi.map(p => {
+            const bor = tanlangan.some(x => x.id === p.id);
+            return (
+              <li key={p.id}>
+                <button disabled={band} className="flex w-full items-center gap-3 rounded px-2 py-1.5 text-left hover:bg-slate-50 disabled:opacity-50 dark:hover:bg-slate-800"
+                  onClick={() => (guruh ? setTanlangan(s => (bor ? s.filter(x => x.id !== p.id) : [...s, p])) : void dm(p))}>
+                  <Avatar nom={p.ism} />
+                  <span className="flex-1 text-sm">{p.ism}{p.username ? <span className="text-slate-400"> @{p.username}</span> : null}</span>
+                  {guruh && bor && <CheckCheck size={16} className="text-blue-600" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {guruh && (
+          <button disabled={band || !nom.trim() || !tanlangan.length} className="mt-3 w-full rounded-md bg-blue-600 py-2 text-sm text-white disabled:opacity-40" onClick={() => void guruhYarat()}>
+            {t('Guruh yaratish')}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

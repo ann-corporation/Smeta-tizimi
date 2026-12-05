@@ -78,6 +78,7 @@ export const GENERATED_SITE_MAP = {
     "/admin/akkaunt",
     "/admin/imzo",
     "/admin/sozlamalar",
+    "/admin/suhbatlar",
     "/admin/bugun",
     "/admin/ruxsatlar-jadvali",
     "/admin/boshqaruv",
@@ -96,6 +97,8 @@ export const GENERATED_SITE_MAP = {
     "/tender",
     "/tender/:lotId",
     "/t/:token",
+    "/tekshir",
+    "/tekshir/:kod",
     "/tekshiruv/:token",
     "/bozor",
     "/bozor/e/:elonId",
@@ -141,6 +144,7 @@ export const GENERATED_SITE_MAP = {
     "narxlar",
     "mindmap",
     "documents",
+    "suhbatlar",
     "hujjat-maydoni",
     "hujjat-nazorat",
     "participants",
@@ -152,6 +156,7 @@ export const GENERATED_SITE_MAP = {
     "subpudrat",
     "murojaatlar",
     "nazorat",
+    "nazorat/aosr",
     "nazorat/tekshiruv",
     "nazorat/jurnal",
     "laboratoriya",
@@ -515,6 +520,10 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "bux_ish_haqi_hujjat_bekor_v1",
       "rpc": "t2_bux_ish_haqi_hujjat_bekor_v1"
+    },
+    {
+      "amal": "bux_qqs_esf_yoz_v1",
+      "rpc": "t2_bux_qqs_esf_yoz_v1"
     },
     {
       "amal": "bux_taqsim_saqla_v1",
