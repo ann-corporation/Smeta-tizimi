@@ -1,0 +1,22 @@
+{
+  "id": "CTRL-001A",
+  "title": "System Control Center UI: reusable tables/cards, health badges, toggles/forms, deterministic CRUD plumbing, tests",
+  "owner": "codex",
+  "base_sha": "d1d1315e87a27e05b187820af3990ba91125500f",
+  "base_ref": "origin/main",
+  "branch": "codex/ctrl-control-center-components-v1",
+  "status": "active",
+  "lane_of": "CTRL-001",
+  "owns": [
+    "frontend/src/components/control/",
+    "frontend/src/components/control/control-components.test.tsx"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/architecture/SYSTEM_CONTROL_CENTER_V1.md",
+    "ops/handoff/CTRL-001.md"
+  ],
+  "production_write_allowed": false
+}

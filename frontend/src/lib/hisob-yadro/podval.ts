@@ -22,6 +22,7 @@ export type Koeffitsientlar = Record<KoefKod, number>;
 export type PodvalHad = { kat: Kat; k?: number } | { qator: string; k?: number };
 
 export type PodvalQator = {
+  istisno_dalil?: string | null;
   kod: string;
   nom: string;
   tur: 'foiz' | 'summa' | 'jami';

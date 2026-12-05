@@ -1,5 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
+import { sqlTimeoutMs } from './db';
 import { maxfiyQosh } from './maxfiy';
 
 export type Sozlama = {
@@ -13,6 +14,8 @@ export type Sozlama = {
   dbRol: string | null;
   /** Bitta so'rov uchun vaqt chegarasi (ms). */
   timeoutMs: number;
+  /** O'qish (READ ONLY) tranzaksiyasi statement_timeout (ms): standart 15 s, eng ko'pi 30 s (SMETA_SQL_TIMEOUT_MS). */
+  sqlTimeoutMs?: number;
   /** TLS sertifikatini qat'iy tekshirish (SMETA_DB_SSL=verify). Standart — shifrlangan, sertifikat zanjiri tekshirilmaydi (Supabase pooler). */
   sslVerify: boolean;
 };
@@ -34,6 +37,7 @@ export function sozlamaOqi(env: NodeJS.ProcessEnv = process.env): Sozlama {
     auditFayl: env.SMETA_MCP_AUDIT?.trim() || auditStandartYoli(env),
     dbRol: rol && /^[A-Za-z_][A-Za-z0-9_]*$/.test(rol) ? rol : null,
     timeoutMs: Number.isFinite(t) && t > 0 ? t : 120_000,
+    sqlTimeoutMs: sqlTimeoutMs(Number(env.SMETA_SQL_TIMEOUT_MS)),
     sslVerify: env.SMETA_DB_SSL === 'verify',
   };
 }

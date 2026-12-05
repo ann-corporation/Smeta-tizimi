@@ -1,0 +1,25 @@
+# qurai-suhbat — QURAI ichki messenger yadrosi (ADR: docs/architecture/SUHBAT_ADR_2026-12.md).
+# Deploy va sirlar FAQAT egasining ruxsati bilan (bosh sessiya orqali). Workers Free plan; yangi to'lov yo'q.
+# Ochiq marshrut YO'Q: faqat sayt Pages Functions'dan service binding (SUHBAT) orqali chaqiriladi —
+# aktor sarlavhalariga ishonch shunga tayanadi (test/sozlama.test.ts buni qo'riqlaydi).
+name = "qurai-suhbat"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+workers_dev = false
+preview_urls = false
+
+[observability]
+enabled = true
+
+[[durable_objects.bindings]]
+name = "SUHBAT_CHAT"
+class_name = "SuhbatChat"
+
+[[durable_objects.bindings]]
+name = "SUHBAT_USER"
+class_name = "SuhbatUser"
+
+# Free plan faqat SQLite backendli DO'ni qo'llaydi.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SuhbatChat", "SuhbatUser"]
