@@ -244,6 +244,52 @@ export const HUJJAT_TURLARI = {
     taqdim: { resurs: 'sub_akt', manbaJadval: 't2_sub_akt' },
     tokenKalit: 'SUB_AKT',
   },
+  nuqson_dalolatnoma: {
+    kalit: 'nuqson_dalolatnoma', nom: 'Nuqson dalolatnomasi', nomRu: 'Дефектный акт', holat: 'ishlaydi',
+    eksport: { modul: 'lib/hujjat-aylanish/shablon.ts', izoh: 'Nuqsonlar, joyi, muddati; qabul va kafolat davri' },
+    majburiy: [
+      { kalit: 'obyekt', nom: 'Obyekt', manba: 'obyekt' },
+      { kalit: 'pudratchi', nom: 'Pudratchi', manba: 'tomon' },
+      { kalit: 'nuqsonlar', nom: 'Nuqsonlar', manba: 'qolda' },
+      { kalit: 'muddat', nom: 'Bartaraf etish muddati', manba: 'qolda' },
+    ],
+    tekshiruv: ['fakt'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'yuborildi', 'qaror', 'arxiv'],
+    imzo: { tayyorlaydi: 'texnadzor', tasdiqlaydi: ['pudratchi', 'buyurtmachi'] },
+    taqdim: { resurs: 'hujjat', manbaJadval: null },
+    tokenKalit: 'DEFEKT_VEDOMOST',
+  },
+  namuna_akti: {
+    kalit: 'namuna_akti', nom: 'Beton namunalarini olish akti', nomRu: 'Акт отбора образцов бетона', holat: 'ishlaydi',
+    eksport: { modul: 'lib/hujjat-aylanish/shablon.ts', izoh: 'Seriyalar, konstruksiya, sinf; laboratoriyaga topshirish' },
+    majburiy: [
+      { kalit: 'obyekt', nom: 'Obyekt', manba: 'obyekt' },
+      { kalit: 'laboratoriya', nom: 'Laboratoriya', manba: 'laboratoriya' },
+      { kalit: 'konstruksiya', nom: 'Konstruksiya', manba: 'qolda' },
+      { kalit: 'marka', nom: 'Beton sinfi', manba: 'qolda' },
+      { kalit: 'namunalar', nom: 'Namuna seriyalari', manba: 'qolda' },
+    ],
+    tekshiruv: ['fakt'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'yuborildi', 'qaror', 'arxiv'],
+    imzo: { tayyorlaydi: 'pudratchi', tasdiqlaydi: ['texnadzor', 'laboratoriya'] },
+    taqdim: { resurs: 'hujjat', manbaJadval: null },
+    tokenKalit: 'NAMUNA_AKTI',
+  },
+  taklif_solishtirma: {
+    kalit: 'taklif_solishtirma', nom: 'Takliflar solishtirma jadvali (tender)', nomRu: 'Сравнительная таблица предложений', holat: 'ishlaydi',
+    eksport: { modul: 'lib/hujjat-aylanish/shablon.ts', izoh: 'Kiritilgan summalar (QQS siz), minimaldan chetlanish %, g‘olib' },
+    majburiy: [
+      { kalit: 'mavzu', nom: 'Xarid predmeti', manba: 'qolda' },
+      { kalit: 'takliflar', nom: 'Takliflar (kamida 2 ta)', manba: 'qolda' },
+      { kalit: 'golib', nom: 'G‘olib', manba: 'qolda' },
+    ],
+    tekshiruv: ['summa'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'arxiv'],
+    // Buyurtmachining ichki hujjati (tender komissiyasi): qarshi tomonga yuborilmaydi, tasdiq — ichki (rahbar imzosi hujjatda).
+    imzo: { tayyorlaydi: 'buyurtmachi', tasdiqlaydi: [] },
+    taqdim: null,
+    tokenKalit: 'TAKLIF_SOLISHTIRMA',
+  },
 } as const satisfies Record<HujjatKalit, HujjatTuri>;
 
 export const HUJJAT_KALITLARI = Object.keys(HUJJAT_TURLARI) as HujjatKalit[];
