@@ -1,0 +1,22 @@
+{
+  "id": "MIND-001",
+  "title": "Mindmap create UX integration",
+  "owner": "integration",
+  "branch": "integration/mindmap-create-final",
+  "base_sha": "5c78421c36fb567cb0dad6e761cba4701d6ff3fe",
+  "status": "completed",
+  "owns": [
+    "frontend/src/api/supabase.ts",
+    "frontend/src/test02/"
+  ],
+  "depends_on": [
+    "ENT-001"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "docs/architecture/MINDMAP_COMMAND_RPC_V2.md"
+  ],
+  "production_write_allowed": false
+}

@@ -1,0 +1,27 @@
+{
+  "id": "TELEGRAM-BOT-V1-20261028",
+  "title": "Telegram bot @qur_uz_bot + Mini App poydevori (PR 1): ulash, /men, /chiqish, Mini App sessiya, bildirishnoma, superadmin holati",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/telegram-bot-v1",
+  "base_sha": "f0eddfc05253717e6c259fad86d68fc7cafcbfbc",
+  "status": "superseded",
+  "owns": [
+    "frontend/functions/_shared/telegram.ts",
+    "frontend/functions/api/telegram/",
+    "frontend/src/telegram/",
+    "frontend/src/api/t2-telegram.ts",
+    "frontend/src/api/t2-telegram.test.ts",
+    "frontend/src/i18n/lugat/qism/telegram-bot.json",
+    "supabase/migrations/20261114100000_t2_telegram_v1*",
+    "docs/product/TELEGRAM_BOT_REJA.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/product/TELEGRAM_BOT_REJA.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Migratsiya faqat fayl (L0 qo'llaydi). Boshqa lane larga minimal additiv tegish: App.tsx (/tg route), components/akkaunt/Bolimlar.tsx (Kanallar kartasida TelegramKarta), BoshqaruvPanel.tsx (Telegram bot bo'limi), api/topshiriq.ts (ber muvaffaqiyatidan keyin opt-in xabar), tsconfig.functions.json (resolveJsonModule), sayt-xaritasi/generated.ts (generator). Eski stub functions/tg/webhook.ts (matnni log qilardi) o'chirildi. | Lock closed 2026-12-03 by owner decision (stale locks): branch claude/telegram-bot-v1 has 0 commits ahead of main, last commit 2026-10-29."
+}

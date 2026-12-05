@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["node"], "lib": ["ES2023", "DOM"] },
+  "include": ["test/**/*.ts", "src/kontrakt.ts", "src/sql.ts", "src/chat-core.ts", "src/user-core.ts", "src/xizmat.ts", "src/marshrut.ts"]
+}

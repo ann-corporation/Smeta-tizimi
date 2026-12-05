@@ -1,0 +1,28 @@
+{
+  "id": "T2-NARX-KATALOG-R2-001",
+  "title": "Platforma narx katalogini R2 ga ko‘chirish (o‘zgarmas ma’lumotnoma R2, biznes ma’lumoti Supabase) — egasi qoidasi 2026-10-05",
+  "owner": "claude",
+  "machine": "noutbuk",
+  "branch": "claude/t2-smeta-studio-v1",
+  "base_sha": "e0eb416326d8f72cbd9518ed67e831b469747d54",
+  "status": "completed",
+  "owns": [
+    "frontend/src/lib/narx-katalog/",
+    "frontend/src/api/t2-narx-dalil.ts",
+    "frontend/functions/api/narx-katalog.ts",
+    "frontend/functions/api/narx-katalog.test.ts",
+    "frontend/scripts/narx-katalog/",
+    "supabase/migrations/20261106120000_t2_narx_katalog_r2_v1.sql",
+    "frontend/functions/_shared/narx-katalog-snapshot.ts",
+    "frontend/functions/_shared/narx-katalog-snapshot.test.ts",
+    "ops/sql/T2_SUPABASE_READONLY_CHIQISH_20261006.sql"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "ops/handoff/T2_UNIVERSAL_SMETA_STUDIO_001.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "2026-10-06 DONE: R2 rev 677dbac888ba440f (lookup bilan); migratsiya t2_narx_katalog_r2_v1 production (shadow 10/10): snapshot ustunlari, 25 protokol backfill, FK lar olib tashlandi, dalil/protokol RPC snapshot bilan, bazaga katalog yuklash yopildi, 213 691 platforma qatori o‘chirildi + VACUUM FULL. Arxiv: R2 arxiv/supabase-tozalash-20261006/t2_narx_manba_qator.jsonl.gz (sha256 tekshirilgan). Baza 715 MB → 193 MB. TIZIM_01 15 jadval egasi tomonidan o‘chirildi."
+}
