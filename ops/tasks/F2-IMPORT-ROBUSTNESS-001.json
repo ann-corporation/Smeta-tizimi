@@ -1,0 +1,40 @@
+{
+  "id": "F2-IMPORT-ROBUSTNESS-001",
+  "title": "T1 skeletiga tayangan, katta va aralash F2 fayllar uchun aniq, qaytariladigan F2 import",
+  "owner": "codex",
+  "machine": "pc-ishxona",
+  "branch": "codex/f2-import-robustness-v1",
+  "base_sha": "b36c552e0b8de22bb398f04ab851449a3e68b87f",
+  "base_ref": "origin/main",
+  "status": "superseded",
+  "owns": [
+    "ops/ACTIVE_TASKS.json",
+    "ops/mailbox/INBOX.md",
+    "ops/mailbox/F2-IMPORT-ROBUSTNESS-001/",
+    "ops/handoff/F2_IMPORT_ROBUSTNESS_001.md",
+    "docs/architecture/F2_IMPORT_V3.md",
+    "frontend/src/lib/smeta-anatomiya/turlar.ts",
+    "frontend/src/lib/smeta-anatomiya/varaq.ts",
+    "frontend/src/lib/smeta-anatomiya/varaq.test.ts",
+    "frontend/src/lib/smeta-anatomiya/f2.ts",
+    "frontend/src/lib/smeta-anatomiya/f2.test.ts",
+    "frontend/src/lib/f2-moslash-v3/",
+    "frontend/src/lib/f2-import-parse/",
+    "frontend/src/admin/sahifalar/F2ImportV3.tsx",
+    "frontend/src/admin/sahifalar/F2V3Workbench.tsx",
+    "frontend/src/admin/sahifalar/F2V3Workbench.operator.test.tsx"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "docs/governance/AGENT_COMMS_PROTOCOL.md",
+    "docs/architecture/F2_IMPORT_V3.md",
+    "docs/architecture/SMETA_ANATOMIYA_V1.md",
+    "Smeta tizimi/35_F2Moslash.js",
+    "Smeta tizimi/Panel.html"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "Owner topshirig‘i: avvalgi T1 importerning razdel-scope, qavatli dalil, ikki daraxtli operator UX va aniq nazorat skeletini saqlab, GAS timeout/kimligini ko‘chirmasdan T2da kuchaytirish; 30k+ qator, har qator bo‘yicha link/unlink, taklif foizi, suma/qty reconciliation, barcha/hal qilinmagan/muammoli filtrlari. Real fayllar faqat read-only korpus; hech qanday real import yoki production write yo‘q. 2026-10-06 Claude: branch 29.09 dan beri harakatsiz, ishi main ga 29–30.09 merge qilingan. F2V3Workbench UX tuzatishlari T2-F2-IMPORT-UX-001 ga o‘tdi (egasi sinovi topilmalari)."
+}

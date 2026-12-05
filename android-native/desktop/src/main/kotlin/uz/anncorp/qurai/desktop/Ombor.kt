@@ -49,6 +49,7 @@ import uz.anncorp.smeta.feature.ombor.StockRow
 import uz.anncorp.smeta.feature.ombor.Warehouse
 import uz.anncorp.smeta.feature.ombor.filterStock
 import uz.anncorp.smeta.feature.ombor.formatQty
+import uz.anncorp.smeta.feature.ombor.isTokenRejected
 import uz.anncorp.smeta.feature.ombor.objectStockRequest
 import uz.anncorp.smeta.feature.ombor.parseObjectStock
 import java.time.LocalDate
@@ -134,6 +135,7 @@ private fun OmborCommands(c: Ctx, w: Warehouse) {
                 r.networkError -> Tx.offlineWrite
                 ok -> "Saqlandi: ${if (p.tur == "chiqim" || p.tur == "rasxod") "chiqim" else "kirim"} ${p.nomi} ${omborFmt(p.miqdor)} ${p.birligi}"
                 code == "QOLDIQ_YETMAYDI" -> "Qoldiq yetmaydi"
+                isTokenRejected(code) -> "Buyruq muddati o'tgan yoki yaroqsiz. Qaytadan yuboring."
                 r.status == 403 -> Tx.forbidden
                 else -> "Saqlanmadi: ${code ?: "HTTP ${r.status}"}"
             }, ok))
@@ -151,7 +153,7 @@ private fun OmborCommands(c: Ctx, w: Warehouse) {
                     }
                     is Entry.Done -> Text(e.text, color = if (e.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
                     is Entry.Reply -> ReplyView(e.reply, i == log.lastIndex && !busy, onVariant = { v -> run(omborText(cid, w.id, lastText, v.tanlov), v.label) }, onConfirm = ::confirm,
-                        onEdited = { p, nm, q, u, party, note -> run(omborEdited(cid, w.id, p.tur, nm, u, q, party, note), "Tuzatildi: $nm $q $u") })
+                        onEdited = { p, nm, q, u, party, note -> run(omborEdited(cid, w.id, p.tur, nm, u, q, party, note, p.obyekt), "Tuzatildi: $nm $q $u") })
                 }
             }
             if (busy) item { QHint("Tekshirilmoqda...") }
