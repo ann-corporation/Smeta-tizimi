@@ -218,7 +218,7 @@ o'zi bosib olmaydi.
 git fetch origin main
 git log --oneline -5 origin/main          # boshqa mashina nima qildi?
 cat ops/mailbox/INBOX.md                  # menga nima kutmoqda?
-node -e "require('./ops/ACTIVE_TASKS.json').tasks.filter(t=>['active','in_progress','ready_for_review'].includes(t.status)).forEach(t=>console.log(t.id,t.owner,t.machine||'-',t.status))"
+node ops/governance-tasks.cjs --faol      # task qulflari: ops/tasks/<ID>.json
 ```
 
 Ish oxirida:

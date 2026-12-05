@@ -1,0 +1,44 @@
+{
+  "id": "T2-COMPANY-CONTROL-FOUNDATION-001",
+  "title": "Company Control Center foundation: canonical company profile/members/roles/capabilities/audit, superadmin global vs company-scoped nav, System Control global/company split",
+  "owner": "claude",
+  "branch": "integration/next-main-release-v1",
+  "base_sha": "ccd5423e017cbea1f4aac9cf372d59c9ced2ac6a",
+  "base_ref": "origin/main",
+  "status": "phase_a_closed",
+  "owns": [
+    "ops/handoff/T2_COMPANY_CONTROL_FOUNDATION_001_CONTRACT.md",
+    "ops/handoff/T2_COMPANY_CONTROL_SECURITY_INCIDENT_2026-09-03.md",
+    "supabase/migrations/2026091*_t2_kompaniya_yangila_v1*.sql",
+    "supabase/migrations/2026091*_t2_system_control_split_v1*.sql",
+    "frontend/functions/api/company.ts",
+    "frontend/functions/api/system-control.ts",
+    "frontend/src/api/t2-men.ts",
+    "frontend/src/api/t2-control.ts",
+    "frontend/src/api/t2-authz.ts",
+    "frontend/src/umumiy/kontekst/",
+    "frontend/src/test02/KompaniyaTanlov.tsx",
+    "frontend/src/admin/AdminShell.tsx",
+    "frontend/src/boss/BossShell.tsx",
+    "frontend/src/test02/TestShell.tsx",
+    "frontend/src/main.tsx",
+    "frontend/src/admin/pages/",
+    "frontend/functions/_shared/xato.ts",
+    "frontend/functions/api/xato.ts",
+    "frontend/tsconfig.functions.json",
+    "frontend/functions/api/kirish.ts",
+    "frontend/functions/api/sb-yoz.ts",
+    "frontend/testlar/t2_company_context.test.cjs"
+  ],
+  "depends_on": [
+    "NREL-001"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_COMPANY_CONTROL_FOUNDATION_001_CONTRACT.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "PRODUCTION FREEZE ACTIVE -- source/integration/preview only. PHASE A CLOSED (c52ba4f, 2026-09-03): platform-role model FINAL is codex/t2-company-control-auth-core-v2 (2849d9b) -- v1's separate t2_platforma_rol table (referenced in the original _izoh below) is SUPERSEDED per explicit owner directive ('Stale V1 modelga qaytma'); platform signal now derives live from any active t2_azolik row with rol in (superadmin, admin), no parallel truth. Antigravity FINAL-AUDIT-002's 3 confirmed P0s closed: AdminShell per-company role (not global sess.rol), RuxsatGuard direct-URL server-side re-auth, 7-tab Company Control Center. Gates green (tsc -b, functions tsc, build, oxlint, tekshir 63 checks, vitest 128/128). NEXT: Antigravity re-audit against c52ba4f; owner authenticated Preview smoke + SUPABASE_KEY=service_role fix (owner-only) before any main merge."
+}
