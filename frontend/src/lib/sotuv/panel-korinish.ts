@@ -25,10 +25,10 @@ export function foiz(a: number, b: number): number | null {
   return Number((a / b * 100).toFixed(1));
 }
 
-export type AgingQator = { kalit: 'k0_30' | 'k31_90' | 'k90' | 'kelajak'; summa: number; ulush: number };
+export type AgingQator = { kalit: 'k0_30' | 'k31_90' | 'k90' | 'kelajak'; summa: number; ulush: number; /** Manba qiymati noma'lum (null) — summa 0 ko'rsatiladi, lekin 0 emas: UI «noma'lum» belgilashi mumkin. */ nomalum?: true };
 /** Qarz «aging» ustunlari: muddati o'tgan (0–30, 31–90, 90+) va kelajak (hali muddati kelmagan qoldiq). ulush — eng kattasiga nisbatan 0..1. */
 export function agingQur(q: SotuvPanel['qarz']): AgingQator[] {
-  const r = (['k0_30', 'k31_90', 'k90', 'kelajak'] as const).map((kalit) => ({ kalit, summa: Math.max(0, q[kalit] ?? 0) }));
+  const r = (['k0_30', 'k31_90', 'k90', 'kelajak'] as const).map((kalit) => ({ kalit, summa: Math.max(0, q[kalit] ?? 0), ...(q[kalit] == null ? { nomalum: true as const } : {}) }));
   const max = Math.max(0, ...r.map((x) => x.summa));
   return r.map((x) => ({ ...x, ulush: max > 0 ? x.summa / max : 0 }));
 }

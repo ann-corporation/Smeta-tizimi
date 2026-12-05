@@ -45,4 +45,8 @@
     <string name="nt_empty">Уведомлений нет</string>
     <string name="nt_mark_all">Отметить все прочитанными</string>
     <string name="nt_other">Новое сообщение</string>
+    <string name="nt_type_all">Все типы</string>
+    <string name="nt_object_all">Все объекты</string>
+    <string name="nt_load_more">Загрузить ещё</string>
+    <string name="nt_loading_more">Загрузка...</string>
 </resources>

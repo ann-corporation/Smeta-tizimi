@@ -192,6 +192,7 @@ export function sbDaraxtQur(qatorlar: SbHolatQator[]): SbTugun[] {
 import type { TreeNode } from './types';
 import { f2MumkinIshorali, faktSummaF2Narxda } from '../lib/hisob-yadro';
 import { birlash } from './birlash';
+import { OGIR_USTUVOR, ogirRpc } from '../lib/og-ir-rpc-navbat';
 
 export function sbTreeQur(qatorlar: SbHolatQator[]): TreeNode[] {
   const son = (v: unknown) => Number(v) || 0;
@@ -405,7 +406,8 @@ export type T2AktReestr = {
  * filtri (ixtiyoriy), tartib noyob (oy.desc, id.desc) va to'liq bo'lmagan javob — `ok: false` (jim kesish yo'q).
  */
 export function sbT2AktReestrOl(obyektId: number, tur?: 'f2' | 'fakt'): Promise<SbJavob<T2AktReestr>> {
-  return birlash('akt-reestr:' + obyektId + ':' + (tur ?? ''), () => sbT2AktReestrOlYakka(obyektId, tur));
+  // Navbat + dedupe (keshsiz: yangi akt yaratilgach reestr darhol to'g'ri bo'lishi shart).
+  return ogirRpc('akt-reestr:' + obyektId + ':' + (tur ?? ''), () => sbT2AktReestrOlYakka(obyektId, tur), { ustuvor: OGIR_USTUVOR.akt, ttlMs: 0 });
 }
 async function sbT2AktReestrOlYakka(obyektId: number, tur?: 'f2' | 'fakt'): Promise<SbJavob<T2AktReestr>> {
   // Nakopitelniy to'liq yuklanayotgan bo'lsa — tugashini kutadi (prod 2026-10-27: parallel og'ir so'rovlar 30 s timeout).
