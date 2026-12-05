@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useSessiya } from '../api/hooks';
+import { SessiyaKutish } from './SessiyaKutish';
+import { sessiyaQaytaOl } from '../lib/sessiya-holat';
 import { HotkeyYordam } from '../lib/hotkeys/HotkeyYordam';
 import { AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, Crown } from 'lucide-react';
 import { Map, LogOut, Building2, Tags, Calculator, FileOutput, HardHat, ShieldAlert, Settings, FileText, Link2, FileStack, Gauge, FlaskConical, LayoutDashboard, BarChart, ClipboardList, Briefcase, Box, Trash2, Users, FolderKanban, Menu, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
@@ -107,6 +109,8 @@ function AdminShellInner() {
   // katta ochiladigan bo'lmasa faqat belgichalari ko'rinib turadigan".
   const [kengaygan, setKengaygan] = useState(false);
   const [mobilMenyuOchiq, setMobilMenyuOchiq] = useState(false);
+  const [modullarOchiq, setModullarOchiq] = useState(false);
+  const modullarKutmoqda = !k.globalRejim && !!k.joriy && (tanlovQuery.isPending || modullarOchiq);
   const [mahkam, setMahkam] = useState<boolean>(() => {
     /* Navigatsiya oqimi (2026-11-11): sukut — mahkam ochiq panel (yozuvlar ko'rinadi); faqat ikonka «rels» — foydalanuvchi o'zi yig'sa. */
     try { const v = localStorage.getItem('fz-sidebar-mahkam'); return v == null ? true : v === '1'; } catch { return true; }
@@ -175,14 +179,8 @@ function AdminShellInner() {
   const handleLogout = tizimdanChiq;
 
   if (sess.isLoading) {
-    return (
-      <div className="h-screen bg-bg flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-8 h-8 border-2 border-white/20 border-t-accent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-text-dim text-sm">Kirish tekshirilmoqda…</p>
-        </div>
-      </div>
-    );
+    /* 10 s dan oshsa — aniq xabar + «Qayta urinish» (osilib qolgan so'rov uziladi, yangisi boshlanadi); xato bo'lsa matni ham chiqadi. */
+    return <SessiyaKutish xato={sess.failureReason?.message ?? null} onQayta={() => { sessiyaQaytaOl(); void sess.refetch(); }} />;
   }
 
   const sessiyaYoq = sess.isError && (sess.error as Error)?.message === "Sessiya yo'q";
@@ -278,7 +276,7 @@ function AdminShellInner() {
   return (
     <div className="os-app-shell flex h-screen overflow-hidden text-text relative font-sans" data-embed={appEmbedMi() ? "1" : undefined}>
       <HotkeyYordam />
-      {!k.globalRejim && k.joriy && <ModullarimBirinchi kompaniyaId={k.joriy.id} />}
+      {!k.globalRejim && k.joriy && <ModullarimBirinchi kompaniyaId={k.joriy.id} onOchiqOzgar={setModullarOchiq} />}
       <IsmQadam />
       <CommandPalette bandlar={palitraBandlari} permissions={k.joriy?.permissions} />
       <YordamchiSahifaYozuvchi bandlar={palitraBandlari} />
@@ -364,10 +362,11 @@ function AdminShellInner() {
             {mahkam ? <PanelLeftClose strokeWidth={1.75} /> : <PanelLeftOpen strokeWidth={1.75} />}
             {sidebarKengaygan && <span>{mahkam ? t('Panelni yig‘ish') : t('Panelni mahkamlash')}</span>}
           </button>
-          <button type="button" onClick={() => yangiMenyuQoy(!yangiMenyu)} aria-pressed={yangiMenyu} title={yangiMenyu ? t('Eski menyuga qaytish') : t('Yangi menyu (7 ish joyi)')} className="fz-nav__item os-desktop-only">
+          {/* UX audit №14: asosiy menyu — 7 ish joyi. Almashgich akkaunt menyusida; bu yerda faqat eski menyudan qaytish yo'li qoladi. */}
+          {!yangiMenyu && <button type="button" onClick={() => yangiMenyuQoy(true)} title={t('Yangi menyu (7 ish joyi)')} className="fz-nav__item os-desktop-only">
             <LayoutDashboard strokeWidth={1.75} />
-            {sidebarKengaygan && <span>{yangiMenyu ? t('Eski menyuga qaytish') : t('Yangi menyu (7 ish joyi)')}</span>}
-          </button>
+            {sidebarKengaygan && <span>{t('Yangi menyu (7 ish joyi)')}</span>}
+          </button>}
           <button
             type="button"
             onClick={handleLogout}
@@ -385,19 +384,30 @@ function AdminShellInner() {
       <KursYurish />
       <main className="os-workspace relative z-10 flex-1 overflow-hidden flex flex-col">
         {/* YAGONA kompaniya konteksti — barcha /admin/* sahifalari shuni ishlatadi */}
-        <div className="os-context-bar flex-shrink-0 flex flex-wrap items-center gap-3 z-20">
-          <button type="button" className="os-mobile-only os-menu-button" aria-label={mobilMenyuOchiq ? 'Navigatsiyani yopish' : 'Navigatsiyani ochish'} aria-expanded={mobilMenyuOchiq} onClick={() => setMobilMenyuOchiq((open) => !open)}>
+        <div className="os-context-bar flex-shrink-0 flex flex-wrap items-center gap-2 z-20">
+          <button type="button" className="os-mobile-only os-menu-button inline-flex items-center justify-center rounded-md" aria-label={mobilMenyuOchiq ? 'Navigatsiyani yopish' : 'Navigatsiyani ochish'} aria-expanded={mobilMenyuOchiq} onClick={() => setMobilMenyuOchiq((open) => !open)}>
             {mobilMenyuOchiq ? <X size={17} /> : <Menu size={17} />}
           </button>
-          <YuzaBelgisi modul={ilovalar.find((i) => i.kod === joriyIlova)?.nom ?? null} />
+          <span className="os-yuza-wrap flex-shrink-0"><YuzaBelgisi modul={ilovalar.find((i) => i.kod === joriyIlova)?.nom ?? null} /></span>
           <span className="os-mobil-yashir"><IlovaIshgaTushirgich ilovalar={ilovalar} joriy={joriyIlova} onTanla={(kod) => { setOxirgiIlova(kod); setHammasiRejim(false); try { localStorage.setItem('fz-ilova', kod); } catch { /* xotira yopiq */ } }} /></span>
-          <span className="os-mobil-yashir"><OrqaOldinga /></span>
+          <span className="hidden 2xl:contents"><OrqaOldinga /></span>
           <span data-kurs="kompaniya-tanlagich" className="contents"><KompaniyaTanlagich /></span>
           {k.superadmin && <span className="hidden rounded-md border border-accent/25 px-2 py-1 text-[10px] text-accent 2xl:inline">{t('Platforma roli')}: superadmin</span>}
           {k.superadmin && k.joriy?.membershipRole && <span className="hidden text-[10px] text-text-dim 2xl:inline">{t('Kompaniyadagi rol')}: {k.joriy.membershipRole}</span>}
           <PTOWorkspaceBar />
           <span data-kurs="jarvis" className="contents os-mobil-yashir"><AiHelperTugma /></span>
-          <div className="ml-auto flex items-center gap-2"><button type="button" onClick={() => window.dispatchEvent(new CustomEvent('palitra:och'))} data-kurs="qidirish" aria-label={t('Sahifa yoki obyekt izlash...')} title={t('Sahifa yoki obyekt izlash...')} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2 text-[12px] text-text-dim hover:text-text"><Search size={14} aria-hidden="true" /><span className="hidden xl:inline">{t('Qidirish')}</span></button><span className="os-mobil-yashir"><NimaYangiBelgi /><KursYordam /><QollanmaBoshqaruv foydalanuvchi={sess.data?.email} /></span><span className="os-mobil-yashir"><TilTanlagich ixcham /></span><Qongiroqcha /><AkkauntTugmasi /></div>
+          <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('palitra:och'))} data-kurs="qidirish" aria-label={t('Sahifa yoki obyekt izlash...')} title={t('Sahifa yoki obyekt izlash...')} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2 text-[12px] text-text-dim hover:text-text">
+              <Search size={14} aria-hidden="true" /><span className="hidden 2xl:inline">{t('Qidirish')}</span>
+            </button>
+            <span className="os-mobil-yashir">
+              <span className="inline-flex items-center gap-0.5 rounded-lg border border-border/60 bg-surface-2/40 px-1 py-0.5">
+                <NimaYangiBelgi /><KursYordam /><QollanmaBoshqaruv foydalanuvchi={sess.data?.email} bloklangan={modullarKutmoqda} />
+              </span>
+            </span>
+            <span className="os-mobil-yashir"><TilTanlagich ixcham /></span>
+            <Qongiroqcha /><AkkauntTugmasi />
+          </div>
         </div>
 
         {/* ⚠️ 2026-09-07 (Claude, P0): AVVAL bu yerda `sess.data.yozaOladi`

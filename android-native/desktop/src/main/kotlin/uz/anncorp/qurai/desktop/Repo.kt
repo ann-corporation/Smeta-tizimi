@@ -31,6 +31,8 @@ class Repo(private val sv: Services) {
     suspend fun hierarchy(cid: Long): Loaded<uz.anncorp.smeta.core.data.HierarchySource> =
         sv.read("ierarxiya:$cid", { uz.anncorp.smeta.core.data.fetchHierarchy(sv.api, cid) }, ::parseHierarchyBody)
     suspend fun money(cid: Long): Loaded<Map<Long, ObjectMoney>> = sv.read("money:$cid", { sb(rahbarPanelRequest(cid)) }, ::parseRahbarPanel)
+    /** Full boss panel (cards, cash flow, objects, attention, approvals) of the same server read; cached under its own key. */
+    suspend fun rahbarPanel(cid: Long): Loaded<uz.anncorp.smeta.core.data.RahbarPanelData> = sv.read("rahbar:$cid", { sb(rahbarPanelRequest(cid)) }) { b -> uz.anncorp.smeta.core.data.parseRahbarFull(uz.anncorp.smeta.core.data.rahbarNatija(b)) }
     suspend fun f2Acts(oid: Long) = sv.read("f2:$oid", { sb(f2ListRequest(oid)) }, ::parseF2List)
     suspend fun packet(oid: Long) = sv.read("paket:$oid", { sv.api.bff("/api/obyekt-paket?obyekt_id=$oid") }, ::parsePacket)
     suspend fun actRows(aktId: Long, names: Map<Long, SNode>) = sv.read("aktqator:$aktId", { sb(f2ActRowsRequest(aktId)) }) { parseActRows(it, names) }
