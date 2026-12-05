@@ -1,0 +1,7 @@
+{
+  "_izoh": "Faqat owned-path lock-conflict tekshiruvidan ozod generator chiqishlari. Aniq yo'l (glob YO'Q), har biri generator buyrug'i bilan. Konfliktda qo'lda birlashtirilmaydi: main'nikini ol va generatorni qayta ishga tushir. Xavfsizlik: frontend/src/i18n/site-i18n-sync.test.ts (--check) qo'lda tahrirni CI'da ushlaydi. Egasi tasdig'i: 'Ha, qil', 2026-12-04.",
+  "exempt": [
+    { "path": "android-native/shared/src/main/resources/site-i18n/ru.json", "generator": "node frontend/scripts/site-i18n.mjs" },
+    { "path": "android-native/shared/src/main/resources/site-i18n/en.json", "generator": "node frontend/scripts/site-i18n.mjs" }
+  ]
+}

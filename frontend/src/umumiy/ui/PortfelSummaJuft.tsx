@@ -22,7 +22,10 @@ export function PortfelSummaJuft({ obyektlar, ustamasiz, kompaniyaId, kichik = f
       <QiymatUchlik q={q} qismlar={portfelQismlari(p)} nomalumSoni={p.nomalumSoni} kichik={kichik} className={className} yorliq={yorliq} yuklanmoqda={p.holat === 'yuklanmoqda'}
         title={qisman ? t('{n} ta obyektning ustamasi va QQS hisoblanmadi — ular to‘g‘ri xarajati bilan qo‘shilgan', { n: p.nomalumSoni }) : undefined}>
         {qisman && <span className="text-[10px] text-warn">{t('{n} / {jami} obyekt ustamasi noma’lum', { n: p.nomalumSoni, jami: p.jamiSoni })}</span>}
-        {p.holat !== 'yuklanmoqda' && p.ustamali == null && p.jamiSoni > 0 && <button type="button" className="text-left text-[10px] text-warn underline" onClick={p.retry}>{t('Ustama o‘qilmadi — qayta urinish')}</button>}
+        {p.holat !== 'yuklanmoqda' && p.ustamali == null && p.jamiSoni > 0 && <span role="alert" data-testid="portfel-xato" className="flex flex-wrap items-center gap-1 text-[10px] text-warn">
+          <span>{t('Hisoblab bo‘lmadi')}</span>
+          <button type="button" className="underline" onClick={p.retry}>{t('Qayta urinish')}</button>
+        </span>}
       </QiymatUchlik>
     </span>
   );

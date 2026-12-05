@@ -342,7 +342,7 @@ for (const ob of [11, 12, 21]) {
   eq(norm(j.qoldiq_summa), matn(qoldSum), `obyekt ${ob}: jami qoldiq != Σ qator qoldig'i`); n9 += 3;
 }
 assert.deepEqual(nullQoldiq.map(x => x.qator), [1108], 'narxsiz qator qoldigi: kutilgan faqat 1108');
-// I7b (20270203000100_t2_nakopitelniy_qoldiq_null_v1): narxsiz qatorda smeta summasi NOMA'LUM -> qoldiq_summa NULL (0 emas), holat bilan bir xil
+// I7b (20270203000105_t2_nakopitelniy_qoldiq_null_v1): narxsiz qatorda smeta summasi NOMA'LUM -> qoldiq_summa NULL (0 emas), holat bilan bir xil
 assert.equal(nullQoldiq[0].holat_qoldiq_summa, null); assert.equal(nullQoldiq[0].nakopitelniy_qoldiq_summa, null);
 for (const ob of [11, 12, 21]) for (const q of nak[ob].qatorlar) { const h = H[q.qator_id]; if (h && ['rs', 'mat', 'ob'].includes(q.tur) && h.qoldiq_summa == null) assert.equal(q.qoldiq_summa, null, "qator " + q.qator_id + ": nakopitelniy qoldiq_summa NULL bo'lishi kerak"); }
 // jami konvensiyasi O'ZGARMAGAN: faqat malum qismlar yig'indisi + narxsiz qator hisoblagichi (yangi bayroq yo'q)
@@ -350,10 +350,10 @@ assert.equal(Number(nak[11].jami.smeta_summa_nomalum), 1); n9 += 3;
 ok('I7b', "narxsiz qatorda smeta qoldigi: nakopitelniy qoldiq_summa = holat = NULL (0 emas); jami = malum qismlar yig'indisi + smeta_summa_nomalum hisoblagichi", n9);
 ok('I7', 'smeta qoldig\'i = smeta - F-2 (- almashtirilgan): qator-qator (holat va nakopitelniy bir xil) va obyekt jami = Σ qatorlar', n9);
 
-// --- I7c: OLD-vs-NEW ekvivalentlik: t2_nakopitelniy_v2 20270203000100 dan OLDIN (haqiqiy .rollback.sql) va KEYIN (haqiqiy .sql) ---
+// --- I7c: OLD-vs-NEW ekvivalentlik: t2_nakopitelniy_v2 20270203000105 dan OLDIN (haqiqiy .rollback.sql) va KEYIN (haqiqiy .sql) ---
 // Butun #826 fixture, har obyekt, ikki rejim (faqat faol / hammasi): har qator/ustun/jami BIR XIL, faqat eski qiymati NOMA'LUMDAN (coalesce(summa,0)) kelgan katak farq qiladi.
 {
-  const MIG = '20270203000100_t2_nakopitelniy_qoldiq_null_v1';
+  const MIG = '20270203000105_t2_nakopitelniy_qoldiq_null_v1';
   const yoz = async f => { for (const x of faylIboralari(f)) await db.exec(x); };
   const chaq = async () => { const out = {}; for (const ob of [11, 12, 21]) for (const faol of [true, false]) { const n = (await Q('select public.t2_nakopitelniy_v2($1, 1, null, 5000, $2, 0) as n', [ob, faol]))[0].n; assert.equal(n.ok, true); delete n.generated_at; out[ob + '/' + (faol ? 'faol' : 'hammasi')] = n; } return out; };
   const farqlar = (a, b, yol = '', out = []) => {

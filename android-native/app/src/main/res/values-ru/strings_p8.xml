@@ -48,6 +48,22 @@
     <string name="p8_nk_f3">Ф-3</string>
     <string name="p8_nk_web">Полная таблица (веб)</string>
     <string name="p8_nk_hint">Файлы формирует единый серверный движок документов, приложение ничего не считает само.</string>
+    <string name="nk_rows_open">Таблица строк</string>
+    <string name="nk_rows_title">Накопительная · строки</string>
+    <string name="nk_rows_search">Шифр или наименование</string>
+    <string name="nk_rows_period">Период</string>
+    <string name="nk_rows_est">Смета</string>
+    <string name="nk_rows_prev">Ранее</string>
+    <string name="nk_rows_cur">Текущий период</string>
+    <string name="nk_rows_total">Всего выполнено</string>
+    <string name="nk_rows_left">Остаток</string>
+    <string name="nk_rows_unit">Ед.: %1$s</string>
+    <string name="nk_rows_count">Строк: %1$d</string>
+    <string name="nk_rows_empty">Строки не найдены</string>
+    <string name="nk_rows_hint">Только строки с выполнением. Суммы в строках без наценки и без НДС; всё считает сервер.</string>
+    <string name="nk_rows_markup">Смета с наценкой (ИТОГО-4)</string>
+    <string name="nk_rows_plain">Смета без наценки</string>
+    <string name="nk_rows_err">Не удалось загрузить строки</string>
 
     <string name="p8_rv_title">Ресурсная ведомость</string>
     <string name="p8_rv_empty">Ресурсы не найдены</string>
@@ -157,4 +173,5 @@
     <string name="ombor_cmd_m_nowarehouse">Центральный склад не найден. Сначала выберите склад.</string>
     <string name="ombor_cmd_suggest">Ранее введённые названия</string>
     <string name="ombor_cmd_m_failed">Команда не выполнена. Повторите позже.</string>
+    <string name="ombor_cmd_m_expired">Срок команды истёк (15 минут). Отправьте её заново.</string>
     <string name="ombor_computed_note">Остаток рассчитан по движениям прихода и расхода.</string></resources>

@@ -1,0 +1,621 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qurai.uz/kontrakt/suhbat/v1/suhbat.schema.json",
+  "title": "QURAI Suhbat kontrakti v1",
+  "description": "Sayt, Android va Windows klientlari uchun yagona shakl. Manba: workers/suhbat/src/kontrakt.ts (test/kontrakt.test.ts ikkalasini solishtiradi). Maydon qo'shish — orqaga mos; o'chirish/turini o'zgartirish — v2.",
+  "$defs": {
+    "id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "vaqt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Unix ms (UTC)"
+    },
+    "suhbatId": {
+      "type": "string",
+      "pattern": "^(dm-[1-9][0-9]{0,18}-[1-9][0-9]{0,18}|g-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+    },
+    "klientId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "Klient yaratgan uuid = operation_id (idempotentlik)"
+    },
+    "suhbatTuri": {
+      "enum": [
+        "dm",
+        "guruh"
+      ]
+    },
+    "azoRol": {
+      "enum": [
+        "egasi",
+        "admin",
+        "azo",
+        "bot"
+      ],
+      "description": "bot — AI ishtirokchi (M2 zaxira)"
+    },
+    "xatoKod": {
+      "enum": [
+        "NOTOGRI_SOROV",
+        "AKTOR_YOQ",
+        "SUHBAT_TOPILMADI",
+        "AZO_EMAS",
+        "KOMPANIYA_YOPIQ",
+        "MATN_BOSH",
+        "MATN_UZUN",
+        "KLIENT_ID_ZIDD",
+        "TURI_ZIDD",
+        "AZO_KOP",
+        "ICHKI_XATO",
+        "KVOTA_TUGADI"
+      ]
+    },
+    "xabar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suhbat",
+        "seq",
+        "klient_id",
+        "muallif",
+        "vaqt",
+        "turi",
+        "matn",
+        "javob_seq",
+        "tahrirlandi",
+        "ochirildi"
+      ],
+      "properties": {
+        "suhbat": {
+          "$ref": "#/$defs/suhbatId"
+        },
+        "seq": {
+          "$ref": "#/$defs/id"
+        },
+        "klient_id": {
+          "$ref": "#/$defs/klientId"
+        },
+        "muallif": {
+          "$ref": "#/$defs/id"
+        },
+        "vaqt": {
+          "$ref": "#/$defs/vaqt"
+        },
+        "turi": {
+          "enum": [
+            "matn",
+            "media"
+          ],
+          "description": "Kengaytiriladi: ai, karta (M2)"
+        },
+        "matn": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4096,
+          "description": "O'chirilgan xabarda null"
+        },
+        "javob_seq": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tahrirlandi": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/vaqt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ochirildi": {
+          "type": "boolean"
+        },
+        "media": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/mediaMeta"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "royxatElement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suhbat",
+        "turi",
+        "nom",
+        "kompaniya_id",
+        "hamroh",
+        "oxirgi_seq",
+        "oxirgi_vaqt",
+        "oxirgi_muallif",
+        "oxirgi_korinish",
+        "oqilgan",
+        "oqilmagan"
+      ],
+      "properties": {
+        "suhbat": {
+          "$ref": "#/$defs/suhbatId"
+        },
+        "turi": {
+          "$ref": "#/$defs/suhbatTuri"
+        },
+        "nom": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kompaniya_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null — shaxsiy (foydalanuvchiniki)"
+        },
+        "hamroh": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "1:1 da ikkinchi odam"
+        },
+        "oxirgi_seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "oxirgi_vaqt": {
+          "$ref": "#/$defs/vaqt"
+        },
+        "oxirgi_muallif": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "oxirgi_korinish": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 240
+        },
+        "oqilgan": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "oqilmagan": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "suhbatInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "turi",
+        "nom",
+        "kompaniya_id",
+        "yaratuvchi",
+        "yaratildi",
+        "azolar",
+        "oxirgi_seq"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/suhbatId"
+        },
+        "turi": {
+          "$ref": "#/$defs/suhbatTuri"
+        },
+        "nom": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kompaniya_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "yaratuvchi": {
+          "$ref": "#/$defs/id"
+        },
+        "yaratildi": {
+          "$ref": "#/$defs/vaqt"
+        },
+        "azolar": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "u",
+              "rol",
+              "oqilgan"
+            ],
+            "properties": {
+              "u": {
+                "$ref": "#/$defs/id"
+              },
+              "rol": {
+                "$ref": "#/$defs/azoRol"
+              },
+              "oqilgan": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "oxirgi_seq": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "wsKlient": {
+      "description": "Klient → server (WebSocket /v1/ws). Ping: aynan {\"t\":\"ping\"} matni → {\"t\":\"pong\"}.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "t",
+            "suhbat",
+            "klient_id",
+            "matn"
+          ],
+          "properties": {
+            "t": {
+              "const": "yubor"
+            },
+            "suhbat": {
+              "$ref": "#/$defs/suhbatId"
+            },
+            "klient_id": {
+              "$ref": "#/$defs/klientId"
+            },
+            "matn": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "javob_seq": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "t",
+            "suhbat",
+            "seq"
+          ],
+          "properties": {
+            "t": {
+              "const": "oqildi"
+            },
+            "suhbat": {
+              "$ref": "#/$defs/suhbatId"
+            },
+            "seq": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        }
+      ]
+    },
+    "wsServer": {
+      "description": "Server → klient (WebSocket).",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "t",
+            "v",
+            "u"
+          ],
+          "properties": {
+            "t": {
+              "const": "salom"
+            },
+            "v": {
+              "const": 1
+            },
+            "u": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "t",
+            "xabar"
+          ],
+          "properties": {
+            "t": {
+              "const": "xabar"
+            },
+            "xabar": {
+              "$ref": "#/$defs/xabar"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "t",
+            "element"
+          ],
+          "properties": {
+            "t": {
+              "const": "royxat"
+            },
+            "element": {
+              "$ref": "#/$defs/royxatElement"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "t",
+            "klient_id",
+            "suhbat",
+            "seq"
+          ],
+          "properties": {
+            "t": {
+              "const": "ack"
+            },
+            "klient_id": {
+              "$ref": "#/$defs/klientId"
+            },
+            "suhbat": {
+              "$ref": "#/$defs/suhbatId"
+            },
+            "seq": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "t",
+            "kod"
+          ],
+          "properties": {
+            "t": {
+              "const": "xato"
+            },
+            "kod": {
+              "$ref": "#/$defs/xatoKod"
+            },
+            "klient_id": {
+              "$ref": "#/$defs/klientId"
+            }
+          }
+        }
+      ]
+    },
+    "http": {
+      "description": "BFF orqali HTTP (Worker yo'llari /v1/...; sayt /api/suhbat/... PR2). Javob: {ok:true,...} yoki {ok:false,kod}.",
+      "type": "object",
+      "properties": {
+        "GET /v1/royxat": {
+          "const": "{ok, royxat: royxatElement[]}"
+        },
+        "POST /v1/dm": {
+          "const": "{hamroh} -> {ok, info: suhbatInfo, yangi}"
+        },
+        "POST /v1/guruh": {
+          "const": "{klient_id, nom, azolar[], kompaniya_id?} -> {ok, info, yangi}"
+        },
+        "GET /v1/suhbat/{id}": {
+          "const": "{ok, info}"
+        },
+        "GET /v1/suhbat/{id}/xabarlar?oldin&limit": {
+          "const": "{ok, xabarlar: xabar[] (eski->yangi), yana}"
+        },
+        "POST /v1/suhbat/{id}/xabar": {
+          "const": "{klient_id, matn, javob_seq?} -> {ok, xabar}"
+        },
+        "POST /v1/suhbat/{id}/oqildi": {
+          "const": "{seq} -> {ok, element}"
+        },
+        "GET /v1/ws": {
+          "const": "WebSocket Upgrade"
+        },
+        "POST /api/suhbat/{id}/media (PR4)": {
+          "const": "multipart: fayl + klient_id + tasdiq? -> {ok, xabar} | {ok:false, kod:KVOTA_TUGADI, kvota: kvotaHolat}"
+        }
+      }
+    },
+    "hisob": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "turi",
+        "id"
+      ],
+      "properties": {
+        "turi": {
+          "enum": [
+            "foydalanuvchi",
+            "kompaniya"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "description": "Kimning disk kvotasiga: 1:1/shaxsiy guruh — yuboruvchi, kompaniya guruhi — kompaniya"
+    },
+    "mediaMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "PR4. Fayl R2da; hajm Platforma disk kvotasiga yoziladi (o'z jadval yo'q).",
+      "required": [
+        "kalit",
+        "sha256",
+        "bayt",
+        "mime",
+        "nom",
+        "eskiz",
+        "davomiylik_ms",
+        "hisob"
+      ],
+      "properties": {
+        "kalit": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "bayt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mime": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "nom": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 255
+        },
+        "eskiz": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "kichik eskiz (data URL yoki R2 kalit)"
+        },
+        "davomiylik_ms": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "ovoz/video"
+        },
+        "hisob": {
+          "$ref": "#/$defs/hisob"
+        }
+      }
+    },
+    "kvotaHolat": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Media yuklashdan OLDIN qaytadi (band qilish) va KVOTA_TUGADI xatosida. tasdiq_kerak=true: klient narxni ko'rsatadi, tasdiq:true bilan qayta yuboradi.",
+      "required": [
+        "hisob",
+        "ishlatilgan",
+        "limit",
+        "chegara",
+        "ortiqcha_bayt",
+        "narx_token",
+        "tasdiq_kerak"
+      ],
+      "properties": {
+        "hisob": {
+          "$ref": "#/$defs/hisob"
+        },
+        "ishlatilgan": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "chegara": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ortiqcha_bayt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "narx_token": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tasdiq_kerak": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
