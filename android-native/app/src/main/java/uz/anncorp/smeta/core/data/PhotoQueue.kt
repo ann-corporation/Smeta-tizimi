@@ -97,6 +97,7 @@ class PhotoSender(
         if (job.documentId == null) {
             val bytes = readFile(job.file) ?: return failure(422, "FILE_MISSING")
             if (ImageMath.sha256Hex(bytes) != job.sha256) return failure(422, "FILE_CORRUPT")
+            if (bytes.size > PHOTO_MAX_UPLOAD_BYTES) return failure(413, "TOO_LARGE")
             val r = api.upload(job.companyId, job.obyektId, uploadBody(bytes, "foto-${e.id.take(8)}.jpg", job, e.id))
             if (!r.ok) return r
             if (r.body.obj()?.get("ok")?.let { (it as? JsonPrimitive)?.booleanOrNull } == false) return r

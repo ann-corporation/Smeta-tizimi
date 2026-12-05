@@ -9,7 +9,7 @@ function muhrDb(qator: ReturnType<typeof yasa>, ozgargan: number[] = []) {
   const s = soxtaMuhrDb(qator, { ozgargan });
   const db: Db = {
     async query(sql, p = []) {
-      if (sql.includes('t2_qator_muhr_sovuq_nomzod_v1')) {
+      if (sql.includes('t2_qator_muhr_sovuq_nomzod_v')) {
         const obyektlar = [...new Set(qator.filter((q) => q.yuklama !== null).map((q) => q.obyekt))];
         return { rows: obyektlar.map((o) => ({ obyekt_id: o, qator_soni: qator.filter((q) => q.obyekt === o && q.yuklama !== null).length })) };
       }
@@ -54,6 +54,26 @@ describe('muhr sovutish cron (sovutish.ts)', () => {
     const { db } = muhrDb(q); const { b } = r2Soxta();
     const n = await muhrSovutishPartiya(db, r2Binding(b), { kun: 0, byudjetMs: 100, now: () => (t += 60) });
     expect(n.to_xtadi).toBe('byudjet');
+  });
+
+  it('byudjet nomzod so\'rovidan KEYIN boshlanadi: sekin nomzod so\'rovi (11 s) bloklar vaqtini yemaydi', async () => {
+    const q = yasa(4); let t = 0;
+    const s = muhrDb(q); const { b } = r2Soxta();
+    const db: Db = { async query(sql, p) { if (sql.includes('t2_qator_muhr_sovuq_nomzod_v')) t += 11_000; return s.db.query(sql, p); } };
+    const n = await muhrSovutishPartiya(db, r2Binding(b), { kun: 0, byudjetMs: 15_000, now: () => t });
+    expect(n).toMatchObject({ sovutildi_blok: 1, to_xtadi: 'tugadi' });
+  });
+
+  it('nomzod v2 yo\'q bo\'lsa eski v1 ga qaytadi', async () => {
+    const q = yasa(3); const s = muhrDb(q); const { b } = r2Soxta(); const chaqiruv: string[] = [];
+    const db: Db = { async query(sql, p) {
+      if (sql.includes('nomzod_v2')) { chaqiruv.push('v2'); throw new Error('function public.t2_qator_muhr_sovuq_nomzod_v2(integer, integer) does not exist'); }
+      if (sql.includes('sovuq_nomzod_v1')) chaqiruv.push('v1');
+      return s.db.query(sql, p);
+    } };
+    const n = await muhrSovutishPartiya(db, r2Binding(b), { kun: 0 });
+    expect(chaqiruv).toEqual(['v2', 'v1']);
+    expect(n.sovutildi_blok).toBe(1);
   });
 
   it('idempotent: ikkinchi ishga tushirish yangi blok topmaydi', async () => {

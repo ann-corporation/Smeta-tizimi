@@ -1,0 +1,314 @@
+{
+  "kompaniya tanlanmagan — dollar kursi olinmadi": {
+    "ru": "компания не выбрана — курс доллара не получен",
+    "en": "no company selected — USD rate not loaded"
+  },
+  "Oy: {o}": {
+    "ru": "Месяц: {o}",
+    "en": "Month: {o}"
+  },
+  "Pul — shu oy": {
+    "ru": "Деньги — этот месяц",
+    "en": "Money — this month"
+  },
+  "Kirim (tasdiqlangan to‘lovlar)": {
+    "ru": "Доход (подтверждённые платежи)",
+    "en": "Income (confirmed payments)"
+  },
+  "{n} token sotildi · kutilayotgan to‘lov: {k} · jami tarix: {j}": {
+    "ru": "продано токенов: {n} · ожидающих платежей: {k} · всего за историю: {j}",
+    "en": "{n} tokens sold · pending payments: {k} · all-time: {j}"
+  },
+  "Chiqim (xarajatlar)": {
+    "ru": "Расход (затраты)",
+    "en": "Spending (costs)"
+  },
+  "ma’lum qismi: {m} ({u}) · noma’lum: {n}": {
+    "ru": "известная часть: {m} ({u}) · неизвестно: {n}",
+    "en": "known part: {m} ({u}) · unknown: {n}"
+  },
+  "kurs noma’lum": {
+    "ru": "курс неизвестен",
+    "en": "rate unknown"
+  },
+  "Sof foyda / zarar": {
+    "ru": "Чистая прибыль / убыток",
+    "en": "Net profit / loss"
+  },
+  "faqat ma’lum xarajatlar bo‘yicha: {s}": {
+    "ru": "только по известным затратам: {s}",
+    "en": "known costs only: {s}"
+  },
+  "Ochiq xatolar": {
+    "ru": "Открытые ошибки",
+    "en": "Open errors"
+  },
+  "jiddiy: {j}": {
+    "ru": "серьёзных: {j}",
+    "en": "serious: {j}"
+  },
+  "Fon ishlari navbati": {
+    "ru": "Очередь фоновых задач",
+    "en": "Background job queue"
+  },
+  "yiqilgan: {y}": {
+    "ru": "упавших: {y}",
+    "en": "failed: {y}"
+  },
+  "Token qaytarish kutilmoqda": {
+    "ru": "Ожидают возврата токенов",
+    "en": "Token refunds pending"
+  },
+  "natijasi 30 daqiqadan beri kelmagan sarflar": {
+    "ru": "списания без результата более 30 минут",
+    "en": "charges with no result for over 30 minutes"
+  },
+  "AI oylik limiti": {
+    "ru": "Месячный лимит ИИ",
+    "en": "Monthly AI limit"
+  },
+  "limit belgilanmagan": {
+    "ru": "лимит не задан",
+    "en": "no limit set"
+  },
+  "OpenRouter qoldig‘i: {q}": {
+    "ru": "Остаток OpenRouter: {q}",
+    "en": "OpenRouter balance: {q}"
+  },
+  "Ochiq xatolar ro‘yxati": {
+    "ru": "Список открытых ошибок",
+    "en": "Open error list"
+  },
+  "Kirim — kompaniyalar bo‘yicha": {
+    "ru": "Доход — по компаниям",
+    "en": "Income — by company"
+  },
+  "To‘lov (shu oy)": {
+    "ru": "Платёж (этот месяц)",
+    "en": "Payment (this month)"
+  },
+  "Token balans": {
+    "ru": "Баланс токенов",
+    "en": "Token balance"
+  },
+  "Sarf 30 kun": {
+    "ru": "Расход за 30 дней",
+    "en": "Spend, 30 days"
+  },
+  "Obunasiz": {
+    "ru": "Без подписки",
+    "en": "No subscription"
+  },
+  "Faol obunalardan kutilayotgan oylik tushum: {s} · sotilgan token (jami): {n}": {
+    "ru": "Ожидаемая месячная выручка с активных подписок: {s} · продано токенов (всего): {n}",
+    "en": "Expected monthly revenue from active subscriptions: {s} · tokens sold (total): {n}"
+  },
+  "Chiqim — manbalar bo‘yicha (shu oy)": {
+    "ru": "Расход — по источникам (этот месяц)",
+    "en": "Spending — by source (this month)"
+  },
+  "Chiqim — manbalar bo‘yicha": {
+    "ru": "Расход — по источникам",
+    "en": "Spending — by source"
+  },
+  "So‘m": {
+    "ru": "Сум",
+    "en": "UZS"
+  },
+  "Cloudflare va obunalar xarajatini qo‘lda kiritish keyingi bosqichda qo‘shiladi. Kiritilmaguncha ular «noma’lum» — sof foyda ham noma’lum deb ko‘rsatiladi.": {
+    "ru": "Ручной ввод затрат на Cloudflare и подписки будет добавлен на следующем этапе. До ввода они «неизвестны» — чистая прибыль тоже показывается как неизвестная.",
+    "en": "Manual entry of Cloudflare and subscription costs comes in the next step. Until entered they are “unknown”, so net profit is shown as unknown too."
+  },
+  "Kurs: 1$ = {k} so‘m": {
+    "ru": "Курс: 1$ = {k} сум",
+    "en": "Rate: $1 = {k} UZS"
+  },
+  "Dollar kursi: noma’lum": {
+    "ru": "Курс доллара: неизвестен",
+    "en": "USD rate: unknown"
+  },
+  "AI sarfi — shu oy": {
+    "ru": "Расход на ИИ — этот месяц",
+    "en": "AI spend — this month"
+  },
+  "Tannarx (provayderga)": {
+    "ru": "Себестоимость (провайдеру)",
+    "en": "Cost (paid to provider)"
+  },
+  "AI foydasi": {
+    "ru": "Прибыль от ИИ",
+    "en": "AI profit"
+  },
+  "ustama: {u}%": {
+    "ru": "наценка: {u}%",
+    "en": "markup: {u}%"
+  },
+  "AI sarfi kompaniyalar bo‘yicha": {
+    "ru": "Расход на ИИ по компаниям",
+    "en": "AI spend by company"
+  },
+  "Disk sarfi — kompaniya va foydalanuvchi kesimida": {
+    "ru": "Использование диска — по компаниям и пользователям",
+    "en": "Disk usage — by company and user"
+  },
+  "kompaniya/foydalanuvchi kesimidagi disk o‘lchovi hali bazada yo‘q. Qoida: foydalanuvchiga 100 MB, kompaniyaga jami 300 MB bepul; ortig‘i real xarajatning 2 baravari token bilan. O‘lchov Platforma bilan keyingi bosqichda ulanadi.": {
+    "ru": "измерение диска по компаниям/пользователям в базе пока отсутствует. Правило: пользователю 100 МБ, компании всего 300 МБ бесплатно; сверх — двойная реальная стоимость в токенах. Измерение подключается на следующем этапе вместе с Платформой.",
+    "en": "per-company/per-user disk measurement does not exist in the database yet. Rule: 100 MB free per user, 300 MB free per company in total; beyond that, twice the real cost in tokens. Measurement will be connected with the Platform team in the next step."
+  },
+  "AI provayderlari (OpenRouter)": {
+    "ru": "Провайдеры ИИ (OpenRouter)",
+    "en": "AI providers (OpenRouter)"
+  },
+  "AI markazi o‘qilmadi": {
+    "ru": "центр ИИ не прочитан",
+    "en": "AI center not loaded"
+  },
+  "AI markazi — real sarf": {
+    "ru": "центр ИИ — реальный расход",
+    "en": "AI center — actual spend"
+  },
+  "Supabase (baza)": {
+    "ru": "Supabase (база)",
+    "en": "Supabase (database)"
+  },
+  "Free tarif (egasi qarori 04.12)": {
+    "ru": "тариф Free (решение владельца 04.12)",
+    "en": "Free plan (owner decision 04.12)"
+  },
+  "qo‘lda kiritilmagan": {
+    "ru": "не введено вручную",
+    "en": "not entered manually"
+  },
+  "Cloudflare R2 (disk)": {
+    "ru": "Cloudflare R2 (диск)",
+    "en": "Cloudflare R2 (storage)"
+  },
+  "Claude obunasi": {
+    "ru": "Подписка Claude",
+    "en": "Claude subscription"
+  },
+  "Pult": {
+    "ru": "Пульт",
+    "en": "Console"
+  },
+  "Hisoblangan": {
+    "ru": "Начислено",
+    "en": "Charged"
+  },
+  "Chaqiruv": {
+    "ru": "Вызовы",
+    "en": "Calls"
+  },
+  "USD": {
+    "ru": "USD",
+    "en": "USD"
+  },
+  "+ Xarajat qo‘shish": {
+    "ru": "+ Добавить расход",
+    "en": "+ Add cost"
+  },
+  "Kiritilmagan xarajat «noma’lum» — sof foyda ham noma’lum deb ko‘rsatiladi. Bir xil oy, manba va nom qayta saqlansa — yozuv yangilanadi.": {
+    "ru": "Невведённый расход «неизвестен» — чистая прибыль тоже показывается как неизвестная. Повторное сохранение того же месяца, источника и названия обновляет запись.",
+    "en": "An unentered cost is “unknown”, so net profit is shown as unknown too. Saving the same month, source and name again updates the entry."
+  },
+  "Tavsiyalar": {
+    "ru": "Рекомендации",
+    "en": "Recommendations"
+  },
+  "Xarajat jadvali o‘qilmadi ({x}) — kiritilmaganlar noma’lum.": {
+    "ru": "Таблица расходов не прочитана ({x}) — невведённые неизвестны.",
+    "en": "Cost table not loaded ({x}) — unentered costs are unknown."
+  },
+  "Izoh (masalan: hisob-faktura raqami, o‘sish sababi)": {
+    "ru": "Примечание (например: номер счёта, причина роста)",
+    "en": "Note (e.g. invoice number, reason for increase)"
+  },
+  "Oy, manba va nomni kiriting.": {
+    "ru": "Укажите месяц, источник и название.",
+    "en": "Enter the month, source and name."
+  },
+  "Summa manfiy bo‘lmasligi kerak (bo‘sh — noma’lum).": {
+    "ru": "Сумма не может быть отрицательной (пусто — неизвестно).",
+    "en": "Amount cannot be negative (empty means unknown)."
+  },
+  "Xarajat qo‘shish": {
+    "ru": "Добавить расход",
+    "en": "Add cost"
+  },
+  "Xarajat saqlandi": {
+    "ru": "Расход сохранён",
+    "en": "Cost saved"
+  },
+  "Summa (bo‘sh — noma’lum)": {
+    "ru": "Сумма (пусто — неизвестно)",
+    "en": "Amount (empty = unknown)"
+  },
+  "Valyuta": {
+    "ru": "Валюта",
+    "en": "Currency"
+  },
+  "Kiritish": {
+    "ru": "Ввести",
+    "en": "Enter"
+  },
+  "qo‘lda": {
+    "ru": "вручную",
+    "en": "manual"
+  },
+  "Summa": {
+    "ru": "Сумма",
+    "en": "Amount"
+  },
+  "AI provayderlari": {
+    "ru": "Провайдеры ИИ",
+    "en": "AI providers"
+  },
+  "Boshqa": {
+    "ru": "Другое",
+    "en": "Other"
+  },
+  "Cloudflare Pages": {
+    "ru": "Cloudflare Pages",
+    "en": "Cloudflare Pages"
+  },
+  "Cloudflare Workers": {
+    "ru": "Cloudflare Workers",
+    "en": "Cloudflare Workers"
+  },
+  "Shu oy zarar: {s} so‘m — xarajat kirimdan ko‘p.": {
+    "ru": "Убыток за месяц: {s} сум — расходы больше дохода.",
+    "en": "Loss this month: {s} UZS — costs exceed income."
+  },
+  "{n} ta jiddiy xato ochiq — «Funksiyalar va tizim» bo‘limida ko‘ring.": {
+    "ru": "Открыто серьёзных ошибок: {n} — смотрите раздел «Функции и система».",
+    "en": "{n} serious errors open — see “Features and system”."
+  },
+  "{nom} xarajati {a}{u} → {b}{u} ga oshdi{f}.{izoh}": {
+    "ru": "Расход «{nom}» вырос: {a}{u} → {b}{u}{f}.{izoh}",
+    "en": "{nom} cost rose from {a}{u} to {b}{u}{f}.{izoh}"
+  },
+  "AI sarfi limitning {f}% iga yetdi (${s} / ${l}).": {
+    "ru": "Расход ИИ достиг {f}% лимита (${s} / ${l}).",
+    "en": "AI spend reached {f}% of the limit (${s} / ${l})."
+  },
+  "AI sarfining {f}% — «{k}» kompaniyasida (${u}).": {
+    "ru": "{f}% расхода ИИ — компания «{k}» (${u}).",
+    "en": "{f}% of AI spend is company “{k}” (${u})."
+  },
+  "AI sarfining {f}% — {m} modeli. Arzonroq model shu ishni qila olsa, AI markazida almashtiring.": {
+    "ru": "{f}% расхода ИИ — модель {m}. Если дешевле модель справится, замените её в центре ИИ.",
+    "en": "{f}% of AI spend is model {m}. If a cheaper model can do the job, switch it in the AI center."
+  },
+  "{n} ta xarajat kiritilmagan ({r}) — sof foyda aniq emas. Pastdagi «Xarajat qo‘shish» orqali kiriting.": {
+    "ru": "Не введено расходов: {n} ({r}) — чистая прибыль неточна. Введите через «Добавить расход» ниже.",
+    "en": "{n} costs not entered ({r}) — net profit is not exact. Enter them via “Add cost” below."
+  },
+  "{n} ta to‘lov tasdiqni kutmoqda — «To‘lovlar» bo‘limi.": {
+    "ru": "Ожидают подтверждения платежей: {n} — раздел «Платежи».",
+    "en": "{n} payments await confirmation — see “Payments”."
+  },
+  "{n} ta token sarfi natijasiz qolgan — «Token hisobi» bo‘limida qaytaring yoki yakunlang.": {
+    "ru": "Списаний токенов без результата: {n} — верните или завершите в разделе «Учёт токенов».",
+    "en": "{n} token charges have no result — refund or complete them in “Token ledger”."
+  }
+}
