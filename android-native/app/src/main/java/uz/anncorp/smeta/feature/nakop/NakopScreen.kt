@@ -26,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -152,6 +153,8 @@ class NakopViewModel @Inject constructor(
 @Composable
 fun NakopScreen(onBack: () -> Unit, onResources: (Long) -> Unit, onOpenF2: (Long) -> Unit, vm: NakopViewModel = hiltViewModel()) {
     val ui by vm.state.collectAsStateWithLifecycle()
+    var showRows by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (showRows) { NakopRowsPane(ui.name, onBack = { showRows = false }); return }
     val viewing = ui.viewing
     if (viewing != null) {
         BackHandler { vm.closeViewer() }
@@ -188,6 +191,7 @@ fun NakopScreen(onBack: () -> Unit, onResources: (Long) -> Unit, onOpenF2: (Long
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { onResources(vm.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.p8_rv_title)) }
+                            Button(onClick = { showRows = true }, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.nk_rows_open)) }
                             OutlinedButton(onClick = { onOpenF2(vm.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.p8_reg_open_list)) }
                             Text(stringResource(R.string.p8_nk_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             UpdatedLine(ui.updatedAt)

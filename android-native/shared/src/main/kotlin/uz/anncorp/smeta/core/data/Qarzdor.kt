@@ -67,3 +67,20 @@ fun debtTotal(lines: List<DebtLine>): DebtTotal {
     return DebtTotal(if (known.isEmpty()) null else known.sum(), lines.count { it.debt == null }, lines.size)
 }
 
+
+/**
+ * Drill-down level above the contract: one customer and all of its contracts. Nothing is added up here - every figure stays on its contract
+ * line exactly as the server returned it ([DebtLine]). [lastPayment] is the newest ISO date among the contracts (a date, not money).
+ */
+data class DebtParty(val name: String?, val lines: List<DebtLine>) {
+    val lastPayment: String? get() = lines.mapNotNull { it.lastPayment?.takeIf { s -> s.isNotBlank() } }.maxOrNull()
+    val unknownDebts: Int get() = lines.count { it.debt == null }
+}
+
+/** Groups contract lines by customer (case / spacing insensitive). Biggest single known debt first (a comparison only); unknown last; unnamed customers at the very end. */
+fun groupDebtsByCounterparty(lines: List<DebtLine>): List<DebtParty> {
+    fun key(l: DebtLine) = l.counterparty?.trim()?.lowercase()?.replace(Regex("[ \t]+"), " ")?.takeIf { it.isNotEmpty() }
+    return lines.groupBy { key(it) }.map { (k, ls) ->
+        DebtParty(ls.firstNotNullOfOrNull { it.counterparty?.trim()?.takeIf { s -> s.isNotEmpty() } }.takeIf { k != null }, ls.sortedWith(compareByDescending<DebtLine> { it.debt != null }.thenByDescending { it.debt ?: 0.0 }))
+    }.sortedWith(compareBy<DebtParty> { it.name == null }.thenByDescending { p -> p.lines.mapNotNull { it.debt }.maxOrNull() != null }.thenByDescending { p -> p.lines.mapNotNull { it.debt }.maxOrNull() ?: 0.0 }.thenBy { it.name.orEmpty().lowercase() })
+}

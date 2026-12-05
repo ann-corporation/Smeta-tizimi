@@ -7,6 +7,7 @@ import { FmtN } from '../../lib/format';
 import { makeSummarizer, contractObjects, projectObjects, unassignedObjects, type Aggregate, type Metric } from './hierarchy';
 import { useCompanyLineage } from './useLineage';
 import { useObjectFinancials } from './useObjectFinancials';
+import { useVisibleObjects } from './useVisibleObjects';
 import { FINANCIAL_METRICS, type FinancialMetric, type FinancialTotals } from './financials';
 import { PortfelSummaJuft } from '../../umumiy/ui/PortfelSummaJuft';
 import { QiymatUchlik, SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
@@ -61,13 +62,20 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
   onChanged?: () => void;
 }) {
   const { data: line, isPending, error, refetch } = useCompanyLineage(companyId);
-  const financials = useObjectFinancials(companyId, objects);
   /** Fakt va F2 uchligi — server paketi (rahbar paneli); panel o‘qilmasa ustamasiz yorlig‘i bilan eski ko‘rinish. */
   /** Og'ir paket (~14 s) sahifa ochilishida so'ralmaydi: foydalanuvchi tugmani bossa yoki keshda tayyor bo'lsa. */
   const [rpSorandi, setRpSorandi] = useState(false);
   const rp = useRahbarPanel(companyId, undefined, null, rpSorandi);
   const paketlar = useMemo(() => new Map((rp.data?.obyektlar ?? []).map(o => [o.obyekt_id, { fakt: o.fakt, f2: o.f2 }] as const)), [rp.data]);
   const [params, setParams] = useSearchParams();
+  /* Loyiha ochilganda faqat shu loyiha obyektlari so'raladi (baza yuki); zanjir yuklanguncha hech narsa so'ralmaydi. */
+  const rawProject = params.get('loyiha');
+  /* Ildiz ko'rinishda (loyiha tanlanmagan) faqat ekranda ko'ringan loyiha qatorlarining obyektlari so'raladi; qolganlari
+     ko'ringanda yuklanadi. Yuklanmagan qismning jami «qisman / noma'lum» — hech qachon 0 emas. */
+  const rootView = rawProject === null;
+  const { visible, track } = useVisibleObjects(rootView);
+  const scope = !line ? [] : rootView ? visible : projectObjects(line, rawProject === 'biriktirilmagan' ? null : Number(rawProject));
+  const financials = useObjectFinancials(companyId, objects, scope);
   const [query, setQuery] = useState('');
   const summarize = useMemo(() => makeSummarizer(objects), [objects]);
   const projectRaw = params.get('loyiha');
@@ -97,10 +105,15 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
   const amount = (objectIds: number[], metric: FinancialMetric, sid?: number, kartada = false) => {
     // Kartada (KPI) barcha 3 qiymat bir xil CHAP tekislanadi; jadval katagida o'ng (raqam ustuni).
     const tekis = kartada ? 'items-start text-left' : 'items-end text-right';
+    const holat = financials.state(objectIds);
+    /* NULL ≠ 0: yuklanmagan yoki o‘qilmagan summa hech qachon 0 bo‘lib chiqmaydi. */
+    if (holat === 'loading') return <span className="text-text-mute" role="status" aria-busy="true" aria-label={t('Hisoblanmoqda…')}>{kartada ? t('Hisoblanmoqda…') : '…'}</span>;
+    if (holat === 'partial') return <span className="text-text-mute" title={t('Qisman — hamma obyekt hali yuklanmagan (ko‘ringanda yuklanadi)')}>{t('Qisman / noma’lum')}</span>;
+    if (holat === 'failed') return <span className="text-text-mute" title={t('Moliyaviy ko‘rsatkich o‘qilmadi — Qayta urinish tugmasini bosing')}>—</span>;
     const agg = financials.sum(objectIds)[metric];
     if (metric === 'smeta') return <>
       {/* Egasi 2026-10-27: QQS bilan (katta) + ustamali va ustamasiz (kichik) — yagona QiymatUchlik (PortfelSummaJuft). */}
-      <PortfelSummaJuft className={kartada ? tekis : undefined} obyektlar={objectIds.map(obyektId => ({ obyektId, shartnomaId: sid ?? null }))} ustamasiz={agg.present === 0 ? null : agg.known} />
+      <PortfelSummaJuft className={kartada ? tekis : undefined} kompaniyaId={companyId} obyektlar={objectIds.map(obyektId => ({ obyektId, shartnomaId: sid ?? null }))} ustamasiz={agg.present === 0 ? null : agg.known} />
       {agg.unknown > 0 && <span className="mt-1 block text-[11px] font-normal text-text-mute">{t('narxsiz resurslar summaga kirmagan — Narxlar bo‘limida')}</span>}
     </>;
     if ((metric === 'fakt' || metric === 'f2') && paketlar.size > 0) {
@@ -127,8 +140,8 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
     </details>;
   };
   const row = (key: string, name: string, objectIds: number[], action: () => void, icon: ReactNode, subtitle?: string, sid?: number) => {
-    return <tr key={key}>
-      <th scope="row" className="min-w-[240px] p-3 text-left font-normal" style={{ position: 'static', background: 'transparent', textTransform: 'none', letterSpacing: 0, height: 'auto', borderBottom: '1px solid var(--border)' }}><button type="button" className="flex w-full items-start gap-3 text-left" onClick={action}>{icon}<span className="min-w-0 flex-1"><span className="block font-semibold text-text">{name}</span>{subtitle && <span className="mt-0.5 block text-[12px] text-text-dim">{subtitle}</span>}{!financials.loading && <span className="mt-1.5 block max-w-[240px]"><Bajarilish f={financials.sum(objectIds)} /></span>}</span><ChevronRight size={17} className="ml-auto shrink-0 text-text-mute" /></button></th>
+    return <tr key={key} ref={rootView ? track(key, objectIds) : undefined}>
+      <th scope="row" className="min-w-[240px] p-3 text-left font-normal" style={{ position: 'static', background: 'transparent', textTransform: 'none', letterSpacing: 0, height: 'auto', borderBottom: '1px solid var(--border)' }}><button type="button" className="flex w-full items-start gap-3 text-left" onClick={action}>{icon}<span className="min-w-0 flex-1"><span className="block font-semibold text-text">{name}</span>{subtitle && <span className="mt-0.5 block text-[12px] text-text-dim">{subtitle}</span>}{financials.state(objectIds) === 'ready' && <span className="mt-1.5 block max-w-[240px]"><Bajarilish f={financials.sum(objectIds)} /></span>}</span><ChevronRight size={17} className="ml-auto shrink-0 text-text-mute" /></button></th>
       {FINANCIAL_METRICS.map(metric => <td key={metric} className="p-3 text-right" title={sid != null ? t(contractBasis) : undefined}>{amount(objectIds,metric,sid)}</td>)}
     </tr>;
   };
@@ -144,9 +157,9 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
       {contractRaw && <><ChevronRight size={14} className="text-text-mute" /><span aria-current="page" className="font-semibold">{contract ? `№ ${raqamTozala(contract.raqam)} · ${contract.nom ?? ''}` : t('Shartnomaga biriktirilmagan')}</span></>}
     </nav>
     <div aria-label={t('Moliyaviy ko‘rsatkichlar')} className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4">
-      {FINANCIAL_METRICS.map(metric => <div key={metric} className="fz-card" style={{ padding: 14 }}><div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: metricRang[metric], boxShadow: metric === 'ostatka' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />{t(financialLabels[metric])}</span><b className="fz-kpi__value min-w-0 [overflow-wrap:anywhere]">{financials.loading ? t('Hisoblanmoqda…') : amount(ids,metric,contract?.id,true)}</b></div></div>)}
+      {FINANCIAL_METRICS.map(metric => <div key={metric} className="fz-card" style={{ padding: 14 }}><div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: metricRang[metric], boxShadow: metric === 'ostatka' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />{t(financialLabels[metric])}</span><b className="fz-kpi__value min-w-0 [overflow-wrap:anywhere]">{amount(ids,metric,contract?.id,true)}</b></div></div>)}
     </div>
-    {!financials.loading && !financials.failed && ids.length > 0 && <div className="fz-panel">
+    {financials.state(ids) === 'ready' && ids.length > 0 && <div className="fz-panel">
       <div className="fz-panel__h"><span>{t('Umumiy bajarilish')}</span><span>{t('smeta = 100%')}</span></div>
       <Bajarilish f={scopeFin} katta />
       <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11.5px] text-text-mute">
@@ -154,7 +167,7 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
         <span className="inline-flex items-center gap-1.5"><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--info)' }} />{t('fakt (F2 siz)')}</span>
       </div>
     </div>}
-    {!financials.loading && !financials.failed && stackQatorlar.length > 0 && <LoyihaStack qatorlar={stackQatorlar} />}
+    {!financials.loading && !financials.failed && financials.state(ids) === 'ready' && stackQatorlar.length > 0 && <LoyihaStack qatorlar={stackQatorlar} />}
     <p className="text-[11px] text-text-dim">{t('Smeta, Fakt va F2: katta raqam — QQS bilan; ostida ustamali (QQS siz) va to‘g‘ri xarajat (▸ kesim va hisob — tarkibi). Ostatka — faqat to‘g‘ri xarajat (ustamasiz): kategoriya kesimi yo‘q. Fakt/F2 server paketi o‘qilmasa ham ustamasiz yorlig‘i bilan ko‘rsatiladi.')}</p>
     {technicalDetails(ids, projectId === undefined ? t('Barcha loyihalar') : contract?.nom ?? projectName)}
     {financials.failed && <p role="status" className="fz-note fz-note--warn">{t('Moliyaviy ko‘rsatkichlar o‘qilmadi.')}<button type="button" className="fz-btn fz-btn--sm ml-2" onClick={financials.retry}>{t('Qayta urinish')}</button></p>}
@@ -180,9 +193,9 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
         <div className="flex items-start gap-2">
           <Building2 size={19} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
           <button className="min-w-0 flex-1 break-words text-left text-[15px] font-semibold hover:underline" style={{ fontFamily: 'var(--font-display)' }} onClick={() => onOpen(o,contract?.id)}>{o.nom}</button>
-          {!financials.loading && !financials.failed && <span className={`fz-stamp ${muhr.ton ? `fz-stamp--${muhr.ton}` : ''}`}>{t(muhr.soz)}</span>}
+          {financials.state([o.id]) === 'ready' && <span className={`fz-stamp ${muhr.ton ? `fz-stamp--${muhr.ton}` : ''}`}>{t(muhr.soz)}</span>}
         </div>
-        {!financials.loading && !financials.failed && <ProgressQadam fin={fin} />}
+        {financials.state([o.id]) === 'ready' && <ProgressQadam fin={fin} />}
         <KatTaqsimot obyekt={o} />
         <div className="grid grid-cols-1 gap-x-3 gap-y-3 min-[480px]:grid-cols-2">{FINANCIAL_METRICS.map(metric => <div key={metric} className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: metricRang[metric], boxShadow: metric === 'ostatka' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />{t(financialLabels[metric])}</span><b className="min-w-0 break-words text-[15px] font-semibold [overflow-wrap:anywhere]">{amount([o.id],metric,contract?.id,true)}</b></div>)}</div>
         {technicalDetails([o.id],o.nom)}

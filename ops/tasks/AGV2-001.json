@@ -1,0 +1,21 @@
+{
+  "id": "AGV2-001",
+  "title": "Canonical agent governance boot chain",
+  "owner": "codex",
+  "branch": "codex/agent-governance-v2",
+  "base_sha": "5c78421c36fb567cb0dad6e761cba4701d6ff3fe",
+  "status": "completed",
+  "owns": [
+    "AGENTS.md",
+    "docs/governance/",
+    "ops/ACTIVE_TASKS.json",
+    "ops/governance-check.cjs"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md"
+  ],
+  "production_write_allowed": false
+}
