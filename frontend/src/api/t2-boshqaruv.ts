@@ -6,8 +6,6 @@ export type BUmumiy = {
   foydalanuvchi: { jami: number; faol: number; google: number; yangi_7: number; yangi_30: number };
   kompaniya: { jami: number; yangi_30: number };
   obyekt: number; smeta_qator_taxmin: number;
-  obunalar: { kod: string; nom: string; narx_som: number; soni: number }[];
-  oylik_tushum_som: number;
   token: { berilgan: number; sotilgan: number; sarflangan: number; sarf_30: number; qoldiq: number };
   token_amal: { amal: string; token: number; soni: number }[];
   royxat_oxirgi: { id: number; vaqt: string; login: string; ism: string | null; kompaniya: string | null; google: boolean }[];
@@ -20,7 +18,7 @@ export type BFoydalanuvchi = {
 };
 export type BKompaniya = {
   id: number; nom: string; kod: string; faol: boolean; inn: string | null; telefon: string | null; yaratildi: string;
-  boss: string | null; azolar: number; obyektlar: number; tarif: { kod: string; nom: string; tugaydi: string | null } | null;
+  boss: string | null; azolar: number; obyektlar: number;
   balans: number; sarf_30: number;
 };
 export type BTokenDaftar = {
@@ -48,7 +46,7 @@ export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'ko
   } catch { return { ok: false, error: 'Tarmoq xatosi' }; }
 }
 
-export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'narx' | 'tarif' | 'sozlama' | 'tolov_hal' | 'token_saga_hal' | 'xarajat_saqla', so: Record<string, unknown>): Promise<{ ok: boolean; xabar: string }> {
+export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'narx' | 'sozlama' | 'tolov_hal' | 'token_saga_hal' | 'xarajat_saqla', so: Record<string, unknown>): Promise<{ ok: boolean; xabar: string }> {
   try {
     const r = await fetch('/api/boshqaruv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, ...so }) });
     const j = await r.json();
