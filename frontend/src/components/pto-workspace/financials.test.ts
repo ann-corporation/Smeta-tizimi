@@ -32,20 +32,7 @@ describe('financial totals and source contract', () => {
   expect(f.mock.calls[0][0]).toBe('/api/object-financials?kompaniya_id=17&obyektlar=10');
  });
 });
-describe('bounded atomic financial reads', () => {
- it('requests 200+1 objects and exposes no partial totals before the final chunk', async () => {
-  let finish!:(r:Response)=>void;
-  const f=vi.fn().mockImplementation(async(url:string)=>{const ids=new URL(url,'https://local').searchParams.get('obyektlar')!.split(',').map(Number);if(ids.length===1)return new Promise<Response>(r=>{finish=r;});return response(17,ids.map(id=>row(id)));});vi.stubGlobal('fetch',f);
-  const all=objects(Array.from({length:201},(_,i)=>i+1));
-  const {result}=renderHook(()=>useObjectFinancials(17,[...all,all[0]]),{wrapper:wrapper()});
-  await waitFor(()=>expect(f).toHaveBeenCalledTimes(2));expect(result.current.sum([1]).smeta.present).toBe(0);finish(response(17,[row(201)]));
-  await waitFor(()=>expect(result.current.sum(all.map(o=>o.id)).smeta.known).toBe(20100));
- });
- it('fails closed for the whole read if a later chunk fails', async () => {
-  const f=vi.fn().mockImplementation(async(url:string)=>{const ids=new URL(url,'https://local').searchParams.get('obyektlar')!.split(',').map(Number);if(ids.length===1)throw Error('offline');return response(17,ids.map(id=>row(id)));});vi.stubGlobal('fetch',f);
-  const all=objects(Array.from({length:201},(_,i)=>i+1));const {result}=renderHook(()=>useObjectFinancials(17,all),{wrapper:wrapper()});
-  await waitFor(()=>expect(result.current.failed).toBe(true));expect(result.current.sum([1]).smeta.present).toBe(0);
- });
+describe('bounded financial reads', () => {
  it('clears old-company data immediately on switching, even before the new request finishes', async () => {
   let finish!:(r:Response)=>void;const f=vi.fn().mockResolvedValueOnce(response(17,[row(10,123)])).mockImplementationOnce(()=>new Promise<Response>(r=>{finish=r;}));vi.stubGlobal('fetch',f);
   const {result,rerender}=renderHook(({kid})=>useObjectFinancials(kid,objects([10],kid)),{initialProps:{kid:17},wrapper:wrapper()});

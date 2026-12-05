@@ -9,7 +9,7 @@ Audit of web features that field and office users need most and that are still w
 | done P5 | Boss panel (`rahbar_panel_v1`) | high | M | |
 | 1 | F-2 PDF / Excel open | high | M | Needs server: add `/api/hujjat-ol` + `/api/hujjat-royxat` to the BFF allow-list and a binary download path in `ApiClient`; then `PdfRenderer` viewer |
 | 2 | Documents (hujjatlar) list + PDF/image viewer | high | M | Same server work as above |
-| 3 | Notifications center (full list, filters) | medium | S | Today shows only the last 5; `hujjat-aylanish?bolim=bildirishnomalar` already allowed |
+| done B9 | Notifications centre (full list, filters) | medium | S | Cursor paging (`keyin_id`, pages of 50, "Load more"), unread-only asked from the server (`oqilmagan=1`), type (group) and object chips filtered on the device. Fixed: the `limit` param was never sent (server default 50 was used). Missing server params: `mavzu`/group and `obyekt_id` filters, and `obyekt_id` as a column of `t2_bildirishnomalar_v1` (today only read from `parametrlar.obyekt_id` when the event carries it) |
 | 4 | Per-row QQS / markup package in the tree | medium | M | Server would have to return a per-node sum package; today rows carry only the markup-free amount |
 | 5 | Resource statement (resurs vedomost), M-29 | medium | L | Packet already has resources; needs aggregation read |
 | 6 | Smeta editing (rows, prices, replacements) | medium | L | Web-only on purpose until offline conflict rules exist |
@@ -21,10 +21,17 @@ Audit of web features that field and office users need most and that are still w
 
 Native now: warehouse (stock, receipts and issues lists, item card with history, fuzzy Latin/Cyrillic search, typed and voice commands with a server-parsed preview), company F-2 registry, cumulative statement per object (files from the server document engine), fact acceptance (usta drafts, PIN step-up through the API client), debtors drill-down with the per-object boss panel, resource statement. Hub duplicate (Director console / Boss panel) removed.
 
-Still open: texnadzor acceptance for the external party (needs /api/tomon + nazorat in the mobile BFF), row-level cumulative table (needs /api/hujjat-nazorat in the BFF), POST /api/ombor-buyruq server contract (the app codes against an assumed shape), profile photo / sessions / notification settings (need /api/profil actions in the BFF allow-list), voice command server endpoint in the BFF allow-list.
+The warehouse client (Android + Windows) is aligned with the real POST /api/ombor-buyruq contract and pinned by OmborServerContractTest (shared); the BFF allow-list MOBIL_OMBOR_AMAL is unchanged.
+
+Done (Q4): row-level cumulative table (read only, GET /api/hujjat-nazorat?amal=nakopitelniy in the BFF).
+Still open: texnadzor acceptance for the external party (needs /api/tomon + nazorat in the mobile BFF), profile photo / sessions / notification settings (need /api/profil actions in the BFF allow-list), voice command server endpoint in the BFF allow-list.
 
 ## Round P10 (0.1.10)
 
 Native now: Settings (photo pick/crop/upload/remove via /api/mobil/avatar -> R2 r2Yoz, name/phone, language, theme, per-type notification switches + Telegram bot prefs, PIN/biometrics, active session + sign out other devices with device re-enrolment, cache, about/update check, log out) and texnadzor acceptance (/api/tomon taqdimlar + f2_tekshiruv + nazorat_qaror, server step-up PIN). BFF allow-list: profil GET/yangila/boshqa_sessiyalar_chiqish, tomon (nazorat sections/decisions), telegram (status + sozlama).
 
 DONE (Round P10b): own device-session list + sign out one / all others (GET/POST /api/sessiyalar, migration 20270203000900 file-only, Android Settings + Windows Settings panel; the desktop now enrols as `windows`, no longer looks like Android). Still open: avatar shown to other users (people lists), row-level cumulative table.
+
+## Round B9
+
+Status / navigation bar colour follows the APP theme (not the phone theme) from the first frame: `MainActivity.applyBars` is called in `onCreate` before Compose and again on every theme change (done earlier; this round only records it and adds the notifications centre filters above).

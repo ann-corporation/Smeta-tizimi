@@ -112,6 +112,23 @@ class SettingsContractTest {
         assertEquals(s, decodeGroups(encodeGroups(s))); assertEquals(emptySet<NotifGroup>(), decodeGroups(null)); assertEquals(emptySet<NotifGroup>(), decodeGroups("NOPE"))
     }
 
+    @Test fun notificationCentreFilters() {
+        val items = listOf(
+            NotificationItem(5, "hujjat.tasdiqlandi", null, false, obyektId = 1),
+            NotificationItem(4, "hujjat.xat_keldi", null, true, obyektId = 2),
+            NotificationItem(3, "hujjat.rad_etildi", null, false, obyektId = 1),
+            NotificationItem(2, "yangi.mavzu", null, false),
+        )
+        assertEquals(listOf(5L, 4L, 3L, 2L), filterNotifications(items, emptySet(), NotifFilter()).map { it.id })
+        assertEquals(listOf(5L, 3L, 2L), filterNotifications(items, emptySet(), NotifFilter(unreadOnly = true)).map { it.id })
+        assertEquals(listOf(5L, 3L), filterNotifications(items, emptySet(), NotifFilter(group = NotifGroup.APPROVALS)).map { it.id })
+        assertEquals(listOf(5L, 3L), filterNotifications(items, emptySet(), NotifFilter(obyektId = 1)).map { it.id })
+        assertEquals(listOf(3L), filterNotifications(items, emptySet(), NotifFilter(unreadOnly = true, group = NotifGroup.APPROVALS, obyektId = 1)).filter { it.mavzu.endsWith("rad_etildi") }.map { it.id })
+        assertEquals(listOf(5L, 3L, 2L), filterNotifications(items, setOf(NotifGroup.LETTERS), NotifFilter()).map { it.id })
+        assertEquals(listOf(NotifGroup.APPROVALS, NotifGroup.LETTERS, NotifGroup.OTHER), notifGroupsPresent(items))
+        assertEquals(listOf(1L, 2L), notifObjectsPresent(items))
+    }
+
     @Test fun cropMathStaysInsideTheImageAndFollowsThePan() {
         // 1000x500 image in a 200 px viewport: cover scale = 0.4 (height fills); the visible square is 500 px.
         val centered = AvatarCrop.source(1000, 500, 200f, 1f, 0f, 0f)

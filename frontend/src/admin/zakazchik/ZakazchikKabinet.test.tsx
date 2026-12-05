@@ -13,6 +13,7 @@ vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => 
 vi.mock('../../umumiy/kontekst/KompaniyaKerak', () => ({ KompaniyaKerak: () => <div>kompaniya kerak</div> }));
 vi.mock('../../umumiy/ui/Sahifa', () => ({ Sahifa: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('./BugunBolimi', () => ({ default: () => <div data-testid="bugun" /> }));
+vi.mock('./F2Bayroqlar', () => ({ default: () => null }));
 vi.mock('../../api/t2-tomon', () => ({
   aloqalarOl: (k: number) => { st.chaqiruv.push(`aloqa${k}`); return st.aloqa.p; },
   zakazchikObyektlarOl: (k: number) => { st.chaqiruv.push(`obyekt${k}`); return st.obyekt.p; },
