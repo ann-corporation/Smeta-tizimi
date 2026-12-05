@@ -306,5 +306,105 @@
   "{n} ta token sarfi natijasiz qolgan — «Token hisobi» bo‘limida qaytaring yoki yakunlang.": {
     "ru": "Списаний токенов без результата: {n} — верните или завершите в разделе «Учёт токенов».",
     "en": "{n} token charges have no result — refund or complete them in “Token ledger”."
+  },
+  "Bepul limit": {
+    "ru": "Бесплатный лимит",
+    "en": "Free limit"
+  },
+  "Disk sarfi kompaniyalar bo‘yicha": {
+    "ru": "Использование диска по компаниям",
+    "en": "Disk usage by company"
+  },
+  "Faqat kompaniya fayllari; shaxsiy (kompaniyasiz) fayllar va foydalanuvchi kesimi bu ro‘yxatda yo‘q. Bo‘sh kompaniyalar ko‘rsatilmaydi.": {
+    "ru": "Только файлы компаний; личные (без компании) файлы и разбивки по пользователям в этом списке нет. Пустые компании не показываются.",
+    "en": "Company files only; personal (no-company) files and per-user breakdown are not in this list. Empty companies are hidden."
+  },
+  "Jami: {b} · {k} ta kompaniya · limitdan ortiq: {o}": {
+    "ru": "Всего: {b} · компаний: {k} · сверх лимита: {o}",
+    "en": "Total: {b} · {k} companies · over limit: {o}"
+  },
+  "Ortiqcha": {
+    "ru": "Сверх лимита",
+    "en": "Over limit"
+  },
+  "kompaniyalar disk sarfi o‘qilmadi ({x}). Qoida: foydalanuvchiga 100 MB, kompaniyaga jami 300 MB bepul; ortig‘i token bilan.": {
+    "ru": "использование диска компаниями не прочитано ({x}). Правило: пользователю 100 МБ, компании всего 300 МБ бесплатно; сверх — за токены.",
+    "en": "company disk usage not loaded ({x}). Rule: 100 MB free per user, 300 MB per company in total; beyond that, paid in tokens."
+  },
+  "Hujjat daromadi (so‘mda)": {
+    "ru": "Доход от документов (в сумах)",
+    "en": "Document revenue (UZS)"
+  },
+  "Hujjat daromadi kompaniyalar bo‘yicha": {
+    "ru": "Доход от документов по компаниям",
+    "en": "Document revenue by company"
+  },
+  "Hujjat daromadi oylar bo‘yicha": {
+    "ru": "Доход от документов по месяцам",
+    "en": "Document revenue by month"
+  },
+  "Hujjat turlari bo‘yicha": {
+    "ru": "По типам документов",
+    "en": "By document type"
+  },
+  "Mavjud: butun davr bo‘yicha (oylarga bo‘linmagan):": {
+    "ru": "Доступно: за весь период (без разбивки по месяцам):",
+    "en": "Available: all-time (not split by month):"
+  },
+  "Oylar bo‘yicha (token)": {
+    "ru": "По месяцам (токены)",
+    "en": "By month (tokens)"
+  },
+  "Shu oy hujjat yasalmagan.": {
+    "ru": "В этом месяце документы не создавались.",
+    "en": "No documents created this month."
+  },
+  "Yasalgan hujjatlar (shu oy)": {
+    "ru": "Создано документов (этот месяц)",
+    "en": "Documents created (this month)"
+  },
+  "Yechilgan token (shu oy)": {
+    "ru": "Списано токенов (этот месяц)",
+    "en": "Tokens charged (this month)"
+  },
+  "oy va kompaniya kesimidagi hujjat daromadi hali o‘qilmadi ({x}).": {
+    "ru": "доход от документов по месяцам и компаниям пока не прочитан ({x}).",
+    "en": "document revenue by month and company not loaded yet ({x})."
+  },
+  "{n} ta · {tk} token": {
+    "ru": "{n} шт. · {tk} токенов",
+    "en": "{n} · {tk} tokens"
+  },
+  "Disk sarfi — kompaniyalar bo‘yicha": {
+    "ru": "Использование диска — по компаниям",
+    "en": "Disk usage — by company"
+  },
+  "Hujjat daromadi — tur, kompaniya va oy bo‘yicha": {
+    "ru": "Доход от документов — по типу, компании и месяцу",
+    "en": "Document revenue — by type, company and month"
+  },
+  "Turi ko‘rsatilmagan": {
+    "ru": "Тип не указан",
+    "en": "Type not specified"
+  },
+  "Ishlatilgan": {
+    "ru": "Использовано",
+    "en": "Used"
+  },
+  "Ulush": {
+    "ru": "Доля",
+    "en": "Share"
+  },
+  "Hujjat daromadining {f}% — «{t}» ({n} ta, {tk} token).": {
+    "ru": "{f}% дохода от документов — «{t}» ({n} шт., {tk} токенов).",
+    "en": "{f}% of document revenue is “{t}” ({n}, {tk} tokens)."
+  },
+  "Hujjat daromadi o‘tgan oyga nisbatan {f}% (token {a} → {b}).": {
+    "ru": "Доход от документов к прошлому месяцу: {f}% (токены {a} → {b}).",
+    "en": "Document revenue vs last month: {f}% (tokens {a} → {b})."
+  },
+  "{n} ta kompaniya bepul disk limitidan oshgan ({k}) — ortiqcha hajm token bilan olinadi.": {
+    "ru": "Компаний сверх бесплатного лимита диска: {n} ({k}) — излишек оплачивается токенами.",
+    "en": "{n} companies are over the free disk limit ({k}) — the excess is charged in tokens."
   }
 }
