@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/q1-boshqaruv-disk-sarf",
   "base_sha": "560c14746",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270208001000_t2_boshqaruv_disk_sarf_v1.sql",
     "supabase/migrations/20270208001000_t2_boshqaruv_disk_sarf_v1.rollback.sql",
@@ -18,5 +18,6 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Limitlar o’zgarmaydi (#889). Migratsiya qollanmagan, egasi tasdiqlaydi."
+  "note": "Limitlar o’zgarmaydi (#889). Migratsiya qollanmagan, egasi tasdiqlaydi.",
+  "merged_pr": 907
 }

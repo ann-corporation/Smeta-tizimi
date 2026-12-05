@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/obyekt-moliya-lazy",
   "base_sha": "61633f609",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -28,5 +28,6 @@
     "android-native/shared/src/main/resources/site-i18n/ru.json"
   ],
   "production_write_allowed": false,
-  "note": "Frontend only, no migration. null stays unknown, never 0."
+  "note": "Frontend only, no migration. null stays unknown, never 0.",
+  "merged_pr": 870
 }

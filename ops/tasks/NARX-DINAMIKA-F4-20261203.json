@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/narx-dinamika-f4",
   "base_sha": "a4cb43bc",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [
     "NARX-DINAMIKA-F1-20261203"
   ],
@@ -22,5 +22,6 @@
     "frontend/src/lib/narx-dinamika/hisob.test.ts"
   ],
   "production_write_allowed": false,
-  "note": "Migration FILE only; no cron in this PR (owner decision); applying is owner decision (DB 491/500 MB). Stacked on #806. Additive edits to F1-owned files (stack base #806): narx-dinamika/tiplar.ts (types appended) and reestr/domen.ts (t2_obyekt_narx prefix) — not in owns to avoid lock conflict with F1."
+  "note": "Migration FILE only; no cron in this PR (owner decision); applying is owner decision (DB 491/500 MB). Stacked on #806. Additive edits to F1-owned files (stack base #806): narx-dinamika/tiplar.ts (types appended) and reestr/domen.ts (t2_obyekt_narx prefix) — not in owns to avoid lock conflict with F1.",
+  "merged_pr": 811
 }

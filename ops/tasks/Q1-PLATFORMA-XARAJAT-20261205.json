@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/q1-platforma-xarajat",
   "base_sha": "08bc9f774",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270208000800_t2_platforma_xarajat_v1.sql",
     "supabase/migrations/20270208000800_t2_platforma_xarajat_v1.rollback.sql",
@@ -18,5 +18,6 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Superadmin pult sessiyasi BFF (/api/boshqaruv xarajat) ni o’zi qo’shadi. Migratsiya qollanmagan."
+  "note": "Superadmin pult sessiyasi BFF (/api/boshqaruv xarajat) ni o’zi qo’shadi. Migratsiya qollanmagan.",
+  "merged_pr": 902
 }

@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/q1-tarif-obuna-yoq",
   "base_sha": "67df6baed",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -39,5 +39,6 @@
     "supabase/tests/tarif-obuna-yoq-pglite.mjs"
   ],
   "production_write_allowed": false,
-  "note": "Egasi qarori 2026-12-05: obuna yo'q, faqat token. Migratsiya prodga tungi poyezdda, egasi ruxsati bilan. t2_tarif/t2_obuna DROP — keyingi PR. Egasi 05.12: disk bepul 100 MB shaxsiy / 300 MB kompaniya (20270210000200), ortig'i token bilan (narx: #886 disk_ortiqcha)."
+  "note": "Egasi qarori 2026-12-05: obuna yo'q, faqat token. Migratsiya prodga tungi poyezdda, egasi ruxsati bilan. t2_tarif/t2_obuna DROP — keyingi PR. Egasi 05.12: disk bepul 100 MB shaxsiy / 300 MB kompaniya (20270210000200), ortig'i token bilan (narx: #886 disk_ortiqcha).",
+  "merged_pr": 889
 }

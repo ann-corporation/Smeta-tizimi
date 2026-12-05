@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/q4-qabul-dalolatnoma",
   "base_sha": "222304610",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -20,5 +20,6 @@
     "frontend/src/i18n/lugat/qism/yakuniy-qabul.json"
   ],
   "production_write_allowed": false,
-  "note": "Nazorat tomoni (buyurtmachi qabul bo‘limi T5). Server/migratsiya yo‘q. Token: YAKUNIY_QABUL — fayl yasalganda bir marta (pul modeli v3)."
+  "note": "Nazorat tomoni (buyurtmachi qabul bo‘limi T5). Server/migratsiya yo‘q. Token: YAKUNIY_QABUL — fayl yasalganda bir marta (pul modeli v3).",
+  "merged_pr": 904
 }

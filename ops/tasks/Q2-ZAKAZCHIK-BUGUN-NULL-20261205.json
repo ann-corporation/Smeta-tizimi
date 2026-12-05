@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/q2-zakazchik-bugun-null",
   "base_sha": "67df6baed",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270208000200_t2_zakazchik_bugun_null_v1.sql",
     "supabase/migrations/20270208000200_t2_zakazchik_bugun_null_v1.rollback.sql",
@@ -18,5 +18,6 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Faqat funksiya. Qarz natijasi o'zgarmaydi. Qo'llash egasi ruxsati bilan."
+  "note": "Faqat funksiya. Qarz natijasi o'zgarmaydi. Qo'llash egasi ruxsati bilan.",
+  "merged_pr": 885
 }

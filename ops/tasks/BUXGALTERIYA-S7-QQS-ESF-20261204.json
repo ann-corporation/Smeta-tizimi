@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/bux-s7-qqs-esf",
   "base_sha": "3dd5c12cf",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270204001400_t2_bux_qqs_esf_v1.sql",
     "supabase/migrations/20270204001400_t2_bux_qqs_esf_v1.rollback.sql",
@@ -27,5 +27,6 @@
     "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md"
   ],
   "production_write_allowed": false,
-  "note": "S7. Faqat ichki holat; Didox/Soliq integratsiyasi YO'Q (didox-webhook 501 qoladi). Umumiy ro'yxat fayllariga bir qatorlik qo'shimchalar: sb.ts, sb-yoz.ts, write-command-policy.ts, ilovalar.ts, amal-hali-yoq.ts, api/t2-bux-hisob.ts, sahifalar/Buxgalteriya.tsx; generatsiya: android-native site-i18n ru/en.json."
+  "note": "S7. Faqat ichki holat; Didox/Soliq integratsiyasi YO'Q (didox-webhook 501 qoladi). Umumiy ro'yxat fayllariga bir qatorlik qo'shimchalar: sb.ts, sb-yoz.ts, write-command-policy.ts, ilovalar.ts, amal-hali-yoq.ts, api/t2-bux-hisob.ts, sahifalar/Buxgalteriya.tsx; generatsiya: android-native site-i18n ru/en.json.",
+  "merged_pr": 858
 }

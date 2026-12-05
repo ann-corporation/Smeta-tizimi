@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/narx-dinamika-f6",
   "base_sha": "ecf60dc3",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [
     "NARX-DINAMIKA-F4-20261203"
   ],
@@ -29,5 +29,6 @@
     "mcp/smeta-mcp/test/narx-dinamika.test.ts"
   ],
   "production_write_allowed": false,
-  "note": "Migration FILE only (6xx — hech qachon qo'llanmagan); prodga so'rov YO'Q. Additiv edits to files owned by others (minimal): jarvis/tool-registry.ts, read-tools.ts(+test), chat.ts (local list), bildirishnoma-matn.ts, bildirishnoma-yetkaz.ts(+test), i18n qism/bildirishnoma.json, smeta-mcp server.ts/korsatma.ts/frontend.ts. Signal chegarasi egasi qarori — boshlang'ich qiymat YO'Q (o'chiq). Stacked on #811. | supabase/tests/jarvis-weekly-pglite.mjs lock ro'yxatidan chiqarildi: uni JARVIS-HAFTALIK-WORK-USAGE-20261203 (main ga merge qilingan #800, task holati eskirgan) ushlab turibdi; F6 faqat lug'at manbasini yangi migratsiyaga ko'chirdi."
+  "note": "Migration FILE only (6xx — hech qachon qo'llanmagan); prodga so'rov YO'Q. Additiv edits to files owned by others (minimal): jarvis/tool-registry.ts, read-tools.ts(+test), chat.ts (local list), bildirishnoma-matn.ts, bildirishnoma-yetkaz.ts(+test), i18n qism/bildirishnoma.json, smeta-mcp server.ts/korsatma.ts/frontend.ts. Signal chegarasi egasi qarori — boshlang'ich qiymat YO'Q (o'chiq). Stacked on #811. | supabase/tests/jarvis-weekly-pglite.mjs lock ro'yxatidan chiqarildi: uni JARVIS-HAFTALIK-WORK-USAGE-20261203 (main ga merge qilingan #800, task holati eskirgan) ushlab turibdi; F6 faqat lug'at manbasini yangi migratsiyaga ko'chirdi.",
+  "merged_pr": 814
 }

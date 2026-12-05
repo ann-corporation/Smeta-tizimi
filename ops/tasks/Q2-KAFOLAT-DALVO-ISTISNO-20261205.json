@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/q2-kafolat-dalvo-istisno",
   "base_sha": "effcfd88e",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270208001100_t2_murojaat_kafolat_istisno_v1.sql",
     "supabase/migrations/20270208001100_t2_murojaat_kafolat_istisno_v1.rollback.sql",
@@ -20,5 +20,6 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Faqat t2_tomon_murojaat_yarat_v1 istisnosi. Kafolat muddati (kafolat_oy) tekshiruvi #897 dan keyin. Migratsiya qollanmagan."
+  "note": "Faqat t2_tomon_murojaat_yarat_v1 istisnosi. Kafolat muddati (kafolat_oy) tekshiruvi #897 dan keyin. Migratsiya qollanmagan.",
+  "merged_pr": 909
 }

@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/f2-qoralama-server-hisob",
   "base_sha": "c3f5fb259",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270203000300_t2_f2_qoralama_preview_v1.sql",
     "supabase/migrations/20270203000300_t2_f2_qoralama_preview_v1.rollback.sql",
@@ -29,5 +29,6 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Migratsiya QO'LLANMAGAN (L0 qo'llaydi). Slot 20270203000300."
+  "note": "Migratsiya QO'LLANMAGAN (L0 qo'llaydi). Slot 20270203000300.",
+  "merged_pr": 828
 }

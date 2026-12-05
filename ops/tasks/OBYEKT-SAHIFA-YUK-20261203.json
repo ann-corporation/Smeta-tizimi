@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/obyekt-sahifa-yuk",
   "base_sha": "c3f5fb259",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "frontend/src/lib/og-ir-rpc-navbat.ts",
     "frontend/src/lib/og-ir-rpc-navbat.test.tsx",
@@ -25,5 +25,6 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "HolatNative.tsx / ProjectNavigator.tsx / PTOWorkspaceContext.tsx tegilmadi (boshqa branchlar egasi) — patch PR tavsifida."
+  "note": "HolatNative.tsx / ProjectNavigator.tsx / PTOWorkspaceContext.tsx tegilmadi (boshqa branchlar egasi) — patch PR tavsifida.",
+  "merged_pr": 819
 }

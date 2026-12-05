@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "codex/architecture-registry-review-20261026",
   "base_sha": "69db8d45050cc82dfd67baae6dec7153b727a219",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "docs/architecture/DATA_MODEL_REGISTRY.yaml",
     "docs/architecture/DATA_MODEL_CLASSIFICATION_OVERRIDES.json",
@@ -26,5 +26,6 @@
     "docs/governance/AGENT_CAPABILITY_POLICY.md"
   ],
   "production_write_allowed": false,
-  "note": "PR156 merged. Narrow follow-up:11 source-evidenced manual classification overrides, snapshot remains d7bf7353/06:19UTC. Public202+snapshot5=207 tables/public578 routines.185CANONICAL/4COMPAT/14BACKUP/0TEMP/4NULL; one ownerNULL. UnknownERP staysNULL; tmp name only candidateTEMP; observation canonical only for immutable provenance, not approved runtime recipe. All delete_authorized false, usage unverified. No DB/runtime edits."
+  "note": "PR156 merged. Narrow follow-up:11 source-evidenced manual classification overrides, snapshot remains d7bf7353/06:19UTC. Public202+snapshot5=207 tables/public578 routines.185CANONICAL/4COMPAT/14BACKUP/0TEMP/4NULL; one ownerNULL. UnknownERP staysNULL; tmp name only candidateTEMP; observation canonical only for immutable provenance, not approved runtime recipe. All delete_authorized false, usage unverified. No DB/runtime edits.",
+  "merged_pr": 160
 }
