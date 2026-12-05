@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,7 +77,7 @@ object ModNav { @Volatile var go: ((String) -> Unit)? = null }
 /** The pages this app implements: ids are those of the ONE navigation model ([QNav]) shared with Android and the website. */
 enum class Mod(val id: String, val needsObject: Boolean) {
     Today("bugun", false), Objects("obyektlar", false), Smeta("smeta", true), F2("f2", true), Fakt("fakt", true), Foto("foto", true), Nakop("nakop", true),
-    Narx("narx", false), Ombor("ombor", false), Money("moliya", false), Docs("hujjat", false), Flow("aylanish", true), Notif("bildirish", false), Settings("sozlama", false);
+    Narx("narx", false), Ombor("ombor", false), M29("m29", true), Money("moliya", false), Docs("hujjat", false), Flow("aylanish", true), Notif("bildirish", false), Settings("sozlama", false);
     companion object { val ids: Set<String> = entries.map { it.id }.toSet(); fun of(id: String): Mod = entries.first { it.id == id } }
 }
 
@@ -113,6 +114,12 @@ fun MainScreen(sv: Services, me: SessionUser) {
     var scopeOpen by remember { mutableStateOf(false) }
     var scope by remember { mutableStateOf(WorkScope()) }
     var unread by remember { mutableStateOf(0) }
+    var navbatOpen by remember { mutableStateOf(false) }
+    // Offline write queue: resume after (re)login, replay on reconnect, show the count of undelivered writes.
+    LaunchedEffect(sv) { sv.offline.resumeAfterLogin(); sv.offline.start(this) }
+    val navbatRows by sv.offline.rows.collectAsState()
+    val navbatBlocked by sv.offline.unavailable.collectAsState()
+    val navbatN = navbatRows.unsentCount()
     val jarvis = remember(me.id, place?.companyId) { JarvisState() }
     // The language setting retranslates the shared menu titles (Android strings; unknown titles stay Uzbek).
     val lang = DesktopPrefs.lang
@@ -194,6 +201,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
                 )
                 if (mod.needsObject) QSelect(obj, shown, { it.nom }, { applyScope(scope.copy(obyektId = it.id)) }, placeholder = "Obyekt tanlang", minWidth = if (Q.layout.wide) 240 else 120, modifier = Modifier.weight(1f, fill = false))
                 Box(Modifier.weight(1f))
+                if (navbatN > 0 || navbatBlocked != null) QButton(if (Q.layout.wide) NavbatTx.badge(navbatN) else "$navbatN", { navbatOpen = true }, kind = if (navbatRows.any { it.state == uz.anncorp.smeta.core.db.OutboxState.FAILED } || navbatBlocked != null) QButtonKind.Danger else QButtonKind.Secondary, icon = QIcons.RefreshCw)
                 QButton(if (Q.layout.wide) "Yangilash (F5)" else "", { tick++ }, icon = QIcons.RefreshCw)
                 QButton(if (Q.layout.wide) "Jarvis (Ctrl+K)" else "", { jarvisOpen = !jarvisOpen; if (jarvisOpen) focusTick++ }, kind = if (jarvisOpen) QButtonKind.Primary else QButtonKind.Secondary, icon = QIcons.Sparkles)
             }
@@ -202,6 +210,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
             Column(Modifier.width(420.dp).fillMaxHeight().background(Q.colors.surface)) { jarvisPanel() }
         }) else null,
     ) {
+        if (navbatOpen) OfflineNavbatDialog(sv.offline) { navbatOpen = false }
         if (scopeOpen) QDialog(I18n.s("ier_context", "Kontekst"), { scopeOpen = false }, dismissText = I18n.s("ier_d_close", "Yopish")) { ScopeBody(leaves, hier, scope, ::applyScope) }
         Column(Modifier.fillMaxSize()) {
             objects?.Banner()
@@ -220,6 +229,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
                         Mod.Nakop -> NakopScreen(ctx)
                         Mod.Narx -> NarxScreen(ctx)
                         Mod.Ombor -> OmborScreen(ctx)
+                        Mod.M29 -> M29Screen(ctx)
                         Mod.Money -> MoneyScreen(ctx)
                         Mod.Docs -> DiskScreen(ctx) { id, o -> if (id in Mod.ids) { if (o != null) objId = o; mod = Mod.of(id) } }
                         Mod.Flow -> DocsScreen(ctx)

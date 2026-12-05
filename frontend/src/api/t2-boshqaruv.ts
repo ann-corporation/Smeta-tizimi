@@ -6,8 +6,6 @@ export type BUmumiy = {
   foydalanuvchi: { jami: number; faol: number; google: number; yangi_7: number; yangi_30: number };
   kompaniya: { jami: number; yangi_30: number };
   obyekt: number; smeta_qator_taxmin: number;
-  obunalar: { kod: string; nom: string; narx_som: number; soni: number }[];
-  oylik_tushum_som: number;
   token: { berilgan: number; sotilgan: number; sarflangan: number; sarf_30: number; qoldiq: number };
   token_amal: { amal: string; token: number; soni: number }[];
   royxat_oxirgi: { id: number; vaqt: string; login: string; ism: string | null; kompaniya: string | null; google: boolean }[];
@@ -20,7 +18,7 @@ export type BFoydalanuvchi = {
 };
 export type BKompaniya = {
   id: number; nom: string; kod: string; faol: boolean; inn: string | null; telefon: string | null; yaratildi: string;
-  boss: string | null; azolar: number; obyektlar: number; tarif: { kod: string; nom: string; tugaydi: string | null } | null;
+  boss: string | null; azolar: number; obyektlar: number;
   balans: number; sarf_30: number;
 };
 export type BTokenDaftar = {
@@ -32,9 +30,13 @@ export type BTolov = { id: number; vaqt: string; kompaniya_id: number; kompaniya
 export type BSagaKutilmoqda = { sarf_operation_id: string; kompaniya_id: number; kompaniya: string; kim: string | null; amal: string | null; token: number; yaratildi: string; hujjat: string | null; obyekt: string | null };
 export type BAudit ={ id: number; vaqt: string; kompaniya_id: number; kompaniya: string | null; obyekt_id: number | null; kim: string | null; amal: string; modul: string; tafsilot: string | null };
 
+/** Qo'lda kiritilgan platforma xarajati (Platforma #902). summa=null — noma'lum. jami[valyuta].summa=null — shu valyutada noma'lum qator bor. */
+export type BXarajatQator = { id: number; oy: string; manba: string; nom: string; summa: number | null; valyuta: 'USD' | 'UZS'; izoh: string | null; yaratildi: string; yangilandi: string | null };
+export type BXarajat = { qatorlar: BXarajatQator[]; jami?: Partial<Record<'USD' | 'UZS', { summa: number | null; nomalum_soni: number }>> };
+
 type Javob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 
-export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
+export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
   const q = new URLSearchParams({ bolim });
   for (const [k, v] of Object.entries(p)) if (v != null && v !== '') q.set(k, String(v));
   try {
@@ -44,7 +46,7 @@ export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'ko
   } catch { return { ok: false, error: 'Tarmoq xatosi' }; }
 }
 
-export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'narx' | 'tarif' | 'sozlama' | 'tolov_hal' | 'token_saga_hal', so: Record<string, unknown>): Promise<{ ok: boolean; xabar: string }> {
+export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'narx' | 'sozlama' | 'tolov_hal' | 'token_saga_hal' | 'xarajat_saqla', so: Record<string, unknown>): Promise<{ ok: boolean; xabar: string }> {
   try {
     const r = await fetch('/api/boshqaruv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, ...so }) });
     const j = await r.json();
@@ -62,5 +64,6 @@ const XATO: Record<string, string> = {
   ROL_NOTOGRI: 'Rol noto‘g‘ri.', TOPILMADI: 'Topilmadi.', QIYMAT_NOTOGRI: 'Qiymat noto‘g‘ri.',
   ALLAQACHON_HAL_QILINGAN: 'Bu so‘rov allaqachon hal qilingan.', QAROR_NOTOGRI: 'Qaror noto‘g‘ri.',
   SABAB_KERAK: 'Sababni yozing (kamida 3 belgi).', SARF_TOPILMADI: 'Sarf topilmadi.',
+  OPERATION_REQUIRED: 'Amal identifikatori yo‘q — sahifani yangilang.', MAYDON_KERAK: 'Oy, manba va nomni kiriting.', SUMMA_NOTOGRI: 'Summa manfiy bo‘lmasligi kerak (bo‘sh — noma’lum).',
   BEPUL_TARIF_KERAK:'Bepul tarifni o‘chirib bo‘lmaydi — ro‘yxatdan o‘tganlar shu tarifni oladi.',
 };

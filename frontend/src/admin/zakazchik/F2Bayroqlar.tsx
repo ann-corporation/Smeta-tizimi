@@ -11,8 +11,9 @@ import type { TaqdimQisqa } from '../../api/t2-tomon';
 import { f2TekshiruvOl, type F2Tekshiruv } from '../../api/t2-nazorat';
 import { t } from '../../i18n/til';
 import { bayroqHisob, f2KutayotganTaqdimlar, F2_BAYROQ_CHEGARA, type BayroqHisob } from './f2-bayroq-yordam';
+import F2BayroqAi from './F2BayroqAi';
 
-type Natija = { taqdim: TaqdimQisqa; hisob: BayroqHisob | null; xato: string | null };
+type Natija = { taqdim: TaqdimQisqa; hisob: BayroqHisob | null; tekshiruv: F2Tekshiruv | null; xato: string | null };
 
 export default function F2Bayroqlar({ kompaniyaId, taqdimlar }: { kompaniyaId: number; taqdimlar: TaqdimQisqa[] }) {
   const tanlov = useMemo(() => f2KutayotganTaqdimlar(taqdimlar), [taqdimlar]);
@@ -24,7 +25,7 @@ export default function F2Bayroqlar({ kompaniyaId, taqdimlar }: { kompaniyaId: n
     let bekor = false;
     setNatija(null);
     void Promise.all(tanlov.map((q) => f2TekshiruvOl(kompaniyaId, { taqdimId: q.id }).then((r): Natija => (
-      r.ok && r.natija?.xulosa ? { taqdim: q, hisob: bayroqHisob(r.natija as F2Tekshiruv), xato: null } : { taqdim: q, hisob: null, xato: r.ok ? null : r.error }
+      r.ok && r.natija?.xulosa ? { taqdim: q, hisob: bayroqHisob(r.natija as F2Tekshiruv), tekshiruv: r.natija as F2Tekshiruv, xato: null } : { taqdim: q, hisob: null, tekshiruv: null, xato: r.ok ? null : r.error }
     )))).then((n) => { if (!bekor) setNatija(n); });
     return () => { bekor = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tanlov kaliti (id lar) bo'yicha
@@ -37,6 +38,7 @@ export default function F2Bayroqlar({ kompaniyaId, taqdimlar }: { kompaniyaId: n
     <section className={`fz-panel ${qizil ? 'border-danger/40' : ''}`} data-testid="f2-bayroqlar" aria-label={t('F-2 qizil bayroq')}>
       <div className="fz-panel__h">
         <span>{t('F-2 qizil bayroq: qaror kutayotgan aktlar tekshiruvi')}</span>
+        {natija && qizil > 0 && <F2BayroqAi kompaniyaId={kompaniyaId} natijalar={natija} />}
         {natija && <span className={qizil ? 'text-danger' : 'text-ok'}>{qizil ? t('{n} ta aktda ogohlantirish', { n: qizil }) : `✓ ${t('Ogohlantirish yo‘q')}`}</span>}
       </div>
       {!natija ? <div className="skel h-12 rounded-xl" aria-label={t('Yuklanmoqda…')} /> : (

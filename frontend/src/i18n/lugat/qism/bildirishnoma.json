@@ -1,4 +1,5 @@
 {
+  "Resurs narxi keskin o‘zgardi": { "ru": "Цена ресурса резко изменилась", "en": "A resource price changed sharply" },
   "Hujjat tasdiqingizni kutmoqda": { "ru": "Документ ждёт вашего согласования", "en": "A document awaits your approval" },
   "Hujjat tasdiqlandi": { "ru": "Документ согласован", "en": "Document approved" },
   "Hujjat rad etildi": { "ru": "Документ отклонён", "en": "Document rejected" },
@@ -12,5 +13,7 @@
   "F-2 yangilandi: o‘zgarishlarni ko‘ring": { "ru": "Ф-2 обновлена: посмотрите изменения", "en": "F-2 updated: see the changes" },
   "Hujjatni ochish": { "ru": "Открыть документ", "en": "Open the document" },
   "Yangi chizma revizyasi chiqarildi": { "ru": "Выпущена новая ревизия чертежа", "en": "A new drawing revision was issued" },
-  "Chizma revizyasi bo‘yicha qaror keldi": { "ru": "Получено решение по ревизии чертежа", "en": "A decision on the drawing revision arrived" }
+  "Chizma revizyasi bo‘yicha qaror keldi": { "ru": "Получено решение по ревизии чертежа", "en": "A decision on the drawing revision arrived" },
+  "Sizga yangi taqdim keldi": { "ru": "Вам поступило новое представление", "en": "You have received a new submission" },
+  "Taqdim bo‘yicha qaror keldi": { "ru": "Получено решение по представлению", "en": "A decision on the submission arrived" }
 }

@@ -1,0 +1,23 @@
+{
+  "id": "S0-BAZA-DIETA-20261205",
+  "title": "Q1 S0: baza dietasi — GPS siyraklash (t2_yb_joy) + TTL",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/s0-baza-dieta",
+  "base_sha": "67df6baed",
+  "status": "ready_for_review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "supabase/migrations/20270207000100_s0_baza_dieta_v1.sql",
+    "supabase/migrations/20270207000100_s0_baza_dieta_v1.rollback.sql",
+    "supabase/migrations/20270207000100_s0_baza_dieta_v1.acceptance.sql",
+    "supabase/tests/s0-baza-dieta-pglite.mjs",
+    ".github/workflows/s0-baza-dieta-sql.yml"
+  ],
+  "production_write_allowed": false,
+  "note": "Migratsiya PR tungi migratsiya poyezdidan keyin push qilinadi. Obuna/tarif va cron.job_run_details qismlari olib tashlangan."
+}

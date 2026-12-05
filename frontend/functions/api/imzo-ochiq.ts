@@ -8,9 +8,9 @@
  * qo'shimcha qatlam - Cloudflare WAF qoidasi, ADR). no-store: holat har so'rovda yangidan tekshiriladi.
  */
 import { imzoKorinish, imzoRpc, tezlikOmbori, zanjirTekshir, type ImzoEnv, type ImzoXom } from '../_shared/imzo';
+import { imzoOchiqJavob, NO_STORE } from '../_shared/imzo-ochiq';
 import { hexMi, tokenMi } from '../../src/lib/imzo/yadro';
 
-const NO_STORE = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 export const ochiqUrinish = tezlikOmbori();
 const TOPILMADI = () => Response.json({ ok: false, code: 'TOPILMADI' }, { status: 404, headers: NO_STORE });
 
@@ -35,12 +35,5 @@ export const onRequestGet: PagesFunction<ImzoEnv> = async (ctx) => {
       imzolar: xn.map((q, i) => imzoKorinish(q, nn[i], false)),
     }, { headers: NO_STORE });
   }
-  const x = j.imzolar as ImzoXom[];
-  const n = await zanjirTekshir(x, x.length >= 50);
-  const h = (j.hujjat ?? {}) as Record<string, unknown>;
-  return Response.json({
-    ok: true, tur: 'imzo',
-    hujjat: { turi: h.turi ?? null, tahrir: h.tahrir ?? null, sana: h.sana ?? null, kompaniya: h.kompaniya ?? null },
-    imzolar: x.map((q, i) => ({ ...imzoKorinish(q, n[i], false), joriy: q.token === token })),
-  }, { headers: NO_STORE });
+  return Response.json(await imzoOchiqJavob(j, token), { headers: NO_STORE });
 };
