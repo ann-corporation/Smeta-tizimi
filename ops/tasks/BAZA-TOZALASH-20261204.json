@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/baza-tozalash-reja",
   "base_sha": "ce1f774a3",
-  "status": "ready_for_review",
+  "status": "completed",
   "owns": [
     "docs/ops/BAZA_TOZALASH_REJA_2026-12.md",
     "ops/sql/baza_tozalash_dry_run.sql",
@@ -31,5 +31,5 @@
     "docs/ops/R2_ARXIV_REJA.md"
   ],
   "production_write_allowed": false,
-  "note": "Stacked on claude/r2-arxiv. Migratsiya qollanmagan, cron yoq, prod DB ga tegilmagan."
+  "note": "Stacked on claude/r2-arxiv. Migratsiya qollanmagan, cron yoq, prod DB ga tegilmagan. | PR #848 merged 2026-12-04; eskirgan qulf completed qilindi (#881 merge)."
 }
