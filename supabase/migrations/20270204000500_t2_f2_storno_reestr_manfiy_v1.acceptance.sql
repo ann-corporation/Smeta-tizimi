@@ -4,6 +4,7 @@
 -- S5 storno bekor -> qator 'bekor'; S6 backfill: avto yozuvsiz storno akt dry-run da ko'rinadi, yozilgach 'bor'.
 -- INSPEKTOR UCHUN dry-run (faqat o'qish, prodda ham xavfsiz): select public.t2_f2_reestr_storno_toldir_v1(<kompaniya_id>, true);
 begin;
+create function pg_temp.tr(p_k bigint, p_a bigint, p_u bigint, p_st text) returns void language plpgsql as $f$
 declare r jsonb;
 begin
   r := public.t2_akt_lifecycle_transition_v1(p_k, p_a, p_st, p_u, (select versiya from public.t2_akt where id = p_a), gen_random_uuid(), 'acc');
