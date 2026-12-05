@@ -3,8 +3,8 @@ begin;
 do $$
 declare ka bigint; u bigint; o1 bigint; o2 bigint; r jsonb; i int; v_ids bigint[] := '{}'; v_id bigint;
 begin
-  insert into t2_kompaniya (nom) values ('QABUL-BILD') returning id into ka;
-  insert into t2_foydalanuvchi (holat) values ('faol') returning id into u;
+  insert into t2_kompaniya (nom, kod) values ('QABUL-BILD', gen_random_uuid()::text) returning id into ka;
+  insert into t2_foydalanuvchi (login, holat) values ('_ACC_BILD_'||gen_random_uuid(), 'faol') returning id into u;
   insert into t2_azolik (foydalanuvchi_id, kompaniya_id, holat, rol) values (u, ka, 'faol', 'boss');
   for i in 1..7 loop
     insert into t2_outbox (kompaniya_id, mavzu, entity_jadval, entity_id, obyekt_id, operation_id)
