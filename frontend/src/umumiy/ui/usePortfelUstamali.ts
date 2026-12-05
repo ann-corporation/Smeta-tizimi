@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { QueryClient, QueryClientContext, useQueries, useQuery } from '@tanstack/react-query';
 import { t2ObyektNakrutka } from '../../api/t2-nakrutka';
 import { t2NakrutkaOldindan } from '../../api/t2-nakrutka-paket';
@@ -34,6 +34,8 @@ export type PortfelUstamali = {
 };
 
 const BOSH = new QueryClient();
+/** Hisob shu muddatdan oshsa «Hisoblanmoqda…» o‘rniga xato holati + «Qayta urinish» chiqadi (cheksiz spinner yo‘q). */
+export const PORTFEL_CHEGARA_MS = 25_000;
 
 /**
  * Bir nechta obyekt (portfel, loyiha, ro‘yxat) uchun ustamali jami — `useUstamaliSumma` bilan AYNAN bir xil hisob
@@ -87,7 +89,18 @@ export function usePortfelUstamali(obyektlar: readonly PortfelObyekt[], opts: { 
     })),
   }, klient);
 
-  const kutyapti = !bor || panelKutish || (zaxira.length > 0 && (pod.isPending || zaxira.some((o) => nak[royxat.indexOf(o)]?.isPending)));
+  const xomKutyapti = panelKutish || (zaxira.length > 0 && (pod.isPending || zaxira.some((o) => nak[royxat.indexOf(o)]?.isPending)));
+  /* Kompaniya yoki QueryClient yo‘q — so‘rov hech qachon ketmaydi: kutish emas, xato (null, 0 emas). */
+  const yolYoq = !bor || kid == null;
+  const [chegaraUrinish, setChegaraUrinish] = useState(0);
+  const [chegaraOtdi, setChegaraOtdi] = useState(false);
+  useEffect(() => {
+    setChegaraOtdi(false);
+    if (!xomKutyapti || yolYoq) return;
+    const id = setTimeout(() => setChegaraOtdi(true), PORTFEL_CHEGARA_MS);
+    return () => clearTimeout(id);
+  }, [xomKutyapti, yolYoq, chegaraUrinish]);
+  const kutyapti = xomKutyapti && !yolYoq && !chegaraOtdi;
   const boYicha = new Map<number, number | null>();
   const qqsBoYicha = new Map<number, number | null>();
   const ustamasizBoYicha = new Map<number, number | null>();
@@ -111,7 +124,14 @@ export function usePortfelUstamali(obyektlar: readonly PortfelObyekt[], opts: { 
     qqsBoYicha.set(o.obyektId, u.ndsBilan);
     ustamali += u.ustamali; hisUs += u.ustamasiz; nds += u.ndsBilan ?? 0; hisoblandi++;
   });
-  const xato = !kutyapti && zaxira.length > 0 && (pod.isError || zaxira.some((o) => nak[royxat.indexOf(o)]?.isError));
+  const xato = !kutyapti && ((yolYoq && royxat.length > 0) || (xomKutyapti && chegaraOtdi) || (zaxira.length > 0 && (pod.isError || zaxira.some((o) => nak[royxat.indexOf(o)]?.isError))));
+  const retry = useCallback(() => {
+    setChegaraUrinish((n) => n + 1);
+    if (!bor || kid == null) return;
+    /* Osilib qolgan so‘rov (ma’lumotsiz) refetch'ga qo‘shilib qoladi — avval bekor qilinadi, so‘ng yangidan so‘raladi. */
+    if (panel.isError || panel.isPending) void klient.cancelQueries({ queryKey: ['rahbar-panel-v1', kid, null, null, null] }).then(() => panel.refetch());
+    if (zaxira.length > 0) { void pod.refetch(); nak.forEach((q, i) => { if (!paketdan(royxat[i])) void q.refetch(); }); }
+  }, [bor, kid, klient, panel, pod, nak, zaxira.length, royxat]); // eslint-disable-line react-hooks/exhaustive-deps
   return {
     holat: kutyapti ? 'yuklanmoqda' : xato && hisoblandi === 0 ? 'xato' : 'tayyor',
     ustamali: hisoblandi > 0 ? ustamali : null,
@@ -124,6 +144,6 @@ export function usePortfelUstamali(obyektlar: readonly PortfelObyekt[], opts: { 
     qqsBoYicha,
     ustamasizBoYicha,
     royxat,
-    retry: () => { void panel.refetch(); void pod.refetch(); nak.forEach((q) => { void q.refetch(); }); },
+    retry,
   };
 }

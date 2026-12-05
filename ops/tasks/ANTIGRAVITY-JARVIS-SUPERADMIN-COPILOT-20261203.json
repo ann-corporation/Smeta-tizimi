@@ -1,0 +1,25 @@
+{
+  "id": "ANTIGRAVITY-JARVIS-SUPERADMIN-COPILOT-20261203",
+  "title": "Jarvis Stage 2: Superadmin global chat (kompaniya_id = null) + A3 UI/RPC support",
+  "owner": "antigravity",
+  "machine": "Anvar",
+  "branch": "antigravity/jarvis-superadmin-copilot",
+  "base_sha": "13e90935",
+  "status": "merged",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    "frontend/functions/_shared/agent-kontekst-kesh.ts",
+    "frontend/functions/_shared/jarvis/learning.ts",
+    "frontend/functions/_shared/jarvis/model.ts",
+    "frontend/functions/_shared/jarvis/navigation.ts",
+    "frontend/functions/_shared/jarvis/chat.ts",
+    "frontend/src/umumiy/ui/AiChat.tsx",
+    "frontend/src/i18n/lugat/qism/ai-mutaxassis-korinish.json"
+  ],
+  "note": "Stage 2 Jarvis Global Copilot for verified superadmin when kompaniya_id is null; non-superadmin fails closed (422/403). | Lock closed 2026-12-03 by owner decision (stale locks): PR #781 merged; branch 0 commits ahead of main."
+}
