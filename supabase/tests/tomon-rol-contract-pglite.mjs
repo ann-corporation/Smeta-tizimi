@@ -293,7 +293,8 @@ const golden = (() => { try { return JSON.parse(readFileSync(GOLDEN, 'utf8')); }
 const yigilgan = await (async () => {
   const katalog = (await V('select public.t2_permission_catalog_v2()')).slice().sort();
   const roller = ['superadmin', 'admin', 'boss', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi', 'pudratchi', 'kuzatuvchi',
-    'omborchi', 'mexanik', 'kadr', 'taminotchi', 'usta', 'brigadir', 'haydovchi', 'inspektor', 'loyihachi', 'sotuvchi'];
+    'omborchi', 'mexanik', 'kadr', 'taminotchi', 'usta', 'brigadir', 'haydovchi', 'inspektor', 'loyihachi', 'sotuvchi',
+    'yurist', 'laborant', 'dispetcher', 'sifat', 'mehnat_muhofaza', 'tender', 'ekspert'];
   const out = {};
   for (const r of roller) out[r] = (await V('select public.t2_role_permissions_v2($1)', [r])).slice().sort();
   return { _izoh: 'HAQIQIY t2_role_permissions_v2/t2_permission_catalog_v2 chiqishi (pglite, migratsiyalarning eng oxirgi ta\'rifi). Qo\'lda tahrirlanmaydi: GOLDEN_YANGILA=1 node supabase/tests/tomon-rol-contract-pglite.mjs', katalog, roller: out };

@@ -12,7 +12,6 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   'boshqaruv:narx': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:sozlama': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:xarajat_saqla': "Superadmin pult: qo'lda oylik xarajat yozuvi; keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
-  'boshqaruv:tarif': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:tizim_ruxsat_ber': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:tizim_ruxsat_ol': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:token_saga_hal': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
@@ -114,6 +113,7 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   bux_bank_qabul_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   bux_kassa_yoz_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   bux_kassa_bekor_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  bux_qqs_esf_yoz_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   bux_taqsim_saqla_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   aosr_bog_hajm_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   aosr_asos_qoralama_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
@@ -149,5 +149,7 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   'tomon:tolov_xabar_bekor': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'tomon:tolov_qaror': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'tomon:tekshiruv_yoz': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  'tomon:aosr_remark': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  'tomon:aosr_qayta_yubor': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'tomon:aosr_foto': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
 };

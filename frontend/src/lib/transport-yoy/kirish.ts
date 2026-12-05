@@ -5,10 +5,13 @@
  */
 export const TRANSPORT_USULLAR = ['foiz', 'tkm', 'narx_ichida'] as const;
 export type TransportUsul = (typeof TRANSPORT_USULLAR)[number];
+/** Server qabul qiladigan usullar: UI uchta usulni tanlaydi; `ish` (perevozka/avtovozka ishi qoplagan) — qoplovchi qator (`ish_qator_id`) bilan, AI / MCP orqali. */
+export const TRANSPORT_USULLAR_HAMMA = [...TRANSPORT_USULLAR, 'ish'] as const;
+export type TransportUsulHamma = (typeof TRANSPORT_USULLAR_HAMMA)[number];
 
 export type YoyGuruh = { material: string; birlik?: string; miqdor?: number; zichlik: number; km: number; hisob_tkm?: number; kodlar?: string[]; nom_pattern?: string };
 export type YoyKirish = { obyekt_id: number; rz_id: number; tkm_narx: number; qatorlar: YoyGuruh[]; majburiy: boolean; yoz: boolean };
-export type BelgilaKirish = { obyekt_id: number; qator_idlar: number[]; usul: TransportUsul };
+export type BelgilaKirish = { obyekt_id: number; qator_idlar: number[]; usul: TransportUsulHamma; ish_qator_id?: number };
 export type KirishXato = { xato: string; tafsilot?: string };
 
 export const YOY_MAX_GURUH = 500;
@@ -19,16 +22,19 @@ const son = (v: unknown): number | null => { const n = typeof v === 'string' && 
 const matn = (v: unknown, n = 300): string | undefined => { const s = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''; return s ? s.slice(0, n) : undefined; };
 const xato = (kod: string, tafsilot?: string): KirishXato => ({ xato: kod, ...(tafsilot ? { tafsilot } : {}) });
 
-export const usulTogrimi = (v: unknown): v is TransportUsul => typeof v === 'string' && (TRANSPORT_USULLAR as readonly string[]).includes(v);
+export const usulTogrimi = (v: unknown): v is TransportUsulHamma => typeof v === 'string' && (TRANSPORT_USULLAR_HAMMA as readonly string[]).includes(v);
 
 export function belgilaKirish(x: Record<string, unknown>, max = BELGILA_MAX_QATOR): BelgilaKirish | KirishXato {
   const obyekt = butun(x.obyekt_id);
   if (!obyekt) return xato('OBYEKT_KERAK');
-  if (!usulTogrimi(x.usul)) return xato('USUL_NOTOGRI', TRANSPORT_USULLAR.join(' | '));
+  if (!usulTogrimi(x.usul)) return xato('USUL_NOTOGRI', TRANSPORT_USULLAR_HAMMA.join(' | '));
+  const ish = x.ish_qator_id == null ? null : butun(x.ish_qator_id);
+  if (x.usul === 'ish' && !ish) return xato('ISH_QATOR_KERAK', 'usul=ish uchun qoplovchi perevozka/avtovozka qatori (ish_qator_id) kerak');
+  if (x.usul !== 'ish' && x.ish_qator_id != null) return xato('ISH_QATOR_ORTIQCHA', 'ish_qator_id faqat usul=ish bilan');
   if (!Array.isArray(x.qator_idlar) || x.qator_idlar.length < 1 || x.qator_idlar.length > max) return xato('QATOR_IDLAR_NOTOGRI', `1..${max} qator`);
   const ids = x.qator_idlar.map(butun);
   if (!ids.every((i): i is number => i != null)) return xato('QATOR_IDLAR_NOTOGRI', 'butun musbat id lar');
-  return { obyekt_id: obyekt, qator_idlar: [...new Set(ids)], usul: x.usul };
+  return { obyekt_id: obyekt, qator_idlar: [...new Set(ids)], usul: x.usul, ...(ish ? { ish_qator_id: ish } : {}) };
 }
 
 export function yoyKirish(x: Record<string, unknown>, opts: { maxGuruh?: number; yoz?: boolean } = {}): YoyKirish | KirishXato {
@@ -67,5 +73,7 @@ export const yoyRpcYuki = (k: YoyKirish, aktorId: number): Record<string, unknow
 });
 export const belgilaRpcYuki = (k: BelgilaKirish, aktorId: number): Record<string, unknown> => ({
   p_actor_id: aktorId, p_obyekt_id: k.obyekt_id, p_qator_idlar: k.qator_idlar, p_usul: k.usul,
+  // Faqat usul=ish: migratsiya qo'llanmagan bazada eski 4-argumentli chaqiruv buzilmasin.
+  ...(k.usul === 'ish' && k.ish_qator_id ? { p_ish_qator_id: k.ish_qator_id } : {}),
 });
 export const auditRpcYuki = (obyektId: number, aktorId: number): Record<string, unknown> => ({ p_actor_id: aktorId, p_obyekt_id: obyektId });

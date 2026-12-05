@@ -1,0 +1,22 @@
+{
+  "id": "Q1-BOSHQARUV-DISK-SARF-20261205",
+  "title": "Q1: superadmin pult uchun barcha kompaniyalar disk sarfi RPC",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/q1-boshqaruv-disk-sarf",
+  "base_sha": "560c14746",
+  "status": "ready_for_review",
+  "owns": [
+    "supabase/migrations/20270208001000_t2_boshqaruv_disk_sarf_v1.sql",
+    "supabase/migrations/20270208001000_t2_boshqaruv_disk_sarf_v1.rollback.sql",
+    "supabase/migrations/20270208001000_t2_boshqaruv_disk_sarf_v1.acceptance.sql",
+    "supabase/tests/boshqaruv-disk-sarf-pglite.mjs",
+    ".github/workflows/boshqaruv-disk-sarf-sql.yml"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Limitlar o’zgarmaydi (#889). Migratsiya qollanmagan, egasi tasdiqlaydi."
+}
