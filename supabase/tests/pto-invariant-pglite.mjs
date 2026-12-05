@@ -35,7 +35,7 @@ await jadvallarYuklash(db, ['t2_nakrutka_koef', 't2_nakrutka_podval', 't2_svod_y
 const HAQIQIY_FN = [
   ['t2_nakrutka_default_v1', null], ['_t2_r2_v1', null], ['_t2_nakrutka_kaskad_v1', null], ['t2_nakrutka_hisobla_v1', null], ['_t2_kaskad_yakun_v1', null],
   ['_t2_summa_paket_hisob_v1', 2], ['_t2_summa_paket_jam_v1', 1], ['_t2_obyekt_nk_v1', 1], ['t2_nakrutka_podval_smeta_nk_v1', null],
-  ['t2_qator_asl_v1', null], ['_t2_smeta_qatlam_qator_v1', null], ['_t2_summa_agg_v1', 7], ['_t2_summa_agg_v1', 5], ['_t2_summa_paket_v1', null],
+  ['t2_qator_asl_v1', null], ['_t2_smeta_qatlam_qator_v1', null], ['_t2_summa_agg_v1', 8], ['_t2_summa_agg_v1', 7], ['_t2_summa_agg_v1', 5], ['_t2_summa_paket_tashqari_v1', null], ['_t2_f2_qoralama_qator_v1', null], ['_t2_summa_paket_v1', 6], ['_t2_summa_paket_v1', 5],
   ['t2_akt_summa_paket_v1', 2], ['_t2_f2_ustamali', null], ['t2_akt_podval_yoz_v1', null], ['_t2_akt_podval_smeta_v1', null],
   ['_t2_f2_reestr_oldingi_v1', null], ['_t2_f2_reestr_avto_v1', 1], ['_t2_f2_reestr_bekor_v1', 1], ['t2_f2_reestr_storno_toldir_v1', null], ['_t2_f2_taxminiy_v1', null], ['_t2_f2_oy_takror_v1', null],
   ['t2_forma3_yarat_v1', null], ['t2_forma3_qayta_hisobla_v1', null], ['_t2_forma3_f2_versiya_v1', null],
