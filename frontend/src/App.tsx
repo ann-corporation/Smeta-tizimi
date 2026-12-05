@@ -46,6 +46,7 @@ const TenderOchiq = lazy(() => import('./tender/TenderOchiq'));
 const TenderOchiqBoshqaruv = lazy(() => import('./admin/tender/TenderOchiqBoshqaruv'));
 const BozorOchiq = lazy(() => import('./bozor/BozorOchiq'));
 const ImzoTekshiruv = lazy(() => import('./imzo/ImzoTekshiruv'));
+const ImzoKodTekshiruv = lazy(() => import('./imzo/ImzoKodTekshiruv'));
 const TekshiruvPanel = lazy(() => import('./tekshiruv/TekshiruvPanel'));
 const Imzo = lazy(() => import('./admin/sahifalar/Imzo'));
 const BozorSorov = lazy(() => import('./admin/bozor/BozorSorov'));
@@ -65,6 +66,7 @@ const TestDaraxt    = lazy(() => import('./test02/TestDaraxt'));
 const BossDashboard = lazy(() => import('./admin/sahifalar/BossDashboard'));
 const DirektorPult = lazy(() => import('./admin/sahifalar/DirektorPult'));
 const HujjatMaydoni = lazy(() => import('./hujjat-maydoni/HujjatMaydoni'));
+const SuhbatlarSahifa = lazy(() => import('./suhbat/SuhbatlarSahifa'));
 const HujjatNazoratPage = lazy(() => import('./admin/pages/HujjatNazoratPage'));
 const ParticipantsPage = lazy(() => import('./admin/pages/ParticipantsPage'));
 const SystemControlPage = lazy(() => import('./admin/pages/SystemControlPage'));
@@ -168,6 +170,8 @@ export default function App() {
         <Route path="/tender" element={<Suspense fallback={<SahifaYuklanmoqda />}><TenderOchiq /></Suspense>} />
         <Route path="/tender/:lotId" element={<Suspense fallback={<SahifaYuklanmoqda />}><TenderOchiq /></Suspense>} />
         <Route path="/t/:token" element={<Suspense fallback={<SahifaYuklanmoqda />}><ImzoTekshiruv /></Suspense>} />
+        <Route path="/tekshir" element={<Suspense fallback={<SahifaYuklanmoqda />}><ImzoKodTekshiruv /></Suspense>} />
+        <Route path="/tekshir/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><ImzoKodTekshiruv /></Suspense>} />
         <Route path="/tekshiruv/:token" element={<Suspense fallback={<SahifaYuklanmoqda />}><TekshiruvPanel /></Suspense>} />
         <Route path="/bozor" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />
         <Route path="/bozor/e/:elonId" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />
@@ -246,6 +250,7 @@ export default function App() {
             <Route path="narxlar" element={<Narxlar />} />
             <Route path="mindmap" element={<TestXarita />} />
             <Route path="documents" element={<Suspense fallback={<SahifaYuklanmoqda />}><HujjatMaydoni /></Suspense>} />
+            <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><SuhbatlarSahifa /></Suspense>} />
         <Route path="hujjat-maydoni" element={<HujjatMaydoniYonaltir />} />
             <Route path="hujjat-nazorat" element={<Suspense fallback={<SahifaYuklanmoqda />}><HujjatNazoratPage /></Suspense>} />
             <Route path="participants" element={<Suspense fallback={<SahifaYuklanmoqda />}><ParticipantsPage /></Suspense>} />

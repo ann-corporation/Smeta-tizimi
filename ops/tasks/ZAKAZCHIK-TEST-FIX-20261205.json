@@ -1,0 +1,20 @@
+{
+  "id": "ZAKAZCHIK-TEST-FIX-20261205",
+  "title": "Fix racy zakazchik kabineti unit test: pending taqdim is intentionally rendered twice (list + F-2 red-flag panel)",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/zakazchik-test-fix",
+  "base_sha": "7f216fc8d",
+  "status": "ready_for_review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    "frontend/src/admin/zakazchik/zakazchik.test.tsx",
+    "ops/tasks/ZAKAZCHIK-TEST-FIX-20261205.json"
+  ],
+  "note": "Test-only change. UI untouched: F2Bayroqlar (#890) legitimately lists the pending F-2 again; its unmocked f2TekshiruvOl made the duplicate appear after async fetch failure (CI-timing race)."
+}

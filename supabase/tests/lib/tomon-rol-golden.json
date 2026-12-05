@@ -481,6 +481,66 @@
       "project.read",
       "sales.read",
       "sales.write"
+    ],
+    "yurist": [
+      "company.read",
+      "document.read",
+      "document.write",
+      "object.read",
+      "project.read"
+    ],
+    "laborant": [
+      "company.read",
+      "document.read",
+      "document.write",
+      "object.read",
+      "quality.inspect",
+      "quality.read"
+    ],
+    "dispetcher": [
+      "company.read",
+      "document.read",
+      "logistics.dispatch",
+      "logistics.read",
+      "machinery.log",
+      "machinery.read",
+      "object.read"
+    ],
+    "sifat": [
+      "company.read",
+      "document.read",
+      "fakt.read",
+      "object.read",
+      "quality.decide",
+      "quality.inspect",
+      "quality.read"
+    ],
+    "mehnat_muhofaza": [
+      "company.read",
+      "document.read",
+      "document.write",
+      "object.read",
+      "quality.inspect",
+      "quality.read"
+    ],
+    "tender": [
+      "company.read",
+      "document.read",
+      "narx.read",
+      "procurement.approve",
+      "procurement.read",
+      "procurement.write",
+      "project.read",
+      "smeta.read"
+    ],
+    "ekspert": [
+      "company.read",
+      "document.read",
+      "document.write",
+      "narx.read",
+      "object.read",
+      "project.read",
+      "smeta.read"
     ]
   }
 }

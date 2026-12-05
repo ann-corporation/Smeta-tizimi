@@ -104,7 +104,9 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
 
 export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
   if (bolim === 'bildirishnomalar') {
-    return { p_faqat_oqilmagan: q.get('oqilmagan') === '1', p_limit: ixtSon(q.get('limit')) ?? 50, p_keyin_id: ixtSon(q.get('keyin_id')) };
+    const obyekt = ixtSon(q.get('obyekt_id'));
+    // p_obyekt_id faqat so'ralganda yuboriladi (eski yuk shakli o'zgarmaydi); RPC limitni 50 bilan cheklaydi.
+    return { p_faqat_oqilmagan: q.get('oqilmagan') === '1', p_limit: ixtSon(q.get('limit')) ?? 50, p_keyin_id: ixtSon(q.get('keyin_id')), ...(obyekt ? { p_obyekt_id: obyekt } : {}) };
   }
   const k = q.get('kompaniya_id');
   if (!sonmi(k)) return 'kompaniya_id kerak';

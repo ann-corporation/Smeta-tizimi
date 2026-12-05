@@ -59,7 +59,9 @@ export type BuxPulKorinish = {
   ok: true; manba: 'jurnal'; bor: boolean; qatorlar: BuxPulQator[];
   jami: { daromad: number; xarajat: number; tannarx: number; davr_xarajat: number; tushgan: number; qarz: number; kreditor: number; pul: number };
 };
-export type BuxHisobotQator = { kod: string; nom_uz: string; nom_ru: string; tur: 'hisob' | 'jami'; hisoblar: string[]; summa: number; tekshirilsin: boolean };
+export type BuxHisobotQator = { kod: string; nom_uz: string; nom_ru: string; tur: 'hisob' | 'jami'; hisoblar: string[]; summa: number; tekshirilsin: boolean;
+  /** t2_bux_hisobot_v1 (20270204001700) dan: shakl tahriri uchun. Eski javobda yo'q bo'lishi mumkin. */
+  tartib?: number; jami_kodlar?: string[]; ishora?: 1 | -1 };
 export type BuxHisobot = {
   ok: true; manba: 'jurnal'; forma: 'balans' | 'foyda_zarar'; dan: string | null; gacha: string; oz_xarita: boolean; qatorlar: BuxHisobotQator[];
   xaritalanmagan: string[]; tekshiruv: number | null;
@@ -124,6 +126,8 @@ export type AvtoNatija = YozNatija & {
   dry?: boolean; yangi?: number; storno?: number; yopiq_davr_ogohlantirish?: number; yopiq_davr_otkazildi?: number; xarajat_kategoriyasiz?: number; oylar?: string[]; f3_summasiz?: number; asos_summasiz?: number;
 };
 
+export const buxHisobotSaqla = (p: { kompaniyaId: number; forma: 'balans' | 'foyda_zarar'; qatorlar: Array<Record<string, unknown>>; operationId: string }): Promise<YozNatija> =>
+  yozAmali({ amal: 'bux_hisobot_saqla_v1', kompaniya_id: p.kompaniyaId, forma: p.forma, qatorlar: p.qatorlar, operation_id: p.operationId });
 export const buxBoshlash = (kompaniyaId: number, operationId: string): Promise<YozNatija> =>
   yozAmali({ amal: 'bux_boshlash_v1', kompaniya_id: kompaniyaId, operation_id: operationId });
 export const buxHisobSaqla = (p: { kompaniyaId: number; kod: string; nomUz: string; nomRu: string; tur: string; kontragentAnalitika: boolean; faol: boolean; operationId: string }): Promise<YozNatija> =>
@@ -182,6 +186,9 @@ export function buxXato(r: { error?: string; xabar?: string; code?: string } | n
   if (/QARSHI_TOMON_KERAK/.test(m)) return 'Qarshi tomonni tanlang.';
   if (/YONALISH_MOS_EMAS/.test(m)) return 'Qator yo‘nalishi (kirim/chiqim) shartnoma turiga mos emas.';
   if (/OYLIK_TOLANGAN|OYLIK_MOS_EMAS/.test(m)) return 'Bu oylik allaqachon to‘langan yoki summa mos emas.';
+  if (/ESF_XAVF_INVALID|ESF_HOLAT_INVALID/.test(m)) return 'ESF holati yoki xavf darajasi noto‘g‘ri.';
+  if (/ESF_HOLAT_KERAK/.test(m)) return 'ESF raqami, sanasi yoki xavfi uchun avval ESF holatini tanlang.';
+  if (/ASOS_TURI_NOTOGRI|ASOS_YOQ/.test(m)) return 'Bu hujjat uchun ESF yozib bo‘lmaydi (faqat yetkazib berish va bajarilgan ish hujjatlari).';
   if (/KASSA_MAYDON/.test(m)) return 'Kassa order: tur, sana va summa (0 dan katta) kerak.';
   if (/MUVOZANAT_YOQ/.test(m)) return 'Jami Debet jami Kreditga teng emas.';
   if (/SALDO_ALLAQACHON/.test(m)) return 'Boshlang‘ich qoldiq allaqachon yozilgan. Avval uni bekor qiling.';
@@ -191,3 +198,21 @@ export function buxXato(r: { error?: string; xabar?: string; code?: string } | n
   if (/KALIT_YOQ|QIYMAT_0_100/.test(m)) return 'Qoida qiymati noto‘g‘ri.';
   return r?.xabar || r?.error || r?.code || 'Saqlab bo‘lmadi.';
 }
+
+/* S7 (QQS/ESF holati). Didox/Soliq integratsiyasi YO'Q: xavf darajasi va to'lov sanasi qo'lda kiritiladi; didox-webhook (hozir 501) kelajakda shu amalni chaqiradi. */
+export type QqsHolat = 'tan_olingan' | 'tolov_kutilmoqda' | 'xavf_nomalum' | 'esf_kutilmoqda' | 'esf_rad' | 'esf_yoq' | 'qqs_yoq';
+export type EsfXavf = 'past' | 'orta' | 'yuqori';
+export type EsfHolat = 'kutilmoqda' | 'qabul' | 'rad';
+export type QqsJamiQator = { soni: number; nds: number };
+export type QqsHolatQator = {
+  yon: 'sotuv' | 'xarid'; sana: string; hujjat: string | null; manba_tur: string; manba_id: number; kontragent: string | null; inn: string | null;
+  asos: number; nds: number; qqs_holat: string; esf_raqam: string | null; esf_sana: string | null; esf_xavf: EsfXavf | null; esf_holat: string | null; tolangan_sana: string | null;
+};
+export type BuxQqsHolat = {
+  ok: true; dan: string; gacha: string; xarid_jami: Partial<Record<QqsHolat, QqsJamiQator>>; sotuv_jami: Record<string, QqsJamiQator>;
+  xarid_nds_reyestr: number; sotuv_nds_reyestr: number; summasiz_asos: number; qatorlar: QqsHolatQator[];
+};
+export const buxQqsHolatOl = (k: number, f: BuxFiltr) => oqi<BuxQqsHolat>('bux_qqs_holat_v1', k, f);
+export const buxQqsEsfYoz = (p: { kompaniyaId: number; qarzAsosId: number; esfRaqam: string | null; esfSana: string | null; esfXavf: EsfXavf | null; esfHolat: EsfHolat | null; tolanganSana: string | null; operationId: string }): Promise<YozNatija> =>
+  yozAmali({ amal: 'bux_qqs_esf_yoz_v1', kompaniya_id: p.kompaniyaId, qarz_asos_id: p.qarzAsosId, esf_raqam: p.esfRaqam, esf_sana: p.esfSana, esf_xavf: p.esfXavf, esf_holat: p.esfHolat,
+    tolangan_sana: p.tolanganSana, operation_id: p.operationId });

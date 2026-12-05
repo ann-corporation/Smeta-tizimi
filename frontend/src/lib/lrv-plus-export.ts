@@ -201,6 +201,22 @@ export class LrvPlusExportBlockedError extends Error {
 }
 
 const LEAF_TUR = new Set(['rs', 'mat', 'ob']);
+
+/** Kategoriya ЖАМИ (J..O, faqat barglar). `yigindi` — ma'lum summalar yig'indisi (egasi qoidasi 2026-10-08, raqam o'zgarmagan);
+ *  `nomalum` — summasi noma'lum (null) barglar soni: 0 bo'lib jim kirmaydi, izohda ko'rsatiladi (NULL-AUDIT-2). */
+export function kategoriyaJamilari(hisob: readonly Pick<LrvPlusQator, 'tur' | 'kat' | 'summaQiymat'>[]): {
+  yigindi: Record<string, number>; qatorSoni: Record<string, number>; nomalum: Record<string, number>;
+} {
+  const nol = (): Record<string, number> => ({ 'ЧЕЛ': 0, 'МАШ': 0, 'МАТ': 0, 'ОБ': 0, 'КАБ': 0, 'М/К': 0 });
+  const yigindi = nol(), qatorSoni = nol(), nomalum = nol();
+  for (const q of hisob) {
+    const nk = nakrutkaKat(q.kat) ?? '';
+    if (!LEAF_TUR.has(q.tur) || !(nk in yigindi)) continue;
+    qatorSoni[nk] += 1;
+    if (q.summaQiymat == null) nomalum[nk] += 1; else yigindi[nk] += q.summaQiymat;
+  }
+  return { yigindi, qatorSoni, nomalum };
+}
 const OTA_TUR = new Set(['rz', 'bl']);
 
 /** `t2_qator.kat` — migration CHECK bilan tasdiqlangan aniq qiymatlar. */
@@ -607,17 +623,14 @@ export async function lrvPlusFaylBaytlari(
 
   // Kategoriya ЖАМИ — J3..O3 keshlangan qiymati va nakrutka kaskadi shu
   // yerdan oladi (faqat barglar, T1 dagidek).
-  const katYigindi: Record<string, number> = { 'ЧЕЛ': 0, 'МАШ': 0, 'МАТ': 0, 'ОБ': 0, 'КАБ': 0, 'М/К': 0 };
-  const katQatorSoni: Record<string, number> = { 'ЧЕЛ': 0, 'МАШ': 0, 'МАТ': 0, 'ОБ': 0, 'КАБ': 0, 'М/К': 0 };
+  const { yigindi: katYigindi, qatorSoni: katQatorSoni, nomalum: katNomalum } = kategoriyaJamilari(hisob);
   // БЕЗ СКЛАД va kategoriyasi ko'rsatilmagan barglar (J..O ustunlarida yo'q) — kaskad bo'limida alohida qatorlar.
   const bezJS = { summa: 0, qatorlar: [] as number[] };
   const nomJS = { summa: 0, qatorlar: [] as number[] };
   for (const q of hisob) {
     const nk = nakrutkaKat(q.kat) ?? ''; // kategoriya normallashtiriladi (мат → МАТ, БЕЗСКЛАД → БЕЗ СКЛАД)
-    if (LEAF_TUR.has(q.tur) && nk in katYigindi) {
-      katQatorSoni[nk] += 1;
-      katYigindi[nk] += q.summaQiymat ?? 0;
-    } else if (LEAF_TUR.has(q.tur) && q.summaQiymat != null) {
+    // J..O jamlari yuqorida `kategoriyaJamilari` da (noma'lum soni bilan); bu yerda — kategoriyasiz barglar.
+    if (LEAF_TUR.has(q.tur) && !(nk in katYigindi) && q.summaQiymat != null) {
       const t = nk === 'БЕЗ СКЛАД' ? bezJS : nomJS;
       t.summa += q.summaQiymat; t.qatorlar.push(q.row);
     }
@@ -743,7 +756,12 @@ export async function lrvPlusFaylBaytlari(
     // kaskadi va SheetJS bilan formula-recalc'siz o'quvchilar shunga tayanadi.
     for (const col of ['J', 'K', 'L', 'M', 'N', 'O'] as const) {
       const kalitlar: Record<string, string> = { J: 'ЧЕЛ', K: 'МАШ', L: 'МАТ', M: 'ОБ', N: 'КАБ', O: 'М/К' };
-      ws[`${col}3`] = { t: 'n', f: `SUM(${col}${c1}:${col}${c2})`, v: katYigindi[kalitlar[col]] };
+      const kat = kalitlar[col];
+      // NULL-AUDIT-2: kategoriyada barcha barglar summasiz bo'lsa jami 0 emas — bo'sh katak; qisman bo'lsa raqam o'zgarmaydi
+      // (egasi qoidasi 2026-10-08: ma'lum summalar yig'indisi), lekin izoh noma'lum sonini ko'rsatadi.
+      ws[`${col}3`] = katNomalum[kat] > 0 && katNomalum[kat] === katQatorSoni[kat]
+        ? { t: 's', v: '' }
+        : { t: 'n', f: `SUM(${col}${c1}:${col}${c2})`, v: katYigindi[kat] };
     }
   }
 
@@ -979,6 +997,10 @@ export async function lrvPlusFaylBaytlari(
     };
   }
   if (asosiy) {
+    // NULL-AUDIT-2: J..O ЖАМИ da summasi noma'lum barglar bo'lsa — katak izohi (SheetJS izohi ExcelJS qayta yozganda matnsiz qoladi).
+    for (const [col, kat] of [[10, 'ЧЕЛ'], [11, 'МАШ'], [12, 'МАТ'], [13, 'ОБ'], [14, 'КАБ'], [15, 'М/К']] as const) {
+      if (katNomalum[kat] > 0) asosiy.getCell(3, col).note = `Итог по категории ${kat} неполный: сумма не определена по ${katNomalum[kat]} поз. (нет цены или количества) — в итог не включены.`;
+    }
     /* Hujjat standarti (docs/architecture/HUJJAT_STANDARTI_V1.md):
        H7 — narxi/hajmi yo'q barglar hujjatda ochiq ro'yxat (faqat o'sha qator bo'sh,
        jamilar ko'rinadi; mashinist mehnati ro'yxatga kirmaydi); H3 — imzo bloki; H4 — chop hududi. */

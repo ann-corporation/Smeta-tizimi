@@ -12,7 +12,7 @@ import { Bolim, HolatBelgi } from '../zakazchik/tomon-ui';
 import { Tafsilot } from '../zakazchik/TaqdimlarInbox';
 import { sana } from '../zakazchik/tomon-yordam';
 
-const FILTRLAR: Array<[AosrStolFiltr, string]> = [['kutayotgan', 'Qaror kutayotgan'], ['remarkli', 'Ochiq remarkli'], ['hammasi', 'Tuzatishda va kutayotgan']];
+const FILTRLAR: Array<[AosrStolFiltr, string]> = [['kutayotgan', 'Qaror kutayotgan'], ['remarkli', 'Ochiq remarkli'], ['hammasi', 'Tuzatishda va kutayotgan'], ['lab', 'Sinov to‘sib turgan']];
 
 export default function NazoratAosrStoli() {
   const { joriy } = useKompaniya();
@@ -34,7 +34,7 @@ export default function NazoratAosrStoli() {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Filtr')}>
           {FILTRLAR.map(([k, nom]) => <button key={k} type="button" aria-pressed={filtr === k} onClick={() => { setFiltr(k); setTanlangan(null); }} className={`fz-btn fz-btn--sm ${filtr === k ? 'fz-btn--primary' : ''}`}>{t(nom)}</button>)}
-          {d && <span className="fz-chip fz-chip--warn" data-testid="stol-jami">{t('Kutayotgan')}: {d.jami.kutayotgan} · {t('Ochiq remark')}: {d.jami.ochiq_remark}</span>}
+          {d && <span className="fz-chip fz-chip--warn" data-testid="stol-jami">{t('Kutayotgan')}: {d.jami.kutayotgan} · {t('Ochiq remark')}: {d.jami.ochiq_remark} · {t('Sinov to‘sig‘i')}: {d.jami.lab_muammo ?? '—'}</span>}
         </div>
         {xato && <div role="alert" className="fz-note fz-note--danger">{xato}</div>}
         <div className="grid gap-3 lg:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
@@ -45,6 +45,7 @@ export default function NazoratAosrStoli() {
                   <span className="min-w-0"><span className="fz-list__nom block truncate">{x.nom}</span>
                     <span className="fz-list__sub">{x.obyekt_nom ?? '—'} · {sana(x.taqdim_vaqti)}{x.qayta ? ` · ${t('qayta yuborilgan')}` : ''}</span></span>
                   <span className="flex flex-col items-end gap-1"><HolatBelgi holat={x.holat} turi="taqdim" />
+                    {((x.lab_nomos ?? 0) + (x.lab_kutilmoqda ?? 0)) > 0 && <span className="fz-chip fz-chip--warn" data-testid="lab-chip">{t('Sinov')}: {x.lab_nomos ?? 0}/{x.lab_kutilmoqda ?? 0}</span>}
                     {(x.ochiq_remark > 0 || x.tekshirishda > 0) && <span className="fz-chip fz-chip--warn">{t('Remark')}: {x.ochiq_remark}/{x.tekshirishda}</span>}</span></button></li>))}</ul>)}
           </Bolim>
           <Bolim sarlavha="Hujjat">
