@@ -256,7 +256,7 @@ export function nakrutkaPodvaliYoz(v: RasmiyVaraq, o: PodvalOpsiya): { bosh: num
         c[mc] = TR_NOM[kalit][0];
         for (const col of o.pulUstunlar) {
           const kk = o.katUstunPer?.[col] ?? o.katUstun; const sc = o.summaUstunPer?.[col] ?? col;
-          c[colIdx(col)] = { f: TR_NOM[kalit][1].flatMap((k) => ['tkm', 'narx_ichida'].map((u) => `SUMIFS(${sc}${a}:${sc}${b},${kk}${a}:${kk}${b},"${k}",${tu}${a}:${tu}${b},"${u}")`)).join('+'), v: yaxlit2(o.trChiqar?.[col]?.[kalit] ?? 0) };
+          c[colIdx(col)] = { f: TR_NOM[kalit][1].flatMap((k) => ['tkm', 'narx_ichida', 'ish'].map((u) => `SUMIFS(${sc}${a}:${sc}${b},${kk}${a}:${kk}${b},"${k}",${tu}${a}:${tu}${b},"${u}")`)).join('+'), v: yaxlit2(o.trChiqar?.[col]?.[kalit] ?? 0) };
         }
       }));
     }
