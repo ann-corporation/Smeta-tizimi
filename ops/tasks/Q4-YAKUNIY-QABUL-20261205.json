@@ -1,0 +1,24 @@
+{
+  "id": "Q4-YAKUNIY-QABUL-20261205",
+  "title": "Q4 qabul: yakuniy qabul dalolatnomasi shabloni + standart zanjir",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/q4-qabul-dalolatnoma",
+  "base_sha": "222304610",
+  "status": "ready_for_review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "frontend/src/lib/hujjat-aylanish/shablon.ts",
+    "frontend/src/lib/hujjat-aylanish/toliqlik.ts",
+    "frontend/src/lib/hujjat-aylanish/zanjir.ts",
+    "frontend/src/lib/hujjat-aylanish/hujjat-aylanish.test.ts",
+    "frontend/src/admin/zakazchik/HujjatAylanish.tsx",
+    "frontend/src/i18n/lugat/qism/yakuniy-qabul.json"
+  ],
+  "production_write_allowed": false,
+  "note": "Nazorat tomoni (buyurtmachi qabul bo‘limi T5). Server/migratsiya yo‘q. Token: YAKUNIY_QABUL — fayl yasalganda bir marta (pul modeli v3)."
+}

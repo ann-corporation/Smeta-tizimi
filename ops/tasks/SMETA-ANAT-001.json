@@ -1,0 +1,18 @@
+{
+  "id": "SMETA-ANAT-001",
+  "title": "Yagona smeta anatomiya moduli (o‘qish, RZ yo‘li, profil, davom ettiruvchi yozuvchi)",
+  "owner": "claude",
+  "machine": "noutbuk",
+  "branch": "claude/smeta-anatomiya-v1",
+  "base_sha": "3e2e74b",
+  "status": "completed",
+  "owns": [],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/architecture/SMETA_ANATOMIYA_V1.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "Egasi 2026-09-23: har funksiya smetani alohida o‘qiydi, RZ faqat oxirgisi qoladi, 3 xil yuklash UI, 27k qatorda qotish. Oferta V2 (claude/t2-oferta-v2) shu modulning birinchi iste’molchisi. | 2026-09-25: egasi PTO liniyasini bitta agentga berdi — barcha owns yo‘llari PTO-LINIYA-YAKUN-001 ga ochiq ko‘chirildi (ops/handoff/PTO_LINIYA_YAKUNIY_TOPSHIRIQ_2026-09-25.md §1.3)."
+}
