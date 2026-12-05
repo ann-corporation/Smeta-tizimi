@@ -1,0 +1,27 @@
+name: Sub kunlik SQL acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/sub-kunlik-sql.yml'
+      - 'supabase/migrations/*t2_sub_kunlik*'
+      - 'supabase/migrations/*t2_subpudratchi*'
+      - 'supabase/migrations/*t2_foto_dalil*'
+      - 'supabase/tests/sub-kunlik-pglite.mjs'
+      - 'supabase/tests/lib/migratsiya-yuklash.mjs'
+permissions:
+  contents: read
+jobs:
+  sub-kunlik-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL acceptance only (pglite, prod'ga ulanmaydi)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sub-kunlik-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/sub-kunlik-db/node_modules/@electric-sql/pglite" node supabase/tests/sub-kunlik-pglite.mjs

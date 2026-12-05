@@ -1,0 +1,30 @@
+{
+  "id": "JARVIS-CTX-SAQLASH-20261203",
+  "title": "Jarvis suhbat konteksti (shu akt/obyekt) serverda saqlanadi: t2_jarvis_ctx + get/upsert RPC, waitUntil yozuv",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/jarvis-ctx-saqlash",
+  "base_sha": "c3f5fb25",
+  "status": "ready_for_review",
+  "owns": [
+    "supabase/migrations/20270202000200_t2_jarvis_ctx_v1.sql",
+    "supabase/migrations/20270202000200_t2_jarvis_ctx_v1.rollback.sql",
+    "supabase/migrations/20270202000200_t2_jarvis_ctx_v1.acceptance.sql",
+    "supabase/tests/jarvis-ctx-pglite.mjs",
+    "frontend/functions/_shared/jarvis/ctx-store.ts",
+    "frontend/functions/_shared/jarvis/chat.ts",
+    "frontend/functions/api/agent-ish.ctx.test.ts",
+    "frontend/src/lib/jarvis/entity-ctx.ts",
+    "frontend/src/lib/jarvis/entity-ctx.test.ts",
+    "frontend/src/api/t2-agent-ish.ts",
+    "frontend/src/umumiy/ui/AiChat.tsx"
+  ],
+  "depends_on": [
+    "JARVIS-MULOQOT-20261203"
+  ],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Migratsiya YOZILGAN, QO'LLANMAGAN (egasi qarori bilan). Yangi cron YO'Q: TTL funksiyasi qo'lda/tungi oynada. Boshqa faol qulflar bilan konflikt bo'lsa PR tavsifida."
+}
