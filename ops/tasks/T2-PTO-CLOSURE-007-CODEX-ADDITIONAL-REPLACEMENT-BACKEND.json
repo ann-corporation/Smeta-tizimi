@@ -1,0 +1,24 @@
+{
+  "id": "T2-PTO-CLOSURE-007-CODEX-ADDITIONAL-REPLACEMENT-BACKEND",
+  "title": "Real backend RPC for Additional/Replacement (t2_qoshimcha_ish_yarat_v1/t2_zamena_ish_yarat_v1/t2_resurs_bola_qosh_v1) -- route-independent, safe to build regardless of the GAS cutover decision",
+  "owner": "codex",
+  "branch": "codex/t2-additional-replacement-backend-v1",
+  "base_sha": "181d87e",
+  "base_ref": "origin/integration/next-main-release-v1",
+  "status": "merged",
+  "lane_of": "T2-PTO-DAILY-WORKFLOW-CLOSURE-007",
+  "owns": [
+    "supabase/migrations/20260924120000_t2_additional_replacement_v1*.sql",
+    "ops/handoff/T2_PTO_CLOSURE_007_CODEX_ADDITIONAL_REPLACEMENT_BACKEND_REPORT.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_PTO_CLOSURE_007_CODEX_ADDITIONAL_REPLACEMENT_BACKEND.md",
+    "ops/handoff/T2_LRV_PRODUCT_AUDIT_001_ANTIGRAVITY.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "New lane opened 2026-09-05. These RPCs are confirmed to not exist in any migration (frontend client stub only, per the CLOSURE-007 audit) and have zero real-route consumers, so building the real backend is safe regardless of the owner's still-pending GAS-cutover-strategy decision for the canonical daily routes. production_write_allowed:true because the brief explicitly asks Codex to test with synthetic data directly against production (owner's standing authorization) then clean up -- must not touch the real 8-object/17521-row dataset. 2026-09-05 MERGED (Claude review): commit a5a7ef46d39860ba4082b049955f2b0e95e6f183 read in full (SQL + sb-yoz.ts diff) -- single shared t2_addrepl_execute_v1 function, advisory-lock idempotency, optimistic lock via p_kutilgan_versiya, old row on replacement is only ever read (for share)/never UPDATEd, no name-marker pollution, correct revoke/grant lockdown. Independently ran tsc -b, tsc -p tsconfig.functions.json, oxlint, vitest (full suite 203/203 + targeted t2-additional-replacement.test.ts), vite build, node ops/governance-check.cjs -- all clean. Independently confirmed via Supabase MCP (read-only) against production tuoyrzadkgoltpqkdiyx: migration 20260905043049_t2_additional_replacement_v1 present in list_migrations, all 3 wrapper RPCs + t2_addrepl_execute_v1 exist with correct pronargs (13/14/14/1), t2_addrepl_command command-log table is empty (0 rows -- Codex tested inside BEGIN...ROLLBACK, leaving zero residue, cleaner than insert-then-delete), zero rows matching '_TEST_ADDREPL%' in t2_qator, t2_qator total row count still exactly 17521 (untouched). Merged into integration/next-main-release-v1-local2 alongside the sibling catalog-write branch (both touch sb-yoz.ts -- real merge conflict, resolved by keeping both branches' independent AMALLAR entries and else-if blocks side by side, re-verified clean after resolution)."
+}

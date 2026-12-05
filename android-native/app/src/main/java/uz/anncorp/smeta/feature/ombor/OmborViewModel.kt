@@ -23,7 +23,7 @@ import javax.inject.Inject
 
 /** Voice / typed command state: recording, waiting for the server, the preview card to confirm, or a short message. */
 data class CmdUi(val recording: Boolean = false, val working: Boolean = false, val preview: CommandPreview? = null, val message: CmdMessage? = null, val suggestions: List<NameSuggestion> = emptyList(), val question: AskQuestion? = null)
-enum class CmdMessage { NO_MIC, TOO_SHORT, OFFLINE, FORBIDDEN, NOT_UNDERSTOOD, UNAVAILABLE, FAILED, LOW_STOCK, NO_WAREHOUSE }
+enum class CmdMessage { NO_MIC, TOO_SHORT, OFFLINE, FORBIDDEN, NOT_UNDERSTOOD, UNAVAILABLE, FAILED, LOW_STOCK, NO_WAREHOUSE, TOKEN_EXPIRED }
 
 data class OmborUi(
     val cmd: CmdUi = CmdUi(),
@@ -162,13 +162,13 @@ class OmborViewModel @Inject constructor(
      * Autocomplete for the name field: names this warehouse entered before (the server remembers them; most recent / most frequent first).
      * Debounced; an empty list when nothing matches or the network is down. A new name is simply accepted and suggested next time.
      */
-    fun suggest(query: String) {
+    fun suggest(query: String, issue: Boolean = false) {
         suggestJob?.cancel()
         val w = ctx.current.value ?: return
         val sklad = commandWarehouse() ?: return
         suggestJob = viewModelScope.launch {
             kotlinx.coroutines.delay(200)
-            val list = commands.suggest(w.companyId, sklad, query).orEmpty()
+            val list = commands.suggest(w.companyId, sklad, query, issue).orEmpty()
             cmd.update { it.copy(suggestions = list) }
         }
     }
@@ -193,6 +193,7 @@ class OmborViewModel @Inject constructor(
                 ConfirmOutcome.Saved -> { refresh(); CmdUi() }
                 ConfirmOutcome.Offline -> CmdUi(message = CmdMessage.OFFLINE)
                 ConfirmOutcome.Forbidden -> CmdUi(message = CmdMessage.FORBIDDEN)
+                ConfirmOutcome.TokenRejected -> CmdUi(message = CmdMessage.TOKEN_EXPIRED)
                 ConfirmOutcome.LowStock -> CmdUi(message = CmdMessage.LOW_STOCK)
                 is ConfirmOutcome.Failed -> CmdUi(message = CmdMessage.FAILED)
             }
