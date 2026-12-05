@@ -1,5 +1,6 @@
 /**
- * POST /api/bildirishnoma-yetkaz — hujjat.* bildirishnomalarini Telegram'ga yetkazish (fon ishi; GitHub Actions har 15 daqiqada).
+ * POST /api/bildirishnoma-yetkaz — t2_bildirishnoma (hujjat.*, taqdim, qaror: t2_bildirishnoma_yetkaz_mavzu_v1) ni Telegram va push (FCM) ga yetkazish
+ * (fon ishi; GitHub Actions har 15 daqiqada). Push FAQAT FCM_* sirlari sozlangan bo'lsa ishlaydi; qurilma tokeni bo'lmagan foydalanuvchiga qator ochilmaydi.
  *
  *  • Kirish FAQAT `X-Cron-Kalit` sarlavhasi bilan: Cloudflare Pages sirri `BILDIRISHNOMA_CRON_KALIT` (kamida 24 belgi) ga teng bo'lishi shart.
  *    Sir sozlanmagan → 503, noto'g'ri → 403 (fail closed). Sessiya/foydalanuvchi yo'q — hech qanday kompaniya ma'lumoti qaytmaydi.
@@ -10,14 +11,17 @@
  */
 import { saytUrl, tengSatr, tgApi, tgRpc, tokenBormi, type TgEnv } from '../_shared/telegram';
 import { bildirishnomaTugmalari } from '../_shared/telegram-tugma';
+import { fcmBormi, fcmMijoz, type FcmEnv } from '../_shared/fcm';
+import { yetkazPush, type PushQator } from '../_shared/bildirishnoma-push';
 import { tgTarjima, xulosa, yetkazPartiya, type Bogliqlik, type Manzil, type NavbatQator, type TgTil } from '../_shared/bildirishnoma-yetkaz';
 
-type Env = TgEnv & { BILDIRISHNOMA_CRON_KALIT?: string };
+type Env = TgEnv & FcmEnv & { BILDIRISHNOMA_CRON_KALIT?: string };
 
 const JAVOB = { headers: { 'Cache-Control': 'no-store' } };
 const javob = (d: unknown, status = 200) => Response.json(d, { status, ...JAVOB });
 export const KALIT_MIN = 24;
 const PARTIYA = 50;
+const PUSH_PARTIYA = 25;
 const MAX_URINISH = 3;
 
 /** Kalit tekshiruvi: sozlanmagan → 'sozlanmagan', mos emas → 'rad'. */
@@ -50,25 +54,51 @@ export function bogliqlik(env: Env): Bogliqlik {
   };
 }
 
+type Qism = { javob?: Response; hisob: Record<string, unknown> };
+
+async function telegramQismi(env: Env): Promise<Qism> {
+  const n = await tgRpc<{ ok?: boolean; qatorlar?: NavbatQator[]; navbatga?: number; otkazildi?: number; nomalum?: number }>(env,
+    't2_bildirishnoma_tg_navbat_v1', { p_limit: PARTIYA, p_max_urinish: MAX_URINISH });
+  if (!n?.ok || !Array.isArray(n.qatorlar)) return { javob: javob({ ok: false, code: 'NAVBAT_XATO' }, 502), hisob: {} };
+  const natijalar = await yetkazPartiya(n.qatorlar, bogliqlik(env));
+  let yozildi = 0;
+  if (natijalar.length) {
+    const w = await tgRpc<{ ok?: boolean; yangilandi?: number }>(env, 't2_bildirishnoma_tg_natija_v1', { p_natijalar: natijalar, p_max_urinish: MAX_URINISH });
+    // Natija yozilmasa qatorlar «yuborilmoqda» qoladi va 30 daqiqadan keyin «nomalum» bo'ladi — qayta yuborilmaydi.
+    if (!w?.ok) return { javob: javob({ ok: false, code: 'NATIJA_YOZILMADI', olindi: natijalar.length, ...xulosa(natijalar) }, 502), hisob: {} };
+    yozildi = w.yangilandi ?? 0;
+  }
+  return { hisob: { telegram: true, olindi: natijalar.length, yozildi, navbatga: n.navbatga ?? 0, ...xulosa(natijalar) } };
+}
+
+async function pushQismi(env: Env): Promise<Qism> {
+  const n = await tgRpc<{ ok?: boolean; qatorlar?: PushQator[]; navbatga?: number }>(env, 't2_bildirishnoma_push_navbat_v1', { p_limit: PUSH_PARTIYA, p_max_urinish: MAX_URINISH });
+  if (!n?.ok || !Array.isArray(n.qatorlar)) return { javob: javob({ ok: false, code: 'PUSH_NAVBAT_XATO' }, 502), hisob: {} };
+  const natijalar = await yetkazPush(n.qatorlar, fcmMijoz(env));
+  let yozildi = 0;
+  if (natijalar.length) {
+    const w = await tgRpc<{ ok?: boolean; yangilandi?: number }>(env, 't2_bildirishnoma_push_natija_v1', { p_natijalar: natijalar, p_max_urinish: MAX_URINISH });
+    if (!w?.ok) return { javob: javob({ ok: false, code: 'PUSH_NATIJA_YOZILMADI', push_olindi: natijalar.length }, 502), hisob: {} };
+    yozildi = w.yangilandi ?? 0;
+  }
+  const x = xulosa(natijalar);
+  return { hisob: { push: true, push_olindi: natijalar.length, push_yozildi: yozildi, push_yuborildi: x.yuborildi, push_xato: x.xato, push_otkazildi: x.otkazildi, push_nomalum: x.nomalum } };
+}
+
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const env = ctx.env;
   const k = cronKalitTekshir(ctx.request, env.BILDIRISHNOMA_CRON_KALIT);
   if (k === 'sozlanmagan') return javob({ ok: false, code: 'SOZLANMAGAN' }, 503);
   if (k === 'rad') return javob({ ok: false, code: 'RAD' }, 403);
   if (!env.SUPABASE_URL || !env.SUPABASE_KEY) return javob({ ok: false, code: 'SERVER_SOZLANMAGAN' }, 503);
-  if (!tokenBormi(env)) return javob({ ok: true, telegram: false, olindi: 0 });
+  const tgYoq = !tokenBormi(env);
+  const pushYoq = !fcmBormi(env);
+  if (tgYoq && pushYoq) return javob({ ok: true, telegram: false, push: false, olindi: 0 });
 
-  const n = await tgRpc<{ ok?: boolean; qatorlar?: NavbatQator[]; navbatga?: number; otkazildi?: number; nomalum?: number }>(env,
-    't2_bildirishnoma_tg_navbat_v1', { p_limit: PARTIYA, p_max_urinish: MAX_URINISH });
-  if (!n?.ok || !Array.isArray(n.qatorlar)) return javob({ ok: false, code: 'NAVBAT_XATO' }, 502);
-
-  const natijalar = await yetkazPartiya(n.qatorlar, bogliqlik(env));
-  let yozildi = 0;
-  if (natijalar.length) {
-    const w = await tgRpc<{ ok?: boolean; yangilandi?: number }>(env, 't2_bildirishnoma_tg_natija_v1', { p_natijalar: natijalar, p_max_urinish: MAX_URINISH });
-    // Natija yozilmasa qatorlar «yuborilmoqda» qoladi va 30 daqiqadan keyin «nomalum» bo'ladi — qayta yuborilmaydi.
-    if (!w?.ok) return javob({ ok: false, code: 'NATIJA_YOZILMADI', olindi: natijalar.length, ...xulosa(natijalar) }, 502);
-    yozildi = w.yangilandi ?? 0;
-  }
-  return javob({ ok: true, telegram: true, olindi: natijalar.length, yozildi, navbatga: n.navbatga ?? 0, ...xulosa(natijalar) });
+  // Kanallar bir-biriga to'sqinlik qilmaydi: Telegram xatosi pushni to'xtatmaydi (har biri o'z holat jadvalida).
+  const tg: Qism = tgYoq ? { hisob: { telegram: false, olindi: 0 } } : await telegramQismi(env);
+  const ps: Qism = pushYoq ? { hisob: {} } : await pushQismi(env);
+  if (tg.javob) return tg.javob;
+  if (ps.javob) return ps.javob;
+  return javob({ ok: true, ...tg.hisob, ...ps.hisob });
 };
