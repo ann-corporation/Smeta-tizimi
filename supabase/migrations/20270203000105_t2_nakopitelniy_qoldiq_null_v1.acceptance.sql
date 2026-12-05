@@ -12,8 +12,8 @@ begin
   insert into public.t2_qator(obyekt_id,kompaniya_id,ota_id,tur,nom,birlik,hajm,narx,summa,tartib) values(o,c,rz,'mat','_TEST_NAKNULL_malum','m3',10,100,1000,2) returning id into q_malum;
   insert into public.t2_qator(obyekt_id,kompaniya_id,ota_id,tur,nom,birlik,hajm,narx,summa,tartib) values(o,c,rz,'mat','_TEST_NAKNULL_narxsiz','dona',10,null,null,3) returning id into q_nol;
   insert into public.t2_akt(obyekt_id,tur,oy,holat) values(o,'f2','2026-10-01','qoralama') returning id into f2;
-  insert into public.t2_akt_qator(akt_id,qator_id,obyekt_id,hajm,narx,summa) values(f2,q_malum,o,4,100,400);
-  insert into public.t2_akt_qator(akt_id,qator_id,obyekt_id,hajm,narx,summa) values(f2,q_nol,o,3,null,null);
+  insert into public.t2_akt_qator(akt_id,qator_id,obyekt_id,hajm,narx) values(f2,q_malum,o,4,100);
+  insert into public.t2_akt_qator(akt_id,qator_id,obyekt_id,hajm,narx) values(f2,q_nol,o,3,null);
   update public.t2_akt set holat='tasdiqlangan' where id=f2;
   r := public.t2_nakopitelniy_v2(o, a);
   j := r->'jami';
