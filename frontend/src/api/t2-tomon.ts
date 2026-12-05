@@ -162,7 +162,7 @@ export type BugunObyekt = {
   fakt: BugunPaket | null;
   f2: ({ soni: number; oxirgi_oy: string | null } & Partial<BugunPaket>) | null;
   f3: { soni: number; summa: number | null; oxirgi_sana: string | null } | null;
-  tolangan: { soni: number; summa: number; oxirgi_sana: string | null } | null;
+  tolangan: { soni: number; summa: number | null; oxirgi_sana: string | null } | null;
   /** F3 (QQS bilan) - to'langan; F3 yoki to'lov ruxsati yo'q bo'lsa null. */
   qarz: number | null;
   xabar_kutilmoqda: number; kutayotgan_taqdim: number; ochiq_murojaat: number;

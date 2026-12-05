@@ -319,7 +319,6 @@ export function TarifBolimi() {
   });
   const karta = (joylar.data?.ishJoylari ?? []).find((x) => x.kompaniya_id === id);
   const jami = joylar.data ? joylar.data.ishJoylari.length : null;
-  const obuna = token.data?.obuna;
   return (
     <div className="flex flex-col gap-4">
       <div className="fz-kpis">
@@ -328,17 +327,6 @@ export function TarifBolimi() {
         <Kpi yorliq="Foydalanuvchilar" qiymat={sonYoki(karta?.azolar)} izoh="joriy kompaniya a‘zolari" />
         <Kpi yorliq="Token balansi" qiymat={sonYoki(token.data?.balans)} />
       </div>
-      <Karta sarlavha="Tarif" tavsif="Joriy kompaniya uchun.">
-        {!id ? <p className="text-[13px] text-text-dim m-0">{t('Avval kompaniyani tanlang.')}</p> : (
-          <>
-            <Qator yorliq="Tarif" qiymat={token.isLoading ? '…' : obuna ? obuna.nom : '—'} />
-            <Qator yorliq="Oylik token" qiymat={sonYoki(obuna?.oylik_token)} />
-            <Qator yorliq="Obuna tugashi" qiymat={obuna?.tugaydi ?? '—'} />
-            <Qator yorliq="Saqlash hajmi (GB)" qiymat="—" />
-          </>
-        )}
-        <Link to="/admin/tokenlar" className="fz-btn fz-btn--sm self-start">{t('Tokenlar va obunani ochish')}</Link>
-      </Karta>
       <Karta sarlavha="To‘lov va hisob-kitob">
         <Tezorada matn="Onlayn to‘lov va hisob-faktura ulanmagan. To‘lov so‘rovlari hozircha Tokenlar sahifasida qo‘lda ko‘rib chiqiladi." />
       </Karta>

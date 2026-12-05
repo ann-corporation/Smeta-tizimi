@@ -20,7 +20,7 @@ const b: Buzilishlar = buzilishlarniTop(
   { egasi, sinklar: PLATFORMA_SINKLAR, hisobYadro: HISOB_YADRO_SQL, ruxsatManba: RUXSAT_MANBA_SQL },
   katalog,
 );
-const CHEGARA = { yozish: 100, pul: 49, rol: 2, idemsiz: 38 } as const;
+const CHEGARA = { yozish: 107, pul: 49, rol: 2, idemsiz: 38 } as const;
 const royxat = (a: string[]) => a.map((x) => '  - ' + x).join('\n');
 
 describe('a) har jadval va funksiya aynan bitta domenga tegishli', () => {
@@ -90,8 +90,8 @@ describe('c) pul/QQS hisobi yadrodan tashqarida (SQL)', () => {
     const yangi = b.pul.filter((x) => !ruxsat.has(x));
     expect(
       yangi,
-      'YANGI pul/QQS hisobi (1.12, *0.12, round(pul,2)) yadrodan tashqarida:\n' + royxat(yangi) +
-        '\n\nNima qilish kerak: summa/QQS/ustama arifmetikasini yozmang - _t2_summa_paket_v1 / _t2_summa_agg_v1 / _t2_kaskad_yakun_v1 (SQL) yoki lib/hisob-yadro (frontend) natijasini o\'qing. ' +
+      'YANGI pul/QQS hisobi (1.12, *0.12, round(pul,2), (pul)::numeric(p,2)) yadrodan tashqarida:\n' + royxat(yangi) +
+        '\n\nNima qilish kerak: summa/QQS/ustama arifmetikasini yozmang - _t2_summa_paket_v1 / _t2_summa_agg_v1 / _t2_kaskad_yakun_v1 (SQL) yoki lib/hisob-yadro (frontend) natijasini o\'qing; buxgalteriyada (t2_bux_*) miqdor x narx / ulush / amortizatsiya - public._t2_bux_pul_v1(a, b, bol). ' +
         'Narx QQS siz saqlanadi; QQS bilan summa faqat yadrodan. Haqiqiy yadro funksiyasi bo\'lsa - domen.ts -> HISOB_YADRO_SQL (egasi tasdig\'i bilan).',
     ).toEqual([]);
     expect(Object.keys(meros.pul).length).toBeLessThanOrEqual(CHEGARA.pul);

@@ -43,6 +43,8 @@ import { OdamTaklifForma } from '../../components/username/OdamTaklifForma';
 import { UsernameTaklifBanner } from '../../components/username/UsernameTaklifBanner';
 import { usernameOmmaviy } from '../../api/username';
 import { XizmatTakliflari } from '../components/XizmatTakliflari';
+import { KompaniyaTaklifKarta } from '../components/KompaniyaTaklifKarta';
+import { KompaniyaTaklifTekshiruv } from '../components/KompaniyaTaklifTekshiruv';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
@@ -613,7 +615,7 @@ function ControlCenterTabs({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniy
       </div>
       <div role="tabpanel" className="mt-3 flex flex-col gap-3">
         {tab === 'profil' && <><ProfilTab kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaLogoYuklash kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
-        {tab === 'azolar' && <><AzolarBoshqaruv kompaniyaId={kompaniyaId} kompaniyaNom={kompaniyaNom} isDirector={isDirector} /><OdamTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><TaklifHavolalari kompaniyaId={kompaniyaId} isDirector={isDirector} /><XizmatTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
+        {tab === 'azolar' && <><AzolarBoshqaruv kompaniyaId={kompaniyaId} kompaniyaNom={kompaniyaNom} isDirector={isDirector} /><OdamTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><TaklifHavolalari kompaniyaId={kompaniyaId} isDirector={isDirector} /><XizmatTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaTaklifKarta kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
         {tab === 'rollar' && <RollarTab kompaniyaId={kompaniyaId} isDirector={isDirector} />}
         {tab === 'modullar' && <ModullarTab kompaniyaId={kompaniyaId} isDirector={isDirector} />}
         {tab === 'loyiha' && <LoyihaObyektTab />}
@@ -750,6 +752,7 @@ export default function KompaniyaPage() {
             <div className="flex flex-col gap-2">
               <h3 className="fz-panel__h">{menSuperadmin ? t('Kompaniya so‘rovlari') : t('Mening so‘rovlarim')}</h3>
               <KompaniyaRoyxatlari />
+              {menSuperadmin && <KompaniyaTaklifTekshiruv />}
             </div>
           </div>
         </section>
