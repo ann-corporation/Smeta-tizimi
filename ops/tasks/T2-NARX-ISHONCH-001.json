@@ -1,0 +1,22 @@
+{
+  "id": "T2-NARX-ISHONCH-001",
+  "title": "Studio narxlash: tizim tajribasi (kam tasdiq), yetkazuvchilar o'rtachasi, internet narx agenti, Jarvis aniq qidiruv + R2 narx indeksi, avtomatik narxlash, bitta varaqda ko'p lokal smeta (egasi 2026-10-17)",
+  "owner": "claude",
+  "machine": "desktop",
+  "branch": "main",
+  "base_sha": "90a36f5",
+  "status": "released_main_owner_e2e_open",
+  "owns": [
+    "frontend/src/lib/smeta-studio/narx-ishonch.ts",
+    "frontend/src/lib/smeta-studio/narx-internet.ts",
+    "frontend/src/lib/smeta-ai/internet-narx.ts",
+    "frontend/src/lib/jarvis/qidiruv-sozlari.ts",
+    "frontend/src/lib/jarvis/katalog-kontekst.ts",
+    "supabase/migrations/20261106500000_t2_narx_tajriba_v1*.sql",
+    "supabase/migrations/20261106510000_t2_agent_qidiruv_v1*.sql"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "Studio sessiyasi egasi tomonidan to'xtatildi (2026-10-17) — Studio/narx-katalog/smeta-ai lane Claude(AI)da. Migratsiyalar 500000/510000 prod'da. Ochiq: egasi kirgan brauzerda production E2E.",
+  "depends_on": [],
+  "must_read": []
+}

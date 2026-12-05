@@ -1,0 +1,22 @@
+{
+  "id": "Q4-NAZORAT-HUJJAT-P1-20261205",
+  "title": "Q4 hujjatlar: nuqson dalolatnomasi, beton namuna akti, takliflar solishtirmasi (yagona dvigatel)",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/q4-nazorat-hujjatlar",
+  "base_sha": "a87b03348",
+  "status": "ready_for_review",
+  "depends_on": [
+    "Q4-YAKUNIY-QABUL-20261205"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "frontend/src/lib/hujjat-aylanish/kiritma.ts",
+    "frontend/src/i18n/lugat/qism/nazorat-hujjatlari.json"
+  ],
+  "production_write_allowed": false,
+  "note": "Egasi 2026-12-05: hujjatlar asosiy daromad. Reestr + shablon.ts + hujjatTokenBilan; #904 ustida. Server/migratsiya yo‘q."
+}
