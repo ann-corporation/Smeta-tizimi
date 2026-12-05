@@ -19,7 +19,7 @@ describe('project → contract → object navigator', () => {
     start(); expect(screen.queryByText('Smetani ochish')).toBeNull();
     fireEvent.click(screen.getByRole('button',{name:/Bog‘/}));
     const row=screen.getByRole('row',{name:/№ 1 · Asosiy/}); expect(row.textContent).toContain('100'); expect(row.textContent).toContain('narxsiz resurslar summaga kirmagan — Narxlar bo‘limida');
-    fireEvent.click(within(row).getByRole('button'));
+    fireEvent.click(within(row).getAllByRole('button')[0]);
     fireEvent.click(screen.getAllByRole('button',{name:'Smetani ochish'})[0]);
     expect(m.open).toHaveBeenCalledWith(objects[0],100);
     expect(screen.getByText('Obyekt B')).toBeTruthy();
