@@ -5,9 +5,10 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { murojaatlarOl, type TaqdimQisqa } from '../../api/t2-tomon';
-import { labNatijalarOl } from '../../api/t2-lab-sorov';
+import { murojaatlarOl, type MurojaatQisqa, type TaqdimQisqa } from '../../api/t2-tomon';
+import { labNatijalarOl, type LabNatija } from '../../api/t2-lab-sorov';
 import { t } from '../../i18n/til';
+import QabulTayyorlikAi from './QabulTayyorlikAi';
 import { labYigindisi, ochiqMurojaatSoni, taqdimYigindisi, type Belgi } from './qabul-tayyorlik-yordam';
 
 type Qator = { kalit: string; nom: string; belgi: Belgi; tafsilot: string; havola?: string };
@@ -20,16 +21,20 @@ function BelgiMatn({ b }: { b: Belgi }) {
 }
 
 export default function QabulTayyorlik({ kompaniyaId, aloqaId, obyektId, taqdimlar, obyektNom }: Props) {
-  const [ochiq, setOchiq] = useState<number | null | undefined>(undefined); // undefined = yuklanmoqda, null = noma'lum
-  const [lab, setLab] = useState<ReturnType<typeof labYigindisi> | null | undefined>(undefined);
+  const [murojaatlar, setMurojaatlar] = useState<MurojaatQisqa[] | null | undefined>(undefined); // undefined = yuklanmoqda, null = noma'lum
+  const [labRoyxat, setLabRoyxat] = useState<LabNatija[] | null | undefined>(undefined);
 
   useEffect(() => {
     let bekor = false;
-    setOchiq(undefined); setLab(undefined);
-    void murojaatlarOl(kompaniyaId, { aloqaId }).then((r) => { if (!bekor) setOchiq(r.ok ? ochiqMurojaatSoni(r.natija, obyektNom) : null); }).catch(() => { if (!bekor) setOchiq(null); });
-    void labNatijalarOl(kompaniyaId, obyektId).then((r) => { if (!bekor) setLab(r.ok ? labYigindisi(r.natija) : null); }).catch(() => { if (!bekor) setLab(null); });
+    setMurojaatlar(undefined); setLabRoyxat(undefined);
+    void murojaatlarOl(kompaniyaId, { aloqaId }).then((r) => { if (!bekor) setMurojaatlar(r.ok ? r.natija : null); }).catch(() => { if (!bekor) setMurojaatlar(null); });
+    void labNatijalarOl(kompaniyaId, obyektId).then((r) => { if (!bekor) setLabRoyxat(r.ok ? r.natija : null); }).catch(() => { if (!bekor) setLabRoyxat(null); });
     return () => { bekor = true; };
   }, [kompaniyaId, aloqaId, obyektId, obyektNom]);
+
+  const ochiq = useMemo(() => (murojaatlar === undefined ? undefined : murojaatlar === null ? null : ochiqMurojaatSoni(murojaatlar, obyektNom)), [murojaatlar, obyektNom]);
+  const lab = useMemo(() => (labRoyxat === undefined ? undefined : labRoyxat === null ? null : labYigindisi(labRoyxat)), [labRoyxat]);
+  const aiMalumot = useMemo(() => ({ obyektNom, taqdimlar, murojaatlar: murojaatlar ?? null, lab: labRoyxat ?? null }), [obyektNom, taqdimlar, murojaatlar, labRoyxat]);
 
   const qatorlar = useMemo(() => {
     const taqdimQatori = (kalit: string, resurs: string, nom: string, havola: string): Qator => {
@@ -53,6 +58,7 @@ export default function QabulTayyorlik({ kompaniyaId, aloqaId, obyektId, taqdiml
     <section className="fz-panel" data-testid="qabul-tayyorlik" aria-label={t('Qabul tayyorligi')}>
       <div className="fz-panel__h">
         <span>{t('Qabul tayyorligi')}</span>
+        {!yuklanmoqda && <QabulTayyorlikAi kompaniyaId={kompaniyaId} malumot={aiMalumot} />}
         {!yuklanmoqda && <span className={tayyorEmas ? 'text-text-mute' : 'text-ok'} data-testid="qabul-xulosa">{tayyorEmas ? t('{n} ta band tayyor emas', { n: tayyorEmas }) : `✓ ${t('Qabulga tayyor (ma’lumotlar bo‘yicha)')}`}</span>}
       </div>
       <ul className="divide-y divide-border">{qatorlar.map((q) => (
