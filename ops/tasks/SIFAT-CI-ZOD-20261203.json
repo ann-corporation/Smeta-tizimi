@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/migratsiya-ci-zod",
   "base_sha": "c3f5fb259",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     ".github/workflows/migratsiya-tekshir.yml",
     "tools/ci/migratsiya-tekshir.mjs",
@@ -17,5 +17,6 @@
   "must_read": [
     "AGENTS.md"
   ],
-  "production_write_allowed": false
+  "production_write_allowed": false,
+  "merged_pr": 824
 }

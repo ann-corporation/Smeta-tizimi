@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/windows-f2-daraxt",
   "base_sha": "9c456704",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -20,5 +20,6 @@
     "android-native/desktop/src/test/kotlin/uz/anncorp/qurai/desktop/F2DaraxtTest.kt",
     "android-native/desktop/src/main/resources/demo/tugun.json"
   ],
-  "note": "Additive hunks in shared files (merge trivial): desktop Modules.kt (SmetaScreen/F2Screen columns), DemoApi.kt (new entries only)."
+  "note": "Additive hunks in shared files (merge trivial): desktop Modules.kt (SmetaScreen/F2Screen columns), DemoApi.kt (new entries only).",
+  "merged_pr": 843
 }

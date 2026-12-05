@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/obyekt-paket-delta",
   "base_sha": "9c456704b",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -27,5 +27,6 @@
     "android-native/ROADMAP.md",
     "docs/architecture/OBYEKT_PAKET_OFFLINE_DESKTOP_V1.md"
   ],
-  "note": "Migratsiya hech qayerga qo'llanmagan; gateway bayroqlari (OBYEKT_PAKET_DELTA=1) o'chiq. frontend/src/api/t2-obyekt-paket.ts (#819) tegilmadi."
+  "note": "Migratsiya hech qayerga qo'llanmagan; gateway bayroqlari (OBYEKT_PAKET_DELTA=1) o'chiq. frontend/src/api/t2-obyekt-paket.ts (#819) tegilmadi.",
+  "merged_pr": 841
 }

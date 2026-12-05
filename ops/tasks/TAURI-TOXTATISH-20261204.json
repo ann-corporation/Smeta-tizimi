@@ -3,7 +3,7 @@
   "title": "Tauri CI/reliz trigger'larini to'xtatish (egasi qarori 04.12), kod o'chirilmaydi",
   "owner": "claude",
   "branch": "claude/tauri-toxtatish",
-  "status": "ready_for_review",
+  "status": "merged",
   "production_write_allowed": false,
   "owns": [
     ".github/workflows/mobile.yml",
@@ -15,5 +15,6 @@
   "must_read": [
     "AGENTS.md",
     "docs/governance/CONSTITUTION.md"
-  ]
+  ],
+  "merged_pr": 842
 }

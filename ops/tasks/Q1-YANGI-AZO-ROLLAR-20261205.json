@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/q1-yangi-azo-rollar",
   "base_sha": "08bc9f774",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -28,5 +28,6 @@
     "android-native/shared/src/main/resources/site-i18n/en.json"
   ],
   "production_write_allowed": false,
-  "note": "Egasi 05.12: bo'limlar katalogi (#891) uchun 7 yangi a'zo roli; mavjud rollar ruxsati o'zgarmaydi. QO'LLANMAYDI — egasi tasdiqlaydi."
+  "note": "Egasi 05.12: bo'limlar katalogi (#891) uchun 7 yangi a'zo roli; mavjud rollar ruxsati o'zgarmaydi. QO'LLANMAYDI — egasi tasdiqlaydi.",
+  "merged_pr": 911
 }

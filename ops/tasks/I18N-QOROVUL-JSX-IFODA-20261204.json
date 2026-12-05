@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/i18n-qorovul-jsx-ifoda",
   "base_sha": "2325b34c8",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "frontend/src/i18n/qorovul.test.ts",
     "frontend/src/i18n/qorovul-matn.ts",
@@ -16,5 +16,6 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Faqat JSX {…} ichidagi taqqoslash/arrow > niqoblanadi; baza.json tegilmadi."
+  "note": "Faqat JSX {…} ichidagi taqqoslash/arrow > niqoblanadi; baza.json tegilmadi.",
+  "merged_pr": 867
 }

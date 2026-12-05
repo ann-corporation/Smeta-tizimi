@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/bux-s6-1c-osv",
   "base_sha": "3dd5c12cf",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [
     "BUXGALTERIYA-ADR-20261204"
   ],
@@ -24,5 +24,6 @@
     "frontend/src/i18n/lugat/qism/buxgalteriya-osv-sverka.json"
   ],
   "production_write_allowed": false,
-  "note": "Yangi RPC/migratsiya yoq (mavjud t2_bux_osv_v1 va t2_bux_saldo_import_v1). 20270204001300 slot ishlatilmadi."
+  "note": "Yangi RPC/migratsiya yoq (mavjud t2_bux_osv_v1 va t2_bux_saldo_import_v1). 20270204001300 slot ishlatilmadi.",
+  "merged_pr": 857
 }

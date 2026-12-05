@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/bux-s10-forma12",
   "base_sha": "3dd5c12cf",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [
     "BUXGALTERIYA-ADR-20261204"
   ],
@@ -32,5 +32,6 @@
     ".github/workflows/buxgalteriya-forma12-sql.yml"
   ],
   "production_write_allowed": false,
-  "note": "Migratsiya 20270204001700 prodga QOLLANMAGAN (additiv JSON maydonlar). Rasmiy qator kodlari T — bosh buxgalter tasdig'i."
+  "note": "Migratsiya 20270204001700 prodga QOLLANMAGAN (additiv JSON maydonlar). Rasmiy qator kodlari T — bosh buxgalter tasdig'i.",
+  "merged_pr": 859
 }

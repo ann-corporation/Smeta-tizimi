@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/zakazchik-test-fix",
   "base_sha": "7f216fc8d",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -16,5 +16,6 @@
     "frontend/src/admin/zakazchik/zakazchik.test.tsx",
     "ops/tasks/ZAKAZCHIK-TEST-FIX-20261205.json"
   ],
-  "note": "Test-only change. UI untouched: F2Bayroqlar (#890) legitimately lists the pending F-2 again; its unmocked f2TekshiruvOl made the duplicate appear after async fetch failure (CI-timing race)."
+  "note": "Test-only change. UI untouched: F2Bayroqlar (#890) legitimately lists the pending F-2 again; its unmocked f2TekshiruvOl made the duplicate appear after async fetch failure (CI-timing race).",
+  "merged_pr": 932
 }

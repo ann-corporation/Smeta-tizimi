@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/pto-e2e",
   "base_sha": "3dd5c12c",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -20,5 +20,6 @@
     ".github/workflows/e2e.yml",
     "ops/ACTIVE_TASKS.json"
   ],
-  "note": "Mavjud Playwright e2e (smoke job) kengaytirildi; real backend/login yo'q, hamma /api/* tarmoq qatlamida mock."
+  "note": "Mavjud Playwright e2e (smoke job) kengaytirildi; real backend/login yo'q, hamma /api/* tarmoq qatlamida mock.",
+  "merged_pr": 846
 }

@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/q1-s0-bekor-f2-arxiv",
   "base_sha": "a97631d02",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270208000100_t2_akt_qator_bekor_arxiv_v1.sql",
     "supabase/migrations/20270208000100_t2_akt_qator_bekor_arxiv_v1.rollback.sql",
@@ -22,5 +22,6 @@
     "docs/ops/MALUMOT_SAQLASH_SIYOSATI.md"
   ],
   "production_write_allowed": false,
-  "note": "#821 ustiga stack. arxiv-siyosat.ts ga bitta QATOR qatori (R2-ARXIV egaligi, shu stack ichida). Migratsiya qollanmagan, prod DB ga yozilmagan; qollash egasi ruxsati bilan tungi poezdda, keyin VACUUM FULL t2_akt_qator. | Prod: migratsiya 05.12 03:16-03:20 qo'llandi (egasi ruxsati), schema_migrations yozildi. | Prod: migratsiya 05.12 03:16-03:20 qo'llandi (egasi ruxsati), schema_migrations yozildi."
+  "note": "#821 ustiga stack. arxiv-siyosat.ts ga bitta QATOR qatori (R2-ARXIV egaligi, shu stack ichida). Migratsiya qollanmagan, prod DB ga yozilmagan; qollash egasi ruxsati bilan tungi poezdda, keyin VACUUM FULL t2_akt_qator. | Prod: migratsiya 05.12 03:16-03:20 qo'llandi (egasi ruxsati), schema_migrations yozildi. | Prod: migratsiya 05.12 03:16-03:20 qo'llandi (egasi ruxsati), schema_migrations yozildi.",
+  "merged_pr": 881
 }
