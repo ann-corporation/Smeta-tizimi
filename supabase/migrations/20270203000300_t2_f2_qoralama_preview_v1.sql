@@ -11,6 +11,13 @@
 -- NULL = noma'lum: narxsiz qator summasi NULL, narxsiz_soni da sanaladi, 0 emas. Qo'llanmagan: L0 qo'llaydi. Rollback: .rollback.sql.
 begin;
 
+-- Tartib himoyasi: #850 (transport_toliq, 'ish' usuli) shu migratsiyadan KEYIN qo'llanadi. Agar 7 arg yadroda 'ish' allaqachon bor bo'lsa, bu fayl uni (8 arg tanada) yo'qotardi.
+do $g$ begin
+  if exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = '_t2_summa_agg_v1' and p.pronargs = 7 and p.prosrc like '%''narx_ichida'', ''ish''%') then
+    raise exception 'F2_QORALAMA_TARTIB: _t2_summa_agg_v1 da transport usuli ish bor (#850 oldin qo''llangan) - avval shu migratsiya, keyin 20270204000600';
+  end if;
+end $g$;
+
 create or replace function public._t2_f2_qoralama_qator_v1(p jsonb)
 returns table(ord int, qator_id bigint, qty numeric, narx numeric, amt numeric, summa numeric, raw_snapshot jsonb)
 language sql immutable set search_path = public, pg_temp as $$
