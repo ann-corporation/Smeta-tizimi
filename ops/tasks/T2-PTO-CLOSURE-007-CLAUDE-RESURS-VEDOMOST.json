@@ -1,0 +1,24 @@
+{
+  "id": "T2-PTO-CLOSURE-007-CLAUDE-RESURS-VEDOMOST",
+  "title": "Category (ЧЕЛ/МАШ/МАТ/ОБ/КАБ/М-К) resource statement rolled up from the whole smeta+F2, requested directly by the owner as the third of three parallel independent goals (Claude's own lane, alongside Codex's Narxlar cutover and Antigravity's document export)",
+  "owner": "claude",
+  "branch": "integration/next-main-release-v1-local2",
+  "base_sha": "62c2f1a",
+  "base_ref": "origin/integration/next-main-release-v1",
+  "status": "released",
+  "lane_of": "T2-PTO-DAILY-WORKFLOW-CLOSURE-007",
+  "owns": [
+    "frontend/src/lib/resurs-vedomost.ts",
+    "frontend/src/admin/sahifalar/ResursVedomostNative.tsx",
+    "ops/handoff/T2_PTO_CLOSURE_007_CLAUDE_RESURS_VEDOMOST.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_PTO_CLOSURE_007_CLAUDE_RESURS_VEDOMOST.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "2026-09-05: pure aggregation over the already-correct t2_qator_holat view (fixed earlier this session) -- no new calculation, only a category+resource rollup filtering to leaf resource rows (tur in rs/mat/ob), excluding rz/bl so work-line amounts are never double-counted against their own resource lines. Widened the T2QatorHolat TS type (tur/kod/birlik/kat were missing even though the SQL view already returns them, confirmed by reading the migration SQL directly) -- same class of gap as the earlier T2Qator.versiya fix. FOLLOW-UP RESOLVED: once shared-machine memory pressure cleared, tsc -b caught a real error the manual audit had missed (a mock helper spreading unknown[] into a typed function, then an arg-count mismatch after the first fix) in ResursVedomostNative.test.tsx -- fixed, then tsc -b, vite build, full vitest suite (234/234, one initial failure in AdditionalReplacementNative.test.tsx reproduced as a transient waitFor timeout under concurrent load, confirmed non-reproducing in isolation and on full-suite rerun), oxlint, and governance-check all passed clean. Fully verified, no open gates."
+}

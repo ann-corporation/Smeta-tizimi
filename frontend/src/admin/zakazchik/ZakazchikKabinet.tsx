@@ -13,6 +13,7 @@ import { t } from '../../i18n/til';
 import { Bolim, HolatBelgi } from './tomon-ui';
 import NazoratTayinlash from './NazoratTayinlash';
 import BugunBolimi from './BugunBolimi';
+import F2Bayroqlar from './F2Bayroqlar';
 import { oyMatn, pul, sana } from './tomon-yordam';
 import { bajarilishFoizi } from './obyekt-portali-yordam';
 import { raqamTozala } from '../../lib/raqam-belgi';
@@ -102,6 +103,7 @@ export default function ZakazchikKabinet() {
             <ul className="divide-y divide-border">{kutayotgan.slice(0, 6).map((x) => <KutayotganQator key={x.id} x={x} />)}</ul>
           </Bolim>
         )}
+        {kutayotgan && kutayotgan.length > 0 && <F2Bayroqlar kompaniyaId={kompaniyaId} taqdimlar={kutayotgan} />}
 
         {faol && faol.length === 0 && (
           <Bolim sarlavha="Boshlash">

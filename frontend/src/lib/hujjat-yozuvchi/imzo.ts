@@ -7,12 +7,12 @@
  * Nom hech qachon o'ylab topilmaydi.
  */
 
-export type ImzoRol = 'ЗАКАЗЧИК' | 'ПОДРЯДЧИК' | 'СУБПОДРЯДЧИК' | 'ТЕХНАДЗОР' | 'СОСТАВИЛ' | 'ПРОВЕРИЛ';
+export type ImzoRol = 'ЗАКАЗЧИК' | 'ПОДРЯДЧИК' | 'СУБПОДРЯДЧИК' | 'ТЕХНАДЗОР' | 'ПРОЕКТИРОВЩИК' | 'ЭКСПЛУАТИРУЮЩАЯ ОРГАНИЗАЦИЯ' | 'СОСТАВИЛ' | 'ПРОВЕРИЛ';
 
 export type ImzoTomon = { rol: ImzoRol; nom?: string | null; /** Hujjat turiga xos lavozim yorlig'i (masalan Ф-2: «Производитель работ») — izoh qatori (lavozim, Ф.И.О.). Berilmasa — umumiy izoh. */ lavozim?: string };
 
 /** Oferta va tomonlar nomi uchun qisqa kirish: tashkilot yoki F.I.O. */
-export type ImzoNomlar = { zakazchik?: string; pudratchi?: string; subpudratchi?: string; texnadzor?: string; tuzuvchi?: string; tekshiruvchi?: string };
+export type ImzoNomlar = { zakazchik?: string; pudratchi?: string; subpudratchi?: string; texnadzor?: string; loyihachi?: string; ekspluatatsiya?: string; tuzuvchi?: string; tekshiruvchi?: string };
 
 export const IMZO_CHIZIQ = '________________________________________';
 export const IMZO_IMZO_CHIZIQ = '____________________';
@@ -36,6 +36,8 @@ export function imzoTomonlari(rollar: readonly ImzoRol[], nomlar?: ImzoNomlar, l
     ПОДРЯДЧИК: nomlar?.pudratchi,
     СУБПОДРЯДЧИК: nomlar?.subpudratchi,
     ТЕХНАДЗОР: nomlar?.texnadzor,
+    ПРОЕКТИРОВЩИК: nomlar?.loyihachi,
+    'ЭКСПЛУАТИРУЮЩАЯ ОРГАНИЗАЦИЯ': nomlar?.ekspluatatsiya,
     СОСТАВИЛ: nomlar?.tuzuvchi,
     ПРОВЕРИЛ: nomlar?.tekshiruvchi,
   };
@@ -43,4 +45,4 @@ export function imzoTomonlari(rollar: readonly ImzoRol[], nomlar?: ImzoNomlar, l
 }
 
 /** Tashkilot tomonlari (muhr qo'yiladi) va shaxslar (СОСТАВИЛ/ПРОВЕРИЛ). */
-export const imzoMuhrli = (rol: ImzoRol): boolean => rol === 'ЗАКАЗЧИК' || rol === 'ПОДРЯДЧИК' || rol === 'СУБПОДРЯДЧИК' || rol === 'ТЕХНАДЗОР';
+export const imzoMuhrli = (rol: ImzoRol): boolean => rol === 'ЗАКАЗЧИК' || rol === 'ПОДРЯДЧИК' || rol === 'СУБПОДРЯДЧИК' || rol === 'ТЕХНАДЗОР' || rol === 'ПРОЕКТИРОВЩИК' || rol === 'ЭКСПЛУАТИРУЮЩАЯ ОРГАНИЗАЦИЯ';

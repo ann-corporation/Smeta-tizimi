@@ -23,7 +23,8 @@ Native now: warehouse (stock, receipts and issues lists, item card with history,
 
 The warehouse client (Android + Windows) is aligned with the real POST /api/ombor-buyruq contract and pinned by OmborServerContractTest (shared); the BFF allow-list MOBIL_OMBOR_AMAL is unchanged.
 
-Still open: texnadzor acceptance for the external party (needs /api/tomon + nazorat in the mobile BFF), row-level cumulative table (needs /api/hujjat-nazorat in the BFF), profile photo / sessions / notification settings (need /api/profil actions in the BFF allow-list), voice command server endpoint in the BFF allow-list.
+Done (Q4): row-level cumulative table (read only, GET /api/hujjat-nazorat?amal=nakopitelniy in the BFF).
+Still open: texnadzor acceptance for the external party (needs /api/tomon + nazorat in the mobile BFF), profile photo / sessions / notification settings (need /api/profil actions in the BFF allow-list), voice command server endpoint in the BFF allow-list.
 
 ## Round P10 (0.1.10)
 

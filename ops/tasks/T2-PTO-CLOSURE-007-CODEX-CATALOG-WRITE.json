@@ -1,0 +1,24 @@
+{
+  "id": "T2-PTO-CLOSURE-007-CODEX-CATALOG-WRITE",
+  "title": "Real write RPC for construction catalog ingestion (t2_catalog_observation_yoz_v1), wiring the already-merged pure catalog-ingest adapter to actually persist observations",
+  "owner": "codex",
+  "branch": "codex/t2-catalog-write-v1",
+  "base_sha": "181d87e",
+  "base_ref": "origin/integration/next-main-release-v1",
+  "status": "merged",
+  "lane_of": "T2-PTO-DAILY-WORKFLOW-CLOSURE-007",
+  "owns": [
+    "supabase/migrations/20260924130000_t2_catalog_write_v1*.sql",
+    "ops/handoff/T2_PTO_CLOSURE_007_CODEX_CATALOG_WRITE_REPORT.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_PTO_CLOSURE_007_CODEX_CATALOG_WRITE.md",
+    "ops/handoff/T2_LRV_PRODUCT_AUDIT_001_ANTIGRAVITY.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "New lane opened 2026-09-05. frontend/src/lib/catalog-ingest/ is merged but has zero route consumers and its target tables are locked (revoke all from public/anon/authenticated) -- route-independent, safe regardless of the pending GAS-cutover decision. production_write_allowed:true for the same synthetic-data-then-cleanup testing reason as the sibling Additional/Replacement lane. 2026-09-05 MERGED (Claude review): commit 93c656b76d6bf3c80bc5c08b9c77154e64c7e95d read in full -- idempotency via request-hash fingerprint (not full request), exact-normalized-match-only auto-link index t2_ish_turi_identity_exact_ix, explicitly REFUSES to auto-link or copy price for resource/material observations (t2_narx/material_alias have no code column so an exact triplet can't be proven -- Codex's own judgment call, correctly conservative, matches Cross-Object Price Safety law more carefully than the brief's literal wording), source_type='other' explicitly rejected rather than silently accepted, batch capped 1-1000, duplicate-source-line-in-batch detection, per-observation scope-consistency check, prices_stored:false in result. Independently ran tsc -b, tsc -p tsconfig.functions.json, oxlint, vitest (full 203/203 + targeted catalog-ingest/index.test.ts), vite build, governance-check -- all clean. Independently confirmed via Supabase MCP (read-only) against production: migration 20260905045803_t2_catalog_write_v1 present, t2_catalog_observation_yoz_v1 exists (5 args), t2_catalog_ingest_command empty (0 rows, BEGIN...ROLLBACK test method), t2_work_type_observation has 0 rows (no residue), zero test companies matching '_TEST_CATALOG%'. sb-yoz.ts merge conflict with sibling addrepl branch resolved (both AMALLAR entries + else-if blocks kept, independent)."
+}

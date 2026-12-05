@@ -1,0 +1,27 @@
+{
+  "id": "T2-LRV-CLOSURE-006-CODEX-DBINDEP",
+  "title": "Additional/Replacement client contract + catalog ingestion adapter (pure, DB-independent, parallel to Tree V2)",
+  "owner": "codex",
+  "branch": "codex/t2-lrv-dbindep-v1",
+  "base_sha": "4c3ab4b22ebda81ae743b5ae73cdda10dee5acc6",
+  "head": "199a57268bf73a582f48788046c9d4e58c1d7509",
+  "base_ref": "origin/integration/next-main-release-v1",
+  "status": "merged",
+  "lane_of": "T2-GAS-EXIT-LRV-CONTROL-001",
+  "owns": [
+    "frontend/src/api/t2-additional-replacement.ts",
+    "frontend/src/lib/catalog-ingest/",
+    "ops/handoff/T2_LRV_CLOSURE_006_CODEX_DBINDEP_REPORT.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_LRV_CLOSURE_006_CLAUDE.md",
+    "ops/handoff/T2_LRV_CLOSURE_006_CODEX_DBINDEP.md",
+    "ops/handoff/T2_LRV_CONTROL_001_CONTRACT.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "MERGED into integration/next-main-release-v1 2026-09-04 -- reviewed, see T2_LRV_CLOSURE_006_CLAUDE_INTEGRATION_REVIEW.md. Confirmed: sb-yoz.ts AMALLAR whitelist untouched (client wrappers genuinely don't work yet, as claimed), catalog-ingest's matchCatalogObservations() enforces companyId equality (no cross-company price leak) and exact normalized code+name+unit only (no fuzzy auto-merge), tests are real behavioral assertions (mocked fetch body shape, cross-company contamination case) not tautological. Additive-only diff, zero merge conflicts. Gates independently re-run: tsc -b clean, vitest 145/145 (then 150/150 merged), oxlint 0 new warnings."
+}

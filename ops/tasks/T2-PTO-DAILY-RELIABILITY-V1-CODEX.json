@@ -1,0 +1,25 @@
+{
+  "id": "T2-PTO-DAILY-RELIABILITY-V1-CODEX",
+  "title": "T2 PTO kundalik kanonik workflow reliability checkpointi",
+  "owner": "codex",
+  "branch": "codex/t2-daily-workflow-reliability-v1",
+  "base_sha": "7a49befb611408c8b39ebd8e564465eb423b61bf",
+  "status": "superseded",
+  "lane_of": "T2-PTO-DAILY-WORKFLOW-CLOSURE-007",
+  "owns": [
+    "ops/handoff/T2_PTO_DAILY_WORKFLOW_RELIABILITY_V1_CODEX.md"
+  ],
+  "depends_on": [
+    "T2-PTO-DAILY-WORKFLOW-CLOSURE-007"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/NEXT_MAIN_RELEASE_CONTINUATION.md",
+    "ops/handoff/T2_PTO_DAILY_WORKFLOW_RELIABILITY_V1_CODEX.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "2026-09-06: native T2 kundalik workflow reliability checkpointi. Integration f182bd7 ga yangilandi; live LRV approved-F2 rollup view migratsiyasi qayd etildi; source gate'lar PASS. Candidate Cloudflare deployi authenticated vertikal smoke bilan hali tasdiqlanmagan, Sheets bridge esa owner aktivatsiyasi va round-trip dalilini kutmoqda.",
+  "note": "Lock closed 2026-12-03 by owner decision (stale locks): branch codex/t2-daily-workflow-reliability-v1 has 0 commits ahead of main, last commit 2026-09-06."
+}
