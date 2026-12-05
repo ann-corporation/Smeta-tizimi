@@ -41,4 +41,6 @@ export const ROLE_LABELS: Record<string, string> = {
   buyurtmachi: 'Buyurtmachi', pudratchi: 'Pudratchi', kuzatuvchi: 'Kuzatuvchi',
   omborchi: 'Omborchi', mexanik: 'Mexanik', kadr: 'Kadrlar xodimi', taminotchi: 'Ta’minotchi', usta: 'Usta',
   brigadir: 'Brigadir', haydovchi: 'Haydovchi', inspektor: 'Inspektor', loyihachi: 'Loyihachi', sotuvchi: 'Sotuv menejeri',
+  yurist: 'Yurist', laborant: 'Laborant', dispetcher: 'Dispetcher', sifat: 'Sifat nazoratchisi (OTK)',
+  mehnat_muhofaza: 'Mehnat muhofazasi muhandisi', tender: 'Tender mutaxassisi', ekspert: 'Ekspert',
 };
