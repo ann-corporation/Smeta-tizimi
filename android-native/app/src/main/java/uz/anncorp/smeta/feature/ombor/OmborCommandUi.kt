@@ -100,6 +100,7 @@ private fun messageRes(m: CmdMessage): Int = when (m) {
     CmdMessage.FAILED -> R.string.ombor_cmd_m_failed
     CmdMessage.LOW_STOCK -> R.string.ombor_cmd_m_stock
     CmdMessage.NO_WAREHOUSE -> R.string.ombor_cmd_m_nowarehouse
+    CmdMessage.TOKEN_EXPIRED -> R.string.ombor_cmd_m_expired
 }
 
 /**
@@ -129,7 +130,7 @@ internal fun CommandPreviewDialog(p: CommandPreview, ui: OmborUi, vm: OmborViewM
         else -> false
     }
     // Autocomplete: typing a different name asks the server for the names this warehouse entered before.
-    LaunchedEffect(name) { if (isMove && name != p.name) vm.suggest(name) }
+    LaunchedEffect(name) { if (isMove && name != p.name) vm.suggest(name, p.kind == CommandKind.ISSUE) }
     val shown = (if (name != p.name) ui.cmd.suggestions else p.alternatives).filter { it.name != name }.take(5)
     AlertDialog(
         onDismissRequest = vm::dismissCommand,
