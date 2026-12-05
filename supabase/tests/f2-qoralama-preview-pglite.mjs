@@ -63,6 +63,8 @@ await saqla(500,qs);
 const eski=await paket(500);
 assert.ok(eski.ustamali>eski.ustamasiz,'ustamali > ustamasiz');
 assert.equal(eski.narxsiz_soni,1,'narxsiz qator NULL, 0 emas');
+// Prodda paket (siz qismi) 20261221620000 dan beri _t2_summa_paket_tashqari_v1 ni qo'shadi: fixture'da bo'sh jsonb (hisob o'zgarmaydi), migratsiya uni saqlashi kerak.
+await db.exec(`create function _t2_summa_paket_tashqari_v1(a jsonb, nk jsonb) returns jsonb language sql stable as $$ select '{}'::jsonb $$`);
 // YANGI migratsiya
 await db.exec(await mig('20270203000300_t2_f2_qoralama_preview_v1.sql'));
 const yangi=await paket(500);

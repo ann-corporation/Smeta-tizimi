@@ -1,3 +1,7 @@
+-- PROD-REBASE (2026-12-05): migratsiya prodning JORIY ta'riflari ustiga qayta yozildi: (a) _t2_summa_agg_v1 7 arg prodda #931 (20270209000200) dan beri
+--   LANGUAGE plpgsql + plan_cache_mode=force_custom_plan + #variable_conflict use_column (md5 prosrc 5f7b2bca...) — 8 arg yadro va 7 arg wrapper shu shaklda;
+--   (b) _t2_summa_paket_v1 5 arg prodda 20261221620000 (smetadan_tashqari) dan beri siz-qismda `|| _t2_summa_paket_tashqari_v1(a.agg, n.x->'nk')` ni qo'shadi —
+--   6 arg tana ham shuni saqlaydi. Rollback prodning shu joriy ta'riflarini tiklaydi.
 -- 20270203000300 - F-2 oynasi: SAQLANMAGAN qoralama jami SERVER yadrosidan (egasi 2026-11-17 «F2 oynasi: saqlanmagan qoralama ham server dvigatelidan chiqishi kerak»).
 -- Yangi formula YO'Q: `_t2_summa_agg_v1` / `_t2_summa_paket_v1` (akt jami bilan bir xil yadro) ga ixtiyoriy `p_qoralama` jsonb qo'shildi: berilsa
 -- akt qatorlari o'rniga SHU qatorlar (sbT2AktYaratV2 / f2_qoralama_yangila payloadi shaklida) olinadi; null bo'lsa natija AYNAN avvalgidek.
@@ -23,10 +27,14 @@ grant execute on function public._t2_f2_qoralama_qator_v1(jsonb) to service_role
 
 CREATE OR REPLACE FUNCTION public._t2_summa_agg_v1(p_obyekt_ids bigint[], p_olchov text, p_akt_ids bigint[], p_dan date, p_gacha date, p_podval text, p_blok text, p_qoralama jsonb)
  RETURNS TABLE(obyekt_id bigint, agg jsonb)
- LANGUAGE sql
+ LANGUAGE plpgsql
  STABLE
  SET search_path TO 'public', 'pg_temp'
+ SET plan_cache_mode TO 'force_custom_plan'
 AS $function$
+#variable_conflict use_column
+begin
+  return query
   with recursive
   ov as (select x.* from public._t2_f2_qoralama_qator_v1(p_qoralama) x),
   bolim0 as (
@@ -170,6 +178,7 @@ AS $function$
   left join ag on ag.obyekt_id = o.id
   left join svq on svq.obyekt_id = o.id
   left join sub on sub.obyekt_id = o.id;
+end
 $function$;
 revoke all on function public._t2_summa_agg_v1(bigint[], text, bigint[], date, date, text, text, jsonb) from public, anon, authenticated;
 grant execute on function public._t2_summa_agg_v1(bigint[], text, bigint[], date, date, text, text, jsonb) to service_role;
@@ -177,10 +186,15 @@ grant execute on function public._t2_summa_agg_v1(bigint[], text, bigint[], date
 -- Eski 7 argumentli imzo: wrapper (natija avvalgidek).
 CREATE OR REPLACE FUNCTION public._t2_summa_agg_v1(p_obyekt_ids bigint[], p_olchov text, p_akt_ids bigint[], p_dan date, p_gacha date, p_podval text, p_blok text)
  RETURNS TABLE(obyekt_id bigint, agg jsonb)
- LANGUAGE sql STABLE
+ LANGUAGE plpgsql
+ STABLE
  SET search_path TO 'public', 'pg_temp'
+ SET plan_cache_mode TO 'force_custom_plan'
 AS $function$
-  select x.obyekt_id, x.agg from public._t2_summa_agg_v1(p_obyekt_ids, p_olchov, p_akt_ids, p_dan, p_gacha, p_podval, p_blok, null::jsonb) x;
+#variable_conflict use_column
+begin
+  return query select x.obyekt_id, x.agg from public._t2_summa_agg_v1(p_obyekt_ids, p_olchov, p_akt_ids, p_dan, p_gacha, p_podval, p_blok, null::jsonb) x;
+end
 $function$;
 
 create or replace function public._t2_summa_paket_v1(
@@ -190,7 +204,7 @@ language sql stable set search_path = public, pg_temp as $$
   with siz as (
     select a.obyekt_id,
            public._t2_summa_paket_hisob_v1(a.agg, n.x->'nk')
-             || jsonb_build_object('nk_manba', n.x->>'nk_manba', 'podval_id', n.x->'podval_id', 'olchov', p_olchov) as paket
+             || jsonb_build_object('nk_manba', n.x->>'nk_manba', 'podval_id', n.x->'podval_id', 'olchov', p_olchov) || public._t2_summa_paket_tashqari_v1(a.agg, n.x->'nk') as paket
       from public._t2_summa_agg_v1(p_obyekt_ids, p_olchov, p_akt_ids, p_dan, p_gacha, 'siz', null, p_qoralama) a
       cross join lateral (select public._t2_obyekt_nk_v1(a.obyekt_id) as x) n
      where n.x is not null
