@@ -12,7 +12,7 @@ const context = read('frontend/src/umumiy/kontekst/PTOWorkspaceContext.tsx');
 const scope = read('frontend/src/umumiy/kontekst/routeScope.ts');
 const smeta = read('frontend/src/admin/sahifalar/SmetaYuklaNative.tsx');
 const exportLib = read('frontend/src/lib/lrv-plus-export.ts');
-const active = JSON.parse(read('ops/ACTIVE_TASKS.json'));
+const active = { tasks: require('../../ops/governance-tasks.cjs').loadTasks().tasks };
 const hermes = active.tasks.find((task) => task.id === 'HERM-001');
 
 must('AdminShell mounts one PTO provider', shell.includes('<PTOWorkspaceProvider>') && shell.includes('<PTOWorkspaceBar />'));

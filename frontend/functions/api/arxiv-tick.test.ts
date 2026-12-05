@@ -54,7 +54,7 @@ describe('arxivTickIsh', () => {
     const c: string[] = [];
     const r = await arxivTickIsh(bosh(c), {}, new Date('2026-11-15T22:00:00Z'));
     expect(r.ok).toBe(true);
-    expect(c.filter((x) => x === 't2_arxiv_batch_v1')).toHaveLength(7);
+    expect(c.filter((x) => x === 't2_arxiv_batch_v1')).toHaveLength(8); // +t2_akt_qator (20270208000100)
     expect(c).toContain('t2_arxiv_jurnal_yoz_v1');
     expect(c).not.toContain('t2_arxiv_ogohlantir_v1');
   });
@@ -113,7 +113,7 @@ describe('baza tozalash: navbat ochligi va qayta sovutish', () => {
     const { c, d } = mk({ rpc: (nom, a) => (nom === 't2_arxiv_batch_v1' && a.p_jadval === 't2_onboarding_command_log' ? new Error('RPC_t2_arxiv_batch_v1_500') : undefined) });
     const r = await arxivTickIsh(d, {}, tun, { pauzaMs: 0 });
     const jadvallar = c.filter((x) => x.nom === 't2_arxiv_batch_v1').map((x) => x.a.p_jadval);
-    expect(new Set(jadvallar).size).toBe(7);
+    expect(new Set(jadvallar).size).toBe(8); // +t2_akt_qator (20270208000100)
     expect(c.map((x) => x.nom)).toContain('t2_arxiv_snap_nomzod_v1');
     expect(c.map((x) => x.nom)).toContain('t2_arxiv_tozalash_snap_tasdiqli_v1');
     expect(r.ok).toBe(false);

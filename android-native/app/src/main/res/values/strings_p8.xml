@@ -168,4 +168,5 @@
     <string name="ombor_cmd_m_nowarehouse">Markaziy ombor topilmadi. Avval omborni tanlang.</string>
     <string name="ombor_cmd_suggest">Oldin kiritilgan nomlar</string>
     <string name="ombor_cmd_m_failed">Buyruq bajarilmadi. Keyinroq urinib ko\'ring.</string>
+    <string name="ombor_cmd_m_expired">Buyruq muddati tugagan (15 daqiqa). Qaytadan yuboring.</string>
     <string name="ombor_computed_note">Qoldiq kirim va chiqim harakatlaridan hisoblangan.</string></resources>

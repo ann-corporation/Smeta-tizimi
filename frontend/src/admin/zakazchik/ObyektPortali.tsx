@@ -14,6 +14,8 @@ import { taqdimlarOl, zakazchikObyektlarOl, type TaqdimQisqa, type ZakazchikObye
 import { t } from '../../i18n/til';
 import { Bolim, HolatBelgi, PodvalJadvali, TomonSummaJuft } from './tomon-ui';
 import ObyektSorovlari from './ObyektSorovlari';
+import F2Bayroqlar from './F2Bayroqlar';
+import QabulTayyorlik from './QabulTayyorlik';
 import { bajarilishFoizi, holatYigindisi } from './obyekt-portali-yordam';
 import { oyMatn, pul, sana } from './tomon-yordam';
 import { raqamTozala } from '../../lib/raqam-belgi';
@@ -76,6 +78,7 @@ export default function ObyektPortali() {
             <Kartochka nom="Bajarilish" qiymat={foiz == null ? '—' : `${foiz} %`} izoh="sertifikatlangan F2 / shartnoma" />
             <Kartochka nom="Qaror kutayotgan hujjat" qiymat={String(kutayotgan)} izoh={qabul ? `${t('Qabul qilingan')}: ${qabul.soni}` : undefined} rang={kutayotgan ? 'var(--warn)' : undefined} />
           </section>
+          <F2Bayroqlar kompaniyaId={kompaniyaId} taqdimlar={obyektHujjatlari} />
           {foiz != null && (
             <section className="fz-panel" aria-label={t('Bajarilish')}>
               <div className="fz-panel__h"><span>{t('Bajarilish: sertifikatlangan F2 / shartnoma (QQSsiz)')}</span><span>{foiz > 100 ? t('shartnomadan oshgan') : t('qolgan: {f}%', { f: Math.round((100 - foiz) * 10) / 10 })}</span></div>
@@ -116,6 +119,7 @@ export default function ObyektPortali() {
                     ) : <span className="tabular-nums">{pul(a.jami)}</span>}</td></tr>))}</tbody></table></div>)}
           </Bolim>
 
+          <QabulTayyorlik kompaniyaId={kompaniyaId} aloqaId={aloqaId} obyektId={obyektId} taqdimlar={obyektHujjatlari} obyektNom={obyekt.obyekt_nom} />
           <ObyektSorovlari kompaniyaId={kompaniyaId} aloqaId={aloqaId} obyektId={obyektId} obyektNom={obyekt.obyekt_nom} />
         </>}
       </div>
