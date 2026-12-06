@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/aosr-fakt-f2-boglanish",
   "base_sha": "9c456704",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -25,5 +25,6 @@
     "frontend/src/admin/nazorat/NazoratAosrStoli.tsx",
     "frontend/src/i18n/lugat/qism/aosr-boglanish.json"
   ],
-  "note": "Mavjud t2_aosr_bog(hajm)/t2_tomon_murojaat/t2_tomon_taqdim kengaytiriladi; yangi jadval yoq. Umumiy fayllarga additiv hunklar: functions/api/tomon.ts, src/api/t2-nazorat.ts, TaqdimlarInbox.tsx, App.tsx, site-i18n lugat. Migratsiya qollanmagan."
+  "note": "Mavjud t2_aosr_bog(hajm)/t2_tomon_murojaat/t2_tomon_taqdim kengaytiriladi; yangi jadval yoq. Umumiy fayllarga additiv hunklar: functions/api/tomon.ts, src/api/t2-nazorat.ts, TaqdimlarInbox.tsx, App.tsx, site-i18n lugat. Migratsiya qollanmagan.",
+  "merged_pr": 834
 }

@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/s0-baza-dieta",
   "base_sha": "67df6baed",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -19,5 +19,6 @@
     ".github/workflows/s0-baza-dieta-sql.yml"
   ],
   "production_write_allowed": false,
-  "note": "Migratsiya PR tungi migratsiya poyezdidan keyin push qilinadi. Obuna/tarif va cron.job_run_details qismlari olib tashlangan."
+  "note": "Migratsiya PR tungi migratsiya poyezdidan keyin push qilinadi. Obuna/tarif va cron.job_run_details qismlari olib tashlangan.",
+  "merged_pr": 898
 }

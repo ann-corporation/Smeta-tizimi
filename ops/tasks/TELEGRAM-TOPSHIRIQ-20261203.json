@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/telegram-topshiriq",
   "base_sha": "cea67aee",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -20,5 +20,6 @@
     "frontend/yangiliklar/20261203-telegram-topshiriq.json"
   ],
   "production_write_allowed": false,
-  "note": "Yangi migratsiya YO'Q; yozish mavjud /api/topshiriq amal 'ber' (t2_topshiriq_ber_v1). Minimal additiv tegish: api/telegram/webhook.ts (tt: callback, /topshiriq, /topshiriqlar, matn niyati), _shared/telegram.ts (lugat import), _shared/telegram-toliq-qoshimcha.ts (Top/topshiriqlarOl export). Bot webhook sirlari/ulash o'zgarmadi. L0 merge qiladi."
+  "note": "Yangi migratsiya YO'Q; yozish mavjud /api/topshiriq amal 'ber' (t2_topshiriq_ber_v1). Minimal additiv tegish: api/telegram/webhook.ts (tt: callback, /topshiriq, /topshiriqlar, matn niyati), _shared/telegram.ts (lugat import), _shared/telegram-toliq-qoshimcha.ts (Top/topshiriqlarOl export). Bot webhook sirlari/ulash o'zgarmadi. L0 merge qiladi.",
+  "merged_pr": 804
 }

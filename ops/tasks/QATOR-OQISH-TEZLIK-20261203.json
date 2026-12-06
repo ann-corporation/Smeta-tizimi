@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/qator-oqish-tezlik",
   "base_sha": "cea67aee",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -18,5 +18,6 @@
     "frontend/src/admin/sahifalar/Naryad.test.tsx"
   ],
   "production_write_allowed": false,
-  "note": "Prod faqat sql_oqish (READ ONLY). ish-oqimi.ts/pto.ts qulflangan - patchlar PR #798 tavsifida. Migratsiya yo'q."
+  "note": "Prod faqat sql_oqish (READ ONLY). ish-oqimi.ts/pto.ts qulflangan - patchlar PR #798 tavsifida. Migratsiya yo'q.",
+  "merged_pr": 802
 }

@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/tez-f2-jami",
   "base_sha": "039ebd3c9",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270209000200_t2_f2_jami_tez_v1.sql",
     "supabase/migrations/20270209000200_t2_f2_jami_tez_v1.rollback.sql",
@@ -19,5 +19,6 @@
     "docs/governance/CONSTITUTION.md"
   ],
   "production_write_allowed": false,
-  "note": "Prodga YOZILMADI (faqat sql_oqish). t2_qator_holat (fakt ekrani) va frontend tegilmagan. #809 (_t2_summa_paket_v1 bir skan) bilan ustma-ust: #809 matni prod dan eski (tashqari_v1 yo'q) — qo'llashdan oldin ko'rib chiqing."
+  "note": "Prodga YOZILMADI (faqat sql_oqish). t2_qator_holat (fakt ekrani) va frontend tegilmagan. #809 (_t2_summa_paket_v1 bir skan) bilan ustma-ust: #809 matni prod dan eski (tashqari_v1 yo'q) — qo'llashdan oldin ko'rib chiqing.",
+  "merged_pr": 931
 }

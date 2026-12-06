@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/nakopitelniy-null-tuzatish",
   "base_sha": "9336049c5",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [
     "PTO-INVARIANT-PGLITE-20261203"
   ],
@@ -22,5 +22,6 @@
     "supabase/tests/lib/pto-zanjir.mjs",
     "frontend/src/api/t2-nakopitelniy.ts"
   ],
-  "note": "#826 ustiga stack (PR base claude/pto-invariantlar). Faqat qator qoldiq_summa: coalesce(smeta summa,0) -> NULL; jami o'zgarmaydi. Migratsiya qo'llanmagan. I1c tegilmadi."
+  "note": "#826 ustiga stack (PR base claude/pto-invariantlar). Faqat qator qoldiq_summa: coalesce(smeta summa,0) -> NULL; jami o'zgarmaydi. Migratsiya qo'llanmagan. I1c tegilmadi.",
+  "merged_pr": 829
 }

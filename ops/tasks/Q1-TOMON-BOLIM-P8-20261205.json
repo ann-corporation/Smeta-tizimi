@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/q1-tomon-bolim-p8",
   "base_sha": "ed106d3c8",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270208000400_t2_tomon_bolim_v1.sql",
     "supabase/migrations/20270208000400_t2_tomon_bolim_v1.rollback.sql",
@@ -19,5 +19,6 @@
     "docs/architecture/EKOTIZIM_EGASI_QARORLARI_2026-12-05.md"
   ],
   "production_write_allowed": false,
-  "note": "Yangi party jadvali yo’q (E1). Aloqa rol matni normallashtirilmaydi, faqat trigger tekshiradi. Migratsiya qollanmagan; qollash egasi ruxsati bilan tungi poezdda, oldin ACC2 (noma’lum rol 0) prodda tekshiriladi."
+  "note": "Yangi party jadvali yo’q (E1). Aloqa rol matni normallashtirilmaydi, faqat trigger tekshiradi. Migratsiya qollanmagan; qollash egasi ruxsati bilan tungi poezdda, oldin ACC2 (noma’lum rol 0) prodda tekshiriladi.",
+  "merged_pr": 891
 }

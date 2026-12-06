@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/suhbat-sayt",
   "base_sha": "f6a89d54f",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [
     "SUHBAT-M1-YADRO-20261205"
   ],
@@ -22,5 +22,6 @@
     "supabase/migrations/20270203001500_t2_suhbat_meta_v1*"
   ],
   "production_write_allowed": false,
-  "note": "Reestrga bitta sahifa qo'shildi (sahifa.ts, App.tsx, marshrutTekshir, nav fixture/snapshot, sayt xaritasi, TG matritsa). Migratsiya faqat funksiyalar, DB ga qo'llanmagan. [[services]] SUHBAT binding Platformadan."
+  "note": "Reestrga bitta sahifa qo'shildi (sahifa.ts, App.tsx, marshrutTekshir, nav fixture/snapshot, sayt xaritasi, TG matritsa). Migratsiya faqat funksiyalar, DB ga qo'llanmagan. [[services]] SUHBAT binding Platformadan.",
+  "merged_pr": 921
 }

@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/jarvis-ctx-saqlash",
   "base_sha": "c3f5fb25",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270202000200_t2_jarvis_ctx_v1.sql",
     "supabase/migrations/20270202000200_t2_jarvis_ctx_v1.rollback.sql",
@@ -26,5 +26,6 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Migratsiya YOZILGAN, QO'LLANMAGAN (egasi qarori bilan). Yangi cron YO'Q: TTL funksiyasi qo'lda/tungi oynada. Boshqa faol qulflar bilan konflikt bo'lsa PR tavsifida."
+  "note": "Migratsiya YOZILGAN, QO'LLANMAGAN (egasi qarori bilan). Yangi cron YO'Q: TTL funksiyasi qo'lda/tungi oynada. Boshqa faol qulflar bilan konflikt bo'lsa PR tavsifida.",
+  "merged_pr": 810
 }

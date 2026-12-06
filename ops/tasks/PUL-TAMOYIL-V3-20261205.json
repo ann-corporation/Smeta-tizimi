@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/pul-tamoyillari-20261205",
   "base_sha": "ed106d3c8",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -15,5 +15,6 @@
     "docs/architecture/EKOTIZIM_EGASI_QARORLARI_2026-12-05.md"
   ],
   "production_write_allowed": false,
-  "note": "Faqat hujjat. Egasi 2026-12-05: imzo uchun pul olinmaydi, qilgan ishi uchun."
+  "note": "Faqat hujjat. Egasi 2026-12-05: imzo uchun pul olinmaydi, qilgan ishi uchun.",
+  "merged_pr": 887
 }

@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/narx-dinamika-f5",
   "base_sha": "ecf60dc3",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [
     "NARX-DINAMIKA-F4-20261203"
   ],
@@ -33,5 +33,6 @@
     ".github/workflows/narx-dinamika-rahbar-sql.yml"
   ],
   "production_write_allowed": false,
-  "note": "Migration FILE only (rahbar yig'indisi RPC); applying is owner decision (DB 491/500 MB). No prod access used. Stacked on #811. Additive edits to shared files (not locked here): functions/_shared/permission-policy.ts (SCOPED_APIS + requestPermission), admin/sahifalar/HolatNative.tsx (yangi tab), admin/sahifalar/DirektorPult.tsx(+test) (plitka), android-native site-i18n ru/en (generated)."
+  "note": "Migration FILE only (rahbar yig'indisi RPC); applying is owner decision (DB 491/500 MB). No prod access used. Stacked on #811. Additive edits to shared files (not locked here): functions/_shared/permission-policy.ts (SCOPED_APIS + requestPermission), admin/sahifalar/HolatNative.tsx (yangi tab), admin/sahifalar/DirektorPult.tsx(+test) (plitka), android-native site-i18n ru/en (generated).",
+  "merged_pr": 813
 }
