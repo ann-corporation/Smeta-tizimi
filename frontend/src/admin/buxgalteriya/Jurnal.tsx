@@ -9,6 +9,7 @@ import { buxJurnalOl, buxQolda, buxStorno, buxXato, type BuxHisob, type BuxJurna
 import { MANBA_NOM, manbaYol } from '../../lib/buxgalteriya/hisob';
 import { sonOl } from '../../lib/qarzdorlik/parse';
 import { Izoh, Son, XatoQator } from './umumiy';
+import { M29Banner } from './M29Banner';
 import { DT_IZOH, KT_IZOH, bugun, ddmmyyyy, kirit, td, th, yorliq, type Davr } from './yordamchi';
 
 const TUR_NOM: Record<string, () => string> = { avto: () => t('Avtomatik'), qolda: () => t('Qo‘lda'), storno: () => t('Storno') };
@@ -37,6 +38,7 @@ export function Jurnal({ kid, davr, versiya, hisoblar, hisob, onHisob, onOzgardi
   return (
     <div className="space-y-3">
       <XatoQator xato={xato} />
+      <M29Banner kid={kid} davr={davr} versiya={versiya} />
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-semibold">{t('Provodkalar jurnali (журнал проводок)')}</span>
         <select aria-label={t('Hisob bo‘yicha filtr')} className={`${kirit} w-64`} value={hisob} onChange={(e) => onHisob(e.target.value)}>
