@@ -1,0 +1,36 @@
+{
+  "id": "OSTATKA-DARAJA-YANGILANISH-20261205",
+  "title": "Ostatka kartasi Smeta/Fakt/F2 bilan bir xil 3 darajada (yangi server paketi, qo'llanmagan migratsiya) + «yangi versiya» xabari eski yozuvlar xatosi",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/ostatka-daraja-yangilanish",
+  "base_sha": "92ff4203a",
+  "status": "in_progress",
+  "owns": [
+    "frontend/src/_shared/versiya.ts",
+    "frontend/src/_shared/versiya.banner.test.ts",
+    "frontend/src/api/t2-object-ostatka.ts",
+    "frontend/functions/api/object-ostatka.ts",
+    "frontend/src/components/pto-workspace/ProjectNavigator.tsx",
+    "frontend/src/components/pto-workspace/ProjectNavigator.test.tsx",
+    "frontend/src/components/pto-workspace/ProjectNavigator.lazy.test.tsx",
+    "frontend/src/components/pto-workspace/useOstatkaPaketlari.ts",
+    "frontend/src/i18n/lugat/qism/summa-tafsilot.json",
+    "frontend/src/i18n/lugat/qism/qqs-bilan-asosiy.json",
+    "frontend/yangiliklar/20261206-ostatka-uch-daraja.json",
+    "android-native/shared/src/main/resources/site-i18n/en.json",
+    "android-native/shared/src/main/resources/site-i18n/ru.json",
+    "supabase/migrations/20270211000100_t2_ostatka_paket_v1.sql",
+    "supabase/migrations/20270211000100_t2_ostatka_paket_v1.rollback.sql",
+    "supabase/migrations/20270211000100_t2_ostatka_paket_v1.acceptance.sql",
+    "supabase/tests/ostatka-paket-pglite.mjs",
+    ".github/workflows/ostatka-paket-sql.yml"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Prodga YOZILMADI. Migratsiya QO'LLANMAGAN: u qo'llanmaguncha Ostatka kartasi eski (ustamasiz) ko'rinishda qoladi (frontend o'zi qaytadi)."
+}
