@@ -24,6 +24,9 @@ const OQISH: Record<string, string> = {
   tizim_ruxsat: 't2_tizim_xaritasi_ruxsat_royxat_v1',
   /* Egasi 05.12: superadmin pulti — qo'lda kiritilgan platforma xarajatlari (Platforma #902). */
   xarajat: 't2_boshqaruv_xarajat_royxat_v1',
+  /* Platforma #907: barcha kompaniyalar disk sarfi; hujjat daromadi — token daftaridan tur/kompaniya/oy kesimi. */
+  disk: 't2_boshqaruv_disk_sarf_v1',
+  hujjat_daromad: 't2_boshqaruv_hujjat_daromad_v1',
 };
 const YOZISH: Record<string, string> = {
   foydalanuvchi_holat: 't2_boshqaruv_foydalanuvchi_holat_v1',
@@ -133,7 +136,8 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   if (bolim === 'foydalanuvchilar') yuk.p_qidiruv = q ? q.slice(0, 100) : null;
   if (bolim === 'token') yuk.p_kompaniya_id = sonmi(k) ? Number(k) : null;
   if (bolim === 'tolovlar') { const h = u.searchParams.get('holat'); yuk.p_holat = h && /^[a-z]{2,15}$/.test(h) ? h : null; }
-  if (bolim === 'xarajat') Object.assign(yuk, { p_oy_dan: oyBoshi(u.searchParams.get('oy_dan')), p_oy_gacha: oyBoshi(u.searchParams.get('oy_gacha')) });
+  if (bolim === 'disk') yuk.p_limit = 500;
+  if (bolim === 'xarajat' || bolim === 'hujjat_daromad') Object.assign(yuk, { p_oy_dan: oyBoshi(u.searchParams.get('oy_dan')), p_oy_gacha: oyBoshi(u.searchParams.get('oy_gacha')) });
   if (bolim === 'audit') Object.assign(yuk, { p_qidiruv: q ? q.slice(0, 100) : null, p_kompaniya_id: sonmi(k) ? Number(k) : null, p_oldin_id: sonmi(oldin) ? Number(oldin) : null });
   return rpc(ctx.env, nom, yuk);
 };

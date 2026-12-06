@@ -2911,5 +2911,215 @@
   "holat": "xavfli",
   "sabab": "ruxsat ro'yxatida yo'q (20270204000400): pglite SINALDI_OK, lekin buyruq ro'yxatga kiritilmagan - arxivlanmaydi (ro'yxatni kengaytirish alohida migratsiya)",
   "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_narx_indeks_yoz_v1",
+  "imzo": "t2_narx_indeks_yoz_v1(bigint,bigint,uuid,jsonb)",
+  "command": "t2_narx_indeks_yoz_v1",
+  "natija_kalitlari": [
+   "code",
+   "davr_tur",
+   "hujjat_ref",
+   "ichki",
+   "idlar",
+   "kat",
+   "limit",
+   "manba_matn",
+   "manba_tur",
+   "month",
+   "narx_indeks",
+   "narx_indeks_yozildi",
+   "ok",
+   "oy",
+   "qator",
+   "rasmiy",
+   "soni",
+   "t2_narx_indeks_yoz_v1",
+   "xatolar"
+  ],
+  "mijoz_maydonlari": [
+   "kat",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/NarxIndekslari.tsx",
+   "frontend/src/api/t2-narx-indeks.ts",
+   "frontend/src/lib/narx-indeks/indeks-csv.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "ruxsat ro'yxatida yo'q (20270204000400): yangi RPC, arxivlanmaydi (ro'yxatni kengaytirish alohida migratsiya)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_narx_indeks_bekor_v1",
+  "imzo": "t2_narx_indeks_bekor_v1(bigint,bigint,bigint,integer,uuid)",
+  "command": "t2_narx_indeks_bekor_v1",
+  "natija_kalitlari": [
+   "bekor",
+   "bordagi_versiya",
+   "code",
+   "id",
+   "narx_indeks",
+   "narx_indeks_bekor",
+   "ok",
+   "t2_narx_indeks_bekor_v1",
+   "takror"
+  ],
+  "mijoz_maydonlari": [
+   "id",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/NarxIndekslari.tsx",
+   "frontend/src/api/t2-narx-indeks.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfli",
+  "sabab": "ruxsat ro'yxatida yo'q (20270204000400): yangi RPC, arxivlanmaydi (ro'yxatni kengaytirish alohida migratsiya)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_shartnoma_narx_shart_saqla_v1",
+  "imzo": "t2_shartnoma_narx_shart_saqla_v1(bigint,bigint,bigint,jsonb,integer,uuid)",
+  "command": "t2_shartnoma_narx_shart_saqla_v1",
+  "natija_kalitlari": [
+   "baza_sana",
+   "bordagi_versiya",
+   "chegara_foiz",
+   "code",
+   "haqiqiy_xarajat",
+   "hujjat_ref",
+   "id",
+   "indeksli",
+   "izoh",
+   "ok",
+   "qatiy",
+   "rejim",
+   "shartnoma",
+   "shartnoma_id",
+   "shartnoma_narx_shart_saqla",
+   "t2_shartnoma_narx_shart_saqla_v1",
+   "versiya"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/api/t2-narx-indeks.ts",
+   "frontend/src/components/shartnoma-liniya/ShartnomaNarxShart.tsx",
+   "frontend/src/lib/reestr/amal.ts",
+   "mcp/smeta-mcp/src/tools/shartnoma-moliya.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfli",
+  "sabab": "ruxsat ro'yxatida yo'q (20270204000400): yangi RPC, arxivlanmaydi (ro'yxatni kengaytirish alohida migratsiya)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_os_saqla_v1",
+  "imzo": "t2_bux_os_saqla_v1(bigint,bigint,text,jsonb,uuid)",
+  "command": "bux_os_saqla_v1",
+  "natija_kalitlari": [
+   "boshlangich_qiymat",
+   "bux_os_chiqar",
+   "bux_os_ochir",
+   "bux_os_saqla",
+   "bux_os_saqla_v1",
+   "buxgalteriya",
+   "chiqar",
+   "chiqarilgan_sana",
+   "code",
+   "eskirish_kod",
+   "foydalanish_sanasi",
+   "hisob_kod",
+   "id",
+   "inv_raqam",
+   "izoh",
+   "kamayuvchi",
+   "koeff",
+   "muddat_oy",
+   "nom",
+   "obyekt_id",
+   "ochirildi",
+   "ok",
+   "qoldiq_qiymat",
+   "saqla",
+   "togri_chiziqli",
+   "usul",
+   "xabar",
+   "xarajat_kod"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok",
+   "xabar"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/buxgalteriya/AsosiyVositalar.tsx",
+   "frontend/src/api/t2-bux-hisob.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "ruxsat ro'yxatida yo'q (20270204000400): yangi RPC, arxivlanmaydi (ro'yxatni kengaytirish alohida migratsiya)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_bux_amort_yurgiz_v1",
+  "imzo": "t2_bux_amort_yurgiz_v1(bigint,bigint,date,boolean,uuid)",
+  "command": "bux_amort_yurgiz_v1",
+  "natija_kalitlari": [
+   "amortizatsiya",
+   "asosiy",
+   "avto",
+   "bux_amort_yurgiz",
+   "bux_amort_yurgiz_v1",
+   "buxgalteriya",
+   "code",
+   "dry",
+   "dt",
+   "farq",
+   "hisob_yoq",
+   "inv_raqam",
+   "jami",
+   "kt",
+   "month",
+   "muddat_yoq",
+   "obyekt_id",
+   "obyekt_yoq",
+   "ok",
+   "os_id",
+   "otkazilgan",
+   "oy",
+   "qatorlar",
+   "qiymat_yoq",
+   "sana_yoq",
+   "storno",
+   "xabar",
+   "yangi",
+   "yopiq",
+   "yopiq_davr_ogohlantirish",
+   "yopiq_davr_otkazildi",
+   "yozildi"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok",
+   "storno",
+   "xabar",
+   "yangi",
+   "yopiq_davr_otkazildi"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/buxgalteriya/AsosiyVositalar.tsx",
+   "frontend/src/api/t2-bux-hisob.ts",
+   "frontend/src/lib/buxgalteriya/os.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "ruxsat ro'yxatida yo'q (20270204000400): yangi RPC, arxivlanmaydi (ro'yxatni kengaytirish alohida migratsiya)",
+  "pglite": "SINALDI_OK"
  }
 ]

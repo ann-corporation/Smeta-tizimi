@@ -65,10 +65,16 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   bux_taqsim_saqla_v1: 'financial.write',
   bux_bank_import_v1: 'financial.write',
   bux_tashqi_v1: 'financial.write',
+  bux_os_saqla_v1: 'financial.write',
+  bux_amort_yurgiz_v1: 'financial.write',
   shartnoma_oylik_paket_saqla_v1: 'document.write',
   /* Shartnoma / DS asl fayli bog'i (20261203000900): RPC ham document.write ni tekshiradi. */
   shartnoma_hujjat_bogla_v1: 'document.write',
   shartnoma_hujjat_ajrat_v1: 'document.write',
+  /* NARX-DINAMIKA-F3 (20270201000300): RPC ham aynan shu capability ni tekshiradi. */
+  narx_indeks_yoz_v1: 'narx.write',
+  narx_indeks_bekor_v1: 'narx.write',
+  shartnoma_narx_shart_saqla_v1: 'financial.write',
   /* Uy sotish (20261124000000): RPC ham aynan shu capability ni tekshiradi. */
   sotuv_loyiha_saqla_v1: 'sales.price', sotuv_narx_ozgartir_v1: 'sales.price', sotuv_birlik_holat_v1: 'sales.price',
   sotuv_birlik_saqla_v1: 'sales.write', sotuv_bitim_saqla_v1: 'sales.write', sotuv_bron_v1: 'sales.write', sotuv_bron_bekor_v1: 'sales.write',
@@ -88,6 +94,10 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   token_sarfla_v1: 'company.read',
   token_qaytar_v1: 'company.read',
   token_yakunla_v1: 'company.read',
+  token_referal_kod_ol_v1: 'company.read', // 20270204001100: o'z kodi (RPC a'zolikni tekshiradi)
+  token_referal_bogla_v1: 'company.read',
+  token_referal_bekor_v1: 'control.global.write', // faqat superadmin; RPC ham tekshiradi
+  token_kvitansiya_qaytar_v1: 'control.global.write', // 20270204001100: faqat superadmin; RPC ham tekshiradi
   tolov_sorov_yarat_v1: 'financial.write',
   token_toldir_v1: 'control.global.write',
   obuna_belgila_v1: 'control.global.write',

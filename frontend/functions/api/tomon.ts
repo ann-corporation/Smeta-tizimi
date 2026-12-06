@@ -425,7 +425,7 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
     case 'aosr_dalil': case 'aosr_remarklar': return sonmi(q.get('aosr_id')) ? { p_kompaniya_id, p_aosr_id: Number(q.get('aosr_id')) } : 'aosr_id kerak';
     case 'nazorat_aosr_stol': {
       const f = q.get('filtr') || 'kutayotgan';
-      if (!['kutayotgan', 'remarkli', 'hammasi'].includes(f)) return 'filtr: kutayotgan | remarkli | hammasi';
+      if (!['kutayotgan', 'remarkli', 'hammasi', 'lab'].includes(f)) return 'filtr: kutayotgan | remarkli | hammasi | lab';
       return { p_kompaniya_id, p_obyekt_id: ixtSon(q.get('obyekt_id')), p_filtr: f, p_limit: ixtSon(q.get('limit')) ?? 100 };
     }
     case 'aloqa': return sonmi(q.get('aloqa_id')) ? { p_kompaniya_id, p_aloqa_id: Number(q.get('aloqa_id')) } : 'aloqa_id kerak';
@@ -456,6 +456,8 @@ const JAVOB = { headers: { 'Cache-Control': 'no-store' } };
 export function xatoJavobi(text: string): { status: number; body: Yuk } {
   let code = ''; let msg = '';
   try { const j = JSON.parse(text) as { code?: string; message?: string }; code = j.code ?? ''; msg = j.message ?? ''; } catch { /* matn emas */ }
+  if (/AOSR_LAB_MOS_EMAS/.test(msg)) return { status: 409, body: { ok: false, code: 'AOSR_LAB_MOS_EMAS', error: 'Majburiy sinov natijasi «mos emas» yoki «noma‘lum» — qayta sinovdan mos chiqmaguncha akt tasdiqlanmaydi' } };
+  if (/AOSR_LAB_KUTILMOQDA/.test(msg)) return { status: 409, body: { ok: false, code: 'AOSR_LAB_KUTILMOQDA', error: 'Sinov natijasi kutilmoqda — protokol kelmaguncha akt tasdiqlanmaydi' } };
   if (/LAB_SINOV_KUTILMOQDA/.test(msg)) return { status: 409, body: { ok: false, code: 'LAB_SINOV_KUTILMOQDA', error: 'Sinov natijasi kutilmoqda — protokol kelmaguncha АОСР tasdiqqa yuborilmaydi' } };
   if (/LAB_MOS_EMAS/.test(msg)) return { status: 409, body: { ok: false, code: 'LAB_MOS_EMAS', error: 'Majburiy sinov natijasi «mos emas» — qayta sinovdan mos chiqmaguncha АОСР tasdiqqa yuborilmaydi' } };
   if (/AOSR_REMARK_OCHIQ/.test(msg)) return { status: 409, body: { ok: false, code: 'AOSR_REMARK_OCHIQ', error: 'Akt bo‘yicha yopilmagan remark bor — avval remarklarni yoping' } };
