@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/ekotizim-qamrov-2026-12",
   "base_sha": "61633f609",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -15,5 +15,6 @@
     "docs/architecture/EKOTIZIM_QAMROV_2026-12.md"
   ],
   "production_write_allowed": false,
-  "note": "Docs-only audit: no code, no migrations, no prod queries."
+  "note": "Docs-only audit: no code, no migrations, no prod queries.",
+  "merged_pr": 871
 }

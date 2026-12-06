@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/transport-toliq",
   "base_sha": "a35c2f22b",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270204000600_t2_transport_toliq_v1.sql",
     "supabase/migrations/20270204000600_t2_transport_toliq_v1.rollback.sql",
@@ -41,5 +41,6 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Migratsiya hech qachon qo'llanmagan (slot 20270204000600). Pul: ish belgisi yo'q obyektda natija aynan avvalgidek (OLD-vs-NEW pglite + vitest); faqat qo'lda usul=ish qo'yilgan material transport-% idan chiqadi. Stack: PR #830 ustida."
+  "note": "Migratsiya hech qachon qo'llanmagan (slot 20270204000600). Pul: ish belgisi yo'q obyektda natija aynan avvalgidek (OLD-vs-NEW pglite + vitest); faqat qo'lda usul=ish qo'yilgan material transport-% idan chiqadi. Stack: PR #830 ustida.",
+  "merged_pr": 850
 }

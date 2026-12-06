@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/windows-oflayn-navbat",
   "base_sha": "c3f5fb259",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/OutboxCore.kt",
     "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/db/OutboxState.kt",
@@ -26,5 +26,6 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "#499. Android xatti-harakati o'zgarmadi (OutboxProcessor endi shared OutboxEngine ustida yupqa qobiq). Ombor Windows'da serverning preview-token oqimi (ombor-buyruq) — navbatga qo'yib bo'lmaydi, qolgan."
+  "note": "#499. Android xatti-harakati o'zgarmadi (OutboxProcessor endi shared OutboxEngine ustida yupqa qobiq). Ombor Windows'da serverning preview-token oqimi (ombor-buyruq) — navbatga qo'yib bo'lmaydi, qolgan.",
+  "merged_pr": 832
 }

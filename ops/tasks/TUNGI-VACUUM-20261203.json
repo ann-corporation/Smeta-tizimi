@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/tungi-vacuum",
   "base_sha": "c3f5fb259",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md"
@@ -17,5 +17,6 @@
     "supabase/tests/tungi-vacuum-cron-pglite.mjs"
   ],
   "production_write_allowed": false,
-  "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori."
+  "note": "Migratsiya prodga qollanmagan; joblar active=false. Yoqish — egasi qarori.",
+  "merged_pr": 817
 }

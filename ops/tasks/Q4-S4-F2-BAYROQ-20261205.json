@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/q4-s4-f2-bayroq",
   "base_sha": "67df6baed",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -21,5 +21,6 @@
     "frontend/src/i18n/lugat/qism/f2-bayroq-buyurtmachi.json"
   ],
   "production_write_allowed": false,
-  "note": "Buyurtmachi va nazorat tomoni sessiyasi. Mavjud t2_nazorat_f2_tekshiruv_v1 ustida; migratsiya yoq."
+  "note": "Buyurtmachi va nazorat tomoni sessiyasi. Mavjud t2_nazorat_f2_tekshiruv_v1 ustida; migratsiya yoq.",
+  "merged_pr": 890
 }

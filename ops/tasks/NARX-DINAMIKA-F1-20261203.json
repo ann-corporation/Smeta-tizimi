@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/narx-dinamika-f1",
   "base_sha": "0044605e",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [
     "NARX-DINAMIKA-DIZAYN-20261203"
   ],
@@ -24,5 +24,6 @@
     "frontend/src/lib/reestr/domen-katalog.snapshot.json"
   ],
   "production_write_allowed": false,
-  "note": "Migration FILE only; applying is owner decision (DB 491/500 MB, F0 storage plan first). | frontend/src/lib/reestr/domen.ts (umumiy reestr, 2 qatorli qo'shimcha) lock ro'yxatiga kiritilmadi: SUMMA-PAKET-BIR-SKAN-20261203 (#809) shu yo'lni ushlab turibdi."
+  "note": "Migration FILE only; applying is owner decision (DB 491/500 MB, F0 storage plan first). | frontend/src/lib/reestr/domen.ts (umumiy reestr, 2 qatorli qo'shimcha) lock ro'yxatiga kiritilmadi: SUMMA-PAKET-BIR-SKAN-20261203 (#809) shu yo'lni ushlab turibdi.",
+  "merged_pr": 806
 }

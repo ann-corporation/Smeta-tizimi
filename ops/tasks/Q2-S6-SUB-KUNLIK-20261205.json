@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/q2-s6-sub-kunlik",
   "base_sha": "ed106d3c8",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -19,5 +19,6 @@
     ".github/workflows/sub-kunlik-sql.yml"
   ],
   "production_write_allowed": false,
-  "note": "Yangi jadval yoq (DB 498/500 MB): nullable jsonb ustun + 3 RPC. QO'LLANMAYDI - egasi tasdiqlaydi. UI/BFF yoq."
+  "note": "Yangi jadval yoq (DB 498/500 MB): nullable jsonb ustun + 3 RPC. QO'LLANMAYDI - egasi tasdiqlaydi. UI/BFF yoq.",
+  "merged_pr": 899
 }

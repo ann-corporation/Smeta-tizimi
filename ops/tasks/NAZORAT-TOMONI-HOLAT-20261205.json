@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/nazorat-tomoni-holat",
   "base_sha": "67df6baed",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -15,5 +15,6 @@
     "docs/tomonlar/NAZORAT_TOMONI.md"
   ],
   "production_write_allowed": false,
-  "note": "Q4 nazorat tomoni sessiyasi, 1-faza 1-band: faqat dalil, yangi tadqiqot emas."
+  "note": "Q4 nazorat tomoni sessiyasi, 1-faza 1-band: faqat dalil, yangi tadqiqot emas.",
+  "merged_pr": 876
 }

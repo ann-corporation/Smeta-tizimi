@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/pul-null-audit-2",
   "base_sha": "f0f2e2a52",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "docs/audit/PUL_NULL_AUDIT_2026-12.md",
     ".github/workflows/rahbar-pult-null-sql.yml",
@@ -26,5 +26,6 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Stacked on claude/pul-null-audit (#825). 3 fixes + 1 documented legit; SQL migration never applied."
+  "note": "Stacked on claude/pul-null-audit (#825). 3 fixes + 1 documented legit; SQL migration never applied.",
+  "merged_pr": 836
 }

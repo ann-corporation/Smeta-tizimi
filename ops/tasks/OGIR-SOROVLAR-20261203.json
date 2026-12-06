@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/ogir-sorovlar-indeks",
   "base_sha": "cea67aee",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md"
@@ -17,5 +17,6 @@
     "docs/ops/OGIR_SOROVLAR_2026-12-03.md"
   ],
   "production_write_allowed": false,
-  "note": "Code/migration analysis only, prod DB not touched (overloaded). Owner reviews and applies migration; cron changes only recommended in PR body."
+  "note": "Code/migration analysis only, prod DB not touched (overloaded). Owner reviews and applies migration; cron changes only recommended in PR body.",
+  "merged_pr": 796
 }

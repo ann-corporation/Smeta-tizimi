@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/jonli-db-test-qoriqchi",
   "base_sha": "c3f5fb25",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -17,5 +17,6 @@
     "mcp/smeta-mcp/vitest.config.mjs",
     "mcp/smeta-mcp/package.json"
   ],
-  "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03."
+  "note": "After an agent reached the prod pool via plain vitest run on 2026-12-03.",
+  "merged_pr": 816
 }

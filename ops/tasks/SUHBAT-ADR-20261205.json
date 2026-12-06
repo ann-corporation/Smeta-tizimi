@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/suhbat-adr",
   "base_sha": "08bc9f774",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -15,5 +15,6 @@
     "docs/architecture/SUHBAT_ADR_2026-12.md"
   ],
   "production_write_allowed": false,
-  "note": "Faqat hujjat. Suhbat sessiyasi; bosh sessiya ko'rib chiqdi (ma'qul)."
+  "note": "Faqat hujjat. Suhbat sessiyasi; bosh sessiya ko'rib chiqdi (ma'qul).",
+  "merged_pr": 892
 }

@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/q1-active-tasks-split",
   "base_sha": "560c14746",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "ops/governance-tasks.cjs",
     "ops/governance-check.cjs",
@@ -17,5 +17,6 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "ops/ACTIVE_TASKS.json va ops/tasks/ papkasi qulflanmaydi (hamma yozadi)."
+  "note": "ops/ACTIVE_TASKS.json va ops/tasks/ papkasi qulflanmaydi (hamma yozadi).",
+  "merged_pr": 910
 }

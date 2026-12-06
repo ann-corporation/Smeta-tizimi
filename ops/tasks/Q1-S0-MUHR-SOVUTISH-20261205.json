@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/q1-s0-muhr-sovutish",
   "base_sha": "67df6baed",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -20,5 +20,6 @@
     "docs/architecture/ADR_MUHR_R2.md"
   ],
   "production_write_allowed": false,
-  "note": "Prod yozuv yo'q. Migratsiya va Worker deploy faqat egasi tasdig'i bilan. | Prod: migratsiya 05.12 03:16-03:20 qo'llandi (egasi ruxsati), schema_migrations yozildi."
+  "note": "Prod yozuv yo'q. Migratsiya va Worker deploy faqat egasi tasdig'i bilan. | Prod: migratsiya 05.12 03:16-03:20 qo'llandi (egasi ruxsati), schema_migrations yozildi.",
+  "merged_pr": 878
 }

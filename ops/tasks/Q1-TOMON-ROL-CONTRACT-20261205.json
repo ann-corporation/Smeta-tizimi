@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/q1-tomon-rol-contract",
   "base_sha": "67df6baed",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -19,5 +19,6 @@
     ".github/workflows/tomon-rol-contract-sql.yml"
   ],
   "production_write_allowed": false,
-  "note": "Yangi jadval/migratsiya yo'q. EKOTIZIM_ARXITEKTURA_V3 §6.5 ni testlar bilan muzlatadi."
+  "note": "Yangi jadval/migratsiya yo'q. EKOTIZIM_ARXITEKTURA_V3 §6.5 ni testlar bilan muzlatadi.",
+  "merged_pr": 884
 }

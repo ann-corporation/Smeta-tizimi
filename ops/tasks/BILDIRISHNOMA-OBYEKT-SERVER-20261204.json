@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/bildirishnoma-obyekt-server",
   "base_sha": "b9511775b",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270204000800_t2_bildirishnomalar_obyekt_v1.sql",
     "supabase/migrations/20270204000800_t2_bildirishnomalar_obyekt_v1.rollback.sql",
@@ -22,5 +22,6 @@
     "AGENTS.md"
   ],
   "production_write_allowed": false,
-  "note": "Migratsiya prodga qollanmagan. Android fayllari #827 egaligida (stack): Approvals.kt, NotificationsScreen.kt va testlar."
+  "note": "Migratsiya prodga qollanmagan. Android fayllari #827 egaligida (stack): Approvals.kt, NotificationsScreen.kt va testlar.",
+  "merged_pr": 851
 }
