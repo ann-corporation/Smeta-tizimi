@@ -208,6 +208,29 @@ export const buxSaldoBekor = (kompaniyaId: number, operationId: string): Promise
   yozAmali({ amal: 'bux_saldo_bekor_v1', kompaniya_id: kompaniyaId, operation_id: operationId });
 export const buxTannarx = (p: { kompaniyaId: number; oy: string; amal: 'yop' | 'bekor'; dry: boolean; operationId: string }): Promise<TannarxNatija> =>
   yozAmali({ amal: 'bux_tannarx_v1', kompaniya_id: p.kompaniyaId, oy: p.oy, tannarx_amal: p.amal, dry: p.dry, operation_id: p.operationId }) as unknown as Promise<TannarxNatija>;
+/** Ustama (2510) taqsimoti va ulushli tannarx (ADR §2.6, S3): ko'rik (dry) -> tasdiqlash. null = noma'lum (sabab bilan), 0 emas. */
+export type UstamaQoida = { yoqilgan: boolean; sabab: string | null; dt_kod: string | null; kt_kod: string | null; qoldiq_dt_kod: string | null; ulush: number | null; baza: 1 | 2 | null };
+export type UstamaHolat = { ok: true; qoida: UstamaQoida; tannarx: { yoqilgan: boolean; dt_kod: string | null; kt_kod: string | null }; nak_soni: number };
+export const buxUstamaHolatOl = (k: number) => oqi<UstamaHolat>('bux_ustama_holat_v1', k);
+export type UstamaQatorR = { obyekt_id: number; baza: number | null; summa: number | null; avval: number | null; farq: number };
+export type UstamaOy = {
+  oy: string; holat: 'ko_rik' | 'yozildi' | 'ozgarish_yoq' | 'yopiq_otkazildi' | 'yopiq_ogohlantirish' | 'baza_yoq' | 'ustama_yoq' | 'pool_musbat_emas';
+  sabab: string | null; pool: number | null; baza: number | null; taqsimot: number | null; qoldiq: number | null; farq_soni: number; qatorlar?: UstamaQatorR[];
+};
+export type UstamaNatija = {
+  ok: boolean; dry?: boolean; code?: string; sabab?: string; xabar?: string; error?: string; takror?: boolean;
+  oylar?: UstamaOy[]; yozildi?: number; yopiq_otkazildi?: number; yopiq_ogohlantirish?: number; taqsimot_farq?: number; baza_turi?: 1 | 2; ulush?: number;
+};
+export type UlushliQator = { obyekt_id: number; xarajat: number; daromad: number; f2: number | null; ulush: number | null; summa: number | null; avval: number; farq: number | null; sabab: string | null };
+export type UlushliOy = { oy: string; holat: 'ko_rik' | 'yozildi' | 'ozgarish_yoq' | 'yopiq_otkazildi' | 'yopiq_ogohlantirish'; farq_soni: number; baza_yoq_soni: number; qatorlar?: UlushliQator[] };
+export type UlushliNatija = {
+  ok: boolean; dry?: boolean; code?: string; xabar?: string; error?: string; takror?: boolean;
+  oylar?: UlushliOy[]; yozildi?: number; yopiq_otkazildi?: number; yopiq_ogohlantirish?: number; tannarx_farq?: number; dt?: string; kt?: string;
+};
+export const buxUstamaTaqsimot = (p: { kompaniyaId: number; dan: string; gacha: string | null; baza: 1 | 2 | null; dry: boolean; operationId: string }): Promise<UstamaNatija> =>
+  yozAmali({ amal: 'bux_ustama_taqsimot_v1', kompaniya_id: p.kompaniyaId, dan: p.dan, gacha: p.gacha, baza: p.baza, dry: p.dry, operation_id: p.operationId }) as unknown as Promise<UstamaNatija>;
+export const buxTannarxUlushli = (p: { kompaniyaId: number; dan: string; gacha: string | null; dry: boolean; operationId: string }): Promise<UlushliNatija> =>
+  yozAmali({ amal: 'bux_tannarx_ulushli_v1', kompaniya_id: p.kompaniyaId, dan: p.dan, gacha: p.gacha, dry: p.dry, operation_id: p.operationId }) as unknown as Promise<UlushliNatija>;
 export type BankYuklash = { kalit: string; sana: string; summa: string; yonalish: 'kirim' | 'chiqim'; hujjat_raqam?: string | null; izoh?: string | null; inn?: string | null; kontragent?: string | null };
 export const buxBankYuklash = (kompaniyaId: number, qatorlar: ReadonlyArray<BankYuklash>, operationId: string): Promise<YozNatija & { yangi?: number; takror?: number; xato?: number }> =>
   yozAmali({ amal: 'bux_bank_yuklash_v1', kompaniya_id: kompaniyaId, qatorlar, operation_id: operationId }) as unknown as Promise<YozNatija & { yangi?: number; takror?: number; xato?: number }>;
@@ -260,6 +283,7 @@ export function buxXato(r: { error?: string; xabar?: string; code?: string } | n
   if (/OS_YOQ/.test(m)) return 'Asosiy vosita topilmadi.';
   if (/OBYEKT_YOQ/.test(m)) return 'Obyekt shu kompaniyada topilmadi.';
   if (/AMORT_KELAJAK/.test(m)) return 'Kelajak oylar uchun amortizatsiya yozilmaydi.';
+  if (/DAVR_NOTOGRI|BAZA_NOTOGRI/.test(m)) return 'Oy oralig‘i yoki baza noto‘g‘ri.';
   if (/SANA_SUMMA/.test(m)) return 'Sana va summa (0 emas) kiritilishi kerak.';
   if (/KALIT_YOQ|QIYMAT_0_100/.test(m)) return 'Qoida qiymati noto‘g‘ri.';
   return r?.xabar || r?.error || r?.code || 'Saqlab bo‘lmadi.';
