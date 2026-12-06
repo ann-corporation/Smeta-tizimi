@@ -64,6 +64,9 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   bux_bank_qabul_v1: 'financial.write',
   bux_kassa_yoz_v1: 'financial.write',
   bux_kassa_bekor_v1: 'financial.write',
+  /* Ish haqi hujjati: faqat bugalter va direktor (payroll.write); pto da financial.write bor, payroll yo'q. RPC ham payroll.write ni tekshiradi. */
+  bux_ish_haqi_hujjat_yoz_v1: 'payroll.write',
+  bux_ish_haqi_hujjat_bekor_v1: 'payroll.write',
   bux_qqs_esf_yoz_v1: 'financial.write',
   bux_taqsim_saqla_v1: 'financial.write',
   bux_bank_import_v1: 'financial.write',
@@ -290,7 +293,7 @@ export function writeCommandPermission(amal: string, body: Record<string, unknow
 /** Ko'rik (dry=true) yozmaydi: step-up faqat tasdiqlash (dry emas) da talab qilinadi (ustama taqsimoti / ulushli tannarx). */
 const STEP_UP_DRY_EMAS: ReadonlySet<string> = new Set(['bux_ustama_taqsimot_v1', 'bux_tannarx_ulushli_v1']);
 export const STEP_UP_BUYRUQLAR: ReadonlySet<string> = new Set([
-  'bux_kassa_yoz_v1', 'bux_kassa_bekor_v1', 'bux_bank_qabul_v1', 'bux_bank_import_v1', 'bux_storno_v1', 'bux_qolda_v1', 'bux_hisob_tasdiq_v1',
+  'bux_kassa_yoz_v1', 'bux_kassa_bekor_v1', 'bux_ish_haqi_hujjat_yoz_v1', 'bux_ish_haqi_hujjat_bekor_v1', 'bux_bank_qabul_v1', 'bux_bank_import_v1', 'bux_storno_v1', 'bux_qolda_v1', 'bux_hisob_tasdiq_v1',
   'bux_davr_blok_v1', 'bux_saldo_import_v1', 'bux_saldo_bekor_v1', 'tolov_yoz', 'tolov_tahrir', 'tolov_ochir', 'tolov_sorov_yarat_v1',
   'tolov_taqsimot_saqla_v1', 'sotuv_tolov_yoz_v1', 'sotuv_tolov_bekor_v1', 'hr_oylik_v1', 'hr_tuzatma_qaror_v1', 'akt_tasdiqlash',
 ]);

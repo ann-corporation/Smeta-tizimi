@@ -22,11 +22,12 @@ import { MatSverka } from '../buxgalteriya/MatSverka';
 import { UstamaTaqsimot } from '../buxgalteriya/UstamaTaqsimot';
 import { BankAniq } from '../buxgalteriya/BankAniq';
 import { Kassa } from '../buxgalteriya/Kassa';
+import { IshHaqi } from '../buxgalteriya/IshHaqi';
 import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-store';
 import { Izoh, XatoQator } from '../buxgalteriya/umumiy';
 import { bugun, bugunOyBoshi, chorakBoshi, kirit, yilBoshi, type Davr } from '../buxgalteriya/yordamchi';
 
-type Tab = 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'os' | 'matsverka' | 'ustama';
+type Tab = 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'os' | 'matsverka' | 'ustama' | 'ishhaqi';
 const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['hisobkitob', () => t('Kontragent bilan hisob-kitob'), () => t('Kim bizga qarz, biz kimga qarz — hujjatlargacha, akt-sverka bilan.')],
   ['bank', () => t('Bank va kassa'), () => t('To‘lovlar va bank ko‘chirmasini yuklash.')],
@@ -37,6 +38,7 @@ const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['reja', () => t('Hisoblar rejasi'), () => t('Hisoblar ro‘yxati (план счетов); T — buxgalter tasdig‘i kutilmoqda.')],
   ['qoida', () => t('Qoidalar'), () => t('Qaysi hujjat qaysi hisoblarga yoziladi (правила проводок); tomon shabloni.')],
   ['bankaniq', () => t('Bank: aniqlash'), () => t('Bank ko‘chirmasi qatorlari: taklif, bir bosishda qabul, aniqlanmaganlar navbati (выписка банка).')],
+  ['ishhaqi', () => t('Ish haqi'), () => t('Ish haqi to‘lovi, avans va zachet, ushlab qolish, obyektlarga taqsimlash (зарплата).')],
   ['kassa', () => t('Kassa'), () => t('Kassa orderlari (ПКО/РКО), kunlik kassa kitobi, chop etish (касса).')],
   ['sverka', () => t('Akt sverki (tomonlar)'), () => t('Ikki kompaniya o‘rtasida akt sverki: ikkala daftardan, qator-ma‘qator farq (акт сверки).')],
   ['hisobot', () => t('Forma № 1 / № 2'), () => t('Forma № 1 (balans) va Forma № 2 (moliyaviy natijalar) jurnaldan; Excel.')],
@@ -185,6 +187,7 @@ export function Buxgalteriya() {
               {tab === 'osv' && <Osv kid={kid} davr={davr} versiya={versiya} onHisob={(k) => { setJurnalHisob(k); setTab('kartochka'); }} />}
               {tab === 'kartochka' && <Kartochka kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} hisob={jurnalHisob} onHisob={setJurnalHisob} />}
               {tab === 'bankaniq' && <BankAniq kid={kid} versiya={versiya} yozadi={yozadi} onOzgardi={ozgardi} />}
+              {tab === 'ishhaqi' && <IshHaqi kid={kid} versiya={versiya} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} onOzgardi={ozgardi} />}
               {tab === 'kassa' && <Kassa kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} yozadi={yozadi} onOzgardi={ozgardi} />}
               {tab === 'sverka' && <SverkaTomon kid={kid} davr={davr} versiya={versiya} />}
               {tab === 'hisobot' && <Hisobot kid={kid} davr={davr} versiya={versiya} />}
