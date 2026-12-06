@@ -18,6 +18,7 @@ const BossShell = lazy(() => import('./boss/BossShell'));
 const QoshilSahifa = lazy(() => import('./kirish/QoshilSahifa'));
 const TaklifSahifa = lazy(() => import('./kirish/TaklifSahifa'));
 const UlashSahifa = lazy(() => import('./kirish/UlashSahifa'));
+const KompaniyaTaklifSahifa = lazy(() => import('./kirish/KompaniyaTaklifSahifa'));
 const TgKirish = lazy(() => import('./telegram/TgKirish'));
 
 // Admin pages — tez yuklash (2026-10-30): hammasi lazy; Suspense + xato chegarasi qobiq Outlet'ida
@@ -166,6 +167,7 @@ export default function App() {
         <Route path="/taklif/:token" element={<Suspense fallback={<SahifaYuklanmoqda />}><TaklifSahifa /></Suspense>} />
         {/* T5: obyektni ulashish havolasi — qabul qilgan odam obyektni o'z ish joyida faqat ko'radi. */}
         <Route path="/ulash/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><UlashSahifa /></Suspense>} />
+        <Route path="/kompaniya-taklif/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><KompaniyaTaklifSahifa /></Suspense>} />
         {/* Telegram Mini App (@qur_uz_bot menyu tugmasi): imzolangan initData → oddiy sessiya → rol bosh sahifasi. */}
         <Route path="/tg" element={<Suspense fallback={<SahifaYuklanmoqda />}><TgKirish /></Suspense>} />
         <Route path="/tender" element={<Suspense fallback={<SahifaYuklanmoqda />}><TenderOchiq /></Suspense>} />

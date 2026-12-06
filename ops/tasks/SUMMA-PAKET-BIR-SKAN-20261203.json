@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/summa-paket-bir-skan",
   "base_sha": "c3f5fb25",
-  "status": "ready_for_review",
+  "status": "superseded",
   "owns": [
     "supabase/migrations/20270202000100_t2_summa_paket_bir_skan_v1.sql",
     "supabase/migrations/20270202000100_t2_summa_paket_bir_skan_v1.rollback.sql",
@@ -19,5 +19,5 @@
     "docs/governance/CONSTITUTION.md"
   ],
   "production_write_allowed": false,
-  "note": "Yangi migratsiya fayli, prodda QO'LLANMAGAN (egasi qo'llaydi). _t2_summa_agg_v1 va hisob funksiyalari tegilmagan. Prodga so'rov yuborilmadi (ortiqcha yuklama): faqat repo + pglite."
+  "note": "Yangi migratsiya fayli, prodda QO'LLANMAGAN (egasi qo'llaydi). _t2_summa_agg_v1 va hisob funksiyalari tegilmagan. Prodga so'rov yuborilmadi (ortiqcha yuklama): faqat repo + pglite. | PR #809 declared stale by lead (would regress prod _t2_summa_agg_v1/_t2_summa_paket_v1; prod definitions changed by #931/smetadan_tashqari); lock released so #840 can own reestr/domen.ts (2026-12-05, prod-apply preparation)."
 }
