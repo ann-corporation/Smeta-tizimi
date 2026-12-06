@@ -295,6 +295,9 @@ export const HISOB_YADRO_SQL: readonly string[] = [
   // Asosiy vosita amortizatsiyasi (to'g'ri chiziqli va kamayuvchi qoldiq): round(asos*koeff/muddat,2) BITTA joyda; null kirish -> null.
   // Egasi tasdiqladi 2026-12-04 (PR #861).
   '_t2_bux_amort_v1',
+  // Ombor harakati (hajm x narx) markaziy yaxlitlash: round(hajm*narx,2) BITTA joyda, null kirish -> null. M-29 sarfi va MAT sverka prixodi shuni chaqiradi.
+  // Egasi tasdiqladi 2026-12-04 (PR #860, #864).
+  '_t2_sklad_summa_v1',
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */
