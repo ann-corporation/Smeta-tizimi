@@ -301,6 +301,11 @@ export const HISOB_YADRO_SQL: readonly string[] = [
   // OCHIQ ISTISNO (inspektor ro'yxati, PR #865): ustama taqsimoti ulushi - round(pool*ulush/100, 2) va ulushli tannarx - round(xarajat*daromad/f2, 2).
   // Hajm x narx emas, markaziy yordamchiga moslashtirilmaydi. Egasi tasdig'i kutilmoqda; yangi yordamchi yo'q.
   't2_bux_ustama_taqsimot_v1', 't2_bux_tannarx_ulushli_v1',
+  // Markaziy pul yordamchilari; t2_rahbar_pult_pnl_v1 shularni chaqiradi. Egasi 2026-12-04 tasdiqladi:
+  // _t2_pul_farq_v1 — bitta markaziy foyda/farq helperi; _t2_pul_yaxlit_v1 — to'rtinchi markaziy helper (2 xonaga yaxlitlash), egasi «Ha, tasdiqlayman».
+  '_t2_pul_yaxlit_v1', '_t2_pul_farq_v1',
+  // buxgalteriya pul yadrosi (egasi qarori 2026-12-04): miqdor x narx, summa x foiz, amortizatsiya - so'mga yaxlitlash faqat shu yerda
+  '_t2_bux_pul_v1',
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */
