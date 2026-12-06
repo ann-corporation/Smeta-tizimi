@@ -100,7 +100,14 @@
   "t2_tn_korsatish_v1>t2_birja_rfq": "tender e'loni yuk birjasi (RFQ) jadvaliga yoziladi - ikki modul bitta e'lon mexanizmini bo'lishadi (birlashtirish tavsiya)",
   "t2_tomon_qaror_v1>t2_aosr": "tomon qarori AOSR/akt holatiga ta'sir qiladi",
   "t2_tomon_tolov_qaror_v1>t2_tolov": "kontragent <-> tomon bog'lash",
-  "t2_xizmat_taklif_javob_v1>t2_azolik": "ish joyi/kompaniya yaratish (a'zolik oqimi)"
+  "t2_xizmat_taklif_javob_v1>t2_azolik": "ish joyi/kompaniya yaratish (a'zolik oqimi)",
+  "_t2_kompaniya_taklif_ulash>t2_kontragent": "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  "_t2_kompaniya_taklif_ulash>t2_shartnoma_tomon": "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  "_t2_kompaniya_taklif_ulash>t2_tomon_aloqa": "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  "t2_kompaniya_taklif_bekor_v1>t2_tomon_aloqa": "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  "t2_kompaniya_taklif_qabul_v1>t2_tomon_aloqa": "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  "t2_kompaniya_taklif_tekshiruv_qaror_v1>t2_tomon_aloqa": "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  "t2_kompaniya_taklif_yarat_v1>t2_tomon_aloqa": "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish."
  },
  "pul": {
   "_t2_bux_kerak_avto": "meros 2026-11-12",

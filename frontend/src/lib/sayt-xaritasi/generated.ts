@@ -94,6 +94,7 @@ export const GENERATED_SITE_MAP = {
     "/taklif",
     "/taklif/:token",
     "/ulash/:kod",
+    "/kompaniya-taklif/:kod",
     "/tg",
     "/tender",
     "/tender/:lotId",
@@ -480,6 +481,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_bux_davr_blok_v1"
     },
     {
+      "amal": "bux_mat_manba_v1",
+      "rpc": "t2_bux_mat_manba_v1"
+    },
+    {
       "amal": "bux_hisob_tasdiq_v1",
       "rpc": "t2_bux_hisob_tasdiq_v1"
     },
@@ -494,6 +499,14 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "bux_tannarx_v1",
       "rpc": "t2_bux_tannarx_v1"
+    },
+    {
+      "amal": "bux_ustama_taqsimot_v1",
+      "rpc": "t2_bux_ustama_taqsimot_v1"
+    },
+    {
+      "amal": "bux_tannarx_ulushli_v1",
+      "rpc": "t2_bux_tannarx_ulushli_v1"
     },
     {
       "amal": "bux_hisobot_saqla_v1",
@@ -514,6 +527,14 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "bux_kassa_bekor_v1",
       "rpc": "t2_bux_kassa_bekor_v1"
+    },
+    {
+      "amal": "bux_ish_haqi_hujjat_yoz_v1",
+      "rpc": "t2_bux_ish_haqi_hujjat_yoz_v1"
+    },
+    {
+      "amal": "bux_ish_haqi_hujjat_bekor_v1",
+      "rpc": "t2_bux_ish_haqi_hujjat_bekor_v1"
     },
     {
       "amal": "bux_qqs_esf_yoz_v1",

@@ -63,10 +63,10 @@ describe('Zakazchik kabineti', () => {
     expect(screen.getByText('2 / 2 500 000')).toBeTruthy();      // F2 ochilgan
     expect(screen.getAllByText('ochilmagan').length).toBe(1);    // shartnoma grantsiz yashirin
     // Qaror kutayotgan hujjat UI da ataylab ikki joyda: «Qaror kutayotgan hujjatlar» ro'yxati va «F-2 qizil bayroq» paneli.
-    const royxat = screen.getByRole('heading', { name: 'Qaror kutayotgan hujjatlar' }).closest('section') as HTMLElement;
-    expect(within(royxat).getAllByText('Ф-2 № 4').length).toBe(1);
+    const royxat = (await screen.findByRole('heading', { name: 'Qaror kutayotgan hujjatlar' })).closest('section') as HTMLElement;
+    await waitFor(() => expect(within(royxat).getAllByText('Ф-2 № 4').length).toBe(1));
     const bayroq = await screen.findByTestId('f2-bayroqlar');
-    expect(within(bayroq).getAllByText('Ф-2 № 4').length).toBe(1);
+    await waitFor(() => expect(within(bayroq).getAllByText('Ф-2 № 4').length).toBe(1));
   });
 
   it('aloqa yo‘q bo‘lsa — boshlash yo‘riqnomasi', async () => {

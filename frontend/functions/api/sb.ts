@@ -297,9 +297,13 @@ export const onRequestPost: PagesFunction<{
   bux_sverka_v1: 'kompaniya_actor',
   bux_bank_taklif_v1: 'kompaniya_actor',
   bux_kassa_kitob_v1: 'kompaniya_actor',
+  bux_ish_haqi_holat_v1: 'kompaniya_actor',
   bux_sverka_tomonlar_v1: 'kompaniya_actor',
   bux_sozlama_v1: 'kompaniya_actor',
   bux_os_v1: 'kompaniya_actor',
+  bux_mat_sverka_v1: 'kompaniya_actor',
+  bux_ustama_holat_v1: 'kompaniya_actor',
+  bux_m29_narxsiz_v1: 'kompaniya_actor',
         /* Egasi 2026-11-03: shartnoma oylik paketi arxivi (versiyalar + manifest + hozirgi iz) va fakt/F2 saqlashdan oldingi ogohlantirish. `stable`; a'zolik RPC ichida. */
         shartnoma_oylik_paket_royxat_v1: 'kompaniya_actor',
         /* Egasi 2026-11-05: shartnoma kartasi — DS lar va asl fayllar (kanonik R2; yuklab olish /api/hujjat-ol). stable; a'zolik + document.read. */
@@ -329,6 +333,8 @@ export const onRequestPost: PagesFunction<{
         f2_oylik_paket_v1: 'kompaniya_actor',
         /* Direktor pulti (V3): 6 plitka — «tayyor hisoblar» (t2_obyekt_kesh) orqali tez. `stable`; a'zolik + financial.read ichida. */
         rahbar_pult_v1: 'kompaniya_actor',
+        /* NARX-DINAMIKA R1: «Real foyda/zarar» — obyekt qiymati tanlangan narx manbasida. `stable`; a'zolik + financial.read RPC ichida. */
+        rahbar_pult_pnl_v1: 'obyekt_kompaniya_actor',
         /* Moslash qutisi (2026-11-14): kunlik avtomat tekshiruvlar bitta ro'yxatda. FAQAT O'QISH; `stable`; a'zolik + financial.read ichida. */
         moslash_qutisi_v1: 'kompaniya_actor',
         /* Egasi 2026-10-02: token balansi, tarif, narxlar, harakatlar (sotiladigan PTO). */
@@ -581,6 +587,17 @@ export const onRequestPost: PagesFunction<{
           if (forma !== 'balans' && forma !== 'foyda_zarar') return Response.json({ ok: false, error: 'forma balans yoki foyda_zarar bo\'lishi kerak' });
           q.set('p_forma', forma);
         }
+        const oid = (so as Record<string, unknown>).obyekt_id;
+        if ((so.soro === 'bux_mat_sverka_v1' || so.soro === 'bux_m29_narxsiz_v1') && oid != null && String(oid) !== '') {
+          const id = Number(oid);
+          if (!Number.isSafeInteger(id) || id <= 0) return Response.json({ ok: false, error: "obyekt_id noto'g'ri" });
+          q.set('p_obyekt_id', String(id));
+        }
+        const mat = (so as Record<string, unknown>).material;
+        if (so.soro === 'bux_mat_sverka_v1' && mat != null) {
+          if (typeof mat !== 'string' || mat.length > 200) return Response.json({ ok: false, error: "material matn (<=200) bo'lishi kerak" });
+          q.set('p_material', mat === '__materialsiz__' ? '' : mat);
+        }
         const lim = (so as Record<string, unknown>).limit;
         if (lim != null && lim !== '') {
           const n = Number(lim);
@@ -628,6 +645,22 @@ export const onRequestPost: PagesFunction<{
             if ((f as Record<string, unknown>).yopilganlar === true) r.yopilganlar = 'true';
           }
           q.set('p_filtr', JSON.stringify(r));
+        }
+      }
+      if (so.soro === 'rahbar_pult_pnl_v1') {
+        const manba = (so as Record<string, unknown>).manba;
+        if (manba != null && manba !== '') {
+          if (typeof manba !== 'string' || !['smeta', 'katalog', 'birja', 'prixod', 'faktura'].includes(manba)) return Response.json({ ok: false, error: "manba noto'g'ri" });
+          q.set('p_manba', manba);
+        }
+        const hudud = (so as Record<string, unknown>).hudud;
+        if (typeof hudud === 'string' && hudud.trim()) q.set('p_hudud', hudud.trim().slice(0, 80));
+        for (const [kalit, param, a, b] of [['yil', 'p_yil', 2000, 2100], ['kvartal', 'p_kvartal', 1, 4]] as const) {
+          const v = (so as Record<string, unknown>)[kalit];
+          if (v == null || v === '') continue;
+          const n = Number(v);
+          if (!Number.isInteger(n) || n < a || n > b) return Response.json({ ok: false, error: `${kalit} noto'g'ri` });
+          q.set(param, String(n));
         }
       }
       if (so.soro === 'rahbar_panel_v1') {

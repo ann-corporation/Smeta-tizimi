@@ -1,0 +1,25 @@
+name: Buxgalteriya ish haqi SQL
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/buxgalteriya-ish-haqi-sql.yml'
+      - 'supabase/migrations/*t2_buxgalteriya*'
+      - 'supabase/migrations/*t2_bux_ish_haqi*'
+      - 'supabase/tests/buxgalteriya-ish-haqi-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  bux-ish-haqi-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL (pglite) only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/bux-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/bux-db/node_modules/@electric-sql/pglite" node supabase/tests/buxgalteriya-ish-haqi-pglite.mjs

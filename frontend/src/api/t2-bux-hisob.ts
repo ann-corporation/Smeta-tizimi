@@ -112,7 +112,7 @@ export type KassaKitob = {
   kunlar: Array<{ sana: string; kirim: number; chiqim: number; qoldiq: number }>;
   orderlar: Array<{ id: number; tur: 'kirim' | 'chiqim'; yil: number; raqam: number; sana: string; summa: number; qarshi_hisob: string; asos: string | null; kontragent: string | null; holat: 'faol' | 'bekor' }>;
 };
-export type BuxFiltr = { qarshi_kompaniya_id?: number | null; forma?: string | null; dan?: string | null; gacha?: string | null; kontragent_id?: number | null; shartnoma_id?: number | null; hisob?: string | null; limit?: number };
+export type BuxFiltr = { obyekt_id?: number | null; material?: string | null; qarshi_kompaniya_id?: number | null; forma?: string | null; dan?: string | null; gacha?: string | null; kontragent_id?: number | null; shartnoma_id?: number | null; hisob?: string | null; limit?: number };
 
 async function oqi<T>(soro: string, kompaniyaId: number, f: BuxFiltr = {}): Promise<{ ok: true; natija: T } | { ok: false; error: string }> {
   try {
@@ -139,6 +139,37 @@ export const buxBankTaklifOl = (k: number, f: BuxFiltr = {}) => oqi<BankNavbat>(
 export const buxKassaKitobOl = (k: number, f: BuxFiltr) => oqi<KassaKitob>('bux_kassa_kitob_v1', k, f);
 export const buxOsOl = (k: number, f: BuxFiltr = {}) => oqi<BuxOsRoyxat>('bux_os_v1', k, f);
 export const buxNdsOl = (k: number, f: BuxFiltr) => oqi<BuxNds>('bux_nds_v1', k, f);
+/** MAT sverka (ADR §3.2): A = buxgalteriya MAT, B = ombor prixodi MAT, farq = A − B (faqat ikkala tomon ma'lum bo'lsa; aks holda null + sabablar). */
+export type MatHolat = 'mos' | 'a_kop' | 'b_kop' | 'bir_tomon_yoq' | 'narxsiz' | 'malumot_yoq' | 'materialsiz';
+export type MatQator = {
+  a_summa: number | null; a_soni: number | null; b_summa: number | null; b_soni: number; narxsiz_qator: number;
+  farq: number | null; holat: MatHolat; sabablar: string[];
+};
+export type MatObyektQator = MatQator & { obyekt_id: number | null; nom: string | null };
+export type MatMaterialQator = MatQator & { material: string | null; nom: string | null; nomlar: string[] | null; materialsiz: boolean };
+export type MatHujjat = {
+  tomon: 'A' | 'B'; id: number; sana: string; summa: number | null; manba?: string; hujjat?: string | null;
+  nomi?: string; birligi?: string; obyomi?: number; narx?: number | null; narxsiz?: boolean; postavshik?: string | null; turi?: string | null;
+  dt?: string; kt?: string; manba_tur?: string; manba_id?: number | null; tur?: string; izoh?: string | null;
+};
+export type MatSverkaBase = { ok: true; a_manba: 'xarajat' | 'daftar'; dan: string | null; gacha: string | null; jami: number; limit: number };
+export type MatSverkaObyektlar = MatSverkaBase & { rejim: 'obyektlar'; qatorlar: MatObyektQator[]; obyektsiz_prixod_soni: number };
+export type MatSverkaMateriallar = MatSverkaBase & { rejim: 'materiallar'; obyekt_id: number; obyekt_nom: string | null; qatorlar: MatMaterialQator[]; obyekt_jami: MatQator };
+export type MatSverkaHujjatlar = MatSverkaBase & { rejim: 'hujjatlar'; obyekt_id: number; obyekt_nom: string | null; material: string; qatorlar: MatHujjat[]; izoh: string | null };
+export type MatSverka = MatSverkaObyektlar | MatSverkaMateriallar | MatSverkaHujjatlar;
+/** material: undefined = obyekt darajasi; MATERIALSIZ = «materialsiz» chelak hujjatlari. */
+export const MATERIALSIZ = '__materialsiz__';
+export const buxMatSverkaOl = (k: number, f: BuxFiltr) => oqi<MatSverka>('bux_mat_sverka_v1', k, f);
+export const buxMatManba = (kompaniyaId: number, manba: 'xarajat' | 'daftar', operationId: string): Promise<AktNatija & { code?: string; xabar?: string; mat_manba_a?: string }> =>
+  yozAmali({ amal: 'bux_mat_manba_v1', kompaniya_id: kompaniyaId, manba, operation_id: operationId });
+/** M-29 narxli sarf (S2): qoida holati + narxsiz sarf (baho topilmagan -> 2010 ga tushmaydi, null != 0). */
+export type M29Qoida = { yoqilgan: boolean; sabab: string | null; ogohlantirish: string[]; dt_kod: string | null; kt_kod: string | null };
+export type M29NarxsizQator = { harakat_id: number; hujjat_id: number; davr: string; sana: string; obyekt_id: number; obyekt_nom: string | null; nomi: string; material: string | null; birligi: string | null; obyomi: number };
+export type M29Narxsiz = {
+  ok: true; qoida: M29Qoida; limit: number; narxsiz: M29NarxsizQator[];
+  jami: { m29_qator: number; narxli_qator: number; ortacha_narxli_qator: number; narxli_summa: number | null; narxsiz_qator: number };
+};
+export const buxM29NarxsizOl = (k: number, f: BuxFiltr = {}) => oqi<M29Narxsiz>('bux_m29_narxsiz_v1', k, f);
 export const buxTolovOl = (k: number, f: BuxFiltr) => oqi<BuxTolovRoyxat>('bux_tolov_v1', k, f);
 
 type YozNatija = AktNatija & { code?: string; xabar?: string };
@@ -177,6 +208,29 @@ export const buxSaldoBekor = (kompaniyaId: number, operationId: string): Promise
   yozAmali({ amal: 'bux_saldo_bekor_v1', kompaniya_id: kompaniyaId, operation_id: operationId });
 export const buxTannarx = (p: { kompaniyaId: number; oy: string; amal: 'yop' | 'bekor'; dry: boolean; operationId: string }): Promise<TannarxNatija> =>
   yozAmali({ amal: 'bux_tannarx_v1', kompaniya_id: p.kompaniyaId, oy: p.oy, tannarx_amal: p.amal, dry: p.dry, operation_id: p.operationId }) as unknown as Promise<TannarxNatija>;
+/** Ustama (2510) taqsimoti va ulushli tannarx (ADR §2.6, S3): ko'rik (dry) -> tasdiqlash. null = noma'lum (sabab bilan), 0 emas. */
+export type UstamaQoida = { yoqilgan: boolean; sabab: string | null; dt_kod: string | null; kt_kod: string | null; qoldiq_dt_kod: string | null; ulush: number | null; baza: 1 | 2 | null };
+export type UstamaHolat = { ok: true; qoida: UstamaQoida; tannarx: { yoqilgan: boolean; dt_kod: string | null; kt_kod: string | null }; nak_soni: number };
+export const buxUstamaHolatOl = (k: number) => oqi<UstamaHolat>('bux_ustama_holat_v1', k);
+export type UstamaQatorR = { obyekt_id: number; baza: number | null; summa: number | null; avval: number | null; farq: number };
+export type UstamaOy = {
+  oy: string; holat: 'ko_rik' | 'yozildi' | 'ozgarish_yoq' | 'yopiq_otkazildi' | 'yopiq_ogohlantirish' | 'baza_yoq' | 'ustama_yoq' | 'pool_musbat_emas';
+  sabab: string | null; pool: number | null; baza: number | null; taqsimot: number | null; qoldiq: number | null; farq_soni: number; qatorlar?: UstamaQatorR[];
+};
+export type UstamaNatija = {
+  ok: boolean; dry?: boolean; code?: string; sabab?: string; xabar?: string; error?: string; takror?: boolean;
+  oylar?: UstamaOy[]; yozildi?: number; yopiq_otkazildi?: number; yopiq_ogohlantirish?: number; taqsimot_farq?: number; baza_turi?: 1 | 2; ulush?: number;
+};
+export type UlushliQator = { obyekt_id: number; xarajat: number; daromad: number; f2: number | null; ulush: number | null; summa: number | null; avval: number; farq: number | null; sabab: string | null };
+export type UlushliOy = { oy: string; holat: 'ko_rik' | 'yozildi' | 'ozgarish_yoq' | 'yopiq_otkazildi' | 'yopiq_ogohlantirish'; farq_soni: number; baza_yoq_soni: number; qatorlar?: UlushliQator[] };
+export type UlushliNatija = {
+  ok: boolean; dry?: boolean; code?: string; xabar?: string; error?: string; takror?: boolean;
+  oylar?: UlushliOy[]; yozildi?: number; yopiq_otkazildi?: number; yopiq_ogohlantirish?: number; tannarx_farq?: number; dt?: string; kt?: string;
+};
+export const buxUstamaTaqsimot = (p: { kompaniyaId: number; dan: string; gacha: string | null; baza: 1 | 2 | null; dry: boolean; operationId: string }): Promise<UstamaNatija> =>
+  yozAmali({ amal: 'bux_ustama_taqsimot_v1', kompaniya_id: p.kompaniyaId, dan: p.dan, gacha: p.gacha, baza: p.baza, dry: p.dry, operation_id: p.operationId }) as unknown as Promise<UstamaNatija>;
+export const buxTannarxUlushli = (p: { kompaniyaId: number; dan: string; gacha: string | null; dry: boolean; operationId: string }): Promise<UlushliNatija> =>
+  yozAmali({ amal: 'bux_tannarx_ulushli_v1', kompaniya_id: p.kompaniyaId, dan: p.dan, gacha: p.gacha, dry: p.dry, operation_id: p.operationId }) as unknown as Promise<UlushliNatija>;
 export type BankYuklash = { kalit: string; sana: string; summa: string; yonalish: 'kirim' | 'chiqim'; hujjat_raqam?: string | null; izoh?: string | null; inn?: string | null; kontragent?: string | null };
 export const buxBankYuklash = (kompaniyaId: number, qatorlar: ReadonlyArray<BankYuklash>, operationId: string): Promise<YozNatija & { yangi?: number; takror?: number; xato?: number }> =>
   yozAmali({ amal: 'bux_bank_yuklash_v1', kompaniya_id: kompaniyaId, qatorlar, operation_id: operationId }) as unknown as Promise<YozNatija & { yangi?: number; takror?: number; xato?: number }>;
@@ -229,6 +283,7 @@ export function buxXato(r: { error?: string; xabar?: string; code?: string } | n
   if (/OS_YOQ/.test(m)) return 'Asosiy vosita topilmadi.';
   if (/OBYEKT_YOQ/.test(m)) return 'Obyekt shu kompaniyada topilmadi.';
   if (/AMORT_KELAJAK/.test(m)) return 'Kelajak oylar uchun amortizatsiya yozilmaydi.';
+  if (/DAVR_NOTOGRI|BAZA_NOTOGRI/.test(m)) return 'Oy oralig‘i yoki baza noto‘g‘ri.';
   if (/SANA_SUMMA/.test(m)) return 'Sana va summa (0 emas) kiritilishi kerak.';
   if (/KALIT_YOQ|QIYMAT_0_100/.test(m)) return 'Qoida qiymati noto‘g‘ri.';
   return r?.xabar || r?.error || r?.code || 'Saqlab bo‘lmadi.';

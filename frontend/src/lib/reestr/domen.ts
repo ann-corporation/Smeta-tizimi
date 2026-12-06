@@ -112,6 +112,7 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   cat_birlik_latin: { domen: 'smeta', izoh: 'birlik katalogi (lotin)' },
   norm_birlik: { domen: 'smeta', izoh: 'birlik normallashtirish' },
   norm_text: { domen: 'smeta', izoh: 'matn normallashtirish (katalog kaliti)' },
+  t2_pto_nazorat_v1: { domen: 'ijro', izoh: 'PTO nazorat hisoboti: F-2 akt <-> reestr <-> fakt farqlari (faqat oqish)' },
   t2_aosr_remark_yoz_v1: { domen: 'tomonlar', izoh: 'АОСР remarki = tomon murojaati (t2_tomon_murojaat/hodisa) yozuvi; ijro jadvalini yozmaydi' },
   t2_obyekt_nk_v1: { domen: 'smeta', izoh: 'obyekt nakrutkasi (smeta podvalidan)' },
   t2_obyekt_doira_ok: { domen: 'loyiha', izoh: 'obyekt doirasi ruxsati - loyiha tekshiruvi' },
@@ -294,6 +295,17 @@ export const HISOB_YADRO_SQL: readonly string[] = [
   // Asosiy vosita amortizatsiyasi (to'g'ri chiziqli va kamayuvchi qoldiq): round(asos*koeff/muddat,2) BITTA joyda; null kirish -> null.
   // Egasi tasdiqladi 2026-12-04 (PR #861).
   '_t2_bux_amort_v1',
+  // Ombor harakati (hajm x narx) markaziy yaxlitlash: round(hajm*narx,2) BITTA joyda, null kirish -> null. M-29 sarfi va MAT sverka prixodi shuni chaqiradi.
+  // Egasi tasdiqladi 2026-12-04 (PR #860, #864).
+  '_t2_sklad_summa_v1',
+  // OCHIQ ISTISNO (inspektor ro'yxati, PR #865): ustama taqsimoti ulushi - round(pool*ulush/100, 2) va ulushli tannarx - round(xarajat*daromad/f2, 2).
+  // Hajm x narx emas, markaziy yordamchiga moslashtirilmaydi. Egasi tasdig'i kutilmoqda; yangi yordamchi yo'q.
+  't2_bux_ustama_taqsimot_v1', 't2_bux_tannarx_ulushli_v1',
+  // Markaziy pul yordamchilari; t2_rahbar_pult_pnl_v1 shularni chaqiradi. Egasi 2026-12-04 tasdiqladi:
+  // _t2_pul_farq_v1 — bitta markaziy foyda/farq helperi; _t2_pul_yaxlit_v1 — to'rtinchi markaziy helper (2 xonaga yaxlitlash), egasi «Ha, tasdiqlayman».
+  '_t2_pul_yaxlit_v1', '_t2_pul_farq_v1',
+  // buxgalteriya pul yadrosi (egasi qarori 2026-12-04): miqdor x narx, summa x foiz, amortizatsiya - so'mga yaxlitlash faqat shu yerda
+  '_t2_bux_pul_v1',
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */
@@ -337,4 +349,11 @@ export const YOZISH_SABAB: Readonly<Record<string, string>> = {
 /** Aniq unksiya>jadval juftining sababi (YOZISH_SABAB dan ustun). Faqat HAQIQIY, tuzatilishi kerak bo'lgan buzilishlar. */
 export const YOZISH_SABAB_ANIQ: Readonly<Record<string, string>> = {
   't2_ish_joyi_yarat_v1>t2_kompaniya': 'HAQIQIY buzilish: ish joyi (tomonlar) kompaniya yaratishni platforma funksiyasiga topshiradi, lekin turi (shaxsiy/tashkilot) ni t2_kompaniya qatoriga o\'zi UPDATE qiladi. Tuzatish: t2_kompaniya_ozi_och_v1 ga p_turi qo\'shish',
+  '_t2_kompaniya_taklif_ulash>t2_kontragent': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  '_t2_kompaniya_taklif_ulash>t2_shartnoma_tomon': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  '_t2_kompaniya_taklif_ulash>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  't2_kompaniya_taklif_bekor_v1>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  't2_kompaniya_taklif_qabul_v1>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  't2_kompaniya_taklif_tekshiruv_qaror_v1>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  't2_kompaniya_taklif_yarat_v1>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
 };
