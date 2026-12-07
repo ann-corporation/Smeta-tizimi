@@ -3435,5 +3435,49 @@
   "holat": "xavfli",
   "sabab": "xulosada yo'q: dry,oylar,yopiq_otkazildi,yozildi",
   "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_shartnoma_tolov_param_v1",
+  "imzo": "t2_shartnoma_tolov_param_v1(bigint,bigint,bigint,integer,jsonb,text,boolean,uuid)",
+  "command": "shartnoma_tolov_param_v1",
+  "natija_kalitlari": [
+   "admin",
+   "avans_zachet_foiz",
+   "boss",
+   "code",
+   "director",
+   "eski",
+   "f3_qqs",
+   "id",
+   "kafolat_oy",
+   "kalit",
+   "manba",
+   "number",
+   "ok",
+   "ozgarish",
+   "ozgarish_yoq",
+   "pto",
+   "qolda",
+   "retention_baza",
+   "retention_foiz",
+   "shartnoma",
+   "shartnoma_id",
+   "shartnoma_tolov_param",
+   "shartnoma_tolov_param_v1",
+   "string",
+   "superadmin",
+   "versiya",
+   "yangi",
+   "yozilmadi"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "mcp/smeta-mcp/src/tools/shartnoma-moliya.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "REPLAY_YETILMADI",
+  "pglite_izoh": "replay natijasi kutilgandek emas: {\"ok\":false,\"code\":\"MANBA_INVALID\"}"
  }
 ]
