@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/q2-s7-tolov-zanjir",
   "base_sha": "ed106d3c8",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
