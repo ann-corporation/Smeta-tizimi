@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/narx-dinamika-f3",
   "base_sha": "a4cb43bc",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [
     "NARX-DINAMIKA-F1-20261203"
   ],

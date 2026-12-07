@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/token-kvitansiya",
   "base_sha": "3dd5c12cf",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md"
