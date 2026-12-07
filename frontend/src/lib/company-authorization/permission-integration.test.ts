@@ -47,6 +47,9 @@ yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 
          ma'lumoti yo'q. Actor faqat sessiyadan (body'dan hech qachon); origin tekshiruvi, parol/birlashtirish urinish limiti;
          har RPC bazada actor faolligini tekshiradi (profil.test.ts, 20261110200000_t2_profil_xavfsizlik_v1.acceptance.sql). */
       'profil',
+      /* Qurilma-sessiyalar o'z-o'ziga xizmat (2026-12-03): /api/sessiyalar - FAQAT SESSIYA egasining o'z qurilmalari (kompaniya ma'lumoti yo'q). Actor faqat sessiya cookie'sidan (BFF bearer -> cookie), tanadan hech qachon;
+         POST: origin/Sec-Fetch-Site tekshiruvi + operation_id; joriy qurilma BFF dan (bffDeviceId); begona/yo'q qurilma bir xil DEVICE_NOT_FOUND; token/hash/IP qaytmaydi (sessiyalar.test.ts; acceptance 20270203000900). */
+      'sessiyalar',
       /* Email kod bilan kirish/ro'yxat (2026-10-26): login'dan OLDINGI ochiq nuqta (kirish/kirish-google kabi) — sessiya yo'q.
          Kod HMAC xeshi, 10 daqiqa, 5 urinish, email/IP limitlari bazada; origin tekshiruvi (kirish-email.test.ts). */
       'kirish-email',
@@ -99,7 +102,10 @@ yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 
       /* Suhbat (messenjer) BFF (2026-12): /api/suhbat (POST) va /api/suhbat-ws (WebSocket GET) — aktor FAQAT sessiyadan (sessiyaOl; yo'q -> 401),
          faol kompaniyalar roleAuthority (yangi DB vakolati) dan; tanadagi actor/kompaniyaga ishonilmaydi; kimlar bilan suhbat — t2_suhbat_hamroh_ruxsat_v1 (umumiy faol kompaniya).
          Cookie so'rovlarida CSRF/Origin tekshiruvi (originYaroqli); kompaniya-doirali permission kerak emas (shaxsiy muloqot). Xabar matni bazaga yozilmaydi (suhbat.test.ts). */
-      'suhbat', 'suhbat-ws']);
+      'suhbat', 'suhbat-ws',
+      /* Kompaniya taklif onboarding (2026-12-03, KOMPANIYA-ONBOARDING-20261203): /api/kompaniya-taklif - actor FAQAT sessiyadan, origin tekshiruvi (CSRF); ochiq kod bazaga YOZILMAYDI (faqat SHA-256 xesh),
+         kod javobda bir marta; a'zolik/boshqaruvchi roli/INN/tenant/tezlik cheklovi/operation_id har RPC ichida bazada (supabase/tests/kompaniya-taklif-pglite.mjs, functions/api/kompaniya-taklif.test.ts). */
+      'kompaniya-taklif']);
     const routes=readdirSync(resolve(root,'frontend/functions/api')).filter(n=>n.endsWith('.ts')&&!n.endsWith('.test.ts')&&!n.startsWith('_')).map(n=>n.slice(0,-3));
     expect(routes.filter(n=>!SCOPED_APIS.has(n)&&!exceptions.has(n))).toEqual([]);
   });

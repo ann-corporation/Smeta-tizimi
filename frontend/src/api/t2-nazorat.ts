@@ -77,11 +77,11 @@ export type AosrRemark = {
   taqdim_id: number | null; javob_matn: string | null; yopish_izoh: string | null; yaratildi: string; menga: boolean; kechikkan: boolean;
 };
 export type AosrRemarklar = { aosr_id: number; remarklar: AosrRemark[]; ochiq: number; tekshirishda: number };
-export type AosrStolFiltr = 'kutayotgan' | 'remarkli' | 'hammasi';
+export type AosrStolFiltr = 'kutayotgan' | 'remarkli' | 'hammasi' | 'lab';
 export type AosrStol = {
-  filtr: AosrStolFiltr; jami: { kutayotgan: number; ochiq_remark: number; tekshirishda: number; tuzatishda: number };
+  filtr: AosrStolFiltr; jami: { kutayotgan: number; ochiq_remark: number; tekshirishda: number; tuzatishda: number; lab_muammo?: number };
   qatorlar: Array<{ taqdim_id: number; aloqa_id: number; aosr_id: number; nom: string; obyekt_id: number | null; obyekt_nom: string | null; holat: string; taqdim_vaqti: string; qayta: boolean;
-    ochiq_remark: number; tekshirishda: number; kechikkan: number; bog_soni: number }>;
+    ochiq_remark: number; tekshirishda: number; kechikkan: number; bog_soni: number; lab_nomos?: number; lab_kutilmoqda?: number; lab_soni?: number }>;
 };
 export const aosrQamrovOl = (k: number, p: { taqdimId?: number | null; aktId?: number | null }) => tomonOqi<AosrQamrov>('aosr_qamrov', k, { taqdim_id: p.taqdimId, akt_id: p.aktId });
 export const aosrRemarklarOl = (k: number, aosrId: number) => tomonOqi<AosrRemarklar>('aosr_remarklar', k, { aosr_id: aosrId });

@@ -60,6 +60,10 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       /* 2026-10-02: platforma katalogi — superadmin (RPC ichida _t2_boshqaruv_tekshir). */
                       't2_platforma_narx_manba_yoz_v1', 't2_platforma_narx_manba_bekor_v1', 't2_obyekt_hudud_belgila_v1',
                       't2_narx_protokol_yarat_v1', 't2_narx_protokol_tasdiqla_v1', 't2_narx_protokol_bekor_v1',
+                      /* 2026-12-04 (egasi tasdig'i, PR #818): narx indeksi va shartnoma narx sharti. RPC ichida a'zolik +
+                         narx.write (indeks yoz/bekor: pto, prorab, direktor) va financial.write (narx sharti: bugalter, pto, direktor);
+                         SECURITY DEFINER, search_path '', t2_audit_yoz; BFF ham shu ruxsatni talab qiladi. */
+                      't2_narx_indeks_yoz_v1', 't2_narx_indeks_bekor_v1', 't2_shartnoma_narx_shart_saqla_v1',
                       't2_obyekt_hujjat_yoz', 't2_obyekt_hujjat_ochir',
                       't2_sklad_yarat', 't2_kadr_yarat', 't2_texnika_yarat',
                       /* 2026-10-29 C11 PR-B: markaziy ombor kirimi (≤1000 qator, idempotent) va storno; RPC ichida a'zolik + document.write. */
@@ -109,6 +113,11 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                          ichida o'sha `t2_addrepl_execute_v1` (rol, versiya, OLD o'zgarmaydi,
                          audit); faqat service_role, actor sessiyadan. */
                       't2_ish_resurslar_bilan_yarat_v1',
+                      /* 2026-12-04 (egasi tasdig'i, PR #854): token kvitansiya qaytarish va referal.
+                         kvitansiya_qaytar / referal_bekor — FAQAT superadmin (_t2_boshqaruv_tekshir; BFF control.global.write);
+                         referal_kod_ol / referal_bogla — faol foydalanuvchining o'zi (BFF company.read; referal sukut bo'yicha o'chiq).
+                         Hammasi SECURITY DEFINER, qat'iy search_path, t2_audit_yoz. */
+                      't2_token_kvitansiya_qaytar_v1', 't2_token_referal_kod_ol_v1', 't2_token_referal_bogla_v1', 't2_token_referal_bekor_v1',
                       // Egasi 2026-10-01: fakt kiritishda qo'shimcha ish/zamena, smetasiz obyekt; ish turlari katalogi.
                       't2_fakt_smetadan_tashqari_v1', 't2_ish_turi_saqla_v1', 't2_ish_abc_saqla_v1', 't2_ish_abc_ochir_v1', 't2_ish_abc_tahrir_v1', 't2_ish_abc_ochir_v1', 't2_ish_abc_tahrir_v1', 't2_ish_abc_ochir_v2', 't2_ish_abc_tahrir_v2', 't2_resurs_ish_zamena_v1', 't2_smeta_bolim_yarat_v1', 't2_shartnoma_saqla_v2', 't2_sverka_yozuv_v1', 't2_sverka_import_v1', 't2_f2_reestr_yoz_v1', 't2_tolov_taqsimot_saqla_v1', 't2_forma3_f2_bog_v1', 't2_fayl_amal_v1', 't2_m29_bajar_v1', 't2_m29_bekor_v1', 't2_token_sarfla_v1', 't2_token_qaytar_v1', 't2_token_yakunla_v1', 't2_tolov_sorov_yarat_v1', 't2_token_toldir_v1', 't2_obuna_belgila_v1', 't2_demo_manba_belgila_v1',
                       /* 2026-09-05, T2-PTO-CLOSURE-007 (Codex): catalog
@@ -168,9 +177,13 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       /* 2026-11-04: buxgalteriya (accounting.write/approve RPC ichida tekshiriladi; idempotent operation_id). */
                       't2_bux_boshlash_v1', 't2_bux_hisob_saqla_v1', 't2_bux_moslik_saqla_v1', 't2_bux_avto_provodka_v1',
                       't2_bux_qolda_provodka_v1', 't2_bux_storno_v1', 't2_bux_davr_v1', 't2_bux_bank_import_v1', 't2_bux_tashqi_sync_v1',
-                      't2_bux_shablon_tanla_v1', 't2_bux_davr_blok_v1', 't2_bux_hisob_tasdiq_v1',
+                      't2_bux_shablon_tanla_v1', 't2_bux_davr_blok_v1', 't2_bux_mat_manba_v1', 't2_bux_ustama_taqsimot_v1', 't2_bux_tannarx_ulushli_v1', 't2_bux_hisob_tasdiq_v1',
                       't2_bux_saldo_import_v1', 't2_bux_saldo_bekor_v1', 't2_bux_tannarx_v1', 't2_bux_hisobot_saqla_v1',
-                      't2_bux_bank_yuklash_v1', 't2_bux_bank_qabul_v1', 't2_bux_kassa_yoz_v1', 't2_bux_kassa_bekor_v1', 't2_bux_taqsim_saqla_v1',
+                      't2_bux_bank_yuklash_v1', 't2_bux_bank_qabul_v1', 't2_bux_kassa_yoz_v1', 't2_bux_kassa_bekor_v1', 't2_bux_taqsim_saqla_v1', 't2_bux_os_saqla_v1', 't2_bux_amort_yurgiz_v1',
+                      /* 2026-12-04 (egasi tasdig'i, PR #862): ish haqi hujjati — yozish va bekor qilish.
+                         Ruxsat RPC ichida: accounting.write + payroll.write → faqat bugalter va direktor (boss/admin/superadmin); pto RAD.
+                         SECURITY DEFINER, search_path qat'iy, t2_audit_yoz; idempotent operation_id. */
+                      't2_bux_ish_haqi_hujjat_yoz_v1', 't2_bux_ish_haqi_hujjat_bekor_v1',
                       /* 2026-12-04 (egasi tasdig'i, PR #858): QQS/ESF yozuvi. RPC ichida _t2_bux_ruxsat(accounting.write):
                          bugalter, pto, direktor; SECURITY DEFINER, qat'iy search_path, t2_audit_yoz; BFF: financial.write. */
                       't2_bux_qqs_esf_yoz_v1',

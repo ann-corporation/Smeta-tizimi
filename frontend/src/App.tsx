@@ -18,6 +18,7 @@ const BossShell = lazy(() => import('./boss/BossShell'));
 const QoshilSahifa = lazy(() => import('./kirish/QoshilSahifa'));
 const TaklifSahifa = lazy(() => import('./kirish/TaklifSahifa'));
 const UlashSahifa = lazy(() => import('./kirish/UlashSahifa'));
+const KompaniyaTaklifSahifa = lazy(() => import('./kirish/KompaniyaTaklifSahifa'));
 const TgKirish = lazy(() => import('./telegram/TgKirish'));
 
 // Admin pages — tez yuklash (2026-10-30): hammasi lazy; Suspense + xato chegarasi qobiq Outlet'ida
@@ -93,6 +94,7 @@ const SaytXaritasi = lazy(() => import('./admin/sahifalar/SaytXaritasi'));
 const TizimXaritasi = lazy(() => import('./admin/sahifalar/TizimXaritasi'));
 const AiAgentlar = lazy(() => import('./admin/sahifalar/AiAgentlar'));
 const NarxManbalari = lazy(() => import('./admin/sahifalar/NarxManbalari'));
+const NarxIndekslari = lazy(() => import('./admin/sahifalar/NarxIndekslari'));
 const ZakazchikKabinet = lazy(() => import('./admin/zakazchik/ZakazchikKabinet'));
 const ObyektPortali = lazy(() => import('./admin/zakazchik/ObyektPortali'));
 const TomonlarAloqa = lazy(() => import('./admin/zakazchik/TomonlarAloqa'));
@@ -165,6 +167,7 @@ export default function App() {
         <Route path="/taklif/:token" element={<Suspense fallback={<SahifaYuklanmoqda />}><TaklifSahifa /></Suspense>} />
         {/* T5: obyektni ulashish havolasi — qabul qilgan odam obyektni o'z ish joyida faqat ko'radi. */}
         <Route path="/ulash/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><UlashSahifa /></Suspense>} />
+        <Route path="/kompaniya-taklif/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><KompaniyaTaklifSahifa /></Suspense>} />
         {/* Telegram Mini App (@qur_uz_bot menyu tugmasi): imzolangan initData → oddiy sessiya → rol bosh sahifasi. */}
         <Route path="/tg" element={<Suspense fallback={<SahifaYuklanmoqda />}><TgKirish /></Suspense>} />
         <Route path="/tender" element={<Suspense fallback={<SahifaYuklanmoqda />}><TenderOchiq /></Suspense>} />
@@ -242,6 +245,7 @@ export default function App() {
             <Route path="buxgalteriya" element={<Suspense fallback={<SahifaYuklanmoqda />}><Buxgalteriya /></Suspense>} />
             <Route path="nakrutka" element={<NakrutkaNative />} />
             <Route path="narx-manbalari" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxManbalari /></Suspense>} />
+            <Route path="narx-indekslari" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxIndekslari /></Suspense>} />
             <Route path="narx-dalil" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxDalil /></Suspense>} />
             <Route path="narx-tekshiruv" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxTekshiruv /></Suspense>} />
             <Route path="naryad" element={<Suspense fallback={<SahifaYuklanmoqda />}><Naryad /></Suspense>} />

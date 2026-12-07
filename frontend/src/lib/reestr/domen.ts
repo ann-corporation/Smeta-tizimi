@@ -112,6 +112,7 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   cat_birlik_latin: { domen: 'smeta', izoh: 'birlik katalogi (lotin)' },
   norm_birlik: { domen: 'smeta', izoh: 'birlik normallashtirish' },
   norm_text: { domen: 'smeta', izoh: 'matn normallashtirish (katalog kaliti)' },
+  t2_pto_nazorat_v1: { domen: 'ijro', izoh: 'PTO nazorat hisoboti: F-2 akt <-> reestr <-> fakt farqlari (faqat oqish)' },
   t2_aosr_remark_yoz_v1: { domen: 'tomonlar', izoh: 'АОСР remarki = tomon murojaati (t2_tomon_murojaat/hodisa) yozuvi; ijro jadvalini yozmaydi' },
   t2_obyekt_nk_v1: { domen: 'smeta', izoh: 'obyekt nakrutkasi (smeta podvalidan)' },
   t2_obyekt_doira_ok: { domen: 'loyiha', izoh: 'obyekt doirasi ruxsati - loyiha tekshiruvi' },
@@ -215,7 +216,6 @@ export const OTORITET: readonly Otoritet[] = [
   { fakt: 'Token yechish', domen: 'platforma', funksiya: 't2_token_sarfla_v1', izoh: 'har natijali ish shu orqali; qayta yuklash takror yechmaydi' },
   { fakt: 'Xodim oylik hisobi', domen: 'kadr', funksiya: '_t2_hr_hisob_v1', izoh: 'tabel + naryad + KPI; buxgalteriyaga faqat t2_hr_oylik_buxgalteriya_v1' },
   { fakt: 'Buxgalteriya jurnali', domen: 'moliya', funksiya: 't2_bux_jurnal_v1', izoh: 'provodka o\'zgarmas (storno bilan)' },
-  { fakt: 'Buxgalteriya pul arifmetikasi (miqdor x narx, ulush, amortizatsiya)', domen: 'moliya', funksiya: '_t2_bux_pul_v1', izoh: 'round(a*b/bol,2) faqat shu yerda; ::numeric(p,2) cast yoki qo\'lda round yozilmaydi' },
   { fakt: 'Obyekt moliyaviy ko\'rsatkichi', domen: 'moliya', funksiya: 't2_object_financials_v1', izoh: 'summalar smetadan, to\'lov/xarajat moliyadan' },
   { fakt: 'Sklad qoldig\'i', domen: 'resurs', funksiya: 't2_sklad_ombor_qoldiq_v1', izoh: 'bitta qoldiq manbasi (ko\'rinish)' },
   { fakt: 'Signal (ogohlantirish) yaratish', domen: 'platforma', funksiya: 't2_signal_emit', izoh: 'domenlar signalni faqat shu orqali chiqaradi' },
@@ -236,8 +236,8 @@ export const OXSHASHLAR: readonly Oxshash[] = [
     kanonik: 't2_tr_haydovchi', tavsiya: 'ikki haydovchi ro\'yxatini birlashtiring (rol ustuni: park / tashuvchi)' },
   { tushuncha: 'Akt (F2 / subpudrat / lab / korreksiya)', nomlar: ['t2_akt', 't2_sub_akt', 't2_akt_podval', 't2_akt_correction_link', 't2_lab_protokol', 't2_aosr'],
     kanonik: 't2_akt', tavsiya: 'pul akti = t2_akt (F2). t2_sub_akt - subpudratchi taqdim qoralamasi, tasdiqlangach t2_akt ga aylanadi; AOSR/lab - texnik hujjat, pul emas' },
-  { tushuncha: 'Narx manbasi', nomlar: ['t2_narx', 't2_narx_manba', 't2_narx_manba_qator', 't2_price_basis', 't2_price_basis_line', 't2_platforma_narx_manba', 't2_narx_dalil', 't2_smeta_paket_res_manba', 't2_narx_internet_kesh', 't2_narx_kuzatuv', 't2_narx_davr'],
-    kanonik: 't2_price_basis', tavsiya: 'yangi narx tanlash mexanizmi yaratmang: manba = t2_narx_manba(+qator), tanlov = t2_price_basis_resolve_v1; vaqt qatori (kuzatuv) = t2_narx_kuzatuv, joriy narx = t2_narx_joriy_v1; t2_platforma_narx_manba faqat platforma darajasi' },
+  { tushuncha: 'Narx manbasi', nomlar: ['t2_narx', 't2_narx_manba', 't2_narx_manba_qator', 't2_price_basis', 't2_price_basis_line', 't2_platforma_narx_manba', 't2_narx_dalil', 't2_smeta_paket_res_manba', 't2_narx_internet_kesh', 't2_narx_kuzatuv', 't2_narx_davr', 't2_narx_indeks'],
+    kanonik: 't2_price_basis', tavsiya: 'yangi narx tanlash mexanizmi yaratmang: manba = t2_narx_manba(+qator), tanlov = t2_price_basis_resolve_v1; vaqt qatori (kuzatuv) = t2_narx_kuzatuv, joriy narx = t2_narx_joriy_v1; indeks koeffitsienti = t2_narx_indeks (_t2_narx_indeks_koef_v1), shartnoma narx sharti = t2_shartnoma_narx_shart; t2_platforma_narx_manba faqat platforma darajasi' },
   { tushuncha: 'Hodisa / jurnal / audit', nomlar: ['t2_audit_log', 't2_tomon_hodisa', 't2_yb_hodisa', 't2_telegram_hodisa', 't2_tender_jurnal', 't2_agent_jurnal', 't2_hodisa_lenta', 't2_ozgarish'],
     kanonik: 't2_audit_log', tavsiya: 'biznes jurnali domenida qoladi (append-only), lekin audit = t2_audit_log; lenta = faqat o\'qish view' },
   { tushuncha: 'To\'lov', nomlar: ['t2_tolov', 't2_tomon_tolov', 't2_yb_tolov', 't2_sotuv_tolov', 't2_tolov_sorov', 't2_bux_kassa_order', 't2_bux_bank_qator'],
@@ -292,6 +292,18 @@ export function asosNom(nom: string): string {
 export const HISOB_YADRO_SQL: readonly string[] = [
   '_t2_summa_paket_hisob_v1', '_t2_summa_paket_jam_v1', '_t2_summa_agg_v1', '_t2_summa_paket_v1', '_t2_kaskad_yakun_v1', '_t2_summa_paket_tashqari_v1',
   't2_nakrutka_yaxlit_qosh_v1', 't2_nakrutka_yaxlit_qosh_v2', 't2_svod_yaxlit_obyekt_v1', 't2_narxla',
+  // Asosiy vosita amortizatsiyasi (to'g'ri chiziqli va kamayuvchi qoldiq): round(asos*koeff/muddat,2) BITTA joyda; null kirish -> null.
+  // Egasi tasdiqladi 2026-12-04 (PR #861).
+  '_t2_bux_amort_v1',
+  // Ombor harakati (hajm x narx) markaziy yaxlitlash: round(hajm*narx,2) BITTA joyda, null kirish -> null. M-29 sarfi va MAT sverka prixodi shuni chaqiradi.
+  // Egasi tasdiqladi 2026-12-04 (PR #860, #864).
+  '_t2_sklad_summa_v1',
+  // OCHIQ ISTISNO (inspektor ro'yxati, PR #865): ustama taqsimoti ulushi - round(pool*ulush/100, 2) va ulushli tannarx - round(xarajat*daromad/f2, 2).
+  // Hajm x narx emas, markaziy yordamchiga moslashtirilmaydi. Egasi tasdig'i kutilmoqda; yangi yordamchi yo'q.
+  't2_bux_ustama_taqsimot_v1', 't2_bux_tannarx_ulushli_v1',
+  // Markaziy pul yordamchilari; t2_rahbar_pult_pnl_v1 shularni chaqiradi. Egasi 2026-12-04 tasdiqladi:
+  // _t2_pul_farq_v1 — bitta markaziy foyda/farq helperi; _t2_pul_yaxlit_v1 — to'rtinchi markaziy helper (2 xonaga yaxlitlash), egasi «Ha, tasdiqlayman».
+  '_t2_pul_yaxlit_v1', '_t2_pul_farq_v1',
   // buxgalteriya pul yadrosi (egasi qarori 2026-12-04): miqdor x narx, summa x foiz, amortizatsiya - so'mga yaxlitlash faqat shu yerda
   '_t2_bux_pul_v1',
 ];
@@ -337,4 +349,11 @@ export const YOZISH_SABAB: Readonly<Record<string, string>> = {
 /** Aniq unksiya>jadval juftining sababi (YOZISH_SABAB dan ustun). Faqat HAQIQIY, tuzatilishi kerak bo'lgan buzilishlar. */
 export const YOZISH_SABAB_ANIQ: Readonly<Record<string, string>> = {
   't2_ish_joyi_yarat_v1>t2_kompaniya': 'HAQIQIY buzilish: ish joyi (tomonlar) kompaniya yaratishni platforma funksiyasiga topshiradi, lekin turi (shaxsiy/tashkilot) ni t2_kompaniya qatoriga o\'zi UPDATE qiladi. Tuzatish: t2_kompaniya_ozi_och_v1 ga p_turi qo\'shish',
+  '_t2_kompaniya_taklif_ulash>t2_kontragent': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  '_t2_kompaniya_taklif_ulash>t2_shartnoma_tomon': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  '_t2_kompaniya_taklif_ulash>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  't2_kompaniya_taklif_bekor_v1>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  't2_kompaniya_taklif_qabul_v1>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  't2_kompaniya_taklif_tekshiruv_qaror_v1>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  't2_kompaniya_taklif_yarat_v1>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
 };

@@ -223,6 +223,10 @@
   "ru": "Обоснование цен",
   "en": "Price justification"
  },
+ "Narx indekslari (oʻzgarish koeffitsientlari)": {
+  "ru": "Индексы цен (коэффициенты изменения)",
+  "en": "Price indices (change coefficients)"
+ },
  "Narx manbalari (katalog, faktura, КП)": {
   "ru": "Источники цен (каталог, счета-фактуры, КП)",
   "en": "Price sources (catalog, invoices, quotes)"

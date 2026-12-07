@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({ murojaatlarOl: vi.fn(), labNatijalarOl: vi.fn() }));
 vi.mock('../../api/t2-tomon', async (asl) => ({ ...(await asl<typeof import('../../api/t2-tomon')>()), murojaatlarOl: m.murojaatlarOl }));
+vi.mock('../../api/t2-token', async (asl) => ({ ...(await asl<typeof import('../../api/t2-token')>()), tokenHolatOl: vi.fn().mockResolvedValue({ ok: false, error: 'x' }) }));
 vi.mock('../../api/t2-lab-sorov', async (asl) => ({ ...(await asl<typeof import('../../api/t2-lab-sorov')>()), labNatijalarOl: m.labNatijalarOl }));
 
 import QabulTayyorlik from './QabulTayyorlik';
@@ -43,6 +44,12 @@ describe('QabulTayyorlik paneli', () => {
     korsat([taqdim(), taqdim({ id: 2, resurs: 'f2' })]);
     expect(await screen.findByText(/Qabulga tayyor/)).toBeTruthy();
     expect(screen.queryByText(/tayyor emas/)).toBeNull();
+  });
+
+  it('yuklangach «AI tekshiruvi» tugmasi chiqadi', async () => {
+    m.murojaatlarOl.mockResolvedValue({ ok: true, natija: [] });
+    korsat([taqdim()]);
+    expect(await screen.findByTestId('qabul-ai')).toBeTruthy();
   });
 
   it('kutayotgan AOSR — ⚠, soni va havola', async () => {

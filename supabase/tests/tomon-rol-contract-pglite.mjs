@@ -34,6 +34,7 @@ await db.exec(`
   create table public.t2_obyekt(id bigint primary key, nom text, kompaniya_id bigint, loyiha_id bigint, holat text default 'faol');
   create table public.t2_shartnoma(id bigint primary key, kompaniya_id bigint, nom text);
   create table public.t2_shartnoma_bog(id bigserial primary key, shartnoma_id bigint, obyekt_id bigint, holat text default 'faol');
+  create table public.t2_shartnoma_tomon(id bigserial primary key, kompaniya_id bigint not null, shartnoma_id bigint not null, rol text not null, kontragent_id bigint, tomon_kompaniya_id bigint, nom text not null, inn text, rekvizit jsonb not null default '{}'::jsonb, tartib int not null default 0, yaratildi timestamptz not null default now());
   create table public.t2_obyekt_foydalanuvchi_ruxsat(id bigserial primary key, obyekt_id bigint, foydalanuvchi_id bigint, holat text default 'faol');
   create table public.t2_tomon_hodisa(id bigserial primary key, aloqa_id bigint, taqdim_id bigint, kompaniya_id bigint, actor_id bigint, tur text, matn text, meta jsonb default '{}', vaqt timestamptz default now()); -- jurnal: STUB
   -- audit/outbox chegarasi (yozuv oqibati bu testning mavzusi emas) — STUB:
