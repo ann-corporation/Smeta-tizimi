@@ -1,0 +1,24 @@
+{
+  "id": "S7-TOLOV-ZANJIR-20261205",
+  "title": "Q4 S7: Quruvchi to'lov zanjiri UI (#897 ustida, mavjud RPC)",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/s7-quruvchi-ui",
+  "base_sha": "08bc9f774",
+  "status": "ready_for_review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "frontend/src/admin/sahifalar/TolovZanjirPaneli.tsx",
+    "frontend/src/admin/sahifalar/TolovZanjirPaneli.test.tsx",
+    "frontend/src/admin/sahifalar/Qarzdorlik.tsx",
+    "frontend/src/lib/tolov-zanjir/zanjir.ts",
+    "frontend/src/lib/tolov-zanjir/zanjir.test.ts",
+    "frontend/src/i18n/lugat/qism/tolov-zanjir.json"
+  ],
+  "production_write_allowed": false,
+  "note": "Faqat frontend: Qarzdorlik sahifasiga komponent; yangi sahifa/menyu/migratsiya/RPC/BFF yo'q. Prod so'rovsiz."
+}

@@ -1,0 +1,24 @@
+{
+  "id": "Q2-S6-SUB-KUNLIK-20261205",
+  "title": "Q2 S6: sub kunlik fakt (t2_sub_akt_qator.kunlik) + foto manba sub_kunlik",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/q2-s6-sub-kunlik",
+  "base_sha": "ed106d3c8",
+  "status": "merged",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "supabase/migrations/20270208000600_t2_sub_kunlik_v1.sql",
+    "supabase/migrations/20270208000600_t2_sub_kunlik_v1.rollback.sql",
+    "supabase/migrations/20270208000600_t2_sub_kunlik_v1.acceptance.sql",
+    "supabase/tests/sub-kunlik-pglite.mjs",
+    ".github/workflows/sub-kunlik-sql.yml"
+  ],
+  "production_write_allowed": false,
+  "note": "Yangi jadval yoq (DB 498/500 MB): nullable jsonb ustun + 3 RPC. QO'LLANMAYDI - egasi tasdiqlaydi. UI/BFF yoq.",
+  "merged_pr": 899
+}

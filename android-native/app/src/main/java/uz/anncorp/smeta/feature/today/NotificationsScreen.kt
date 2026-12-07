@@ -73,6 +73,11 @@ data class NotificationsUi(
     /** The last server page was full, so older notifications may exist. */
     val hasMore: Boolean = false,
     val objectNames: Map<Long, String> = emptyMap(),
+    /** Every object seen so far (kept when a server-side object filter narrows the list), in first-seen order. */
+    val knownObjects: List<Long> = emptyList(),
+    /** The server sends obyekt_id / bor_yana / keyingi_id and honours p_obyekt_id (feature-detected from the last page); false = old server, device filters. */
+    val serverPaged: Boolean = false,
+    val nextId: Long? = null,
     val items: List<NotificationItem> = emptyList(),
     val unread: Int = 0,
     val waiting: List<ApprovalItem> = emptyList(),
@@ -82,7 +87,7 @@ data class NotificationsUi(
     val unreadOnly: Boolean get() = filter.unreadOnly
     val shown: List<NotificationItem> get() = uz.anncorp.smeta.core.data.filterNotifications(items, muted, filter)
     val groups: List<uz.anncorp.smeta.core.data.NotifGroup> get() = uz.anncorp.smeta.core.data.notifGroupsPresent(items).filter { it !in muted }
-    val objects: List<Long> get() = uz.anncorp.smeta.core.data.notifObjectsPresent(items)
+    val objects: List<Long> get() = (knownObjects + uz.anncorp.smeta.core.data.notifObjectsPresent(items)).distinct()
 }
 
 /** Notifications centre: the full server list (read/unread filter, mark read) plus the approvals waiting in my queue. Same server reads as the Today tab. */
@@ -98,12 +103,13 @@ class NotificationsViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
-            val list = today.notifications(PAGE, _state.value.unreadOnly)
+            val list = today.notifications(PAGE, _state.value.unreadOnly, null, serverObject(_state.value))
             val companyId = ctx.current.value?.companyId
             val waiting = companyId?.let { approvals.inbox(it) }?.takeIf { it.first == SyncResult.Ok }?.second
             _state.update { cur ->
                 if (list == null && waiting == null) cur.copy(loading = false, failed = cur.items.isEmpty() && cur.waiting.isEmpty())
-                else cur.copy(loading = false, failed = false, items = list?.items ?: cur.items, unread = list?.unread ?: cur.unread, waiting = waiting ?: cur.waiting, hasMore = list?.let { it.items.size >= PAGE } ?: cur.hasMore)
+                else cur.copy(loading = false, failed = false, items = list?.items ?: cur.items, unread = list?.unread ?: cur.unread, waiting = waiting ?: cur.waiting, hasMore = list?.let { moreAfter(it) } ?: cur.hasMore,
+                    serverPaged = list?.serverPaged ?: cur.serverPaged, nextId = list?.nextId, knownObjects = list?.let { known(cur, it.items) } ?: cur.knownObjects)
             }
             resolveObjects()
         }
@@ -113,13 +119,13 @@ class NotificationsViewModel @Inject constructor(
     fun loadMore() {
         val cur = _state.value
         if (cur.loadingMore || !cur.hasMore) return
-        val before = cur.items.minOfOrNull { it.id } ?: return
+        val before = cur.nextId ?: cur.items.minOfOrNull { it.id } ?: return
         _state.update { it.copy(loadingMore = true) }
         viewModelScope.launch {
-            val page = today.notifications(PAGE, cur.unreadOnly, before)
+            val page = today.notifications(PAGE, cur.unreadOnly, before, serverObject(cur))
             _state.update { s ->
                 if (page == null) s.copy(loadingMore = false)
-                else s.copy(loadingMore = false, items = (s.items + page.items).distinctBy { it.id }, unread = page.unread, hasMore = page.items.size >= PAGE)
+                else s.copy(loadingMore = false, items = (s.items + page.items).distinctBy { it.id }, unread = page.unread, hasMore = moreAfter(page), serverPaged = page.serverPaged, nextId = page.nextId, knownObjects = known(s, page.items))
             }
             resolveObjects()
         }
@@ -133,6 +139,14 @@ class NotificationsViewModel @Inject constructor(
         if (found.isNotEmpty()) _state.update { it.copy(objectNames = it.objectNames + found) }
     }
 
+    /** A server page: the server's own bor_yana when it sends one, otherwise "the page was full". */
+    private fun moreAfter(l: uz.anncorp.smeta.core.data.NotificationList): Boolean = l.hasMore ?: (l.items.size >= PAGE)
+
+    /** Object id sent to the server only once it is known to honour the filter; an old server ignores it and the device filters. */
+    private fun serverObject(s: NotificationsUi): Long? = s.filter.obyektId?.takeIf { s.serverPaged }
+
+    private fun known(s: NotificationsUi, items: List<NotificationItem>): List<Long> = (s.knownObjects + uz.anncorp.smeta.core.data.notifObjectsPresent(items)).distinct()
+
     /** Unread-only is also asked from the server (so paging walks unread rows); the rest is filtered on the device. */
     fun setUnreadOnly(v: Boolean) {
         if (_state.value.unreadOnly == v) return
@@ -141,7 +155,12 @@ class NotificationsViewModel @Inject constructor(
     }
 
     fun setGroup(g: uz.anncorp.smeta.core.data.NotifGroup?) = _state.update { it.copy(filter = it.filter.copy(group = g)) }
-    fun setObject(id: Long?) = _state.update { it.copy(filter = it.filter.copy(obyektId = id)) }
+    /** New server: the object filter is asked from the server (so paging walks that object's rows); old server: device-side filter only. */
+    fun setObject(id: Long?) {
+        val server = _state.value.serverPaged
+        _state.update { it.copy(filter = it.filter.copy(obyektId = id), knownObjects = it.objects, items = if (server) emptyList() else it.items, hasMore = if (server) false else it.hasMore, nextId = null) }
+        if (server) refresh()
+    }
 
     /** Marks [ids] read: the list updates locally right away and is rolled back if the server refuses. */
     fun markRead(ids: List<Long>) {

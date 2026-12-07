@@ -18,6 +18,7 @@ import { PortfelSummaJuft } from '../../umumiy/ui/PortfelSummaJuft';
 import { usePortfelUstamali } from '../../umumiy/ui/usePortfelUstamali';
 import { HisobMeterIxcham, ShartnomaZanjir, ZanjirKpi } from '../../components/shartnoma-liniya/ShartnomaZanjir';
 import { ShartnomaHujjatlar } from '../../components/shartnoma-liniya/ShartnomaHujjatlar';
+import { ShartnomaNarxShart } from '../../components/shartnoma-liniya/ShartnomaNarxShart';
 import { raqamTozala } from '../../lib/raqam-belgi';
 import { ArxivTugma } from '../../components/arxiv/ArxivTugma';
 
@@ -173,6 +174,7 @@ export function ShartnomaLiniya() {
         <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4">
           {s.id != null && svod?.get(s.id) && <ShartnomaZanjir sv={svod.get(s.id)!} />}
           {s.id != null && <ShartnomaHujjatlar kompaniyaId={kid} shartnomaId={s.id} />}
+          {s.id != null && <ShartnomaNarxShart kompaniyaId={kid} shartnomaId={s.id} />}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label><span className={yorliq}>{tr('Loyiha')} *</span>
               <select aria-label="Loyiha" className={kirit} value={s.loyiha_id ?? ''} onChange={(e) => ozgar({ loyiha_id: e.target.value ? Number(e.target.value) : null })}>

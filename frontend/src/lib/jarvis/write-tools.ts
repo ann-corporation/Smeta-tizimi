@@ -40,7 +40,7 @@ const parameters: Record<YozishNomi, Record<string, unknown>> = {
   transport_taqsimla: { obyekt_id: id, rz_id: id, tkm_narx: number, majburiy: { type: 'boolean' },
     qatorlar: rows({ material: string, birlik: string, miqdor: number, zichlik: number, km: number, hisob_tkm: number, kodlar: { type: 'array', items: string, maxItems: 100 }, nom_pattern: string },
       ['material', 'zichlik', 'km'], 40) },
-  transport_belgila: { obyekt_id: id, qator_idlar: { type: 'array', minItems: 1, maxItems: 200, items: id }, usul: { type: 'string', enum: ['foiz', 'tkm', 'narx_ichida'] } },
+  transport_belgila: { obyekt_id: id, qator_idlar: { type: 'array', minItems: 1, maxItems: 200, items: id }, usul: { type: 'string', enum: ['foiz', 'tkm', 'narx_ichida', 'ish'] }, ish_qator_id: id },
 };
 export const jarvisWriteTools = F2_VOSITALAR.filter(tool => YOZISH_NOMLARI.includes(tool.nom as YozishNomi));
 export const jarvisWriteSchemas = jarvisWriteTools.map(tool => ({ type: 'object', additionalProperties: false, required: ['name', 'arguments'],

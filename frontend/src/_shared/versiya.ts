@@ -71,8 +71,9 @@ export function korilmaganlar(royxat: readonly Yangilik[], korilgan: number | nu
   return royxat.filter((x) => x.id > korilgan).slice(0, eng);
 }
 
-export async function yangiliklarOl(): Promise<Yangilik[]> {
-  try { const r = await fetch('/yangiliklar.json', { cache: 'no-store' }); return r.ok ? yangiliklarniAjrat(await r.json()) : []; }
+/** `kalit` (yangi kirish skripti xeshi) URL ga qo'shiladi: oraliq CDN/brauzer keshi eski ro'yxatni qaytara olmaydi. */
+export async function yangiliklarOl(kalit?: string): Promise<Yangilik[]> {
+  try { const r = await fetch('/yangiliklar.json' + (kalit ? '?v=' + encodeURIComponent(kalit) : ''), { cache: 'no-store' }); return r.ok ? yangiliklarniAjrat(await r.json()) : []; }
   catch { return []; }
 }
 export function korilganOl(): number | null {
@@ -93,11 +94,36 @@ function royxatEl(yozuvlar: readonly Yangilik[], rang: string): HTMLElement {
   return ul;
 }
 
-function bannerKorsat() {
+/** Banner ichidagi «Yangi: …» ro'yxati yangi versiya (xesh) uchun qayta olinadi: banner ochiq turganda ketma-ket deploy bo'lsa ham yangilanadi. */
+function bannerYozuvlari(d: HTMLElement, m: HTMLElement, nima: HTMLElement, kalit?: string): void {
+  void yangiliklarOl(kalit).then((r) => {
+    if (d.dataset.kalit !== (kalit ?? '')) return; // oraya yangiroq tekshiruv kirdi — eskisining natijasi tashlanadi
+    const yangi = korilmaganlar(r, korilganOl());
+    m.textContent = m.dataset.asos ?? '';
+    d.querySelectorAll('[data-yangilik-royxat]').forEach((e) => e.remove());
+    if (!yangi.length) { nima.style.display = 'none'; return; }
+    m.textContent += ` Yangi: ${yangi.map((x) => x.sarlavha).join('; ')}.`;
+    let ochiq: HTMLElement | null = null;
+    nima.style.display = '';
+    nima.onclick = () => { if (ochiq) { ochiq.remove(); ochiq = null; } else { ochiq = royxatEl(yangi, '#e0e7ff'); ochiq.setAttribute('data-yangilik-royxat', ''); d.append(ochiq); } };
+  });
+}
+
+function bannerKorsat(kalit?: string) {
   yangiVersiya = true;
-  if (document.getElementById('yangi-versiya-banner')) return;
+  const bor = document.getElementById('yangi-versiya-banner');
+  if (bor) {
+    /* Banner allaqachon ochiq, lekin server yana yangi deploy berdi: eski yozuvlar qolib ketmasin (egasi 2026-12-05). */
+    if (kalit && bor.dataset.kalit !== kalit) {
+      bor.dataset.kalit = kalit;
+      const m = bor.querySelector<HTMLElement>('[data-banner-matn]'), nima = bor.querySelector<HTMLElement>('[data-banner-nima]');
+      if (m && nima) bannerYozuvlari(bor, m, nima, kalit);
+    }
+    return;
+  }
   const d = document.createElement('div');
   d.id = 'yangi-versiya-banner';
+  d.dataset.kalit = kalit ?? '';
   d.setAttribute('role', 'status');
   d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;padding:8px 16px;background:#1d4ed8;color:#fff;'
     + 'font:600 13px system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)';
@@ -109,6 +135,7 @@ function bannerKorsat() {
     : saqlanmaganIshBormi()
     ? 'Tizimning yangi versiyasi chiqdi. Avval joriy ishingizni saqlang, keyin sahifani yangilang.'
     : 'Tizimning yangi versiyasi chiqdi — eski hujjat shakllari chiqmasligi uchun sahifani yangilang.';
+  m.setAttribute('data-banner-matn', ''); m.dataset.asos = m.textContent ?? '';
   const tugma = (matn: string, asosiy: boolean) => {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = matn;
@@ -118,19 +145,12 @@ function bannerKorsat() {
   const b = tugma('Yangilash', true);
   b.onclick = () => location.reload();
   const nima = tugma('Nima yangi?', false);
-  nima.style.display = 'none';
+  nima.style.display = 'none'; nima.setAttribute('data-banner-nima', '');
   qator.append(m, nima, b);
   d.append(qator);
   document.body.appendChild(d);
   // Yangi versiyadagi o'zgarishlar ro'yxati (server allaqachon yangi yangiliklar.json beradi).
-  void yangiliklarOl().then((r) => {
-    const yangi = korilmaganlar(r, korilganOl());
-    if (!yangi.length) return;
-    m.textContent += ` Yangi: ${yangi.map((x) => x.sarlavha).join('; ')}.`;
-    let ochiq: HTMLElement | null = null;
-    nima.style.display = '';
-    nima.onclick = () => { if (ochiq) { ochiq.remove(); ochiq = null; } else { ochiq = royxatEl(yangi, '#e0e7ff'); d.append(ochiq); } };
-  });
+  bannerYozuvlari(d, m, nima, kalit);
 }
 
 /** Sahifa yangilangach: ko'rilmagan o'zgarishlar bir marta «Nima yangi» oynasida ko'rsatiladi. */
@@ -204,7 +224,7 @@ export function versiyaKuzatuvi(davriyMs = 5 * 60_000): void {
     try {
       const r = await fetch('/', { cache: 'no-store' });
       const yangi = r.ok ? htmldanKirishSkripti(await r.text()) : null;
-      if (yangi && yangi !== joriy) bannerKorsat();
+      if (yangi && yangi !== joriy) bannerKorsat(yangi);
     } catch { /* tarmoq yo'q — keyingi safar */ } finally { tekshirilmoqda = false; }
   };
   window.setInterval(() => void tekshir(), davriyMs);

@@ -1,0 +1,24 @@
+name: PTO nazorat SQL (pglite)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/pto-nazorat-sql.yml'
+      - 'supabase/migrations/*pto_nazorat*'
+      - 'supabase/tests/pto-nazorat-pglite.mjs'
+permissions:
+  contents: read
+jobs:
+  pto-nazorat-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL (pglite) only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pto-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/pto-db/node_modules/@electric-sql/pglite" node supabase/tests/pto-nazorat-pglite.mjs

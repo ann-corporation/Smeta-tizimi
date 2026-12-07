@@ -16,12 +16,14 @@
 import { xlsxYacheykaSoni } from './xlsx-yacheyka';
 import { toast } from '../umumiy/ui/Toast';
 import { mazmunXeshi, tokenBilan, type NarxTafsilot, type TokenAmal } from '../api/t2-token';
+import { qqsBilan, sonMatn } from './kvitansiya/qqs';
+import { tilLocale } from '../i18n/til';
 import { diskkaSaqla, type DiskSaqlaSoz } from './disk-saqla';
 
 export { varaqYacheykaSoni, xlsxYacheykaSoni } from './xlsx-yacheyka';
 
 export type HujjatTokenNatija =
-  | { ok: true; xabar: string; sarflandi: number; yacheykalar: number; bepulTakror: boolean; hisob?: NarxTafsilot }
+  | { ok: true; xabar: string; sarflandi: number; yacheykalar: number; bepulTakror: boolean; hisob?: NarxTafsilot; kvitansiyaId?: number | null }
   | { ok: false; xabar: string };
 
 /**
@@ -50,10 +52,15 @@ export async function hujjatTokenBilan(
   if (!r.ok) return { ok: false, xabar: r.xabar };
   /* Disk: token yechildi va hujjat berildi - endi Diskka (bir xil mazmun - versiya qo'shilmaydi). Xato hujjatni buzmaydi, jim ham emas (toast). */
   if (p.disk) void diskkaSaqla({ ...p.disk, kompaniyaId: p.kompaniyaId, bytes: p.disk.bytes ?? p.bytes, obyektId: p.disk.obyektId ?? (typeof p.obyekt === 'number' ? p.obyekt : Number(p.obyekt) || null) });
+  /* Narx QQS bilan (yagona qoida: server qqs_foiz). Narx yoki foiz noma'lum (null) bo'lsa — 0 deb yozilmaydi, so'm ko'rsatilmaydi. */
+  const nx = qqsBilan(r.hisob?.yakuniy_som, r.qqsFoiz);
+  const til = tilLocale();
+  const narxMatn = nx ? ` · ${sonMatn(nx.netto, til)} so‘m + QQS ${sonMatn(nx.foiz, til)}% = ${sonMatn(nx.jami, til)} so‘m`
+    : r.hisob?.yakuniy_som != null ? ` · ${Number(r.hisob.yakuniy_som).toLocaleString('ru-RU')} so‘m (QQS siz)` : '';
   const xabar = r.bepulTakror
     ? 'Bu hujjat avval to‘langan — qayta yuklash bepul'
     : r.sarflandi
-      ? `${r.sarflandi} token · ${Number(r.hisob?.yakuniy_som ?? 0).toLocaleString('ru-RU')} so‘m (${yacheykalar} ta hisoblangan katak)`
+      ? `${r.sarflandi} token${narxMatn} (${yacheykalar} ta hisoblangan katak)`
       : '';
-  return { ok: true, xabar, sarflandi: r.sarflandi, yacheykalar, bepulTakror: r.bepulTakror === true, hisob: r.hisob };
+  return { ok: true, xabar, sarflandi: r.sarflandi, yacheykalar, bepulTakror: r.bepulTakror === true, hisob: r.hisob, kvitansiyaId: r.kvitansiyaId ?? null };
 }

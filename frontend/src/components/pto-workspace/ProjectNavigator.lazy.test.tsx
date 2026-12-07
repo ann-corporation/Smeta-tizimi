@@ -8,6 +8,7 @@ import { ProjectNavigator } from './ProjectNavigator';
 
 const m = vi.hoisted(() => ({ line: {} as unknown }));
 vi.mock('../../api/t2-rahbar-panel', () => ({ useRahbarPanel: () => ({ data: undefined }) }));
+vi.mock('./useOstatkaPaketlari', () => ({ useOstatkaPaketlari: () => new Map() }));
 vi.mock('./useLineage', () => ({ useCompanyLineage: () => ({ data: m.line, isPending: false, error: null, refetch: vi.fn() }) }));
 vi.mock('../../umumiy/ui/PortfelSummaJuft', () => ({ PortfelSummaJuft: ({ ustamasiz }: { ustamasiz: number | null }) => <span data-testid="smeta">{ustamasiz === null ? 'null' : `S${ustamasiz}`}</span> }));
 

@@ -1,0 +1,25 @@
+{
+  "id": "Q2-KAFOLAT-DALVO-ISTISNO-20261205",
+  "title": "Q2-c (1-qism): kafolat da'vosi yopilgan aloqa/obyektda ham yoziladi",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/q2-kafolat-dalvo-istisno",
+  "base_sha": "effcfd88e",
+  "status": "merged",
+  "owns": [
+    "supabase/migrations/20270208001100_t2_murojaat_kafolat_istisno_v1.sql",
+    "supabase/migrations/20270208001100_t2_murojaat_kafolat_istisno_v1.rollback.sql",
+    "supabase/migrations/20270208001100_t2_murojaat_kafolat_istisno_v1.acceptance.sql",
+    "supabase/tests/murojaat-kafolat-istisno-pglite.mjs",
+    ".github/workflows/murojaat-kafolat-istisno-sql.yml"
+  ],
+  "depends_on": [
+    "Q2-MUROJAAT-QABUL-TURLARI-20261205"
+  ],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Faqat t2_tomon_murojaat_yarat_v1 istisnosi. Kafolat muddati (kafolat_oy) tekshiruvi #897 dan keyin. Migratsiya qollanmagan.",
+  "merged_pr": 909
+}
