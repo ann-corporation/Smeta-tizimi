@@ -157,3 +157,49 @@ describe('hayot sikli', () => {
     expect(menQarorChiqaramanmi('f2', 'pudratchi')).toBe(false);
   });
 });
+
+describe('Quruvchi hujjatlari: akt-sverka, naryad, ish haqi vedomosti (mavjud eksportyor + mavjud RPC)', () => {
+  /** kalit → [eksportyor funksiyasi, UI chaqiruvchi fayl (token kaliti shu yerda ishlatiladi), RPC manbasi (src/api yoki functions ichida)] */
+  const KUTILGAN = {
+    akt_sverka: { funksiya: 'aktSverkaHujjat', ui: 'admin/buxgalteriya/HisobKitob.tsx', token: 'AKT_SVERKI', rpc: [['api/t2-bux-hisob.ts', 'bux_kontragent_v1'], ['api/t2-bux-hisob.ts', 'bux_sverka_v1']] },
+    naryad: { funksiya: 'naryadHujjat', ui: 'admin/sahifalar/Naryad.tsx', token: 'NARYAD', rpc: [['api/t2-naryad.ts', 'naryad_ol_v1']] },
+    ish_haqi_vedomost: { funksiya: 'ishHaqiVedomosti', ui: 'admin/hr/HrPul.tsx', token: 'ISH_HAQI_VEDOMOST', rpc: [['api/t2-hr.ts', 'hr_kpi_v1']] },
+  } as const;
+
+  it('reestrda bor, eksportyor funksiyasi modulda export qilingan va izohda nomi yozilgan', () => {
+    for (const [k, v] of Object.entries(KUTILGAN)) {
+      const t = HUJJAT_TURLARI[k as keyof typeof KUTILGAN] as HujjatTuri;
+      expect(t.holat, k).toBe('ishlaydi');
+      expect(t.eksport, k).not.toBeNull();
+      const matn = readFileSync(join(SRC, t.eksport!.modul), 'utf8');
+      expect(new RegExp(`export (async )?function ${v.funksiya}\\b`).test(matn), `${k}: ${v.funksiya}`).toBe(true);
+      expect(t.eksport!.izoh, k).toContain(v.funksiya);
+    }
+  });
+
+  it('token kaliti mavjud UI yo\'li bilan bir xil (yangi pul qoidasi qo\'shilmagan)', () => {
+    for (const [k, v] of Object.entries(KUTILGAN)) {
+      expect(HUJJAT_TURLARI[k as keyof typeof KUTILGAN].tokenKalit, k).toBe(v.token);
+      expect(readFileSync(join(SRC, v.ui), 'utf8'), `${k}: ${v.ui}`).toContain(`hujjat: '${v.token}'`);
+    }
+  });
+
+  it('ma\'lumot manbasi — mavjud RPC (yangi migratsiya yo\'q)', () => {
+    for (const [k, v] of Object.entries(KUTILGAN)) {
+      const t = HUJJAT_TURLARI[k as keyof typeof KUTILGAN] as HujjatTuri;
+      for (const [fayl, rpc] of v.rpc) {
+        expect(readFileSync(join(SRC, fayl), 'utf8'), `${k}: ${rpc}`).toContain(rpc);
+        expect(t.eksport!.izoh, `${k}: izohda ${rpc}`).toContain(rpc);
+      }
+    }
+  });
+
+  it('hayot sikli: taqdimsiz, imzo tomonlari va bosqichlar mos', () => {
+    for (const k of Object.keys(KUTILGAN) as Array<keyof typeof KUTILGAN>) {
+      expect(HUJJAT_TURLARI[k].taqdim, k).toBeNull();
+      expect(keyingiBosqich(k, 'qoralama'), k).toBe('tekshiruv');
+      expect(keyingiBosqich(k, 'tekshiruv'), k).toBe('arxiv');
+      expect(menQarorChiqaramanmi(k, 'pudratchi'), k).toBe(false);
+    }
+  });
+});
