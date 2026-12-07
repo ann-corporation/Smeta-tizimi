@@ -59,6 +59,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     't2_bux', 't2_shartnoma', 't2_tolov', 't2_xarajat', 't2_faktura', 't2_qarz', 't2_qarzdorlik', 't2_debitor', 't2_overbilling',
     't2_moliya', 't2_pul', 't2_kontragent', 't2_sverka', 't2_contract', 't2_obyekt_shartnoma', 't2_object_financials', 't2_oy',
     't2_f2_reestr', 't2_hr_oylik_buxgalteriya',
+    't2_retention', 't2_avans', // S7 to'lov zanjiri: shartnoma ushlab qolishi va avans zachoti (moliya faktlari)
   ],
   kadr: ['t2_hr', 't2_naryad', 't2_kadr', 't2_erp_kadr'],
   tomonlar: [
@@ -147,6 +148,7 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   t2_kontragent_tomon_bog_v1: { domen: 'tomonlar', izoh: 'kontragentni tomon aloqasiga bog\'laydi' },
   t2_loyiha_qatnashchi_canonical: { domen: 'loyiha', izoh: 'loyiha ishtirokchisi kanonik ko\'rinishi' },
   t2_hujjat_kiruvchi_v1: { domen: 'tomonlar', izoh: 'Bugun -> Kiruvchi read-model (tomon taqdimlari)' },
+  t2_kutilmoqda_v1: { domen: 'tomonlar', izoh: 'Sizdan kutilmoqda: imzo/tasdiq/javob/yuklash inbox read-model (faqat o\'qish)' },
   t2_hujjat_eslatma_v1: { domen: 'hujjat', izoh: 'hujjat eslatmalari' },
   t2_boss_dashboard_v1: { domen: 'platforma', izoh: 'rahbar paneli (read model, hammasidan o\'qiydi)' },
   t2_boss_decision_v1: { domen: 'platforma', izoh: 'rahbar qarori paneli' },

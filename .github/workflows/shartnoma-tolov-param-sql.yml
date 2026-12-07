@@ -1,0 +1,26 @@
+name: Shartnoma to'lov parametrlari SQL acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/shartnoma-tolov-param-sql.yml'
+      - 'supabase/migrations/*t2_shartnoma_tolov_param*'
+      - 'supabase/migrations/*t2_shartnoma_liniya*'
+      - 'supabase/tests/shartnoma-tolov-param-pglite.mjs'
+      - 'supabase/tests/lib/migratsiya-yuklash.mjs'
+permissions:
+  contents: read
+jobs:
+  shartnoma-tolov-param-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL acceptance only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tolov-param-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/tolov-param-db/node_modules/@electric-sql/pglite" node supabase/tests/shartnoma-tolov-param-pglite.mjs

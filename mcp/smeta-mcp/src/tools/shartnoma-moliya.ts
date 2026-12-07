@@ -53,9 +53,10 @@ export const shartnomaBoshqar = tool({
   tavsif: 'Shartnoma boshqaruvi (`dry_run:true` standart + ROLLBACK): '
     + '`saqla` (`t2_shartnoma_saqla_v2`) | `obyekt_bogla` (`obyekt_id`, `shartnoma_id`) | '
     + '`qamrov` (`shartnoma_id`, `obyekt_id`, `qator_id`, `holat`: kiritilgan|chiqarilgan, `sabab`) | '
-    + '`hujjat_bogla` / `hujjat_ajrat` | `narx_shart` (`shartnoma_id`, `narx_shart`: {rejim: qatiy|indeksli|haqiqiy_xarajat|nomalum, baza_sana?, chegara_foiz?, izoh?, hujjat_ref?}, `kutilgan_versiya`; `financial.write`; rejim hujjatdan olinadi, taxmin qilinmaydi).',
+    + '`hujjat_bogla` / `hujjat_ajrat` | `narx_shart` (`shartnoma_id`, `narx_shart`: {rejim: qatiy|indeksli|haqiqiy_xarajat|nomalum, baza_sana?, chegara_foiz?, izoh?, hujjat_ref?}, `kutilgan_versiya`; `financial.write`; rejim hujjatdan olinadi, taxmin qilinmaydi) | '
+    + '`tolov_param` (`t2_shartnoma_tolov_param_v1`: `shartnoma_id`, `tolov_param` {retention_foiz 0..100, retention_baza f3_qqs|f2_ustamali, avans_zachet_foiz 0..100, kafolat_oy 0..240; kalit yo\'q = o\'zgarmaydi, null = noma\'lum}, `manba` qolda|ai_taklif; ai_taklif `tasdiq:true`siz YOZILMAYDI).',
   kirish: {
-    amal: z.enum(['saqla', 'obyekt_bogla', 'qamrov', 'hujjat_bogla', 'hujjat_ajrat', 'narx_shart']),
+    amal: z.enum(['saqla', 'obyekt_bogla', 'qamrov', 'hujjat_bogla', 'hujjat_ajrat', 'narx_shart', 'tolov_param']),
     kompaniya_id: z.number().int().positive(),
     shartnoma_id: z.number().int().positive().optional(),
     obyekt_id: obyektIdS.optional(),
@@ -87,6 +88,14 @@ export const shartnomaBoshqar = tool({
       izoh: z.string().max(1000).optional(),
       hujjat_ref: z.string().max(300).optional(),
     }).optional().describe('narx_shart: shartnomadagi narx ozgarishi sharti'),
+    tolov_param: z.object({
+      retention_foiz: z.number().min(0).max(100).nullable().optional(),
+      retention_baza: z.enum(['f3_qqs', 'f2_ustamali']).nullable().optional(),
+      avans_zachet_foiz: z.number().min(0).max(100).nullable().optional(),
+      kafolat_oy: z.number().int().min(0).max(240).nullable().optional(),
+    }).strict().optional().describe('tolov_param: shartnoma to\'lov parametrlari (yakuniy_qabul_sana bu yerda YOZILMAYDI)'),
+    manba: z.enum(['qolda', 'ai_taklif']).optional().describe('tolov_param: qolda (standart) | ai_taklif (AI fayldan taklif)'),
+    tasdiq: z.boolean().optional().describe('tolov_param + ai_taklif: foydalanuvchi tasdiqladi (usiz hech narsa yozilmaydi)'),
     operation_id: opS,
     dry_run: dryRunT,
   },
@@ -140,6 +149,23 @@ export const shartnomaBoshqar = tool({
           p_operation_id: op,
         }, aktor);
         return { amal: a.amal, kompaniya_id: a.kompaniya_id, natija: res };
+      }
+
+      if (a.amal === 'tolov_param') {
+        if (!a.shartnoma_id || !a.tolov_param || Object.keys(a.tolov_param).length === 0) throw new Error('tolov_param: `shartnoma_id` va bo\'sh bo\'lmagan `tolov_param` majburiy.');
+        const sh = (await m.query<{ versiya: number }>('select versiya from public.t2_shartnoma where id = $1 and kompaniya_id = $2', [a.shartnoma_id, a.kompaniya_id])).rows[0];
+        if (!sh) throw new Error(`Shartnoma #${a.shartnoma_id} topilmadi.`);
+        const res = await rpcOk(m, 't2_shartnoma_tolov_param_v1', {
+          p_actor_id: aktor,
+          p_kompaniya_id: a.kompaniya_id,
+          p_shartnoma_id: a.shartnoma_id,
+          p_kutilgan_versiya: a.kutilgan_versiya ?? Number(sh.versiya),
+          p_param: a.tolov_param,
+          p_manba: a.manba ?? 'qolda',
+          p_tasdiq: a.tasdiq ?? false,
+          p_operation_id: op,
+        }, aktor);
+        return { amal: a.amal, shartnoma_id: a.shartnoma_id, natija: res };
       }
 
       if (a.amal === 'obyekt_bogla') {

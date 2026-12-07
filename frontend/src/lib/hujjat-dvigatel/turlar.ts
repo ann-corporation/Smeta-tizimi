@@ -11,7 +11,8 @@
 export type HujjatKalit =
   | 'f2' | 'forma3' | 'aosr' | 'm29' | 'nakopitelniy' | 'ostatka' | 'slichitelniy'
   | 'loyiha_smeta_fakt' | 'lab_protokol' | 'predpisaniya' | 'akt_osvidetelstvovaniya' | 'soprovod_xat' | 'yakuniy_qabul' | 'zayavka' | 'sub_akt'
-  | 'nuqson_dalolatnoma' | 'namuna_akti' | 'taklif_solishtirma';
+  | 'nuqson_dalolatnoma' | 'namuna_akti' | 'taklif_solishtirma'
+  | 'akt_sverka' | 'naryad' | 'ish_haqi_vedomost';
 
 /** Tomon rollari (t2_yonalish / hujjat-aylanish zanjir kalitlari bilan bir xil). */
 export type TomonRol = 'pudratchi' | 'subpudratchi' | 'buyurtmachi' | 'texnadzor' | 'loyihachi' | 'laboratoriya' | 'yetkazuvchi' | 'ekspertiza';
@@ -22,7 +23,7 @@ export type HujjatBosqich = 'qoralama' | 'tekshiruv' | 'yuborildi' | 'qaror' | '
 export type QarorNatija = 'qabul' | 'tuzatish' | 'rad';
 
 /** Maydon qiymati qayerdan avtomatik to'ldiriladi. 'qolda' — odam kiritadi (tizim o'ylab topmaydi). */
-export type AvtoManba = 'obyekt' | 'shartnoma' | 'kompaniya' | 'tomon' | 'f2' | 'fakt' | 'smeta' | 'hisob-yadro' | 'laboratoriya' | 'qolda';
+export type AvtoManba = 'obyekt' | 'shartnoma' | 'kompaniya' | 'tomon' | 'f2' | 'fakt' | 'smeta' | 'hisob-yadro' | 'laboratoriya' | 'buxgalteriya' | 'kadr' | 'naryad' | 'qolda';
 export type MajburiyMaydon = { kalit: string; nom: string; manba: AvtoManba };
 
 /** Eksportdan oldingi tekshiruv qadami. Hech biri hujjatni BLOKLAMAYDI (holat ko'rsatadi) — mavjud xulq saqlanadi. */
