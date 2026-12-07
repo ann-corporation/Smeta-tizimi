@@ -131,6 +131,7 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/tokenlar | ✅ | ❌ | — | ❌ | ❌ → qisman | balans + oxirgi sarflar (PR 2); to'ldirish — Mini App havolasi |
 | /admin/ai-agentlar | ❌ | ❌ | — | — | ❌ → ❌ | Jarvis orqali |
 | /admin/korzinka | ❌ | ❌ | — | — | ❌ → ❌ | PR 6 |
+| /admin/kutilmoqda | ❌ | ❌ | — | — | ❌ → ❌ | «Sizdan kutilmoqda» inbox (S1, #872); Telegram kanal — keyingi bo'lak |
 | /admin/suhbatlar | ❌ | ❌ | — | — | ❌ → ❌ | ichki messenger (Suhbat M1); Telegram — faqat yig'ma push (PR5) |
 | /admin/ish-joylarim | ❌ | ❌ | — | — | ❌ → qisman | kompaniya tanlash (shu PR); yangi kompaniya/ro'yxatdan o'tish — PR 2 |
 | /admin/kurs | ❌ | ❌ | — | — | ❌ → ❌ | rolga mos kurs qadamlari (PR 6) |
@@ -146,7 +147,7 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/tizim-xaritasi | ❌ | — | — | — | ❌ → ❌ | `/menyu` o'rnini bosadi |
 | /admin/fayl-boglash | ❌ | ❌ | — | — | ❌ → ❌ | texnik; botga kerak emas |
 
-## 4. Hisob (sahifa darajasida, 83 sahifa; +1: /admin/narx-indekslari)
+## 4. Hisob (sahifa darajasida, 83 sahifa; +1: /admin/narx-indekslari; +1: /admin/suhbatlar (Suhbat M1), +1: /admin/kutilmoqda (S1) — ikkalasi ham barcha qatorlarda ❌ ga qo'shildi)
 
 | | ✅ | qisman | ❌ |
 |---|---|---|---|

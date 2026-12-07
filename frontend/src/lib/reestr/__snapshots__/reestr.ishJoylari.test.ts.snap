@@ -7,6 +7,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
     "pult",
     "dashboard",
     "loyihachi",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -88,6 +89,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
     "pult",
     "dashboard",
     "loyihachi",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -166,6 +168,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "brigadir": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -185,6 +188,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
     "bugun",
     "pult",
     "dashboard",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -223,6 +227,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "buyurtmachi": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -251,6 +256,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "dispetcher": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -267,6 +273,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "ekspert": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -293,6 +300,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "haydovchi": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -309,6 +317,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "inspektor": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -332,6 +341,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "kadr": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -348,6 +358,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "kuzatuvchi": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -375,6 +386,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "laborant": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -401,6 +413,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   "loyihachi": [
     "bugun",
     "loyihachi",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -420,6 +433,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "mehnat_muhofaza": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -445,6 +459,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "mexanik": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -461,6 +476,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "omborchi": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -485,6 +501,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "prorab": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -552,6 +569,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
     "bugun",
     "pult",
     "dashboard",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -621,6 +639,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "pudratchi": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -651,6 +670,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
     "pult",
     "dashboard",
     "loyihachi",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -727,6 +747,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "sifat": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -750,6 +771,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "sotuvchi": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -776,6 +798,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
     "pult",
     "dashboard",
     "loyihachi",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -858,6 +881,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "taminotchi": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -882,6 +906,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "tender": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -915,6 +940,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "usta": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
@@ -931,6 +957,7 @@ exports[`ish joylari menyusi (reestrdan hosila) > rol x sahifa matritsa snapshot
   ],
   "yurist": [
     "bugun",
+    "kutilmoqda",
     "suhbatlar",
     "ish-joylarim",
     "kurs",
