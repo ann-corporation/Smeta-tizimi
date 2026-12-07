@@ -1,0 +1,10 @@
+{
+  "sana": "2027-02-04",
+  "sarlavha": "Narx dinamikasi: resurs narxi o‘sishi qolgan ishga qanchalik ta‘sir qilishi",
+  "bandlar": [
+    "Obyekt sahifasida yangi «Narx dinamikasi» bo‘limi: smetadagi narx bilan joriy narx farqi, qolgan ish uchun taxminiy o‘sish, qaysi resurslar ko‘p ta‘sir qilgani (manba, sana va ishonch bilan).",
+    "Joriy narxi noma‘lum resurslar alohida ro‘yxatda, «narx kiritish» havolasi bilan; noma‘lum ulush hech qachon 0 deb olinmaydi. Qamrov foizi ko‘rinib turadi.",
+    "Direktor pultida «Narx xavfi» plitkasi: faqat yangi hisoblangan obyektlar yig‘indisi; eskirgan yoki hisoblanmagan obyektlar soni alohida.",
+    "Narx qo‘lda kiritilgan, protokol yoki haqiqiy xarid bo‘yicha bo‘lsa — shunga tayanadi; smeta narxi jimgina qo‘yilmaydi. Smeta narxi o‘zgarmaydi, bu bo‘lim faqat ko‘rsatadi."
+  ]
+}

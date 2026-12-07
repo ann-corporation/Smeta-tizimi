@@ -1,0 +1,9 @@
+{
+  "sana": "2027-02-04",
+  "sarlavha": "Smeta yuklaganda transport varag‘i Transport panelida taklif bo‘lib chiqadi",
+  "bandlar": [
+    "Smeta faylidagi «Расчёт затрат транспорта» varag‘i yuklash vaqtida o‘qiladi va natija ekranida xabar chiqadi. Transport paneli taklifni bo‘lim va narx tanlashga tayyor holda ochadi.",
+    "Yozish avvalgidek: avval ko‘rasiz, keyin bitta «Tasdiqlash». Material qatori bilan birga alohida «перевозка» qatori ham bo‘lsa, transport ikki marta hisoblanishi haqida ogohlantirish chiqadi.",
+    "F-2 tasdiqlanganda transport usuli bo‘yicha asos (nechta material foiz, t·km yoki narx ichida; t·km qatorlarining asosi) audit jurnaliga yoziladi. Jurnal yozilmay qolsa ham tasdiqlash to‘xtamaydi."
+  ]
+}

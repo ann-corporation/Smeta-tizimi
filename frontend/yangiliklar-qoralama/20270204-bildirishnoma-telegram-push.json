@@ -1,0 +1,9 @@
+{
+  "sana": "2027-02-04",
+  "sarlavha": "Taqdim, qaror va murojaatlar haqida Telegram va telefon bildirishnomalari",
+  "bandlar": [
+    "Tomonga taqdim yuborilganda, taqdim bo‘yicha qaror chiqqanda va murojaat kelganda xabar Telegram ga (ulangan bo‘lsa) va ilova o‘rnatilgan telefonga keladi.",
+    "Xabar matnida summa, muddat yoki raqam yo‘q — faqat voqea turi; tafsilot tizimning o‘zida.",
+    "Xabar bir marta yuboriladi; xato bo‘lsa tizim bir necha marta, kengayib boruvchi tanaffus bilan qayta urinadi va keyin to‘xtaydi — takror xabar kelmaydi."
+  ]
+}
