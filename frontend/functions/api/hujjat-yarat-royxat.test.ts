@@ -64,7 +64,7 @@ describe('royxat', () => {
 
 describe('korinish - token yechmaydi', () => {
   it('M-29: varaqlar + aniq narx + bepul; serverSarfla chaqirilmaydi; oy matn parametri parametrlar ichida', async () => {
-    const { xlsxYoz } = await import('./hujjat-yarat-royxat.yordam');
+    const { xlsxYoz } = await import('../_shared/xlsx-test-yordam');
     mocks.obyekt.mockResolvedValue({ turi: 'm29', faylNomi: 'M-29.xlsx', bytes: xlsxYoz(), davr: '2026-10', xesh: 'h', arxivla: true, manba: null });
     mocks.tayyorNarxi.mockResolvedValue({ yacheyka: 5, narx_token: 0, narx_aniq: true, bepul: true });
     const r = await onRequestPost(so({ amal: 'korinish', tur: 'm29', kompaniya_id: 17, obyekt_id: 79, parametrlar: { oy: '2026-10' } }));

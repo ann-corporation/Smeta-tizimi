@@ -147,13 +147,13 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/tizim-xaritasi | ❌ | — | — | — | ❌ → ❌ | `/menyu` o'rnini bosadi |
 | /admin/fayl-boglash | ❌ | ❌ | — | — | ❌ → ❌ | texnik; botga kerak emas |
 
-## 4. Hisob (sahifa darajasida, 83 sahifa; +1: /admin/narx-indekslari; +1: /admin/suhbatlar (Suhbat M1), +1: /admin/kutilmoqda (S1) — ikkalasi ham barcha qatorlarda ❌ ga qo'shildi)
+## 4. Hisob (sahifa darajasida, 83 sahifa; +1: /admin/narx-indekslari; +1: /admin/suhbatlar (Suhbat M1), +1: /admin/kutilmoqda (S1) — uchalasi ham barcha qatorlarda ❌ ga qo'shildi)
 
 | | ✅ | qisman | ❌ |
 |---|---|---|---|
-| PR 1 gacha | 1 | 14 | 68 |
-| PR 1 dan keyin | 1 | 18 | 64 |
-| PR 2 dan keyin | 3 | 18 | 62 |
+| PR 1 gacha | 1 | 14 | 69 |
+| PR 1 dan keyin | 1 | 18 | 65 |
+| PR 2 dan keyin | 3 | 18 | 63 |
 
 PR 2: `/admin/fakt` va `/admin/topshiriqlar` qisman→✅; `/admin/murojaatlar` va `/admin/tokenlar` ❌→qisman (murojaat javobi/to'ldirish — Mini App havolasi).
 
