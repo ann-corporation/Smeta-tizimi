@@ -122,7 +122,10 @@ it('returns the exact match while recording only aggregate learning counters in 
   expect(url).toContain('/t2_osuvchi_yoz_v1');
   expect(JSON.parse(String(init?.body))).toMatchObject({ p_kompaniya_id: 17, p_actor_id: 7, p_amal: 'friksiya_yubor',
     p_yuk: { qatorlar: [{ h: 'boshlandi', n: 1, o: 0 }, { h: 'tugadi', n: 1, o: 0 }] } });
-  expect(init?.body).not.toMatch(/private-work|test-catalogue|E06|бетон/i);
+  // p_operation_id — tasodifiy UUID (hex); unda «e06» tasodifan uchrashi mumkin. Maxfiylik tekshiruvi qolgan butun tanaga.
+  const { p_operation_id: _op, ...yozuv } = JSON.parse(String(init?.body));
+  expect(typeof _op).toBe('string');
+  expect(JSON.stringify(yozuv)).not.toMatch(/private-work|test-catalogue|E06|бетон/i);
   release(Response.json({ ok: true }));
   await Promise.all(tasks);
 });
