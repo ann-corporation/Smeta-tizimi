@@ -1,5 +1,5 @@
-import { describe, expect, it, beforeAll } from 'vitest';
-import { googleTokenTekshir } from './kirish-google';
+import { describe, expect, it, beforeAll, afterEach, vi } from 'vitest';
+import { googleTokenTekshir, onRequestPost } from './kirish-google';
 
 // Google ID token tekshiruvi — xavfsizlik chegarasi: faqat Google imzolagan, bizning Client ID uchun, muddati o'tmagan,
 // emaili tasdiqlangan token o'tadi.
@@ -44,5 +44,39 @@ describe('googleTokenTekshir', () => {
     const [h, , s] = (await token(yaxshi())).split('.');
     const soxta = b64u(JSON.stringify({ ...yaxshi(), email: 'boss@gmail.com' }));
     expect(await googleTokenTekshir(`${h}.${soxta}.${s}`, CID, [jwk])).toEqual({ ok: false, sabab: 'IMZO' });
+  });
+
+  describe('Google login production API xatolari', () => {
+    afterEach(() => { vi.unstubAllGlobals(); });
+
+    const post = async () => onRequestPost({
+      request: new Request('https://app.example/api/kirish-google', {
+        method: 'POST', body: JSON.stringify({ credential: await token(yaxshi()) }),
+      }),
+      env: { GOOGLE_CLIENT_ID: CID, SUPABASE_URL: 'https://db.example', SUPABASE_KEY: 'test-only', SESSIYA_KALIT: 'test-only-session-key' },
+    } as never);
+
+    it.each(['t2_google_kirish_v1', 't2_kirish_royxatga_ol'])('%s 522 bo‘lsa 503 qaytadi va sessiya ochilmaydi', async (broken) => {
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+        if (url.endsWith('/' + broken)) return new Response('Origin connection timed out', { status: 522 });
+        if (url.endsWith('/rpc/t2_google_kirish_v1')) return Response.json({ ok: true, login: 'aziz', rol: 'pto' });
+        return Response.json({ keys: [jwk] });
+      }));
+      const r = await post();
+      expect(r.status).toBe(503);
+      expect(r.headers.get('Set-Cookie')).toBeNull();
+      expect(await r.json()).toMatchObject({ ok: false, code: 'AUTH_BACKEND_UNAVAILABLE' });
+    });
+
+    it('baza tiklanib ikki bosqich ham o‘tganda sessiya ochiladi', async () => {
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+        if (url.endsWith('/rpc/t2_google_kirish_v1')) return Response.json({ ok: true, login: 'aziz', rol: 'pto' });
+        if (url.endsWith('/rpc/t2_kirish_royxatga_ol')) return Response.json({ ok: true, foydalanuvchi_id: 17 });
+        return Response.json({ keys: [jwk] });
+      }));
+      const r = await post();
+      expect(r.status).toBe(200);
+      expect(r.headers.get('Set-Cookie')).toContain('HttpOnly; Secure; SameSite=Lax');
+    });
   });
 });

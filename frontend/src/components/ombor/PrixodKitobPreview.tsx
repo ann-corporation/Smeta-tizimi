@@ -38,6 +38,10 @@ const XATO_MATN: Record<PrixodXato, string> = {
 const OGOH_MATN: Record<PrixodOgoh, string> = {
   YETKAZUVCHI_YOQ: 'Yetkazuvchi ko‘rsatilmagan', MIQDOR_FORMULA: 'Miqdor formuladan olingan',
   NOM_SARLAVHASI: 'Nom ustuni sarlavhasi o‘zgargan — nomlar D ustunidan olindi.', RAQAM_YOQ: 'Manba raqami ko‘rsatilmagan',
+  GAZOBLOK_BIRLIK: 'Gazoblok birligini hisob-faktura bilan tekshiring',
+  GAZOBLOK_HAJM: 'Gazoblok hajmi katta. Miqdor va birlikni tekshiring',
+  GRANIT_BIRLIK: 'Granit dona bilan kiritilgan. Hujjatdagi birlik va o‘lchamni tekshiring',
+  HUJJAT_BIRLIK_FARQI: 'Bir hujjatdagi shu material turli birliklarda kiritilgan',
 };
 const PARSER_XATO_MATNI: Record<string, string> = {
   PRIXOD_SHEET_REQUIRED: 'Faylda «Приход» varag‘i topilmadi.',

@@ -42,7 +42,7 @@ export const XATO_MATNI: Readonly<Record<string, string>> = {
   HUJJAT_TOPILMADI: 'Hujjat topilmadi yoki imzolashga ruxsatingiz yo‘q.', HUJJAT_TAYYOR_EMAS: 'Hujjat hali tayyor emas yoki yangi tahrirga almashtirilgan.',
   HUJJAT_OQILMADI: 'Hujjat faylini serverda o‘qib bo‘lmadi.', HUJJAT_MOS_EMAS: 'Yuklangan fayl serverdagi hujjat bilan mos emas - imzolanmadi.',
   ZANJIR_YANGILANDI: 'Hujjatga shu payt boshqa imzo qo‘yildi. Qayta urinib ko‘ring.', MALUMOT_ESKIRGAN: 'Ma‘lumot yangilandi. Qayta urinib ko‘ring.', VAQT_OYNASI: 'Vaqt oynasi o‘tib ketdi. Qayta urinib ko‘ring.',
-  IMZO_YAROQSIZ: 'Imzo tekshiruvdan o‘tmadi.', VAKOLAT_YOQ: 'Bu kompaniya nomidan imzolash uchun faol aloqa (vakolat) yo‘q.', TOMON_NOTOGRI: 'Tomon noto‘g‘ri tanlangan.',
+  IMZO_YAROQSIZ: 'Imzo tekshiruvdan o‘tmadi.', VAKOLAT_YOQ: 'Bu kompaniya nomidan imzolash uchun faol aloqa (vakolat) yo‘q.', IMZO_BOSHQA_KOMPANIYA: 'Boshqa kompaniya nomidan imzolash mumkin emas: faqat o‘z kompaniyangiz sifatida imzolang.', TOMON_NOTOGRI: 'Tomon noto‘g‘ri tanlangan.',
   SERVER_YANGILANMAGAN: 'Server hali yangilanmagan (imzo API yoqilmagan).', TARMOQ: 'Tarmoq xatosi.', SERVER_XATO: 'Server xatosi.',
   TOKEN_YETMAYDI: 'Token yetmaydi: «Tokenlar va obuna» bo‘limida sotib oling.', TOKEN_XATO: 'Token hisobini tekshirib bo‘lmadi. Keyinroq urinib ko‘ring.',
   TOPILMADI: 'Topilmadi.', IDB_YOQ: 'Brauzer kalitni saqlay olmaydi (IndexedDB yo‘q yoki yopiq rejim).',
@@ -92,12 +92,12 @@ export async function hujjatniImzola(s: ImzolashSorovi): Promise<ImzolashNatija>
   const bytes = new Uint8Array(await blob.arrayBuffer());
   if ((await sha256Hex(bytes)) !== m.hujjat_sha256 || (await hujjatMazmunXeshi(bytes)) !== m.mazmun_xesh) return xato('HUJJAT_MOS_EMAS');
 
-  // Token SERVERDA yechiladi (/api/imzo yoz: t2_token_sarfla_v1, idempotent; imzo yozilmasa qaytariladi) - mijozda ikkilamchi yechim yo'q.
+  // Imzo BEPUL (pul modeli v3 §1a): server ham, mijoz ham token yechmaydi.
   const imzo = await xabarImzola(kalit, imzoXabar(m));
-  const y = await post<{ token: string; sarflandi?: number }>({ amal: 'yoz', hujjat_id: s.hujjatId, kalit_id: m.kalit_id, tomon: m.tomon, imzo_kompaniya_id: s.imzoKompaniyaId ?? null,
+  const y = await post<{ token: string }>({ amal: 'yoz', hujjat_id: s.hujjatId, kalit_id: m.kalit_id, tomon: m.tomon, imzo_kompaniya_id: s.imzoKompaniyaId ?? null,
     nomidan_kompaniya_id: s.nomidanKompaniyaId ?? null, vaqt: m.vaqt, nonce: m.nonce, oldingi_xesh: m.oldingi_xesh, mazmun_xesh: m.mazmun_xesh, imzo });
   if (!y.ok) return xato(y.code);
-  return { ok: true, token: y.token, xabar: y.sarflandi ? `${y.sarflandi} token` : '' };
+  return { ok: true, token: y.token, xabar: '' };
 }
 export const hujjatImzolariOl = (hujjatId: number) => get<{ imzolar: ImzoKorinish[] }>('amal=hujjat&hujjat_id=' + Number(hujjatId));
 export const meningImzolarimOl = () => get<{ imzolar: ImzoKorinish[] }>('amal=mening');
@@ -110,6 +110,17 @@ export async function ochiqTekshir(token: string): Promise<OchiqNatija> {
   try {
     const r = await fetch('/api/imzo-ochiq?token=' + encodeURIComponent(token));
     const j = await r.json().catch(() => null) as OchiqNatija | null;
+    if (r.ok && j && j.ok) return j;
+    return { ok: false, code: (j as { code?: string } | null)?.code ?? 'SERVER_XATO', status: r.status };
+  } catch { return { ok: false, code: 'TARMOQ', status: 0 }; }
+}
+
+/** Qisqa imzo kodi (XXXXX-XXXXX) bo'yicha ochiq tekshiruv (/api/imzo-kod). `xulosa` - kod egasi imzoning holati. */
+export type KodNatija = { ok: true; tur: 'imzo'; xulosa: ImzoHolati | null; hujjat: { turi: string | null; tahrir: string | null; sana: string | null; kompaniya: string | null }; imzolar: ImzoKorinish[] } | { ok: false; code: string; status: number };
+export async function kodTekshir(kod: string): Promise<KodNatija> {
+  try {
+    const r = await fetch('/api/imzo-kod?kod=' + encodeURIComponent(kod));
+    const j = await r.json().catch(() => null) as KodNatija | null;
     if (r.ok && j && j.ok) return j;
     return { ok: false, code: (j as { code?: string } | null)?.code ?? 'SERVER_XATO', status: r.status };
   } catch { return { ok: false, code: 'TARMOQ', status: 0 }; }

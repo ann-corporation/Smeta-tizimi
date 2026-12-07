@@ -1,8 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { yozishYuki } from './boshqaruv';
+import { oyBoshi, yozishYuki } from './boshqaruv';
 
 // Boshqaruv shlyuzi faqat sanab o'tilgan amallarni va tekshirilgan parametrlarni uzatadi (actor — sessiyadan, alohida).
 describe('boshqaruv shlyuzi — yozish yuki', () => {
+  it('xarajat: oy → oyning 1-kuni, summa bo‘sh → null (noma’lum), manfiy/yot manba/uuidsiz rad', () => {
+    const op = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    expect(yozishYuki('xarajat_saqla', { oy: '2026-12', manba: 'claude_obuna', nom: ' Claude Max ', summa: '', valyuta: 'USD', izoh: 'x', operation_id: op }))
+      .toEqual({ p_oy: '2026-12-01', p_manba: 'claude_obuna', p_nom: 'Claude Max', p_summa: null, p_valyuta: 'USD', p_izoh: 'x', p_operation_id: op });
+    expect(yozishYuki('xarajat_saqla', { oy: '2026-12', manba: 'boshqa', nom: 'Domen', summa: 120000, valyuta: 'UZS', operation_id: op })).toMatchObject({ p_summa: 120000, p_izoh: null });
+    expect(yozishYuki('xarajat_saqla', { oy: '2026-12', manba: 'boshqa', nom: 'Domen', summa: -1, valyuta: 'UZS', operation_id: op })).toMatch(/summa/);
+    expect(yozishYuki('xarajat_saqla', { oy: '2026-13', manba: 'boshqa', nom: 'Domen', valyuta: 'UZS', operation_id: op })).toMatch(/oy/);
+    expect(yozishYuki('xarajat_saqla', { oy: '2026-12', manba: 'aws; drop', nom: 'x', valyuta: 'USD', operation_id: op })).toMatch(/manba/);
+    expect(yozishYuki('xarajat_saqla', { oy: '2026-12', manba: 'boshqa', nom: 'x', valyuta: 'EUR', operation_id: op })).toMatch(/valyuta/);
+    expect(yozishYuki('xarajat_saqla', { oy: '2026-12', manba: 'boshqa', nom: 'x', valyuta: 'USD' })).toMatch(/operation_id/);
+    expect(oyBoshi('2026-11')).toBe('2026-11-01');
+    expect(oyBoshi("2026-11'; drop")).toBeNull();
+  });
+
   it('billing saga: operator qarori — uuid, qaror va sabab majburiy', () => {
     const op = '0f8fad5b-d9cb-469f-a165-70867728950e';
     expect(yozishYuki('token_saga_hal', { sarf_operation_id: op, qaror: 'qaytar', sabab: '  natija kelmadi ', p_actor_id: 1 }))
@@ -33,9 +47,7 @@ describe('boshqaruv shlyuzi — yozish yuki', () => {
       .toEqual({ p_token_som: 100, p_foyda_foiz: 30, p_royxat_bonus: 500, p_usd_kurs: 12700, p_tolov_rekvizit: 'Karta 8600…' });
     expect(yozishYuki('tolov_hal', { sorov_id: 3, qaror: 'tasdiqlandi' })).toEqual({ p_sorov_id: 3, p_qaror: 'tasdiqlandi', p_sabab: null });
     expect(yozishYuki('tolov_hal', { sorov_id: 3, qaror: 'ok' })).toMatch(/qaror/);
-    expect(yozishYuki('tarif', { kod: 'pto_start', nom: 'PTO Start', oylik_token: 1500, narx_som: 99000, faol: false }))
-      .toEqual({ p_kod: 'pto_start', p_nom: 'PTO Start', p_oylik_token: 1500, p_narx_som: 99000, p_faol: false });
-    expect(yozishYuki('tarif', { kod: 'x', nom: '', oylik_token: 1, narx_som: 1 })).toMatch(/kod/);
+    expect(yozishYuki('tarif', { kod: 'pto_start', nom: 'PTO Start', oylik_token: 1500, narx_som: 99000 })).toBe('Amal ochiq emas');
   });
 
   it('noma‘lum amal va actor almashtirish urinishi o‘tmaydi', () => {

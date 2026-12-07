@@ -23,6 +23,10 @@
     "ru": "Факт, с НДС",
     "en": "Actual, incl. VAT"
   },
+  "Ostatka, QQS bilan": {
+    "ru": "Остаток, с НДС",
+    "en": "Remaining, incl. VAT"
+  },
   "Qoldiq, QQS bilan": {
     "ru": "Остаток, с НДС",
     "en": "Remainder, incl. VAT"

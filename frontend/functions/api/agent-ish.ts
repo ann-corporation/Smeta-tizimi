@@ -11,7 +11,11 @@ import { taskPayload } from '../_shared/jarvis-vazifa';
  * model chaqirmaydi — doim ochiq; ruxsatni baza tekshiradi.
  */
 import { kasbQuvur, type JarvisEnv, type Qadam } from '../_shared/jarvis/chat';
+import { jarvisSignalYoz } from '../_shared/jarvis/learning';
+import { onRequestPost as warehousePost } from './ombor-buyruq';
 import { onRequestPost as f2Buyruq } from './f2-buyruq';
+import { onRequestPost as hujjatBuyruq } from './hujjat-buyruq';
+import { smetaMcpClient } from '../_shared/jarvis/mcp-client';
 import type { JarvisPreviewCall } from '../../src/lib/jarvis/write-tools';
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
@@ -513,10 +517,16 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
   /* RIVOJLANTIRUVCHI AGENT (faqat tizim): tozalangan signallarni guruhlab, admin uchun ISH TAKLIFI tayyorlaydi. */
   if (amal === 'rivojlanish_tahlil') {
     if (kid != null) return xato('Faqat tizim doirasida', 403);
+    if (so.operation_id !== undefined && (typeof so.operation_id !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(so.operation_id))) return xato('operation_id noto‘g‘ri');
+    const operationId = so.operation_id ?? crypto.randomUUID();
     const y = await rpcData(env, 't2_agent_rivojlanish_yigish_v1', { p_actor_id: k.actor, p_kun: 30 });
     if (!y.ok) return chiqar(y);
-    const guruhlar = (Array.isArray(y.data.natija) ? y.data.natija : []) as Array<{ sahifa: string; tur: string; soni: number; kompaniya_soni: number; namunalar: string[]; signal_idlar: number[] }>;
-    if (!guruhlar.length) return Response.json({ ok: true, takliflar: [], xabar: 'Yangi signal yo‘q' }, JAVOB);
+    const weekly = await rpcData(env, 't2_jarvis_haftalik_taklif_v1', { p_actor_id: k.actor, p_operation_id: operationId }, AbortSignal.timeout(6000)).catch(() => null);
+    if (weekly?.status === 403) return chiqar(weekly);
+    const jarvisHafta = weekly?.ok ? weekly.data : { ok: false, code: ['WEEKLY_BUSY', 'OPERATION_REQUIRED', 'OPERATION_REUSE'].includes(String(weekly?.data.code)) ? weekly?.data.code : 'WEEKLY_UNAVAILABLE' };
+    const guruhlar = ((Array.isArray(y.data.natija) ? y.data.natija : []) as Array<{ sahifa: string; tur: string; soni: number; kompaniya_soni: number; namunalar: string[]; signal_idlar: number[] }>)
+      .filter(group => Number.isSafeInteger(group.kompaniya_soni) && group.kompaniya_soni >= 5);
+    if (!guruhlar.length) return Response.json({ ok: true, takliflar: [], jarvis_hafta: jarvisHafta, xabar: 'Oldingi signal oqimida yangi yozuv yo‘q' }, JAVOB);
     const m = await rpcData(env, 't2_agent_muhit_v1', { p_actor_id: k.actor, p_kompaniya_id: null, p_profil: 'platform_orchestrator' });
     if (!m.ok) return chiqar(m);
     try {
@@ -540,9 +550,10 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
         });
         if (c.ok) yaratildi.push(c.data.id); else otkazildi += 1;
       }
-      return Response.json({ ok: true, takliflar: yaratildi, otkazildi, model: r.model }, JAVOB);
+      return Response.json({ ok: true, takliflar: yaratildi, otkazildi, model: r.model, jarvis_hafta: jarvisHafta }, JAVOB);
     } catch (e) {
-      return aiXatoJavobi(e);
+      const failed = aiXatoMalumoti(e);
+      return Response.json({ ...failed.body, jarvis_hafta: jarvisHafta }, { status: failed.status, ...JAVOB });
     }
   }
 
@@ -570,29 +581,56 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
   }
 
   if (amal === 'kasb_savol') {
-    if (kid == null) return xato('Kompaniyani tanlang', 422);
+    if (kid == null) {
+      let superadminOk = platformaSuperadminmi(ctx);
+      if (!superadminOk) {
+        const men = await keshliRpc(env, k.actor, null, 't2_men_v1', { p_actor_id: k.actor }).catch(() => null);
+        superadminOk = !!men?.ok && men.data.platform_role === 'superadmin';
+      }
+      if (!superadminOk) return xato('Kompaniyani tanlang', 422);
+    }
     if (!matn(so.savol, 2000)) return xato('savol kerak');
-    const preview: JarvisPreviewCall = async (nom, args) => {
+    const jarvisEnv: JarvisEnv = kid != null ? { ...env,
+      jarvisDisk: async body => {
+        const request = new Request(new URL('/api/hujjat-buyruq', ctx.request.url), { method: 'POST', headers: ctx.request.headers, body: JSON.stringify(body) });
+        const response = await hujjatBuyruq({ ...ctx, request } as Parameters<typeof hujjatBuyruq>[0]);
+        return { status: response.status, body: await response.json() as Record<string, unknown> };
+      },
+      jarvisWarehouse: async body => {
+        const request = new Request(new URL('/api/ombor-buyruq', ctx.request.url), { method: 'POST', headers: ctx.request.headers, body: JSON.stringify(body) });
+        const response = await warehousePost({ ...ctx, request } as Parameters<typeof warehousePost>[0]);
+        const result = await response.json() as Record<string, unknown>;
+        return { ...result, ok: response.ok && result.ok === true };
+      },
+      jarvisMcp: smetaMcpClient(env.SMETA_MCP, ctx.request, kid, undefined, { sessiya: env.SESSIYA_KALIT, jarvis: env.JARVIS_MCP_KALIT }),
+    } : env;
+    const preview: JarvisPreviewCall | undefined = kid != null ? async (nom, args) => {
       const request = new Request(new URL('/api/f2-buyruq', ctx.request.url), { method: 'POST',
         headers: ctx.request.headers, body: JSON.stringify({ amal: 'vosita', kompaniya_id: kid, nom, args }) });
       const response = await f2Buyruq({ ...ctx, request } as Parameters<typeof f2Buyruq>[0]);
       const result = await response.json() as Record<string, unknown>;
       return { ...result, ok: response.ok && result.ok !== false };
-    };
+    } : undefined;
     const t0 = Date.now();
     if (so.oqim !== true) {
       const qadamlar: Qadam[] = [];
-      const r = await kasbQuvur(env, k.actor, kid, so, (b, m) => qadamlar.push({ ms: Date.now() - t0, belgi: b, matn: m }), 'interactive', preview);
+      const r = await kasbQuvur(jarvisEnv, k.actor, kid, so, (b, m) => qadamlar.push({ ms: Date.now() - t0, belgi: b, matn: m }), 'interactive', preview, ctx.waitUntil?.bind(ctx));
       return Response.json({ ...r.body, qadamlar }, { status: r.status, ...JAVOB });
     }
     /* OQIM (NDJSON): har qadam sodir bo'lishi bilan foydalanuvchiga yuboriladi — «hozir nima qilinayapti» jonli ko'rinadi. */
     const { readable, writable } = new TransformStream();
     const w = writable.getWriter(); const enc = new TextEncoder();
     const yoz = (o: Record<string, unknown>) => w.write(enc.encode(JSON.stringify(o) + '\n')).catch(() => undefined);
+    /* Mijoz uzilsa/bekor qilsa — model so'rovi to'xtaydi (w.closed rad etiladi, yozuv xato beradi). */
+    const bekor = new AbortController();
+    w.closed.catch(() => bekor.abort());
+    ctx.request.signal?.addEventListener('abort', () => bekor.abort(), { once: true });
+    void yoz({ t: 'ulandi', ms: Date.now() - t0 });
+    const matnOqimi = { delta: (d: string) => { void yoz({ t: 'matn', d }); }, reset: () => { void yoz({ t: 'tozala' }); }, signal: bekor.signal };
     const ish = (async () => {
       const qadamlar: Qadam[] = [];
       try {
-        const r = await kasbQuvur(env, k.actor, kid, so, (b, m) => { const q = { ms: Date.now() - t0, belgi: b, matn: m }; qadamlar.push(q); void yoz({ t: 'qadam', ...q }); }, 'interactive', preview);
+        const r = await kasbQuvur(jarvisEnv, k.actor, kid, so, (b, m) => { const q = { ms: Date.now() - t0, belgi: b, matn: m }; qadamlar.push(q); void yoz({ t: 'qadam', ...q }); }, 'interactive', preview, ctx.waitUntil?.bind(ctx), matnOqimi);
         await yoz({ t: 'yakun', status: r.status, ...r.body, qadamlar });
       } catch (e) {
         const m = aiXatoMalumoti(e);
@@ -627,6 +665,10 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
       if (us?.ok && us.data.yoqilgan !== false) {
         await rpcData(env, 't2_agent_uslub_yangila_v1', { p_actor_id: k.actor, p_xususiyat: uslubBaho(us.data.xususiyat as Partial<UslubXususiyat> | undefined, baho) }).catch(() => null);
       }
+    }
+    if (baho === 'yaxshi' || baho === 'yomon' || baho === 'noaniq') {
+      const work = jarvisSignalYoz(env, k.actor, kid, { kind: baho === 'yaxshi' ? 'feedback_good' : baho === 'yomon' ? 'feedback_bad' : 'feedback_unclear' }, so.operation_id);
+      if (ctx.waitUntil) ctx.waitUntil(work); else await work;
     }
     if (baho === 'yomon' || baho === 'noaniq') {
       await rpcData(env, 't2_agent_signal_yoz_v1', { p_actor_id: k.actor, p_kompaniya_id: kid, p_profil: profil, p_sahifa: matn(so.sahifa, 200), p_tur: 'ai_javob_' + baho, p_xulosa: baho === 'yomon' ? 'Foydalanuvchi AI javobini yaroqsiz deb baholadi' : 'Foydalanuvchi AI javobini noaniq deb baholadi' }).catch(() => null);

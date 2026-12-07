@@ -55,6 +55,15 @@ describe('smetachi AI — catalogue grounding and batch', () => {
     expect(avtoTanlov(source([exact, { ...exact, id: 'edition' }]), intent)).toMatchObject({ holat: 'TEKSHIRISH', avto: null,
       nomzodlar: [{ id: 'exact' }, { id: 'edition' }], kodTekshirish: true });
   });
+  it('matches abbreviated shifrs with leading zeros and dashes without hiding ambiguous catalog revisions', () => {
+    const work = W('exact', 'Е06-01-001-1', 'БЕТОННАЯ ПОДГОТОВКА', 'u100m3');
+    const edition = { ...work, id: 'edition', code: 'E6-1-1-1' };
+    const intent = { qidiruv: ['E6–1–1–1'], birlik: 'м3' as const };
+    expect(avtoTanlov({ ...k, allWorks: () => [work] }, intent)).toMatchObject({ holat: 'KOD', avto: { workId: work.id } });
+    expect(avtoTanlov({ ...k, allWorks: () => [work, edition] }, intent)).toMatchObject({
+      holat: 'TEKSHIRISH', avto: null, nomzodlar: [{ id: work.id }, { id: edition.id }], kodTekshirish: true,
+    });
+  });
   it('uses the same explicit source basis and snapshot for AI addition; absent recipes are blocked', async () => {
     const revision = '66bb1a23bd18c63006d447b5';
     const workId = `norm-library:${revision}:Е06-01-001-1`;
@@ -236,5 +245,17 @@ describe('masofaOraligi — transport distance bands', () => {
     expect(masofaOraligi(n('ДО 0,1 КМ'), '0,05 км')).toBe(true);
     expect(masofaOraligi(n('СВ. 4,5 ДО 5,0 КМ'), 'tashish')).toBeNull();
     expect(masofaOraligi('РАЗРАБОТКА ГРУНТА', '5 км')).toBeNull();
+  });
+  it('keeps the matching band even when more than 200 closer named variants use the wrong distance', () => {
+    const wrong = Array.from({ length: 210 }, (_, i) => W(`wrong-${i}`, `С310-${i + 1}`,
+      'ПЕРЕВОЗКА ГРУНТА САМОСВАЛАМИ СВ. 9,5 ДО 10 КМ', 'Т'));
+    const right = W('right', 'С310-900', 'ПЕРЕВОЗКА ГРУНТА СВ. 4,5 ДО 5,0 КМ', 'Т');
+    const source = (rows: NormWork[]): AiKatalog => ({ ...k, allWorks: () => rows });
+    const intent = { qidiruv: ['перевозка грунта самосвалами'], tavsif: 'перевозка грунта на 5 км', birlik: 'т' as const };
+
+    expect(avtoTanlov(source([...wrong, right]), intent)?.nomzodlar.map(n => n.id)).toEqual(['right']);
+    expect(avtoTanlov(source(wrong), intent)).toMatchObject({ nomzodlar: [], avto: null, holat: 'TOPILMADI' });
+    expect(avtoTanlov(source(wrong), { ...intent, qidiruv: ['C310-1'] }))
+      .toMatchObject({ nomzodlar: [], avto: null, kodTekshirish: true });
   });
 });

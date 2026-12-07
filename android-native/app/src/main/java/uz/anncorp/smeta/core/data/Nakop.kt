@@ -42,7 +42,7 @@ fun buildNakopView(gen: List<GenItem>, acts: List<F2Act>): NakopView {
         val act = actByMonth[m]?.let { l -> l.firstOrNull { it.state == F2Status.APPROVED } ?: l.first() }
         NakopMonth(m, docs[m], act?.raqam, act?.state)
     }
-    return NakopView(months, gen.filter { it.type == "slichitelniy" || it.type == "ostatka" })
+    return NakopView(months, gen.filter { !it.isF2 && !it.isF3 && it.type != "nakopitelniy" })
 }
 
 /** Month `2026-10` -> `10.2026` (same label as the F-2 list). */
@@ -65,4 +65,29 @@ class NakopRepository @Inject constructor(private val api: BffApi, private val d
         db.meta().put(MetaEntity("gen_ts:$companyId:$objectId", now.toString()))
         return SyncResult.Ok
     }
+}
+
+/** Row-level cumulative table (read only, through the mobile BFF `GET /api/hujjat-nazorat?amal=nakopitelniy`). Not cached: a statement is large and the server is the only source. */
+@Singleton
+class NakopRowsRepository @Inject constructor(private val api: BffApi) {
+    /** All pages of the (optional) month; a failed page returns [RowsResult.Failed] and nothing partial. */
+    suspend fun load(objectId: Long, period: String?): RowsResult {
+        var status = 200
+        var net = false
+        val r = loadAllNakopPages { off ->
+            val res = api.bff(nakopPath(objectId, period, offset = off), "GET")
+            if (!res.ok) { status = res.status; net = res.networkError; null } else parseNakopPage(res.body).also { if (it == null) status = 502 }
+        }
+        return when (r) {
+            is NakopLoad.Ok -> RowsResult.Ready(r.rows, r.first)
+            is NakopLoad.Failed -> if (net) RowsResult.Offline else if (status == 403) RowsResult.Forbidden else RowsResult.Failed(r.code)
+        }
+    }
+}
+
+sealed interface RowsResult {
+    data class Ready(val rows: List<NakopRow>, val first: NakopPage) : RowsResult
+    data object Offline : RowsResult
+    data object Forbidden : RowsResult
+    data class Failed(val code: String) : RowsResult
 }

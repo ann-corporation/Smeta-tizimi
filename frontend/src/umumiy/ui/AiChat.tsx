@@ -1,15 +1,18 @@
 import { JarvisVazifa } from './ai-yordamchi/JarvisVazifa';
+import { WarehouseCard } from '../../lib/jarvis/WarehouseCard';
+import { warehouseWriteIntent } from '../../lib/jarvis/warehouse-command';
 import { f2PreviewCard } from '../../lib/jarvis/f2-preview-card';
 import { jarvisF2WriteIntent } from '../../lib/jarvis/write-tools';
+import { openConversationCache, type ConversationCache } from '../../lib/jarvis/conversation-cache';
 import { suhbatKonteksti } from '../../lib/ai-yordamchi/suhbat-kontekst';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import { mdBolaklar } from '../../lib/yordamchi/jadval';
 import { ArrowRight, Bot, Mic, MicOff, Send, Square, User } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { kasbSavolOqim, niyatLlmOl, suhbatRoyxatOl, suhbatServerdanOl, suhbatServerga, type ServerSuhbat, tizimYordamSavol, type KasbIshchi, type KasbYakun, type Qadam, type SahifaIshora } from '../../api/t2-agent-ish';
 import { appendJarvisMessages, jarvisConversationPage, mutateJarvisConversation, syncJarvisConversation, type ConversationPageCursor } from '../../api/jarvis-suhbat-sync';
-import { jarvisOutboxRead, jarvisOutboxRemove, jarvisOutboxStore, type JarvisQueuedWrite } from '../../lib/jarvis/conversation-outbox';
+import { jarvisOutboxAcknowledge, jarvisOutboxRead, jarvisOutboxRemove, jarvisOutboxStore, type JarvisQueuedWrite } from '../../lib/jarvis/conversation-outbox';
 import { jarvisKichikGap } from '../../lib/jarvis/intent';
 import { katalogKonteksti, narxSavolimi, vaqtBilan, type KatalogKontekst } from '../../lib/jarvis/katalog-kontekst';
 import { t } from '../../i18n/til';
@@ -59,12 +62,12 @@ const JADVAL_TEKIS = { l: 'left', r: 'right', c: 'center' } as const;
 
 const ichkiYolmi = (h?: string): h is string => typeof h === 'string' && h.startsWith('/') && !h.startsWith('//');
 
-/** Seans tarixi (sessionStorage): faqat yakunlangan xabarlar; taklif kartasi (funksiyalar) saqlanmaydi. */
-function tarixOqi(kalit: string): Xabar[] {
-  try { const v = JSON.parse(sessionStorage.getItem(kalit) ?? '[]'); return Array.isArray(v) ? (v as Xabar[]).slice(-30) : []; } catch { return []; }
+/** Encrypted local history contains completed text, never executable cards or tokens. */
+function tarixOqi(kalit: string, cache: ConversationCache | null): Xabar[] {
+  try { const v = JSON.parse(cache?.getItem(kalit) ?? '[]'); return Array.isArray(v) ? (v as Xabar[]).slice(-30) : []; } catch { return []; }
 }
-function tarixYoz(kalit: string, x: readonly Xabar[]) {
-  try { sessionStorage.setItem(kalit, JSON.stringify(x.filter((m) => !m.jonli).slice(-30).map(({ taklif: _t, ...q }) => q))); } catch { /* xotira yopiq */ }
+function tarixYoz(kalit: string, x: readonly Xabar[], cache: ConversationCache | null) {
+  try { cache?.setItem(kalit, JSON.stringify(x.filter((m) => !m.jonli).slice(-30).map(({ id, rol, matn }) => ({ id, rol, matn })))); } catch { /* xotira yopiq */ }
 }
 
 /** AI ko'rsatgan sahifalarga o'tish tugmalari (yo'llar serverda katalog bilan tekshirilgan). */
@@ -75,7 +78,7 @@ function suhbatXabarlari(xabarlar: Xabar[]) {
     return m.trim() ? [{ r: x.rol, m }] : [];
   });
 }
-const queuedPreview = (xabarlar: Xabar[]) => xabarlar.slice(-12).flatMap(x => {
+const queuedPreview = (xabarlar: Xabar[]) => xabarlar.filter(x => !x.jonli).flatMap(x => {
   const m = x.matn;
   return m.trim() ? [{ r: x.rol, m }] : [];
 });
@@ -96,6 +99,7 @@ function OtishTugmalari({ royxat, ochish }: { royxat?: SahifaIshora[]; ochish: (
 /** Kasb ishchisi bilan suhbat: har savolda AI qadamlari JONLI ko'rinadi; harakat takliflari tasdiq kartasi bilan keladi. */
 function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, onOtish, onOqildi, yordamchi, foydalanuvchiId = null, ixcham = false }: { ixcham?: boolean; foydalanuvchiId?: number | null; kompaniyaId: number | null; kasb: KasbIshchi | null; sahifa: string; generatsiya: number; tayyorSavol?: TayyorSavol | null; onOtish?: () => void; onOqildi?: () => void; yordamchi?: YordamchiUlanish }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [xabarlar, setXabarlar] = useState<Xabar[]>([]);
   const [matn, setMatn] = useState('');
   const [band, setBand] = useState(false);
@@ -104,7 +108,8 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
   const abort = useRef<AbortController | null>(null);
   const busy = useRef(false);
   const studioScope = useSyncExternalStore(studioKontekstObuna, () => studioKontekstScope(kompaniyaId, sahifa), () => '');
-  const scope = `${generatsiya}|${foydalanuvchiId}|${kompaniyaId}|${sahifa}|${studioScope}`;
+  const actScope = ['/admin/f2-tarix', '/admin/f2-tayyorlash'].includes(sahifa) ? location.search : '';
+  const scope = `${generatsiya}|${foydalanuvchiId}|${kompaniyaId}|${sahifa}|${studioScope}|${yordamchi?.joriyObyekt?.id ?? ''}|${actScope}`;
   const suhbatAvlod = useRef(0);
   const gen = useRef(scope);
   gen.current = `${scope}|${suhbatAvlod.current}`;
@@ -118,6 +123,10 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
 
   /* Yagona yordamchi: suhbat tarixi seans davomida saqlanadi (sahifa almashsa ham, oyna yopilsa ham); kompaniya bo'yicha alohida. */
   const tarixKalit = yordamchi && foydalanuvchiId != null ? `jarvis-chat:${foydalanuvchiId}:${kompaniyaId ?? 0}` : null;
+  const [cacheState, setCacheState] = useState<{ scope: string; port: ConversationCache } | null>(null);
+  const [cacheWarning, setCacheWarning] = useState(false);
+  const cache = cacheState?.scope === scope ? cacheState.port : null;
+  const cacheLoading = !!tarixKalit && !cache;
   const [tarixEga, setTarixEga] = useState<string | null>(null);
   /** Yuklangan/tanlangan suhbat tarkibi imzosi: shu o'zgarmaguncha (haqiqiy yangi xabar yo'q) serverga/arxivga yozilmaydi va yangilandi ko'tarilmaydi. */
   const yuklanganImzo = useRef('');
@@ -138,7 +147,15 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
   const [discardPending, setDiscardPending] = useState(false);
   const discardingPending = useRef(false);
   const outboxOwner = foydalanuvchiId != null && kompaniyaId != null ? { actor: foydalanuvchiId, company: kompaniyaId } : null;
-  const outboxLoading = !!yordamchi && !!outboxOwner && outboxScope !== scope;
+  const outboxWrites = useRef(Promise.resolve(true));
+  const recoverySignature = useRef('');
+  const storeQueued = (item: JarvisQueuedWrite) => {
+    const owner = outboxOwner;
+    const write = outboxWrites.current.then(() => owner ? jarvisOutboxStore(owner, item) : true).catch(() => false);
+    outboxWrites.current = write;
+    return write;
+  };
+  const outboxLoading = cacheLoading || (!!yordamchi && !!outboxOwner && outboxScope !== scope);
   /** Serverdan faqat qisqartma sifatida yuklangan suhbat id si: yangi xabar qo'shilganda asl nusxa ustiga yozilmaydi, yangi suhbat (fork) bo'ladi. */
   const qisqartmaDan = useRef<string | null>(null);
   const yuklashNomer = useRef(0);
@@ -159,9 +176,24 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     abort.current?.abort(); busy.current = false; kutish.current = null; davomRef.current = null;
     setBand(false); setMatn(''); setSaqlashHolati('idle');
   };
-  useEffect(() => { setYuklanayotgan(null); setTarixEga(tarixKalit); kutish.current = null; const tiklangan = tarixKalit ? tarixOqi(tarixKalit) : []; yuklanganImzo.current = xabarImzo(tiklangan); remoteAnchor.current = null; appendRetry.current = null; qisqartmaDan.current = null; setXabarlar(tiklangan); setMatn(''); setBand(false); busy.current = false; davomRef.current = null; abort.current?.abort();
-    return () => { abort.current?.abort(); };
-  }, [scope, tarixKalit]);
+  useEffect(() => {
+    let alive = true; const owner = gen.current;
+    setYuklanayotgan(null); setTarixEga(null); setCacheState(null); setCacheWarning(false);
+    kutish.current = null; remoteAnchor.current = null; appendRetry.current = null; qisqartmaDan.current = null;
+    setXabarlar([]); setArxiv([]); setMatn(''); setBand(false); busy.current = false; davomRef.current = null; abort.current?.abort();
+    if (tarixKalit && foydalanuvchiId != null) void openConversationCache(foydalanuvchiId, kompaniyaId ?? 0,
+      () => { if (alive) setCacheWarning(true); }).then(port => {
+      if (!alive || gen.current !== owner) return;
+      const restored = port.getItem(tarixKalit + ':id');
+      suhbatId.current = restored ?? crypto.randomUUID();
+      yangiServerSuhbat.current = !restored && kompaniyaId != null ? { id: suhbatId.current, start: 0 } : null;
+      const messages = tarixOqi(tarixKalit, port);
+      yuklanganImzo.current = xabarImzo(messages);
+      setXabarlar(messages); setArxiv(suhbatOqi(suhbatKaliti(foydalanuvchiId, kompaniyaId), port));
+      setCacheState({ scope, port }); setTarixEga(tarixKalit);
+    }).catch(() => { if (alive && gen.current === owner) setCacheWarning(true); });
+    return () => { alive = false; abort.current?.abort(); };
+  }, [scope, tarixKalit]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (tarixKalit && tarixEga === tarixKalit) {
     if (qisqartmaDan.current && xabarImzo(xabarlar) !== yuklanganImzo.current) {
       suhbatId.current = crypto.randomUUID();
@@ -170,9 +202,9 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     }
     if (remoteAnchor.current && remoteAnchor.current.id !== suhbatId.current) remoteAnchor.current = null;
     if (remoteAnchor.current || yangiServerSuhbat.current?.id === suhbatId.current) return;
-    tarixYoz(tarixKalit, xabarlar);
-    try { sessionStorage.setItem(tarixKalit + ':id', suhbatId.current); } catch { /* xotira yopiq */ }
-  } }, [xabarlar, tarixKalit, tarixEga]);
+    tarixYoz(tarixKalit, xabarlar, cache);
+    try { cache?.setItem(tarixKalit + ':id', suhbatId.current); } catch { /* xotira yopiq */ }
+  } }, [xabarlar, tarixKalit, tarixEga, cache]);
   useEffect(() => { oxir.current?.scrollIntoView?.({ behavior: 'smooth' }); }, [xabarlar]);
   /* «Yangi suhbat»: tarix tozalanadi (sarlavhadagi tugma `ai:yangi-suhbat` hodisasini yuboradi). */
   useEffect(() => {
@@ -181,7 +213,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       suhbatToxtat(); yuklanganImzo.current = ''; qisqartmaDan.current = null; setXabarlar([]);
       suhbatId.current = crypto.randomUUID();
       if (kompaniyaId != null) yangiServerSuhbat.current = { id: suhbatId.current, start: 0 };
-      if (tarixKalit) { try { sessionStorage.removeItem(tarixKalit); sessionStorage.removeItem(tarixKalit + ':id'); } catch { /* xotira yopiq */ } }
+      if (tarixKalit) { try { cache?.removeItem(tarixKalit); cache?.removeItem(tarixKalit + ':id'); } catch { /* xotira yopiq */ } }
     };
     window.addEventListener('ai:yangi-suhbat', f);
     return () => window.removeEventListener('ai:yangi-suhbat', f);
@@ -213,15 +245,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
   const [arxiv, setArxiv] = useState<Suhbat[]>([]);
   const suhbatId = useRef(`s${Date.now()}`);
   useEffect(() => {
-    setArxiv(foydalanuvchiId != null ? suhbatOqi(arxivKalit) : []);
-    let oldId: string | null = null;
-    try { oldId = tarixKalit ? sessionStorage.getItem(tarixKalit + ':id') : null; } catch { /* xotira yopiq */ }
-    const restored = oldId && /^[a-zA-Z0-9-]{1,100}$/.test(oldId) ? oldId : null;
-    suhbatId.current = restored ?? crypto.randomUUID();
-    yangiServerSuhbat.current = !restored && kompaniyaId != null ? { id: suhbatId.current, start: 0 } : null;
-  }, [arxivKalit, foydalanuvchiId, tarixKalit, kompaniyaId]);
-  useEffect(() => {
-    if (!yordamchi || !outboxOwner) return;
+    if (!yordamchi || !outboxOwner || cacheLoading) return;
     const avlod = gen.current;
     let alive = true;
     void jarvisOutboxRead(outboxOwner).then(queued => {
@@ -232,23 +256,27 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       const view = queued.preview.map((x, i) => ({
         id: `${queued.id}-pending-${i}`, rol: x.r, matn: x.m, jarvis: x.r === 'ai',
       }));
-      const signature = xabarImzo(view);
+      const count = queued.headCount ?? view.length;
+      const signature = xabarImzo(view.slice(0, count));
       yuklanganImzo.current = '';
-      if (queued.kind === 'create') {
+      if (queued.acknowledged) {
+        remoteAnchor.current = { id: queued.id, etag: queued.acknowledged, count, base: queued.preview.slice(0, count) };
+        yuklanganImzo.current = signature;
+      } else if (queued.kind === 'create') {
         yangiServerSuhbat.current = { id: queued.id, start: 0, stale: queued.stale,
-          first: { title: queued.title, messages: queued.turns, count: view.length, signature } };
+          first: { title: queued.title, messages: queued.turns, count, signature } };
       } else {
         const anchor = { id: queued.id, etag: queued.etag, count: 0, base: [] };
         remoteAnchor.current = anchor;
         appendRetry.current = { anchor, etag: queued.etag, operationId: queued.operation, delta: queued.turns,
-          count: view.length, signature, stale: queued.stale };
+          count, signature, stale: queued.stale };
       }
       setXabarlar(view);
     }).catch(() => {
       if (alive && gen.current === avlod) toast(t('Saqlanmagan xabarlarni tiklab bo‘lmadi.'), 'warn');
     }).finally(() => { if (alive) setOutboxScope(scope); });
     return () => { alive = false; };
-  }, [scope, !!yordamchi]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scope, !!yordamchi, cacheLoading]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const online = () => {
       if ((appendRetry.current && !appendRetry.current.stale) ||
@@ -257,6 +285,26 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     window.addEventListener('online', online);
     return () => window.removeEventListener('online', online);
   }, []);
+  // Persist accepted later turns even while the immutable head RPC is still in flight.
+  useEffect(() => {
+    if (!yordamchi || outboxLoading || discardingPending.current || !xabarlar.length) return;
+    const fresh = yangiServerSuhbat.current;
+    const batch = appendRetry.current;
+    const preview = queuedPreview(xabarlar.slice(fresh?.first ? fresh.start : batch?.anchor.count ?? 0));
+    const item: JarvisQueuedWrite | null = fresh?.first ? {
+      kind: 'create', id: fresh.id, operation: fresh.id, title: fresh.first.title,
+      turns: fresh.first.messages, headCount: fresh.first.messages.length, preview, stale: fresh.stale,
+    } : batch ? { kind: 'append', id: batch.anchor.id, operation: batch.operationId, etag: batch.etag,
+      turns: batch.delta, headCount: batch.delta.length, preview, stale: batch.stale } : null;
+    if (!item || preview.length < (item.headCount ?? 0)) return;
+    const signature = `${scope}|${item.operation}|${xabarImzo(preview.map(x => ({ rol: x.r, matn: x.m })))}`;
+    if (recoverySignature.current === signature) return;
+    recoverySignature.current = signature;
+    const avlod = gen.current;
+    void storeQueued(item).then(ok => {
+      if (!ok && gen.current === avlod) setSaqlashHolati('local');
+    });
+  }, [xabarlar, scope, outboxLoading]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!yordamchi || !tarixKalit || tarixEga !== tarixKalit || !xabarlar.length) return;
     if (outboxOwner && outboxScope !== scope) return;
@@ -293,15 +341,16 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
           };
           appendRetry.current = batch;
           const queued: JarvisQueuedWrite = { kind: 'append', id: anchor.id, operation: batch.operationId,
-            etag: batch.etag, turns: batch.delta, preview: queuedPreview(xabarlar.slice(0, batch.count)) };
-          if (outboxOwner && !await jarvisOutboxStore(outboxOwner, queued)) { if (stillCurrent()) setSaqlashHolati('local'); return; }
+            etag: batch.etag, turns: batch.delta, headCount: batch.delta.length, preview: queuedPreview(xabarlarRef.current.slice(anchor.count)) };
+          if (!await storeQueued(queued)) { if (stillCurrent()) setSaqlashHolati('local'); return; }
           if (!stillCurrent()) return;
           const result = await appendJarvisMessages(kompaniyaId, anchor.id, batch.etag, batch.delta, batch.operationId, outboxOwner?.actor);
-          if (outboxOwner && result && 'etag' in result && !await jarvisOutboxRemove(outboxOwner, queued.operation)) {
+          await outboxWrites.current;
+          if (outboxOwner && result && 'etag' in result && !await jarvisOutboxAcknowledge(outboxOwner, queued.operation, result.etag)) {
             if (stillCurrent()) setSaqlashHolati('local');
             return;
           }
-          if (outboxOwner && result && 'stale' in result) await jarvisOutboxStore(outboxOwner, { ...queued, stale: true });
+          if (outboxOwner && result && 'stale' in result) await storeQueued({ ...queued, stale: true });
           if (!stillCurrent()) return;
           if (!result || 'stale' in result) {
             batch.stale = !!result;
@@ -312,7 +361,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
           appendRetry.current = null;
           remoteAnchor.current = { ...anchor, etag: result.etag, count: batch.count };
           yuklanganImzo.current = batch.signature;
-          setSaqlashHolati('saved');
+          setSaqlashHolati(xabarlarRef.current.length > batch.count ? 'saving' : 'saved');
           if (xabarlarRef.current.length > batch.count) setSaqlashQadami(i => i + 1);
         } finally {
           if (appendPending.current === anchor) appendPending.current = null;
@@ -339,16 +388,17 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
         const stillCurrent = () => gen.current === avlod && yangiServerSuhbat.current === fresh;
         try {
           const queued: JarvisQueuedWrite = { kind: 'create', id: fresh.id, operation: fresh.id, title: first.title,
-            turns: first.messages, preview: queuedPreview(xabarlar.slice(0, first.count)) };
-          if (outboxOwner && !await jarvisOutboxStore(outboxOwner, queued)) { if (stillCurrent()) setSaqlashHolati('local'); return; }
+            turns: first.messages, headCount: first.messages.length, preview: queuedPreview(xabarlarRef.current.slice(fresh.start)) };
+          if (!await storeQueued(queued)) { if (stillCurrent()) setSaqlashHolati('local'); return; }
           if (!stillCurrent()) return;
           const result = await mutateJarvisConversation(kompaniyaId, fresh.id, null,
             { harakat: 'create', sarlavha: first.title, xabarlar: first.messages }, outboxOwner?.actor);
-          if (outboxOwner && result.status === 'saved' && !await jarvisOutboxRemove(outboxOwner, queued.operation)) {
+          await outboxWrites.current;
+          if (outboxOwner && result.status === 'saved' && !await jarvisOutboxAcknowledge(outboxOwner, queued.operation, result.etag)) {
             if (stillCurrent()) setSaqlashHolati('local');
             return;
           }
-          if (outboxOwner && result.status === 'stale') await jarvisOutboxStore(outboxOwner, { ...queued, stale: true });
+          if (outboxOwner && result.status === 'stale') await storeQueued({ ...queued, stale: true });
           if (!stillCurrent()) return;
           if (result.status !== 'saved') {
             fresh.stale = result.status === 'stale';
@@ -359,15 +409,15 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
           remoteAnchor.current = { id: fresh.id, etag: result.etag, count: first.count, base: first.messages };
           yangiServerSuhbat.current = null;
           yuklanganImzo.current = first.signature;
-          setSaqlashHolati('saved');
+          setSaqlashHolati(xabarlarRef.current.length > first.count ? 'saving' : 'saved');
           setSaqlashQadami(i => i + 1);
         } finally { fresh.sending = false; }
       };
       const timer = setTimeout(() => { void save(); }, 1000);
       return () => clearTimeout(timer);
     }
-    const yangi = suhbatArxivla(suhbatOqi(arxivKalit), suhbatId.current, xabarlar.map((x) => ({ rol: x.rol, matn: x.matn, jonli: x.jonli })));
-    suhbatYoz(arxivKalit, yangi); setArxiv(yangi);
+    const yangi = suhbatArxivla(suhbatOqi(arxivKalit, cache), suhbatId.current, xabarlar.map((x) => ({ rol: x.rol, matn: x.matn, jonli: x.jonli })));
+    suhbatYoz(arxivKalit, yangi, cache); setArxiv(yangi);
     /* Serverga (qurilmalar orasida): 1.5 s kutib, xato bo'lsa jim — brauzer nusxasi zaxira. */
     if (kompaniyaId == null || foydalanuvchiId == null) return;
     const id = suhbatId.current; const s = yangi.find((q) => q.id === id);
@@ -475,7 +525,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     return true;
   };
   useEffect(() => {
-    if (!tarixKalit || kompaniyaId == null) return;
+    if (!tarixKalit || kompaniyaId == null || cacheLoading) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     let request: AbortController | null = null;
@@ -512,15 +562,16 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       window.removeEventListener('online', refreshNow);
       document.removeEventListener('visibilitychange', refreshNow);
     };
-  }, [tarixKalit, kompaniyaId, scope]);
+  }, [tarixKalit, kompaniyaId, scope, cacheLoading]);
   /* Ko'rinadigan ro'yxat: brauzer nusxasi + faqat serverda bor (boshqa qurilma) suhbatlar. */
   const allServerRows = useMemo(() => [...new Map([...(history?.rows ?? []), ...serverRoyxat].map(row => [row.id, row])).values()],
     [history, serverRoyxat]);
   const korinadigan = useMemo(() => {
+    if (outboxLoading) return [];
     const bor = new Set(arxiv.map((s) => s.id));
     const sv = allServerRows.filter((s) => !bor.has(s.id)).map((s) => ({ id: s.id, sarlavha: s.sarlavha, yangilandi: Date.parse(s.yangilandi) || 0, xabarlar: [] as Suhbat['xabarlar'], server: true as const }));
     return [...arxiv.map((s) => ({ ...s, server: false as const })), ...sv].sort((a, b) => b.yangilandi - a.yangilandi);
-  }, [arxiv, allServerRows]);
+  }, [arxiv, allServerRows, outboxLoading]);
   const serverSuhbat = allServerRows.find(s => s.id === suhbatId.current && s.id === remoteAnchor.current?.id);
   const faolTahrir = suhbatTahriri?.avlod === gen.current && suhbatTahriri.id === serverSuhbat?.id ? suhbatTahriri : null;
   const tahrirMumkin = serverSuhbat && remoteAnchor.current?.etag && suhbatSof() && !tahrirBand;
@@ -582,7 +633,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     suhbatId.current = s.id; qisqartmaDan.current = r.arxivlangan || (!toLiq && x.length) ? s.id : null;
     remoteAnchor.current = { id: s.id, etag: null, count: x.length, base: r.xabarlar ?? [] };
     if (tarixKalit) {
-      try { sessionStorage.removeItem(tarixKalit); sessionStorage.removeItem(tarixKalit + ':id'); } catch { /* storage off */ }
+      try { cache?.removeItem(tarixKalit); cache?.removeItem(tarixKalit + ':id'); } catch { /* storage off */ }
     }
     const yangi = x.map((q, i) => ({ id: `${s.id}-${i}`, rol: q.r, matn: q.m, jarvis: q.r === 'ai' }));
     yuklanganImzo.current = xabarImzo(yangi);
@@ -648,13 +699,13 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     const s = savol.trim();
     if (!s || outboxLoading || tahrirSorov.current === gen.current || (busy.current && !davom)) return;
     const boshlangich = gen.current;
-    const id = davom?.id ?? Date.now().toString();
+    const id = davom?.id ?? crypto.randomUUID();
     if (!davom) setMatn('');
     let qoshHavola: SahifaIshora[] = []; let yaqinHavola: SahifaIshora[] = [];
 
     /* YAGONA YORDAMCHI (Jarvis) qatlami: navigatsiya, o'qish, yozuv taklifi — bepul va bir zumda; hal qilmasa mavjud oqim davom etadi. */
     const ya = yaRef.current;
-    const f2Write = jarvisF2WriteIntent(s);
+    const f2Write = jarvisF2WriteIntent(s) || (Boolean(ya?.kim?.ruxsatlar?.includes('warehouse.write')) && warehouseWriteIntent(s));
     if (f2Write) davomRef.current = null;
     if (ya && ya.sahifalar.length && !jarvisKichikGap(s) && !f2Write) {
       const davom = davomRef.current; davomRef.current = null;
@@ -707,7 +758,8 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
         return;
       }
     }
-    if (!kompaniyaId) {   // kompaniya/lavozim yo'q: tokensiz «Tizim yordamchisi» (lug'at + sahifa katalogi), kompaniya ma'lumotisiz
+    const superadminGlobal = kompaniyaId == null && yordamchi?.kim?.platformSuperadmin === true;
+    if (!kompaniyaId && !superadminGlobal) {   // kompaniya/lavozim yo'q: tokensiz «Tizim yordamchisi» (lug'at + sahifa katalogi), kompaniya ma'lumotisiz
       setXabarlar((p) => [...p, { id, rol: 'user', matn: s }]);
       const y = await tizimYordamSavol(s, sahifa);
       if (gen.current !== boshlangich) return;
@@ -719,7 +771,9 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     const kichik = jarvisKichikGap(s);
     if (kichik) {
       const javob = kichik === 'rahmat' ? t('Arzimaydi! Yana savol bo‘lsa — yozing.')
-        : kasb ? `${t('Salom! Men —')} **${kasb.nom}**. ${kasb.vazifa}` : t('Salom! Men Jarvis — sizga qanday yordam bera olaman?');
+        : kasb ? `${t('Salom! Men —')} **${kasb.nom}**. ${kasb.vazifa}`
+        : superadminGlobal ? `${t('Salom! Men —')} **${t('Platforma boshqaruvchisi')}**.`
+        : t('Salom! Men Jarvis — sizga qanday yordam bera olaman?');
       setXabarlar((p) => [...p, { id, rol: 'user', matn: s }, { id: id + 'a', rol: 'ai', matn: javob }]);
       return;
     }
@@ -728,7 +782,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     busy.current = true;
     const ctrl = new AbortController(); abort.current = ctrl;
     // The role label may still be loading; the server always decides whether the model may receive this draft.
-    const studio = (!kasb || kasb.kategoriyalar.includes('smeta_pul')) ? studioKontekstOl(kompaniyaId, sahifa) : null;
+    const studio = kompaniyaId != null && (!kasb || kasb.kategoriyalar.includes('smeta_pul')) ? studioKontekstOl(kompaniyaId, sahifa) : null;
     // Price question → the platform price index (R2) is searched here and sent as context (owner 2026-10-15).
     const katalog = narxSavolimi(s) ? await vaqtBilan(katalogKonteksti(s).catch(() => [] as KatalogKontekst[]), 4000, [] as KatalogKontekst[]) : [];
     if (ctrl.signal.aborted || gen.current !== boshlangich) {
@@ -740,8 +794,14 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     if (katalog.length && gen.current === boshlangich)
       setXabarlar((p) => p.map((x) => (x.id === id + 'a' ? { ...x, qadamlar: [...(x.qadamlar ?? []), { ms: 0, belgi: '📚', matn: t('Platforma narx indeksidan {n} ta mos qator olindi', { n: katalog.length }) }] } : x)));
     const yakun = await kasbSavolOqim(kompaniyaId, s, {
-      sahifa, signal: ctrl.signal, katalog, studio, obyektNomi: ya?.joriyObyekt?.nom ?? null, tarix: tarixOl(id),
+      sahifa, signal: ctrl.signal, katalog, studio, obyektId: ya?.joriyObyekt?.id ?? null,
+      aktId: ['/admin/f2-tarix', '/admin/f2-tayyorlash'].includes(sahifa) ? Number(new URLSearchParams(location.search).get('akt')) || null : null,
+      obyektNomi: ya?.joriyObyekt?.nom ?? null, tarix: tarixOl(id),
+      // «shu akt/obyekt/smeta»: oxirgi javobdagi id'lar (mahalliy javoblar ctx yo'q — ular o'tkazib yuboriladi).
+      ctx: [...xabarlarRef.current].reverse().find((x) => x.yakun?.ctx)?.yakun?.ctx ?? null, suhbatId: suhbatId.current,
       qadam: (q) => { if (gen.current === boshlangich) setXabarlar((p) => p.map((x) => (x.id === id + 'a' ? { ...x, qadamlar: [...(x.qadamlar ?? []), q] } : x))); },
+      // OQIM: model yozayotgan matn darrov ko'rinadi (yakunda server javobi uni almashtiradi).
+      matn: (jami) => { if (gen.current === boshlangich && !ctrl.signal.aborted) setXabarlar((p) => p.map((x) => (x.id === id + 'a' && x.jonli ? { ...x, matn: jami } : x))); },
     });
     if (gen.current !== boshlangich) return;   // kompaniya almashdi — eski javob ko'rsatilmaydi
     setBand(false);
@@ -751,7 +811,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       .filter((q, i, a) => a.findIndex((z) => z.yol === q.yol) === i);
     setXabarlar((p) => p.map((x) => (x.id === id + 'a' ? {
       ...x, jonli: false, yakun, xato: !yakun.ok, qadamlar: yakun.qadamlar ?? x.qadamlar, sahifalar: sahMerge.length ? sahMerge : undefined,
-      taklif: yakun.ok && yakun.f2_preview ? f2PreviewCard(kompaniyaId, yakun.f2_preview) : undefined,
+      taklif: kompaniyaId != null && yakun.ok && yakun.f2_preview ? f2PreviewCard(kompaniyaId, yakun.f2_preview) : undefined,
       matn: yakun.ok ? (yakun.javob ?? '') : t(XATO_MATNI[yakun.code ?? ''] ?? yakun.error ?? 'AI javob bera olmadi'),
     } : x)));
   };
@@ -786,6 +846,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     <>
       {foydalanuvchiId && kompaniyaId && yordamchi?.joriyObyekt && yordamchi.vosita && <JarvisVazifa key={foydalanuvchiId+':'+kompaniyaId+':'+yordamchi.joriyObyekt.id} scope={{actorId:foydalanuvchiId,companyId:kompaniyaId,objectId:yordamchi.joriyObyekt.id}} api={yordamchi.vosita.api} />}
       {yordamchi && <div className={`border-b border-border bg-surface-2 px-4 ${ixcham ? 'py-1' : 'py-2'}`} data-testid="jarvis-conversation-bar" aria-busy={outboxLoading}>
+        {outboxLoading && <span role="status" className="text-xs text-text-dim">{t('yuklanmoqda…')}</span>}
         <div className="flex items-center gap-2">
           <select aria-label={t('Suhbatni tanlash')} value="" disabled={outboxLoading || !!pendingWrite} onChange={(e) => { const selected = korinadigan.find((q) => q.id === e.target.value); if (selected) suhbatDavom(selected); }} className="min-w-0 flex-1 rounded border border-border bg-surface px-2 py-1 text-sm">
             <option value="">{korinadigan.find((q) => q.id === suhbatId.current)?.sarlavha ?? t('Suhbatni tanlash')}</option>
@@ -836,15 +897,27 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4" aria-live="polite">
         {studioScope && kasb?.kategoriyalar.includes('smeta_pul') && <p className="rounded-lg border border-border p-2 text-xs text-text-dim">{t('Jarvis joriy qoralamani o‘qiydi; u hali tasdiqlangan hujjat emas.')}</p>}
         {xabarlar.length === 0 && !kompaniyaId && (
-          <div className="rounded-xl border border-border bg-surface-2 p-3 text-sm">
-            <div className="flex items-center gap-2 font-semibold text-text"><Bot size={16} className="text-accent" /> {t('Tizim yordamchisi')}</div>
-            <p className="mt-1 text-xs text-text-dim">{t('Kompaniya tanlanmagan: men tizim haqida (atamalar, sahifalar, hisob mantig‘i) javob beraman. Kompaniyani tanlasangiz — lavozimingizga mos AI ishchi sizning ma‘lumotlaringiz bo‘yicha ishlaydi.')}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {['F2 nima?', 'Nakopitelniy qayerda?', 'Narxsiz qator jamiga qanday kiradi?', ...UMUMIY_SAVOLLAR].map((x) => (
-                <button key={x} type="button" onClick={() => void yubor(t(x))} className="rounded-full border border-accent/40 px-2.5 py-1 text-xs text-accent hover:bg-accent/10">{t(x)}</button>
-              ))}
+          yordamchi?.kim?.platformSuperadmin ? (
+            <div className="rounded-xl border border-border bg-surface-2 p-3 text-sm" data-testid="jarvis-superadmin-global">
+              <div className="flex items-center gap-2 font-semibold text-text"><Bot size={16} className="text-accent" /> {t('Platforma boshqaruvchisi')}</div>
+              <p className="mt-1 text-xs text-text-dim">{t('Global superadmin rejimi: platforma holati, kompaniyalar statistikasi, AI sarfi va takliflar bo‘yicha ishlaydi.')}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {['Platforma holati qanday?', 'Kutilayotgan takliflarni ko‘rsat', 'AI sarfi va limitlar qanday?', ...UMUMIY_SAVOLLAR].map((x) => (
+                  <button key={x} type="button" disabled={outboxLoading} onClick={() => void yubor(t(x))} className="rounded-full border border-accent/40 px-2.5 py-1 text-xs text-accent hover:bg-accent/10">{t(x)}</button>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="rounded-xl border border-border bg-surface-2 p-3 text-sm">
+              <div className="flex items-center gap-2 font-semibold text-text"><Bot size={16} className="text-accent" /> {t('Tizim yordamchisi')}</div>
+              <p className="mt-1 text-xs text-text-dim">{t('Kompaniya tanlanmagan: men tizim haqida (atamalar, sahifalar, hisob mantig‘i) javob beraman. Kompaniyani tanlasangiz — lavozimingizga mos AI ishchi sizning ma‘lumotlaringiz bo‘yicha ishlaydi.')}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {['F2 nima?', 'Nakopitelniy qayerda?', 'Narxsiz qator jamiga qanday kiradi?', ...UMUMIY_SAVOLLAR].map((x) => (
+                  <button key={x} type="button" disabled={outboxLoading} onClick={() => void yubor(t(x))} className="rounded-full border border-accent/40 px-2.5 py-1 text-xs text-accent hover:bg-accent/10">{t(x)}</button>
+                ))}
+              </div>
+            </div>
+          )
         )}
         {xabarlar.length === 0 && kasb && (
           <div className="rounded-xl border border-border bg-surface-2 p-3 text-sm">
@@ -852,10 +925,10 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
             <p className="mt-1 text-xs text-text-dim">{kasb.vazifa}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {kasb.namuna_savollar.map((x) => (
-                <button key={x} type="button" onClick={() => void yubor(x)} className="rounded-full border border-accent/40 px-2.5 py-1 text-xs text-accent hover:bg-accent/10">{x}</button>
+                <button key={x} type="button" disabled={outboxLoading} onClick={() => void yubor(x)} className="rounded-full border border-accent/40 px-2.5 py-1 text-xs text-accent hover:bg-accent/10">{x}</button>
               ))}
               {UMUMIY_SAVOLLAR.map((x) => (
-                <button key={x} type="button" onClick={() => void yubor(t(x))} className="rounded-full border border-border px-2.5 py-1 text-xs text-text-dim hover:bg-surface-3">{t(x)}</button>
+                <button key={x} type="button" disabled={outboxLoading} onClick={() => void yubor(t(x))} className="rounded-full border border-border px-2.5 py-1 text-xs text-text-dim hover:bg-surface-3">{t(x)}</button>
               ))}
             </div>
             {yordamchi && <div className="mt-2 flex flex-wrap gap-1.5" data-testid="jarvis-namunalar">
@@ -873,7 +946,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
               <li key={s.id}><button type="button" onClick={() => suhbatDavom(s)} className="w-full truncate rounded px-2 py-1 text-left text-xs text-text hover:bg-surface-2" title={s.sarlavha}>{s.sarlavha}</button></li>))}</ul>
           </div>
         )}
-        {xabarlar.map((m) => (
+        {(tarixKalit && tarixEga !== tarixKalit ? [] : xabarlar).map((m) => (
           <div key={m.id} className={`flex gap-3 ${m.rol === 'user' ? 'flex-row-reverse' : ''}`}>
             <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${m.rol === 'user' ? 'bg-surface-2 text-text-dim' : 'bg-accent/20 text-accent'}`}>
               {m.rol === 'user' ? <User size={16} /> : <Bot size={16} />}
@@ -884,8 +957,9 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
                 {m.xato && <span className="fz-stamp fz-stamp--danger ml-auto">{t('Xato')}</span>}
                 {!m.xato && m.yakun?.rad && <span className="fz-stamp fz-stamp--warn ml-auto">{t('Doiradan tashqari')}</span>}
               </div>}
-              {m.rol === 'ai' && m.jonli && !m.qadamlar?.length && <span className="text-xs text-text-dim">{t('Ulanmoqda…')}</span>}
-              {m.matn && <div className="prose prose-invert prose-sm max-w-none"><Markdown matn={m.matn} bogla={markdownBogla} /></div>}
+              {m.rol === 'ai' && m.jonli && !m.qadamlar?.length && !m.matn && <span className="text-xs text-text-dim">{t('Ulanmoqda…')}</span>}
+              {m.rol === 'ai' && m.jonli && !m.matn && <span className="inline-flex items-center gap-1 text-xs text-text-dim" role="status" data-testid="jarvis-yozmoqda">{t('Jarvis yozmoqda…')}<span aria-hidden className="animate-pulse">●●●</span></span>}
+              {m.matn && <div className="prose prose-invert prose-sm max-w-none"><Markdown matn={m.matn} bogla={markdownBogla} />{m.jonli && <span aria-hidden className="animate-pulse text-accent" data-testid="jarvis-kursor">▍</span>}</div>}
               {m.rol === 'ai' && m.yakun?.rad && <div className="mt-1 text-[11px] text-warn">🛑 {t('Doiradan tashqari savol — model chaqirilmadi')}</div>}
               {m.rol === 'ai' && (m.qadamlar?.length || m.jonli) ? <AiQadamlar qadamlar={m.qadamlar ?? []} jonli={m.jonli === true} /> : null}
               <OtishTugmalari royxat={m.sahifalar ?? m.yakun?.sahifalar} ochish={ochish} />
@@ -894,6 +968,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
               {m.tanlov?.length ? <div className="mt-2 flex flex-wrap gap-1.5" data-testid="yordamchi-tanlov">{m.tanlov.map((v) => (
                 <button key={v.matn} type="button" onClick={() => void yubor(v.matn)} className="rounded-full border border-accent/50 px-2.5 py-1 text-xs text-accent hover:bg-accent/10">{v.nom}</button>))}</div> : null}
               {m.taklif && <YordamchiTaklif taklif={m.taklif} onTugadi={(natija) => { if (natija.length) setXabarlar((p) => [...p, { id: `${Date.now()}r`, rol: 'ai', jarvis: true, matn: natija.join('\n') }]); }} />}
+              {m.yakun?.warehouse_reply && <WarehouseCard key={m.id} snapshot={m.yakun.warehouse_reply} onDone={matn => setXabarlar(p => [...p, { id: `${Date.now()}w`, rol: 'ai', jarvis: true, matn }])} />}
               {kompaniyaId != null && m.yakun?.harakatlar?.map((h) => <AiHarakatKarta key={h.id} h={h} kompaniyaId={kompaniyaId} />)}
               {kompaniyaId != null && m.rol === 'ai' && m.yakun?.ok && !m.yakun.rad && m.yakun.model !== 'local' && <AiBaho kompaniyaId={kompaniyaId} profil={m.yakun.kasb?.profil} sahifa={sahifa} />}
               {m.yordam && <div className="mt-1 text-[11px] text-text-mute">{t('Tizim yordamchisi — model chaqirilmadi, token sarflanmadi')}</div>}
@@ -909,6 +984,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
         <div ref={oxir} />
       </div>
       <div className="shrink-0 border-t border-border bg-surface-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {cacheWarning && <div role="status" className="fz-note fz-note--warn">{t('Suhbatning mahalliy nusxasi shifrlanib saqlanmadi. Eski nusxa o‘chirilmadi.')}</div>}
         <div className="relative">
           <textarea readOnly={tahrirBand || outboxLoading} value={matn} onChange={(e) => setMatn(e.target.value)} rows={2} id="jarvis-kirish" data-testid="jarvis-kirish" autoFocus={!!yordamchi && !ixcham && !sensorliQurilma()}
             placeholder={yordamchi ? t('Masalan: «mindmapni och», «narxsiz qatorlar», «Yevropa 1 F2»') : t('Xabaringizni yozing...')}
@@ -917,7 +993,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
           {ovozBor && <>
             <button type="button" data-testid="ai-ovoz-til" onClick={() => setOvozTil((x) => { const y = OVOZ_TILLAR[(OVOZ_TILLAR.indexOf(x) + 1) % OVOZ_TILLAR.length]; try { localStorage.setItem('jarvis-ovoz-til', y); } catch { /* xotira yopiq */ } return y; })} disabled={tinglayapti}
               aria-label={t('Ovoz tili')} title={t('Ovoz tili')} className="absolute bottom-2.5 right-[5.25rem] rounded border border-border px-1.5 py-0.5 text-[11px] text-text-dim hover:text-text">{ovozTil === 'uz-UZ' ? 'UZ' : 'RU'}</button>
-            <button type="button" data-testid="ai-ovoz-tugma" onClick={mikrofon} aria-pressed={tinglayapti} aria-label={tinglayapti ? t('Tinglashni to‘xtatish') : t('Ovoz bilan buyruq')}
+            <button type="button" data-testid="ai-ovoz-tugma" disabled={outboxLoading && !tinglayapti} onClick={mikrofon} aria-pressed={tinglayapti} aria-label={tinglayapti ? t('Tinglashni to‘xtatish') : t('Ovoz bilan buyruq')}
               title={t('Ovoz faqat matnni to‘ldiradi — yuborish va tasdiqlash o‘zingizda')}
               className={`fz-btn fz-btn--icon absolute bottom-2 right-11 ${tinglayapti ? 'text-danger' : ''}`}>{tinglayapti ? <MicOff size={16} /> : <Mic size={16} />}</button>
           </>}

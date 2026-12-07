@@ -21,6 +21,10 @@ export async function f3Yasa(kompaniyaId: number, obyektId: number, shartnomaId:
   const sh: SvodShartnoma | undefined = svod.natija.shartnomalar.find((x) => x.id === shartnomaId);
   if (!sh || !sh.obyektlar.some((o) => o.id === obyektId)) throw new Rad(404, 'SHARTNOMA_TOPILMADI', 'Shartnoma topilmadi');
   const tashkilot = (komp.qatorlar ?? []).find((k) => k.id === kompaniyaId)?.nom ?? null;
+  return f3SvoddanYasa(sh, obyektId, f3Id, tashkilot, shakl);
+}
+
+async function f3SvoddanYasa(sh: SvodShartnoma, obyektId: number, f3Id: number, tashkilot: string | null, shakl?: unknown): Promise<Tayyor> {
   const h = forma3SotuvdanXlsx(sh, f3Id, { tashkilot, shakl: f3ShaklTozala(shakl) });
   if (!h) throw new Rad(409, 'F3_HISOBLANMADI', 'Форма № 3 hisoblanmadi (sana/summa yo‘q)');
   const f3q = sotuvF3lar(sh).find((x) => x.id === f3Id);
@@ -55,12 +59,13 @@ export type BoshqaSorov = { tur: BoshqaTur; manba_id: number; kompaniya_id: numb
 /** Navbat qatoridan hujjatni yasaydi (hujjat-yarat bilan bir xil quruvchilar). Token YECHILMAYDI. */
 export async function boshqaYasa(q: BoshqaSorov): Promise<Tayyor> {
   if (q.tur === 'forma3') {
-    const svod = await shartnomaSvodOl(q.kompaniya_id);
+    const [svod, komp] = await Promise.all([shartnomaSvodOl(q.kompaniya_id), sbT2KompaniyalarOl()]);
     if (!svod.ok) throw new Rad(502, 'SVOD_OQILMADI', "Shartnoma svodi o'qilmadi");
     const sh = svod.natija.shartnomalar.find((x) => sotuvF3lar(x).some((f) => f.id === q.manba_id) && (q.obyekt_id == null || x.obyektlar.some((o) => o.id === q.obyekt_id)));
     const obyektId = q.obyekt_id ?? sh?.obyektlar[0]?.id ?? null;
     if (!sh || !obyektId) throw new Rad(404, 'SHARTNOMA_TOPILMADI', 'F-3 sotuv shartnomasida topilmadi');
-    return f3Yasa(q.kompaniya_id, obyektId, sh.id, q.manba_id, undefined);
+    const tashkilot = (komp.qatorlar ?? []).find((k) => k.id === q.kompaniya_id)?.nom ?? null;
+    return f3SvoddanYasa(sh, obyektId, q.manba_id, tashkilot);
   }
   if (q.tur === 'slichitelniy' || q.tur === 'ostatka') return obyektHujjati(q.tur, q.kompaniya_id, q.manba_id, null, NDS_SUKUT_FOIZ);
   const { obyektId, oySon } = oylikManba(q.manba_id);

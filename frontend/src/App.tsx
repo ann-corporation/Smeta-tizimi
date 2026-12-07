@@ -5,17 +5,20 @@ import { SAHIFALAR } from './lib/reestr/sahifa';
 import { useEffect } from 'react';
 import { titleForPath } from './lib/pageTitle';
 import { SahifaYuklanmoqda } from './umumiy/ui/SahifaYuklanmoqda';
+import { aiYordamchiKerakmi } from './umumiy/ui/ai-yordamchi-yol';
 import { TasdiqContainer } from './umumiy/ui/Tasdiq';
 import { ToastContainer } from './umumiy/ui/Toast';
 import SahifaTopilmadi from './umumiy/ui/SahifaTopilmadi';
 import KirishSahifa from './kirish/KirishSahifa';
-import QoshilSahifa from './kirish/QoshilSahifa';
-import TaklifSahifa from './kirish/TaklifSahifa';
-import UlashSahifa from './kirish/UlashSahifa';
 import { BrauzerKirish, IlovaQaytdi } from './kirish/IlovaKirish';
 
 const AdminShell = lazy(() => import('./admin/AdminShell'));
 const BossShell = lazy(() => import('./boss/BossShell'));
+/* INTRO-TEZLIK-20261203: taklif/ulash sahifalari api/t2-* (supabase, hisob-yadro) ni tortadi — ommaviy bosh sahifa ularni yuklamasin. */
+const QoshilSahifa = lazy(() => import('./kirish/QoshilSahifa'));
+const TaklifSahifa = lazy(() => import('./kirish/TaklifSahifa'));
+const UlashSahifa = lazy(() => import('./kirish/UlashSahifa'));
+const KompaniyaTaklifSahifa = lazy(() => import('./kirish/KompaniyaTaklifSahifa'));
 const TgKirish = lazy(() => import('./telegram/TgKirish'));
 
 // Admin pages — tez yuklash (2026-10-30): hammasi lazy; Suspense + xato chegarasi qobiq Outlet'ida
@@ -44,6 +47,7 @@ const TenderOchiq = lazy(() => import('./tender/TenderOchiq'));
 const TenderOchiqBoshqaruv = lazy(() => import('./admin/tender/TenderOchiqBoshqaruv'));
 const BozorOchiq = lazy(() => import('./bozor/BozorOchiq'));
 const ImzoTekshiruv = lazy(() => import('./imzo/ImzoTekshiruv'));
+const ImzoKodTekshiruv = lazy(() => import('./imzo/ImzoKodTekshiruv'));
 const TekshiruvPanel = lazy(() => import('./tekshiruv/TekshiruvPanel'));
 const Imzo = lazy(() => import('./admin/sahifalar/Imzo'));
 const BozorSorov = lazy(() => import('./admin/bozor/BozorSorov'));
@@ -63,6 +67,7 @@ const TestDaraxt    = lazy(() => import('./test02/TestDaraxt'));
 const BossDashboard = lazy(() => import('./admin/sahifalar/BossDashboard'));
 const DirektorPult = lazy(() => import('./admin/sahifalar/DirektorPult'));
 const HujjatMaydoni = lazy(() => import('./hujjat-maydoni/HujjatMaydoni'));
+const SuhbatlarSahifa = lazy(() => import('./suhbat/SuhbatlarSahifa'));
 const HujjatNazoratPage = lazy(() => import('./admin/pages/HujjatNazoratPage'));
 const ParticipantsPage = lazy(() => import('./admin/pages/ParticipantsPage'));
 const SystemControlPage = lazy(() => import('./admin/pages/SystemControlPage'));
@@ -79,6 +84,7 @@ const IshJoylarim = lazy(() => import('./admin/sahifalar/IshJoylarim'));
 const Bugun = lazy(() => import('./admin/sahifalar/Bugun'));
 const RuxsatlarJadvali = lazy(() => import('./admin/sahifalar/RuxsatlarJadvali'));
 const KursSahifa = lazy(() => import('./components/kurs/KursSahifa'));
+const Kutilmoqda = lazy(() => import('./admin/kutilmoqda/Kutilmoqda'));
 const Topshiriqlar = lazy(() => import('./admin/sahifalar/Topshiriqlar'));
 const Mutaxassis = lazy(() => import('./admin/sahifalar/Mutaxassis'));
 const BoshqaruvPanel = lazy(() => import('./admin/sahifalar/BoshqaruvPanel'));
@@ -89,12 +95,14 @@ const SaytXaritasi = lazy(() => import('./admin/sahifalar/SaytXaritasi'));
 const TizimXaritasi = lazy(() => import('./admin/sahifalar/TizimXaritasi'));
 const AiAgentlar = lazy(() => import('./admin/sahifalar/AiAgentlar'));
 const NarxManbalari = lazy(() => import('./admin/sahifalar/NarxManbalari'));
+const NarxIndekslari = lazy(() => import('./admin/sahifalar/NarxIndekslari'));
 const ZakazchikKabinet = lazy(() => import('./admin/zakazchik/ZakazchikKabinet'));
 const ObyektPortali = lazy(() => import('./admin/zakazchik/ObyektPortali'));
 const TomonlarAloqa = lazy(() => import('./admin/zakazchik/TomonlarAloqa'));
 const TaqdimlarInbox = lazy(() => import('./admin/zakazchik/TaqdimlarInbox'));
 const Murojaatlar = lazy(() => import('./admin/zakazchik/Murojaatlar'));
 const NazoratUy = lazy(() => import('./admin/nazorat/NazoratUy'));
+const NazoratAosrStoli = lazy(() => import('./admin/nazorat/NazoratAosrStoli'));
 const TekshiruvForma = lazy(() => import('./admin/nazorat/TekshiruvForma'));
 const TekshiruvJurnal = lazy(() => import('./admin/nazorat/TekshiruvJurnal'));
 const LabKabinet = lazy(() => import('./admin/laboratoriya/LabKabinet'));
@@ -136,7 +144,7 @@ const ErpSifat = lazy(() => import('./erp/sahifalar/ErpSifat'));
 
 function GlobalAiHelper() {
   const { pathname } = useLocation();
-  return pathname === '/admin' || pathname.startsWith('/admin/') ? null : <AiHelper />;
+  return aiYordamchiKerakmi(pathname) ? <AiHelper /> : null;
 }
 
 /** Eski /admin/hujjat-maydoni havolalari buzilmasin: yagona «Hujjatlar» sahifasiga (?document_id= saqlanadi). */
@@ -155,16 +163,19 @@ export default function App() {
         {/* «Telegram modeli»: ish joyiga taklif havolasi (kirish talab qilinsa — kirgach shu yerga qaytadi). */}
         <Route path="/brauzer-kirish" element={<BrauzerKirish />} />
         <Route path="/ilova-qaytdi" element={<IlovaQaytdi />} />
-        <Route path="/qoshil/:kod" element={<QoshilSahifa />} />
-        <Route path="/taklif" element={<TaklifSahifa />} />
-        <Route path="/taklif/:token" element={<TaklifSahifa />} />
+        <Route path="/qoshil/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><QoshilSahifa /></Suspense>} />
+        <Route path="/taklif" element={<Suspense fallback={<SahifaYuklanmoqda />}><TaklifSahifa /></Suspense>} />
+        <Route path="/taklif/:token" element={<Suspense fallback={<SahifaYuklanmoqda />}><TaklifSahifa /></Suspense>} />
         {/* T5: obyektni ulashish havolasi — qabul qilgan odam obyektni o'z ish joyida faqat ko'radi. */}
-        <Route path="/ulash/:kod" element={<UlashSahifa />} />
+        <Route path="/ulash/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><UlashSahifa /></Suspense>} />
+        <Route path="/kompaniya-taklif/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><KompaniyaTaklifSahifa /></Suspense>} />
         {/* Telegram Mini App (@qur_uz_bot menyu tugmasi): imzolangan initData → oddiy sessiya → rol bosh sahifasi. */}
         <Route path="/tg" element={<Suspense fallback={<SahifaYuklanmoqda />}><TgKirish /></Suspense>} />
         <Route path="/tender" element={<Suspense fallback={<SahifaYuklanmoqda />}><TenderOchiq /></Suspense>} />
         <Route path="/tender/:lotId" element={<Suspense fallback={<SahifaYuklanmoqda />}><TenderOchiq /></Suspense>} />
         <Route path="/t/:token" element={<Suspense fallback={<SahifaYuklanmoqda />}><ImzoTekshiruv /></Suspense>} />
+        <Route path="/tekshir" element={<Suspense fallback={<SahifaYuklanmoqda />}><ImzoKodTekshiruv /></Suspense>} />
+        <Route path="/tekshir/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><ImzoKodTekshiruv /></Suspense>} />
         <Route path="/tekshiruv/:token" element={<Suspense fallback={<SahifaYuklanmoqda />}><TekshiruvPanel /></Suspense>} />
         <Route path="/bozor" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />
         <Route path="/bozor/e/:elonId" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />
@@ -235,6 +246,7 @@ export default function App() {
             <Route path="buxgalteriya" element={<Suspense fallback={<SahifaYuklanmoqda />}><Buxgalteriya /></Suspense>} />
             <Route path="nakrutka" element={<NakrutkaNative />} />
             <Route path="narx-manbalari" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxManbalari /></Suspense>} />
+            <Route path="narx-indekslari" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxIndekslari /></Suspense>} />
             <Route path="narx-dalil" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxDalil /></Suspense>} />
             <Route path="narx-tekshiruv" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxTekshiruv /></Suspense>} />
             <Route path="naryad" element={<Suspense fallback={<SahifaYuklanmoqda />}><Naryad /></Suspense>} />
@@ -243,6 +255,7 @@ export default function App() {
             <Route path="narxlar" element={<Narxlar />} />
             <Route path="mindmap" element={<TestXarita />} />
             <Route path="documents" element={<Suspense fallback={<SahifaYuklanmoqda />}><HujjatMaydoni /></Suspense>} />
+            <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><SuhbatlarSahifa /></Suspense>} />
         <Route path="hujjat-maydoni" element={<HujjatMaydoniYonaltir />} />
             <Route path="hujjat-nazorat" element={<Suspense fallback={<SahifaYuklanmoqda />}><HujjatNazoratPage /></Suspense>} />
             <Route path="participants" element={<Suspense fallback={<SahifaYuklanmoqda />}><ParticipantsPage /></Suspense>} />
@@ -255,6 +268,7 @@ export default function App() {
             <Route path="subpudrat" element={<Suspense fallback={<SahifaYuklanmoqda />}><SubpudratBoshqaruv /></Suspense>} />
             <Route path="murojaatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><Murojaatlar /></Suspense>} />
           <Route path="nazorat" element={<Suspense fallback={<SahifaYuklanmoqda />}><NazoratUy /></Suspense>} />
+          <Route path="nazorat/aosr" element={<Suspense fallback={<SahifaYuklanmoqda />}><NazoratAosrStoli /></Suspense>} />
           <Route path="nazorat/tekshiruv" element={<Suspense fallback={<SahifaYuklanmoqda />}><TekshiruvForma /></Suspense>} />
           <Route path="nazorat/jurnal" element={<Suspense fallback={<SahifaYuklanmoqda />}><TekshiruvJurnal /></Suspense>} />
             <Route path="laboratoriya" element={<Suspense fallback={<SahifaYuklanmoqda />}><LabKabinet /></Suspense>} />
@@ -276,6 +290,7 @@ export default function App() {
           {/* Egasi 2026-10-02: har hujjat turi uchun rang mavzusi. */}
           {/* Egasi 2026-10-02: token balansi, obuna, superadmin to'lov tasdig'i. */}
           {/* «Telegram modeli» markazi: barcha ish joylari + barcha joylardan «Mening ishlarim». */}
+          <Route path="kutilmoqda" element={<Suspense fallback={<SahifaYuklanmoqda />}><Kutilmoqda /></Suspense>} />
           <Route path="topshiriqlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><Topshiriqlar /></Suspense>} />
           {/* Yetkazuvchi tomoni «Bugun» (ekotizim V3): kelgan so'rovlar, takliflar, buyurtmalar, transport. */}
           <Route path="yetkazuvchi" element={<Suspense fallback={<SahifaYuklanmoqda />}><YetkazuvchiBugun /></Suspense>} />

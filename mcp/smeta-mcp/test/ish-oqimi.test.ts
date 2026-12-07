@@ -7,7 +7,7 @@ import {
 import { standartPodval, podvalTekshir } from '../src/frontend';
 import { TOOLLAR } from '../src/server';
 import { toolChaqir } from '../src/tool';
-import { f2Holat, f2QoralamaYarat } from '../src/tools/ish-oqimi';
+import { f2Holat, f2QoralamaYarat, qoshimchaIsh } from '../src/tools/ish-oqimi';
 import { mockMuhit } from './mock';
 
 const M = (x: Partial<MumkinQator> & { qator_id: number; tur: string; mumkin: number }): MumkinQator =>
@@ -137,6 +137,25 @@ describe('podvalFoizQoy', () => {
     expect(podvalFoizQoy(p.qatorlar as never, { yoq_kod: 1 }).xato[0]).toMatch(/yoq_kod/);
     expect(podvalFoizQoy(p.qatorlar as never, { itogo1: 1 }).xato[0]).toMatch(/foiz qatori emas/);
   });
+  it('istisno_dalil: berilgan foizga yoziladi; foiz o\'zgarsa/null bo\'lsa eski dalil olinadi; tuzilma to\'g\'ri', () => {
+    const p = standartPodval({ 'НДС': 12 });
+    const a = podvalFoizQoy(p.qatorlar as never, { tr_mat: 6, strax: 1 }, { istisno: 'sintetik dalil' });
+    expect(a.qatorlar.find((q) => q.kod === 'tr_mat')).toMatchObject({ foiz: 6, manba: 'smeta', istisno_dalil: 'sintetik dalil' });
+    expect(a.qatorlar.find((q) => q.kod === 'prochie')?.istisno_dalil).toBeUndefined();
+    expect(podvalTekshir({ versiya: 1, qatorlar: a.qatorlar } as never)).toEqual([]);
+    // Foiz o'zgardi, yangi dalil berilmadi -> eski dalil qolmaydi (dalil o'sha foizga bog'liq).
+    const b = podvalFoizQoy(a.qatorlar as never, { tr_mat: 7 });
+    expect(b.qatorlar.find((q) => q.kod === 'tr_mat')?.istisno_dalil).toBeUndefined();
+    // Foiz o'zgarmadi -> dalil saqlanadi; null (meros) -> olinadi.
+    expect(podvalFoizQoy(a.qatorlar as never, { tr_mat: 6 }).qatorlar.find((q) => q.kod === 'tr_mat')?.istisno_dalil).toBe('sintetik dalil');
+    expect(podvalFoizQoy(a.qatorlar as never, { tr_mat: null }).qatorlar.find((q) => q.kod === 'tr_mat')).toMatchObject({ manba: 'meros' });
+    expect(podvalFoizQoy(a.qatorlar as never, { tr_mat: null }).qatorlar.find((q) => q.kod === 'tr_mat')?.istisno_dalil).toBeUndefined();
+  });
+  it('SHARTNOMA_FOIZIDAN_FARQ xatosi o\'qiladigan tushuntirish beradi', () => {
+    const m = xatoIzoh({ ok: false, code: 'SHARTNOMA_FOIZIDAN_FARQ', error: 'farq: tr_mat 6% (shartnoma 5%)', farq: [{ kod: 'tr_mat', obyekt_foiz: 6, shartnoma_foiz: 5 }] });
+    expect(m).toMatch(/^SHARTNOMA_FOIZIDAN_FARQ — .*istisno_dalil/);
+    expect(m).toMatch(/tr_mat 6%/);
+  });
 });
 
 describe('narx va fakt yordamchilari', () => {
@@ -229,12 +248,23 @@ describe('f2_holat (mock)', () => {
     expect(c.map((x) => [x.params[2], x.params[4]])).toEqual([['submitted', 3], ['checked', 4], ['approved', 5]]);
     expect(h.sorovlar.at(-1)!.sql).toBe('COMMIT');
   });
-  it('server kodi o\'qiladigan xato; tranzaksiya ROLLBACK', async () => {
-    const { mu, h } = mockMuhit((sql) => umumiy(sql)
+  it('narxsiz qator zanjirni uzmaydi — o\'tish davom etadi, ogohlantirish alohida (egasi 2026-11-22)', async () => {
+    const { mu } = mockMuhit((sql) => umumiy(sql)
       ?? (sql.includes('from public.t2_akt where id') ? [{ id: 10, obyekt_id: 900, kompaniya_id: 1, tur: 'f2', holat: 'qoralama', lifecycle_status: 'draft', versiya: 3 }]
-        : sql.includes('narxsizSabab') ? [{ n: 2, idlar: [5, 6] }] : []));
-    const r = JSON.parse((await toolChaqir(f2Holat, mu, { akt_idlar: [10], holat: 'submitted' })).content[0].text);
-    expect(r.aktlar[0].xato).toMatch(/NARXSIZ_QATOR_BOR/);
-    expect(h.sorovlar.at(-1)!.sql).toBe('ROLLBACK');
+        : sql.includes('narxsizSabab') ? [{ n: 2, idlar: [5, 6] }]
+          : sql.includes('proargnames') ? [LC]
+            : sql.includes('"t2_akt_lifecycle_transition_v1"(') ? [{ x: { ok: true, version: 4, ogohlantirishlar: [{ code: 'F2_RESURS_TUSHGAN', xabar: 'resurs' }] } }] : []));
+    const r = JSON.parse((await toolChaqir(f2Holat, mu, { akt_idlar: [10], holat: 'submitted', dry_run: false })).content[0].text);
+    expect(r.aktlar[0].xato).toBeUndefined();
+    expect(r.aktlar[0].ogohlantirishlar.join(' ')).toMatch(/NARXSIZ_QATOR_BOR/);
   });
+});
+
+it('requires an explicit parent section before running the additional-work command', async () => {
+  const { mu } = mockMuhit(() => { throw new Error('unexpected database access'); });
+  const result = await toolChaqir(qoshimchaIsh, mu, {
+    obyekt_id: 1, ish: { nom: 'Synthetic additional work', birlik: 'm2', hajm: 2 }, sabab: 'Synthetic test',
+  });
+  expect(result.isError).toBe(true);
+  expect(result.content[0].text).toContain('ota_qator_id');
 });

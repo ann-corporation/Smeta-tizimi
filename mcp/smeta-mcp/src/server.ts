@@ -6,19 +6,35 @@ import { f2Import } from './tools/f2-import';
 import { HUJJAT_TOOLLAR } from './tools/hujjat';
 import { HUJJAT_PAKET_TOOLLAR } from './tools/hujjat-paket';
 import { bajarilmadi, f2Holat, f2QoralamaTahrir, f2QoralamaYarat, faktYoz, narxTuzat, podvalTahrir, qoshimchaIsh, yoyilma } from './tools/ish-oqimi';
+import { ishOlibTashla, ishQosh, normaOzgartir } from './tools/ish-atomar';
+import { f2Jami } from './tools/jami';
 import { minusFakt } from './tools/minus-fakt';
 import { f2, f2Royxat, obyektHolat, obyektlar, pereraschet, qator, qatorQidir } from './tools/obyekt';
 import { aktor, aktorTanla, sqlOqish, sxema } from './tools/oqish';
-import { aktBekor, f2QoralamaYangila, f2Yarat, faktJurnal, forma3, ishOchir, nakopitelniy, normativQidir, ostatka, shartnomaMoslash, slichitelniy, zamenaQosh } from './tools/pto';
+import { aktBekor, f2QoralamaYangila, f2Yarat, faktJurnal, forma3, forma3QaytaHisobla, ishOchir, nakopitelniy, normativQidir, ostatka, shartnomaMoslash, slichitelniy, zamenaQosh } from './tools/pto';
 import { faktQamrov } from './tools/qamrov';
+import { ishTop } from './tools/qidiruv';
+import { zamena } from './tools/zamena';
 import { snapshotFarq, snapshotOl, snapshotQaytar, snapshotRoyxat } from './tools/snapshot';
+import { TRANSPORT_TOOLLAR } from './tools/transport';
 import { qatorOchir, qatorQosh, qatorTahrir, rpc, sqlYozish } from './tools/yozish';
+import { F2_KENGAYTMA_TOOLLAR } from './tools/f2-kengaytma';
+import { ISH_KENGAYTMA_TOOLLAR } from './tools/ish-kengaytma';
+import { MOLIYA_TOOLLAR } from './tools/moliya';
+import { OMBOR_M29_TOOLLAR } from './tools/ombor-m29';
+import { IJRO_TOPSHIRIQ_TOOLLAR } from './tools/ijro-topshiriq';
+import { SUPERADMIN_TOOLLAR } from './tools/platforma-superadmin';
+import { KOMPANIYA_ADMIN_TOOLLAR } from './tools/kompaniya-admin';
+import { SHARTNOMA_MOLIYA_TOOLLAR } from './tools/shartnoma-moliya';
+import { KADR_HR_TOOLLAR } from './tools/kadr-hr';
+import { TAMINOT_SMETA_TOOLLAR } from './tools/taminot-smeta';
+import { NARX_DINAMIKA_TOOLLAR } from './tools/narx-dinamika';
 
-export const VERSIYA = '0.2.0';
+export const VERSIYA = '0.4.0';
 
 export const TOOLLAR: ToolTarif[] = [
   // o'qish
-  sqlOqish, sxema, aktor, aktorTanla, obyektlar, obyektHolat, qator, qatorQidir, f2Royxat, f2, pereraschet,
+  sqlOqish, sxema, aktor, aktorTanla, obyektlar, obyektHolat, qator, qatorQidir, f2Royxat, f2, f2Jami, pereraschet,
   snapshotRoyxat, snapshotFarq, yoyilma,
   // yozish (snapshot + audit + dry_run)
   rpc, faktQamrov, f2Import, qatorTahrir, qatorQosh, qatorOchir, sqlYozish, snapshotOl, snapshotQaytar,
@@ -26,10 +42,30 @@ export const TOOLLAR: ToolTarif[] = [
   f2QoralamaYarat, f2Holat, f2QoralamaTahrir, podvalTahrir, narxTuzat, bajarilmadi, qoshimchaIsh, faktYoz, minusFakt,
   // PTO qamrovi v1 (o'qish: nakopitelniy, ostatka, shartnoma_moslash, fakt_jurnal, normativ_qidir; yozish — dry_run standart true)
   nakopitelniy, ostatka, shartnomaMoslash, faktJurnal, normativQidir, slichitelniy,
-  zamenaQosh, ishOchir, f2QoralamaYangila, f2Yarat, aktBekor, forma3,
+  zamenaQosh, ishOchir, f2QoralamaYangila, f2Yarat, aktBekor, forma3, forma3QaytaHisobla,
+  // Ish + resurslar atomar (MCP 1-bosqich): olib tashlash / norma / qo'shish — dry_run standart true
+  ishOlibTashla, normaOzgartir, ishQosh,
+  // MCP 2-bosqich: aqlli qidiruv (ish_top, faqat o'qish) va atomar zamena (dry_run standart true)
+  ishTop, zamena,
   // Rasmiy hujjat (f2_excel: sayt dvigateli, token, Disk)
   ...HUJJAT_TOOLLAR,
   ...HUJJAT_PAKET_TOOLLAR,
+  // Transport auditi (transport_tekshir: material boshiga bitta usul; faqat o'qish)
+  ...TRANSPORT_TOOLLAR,
+  // Kengaytirilgan domen toollari (v0.3.0): F-2 tuzatish/podval/tarix/F3-bog', smeta tahrir/bo'lim/o'zgarishlar, moliya, ombor/M-29, AOSR, topshiriqlar
+  ...F2_KENGAYTMA_TOOLLAR,
+  ...ISH_KENGAYTMA_TOOLLAR,
+  ...MOLIYA_TOOLLAR,
+  ...OMBOR_M29_TOOLLAR,
+  ...IJRO_TOPSHIRIQ_TOOLLAR,
+  // v0.4.0: Superadmin, kompaniya boshqaruvi, shartnoma/moliya, kadr/oylik, ta'minot/buyurtma, smeta versiya
+  ...SUPERADMIN_TOOLLAR,
+  ...KOMPANIYA_ADMIN_TOOLLAR,
+  ...SHARTNOMA_MOLIYA_TOOLLAR,
+  ...KADR_HR_TOOLLAR,
+  ...TAMINOT_SMETA_TOOLLAR,
+  // Narx dinamikasi (F6): narx_dinamika (o'qish, keshdan), narx_kuzatuv_yoz (dry_run standart, operation_id)
+  ...NARX_DINAMIKA_TOOLLAR,
 ];
 
 export function serverYasa(mu: Muhit): McpServer {

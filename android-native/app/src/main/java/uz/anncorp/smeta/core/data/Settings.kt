@@ -42,7 +42,7 @@ sealed interface SignOutOthers {
 }
 
 /** Device label sent along so the re-enrolled device keeps a readable name in the admin device list. */
-data class DeviceInfo(val name: String?, val os: String?, val appVersion: String?)
+data class DeviceInfo(val name: String?, val os: String?, val appVersion: String?, val platform: String? = null)
 
 object ProfileRules {
     const val NAME_MIN = 2
@@ -124,7 +124,7 @@ class SettingsRepository(private val api: BffApi, private val device: () -> Devi
         val d = device()
         val r = api.bff("/api/profil", "POST", buildJsonObject {
             put("amal", "boshqa_sessiyalar_chiqish")
-            d.name?.let { put("qurilma_nomi", it) }; d.os?.let { put("os", it) }; d.appVersion?.let { put("ilova_versiya", it) }
+            d.name?.let { put("qurilma_nomi", it) }; d.os?.let { put("os", it) }; d.appVersion?.let { put("ilova_versiya", it) }; d.platform?.let { put("platforma", it) }
         })
         return call(r) { o ->
             val q = o["qurilma"] as? JsonObject
@@ -201,6 +201,18 @@ class SettingsRepository(private val api: BffApi, private val device: () -> Devi
 /** Keeps the notification items whose group is not muted on this device. */
 fun <T> visibleNotifications(items: List<T>, muted: Set<NotifGroup>, groupOf: (T) -> NotifGroup): List<T> =
     if (muted.isEmpty()) items else items.filter { groupOf(it) !in muted }
+
+/** Notification centre filters (applied on the device: the server only knows unread-only and the id cursor). [group]/[obyektId] null = any. */
+data class NotifFilter(val unreadOnly: Boolean = false, val group: NotifGroup? = null, val obyektId: Long? = null)
+
+fun filterNotifications(items: List<NotificationItem>, muted: Set<NotifGroup>, f: NotifFilter): List<NotificationItem> =
+    visibleNotifications(items, muted) { notifKind(it.mavzu).group() }.filter { n ->
+        (!f.unreadOnly || !n.oqildi) && (f.group == null || notifKind(n.mavzu).group() == f.group) && (f.obyektId == null || n.obyektId == f.obyektId)
+    }
+
+/** Groups and objects that actually occur in [items], so the centre offers only filters that can match something. */
+fun notifGroupsPresent(items: List<NotificationItem>): List<NotifGroup> = items.map { notifKind(it.mavzu).group() }.distinct().sortedBy { it.ordinal }
+fun notifObjectsPresent(items: List<NotificationItem>): List<Long> = items.mapNotNull { it.obyektId }.distinct()
 
 /** Square crop of an image for the avatar. Pure math, unit tested; the UI draws with these numbers. */
 object AvatarCrop {

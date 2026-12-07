@@ -43,15 +43,19 @@ const dice = (a: Set<string>, b: Set<string>) => {
   return 2 * k / (a.size + b.size);
 };
 const sonlar = (s: string): string[] => [...new Set((s.toLowerCase().replace(/(\d),(\d)/g, '$1.$2').match(/\d+(?:\.\d+)?/g) ?? []).map(x => String(Number(x))))];
+const normaHavolalar = (s: string): Set<string> => new Set(
+  [...s.matchAll(/(?:НОРМЕ|НОРМА|НОРМЫ)\s*[:№]?\s*[ЕEЦC]?(\d{1,2})-(\d{1,2})-(\d{1,3})-(\d{1,2})(?!\d)/giu)]
+    .map(m => m.slice(1).map(Number).join('-')),
+);
 
-type Doc = { m: KompaktMisol; stems: Set<string>; son: string[]; bolim: Set<string>; qoshni: Set<string>; jami: number; tri?: Set<string> };
+type Doc = { m: KompaktMisol; stems: Set<string>; son: string[]; havolalar: Set<string>; bolim: Set<string>; qoshni: Set<string>; jami: number; tri?: Set<string> };
 
 export class TajribaIndeks {
   private docs: Doc[];
   private idx: MatnIndeks;
   private uzru: Map<string, string[]>;
   constructor(misollar: readonly KompaktMisol[], uzru: UzRu | null = null) {
-    this.docs = misollar.map(m => ({ m, stems: new Set(ildizlar(m[0])), son: sonlar(m[0]), bolim: new Set(m[3].map(x => x[0])), qoshni: new Set(m[4].map(x => x[0])),
+    this.docs = misollar.map(m => ({ m, stems: new Set(ildizlar(m[0])), son: sonlar(m[0]), havolalar: normaHavolalar(m[0]), bolim: new Set(m[3].map(x => x[0])), qoshni: new Set(m[4].map(x => x[0])),
       jami: m[2].reduce((a, k) => a + k[1], 0) || 1 }));
     this.idx = new MatnIndeks(this.docs.map((d, i) => ({ id: i, matn: d.m[0] })));
     this.uzru = uzRuXarita(uzru);
@@ -69,6 +73,7 @@ export class TajribaIndeks {
     const hits = this.idx.qidir(iboralar, 60);
     if (!hits.length) return [];
     const qSt = new Set(ildizlar(asosiy)), qSon = sonlar(asosiy), qTri = trigramlar(asosiy);
+    const qHavolalar = normaHavolalar(asosiy);
     const qBirlik = birlikKalit(q.birlik ?? null);
     const qBolim = new Set(bolimBelgilari(q.bolim));
     const qQoshni = new Set<string>();
@@ -77,6 +82,8 @@ export class TajribaIndeks {
     const best = new Map<string, TajribaNomzod>();
     for (const h of hits) {
       const d = this.docs[h.id];
+      // An adjustment explicitly linked to a different base norm is separate evidence.
+      if (qHavolalar.size && d.havolalar.size && [...qHavolalar].some(ref => !d.havolalar.has(ref))) continue;
       let sh = 0; for (const s of d.stems) if (qSt.has(s)) sh++;
       // the alias phrasing may cover stems the line itself lacks: coverage of the better phrasing is already in h.mos
       const prec = sh / Math.max(1, d.stems.size);
@@ -103,8 +110,3 @@ export class TajribaIndeks {
     return [...best.values()].sort((a, b) => b.ball - a.ball || b.n - a.n || (a.kod < b.kod ? -1 : 1)).slice(0, limit);
   }
 }
-
-// ---------------------------------------------------------------- the loaded index (set by the loader, read by norm-moslash)
-let YUKLANGAN: TajribaIndeks | null = null;
-export const tajribaQoy = (x: TajribaIndeks | null): void => { YUKLANGAN = x; };
-export const tajribaOl = (): TajribaIndeks | null => YUKLANGAN;

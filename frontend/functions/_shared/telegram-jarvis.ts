@@ -1,5 +1,7 @@
 import { onRequest as middleware } from '../api/_middleware';
 import { onRequestPost as agent } from '../api/agent-ish';
+import { warehouseBotReply, warehouseBotSelect, warehouseBotFollowup } from './jarvis/warehouse-telegram';
+import type { WarehouseSnapshot } from '../../src/lib/jarvis/warehouse-command';
 import { onRequestPost as f2 } from '../api/f2-buyruq';
 import { tokenTekshir } from './f2-buyruq-yadro';
 import { f2XatoMatni } from '../../src/lib/yordamchi/vosita/f2-mcp-liniya';
@@ -9,6 +11,8 @@ import { limitOshdi } from './telegram-bot';
 import { saytUrl, tengSatr, tgRpc, tgT, type TgEnv, type TgTil } from './telegram';
 import { holatOl, holatYoz, type JarvisHolat } from './telegram-holat';
 import { validJarvisTurns, type JarvisTurn as Turn } from '../../src/lib/jarvis/conversation-contract';
+import { telegramJarvisDelivery } from './jarvis/telegram-read-delivery';
+import { suhbatKonteksti } from '../../src/lib/ai-yordamchi/suhbat-kontekst';
 
 type Chat = { id: string; sarlavha: string };
 type Snapshot =
@@ -20,7 +24,7 @@ type Page = { ok?: boolean; royxat?: Chat[]; keyingi?: PageCursor | null };
 type Target = { company: number; id: string; mode: 'n' | 'o' };
 
 export type JarvisBotReply = { matn: string; options?: Record<string, unknown>; transcript?: string[]; transcriptOptions?: Record<string, unknown> };
-export type JarvisReplyTo = { from?: { is_bot?: boolean }; entities?: { type?: string; url?: string }[] };
+export type JarvisReplyTo = { text?: string; from?: { is_bot?: boolean }; entities?: { type?: string; url?: string }[] };
 const CHAT_ID = /^[A-Za-z0-9_.-]{1,40}$/;
 const VERSION = /^[a-f0-9]{32}$/;
 const PREFIX = '#jarvis-tg=';
@@ -84,7 +88,7 @@ async function prompt(env: TgEnv, actor: number, telegram: number, til: TgTil, t
   await holatYoz(telegram, 'jarvis', { company: target.company, id: target.id, mode: target.mode } satisfies JarvisHolat, 3600);
   const guide = tgT('Savolingizni yozing — shu suhbatda davom etamiz.', til);
   const url = `${saytUrl(env)}/admin${PREFIX}${value}:${signature}`;
-  return { matn: body ? `${guide}\n\n${body.slice(0, 3800)}` : guide, options: {
+  return { ...telegramJarvisDelivery(body, guide, tgT('Javob qisqartirildi. So‘rovni toraytiring.', til)), options: {
     reply_markup: FORCE_REPLY,
     entities: [{ type: 'text_link', offset: 0, length: guide.length, url }],
   } };
@@ -105,6 +109,7 @@ export async function telegramJarvisMenu(env: TgEnv, actor: number, til: TgTil):
 }
 
 export async function telegramJarvisSelect(env: TgEnv, actor: number, telegram: number, til: TgTil, data: string, message?: JarvisReplyTo & { text?: string }): Promise<JarvisBotReply> {
+  if (data.startsWith('j:w:')) return warehouseBotSelect(env, actor, til, data, message ?? {});
   const decision = async (matn: string) => {
     const target = await conversationTarget(env, actor, telegram, message);
     return target ? prompt(env, actor, telegram, til, { ...target, mode: 'o' }, matn) : { matn };
@@ -183,6 +188,10 @@ async function conversationTarget(env: TgEnv, actor: number, telegram: number, r
 export async function telegramJarvisReply(
   env: TgEnv, actor: number, telegram: number, til: TgTil, replyTo: JarvisReplyTo | undefined, text: string,
 ): Promise<JarvisBotReply | null> {
+  if (replyTo?.from?.is_bot && (typeof replyTo.text === 'string' || replyTo.entities?.length)) {
+    const warehouse = await warehouseBotFollowup(env, actor, til, replyTo, text);
+    if (warehouse) return warehouse;
+  }
   const target = await conversationTarget(env, actor, telegram, replyTo);
   if (!target) return replyTo?.entities?.some(entity => entity.url?.startsWith(`${saytUrl(env)}/admin${PREFIX}`)) ? unavailable(til) : null;
   return jarvisSuhbat(env, actor, telegram, til, target, text);
@@ -205,8 +214,8 @@ async function jarvisSuhbat(env: TgEnv, actor: number, telegram: number, til: Tg
   if (!sent(r.status) || r.body?.ok !== true || chat?.id !== id) return unavailable(til);
   if (chat.holat === 'missing' ? mode !== 'n' :
     chat.holat !== 'changed' || chat.arxivlangan || !validJarvisTurns(chat.xabarlar) || !VERSION.test(chat.etag)) return unavailable(til);
-  const tarix = chat.holat === 'changed' ? chat.xabarlar?.slice(-6).map(x => ({ rol: x.r === 'user' ? 'user' : 'assistant', matn: x.m })) : [];
-  const answer = await call<{ ok?: boolean; javob?: string; xabar?: string; error?: string; sahifalar?: Array<{ yol?: string }>; f2_preview?: F2Javob }>(env, actor,
+  const tarix = chat.holat === 'changed' ? suhbatKonteksti(chat.xabarlar?.map(x => ({ rol: x.r === 'user' ? 'user' : 'assistant', matn: x.m }))).xabarlar : [];
+  const answer = await call<{ ok?: boolean; javob?: string; xabar?: string; error?: string; sahifalar?: Array<{ yol?: string }>; f2_preview?: F2Javob; warehouse_reply?: WarehouseSnapshot }>(env, actor,
     { amal: 'kasb_savol', kompaniya_id: company, savol, tarix, sahifa: '/telegram/jarvis' });
   const javob = typeof answer.body?.javob === 'string' ? answer.body.javob : '';
   if (!sent(answer.status) || answer.body?.ok !== true || !javob.trim()) {
@@ -220,18 +229,20 @@ async function jarvisSuhbat(env: TgEnv, actor: number, telegram: number, til: Tg
     xabarlar: [{ r: 'user', m: savol }, { r: 'ai', m: javob }],
   });
   if (!sent(result.status) || result.body?.ok !== true || result.body.id !== id || !VERSION.test(result.body.etag ?? '')) {
-    return { matn: tgT('Xabar suhbatga saqlanmadi. /jarvis orqali yangilangan suhbatni oching.', til) + '\n\n' + javob.slice(0, 3700) };
+    return telegramJarvisDelivery(javob, tgT('Xabar suhbatga saqlanmadi. /jarvis orqali yangilangan suhbatni oching.', til),
+      tgT('Javob qisqartirildi. So‘rovni toraytiring.', til));
   }
   const links = Array.isArray(answer.body?.sahifalar) ? answer.body.sahifalar.slice(0, 3).flatMap(page => {
     if (typeof page?.yol !== 'string' || page.yol.length > 240 || !/^\/admin(?:$|[/?#])/.test(page.yol)) return [];
     const url = new URL(saytUrl(env) + page.yol);
     return url.pathname === '/admin' || url.pathname.startsWith('/admin/') ? [url.href] : [];
   }) : [];
-  const body = links.length ? [javob.slice(0, 2900), ...links].join('\n\n') : javob;
+  const body = links.length ? [javob, ...links].join('\n\n') : javob;
+  if (answer.body.warehouse_reply) return warehouseBotReply(env, actor, til, answer.body.warehouse_reply);
   const preview = answer.body.f2_preview;
   if (preview?.holat === 'tasdiq_kerak' && typeof preview.token === 'string') {
     const marker = '\n#JF:' + preview.token;
-    if (marker.length > 3500) return { matn: tgT('Taklif juda katta. Uni web chatda qayta so‘rang.', til) };
+    if (marker.length > 3500) return { matn: tgT('Taklif juda katta. Uni web chatda qayta so‘rang.', 'uz') + '\n' + saytUrl(env) + '/admin' };
     const continuation = await prompt(env, actor, telegram, til, { company, id, mode: 'o' });
     const evidence = [javob, ...links].join('\n\n');
     return { transcript: evidence.match(/[\s\S]{1,1900}/gu) ?? [], matn: continuation.matn + marker, options: { ...continuation.options, reply_markup: { inline_keyboard: [[

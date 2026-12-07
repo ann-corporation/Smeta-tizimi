@@ -112,6 +112,25 @@ class ApprovalsTest {
         assertEquals("""{"amal":"bildirishnoma_oqildi","idlar":[31,30]}""", markReadPayload(listOf(31, 30)).toString())
     }
 
+    @Test fun notificationsPathPagesByIdCursor() {
+        assertEquals("/api/hujjat-aylanish?bolim=bildirishnomalar&limit=50", notificationsPath(50))
+        assertEquals("/api/hujjat-aylanish?bolim=bildirishnomalar&limit=200&oqilmagan=1&keyin_id=31", notificationsPath(999, true, 31))
+        assertEquals("/api/hujjat-aylanish?bolim=bildirishnomalar&limit=1", notificationsPath(0, false, 0))
+        val n = parseNotifications(parse("""{"ok":true,"oqilmagan":0,"qatorlar":[{"id":9,"mavzu":"hujjat.tasdiqlandi","oqildi":null,"parametrlar":{"obyekt_id":"12"}},{"id":8,"mavzu":"x","parametrlar":{}}]}"""))!!
+        assertEquals(12L, n.items[0].obyektId); assertNull(n.items[1].obyektId)
+        assertEquals(false, n.serverPaged)   // old server: no bor_yana -> device-side filtering/paging stays
+    }
+
+    @Test fun notificationsServerObjectFilterAndKeyset() {
+        assertEquals("/api/hujjat-aylanish?bolim=bildirishnomalar&limit=50&keyin_id=4&obyekt_id=102", notificationsPath(50, false, 4, 102))
+        assertEquals("/api/hujjat-aylanish?bolim=bildirishnomalar&limit=50", notificationsPath(50, false, null, 0))
+        val n = parseNotifications(parse("""{"ok":true,"oqilmagan":1,"bor_yana":true,"keyingi_id":4,"qatorlar":[{"id":7,"mavzu":"x","obyekt_id":102,"parametrlar":{"obyekt_id":"5"}},{"id":4,"mavzu":"x","obyekt_id":null,"parametrlar":{}}]}"""))!!
+        assertEquals(true, n.serverPaged); assertEquals(true, n.hasMore); assertEquals(4L, n.nextId)
+        assertEquals(102L, n.items[0].obyektId); assertNull(n.items[1].obyektId)   // column wins over parametrlar; null stays null
+        val last = parseNotifications(parse("""{"ok":true,"oqilmagan":0,"bor_yana":false,"keyingi_id":null,"qatorlar":[]}"""))!!
+        assertEquals(true, last.serverPaged); assertEquals(false, last.hasMore); assertNull(last.nextId)
+    }
+
     @Test fun todayIsRoleAware() = runBlocking {
         val seen = mutableListOf<String>()
         val api = object : BffApi {

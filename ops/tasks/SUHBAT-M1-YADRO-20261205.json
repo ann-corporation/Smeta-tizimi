@@ -1,0 +1,23 @@
+{
+  "id": "SUHBAT-M1-YADRO-20261205",
+  "title": "Q2 Suhbat: messenger yadro Worker + Durable Objects + kontrakt v1",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/suhbat-yadro",
+  "base_sha": "08bc9f774",
+  "status": "merged",
+  "depends_on": [
+    "SUHBAT-ADR-20261205"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/architecture/SUHBAT_ADR_2026-12.md"
+  ],
+  "owns": [
+    "workers/suhbat/",
+    ".github/workflows/ci.yml"
+  ],
+  "production_write_allowed": false,
+  "note": "Deploy yo'q. CI ga suhbat-worker job qo'shildi (faqat shu job). Suhbat sessiyasi.",
+  "merged_pr": 900
+}

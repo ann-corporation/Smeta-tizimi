@@ -8,9 +8,12 @@ import { OAuthProvider } from '@cloudflare/workers-oauth-provider';
 import type { Env } from './env';
 import { GOOGLE_QAYTISH_YO_L, GOOGLE_YO_L, googleBoshlash, googleQaytish } from './google';
 import { authorizeGet, authorizePost, googleSozlangan } from './kirish';
+import { YUKLA_YO_L, yuklaGet } from './fayl';
+import { TG_HOLAT_YO_L, TG_YO_L, telegramBoshla, telegramHolat } from './telegram';
 import { mcpFetch, VERSIYA, type McpCtx } from './mcp';
 import { healthDbMb, sovutishCron } from './sovutish';
 import { resursUrl } from './url';
+import { jarvisFetch } from './jarvis';
 
 const defaultHandler = {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -23,6 +26,14 @@ const defaultHandler = {
     if (u.pathname === GOOGLE_YO_L || u.pathname === GOOGLE_QAYTISH_YO_L) {
       if (request.method !== 'GET') return new Response('Method Not Allowed', { status: 405 });
       return u.pathname === GOOGLE_YO_L ? googleBoshlash(request, env) : googleQaytish(request, env);
+    }
+    if (u.pathname === TG_YO_L || u.pathname === TG_HOLAT_YO_L) {
+      if (request.method !== 'GET') return new Response('Method Not Allowed', { status: 405 });
+      return u.pathname === TG_YO_L ? telegramBoshla(request, env) : telegramHolat(request, env);
+    }
+    if (u.pathname.startsWith(YUKLA_YO_L)) {
+      if (request.method !== 'GET') return new Response('Method Not Allowed', { status: 405 });
+      return yuklaGet(request, env);
     }
     if (u.pathname === '/' || u.pathname === '/health') {
       const db_mb = await healthDbMb(env);
@@ -56,7 +67,8 @@ function provider(env: Env): OAuthProvider<Env> {
 }
 
 export default {
-  fetch: (request: Request, env: Env, ctx: never) => provider(env).fetch(request, env, ctx),
+  fetch: (request: Request, env: Env, ctx: never) => new URL(request.url).pathname === '/jarvis/mcp'
+    ? jarvisFetch(request, env, ctx) : provider(env).fetch(request, env, ctx),
   /** Kunlik: muddati o'tgan OAuth yozuvlarini tozalash (wrangler.toml [triggers]). */
   scheduled: (_e: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) => {
     ctx.waitUntil(provider(env).purgeExpiredData(env));

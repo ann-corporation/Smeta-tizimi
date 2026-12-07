@@ -1,0 +1,23 @@
+{
+  "id": "BOT-HIMOYA-20261204",
+  "title": "Bot himoyasi: IP/sessiya token-bucket, /api/sb DB guard, hajm chegaralari",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/bot-himoya",
+  "base_sha": "9c456704",
+  "status": "merged",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    "frontend/functions/_middleware.ts",
+    "frontend/functions/_shared/bot-himoya.ts",
+    "frontend/functions/_shared/bot-himoya.test.ts",
+    "docs/ops/BOT_HIMOYA.md"
+  ],
+  "note": "Egasi 04.12 C12. Migratsiya yoq (slot 20270204000700 ishlatilmadi). Dashboard: ixtiyoriy WAF Rate Limiting qoidasi (docs/ops/BOT_HIMOYA.md).",
+  "merged_pr": 849
+}

@@ -1,0 +1,8 @@
+{
+  "sana": "2027-01-27",
+  "sarlavha": "Tizim tezlashdi: AI yozuvlaridan oldingi zaxira nusxa endi bazani bo‘g‘maydi",
+  "bandlar": [
+    "AI yordamchi (MCP) smetaga yozishdan oldin olinadigan zaxira nusxa (snapshot) endi har yozuvdan oldin emas: asosiy nusxa kechasi, kunduzi bitta olinadi va faqat o‘zgargan qismlar nusxalanadi. Katta obyektlarda bu bir necha o‘n soniyadan bir necha soniyagacha qisqardi.",
+    "Natijada katta obyektlar (masalan, ~30 ming qatorli) ochilganda va ko‘p yozuvli ish paytida sayt qotib qolmaydi. Qaytarish (snapshot_qaytar) avvalgidek ishlaydi."
+  ]
+}

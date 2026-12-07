@@ -167,6 +167,7 @@ export type KompaktMisol = [t: string, u: string, kodlar: KodSoni[], b: Array<[s
 
 export type Kanon = { minObyekt: number; minKompaniya: number };
 export const KANON: Kanon = { minObyekt: MIN_OBYEKT, minKompaniya: MIN_KOMPANIYA };
+export const GLOBAL_NASHR_KANON: Kanon = { minObyekt: Infinity, minKompaniya: 5 };
 const TOP_B = 12, TOP_Q = 6;
 
 function top<T extends string>(m: Map<T, number>, n: number): Array<[T, number]> {

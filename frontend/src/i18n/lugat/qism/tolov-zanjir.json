@@ -1,0 +1,134 @@
+{
+ "Qarz (F3 − to‘lov)": {
+  "ru": "Долг (Ф3 − оплата)",
+  "en": "Debt (F3 − payment)"
+ },
+ "Xabari kutilayotgan to‘lovlar soni": {
+  "ru": "Количество платежей, ожидающих подтверждения",
+  "en": "Payments awaiting confirmation (count)"
+ },
+ "Xabari kutilayotgan to‘lovlar summasi": {
+  "ru": "Сумма платежей, ожидающих подтверждения",
+  "en": "Payments awaiting confirmation (amount)"
+ },
+ "Subga topshirilgan (kelishilgan narx × hajm)": {
+  "ru": "Передано субподрядчику (согласованная цена × объём)",
+  "en": "Handed to sub (agreed price × volume)"
+ },
+ "Shundan qabul qilingan hajm bo‘yicha": {
+  "ru": "Из них по принятому объёму",
+  "en": "Of which by accepted volume"
+ },
+ "Qabul qilingan sub-aktlar soni": {
+  "ru": "Количество принятых субактов",
+  "en": "Accepted sub-acts (count)"
+ },
+ "Qabul qilingan sub-aktlar summasi": {
+  "ru": "Сумма принятых субактов",
+  "en": "Accepted sub-acts (amount)"
+ },
+ "Kreditor qarz (subga)": {
+  "ru": "Кредиторский долг (субподрядчику)",
+  "en": "Payable (to sub)"
+ },
+ "Subga to‘langan": {
+  "ru": "Оплачено субподрядчику",
+  "en": "Paid to sub"
+ },
+ "ustamali (QQS siz)": {
+  "ru": "с накладными (без НДС)",
+  "en": "with overhead (excl. VAT)"
+ },
+ "ustamasiz (QQS siz)": {
+  "ru": "без накладных (без НДС)",
+  "en": "without overhead (excl. VAT)"
+ },
+ "soni": {
+  "ru": "количество",
+  "en": "count"
+ },
+ "Sub → brigada / ishchi": {
+  "ru": "Суб → бригада / рабочий",
+  "en": "Sub → crew / worker"
+ },
+ "Avans zachoti": {
+  "ru": "Зачёт аванса",
+  "en": "Advance offset"
+ },
+ "Retention (ushlab qolish)": {
+  "ru": "Ретеншн (удержание)",
+  "en": "Retention"
+ },
+ "Aktga bog‘langan to‘lov": {
+  "ru": "Платёж, привязанный к акту",
+  "en": "Payment linked to act"
+ },
+ "Sub ESF": {
+  "ru": "ЭСФ субподрядчика",
+  "en": "Sub e-invoice"
+ },
+ "obyekt tanlansa hisoblanadi": {
+  "ru": "считается при выборе объекта",
+  "en": "calculated when an object is selected"
+ },
+ "shartnoma kesimida manba bermaydi": {
+  "ru": "в разрезе договора источник не даёт",
+  "en": "not provided per contract"
+ },
+ "ma‘lumot yo‘q": {
+  "ru": "нет данных",
+  "en": "no data"
+ },
+ "manba bermaydi": {
+  "ru": "источник не даёт",
+  "en": "source does not provide"
+ },
+ "ko‘rinmaydi": {
+  "ru": "не видно",
+  "en": "not visible"
+ },
+ "Platforma kutilmoqda": {
+  "ru": "Ожидается платформа",
+  "en": "Awaiting platform"
+ },
+ "To‘lov zanjiri": {
+  "ru": "Цепочка платежей",
+  "en": "Payment chain"
+ },
+ "To‘lov zanjiri: buyurtmachi → GC → sub": {
+  "ru": "Цепочка платежей: заказчик → ГП → суб",
+  "en": "Payment chain: client → GC → sub"
+ },
+ "Har summa darajasi bilan yoziladi. «noma‘lum» — 0 emas; «ko‘rinmaydi» — sizga ruxsat/grant yo‘q.": {
+  "ru": "Каждая сумма указана с уровнем. «неизвестно» — не 0; «не видно» — у вас нет разрешения/гранта.",
+  "en": "Each amount shows its level. “unknown” is not 0; “not visible” means you have no permission/grant."
+ },
+ "Obyekt kesimi": {
+  "ru": "Разрез по объекту",
+  "en": "Object scope"
+ },
+ "Hamma obyektlar": {
+  "ru": "Все объекты",
+  "en": "All objects"
+ },
+ "Shartnoma kesimi": {
+  "ru": "Разрез по договору",
+  "en": "Contract scope"
+ },
+ "Hamma shartnomalar": {
+  "ru": "Все договоры",
+  "en": "All contracts"
+ },
+ "1. Buyurtmachi → GC": {
+  "ru": "1. Заказчик → ГП",
+  "en": "1. Client → GC"
+ },
+ "2. GC → sub": {
+  "ru": "2. ГП → суб",
+  "en": "2. GC → sub"
+ },
+ "3. Platforma kutilmoqda": {
+  "ru": "3. Ожидается платформа",
+  "en": "3. Awaiting platform"
+ }
+}

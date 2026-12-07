@@ -1,5 +1,5 @@
 /** Client for /api/smeta-ai (Smetachi AI worker — proposals only). */
-import type { NormaTajriba } from '../lib/smeta-ai/tajriba';
+import type { NormaTajriba, ResursAmaliyoti } from '../lib/smeta-ai/tajriba';
 import type { NarxTajriba } from '../lib/smeta-studio/narx-ishonch';
 import type { InternetNatija, InternetSorov } from '../lib/smeta-ai/internet-narx';
 import type { OqishNatija, SahifaJavob, SahifaTuri, SahifaXabar } from '../lib/ai-yordamchi/protokol';
@@ -49,6 +49,8 @@ export const smetachiKpOqi = (kompaniyaId: number, p: { fayl?: { mimeType: strin
   post<{ ok: true; kp: KpOqish; model: string }>({ amal: 'kp_oqi', kompaniya_id: kompaniyaId, ...p });
 export const smetachiTanla = (kompaniyaId: number, sorovlar: TanlovSorovi[]) =>
   post<{ ok: true; tanlovlar: Tanlov[]; tajriba?: Record<string, NormaTajriba> }>({ amal: 'tanla', kompaniya_id: kompaniyaId, sorovlar });
+export const smetaResursAmaliyoti = (kompaniyaId: number, kod: string) =>
+  post<{ ok: true; amaliyot: ResursAmaliyoti | null }>({ amal: 'resurs_amaliyoti', kompaniya_id: kompaniyaId, kod });
 /** Platform price experience per resource key (owner 2026-10-17); `{}` when unavailable — pricing still works. */
 export async function narxTajribasi(kompaniyaId: number, sorovlar: Array<{ resurs: string; narx?: number }>): Promise<Record<string, NarxTajriba>> {
   if (!sorovlar.length) return {};

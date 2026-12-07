@@ -27,12 +27,17 @@ export const vaqtChelagi = (ms: number): 't0' | 't1' | 't2' | 't3' | 't4' => (ms
 
 const KALIT_CHEGARA = 200;
 const PARTIYA_CHEGARA = 60;
-const navbat = new Map<string, Qator>();
+type Navbat = { qatorlar: Map<string, Qator>; inflight: { id: string; qatorlar: Qator[] } | null; sending: boolean; failures: number };
+const navbatlar = new Map<number | null, Navbat>();
 let kompaniya: number | null = null;
-let inflight: { id: string; qatorlar: Qator[] } | null = null;
 let taymer: ReturnType<typeof setInterval> | null = null;
-let yuborilmoqda = false;
-let ketmaKetXato = 0;
+
+function yuborishTaymeri() {
+  if (taymer || typeof setInterval === 'undefined') return;
+  const send = () => { for (const kid of navbatlar.keys()) if (kid != null) void friksiyaYubor(kid); };
+  taymer = setInterval(send, 120_000);
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') send(); });
+}
 
 const kunKalit = () => `osuvchi.odam.${new Date().toISOString().slice(0, 10)}`;
 function birinchiMarta(kalit: string): boolean {
@@ -51,57 +56,71 @@ export function friksiyaKontekst(kid: number | null | undefined): void {
   const yangi = kid && kid > 0 ? kid : null;
   if (kompaniya !== yangi && kompaniya) void friksiyaYubor();
   kompaniya = yangi;
-  if (!taymer && typeof setInterval !== 'undefined') {
-    taymer = setInterval(() => { void friksiyaYubor(); }, 120_000);
-    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void friksiyaYubor(); });
-  }
+  if (yangi != null) navbatlar.delete(null);
+  yuborishTaymeri();
 }
 
-export function friksiyaYoz(sahifa: string, amal: string, hodisa: FriksiyaHodisa, kod = ''): void {
+export function friksiyaYoz(sahifa: string, amal: string, hodisa: FriksiyaHodisa, kod = '', kid = kompaniya): void {
   let k = kod;
   if (hodisa === 'nol_qidiruv') { const q = qidiruvSozi(kod); if (!q) return; k = q; }
   else if (hodisa === 'xato') k = kod.slice(0, 40) || 'NOMALUM';
   else if (hodisa !== 'tugadi') k = '';
   const kalit = [sahifa, amal, hodisa, k].join('\u0001');
-  const bor = navbat.get(kalit);
+  let navbat = navbatlar.get(kid);
+  const bor = navbat?.qatorlar.get(kalit);
   if (bor) { bor.n = Math.min(bor.n + 1, 1000); return; }
-  if (navbat.size >= KALIT_CHEGARA) return;
-  navbat.set(kalit, { s: sahifa, a: amal, h: hodisa, k, n: 1, o: hodisa === 'boshlandi' || hodisa === 'tugadi' ? 0 : birinchiMarta(kalit) ? 1 : 0 });
+  const count = [...navbatlar.values()].reduce((n, queue) => n + queue.qatorlar.size + (queue.inflight?.qatorlar.length ?? 0), 0);
+  if (count >= KALIT_CHEGARA) return;
+  if (!navbat) {
+    navbat = { qatorlar: new Map(), inflight: null, sending: false, failures: 0 };
+    navbatlar.set(kid, navbat);
+  }
+  navbat.qatorlar.set(kalit, { s: sahifa, a: amal, h: hodisa, k, n: 1,
+    o: hodisa === 'boshlandi' || hodisa === 'tugadi' ? 0 : birinchiMarta(`${kid}:${kalit}`) ? 1 : 0 });
+  if (kid != null) yuborishTaymeri();
 }
 
 export type Kuzatuv = { tugadi: () => void; tashlandi: () => void; xato: (kod: string) => void; tugagan: () => boolean };
 
 /** Ko'p bosqichli oqimni kuzatadi: boshlandi darhol; keyin aynan BIR yakun (tugadi / tashlandi). `xato` yakun emas — oqim davom etishi mumkin. */
-export function friksiyaBoshla(sahifa: string, amal: string, soat: () => number = Date.now): Kuzatuv {
+export function friksiyaBoshla(sahifa: string, amal: string, soat: () => number = Date.now, kid = kompaniya): Kuzatuv {
   const t0 = soat();
   let yakun = false;
-  friksiyaYoz(sahifa, amal, 'boshlandi');
+  friksiyaYoz(sahifa, amal, 'boshlandi', '', kid);
   return {
-    tugadi: () => { if (yakun) return; yakun = true; friksiyaYoz(sahifa, amal, 'tugadi', vaqtChelagi(soat() - t0)); },
-    tashlandi: () => { if (yakun) return; yakun = true; friksiyaYoz(sahifa, amal, 'tashlandi'); },
-    xato: (kod) => friksiyaYoz(sahifa, amal, 'xato', kod),
+    tugadi: () => { if (yakun) return; yakun = true; friksiyaYoz(sahifa, amal, 'tugadi', vaqtChelagi(soat() - t0), kid); },
+    tashlandi: () => { if (yakun) return; yakun = true; friksiyaYoz(sahifa, amal, 'tashlandi', '', kid); },
+    xato: (kod) => friksiyaYoz(sahifa, amal, 'xato', kod, kid),
     tugagan: () => yakun,
   };
 }
 
 /** Navbatni partiyalab yuboradi. Muvaffaqiyatsiz bo'lsa — bir xil partiya id bilan keyingi safar qayta (idempotent). */
-export async function friksiyaYubor(): Promise<boolean> {
-  const kid = kompaniya;
-  if (!kid || yuborilmoqda) return false;
-  if (!inflight) {
-    if (!navbat.size) return true;
-    const olinadi = [...navbat.entries()].slice(0, PARTIYA_CHEGARA);
-    for (const [k] of olinadi) navbat.delete(k);
-    inflight = { id: yangiOperationId(), qatorlar: olinadi.map(([, q]) => q) };
+export async function friksiyaYubor(kid = kompaniya): Promise<boolean> {
+  if (kid == null) return false;
+  const queue = navbatlar.get(kid);
+  if (!queue) return true;
+  if (queue.sending) return false;
+  if (!queue.inflight) {
+    const olinadi = [...queue.qatorlar.entries()].slice(0, PARTIYA_CHEGARA);
+    for (const [k] of olinadi) queue.qatorlar.delete(k);
+    queue.inflight = { id: yangiOperationId(), qatorlar: olinadi.map(([, q]) => q) };
   }
-  yuborilmoqda = true;
+  queue.sending = true;
+  let ok = false;
   try {
-    const r = await osuvchiYoz({ kompaniyaId: kid, amal: 'friksiya_yubor', operationId: inflight.id, yuk: { qatorlar: inflight.qatorlar } });
-    if (r.ok) { inflight = null; ketmaKetXato = 0; } else if (++ketmaKetXato >= 3) { inflight = null; ketmaKetXato = 0; } /* masalan rahbar roli yozolmaydi - abadiy qayta urinmaymiz */
-    return !!r.ok;
-  } catch { if (++ketmaKetXato >= 3) { inflight = null; ketmaKetXato = 0; } return false; } finally { yuborilmoqda = false; }
+    const { id, qatorlar } = queue.inflight;
+    ok = !!(await osuvchiYoz({ kompaniyaId: kid, amal: 'friksiya_yubor', operationId: id, yuk: { qatorlar } })).ok;
+  } catch { /* Retry the same operation id on the next flush. */ }
+  if (ok || ++queue.failures >= 3) { queue.inflight = null; queue.failures = 0; }
+  queue.sending = false;
+  if (!queue.inflight && !queue.qatorlar.size && navbatlar.get(kid) === queue) navbatlar.delete(kid);
+  return ok;
 }
 
 /** Faqat testlar uchun. */
-export function friksiyaHolat(): { navbat: number; inflight: boolean } { return { navbat: navbat.size, inflight: !!inflight }; }
-export function friksiyaTozala(): void { navbat.clear(); inflight = null; kompaniya = null; ketmaKetXato = 0; }
+export function friksiyaHolat(): { navbat: number; inflight: boolean } {
+  const queue = navbatlar.get(kompaniya);
+  return { navbat: queue?.qatorlar.size ?? 0, inflight: !!queue?.inflight };
+}
+export function friksiyaTozala(): void { navbatlar.clear(); kompaniya = null; }

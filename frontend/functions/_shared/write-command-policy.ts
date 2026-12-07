@@ -52,22 +52,35 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   bux_davr_v1: 'financial.write',
   bux_shablon_tanla_v1: 'financial.write',
   bux_davr_blok_v1: 'financial.write',
+  bux_mat_manba_v1: 'financial.write',
   bux_hisob_tasdiq_v1: 'financial.write',
   bux_saldo_import_v1: 'financial.write',
   bux_saldo_bekor_v1: 'financial.write',
   bux_tannarx_v1: 'financial.write',
+  bux_ustama_taqsimot_v1: 'financial.write',
+  bux_tannarx_ulushli_v1: 'financial.write',
   bux_hisobot_saqla_v1: 'financial.write',
   bux_bank_yuklash_v1: 'financial.write',
   bux_bank_qabul_v1: 'financial.write',
   bux_kassa_yoz_v1: 'financial.write',
   bux_kassa_bekor_v1: 'financial.write',
+  /* Ish haqi hujjati: faqat bugalter va direktor (payroll.write); pto da financial.write bor, payroll yo'q. RPC ham payroll.write ni tekshiradi. */
+  bux_ish_haqi_hujjat_yoz_v1: 'payroll.write',
+  bux_ish_haqi_hujjat_bekor_v1: 'payroll.write',
+  bux_qqs_esf_yoz_v1: 'financial.write',
   bux_taqsim_saqla_v1: 'financial.write',
   bux_bank_import_v1: 'financial.write',
   bux_tashqi_v1: 'financial.write',
+  bux_os_saqla_v1: 'financial.write',
+  bux_amort_yurgiz_v1: 'financial.write',
   shartnoma_oylik_paket_saqla_v1: 'document.write',
   /* Shartnoma / DS asl fayli bog'i (20261203000900): RPC ham document.write ni tekshiradi. */
   shartnoma_hujjat_bogla_v1: 'document.write',
   shartnoma_hujjat_ajrat_v1: 'document.write',
+  /* NARX-DINAMIKA-F3 (20270201000300): RPC ham aynan shu capability ni tekshiradi. */
+  narx_indeks_yoz_v1: 'narx.write',
+  narx_indeks_bekor_v1: 'narx.write',
+  shartnoma_narx_shart_saqla_v1: 'financial.write',
   /* Uy sotish (20261124000000): RPC ham aynan shu capability ni tekshiradi. */
   sotuv_loyiha_saqla_v1: 'sales.price', sotuv_narx_ozgartir_v1: 'sales.price', sotuv_birlik_holat_v1: 'sales.price',
   sotuv_birlik_saqla_v1: 'sales.write', sotuv_bitim_saqla_v1: 'sales.write', sotuv_bron_v1: 'sales.write', sotuv_bron_bekor_v1: 'sales.write',
@@ -87,6 +100,10 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   token_sarfla_v1: 'company.read',
   token_qaytar_v1: 'company.read',
   token_yakunla_v1: 'company.read',
+  token_referal_kod_ol_v1: 'company.read', // 20270204001100: o'z kodi (RPC a'zolikni tekshiradi)
+  token_referal_bogla_v1: 'company.read',
+  token_referal_bekor_v1: 'control.global.write', // faqat superadmin; RPC ham tekshiradi
+  token_kvitansiya_qaytar_v1: 'control.global.write', // 20270204001100: faqat superadmin; RPC ham tekshiradi
   tolov_sorov_yarat_v1: 'financial.write',
   token_toldir_v1: 'control.global.write',
   obuna_belgila_v1: 'control.global.write',
@@ -273,8 +290,10 @@ export function writeCommandPermission(amal: string, body: Record<string, unknow
  * Talab faqat foydalanuvchida PIN/kalit BOR bo'lsa va kompaniya siyosati 'off' bo'lmasa kuchga kiradi (qulf-darvoza.ts).
  * Server: api/_middleware.ts -> STEP_UP_KERAK (403). Klient: src/qulf (fetch interseptor) modal ochadi va so'rovni qayta yuboradi.
  * Yangi pul buyrug'i qo'shilganda shu ro'yxatga ham qo'shing (write-command-policy.test.ts ro'yxat reyestrda borligini tekshiradi). */
+/** Ko'rik (dry=true) yozmaydi: step-up faqat tasdiqlash (dry emas) da talab qilinadi (ustama taqsimoti / ulushli tannarx). */
+const STEP_UP_DRY_EMAS: ReadonlySet<string> = new Set(['bux_ustama_taqsimot_v1', 'bux_tannarx_ulushli_v1']);
 export const STEP_UP_BUYRUQLAR: ReadonlySet<string> = new Set([
-  'bux_kassa_yoz_v1', 'bux_kassa_bekor_v1', 'bux_bank_qabul_v1', 'bux_bank_import_v1', 'bux_storno_v1', 'bux_qolda_v1', 'bux_hisob_tasdiq_v1',
+  'bux_kassa_yoz_v1', 'bux_kassa_bekor_v1', 'bux_ish_haqi_hujjat_yoz_v1', 'bux_ish_haqi_hujjat_bekor_v1', 'bux_bank_qabul_v1', 'bux_bank_import_v1', 'bux_storno_v1', 'bux_qolda_v1', 'bux_hisob_tasdiq_v1',
   'bux_davr_blok_v1', 'bux_saldo_import_v1', 'bux_saldo_bekor_v1', 'tolov_yoz', 'tolov_tahrir', 'tolov_ochir', 'tolov_sorov_yarat_v1',
   'tolov_taqsimot_saqla_v1', 'sotuv_tolov_yoz_v1', 'sotuv_tolov_bekor_v1', 'hr_oylik_v1', 'hr_tuzatma_qaror_v1', 'akt_tasdiqlash',
 ]);
@@ -291,6 +310,7 @@ export function stepUpKerak(api: string, b: Record<string, unknown>): boolean {
   const amal = String(b.amal ?? '');
   if (api === 'sb-yoz') {
     if (STEP_UP_BUYRUQLAR.has(amal)) return true;
+    if (STEP_UP_DRY_EMAS.has(amal)) return b.dry !== true;
     if (amal === 'akt_lifecycle_transition_v1') return !AKT_QAYTA_TASDIQ_EMAS.has(String(b.to_status || b.holat || ''));
     return false;
   }

@@ -31,6 +31,16 @@ object ImageMath {
     /** EXIF orientation tag value -> clockwise degrees to apply to the decoded pixels. Mirrored variants are not produced by cameras. */
     fun rotationFor(orientation: Int): Int = when (orientation) { 3, 4 -> 180; 6, 5 -> 90; 8, 7 -> 270; else -> 0 }
 
+    /** Quality steps tried until the JPEG fits the upload ceiling. */
+    val QUALITY_LADDER = intArrayOf(JPEG_QUALITY, 75, 65, 55, 45, 35)
+
+    /** Encodes with the first quality of [QUALITY_LADDER] whose result is <= [maxBytes]; the smallest attempt if none fits. */
+    fun encodeWithin(maxBytes: Int, encode: (quality: Int) -> ByteArray): ByteArray {
+        var last = ByteArray(0)
+        for (q in QUALITY_LADDER) { last = encode(q); if (last.size <= maxBytes) return last }
+        return last
+    }
+
     fun sha256Hex(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 }
 

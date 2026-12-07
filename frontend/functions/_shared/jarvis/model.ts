@@ -1,4 +1,5 @@
-import { aiHisobli, ByudjetXatosi } from '../agent-hisob';
+import { aiHisobli, ByudjetXatosi, type HisobOpts } from '../agent-hisob';
+import { hasExternalKey } from './model-preflight';
 import { AiByudjetXatosi } from '../ai-hisobli';
 import { workersAiHisobli, type CfHisobEnv } from '../ai-bepul-hisob';
 import type { AgentRpcEnv } from '../agent-rpc';
@@ -10,18 +11,17 @@ type WorkersBinding = { run(model: string, input: {
 }): Promise<WorkersAnswer> };
 export type JarvisModelEnv = AiEnv & AgentRpcEnv & CfHisobEnv & { AI?: WorkersBinding; AI_MODEL?: string };
 
-export async function callJarvisModel(env: JarvisModelEnv, actor: number, company: number, profile: string, request: AiRequest) {
-  const external = [env.OPENROUTER_API_KEY, env.GEMINI_API_KEY, env.GROQ_API_KEY, env.OPENAI_API_KEY, env.ANTHROPIC_API_KEY]
-    .some(key => !!key?.trim());
+export async function callJarvisModel(env: JarvisModelEnv, actor: number, company: number | null, profile: string, request: AiRequest, preflight?: AbortSignal, opts?: HisobOpts) {
+  const external = hasExternalKey(env);
   const binding = env.AI;
-  if (external || !binding) return aiHisobli(env, actor, company, profile, 'kasb_savol', request);
+  if (external || !binding || company == null) return aiHisobli(env, actor, company, profile, 'kasb_savol', request, preflight, opts);
 
   const model = env.AI_MODEL?.trim() || '@cf/meta/llama-3.1-8b-instruct-fast';
   try {
     const raw = await workersAiHisobli(env, actor, company, () => binding.run(model, {
       messages: [{ role: 'system', content: request.system ?? '' }, { role: 'user', content: request.text }],
       temperature: request.temperature, max_tokens: request.maxOutputTokens,
-    }));
+    }), preflight);
     if (typeof raw?.response !== 'string' || !raw.response.trim()) throw new Error('Workers AI returned an empty answer');
     return { text: raw.response, provider: 'cloudflare-workers-ai', model, usage: {
       inputTokens: raw.usage?.input_tokens, outputTokens: raw.usage?.output_tokens,

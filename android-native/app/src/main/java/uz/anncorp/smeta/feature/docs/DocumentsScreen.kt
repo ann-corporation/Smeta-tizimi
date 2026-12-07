@@ -79,6 +79,10 @@ import uz.anncorp.smeta.core.data.DocGenRepository
 import uz.anncorp.smeta.core.data.DocItem
 import uz.anncorp.smeta.core.data.GenItem
 import uz.anncorp.smeta.core.data.GenResult
+import uz.anncorp.smeta.core.data.GenSection
+import uz.anncorp.smeta.core.data.buildGenSections
+import uz.anncorp.smeta.core.data.genButtonLabel
+import uz.anncorp.smeta.core.data.genPreviewVisible
 import uz.anncorp.smeta.core.data.DocKind
 import uz.anncorp.smeta.core.data.DocType
 import uz.anncorp.smeta.core.data.DocumentsRepository
@@ -118,6 +122,23 @@ data class DocsUi(
     val shown: List<DocItem>? get() = docs?.let { d -> if (f2Only) d.filter { it.isF2 } else d }
 }
 
+internal const val PREVIEW = "korinish"
+
+/** String for every [GenResult] that is not a file (null = it is a file). New server outcomes only need a branch here. */
+internal fun genErrorRes(r: GenResult): Int? = when (r) {
+    is GenResult.Ready -> null
+    GenResult.Offline -> R.string.docs_err_offline
+    GenResult.NoTokens -> R.string.gen_err_tokens
+    GenResult.Forbidden -> R.string.docs_err_forbidden
+    GenResult.DataIncomplete -> R.string.gen_err_data
+    is GenResult.Failed -> R.string.gen_err_server
+}
+
+internal fun genViewing(r: GenResult.Ready, item: GenItem) = Viewing(DocItem(-1, r.name, item.type, r.mime, r.bytes.size.toLong(), "", "", true), r.name, r.mime, r.bytes)
+
+private fun DocsUi.applyGen(r: GenResult, item: GenItem) =
+    if (r is GenResult.Ready) copy(generating = null, viewing = genViewing(r, item)) else copy(generating = null, error = genErrorRes(r))
+
 @HiltViewModel
 class DocumentsViewModel @Inject constructor(handle: SavedStateHandle, objects: ObjectsRepository, private val repo: DocumentsRepository, private val genRepo: DocGenRepository, private val ctx: WorkContext) : ViewModel() {
     val id: Long = checkNotNull(handle["id"])
@@ -141,23 +162,14 @@ class DocumentsViewModel @Inject constructor(handle: SavedStateHandle, objects: 
         }
     }
 
-    /** Asks the server for the final file (the app builds nothing) and opens it in the viewer. */
+    /** Asks the server for the final file (the app builds nothing) and opens it in the viewer. [format] == [PREVIEW] asks for the free preview instead. */
     fun generate(item: GenItem, format: String) {
         val companyId = ctx.current.value?.companyId ?: return
         if (local.value.generating != null) return
         local.update { it.copy(generating = item.key + '|' + format, error = null) }
         viewModelScope.launch {
-            val r = genRepo.generate(companyId, id, item, format)
-            local.update {
-                when (r) {
-                    is GenResult.Ready -> it.copy(generating = null, viewing = Viewing(DocItem(-1, r.name, item.type, r.mime, r.bytes.size.toLong(), "", "", true), r.name, r.mime, r.bytes))
-                    GenResult.Offline -> it.copy(generating = null, error = R.string.docs_err_offline)
-                    GenResult.NoTokens -> it.copy(generating = null, error = R.string.gen_err_tokens)
-                    GenResult.Forbidden -> it.copy(generating = null, error = R.string.docs_err_forbidden)
-                    GenResult.DataIncomplete -> it.copy(generating = null, error = R.string.gen_err_data)
-                    is GenResult.Failed -> it.copy(generating = null, error = R.string.gen_err_server)
-                }
-            }
+            val r = if (format == PREVIEW) genRepo.preview(companyId, id, item) else genRepo.generate(companyId, id, item, format)
+            local.update { it.applyGen(r, item) }
         }
     }
 
@@ -251,7 +263,8 @@ private fun DocsList(ui: DocsUi, vm: DocumentsViewModel) {
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun GenList(ui: DocsUi, vm: DocumentsViewModel) {
-    val items = ui.gen.orEmpty().let { l -> if (ui.f2Only) l.filter { it.isF2 } else l }
+    val sections = remember(ui.gen, ui.f2Only) { buildGenSections(ui.gen.orEmpty(), ui.f2Only) }
+    val items = sections.flatMap { it.items }
     PullToRefreshBox(isRefreshing = ui.genLoading && ui.gen != null, onRefresh = { vm.loadGen() }, modifier = Modifier.fillMaxSize()) {
         when {
             ui.gen == null && ui.genLoading -> SkeletonList(4)
@@ -259,10 +272,18 @@ private fun GenList(ui: DocsUi, vm: DocumentsViewModel) {
             items.isEmpty() -> EmptyState(Icons.Outlined.Description, stringResource(R.string.gen_empty), stringResource(R.string.gen_empty_hint))
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { Text(stringResource(R.string.gen_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                items(items, key = { it.key }) { g -> GenCard(g, ui.generating) { fmt -> vm.generate(g, fmt) } }
+                sections.forEach { s ->
+                    item(key = "h:" + s.label) { GenHeader(s) }
+                    items(s.items, key = { it.key }) { g -> GenCard(g, ui.generating) { fmt -> vm.generate(g, fmt) } }
+                }
             }
         }
     }
+}
+
+@Composable
+internal fun GenHeader(s: GenSection) {
+    Text(s.header, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 6.dp))
 }
 
 @Composable
@@ -277,10 +298,16 @@ internal fun GenCard(g: GenItem, generating: String?, onGenerate: (String) -> Un
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 g.formats.forEach { fmt ->
                     val busy = generating == g.key + '|' + fmt
-                    val label = stringResource(if (fmt == "pdf") R.string.gen_pdf else R.string.gen_xlsx)
+                    val label = genButtonLabel(g, fmt)
                     val modifier = Modifier.weight(1f).heightIn(min = TouchTarget)
                     if (fmt == "pdf") Button(onClick = { onGenerate(fmt) }, enabled = generating == null, modifier = modifier) { if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(label) }
                     else OutlinedButton(onClick = { onGenerate(fmt) }, enabled = generating == null, modifier = modifier) { if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(label) }
+                }
+            }
+            if (genPreviewVisible(g)) {
+                val busy = generating == g.key + '|' + PREVIEW
+                androidx.compose.material3.TextButton(onClick = { onGenerate(PREVIEW) }, enabled = generating == null, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) {
+                    if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.gen_preview_free))
                 }
             }
         }

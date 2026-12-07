@@ -1,6 +1,7 @@
 import { qidiruvKaliti } from '../../i18n/lotin-kirill';
 import { readXlsxCellEvidence, readXlsxSheetNames } from '../f2-import-parse/xlsxReader';
 import type { PrixodKitob, PrixodOpsiya, PrixodQator } from './turlar';
+import { hujjatBirliklariniTekshir, kirimSifatOgohlari } from './sifat';
 
 const matn = (v: unknown): string => v == null ? '' : String(v).trim();
 const aynan = (v: string): string => v.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -91,9 +92,10 @@ export async function prixodKitobOqi(bytes: Uint8Array, o: PrixodOpsiya): Promis
     if (qty?.formula) q.ogohlar.push('MIQDOR_FORMULA');
     if (!q.yetkazuvchi) q.ogohlar.push('YETKAZUVCHI_YOQ');
     if (!q.manbaRaqam) q.ogohlar.push('RAQAM_YOQ');
+    q.ogohlar.push(...kirimSifatOgohlari(q));
     if (!q.xatolar.length && o.skladId != null) q.kalit = prixodKaliti(o.kompaniyaId, o.skladId, q);
     q.holat = q.xatolar.length ? 'xato' : q.kalit && old.has(q.kalit) ? 'takror' : 'yangi';
-    out.jami[q.holat]++; if (q.ogohlar.length) out.jami.ogohli++;
+    out.jami[q.holat]++;
     out.qatorlar.push(q);
     if (q.nom && q.birlik) {
       const k = qidiruvKaliti(q.nom).replace(/aftomat/g, 'avtomat') + '|' + aynan(q.birlik);
@@ -101,6 +103,8 @@ export async function prixodKitobOqi(bytes: Uint8Array, o: PrixodOpsiya): Promis
       a.names.add(q.nom); a.rows.push(q.manbaQator); aliases.set(k, a);
     }
   }
+  hujjatBirliklariniTekshir(out.qatorlar);
+  out.jami.ogohli = out.qatorlar.filter((q) => q.ogohlar.length > 0).length;
   out.nomTakliflari = [...aliases.values()].filter(a => a.names.size > 1).map(a => ({ nomlar: [...a.names], qatorlar: a.rows }));
   return out;
 }

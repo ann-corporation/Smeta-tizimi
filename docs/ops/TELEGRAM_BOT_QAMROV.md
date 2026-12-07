@@ -78,6 +78,7 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/nakrutka | ❌ | ❌ | — | — | ❌ → ❌ | ustama foizlari kartasi, o'qish (PR 4) |
 | /admin/narxlar | ❌ | ❌ | — | ❌ | ❌ → ❌ | narx signali bildirishnomasi (PR 5) |
 | /admin/narx-manbalari | ❌ | ❌ | — | — | ❌ → ❌ | PR 5 |
+| /admin/narx-indekslari | ❌ | ❌ | — | — | ❌ → ❌ | — |
 | /admin/oferta | ❌ | ❌ | ❌ | ❌ | ❌ → ❌ | tender oferta holati (PR 6) |
 | /admin/fakt | ✅ | ✅ | — | — | qisman → ✅ | kiritish (PR 1) + fakt jurnali: oy/sahifa/tafsilot (PR 2) |
 | /admin/naryad | ❌ | ❌ | ❌ | ❌ | ❌ → ❌ | brigada topshirig'i: prorab uchun ro'yxat + «bajarildi» (PR 3) |
@@ -130,6 +131,8 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/tokenlar | ✅ | ❌ | — | ❌ | ❌ → qisman | balans + oxirgi sarflar (PR 2); to'ldirish — Mini App havolasi |
 | /admin/ai-agentlar | ❌ | ❌ | — | — | ❌ → ❌ | Jarvis orqali |
 | /admin/korzinka | ❌ | ❌ | — | — | ❌ → ❌ | PR 6 |
+| /admin/kutilmoqda | ❌ | ❌ | — | — | ❌ → ❌ | «Sizdan kutilmoqda» inbox (S1, #872); Telegram kanal — keyingi bo'lak |
+| /admin/suhbatlar | ❌ | ❌ | — | — | ❌ → ❌ | ichki messenger (Suhbat M1); Telegram — faqat yig'ma push (PR5) |
 | /admin/ish-joylarim | ❌ | ❌ | — | — | ❌ → qisman | kompaniya tanlash (shu PR); yangi kompaniya/ro'yxatdan o'tish — PR 2 |
 | /admin/kurs | ❌ | ❌ | — | — | ❌ → ❌ | rolga mos kurs qadamlari (PR 6) |
 | /admin/topshiriqlar | ✅ | ✅ | — | ✅ | qisman → ✅ | menga/men bergan ro'yxat + holat o'zgartirish tasdiq bilan (PR 2) |
@@ -144,13 +147,13 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/tizim-xaritasi | ❌ | — | — | — | ❌ → ❌ | `/menyu` o'rnini bosadi |
 | /admin/fayl-boglash | ❌ | ❌ | — | — | ❌ → ❌ | texnik; botga kerak emas |
 
-## 4. Hisob (sahifa darajasida, 81 sahifa)
+## 4. Hisob (sahifa darajasida, 83 sahifa; +1: /admin/narx-indekslari; +1: /admin/suhbatlar (Suhbat M1), +1: /admin/kutilmoqda (S1) — uchalasi ham barcha qatorlarda ❌ ga qo'shildi)
 
 | | ✅ | qisman | ❌ |
 |---|---|---|---|
-| PR 1 gacha | 1 | 14 | 66 |
-| PR 1 dan keyin | 1 | 18 | 62 |
-| PR 2 dan keyin | 3 | 18 | 60 |
+| PR 1 gacha | 1 | 14 | 69 |
+| PR 1 dan keyin | 1 | 18 | 65 |
+| PR 2 dan keyin | 3 | 18 | 63 |
 
 PR 2: `/admin/fakt` va `/admin/topshiriqlar` qisman→✅; `/admin/murojaatlar` va `/admin/tokenlar` ❌→qisman (murojaat javobi/to'ldirish — Mini App havolasi).
 

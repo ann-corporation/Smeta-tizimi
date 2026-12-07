@@ -94,5 +94,25 @@
  "{n} token": {
   "ru": "{n} токенов",
   "en": "{n} tokens"
+ },
+ "Platforma boshqaruvchisi": {
+  "ru": "Управляющий платформой",
+  "en": "Platform Controller"
+ },
+ "Global superadmin rejimi: platforma holati, kompaniyalar statistikasi, AI sarfi va takliflar bo‘yicha ishlaydi.": {
+  "ru": "Глобальный режим суперадмина: работает по состоянию платформы, статистике компаний, расходу ИИ и предложениям.",
+  "en": "Global superadmin mode: works across platform status, company statistics, AI usage, and proposals."
+ },
+ "Platforma holati qanday?": {
+  "ru": "Каково состояние платформы?",
+  "en": "What is the platform status?"
+ },
+ "Kutilayotgan takliflarni ko‘rsat": {
+  "ru": "Покажи ожидающие предложения",
+  "en": "Show pending proposals"
+ },
+ "AI sarfi va limitlar qanday?": {
+  "ru": "Каков расход ИИ и лимиты?",
+  "en": "What are the AI usage and limits?"
  }
 }

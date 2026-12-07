@@ -21,6 +21,13 @@ describe('BM25 ma’no qidiruvi — smeta va katalog nomlari boshqacha yozilgand
     expect(ildiz('для')).toBeNull();
     expect(ildizlar('фр. 0-5 мм')).toEqual(['фр', '0', '5']);
   });
+  it('keeps the same scores with precomputed stems and repeated table titles', () => {
+    const rows = docs.map(row => ({ ...row, kontekst: 'Грунт, бетон и фундамент' }));
+    const phrases = ['устройство фундаментов', 'подготовка основания', 'песок для бетона'];
+    const expected = new MatnIndeks(rows).qidir(phrases);
+    const reused = new MatnIndeks(rows.map(row => ({ ...row, ildizlar: ildizlar(row.matn) })));
+    expect(reused.qidir(phrases)).toEqual(expected);
+  });
 });
 
 describe('protokol: sbornik ishorasi, koeffitsient takliflari, qayta qidiruv va narx tanlovi', () => {
