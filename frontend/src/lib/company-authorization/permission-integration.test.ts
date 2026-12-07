@@ -47,6 +47,9 @@ yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 
          ma'lumoti yo'q. Actor faqat sessiyadan (body'dan hech qachon); origin tekshiruvi, parol/birlashtirish urinish limiti;
          har RPC bazada actor faolligini tekshiradi (profil.test.ts, 20261110200000_t2_profil_xavfsizlik_v1.acceptance.sql). */
       'profil',
+      /* Qurilma-sessiyalar o'z-o'ziga xizmat (2026-12-03): /api/sessiyalar - FAQAT SESSIYA egasining o'z qurilmalari (kompaniya ma'lumoti yo'q). Actor faqat sessiya cookie'sidan (BFF bearer -> cookie), tanadan hech qachon;
+         POST: origin/Sec-Fetch-Site tekshiruvi + operation_id; joriy qurilma BFF dan (bffDeviceId); begona/yo'q qurilma bir xil DEVICE_NOT_FOUND; token/hash/IP qaytmaydi (sessiyalar.test.ts; acceptance 20270203000900). */
+      'sessiyalar',
       /* Email kod bilan kirish/ro'yxat (2026-10-26): login'dan OLDINGI ochiq nuqta (kirish/kirish-google kabi) — sessiya yo'q.
          Kod HMAC xeshi, 10 daqiqa, 5 urinish, email/IP limitlari bazada; origin tekshiruvi (kirish-email.test.ts). */
       'kirish-email',
@@ -75,11 +78,16 @@ yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 
       /* Shaxsiy imzo (2026-12-18, ADR_SHAXSIY_IMZO): /api/imzo - actor FAQAT sessiyadan, origin tekshiruvi; kalit egasi, a'zolik (hujjat kompaniyasi yoki taqdim/aloqa yo'li),
          vakolat va zanjir har RPC ichida bazada; imzo bazaga yozilishidan OLDIN ochiq kalit bilan tekshiriladi (imzo.test.ts). /api/imzo-ochiq - KIRMASDAN GET: token (128 bit) bo'yicha,
          summa/fayl nomi/mazmun qaytmaydi, topilmasa bir xil 404, IP bo'yicha tezlik cheklovi (imzo.test.ts, imzo-nashr.test.ts; acceptance 20261218000000). */
-      'imzo', 'imzo-ochiq',
+      /* /api/imzo-kod (C4, 04.12) - KIRMASDAN GET: qisqa imzo kodi bo'yicha, ochiq javob imzo-ochiq bilan bir xil (summa/id/token yo'q), bir xil 404, IP bo'yicha 30/daq + topilmagan 10/10 daq (imzo-kod.test.ts; acceptance 20270204001000). */
+      'imzo', 'imzo-ochiq', 'imzo-kod',
       /* Texnadzor tekshiruvi (2026-11-19): /api/tekshiruv - actor FAQAT sessiyadan, origin tekshiruvi, tezlik cheklovi. Kirish nashr tokeni (QR, 128 bit) bilan: token topilmasa/shakli noto'g'ri bo'lsa 404;
          HAR amalda (o'qish ham, yozish ham) RPC ichida rol tekshiriladi (_t2_tekshiruv_rol_v1: hujjat kompaniyasi a'zosi | buyurtmachi/texnadzor tomon granti | PTO bergan muddatli bir martalik kod);
          begona kompaniya/rol - 403. Texnadzor F-2 ga yozmaydi, faqat taklif (tekshiruv.test.ts; acceptance 20270119000100). */
       'tekshiruv',
+      /* Hujjat paketi (2026-11-19): /api/hujjat-paket - actor FAQAT sessiyadan (sessiyaAktor). O'zi ma'lumot o'qimaydi: ro'yxat, token holati va
+         hujjat yasash o'sha sessiya bilan hujjat-maydoni / sb / hujjat-yarat handlerlari orqali (har biri kompaniya a'zoligini o'zi tekshiradi).
+         R2 dagi tayyor paket kaliti aktorga bog'langan (paket/u<aktor>/...), begona aktor - 404, muddati 15 daqiqa (hujjat-paket-yig.test.ts). */
+      'hujjat-paket',
       /* Bildirishnoma yetkazish (2026-11-05): sessiyasiz FON ISHI (GitHub Actions). Kirish faqat X-Cron-Kalit == BILDIRISHNOMA_CRON_KALIT
          (sozlanmagan → 503, noto'g'ri → 403); kompaniya ma'lumoti qaytmaydi, faqat service_role navbat RPC lari (bildirishnoma-yetkaz.test.ts). */
       'bildirishnoma-yetkaz',
@@ -90,7 +98,14 @@ yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 
          kompaniya qatlami (kompaniya_id) faqat shu kompaniya a'zosi yoki superadmin uchun (aks holda 403); holat/kursor fayllari hech qachon berilmaydi (src/lib/smeta-ai/tajriba-indeks.test.ts).
          /api/tajriba-tick - sessiyasiz tungi FON ISHI (GitHub Actions): faqat X-Cron-Kalit == BILDIRISHNOMA_CRON_KALIT (sozlanmagan -> 503, noto'g'ri -> 403);
          javobda faqat sonlar, bazadan faqat o'qiydi (_shared/tajriba-tick.test.ts). */
-      'tajriba-indeks', 'tajriba-tick']);
+      'tajriba-indeks', 'tajriba-tick',
+      /* Suhbat (messenjer) BFF (2026-12): /api/suhbat (POST) va /api/suhbat-ws (WebSocket GET) — aktor FAQAT sessiyadan (sessiyaOl; yo'q -> 401),
+         faol kompaniyalar roleAuthority (yangi DB vakolati) dan; tanadagi actor/kompaniyaga ishonilmaydi; kimlar bilan suhbat — t2_suhbat_hamroh_ruxsat_v1 (umumiy faol kompaniya).
+         Cookie so'rovlarida CSRF/Origin tekshiruvi (originYaroqli); kompaniya-doirali permission kerak emas (shaxsiy muloqot). Xabar matni bazaga yozilmaydi (suhbat.test.ts). */
+      'suhbat', 'suhbat-ws',
+      /* Kompaniya taklif onboarding (2026-12-03, KOMPANIYA-ONBOARDING-20261203): /api/kompaniya-taklif - actor FAQAT sessiyadan, origin tekshiruvi (CSRF); ochiq kod bazaga YOZILMAYDI (faqat SHA-256 xesh),
+         kod javobda bir marta; a'zolik/boshqaruvchi roli/INN/tenant/tezlik cheklovi/operation_id har RPC ichida bazada (supabase/tests/kompaniya-taklif-pglite.mjs, functions/api/kompaniya-taklif.test.ts). */
+      'kompaniya-taklif']);
     const routes=readdirSync(resolve(root,'frontend/functions/api')).filter(n=>n.endsWith('.ts')&&!n.endsWith('.test.ts')&&!n.startsWith('_')).map(n=>n.slice(0,-3));
     expect(routes.filter(n=>!SCOPED_APIS.has(n)&&!exceptions.has(n))).toEqual([]);
   });

@@ -19,6 +19,7 @@
   "Davom etish": { "ru": "Продолжить", "en": "Continue" },
   "Taklifni bekor qilish": { "ru": "Отмена приглашения", "en": "Cancel invitation" },
   "Google kirish usuli akkauntingizga qo‘shildi.": { "ru": "Способ входа через Google добавлен к вашему аккаунту.", "en": "The Google sign-in method was added to your account." },
+  "Kirish xizmati vaqtincha javob bermayapti. Birozdan so‘ng qayta urinib ko‘ring.": { "ru": "Служба входа временно не отвечает. Попробуйте снова чуть позже.", "en": "Sign-in is temporarily unavailable. Please try again shortly." },
   "Kirish usullari": { "ru": "Способы входа", "en": "Sign-in methods" },
   "Bitta odam — bitta hisob. Bu yerda shu hisobga ulangan barcha usullar; qaysi biri bilan kirsangiz ham shu hisobga tushasiz.": { "ru": "Один человек — один аккаунт. Здесь все способы входа этого аккаунта; каким бы вы ни вошли, попадёте в него.", "en": "One person — one account. All sign-in methods linked to this account; whichever you use, you land here." },
   "Kirish usulini uzish": { "ru": "Отключить способ входа", "en": "Disconnect sign-in method" },

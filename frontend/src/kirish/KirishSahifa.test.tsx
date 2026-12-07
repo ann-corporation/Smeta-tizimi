@@ -6,7 +6,13 @@ import { MemoryRouter } from 'react-router-dom';
 const m = vi.hoisted(() => ({ navigate: vi.fn(), toast: vi.fn() }));
 vi.mock('react-router-dom', async (asl) => ({ ...(await asl<typeof import('react-router-dom')>()), useNavigate: () => m.navigate }));
 vi.mock('../umumiy/ui/Toast', () => ({ toast: m.toast }));
-vi.mock('./GoogleKirish', () => ({ default: () => null }));
+vi.mock('./GoogleKirish', () => ({
+  default: ({ onNatija }: { onNatija: (n: { ok: false; xato: string }) => void }) => (
+    <button type="button" onClick={() => onNatija({ ok: false, xato: 'Kirish xizmati vaqtincha javob bermayapti. Birozdan so‘ng qayta urinib ko‘ring.' })}>
+      Google orqali kirish
+    </button>
+  ),
+}));
 // Desktop yuklab olish bloki mount paytida /desktop-release.json ni fetch qiladi; bu testlar faqat kirish API chaqiruvlarini sanaydi.
 vi.mock('../components/public-entry/DesktopDownload', () => ({ DesktopDownload: () => null }));
 vi.mock('../components/public-entry/AppDownloads', () => ({ AppDownloads: () => null }));
@@ -24,6 +30,17 @@ const kodSora = async (email: string) => {
 
 describe('Email kod bilan kirish', () => {
   beforeEach(() => { m.navigate.mockReset(); m.toast.mockReset(); });
+
+  it('Google xatosi parol formasi yopiq bo‘lganda ko‘rinadi', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => javob({ ok: false }, 401)));
+    render(<MemoryRouter><KirishSahifa /></MemoryRouter>);
+    expect(screen.getByRole('button', { name: /Telefon va parol/ }).getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Google orqali kirish' }));
+    const ogoh = await screen.findByRole('alert');
+    expect(ogoh.closest('[hidden]')).toBeNull();
+    expect(ogoh.textContent).toContain('Kirish xizmati vaqtincha javob bermayapti');
+    expect(m.navigate).not.toHaveBeenCalled();
+  });
 
   it('mavjud hisob: kod → 6-raqamda avtomatik tasdiq → rol sahifasi', async () => {
     const fetchMock = vi.fn(async (_u: string, init?: { body?: string }) => {

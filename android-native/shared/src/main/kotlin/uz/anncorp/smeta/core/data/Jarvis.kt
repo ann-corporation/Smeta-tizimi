@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
 /** Outcome of one Jarvis question. Charging (aiHisobli) happens on the server; the app only shows what came back. */
 sealed interface JarvisResult {
     /** [previewToken] = a write preview waiting for the user's manual confirmation (server 2_preview.token); nothing is saved until [JarvisRepository.confirm]. */
-    data class Answer(val text: String, val local: Boolean, val previewToken: String? = null) : JarvisResult
+    data class Answer(val text: String, val local: Boolean, val previewToken: String? = null, val warehouse: JarvisWarehouse? = null) : JarvisResult
     /** HTTP 402: the token balance / budget does not cover the question. [message] is the server's own text. */
     data class Budget(val message: String?) : JarvisResult
     /** HTTP 422/403 about the company context (pick a company, no access, context too large). */
@@ -72,9 +72,10 @@ class JarvisRepository(private val api: BffApi) {
             val h = historyJson(history)
             if (h.isNotEmpty()) put("tarix", h)
         })
-        return map(r)
+        return map(r, companyId)
     }
 
+    suspend fun warehouseRequest(request: JarvisWarehouseRequest): ApiResult = api.bff("/api/ombor-buyruq", "POST", request.body)
     /** The web card's confirm: POST /api/f2-buyruq { amal: tasdiq, token, tasdiqlayman } - the only call that writes. Returns null on success, else the error text. */
     suspend fun confirm(companyId: Long, token: String): String? =
         failText(api.bff("/api/f2-buyruq", "POST", buildJsonObject { put("amal", "tasdiq"); put("kompaniya_id", companyId); put("token", token); put("tasdiqlayman", true) }))
@@ -217,7 +218,9 @@ class JarvisRepository(private val api: BffApi) {
         }
 
         const val MAX_QUESTION = 1000
-        const val MAX_HISTORY = 6
+        const val MAX_HISTORY = 16
+        const val MAX_HISTORY_TEXT = 6000
+        const val MAX_HISTORY_TOTAL = 24000
         const val MAX_SAVED = 12
         private const val MAX_TRANSCRIPT = 256
         private const val MAX_SAVED_TEXT = 16_000
@@ -226,10 +229,26 @@ class JarvisRepository(private val api: BffApi) {
         const val PATH = "/api/agent-ish"
         const val PAGE = "/android/jarvis"
 
-        /** Last [MAX_HISTORY] non-blank turns in the server's shape ({rol: user|assistant, matn}). Pure. */
+        /** Bounded transport excerpt, matching server/web suhbatKonteksti. Never truncates the canonical saved transcript. */
         fun historyJson(history: List<ChatMsg>): JsonArray = buildJsonArray {
-            history.filter { it.text.isNotBlank() }.takeLast(MAX_HISTORY).forEach {
-                add(buildJsonObject { put("rol", if (it.mine) "user" else "assistant"); put("matn", it.text.trim().take(500)) })
+            val indexes = ((0 until minOf(32, history.size)) + (maxOf(0, history.size - 128) until history.size)).distinct().sorted()
+            val valid = indexes.mapNotNull { index ->
+                val turn = history[index]
+                if (turn.text.isBlank()) null else index to if (turn.text.length > MAX_HISTORY_TEXT)
+                    turn.copy(text = turn.text.take(MAX_HISTORY_TEXT - 24) + "\n[TRUNCATED BY LIMIT]") else turn
+            }
+            val goal = valid.firstOrNull { it.second.mine }
+            val selected = mutableListOf<Pair<Int, ChatMsg>>()
+            if (goal != null) selected += goal
+            var size = goal?.second?.text?.length ?: 0
+            for (entry in valid.asReversed()) {
+                if (entry.first == goal?.first) continue
+                if (selected.size >= MAX_HISTORY) break
+                if (size + entry.second.text.length > MAX_HISTORY_TOTAL) continue
+                selected += entry; size += entry.second.text.length
+            }
+            selected.sortedBy { it.first }.forEach { (_, turn) ->
+                add(buildJsonObject { put("rol", if (turn.mine) "user" else "assistant"); put("matn", turn.text) })
             }
         }
 
@@ -253,7 +272,7 @@ class JarvisRepository(private val api: BffApi) {
         }
 
         /** Pure, unit tested. The server's error text is `xabar` (ai-savol) or `error` (agent-ish). */
-        fun map(r: ApiResult): JarvisResult {
+        fun map(r: ApiResult, companyId: Long? = null): JarvisResult {
             val o = r.body as? JsonObject
             val msg = ((o?.get("xabar") ?: o?.get("error")) as? JsonPrimitive)?.takeIf { it.isString }?.content
             return when {
@@ -262,7 +281,7 @@ class JarvisRepository(private val api: BffApi) {
                 r.ok && (o?.get("ok") as? JsonPrimitive)?.content != "false" -> {
                     val text = (o?.get("javob") as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim().orEmpty()
                     val local = (o?.get("provider") as? JsonPrimitive)?.content == "local" || (o?.get("model") as? JsonPrimitive)?.content == "local"
-                    if (text.isEmpty()) JarvisResult.Server(null) else JarvisResult.Answer(text, local, previewToken(o))
+                    if (text.isEmpty()) JarvisResult.Server(null) else JarvisResult.Answer(text, local, previewToken(o), parseJarvisWarehouse(o?.get("warehouse_reply"), companyId))
                 }
                 r.status == 422 || r.status == 403 -> JarvisResult.Context(msg)
                 else -> JarvisResult.Server(msg)

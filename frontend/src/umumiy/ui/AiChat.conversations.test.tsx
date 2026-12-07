@@ -1,31 +1,59 @@
 import { beforeEach, afterEach, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, act, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import type { YordamchiUlanish } from './yordamchi/ishlov';
 import type { KasbIshchi } from '../../api/t2-agent-ish';
-const m=vi.hoisted(()=>({ask:vi.fn(),load:vi.fn(),list:vi.fn(),intent:vi.fn(),save:vi.fn(),sync:vi.fn(),append:vi.fn(),mutate:vi.fn(),diskRead:vi.fn(),diskSave:vi.fn(),diskRemove:vi.fn(),page:vi.fn()}));
+const m=vi.hoisted(()=>({ask:vi.fn(),load:vi.fn(),list:vi.fn(),intent:vi.fn(),save:vi.fn(),sync:vi.fn(),append:vi.fn(),mutate:vi.fn(),diskRead:vi.fn(),diskSave:vi.fn(),diskRemove:vi.fn(),diskAck:vi.fn(),page:vi.fn(),cacheOpen:vi.fn(),cache:new Map<string,string>()}));
 vi.mock('../../api/t2-agent-ish',()=>({niyatLlmOl:m.intent,suhbatRoyxatOl:m.list,suhbatServerga:m.save,suhbatServerdanOl:m.load,kasbSavolOqim:m.ask,tizimYordamSavol:vi.fn()}));
 vi.mock('../../api/jarvis-suhbat-sync',()=>({syncJarvisConversation:m.sync,appendJarvisMessages:m.append,mutateJarvisConversation:m.mutate,jarvisConversationPage:m.page}));
-vi.mock('../../lib/jarvis/conversation-outbox',()=>({jarvisOutboxRead:m.diskRead,jarvisOutboxStore:m.diskSave,jarvisOutboxRemove:m.diskRemove}));
+vi.mock('../../lib/jarvis/conversation-outbox',()=>({jarvisOutboxAcknowledge:m.diskAck,jarvisOutboxRead:m.diskRead,jarvisOutboxStore:m.diskSave,jarvisOutboxRemove:m.diskRemove}));
+vi.mock('../../lib/jarvis/conversation-cache',()=>({openConversationCache:m.cacheOpen}));
 vi.mock('./AiBaho',()=>({AiBaho:()=>null}));vi.mock('./AiHarakatKarta',()=>({AiHarakatKarta:()=>null}));
 vi.mock('../../lib/yordamchi/niyat',()=>({niyatAniqla:()=>({tur:'nomalum',yaqin:[]})}));
 vi.mock('../../lib/yordamchi/niyat-llm',()=>({niyatLlmGaMosmi:()=>true}));
 import {AiChat} from './AiChat';
 const helper={sahifalar:[],obyektlar:[],joriyObyekt:null,motor:{holat:'tayyor'}} as unknown as YordamchiUlanish;
 const role={rol:'pto',profil:'pto',nom:'PTO',vazifa:'Smeta',kategoriyalar:[],namuna_savollar:[],taqiq_izoh:'',boshqalar:[]} as KasbIshchi;
-const view=(uid=7,k=17)=><MemoryRouter><AiChat kompaniyaId={k} foydalanuvchiId={uid} kasb={role} sahifa="/admin" generatsiya={0} yordamchi={helper}/></MemoryRouter>;
+const view=(uid=7,k=17,customRole=role)=><MemoryRouter><AiChat kompaniyaId={k} foydalanuvchiId={uid} kasb={customRole} sahifa="/admin" generatsiya={0} yordamchi={helper}/></MemoryRouter>;
 const choose=(id:string)=>fireEvent.change(screen.getByLabelText('Suhbatni tanlash'),{target:{value:id}});
-beforeEach(()=>{localStorage.clear();sessionStorage.clear();m.ask.mockReset();m.intent.mockReset();m.load.mockReset();m.list.mockReset().mockResolvedValue([]);m.save.mockReset().mockResolvedValue(null);
+beforeEach(()=>{localStorage.clear();sessionStorage.clear();m.cache.clear();m.cacheOpen.mockReset().mockImplementation(async(actor:number,company:number)=>{
+ const active=`jarvis-chat:${actor}:${company}`,archive=`jarvis-suhbatlar:${actor}:${company}`;
+ for(const [key,store] of [[active,sessionStorage],[active+':id',sessionStorage],[archive,localStorage]] as const){const value=store.getItem(key);if(value!==null){m.cache.set(key,value);store.removeItem(key);}}
+ return {getItem:(key:string)=>m.cache.get(key)??null,setItem:(key:string,value:string)=>m.cache.set(key,value),removeItem:(key:string)=>m.cache.delete(key),flush:async()=>{}};
+ });m.ask.mockReset();m.intent.mockReset();m.load.mockReset();m.list.mockReset().mockResolvedValue([]);m.save.mockReset().mockResolvedValue(null);
  m.sync.mockReset().mockResolvedValue(null);
  m.append.mockReset().mockResolvedValue(null);
  m.mutate.mockReset().mockResolvedValue({status:'failed'});
  m.diskRead.mockReset().mockResolvedValue(null);
  m.diskSave.mockReset().mockResolvedValue(true);
  m.diskRemove.mockReset().mockResolvedValue(true);
+ m.diskAck.mockReset().mockResolvedValue(true);
  m.page.mockReset().mockResolvedValue(null);
  localStorage.setItem('jarvis-suhbatlar:7:17',JSON.stringify(['a','b'].map(id=>({id,sarlavha:'Chat '+id,yangilandi:Date.now(),xabarlar:[{rol:'user',matn:'Message '+id}]}))));});
 afterEach(()=>{vi.useRealTimers();cleanup();});
 const send=(text:string)=>{fireEvent.change(screen.getByRole('textbox'),{target:{value:text}});fireEvent.keyDown(screen.getByRole('textbox'),{key:'Enter'});};
+it('passes current object and linked act IDs to the server rather than only the object name', async () => {
+ m.ask.mockResolvedValue({ok:true,javob:'OK'});
+ const current={...helper,joriyObyekt:{id:3,nom:'Synthetic object'}} as YordamchiUlanish;
+ render(<MemoryRouter initialEntries={['/admin/f2-tarix?obyekt=3&akt=41']}><AiChat kompaniyaId={17} foydalanuvchiId={7} kasb={role} sahifa="/admin/f2-tarix" generatsiya={0} yordamchi={current}/></MemoryRouter>);
+ await act(async()=>{});send('Shu hujjatni tekshir');await waitFor(()=>expect(m.ask).toHaveBeenCalledTimes(1));
+ expect(m.ask.mock.calls[0][2]).toMatchObject({obyektId:3,aktId:41,obyektNomi:'Synthetic object'});
+});
+it('aborts an old F2 answer when the linked act changes inside the same page', async () => {
+ let finish!:(value:unknown)=>void;
+ m.ask.mockReturnValue(new Promise(resolve=>{finish=resolve;}));
+ function CurrentAct(){
+  const navigate=useNavigate();
+  return <><button onClick={()=>navigate('?obyekt=3&akt=42')}>Switch linked act</button><AiChat kompaniyaId={17} foydalanuvchiId={7} kasb={role} sahifa="/admin/f2-tarix" generatsiya={0} yordamchi={helper}/></>;
+ }
+ render(<MemoryRouter initialEntries={['/admin/f2-tarix?obyekt=3&akt=41']}><CurrentAct/></MemoryRouter>);
+ await act(async()=>{});send('Shu hujjatni tekshir');await waitFor(()=>expect(m.ask).toHaveBeenCalledTimes(1));
+ const signal=m.ask.mock.calls[0][2].signal;
+ fireEvent.click(screen.getByText('Switch linked act'));
+ await waitFor(()=>expect(signal.aborted).toBe(true));
+ await act(async()=>finish({ok:true,javob:'OLD ACT RESULT'}));
+ expect(screen.queryByText('OLD ACT RESULT')).toBeNull();
+});
 const tick=(ms:number)=>act(async()=>{await vi.advanceTimersByTimeAsync(ms);});
 
 function remoteFixture() {
@@ -52,7 +80,7 @@ it('loads older pages without duplicate newest rows, then opens an archived conv
  expect(m.load).toHaveBeenCalledWith(17,old.id);
 });
 
-it('restores an encrypted queued append after reopening and removes it only after acknowledgment', async () => {
+it('restores an encrypted queued append and checkpoints acknowledgement before moving on', async () => {
  const {row,etag} = await openVersionedChat();
  m.ask.mockResolvedValue({ok:true,javob:'Synthetic pending answer'});
  m.append.mockResolvedValueOnce(null);
@@ -69,7 +97,8 @@ it('restores an encrypted queued append after reopening and removes it only afte
  expect(screen.getByText('Synthetic pending answer')).toBeTruthy();
  await tick(1000);
  expect(m.append.mock.calls[1]).toEqual(sent);
- expect(m.diskRemove).toHaveBeenCalledWith(owner,record.operation);
+ expect(m.diskAck).toHaveBeenCalledWith(owner,record.operation,'b'.repeat(32));
+ expect(m.diskRemove).not.toHaveBeenCalled();
 });
 
 it('discards only the local outbox after explicit confirmation of a stored conflict', async () => {
@@ -325,7 +354,8 @@ it('retries creation with the same id and first messages then appends new turns 
  expect(m.append.mock.calls[0].slice(0,4)).toEqual([17,id,tag,[{r:'user',m:'Second synthetic request'},{r:'ai',m:'Verified answer'}]]);
  expect(m.save).not.toHaveBeenCalled();
  expect(sessionStorage.getItem('jarvis-chat:7:17')).toBeNull();
- expect(localStorage.getItem('jarvis-suhbatlar:7:17')).not.toContain('First synthetic request');
+ expect(m.cache.get('jarvis-suhbatlar:7:17') ?? '').not.toContain('First synthetic request');
+ expect(localStorage.getItem('jarvis-suhbatlar:7:17')).toBeNull();
 });
 
 it('keeps a second turn queued while the first create request is in flight',async()=>{
@@ -371,7 +401,7 @@ it('saving status does not stay stale while a streaming answer is in progress',a
 it('merely opening a local conversation neither re-sends it nor bumps its timestamp',async()=>{
  vi.useFakeTimers();const arch=JSON.parse(localStorage.getItem('jarvis-suhbatlar:7:17')!);const old=Date.now()-86_400_000;arch[0].yangilandi=old;localStorage.setItem('jarvis-suhbatlar:7:17',JSON.stringify(arch));
  render(view());await tick(0);choose('a');await tick(3000);expect(m.save).not.toHaveBeenCalled();
- expect(JSON.parse(localStorage.getItem('jarvis-suhbatlar:7:17')!).find((q:{id:string})=>q.id==='a').yangilandi).toBe(old);
+ expect(JSON.parse(m.cache.get('jarvis-suhbatlar:7:17')!).find((q:{id:string})=>q.id==='a').yangilandi).toBe(old);
  m.ask.mockResolvedValue({ok:true,javob:'OK'});send('Yana');await tick(0);await tick(1500);expect(m.save).toHaveBeenCalledTimes(1);expect(m.save.mock.calls[0][1]).toBe('a');
 });
 
@@ -404,7 +434,7 @@ it('changing the company cannot copy the previous company history into the new a
  const v=render(view());await act(async()=>{});choose('a');expect(screen.getByText('Message a',{selector:'p'})).toBeTruthy();v.rerender(view(7,18));await waitFor(()=>expect(screen.queryByText('Message a',{selector:'p'})).toBeNull());
  expect(localStorage.getItem('jarvis-suhbatlar:7:18')).toBeNull();expect(sessionStorage.getItem('jarvis-chat:7:18')??'').not.toContain('Message a');
 });
-it('reopening preserves the selected conversation identity without duplicate archives',async()=>{const v=render(view());await act(async()=>{});choose('a');v.unmount();render(view());await act(async()=>{});const archive=JSON.parse(localStorage.getItem('jarvis-suhbatlar:7:17')!);expect(archive.map((q:{id:string})=>q.id).sort()).toEqual(['a','b']);expect(screen.getByText('Message a',{selector:'p'})).toBeTruthy();});
+it('reopening preserves the selected conversation identity without duplicate archives',async()=>{const v=render(view());await act(async()=>{});choose('a');v.unmount();render(view());await act(async()=>{});const archive=JSON.parse(m.cache.get('jarvis-suhbatlar:7:17')!);expect(archive.map((q:{id:string})=>q.id).sort()).toEqual(['a','b']);expect(screen.getByText('Message a',{selector:'p'})).toBeTruthy();});
 
 it('remote loading is visible and cancellation preserves the current conversation',async()=>{
  let done!:(v:unknown)=>void;m.list.mockResolvedValue([{id:'remote',sarlavha:'Remote',yangilandi:new Date().toISOString()}]);m.load.mockReturnValue(new Promise(r=>done=r));
@@ -437,4 +467,33 @@ it('a repeated question does not erase an earlier identical user message',async(
  sessionStorage.setItem('jarvis-chat:7:17',JSON.stringify([{id:'old',rol:'user',matn:'Takror tekshir'},{id:'reply',rol:'ai',matn:'Old result'}]));
  m.ask.mockResolvedValue({ok:true,javob:'OK'});render(view());await act(async()=>{});send('Takror tekshir');await waitFor(()=>expect(m.ask).toHaveBeenCalledTimes(1));
  expect(m.ask.mock.calls[0][2].tarix).toEqual([{rol:'user',matn:'Takror tekshir'},{rol:'assistant',matn:'Old result'}]);
+});
+
+const cachePort=(data:Record<string,string>)=>({getItem:(key:string)=>data[key]??null,setItem:(key:string,value:string)=>{data[key]=value;},removeItem:(key:string)=>{delete data[key];},flush:async()=>{}});
+it('late encrypted hydration cannot paint the previous actor into a new company',async()=>{
+ let done!:(p:ReturnType<typeof cachePort>)=>void;
+ m.cacheOpen.mockImplementationOnce(()=>new Promise(r=>{done=r;})).mockResolvedValueOnce(cachePort({'jarvis-chat:8:18':JSON.stringify([{id:'new',rol:'user',matn:'New actor cache'}]),'jarvis-chat:8:18:id':'new'}));
+ const v=render(view(7,17,{...role,namuna_savollar:['Synthetic prompt']}));expect((screen.getByRole('textbox') as HTMLTextAreaElement).readOnly).toBe(true);expect(m.diskRead).not.toHaveBeenCalled();
+ expect((screen.getByRole('button',{name:'Synthetic prompt'}) as HTMLButtonElement).disabled).toBe(true);fireEvent.click(screen.getByRole('button',{name:'Synthetic prompt'}));expect(m.ask).not.toHaveBeenCalled();
+ v.rerender(view(8,18));await screen.findByText('New actor cache',{selector:'p'});
+ await act(async()=>done(cachePort({'jarvis-chat:7:17':JSON.stringify([{id:'old',rol:'user',matn:'Wrong actor cache'}])})));
+ expect(screen.queryByText('Wrong actor cache')).toBeNull();expect(screen.getByText('New actor cache',{selector:'p'})).toBeTruthy();
+});
+it('hydrates the encrypted cache before restoring the durable pending head',async()=>{
+ let done!:(p:ReturnType<typeof cachePort>)=>void;m.cacheOpen.mockImplementationOnce(()=>new Promise(r=>{done=r;}));
+ m.diskRead.mockResolvedValueOnce({kind:'create',id:'pending',operation:'pending',title:'Synthetic',turns:[{r:'user',m:'Durable pending text'}],preview:[{r:'user',m:'Durable pending text'}]});
+ render(view());expect(m.diskRead).not.toHaveBeenCalled();
+ await act(async()=>done(cachePort({'jarvis-chat:7:17':JSON.stringify([{id:'old',rol:'user',matn:'Old completed cache'}]),'jarvis-chat:7:17:id':'old'})));
+ await screen.findByText('Durable pending text',{selector:'p'});expect(screen.queryByText('Old completed cache')).toBeNull();
+ expect(m.diskRemove).not.toHaveBeenCalled();
+});
+
+it('shows encrypted-cache failure while allowing the online chat after hydration',async()=>{
+ let warn!:()=>void;
+ m.cacheOpen.mockImplementationOnce(async(_actor:number,_company:number,failed:()=>void)=>{warn=failed;return cachePort({});});
+ render(view());await waitFor(()=>expect((screen.getByRole('textbox') as HTMLTextAreaElement).readOnly).toBe(false));
+ fireEvent.click(screen.getByRole('button',{name:'Yangi suhbat'}));await act(async()=>warn());
+ await screen.findByText('Suhbatning mahalliy nusxasi shifrlanib saqlanmadi. Eski nusxa o‘chirilmadi.');
+ await waitFor(()=>expect((screen.getByRole('textbox') as HTMLTextAreaElement).readOnly).toBe(false));
+ expect(sessionStorage.getItem('jarvis-chat:7:17')).toBeNull();
 });

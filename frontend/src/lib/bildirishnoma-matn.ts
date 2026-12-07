@@ -17,7 +17,10 @@ export const BILDIRISHNOMA_MATN: Readonly<Record<string, string>> = {
   'tekshiruv.yuborildi': 'Texnadzor F-2 ni ko‘rib chiqdi',
   'tekshiruv.qaror': 'PTO texnadzor taklifi bo‘yicha qaror qildi',
   'tekshiruv.akt_yangilandi': 'F-2 yangilandi: o‘zgarishlarni ko‘ring',
+  'narx.sakrash': 'Resurs narxi keskin o‘zgardi',
   'chizma.qaror': 'Chizma revizyasi bo‘yicha qaror keldi',
+  'tomon.taqdim': 'Sizga yangi taqdim keldi',
+  'tomon.qaror': 'Taqdim bo‘yicha qaror keldi',
 };
 
 /** Muddat qatori (Telegram matnida va ro'yxatda). */
@@ -51,8 +54,20 @@ export function bildirishnomaHavolasi(b: { havola?: string | null; mavzu: string
     if (b.mavzu === 'tekshiruv.yuborildi') return akt && ob ? `/admin/f2-tayyorlash?obyekt=${ob}&akt=${akt}` : '/admin/f2-tayyorlash';
     return tok ? `/tekshiruv/${tok}` : null;
   }
+  if (b.mavzu.startsWith('narx.')) { const ob = musbatId(p.obyekt_id); return ob ? `/admin/holat/${ob}` : null; }
   if (b.mavzu.startsWith('chizma.')) return '/admin/chizmalar';
-  if (b.mavzu.startsWith('tomon.')) return '/admin/murojaatlar';
+  if (b.mavzu.startsWith('tomon.')) {
+    // Tomon hodisasi payload'i (t2_tomon_hodisa → t2_outbox): taqdim_id / murojaat_id. Aniq hujjatni ochamiz.
+    const murojaat = musbatId(p.murojaat_id);
+    if (murojaat) return `/admin/murojaatlar?id=${murojaat}`;
+    const taqdim = musbatId(p.taqdim_id);
+    if (taqdim) {
+      // Qaror/qaytarish — yuborgan tomonga keladi (Yuborilgan); qolganlari — qabul qiluvchiga (Kelgan).
+      const yuborgan = b.mavzu === 'tomon.qaror' || b.mavzu === 'tomon.qaytarish';
+      return `/admin/taqdimlar?id=${taqdim}${yuborgan ? '&yonalish=yuborilgan' : ''}`;
+    }
+    return '/admin/murojaatlar';
+  }
   return null;
 }
 

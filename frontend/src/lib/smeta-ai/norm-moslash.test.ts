@@ -175,3 +175,17 @@ describe('worker entry points (avtoTanlov / kichikNomzodlar)', () => {
     expect(qoshniToplamlar({ id: 'x', bolim: 'A' }, [o('1', 'A', 'Е06-01-001-1'), o('2', 'B', 'Е15-02-016-1'), o('3', 'A', null), o('x', 'A', 'Е01-02-057-2')])).toEqual(['Е06']);
   });
 });
+
+it('retrieves a compatible norm even when more than 200 incompatible units share the same wording', () => {
+  const words = 'Монтаж синтетического контрольного элемента';
+  const rows = Array.from({ length: 220 }, (_, i) => W('wrong' + i, 'Е06-01-001-' + (i + 1), words, 'Е06', 'м³', 'T'));
+  rows.push(W('right', 'Е06-01-002-1', words, 'Е06', 'м²', 'T'));
+  const matcher = new NormMoslash({ allWorks: () => rows, tableLabel: () => '' });
+  expect(matcher.qidir({ nom: words, birlik: 'м²' }).map(h => h.d.w.id)).toEqual(['right']);
+});
+
+it('keeps the estimator original wording searchable when the AI paraphrase misses it', () => {
+  const words = 'Монтаж синтетического контрольного элемента';
+  const matcher = new NormMoslash({ allWorks: () => [W('right', 'Е06-01-002-1', words, 'Е06', 'м²', 'T')], tableLabel: () => '' });
+  expect(matcher.qidir({ nom: 'Квантовая телепортация', tavsif: words, birlik: 'м²' })[0]?.d.w.id).toBe('right');
+});

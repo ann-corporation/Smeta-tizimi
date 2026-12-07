@@ -80,7 +80,12 @@ export function lokalObyektlar(o: LokalOptions = {}): { obyektlar: LokalObyekt[]
   const harita = new Map<string, string>();
   for (const x of xom) {
     const k = kalitlar(x.qatorlar);
-    const bor = kept.find(y => { let c = 0; for (const s of k) if (y.k.has(s)) c++; return c / Math.max(1, Math.min(k.size, y.k.size)) >= chegara; });
+    const bor = kept.find(y => {
+      if (y.o.kompaniya !== x.kompaniya) return false;
+      let c = 0;
+      for (const s of k) if (y.k.has(s)) c++;
+      return c / Math.max(1, Math.min(k.size, y.k.size)) >= chegara;
+    });
     if (bor) { bor.o.nusxa.push(...x.nusxa); bor.o.t = Math.min(bor.o.t || x.t, x.t || bor.o.t); harita.set(x.id, bor.o.id); birlashtirildi++; continue; }
     harita.set(x.id, x.id);
     kept.push({ o: x, k });

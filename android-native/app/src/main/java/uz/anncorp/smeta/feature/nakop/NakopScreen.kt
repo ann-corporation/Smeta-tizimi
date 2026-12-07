@@ -26,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -50,6 +51,13 @@ import uz.anncorp.smeta.core.data.F2Act
 import uz.anncorp.smeta.core.data.F2Repository
 import uz.anncorp.smeta.core.data.GenItem
 import uz.anncorp.smeta.core.data.GenResult
+import uz.anncorp.smeta.core.data.buildGenSections
+import uz.anncorp.smeta.core.data.genButtonLabel
+import uz.anncorp.smeta.feature.docs.GenHeader
+import uz.anncorp.smeta.feature.docs.PREVIEW
+import uz.anncorp.smeta.feature.docs.genErrorRes
+import uz.anncorp.smeta.feature.docs.genViewing
+import uz.anncorp.smeta.core.data.genPreviewVisible
 import uz.anncorp.smeta.core.data.MoneyRepository
 import uz.anncorp.smeta.core.data.NakopMonth
 import uz.anncorp.smeta.core.data.NakopRepository
@@ -129,17 +137,8 @@ class NakopViewModel @Inject constructor(
         if (local.value.generating != null) return
         local.update { it.copy(generating = item.key + '|' + format, error = null) }
         viewModelScope.launch {
-            val r = genRepo.generate(companyId, id, item, format)
-            local.update {
-                when (r) {
-                    is GenResult.Ready -> it.copy(generating = null, viewing = Viewing(DocItem(-1, r.name, item.type, r.mime, r.bytes.size.toLong(), "", "", true), r.name, r.mime, r.bytes))
-                    GenResult.Offline -> it.copy(generating = null, error = R.string.docs_err_offline)
-                    GenResult.NoTokens -> it.copy(generating = null, error = R.string.gen_err_tokens)
-                    GenResult.Forbidden -> it.copy(generating = null, error = R.string.docs_err_forbidden)
-                    GenResult.DataIncomplete -> it.copy(generating = null, error = R.string.gen_err_data)
-                    is GenResult.Failed -> it.copy(generating = null, error = R.string.gen_err_server)
-                }
-            }
+            val r = if (format == PREVIEW) genRepo.preview(companyId, id, item) else genRepo.generate(companyId, id, item, format)
+            local.update { if (r is GenResult.Ready) it.copy(generating = null, viewing = genViewing(r, item)) else it.copy(generating = null, error = genErrorRes(r)) }
         }
     }
 
@@ -152,6 +151,8 @@ class NakopViewModel @Inject constructor(
 @Composable
 fun NakopScreen(onBack: () -> Unit, onResources: (Long) -> Unit, onOpenF2: (Long) -> Unit, vm: NakopViewModel = hiltViewModel()) {
     val ui by vm.state.collectAsStateWithLifecycle()
+    var showRows by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (showRows) { NakopRowsPane(ui.name, onBack = { showRows = false }); return }
     val viewing = ui.viewing
     if (viewing != null) {
         BackHandler { vm.closeViewer() }
@@ -183,11 +184,15 @@ fun NakopScreen(onBack: () -> Unit, onResources: (Long) -> Unit, onOpenF2: (Long
                     items(view.months, key = { it.month }) { m -> MonthCard(m, ui.generating) { item, fmt -> vm.generate(item, fmt) } }
                     if (view.others.isNotEmpty()) {
                         item { Text(stringResource(R.string.p8_nk_others), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 6.dp)) }
-                        items(view.others, key = { it.key }) { g -> GenCard(g, ui.generating) { fmt -> vm.generate(g, fmt) } }
+                        buildGenSections(view.others).forEach { s ->
+                            item(key = "h:" + s.label) { GenHeader(s) }
+                            items(s.items, key = { it.key }) { g -> GenCard(g, ui.generating) { fmt -> vm.generate(g, fmt) } }
+                        }
                     }
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { onResources(vm.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.p8_rv_title)) }
+                            Button(onClick = { showRows = true }, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.nk_rows_open)) }
                             OutlinedButton(onClick = { onOpenF2(vm.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.p8_reg_open_list)) }
                             Text(stringResource(R.string.p8_nk_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             UpdatedLine(ui.updatedAt)
@@ -231,12 +236,13 @@ private fun MonthCard(m: NakopMonth, generating: String?, onGenerate: (GenItem, 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     doc.formats.forEach { fmt ->
                         val busy = generating == doc.key + '|' + fmt
-                        val label = stringResource(if (fmt == "pdf") R.string.gen_pdf else R.string.gen_xlsx)
+                        val label = genButtonLabel(doc, fmt)
                         val mod = Modifier.weight(1f).heightIn(min = TouchTarget)
                         if (fmt == "pdf") Button(onClick = { onGenerate(doc, fmt) }, enabled = generating == null, modifier = mod) { if (busy) CircularProgressIndicator(Modifier.padding(2.dp), strokeWidth = 2.dp) else Text(label) }
                         else OutlinedButton(onClick = { onGenerate(doc, fmt) }, enabled = generating == null, modifier = mod) { if (busy) CircularProgressIndicator(Modifier.padding(2.dp), strokeWidth = 2.dp) else Text(label) }
                     }
                 }
+                if (genPreviewVisible(doc)) androidx.compose.material3.TextButton(onClick = { onGenerate(doc, PREVIEW) }, enabled = generating == null, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.gen_preview_free)) }
             }
         }
     }

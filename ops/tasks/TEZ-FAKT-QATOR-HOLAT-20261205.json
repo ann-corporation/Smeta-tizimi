@@ -1,0 +1,23 @@
+{
+  "id": "TEZ-FAKT-QATOR-HOLAT-20261205",
+  "title": "Fakt kiritish tezligi: t2_qator_holat zr ifodasi qatorga bir marta (view, ma'lumot/hajm +0 MB)",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/tez-fakt-qator-holat",
+  "base_sha": "039ebd3c9",
+  "status": "merged",
+  "owns": [
+    "supabase/migrations/20270209000100_t2_qator_holat_zr_bir_marta_v1.sql",
+    "supabase/migrations/20270209000100_t2_qator_holat_zr_bir_marta_v1.rollback.sql",
+    "supabase/migrations/20270209000100_t2_qator_holat_zr_bir_marta_v1.acceptance.sql",
+    "supabase/tests/t2-qator-holat-zr-pglite.mjs"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "supabase/migrations/20270131000100_t2_qator_holat_zm_lateral_v1.sql"
+  ],
+  "production_write_allowed": false,
+  "note": "Prodga qo'llanmagan. Qo'llash: egasi tasdig'i bilan migratsiya; keyin acceptance.sql.",
+  "merged_pr": 930
+}

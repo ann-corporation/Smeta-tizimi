@@ -1,0 +1,29 @@
+name: Token narx v2 SQL
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/token-narx-sql.yml'
+      - 'supabase/migrations/*t2_token_narx_*'
+      - 'supabase/tests/token-narx-v2-pglite.mjs'
+      - 'supabase/tests/token-narx-formula-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  token-narx-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL contract only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pg" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/pg/node_modules/@electric-sql/pglite" node supabase/tests/token-narx-v2-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/pg/node_modules/@electric-sql/pglite" node supabase/tests/token-narx-formula-pglite.mjs

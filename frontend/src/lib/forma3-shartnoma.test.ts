@@ -52,6 +52,17 @@ function ikkiObyekt(): Forma3ShartnomaObyekt[] {
 }
 
 describe('Forma 3 shartnoma — obyektlar bo‘yicha yig‘ish', () => {
+  it('G ustunini amaldagi server smetasidan oladi, F-2 bajarilishi va shartnoma bazasi alohida', () => {
+    const obs = ikkiObyekt();
+    const eski = f3ShartnomaYigish(obs, '2026-03');
+    obs[0].smetaYadro = { pryamye: 131.02, itogo4: 150.23, qqs: 18.03, vsego: 168.26 };
+    obs[1].smetaYadro = { pryamye: 90, itogo4: 100, qqs: 12, vsego: 112 };
+    const y = f3ShartnomaYigish(obs, '2026-03');
+    expect(y.jami.G).toEqual({ pryamye: 221.02, itogo4: 250.23, qqs: 30.03, vsego: 280.26 });
+    expect(y.jami.J).toEqual(eski.jami.J);
+    const h = forma3ShartnomaHujjat(obs, { davr: '2026-03', shartnomaRaqam: 'Test', shartnomaSumma: 500 });
+    expect(h.diqqat.some((d) => d.sabab.includes('стоимости договора'))).toBe(true);
+  });
   it('har obyekt O‘Z kf i bilan: obyekt summasi yagona obyekt-rejim F3 bilan teng, jami — yig‘indi', () => {
     const obs = ikkiObyekt();
     const y = f3ShartnomaYigish(obs, '2026-03');
@@ -309,8 +320,34 @@ describe('Forma 3 shartnoma — etalon shakli: har obyekt alohida varaq, summa a
   }
   const obs = () => { const o = ikkiObyekt(); const a = akt(12, '2026-03', 2_000_000, 2_300_000, 276_000); o[0] = { ...o[0], davrAktlari: [a], aktlarJami: [a] }; return o; };
 
-  it('sukut: har obyekt alohida varaq + oxirida «ИТОГО ПО ДОГОВОРУ» jamlama varag‘i; bitta rejimda hammasi bitta varaqda', async () => {
-    const h = forma3ShartnomaHujjat(obs(), { davr: '2026-03', shartnomaRaqam: 'T-1', shartnomaSumma: 30_000_000 });
+  it('sukut (egasi 2026-11-23): BITTA varaq — har obyekt bloki (QQS siz / QQS / QQS bilan) va oxirida «ИТОГО ПО ОБЪЕКТУ»', async () => {
+    const b = forma3ShartnomaHujjat(obs(), { davr: '2026-03', shartnomaRaqam: 'T-1', shartnomaSumma: 30_000_000 });
+    const kb = await yukla(b.bytes);
+    expect(kb.worksheets.filter((w) => w.name.startsWith('СЧЁТ-ФАКТ.')).length).toBe(1);
+    const m: string[] = []; kb.worksheets[0].eachRow((row) => row.eachCell((c) => { if (typeof c.value === 'string') m.push(c.value); }));
+    expect(m.filter((x) => x === 'ВСЕГО ПО ПОДОБЪЕКТУ').length).toBe(obs().length);
+    expect(m.some((x) => /^\d+\. ИТОГО ПО ОБЪЕКТУ$/.test(x))).toBe(true);
+  });
+
+  it('jami rejimi: BITTA varaq, bitta «1. ИТОГО ПО ОБЪЕКТУ» bloki, гр.6 = shartnoma summasi', async () => {
+    const j = forma3ShartnomaHujjat(obs(), { varaqRejim: 'jami', davr: '2026-03', shartnomaRaqam: 'T-1', shartnomaSumma: 30_000_000 });
+    const kitob = await yukla(j.bytes);
+    expect(kitob.worksheets[0].name).toBe('СЧЁТ-ФАКТ.');
+    expect(kitob.worksheets.filter((w) => w.name.startsWith('СЧЁТ-ФАКТ.')).length).toBe(1);
+    const matn: string[] = []; const sonlar: number[] = [];
+    kitob.worksheets[0].eachRow((row) => row.eachCell((c) => {
+      if (typeof c.value === 'string') matn.push(c.value);
+      const x = typeof c.value === 'number' ? c.value : c.value && typeof c.value === 'object' && 'result' in c.value ? Number((c.value as { result?: unknown }).result) : NaN;
+      if (Number.isFinite(x)) sonlar.push(x);
+    }));
+    expect(matn).toContain('1. ИТОГО ПО ОБЪЕКТУ');
+    expect(matn).toContain('1.1');
+    expect(matn.some((m) => m.startsWith('2.'))).toBe(false);
+    expect(sonlar).toContain(30_000_000);
+  });
+
+  it('alohida rejim: har obyekt alohida varaq + oxirida «ИТОГО ПО ДОГОВОРУ»; bitta rejimda hammasi bitta varaqda', async () => {
+    const h = forma3ShartnomaHujjat(obs(), { varaqRejim: 'alohida', davr: '2026-03', shartnomaRaqam: 'T-1', shartnomaSumma: 30_000_000 });
     const nomlar = (await yukla(h.bytes)).worksheets.map((w) => w.name);
     expect(nomlar.slice(0, 2).every((n) => n.startsWith('СЧЁТ-ФАКТ. ('))).toBe(true);
     expect(nomlar[2]).toBe('ИТОГО ПО ДОГОВОРУ');

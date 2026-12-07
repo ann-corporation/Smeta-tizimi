@@ -11,4 +11,5 @@
     <string name="gen_err_tokens">Token yetmaydi. Veb-saytda «Tokenlar va obuna» bo\'limida to\'ldiring.</string>
     <string name="gen_err_data">Hujjat yaratilmadi: obyekt ma\'lumoti to\'liq emas (masalan, smetada topilmagan qator).</string>
     <string name="gen_err_server">Hujjatni yaratib bo\'lmadi. Qayta urinib ko\'ring.</string>
+    <string name="gen_preview_free">Ko\'rish (bepul)</string>
 </resources>

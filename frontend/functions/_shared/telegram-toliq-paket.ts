@@ -157,7 +157,7 @@ export function botYetkazuvchi(env: BotEnv, uid: number, kid: number): Yetkazuvc
   return {
     async diskdan(n) {
       if (n.fayl_id == null) throw new Error('Diskda fayl yo‘q');
-      const r = await botChaqiruvFayl(env, uid, { api: 'hujjat-maydoni-ol', method: 'GET', query: { id: n.fayl_id } }, middleware, maydonOlGet);
+      const r = await botChaqiruvFayl(env, uid, { api: 'hujjat-maydoni-ol', method: 'GET', query: { id: n.fayl_id, ...(n.versiya == null ? {} : { v: n.versiya }) } }, middleware, maydonOlGet);
       if (r.status !== 200 || !r.bayt) throw new Error(`Diskdan o‘qilmadi (HTTP ${r.status})`);
       return { bytes: r.bayt, faylNomi: nomOl(r.sarlavhalar, `${n.sarlavha}.xlsx`) };
     },
@@ -183,11 +183,13 @@ export async function zipYubor(env: BotEnv, chatId: number, bayt: Uint8Array, no
 
 export type PaketBajarishDeps = { yet: Yetkazuvchi; yubor: (bayt: Uint8Array, nom: string, izoh: string) => Promise<boolean> };
 /** Toza orkestrator (testlanadi): reja -> yig'ish -> ZIP -> yuborish. */
-export async function paketBajar(n: readonly Nomzod[], sarlavha: string, d: PaketBajarishDeps): Promise<{ holat: 'yuborildi' | 'katta' | 'yuborilmadi' | 'bosh' | 'chegara'; soni: number; xato: number; mb: number }> {
+export async function paketBajar(n: readonly Nomzod[], sarlavha: string, d: PaketBajarishDeps): Promise<{ holat: 'yuborildi' | 'katta' | 'yuborilmadi' | 'bosh' | 'chegara' | 'toliq_emas'; soni: number; xato: number; mb: number }> {
   const reja = botReja(n);
+  if (reja.olinmaydi.length) return { holat: 'toliq_emas', soni: 0, xato: reja.olinmaydi.length, mb: 0 };
   if (rejaChegarasi(reja) === 'bosh') return { holat: 'bosh', soni: 0, xato: 0, mb: 0 };
   if (rejaChegarasi(reja)) return { holat: 'chegara', soni: 0, xato: 0, mb: 0 };
   const y = await paketYigish(reja, d.yet, { parallel: 3, yasashParallel: 1 });
+  if (y.xatolar.length) return { holat: 'toliq_emas', soni: y.fayllar.length, xato: y.xatolar.length, mb: 0 };
   if (!y.fayllar.length) return { holat: 'bosh', soni: 0, xato: y.xatolar.length, mb: 0 };
   const z = paketZipi(y, { sarlavha, reja });
   const mb = Math.round((z.bytes.byteLength / 1024 / 1024) * 10) / 10;
@@ -208,6 +210,7 @@ export async function paketBer(env: BotEnv, uid: number, til: TgTil, chatId: num
   const orqa = { inline_keyboard: [orqaQatori(til, orqaData)] };
   const mini = [miniAppYoliTugma(env, til, MINI, 'Mini App da ochish')];
   if (r.holat === 'bosh') return rad('paket_bosh', tgT('Paketga hech narsa kirmaydi.', til));
+  if (r.holat === 'toliq_emas') return rad('paket_toliq_emas', tgT('Paket to‘liq emas. {n} ta hujjat tayyor bo‘lmadi.', til, { n: r.xato }));
   if (r.holat === 'chegara') return { toast: tgT('Bajarilmadi', til), amal: 'paket_chegara', tugmalarniOlibTashla: true, xabar: { matn: tgT('Paket juda katta. Mini App da oching.', til), markup: { inline_keyboard: [mini] } } };
   if (r.holat === 'katta') return { toast: tgT('Bajarilmadi', til), amal: 'paket_katta', tugmalarniOlibTashla: true, xabar: { matn: tgT('Paket {mb} MB: Telegram chegarasidan (50 MB) katta. Mini App da yuklab oling.', til, { mb: r.mb }), markup: { inline_keyboard: [mini] } } };
   if (r.holat === 'yuborilmadi') return { toast: tgT('Bajarilmadi', til), amal: 'paket_yuborilmadi', tugmalarniOlibTashla: true, xabar: { matn: tgT('Paket yasaldi, lekin Telegramga yuborib bo‘lmadi. Mini App da yuklab oling.', til), markup: { inline_keyboard: [mini] } } };

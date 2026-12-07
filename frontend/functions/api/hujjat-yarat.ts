@@ -6,7 +6,11 @@
  * KO'RSATADI/ULASHADI: ularda shablon ham, chizish ham yo'q.
  *
  *   POST /api/hujjat-yarat  { amal: 'royxat', kompaniya_id, obyekt_id }
- *        → { ok, hujjatlar: [{ kalit, tur, sarlavha, holat, summa, parametrlar, formatlar }] }   (serverdan: nima mavjud)
+ *        → { ok, hujjatlar: [{ kalit, tur, tur_nom, sarlavha, holat, summa, parametrlar, formatlar, narx_token, narx_aniq, bepul, korinish }],
+ *            turlar: [{ tur, tur_nom, nom, holat, yasash, korinish, formatlar, narx_token, token_kalit }] }   (turlar = HUJJAT_TURLARI reestri)
+ *   POST /api/hujjat-yarat  { amal: 'korinish', tur, kompaniya_id, obyekt_id, ...parametrlar }
+ *        → { ok, tur, tur_nom, fayl_nomi, varaqlar, yacheyka, narx_token, narx_aniq, bepul }   (preview: token YECHILMAYDI, Diskka yozilmaydi)
+ * Parametrlar son yoki matn bo'lishi mumkin ("246", oy: '2026-10'), `parametrlar: {...}` ichida ham (royxat bergan shaklda).
  *   POST /api/hujjat-yarat  { amal: 'yarat', tur: 'f2'|'forma3', format: 'xlsx'|'pdf', kompaniya_id, obyekt_id, ...parametrlar }
  *        → fayl baytlari (Content-Disposition, X-Hujjat-Sarf, X-Hujjat-Bepul-Takror)
  *
@@ -17,7 +21,7 @@
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { serverQaytar, serverSarfla, sarfRad } from '../_shared/hujjat-sarf';
-import { ichkiRejimda } from '../_shared/hujjat-ichki';
+import { HujjatIshlovchisiBand, ichkiRejimda } from '../_shared/hujjat-ichki';
 import { sbT2AktReestrOl } from '../../src/api/supabase';
 import { hujjatDizayniniYukla } from '../../src/api/f2-hujjat-kontekst';
 import { Rad, f2Yasa, rad, type Tayyor } from '../_shared/hujjat-f2';
@@ -33,9 +37,12 @@ import { tasodifiyToken } from '../../src/lib/imzo/yadro';
 import { tizimImzoKodi, tizimImzosiniQoy } from '../../src/lib/hujjat-yozuvchi/tizim-imzo';
 import { NDS_SUKUT_FOIZ } from '../../src/lib/nakopitelniy-vedomost-export';
 import { diskArxivla, diskHolatiMatni, type DiskArxivNatija } from '../_shared/disk-yoz';
-import { f2DiskdanTayyor } from '../_shared/hujjat-tayyor';
+import { f2DiskdanTezOl } from '../_shared/hujjat-tayyor';
 import { hmRpc } from '../_shared/hujjat-maydoni';
 import { r2Oqi } from '../_shared/r2-saqlash';
+import { HUJJAT_TURLARI } from '../../src/lib/hujjat-dvigatel/reestr';
+import type { HujjatTuri } from '../../src/lib/hujjat-dvigatel/turlar';
+import { hujjatNarxToken, narxJadvali, tayyorNarxi } from '../_shared/hujjat-narx';
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string; BREND_URL?: string; R2_CANONICAL?: R2Bucket };
 export type HujjatFormat = 'xlsx' | 'pdf';
@@ -44,6 +51,31 @@ const MIME: Record<HujjatFormat, string> = { xlsx: 'application/vnd.openxmlforma
 const musbat = (v: unknown): number | null => (Number.isSafeInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
 
 const OY = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** Server yasay oladigan turlar (reestr kaliti). Guard test: har biri HUJJAT_TURLARI da 'ishlaydi'. Qolgan turlar - `yasash:false` (ilova feature-detect qiladi). */
+export const SERVER_YASAYDI = ['f2', 'forma3', 'nakopitelniy', 'm29', 'slichitelniy', 'ostatka'] as const;
+/** Tur -> sarf turi (serverSarfla/Disk turi): narx shu kalit bilan hisoblanadi. */
+const SARF_TURI: Record<string, string> = { f2: 'f2_hujjat', forma3: 'f3' };
+const turNomi = (tur: string): string | null => (HUJJAT_TURLARI as Record<string, HujjatTuri>)[tur]?.nomRu ?? null;
+
+/** Kirish parametrlari: `parametrlar` obyekti tepaga yoyiladi; oy 'YYYY-MM' -> oy_son; son-matnlar o'z holicha (`musbat` Number() qiladi). */
+export function parametrNormal(raw: Record<string, unknown>): Record<string, unknown> {
+  const p = raw.parametrlar && typeof raw.parametrlar === 'object' && !Array.isArray(raw.parametrlar) ? raw.parametrlar as Record<string, unknown> : {};
+  const b: Record<string, unknown> = { ...p, ...raw };
+  delete b.parametrlar;
+  if (b.oy_son == null && typeof b.oy === 'string' && OY.test(b.oy.slice(0, 7))) b.oy_son = Number(b.oy.slice(0, 7).replace('-', ''));
+  if (typeof b.disk_afzal === 'string') b.disk_afzal = b.disk_afzal === '1' || b.disk_afzal === 'true' ? 1 : 0;
+  return b;
+}
+
+/** Reestrdagi barcha turlar (ilova uchun: nima bor, nima serverda yasaladi). Narx - boshlang'ich (aniq narx korinish/yarat da). */
+export function turlarRoyxati(narx: (tur: string) => number | null) {
+  return (Object.values(HUJJAT_TURLARI) as readonly HujjatTuri[]).map((t) => {
+    const yasash = (SERVER_YASAYDI as readonly string[]).includes(t.kalit);
+    return { tur: t.kalit, tur_nom: t.nomRu, nom: t.nom, holat: t.holat, yasash, korinish: yasash, formatlar: yasash ? FORMATLAR : [],
+      narx_token: yasash ? narx(t.kalit) : null, token_kalit: t.tokenKalit ?? null };
+  });
+}
 
 /** Hujjat nashri tokeni (t2_nashr_tayyor_v1: bir xil mazmun — mavjud token). Xatoda null. */
 async function nashrTokeni(env: Env, actorId: number, kompaniyaId: number, obyektId: number, t: Tayyor): Promise<string | null> {
@@ -83,50 +115,62 @@ async function royxat(kompaniyaId: number, obyektId: number) {
   return hujjatlar;
 }
 
+/** Hujjatni yasaydi (token yechmaydi): yarat va korinish uchun yagona yo'l. */
+async function yasa(b: Record<string, unknown>, kompaniyaId: number, obyektId: number, aktId: number | null): Promise<Tayyor> {
+  // YAGONA dizayn manbai: kompaniya «Hujjat dizayni» (hujjat.dizayn._uslub) HAR hujjat turi uchun shu yerda qo'llanadi
+  // (ilgari faqat kontekst o'qiydigan turlarga tegardi; Worker da localStorage yo'q edi — sukut chiqardi).
+  await hujjatDizayniniYukla(kompaniyaId);
+  if (aktId) return f2Yasa(kompaniyaId, obyektId, aktId);
+  if (b.tur === 'forma3') {
+    const sh = musbat(b.shartnoma_id), f3 = musbat(b.f3_id);
+    if (!sh || !f3) throw new Rad(400, 'PARAMETR_YOQ', 'shartnoma_id va f3_id kerak');
+    return f3Yasa(kompaniyaId, obyektId, sh, f3, b.shakl);
+  }
+  if (b.tur === 'nakopitelniy' || b.tur === 'm29' || b.tur === 'slichitelniy' || b.tur === 'ostatka') {
+    const nds = b.nds_foiz == null ? NDS_SUKUT_FOIZ : Number(b.nds_foiz);
+    return obyektHujjati(b.tur, kompaniyaId, obyektId, musbat(b.oy_son), Number.isFinite(nds) && nds >= 0 ? nds : NDS_SUKUT_FOIZ);
+  }
+  throw new Rad(400, 'TUR_NOMA_LUM', 'tur: f2, forma3, nakopitelniy, m29, slichitelniy yoki ostatka');
+}
+
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   try {
     const sess = cachedAuthority(ctx) ?? await tekshir(ctx.request.headers.get('Cookie'), ctx.env.SESSIYA_KALIT);
     const actorId = sess ? Number((sess as { foydalanuvchi_id?: unknown }).foydalanuvchi_id) : NaN;
     if (!sess || !Number.isFinite(actorId)) return Response.json({ ok: false, code: 'AUTH_REQUIRED' }, { status: 401 });
-    const b = await ctx.request.json().catch(() => null) as Record<string, unknown> | null;
+    const xom = await ctx.request.json().catch(() => null) as Record<string, unknown> | null;
+    const b = xom && typeof xom === 'object' && !Array.isArray(xom) ? parametrNormal(xom) : null;
     const kompaniyaId = musbat(b?.kompaniya_id), obyektId = musbat(b?.obyekt_id);
     if (!b || !kompaniyaId || !obyektId) return Response.json({ ok: false, code: 'PARAMETR_YOQ', xato: 'kompaniya_id va obyekt_id kerak' }, { status: 400 });
 
     if (b.amal === 'royxat') {
-      const hujjatlar = await ichkiRejimda(ctx, () => royxat(kompaniyaId, obyektId));
-      return Response.json({ ok: true, hujjatlar }, { headers: { 'Cache-Control': 'no-store' } });
+      const [hujjatlar, jadval] = await Promise.all([ichkiRejimda(ctx, () => royxat(kompaniyaId, obyektId)), narxJadvali(ctx.env, kompaniyaId, actorId)]);
+      const narx = (tur: string) => hujjatNarxToken(jadval, SARF_TURI[tur] ?? tur, null);
+      // bepul: oldin to'langanini bilish uchun mazmun kerak - ro'yxatda noma'lum (null); aniq qiymat korinish/yarat javobida.
+      const boyitilgan = hujjatlar.map((h) => ({ ...h, tur_nom: turNomi(String(h.tur)), narx_token: narx(String(h.tur)), narx_aniq: false, bepul: null, korinish: true }));
+      return Response.json({ ok: true, hujjatlar: boyitilgan, turlar: turlarRoyxati(narx) }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+    if (b.amal === 'korinish') {
+      const aktIdK = b.tur === 'f2' ? musbat(b.akt_id) : null;
+      if (b.tur === 'f2' && !aktIdK) throw new Rad(400, 'PARAMETR_YOQ', 'akt_id kerak');
+      const t = await ichkiRejimda(ctx, () => yasa(b, kompaniyaId, obyektId, aktIdK));
+      const jadval = await narxJadvali(ctx.env, kompaniyaId, actorId);
+      const n = await tayyorNarxi(ctx.env, jadval, { kompaniyaId, turi: t.turi, obyektId, davr: t.davr, xesh: t.xesh, bytes: t.bytes });
+      return Response.json({ ok: true, tur: b.tur, tur_nom: turNomi(String(b.tur)), fayl_nomi: t.faylNomi, varaqlar: hujjatKorinishi(t.bytes), ...n },
+        { headers: { 'Cache-Control': 'no-store' } });
     }
     if (b.amal !== 'yarat') return Response.json({ ok: false, code: 'AMAL_NOMA_LUM' }, { status: 400 });
     const format = b.format as HujjatFormat;
     if (!FORMATLAR.includes(format)) return Response.json({ ok: false, code: 'FORMAT_NOMA_LUM', xato: 'format: xlsx yoki pdf' }, { status: 400 });
 
-    let manbaDisk: number | null = null;
-    const tayyor = await ichkiRejimda(ctx, async () => {
-      // YAGONA dizayn manbai: kompaniya «Hujjat dizayni» (hujjat.dizayn._uslub) HAR hujjat turi uchun shu yerda qo'llanadi
-      // (ilgari faqat kontekst o'qiydigan turlarga tegardi; Worker da localStorage yo'q edi — sukut chiqardi).
-      await hujjatDizayniniYukla(kompaniyaId);
-      if (b.tur === 'f2') {
-        const aktId = musbat(b.akt_id);
-        if (!aktId) throw new Rad(400, 'PARAMETR_YOQ', 'akt_id kerak');
-        /* Tayyor yo'l: Diskdagi yangi versiya bo'lsa - shuni beramiz (zudlik bilan); eskirgan/yo'q bo'lsa - yangidan yasaymiz. Token ikkala holda ham yuklab olishda (pastda). */
-        if ((b.disk_afzal === true || b.disk_afzal === 1) && ctx.env.R2_CANONICAL) {
-          const r2 = ctx.env.R2_CANONICAL;
-          const d = await f2DiskdanTayyor({ rpc: (nom, args) => hmRpc(ctx.env as never, nom, args), r2Bayt: async (k) => { const o = await r2Oqi(r2, k); return o ? new Uint8Array(await new Response(o.body).arrayBuffer()) : null; } }, { actorId, kompaniyaId, obyektId, aktId }).catch(() => null);
-          if (d) { manbaDisk = d.diskVersiya ?? 0; return d; }
-        }
-        return f2Yasa(kompaniyaId, obyektId, aktId);
-      }
-      if (b.tur === 'forma3') {
-        const sh = musbat(b.shartnoma_id), f3 = musbat(b.f3_id);
-        if (!sh || !f3) throw new Rad(400, 'PARAMETR_YOQ', 'shartnoma_id va f3_id kerak');
-        return f3Yasa(kompaniyaId, obyektId, sh, f3, b.shakl);
-      }
-      if (b.tur === 'nakopitelniy' || b.tur === 'm29' || b.tur === 'slichitelniy' || b.tur === 'ostatka') {
-        const nds = b.nds_foiz == null ? NDS_SUKUT_FOIZ : Number(b.nds_foiz);
-        return obyektHujjati(b.tur, kompaniyaId, obyektId, musbat(b.oy_son), Number.isFinite(nds) && nds >= 0 ? nds : NDS_SUKUT_FOIZ);
-      }
-      throw new Rad(400, 'TUR_NOMA_LUM', 'tur: f2, forma3, nakopitelniy, m29, slichitelniy yoki ostatka');
-    });
+    const aktId = b.tur === 'f2' ? musbat(b.akt_id) : null;
+    if (b.tur === 'f2' && !aktId) throw new Rad(400, 'PARAMETR_YOQ', 'akt_id kerak');
+    const r2 = ctx.env.R2_CANONICAL;
+    // Diskda yangi fayl bo'lsa, og'ir generator o'rnini band qilmasdan ruxsat va aniq versiya bilan yuklanadi.
+    const disk = aktId && r2 && (b.disk_afzal === true || b.disk_afzal === 1)
+      ? await f2DiskdanTezOl({ rpc: (nom, args) => hmRpc(ctx.env as never, nom, args), r2Bayt: async (k) => { const o = await r2Oqi(r2, k); return o ? new Uint8Array(await new Response(o.body).arrayBuffer()) : null; } }, { actorId, kompaniyaId, obyektId, aktId })
+      : null;
+    const tayyor = disk ?? await ichkiRejimda(ctx, () => yasa(b, kompaniyaId, obyektId, aktId));
 
     // Token: hujjat yaratildi — endi yechiladi (qayta yuklash bepul). PDF/XLSX bir hujjat: ikkinchisi takror.
     const s = await serverSarfla(ctx.env, { actorId, kompaniyaId, turi: tayyor.turi, obyektId, davr: tayyor.davr, xesh: tayyor.xesh, bytes: tayyor.bytes });
@@ -157,10 +201,11 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       'Content-Disposition': 'attachment; filename*=UTF-8\'\'' + encodeURIComponent(faylNomi),
       'Content-Length': String(chiqish.byteLength),
       'X-Hujjat-Sarf': String(s.sarflandi), 'X-Hujjat-Bepul-Takror': s.bepulTakror ? '1' : '0',
-      'Cache-Control': 'private, no-store', 'X-Disk-Holat': manbaDisk != null ? 'tayyor' : diskHolatiMatni(diskNatija), 'X-Hujjat-Manba': manbaDisk != null ? 'disk' : 'yasaldi',
+      'Cache-Control': 'private, no-store', 'X-Disk-Holat': disk ? 'tayyor' : diskHolatiMatni(diskNatija), 'X-Hujjat-Manba': disk ? 'disk' : 'yasaldi',
     });
     return new Response(chiqish, { headers });
   } catch (e) {
+    if (e instanceof HujjatIshlovchisiBand) return Response.json({ ok: false, code: 'HUJJAT_ISHLOVCHISI_BAND', xato: e.message }, { status: 503, headers: { 'Retry-After': '5', 'Cache-Control': 'no-store' } });
     if (e instanceof Rad) return rad(e);
     return Response.json({ ok: false, code: 'HUJJAT_YASALMADI', xato: e instanceof Error ? e.message.slice(0, 200) : 'Hujjat yasalmadi' }, { status: 500 });
   }

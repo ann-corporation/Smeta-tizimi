@@ -1,0 +1,41 @@
+{
+  "id": "AKKAUNT-KIRISH-20261026",
+  "title": "Akkaunt markazi: bitta hisob (hisoblarni birlashtirish), profil/parol/sessiya, ideal kirish (email kod) + Sozlamalar markazi (akkaunt / kompaniya / tizim)",
+  "owner": "claude",
+  "machine": "cloud",
+  "branch": "claude/blissful-cannon-a0ja8l",
+  "base_sha": "b0202f6b",
+  "status": "merged",
+  "owns": [
+    "frontend/functions/api/profil.ts",
+    "frontend/functions/_shared/role-authority.ts",
+    "frontend/functions/_shared/google-id.ts",
+    "frontend/functions/_shared/auth.ts",
+    "frontend/functions/api/kirish.ts",
+    "frontend/functions/api/kirish-google.ts",
+    "frontend/functions/api/royxat-email-kod.ts",
+    "frontend/functions/api/royxat-ozi.ts",
+    "frontend/src/kirish/",
+    "frontend/src/components/public-entry/",
+    "frontend/src/components/akkaunt/",
+    "frontend/src/api/profil.ts",
+    "supabase/migrations/20261110200000_t2_profil_xavfsizlik_v1*",
+    "frontend/functions/api/kirish-email.ts",
+    "supabase/migrations/20261111300000_t2_email_kod_kirish_v1*",
+    "frontend/functions/api/kompaniya-sozlama.ts",
+    "supabase/migrations/20261111400000_t2_kompaniya_sozlama_v1*",
+    "frontend/src/lib/sozlama/",
+    "frontend/src/admin/sahifalar/SozlamalarMarkazi.tsx",
+    "frontend/src/components/kompaniya-sozlama/",
+    "frontend/src/api/kompaniya-sozlama.ts",
+    "frontend/src/umumiy/hujjat/HujjatTomonlari.tsx",
+    "frontend/src/admin/pages/KompaniyaPage.tsx (faqat yangi 'sozlamalar' tabi)"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Egasi 2026-10-26: «Gmail va kompaniya login/paroli alohida — absurd, birlashtirish kerak»; migratsiya 20261110200000_t2_profil_xavfsizlik_v1 egasi ruxsati bilan JONLI bazaga qo'llandi (2 qism: t2_profil_xavfsizlik_v1_a/_b). Egasi ruxsati bilan hisob 4 (admin) → 183 (Gmail) ga birlashtirildi: endi `admin` login/paroli bilan kirish 183 hisobiga tushadi — agentlar sinov uchun `admin` dan foydalansa, alohida hisob oching. Keyingi: login sahifasi (superadmin/rahbar tugmalari olib tashlanadi), email kod bilan kirish/ro'yxat. Lokal Claude Code ham ishlayapti — shu fayllarga tegishdan oldin mailbox orqali kelishing. | 2026-10-26 (2): email kod bilan kirish/ro'yxat (/api/kirish-email); migratsiyalar 20261105333000 (ilgari qo'llanmagan edi) va 20261111300000 jonli bazaga qo'llandi; login sahifasidan Admin/Rahbar tezkor tugmalari olib tashlandi. Email yuborish uchun Cloudflare Pages env: RESEND_API_KEY, EMAIL_FROM (egasi sozlaydi). | 2026-10-26: Sozlamalar markazi — /admin/sozlamalar (3 qatlam reestri) va kompaniya sozlamalari serverda (t2_kompaniya_sozlama, egasi ruxsati bilan prodga qo'llandi, additiv). AdminShell/navReestr ga TEGILMAYDI (#153 L0 niki) — menyu bandi #153 merge'dan keyin. | 2026-10-28: PR #158 va #177 main da; qulf yopildi (L0↔cloud kelishuvi, ops/mailbox/KOORDINATSIYA-L0-CLOUD-20261028)."
+}

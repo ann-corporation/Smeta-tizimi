@@ -7,6 +7,7 @@ vi.mock('../_shared/agent-hisob', async (load) => ({
 }));
 import { ByudjetXatosi } from '../_shared/agent-hisob';
 import { kontekstKeshTozala } from '../_shared/agent-kontekst-kesh';
+import { clearMcpDiscoveryCache } from '../_shared/jarvis/mcp-client';
 import { objectTotalIntent } from '../_shared/jarvis/object-finance';
 import { f2RegisterIntent } from '../_shared/jarvis/f2-register';
 import { warehouseIntent } from '../_shared/jarvis/warehouse';
@@ -16,6 +17,7 @@ import { estimateRowIntent } from '../_shared/jarvis/estimate-row';
 import { approvalsIntent } from '../_shared/jarvis/approvals';
 import { documentIntent } from '../_shared/jarvis/documents';
 import { verifiedPriceCandidates } from '../_shared/jarvis/prices';
+import { kasbQuvur } from '../_shared/jarvis/chat';
 import { buildCatalogSearch } from '../../src/lib/narx-katalog/catalog-search';
 import type { PriceRow } from '../../src/lib/narx-katalog/price-shards';
 import { onRequestPost } from './ai-savol';
@@ -66,10 +68,10 @@ const called = (name: string) => rpc.mock.calls.filter(([url]) => url.endsWith('
 
 beforeEach(() => {
   auth.mockResolvedValue({ foydalanuvchi_id: 7, kompaniyalar: [{ kompaniya_id: 17 }] });
-  ai.mockReset(); rpc.mockClear(); kontekstKeshTozala();
+  ai.mockReset(); rpc.mockClear(); kontekstKeshTozala(); clearMcpDiscoveryCache();
   categories = ['obyektlar', 'smeta_pul'];
   men = () => Response.json({ ok: true, context_kompaniyalar: [
-    { kompaniya_id: 17, permissions: ['warehouse.read'] },
+    { kompaniya_id: 17, permissions: ['warehouse.read', 'company.read', 'f2.read'] },
   ] });
   stock = () => Response.json({ ok: true, qatorlar: [{ nomi: 'Sinov sement', birligi: 'kg', qoldiq: 87.375 }] });
   discrepancies = () => Response.json({
@@ -100,6 +102,87 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+it.each(['Katalogdagi #50 narxi qancha?', 'Sinov Bino F2 ro‘yxati'])(
+  'denies a deterministic read without its capability before R2, register or model: %s', async question => {
+    men = () => Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: 17, permissions: [] }] });
+    const get = vi.fn();
+    const body = await (await run(question, 17, { obyekt_id: 34 }, { R2_CANONICAL: { get } })).json();
+    expect(body).toMatchObject({ provider: 'local', rad: true });
+    expect(called('t2_akt_reestr_obyekt_v1')).toHaveLength(0);
+    expect(get).not.toHaveBeenCalled(); expect(ai).not.toHaveBeenCalled();
+  },
+);
+
+it.each([true, false])('legacy/channel API uses the same authenticated MCP core, permission=%s', async allowed => {
+  categories = ['obyektlar', 'smeta_pul', 'f2_fakt_pul'];
+  men = () => Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: 17,
+    permissions: allowed ? ['smeta.read', 'f2.read', 'fakt.read', 'document.read', 'narx.read'] : [] }] });
+  const methods: string[] = [];
+  let time = Date.now();
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => time);
+  const service = { fetch: vi.fn(async (request: Request) => {
+    expect(request.headers.get('Cookie')).toBe('sess=synthetic');
+    expect(request.headers.get('X-Jarvis-Company')).toBe('17');
+    const { id, method, params } = await request.json() as { id: number; method: string; params: Record<string, unknown> };
+    methods.push(method);
+    if (method === 'initialize') time += 18000; // Discovery consumes the same end-to-end budget.
+    if (method === 'notifications/initialized') return new Response(null, { status: 202 });
+    const result = method === 'initialize' ? { protocolVersion: '2025-06-18', capabilities: { tools: {} } }
+      : method === 'tools/list' ? { tools: [{ name: 'fakt_jurnal', annotations: { readOnlyHint: true },
+        inputSchema: { type: 'object', properties: { obyekt_id: { type: 'integer' } } } }] }
+      : method === 'resources/read' ? { contents: [{ uri: 'smeta://qoidalar', text: 'NULL != 0; no invented money.' }] }
+      : { content: [{ type: 'text', text: 'Synthetic source: −3 m³; narx noma’lum.' }] };
+    if (method === 'tools/call') expect(params).toEqual({ name: 'fakt_jurnal', arguments: { obyekt_id: 34 } });
+    return Response.json({ jsonrpc: '2.0', id, result });
+  }) };
+  ai.mockResolvedValueOnce({ text: JSON.stringify({ javob: '', harakatlar: [], tool_call: {
+    name: 'smeta__fakt_jurnal', arguments: { obyekt_id: 34 } } }), provider: 'synthetic', model: 'synthetic' })
+    .mockResolvedValue({ text: JSON.stringify({ javob: 'Invented 999999', harakatlar: [], tool_call: null }), provider: 'synthetic', model: 'synthetic' });
+  let response: Response;
+  try { response = await onRequestPost({ request: new Request('https://unit.test/api/ai-savol', {
+    method: 'POST', headers: { Cookie: 'sess=synthetic' }, body: JSON.stringify({ savol: 'Fakt tarixini tekshir', kompaniya_id: 17 }),
+  }), env: { SESSIYA_KALIT: 'test', SUPABASE_URL: 'https://unit.supabase.co', SUPABASE_KEY: 'test', SMETA_MCP: service } } as never);
+  } finally { clock.mockRestore(); }
+  const body = await response.json();
+  if (allowed) {
+    expect(ai.mock.calls[0][5].totalTimeoutMs).toBeLessThanOrEqual(27000);
+    expect(body).toMatchObject({ javob: 'Synthetic source: −3 m³; narx noma’lum.', dalil: { tur: 'smeta-mcp', kompaniya_id: 17 } });
+    expect(methods).toEqual(['initialize', 'notifications/initialized', 'tools/list', 'resources/read', 'tools/call']);
+  } else { expect(service.fetch).not.toHaveBeenCalled(); }
+});
+
+it('renders toolSummary + Dalil for smeta__ results and hides normativ_qidir when company.read is absent', async () => {
+  categories = ['obyektlar', 'smeta_pul', 'f2_fakt_pul'];
+  men = () => Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: 17,
+    permissions: ['smeta.read', 'f2.read', 'fakt.read', 'document.read', 'narx.read'] }] });
+  let discoveredNames: string[] = [];
+  const service = { fetch: vi.fn(async (request: Request) => {
+    const { id, method } = await request.json() as { id: number; method: string };
+    if (method === 'notifications/initialized') return new Response(null, { status: 202 });
+    const result = method === 'initialize' ? { protocolVersion: '2025-06-18', capabilities: { tools: {} } }
+      : method === 'tools/list' ? { tools: [
+        { name: 'fakt_jurnal', annotations: { readOnlyHint: true }, inputSchema: { type: 'object', properties: { obyekt_id: { type: 'integer' } } } },
+        { name: 'normativ_qidir', annotations: { readOnlyHint: true }, inputSchema: { type: 'object', properties: { qidir: { type: 'string' } } } },
+      ] }
+      : method === 'resources/read' ? { contents: [{ uri: 'smeta://qoidalar', text: 'NULL != 0.' }] }
+      : { content: [{ type: 'text', text: 'Fakt #34: −3 m³; narx noma’lum.\n\nIzoh: Sinov Bino.' }] };
+    return Response.json({ jsonrpc: '2.0', id, result });
+  }) };
+  ai.mockImplementationOnce(async (_env, _actor, _kid, _profile, _amal, req) => {
+    const toolProp = (req as { jsonSchema?: { schema?: { properties?: { tool_call?: { anyOf?: Array<{ properties?: { name?: { const?: string } } }> } } } } })
+      .jsonSchema?.schema?.properties?.tool_call?.anyOf ?? [];
+    discoveredNames = toolProp.map(branch => branch.properties?.name?.const).filter((v): v is string => typeof v === 'string');
+    return { text: JSON.stringify({ javob: '', harakatlar: [], tool_call: { name: 'smeta__fakt_jurnal', arguments: { obyekt_id: 34 } } }), provider: 'synthetic', model: 'synthetic' };
+  }).mockResolvedValueOnce({ text: JSON.stringify({ javob: 'x', summary_refs: ['r0p0'], harakatlar: [], tool_call: null }), provider: 'synthetic', model: 'synthetic' });
+  const response = await onRequestPost({ request: new Request('https://unit.test/api/ai-savol', {
+    method: 'POST', headers: { Cookie: 'sess=synthetic' }, body: JSON.stringify({ savol: 'Fakt tarixini tekshir', kompaniya_id: 17 }),
+  }), env: { SESSIYA_KALIT: 'test', SUPABASE_URL: 'https://unit.supabase.co', SUPABASE_KEY: 'test', SMETA_MCP: service } } as never);
+  const body = await response.json() as Record<string, unknown>;
+  expect(discoveredNames).toContain('smeta__fakt_jurnal');
+  expect(discoveredNames).not.toContain('smeta__normativ_qidir');
+  expect(String(body.javob)).toBe('Fakt #34: −3 m³; narx noma’lum.\n\nDalil\nFakt #34: −3 m³; narx noma’lum.\n\nIzoh: Sinov Bino.');
+});
+
 it.each([
   'Sinov Bino smetada M200 beton qanchadan?', 'Sinov Bino сметада М200 бетон қанчадан?', 'Сколько стоит бетон М200 в смете Sinov Bino?',
 ])('reads matched source units and nullable prices from one estimate: %s', async question => {
@@ -119,6 +202,7 @@ it.each([
   expect(body.javob).not.toMatch(/111\s*111|222\s*222|999\s*999|М2000/);
   expect(JSON.parse(String(called('t2_agent_qidiruv_v1')[0][1]?.body))).toMatchObject({ p_actor_id: 7, p_kompaniya_id: 17,
     p_obyekt_id: 34, p_obyekt_sozlar: [], p_resurs_sozlar: expect.arrayContaining(['БЕТОН', 'М200']) });
+  expect(called('t2_smeta_xotira_v1')).toHaveLength(0);
   expect(bucket.get).not.toHaveBeenCalled();
   expect(ai).not.toHaveBeenCalled();
 });
@@ -313,6 +397,7 @@ it.each([
 });
 
 it('keeps task reads closed for missing authority and corrupted tenant scope', async () => {
+  men = () => Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: 17, permissions: [] }] });
   const question = 'Mening ochiq topshiriqlarim';
   expect(await (await run(question)).json()).toMatchObject({ rad: true });
   expect(called('t2_topshiriqlar_v1')).toHaveLength(0);
@@ -360,8 +445,9 @@ it('does not turn price or write questions into exact row reads and keeps an una
 });
 
 it('keeps an explicit normative reference on the source lookup route', async () => {
+  men = () => Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: 17, permissions: [] }] });
   const body = await (await run('Покажи ШНК 4.02.06-04 для позиции Е06-01-001-1', 17, { obyekt_id: 34 })).json();
-  expect(body).toMatchObject({ rad: true, javob: expect.stringContaining('норматива') });
+  expect(body).toMatchObject({ rad: true, javob: expect.stringContaining('доступ') });
   expect(called('t2_jarvis_smeta_qator_aniq_v1')).toHaveLength(0);
   expect(ai).not.toHaveBeenCalled();
 });
@@ -393,6 +479,7 @@ it.each([
 });
 
 it('cumulative refuses missing F2 permission before reading the scoped report', async () => {
+  men = () => Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: 17, permissions: [] }] });
   categories.push('f2_fakt_pul');
   expect(await (await run('Nakopitelniy jami', 17, { obyekt_id: 34 })).json()).toMatchObject({ rad: true });
   expect(called('t2_nakopitelniy_v2')).toHaveLength(0);
@@ -528,9 +615,17 @@ it('boshqa kompaniya model va DBga chiqmaydi', async () => {
   expect(rpc).not.toHaveBeenCalled(); expect(ai).not.toHaveBeenCalled();
 });
 it('QQS follow-up umumiy yadroda tarix orqali obyektni topadi', async () => {
+  men = () => Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: 17, permissions: ['smeta.read'] }] });
   const r = await run('QQS bilan shu obyekt qancha?', 17, { tarix: [{ rol: 'user', matn: 'Sinov Bino haqida' }], actor: 300 });
   expect(await r.json()).toMatchObject({ ok: true, provider: 'local', javob: expect.stringMatching(/Sinov Bino[\s\S]*QQS bilan[\s\S]*140/) });
   expect(JSON.parse(String(called('t2_obyekt_nakrutka_v1')[0][1]?.body))).toMatchObject({ p_actor_id: 7, p_obyekt_id: 34 });
+  expect(ai).not.toHaveBeenCalled();
+});
+it('money category does not replace the source read capability', async () => {
+  men = () => Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: 17, permissions: [] }] });
+  const r = await run('Sinov Bino smeta summasi QQS bilan qancha?');
+  expect(await r.json()).toMatchObject({ ok: true, rad: true });
+  expect(called('t2_obyekt_nakrutka_v1')).toHaveLength(0);
   expect(ai).not.toHaveBeenCalled();
 });
 it('smeta_pul ruxsati bo‘lmasa moliya RPCsi va model chaqirilmaydi', async () => {
@@ -548,10 +643,40 @@ it('model taklifi eski chatdan yozilmaydi, chaqiruv hisobli', async () => {
   });
   const r = await run('Narxlar haqida tushuntir', 17, { mode: 'interactive' }, { AI: { run: worker }, OPENROUTER_API_KEY: 'synthetic' });
   expect(await r.json()).toMatchObject({ ok: true, provider: 'openrouter', harakatlar: [], requires_approval: false });
+  expect(called('t2_smeta_xotira_v1')).toHaveLength(1);
+  expect(called('t2_agent_uslub_v1')).toHaveLength(1);
   expect(ai.mock.calls[0].slice(1, 5)).toEqual([7, 17, 'company_access', 'kasb_savol']);
   expect(called('t2_agent_harakat_taklif_v1')).toHaveLength(0);
   expect(called('t2_agent_jurnal_yoz_v1')).toHaveLength(0);
   expect(worker).not.toHaveBeenCalled();
+});
+it('answers when optional database context and a catalogue candidate stall together', async () => {
+  const original = rpc.getMockImplementation()!;
+  const signals: AbortSignal[] = [];
+  const sources = ['t2_agent_uslub_v1', 't2_smeta_xotira_v1', 't2_agent_bilim_v1', 't2_agent_qidiruv_v1'];
+  const get = vi.fn(() => new Promise<never>(() => undefined));
+  rpc.mockImplementation(async (url, init) => {
+    if (sources.some(name => url.endsWith('/' + name))) {
+      const signal = init?.signal;
+      if (!signal) throw new Error('Optional input is missing its deadline');
+      signals.push(signal);
+      return new Promise<Response>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+    }
+    return original(url, init);
+  });
+  ai.mockResolvedValue({ text: '{"javob":"Hisob tushuntirildi","harakatlar":[]}', provider: 'openrouter', model: 'test' });
+  try {
+    const r = await kasbQuvur({ SUPABASE_URL: 'https://unit.supabase.co', SUPABASE_KEY: 'test', R2_CANONICAL: { get } as unknown as R2Bucket },
+      7, 17, { savol: 'Beton M200 xususiyatlarini tushuntir', katalog: [{ id: 50, revision: 'a'.repeat(16) }] }, () => undefined, 'read-only');
+    expect(r.body).toMatchObject({ ok: true, provider: 'openrouter', javob: 'Hisob tushuntirildi' });
+    expect(signals).toHaveLength(sources.length);
+    expect(signals.every(signal => signal === signals[0])).toBe(true);
+    expect(signals[0].aborted).toBe(true);
+    expect(get).toHaveBeenCalledExactlyOnceWith('narx-katalog/CURRENT.json');
+    expect(ai.mock.calls[0][5].text).toContain('tizim-faktlari');
+    expect(ai.mock.calls[0][5].text).not.toMatch(/narx-indeksi|aniq-qidiruv/);
+    expect(called('t2_agent_uslub_yangila_v1')).toHaveLength(0);
+  } finally { rpc.mockImplementation(original); }
 });
 it('limit ishlamasa legacy 402 kontrakti saqlanadi', async () => {
   ai.mockRejectedValue(new ByudjetXatosi('BYUDJET_YOQ', 'AI uchun oylik limit belgilanmagan'));
@@ -582,6 +707,37 @@ it('rejects a Workers request above its daily limit without calling the model', 
   expect(await response.json()).toMatchObject({ ok: false, code: 'KUNLIK_FOYDALANUVCHI' });
   expect(worker).not.toHaveBeenCalled();
   expect(ai).not.toHaveBeenCalled();
+});
+it('stops an expired Workers request before it can start a billed model call', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  const binding = vi.fn();
+  const background: Promise<unknown>[] = [];
+  let start: ((signal: AbortSignal) => void) | undefined;
+  let release: (() => void) | undefined;
+  const enteredQuota = new Promise<AbortSignal>(resolve => { start = resolve; });
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (!url.includes('/t2_agent_sarf?')) return rpc(url, init);
+    if (!init?.signal) throw new Error('Quota read must use the preflight deadline');
+    start?.(init.signal);
+    await new Promise<void>(resolve => { release ??= resolve; init.signal!.addEventListener('abort', () => resolve(), { once: true }); });
+    return new Response('[]', { headers: { 'Content-Range': '*/0' } });
+  });
+  const answer = kasbQuvur({ SUPABASE_URL: 'https://unit.supabase.co', SUPABASE_KEY: 'test', AI: { run: binding } },
+    7, 17, { savol: 'Beton M200 xususiyatlarini tushuntir' }, () => undefined, 'read-only', undefined, p => background.push(p));
+  const timedOut = expect(answer).rejects.toMatchObject({ code: 'timeout' });
+  try {
+    const signal = await enteredQuota;
+    await vi.advanceTimersByTimeAsync(45_000);
+    await timedOut;
+    expect(signal.aborted).toBe(true);
+    expect(background).toHaveLength(2); // Model accounting and the learning batch.
+    await Promise.all(background);
+    expect(binding).not.toHaveBeenCalled();
+    expect(called('t2_agent_sarf_yoz_v1')).toHaveLength(0);
+  } finally {
+    release?.();
+    vi.useRealTimers();
+  }
 });
 it('sessiyasiz help ham yopiq', async () => {
   auth.mockResolvedValue(null);
@@ -692,4 +848,35 @@ it('an ambiguous month is clarified and write or amount intents do not enter the
   expect(called('t2_akt_reestr_obyekt_v1')).toHaveLength(0);
   expect(f2RegisterIntent('F2 № S-2 ni tasdiqla')).toBeNull();
   expect(f2RegisterIntent('F2 reestri summasi qancha')).toBeNull();
+});
+
+it('answers usage without waiting for the telemetry write', async () => {
+  const original = rpc.getMockImplementation()!;
+  const background: Promise<unknown>[] = [];
+  let release!: (r: Response) => void;
+  men = () => Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: 17, permissions: ['smeta.read'] }] });
+  rpc.mockImplementation(async (url, init) => {
+    if (url.endsWith('/t2_ai_telemetriya_yoz_v1')) return new Promise<Response>(resolve => { release = resolve; });
+    if (url.endsWith('/t2_studio_resurs_tajriba_v1')) return Response.json({ ok: true, normalar: {
+      'E6-1-1-1': { kompaniya_ishlari: 3 }, 'E6-1-1-2': { kompaniya_ishlari: 7 },
+    } });
+    return original(url, init);
+  });
+  try {
+    const result = await onRequestPost({
+      request: new Request('https://unit.test/api/ai-savol', { method: 'POST', body: JSON.stringify({ savol: 'E06-01-001-1 va E06-01-001-2 necha marta ishlatilgan?', kompaniya_id: 17 }) }),
+      env: { SESSIYA_KALIT: 'test', SUPABASE_URL: 'https://unit.supabase.co', SUPABASE_KEY: 'test' },
+      waitUntil: (p: Promise<unknown>) => background.push(p),
+    } as never);
+    expect(await result.json()).toMatchObject({ provider: 'local', javob: expect.stringMatching(/kompaniya: 3[\s\S]+kompaniya: 7/) });
+    expect(called('t2_studio_resurs_tajriba_v1')).toHaveLength(1);
+    expect(called('t2_agent_uslub_v1')).toHaveLength(0);
+    expect(called('t2_smeta_xotira_v1')).toHaveLength(0);
+    expect(background).toHaveLength(2); // Tool telemetry and the learning batch.
+    expect(ai).not.toHaveBeenCalled();
+  } finally {
+    release?.(Response.json({ ok: true }));
+    await Promise.all(background);
+    rpc.mockImplementation(original);
+  }
 });

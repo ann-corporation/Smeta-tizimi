@@ -192,6 +192,14 @@ describe('mobil BFF: P10 profile, sessions, texnadzor, notification preferences'
     await notTarget(await bff('/api/tomon', 'POST', { amal: 'nazorat_qaror', kompaniya_id: 8, taqdim_id: 3, qaror: 'rad', izoh: 'Armatura qadami noto\'g\'ri' }));
     for (const amal of ['taklif', 'kod_qabul', 'grant_saqla', 'tolov_qaror', 'taqdim_yarat', 'vakolat_ber', 'qaror', 'ichki_qaror', '']) expect((await bff('/api/tomon', 'POST', { amal })).status).toBe(400);
   });
+  it('hujjat-paket: baho/yig POST va amal=ol GET faqat', async () => {
+    await notTarget(await bff('/api/hujjat-paket', 'POST', { amal: 'baho', kompaniya_id: 8 }));
+    await notTarget(await bff('/api/hujjat-paket', 'POST', { amal: 'yig', kompaniya_id: 8, yetkazish: 'havola' }));
+    await notTarget(await bff('/api/hujjat-paket?amal=ol&k=paket%2Fu1%2Fx'));
+    for (const amal of ['', 'x', 'ol']) expect((await bff('/api/hujjat-paket', 'POST', { amal })).status).toBe(400);
+    expect((await bff('/api/hujjat-paket?amal=baho')).status).toBe(400);
+    expect(MOBIL_PATH.test('/api/hujjat-paket')).toBe(true);
+  });
   it('notification preferences: telegram status read + sozlama only', async () => {
     await notTarget(await bff('/api/telegram'));
     await notTarget(await bff('/api/telegram', 'POST', { amal: 'sozlama', bildirishnoma: { topshiriq: true } }));
@@ -247,6 +255,13 @@ describe('mobil BFF: ombor-buyruq (omborchi matn/ovoz buyrug\'i)', () => {
     expect(t2.status).toBe(200);
     const yoz = rpcs.find(r => r.nom === 't2_ombor_prixod_v1')!;
     expect(yoz.body).toMatchObject({ p_actor_id: 7, p_kompaniya_id: 8, p_sklad_id: 3, p_miqdor: '50' });
+  });
+  it('ombor lug\'ati: lugat_royxat / lugat_tahrir BFF orqali (sayt bilan bir xil RPC; aktor qurilmadan, kompaniya tekshiruvi serverda); alias/eksport yopiq', async () => {
+    expect((await bff('/api/ombor-buyruq', 'POST', { amal: 'lugat_royxat', kompaniya_id: 8, sklad_id: 3 })).status).not.toBe(400);
+    expect(rpcs.find(r => r.nom === 't2_ombor_lugat_royxat_v1')!.body).toMatchObject({ p_actor_id: 7, p_kompaniya_id: 8, p_sklad_id: 3 });
+    expect((await bff('/api/ombor-buyruq', 'POST', { amal: 'lugat_tahrir', kompaniya_id: 8, sklad_id: 3, lugat_amal: 'qosh', yuk: { tur: 'material', ibora: 'mix', kanonik: 'Mix 20 kg' } })).status).not.toBe(400);
+    expect(rpcs.find(r => r.nom === 't2_ombor_lugat_yoz_v1')!.body).toMatchObject({ p_actor_id: 7, p_kompaniya_id: 8, p_amal: 'qosh' });
+    for (const amal of ['alias', 'eksport', 'eksport_reja']) expect((await bff('/api/ombor-buyruq', 'POST', { amal, kompaniya_id: 8, sklad_id: 3 })).status).toBe(400);
   });
   it('eslatma (autocomplete) va ostatka o\'qish BFF orqali ishlaydi', async () => {
     expect((await bff('/api/ombor-buyruq', 'POST', { amal: 'eslatma', kompaniya_id: 8, sklad_id: 3, q: 'sem' })).status).not.toBe(400);
@@ -439,5 +454,25 @@ describe('mobil BFF: tekshiruv (PTO texnadzor takliflari)', () => {
     await refused(await bff('/api/tekshiruv?amal=boshqa'));
     for (const amal of ['saqla', 'holat', 'qidir', 'kod_ber', 'kod_ol', 'bog', 'hujjat', 'import', '']) await refused(await bff('/api/tekshiruv', 'POST', { amal }));
     await refused(await bff('/api/tekshiruv', 'PUT', { amal: 'qaror' }));
+  });
+});describe('mobil BFF: nakopitelniy (hujjat-nazorat GET amal=nakopitelniy only)', () => {
+  it('is on the path allow-list', () => { expect(MOBIL_PATH.test('/api/hujjat-nazorat?amal=nakopitelniy&obyekt_id=5')).toBe(true); });
+  it('refuses POST (writes) and every other amal', async () => {
+    expect((await bff('/api/hujjat-nazorat', 'POST', { amal: 'ozgarish-yarat', obyekt_id: 5 })).status).toBe(400);
+    for (const q of ['', '?amal=workbench&obyekt_id=5', '?amal=closeout&obyekt_id=5', '?amal=ozgarish-royxat&obyekt_id=5'])
+      expect((await bff('/api/hujjat-nazorat' + q)).status).toBe(400);
+  });
+  it('routes GET amal=nakopitelniy to the handler as the device actor', async () => {
+    const base = globalThis.fetch as unknown as (raw: string, init?: RequestInit) => Promise<Response>;
+    vi.stubGlobal('fetch', vi.fn(async (raw: string, init?: RequestInit) => {
+      const u = new URL(String(raw));
+      if (u.pathname.endsWith('/t2_obyekt')) return Response.json([{ kompaniya_id: 8 }]);
+      if (u.pathname.endsWith('/t2_men_v1')) return Response.json({ ok: true, platform_role: 'none', foydalanuvchi: { holat: 'faol' }, context_kompaniyalar: [{ kompaniya_id: 8, effective_role: 'pto', permissions: ['company.read', 'document.read', 'f2.read'] }] });
+      if (u.pathname.endsWith('/t2_nakopitelniy_v2')) { calls.push({ path: u.pathname, body: JSON.parse(String(init?.body)) }); return Response.json({ ok: true, qatorlar: [], keyingi_offset: null }); }
+      return base(raw, init);
+    }));
+    const r = await bff('/api/hujjat-nazorat?amal=nakopitelniy&obyekt_id=5&davr=2026-11-01&limit=500&offset=0');
+    expect(r.status).toBe(200);
+    expect(calls.find(c => c.path.endsWith('/t2_nakopitelniy_v2'))?.body).toMatchObject({ p_obyekt_id: 5, p_actor_id: 7, p_davr: '2026-11-01' });
   });
 });

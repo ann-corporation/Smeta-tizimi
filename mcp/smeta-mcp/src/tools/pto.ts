@@ -11,6 +11,7 @@ import { f2HujjatManba, hajmOshganmi, Kesim, qoldiqIshorali, uuidHosila, xatoIzo
 import { obyektBormi } from '../malumot';
 import { xatoMatni } from '../maxfiy';
 import { avlodlar, bolimXarita, f2CertYuki, f2YangilaYuki, moslash, qoldiqHolati, tarixTahlil, type DaraxtQator, type SmetaQ, type TarixRef } from '../pto';
+import { birXilNom } from '../qidiruv';
 import { obyektIdS, tool } from '../tool';
 import { ishNomzodlari, ishonchDarajasi, takliflarQur } from '../frontend';
 import {
@@ -24,7 +25,7 @@ const resursS = z.object({
 });
 type Daraxt = DaraxtQator & { tartib?: number | null };
 async function daraxtOl(m: Mijoz, obyektId: number): Promise<Daraxt[]> {
-  return (await m.query<Daraxt>('select id, ota_id, tur, nom, tartib from public.t2_qator where obyekt_id = $1', [obyektId])).rows
+  return (await m.query<Daraxt>("select id, ota_id, tur, nom, tartib from public.t2_qator where obyekt_id = $1 and coalesce(versiya_holat, 'faol') = 'faol'", [obyektId])).rows
     .map((r) => ({ ...r, id: Number(r.id), ota_id: r.ota_id == null ? null : Number(r.ota_id) }));
 }
 const num = (v: unknown) => (v == null || v === '' ? null : Number(v));
@@ -37,7 +38,8 @@ export const zamenaQosh = tool({
     + '`ish {nom, birlik, hajm, kod?}`, `resurslar [{nom, birlik, kat?, norma?|hajm?, narx?, narx_manba?, kod?}]` (≤60; norma — ish birligiga, rs; normasiz — mat/ob), ixtiyoriy `fakt_hajm`+`sana`. '
     + 'Takror zamena (shu kod/birlik/nom) — mavjud qator qayta ishlatiladi (server zamena_qozon). `rejim:"resurs"` (resurs_zamena) — rs/mat/ob o\'rniga BITTA resurs (`resurslar[0]`). '
     + 'Ota va kutilgan versiya avtomatik (almashtirilayotgan qatorning otasi). `almashtirish_hajm` — birlik farqli bo\'lsa aslning qancha hajmini qoplashi (t2_zamena_almashtirish_belgila_v1). '
-    + '`sabab` majburiy. Asl qator o\'zgarmaydi; javobda asl qatorning qoldig\'i oldin→keyin (almashtirilgan_hajm).',
+    + '`sabab` majburiy. Asl qator o\'zgarmaydi; javobda asl qatorning qoldig\'i oldin→keyin (almashtirilgan_hajm). '
+    + 'DIQQAT: resurs zamenasida material nomi bir xil bo\'lsa RAD (MATERIAL_BIR_XIL — norma_ozgartir/narx_tuzat). Ish zamenasi resurslari, F-2 ga o\'tkazish va summa oldin/keyin uchun yaxshiroq tool — `zamena` (atomar).',
   kirish: {
     obyekt_id: obyektIdS, almashtirilayotgan_qator_id: z.number().int().positive(), rejim: z.enum(['ish', 'resurs']).optional().describe('standart: asl qator bl bo\'lsa "ish", rs/mat/ob bo\'lsa "resurs"'),
     ish: z.object({ nom: z.string().min(1).max(1000), birlik: z.string().min(1).max(50), hajm: z.number().refine((v) => v !== 0, 'hajm 0 bo\'lmasin'), kod: z.string().max(100).optional() }).optional(),
@@ -58,6 +60,10 @@ export const zamenaQosh = tool({
         if (!['rs', 'mat', 'ob'].includes(asl.tur)) throw new Error(`rejim "resurs": almashtiriladigan qator resurs (rs/mat/ob) bo'lsin, bu — ${asl.tur}`);
         if (a.resurslar?.length !== 1) throw new Error('rejim "resurs": `resurslar` da aynan bitta resurs bering');
         if (a.ish) ogoh.push('rejim "resurs": `ish` e\'tiborga olinmadi');
+        // Egasi qoidasi: material o'sha bo'lsa (faqat sarf/narx farqi) — ZAMENA EMAS. Ildiz sabab: eski tool nomni solishtirmasdi.
+        if (birXilNom(asl.nom, a.resurslar[0].nom).bir_xil) {
+          throw new Error(`MATERIAL_BIR_XIL — «${qisqa(asl.nom, 80)}» va «${qisqa(a.resurslar[0].nom, 80)}» bir xil material: bu ZAMENA EMAS. Sarf farqi — norma_ozgartir {ish_qator_id: ${asl.ota_id}, resurslar: [{qator_id: ${asl.id}, norma}]}; narx farqi — narx_tuzat {qator_id: ${asl.id}}. Boshqa material bo'lsa nomda marka/o'lchamni aniq yozing (yoki \`zamena\` tooli).`);
+        }
         // Sinov 2026-11-14: fakt_hajm resurs rejimida jimgina tashlab yuborilardi (asl_holat o'zgarmay qolardi) — endi aniq ogohlantiriladi.
         if (a.fakt_hajm != null) ogoh.push('rejim "resurs": `fakt_hajm` e\'tiborga olinmadi (faqat rejim "ish" da) — zamena resursi faktini fakt_yoz bilan kiriting; asl qator "almashtirilgan" ulushi zamena fakti bo\'yicha hisoblanadi');
       } else {
@@ -91,6 +97,44 @@ export const zamenaQosh = tool({
 
 // ───────────────────────────── 2. ish_ochir ─────────────────────────────
 
+export type IshOchirArgs = { obyekt_id: number; qator_id: number; sabab: string; fakt_bilan?: boolean; kutilgan_versiya?: number; operation_id?: string };
+
+/** ish_ochir yadrosi (ish_olib_tashla smeta rejimi ham shu yo'ldan o'tadi). Tranzaksiya chaqiruvchida. */
+export async function ishOchirYadro(m: Mijoz, ogoh: string[], aktor: number, a: IshOchirArgs) {
+  const ob = await obyektBormi(m, a.obyekt_id);
+  type QRow = { id: number; ota_id: number | null; tur: string; nom: string | null; versiya: number; qoshimcha: boolean | null; zamena: boolean | null; replaces_line_id: number | null; change_type: string | null };
+  const q = (await m.query<QRow>('select id, ota_id, tur, nom, versiya, qoshimcha, zamena, replaces_line_id, change_type from public.t2_qator where id = $1 and obyekt_id = $2', [a.qator_id, a.obyekt_id])).rows[0];
+  if (!q) throw new Error(`qator #${a.qator_id} bu obyektda yo'q`);
+  if (!q.qoshimcha) throw new Error('SMETA_QATORI_OZGARMAS — bu asl smeta qatori; faqat qo\'shilgan ish/zamena o\'chiriladi (asl qatorga «bajarilmadi» belgisi qo\'ying).');
+  const ids = [...avlodlar(await daraxtOl(m, a.obyekt_id), q.id)];
+  const refs = (await m.query<TarixRef>(`select aq.qator_id, aq.akt_id, a.tur, a.holat, coalesce(aq.certified_quantity, aq.hajm) as hajm
+                                          from public.t2_akt_qator aq join public.t2_akt a on a.id = aq.akt_id where aq.qator_id = any($1::bigint[])`, [ids])).rows
+    .map((r) => ({ ...r, qator_id: Number(r.qator_id), akt_id: Number(r.akt_id), hajm: num(r.hajm) }));
+  const t = tarixTahlil(refs);
+  if (t.f2_aktlar.length) throw new Error(`F2_DA — qator(lar) F2 aktida: ${t.f2_aktlar.map((x) => `#${x}`).join(', ')}. Qoralamadan olib tashlang (f2_qoralama_tahrir olib_tashla) yoki F2 ni bekor qiling; tasdiqlangan F2 — tuzatish hujjati.`);
+  if (t.boshqa_aktlar.length) throw new Error(`QATOR_TARIXDA — boshqa turdagi hujjatlarda: ${t.boshqa_aktlar.join(', ')}`);
+  if (t.nolmas.length && !a.fakt_bilan) {
+    throw new Error(`FAKT_NOL_EMAS — ${t.nolmas.length} qatorda sof fakt bor (${t.nolmas.slice(0, 10).map((x) => `#${x.qator_id}: ${x.net}`).join('; ')}). `
+      + 'Avval fakt_yoz bilan −delta yozing yoki ongli fakt_bilan:true.');
+  }
+  const k = Number(ob.kompaniya_id);
+  let res: Record<string, unknown>; let yol: string;
+  if (t.toza) {
+    yol = 't2_ish_abc_ochir_v2';
+    res = await rpcOk(m, yol, { p_actor_id: aktor, p_kompaniya_id: k, p_obyekt_id: a.obyekt_id, p_qator_id: q.id, p_kutilgan_versiya: a.kutilgan_versiya ?? Number(q.versiya), p_sabab: a.sabab, p_operation_id: a.operation_id ?? randomUUID() }, aktor);
+  } else {
+    if (a.kutilgan_versiya != null && a.kutilgan_versiya !== Number(q.versiya)) throw new Error(`STALE_VERSION — ${xatoIzoh('STALE_VERSION').split(' — ')[1]} (bazada ${q.versiya})`);
+    yol = 't2_ish_abc_ochir_v1';
+    if (t.nolmas.length) ogoh.push(`fakt_bilan: ${t.nolmas.length} qatorning sof fakti arxivlanib o'chirildi`);
+    res = await rpcOk(m, yol, { p_actor_id: aktor, p_kompaniya_id: k, p_obyekt_id: a.obyekt_id, p_qator_id: q.id, p_sabab: a.sabab, p_operation_id: a.operation_id ?? randomUUID() }, aktor);
+  }
+  return {
+    qator_id: q.id, tur: q.tur, nom: qisqa(q.nom, 60), turi: q.zamena || q.replaces_line_id != null ? 'zamena' : 'qoshimcha', yol,
+    ochirildi: res.ochirildi ?? ids.length, fakt_arxivlandi: res.fakt_ochirildi ?? 0, fakt_aktlar: t.fakt_aktlar.length, ...(res.bekor_f2_arxivlandi ? { bekor_f2_arxivlandi: res.bekor_f2_arxivlandi } : {}),
+    ota_id: res.ota_id ?? q.ota_id,
+  };
+}
+
 export const ishOchir = tool({
   nom: 'ish_ochir',
   tavsif: 'Qo\'shilgan ish / zamena / qo\'shimcha resursni (va avlodlarini) o\'chirish — asliga qaytarish. Asl smeta qatori o\'chirilmaydi (SMETA_QATORI_OZGARMAS). '
@@ -105,40 +149,7 @@ export const ishOchir = tool({
   yozadi: true,
   bajar: async (a, mu) => {
     const aktor = mu.aktorKerak(); const dry = quruq(a.dry_run);
-    return mu.yozish({ tool: 'ish_ochir', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: `#${a.qator_id}: ${a.sabab.slice(0, 100)}` }, async (m, ogoh) => {
-      const ob = await obyektBormi(m, a.obyekt_id);
-      type QRow = { id: number; ota_id: number | null; tur: string; nom: string | null; versiya: number; qoshimcha: boolean | null; zamena: boolean | null; replaces_line_id: number | null; change_type: string | null };
-      const q = (await m.query<QRow>('select id, ota_id, tur, nom, versiya, qoshimcha, zamena, replaces_line_id, change_type from public.t2_qator where id = $1 and obyekt_id = $2', [a.qator_id, a.obyekt_id])).rows[0];
-      if (!q) throw new Error(`qator #${a.qator_id} bu obyektda yo'q`);
-      if (!q.qoshimcha) throw new Error('SMETA_QATORI_OZGARMAS — bu asl smeta qatori; faqat qo\'shilgan ish/zamena o\'chiriladi (asl qatorga «bajarilmadi» belgisi qo\'ying).');
-      const ids = [...avlodlar(await daraxtOl(m, a.obyekt_id), q.id)];
-      const refs = (await m.query<TarixRef>(`select aq.qator_id, aq.akt_id, a.tur, a.holat, coalesce(aq.certified_quantity, aq.hajm) as hajm
-                                              from public.t2_akt_qator aq join public.t2_akt a on a.id = aq.akt_id where aq.qator_id = any($1::bigint[])`, [ids])).rows
-        .map((r) => ({ ...r, qator_id: Number(r.qator_id), akt_id: Number(r.akt_id), hajm: num(r.hajm) }));
-      const t = tarixTahlil(refs);
-      if (t.f2_aktlar.length) throw new Error(`F2_DA — qator(lar) F2 aktida: ${t.f2_aktlar.map((x) => `#${x}`).join(', ')}. Qoralamadan olib tashlang (f2_qoralama_tahrir olib_tashla) yoki F2 ni bekor qiling; tasdiqlangan F2 — tuzatish hujjati.`);
-      if (t.boshqa_aktlar.length) throw new Error(`QATOR_TARIXDA — boshqa turdagi hujjatlarda: ${t.boshqa_aktlar.join(', ')}`);
-      if (t.nolmas.length && !a.fakt_bilan) {
-        throw new Error(`FAKT_NOL_EMAS — ${t.nolmas.length} qatorda sof fakt bor (${t.nolmas.slice(0, 10).map((x) => `#${x.qator_id}: ${x.net}`).join('; ')}). `
-          + 'Avval fakt_yoz bilan −delta yozing yoki ongli fakt_bilan:true.');
-      }
-      const k = Number(ob.kompaniya_id);
-      let res: Record<string, unknown>; let yol: string;
-      if (t.toza) {
-        yol = 't2_ish_abc_ochir_v2';
-        res = await rpcOk(m, yol, { p_actor_id: aktor, p_kompaniya_id: k, p_obyekt_id: a.obyekt_id, p_qator_id: q.id, p_kutilgan_versiya: a.kutilgan_versiya ?? Number(q.versiya), p_sabab: a.sabab, p_operation_id: a.operation_id ?? randomUUID() }, aktor);
-      } else {
-        if (a.kutilgan_versiya != null && a.kutilgan_versiya !== Number(q.versiya)) throw new Error(`STALE_VERSION — ${xatoIzoh('STALE_VERSION').split(' — ')[1]} (bazada ${q.versiya})`);
-        yol = 't2_ish_abc_ochir_v1';
-        if (t.nolmas.length) ogoh.push(`fakt_bilan: ${t.nolmas.length} qatorning sof fakti arxivlanib o'chirildi`);
-        res = await rpcOk(m, yol, { p_actor_id: aktor, p_kompaniya_id: k, p_obyekt_id: a.obyekt_id, p_qator_id: q.id, p_sabab: a.sabab, p_operation_id: a.operation_id ?? randomUUID() }, aktor);
-      }
-      return {
-        qator_id: q.id, tur: q.tur, nom: qisqa(q.nom, 60), turi: q.zamena || q.replaces_line_id != null ? 'zamena' : 'qoshimcha', yol,
-        ochirildi: res.ochirildi ?? ids.length, fakt_arxivlandi: res.fakt_ochirildi ?? 0, fakt_aktlar: t.fakt_aktlar.length, ...(res.bekor_f2_arxivlandi ? { bekor_f2_arxivlandi: res.bekor_f2_arxivlandi } : {}),
-        ota_id: res.ota_id ?? q.ota_id,
-      };
-    });
+    return mu.yozish({ tool: 'ish_ochir', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: `#${a.qator_id}: ${a.sabab.slice(0, 100)}` }, (m, ogoh) => ishOchirYadro(m, ogoh, aktor, a));
   },
 });
 
@@ -491,18 +502,29 @@ export const faktJurnal = tool({
 
 export const normativQidir = tool({
   nom: 'normativ_qidir',
-  tavsif: 'Qidiruv (faqat o\'qish): `tur:"normativ"` — ShNK/normativ hujjatlar bo\'laklari (t2_normativ_qidir_v1: norma kodi, nom, tahrir, sahifa); '
+  tavsif: 'Qidiruv (faqat o\'qish): `tur:"normativ"` — ShNK/normativ hujjatlar: masofada saytdagi R2 manbasi (tasdiqlangan matn, SHA, tahrir, sahifa), lokal stdio SQL; '
     + '`"resurs"` — resurs variantlari shu obyekt/boshqa smetalar/katalogdan narxi bilan (t2_resurs_qidir_v1, `kat` filtri); `"ish"` — ish turi variantlari tarkibi (norma) bilan (t2_ish_turi_qidir_v1). '
-    + 'Zamena/qo\'shimcha ish uchun kod, norma va narx topishda ishlating. `obyekt_id` majburiy (resurs/ish; normativ uchun kompaniya shundan).',
-  kirish: { matn: z.string().min(2).max(300), tur: z.enum(['normativ', 'resurs', 'ish']).optional(), obyekt_id: obyektIdS, kat: z.enum(KAT).optional(), limit: z.number().int().min(1).max(100).optional() },
+    + 'Zamena/qo\'shimcha ish uchun kod, norma va narx topishda ishlating. `obyekt_id` majburiy (resurs/ish; normativ uchun kompaniya shundan); `limit`: normativ 1..4 (baza cheklovi, standart 4), resurs/ish 1..100 (standart 20).',
+  kirish: { matn: z.string().min(2).max(300), tur: z.enum(['normativ', 'resurs', 'ish']).optional(), obyekt_id: obyektIdS, kat: z.enum(KAT).optional(),
+    tahrir: z.string().trim().min(1).max(80).optional().describe('Normativ tahriri (masalan yil); noaniq manbada aynan tahrirni tanlang.'), limit: z.number().int().min(1).max(100).optional().describe('normativ: 1..4 (standart 4); resurs/ish: 1..100 (standart 20)') },
   yozadi: false,
   bajar: async (a, mu) => {
     const aktor = mu.aktorKerak();
+    const normativLimit = Math.min(4, Math.max(1, a.limit ?? 4));
+    if ((a.tur ?? 'normativ') === 'normativ') {
+      if (a.matn.trim().length > 120) throw new Error('normativ_qidir (tur=normativ): `matn` 120 belgigacha bo\'lishi kerak.');
+      if (mu.normativQidir) {
+        const company = await mu.oqish(async m => Number((await obyektBormi(m, a.obyekt_id)).kompaniya_id));
+        return { tur: 'normativ', ...await mu.normativQidir(company, a.matn.trim(), normativLimit, a.tahrir) };
+      }
+    }
     return mu.oqish(async (m) => {
       const ob = await obyektBormi(m, a.obyekt_id);
-      const tur = a.tur ?? 'normativ'; const limit = a.limit ?? 20;
+      const tur = a.tur ?? 'normativ';
+      // t2_normativ_qidir_v1 faqat p_limit 1..4 qabul qiladi; resurs/ish variantlari uchun oldingi 20/100 saqlanadi.
+      const limit = tur === 'normativ' ? Math.min(4, Math.max(1, a.limit ?? 4)) : (a.limit ?? 20);
       if (tur === 'normativ') {
-        const r = (await m.query<{ r: { ok?: boolean; natijalar?: Array<Record<string, unknown>>; code?: string } }>('select public.t2_normativ_qidir_v1($1::bigint, $2::bigint, $3::text, null, null, null, $4::int) as r', [aktor, Number(ob.kompaniya_id), a.matn, limit])).rows[0]?.r;
+        const r = (await m.query<{ r: { ok?: boolean; natijalar?: Array<Record<string, unknown>>; code?: string } }>('select public.t2_normativ_qidir_v1($1::bigint, $2::bigint, $3::text, $4::text, null, null, $5::int) as r', [aktor, Number(ob.kompaniya_id), a.matn, a.tahrir ?? null, normativLimit])).rows[0]?.r;
         if (!r || r.ok === false) throw new Error(`t2_normativ_qidir_v1: ${xatoIzoh(r ?? 'javob yo\'q')}`);
         return { tur, natijalar: (r.natijalar ?? []).map((x) => ({ norma_kod: x.norma_kod, nom: x.nom, tahrir: x.tahrir, bob_punkt: x.bob_punkt, jadval_kod: x.jadval_kod, sahifa_pdf: x.sahifa_pdf, sahifa_bosma: x.sahifa_bosma, hujjat_id: x.hujjat_id, unit: x.unit })) };
       }
@@ -551,8 +573,8 @@ export const slichitelniy = tool({
 
 export const forma3 = tool({
   nom: 'forma3',
-  tavsif: 'Форма № 3 (счёт-фактура): `amal:"royxat"` — mavjud F3 lar (t2_forma3_royxat_v1, obyekt yoki loyiha bo\'yicha); `amal:"yarat"` — tasdiqlangan F2 aktlardan F3 qoralama (t2_forma3_yarat_v1): '
-    + '`davr_boshi`/`davr_oxiri` (YYYY-MM-DD), `akt_idlar` (berilmasa — davr ichidagi obyekt/loyihaning barcha tasdiqlangan F2 lari), `raqam`, `shartnoma_id`. Rol: boss/rahbar/bugalter. yarat — dry_run standart true.',
+  tavsif: 'Форма № 3 (счёт-фактура): `amal:"royxat"` — mavjud F3 lar (t2_forma3_royxat_v1, obyekt yoki loyiha bo\'yicha); `amal:"yarat"` — F2 aktlardan F3 qoralama (t2_forma3_yarat_v1; tasdiqlanmagan F2 BLOKLAMAYDI — javobda `ogohlantirishlar`): '
+    + '`davr_boshi`/`davr_oxiri` (YYYY-MM-DD), `akt_idlar` (berilmasa — davr ichidagi obyekt/loyihaning F3 ga bog‘lanmagan barcha F2 lari, qoralama ham), `raqam`, `shartnoma_id`. Rol: boss/rahbar/bugalter. yarat — dry_run standart true.',
   kirish: {
     amal: z.enum(['royxat', 'yarat']), obyekt_id: obyektIdS.optional(), loyiha_id: z.number().int().positive().optional(), shartnoma_id: z.number().int().positive().optional(),
     davr_boshi: sanaS.optional(), davr_oxiri: sanaS.optional(), akt_idlar: z.array(z.number().int().positive()).max(500).optional(), raqam: z.string().max(100).optional(),
@@ -575,9 +597,9 @@ export const forma3 = tool({
       let akt = a.akt_idlar ?? [];
       if (!akt.length) {
         akt = (await m.query<{ id: number }>(`select a.id from public.t2_akt a left join public.t2_obyekt o on o.id = a.obyekt_id
-            where a.tur = 'f2' and a.holat = 'tasdiqlangan' and a.forma3_id is null and ($1::bigint is null or a.obyekt_id = $1) and ($2::bigint is null or o.loyiha_id = $2)
+            where a.tur = 'f2' and a.holat <> 'bekor' and a.forma3_id is null and ($1::bigint is null or a.obyekt_id = $1) and ($2::bigint is null or o.loyiha_id = $2)
               and a.oy between date_trunc('month', $3::date) and date_trunc('month', $4::date) order by a.oy, a.id`, [a.obyekt_id ?? null, a.loyiha_id ?? null, a.davr_boshi, a.davr_oxiri])).rows.map((r) => Number(r.id));
-        if (!akt.length) throw new Error('davr ichida F3 ga bog\'lanmagan tasdiqlangan F2 yo\'q.');
+        if (!akt.length) throw new Error('davr ichida F3 ga bog\'lanmagan F2 yo\'q.');
       }
       const res = await rpcOk(m, 't2_forma3_yarat_v1', {
         p_actor_id: aktor, p_loyiha_id: a.loyiha_id ?? null, p_obyekt_id: a.obyekt_id ?? null, p_shartnoma_id: a.shartnoma_id ?? null, p_davr_boshi: a.davr_boshi, p_davr_oxiri: a.davr_oxiri,
@@ -585,6 +607,26 @@ export const forma3 = tool({
       }, aktor);
       return { forma3_id: res.forma3_id ?? null, aktlar: akt.length, akt_idlar: akt.slice(0, 50), ...(res.takror ? { takror: true } : {}), javob: res };
     });
+  },
+});
+
+export const forma3QaytaHisobla = tool({
+  nom: 'forma3_qayta_hisobla',
+  tavsif: 'Bog‘langan F-2 aktlari asosida mavjud F-3 qoralamasini yagona hisob yadrosidan qayta hisoblaydi. Avval dry_run (sukut). Yozish uchun preview qaytargan versiya, manba_xesh va tasdiq:true kerak.',
+  kirish: {
+    kompaniya_id: z.number().int().positive(), forma3_id: z.number().int().positive(),
+    kutilgan_versiya: z.number().int().positive().optional(), manba_xesh: z.string().regex(/^[a-f0-9]{32}$/).optional(),
+    dry_run: dryRunT, tasdiq: z.boolean().optional(),
+  },
+  yozadi: true,
+  bajar: async (a, mu) => {
+    const dry = quruq(a.dry_run);
+    if (!dry && (a.tasdiq !== true || !a.kutilgan_versiya || !a.manba_xesh)) throw new Error('Avval dry_run, keyin tasdiq, kutilgan_versiya va manba_xesh kerak.');
+    const aktor = mu.aktorKerak();
+    return mu.yozish({ tool: 'forma3_qayta_hisobla', args: a, dryRun: dry, snapshot: false, izoh: `F-3 #${a.forma3_id}` }, (m) => rpcOk(m, 't2_forma3_qayta_hisobla_v1', {
+      p_forma3_id: a.forma3_id, p_kompaniya_id: a.kompaniya_id, p_actor_id: aktor,
+      p_kutilgan_versiya: a.kutilgan_versiya ?? null, p_manba_xesh: a.manba_xesh ?? null, p_yoz: !dry,
+    }, aktor));
   },
 });
 

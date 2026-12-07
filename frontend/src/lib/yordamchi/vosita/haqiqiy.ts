@@ -79,7 +79,7 @@ export function haqiqiyVositaApi(k: number): VositaApi {
     },
     xotiraOl: async () => { try { const x = await smetaXotirasi(k); return x.yozuvlar.map((y) => ({ daraja: y.daraja, kalit: y.kalit, mazmun: y.mazmun })); } catch { return null; } },
     xotiraYoz: async (daraja, kalit, mazmun) => { try { const ok = await smetaXotiraYoz(k, mazmun, daraja, kalit); return { ok, error: ok ? undefined : 'Xotira yozilmadi (ruxsat yoki limit)' }; } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Xato' }; } },
-    friksiya: (niyat) => friksiyaYoz('jarvis', 'qila_olmadi', 'nol_qidiruv', niyat),
+    friksiya: (niyat) => friksiyaYoz('jarvis', 'qila_olmadi', 'nol_qidiruv', niyat, k),
     obyektHolat: async (obyektId) => {
       const r = await rahbarPanelOl({ kompaniyaId: k, obyektId });
       const o = r.ok ? r.natija.obyektlar.find((x) => x.obyekt_id === obyektId) : null;

@@ -18,7 +18,7 @@ vi.mock('../_shared/hujjat-sarf', async (orig) => ({ ...(await orig<object>()), 
 
 import { onRequestPost } from './hujjat-yarat';
 import { kolontitulsiz, tengKolontitulsiz } from '../_shared/test-golden-yordam';
-import { ichkiRejimda, ichkiSorov, ICHKI_YOLLAR } from '../_shared/hujjat-ichki';
+import { ichkiOrinlarniTozala, ichkiRejimda, ichkiSorov, ichkiSozla, ICHKI_YOLLAR } from '../_shared/hujjat-ichki';
 
 const b = f2Qur(AKT246_ROWS, AKT246_HOLAT);
 const q = f2Qatorlar(b, { ...bosKiritma(), hajm: AKT246_HAJM });
@@ -111,7 +111,7 @@ describe('/api/hujjat-yarat — yagona hujjat dvigateli', () => {
 
 describe('ichki rejim (yuklovchilar uchun nisbiy fetch)', () => {
   it('faqat ruxsat etilgan yo\'llar; mutloq URL asl fetch ga; tugagach fetch tiklanadi', async () => {
-    expect(ICHKI_YOLLAR).toEqual(['/api/sb', '/api/sb-yoz', '/api/kompaniya-sozlama']);
+    expect(ICHKI_YOLLAR).toEqual(['/api/sb', '/api/sb-yoz', '/api/kompaniya-sozlama', '/api/hujjat-nazorat']);
     const asl = globalThis.fetch;
     const ctx = so({});
     let ichkida: typeof fetch | null = null;
@@ -123,11 +123,37 @@ describe('ichki rejim (yuklovchilar uchun nisbiy fetch)', () => {
     expect(globalThis.fetch).toBe(asl);
   });
 
-  it('bir vaqtda ikki yasash ketma-ket bajariladi (fetch aralashmaydi)', async () => {
-    const tartib: string[] = [];
-    const ish = (nom: string) => ichkiRejimda(so({}), async () => { tartib.push(nom + '+'); await new Promise((o) => setTimeout(o, 5)); tartib.push(nom + '-'); });
-    await Promise.all([ish('a'), ish('b')]);
-    expect(tartib).toEqual(['a+', 'a-', 'b+', 'b-']);
+  it('parallel cheklovi: limit to\'lganda keyingisi navbat kutadi', async () => {
+    ichkiSozla({ limit: 1, maksKutishMs: 5_000, qadamMs: 2 });
+    try {
+      const tartib: string[] = [];
+      const ish = (nom: string) => ichkiRejimda(so({}), async () => { tartib.push(nom + '+'); await new Promise((o) => setTimeout(o, 10)); tartib.push(nom + '-'); });
+      await Promise.all([ish('a'), ish('b')]);
+      expect(tartib).toEqual(['a+', 'a-', 'b+', 'b-']);
+    } finally { ichkiSozla({ limit: 1, maksKutishMs: 60_000, qadamMs: 200 }); }
+  });
+
+  it('band ishlovchi muddatdan keyin ortiqcha generatsiya boshlamaydi, bo‘shagach davom etadi', async () => {
+    ichkiSozla({ limit: 1, maksKutishMs: 30, qadamMs: 2 });
+    let tugat!: () => void;
+    const band = new Promise<void>((resolve) => { tugat = resolve; });
+    const birinchi = ichkiRejimda(so({}), () => band);
+    try {
+      const boshqa = vi.fn(async () => 'tayyor');
+      await expect(ichkiRejimda(so({}), boshqa)).rejects.toThrow('Hujjat ishlovchisi band');
+      expect(boshqa).not.toHaveBeenCalled();
+      tugat();
+      await birinchi;
+      await expect(ichkiRejimda(so({}), boshqa)).resolves.toBe('tayyor');
+    } finally { tugat(); await birinchi; ichkiOrinlarniTozala(); ichkiSozla({ limit: 1, maksKutishMs: 60_000, qadamMs: 200 }); }
+  });
+
+  it('har so\'rov o\'z kontekstida: parallel yasashda nisbiy fetch o\'z Cookie si bilan ketadi', async () => {
+    const korilgan: string[] = [];
+    const ctxCookie = (c: string) => { const x = so({}) as unknown as { request: Request }; x.request = new Request(x.request.url, { method: 'POST', headers: { Cookie: c }, body: '{}' }); return x as never; };
+    const ish = (c: string) => ichkiRejimda(ctxCookie(c), async () => { await new Promise((o) => setTimeout(o, 5)); const r = await fetch('/api/yopiq-yol'); korilgan.push(c + ':' + r.status); });
+    await Promise.all([ish('a=1'), ish('b=2')]);
+    expect(korilgan.sort()).toEqual(['a=1:404', 'b=2:404']);
   });
 
   it('ichkiSorov chaqiruvchi sarlavhalarini uzatadi, begona yo\'lni rad etadi', async () => {

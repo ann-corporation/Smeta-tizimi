@@ -22,6 +22,11 @@ const OQISH: Record<string, string> = {
   token_saga: 't2_boshqaruv_token_saga_v1',
   /* Egasi 2026-10-27: «Tizim xaritasi» ko'rish ruxsatlari ro'yxati (faqat superadmin, bazada tekshiriladi). */
   tizim_ruxsat: 't2_tizim_xaritasi_ruxsat_royxat_v1',
+  /* Egasi 05.12: superadmin pulti — qo'lda kiritilgan platforma xarajatlari (Platforma #902). */
+  xarajat: 't2_boshqaruv_xarajat_royxat_v1',
+  /* Platforma #907: barcha kompaniyalar disk sarfi; hujjat daromadi — token daftaridan tur/kompaniya/oy kesimi. */
+  disk: 't2_boshqaruv_disk_sarf_v1',
+  hujjat_daromad: 't2_boshqaruv_hujjat_daromad_v1',
 };
 const YOZISH: Record<string, string> = {
   foydalanuvchi_holat: 't2_boshqaruv_foydalanuvchi_holat_v1',
@@ -29,11 +34,15 @@ const YOZISH: Record<string, string> = {
   narx: 't2_boshqaruv_narx_v2_saqla',
   sozlama: 't2_boshqaruv_sozlama_saqla_v1',
   tolov_hal: 't2_tolov_hal_qil_v1',
-  tarif: 't2_boshqaruv_tarif_saqla_v1',
   token_saga_hal: 't2_boshqaruv_token_saga_hal_v1',
   tizim_ruxsat_ber: 't2_tizim_xaritasi_ruxsat_ber_v1',
   tizim_ruxsat_ol: 't2_tizim_xaritasi_ruxsat_ol_v1',
+  xarajat_saqla: 't2_boshqaruv_xarajat_saqla_v1',
 };
+const OY = /^\d{4}-(0[1-9]|1[0-2])$/;
+const MANBALAR = ['supabase', 'cloudflare_pages', 'cloudflare_workers', 'cloudflare_r2', 'ai_provayder', 'claude_obuna', 'boshqa'];
+/** «YYYY-MM» → oyning 1-kuni (date). Noto'g'ri bo'lsa — null. */
+export const oyBoshi = (v: unknown) => (OY.test(String(v ?? '')) ? `${String(v)}-01` : null);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const sonmi = (v: unknown) => v != null && v !== '' && Number.isSafeInteger(Number(v)) && Number(v) > 0;
@@ -65,11 +74,6 @@ export function yozishYuki(amal: string, so: Record<string, unknown>): Record<st
     case 'tolov_hal':
       if (!sonmi(so.sorov_id) || !['tasdiqlandi', 'rad'].includes(String(so.qaror))) return 'sorov_id va qaror (tasdiqlandi/rad) kerak';
       return { p_sorov_id: Number(so.sorov_id), p_qaror: String(so.qaror), p_sabab: matn(so.sabab, 300) };
-    case 'tarif': {
-      const [t, s] = [Number(so.oylik_token), Number(so.narx_som)];
-      if (!/^[a-z_]{2,30}$/.test(String(so.kod || '')) || !String(so.nom || '').trim() || ![t, s].every(Number.isFinite)) return 'kod, nom, oylik_token, narx_som kerak';
-      return { p_kod: String(so.kod), p_nom: String(so.nom).slice(0, 100), p_oylik_token: t, p_narx_som: s, p_faol: so.faol !== false };
-    }
     case 'token_saga_hal': {
       const sabab = String(so.sabab ?? '').trim();
       if (!UUID.test(String(so.sarf_operation_id ?? '')) || !['qaytar', 'yakunlandi'].includes(String(so.qaror)) || sabab.length < 3) {
@@ -81,6 +85,17 @@ export function yozishYuki(amal: string, so: Record<string, unknown>): Record<st
     case 'tizim_ruxsat_ol':
       if (!sonmi(so.foydalanuvchi_id) || !UUID.test(String(so.operation_id ?? ''))) return 'foydalanuvchi_id va operation_id (uuid) kerak';
       return { p_foydalanuvchi_id: Number(so.foydalanuvchi_id), p_izoh: matn(so.izoh, 300), p_operation_id: String(so.operation_id) };
+    case 'xarajat_saqla': {
+      // Summa bo'sh — noma'lum (NULL), 0 emas. Manfiy bo'lmaydi (bazada ham CHECK).
+      const oy = oyBoshi(so.oy);
+      const nom = String(so.nom ?? '').trim();
+      const summa = so.summa == null || so.summa === '' ? null : Number(so.summa);
+      if (!oy || !MANBALAR.includes(String(so.manba)) || !nom || !['USD', 'UZS'].includes(String(so.valyuta)) || !UUID.test(String(so.operation_id ?? ''))) {
+        return 'oy (YYYY-MM), manba, nom, valyuta (USD/UZS) va operation_id (uuid) kerak';
+      }
+      if (summa != null && (!Number.isFinite(summa) || summa < 0)) return 'summa manfiy bo‘lmagan son yoki bo‘sh (noma’lum) bo‘lishi kerak';
+      return { p_oy: oy, p_manba: String(so.manba), p_nom: nom.slice(0, 120), p_summa: summa, p_valyuta: String(so.valyuta), p_izoh: matn(so.izoh, 300), p_operation_id: String(so.operation_id) };
+    }
     default: return 'Amal ochiq emas';
   }
 }
@@ -121,6 +136,8 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   if (bolim === 'foydalanuvchilar') yuk.p_qidiruv = q ? q.slice(0, 100) : null;
   if (bolim === 'token') yuk.p_kompaniya_id = sonmi(k) ? Number(k) : null;
   if (bolim === 'tolovlar') { const h = u.searchParams.get('holat'); yuk.p_holat = h && /^[a-z]{2,15}$/.test(h) ? h : null; }
+  if (bolim === 'disk') yuk.p_limit = 500;
+  if (bolim === 'xarajat' || bolim === 'hujjat_daromad') Object.assign(yuk, { p_oy_dan: oyBoshi(u.searchParams.get('oy_dan')), p_oy_gacha: oyBoshi(u.searchParams.get('oy_gacha')) });
   if (bolim === 'audit') Object.assign(yuk, { p_qidiruv: q ? q.slice(0, 100) : null, p_kompaniya_id: sonmi(k) ? Number(k) : null, p_oldin_id: sonmi(oldin) ? Number(oldin) : null });
   return rpc(ctx.env, nom, yuk);
 };

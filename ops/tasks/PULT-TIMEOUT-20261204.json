@@ -1,0 +1,24 @@
+{
+  "id": "PULT-TIMEOUT-20261204",
+  "title": "Direktor pulti: 15 s so'rov chegarasi, xato holati va Qayta urinish",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/pult-timeout",
+  "base_sha": "61633f60",
+  "status": "merged",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "frontend/src/admin/sahifalar/DirektorPult.tsx",
+    "frontend/src/admin/sahifalar/DirektorPult.test.tsx",
+    "frontend/src/api/t2-rahbar-pult.ts",
+    "frontend/src/i18n/lugat/qism/direktor-pult-xato.json",
+    "android-native/shared/src/main/resources/site-i18n/en.json",
+    "android-native/shared/src/main/resources/site-i18n/ru.json"
+  ],
+  "production_write_allowed": false,
+  "note": "Frontend only: no migrations. DB slowness analysis (index proposals) is in the PR body. PR #869 main ga merge qilindi 2026-12-04; qulf bo'shatildi."
+}

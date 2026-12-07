@@ -43,6 +43,30 @@ describe('Ф-2 hujjati (LRV_PLUS asosiy ustunlari, tirik formulalar)', () => {
     expect(k.some((x) => /^[L-Z]\d/.test(x.ref))).toBe(false);                     // ko'rinadigan A–I + yashirin J (kat), K (КАЛИТ), boshqa yo'q
   });
 
+  it('qoralama g‘isht va rastvor resurslari E ustunida amaldagi sarf, tarixiy nusxada normativ saqlanadi', async () => {
+    const resurs = (id: number, nom: string, norma: number): F2Resurs => ({ id, tur: 'rs', kat: 'МАТ', kod: String(id), nom, birlik: 'М3', norma, mumkin: 100, avto: true, taklifNarx: 100, taklifManba: 'smeta' });
+    const resurslar = [resurs(2, 'КИРПИЧ', 0.394), resurs(3, 'РАСТВОР', 0.24)];
+    const b: F2Bolim[] = [{ id: 10, nom: 'СИНОВ', daraja: 0, alohida: [], ishlar: [{ id: 1, kod: 'TEST', nom: 'КЛАДКА', birlik: 'М3', mumkin: 100, smeta: 100, olingan: 0, resurslar }] }];
+    const q: F2Qator[] = [
+      { id: 1, ishId: null, tur: 'bl', kat: null, nom: 'КЛАДКА', birlik: 'М3', hajm: 100, narx: null, summa: null, manba: 'smeta', narxsiz: false },
+      ...[30.338, 21.6].map((hajm, i): F2Qator => ({ id: i + 2, ishId: 1, tur: 'rs', kat: 'МАТ', nom: resurslar[i].nom, birlik: 'М3', hajm, narx: 100, summa: hajm * 100, manba: 'smeta', narxsiz: false, ogoh: 'RESURS_CHEGARA' })),
+    ];
+    const options = { obyektNom: 'T', davr: '2026-11' };
+    const live = f2Hujjat(b, q, options);
+    const saved = f2Hujjat(b, q, { ...options, formulasiz: true });
+    const liveRows = (await readXlsx(live.bytes)).sheet('Ф-2')!.rows;
+    const savedRows = (await readXlsx(saved.bytes)).sheet('Ф-2')!.rows;
+    for (const [i, r] of resurslar.entries()) {
+      const fresh = liveRows.find((x) => x[2] === r.nom)!;
+      const historical = savedRows.find((x) => x[2] === r.nom)!;
+      expect(Number(fresh[4]) * 100).toBeCloseTo(Number(fresh[5]), 6);
+      expect(Number(fresh[5])).toBe(q[i + 1].hajm);
+      expect(Number(historical[4])).toBe(r.norma);
+    }
+    expect(live.jami).toBe(saved.jami);
+    expect(resurslar.map((r) => r.norma)).toEqual([0.394, 0.24]);
+  });
+
   it('ROUND-TRIP: tizim chiqargan Ф-2 ni F2 import aynan o‘qiydi (ish, resurs, material, hajm, summa)', async () => {
     const { b, q } = tayyorla();
     const r = f2Hujjat(b, q, { obyektNom: 'Fast Food 1-etaj', davr: '2026-10', raqam: '1', nakrutka: NAMUNA_NAKRUTKA, ndsFoiz: 12 });

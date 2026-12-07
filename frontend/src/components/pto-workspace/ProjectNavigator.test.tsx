@@ -5,13 +5,14 @@ import type { T2Obyekt } from '../../api/supabase';
 import { ProjectNavigator } from './ProjectNavigator';
 import { aggregateFinancials } from './financials';
 import type { ObjectFinancials } from '../../api/t2-object-financials';
-const m = vi.hoisted(() => ({ line: {} as unknown, open: vi.fn(), failed: false, retry: vi.fn(), rows: [] as ObjectFinancials[] }));
+const m = vi.hoisted(() => ({ line: {} as unknown, open: vi.fn(), failed: false, retry: vi.fn(), rows: [] as ObjectFinancials[], state: 'auto' as string, ostatkaPk: new Map<number, unknown>() }));
+vi.mock('./useOstatkaPaketlari', () => ({ useOstatkaPaketlari: () => m.ostatkaPk }));
 vi.mock('../../api/t2-rahbar-panel', () => ({ useRahbarPanel: () => ({ data: undefined }) }));
 vi.mock('./useLineage', () => ({useCompanyLineage: () => ({data:m.line,isPending:false,error:null,refetch:vi.fn()})}));
 vi.mock('./useMarkupTotals',()=>({useMarkupTotals:()=>({loading:false,failed:false,sum:()=>({known:150,present:1,unknown:1,total:2})})}));
-vi.mock('./useObjectFinancials', () => ({useObjectFinancials: () => ({loading:false,failed:m.failed,retry:m.retry,sum:(ids:number[])=>aggregateFinancials(ids,m.rows)})}));
+vi.mock('./useObjectFinancials', () => ({useObjectFinancials: () => ({loading:false,failed:m.failed,retry:m.retry,state:()=>m.state!=='auto'?m.state:m.failed?'failed':'ready',sum:(ids:number[])=>aggregateFinancials(ids,m.rows)})}));
 const objects = [{id:10,nom:'Obyekt A',loyiha_id:1,jami:100,qator_soni:20,razdel:2,ish:5,resurs:13,narxsiz:0},{id:11,nom:'Obyekt B',loyiha_id:1,jami:null,qator_soni:10,razdel:1,ish:2,resurs:7,narxsiz:3}] as T2Obyekt[];
-beforeEach(() => { m.open.mockReset(); m.failed=false; m.retry.mockReset(); m.rows=[{obyekt_id:10,smeta:{known:100,unknown:0},fakt:{known:65,unknown:0},f2:{known:25,unknown:0},ostatka:{known:42,unknown:0}},{obyekt_id:11,smeta:{known:null,unknown:3},fakt:{known:0,unknown:0},f2:{known:0,unknown:0},ostatka:{known:null,unknown:1}}]; m.line={loyihalar:[{id:1,nom:'Bog‘'}],shartnomalar:[{id:100,loyiha_id:1,raqam:'1',nom:'Asosiy',obyektlar:[10,11],tomonlar:[]}],obyektlar:objects}; });
+beforeEach(() => { m.ostatkaPk=new Map(); m.state='auto'; m.open.mockReset(); m.failed=false; m.retry.mockReset(); m.rows=[{obyekt_id:10,smeta:{known:100,unknown:0},fakt:{known:65,unknown:0},f2:{known:25,unknown:0},ostatka:{known:42,unknown:0}},{obyekt_id:11,smeta:{known:null,unknown:3},fakt:{known:0,unknown:0},f2:{known:0,unknown:0},ostatka:{known:null,unknown:1}}]; m.line={loyihalar:[{id:1,nom:'Bog‘'}],shartnomalar:[{id:100,loyiha_id:1,raqam:'1',nom:'Asosiy',obyektlar:[10,11],tomonlar:[]}],obyektlar:objects}; });
 afterEach(cleanup);
 function start(url='/admin/obyektlar') { render(<MemoryRouter initialEntries={[url]}><ProjectNavigator companyId={17} objects={objects} onOpen={m.open} onEdit={vi.fn()} onArchive={vi.fn()} /></MemoryRouter>); }
 describe('project → contract → object navigator', () => {
@@ -19,7 +20,7 @@ describe('project → contract → object navigator', () => {
     start(); expect(screen.queryByText('Smetani ochish')).toBeNull();
     fireEvent.click(screen.getByRole('button',{name:/Bog‘/}));
     const row=screen.getByRole('row',{name:/№ 1 · Asosiy/}); expect(row.textContent).toContain('100'); expect(row.textContent).toContain('narxsiz resurslar summaga kirmagan — Narxlar bo‘limida');
-    fireEvent.click(within(row).getByRole('button'));
+    fireEvent.click(within(row).getAllByRole('button')[0]);
     fireEvent.click(screen.getAllByRole('button',{name:'Smetani ochish'})[0]);
     expect(m.open).toHaveBeenCalledWith(objects[0],100);
     expect(screen.getByText('Obyekt B')).toBeTruthy();
@@ -34,6 +35,18 @@ describe('project → contract → object navigator', () => {
     fireEvent.change(screen.getByLabelText('Navigator qidiruvi'),{target:{value:'Obyekt B'}});
     expect(screen.queryByText('Obyekt A')).toBeNull(); expect(screen.getByText('Obyekt B')).toBeTruthy();
     expect(screen.getAllByText(/narxsiz resurslar summaga kirmagan — Narxlar bo‘limida/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('progressive financials', () => {
+  it('renders names and statuses before totals; loading is a placeholder and failure is "—", never 0', () => {
+    m.state = 'loading'; start('/admin/obyektlar?loyiha=1&shartnoma=100');
+    expect(screen.getByText('Obyekt A')).toBeTruthy(); expect(screen.getByText('Obyekt B')).toBeTruthy();
+    expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
+    expect(screen.getByLabelText('Moliyaviy ko‘rsatkichlar').textContent?.replace('F2','')).not.toMatch(/[0-9]/);
+    cleanup(); m.state = 'failed'; start('/admin/obyektlar?loyiha=1&shartnoma=100');
+    expect(screen.getByText('Obyekt A')).toBeTruthy(); expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    expect(screen.getByLabelText('Moliyaviy ko‘rsatkichlar').textContent?.replace('F2','')).not.toMatch(/[0-9]/);
   });
 });
 
@@ -101,5 +114,23 @@ describe('loyihasiz obyektlar (egasi qoidasi: hech qachon yashirilmaydi)', () =>
   it('loyihasiz obyekt qatori navigatorda alohida satr bo‘lib turadi', () => {
     yetimBilan('/admin/obyektlar');
     expect(screen.getByRole('row',{name:/Loyihasiz obyektlar/})).toBeTruthy();
+  });
+});
+
+describe('ostatka kartasi — SMETA/FAKT/F2 bilan bir xil 3 daraja', () => {
+  const paket = (qb: number, ust: number, siz: number) => ({ qqs_bilan: qb, qqs: qb - ust, ustamali: ust, ustamasiz: siz, qqs_foiz: 12, ustamasiz_qism: 0,
+    kesim: { chel: siz, mash: 0, mat: 0, ob: 0, subpudrat: 0, svod: 0, ustamasiz: 0, nomalum: 0 }, soat: { chel: 0, mash: 0, mashinist: 0 }, subpudratchilar: [], narxsiz_soni: 0, qator_soni: 1 });
+  it('server paketi bo‘lsa: QQS bilan katta, ostida ustamali va to‘g‘ri xarajat, ▸ kesim va hisob; ustamasiz-only yorlig‘i yo‘q', () => {
+    m.ostatkaPk = new Map([[10, { obyekt_id: 10, nomalum_soni: 0, paket: paket(5600, 5000, 4200) }]]);
+    start('/admin/obyektlar?loyiha=1&shartnoma=100');
+    const kpi = screen.getByLabelText('Moliyaviy ko‘rsatkichlar');
+    const ost = within(kpi).getByText('Ostatka').closest('.fz-kpi') as HTMLElement;
+    const tx = (ost.textContent ?? '').replace(/[\s  ]/g, ''); expect(tx).toContain('5600,00'); expect(tx).toContain('5000,00'); expect(tx).toContain('4200,00');
+    expect(ost.textContent).toMatch(/kesim va hisob/);
+  });
+  it('paket o‘qilmasa: eski ko‘rinish (ustamasiz yorlig‘i), 0 emas', () => {
+    start('/admin/obyektlar?loyiha=1&shartnoma=100');
+    const ost = within(screen.getByLabelText('Moliyaviy ko‘rsatkichlar')).getByText('Ostatka').closest('.fz-kpi') as HTMLElement;
+    expect(ost.textContent).toContain('42'); expect(ost.textContent).toMatch(/ustamasiz/);
   });
 });

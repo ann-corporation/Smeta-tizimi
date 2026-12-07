@@ -1,0 +1,170 @@
+{
+  "Avval tizimga kiring yoki ro‘yxatdan o‘ting — keyin shu havolani qayta oching.": {
+    "ru": "Сначала войдите или зарегистрируйтесь — затем снова откройте эту ссылку.",
+    "en": "Sign in or register first — then open this link again."
+  },
+  "Bekor qilingan": {
+    "ru": "Отменено",
+    "en": "Cancelled"
+  },
+  "Bekor qilish": {
+    "ru": "Отменить",
+    "en": "Cancel"
+  },
+  "Bir nechta kompaniya shu STIR da": {
+    "ru": "Несколько компаний с этим ИНН",
+    "en": "Several companies share this tax ID"
+  },
+  "Havola faqat hozir ko‘rsatiladi (7 kun amal qiladi, bir marta ishlatiladi):": {
+    "ru": "Ссылка показывается только сейчас (действует 7 дней, одноразовая):",
+    "en": "The link is shown only now (valid 7 days, single use):"
+  },
+  "Havola yaratish": {
+    "ru": "Создать ссылку",
+    "en": "Create link"
+  },
+  "Kirish / ro‘yxatdan o‘tish": {
+    "ru": "Вход / регистрация",
+    "en": "Sign in / register"
+  },
+  "Kompaniya nomi": {
+    "ru": "Название компании",
+    "en": "Company name"
+  },
+  "Kompaniya ulandi": {
+    "ru": "Компания подключена",
+    "en": "Company connected"
+  },
+  "Kompaniyangizni platformaga ulang": {
+    "ru": "Подключите свою компанию к платформе",
+    "en": "Connect your company to the platform"
+  },
+  "Kompaniyani ochish": {
+    "ru": "Открыть компанию",
+    "en": "Open company"
+  },
+  "Kutilmoqda": {
+    "ru": "Ожидает",
+    "en": "Pending"
+  },
+  "Mavjud kompaniyamga ulash": {
+    "ru": "Подключить к существующей компании",
+    "en": "Link to my existing company"
+  },
+  "Muddati tugagan": {
+    "ru": "Срок истёк",
+    "en": "Expired"
+  },
+  "Nusxalandi": {
+    "ru": "Скопировано",
+    "en": "Copied"
+  },
+  "Nusxalash": {
+    "ru": "Копировать",
+    "en": "Copy"
+  },
+  "Qabul qilindi": {
+    "ru": "Принято",
+    "en": "Accepted"
+  },
+  "Qaysi kompaniya": {
+    "ru": "Какая компания",
+    "en": "Which company"
+  },
+  "Rad etish": {
+    "ru": "Отклонить",
+    "en": "Reject"
+  },
+  "STIR (INN)": {
+    "ru": "ИНН",
+    "en": "Tax ID (INN)"
+  },
+  "STIR mavjud kompaniyaga to‘g‘ri keldi": {
+    "ru": "ИНН совпал с существующей компанией",
+    "en": "Tax ID matches an existing company"
+  },
+  "Shartnoma tomoni": {
+    "ru": "Сторона договора",
+    "en": "Contract party"
+  },
+  "Shartnomadagi tomonga bir martalik havola yuboring: u o‘z kompaniyasini ochadi, tomon avtomatik ulanadi. Sizning kompaniyangizda unga hech qanday huquq berilmaydi.": {
+    "ru": "Отправьте стороне договора одноразовую ссылку: она откроет свою компанию, сторона подключится автоматически. В вашей компании ей права не выдаются.",
+    "en": "Send the contract party a single-use link: they open their own company and the party is linked automatically. They get no rights in your company."
+  },
+  "Siz taklif qiluvchi kompaniya a‘zosisiz — taklifni qabul qila olmaysiz.": {
+    "ru": "Вы участник приглашающей компании — принять приглашение нельзя.",
+    "en": "You are a member of the inviting company — you cannot accept this invite."
+  },
+  "Sizning rolingiz": {
+    "ru": "Ваша роль",
+    "en": "Your role"
+  },
+  "Taklif orqali kelgan so‘rovlar (tekshiruvda)": {
+    "ru": "Заявки по приглашениям (на проверке)",
+    "en": "Invite-based requests (under review)"
+  },
+  "Taklif orqali kelgan so‘rovlar": {
+    "ru": "Заявки по приглашениям",
+    "en": "Invite-based requests"
+  },
+  "Taklif qabul qilindi. Kompaniya platforma administratori tekshiruvidan so‘ng ochiladi.": {
+    "ru": "Приглашение принято. Компания откроется после проверки администратором платформы.",
+    "en": "Invite accepted. The company opens after a platform administrator review."
+  },
+  "Taklif qiluvchi kompaniyada sizga hech qanday huquq berilmaydi; ma‘lumotlari faqat u o‘zi ochganicha ko‘rinadi.": {
+    "ru": "В приглашающей компании вам права не выдаются; её данные видны только в той мере, в какой она сама откроет.",
+    "en": "You get no rights in the inviting company; its data is visible only as far as it opens it."
+  },
+  "Taklif qiluvchi": {
+    "ru": "Пригласил",
+    "en": "Invited by"
+  },
+  "Tashqi kompaniyani taklif qilish": {
+    "ru": "Пригласить внешнюю компанию",
+    "en": "Invite an external company"
+  },
+  "Tekshirilmoqda…": {
+    "ru": "Проверяется…",
+    "en": "Checking…"
+  },
+  "Tekshiruvda": {
+    "ru": "На проверке",
+    "en": "Under review"
+  },
+  "Telefon (ixtiyoriy)": {
+    "ru": "Телефон (необязательно)",
+    "en": "Phone (optional)"
+  },
+  "Tomon nomi": {
+    "ru": "Название стороны",
+    "en": "Party name"
+  },
+  "Tomon roli": {
+    "ru": "Роль стороны",
+    "en": "Party role"
+  },
+  "Ulash": {
+    "ru": "Подключить",
+    "en": "Link"
+  },
+  "Yangi kompaniya ochish": {
+    "ru": "Открыть новую компанию",
+    "en": "Open a new company"
+  },
+  "Yangi kompaniya": {
+    "ru": "Новая компания",
+    "en": "New company"
+  },
+  "sifatida platformaga taklif qildi.": {
+    "ru": "на платформу.",
+    "en": "to the platform."
+  },
+  "sizni": {
+    "ru": "пригласил(а) вас в роли",
+    "en": "invited you as"
+  },
+  "— INN / nom bo‘yicha —": {
+    "ru": "— по ИНН / названию —",
+    "en": "— by tax ID / name —"
+  }
+}

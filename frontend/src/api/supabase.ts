@@ -192,6 +192,7 @@ export function sbDaraxtQur(qatorlar: SbHolatQator[]): SbTugun[] {
 import type { TreeNode } from './types';
 import { f2MumkinIshorali, faktSummaF2Narxda } from '../lib/hisob-yadro';
 import { birlash } from './birlash';
+import { OGIR_USTUVOR, ogirRpc } from '../lib/og-ir-rpc-navbat';
 
 export function sbTreeQur(qatorlar: SbHolatQator[]): TreeNode[] {
   const son = (v: unknown) => Number(v) || 0;
@@ -365,6 +366,13 @@ export type T2Qator = {
   replaces_line_id?: number | null;
   /** Faqat almashtirilgan (avvalgi) versiya qatorlarida: uni almashtirgan `t2_smeta_versiya.id`. */
   almashtirgan_versiya_id?: number | null;
+  /** Transport usuli (	2_qator.transport_usul: foiz | tkm | narx_ichida; NULL = foiz). 	2_daraxt view'ida yo'q - alohida o'qib qo'shiladi. */
+  transport_usul?: string | null;
+  /** T·km transport qatori: u tashiydigan material qatori (	2_qator.transport_manba_qator_id). */
+  transport_manba_qator_id?: number | null;
+  /** T·km qatori: material zichligi (t / birlik) va masofa (km); narx — qatorning o'z narxi (so'm/t·km). */
+  transport_zichlik?: number | null;
+  transport_km?: number | null;
 };
 
 /** Katta obyektda kalit (qator_id) oynalari PARALLEL o'qiladi — natija ketma-ket o'qish bilan aynan bir xil
@@ -398,7 +406,8 @@ export type T2AktReestr = {
  * filtri (ixtiyoriy), tartib noyob (oy.desc, id.desc) va to'liq bo'lmagan javob — `ok: false` (jim kesish yo'q).
  */
 export function sbT2AktReestrOl(obyektId: number, tur?: 'f2' | 'fakt'): Promise<SbJavob<T2AktReestr>> {
-  return birlash('akt-reestr:' + obyektId + ':' + (tur ?? ''), () => sbT2AktReestrOlYakka(obyektId, tur));
+  // Navbat + dedupe (keshsiz: yangi akt yaratilgach reestr darhol to'g'ri bo'lishi shart).
+  return ogirRpc('akt-reestr:' + obyektId + ':' + (tur ?? ''), () => sbT2AktReestrOlYakka(obyektId, tur), { ustuvor: OGIR_USTUVOR.akt, ttlMs: 0 });
 }
 async function sbT2AktReestrOlYakka(obyektId: number, tur?: 'f2' | 'fakt'): Promise<SbJavob<T2AktReestr>> {
   // Nakopitelniy to'liq yuklanayotgan bo'lsa — tugashini kutadi (prod 2026-10-27: parallel og'ir so'rovlar 30 s timeout).

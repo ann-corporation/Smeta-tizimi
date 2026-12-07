@@ -1,0 +1,142 @@
+{
+  "Laboratoriya bo‘limlari": {
+    "ru": "Разделы лаборатории",
+    "en": "Laboratory sections"
+  },
+  "So‘rovlar": {
+    "ru": "Запросы",
+    "en": "Requests"
+  },
+  "Laboratoriya stoli": {
+    "ru": "Стол лаборатории",
+    "en": "Laboratory desk"
+  },
+  "Sinov turini tanlang": {
+    "ru": "Выберите вид испытания",
+    "en": "Select the test type"
+  },
+  "Natijani tanlang": {
+    "ru": "Выберите результат",
+    "en": "Select the result"
+  },
+  "Protokol faylini (PDF / skan) biriktiring": {
+    "ru": "Прикрепите файл протокола (PDF / скан)",
+    "en": "Attach the protocol file (PDF / scan)"
+  },
+  "«Mos emas» yoki «noma‘lum» uchun xulosa yozing": {
+    "ru": "Для «не соответствует» или «неизвестно» напишите заключение",
+    "en": "Write a conclusion for «non-compliant» or «unknown»"
+  },
+  "Protokol yuborildi — pudratchiga taqdim qilindi": {
+    "ru": "Протокол отправлен — передан подрядчику",
+    "en": "Protocol sent — submitted to the contractor"
+  },
+  "Protokol yuborildi — pudratchiga predpisaniya ochildi, akt tasdiqlanmaydi": {
+    "ru": "Протокол отправлен — подрядчику открыто предписание, акт не утверждается",
+    "en": "Protocol sent — an order was opened for the contractor, the act will not be approved"
+  },
+  "Sizni hech bir obyektga taklif qilishmagan. Pudratchi «Tomonlar» sahifasida sizga «Laboratoriya protokolini yuklash» ruxsatini berishi kerak.": {
+    "ru": "Вас не пригласили ни на один объект. Подрядчик должен дать вам разрешение «Загрузка протокола лаборатории» на странице «Стороны».",
+    "en": "You have not been invited to any object. The contractor must grant you the «Upload laboratory protocol» permission on the «Parties» page."
+  },
+  "АОСР (ixtiyoriy)": {
+    "ru": "АОСР (необязательно)",
+    "en": "АОСР (optional)"
+  },
+  "Namuna (belgisi)": {
+    "ru": "Образец (маркировка)",
+    "en": "Sample (label)"
+  },
+  "Noma‘lum natija «mos» hisoblanmaydi: akt tasdiqlanmaydi, qayta sinov kerak bo‘ladi.": {
+    "ru": "Неизвестный результат не считается «соответствует»: акт не утверждается, потребуется повторное испытание.",
+    "en": "An unknown result does not count as «compliant»: the act will not be approved, a retest is required."
+  },
+  "Yuklash va taqdim qilish": {
+    "ru": "Загрузить и передать",
+    "en": "Upload and submit"
+  },
+  "Protokol qayta yuborildi": {
+    "ru": "Протокол отправлен повторно",
+    "en": "Protocol resubmitted"
+  },
+  "Yangi protokol yuklash": {
+    "ru": "Загрузить новый протокол",
+    "en": "Upload a new protocol"
+  },
+  "Protokol yo‘q": {
+    "ru": "Протоколов нет",
+    "en": "No protocols"
+  },
+  "Ro‘yxatdan protokolni tanlang": {
+    "ru": "Выберите протокол из списка",
+    "en": "Select a protocol from the list"
+  },
+  "Qayta sinov yuklash": {
+    "ru": "Загрузить повторное испытание",
+    "en": "Upload a retest"
+  },
+  "Sinov to‘sig‘i": {
+    "ru": "Блок по испытаниям",
+    "en": "Test block"
+  },
+  "Majburiy sinov «mos emas», «noma‘lum» yoki kutilmoqda — akt tasdiqlanmaydi.": {
+    "ru": "Обязательное испытание «не соответствует», «неизвестно» или ожидается — акт не утверждается.",
+    "en": "A mandatory test is «non-compliant», «unknown» or pending — the act will not be approved."
+  },
+  "to‘sadi": {
+    "ru": "блокирует",
+    "en": "blocks"
+  },
+  "Bu natija aktni tasdiqlashga to‘sqinlik qiladi.": {
+    "ru": "Этот результат препятствует утверждению акта.",
+    "en": "This result prevents approval of the act."
+  },
+  "Noma‘lum": {
+    "ru": "Неизвестно",
+    "en": "Unknown"
+  },
+  "Sinov to‘sib turgan": {
+    "ru": "Заблокировано испытанием",
+    "en": "Blocked by a test"
+  },
+  "Tuzatish kerak": {
+    "ru": "Требуется исправление",
+    "en": "Needs correction"
+  },
+  "Mos emas / noma‘lum": {
+    "ru": "Не соответствует / неизвестно",
+    "en": "Non-compliant / unknown"
+  },
+  "So‘rov (natija kutilmoqda)": {
+    "ru": "Запрос (ожидается результат)",
+    "en": "Request (result pending)"
+  },
+  "Lab protokol": {
+    "ru": "Протокол лаб.",
+    "en": "Lab protocol"
+  },
+  "Laboratoriya protokollari": {
+    "ru": "Протоколы лаборатории",
+    "en": "Laboratory protocols"
+  },
+  "Laboratoriya protokoli": {
+    "ru": "Протокол лаборатории",
+    "en": "Laboratory protocol"
+  },
+  "Protokollarim": {
+    "ru": "Мои протоколы",
+    "en": "My protocols"
+  },
+  "Yangi protokol": {
+    "ru": "Новый протокол",
+    "en": "New protocol"
+  },
+  "Fayllar": {
+    "ru": "Файлы",
+    "en": "Files"
+  },
+  "Sinov": {
+    "ru": "Испытание",
+    "en": "Test"
+  }
+}

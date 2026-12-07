@@ -1,0 +1,20 @@
+{
+  "id": "TOKEN-SENTRY-DIZAYN-20261203",
+  "title": "Design docs: ecosystem token charging (5.4) and Sentry vs GlitchTip error monitoring (6)",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/token-sentry-dizayn",
+  "base_sha": "c3f5fb259",
+  "status": "merged",
+  "owns": [
+    "docs/architecture/TOKEN_EKOTIZIM_HARAKATLAR_V1.md",
+    "docs/architecture/XATO_KUZATUV_SENTRY_GLITCHTIP_V1.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Design only: no code, no migration, no SDK, no DSN. Reuses existing token ledger (t2_token_harakat/t2_token_narx/saga).",
+  "merged_pr": 820
+}
