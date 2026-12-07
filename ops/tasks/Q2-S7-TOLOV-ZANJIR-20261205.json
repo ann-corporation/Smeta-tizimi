@@ -1,0 +1,25 @@
+{
+  "id": "Q2-S7-TOLOV-ZANJIR-20261205",
+  "title": "Q2 S7: to'lov zanjiri, retention, akt bog'lash (o'qish RPC)",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/q2-s7-tolov-zanjir",
+  "base_sha": "ed106d3c8",
+  "status": "ready_for_review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/architecture/DOMEN_SHARTNOMALARI.md"
+  ],
+  "owns": [
+    "supabase/migrations/20270208000500_t2_tolov_zanjir_v1.sql",
+    "supabase/migrations/20270208000500_t2_tolov_zanjir_v1.rollback.sql",
+    "supabase/migrations/20270208000500_t2_tolov_zanjir_v1.acceptance.sql",
+    "supabase/tests/tolov-zanjir-pglite.mjs",
+    ".github/workflows/tolov-zanjir-sql.yml",
+    "frontend/src/lib/reestr/domen.ts"
+  ],
+  "production_write_allowed": false,
+  "note": "QO'LLANMAYDI - egasi tasdiqlaydi (DB 498/500 MB; o'sish ~16 KB). Faqat o'qish RPC + nullable ustunlar. Egasi qarorlari 05.12: retention har akt (yakuniy qabul + kafolat_oy), retention_baza f3_qqs|f2_ustamali, aniq avans zachet foizi. Sub ESF #858, sub->ishchi #862 tashqarida."
+}
