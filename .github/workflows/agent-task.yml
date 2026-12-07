@@ -82,3 +82,21 @@ jobs:
           git commit -m "agent: issue #$ISSUE ishi" -m "Closes #$ISSUE"
           git push origin "$BRANCH"
           gh pr create --base main --head "$BRANCH" --title "agent: issue #$ISSUE" --body "Closes #$ISSUE. Ijrochi agent natijasi — CI yashil bo'lgach admin ko'rib chiqadi."
+  o-chiq:
+    # Ijrochi o'chiq bo'lsa `agent-task` yorlig'i jimgina o'tib ketmasin: ogohlantirish + xulosa (hech narsa bajarilmaydi).
+    if: >-
+      github.event.label.name == 'agent-task' &&
+      vars.AGENT_EXECUTOR_ENABLED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Ijrochi o'chiq ekanini ko'rsatish
+        run: |
+          echo "::warning::agent-task ISHLAMADI: ijrochi o'chiq (AGENT_EXECUTOR_ENABLED = 'true' emas). Issue #${{ github.event.issue.number }} bajarilmadi."
+          {
+            echo "### agent-task: ISH BAJARILMADI"
+            echo "- Issue #${{ github.event.issue.number }}: ijrochi agent o'chiq, PR ochilmadi."
+            echo "- Egasi: Variables: \`AGENT_EXECUTOR_ENABLED=true\`, \`AGENT_EXECUTOR_MODEL\`; Secrets: \`OPENROUTER_API_KEY\`."
+          } >> "$GITHUB_STEP_SUMMARY"
