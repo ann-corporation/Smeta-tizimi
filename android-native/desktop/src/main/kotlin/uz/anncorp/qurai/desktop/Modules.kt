@@ -209,6 +209,7 @@ fun F2Screen(c: Ctx) = NeedObject(c) { o ->
     var editing by remember(o.id) { mutableStateOf<F2Act?>(null) }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf<String?>(null) }
+    var genMsg by remember(o.id) { mutableStateOf<String?>(null) }
     editing?.let { e -> F2DraftScreen(c, o, e) { editing = null; refreshF2++ }; return@NeedObject }
     Page("F-2 aktlar: ${o.nom}", "Qatorni bosing: akt qatorlari ochiladi") {
         if (acts == null) { QLoading(); return@Page }
@@ -243,8 +244,9 @@ fun F2Screen(c: Ctx) = NeedObject(c) { o ->
         if (f2docs.isNotEmpty()) {
             Text("Eksport (Excel / PDF)", fontWeight = FontWeight.SemiBold)
             QHint("Yuklab olinganda tokenlar yechilishi mumkin; qayta yuklash bepul.")
+            genMsg?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             LazyColumn(Modifier.height(150.dp)) {
-                items(f2docs, key = { it.key }) { g -> GenRow(g, busy == g.key) { fmt -> scope.launch { busy = g.key; generate(c, o, g, fmt); busy = null } } }
+                items(f2docs, key = { it.key }) { g -> GenRow(g, busy == g.key) { fmt -> scope.launch { busy = g.key; genMsg = generate(c, o, g, fmt); busy = null } } }
             }
         }
     }
@@ -276,11 +278,11 @@ private fun ActRows(c: Ctx, o: Obj, a: F2Act) {
     }
 }
 
-private suspend fun generate(c: Ctx, o: Obj, g: GenItem, fmt: String) {
-    when (val res = DocGenRepository(c.sv.api).generate(c.place.companyId, o.id, g, fmt)) {
-        is GenResult.Ready -> saveAndOpen(res.name, res.bytes)
-        else -> Log.i("generate ${res::class.simpleName}")
-    }
+/** Builds and opens the file; a refusal (tokens, permission, offline, data) comes back as the text to show, never only a log line. */
+private suspend fun generate(c: Ctx, o: Obj, g: GenItem, fmt: String): String? {
+    val res = DocGenRepository(c.sv.api).generate(c.place.companyId, o.id, g, fmt)
+    if (res is GenResult.Ready) saveAndOpen(res.name, res.bytes) else Log.i("generate ${res::class.simpleName}")
+    return genOutcomeText(res)
 }
 
 @Composable
@@ -289,7 +291,7 @@ private fun GenRow(g: GenItem, busy: Boolean, onGen: (String) -> Unit) {
         Text(g.title, Modifier.weight(1f), maxLines = 2)
         Text(g.state, Modifier.width(110.dp), style = MaterialTheme.typography.labelMedium)
         Text(money(g.amount), Modifier.width(150.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
-        g.formats.forEach { f -> QSecondaryButton(onClick = { onGen(f) }, enabled = !busy) { Text(f.uppercase()) } }
+        g.formats.forEach { f -> QSecondaryButton(onClick = { onGen(f) }, enabled = !busy) { Text(uz.anncorp.smeta.core.data.genButtonLabel(g, f)) } }
     }
     HorizontalDivider(thickness = 0.5.dp)
 }
