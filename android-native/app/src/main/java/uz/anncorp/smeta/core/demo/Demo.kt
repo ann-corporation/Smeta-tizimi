@@ -580,6 +580,10 @@ private class DemoBff(private val context: Context, private val json: Json, priv
 
     /** Demo of server-side generation: the bytes are a REAL file produced by the server engine from a synthetic fixture (assets/demo/gen_f2.*). */
     override suspend fun bffPostBytes(path: String, body: JsonElement, maxBytes: Long): uz.anncorp.smeta.core.data.BytesResult {
+        if (body.jsonObject["amal"]?.toString()?.trim('"') == "korinish") {
+            val html = "<html><body><h3>Demo ko'rinish (bepul)</h3><p>Server hujjat dvigatelidan HTML ko'rinish.</p></body></html>"
+            return uz.anncorp.smeta.core.data.BytesResult(200, html.toByteArray(), "text/html", "korinish.html")
+        }
         val format = body.jsonObject["format"]?.toString()?.trim('"') ?: "pdf"
         val bytes = context.assets.open("demo/gen_f2.$format").use { it.readBytes() }
         val mime = if (format == "pdf") "application/pdf" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
