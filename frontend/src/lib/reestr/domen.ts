@@ -99,6 +99,7 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   t2_qator_bez_sklad_trg: { domen: 'resurs', izoh: 'qator o\'chishi/o\'zgarishi sklad qoidasiga tegadi' },
   t2_akt_qator_sklad: { domen: 'resurs', izoh: 'F2 akt qatori -> sklad chiqimi (trigger funksiyasi nomi trg_ prefiksli)' },
   t2_akt_qator_sklad_bekor: { domen: 'resurs', izoh: 'F2 bekor -> sklad qaytarish' },
+  _t2_ostatka_agg_v1: { domen: 'smeta', izoh: "Ostatka paketi uchun turkum yig'indisi (t2_object_ostatka_paket_v1 chaqiradi; ta'rif _t2_obyekt_nk_v1 dan)" },
   v_erp_kadrlar_dashboard: { domen: 'kadr', izoh: 'ERP kadr paneli' },
   v_erp_sifat_dashboard: { domen: 'ijro', izoh: 'ERP sifat paneli' },
   v_erp_taminot_dashboard: { domen: 'resurs', izoh: 'ERP ta\'minot paneli' },
@@ -298,6 +299,9 @@ export const HISOB_YADRO_SQL: readonly string[] = [
   // Ombor harakati (hajm x narx) markaziy yaxlitlash: round(hajm*narx,2) BITTA joyda, null kirish -> null. M-29 sarfi va MAT sverka prixodi shuni chaqiradi.
   // Egasi tasdiqladi 2026-12-04 (PR #860, #864).
   '_t2_sklad_summa_v1',
+  // Ostatka barg qiymati: musbat qolgan hajm x smeta narxi, round(...,2) - t2_object_financials_v1.ostatka bilan aynan bir xil (5 obyektda tiyinigacha).
+  // Egasi tasdiqladi 2026-12-07 (PR #936). Keyingi qadam: t2_object_financials_v1 ham shu funksiyaga o'tkaziladi (formula bitta joyda).
+  '_t2_ostatka_agg_v1',
   // OCHIQ ISTISNO (inspektor ro'yxati, PR #865): ustama taqsimoti ulushi - round(pool*ulush/100, 2) va ulushli tannarx - round(xarajat*daromad/f2, 2).
   // Hajm x narx emas, markaziy yordamchiga moslashtirilmaydi. Egasi tasdig'i kutilmoqda; yangi yordamchi yo'q.
   't2_bux_ustama_taqsimot_v1', 't2_bux_tannarx_ulushli_v1',
