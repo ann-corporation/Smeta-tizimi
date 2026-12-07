@@ -254,3 +254,23 @@ export const ozgarishTasdiqla = (p: { ozgarishId: number; versiya: number; opera
   post({ amal: 'ozgarish-tasdiqlash', ozgarish_id: p.ozgarishId, kutilgan_versiya: p.versiya, operation_id: p.operationId });
 export const ozgarishQaytar = (p: { ozgarishId: number; sabab: string; operationId: string }) =>
   post({ amal: 'ozgarish-qaytar', ozgarish_id: p.ozgarishId, sabab: p.sabab, operation_id: p.operationId });
+
+// ── PTO nazorat (A11/A13 avtomatik tekshiruvi; FAQAT O'QISH, t2_pto_nazorat_v1) ──
+export type PtoNazoratBolimKalit = 'f2_reestr_farq' | 'f2_fakt_ortiqcha' | 'reestr_yetim' | 'narxsiz' | 'dublikat_gumon';
+export type PtoNazoratBolim = { soni: number; kesilgan: boolean; royxat: Array<Record<string, any>> } & Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type PtoNazorat = {
+  ok: true; obyekt_id: number; obyekt_nom: string | null; limit: number; jami: number; generated_at: string;
+  bolimlar: Record<PtoNazoratBolimKalit, PtoNazoratBolim>;
+};
+export const ptoNazoratOl = (kompaniyaId: number, obyektId: number, limit = 50) =>
+  get({ amal: 'pto-nazorat', kompaniya_id: kompaniyaId, obyekt_id: obyektId, limit }) as Promise<PtoNazorat>;
+
+export function usePtoNazorat(kompaniyaId: number | null | undefined, obyektId: number | null | undefined) {
+  return useQuery({
+    queryKey: ['ptoNazorat', kompaniyaId, obyektId],
+    queryFn: () => ptoNazoratOl(kompaniyaId!, obyektId!),
+    enabled: !!kompaniyaId && !!obyektId,
+    staleTime: 60_000,
+    retry: (n, e: any) => e?.code !== 'AUTH_REQUIRED' && e?.code !== 'HTTP_403' && e?.code !== 'HTTP_501' && n < 1, // eslint-disable-line @typescript-eslint/no-explicit-any
+  });
+}

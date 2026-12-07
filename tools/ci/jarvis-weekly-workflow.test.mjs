@@ -21,7 +21,7 @@ try {
   const bash = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : 'bash';
   const run = ok => spawnSync(bash, ['-e', '-o', 'pipefail', '-c', prefix + script], {
     cwd: dir, encoding: 'utf8', timeout: 20000,
-    env: { ...process.env, KUZATUV_KALIT: 'synthetic-not-a-secret', PROD_URL: 'https://synthetic.invalid', TEST_WEEKLY_OK: String(ok) },
+    env: { ...process.env, KUZATUV_KALIT: 'synthetic-not-a-secret', PROD_URL: 'https://synthetic.invalid', TEST_WEEKLY_OK: String(ok), GITHUB_STEP_SUMMARY: join(dir, 'summary.md') },
   });
   const good = run(true); assert.equal(good.status, 0, good.error?.message ?? good.stderr);
   const requests = readFileSync(join(dir, 'requests.txt'), 'utf8').trim().split('\n').map(JSON.parse);
@@ -29,7 +29,7 @@ try {
   assert.equal(requests[1].amal, 'rivojlanish_tahlil');
   assert.match(requests[1].operation_id, /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   const bad = run(false); assert.ok(bad.status !== 0, 'legacy HTTP 200 must not hide weekly failure');
-  assert.match(bad.stderr, /legacy success is insufficient/);
+  assert.match(bad.stdout + bad.stderr, /haftalik Jarvis manbasi mavjud emas/);
   console.log('JARVIS_WEEKLY_WORKFLOW_NESTED_STATUS_AND_OPERATION_ID_PASS');
 } finally {
   assert.equal(dirname(dir), root); assert.ok(basename(dir).startsWith('jarvis-weekly-workflow-'));

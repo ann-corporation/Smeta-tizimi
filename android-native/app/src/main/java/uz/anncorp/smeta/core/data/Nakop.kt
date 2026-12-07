@@ -42,7 +42,7 @@ fun buildNakopView(gen: List<GenItem>, acts: List<F2Act>): NakopView {
         val act = actByMonth[m]?.let { l -> l.firstOrNull { it.state == F2Status.APPROVED } ?: l.first() }
         NakopMonth(m, docs[m], act?.raqam, act?.state)
     }
-    return NakopView(months, gen.filter { it.type == "slichitelniy" || it.type == "ostatka" })
+    return NakopView(months, gen.filter { !it.isF2 && !it.isF3 && it.type != "nakopitelniy" })
 }
 
 /** Month `2026-10` -> `10.2026` (same label as the F-2 list). */

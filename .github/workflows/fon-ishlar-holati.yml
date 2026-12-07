@@ -1,0 +1,60 @@
+name: fon-ishlar-holati
+
+# Fon ishlari (o'zini-o'zi rivojlantirish va bildirishnoma workflowlari) holati: har biri uchun oxirgi run natijasi va
+# oxirgi N ta run "ish bajarmagan" (ehtimol no-op) bo'lganmi. Natija $GITHUB_STEP_SUMMARY jadvalida.
+# Faqat o'qish: standart GITHUB_TOKEN (actions: read), yangi sir yo'q. Ehtimol no-op = success, lekin <= 15 soniyada tugagan
+# (sozlanmagan/oyna yopiq/ish yo'q holatlari odatda shunday tez tugaydi); aniq sabab — har workflow o'z xulosasida.
+on:
+  schedule:
+    - cron: '40 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  holat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      N: '7'
+      TEZ_SONIYA: '15'
+    steps:
+      - name: Jadval
+        run: |
+          {
+            echo "### Fon ishlari holati ($(date -u +%F))"
+            echo
+            echo "| Workflow | Oxirgi run | Natija | Oxirgi $N runda ehtimol no-op | Xulosa |"
+            echo "|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for wf in bilim-kuzatuv telegram-kunlik tajriba-tungi agent-task ai-ishchilar arxiv-tungi bildirishnoma-yetkaz hujjat-maydoni-kunlik hujjat-yangila; do
+            if ! json=$(gh run list --repo "$REPO" --workflow "$wf.yml" --limit "$N" --json conclusion,status,createdAt,startedAt,updatedAt,event 2>/dev/null); then
+              echo "::warning::fon-ishlar-holati: $wf.yml run ro'yxatini olib bo'lmadi."
+              echo "| $wf | — | ro'yxat olinmadi | — | tekshiring |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            jami=$(echo "$json" | jq 'length')
+            if [ "$jami" -eq 0 ]; then
+              echo "::warning::fon-ishlar-holati: $wf — hech qachon ishlamagan (runlar yo'q)."
+              echo "| $wf | — | run yo'q | — | hech qachon ishlamagan |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            oxirgi=$(echo "$json" | jq -r '.[0].createdAt // "?"')
+            natija=$(echo "$json" | jq -r '.[0] | if (.conclusion == "" or .conclusion == null) then .status else .conclusion end')
+            tez=$(echo "$json" | jq --argjson t "$TEZ_SONIYA" '[.[] | select(.conclusion == "success") | select(((.updatedAt | fromdateiso8601) - (.startedAt | fromdateiso8601)) <= $t)] | length')
+            xulosa="ok"
+            case "$natija" in
+              failure|cancelled|timed_out)
+                xulosa="OXIRGI RUN MUVAFFAQIYATSIZ"
+                echo "::warning::fon-ishlar-holati: $wf oxirgi run natijasi: $natija ($oxirgi)." ;;
+            esac
+            if [ "$jami" -ge 3 ] && [ "$tez" -eq "$jami" ]; then
+              xulosa="$xulosa; OXIRGI $jami RUN HAMMASI EHTIMOL NO-OP"
+              echo "::warning::fon-ishlar-holati: $wf oxirgi $jami run hammasi <= ${TEZ_SONIYA}s success — ehtimol hech ish bajarmayapti."
+            fi
+            echo "| $wf | $oxirgi | $natija | $tez / $jami | $xulosa |" >> "$GITHUB_STEP_SUMMARY"
+          done

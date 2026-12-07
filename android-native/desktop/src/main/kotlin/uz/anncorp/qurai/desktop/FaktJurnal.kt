@@ -104,6 +104,7 @@ import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.feature.common.Obj
 import java.time.LocalDate
 import java.util.UUID
+import uz.anncorp.smeta.core.data.SubmitResult
 
 /*
  * Fakt kiritish = the site's «Bajarilgan ishlar (Fakt)» journal (frontend/src/admin/sahifalar/FaktNative.tsx + FaktJurnal.tsx), same steps and same texts
@@ -260,7 +261,10 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj) {
             if (!paket.ok) { msg = (if (paket.xatolar.isNotEmpty()) tx("{n} tasida xato — tuzating", mapOf("n" to paket.xatolar.size)) else tx("0 qo‘shilmaydi")) to QTone.Warn; return }
             busy = true; msg = null
             scope.launch {
-                val r = c.sv.api.bff("/api/sb-yoz", "POST", faktPayload(AMAL_FAKT, c.place.companyId, o.id, sana, paket.qatorlar.map { FaktLine(it.qatorId, it.hajm) }, UUID.randomUUID().toString()))
+                // Offline-safe write: the first try goes to the server; only a network failure queues it (same operation_id, encrypted, replayed on reconnect).
+                val sub = c.sv.offline.submit(faktPayload(AMAL_FAKT, c.place.companyId, o.id, sana, paket.qatorlar.map { FaktLine(it.qatorId, it.hajm) }, UUID.randomUUID().toString()), o.id, o.nom, paket.qatorlar.size) { p -> c.sv.api.bff("/api/sb-yoz", "POST", p) }
+                if (sub is SubmitResult.Queued) { kiritmalar = emptyMap(); tarix = emptyList(); msg = NavbatTx.queued(paket.qatorlar.size) to QTone.Warn; busy = false; return@launch }
+                val r = when (sub) { is SubmitResult.Sent -> sub.result; is SubmitResult.NotQueued -> sub.result; is SubmitResult.Queued -> return@launch }
                 val out = parseFaktResult(r.body)
                 msg = when {
                     r.networkError -> Tx.offlineWrite to QTone.Danger
@@ -301,7 +305,7 @@ private fun FaktJurnalScreen(c: Ctx, o: Obj) {
                 FaktTenglashDialog(c, o.id, sana, oy.sarlavha, oy.reja, oy.eskiAktlar, ustama, ustamaYuk.first, { tenglash = null }) { tenglash = null; msg = tx("Fakt = F2") + " ✓" to QTone.Ok; bump++ }
             }
             bajDialog?.let { q ->
-                BajarilmadiDialog(c, o.id, sana, q, bajHajm[q.id] ?: 0.0, ::tx, { bajDialog = null }) { m -> bajDialog = null; msg = m to QTone.Ok; bump++ }
+                BajarilmadiDialog(c, o.id, o.nom, sana, q, bajHajm[q.id] ?: 0.0, ::tx, { bajDialog = null }) { m -> bajDialog = null; msg = m to QTone.Ok; bump++ }
             }
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // ---- sections panel ----
@@ -460,7 +464,7 @@ internal fun SummaUchlik(nom: String, k: SummaKesim, ustama: UstamaMalumot?, tay
 
 /** Site FaktBajarilmadiTez: "this volume will not be done" with a reason (the estimate row never changes). An empty volume = the whole open remainder (server rule). */
 @Composable
-private fun BajarilmadiDialog(c: Ctx, obyektId: Long, sana: String, q: JurnalQator, belgilangan: Double, tx: (String, Map<String, Any>) -> String, onYop: () -> Unit, onSaqlandi: (String) -> Unit) {
+private fun BajarilmadiDialog(c: Ctx, obyektId: Long, obyektNom: String, sana: String, q: JurnalQator, belgilangan: Double, tx: (String, Map<String, Any>) -> String, onYop: () -> Unit, onSaqlandi: (String) -> Unit) {
     fun t(k: String) = tx(k, emptyMap())
     val taklif = bajarilmadiTaklif(q.smeta, q.fakt, belgilangan, q.almashtirilgan)
     var hajm by remember(q.id) { mutableStateOf(if (taklif != null && taklif > 0) uz.anncorp.smeta.core.data.formatVolume(taklif).replace(" ", "") else "") }
@@ -478,7 +482,9 @@ private fun BajarilmadiDialog(c: Ctx, obyektId: Long, sana: String, q: JurnalQat
         if (sabab.kod == "boshqa" && izoh.isBlank()) { xato = t(bajarilmadiXato("SABAB_IZOH_MAJBURIY")); return }
         band = true; xato = ""
         scope.launch {
-            val r = c.sv.api.bff("/api/sb-yoz", "POST", bajarilmadiBelgilaPayload(c.place.companyId, obyektId, q.id, n, sabab.kod, izoh.trim(), sana, op))
+            val sub = c.sv.offline.submit(bajarilmadiBelgilaPayload(c.place.companyId, obyektId, q.id, n, sabab.kod, izoh.trim(), sana, op), obyektId, obyektNom, 1) { p -> c.sv.api.bff("/api/sb-yoz", "POST", p) }
+            if (sub is SubmitResult.Queued) { onSaqlandi(NavbatTx.queued(1)); return@launch }
+            val r = when (sub) { is SubmitResult.Sent -> sub.result; is SubmitResult.NotQueued -> sub.result; is SubmitResult.Queued -> return@launch }
             val out = parseFaktResult(r.body)
             if (out?.ok == true) onSaqlandi(t("Bajarilmaydi deb belgilandi (smeta o‘zgarmadi).")) else { xato = if (r.networkError) Tx.offlineWrite else t(bajarilmadiXato(r.code, out?.error)); band = false }
         }

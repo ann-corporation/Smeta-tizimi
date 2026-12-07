@@ -41,7 +41,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     't2_norm', 't2_lrv', 't2_svod', 't2_shaxsiy_smeta', 't2_xom', 't2_resurs', 't2_material_alias', 't2_zamena',
     't2_almashtirilgan', 't2_qoshimcha_ish', 't2_resource_observation', 't2_work', 't2_ish_turi', 't2_ish_abc',
     't2_ish_kartasi', 't2_ish_resurslar', 't2_ish_tajriba', 't2_catalog', 't2_katalog', 't2_bosqich_katalog', 't2_birlik',
-    't2_kat', 't2_nom', 't2_tasnif', 't2_markirovka', 't2_soxta_rz', 't2_versiya', 't2_summa', 't2_kesh', 't2_obyekt_kesh', 't2_obyekt_natija_kesh',
+    't2_kat', 't2_nom', 't2_tasnif', 't2_markirovka', 't2_soxta_rz', 't2_versiya', 't2_summa', 't2_kesh', 't2_obyekt_kesh', 't2_obyekt_narx', 't2_obyekt_natija_kesh',
     't2_obyekt_jami', 't2_obyekt_nakrutka', 't2_obyekt_nk', 't2_obyekt_paket', 't2_manba', 't2_hisob', 't2_ustamasiz',
     't2_rollup', 't2_kaskad', 't2_f2_ustamali', 't2_ilk_matn', 't2_qator_muhr', 't2_topilmaganlar',
   ],
@@ -59,6 +59,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     't2_bux', 't2_shartnoma', 't2_tolov', 't2_xarajat', 't2_faktura', 't2_qarz', 't2_qarzdorlik', 't2_debitor', 't2_overbilling',
     't2_moliya', 't2_pul', 't2_kontragent', 't2_sverka', 't2_contract', 't2_obyekt_shartnoma', 't2_object_financials', 't2_oy',
     't2_f2_reestr', 't2_hr_oylik_buxgalteriya',
+    't2_retention', 't2_avans', // S7 to'lov zanjiri: shartnoma ushlab qolishi va avans zachoti (moliya faktlari)
   ],
   kadr: ['t2_hr', 't2_naryad', 't2_kadr', 't2_erp_kadr'],
   tomonlar: [
@@ -88,7 +89,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     't2_korzinkadan', 't2_korzinkaga', 't2_invariant', 't2_json', 't2_son', 't2_yashirin', 't2_butunmi', 't2_kasrmi', 't2_kopruk',
     't2_butunlay', 't2_qidiruv', 't2_lugat', 'rls_auto_enable', 't2_erp_amal',
     // 2026-11-13: tizim hajmi, telefon normallashtirish, telegram kirish, solishtiruv (modullararo yaxlitlik tekshiruvi)
-    't2_baza', 't2_telefon', 't2_tg', 't2_solishtiruv', 't2_moslash',
+    't2_baza', 't2_telefon', 't2_tg', 't2_suhbat', 't2_solishtiruv', 't2_moslash',
     'v_boss', 't2_ozi', 't2_tahrir',
   ],
 };
@@ -99,6 +100,7 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   t2_qator_bez_sklad_trg: { domen: 'resurs', izoh: 'qator o\'chishi/o\'zgarishi sklad qoidasiga tegadi' },
   t2_akt_qator_sklad: { domen: 'resurs', izoh: 'F2 akt qatori -> sklad chiqimi (trigger funksiyasi nomi trg_ prefiksli)' },
   t2_akt_qator_sklad_bekor: { domen: 'resurs', izoh: 'F2 bekor -> sklad qaytarish' },
+  _t2_ostatka_agg_v1: { domen: 'smeta', izoh: "Ostatka paketi uchun turkum yig'indisi (t2_object_ostatka_paket_v1 chaqiradi; ta'rif _t2_obyekt_nk_v1 dan)" },
   v_erp_kadrlar_dashboard: { domen: 'kadr', izoh: 'ERP kadr paneli' },
   v_erp_sifat_dashboard: { domen: 'ijro', izoh: 'ERP sifat paneli' },
   v_erp_taminot_dashboard: { domen: 'resurs', izoh: 'ERP ta\'minot paneli' },
@@ -112,6 +114,8 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   cat_birlik_latin: { domen: 'smeta', izoh: 'birlik katalogi (lotin)' },
   norm_birlik: { domen: 'smeta', izoh: 'birlik normallashtirish' },
   norm_text: { domen: 'smeta', izoh: 'matn normallashtirish (katalog kaliti)' },
+  t2_pto_nazorat_v1: { domen: 'ijro', izoh: 'PTO nazorat hisoboti: F-2 akt <-> reestr <-> fakt farqlari (faqat oqish)' },
+  t2_aosr_remark_yoz_v1: { domen: 'tomonlar', izoh: 'АОСР remarki = tomon murojaati (t2_tomon_murojaat/hodisa) yozuvi; ijro jadvalini yozmaydi' },
   t2_obyekt_nk_v1: { domen: 'smeta', izoh: 'obyekt nakrutkasi (smeta podvalidan)' },
   t2_obyekt_doira_ok: { domen: 'loyiha', izoh: 'obyekt doirasi ruxsati - loyiha tekshiruvi' },
   t2_obyekt_kompaniya_azo: { domen: 'platforma', izoh: 'a\'zolik tekshiruvi (kompaniya doirasi)' },
@@ -144,6 +148,7 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   t2_kontragent_tomon_bog_v1: { domen: 'tomonlar', izoh: 'kontragentni tomon aloqasiga bog\'laydi' },
   t2_loyiha_qatnashchi_canonical: { domen: 'loyiha', izoh: 'loyiha ishtirokchisi kanonik ko\'rinishi' },
   t2_hujjat_kiruvchi_v1: { domen: 'tomonlar', izoh: 'Bugun -> Kiruvchi read-model (tomon taqdimlari)' },
+  t2_kutilmoqda_v1: { domen: 'tomonlar', izoh: 'Sizdan kutilmoqda: imzo/tasdiq/javob/yuklash inbox read-model (faqat o\'qish)' },
   t2_hujjat_eslatma_v1: { domen: 'hujjat', izoh: 'hujjat eslatmalari' },
   t2_boss_dashboard_v1: { domen: 'platforma', izoh: 'rahbar paneli (read model, hammasidan o\'qiydi)' },
   t2_boss_decision_v1: { domen: 'platforma', izoh: 'rahbar qarori paneli' },
@@ -199,6 +204,7 @@ export const OTORITET: readonly Otoritet[] = [
   { fakt: 'Nakrutka foizlari', domen: 'smeta', funksiya: 't2_nakrutka_podval_smeta_nk_v1', izoh: 'faqat smeta podvalidan; shartnomadan ustun' },
   { fakt: 'Nakrutka kaskadi', domen: 'smeta', funksiya: '_t2_kaskad_yakun_v1', izoh: 'kaskad arifmetikasi shu yerda' },
   { fakt: 'Narx manbasi tanlash', domen: 'smeta', funksiya: 't2_price_basis_resolve_v1', izoh: 'F2 narxi = max(smeta, xarid) QQS siz' },
+  { fakt: "Joriy (vaqt bo'yicha) resurs narxi", domen: 'smeta', funksiya: 't2_narx_joriy_v1', izoh: 'protokol > xarid > KP/katalog > indeks(taxminiy) > NULL; narx QQS siz; smeta narxi jimgina qoyilmaydi' },
   { fakt: 'Rol imkoniyatlari (capability)', domen: 'platforma', funksiya: 't2_role_permissions_v2', izoh: 'ikkinchi ro\'yxat YO\'Q (when rol then array taqiqlangan)' },
   { fakt: 'Foydalanuvchi samarali ruxsati', domen: 'platforma', funksiya: 't2_effective_authorization_v1', izoh: 'rol + qo\'shimcha + kill-switch' },
   { fakt: 'Ruxsat tekshiruvi (RPC ichida)', domen: 'platforma', funksiya: 't2_require_permission_v2', izoh: 'RPC ruxsatni faqat shu bilan tekshiradi' },
@@ -233,8 +239,8 @@ export const OXSHASHLAR: readonly Oxshash[] = [
     kanonik: 't2_tr_haydovchi', tavsiya: 'ikki haydovchi ro\'yxatini birlashtiring (rol ustuni: park / tashuvchi)' },
   { tushuncha: 'Akt (F2 / subpudrat / lab / korreksiya)', nomlar: ['t2_akt', 't2_sub_akt', 't2_akt_podval', 't2_akt_correction_link', 't2_lab_protokol', 't2_aosr'],
     kanonik: 't2_akt', tavsiya: 'pul akti = t2_akt (F2). t2_sub_akt - subpudratchi taqdim qoralamasi, tasdiqlangach t2_akt ga aylanadi; AOSR/lab - texnik hujjat, pul emas' },
-  { tushuncha: 'Narx manbasi', nomlar: ['t2_narx', 't2_narx_manba', 't2_narx_manba_qator', 't2_price_basis', 't2_price_basis_line', 't2_platforma_narx_manba', 't2_narx_dalil', 't2_smeta_paket_res_manba', 't2_narx_internet_kesh'],
-    kanonik: 't2_price_basis', tavsiya: 'yangi narx tanlash mexanizmi yaratmang: manba = t2_narx_manba(+qator), tanlov = t2_price_basis_resolve_v1; t2_platforma_narx_manba faqat platforma darajasi' },
+  { tushuncha: 'Narx manbasi', nomlar: ['t2_narx', 't2_narx_manba', 't2_narx_manba_qator', 't2_price_basis', 't2_price_basis_line', 't2_platforma_narx_manba', 't2_narx_dalil', 't2_smeta_paket_res_manba', 't2_narx_internet_kesh', 't2_narx_kuzatuv', 't2_narx_davr', 't2_narx_indeks'],
+    kanonik: 't2_price_basis', tavsiya: 'yangi narx tanlash mexanizmi yaratmang: manba = t2_narx_manba(+qator), tanlov = t2_price_basis_resolve_v1; vaqt qatori (kuzatuv) = t2_narx_kuzatuv, joriy narx = t2_narx_joriy_v1; indeks koeffitsienti = t2_narx_indeks (_t2_narx_indeks_koef_v1), shartnoma narx sharti = t2_shartnoma_narx_shart; t2_platforma_narx_manba faqat platforma darajasi' },
   { tushuncha: 'Hodisa / jurnal / audit', nomlar: ['t2_audit_log', 't2_tomon_hodisa', 't2_yb_hodisa', 't2_telegram_hodisa', 't2_tender_jurnal', 't2_agent_jurnal', 't2_hodisa_lenta', 't2_ozgarish'],
     kanonik: 't2_audit_log', tavsiya: 'biznes jurnali domenida qoladi (append-only), lekin audit = t2_audit_log; lenta = faqat o\'qish view' },
   { tushuncha: 'To\'lov', nomlar: ['t2_tolov', 't2_tomon_tolov', 't2_yb_tolov', 't2_sotuv_tolov', 't2_tolov_sorov', 't2_bux_kassa_order', 't2_bux_bank_qator'],
@@ -289,6 +295,23 @@ export function asosNom(nom: string): string {
 export const HISOB_YADRO_SQL: readonly string[] = [
   '_t2_summa_paket_hisob_v1', '_t2_summa_paket_jam_v1', '_t2_summa_agg_v1', '_t2_summa_paket_v1', '_t2_kaskad_yakun_v1', '_t2_summa_paket_tashqari_v1',
   't2_nakrutka_yaxlit_qosh_v1', 't2_nakrutka_yaxlit_qosh_v2', 't2_svod_yaxlit_obyekt_v1', 't2_narxla',
+  // Asosiy vosita amortizatsiyasi (to'g'ri chiziqli va kamayuvchi qoldiq): round(asos*koeff/muddat,2) BITTA joyda; null kirish -> null.
+  // Egasi tasdiqladi 2026-12-04 (PR #861).
+  '_t2_bux_amort_v1',
+  // Ombor harakati (hajm x narx) markaziy yaxlitlash: round(hajm*narx,2) BITTA joyda, null kirish -> null. M-29 sarfi va MAT sverka prixodi shuni chaqiradi.
+  // Egasi tasdiqladi 2026-12-04 (PR #860, #864).
+  '_t2_sklad_summa_v1',
+  // Ostatka barg qiymati: musbat qolgan hajm x smeta narxi, round(...,2) - t2_object_financials_v1.ostatka bilan aynan bir xil (5 obyektda tiyinigacha).
+  // Egasi tasdiqladi 2026-12-07 (PR #936). Keyingi qadam: t2_object_financials_v1 ham shu funksiyaga o'tkaziladi (formula bitta joyda).
+  '_t2_ostatka_agg_v1',
+  // OCHIQ ISTISNO (inspektor ro'yxati, PR #865): ustama taqsimoti ulushi - round(pool*ulush/100, 2) va ulushli tannarx - round(xarajat*daromad/f2, 2).
+  // Hajm x narx emas, markaziy yordamchiga moslashtirilmaydi. Egasi tasdig'i kutilmoqda; yangi yordamchi yo'q.
+  't2_bux_ustama_taqsimot_v1', 't2_bux_tannarx_ulushli_v1',
+  // Markaziy pul yordamchilari; t2_rahbar_pult_pnl_v1 shularni chaqiradi. Egasi 2026-12-04 tasdiqladi:
+  // _t2_pul_farq_v1 — bitta markaziy foyda/farq helperi; _t2_pul_yaxlit_v1 — to'rtinchi markaziy helper (2 xonaga yaxlitlash), egasi «Ha, tasdiqlayman».
+  '_t2_pul_yaxlit_v1', '_t2_pul_farq_v1',
+  // buxgalteriya pul yadrosi (egasi qarori 2026-12-04): miqdor x narx, summa x foiz, amortizatsiya - so'mga yaxlitlash faqat shu yerda
+  '_t2_bux_pul_v1',
 ];
 
 /** Ruxsat (capability) manbalari: rol -> massiv FAQAT shu funksiyalarda. */
@@ -332,4 +355,11 @@ export const YOZISH_SABAB: Readonly<Record<string, string>> = {
 /** Aniq unksiya>jadval juftining sababi (YOZISH_SABAB dan ustun). Faqat HAQIQIY, tuzatilishi kerak bo'lgan buzilishlar. */
 export const YOZISH_SABAB_ANIQ: Readonly<Record<string, string>> = {
   't2_ish_joyi_yarat_v1>t2_kompaniya': 'HAQIQIY buzilish: ish joyi (tomonlar) kompaniya yaratishni platforma funksiyasiga topshiradi, lekin turi (shaxsiy/tashkilot) ni t2_kompaniya qatoriga o\'zi UPDATE qiladi. Tuzatish: t2_kompaniya_ozi_och_v1 ga p_turi qo\'shish',
+  '_t2_kompaniya_taklif_ulash>t2_kontragent': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  '_t2_kompaniya_taklif_ulash>t2_shartnoma_tomon': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  '_t2_kompaniya_taklif_ulash>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  't2_kompaniya_taklif_bekor_v1>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  't2_kompaniya_taklif_qabul_v1>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  't2_kompaniya_taklif_tekshiruv_qaror_v1>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  't2_kompaniya_taklif_yarat_v1>t2_tomon_aloqa': "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
 };

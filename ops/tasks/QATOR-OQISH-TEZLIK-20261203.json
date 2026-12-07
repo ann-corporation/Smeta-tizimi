@@ -1,0 +1,23 @@
+{
+  "id": "QATOR-OQISH-TEZLIK-20261203",
+  "title": "t2_qator o'qish tezligi: sekin so'rovlar tashxisi; naryad fakt o'qishi obyekt anchori bilan",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/qator-oqish-tezlik",
+  "base_sha": "cea67aee",
+  "status": "merged",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "frontend/src/api/t2-naryad.ts",
+    "frontend/src/api/t2-naryad-fakt-hozir.test.ts",
+    "frontend/src/admin/sahifalar/Naryad.tsx",
+    "frontend/src/admin/sahifalar/Naryad.test.tsx"
+  ],
+  "production_write_allowed": false,
+  "note": "Prod faqat sql_oqish (READ ONLY). ish-oqimi.ts/pto.ts qulflangan - patchlar PR #798 tavsifida. Migratsiya yo'q.",
+  "merged_pr": 802
+}

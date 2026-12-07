@@ -48,6 +48,10 @@ describe('individual permission request gate',()=>{
   it.each(['text/plain','application/json'])('changing Content-Type %s cannot hide a write command',async type=>{
     const {response,next}=await run({denied:['f2.approve'],type});expect(response.status).toBe(403);expect(next).not.toHaveBeenCalled();
   });
+  it.each(['bux_ish_haqi_hujjat_yoz_v1','bux_ish_haqi_hujjat_bekor_v1'])('%s: financial.write yetarli emas — payroll.write yo\'q bo\'lsa 403 (pto), bor bo\'lsa o\'tadi',async amal=>{
+    const rad=await run({denied:['payroll.write'],body:{amal,kompaniya_id:17}});expect(rad.response.status).toBe(403);expect(rad.next).not.toHaveBeenCalled();
+    const ok=await run({body:{amal,kompaniya_id:17}});expect(ok.response.status).toBe(200);expect(ok.next).toHaveBeenCalledTimes(1);
+  });
   it('trailing slash cannot bypass the gate',async()=>{
     expect((await run({denied:['f2.approve'],path:'/api/sb-yoz/'})).response.status).toBe(403);
   });

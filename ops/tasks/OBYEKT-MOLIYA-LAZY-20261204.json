@@ -1,0 +1,33 @@
+{
+  "id": "OBYEKT-MOLIYA-LAZY-20261204",
+  "title": "Obyektlar sahifasi: loyiha ochilganda faqat shu loyiha obyektlari uchun moliya so'rovi (lazy scope)",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/obyekt-moliya-lazy",
+  "base_sha": "61633f609",
+  "status": "merged",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "frontend/src/components/pto-workspace/useVisibleObjects.ts",
+    "frontend/src/components/pto-workspace/ProjectNavigator.lazy.test.tsx",
+    "frontend/src/i18n/lugat/qism/obyekt-moliya-lazy.json",
+    "frontend/src/components/pto-workspace/useObjectFinancials.ts",
+    "frontend/src/components/pto-workspace/ProjectNavigator.tsx",
+    "frontend/src/components/pto-workspace/useObjectFinancials.scope.test.tsx",
+    "frontend/src/umumiy/ui/usePortfelUstamali.ts",
+    "frontend/src/umumiy/ui/PortfelSummaJuft.tsx",
+    "frontend/src/umumiy/ui/PortfelSummaJuft.xato.test.tsx",
+    "frontend/src/i18n/lugat/en.json",
+    "frontend/src/i18n/lugat/ru.json",
+    "frontend/src/components/pto-workspace/ProjectNavigator.test.tsx",
+    "android-native/shared/src/main/resources/site-i18n/en.json",
+    "android-native/shared/src/main/resources/site-i18n/ru.json"
+  ],
+  "production_write_allowed": false,
+  "note": "Frontend only, no migration. null stays unknown, never 0.",
+  "merged_pr": 870
+}

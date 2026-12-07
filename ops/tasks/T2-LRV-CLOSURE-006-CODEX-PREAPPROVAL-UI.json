@@ -1,0 +1,24 @@
+{
+  "id": "T2-LRV-CLOSURE-006-CODEX-PREAPPROVAL-UI",
+  "title": "F2 pre-approval audit UI -- exceptions-only view (NEEDS_REVIEW/ARITHMETIC_MISMATCH/NEGATIVE_HAJM), consuming f2IstisnolarniAniqla()",
+  "owner": "codex",
+  "branch": "codex/t2-lrv-preapproval-ui-v1",
+  "base_sha": "6da04f489f403fb0a4e185fae58a637cf1feda20",
+  "base_ref": "origin/integration/next-main-release-v1",
+  "status": "completed",
+  "lane_of": "T2-GAS-EXIT-LRV-CONTROL-001",
+  "owns": [
+    "frontend/src/test02/f2-preapproval-audit.tsx",
+    "ops/handoff/T2_LRV_CLOSURE_006_CODEX_PREAPPROVAL_UI_REPORT.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_LRV_CLOSURE_006_CODEX_PREAPPROVAL_UI.md",
+    "ops/handoff/T2_LRV_PRODUCT_AUDIT_001_ANTIGRAVITY.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "COMPLETED 2026-09-06. F2PreapprovalAudit.tsx va f2-preapproval-audit.ts helperi integration/main tarkibida. UI faqat NEEDS_REVIEW, ARITHMETIC_MISMATCH, NEGATIVE_HAJM va CONFLICTING_PRICES istisnolarini ko‘rsatadi; toza qatorlar render qilinmaydi, yozish mantig‘i va f2-exact-payload.ts o‘zgarmagan. Report: ops/handoff/T2_LRV_CLOSURE_006_CODEX_PREAPPROVAL_UI_REPORT.md. Main runtime tekshiruvi: deploy 18054ff muvaffaqiyatli."
+}

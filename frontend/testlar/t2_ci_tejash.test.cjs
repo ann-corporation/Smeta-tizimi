@@ -88,16 +88,65 @@ t('(a) har pull_request workflow: concurrency, group da pull_request.number', ()
 });
 
 // (c) Majburiy tekshiruv nomlari = workflow name + job id (job larda `name:` yo'q). O'zgartirish — egasi qarori bilan.
+// Egasi tasdiqladi 2026-12-07 (PR #926): ro'yxat main'dagi barcha pull_request workflow'lariga yangilandi (hech biri olib tashlanmadi).
 const SNAPSHOT = {
-  'agent-evolution.yml': ['Agent evolution', ['agent-evolution']],
-  'android-native.yml': ['Android native', ['build', 'instrumented']],
-  'baza-tozalash-sql.yml': ['Baza tozalash SQL acceptance', ['baza-tozalash-sql']],
-  'ci.yml': ['CI', ['changes', 'static', 'unit', 'perf', 'build', 'mcp', 'mcp-remote', 'ci-gate']],
-  'e2e.yml': ['E2E', ['smoke']],
-  'jarvis-sql.yml': ['Jarvis SQL acceptance', ['jarvis-weekly-sql']],
-  'migratsiya-tekshir.yml': ['Migratsiya tekshiruvi', ['migratsiya-tekshir']],
-  'pto-invariant-sql.yml': ['PTO invariant SQL', ['pto-invariant']],
-  'windows-desktop.yml': ['Windows desktop', ['msi']],
+  'agent-evolution.yml': ["Agent evolution", ['agent-evolution']],
+  'android-native.yml': ["Android native", ['build', 'instrumented']],
+  'aosr-sql.yml': ["AOSR boglanish SQL acceptance", ['aosr-boglanish-sql']],
+  'arxiv-sql.yml': ["Arxiv SQL acceptance", ['arxiv-sql']],
+  'baza-tozalash-sql.yml': ["Baza tozalash SQL acceptance", ['baza-tozalash-sql']],
+  'bildirishnoma-sql.yml': ["Bildirishnoma SQL acceptance", ['bildirishnoma-obyekt-sql']],
+  'boshqaruv-disk-sarf-sql.yml': ["Boshqaruv disk sarf SQL acceptance", ['boshqaruv-disk-sarf-sql']],
+  'boshqaruv-hujjat-daromad-sql.yml': ["Boshqaruv hujjat daromad SQL acceptance", ['boshqaruv-hujjat-daromad-sql']],
+  'bux-m29-sarf-sql.yml': ["Buxgalteriya M-29 sarf SQL", ['bux-m29-sarf-sql']],
+  'bux-mat-sverka-sql.yml': ["Buxgalteriya MAT sverka SQL", ['bux-mat-sverka-sql']],
+  'bux-obyekt-pnl-sql.yml': ["Buxgalteriya obyekt foyda/zarar SQL", ['bux-obyekt-pnl-sql']],
+  'bux-pul-yadro-sql.yml': ["Buxgalteriya pul yadrosi SQL", ['bux-pul-yadro-sql']],
+  'bux-qqs-esf-sql.yml': ["Bux QQS ESF SQL acceptance", ['bux-qqs-esf-sql']],
+  'bux-ustama-tannarx-sql.yml': ["Buxgalteriya ustama tannarx SQL", ['bux-ustama-tannarx-sql']],
+  'buxgalteriya-forma12-sql.yml': ["Buxgalteriya Forma 1/2 SQL (pglite)", ['buxgalteriya-forma12-pglite']],
+  'buxgalteriya-ish-haqi-sql.yml': ["Buxgalteriya ish haqi SQL", ['bux-ish-haqi-sql']],
+  'buxgalteriya-os-sql.yml': ["Buxgalteriya OS SQL acceptance", ['buxgalteriya-os-sql']],
+  'buxgalteriya-sql.yml': ["Buxgalteriya SQL (pglite)", ['buxgalteriya-pglite']],
+  'ci.yml': ["CI", ['changes', 'static', 'unit', 'perf', 'build', 'mcp', 'mcp-remote', 'suhbat-worker', 'ci-gate']],
+  'e2e.yml': ["E2E", ['smoke']],
+  'f2-jami-sql.yml': ["F2 jami SQL (pglite)", ['f2-jami-sql']],
+  'f2-preview-sql.yml': ["F2 qoralama preview SQL", ['f2-preview-sql']],
+  'forma3-akt-bog-sql.yml': ["Forma3 akt bog SQL", ['forma3-akt-bog']],
+  'imzo-kod-sql.yml': ["Imzo kod SQL acceptance", ['imzo-kod-sql']],
+  'jarvis-ctx-sql.yml': ["Jarvis ctx SQL acceptance", ['jarvis-ctx-sql']],
+  'jarvis-sql.yml': ["Jarvis SQL acceptance", ['jarvis-weekly-sql']],
+  'kompaniya-taklif-sql.yml': ["Kompaniya taklif SQL acceptance", ['kompaniya-taklif-sql']],
+  'kutilmoqda-sql.yml': ["Kutilmoqda SQL contract", ['kutilmoqda-sql']],
+  'lab-stol-sql.yml': ["Lab stol SQL acceptance", ['lab-stol-sql']],
+  'migratsiya-tekshir.yml': ["Migratsiya tekshiruvi", ['migratsiya-tekshir']],
+  'murojaat-kafolat-istisno-sql.yml': ["Murojaat kafolat istisno SQL acceptance", ['murojaat-kafolat-istisno-sql']],
+  'murojaat-qabul-turlari-sql.yml': ["Murojaat qabul turlari SQL acceptance", ['murojaat-qabul-turlari-sql']],
+  'narx-dinamika-f6-sql.yml': ["Narx dinamikasi F6 SQL acceptance", ['narx-dinamika-f6-sql']],
+  'narx-dinamika-hisob-sql.yml': ["Narx dinamikasi hisob SQL acceptance", ['narx-dinamika-hisob-sql']],
+  'narx-dinamika-rahbar-sql.yml': ["Narx dinamikasi rahbar SQL acceptance", ['narx-dinamika-rahbar-sql']],
+  'narx-dinamika-sql.yml': ["Narx dinamikasi SQL acceptance", ['narx-kuzatuv-sql']],
+  'obyekt-paket-delta-sql.yml': ["obyekt-paket-delta-sql", ['delta-sql']],
+  'ostatka-paket-sql.yml': ["Ostatka paket SQL (pglite)", ['ostatka-paket-sql']],
+  'outbox-yetkazish-sql.yml': ["Outbox yetkazish SQL acceptance", ['outbox-yetkazish-sql']],
+  'platforma-xarajat-sql.yml': ["Platforma xarajat SQL acceptance", ['platforma-xarajat-sql']],
+  'pto-invariant-sql.yml': ["PTO invariant SQL", ['pto-invariant']],
+  'pto-nazorat-sql.yml': ["PTO nazorat SQL (pglite)", ['pto-nazorat-sql']],
+  'rahbar-pnl-sql.yml': ["Rahbar PNL SQL acceptance", ['rahbar-pnl-sql']],
+  'rahbar-pult-null-sql.yml': ["Rahbar pult null SQL acceptance", ['rahbar-pult-null-sql']],
+  's0-baza-dieta-sql.yml': ["S0 baza dietasi SQL", ['s0-baza-dieta']],
+  'shartnoma-tolov-param-sql.yml': ["Shartnoma to'lov parametrlari SQL acceptance", ['shartnoma-tolov-param-sql']],
+  'sub-kunlik-sql.yml': ["Sub kunlik SQL acceptance", ['sub-kunlik-sql']],
+  't2-qator-holat-zm-sql.yml': ["t2_qator_holat zm SQL equivalence", ['qator-holat-zm-sql']],
+  'tarif-obuna-yoq-sql.yml': ["Tarif obuna yoq SQL acceptance", ['tarif-obuna-yoq-sql']],
+  'token-kvitansiya-sql.yml': ["Token kvitansiya SQL acceptance", ['token-kvitansiya-sql']],
+  'token-narx-sql.yml': ["Token narx v2 SQL", ['token-narx-sql']],
+  'tolov-zanjir-sql.yml': ["To'lov zanjiri SQL acceptance", ['tolov-zanjir-sql']],
+  'tomon-bolim-sql.yml': ["Tomon bo'lim SQL acceptance", ['tomon-bolim-sql']],
+  'tomon-rol-contract-sql.yml': ["Tomon va rol contract SQL", ['tomon-rol-contract']],
+  'transport-sql.yml': ["Transport SQL acceptance", ['transport-tasdiq-asos-sql']],
+  'windows-desktop.yml': ["Windows desktop", ['msi']],
+  'yangi-azo-rollar-sql.yml': ["Yangi a'zo rollari SQL", ['yangi-azo-rollar']],
 };
 
 t('(c) PR tekshiruv nomlari snapshot bilan bir xil', () => {
@@ -123,7 +172,7 @@ t('(d) ci.yml: workflow darajasidagi paths yo\'q; og\'ir job lar changes.skip bi
   }
   const gate = jobQatorlari(ci, 'ci-gate');
   assert.ok(gate.includes('    if: always()'));
-  assert.ok(gate.includes('    needs: [changes, static, unit, build, mcp, mcp-remote]'), 'ci-gate needs o\'zgargan');
+  assert.ok(gate.includes('    needs: [changes, static, unit, build, mcp, mcp-remote, suhbat-worker]'), 'ci-gate needs o\'zgargan');
   const ch = jobQatorlari(ci, 'changes');
   assert.ok(ch.some((l) => l.includes('node tools/ci/ci-rejasi.cjs')));
   assert.ok(!ch.some((l) => /^    if:/.test(l)), 'changes job shartsiz yurishi kerak');
@@ -142,7 +191,7 @@ const res = (r) => ({ result: r, outputs: {} });
 const ch = (skip, result = 'success') => ({ result, outputs: { mode: skip.length ? 'docs' : 'full', skip: JSON.stringify(skip) } });
 
 t('(b) ci-gate: success/ruxsat etilgan skipped OK; failure/cancelled/boshqa skipped YIQILADI', () => {
-  const hammasi = (o) => ({ changes: ch([]), static: ok(), unit: ok(), build: ok(), mcp: ok(), 'mcp-remote': ok(), ...o });
+  const hammasi = (o) => ({ changes: ch([]), static: ok(), unit: ok(), build: ok(), mcp: ok(), 'mcp-remote': ok(), 'suhbat-worker': ok(), ...o });
   assert.equal(gateYurit(hammasi({})), 0, 'hammasi success');
   for (const r of ['failure', 'cancelled', 'skipped']) {
     for (const j of ['static', 'unit', 'build', 'mcp', 'mcp-remote']) {

@@ -15,21 +15,30 @@ Audit of web features that field and office users need most and that are still w
 | 6 | Smeta editing (rows, prices, replacements) | medium | L | Web-only on purpose until offline conflict rules exist |
 | 7 | Finance / payments entry, debtors drill-down | medium | L | Boss panel shows totals only |
 | 8 | AOSR / executive documents | medium | L | |
-| 9 | Delta sync for the packet (txid horizon) instead of full re-download | performance | M | ADR OBYEKT_PAKET_OFFLINE_DESKTOP_V1 section 1.5 |
+| done (code; server flag off) | Delta sync for the packet (xid8 snapshot-xmin horizon) instead of full re-download | performance | M | ADR OBYEKT_PAKET_OFFLINE_DESKTOP_V1 section 1.3; migration 20270204000200 + gateway `OBYEKT_PAKET_DELTA=1` + `PaketDelta.kt`; full reload when the horizon is older than the journal window, the code seal changed, >5000 changes or any merge check fails; a full reload also every 24 h |
 
 ## Round P8 (0.1.9)
 
 Native now: warehouse (stock, receipts and issues lists, item card with history, fuzzy Latin/Cyrillic search, typed and voice commands with a server-parsed preview), company F-2 registry, cumulative statement per object (files from the server document engine), fact acceptance (usta drafts, PIN step-up through the API client), debtors drill-down with the per-object boss panel, resource statement. Hub duplicate (Director console / Boss panel) removed.
 
+The warehouse client (Android + Windows) is aligned with the real POST /api/ombor-buyruq contract and pinned by OmborServerContractTest (shared); the BFF allow-list MOBIL_OMBOR_AMAL is unchanged.
+
 Done (Q4): row-level cumulative table (read only, GET /api/hujjat-nazorat?amal=nakopitelniy in the BFF).
-Still open: texnadzor acceptance for the external party (needs /api/tomon + nazorat in the mobile BFF), POST /api/ombor-buyruq server contract (the app codes against an assumed shape), profile photo / sessions / notification settings (need /api/profil actions in the BFF allow-list), voice command server endpoint in the BFF allow-list.
+Still open: texnadzor acceptance for the external party (needs /api/tomon + nazorat in the mobile BFF), profile photo / sessions / notification settings (need /api/profil actions in the BFF allow-list), voice command server endpoint in the BFF allow-list.
 
 ## Round P10 (0.1.10)
 
 Native now: Settings (photo pick/crop/upload/remove via /api/mobil/avatar -> R2 r2Yoz, name/phone, language, theme, per-type notification switches + Telegram bot prefs, PIN/biometrics, active session + sign out other devices with device re-enrolment, cache, about/update check, log out) and texnadzor acceptance (/api/tomon taqdimlar + f2_tekshiruv + nazorat_qaror, server step-up PIN). BFF allow-list: profil GET/yangila/boshqa_sessiyalar_chiqish, tomon (nazorat sections/decisions), telegram (status + sozlama).
 
-Still open: a real list of other sessions/devices (needs a self-service device list RPC), avatar shown to other users (people lists), row-level cumulative table.
+DONE (Round P10b): own device-session list + sign out one / all others (GET/POST /api/sessiyalar, migration 20270203000900 file-only, Android Settings + Windows Settings panel; the desktop now enrols as `windows`, no longer looks like Android). Still open: avatar shown to other users (people lists), row-level cumulative table.
 
 ## Round B9
 
 Status / navigation bar colour follows the APP theme (not the phone theme) from the first frame: `MainActivity.applyBars` is called in `onCreate` before Compose and again on every theme change (done earlier; this round only records it and adds the notifications centre filters above).
+
+## Real-run findings (05.12, main after #883/#888/#893)
+
+Found by launching both apps on main (screenshots in `D:\Dev\ilova-skrinshot\`). Not fixed yet:
+- Windows: at a 1360 px window the Nakop "Qatorlar jadvali" table cuts off its right-hand columns (JORIY ...). Needs a horizontal scroll or narrower columns.
+- Android: Nakopitelniy (from the "Yana" hub) asks for the object again even when an object is already selected in the context bar. Open `nakop/{id}` directly when an object is selected (as the Disk "Tizimda ochish" path already does).
+- #913 / #920 vs server #924: the `korinish` preview returns JSON (`varaqlar`), not file bytes: render it in-app. `narx_aniq:false` means a minimum price: the button must read "12 tokendan".

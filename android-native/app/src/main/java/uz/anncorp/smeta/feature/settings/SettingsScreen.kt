@@ -206,6 +206,9 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                 p?.sessionEnd?.let { Text(stringResource(R.string.p10_session_until, formatStamp(it).orEmpty()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = { dlg = Dlg.OTHERS }, enabled = !ui.busy, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(stringResource(R.string.p10_sessions_out_others)) }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.ses_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                DeviceSessionsBlock()
             }
 
             Section(stringResource(R.string.p10_sec_storage)) {

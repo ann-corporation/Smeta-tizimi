@@ -1,0 +1,29 @@
+name: Forma3 akt bog SQL
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/forma3-akt-bog-sql.yml'
+      - 'supabase/tests/forma3-akt-bog-pglite.mjs'
+      - 'supabase/tests/lib/**'
+      - 'supabase/migrations/**'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+jobs:
+  forma3-akt-bog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL (pglite) F3-akt bog'lash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/f3-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/f3-db/node_modules/@electric-sql/pglite" node supabase/tests/forma3-akt-bog-pglite.mjs

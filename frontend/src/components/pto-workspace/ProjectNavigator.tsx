@@ -8,6 +8,7 @@ import { makeSummarizer, contractObjects, projectObjects, unassignedObjects, typ
 import { useCompanyLineage } from './useLineage';
 import { useObjectFinancials } from './useObjectFinancials';
 import { useVisibleObjects } from './useVisibleObjects';
+import { useOstatkaPaketlari } from './useOstatkaPaketlari';
 import { FINANCIAL_METRICS, type FinancialMetric, type FinancialTotals } from './financials';
 import { PortfelSummaJuft } from '../../umumiy/ui/PortfelSummaJuft';
 import { QiymatUchlik, SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
@@ -76,6 +77,8 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
   const { visible, track } = useVisibleObjects(rootView);
   const scope = !line ? [] : rootView ? visible : projectObjects(line, rawProject === 'biriktirilmagan' ? null : Number(rawProject));
   const financials = useObjectFinancials(companyId, objects, scope);
+  /* Ostatka ham SMETA/FAKT/F2 bilan bir xil 3 darajada: server paketi (yagona nakrutka/podval/QQS yadrosi). O'qilmasa — ustamasiz yorlig'i. */
+  const ostatkaPk = useOstatkaPaketlari(companyId, scope);
   const [query, setQuery] = useState('');
   const summarize = useMemo(() => makeSummarizer(objects), [objects]);
   const projectRaw = params.get('loyiha');
@@ -116,6 +119,12 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
       <PortfelSummaJuft className={kartada ? tekis : undefined} kompaniyaId={companyId} obyektlar={objectIds.map(obyektId => ({ obyektId, shartnomaId: sid ?? null }))} ustamasiz={agg.present === 0 ? null : agg.known} />
       {agg.unknown > 0 && <span className="mt-1 block text-[11px] font-normal text-text-mute">{t('narxsiz resurslar summaga kirmagan — Narxlar bo‘limida')}</span>}
     </>;
+    if (metric === 'ostatka' && ostatkaPk.size > 0) {
+      const pk: (SummaPaket | null)[] = objectIds.map(id => ostatkaPk.get(id)?.paket ?? null);
+      const j = paketlarJami(pk);
+      if (j.q.qqsBilan != null) return <QiymatUchlik q={j.q} kichik className={tekis} yorliq={t('Ostatka, QQS bilan')} nomalumSoni={j.nomalumSoni}
+        qismlar={objectIds.map(id => ({ kalit: String(id), nom: objects.find(o => o.id === id)?.nom ?? ('#' + id), q: paketUchligi(ostatkaPk.get(id)?.paket ?? null) }))} />;
+    }
     if ((metric === 'fakt' || metric === 'f2') && paketlar.size > 0) {
       const pk: (SummaPaket | null)[] = objectIds.map(id => paketlar.get(id)?.[metric] ?? null);
       const j = paketlarJami(pk);
@@ -168,7 +177,7 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
       </div>
     </div>}
     {!financials.loading && !financials.failed && financials.state(ids) === 'ready' && stackQatorlar.length > 0 && <LoyihaStack qatorlar={stackQatorlar} />}
-    <p className="text-[11px] text-text-dim">{t('Smeta, Fakt va F2: katta raqam — QQS bilan; ostida ustamali (QQS siz) va to‘g‘ri xarajat (▸ kesim va hisob — tarkibi). Ostatka — faqat to‘g‘ri xarajat (ustamasiz): kategoriya kesimi yo‘q. Fakt/F2 server paketi o‘qilmasa ham ustamasiz yorlig‘i bilan ko‘rsatiladi.')}</p>
+    <p className="text-[11px] text-text-dim">{t('Smeta, Fakt va F2: katta raqam — QQS bilan; ostida ustamali (QQS siz) va to‘g‘ri xarajat (▸ kesim va hisob — tarkibi). Ostatka ham shu uch darajada (smeta narxidagi musbat qolgan hajm, bir xil nakrutka/QQS yadrosi). Fakt/F2/Ostatka server paketi o‘qilmasa — ustamasiz yorlig‘i bilan ko‘rsatiladi.')}</p>
     {technicalDetails(ids, projectId === undefined ? t('Barcha loyihalar') : contract?.nom ?? projectName)}
     {financials.failed && <p role="status" className="fz-note fz-note--warn">{t('Moliyaviy ko‘rsatkichlar o‘qilmadi.')}<button type="button" className="fz-btn fz-btn--sm ml-2" onClick={financials.retry}>{t('Qayta urinish')}</button></p>}
     <div className="flex flex-wrap items-center gap-3">

@@ -25,6 +25,7 @@ const rpcMock = (nom: string, javob: unknown, isSuperadmin = true) => (sql: stri
       t2_azolik_qosh_v1: ['p_actor_id', 'p_kompaniya_id', 'p_login', 'p_rol', 'p_email', 'p_ism', 'p_operation_id'],
       t2_obyekt_yangila: ['p_id', 'p_nomi', 'p_tur', 'p_kutilgan_versiya', 'p_lat', 'p_lng'],
       t2_tolov_yoz: ['p_shartnoma_id', 'p_summa', 'p_tur', 'p_sana', 'p_obyekt_id', 'p_izoh', 'p_operation_id', 'p_kompaniya_id', 'p_manba', 'p_kim'],
+      t2_shartnoma_tolov_param_v1: ['p_actor_id', 'p_kompaniya_id', 'p_shartnoma_id', 'p_kutilgan_versiya', 'p_param', 'p_manba', 'p_tasdiq', 'p_operation_id'],
       t2_hr_oylik_buxgalteriya_v1: ['p_kompaniya_id', 'p_actor_id', 'p_oy'],
       t2_hr_oylik_hisobla_v1: ['p_actor_id', 'p_kompaniya_id', 'p_oy', 'p_amal', 'p_kadr_ids', 'p_operation_id'],
       t2_buyurtmalar_v1: ['p_actor_id', 'p_kompaniya_id', 'p_yonalish', 'p_tur', 'p_holat', 'p_limit', 'p_keyin_id'],
@@ -34,7 +35,7 @@ const rpcMock = (nom: string, javob: unknown, isSuperadmin = true) => (sql: stri
     return [{
       oid: 1, nom, default_soni: 0, toplam: false,
       arg_nomlar: argNomlar,
-      arg_turlar: argNomlar.map((a) => (a.includes('operation_id') ? 'uuid' : a.includes('narxlar') || a.includes('qatorlar') || a.includes('kadr_ids') ? 'jsonb' : 'text')),
+      arg_turlar: argNomlar.map((a) => (a.includes('operation_id') ? 'uuid' : a.includes('narxlar') || a.includes('qatorlar') || a === 'p_param' || a.includes('kadr_ids') ? 'jsonb' : 'text')),
     }];
   }
   if (sql.includes(`"${nom}"`)) return [{ [nom]: javob }];
@@ -154,6 +155,48 @@ describe('v0.4.0 AI ustuni MCP toollari', () => {
     expect(kadrHolat.yozadi).toBe(false);
     expect(taminotBoshqar.yozadi).toBe(true);
     expect(smetaVersiyaBoshqar.yozadi).toBe(true);
+  });
+});
+
+describe('shartnoma_boshqar tolov_param', () => {
+  const mock = (javob: unknown) => (sql: string) => {
+    if (sql.includes('from public.t2_shartnoma where id')) return [{ versiya: 4 }];
+    return rpcMock('t2_shartnoma_tolov_param_v1', javob)(sql);
+  };
+  const chaqiruvlar = (h: { sorovlar: Array<{ sql: string; params: unknown[] }> }) =>
+    h.sorovlar.filter((x) => x.sql.includes('t2_shartnoma_tolov_param_v1') && !x.sql.includes('proargnames'));
+
+  it('qolda: RPC ga param, manba=qolda, tasdiq=false, joriy versiya; null saqlanadi', async () => {
+    const { mu, h } = mockMuhit(mock({ ok: true, id: 5, versiya: 5 }));
+    const r = await toolChaqir(shartnomaBoshqar, mu, { amal: 'tolov_param', kompaniya_id: 2, shartnoma_id: 5, tolov_param: { retention_foiz: 5, kafolat_oy: null }, dry_run: false });
+    expect(r.isError).toBeFalsy();
+    const c = chaqiruvlar(h);
+    expect(c.length).toBe(1);
+    expect(c[0].params).toContain(JSON.stringify({ retention_foiz: 5, kafolat_oy: null }));
+    expect(c[0].params).toContain('qolda');
+    expect(c[0].params).toContain(4);
+    expect(c[0].params).toContain(false);
+  });
+  it('ai_taklif tasdiqsiz: RPC ga tasdiq=false boradi', async () => {
+    const { mu, h } = mockMuhit(mock({ ok: true, yozilmadi: true, code: 'AI_TAKLIF_TASDIQ_KERAK' }));
+    const r = await toolChaqir(shartnomaBoshqar, mu, { amal: 'tolov_param', kompaniya_id: 2, shartnoma_id: 5, tolov_param: { retention_baza: 'f3_qqs' }, manba: 'ai_taklif', dry_run: false });
+    expect(r.isError).toBeFalsy();
+    const c = chaqiruvlar(h);
+    expect(c[0].params).toContain('ai_taklif');
+    expect(c[0].params).toContain(false);
+  });
+  it('sxema: yaroqsiz foiz/baza/kafolat_oy va yakuniy_qabul_sana rad etiladi; RPC chaqirilmaydi', async () => {
+    for (const tp of [{ retention_foiz: 101 }, { avans_zachet_foiz: -1 }, { kafolat_oy: 241 }, { kafolat_oy: 1.5 }, { retention_baza: 'x' }, { yakuniy_qabul_sana: '2030-01-01' }]) {
+      const { mu, h } = mockMuhit(mock({ ok: true }));
+      const r = await toolChaqir(shartnomaBoshqar, mu, { amal: 'tolov_param', kompaniya_id: 2, shartnoma_id: 5, tolov_param: tp, dry_run: false });
+      expect(r.isError, JSON.stringify(tp)).toBe(true);
+      expect(chaqiruvlar(h).length).toBe(0);
+    }
+  });
+  it('bo\'sh param va shartnoma_id yo\'q -> xato', async () => {
+    const { mu } = mockMuhit(mock({ ok: true }));
+    expect((await toolChaqir(shartnomaBoshqar, mu, { amal: 'tolov_param', kompaniya_id: 2, shartnoma_id: 5, tolov_param: {}, dry_run: false })).isError).toBe(true);
+    expect((await toolChaqir(shartnomaBoshqar, mu, { amal: 'tolov_param', kompaniya_id: 2, tolov_param: { retention_foiz: 1 }, dry_run: false })).isError).toBe(true);
   });
 });
 

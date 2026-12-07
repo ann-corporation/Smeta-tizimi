@@ -4,11 +4,14 @@
  * /api/system-control (xatolar, fon ishlari), DbHajmPanel (/api/db-hajm). Har manba alohida yuklanadi: biri
  * o'qilmasa, o'sha blok «noma'lum» deb ko'rinadi, qolganlari ishlayveradi. Noma'lum — NULL, 0 emas.
  */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { t } from '../../../i18n/til';
 import type { BKompaniya } from '../../../api/t2-boshqaruv';
 import { DbHajmPanel } from '../DbHajmPanel';
-import { kirimHisobla, oyKaliti, sofHisobla, xarajatQatorlari } from './pult-hisob';
+import { hujjatDaromad, kirimHisobla, oyKaliti, qatorSom, sofHisobla, tavsiyalar, xarajatQatorlari } from './pult-hisob';
+import { HujjatDaromadBolimi } from './HujjatDaromadBolimi';
+import { DiskBolimi } from './DiskBolimi';
+import { XarajatShakli, type XarajatBoshlangich } from './XarajatShakli';
 import { usePultManbalar } from './usePultManbalar';
 
 const son = (x: number | null | undefined) => (x == null ? null : Number(x).toLocaleString('ru-RU', { maximumFractionDigits: 2 }));
@@ -41,12 +44,14 @@ function Bolim({ sarlavha, children, label }: { sarlavha: string; children: Reac
 }
 
 export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompaniya[] | null; kompaniyaId: number | null }) {
-  const { umumiy, tolov, saga, ai, tizim, kurs, vaqt, yukla } = usePultManbalar(kompaniyaId);
+  const { umumiy, tolov, saga, ai, tizim, xarajat: qolda, disk, hujjat, kurs, vaqt, yukla } = usePultManbalar(kompaniyaId);
+  const hd = hujjatDaromad(hujjat.d?.qatorlar ?? null, oyKaliti(), hujjat.d?.token_som ?? null);
+  const [shakl, setShakl] = useState<XarajatBoshlangich | null>(null);
 
   const oy = oyKaliti();
   const kirim = kirimHisobla(tolov.d, oy);
   const aiTannarx = ai.d ? Number(ai.d.oy_sarfi_usd) : null;
-  const xarajat = xarajatQatorlari(aiTannarx);
+  const xarajat = xarajatQatorlari(aiTannarx, qolda.d?.qatorlar ?? null, oy);
   const sof = sofHisobla(kirim ? kirim.oySom : null, xarajat, kurs.d);
 
   const ochiqXato = tizim.d ? tizim.d.incidents.filter((i) => i.status !== 'resolved') : null;
@@ -59,6 +64,11 @@ export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompa
   const sofRang = sof.sofSom == null ? 'text-text' : sof.sofSom >= 0 ? 'text-ok' : 'text-danger';
   const aiKomp = ai.d ? [...ai.d.kompaniyalar].sort((a, b) => b.narx_usd - a.narx_usd).slice(0, 10) : [];
   const aiLimit = ai.d?.limit_usd ?? null;
+  const tv = tavsiyalar({
+    qolda: qolda.d?.qatorlar ?? null, oy, oldingiOy: oyKaliti(new Date(), -1), usdKurs: kurs.d, sof,
+    kutilmoqdaTolov: kirim?.kutilmoqda ?? null, saga: sagaSoni, ai: ai.d, jiddiyXato: jiddiy,
+    hujjat: hd, disk: disk.d?.qatorlar ?? null,
+  });
 
   return (
     <div className="space-y-5" data-testid="superadmin-pult">
@@ -67,6 +77,18 @@ export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompa
         {vaqt && <span>· {t('yangilandi {v}', { v: vaqt.toLocaleTimeString('ru-RU') })}</span>}
         <button type="button" className="fz-btn fz-btn--sm" onClick={() => void yukla()}>{t('Yangilash')}</button>
       </div>
+
+      {/* ── Tavsiyalar: raqamlardan «nima o'zgardi va nega» (qoidaga asoslangan) ── */}
+      {tv.length > 0 && (
+        <section className="karta space-y-1 p-3" aria-label={t('Tavsiyalar')} data-testid="pult-tavsiya">
+          <h2 className="text-[14px] font-semibold text-text">{t('Tavsiyalar')}</h2>
+          <ul className="space-y-1 text-[12.5px]">
+            {tv.map((x, i) => (
+              <li key={i} className={x.daraja === 'xavf' ? 'text-danger' : x.daraja === 'ogoh' ? 'text-warn' : 'text-text-dim'}>• {t(x.matn, x.p)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* ── Pul: kirim, chiqim, sof ── */}
       <Bolim sarlavha={t('Pul — shu oy')}>
@@ -80,6 +102,11 @@ export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompa
           <Karta testId="pult-sof" sarlavha={t('Sof foyda / zarar')} rang={sofRang} qiymat={<Q v={som(sof.sofSom)} />}
             izoh={sof.sofSom == null && sof.malumSofSom != null ? t('faqat ma’lum xarajatlar bo‘yicha: {s}', { s: som(sof.malumSofSom) ?? '' }) : undefined} />
         </div>
+      </Bolim>
+
+      {/* ── Hujjat daromadi — asosiy daromad ── */}
+      <Bolim sarlavha={t('Hujjat daromadi — tur, kompaniya va oy bo‘yicha')}>
+        <HujjatDaromadBolimi h={hd} xato={hujjat.xato} umumiy={umumiy.d} somM={som} />
       </Bolim>
 
       {/* ── Tizim holati ── */}
@@ -111,14 +138,13 @@ export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompa
       <Bolim sarlavha={t('Kirim — kompaniyalar bo‘yicha')}>
         <div className="fz-table-wrap">
           <table className="fz-table" aria-label={t('Kirim — kompaniyalar bo‘yicha')}>
-            <thead><tr className="text-left text-[11px] uppercase text-text-mute"><th className="p-2">{t('Kompaniya')}</th><th className="p-2">{t('Tarif')}</th><th className="p-2 text-right">{t('To‘lov (shu oy)')}</th><th className="p-2 text-right">{t('Token balans')}</th><th className="p-2 text-right">{t('Sarf 30 kun')}</th></tr></thead>
+            <thead><tr className="text-left text-[11px] uppercase text-text-mute"><th className="p-2">{t('Kompaniya')}</th><th className="p-2 text-right">{t('To‘lov (shu oy)')}</th><th className="p-2 text-right">{t('Token balans')}</th><th className="p-2 text-right">{t('Sarf 30 kun')}</th></tr></thead>
             <tbody>
               {(kompaniyalar ?? []).map((k) => {
                 const tl = kirim?.kompaniyalar.find((x) => x.kompaniya_id === k.id);
                 return (
                   <tr key={k.id} className="border-t border-border/60">
                     <td className="p-2 text-text">{k.nom}</td>
-                    <td className="p-2 text-text-dim">{k.tarif?.nom ?? t('Obunasiz')}</td>
                     <td className="p-2 text-right tabular-nums">{kirim ? (som(tl?.som ?? 0)) : <Q v={null} sabab={tolov.xato} />}</td>
                     <td className="p-2 text-right tabular-nums">{son(k.balans)}</td>
                     <td className="p-2 text-right tabular-nums text-text-dim">{son(k.sarf_30)}</td>
@@ -128,29 +154,41 @@ export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompa
             </tbody>
           </table>
           <p className="p-2 text-[11px] text-text-mute">
-            {t('Faol obunalardan kutilayotgan oylik tushum: {s} · sotilgan token (jami): {n}', { s: som(umumiy.d?.oylik_tushum_som) ?? t('noma’lum'), n: son(umumiy.d?.token.sotilgan) ?? t('noma’lum') })}
+            {t('Sotilgan token (jami): {n}', { n: son(umumiy.d?.token.sotilgan) ?? t('noma’lum') })}
           </p>
         </div>
       </Bolim>
 
       {/* ── Chiqim tafsiloti ── */}
       <Bolim sarlavha={t('Chiqim — manbalar bo‘yicha (shu oy)')}>
+        {shakl && <XarajatShakli key={JSON.stringify(shakl)} boshlangich={shakl} yopil={() => setShakl(null)} saqlandi={() => { setShakl(null); void yukla(); }} />}
         <div className="fz-table-wrap">
           <table className="fz-table" aria-label={t('Chiqim — manbalar bo‘yicha')}>
-            <thead><tr className="text-left text-[11px] uppercase text-text-mute"><th className="p-2">{t('Manba')}</th><th className="p-2 text-right">{t('USD')}</th><th className="p-2 text-right">{t('So‘m')}</th><th className="p-2">{t('Izoh')}</th></tr></thead>
+            <thead><tr className="text-left text-[11px] uppercase text-text-mute"><th className="p-2">{t('Manba')}</th><th className="p-2 text-right">{t('Summa')}</th><th className="p-2 text-right">{t('So‘m')}</th><th className="p-2">{t('Izoh')}</th><th className="p-2" /></tr></thead>
             <tbody>
               {xarajat.map((x) => (
-                <tr key={x.manba} className="border-t border-border/60" data-testid={`xarajat-${x.manba}`}>
-                  <td className="p-2 text-text">{t(x.nom)}</td>
-                  <td className="p-2 text-right tabular-nums"><Q v={usdM(x.usd)} /></td>
-                  <td className="p-2 text-right tabular-nums"><Q v={x.usd == null || kurs.d == null ? null : som(Math.round(x.usd * kurs.d))} /></td>
-                  <td className="p-2 text-[12px] text-text-mute">{t(x.izoh)}</td>
+                <tr key={x.kalit} className="border-t border-border/60" data-testid={`xarajat-${x.kalit}`}>
+                  <td className="p-2 text-text">{t(x.nom)}{x.qolda && <span className="ml-1 text-[11px] text-text-mute">· {t('qo‘lda')}</span>}</td>
+                  <td className="p-2 text-right tabular-nums"><Q v={x.summa == null ? null : x.valyuta === 'USD' ? usdM(x.summa) : som(x.summa)} /></td>
+                  <td className="p-2 text-right tabular-nums"><Q v={som(qatorSom(x, kurs.d))} /></td>
+                  <td className="p-2 text-[12px] text-text-mute">{x.qolda ? x.izoh : t(x.izoh)}</td>
+                  <td className="p-2 text-right">
+                    {x.manba !== 'ai_provayder' || x.qolda ? (
+                      <button type="button" className="fz-btn fz-btn--sm" onClick={() => setShakl({ oy, manba: x.manba, nom: x.nom, summa: x.qolda ? x.summa : null, valyuta: x.valyuta, izoh: x.qolda ? x.izoh : null })}>
+                        {x.qolda ? t('Tahrir') : t('Kiritish')}
+                      </button>
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          <div className="flex flex-wrap items-center gap-2 p-2">
+            <button type="button" className="fz-btn fz-btn--sm" onClick={() => setShakl({ oy, manba: 'boshqa', nom: '' })}>{t('+ Xarajat qo‘shish')}</button>
+            {qolda.xato && <span className="text-[11px] text-warn" role="status">{t('Xarajat jadvali o‘qilmadi ({x}) — kiritilmaganlar noma’lum.', { x: qolda.xato })}</span>}
+          </div>
           <p className="p-2 text-[11px] text-text-mute">
-            {t('Cloudflare va obunalar xarajatini qo‘lda kiritish keyingi bosqichda qo‘shiladi. Kiritilmaguncha ular «noma’lum» — sof foyda ham noma’lum deb ko‘rsatiladi.')}
+            {t('Kiritilmagan xarajat «noma’lum» — sof foyda ham noma’lum deb ko‘rsatiladi. Bir xil oy, manba va nom qayta saqlansa — yozuv yangilanadi.')}
             {kurs.d != null ? ` ${t('Kurs: 1$ = {k} so‘m', { k: son(kurs.d) ?? '' })}` : ` ${t('Dollar kursi: noma’lum')}${kurs.xato ? ` (${kurs.xato})` : ''}`}
           </p>
         </div>
@@ -186,10 +224,8 @@ export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompa
       </Bolim>
 
       {/* ── Disk ── */}
-      <Bolim sarlavha={t('Disk sarfi — kompaniya va foydalanuvchi kesimida')}>
-        <p className="karta p-3 text-[12px] text-text-dim" data-testid="pult-disk">
-          <Q v={null} /> — {t('kompaniya/foydalanuvchi kesimidagi disk o‘lchovi hali bazada yo‘q. Qoida: foydalanuvchiga 100 MB, kompaniyaga jami 300 MB bepul; ortig‘i real xarajatning 2 baravari token bilan. O‘lchov Platforma bilan keyingi bosqichda ulanadi.')}
-        </p>
+      <Bolim sarlavha={t('Disk sarfi — kompaniyalar bo‘yicha')}>
+        <DiskBolimi d={disk.d} xato={disk.xato} />
       </Bolim>
     </div>
   );
