@@ -1,0 +1,127 @@
+﻿stsenariy,oy,tomon,toifa,hisoblar,tolovchilar,sof_tushum_oy,tolovchi_boshiga_oy
+pessimistik,12,Bosh pudratchi (GP),pulli,11.5,5.6,5965032,1065965
+pessimistik,12,Loyihachi,pulli,4.7,2.1,207044,97582
+pessimistik,12,Yetkazuvchi (premium),pulli,11.9,2.2,42780,19235
+pessimistik,12,Bank/sug'urtachi,pulli,0,0.0,0,0
+pessimistik,12,UK/boshqaruvchi,pulli,0.3,0.2,9837,0
+pessimistik,12,Auditor/buxgalter,pulli,0.6,0.3,51083,0
+pessimistik,12,Buyurtmachi,bepul,6.8,0,0,0
+pessimistik,12,Texnadzor,bepul,6.5,0,0,0
+pessimistik,12,Subpudratchi/brigada,bepul,13.2,0.8,1096,1382
+pessimistik,12,Ishchi,bepul,20.0,0.3,0,0
+pessimistik,12,Haydovchi,bepul,15.4,0.2,0,0
+pessimistik,12,Davlat organi,bepul,0.7,0,0,0
+pessimistik,12,Kommunal,bepul,1.4,0,0,0
+pessimistik,12,Xaridor/ijarachi,bepul,9.9,0.1,617,0
+pessimistik,24,Bosh pudratchi (GP),pulli,34.6,16.9,13258182,786247
+pessimistik,24,Loyihachi,pulli,15.6,7.0,801767,114418
+pessimistik,24,Yetkazuvchi (premium),pulli,39.8,7.5,291445,39065
+pessimistik,24,Bank/sug'urtachi,pulli,1,0.8,173747,231663
+pessimistik,24,UK/boshqaruvchi,pulli,1.4,1.0,60453,58339
+pessimistik,24,Auditor/buxgalter,pulli,1.9,1.0,224048,228564
+pessimistik,24,Buyurtmachi,bepul,18.7,0,0,0
+pessimistik,24,Texnadzor,bepul,18.1,0,0,0
+pessimistik,24,Subpudratchi/brigada,bepul,44.9,2.7,20850,7742
+pessimistik,24,Ishchi,bepul,61.2,0.9,1312,1428
+pessimistik,24,Haydovchi,bepul,53.4,0.8,1730,2160
+pessimistik,24,Davlat organi,bepul,2.5,0,0,0
+pessimistik,24,Kommunal,bepul,4.8,0,0,0
+pessimistik,24,Xaridor/ijarachi,bepul,42.2,0.6,2957,4671
+pessimistik,36,Bosh pudratchi (GP),pulli,72.2,35.2,26128855,742320
+pessimistik,36,Loyihachi,pulli,32.1,14.5,1771042,122556
+pessimistik,36,Yetkazuvchi (premium),pulli,82.8,15.5,645556,41603
+pessimistik,36,Bank/sug'urtachi,pulli,1.0,0.7,781324,1049756
+pessimistik,36,UK/boshqaruvchi,pulli,3.2,2.4,151235,62987
+pessimistik,36,Auditor/buxgalter,pulli,3.6,1.9,443373,237471
+pessimistik,36,Buyurtmachi,bepul,41.7,0,0,0
+pessimistik,36,Texnadzor,bepul,40.8,0,0,0
+pessimistik,36,Subpudratchi/brigada,bepul,92.2,5.5,45700,8262
+pessimistik,36,Ishchi,bepul,124.9,1.9,2804,1496
+pessimistik,36,Haydovchi,bepul,105.8,1.6,3624,2283
+pessimistik,36,Davlat organi,bepul,5.6,0,0,0
+pessimistik,36,Kommunal,bepul,11.1,0,0,0
+pessimistik,36,Xaridor/ijarachi,bepul,106.7,1.6,7805,4878
+baza,12,Bosh pudratchi (GP),pulli,37.1,24.1,25052316,1039646
+baza,12,Loyihachi,pulli,22.2,13.3,2191629,164647
+baza,12,Yetkazuvchi (premium),pulli,67.4,16.8,880689,52276
+baza,12,Bank/sug'urtachi,pulli,1,1.0,411015,411015
+baza,12,UK/boshqaruvchi,pulli,1.5,1.5,122862,81446
+baza,12,Auditor/buxgalter,pulli,2.0,1.4,433196,311800
+baza,12,Buyurtmachi,bepul,37.8,0,0,0
+baza,12,Texnadzor,bepul,36.5,0,0,0
+baza,12,Subpudratchi/brigada,bepul,85.2,6.8,65888,9672
+baza,12,Ishchi,bepul,155.4,3.1,5611,1805
+baza,12,Haydovchi,bepul,103.7,2.1,5493,2648
+baza,12,Davlat organi,bepul,3.8,0,0,0
+baza,12,Kommunal,bepul,8.5,0,0,0
+baza,12,Xaridor/ijarachi,bepul,63.2,1.3,8822,6976
+baza,24,Bosh pudratchi (GP),pulli,189.7,123.3,126404066,1025246
+baza,24,Loyihachi,pulli,114.3,68.6,13177193,192090
+baza,24,Yetkazuvchi (premium),pulli,367.9,92.0,6526700,70960
+baza,24,Bank/sug'urtachi,pulli,3.0,3.0,3909909,1307726
+baza,24,UK/boshqaruvchi,pulli,10.6,10.6,1003362,94788
+baza,24,Auditor/buxgalter,pulli,10.4,7.3,2690222,369147
+baza,24,Buyurtmachi,bepul,213.5,0,0,0
+baza,24,Texnadzor,bepul,200.5,0,0,0
+baza,24,Subpudratchi/brigada,bepul,485.0,38.8,582196,15004
+baza,24,Ishchi,bepul,940.7,18.8,55460,2948
+baza,24,Haydovchi,bepul,582.1,11.6,51100,4389
+baza,24,Davlat organi,bepul,22.4,0,0,0
+baza,24,Kommunal,bepul,50.3,0,0,0
+baza,24,Xaridor/ijarachi,bepul,481.7,9.6,72912,7568
+baza,36,Bosh pudratchi (GP),pulli,575.8,374.3,401473509,1072740
+baza,36,Loyihachi,pulli,310.2,186.1,39371624,211529
+baza,36,Yetkazuvchi (premium),pulli,1134.7,283.7,21657020,76346
+baza,36,Bank/sug'urtachi,pulli,6.0,6.0,9167749,1534440
+baza,36,UK/boshqaruvchi,pulli,40.9,40.9,4186634,102257
+baza,36,Auditor/buxgalter,pulli,33.2,23.2,8922026,384369
+baza,36,Buyurtmachi,bepul,737.1,0,0,0
+baza,36,Texnadzor,bepul,590.4,0,0,0
+baza,36,Subpudratchi/brigada,bepul,1646.6,131.7,2091503,15878
+baza,36,Ishchi,bepul,3485.5,69.7,215135,3086
+baza,36,Haydovchi,bepul,1960.4,39.2,179551,4580
+baza,36,Davlat organi,bepul,72.7,0,0,0
+baza,36,Kommunal,bepul,147.5,0,0,0
+baza,36,Xaridor/ijarachi,bepul,2129.8,42.6,338433,7945
+optimistik,12,Bosh pudratchi (GP),pulli,107.1,76.6,77624920,1013499
+optimistik,12,Loyihachi,pulli,74.7,49.3,9661276,195868
+optimistik,12,Yetkazuvchi (premium),pulli,251.6,69.2,5601007,80945
+optimistik,12,Bank/sug'urtachi,pulli,1.0,1.0,1315189,1324395
+optimistik,12,UK/boshqaruvchi,pulli,5.6,5.6,435207,78033
+optimistik,12,Auditor/buxgalter,pulli,6.0,4.6,1683140,366219
+optimistik,12,Buyurtmachi,bepul,141.4,0,0,0
+optimistik,12,Texnadzor,bepul,135.2,0,0,0
+optimistik,12,Subpudratchi/brigada,bepul,341.2,30.0,552944,18416
+optimistik,12,Ishchi,bepul,720.7,15.9,62056,3914
+optimistik,12,Haydovchi,bepul,424.1,9.3,53719,5757
+optimistik,12,Davlat organi,bepul,13.6,0,0,0
+optimistik,12,Kommunal,bepul,31.9,0,0,0
+optimistik,12,Xaridor/ijarachi,bepul,261.0,5.7,45388,7904
+optimistik,24,Bosh pudratchi (GP),pulli,873.7,624.7,702435909,1124476
+optimistik,24,Loyihachi,pulli,511.3,337.5,81204315,240612
+optimistik,24,Yetkazuvchi (premium),pulli,2107.6,579.6,55562083,95864
+optimistik,24,Bank/sug'urtachi,pulli,4.0,4.0,6864742,1725222
+optimistik,24,UK/boshqaruvchi,pulli,68.0,68.0,6356741,93417
+optimistik,24,Auditor/buxgalter,pulli,57.1,44.0,18524865,421308
+optimistik,24,Buyurtmachi,bepul,1364.6,0,0,0
+optimistik,24,Texnadzor,bepul,1009.7,0,0,0
+optimistik,24,Subpudratchi/brigada,bepul,3387.5,298.1,6285667,21086
+optimistik,24,Ishchi,bepul,8565.7,188.4,818921,4346
+optimistik,24,Haydovchi,bepul,4228.8,93.0,596530,6412
+optimistik,24,Davlat organi,bepul,120.7,0,0,0
+optimistik,24,Kommunal,bepul,241.6,0,0,0
+optimistik,24,Xaridor/ijarachi,bepul,3762.7,82.8,720787,8707
+optimistik,36,Bosh pudratchi (GP),pulli,2587.6,1850.2,2571887891,1390091
+optimistik,36,Loyihachi,pulli,776.6,512.6,151227335,295043
+optimistik,36,Yetkazuvchi (premium),pulli,4691.3,1290.1,152298241,118051
+optimistik,36,Bank/sug'urtachi,pulli,10.0,10.0,18812706,1889874
+optimistik,36,UK/boshqaruvchi,pulli,369.5,369.5,41821114,113186
+optimistik,36,Auditor/buxgalter,pulli,232.4,179.0,84906916,474468
+optimistik,36,Buyurtmachi,bepul,4041.2,0,0,0
+optimistik,36,Texnadzor,bepul,1553.0,0,0,0
+optimistik,36,Subpudratchi/brigada,bepul,12368.8,1088.5,27074256,24874
+optimistik,36,Ishchi,bepul,45802.2,1007.6,4857096,4820
+optimistik,36,Haydovchi,bepul,17692.5,389.2,2810293,7220
+optimistik,36,Davlat organi,bepul,255.6,0,0,0
+optimistik,36,Kommunal,bepul,350.9,0,0,0
+optimistik,36,Xaridor/ijarachi,bepul,25141.2,553.1,5255439,9502
