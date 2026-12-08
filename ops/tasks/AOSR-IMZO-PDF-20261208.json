@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/aosr-imzo-pdf",
   "base_sha": "1565b4d39",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270212000900_t2_aosr_imzo_pdf_v1.sql",
     "supabase/migrations/20270212000900_t2_aosr_imzo_pdf_v1.rollback.sql",

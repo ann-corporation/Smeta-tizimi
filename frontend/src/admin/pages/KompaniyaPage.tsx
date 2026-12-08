@@ -18,7 +18,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   Building2, Crown, ShieldCheck, Loader2, AlertTriangle, Trash2, Users, LogOut,
   User, KeyRound, Layers, FolderKanban, Plug, History, RefreshCw,
-  Clock, CheckCircle2, XCircle, Check, Info, Settings2, Laptop,
+  Clock, CheckCircle2, XCircle, Check, Info, Settings2, Laptop, Building,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { DesktopNazorat } from '../system-control/DesktopNazorat';
@@ -35,6 +35,8 @@ import { tizimdanChiq } from '../../umumiy/kontekst/chiqish';
 import { KompaniyaLogoYuklash } from '../../umumiy/hujjat/KompaniyaLogo';
 import { PERMISSION_LABELS, ROLE_LABELS } from '../../lib/company-authorization/permission-labels';
 import { MATRITSA_ROLLAR, RUXSAT_GURUH_NOMI, rolBor, rolSanoq, ruxsatMatritsa, ruxsatTuri } from '../../lib/kompaniya-korinish';
+import { BolimlarTab, AzoBolimChiplari } from '../components/BolimlarTab';
+import { useBolimlar } from '../../api/t2-bolim';
 import { MemberPermissionEditor } from '../components/MemberPermissionEditor';
 import { TaklifHavolalari } from '../components/TaklifHavolalari';
 import { OdamTakliflari } from '../components/OdamTakliflari';
@@ -107,6 +109,7 @@ function vaqtinchalikParolYarat(): string {
 
 function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaId: number; kompaniyaNom: string; isDirector: boolean }) {
   const q = useKompaniyaAzolari(kompaniyaId);
+  const bolimQ = useBolimlar(kompaniyaId);
   const cmd = useOnboardingCommands();
   const [tahrirId, setTahrirId] = useState<number | null>(null);
   const [yangiRol, setYangiRol] = useState<string>('prorab');
@@ -152,7 +155,7 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
       {q.data && (faollar.length ? (
         <div className="overflow-x-auto">
           <table className="fz-table">
-            <thead><tr><th>{t('Xodim')}</th><th>{t('Email')}</th><th>{t('Lavozim')}</th>{isDirector && <th className="fz-c-num">{t('Amallar')}</th>}</tr></thead>
+            <thead><tr><th>{t('Xodim')}</th><th>{t('Email')}</th><th>{t('Lavozim')}</th><th>{t('Bo‘limlar')}</th>{isDirector && <th className="fz-c-num">{t('Amallar')}</th>}</tr></thead>
             <tbody>
               {faollar.map((a) => (
                 <tr key={a.azolik_id}>
@@ -168,6 +171,7 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
                       <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" onClick={() => setTahrirId(null)}>{t('bekor')}</button>
                     </span>
                   ) : <span className="fz-stamp" title={a.rol}>{rolNomi(a.rol)}</span>}</td>
+                  <td><AzoBolimChiplari royxat={bolimQ.data} azolikId={a.azolik_id} /></td>
                   {isDirector && <td className="fz-c-num">
                     {tahrirId !== a.azolik_id && <span className="inline-flex items-center gap-1">
                       <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" onClick={() => { setTahrirId(a.azolik_id); setYangiRol(a.rol); }}>{t('Lavozim')}</button>
@@ -615,6 +619,7 @@ function LoyihaObyektTab() {
 const TABS = [
   { key: 'profil', nom: 'Profil', Ikonka: User },
   { key: 'azolar', nom: 'A‘zolar', Ikonka: Users },
+  { key: 'bolimlar', nom: 'Bo‘limlar', Ikonka: Building },
   { key: 'rollar', nom: 'Rollar va Ruxsatlar', Ikonka: KeyRound },
   { key: 'modullar', nom: 'Modullar', Ikonka: Layers },
   { key: 'loyiha', nom: 'Loyiha/Obyekt', Ikonka: FolderKanban },
@@ -650,6 +655,7 @@ function ControlCenterTabs({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniy
       <div role="tabpanel" className="mt-3 flex flex-col gap-3">
         {tab === 'profil' && <><ProfilTab kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaLogoYuklash kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
         {tab === 'azolar' && <><AzolarBoshqaruv kompaniyaId={kompaniyaId} kompaniyaNom={kompaniyaNom} isDirector={isDirector} /><OdamTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><TaklifHavolalari kompaniyaId={kompaniyaId} isDirector={isDirector} /><XizmatTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaTaklifKarta kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
+        {tab === 'bolimlar' && <BolimlarTab kompaniyaId={kompaniyaId} />}
         {tab === 'rollar' && <RollarTab kompaniyaId={kompaniyaId} isDirector={isDirector} />}
         {tab === 'modullar' && <ModullarTab kompaniyaId={kompaniyaId} isDirector={isDirector} />}
         {tab === 'loyiha' && <LoyihaObyektTab />}

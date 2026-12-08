@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/kompaniya-darhol",
   "base_sha": "1565b4d39",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     ".github/workflows/kompaniya-darhol-sql.yml",
     "frontend/src/lib/reestr/amal-hali-yoq.ts",
