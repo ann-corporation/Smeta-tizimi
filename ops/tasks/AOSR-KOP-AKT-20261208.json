@@ -1,0 +1,25 @@
+{
+  "id": "AOSR-KOP-AKT-20261208",
+  "title": "AOSR: bitta qatorga ketma-ket ko'p akt (PTO 2) va natural hajm 302 nasosdan 222 tasi (PTO 1); qamrov view",
+  "owner": "claude",
+  "branch": "claude/aosr-kop-akt",
+  "base_sha": "46461c286",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270212002200_t2_aosr_kop_akt_v1.sql",
+    "supabase/migrations/20270212002200_t2_aosr_kop_akt_v1.rollback.sql",
+    "supabase/migrations/20270212002200_t2_aosr_kop_akt_v1.acceptance.sql",
+    "supabase/tests/aosr-kop-akt-pglite.mjs",
+    ".github/workflows/aosr-sql.yml",
+    "mcp/smeta-mcp/src/tools/ijro-topshiriq.ts",
+    "mcp/smeta-mcp/test/kengaytma.test.ts",
+    "ops/tasks/AOSR-KOP-AKT-20261208.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "supabase/migrations/20270212000800_t2_aosr_smeta_bog_v1.sql"
+  ],
+  "production_write_allowed": false
+}
