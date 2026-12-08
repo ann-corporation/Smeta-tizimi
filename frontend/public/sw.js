@@ -4,7 +4,8 @@
  * HECH QACHON keshlanmaydi — ular to'g'ridan-to'g'ri tarmoqqa ketadi. Kesh versiyasi o'zgarsa eskisi o'chiriladi.
  * Yangilanish: navigatsiya «tarmoq birinchi» — yangi deploy darhol ko'rinadi; yangi versiya haqida banner `_shared/versiya.ts` da.
  */
-const VERSIYA = 'smeta-qobiq-v2';
+const VERSIYA = 'smeta-qobiq-v3'; // v3: v2 keshida deploy paytida .js o'rniga HTML saqlanib qolgan yozuvlar bor edi — hammasi o'chiriladi
+const ASSET_MAX = 600; // kesh cheksiz o'smasin (v2 da ~3000 yozuv yig'ilgan)
 const QOBIQ = '/';
 
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(VERSIYA).then((c) => c.add(new Request(QOBIQ, { cache: 'reload' }))).catch(() => undefined)); });
@@ -28,6 +29,33 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (u.pathname.startsWith('/assets/') || u.pathname.startsWith('/ikonlar/')) {
-    e.respondWith(caches.match(r).then((m) => m || fetch(r).then((res) => { if (res.ok) { const k = res.clone(); caches.open(VERSIYA).then((c) => c.put(r, k)); } return res; })));
+    e.respondWith((async () => {
+      const m = await caches.match(r);
+      if (m && turiTogri(u.pathname, m)) return m;
+      if (m) { const c = await caches.open(VERSIYA); await c.delete(r); } // buzuq yozuv (masalan .js o'rnida HTML) — tashlanadi
+      const res = await fetch(r);
+      if (res.ok && turiTogri(u.pathname, res)) {
+        const k = res.clone();
+        caches.open(VERSIYA).then(async (c) => { await c.put(r, k); await kesimla(c); }).catch(() => undefined);
+      }
+      return res;
+    })());
   }
 });
+/* Deploy paytida yo'q heshli fayl so'ralsa Pages SPA fallback'i 200 + text/html qaytarishi mumkin — u HECH QACHON asset sifatida
+   keshlanmaydi va keshdan berilmaydi (aks holda dinamik import doimiy «Failed to fetch dynamically imported module» beradi). */
+function turiTogri(yol, res) {
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  if (ct.includes('text/html')) return false;
+  if (/\.m?js$/.test(yol)) return ct.includes('javascript');
+  if (/\.css$/.test(yol)) return ct.includes('css');
+  return true;
+}
+async function kesimla(c) {
+  const ks = await c.keys();
+  const ortiq = ks.length - ASSET_MAX;
+  for (let i = 0, o = 0; i < ks.length && o < ortiq; i++) {
+    if (new URL(ks[i].url).pathname === QOBIQ) continue;
+    await c.delete(ks[i]); o++;
+  }
+}

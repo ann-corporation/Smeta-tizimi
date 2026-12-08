@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/qobiq-balans",
   "base_sha": "7f7977899",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     "frontend/src/qobiq/",
     "frontend/src/admin/AdminShell.tsx",
