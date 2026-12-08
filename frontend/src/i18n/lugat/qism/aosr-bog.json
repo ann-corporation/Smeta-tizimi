@@ -1,0 +1,46 @@
+{
+  "АОСР ni smeta ishiga bog‘lash": {
+    "ru": "Привязка АОСР к работам сметы",
+    "en": "Link AOSR to smeta works"
+  },
+  "Bog‘lanmagan aktlar uchun smeta ishlari taklif qilinadi; tasdiqlashni o‘zingiz qilasiz.": {
+    "ru": "Для непривязанных актов предлагаются работы сметы; подтверждаете вы сами.",
+    "en": "Smeta works are suggested for unlinked acts; you confirm yourself."
+  },
+  "Bog‘lanmagan: {n} ta akt · taklif bor: {b} · ishonchli: {y}": {
+    "ru": "Не привязано: {n} актов · есть предложение: {b} · надёжных: {y}",
+    "en": "Unlinked: {n} acts · with suggestion: {b} · confident: {y}"
+  },
+  "Takliflarni ko‘rsatish": {
+    "ru": "Показать предложения",
+    "en": "Show suggestions"
+  },
+  "Yangilash": {
+    "ru": "Обновить",
+    "en": "Refresh"
+  },
+  "Taklif yo‘q — qo‘lda bog‘lang": {
+    "ru": "Предложений нет — привяжите вручную",
+    "en": "No suggestion — link manually"
+  },
+  "Belgini olib tashlash": {
+    "ru": "Снять выбор",
+    "en": "Clear selection"
+  },
+  "Ko‘rib chiqish ({n})": {
+    "ru": "Просмотр ({n})",
+    "en": "Preview ({n})"
+  },
+  "Tasdiqlash": {
+    "ru": "Подтвердить",
+    "en": "Confirm"
+  },
+  "Ko‘rib chiqish: {y} ta bog‘lanadi, {o} ta o‘tkazib yuboriladi — yozilmadi": {
+    "ru": "Просмотр: будет привязано {y}, пропущено {o} — ничего не записано",
+    "en": "Preview: {y} will be linked, {o} skipped — nothing written"
+  },
+  "✓ {n} ta АОСР smeta ishiga bog‘landi": {
+    "ru": "✓ Привязано АОСР к работам сметы: {n}",
+    "en": "✓ {n} AOSR linked to smeta works"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "AOSR-SMETA-BOG-20261208",
+  "title": "AOSR A1/A9/A10: aktlarni smeta qatoriga ommaviy bog'lash taklifi, 'akt yo'q' hisoboti (bog'lanmaganlar alohida), avto-qoralama, akt hajmi = F-2 nazorati",
+  "owner": "claude",
+  "branch": "claude/aosr-smeta-bog",
+  "base_sha": "1565b4d39f6de883dffebbc0f3ba6eae66c21fc1",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270212000800_t2_aosr_smeta_bog_v1.sql",
+    "supabase/migrations/20270212000800_t2_aosr_smeta_bog_v1.rollback.sql",
+    "supabase/tests/aosr-smeta-bog-pglite.mjs",
+    "mcp/smeta-mcp/src/tools/ijro-topshiriq.ts",
+    "ops/tasks/AOSR-SMETA-BOG-20261208.json",
+    ".github/workflows/aosr-sql.yml",
+    "mcp/smeta-mcp/test/kengaytma.test.ts",
+    "frontend/functions/api/sb.ts",
+    "frontend/functions/api/sb-yoz.ts",
+    "frontend/functions/_shared/write-command-policy.ts",
+    "frontend/src/lib/ilova/ilovalar.ts",
+    "frontend/src/lib/reestr/amal-hali-yoq.ts",
+    "frontend/src/test02/AosrBogTaklif.tsx",
+    "frontend/src/api/t2-aosr-bog.ts",
+    "frontend/src/i18n/lugat/qism/aosr-bog.json",
+    "frontend/yangiliklar/20261208-aosr-ommaviy-bog.json",
+    "frontend/testlar/t2_kompaniya.test.cjs",
+    "android-native/shared/src/main/resources/site-i18n/en.json",
+    "android-native/shared/src/main/resources/site-i18n/ru.json",
+    "frontend/src/lib/sayt-xaritasi/generated.ts"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "supabase/migrations/20261218200000_t2_slichitelniy_asos_v1.sql"
+  ],
+  "production_write_allowed": false
+}
