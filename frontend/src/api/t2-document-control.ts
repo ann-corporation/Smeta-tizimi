@@ -33,7 +33,7 @@ async function get(params: Record<string, string | number | null | undefined>) {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v != null && v !== '') q.set(k, String(v));
   const r = await fetch('/api/hujjat-nazorat?' + q.toString());
-  const j = await r.json().catch(() => null);
+  const j = await r.json().catch(() => null) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
   if (!r.ok || !j || j.ok !== true) throw toErr(j, r.status);
   return j;
 }
@@ -41,7 +41,7 @@ async function post(body: Record<string, unknown>) {
   const r = await fetch('/api/hujjat-nazorat', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
-  const j = await r.json().catch(() => null);
+  const j = await r.json().catch(() => null) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
   if (!r.ok || !j || j.ok !== true) throw toErr(j, r.status);
   return j;
 }
@@ -206,14 +206,21 @@ export const forma3Yarat = (p: { obyektId?: number | null; shartnomaId?: number 
   post({ amal: 'forma3-yarat', obyekt_id: p.obyektId ?? null, shartnoma_id: p.shartnomaId ?? null, loyiha_id: p.loyihaId ?? null, akt_ids: p.aktIds, davr_boshi: p.davrBoshi, davr_oxiri: p.davrOxiri, raqam: p.raqam, operation_id: p.operationId });
 
 /** Shartnoma rejimi uchun ro'yxat: shartnomaning faol obyektlaridagi tasdiqlangan F2 aktlar (davr ichida) + `band` belgisi. */
-export type Forma3ShartnomaAkt = { akt_id: number; raqam: string | null; oy: string; obyekt_id: number; obyekt_nom: string | null; hujjat_jami: number | null; forma3_id: number | null; band: boolean };
+export type Forma3ShartnomaAkt = { akt_id: number; raqam: string | null; oy: string; obyekt_id: number; obyekt_nom: string | null; hujjat_jami: number | null; forma3_id: number | null; band: boolean; holat?: string | null; lifecycle_status?: string | null };
 export type Forma3ShartnomaAktlar = { ok: true; shartnoma_id: number; obyektlar: Array<{ obyekt_id: number; nom: string | null }>; aktlar: Forma3ShartnomaAkt[] };
 export const forma3ShartnomaAktlarOl = (p: { shartnomaId: number; davrBoshi: string; davrOxiri: string }): Promise<Forma3ShartnomaAktlar> =>
   get({ amal: 'forma3-shartnoma-aktlar', shartnoma_id: p.shartnomaId, davr_boshi: p.davrBoshi, davr_oxiri: p.davrOxiri });
-export type Forma3ShartnomaRoyxatQator = { id: number; raqam: string | null; davr_boshi: string; davr_oxiri: string; holat: string | null; esf_holat: 'tayyor' | 'yuborildi' | 'qabul' | 'rad' | null; esf_tashqi_id: string | null; aktlar: number[] };
+export type Forma3ShartnomaRoyxatQator = { id: number; raqam: string | null; davr_boshi: string; davr_oxiri: string; holat: string | null; esf_holat: 'tayyor' | 'yuborildi' | 'qabul' | 'rad' | null; esf_tashqi_id: string | null; aktlar: number[]; versiya?: number; f2_eskirgan?: boolean };
 /** P4: shartnomaning mavjud Forma 3 lari (ESF bo'limi har biri uchun). */
 export const forma3ShartnomaRoyxatOl = (shartnomaId: number): Promise<{ ok: true; forma3lar: Forma3ShartnomaRoyxatQator[] }> =>
   get({ amal: 'forma3-shartnoma-royxat', shartnoma_id: shartnomaId });
+export const forma3ShartnomaSmetaOl = (shartnomaId: number): Promise<{ ok: true; obyektlar: Record<string, unknown> }> =>
+  get({ amal: 'forma3-shartnoma-smeta', shartnoma_id: shartnomaId });
+export const forma3QaytaHisobla = (p: { forma3Id: number; kompaniyaId: number; tasdiq?: { versiya: number; manbaXesh: string } }): Promise<{
+  ok: true; aktlar: number; versiya: number; manba_xesh: string; oldingi_ustamasiz: number | null;
+  yadro: { ustamasiz: number; ustamali: number | null; qqs: number | null; qqs_bilan: number | null };
+}> => post({ amal: 'forma3-qayta-hisobla', forma3_id: p.forma3Id, kompaniya_id: p.kompaniyaId, dry_run: !p.tasdiq, tasdiq: !!p.tasdiq,
+  kutilgan_versiya: p.tasdiq?.versiya, manba_xesh: p.tasdiq?.manbaXesh });
 /** P4: shartnomaning ESF ID maydonlari (my3 / kapital.imv / kadastr). Bo'sh matn → NULL. */
 export const shartnomaEsfIdYoz = (p: { shartnomaId: number; idTuri: 'my3' | 'kapital' | 'kadastr' | null; my3?: string; kapital?: string; kadastr?: string }) =>
   post({ amal: 'shartnoma-esf-id', shartnoma_id: p.shartnomaId, id_turi: p.idTuri, my3: p.my3 ?? null, kapital: p.kapital ?? null, kadastr: p.kadastr ?? null });
@@ -247,3 +254,23 @@ export const ozgarishTasdiqla = (p: { ozgarishId: number; versiya: number; opera
   post({ amal: 'ozgarish-tasdiqlash', ozgarish_id: p.ozgarishId, kutilgan_versiya: p.versiya, operation_id: p.operationId });
 export const ozgarishQaytar = (p: { ozgarishId: number; sabab: string; operationId: string }) =>
   post({ amal: 'ozgarish-qaytar', ozgarish_id: p.ozgarishId, sabab: p.sabab, operation_id: p.operationId });
+
+// ── PTO nazorat (A11/A13 avtomatik tekshiruvi; FAQAT O'QISH, t2_pto_nazorat_v1) ──
+export type PtoNazoratBolimKalit = 'f2_reestr_farq' | 'f2_fakt_ortiqcha' | 'reestr_yetim' | 'narxsiz' | 'dublikat_gumon';
+export type PtoNazoratBolim = { soni: number; kesilgan: boolean; royxat: Array<Record<string, any>> } & Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type PtoNazorat = {
+  ok: true; obyekt_id: number; obyekt_nom: string | null; limit: number; jami: number; generated_at: string;
+  bolimlar: Record<PtoNazoratBolimKalit, PtoNazoratBolim>;
+};
+export const ptoNazoratOl = (kompaniyaId: number, obyektId: number, limit = 50) =>
+  get({ amal: 'pto-nazorat', kompaniya_id: kompaniyaId, obyekt_id: obyektId, limit }) as Promise<PtoNazorat>;
+
+export function usePtoNazorat(kompaniyaId: number | null | undefined, obyektId: number | null | undefined) {
+  return useQuery({
+    queryKey: ['ptoNazorat', kompaniyaId, obyektId],
+    queryFn: () => ptoNazoratOl(kompaniyaId!, obyektId!),
+    enabled: !!kompaniyaId && !!obyektId,
+    staleTime: 60_000,
+    retry: (n, e: any) => e?.code !== 'AUTH_REQUIRED' && e?.code !== 'HTTP_403' && e?.code !== 'HTTP_501' && n < 1, // eslint-disable-line @typescript-eslint/no-explicit-any
+  });
+}

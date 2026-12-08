@@ -1,9 +1,10 @@
 import { tekshir } from '../_shared/auth';
-import { normativEvidence, DOCUMENT_ID, SHA256, type NormativCandidate } from '../_shared/normativ-evidence';
+import { DOCUMENT_ID, SHA256 } from '../_shared/normativ-evidence';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
-import { supabaseBaseUrl } from '../_shared/supabase-url';
 
-type Env = { SESSIYA_KALIT: string; SUPABASE_URL: string; SUPABASE_KEY: string; NORMATIV_R2?: R2Bucket };
+import { readNormativ, type NormativEnv } from '../_shared/normativ-read';
+
+type Env = NormativEnv & { SESSIYA_KALIT: string };
 const json = (body: object, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (code: string, status: number) => json({ ok: false, code }, status);
 const fields = new Set(['kompaniya_id', 'q', 'tahrir', 'hujjat_id', 'sha256', 'limit']);
@@ -35,47 +36,5 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (authority.rol !== 'superadmin' && !authority.permissionsByCompany?.[company]?.includes('company.read')) {
     return fail('FORBIDDEN', 403);
   }
-  // Three-part estimate table references share the canonical 00-00-000 table format.
-  const tableAlias = q?.match(/^[EЕ](\d{1,2})-(\d{1,2})-(\d{1,3})$/i);
-  const search = tableAlias
-    ? tableAlias.slice(1).map((part, index) => part.padStart(index === 2 ? 3 : 2, '0')).join('-')
-    : q;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const query = async (reference: string | null) => {
-      const result = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/t2_normativ_qidir_v1', {
-      // Cloudflare Workers fetch faqat 'follow' | 'manual' ni qabul qiladi ('error' -> TypeError, so'rov yuborilmaydi).
-      // 'manual' + 3xx ni xato deb hisoblash — o'sha xavfsizlik (redirect'ga ergashilmaydi).
-      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(5000),
-      headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        p_actor_id: authority.foydalanuvchi_id, p_kompaniya_id: company, p_q: reference, p_tahrir: edition,
-        p_hujjat_id: doc, p_sha: sha, p_limit: limit,
-      }),
-    });
-    if (!result.ok || result.status >= 300) throw new Error('SEARCH_UNAVAILABLE');
-    return await result.json() as { ok?: boolean; code?: string; natijalar?: NormativCandidate[] };
-    };
-    let data = await query(q);
-    if (search !== q && data.ok === true && data.natijalar?.length === 0 && !data.code) data = await query(search);
-    if (data.ok === false && data.code === 'FORBIDDEN') return fail('FORBIDDEN', 403);
-    if (data.ok !== true || !Array.isArray(data.natijalar) || data.natijalar.length > limit) {
-      return fail('SEARCH_UNAVAILABLE', 502);
-    }
-    if (data.natijalar.length === 0) {
-      const reason = data.code === 'EDITION_REQUIRED' || data.code === 'REFERENCE_AMBIGUOUS' ? data.code : 'NOT_FOUND';
-      return json({ ok: true, code: 'UNKNOWN', sabab: reason, natijalar: [] });
-    }
-    if (!env.NORMATIV_R2) return fail('SOURCE_UNAVAILABLE', 503);
-    const bucket = env.NORMATIV_R2;
-    const evidence = await Promise.race([
-      Promise.all(data.natijalar.map(row => normativEvidence(bucket, row, company))),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('SOURCE_TIMEOUT')), 5000); }),
-    ]).catch(() => null);
-    return evidence ? json({ ok: true, natijalar: evidence }) : fail('SOURCE_UNAVAILABLE', 502);
-  } catch {
-    return fail('SEARCH_UNAVAILABLE', 502);
-  } finally {
-    if (timer !== undefined) clearTimeout(timer);
-  }
+  return readNormativ(env, session.foydalanuvchi_id, company, { q, edition, doc, sha, limit });
 };

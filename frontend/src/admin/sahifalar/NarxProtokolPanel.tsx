@@ -16,11 +16,13 @@ import { NARX_MANBA_TUR_NOMI, type NarxDalilHolat } from '../../api/t2-narx-dali
 import type { TaklifNatija } from '../../lib/narx-dalil/taklif';
 import { manbaRekviziti } from '../../lib/narx-asoslash-export';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
+import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { narxProtokolXlsx, protokolNomzodlari } from '../../lib/narx-protokol-hujjat';
 import type { ImzoNomlar } from '../../lib/hujjat-yozuvchi';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
+import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 
 const pul = (v: number | null | undefined) => (v == null ? '—' : Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 2 }));
 const keyingiOy = () => { const d = new Date(); d.setMonth(d.getMonth() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -61,7 +63,7 @@ export function NarxProtokolPanel(p: { kompaniyaId: number; obyektId: number; ob
     if (!q.ok) { toast(t('Protokol qatorlari o‘qilmadi'), 'danger'); return; }
     const r = narxProtokolXlsx((q.qatorlar ?? []).map((x) => ({ kat: x.kat, kod: x.kod, nom: x.nom, birlik: x.birlik, eski_narx: x.eski_narx, yangi_narx: x.yangi_narx, izoh: x.izoh })),
       { obyektNomi: p.obyektNomi, raqam: pr.raqam, sana: pr.sana, imzo: p.imzo });
-    const tk = await hujjatTokenBilan({ kompaniyaId: p.kompaniyaId, bytes: r.bytes, hujjat: 'PROTOKOL_NARX', sabab: `Протокол согласования цен № ${pr.raqam} · ${p.obyektNomi}`, obyekt: p.obyektId },
+    const tk = await hujjatTokenBilan({ kompaniyaId: p.kompaniyaId, bytes: r.bytes, hujjat: 'PROTOKOL_NARX', disk: diskJoy({ tur: 'narx_protokol', kompaniyaId: p.kompaniyaId, obyektId: p.obyektId, obyekt: p.obyektNomi, oy: pr.sana, qism: pr.raqam, qismNom: `№`, faylNomi: r.faylNomi }), sabab: `Протокол согласования цен № ${pr.raqam} · ${p.obyektNomi}`, obyekt: p.obyektId },
       () => yuklabBer(r.bytes, r.faylNomi));
     if (!tk.ok) { toast(tk.xabar, 'danger'); return; }
     if (tk.xabar) toast(tk.xabar, 'ok');
@@ -164,7 +166,7 @@ export function NarxProtokolPanel(p: { kompaniyaId: number; obyektId: number; ob
                     {imzoForma?.id === pr.id && (
                       <div className="mt-2 flex flex-wrap items-end justify-end gap-2 rounded border border-accent/30 p-2">
                         <label className="text-text-dim">{t('Imzolangan nusxa (PDF/skan)')}
-                          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx" className="mt-1 block" onChange={(e) => setImzoForma((f) => f && { ...f, fayl: e.target.files?.[0] ?? null })} /></label>
+                          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx" className="mt-1 block" onChange={(e) => setImzoForma((f) => f && { ...f, fayl: e.target.files?.[0] ?? null })} /></label><DiskdanTanlashTugma accept=".pdf,.jpg,.jpeg,.png,.xlsx" onFayllar={(fl) => setImzoForma((f) => f && { ...f, fayl: fl[0] ?? null })} />
                         <label className="text-text-dim">{t('Kuchga kirish oyi')}
                           <input type="month" value={imzoForma.oy} onChange={(e) => setImzoForma((f) => f && { ...f, oy: e.target.value })} className="mt-1 block rounded border px-2 py-1" /></label>
                         <button type="button" disabled={!imzoForma.fayl || band2} onClick={() => void tasdiqla()} className="inline-flex items-center gap-1 rounded bg-accent px-3 py-1 text-white disabled:opacity-40"><CheckCircle2 size={13} /> {t('Tasdiqlash')}</button>

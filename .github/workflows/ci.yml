@@ -1,21 +1,50 @@
-# Majburiy CI (egasi 2026-10-02: universal skelet §60 — "CI yashil bo'lmasa main yo'q").
-# Agent qo'lda yuritadigan gate'lar endi har push/PR da avtomatik: typecheck, lint, tekshir, sayt xaritasi, test, build.
+# Majburiy CI (egasi 2026-10-02: universal skelet par.60 - "CI yashil bo'lmasa main yo'q").
+# Agent qo'lda yuritadigan gate'lar har PR da avtomatik: typecheck, lint, tekshir, sayt xaritasi, test, build.
+#
+# 2026-11-15 (CI tezlashtirish, docs/ops/CI_TEZLIK.md): hech bir tekshiruv olib tashlanmadi, faqat parallellashtirildi:
+#   - bir PR uchun ikki marta (push + pull_request) yurish yo'q: push faqat main/tag, PR hammasi pull_request orqali;
+#   - frontend: static (tsc/oxlint/site-map/tekshir) + unit testlar 4 shardga + build - bir vaqtda;
+#   - tsbuildinfo va vitest keshlari; "ci-gate" yagona yig'ma holat.
 name: CI
 
 on:
   push:
-    # 2026-10-21 (audit, egasi ADR-7): ish branch'larida ham CI — main'ga faqat yashil commit o'tadi.
-    branches: ['**']
+    branches: [main]
+    tags: ['v*']
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  frontend:
+  # Q1 CI tejash (2026-12-05): arzon reja job i. PR faqat android-native/** yoki faqat hujjat/vazifa fayllarini
+  # o'zgartirsa og'ir job lar ATAYLAB o'tkaziladi (tools/ci/ci-rejasi.cjs). Workflow darajasidagi `paths` emas —
+  # job lar baribir hisobot beradi (skipped), ci-gate esa skipped ni faqat shu ro'yxatdagilar uchun qabul qiladi.
+  changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.reja.outputs.mode }}
+      skip: ${{ steps.reja.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: CI rejasi (o'zgargan fayllar bo'yicha)
+        id: reja
+        run: node tools/ci/ci-rejasi.cjs
+
+  # Tez statik tekshiruvlar (tsc, oxlint, sayt xaritasi, biznes invariantlar/guard testlar) - testlar bilan parallel.
+  static:
+    needs: [changes]
+    if: ${{ !contains(fromJSON(needs.changes.outputs.skip || '[]'), 'static') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: frontend
@@ -27,26 +56,112 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      # tsc -b / tsc -p incremental: tsbuildinfo node_modules/.tmp da. Kesh faqat tezlik beradi, natija o'zgarmaydi.
+      - name: tsbuildinfo keshi
+        if: needs.changes.outputs.mode == 'full'
+        uses: actions/cache@v4
+        with:
+          path: frontend/node_modules/.tmp
+          key: tsbuildinfo-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json', 'frontend/tsconfig*.json') }}-${{ github.sha }}
+          restore-keys: |
+            tsbuildinfo-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json', 'frontend/tsconfig*.json') }}-
       - name: Typecheck (app)
+        if: needs.changes.outputs.mode == 'full'
         run: npx tsc -b
       - name: Typecheck (functions)
+        if: needs.changes.outputs.mode == 'full'
         run: npx tsc -p tsconfig.functions.json --noEmit
       - name: Lint
+        if: needs.changes.outputs.mode == 'full'
         run: npx oxlint
+      - name: Yagona dizayn tokenlari (design/tokens.json bilan mos)
+        if: needs.changes.outputs.mode == 'full'
+        working-directory: .
+        run: node scripts/gen-design-tokens.mjs --check
       - name: Sayt xaritasi (generated bilan mos)
+        if: needs.changes.outputs.mode == 'full'
         run: npm run site-map:check
       - name: Biznes invariantlar va governance
         run: npm run tekshir
-      - name: Unit testlar
-        run: npx vitest run --no-file-parallelism
+      - name: Jarvis golden eval
+        if: needs.changes.outputs.mode == 'full'
+        run: node scripts/jarvis-eval.mjs
+
+  # Unit testlar 4 shardga bo'lingan (avval bitta ketma-ket ~18 daqiqa). Har shard ichida --no-file-parallelism saqlangan.
+  unit:
+    needs: [changes]
+    if: ${{ !contains(fromJSON(needs.changes.outputs.skip || '[]'), 'unit') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Vitest keshi
+        uses: actions/cache@v4
+        with:
+          path: frontend/node_modules/.vite
+          key: vitest-${{ runner.os }}-${{ matrix.shard }}-${{ hashFiles('frontend/package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            vitest-${{ runner.os }}-${{ matrix.shard }}-${{ hashFiles('frontend/package-lock.json') }}-
+      - name: Unit testlar (shard ${{ matrix.shard }}/4)
+        run: npx vitest run --no-file-parallelism --shard=${{ matrix.shard }}/4
+
+  # Unumdorlik testlari (ma'lumot uchun, main ni qizil qilmaydi) - alohida job, asosiy yo'lni sekinlatmaydi.
+  perf:
+    needs: [changes]
+    if: ${{ !contains(fromJSON(needs.changes.outputs.skip || '[]'), 'perf') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
       - name: Unumdorlik testlari (ma'lumot uchun, main ni qizil qilmaydi)
         continue-on-error: true
         run: npm run test:perf
+
+  build:
+    needs: [changes]
+    if: ${{ !contains(fromJSON(needs.changes.outputs.skip || '[]'), 'build') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
       - name: Build
         run: npx cross-env NODE_OPTIONS=--max-old-space-size=6144 vite build
 
-  # MCP server (mcp/smeta-mcp): frontend sof mantig'ini bundle qiladi — frontend lib o'zgarishi uni buzmasligi shu yerda ushlanadi.
+  # MCP server (mcp/smeta-mcp): frontend sof mantig'ini bundle qiladi - frontend lib o'zgarishi uni buzmasligi shu yerda ushlanadi.
   mcp:
+    needs: [changes]
+    if: ${{ !contains(fromJSON(needs.changes.outputs.skip || '[]'), 'mcp') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -67,9 +182,11 @@ jobs:
       - name: Build
         run: node build.mjs
 
-  # Masofaviy MCP (mcp/smeta-mcp-remote, Cloudflare Worker): umumiy tool yadrosi ../smeta-mcp/src. Deploy QILINMAYDI —
+  # Masofaviy MCP (mcp/smeta-mcp-remote, Cloudflare Worker): umumiy tool yadrosi ../smeta-mcp/src. Deploy QILINMAYDI -
   # faqat typecheck, test va wrangler --dry-run bundle (sirsiz).
   mcp-remote:
+    needs: [changes]
+    if: ${{ !contains(fromJSON(needs.changes.outputs.skip || '[]'), 'mcp-remote') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -91,3 +208,44 @@ jobs:
         run: npx wrangler deploy --dry-run --outdir dist/wr
         env:
           WRANGLER_SEND_METRICS: 'false'
+
+  # Suhbat (messenger) Worker - workers/suhbat (Cloudflare Worker + Durable Objects, ADR SUHBAT_ADR_2026-12). Deploy QILINMAYDI -
+  # faqat typecheck, test (node:sqlite, runtime'siz) va wrangler --dry-run bundle (sirsiz).
+  suhbat-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: workers/suhbat
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: workers/suhbat/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Testlar
+        run: npx vitest run
+      - name: Worker bundle (wrangler --dry-run, deploy emas)
+        run: npx wrangler deploy --dry-run --outdir dist/wr
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+
+  # Yagona yig'ma holat: majburiy tekshiruv sifatida faqat shuni belgilash kifoya.
+  # perf ataylab kiritilmagan (u ma'lumot uchun, continue-on-error).
+  # OK = success; skipped FAQAT changes.outputs.skip ro'yxatidagi job uchun (changes o'zi success bo'lishi shart);
+  # failure/cancelled/boshqa skipped — doim yiqiladi. Qo'riqchi: frontend/testlar/t2_ci_tejash.test.cjs.
+  ci-gate:
+    if: always()
+    needs: [changes, static, unit, build, mcp, mcp-remote, suhbat-worker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Hamma majburiy joblar yashilmi
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | node -e "const n=JSON.parse(require('fs').readFileSync(0,'utf8'));let skip=[];try{skip=n.changes&&n.changes.result==='success'?JSON.parse(n.changes.outputs.skip||'[]'):[]}catch(e){skip=[]}if(!Array.isArray(skip))skip=[];const bad=Object.entries(n).filter(([k,v])=>!(v.result==='success'||(v.result==='skipped'&&k!=='changes'&&skip.includes(k))));if(!n.changes)bad.push(['changes',{result:'missing'}]);if(bad.length){console.error('Yiqilgan:',bad.map(([k,v])=>k+'='+v.result).join(', '));process.exit(1)}console.log('Hammasi yashil (ataylab o\'tkazilgan: '+(skip.join(', ')||'yo\'q')+')')"

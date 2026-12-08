@@ -14,7 +14,7 @@
  * (soha bo'yicha guruhlangan qatorlar × lavozim ustunlari), window.confirm → tasdiqSora.
  * EGALIK: Claude (integration lane).
  */
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   Building2, Crown, ShieldCheck, Loader2, AlertTriangle, Trash2, Users, LogOut,
   User, KeyRound, Layers, FolderKanban, Plug, History, RefreshCw,
@@ -37,7 +37,14 @@ import { MemberPermissionEditor } from '../components/MemberPermissionEditor';
 import { TaklifHavolalari } from '../components/TaklifHavolalari';
 import { OdamTakliflari } from '../components/OdamTakliflari';
 import { KompaniyaOching } from '../components/KompaniyaOching';
+import { SinovBoshlash } from '../components/SinovBoshlash';
+import { KompaniyasizBosh } from '../../components/akkaunt/KompaniyasizBosh';
+import { OdamTaklifForma } from '../../components/username/OdamTaklifForma';
+import { UsernameTaklifBanner } from '../../components/username/UsernameTaklifBanner';
+import { usernameOmmaviy } from '../../api/username';
 import { XizmatTakliflari } from '../components/XizmatTakliflari';
+import { KompaniyaTaklifKarta } from '../components/KompaniyaTaklifKarta';
+import { KompaniyaTaklifTekshiruv } from '../components/KompaniyaTaklifTekshiruv';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
@@ -106,6 +113,15 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
      xeshlangan — ochiq matnli qiymat bundan tashqari qayerda ham yo'q). */
   const [korsatilganParol, setKorsatilganParol] = useState<{ login: string; parol: string } | null>(null);
   const faollar = (q.data ?? []).filter((a) => a.holat === 'faol');
+  const [unXarita, setUnXarita] = useState<Record<string, string>>({});
+  const faolIdlar = faollar.map((a) => a.foydalanuvchi_id).join(',');
+  useEffect(() => {
+    const idlar = faolIdlar ? faolIdlar.split(',').map(Number) : [];
+    if (!idlar.length) return;
+    let tirik = true;
+    void usernameOmmaviy(idlar).then((r) => { if (tirik && r.ok) setUnXarita(r.username); });
+    return () => { tirik = false; };
+  }, [faolIdlar]);
 
   const parolBelgila = async (a: { ism?: string | null; login: string; foydalanuvchi_id: number }) => {
     if (!(await tasdiqSora({ sarlavha: t('Vaqtinchalik parol'), matn: t('«{n}» uchun YANGI vaqtinchalik parol o‘rnatilsinmi? Eski parol (agar bo‘lsa) ishlamay qoladi.', { n: a.ism || a.login }) }))) return;
@@ -135,7 +151,7 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
             <tbody>
               {faollar.map((a) => (
                 <tr key={a.azolik_id}>
-                  <td><div className="font-medium text-text">{a.ism || a.login}</div><div className="fz-c-shifr">@{a.login}</div></td>
+                  <td><div className="font-medium text-text">{a.ism || a.login}</div><div className="fz-c-shifr">{unXarita[String(a.foydalanuvchi_id)] ? '@' + unXarita[String(a.foydalanuvchi_id)] : '@' + a.login}</div></td>
                   <td className="text-text-dim">{a.email || '—'}</td>
                   <td>{tahrirId === a.azolik_id ? (
                     <span className="flex items-center gap-1.5">
@@ -192,6 +208,7 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
             </button>
             {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
             {cmd.azoQosh.isError && <div className="sm:col-span-3"><Xato matn={xatoMatn((cmd.azoQosh.error as any)?.code)} /></div>}
+            <div className="sm:col-span-3"><OdamTaklifForma kompaniyaId={kompaniyaId} /></div>
             <p className="flex items-center gap-1 text-[12px] text-text-mute sm:col-span-3"><ShieldCheck size={12} /> {t('superadmin roli bu yerdan berilmaydi — platforma darajasida.')}</p>
           </div>
         )}
@@ -598,7 +615,7 @@ function ControlCenterTabs({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniy
       </div>
       <div role="tabpanel" className="mt-3 flex flex-col gap-3">
         {tab === 'profil' && <><ProfilTab kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaLogoYuklash kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
-        {tab === 'azolar' && <><AzolarBoshqaruv kompaniyaId={kompaniyaId} kompaniyaNom={kompaniyaNom} isDirector={isDirector} /><OdamTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><TaklifHavolalari kompaniyaId={kompaniyaId} isDirector={isDirector} /><XizmatTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
+        {tab === 'azolar' && <><AzolarBoshqaruv kompaniyaId={kompaniyaId} kompaniyaNom={kompaniyaNom} isDirector={isDirector} /><OdamTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><TaklifHavolalari kompaniyaId={kompaniyaId} isDirector={isDirector} /><XizmatTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaTaklifKarta kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
         {tab === 'rollar' && <RollarTab kompaniyaId={kompaniyaId} isDirector={isDirector} />}
         {tab === 'modullar' && <ModullarTab kompaniyaId={kompaniyaId} isDirector={isDirector} />}
         {tab === 'loyiha' && <LoyihaObyektTab />}
@@ -676,7 +693,11 @@ export default function KompaniyaPage() {
           </div>
         </section>
 
+        <UsernameTaklifBanner />
+
+        {men.onboarding_kerak && !menSuperadmin && <SinovBoshlash />}
         {men.onboarding_kerak && !menSuperadmin && <KompaniyaOching />}
+        {men.onboarding_kerak && !menSuperadmin && <KompaniyasizBosh />}
 
         <section className="fz-card" aria-label={t('A‘zoliklarim')}>
           <div className="fz-card__head"><h2 className="fz-card__title">{t('A‘zoliklarim')}</h2></div>
@@ -731,6 +752,7 @@ export default function KompaniyaPage() {
             <div className="flex flex-col gap-2">
               <h3 className="fz-panel__h">{menSuperadmin ? t('Kompaniya so‘rovlari') : t('Mening so‘rovlarim')}</h3>
               <KompaniyaRoyxatlari />
+              {menSuperadmin && <KompaniyaTaklifTekshiruv />}
             </div>
           </div>
         </section>

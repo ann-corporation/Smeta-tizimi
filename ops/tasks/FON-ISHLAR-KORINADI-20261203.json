@@ -1,0 +1,22 @@
+{
+  "id": "FON-ISHLAR-KORINADI-20261203",
+  "title": "Fon workflowlari 'success' bilan jim no-op qilmasin: ::warning:: + step summary, HTTP xato — fail, fon-ishlar-holati jadvali",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/fon-ishlar-korinadi",
+  "base_sha": "cea67aee",
+  "status": "merged",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "owns": [
+    ".github/workflows/bilim-kuzatuv.yml",
+    ".github/workflows/telegram-kunlik.yml",
+    ".github/workflows/agent-task.yml",
+    ".github/workflows/fon-ishlar-holati.yml",
+    "ops/ACTIVE_TASKS.json"
+  ],
+  "production_write_allowed": false,
+  "note": "tajriba-tungi.yml / tajriba-tick PR #791 da — tegilmaydi. Sir/o'zgaruvchi qo'shilmaydi; endpoint kodi o'zgarmaydi (mavjud JSON maydonlari yetarli)."
+}

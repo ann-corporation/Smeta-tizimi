@@ -16,6 +16,7 @@ import { AlertTriangle, Building2, CheckCircle2, FileEdit, Search, User } from '
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { IshJoyiAmallari } from '../../umumiy/kontekst/IshJoyiAmallari';
 import { KompaniyaOching } from '../components/KompaniyaOching';
+import { SinovBoshlash } from '../components/SinovBoshlash';
 import { BoshHolat, Sahifa, Skelet } from '../../umumiy/ui/Sahifa';
 import { ishJoylarim, type IshJoyiKarta, type MeningIshim } from '../../api/t2-ish-joyi';
 import { ROLE_LABELS } from '../../lib/company-authorization/permission-labels';
@@ -61,15 +62,20 @@ function IshQatori({ x, onOch }: { x: MeningIshim; onOch: (x: MeningIshim) => vo
   return <li>
     <button type="button" onClick={() => onOch(x)} className="fz-list__q items-center" style={{ gridTemplateColumns: 'auto minmax(0, 1fr) auto' }}>
       <Avatar id={x.kompaniya_id} nom={x.kompaniya_nom} kichik />
+      {/* Telefonda (UX audit №5): obyekt nomi butun 1-qatorni oladi; shtamp, summa va vaqt — quyi qatorda. */}
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="fz-list__nom truncate">{x.obyekt_nom}</span>
-          <span className={`fz-stamp ${tasdiq ? 'fz-stamp--warn' : 'fz-stamp--draft'}`}>{tasdiq ? t('Tasdiq kutmoqda') : t('Qoralama')}</span>
+        <span className="fz-list__nom truncate" title={x.obyekt_nom}>{x.obyekt_nom}</span>
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span className={`fz-stamp shrink-0 ${tasdiq ? 'fz-stamp--warn' : 'fz-stamp--draft'}`}>{tasdiq ? t('Tasdiq kutmoqda') : t('Qoralama')}</span>
+          <span className="fz-list__sub min-w-0 truncate">F2 · {davr} · {x.kompaniya_nom}</span>
         </span>
-        <span className="fz-list__sub truncate">F2 · {davr} · {x.kompaniya_nom}</span>
+        <span className="flex items-center gap-2 sm:hidden">
+          <span className="fz-list__sum">{summa(x.summa)}</span>
+          <span className="text-[12px] text-text-mute">{qachon(x.yangilandi)}</span>
+        </span>
       </span>
-      <span className="flex flex-col items-end gap-0.5">
-        <span className="fz-list__sum">{summa(x.summa)}</span>
+      <span className="hidden flex-col items-end gap-0.5 sm:flex">
+        <span className="fz-list__sum whitespace-nowrap">{summa(x.summa)}</span>
         <span className="text-[12px] text-text-mute">{qachon(x.yangilandi)}</span>
       </span>
     </button>
@@ -145,6 +151,7 @@ export default function IshJoylarim() {
     <Sahifa sarlavha={t('Ish joylarim')} tavsif={t('Barcha ish joylaringiz va ulardagi navbatingiz — bitta ekranda. Bosing — o‘sha joyga o‘tasiz.')}
       onYangila={() => void yukla()} yangilanmoqda={band} amallar={<IshJoyiAmallari />}>
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
+        <SinovBoshlash />
         {xato && <div role="alert" className="fz-note fz-note--danger"><AlertTriangle aria-hidden="true" /><span>{xato}</span></div>}
 
         <div className="grid gap-4 lg:grid-cols-[minmax(280px,2fr)_3fr]">

@@ -23,6 +23,12 @@ describe('desktop release', () => {
     expect(parseDesktopRelease({ ...manifest, ...override })).toBeNull();
   });
 
+  it('accepts an MSI installer name and still rejects other extensions', () => {
+    expect(parseDesktopRelease({ ...manifest, file: 'QURAI-0.2.0.msi' })).not.toBeNull();
+    expect(parseDesktopRelease({ ...manifest, file: 'QURAI-0.2.0.zip' })).toBeNull();
+    expect(parseDesktopRelease({ ...manifest, file: 'QURAI.msi.exe.txt' })).toBeNull();
+  });
+
   it('accepts valid signed metadata', () => {
     expect(parseDesktopRelease({ ...manifest, signature: 'Valid', signerThumbprint: 'A'.repeat(40) })).not.toBeNull();
   });
@@ -51,7 +57,7 @@ describe('desktop release', () => {
       const download = await screen.findByRole('link', { name: 'Windows uchun yuklab olish' });
       const base = `${window.location.origin}/windows/9.8.7/${manifest.sha256}/`;
       expect(download.getAttribute('href')).toBe(base + 'Example%20App_9.8.7_x64-setup.exe');
-      expect(screen.getByRole('link', { name: /yoʻriqnomasi/ }).getAttribute('href')).toBe(base + 'INSTALL_RU.md');
+      expect(screen.getByRole('link', { name: /yo‘riqnomasi/ }).getAttribute('href')).toBe(base + 'INSTALL_RU.md');
       expect(screen.getByText(/raqamli imzolanmagan/)).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'SHA-256 ni nusxalash' }));
       await screen.findByText('SHA-256 nusxalandi');

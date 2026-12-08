@@ -1,18 +1,24 @@
 import { useState, useRef, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, Lock, User, ArrowRight, Phone, Send, Mail } from 'lucide-react';
 import { toast } from '../umumiy/ui/Toast';
 import GoogleKirish, { type GoogleNatija } from './GoogleKirish';
 import { EmailKodKirish, type EmailKirishNatija } from './EmailKodKirish';
 import { TelegramKirish, type TelegramNatija } from './TelegramKirish';
+import { IlovaTugmalari } from '../components/public-entry/IlovaTugmalari';
+import { ilovaWebViewmi, brauzerdaKirishBoshla } from './IlovaKirish';
 import { telefonNiqob } from '../lib/telefon-niqob';
 import { t } from '../i18n/til';
 import { PublicEntry } from '../components/public-entry/PublicEntry';
-import { kutilayotganTaklifKodi } from './QoshilSahifa';
-import { kutilayotganUlashKodi } from './UlashSahifa';
+import { kutilayotganTaklifKodi } from './kutilayotgan-kod';
+import { kutilayotganUlashKodi } from './kutilayotgan-kod';
 import { MAVJUD_FOYDALANUVCHI_KIRISH, YANGI_HISOB_KIRISH } from '../lib/nav/boshSahifa';
 import { holatdanQaytish, qaytishOlibTozalash, qaytishSaqla } from '../lib/nav/qaytish';
+import { sessiyaOl } from '../lib/sessiya-holat';
+
+/** Intro: sessiya javobi shuncha kutiladi, so'ng kirish tugmalari ko'rsatiladi. */
+export const SESSIYA_SKELET_MAX_MS = 3000;
 
 export default function KirishSahifa() {
   const [isLogin, setIsLogin] = useState(true);
@@ -42,17 +48,21 @@ export default function KirishSahifa() {
   useEffect(() => { if (niyat) qaytishSaqla(niyat); }, [niyat]);
   /* Allaqachon tizimda bo'lgan foydalanuvchi (navigatsiya oqimi): «Tizimga kirish» formaga siljitmaydi — bevosita rol/oxirgi obyekt sahifasiga olib boradi. */
   const [kirgan, setKirgan] = useState(false);
+  /* Sessiya javobi kelguncha kirish tugmalari o'rniga neytral skelet (aks holda kirgan odam avval «Tizimga kirish / Hisob ochish»ni ko'rib, keyin almashtirilardi).
+     Javob sekin bo'lsa SESSIYA_SKELET_MAX_MS dan so'ng odatiy tugmalar ko'rsatiladi (keyin javob kelsa baribir almashadi). */
+  const [sessiyaKutilmoqda, setSessiyaKutilmoqda] = useState(true);
   useEffect(() => {
     let tirik = true;
-    try {
-      void fetch('/api/sessiya').then((r) => {
-        if (!tirik || !r.ok) return;
-        setKirgan(true);
-        /* Allaqachon kirgan odam amal tugmasini bosgan (niyat shu o'tishda kelgan) — formani ko'rsatmay o'sha manzilga. */
-        if (niyat) { qaytishOlibTozalash(); navigateAsl(niyat, { replace: true }); }
-      }).catch(() => undefined);
-    } catch { /* tarmoq yo'q */ }
-    return () => { tirik = false; };
+    const max = window.setTimeout(() => { if (tirik) setSessiyaKutilmoqda(false); }, SESSIYA_SKELET_MAX_MS);
+    void sessiyaOl().then((s) => {
+      if (!tirik) return;
+      setSessiyaKutilmoqda(false);
+      if (s.holat !== 'bor') return;
+      setKirgan(true);
+      /* Allaqachon kirgan odam amal tugmasini bosgan (niyat shu o'tishda kelgan) — formani ko'rsatmay o'sha manzilga. */
+      if (niyat) { qaytishOlibTozalash(); navigateAsl(niyat, { replace: true }); }
+    }).catch(() => { if (tirik) setSessiyaKutilmoqda(false); });
+    return () => { tirik = false; window.clearTimeout(max); };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- faqat birinchi ochilishda: niyat shu o'tishning holatidan olinadi
   }, []);
   /* «Telegram modeli» (2026-10-22): taklif havolasidan kelgan odam kirgach/ro'yxatdan o'tgach o'sha havolaga qaytadi.
@@ -60,6 +70,7 @@ export default function KirishSahifa() {
   const navigate = (yol: string) => {
     const kod = kutilayotganTaklifKodi(), ulash = kutilayotganUlashKodi();
     const qaytish = qaytishOlibTozalash() ?? niyat;
+    window.dispatchEvent(new Event('qulf:yangila')); // kirish tugadi: ilova qulfi sessiyani yangidan o'qiydi
     navigateAsl(kod ? `/qoshil/${encodeURIComponent(kod)}` : ulash ? `/ulash/${encodeURIComponent(ulash)}` : qaytish ?? yol);
   };
 
@@ -124,7 +135,7 @@ export default function KirishSahifa() {
 
   const field = 'entry-input';
   return (
-    <PublicEntry kirgan={kirgan} onOpenApp={() => navigate(MAVJUD_FOYDALANUVCHI_KIRISH)} onChooseAuth={(mode) => { setIsLogin(mode === "login"); setError(""); }}>
+    <PublicEntry kirgan={kirgan} sessiyaKutilmoqda={sessiyaKutilmoqda && !kirgan} onOpenApp={() => navigate(MAVJUD_FOYDALANUVCHI_KIRISH)} onChooseAuth={(mode) => { setIsLogin(mode === "login"); setError(""); }}>
         <div className="entry-auth">
           <div className="entry-auth-switch">
             <button type="button" aria-pressed={isLogin} onClick={() => { setIsLogin(true); setError(''); }}>
@@ -136,6 +147,14 @@ export default function KirishSahifa() {
               <span>{t("Ro'yxatdan o'tish")}</span>
             </button>
           </div>
+
+          <AnimatePresence>
+            {error && (
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="entry-auth-error-wrap">
+                <div className="entry-auth-error" role="alert">{t(error)}</div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <div>
             {isLogin ? (
@@ -150,22 +169,28 @@ export default function KirishSahifa() {
                 <p className="entry-auth-note">{t('Email yoki Google orqali — parol shart emas. Hisobingiz bo‘lmasa, avtomatik ochiladi.')}</p>
 
                 {/* Uch aniq yo'l (emailsiz kirish, 2026-11-13): telefon+parol | Telegram | email kod (Google — sozlangan bo'lsa, email panelida). */}
-                <div className="entry-auth-tiles" role="group" aria-label={t('Kirish usuli')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8, margin: '12px 0' }}>
+                <div className="entry-auth-tiles" role="group" aria-label={t('Kirish usuli')}>
                   {([
                     ['parol', t('Telefon va parol'), <Phone key="p" size={18} aria-hidden="true" />],
                     ...(tgYoqilgan ? [['telegram', t('Telegram orqali'), <Send key="t" size={18} aria-hidden="true" />] as const] : []),
                     ['email', t('Email kod'), <Mail key="e" size={18} aria-hidden="true" />],
                   ] as const).map(([k, nom, ikon]) => (
-                    <button key={k} type="button" className="entry-auth-alt" aria-pressed={usul === k} aria-expanded={usul === k}
+                    <button key={k} type="button" className="entry-auth-alt entry-auth-tile" aria-pressed={usul === k} aria-expanded={usul === k}
                       aria-controls={k === 'parol' ? 'entry-parol-forma' : `entry-usul-${k}`}
-                      style={{ minHeight: 64, flexDirection: 'column', gap: 4, justifyContent: 'center', fontWeight: usul === k ? 700 : 500, outline: usul === k ? '2px solid currentColor' : undefined }}
                       onClick={() => { setUsul(k); setError(''); }}>
                       {ikon}<span>{nom}</span>
                     </button>
                   ))}
                 </div>
                 <div id="entry-usul-email" hidden={usul !== 'email'}>
-                  <div className="entry-auth-google"><GoogleKirish matn="signin_with" onNatija={googleNatija} onBoshlandi={googleBoshlandi} /></div>
+                  {ilovaWebViewmi()
+                    ? <div className="entry-auth-google">
+                        <button type="button" className="entry-auth-submit" data-testid="brauzer-kirish" onClick={() => void brauzerdaKirishBoshla()}>
+                          {t('Brauzer orqali kirish (Google)')} <ArrowRight size={16} aria-hidden="true" />
+                        </button>
+                        <div className="text-center text-[11px] text-text-mute">{t('Google ilova ichida ishlamaydi: brauzerda kirib, ilovaga qaytasiz')}</div>
+                      </div>
+                    : <div className="entry-auth-google"><GoogleKirish matn="signin_with" onNatija={googleNatija} onBoshlandi={googleBoshlandi} /></div>}
                   <EmailKodKirish onKirdi={emailNatija} onXizmatYoq={() => setUsul('parol')} />
                 </div>
                 <div id="entry-usul-telegram" hidden={usul !== 'telegram'}>
@@ -207,14 +232,6 @@ export default function KirishSahifa() {
                     </div>
                   </div>
 
-                  <AnimatePresence>
-                    {error && (
-                      <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="entry-auth-error-wrap">
-                        <div className="entry-auth-error" role="alert">{t(error)}</div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
                   <button type="submit" disabled={loading || !login || !parol} className="entry-auth-submit">
                     {loading ? t('Tekshirilmoqda...') : (
                       <>{t('Kirish')} <ArrowRight size={18} aria-hidden="true" /></>
@@ -222,6 +239,7 @@ export default function KirishSahifa() {
                   </button>
                 </form>
                 </div>
+                <IlovaTugmalari />
 
               </motion.div>
             ) : (
@@ -241,6 +259,9 @@ export default function KirishSahifa() {
                   <summary>{t('Emailingiz yo‘qmi? Telegram orqali ro‘yxatdan o‘ting')}</summary>
                   <TelegramKirish ismKerak onKirdi={telegramNatija} />
                 </details>}
+                <p className="entry-auth-foot" data-testid="telefon-royxat">
+                  {t('Telefon raqamingizga taklif kodi kelganmi?')} <Link className="underline" to="/taklif">{t('Telefon va kod bilan ro‘yxatdan o‘ting')}</Link>
+                </p>
 
                 <p className="entry-auth-foot">
                   {t('Bepul tarif: 300 token. Har hujjat narxi «Tokenlar» bo‘limidagi narx jadvalida. Keyin tarifni «Tokenlar va obuna» bo‘limida tanlaysiz.')}

@@ -1,7 +1,7 @@
 /**
  * Token (kredit) tizimi — sotiladigan PTO (egasi, 2026-10-02). Model: Obsidian BUSINESS_MODEL "TOKEN TIZIMI".
  * O'qish: /api/sb `token_holat_v1`. Yozish: /api/sb-yoz `token_sarfla_v1` / `token_qaytar_v1` / `tolov_sorov_yarat_v1` (a'zo),
- * `token_toldir_v1` / `obuna_belgila_v1` / `demo_manba_belgila_v1` (faqat superadmin — RPC ichida tekshiriladi).
+ * `token_toldir_v1` / `demo_manba_belgila_v1` (faqat superadmin — RPC ichida tekshiriladi).
  * Daftar o'zgarmas: har harakat alohida qator, operation_id idempotent, minus balans yo'q.
  *
  * NARX v2 (egasi: "xarajatdan tannarx + superadmin qo'ygan foyda foizi; F2 ≈ 30–100 ming so'm"):
@@ -20,7 +20,6 @@ export type TokenNarx = {
   narx?: number; minimum?: number;
 };
 export type TokenSozlama = { token_som: number; foyda_foiz: number; royxat_bonus_token: number; usd_kurs: number; tolov_rekvizit: string | null };
-export type TokenTarif = { kod: string; nom: string; oylik_token: number; narx_som: number };
 export type TokenPaket = { kod: string; nom: string; token: number; narx_som: number };
 export type NarxTafsilot = {
   amal: string; nom: string; birlik_soni: number; birlik: number; qism: number; asos_som: number; birlik_som: number;
@@ -34,8 +33,9 @@ export type TokenHarakat = {
 export type TolovSorov = { id: number; vaqt: string; paket: string | null; token: number; summa_som: number; usul: 'otkazma' | 'payme' | 'click'; holat: 'kutilmoqda' | 'tasdiqlandi' | 'rad' | 'bekor'; sabab: string | null };
 export type TokenHolat = {
   balans: number;
-  obuna: { tarif: string; nom: string; oylik_token: number; boshlandi: string; tugaydi: string | null } | null;
-  tariflar: TokenTarif[]; narxlar: TokenNarx[]; harakatlar: TokenHarakat[];
+  narxlar: TokenNarx[]; harakatlar: TokenHarakat[];
+  /** Kompaniya disk holati (limit/ishlatilgan). Obuna va disk narxlari YO'Q (t2_tarif_obuna_yoq_v1). */
+  disk?: { kvota: { ishlatilgan: number; limit: number; chegara: number; ortiqcha: boolean; foiz: number | null }; reja: { kod: string; tugaydi: string } | null } | null;
   sozlama: TokenSozlama; paketlar: TokenPaket[]; sorovlar: TolovSorov[];
   superadmin: boolean; demo_obyekt_id: number | null;
 };
@@ -65,9 +65,44 @@ export function narxHisob(n: TokenNarx | undefined, birlikSoni: number, s: Pick<
     tannarx_som: tannarx, foyda_foiz: foyda, min_som: n.min_som, max_som: n.max_som, yakuniy_som: som, token_som: s.token_som, token };
 }
 
-export type SarfNatija = AktNatija & { code?: string; sarflandi?: number; balans?: number; kerak?: number; bepul_takror?: boolean; hisob?: NarxTafsilot };
+export type SarfNatija = AktNatija & { code?: string; sarflandi?: number; balans?: number; kerak?: number; bepul_takror?: boolean; hisob?: NarxTafsilot;
+  /** Isbotli kvitansiya (yangi yechim yoki MAVJUD kvitansiya — o'zgarmagan mazmun qayta yechilmaydi) va QQS foizi (yagona manba: server sozlamasi). */
+  kvitansiya_id?: number | null; qqs_foiz?: number | string | null };
 
-export function tokenSarfla(p: { kompaniyaId: number; amal: TokenAmal; birlikSoni?: number; operationId: string; meta?: Record<string, string | number | number[]> }): Promise<SarfNatija> {
+/** Kvitansiya (t2_token_kvitansiya): faqat xesh + narx; payload yo'q. narx_som — QQS siz. */
+export type TokenKvitansiya = {
+  id: number; amal: string; hujjat: string | null; xesh: string | null; token: number; narx_som: number | null; qqs_foiz: number | null;
+  vaqt: string; mening: boolean; holat: 'tolangan' | 'qaytarilgan'; qaytarildi: string | null;
+};
+
+export async function tokenKvitansiyalar(p: { kompaniyaId: number; limit?: number; oldin?: number | null }):
+  Promise<{ ok: true; qqsFoiz: number | null; kvitansiyalar: TokenKvitansiya[] } | { ok: false; error: string }> {
+  try {
+    const r = await vaqtliOqish('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ soro: 'token_kvitansiya_royxat_v1', kompaniya_id: p.kompaniyaId, ...(p.limit ? { limit: p.limit } : {}), ...(p.oldin ? { oldin: p.oldin } : {}) }) });
+    const j = await r.json() as { ok: boolean; natija?: { qqs_foiz: number | null; kvitansiyalar: TokenKvitansiya[] }; error?: string };
+    return j.ok && j.natija ? { ok: true, qqsFoiz: j.natija.qqs_foiz ?? null, kvitansiyalar: j.natija.kvitansiyalar ?? [] } : { ok: false, error: j.error || 'Kvitansiyalarni o‘qib bo‘lmadi' };
+  } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
+}
+
+/** FAQAT superadmin (RPC ichida tekshiriladi): tizim xatosi isbotlangan kvitansiyani qaytarish. Foydalanuvchi bekor qilishi uchun yo'q. */
+export function kvitansiyaQaytar(p: { kvitansiyaId: number; sabab: string; dalilId: string }): Promise<SarfNatija> {
+  return yozAmali({ amal: 'token_kvitansiya_qaytar_v1', kvitansiya_id: p.kvitansiyaId, sabab: p.sabab, dalil_id: p.dalilId, operation_id: yangiOperationId() });
+}
+
+/** Referal (foydalanuvchi -> foydalanuvchi): o'z taklif kodi, kodni bog'lash, holat. Raqamlar serverda (t2_token_sozlama). */
+export type ReferalHolat = { yoqilgan: boolean; kod: string | null; bonus_soni: number; max_token: number | string; oy_limit: number; foiz: number | string };
+export function referalKodOl(): Promise<AktNatija & { kod?: string }> { return yozAmali({ amal: 'token_referal_kod_ol_v1' }); }
+export function referalBogla(kod: string): Promise<AktNatija & { code?: string; holat?: string }> { return yozAmali({ amal: 'token_referal_bogla_v1', kod }); }
+export async function referalHolat(kompaniyaId: number): Promise<{ ok: true; holat: ReferalHolat } | { ok: false; error: string }> {
+  try {
+    const r = await vaqtliOqish('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro: 'token_referal_holat_v1', kompaniya_id: kompaniyaId }) });
+    const j = await r.json() as { ok: boolean; natija?: ReferalHolat; error?: string };
+    return j.ok && j.natija ? { ok: true, holat: j.natija } : { ok: false, error: j.error || 'Referal holatini o‘qib bo‘lmadi' };
+  } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
+}
+
+export function tokenSarfla(p: { kompaniyaId: number; amal: TokenAmal; birlikSoni?: number; operationId: string; meta?: Record<string, string | number | string[] | number[]> }): Promise<SarfNatija> {
   return yozAmali({ amal: 'token_sarfla_v1', kompaniya_id: p.kompaniyaId, tur_amal: p.amal, birlik_soni: p.birlikSoni ?? 1, operation_id: p.operationId, meta: p.meta ?? {} });
 }
 
@@ -82,10 +117,6 @@ export function tokenYakunla(p: { kompaniyaId: number; sarfOperationId: string }
 
 export function tokenToldir(p: { maqsadKompaniyaId: number; miqdor: number; tur: 'toldirish' | 'bonus' | 'tuzatish'; izoh: string }): Promise<SarfNatija> {
   return yozAmali({ amal: 'token_toldir_v1', maqsad_kompaniya_id: p.maqsadKompaniyaId, miqdor: p.miqdor, tur_harakat: p.tur, izoh: p.izoh, operation_id: yangiOperationId() });
-}
-
-export function obunaBelgila(p: { maqsadKompaniyaId: number; tarif: string; oylar: number }): Promise<SarfNatija> {
-  return yozAmali({ amal: 'obuna_belgila_v1', maqsad_kompaniya_id: p.maqsadKompaniyaId, tarif: p.tarif, oylar: p.oylar, operation_id: yangiOperationId() });
 }
 
 export function demoManbaBelgila(obyektId: number | null): Promise<SarfNatija> {
@@ -113,8 +144,8 @@ export function tokenXato(r: { code?: string; error?: string; xabar?: string; ke
  * Token bilan bajarish: avval sarf (server — atomik, idempotent), keyin amal; amal xato bersa — sarf qaytariladi.
  * Token yetmasa — amal umuman bajarilmaydi. `meta.xesh` berilsa — aynan shu hujjat qayta yuklanganda pul olinmaydi.
  */
-export async function tokenBilan<T>(p: { kompaniyaId: number; amal: TokenAmal; birlikSoni?: number; meta?: Record<string, string | number | number[]> }, ish: () => Promise<T>):
-  Promise<{ ok: true; natija: T; sarflandi: number; balans?: number; bepulTakror?: boolean; hisob?: NarxTafsilot } | { ok: false; xabar: string }> {
+export async function tokenBilan<T>(p: { kompaniyaId: number; amal: TokenAmal; birlikSoni?: number; meta?: Record<string, string | number | string[] | number[]> }, ish: () => Promise<T>):
+  Promise<{ ok: true; natija: T; sarflandi: number; balans?: number; bepulTakror?: boolean; hisob?: NarxTafsilot; kvitansiyaId?: number | null; qqsFoiz?: number | string | null } | { ok: false; xabar: string }> {
   void kutilayotganQaytarishlar(); // oldingi muvaffaqiyatsiz qaytarishlar (bo'lsa) — fon rejimida qayta yuboriladi
   const opId = yangiOperationId();
   const s = await tokenSarfla({ ...p, operationId: opId });
@@ -124,7 +155,7 @@ export async function tokenBilan<T>(p: { kompaniyaId: number; amal: TokenAmal; b
     // Billing saga: sarf «yakunlandi». Fon rejimida — javob kutilmaydi; yetib bormasa sarf 30 daqiqadan keyin operator
     // navbatida ko'rinadi (u yerda yakunlangan deb belgilanadi), foydalanuvchi ishiga ta'sir qilmaydi.
     if ((s.sarflandi ?? 0) > 0) void tokenYakunla({ kompaniyaId: p.kompaniyaId, sarfOperationId: opId }).catch(() => null);
-    return { ok: true, natija, sarflandi: s.sarflandi ?? 0, balans: s.balans, bepulTakror: !!s.bepul_takror, hisob: s.hisob };
+    return { ok: true, natija, sarflandi: s.sarflandi ?? 0, balans: s.balans, bepulTakror: !!s.bepul_takror, hisob: s.hisob, kvitansiyaId: s.kvitansiya_id ?? null, qqsFoiz: s.qqs_foiz ?? null };
   } catch (e) {
     const sabab = e instanceof Error ? e.message : 'Amal bajarilmadi.';
     if ((s.sarflandi ?? 0) <= 0) return { ok: false, xabar: sabab };

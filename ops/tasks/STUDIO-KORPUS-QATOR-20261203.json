@@ -1,0 +1,27 @@
+{
+  "id": "STUDIO-KORPUS-QATOR-20261203",
+  "title": "Smeta Studio picks the norm table row from the experience index (deterministic) with a leave-one-object-out eval",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/studio-korpus-qator",
+  "base_sha": "f52aa0e0",
+  "status": "merged",
+  "depends_on": [
+    "STUDIO-ANIQ-ISH-20261203"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "frontend/src/lib/smeta-ai/qator-tajriba.ts",
+    "frontend/src/lib/smeta-ai/qator-tajriba.test.ts",
+    "frontend/src/lib/smeta-ai/korpus-qator-eval.local.test.ts",
+    "frontend/src/lib/smeta-ai/worker.ts",
+    "frontend/src/lib/smeta-ai/norm-moslash.ts",
+    "frontend/src/lib/smeta-ai/norm-moslash-tajriba.test.ts"
+  ],
+  "production_write_allowed": false,
+  "note": "PR #790 merge bo'ldi (STUDIO-ANIQ-ISH merged); worker.ts va norm-moslash.ts endi faqat shu vazifada.",
+  "merged_pr": 797
+}

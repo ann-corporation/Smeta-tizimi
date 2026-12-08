@@ -5,6 +5,7 @@
  * «Da'vo ro'yxati» Excel. Smeta tushunish faqat `smeta-anatomiya` orqali; asl smeta (t2_qator) O'ZGARMAYDI.
  * Egasi qarorlari: ekspertiza kesgan, lekin qurilgan hajm — fakt, himoya qilinadi (avtomatik minus yo'q).
  */
+import { aslFaylSaqla } from '../../api/t2-asl-fayl';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { AlertTriangle, Download, RefreshCw, Upload } from 'lucide-react';
@@ -25,6 +26,7 @@ import { davaXlsx, type DavaEksportQator } from '../../lib/smeta-versiya/dava-ex
 import { son, type JPozitsiya, type MoslikHolat, type MoslikQator, type PozitsiyaQator, type Qaror, type SmetaVersiya, type Tasdiq, type VersiyaTur } from '../../lib/smeta-versiya/turlar';
 import { bosKatKesim, type KatKesim } from '../../lib/ustamali-summa';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
+import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { NDS_SUKUT_FOIZ } from '../../lib/nakopitelniy-vedomost-export';
 import type { ImzoNomlar } from '../../lib/hujjat-yozuvchi';
@@ -293,7 +295,7 @@ export function SmetaVersiyaFarq({ kompaniyaId, obyektId, obyektNom, joriyQatorl
     const kesim = davaQatorlari.reduce((k, q) => (q.pul.davaKesim ? kesimQosh(k, q.pul.davaKesim) : k), bosKatKesim());
     try {
       const h = davaXlsx(rows, { obyektNomi: obyektNom, versiyaNomi: versiya.nom, versiyaSanasi: versiya.manba_sana, imzo: tomonlar, ndsFoiz, ustamali: ustamali(kesim) });
-      const r = await hujjatTokenBilan({ kompaniyaId, bytes: h.bytes, hujjat: 'SMETA_DAVA', sabab: `Претензия по экспертизе · ${obyektNom}`, obyekt: obyektId },
+      const r = await hujjatTokenBilan({ kompaniyaId, bytes: h.bytes, hujjat: 'SMETA_DAVA', disk: diskJoy({ tur: 'smeta_dava', kompaniyaId, obyektId, obyekt: obyektNom, qism: versiya.nom, qismNom: versiya.nom, faylNomi: h.faylNomi }), sabab: `Претензия по экспертизе · ${obyektNom}`, obyekt: obyektId },
         () => downloadBlob(h.bytes, h.faylNomi));
       if (!r.ok) toast(r.xabar, 'danger'); else if (r.xabar) toast(r.xabar, 'ok');
     } catch { toast(t('Excel fayli tuzilmadi.'), 'danger'); }
@@ -312,7 +314,7 @@ export function SmetaVersiyaFarq({ kompaniyaId, obyektId, obyektNom, joriyQatorl
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-[12px]">{t('Smeta fayl(lar)i')}
             <input aria-label={t('Versiya fayllari')} type="file" multiple accept=".xls,.xlsx,.xlsm" className="ml-2" disabled={!!band}
-              onChange={(e) => { setFayllar(Array.from(e.target.files ?? [])); }} />
+              onChange={(e) => { const tanlangan = Array.from(e.target.files ?? []); for (const f of tanlangan) void aslFaylSaqla(f, { kompaniyaId, obyektId, turi: 'asl_smeta' }); setFayllar(tanlangan); }} />
             {fayllar.length > 0 && <span className="ml-2 text-text-mute">{fayllar.map((f) => f.name).join(', ')}</span>}
           </label>
           <label className="text-[12px]">{t('Versiya yorlig‘i (ixtiyoriy)')}<input className="ml-1 w-56 border rounded px-2 py-1" value={nom} placeholder={versiyaNomi('')} onChange={(e) => setNom(e.target.value)} /></label>

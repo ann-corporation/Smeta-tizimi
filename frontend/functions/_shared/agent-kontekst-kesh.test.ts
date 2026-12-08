@@ -9,19 +9,18 @@ beforeEach(() => kontekstKeshTozala());
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Jarvis kontekst keshi (tezlik): har xabarda qayta so‘rov yo‘q', () => {
-  it('ikkinchi xabarda lavozim/kim/sozlama bazaga bormaydi (RPC soni 4 -> 1 ta uslub)', async () => {
+  it('caches identity and permissions without requesting model style', async () => {
     const f = vi.fn(async () => javob({ ok: true, rol: 'pto' })); vi.stubGlobal('fetch', f);
     await kontekstOl(env, 7, 11);
     const birinchi = f.mock.calls.length;
     await kontekstOl(env, 7, 11);
     await kontekstOl(env, 7, 11);
-    expect(birinchi).toBe(4);
-    /* 2-3 xabar: faqat keshlanmaydigan uslub (o'qi-o'zgartir-yoz) — jami 4 + 1 + 1 */
-    expect(f.mock.calls.length).toBe(6);
+    expect(birinchi).toBe(3);
+    expect(f.mock.calls.length).toBe(3);
     expect(chaqirilgan(f, 't2_agent_kasb_v1')).toBe(1);
     expect(chaqirilgan(f, 't2_men_v1')).toBe(1);
     expect(chaqirilgan(f, 't2_agent_shaxsiy_v1')).toBe(1);
-    expect(chaqirilgan(f, 't2_agent_uslub_v1')).toBe(3);
+    expect(chaqirilgan(f, 't2_agent_uslub_v1')).toBe(0);
   });
 
   it('bir vaqtdagi bir xil so‘rovlar bitta RPC ga birlashadi (in-flight)', async () => {

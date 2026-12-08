@@ -11,6 +11,26 @@ export const CHANG_HAJM = 1e-6;
 export const y6 = (x: number) => Math.round(x * 1e6) / 1e6;
 export const y2 = (x: number) => Math.round(x * 100) / 100;
 
+/**
+ * F2 ga olinadigan qoldiq bormi? Ishorali: MINUS qator («normaga keltirish», masalan «ИСКЛЮЧИТЬ …», K=7) uchun
+ * f2_mumkin_hajm manfiy bo'ladi (= fakt − olingan F2, ikkalasi manfiy), shuning uchun faqat `> 0` emas, |x| > chang.
+ */
+export const mumkinBor = (x: number | null | undefined): x is number => x != null && Number.isFinite(x) && Math.abs(x) > CHANG_HAJM;
+
+/**
+ * Qoldiqdan boshqa ochiq qoralamalarda band hajmni ayirish; ishora O'ZGARMAYDI (minus qatorda 0 dan oshib musbatga o'tmaydi,
+ * plyus qatorda 0 dan pastga tushmaydi): minus qator uchun min(0, …), plyus uchun max(0, …).
+ */
+export function qoldiqIshorali(mumkin: number, band: number): number {
+  const r = y6(mumkin - band);
+  return mumkin < 0 ? Math.min(0, r) : Math.max(0, r);
+}
+
+/** F2 hajmi fakt qoldig'idan oshadimi (faqat ogohlantirish)? Minus hajm minus qoldiqdan, plyus hajm plyus qoldiqdan oshmasligi kerak. */
+export function hajmOshganmi(hajm: number, mumkin: number, chang = 1e-6): boolean {
+  return hajm >= 0 ? hajm > Math.max(mumkin, 0) + chang : mumkin >= 0 || hajm < mumkin - chang;
+}
+
 /** Asos UUID + qo'shimcha → barqaror UUID (ko'p obyektli chaqiruvda idempotentlik: takroriy chaqiruv o'sha operation_id). */
 export function uuidHosila(asos: string, qoshimcha: string): string {
   const h = createHash('md5').update(`${asos}:${qoshimcha}`).digest('hex');
@@ -21,7 +41,7 @@ export function uuidHosila(asos: string, qoshimcha: string): string {
 
 export type MumkinQator = {
   qator_id: number; ota_id: number | null; tur: string; kod: string | null; nom: string | null; birlik: string | null; kat: string | null;
-  /** t2_qator_holat.f2_mumkin_hajm (fakt − olingan F2). */
+  /** t2_qator_holat.f2_mumkin_hajm (fakt − olingan F2); MINUS qatorda manfiy (ishora smeta hajmi bilan bir xil). */
   mumkin: number;
   smeta_narx: number | null;
 };
@@ -66,7 +86,7 @@ export type ChangGuruh = { ish_id: number | null; nom: string | null; qatorlar: 
 export function f2QoralamaYuki(rows: readonly MumkinQator[], o: { raqam?: string | null; override?: NarxOverride; changPul?: number } = {}) {
   const manba = f2HujjatManba(o.raqam);
   const ov = o.override ?? {};
-  const toza = rows.filter((r) => Number.isFinite(r.mumkin) && r.mumkin > CHANG_HAJM && ['bl', 'rs', 'mat', 'ob'].includes(r.tur));
+  const toza = rows.filter((r) => mumkinBor(r.mumkin) && ['bl', 'rs', 'mat', 'ob'].includes(r.tur));
   const yuk = toza.map((r) => ({ r, q: f2Qator(r, r.mumkin, manba, ov[String(r.qator_id)]) }));
   const tashlandi: ChangGuruh[] = [];
   let natija = yuk;
@@ -84,7 +104,7 @@ export function f2QoralamaYuki(rows: readonly MumkinQator[], o: { raqam?: string
     }
     const tashla = new Set<number>();
     for (const [k, g] of guruh) {
-      if (g.resurs > 0 && !g.nomalum && g.qiymat < chang) { tashla.add(k); tashlandi.push({ ish_id: g.ishId, nom: g.nom, qatorlar: g.n, qiymat: y2(g.qiymat) }); }
+      if (g.resurs > 0 && !g.nomalum && Math.abs(g.qiymat) < chang) { tashla.add(k); tashlandi.push({ ish_id: g.ishId, nom: g.nom, qatorlar: g.n, qiymat: y2(g.qiymat) }); }
     }
     natija = yuk.filter(({ r }) => !tashla.has(kalit(r)));
   }
@@ -155,6 +175,7 @@ export function lifecycleYol(joriy: string | null | undefined, maqsad: Lifecycle
 }
 
 const XATO_IZOH: Record<string, string> = {
+  SHARTNOMA_FOIZIDAN_FARQ: 'ustama foizlari SHARTNOMA darajasida qo\'llanadi (bir shartnomadagi obyektlar bir xil foiz); farqli foiz faqat dalilli istisno bilan - istisno_dalil bering yoki foizni shartnomadagidek qoldiring. Effektiv (teskari hisoblangan) foiz yozilmaydi',
   NARXSIZ_QATOR_BOR: 'qoralamada avtomatik narxsiz qatorlar bor — `f2_qoralama_tahrir` bilan narx kiriting yoki ongli `narxsiz:true` qiling, so\'ng qayta urining',
   DEPENDENTS_EXIST: 'bu aktga bog\'liq hujjatlar (tuzatish/storno/keyingi akt) bor — avval ularni hal qiling',
   STALE_VERSION: 'akt versiyasi o\'zgargan (boshqa joyda tahrirlangan) — `f2` bilan qayta o\'qib, yangi versiya bilan urining',
@@ -235,7 +256,7 @@ export function mavjudYuk(q: MavjudAktQator): F2YukQator & { manba_akt_qator_id?
 export type QatorOzgarish = { qator_id: number; hajm?: number; narx?: number; narxsiz?: boolean };
 
 /** Qoralama qatorlarini o'zgartirish: ozgartir / olib_tashla / qo'shish (mumkin qatorlardan). Storno qatorlar tegilmaydi. */
-export function qoralamaTahrirYuki(mavjud: readonly MavjudAktQator[], o: { ozgartir?: readonly QatorOzgarish[]; olibTashla?: readonly number[]; qosh?: readonly F2YukQator[] }) {
+export function qoralamaTahrirYuki(mavjud: readonly MavjudAktQator[], o: { ozgartir?: readonly QatorOzgarish[]; olibTashla?: readonly number[]; qosh?: readonly F2YukQator[]; /** qator_id → ota_id (tombstone uchun) */ ota?: ReadonlyMap<number, number | null> }) {
   const xato: string[] = [];
   const oddiy = new Map<number, MavjudAktQator>();
   for (const q of mavjud) if (!stornomi(q)) oddiy.set(q.qator_id, q);
@@ -258,6 +279,11 @@ export function qoralamaTahrirYuki(mavjud: readonly MavjudAktQator[], o: { ozgar
       ozgardi++;
       const hajm = z.hajm != null ? y6(z.hajm) : y.certified_quantity;
       const snap: Record<string, unknown> = { ...y.raw_snapshot, enteredQuantity: hajm };
+      // Qo'lda tahrir himoyasi: F2 tayyorlash «yangilash» (lib/f2-akt-kiritma) bu belgidagi hajm/narxni smeta normasiga qaytarmaydi.
+      const qolBelgi: Record<string, unknown> = snap.qolTahrir && typeof snap.qolTahrir === 'object' ? { ...(snap.qolTahrir as Record<string, unknown>) } : {};
+      if (z.hajm != null && y6(z.hajm) !== y.certified_quantity) qolBelgi.hajm = true;
+      if (z.narx != null) qolBelgi.narx = true;
+      if (qolBelgi.hajm === true || qolBelgi.narx === true) snap.qolTahrir = qolBelgi;
       if (z.narxsiz) {
         // Ongli «narxsiz» — avto belgisi olib tashlanadi (server tasdiqni to'smaydi).
         delete snap.narxsizSabab; delete snap.enteredUnitPrice; delete snap.enteredAmount;
@@ -281,6 +307,20 @@ export function qoralamaTahrirYuki(mavjud: readonly MavjudAktQator[], o: { ozgar
   for (const q of o.qosh ?? []) {
     if (oddiy.has(q.qator_id) && !olib.has(q.qator_id)) { xato.push(`#${q.qator_id}: qoralamada allaqachon bor — ozgartir bilan tahrirlang`); continue; }
     yuk.push(q);
+  }
+  // Tombstone: olib tashlangan avtomatik resurs ota ish qatorida qolsa — F2 tayyorlash «yangilash» uni qayta qo'shmasin (lib/f2-akt-kiritma, qolTahrir.olib).
+  if (o.ota) {
+    const qaytdi = new Set((o.qosh ?? []).map((x) => x.qator_id));
+    for (const id of olib) {
+      const ota = o.ota.get(id);
+      if (ota == null || !oddiy.has(id) || qaytdi.has(id)) continue;
+      const bor = yuk.find((y) => y.qator_id === ota && !y.manba_akt_qator_id);
+      if (!bor) continue;
+      const qb: Record<string, unknown> = bor.raw_snapshot?.qolTahrir && typeof bor.raw_snapshot.qolTahrir === 'object' ? { ...(bor.raw_snapshot.qolTahrir as Record<string, unknown>) } : {};
+      const eski = Array.isArray(qb.olib) ? (qb.olib as unknown[]).map(Number) : [];
+      qb.olib = [...new Set([...eski, id])].sort((a, b) => a - b);
+      bor.raw_snapshot = { ...bor.raw_snapshot, qolTahrir: qb };
+    }
   }
   if (!yuk.length) xato.push('qoralamada birorta qator qolmaydi — F2 ni bekor qiling (f2_holat cancelled)');
   return { yuk, xato, ozgardi, olindi: [...olib].filter((id) => oddiy.has(id)).length, qoshildi: (o.qosh ?? []).length };
@@ -308,7 +348,7 @@ export type PodvalQatorX = { kod: string; nom: string; tur: 'foiz' | 'summa' | '
  * Podval qatorlarida foizlarni o'rnatish. O'rnatilgan qator `manba='smeta'` (server faqat shularni koeffitsient deb oladi —
  * «foizlar smeta podvalidan»). `foiz: null` — noma'lum (meros). Baza kats berilsa — qator bazasi shu kategoriyalar.
  */
-export function podvalFoizQoy(qatorlar: readonly PodvalQatorX[], foizlar: Partial<Record<string, number | null>>, o: { baza?: Partial<Record<string, string[]>>; dalil?: string; katak?: Partial<Record<string, string>> } = {}) {
+export function podvalFoizQoy(qatorlar: readonly PodvalQatorX[], foizlar: Partial<Record<string, number | null>>, o: { baza?: Partial<Record<string, string[]>>; dalil?: string; katak?: Partial<Record<string, string>>; istisno?: string } = {}) {
   const xato: string[] = [];
   const yangi = qatorlar.map((q) => ({ ...q }));
   const ozgardi: Array<{ kod: string; oldin: number | null; keyin: number | null }> = [];
@@ -318,8 +358,12 @@ export function podvalFoizQoy(qatorlar: readonly PodvalQatorX[], foizlar: Partia
     if (q.tur !== 'foiz') { xato.push(`${kod}: foiz qatori emas (${q.tur})`); continue; }
     if (f != null && (!Number.isFinite(f) || f < 0 || f > 100)) { xato.push(`${kod}: foiz 0…100 oralig'ida bo'lsin`); continue; }
     ozgardi.push({ kod, oldin: q.foiz ?? null, keyin: f ?? null });
+    const oldingi = q.foiz ?? null;
     q.foiz = f ?? null;
     if (f == null) { q.manba = 'meros'; } else { q.manba = 'smeta'; delete q.merosIzoh; }
+    // Istisno dalili (shartnoma foizidan farq) o'sha foizga bog'liq: foiz o'zgarsa eski dalil olinadi, yangisi berilsa yoziladi.
+    if (f == null || f !== oldingi) delete q.istisno_dalil;
+    if (f != null && o.istisno) q.istisno_dalil = o.istisno;
     if (o.dalil) q.dalil = o.dalil;
     if (o.katak?.[kod]) q.katak = o.katak[kod];
   }

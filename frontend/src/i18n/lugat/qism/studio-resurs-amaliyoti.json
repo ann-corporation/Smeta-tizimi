@@ -1,0 +1,8 @@
+{
+  "Smetalarda qo‘llanishi": { "ru": "Применение в сметах", "en": "Usage in estimates" },
+  "Kompaniya: {n} ta ish qatori": { "ru": "Компания: {n} позиций работ", "en": "Company: {n} work items" },
+  "Kompaniya: {n} ta · Tizim bo‘yicha: {total} ta ish qatori": { "ru": "Компания: {n} · По системе: {total} позиций работ", "en": "Company: {n} · Across the platform: {total} work items" },
+  "Qo‘llanish ma’lumotini hozir olib bo‘lmadi.": { "ru": "Данные о применении сейчас недоступны.", "en": "Usage data is currently unavailable." },
+  "Bu norma bo‘yicha qo‘llanish ma’lumoti topilmadi.": { "ru": "Нет данных о применении этой нормы.", "en": "No usage data was found for this norm." },
+  "Sonlar faol smetalardan olingan. Tizim soniga ma’lumot ulashishga rozilik bergan kompaniyalar kiradi.": { "ru": "Данные взяты из действующих смет. Общий показатель учитывает компании, согласившиеся делиться данными.", "en": "These counts come from active estimates. The platform total includes companies that agreed to share their data." }
+}

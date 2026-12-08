@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ses_title">Список устройств</string>
+    <string name="ses_hint">Устройства с приложением, вошедшие в ваш аккаунт. Закройте то, которому не доверяете.</string>
+    <string name="ses_empty">Активных устройств нет.</string>
+    <string name="ses_unknown_device">Устройство без имени</string>
+    <string name="ses_platform_unknown">Неизвестный тип</string>
+    <string name="ses_current">Это устройство</string>
+    <string name="ses_last_seen">Последняя активность: %1$s</string>
+    <string name="ses_sign_out">Выйти</string>
+    <string name="ses_sign_out_body">Сеанс на этом устройстве будет закрыт, потребуется повторный вход.</string>
+    <string name="ses_sign_out_all">Выйти на других устройствах</string>
+    <string name="ses_sign_out_all_body">Все остальные устройства с приложением будут отключены. На этом устройстве вы останетесь в системе.</string>
+    <string name="ses_done">Готово.</string>
+    <string name="ses_err_network">Нет сети. Повторите попытку.</string>
+    <string name="ses_err_current">Текущее устройство нельзя закрыть здесь. Используйте «Выйти» в профиле.</string>
+    <string name="ses_err_gone">Устройство не найдено или уже закрыто.</string>
+    <string name="ses_err_server">Произошла ошибка. Повторите позже.</string>
+</resources>

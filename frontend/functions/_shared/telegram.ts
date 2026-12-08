@@ -14,33 +14,48 @@ import { tgChuqurHavola } from '../../src/lib/tg-yol';
 import matnlar from '../../src/i18n/lugat/qism/telegram-bot.json';
 import kirishMatnlar from '../../src/i18n/lugat/qism/telegram-kirish.json';
 import bot2Matnlar from '../../src/i18n/lugat/qism/telegram-bot-2.json';
+import usernameMatnlar from '../../src/i18n/lugat/qism/telegram-username.json';
+import jarvisMatnlar from '../../src/i18n/lugat/qism/telegram-jarvis.json';
+import paketMatnlar from '../../src/i18n/lugat/qism/telegram-paket.json';
+import kanalMatnlar from '../../src/i18n/lugat/qism/telegram-kanal.json';
+import omborSiklMatnlar from '../../src/i18n/lugat/qism/ombor-ideal-sikl.json';
+import omborSavolMatnlar from '../../src/i18n/lugat/qism/telegram-ombor-savol.json';
+import toliqBotMatnlar from '../../src/i18n/lugat/qism/telegram-toliq-bot.json';
+import toliqBot2Matnlar from '../../src/i18n/lugat/qism/telegram-toliq-bot-2.json';
+import bildirishnomaMatnlar from '../../src/i18n/lugat/qism/bildirishnoma.json';
+import relizMatnlar from '../../src/i18n/lugat/qism/telegram-reliz.json';
+import sifatMatnlar from '../../src/i18n/lugat/qism/telegram-sifat.json';
+import topshiriqMatnlar from '../../src/i18n/lugat/qism/telegram-topshiriq.json';
+import { KANONIK_ORIGIN, publicOrigin } from '../../src/lib/sayt-manzil';
 
 export type TgEnv = {
   SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT?: string;
   TELEGRAM_BOT_TOKEN?: string; TELEGRAM_WEBHOOK_SECRET?: string; TELEGRAM_BOT_USERNAME?: string; TELEGRAM_SAYT_URL?: string;
+  /** Domen: saytning kanonik manzili (lib/sayt-manzil.ts). TELEGRAM_SAYT_URL (eski nom) ustun, bo'lmasa PUBLIC_ORIGIN, bo'lmasa qurai.uz. */
+  PUBLIC_ORIGIN?: string;
 };
 export type TgTil = 'uz' | 'ru' | 'en';
 
 export const STANDART_BOT = 'qur_uz_bot';
-export const STANDART_SAYT = 'https://smeta-tizimi.pages.dev';
+export const STANDART_SAYT = KANONIK_ORIGIN;
 /** Mini App initData yaroqlilik muddati (soniya). Mini App ochilgach bir soat ichida kirish kerak. */
 export const INIT_DATA_MAX_YOSH = 3600;
 /** Ulash kodi muddati (bazada ham 10 daqiqa). */
 export const ULASH_KOD_DAQIQA = 10;
 
 export const botNomi = (env: TgEnv) => (env.TELEGRAM_BOT_USERNAME || STANDART_BOT).replace(/^@/, '').trim();
-export const saytUrl = (env: TgEnv) => (env.TELEGRAM_SAYT_URL || STANDART_SAYT).replace(/\/+$/, '');
+export const saytUrl = (env: TgEnv) => (env.TELEGRAM_SAYT_URL || publicOrigin(env)).replace(/\/+$/, '');
 export const miniAppUrl = (env: TgEnv) => saytUrl(env) + '/tg';
 export const tokenBormi = (env: TgEnv) => /^\d+:[A-Za-z0-9_-]{20,}$/.test(String(env.TELEGRAM_BOT_TOKEN || '').trim());
 
 /* ───────── i18n (lugat/qism/telegram-bot.json; kalit = o'zbek lotin matn) ───────── */
-const LUG = { ...(matnlar as Record<string, { ru: string; en: string }>), ...(kirishMatnlar as Record<string, { ru: string; en: string }>), ...(bot2Matnlar as Record<string, { ru: string; en: string }>) };
+const LUG = { ...(bildirishnomaMatnlar as Record<string, { ru: string; en: string }>), ...(matnlar as Record<string, { ru: string; en: string }>), ...(kirishMatnlar as Record<string, { ru: string; en: string }>), ...(bot2Matnlar as Record<string, { ru: string; en: string }>), ...(usernameMatnlar as Record<string, { ru: string; en: string }>), ...(kanalMatnlar as Record<string, { ru: string; en: string }>), ...(omborSiklMatnlar as Record<string, { ru: string; en: string }>), ...(omborSavolMatnlar as Record<string, { ru: string; en: string }>), ...(toliqBotMatnlar as Record<string, { ru: string; en: string }>), ...(toliqBot2Matnlar as Record<string, { ru: string; en: string }>),...(relizMatnlar as Record<string, { ru: string; en: string }>), ...(sifatMatnlar as Record<string, { ru: string; en: string }>), ...(topshiriqMatnlar as Record<string, { ru: string; en: string }>) };
 export function tilAniqla(languageCode: unknown): TgTil {
   const s = String(languageCode || '').toLowerCase();
   return s.startsWith('ru') ? 'ru' : s.startsWith('en') ? 'en' : 'uz';
 }
 export function tgT(kalit: string, til: TgTil | null | undefined, p?: Record<string, string | number>): string {
-  const s = til === 'ru' || til === 'en' ? (LUG[kalit]?.[til] ?? kalit) : kalit;
+  const s = til === 'ru' || til === 'en' ? (LUG[kalit]?.[til] ?? (jarvisMatnlar as typeof LUG)[kalit]?.[til] ?? (paketMatnlar as typeof LUG)[kalit]?.[til] ?? kalit) : kalit;
   return p ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in p ? String(p[k]) : m)) : s;
 }
 
@@ -48,7 +63,7 @@ export function tgT(kalit: string, til: TgTil | null | undefined, p?: Record<str
 const enc = new TextEncoder();
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 async function hmac(key: ArrayBuffer | Uint8Array, data: string): Promise<ArrayBuffer> {
-  const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const k = await crypto.subtle.importKey('raw', key as BufferSource, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return crypto.subtle.sign('HMAC', k, enc.encode(data));
 }
 /** Vaqt-barqaror satr solishtirish. */
@@ -137,6 +152,18 @@ export async function tgApi<T = unknown>(env: TgEnv, metod: string, yuk: Record<
     const r = await fetch(`https://api.telegram.org/bot${token}/${metod}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(yuk),
     });
+    const j = await r.json().catch(() => null) as { ok?: boolean; result?: T; description?: string } | null;
+    const desc = typeof j?.description === 'string' ? j.description.split(token).join('***').slice(0, 200) : undefined;
+    return { ok: !!j?.ok, result: j?.result, description: desc };
+  } catch { return { ok: false, description: 'TARMOQ' }; }
+}
+
+/** Xom tana (multipart/form-data, oqim) bilan Bot API chaqiruvi — fayl yuborish uchun (reliz). Token hech qachon qaytmaydi. */
+export async function tgApiHam<T = unknown>(env: TgEnv, metod: string, tana: BodyInit, sarlavhalar: Record<string, string>): Promise<{ ok: boolean; result?: T; description?: string }> {
+  const token = String(env.TELEGRAM_BOT_TOKEN || '').trim();
+  if (!tokenBormi(env) || !/^[A-Za-z]+$/.test(metod)) return { ok: false, description: 'TOKEN_YOQ' };
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${token}/${metod}`, { method: 'POST', headers: sarlavhalar, body: tana });
     const j = await r.json().catch(() => null) as { ok?: boolean; result?: T; description?: string } | null;
     const desc = typeof j?.description === 'string' ? j.description.split(token).join('***').slice(0, 200) : undefined;
     return { ok: !!j?.ok, result: j?.result, description: desc };

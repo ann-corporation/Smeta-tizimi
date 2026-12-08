@@ -3,12 +3,17 @@
    SINTETIK ma'lumot; tarmoq (Telegram + Supabase) to'liq soxtalashtirilgan. Haqiqiy middleware → shlyuz zanjiri ishlaydi. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const ai = vi.hoisted(() => ({ hisobli: vi.fn(), Xato: class extends Error { constructor(readonly kod: string, readonly xabar: string) { super(kod); } } }));
-vi.mock('../../_shared/ai-hisobli', () => ({ aiHisobli: ai.hisobli, AiByudjetXatosi: ai.Xato }));
+const ai = vi.hoisted(() => ({ hisobli: vi.fn() }));
+vi.mock('../../_shared/agent-hisob', async (load) => ({ ...(await load<typeof import('../../_shared/agent-hisob')>()), aiHisobli: ai.hisobli }));
+vi.mock('../../_shared/ai-hisobli', async (load) => ({ ...(await load<typeof import('../../_shared/ai-hisobli')>()), aiHisobli: ai.hisobli }));
+import { AiByudjetXatosi } from '../../_shared/ai-hisobli';
+import { ByudjetXatosi } from '../../_shared/agent-hisob';
+import { kontekstKeshTozala } from '../../_shared/agent-kontekst-kesh';
 
 import { vakolatKeshTozala } from '../../_shared/role-authority';
 import { bildirishnomaTugmalari } from '../../_shared/telegram-tugma';
 import { limitTozala } from '../../_shared/telegram-bot';
+import { holatTozalaTest } from '../../_shared/telegram-holat';
 import { onRequestPost as kunlik } from './kunlik';
 import { bogliqlik } from '../bildirishnoma-yetkaz';
 import { updateIshla } from './webhook';
@@ -18,7 +23,7 @@ const TOKEN = '123456789:AAFakeSinovTokenFakeSinovToken_abc';
 const R2 = { put: vi.fn(async () => undefined) };
 const ENV = { SUPABASE_URL: 'https://sinov.supabase.co', SUPABASE_KEY: 'server-only', SESSIYA_KALIT: 'k'.repeat(32), TELEGRAM_BOT_TOKEN: TOKEN,
   TELEGRAM_WEBHOOK_SECRET: 'webhook-sir-sinov-0123456789', BILDIRISHNOMA_CRON_KALIT: 'cron-kalit-sinov-0123456789abcdef', R2_CANONICAL: R2 };
-const SITE = 'https://smeta-tizimi.pages.dev';
+const SITE = 'https://qurai.uz';
 const TG = 5550001; const UID = 7;
 const ALL = PERMISSIONS.filter((p) => !p.startsWith('control.global'));
 
@@ -56,9 +61,11 @@ const men = (perms: string[] = ALL, rol = 'pto', kompaniyalar = [17]) => () => (
 });
 /** PostgREST kabi: Content-Range bilan (sb sahifalash shunga tayanadi). */
 const satrlar = (rows: unknown[]) => new Response(JSON.stringify(rows), { status: 200, headers: { 'Content-Range': rows.length ? `0-${rows.length - 1}/${rows.length}` : '*/0', 'Content-Type': 'application/json' } });
+let HISOB_TIL = 'uz';   // hisob tili (t2_foydalanuvchi.til) — bot javob tili shundan; Telegram language_code e'tiborga olinmaydi
+beforeEach(() => { HISOB_TIL = 'uz'; holatTozalaTest(); });
 const aniqla = () => ({ ok: true, ulangan: true, foydalanuvchi_id: UID });
 const qabul = () => ({ ok: true, yangi: true, limit: false });
-const asos = (extra: Record<string, Handler> = {}) => ({ t2_telegram_update_qabul_v1: qabul, t2_telegram_aniqla_v1: aniqla, t2_men_v1: men(), ...extra });
+const asos = (extra: Record<string, Handler> = {}) => ({ t2_telegram_update_qabul_v1: qabul, t2_telegram_aniqla_v1: aniqla, t2_men_v1: men(), t2_profil_ol_v1: () => ({ ok: true, profil: { til: HISOB_TIL } }), ...extra });
 
 let uid = 100;
 const msg = (text: string, extra: Record<string, unknown> = {}) => ({ update_id: ++uid, message: { text, chat: { id: TG, type: 'private' }, from: { id: TG, language_code: 'uz' }, ...extra } });
@@ -79,10 +86,10 @@ describe('/start (ulangan) — holat va asosiy menyu', () => {
     const c = net(asos());
     expect(await updateIshla(ENV, msg('/start') as never)).toBe('salom');
     const m = c.tg.find((x) => x.metod === 'sendMessage')!.yuk;
-    expect(m.text).toContain('Sinov PTO'); expect(m.text).toContain('/bugun');
-    const tugmalar = m.reply_markup.inline_keyboard.flat();
-    expect(tugmalar.some((t: any) => t.web_app?.url === SITE + '/tg')).toBe(true);
-    expect(tugmalar.map((t: any) => t.callback_data).filter(Boolean)).toEqual(['m:b', 'm:o', 'm:y']);
+    // BITTA xabar: salom + doimiy menyu klaviaturasi (yordam ro'yxati va ikkinchi «Menyu pastda» xabari yo'q).
+    expect(m.text).toContain('Sinov PTO'); expect(m.text).toContain('Menyu pastda');
+    expect(m.reply_markup.is_persistent).toBe(true);
+    expect(c.tg.filter((x) => x.metod === 'sendMessage')).toHaveLength(1);
   });
   it('ulanmagan foydalanuvchi — hech bir yangi buyruq ishlamaydi', async () => {
     const c = net({ t2_telegram_update_qabul_v1: qabul, t2_telegram_aniqla_v1: () => ({ ok: true, ulangan: false }) });
@@ -119,7 +126,8 @@ describe('/bugun — faqat o‘qish, DB foydalanuvchisi sifatida', () => {
   });
   it('ru tilida matn ruscha', async () => {
     const c = net(asos({ t2_hujjat_kiruvchi_v1: () => ({ ok: true, sanoq: { zanjir: 0 } }), t2_akt: aktSoni(0, 0) }));
-    const u = msg('/bugun'); (u.message.from as any).language_code = 'ru';
+    HISOB_TIL = 'ru';   // til hisobdan (Telegram language_code 'en' bo'lsa ham)
+    const u = msg('/bugun'); (u.message.from as any).language_code = 'en';
     await updateIshla(ENV, u as never);
     expect(javobMatni(c)).toContain('Документов ждут вашего согласования: 0');
   });
@@ -130,28 +138,50 @@ describe('/obyektlar', () => {
     const c = net(asos({ t2_obyekt: () => satrlar([{ id: 79, nom: 'Fast Food 1-etaj', kompaniya_id: 17 }, { id: 80, nom: 'Sinov bog', kompaniya_id: 17 }]) }));
     expect(await updateIshla(ENV, msg('/obyektlar') as never)).toBe('obyektlar');
     const m = c.tg.find((x) => x.metod === 'sendMessage')!.yuk;
-    expect(m.text).toContain('#79 Fast Food 1-etaj'); expect(m.text).toContain('#80 Sinov bog');
+    expect(m.text).toContain('#79 Fast Food 1-etaj'); expect(m.text).not.toContain('#80');   // sinov obyekt haqiqiy ro'yxatda chiqmaydi
     expect(m.reply_markup.inline_keyboard.flat()[0].web_app.url).toBe(SITE + '/tg?to=' + encodeURIComponent('/admin/obyektlar'));
     const url = decodeURIComponent(c.urls.find((u) => u.includes('/t2_obyekt'))!);
     expect(url).toContain('kompaniya_id=in.(17)'); expect(url).toContain('holat=eq.faol');
   });
 });
 
-describe('/jarvis — mavjud ai-savol (aiHisobli: limit + token yechish)', () => {
-  const umumiy = { t2_ai_umumiy: () => ({ ok: true, izoh: '', obyektlar: [{ id: 79, nom: 'Sinov', smeta: 10, fakt: 20, f2: 30, narxsiz: 0, toliq: true }] }) };
+describe('/jarvis — umumiy Jarvis yadrosi', () => {
+  beforeEach(() => kontekstKeshTozala());
+  const umumiy = {
+    t2_agent_kasb_v1: () => ({ ok: true, nom: 'Sinov', rol: 'pto', profil: 'company_access', vazifa: 'Sinov', boshqalar: [], namuna_savollar: [], kategoriyalar: ['obyektlar', 'smeta_pul'] }),
+    t2_agent_shaxsiy_v1: () => ({ ok: true }),
+    t2_agent_fakt_v1: () => ({ ok: true, fakt: {}, ishlatilgan: ['smeta_pul'] }),
+    t2_agent_muhit_v1: () => ({ ok: true, qoidalar: [], xotira: [], manbalar: [] }),
+  };
   const envAi = { ...ENV, OPENROUTER_API_KEY: 'test' };
+  it('approved F2 total comes from the canonical read and opens its object in Mini App', async () => {
+    const c = net(asos({
+      ...umumiy,
+      t2_agent_kasb_v1: () => ({ ...umumiy.t2_agent_kasb_v1(), kategoriyalar: ['obyektlar', 'f2_fakt_pul'] }),
+      t2_agent_fakt_v1: () => ({ ok: true, fakt: { obyektlar: [{ id: 79, nom: 'Sinov Bino' }] } }),
+      t2_object_financials_v1: () => ({ ok: true, kompaniya_id: 17, basis: 'direct', objects: [
+        { obyekt_id: 79, f2: { known: 82.5, unknown: 0, present: true } },
+      ] }),
+    }));
+    expect(await updateIshla(envAi as never, msg('/jarvis Sinov Bino F2 jami qancha?') as never)).toBe('jarvis');
+    expect(javobMatni(c)).toContain('82,50');
+    expect(c.yuk.t2_object_financials_v1).toEqual([{ p_actor_id: UID, p_kompaniya_id: 17, p_object_ids: [79] }]);
+    const message = c.tg.find(x => x.metod === 'sendMessage')?.yuk;
+    expect(message.reply_markup.inline_keyboard[0][0].web_app.url).toBe(SITE + '/tg?to=' + encodeURIComponent('/admin/f2-tarix?obyekt=79'));
+    expect(ai.hisobli).not.toHaveBeenCalled();
+  });
   it('hisobli yo‘l: actor + kompaniya + profil/amal; javob yuboriladi; Workers AI chetlab o‘tilmaydi', async () => {
     const worker = vi.fn();
     ai.hisobli.mockResolvedValue({ text: 'Dalilli javob', provider: 'openrouter', model: 'm' });
     const c = net(asos(umumiy));
     expect(await updateIshla({ ...envAi, AI: { run: worker } } as never, msg('/jarvis Narxlar haqida tushuntir') as never)).toBe('jarvis');
     expect(ai.hisobli).toHaveBeenCalledTimes(1);
-    expect(ai.hisobli.mock.calls[0].slice(1, 5)).toEqual([UID, 17, 'company_access', 'jarvis_eski']);
+    expect(ai.hisobli.mock.calls[0].slice(1, 5)).toEqual([UID, 17, 'company_access', 'kasb_savol']);
     expect(worker).not.toHaveBeenCalled();
     expect(javobMatni(c)).toBe('Dalilli javob');
   });
   it('byudjet/limit tugagan — model chaqirilmaydi, server xabari foydalanuvchiga', async () => {
-    ai.hisobli.mockRejectedValue(new ai.Xato('BYUDJET_YOQ', 'AI uchun oylik limit belgilanmagan'));
+    ai.hisobli.mockRejectedValue(new ByudjetXatosi('BYUDJET_YOQ', 'AI uchun oylik limit belgilanmagan'));
     const c = net(asos(umumiy));
     await updateIshla(envAi as never, msg('/jarvis Narxlar haqida tushuntir') as never);
     expect(javobMatni(c)).toContain('oylik limit');
@@ -160,8 +190,8 @@ describe('/jarvis — mavjud ai-savol (aiHisobli: limit + token yechish)', () =>
     const c = net(asos(umumiy));
     await updateIshla(envAi as never, msg('/jarvis') as never);
     await updateIshla(envAi as never, msg('/jarvis ' + 'x'.repeat(1001)) as never);
-    expect(ai.hisobli).not.toHaveBeenCalled(); expect(c.rpc).not.toContain('t2_ai_umumiy');
-    expect(javobMatni(c)).toContain('/jarvis <savol>'); expect(javobMatni(c)).toContain('juda uzun');
+    expect(ai.hisobli).not.toHaveBeenCalled(); expect(c.rpc).not.toContain('t2_agent_kasb_v1'); expect(c.rpc).not.toContain('t2_ai_umumiy');
+    expect(javobMatni(c)).toContain('Jarvis uchun kompaniyani tanlang.'); expect(javobMatni(c)).toContain('juda uzun');
   });
   it('soʻrov limiti: daqiqada 5 tadan keyin AI chaqirilmaydi', async () => {
     ai.hisobli.mockResolvedValue({ text: 'ok', provider: 'p', model: 'm' });
@@ -173,8 +203,51 @@ describe('/jarvis — mavjud ai-savol (aiHisobli: limit + token yechish)', () =>
   it('ruxsati yo‘q rol (document.read yo‘q) — middleware rad etadi, AI chaqirilmaydi', async () => {
     const c = net(asos({ ...umumiy, t2_men_v1: men(['company.read']) }));
     await updateIshla(envAi as never, msg('/jarvis Narxlar haqida tushuntir') as never);
-    expect(ai.hisobli).not.toHaveBeenCalled(); expect(c.rpc).not.toContain('t2_ai_umumiy');
+    expect(ai.hisobli).not.toHaveBeenCalled(); expect(c.rpc).not.toContain('t2_agent_kasb_v1');
   });
+});
+
+it('lists shared Jarvis chats only through the bound actor and selected company', async () => {
+  const tag = 'a'.repeat(32);
+  const row = { id: 'test-chat', sarlavha: 'Synthetic chat', yangilandi: '2026-11-16T10:00:00Z', toliq: true };
+  const c = net(asos({
+    t2_jarvis_suhbat_page_v1: (body) => ({ ok: true, royxat: body.p_before_id ? [] : [row],
+      keyingi: body.p_before_id ? null : { at: '2026-11-16T10:00:00.123456+00:00', row: '9007199254740993' } }),
+    t2_jarvis_suhbat_sync_v1: (body) => ({ ok: true, royxat: [row], suhbat: body.p_klient_id ? {
+      id: row.id, holat: 'changed', etag: tag, xabarlar: [{ r: 'ai', m: 'Shared synthetic answer' }], qisqartma: null,
+    } : null }),
+    t2_agent_kasb_v1: () => ({ ok: true, rol: 'pto', profil: 'pto', nom: 'Synthetic assistant',
+      vazifa: 'Synthetic remit', kategoriyalar: [], namuna_savollar: [] }),
+    t2_jarvis_suhbat_mutate_v1: () => ({ ok: true, id: row.id, etag: 'b'.repeat(32) }),
+  }));
+  expect(await updateIshla(ENV, msg('/jarvis') as never)).toBe('jarvis');
+  expect(await updateIshla(ENV, cb('j:c:17') as never)).toBe('cb:jarvis');
+  const pages = c.tg.find(x => x.metod === 'sendMessage' && x.yuk.reply_markup?.inline_keyboard?.some((items: any[]) =>
+    items[0].callback_data?.startsWith('j:p:')));
+  const older = pages?.yuk.reply_markup.inline_keyboard.at(-1)[0].callback_data;
+  expect(older).toMatch(/^j:p:17:/);
+  expect(older.length).toBeLessThanOrEqual(64);
+  expect(await updateIshla(ENV, cb(older) as never)).toBe('cb:jarvis');
+  expect(await updateIshla(ENV, cb('j:o:17:test-chat') as never)).toBe('cb:jarvis');
+  expect(await updateIshla(ENV, cb('j:o:18:test-chat') as never)).toBe('cb:jarvis');
+  expect(c.yuk.t2_jarvis_suhbat_sync_v1).toEqual([
+    { p_actor_id: UID, p_kompaniya_id: 17, p_klient_id: 'test-chat', p_etag: null },
+  ]);
+  expect(c.yuk.t2_jarvis_suhbat_page_v1).toEqual([
+    { p_actor_id: UID, p_kompaniya_id: 17, p_before_at: null, p_before_id: null },
+    { p_actor_id: UID, p_kompaniya_id: 17, p_before_at: '2026-11-16T10:00:00.123456Z', p_before_id: '9007199254740993' },
+  ]);
+  const sends = c.tg.filter(x => x.metod === 'sendMessage').map(x => x.yuk);
+  expect(sends.some(x => x.reply_markup?.inline_keyboard?.some((r: any[]) => r[0].callback_data === 'j:o:17:test-chat'))).toBe(true);
+  expect(sends.some(x => x.text.includes('Shared synthetic answer'))).toBe(true);
+  const prompt = sends.find(x => x.reply_markup?.force_reply && x.entities?.[0].url.includes('#jarvis-tg='));
+  expect(prompt).toBeTruthy();
+  expect(await updateIshla(ENV, msg('Salom', { reply_to_message: { from: { is_bot: true }, entities: prompt.entities } }) as never)).toBe('jarvis_reply');
+  expect(c.yuk.t2_jarvis_suhbat_mutate_v1).toEqual([{
+    p_actor_id: UID, p_kompaniya_id: 17, p_klient_id: row.id, p_etag: tag, p_amal: 'append',
+    p_sarlavha: null, p_xabarlar: [{ r: 'user', m: 'Salom' }, { r: 'ai', m: expect.stringContaining('Synthetic assistant') }],
+  }]);
+  expect(ai.hisobli).not.toHaveBeenCalled();
 });
 
 describe('/kunlik on|off', () => {
@@ -201,7 +274,7 @@ describe('/kunlik on|off', () => {
 describe('rasm → foto-dalil (umumiy, biriktirilmagan; summa yozilmaydi)', () => {
   const rasm = (caption?: string) => msg('', { text: undefined, caption, photo: [{ file_id: 'AgACsmall1234567890', width: 90, height: 90 }, { file_id: 'AgACbig123456789012', width: 1280, height: 960, file_size: 5 }] });
   const yukHandlers = (): Record<string, Handler> => ({
-    t2_obyekt: (_b, url) => (url.search.includes('select=kompaniya_id') ? [{ kompaniya_id: 17 }] : satrlar([{ id: 79, nom: 'Fast Food', kompaniya_id: 17 }, { id: 80, nom: 'Sinov bog', kompaniya_id: 17 }])),
+    t2_obyekt: (_b, url) => (url.search.includes('select=kompaniya_id') ? [{ kompaniya_id: 17 }] : satrlar([{ id: 79, nom: 'Fast Food', kompaniya_id: 17 }, { id: 80, nom: 'Boshqa bino', kompaniya_id: 17 }])),
     t2_document_registry: () => [{ kompaniya_id: 17 }],
     t2_document_canonical_reserve_v1: () => ({ ok: true, document_id: 55, r2_key: 'k/55', canonical_storage_status: 'reserved' }),
     t2_document_canonical_finalize_v1: () => ({ ok: true, revision_seq: 1, sha256: 'x', sha256_verified: true, versiya: 1 }),
@@ -320,6 +393,12 @@ describe('callback: hujjat tasdiqi — bog‘lanish + ruxsat SERVERDA', () => {
     expect(c.yuk.t2_hujjat_zanjir_qaror_v1).toEqual([{ p_actor_id: UID, p_kompaniya_id: 17, p_zanjir_id: 5, p_qaror: 'tasdiqlash', p_izoh: null }]);
     expect(javobMatni(c)).toContain('tasdiqlandi');
     expect(c.tg.find((x) => x.metod === 'editMessageReplyMarkup')!.yuk).toMatchObject({ chat_id: TG, message_id: 42, reply_markup: { inline_keyboard: [] } });
+  });
+  it('QULF: PIN/biometrik talab qilinsa «Ha» botda tasdiqlamaydi — RPC chaqirilmaydi, Mini App ga yo‘naltiradi', async () => {
+    const c = net(asos({ ...qaror(), ...hujjatOqish(), t2_qulf_talab_v1: () => ({ talab: true, rejim: 'pin', pin: true, kalit: false }) }));
+    expect(await updateIshla(ENV, cb('tqy:5:1-1') as never)).toBe('cb:tasdiq_step_up');
+    expect(c.rpc).not.toContain('t2_hujjat_zanjir_qaror_v1');
+    expect(javobMatni(c)).toContain('PIN yoki biometrik');
   });
   it('ESKIRGAN «Ha»: so‘rovdan keyin zanjir keyingi qadamga/raundga o‘tgan — hech narsa tasdiqlanmaydi', async () => {
     for (const [nom, zanjir] of [
@@ -493,7 +572,8 @@ describe('rasm → fakt qatori: Bo‘lim → so‘z → qator → foto-dalil yan
   it('javob bot xabariga emas / belgisiz / buzilgan belgi — qidiruv ishlamaydi (oddiy matn e’tiborsiz)', async () => {
     const c = net(asos(fotoH));
     for (const reply of [{ from: { is_bot: false }, text: '[fq:9:79:101]' }, { from: { is_bot: true }, text: 'salom' }, { from: { is_bot: true }, text: '[fq:9:x:101]' }, undefined]) {
-      expect(await updateIshla(ENV, msg('beton', { reply_to_message: reply }) as never)).toBe('nomalum');
+      // Qidiruv belgisisiz oddiy matn — qator qidiruvi emas; yordam ro'yxati o'rniga Jarvis'ga ketadi (kutilgan niyat yo'q).
+      expect(await updateIshla(ENV, msg('beton', { reply_to_message: reply }) as never)).toBe('jarvis_matn');
     }
     expect(c.rpc).not.toContain('t2_qator');
   });
@@ -517,7 +597,8 @@ describe('rasm → fakt qatori: Bo‘lim → so‘z → qator → foto-dalil yan
   });
   it('ruscha: tugma va xabarlar ruscha', async () => {
     const c = net(asos(fotoH));
-    const u = cb('fb:9:79'); (u.callback_query.from as any).language_code = 'ru';
+    HISOB_TIL = 'ru';
+    const u = cb('fb:9:79'); (u.callback_query.from as any).language_code = 'en';
     await updateIshla(ENV, u as never);
     expect(javobMatni(c)).toContain('К какому разделу');
   });
@@ -563,16 +644,16 @@ describe('/fakt <obyekt#> <matn> — AI taklifi → ko‘rib chiqish → faqat Q
     expect(c.rpc).not.toContain('t2_usta_fakt_qoralama_v1'); expect(javobMatni(c)).toContain('saqlanmadi');
   });
   it('byudjet/limit tugagan — server xabari; qator qidirilmaydi, hech narsa yozilmaydi', async () => {
-    ai.hisobli.mockRejectedValue(new ai.Xato('BYUDJET_YOQ', 'AI uchun oylik limit belgilanmagan'));
+    ai.hisobli.mockRejectedValue(new AiByudjetXatosi('BYUDJET_YOQ', 'AI uchun oylik limit belgilanmagan'));
     const c = net(hamma());
     await updateIshla(envAi as never, msg('/fakt 79 beton quyish 12,5 m3') as never);
     expect(javobMatni(c)).toContain('oylik limit'); expect(c.rpc).not.toContain('t2_qator');
   });
   it('begona obyekt / format / uzun matn / limit: AI chaqirilmaydi', async () => {
     const c = net(hamma());
-    for (const t of ['/fakt', '/fakt beton', '/fakt 999 beton 5', '/fakt 79 ' + 'x'.repeat(501)]) await updateIshla(envAi as never, msg(t) as never);
+    for (const t of ['/fakt', '/fakt 999 beton 5', '/fakt 79 ' + 'x'.repeat(501)]) await updateIshla(envAi as never, msg(t) as never);
     expect(ai.hisobli).not.toHaveBeenCalled();
-    const j = javobMatni(c); expect(j).toContain('Format: /fakt'); expect(j).toContain('sizga ochiq emas'); expect(j).toContain('juda uzun');
+    const j = javobMatni(c); expect(j).toContain('Fakt: nima bajarilganini'); expect(j).toContain('sizga ochiq emas'); expect(j).toContain('juda uzun');
     ai.hisobli.mockResolvedValue(niyat()); limitTozala();
     for (let i = 0; i < 7; i++) await updateIshla(envAi as never, msg('/fakt 79 beton quyish ' + i) as never);
     expect(ai.hisobli).toHaveBeenCalledTimes(5); expect(javobMatni(c)).toContain('Juda ko‘p so‘rov');

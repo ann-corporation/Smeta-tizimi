@@ -55,6 +55,9 @@ export const STANDART_ZANJIRLAR: Readonly<Record<string, readonly string[]>> = {
   aosr: ['texnadzor', 'buyurtmachi'],
   lab_protokol: ['texnadzor'],
   akt_osvidetelstvovaniya: ['texnadzor', 'buyurtmachi'],
+  yakuniy_qabul: ['pudratchi', 'texnadzor', 'buyurtmachi'],
+  nuqson_dalolatnoma: ['pudratchi', 'buyurtmachi'],
+  namuna_akti: ['texnadzor', 'laboratoriya'],
   loyiha_ozgarish: ['loyihachi', 'buyurtmachi'],
   ekspertiza_javob: ['loyihachi', 'ekspertiza'],
 };

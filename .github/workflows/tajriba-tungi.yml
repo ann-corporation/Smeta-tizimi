@@ -1,0 +1,58 @@
+name: tajriba-tungi
+
+# Tungi tajriba indeksi (R2): tasdiqlangan smetalar va Studio tanlovlaridan ILGARI KO'RILMAGANLARI indeksga qo'shiladi
+# (frontend/functions/_shared/tajriba-tick.ts; indeks R2 normativ/tajriba/v1/ da, bazada emas). Postgres R2 ga yoza olmaydi -
+# shu workflow Pages Function /api/tajriba-tick ni chaqiradi. Oyna 17:00-06:00 UTC (endpoint ham tekshiradi). GitHub cron 4-19 soat kechikadi - shuning uchun uch marta;
+# keyingilari ilgari ko'rilganlarni qayta ishlamaydi (kursor), ish bo'lmasa darrov tugaydi.
+# Sirlar arxiv-tungi / telegram-kunlik bilan bir xil: BILDIRISHNOMA_CRON_KALIT + repo o'zgaruvchisi PROD_URL.
+# Chaqiruv <= 5 obyekt + <= 500 tanlov; "qoldi":true bo'lsa davom etadi; <= 40 chaqiruv.
+on:
+  schedule:
+    - cron: '20 17 * * *'
+    - cron: '50 21 * * *'
+    - cron: '20 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tajriba-tungi
+  cancel-in-progress: false
+
+jobs:
+  tajriba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BILDIRISHNOMA_CRON_KALIT: ${{ secrets.BILDIRISHNOMA_CRON_KALIT }}
+      PROD_URL: ${{ vars.PROD_URL }}
+    steps:
+      - name: Tajriba indeksini yangilash
+        run: |
+          if [ -z "$BILDIRISHNOMA_CRON_KALIT" ] || [ -z "$PROD_URL" ]; then
+            echo "::error::Tungi o‘rganish uchun server yoki cron kaliti sozlanmagan."
+            exit 1
+          fi
+          for i in $(seq 1 40); do
+            if ! code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/tajriba-tick" \
+              -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" \
+              --data '{}' --max-time 120); then
+              echo "::error::Tungi o‘rganish serveriga ulanish muvaffaqiyatsiz."
+              exit 1
+            fi
+            if [ "$code" != "200" ] || ! jq -e '.ok == true and (.oyna | type) == "boolean" and (.qoldi | type) == "boolean"' resp.json >/dev/null; then
+              echo "::error::Tungi o‘rganish muvaffaqiyatsiz (HTTP $code)."
+              exit 1
+            fi
+            if jq -e '.oyna == false' resp.json >/dev/null; then
+              if [ "$i" -eq 1 ]; then echo "::warning::Tungi o‘rganish oynasi yopiq - bu ishga tushirish hech narsa indekslamadi."; exit 0; fi
+              echo "::error::Indeks navbati tugamasidan vaqt oynasi yopildi."
+              exit 1
+            fi
+            jq -c '{obyekt, tanlov, yozildi, qoldi}' resp.json
+            if jq -e '.qoldi == false' resp.json >/dev/null; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::Indeks navbati 40 partiyada tugamadi."
+          exit 1

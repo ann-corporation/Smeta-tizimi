@@ -3,6 +3,7 @@
  * Loyiha | Smeta | Fakt uch ustunli solishtirma, pul ta'siri (lib/hisob-yadro) va har farq uchun qaror (mavjud zamena / qo'shimcha ish RPC lari).
  * Asl smeta o'zgarmaydi. AI bilan o'qish (rasm) alohida PR #266 (`/api/ai-loyiha`) ga tayanadi: bu yerda faqat taklif ro'yxati.
  */
+import { aslFaylSaqla } from '../../api/t2-asl-fayl';
 import { matnSora } from '../../umumiy/ui/Tasdiq';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
@@ -32,11 +33,13 @@ import { revizyaFarqi } from '../../lib/loyiha-smeta/revizya';
 import { birlikkaQaytar } from '../../lib/loyiha-smeta/birlik';
 import { solishtirmaHujjatXlsx } from '../../lib/loyiha-smeta/solishtirma-export';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
+import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { t } from '../../i18n/til';
 import { Bolim } from '../zakazchik/tomon-ui';
 import { TahrirFarqi } from './TahrirFarqi';
 import { inp, tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
+import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 
 const FARQ_NOMI: Record<FarqTuri, string> = {
   loyihada_bor_smetada_yoq: 'Loyihada bor — smetada yo‘q', smetada_bor_loyihada_yoq: 'Smetada bor — loyihada yo‘q', hajm_farqi: 'Hajm farqi',
@@ -144,12 +147,13 @@ export default function LoyihaSmetaFakt() {
   const smetaById = useMemo(() => new Map(smeta.map((q) => [q.id, q])), [smeta]);
 
   /* ───── 1. PDF yuklash va o'qish ───── */
-  async function faylTanlandi(files: FileList | null) {
+  async function faylTanlandi(files: FileList | File[] | null) {
     if (!files?.length) return;
     setBand(true);
     try {
       const out: Yuklangan[] = [];
       for (const f of Array.from(files)) {
+        void aslFaylSaqla(f, { kompaniyaId, obyektId: typeof obyektId === 'number' ? obyektId : null, turi: 'asl_boshqa' });
         const buf = await f.arrayBuffer();
         const sha = await sha256Hex(buf);
         let items = await keshdanOl(kompaniyaId!, sha);   // R2 keshi: shu PDF qayta tahlil qilinmaydi
@@ -252,7 +256,7 @@ export default function LoyihaSmetaFakt() {
     try {
       const nom = obyektlar.find((o) => o.id === obyektId)?.nom ?? String(obyektId);
       const x = solishtirmaHujjatXlsx(farqlar, jami, { obyektNomi: nom });
-      const r = await hujjatTokenBilan({ kompaniyaId, bytes: x.bytes, hujjat: 'LOYIHA_SMETA_FAKT', sabab: `Ведомость сопоставления проекта, сметы и факта · ${nom}`, obyekt: obyektId }, () => downloadBlob(x.bytes, x.faylNomi));
+      const r = await hujjatTokenBilan({ kompaniyaId, bytes: x.bytes, hujjat: 'LOYIHA_SMETA_FAKT', disk: diskJoy({ tur: 'loyiha_smeta_fakt', kompaniyaId, obyektId, obyekt: nom, faylNomi: x.faylNomi }), sabab: `Ведомость сопоставления проекта, сметы и факта · ${nom}`, obyekt: obyektId }, () => downloadBlob(x.bytes, x.faylNomi));
       toast(r.ok ? (r.xabar || t('Vedomost tayyor')) : r.xabar, r.ok ? 'ok' : 'danger');
     } catch { toast(t('Excel fayli tuzilmadi. Qayta urinib ko‘ring.'), 'danger'); } finally { setBand(false); }
   }
@@ -309,7 +313,7 @@ export default function LoyihaSmetaFakt() {
               <input className={inp} aria-label={t('Yangi tahrir nomi')} placeholder={t('Yangi tahrir nomi')} value={yangiTahrirNom} onChange={(e) => setYangiTahrirNom(e.target.value)} />
               <button type="button" className={tugma} disabled={!yangiTahrirNom.trim()} onClick={() => void tahrirYarat()}>{t('Tahrir ochish')}</button>
             </div>
-            <input type="file" accept="application/pdf" multiple disabled={band} onChange={(e) => void faylTanlandi(e.target.files)} aria-label={t('Chizma PDF fayllari')} />
+            <input type="file" accept="application/pdf" multiple disabled={band} onChange={(e) => void faylTanlandi(e.target.files)} aria-label={t('Chizma PDF fayllari')} /><DiskdanTanlashTugma kopmi accept="application/pdf" disabled={band} onFayllar={(f) => faylTanlandi(f)} />
             {band && <p className="mt-2 text-xs">{t('O‘qilmoqda…')}</p>}
             {fayllar.length > 0 && (
               <div className="mt-3 space-y-2 text-[13px]">

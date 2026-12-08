@@ -1,0 +1,24 @@
+{
+  "id": "C11-WAREHOUSE-LEDGER-20261027",
+  "title": "C11.1 central receipt ledger + storno source packet",
+  "owner": "codex",
+  "machine": "Anvar",
+  "branch": "codex/c11-warehouse-ledger-20261027",
+  "base_sha": "f0eddfc05253717e6c259fad86d68fc7cafcbfbc",
+  "status": "superseded",
+  "owns": [
+    "supabase/migrations/20261113810000_c11_warehouse_receipt_v1.sql",
+    "supabase/migrations/20261113810000_c11_warehouse_receipt_v1.rollback.sql",
+    "supabase/tests/c11_warehouse_receipt_v1.sql",
+    "supabase/tests/c11-warehouse-pglite.mjs",
+    "docs/architecture/warehouse/C11_LEDGER.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "C:/Temp/GAS-c11-contract-20261027/docs/architecture/warehouse/C11_CONTRACT.md"
+  ],
+  "production_write_allowed": false,
+  "note": "L0 review 2026-10-28 (3), PR189 only: self-seeded rollback acceptance, permission-checked receipt list/totals, <=1000 rows and exact receipt replay. Clean worktree C:/Temp/GAS-c11-ledger-review-20261028, working branch codex/c11-ledger-review-20261028; delivery to existing PR189 branch. PR190/182 frozen, no push. Synthetic SQL runner uses explicit mock guards; target Supabase acceptance/apply/merge remain L0. No production DDL/DML by Codex. | Lock closed 2026-12-03 by owner decision (stale locks): branch codex/c11-warehouse-ledger-20261027 has 0 commits ahead of main, last commit 2026-10-28."
+}

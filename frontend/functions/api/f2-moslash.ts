@@ -45,6 +45,7 @@ import type { AktNode, F2MatchOptions, LrvNode } from '../../src/lib/f2-match-en
 import { f2FaylOqiCore, readXlsx } from '../../src/lib/f2-import-parse';
 import type { F2ColumnConfig } from '../../src/lib/f2-import-parse';
 import { tekshir } from '../_shared/auth';
+import { smetaTransportTaklifi } from '../../src/lib/transport-yoy/smeta-yuk';
 
 type Env = { SESSIYA_KALIT: string };
 
@@ -110,7 +111,12 @@ export async function handleFaylOqi(body: FaylOqiBody) {
   if (!sheet) return Response.json({ ok: false, code: 'SHEET_NOT_FOUND' }, { status: 404 });
 
   const result = f2FaylOqiCore(sheet.rows, body.colConfig);
-  return Response.json({ sheetName: sheet.name, sheetNames: workbook.sheets.map((s) => s.name), ...result });
+  /* Smeta importi: «Расчёт затрат транспорта» varag'i bo'lsa — `transport_yoy` yuki (preview uchun) javobga qo'shiladi (mavjud maydonlar o'zgarmaydi). */
+  let transport_yoy: ReturnType<typeof smetaTransportTaklifi> | undefined;
+  try {
+    transport_yoy = smetaTransportTaklifi(workbook.sheets, (result as { tree?: unknown }).tree, [sheet.name]) ?? undefined;
+  } catch { /* transport varag'i yordamchi: o'qilmasa import buzilmaydi */ }
+  return Response.json({ sheetName: sheet.name, sheetNames: workbook.sheets.map((s) => s.name), ...result, ...(transport_yoy ? { transport_yoy } : {}) });
 }
 
 export function handleMoslash(body: MoslashBody) {

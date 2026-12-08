@@ -1,0 +1,20 @@
+{
+  "id": "SUHBAT-ADR-20261205",
+  "title": "Q0 Suhbat: ichki messenger ADR (DO + R2, Free limitlar)",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/suhbat-adr",
+  "base_sha": "08bc9f774",
+  "status": "merged",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/architecture/EKOTIZIM_EGASI_QARORLARI_2026-12-05.md"
+  ],
+  "owns": [
+    "docs/architecture/SUHBAT_ADR_2026-12.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Faqat hujjat. Suhbat sessiyasi; bosh sessiya ko'rib chiqdi (ma'qul).",
+  "merged_pr": 892
+}

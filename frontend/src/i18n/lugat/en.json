@@ -565,6 +565,7 @@
   "Parolni ko‘rsatish": "Show password",
   "Bepul tarif: 300 token (taxminan 150 ta F2 hujjati). Keyin tarifni «Tokenlar va obuna» bo‘limida tanlaysiz.": "Free plan: 300 tokens (about 150 F-2 documents). Then choose a plan in Tokens and subscription.",
   "Qayta urinish": "Retry",
+  "Hisoblab bo‘lmadi": "Could not be calculated",
   "Obyektlar": "Sites",
   "Shartnomalar": "Contracts",
   "Sahifa topilmadi": "Page not found",
@@ -3207,5 +3208,6 @@
   "To‘liq rahbar paneli": "Full executive dashboard",
   "To‘lov yozuvlari kiritilmagan": "No payment records entered",
   "Topshiriq ochiq": "Tasks open",
-  "Xavfli obyekt yo‘q": "No risky objects"
+  "Xavfli obyekt yo‘q": "No risky objects",
+  "Kabinetni almashtirish": "Switch cabinet"
 }

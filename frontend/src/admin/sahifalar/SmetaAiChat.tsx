@@ -5,6 +5,8 @@
  * (the model only chooses among found candidates), the CODE computes quantities from the formula, and the
  * user adds the ready works to the estimate in one undoable step.
  */
+import { aslFaylSaqla } from '../../api/t2-asl-fayl';
+import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n/til';
 import type { StudioCommand } from '../../lib/smeta-studio/commands';
@@ -39,11 +41,16 @@ async function ilovaTayyorla(f: File): Promise<Ilova> {
   return { nom: f.name, mimeType, data: btoa(s) };
 }
 import { manbaMaterialiniTekshir, suhbatJavobiniTekshir, type SuhbatXabari, type TanlovNomzodi, type TanlovSorovi } from '../../lib/smeta-ai/protokol';
-import { birlashtir, katalogSahifasi, nomzodlarTop, smetagaQoshish, tanlovSorovi, tanlovDalili, tanlovZidmi, tasdiqKerak, type AiIsh, type AiKatalog } from '../../lib/smeta-ai/worker';
+import { xotiraOl, xotiraSaqla, xotiraYoz } from '../../lib/smeta-ai/norm-xotira';
+import { StudioMoslashFonda } from '../../lib/smeta-ai/studio-moslash-fonda';
+import { friksiyaBoshla } from '../../lib/osuvchi/friksiya';
+import { birlashtir, katalogSahifasi, kichikNomzodlar, nomzodlarTopEski, smetagaQoshish, xotiraMatni, tanlovSorovi, tanlovDalili, tanlovZidmi, tasdiqKerak, type AiIsh, type AiKatalog, type IshMoslashSorovi } from '../../lib/smeta-ai/worker';
 import { ifodaHisobla } from '../../lib/smeta-ai/ifoda';
+import { tezNiyat } from '../../lib/smeta-ai/tez-niyat';
 import { foundationReference } from '../../lib/smeta-ai/normative-reference';
+import { shnqNomzodlar } from '../../lib/smeta-ai/shnq-moslash';
 import { includedWorkReviews } from '../../lib/smeta-ai/included-work';
-import { smetachiSuhbat, smetachiTanla, smetaTajribaYoz, smetaXotirasi, smetaXotiraYoz, type XotiraDaraja, type XotiraYozuv } from '../../api/smeta-ai';
+import { smetachiSuhbat, smetachiTanla, smetaResursAmaliyoti, smetaTajribaYoz, smetaXotirasi, smetaXotiraYoz, type XotiraDaraja, type XotiraYozuv } from '../../api/smeta-ai';
 import { ModelChip } from '../../umumiy/ui/ModelChip';
 import { AgentAmallar, AgentQadamlar, AgentXabarlar } from '../../umumiy/ui/ai-yordamchi/AgentQismlar';
 
@@ -101,6 +108,8 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
   const [xotiraOchiq, setXotiraOchiq] = useState(false);
   const xotiraYangila = useCallback((kid: number) => smetaXotirasi(kid).then(x => { if (tirik.current) { setXotira(x.yozuvlar); setSuperadmin(x.superadmin); } }), []);
   useEffect(() => { if (kompaniyaId != null) void xotiraYangila(kompaniyaId); }, [kompaniyaId, xotiraYangila]);
+  const matcher = useRef<StudioMoslashFonda | null>(null);
+  useEffect(() => () => { matcher.current?.yop(); matcher.current = null; }, [katalog, kompaniyaId]);
   const [amallar, setAmallar] = useState<Array<AgentAmal & { tanlangan: boolean; ogoh: string | null }>>([]);
   const sourceScope = katalog?.manifest.revision === COEFFICIENT_SOURCE_REVISION ? `:norm-library:${COEFFICIENT_SOURCE_REVISION}` : '';
   const kalit = saqlashKalit(`${kompaniyaId}:${doc.draftId}${sourceScope}`);
@@ -128,6 +137,10 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
   const qadam = useCallback((matn: string, holat: Qadam['holat'] = 'ishda') => setQadamlar(l => [...l.map(x => (x.holat === 'ishda' ? { ...x, holat: 'ok' as const } : x)), { matn, holat }].slice(-40)), []);
   useEffect(() => jarayonTingla(q => qadam(q.matn, q.holat)), [qadam]);
   const [holat, setHolat] = useState('');
+  /** Diskdan tanlangan fayl: kompyuterdan yuklangan fayl bilan bir xil yo'l (asl nusxa + AI ilovasi). */
+  const diskFaylQabul = (f: File) => {
+    void ilovaTayyorla(f).then(setIlova).catch((err) => setHolat(err instanceof Error && err.message === 'FAYL_KATTA' ? t('Fayl juda katta (7 MB gacha).') : t('Bu fayl turini o‘qib bo‘lmaydi (rasm, PDF, Excel, Word).')));
+  };
   const [tinglash, setTinglash] = useState(false);
   const rec = useRef<SpeechRec | null>(null);
   const oxir = useRef<HTMLDivElement>(null);
@@ -138,78 +151,168 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
   useEffect(() => { try { localStorage.setItem(kalit, JSON.stringify({ xabarlar: xabarlar.slice(-30), ishlar })); } catch { /* storage off */ } }, [xabarlar, ishlar, kalit]);
   useEffect(() => { oxir.current?.scrollIntoView?.({ block: 'nearest' }); }, [xabarlar.length, band]);
 
+  function moslashniBoshlash() {
+    if (!matcher.current && katalog && kompaniyaId != null) matcher.current = new StudioMoslashFonda(katalog, kompaniyaId);
+    return matcher.current;
+  }
+
   /** Ground intents in the catalogue: candidates by search, then the cheap model picks among them. */
   async function asosla(list: AiIsh[]): Promise<AiIsh[]> {
     if (!katalog || kompaniyaId == null) return list;
-    let next = list.map(i => (i.nomzodlar.length ? i : { ...i, nomzodlar: nomzodlarTop(katalog, i) }));
+    // 1) Local matching pipeline (BM25 + strict unit filter + evidence + calibrated confidence): a confident line is marked at once,
+    //    the model only reranks the shortlist of lines the pipeline is unsure about.
+    const xotira = xotiraOl(kompaniyaId);   // company memory: codes confirmed here before for similar text come first
+    const client = moslashniBoshlash();
+    const run = async (items: IshMoslashSorovi[], context: AiIsh[]) => {
+      // hajmIfoda lets the matcher drop the quantity's own numbers («20 m²» is not «толщиной 20 мм») and check volume bands.
+      const results = await client?.mosla(items.map(({ id, bolim, tavsif, birlik, qidiruv, toplam, hajmIfoda }) => ({ id, bolim, tavsif, birlik, qidiruv, toplam, hajmIfoda })),
+        context.map(({ id, bolim, tanlangan }) => ({ id, bolim, tanlangan: tanlangan ? { kod: tanlangan.kod } : null })), xotira);
+      return new Map(items.map((item, index) => [item.id, results?.[index] ?? null]));
+    };
+    const results = await run(list.filter(i => !i.tanlangan), list);
+    if (!tirik.current || matcher.current !== client) return list;
+    const kodTekshirish = new Set<string>();
+    let next = list.map(i => {
+      if (i.tanlangan) return i;
+      const r = results.get(i.id);
+      if (r?.kodTekshirish || r?.holat === 'KOD') kodTekshirish.add(i.id);
+      if (i.nomzodlar.length && !r?.kodTekshirish && r?.holat !== 'KOD') return i;
+      if (!r) return { ...i, nomzodlar: nomzodlarTopEski(katalog, i) };
+      return { ...i, nomzodlar: r.nomzodlar, tanlangan: !i.tanlangan && r.avto ? r.avto : i.tanlangan };
+    });
     for (const i of next.filter(x => !x.tanlangan)) qadam(t('Katalogdan qidiryapman «{q}» — {n} ta nomzod', { q: i.qidiruv[0] ?? i.tavsif, n: i.nomzodlar.length }));
+    for (const i of next.filter(x => x.tanlangan && !x.tanlangan.qolda && !list.find(o => o.id === x.id)?.tanlangan)) qadam(t('«{i}» → {k} {n} — tizim tanlovi', { i: i.tavsif, k: i.tanlangan!.kod, n: i.tanlangan!.nom.slice(0, 70) }), i.tanlangan!.taxmin ? 'savol' : 'ok');
     next = next.map(i => i.tanlangan && !i.tanlangan.qolda && tanlovZidmi(i, { ...i.tanlangan, id: i.tanlangan.workId }, next) ? { ...i, tanlangan: null } : i);
     if (tirik.current) setIshlar(next);
+    const shnqDalilKesh = new Map<string, Promise<unknown[]>>();
+    const shnqBilan = async (rows: AiIsh[], context: AiIsh[]) => {
+      const grounded = new Map<string, Awaited<ReturnType<typeof shnqNomzodlar>>>();
+      const pending = rows.sort((a, b) => a.nomzodlar.length - b.nomzodlar.length).slice(0, 16);
+      const deadline = AbortSignal.timeout(5500);
+      for (let offset = 0; offset < pending.length && !deadline.aborted && tirik.current; offset += 4) {
+        await Promise.all(pending.slice(offset, offset + 4).map(async i => {
+          const hits = await shnqNomzodlar(katalog, kompaniyaId, i, context, deadline, shnqDalilKesh);
+          if (hits.length) grounded.set(i.id, hits);
+        }));
+      }
+      return grounded;
+    };
+    const shnqBirlashtir = (i: AiIsh, hits: Awaited<ReturnType<typeof shnqNomzodlar>>) =>
+      ({ ...i, nomzodlar: [...hits, ...i.nomzodlar.filter(n => !hits.some(h => h.id === n.id))].slice(0, 20) });
+    const grounded = await shnqBilan(next.filter(i => !i.tanlangan && !kodTekshirish.has(i.id)), next);
+    if (!tirik.current) return list;
+    next = next.map(i => {
+      const hits = grounded.get(i.id);
+      return hits ? shnqBirlashtir(i, hits) : i;
+    });
     // Up to two rounds: when no candidate fits, the model rephrases in normative wording and the catalogue is searched again.
     let qaytaIds: Set<string> | null = null;
     for (let round = 0; round < 2; round++) {
-      const sor = next.filter(i => !i.tanlangan && (i.nomzodlar.length || round === 0) && (!qaytaIds || qaytaIds.has(i.id))).map(i => tanlovSorovi(i, next));
+      const sor = next.filter(i => !i.tanlangan && !kodTekshirish.has(i.id) && (i.nomzodlar.length || round === 0) && (!qaytaIds || qaytaIds.has(i.id))).map(i => tanlovSorovi(i, next));
       if (!sor.length) break;
       setBand('tanlash');
-      // Small batches: a bill of quantities easily has dozens of works × 15 long norm names (one request hit the size limit).
+      // Only the lines the pipeline could not settle reach the model (it reranks ≤ 20 candidates each). Batches of 8 sent eight at a time:
+      // a 100-line smeta is ≈ 60 unsure lines = ONE wave of model calls (it was 34 batches of 3 in 9 sequential waves, capped at 40 lines).
+      // A failed batch does not stop the others.
       const tanlovlar: Array<{ id: string; ishId: string | null; sabab: string; qidiruv?: string[] }> = [];
       let xatoBor = false;
-      // Batches of 3 sent four at a time: 8 works × 15 long norms ran past the 20 s model limit (production 2026-10-16),
-      // one work answers in ≈ 9 s. A failed batch does not stop the others.
+      const SOROV_CHEGARA = 120, TOP_HAJMI = 8, PARALLEL = 8;
       const toplar: TanlovSorovi[][] = [];
-      for (let b = 0; b < Math.min(sor.length, 40); b += 3) toplar.push(sor.slice(b, Math.min(b + 3, 40)));
+      for (let b = 0; b < Math.min(sor.length, SOROV_CHEGARA); b += TOP_HAJMI) toplar.push(sor.slice(b, Math.min(b + TOP_HAJMI, SOROV_CHEGARA)));
       qadam(t('AI {n} ta ish uchun nomzodlarni solishtirmoqda (tizim tajribasi va yuklangan smetalar amaliyoti bilan)…', { n: sor.length }));
-      for (let b = 0; b < toplar.length; b += 4) {
-        const javoblar = await Promise.all(toplar.slice(b, b + 4).map(t => smetachiTanla(kompaniyaId, t)));
+      for (let b = 0; b < toplar.length; b += PARALLEL) {
+        const javoblar = await Promise.all(toplar.slice(b, b + PARALLEL).map(t => smetachiTanla(kompaniyaId, t)));
         if (!tirik.current) return list;
         for (const r of javoblar) { if (r.ok) tanlovlar.push(...r.tanlovlar); else { setHolat(xato(r.code, r.message)); xatoBor = true; } }
       }
       if (xatoBor && !tanlovlar.length) break;
       const by = new Map(tanlovlar.map(x => [x.id, x]));
+      const retries = round === 0 ? await run(next.flatMap(i => {
+        const c = by.get(i.id);
+        return !c?.ishId && c?.qidiruv?.length ? [{ ...i, qidiruv: c.qidiruv }] : [];
+      }), next) : null;
+      if (!tirik.current || matcher.current !== client) return list;
       const qayta = new Set<string>();
+      const shnqQayta: AiIsh[] = [];
       next = next.map(i => {
+        if (kodTekshirish.has(i.id)) return i;
         const c = by.get(i.id), n = c?.ishId ? i.nomzodlar.find(x => x.id === c.ishId) : null;
         if (n && !tanlovZidmi(i, n, next)) {
-          const taxmin = /TAXMIN|taxmin|предполож|assum/.test(c!.sabab);
+          const taxmin = !!n.shnq || /TAXMIN|taxmin|предполож|assum/.test(c!.sabab);
           qadam(t('«{i}» → {k} {n} — {s}', { i: i.tavsif, k: n.kod, n: n.nom.slice(0, 70), s: c!.sabab }), taxmin ? 'savol' : 'ok');
-          return { ...i, tanlangan: { workId: n.id, kod: n.kod, nom: n.nom, birlik: n.birlik, sabab: c!.sabab, ...(taxmin ? { taxmin: true } : {}) } };
+          return { ...i, ...(n.shnq ? { tasdiqlandi: false } : {}), tanlangan: { workId: n.id, kod: n.kod, nom: n.nom, birlik: n.birlik, sabab: c!.sabab, ...(taxmin ? { taxmin: true } : {}) } };
         }
         if (c && !c.ishId) qadam(t('«{i}»: mos norma topilmadi{q}', { i: i.tavsif, q: c.qidiruv?.length ? t(' — qayta qidiraman: {q}', { q: c.qidiruv.join('; ') }) : '' }), c.qidiruv?.length ? 'ishda' : 'savol');
         if (round === 0 && c?.qidiruv?.length) {
-          const extra = nomzodlarTop(katalog, { ...i, qidiruv: c.qidiruv });
+          const r = retries?.get(i.id);
+          if (r?.kodTekshirish) return { ...i, nomzodlar: r.nomzodlar };
+          const alternate = c.qidiruv.filter(query => !i.qidiruv.some(original => original.trim().toLowerCase() === query.trim().toLowerCase()));
+          if (alternate.length) shnqQayta.push({ ...i, qidiruv: alternate });
+          const extra = r?.nomzodlar ?? nomzodlarTopEski(katalog, { ...i, qidiruv: c.qidiruv });
           const fresh = extra.filter(x => !i.nomzodlar.some(o => o.id === x.id));
-          if (fresh.length) { qayta.add(i.id); return { ...i, nomzodlar: [...fresh, ...i.nomzodlar].slice(0, 15) }; }
+          if (fresh.length) { qayta.add(i.id); return { ...i, nomzodlar: [...fresh, ...i.nomzodlar].slice(0, 20) }; }
         }
         return i;
       });
+      if (shnqQayta.length) {
+        const retryHits = await shnqBilan(shnqQayta, next);
+        if (!tirik.current) return list;
+        next = next.map(i => {
+          const hits = retryHits.get(i.id);
+          if (!hits?.some(h => !i.nomzodlar.some(n => n.id === h.id && n.shnq))) return i;
+          qayta.add(i.id);
+          return shnqBirlashtir(i, hits);
+        });
+      }
       if (tirik.current) setIshlar(next);
       if (!qayta.size) break;
       qaytaIds = qayta;
     }
-    // A declined or ambiguous choice stays unresolved until the user clarifies it.
-    return next;
+    // A declined or ambiguous choice stays unresolved until the user clarifies it. The user sees at most 3 candidates (the chosen one
+    // first, each with its confidence); «katalogda topilmadi» when nothing fits — the manual search still reaches the whole catalogue.
+    return next.map(i => ({ ...i, nomzodlar: kichikNomzodlar(i) }));
   }
 
   async function yubor(txt?: string) {
     const m = (txt ?? matn).trim() || (ilova ? t('Ushbu loyiha hujjati bo‘yicha smeta ishlarini tuzing.') : '');
-    if (!m || band) return;
+    if (!m || band || executionLock.current) return;
     const yuborilganIlova = ilova ?? doimiy;
     if (ilova) setDoimiy(ilova);
     setIlova(null);
     if (kompaniyaId == null) { setHolat(t('Avval yuqorida kompaniyani tanlang.')); return; }
+    const kuzatuv = friksiyaBoshla('smeta-studio', 'suhbat-qidiruv', Date.now, kompaniyaId);
     const yangi = [...xabarlar, { rol: 'user' as const, matn: ilova ? `📎 ${ilova.nom}\n${m}` : m }];
     setXabarlar(yangi); setMatn(''); setHolat(''); setBand('suhbat'); setQadamlar([]);
+    moslashniBoshlash();
     qadam(t('Xabaringizni o‘qiyapman; smetadagi {n} ish{h} bilan solishtiraman', { n: Object.keys(doc.occurrences).length, h: yuborilganIlova ? t(' va biriktirilgan «{f}»', { f: yuborilganIlova.nom }) : '' }));
     try {
+      // One clearly stated work with its quantity («20 m² kafel teraman») needs no model: the glossary gives the intent at once,
+      // the catalogue decides the norm and a decided work is added (one «Bekor qilish» undoes it). Anything else goes to the model.
+      const tez = yuborilganIlova ? null : tezNiyat(m, `tz${Date.now().toString(36)}`);
+      if (tez) {
+        qadam(t('Tushundim: «{i}», {h} {b} — modelsiz, katalogdan o‘zim tanlayman', { i: tez.ish.tavsif, h: tez.ish.hajmIfoda ?? '', b: tez.ish.birlik }), 'ok');
+        const asoslangan = await asosla(birlashtir(ishlar, [...ishlar, tez.ish]));
+        if (!tirik.current) return;
+        const yangiIsh = asoslangan.find(i => i.id === tez.ish.id);
+        setXabarlar(x => [...x, { rol: 'assistant', matn: yangiIsh?.tanlangan?.taxmin
+          ? t('«{i}» → {k} {n}, {h} {b}. Ish turi aniq, lekin variant (qalinlik, diametr va h.k.) aytilmagan — eng yaqinini oldim: «Ha, to‘g‘ri» ni bosing yoki ro‘yxatdan almashtiring.', { i: tez.ish.tavsif, k: yangiIsh.tanlangan.kod, n: yangiIsh.tanlangan.nom, h: tez.ish.hajmIfoda ?? '', b: tez.ish.birlik })
+          : yangiIsh?.tanlangan
+          ? t('«{i}» → {k} {n}, {h} {b}.', { i: tez.ish.tavsif, k: yangiIsh.tanlangan.kod, n: yangiIsh.tanlangan.nom, h: tez.ish.hajmIfoda ?? '', b: tez.ish.birlik })
+          : t('«{i}» uchun bir nechta norma mos keladi — quyidagi variantlardan birini tanlang.', { i: tez.ish.tavsif }) }]);
+        if (yangiIsh?.tanlangan && yangiIsh.hajm && !tasdiqKerak(yangiIsh)) avtoQosh.current = yangiIsh.id;
+        setIshlar(asoslangan);
+        return;
+      }
       const focused=[...ishHavolalari(doc)].find(([,id])=>id===selectedWorkId);
       const selection=focused ? `\nINTERFEYSDA TANLANGAN ISH: [${focused[0]}]. Foydalanuvchi "shu ish" desa shu havola nazarda tutiladi. Tanlashning o‘zi hech qanday o‘zgartirish yoki koeffitsient sharoitini tasdiqlamaydi.` : '';
       const r = await smetachiSuhbat(kompaniyaId, yangi, ishlar, doc.context.objectLabel || doc.context.title,
         smetaXulosasi(doc, calcDoc(doc), c => (c && katalog ? katalog.unit(c)?.text ?? null : null)) + selection + (koefCatalog ? '\n' + coefficientCandidateSummary(doc,koefCatalog) : ''), yuborilganIlova);
       if (!tirik.current) return;
-      if (!r.ok) { setHolat(xato(r.code, r.message)); return; }
+      if (!r.ok) { kuzatuv.xato('AI_SOROV_XATO'); setHolat(xato(r.code, r.message)); return; }
       // A reply the server could not read (raw output attached) must never wipe the works agreed so far.
       // Faqat javob haqiqatan o'qilmaganda (savol/izoh bilan javob — bu tushunilgan javob, xato emas).
       if (r.tushunildi === false || ('xom' in r && r.xom && r.tushunildi == null && !r.ishlar.length)) {
+        kuzatuv.xato('MODEL_FORMAT');
         setXabarlar(x => [...x, { rol: 'assistant', matn: t('Javobni to‘liq tushunib bo‘lmadi — ishlar ro‘yxati o‘zgarmadi. Iltimos, aniqroq yozing yoki qayta yuboring.') }]);
         return;
       }
@@ -229,27 +332,50 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
       if (r.ogohlantirish) setHolat(r.ogohlantirish);
       // A conversational-only response must not erase the user's existing proposals.
       const asoslangan = r.ishlar.length ? await asosla(birlashtir(ishlar, r.ishlar)) : ishlar;
-      if (tirik.current) setIshlar(asoslangan);
-    } finally { setBand(''); }
+      if (tirik.current) {
+        if (r.ishlar.length && asoslangan.some(i => !i.tanlangan && !i.nomzodlar.length)) {
+          kuzatuv.xato(katalog ? 'NO_COMPATIBLE_MATCH' : 'KATALOG_YOQ');
+        }
+        setIshlar(asoslangan);
+      }
+    } finally {
+      if (tirik.current) { kuzatuv.tugadi(); setBand(''); }
+      else kuzatuv.tashlandi();
+    }
   }
 
   const overlaps = useMemo(() => includedWorkReviews(ishlar, doc), [ishlar, doc]);
   const tayyor = useMemo(() => ishlar.filter(i => i.tanlangan && i.hajm && !overlaps.has(i.id) && !tasdiqKerak(i)), [ishlar, overlaps]);
   const tasdiqKutadi = ishlar.filter(i => tasdiqKerak(i));
-  async function qosh() {
+  // A work the system itself decided from a single clear sentence is added without another click (owner 2026-12-03:
+  // «o'zi aniq bir ishni belgilamasdan faqat variant beradi»). It waits until the reply is finished and the line is really ready.
+  const avtoQosh = useRef<string | null>(null);
+  useEffect(() => {
+    const id = avtoQosh.current;
+    if (!id || band) return;
+    avtoQosh.current = null;
+    if (tayyor.some(i => i.id === id)) void qosh();
+  });
+  async function qosh(): Promise<boolean> {
+    let applied = false;
     if (tasdiqKutadi.length) qadam(t('{n} ta ishda AI taxmini tasdiqlanmagan — ular qo‘shilmaydi: {l}', { n: tasdiqKutadi.length, l: tasdiqKutadi.map(i => i.tavsif).join('; ') }), 'savol');
-    if (!katalog || !tayyor.length) return;
+    if (!katalog || !tayyor.length) return false;
     qadam(t('Smetaga qo‘shyapman: {n} ta ish', { n: tayyor.length }));
     setBand('qoshish');
     try {
       const r = await smetagaQoshish(doc, ishlar, katalog, newId);
-      if (!tirik.current) return;
+      if (!tirik.current) return false;
       if (r.commands.length && command({ type: 'BATCH', label: 'Smetachi AI', commands: r.commands })) {
+        applied = true;
         setIshlar(list => list.filter(i => !r.qoshildi.includes(i.id)));
         // The platform learns from every estimator: which norm was put for which described work (AI's pick or the person's own).
         if (kompaniyaId != null) {
           const tanlovlar = ishlar.filter(i => r.qoshildi.includes(i.id) && i.tanlangan).map(i => ({ kod: i.tanlangan!.kod, tavsif: i.tavsif.slice(0, 400), birlik: i.birlik, manba: i.tanlangan!.qolda ? 'qolda' as const : 'ai' as const }));
           if (tanlovlar.length) void smetaTajribaYoz(kompaniyaId, tanlovlar);
+          // Company memory: the confirmed line teaches the matcher (counters only, no raw text).
+          const xotira = xotiraOl(kompaniyaId);
+          for (const i of ishlar) if (r.qoshildi.includes(i.id) && i.tanlangan) xotiraYoz(xotira, xotiraMatni(i), i.tanlangan.kod);
+          xotiraSaqla(kompaniyaId, xotira);
         }
         setXabarlar(x => [...x, { rol: 'assistant', matn: t('{n} ta ish smetaga qo‘shildi (bitta “Bekor qilish” bilan qaytariladi).', { n: r.qoshildi.length }) }]);
         const minuslar = r.commands.filter(c => c.type === 'ADD_OCCURRENCE' && c.minus).length;
@@ -260,44 +386,48 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
         if (savol.length) setXabarlar(x => [...x, { rol: 'assistant', matn: [t('Normada loyiha bo‘yicha belgilanadigan resurslar bor. Loyihadagi aniq materialni yozing (sinf/marka/diametr):'), ...[...new Set(savol)].map(s => '• ' + s)].join('\n') }]);
       }
       if (r.otkazildi.length) setHolat(r.otkazildi.map(o => `${ishlar.find(i => i.id === o.id)?.tavsif ?? o.id}: ${o.sabab}`).join(' · '));
+      return applied && r.otkazildi.length === 0;
     } finally { setBand(''); }
   }
-  /** Runs the selected actions: document edits as ONE batch, then step actions (pricing, documents …) in order. */
+  const executionLock = useRef(false);
+  const currentDoc = useRef(doc); currentDoc.current = doc;
+  async function documentUpdated(previous: EstimateDoc) {
+    for(let n=0;n<80 && tirik.current;n++) {
+      if(currentDoc.current !== previous) return;
+      await new Promise(resolve=>setTimeout(resolve,25));
+    }
+    throw new Error(t('Smeta yangilanishi tasdiqlanmadi. Keyingi amallar bajarilmadi.'));
+  }
+  /** Failure stops dependent steps; already completed actions cannot be blindly replayed. */
   async function bajar() {
-    const tanlangan = amallar.filter(a => a.tanlangan);
-    const natija: string[] = [], buyruqlar: StudioCommand[] = [], keyin: AgentAmal[] = [];
-    // «qosh» first: the proposed works must be in the estimate before pricing and documents run on it.
-    // The estimator's "count it separately" for works that overlap a composite norm (armature/formwork inside reinforced concrete).
-    if (tanlangan.some(a => a.tur === 'takror_tasdiq')) {
-      const ids = new Set(overlaps.keys());
-      setIshlar(list => list.map(i => (ids.has(i.id) ? { ...i, takrorTasdiq: true } : i)));
-      natija.push(`✓ ${t('Alohida hisoblash tasdiqlandi: {n} ish', { n: ids.size })}`);
-      await new Promise(r => setTimeout(r, 300));
-    }
-    if (tanlangan.some(a => a.tur === 'qosh')) { await qosh(); await new Promise(r => setTimeout(r, 300)); }
-    for (const a of tanlangan) {
-      if (a.tur === 'qosh' || a.tur === 'takror_tasdiq') continue;
-      try {
-        if (a.tur === 'bosqich') { if (a.qiymat === 'lrv' || a.qiymat === 'narx' || a.qiymat === 'res') onBosqich?.(a.qiymat); continue; }
-        const c = amalBuyruqlari(doc, a, newId);
-        if (c) buyruqlar.push(...c); else keyin.push(a);
-      } catch (e) { natija.push(`✗ ${t(AMAL_NOMI[a.tur])}: ${e instanceof Error ? e.message : String(e)}`); }
-    }
-    setBand('amal');
+    if(executionLock.current || band || !tirik.current) return;
+    executionLock.current=true; setBand('amal');
+    const selected=amallar.filter(a=>a.tanlangan);
+    const completed=new Set<AgentAmal>();const uncertain=new Set<AgentAmal>();const result:string[]=[];
     try {
-      if (buyruqlar.length) natija.push(command({ type: 'BATCH', label: t('Smetachi AI: amallar'), commands: buyruqlar }) ? `✓ ${t('Smeta o‘zgartirildi: {n} amal', { n: buyruqlar.length })}` : `✗ ${t('Smeta o‘zgarmadi — qiymatlarni tekshiring')}`);
-      // Step actions run after the edits are in the document (the next render), one by one.
-      if (keyin.length) await new Promise(r => setTimeout(r, 300));
-      for (const a of keyin) {
-        qadam(t('Bajaryapman: {a}', { a: t(AMAL_NOMI[a.tur]) + (a.qiymat ? ' · ' + a.qiymat : '') }));
-        try {
-          const nom = a.tur === 'hujjat' ? 'hujjat' : a.tur;
-          natija.push(`✓ ${await agentChaqir(nom, a, () => { const b = AMAL_BOSQICH[a.tur]; if (b) onBosqich?.(b); })}`);
-        } catch (e) { natija.push(`✗ ${t(AMAL_NOMI[a.tur])}: ${e instanceof Error && e.message !== 'AGENT_STEP_UNAVAILABLE' ? e.message : t('bosqich ochilmadi')}`); }
+      if(selected.some(a=>a.ogoh)) throw new Error(t('Avval amal ogohlantirishlarini hal qiling.'));
+      // Confirmation changes proposal state; continue explicitly on the next render, not an arbitrary delay.
+      const confirm=selected.find(a=>a.tur==='takror_tasdiq');
+      if(confirm){const ids=new Set(overlaps.keys());setIshlar(list=>list.map(i=>ids.has(i.id)?{...i,takrorTasdiq:true}:i));completed.add(confirm);setHolat(t('Alohida hisoblash tasdiqlandi. Qolgan amallarni davom ettiring.'));return;}
+      const add=selected.find(a=>a.tur==='qosh');
+      if(add){const before=currentDoc.current;uncertain.add(add);if(!await qosh())throw new Error(t('Ishlar to‘liq qo‘shilmadi. Keyingi amallar bajarilmadi.'));completed.add(add);await documentUpdated(before);}
+      const commands:StudioCommand[]=[];const edits:AgentAmal[]=[];const steps:AgentAmal[]=[];
+      for(const a of selected){if(a.tur==='qosh'||a.tur==='takror_tasdiq')continue;if(a.tur==='bosqich'){steps.push(a);continue;}const c=amalBuyruqlari(currentDoc.current,a,newId);if(c){commands.push(...c);edits.push(a);}else steps.push(a);}
+      if(!tirik.current)return;
+      if(commands.length){const before=currentDoc.current;edits.forEach(a=>uncertain.add(a));if(!command({type:'BATCH',label:t('Smetachi AI: amallar'),commands}))throw new Error(t('Smeta o‘zgarmadi — qiymatlarni tekshiring'));edits.forEach(a=>completed.add(a));result.push('✓ '+t('Smeta o‘zgartirildi: {n} amal',{n:commands.length}));if(steps.length)await documentUpdated(before);}
+      else edits.forEach(a=>completed.add(a));
+      for(const a of steps){
+        if(!tirik.current)return;
+        if(a.tur==='bosqich'){if(a.qiymat==='lrv'||a.qiymat==='narx'||a.qiymat==='res')onBosqich?.(a.qiymat);completed.add(a);continue;}
+        uncertain.add(a);qadam(t('Bajaryapman: {a}',{a:t(AMAL_NOMI[a.tur])}));
+        const message=await agentChaqir(a.tur,a,()=>{const b=AMAL_BOSQICH[a.tur];if(b)onBosqich?.(b);},()=>tirik.current);
+        completed.add(a);result.push('✓ '+message);
       }
-    } finally { setBand(''); }
-    setAmallar([]);
-    if (natija.length) setXabarlar(x => [...x, { rol: 'assistant', matn: natija.join('\n') }]);
+    } catch(e){if(tirik.current){const message=e instanceof Error?e.message:t('Amal bajarilmadi');setHolat(message);result.push('✗ '+message);}}
+    finally{
+      executionLock.current=false;
+      if(tirik.current){setBand('');setAmallar(list=>list.filter(a=>!completed.has(a)).map(a=>uncertain.has(a)?{...a,tanlangan:false}:a));if(result.length)setXabarlar(xs=>[...xs,{rol:'assistant',matn:result.join('\n')}]);}
+    }
   }
   function ishniYangila(id: string, o: Partial<AiIsh>) { setIshlar(list => list.map(i => (i.id === id ? { ...i, ...o } : i))); }
   function formula(id: string, v: string) {
@@ -335,7 +465,9 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
       <button type="button" aria-label={tinglash ? t('Ovozni to‘xtatish') : t('Ovoz bilan aytish')} className={`fz-btn ${tinglash ? 'fz-btn--primary' : ''}`} onClick={ovoz}>🎤</button>
       <label className="fz-btn fz-btn--sm cursor-pointer" title={t('Loyiha, spetsifikatsiya yoki hajmlar jadvali (rasm, PDF, Excel, Word)')}>📎
         <input aria-label={t('Loyiha hujjati')} type="file" className="hidden" accept=".png,.jpg,.jpeg,.webp,.pdf,.xlsx,.xls,.xlsm,.docx"
-          onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void ilovaTayyorla(f).then(setIlova).catch(err => setHolat(err instanceof Error && err.message === 'FAYL_KATTA' ? t('Fayl juda katta (7 MB gacha).') : t('Bu fayl turini o‘qib bo‘lmaydi (rasm, PDF, Excel, Word).'))); }} /></label>
+          onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void aslFaylSaqla(f, { kompaniyaId, turi: 'asl_boshqa' });
+          if (f) void ilovaTayyorla(f).then(setIlova).catch(err => setHolat(err instanceof Error && err.message === 'FAYL_KATTA' ? t('Fayl juda katta (7 MB gacha).') : t('Bu fayl turini o‘qib bo‘lmaydi (rasm, PDF, Excel, Word).'))); }} /></label>
+      <DiskdanTanlashTugma accept=".png,.jpg,.jpeg,.webp,.pdf,.xlsx,.xls,.xlsm,.docx" onFayllar={(fl) => { if (fl[0]) diskFaylQabul(fl[0]); }} onXato={setHolat} />
       <button type="submit" className="fz-btn fz-btn--sm fz-btn--primary ml-auto" disabled={!!band || (!matn.trim() && !ilova)}>{t('Yuborish')}</button>
     </form>
     {holat && <p role="status" className="text-xs text-warn">{holat}</p>}
@@ -399,7 +531,7 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
             <select className="input mt-0.5 h-7 w-full text-[11.5px]" value={i.tanlangan?.workId ?? ''}
               onChange={e => { const n = i.nomzodlar.find(x => x.id === e.target.value); ishniYangila(i.id, { tanlangan: n ? { workId: n.id, kod: n.kod, nom: n.nom, birlik: n.birlik, sabab: t('qo‘lda tanlandi'), qolda: true } : null }); }}>
               <option value="">{i.nomzodlar.length ? t('— tanlang ({n} nomzod) —', { n: i.nomzodlar.length }) : t('— katalogda topilmadi —')}</option>
-              {i.nomzodlar.map(n => <option key={n.id} value={n.id}>{n.kod} · {n.nom}{n.birlik ? ` (${n.birlik})` : ''}{n.toplam ? ` — ${n.toplam}` : ''}</option>)}
+              {i.nomzodlar.map(n => <option key={n.id} value={n.id}>{n.kod} · {n.nom}{n.birlik ? ` (${n.birlik})` : ''}{n.toplam ? ` — ${n.toplam}` : ''}{n.ishonch != null ? ` · ${Math.round(n.ishonch * 100)}%` : ''}</option>)}
             </select></label>
           {katalog && <KatalogQidiruv katalog={katalog} onPick={n => ishniYangila(i.id, {
             nomzodlar: [...i.nomzodlar.filter(x => x.id !== n.id), n],
@@ -407,6 +539,7 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
           })} />}
           {i.tanlangan && katalog && <p className="whitespace-pre-line text-[11px] text-text-mute">{tanlovDalili(i, katalog)}</p>}
           {i.tanlangan && <NormaTarkibi code={i.tanlangan.kod} />}
+          {i.tanlangan && kompaniyaId != null && <NormaAmaliyoti key={i.tanlangan.kod} code={i.tanlangan.kod} company={kompaniyaId} />}
           {overlaps.has(i.id) && <p role="status" className="text-[11px] text-warn">
             {t('Norma tarkibi bilan takrorlanish xavfi — alohida ish hajmi va qo‘llanishini tekshiring.')}{' '}
             <a className="underline" href={`${overlaps.get(i.id)!.url}#page=${overlaps.get(i.id)!.page}`} target="_blank" rel="noreferrer">{overlaps.get(i.id)!.code} · {overlaps.get(i.id)!.document} · {overlaps.get(i.id)!.page}</a>
@@ -429,6 +562,39 @@ function SmetaAiChatCore({ doc, katalog, kompaniyaId, command, newId, onBosqich,
       </ul>
     </div>}
   </section>;
+}
+
+function NormaAmaliyoti({ code, company }: { code: string; company: number }) {
+  const [result, setResult] = useState<Awaited<ReturnType<typeof smetaResursAmaliyoti>>>();
+  const [loading, setLoading] = useState(false);
+  const evidence = result?.ok ? result.amaliyot : null;
+  const counts = (local: number, total: number | null) =>
+    total == null ? t('Kompaniya: {n} ta ish qatori', { n: local })
+      : t('Kompaniya: {n} ta · Tizim bo‘yicha: {total} ta ish qatori', { n: local, total });
+
+  return <details className="text-[11px] text-text-dim" onToggle={event => {
+    if (!event.currentTarget.open || loading || result?.ok) return;
+    setLoading(true);
+    void smetaResursAmaliyoti(company, code).then(value => { setResult(value); setLoading(false); });
+  }}>
+    <summary>{t('Smetalarda qo‘llanishi')}</summary>
+    {loading && <p role="status">{t('Yuklanmoqda…')}</p>}
+    {result && !result.ok && <p role="status">{t('Qo‘llanish ma’lumotini hozir olib bo‘lmadi.')}</p>}
+    {result?.ok && !evidence && <p>{t('Bu norma bo‘yicha qo‘llanish ma’lumoti topilmadi.')}</p>}
+    {evidence && <>
+      <p>{code} · {counts(evidence.kompaniya_ishlari, evidence.tizim_ishlari)}</p>
+      <ul className="ml-4 list-disc">
+        {evidence.resurslar.map(resource => <li key={resource.kod}>{resource.kod} · {counts(resource.kompaniya, resource.tizim)}</li>)}
+      </ul>
+      {!!evidence.koeflar?.length && <>
+        <p>{t('Koeffitsientlar')}</p>
+        <ul className="ml-4 list-disc">
+          {evidence.koeflar.map(item => <li key={item.koef}>{item.koef} · {counts(item.kompaniya, item.tizim)}</li>)}
+        </ul>
+      </>}
+      <p>{t('Sonlar faol smetalardan olingan. Tizim soniga ma’lumot ulashishga rozilik bergan kompaniyalar kiradi.')}</p>
+    </>}
+  </details>;
 }
 
 function NormaTarkibi({ code }: { code: string }) {

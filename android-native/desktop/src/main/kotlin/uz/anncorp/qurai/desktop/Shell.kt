@@ -1,0 +1,376 @@
+package uz.anncorp.qurai.desktop
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import uz.anncorp.qurai.ui.components.QButton
+import uz.anncorp.qurai.ui.components.QButtonKind
+import uz.anncorp.qurai.ui.components.QDialog
+import uz.anncorp.qurai.ui.components.QLoading
+import uz.anncorp.qurai.ui.components.QSelect
+import uz.anncorp.qurai.ui.icons.QIcons
+import uz.anncorp.qurai.ui.nav.QAppShell
+import uz.anncorp.qurai.ui.nav.QNav
+import uz.anncorp.qurai.ui.screens.QBubble
+import uz.anncorp.qurai.ui.screens.QChatItem
+import uz.anncorp.qurai.ui.screens.QJarvisChat
+import uz.anncorp.qurai.ui.theme.Q
+import uz.anncorp.smeta.core.data.ChatCursor
+import uz.anncorp.smeta.core.data.ChatInfo
+import uz.anncorp.smeta.core.data.ChatSnapshot
+import uz.anncorp.smeta.core.data.ChatWrite
+import uz.anncorp.smeta.core.data.JarvisRepository
+import uz.anncorp.smeta.core.data.ChatMsg
+import uz.anncorp.smeta.core.data.PendingJarvisWrite
+import uz.anncorp.smeta.core.data.JarvisResult
+import uz.anncorp.smeta.core.data.TodayRepository
+import uz.anncorp.smeta.core.data.ObjectLeaf
+import uz.anncorp.smeta.core.data.WorkScope
+import uz.anncorp.smeta.core.data.scopeSummary
+import uz.anncorp.smeta.core.data.scopedLeaves
+import uz.anncorp.smeta.core.data.Workplace
+import uz.anncorp.smeta.core.data.arr
+import uz.anncorp.smeta.core.data.num
+import uz.anncorp.smeta.core.data.str
+import uz.anncorp.smeta.feature.common.*
+import java.util.UUID
+
+/** Window-level shortcuts: the Window forwards key events here, the shell installs the handler while it is on screen. */
+object Shortcuts {
+    @Volatile var handler: ((KeyEvent) -> Boolean)? = null
+    fun dispatch(e: KeyEvent): Boolean = handler?.invoke(e) ?: false
+}
+
+/** Lets a screen open another module by its id (the site reaches «Foto-dalil» through the module list, not the menu tree): set by the shell while it is on screen. */
+object ModNav { @Volatile var go: ((String) -> Unit)? = null }
+
+/** The pages this app implements: ids are those of the ONE navigation model ([QNav]) shared with Android and the website. */
+enum class Mod(val id: String, val needsObject: Boolean) {
+    Today("bugun", false), Objects("obyektlar", false), Smeta("smeta", true), F2("f2", true), Fakt("fakt", true), Foto("foto", true), Nakop("nakop", true),
+    Narx("narx", false), Ombor("ombor", false), M29("m29", true), Money("moliya", false), Docs("hujjat", false), Flow("aylanish", true), Notif("bildirish", false), Settings("sozlama", false);
+    companion object { val ids: Set<String> = entries.map { it.id }.toSet(); fun of(id: String): Mod = entries.first { it.id == id } }
+}
+
+/** Jarvis chat state lives in the shell so the conversation survives switching modules and hiding the panel. */
+class JarvisState {
+    val msgs = mutableStateListOf<ChatMsg>()
+    var chatId by mutableStateOf(UUID.randomUUID().toString())
+    var busy by mutableStateOf(true)
+    var saveIssue by mutableStateOf<JournalIssue?>(null)
+    var needsHistory by mutableStateOf(false)
+    var chats by mutableStateOf<List<ChatInfo>>(emptyList())
+    var etag by mutableStateOf<String?>(null)
+    var showChats by mutableStateOf(false)
+    var input by mutableStateOf("")
+    /** Write previews waiting for confirmation: message index -> server token (kept in memory only; a reloaded chat has no buttons). */
+    val previews = androidx.compose.runtime.mutableStateMapOf<Int, String>()
+    var recording by mutableStateOf(false)
+    var transcribing by mutableStateOf(false)
+    fun reset() { previews.clear(); msgs.clear(); chatId = UUID.randomUUID().toString(); etag = null; showChats = false; needsHistory = false }
+}
+
+@Composable
+fun MainScreen(sv: Services, me: SessionUser) {
+    val repo = remember(sv) { Repo(sv) }
+    var places by remember { mutableStateOf<List<Workplace>>(emptyList()) }
+    var place by remember { mutableStateOf<Workplace?>(null) }
+    var mod by remember { mutableStateOf(Mod.entries.firstOrNull { it.id == System.getenv("QURAI_START") } ?: Mod.Today) }
+    var tick by remember { mutableStateOf(0) }
+    var jarvisOpen by remember { mutableStateOf(false) }
+    var focusTick by remember { mutableStateOf(0) }
+    var objId by remember { mutableStateOf<Long?>(null) }
+    /** F-2 module: the company registry (all objects) or the chosen object's acts. */
+    var f2Reestr by remember { mutableStateOf(false) }
+    var scopeOpen by remember { mutableStateOf(false) }
+    var scope by remember { mutableStateOf(WorkScope()) }
+    var unread by remember { mutableStateOf(0) }
+    var navbatOpen by remember { mutableStateOf(false) }
+    // Offline write queue: resume after (re)login, replay on reconnect, show the count of undelivered writes.
+    LaunchedEffect(sv) { sv.offline.resumeAfterLogin(); sv.offline.start(this) }
+    val navbatRows by sv.offline.rows.collectAsState()
+    val navbatBlocked by sv.offline.unavailable.collectAsState()
+    val navbatN = navbatRows.unsentCount()
+    val jarvis = remember(me.id, place?.companyId) { JarvisState() }
+    // The language setting retranslates the shared menu titles (Android strings; unknown titles stay Uzbek).
+    val lang = DesktopPrefs.lang
+    val sections = remember(lang) { QNav.visible(Mod.ids).map { s -> s.copy(title = I18n.t(s.title, lang), items = s.items.map { it.copy(title = I18n.t(it.title, lang)) }) } }
+    val order = remember(sections) { sections.flatMap { s -> s.items.map { it.id } } }
+
+    LaunchedEffect(Unit) {
+        val r = sv.read("joylarim", { sv.api.bff("/api/ish-joyi?bolim=joylarim") }) { b ->
+            b.let { (it as? kotlinx.serialization.json.JsonObject)?.get("ish_joylari")?.arr()?.mapNotNull { e ->
+                val o = e as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                Workplace(o["kompaniya_id"].num()?.toLong() ?: return@mapNotNull null, o["nom"].str().orEmpty(), o["turi"].str().orEmpty(), o["rol"].str().orEmpty(), o["obyektlar"].num()?.toInt() ?: 0, o["azolar"].num()?.toInt() ?: 0)
+            } }
+        }
+        places = r.valueOrNull().orEmpty()
+        place = place ?: places.firstOrNull()
+    }
+    DisposableEffect(Unit) { ModNav.go = { id -> runCatching { mod = Mod.of(id); jarvisOpen = false } }; onDispose { ModNav.go = null } }
+    DisposableEffect(order) {
+        Shortcuts.handler = h@{ e ->
+            if (e.type != KeyEventType.KeyDown) return@h false
+            when {
+                e.isCtrlPressed && e.key == Key.K -> { jarvisOpen = !jarvisOpen; if (jarvisOpen) focusTick++; true }
+                e.isCtrlPressed && e.key == Key.E -> { jarvisOpen = true; focusTick++; true }
+                e.key == Key.F5 -> { tick++; true }
+                e.isCtrlPressed && e.key.keyCode in digitKeys.keys -> { digitKeys[e.key.keyCode]?.let { i -> order.getOrNull(i)?.let { mod = Mod.of(it); jarvisOpen = false } }; true }
+                else -> false
+            }
+        }
+        onDispose { Shortcuts.handler = null }
+    }
+    val p = place
+    LaunchedEffect(p?.companyId) {
+        if (p == null) return@LaunchedEffect
+        val tr = TodayRepository(sv.api)
+        while (true) { tr.unread()?.let { unread = it }; delay(120_000) }
+    }
+    val objects = if (p == null) null else load(p.companyId, tick) { repo.objects(p.companyId) }
+    val list = objects.valueOrNull().orEmpty()
+    // Loyiha > Shartnoma > Obyekt source; unreadable (no right / offline without copy) -> null and the screens show the plain list.
+    val hierLoad = if (p == null) null else load(p.companyId, tick) { repo.hierarchy(p.companyId) }
+    val hier = hierLoad.valueOrNull()
+    // The chosen context is remembered per company (not in the demo).
+    LaunchedEffect(p?.companyId) {
+        if (p == null) return@LaunchedEffect
+        scope = if (sv.demo) WorkScope() else TreePrefs.scope(p.companyId)
+        objId = scope.obyektId
+    }
+    fun applyScope(s: WorkScope) { scope = s; s.obyektId?.let { objId = it }; if (p != null && !sv.demo) TreePrefs.setScope(p.companyId, s) }
+    val leaves = remember(list) { list.map { ObjectLeaf(it.id, it.nom) } }
+    val scoped = remember(leaves, hier, scope) { scopedLeaves(leaves, hier, scope).map { it.id }.toSet() }
+    val shown = if (scope.loyihaId == null && scope.shartnomaId == null) list else list.filter { it.id in scoped }
+    val obj = shown.firstOrNull { it.id == objId } ?: shown.firstOrNull()
+
+    val jarvisPanel: @Composable () -> Unit = {
+        if (p != null) JarvisPanel(sv, p, obj, jarvis, focusTick) { jarvisOpen = false }
+    }
+    QAppShell(
+        sections, mod.id, { id -> mod = Mod.of(id); jarvisOpen = false },
+        badges = mapOf("bildirish" to unread), hints = order.take(9).withIndex().associate { (i, id) -> id to "Ctrl+${i + 1}" },
+        sidebarHeader = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 4.dp)) {
+                BrandMark(28)
+                Text("QURAI", style = Q.type.titleMedium, color = Q.colors.text)
+            }
+        },
+        sidebarFooter = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(me.email, style = Q.type.labelSmall, color = Q.colors.textMute, maxLines = 1)
+                if (me.offline) Text(Tx.off, style = Q.type.labelSmall, color = Q.colors.danger)
+                Text("v${BuildInfo.VERSION}", style = Q.type.labelSmall, color = Q.colors.textMute)
+            }
+        },
+        topBar = {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Q.layout.gutter, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                QSelect(place, places, { it.nom.ifBlank { "Kompaniya" } + " (${it.rol})" }, { place = it; objId = null }, placeholder = "Kompaniya tanlang", minWidth = if (Q.layout.wide) 220 else 120, modifier = Modifier.weight(1f, fill = false))
+                QButton(
+                    if (Q.layout.wide) (scopeSummary(scope, hier, leaves, I18n.s("ier_no_loyiha", "Loyihasiz"), I18n.s("ier_no_shartnoma", "Shartnomasiz")) ?: I18n.s("ier_context_all", "Kontekst: hammasi")) else "",
+                    { scopeOpen = true }, kind = if (scope.isEmpty) QButtonKind.Secondary else QButtonKind.Primary, icon = QIcons.FolderKanban,
+                )
+                if (mod.needsObject) QSelect(obj, shown, { it.nom }, { applyScope(scope.copy(obyektId = it.id)) }, placeholder = "Obyekt tanlang", minWidth = if (Q.layout.wide) 240 else 120, modifier = Modifier.weight(1f, fill = false))
+                Box(Modifier.weight(1f))
+                sv.demoNet?.let { net -> QButton(if (net.offline) DemoTx.offlineOn else DemoTx.offlineOff, { net.offline = !net.offline; if (!net.offline) sv.offline.kick() }, kind = if (net.offline) QButtonKind.Danger else QButtonKind.Ghost, icon = QIcons.RefreshCw) }
+                if (navbatN > 0 || navbatBlocked != null) QButton(if (Q.layout.wide) NavbatTx.badge(navbatN) else "$navbatN", { navbatOpen = true }, kind = if (navbatRows.any { it.state == uz.anncorp.smeta.core.db.OutboxState.FAILED } || navbatBlocked != null) QButtonKind.Danger else QButtonKind.Secondary, icon = QIcons.RefreshCw)
+                QButton(if (Q.layout.wide) "Yangilash (F5)" else "", { tick++ }, icon = QIcons.RefreshCw)
+                QButton(if (Q.layout.wide) "Jarvis (Ctrl+K)" else "", { jarvisOpen = !jarvisOpen; if (jarvisOpen) focusTick++ }, kind = if (jarvisOpen) QButtonKind.Primary else QButtonKind.Secondary, icon = QIcons.Sparkles)
+            }
+        },
+        sidePanel = if (jarvisOpen && p != null && Q.layout.wide) ({
+            Column(Modifier.width(420.dp).fillMaxHeight().background(Q.colors.surface)) { jarvisPanel() }
+        }) else null,
+    ) {
+        if (navbatOpen) OfflineNavbatDialog(sv.offline) { navbatOpen = false }
+        if (scopeOpen) QDialog(I18n.s("ier_context", "Kontekst"), { scopeOpen = false }, dismissText = I18n.s("ier_d_close", "Yopish")) { ScopeBody(leaves, hier, scope, ::applyScope) }
+        Column(Modifier.fillMaxSize()) {
+            objects?.Banner()
+            if (jarvisOpen && p != null && !Q.layout.wide) jarvisPanel()
+            else if (p == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { QLoading(text = "Kompaniya yuklanmoqda...") }
+            else Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
+                if (objects == null && mod != Mod.Settings) QLoading() else {
+                    val ctx = Ctx(sv, repo, me, p, list, obj, tick, hier, hierLoad != null, scope, ::applyScope)
+                    when (mod) {
+                        Mod.Today -> TodayScreen(ctx) { mod = it }
+                        Mod.Objects -> ObjectsScreen(ctx, onGo = { mod = it }) { applyScope(scope.copy(obyektId = it.id)) }
+                        Mod.Smeta -> SmetaScreen(ctx)
+                        Mod.F2 -> F2Entry(ctx, f2Reestr, { f2Reestr = it }) { oid -> applyScope(scope.copy(obyektId = oid)) }
+                        Mod.Fakt -> FaktScreen(ctx)
+                        Mod.Foto -> FotoScreen(ctx)
+                        Mod.Nakop -> NakopScreen(ctx)
+                        Mod.Narx -> NarxScreen(ctx)
+                        Mod.Ombor -> OmborScreen(ctx)
+                        Mod.M29 -> M29Screen(ctx)
+                        Mod.Money -> MoneyScreen(ctx)
+                        Mod.Docs -> DocsHub(ctx) { DiskScreen(ctx) { id, o -> if (id in Mod.ids) { if (o != null) objId = o; mod = Mod.of(id) } } }
+                        Mod.Flow -> DocsScreen(ctx)
+            Mod.Notif -> NotifScreen(ctx) { unread = 0 }
+                        Mod.Settings -> SettingsScreen(ctx)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val digitKeys: Map<Long, Int> = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine).mapIndexed { i, k -> k.keyCode to i }.toMap()
+
+/** Jarvis panel: the same server brain as the web and Android (shared [uz.anncorp.smeta.core.data.JarvisRepository]) and the SAME chat UI as Android ([QJarvisChat]). */
+@Composable
+fun JarvisPanel(sv: Services, p: Workplace, obj: Obj?, st: JarvisState, focusTick: Int, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val focus = remember { FocusRequester() }
+    val device = remember(st) { sv.jarvisOutbox.deviceId() }
+    val journal = remember(st, device) { if (sv.demo) null else device?.let { id -> JarvisJournal(sv.jarvisOutbox, id, p.companyId) { write, boundDevice ->
+        sv.jarvis.writeMessages(p.companyId, write.cursor, write.title, write.turns, write.operationId, boundDevice)
+    } } }
+    fun saved() {
+        if (journal?.pending == null) journal?.savedCursor?.let { st.chatId = it.id; st.etag = it.etag }
+        st.saveIssue = journal?.issue ?: if (journal == null) JournalIssue.DEVICE else null
+    }
+    suspend fun retry(fork: Boolean = false) {
+        if (st.busy || journal == null) return
+        st.busy = true
+        try {
+            val forkTurns = journal.pending?.turns
+            val ack = if (fork) journal.fork() else journal.retry()
+            if (fork && ack != null && forkTurns != null) { st.msgs.clear(); st.msgs.addAll(forkTurns); st.previews.clear() }
+            journal.pending?.let { st.chatId = it.cursor.id; st.etag = it.cursor.etag; st.msgs.clear(); st.msgs.addAll(it.preview); st.previews.clear() }
+            saved()
+        } finally { st.busy = false }
+    }
+    LaunchedEffect(st, journal) {
+        if (sv.demo) { st.busy = false; return@LaunchedEffect }
+        st.busy = true
+        try {
+            journal?.restore()?.let { st.chatId = it.cursor.id; st.etag = it.cursor.etag; st.msgs.clear(); st.msgs.addAll(it.preview); st.previews.clear(); st.needsHistory = true }
+            saved()
+        } finally { st.busy = false }
+        while (true) {
+            delay(5000)
+            if (st.busy || st.input.isNotBlank()) continue
+            if (st.saveIssue == JournalIssue.RETRY) { retry(); continue }
+            if (st.saveIssue != null || device != sv.jarvisOutbox.deviceId()) continue
+            val id = st.chatId; val tag = st.etag
+            val sync = sv.jarvis.syncChats(p.companyId, ChatCursor(id, if (st.needsHistory) null else tag)) ?: continue
+            if (st.busy || st.input.isNotBlank() || id != st.chatId || tag != st.etag) continue
+            st.chats = sync.chats
+            if (sync.active is ChatSnapshot.Missing) { st.reset(); continue }
+            val active = sync.active as? ChatSnapshot.Changed ?: continue
+            val messages = active.messages ?: continue
+            if (st.msgs.toList() != messages) { st.msgs.clear(); st.msgs.addAll(messages); st.previews.clear() }
+            st.etag = active.etag
+            st.needsHistory = false
+        }
+    }
+    LaunchedEffect(focusTick) { runCatching { focus.requestFocus() } }
+    fun send(text: String) {
+        val q = text.trim()
+        if (q.isEmpty() || st.busy || st.saveIssue != null || st.needsHistory || (!sv.demo && journal == null) || device != sv.jarvisOutbox.deviceId() || st.recording || st.transcribing) return
+        val history = st.msgs.toList()
+        st.msgs.add(ChatMsg(true, q)); st.input = ""; st.busy = true; st.showChats = false
+        scope.launch {
+          try {
+            val res = sv.jarvis.ask(q, p.companyId, history, obj?.id)
+            Log.i("jarvis ${res::class.simpleName}")
+            val idx = st.msgs.size
+            (res as? JarvisResult.Answer)?.previewToken?.let { st.previews[idx] = it }
+            st.msgs.add(ChatMsg(false, when (res) {
+                is JarvisResult.Answer -> res.text
+                is JarvisResult.Budget -> res.message ?: "Token yetarli emas"
+                is JarvisResult.Context -> res.message ?: "Kompaniya tanlang yoki ruxsat yo'q"
+                JarvisResult.Network -> "Tarmoq yo'q: Jarvis faqat onlayn ishlaydi"
+                is JarvisResult.Server -> res.message ?: "Server xatosi"
+            }))
+            val all = st.msgs.toList(); val tag = st.etag
+            val turns = all.takeLast(2)
+            if (journal != null) {
+                journal.submit(PendingJarvisWrite(ChatCursor(st.chatId, tag), if (tag == null) JarvisRepository.chatTitle(turns) else null,
+                    turns, if (tag != null) UUID.randomUUID().toString() else null, all.takeLast(JarvisRepository.MAX_SAVED)))
+                saved()
+            }
+          } finally { st.busy = false }
+        }
+    }
+    val bubbles = st.msgs.mapIndexed { i, it -> if (it.mine) QBubble.Mine(it.text) else QBubble.Jarvis(it.text, st.previews[i]) }
+    val recorder = remember { DesktopRecorder() }
+    DisposableEffect(Unit) { onDispose { recorder.cancel() } }
+    val voice = uz.anncorp.qurai.ui.screens.QJarvisVoice(
+        recording = st.recording, busy = st.transcribing,
+        onStart = { if (recorder.start()) st.recording = true else Log.i("jarvis mic unavailable") },
+        onStop = {
+            st.recording = false
+            val a = recorder.stop()
+            if (a != null) { st.transcribing = true; scope.launch {
+                val (t, err) = sv.jarvis.transcribe(p.companyId, a.bytes, "audio/wav")
+                st.transcribing = false
+                if (t != null) st.input = (st.input.trim() + " " + t).trim() else Log.i("jarvis stt " + err)
+            } }
+        },
+    )
+    Column(Modifier.fillMaxSize()) {
+        QJarvisChat(
+            bubbles, st.busy, st.input, { st.input = it }, { send(st.input) },
+            scope = obj?.nom?.let { "Obyekt: $it" },
+            quick = uz.anncorp.qurai.ui.screens.JARVIS_QUICK_UZ,
+            onQuick = { send(it) },
+            canSend = !st.busy && st.saveIssue == null && !st.needsHistory && !st.recording && !st.transcribing,
+            chats = st.chats.map { QChatItem(it.id, it.title) }, activeChat = st.chatId, showChats = st.showChats,
+            onToggleChats = { st.showChats = !st.showChats; if (st.showChats) scope.launch { st.chats = sv.jarvis.syncChats(p.companyId)?.chats.orEmpty() } },
+            onNewChat = { if (!st.busy && st.saveIssue == null) st.reset() },
+            onOpenChat = { ch -> if (!st.busy && st.saveIssue == null) scope.launch {
+                st.busy = true
+                try { (sv.jarvis.syncChats(p.companyId, ChatCursor(ch.id))?.active as? ChatSnapshot.Changed)?.let { s ->
+                    if (s.messages != null) { st.msgs.clear(); st.msgs.addAll(s.messages!!); st.previews.clear(); st.chatId = ch.id; st.etag = s.etag; st.showChats = false; st.needsHistory = false }
+                } } finally { st.busy = false }
+            } },
+            headerExtra = { QButton("", onClose, kind = QButtonKind.Ghost, icon = QIcons.X) },
+            focus = focus,
+            onConfirm = { token -> if (st.busy || st.saveIssue != null || device != sv.jarvisOutbox.deviceId()) I18n.s("jarvis_sync_wait", "Avval saqlashni yakunlang") else sv.jarvis.confirm(p.companyId, token) },
+            voice = voice,
+            belowHeader = {
+                if (st.needsHistory && st.saveIssue == null) Text(I18n.s("jarvis_sync_loading", "Suhbat tarixi yuklanmoqda…"), modifier = Modifier.padding(12.dp))
+                if (st.saveIssue != null) Column(Modifier.padding(12.dp)) {
+                    Text(when (st.saveIssue) {
+                        JournalIssue.STALE -> I18n.s("jarvis_sync_stale", "Suhbat boshqa qurilmada o‘zgargan.")
+                        JournalIssue.UNREADABLE -> I18n.s("jarvis_sync_unreadable", "Shifrlangan xabarlar o‘qilmadi.")
+                        JournalIssue.DEVICE -> I18n.s("jarvis_sync_device", "Qurilma sessiyasi o‘zgargan. Qayta kiring.")
+                        else -> I18n.s("jarvis_sync_failed", "Xabarlar saqlanmadi. Ilovani yopmang.")
+                    }, color = Q.colors.danger)
+                    if (st.saveIssue == JournalIssue.RETRY) QButton(I18n.s("jarvis_sync_retry", "Qayta saqlash"), { scope.launch { retry() } }, enabled = !st.busy)
+                    if (st.saveIssue == JournalIssue.STALE) QButton(I18n.s("jarvis_sync_fork", "Saqlanmagan xabarlarni yangi suhbatga saqlash"), { scope.launch { retry(true) } }, enabled = !st.busy)
+                }
+            },
+        )
+    }
+}

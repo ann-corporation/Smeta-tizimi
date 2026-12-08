@@ -5,7 +5,9 @@ import { qidiruvKaliti } from '../../i18n/lotin-kirill';
 import { prixodKitobFonda } from '../../lib/ombor-prixod/read-fonda';
 import { varaqNomlari } from '../../lib/ombor-prixod/kitob';
 import { PrixodQatorEditor } from './PrixodQatorEditor';
+import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
+import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { omborDavrExcel, type OmborDavr, type OmborHisobotQator } from '../../lib/ombor-prixod/davr-eksport';
 import { materialTaklifQur } from '../../lib/ombor-prixod/taklif';
@@ -36,6 +38,10 @@ const XATO_MATN: Record<PrixodXato, string> = {
 const OGOH_MATN: Record<PrixodOgoh, string> = {
   YETKAZUVCHI_YOQ: 'Yetkazuvchi ko‘rsatilmagan', MIQDOR_FORMULA: 'Miqdor formuladan olingan',
   NOM_SARLAVHASI: 'Nom ustuni sarlavhasi o‘zgargan — nomlar D ustunidan olindi.', RAQAM_YOQ: 'Manba raqami ko‘rsatilmagan',
+  GAZOBLOK_BIRLIK: 'Gazoblok birligini hisob-faktura bilan tekshiring',
+  GAZOBLOK_HAJM: 'Gazoblok hajmi katta. Miqdor va birlikni tekshiring',
+  GRANIT_BIRLIK: 'Granit dona bilan kiritilgan. Hujjatdagi birlik va o‘lchamni tekshiring',
+  HUJJAT_BIRLIK_FARQI: 'Bir hujjatdagi shu material turli birliklarda kiritilgan',
 };
 const PARSER_XATO_MATNI: Record<string, string> = {
   PRIXOD_SHEET_REQUIRED: 'Faylda «Приход» varag‘i topilmadi.',
@@ -132,7 +138,10 @@ export function PrixodKitobPreview({ kompaniyaId, skladId, skladNomi, yozishMumk
   const faylTanla = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
-    if (!file) return;
+    if (file) await faylQabul(file);
+  };
+  /** Kompyuterdan tanlangan ham, Diskdan tanlangan ham fayl shu yerdan o'tadi. */
+  const faylQabul = async (file: File) => {
     tozala();
     const generation = ++generationRef.current;
     const controller = new AbortController();
@@ -212,7 +221,7 @@ export function PrixodKitobPreview({ kompaniyaId, skladId, skladNomi, yozishMumk
       const bytes = await omborDavrExcel(eksportQatorlari, davr);
       if (generation !== generationRef.current) return;
       const nom = `Kirim_qoralama_${davrBoshi}_${davrOxiri}.xlsx`;
-      const natija = await hujjatTokenBilan({ kompaniyaId, bytes, hujjat: 'OMBOR_QORALAMA_REESTR',
+      const natija = await hujjatTokenBilan({ kompaniyaId, bytes, hujjat: 'OMBOR_QORALAMA_REESTR', disk: diskJoy({ tur: 'ombor_qoralama', kompaniyaId, oy: davrBoshi, qism: `sklad---`, qismNom: `sklad `, faylNomi: nom }),
         sabab: `Черновик прихода · ${davr.bosh} — ${davr.oxir} · склад ${skladId}` }, () => {
         if (generation !== generationRef.current) throw new Error('EXPORT_SCOPE_CHANGED');
         downloadBlob(bytes, nom);
@@ -296,6 +305,7 @@ export function PrixodKitobPreview({ kompaniyaId, skladId, skladNomi, yozishMumk
           <input aria-label={t('XLSX fayli')} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             disabled={kompaniyaId <= 0 || ishlayapti} onChange={(e) => void faylTanla(e)} className="sr-only" />
         </label>
+        <DiskdanTanlashTugma accept=".xlsx" className="fz-btn min-h-[56px]" disabled={kompaniyaId <= 0 || ishlayapti} onFayllar={(fl) => fl[0] ? faylQabul(fl[0]) : undefined} />
         {faylNomi && <div className="flex min-h-[56px] min-w-0 items-center justify-between gap-2 rounded-md bg-surface-2 px-3 text-[12px] text-text-dim sm:flex-1">
           <span className="truncate" title={faylNomi}>{faylNomi}</span>
           <button type="button" onClick={tozala} disabled={ishlayapti} className="fz-btn fz-btn--ghost min-h-[48px] min-w-[48px] px-2" aria-label={t('Tozalash')}><X size={16} aria-hidden="true" /></button>

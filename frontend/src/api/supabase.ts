@@ -192,6 +192,7 @@ export function sbDaraxtQur(qatorlar: SbHolatQator[]): SbTugun[] {
 import type { TreeNode } from './types';
 import { f2MumkinIshorali, faktSummaF2Narxda } from '../lib/hisob-yadro';
 import { birlash } from './birlash';
+import { OGIR_USTUVOR, ogirRpc } from '../lib/og-ir-rpc-navbat';
 
 export function sbTreeQur(qatorlar: SbHolatQator[]): TreeNode[] {
   const son = (v: unknown) => Number(v) || 0;
@@ -365,6 +366,13 @@ export type T2Qator = {
   replaces_line_id?: number | null;
   /** Faqat almashtirilgan (avvalgi) versiya qatorlarida: uni almashtirgan `t2_smeta_versiya.id`. */
   almashtirgan_versiya_id?: number | null;
+  /** Transport usuli (	2_qator.transport_usul: foiz | tkm | narx_ichida; NULL = foiz). 	2_daraxt view'ida yo'q - alohida o'qib qo'shiladi. */
+  transport_usul?: string | null;
+  /** T·km transport qatori: u tashiydigan material qatori (	2_qator.transport_manba_qator_id). */
+  transport_manba_qator_id?: number | null;
+  /** T·km qatori: material zichligi (t / birlik) va masofa (km); narx — qatorning o'z narxi (so'm/t·km). */
+  transport_zichlik?: number | null;
+  transport_km?: number | null;
 };
 
 /** Katta obyektda kalit (qator_id) oynalari PARALLEL o'qiladi — natija ketma-ket o'qish bilan aynan bir xil
@@ -398,7 +406,8 @@ export type T2AktReestr = {
  * filtri (ixtiyoriy), tartib noyob (oy.desc, id.desc) va to'liq bo'lmagan javob — `ok: false` (jim kesish yo'q).
  */
 export function sbT2AktReestrOl(obyektId: number, tur?: 'f2' | 'fakt'): Promise<SbJavob<T2AktReestr>> {
-  return birlash('akt-reestr:' + obyektId + ':' + (tur ?? ''), () => sbT2AktReestrOlYakka(obyektId, tur));
+  // Navbat + dedupe (keshsiz: yangi akt yaratilgach reestr darhol to'g'ri bo'lishi shart).
+  return ogirRpc('akt-reestr:' + obyektId + ':' + (tur ?? ''), () => sbT2AktReestrOlYakka(obyektId, tur), { ustuvor: OGIR_USTUVOR.akt, ttlMs: 0 });
 }
 async function sbT2AktReestrOlYakka(obyektId: number, tur?: 'f2' | 'fakt'): Promise<SbJavob<T2AktReestr>> {
   // Nakopitelniy to'liq yuklanayotgan bo'lsa — tugashini kutadi (prod 2026-10-27: parallel og'ir so'rovlar 30 s timeout).
@@ -866,7 +875,7 @@ export function sbT2AktYaratV2(p: {
 export function sbT2F2QoralamaYangila(p: {
   kompaniyaId: number; aktId: number; kutilganVersiya: number; operationId: string;
   qatorlar: Parameters<typeof sbT2AktYaratV2>[0]['qatorlar'];
-}): Promise<AktNatija & { code?: string; versiya?: number; eski_qator_soni?: number }> {
+}): Promise<AktNatija & { code?: string; versiya?: number; eski_qator_soni?: number; resurs_tushgan_soni?: number }> {
   return yozAmali({
     amal: 'f2_qoralama_yangila_v1', kompaniya_id: p.kompaniyaId, akt_id: p.aktId, kutilgan_versiya: p.kutilganVersiya, operation_id: p.operationId,
     qatorlar: p.qatorlar.map((q) => ({
@@ -1070,6 +1079,11 @@ export function sbSkladQoldiqOl(obyektId: number) {
   });
 }
 
+/** Obyektlarga berilgan (sarflangan) pozitsiyalar — butun kompaniya bo'yicha; obyekt filtri UI da (jimgina default obyekt yo'q). */
+export function sbSkladQoldiqKompaniyaOl(kompaniyaId: number) {
+  return sbOqi<T2SkladQoldiq>({ jadval: 't2_sklad_qoldiq', filtr: 'kompaniya_id=eq.' + kompaniyaId, limit: 5000 });
+}
+
 /** ⚠️ `operation_id` MAJBURIY — sklad qoldig'iga ta'sir qiladi, qayta
  *  urinishda ikkinchi harakat yaratmasligi kerak. */
 export function sbSkladgaYozish(kompaniya_id: number, operatsiya: 'prixod' | 'rasxod', item: T2SkladHarakat) {
@@ -1213,13 +1227,6 @@ export async function sbObyektOchirish(id: number, nomi: string): Promise<any> {
   const data = await res.json();
   obyektlarEskirdi();
 
-  // 2. Drive'da trash qutisiga ko'chirish
-  fetch('/api/gas', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fn: 'apiT2DriveTrash', args: [{ type: 'obyekt', id, nomi }] })
-  }).catch(console.error);
-
   return data;
 }
 
@@ -1279,13 +1286,6 @@ export async function sbObyektTahrirlash(id: number, nomi: string, tur: string):
     body: JSON.stringify({ amal: 'obyekt_yangila', id, nomi, tur })
   });
   obyektlarEskirdi();
-  
-  // Drive'da nomini yangilash
-  fetch('/api/gas', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fn: 'apiT2DriveRename', args: [{ type: 'obyekt', id, yangiNom: nomi }] })
-  }).catch(console.error);
 
   return await res.json();
 }
@@ -1298,11 +1298,6 @@ export async function sbKorzinkadanTiklash(jadval: string, id: number, nomi: str
   });
   obyektlarEskirdi();
   
-  fetch('/api/gas', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fn: 'apiT2DriveRestore', args: [{ type: jadval, id, nomi }] })
-  }).catch(console.error);
 
   return await res.json();
 }
@@ -1315,11 +1310,6 @@ export async function sbButunlayOchirish(jadval: string, id: number, nomi: strin
   });
   obyektlarEskirdi();
   
-  fetch('/api/gas', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fn: 'apiT2DriveHardDelete', args: [{ type: jadval, id, nomi }] })
-  }).catch(console.error);
 
   return await res.json();
 }

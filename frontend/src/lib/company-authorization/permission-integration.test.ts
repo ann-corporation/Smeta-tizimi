@@ -7,11 +7,20 @@ const root=resolve(process.cwd(),'..');
 const read=(p:string)=>readFileSync(resolve(root,p),'utf8');
 describe('role integration architecture',()=>{
   it('every API is scoped or has an explicit independently secured exception',()=>{
-    const exceptions=new Set(['didox-webhook','t2-bridge','hujjat-r2','kirish','kirish-google','chiqish','royxat','royxat-ozi','royxat-email-kod','soglik','xato','kontekst-diag','catalog-release','norm-katalog','koef-katalog','hour-price-catalog','mash-katalog','narx-katalog','narx-katalog-nashr',
+    /* Hujjat maydoni (shaxsiy maydon kompaniyasiz ishlaydi): aktor faqat sessiyadan; ruxsat/kvota t2_hm_* RPC lari ichida (deny-by-default, service_role). */
+  const exceptions=new Set(['hujjat-maydoni','hujjat-maydoni-ol','hujjat-maydoni-yukla','hujjat-maydoni-tozala','hujjat-yangila-tick','hujjat-buyruq','didox-webhook','t2-bridge','kirish','kirish-google','chiqish','royxat','royxat-ozi','royxat-email-kod','soglik','xato','kontekst-diag','catalog-release','norm-katalog','koef-katalog','hour-price-catalog','mash-katalog','narx-katalog','narx-katalog-nashr',
       /* superadminActor: har chaqiruvda bazada qayta tekshiriladi (r2-dublikat.test.ts — superadmin bo'lmasa 403, R2 ga tegmaydi). */
       'r2-dublikat',
+      /* qulf: foydalanuvchi darajasidagi PIN/passkey (kompaniya resursi emas): har chaqiruvda sessiya (tekshir) + o'z foydalanuvchi_id si; siyosat_saqla control.company.write ni o'zi tekshiradi (qulf.test.ts, qulf-amal.test.ts). */
+      'qulf',
       /* superadminActor: har chaqiruvda bazada qayta tekshiriladi (db-hajm.test.ts — superadmin bo'lmasa 403). */
       'db-hajm',
+      /* AI salomatligi hisoboti: superadminActor (har chaqiruvda bazada qayta tekshiriladi, ai-salomatlik.test.ts - superadmin bo'lmasa 403); faqat o'qiydi, sonlar/kodlar. */
+      'ai-salomatlik',
+      /* AI baho (yoqdi/yoqmadi): actor FAQAT sessiyadan, kompaniya a'zoligi handlerda + t2_agent_scope_guard_v1 (SQL); matn saqlanmaydi; origin tekshiruvi (ai-baho.test.ts). */
+      'ai-baho',
+      /* Tungi sovuq-arxiv cron (arxiv-tick.test.ts): X-Cron-Kalit (BILDIRISHNOMA_CRON_KALIT, doimiy vaqtli taqqoslash) - sessiya/kompaniya yo'q, faqat tizim ishi. */
+      'arxiv-tick',
       /* Global immutable reference data, not tenant rows: session + pinned file whitelist;
          norm-library.test.ts proves auth fails closed before any R2 access. */
       'norm-library',
@@ -19,6 +28,13 @@ describe('role integration architecture',()=>{
          checks company membership/document.write/explicit deny and never writes stock.
          ombor-ovoz.test.ts proves unauthenticated/foreign/denied requests make no provider call. */
       'ombor-ovoz',
+      /* OMBOR-BUYRUQ: omborchi yagona nuqtasi (web/Android/Telegram). Handler o'zi: roleAuthority + a'zolik + warehouse.write|document.write (yozish) /
+         warehouse.read|write|document.read (o'qish) + modul holati + aniq rad; aktor FAQAT sessiyadan; RPC lar a'zolik/ruxsatni takror tekshiradi;
+         yozish faqat HMAC tasdiq tokeni yoki aniq operation_id bilan. ombor-buyruq.test.ts: anonim/begona/o'qish-faqat/soxta token — hech narsa yozilmaydi. */
+      'ombor-buyruq',
+/* F2-BUYRUQ (Jarvis → smeta MCP vositalari): aktor faqat sessiyadan, a'zolik + write-command-policy capability (fail-closed);
+yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 daqiqa, reja xeshi) bilan. f2-buyruq.test.ts. */
+'f2-buyruq',
       /* «Telegram modeli» (2026-10-22): havola orqali qo'shilayotgan odam hali a'zo emas — middleware ruxsat ro'yxati qo'llanmaydi.
          Actor sessiyadan; a'zolik, company.member.manage, muddat, soni va cheklov — har RPC ichida bazada (ish-joyi.test.ts). */
       'ish-joyi',
@@ -31,6 +47,9 @@ describe('role integration architecture',()=>{
          ma'lumoti yo'q. Actor faqat sessiyadan (body'dan hech qachon); origin tekshiruvi, parol/birlashtirish urinish limiti;
          har RPC bazada actor faolligini tekshiradi (profil.test.ts, 20261110200000_t2_profil_xavfsizlik_v1.acceptance.sql). */
       'profil',
+      /* Qurilma-sessiyalar o'z-o'ziga xizmat (2026-12-03): /api/sessiyalar - FAQAT SESSIYA egasining o'z qurilmalari (kompaniya ma'lumoti yo'q). Actor faqat sessiya cookie'sidan (BFF bearer -> cookie), tanadan hech qachon;
+         POST: origin/Sec-Fetch-Site tekshiruvi + operation_id; joriy qurilma BFF dan (bffDeviceId); begona/yo'q qurilma bir xil DEVICE_NOT_FOUND; token/hash/IP qaytmaydi (sessiyalar.test.ts; acceptance 20270203000900). */
+      'sessiyalar',
       /* Email kod bilan kirish/ro'yxat (2026-10-26): login'dan OLDINGI ochiq nuqta (kirish/kirish-google kabi) — sessiya yo'q.
          Kod HMAC xeshi, 10 daqiqa, 5 urinish, email/IP limitlari bazada; origin tekshiruvi (kirish-email.test.ts). */
       'kirish-email',
@@ -39,6 +58,11 @@ describe('role integration architecture',()=>{
          nonce + brauzer siri xeshi, bot kontakti (contact.user_id == from.id). Ikkalasi KIRISH_*_YOQILGAN sozlamasi bilan o'chiriladi; origin tekshiruvi
          (kirish-taklif.test.ts, kirish-telegram.test.ts; acceptance 20261217200000). */
       'kirish-taklif', 'kirish-telegram',
+      /* Ilova (Android WebView) kirishi (2026-11-15): /api/ilova-kirish. 'bilet' — faqat amaldagi sessiya cookie'si bilan (tekshir, yo'q -> 401),
+         bilet sessiya tokeniga + brauzer siri xeshiga bog'langan (HMAC, qisqa muddat); 'almash' — bir martalik bilet + ilova siri (xesh mos bo'lsa)
+         bilan sessiya o'rnatadi. Origin tekshiruvi; actor/tenant ma'lumoti o'qilmaydi (ilova-bilet.test.ts). */
+      'ilova-kirish',
+ /* Foydalanuvchi o'z ilova tanlovi (pin/tartib; 2026-11-15): actor FAQAT sessiyadan, a'zolik SQL da (t2_modul_tanlov_*_v1 AZO_EMAS), faqat o'z qatori; ruxsat/modul holatini o'zgartirmaydi (modullarim.test.ts). */ 'modullarim',
       /* Sozlamalar markazi (2026-10-26): kompaniya sozlamalari (imzo tomonlari, hujjat dizayni, F2 tasdiq rejimi). Actor sessiyadan;
          o'qish company.read, yozish company.profile.update — har RPC ichida t2_effective_authorization_v1 (kompaniya-sozlama.test.ts). */
       'kompaniya-sozlama',
@@ -54,13 +78,34 @@ describe('role integration architecture',()=>{
       /* Shaxsiy imzo (2026-12-18, ADR_SHAXSIY_IMZO): /api/imzo - actor FAQAT sessiyadan, origin tekshiruvi; kalit egasi, a'zolik (hujjat kompaniyasi yoki taqdim/aloqa yo'li),
          vakolat va zanjir har RPC ichida bazada; imzo bazaga yozilishidan OLDIN ochiq kalit bilan tekshiriladi (imzo.test.ts). /api/imzo-ochiq - KIRMASDAN GET: token (128 bit) bo'yicha,
          summa/fayl nomi/mazmun qaytmaydi, topilmasa bir xil 404, IP bo'yicha tezlik cheklovi (imzo.test.ts, imzo-nashr.test.ts; acceptance 20261218000000). */
-      'imzo', 'imzo-ochiq',
+      /* /api/imzo-kod (C4, 04.12) - KIRMASDAN GET: qisqa imzo kodi bo'yicha, ochiq javob imzo-ochiq bilan bir xil (summa/id/token yo'q), bir xil 404, IP bo'yicha 30/daq + topilmagan 10/10 daq (imzo-kod.test.ts; acceptance 20270204001000). */
+      'imzo', 'imzo-ochiq', 'imzo-kod',
+      /* Texnadzor tekshiruvi (2026-11-19): /api/tekshiruv - actor FAQAT sessiyadan, origin tekshiruvi, tezlik cheklovi. Kirish nashr tokeni (QR, 128 bit) bilan: token topilmasa/shakli noto'g'ri bo'lsa 404;
+         HAR amalda (o'qish ham, yozish ham) RPC ichida rol tekshiriladi (_t2_tekshiruv_rol_v1: hujjat kompaniyasi a'zosi | buyurtmachi/texnadzor tomon granti | PTO bergan muddatli bir martalik kod);
+         begona kompaniya/rol - 403. Texnadzor F-2 ga yozmaydi, faqat taklif (tekshiruv.test.ts; acceptance 20270119000100). */
+      'tekshiruv',
+      /* Hujjat paketi (2026-11-19): /api/hujjat-paket - actor FAQAT sessiyadan (sessiyaAktor). O'zi ma'lumot o'qimaydi: ro'yxat, token holati va
+         hujjat yasash o'sha sessiya bilan hujjat-maydoni / sb / hujjat-yarat handlerlari orqali (har biri kompaniya a'zoligini o'zi tekshiradi).
+         R2 dagi tayyor paket kaliti aktorga bog'langan (paket/u<aktor>/...), begona aktor - 404, muddati 15 daqiqa (hujjat-paket-yig.test.ts). */
+      'hujjat-paket',
       /* Bildirishnoma yetkazish (2026-11-05): sessiyasiz FON ISHI (GitHub Actions). Kirish faqat X-Cron-Kalit == BILDIRISHNOMA_CRON_KALIT
          (sozlanmagan → 503, noto'g'ri → 403); kompaniya ma'lumoti qaytmaydi, faqat service_role navbat RPC lari (bildirishnoma-yetkaz.test.ts). */
       'bildirishnoma-yetkaz',
       /* AI ishchilar fon bajaruvchisi (2026-11-13): sessiyasiz FON ISHI (GitHub Actions). Kirish faqat X-Kuzatuv-Kalit == KUZATUV_KALIT (>=24 belgi; sozlanmagan -> 503, noto'g'ri -> 401);
          javobda faqat sonlar; model chaqiruvi aiHisobli orqali (limit/hamyon), ish aktori — ishchini yoqqan odam, ruxsat har qadamda bazada qayta tekshiriladi (ai-ishchi.test.ts). */
-      'ai-ishchi-bajar']);
+      'ai-ishchi-bajar',
+      /* Tajriba indeksi (2026-11-16): /api/tajriba-indeks - GET, sessiya majburiy (tekshir, yo'q -> 401). Global qatlam faqat k-anonim sonlar (R2 oq ro'yxat nomlari);
+         kompaniya qatlami (kompaniya_id) faqat shu kompaniya a'zosi yoki superadmin uchun (aks holda 403); holat/kursor fayllari hech qachon berilmaydi (src/lib/smeta-ai/tajriba-indeks.test.ts).
+         /api/tajriba-tick - sessiyasiz tungi FON ISHI (GitHub Actions): faqat X-Cron-Kalit == BILDIRISHNOMA_CRON_KALIT (sozlanmagan -> 503, noto'g'ri -> 403);
+         javobda faqat sonlar, bazadan faqat o'qiydi (_shared/tajriba-tick.test.ts). */
+      'tajriba-indeks', 'tajriba-tick',
+      /* Suhbat (messenjer) BFF (2026-12): /api/suhbat (POST) va /api/suhbat-ws (WebSocket GET) — aktor FAQAT sessiyadan (sessiyaOl; yo'q -> 401),
+         faol kompaniyalar roleAuthority (yangi DB vakolati) dan; tanadagi actor/kompaniyaga ishonilmaydi; kimlar bilan suhbat — t2_suhbat_hamroh_ruxsat_v1 (umumiy faol kompaniya).
+         Cookie so'rovlarida CSRF/Origin tekshiruvi (originYaroqli); kompaniya-doirali permission kerak emas (shaxsiy muloqot). Xabar matni bazaga yozilmaydi (suhbat.test.ts). */
+      'suhbat', 'suhbat-ws',
+      /* Kompaniya taklif onboarding (2026-12-03, KOMPANIYA-ONBOARDING-20261203): /api/kompaniya-taklif - actor FAQAT sessiyadan, origin tekshiruvi (CSRF); ochiq kod bazaga YOZILMAYDI (faqat SHA-256 xesh),
+         kod javobda bir marta; a'zolik/boshqaruvchi roli/INN/tenant/tezlik cheklovi/operation_id har RPC ichida bazada (supabase/tests/kompaniya-taklif-pglite.mjs, functions/api/kompaniya-taklif.test.ts). */
+      'kompaniya-taklif']);
     const routes=readdirSync(resolve(root,'frontend/functions/api')).filter(n=>n.endsWith('.ts')&&!n.endsWith('.test.ts')&&!n.startsWith('_')).map(n=>n.slice(0,-3));
     expect(routes.filter(n=>!SCOPED_APIS.has(n)&&!exceptions.has(n))).toEqual([]);
   });

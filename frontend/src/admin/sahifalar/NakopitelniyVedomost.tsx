@@ -19,7 +19,8 @@ import { HujjatToliqEmasXato, NDS_SUKUT_FOIZ, shartnomaSvodXlsx, sverkaXlsx } fr
 import type { SvodYaxlit } from '../../lib/svod-yaxlit';
 import { t } from '../../i18n/til';
 import PulTahlil from '../../components/boss-decision/PulTahlil';
-import { forma3Hujjat, forma3SotuvdanXlsx, type Forma3ExportOptions, type Forma3Shakl } from '../../lib/forma3-export';
+import { hujjatYarat as hujjatYaratYuklab } from '../../api/hujjat-yarat';
+import { forma3Hujjat, type Forma3ExportOptions, type Forma3Shakl } from '../../lib/forma3-export';
 import { Forma3ShaklTanlagich } from '../../components/forma3/Forma3ShaklTanlagich';
 import { Forma3RejimTanlagich, Forma3ShartnomaPanel, type F3Rejim } from '../../components/forma3/Forma3ShartnomaPanel';
 import { f3ShaklOl, f3ShaklSaqla } from '../../lib/forma3-shakl-tanlov';
@@ -31,10 +32,12 @@ import type { Podval } from '../../lib/hisob-yadro';
 import { nakopitelniyAktlarKOplate, nakopitelniyAktUstunOl, nakopitelniyHujjatQur, nakopitelniyOylarOl, nakopitelniyQatorlarniTayyorla, nakopitelniySmetaNakrutka, nakopitelniyUstamaOl, nakopitelniyUstamaTayyorEmas, nakopitelniyYukla, type NakopitelniyUstama } from '../../lib/oylik-hujjat/nakopitelniy';
 import { HujjatTomonlariPanel, useHujjatTomonlari } from '../../umumiy/hujjat/HujjatTomonlari';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
-import { hujjatArxivla } from '../../api/t2-hujjat-arxiv';
+import { forma3QoralamaManba, obyektHujjatManba, shartnomaHujjatManba } from '../../lib/disk-hujjat';
 import { toast } from '../../umumiy/ui/Toast';
 import { forma3Tayyorgarlik } from '../../lib/pto-markazi/forma3-tayyorgarlik';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
+import { diskJoy } from '../../lib/disk-joy';
+type BerDisk = Parameters<typeof hujjatTokenBilan>[0]['disk'];
 import type { SmetaModel } from '../../lib/smeta-model';
 import { validatePtoHierarchy, type PtoF3LineageInput, type PtoLineageScope } from '../../lib/pto-document-lineage';
 import { f3CertifiedHajm, f3CertifiedSources, f2OyKesimi } from '../../lib/pto-document-lineage/f3-sources';
@@ -374,15 +377,12 @@ function Sessiya({ companyId }: { companyId: number }) {
         },
       );
       setForma3Diqqat([...h.diqqat, ...(context.warning ? [{ nom: 'Rekvizitlar', sabab: context.warning }] : []), ...(!f2Oylik.length ? [{ nom: 'F2 manbasi', sabab: 'Bu davrgacha tasdiqlangan F2 yo‘q; bajarilgan ish qiymatlari bo‘sh hisobot sifatida beriladi.' }] : [])]);
-      const t = await hujjatTokenBilan({ kompaniyaId: companyId, bytes: h.bytes, hujjat: 'F3', sabab: `Форма №3${f3Shakl === 'bir_qatorli' ? ' (одностр.)' : ''} · ${obyektNom} · ${davr.slice(0, 7)}`, obyekt: objectId },
+      const t = await hujjatTokenBilan({ kompaniyaId: companyId, bytes: h.bytes, hujjat: 'F3', sabab: `Форма №3${f3Shakl === 'bir_qatorli' ? ' (одностр.)' : ''} · ${obyektNom} · ${davr.slice(0, 7)}`, obyekt: objectId,
+          /* Disk (A2): F-3 shartnoma-oy bo'yicha bitta fayl; qayta yasalsa - yangi versiya (aniq nom; vaqtinchalik kalit haqiqiy forma3 kalitiga ulanadi). Faqat F2 manbasi bor hujjat. */
+          ...(f2Oylik.length ? { disk: { turi: 'f3', obyektId: Number(objectId), loyihaId: loyihaId ?? null, faylNomi: h.faylNomi, davr: davr.slice(0, 7), manba: forma3QoralamaManba({ shartnomaId, raqam: tay.raqam ?? null, shartnomaRaqam: shartnoma?.raqam ?? null, davr }) } } : {}) },
         () => { if (korish) korinish.ochish(h.bytes, h.faylNomi); else downloadBlob(h.bytes, h.faylNomi); });
       if (!t.ok) { toast(t.xabar, 'danger'); return; }
       if (t.xabar) toast(t.xabar, 'ok');
-      // F3 — rasmiy hujjat: R2 arxivga o'zgarmas versiya (davr bo'yicha; aynan bir xil mazmun qayta saqlanmaydi).
-      if (f2Oylik.length) {
-        void hujjatArxivla({ kompaniyaId: companyId, loyihaId: loyihaId ?? null, obyektId: Number(objectId), turi: 'f3', faylNomi: h.faylNomi, bytes: h.bytes, davr: davr.slice(0, 7) })
-          .then((a) => { if (!a.ok) toast('F3 arxivga saqlanmadi — keyinroq qayta chiqaring.', 'warn'); else if (!a.takror) toast(`F3 arxivga saqlandi (v${a.versiya})`, 'ok'); });
-      }
     } catch (e) {
       setXato(e instanceof Error && e.message === 'MISSING_CERTIFIED_AMOUNT'
         ? 'Tasdiqlangan F2 manba summasi yetishmaydi. Manba hujjatni tekshiring; qiymat taxminan hisoblanmaydi.'
@@ -418,7 +418,8 @@ function Sessiya({ companyId }: { companyId: number }) {
       const aktUstunH = await nakopitelniyAktUstunOl(companyId, Number(objectId), obyektNom, davr);
       const aktlarKOplate = aktUstunH?.oylar.length ? undefined : await nakopitelniyAktlarKOplate(companyId, Number(objectId), obyektNom, davr);
       const h = nakopitelniyHujjatQur({ qatorlar: rows, jami, obyektNom, davr, ustama, oylar, imzo: tomonlar, ndsFoiz: stavkaOl(), aktlarKOplate, aktUstun: aktUstunH });
-      const t = await hujjatTokenBilan({ kompaniyaId: companyId, bytes: h.bytes, hujjat: 'NAKOPITELNIY', sabab: `Накопительная ведомость · ${obyektNom} · ${davr}`, obyekt: objectId },
+      const t = await hujjatTokenBilan({ kompaniyaId: companyId, bytes: h.bytes, hujjat: 'NAKOPITELNIY', sabab: `Накопительная ведомость · ${obyektNom} · ${davr}`, obyekt: objectId,
+          disk: { turi: 'nakopitelniy', obyektId: Number(objectId), loyihaId: loyihaId ?? null, faylNomi: h.faylNomi, davr: davr.slice(0, 7), manba: obyektHujjatManba({ tur: 'nakopitelniy', obyektId: Number(objectId), obyekt: obyektNom, oy: davr }) } },
         () => { if (korish) korinish.ochish(h.bytes, h.faylNomi); else downloadBlob(h.bytes, h.faylNomi); });
       if (!t.ok) toast(t.xabar, 'danger'); else if (t.xabar) toast(t.xabar, 'ok');
     } catch (e) { setXato(e instanceof HujjatToliqEmasXato ? 'Hujjat to‘liq emas — eksport bloklandi.' : 'Excel fayli tuzilmadi.'); }
@@ -634,11 +635,20 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
   const sv = useMemo(() => (sh ? shartnomaSvodi(sh) : null), [sh]);
   const sverka = useMemo(() => (sh ? sverkaHisobla(sh, { dan: dan || null, gacha: gacha || null }) : null), [sh, dan, gacha]);
 
-  async function ber(h: { bytes: Uint8Array; faylNomi: string } | null, hujjat: string, sabab: string) {
+  async function ber(h: { bytes: Uint8Array; faylNomi: string } | null, hujjat: string, sabab: string, disk?: (x: { bytes: Uint8Array; faylNomi: string }) => BerDisk) {
     if (!h) return;
-    const r = await hujjatTokenBilan({ kompaniyaId: companyId, bytes: h.bytes, hujjat, sabab }, () => downloadBlob(h.bytes, h.faylNomi));
+    const r = await hujjatTokenBilan({ kompaniyaId: companyId, bytes: h.bytes, hujjat, sabab, ...(disk ? { disk: disk(h) } : {}) }, () => downloadBlob(h.bytes, h.faylNomi));
     if (!r.ok) { toast(r.xabar, 'danger'); return; }
     if (r.xabar) toast(r.xabar, 'ok');
+  }
+  /* Saqlangan Форма № 3: yagona hujjat dvigateli (server `forma3SotuvdanXlsx` bilan yasaydi va tokenni o'zi yechadi). */
+  async function f3ServerdanYukla(sh: SvodShartnoma, f3Id: number) {
+    const obyektId = sh.obyektlar[0]?.id;
+    if (!obyektId) { toast(t('Shartnomaga obyekt bog‘lanmagan — Форма № 3 yasalmadi'), 'danger'); return; }
+    const r = await hujjatYaratYuklab({ kompaniyaId: companyId, obyektId, tur: 'forma3', parametrlar: { shartnoma_id: sh.id, f3_id: f3Id, shakl: f3Shakl } });
+    if (!r.ok) { toast(r.xabar, 'danger'); return; }
+    downloadBlob(r.bytes, r.faylNomi);
+    toast(r.bepulTakror ? t('Bu hujjat avval to‘langan — qayta yuklash bepul') : `${r.sarflandi} token`, 'ok');
   }
   async function yoz(tur: SverkaYozuvTur, malumot: Record<string, string | number | null>, yozuvId?: number, versiya?: number) {
     const r = await sverkaYozuvYoz({ kompaniyaId: companyId, shartnomaId, tur, yozuvId, kutilganVersiya: versiya, malumot, operationId: yangiOperationId() });
@@ -693,10 +703,10 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
           <p className="fz-card__sub">{t('Shartnoma → F2 → F3 → to‘lov → qoldiq: pul oqimi bir qarashda')}</p>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-          <button type="button" className="fz-btn" onClick={() => void ber(sverkaXlsx(sh, { tashkilot, dan: dan || null, gacha: gacha || null }), 'AKT_SVERKA', `Акт сверки № ${raqamTozala(sh.raqam)}`)}>
+          <button type="button" className="fz-btn" onClick={() => void ber(sverkaXlsx(sh, { tashkilot, dan: dan || null, gacha: gacha || null }), 'AKT_SVERKA', `Акт сверки № ${raqamTozala(sh.raqam)}`, hSv => ({ turi: 'sverka', loyihaId: sh.loyiha_id ?? null, faylNomi: hSv.faylNomi, davr: gacha || null, manba: shartnomaHujjatManba({ tur: 'sverka_shartnoma', shartnomaId: sh.id, shartnomaRaqam: sh.raqam, oy: gacha || null }) }))}>
             <Download />{t('Akt-sverka (Excel)')}
           </button>
-          <button type="button" className="fz-btn" onClick={() => void ber(hammasi ? shartnomaSvodXlsx(hammasi, { tashkilot }) : null, 'NAKOPITELNIY', 'Накопительная по договорам')}>
+          <button type="button" className="fz-btn" onClick={() => void ber(hammasi ? shartnomaSvodXlsx(hammasi, { tashkilot }) : null, 'NAKOPITELNIY', 'Накопительная по договорам', hS => diskJoy({ tur: 'shartnoma_svod', kompaniyaId: companyId, faylNomi: hS.faylNomi }))}>
             <FileSpreadsheet />{t('Barcha shartnomalar svodi (Excel)')}
           </button>
         </div>
@@ -736,7 +746,7 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
                             <option value="imzolangan">{t('imzolandi')}</option>
                           </select>
                           <button type="button" title={t('F3 (Excel)')} aria-label={t('F3 (Excel)')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm"
-                            onClick={() => void ber(forma3SotuvdanXlsx(sh, f3.id, { tashkilot, shakl: f3Shakl }), 'F3', `Форма №3${f3Shakl === 'bir_qatorli' ? ' (одностр.)' : ''} · № ${raqamTozala(sh.raqam)} · ${f3.sotuv_sana ?? ''}`)}><Download /></button>
+                            onClick={() => void f3ServerdanYukla(sh, f3.id)}><Download /></button>
                           <button type="button" title={t('Bekor qilish')} aria-label={t('Bekor qilish')} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" style={{ color: 'var(--danger)' }} onClick={() => void bekor('f3_sotuv', f3.id, f3.versiya)}><Trash2 /></button>
                         </span>
                       )}

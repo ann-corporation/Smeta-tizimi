@@ -196,6 +196,16 @@
             "modul": "module.narx"
           },
           {
+            "yol": "/admin/narx-indekslari",
+            "ilova": "pto",
+            "nom": "Narx indekslari (oʻzgarish koeffitsientlari)",
+            "ruxsat": [
+              "control.company.read",
+              "narx.write"
+            ],
+            "modul": "module.narx"
+          },
+          {
             "yol": "/admin/oferta",
             "ilova": "pto",
             "nom": "Tender oferta",
@@ -449,21 +459,14 @@
     "qatlam": "ish",
     "bandlar": [
       {
-        "nom": "Hujjatlar",
+        "nom": "Disk",
         "ikonka": "FileStack",
         "sahifalar": [
           {
             "yol": "/admin/documents",
-            "ilova": "hujjat",
-            "nom": "Hujjatlar",
-            "ruxsat": [
-              "control.company.read",
-              "project.read",
-              "document.write",
-              "financial.write"
-            ],
-            "modul": "module.loyiha",
-            "scope": "COMPANY_SCOPED"
+            "ilova": "yadro",
+            "nom": "Disk",
+            "ruxsat": []
           },
           {
             "yol": "/admin/hujjat-nazorat",
@@ -488,18 +491,6 @@
               "quality.read"
             ],
             "modul": "module.aosr"
-          },
-          {
-            "yol": "/admin/storage",
-            "ilova": "hujjat",
-            "nom": "Fayllar (saqlash)",
-            "ruxsat": [
-              "control.company.read",
-              "project.read",
-              "document.write",
-              "financial.write"
-            ],
-            "scope": "OBJECT_SCOPED"
           }
         ]
       },
@@ -1060,6 +1051,30 @@
             "yol": "/admin/bugun",
             "ilova": "yadro",
             "nom": "Bugun",
+            "ruxsat": []
+          }
+        ]
+      },
+      {
+        "nom": "Sizdan kutilmoqda",
+        "ikonka": "ClipboardList",
+        "sahifalar": [
+          {
+            "yol": "/admin/kutilmoqda",
+            "ilova": "yadro",
+            "nom": "Sizdan kutilmoqda",
+            "ruxsat": []
+          }
+        ]
+      },
+      {
+        "nom": "Suhbatlar",
+        "ikonka": "Users",
+        "sahifalar": [
+          {
+            "yol": "/admin/suhbatlar",
+            "ilova": "yadro",
+            "nom": "Suhbatlar",
             "ruxsat": []
           }
         ]

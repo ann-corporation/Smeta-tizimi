@@ -48,7 +48,7 @@ const auth = read('frontend', 'functions', '_shared', 'auth.ts');
 const company = read('frontend', 'functions', 'api', 'company.ts');
 const boss = read('frontend', 'functions', 'api', 'boss-dashboard.ts');
 const control = read('frontend', 'functions', 'api', 'system-control.ts');
-const documents = read('frontend', 'src', 'admin', 'pages', 'DocumentsPage.tsx');
+const documents = read('frontend', 'src', 'hujjat-maydoni', 'HujjatMaydoni.tsx');
 const participants = read('frontend', 'src', 'admin', 'pages', 'ParticipantsPage.tsx');
 const dashboard = read('frontend', 'src', 'admin', 'sahifalar', 'BossDashboard.tsx');
 const workbench = read('frontend', 'src', 'admin', 'pages', 'HujjatNazoratPage.tsx');
@@ -116,6 +116,9 @@ const protectedPages = dashboard + documents + participants + workbench;
 must('company-scoped production pages use a professional context-required surface',
   /CompanyContextRequired|company context|required|Kompaniya konteksti/i.test(protectedPages),
   'context yo‘q holatda professional selection/onboarding state bo‘lishi kerak');
+must('Disk sahifasi kompaniya talab qiladigan bo‘limda professional KompaniyaKerak yuzasidan foydalanadi',
+  /<KompaniyaKerak/.test(documents) && !/Error\.message/.test(documents),
+  'Disk: kompaniyasiz holat KompaniyaKerak bilan hal qilinishi kerak');
 must('production pages do not expose raw Error.message in context error UI',
   !/String\(\(q\.error as any\)\?\.message/.test(protectedPages),
   'raw backend message userga chiqmasligi kerak');

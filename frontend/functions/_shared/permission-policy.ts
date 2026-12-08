@@ -61,20 +61,30 @@ export function dataPermission(name: string, write: boolean, body: Record<string
 }
 
 /** Public/auth/webhook/catalog endpoints retain their own guards. All tenant business APIs are covered here. */
-export const SCOPED_APIS = new Set(['object-financials','contract-scope','sb','sb-yoz','company','sessiya','smeta-studio','smeta-yukla','smeta-ai','smeta-narx-agent','f2-moslash',
-  'hujjat-nazorat','hujjat-ol','hujjat-royxat','hujjat-yukla','boss-dashboard','boss-documents','system-control','tomon','loyihachi','loyiha-smeta','loyiha-ai-oqish','loyiha-ekstraksiya','foto-dalil','foto-ai','hujjat-aylanish','laboratoriya','agent-ish','ai-ishchi','ai-savol','ai-parse','gas','boshqaruv','agent-control',
+export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contract-scope','sb','sb-yoz','company','sessiya','smeta-studio','smeta-yukla','smeta-ai','smeta-narx-agent','f2-moslash',
+  'hujjat-nazorat','hujjat-ol','hujjat-royxat','hujjat-yarat','hujjat-yukla','boss-dashboard','boss-documents','system-control','tomon','loyihachi','loyiha-smeta','loyiha-ai-oqish','loyiha-ekstraksiya','foto-dalil','foto-ai','hujjat-aylanish','kutilmoqda','laboratoriya','agent-ish','ai-ishchi','ai-savol','ai-parse','gas','boshqaruv','agent-control',
   /* Obyekt paketi (ADR OBYEKT_PAKET §1.4): smeta + holat + F2 ro'yxati + nakrutka — faqat o'qish. */
-  'obyekt-paket','normativ-qidir',
+  'obyekt-paket','obyekt-tugun-summa','normativ-qidir',
+  /* Saqlanmagan F-2 qoralama jami (faqat o'qish, alohida POST handler; sb.ts o'qish eshigi GET bo'lib qoladi): body.obyekt_id -> kompaniya middleware'da. */
+  'f2-qoralama-preview',
   /* P6/P7 Grafik + cashflow: o'qish — hujjat o'qish (buyurtmachi ham grant bilan); yozish (override) — loyiha yozuvi, rol bazada ham tekshiriladi. */
   'grafik',
   /* SMETA CONST sovuq muhrni isitish (ADR_MUHR_R2 §4): obyekt_id -> t2_obyekt.kompaniya_id middleware'da; begona obyekt = 403, R2/bazaga tegilmaydi. */
-  'muhr-isit']);
+  'muhr-isit',
+  /* Transport turi (t·km / foiz / narx ichida): audit — smeta.read; yoy (hisob aktidan taqsimlash) va belgila — smeta.write.
+     Handler aktorni faqat sessiyadan oladi, begona obyekt 404; RPC lar a'zolik/ruxsatni bazada takror tekshiradi (transport.test.ts). */
+  'transport',
+  /* Narx dinamikasi (F5): keshdan o'qish/yangilash/rahbar yig'indisi. Darvoza smeta.read; handler narx.dinamika.read (= smeta+f2+narx.read; rahbar — financial.read ham) ni tekshiradi. */
+  'narx-dinamika']);
 
 export function requestPermission(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams): string | null {
   if (!SCOPED_APIS.has(api) || api === 'sessiya') return null;
   if (api === 'normativ-qidir' && method === 'GET') return 'company.read';
   if (api === 'object-financials') return 'object.read';
+  if (api === 'object-ostatka') return 'object.read';
   if (api === 'muhr-isit') return 'smeta.read'; // asl qiymatni R2 dan qaytaradi (xesh bilan tekshirilgan); biznes qiymatini o'zgartirmaydi, javobda qaytarmaydi
+  if (api === 'obyekt-tugun-summa') return 'smeta.read'; // obyekt-paket bilan bir xil darvoza (handler f2.read + narx.read ni ham talab qiladi)
+  if (api === 'f2-qoralama-preview') return 'f2.read'; // RPC a'zolik + f2.read ni bazada takror tekshiradi
   if (api === 'obyekt-paket') return 'smeta.read'; // shlyuz qo'shimcha f2.read + narx.read ni ham talab qiladi
 
   if (api === 'contract-scope') return method === 'GET' ? 'smeta.read' : 'smeta.write';
@@ -96,6 +106,8 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'system-control') return (b.kompaniya_id || q.get('kompaniya_id')) ? (method === 'GET' ? 'control.company.read' : 'control.company.write') : (method === 'GET' ? 'control.global.read' : 'control.global.write');
   if (api === 'smeta-studio') return b.amal === 'saqla' ? 'smeta.write' : 'smeta.read';
   if (api === 'smeta-yukla') return 'smeta.write';
+  if (api === 'narx-dinamika') return b.amal === 'rahbar' ? 'financial.read' : 'smeta.read';
+  if (api === 'transport') return b.amal === 'yoy' || b.amal === 'belgila' ? 'smeta.write' : 'smeta.read';
   if (api === 'f2-moslash') return 'f2.import';
   if (api === 'smeta-narx-agent') return 'narx.read';
   if (api === 'smeta-ai') return 'smeta.read';
@@ -103,8 +115,12 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'boss-documents') return 'document.read';
   if (api === 'gas') return 'control.global.read'; // T1 emergency adapter is not a tenant permission bypass.
   if (api === 'hujjat-yukla') return 'document.write';
+  /* Yagona hujjat yasash (royxat + yarat): sayt F-2/F-3 Excel ini yuklab olish bilan bir xil darajada — document.read; obyekt egaligi obyekt_id bo'yicha. */
+  if (api === 'hujjat-yarat') return 'document.read';
   /* Laboratoriya: so'rov yuborish — pudratchi (document.write); protokol natijasi laboratoriya a'zosi (inspektor) tomonidan — rol va aloqa bazada tekshiriladi. */
   if (api === 'laboratoriya') return method === 'POST' && b.amal === 'sorov_yarat' ? 'document.write' : 'document.read';
+  /* Sizdan kutilmoqda (S1): faqat o'qish; kirish chegarasi — kompaniyaning faol a'zosi (company.read). Rol bo'yicha tugmalar va obyekt doirasi bazada (t2_kutilmoqda_v1). */
+  if (api === 'kutilmoqda') return 'company.read';
   /* Hujjat aylanishi: qaror/qabul/o'qildi belgisi qatnashchi tomonda ham bo'ladi (inspektor, texnadzor) — rol bazada tekshiriladi. */
   if (api === 'hujjat-aylanish') return method === 'GET' || ['zanjir_qaror', 'xat_qabul', 'bildirishnoma_oqildi'].includes(String(b.amal)) ? 'document.read' : 'document.write';
   /* Loyihachi/chizma: kirish chegarasi document.read; aniq capability (design.write/design.issue/document.write) bazada RPC birinchi qatorida. */

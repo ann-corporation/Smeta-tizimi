@@ -3,6 +3,8 @@ import { supabaseBaseUrl } from './supabase-url';
 
 export type DesktopEnv = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string };
 export const DESKTOP_ORIGIN = 'http://tauri.localhost';
+/** Native Android app. Accepted ONLY together with a verified Bearer device token (never for cookie/CSRF paths). */
+export const ANDROID_ORIGIN = 'app://qurai-android';
 export const DESKTOP_SESSION_MS = 90 * 24 * 3600_000;
 export const uuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 export const positiveId = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
@@ -23,7 +25,7 @@ export async function deviceHash(token: string): Promise<string> {
 }
 
 /** Fixed server-side RPC family only. Never forwards caller-selected RPC names or credentials. */
-export type DesktopRpc = 't2_desktop_qurilma_yarat_v2' | 't2_desktop_qurilma_tekshir_v2' | 't2_desktop_qurilma_bekor_v1' | 't2_desktop_lease_chegara_v2'
+export type DesktopRpc = 't2_desktop_qurilma_yarat_v2' | 't2_desktop_qurilma_yarat_v3' | 't2_desktop_sessiyalar_v1' | 't2_desktop_sessiya_bekor_v1' | 't2_desktop_sessiya_boshqalar_bekor_v1' | 't2_desktop_qurilma_tekshir_v2' | 't2_desktop_qurilma_bekor_v1' | 't2_desktop_lease_chegara_v2'
   | 't2_desktop_boshqaruv_v1' | 't2_desktop_boshqaruv_buyruq_v1' | 't2_desktop_siyosat_saqla_v1' | 't2_desktop_yangilanish_v1';
 export async function desktopRpc(env: DesktopEnv, command: DesktopRpc, args: Record<string, unknown>): Promise<Record<string, unknown>> {
   const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/' + command, {
@@ -36,10 +38,24 @@ export async function desktopRpc(env: DesktopEnv, command: DesktopRpc, args: Rec
   return result as Record<string, unknown>;
 }
 
+/** Enrol a device. Without a platform (old clients) or while the v3 RPC is not deployed yet, the unchanged v2 RPC is used: rollout order is free. */
+export async function enrollDevice(env: DesktopEnv, args: Record<string, unknown>, platform: 'android' | 'windows' | null): Promise<Record<string, unknown>> {
+  if (platform) { try { return await desktopRpc(env, 't2_desktop_qurilma_yarat_v3', { ...args, p_platforma: platform }); } catch { /* v3 not applied yet */ } }
+  return desktopRpc(env, 't2_desktop_qurilma_yarat_v2', args);
+}
+
 export type VerifiedDevice = { device_id: string; foydalanuvchi_id: number; tugaydi: number; sessiya_exp: number; versiya: number };
 // Request identity, not a caller flag, proves the native credential was checked.
 const devices = new WeakMap<Request, VerifiedDevice>();
 export const verifiedDesktopDevice = (request: Request) => devices.get(request);
+/** Client platform the native app reports at enrolment (display metadata, never an authority). Anything else is dropped. */
+export const platforma = (v: unknown): 'android' | 'windows' | null => v === 'android' || v === 'windows' ? v : null;
+
+/** BFF-internal: the device that authenticated the OUTER bearer request, bound to the rebuilt internal Request object.
+ *  A caller cannot forge it (identity of a server-created Request, not a header/body value). */
+const bffDevices = new WeakMap<Request, string>();
+export const bindBffDevice = (internal: Request, deviceId: string) => { bffDevices.set(internal, deviceId); };
+export const bffDeviceId = (request: Request): string | null => bffDevices.get(request) ?? null;
 /** Explicit server policy refusal from the verify RPC (kill switch / update required). Endpoints answer it with 401
  *  so the native client takes its existing credential-revoke path; the code tells the user why. */
 export const DESKTOP_DENY_CODES: ReadonlySet<string> = new Set(['DESKTOP_DISABLED', 'DESKTOP_UPDATE_REQUIRED']);
@@ -53,7 +69,8 @@ export const ilovaVersiya = (v: unknown): string | null => typeof v === 'string'
 export async function desktopSessiya(request: Request, env: DesktopEnv): Promise<Sess | null> {
   devices.delete(request);
   denials.delete(request);
-  if (request.headers.get('Origin') !== DESKTOP_ORIGIN) return null;
+  const origin = request.headers.get('Origin');
+  if (origin !== DESKTOP_ORIGIN && origin !== ANDROID_ORIGIN) return null;
   const token = request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
   if (!token) return null;
   try {

@@ -65,7 +65,7 @@ Butun qatorni (id, obyekt, manba…) bazadan O'CHIRISH bu ADR da YO'Q — sabab 
    (a) kunlik cron avval isitadi, keyin sovutadi; (b) reader: `qatorMuhrFarqOl` bo'sh avval/endili sovuq qatorni (`muhrSovuqKerak`) ko'rsa `POST /api/muhr-isit {obyekt_id}` chaqiradi (R2_CANONICAL binding, PostgREST RPC), so'ng qayta o'qiydi.
    R2 matni sha256 ga, har qator xeshi muhrga teng bo'lmasa yozilmaydi. Endpoint qiymat qaytarmaydi (faqat son), sessiya talab qiladi, bo'lak 3 blok, idempotent.
    Isitilgan qator qayta sovutilmaydi (u haqiqatan o'zgargan, nomzod emas).
-9. **Cron**: `mcp/smeta-mcp-remote/src/sovutish.ts` `sovutishCron` snapshot sovutishdan keyin `muhrSovutishPartiya` ni ishga tushiradi: avval isitish, so'ng blok limiti (20/kun, `MUHR_SOVUT_BLOK`), vaqt byudjeti 15 s,
+9. **Cron**: `mcp/smeta-mcp-remote/src/sovutish.ts` `sovutishCron` snapshot sovutishdan keyin `muhrSovutishPartiya` ni ishga tushiradi: avval isitish, so'ng blok limiti (20/kun, `MUHR_SOVUT_BLOK`), vaqt byudjeti 90 s (faqat blok sikli; nomzod so'rovi `t2_qator_muhr_sovuq_nomzod_v2` arzon, byudjetga kirmaydi),
    5 xatodan keyin to'xtash, xato izolyatsiyasi (snapshot natijasiga ta'sir qilmaydi), migratsiya yo'q bo'lsa jim o'tkazib yuborish, `MUHR_SOVUT_OFF=1` — o'chirgich. Boshlang'ich ko'chirish ≈ 45 blok ≈ 3 kun.
 
 Rad etilgan variantlar: (A) faqat «nom»ni ko'chirish — hajm kam; (B) obyekt darajasidagi umumiy xesh bilan qatorlarni o'chirish — qaysi qator o'zgarganini R2 siz topib bo'lmaydi, har ochilishda R2 o'qish;

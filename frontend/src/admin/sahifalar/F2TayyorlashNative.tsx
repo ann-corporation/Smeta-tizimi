@@ -13,6 +13,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ChevronDown, ChevronRight, Download, Eye, Save, Search, Sparkles, Zap } from 'lucide-react';
 import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
+import { diskHolatiniKorsat } from '../../lib/disk-saqla';
 import { toast } from '../../umumiy/ui/Toast';
 import { moslikHisobla, moslikTuzilma } from '../../lib/ish-material-moslik';
 import { IshMaterialOgohRoyxat } from '../../components/fakt/IshMaterialOgoh';
@@ -56,7 +57,8 @@ import { dublikatTekshiruv, pereraschetBelgisi } from '../../lib/f2-dublikat/tek
 import { shifrKorinish } from '../../lib/f2-resurs-guruh';
 import { F2ResursVedomosti } from './F2ResursVedomosti';
 import { mazmunXeshi, tokenBilan } from '../../api/t2-token';
-import { f2HujjatKaliti, hujjatDizayniniYukla } from '../../api/f2-hujjat-kontekst';
+import { f2HujjatKaliti, f2HujjatKonteksti } from '../../api/f2-hujjat-kontekst';
+import { hujjatYarat as hujjatYaratYuklab } from '../../api/hujjat-yarat';
 import { shartnomaLiniyaOl } from '../../api/t2-shartnoma-liniya';
 import { imzoNomlariTomonlardan } from '../../lib/shartnoma-liniya';
 import type { ImzoNomlar } from '../../lib/hujjat-yozuvchi';
@@ -67,17 +69,23 @@ import { qidiruvTayyorla } from '../../lib/qidiruv-normalizatsiya';
 import { useHotkeys } from '../../lib/hotkeys/useHotkeys';
 import { t2ObyektNakrutka } from '../../api/t2-nakrutka';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
+import { F2SaqlanmaganJami } from './F2SaqlanmaganJami';
+import { useF2QoralamaServerJami } from '../../umumiy/ui/useF2QoralamaServerJami';
+import { f2QoralamaSaqlanmaganmi } from '../../lib/f2-qoralama-saqlanmagan';
 import { useAktPodvallar } from '../../umumiy/ui/useAktPodvallar';
 import { useUstamaliSumma } from '../../umumiy/ui/useUstamaliSumma';
 import { eskiBloklarHujjat, pereraschetBaholash, pereraschetBloklari, type PereraschetSmetaQator as PereraschetSmetaQatorT } from '../../lib/f2-pereraschet';
 import { PereraschetPanel } from '../../components/f2-tayyorlash/PereraschetPanel';
+import { F2TexnadzorSolishtir } from '../../components/f2-tayyorlash/F2TexnadzorSolishtir';
+import { F2QatorTakliflari } from '../../components/f2-tayyorlash/F2QatorTakliflari';
+import { F2TekshiruvTakliflari } from '../../components/f2-tayyorlash/F2TekshiruvTakliflari';
 import { obyektPodvali } from '../../api/t2-nakrutka-podval';
 import { sbAosrCoverageOl, type AosrCoverage } from '../../api/t2-aosr';
 import { aosrIshora, AOSR_ISHORA_MATNI, type AosrIshora } from '../../lib/nazorat/aosr-holat';
 import { amaldagiProtokolNarxlari, narxProtokolQatorlariOl, type NarxProtokolQator } from '../../api/t2-narx-protokol';
 import {
-  bosKiritma, f2Jami, f2KatKesim, f2Qatorlar, f2Qur, f2Yacheykalar, f2Yuk, f2ZamenaQolla, ishBirlikNarxi, narxsizNomzodlar, ortiqchaXulosa, smetaNarxXulosa, sonOqi, ulushHajm,
-  type F2Bolim, type F2Ish, type F2Kiritma, type F2Manba, type F2Qator, type F2Resurs, type F2ZamenaKontekst, bolimOlRejasi, f2MumkinHajmlarniOl, sonMatn, y6, type BolimOlReja } from '../../lib/f2-tayyor';
+  bosKiritma, f2Jami, f2KatKesim, f2Qatorlar, f2Qur, f2Yacheykalar, f2Yuk, f2ZamenaQolla, ishBirlikNarxi, narxsizNomzodlar, olibniQaytar, olibTashlanganlar, ortiqchaXulosa, qolniQaytar, smetaNarxXulosa, sonOqi, ulushHajm,
+  type QolTahrir, type F2Bolim, type F2Ish, type F2Kiritma, type F2Manba, type F2Qator, type F2Resurs, type F2ZamenaKontekst, bolimOlRejasi, f2MumkinHajmlarniOl, sonMatn, y6, type BolimOlReja } from '../../lib/f2-tayyor';
 import { bloklovchi, davomMumkinmi, f2YozishXatoMatni, saqlashSabablari, type SaqlashSabab } from '../../lib/f2-tayyor-sabab';
 import { t2ToliqOqi } from '../../api/t2-toliq-oqish';
 import { MinusCircle, Repeat2, RotateCcw } from 'lucide-react';
@@ -191,6 +199,7 @@ export function F2TayyorlashNative() {
   const [kengaygan, setKengaygan] = useState<Set<number>>(new Set());
   /** Resurs vedomosti (tanlangan ishlar resurslari + narxlash) ochiqmi. */
   const [vedomostOchiq, setVedomostOchiq] = useState(false);
+  const [tnOchiq, setTnOchiq] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -209,6 +218,7 @@ export function F2TayyorlashNative() {
   const aktParam = Number(params.get('akt'));
   const aktId = Number.isSafeInteger(aktParam) && aktParam > 0 ? aktParam : null;
   const [akt, setAkt] = useState<TahrirAkt | null>(null);
+  const tnQoralama = useMemo(() => { if (!tnOchiq || !akt) return []; const xr = new Map(rows.map((y) => [y.id, y])); return akt.qatorlar.map((x) => { const r = xr.get(x.qator_id); return { id: x.qator_id, kod: r?.kod ?? null, nom: r?.nom ?? null, tur: r?.tur ?? null, hajm: sonQ(x.hajm ?? x.certified_quantity), narx: sonQ(x.certified_unit_price) }; }); }, [tnOchiq, akt, rows]);
   const [aktXato, setAktXato] = useState('');
   const aktQollandi = useRef<string | null>(null);
   /** Faqat qoralama (draft) akt tahrirlanadi; tasdiqlangan/yuborilgan - faqat ko'rish. */
@@ -354,7 +364,7 @@ export function F2TayyorlashNative() {
    * Sukut manba (A-10): obyektda fakt bor bo'lsa — `fakt` (hamma fakt allaqachon F2 qilingan bo'lsa ham; jim `smeta` ga o'tib,
    * butun smeta qoldig'ini taklif qilmaydi). Fakt umuman yo'q — `smeta` (faktsiz F2). Qoralamada saqlangan manba tiklanadi.
    */
-  const faktBor = useMemo(() => holat.some((h) => h.fakt_hajm != null && Number(h.fakt_hajm) !== 0) || holat.some((h) => Number(h.f2_mumkin_hajm) > 0), [holat]);
+  const faktBor = useMemo(() => holat.some((h) => h.fakt_hajm != null && Number(h.fakt_hajm) !== 0) || holat.some((h) => Number(h.f2_mumkin_hajm) !== 0), [holat]);
   const manba: F2Manba = manbaTanlov ?? (faktBor ? 'fakt' : 'smeta');
   const bajHajm = useMemo(() => bajarilmadiHajmlar(baj), [baj]);
   /** Ishdan chiqarilgan resurslar (faol «bajarilmaydi» butun smeta hajmini qoplaydi) — F2 ga kirmaydi. */
@@ -429,7 +439,17 @@ export function F2TayyorlashNative() {
   const resursNomi = useMemo(() => { const m = new Map<number, string>(); for (const b of bolimlar) { for (const i of b.ishlar) { m.set(i.id, i.nom); for (const r of i.resurslar) m.set(r.id, r.nom); } for (const r of b.alohida) m.set(r.id, r.nom); } return (id: number) => m.get(id) ?? null; }, [bolimlar]);
   /** Vedomostdan tanlangan taklif narxi: faqat F2 qatoriga (qo'lda narx) yoziladi - asl smetaga emas. */
   const narxniQollash = (ids: number[], narx: number) => setK((o) => { const n = { ...o.narx }; const ns = { ...o.narxsiz }; for (const id of ids) { n[id] = sonMatn(narx); delete ns[id]; } return { ...o, narx: n, narxsiz: ns }; });
+  const olibList = useMemo(() => olibTashlanganlar(bolimlar, k), [bolimlar, k]);
   const tayyor = qatorlar.length > 0 && jami.xato === 0;
+  /* Egasi 2026-11-17: saqlanmagan qoralama jami SERVER yadrosidan (t2_f2_qoralama_preview_v1 -> _t2_summa_paket_v1), saqlash payloadi bilan bir xil qatorlar. */
+  const previewQatorlar = useMemo(() => {
+    if (!validId || qatorlar.length === 0) return null;
+    if (aktId == null) return f2Yuk(qatorlar, raqam, manba);
+    if (!akt || aktKorish) return null; // tasdiqlangan/ko'rish rejimi - muzlagan akt jami (alohida yo'l)
+    return stornoBlokniSaqla(aktQatorlar, f2Yuk(qatorlar, akt.raqam ?? raqam, manba)).qatorlar;
+  }, [validId, qatorlar, aktId, akt, aktKorish, aktQatorlar, raqam, manba]);
+  const serverJami = useF2QoralamaServerJami({ obyektId: validId ? obyektId : null, aktId, qatorlar: previewQatorlar });
+  const saqlanmagan = previewQatorlar != null && f2QoralamaSaqlanmaganmi(previewQatorlar, aktId == null ? null : akt ? akt.qatorlar : null);
   /** Faqat storno bloki tahrirlangan bo'lsa ham qoralama saqlanadi (yangi plyus qatorlarsiz). */
   const stornoOzgardi = aktId != null && stornoTahrir != null;
   /** DUBLIKAT HIMOYASI (egasi 2026-10-25): shu obyektda shu raqam bor — BLOK; summasi ±0,5% teng F2 / pereraschet — ogohlantirish. */
@@ -812,6 +832,8 @@ export function F2TayyorlashNative() {
       }
       if (typeof r.versiya === 'number') aktVersiya.current.set(akt.id, r.versiya);
       toast(t('F2 qoralama yangilandi (akt #{id}, {n} qator). Tasdiqlash - F2 tarixida.', { id: String(akt.id), n: String(qatorlar.length) }), 'ok');
+      // 20270109000000: ish qatori bor-u resurslari tushmagan bo'lsa — jim o'tmaydi (summa to'liq emas, yuborish bloklanadi).
+      if ((r.resurs_tushgan_soni ?? 0) > 0) toast(f2YozishXatoMatni({ code: 'F2_RESURS_TUSHGAN', soni: r.resurs_tushgan_soni }, ''), 'danger', undefined, 20000);
       setQoralamaYozildi({ obyektId, n: qatorlar.length });
       await yuklash();
     } catch { toast(t('Javob olinmadi. Qayta urinib ko‘ring.'), 'danger'); }
@@ -859,6 +881,17 @@ export function F2TayyorlashNative() {
     if (!validId || !(tayyor || eskiBloklar.length > 0)) return;
     const object = obyektlar.find((item) => item.id === obyektId);
     if (!object) { toast('Obyekt topilmadi.', 'danger'); return; }
+    // YAGONA hujjat dvigateli (egasi 2026-11-17): saqlangan va qulflangan (topshirilgan/tasdiqlangan) akt Ф-2 si SERVERDAN so'raladi —
+    // F2 tarixi, F2 reestr/paket va mobil ilova bilan aynan bir shablon, dizayn va imzo. Mijoz quruvchisi faqat ekrandagi
+    // SAQLANMAGAN qoralama uchun qoladi (server uni bilmaydi).
+    if (aktKorish && akt && joriy?.id) {
+      const r = await hujjatYaratYuklab({ kompaniyaId: joriy.id, obyektId, tur: 'f2', parametrlar: { akt_id: akt.id } });
+      if (!r.ok) { toast(r.xabar, 'danger', undefined, 9000); return; }
+      if (korish) korinish.ochish(r.bytes, r.faylNomi); else downloadBlob(r.bytes, r.faylNomi, undefined, { obyektId, aktId: akt.id });
+      if (r.bepulTakror) toast('Bu hujjat avval to‘langan — qayta yuklash bepul', 'ok'); else if (r.sarflandi) toast(`${r.sarflandi} token`, 'ok');
+      diskHolatiniKorsat(r.diskHolat);
+      return;
+    }
     // Eski F2 bloklari o'z hujjat podvali bilan yoziladi: podval o'qilmasa jim smeta podvaliga o'tilmaydi.
     if (eskiBloklar.length > 0 && aktPodval.holat !== 'tayyor') { toast(t('Hujjat podvallari o‘qilmadi — Excel tuzilmadi. Qayta urinib ko‘ring.'), 'danger'); return; }
     try {
@@ -866,12 +899,12 @@ export function F2TayyorlashNative() {
       const stavkaXom = ndsFoiz.trim() === '' ? NDS_SUKUT_FOIZ : Number(ndsFoiz.replace(',', '.'));
       const stavka = Number.isFinite(stavkaXom) ? stavkaXom : NDS_SUKUT_FOIZ;
       // Kompaniya «Hujjat dizayni» (qator balandligi, shrift, Тип …) — server qiymati hujjatdan oldin qo'llanadi.
-      const [nk] = await Promise.all([t2ObyektNakrutka(obyektId).catch(() => null), hujjatDizayniniYukla(joriy?.id)]);
+      const [nk, kont] = await Promise.all([t2ObyektNakrutka(obyektId).catch(() => null), joriy?.id ? f2HujjatKonteksti(joriy.id, obyektId).catch(() => null) : Promise.resolve(null)]); // kontekst: dizayn (yagona manba) + kanonik imzo
       const podval = await obyektPodvali(joriy?.id, obyektId, nk?.ok ? nk.shartnoma_id : null);
       // Qo'lda kiritilgan imzo (panel) — shartnomadagidan ustun; bo'sh maydon — shartnomadagi qoladi.
       const qolda = Object.fromEntries(Object.entries(tomonlar).filter(([, x]) => typeof x === 'string' && x.trim())) as ImzoNomlar;
       const h = f2Hujjat(bolimlar, qatorlar, {
-        obyektNom: object.nom, davr: oy, raqam, imzo: { ...avto.imzo, ...qolda }, shartnoma: avto.shartnoma,
+        obyektNom: object.nom, davr: oy, raqam, imzo: { ...avto.imzo, ...(kont?.imzo ?? {}), ...qolda }, shartnoma: kont?.shartnoma ?? avto.shartnoma,
         ndsFoiz: stavka,
         nakrutka: nk?.ok ? nk.koeffitsientlar ?? null : null, podval, nkManba: nk?.ok ? nk.nk_manba ?? null : null, rows,
         // Svod yaxlit bo'lim qatorlari ustamasiz (imzolangan hujjat/server bilan bir xil).
@@ -955,6 +988,15 @@ export function F2TayyorlashNative() {
       {faktNol ? t('F2 faktdan ko‘p — chegirma (fakt 0)') : t('F2 faktdan ko‘p — chegirma')}</span>;
   }
 
+  /** Qo'lda tahrirlangan qator belgisi (norma/narx smetadan ongli farq qiladi) + «Smeta normasiga qaytarish». Yangilash bu qiymatni saqlaydi. */
+  function qolBelgisi(id: number, qol: QolTahrir) {
+    const nima = qol.hajm && qol.narx ? t('norma va narx') : qol.hajm ? t('norma') : t('narx');
+    return <>
+      <span className="fz-chip fz-chip--warn" data-testid="f2-qol-belgi" title={t('Bu qator qo‘lda o‘zgartirilgan: «F2 qoralamani yangilash» uni smeta normasiga/narxiga qaytarmaydi')}>{t('qo‘lda')}: {nima} {t('o‘zgartirilgan')}</span>
+      <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" data-testid="f2-qol-qaytar" title={t('Qo‘lda norma/narxni olib tashlab, smeta normasi va narxiga qaytarish')} onClick={() => setK((o) => qolniQaytar(o, [id]))}>{t('Smeta normasiga qaytarish')}</button>
+    </>;
+  }
+
   function resursQatori(r: F2Resurs, ish: F2Ish | null = null) {
     const x = byId.get(r.id);
     const taklif = r.taklifNarx != null ? sonMatn(y6(r.taklifNarx)) : '';
@@ -972,7 +1014,8 @@ export function F2TayyorlashNative() {
         <td className="py-1.5 pl-9 pr-2">
           <div className="flex items-center gap-1.5">{katBelgi}<span className={`truncate text-text ${r.chiqarilgan ? 'line-through' : ''}`}>{r.nom}</span></div>
           {r.norma != null && r.avto && <div className="pl-1 text-[11px] text-text-mute">{t('norma')} {r.norma}</div>}
-          {(amal || zb2 || orqBelgi) && <div className="mt-0.5 flex flex-wrap items-center gap-1 pl-1">{orqBelgi}{zb2}{amal}</div>}
+          {(amal || zb2 || orqBelgi || x?.qol) && <div className="mt-0.5 flex flex-wrap items-center gap-1 pl-1">{orqBelgi}{zb2}{amal}{x?.qol && qolBelgisi(r.id, x.qol)}</div>}
+          <F2QatorTakliflari qatorId={r.id} mumkin={r.mumkin ?? null} qoshish={(h) => yoz('hajm', r.id, sonMatn(h))} />
         </td>
         <td className="px-2 py-1.5 text-right text-text-mute">{r.birlik}</td>
         <td className="px-2 py-1.5 text-right tabular-nums">
@@ -1171,7 +1214,7 @@ export function F2TayyorlashNative() {
         {workspace.isProvider ? <div className="text-[12px] font-medium text-text-dim" title={t('Oyni yuqoridagi «Oy» dan o‘zgartiring')}>{t('Oy')}<div aria-label="F2 davri" className="mt-1.5 block rounded-lg border border-border bg-surface-2 px-3 py-2 text-text">{oy.slice(0, 7)}</div></div> : <label className="text-[12px] font-medium text-text-dim">{t('Oy')}<input aria-label="F2 davri" type="month" disabled={aktId != null} title={aktId != null ? t('Qoralama davri tahrirda o‘zgarmaydi') : undefined} value={oy.slice(0, 7)} onChange={(event) => { oyAvto.current = false; setOy(`${event.target.value}-01`); }} className="mt-1.5 block rounded-lg border border-border bg-surface-2 px-3 py-2 text-text" /></label>}
         {validId && aktId == null && oyFaktSoni != null && <p className="m-0 max-w-[20rem] self-center text-[12px] text-text-dim" role="status" data-testid="oy-fakt-xabar">{oyFaktSoni > 0 ? t('Shu oyda {n} ta fakt yozuvi bor.', { n: oyFaktSoni }) : ishOy.manba === 'faollik' && ishOy.oy !== oy.slice(0, 7) ? t('Shu oyda fakt yozuvi yo‘q. Oxirgi faollik oyi: {oy}.', { oy: ishOy.oy }) : t('Shu oyda fakt yozuvi yo‘q.')}</p>}
         <div className="text-[12px] font-medium text-text-dim">
-          <label>{t('F2 raqami')}<input aria-label="F2 raqami" value={raqam} disabled={aktId != null} onChange={(e) => { raqamQoyil.current = true; setRaqam(e.target.value); }} placeholder={raqamTaklif ? t('masalan {r}', { r: raqamTaklif }) : t('masalan 7')} className="mt-1.5 block w-28 rounded-lg border border-border bg-surface-2 px-3 py-2 text-text" /></label>
+          <label>{t('F2 raqami')}<input aria-label="F2 raqami" value={raqam} disabled={aktId != null} onChange={(e) => { raqamQoyil.current = true; setRaqam(e.target.value); }} placeholder={raqamTaklif ? t('masalan {r}', { r: raqamTaklif }) : t('masalan 7')} className="mt-1.5 block w-36 min-w-[140px] rounded-lg border border-border bg-surface-2 px-3 py-2 text-text" /></label>
           {raqamTaklif && !raqam.trim() && aktId == null && <button type="button" onClick={() => setRaqam(raqamTaklif)} className="fz-btn fz-btn--ghost fz-btn--sm mt-1" title={t('Shu obyektdagi eng katta F2 raqamidan keyingisi')}><Sparkles aria-hidden="true" />{t('Keyingi: № {r}', { r: raqamTaklif })}</button>}
         </div>
         {validId && !loading && holat.length > 0 && <div role="group" aria-label={t('Hajm manbai')} className="text-[12px] font-medium text-text-dim">{t('Hajm manbai')}
@@ -1231,6 +1274,8 @@ export function F2TayyorlashNative() {
       )}
       {validId && aktId != null && eskiBloklar.length > 0 && aktPodval.holat === 'xato' && <section role="alert" className="fz-note fz-note--warn" style={{ alignItems: 'center' }}><AlertTriangle /><span className="flex-1">{t('Hujjat podvallari o‘qilmadi — pereraschet jami va Excel hisoblanmaydi.')}</span><button type="button" onClick={aktPodval.qayta} className="fz-btn fz-btn--sm">{t('Qayta urinib ko‘rish')}</button></section>}
       {validId && aktId != null && pereraschetBaho && <PereraschetPanel baho={pereraschetBaho} />}
+      {validId && aktId != null && akt && joriy?.id && <F2TekshiruvTakliflari kompaniyaId={joriy.id} obyektId={obyektId} aktId={akt.id} versiya={akt.versiya} qoralama={!aktKorish} onOzgardi={() => void yuklash()} />}
+        {validId && aktId != null && akt && tnOchiq && <F2TexnadzorSolishtir qoralama={tnQoralama} aktRaqam={akt.raqam ?? ''} obyektId={obyektId} aktId={akt.id} onYop={() => setTnOchiq(false)} />}
       {!validId && <section className="fz-card p-4 text-text-dim">{t('Avval obyektni tanlang.')}</section>}
       {error && validId && <section role="alert" className="fz-note fz-note--danger" style={{ alignItems: 'center' }}><AlertTriangle /><span className="flex-1">{t(error)}</span><button type="button" onClick={() => void yuklash()} className="fz-btn fz-btn--danger fz-btn--sm">{t('Qayta urinib ko‘rish')}</button></section>}
       {loading && <div className="skel min-h-[260px] flex-1 rounded-xl" />}
@@ -1238,7 +1283,7 @@ export function F2TayyorlashNative() {
       {validId && !loading && !error && bolimlar.length > 0 && <>
         <F2QoralamaSarlavha raqam={aktId != null ? (akt?.raqam ?? raqam) : raqam} muhr={aktKorish ? 'locked' : aktId != null ? 'edit' : 'draft'} davr={davrNomi(oy, tilLocale())} obyekt={obyektNom} manba={manba}
           shartnoma={avto.shartnoma} ishSoni={jami.ish} qatorSoni={jami.qator}
-          jami={<SummaJuft obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right [&_[data-testid=summa-ustamali]]:text-[20px] [&_[data-testid=summa-ustamali]]:font-semibold" />} />
+          jami={<F2SaqlanmaganJami server={serverJami} saqlanmagan={saqlanmagan} obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right [&_[data-testid=summa-ustamali]]:text-[20px] [&_[data-testid=summa-ustamali]]:font-semibold" />} />
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-[clamp(12rem,16vw,16rem)_minmax(0,1fr)] xl:h-[max(30rem,calc(100dvh-8rem))] xl:grid-cols-[clamp(12rem,15vw,16rem)_minmax(0,1fr)_clamp(15rem,19vw,20rem)]">
           {bolimPaneli}
           <section className="karta flex max-h-[78vh] min-h-0 flex-col overflow-hidden xl:max-h-none" aria-label={t('F2 ishlari')}>
@@ -1275,6 +1320,14 @@ export function F2TayyorlashNative() {
           <div className="order-first grid min-h-0 content-start gap-3 lg:col-span-2 lg:grid-cols-2 xl:order-none xl:col-span-1 xl:grid-cols-1 xl:overflow-auto">
             <F2TekshiruvPanel sabablar={sabablar} onSababAmal={sababAmali} bandlar={bandlar} onOtish={qatorgaOtish} amal={bandAmali} obyektId={obyektId} yangilaHref={(id) => `/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${id}`} />
             <F2KatPanel kat={katTaq} manba={jami.manba} />
+            {olibList.length > 0 && <section className="fz-card p-3" data-testid="f2-olib-royxat" aria-label={t('Olib tashlangan qatorlar')}>
+              <h3 className="mb-1 text-[13px] font-semibold text-text">{t('Olib tashlangan qatorlar')} ({olibList.length})</h3>
+              <p className="mb-2 text-[11px] text-text-mute">{t('Bu resurslar qoralamadan ongli olib tashlangan: «yangilash» ularni qayta qo‘shmaydi.')}</p>
+              <ul className="grid gap-1">{olibList.map((x) => <li key={x.id} className="flex items-center justify-between gap-2 text-[12px]">
+                <span className="truncate" title={`${x.ishNom} → ${x.nom}`}>{x.nom}</span>
+                <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" data-testid="f2-olib-qaytar" onClick={() => setK((o) => olibniQaytar(o, [x.id]))}>{t('Qaytarish')}</button>
+              </li>)}</ul>
+            </section>}
           </div>
         </div>
         <section className="flex flex-wrap items-start gap-3"><div className="min-w-[280px] flex-1"><HujjatTomonlariPanel qiymat={tomonlar} onChange={setTomonlar} tafsilot={imzoTafsilot} />
@@ -1291,10 +1344,11 @@ export function F2TayyorlashNative() {
           <button type="button" onClick={tekshiruvgaOtish} className={`fz-chip ${holatChip.cls} cursor-pointer`} style={{ height: 24, border: 0 }} title={t('Tekshiruv')}>{holatChip.matn}</button>
           <div className="ml-auto flex flex-wrap items-center gap-3">
             <div className="flex flex-col items-end"><small className="text-[11px] font-semibold uppercase tracking-wide text-text-mute">{t('Jami')}</small>
-              <SummaJuft obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right" /></div>
+              <F2SaqlanmaganJami server={serverJami} saqlanmagan={saqlanmagan} obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right" /></div>
             <div role="group" aria-label={t('Qo‘shimcha amallar')} className="flex items-center gap-1 border-l border-border pl-3">
               <button type="button" aria-pressed={vedomostOchiq} disabled={qatorlar.length === 0} onClick={() => setVedomostOchiq((o) => !o)} className={`fz-btn fz-btn--sm ${vedomostOchiq ? '' : 'fz-btn--ghost'}`}>{t('Resurs vedomosti')}</button>
               <Link to={`/admin/f2-tarix?obyekt=${obyektId}`} className="fz-btn fz-btn--ghost fz-btn--sm">{t('F2 tarixi')}</Link>
+              {aktId != null && akt && <button type="button" aria-pressed={tnOchiq} onClick={() => setTnOchiq((o) => !o)} className="fz-btn fz-btn--ghost fz-btn--sm">{t('Texnadzor faylini solishtirish')}</button>}
               <button type="button" onClick={() => void excelYuklash(false)} disabled={!(tayyor || eskiBloklar.length > 0) || saving} className="fz-btn fz-btn--ghost fz-btn--sm"><Download aria-hidden="true" />{t('Excel')}</button>
               <button type="button" onClick={() => void excelYuklash(true)} disabled={!(tayyor || eskiBloklar.length > 0) || saving} aria-label="Forma-2 qoralama ko‘rish" title={t('Forma-2 qoralama ko‘rish')} className="fz-btn fz-btn--ghost fz-btn--sm fz-btn--icon"><Eye aria-hidden="true" /></button>
             </div>

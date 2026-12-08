@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -13,6 +13,9 @@ import { amalRoyxati } from '../../lib/reestr/amal-motor';
 import { amalIshga } from '../../lib/reestr/amal-mavzu';
 import { IJROCHILAR } from '../../lib/reestr/amal-ijro';
 import { t } from '../../i18n/til';
+import { useIshStoli } from '../../api/t2-ish-stoli';
+import IshStoli from '../components/IshStoli';
+import { Sahifa } from '../../umumiy/ui/Sahifa';
 
 /* Usta/brigadir: telefon ekrani (bitta «Bugun»: /admin/bugun) — alohida yo'l emas, shu qobiq ichida. */
 const UstaBugun = lazy(() => import('./UstaBugun'));
@@ -52,12 +55,18 @@ function BugunTugmalar() {
   /* Tezkor amallar: AMAL REESTRIDAN (Jarvis bilan bir xil), faqat ijrochisi bor va foydalanuvchi bajara oladiganlar. */
   const tezkor = amalRoyxati({ permissions: k.joriy?.permissions ?? null, superadmin: !!k.superadmin }).filter((a) => IJROCHILAR[a.kalit]).slice(0, 4);
   const ishJoylari = ishJoyiMenyu(navK).filter((b) => b.id !== 'bugun');
+  /* Server-driven ish stoli: javob kelsa rol bo'limlari shundan chiziladi; kelmasa (offline/eski server) — yuqoridagi lokal ko'rinish. */
+  const [kabinet, setKabinet] = useState<string | null>(null);
+  const ish = useIshStoli(k.joriy?.id ?? null, kabinet);
+  const qidiruv = <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('palitra:och'))} className="fz-btn" title={t('Sahifa, amal, obyekt, shartnoma yoki hujjat izlash…')}>
+    <Search size={14} aria-hidden="true" /><span>{t('Qidirish')}</span></button>;
 
   return (
-    <div className="mx-auto w-full max-w-4xl p-4 sm:p-6" data-testid="bugun">
-      <h1 className="text-[20px] font-semibold text-text">{t('Bugun')}</h1>
-      <p className="mt-1 text-sm text-text-dim">{t('Kunlik ishlaringiz — bir bosishda.')}</p>
-
+    // UX audit №10/№15: umumiy Sahifa karkasi (sarlavha, tavsif, amal) va IshJoylarim bilan bir xil konteyner eni.
+    <Sahifa sarlavha="Bugun" tavsif="Kunlik ishlaringiz — bir bosishda." amallar={qidiruv}>
+    <div className="mx-auto w-full max-w-6xl pt-1" data-testid="bugun">
+      {ish ? <IshStoli d={ish} onKabinet={setKabinet} /> : (
+      <>
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" role="list" aria-label={t('Asosiy ishlar')}>
         {tugmalar.map((s) => (
           <NavLink key={s.kalit} to={s.yol} role="listitem" className="karta flex min-h-[88px] flex-col justify-between p-4 transition-colors hover:border-accent">
@@ -74,15 +83,12 @@ function BugunTugmalar() {
           <div className="flex flex-wrap gap-2">{tezkor.map((a) => <button key={a.kalit} type="button" onClick={() => amalIshga(a)} className="rounded-md border border-border px-3 py-2 text-sm text-text hover:border-accent">{t(a.nom ?? a.kalit)}</button>)}</div>
         </div>
       )}
+      </>
+      )}
 
-      <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('palitra:och'))}
-        className="mt-5 flex w-full items-center gap-2 rounded-md border border-border px-3 py-3 text-left text-sm text-text-dim hover:text-text">
-        <Search size={16} aria-hidden="true" />
-        <span>{t('Sahifa, amal, obyekt, shartnoma yoki hujjat izlash…')}</span>
-      </button>
-
+      {/* Keng ekranda ish joylari yon menyuda turadi — takrorlanmaydi; telefon/planshetda tezkor o'tish sifatida qoladi. */}
       {ishJoylari.length > 0 && (
-        <div className="mt-6">
+        <div className="mt-6 lg:hidden">
           <div className="mb-2 text-[11px] font-semibold uppercase tracking-[.06em] text-text-mute">{t('Ish joylari')}</div>
           <div className="flex flex-wrap gap-2">
             {ishJoylari.map((b) => (
@@ -92,5 +98,6 @@ function BugunTugmalar() {
         </div>
       )}
     </div>
+    </Sahifa>
   );
 }

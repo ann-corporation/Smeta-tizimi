@@ -2,8 +2,8 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-const m = vi.hoisted(() => ({ holat: vi.fn(), sorov: vi.fn(), toast: vi.fn() }));
-vi.mock('../../api/t2-token', async (asl) => ({ ...(await asl<typeof import('../../api/t2-token')>()), tokenHolatOl: m.holat, tolovSorovYarat: m.sorov }));
+const m = vi.hoisted(() => ({ holat: vi.fn(), sorov: vi.fn(), toast: vi.fn(), kv: vi.fn() }));
+vi.mock('../../api/t2-token', async (asl) => ({ ...(await asl<typeof import('../../api/t2-token')>()), tokenHolatOl: m.holat, tolovSorovYarat: m.sorov, tokenKvitansiyalar: m.kv }));
 vi.mock('../../api/supabase', () => ({ yangiOperationId: () => '00000000-0000-4000-8000-000000000009' }));
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: m.toast }));
 vi.mock('../../test02/KompaniyaTanlov', () => ({ useKompaniya: () => ({ joriy: { id: 7 } }) }));
@@ -13,7 +13,7 @@ import { tokenHolatTozala } from '../../../functions/_shared/tizim-maxfiy';
 
 const HISOB = { amal: 'f2_hujjat', nom: 'F2 hujjati (Excel / ko\'rish)', birlik_soni: 792, birlik: 100, qism: 8, asos_som: 20000, birlik_som: 1000, tannarx_som: 28000, foyda_foiz: 30, min_som: 30000, max_som: 100000, yakuniy_som: 36400, token_som: 100, token: 364 };
 const HOLAT = {
-  balans: 136, obuna: null, tariflar: [], superadmin: false, demo_obyekt_id: null,
+  balans: 136, superadmin: false, demo_obyekt_id: null,
   sozlama: { token_som: 100, foyda_foiz: 30, royxat_bonus_token: 500, usd_kurs: 12700, tolov_rekvizit: 'Karta 8600 **** 0000, A. Ahatqulov' },
   narxlar: [{ amal: 'f2_hujjat', nom: "F2 hujjati (Excel / ko'rish)", tur: 'yacheyka', birlik: 100, asos_som: 20000, birlik_som: 1000, min_som: 30000, max_som: 100000, foyda_foiz: null, izoh: null, faol: true }],
   paketlar: [{ kod: 'p500', nom: '500 token', token: 500, narx_som: 50000 }, { kod: 'p1100', nom: '1 100 token (+10%)', token: 1100, narx_som: 100000 }],
@@ -22,7 +22,7 @@ const HOLAT = {
 };
 
 describe('Tokenlar (narx v2, sotib olish, nima uchun)', () => {
-  beforeEach(() => { m.holat.mockReset(); m.sorov.mockReset(); m.toast.mockReset(); m.holat.mockResolvedValue({ ok: true, natija: HOLAT }); });
+  beforeEach(() => { m.holat.mockReset(); m.sorov.mockReset(); m.toast.mockReset(); m.kv.mockReset(); m.kv.mockResolvedValue({ ok: true, qqsFoiz: null, kvitansiyalar: [] }); m.holat.mockResolvedValue({ ok: true, natija: HOLAT }); });
 
   it('F2 misoli server formulasi bilan bir xil: faqat tizim hisoblagan 213 katak → minimum 30 000 so‘m = 300 token', async () => {
     render(<MemoryRouter><Tokenlar /></MemoryRouter>);
@@ -53,6 +53,19 @@ describe('Tokenlar (narx v2, sotib olish, nima uchun)', () => {
     const matn = document.body.textContent ?? '';
     expect(matn).not.toMatch(/Tannarx|Foyda|foyda|28\s000/);
     expect(screen.getByLabelText('Token balansi').textContent).toBe('136');
+  });
+
+  it('QQS: narx yoniga QQS bilan jami (30 000 + 12% = 33 600) va kvitansiyalar ro‘yxati; foiz noma‘lum bo‘lsa QQS uydirilmaydi', async () => {
+    m.kv.mockResolvedValue({ ok: true, qqsFoiz: 12, kvitansiyalar: [{ id: 3, amal: 'f2_hujjat', hujjat: 'F-2', xesh: 'abcdef0123456789abcdef0123456789', token: 300, narx_som: 30000, qqs_foiz: 12, vaqt: '2026-12-04T10:00:00Z', mening: true, holat: 'tolangan', qaytarildi: null }] });
+    render(<MemoryRouter><Tokenlar /></MemoryRouter>);
+    expect(await screen.findByText(/F2 \(213 hisoblangan katak\) = 30\s000 soʻm = 300 token.*QQS bilan 33\s600 soʻm/)).toBeTruthy();
+    expect(screen.getByText('abcdef012345')).toBeTruthy();
+  });
+
+  it('foiz noma‘lum: QQS bilan matni yo‘q', async () => {
+    render(<MemoryRouter><Tokenlar /></MemoryRouter>);
+    await screen.findByText(/F2 \(213 hisoblangan katak\)/);
+    expect(document.body.textContent).not.toMatch(/QQS bilan \d/);
   });
 
   it('sotib olish: paket + to‘lov ma‘lumoti → so‘rov', async () => {

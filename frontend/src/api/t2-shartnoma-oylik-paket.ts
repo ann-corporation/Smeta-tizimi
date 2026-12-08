@@ -6,6 +6,7 @@
  */
 import { vaqtliOqish } from './vaqtli-fetch';
 import { sbOqi, yozAmali, yangiOperationId, type AktNatija } from './supabase';
+import { shartnomaHujjatManba } from '../lib/disk-hujjat';
 import { hujjatYukla, hujjatYuklabOlishUrl } from './t2-hujjat-canonical';
 import { m29HujjatOl } from './t2-m29';
 import { oyKaliti } from '../lib/f2-oylik-paket/oylik';
@@ -50,10 +51,12 @@ export async function topshirilganPaketlar(obyektId: number, oy: string): Promis
 }
 
 /** ZIP ni mavjud kanonik saqlashga yuklaydi (R2 + t2_document_registry). */
-export async function paketZipniSaqla(p: { kompaniyaId: number; loyihaId?: number | null; zip: Uint8Array; fayl: string; oy: string; operationId: string }):
+export async function paketZipniSaqla(p: { kompaniyaId: number; loyihaId?: number | null; zip: Uint8Array; fayl: string; oy: string; operationId: string; shartnomaId?: number; shartnomaRaqam?: string | null }):
   Promise<{ ok: true; hujjatId: number; sha256: string } | { ok: false; xato: string }> {
   const file = new File([p.zip as unknown as BlobPart], p.fayl, { type: 'application/zip' });
-  const r = await hujjatYukla({ file, kompaniyaId: p.kompaniyaId, loyihaId: p.loyihaId ?? null, documentType: PAKET_HUJJAT_TURI, revision: p.oy, operationId: p.operationId });
+  const r = await hujjatYukla({ file, kompaniyaId: p.kompaniyaId, loyihaId: p.loyihaId ?? null, documentType: PAKET_HUJJAT_TURI, revision: p.oy, operationId: p.operationId,
+    /* Disk (A2): paket shartnoma-oy bo'yicha bitta fayl (qayta topshirilsa - yangi versiya); kalit lib/disk-hujjat dan. */
+    ...(p.shartnomaId ? { manba: shartnomaHujjatManba({ tur: 'shartnoma_oylik_paket', shartnomaId: p.shartnomaId, shartnomaRaqam: p.shartnomaRaqam ?? null, oy: p.oy }) } : {}) });
   return r.ok ? { ok: true, hujjatId: r.data.document_id, sha256: r.data.sha256 } : { ok: false, xato: r.xato || r.code };
 }
 
@@ -86,7 +89,24 @@ export const yangiTopshirishId = yangiOperationId;
 
 /* ───────────── tayyorgarlik uchun obyekt ma'lumotlari ───────────── */
 
-/** Obyektning shu oydagi fakt aktlari soni (bekor qilinmaganlar). O'qib bo'lmasa null (✗ emas - «noma'lum»). */
+export type OylikPaketObyekt = { id: number; nom: string; faktSoni: number | null; m29: M29Holat; aktlar: Array<{ id: number; raqam: string | null; holat: string; hujjat_jami: number | null }> };
+
+/**
+ * Sahifa ochilishi: BITTA server so'rovi (`f2_oylik_paket_v1`) - shartnoma obyektlari, har birining shu oydagi fakt aktlari soni, M-29 holati va F2 aktlari.
+ * Summa YO'Q (u `f2_portfel_summa_v1` dan, serverning yagona yadrosidan). Xato - null (tayyorgarlik «noma'lum», sahifa ishlayveradi).
+ */
+export async function oylikPaketOl(p: { kompaniyaId: number; shartnomaId: number; oy: string }): Promise<OylikPaketObyekt[] | null> {
+  const r = await oqi<{ ok?: boolean; obyektlar?: Array<{ id: number; nom: string; fakt_soni: number | string | null; m29: string; aktlar?: OylikPaketObyekt['aktlar'] }> }>({
+    soro: 'f2_oylik_paket_v1', kompaniya_id: p.kompaniyaId, shartnoma_id: p.shartnomaId, oy: p.oy,
+  });
+  if (!r.ok || r.natija.ok !== true) return null;
+  return (r.natija.obyektlar ?? []).map((o) => ({
+    id: Number(o.id), nom: String(o.nom ?? ''), faktSoni: o.fakt_soni == null ? null : Number(o.fakt_soni),
+    m29: o.m29 === 'bajarildi' ? 'bajarildi' : 'yoq', aktlar: Array.isArray(o.aktlar) ? o.aktlar : [],
+  }));
+}
+
+/** Obyektning shu oydagi fakt aktlari soni (bekor qilinmaganlar). O'qib bo'lmasa null (✗ emas - «noma'lum»). Eski yo'l - faqat boshqa sahifalar uchun. */
 export async function oyFaktSoni(obyektId: number, oy: string): Promise<number | null> {
   const r = await sbOqi<{ id: number; oy: string | null; sana: string | null }>({
     jadval: 't2_akt', filtr: `obyekt_id=eq.${obyektId}&tur=eq.fakt&holat=neq.bekor`, ustunlar: 'id,oy,sana', limit: 5000,

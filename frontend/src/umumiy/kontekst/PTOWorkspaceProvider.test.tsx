@@ -39,13 +39,15 @@ const mount = (path: string) => render(<MemoryRouter initialEntries={[path]}><PT
 
 describe('PTO scope — the URL is the only source of truth', () => {
   it('choosing an object of ANOTHER project switches the project too; old document/period never follow (127 → 129 regression)', async () => {
-    mount('/admin/f2-tarix?loyiha=1&obyekt=127&hujjat=d127&panel=x');
+    mount('/admin/f2-tarix?loyiha=1&obyekt=127&akt=11&hujjat=d127&panel=x');
     await waitFor(() => expect(api.scope).toMatchObject({ projectId: 1, objectId: 127, sourceDocumentId: 'd127' }));
+    expect(url().get('akt')).toBe('11');
     act(() => api.setObjectId(129));
     await waitFor(() => expect(url().get('obyekt')).toBe('129'));
     await waitFor(() => expect(url().get('hujjat')).toBe('d129'));
     expect(url().get('loyiha')).toBe('2');
     expect(url().get('panel')).toBe('x');
+    expect(url().get('akt')).toBeNull();
     // Nothing ever writes the previous object back.
     await new Promise(r => setTimeout(r, 30));
     expect(url().get('obyekt')).toBe('129');

@@ -16,6 +16,7 @@ import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { yangiOperationId } from '../../api/supabase';
 import { kompaniyaAzolariOl, type KompaniyaAzo } from '../../api/t2-men';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
+import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { t2ObyektNakrutka } from '../../api/t2-nakrutka';
 import { podvalTanla, sbPodvallarOl } from '../../api/t2-nakrutka-podval';
@@ -155,7 +156,7 @@ export default function Naryad() {
         <div>
           {ochiq && kid && <NaryadTafsilot n={ochiq} band={band} ustama={ustama} obyektNom={obyektNom}
             onQabul={(qatorlar) => harakat(async () => {
-              const h = await faktHozirOl(ochiq.qatorlar.map((q) => q.qator_id ?? 0));
+              const h = await faktHozirOl(ochiq.obyekt_id, ochiq.qatorlar.map((q) => q.qator_id ?? 0));
               if (!h) toast(t('Hozirgi fakt o‘qilmadi — farq naryad boshidagi faktdan hisoblanadi'), 'danger');
               return naryadQabul({ kompaniyaId: kid, naryadId: ochiq.id, versiya: ochiq.versiya, operationId: yangiOperationId(),
                 qatorlar: qatorlar.map((x) => ({ ...x, fakt_hozir: ochiq.qatorlar.find((q) => q.id === x.id)?.qator_id != null ? (h?.get(ochiq.qatorlar.find((q) => q.id === x.id)!.qator_id as number)?.fakt_hajm ?? null) : null })) });
@@ -167,7 +168,7 @@ export default function Naryad() {
             onBekor={() => harakat(() => naryadBekor({ kompaniyaId: kid, naryadId: ochiq.id, versiya: ochiq.versiya, operationId: yangiOperationId() }), ochiq.id, t('Naryad bekor qilindi'))}
             onHujjat={async () => {
               const { bytes, faylNomi } = naryadHujjat(ochiq, { obyektNom });
-              const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes, hujjat: 'NARYAD', sabab: `Наряд ${ochiq.raqam}`, obyekt: ochiq.obyekt_id }, () => {
+              const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes, hujjat: 'NARYAD', disk: diskJoy({ tur: 'naryad', kompaniyaId: kid, obyektId: ochiq.obyekt_id, obyekt: obyektNom, qism: ochiq.raqam, qismNom: `№`, faylNomi }), sabab: `Наряд ${ochiq.raqam}`, obyekt: ochiq.obyekt_id }, () => {
                 downloadBlob(new Uint8Array(bytes), faylNomi, undefined, { turi: 'naryad', obyektId: ochiq.obyekt_id });   // yagona yo'l: tizim imzosi + manba QR
               });
               toast(r.xabar, r.ok ? 'ok' : 'danger');
@@ -356,7 +357,7 @@ function YangiNaryad({ kid, obyektId, kartalar, ustama, onYop, onYaratildi }: { 
     }
     if (!usta.trim() || !qatorlar.length) { toast(t('Usta nomi va kamida bitta ish kerak'), 'danger'); return; }
     setBand(true);
-    const fakt = await faktHozirOl(qatorlar.map((x) => x.qator_id));
+    const fakt = await faktHozirOl(obyektId, qatorlar.map((x) => x.qator_id));
     if (!fakt) toast(t('Hozirgi fakt o‘qilmadi — farq 0 dan hisoblanadi'), 'danger');
     for (const x of qatorlar) x.fakt_boshida = fakt?.get(x.qator_id)?.fakt_hajm ?? null;
     const r = await naryadYarat({ kompaniyaId: kid, operationId: yangiOperationId(), obyektId, ustaNom: usta.trim(), ustaFoydalanuvchiId: ustaId ? Number(ustaId) : null, brigada: brigada.trim() || null, davrDan: dan || null, davrGacha: gacha || null, qatorlar });

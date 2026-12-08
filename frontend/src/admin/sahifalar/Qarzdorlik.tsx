@@ -1,5 +1,7 @@
 import { t } from '../../i18n/til';
+import { aslFaylSaqla } from '../../api/t2-asl-fayl';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
+import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
@@ -15,7 +17,9 @@ import { ASOS_TURLAR, qarzHisobla, qatorSumma, royxatJami, type AsosQator, type 
 import { parseVaraqlar, readWorkbookGrids, sonOl, type ImportNatija } from '../../lib/qarzdorlik/parse';
 import { qarzdorlikXlsxYarat } from '../../lib/qarzdorlik/eksport';
 import { DebitorPanel } from './DebitorPanel';
+import { TolovZanjirPaneli } from './TolovZanjirPaneli';
 import { ZanjirChizigi } from '../components/ZanjirChizigi';
+import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 
 const kirit = 'w-full rounded-md border border-border bg-surface px-2 py-1 text-[12.5px] text-text outline-none focus:border-accent';
 const yorliq = 'mb-1 block text-[11px] font-medium uppercase tracking-wide text-text-mute';
@@ -187,6 +191,7 @@ function ImportOyna({ kid, obyektlar, onYop, onTayyor }: { kid: number; obyektla
   const tanla = async (f: File | undefined) => {
     if (!f) return;
     setFayl(f.name); opRef.current = yangiOperationId();
+    void aslFaylSaqla(f, { kompaniyaId: kid, obyektId, turi: 'asl_qarzdorlik' });
     const b = await f.arrayBuffer(); setBuf(b); await tahlil(b, turi);
   };
   const turOzgar = (v: typeof turi) => { setTuri(v); if (buf) void tahlil(buf, v); };
@@ -210,7 +215,7 @@ function ImportOyna({ kid, obyektlar, onYop, onTayyor }: { kid: number; obyektla
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <label><span className={yorliq}>{t('Fayl (.xlsx)')}</span>
-          <input aria-label={t('Fayl (.xlsx)')} type="file" accept=".xlsx" className={kirit} onChange={(e) => void tanla(e.target.files?.[0])} />
+          <input aria-label={t('Fayl (.xlsx)')} type="file" accept=".xlsx" className={kirit} onChange={(e) => void tanla(e.target.files?.[0])} /><DiskdanTanlashTugma accept=".xlsx" onFayllar={(f) => tanla(f[0])} />
         </label>
         <label><span className={yorliq}>{t('Shartnoma turi (standart)')}</span>
           <select aria-label={t('Shartnoma turi (standart)')} className={kirit} value={turi} onChange={(e) => turOzgar(e.target.value as typeof turi)}>
@@ -312,7 +317,7 @@ export function Qarzdorlik() {
     const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf as ArrayBuffer);
     const faylNomi = `ОБОСНОВАНИЕ_ЗАДОЛЖЕННОСТИ_${new Date().toISOString().slice(0, 10)}.xlsx`;
     // Har hujjat token yechadi; bir xil mazmunni qayta yuklash bepul.
-    const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes, hujjat: 'QARZDORLIK', sabab: 'Обоснование задолженности' }, () => {
+    const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes, hujjat: 'QARZDORLIK', disk: diskJoy({ tur: 'qarzdorlik', kompaniyaId: kid, oy: new Date().toISOString().slice(0, 7), faylNomi }), sabab: 'Обоснование задолженности' }, () => {
       downloadBlob(bytes, faylNomi, undefined, { turi: 'qarzdorlik' });   // yagona yo'l: tizim imzosi + manba QR
     });
     toast(r.xabar, r.ok ? 'ok' : 'danger');
@@ -336,6 +341,7 @@ export function Qarzdorlik() {
         <ZanjirChizigi joriy="tolov" />
         {xato && <p role="alert" className="text-[13px] text-danger">{xato}</p>}
         {kid != null && <DebitorPanel kid={kid} />}
+        {kid != null && <TolovZanjirPaneli kid={kid} shartnomalar={royxat?.shartnomalar ?? null} />}
         {import_ && kid && <ImportOyna kid={kid} obyektlar={royxat?.obyektlar ?? []} onYop={() => setImport(false)} onTayyor={() => { setImport(false); void yukla(); }} />}
 
         <div className="flex flex-wrap items-center gap-2">

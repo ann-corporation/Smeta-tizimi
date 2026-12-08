@@ -1,14 +1,18 @@
-﻿# Smoke e2e (Playwright): faqat ochiq oqimlar, login/real ma'lumot yo'q. vite preview ustida.
+# Smoke e2e (Playwright): faqat ochiq oqimlar, login/real ma'lumot yo'q. vite preview ustida.
+# + PTO asosiy yo'li (frontend/e2e/pto): smeta -> fakt -> F-2 -> tasdiq -> nakopitelniy -> eksport; barcha /api/* tarmoq qatlamida mock (real backend yo'q).
 name: E2E
 
 on:
   pull_request:
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/e2e.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: e2e-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:

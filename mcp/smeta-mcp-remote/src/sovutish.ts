@@ -16,7 +16,7 @@ export const MAKS_XATO = 5;
 /** Cron CPU/vaqt chegarasidan oldin to'xtash (ms, devor soati). */
 export const STANDART_BYUDJET_MS = 20_000;
 /** Baza hajmi ogohlantirish chegarasi (MB): Supabase Free = 500 MB. */
-export const HAJM_OGOHLANTIRISH_MB = 450;
+export const HAJM_OGOHLANTIRISH_MB = 380;
 /** Shu hajmdan (MB) boshlab har obyektning so'nggi snapshoti ham (N kundan keyin) R2 ga sovutiladi (SNAPSHOT_SOVUT_SONGGI=auto). */
 export const HAJM_SONGGI_MB = 450;
 
@@ -67,13 +67,27 @@ export async function sovutishPartiya(db: Db, r2: R2, o: SovutishOpsiya = {}): P
 
 export const MUHR_STANDART_KUN = 2;
 export const MUHR_STANDART_BLOK = 20;
-/** Muhr sovutish uchun alohida vaqt byudjeti (ms) — snapshot byudjetidan keyin; birgalikda cron chegarasidan oshmasin. */
-export const MUHR_STANDART_BYUDJET_MS = 15_000;
+/**
+ * Muhr sovutish uchun vaqt byudjeti (ms): FAQAT blok sovutish sikli uchun (isitish va nomzod so'rovi hisobga kirmaydi).
+ * Bir blok ~5-7 s (oqi ~2 s + yoz ~2 s + R2); 90 s ~ 12-18 blok. Cron devor soati 15 daqiqagacha, CPU bloklar bo'yicha ~0,2 s — xavfsiz.
+ * Eski qiymat (15 s, soat nomzod so'rovidan BOSHLAB) prodda nomzod so'rovi (~11 s) tufayli kuniga 0-1 blok berar edi.
+ */
+export const MUHR_STANDART_BYUDJET_MS = 90_000;
 export type MuhrSovutishNatija = {
   isitildi_blok: number; isitildi_qator: number; sovutildi_blok: number; sovutildi_qator: number; bosh_bayt: number; r2_bayt: number; xato: number;
   to_xtadi: 'tugadi' | 'byudjet' | 'blok_limiti' | 'xato_chegarasi' | 'migratsiya_yoq';
 };
 export type MuhrSovutishOpsiya = { kun?: number; blokLimit?: number; byudjetMs?: number; now?: () => number; log?: (m: string) => void };
+
+/** Nomzod obyektlar: v2 (arzon: faqat issiq qatorlar soni, xom xesh hisoblanmaydi); migratsiya yo'q bo'lsa eski v1 (sekin, ~11 s). */
+export async function muhrNomzodObyektlar(db: Db, kun: number): Promise<Array<Record<string, unknown>>> {
+  try {
+    return (await db.query('select obyekt_id, qator_soni from public.t2_qator_muhr_sovuq_nomzod_v2($1, $2)', [kun, 50])).rows;
+  } catch (e) {
+    if (!/function .*t2_qator_muhr_sovuq_nomzod_v2.*does not exist/s.test(e instanceof Error ? e.message : String(e))) throw e;
+    return (await db.query('select obyekt_id, qator_soni from public.t2_qator_muhr_sovuq_nomzod_v1($1, $2)', [kun, 50])).rows;
+  }
+}
 
 /**
  * t2_qator_muhr yuklamasi (qator-muhr-r2/sovuq.ts): 1) avval o'zgargan/o'chirilgan sovuq qatorlar ISITILADI (reader to'liq avval/endi ko'rsin),
@@ -86,12 +100,13 @@ export async function muhrSovutishPartiya(db: Db, r2: R2, o: MuhrSovutishOpsiya 
   const byudjet = o.byudjetMs ?? MUHR_STANDART_BYUDJET_MS;
   const now = o.now ?? Date.now;
   const log = o.log ?? (() => undefined);
-  const boshlandi = now();
+  let boshlandi = now();
   const n: MuhrSovutishNatija = { isitildi_blok: 0, isitildi_qator: 0, sovutildi_blok: 0, sovutildi_qator: 0, bosh_bayt: 0, r2_bayt: 0, xato: 0, to_xtadi: 'tugadi' };
   try {
     const it = await isitObyekt(dbAloqa(db), r2, null, { limit: 20, log });
     n.isitildi_blok = it.blok; n.isitildi_qator = it.qator; n.xato += it.xato;
-    const obyektlar = (await db.query('select obyekt_id, qator_soni from public.t2_qator_muhr_sovuq_nomzod_v1($1, $2)', [kun, 50])).rows;
+    const obyektlar = await muhrNomzodObyektlar(db, kun);
+    boshlandi = now(); // byudjet isitish va nomzod so'rovidan KEYIN boshlanadi (ular bloklarning vaqtini yemasin)
     let bloklar = 0;
     for (const ob of obyektlar) {
       for (;;) {

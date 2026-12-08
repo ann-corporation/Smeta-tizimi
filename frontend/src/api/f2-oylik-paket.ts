@@ -12,6 +12,7 @@ import { f2HujjatKonteksti, type F2HujjatKonteksti } from './f2-hujjat-kontekst'
 import { shartnomaSvodOl } from './t2-nakopitelniy';
 import type { SvodShartnoma } from '../lib/nakopitelniy-svod';
 import { t2ToliqOqi } from './t2-toliq-oqish';
+import { transportBilan } from './t2-transport';
 
 export type OyObyektMalumot = { smeta: T2Qator[]; tafsilot: F2Tafsilot[]; kontekst: F2HujjatKonteksti };
 
@@ -63,7 +64,11 @@ export async function aktQatorlariOl(obyektId: number, aktIdlar: readonly number
       jadval: 't2_akt_qator', filtr: `obyekt_id=eq.${obyektId}&akt_id=in.(${ids.slice(i, i + 100).join(',')})`,
       ustunlar: 'id,akt_id,qator_id,hajm,narx,summa,certified_quantity,certified_unit_price,certified_amount,raw_snapshot', limit: 200000,
     }, 'id');
-    if (!r.ok || r.toliq === false) throw new Error('AKT_QATOR_OQILMADI');
+    if (!r.ok || r.toliq === false) {
+      const code = r.code && /^[A-Z0-9_]{1,40}$/.test(r.code) ? r.code : undefined;
+      const detail = code ?? (r.ok ? 'INCOMPLETE' : undefined);
+      throw new Error(detail ? `AKT_QATOR_OQILMADI: ${detail}` : 'AKT_QATOR_OQILMADI');
+    }
     for (const q of r.qatorlar ?? []) {
       const l = out.get(q.akt_id);
       if (l) l.push(q); else out.set(q.akt_id, [q]);
@@ -86,11 +91,12 @@ export type PortfelObyektMalumot = OyObyektMalumot & {
  * (faqat berilgan aktlar). Faqat o'qish. Biror o'qish xato/to'liq emas bo'lsa — throw (yarim ma'lumotdan summa
  * hisoblanmaydi; podval o'qilmasa jim smeta podvaliga o'tilmaydi).
  */
-export async function portfelObyektOl(kompaniyaId: number, obyektId: number, aktIdlar: readonly number[]): Promise<PortfelObyektMalumot> {
+export async function portfelObyektOl(kompaniyaId: number, obyektId: number, aktIdlar: readonly number[], faqatAktId?: number): Promise<PortfelObyektMalumot> {
   const [daraxt, kontekst, tafsilot, pv, aq] = await Promise.all([
     sbT2DaraxtOl(obyektId, T2_DARAXT_USTUNLARI),
     f2HujjatKonteksti(kompaniyaId, obyektId),
-    sbT2F2TafsilotOl({ obyektId, tur: 'f2' }),
+    // faqatAktId — bitta akt hujjati (mobil/server): tafsilot faqat shu akt bo'yicha o'qiladi (qolgan oylar o'qilmaydi).
+    sbT2F2TafsilotOl({ obyektId, tur: 'f2', ...(faqatAktId != null ? { aktId: faqatAktId } : {}) }),
     aktPodvallariniOl(obyektId),
     aktQatorlariOl(obyektId, aktIdlar),
   ]);
@@ -99,7 +105,7 @@ export async function portfelObyektOl(kompaniyaId: number, obyektId: number, akt
   if (kontekst.xato) throw new Error(`USTAMA_OQILMADI: ${kontekst.xato}`);
   if (!pv.ok) throw new Error('PODVAL_OQILMADI');
   const lines = (tafsilot.qatorlar ?? []) as F2Tafsilot[];
-  const smeta = await smetaTarixBilan(obyektId, (daraxt.qatorlar ?? []) as unknown as T2Qator[], lines.map((l) => l.qator_id));
+  const smeta = await transportBilan(obyektId, await smetaTarixBilan(obyektId, (daraxt.qatorlar ?? []) as unknown as T2Qator[], lines.map((l) => l.qator_id)));
   return { smeta, tafsilot: lines, kontekst, aktQatorlar: aq as Map<number, PereraschetAktQator[]>, podvallar: aktPodvalXaritasi(pv.podvallar) };
 }
 
@@ -115,7 +121,7 @@ export async function oyObyektOl(kompaniyaId: number, obyektId: number, oylar: r
   // Ustama/podval o'qilmasa paket jimgina standart podval yoki ustamasiz hisoblanmaydi — sabab bilan to'xtaydi.
   if (kontekst.xato) throw new Error(`USTAMA_OQILMADI: ${kontekst.xato}`);
   const tafsilot = tafsilotlar.flatMap((d) => (d.qatorlar ?? []) as F2Tafsilot[]);
-  const smeta = await smetaTarixBilan(obyektId, (daraxt.qatorlar ?? []) as unknown as T2Qator[], tafsilot.map((l) => l.qator_id));
+  const smeta = await transportBilan(obyektId, await smetaTarixBilan(obyektId, (daraxt.qatorlar ?? []) as unknown as T2Qator[], tafsilot.map((l) => l.qator_id)));
   return { smeta, tafsilot, kontekst };
 }
 

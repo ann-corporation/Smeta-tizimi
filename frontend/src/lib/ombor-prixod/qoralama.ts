@@ -1,5 +1,6 @@
 import { prixodMiqdor, prixodSana } from './kitob';
 import type { PrixodQator, PrixodXato } from './turlar';
+import { kirimSifatOgohlari } from './sifat';
 
 export type PrixodMaydonlar = { sana: string; nom: string; birlik: string; miqdor: string; yetkazuvchi: string; hujjat: string };
 export type PrixodQoralama = { manba: PrixodQator; maydonlar: PrixodMaydonlar; versiya: number; tasdiq: string | null };
@@ -31,7 +32,8 @@ export function qoralamaQator(q: PrixodQoralama): PrixodQator {
   return { ...q.manba, sana, nom: f.nom.trim(), birlik: f.birlik.trim(), miqdor: unchangedDateQuantity ? null : miqdor,
     miqdorMatni: f.miqdor, yetkazuvchi: f.yetkazuvchi.trim(), hujjat: f.hujjat.trim(),
     kalit: null, holat: xatolar.length ? 'xato' : 'yangi', xatolar,
-    ogohlar: [...q.manba.ogohlar.filter(k => k !== 'YETKAZUVCHI_YOQ'), ...(!f.yetkazuvchi.trim() ? ['YETKAZUVCHI_YOQ' as const] : [])] };
+    ogohlar: [...q.manba.ogohlar.filter(k => k !== 'YETKAZUVCHI_YOQ' && k !== 'GAZOBLOK_BIRLIK' && k !== 'GAZOBLOK_HAJM' && k !== 'GRANIT_BIRLIK'),
+      ...(!f.yetkazuvchi.trim() ? ['YETKAZUVCHI_YOQ' as const] : []), ...kirimSifatOgohlari({ nom: f.nom, birlik: f.birlik, miqdor })] };
 }
 
 /** Explicit approval binds the complete visible draft. Editing any field invalidates it. */

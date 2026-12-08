@@ -5,7 +5,8 @@
  */
 import type { KatalogKontekst } from '../lib/jarvis/katalog-kontekst';
 import type { StudioKontekst } from '../lib/jarvis/studio-kontekst';
-export type AgentJavob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
+export type JarvisHafta = { ok: boolean; yaratildi?: boolean; taklif_id?: string; sabab?: string; code?: string };
+export type AgentJavob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string; jarvis_hafta?: JarvisHafta };
 type Xom = { ok?: boolean; natija?: unknown; error?: string; code?: string } & Record<string, unknown>;
 
 export type AgentModelQatori = {
@@ -50,7 +51,13 @@ export async function agentOqi<T>(bolim: string, kompaniyaId: number | null, par
 
 export async function agentYoz<T = Record<string, unknown>>(amal: string, kompaniyaId: number | null, yuk: Record<string, unknown> = {}): Promise<AgentJavob<T>> {
   const d = await chaqir('/api/agent-ish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, ...(kompaniyaId != null ? { kompaniya_id: kompaniyaId } : {}), ...yuk }) });
-  if (d.ok === false) return { ok: false, error: d.error || 'Xato', code: d.code };
+  if (d.ok === false) {
+    const w = d.jarvis_hafta as Partial<JarvisHafta> | null;
+    const receipt = amal === 'rivojlanish_tahlil' && w && !Array.isArray(w) && w.ok === true &&
+      typeof w.taklif_id === 'string' && /^[1-9][0-9]*$/.test(w.taklif_id) && typeof w.yaratildi === 'boolean'
+      ? { ok: true, taklif_id: w.taklif_id, yaratildi: w.yaratildi } : undefined;
+    return { ok: false, error: d.error || 'Xato', code: d.code, ...(receipt ? { jarvis_hafta: receipt } : {}) };
+  }
   return { ok: true, natija: d as unknown as T };
 }
 
@@ -63,7 +70,9 @@ export const taklifQarori = (k: number | null, taklifId: number, qaror: 'tasdiql
   agentYoz('taklif_qaror', k, { taklif_id: taklifId, qaror, izoh, avto_birlashtirish: avtoBirlashtirish === true });
 export const buyruqlarOl = () => agentOqi<{ natija: AgentBuyruq[] }>('buyruqlar', null);
 export const buyruqYubor = (buyruqId: number) => agentYoz<{ issue: number | null; url: string | null }>('buyruq_yubor', null, { buyruq_id: buyruqId });
-export const rivojlanishTahlil = () => agentYoz<{ takliflar: number[]; otkazildi: number; xabar?: string }>('rivojlanish_tahlil', null);
+export type RivojlanishNatija = { takliflar: number[]; otkazildi?: number; xabar?: string;
+  jarvis_hafta?: JarvisHafta };
+export const rivojlanishTahlil = (operationId = crypto.randomUUID()) => agentYoz<RivojlanishNatija>('rivojlanish_tahlil', null, { operation_id: operationId });
 export const fikrYubor = (k: number, p: { tur: string; matn: string; sahifa?: string; skrinIds?: number[]; skrinTahlil?: { mimeType: string; data: string } }) =>
   agentYoz<{ fikr_id: number; javob: string | null; ulashildi: boolean }>('fikr', k, { tur: p.tur, matn: p.matn, sahifa: p.sahifa, skrin_ids: p.skrinIds, skrin_tahlil: p.skrinTahlil });
 export const qadamTaklifOl = (k: number, sahifa: string, iz: HarakatIzi[]) => agentYoz<QadamTaklifi>('qadam_taklif', k, { sahifa, iz });
@@ -122,29 +131,42 @@ export type HarakatTaklif = {
 };
 export type SahifaIshora = { yol: string; nom: string };
 export type KasbYakun = {
+  ochish?: import('../lib/jarvis/navigation').JarvisOpen;
+  warehouse_reply?: import('../lib/jarvis/warehouse-command').WarehouseSnapshot;
+  f2_preview?: import('../lib/jarvis/write-tools').JarvisPreview;
   ok: boolean; status?: number; javob?: string; rad?: boolean; kasb?: { nom: string; rol: string; profil: string }; harakatlar?: HarakatTaklif[];
   sahifalar?: SahifaIshora[]; model_manba?: 'foydalanuvchi' | 'kompaniya' | 'platforma' | null;
   toifalar?: string[]; model?: string; ms?: number; jurnal_id?: number | null; qadamlar?: Qadam[]; error?: string; code?: string;
+  /** Shu javobda ishlatilgan id'lar («shu akt/obyekt» uchun); mijoz keyingi so'rovda qaytaradi. */
+  ctx?: import('../lib/jarvis/entity-ctx').JarvisCtx;
 };
 
 /** Savolni yuboradi va AI qadamlarini JONLI oladi (NDJSON). `qadam` har yangi qadamda chaqiriladi; yakunda to'liq natija qaytadi. */
-export async function kasbSavolOqim(k: number, savol: string, o: { sahifa?: string; obyektId?: number | null; obyektNomi?: string | null; tarix?: Array<{ rol: 'user' | 'assistant'; matn: string }>; qadam?: (q: Qadam) => void; signal?: AbortSignal;
+export async function kasbSavolOqim(k: number | null, savol: string, o: { sahifa?: string; obyektId?: number | null; aktId?: number | null; obyektNomi?: string | null; tarix?: Array<{ rol: 'user' | 'assistant'; matn: string }>; qadam?: (q: Qadam) => void; signal?: AbortSignal;
+  /** Model yozayotgan javob matni (to'planib borgan JAMI matn); yakunda server `javob` i uni almashtiradi. Bo'sh qator — matn yaroqsiz bo'ldi (tozalash). */
+  matn?: (jami: string) => void;
   /** Platform price index rows found in the browser for a price question (public reference data, R2). */
-  katalog?: KatalogKontekst[]; studio?: StudioKontekst | null } = {}): Promise<KasbYakun> {
+  katalog?: KatalogKontekst[]; studio?: StudioKontekst | null;
+  /** Oldingi javobdagi `ctx` (obyekt/akt/smeta id) — «shu akt» kabi havolalar uchun. */
+  ctx?: import('../lib/jarvis/entity-ctx').JarvisCtx | null;
+  /** Suhbat id (serverda t2_jarvis_ctx kaliti): sahifa qayta yuklansa ham «shu akt» konteksti tiklanadi. */
+  suhbatId?: string | null } = {}): Promise<KasbYakun> {
   let r: Response;
   try {
     r = await fetch('/api/agent-ish', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, signal: o.signal,
-      body: JSON.stringify({ amal: 'kasb_savol', kompaniya_id: k, savol, sahifa: o.sahifa, obyekt_id: o.obyektId ?? undefined, ...(o.obyektNomi ? { obyekt_nomi: o.obyektNomi } : {}), ...(o.tarix?.length ? { tarix: o.tarix } : {}), oqim: true, ...(o.katalog?.length ? { katalog: o.katalog } : {}), ...(o.studio ? { studio: o.studio } : {}) }) });
+      body: JSON.stringify({ amal: 'kasb_savol', kompaniya_id: k, savol, sahifa: o.sahifa, obyekt_id: o.obyektId ?? undefined, akt_id: o.aktId ?? undefined, ...(o.ctx ? { ctx: o.ctx } : {}), ...(o.suhbatId ? { suhbat_id: o.suhbatId } : {}), ...(o.obyektNomi ? { obyekt_nomi: o.obyektNomi } : {}), ...(o.tarix?.length ? { tarix: o.tarix } : {}), oqim: true, ...(o.katalog?.length ? { katalog: o.katalog } : {}), ...(o.studio ? { studio: o.studio } : {}) }) });
   } catch (e) { return { ok: false, error: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
   if (!(r.headers.get('content-type') ?? '').includes('x-ndjson') || !r.body) {
     try { return { ...(await r.json() as KasbYakun), status: r.status }; } catch { return { ok: false, error: `Server javob bermadi (HTTP ${r.status})` }; }
   }
-  const reader = r.body.getReader(); const dec = new TextDecoder(); let bufer = ''; let yakun: KasbYakun | null = null;
+  const reader = r.body.getReader(); const dec = new TextDecoder(); let bufer = ''; let yakun: KasbYakun | null = null; let jamiMatn = '';
   const qator = (x: string) => {
     if (!x.trim()) return;
     try {
       const j = JSON.parse(x) as { t?: string } & Record<string, unknown>;
       if (j.t === 'qadam') o.qadam?.({ ms: Number(j.ms) || 0, belgi: String(j.belgi ?? ''), matn: String(j.matn ?? '') });
+      else if (j.t === 'matn' && typeof j.d === 'string') { jamiMatn += j.d; o.matn?.(jamiMatn); }
+      else if (j.t === 'tozala') { jamiMatn = ''; o.matn?.(''); }
       else if (j.t === 'yakun') { const { t: _t, ...qolgan } = j; void _t; yakun = qolgan as unknown as KasbYakun; }
     } catch { /* buzilgan satr — o'tkazib yuboriladi */ }
   };
@@ -183,7 +205,7 @@ async function suhbatPost<T>(amal: string, k: number, yuk: Record<string, unknow
   } catch { return null; }
 }
 export const suhbatRoyxatOl = (k: number) => suhbatPost<{ royxat: ServerSuhbat[] }>('suhbat_royxat', k).then((r) => r?.royxat ?? null);
-export const suhbatServerdanOl = (k: number, id: string) => suhbatPost<{ sarlavha: string; qisqartma: string | null; xabarlar: Array<{ r: 'user' | 'ai'; m: string }> | null }>('suhbat_ol', k, { klient_id: id });
+export const suhbatServerdanOl = (k: number, id: string) => suhbatPost<{ sarlavha: string; qisqartma: string | null; xabarlar: Array<{ r: 'user' | 'ai'; m: string }> | null; arxivlangan?: true }>('suhbat_ol', k, { klient_id: id });
 export const suhbatServerga = (k: number, id: string, sarlavha: string, xabarlar: Array<{ r: 'user' | 'ai'; m: string }>) => suhbatPost<{ ok: boolean }>('suhbat_saqla', k, { klient_id: id, sarlavha, xabarlar });
 export const suhbatServerdanOchir = (k: number, id: string) => suhbatPost<{ ok: boolean }>('suhbat_ochir', k, { klient_id: id });
 
