@@ -38,7 +38,7 @@ const HAQIQIY_FN = [
   ['t2_qator_asl_v1', null], ['_t2_smeta_qatlam_qator_v1', null], ['_t2_f2_qoralama_qator_v1', null], ['_t2_summa_agg_v1', 8], ['_t2_summa_agg_v1', 7], ['_t2_summa_agg_v1', 5], ['_t2_summa_paket_tashqari_v1', null], ['_t2_summa_paket_v1', 6], ['_t2_summa_paket_v1', 5],
   ['t2_akt_summa_paket_v1', 2], ['_t2_f2_ustamali', null], ['t2_akt_podval_yoz_v1', null], ['_t2_akt_podval_smeta_v1', null],
   ['_t2_f2_reestr_oldingi_v1', null], ['_t2_f2_reestr_avto_v1', 1], ['_t2_f2_reestr_bekor_v1', 1], ['t2_f2_reestr_storno_toldir_v1', null], ['_t2_f2_taxminiy_v1', null], ['_t2_f2_oy_takror_v1', null],
-  ['t2_forma3_yarat_v1', null], ['t2_forma3_qayta_hisobla_v1', null], ['_t2_forma3_f2_versiya_v1', null],
+  ['t2_forma3_yarat_v1', null], ['t2_forma3_qayta_hisobla_v1', null], ['_t2_forma3_f2_versiya_v1', null], ['_t2_forma3_f2_tasdiq_hisob_v1', null],
   ['_t2_f2_narxda_v1', null], ['t2_almashtirilgan_oz_hajm', 1], ['t2_zamena_reja_hajm', 1],
 ];
 await funksiyalarYuklash(db, HAQIQIY_FN, log);
