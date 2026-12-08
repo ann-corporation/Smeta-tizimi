@@ -22,6 +22,11 @@ const OQISH: Record<string, string> = {
   taqdim: 't2_tomon_taqdim_tafsilot_v1',
   obyektlar: 't2_zakazchik_obyektlar_v2',   // 20261217800000: tez ro'yxat; ustama=1&obyekt_id= — bitta obyekt uchun to'liq (podval bilan)
   qidir: 't2_tomon_kompaniya_qidir_v1',
+  /* TOMON KATALOGI (20270212001200): ochiq tomonlar, profil, hamkorlarim, faoliyat muharriri */
+  katalog: 't2_katalog_qidir_v1',
+  tomon_profil: 't2_tomon_profil_ol_v1',
+  hamkorlar: 't2_tomon_hamkorlar_v1',
+  faoliyat: 't2_tomon_faoliyat_ol_v1',
   resurslar: 't2_tomon_resurslar_v1',
   murojaatlar: 't2_tomon_murojaat_royxat_v1',
   murojaat: 't2_tomon_murojaat_tafsilot_v1',
@@ -58,6 +63,8 @@ const OQISH: Record<string, string> = {
 /** Yozish amallari: amal → RPC. */
 const YOZISH: Record<string, string> = {
   taklif: 't2_tomon_taklif_v1',
+  hamkor: 't2_tomon_taklif_v1',            // katalogdan «Hamkor bo'lish» (turi='kontakt', INN siz, faqat ochiq profilga)
+  faoliyat_saqla: 't2_kompaniya_faoliyat_saqla_v1',
   javob: 't2_tomon_javob_v1',
   kod_qabul: 't2_tomon_kod_qabul_v1',
   holat: 't2_tomon_holat_v1',
@@ -177,6 +184,20 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       if (so.qabul_kompaniya_id != null && so.qabul_kompaniya_id !== '' && (!sonmi(so.qabul_kompaniya_id) || !inn)) return 'qabul_kompaniya_id faqat INN bilan birga';
       return { p_kompaniya_id, p_qabul_kompaniya_id: ixtSon(so.qabul_kompaniya_id), p_qabul_inn: inn, p_qabul_nom: matn(so.qabul_nom, 200), p_taklif_rol: tr, p_qabul_rol: qr,
                p_turi: turi, p_nom: matn(so.nom, 200), p_izoh: matn(so.izoh, 1000), p_kod_xesh: null, p_operation_id: opId(so.operation_id) };
+    }
+    case 'hamkor':
+      if (!sonmi(so.qabul_kompaniya_id)) return 'qabul_kompaniya_id kerak';
+      return { p_kompaniya_id, p_qabul_kompaniya_id: son(so.qabul_kompaniya_id), p_qabul_inn: null, p_qabul_nom: null, p_taklif_rol: 'kontakt', p_qabul_rol: 'kontakt',
+               p_turi: 'kontakt', p_nom: null, p_izoh: matn(so.izoh, 1000), p_kod_xesh: null, p_operation_id: opId(so.operation_id) };
+    case 'faoliyat_saqla': {
+      const fl = Array.isArray(so.faoliyatlar) ? (so.faoliyatlar as Array<Record<string, unknown>>) : null;
+      if (!fl || fl.length > 15) return 'faoliyatlar: ro‘yxat, ko‘pi bilan 15 ta';
+      const toza: Yuk[] = [];
+      for (const e of fl) {
+        if (!e || typeof e !== 'object' || !KALIT.test(String(e.yonalish ?? ''))) return 'Har faoliyatda yonalish kerak';
+        toza.push({ yonalish: String(e.yonalish), hudud: matn(e.hudud, 120), izoh: matn(e.izoh, 500) });
+      }
+      return { p_kompaniya_id, p_faoliyatlar: toza, p_operation_id: opId(so.operation_id) };
     }
     case 'javob':
       if (!sonmi(so.aloqa_id) || !['qabul', 'rad'].includes(String(so.qaror))) return 'aloqa_id va qaror (qabul/rad) kerak';
@@ -402,6 +423,17 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
   const p_kompaniya_id = Number(k);
   switch (bolim) {
     case 'obyektlar': return { p_kompaniya_id, p_obyekt_id: ixtSon(q.get('obyekt_id')), p_ustama: q.get('ustama') === '1' && sonmi(q.get('obyekt_id')) };
+    case 'katalog': {
+      const tur = q.get('tur');
+      const y = q.get('yonalish');
+      if (y && !KALIT.test(y)) return 'yonalish noto‘g‘ri';
+      if (tur && tur !== 'shaxs' && tur !== 'tashkilot') return 'tur: shaxs | tashkilot';
+      const keyin = q.get('keyin');
+      return { p_yonalish: y || null, p_hudud: matn(q.get('hudud'), 80), p_matn: matn(q.get('matn'), 80), p_tur: tur || null,
+               p_limit: Math.min(ixtSon(q.get('limit')) ?? 20, 50), p_keyin: keyin && /^[0-9]{1,18}$/.test(keyin) ? keyin : null };
+    }
+    case 'tomon_profil': return sonmi(q.get('tomon_id')) ? { p_tomon_id: Number(q.get('tomon_id')) } : 'tomon_id kerak';
+    case 'hamkorlar': case 'faoliyat': return { p_kompaniya_id };
     case 'aloqalar': case 'resurslar': case 'murojaat_turlari': case 'imzochi_tarix': case 'bugun': return { p_kompaniya_id };
     case 'tolovlar': {
       const y = q.get('yonalish'), h = q.get('holat');

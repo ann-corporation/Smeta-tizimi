@@ -47,6 +47,7 @@ import { OdamTaklifForma } from '../../components/username/OdamTaklifForma';
 import { UsernameTaklifBanner } from '../../components/username/UsernameTaklifBanner';
 import { usernameOmmaviy } from '../../api/username';
 import { XizmatTakliflari } from '../components/XizmatTakliflari';
+import { KompaniyaFaoliyat } from '../components/KompaniyaFaoliyat';
 import { KompaniyaTaklifKarta } from '../components/KompaniyaTaklifKarta';
 import { KompaniyaTaklifTekshiruv } from '../components/KompaniyaTaklifTekshiruv';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
@@ -653,7 +654,7 @@ function ControlCenterTabs({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniy
         ))}
       </div>
       <div role="tabpanel" className="mt-3 flex flex-col gap-3">
-        {tab === 'profil' && <><ProfilTab kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaLogoYuklash kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
+        {tab === 'profil' && <><ProfilTab kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaLogoYuklash kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaFaoliyat kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
         {tab === 'azolar' && <><AzolarBoshqaruv kompaniyaId={kompaniyaId} kompaniyaNom={kompaniyaNom} isDirector={isDirector} /><OdamTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><TaklifHavolalari kompaniyaId={kompaniyaId} isDirector={isDirector} /><XizmatTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaTaklifKarta kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
         {tab === 'bolimlar' && <BolimlarTab kompaniyaId={kompaniyaId} />}
         {tab === 'rollar' && <RollarTab kompaniyaId={kompaniyaId} isDirector={isDirector} />}

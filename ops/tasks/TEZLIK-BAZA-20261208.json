@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/tezlik-baza",
   "base_sha": "1a394478e918d2b264b61750610a2292292be15f",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270212001600_t2_tezlik_baza_v1.sql",
     "supabase/migrations/20270212001600_t2_tezlik_baza_v1.rollback.sql",
