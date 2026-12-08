@@ -1,0 +1,23 @@
+{
+  "id": "TEZLIK-BAZA-20261208",
+  "title": "Baza tezligi: resurs_tushgan nomzod-avval, AOSR taklif set-based, object_financials obyekt keshi (pul natijasi baytma-bayt)",
+  "owner": "claude",
+  "branch": "claude/tezlik-baza",
+  "base_sha": "1a394478e918d2b264b61750610a2292292be15f",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270212001600_t2_tezlik_baza_v1.sql",
+    "supabase/migrations/20270212001600_t2_tezlik_baza_v1.rollback.sql",
+    "supabase/tests/tezlik-baza-pglite.mjs",
+    ".github/workflows/aosr-sql.yml",
+    "ops/tasks/TEZLIK-BAZA-20261208.json",
+    ".github/workflows/tezlik-baza-sql.yml",
+    "frontend/testlar/t2_ci_tejash.test.cjs"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/ops/OGIR_SOROVLAR_2026-12-03.md"
+  ],
+  "production_write_allowed": false
+}
