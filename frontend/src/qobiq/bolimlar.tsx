@@ -19,7 +19,7 @@ import { useQobiqQidiruv } from './QobiqUstBar';
 import { boshObyekti, kutilganObyektBoyicha, type BoshObyekt } from './bosh';
 import {
   QOBIQ_REESTR, QOBIQ_UY, asboblarPanjarasi, obyektQoshilgan, obyektSahifasiMi, obyektTablari, oxirgiObyektOl, oxirgiObyektYoz, oxirgiOl, oxirgiYoz,
-  oynaManzili, pinAlmashtir, pinOl, qobiqYoliga, sahifaKalitKorinadi, type Oxirgi,
+  oynaManzili, pinAlmashtir, pinOl, qobiqYoliga, qoshishBandlari, sahifaKalitKorinadi, type Oxirgi,
 } from './reestr';
 import type { BoshProps as SuhbatBoshProps } from '../suhbat/SuhbatlarSahifa';
 
@@ -34,7 +34,7 @@ export function BoshgaYonalt() {
   return <Navigate to={m ? `/q/bosh?o=${m[1]}` : `/q/bosh${joy.search}`} replace />;
 }
 
-const OYNA_PARAMLARI = ['o', 'tab', 'k', 'ai', 'bar'] as const;
+const OYNA_PARAMLARI = ['o', 'tab', 'k', 'bar'] as const;
 
 function Orqaga({ nom }: { nom: string }) {
   const [, setP] = useSearchParams();
@@ -60,7 +60,7 @@ function BoshEkran() {
   return (
     <div className="flex flex-col gap-3 p-4" data-testid="bosh-bosh-ekran">
       <p className="text-[15px] text-text-dim">{t('Hali obyekt ham, suhbat ham yo‘q. Boshlash uchun tanlang.')}</p>
-      <button type="button" className={tugma} onClick={() => navigate('/q/a/obyektlar')}>{t('Obyekt ochish')}</button>
+      <button type="button" className={tugma} onClick={() => navigate('/q/a/obyektlar?yangi=1')}>{t('Obyekt ochish')}</button>
       <button type="button" className={tugma} onClick={() => navigate('/q/bosh?yangi=1')}>{t('Odam yoki tashkilot topish')}</button>
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = kod.trim(); if (v) navigate(`/q/bosh?havola=${encodeURIComponent(v)}`); }}>
         <input value={kod} onChange={(e) => setKod(e.target.value)} placeholder={t('Taklif havolam bor')} aria-label={t('Taklif havolam bor')}
@@ -160,7 +160,7 @@ export function BoshBolim() {
   const oRaw = params.get('o');
   const oId = oRaw && /^\d{1,12}$/.test(oRaw) ? Number(oRaw) : null;
   const faolObyekt = oId != null ? boshObyektlar.find((o) => o.id === oId) ?? null : null;
-  const oynaTuri = faolObyekt ? 'o' : params.get('k') ? 'k' : params.get('ai') ? 'ai' : params.get('bar') ? 'bar' : null;
+  const oynaTuri = faolObyekt ? 'o' : params.get('k') ? 'k' : params.get('bar') ? 'bar' : null;
   useEffect(() => {
     if (!faolObyekt) return;
     oxirgiObyektYoz(uid, kid, faolObyekt.id);
@@ -171,16 +171,15 @@ export function BoshBolim() {
   const tepa = (
     <div data-testid="bosh-tepa">
       <QatorTugma id="bosh-kutilmoqda" belgi="⏳" nom={t('Kutilmoqda')} son={kut.data?.jami} faol={oynaTuri === 'k'} onClick={() => navigate('/q/bosh?k=1')} />
-      <QatorTugma id="bosh-ai" belgi="🤖" nom={t('QURAI AI')} faol={oynaTuri === 'ai'} onClick={() => navigate('/q/bosh?ai=1')} />
+      <QatorTugma id="bosh-ai" belgi="🤖" nom={t('QURAI AI')} onClick={() => window.dispatchEvent(new CustomEvent('ai:ochish', { detail: {} }))} />
       {umumiy && <QatorTugma id="bosh-barcha-obyektlar" belgi="📊" nom={t('Barcha obyektlar')} faol={oynaTuri === 'bar'} onClick={() => navigate('/q/bosh?bar=1')} />}
     </div>
   );
-  const qosh = <Link to="/q/bosh?yangi=1" className="rounded-lg border border-border px-4 py-2.5 text-[15px] font-medium hover:bg-surface-2">{t('Yangi chat')}</Link>;
+  const qosh = <>{qoshishBandlari(nk).map((x) => <Link key={x.kod} to={x.qobiqYol} data-testid={`tez-${x.kod}`} className="rounded-lg border border-border px-4 py-2.5 text-[15px] font-medium hover:bg-surface-2">{t(x.nom)}</Link>)}</>;
 
   let oyna: ReactNode;
   if (faolObyekt) oyna = <ObyektOyna obyekt={faolObyekt} tab={params.get('tab')} nk={nk} />;
   else if (oynaTuri === 'k') oyna = <PaneOyna manzil="/admin/kutilmoqda" sarlavha={t('Kutilmoqda')} />;
-  else if (oynaTuri === 'ai') oyna = <PaneOyna manzil="/admin/bugun" sarlavha={t('QURAI AI')} aiOch />;
   else if (oynaTuri === 'bar' && umumiy) oyna = <PaneOyna manzil={umumiy.yol} sarlavha={t('Barcha obyektlar')} />;
   else oyna = <BugunOyna oxirgi={oxirgi} qosh={qosh} />;
 
@@ -193,11 +192,11 @@ export function BoshBolim() {
   return <Suspense fallback={<SahifaYuklanmoqda />}><SuhbatlarSahifa qobiq bosh={bosh} /></Suspense>;
 }
 
-function PaneOyna({ manzil, sarlavha, aiOch }: { manzil: string; sarlavha: string; aiOch?: boolean }) {
+function PaneOyna({ manzil, sarlavha }: { manzil: string; sarlavha: string }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2"><Orqaga nom={sarlavha} /><h2 className="text-base font-semibold">{sarlavha}</h2></div>
-      <div className="min-h-0 flex-1"><AsbobOyna manzil={manzil} sarlavha={sarlavha} aiOch={aiOch} /></div>
+      <div className="min-h-0 flex-1"><AsbobOyna manzil={manzil} sarlavha={sarlavha} /></div>
     </div>
   );
 }

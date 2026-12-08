@@ -62,11 +62,11 @@ describe('Qobiq qobig‘i', () => {
     expect(KOMP.v.tanla).toHaveBeenCalledWith(3);
   });
 
-  it('«+» menyusida faqat to‘g‘ridan-to‘g‘ri yaratadigan band: Yangi chat', () => {
+  it('«+» menyusida: Yangi obyekt va Yangi chat', () => {
     qur();
     fireEvent.click(screen.getByTestId('qobiq-qosh'));
     expect(screen.getByTestId('qosh-chat')).toBeTruthy();
-    expect(screen.queryByTestId('qosh-obyekt')).toBeNull();
+    expect(screen.getByTestId('qosh-obyekt')).toBeTruthy();
     expect(screen.queryByTestId('qosh-hujjat')).toBeNull();
   });
 

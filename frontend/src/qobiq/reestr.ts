@@ -88,8 +88,9 @@ export function tarmoqSahifalari(nk: NavKontekst): AsbobSahifa[] {
 export type QoshishKorinadi = { kod: string; nom: string; qobiqYol: string };
 export function qoshishBandlari(nk: NavKontekst): QoshishKorinadi[] {
   return QOBIQ_REESTR.qoshish.flatMap((b): QoshishKorinadi[] => {
-    if (b.yol) return [{ kod: b.kod, nom: b.nom, qobiqYol: b.yol }];
     const s = b.sahifa ? sahifaKalitKorinadi(b.sahifa, nk) : null;
+    if (b.sahifa && !s) return []; // sahifa ruxsati/moduli yo'q — band yashiriladi (yol bo'lsa ham)
+    if (b.yol) return [{ kod: b.kod, nom: b.nom, qobiqYol: b.yol }];
     return s ? [{ kod: b.kod, nom: b.nom, qobiqYol: s.qobiqYol }] : [];
   });
 }

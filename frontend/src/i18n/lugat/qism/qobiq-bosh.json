@@ -1,8 +1,6 @@
 {
   "Barcha sahifa va hujjatlardan izlash (Ctrl+K)": { "ru": "Искать по всем страницам и документам (Ctrl+K)", "en": "Search all pages and documents (Ctrl+K)" },
-  "Obyekt, odam, hujjat, asbob…": { "ru": "Объект, человек, документ, инструмент…", "en": "Site, person, document, tool…" },
-  "Odamlar va suhbatlar": { "ru": "Люди и чаты", "en": "People and chats" },
-  "Ro‘yxatda «{q}» bo‘yicha qidirish": { "ru": "Искать «{q}» в списке", "en": "Search the list for «{q}»" },
+  "Obyekt, suhbat, asbob": { "ru": "Объект, чат, инструмент", "en": "Site, chat, tool" },
   "Bu obyektda ochiladigan bo‘lim yo‘q.": { "ru": "В этом объекте нет доступных разделов.", "en": "This site has no sections you can open." },
   "Hali hech narsa ochilmagan.": { "ru": "Пока ничего не открывалось.", "en": "Nothing opened yet." },
   "Hali obyekt ham, suhbat ham yo‘q. Boshlash uchun tanlang.": { "ru": "Пока нет ни объектов, ни чатов. Выберите, с чего начать.", "en": "No sites or chats yet. Choose how to start." },

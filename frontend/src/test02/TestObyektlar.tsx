@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, MapPin, Plus, FolderKanban, FolderPlus, Building2 } from 'lucide-react';
 import { ModalOyna } from '../components/pto-workspace/ModalOyna';
 import { arxivlashJarayoni } from '../api/t2-arxiv';
@@ -70,6 +70,13 @@ export default function TestObyektlar() {
   }, [joriy?.id]);
 
   /* Loyiha tanlovi hozirgi tanlangan loyihadan boshlanadi (egasi tanlagan ish doirasi). */
+  /* Qobiq «+» / «Tez amallar» → `?yangi=1`: «Yangi obyekt» oynasi to'g'ridan-to'g'ri ochiladi (bir marta; parametr olib tashlanadi). */
+  const [qParams, setQParams] = useSearchParams();
+  useEffect(() => {
+    if (qParams.get('yangi') !== '1' || !joriy?.id) return;
+    setYangiLoyihaId(workspace.scope.projectId != null ? String(workspace.scope.projectId) : ''); setYangiLoyihaNom(''); setYaratishOchiq(true);
+    setQParams((p) => { const n = new URLSearchParams(p); n.delete('yangi'); return n; }, { replace: true });
+  }, [qParams, joriy?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const yaratishniOch = () => { setYangiLoyihaId(workspace.scope.projectId != null ? String(workspace.scope.projectId) : ''); setYangiLoyihaNom(''); setYaratishOchiq(true); };
 
   const obyektYarat = async () => {

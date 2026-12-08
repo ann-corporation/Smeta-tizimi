@@ -3,7 +3,7 @@
  * Chap ingichka reja (4 bo'lim; telefonda pastki 4 tugma), yuqorida ish joyi + qidiruv + ikki hisob + «+» + profil.
  * Eski sahifalar o'ng oynada (AsbobOyna) ochiladi — qayta yozilmagan. Bo'limlar `qobiq-reestr.json` dan.
  */
-import { useMemo } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useSessiya } from '../api/hooks';
 import { KompaniyaProvider, useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
@@ -17,6 +17,27 @@ import { t } from '../i18n/til';
 import { Balanslar, IshJoyiTanlagich, ProfilTugma, QidiruvProvider, QobiqQidiruv, QoshTugma } from './QobiqUstBar';
 import { OynaXotira } from './AsbobOyna';
 import { QOBIQ_BOLIMLAR, bolimYoldan, qoshishBandlari } from './reestr';
+
+/* QURAI AI: mavjud AiHelper paneli Qobiqning o'zida (iframe emas). Og'ir bo'lgani uchun birinchi «ai:ochish» so'rovigacha yuklanmaydi;
+   yuklangach so'rov (savol bilan) AiHelper tinglovchisi tayyor bo'lgach qayta yuboriladi. */
+function useAiYuklagich() {
+  const [kerak, setKerak] = useState(false);
+  const saqla = useRef<CustomEvent | null>(null);
+  useEffect(() => {
+    if (kerak) return;
+    const f = (e: Event) => { saqla.current = new CustomEvent('ai:ochish', { detail: (e as CustomEvent).detail ?? {} }); setKerak(true); };
+    window.addEventListener('ai:ochish', f, { once: true });
+    return () => window.removeEventListener('ai:ochish', f);
+  }, [kerak]);
+  const Panel = useMemo(() => lazy(async () => {
+    const m = await import('../umumiy/ui/AiHelper');
+    return { default: function QobiqAi() {
+      useEffect(() => { const e = saqla.current; saqla.current = null; if (e) window.dispatchEvent(e); }, []);
+      return <m.AiHelper />;
+    } };
+  }), []);
+  return kerak ? <Suspense fallback={null}><Panel /></Suspense> : null;
+}
 
 export default function QobiqShell() {
   return (
@@ -32,6 +53,7 @@ function QobiqIchki() {
   const joy = useLocation();
   const navigate = useNavigate();
   const nk = useNavKontekst();
+  const aiPanel = useAiYuklagich();
   const faol = bolimYoldan(joy.pathname);
   const qoshish = useMemo(() => qoshishBandlari(nk), [nk]);
   /* Qidiruv palitrasi: menyu bilan bir xil filtrdan o'tgan sahifalar; natija Qobiq ichida ochiladi. */
@@ -57,6 +79,7 @@ function QobiqIchki() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg font-sans text-text" data-testid="qobiq-qobiq">
+      {aiPanel}
       <CommandPalette bandlar={bandlar} permissions={nk.permissions} marshrut={(yol) => (yol.startsWith('/admin/') ? '/q/a/' + yol.slice('/admin/'.length) : yol)} />
       <header className="flex h-12 flex-shrink-0 items-center gap-2 border-b border-border px-3" data-testid="qobiq-ustbar">
         <IshJoyiTanlagich />

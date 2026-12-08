@@ -9,6 +9,8 @@
     "frontend/src/qobiq/**",
     "frontend/src/suhbat/SuhbatlarSahifa.tsx",
     "frontend/src/i18n/lugat/qism/qobiq-bosh.json",
+    "frontend/src/test02/TestObyektlar.tsx",
+    "android-native/shared/src/main/resources/site-i18n/**",
     "ops/tasks/QOBIQ-PR-A-20261208.json"
   ],
   "depends_on": [],

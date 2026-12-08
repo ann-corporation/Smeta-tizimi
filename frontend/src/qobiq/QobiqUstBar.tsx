@@ -214,15 +214,13 @@ export function QobiqQidiruv({ nk }: { nk: NavKontekst }) {
         <Search size={16} aria-hidden="true" />
         <input data-testid="qobiq-qidiruv" type="search" value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFokus(true)}
           onKeyDown={(e) => { if (e.key === 'Escape') setFokus(false); }}
-          aria-label={t('Obyekt, odam, hujjat, asbob…')} placeholder={t('Obyekt, odam, hujjat, asbob…')}
+          aria-label={t('Obyekt, suhbat, asbob')} placeholder={t('Obyekt, suhbat, asbob')}
           className="w-full min-w-0 bg-transparent text-[14px] text-text outline-none placeholder:text-text-dim" />
       </label>
       {fokus && q.trim() && (
         <div data-testid="qobiq-qidiruv-natija" className="absolute left-0 right-0 z-30 mt-1 max-h-[70vh] overflow-y-auto rounded-md border border-border bg-surface pb-1 shadow-lg">
           {natija.obyektlar.length > 0 && <p className={sarlavha}>{t('Obyektlar')}</p>}
           {natija.obyektlar.map((o) => <button key={o.id} type="button" data-testid={`qidiruv-obyekt-${o.id}`} className={qatorStil} onClick={() => git(`/q/bosh?o=${o.id}`)}>🏗 {o.nom}</button>)}
-          <p className={sarlavha}>{t('Odamlar va suhbatlar')}</p>
-          <button type="button" data-testid="qidiruv-suhbat" className={qatorStil} onClick={() => git('/q/bosh')}>{t('Ro‘yxatda «{q}» bo‘yicha qidirish', { q: q.trim() })}</button>
           {natija.asboblar.length > 0 && <p className={sarlavha}>{t('Asboblar')}</p>}
           {natija.asboblar.map((a) => <button key={a.kalit} type="button" data-testid={`qidiruv-asbob-${a.kalit}`} className={qatorStil} onClick={() => git(a.qobiqYol)}>▦ {a.nom}</button>)}
           <button type="button" data-testid="qidiruv-hammasi" className={`${qatorStil} border-t border-border text-text-dim`}

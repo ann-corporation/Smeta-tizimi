@@ -12,8 +12,8 @@ import { xabardanQobiqYol } from './oynaXabar';
 
 export const OYNA_MAX = 3;
 
-type Elem = { manzil: string; sarlavha?: string; aiOch?: boolean };
-type Yozuv = { id: number; kompKey: string; manzil: string; joriy: string; sarlavha: string; yuklandi: boolean; aiOch: boolean; tegdi: number };
+type Elem = { manzil: string; sarlavha?: string };
+type Yozuv = { id: number; kompKey: string; manzil: string; joriy: string; sarlavha: string; yuklandi: boolean; tegdi: number };
 type Rect = { l: number; t: number; w: number; h: number };
 type Ctx = { korsat(e: Elem | null): void; slot(el: HTMLElement | null): void };
 
@@ -24,7 +24,7 @@ export function oynaXotiraYangila(royxat: readonly Yozuv[], kompKey: string, e: 
   const joriy = royxat.filter((y) => y.kompKey === kompKey);
   const bor = joriy.find((y) => y.joriy === e.manzil || y.manzil === e.manzil);
   if (bor) return { royxat: joriy.map((y) => (y.id === bor.id ? { ...y, tegdi: hozir } : y)), faolId: bor.id };
-  const yangi: Yozuv = { id: keyingiId, kompKey, manzil: e.manzil, joriy: e.manzil, sarlavha: e.sarlavha ?? '', yuklandi: false, aiOch: !!e.aiOch, tegdi: hozir };
+  const yangi: Yozuv = { id: keyingiId, kompKey, manzil: e.manzil, joriy: e.manzil, sarlavha: e.sarlavha ?? '', yuklandi: false, tegdi: hozir };
   const qoldi = [...joriy].sort((a, b) => b.tegdi - a.tegdi).slice(0, OYNA_MAX - 1);
   return { royxat: [...qoldi, yangi], faolId: yangi.id };
 }
@@ -89,8 +89,7 @@ export function OynaXotira({ children }: { children: ReactNode }) {
   }, [navigate]);
 
   const yuklandi = (y: Yozuv) => {
-    setRoyxat((r) => r.map((x) => (x.id === y.id ? { ...x, yuklandi: true, aiOch: false } : x)));
-    if (y.aiOch) window.setTimeout(() => { try { oynalar.current.get(y.id)?.contentWindow?.dispatchEvent(new CustomEvent('ai:ochish', { detail: {} })); } catch { /* oyna yopilgan */ } }, 700);
+    setRoyxat((r) => r.map((x) => (x.id === y.id ? { ...x, yuklandi: true } : x)));
   };
 
   const ctx = useMemo<Ctx>(() => ({ korsat, slot: setSlotEl }), [korsat]);
@@ -128,16 +127,16 @@ export function OynaXotira({ children }: { children: ReactNode }) {
   );
 }
 
-export function AsbobOyna({ manzil, sarlavha, aiOch }: { manzil: string | null; sarlavha?: string; aiOch?: boolean }) {
+export function AsbobOyna({ manzil, sarlavha }: { manzil: string | null; sarlavha?: string }) {
   const ctx = useContext(OynaKontekst);
   const slotRef = useRef<HTMLDivElement>(null);
   const korsat = ctx?.korsat, slot = ctx?.slot;
   useLayoutEffect(() => { if (slot) slot(slotRef.current); return () => { if (slot) slot(null); }; }, [slot]);
   useEffect(() => {
     if (!korsat || !manzil) return;
-    korsat({ manzil, sarlavha, aiOch });
+    korsat({ manzil, sarlavha });
     return () => korsat(null);
-  }, [korsat, manzil, sarlavha, aiOch]);
+  }, [korsat, manzil, sarlavha]);
   if (!manzil) return <p role="alert" className="p-6 text-base text-text-dim">{t('Sahifa topilmadi.')}</p>;
   if (!ctx) {
     return <iframe name={QOBIQ_OYNA_NOMI} src={manzil} title={sarlavha ?? t('Asbob')} data-testid="qobiq-asbob-oyna" className="h-full w-full border-0 bg-bg" />;

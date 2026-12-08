@@ -102,10 +102,11 @@ describe('Asboblar panjarasi (ruxsat va modul hurmat qilinadi)', () => {
 });
 
 describe('«+» tugmasi', () => {
-  it('faqat to‘g‘ridan-to‘g‘ri yaratadigan band: Yangi chat (obyekt yaratish oynasi hali yo‘q — sahifa-havola qo‘yilmaydi)', () => {
+  it('Yangi obyekt (yaratish oynasini to‘g‘ridan-to‘g‘ri ochadi) va Yangi chat', () => {
     const boss = qoshishBandlari(BOSS);
-    expect(boss.map((b) => b.kod)).toEqual(['chat']);
-    expect(boss[0].qobiqYol).toBe('/q/bosh?yangi=1');
+    expect(boss.map((b) => b.kod)).toEqual(['obyekt', 'chat']);
+    expect(boss[0].qobiqYol).toBe('/q/a/obyektlar?yangi=1');
+    expect(boss[1].qobiqYol).toBe('/q/bosh?yangi=1');
   });
 });
 
@@ -182,9 +183,12 @@ describe('Obyekt konteksti (PR-A): tab mavjud sahifani SHU obyekt bilan ochadi',
 
   it('har tab o‘z sahifasini shu obyekt bilan ochadi; ruxsatsiz tab chiqmaydi', () => {
     const tablar = obyektTablari(SUPER, 42, 7);
-    expect(tablar.map((x) => x.kod)).toEqual(['umumiy', 'fakt', 'f2', 'hujjatlar', 'pul', 'ombor']);
+    expect(tablar.map((x) => x.kod)).toEqual(['holat', 'fakt', 'f2', 'hujjatlar', 'pul', 'ombor']);
     expect(tablar.find((x) => x.kod === 'f2')?.manzil).toBe('/admin/f2-tayyorlash?obyekt=42&loyiha=7');
-    expect(tablar.find((x) => x.kod === 'umumiy')?.manzil).toBe('/admin/holat/42?loyiha=7');
+    expect(tablar.find((x) => x.kod === 'holat')?.manzil).toBe('/admin/holat/42?loyiha=7');
+    expect(tablar.find((x) => x.kod === 'fakt')?.manzil).toBe('/admin/fakt?obyekt=42&loyiha=7');
+    expect(tablar.find((x) => x.kod === 'holat')?.nom).toBe('Smeta va fakt');
+    expect(tablar.find((x) => x.kod === 'fakt')?.nom).toBe('Fakt kiritish');
     for (const x of tablar) expect(oynaManzili(x.manzil.slice('/admin/'.length).split('?')[0], '?' + (x.manzil.split('?')[1] ?? ''))).toBe(x.manzil);
     const kuz = obyektTablari(KUZATUVCHI, 42).map((x) => x.kod);
     expect(kuz).not.toContain('f2');

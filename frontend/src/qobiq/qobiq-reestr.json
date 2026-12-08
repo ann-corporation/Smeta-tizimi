@@ -18,13 +18,14 @@
     { "kod": "botlar", "nom": "Botlar" }
   ],
   "qoshish": [
+    { "kod": "obyekt", "nom": "Yangi obyekt", "sahifa": "obyektlar", "yol": "/q/a/obyektlar?yangi=1" },
     { "kod": "chat", "nom": "Yangi chat", "yol": "/q/bosh?yangi=1" }
   ],
   "tarmoq": [],
   "obyektlarUmumiy": "dashboard",
   "obyektTablari": [
-    { "kod": "umumiy", "nom": "Umumiy", "sahifa": "holat", "obyektYolda": true },
-    { "kod": "fakt", "nom": "Smeta va fakt", "sahifa": "fakt" },
+    { "kod": "holat", "nom": "Smeta va fakt", "sahifa": "holat", "obyektYolda": true },
+    { "kod": "fakt", "nom": "Fakt kiritish", "sahifa": "fakt" },
     { "kod": "f2", "nom": "F-2", "sahifa": "f2-tayyorlash" },
     { "kod": "hujjatlar", "nom": "Hujjatlar", "sahifa": "documents" },
     { "kod": "pul", "nom": "Pul", "sahifa": "moliya" },
