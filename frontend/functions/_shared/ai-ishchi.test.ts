@@ -99,6 +99,31 @@ describe('aiQadamBajar: limit va xulosa', () => {
   });
 });
 
+describe('haqiqiy ishchilar: har biri modelni chaqiradi va haqiqiy token yozadi', () => {
+  const ol = (kod: string, faktlar: unknown) => ok({ ish_id: 7, ishchi_kod: kod, kompaniya_id: 5, actor_id: 9, max_token: 3000, model_daraja: 'fast', faktlar, quruq: { sarlavha: 'S', xulosa: 'x', ustuvorlik: 1 } });
+  const holatlar: Array<[string, unknown, string]> = [
+    ['hujjat_tekshiruvchi', [{ akt_id: 2130, kamchilik: { takror: { soni: 33, namuna: [{ qator_id: 1, nom: 'Beton' }] }, narxsiz: { soni: 2 } } }], 'takror'],
+    ['aosr_tekshiruvchi', [{ obyekt_nom: 'Amfiteatr', yashirin: { aktsiz: 810, namuna: [{ qator_id: 5, nom: 'Armatura' }] }, aosr: { soni: 108, imzosiz: 108 } }], 'АОСР'],
+    ['kunlik_nazoratchi', [{ bolak: '*', fakt_yoq: { soni: 3 } }], 'ertalabki'],
+  ];
+  it.each(holatlar)('%s: model adapteri chaqiriladi, ishchiga xos vazifa promptda, natija bo‘sh emas va token sonlari yoziladi', async (kod, faktlar, belgi) => {
+    const t = bogliq({ t2_ai_ish_ai_ol_v1: () => ol(kod, faktlar), t2_ai_ish_ai_yoz_v1: () => ok({ ai_holat: 'tayyor' }) }, async () => javob('Birinchi navbatda shuni tuzating.', { usage: { inputTokens: 812, outputTokens: 95, cost: 0.0004 } }));
+    const r = await aiQadamBajar(t.d, 7);
+    expect(r).toMatchObject({ ok: true, ai_holat: 'tayyor' });
+    expect(t.aiChaqiruvlar).toHaveLength(1);
+    expect(t.aiChaqiruvlar[0].system.toLowerCase()).toContain(belgi.toLowerCase());
+    expect(t.aiChaqiruvlar[0].text).toContain(JSON.stringify(faktlar).slice(0, 40));
+    const yoz = t.chaqiruvlar.find((c) => c.nom === 't2_ai_ish_ai_yoz_v1')!.yuk;
+    expect(yoz).toMatchObject({ p_ok: true, p_kirish: 812, p_chiqish: 95, p_narx: 0.0004, p_model: 'test/m' });
+    expect(String(yoz.p_xulosa).length).toBeGreaterThan(3);
+  });
+  it('bo‘sh javob: natija «ok» sifatida yozilmaydi (JAVOB_BOSH), token baribir hisobda', async () => {
+    const t = bogliq({ t2_ai_ish_ai_ol_v1: () => ol('aosr_tekshiruvchi', []), t2_ai_ish_ai_yoz_v1: () => ok({ ai_holat: 'xato' }) }, async () => javob('  '));
+    await aiQadamBajar(t.d, 7);
+    expect(t.chaqiruvlar.find((c) => c.nom === 't2_ai_ish_ai_yoz_v1')!.yuk).toMatchObject({ p_ok: false, p_xato_kod: 'JAVOB_BOSH' });
+  });
+});
+
 describe('internet kuzatuvchi: xavfsizlik', () => {
   const m = { id: 4, url: 'https://norma.example.org/p/a', nom: 'Norma', maqsad: 'me‘yor', oxirgi_sha256: 'aaa', oxirgi_xulosa: 'Oldingi xulosa', actor_id: 9, ai_xulosa: true };
   const ruxsatBilan = (rpcJ: Record<string, (y: Record<string, unknown>) => RpcNatija> = {}) => ({ t2_agent_veb_ruxsat_v1: () => ok(), t2_agent_veb_log_v1: () => ok(), ...rpcJ });

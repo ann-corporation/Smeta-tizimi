@@ -44,7 +44,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   const bolim = u.searchParams.get('bolim') ?? 'ishchilar';
   if (!BOLIMLAR.has(bolim)) return xato('bolim noto‘g‘ri');
   const h = u.searchParams.get('holat');
-  const filtr: Yuk = h && ['yangi', 'oqildi', 'bajarildi'].includes(h) ? { holat: h } : {};
+  const filtr: Yuk = h && ['yangi', 'oqildi', 'bajarildi', 'rad'].includes(h) ? { holat: h } : {};
   return chiqar(await rpcData(ctx.env, 't2_ai_ol_v1', { p_actor_id: k.actor, p_kompaniya_id: kid, p_bolim: bolim, p_filtr: filtr }));
 };
 
@@ -107,6 +107,25 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     const nat = await rpcData(env, 't2_ai_ol_v1', { p_actor_id: k.actor, p_kompaniya_id: kid, p_bolim: 'inbox', p_filtr: {} });
     const royxat = Array.isArray(nat.data.royxat) ? (nat.data.royxat as Array<Record<string, unknown>>) : [];
     return Response.json({ ok: true, ish_id: ishId, takror: n.data.takror === true, natija: royxat.find((x) => Number(x.ish_id) === ishId) ?? null }, JAVOB);
+  }
+
+  /* «AI xulosa yozish»: fon (jadval) ishi tugagan, lekin AI qadami hali bajarilmagan natija uchun (masalan KUZATUV_KALIT sirisiz cron AI ni ishga tushirmagan).
+     Ish shu kompaniya inbox'ida (scope guard t2_ai_ol_v1 da) bo'lishi shart; limit/hamyon tekshiruvi aiHisobli ichida, model CHAQIRILMASDAN oldin. */
+  if (amal === 'ai_xulosa') {
+    if (!sonmi(so.ish_id)) return xato('ish_id kerak');
+    if (env.AGENT_ISH_YOQILGAN === '0') return xato('AI vaqtincha o‘chirilgan', 403);
+    const ishId = Number(so.ish_id);
+    const ol = await rpcData(env, 't2_ai_ol_v1', { p_actor_id: k.actor, p_kompaniya_id: kid, p_bolim: 'inbox', p_filtr: {} });
+    if (!ol.ok || ol.data.ok === false) return chiqar(ol);
+    const bor = (Array.isArray(ol.data.royxat) ? (ol.data.royxat as Array<Record<string, unknown>>) : []).find((x) => Number(x.ish_id) === ishId);
+    if (!bor) return xato('Ish topilmadi', 404);
+    if (bor.ish_holat !== 'tugadi' || bor.ai_holat !== 'kutilmoqda') return xato('Bu ish uchun AI xulosa navbatda emas', 409);
+    const hisob = { n: 0 };
+    const r = await aiQadamBajar(haqiqiyBogliq(env, hisob), ishId);
+    const nat = await rpcData(env, 't2_ai_ol_v1', { p_actor_id: k.actor, p_kompaniya_id: kid, p_bolim: 'inbox', p_filtr: {} });
+    const royxat = Array.isArray(nat.data.royxat) ? (nat.data.royxat as Array<Record<string, unknown>>) : [];
+    return Response.json({ ok: r.ok, code: r.kod, limit: r.limit === true, ish_id: ishId, natija: royxat.find((x) => Number(x.ish_id) === ishId) ?? null,
+      ...(r.ok ? {} : { error: r.limit ? 'AI limiti yoki hamyon yetmadi — faktlar ro‘yxati saqlandi' : 'AI xulosa yozilmadi (xato) — qayta urinib ko‘ring' }) }, JAVOB);
   }
 
   return xato('Noma‘lum amal');

@@ -12,7 +12,8 @@ export type IshchiQatori = {
 export type Band = { tur: string; daraja: number; matn: string; royxat?: unknown };
 export type NatijaQatori = {
   id: number; ish_id: number; ishchi_kod: string; sarlavha: string; xulosa: string; quruq: boolean; ustuvorlik: number; bandlar: Band[];
-  holat: 'yangi' | 'oqildi' | 'bajarildi'; yaratildi: string; ish_holat: IshchiHolat; ai_holat: AiHolat;
+  holat: 'yangi' | 'oqildi' | 'bajarildi' | 'rad'; yaratildi: string; ish_holat: IshchiHolat; ai_holat: AiHolat;
+  kirish_token?: number; chiqish_token?: number; model?: string | null;
 };
 export type SarfQatori = { ishchi: string; chaqiruv: number; token: number; xato: number };
 export type SarfMalumoti = {

@@ -69,7 +69,8 @@ export const ISHCHI_TIZIM_QOIDASI = [
 
 export const NOM_BO_YICHA: Record<string, string> = {
   kunlik_nazoratchi: 'Vazifa: boss uchun ertalabki qisqa xulosa — nima diqqat talab qiladi, qaysi biri birinchi (muddati o‘tgan > javob kutayotgan > fakt kiritilmagan). 6 gapdan oshma.',
-  hujjat_tekshiruvchi: 'Vazifa: F2 qoralamasi yuborilishidan oldin kamchiliklar ro‘yxatini ustuvorlashtir: nima ALBATTA tuzatilishi kerak (narxsiz, smeta hajmidan oshgan), nima ko‘rib chiqilsin. Hujjatni bloklama. 8 gapdan oshma.',
+  hujjat_tekshiruvchi: 'Vazifa: F2 qoralamasi yuborilishidan oldin kamchiliklar ro‘yxatini ustuvorlashtir: nima ALBATTA tuzatilishi kerak (narxsiz, smeta hajmidan oshgan), nima ko‘rib chiqilsin (takror = bir xil ish qatori akt ichida qayta kelgan, ikki marta to‘lanib ketmasin). Hujjatni bloklama. 8 gapdan oshma.',
+  aosr_tekshiruvchi: 'Vazifa: yashirin ishlar dalolatnomasi (АОСР) yetishmovchiligi: qaysi obyektda fakt bajarilgan, lekin АОСР yo‘q ish qatorlari ko‘p (eng kattalaridan boshla), imzosiz АОСР lar. Birinchi navbatda nimani rasmiylashtirish kerakligini ayt. Hujjat yaratma. 8 gapdan oshma.',
   narx_kuzatuvchi: 'Vazifa: narxsiz va eskirgan narxli resurslar bo‘yicha qisqa tavsiya. Bir nechta yetkazuvchi bo‘lsa — arifmetik o‘rtacha va manba soni qo‘llanganini ayt; NDS holati noma‘lum bo‘lsa shuni ogohlantir. Narx yozma — faqat taklif. 8 gapdan oshma.',
   tizim_sogligi: 'Vazifa: platforma egasi uchun haftalik tizim sog‘ligi xulosasi va 0–3 ta aniq taklif (kod, sarlavha, matn). Faqat faktlardagi muammolar bo‘yicha.',
 };

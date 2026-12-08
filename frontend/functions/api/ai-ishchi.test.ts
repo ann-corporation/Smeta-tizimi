@@ -64,6 +64,42 @@ describe('/api/ai-ishchi', () => {
     expect(chaqiruv.some((n) => n.startsWith('t2_agent_sarf_tekshir'))).toBe(true);   // limit tekshiruvi model chaqiruvidan OLDIN (aiHisobli)
   });
 
+  const inboxJavob = (o: Record<string, unknown>) => rpcJ({ ok: true, royxat: [{ id: 3, ish_id: 41, ish_holat: 'tugadi', ai_holat: 'kutilmoqda', ...o }] });
+  it('ai_xulosa: kutilayotgan ish uchun model chaqiriladi, sarf yoziladi, natija qaytadi; tayyor ish uchun 409 (model chaqirilmaydi)', async () => {
+    const chaqiruv: string[] = [];
+    let ai = 'kutilmoqda';
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => {
+      const nom = String(u).split('/rpc/')[1] ?? String(u); chaqiruv.push(nom);
+      if (nom === 't2_ai_ol_v1') return inboxJavob({ ai_holat: ai });
+      if (nom === 't2_ai_ish_ai_ol_v1') return rpcJ({ ok: true, ish_id: 41, ishchi_kod: 'aosr_tekshiruvchi', kompaniya_id: 5, actor_id: 7, max_token: 3000, model_daraja: 'fast', faktlar: [{ x: 1 }], quruq: { sarlavha: 'S' } });
+      if (nom.startsWith('t2_agent_sarf_tekshir') || nom.startsWith('t2_agent_sarf_yoz')) return rpcJ({ ok: true });
+      if (nom === 't2_ai_ish_ai_yoz_v1') { ai = 'tayyor'; return rpcJ({ ok: true, ai_holat: 'tayyor' }); }
+      if (String(u).includes('openrouter')) return new Response(JSON.stringify({ choices: [{ message: { content: 'AOSR yo‘q: 810 ta qator' }, finish_reason: 'stop' }], model: 'm', usage: { prompt_tokens: 700, completion_tokens: 60 } }), { status: 200 });
+      return rpcJ({ ok: true });
+    }));
+    const r = await post({ amal: 'ai_xulosa', ish_id: 41, kompaniya_id: 5 });
+    expect(r.status).toBe(200);
+    expect((await r.json() as { ok: boolean }).ok).toBe(true);
+    expect(chaqiruv).toContain('t2_agent_sarf_yoz_v1');
+    expect(chaqiruv.indexOf('t2_agent_sarf_tekshir_v1')).toBeLessThan(chaqiruv.findIndex((n) => n.includes('openrouter') || n.startsWith('https')) === -1 ? 999 : chaqiruv.findIndex((n) => n.includes('openrouter')));
+    const n0 = chaqiruv.length;
+    const r2 = await post({ amal: 'ai_xulosa', ish_id: 41, kompaniya_id: 5 });
+    expect(r2.status).toBe(409);
+    expect(chaqiruv.slice(n0)).toEqual(['t2_ai_ol_v1']);
+  });
+  it('ai_xulosa: begona ish_id 404; AGENT_ISH_YOQILGAN=0 da 403 va hech narsa chaqirilmaydi', async () => {
+    const f = vi.fn(async () => inboxJavob({ ish_id: 99 })); vi.stubGlobal('fetch', f);
+    expect((await post({ amal: 'ai_xulosa', ish_id: 41, kompaniya_id: 5 })).status).toBe(404);
+    f.mockClear();
+    expect((await post({ amal: 'ai_xulosa', ish_id: 41, kompaniya_id: 5 }, env({ AGENT_ISH_YOQILGAN: '0' }))).status).toBe(403);
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('natija_holat: rad ham bazaga uzatiladi (actor sessiyadan)', async () => {
+    const f = vi.fn(async () => rpcJ({ ok: true })); vi.stubGlobal('fetch', f);
+    await post({ amal: 'natija_holat', natija_id: 3, holat: 'rad', p_actor_id: 999 });
+    expect(yuk(f, 't2_ai_natija_holat_v1')).toMatchObject({ p_actor_id: 7, p_natija_id: 3, p_holat: 'rad' });
+  });
+
   it('AGENT_ISH_YOQILGAN=0: faqat SQL quruq qadam, model/limit RPC lari chaqirilmaydi', async () => {
     const chaqiruv: string[] = [];
     vi.stubGlobal('fetch', vi.fn(async (u: string) => {

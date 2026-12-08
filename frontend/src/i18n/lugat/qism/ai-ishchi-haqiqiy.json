@@ -1,0 +1,38 @@
+{
+  "Rad etildi": {
+    "ru": "Отклонено",
+    "en": "Rejected"
+  },
+  "Qabul qilindi": {
+    "ru": "Принято",
+    "en": "Accepted"
+  },
+  "AI sarfi": {
+    "ru": "Расход ИИ",
+    "en": "AI usage"
+  },
+  "Faktlar tayyor, AI xulosa hali yozilmagan (token hali sarflanmagan).": {
+    "ru": "Факты готовы, вывод ИИ ещё не написан (токены не расходованы).",
+    "en": "Facts are ready, the AI summary is not written yet (no tokens spent)."
+  },
+  "AI xulosa yozish": {
+    "ru": "Написать вывод ИИ",
+    "en": "Write AI summary"
+  },
+  "Qabul qilinmagan natija 30 kundan keyin avtomatik o‘chadi.": {
+    "ru": "Непринятый результат автоматически удаляется через 30 дней.",
+    "en": "A result that is not accepted is removed automatically after 30 days."
+  },
+  "Haqiqiy ishlaydigan AI ishchilar: faktlarni bazadan yig‘adi, AI qisqa xulosa yozadi. Natija — kartochka: «Qabul qilish» yoki «Rad etish». Qabul qilinmagani 30 kunda o‘chadi. Pul va hujjatga o‘zi tegmaydi.": {
+    "ru": "ИИ-работники по-настоящему работают: собирают факты из базы, ИИ пишет краткий вывод. Результат — карточка: «Принять» или «Отклонить». Непринятое удаляется через 30 дней. К деньгам и документам сами не прикасаются.",
+    "en": "AI workers that really work: they collect facts from the database and the AI writes a short summary. The result is a card: Accept or Reject. Anything not accepted is removed in 30 days. They never touch money or documents on their own."
+  },
+  "Obyekt tahlili agentlari (AI’siz, qo‘lda tasdiq bilan)": {
+    "ru": "Агенты анализа объекта (без ИИ, с ручным подтверждением)",
+    "en": "Object analysis agents (no AI, manual approval)"
+  },
+  "Bular AI emas: deterministik tekshiruvlar (АОСР qamrovi, narx dalili, ombor). Kerak bo‘lganda qo‘lda ishga tushiriladi.": {
+    "ru": "Это не ИИ: детерминированные проверки (охват АОСР, подтверждение цен, склад). Запускаются вручную при необходимости.",
+    "en": "These are not AI: deterministic checks (AOSR coverage, price evidence, warehouse). Run manually when needed."
+  }
+}

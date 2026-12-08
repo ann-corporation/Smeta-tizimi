@@ -64,8 +64,24 @@ export default function AiAgentlar() {
     <div className="p-4 space-y-3">
       <div>
         <h1 className="fz-pagehead__title">{t('AI ishchilar (agentlar)')}</h1>
-        <p className="fz-pagehead__desc">Har agent faqat o‘z roliga ruxsat etilgan buyruqlarni tayyorlaydi; pul va hujjatga ta’sir qiluvchi amallar — faqat rahbar tasdig‘i bilan. Barcha qadamlar auditda.</p>
+        <p className="fz-pagehead__desc">{t('Haqiqiy ishlaydigan AI ishchilar: faktlarni bazadan yig‘adi, AI qisqa xulosa yozadi. Natija — kartochka: «Qabul qilish» yoki «Rad etish». Qabul qilinmagani 30 kunda o‘chadi. Pul va hujjatga o‘zi tegmaydi.')}</p>
       </div>
+      {joriy?.id && <AgentKompaniyaSozlama kompaniyaId={joriy.id} />}
+      {joriy?.id && <AiIshchilar kid={joriy.id} tizim={false} />}
+      {superadmin && <AiIshchilar kid={null} tizim />}
+      {joriy?.id && (
+        <details className="fz-panel">
+          <summary className="cursor-pointer text-sm font-medium">{t('Kompaniya AI sozlamalari (admin)')}</summary>
+          <div className="mt-3 space-y-4">
+            <AgentModellar kompaniyaId={joriy.id} tizim={false} />
+            <AgentTakliflar kompaniyaId={joriy.id} tizim={false} />
+          </div>
+        </details>
+      )}
+      <details className="fz-panel" data-testid="eski-agentlar">
+        <summary className="cursor-pointer text-sm font-medium">{t('Obyekt tahlili agentlari (AI’siz, qo‘lda tasdiq bilan)')}</summary>
+        <p className="mt-2 text-xs text-text-dim">{t('Bular AI emas: deterministik tekshiruvlar (АОСР qamrovi, narx dalili, ombor). Kerak bo‘lganda qo‘lda ishga tushiriladi.')}</p>
+        <div className="mt-3 space-y-3">
       <div className="fz-panel flex-row flex-wrap items-center text-sm">
         <select className="h-8 px-2 text-sm" value={ishchi} onChange={(e) => setIshchi(e.target.value as keyof typeof ISHCHILAR)}>
           {Object.entries(ISHCHILAR).map(([k, v]) => <option key={k} value={k}>{v.nom}</option>)}
@@ -102,18 +118,6 @@ export default function AiAgentlar() {
           )}
         </div>
       )}
-      {joriy?.id && <AgentKompaniyaSozlama kompaniyaId={joriy.id} />}
-      {joriy?.id && <AiIshchilar kid={joriy.id} tizim={false} />}
-      {superadmin && <AiIshchilar kid={null} tizim />}
-      {joriy?.id && (
-        <details className="fz-panel">
-          <summary className="cursor-pointer text-sm font-medium">{t('Kompaniya AI sozlamalari (admin)')}</summary>
-          <div className="mt-3 space-y-4">
-            <AgentModellar kompaniyaId={joriy.id} tizim={false} />
-            <AgentTakliflar kompaniyaId={joriy.id} tizim={false} />
-          </div>
-        </details>
-      )}
       <AgentControlCenter
         data={data} loading={loading} error={error}
         onRefresh={() => void yukla()}
@@ -134,6 +138,8 @@ export default function AiAgentlar() {
           void amal(() => agentRunTransition({ run_id: run.run_id, new_holat: holat, expected_version: run.versiya, operation_id: yangiOperationId() }), 'Holat o‘zgardi');
         }}
       />
+        </div>
+      </details>
     </div>
   );
 }
