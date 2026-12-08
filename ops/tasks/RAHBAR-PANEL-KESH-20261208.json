@@ -7,9 +7,9 @@
   "base_sha": "0fc9f810b",
   "status": "in_progress",
   "owns": [
-    "supabase/migrations/20270212000100_t2_rahbar_panel_kesh_v2.sql",
-    "supabase/migrations/20270212000100_t2_rahbar_panel_kesh_v2.rollback.sql",
-    "supabase/migrations/20270212000100_t2_rahbar_panel_kesh_v2.acceptance.sql",
+    "supabase/migrations/20270212000600_t2_rahbar_panel_kesh_v2.sql",
+    "supabase/migrations/20270212000600_t2_rahbar_panel_kesh_v2.rollback.sql",
+    "supabase/migrations/20270212000600_t2_rahbar_panel_kesh_v2.acceptance.sql",
     "supabase/tests/rahbar-panel-kesh-pglite.mjs",
     "frontend/src/lib/reestr/domen-katalog.snapshot.json"
   ],

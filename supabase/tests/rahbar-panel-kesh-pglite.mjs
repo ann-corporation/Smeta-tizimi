@@ -1,4 +1,4 @@
-// RAHBAR-PANEL-KESH-20261208 (20270212000100) - pglite: kesh yaroqliligi, byudjet+eskirgan belgisi, panel `kesh` bloki,
+// RAHBAR-PANEL-KESH-20261208 (20270212000600) - pglite: kesh yaroqliligi, byudjet+eskirgan belgisi, panel `kesh` bloki,
 // snapshot.qaytar iflos belgisi, eskirgan yangilash, kesh-jonli farqi. Haqiqiy migratsiya fayli ishlaydi; tashqi funksiyalar stub.
 // Ishga tushirish: PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/rahbar-panel-kesh-pglite.mjs
 import assert from 'node:assert/strict';
@@ -73,10 +73,10 @@ try {
         return jsonb_build_object('ok', true);
       end $f$;
   `);
-  await db.exec(await readFile(new URL('../migrations/20270212000100_t2_rahbar_panel_kesh_v2.sql', import.meta.url), 'utf8'));
-  await db.exec(await readFile(new URL('../migrations/20270212000100_t2_rahbar_panel_kesh_v2.acceptance.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../migrations/20270212000600_t2_rahbar_panel_kesh_v2.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../migrations/20270212000600_t2_rahbar_panel_kesh_v2.acceptance.sql', import.meta.url), 'utf8'));
   // idempotent: ikkinchi marta qo'llash patchlarni takrorlamaydi
-  await db.exec(await readFile(new URL('../migrations/20270212000100_t2_rahbar_panel_kesh_v2.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../migrations/20270212000600_t2_rahbar_panel_kesh_v2.sql', import.meta.url), 'utf8'));
 
   const P = (n) => JSON.stringify({ ustamasiz: n, ustamali: n * 2, qqs_bilan: n * 3 });
   // fixture: 4 obyekt (komp 123), 1 obyekt boshqa kompaniya
@@ -155,7 +155,7 @@ try {
   const farqli = f.farqlar.filter((x) => Number(x.obyekt_id) === 2);
   assert.equal(farqli.length, 1); assert.ok(farqli[0].olchovlar.f2); assert.equal(farqli[0].olchovlar.smeta, undefined);
   // 10) rollback: patchlar olib tashlanadi, eski o'qish (3 kun) tiklanadi, yangi funksiyalar yo'q
-  await db.exec(await readFile(new URL('../migrations/20270212000100_t2_rahbar_panel_kesh_v2.rollback.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../migrations/20270212000600_t2_rahbar_panel_kesh_v2.rollback.sql', import.meta.url), 'utf8'));
   const pd = await one(`select pg_get_functiondef('public.t2_rahbar_panel_v1(bigint,bigint,date,date,bigint)'::regprocedure) as d, pg_get_functiondef('snapshot.qaytar(bigint,text,text)'::regprocedure) as q, pg_get_functiondef('public._t2_summa_paket_kesh_v1(bigint[],text,date,date)'::regprocedure) as k`);
   assert.ok(!pd.d.includes('_t2_kesh_panel_holat_v1'), 'panel patchi olib tashlandi');
   assert.ok(!pd.q.includes('_t2_kesh_belgila_v1') && pd.q.includes('session_replication_role = %s'), 'qaytar patchi olib tashlandi');
