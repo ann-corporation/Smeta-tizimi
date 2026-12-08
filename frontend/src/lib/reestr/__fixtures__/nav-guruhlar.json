@@ -1080,6 +1080,18 @@
         ]
       },
       {
+        "nom": "Tomonlar",
+        "ikonka": "Users",
+        "sahifalar": [
+          {
+            "yol": "/admin/tomonlar",
+            "ilova": "yadro",
+            "nom": "Tomonlar (katalog, hamkorlarim)",
+            "ruxsat": []
+          }
+        ]
+      },
+      {
         "nom": "Ish joylarim",
         "ikonka": "LayoutDashboard",
         "sahifalar": [

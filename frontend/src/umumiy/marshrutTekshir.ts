@@ -55,6 +55,8 @@ export const ADMIN_MARSHRUTLARI = [
   'hujjat-maydoni',
   /* 2026-12-05: Suhbatlar (ichki messenger, M1). */
   'suhbatlar',
+  /* 2026-12-08: Tomonlar katalogi + Hamkorlarim. */
+  'tomonlar',
 ] as const;
 
 /**
