@@ -24,7 +24,8 @@
     "frontend/yangiliklar/20261208-aosr-ommaviy-bog.json",
     "frontend/testlar/t2_kompaniya.test.cjs",
     "android-native/shared/src/main/resources/site-i18n/en.json",
-    "android-native/shared/src/main/resources/site-i18n/ru.json"
+    "android-native/shared/src/main/resources/site-i18n/ru.json",
+    "frontend/src/lib/sayt-xaritasi/generated.ts"
   ],
   "depends_on": [],
   "must_read": [
