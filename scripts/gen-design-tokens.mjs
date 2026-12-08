@@ -49,7 +49,21 @@ function css() {
   ].join('\n');
   return `/* ${BELGI.slice(3)} */\n/* Yagona dizayn manbasi: design/tokens.json. firuza.css shu fayldan KEYIN ulanadi va faqat qolgan (sayt-ichki) qatlamni beradi. */\n\n` +
     blok(':root,\n[data-mavzu="tun"]', T.color.dark, T.elevation.dark, '\n' + umumiy + '\n  color-scheme: dark;') + '\n' +
-    blok('[data-mavzu="ganch"]', T.color.light, T.elevation.light, '\n  color-scheme: light;');
+    blok('[data-mavzu="ganch"]', T.color.light, T.elevation.light, '\n  color-scheme: light;') + variantACss();
+}
+
+/** Variant A (Telegramday) tokenlari: faqat [data-variant="a"] ostida; hozirgi qobiqqa ta'sir qilmaydi. */
+function variantACss() {
+  const A = T.variantA;
+  const rang = (c, sh) => [...Object.entries(c).map(([k, v]) => `  --a-${k}: ${v};`), ...Object.entries(sh).map(([k, v]) => `  --a-shadow-${k.slice(1)}: ${v};`)].join('\n');
+  const umumiy = [
+    ...Object.entries(A.type).map(([k, v]) => `  --a-${k}: ${v}px;`),
+    ...Object.entries(A.spacing).map(([k, v]) => `  --a-${k}: ${v}px;`),
+    ...Object.entries(A.radius).map(([k, v]) => `  --a-${k}: ${v}px;`),
+    `  --a-font: ${A.font};`,
+  ].join('\n');
+  return `\n[data-variant="a"] {\n${umumiy}\n${rang(A.color.light, A.shadow.light)}\n}\n\n` +
+    `[data-variant="a"][data-mavzu="tun"] {\n${rang(A.color.dark, A.shadow.dark)}\n}\n`;
 }
 
 function ts() {
@@ -57,7 +71,7 @@ function ts() {
   return `${BELGI}\n/* eslint-disable */\nexport const TOKENS_RANG = ${j(T.color)} as const;\nexport const TOKENS_TIPOGRAFIYA = ${j(T.typography)} as const;\n` +
     `export const TOKENS_HOLAT = ${j(T.status)} as const;\nexport type HolatTon = 'neutral' | 'ok' | 'warn' | 'danger' | 'info' | 'accent' | 'frozen';\n` +
     `export const TOKENS_NAV = ${j(T.nav)} as const;\nexport const TOKENS_IKONKALAR = ${j(T.icons.names)} as const;\n` +
-    `export const TOKENS_FORMAT = ${j(T.format)} as const;\nexport const TOKENS_TELEGRAM = ${j(T.telegram)} as const;\n`;
+    `export const TOKENS_VARIANT_A = ${j(T.variantA)} as const;\nexport const TOKENS_FORMAT = ${j(T.format)} as const;\nexport const TOKENS_TELEGRAM = ${j(T.telegram)} as const;\n`;
 }
 
 function ktFayl() {
@@ -115,6 +129,19 @@ ${nav},
     const val GROUP_SEPARATOR = ${q(T.format.groupSeparator)}
     const val DECIMAL_SEPARATOR = ${q(T.format.decimalSeparator)}
     const val UNKNOWN = ${q(T.format.unknown)}
+}
+
+/** Variant A (Telegramday) tokenlari: ranglar 0xAARRGGBB (rgba() qiymatlar - scrim/shadow - satr sifatida). Hozirgi DesignTokens ga tegmaydi. */
+data class VariantAPalette(val colors: Map<String, Long>, val shadows: Map<String, String>)
+
+object VariantATokens {
+${[['light', T.variantA.color.light, T.variantA.shadow.light], ['dark', T.variantA.color.dark, T.variantA.shadow.dark]].map(([nom, c, sh]) =>
+    `    val ${nom} = VariantAPalette(\n        colors = mapOf(\n${Object.entries(c).filter(([, v]) => v.startsWith('#')).map(([k, v]) => `            ${q(k)} to ${kt(v)}L`).join(',\n')},\n        ),\n        shadows = mapOf(\n${Object.entries({ ...sh, scrim: c.scrim }).map(([k, v]) => `            ${q(k)} to ${q(v)}`).join(',\n')},\n        ),\n    )`).join('\n\n')}
+
+${consts(T.variantA.type, 'TYPE_')}
+${consts(T.variantA.spacing, 'SPACE_')}
+${consts(T.variantA.radius, 'RADIUS_')}
+    const val FONT = ${q(T.variantA.font)}
 }
 `;
 }

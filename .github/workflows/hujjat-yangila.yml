@@ -1,11 +1,13 @@
 name: hujjat-yangila
 
-# «Hujjat doim tayyor»: F-2 o'zgarsa rasmiy Excel Diskda yangilanadi (navbat SQL da, debounce 2 daqiqa). Har 5 daqiqada ishlovchi chaqiriladi
-# (GitHub cron kechikishi mumkin - shu sabab paket ro'yxati ochilganda ishlovchi fonda ham ishga tushadi). Token yechilmaydi.
+# «Hujjat doim tayyor»: F-2 o'zgarsa rasmiy Excel Diskda yangilanadi (navbat SQL da, debounce 2 daqiqa).
+# F0 (2026-12-09, OTKAZISH_XARITASI §5.4 №1): har 30 daqiqada (avval har 5). SQL navbat bo'sh bo'lsa ishlovchi bir zumda tugaydi
+# (faqat_navbat: eski F-2 backfill ISHLAMAYDI). Backfill faqat tungi oynada (UTC 21 = Toshkent 02:00) va qo'lda ishga tushirilganda.
+# Paket ro'yxati ochilganda fon yangilash YO'Q - yangilash F-2 saqlangach yoki «Oldindan tayyorlash» tugmasi bilan. Token yechilmaydi.
 # Sirlar hujjat-maydoni-kunlik bilan bir xil. Ishlamagan tick workflowda ko'rinadi.
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '7,37 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -22,14 +24,17 @@ jobs:
     env:
       BILDIRISHNOMA_CRON_KALIT: ${{ secrets.BILDIRISHNOMA_CRON_KALIT }}
       PROD_URL: ${{ vars.PROD_URL }}
+      EVENT: ${{ github.event_name }}
     steps:
       - name: Navbatni ishlash
         run: |
           if [ -z "$BILDIRISHNOMA_CRON_KALIT" ] || [ -z "$PROD_URL" ]; then
             echo "::error::BILDIRISHNOMA_CRON_KALIT yoki PROD_URL sozlanmagan"; exit 1
           fi
+          BODY='{"faqat_navbat":true}'
+          if [ "$EVENT" = "workflow_dispatch" ] || [ "$(date -u +%H)" = "21" ]; then BODY='{}'; fi
           curl --silent --show-error --fail-with-body -o resp.json -X POST "$PROD_URL/api/hujjat-yangila-tick" \
-            -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" --data '{}' --max-time 60
+            -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" --data "$BODY" --max-time 60
           jq -e '.ok == true and (.natija | type == "object")' resp.json > /dev/null
           jq -c '.natija | {korildi, yangilandi, otkazildi, xato}' resp.json
           if jq -e '.natija.xato > 0' resp.json > /dev/null; then

@@ -102,3 +102,89 @@ object DesignTokens {
     const val DECIMAL_SEPARATOR = ","
     const val UNKNOWN = "\u2014"
 }
+
+/** Variant A (Telegramday) tokenlari: ranglar 0xAARRGGBB (rgba() qiymatlar - scrim/shadow - satr sifatida). Hozirgi DesignTokens ga tegmaydi. */
+data class VariantAPalette(val colors: Map<String, Long>, val shadows: Map<String, String>)
+
+object VariantATokens {
+    val light = VariantAPalette(
+        colors = mapOf(
+            "bg" to 0xFFF3F5F7L,
+            "surface" to 0xFFFFFFFFL,
+            "surface2" to 0xFFEEF2F4L,
+            "hover" to 0xFFE8EDF0L,
+            "border" to 0xFFDFE5EAL,
+            "border2" to 0xFFC9D2D9L,
+            "text" to 0xFF111827L,
+            "dim" to 0xFF566270L,
+            "accent" to 0xFF0A7D70L,
+            "on-accent" to 0xFFFFFFFFL,
+            "accent-soft" to 0xFFDFF3F0L,
+            "accent-text" to 0xFF075E55L,
+            "warn" to 0xFF9A4B06L,
+            "warn-soft" to 0xFFFDF0D5L,
+            "danger" to 0xFFB42318L,
+            "danger-soft" to 0xFFFDE7E4L,
+            "ok" to 0xFF157347L,
+            "ok-soft" to 0xFFDDF3E6L,
+            "bubble-out" to 0xFFDFF3F0L,
+            "stage" to 0xFFDDE3E8L,
+            "chatbg" to 0xFFEAF0F2L,
+        ),
+        shadows = mapOf(
+            "s1" to "0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)",
+            "s2" to "0 8px 24px rgba(16,24,40,.12),0 2px 6px rgba(16,24,40,.06)",
+            "s3" to "0 24px 64px rgba(16,24,40,.22),0 4px 12px rgba(16,24,40,.08)",
+            "scrim" to "rgba(17,24,39,.42)",
+        ),
+    )
+
+    val dark = VariantAPalette(
+        colors = mapOf(
+            "bg" to 0xFF0E1317L,
+            "surface" to 0xFF161D23L,
+            "surface2" to 0xFF1E272EL,
+            "hover" to 0xFF243039L,
+            "border" to 0xFF2B3740L,
+            "border2" to 0xFF3A4954L,
+            "text" to 0xFFE9EEF2L,
+            "dim" to 0xFF9FACB7L,
+            "accent" to 0xFF2CC4B0L,
+            "on-accent" to 0xFF04211DL,
+            "accent-soft" to 0xFF123A35L,
+            "accent-text" to 0xFF86E6D8L,
+            "warn" to 0xFFF5B454L,
+            "warn-soft" to 0xFF3A2C12L,
+            "danger" to 0xFFFF8A7AL,
+            "danger-soft" to 0xFF3D1B17L,
+            "ok" to 0xFF6FD79BL,
+            "ok-soft" to 0xFF153324L,
+            "bubble-out" to 0xFF123A35L,
+            "stage" to 0xFF070A0CL,
+            "chatbg" to 0xFF10171CL,
+        ),
+        shadows = mapOf(
+            "s1" to "0 1px 2px rgba(0,0,0,.4)",
+            "s2" to "0 10px 30px rgba(0,0,0,.55)",
+            "s3" to "0 24px 64px rgba(0,0,0,.7)",
+            "scrim" to "rgba(0,0,0,.6)",
+        ),
+    )
+
+    const val TYPE_F12 = 12
+    const val TYPE_F13 = 13
+    const val TYPE_F15 = 15
+    const val TYPE_F17 = 17
+    const val TYPE_F20 = 20
+    const val TYPE_F24 = 24
+    const val SPACE_S1 = 4
+    const val SPACE_S2 = 8
+    const val SPACE_S3 = 12
+    const val SPACE_S4 = 16
+    const val SPACE_S5 = 24
+    const val SPACE_S6 = 32
+    const val RADIUS_R10 = 10
+    const val RADIUS_R12 = 12
+    const val RADIUS_PILL = 999
+    const val FONT = "\"Segoe UI Variable\",\"Segoe UI\",system-ui,-apple-system,\"Inter\",Roboto,Arial,sans-serif"
+}

@@ -15,12 +15,13 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (k === 'sozlanmagan') return Response.json({ ok: false, code: 'CRON_SOZLANMAGAN' }, { status: 503 });
   if (k === 'rad') return Response.json({ ok: false, code: 'RAD' }, { status: 403 });
   try {
-    const b = await ctx.request.json().catch(() => null) as { limit?: number } | null;
+    const b = await ctx.request.json().catch(() => null) as { limit?: number; faqat_navbat?: boolean } | null;
     const limit = Math.min(Math.max(Math.trunc(Number(b?.limit)) || 4, 1), 10);
     const natija = await navbatniIshla(haqiqiyDeps(ctx), { limit, byudjetMs: 20_000 });
     if (natija.xato > 0) console.error(JSON.stringify({ hujjat_yangila: 'xato', soni: natija.xato, xatolar: natija.xatolar.slice(0, 5) }));
     const headers = { 'Cache-Control': 'no-store' };
-    if (natija.korildi > 0 || natija.band) return Response.json({ ok: true, backfill: { qoshildi: 0, keyinga_qoldi: true }, natija }, { headers });
+    // F0: faqat_navbat - navbat bo'sh bo'lsa eski F-2 backfill (og'ir) ishlamaydi.
+    if (natija.korildi > 0 || natija.band || b?.faqat_navbat === true) return Response.json({ ok: true, backfill: { qoshildi: 0, keyinga_qoldi: true }, natija }, { headers });
 
     const bf = await hmRpc(ctx.env, 't2_hujjat_yangila_backfill_v2', { p_oy: 3, p_limit: 24 });
     if (!bf.httpOk || bf.body?.ok !== true) return Response.json({ ok: false, code: 'NAVBAT_BACKFILL_XATO', natija }, { status: 502 });
