@@ -148,11 +148,11 @@ describe('/api/suhbat', () => {
 
   it('qidir: aktor sessiyadan, natija RPC dan; qisqa so\'z 400; LIMIT 429', async () => {
     const f = mockFetch({ t2_suhbat_odam_qidir_v1: (b: any) => (b.p_soz === 'ab' ? { ok: false, code: 'SOZ_QISQA' } : b.p_soz === 'lim' ? { ok: false, code: 'LIMIT' } : { ok: true, royxat: [{ id: 9, ism: 'Ali', username: 'ali', avatar_rang: null, umumiy_kompaniya: false }] }) });
-    const w = workerMock();
+    const w = workerMock(() => ({ ok: true, royxat: [{ suhbat: 'dm-7-9', hamroh: 9 }, { suhbat: 'g-x', hamroh: null }] }));
     const j = await J(await post(w, { amal: 'qidir', soz: 'ali', actor: 99, p_actor_id: 99 }));
     expect(j.royxat[0]).toEqual({ id: 9, ism: 'Ali', username: 'ali', avatar_rang: null, umumiy_kompaniya: false });
     expect(JSON.stringify(j)).not.toMatch(/telefon|email/);
-    expect(chaqiruv(f, 't2_suhbat_odam_qidir_v1')[0]).toEqual({ p_actor_id: 7, p_soz: 'ali', p_limit: 20 });
+    expect(chaqiruv(f, 't2_suhbat_odam_qidir_v1')[0]).toEqual({ p_actor_id: 7, p_soz: 'ali', p_limit: 20, p_chat_idlar: [9] });
     expect((await post(w, { amal: 'qidir', soz: 'ab' })).status).toBe(400);
     expect((await post(w, { amal: 'qidir', soz: 'lim' })).status).toBe(429);
     expect((await post(w, { amal: 'qidir', soz: 5 })).status).toBe(400);
@@ -175,8 +175,62 @@ describe('/api/suhbat', () => {
     expect((await post(w, { amal: 'blok', id: 9 })).status).toBe(400);
     expect((await post(w, { amal: 'kontakt', id: 9, yoq: false })).status).toBe(200);
     expect(await J(await post(w, { amal: 'telefon', id: 9 }))).toEqual({ ok: true, telefon: null });
-    expect(await J(await post(w, { amal: 'faollik', idlar: [9, 9, 0] }))).toEqual({ ok: true, korinadi: [9] });
+    expect(await J(await post(w, { amal: 'faollik', idlar: [9, 9, 0] }))).toMatchObject({ ok: true, korinadi: [9] });
     expect(chaqiruv(f, 't2_suhbat_faollik_korish_v1')[0]).toEqual({ p_actor_id: 7, p_idlar: [9] });
+  });
+
+  const GID = 'g-00000000-0000-4000-8000-000000000001';
+  const guruhInfo = (rol: string, kompaniya: number | null = null) => () => ({ ok: true, info: { id: GID, kompaniya_id: kompaniya, azolar: [{ u: 7, rol }, { u: 9, rol: 'azo' }] } });
+
+  it('havola: faqat guruh egasi/admini; kompaniya guruhi va oddiy a\'zo rad; yaratish RPC ga ketadi', async () => {
+    const f = mockFetch({
+      t2_suhbat_havola_ol_v1: { ok: true, kod: null },
+      t2_suhbat_havola_yarat_v1: { ok: true, kod: 'a'.repeat(32), tugaydi: null },
+    });
+    expect((await post(workerMock(guruhInfo('azo')), { amal: 'havola', suhbat: GID, yaratish: true })).status).toBe(403);
+    expect((await post(workerMock(guruhInfo('egasi', 17)), { amal: 'havola', suhbat: GID, yaratish: true })).status).toBe(403);
+    expect(chaqiruv(f, 't2_suhbat_havola_yarat_v1')).toHaveLength(0);
+    const j = await J(await post(workerMock(guruhInfo('admin')), { amal: 'havola', suhbat: GID, yaratish: true, soat: 24 }));
+    expect(j).toMatchObject({ ok: true, kod: 'a'.repeat(32), url: 'https://qurai.uz/suhbat?havola=' + 'a'.repeat(32) });
+    expect(chaqiruv(f, 't2_suhbat_havola_yarat_v1')[0]).toEqual({ p_actor_id: 7, p_suhbat: GID, p_soat: 24 });
+    expect((await post(workerMock(guruhInfo('egasi')), { amal: 'havola', suhbat: 'dm-7-9' })).status).toBe(400);
+    expect((await post(workerMock(guruhInfo('egasi')), { amal: 'havola', suhbat: GID, yaratish: true, soat: -1 })).status).toBe(400);
+  });
+
+  it('taklif_yubor: yozishga ruxsat bergan odamga 1:1 xabar, qolganiga havola nusxalash uchun', async () => {
+    mockFetch({
+      t2_suhbat_havola_ol_v1: { ok: true, kod: 'b'.repeat(32) },
+      t2_suhbat_hamroh_ruxsat_v1: { ok: true, ruxsat: [9], profillar: {} },
+    });
+    const w = workerMock(r => (new URL(r.url).pathname === '/v1/suhbat/' + GID ? guruhInfo('egasi')() : { ok: true }));
+    const j = await J(await post(w, { amal: 'taklif_yubor', suhbat: GID, idlar: [9, 13] }));
+    expect(j).toMatchObject({ ok: true, yuborildi: [9], nusxa: [13], url: 'https://qurai.uz/suhbat?havola=' + 'b'.repeat(32) });
+    const xabar = w.kelgan.find(r => new URL(r.url).pathname === '/v1/suhbat/dm-7-9/xabar');
+    expect((await xabar!.json()).matn).toBe(j.url);
+    expect(w.kelgan.some(r => new URL(r.url).pathname.includes('13'))).toBe(false);
+  });
+
+  it('havola_kirish: RPC tasdiqlasa Worker /qosh; yaroqsiz havola 404; aktor sessiyadan', async () => {
+    const f = mockFetch({
+      t2_suhbat_havola_kirish_v1: (b: any) => (b.p_kod === 'c'.repeat(32) ? { ok: true, suhbat: GID } : { ok: false, code: 'HAVOLA_YOQ' }),
+      t2_suhbat_profillar_v1: { ok: true, profillar: {} },
+    });
+    const w = workerMock(() => ({ ok: true, yangi: true, info: { id: GID, azolar: [{ u: 7 }] } }));
+    expect(await J(await post(w, { amal: 'havola_kirish', kod: 'c'.repeat(32) }))).toMatchObject({ ok: true, yangi: true });
+    expect(new URL(w.kelgan[0].url).pathname).toBe('/v1/suhbat/' + GID + '/qosh');
+    expect(chaqiruv(f, 't2_suhbat_havola_kirish_v1')[0]).toEqual({ p_actor_id: 7, p_kod: 'c'.repeat(32) });
+    const bad = await post(workerMock(), { amal: 'havola_kirish', kod: 'x' });
+    expect([bad.status, (await J(bad)).code]).toEqual([404, 'HAVOLA_YOQ']);
+  });
+
+  it('royxat/yubor/ws: oxirgi faollik RPC chaqiriladi; faollik amali holat xaritasini qaytaradi', async () => {
+    const f = mockFetch({
+      t2_suhbat_faollik_yoz_v1: { ok: true }, t2_suhbat_profillar_v1: { ok: true, profillar: {} },
+      t2_suhbat_faollik_korish_v1: { ok: true, korinadi: [], holat: { 9: { k: 'taxminan', b: 'yaqinda' } } },
+    });
+    await post(workerMock(() => ({ ok: true, royxat: [] })), { amal: 'royxat' });
+    expect(chaqiruv(f, 't2_suhbat_faollik_yoz_v1')[0]).toEqual({ p_actor_id: 7 });
+    expect((await J(await post(workerMock(), { amal: 'faollik', idlar: [9] }))).holat).toEqual({ 9: { k: 'taxminan', b: 'yaqinda' } });
   });
 });
 

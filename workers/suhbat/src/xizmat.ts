@@ -10,7 +10,7 @@ import {
   SuhbatXato, wsKlientOqi,
   type Aktor, type RoyxatElement, type SuhbatInfo, type WsServer, type Xabar, type XatoKod,
 } from './kontrakt';
-import { chatSxema, chatYarat, faolAzolar, infoOl, kirish, metaOl, oqildi, tarix, xabarYoz, type YaratKirish } from './chat-core';
+import { azoQosh, chatSxema, chatYarat, faolAzolar, infoOl, kirish, metaOl, oqildi, tarix, xabarYoz, type YaratKirish } from './chat-core';
 import { oqildiQayd, royxatgaQosh, royxatOl, userSxema, xabarKeldi, type SuhbatKarta } from './user-core';
 import type { Sql } from './sql';
 
@@ -62,6 +62,15 @@ export class ChatXizmat {
       const r = chatYarat(this.sql, { ...k, hozir: this.hozir() });
       if (r.yangi) { const karta = this.karta(); await this.tarqat((p, u) => p.suhbatQoshildi(u, karta)); }
       return r;
+    });
+  }
+
+  /** Taklif havolasi orqali kirish: aktorning o'zi a'zo bo'ladi (havolani BFF tekshirgan). */
+  async qosh(aktor: Aktor): Promise<Natija<{ info: SuhbatInfo; yangi: boolean }>> {
+    return natijaAsync(async () => {
+      const r = azoQosh(this.sql, aktor.u, this.hozir());
+      if (r.yangi) { const karta = this.karta(); await this.tarqat((p, u) => p.suhbatQoshildi(u, karta)); }
+      return { info: infoOl(this.sql)!, yangi: r.yangi };
     });
   }
 

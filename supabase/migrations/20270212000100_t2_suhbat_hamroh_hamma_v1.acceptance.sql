@@ -21,8 +21,9 @@ begin
   if public.t2_suhbat_hamroh_ruxsat_v1(a, array[b], -5)->'ruxsat' <> '[]'::jsonb then raise exception 'ACC4'; end if;
   -- 5. Qidiruv: min uzunlik
   if public.t2_suhbat_odam_qidir_v1(a, 'ab')->>'code' <> 'SOZ_QISQA' or public.t2_suhbat_odam_qidir_v1(a, '@a')->>'code' <> 'SOZ_QISQA' then raise exception 'ACC5 min uzunlik'; end if;
-  -- 6. Qidiruv: ism prefiksi begona kompaniya odamini topadi, o'zini topmaydi, maydonlar cheklangan
-  x := public.t2_suhbat_odam_qidir_v1(a, left(btrim(ism_b), 3));
+  -- 6. Qidiruv: begona odam ism prefiksi bilan GLOBAL topilmaydi, lekin chatlar doirasida (p_chat_idlar) topiladi; o'zini topmaydi, maydonlar cheklangan
+  if public.t2_suhbat_odam_qidir_v1(a, left(btrim(ism_b), 3))::text like '%"id": ' || b || ',%' then raise exception 'ACC6 global ism qidiruvi'; end if;
+  x := public.t2_suhbat_odam_qidir_v1(a, left(btrim(ism_b), 3), 20, array[b]);
   if x->>'ok' <> 'true' or not exists (select 1 from jsonb_array_elements(x->'royxat') e where (e->>'id')::bigint = b and (e->>'umumiy_kompaniya')::boolean = false) then raise exception 'ACC6 %', x; end if;
   if exists (select 1 from jsonb_array_elements(x->'royxat') e where (e->>'id')::bigint = a) then raise exception 'ACC6 o''zi'; end if;
   if jsonb_array_length(x->'royxat') > 20 then raise exception 'ACC6 limit'; end if;
@@ -30,14 +31,14 @@ begin
   -- 7. Faol bo'lmagan aktor qidira olmaydi
   if c is not null and public.t2_suhbat_odam_qidir_v1(c, 'abc')->>'ok' <> 'false' then raise exception 'ACC7'; end if;
   -- 8. Faqat service_role
-  if has_function_privilege('authenticated', 'public.t2_suhbat_odam_qidir_v1(bigint, text, integer)', 'execute')
-     or has_function_privilege('anon', 'public.t2_suhbat_odam_qidir_v1(bigint, text, integer)', 'execute') then raise exception 'ACC8 ochiq'; end if;
+  if has_function_privilege('authenticated', 'public.t2_suhbat_odam_qidir_v1(bigint, text, integer, bigint[])', 'execute')
+     or has_function_privilege('anon', 'public.t2_suhbat_odam_qidir_v1(bigint, text, integer, bigint[])', 'execute') then raise exception 'ACC8 ochiq'; end if;
   -- 9. Sukut: guruhga qo'shish begonalar uchun — taklif_kerak; blok ikki yo'nalishda yozishni to'xtatadi; blok olinsa tiklanadi
   x := public.t2_suhbat_guruh_ruxsat_v1(a, array[b]);
   if x->'taklif_kerak' <> jsonb_build_array(b) or x->'ruxsat' <> '[]'::jsonb then raise exception 'ACC9 %', x; end if;
   perform public.t2_suhbat_blok_v1(a, b, true);
   if public.t2_suhbat_hamroh_ruxsat_v1(a, array[b])->'ruxsat' <> '[]'::jsonb or public.t2_suhbat_hamroh_ruxsat_v1(b, array[a])->'ruxsat' <> '[]'::jsonb then raise exception 'ACC9 blok'; end if;
-  if public.t2_suhbat_odam_qidir_v1(a, left(btrim(ism_b), 3))::text like '%"id": ' || b || ',%' then raise exception 'ACC9 blok qidiruv'; end if;
+  if public.t2_suhbat_odam_qidir_v1(a, left(btrim(ism_b), 3), 20, array[b])::text like '%"id": ' || b || ',%' then raise exception 'ACC9 blok qidiruv'; end if;
   perform public.t2_suhbat_blok_v1(a, b, false);
   if public.t2_suhbat_hamroh_ruxsat_v1(a, array[b])->'ruxsat' <> jsonb_build_array(b) then raise exception 'ACC9 blok olindi'; end if;
   -- 10. Sozlama: noto'g'ri qiymat rad; "hech" yozish rad

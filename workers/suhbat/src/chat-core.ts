@@ -70,6 +70,23 @@ export function chatYarat(sql: Sql, k: YaratKirish): { info: SuhbatInfo; yangi: 
   return { info: infoOl(sql)!, yangi: true };
 }
 
+/**
+ * Taklif havolasi orqali a'zo qilish (BFF havolani serverda tekshirgan). Faqat kompaniyasiz guruh. Idempotent:
+ * allaqachon faol a'zo bo'lsa `yangi:false`; chiqib ketgan a'zo qaytadi. Sig'im GURUH_AZO_MAX.
+ */
+export function azoQosh(sql: Sql, u: number, hozir: number): { yangi: boolean } {
+  const m = metaOl(sql);
+  if (!m) throw new SuhbatXato('SUHBAT_TOPILMADI', 404);
+  if (m.turi !== 'guruh' || m.kompaniya_id != null) throw new SuhbatXato('KOMPANIYA_YOPIQ', 403);
+  const bor = bitta(sql.exec<{ chiqdi: number | null }>(`select chiqdi from azo where u = ?`, u));
+  if (bor && bor.chiqdi == null) return { yangi: false };
+  const soni = Number(bitta(sql.exec<{ n: number }>(`select count(*) as n from azo where chiqdi is null`))?.n ?? 0);
+  if (soni >= GURUH_AZO_MAX) throw new SuhbatXato('AZO_KOP');
+  if (bor) sql.exec(`update azo set chiqdi = null, qoshildi = ? where u = ?`, hozir, u);
+  else sql.exec(`insert into azo (u, rol, qoshildi) values (?, 'azo', ?)`, u, hozir);
+  return { yangi: true };
+}
+
 export function infoOl(sql: Sql): SuhbatInfo | null {
   const m = metaOl(sql);
   if (!m) return null;

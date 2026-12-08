@@ -15,7 +15,7 @@ import type { ChatXizmat, Natija, UserXizmat } from './xizmat';
 
 /** Marshrut uchun kerakli porti (testda xotiradagi xizmatlar bilan almashtiriladi). */
 export interface Bogliqlik {
-  chat(id: string): Pick<ChatXizmat, 'yarat' | 'info' | 'tarix' | 'yubor'>;
+  chat(id: string): Pick<ChatXizmat, 'yarat' | 'info' | 'tarix' | 'yubor' | 'qosh'>;
   user(u: number): Pick<UserXizmat, 'royxat' | 'oqildi'>;
   ws(u: number, req: Request): Promise<Response>;
 }
@@ -93,6 +93,8 @@ export async function marshrut(req: Request, d: Bogliqlik): Promise<Response> {
         if (t.javob_seq != null && javobSeq === null) return xato('NOTOGRI_SOROV', 400);
         return chiqar(await d.chat(id).yubor(aktor, { klient_id: t.klient_id, matn: matnTekshir(t.matn), javob_seq: javobSeq }));
       }
+      // Taklif havolasi orqali kirish: BFF havolani (muddat/bekor/blok) tekshirgan; Worker faqat a'zolik beradi
+      if (b === 'qosh' && yol.length === 4 && M === 'POST') return chiqar(await d.chat(id).qosh(aktor));
       if (b === 'oqildi' && yol.length === 4 && M === 'POST') {
         const seq = musbat((await tana(req)).seq);
         if (seq === null) return xato('NOTOGRI_SOROV', 400);

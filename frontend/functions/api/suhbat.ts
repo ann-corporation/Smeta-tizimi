@@ -8,7 +8,7 @@
  *    idlar faqat Worker a'zoligidan olinadi (shaxsiy 1:1 hamrohi kompaniyadan chiqsa ham ismi ko'rinadi).
  *  - Xabar matni Postgres'ga yozilmaydi va loglanmaydi.
  *
- * POST { amal: 'royxat' | 'dm' | 'guruh' | 'info' | 'tarix' | 'yubor' | 'oqildi' | 'qidir' | 'sozlama' | 'sozlama_yoz' | 'blok' | 'kontakt' | 'telefon' | 'faollik', ... }
+ * POST { amal: 'royxat' | 'dm' | 'guruh' | 'info' | 'tarix' | 'yubor' | 'oqildi' | 'qidir' | 'sozlama' | 'sozlama_yoz' | 'blok' | 'kontakt' | 'telefon' | 'faollik' | 'havola' | 'havola_bekor' | 'taklif_yubor' | 'havola_kirish', ... }
  */
 import { sessiyaOl, type Sess } from '../_shared/auth';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
@@ -53,6 +53,9 @@ export function ichkiSorov(aktor: { u: number; k: number[] }, yol: string, init:
   return new Request(ICHKI + yol, { method: init.method ?? 'GET', headers: h, body: init.body === undefined ? undefined : JSON.stringify(init.body) });
 }
 
+/** Oxirgi faollik (<=60 s da bir marta DB ga yoziladi — RPC o'zi cheklaydi). Xato asosiy amalni to'xtatmaydi. */
+export async function faollikYoz(env: SuhbatEnv, u: number): Promise<void> { await rpc(env, 't2_suhbat_faollik_yoz_v1', { p_actor_id: u }); }
+
 async function rpc(env: SuhbatEnv, nom: string, yuk: J): Promise<J | null> {
   try {
     const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/' + nom, {
@@ -82,12 +85,27 @@ async function profillar(env: SuhbatEnv, u: number, idlar: Iterable<number | nul
 const chiqar = (w: { status: number; body: J }, qoshimcha: J = {}) =>
   json(w.body.ok === true ? { ...w.body, ...qoshimcha } : { ok: false, code: String(w.body.kod ?? w.body.code ?? 'ICHKI_XATO') }, w.status);
 
-export async function suhbatAmal(env: SuhbatEnv, aktor: { u: number; k: number[] }, b: J): Promise<Response> {
+/** Guruh havolasini boshqarish huquqi: faqat kompaniyasiz GURUH egasi/admini. Qaytadi: suhbat id yoki xato javobi. */
+async function guruhAdmin(env: SuhbatEnv, aktor: { u: number; k: number[] }, sid: string | null): Promise<Response | null> {
+  if (!sid || !sid.startsWith('g-')) return xato('TALAB_NOTOGRI', 400);
+  const w = await worker(env, ichkiSorov(aktor, `/v1/suhbat/${sid}`));
+  if (w.body.ok !== true) return chiqar(w);
+  const info = w.body.info as J;
+  const men = ((info.azolar as J[] | undefined) ?? []).find(a => a.u === aktor.u);
+  if (info.kompaniya_id != null) return xato('KOMPANIYA_YOPIQ', 403);
+  if (!men || (men.rol !== 'egasi' && men.rol !== 'admin')) return xato('RUXSAT_YOQ', 403);
+  return null;
+}
+
+const havolaUrl = (origin: string, kod: string) => `${origin}/suhbat?havola=${kod}`;
+
+export async function suhbatAmal(env: SuhbatEnv, aktor: { u: number; k: number[] }, b: J, origin = ''): Promise<Response> {
   const talab = () => xato('TALAB_NOTOGRI', 400);
   const sid = typeof b.suhbat === 'string' && SUHBAT_ID.test(b.suhbat) ? b.suhbat : null;
 
   switch (b.amal) {
     case 'royxat': {
+      await faollikYoz(env, aktor.u);
       const w = await worker(env, ichkiSorov(aktor, '/v1/royxat'));
       if (w.body.ok !== true) return chiqar(w);
       const royxat = Array.isArray(w.body.royxat) ? (w.body.royxat as J[]) : [];
@@ -145,6 +163,7 @@ export async function suhbatAmal(env: SuhbatEnv, aktor: { u: number; k: number[]
     }
     case 'yubor': {
       if (!sid || typeof b.klient_id !== 'string' || typeof b.matn !== 'string') return talab();
+      await faollikYoz(env, aktor.u);
       if (sid.startsWith('dm-')) {
         // blok keyin qo'yilgan bo'lishi mumkin: har yuborishda serverda qayta tekshiriladi
         const [x, y] = sid.slice(3).split('-').map(Number);
@@ -163,7 +182,10 @@ export async function suhbatAmal(env: SuhbatEnv, aktor: { u: number; k: number[]
     }
     case 'qidir': {
       if (typeof b.soz !== 'string') return talab();
-      const r = await rpc(env, 't2_suhbat_odam_qidir_v1', { p_actor_id: aktor.u, p_soz: b.soz.slice(0, 64), p_limit: 20 });
+      // Ism bo'yicha qidiruv faqat kontakt/hamkasb/chatdagi odamlar orasida: chat hamrohlarini Worker'dan olamiz (ishonchli manba)
+      const wr = await worker(env, ichkiSorov(aktor, '/v1/royxat'));
+      const peers = wr.body.ok === true && Array.isArray(wr.body.royxat) ? [...new Set((wr.body.royxat as J[]).map(e => e.hamroh).filter((x): x is number => typeof x === 'number' && x > 0))].slice(0, 500) : [];
+      const r = await rpc(env, 't2_suhbat_odam_qidir_v1', { p_actor_id: aktor.u, p_soz: b.soz.slice(0, 64), p_limit: 20, p_chat_idlar: peers });
       if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
       if (r.ok !== true) return xato(String(r.code ?? 'ICHKI_XATO'), r.code === 'LIMIT' ? 429 : 400);
       return json({ ok: true, royxat: r.royxat ?? [] });
@@ -199,7 +221,62 @@ export async function suhbatAmal(env: SuhbatEnv, aktor: { u: number; k: number[]
       const idlar = [...new Set(b.idlar.map(musbat))].filter((x): x is number => x !== null);
       const r = await rpc(env, 't2_suhbat_faollik_korish_v1', { p_actor_id: aktor.u, p_idlar: idlar });
       if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
-      return r.ok === true ? json({ ok: true, korinadi: Array.isArray(r.korinadi) ? r.korinadi : [] }) : xato(String(r.code ?? 'ICHKI_XATO'), 400);
+      return r.ok === true ? json({ ok: true, korinadi: Array.isArray(r.korinadi) ? r.korinadi : [], holat: r.holat && typeof r.holat === 'object' ? r.holat : {} }) : xato(String(r.code ?? 'ICHKI_XATO'), 400);
+    }
+    case 'havola': {
+      // admin/egasi: joriy faol havolani olish yoki (yaratish:true) yangisini yaratish (eskisi almashadi); soat — ixtiyoriy muddat
+      const rad = await guruhAdmin(env, aktor, sid);
+      if (rad) return rad;
+      let r = await rpc(env, 't2_suhbat_havola_ol_v1', { p_actor_id: aktor.u, p_suhbat: sid });
+      if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
+      if (b.yaratish === true) {
+        const soat = b.soat == null ? null : musbat(b.soat);
+        if (b.soat != null && soat === null) return talab();
+        r = await rpc(env, 't2_suhbat_havola_yarat_v1', { p_actor_id: aktor.u, p_suhbat: sid, p_soat: soat });
+        if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
+      }
+      if (r.ok !== true) return xato(String(r.code ?? 'ICHKI_XATO'), r.code === 'LIMIT' ? 429 : 400);
+      return json({ ok: true, kod: r.kod ?? null, url: typeof r.kod === 'string' ? havolaUrl(origin, r.kod) : null, tugaydi: r.tugaydi ?? null });
+    }
+    case 'havola_bekor': {
+      const rad = await guruhAdmin(env, aktor, sid);
+      if (rad) return rad;
+      const r = await rpc(env, 't2_suhbat_havola_bekor_v1', { p_actor_id: aktor.u, p_suhbat: sid });
+      if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
+      return r.ok === true ? json({ ok: true }) : xato(String(r.code ?? 'ICHKI_XATO'), 400);
+    }
+    case 'taklif_yubor': {
+      // Maxfiylik tufayli qo'shib bo'lmagan odamlarga taklif havolasi: ularning «kim menga yoza oladi» qoidasi ruxsat bersa — 1:1 xabar, aks holda havola nusxalash uchun qaytariladi
+      const rad = await guruhAdmin(env, aktor, sid);
+      if (rad) return rad;
+      if (!Array.isArray(b.idlar) || b.idlar.length > 50) return talab();
+      const idlar = [...new Set(b.idlar.map(musbat))].filter((x): x is number => x !== null && x !== aktor.u);
+      if (!idlar.length) return talab();
+      let h = await rpc(env, 't2_suhbat_havola_ol_v1', { p_actor_id: aktor.u, p_suhbat: sid });
+      if (!h) return xato('AUTHORITY_UNAVAILABLE', 503);
+      if (h.ok === true && h.kod == null) h = await rpc(env, 't2_suhbat_havola_yarat_v1', { p_actor_id: aktor.u, p_suhbat: sid, p_soat: null });
+      if (!h || h.ok !== true || typeof h.kod !== 'string') return xato(String(h?.code ?? 'AUTHORITY_UNAVAILABLE'), h ? 400 : 503);
+      const url = havolaUrl(origin, h.kod);
+      const ru = await rpc(env, 't2_suhbat_hamroh_ruxsat_v1', { p_actor_id: aktor.u, p_idlar: idlar, p_kompaniya_id: null });
+      if (!ru) return xato('AUTHORITY_UNAVAILABLE', 503);
+      const ok = new Set(Array.isArray(ru.ruxsat) ? (ru.ruxsat as number[]) : []);
+      const yuborildi: number[] = [];
+      for (const id of idlar.filter(x => ok.has(x))) {
+        const dsid = `dm-${Math.min(aktor.u, id)}-${Math.max(aktor.u, id)}`;
+        const y = await worker(env, ichkiSorov(aktor, '/v1/dm', { method: 'POST', body: { hamroh: id } }));
+        if (y.body.ok !== true) continue;
+        const m = await worker(env, ichkiSorov(aktor, `/v1/suhbat/${dsid}/xabar`, { method: 'POST', body: { klient_id: crypto.randomUUID(), javob_seq: null, matn: url } }));
+        if (m.body.ok === true) yuborildi.push(id);
+      }
+      return json({ ok: true, url, yuborildi, nusxa: idlar.filter(x => !yuborildi.includes(x)) });
+    }
+    case 'havola_kirish': {
+      if (typeof b.kod !== 'string') return talab();
+      const r = await rpc(env, 't2_suhbat_havola_kirish_v1', { p_actor_id: aktor.u, p_kod: b.kod });
+      if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
+      if (r.ok !== true || typeof r.suhbat !== 'string') return xato(String(r.code ?? 'HAVOLA_YOQ'), r.code === 'LIMIT' ? 429 : r.code === 'ACTOR_NOT_FOUND' ? 403 : 404);
+      const w = await worker(env, ichkiSorov(aktor, `/v1/suhbat/${r.suhbat}/qosh`, { method: 'POST', body: {} }));
+      return chiqar(w, { profillar: w.body.ok === true ? await profillar(env, aktor.u, (((w.body.info as J)?.azolar as J[] | undefined) ?? []).map(a => a.u as number)) : {} });
     }
     default:
       return talab();
@@ -214,5 +291,5 @@ export const onRequestPost: PagesFunction<SuhbatEnv> = async (ctx) => {
   let b: J;
   try { const p = await ctx.request.json(); if (!p || typeof p !== 'object' || Array.isArray(p)) throw 0; b = p as J; }
   catch { return xato('BODY_INVALID', 400); }
-  return suhbatAmal(ctx.env, aktor, b);
+  return suhbatAmal(ctx.env, aktor, b, new URL(ctx.request.url).origin);
 };

@@ -282,5 +282,109 @@
   "Juda ko‘p qidiruv. Birozdan keyin urinib ko‘ring.": {
     "ru": "Слишком много запросов. Повторите позже.",
     "en": "Too many searches. Try again later."
+  },
+  "Havola nusxalandi.": {
+    "ru": "Ссылка скопирована.",
+    "en": "Link copied."
+  },
+  "Taklif havolasi": {
+    "ru": "Ссылка-приглашение",
+    "en": "Invite link"
+  },
+  "Muddatsiz": {
+    "ru": "Бессрочно",
+    "en": "No expiry"
+  },
+  "24 soat": {
+    "ru": "24 часа",
+    "en": "24 hours"
+  },
+  "7 kun": {
+    "ru": "7 дней",
+    "en": "7 days"
+  },
+  "30 kun": {
+    "ru": "30 дней",
+    "en": "30 days"
+  },
+  "Amal qilish muddati": {
+    "ru": "Срок действия",
+    "en": "Expiry"
+  },
+  "Amal qilish muddati: {v}": {
+    "ru": "Действует до: {v}",
+    "en": "Valid until: {v}"
+  },
+  "Nusxalash": {
+    "ru": "Копировать",
+    "en": "Copy"
+  },
+  "Havolani bekor qilish": {
+    "ru": "Отозвать ссылку",
+    "en": "Revoke link"
+  },
+  "Faol havola yo‘q.": {
+    "ru": "Активной ссылки нет.",
+    "en": "No active link."
+  },
+  "Yangi havola yaratish": {
+    "ru": "Создать новую ссылку",
+    "en": "Create new link"
+  },
+  "Havola yaratish": {
+    "ru": "Создать ссылку",
+    "en": "Create link"
+  },
+  "Taklif havolasi yaroqsiz yoki muddati o‘tgan.": {
+    "ru": "Ссылка недействительна или истёк срок.",
+    "en": "The invite link is invalid or expired."
+  },
+  "{n} kishiga taklif havolasi yuborildi.": {
+    "ru": "Ссылка-приглашение отправлена: {n}.",
+    "en": "Invite link sent to {n}."
+  },
+  "{n} kishi maxfiylik sozlamasi tufayli guruhga qo‘shilmadi. Ularga taklif havolasini yuborishingiz mumkin.": {
+    "ru": "{n} чел. не добавлены в группу из-за настроек приватности. Можно отправить им ссылку-приглашение.",
+    "en": "{n} people were not added to the group because of privacy settings. You can send them an invite link."
+  },
+  "Ba’zilariga xabar yozib bo‘lmaydi — havolani o‘zingiz yuboring.": {
+    "ru": "Некоторым нельзя писать — отправьте ссылку сами.",
+    "en": "Some people cannot be messaged — send the link yourself."
+  },
+  "Taklif havolasini yuborish": {
+    "ru": "Отправить ссылку-приглашение",
+    "en": "Send invite link"
+  },
+  "Havolani nusxalash": {
+    "ru": "Копировать ссылку",
+    "en": "Copy link"
+  },
+  "Tayyor": {
+    "ru": "Готово",
+    "en": "Done"
+  },
+  "onlayn": {
+    "ru": "в сети",
+    "en": "online"
+  },
+  "oxirgi faollik: {v}": {
+    "ru": "был(а) {v}",
+    "en": "last seen {v}"
+  },
+  "yaqinda edi": {
+    "ru": "был(а) недавно",
+    "en": "last seen recently"
+  },
+  "shu hafta edi": {
+    "ru": "был(а) на этой неделе",
+    "en": "last seen within a week"
+  },
+  "shu oy edi": {
+    "ru": "был(а) в этом месяце",
+    "en": "last seen within a month"
+  },
+  "uzoq vaqt oldin edi": {
+    "ru": "был(а) давно",
+    "en": "last seen a long time ago"
   }
 }

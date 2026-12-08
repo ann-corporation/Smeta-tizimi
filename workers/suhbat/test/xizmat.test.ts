@@ -177,4 +177,22 @@ describe('qator yozish byudjeti (ADR §2)', () => {
     expect(sql.yozildi() - o2).toBe(1);
     expect(tarix(sql, B, {}).xabarlar).toHaveLength(1);
   });
+
+  it("taklif havolasi: qosh - begona guruhga a'zo bo'ladi, idempotent, DM va kompaniya guruhiga yo'q", async () => {
+    const t = new Tarmoq();
+    const id = guruhId(uuid());
+    await t.chat(id).yarat({ id, turi: 'guruh', nom: 'G', kompaniya_id: null, yaratuvchi: A.u, azolar: [B.u] });
+    expect(await t.chat(id).yubor(C, { klient_id: uuid(), matn: 'x' })).toMatchObject({ ok: false, kod: 'AZO_EMAS' });
+    expect(await t.chat(id).qosh(C)).toMatchObject({ ok: true, yangi: true });
+    expect(await t.chat(id).yubor(C, { klient_id: uuid(), matn: 'salom' })).toMatchObject({ ok: true });
+    expect(await t.chat(id).qosh(C)).toMatchObject({ ok: true, yangi: false });
+    const rc = t.user(3).royxat(C);
+    expect(rc.ok && rc.royxat.map(e => e.suhbat)).toEqual([id]);
+    const d = await dm(t);
+    expect(await t.chat(d).qosh(C)).toMatchObject({ ok: false, kod: 'KOMPANIYA_YOPIQ' });
+    const kid = guruhId(uuid());
+    await t.chat(kid).yarat({ id: kid, turi: 'guruh', nom: 'K', kompaniya_id: 10, yaratuvchi: A.u, azolar: [B.u] });
+    expect(await t.chat(kid).qosh(C)).toMatchObject({ ok: false, kod: 'KOMPANIYA_YOPIQ' });
+    expect(await t.chat(guruhId(uuid())).qosh(C)).toMatchObject({ ok: false, kod: 'SUHBAT_TOPILMADI' });
+  });
 });

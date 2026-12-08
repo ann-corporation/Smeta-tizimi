@@ -10,8 +10,9 @@ import { t, tilLocale } from '../i18n/til';
 import { qidiruvKaliti } from '../i18n/lotin-kirill';
 import { toast } from '../umumiy/ui/Toast';
 import { BOSH_HOLAT, jamiOqilmagan, reducer, royxatFiltr, suhbatNomi, type Kutilayotgan, type Profil, type RoyxatElement, type Xabar } from './holat';
-import { SuhbatUlanish, suhbatApi, type Odam } from './api';
+import { SuhbatUlanish, suhbatApi, type Faollik, type Odam } from './api';
 import { MaxfiylikOynasi } from './Maxfiylik';
+import { HavolaOynasi, nusxala } from './Havola';
 
 const XATO: Record<string, string> = {
   RUXSAT_YOQ: 'Bu odam bilan yozishib bo‘lmaydi: u maxfiylik sozlamasini cheklagan yoki sizni bloklagan.',
@@ -59,6 +60,16 @@ export default function SuhbatlarSahifa() {
   }, []);
 
   useEffect(() => { void royxatYukla(); }, [royxatYukla]);
+
+  // Taklif havolasi (?havola=KOD): server tekshiradi (muddat, bekor, blok), Worker a'zo qiladi
+  const havolaKod = params.get('havola');
+  useEffect(() => {
+    if (!havolaKod) return;
+    void suhbatApi.havolaKirish(havolaKod).then(async r => {
+      if (r.ok) { dispatch({ t: 'profillar', profillar: r.profillar }); await royxatYukla(); setParams(p => { const n = new URLSearchParams(p); n.delete('havola'); n.set('s', r.info.id); return n; }); }
+      else { toast(t('Taklif havolasi yaroqsiz yoki muddati o‘tgan.'), 'danger'); setParams(p => { const n = new URLSearchParams(p); n.delete('havola'); return n; }); }
+    });
+  }, [havolaKod, royxatYukla, setParams]);
 
   useEffect(() => {
     if (holat !== 'tayyor') return;
@@ -164,6 +175,25 @@ function SuhbatOynasi({ h, element, dispatch, yubor, ulanish, orqaga }: OynaProp
   const [yuklanmoqda, setYuklanmoqda] = useState(false);
   const pastki = useRef<HTMLDivElement | null>(null);
   const nom = suhbatNomi(h, element, t(NOMALUM));
+  const [faollik, setFaollik] = useState<Faollik | null>(null);
+  const [havolaOyna, setHavolaOyna] = useState(false);
+  const hamrohId = element.turi !== 'guruh' ? element.hamroh : null;
+  useEffect(() => {
+    setFaollik(null);
+    if (!hamrohId) return;
+    void suhbatApi.faollik([hamrohId]).then(r => { if (r.ok) setFaollik(r.holat[String(hamrohId)] ?? null); });
+  }, [hamrohId]);
+  const [guruhAdmin, setGuruhAdmin] = useState(false);
+  useEffect(() => {
+    setGuruhAdmin(false);
+    if (element.turi !== 'guruh' || element.kompaniya_id != null) return;
+    void suhbatApi.info(id).then(r => { if (r.ok) setGuruhAdmin(r.info.azolar.some(a => a.u === h.men && (a.rol === 'egasi' || a.rol === 'admin'))); });
+  }, [id, element.turi, element.kompaniya_id, h.men]);
+  const faollikMatn = (f: Faollik | null): string => {
+    if (!f) return t('Shaxsiy suhbat');
+    if (f.k === 'aniq') return f.onlayn ? t('onlayn') : f.oxirgi ? t('oxirgi faollik: {v}', { v: new Date(f.oxirgi).toLocaleString() }) : t('uzoq vaqt oldin edi');
+    return { yaqinda: t('yaqinda edi'), hafta: t('shu hafta edi'), oy: t('shu oy edi'), uzoq: t('uzoq vaqt oldin edi') }[f.b];
+  };
 
   const tarix = useCallback(async (oldin: number | null) => {
     setYuklanmoqda(true);
@@ -203,8 +233,10 @@ function SuhbatOynasi({ h, element, dispatch, yubor, ulanish, orqaga }: OynaProp
         <Avatar nom={nom} guruh={element.turi === 'guruh'} />
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold">{nom}</div>
-          <div className="text-xs text-slate-500">{element.turi === 'guruh' ? t('Guruh') : t('Shaxsiy suhbat')}</div>
+          <div className="text-xs text-slate-500">{element.turi === 'guruh' ? t('Guruh') : faollikMatn(faollik)}</div>
         </div>
+        {guruhAdmin ? <button className="ml-auto text-xs text-blue-600 underline" onClick={() => setHavolaOyna(true)}>{t('Taklif havolasi')}</button> : null}
+        {havolaOyna && <HavolaOynasi suhbat={id} onYop={() => setHavolaOyna(false)} />}
         {element.turi !== 'guruh' && element.hamroh ? (
           <div className="ml-auto flex gap-2 text-xs">
             <button className="text-blue-600 underline" onClick={() => void suhbatApi.kontakt(element.hamroh as number, true).then(r => toast(r.ok ? t('Kontaktlarga qo‘shildi.') : xatoMatn(r.code), r.ok ? 'ok' : 'danger'))}>{t('Kontaktga qo‘shish')}</button>
@@ -280,6 +312,7 @@ function YangiSuhbat({ onYop, onOchildi }: { onYop: () => void; onOchildi: (id: 
   const [soz, setSoz] = useState('');
   const [topildi, setTopildi] = useState<Odam[]>([]);
   const [eslatma, setEslatma] = useState('');
+  const [yaratildi, setYaratildi] = useState<{ id: string; profillar: Record<string, Profil>; taklif: number[]; nusxa: string | null; yuborildi: number } | null>(null);
   const [guruh, setGuruh] = useState(false);
   const [tanlangan, setTanlangan] = useState<Profil[]>([]);
   const [nom, setNom] = useState('');
@@ -298,6 +331,15 @@ function YangiSuhbat({ onYop, onOchildi }: { onYop: () => void; onOchildi: (id: 
     setBand(false);
     if (r.ok) onOchildi(r.info.id, r.profillar); else toast(xatoMatn(r.code), 'danger');
   };
+  const taklifYubor = async () => {
+    if (!yaratildi) return;
+    setBand(true);
+    const r = await suhbatApi.taklifYubor(yaratildi.id, yaratildi.taklif);
+    setBand(false);
+    if (!r.ok) { toast(xatoMatn(r.code), 'danger'); return; }
+    setYaratildi({ ...yaratildi, yuborildi: r.yuborildi.length, nusxa: r.nusxa.length ? r.url : null, taklif: r.nusxa });
+    if (r.yuborildi.length) toast(t('{n} kishiga taklif havolasi yuborildi.', { n: r.yuborildi.length }));
+  };
   const guruhYarat = async () => {
     if (!nom.trim() || !tanlangan.length) return;
     setBand(true);
@@ -305,7 +347,7 @@ function YangiSuhbat({ onYop, onOchildi }: { onYop: () => void; onOchildi: (id: 
     setBand(false);
     if (r.ok) {
       const tk = (r as { taklif_kerak?: number[] }).taklif_kerak ?? [];
-      if (tk.length) toast(t('{n} kishi maxfiylik sozlamasi tufayli qo‘shilmadi — ularga taklif havolasi yuborish kerak.', { n: tk.length }), 'warn');
+      if (tk.length) { setYaratildi({ id: r.info.id, profillar: r.profillar, taklif: tk, nusxa: null, yuborildi: 0 }); return; }
       onOchildi(r.info.id, r.profillar);
     } else {
       const tk = (r as { taklif_kerak?: number[] }).taklif_kerak ?? [];
@@ -322,7 +364,18 @@ function YangiSuhbat({ onYop, onOchildi }: { onYop: () => void; onOchildi: (id: 
           <button className="text-xs text-blue-600 underline" onClick={() => setGuruh(g => !g)}>{guruh ? t('Shaxsiy suhbat') : t('Guruh yaratish')}</button>
           <button aria-label={t('Yopish')} onClick={onYop}><X size={18} /></button>
         </div>
-        {guruh && <input className="mb-2 w-full rounded-md border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" placeholder={t('Guruh nomi')} value={nom} onChange={e => setNom(e.target.value)} maxLength={128} />}
+        {yaratildi && (
+          <div className="mb-3 rounded-md bg-amber-50 p-3 text-sm dark:bg-slate-800">
+            <p>{t('{n} kishi maxfiylik sozlamasi tufayli guruhga qo‘shilmadi. Ularga taklif havolasini yuborishingiz mumkin.', { n: yaratildi.taklif.length + yaratildi.yuborildi })}</p>
+            {yaratildi.nusxa && <p className="mt-1 text-xs text-slate-600">{t('Ba’zilariga xabar yozib bo‘lmaydi — havolani o‘zingiz yuboring.')}</p>}
+            <div className="mt-2 flex gap-3 text-xs">
+              {yaratildi.taklif.length > 0 && !yaratildi.nusxa && <button disabled={band} className="text-blue-600 underline" onClick={() => void taklifYubor()}>{t('Taklif havolasini yuborish')}</button>}
+              {yaratildi.nusxa && <button className="text-blue-600 underline" onClick={() => void nusxala(yaratildi.nusxa as string)}>{t('Havolani nusxalash')}</button>}
+              <button className="text-slate-600 underline" onClick={() => onOchildi(yaratildi.id, yaratildi.profillar)}>{t('Tayyor')}</button>
+            </div>
+          </div>
+        )}
+        {guruh && !yaratildi && <input className="mb-2 w-full rounded-md border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" placeholder={t('Guruh nomi')} value={nom} onChange={e => setNom(e.target.value)} maxLength={128} />}
         <input autoFocus className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" placeholder={t('Ism, @username yoki telefon (kamida 3 belgi)')} value={soz} onChange={e => setSoz(e.target.value)} />
         {guruh && tanlangan.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1">

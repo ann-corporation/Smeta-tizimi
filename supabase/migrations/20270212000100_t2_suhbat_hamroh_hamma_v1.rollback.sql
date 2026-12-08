@@ -1,11 +1,17 @@
 -- Orqaga qaytarish: yangi funksiyalar va maxfiylik jadvallari olinadi; ruxsat/profillar M1 (umumiy faol kompaniya, blok/sozlamasiz) holatiga qaytadi.
--- Foydalanuvchi sozlamalari/blok/kontaktlari bo'lsa — to'xtaydi (ma'lumotni jimgina yo'qotmaslik uchun).
+-- DIQQAT: foydalanuvchi sozlamalari, blok, kontaktlar yoki guruh taklif havolalari bo'lsa — rollback SUHBAT_ROLLBACK_NONEMPTY bilan TO'XTAYDI (ma'lumotni jimgina yo'qotmaslik uchun);
+-- avval ularni arxivlang/tozalang. t2_foydalanuvchi.oxirgi_faollik ustuni ham olib tashlanadi (faqat faollik vaqti, tarix yo'q).
 do $r$ begin
-  if exists (select 1 from public.t2_suhbat_sozlama) or exists (select 1 from public.t2_suhbat_blok) or exists (select 1 from public.t2_suhbat_kontakt) then
+  if exists (select 1 from public.t2_suhbat_sozlama) or exists (select 1 from public.t2_suhbat_blok) or exists (select 1 from public.t2_suhbat_kontakt) or exists (select 1 from public.t2_suhbat_havola) then
     raise exception 'SUHBAT_ROLLBACK_NONEMPTY: avval sozlama/blok/kontakt ma''lumotini arxivlang';
   end if;
 end $r$;
-drop function if exists public.t2_suhbat_odam_qidir_v1(bigint, text, integer);
+drop function if exists public.t2_suhbat_odam_qidir_v1(bigint, text, integer, bigint[]);
+drop function if exists public.t2_suhbat_faollik_yoz_v1(bigint);
+drop function if exists public.t2_suhbat_havola_yarat_v1(bigint, text, integer);
+drop function if exists public.t2_suhbat_havola_ol_v1(bigint, text);
+drop function if exists public.t2_suhbat_havola_bekor_v1(bigint, text);
+drop function if exists public.t2_suhbat_havola_kirish_v1(bigint, text);
 drop function if exists public.t2_suhbat_guruh_ruxsat_v1(bigint, bigint[]);
 drop function if exists public.t2_suhbat_yozish_mumkin_v1(bigint, bigint);
 drop function if exists public.t2_suhbat_faollik_korish_v1(bigint, bigint[]);
@@ -47,7 +53,9 @@ end $f$;
 drop function if exists public._t2_suhbat_qoida_v1(bigint, bigint, text);
 drop function if exists public._t2_suhbat_kontakt_v1(bigint, bigint);
 drop function if exists public._t2_suhbat_blok_v1(bigint, bigint);
+drop table if exists public.t2_suhbat_havola;
 drop table if exists public.t2_suhbat_kontakt;
 drop table if exists public.t2_suhbat_blok;
 drop table if exists public.t2_suhbat_sozlama;
+alter table public.t2_foydalanuvchi drop column if exists oxirgi_faollik;
 grant execute on function public.t2_suhbat_hamroh_ruxsat_v1(bigint, bigint[], bigint), public.t2_suhbat_profillar_v1(bigint, bigint[]) to service_role;

@@ -28,6 +28,7 @@ export class SuhbatChat extends DurableObject<Env> {
   }
   yarat(k: Omit<YaratKirish, 'hozir'>): Promise<Natija<{ info: SuhbatInfo; yangi: boolean }>> { return this.x.yarat(k); }
   info(aktor: Aktor) { return this.x.info(aktor); }
+  qosh(aktor: Aktor) { return this.x.qosh(aktor); }
   tarix(aktor: Aktor, q: { oldin?: number | null; limit?: number | null }) { return this.x.tarix(aktor, q); }
   yubor(aktor: Aktor, k: { klient_id: string; matn: string; javob_seq?: number | null }) { return this.x.yubor(aktor, k); }
   oqildi(aktor: Aktor, seq: number) { return this.x.oqildi(aktor, seq); }

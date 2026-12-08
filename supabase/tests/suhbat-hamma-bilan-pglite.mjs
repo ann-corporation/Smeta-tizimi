@@ -10,7 +10,8 @@ const file = suffix => readFile(new URL(`../migrations/20270212000100_t2_suhbat_
 const rpc = async (sql, ...p) => (await db.query(`select ${sql} r`, p)).rows[0].r;
 try {
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
-    create table public.t2_foydalanuvchi(id bigint primary key, ism text, username text, telefon_e164 text, email text, avatar_rang text, holat text, telefon_qidiruv text not null default 'hammasi');
+    create table public.t2_foydalanuvchi(id bigint primary key, ism text, username text, telefon_e164 text, email text, avatar_rang text, holat text, telefon_qidiruv text not null default 'hammasi', oxirgi_faollik timestamptz);
+    create table public.t2_obyekt_foydalanuvchi_ruxsat(obyekt_id bigint, foydalanuvchi_id bigint, holat text);
     create table public.t2_azolik(kompaniya_id bigint, foydalanuvchi_id bigint, holat text);
     create function public._t2_actor_faol_v1(a bigint) returns boolean language sql stable as $$ select a>0 and exists(select 1 from public.t2_foydalanuvchi where id=a and coalesce(holat,'faol')='faol') $$;
     create function public._t2_azo_kompaniyadosh_v1(a bigint,b bigint) returns boolean language sql stable as $$ select a=b or exists(select 1 from public.t2_azolik x join public.t2_azolik y on y.kompaniya_id=x.kompaniya_id and y.holat='faol' where x.foydalanuvchi_id=a and x.holat='faol' and y.foydalanuvchi_id=b) $$;
@@ -19,13 +20,15 @@ try {
     create function public._t2_foydalanuvchi_qidir_ichki_v1(a bigint, q text, out o_tur text, out o_id bigint) language sql as $$
       select (case when q ~ '^\\+' then 'telefon' else 'username' end), (select id from public.t2_foydalanuvchi where holat='faol' and (lower(username)=lower(ltrim(q,'@')) or telefon_e164=q) and (telefon_qidiruv<>'hech' or id=a)) $$;
     insert into public.t2_foydalanuvchi values
-      (1,'Anvar Aliyev','anvar_a','+998901111111','a@x.uz','#111','faol','hammasi'),
-      (2,'Bobur Begona','bobur_b','+998902222222','b@x.uz','#222','faol','hammasi'),
-      (3,'Botir Yopiq','botir_y','+998903333333','c@x.uz','#333','faol','hech'),
-      (4,'Bekor Bekov','bekor_b','+998904444444','d@x.uz','#444','bekor','hammasi'),
-      (5,'Birlashgan Bir','birl_b','+998905555555','e@x.uz','#555','birlashtirildi','hammasi'),
-      (6,'Hamkasb Bobo','hamkasb_h','+998906666666','f@x.uz','#666','faol','hammasi');
-    insert into public.t2_azolik values (10,1,'faol'),(10,6,'faol'),(20,2,'faol');`);
+      (1,'Anvar Aliyev','anvar_a','+998901111111','a@x.uz','#111','faol','hammasi',null),
+      (2,'Bobur Begona','bobur_b','+998902222222','b@x.uz','#222','faol','hammasi',null),
+      (3,'Botir Yopiq','botir_y','+998903333333','c@x.uz','#333','faol','hech',null),
+      (4,'Bekor Bekov','bekor_b','+998904444444','d@x.uz','#444','bekor','hammasi',null),
+      (5,'Birlashgan Bir','birl_b','+998905555555','e@x.uz','#555','birlashtirildi','hammasi',null),
+      (6,'Hamkasb Bobo','hamkasb_h','+998906666666','f@x.uz','#666','faol','hammasi',null),
+      (7,'Obyekt Odam','obyekt_o','+998907777777','g@x.uz','#777','faol','hammasi',null);
+    insert into public.t2_azolik values (10,1,'faol'),(10,6,'faol'),(20,2,'faol');
+    insert into public.t2_obyekt_foydalanuvchi_ruxsat values (500,1,'faol'),(500,7,'faol');`);
   await db.exec(await file('')); await db.exec(await file(''));
   await db.exec('begin'); await db.exec(await file('.acceptance')); await db.exec('rollback');
   // boshqa kompaniya odami bilan ruxsat; faol bo'lmaganlar rad
@@ -42,12 +45,17 @@ try {
   assert.equal((await rpc("public.t2_suhbat_odam_qidir_v1(1, '@bo')")).code, 'SOZ_QISQA');
   assert.equal((await rpc("public.t2_suhbat_odam_qidir_v1(4, 'bob')")).code, 'ACTOR_NOT_FOUND');
   // ism prefiksi: faqat faol, begona kompaniya ham topiladi, o'zi yo'q
-  x = await rpc("public.t2_suhbat_odam_qidir_v1(1, 'bo')".replace("'bo'", "'bob'"));
+  // GLOBAL ism qidiruvi yo'q: begona (2) topilmaydi, hamkasb (6) topiladi; chatlar doirasida (p_chat_idlar) begona ham topiladi
+  assert.deepEqual((await rpc("public.t2_suhbat_odam_qidir_v1(1, 'bob')")).royxat.map(e => e.id), [6]);
+  x = await rpc("public.t2_suhbat_odam_qidir_v1(1, 'bob', 20, array[2])");
   assert.deepEqual(x.royxat.map(e => e.id), [2, 6]);
+  // umumiy obyekt odami (7) ham topiladi; kontaktlar doirasi
+  assert.deepEqual((await rpc("public.t2_suhbat_odam_qidir_v1(1, 'obyekt')")).royxat.map(e => e.id), [7]);
+  assert.deepEqual((await rpc("public.t2_suhbat_odam_qidir_v1(2, 'obyekt')")).royxat, []);
   assert.equal(x.royxat.find(e => e.id === 2).umumiy_kompaniya, false);
   assert.equal(x.royxat.find(e => e.id === 6).umumiy_kompaniya, true);
   // so'z boshi bo'yicha (familiya)
-  assert.deepEqual((await rpc("public.t2_suhbat_odam_qidir_v1(1, 'beg')")).royxat.map(e => e.id), [2]);
+  assert.deepEqual((await rpc("public.t2_suhbat_odam_qidir_v1(1, 'beg', 20, array[2])")).royxat.map(e => e.id), [2]);
   // LIKE belgilari qochiriladi
   assert.deepEqual((await rpc("public.t2_suhbat_odam_qidir_v1(1, '%%%')")).royxat, []);
   // aniq username/telefon, maxfiylik sozlamasi hurmat qilinadi
@@ -55,11 +63,11 @@ try {
   assert.deepEqual((await rpc("public.t2_suhbat_odam_qidir_v1(1, '+998902222222')")).royxat.map(e => e.id), [2]);
   assert.deepEqual((await rpc("public.t2_suhbat_odam_qidir_v1(1, '+998903333333')")).royxat, []);
   // telefon/email natijada yo'q
-  const s = JSON.stringify(await rpc("public.t2_suhbat_odam_qidir_v1(1, 'bob')"));
+  const s = JSON.stringify(await rpc("public.t2_suhbat_odam_qidir_v1(1, 'bob', 20, array[2])"));
   assert.ok(!/telefon|email|@x\.uz|\+998/.test(s), s);
   // limit 20
   await db.exec(`insert into public.t2_foydalanuvchi select 100+g, 'Zzz '||g, null, null, null, null, 'faol', 'hammasi' from generate_series(1,30) g`);
-  assert.equal((await rpc("public.t2_suhbat_odam_qidir_v1(1, 'zzz', 500)")).royxat.length, 20);
+  assert.equal((await rpc("public.t2_suhbat_odam_qidir_v1(1, 'zzz', 500, array(select 100+g from generate_series(1,30) g)::bigint[])")).royxat.length, 20);
   // ===== maxfiylik sozlamalari =====
   const yoz = (u, o) => rpc('public.t2_suhbat_sozlama_yoz_v1($1, $2::jsonb)', u, JSON.stringify(o));
   const guruh = async (u, ids) => rpc(`public.t2_suhbat_guruh_ruxsat_v1($1, array[${ids}])`, u);
@@ -115,7 +123,7 @@ try {
   assert.equal((await rpc('public.t2_suhbat_profillar_v1(3, array[1])')).profillar['1'].avatar_rang, null);
   assert.equal((await rpc('public.t2_suhbat_profillar_v1(6, array[1])')).profillar['1'].avatar_rang, '#111');
   // qidiruvda ham avatar yashirin; telefon/email yo'q
-  assert.equal((await rpc("public.t2_suhbat_odam_qidir_v1(3, 'anv')")).royxat[0].avatar_rang, null);
+  assert.equal((await rpc("public.t2_suhbat_odam_qidir_v1(3, 'anv', 20, array[1])")).royxat[0].avatar_rang, null);
   // telefon bo'yicha topish: kontakt rejimida begona topa olmaydi, hamkasb topadi
   await yoz(1, { telefon_topish: { m: 'kontakt' } });
   assert.deepEqual((await rpc("public.t2_suhbat_odam_qidir_v1(3, '+998901111111')")).royxat, []);
@@ -137,16 +145,65 @@ try {
   assert.deepEqual((await rpc('public.t2_suhbat_faollik_korish_v1(2, array[1])')).korinadi, [1]);
   // kontakt qo'shish/olib tashlash
   assert.equal((await rpc('public.t2_suhbat_kontakt_v1(1, 4, true)')).code, 'ID_NOTOGRI'); // faol emas
+  // faollik yozish: <=60 s da bir marta; aniq vs taxminiy (bucket)
+  await rpc('public.t2_suhbat_faollik_yoz_v1(1)');
+  const t1 = (await db.query('select oxirgi_faollik t from public.t2_foydalanuvchi where id=1')).rows[0].t;
+  assert.ok(t1);
+  await db.exec("update public.t2_foydalanuvchi set oxirgi_faollik = oxirgi_faollik - interval '30 seconds' where id=1");
+  const t2 = (await db.query('select oxirgi_faollik t from public.t2_foydalanuvchi where id=1')).rows[0].t;
+  await rpc('public.t2_suhbat_faollik_yoz_v1(1)');
+  assert.equal((await db.query('select oxirgi_faollik t from public.t2_foydalanuvchi where id=1')).rows[0].t.getTime(), t2.getTime()); // 60 s o'tmagan: yozilmadi
+  await db.exec("update public.t2_foydalanuvchi set oxirgi_faollik = now() - interval '2 minutes' where id=6; update public.t2_foydalanuvchi set oxirgi_faollik = now() - interval '5 days' where id=7");
+  await db.exec("update public.t2_foydalanuvchi set oxirgi_faollik = now() - interval '2 days' where id=2");
+  await yoz(2, { faollik: { m: 'hamma' } });
+  x = (await rpc('public.t2_suhbat_faollik_korish_v1(1, array[2,6,7])')).holat;
+  assert.equal(x['6'].k, 'aniq'); assert.equal(x['6'].onlayn, true); assert.equal(x['2'].k, 'aniq'); assert.equal(x['2'].onlayn, false);
+  await yoz(1, { faollik: { m: 'kontakt' } }); await yoz(2, { faollik: { m: 'hech' } });
+  x = (await rpc('public.t2_suhbat_faollik_korish_v1(1, array[2,7])')).holat;
+  assert.deepEqual([x['2'], x['7']], [{ k: 'taxminan', b: 'yaqinda' }, { k: 'taxminan', b: 'hafta' }]);
+  await db.exec("update public.t2_foydalanuvchi set oxirgi_faollik = now() - interval '5 days' where id=2");
+  assert.equal((await rpc('public.t2_suhbat_faollik_korish_v1(1, array[2])')).holat['2'].b, 'hafta');
+  await db.exec("update public.t2_foydalanuvchi set oxirgi_faollik = now() - interval '20 days' where id=2");
+  assert.equal((await rpc('public.t2_suhbat_faollik_korish_v1(1, array[2])')).holat['2'].b, 'oy');
+  await db.exec("update public.t2_foydalanuvchi set oxirgi_faollik = null where id=2");
+  assert.equal((await rpc('public.t2_suhbat_faollik_korish_v1(1, array[2])')).holat['2'].b, 'uzoq');
+  // guruh taklif havolasi
+  const G = 'g-00000000-0000-4000-8000-000000000001';
+  assert.equal((await rpc("public.t2_suhbat_havola_yarat_v1(1, 'dm-1-2')")).code, 'TALAB_NOTOGRI');
+  assert.equal((await rpc(`public.t2_suhbat_havola_yarat_v1(1, '${G}', 0)`)).code, 'TALAB_NOTOGRI');
+  const h1 = await rpc(`public.t2_suhbat_havola_yarat_v1(1, '${G}', 24)`);
+  assert.match(h1.kod, /^[0-9a-f]{32}$/); assert.ok(h1.tugaydi);
+  assert.equal((await rpc(`public.t2_suhbat_havola_ol_v1(1, '${G}')`)).kod, h1.kod);
+  assert.deepEqual((await rpc(`public.t2_suhbat_havola_kirish_v1(3, '${h1.kod}')`)), { ok: true, suhbat: G }); // begona kompaniya odami ham kira oladi
+  // yangi havola eskisini almashtiradi
+  const h2 = await rpc(`public.t2_suhbat_havola_yarat_v1(1, '${G}')`);
+  assert.equal((await rpc(`public.t2_suhbat_havola_kirish_v1(3, '${h1.kod}')`)).code, 'HAVOLA_YOQ');
+  assert.equal((await rpc(`public.t2_suhbat_havola_kirish_v1(3, '${h2.kod}')`)).ok, true);
+  // blok, faol bo'lmagan kiruvchi, noto'g'ri kod
+  await rpc('public.t2_suhbat_blok_v1(3, 1, true)');
+  assert.equal((await rpc(`public.t2_suhbat_havola_kirish_v1(3, '${h2.kod}')`)).code, 'HAVOLA_YOQ');
+  await rpc('public.t2_suhbat_blok_v1(3, 1, false)');
+  assert.equal((await rpc(`public.t2_suhbat_havola_kirish_v1(4, '${h2.kod}')`)).code, 'ACTOR_NOT_FOUND');
+  assert.equal((await rpc("public.t2_suhbat_havola_kirish_v1(3, 'xyz')")).code, 'HAVOLA_YOQ');
+  // muddati o'tgan havola
+  await db.exec("update public.t2_suhbat_havola set tugaydi = now() - interval '1 minute'");
+  assert.equal((await rpc(`public.t2_suhbat_havola_kirish_v1(3, '${h2.kod}')`)).code, 'HAVOLA_YOQ');
+  assert.equal((await rpc(`public.t2_suhbat_havola_ol_v1(1, '${G}')`)).kod, null);
+  // bekor qilish
+  const h3 = await rpc(`public.t2_suhbat_havola_yarat_v1(1, '${G}')`);
+  await rpc(`public.t2_suhbat_havola_bekor_v1(1, '${G}')`);
+  assert.equal((await rpc(`public.t2_suhbat_havola_kirish_v1(3, '${h3.kod}')`)).code, 'HAVOLA_YOQ');
+  await rpc(`public.t2_suhbat_havola_yarat_v1(1, '${G}')`);
   // rollback to'xtaydi (ma'lumot bor)
   await assert.rejects(db.exec(await file('.rollback')), /SUHBAT_ROLLBACK_NONEMPTY/);
-  await db.exec('delete from public.t2_suhbat_sozlama; delete from public.t2_suhbat_blok; delete from public.t2_suhbat_kontakt');
+  await db.exec('delete from public.t2_suhbat_sozlama; delete from public.t2_suhbat_blok; delete from public.t2_suhbat_kontakt; delete from public.t2_suhbat_havola');
   // faqat service_role
   await db.exec('begin; set local role authenticated');
   await assert.rejects(db.query("select public.t2_suhbat_odam_qidir_v1(1,'abc')"), /permission denied/);
   await db.exec('rollback');
   // rollback / qayta qo'llash
   await db.exec(await file('.rollback'));
-  assert.equal((await db.query("select to_regprocedure('public.t2_suhbat_odam_qidir_v1(bigint,text,integer)') n")).rows[0].n, null);
+  assert.equal((await db.query("select to_regprocedure('public.t2_suhbat_odam_qidir_v1(bigint,text,integer,bigint[])') n")).rows[0].n, null);
   assert.deepEqual((await rpc('public.t2_suhbat_hamroh_ruxsat_v1(1, array[2,6])')).ruxsat, [6]);
   await db.exec(await file(''));
   console.log('PASS suhbat hamma bilan: ruxsat, qidiruv, maxfiylik, limit, rollback/reapply');

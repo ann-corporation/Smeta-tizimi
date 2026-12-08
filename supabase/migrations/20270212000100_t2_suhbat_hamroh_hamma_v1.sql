@@ -6,7 +6,13 @@
 --  * Sozlamalar BITTA kichik jadvalda (t2_suhbat_sozlama, jsonb), blok va kontaktlar — ikki kichik jadval. Kalitlar: yozish, guruh, telefon_topish, telefon_korish, faollik, rasm.
 --    Qoida: {m: hamma|kontakt|hech, doim: [id..], hech: [id..]}; «kontakt» = men saqlagan kontakt YOKI umumiy faol kompaniyadosh. Ustuvorlik: blok > hech-ro'yxat > doim-ro'yxat > m.
 -- Telefon/email boshqalar uchun faqat t2_suhbat_telefon_korish_v1 orqali va FAQAT «telefon_korish» ruxsat bergan bo'lsa (sukut: hech kim) qaytadi.
+--  * QIDIRUV (Telegram qoidasi): GLOBAL — faqat aniq @username yoki telefon (telefon_topish + telefon_qidiruv ruxsat bersa). Ism prefiksi (>=3) FAQAT mening kontaktlarim, hamkasblarim (umumiy kompaniya yoki obyekt)
+--    va chatlarimdagi odamlar (BFF Worker'dan DM hamrohlarini p_chat_idlar sifatida beradi) orasida.
+--  * Guruh taklif havolasi (t2_suhbat_havola): har guruhga bitta faol havola (admin/egasi — BFF tekshiradi), ixtiyoriy muddat, bekor qilish; havola orqali kirish -> Worker a'zolik. Kompaniya guruhlariga havola yo'q.
+--  * Oxirgi faollik: t2_foydalanuvchi.oxirgi_faollik (bitta ustun, <=60 s da bir marta yangilanadi, tarix jadvali yo'q). Aniq vaqt — ruxsat bo'lsa; aks holda taxminiy: yaqinda / shu hafta / shu oy / uzoq vaqt oldin.
 -- Chaqiruvchi: BFF /api/suhbat (service_role). Migratsiyada begin/commit yo'q.
+
+alter table public.t2_foydalanuvchi add column if not exists oxirgi_faollik timestamptz;
 
 create table if not exists public.t2_suhbat_sozlama (
   foydalanuvchi_id bigint primary key references public.t2_foydalanuvchi(id) on delete cascade,
@@ -21,10 +27,19 @@ create table if not exists public.t2_suhbat_kontakt (
   egasi_id bigint not null references public.t2_foydalanuvchi(id) on delete cascade,
   kontakt_id bigint not null references public.t2_foydalanuvchi(id) on delete cascade,
   primary key (egasi_id, kontakt_id), check (egasi_id <> kontakt_id));
+create table if not exists public.t2_suhbat_havola (
+  kod text primary key check (kod ~ '^[0-9a-f]{32}$'),
+  suhbat_id text not null check (suhbat_id ~ '^g-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
+  yaratuvchi_id bigint not null references public.t2_foydalanuvchi(id) on delete cascade,
+  tugaydi timestamptz,
+  yaratildi timestamptz not null default now());
+-- bitta guruhga bitta faol havola; bekor qilingan havola qatori o'chiriladi (tarix saqlanmaydi)
+create unique index if not exists t2_suhbat_havola_suhbat_uq on public.t2_suhbat_havola (suhbat_id);
+alter table public.t2_suhbat_havola enable row level security;
 alter table public.t2_suhbat_sozlama enable row level security;
 alter table public.t2_suhbat_blok enable row level security;
 alter table public.t2_suhbat_kontakt enable row level security;
-revoke all on public.t2_suhbat_sozlama, public.t2_suhbat_blok, public.t2_suhbat_kontakt from public, anon, authenticated;
+revoke all on public.t2_suhbat_sozlama, public.t2_suhbat_blok, public.t2_suhbat_kontakt, public.t2_suhbat_havola from public, anon, authenticated;
 
 -- ───────── ichki yordamchilar ─────────
 create or replace function public._t2_suhbat_blok_v1(p_a bigint, p_b bigint) returns boolean
@@ -95,15 +110,16 @@ begin
 end $f$;
 
 -- ───────── qidiruv ─────────
-create or replace function public.t2_suhbat_odam_qidir_v1(p_actor_id bigint, p_soz text, p_limit integer default 20) returns jsonb
+create or replace function public.t2_suhbat_odam_qidir_v1(p_actor_id bigint, p_soz text, p_limit integer default 20, p_chat_idlar bigint[] default '{}') returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $f$
 declare v_q text := btrim(coalesce(p_soz, '')); v_lim integer := least(greatest(coalesce(p_limit, 20), 1), 20);
-        v_id bigint; v_tur text; v_pref text; v_r jsonb;
+        v_id bigint; v_tur text; v_pref text; v_r jsonb; v_chat bigint[] := coalesce(p_chat_idlar, '{}');
 begin
   if not public._t2_actor_faol_v1(p_actor_id) then return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
   if length(replace(v_q, '@', '')) < 3 or length(v_q) > 64 then return jsonb_build_object('ok', false, 'code', 'SOZ_QISQA'); end if;
+  if cardinality(v_chat) > 500 then v_chat := v_chat[1:500]; end if;
   if not public._t2_kirish_limit_v1('suhbat_qidir', p_actor_id::text, interval '1 hour', 300) then return jsonb_build_object('ok', false, 'code', 'LIMIT'); end if;
-  -- aniq moslik (username yoki telefon; email bo'yicha EMAS): mavjud yadro (telefon_qidiruv) + yangi telefon_topish
+  -- GLOBAL: faqat aniq @username yoki telefon (email bo'yicha EMAS): mavjud yadro (telefon_qidiruv) + telefon_topish
   if position('@' in v_q) <= 1 then
     select o_tur, o_id into v_tur, v_id from public._t2_foydalanuvchi_qidir_ichki_v1(p_actor_id, v_q);
     if v_id is not null and v_tur = 'telefon' and not public._t2_suhbat_qoida_v1(v_id, p_actor_id, 'telefon_topish') then v_id := null; end if;
@@ -118,11 +134,17 @@ begin
         from public.t2_foydalanuvchi u
        where u.id <> p_actor_id and coalesce(u.holat, 'faol') = 'faol' and not public._t2_suhbat_blok_v1(p_actor_id, u.id)
          and (u.id = v_id
-              or (lower(u.ism) like v_pref || '%' escape '\' or lower(u.ism) like '% ' || v_pref || '%' escape '\'))
+              or ((lower(u.ism) like v_pref || '%' escape '\' or lower(u.ism) like '% ' || v_pref || '%' escape '\')
+                  and (u.id = any (v_chat)
+                       or exists (select 1 from public.t2_suhbat_kontakt k where k.egasi_id = p_actor_id and k.kontakt_id = u.id)
+                       or public._t2_azo_kompaniyadosh_v1(p_actor_id, u.id)
+                       or exists (select 1 from public.t2_obyekt_foydalanuvchi_ruxsat a join public.t2_obyekt_foydalanuvchi_ruxsat b on b.obyekt_id = a.obyekt_id and b.holat = 'faol'
+                                   where a.foydalanuvchi_id = p_actor_id and a.holat = 'faol' and b.foydalanuvchi_id = u.id))))
        order by (u.id = v_id) desc, u.ism, u.id
        limit v_lim) x;
   return jsonb_build_object('ok', true, 'royxat', v_r);
 end $f$;
+
 
 -- ───────── ko'rinish (profil, faollik, telefon) ─────────
 -- Ism/avatar: «rasm» qoidasi rad etsa avatar yashiriladi va ism faqat birinchi so'z (blok ham shunday). Telefon/email qaytmaydi.
@@ -139,18 +161,38 @@ begin
   return jsonb_build_object('ok', true, 'profillar', v_r);
 end $f$;
 
--- Oxirgi faollik/onlayn: ikki tomonlama (Telegram): men yashirgan odamning faolligini ham ko'rmayman. Qaytadi: ko'rish mumkin bo'lgan idlar.
+-- Oxirgi faollikni qayd etish: BFF chat faolligida/WS ulanishida chaqiradi; <=60 s da bir marta yoziladi (qolgan chaqiruvlar no-op), tarix saqlanmaydi.
+create or replace function public.t2_suhbat_faollik_yoz_v1(p_actor_id bigint) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+begin
+  update public.t2_foydalanuvchi set oxirgi_faollik = now()
+   where id = p_actor_id and coalesce(holat, 'faol') = 'faol' and (oxirgi_faollik is null or oxirgi_faollik < now() - interval '60 seconds');
+  return jsonb_build_object('ok', true);
+end $f$;
+
+-- Oxirgi faollik/onlayn: ikki tomonlama (Telegram): men yashirgan odamning aniq faolligini ham ko'rmayman.
+-- holat[id]: ko'rish mumkin -> {k:'aniq', onlayn, oxirgi}; mumkin emas -> {k:'taxminan', b: yaqinda(<=3 kun)|hafta(<=7)|oy(<=30)|uzoq}. 'korinadi' — aniq ko'rinadiganlar idlari.
 create or replace function public.t2_suhbat_faollik_korish_v1(p_actor_id bigint, p_idlar bigint[]) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $f$
-declare v bigint[];
+declare v bigint[]; v_h jsonb;
 begin
   if not public._t2_actor_faol_v1(p_actor_id) then return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
   if p_idlar is null or cardinality(p_idlar) > 200 then return jsonb_build_object('ok', false, 'code', 'IDLAR_NOTOGRI'); end if;
-  select coalesce(array_agg(u.id order by u.id), '{}') into v from public.t2_foydalanuvchi u
-   where u.id = any (p_idlar) and u.id <> p_actor_id and coalesce(u.holat, 'faol') = 'faol'
-     and public._t2_suhbat_qoida_v1(u.id, p_actor_id, 'faollik') and public._t2_suhbat_qoida_v1(p_actor_id, u.id, 'faollik');
-  return jsonb_build_object('ok', true, 'korinadi', to_jsonb(v));
+  select coalesce(array_agg(u.id order by u.id) filter (where public._t2_suhbat_qoida_v1(u.id, p_actor_id, 'faollik') and public._t2_suhbat_qoida_v1(p_actor_id, u.id, 'faollik')), '{}'),
+         coalesce(jsonb_object_agg(u.id::text,
+           case when public._t2_suhbat_qoida_v1(u.id, p_actor_id, 'faollik') and public._t2_suhbat_qoida_v1(p_actor_id, u.id, 'faollik')
+                then jsonb_build_object('k', 'aniq', 'onlayn', coalesce(u.oxirgi_faollik > now() - interval '3 minutes', false), 'oxirgi', u.oxirgi_faollik)
+                else jsonb_build_object('k', 'taxminan', 'b', case
+                       when u.oxirgi_faollik is null or public._t2_suhbat_blok_v1(p_actor_id, u.id) then 'uzoq'
+                       when u.oxirgi_faollik > now() - interval '3 days' then 'yaqinda'
+                       when u.oxirgi_faollik > now() - interval '7 days' then 'hafta'
+                       when u.oxirgi_faollik > now() - interval '30 days' then 'oy' else 'uzoq' end) end), '{}'::jsonb)
+    into v, v_h
+    from public.t2_foydalanuvchi u
+   where u.id = any (p_idlar) and u.id <> p_actor_id and coalesce(u.holat, 'faol') = 'faol';
+  return jsonb_build_object('ok', true, 'korinadi', to_jsonb(v), 'holat', v_h);
 end $f$;
+
 
 -- Boshqa odamning telefoni: faqat uning «telefon_korish» qoidasi ruxsat bersa (sukut: hech kim).
 create or replace function public.t2_suhbat_telefon_korish_v1(p_actor_id bigint, p_id bigint) returns jsonb
@@ -225,14 +267,63 @@ begin
   return jsonb_build_object('ok', true);
 end $f$;
 
+-- ───────── guruh taklif havolasi ─────────
+-- Admin/egasi tekshiruvi BFF'da (Worker a'zolari). Har guruhga bitta havola: yangisi eskisini almashtiradi. p_soat: null (muddatsiz) yoki 1..8760.
+create or replace function public.t2_suhbat_havola_yarat_v1(p_actor_id bigint, p_suhbat text, p_soat integer default null) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare v_kod text := replace(gen_random_uuid()::text, '-', '');
+begin
+  if not public._t2_actor_faol_v1(p_actor_id) then return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
+  if p_suhbat is null or p_suhbat !~ '^g-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' or (p_soat is not null and (p_soat < 1 or p_soat > 8760)) then
+    return jsonb_build_object('ok', false, 'code', 'TALAB_NOTOGRI'); end if;
+  if not public._t2_kirish_limit_v1('suhbat_havola_yarat', p_actor_id::text, interval '1 hour', 30) then return jsonb_build_object('ok', false, 'code', 'LIMIT'); end if;
+  delete from public.t2_suhbat_havola where suhbat_id = p_suhbat;
+  insert into public.t2_suhbat_havola (kod, suhbat_id, yaratuvchi_id, tugaydi) values (v_kod, p_suhbat, p_actor_id, case when p_soat is null then null else now() + make_interval(hours => p_soat) end);
+  return jsonb_build_object('ok', true, 'kod', v_kod, 'tugaydi', (select tugaydi from public.t2_suhbat_havola where kod = v_kod));
+end $f$;
+
+create or replace function public.t2_suhbat_havola_ol_v1(p_actor_id bigint, p_suhbat text) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $f$
+declare h public.t2_suhbat_havola%rowtype;
+begin
+  if not public._t2_actor_faol_v1(p_actor_id) then return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
+  select * into h from public.t2_suhbat_havola where suhbat_id = p_suhbat and (tugaydi is null or tugaydi > now());
+  if not found then return jsonb_build_object('ok', true, 'kod', null); end if;
+  return jsonb_build_object('ok', true, 'kod', h.kod, 'tugaydi', h.tugaydi);
+end $f$;
+
+create or replace function public.t2_suhbat_havola_bekor_v1(p_actor_id bigint, p_suhbat text) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+begin
+  if not public._t2_actor_faol_v1(p_actor_id) then return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
+  delete from public.t2_suhbat_havola where suhbat_id = p_suhbat;
+  return jsonb_build_object('ok', true);
+end $f$;
+
+-- Havola orqali kirish: havola faol (bekor/muddati o'tmagan), kiruvchi faol va havola egasi bilan o'zaro blokda emas -> guruh id. A'zolikni Worker beradi.
+create or replace function public.t2_suhbat_havola_kirish_v1(p_actor_id bigint, p_kod text) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare h public.t2_suhbat_havola%rowtype;
+begin
+  if not public._t2_actor_faol_v1(p_actor_id) then return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
+  if not public._t2_kirish_limit_v1('suhbat_havola_kirish', p_actor_id::text, interval '1 hour', 60) then return jsonb_build_object('ok', false, 'code', 'LIMIT'); end if;
+  if p_kod is null or p_kod !~ '^[0-9a-f]{32}$' then return jsonb_build_object('ok', false, 'code', 'HAVOLA_YOQ'); end if;
+  select * into h from public.t2_suhbat_havola where kod = p_kod and (tugaydi is null or tugaydi > now());
+  if not found or public._t2_suhbat_blok_v1(p_actor_id, h.yaratuvchi_id) then return jsonb_build_object('ok', false, 'code', 'HAVOLA_YOQ'); end if;
+  return jsonb_build_object('ok', true, 'suhbat', h.suhbat_id);
+end $f$;
+
+
 revoke all on function
   public._t2_suhbat_blok_v1(bigint, bigint), public._t2_suhbat_kontakt_v1(bigint, bigint), public._t2_suhbat_qoida_v1(bigint, bigint, text),
   public.t2_suhbat_hamroh_ruxsat_v1(bigint, bigint[], bigint), public.t2_suhbat_guruh_ruxsat_v1(bigint, bigint[]), public.t2_suhbat_yozish_mumkin_v1(bigint, bigint),
-  public.t2_suhbat_odam_qidir_v1(bigint, text, integer), public.t2_suhbat_profillar_v1(bigint, bigint[]), public.t2_suhbat_faollik_korish_v1(bigint, bigint[]),
+  public.t2_suhbat_odam_qidir_v1(bigint, text, integer, bigint[]), public.t2_suhbat_profillar_v1(bigint, bigint[]), public.t2_suhbat_faollik_korish_v1(bigint, bigint[]),
   public.t2_suhbat_telefon_korish_v1(bigint, bigint), public.t2_suhbat_sozlama_ol_v1(bigint), public.t2_suhbat_sozlama_yoz_v1(bigint, jsonb),
-  public.t2_suhbat_blok_v1(bigint, bigint, boolean), public.t2_suhbat_kontakt_v1(bigint, bigint, boolean) from public, anon, authenticated;
+  public.t2_suhbat_blok_v1(bigint, bigint, boolean), public.t2_suhbat_kontakt_v1(bigint, bigint, boolean),
+  public.t2_suhbat_faollik_yoz_v1(bigint), public.t2_suhbat_havola_yarat_v1(bigint, text, integer), public.t2_suhbat_havola_ol_v1(bigint, text), public.t2_suhbat_havola_bekor_v1(bigint, text), public.t2_suhbat_havola_kirish_v1(bigint, text) from public, anon, authenticated;
 grant execute on function
   public.t2_suhbat_hamroh_ruxsat_v1(bigint, bigint[], bigint), public.t2_suhbat_guruh_ruxsat_v1(bigint, bigint[]), public.t2_suhbat_yozish_mumkin_v1(bigint, bigint),
-  public.t2_suhbat_odam_qidir_v1(bigint, text, integer), public.t2_suhbat_profillar_v1(bigint, bigint[]), public.t2_suhbat_faollik_korish_v1(bigint, bigint[]),
+  public.t2_suhbat_odam_qidir_v1(bigint, text, integer, bigint[]), public.t2_suhbat_profillar_v1(bigint, bigint[]), public.t2_suhbat_faollik_korish_v1(bigint, bigint[]),
   public.t2_suhbat_telefon_korish_v1(bigint, bigint), public.t2_suhbat_sozlama_ol_v1(bigint), public.t2_suhbat_sozlama_yoz_v1(bigint, jsonb),
-  public.t2_suhbat_blok_v1(bigint, bigint, boolean), public.t2_suhbat_kontakt_v1(bigint, bigint, boolean) to service_role;
+  public.t2_suhbat_blok_v1(bigint, bigint, boolean), public.t2_suhbat_kontakt_v1(bigint, bigint, boolean),
+  public.t2_suhbat_faollik_yoz_v1(bigint), public.t2_suhbat_havola_yarat_v1(bigint, text, integer), public.t2_suhbat_havola_ol_v1(bigint, text), public.t2_suhbat_havola_bekor_v1(bigint, text), public.t2_suhbat_havola_kirish_v1(bigint, text) to service_role;

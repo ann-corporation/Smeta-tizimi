@@ -3,6 +3,7 @@ import type { Profil, RoyxatElement, Xabar } from './holat';
 import type { SuhbatInfo, WsKlient, WsServer } from '../../../workers/suhbat/src/kontrakt';
 
 export type Odam = Profil & { umumiy_kompaniya: boolean };
+export type Faollik = { k: 'aniq'; onlayn: boolean; oxirgi: string | null } | { k: 'taxminan'; b: 'yaqinda' | 'hafta' | 'oy' | 'uzoq' };
 export type Rejim = 'hamma' | 'kontakt' | 'hech';
 export type Qoida = { m: Rejim; doim?: number[]; hech?: number[] };
 export type SozlamaKalit = 'yozish' | 'guruh' | 'telefon_topish' | 'telefon_korish' | 'faollik' | 'rasm';
@@ -35,6 +36,11 @@ export const suhbatApi = {
   sozlama: () => s<{ sozlama: Sozlama; bloklangan: Profil[]; kontaktlar: Profil[] }>({ amal: 'sozlama' }),
   sozlamaYoz: (sozlama: Partial<Sozlama>) => s<Record<string, never>>({ amal: 'sozlama_yoz', sozlama }),
   blok: (id: number, yoq: boolean) => s<Record<string, never>>({ amal: 'blok', id, yoq }),
+  faollik: (idlar: number[]) => s<{ holat: Record<string, Faollik> }>({ amal: 'faollik', idlar }),
+  havola: (suhbat: string, yaratish: boolean, soat: number | null) => s<{ kod: string | null; url: string | null; tugaydi: string | null }>({ amal: 'havola', suhbat, yaratish, soat }),
+  havolaBekor: (suhbat: string) => s<Record<string, never>>({ amal: 'havola_bekor', suhbat }),
+  taklifYubor: (suhbat: string, idlar: number[]) => s<{ url: string; yuborildi: number[]; nusxa: number[] }>({ amal: 'taklif_yubor', suhbat, idlar }),
+  havolaKirish: (kod: string) => s<{ info: SuhbatInfo; profillar: Record<string, Profil> }>({ amal: 'havola_kirish', kod }),
   kontakt: (id: number, yoq: boolean) => s<Record<string, never>>({ amal: 'kontakt', id, yoq }),
 };
 
