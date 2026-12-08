@@ -156,7 +156,7 @@ begin
     perform a.id from public.t2_forma3_akt b join public.t2_akt a on a.id = b.akt_id and a.kompaniya_id = f.kompaniya_id
       where b.forma3_id = f.id order by a.id for share of a;
   end if;
-  -- 20270212000100: faqat TASDIQLANGAN F-2 lar yadroga beriladi; qoralama/bekor bog'langan aktlar hisobga kirmaydi.
+  -- 20270212000300: faqat TASDIQLANGAN F-2 lar yadroga beriladi; qoralama/bekor bog'langan aktlar hisobga kirmaydi.
   h := public._t2_forma3_f2_tasdiq_hisob_v1(f.id, f.kompaniya_id);
   if (h->>'yaroqsiz_soni')::int > 0 then return jsonb_build_object('ok', false, 'code', 'FORMA3_AKT_INVALID'); end if;
   if (h->>'toliq')::boolean is not true then return jsonb_build_object('ok', false, 'code', 'FORMA3_HISOB_TOLIQ_EMAS'); end if;
@@ -249,7 +249,7 @@ begin
       'xato','Bu obyekt/oy uchun bir nechta F-2 bor (taxminiy qoralama bo''lishi mumkin). Avval ortiqcha F-2 ni bekor qiling',
       'takrorlar', public._t2_f2_oy_takror_v1(null, null, p_akt_ids));
   end if;
-  -- 20270212000100: F3 jami = FAQAT tasdiqlangan F2 (qoralama/bekor F2 summasi kirmaydi; ogohlantirish ro'yxati o'zgarmadi).
+  -- 20270212000300: F3 jami = FAQAT tasdiqlangan F2 (qoralama/bekor F2 summasi kirmaydi; ogohlantirish ro'yxati o'zgarmadi).
   -- 20261211000000: bitta F2 ikki marta Forma 3 ga kirmaydi.
   select array_agg(distinct a.id) into v_band
     from public.t2_akt a

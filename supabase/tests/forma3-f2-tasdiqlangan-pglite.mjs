@@ -1,4 +1,4 @@
-// Local synthetic-only test for 20270212000100_t2_forma3_f2_tasdiqlangan_v1 (real ma'lumot yo'q, prodga ulanmaydi).
+// Local synthetic-only test for 20270212000300_t2_forma3_f2_tasdiqlangan_v1 (real ma'lumot yo'q, prodga ulanmaydi).
 //   PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/forma3-f2-tasdiqlangan-pglite.mjs
 // REAL migratsiya fayli to'liq yuklanadi (funksiyalar, triggerlar, bir martalik tuzatish). Stub: YADRO (_t2_summa_paket_v1/_jam_v1: akt qatorlari
 // summasi, obyekt kesimida), a'zolik/ruxsat/audit. Tekshiruv: faqat tasdiqlangan F-2 jami, holat o'zgarganda avto-qayta hisob,
@@ -11,7 +11,7 @@ const runtime = process.env.PGLITE_DIR;
 const { PGlite } = await import(runtime ? pathToFileURL(resolve(runtime, 'dist/index.js')).href : '@electric-sql/pglite');
 const db = new PGlite();
 const m = (n) => readFile(new URL(`../migrations/${n}`, import.meta.url), 'utf8');
-const nom = '20270212000100_t2_forma3_f2_tasdiqlangan_v1';
+const nom = '20270212000300_t2_forma3_f2_tasdiqlangan_v1';
 let checks = 0;
 const ok = (c, msg) => { assert.ok(c, msg); checks++; };
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); checks++; };
