@@ -5,6 +5,10 @@ on:
       - '.github/workflows/f2-jami-sql.yml'
       - 'supabase/migrations/20270209000100_t2_f2_jami_tez_v1*'
       - 'supabase/tests/f2-jami-tez-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

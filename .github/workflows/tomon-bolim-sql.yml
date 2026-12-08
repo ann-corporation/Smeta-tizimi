@@ -8,6 +8,10 @@ on:
       - 'supabase/migrations/20261108000000_t2_ekotizim_f1_yadro_v1.sql'
       - 'supabase/tests/tomon-bolim-pglite.mjs'
       - 'supabase/migrations/20261124000000_t2_uy_sotuv_v1.sql'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

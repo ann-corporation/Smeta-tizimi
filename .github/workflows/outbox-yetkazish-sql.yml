@@ -6,6 +6,10 @@ on:
       - 'supabase/migrations/20261203000500_t2_hujjat_eslatma_cron_v1*'
       - 'supabase/migrations/20270203000500_t2_outbox_yetkazish_v1*'
       - 'supabase/tests/outbox-yetkazish-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

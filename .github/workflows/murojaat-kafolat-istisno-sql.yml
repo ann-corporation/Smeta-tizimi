@@ -6,6 +6,10 @@ on:
       - 'supabase/migrations/*murojaat_kafolat_istisno*'
       - 'supabase/migrations/20261106240000_t2_tomon_murojaat_v1.sql'
       - 'supabase/tests/murojaat-kafolat-istisno-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

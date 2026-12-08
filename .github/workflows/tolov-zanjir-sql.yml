@@ -8,6 +8,10 @@ on:
       - 'supabase/migrations/*t2_subpudratchi*'
       - 'supabase/tests/tolov-zanjir-pglite.mjs'
       - 'supabase/tests/lib/migratsiya-yuklash.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

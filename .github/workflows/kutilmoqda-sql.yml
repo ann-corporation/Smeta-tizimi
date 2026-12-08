@@ -5,6 +5,10 @@ on:
       - '.github/workflows/kutilmoqda-sql.yml'
       - 'supabase/migrations/*t2_kutilmoqda_v1*'
       - 'supabase/tests/kutilmoqda-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

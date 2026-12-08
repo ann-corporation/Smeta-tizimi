@@ -7,6 +7,10 @@ on:
       - 'supabase/migrations/20261122000000_t2_obyekt_paket_muhr_v1.sql'
       - 'supabase/migrations/20261211200000_t2_obyekt_paket_f2_narx_v1.sql'
       - 'supabase/tests/obyekt-paket-delta-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

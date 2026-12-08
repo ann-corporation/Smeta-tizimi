@@ -8,6 +8,10 @@ on:
       - 'supabase/tests/r2-arxiv-pglite.mjs'
       - 'supabase/tests/akt-qator-bekor-arxiv-pglite.mjs'
       - 'frontend/functions/_shared/arxiv*.ts'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

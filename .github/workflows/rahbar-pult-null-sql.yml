@@ -6,6 +6,10 @@ on:
       - 'supabase/migrations/20270204000100_t2_rahbar_pult_pul_null_v1.sql'
       - 'supabase/migrations/20261214400000_t2_direktor_pult_kesh_v1.sql'
       - 'supabase/tests/rahbar-pult-null-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

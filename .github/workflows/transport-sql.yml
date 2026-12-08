@@ -7,6 +7,10 @@ on:
       - 'supabase/tests/transport-tasdiq-asos-pglite.mjs'
       - 'supabase/tests/transport-toliq-pglite.mjs'
       - 'frontend/src/lib/transport-yoy/tasnif-namunalar.json'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

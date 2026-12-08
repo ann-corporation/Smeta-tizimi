@@ -6,6 +6,9 @@ on:
     paths: ['ops/agent-evolution/**', '.github/workflows/agent-evolution.yml']
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   agent-evolution:
     runs-on: ubuntu-latest

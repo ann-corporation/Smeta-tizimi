@@ -7,6 +7,10 @@ on:
       - 'supabase/migrations/20261126500000_t2_buxgalteriya_asos_v1.sql'
       - 'supabase/migrations/20261126500100_t2_buxgalteriya_rpc_v1.sql'
       - 'supabase/tests/bux-qqs-esf-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

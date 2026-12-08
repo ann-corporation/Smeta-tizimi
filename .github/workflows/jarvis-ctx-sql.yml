@@ -5,6 +5,10 @@ on:
       - '.github/workflows/jarvis-ctx-sql.yml'
       - 'supabase/migrations/20270202000200_t2_jarvis_ctx_v1*'
       - 'supabase/tests/jarvis-ctx-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:
