@@ -29,8 +29,10 @@ import { SHARTNOMA_MOLIYA_TOOLLAR } from './tools/shartnoma-moliya';
 import { KADR_HR_TOOLLAR } from './tools/kadr-hr';
 import { TAMINOT_SMETA_TOOLLAR } from './tools/taminot-smeta';
 import { NARX_DINAMIKA_TOOLLAR } from './tools/narx-dinamika';
+import { MOLIYA_F3_TOOLLAR } from './tools/moliya-f3';
+import { RPC_GURUH_OQISH_TOOLLAR, RPC_GURUH_YOZ_TOOLLAR } from './tools/rpc-guruh';
 
-export const VERSIYA = '0.4.0';
+export const VERSIYA = '0.5.0';
 
 export const TOOLLAR: ToolTarif[] = [
   // o'qish
@@ -66,6 +68,10 @@ export const TOOLLAR: ToolTarif[] = [
   ...TAMINOT_SMETA_TOOLLAR,
   // Narx dinamikasi (F6): narx_dinamika (o'qish, keshdan), narx_kuzatuv_yoz (dry_run standart, operation_id)
   ...NARX_DINAMIKA_TOOLLAR,
+  // v0.5.0: F-3 sotuv / buyurtmachi to'lovi / ESF (tipli), RPC guruhlari (sotuv, buxgalteriya, HR, transport park, laboratoriya, ma'lumotnomalar; o'qish paketlari)
+  ...MOLIYA_F3_TOOLLAR,
+  ...RPC_GURUH_YOZ_TOOLLAR,
+  ...RPC_GURUH_OQISH_TOOLLAR,
 ];
 
 export function serverYasa(mu: Muhit): McpServer {

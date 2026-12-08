@@ -21,6 +21,7 @@ export const sqlOqish = tool({
     offset: z.number().int().min(0).optional(),
     jami: z.boolean().optional(),
     format: z.enum(['json', 'jadval']).optional(),
+    timeout_ms: z.number().int().min(1000).max(30000).optional().describe("shu so'rov uchun statement_timeout, ms (standart 15000, eng ko'pi 30000). Katta jadvalda (t2_qator ota_id IN (...)) avval torroq filtr va kerakli ustunlar, keyin shuni oshiring."),
     explain_analyze: z.boolean().optional().describe('true — EXPLAIN ANALYZE ga ruxsat (so\'rov haqiqatan bajariladi; statement_timeout baribir amal qiladi). Standart: rad.'),
   },
   yozadi: false,
@@ -46,7 +47,7 @@ export const sqlOqish = tool({
       return `${markdownJadval(qatorlar)}\n\n${qatorlar.length} qator (offset ${offset})${jami != null ? `, jami ${jami}` : ''}${yanaBor ? `, yana bor → offset ${offset + limit}` : ''}`;
     }
     return { qatorlar, korsatildi: qatorlar.length, offset, yana_bor: yanaBor, keyingi_offset: yanaBor ? offset + limit : null, ...(jami != null ? { jami } : {}), ...(q.oralgan ? {} : { izoh: 'so\'rov o\'ralmadi (SELECT-shakl emas) — natija limit bo\'yicha kesildi' }), ...(limitSoragan > QATOR_MAX ? { limit_kesildi: `limit ${limitSoragan} → ${QATOR_MAX} (qat'iy yuqori chegara)` } : {}) };
-    });
+    }, { sqlTimeoutMs: a.timeout_ms });
   },
 });
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { lokalAudit } from './audit';
 import { xatoMatni } from './maxfiy';
+import { maslahatQosh } from './xato-maslahat';
 import type { Muhit } from './muhit';
 
 export type ToolTarif<S extends z.ZodRawShape = z.ZodRawShape> = {
@@ -38,7 +39,7 @@ export async function toolChaqir(t: ToolTarif, mu: Muhit, xom: unknown): Promise
     await lokalAudit(mu.sozlama.auditFayl, { vaqt: new Date().toISOString(), tool: t.nom, args, ok: true, natija: text, snapshot_id: sid, dry_run: dry, ms: Date.now() - t0 });
     return { content: [{ type: 'text', text }] };
   } catch (e) {
-    const msg = e instanceof z.ZodError ? `Argument xatosi: ${e.issues.map((i) => `${i.path.join('.') || '(ildiz)'}: ${i.message}`).join('; ')}` : xatoMatni(e);
+    const msg = maslahatQosh(e instanceof z.ZodError ? `Argument xatosi: ${e.issues.map((i) => `${i.path.join('.') || '(ildiz)'}: ${i.message}`).join('; ')}` : xatoMatni(e));
     await lokalAudit(mu.sozlama.auditFayl, { vaqt: new Date().toISOString(), tool: t.nom, args, ok: false, natija: msg, ms: Date.now() - t0 });
     return { content: [{ type: 'text', text: msg }], isError: true };
   }

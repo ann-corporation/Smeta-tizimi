@@ -34,6 +34,8 @@ import { azolikBoshqar, kompaniyaHolat, obyektBoshqar } from '../../smeta-mcp/sr
 import { moliyaYoz, narxManba, narxManbaRoyxat, shartnomaBoshqar, shartnomaRoyxat } from '../../smeta-mcp/src/tools/shartnoma-moliya';
 import { kadrHolat, kadrYoz } from '../../smeta-mcp/src/tools/kadr-hr';
 import { smetaVersiyaBoshqar, taminotBoshqar, taminotRoyxat } from '../../smeta-mcp/src/tools/taminot-smeta';
+import { MOLIYA_F3_TOOLLAR, tolovZanjir } from '../../smeta-mcp/src/tools/moliya-f3';
+import { RPC_GURUH_OQISH_TOOLLAR, RPC_GURUH_YOZ_TOOLLAR } from '../../smeta-mcp/src/tools/rpc-guruh';
 import { havolaSoni, havolalarYig, kompaniyalargaAylantir } from './doira';
 import { oqishMumkin, yozishMumkin, type Vakolat } from './vakolat';
 
@@ -43,12 +45,16 @@ export const OQISH: ToolTarif[] = [
   f2PodvalKorish, f2Tarix, smetaVersiyalar, rahbarPanel, shartnomaSvod, obyektMoliya, omborQoldiq, omborTarix,
   m29Royxat, aosrRoyxat, topshiriqRoyxat,
   kompaniyaHolat, shartnomaRoyxat, narxManbaRoyxat, kadrHolat, taminotRoyxat,
+  // v5 (2026-12-08): to'lov zanjiri va RPC o'qish paketlari (moliya_ol, sotuv_ol, ijro_ol, narx_indeks_ol)
+  tolovZanjir, ...RPC_GURUH_OQISH_TOOLLAR,
 ];
 export const YOZISH: ToolTarif[] = [
   faktYoz, f2QoralamaYarat, f2QoralamaTahrir, f2QoralamaYangila, f2Holat, f2Yarat, zamenaQosh, ishOchir, aktBekor, forma3, bajarilmadi, qoshimchaIsh, narxTuzat, podvalTahrir, snapshotOl, snapshotQaytar,
   faktQamrov, minusFakt, transportBelgila, transportYoy, ishOlibTashla, normaOzgartir, ishQosh, zamena, forma3QaytaHisobla,
   f2Tuzatish, f2Podval, forma3Bog, ishTahrir, resursIshZamena, bolimYarat, smetaOzgarish, m29, aosr, topshiriq,
   azolikBoshqar, obyektBoshqar, shartnomaBoshqar, moliyaYoz, narxManba, kadrYoz, taminotBoshqar, smetaVersiyaBoshqar,
+  // v5: F-3 sotuv, buyurtmachi to'lovi, ESF holati va RPC yozuvchi guruhlari (dry_run standart + tasdiq:true)
+  ...MOLIYA_F3_TOOLLAR.filter((t) => t !== tolovZanjir), ...RPC_GURUH_YOZ_TOOLLAR,
 ];
 export const MASOFAVIY_TOOLLAR: ToolTarif[] = [...OQISH, ...YOZISH];
 
@@ -116,6 +122,7 @@ export const XAVF_CHEGARA: Record<string, { kalitlar: string[]; max: number }> =
   forma3_bog: { kalitlar: ['akt_ids', 'reestr_ids'], max: 100 },
   resurs_ish_zamena: { kalitlar: ['ishlar'], max: 10 },
   moliya_yoz: { kalitlar: ['qatorlar', 'ochirilgan'], max: 150 },
+  f3_sotuv: { kalitlar: ['qatorlar'], max: 200 },
   narx_manba: { kalitlar: ['qatorlar'], max: 200 },
   kadr_yoz: { kalitlar: ['qatorlar', 'kadr_ids'], max: 150 },
   taminot_boshqar: { kalitlar: ['qatorlar'], max: 100 },

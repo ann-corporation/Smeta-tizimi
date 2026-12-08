@@ -15,6 +15,7 @@ export const KORSATMA = 'QURAI (T2) bazasi bilan to\'g\'ridan-to\'g\'ri ishlash.
   + 'kompaniya/kadr/versiya (`kompaniya_holat`, `azolik_boshqar`, `obyekt_boshqar`, `kadr_holat`, `kadr_yoz`, `smeta_versiya_boshqar`), '
   + 'ijro va topshiriqlar (`aosr_royxat`, `aosr`, `topshiriq_royxat`, `topshiriq`), '
   + 'narx dinamikasi (`narx_dinamika` — keshdan o\'qish, sezgirlik, PROGNOZ; `narx_kuzatuv_yoz` — dry_run standart, operation_id), '
+  + 'v0.5.0: F-3 sotuv/buyurtmachi to\'lovi/ESF (`f3_sotuv`, `zakazchik_tolov`, `forma3_boshqar`, `tolov_zanjir`; to\'lov yozish — `moliya_yoz`), RPC guruhlari: yozuv (`sotuv_yoz`, `bux_yoz`, `hr_yoz`, `reys_yoz`, `lab_yoz`, `ish_kartasi_yoz`, `narx_indeks_yoz`, `malumotnoma_yoz`) va o\'qish (`moliya_ol`, `sotuv_ol`, `ijro_ol`, `narx_indeks_ol`) — argument nomlari uchun `imzo:true`; katta so\'rovlarda `timeout_ms`. '
   + 'superadmin (`tizim_holat`, `audit_va_navbat`, `kompaniya_boshqar`, `ai_nazorat`).';
 
 /** Domen qoidalari (har LLM to'g'ri ishlatishi uchun; masofaviy serverda `smeta://qoidalar` resursi). */
