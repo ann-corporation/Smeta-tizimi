@@ -1,0 +1,22 @@
+{
+  "id": "WINDOWS-FAKT-C3-20261208",
+  "title": "Windows Fakt ekrani saytning /admin/fakt etaloniga moslandi (PR-C3)",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/windows-fakt-c3",
+  "base_sha": "7ae8932e3",
+  "status": "in_progress",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/fakt",
+    "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/fakt",
+    "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop",
+    "docs/ilova/FAKT_PARITET.md"
+  ],
+  "note": "Compose Desktop (Tauri to'xtatilgan). Server/migratsiya/BFF o'zgarmadi."
+}
