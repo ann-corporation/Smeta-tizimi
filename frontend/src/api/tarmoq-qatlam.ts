@@ -45,7 +45,7 @@ export type QatlamStat = {
 type Obuna = { tugat: () => void };
 type SbYozuv = {
   kalit: string; init: RequestInit; input: RequestInfo | URL;
-  ctl: AbortController; obunalar: Set<Obuna>; promise: Promise<Response>;
+  ctl: AbortController; tinglovchilar: Set<Obuna>; promise: Promise<Response>;
   boshlandi: boolean; tugadi: boolean; uzishTaymer?: ReturnType<typeof setTimeout>;
   ishga: () => void;
 };
@@ -73,7 +73,7 @@ export function qatlamYarat(asl: typeof fetch, joriyOrigin: () => string = () =>
   function navbatniSur(): void {
     while (faol < SB_PARALLEL && navbat.length) {
       const y = navbat.shift()!;
-      if (y.tugadi || y.ctl.signal.aborted || y.obunalar.size === 0) continue;
+      if (y.tugadi || y.ctl.signal.aborted || y.tinglovchilar.size === 0) continue;
       y.ishga();
     }
   }
@@ -84,7 +84,7 @@ export function qatlamYarat(asl: typeof fetch, joriyOrigin: () => string = () =>
     const promise = new Promise<Response>((a, b) => { hal = a; rad = b; });
     promise.catch(() => undefined); // tinglovchisiz qolsa «unhandled» bo'lmasin
     const y: SbYozuv = {
-      kalit, init, input, ctl, obunalar: new Set(), promise, boshlandi: false, tugadi: false,
+      kalit, init, input, ctl, tinglovchilar: new Set(), promise, boshlandi: false, tugadi: false,
       ishga: () => {
         y.boshlandi = true; faol++; stat.tarmoq++;
         stat.parallelMax = Math.max(stat.parallelMax, faol);
@@ -120,13 +120,13 @@ export function qatlamYarat(asl: typeof fetch, joriyOrigin: () => string = () =>
         if (yopildi) return;
         yopildi = true;
         for (const s of signallar) s.removeEventListener('abort', onAbort);
-        yozuv.obunalar.delete(obuna);
+        yozuv.tinglovchilar.delete(obuna);
         if (sahifa) stat.bekor++;
         rad(sabab);
-        if (yozuv.obunalar.size === 0 && !yozuv.tugadi) {
+        if (yozuv.tinglovchilar.size === 0 && !yozuv.tugadi) {
           // Oxirgi tinglovchi ketdi: qisqa kutib (yangi sahifa xuddi shuni so'rashi mumkin) haqiqatan uzamiz.
           yozuv.uzishTaymer = setTimeout(() => {
-            if (yozuv.obunalar.size === 0 && !yozuv.tugadi) {
+            if (yozuv.tinglovchilar.size === 0 && !yozuv.tugadi) {
               if (sbBirlashgan.get(kalit) === yozuv) sbBirlashgan.delete(kalit);
               yozuv.ctl.abort(abortXato(SAHIFA_ALMASHDI));
             }
@@ -138,18 +138,18 @@ export function qatlamYarat(asl: typeof fetch, joriyOrigin: () => string = () =>
         if (s.aborted) { ajrat(s.reason ?? abortXato('AbortError'), s.reason?.message === SAHIFA_ALMASHDI); return; }
         s.addEventListener('abort', onAbort, { once: true });
       }
-      yozuv.obunalar.add(obuna);
+      yozuv.tinglovchilar.add(obuna);
       yozuv.promise.then((r) => {
         if (yopildi) return;
         yopildi = true;
         for (const s of signallar) s.removeEventListener('abort', onAbort);
-        yozuv.obunalar.delete(obuna);
+        yozuv.tinglovchilar.delete(obuna);
         hal(r.clone());
       }, (e) => {
         if (yopildi) return;
         yopildi = true;
         for (const s of signallar) s.removeEventListener('abort', onAbort);
-        yozuv.obunalar.delete(obuna);
+        yozuv.tinglovchilar.delete(obuna);
         rad(e);
       });
     });
