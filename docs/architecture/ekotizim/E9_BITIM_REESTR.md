@@ -17,12 +17,12 @@ o'z jadvallarida qoladi; bitim ularga faqat **eshik**. Hech narsa nusxalanmaydi,
 |---|---|---|
 | `t2_bitim_turi` | Bitim turlari **katalogi** (kod emas, qator): rollar, 4 qadam nomlari, rol bo'yicha asbob tugmalari, manba jadvallar, obyekt bosqichlari. Boshlang'ich 4 tur: `pudrat`, `subpudrat`, `yetkazib_berish`, `laboratoriya`. | 4 qator |
 | `t2_bitim_kirish_usul` | Tashqi tomon kirish usuli abstraksiyasi: `havola`, `telegram` (faol), `sms` (o'rni bor, `faol=false`). SMS qo'shish = bitta `update`. | 3 qator |
-| `t2_bitim` | Bitim: `turi`, `egasi_kompaniya_id` (manba yozuvi tenanti), `obyekt_id` (bitta obyekt bo'lsa), `ota_bitim_id` (daraxt), `manba_jadval`+`manba_id`, `holat`. **Nom, summa, holat chizig'i saqlanmaydi.** Unique: `(manba_jadval, manba_id, coalesce(obyekt_id,0))`. | bitim boshiga 1 |
-| `t2_bitim_tomon` | Tomonlar: `rol` (buyurtmachi / ijrochi / nazoratchi), `kompaniya_id` yoki hali kirmagan o'rin (`holat='kutilmoqda'`, `kirish_usuli`). Faol tomon doim kompaniya. | bitim boshiga 2–3 |
+| `t2_bitim` | Bitim: `turi`, `egasi_kompaniya_id` (manba yozuvi tenanti), `ota_bitim_id` (daraxt), `manba_jadval`+`manba_id`, `holat`. **Nom, summa, holat chizig'i, obyektlar saqlanmaydi.** Unique: `(manba_jadval, manba_id)` — bitta shartnoma/aloqa = bitta bitim. | bitim boshiga 1 |
+| `t2_bitim_tomon` | Tomonlar: `rol` (buyurtmachi / ijrochi / nazoratchi), `kompaniya_id` yoki hali kirmagan o'rin (`holat='kutilmoqda'` — `kirish_usuli` majburiy, check). Faol tomon doim kompaniya. Texnadzor bu yerda **yo'q** — u buyurtmachi tomonining vakili (§5a). | bitim boshiga 2–3 |
 | `t2_obyekt_pasport` | Obyekt hayot sikli bosqichi (`goya … ekspluatatsiya`) va pasport boshqaruvchisi. Qator yo'q = hosila bosqich (`yakuniy_qabul_sana` → `qabul`, aks holda `qurilish`). `t2_obyekt` (issiq jadval) o'zgarmaydi. | obyekt boshiga ≤1 |
 
 Hammasi: RLS yoqilgan, `anon/authenticated` dan revoke, faqat `service_role` (security definer RPC lar). Xabarlar Postgres'ga yozilmaydi
-(bitim suhbati va shtab chati — Durable Object). Free 447/500 MB: NEW TIMES uchun ~11 bitim + 22 tomon qatori ≈ bir necha KB.
+(bitim suhbati va shtab chati — Durable Object). Free 447/500 MB: NEW TIMES uchun 5 bitim + 10 tomon qatori ≈ bir necha KB.
 
 ## 3. Mavjud jadvallarga xarita (ma'lumot takrorlanmaydi)
 
@@ -34,8 +34,10 @@ Hammasi: RLS yoqilgan, `anon/authenticated` dan revoke, faqat `service_role` (se
 | laboratoriya | `t2_tomon_aloqa` (pudratchi↔laboratoriya) | aloqa tomonlari | ijro: `t2_lab_sinov_sorov`; topshirish: natija/protokol; to'lov: `t2_tomon_tolov` |
 | (keyin) uy sotish | `t2_sotuv_bitim` | developer ↔ xaridor | `bosqich`, `t2_sotuv_tolov` — katalog qatori 6-bosqichda qo'shiladi; `manba_jadval` check'ida o'rni bor |
 
-Bitim obyektlari: `t2_bitim.obyekt_id`, bo'lmasa (ko'p obyektli shartnoma) `t2_shartnoma_bog` dan jonli (`_t2_bitim_obyektlar_v1`).
-Aloqa asosidagi bitim aloqaning har obyekt granti uchun bittadan (bitta aloqa — ko'p obyekt bo'lishi mumkin).
+**Bitim ↔ obyekt — ko'p-ko'p (egasi 08.12 #3).** Ko'p obyektli shartnoma (№5 — 9 obyekt, №6 — 21 obyekt) bitta bitim; bog'lanish saqlanmaydi,
+`_t2_bitim_obyektlar_v1` jonli hosil qiladi: shartnoma → `t2_shartnoma_bog`; aloqa → grantlar (`obyekt_id` yoki `loyiha_id` → egasining obyektlari),
+`t2_buyurtma.obyekt_id`, `t2_lab_sinov_sorov.obyekt_id`. Bitim har bir obyekti ichida ko'rinadi (`royxat(obyekt_id)` filtri, pasportdagi ishtirokchilar).
+Bitta aloqa = bitta bitim (obyektlar soni qancha bo'lsa ham).
 `t2_buyurtma`, `t2_lab_sinov_sorov`, `t2_sub_*` — alohida bitim emas, aloqa bitimining **ijro dalili**.
 
 ## 4. Holat chizig'i
@@ -54,10 +56,25 @@ shuning uchun eskirmaydi va ikkinchi haqiqat manbai paydo bo'lmaydi. Summa yo'q.
    - K bitim egasi bo'lsa qo'shimcha obyekt doirasi: `_t2_obyekt_doira_ok` (usta/brigadir faqat ruxsatli obyekt).
 3. Summa: ro'yxatda umuman yo'q. `t2_bitim_ol_v1` da `summa_qqs_siz` (manbadagi qiymat, hisob yo'q) faqat egasi yoki
    `t2_tomon_ruxsat_bor(K, egasi, 'shartnoma_xulosa', 'korish', obyekt)` granti bor qarshi tomonga (OTORITET: tomon ko'rinishi). UI summani ko'rsatmaydi.
-4. Obyekt pasporti: egasi (doira bilan) yoki obyektdagi biror bitimning faol tomoni; ishtirokchilar ro'yxati — pulsiz (1-qatlam).
+4. Obyekt pasporti: egasi (doira bilan) yoki obyektdagi biror bitimning faol tomoni (yoki vakili); ishtirokchilar ro'yxati — pulsiz (1-qatlam).
+
+### 5a. Texnadzor = buyurtmachi vakili; loyihachi = nazoratchi (egasi 08.12 #2)
+
+- O'zbekistonda texnadzorni odatda buyurtmachining o'zi tayinlaydi. Shuning uchun texnadzor **alohida tomon ham, alohida bitim turi ham emas** —
+  buyurtmachi tomonining vakili. Mexanizm yangi emas: mavjud `t2_tomon_vakolat` (beruvchi = buyurtmachi, vakil = texnadzor kompaniyasi,
+  `obyekt_id`, `resurslar[]`, `amallar[]`, `holat`). `_t2_bitim_vakillar_v1(bitim)`: faqat pudrat bitimi, beruvchi — bitimning faol buyurtmachisi,
+  vakolat va aloqa faol, vakolat obyekti bitim obyektlaridan biri.
+- Vakil bitimni ko'radi (`mening_rolim='vakil'`, asboblar `nazorat`, `zakazchik` — hujjat ko'rish/imzo), tomonlar ro'yxatida «Buyurtmachi vakili (kim tayinlagan)».
+  **Pul** — faqat buyurtmachi ko'rsatgan joyda: `t2_tomon_ruxsat_bor` vakil yo'li (vakolat `resurslar` ∩ buyurtmachiga berilgan `shartnoma_xulosa` granti).
+  Vakolat bekor → bitim ko'rinmaydi. Pudratchi o'zi bilan to'g'ridan texnadzor aloqasini ochgan bo'lsa ham, bu bitim tomoni qilmaydi (backfill o'tkazadi).
+- Loyihachi (mualliflik nazorati) — pudrat bitimida `nazoratchi` o'rni: bitimni ko'radi, summasiz, asbob `loyihachi`.
+  Backfill: pudratchi ↔ loyihachi aloqasining grant obyektlari pudrat bitimi obyektlari bilan kesishsa — o'sha bitimlarga nazoratchi tomon.
 
 **Isbot** (`supabase/tests/bitim-reestr-pglite.mjs`, haqiqiy migratsiya, sintetik NEW TIMES zanjiri):
-- NT 5 bitimni ko'radi; Direksiya faqat pudrat; Sub faqat subpudrat; Yetkazuvchi faqat yetkazish; Lab faqat laboratoriya; texnadzor (aloqa bor, tomon emas) 0.
+- NT 5 bitimni ko'radi; Direksiya faqat pudrat; Sub faqat subpudrat; Yetkazuvchi faqat yetkazish; Lab faqat laboratoriya; Loyihachi 2 pudratni (nazoratchi, summasiz);
+  NT bilan to'g'ridan texnadzor aloqasi bor begona 0.
+- Texnadzor (Direksiya vakolati bilan) faqat Direksiyaning pudrat bitimini ko'radi, summasiz; Direksiya vakolatga `shartnoma_xulosa` qo'shsa — ko'radi; vakolat bekor — 0.
+- Ko'p-ko'p: obyekt 2 filtri bitta bitimlarni (BP2, BS) qaytaradi, BS obyektlari 2 ta.
 - Yetkazuvchi ro'yxatida pudrat summasi ham, `summa` maydoni ham yo'q; `t2_bitim_ol_v1(yetkazuvchi, pudrat)` = `TOPILMADI`; Sub ham, Direksiya yetkazish bitimini ham ko'rmaydi.
 - Yetkazuvchi NT nomidan so'rasa — 42501. Direksiya summani grant bilan ko'radi, grant bekor bo'lsa — yo'q.
 - Usta ruxsatsiz obyektda 0, ruxsat berilgach 5.
@@ -68,19 +85,26 @@ Pulsiz umumiy **shtab chati** alohida (Suhbat, Durable Object) — bu reestrdan 
 
 `t2_obyekt_pasport_v1(actor, K, obyekt)`: nom, tur, hudud, manzil, holat, **bosqich** (pasportdan yoki hosila, `bosqich_hosila` belgisi),
 boshqaruvchi (sukut — obyekt egasi kompaniyasi), `egasimi`, `mening_bitimlarim` (faqat o'zimniki), `ishtirokchilar` (nom + rol + tur, pulsiz).
-Bosqich katalogi: `goya, loyiha, ekspertiza, tender, qurilish, qabul, sotuv, ekspluatatsiya` (§2.4). Bosqich yozuvchi RPC va pasportni
-boshqa tomonga o'tkazish — keyingi PR (operation_id + write-command-policy bilan).
+Bosqich katalogi: `goya, loyiha, ekspertiza, tender, qurilish, qabul, sotuv, ekspluatatsiya` (§2.4).
+
+**Bosqichni kim o'zgartiradi (egasi 08.12 #5, qoida):** bosh pudratchi (obyekt egasi kompaniyasi, boss/admin) **va** buyurtmachi (obyektdagi pudrat
+bitimining faol buyurtmachi tomoni). Boshqa tomonlar (sub, yetkazuvchi, lab, loyihachi, vakil) — yo'q. Har o'zgarish `t2_audit_yoz` ga
+(eski → yangi bosqich, kim, qaysi kompaniya nomidan, `operation_id`). Yozuvchi RPC `t2_obyekt_bosqich_ozgartir_v1` — keyingi PR
+(operation_id + write-command-policy); bu PR faqat o'qiydi va qoidani jadval izohida qayd etadi.
 
 ## 7. Backfill (dry-run sukut, ISHGA TUSHIRILMAGAN)
 
 `t2_bitim_backfill_v1(actor, K, dry_run=true, operation_id)`: faqat platforma superadmini; dry-run hech narsa yozmaydi (temp jadvalsiz — read-only
 tranzaksiyada ham ishlaydi); haqiqiy yurish `operation_id` talab qiladi, idempotent (unique indeks), daraxtni (`ota_bitim_id`) faqat obyektda yagona
-pudrat bitimi bo'lsa bog'laydi. O'tkazilganlar sabab bilan qaytadi (zakazchik aloqasi — pudrat shartnomasining kirish kanali; texnadzor/loyihachi —
-katalogda tur yo'q).
+pudrat bitimi bo'lsa bog'laydi. **SINOV chiqariladi (egasi 08.12 #4):** shartnoma raqami/nomi, buyurtmachi yoki qarshi tomon kompaniyasi nomida
+alohida so'z `sinov|test|синов|тест` bo'lsa yoki barcha obyektlari SINOV bo'lsa (qoida `sinovFiltr.ts` bilan bir xil). Kompaniya yaratilmaydi:
+buyurtmachi tizimda bo'lmasa — «kutilmoqda» o'rni, `kirish_usuli='havola'` (egasi 08.12 #1: Direksiya havola bilan chaqiriladi).
+O'tkazilganlar sabab bilan qaytadi: sinov; zakazchik aloqasi — pudrat shartnomasining kirish kanali; texnadzor — buyurtmachi vakili;
+loyihachi — mos pudrat yo'q bo'lsa.
 
-Prod (08.12, faqat SELECT) bo'yicha kompaniya 123 dry-run hisobi: **11 bitim, 22 tomon qatori** — pudrat 6 (5 haqiqiy Direksiya shartnomasi,
-buyurtmachi tizimda yo'q → «kutilmoqda» havola o'rni; 1 SINOV), subpudrat 3, yetkazib berish 1, laboratoriya 1 (aloqa asosidagilari SINOV kompaniyalari bilan);
-o'tkazildi 3 aloqa (zakazchik, texnadzor, loyihachi).
+Prod (08.12, faqat SELECT) bo'yicha kompaniya 123 dry-run hisobi: **5 bitim, 10 tomon qatori** — pudrat 5 (shartnomalar 22–26, buyurtmachi
+Direksiya tizimda yo'q → «kutilmoqda» havola o'rni; №5 — 9 obyekt, №6 — 21 obyekt, har biri bitta bitim); o'tkazildi 8: shartnoma 67 (SINOV-1)
+va aloqalar 91–97 (hammasi SINOV kompaniyalari 433–440). Nazoratchi qo'shilmaydi (yagona loyihachi aloqasi SINOV).
 
 ## 8. Domen va qo'riqchilar
 
@@ -89,11 +113,11 @@ o'tkazildi 3 aloqa (zakazchik, texnadzor, loyihachi).
 - `t2_qator` o'qilmaydi (versiya: texnik). Pul arifmetikasi yo'q. Yozuvchi RPC faqat backfill (superadmin, dry-run sukut).
 - Kirish: havola + Telegram (`t2_bitim_kirish_usul`), SMS o'rni tayyor. Havola tokeni jadvali — 4-bosqich (muddatli, kichik).
 
-## 9. Egasi hal qiladigan savollar
+## 9. Egasi qarorlari (08.12, #965 bo'yicha)
 
-1. Direksiya (buyurtmachi) tizimda kompaniya sifatida yo'q: 5 pudrat bitimi «kutilmoqda» o'rni bilan yaratiladi — Direksiyani havola bilan chaqiramizmi
-   yoki avval kompaniya kartasini ochib, `zakazchik_kompaniya_id` ni to'ldiramizmi?
-2. Texnadzor va loyihachi aloqalari: pudrat bitimiga «nazoratchi» tomon qilib qo'shamizmi (bitimni ko'radi, summasiz) yoki alohida «texnik nazorat» turi (§2.3) kerakmi?
-3. Ko'p obyektli shartnomalar (№5 1-lot — 9 obyekt, №6 2-lot — 21 obyekt): bitta bitim (hozirgi taklif) yoki har obyektga alohida bitim?
-4. SINOV kompaniyalari (433–440) bilan aloqalar backfillga kirsinmi (test zanjiri sifatida foydali) yoki faqat haqiqiy shartnomalar?
-5. Obyekt pasporti bosqichini kim o'zgartiradi: obyekt egasi kompaniyasining boss/admin'imi yoki pasport boshqaruvchisi (buyurtmachiga o'tkazilgandan keyin)?
+1. Direksiya — havola bilan taklif: bitimda «kutilmoqda» o'rni, havola orqali to'ldiriladi; kompaniyani biz yaratmaymiz.
+2. Texnadzor — buyurtmachi tayinlagan vakil (`t2_tomon_vakolat`), alohida tomon/tur emas; hujjatni ko'radi va imzolaydi, pulni faqat buyurtmachi
+   ko'rsatgan joyda. Loyihachi (mualliflik nazorati) — pudrat bitimida `nazoratchi` o'rni (§5a).
+3. Ko'p obyektli shartnoma — bitta bitim; obyekt bog'lanishi ko'p-ko'p, har obyekt ichida ko'rinadi (§3).
+4. SINOV kompaniyalari backfillga kirmaydi (§7).
+5. Bosqichni bosh pudratchi (obyekt egasi) va buyurtmachi o'zgartiradi, har o'zgarish auditga; yozuvchi RPC keyingi PR (§6).

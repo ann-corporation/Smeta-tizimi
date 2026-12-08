@@ -61,6 +61,7 @@ export function BitimTafsilotKorinish({ b }: { b: BitimTafsilot }) {
             {b.tomonlar.map((x, i) => (
               <li key={i}>
                 {t(ROL_NOMI[x.rol])}: {x.nom ?? '—'}
+                {x.vakil_qilgan && <> ({x.vakil_qilgan})</>}
                 {x.ozimiz && <> · {t('siz')}</>}
                 {x.holat === 'kutilmoqda' && <> · {t('hali tizimga kirmagan (havola bilan chaqiriladi)')}</>}
               </li>

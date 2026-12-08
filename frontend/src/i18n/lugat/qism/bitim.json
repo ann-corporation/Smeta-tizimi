@@ -33,5 +33,7 @@
   "Subpudratchi kabineti": { "ru": "Кабинет субподрядчика", "en": "Subcontractor portal" },
   "Zayavka": { "ru": "Заявка", "en": "Requisition" },
   "Yetkazuvchi kabineti": { "ru": "Кабинет поставщика", "en": "Supplier portal" },
-  "Laboratoriya": { "ru": "Лаборатория", "en": "Laboratory" }
+  "Laboratoriya": { "ru": "Лаборатория", "en": "Laboratory" },
+  "Buyurtmachi vakili": { "ru": "Представитель заказчика", "en": "Client representative" },
+  "Loyihachi kabineti": { "ru": "Кабинет проектировщика", "en": "Designer portal" }
 }
