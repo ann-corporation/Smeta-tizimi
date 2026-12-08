@@ -29,7 +29,12 @@
     "supabase/tests/kompaniya-bolim-pglite.mjs"
   ],
   "depends_on": [],
-  "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md", "docs/architecture/ekotizim/E2_TENANCY_RUXSAT.md", "supabase/migrations/20270208000400_t2_tomon_bolim_v1.sql"],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/architecture/ekotizim/E2_TENANCY_RUXSAT.md",
+    "supabase/migrations/20270208000400_t2_tomon_bolim_v1.sql"
+  ],
   "production_write_allowed": false,
   "note": "Egasi qarori 08.12. t2_tomon_bolim (20270208000400) prodda QO'LLANGAN - shablon manbai sifatida qayta ishlatiladi. Migratsiya qo'llanmagan. Backfill (t2_kompaniya_bolim_toldir_v1) dry_run=true sukut, faqat superadmin, avtomatik ishlamaydi. Shaxsiy ish joylari bo'lim olmaydi."
 }

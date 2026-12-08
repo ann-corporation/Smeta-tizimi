@@ -8,5 +8,7 @@ describe('aiYordamchiKerakmi', () => {
     expect(aiYordamchiKerakmi('/admin/holat')).toBe(false);
     expect(aiYordamchiKerakmi('/tender')).toBe(true);
     expect(aiYordamchiKerakmi('/adminlar')).toBe(true);
+    expect(aiYordamchiKerakmi('/q/suhbatlar')).toBe(false);
+    expect(aiYordamchiKerakmi('/qoshil/abc')).toBe(true);
   });
 });

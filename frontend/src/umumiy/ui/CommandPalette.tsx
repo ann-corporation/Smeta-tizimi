@@ -19,7 +19,8 @@ type Natija = QidiruvNatija;
 
 const OBYEKT_CHEGARA = 8;
 
-export function CommandPalette({ bandlar, permissions }: { bandlar: PaletteBand[]; permissions?: readonly string[] | null }) {
+/** `marshrut` — natija yo'lini boshqa qobiq (Qobiq, /q) ichiga o'tkazish uchun; berilmasa yo'l o'zgarmaydi. */
+export function CommandPalette({ bandlar, permissions, marshrut }: { bandlar: PaletteBand[]; permissions?: readonly string[] | null; marshrut?: (yol: string) => string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [faol, setFaol] = useState(0);
@@ -87,7 +88,7 @@ export function CommandPalette({ bandlar, permissions }: { bandlar: PaletteBand[
     /* Amal reestri: ijrochisi bor amal Jarvis oqimini ochadi (savol -> ko'rinish -> tasdiq); aks holda amal sahifasiga o'tadi. */
     const amalKalit = n?.tur === 'amal' ? n.kalit.replace(/^amal:/, '') : null;
     if (amalKalit && IJROCHILAR[amalKalit]) { const a = AMAL_MAP.get(amalKalit); if (a) { amalIshga(a); setIsOpen(false); setQuery(''); return; } }
-    navigate(route);
+    navigate(marshrut ? marshrut(route) : route);
     setIsOpen(false);
     setQuery('');
   };

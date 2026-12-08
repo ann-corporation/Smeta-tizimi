@@ -383,6 +383,14 @@
   "ru": "Токены и подписка",
   "en": "Tokens & subscription"
  },
+ "Tomonlar": {
+  "ru": "Стороны",
+  "en": "Parties"
+ },
+ "Tomonlar (katalog, hamkorlarim)": {
+  "ru": "Стороны (каталог, мои партнёры)",
+  "en": "Parties (directory, my partners)"
+ },
  "Tomonlar hujjatlari": {
   "ru": "Документы сторон",
   "en": "Party documents"

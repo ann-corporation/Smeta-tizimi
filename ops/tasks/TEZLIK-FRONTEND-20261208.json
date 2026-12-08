@@ -1,0 +1,18 @@
+{
+  "id": "TEZLIK-FRONTEND-20261208",
+  "title": "Tezlik (frontend): sahifa almashganda so'rovlarni bekor qilish, umumiy GET/sb birlashtirish, hujjat-nazorat 504 TIMEOUT va shaxsiy-ish-joyi aniq xatolari",
+  "owner": "claude",
+  "branch": "claude/tezlik-frontend",
+  "base_sha": "1a394478e",
+  "status": "in_progress",
+  "owns": [
+    "frontend/src/api/tarmoq-qatlam.ts",
+    "frontend/src/api/tarmoq-qatlam.test.ts",
+    "frontend/functions/api/hujjat-nazorat.timeout.test.ts",
+    "ops/tasks/TEZLIK-FRONTEND-20261208.json"
+  ],
+  "depends_on": [],
+  "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md"],
+  "production_write_allowed": false,
+  "note": "Additiv hunklar umumiy fayllarda: frontend/src/main.tsx, App.tsx, api/supabase.ts (sbOqi), api/t2-nakopitelniy.ts, admin/sahifalar/FaktStudioBar.tsx, functions/api/hujjat-nazorat.ts, functions/api/shaxsiy-ish-joyi.ts (+test), functions/_shared/shaxsiy-ish-joyi.ts. SQL yozilmadi; t2_nakopitelniy_v2 sekinligi (holat_v2 ikki marta) alohida migratsiya vazifasi (20270212001500 band)."
+}

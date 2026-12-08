@@ -144,6 +144,8 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   'loyiha-smeta:tahrir_yoz': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'loyiha-smeta:tahrir_asos': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'loyiha-smeta:tahrir_qaror': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  'tomon:hamkor': "Tomonlar katalogidan «Hamkor bo'lish» (kontakt taklifi): faqat sahifa orqali; AI yuzasi kerak emas (odam qarori, spam limiti bazada)",
+  'tomon:faoliyat_saqla': "Kompaniya faoliyati (katalog profili): faqat Kompaniya sozlamalari sahifasi orqali; AI yuzasi keyingi qadamda",
   'tomon:nazorat_sozlama_saqla': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'tomon:tayinlash': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'tomon:tayinlash_bekor': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",

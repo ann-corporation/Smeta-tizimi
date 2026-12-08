@@ -105,7 +105,8 @@ export type NakopitelniyOpts = { onProgress?: (p: NakopitelniyProgress) => void 
 
 const kut = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** Vaqtinchalik (qayta urinsa o'tishi mumkin) xato: 5xx yoki tarmoq. 4xx (ruxsat, parametr) — qayta urinilmaydi. */
-const vaqtinchalik = (status: number | undefined) => status == null || status >= 500;
+/* 504 (server 25 s da TIMEOUT berdi) qayta urinilmaydi: har urinish bazani yana 25-30 s band qiladi (prod 2026-12-08: 3 urinish = 102 s). */
+const vaqtinchalik = (status: number | undefined) => status == null || (status >= 500 && status !== 504);
 
 async function sahifaBirMarta(obyektId: number, davr: string | null | undefined, limit: number | undefined, offset: number | undefined, faqatFaol: boolean): Promise<{ j: NakopitelniyJavob; qayta: boolean }> {
   const q = new URLSearchParams({ amal: 'nakopitelniy', obyekt_id: String(obyektId), faqat_faol: faqatFaol ? '1' : '0' });

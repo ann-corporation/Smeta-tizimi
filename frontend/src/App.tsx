@@ -2,7 +2,8 @@ import { lazy, Suspense } from 'react';
 import { t } from './i18n/til';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { SAHIFALAR } from './lib/reestr/sahifa';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { sahifaAlmashdiBildir } from './api/tarmoq-qatlam';
 import { titleForPath } from './lib/pageTitle';
 import { SahifaYuklanmoqda } from './umumiy/ui/SahifaYuklanmoqda';
 import { aiYordamchiKerakmi } from './umumiy/ui/ai-yordamchi-yol';
@@ -14,6 +15,14 @@ import { BrauzerKirish, IlovaQaytdi } from './kirish/IlovaKirish';
 
 const AdminShell = lazy(() => import('./admin/AdminShell'));
 const BossShell = lazy(() => import('./boss/BossShell'));
+/* QOBIQ (Faza 1): yangi Telegramsimon qobiq — eski admin qobig'iga PARALLEL, ixtiyoriy (/q/*). Eski sahifalar o'ng oynada ochiladi. */
+const QobiqShell = lazy(() => import('./qobiq/QobiqShell'));
+const QobiqUy = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.QobiqUy })));
+const QobiqSuhbat = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.SuhbatBolim })));
+const QobiqObyekt = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.ObyektBolim })));
+const QobiqTarmoq = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.TarmoqBolim })));
+const QobiqAsboblar = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsboblarBolim })));
+const QobiqAsbobYoli = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsbobYoli })));
 /* INTRO-TEZLIK-20261203: taklif/ulash sahifalari api/t2-* (supabase, hisob-yadro) ni tortadi — ommaviy bosh sahifa ularni yuklamasin. */
 const QoshilSahifa = lazy(() => import('./kirish/QoshilSahifa'));
 const TaklifSahifa = lazy(() => import('./kirish/TaklifSahifa'));
@@ -32,6 +41,7 @@ const TestKorzinka  = lazy(() => import('./test02/TestKorzinka'));
 const TestXarita    = lazy(() => import('./test02/TestXarita'));
 const TestLoyiha    = lazy(() => import('./test02/TestLoyiha'));
 const Kontragentlar = lazy(() => import('./admin/tomonlar/Kontragentlar'));
+const TomonlarKatalog = lazy(() => import('./admin/tomonlar/TomonlarKatalog'));
 const YetkazuvchiBugun = lazy(() => import('./admin/yetkazuvchi/YetkazuvchiBugun'));
 const SubpudratchiBugun = lazy(() => import('./admin/subpudratchi/SubpudratchiBugun'));
 const SubpudratBoshqaruv = lazy(() => import('./admin/subpudratchi/SubpudratBoshqaruv'));
@@ -156,6 +166,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <PageIdentity />
+      <SahifaKuzatuvchi />
       <GlobalAiHelper />
       <Routes>
         <Route path="/" element={<KirishSahifa />} />
@@ -263,6 +274,7 @@ export default function App() {
             <Route path="participants" element={<Suspense fallback={<SahifaYuklanmoqda />}><ParticipantsPage /></Suspense>} />
             <Route path="zakazchik" element={<Suspense fallback={<SahifaYuklanmoqda />}><ZakazchikKabinet /></Suspense>} />
             {/* Tomonlar -> Kontragentlar (ekotizim V3): CRM, Logistika kontragentlari va Aloqalar bitta sahifaga birlashtirildi; eski yo'llar yo'naltiriladi. */}
+            <Route path="tomonlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><TomonlarKatalog /></Suspense>} />
             <Route path="kontragentlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><Kontragentlar /></Suspense>} />
             <Route path="aloqalar" element={<Navigate to="/admin/kontragentlar?tab=aloqa" replace />} />            <Route path="taqdimlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><TaqdimlarInbox /></Suspense>} />
             {/* Subpudratchi tomoni: «Bugun» (subpudratchi) va boshqaruv (bosh pudratchi). */}
@@ -413,6 +425,23 @@ export default function App() {
           <Route path="*" element={<SahifaTopilmadi />} />
         </Route>
 
+        {/* Qobiq (yangi ko'rinish, sinov): bo'limlar qobiq/qobiq-reestr.json da; /q/a/* — mavjud /admin sahifasi o'ng oynada. */}
+        <Route path="/q" element={
+          <Suspense fallback={<SahifaYuklanmoqda />}>
+            <QobiqShell />
+          </Suspense>
+        }>
+          <Route index element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqUy /></Suspense>} />
+          <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSuhbat /></Suspense>} />
+          <Route path="obyektlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqObyekt /></Suspense>} />
+          <Route path="obyektlar/:id" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqObyekt /></Suspense>} />
+          <Route path="tarmoq" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqTarmoq /></Suspense>} />
+          <Route path="tarmoq/:kalit" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqTarmoq /></Suspense>} />
+          <Route path="asboblar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAsboblar /></Suspense>} />
+          <Route path="a/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAsbobYoli /></Suspense>} />
+          <Route path="*" element={<Navigate to="/q" replace />} />
+        </Route>
+
         {/* Boss shell and routes */}
         <Route path="/boss" element={
           <Suspense fallback={<div className="h-screen bg-bg flex items-center justify-center text-text-dim">Yuklanmoqda...</div>}>
@@ -445,4 +474,5 @@ export default function App() {
 /** /boss/holat/:id eski havolalari (Umumiy.tsx) - production sahifaga. */
 function BossHolatYonaltir() { const { id } = useParams(); return <Navigate to={`/admin/holat/${encodeURIComponent(id ?? '')}`} replace />; }
 
+function SahifaKuzatuvchi() { const { pathname } = useLocation(); const oldingi = useRef(pathname); useEffect(() => { if (oldingi.current !== pathname) { oldingi.current = pathname; sahifaAlmashdiBildir(); } }, [pathname]); return null; }
 function PageIdentity() { const { pathname } = useLocation(); useEffect(() => { document.title = titleForPath(pathname); }, [pathname]); return null; }

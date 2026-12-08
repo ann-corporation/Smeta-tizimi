@@ -35,8 +35,9 @@ export function FaktStudioBar({ yigindi, obyektId, kompaniyaId, onF2, onYangiIsh
     if (!bor) return;
     let tirik = true;
     setNak(null);
-    Promise.resolve().then(() => t2NakopitelniyOl(obyektId, null, 1, 0)).then((r) => { if (tirik && r?.ok && r.jami) setNak(r.jami); }).catch(() => undefined);
-    return () => { tirik = false; };
+    /* Nakopitelniy jami katta obyektda ~60 s (limit=1 ham to'liq hisoblaydi): sahifa ochilishida emas, 4 s dan keyin (bo'sh vaqtda) va tezkor yo'lda bir marta. */
+    const tm = setTimeout(() => { Promise.resolve().then(() => t2NakopitelniyOl(obyektId, null, 1, 0)).then((r) => { if (tirik && r?.ok && r.jami) setNak(r.jami); }).catch(() => undefined); }, 4000);
+    return () => { tirik = false; clearTimeout(tm); };
   }, [obyektId, bor]);
   const ml = jami ? nakopitelniyMoslik(jami, nak) : null;
   return <section className="karta flex shrink-0 flex-wrap items-start gap-x-6 gap-y-2 px-3 py-2" aria-label={t('Fakt yig‘indisi')} data-testid="fakt-studio-bar">

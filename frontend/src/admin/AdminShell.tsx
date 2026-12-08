@@ -41,6 +41,8 @@ import { ILOVA_MAP, type IlovaKod } from '../lib/ilova/ilovalar';
 import { IlovaIshgaTushirgich } from '../components/ilova/IlovaIshgaTushirgich';
 import { YuzaBelgisi } from '../components/brend/YuzaBelgisi';
 import { appEmbedMi } from '../lib/app-embed';
+import { QobiqKirishHavola } from '../qobiq/KirishHavola';
+import { qobiqOynaMi } from '../qobiq/reestr';
 import { useTizimRuxsat } from '../api/t2-tizim-xaritasi';
 import { useModullar } from '../api/t2-modul';
 import { useModulTanlov } from '../api/modullarim';
@@ -274,7 +276,7 @@ function AdminShellInner() {
   const bandFaol = (m: MenyuQator, isActive: boolean) => isActive || !!m.tablar?.some(tb => joy.pathname === tb.yol || joy.pathname.startsWith(tb.yol + '/'));
 
   return (
-    <div className="os-app-shell flex h-screen overflow-hidden text-text relative font-sans" data-embed={appEmbedMi() ? "1" : undefined}>
+    <div className="os-app-shell flex h-screen overflow-hidden text-text relative font-sans" data-embed={appEmbedMi() || qobiqOynaMi() ? "1" : undefined}>
       <HotkeyYordam />
       {!k.globalRejim && k.joriy && <ModullarimBirinchi kompaniyaId={k.joriy.id} onOchiqOzgar={setModullarOchiq} />}
       <IsmQadam />
@@ -405,6 +407,7 @@ function AdminShellInner() {
                 <NimaYangiBelgi /><KursYordam /><QollanmaBoshqaruv foydalanuvchi={sess.data?.email} bloklangan={modullarKutmoqda} />
               </span>
             </span>
+            <span className="os-mobil-yashir"><QobiqKirishHavola /></span>
             <span className="os-mobil-yashir"><TilTanlagich ixcham /></span>
             <Qongiroqcha /><AkkauntTugmasi />
           </div>
