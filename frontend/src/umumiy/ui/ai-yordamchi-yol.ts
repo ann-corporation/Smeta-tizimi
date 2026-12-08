@@ -5,5 +5,7 @@
  */
 export function aiYordamchiKerakmi(pathname: string): boolean {
   if (pathname === '/' || pathname === '') return false;
+  /* Qobiq (/q): asbob oynalari (iframe) ichidagi admin qobig'i yordamchini o'zi montaj qiladi. */
+  if (pathname === '/q' || pathname.startsWith('/q/')) return false;
   return !(pathname === '/admin' || pathname.startsWith('/admin/'));
 }

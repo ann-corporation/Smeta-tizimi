@@ -1,0 +1,24 @@
+{
+  "id": "YANGI-QOBIQ-20261208",
+  "title": "Faza 1: Qobiq - yangi Telegramsimon qobiq (/q/*), eski admin qobig'iga parallel, opt-in",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/yangi-qobiq",
+  "base_sha": "f76a3ad57",
+  "status": "active",
+  "depends_on": [],
+  "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md"],
+  "production_write_allowed": false,
+  "owns": [
+    "frontend/src/qobiq/",
+    "frontend/src/i18n/lugat/qism/qobiq.json",
+    "frontend/src/suhbat/SuhbatlarSahifa.tsx",
+    "frontend/src/umumiy/ui/CommandPalette.tsx",
+    "frontend/src/umumiy/ui/ai-yordamchi-yol.ts",
+    "frontend/src/umumiy/ui/ai-yordamchi-yol.test.ts",
+    "frontend/src/lib/sayt-xaritasi/generated.ts",
+    "android-native/shared/src/main/resources/site-i18n/",
+    "ops/tasks/YANGI-QOBIQ-20261208.json"
+  ],
+  "note": "App.tsx (faqat /q marshruti) va admin/AdminShell.tsx (faqat kichik kirish havolasi + embed belgisi) minimal tahrirlanadi; menyu reestr fayllari tegilmaydi."
+}

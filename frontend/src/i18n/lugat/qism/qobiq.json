@@ -1,0 +1,23 @@
+{
+  "QURAI": { "ru": "QURAI", "en": "QURAI" },
+  "Server bilan aloqa yo‘q": { "ru": "Нет связи с сервером", "en": "No connection to the server" },
+  "Eski ko‘rinish": { "ru": "Старый вид", "en": "Classic view" },
+  "Yangi ko‘rinish (sinov)": { "ru": "Новый вид (тест)", "en": "New view (beta)" },
+  "Asosiy bo‘limlar": { "ru": "Основные разделы", "en": "Main sections" },
+  "Shaxsiy hisob (shaxsiy ish joyi balansi)": { "ru": "Личный счёт (баланс личного рабочего места)", "en": "Personal balance (personal workspace)" },
+  "Kompaniya hisobi (tanlangan tashkilot balansi)": { "ru": "Счёт компании (баланс выбранной организации)", "en": "Company balance (selected organization)" },
+  "Avval yuqoridan ish joyini tanlang.": { "ru": "Сначала выберите рабочее место вверху.", "en": "Choose a workspace at the top first." },
+  "Hali obyekt yo‘q. «+» tugmasidan oching.": { "ru": "Объектов пока нет. Создайте через кнопку «+».", "en": "No objects yet. Create one with the “+” button." },
+  "Tarmoq": { "ru": "Сеть", "en": "Network" },
+  "Hozircha tarmoq bo‘limlari mavjud emas.": { "ru": "Разделов сети пока нет.", "en": "No network sections yet." },
+  "Asboblar": { "ru": "Инструменты", "en": "Tools" },
+  "Bu ish joyida ochiladigan asbob yo‘q.": { "ru": "В этом рабочем месте нет доступных инструментов.", "en": "No tools available in this workspace." },
+  "Sahifa topilmadi.": { "ru": "Страница не найдена.", "en": "Page not found." },
+  "Asbob": { "ru": "Инструмент", "en": "Tool" },
+  "Suhbat turi": { "ru": "Тип беседы", "en": "Conversation type" },
+  "Botlar": { "ru": "Боты", "en": "Bots" },
+  "Yangi chat": { "ru": "Новый чат", "en": "New chat" },
+  "Fakt va ijro": { "ru": "Факт и исполнительная документация", "en": "Actuals and as-built" },
+  "Moliya va shartnoma": { "ru": "Финансы и договоры", "en": "Finance and contracts" },
+  "Ombor va ta‘minot": { "ru": "Склад и снабжение", "en": "Warehouse and supply" }
+}
