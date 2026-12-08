@@ -52,8 +52,26 @@ describe('AiIshchilar', () => {
     await waitFor(() => expect(m.yoz).toHaveBeenCalledWith(expect.objectContaining({ amal: 'ishga_tushir', kompaniya_id: 5, ishchi: 'kunlik_nazoratchi' })));
     const n = await screen.findByTestId('natija-3');
     expect(n.textContent).toContain('Kunlik xulosa: 2 ta band'); expect(n.textContent).toContain('Faqat faktlar');
-    fireEvent.click(within(n).getByRole('button', { name: 'O‘qildi' }));
-    await waitFor(() => expect(m.yoz).toHaveBeenCalledWith(expect.objectContaining({ amal: 'natija_holat', natija_id: 3, holat: 'oqildi' })));
+    fireEvent.click(within(n).getByRole('button', { name: 'Qabul qilish' }));
+    await waitFor(() => expect(m.yoz).toHaveBeenCalledWith(expect.objectContaining({ amal: 'natija_holat', natija_id: 3, holat: 'bajarildi' })));
+  });
+
+  it('natija kartasi: haqiqiy AI sarfi ko‘rinadi, rad etish yuboriladi, 30 kunlik eslatma bor', async () => {
+    qur({ ishchilar: [ishchi({ yoqilgan: true })], inbox: [natija({ quruq: false, ai_holat: 'tayyor', kirish_token: 1200, chiqish_token: 300, model: 'test/m', xulosa: 'AI: 3 ta obyektda fakt yo‘q' })] });
+    render(<AiIshchilar kid={5} tizim={false} />);
+    const n = await screen.findByTestId('natija-3');
+    expect(within(n).getByTestId('natija-token').textContent).toMatch(/1\s200 \+ 300/);
+    expect(n.textContent).toContain('30 kundan keyin avtomatik o‘chadi');
+    fireEvent.click(within(n).getByRole('button', { name: 'Rad etish' }));
+    await waitFor(() => expect(m.yoz).toHaveBeenCalledWith(expect.objectContaining({ amal: 'natija_holat', natija_id: 3, holat: 'rad' })));
+  });
+
+  it('AI qadami hali bajarilmagan natija: «AI xulosa yozish» ai_xulosa yuboradi (ish_id bilan)', async () => {
+    qur({ ishchilar: [ishchi({ yoqilgan: true })], inbox: [natija({ ai_holat: 'kutilmoqda', ish_holat: 'tugadi' })] });
+    render(<AiIshchilar kid={5} tizim={false} />);
+    const n = await screen.findByTestId('natija-3');
+    fireEvent.click(within(n).getByRole('button', { name: 'AI xulosa yozish' }));
+    await waitFor(() => expect(m.yoz).toHaveBeenCalledWith(expect.objectContaining({ amal: 'ai_xulosa', kompaniya_id: 5, ish_id: 9 })));
   });
 
   it('server xatosi toast bilan ko‘rinadi (jim yutilmaydi)', async () => {

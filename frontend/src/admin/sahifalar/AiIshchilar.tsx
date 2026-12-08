@@ -71,7 +71,9 @@ function IshchiKarta({ w, kid, band, onYoz }: { w: IshchiQatori; kid: number | n
   );
 }
 
-function NatijaKarta({ n, nomi, onHolat }: { n: NatijaQatori; nomi: string; onHolat: (id: number, holat: 'oqildi' | 'bajarildi') => void }) {
+function NatijaKarta({ n, nomi, band, onHolat, onAi }: { n: NatijaQatori; nomi: string; band: boolean; onHolat: (id: number, holat: 'bajarildi' | 'rad') => void; onAi: (ishId: number) => void }) {
+  const aiKutmoqda = n.ish_holat === 'tugadi' && n.ai_holat === 'kutilmoqda';
+  const token = (n.kirish_token ?? 0) + (n.chiqish_token ?? 0);
   return (
     <div className="fz-panel space-y-1" data-testid={`natija-${n.id}`}>
       <div className="flex flex-wrap items-center gap-2">
@@ -79,7 +81,7 @@ function NatijaKarta({ n, nomi, onHolat }: { n: NatijaQatori; nomi: string; onHo
         {n.ustuvorlik > 0 && <span className="fz-stamp fz-stamp--danger">{t(USTUVOR[n.ustuvorlik])}</span>}
         <span className="fz-stamp fz-stamp--info">{n.quruq ? t('Faqat faktlar') : t('AI xulosa')}</span>
         <span className="text-[11px] text-text-dim">{t(nomi)} · {vaqt(n.yaratildi)}</span>
-        <span className={`fz-stamp ml-auto ${n.holat === 'yangi' ? 'fz-stamp--info' : 'fz-stamp--ok'}`}>{n.holat === 'yangi' ? t('Yangi') : n.holat === 'oqildi' ? t('O‘qildi') : t('Bajarildi')}</span>
+        <span className={`fz-stamp ml-auto ${n.holat === 'rad' ? 'fz-stamp--danger' : n.holat === 'yangi' ? 'fz-stamp--info' : 'fz-stamp--ok'}`}>{n.holat === 'yangi' ? t('Yangi') : n.holat === 'rad' ? t('Rad etildi') : t('Qabul qilindi')}</span>
       </div>
       <p className="whitespace-pre-wrap text-[12px]">{n.xulosa}</p>
       {n.bandlar.length > 0 && (
@@ -87,10 +89,14 @@ function NatijaKarta({ n, nomi, onHolat }: { n: NatijaQatori; nomi: string; onHo
           <ul className="list-disc pl-5">{n.bandlar.map((b, i) => <li key={i}>{b.matn}</li>)}</ul>
         </details>
       )}
-      <div className="flex gap-2">
-        {n.holat === 'yangi' && <button type="button" className="fz-btn fz-btn--sm" onClick={() => onHolat(n.id, 'oqildi')}>{t('O‘qildi')}</button>}
-        {n.holat !== 'bajarildi' && <button type="button" className="fz-btn fz-btn--sm" onClick={() => onHolat(n.id, 'bajarildi')}>{t('Bajarildi')}</button>}
+      {!n.quruq && token > 0 && <p className="text-[11px] text-text-dim" data-testid="natija-token">{t('AI sarfi')}: {son(n.kirish_token)} + {son(n.chiqish_token)} {t('token')}{n.model ? ` · ${n.model}` : ''}</p>}
+      {aiKutmoqda && <p className="text-[12px] text-text-mute">{t('Faktlar tayyor, AI xulosa hali yozilmagan (token hali sarflanmagan).')}</p>}
+      <div className="flex flex-wrap gap-2">
+        {aiKutmoqda && <button type="button" disabled={band} className="fz-btn fz-btn--primary fz-btn--sm" onClick={() => onAi(n.ish_id)}>{t('AI xulosa yozish')}</button>}
+        {n.holat !== 'bajarildi' && <button type="button" disabled={band} className="fz-btn fz-btn--sm" onClick={() => onHolat(n.id, 'bajarildi')}>{t('Qabul qilish')}</button>}
+        {n.holat !== 'rad' && n.holat !== 'bajarildi' && <button type="button" disabled={band} className="fz-btn fz-btn--sm" onClick={() => onHolat(n.id, 'rad')}>{t('Rad etish')}</button>}
       </div>
+      <p className="text-[11px] text-text-dim">{n.holat === 'bajarildi' ? '' : t('Qabul qilinmagan natija 30 kundan keyin avtomatik o‘chadi.')}</p>
     </div>
   );
 }
@@ -168,7 +174,7 @@ export function AiIshchilar({ kid, tizim }: { kid: number | null; tizim: boolean
       </div>
       {inbox.length === 0
         ? <p className="text-xs text-text-dim" data-testid="inbox-bosh">{t('Hali natija yo‘q. Ishchini yoqing va «Hozir ishga tushir» tugmasini bosing — natija shu yerda chiqadi.')}</p>
-        : <div className="space-y-2">{inbox.map((n) => <NatijaKarta key={n.id} n={n} nomi={nomOf(n.ishchi_kod)} onHolat={(id, holat) => void yoz(() => aiIshchiYoz({ amal: 'natija_holat', natija_id: id, holat }), 'Belgilandi')} />)}</div>}
+        : <div className="space-y-2">{inbox.map((n) => <NatijaKarta key={n.id} n={n} nomi={nomOf(n.ishchi_kod)} band={band} onHolat={(id, holat) => void yoz(() => aiIshchiYoz({ amal: 'natija_holat', kompaniya_id: kid, natija_id: id, holat }), holat === 'rad' ? 'Rad etildi' : 'Qabul qilindi')} onAi={(ishId) => void yoz(() => aiIshchiYoz({ amal: 'ai_xulosa', kompaniya_id: kid, ish_id: ishId }), 'AI xulosa tayyor')} />)}</div>}
 
       {tizim && manbalar && (
         <div className="fz-panel space-y-2" data-testid="manbalar">

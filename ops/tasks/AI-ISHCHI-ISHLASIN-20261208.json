@@ -1,0 +1,30 @@
+{
+  "id": "AI-ISHCHI-ISHLASIN-20261208",
+  "title": "AI ishchilar haqiqiy ishlasin: F-2 tekshiruvchi (+takror), AOSR yetishmovchiligi, kunlik xulosa; qabul/rad + 30 kunlik avto-o'chirish; AI qadamini qo'lda ishga tushirish",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/ai-ishchi-ishlasin",
+  "base_sha": "7f7977899",
+  "status": "in_progress",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    "supabase/migrations/20270212001800_t2_ai_ishchi_haqiqiy_v1.sql",
+    "supabase/migrations/20270212001800_t2_ai_ishchi_haqiqiy_v1.rollback.sql",
+    "frontend/functions/api/ai-ishchi.ts",
+    "frontend/functions/api/ai-ishchi.test.ts",
+    "frontend/functions/_shared/ai-ishchi.ts",
+    "frontend/functions/_shared/ai-ishchi.test.ts",
+    "frontend/src/api/ai-ishchi.ts",
+    "frontend/src/admin/sahifalar/AiAgentlar.tsx",
+    "frontend/src/admin/sahifalar/AiIshchilar.tsx",
+    "frontend/src/admin/sahifalar/ai-ishchilar.test.tsx",
+    "frontend/src/lib/ai-ishchi/haqiqiy-migratsiya.test.ts",
+    "frontend/src/i18n/lugat/qism/ai-ishchi-haqiqiy.json"
+  ],
+  "note": "Migratsiyani egasi qo'llaydi. Cron yoqilmaydi, prodga yozilmaydi, token sarflanmaydi. 17-kompaniyaga tegilmaydi."
+}
