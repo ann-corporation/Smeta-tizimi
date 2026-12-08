@@ -254,6 +254,8 @@ export const onRequestPost: PagesFunction<{
         obyekt_nakrutka_v1: 'obyekt_actor',
         /* SLICHITELNIY ASOSI (20261218200000): farqli ish qatorlari + АОСР asoslari + tayyorlik. stable; a'zolik (_t2_tomon_azo) + obyekt kompaniyaga tegishliligi RPC ichida ham tekshiriladi. */
         aosr_slichitelniy_v1: 'obyekt_kompaniya_actor',
+        /* АОСР sana muammolari (20270212000900): teskari / kelajak / sanasiz aktlar ro'yxati (obyekt bo'yicha). stable; a'zolik (_t2_tomon_azo) RPC ichida. */
+        aosr_sana_muammo_v1: 'obyekt_kompaniya_actor',
         /* Tezlik (20261212800000): bir nechta obyekt nakrutkasi BITTA so'rovda. Tenant: kompaniya a'zoligi + har obyekt shu kompaniyaniki; RPC ichida actor a'zoligi qayta tekshiriladi. */
         obyekt_nakrutka_paket_v1: 'obyekt_paket_actor',
         shartnoma_qamrov_ol_v1: 'shartnoma_actor',
@@ -512,6 +514,18 @@ export const onRequestPost: PagesFunction<{
         const lim = Number((so as { limit?: unknown }).limit);
         if (!Number.isInteger(lim) || lim < 1 || lim > 1000) return Response.json({ ok: false, error: 'limit 1..1000' });
         q.set('p_limit', String(lim));
+      }
+      if (so.soro === 'aosr_sana_muammo_v1') {
+        const { tur: muammoTuri, limit } = so as { tur?: unknown; limit?: unknown };
+        if (muammoTuri != null) {
+          if (typeof muammoTuri !== 'string' || !['buzuq', 'teskari', 'kelajak', 'sanasiz', 'hammasi'].includes(muammoTuri)) return Response.json({ ok: false, error: 'tur noto\'g\'ri' });
+          q.set('p_tur', muammoTuri);
+        }
+        if (limit != null) {
+          const lim = Number(limit);
+          if (!Number.isInteger(lim) || lim < 1 || lim > 1000) return Response.json({ ok: false, error: 'limit 1..1000' });
+          q.set('p_limit', String(lim));
+        }
       }
       if (so.soro === 'nakrutka_koef_ol_v1' || so.soro === 'obyekt_nakrutka_v1') {
         if (so.shartnoma_id != null && String(so.shartnoma_id) !== '') {
