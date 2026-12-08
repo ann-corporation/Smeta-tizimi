@@ -7,6 +7,10 @@ on:
       - 'supabase/migrations/*t2_bux_asosiy_vosita*'
       - 'supabase/migrations/*t2_bux_pul_yadro*'
       - 'supabase/tests/buxgalteriya-os-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

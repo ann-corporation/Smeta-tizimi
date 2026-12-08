@@ -21,8 +21,28 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # Q1 CI tejash (2026-12-05): arzon reja job i. PR faqat android-native/** yoki faqat hujjat/vazifa fayllarini
+  # o'zgartirsa og'ir job lar ATAYLAB o'tkaziladi (tools/ci/ci-rejasi.cjs). Workflow darajasidagi `paths` emas —
+  # job lar baribir hisobot beradi (skipped), ci-gate esa skipped ni faqat shu ro'yxatdagilar uchun qabul qiladi.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.reja.outputs.mode }}
+      skip: ${{ steps.reja.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: CI rejasi (o'zgargan fayllar bo'yicha)
+        id: reja
+        run: node tools/ci/ci-rejasi.cjs
+
   # Tez statik tekshiruvlar (tsc, oxlint, sayt xaritasi, biznes invariantlar/guard testlar) - testlar bilan parallel.
   static:
+    needs: [changes]
+    if: ${{ !contains(fromJSON(needs.changes.outputs.skip || '[]'), 'static') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -38,6 +58,7 @@ jobs:
       - run: npm ci
       # tsc -b / tsc -p incremental: tsbuildinfo node_modules/.tmp da. Kesh faqat tezlik beradi, natija o'zgarmaydi.
       - name: tsbuildinfo keshi
+        if: needs.changes.outputs.mode == 'full'
         uses: actions/cache@v4
         with:
           path: frontend/node_modules/.tmp
@@ -45,23 +66,31 @@ jobs:
           restore-keys: |
             tsbuildinfo-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json', 'frontend/tsconfig*.json') }}-
       - name: Typecheck (app)
+        if: needs.changes.outputs.mode == 'full'
         run: npx tsc -b
       - name: Typecheck (functions)
+        if: needs.changes.outputs.mode == 'full'
         run: npx tsc -p tsconfig.functions.json --noEmit
       - name: Lint
+        if: needs.changes.outputs.mode == 'full'
         run: npx oxlint
       - name: Yagona dizayn tokenlari (design/tokens.json bilan mos)
+        if: needs.changes.outputs.mode == 'full'
         working-directory: .
         run: node scripts/gen-design-tokens.mjs --check
       - name: Sayt xaritasi (generated bilan mos)
+        if: needs.changes.outputs.mode == 'full'
         run: npm run site-map:check
       - name: Biznes invariantlar va governance
         run: npm run tekshir
       - name: Jarvis golden eval
+        if: needs.changes.outputs.mode == 'full'
         run: node scripts/jarvis-eval.mjs
 
   # Unit testlar 4 shardga bo'lingan (avval bitta ketma-ket ~18 daqiqa). Har shard ichida --no-file-parallelism saqlangan.
   unit:
+    needs: [changes]
+    if: ${{ !contains(fromJSON(needs.changes.outputs.skip || '[]'), 'unit') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -91,6 +120,8 @@ jobs:
 
   # Unumdorlik testlari (ma'lumot uchun, main ni qizil qilmaydi) - alohida job, asosiy yo'lni sekinlatmaydi.
   perf:
+    needs: [changes]
+    if: ${{ !contains(fromJSON(needs.changes.outputs.skip || '[]'), 'perf') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -109,6 +140,8 @@ jobs:
         run: npm run test:perf
 
   build:
+    needs: [changes]
+    if: ${{ !contains(fromJSON(needs.changes.outputs.skip || '[]'), 'build') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -127,6 +160,8 @@ jobs:
 
   # MCP server (mcp/smeta-mcp): frontend sof mantig'ini bundle qiladi - frontend lib o'zgarishi uni buzmasligi shu yerda ushlanadi.
   mcp:
+    needs: [changes]
+    if: ${{ !contains(fromJSON(needs.changes.outputs.skip || '[]'), 'mcp') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -150,6 +185,8 @@ jobs:
   # Masofaviy MCP (mcp/smeta-mcp-remote, Cloudflare Worker): umumiy tool yadrosi ../smeta-mcp/src. Deploy QILINMAYDI -
   # faqat typecheck, test va wrangler --dry-run bundle (sirsiz).
   mcp-remote:
+    needs: [changes]
+    if: ${{ !contains(fromJSON(needs.changes.outputs.skip || '[]'), 'mcp-remote') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -199,9 +236,11 @@ jobs:
 
   # Yagona yig'ma holat: majburiy tekshiruv sifatida faqat shuni belgilash kifoya.
   # perf ataylab kiritilmagan (u ma'lumot uchun, continue-on-error).
+  # OK = success; skipped FAQAT changes.outputs.skip ro'yxatidagi job uchun (changes o'zi success bo'lishi shart);
+  # failure/cancelled/boshqa skipped — doim yiqiladi. Qo'riqchi: frontend/testlar/t2_ci_tejash.test.cjs.
   ci-gate:
     if: always()
-    needs: [static, unit, build, mcp, mcp-remote, suhbat-worker]
+    needs: [changes, static, unit, build, mcp, mcp-remote, suhbat-worker]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -209,4 +248,4 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "$NEEDS" | node -e "const n=JSON.parse(require('fs').readFileSync(0,'utf8'));const bad=Object.entries(n).filter(([,v])=>v.result!=='success');if(bad.length){console.error('Yiqilgan:',bad.map(([k,v])=>k+'='+v.result).join(', '));process.exit(1)}console.log('Hammasi yashil')"
+          echo "$NEEDS" | node -e "const n=JSON.parse(require('fs').readFileSync(0,'utf8'));let skip=[];try{skip=n.changes&&n.changes.result==='success'?JSON.parse(n.changes.outputs.skip||'[]'):[]}catch(e){skip=[]}if(!Array.isArray(skip))skip=[];const bad=Object.entries(n).filter(([k,v])=>!(v.result==='success'||(v.result==='skipped'&&k!=='changes'&&skip.includes(k))));if(!n.changes)bad.push(['changes',{result:'missing'}]);if(bad.length){console.error('Yiqilgan:',bad.map(([k,v])=>k+'='+v.result).join(', '));process.exit(1)}console.log('Hammasi yashil (ataylab o\'tkazilgan: '+(skip.join(', ')||'yo\'q')+')')"

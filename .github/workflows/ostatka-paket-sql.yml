@@ -5,6 +5,10 @@ on:
       - '.github/workflows/ostatka-paket-sql.yml'
       - 'supabase/migrations/20270211000100_t2_ostatka_paket_v1*'
       - 'supabase/tests/ostatka-paket-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

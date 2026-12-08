@@ -5,6 +5,10 @@ on:
       - '.github/workflows/pto-nazorat-sql.yml'
       - 'supabase/migrations/*pto_nazorat*'
       - 'supabase/tests/pto-nazorat-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

@@ -6,6 +6,10 @@ on:
       - 'supabase/migrations/*t2_imzo_tekshir_kod*'
       - 'supabase/migrations/20261218000000_t2_shaxsiy_imzo_v1.sql'
       - 'supabase/tests/imzo-tekshir-kod-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/pto-nazorat-hisobot",
   "base_sha": "c3f5fb259",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270203000200_t2_pto_nazorat_v1.sql",
     "supabase/migrations/20270203000200_t2_pto_nazorat_v1.rollback.sql",

@@ -7,6 +7,10 @@ on:
       - 'supabase/migrations/20261105300000_t2_boshqaruv_panel_v1.sql'
       - 'supabase/migrations/20270111000100_t2_hujjat_maydoni_v1.sql'
       - 'supabase/tests/boshqaruv-disk-sarf-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

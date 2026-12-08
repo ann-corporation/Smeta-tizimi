@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/q1-token-narx-v2",
   "base_sha": "ed106d3c8",
-  "status": "active",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270208000300_t2_token_narx_v2.sql",
     "supabase/migrations/20270208000300_t2_token_narx_v2.rollback.sql",

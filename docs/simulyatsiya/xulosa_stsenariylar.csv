@@ -1,0 +1,4 @@
+﻿stsenariy,sof_tushum_oy12,operatsion_hissa_oy12,hisoblar_jami_oy12,infra_usd_oy12,egasi_ulushi_oy12,sof_tushum_oy24,operatsion_hissa_oy24,hisoblar_jami_oy24,infra_usd_oy24,egasi_ulushi_oy24,sof_tushum_oy36,operatsion_hissa_oy36,hisoblar_jami_oy36,infra_usd_oy36,egasi_ulushi_oy36,sof_tushum_36oy_yigindi,operatsion_hissa_36oy_yigindi,majburiy_pro_oyi,pro_sababi,pro_ni_ko_taradigan_oy,pro_dan_keyin_tushum_yetmagan_yig_zarar_uzs
+pessimistik,6277488,5078338,103,45.07,3274421,14836492,12802105,340,45.91,3296009,29981317,26473656,724,49.26,3296009,447901810,384439881,3,DB,1,0
+baza,29177521,25704508,625,45.65,5486153,154473120,138972362,3672,53.44,5500545,487603183,439944265,12871,93.55,5500545,4926440462,4429793374,3,DB,1,0
+optimistik,97034846,86912350,2515,47.19,6613607,879370560,792978149,26303,162.11,6613607,3060951284,2769596117,115873,519.3,6613607,29432427616,26587505702,3,DB+egress,1,0

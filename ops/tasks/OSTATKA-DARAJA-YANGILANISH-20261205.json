@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/ostatka-daraja-yangilanish",
   "base_sha": "92ff4203a",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     "frontend/src/_shared/versiya.ts",
     "frontend/src/_shared/versiya.banner.test.ts",

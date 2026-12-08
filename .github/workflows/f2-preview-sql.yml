@@ -5,6 +5,10 @@ on:
       - '.github/workflows/f2-preview-sql.yml'
       - 'supabase/migrations/20270203000300_t2_f2_qoralama_preview_v1*'
       - 'supabase/tests/f2-qoralama-preview-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

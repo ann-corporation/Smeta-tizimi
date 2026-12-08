@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/s1-kutilmoqda",
   "base_sha": "69fd7b6e6",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270206000100_t2_kutilmoqda_v1.sql",
     "supabase/migrations/20270206000100_t2_kutilmoqda_v1.rollback.sql",

@@ -6,6 +6,10 @@ on:
       - 'supabase/tests/tomon-rol-contract-pglite.mjs'
       - 'supabase/tests/lib/**'
       - 'supabase/migrations/**'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

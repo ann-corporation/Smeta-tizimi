@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/laboratoriya-stol",
   "base_sha": "c2488b58",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [
     "AOSR-BOGLANISH-20261203"
   ],
