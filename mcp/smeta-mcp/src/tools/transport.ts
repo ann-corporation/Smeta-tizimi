@@ -22,6 +22,7 @@ export const transportTekshir = tool({
     + '`narx_ichida` (narxda), `ish` (perevozka/avtovozka ishi qoplagan; %-bazadan chiqarilgan) — va XATOLAR: tkm material t·km qatorisiz (TKM_TRANSPORT_YOQ), materialsiz t·km qatori (TRANSPORT_MATERIAL_YOQ), '
     + 'bir material ham t·km, ham % bazada — IKKI MARTA transport (TKM_VA_FOIZ), bitta materialga ikkita t·km qatori (IKKITA_TRANSPORT), usul=ish lekin qoplovchi qator yo\'q (ISH_QATOR_YOQ). '
     + 'OGOHLANTIRISH (bloklamaydi): material % bazada, lekin perevozka/avtovozka qatori uni nomi bilan qoplaydi (FOIZ_VA_PEREVOZKA), perevozka qatorining o\'zi % bazada (PEREVOZKA_QATORI_FOIZ_BAZADA) — tuzatish: transport_belgila usul=ish. '
+    + 'SKLAD (sklad % ikki marta): podvalda bir kategoriya ikki sklad qatori bazasida (SKLAD_PODVAL_TAKROR), БЕЗСКЛАД kategoriya sklad bazasida (SKLAD_BEZSKLAD_BAZADA) — XATO; uskuna (tur=ob) qatori kat=МАТ/КАБ/М/К, material sklad-% oladi (SKLAD_USKUNA_MATERIAL_KAT) — OGOHLANTIRISH; xulosa.sklad_xato_soni / sklad_ogoh_soni. '
     + 'Aktor kerak (aktor_tanla / SMETA_AKTOR_ID). `xulosa.xato_soni = 0` — toza.',
   kirish: { obyekt_id: obyektIdS },
   yozadi: false,
