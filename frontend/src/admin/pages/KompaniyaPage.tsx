@@ -17,8 +17,8 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   Building2, Crown, ShieldCheck, Loader2, AlertTriangle, Trash2, Users, LogOut,
-  User, KeyRound, Layers, FolderKanban, Plug, History, RefreshCw,
-  Clock, CheckCircle2, XCircle, Check, Info, Settings2, Laptop, Building,
+  User, KeyRound, Layers, History, RefreshCw,
+  Clock, CheckCircle2, XCircle, Check, Info, Settings2, Building,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { KompaniyaSozlamaPanel } from '../../components/kompaniya-sozlama/KompaniyaSozlamaPanel';
@@ -618,7 +618,6 @@ type TabKey = typeof TABS[number]['key'];
 
 function ControlCenterTabs({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaId: number; kompaniyaNom: string; isDirector: boolean }) {
   const [params, setParams] = useSearchParams();
-  const { superadmin } = useKompaniya();
   const tablar = TABS;
   const tabParam = params.get('tab');
   const tab: TabKey = tablar.some((x) => x.key === tabParam) ? tabParam as TabKey : 'profil';
