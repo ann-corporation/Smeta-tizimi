@@ -19,7 +19,7 @@ const XATOLAR: Record<string, string> = {
 };
 export const bolimXato = (code?: string) => (code && XATOLAR[code]) || 'Amal bajarilmadi.';
 
-export class BolimXato extends Error { constructor(public code?: string) { super(bolimXato(code)); } }
+export class BolimXato extends Error { code?: string; constructor(code?: string) { super(bolimXato(code)); this.code = code; } }
 
 export async function bolimlarOl(kompaniyaId: number): Promise<BolimRoyxat> {
   const r = await fetch('/api/company?bolimlar=' + Number(kompaniyaId));
