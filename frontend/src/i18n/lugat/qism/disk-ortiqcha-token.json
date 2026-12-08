@@ -1,0 +1,26 @@
+{
+  "Bepul limit": {
+    "ru": "Бесплатный лимит",
+    "en": "Free limit"
+  },
+  "Ortiqcha": {
+    "ru": "Сверх лимита",
+    "en": "Overage"
+  },
+  "Bugungi narx: noma‘lum": {
+    "ru": "Цена за сегодня: неизвестна",
+    "en": "Today's cost: unknown"
+  },
+  "Bugun: {n} token": {
+    "ru": "Сегодня: {n} токенов",
+    "en": "Today: {n} tokens"
+  },
+  "Shu oy: {n} token": {
+    "ru": "За месяц: {n} токенов",
+    "en": "This month: {n} tokens"
+  },
+  "Qarz: {n} token. Yangi yuklash yopiq — balansni to‘ldiring, qarz o‘zi yechiladi.": {
+    "ru": "Долг: {n} токенов. Новые загрузки закрыты — пополните баланс, долг спишется сам.",
+    "en": "Debt: {n} tokens. New uploads are blocked — top up your balance and the debt is collected automatically."
+  }
+}

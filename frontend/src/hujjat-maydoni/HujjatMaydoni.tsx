@@ -56,6 +56,14 @@ function KvotaBar({ k, kompaniya }: { k: Kvota; kompaniya: boolean }) {
         <Link to="/admin/tokenlar" className="text-accent hover:underline">{t('Tarif va disk rejalari')}</Link>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded bg-surface-2"><i className="block h-full" style={{ width: `${foiz}%`, background: holat === 'ok' ? 'var(--accent)' : holat === 'ogoh80' ? 'var(--warn, #d97706)' : 'var(--danger, #dc2626)' }} /></div>
+      {((k.ortiqcha_bayt ?? 0) > 0 || (k.qarz_token ?? 0) > 0) && (
+        <p className="mt-2 text-[12px] text-text" data-testid="disk-ortiqcha">
+          {t('Bepul limit')}: {hmHajm(k.limit)} · {t('Ortiqcha')}: <b className="tabular-nums">{hmHajm(k.ortiqcha_bayt)}</b>
+          {' · '}{k.kunlik_token == null ? t('Bugungi narx: noma‘lum') : t('Bugun: {n} token', { n: k.kunlik_token })}
+          {k.oy_token != null && <> · {t('Shu oy: {n} token', { n: k.oy_token })}</>}
+          {(k.qarz_token ?? 0) > 0 && <span className="text-danger"> · {t('Qarz: {n} token. Yangi yuklash yopiq — balansni to‘ldiring, qarz o‘zi yechiladi.', { n: k.qarz_token ?? 0 })}</span>}
+        </p>
+      )}
       {holat !== 'ok' && (
         <p className="mt-2 text-[12px] text-text" role="alert">
           {holat === 'toldi' ? t('Disk to‘ldi: yangi fayl yuklab bo‘lmaydi, mavjud fayllarni ochish va yuklab olish davom etadi.') : t('Disk deyarli to‘ldi ({f}%). Joy bo‘shating yoki rejani oshiring.', { f: Math.round(foiz) })}

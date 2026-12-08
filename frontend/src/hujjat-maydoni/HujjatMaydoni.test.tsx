@@ -32,6 +32,28 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
+describe('Disk ortiqcha token: kvota paneli', () => {
+  it('limitdan oshgan: bepul limit, ortiqcha hajm va bugungi token ko‘rinadi', async () => {
+    m.royxat.mockResolvedValue(royxat({ kvota: { ...kvota, ishlatilgan: 1500, limit: 1000, ortiqcha_bayt: 500, kunlik_token: 0.14, oy_token: 1.5, qarz_token: 0.28, qarz_blok: true } }));
+    korsat();
+    const p = await screen.findByTestId('disk-ortiqcha');
+    expect(p.textContent).toContain('Bepul limit');
+    expect(p.textContent).toContain('Bugun: 0.14 token');
+    expect(p.textContent).toContain('Shu oy: 1.5 token');
+    expect(p.textContent).toContain('Qarz: 0.28 token');
+  });
+  it('shaxsiy disk: narx noma‘lum (0 emas) deb ko‘rsatiladi; ortiqcha yo‘q bo‘lsa blok yo‘q', async () => {
+    m.royxat.mockResolvedValue(royxat({ kvota: { ...kvota, ishlatilgan: 1500, limit: 1000, ortiqcha_bayt: 500, kunlik_token: null } }));
+    korsat();
+    expect((await screen.findByTestId('disk-ortiqcha')).textContent).toContain('Bugungi narx: noma‘lum');
+    cleanup();
+    m.royxat.mockResolvedValue(royxat());
+    korsat();
+    await screen.findByRole('tablist', { name: 'Bo‘limlar' });
+    expect(screen.queryByTestId('disk-ortiqcha')).toBeNull();
+  });
+});
+
 describe('Disk A3: tablar', () => {
   it('kompaniya bor: FAQAT Mening diskim | Kompaniya diski | Ulashilgan | Savat', async () => {
     korsat();
