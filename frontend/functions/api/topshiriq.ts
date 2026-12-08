@@ -2,6 +2,8 @@
  * topshiriq.ts - P1 TOPSHIRIQ shlyuzi (E7 §3.2). Actor HAR DOIM sessiyadan; a'zolik, rol, tomon va o'tish qoidalari BAZADA (RPC).
  *   GET  ?yonalish=menga|mendan&kompaniya_id=&holat=&obyekt_id=&keyin_id=&limit=
  *   POST { amal:'ber', kompaniya_id, operation_id, tur, ijrochi_kompaniya_id?, ijrochi_foydalanuvchi_id?, aloqa_id?, obyekt_id?, sarlavha, matn?, muddat? }
+ *   GET qo'shimcha: bolim=1 (bo'lim ustunlari) | bolim_id= (bitta bo'lim) | mening=1 (mening bo'limlarimga) -> t2_topshiriqlar_bolim_v1
+ *   POST 'ber' + bolim_id -> t2_topshiriq_bolimga_ber_v1 (ichki topshiriq bo'limga; aniq ijrochi bilan birga emas)
  *   POST { amal:'otish', kompaniya_id, operation_id, topshiriq_id, kutilgan_versiya, holat, izoh?, dalil_hujjat_idlar? }
  * RPC nomlari qat'iy ro'yxatdan. Middleware ruxsat ro'yxatida emas (ijrochi usta fakt.write ga ega emas): ruxsat RPC ichida.
  */
@@ -45,6 +47,11 @@ export function yozishYuki(so: Yuk): { rpc: string; yuk: Yuk } | string {
     if (!sarlavha) return 'Sarlavha kerak';
     const tur = typeof so.tur === 'string' ? so.tur : 'ish';
     if (!TURLAR.includes(tur)) return 'Tur noto‘g‘ri';
+    const bolim = butun(so.bolim_id);
+    if (bolim) return { rpc: 't2_topshiriq_bolimga_ber_v1', yuk: {
+      p_kompaniya_id: kompaniya, p_operation_id: so.operation_id, p_tur: tur, p_ijrochi_foydalanuvchi_id: butun(so.ijrochi_foydalanuvchi_id),
+      p_obyekt_id: butun(so.obyekt_id), p_sarlavha: sarlavha, p_matn: matn(so.matn, 4000),
+      p_muddat: typeof so.muddat === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(so.muddat) ? so.muddat : null, p_bolim_id: bolim } };
     return { rpc: 't2_topshiriq_ber_v1', yuk: {
       p_kompaniya_id: kompaniya, p_operation_id: so.operation_id, p_tur: tur,
       p_ijrochi_kompaniya_id: butun(so.ijrochi_kompaniya_id), p_ijrochi_foydalanuvchi_id: butun(so.ijrochi_foydalanuvchi_id),
@@ -88,6 +95,13 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   if (!kompaniya || (yonalish !== 'menga' && yonalish !== 'mendan')) return Response.json({ ok: false, error: 'So‘rov noto‘g‘ri' }, { status: 400 });
   const holat = q.get('holat');
   if (holat && !HOLATLAR.includes(holat)) return Response.json({ ok: false, error: 'Holat noto‘g‘ri' }, { status: 400 });
+  if (q.get('bolim') === '1' || q.has('bolim_id') || q.get('mening') === '1') {
+    const rb = await rpc(ctx.env, 't2_topshiriqlar_bolim_v1', {
+      p_actor_id: a, p_kompaniya_id: kompaniya, p_yonalish: yonalish, p_holat: holat || null,
+      p_obyekt_id: butun(q.get('obyekt_id')), p_bolim_id: butun(q.get('bolim_id')), p_mening: q.get('mening') === '1',
+      p_limit: Math.min(butun(q.get('limit')) ?? 30, 100), p_keyin_id: butun(q.get('keyin_id')) });
+    return Response.json(rb.body, { status: rb.status, ...JAVOB });
+  }
   const r = await rpc(ctx.env, 't2_topshiriqlar_v1', {
     p_actor_id: a, p_kompaniya_id: kompaniya, p_yonalish: yonalish, p_holat: holat || null,
     p_obyekt_id: butun(q.get('obyekt_id')), p_limit: Math.min(butun(q.get('limit')) ?? 30, 100), p_keyin_id: butun(q.get('keyin_id')) });

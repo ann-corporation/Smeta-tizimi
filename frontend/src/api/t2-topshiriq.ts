@@ -6,6 +6,7 @@ export type Topshiriq = {
   id: number; tur: string; holat: TopshiriqHolat; sarlavha: string; matn: string | null; muddat: string | null;
   obyekt_id: number | null; obyekt_nom: string | null; beruvchi_kompaniya_id: number; beruvchi_nom: string;
   ijrochi_kompaniya_id: number; ijrochi_foydalanuvchi_id: number | null; oxirgi_izoh: string | null;
+  bolim_id?: number | null; bolim_nom?: string | null;
   versiya: number; yaratildi: string; yangilandi: string;
 };
 type Javob = { ok: boolean; code?: string; error?: string; id?: number; versiya?: number; takror?: boolean };
@@ -28,9 +29,12 @@ async function post(body: Record<string, unknown>): Promise<Javob> {
   } catch { return { ok: false, error: 'Tarmoq xatosi' }; }
 }
 
-export async function topshiriqlarOl(kompaniyaId: number, yonalish: 'menga' | 'mendan', holat?: TopshiriqHolat): Promise<{ ok: true; qatorlar: Topshiriq[] } | { ok: false; error: string }> {
+/** bolim: undefined = eski ro'yxat; 'hammasi' = bo'lim ustunlari bilan; 'mening' = mening bo'limlarimga; son = bitta bo'lim. */
+export type BolimFiltr = undefined | 'hammasi' | 'mening' | number;
+export async function topshiriqlarOl(kompaniyaId: number, yonalish: 'menga' | 'mendan', holat?: TopshiriqHolat, bolim?: BolimFiltr): Promise<{ ok: true; qatorlar: Topshiriq[] } | { ok: false; error: string }> {
   try {
     const q = new URLSearchParams({ kompaniya_id: String(kompaniyaId), yonalish, ...(holat ? { holat } : {}) });
+    if (bolim === 'hammasi') q.set('bolim', '1'); else if (bolim === 'mening') q.set('mening', '1'); else if (typeof bolim === 'number') q.set('bolim_id', String(bolim));
     const r = await fetch('/api/topshiriq?' + q.toString());
     const j = await r.json() as Javob & { qatorlar?: Topshiriq[] };
     return j.ok && Array.isArray(j.qatorlar) ? { ok: true, qatorlar: j.qatorlar } : { ok: false, error: topshiriqXato(j) };
@@ -38,9 +42,9 @@ export async function topshiriqlarOl(kompaniyaId: number, yonalish: 'menga' | 'm
 }
 
 export const topshiriqBer = (p: { kompaniyaId: number; sarlavha: string; matn?: string; muddat?: string; obyektId?: number | null;
-  ijrochiKompaniyaId?: number | null; ijrochiFoydalanuvchiId?: number | null; aloqaId?: number | null; tur?: string }) =>
+  ijrochiKompaniyaId?: number | null; ijrochiFoydalanuvchiId?: number | null; aloqaId?: number | null; tur?: string; bolimId?: number | null }) =>
   post({ amal: 'ber', kompaniya_id: p.kompaniyaId, operation_id: yangiOperationId(), tur: p.tur ?? 'ish', sarlavha: p.sarlavha, matn: p.matn,
-    muddat: p.muddat, obyekt_id: p.obyektId, ijrochi_kompaniya_id: p.ijrochiKompaniyaId, ijrochi_foydalanuvchi_id: p.ijrochiFoydalanuvchiId, aloqa_id: p.aloqaId });
+    muddat: p.muddat, obyekt_id: p.obyektId, ijrochi_kompaniya_id: p.ijrochiKompaniyaId, ijrochi_foydalanuvchi_id: p.ijrochiFoydalanuvchiId, aloqa_id: p.aloqaId, bolim_id: p.bolimId ?? undefined });
 
 export const topshiriqOtish = (p: { kompaniyaId: number; topshiriq: Pick<Topshiriq, 'id' | 'versiya'>; holat: TopshiriqHolat; izoh?: string; dalil?: number[] }) =>
   post({ amal: 'otish', kompaniya_id: p.kompaniyaId, operation_id: yangiOperationId(), topshiriq_id: p.topshiriq.id,

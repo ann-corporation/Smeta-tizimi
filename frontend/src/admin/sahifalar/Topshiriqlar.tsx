@@ -2,7 +2,8 @@
 import { matnSora } from '../../umumiy/ui/Tasdiq';
 import { useCallback, useEffect, useState } from 'react';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
-import { harakatlar, topshiriqBer, topshiriqlarOl, topshiriqOtish, topshiriqXato, type Topshiriq, type TopshiriqHolat } from '../../api/t2-topshiriq';
+import { useBolimlar } from '../../api/t2-bolim';
+import { harakatlar, topshiriqBer, topshiriqlarOl, type BolimFiltr, topshiriqOtish, topshiriqXato, type Topshiriq, type TopshiriqHolat } from '../../api/t2-topshiriq';
 import { t } from '../../i18n/til';
 
 export const HOLAT_NOMI: Record<TopshiriqHolat, string> = {
@@ -27,14 +28,18 @@ export default function Topshiriqlar() {
   const [qatorlar, setQatorlar] = useState<Topshiriq[]>([]);
   const [xato, setXato] = useState(''); const [band, setBand] = useState(false);
   const [sarlavha, setSarlavha] = useState(''); const [muddat, setMuddat] = useState('');
+  const bolimlar = useBolimlar(joriyId).data?.bolimlar ?? [];
+  const [filtr, setFiltr] = useState<string>('');   // '' = hammasi, 'mening', yoki bo'lim id
+  const [bolimId, setBolimId] = useState<string>(''); // yangi topshiriq manzili
+  const bolimFiltr: BolimFiltr = !bolimlar.length ? undefined : filtr === '' ? 'hammasi' : filtr === 'mening' ? 'mening' : Number(filtr);
 
   const yukla = useCallback(async () => {
     if (!joriyId) return;
     setBand(true);
-    const r = await topshiriqlarOl(joriyId, yonalish);
+    const r = await topshiriqlarOl(joriyId, yonalish, undefined, bolimFiltr);
     if (r.ok) { setQatorlar(r.qatorlar); setXato(''); } else setXato(r.error);
     setBand(false);
-  }, [joriyId, yonalish]);
+  }, [joriyId, yonalish, bolimFiltr]);
   useEffect(() => { void yukla(); }, [yukla]);
 
   async function otkaz(q: Topshiriq, holat: TopshiriqHolat, izohKerak?: boolean) {
@@ -46,8 +51,8 @@ export default function Topshiriqlar() {
   }
   async function ber() {
     if (!joriyId || !sarlavha.trim()) return;
-    const r = await topshiriqBer({ kompaniyaId: joriyId, sarlavha: sarlavha.trim(), muddat: muddat || undefined });
-    if (!r.ok) setXato(topshiriqXato(r)); else { setSarlavha(''); setMuddat(''); await yukla(); }
+    const r = await topshiriqBer({ kompaniyaId: joriyId, sarlavha: sarlavha.trim(), muddat: muddat || undefined, bolimId: bolimId ? Number(bolimId) : undefined });
+    if (!r.ok) setXato(topshiriqXato(r)); else { setSarlavha(''); setMuddat(''); setBolimId(''); await yukla(); }
   }
 
   if (!joriyId) return <div className="p-6 text-text-dim">{t('Avval ish joyini tanlang')}</div>;
@@ -65,9 +70,22 @@ export default function Topshiriqlar() {
       {yonalish === 'mendan' && (
         <div className="fz-panel mb-4">
           <input value={sarlavha} onChange={(e) => setSarlavha(e.target.value)} maxLength={200} placeholder={t('Topshiriq sarlavhasi')} className="min-h-12 px-3" />
+          {bolimlar.length > 0 && (
+            <select value={bolimId} onChange={(e) => setBolimId(e.target.value)} aria-label={t('Bo‘limga')} className="min-h-12 px-3">
+              <option value="">{t('Bo‘limsiz (umumiy)')}</option>
+              {bolimlar.map((b) => <option key={b.id} value={b.id}>{b.nom}</option>)}
+            </select>
+          )}
           <input type="date" value={muddat} onChange={(e) => setMuddat(e.target.value)} className="min-h-12 px-3" />
           <button type="button" onClick={() => void ber()} disabled={!sarlavha.trim()} className="fz-btn fz-btn--primary fz-btn--lg min-h-12">{t('Topshiriq berish')}</button>
         </div>
+      )}
+      {bolimlar.length > 0 && (
+        <select value={filtr} onChange={(e) => setFiltr(e.target.value)} aria-label={t('Bo‘lim bo‘yicha filtr')} className="mb-3 min-h-12 w-full px-3">
+          <option value="">{t('Barcha bo‘limlar')}</option>
+          <option value="mening">{t('Mening bo‘limlarim')}</option>
+          {bolimlar.map((b) => <option key={b.id} value={b.id}>{b.nom}</option>)}
+        </select>
       )}
       {xato && <div role="alert" className="fz-note fz-note--danger mb-3">{xato}</div>}
       {band && <div className="text-text-dim">{t('yuklanmoqda…')}</div>}
@@ -79,7 +97,7 @@ export default function Topshiriqlar() {
               <div className="min-w-0 flex-1 font-medium text-text">{q.sarlavha}</div>
               <span className={`fz-stamp ${HOLAT_MUHR[q.holat] ?? ''}`}>{t(HOLAT_NOMI[q.holat])}</span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 text-sm text-text-dim">{[q.obyekt_nom, q.beruvchi_nom, q.muddat].filter(Boolean).join(' · ')}{muddatOtganmi(q) && <span className="fz-chip fz-chip--danger">{t('Muddat o‘tgan')}</span>}</div>
+            <div className="flex flex-wrap items-center gap-1.5 text-sm text-text-dim">{[q.bolim_nom, q.obyekt_nom, q.beruvchi_nom, q.muddat].filter(Boolean).join(' · ')}{muddatOtganmi(q) && <span className="fz-chip fz-chip--danger">{t('Muddat o‘tgan')}</span>}</div>
             {q.oxirgi_izoh && <div className="text-sm text-text-dim">{q.oxirgi_izoh}</div>}
             <div className="mt-2 flex flex-wrap gap-2">
               {harakatlar(q.holat, yonalish).map((h) => (

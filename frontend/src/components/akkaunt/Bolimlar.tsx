@@ -14,6 +14,7 @@ import { MavzuTanlagich } from '../../umumiy/ui/Mavzu';
 import { t } from '../../i18n/til';
 import { PERMISSION_LABELS } from '../../lib/company-authorization/permission-labels';
 import { topshiriqlarOl } from '../../api/t2-topshiriq';
+import { MeningBolimlarim } from '../../admin/components/BolimlarTab';
 import { SERVER_YANGILANMAGAN, ProfilXatosi, useProfil, xatoMatn } from '../../api/profil';
 import { ProfilForma } from './ProfilForma';
 import { UsernameKarta } from '../username/UsernameKarta';
@@ -161,6 +162,7 @@ export function KompaniyalarBolimi() {
                     : <button type="button" className="fz-btn fz-btn--sm" onClick={() => k.tanla(r.kompaniyaId)}>{t('Tanlash')}</button>}
                 </div>
                 <div className="flex flex-wrap gap-1">{r.rollar.map((x) => <span key={x} className="fz-chip">{t(rolNomi(x))}</span>)}</div>
+                {joriy && <MeningBolimlarim kompaniyaId={r.kompaniyaId} />}
                 <div className="text-[12px] text-text-dim">
                   {t('Ruxsatlar')}: {sonYoki(p ? p.length : null)} · {t('yozish ruxsatlari')}: {sonYoki(yozish)}
                 </div>
