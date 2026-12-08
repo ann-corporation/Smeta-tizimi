@@ -56,7 +56,8 @@ export const aosr = tool({
   nom: 'aosr',
   tavsif: 'Ijro hujjatlari (AOSR) ga yozish: faqat ko\'rish uchun — `aosr_royxat` dan foydalaning (`amal:"royxat"` eskirgan — `aosr_royxat` dan foydalaning). '
     + '`amal:"bogla"` — mavjud AOSR (`aosr_id`) ni smeta ishlari + hajm bilan bog\'lash (`t2_aosr_bog_hajm_v1`); '
-    + '`amal:"qoralama_yarat"` — tanlangan ish qatorlari (`qator_ids`) uchun ommaviy AOSR qoralama yaratish (`t2_aosr_asos_qoralama_v1`); '
+    + '`amal:"qoralama_yarat"` — tanlangan ish qatorlari (`qator_ids`) uchun ommaviy AOSR qoralama yaratish (`t2_aosr_asos_qoralama_v1`); bitta qatorga KETMA-KET bir nechta akt: `qator_hajm` [{qator_id, hajm_natural, birlik, jami_natural}] - avvalgi akt yopilmaguncha («yangi») keyingisi ochilmaydi (`parallel:true` - ogohlantirish bilan ruxsat); '
+    + 'natural hajm: `bogla` da `hajm_natural`+`birlik`+`jami_natural` («302 nasosdan 222 tasi»), yig\'indi jamidan oshsa rad; qamrov - view `t2_aosr_natural_qamrov_v1`; '
     + 'Ommaviy bog\'lash (A1): `amal:"bog_taklif"` (o\'qish: bog\'lanmagan aktlar + top-3 qator taklifi + qamrov), `amal:"bog_tasdiq"` (`obyekt_id` + `juftlar` [{aosr_id,qator_id}]; `dry_run` standart true — avval ko\'ring, so\'ng `dry_run:false`); '
     + 'Hisobotlar: `amal:"yetishmaydi"` (yashirin ishga akt yo\'q; bog\'lanmaganlar alohida), `amal:"avto_qoralama"` (akt yo\'q ishlar uchun QORALAMA, dry_run standart true), `amal:"hajm_farq"` (akt hajmi vs F-2); '
     + '`amal:"sana_muammo"` — (`obyekt_id`, `muammo_turi`: buzuq|teskari|kelajak|sanasiz|hammasi) noto\'g\'ri/sanasiz sanali aktlar ro\'yxati, faqat o\'qish; '
@@ -68,9 +69,20 @@ export const aosr = tool({
     aosr_id: z.number().int().positive().optional(),
     bog: z.array(z.object({
       qator_id: z.number().int().positive(),
-      hajm: z.number().min(0).nullable().optional(),
+      hajm: z.number().min(0).nullable().optional().describe('komplekt ulushi (qator hajmiga nisbatan)'),
+      hajm_natural: z.number().min(0).optional().describe('shu akt yopgan natural hajm (masalan 100 dona); ulush avtomatik hisoblanadi; yig\'indi jami_natural dan oshmaydi'),
+      birlik: z.string().max(30).optional().describe('natural birlik (dona, kompl...)'),
+      jami_natural: z.number().positive().optional().describe('pozitsiyaning JAMI natural hajmi (masalan 302); bir marta beriladi/yangilanadi'),
       ochir: z.boolean().optional(),
     })).min(1).max(500).optional(),
+    qator_hajm: z.array(z.object({
+      qator_id: z.number().int().positive(),
+      hajm_natural: z.number().positive().optional().describe('berilmasa - qoldiq natural hajmning hammasi'),
+      birlik: z.string().max(30).optional(),
+      jami_natural: z.number().positive().optional(),
+      hajm: z.number().positive().optional().describe('natural bo\'lmasa: komplekt ulushi'),
+    })).min(1).max(200).optional().describe('qoralama_yarat: qator bo\'yicha hajm (ketma-ket bosqich akti uchun)'),
+    parallel: z.boolean().optional().describe('qoralama_yarat: avvalgi akt yopilmagan bo\'lsa ham yangisini ochish (ogohlantirish bilan); standart false'),
     qator_ids: z.array(z.number().int().positive()).min(1).max(200).optional(),
     juftlar: z.array(z.object({ aosr_id: z.number().int().positive(), qator_id: z.number().int().positive() })).min(1).max(500).optional().describe('bog_tasdiq: tasdiqlangan (akt, qator) juftlari'),
     hajm_yoz: z.boolean().optional().describe('bog_tasdiq: hajmni fakt asosida yozish (standart true; bir qatorga bir nechta akt bo\'lsa NULL)'),
@@ -169,6 +181,8 @@ export const aosr = tool({
         p_qator_ids: [...new Set(a.qator_ids)],
         p_operation_id: a.operation_id ?? randomUUID(),
         p_kim: `mcp:actor:${aktor}`,
+        ...(a.qator_hajm?.length ? { p_hajm: Object.fromEntries(a.qator_hajm.map((x) => [String(x.qator_id), { hajm_natural: x.hajm_natural, birlik: x.birlik, jami_natural: x.jami_natural, hajm: x.hajm }])) } : {}),
+        ...(a.parallel ? { p_parallel: true } : {}),
       }, aktor);
       return { obyekt_id: a.obyekt_id, natija: res };
     });

@@ -60,9 +60,9 @@ const TAVSIF: Record<string, ReturnType<typeof tavsif>> = {
   t2_aosr_bog_hajm_v1: tavsif('t2_aosr_bog_hajm_v1', [
     ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_aosr_id', 'bigint'], ['p_bog', 'jsonb'], ['p_operation_id', 'uuid'],
   ]),
-  t2_aosr_asos_qoralama_v1: tavsif('t2_aosr_asos_qoralama_v1', [
-    ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_obyekt_id', 'bigint'], ['p_qator_ids', 'bigint[]'], ['p_operation_id', 'uuid'], ['p_kim', 'text'],
-  ]),
+  t2_aosr_asos_qoralama_v1: { ...tavsif('t2_aosr_asos_qoralama_v1', [
+    ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_obyekt_id', 'bigint'], ['p_qator_ids', 'bigint[]'], ['p_operation_id', 'uuid'], ['p_kim', 'text'], ['p_hajm', 'jsonb'], ['p_parallel', 'boolean'],
+  ]), default_soni: 3 },
   t2_aosr_bog_ommaviy_v1: tavsif('t2_aosr_bog_ommaviy_v1', [
     ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_obyekt_id', 'bigint'], ['p_juftlar', 'jsonb'], ['p_hajm_yoz', 'boolean'], ['p_dry_run', 'boolean'], ['p_operation_id', 'uuid'],
   ]),
@@ -376,9 +376,13 @@ describe('moliya, ombor/M-29, AOSR va topshiriq toollari', () => {
 
     const aBog = JSON.parse((await toolChaqir(aosr, mu, { amal: 'bogla', aosr_id: 88, bog: [{ qator_id: 50, hajm: 10 }] })).content[0].text);
     expect(aBog.natija.natija.saqlandi).toBe(1);
+    const aBogNr = (await toolChaqir(aosr, mu, { amal: 'bogla', aosr_id: 88, bog: [{ qator_id: 50, hajm_natural: 100, birlik: 'dona', jami_natural: 302 }] })).content[0].text; const aBogN = JSON.parse(aBogNr);
+    expect(aBogN.natija.natija.saqlandi).toBe(1);
 
-    const aQor = JSON.parse((await toolChaqir(aosr, mu, { amal: 'qoralama_yarat', obyekt_id: 900, qator_ids: [50] })).content[0].text);
+    const aQorr = (await toolChaqir(aosr, mu, { amal: 'qoralama_yarat', obyekt_id: 900, qator_ids: [50] })).content[0].text; const aQor = JSON.parse(aQorr);
     expect(aQor.natija.natija.yaratildi).toHaveLength(1);
+    const aQorNr = (await toolChaqir(aosr, mu, { amal: 'qoralama_yarat', obyekt_id: 900, qator_ids: [50], qator_hajm: [{ qator_id: 50, hajm_natural: 80 }], parallel: true })).content[0].text; const aQorN = JSON.parse(aQorNr);
+    expect(aQorN.natija.natija.yaratildi).toHaveLength(1);
 
     const aTas = JSON.parse((await toolChaqir(aosr, mu, { amal: 'bog_tasdiq', obyekt_id: 900, juftlar: [{ aosr_id: 88, qator_id: 50 }] })).content[0].text);
     expect(aTas.natija.natija.yozildi).toBe(1);

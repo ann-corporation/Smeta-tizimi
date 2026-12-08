@@ -9,6 +9,8 @@ on:
       - 'supabase/tests/aosr-imzo-pdf-pglite.mjs'
       - 'supabase/migrations/*t2_aosr_smeta_bog*'
       - 'supabase/tests/aosr-smeta-bog-pglite.mjs'
+      - 'supabase/migrations/*t2_aosr_kop_akt*'
+      - 'supabase/tests/aosr-kop-akt-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -32,3 +34,4 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/aosr-boglanish-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/aosr-imzo-pdf-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/aosr-smeta-bog-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/aosr-db/node_modules/@electric-sql/pglite" node supabase/tests/aosr-kop-akt-pglite.mjs
