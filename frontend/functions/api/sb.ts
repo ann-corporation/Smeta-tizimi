@@ -481,8 +481,11 @@ export const onRequestPost: PagesFunction<{
         if (!Number.isFinite(kid) || kid <= 0) {
           return Response.json({ ok: false, error: 'kompaniya_id noto\'g\'ri' });
         }
-        if (!Array.isArray(sess.kompaniyalar) ||
-            !sess.kompaniyalar.some((a) => a.kompaniya_id === kid)) {
+        /* token_holat_v1: platforma superadmini a'zo bo'lmagan ish joyi balansini ham ko'radi (Qobiq «Kompaniya» hisobi); RPC
+           t2_actor_kompaniya_azo_tekshir o'zi superadminni alohida tekshiradi — boshqa foydalanuvchi uchun bu yo'l OCHILMAYDI. */
+        const superadminBalans = so.soro === 'token_holat_v1' && sess.rol === 'superadmin';
+        if (!superadminBalans && (!Array.isArray(sess.kompaniyalar) ||
+            !sess.kompaniyalar.some((a) => a.kompaniya_id === kid))) {
           return Response.json(
             { ok: false, error: 'Bu kompaniyaga ruxsat yo\'q' }, { status: 403 });
         }

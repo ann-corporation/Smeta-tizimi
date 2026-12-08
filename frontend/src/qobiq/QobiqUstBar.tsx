@@ -12,7 +12,8 @@ import { turiPrefiksi } from '../umumiy/kontekst/IshJoyiAmallari';
 import { tizimdanChiq } from '../umumiy/kontekst/chiqish';
 import { tokenHolatOl } from '../api/t2-token';
 import { initsiallar } from '../components/akkaunt/akkaunt-lib';
-import { t, tilLocale } from '../i18n/til';
+import { t } from '../i18n/til';
+import { balansMatni, balansSoni, shaxsiyIshJoyi } from './balans';
 import { korinadiganIshJoylari, qobiqTanlovQoy, type QoshishKorinadi } from './reestr';
 
 const BALANS_STALE_MS = 60_000;
@@ -23,16 +24,15 @@ function useBalans(kompaniyaId: number | null) {
     enabled: kompaniyaId != null,
     staleTime: BALANS_STALE_MS,
     retry: 1,
-    queryFn: async () => { const r = await tokenHolatOl(kompaniyaId as number); return r.ok ? r.natija.balans : null; },
+    queryFn: async () => { const r = await tokenHolatOl(kompaniyaId as number); return r.ok ? balansSoni(r.natija.balans) : null; },
   });
 }
 
-const son = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString(tilLocale()));
 
 export function Balanslar() {
   const k = useKompaniya();
   const navigate = useNavigate();
-  const shaxsiy = k.kompaniyalar.find((c) => c.turi === 'shaxsiy') ?? null;
+  const shaxsiy = shaxsiyIshJoyi(k.kompaniyalar);
   const tashkilot = k.joriy && k.joriy.turi !== 'shaxsiy' ? k.joriy : null;
   const men = useBalans(shaxsiy?.id ?? null);
   const komp = useBalans(tashkilot?.id ?? null);
@@ -44,10 +44,10 @@ export function Balanslar() {
   return (
     <div className="flex items-center gap-1" data-testid="qobiq-balanslar">
       <button type="button" onClick={och} className={stil(menTolaydi)} title={t('Shaxsiy hisob (shaxsiy ish joyi balansi)')} data-testid="balans-men">
-        <span aria-hidden="true">🪙</span> {t('Men')} <span className="tabular-nums">{son(men.data)}</span>
+        <span aria-hidden="true">🪙</span> {t('Men')} <span className="tabular-nums">{balansMatni(men.data)}</span>
       </button>
       <button type="button" onClick={och} className={stil(kompTolaydi)} title={t('Kompaniya hisobi (tanlangan tashkilot balansi)')} data-testid="balans-kompaniya">
-        <span aria-hidden="true">🏢</span> {t('Kompaniya')} <span className="tabular-nums">{son(tashkilot ? komp.data : null)}</span>
+        <span aria-hidden="true">🏢</span> {t('Kompaniya')} <span className="tabular-nums">{balansMatni(tashkilot ? komp.data : null)}</span>
       </button>
     </div>
   );
