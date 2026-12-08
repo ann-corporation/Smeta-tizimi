@@ -123,7 +123,7 @@ begin
   perform public._t2_tomon_azo(p_actor_id, p_kompaniya_id, 'taqdim');
   r := public._t2_aosr_pozitsiya_belgila_v1(p_kompaniya_id, p_qator_id, p_jami_natural, p_birlik);
   if (r->>'ok')::boolean is not true then return r; end if;
-  select obyekt_id into v_o from public.t2_qator where id = p_qator_id;
+  select obyekt_id into v_o from public.t2_qator where id = p_qator_id and coalesce(versiya_holat, 'faol') = 'faol';
   perform public.t2_audit_yoz(p_kompaniya_id, 'aosr_pozitsiya_jami', 'smeta', v_o,
     format('qator=%s jami=%s %s operation_id=%s', p_qator_id, p_jami_natural, r->>'birlik', p_operation_id), 'actor:' || p_actor_id::text, null);
   v_used := public._t2_aosr_natural_ishlatilgan_v1(p_qator_id);
