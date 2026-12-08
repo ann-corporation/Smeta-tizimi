@@ -26,10 +26,25 @@
     "ops/tasks/TOMON-KATALOG-20261208.json",
     "supabase/migrations/20270212001200_t2_tomon_katalog_v1.sql",
     "supabase/migrations/20270212001200_t2_tomon_katalog_v1.rollback.sql",
-    "supabase/tests/tomon-katalog-pglite.mjs"
+    "supabase/tests/tomon-katalog-pglite.mjs",
+    "docs/ops/TELEGRAM_BOT_QAMROV.md",
+    "frontend/functions/_shared/katalog-nom.json",
+    "frontend/src/lib/yordamchi/sinonim.ts",
+    "frontend/src/lib/yordamchi/vosita/qamrov.ts",
+    "frontend/src/lib/reestr/amal-hali-yoq.ts",
+    "frontend/src/umumiy/marshrutTekshir.ts",
+    "frontend/src/lib/nav/navFiltr.test.ts",
+    "frontend/src/lib/reestr/__fixtures__/nav-guruhlar.json",
+    "frontend/src/lib/reestr/__snapshots__/reestr.ishJoylari.test.ts.snap",
+    "frontend/src/lib/reestr/__snapshots__/tomon-rol.contract.test.ts.snap"
   ],
   "depends_on": [],
-  "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md", "docs/architecture/ekotizim/E1_TOMON_MODELI.md", "docs/architecture/ekotizim/E7_SHAXS_KATALOG_PRIMITIVLAR.md"],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/architecture/ekotizim/E1_TOMON_MODELI.md",
+    "docs/architecture/ekotizim/E7_SHAXS_KATALOG_PRIMITIVLAR.md"
+  ],
   "production_write_allowed": false,
   "note": "Migratsiya prodga qo'llanmagan (egasi qo'llaydi). Additiv hunklar umumiy fayllarda: sahifa.ts (yangi sahifa + nav band), App.tsx (route), KompaniyaPage.tsx (profil tabiga faoliyat bloki), tomon.ts (yangi bo'limlar/amallar; yangi API yo'q). Shaxsiy ish joyi katalogda faqat t2_mutaxassis_profil.ochiq (egasi roziligi)."
 }
