@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/yangi-qobiq",
   "base_sha": "f76a3ad57",
-  "status": "active",
+  "status": "merged",
   "depends_on": [],
   "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md"],
   "production_write_allowed": false,
