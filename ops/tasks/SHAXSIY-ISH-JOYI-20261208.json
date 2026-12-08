@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/shaxsiy-ish-joyi",
   "base_sha": "1565b4d39",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     ".github/workflows/shaxsiy-ish-joyi-sql.yml",
     "android-native/shared/src/main/resources/site-i18n/en.json",
