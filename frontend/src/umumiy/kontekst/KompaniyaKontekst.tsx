@@ -147,7 +147,7 @@ export function KompaniyaProvider({ children }: { children: ReactNode }) {
   }, [uid]);
 
   const kompaniyalar = useMemo<KompaniyaQisqa[]>(
-    () => shaxsiyBirinchi<KompaniyaQisqa>(men?.context_kompaniyalar ? men.context_kompaniyalar.filter(a => a.faol).map(a => ({ id: a.kompaniya_id, nom: a.nom, kod: a.kod, rol: a.effective_role, membershipRole: a.membership_role, permissions:a.permissions, is_director: a.is_director, mavqe: null, turi: a.turi === 'shaxsiy' ? 'shaxsiy' as const : 'tashkilot' as const })) : (men?.azoliklar ?? [])
+    () => shaxsiyBirinchi(men?.context_kompaniyalar ? men.context_kompaniyalar.filter(a => a.faol).map(a => ({ id: a.kompaniya_id, nom: a.nom, kod: a.kod, rol: a.effective_role, membershipRole: a.membership_role, permissions:a.permissions, is_director: a.is_director, mavqe: null, turi: a.turi === 'shaxsiy' ? 'shaxsiy' as const : 'tashkilot' as const })) : (men?.azoliklar ?? [])
       .filter((a) => a.faol !== false)
       .map((a) => ({ id: a.kompaniya_id, nom: a.nom, kod: a.kod, rol: a.rol, is_director: a.is_director, mavqe: null, turi: a.turi === 'shaxsiy' ? 'shaxsiy' as const : 'tashkilot' as const }))),
     [men],
