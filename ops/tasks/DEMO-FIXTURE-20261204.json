@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/demo-fixture-kengaytma",
   "base_sha": "f155c1d14",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/DemoNotifications.kt",
     "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/data/DemoNotificationsTest.kt",

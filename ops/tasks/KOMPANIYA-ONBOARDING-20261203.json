@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/kompaniya-taklif-onboarding",
   "base_sha": "9c456704",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "frontend/functions/api/kompaniya-taklif.ts",
     "frontend/functions/api/kompaniya-taklif.test.ts",

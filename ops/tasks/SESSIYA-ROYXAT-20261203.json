@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/sessiyalar-ozi-xizmat",
   "base_sha": "9c456704",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",

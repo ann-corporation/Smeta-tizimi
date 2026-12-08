@@ -1,0 +1,23 @@
+{
+  "id": "Q0-QARORLAR-HUJJATLARI-20261205",
+  "title": "Q0: ekotizim qarorlari hujjatlari (V3 arxitektura, mahsulot tuzilmasi ADR, reyting, QURAI Yuk, monetizatsiya simulyatsiyasi)",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/q0-qarorlar-hujjatlari",
+  "base_sha": "67df6baed",
+  "status": "ready_for_review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "docs/architecture/EKOTIZIM_ARXITEKTURA_V3.md",
+    "docs/architecture/MAHSULOT_TUZILMASI_ADR_2026-12.md",
+    "docs/architecture/REYTING_TIZIMI_2026-12.md",
+    "docs/architecture/QURAI_YUK_2026-12.md",
+    "docs/simulyatsiya"
+  ],
+  "production_write_allowed": false,
+  "note": "Faqat hujjat. Egasi 04.12 qarorlari: boshlovchi to'laydi; to'lov intizomi ommaviy; Yuk = to'liq real-vaqt ilova; menyuda Sizdan kutilmoqda."
+}

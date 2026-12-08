@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/bux-s8-asosiy-vosita",
   "base_sha": "3dd5c12cf",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [
     "BUXGALTERIYA-ADR-20261204"
   ],
