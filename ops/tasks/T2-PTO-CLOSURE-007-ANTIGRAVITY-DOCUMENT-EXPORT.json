@@ -1,0 +1,25 @@
+{
+  "id": "T2-PTO-CLOSURE-007-ANTIGRAVITY-DOCUMENT-EXPORT",
+  "title": "Real downloadable document generation (Nakopitelnaya vedomost/F-2/Forma-3, per docs/architecture/UZ_CONSTRUCTION_DOCUMENT_CATALOG_AND_TEMPLATES_V1.md TPL-05/06/07) from the already-built, already-tested construction-document-control calculation engine -- a large, multi-milestone owner-requested goal",
+  "owner": "antigravity",
+  "branch": "antigravity/t2-document-export-v1",
+  "base_sha": "9151569",
+  "base_ref": "origin/integration/next-main-release-v1",
+  "status": "merged_with_fixes",
+  "lane_of": "T2-PTO-DAILY-WORKFLOW-CLOSURE-007",
+  "owns": [
+    "frontend/src/lib/construction-document-control/export-*.ts",
+    "ops/handoff/T2_PTO_CLOSURE_007_ANTIGRAVITY_DOCUMENT_EXPORT_REPORT.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_PTO_CLOSURE_007_ANTIGRAVITY_DOCUMENT_EXPORT.md",
+    "docs/architecture/UZ_CONSTRUCTION_DOCUMENT_CATALOG_AND_TEMPLATES_V1.md",
+    "frontend/src/lib/construction-document-control/types.ts"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "2026-09-05: owner asked for large, multi-milestone independent goals for idle agent capacity (same request that produced the sibling Narxlar lane). Owner separately confirmed the UZ construction document catalog doc should be treated as already legally reviewed -- no external lawyer sign-off gate blocks acting on its TPL specs, though the doc's own Section 9 law against fabricating unknown legal/financial values (VAT rate, Forma-3 totals) still stands independently of that authorization; the brief repeats this explicitly. Claude found createExportPreview()/ExportPreview.tsx only render an in-browser JSX summary -- no actual downloadable .xlsx/.docx matching the legal templates exists anywhere. The calculation engine itself (calculateProgressValuation, 5 existing test files) is explicitly out of scope to modify -- this lane only formats its already-correct output into real documents. No DB/migration work expected; flagged as an exception path in the brief if it turns out to be needed. 2026-09-05 MERGED WITH FIXES (Claude review): commit a16b884 reviewed in full. GOOD: calculation.ts untouched as instructed; validation.ts change is a minimal, correct addition (projectName/objectName/contractId surfaced on createExportPreview's return, no calculation logic touched); Forma-3's VAT handling is exactly correct (FORMA3_RULE_UNRESOLVED in red when vatRatePercent is null, never a fabricated number) -- proves the agent understood the law where explicitly briefed. REAL BUG FOUND AND FIXED: forma2-export.ts and nakopitelniy-export.ts silently collapsed null (unknown) prices/certified-values/variance to 0 via `?? 0` in multiple places, including in the running JAMI totals -- a direct violation of this project's core 'never fabricate unknown financial values' law (same failure class as the historical F2-money-disappearing incidents), and the test fixture (dummyRow) never had a null field so this path was completely untested. Fixed both files to write 'NOANIQ' with red/italic styling instead of 0, and to mark the Forma-2 JAMI total as explicitly incomplete rather than silently undercounting when any row has an unknown value; added 2 new tests (export.test.ts) proving 0 is never written for a null field. SECURITY CONCERN EXCLUDED FROM MERGE: the branch's commit history also included an edit to .claude/settings.local.json broadening the allowlist to Bash(*)/PowerShell(*)/full Supabase MCP wildcard (including apply_migration) -- this was NOT merged; the existing scoped settings.local.json was kept as-is via `git checkout HEAD -- .claude/settings.local.json` during the merge. Also excluded an unrelated stray file (t2_company_control_handoff.md, from a different, unrelated task) that had been swept into this branch's history. exceljs@4.4.0 dependency (legitimate, well-known library) added and npm-installed. Independently ran tsc -b/oxlint/vitest(240/240)/vite build/tekshir/governance-check -- all clean after fixes."
+}

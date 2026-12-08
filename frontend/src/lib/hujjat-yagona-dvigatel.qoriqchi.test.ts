@@ -32,9 +32,16 @@ describe('Yagona hujjat dvigateli — Ф-2 kirish nuqtalari', () => {
 
   it('server dvigateli HAR hujjat turi uchun kompaniya dizaynini qo‘llaydi', () => {
     const m = oqi(FUNCTIONS, 'api/hujjat-yarat.ts');
-    const ichki = m.slice(m.indexOf('ichkiRejimda(ctx, async () => {'));
-    expect(ichki.indexOf('hujjatDizayniniYukla(')).toBeGreaterThan(-1);
-    expect(ichki.indexOf('hujjatDizayniniYukla(')).toBeLessThan(ichki.indexOf("b.tur === 'f2'"));
+    // Hujjat yasash yagona `yasa()` da (yarat va korinish uchun): dizayn HAR tur uchun eng boshida, F-2 dan oldin yuklanadi.
+    const yasa = m.slice(m.indexOf('async function yasa('));
+    expect(yasa.indexOf('hujjatDizayniniYukla(')).toBeGreaterThan(-1);
+    expect(yasa.indexOf('hujjatDizayniniYukla(')).toBeLessThan(yasa.indexOf('f2Yasa('));
+    expect(yasa.indexOf('hujjatDizayniniYukla(')).toBeLessThan(yasa.indexOf("b.tur === 'forma3'"));
+    // Ichki rejimdagi har chaqiruv faqat ro'yxat (fayl yasamaydi) yoki yasa() orqali — dizaynni chetlab o'tadigan yo'l yo'q.
+    const chaqiruvlar = [...m.matchAll(/ichkiRejimda\(ctx,\s*(?:async\s*)?\(\)\s*=>\s*\{?\s*(?:return\s+)?(?:await\s+)?(\w+)\(/g)].map((x) => x[1]);
+    expect(chaqiruvlar.length).toBeGreaterThan(0);
+    expect(m.match(/ichkiRejimda\(/g)!.length).toBe(chaqiruvlar.length);
+    expect(new Set(chaqiruvlar)).toEqual(new Set(['royxat', 'yasa']));
   });
 });
 

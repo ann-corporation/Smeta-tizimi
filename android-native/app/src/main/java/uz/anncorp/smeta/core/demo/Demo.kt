@@ -127,6 +127,7 @@ private class DemoBff(private val context: Context, private val json: Json, priv
             path.startsWith("/api/ish-joyi") && path.contains("bolim=ish_stoli") -> ok(asset("ish_stoli_${demoParty(path)}.json"))
             // The file nowork.flag simulates a fresh company-less account (onboarding screen).
             path.startsWith("/api/ish-joyi") -> if (File(context.filesDir, "nowork.flag").exists()) ok("""{"ok":true,"ish_joylari":[]}""") else if (File(context.filesDir, "boss.flag").exists()) ok(session["ish_joyi"].toString().replace("\"prorab\"", "\"direktor\"")) else ApiResult(200, session["ish_joyi"])
+            path.startsWith("/api/sessiyalar") -> if (method == "GET") ok("""{"ok":true,"sessiyalar":[{"device_id":"00000000-0000-4000-8000-0000000000aa","platforma":"android","qurilma_nomi":"Demo telefon","os":"Android 14","ilova_versiya":"0.2.0","yaratildi":1700000000000,"oxirgi_kirish":1700000500000,"tugaydi":1900000000000,"joriy":true},{"device_id":"00000000-0000-4000-8000-0000000000bb","platforma":"windows","qurilma_nomi":"Demo PC","os":"Windows 11","ilova_versiya":"0.2.0","yaratildi":1690000000000,"oxirgi_kirish":1699000000000,"tugaydi":1900000000000,"joriy":false}]}""") else ok("""{"ok":true,"soni":1,"takror":false}""")
             path.startsWith("/api/profil") && method == "POST" -> profil(body as? JsonObject)
             path.startsWith("/api/profil") -> ok(profilJson())
             path.startsWith("/api/telegram") -> telegram(method, body as? JsonObject)
@@ -261,7 +262,7 @@ private class DemoBff(private val context: Context, private val json: Json, priv
                 path.contains("bolim=xatlar") -> ok("""{"ok":true,"natija":[{"id":9,"turi":"talabnoma","mavzu":"Armatura yetkazish muddati","holat":"yuborilgan","sana":"2026-11-13","javob_muddati":"2026-11-14","kiruvchi_raqam":"K-17","chiquvchi_raqam":"C-3","kiruvchi":true,"qarshi_nom":"Buyurtmachi MChJ","kechikkan":true},{"id":8,"turi":"xat","mavzu":"Ish grafigi","holat":"javob_berildi","sana":"2026-11-05","chiquvchi_raqam":"C-2","kiruvchi":false,"qarshi_nom":"Buyurtmachi MChJ","kechikkan":false}]}""")
                 path.contains("bolim=xat&") -> ok("""{"ok":true,"xat":{"id":9,"turi":"talabnoma","mavzu":"Armatura yetkazish muddati","matn":"Armatura yetkazib berish muddatini 20-noyabrgacha tasdiqlang.","holat":"yuborilgan","sana":"2026-11-13","javob_muddati":"2026-11-14","kiruvchi_raqam":"K-17","chiquvchi_raqam":"C-3","kiruvchi":true,"yuboruvchi_nom":"Buyurtmachi MChJ","qabul_nom":"Demo kompaniya"}}""")
                 path.contains("bolim=kiruvchi") -> ok(asset("inbox.json"))
-                path.contains("bolim=bildirishnomalar") -> ok(asset("notes.json"))
+                path.contains("bolim=bildirishnomalar") -> ok(uz.anncorp.smeta.core.data.DemoNotifications.page(path))
                 path.contains("bolim=zanjir") -> ok(asset(if (path.contains("zanjir_id=8")) "zanjir8.json" else "zanjir7.json"))
                 else -> ApiResult(400, null)
             }
@@ -579,6 +580,10 @@ private class DemoBff(private val context: Context, private val json: Json, priv
 
     /** Demo of server-side generation: the bytes are a REAL file produced by the server engine from a synthetic fixture (assets/demo/gen_f2.*). */
     override suspend fun bffPostBytes(path: String, body: JsonElement, maxBytes: Long): uz.anncorp.smeta.core.data.BytesResult {
+        if (body.jsonObject["amal"]?.toString()?.trim('"') == "korinish") {
+            val html = "<html><body><h3>Demo ko'rinish (bepul)</h3><p>Server hujjat dvigatelidan HTML ko'rinish.</p></body></html>"
+            return uz.anncorp.smeta.core.data.BytesResult(200, html.toByteArray(), "text/html", "korinish.html")
+        }
         val format = body.jsonObject["format"]?.toString()?.trim('"') ?: "pdf"
         val bytes = context.assets.open("demo/gen_f2.$format").use { it.readBytes() }
         val mime = if (format == "pdf") "application/pdf" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

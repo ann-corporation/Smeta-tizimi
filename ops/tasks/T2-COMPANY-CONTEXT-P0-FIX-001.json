@@ -1,0 +1,23 @@
+{
+  "id": "T2-COMPANY-CONTEXT-P0-FIX-001",
+  "title": "Company/tenant context foundation: unified provider, membership-scoped list, superadmin path, route scopes, raw-error UX, functions type gate, IA cleanup",
+  "owner": "claude",
+  "base_sha": "b54f68636a5ae38f6f73435a6f06df48c241e2f5",
+  "base_ref": "origin/main",
+  "branch": "fix/company-context-p0",
+  "head": "71cc123",
+  "status": "superseded",
+  "owns": [],
+  "depends_on": [
+    "NREL-001"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md",
+    "ops/handoff/T2_COMPANY_CONTEXT_UX_AUDIT_001_CODEX.md"
+  ],
+  "production_write_allowed": false,
+  "_izoh": "SUPERSEDED by T2-COMPANY-CONTROL-FOUNDATION-001 (2026-09-03) -- this branch's umumiy/kontekst/ module, tsconfig.functions.json, xato.ts, /api/soglik, and P1 IA cleanup were reconciled/merged into integration/next-main-release-v1 as part of that task. Its platform-role migration (20260914120000_t2_platforma_superadmin_context_v1, superadmin derived from t2_azolik.rol='superadmin') was NOT integrated -- owner-decided final model is Codex's separate t2_platforma_rol truth instead (see T2_COMPANY_CONTROL_FOUNDATION_001_CONTRACT.md Section 2 / CONTRACT_CONFLICT resolution). Root-cause finding (SUPABASE_KEY = anon not service_role) remains valid and tracked as its own docs/governance/CURRENT_STATE.md row (supabase_key_role) -- still owner-only, still blocking any main merge.",
+  "_izoh_prev": "BLOCKED_CLOUDFLARE_ENV_SUPABASE_KEY @ 71cc123 (kept for history). Owner authenticated Preview smoke (2026-09-02) FAIL -- barcha kanonik /admin/* sahifada 'Kompaniya ma'lumotini o'qib bo'lmadi'. ROOT CAUSE PROVEN: Cloudflare Pages SUPABASE_KEY = anon/publishable kalit, service_role EMAS. Gates yashil edi: tsc -b, tsc -p tsconfig.functions.json, npm run build, vitest 112/112, lint 0 error, npm run tekshir (t2_company_context 37 check)."
+}

@@ -6,7 +6,10 @@ const m = vi.hoisted(() => ({
   toast: vi.fn(),
   aloqalarOl: vi.fn(), zakazchikObyektlarOl: vi.fn(), taqdimlarOl: vi.fn(), taqdimTafsilotOl: vi.fn(), taqdimQarori: vi.fn(),
   taklifgaJavob: vi.fn(), resurslarOl: vi.fn(), aloqaTafsilotOl: vi.fn(), kompaniyaQidir: vi.fn(), taklifYubor: vi.fn(), kodBilanQabul: vi.fn(),
+  f2TekshiruvOl: vi.fn(),
 }));
+// F2Bayroqlar paneli (qaror kutayotgan F-2 ni ikkinchi marta, qizil bayroq bilan ko'rsatadi) tarmoqqa chiqmasin: aniq, poyga yo'q.
+vi.mock('../../api/t2-nazorat', async (asl) => ({ ...(await asl<typeof import('../../api/t2-nazorat')>()), f2TekshiruvOl: m.f2TekshiruvOl }));
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: m.toast }));
 vi.mock('./NazoratTayinlash', () => ({ default: () => null }));
 vi.mock('./IchkiNazorat', () => ({ default: () => null }));
@@ -49,6 +52,7 @@ describe('Zakazchik kabineti', () => {
   it('faqat ochilgan ko‘rsatkichlar ko‘rinadi, ochilmaganlari “ochilmagan”', async () => {
     m.aloqalarOl.mockResolvedValue({ ok: true, natija: [aloqa()] });
     m.taqdimlarOl.mockResolvedValue({ ok: true, natija: [taqdim()] });
+    m.f2TekshiruvOl.mockResolvedValue({ ok: true, natija: { akt_id: 1, xulosa: { jami_qator: 1, yashirin_qator: 0, akt_tasdiqlangan: 1, akt_kutmoqda: 0, akt_yoq: 0, fakt_korinadi: true, hajm_oshgan: 0, fakt_yoq: 0 }, muammolar: [] } });
     m.zakazchikObyektlarOl.mockResolvedValue({ ok: true, natija: [
       { aloqa_id: 1, qarshi_kompaniya_id: 9, qarshi_nom: 'NTB Qurilish', qarshi_rol: 'pudratchi', obyekt_id: 3, obyekt_nom: 'Fast Food', shartnoma: null,
         f2: { soni: 2, jami: 2500000, oxirgi_oy: '2026-09-01', royxat: [] }, kutayotgan_taqdim: 1 },
@@ -58,7 +62,11 @@ describe('Zakazchik kabineti', () => {
     expect(screen.getByText('NTB Qurilish — pudratchi')).toBeTruthy();
     expect(screen.getByText('2 / 2 500 000')).toBeTruthy();      // F2 ochilgan
     expect(screen.getAllByText('ochilmagan').length).toBe(1);    // shartnoma grantsiz yashirin
-    expect(screen.getByText('Ф-2 № 4')).toBeTruthy();            // qaror kutayotgan hujjat
+    // Qaror kutayotgan hujjat UI da ataylab ikki joyda: «Qaror kutayotgan hujjatlar» ro'yxati va «F-2 qizil bayroq» paneli.
+    const royxat = (await screen.findByRole('heading', { name: 'Qaror kutayotgan hujjatlar' })).closest('section') as HTMLElement;
+    await waitFor(() => expect(within(royxat).getAllByText('Ф-2 № 4').length).toBe(1));
+    const bayroq = await screen.findByTestId('f2-bayroqlar');
+    await waitFor(() => expect(within(bayroq).getAllByText('Ф-2 № 4').length).toBe(1));
   });
 
   it('aloqa yo‘q bo‘lsa — boshlash yo‘riqnomasi', async () => {

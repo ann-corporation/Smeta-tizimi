@@ -3,12 +3,15 @@ on:
   pull_request:
     paths:
       - '.github/workflows/jarvis-sql.yml'
-      - 'supabase/migrations/*jarvis_haftalik_taklif*'
+      - 'supabase/migrations/*jarvis_haftalik*'
       - 'supabase/tests/jarvis-weekly-pglite.mjs'
       - 'tools/ci/jarvis-weekly-workflow.test.mjs'
       - '.github/workflows/bilim-kuzatuv.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   jarvis-weekly-sql:
     runs-on: ubuntu-latest

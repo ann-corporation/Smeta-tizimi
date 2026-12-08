@@ -18,6 +18,7 @@ export const GENERATED_SITE_MAP = {
     "/admin/nakrutka",
     "/admin/narxlar",
     "/admin/narx-manbalari",
+    "/admin/narx-indekslari",
     "/admin/oferta",
     "/admin/fakt",
     "/admin/naryad",
@@ -70,6 +71,7 @@ export const GENERATED_SITE_MAP = {
     "/admin/tokenlar",
     "/admin/ai-agentlar",
     "/admin/korzinka",
+    "/admin/kutilmoqda",
     "/admin/ish-joylarim",
     "/admin/kurs",
     "/admin/topshiriqlar",
@@ -78,6 +80,7 @@ export const GENERATED_SITE_MAP = {
     "/admin/akkaunt",
     "/admin/imzo",
     "/admin/sozlamalar",
+    "/admin/suhbatlar",
     "/admin/bugun",
     "/admin/ruxsatlar-jadvali",
     "/admin/boshqaruv",
@@ -92,10 +95,13 @@ export const GENERATED_SITE_MAP = {
     "/taklif",
     "/taklif/:token",
     "/ulash/:kod",
+    "/kompaniya-taklif/:kod",
     "/tg",
     "/tender",
     "/tender/:lotId",
     "/t/:token",
+    "/tekshir",
+    "/tekshir/:kod",
     "/tekshiruv/:token",
     "/bozor",
     "/bozor/e/:elonId",
@@ -135,6 +141,7 @@ export const GENERATED_SITE_MAP = {
     "buxgalteriya",
     "nakrutka",
     "narx-manbalari",
+    "narx-indekslari",
     "narx-dalil",
     "narx-tekshiruv",
     "naryad",
@@ -143,6 +150,7 @@ export const GENERATED_SITE_MAP = {
     "narxlar",
     "mindmap",
     "documents",
+    "suhbatlar",
     "hujjat-maydoni",
     "hujjat-nazorat",
     "participants",
@@ -154,6 +162,7 @@ export const GENERATED_SITE_MAP = {
     "subpudrat",
     "murojaatlar",
     "nazorat",
+    "nazorat/aosr",
     "nazorat/tekshiruv",
     "nazorat/jurnal",
     "laboratoriya",
@@ -169,6 +178,7 @@ export const GENERATED_SITE_MAP = {
     "korzinka",
     "tizim-sozlama",
     "f2-eski",
+    "kutilmoqda",
     "topshiriqlar",
     "yetkazuvchi",
     "ish-joylarim",
@@ -475,6 +485,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_bux_davr_blok_v1"
     },
     {
+      "amal": "bux_mat_manba_v1",
+      "rpc": "t2_bux_mat_manba_v1"
+    },
+    {
       "amal": "bux_hisob_tasdiq_v1",
       "rpc": "t2_bux_hisob_tasdiq_v1"
     },
@@ -489,6 +503,14 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "bux_tannarx_v1",
       "rpc": "t2_bux_tannarx_v1"
+    },
+    {
+      "amal": "bux_ustama_taqsimot_v1",
+      "rpc": "t2_bux_ustama_taqsimot_v1"
+    },
+    {
+      "amal": "bux_tannarx_ulushli_v1",
+      "rpc": "t2_bux_tannarx_ulushli_v1"
     },
     {
       "amal": "bux_hisobot_saqla_v1",
@@ -511,6 +533,18 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_bux_kassa_bekor_v1"
     },
     {
+      "amal": "bux_ish_haqi_hujjat_yoz_v1",
+      "rpc": "t2_bux_ish_haqi_hujjat_yoz_v1"
+    },
+    {
+      "amal": "bux_ish_haqi_hujjat_bekor_v1",
+      "rpc": "t2_bux_ish_haqi_hujjat_bekor_v1"
+    },
+    {
+      "amal": "bux_qqs_esf_yoz_v1",
+      "rpc": "t2_bux_qqs_esf_yoz_v1"
+    },
+    {
       "amal": "bux_taqsim_saqla_v1",
       "rpc": "t2_bux_taqsim_saqla_v1"
     },
@@ -523,6 +557,14 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_bux_tashqi_sync_v1"
     },
     {
+      "amal": "bux_os_saqla_v1",
+      "rpc": "t2_bux_os_saqla_v1"
+    },
+    {
+      "amal": "bux_amort_yurgiz_v1",
+      "rpc": "t2_bux_amort_yurgiz_v1"
+    },
+    {
       "amal": "shartnoma_oylik_paket_saqla_v1",
       "rpc": "t2_shartnoma_oylik_paket_saqla_v1"
     },
@@ -533,6 +575,18 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "shartnoma_hujjat_ajrat_v1",
       "rpc": "t2_shartnoma_hujjat_ajrat_v1"
+    },
+    {
+      "amal": "narx_indeks_yoz_v1",
+      "rpc": "t2_narx_indeks_yoz_v1"
+    },
+    {
+      "amal": "narx_indeks_bekor_v1",
+      "rpc": "t2_narx_indeks_bekor_v1"
+    },
+    {
+      "amal": "shartnoma_narx_shart_saqla_v1",
+      "rpc": "t2_shartnoma_narx_shart_saqla_v1"
     },
     {
       "amal": "sotuv_loyiha_saqla_v1",
@@ -629,6 +683,22 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "token_yakunla_v1",
       "rpc": "t2_token_yakunla_v1"
+    },
+    {
+      "amal": "token_kvitansiya_qaytar_v1",
+      "rpc": "t2_token_kvitansiya_qaytar_v1"
+    },
+    {
+      "amal": "token_referal_kod_ol_v1",
+      "rpc": "t2_token_referal_kod_ol_v1"
+    },
+    {
+      "amal": "token_referal_bogla_v1",
+      "rpc": "t2_token_referal_bogla_v1"
+    },
+    {
+      "amal": "token_referal_bekor_v1",
+      "rpc": "t2_token_referal_bekor_v1"
     },
     {
       "amal": "tolov_sorov_yarat_v1",

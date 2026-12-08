@@ -1,0 +1,21 @@
+{
+  "id": "EST-001",
+  "title": "Universal estimate engine V1 foundation",
+  "owner": "codex",
+  "branch": "codex/universal-estimate-engine-v1",
+  "base_sha": "5c78421c36fb567cb0dad6e761cba4701d6ff3fe",
+  "status": "completed",
+  "owns": [
+    "frontend/src/estimate-engine/",
+    "docs/architecture/UNIVERSAL_ESTIMATE_ENGINE_V1.md",
+    "docs/architecture/TEXT_TO_SMETA_PIPELINE_V1.md",
+    "docs/architecture/F2_FROM_CANONICAL_ESTIMATE_V1.md"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/governance/CURRENT_STATE.md"
+  ],
+  "production_write_allowed": false
+}

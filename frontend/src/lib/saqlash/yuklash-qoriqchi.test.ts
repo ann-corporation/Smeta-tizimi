@@ -32,7 +32,11 @@ describe('yagona R2 saqlash qoriqchisi', () => {
   });
 
   // Bo'shliq ro'yxati BO'SH: har type=\"file\" komponenti asl faylni R2 ga saqlaydi (egasi qarori 2026-11-15). Yangi element QO'SHILMAYDI.
-  const BOSHLIQ = new Set<string>();
+  /* Aniq istisnolar (har biri sababi bilan; inspektor 04.12 tasdiqlagan):
+     - src/imzo/ImzoKodTekshiruv.tsx: ochiq (kirishsiz) imzo tekshiruv sahifasi; tanlangan fayl FAQAT brauzerda
+       xeshlanadi (arrayBuffer → crypto.subtle), tarmoqqa chiqmaydi — sahifa «fayl hech qayerga yuborilmaydi» deydi.
+       Dalil: ImzoKodTekshiruv.test.tsx «fayl tanlanganda fetch / sendBeacon / XHR chaqirilmaydi». */
+  const BOSHLIQ = new Set<string>(['src/imzo/ImzoKodTekshiruv.tsx']);
   const SAQLAYDI = /t2-asl-fayl|hujjat-yukla|t2-hujjat-canonical|t2-hujjat-arxiv|hujjatYukla|aslFaylSaqla|t2-hujjat-maydoni|fotoYukla|t2-yuk-tashish|HujjatYuklash|bzRasmYukla/;
 
   it('type="file" komponentlari asl faylni R2 ga saqlaydi (yoki ma\'lum bo\'shliq ro\'yxatida)', () => {

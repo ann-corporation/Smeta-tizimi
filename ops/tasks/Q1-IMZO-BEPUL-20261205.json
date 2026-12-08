@@ -1,0 +1,21 @@
+{
+  "id": "Q1-IMZO-BEPUL-20261205",
+  "title": "Q1: imzo bepul - /api/imzo token yechmaydi (pul modeli v3 §1a)",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/q1-imzo-bepul",
+  "base_sha": "222304610",
+  "status": "completed",
+  "owns": [
+    "frontend/functions/api/imzo.ts",
+    "frontend/functions/api/imzo-nashr.test.ts",
+    "frontend/functions/api/imzo-bepul.contract.test.ts",
+    "frontend/src/api/t2-imzo.ts"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Faqat BFF+mijoz; migratsiya yoq. Egasi 05.12: imzo uchun pul olinmaydi. | Merged to main via #895 (lock released during prod-apply preparation, 2026-12-05)."
+}

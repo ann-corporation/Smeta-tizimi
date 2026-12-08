@@ -2,7 +2,8 @@ name: telegram-kunlik
 
 # @qur_uz_bot kunlik xulosa (opt-in: foydalanuvchi /kunlik on yozgan). Kuniga bir marta (Toshkent 08:00 = 03:00 UTC).
 # Yoqish: migratsiya 20261223000000 qo'llangan + GitHub sir BILDIRISHNOMA_CRON_KALIT + repo o'zgaruvchisi PROD_URL
-# (bildirishnoma-yetkaz bilan bir xil sirlar). Sozlanmasa ish jim o'tkazib yuboriladi. Partiyalab: har chaqiruv ≤ 4 foydalanuvchi, `keyingi` bilan davom.
+# (bildirishnoma-yetkaz bilan bir xil sirlar). Sozlanmasa ::warning:: + $GITHUB_STEP_SUMMARY; HTTP xato ishni YIQITADI.
+# Partiyalab: har chaqiruv ≤ 4 foydalanuvchi, `keyingi` bilan davom.
 on:
   schedule:
     - cron: '0 3 * * *'
@@ -26,15 +27,58 @@ jobs:
       - name: Kunlik xulosa
         run: |
           if [ -z "$BILDIRISHNOMA_CRON_KALIT" ] || [ -z "$PROD_URL" ]; then
-            echo "BILDIRISHNOMA_CRON_KALIT yoki PROD_URL sozlanmagan — o'tkazib yuborildi."; exit 0
+            yoq=""
+            [ -z "$BILDIRISHNOMA_CRON_KALIT" ] && yoq="$yoq BILDIRISHNOMA_CRON_KALIT (sir)"
+            [ -z "$PROD_URL" ] && yoq="$yoq PROD_URL (o'zgaruvchi)"
+            echo "::warning::telegram-kunlik ISHLAMADI: sozlanmagan:$yoq. Telegram kunlik xulosa yuborilmaydi."
+            {
+              echo "### telegram-kunlik: ISH BAJARILMADI"
+              echo "- Sozlanmagan:$yoq"
+              echo "- To'silgan: @qur_uz_bot kunlik xulosasi (/kunlik on yozganlarga)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
-          keyin=0
+          keyin=0; jami_yub=0; jami_otk=0; partiya=0
           for i in $(seq 1 100); do
-            code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/telegram/kunlik" \
+            rm -f resp.json
+            if ! code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/telegram/kunlik" \
               -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" \
-              --data "{\"keyin_id\":$keyin}" --max-time 60 || echo 000)
-            echo "HTTP $code"; head -c 200 resp.json; echo
-            if [ "$code" != "200" ]; then echo "::warning::telegram-kunlik muvaffaqiyatsiz (HTTP $code)"; exit 0; fi
-            keyin=$(grep -o '"keyingi":[0-9]*' resp.json | head -1 | cut -d: -f2)
+              --data "{\"keyin_id\":$keyin}" --max-time 60); then code=000; fi
+            echo "HTTP $code"; head -c 200 resp.json 2>/dev/null; echo
+            case "$code" in
+              2??) ;;
+              *)
+                echo "::error::telegram-kunlik muvaffaqiyatsiz (HTTP $code), partiya $i."
+                echo "### telegram-kunlik: XATO — HTTP $code (partiya $i; shu vaqtgacha yuborildi: $jami_yub)" >> "$GITHUB_STEP_SUMMARY"
+                exit 1 ;;
+            esac
+            if ! jq -e '.ok == true' resp.json >/dev/null 2>&1; then
+              echo "::error::telegram-kunlik: javob ok:true emas."
+              echo "### telegram-kunlik: XATO — javob ok:true emas" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            if jq -e '.telegram == false' resp.json >/dev/null; then
+              echo "::warning::telegram-kunlik ISHLAMADI: serverda Telegram bot tokeni sozlanmagan (telegram:false)."
+              echo "### telegram-kunlik: ISH BAJARILMADI — serverda Telegram bot tokeni yo'q (telegram:false); kunlik xulosa yuborilmaydi." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            jami_yub=$((jami_yub + $(jq -r '.yuborildi // 0' resp.json)))
+            jami_otk=$((jami_otk + $(jq -r '.otkazildi // 0' resp.json)))
+            partiya=$i
+            keyin=$(jq -r '.keyingi // empty' resp.json)
             if [ -z "$keyin" ]; then break; fi
           done
+          if [ -n "$keyin" ]; then
+            echo "::error::telegram-kunlik: 100 partiyada tugamadi (keyingi: $keyin)."
+            echo "### telegram-kunlik: XATO — 100 partiyada tugamadi" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [ "$jami_yub" -eq 0 ] && [ "$jami_otk" -eq 0 ]; then
+            echo "::notice::telegram-kunlik: bugun yuboriladigan xulosa yo'q (/kunlik on yoqqan foydalanuvchi yo'q) — bu xato emas."
+            echo "### telegram-kunlik: bugun yuboriladigan xulosa yo'q (yoqilgan foydalanuvchi 0)" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$jami_yub" -eq 0 ]; then
+            echo "::warning::telegram-kunlik: $jami_otk ta xulosa o'tkazib yuborildi, 0 ta yuborildi — Telegram yetkazishni tekshiring."
+            echo "### telegram-kunlik: ISH BAJARILMADI — yuborildi 0, o'tkazildi $jami_otk" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### telegram-kunlik: yuborildi $jami_yub, o'tkazildi $jami_otk ($partiya partiya)" >> "$GITHUB_STEP_SUMMARY"
+          fi

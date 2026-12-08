@@ -1,0 +1,29 @@
+name: Tomon va rol contract SQL
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/tomon-rol-contract-sql.yml'
+      - 'supabase/tests/tomon-rol-contract-pglite.mjs'
+      - 'supabase/tests/lib/**'
+      - 'supabase/migrations/**'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+jobs:
+  tomon-rol-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL (pglite) tomon va rol contract
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tomon-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/tomon-db/node_modules/@electric-sql/pglite" node supabase/tests/tomon-rol-contract-pglite.mjs

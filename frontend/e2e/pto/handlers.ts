@@ -105,6 +105,20 @@ export function ptoSozlama(): MockSozlama {
     yol: {
       '/api/tomon': (_t, url) => url.searchParams.get('bolim') === 'imzochi_tarix' ? { ok: true, tarix: [] } : { ok: true, natija: { obyekt_id: OBYEKT_ID, loyiha_id: null, razdel_id: null, mening_tomonim: null, egasi: true, imzochilar: [] } },
       '/api/hujjat-nazorat': (_t, url, h) => (url.searchParams.get('amal') === 'nakopitelniy' ? nakopitelniyJavob(h) : { ok: true }),
+      /**
+       * Saqlanmagan F-2 qoralama jami (server yadrosi t2_f2_qoralama_preview_v1 taqlidi, faqat o'qish): yuborilgan qatorlar summasi.
+       * Narxi noma'lum qator (priceIntentionallyAbsent / summa yo'q) jamiga kirmaydi va narxsiz_soni da sanaladi (null — 0 emas).
+       * Ustama/QQS bu yerda taqlid qilinmaydi: paketdagi uchlik ustamasiz yig'indiga teng, QQS 0 (haqiqiy hisob pglite testlarida).
+       */
+      '/api/f2-qoralama-preview': (tana) => {
+        const qatorlar = ((tana?.qatorlar as Array<{ qatorId: number; certifiedQuantity: number; certifiedAmount?: number }>) ?? []);
+        const summa = yaxlit2(qatorlar.reduce((s, q) => s + num(q.certifiedAmount), 0));
+        const narxsiz = qatorlar.filter((q) => q.certifiedAmount == null).length;
+        const kesim = { chel: 0, mash: 0, mat: 0, ob: 0, subpudrat: 0, svod: 0, ustamasiz: summa, nomalum: 0 };
+        return { ok: true, natija: { ok: true, qator_soni: qatorlar.length,
+          paket: { qqs_bilan: summa, qqs: 0, ustamali: summa, ustamasiz: summa, qqs_foiz: 0, ustamasiz_qism: summa, kesim, soat: { chel: 0, mash: 0, mashinist: 0 }, subpudratchilar: [], narxsiz_soni: narxsiz, qator_soni: qatorlar.length },
+          qatorlar: qatorlar.map((q) => ({ qator_id: q.qatorId, hajm: q.certifiedQuantity, narx: null, summa: q.certifiedAmount ?? null })) } };
+      },
       /** Manba QR / diskka nusxa: e2e da o'chiq (fayl baribir yuklab beriladi, QR siz). */
       '/api/imzo': () => ({ ok: false, code: 'E2E_MOCK' }),
       '/api/hujjat-yukla': () => ({ ok: false, code: 'E2E_MOCK' }),

@@ -53,6 +53,7 @@ export const P_ID_JADVAL: Readonly<Record<string, string>> = {
   lab_protokol_yoz: 't2_lab_protokol', lab_protokol_bekor: 't2_lab_protokol',
   nakrutka_podval_saqla: 't2_nakrutka_podval', nakrutka_podval_ochir: 't2_nakrutka_podval',
   narx_manba_yoz: 't2_narx_manba', narx_manba_bekor: 't2_narx_manba',
+  narx_indeks_bekor_v1: 't2_narx_indeks',
   hujjat_ochir: 't2_obyekt_hujjat',
   loyiha_yangila: 't2_loyiha', loyiha_ochir: 't2_loyiha',
   obyekt_yangila: 't2_obyekt',

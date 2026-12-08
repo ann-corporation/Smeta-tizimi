@@ -10,41 +10,45 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
 import { ozgarishSoni } from '../../umumiy/ui/ozgarish-soni';
 import { Link } from 'react-router-dom';
-import { Activity, Bot, Building2, Coins, CreditCard, Crown, FileSearch, Send, Settings, ToggleLeft, Users } from 'lucide-react';
+import { Activity, Bot, Building2, Coins, CreditCard, Crown, FileSearch, Gauge, Send, Settings, ToggleLeft, Users, Wrench } from 'lucide-react';
 import { Sahifa, Skelet } from '../../umumiy/ui/Sahifa';
 import { matnSora, tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { GrafikPanel, Legenda, OylikUstunlar, Tasma, UfqiyUstunlar } from '../../components/boshqaruv-grafik/Grafiklar';
 import { toast } from '../../umumiy/ui/Toast';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { sbT2ObyektlarOlKomp, type T2Obyekt } from '../../api/supabase';
-import { demoManbaBelgila, narxHisob, obunaBelgila, tokenHolatOl, tokenToldir, tokenXato, type TokenNarx, type TokenSozlama, type TokenTarif } from '../../api/t2-token';
+import { demoManbaBelgila, narxHisob, tokenHolatOl, tokenToldir, tokenXato, type TokenNarx, type TokenSozlama } from '../../api/t2-token';
 import { t } from '../../i18n/til';
 import { boshqaruvOqi, boshqaruvYoz, type BAudit, type BFoydalanuvchi, type BKompaniya, type BSagaKutilmoqda, type BTokenDaftar, type BTolov, type BUmumiy } from '../../api/t2-boshqaruv';
 import { markazOl, ustamaBelgila } from '../../api/t2-agent-ish';
+import { PultBolimi } from './pult/PultBolimi';
+import { AMAL_NOMI } from './pult/pult-hisob';
 
 const SystemControlPage = lazy(() => import('../pages/SystemControlPage'));
 const AiMarkaz = lazy(() => import('../ai-markaz/AiMarkaz').then((m) => ({ default: m.AiMarkaz })));
 const CatalogReleasePanel = lazy(() => import('../catalog-release/CatalogReleasePanel'));
 const TelegramBotPanel = lazy(() => import('../../telegram/TelegramBotPanel'));
+const AiMuhandis = lazy(() => import('../ai-muhandis/AiMuhandis').then((m) => ({ default: m.AiMuhandis })));
 const NarxIndeksPaneli = lazy(() => import('../catalog-release/NarxIndeksPaneli'));
 
 const son = (x: number | null | undefined) => (x == null ? '—' : Number(x).toLocaleString('ru-RU', { maximumFractionDigits: 2 }));
 const vaqt = (s: string) => new Date(s).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
 const ROLLAR = ['superadmin', 'admin', 'boss', 'rahbar', 'bugalter', 'pto', 'prorab', 'kuzatuvchi'];
-const AMAL_NOMI: Record<string, string> = { smeta_import: 'Smeta import', f2_import: 'F2 import', katalog_import: 'Katalog import', f2_qoralama: 'F2 qoralama', f2_hujjat: 'F2 hujjati', hujjat: 'Hujjat', ai_kirish: 'AI kiruvchi', ai_chiqish: 'AI chiquvchi' };
 const TUR_NOMI: Record<string, string> = { oylik: 'Oylik', toldirish: 'To‘lov', bonus: 'Bonus', sarf: 'Sarf', qaytarish: 'Qaytarish', tuzatish: 'Tuzatish' };
 
-type Bolim = 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'tolovlar' | 'token' | 'audit' | 'sozlamalar' | 'funksiyalar' | 'ai' | 'katalog' | 'telegram';
+type Bolim = 'pult' | 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'tolovlar' | 'token' | 'audit' | 'sozlamalar' | 'funksiyalar' | 'ai' | 'muhandis' | 'katalog' | 'telegram';
 const BOLIMLAR: { id: Bolim; nom: string; Ikonka: typeof Users }[] = [
+  { id: 'pult', nom: 'Pult', Ikonka: Gauge },
   { id: 'umumiy', nom: 'Umumiy', Ikonka: Activity },
   { id: 'foydalanuvchilar', nom: 'Foydalanuvchilar', Ikonka: Users },
-  { id: 'kompaniyalar', nom: 'Kompaniyalar va obunalar', Ikonka: Building2 },
+  { id: 'kompaniyalar', nom: 'Kompaniyalar', Ikonka: Building2 },
   { id: 'tolovlar', nom: 'Toʻlovlar', Ikonka: CreditCard },
   { id: 'token', nom: 'Token hisobi', Ikonka: Coins },
   { id: 'audit', nom: 'Audit', Ikonka: FileSearch },
   { id: 'sozlamalar', nom: 'Sozlamalar', Ikonka: Settings },
   { id: 'katalog', nom: 'Kataloglar', Ikonka: FileSearch },
   { id: 'ai', nom: 'AI markazi', Ikonka: Bot },
+  { id: 'muhandis', nom: 'AI muhandis', Ikonka: Wrench },
   { id: 'telegram', nom: 'Telegram bot', Ikonka: Send },
   { id: 'funksiyalar', nom: 'Funksiyalar va tizim', Ikonka: ToggleLeft },
 ];
@@ -95,10 +99,10 @@ function Umumiy() {
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Karta sarlavha={t('Foydalanuvchilar')} qiymat={son(d.foydalanuvchi.jami)} izoh={fIzoh} />
         <Karta sarlavha={t('Kompaniyalar')} qiymat={son(d.kompaniya.jami)} izoh={kIzoh} />
-        <Karta sarlavha={t('Oylik tushum (faol obunalar)')} qiymat={`${son(d.oylik_tushum_som)} ${t('so‘m')}`} izoh={t('sotilgan token: {n}', { n: son(d.token.sotilgan) })} />
+        <Karta sarlavha={t('Sotilgan')} qiymat={son(d.token.sotilgan)} izoh={t('token')} />
         <Karta sarlavha={t('Tokenlar')} qiymat={son(d.token.qoldiq)} izoh={tIzoh} />
       </section>
-      <section className="grid gap-3 lg:grid-cols-3">
+      <section className="grid gap-3 lg:grid-cols-2">
         <GrafikPanel sarlavha={t('Token oqimi')} ong={tk}>
           <UfqiyUstunlar birlik={tk} qatorlar={[
             { nom: t('Berilgan (oylik+bonus)'), qiymat: d.token.berilgan, rang: 'var(--info)' },
@@ -115,9 +119,6 @@ function Umumiy() {
             { nom: t('Yangi — 30 kun'), qiymat: d.foydalanuvchi.yangi_30 },
             { nom: t('Google orqali'), qiymat: d.foydalanuvchi.google, rang: 'var(--info)' },
           ]} />
-        </GrafikPanel>
-        <GrafikPanel sarlavha={t('Obunalar')} ong={t('kompaniyalar soni')}>
-          <UfqiyUstunlar qatorlar={d.obunalar.map((o) => ({ nom: `${o.nom} · ${son(o.narx_som)} ${t('so‘m')}`, qiymat: o.soni }))} />
         </GrafikPanel>
       </section>
       <section className="grid gap-3 lg:grid-cols-2">
@@ -210,8 +211,8 @@ function Foydalanuvchilar({ kompaniyalar }: { kompaniyalar: BKompaniya[] }) {
   );
 }
 
-// ─── Kompaniyalar va obunalar ───
-function Kompaniyalar({ d, xato, yukla, tariflar }: { d: BKompaniya[] | null; xato: string | null; yukla: () => void; tariflar: TokenTarif[] }) {
+// ─── Kompaniyalar (obuna yo'q — faqat token) ───
+function Kompaniyalar({ d, xato, yukla }: { d: BKompaniya[] | null; xato: string | null; yukla: () => void }) {
   const toldir = async (k: BKompaniya) => {
     const m = await matnSora({ matn: `${k.nom} — nechta token qo'shilsin? (manfiy — tuzatish)`, majburiy: true, kopQator: false });
     if (!m) return; const miqdor = Number(m.replace(/\s/g, '').replace(',', '.'));
@@ -221,31 +222,18 @@ function Kompaniyalar({ d, xato, yukla, tariflar }: { d: BKompaniya[] | null; xa
     const r = await tokenToldir({ maqsadKompaniyaId: k.id, miqdor, tur, izoh });
     toast(r.ok ? 'Token yozildi' : tokenXato(r), r.ok ? 'ok' : 'danger'); if (r.ok) yukla();
   };
-  const tarif = async (k: BKompaniya, kod: string) => {
-    const oy = Number(await matnSora({ matn: `${k.nom} — "${tariflar.find((t) => t.kod === kod)?.nom}" necha oyga?`, boshlangich: '1', majburiy: true, kopQator: false }));
-    if (!Number.isInteger(oy) || oy < 1 || oy > 24) return;
-    const r = await obunaBelgila({ maqsadKompaniyaId: k.id, tarif: kod, oylar: oy });
-    toast(r.ok ? 'Obuna belgilandi, oylik tokenlar yozildi' : tokenXato(r), r.ok ? 'ok' : 'danger'); if (r.ok) yukla();
-  };
   if (xato) return <Xato x={xato} />;
   if (!d) return <Yuklanmoqda />;
   return (
     <div className="fz-table-wrap">
       <table className="fz-table">
-        <thead><tr className="text-left text-[11px] uppercase text-text-mute"><th className="p-2">Kompaniya</th><th className="p-2">Boss</th><th className="p-2 text-right">A‘zo / obyekt</th><th className="p-2">Tarif</th><th className="p-2 text-right">Balans</th><th className="p-2 text-right">Sarf 30 kun</th><th className="p-2" /></tr></thead>
+        <thead><tr className="text-left text-[11px] uppercase text-text-mute"><th className="p-2">Kompaniya</th><th className="p-2">Boss</th><th className="p-2 text-right">A‘zo / obyekt</th><th className="p-2 text-right">Balans</th><th className="p-2 text-right">Sarf 30 kun</th><th className="p-2" /></tr></thead>
         <tbody>
           {d.map((k) => (
             <tr key={k.id} className="border-t border-border/60">
               <td className="p-2"><div className="font-medium text-text">{k.nom}</div><div className="text-[11px] text-text-mute">#{k.id} · {k.kod}{k.telefon ? ` · ${k.telefon}` : ''} · {vaqt(k.yaratildi)}</div></td>
               <td className="p-2 text-text-dim">{k.boss ?? '—'}</td>
               <td className="p-2 text-right tabular-nums text-text-dim">{k.azolar} / {k.obyektlar}</td>
-              <td className="p-2">
-                <select className="input h-7 px-2 text-[12px]" value={k.tarif?.kod ?? ''} onChange={(e) => { if (e.target.value) void tarif(k, e.target.value); }} aria-label={`${k.nom} tarifi`}>
-                  <option value="">{k.tarif ? '' : 'Obunasiz'}</option>
-                  {tariflar.map((t) => <option key={t.kod} value={t.kod}>{t.nom}</option>)}
-                </select>
-                {k.tarif?.tugaydi && <div className="text-[11px] text-text-mute">{k.tarif.tugaydi} gacha</div>}
-              </td>
               <td className="p-2 text-right font-semibold tabular-nums text-text">{son(k.balans)}</td>
               <td className="p-2 text-right tabular-nums text-text-dim">{son(k.sarf_30)}</td>
               <td className="p-2 text-right"><button type="button" className="fz-btn fz-btn--sm" onClick={() => void toldir(k)}>+ Token</button></td>
@@ -253,7 +241,7 @@ function Kompaniyalar({ d, xato, yukla, tariflar }: { d: BKompaniya[] | null; xa
           ))}
         </tbody>
       </table>
-      <p className="p-2 text-[11px] text-text-mute">To‘lov qo‘lda tasdiqlanadi: mijoz to‘lagach, «+ Token» (izohga to‘lov raqami) yoki tarif tanlang — oylik tokenlar avtomatik yoziladi.</p>
+      <p className="p-2 text-[11px] text-text-mute">To‘lov qo‘lda tasdiqlanadi: mijoz to‘lagach, «+ Token» (izohga to‘lov raqami).</p>
     </div>
   );
 }
@@ -432,7 +420,6 @@ function Tolovlar() {
 // ─── Sozlamalar: 1 token narxi, foyda %, sinov bonusi, rekvizit; har amal narxi (tannarx + foyda) ───
 function Sozlamalar({ kompaniyaId }: { kompaniyaId: number | null }) {
   const [narxlar, setNarxlar] = useState<TokenNarx[]>([]);
-  const [tariflar, setTariflar] = useState<TokenTarif[]>([]);
   const [soz, setSoz] = useState<TokenSozlama | null>(null);
   const [demo, setDemo] = useState<number | null>(null);
   const [obyektlar, setObyektlar] = useState<T2Obyekt[]>([]);
@@ -447,7 +434,7 @@ function Sozlamalar({ kompaniyaId }: { kompaniyaId: number | null }) {
   const yukla = useCallback(async () => {
     if (!kompaniyaId) return;
     const h = await tokenHolatOl(kompaniyaId);
-    if (h.ok) { setNarxlar(h.natija.narxlar); setTariflar(h.natija.tariflar); setSoz(h.natija.sozlama); setAslSoz(h.natija.sozlama); setDemo(h.natija.demo_obyekt_id); }
+    if (h.ok) { setNarxlar(h.natija.narxlar); setSoz(h.natija.sozlama); setAslSoz(h.natija.sozlama); setDemo(h.natija.demo_obyekt_id); }
     const o = await sbT2ObyektlarOlKomp(kompaniyaId);
     if (o.ok) setObyektlar(o.qatorlar ?? []);
     const mk = await markazOl();
@@ -481,14 +468,6 @@ function Sozlamalar({ kompaniyaId }: { kompaniyaId: number | null }) {
   const narxSaqla = async (n: TokenNarx) => {
     const r = await boshqaruvYoz('narx', { amal_kod: n.amal, asos_som: n.asos_som, birlik: n.birlik, birlik_som: n.birlik_som, min_som: n.min_som, max_som: n.max_som, foyda_foiz: n.foyda_foiz, faol: n.faol });
     toast(r.xabar, r.ok ? 'ok' : 'danger'); if (r.ok) void yukla();
-  };
-  const tarifSaqla = async (tf: TokenTarif & { faol?: boolean }) => {
-    const r = await boshqaruvYoz('tarif', { kod: tf.kod, nom: tf.nom, oylik_token: tf.oylik_token, narx_som: tf.narx_som, faol: tf.faol !== false });
-    toast(r.xabar, r.ok ? 'ok' : 'danger'); if (r.ok) void yukla();
-  };
-  const yangiTarif = async () => {
-    const kod = await matnSora({ matn: 'Yangi tarif kodi (lotin, masalan: pto_korporativ)', majburiy: true, kopQator: false }); if (!kod) return;
-    setTariflar((p) => [...p, { kod: kod.trim().toLowerCase(), nom: 'Yangi tarif', oylik_token: 0, narx_som: 0 }]);
   };
   const sozOzgarish = ozgarishSoni(soz, aslSoz, ['token_som', 'foyda_foiz', 'royxat_bonus_token', 'usd_kurs', 'tolov_rekvizit']);
   const ustamaOzgardi = ustama !== aslUstama;
@@ -563,24 +542,6 @@ function Sozlamalar({ kompaniyaId }: { kompaniyaId: number | null }) {
         {aiMisol && <p className="mt-2 text-[12px] tabular-nums text-text" data-testid="ai-misol">{t('Misol: ${u} tannarx → mijozga ${m} = {s} soʻm = {n} token (foyda ≈ {f} soʻm)', { u: misolUsd, m: aiMisol.mijozUsd.toFixed(4), s: son(aiMisol.som), n: son(aiMisol.tok), f: son(aiMisol.foydaSom) })}</p>}
       </section>
       <section className="karta p-4">
-        <div className="mb-2 flex items-center justify-between"><h2 className="text-[14px] font-semibold text-text">{t('Tariflar')}</h2><button type="button" className="fz-btn fz-btn--sm" onClick={yangiTarif}>{t('+ Yangi tarif')}</button></div>
-        <table className="fz-table">
-          <thead><tr className="text-left text-[11px] uppercase text-text-mute"><th>{t('Kod')}</th><th>{t('Nomi')}</th><th>{t('Token/oy')}</th><th>{t('Narx (soʻm/oy)')}</th><th /></tr></thead>
-          <tbody>{tariflar.map((tf, i) => (
-            <tr key={tf.kod} className="border-t border-border/60">
-              <td className="py-1 text-text-mute">{tf.kod}</td>
-              <td className="py-1"><input className={kir} value={tf.nom} onChange={(e) => ozgar(setTariflar, i, { nom: e.target.value })} aria-label={t('Nomi')} /></td>
-              <td className="py-1"><input type="number" className={`${kir} w-28`} value={tf.oylik_token} onChange={(e) => ozgar(setTariflar, i, { oylik_token: Number(e.target.value) })} aria-label={t('Token/oy')} /></td>
-              <td className="py-1"><MoneyInput numericValue  className={`${kir} w-32`} value={tf.narx_som} onValueChange={(moneyValue) => ozgar(setTariflar, i, { narx_som: Number(moneyValue) })} aria-label={t('Narx (soʻm/oy)')} /></td>
-              <td className="py-1 text-right whitespace-nowrap">
-                <button type="button" className="fz-btn fz-btn--sm" onClick={(e) => { if (reportMoneyValidity(e.currentTarget.closest('tr'))) void tarifSaqla(tf); }}>{t('Saqlash')}</button>
-                {tf.kod !== 'free' && <button type="button" className="fz-btn fz-btn--danger fz-btn--sm ml-1" onClick={(e) => { if (reportMoneyValidity(e.currentTarget.closest('tr'))) void tarifSaqla({ ...tf, faol: false }); }}>{t('Yashirish')}</button>}
-              </td>
-            </tr>
-          ))}</tbody>
-        </table>
-      </section>
-      <section className="karta p-4">
         <h2 className="mb-1 text-[14px] font-semibold text-text">{t('Demo obyekt (yangi foydalanuvchilarga nusxalanadi)')}</h2>
         <p className="mb-2 text-[12px] text-warn">{t('Diqqat: tanlangan obyekt smetasi (narxlari bilan) har yangi foydalanuvchiga koʻrinadi. Kichik namuna obyekt tavsiya etiladi — katta obyekt roʻyxatni sekinlashtiradi.')}</p>
         <select className="input max-w-md px-2 py-1.5 text-[13px]" value={demo ?? ''} aria-label={t('Demo obyekt')}
@@ -619,16 +580,14 @@ function Yuklanmoqda() { return <Skelet qatorlar={4} />; }
 
 export default function BoshqaruvPanel() {
   const { joriy, superadmin } = useKompaniya() as ReturnType<typeof useKompaniya> & { superadmin?: boolean };
-  const [bolim, setBolim] = useState<Bolim>('umumiy');
+  const [bolim, setBolim] = useState<Bolim>('pult');
   const komp = useOqi<BKompaniya[]>('kompaniyalar', {}, '');
-  const [tariflar, setTariflar] = useState<TokenTarif[]>([]);
-  useEffect(() => { if (joriy?.id) void tokenHolatOl(joriy.id).then((h) => { if (h.ok) setTariflar(h.natija.tariflar); }); }, [joriy?.id]);
 
   if (komp.xato && /superadmin/i.test(komp.xato)) {
     return <Sahifa sarlavha={t('Boshqaruv paneli')} tavsif={t('Platforma boshqaruvi')}><Xato x={t('Bu panel faqat platforma superadmini uchun.')} /></Sahifa>;
   }
   return (
-    <Sahifa sarlavha={t('Boshqaruv paneli')} tavsif={t('Butun platforma: foydalanuvchilar, obunalar, hisob, audit, sozlamalar va funksiyalar')} onYangila={() => void komp.yukla()} yangilanmoqda={komp.yuk}>
+    <Sahifa sarlavha={t('Boshqaruv paneli')} tavsif={t('Butun platforma: foydalanuvchilar, kompaniyalar, token hisobi, audit, sozlamalar va funksiyalar')} onYangila={() => void komp.yukla()} yangilanmoqda={komp.yuk}>
       <div className="mb-3 flex items-center gap-2 text-[12px] text-text-mute"><Crown size={14} className="text-accent" aria-hidden="true" />{t('Faqat siz ko‘rasiz')}{superadmin === false ? ` (${t('superadmin emas')})` : ''} · {t('har o‘zgarish sabab bilan auditga yoziladi')}</div>
       <nav className="mb-4 flex flex-wrap gap-1 border-b border-border pb-3" aria-label={t('Boshqaruv bo‘limlari')}>
         {BOLIMLAR.map(({ id, nom, Ikonka }) => (
@@ -638,15 +597,17 @@ export default function BoshqaruvPanel() {
           </button>
         ))}
       </nav>
+      {bolim === 'pult' && <PultBolimi kompaniyalar={komp.d} kompaniyaId={joriy?.id ?? null} />}
       {bolim === 'umumiy' && <Umumiy />}
       {bolim === 'foydalanuvchilar' && <Foydalanuvchilar kompaniyalar={komp.d ?? []} />}
-      {bolim === 'kompaniyalar' && <Kompaniyalar d={komp.d} xato={komp.xato} yukla={() => void komp.yukla()} tariflar={tariflar} />}
+      {bolim === 'kompaniyalar' && <Kompaniyalar d={komp.d} xato={komp.xato} yukla={() => void komp.yukla()} />}
       {bolim === 'tolovlar' && <Tolovlar />}
       {bolim === 'token' && <TokenHisobi kompaniyalar={komp.d ?? []} />}
       {bolim === 'audit' && <Audit kompaniyalar={komp.d ?? []} />}
       {bolim === 'sozlamalar' && <Sozlamalar kompaniyaId={joriy?.id ?? null} />}
       {bolim === 'katalog' && <Suspense fallback={<Yuklanmoqda />}><div className="space-y-4"><NarxIndeksPaneli /><CatalogReleasePanel /></div></Suspense>}
       {bolim === 'ai' && <Suspense fallback={<Yuklanmoqda />}><AiMarkaz kompaniyalar={(komp.d ?? []).map((k) => ({ id: k.id, nom: k.nom }))} /></Suspense>}
+      {bolim === 'muhandis' && <Suspense fallback={<Yuklanmoqda />}><AiMuhandis /></Suspense>}
       {bolim === 'funksiyalar' && <Funksiyalar />}
       {bolim === 'telegram' && <Suspense fallback={<Yuklanmoqda />}><TelegramBotPanel /></Suspense>}
     </Sahifa>
