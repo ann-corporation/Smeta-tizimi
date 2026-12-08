@@ -111,7 +111,7 @@ describe('haqiqiy ishchilar: har biri modelni chaqiradi va haqiqiy token yozadi'
     const r = await aiQadamBajar(t.d, 7);
     expect(r).toMatchObject({ ok: true, ai_holat: 'tayyor' });
     expect(t.aiChaqiruvlar).toHaveLength(1);
-    expect(t.aiChaqiruvlar[0].system.toLowerCase()).toContain(belgi.toLowerCase());
+    expect(t.aiChaqiruvlar[0].system?.toLowerCase()).toContain(belgi.toLowerCase());
     expect(t.aiChaqiruvlar[0].text).toContain(JSON.stringify(faktlar).slice(0, 40));
     const yoz = t.chaqiruvlar.find((c) => c.nom === 't2_ai_ish_ai_yoz_v1')!.yuk;
     expect(yoz).toMatchObject({ p_ok: true, p_kirish: 812, p_chiqish: 95, p_narx: 0.0004, p_model: 'test/m' });
