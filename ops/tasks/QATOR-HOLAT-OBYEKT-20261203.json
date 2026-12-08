@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/qator-holat-obyekt",
   "base_sha": "cea67aee",
-  "status": "merged",
+  "status": "completed",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",

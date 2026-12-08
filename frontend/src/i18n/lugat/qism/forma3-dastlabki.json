@@ -1,0 +1,8 @@
+{
+  "Dastlabki (qoralama F-2 bilan)": { "ru": "Предварительная (с черновыми Ф-2)", "en": "Preliminary (with draft F-2)" },
+  "Dastlabki jami hisoblanmoqda…": { "ru": "Расчёт предварительного итога…", "en": "Calculating preliminary total…" },
+  "Dastlabki jamini hisoblab bo‘lmadi": { "ru": "Не удалось рассчитать предварительный итог", "en": "Could not calculate the preliminary total" },
+  "Rasmiy (tasdiqlangan F-2, {n} ta)": { "ru": "Официальная (утверждённые Ф-2, {n} шт.)", "en": "Official (approved F-2, {n})" },
+  "Dastlabki (qoralama F-2 bilan, {n} ta qoralama)": { "ru": "Предварительная (с черновыми Ф-2, черновиков: {n})", "en": "Preliminary (with draft F-2, {n} drafts)" },
+  "saqlanmaydi": { "ru": "не сохраняется", "en": "not stored" }
+}

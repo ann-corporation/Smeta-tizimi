@@ -1,0 +1,24 @@
+{
+  "id": "ZAMENA-TUZATISH-20261208",
+  "title": "Zamena (smeta qatorini almashtirish) PTO xatolari 7-11: almashtirilgan_hajm reja qoplash, bolalar/narx_tuzat/F-2 qoralama himoyasi",
+  "owner": "claude",
+  "branch": "claude/zamena-tuzatish",
+  "base_sha": "0fc9f810b71e9a1ee6838afb4e680ec843d97d0d",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270212000400_t2_zamena_tuzatish_v1.sql",
+    "supabase/migrations/20270212000400_t2_zamena_tuzatish_v1.rollback.sql",
+    "supabase/manual/NOT_APPLIED_20270212_zamena_tuzatish_backfill.sql",
+    "supabase/tests/zamena-tuzatish-pglite.mjs",
+    "mcp/smeta-mcp/src/tools/zamena.ts",
+    "mcp/smeta-mcp/src/tools/ish-oqimi.ts",
+    "ops/tasks/ZAMENA-TUZATISH-20261208.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "supabase/migrations/20261108700000_t2_zamena_qoldiq_v1.sql"
+  ],
+  "production_write_allowed": false
+}

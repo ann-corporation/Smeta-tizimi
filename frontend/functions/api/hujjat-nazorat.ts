@@ -97,6 +97,14 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       return reply('t2_forma3_shartnoma_royxat_v2', await rpc(ctx.env, 't2_forma3_shartnoma_royxat_v2',
         { p_shartnoma_id: shartnomaId, p_actor_id: actorId }), 'FORMA3_SHARTNOMA_ROYXAT_FAILED');
     }
+    if (amal === 'forma3-dastlabki') {
+      // Faqat o'qish: rasmiy (tasdiqlangan F-2) va dastlabki (tasdiqlangan + qoralama F-2) jami ALOHIDA; dastlabki hech qachon saqlanmaydi.
+      const forma3Id = num(u.searchParams.get('forma3_id'));
+      if (forma3Id == null || !Number.isSafeInteger(forma3Id) || forma3Id <= 0) return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+      const r = await rpc(ctx.env, 't2_forma3_dastlabki_v1', { p_forma3_id: forma3Id, p_actor_id: actorId });
+      if (r.httpOk && r.j?.ok === false) return Response.json(r.j, { status: r.j.code === 'FORMA3_DENIED' ? 403 : r.j.code === 'FORMA3_TOPILMADI' ? 404 : 409 });
+      return reply('t2_forma3_dastlabki_v1', r, 'FORMA3_DASTLABKI_FAILED');
+    }
     if (amal === 'forma3-shartnoma-smeta') {
       const shartnomaId = num(u.searchParams.get('shartnoma_id'));
       if (shartnomaId == null || !Number.isSafeInteger(shartnomaId) || shartnomaId <= 0) return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
