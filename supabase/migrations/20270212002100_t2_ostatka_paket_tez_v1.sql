@@ -3,14 +3,14 @@
 -- (b) `nom ~* 'ЗАТРАТЫ\s+ТРУДА\s+МАШИНИСТ'` regexini HAR QATORGA (140k) hisoblab (nom keng ustun), (c) faol bo'lmagan (almashtirilgan ~27%)
 -- qatorlarni ham 5 ta hash-join orqali o'tkazib, ularning natijasi doim 0 bo'lsa-da; (d) har barg uchun ota qatorni
 -- butun q jadvalidan qidirib (faqat tur='rs' va norma bor barglarga kerak).
--- Yangi _t2_ostatka_agg_tez_v1: formula/semantika o'zgarmagan, faqat: nom faqat kerak bo'lganda (hajm null yoki narx null) pkey orqali olinadi
+-- _t2_ostatka_agg_v1 tanasi almashtiriladi (imzo, grant, formula o'zgarmaydi, formula BITTA joyda qoladi), faqat: nom faqat kerak bo'lganda (hajm null yoki narx null) pkey orqali olinadi
 -- (regex natijasi faqat shu ikki holatda ishlatiladi: coalesce(round(x*narx),0) narx<>null bo'lsa round'ga teng),
 -- faol bo'lmagan barglar 0 beradi => oldindan tashlanadi (ota-bola aniqlash esa HAMMA qatorlar bilan), ota faqat 'bl' qatorlar ichidan,
--- work_mem=32MB funksiya darajasida. t2_object_ostatka_paket_v1 shu yangi yadroga yo'naltiriladi; eski _t2_ostatka_agg_v1 o'zgarmaydi.
--- Orqaga qaytarish: .rollback.sql (paket funksiyasini aynan avvalgi ta'rifga qaytaradi). Yozuv yo'q, indeks yo'q.
+-- work_mem=32MB funksiya darajasida. t2_object_ostatka_paket_v1 o'zgarmaydi.
+-- Orqaga qaytarish: .rollback.sql (agg funksiyasini aynan avvalgi ta'rifga qaytaradi). Yozuv yo'q, indeks yo'q.
 begin;
 
-create or replace function public._t2_ostatka_agg_tez_v1(p_kompaniya_id bigint, p_obyekt_ids bigint[])
+create or replace function public._t2_ostatka_agg_v1(p_kompaniya_id bigint, p_obyekt_ids bigint[])
 returns table(obyekt_id bigint, agg jsonb, nomalum_soni int)
 language plpgsql stable
 set search_path to 'public', 'pg_temp'
@@ -110,42 +110,9 @@ begin
   from unnest(p_obyekt_ids) as o(id) left join ag on ag.obyekt_id=o.id;
 end
 $function$;
-revoke all on function public._t2_ostatka_agg_tez_v1(bigint, bigint[]) from public, anon, authenticated;
-grant execute on function public._t2_ostatka_agg_tez_v1(bigint, bigint[]) to service_role;
-comment on function public._t2_ostatka_agg_tez_v1(bigint, bigint[]) is
-  'OSTATKA-TEZ-20261208: _t2_ostatka_agg_v1 bilan bir xil natija, ~10x tezroq (regex lazy, faol bo''lmaganlar oldindan tashlanadi, work_mem). Faqat o''qish.';
-
--- Paket: faqat yadro nomi o'zgargan (_t2_ostatka_agg_v1 -> _t2_ostatka_agg_tez_v1); qolgani avvalgi ta'rif bilan bir xil.
-create or replace function public.t2_object_ostatka_paket_v1(p_kompaniya_id bigint, p_actor_id bigint, p_object_ids bigint[])
-returns jsonb
-language plpgsql stable security definer
-set search_path to 'public', 'pg_temp'
-as $function$
-declare v_ids bigint[]; v_out jsonb;
-begin
-  perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id,p_actor_id);
-  perform public.t2_require_permission_v2(p_kompaniya_id,p_actor_id,'object.read');
-  perform public.t2_require_permission_v2(p_kompaniya_id,p_actor_id,'smeta.read');
-  perform public.t2_require_permission_v2(p_kompaniya_id,p_actor_id,'fakt.read');
-  if p_object_ids is null or coalesce(array_ndims(p_object_ids),1) <> 1
-     or exists(select 1 from unnest(p_object_ids) x(id) where id is null or id <= 0) then
-    raise exception 'OBJECT_IDS_INVALID' using errcode='22023';
-  end if;
-  select coalesce(array_agg(distinct id order by id),'{}'::bigint[]) into v_ids from unnest(p_object_ids) x(id);
-  if cardinality(v_ids) > 50 then raise exception 'OBJECT_IDS_LIMIT_50' using errcode='22023'; end if;
-  if exists (select 1 from unnest(v_ids) x(id) left join public.t2_obyekt o on o.id=x.id and o.kompaniya_id=p_kompaniya_id where o.id is null) then
-    raise exception 'OBJECT_SCOPE_INVALID' using errcode='42501';
-  end if;
-  -- paket: nakrutka koeffitsientlari yo'q obyektda null (0 emas); aks holda smeta/fakt/F2 bilan bir xil yadro.
-  select coalesce(jsonb_agg(jsonb_build_object('obyekt_id',a.obyekt_id,'nomalum_soni',a.nomalum_soni,
-      'paket', case when n.x is null then null
-                    else public._t2_summa_paket_hisob_v1(a.agg, n.x->'nk') || jsonb_build_object('nk_manba', n.x->>'nk_manba', 'olchov', 'ostatka') end)
-    order by a.obyekt_id),'[]'::jsonb)
-    into v_out
-    from public._t2_ostatka_agg_tez_v1(p_kompaniya_id, v_ids) a
-    cross join lateral (select public._t2_obyekt_nk_v1(a.obyekt_id) as x) n;
-  return jsonb_build_object('ok',true,'kompaniya_id',p_kompaniya_id,'objects',v_out);
-end
-$function$;
+revoke all on function public._t2_ostatka_agg_v1(bigint, bigint[]) from public, anon, authenticated;
+grant execute on function public._t2_ostatka_agg_v1(bigint, bigint[]) to service_role;
+comment on function public._t2_ostatka_agg_v1(bigint, bigint[]) is
+  'OSTATKA-TEZ-20261208: avvalgi tana bilan bir xil natija, tezroq (regex lazy, faol bo''lmaganlar oldindan tashlanadi, work_mem). Faqat o''qish.';
 
 commit;
