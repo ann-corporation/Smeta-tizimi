@@ -1,0 +1,505 @@
+﻿oy,tomon,nomi,toifa,hisoblar,tolovchilar,sof_tushum_oy,tolovchi_boshiga_sof_tushum,token_sarf
+1,gp,Bosh pudratchi (GP),pulli,1.0,0.7,3331230,4976392,43897
+1,designer,Loyihachi,pulli,1.1,0.7,15941,24080,480
+1,supplier,Yetkazuvchi (premium),pulli,4.9,1.2,5667,4650,171
+1,bank,Bank/sug'urtachi,pulli,0,0.0,0,0,0
+1,uk,UK/boshqaruvchi,pulli,0.1,0.1,1970,0,59
+1,auditor,Auditor/buxgalter,pulli,0.1,0.1,5903,0,105
+1,customer,Buyurtmachi,bepul,3.2,0,0,0,0
+1,texnadzor,Texnadzor,bepul,2.7,0,0,0,0
+1,sub,Subpudratchi/brigada,bepul,6.5,0.5,173,332,5
+1,worker,Ishchi,bepul,9.8,0.2,0,0,0
+1,driver,Haydovchi,bepul,8.1,0.2,0,0,0
+1,state,Davlat organi,bepul,0.3,0,0,0,0
+1,utility,Kommunal,bepul,0.5,0,0,0,0
+1,homebuyer,Xaridor/ijarachi,bepul,2.2,0.0,43,0,1
+2,gp,Bosh pudratchi (GP),pulli,1.3,0.8,4295608,5173254,55556
+2,designer,Loyihachi,pulli,2.2,1.3,81602,61588,1299
+2,supplier,Yetkazuvchi (premium),pulli,9.5,2.4,24623,10389,489
+2,bank,Bank/sug'urtachi,pulli,0,0.0,0,0,0
+2,uk,UK/boshqaruvchi,pulli,0.2,0.2,5370,0,162
+2,auditor,Auditor/buxgalter,pulli,0.2,0.1,22206,0,306
+2,customer,Buyurtmachi,bepul,6.3,0,0,0,0
+2,texnadzor,Texnadzor,bepul,5.4,0,0,0,0
+2,sub,Subpudratchi/brigada,bepul,12.6,1.0,777,773,15
+2,worker,Ishchi,bepul,19.4,0.4,0,0,0
+2,driver,Haydovchi,bepul,15.6,0.3,0,0,0
+2,state,Davlat organi,bepul,0.6,0,0,0,0
+2,utility,Kommunal,bepul,1.1,0,0,0,0
+2,homebuyer,Xaridor/ijarachi,bepul,4.9,0.1,248,0,5
+3,gp,Bosh pudratchi (GP),pulli,3.7,2.4,5723481,2368839,73429
+3,designer,Loyihachi,pulli,3.3,2.0,174758,87550,2442
+3,supplier,Yetkazuvchi (premium),pulli,13.9,3.5,59903,17246,936
+3,bank,Bank/sug'urtachi,pulli,0,0.0,0,0,0
+3,uk,UK/boshqaruvchi,pulli,0.3,0.3,11047,0,307
+3,auditor,Auditor/buxgalter,pulli,0.3,0.2,45800,0,595
+3,customer,Buyurtmachi,bepul,9.2,0,0,0,0
+3,texnadzor,Texnadzor,bepul,8.0,0,0,0,0
+3,sub,Subpudratchi/brigada,bepul,18.3,1.5,1853,1263,28
+3,worker,Ishchi,bepul,29.1,0.6,0,0,0
+3,driver,Haydovchi,bepul,22.6,0.5,0,0,0
+3,state,Davlat organi,bepul,0.9,0,0,0,0
+3,utility,Kommunal,bepul,1.7,0,0,0,0
+3,homebuyer,Xaridor/ijarachi,bepul,8.1,0.2,694,0,11
+4,gp,Bosh pudratchi (GP),pulli,6.3,4.1,6782721,1645294,83949
+4,designer,Loyihachi,pulli,3.8,2.3,285145,123695,3627
+4,supplier,Yetkazuvchi (premium),pulli,15.1,3.8,104607,27681,1390
+4,bank,Bank/sug'urtachi,pulli,0,0.0,0,0,0
+4,uk,UK/boshqaruvchi,pulli,0.4,0.4,20806,0,456
+4,auditor,Auditor/buxgalter,pulli,0.3,0.2,72378,0,898
+4,customer,Buyurtmachi,bepul,10.0,0,0,0,0
+4,texnadzor,Texnadzor,bepul,9.0,0,0,0,0
+4,sub,Subpudratchi/brigada,bepul,19.7,1.6,3183,2021,41
+4,worker,Ishchi,bepul,32.4,0.6,0,0,0
+4,driver,Haydovchi,bepul,23.9,0.5,0,0,0
+4,state,Davlat organi,bepul,1.0,0,0,0,0
+4,utility,Kommunal,bepul,2.0,0,0,0,0
+4,homebuyer,Xaridor/ijarachi,bepul,10.4,0.2,1231,0,17
+5,gp,Bosh pudratchi (GP),pulli,9.0,5.9,7877957,1345462,97764
+5,designer,Loyihachi,pulli,4.6,2.7,397773,144812,5044
+5,supplier,Yetkazuvchi (premium),pulli,17.1,4.3,133842,31218,1773
+5,bank,Bank/sug'urtachi,pulli,0,0.0,0,0,0
+5,uk,UK/boshqaruvchi,pulli,0.4,0.4,32736,0,630
+5,auditor,Auditor/buxgalter,pulli,0.4,0.3,92971,0,1152
+5,customer,Buyurtmachi,bepul,11.3,0,0,0,0
+5,texnadzor,Texnadzor,bepul,10.4,0,0,0,0
+5,sub,Subpudratchi/brigada,bepul,22.2,1.8,4012,2262,52
+5,worker,Ishchi,bepul,37.5,0.8,0,0,0
+5,driver,Haydovchi,bepul,26.7,0.5,0,0,0
+5,state,Davlat organi,bepul,1.2,0,0,0,0
+5,utility,Kommunal,bepul,2.4,0,0,0,0
+5,homebuyer,Xaridor/ijarachi,bepul,13.2,0.3,1710,0,23
+6,gp,Bosh pudratchi (GP),pulli,11.8,7.6,9247879,1210262,114906
+6,designer,Loyihachi,pulli,6.3,3.8,521998,138571,6805
+6,supplier,Yetkazuvchi (premium),pulli,21.4,5.4,159686,29845,2169
+6,bank,Bank/sug'urtachi,pulli,0,0.0,0,0,0
+6,uk,UK/boshqaruvchi,pulli,0.5,0.5,43070,0,796
+6,auditor,Auditor/buxgalter,pulli,0.5,0.3,111145,0,1378
+6,customer,Buyurtmachi,bepul,13.6,0,0,0,0
+6,texnadzor,Texnadzor,bepul,12.7,0,0,0,0
+6,sub,Subpudratchi/brigada,bepul,27.2,2.2,4752,2182,63
+6,worker,Ishchi,bepul,47.5,0.9,0,0,0
+6,driver,Haydovchi,bepul,32.8,0.7,0,0,0
+6,state,Davlat organi,bepul,1.4,0,0,0,0
+6,utility,Kommunal,bepul,2.9,0,0,0,0
+6,homebuyer,Xaridor/ijarachi,bepul,16.6,0.3,2198,0,29
+7,gp,Bosh pudratchi (GP),pulli,14.7,9.6,10934363,1144359,135892
+7,designer,Loyihachi,pulli,8.2,4.9,687033,140428,8859
+7,supplier,Yetkazuvchi (premium),pulli,26.4,6.6,191910,29110,2603
+7,bank,Bank/sug'urtachi,pulli,0,0.0,0,0,0
+7,uk,UK/boshqaruvchi,pulli,0.6,0.6,52441,88839,960
+7,auditor,Auditor/buxgalter,pulli,0.5,0.4,128393,0,1594
+7,customer,Buyurtmachi,bepul,16.3,0,0,0,0
+7,texnadzor,Texnadzor,bepul,15.5,0,0,0,0
+7,sub,Subpudratchi/brigada,bepul,33.3,2.7,5657,2126,75
+7,worker,Ishchi,bepul,59.2,1.2,0,0,0
+7,driver,Haydovchi,bepul,40.1,0.8,0,0,0
+7,state,Davlat organi,bepul,1.6,0,0,0,0
+7,utility,Kommunal,bepul,3.5,0,0,0,0
+7,homebuyer,Xaridor/ijarachi,bepul,20.6,0.4,2791,0,37
+8,gp,Bosh pudratchi (GP),pulli,17.9,11.6,12956178,1115064,160968
+8,designer,Loyihachi,pulli,10.2,6.1,876759,143238,11217
+8,supplier,Yetkazuvchi (premium),pulli,32.0,8.0,233953,29270,3161
+8,bank,Bank/sug'urtachi,pulli,0,0.0,0,0,0
+8,uk,UK/boshqaruvchi,pulli,0.7,0.7,61321,87188,1130
+8,auditor,Auditor/buxgalter,pulli,0.6,0.4,150217,0,1866
+8,customer,Buyurtmachi,bepul,19.5,0,0,0,0
+8,texnadzor,Texnadzor,bepul,18.6,0,0,0,0
+8,sub,Subpudratchi/brigada,bepul,40.1,3.2,6832,2128,90
+8,worker,Ishchi,bepul,72.6,1.5,0,0,0
+8,driver,Haydovchi,bepul,48.4,1.0,0,0,0
+8,state,Davlat organi,bepul,1.9,0,0,0,0
+8,utility,Kommunal,bepul,4.2,0,0,0,0
+8,homebuyer,Xaridor/ijarachi,bepul,25.5,0.5,3499,6857,46
+9,gp,Bosh pudratchi (GP),pulli,21.6,14.1,15442335,1098393,191789
+9,designer,Loyihachi,pulli,12.6,7.6,1122161,148579,14291
+9,supplier,Yetkazuvchi (premium),pulli,38.7,9.7,338389,34948,4545
+9,bank,Bank/sug'urtachi,pulli,0,0.0,0,0,0
+9,uk,UK/boshqaruvchi,pulli,0.8,0.8,72512,86631,1339
+9,auditor,Auditor/buxgalter,pulli,0.9,0.7,187832,284785,2391
+9,customer,Buyurtmachi,bepul,23.2,0,0,0,0
+9,texnadzor,Texnadzor,bepul,22.2,0,0,0,0
+9,sub,Subpudratchi/brigada,bepul,48.6,3.9,15517,3994,204
+9,worker,Ishchi,bepul,88.5,1.8,781,441,10
+9,driver,Haydovchi,bepul,58.6,1.2,772,658,10
+9,state,Davlat organi,bepul,2.3,0,0,0,0
+9,utility,Kommunal,bepul,5.0,0,0,0,0
+9,homebuyer,Xaridor/ijarachi,bepul,33.3,0.7,4340,6525,58
+10,gp,Bosh pudratchi (GP),pulli,26.1,16.9,18245912,1077141,226591
+10,designer,Loyihachi,pulli,15.4,9.2,1426338,154790,18085
+10,supplier,Yetkazuvchi (premium),pulli,46.8,11.7,475161,40612,6351
+10,bank,Bank/sug'urtachi,pulli,0,0.0,0,0,0
+10,uk,UK/boshqaruvchi,pulli,1.0,1.0,86169,86497,1592
+10,auditor,Auditor/buxgalter,pulli,1.3,0.9,249949,281350,3160
+10,customer,Buyurtmachi,bepul,27.4,0,0,0,0
+10,texnadzor,Texnadzor,bepul,26.3,0,0,0,0
+10,sub,Subpudratchi/brigada,bepul,58.8,4.7,27552,5860,363
+10,worker,Ishchi,bepul,107.3,2.1,1908,889,26
+10,driver,Haydovchi,bepul,71.2,1.4,1869,1313,25
+10,state,Davlat organi,bepul,2.7,0,0,0,0
+10,utility,Kommunal,bepul,5.9,0,0,0,0
+10,homebuyer,Xaridor/ijarachi,bepul,42.0,0.8,5566,6627,74
+11,gp,Bosh pudratchi (GP),pulli,31.2,20.3,21424732,1056571,266072
+11,designer,Loyihachi,pulli,18.5,11.1,1780017,159974,22489
+11,supplier,Yetkazuvchi (premium),pulli,56.3,14.1,652580,46356,8682
+11,bank,Bank/sug'urtachi,pulli,0,0.0,0,0,0
+11,uk,UK/boshqaruvchi,pulli,1.2,1.2,102552,86523,1895
+11,auditor,Auditor/buxgalter,pulli,1.6,1.1,331762,293415,4168
+11,customer,Buyurtmachi,bepul,32.2,0,0,0,0
+11,texnadzor,Texnadzor,bepul,31.1,0,0,0,0
+11,sub,Subpudratchi/brigada,bepul,70.9,5.7,43934,7745,577
+11,worker,Ishchi,bepul,129.4,2.6,3479,1344,46
+11,driver,Haydovchi,bepul,86.1,1.7,3402,1974,45
+11,state,Davlat organi,bepul,3.1,0,0,0,0
+11,utility,Kommunal,bepul,7.0,0,0,0,0
+11,homebuyer,Xaridor/ijarachi,bepul,51.9,1.0,7091,6831,93
+12,gp,Bosh pudratchi (GP),pulli,37.1,24.1,25052316,1039646,311126
+12,designer,Loyihachi,pulli,22.2,13.3,2191629,164647,27605
+12,supplier,Yetkazuvchi (premium),pulli,67.4,16.8,880689,52276,11667
+12,bank,Bank/sug'urtachi,pulli,1,1.0,411015,411015,5400
+12,uk,UK/boshqaruvchi,pulli,1.5,1.5,122862,81446,2309
+12,auditor,Auditor/buxgalter,pulli,2.0,1.4,433196,311800,5414
+12,customer,Buyurtmachi,bepul,37.8,0,0,0,0
+12,texnadzor,Texnadzor,bepul,36.5,0,0,0,0
+12,sub,Subpudratchi/brigada,bepul,85.2,6.8,65888,9672,865
+12,worker,Ishchi,bepul,155.4,3.1,5611,1805,75
+12,driver,Haydovchi,bepul,103.7,2.1,5493,2648,72
+12,state,Davlat organi,bepul,3.8,0,0,0,0
+12,utility,Kommunal,bepul,8.5,0,0,0,0
+12,homebuyer,Xaridor/ijarachi,bepul,63.2,1.3,8822,6976,115
+13,gp,Bosh pudratchi (GP),pulli,44.7,29.0,29400775,1012417,365313
+13,designer,Loyihachi,pulli,26.3,15.8,2670901,169124,33553
+13,supplier,Yetkazuvchi (premium),pulli,80.2,20.0,1169743,58355,15432
+13,bank,Bank/sug'urtachi,pulli,1.0,1.0,658426,665076,8019
+13,uk,UK/boshqaruvchi,pulli,1.9,1.9,149048,79664,2829
+13,auditor,Auditor/buxgalter,pulli,2.4,1.7,542731,324949,6760
+13,customer,Buyurtmachi,bepul,44.3,0,0,0,0
+13,texnadzor,Texnadzor,bepul,42.8,0,0,0,0
+13,sub,Subpudratchi/brigada,bepul,101.7,8.1,94753,11645,1241
+13,worker,Ishchi,bepul,185.6,3.7,8439,2274,112
+13,driver,Haydovchi,bepul,124.2,2.5,8283,3336,109
+13,state,Davlat organi,bepul,4.5,0,0,0,0
+13,utility,Kommunal,bepul,10.1,0,0,0,0
+13,homebuyer,Xaridor/ijarachi,bepul,76.9,1.5,10809,7031,141
+14,gp,Bosh pudratchi (GP),pulli,53.1,34.5,34458972,998685,428164
+14,designer,Loyihachi,pulli,31.1,18.6,3226287,173104,40452
+14,supplier,Yetkazuvchi (premium),pulli,95.1,23.8,1531212,64410,20140
+14,bank,Bank/sug'urtachi,pulli,1.0,1.0,875714,884471,10639
+14,uk,UK/boshqaruvchi,pulli,2.3,2.3,182772,80018,3467
+14,auditor,Auditor/buxgalter,pulli,2.8,2.0,661903,334251,8227
+14,customer,Buyurtmachi,bepul,52.0,0,0,0,0
+14,texnadzor,Texnadzor,bepul,50.2,0,0,0,0
+14,sub,Subpudratchi/brigada,bepul,121.1,9.7,132041,13627,1726
+14,worker,Ishchi,bepul,221.1,4.4,12125,2742,161
+14,driver,Haydovchi,bepul,148.1,3.0,11924,4026,156
+14,state,Davlat organi,bepul,5.4,0,0,0,0
+14,utility,Kommunal,bepul,12.0,0,0,0,0
+14,homebuyer,Xaridor/ijarachi,bepul,93.2,1.9,13165,7064,171
+15,gp,Bosh pudratchi (GP),pulli,62.1,40.3,40050308,992708,497542
+15,designer,Loyihachi,pulli,36.3,21.8,3826115,175594,47868
+15,supplier,Yetkazuvchi (premium),pulli,111.8,27.9,1821414,65170,23877
+15,bank,Bank/sug'urtachi,pulli,1.0,1.0,1091103,1102014,13233
+15,uk,UK/boshqaruvchi,pulli,2.8,2.8,224731,81611,4236
+15,auditor,Auditor/buxgalter,pulli,3.3,2.3,791557,340865,9823
+15,customer,Buyurtmachi,bepul,60.9,0,0,0,0
+15,texnadzor,Texnadzor,bepul,58.7,0,0,0,0
+15,sub,Subpudratchi/brigada,bepul,142.9,11.4,157662,13787,2054
+15,worker,Ishchi,bepul,261.7,5.2,14466,2764,191
+15,driver,Haydovchi,bepul,174.8,3.5,14247,4076,186
+15,state,Davlat organi,bepul,6.3,0,0,0,0
+15,utility,Kommunal,bepul,14.2,0,0,0,0
+15,homebuyer,Xaridor/ijarachi,bepul,112.5,2.2,15984,7107,207
+16,gp,Bosh pudratchi (GP),pulli,71.7,46.6,46321842,993632,575260
+16,designer,Loyihachi,pulli,42.1,25.3,4500325,178069,56196
+16,supplier,Yetkazuvchi (premium),pulli,130.4,32.6,2151895,66011,28118
+16,bank,Bank/sug'urtachi,pulli,1.0,1.0,1310855,1317508,15879
+16,uk,UK/boshqaruvchi,pulli,3.3,3.3,275883,83987,5150
+16,auditor,Auditor/buxgalter,pulli,3.9,2.7,933920,346190,11575
+16,customer,Buyurtmachi,bepul,71.2,0,0,0,0
+16,texnadzor,Texnadzor,bepul,68.4,0,0,0,0
+16,sub,Subpudratchi/brigada,bepul,167.3,13.4,186966,13969,2428
+16,worker,Ishchi,bepul,307.7,6.2,17168,2789,227
+16,driver,Haydovchi,bepul,204.4,4.1,16883,4130,219
+16,state,Davlat organi,bepul,7.4,0,0,0,0
+16,utility,Kommunal,bepul,16.7,0,0,0,0
+16,homebuyer,Xaridor/ijarachi,bepul,135.0,2.7,19323,7159,250
+17,gp,Bosh pudratchi (GP),pulli,82.2,53.4,53304683,998181,661711
+17,designer,Loyihachi,pulli,48.5,29.1,5253131,180431,65488
+17,supplier,Yetkazuvchi (premium),pulli,151.0,37.8,2524225,66859,32885
+17,bank,Bank/sug'urtachi,pulli,1.0,1.0,1528503,1536373,18498
+17,uk,UK/boshqaruvchi,pulli,3.9,3.9,333906,86002,6185
+17,auditor,Auditor/buxgalter,pulli,4.4,3.1,1090410,350746,13500
+17,customer,Buyurtmachi,bepul,82.8,0,0,0,0
+17,texnadzor,Texnadzor,bepul,79.4,0,0,0,0
+17,sub,Subpudratchi/brigada,bepul,194.4,15.6,220097,14152,2849
+17,worker,Ishchi,bepul,359.6,7.2,20245,2815,267
+17,driver,Haydovchi,bepul,237.1,4.7,19816,4180,257
+17,state,Davlat organi,bepul,8.7,0,0,0,0
+17,utility,Kommunal,bepul,19.5,0,0,0,0
+17,homebuyer,Xaridor/ijarachi,bepul,161.0,3.2,23240,7216,300
+18,gp,Bosh pudratchi (GP),pulli,93.5,60.7,61025575,1004546,757240
+18,designer,Loyihachi,pulli,55.6,33.3,6089265,182626,75801
+18,supplier,Yetkazuvchi (premium),pulli,173.8,43.5,2939166,67638,38189
+18,bank,Bank/sug'urtachi,pulli,2.0,2.0,2155963,1080736,26505
+18,uk,UK/boshqaruvchi,pulli,4.6,4.6,399673,87789,7353
+18,auditor,Auditor/buxgalter,pulli,5.1,3.6,1262047,354693,15611
+18,customer,Buyurtmachi,bepul,95.9,0,0,0,0
+18,texnadzor,Texnadzor,bepul,91.7,0,0,0,0
+18,sub,Subpudratchi/brigada,bepul,224.4,18.0,257142,14321,3320
+18,worker,Ishchi,bepul,417.8,8.4,23727,2839,312
+18,driver,Haydovchi,bepul,273.1,5.5,23070,4223,298
+18,state,Davlat organi,bepul,10.1,0,0,0,0
+18,utility,Kommunal,bepul,22.6,0,0,0,0
+18,homebuyer,Xaridor/ijarachi,bepul,191.1,3.8,27794,7273,359
+19,gp,Bosh pudratchi (GP),pulli,106.6,69.3,69704317,1005605,864780
+19,designer,Loyihachi,pulli,63.3,38.0,7011743,184595,87173
+19,supplier,Yetkazuvchi (premium),pulli,198.9,49.7,3399468,68352,44065
+19,bank,Bank/sug'urtachi,pulli,2.0,2.0,2405688,1211978,29150
+19,uk,UK/boshqaruvchi,pulli,5.3,5.3,473875,89381,8668
+19,auditor,Auditor/buxgalter,pulli,5.8,4.0,1449871,358124,17921
+19,customer,Buyurtmachi,bepul,110.5,0,0,0,0
+19,texnadzor,Texnadzor,bepul,105.5,0,0,0,0
+19,sub,Subpudratchi/brigada,bepul,257.7,20.6,298370,14474,3843
+19,worker,Ishchi,bepul,483.0,9.7,27647,2862,362
+19,driver,Haydovchi,bepul,312.8,6.3,26667,4262,344
+19,state,Davlat organi,bepul,11.6,0,0,0,0
+19,utility,Kommunal,bepul,26.2,0,0,0,0
+19,homebuyer,Xaridor/ijarachi,bepul,225.5,4.5,33053,7330,426
+20,gp,Bosh pudratchi (GP),pulli,120.8,78.5,79198820,1008509,982293
+20,designer,Loyihachi,pulli,71.8,43.1,8027653,186258,99705
+20,supplier,Yetkazuvchi (premium),pulli,226.8,56.7,3908190,68935,50567
+20,bank,Bank/sug'urtachi,pulli,2.0,2.0,2626218,1322999,31808
+20,uk,UK/boshqaruvchi,pulli,6.1,6.1,557276,90723,10145
+20,auditor,Auditor/buxgalter,pulli,6.6,4.6,1655385,360883,20450
+20,customer,Buyurtmachi,bepul,127.0,0,0,0,0
+20,texnadzor,Texnadzor,bepul,121.0,0,0,0,0
+20,sub,Subpudratchi/brigada,bepul,294.7,23.6,344086,14597,4424
+20,worker,Ishchi,bepul,556.0,11.1,32040,2881,419
+20,driver,Haydovchi,bepul,356.9,7.1,30632,4291,394
+20,state,Davlat organi,bepul,13.4,0,0,0,0
+20,utility,Kommunal,bepul,30.1,0,0,0,0
+20,homebuyer,Xaridor/ijarachi,bepul,264.8,5.3,39089,7382,502
+21,gp,Bosh pudratchi (GP),pulli,136.1,88.5,89542124,1012163,1110259
+21,designer,Loyihachi,pulli,81.2,48.7,9145781,187776,113484
+21,supplier,Yetkazuvchi (premium),pulli,257.5,64.4,4471136,69466,57750
+21,bank,Bank/sug'urtachi,pulli,2.0,2.0,2843765,1432592,34428
+21,uk,UK/boshqaruvchi,pulli,7.1,7.1,650809,91887,11799
+21,auditor,Auditor/buxgalter,pulli,7.4,5.2,1880414,363244,23217
+21,customer,Buyurtmachi,bepul,145.5,0,0,0,0
+21,texnadzor,Texnadzor,bepul,138.2,0,0,0,0
+21,sub,Subpudratchi/brigada,bepul,335.6,26.9,394879,14707,5068
+21,worker,Ishchi,bepul,637.7,12.8,36968,2899,483
+21,driver,Haydovchi,bepul,405.6,8.1,35022,4318,450
+21,state,Davlat organi,bepul,15.3,0,0,0,0
+21,utility,Kommunal,bepul,34.4,0,0,0,0
+21,homebuyer,Xaridor/ijarachi,bepul,309.5,6.2,45996,7432,590
+22,gp,Bosh pudratchi (GP),pulli,152.6,99.2,100802360,1016277,1249515
+22,designer,Loyihachi,pulli,91.4,54.8,10372905,189223,128590
+22,supplier,Yetkazuvchi (premium),pulli,291.1,72.8,5092584,69974,65666
+22,bank,Bank/sug'urtachi,pulli,2.0,2.0,3064630,1540092,37087
+22,uk,UK/boshqaruvchi,pulli,8.1,8.1,755551,92929,13649
+22,auditor,Auditor/buxgalter,pulli,8.3,5.8,2126720,365360,26246
+22,customer,Buyurtmachi,bepul,166.0,0,0,0,0
+22,texnadzor,Texnadzor,bepul,157.1,0,0,0,0
+22,sub,Subpudratchi/brigada,bepul,380.8,30.5,451200,14810,5782
+22,worker,Ishchi,bepul,728.5,14.6,42484,2916,554
+22,driver,Haydovchi,bepul,459.1,9.2,39877,4343,512
+22,state,Davlat organi,bepul,17.5,0,0,0,0
+22,utility,Kommunal,bepul,39.3,0,0,0,0
+22,homebuyer,Xaridor/ijarachi,bepul,360.1,7.2,53869,7479,690
+23,gp,Bosh pudratchi (GP),pulli,170.4,110.8,113064726,1020657,1401102
+23,designer,Loyihachi,pulli,102.4,61.4,11714989,190651,145095
+23,supplier,Yetkazuvchi (premium),pulli,327.9,82.0,5776710,70473,74366
+23,bank,Bank/sug'urtachi,pulli,2.0,2.0,3282359,1649569,39707
+23,uk,UK/boshqaruvchi,pulli,9.3,9.3,872654,93889,15714
+23,auditor,Auditor/buxgalter,pulli,9.3,6.5,2396131,367325,29557
+23,customer,Buyurtmachi,bepul,188.6,0,0,0,0
+23,texnadzor,Texnadzor,bepul,177.9,0,0,0,0
+23,sub,Subpudratchi/brigada,bepul,430.5,34.4,513507,14909,6571
+23,worker,Ishchi,bepul,829.3,16.6,48631,2932,633
+23,driver,Haydovchi,bepul,517.8,10.4,45225,4367,579
+23,state,Davlat organi,bepul,19.8,0,0,0,0
+23,utility,Kommunal,bepul,44.5,0,0,0,0
+23,homebuyer,Xaridor/ijarachi,bepul,417.3,8.3,62806,7525,803
+24,gp,Bosh pudratchi (GP),pulli,189.7,123.3,126404066,1025246,1565936
+24,designer,Loyihachi,pulli,114.3,68.6,13177193,192090,163057
+24,supplier,Yetkazuvchi (premium),pulli,367.9,92.0,6526700,70960,83888
+24,bank,Bank/sug'urtachi,pulli,3.0,3.0,3909909,1307726,47713
+24,uk,UK/boshqaruvchi,pulli,10.6,10.6,1003362,94788,18013
+24,auditor,Auditor/buxgalter,pulli,10.4,7.3,2690222,369147,33171
+24,customer,Buyurtmachi,bepul,213.5,0,0,0,0
+24,texnadzor,Texnadzor,bepul,200.5,0,0,0,0
+24,sub,Subpudratchi/brigada,bepul,485.0,38.8,582196,15004,7439
+24,worker,Ishchi,bepul,940.7,18.8,55460,2948,721
+24,driver,Haydovchi,bepul,582.1,11.6,51100,4389,654
+24,state,Davlat organi,bepul,22.4,0,0,0,0
+24,utility,Kommunal,bepul,50.3,0,0,0,0
+24,homebuyer,Xaridor/ijarachi,bepul,481.7,9.6,72912,7568,931
+25,gp,Bosh pudratchi (GP),pulli,211.3,137.4,141082051,1026980,1747441
+25,designer,Loyihachi,pulli,127.1,76.3,14762122,193544,182506
+25,supplier,Yetkazuvchi (premium),pulli,411.3,102.8,7345772,71435,94271
+25,bank,Bank/sug'urtachi,pulli,3.0,3.0,4159920,1396004,50359
+25,uk,UK/boshqaruvchi,pulli,12.0,12.0,1148826,95630,20568
+25,auditor,Auditor/buxgalter,pulli,11.6,8.1,3010696,370839,37108
+25,customer,Buyurtmachi,bepul,240.9,0,0,0,0
+25,texnadzor,Texnadzor,bepul,225.0,0,0,0,0
+25,sub,Subpudratchi/brigada,bepul,544.6,43.6,657697,15095,8393
+25,worker,Ishchi,bepul,1063.6,21.3,63024,2963,818
+25,driver,Haydovchi,bepul,652.3,13.0,57539,4410,735
+25,state,Davlat organi,bepul,25.2,0,0,0,0
+25,utility,Kommunal,bepul,56.5,0,0,0,0
+25,homebuyer,Xaridor/ijarachi,bepul,553.9,11.1,84302,7609,1075
+26,gp,Bosh pudratchi (GP),pulli,234.6,152.5,157001871,1029706,1944118
+26,designer,Loyihachi,pulli,140.8,84.5,16471843,194958,203474
+26,supplier,Yetkazuvchi (premium),pulli,458.5,114.6,8237028,71867,105566
+26,bank,Bank/sug'urtachi,pulli,3.0,3.0,4380563,1469988,53018
+26,uk,UK/boshqaruvchi,pulli,13.6,13.6,1310349,96382,23401
+26,auditor,Auditor/buxgalter,pulli,12.9,9.0,3359687,372296,41395
+26,customer,Buyurtmachi,bepul,270.9,0,0,0,0
+26,texnadzor,Texnadzor,bepul,251.4,0,0,0,0
+26,sub,Subpudratchi/brigada,bepul,610.0,48.8,740462,15173,9439
+26,worker,Ishchi,bepul,1199.5,24.0,71382,2976,926
+26,driver,Haydovchi,bepul,729.3,14.6,64581,4427,825
+26,state,Davlat organi,bepul,28.3,0,0,0,0
+26,utility,Kommunal,bepul,63.2,0,0,0,0
+26,homebuyer,Xaridor/ijarachi,bepul,634.9,12.7,97100,7647,1237
+27,gp,Bosh pudratchi (GP),pulli,259.5,168.6,174231916,1033111,2156862
+27,designer,Loyihachi,pulli,155.4,93.2,18308242,196390,225965
+27,supplier,Yetkazuvchi (premium),pulli,509.4,127.3,9205666,72291,117818
+27,bank,Bank/sug'urtachi,pulli,3.0,3.0,4598232,1543032,55637
+27,uk,UK/boshqaruvchi,pulli,15.3,15.3,1489421,97072,26538
+27,auditor,Auditor/buxgalter,pulli,14.3,10.0,3739594,373635,46060
+27,customer,Buyurtmachi,bepul,303.7,0,0,0,0
+27,texnadzor,Texnadzor,bepul,279.6,0,0,0,0
+27,sub,Subpudratchi/brigada,bepul,681.4,54.5,831201,15247,10585
+27,worker,Ishchi,bepul,1349.0,27.0,80614,2988,1045
+27,driver,Haydovchi,bepul,813.4,16.3,72293,4444,922
+27,state,Davlat organi,bepul,31.6,0,0,0,0
+27,utility,Kommunal,bepul,70.4,0,0,0,0
+27,homebuyer,Xaridor/ijarachi,bepul,725.3,14.5,111450,7683,1418
+28,gp,Bosh pudratchi (GP),pulli,286.1,186.0,192841920,1037036,2386516
+28,designer,Loyihachi,pulli,170.7,102.4,20269584,197866,249953
+28,supplier,Yetkazuvchi (premium),pulli,564.1,141.0,10254905,72718,131063
+28,bank,Bank/sug'urtachi,pulli,3.0,3.0,4819234,1614565,58296
+28,uk,UK/boshqaruvchi,pulli,17.3,17.3,1687678,97723,30007
+28,auditor,Auditor/buxgalter,pulli,15.8,11.1,4152716,374919,51131
+28,customer,Buyurtmachi,bepul,339.3,0,0,0,0
+28,texnadzor,Texnadzor,bepul,309.7,0,0,0,0
+28,sub,Subpudratchi/brigada,bepul,759.2,60.7,930470,15320,11836
+28,worker,Ishchi,bepul,1513.3,30.3,90796,3000,1175
+28,driver,Haydovchi,bepul,905.0,18.1,80727,4460,1029
+28,state,Davlat organi,bepul,35.2,0,0,0,0
+28,utility,Kommunal,bepul,78.0,0,0,0,0
+28,homebuyer,Xaridor/ijarachi,bepul,826.1,16.5,127505,7717,1621
+29,gp,Bosh pudratchi (GP),pulli,314.5,204.5,212911899,1041367,2634039
+29,designer,Loyihachi,pulli,186.8,112.1,22351557,199402,275379
+29,supplier,Yetkazuvchi (premium),pulli,622.6,155.7,11387260,73155,145328
+29,bank,Bank/sug'urtachi,pulli,3.0,3.0,5037113,1687600,60916
+29,uk,UK/boshqaruvchi,pulli,19.4,19.4,1906845,98351,33834
+29,auditor,Auditor/buxgalter,pulli,17.5,12.2,4601356,376190,56636
+29,customer,Buyurtmachi,bepul,377.9,0,0,0,0
+29,texnadzor,Texnadzor,bepul,341.4,0,0,0,0
+29,sub,Subpudratchi/brigada,bepul,843.5,67.5,1038806,15393,13201
+29,worker,Ishchi,bepul,1693.1,33.9,101991,3012,1319
+29,driver,Haydovchi,bepul,1004.4,20.1,89922,4476,1145
+29,state,Davlat organi,bepul,39.1,0,0,0,0
+29,utility,Kommunal,bepul,86.0,0,0,0,0
+29,homebuyer,Xaridor/ijarachi,bepul,938.2,18.8,145419,7750,1847
+30,gp,Bosh pudratchi (GP),pulli,344.9,224.2,234504165,1046064,2900179
+30,designer,Loyihachi,pulli,203.5,122.1,24547279,201005,302154
+30,supplier,Yetkazuvchi (premium),pulli,685.0,171.2,12603652,73602,160620
+30,bank,Bank/sug'urtachi,pulli,5.0,5.0,6075838,1218872,74323
+30,uk,UK/boshqaruvchi,pulli,21.7,21.7,2148739,98966,38049
+30,auditor,Auditor/buxgalter,pulli,19.3,13.5,5087487,377445,62598
+30,customer,Buyurtmachi,bepul,419.6,0,0,0,0
+30,texnadzor,Texnadzor,bepul,374.5,0,0,0,0
+30,sub,Subpudratchi/brigada,bepul,934.8,74.8,1156658,15467,14683
+30,worker,Ishchi,bepul,1889.6,37.8,114267,3024,1476
+30,driver,Haydovchi,bepul,1112.1,22.2,99920,4492,1271
+30,state,Davlat organi,bepul,43.2,0,0,0,0
+30,utility,Kommunal,bepul,94.3,0,0,0,0
+30,homebuyer,Xaridor/ijarachi,bepul,1062.5,21.3,165359,7781,2098
+31,gp,Bosh pudratchi (GP),pulli,378.8,246.2,258021550,1047832,3190266
+31,designer,Loyihachi,pulli,220.8,132.5,26845856,202670,330140
+31,supplier,Yetkazuvchi (premium),pulli,751.0,187.8,13904313,74056,176937
+31,bank,Bank/sug'urtachi,pulli,5.0,5.0,6574617,1324239,79587
+31,uk,UK/boshqaruvchi,pulli,24.3,24.3,2415086,99567,42680
+31,auditor,Auditor/buxgalter,pulli,21.2,14.8,5613112,378687,69041
+31,customer,Buyurtmachi,bepul,464.3,0,0,0,0
+31,texnadzor,Texnadzor,bepul,408.8,0,0,0,0
+31,sub,Subpudratchi/brigada,bepul,1033.2,82.7,1284471,15539,16289
+31,worker,Ishchi,bepul,2103.8,42.1,127697,3035,1648
+31,driver,Haydovchi,bepul,1228.4,24.6,110761,4508,1408
+31,state,Davlat organi,bepul,47.5,0,0,0,0
+31,utility,Kommunal,bepul,102.9,0,0,0,0
+31,homebuyer,Xaridor/ijarachi,bepul,1200.1,24.0,187501,7812,2377
+32,gp,Bosh pudratchi (GP),pulli,414.6,269.5,283252324,1051083,3501067
+32,designer,Loyihachi,pulli,238.5,143.1,29234911,204334,359203
+32,supplier,Yetkazuvchi (premium),pulli,821.0,205.3,15288616,74485,194291
+32,bank,Bank/sug'urtachi,pulli,5.0,5.0,7012839,1412441,84866
+32,uk,UK/boshqaruvchi,pulli,27.0,27.0,2707793,100122,47764
+32,auditor,Auditor/buxgalter,pulli,23.2,16.3,6180813,379794,75998
+32,customer,Buyurtmachi,bepul,512.4,0,0,0,0
+32,texnadzor,Texnadzor,bepul,444.3,0,0,0,0
+32,sub,Subpudratchi/brigada,bepul,1139.7,91.2,1422665,15604,18027
+32,worker,Ishchi,bepul,2337.5,46.7,142351,3045,1835
+32,driver,Haydovchi,bepul,1354.5,27.1,122488,4522,1556
+32,state,Davlat organi,bepul,52.1,0,0,0,0
+32,utility,Kommunal,bepul,111.8,0,0,0,0
+32,homebuyer,Xaridor/ijarachi,bepul,1352.2,27.0,212031,7840,2686
+33,gp,Bosh pudratchi (GP),pulli,452.2,293.9,310206897,1055401,3832828
+33,designer,Loyihachi,pulli,256.4,153.9,31701519,206044,389156
+33,supplier,Yetkazuvchi (premium),pulli,894.7,223.7,16758861,74922,212675
+33,bank,Bank/sug'urtachi,pulli,5.0,5.0,7446221,1499728,90079
+33,uk,UK/boshqaruvchi,pulli,30.1,30.1,3028998,100652,53335
+33,auditor,Auditor/buxgalter,pulli,25.5,17.8,6793391,380872,83502
+33,customer,Buyurtmachi,bepul,563.8,0,0,0,0
+33,texnadzor,Texnadzor,bepul,480.6,0,0,0,0
+33,sub,Subpudratchi/brigada,bepul,1254.2,100.3,1572069,15668,19903
+33,worker,Ishchi,bepul,2591.6,51.8,158343,3055,2040
+33,driver,Haydovchi,bepul,1490.6,29.8,135190,4535,1716
+33,state,Davlat organi,bepul,57.0,0,0,0,0
+33,utility,Kommunal,bepul,120.7,0,0,0,0
+33,homebuyer,Xaridor/ijarachi,bepul,1520.1,30.4,239168,7867,3027
+34,gp,Bosh pudratchi (GP),pulli,491.6,319.5,338891048,1060555,4185590
+34,designer,Loyihachi,pulli,274.5,164.7,34227450,207812,419773
+34,supplier,Yetkazuvchi (premium),pulli,971.8,243.0,18313214,75376,232059
+34,bank,Bank/sug'urtachi,pulli,5.0,5.0,7887320,1585470,95384
+34,uk,UK/boshqaruvchi,pulli,33.4,33.4,3380993,101177,59427
+34,auditor,Auditor/buxgalter,pulli,27.9,19.5,7453202,381979,91579
+34,customer,Buyurtmachi,bepul,618.5,0,0,0,0
+34,texnadzor,Texnadzor,bepul,517.3,0,0,0,0
+34,sub,Subpudratchi/brigada,bepul,1376.8,110.1,1733143,15735,21922
+34,worker,Ishchi,bepul,2867.2,57.3,175762,3065,2262
+34,driver,Haydovchi,bepul,1636.8,32.7,148920,4549,1889
+34,state,Davlat organi,bepul,62.1,0,0,0,0
+34,utility,Kommunal,bepul,129.8,0,0,0,0
+34,homebuyer,Xaridor/ijarachi,bepul,1704.8,34.1,269134,7893,3403
+35,gp,Bosh pudratchi (GP),pulli,532.8,346.3,369321291,1066365,4559522
+35,designer,Loyihachi,pulli,292.5,175.5,36791745,209642,450800
+35,supplier,Yetkazuvchi (premium),pulli,1051.9,263.0,19948130,75852,252392
+35,bank,Bank/sug'urtachi,pulli,5.0,5.0,8323217,1673141,100623
+35,uk,UK/boshqaruvchi,pulli,37.0,37.0,3766090,101710,66075
+35,auditor,Auditor/buxgalter,pulli,30.4,21.3,8162342,383149,100254
+35,customer,Buyurtmachi,bepul,676.3,0,0,0,0
+35,texnadzor,Texnadzor,bepul,554.0,0,0,0,0
+35,sub,Subpudratchi/brigada,bepul,1507.6,120.6,1906247,15805,24088
+35,worker,Ishchi,bepul,3164.9,63.3,194671,3075,2504
+35,driver,Haydovchi,bepul,1793.4,35.9,163699,4564,2075
+35,state,Davlat organi,bepul,67.3,0,0,0,0
+35,utility,Kommunal,bepul,138.7,0,0,0,0
+35,homebuyer,Xaridor/ijarachi,bepul,1907.6,38.2,302146,7920,3818
+36,gp,Bosh pudratchi (GP),pulli,575.8,374.3,401473509,1072740,4954302
+36,designer,Loyihachi,pulli,310.2,186.1,39371624,211529,481959
+36,supplier,Yetkazuvchi (premium),pulli,1134.7,283.7,21657020,76346,273588
+36,bank,Bank/sug'urtachi,pulli,6.0,6.0,9167749,1534440,111236
+36,uk,UK/boshqaruvchi,pulli,40.9,40.9,4186634,102257,73316
+36,auditor,Auditor/buxgalter,pulli,33.2,23.2,8922026,384369,109541
+36,customer,Buyurtmachi,bepul,737.1,0,0,0,0
+36,texnadzor,Texnadzor,bepul,590.4,0,0,0,0
+36,sub,Subpudratchi/brigada,bepul,1646.6,131.7,2091503,15878,26403
+36,worker,Ishchi,bepul,3485.5,69.7,215135,3086,2764
+36,driver,Haydovchi,bepul,1960.4,39.2,179551,4580,2274
+36,state,Davlat organi,bepul,72.7,0,0,0,0
+36,utility,Kommunal,bepul,147.5,0,0,0,0
+36,homebuyer,Xaridor/ijarachi,bepul,2129.8,42.6,338433,7945,4273
