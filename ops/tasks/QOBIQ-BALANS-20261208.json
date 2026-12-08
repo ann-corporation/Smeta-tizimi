@@ -1,0 +1,19 @@
+{
+  "id": "QOBIQ-BALANS-20261208",
+  "title": "Qobiq yuqori panel balanslari (Men/Kompaniya) + oyna yo'lini otaga uzatish",
+  "owner": "claude",
+  "branch": "claude/qobiq-balans",
+  "base_sha": "7f7977899",
+  "status": "in_progress",
+  "owns": [
+    "frontend/src/qobiq/",
+    "frontend/src/admin/AdminShell.tsx",
+    "frontend/src/umumiy/kontekst/KompaniyaKontekst.tsx",
+    "frontend/functions/api/sb.ts"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false
+}

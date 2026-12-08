@@ -19,6 +19,7 @@ import { RuxsatGuard } from '../umumiy/kontekst/RuxsatGuard';
 import { SahifaChegarasi } from '../umumiy/ui/XatoChegarasi';
 import { tizimdanChiq } from '../umumiy/kontekst/chiqish';
 import { t } from '../i18n/til';
+import { useQobiqOynaYoliniYubor } from '../qobiq/oynaXabar';
 import { TilTanlagich } from '../i18n/TilTanlagich';
 import { AkkauntTugmasi } from '../components/akkaunt/AkkauntTugmasi';
 import { Qongiroqcha } from '../components/hujjat-aylanish/Qongiroqcha';
@@ -98,6 +99,7 @@ function AdminShellInner() {
   /* Tizim xaritasi menyusi — faqat server ruxsat bersa (superadmin yoki berilgan grant); 5 daqiqa kesh. */
   const tizimRuxsat = useTizimRuxsat(!!sess.data);
   const joy = useLocation();
+  useQobiqOynaYoliniYubor();
   // Effective role for THIS render: the active company's own membership
   // role, or a platform-level label when no company is selected. Never the
   // stale global session role.
