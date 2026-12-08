@@ -291,6 +291,9 @@ const AMALLAR = {
   /* АОСР imzo/PDF (20270212000900): bo'sh komissiyani imzochilardan to'ldirish (dry_run) va aktga PDF/skan biriktirish. */
   aosr_komissiya_toldir_v1: { rpc: 't2_aosr_komissiya_toldir_v1' },
   aosr_fayl_biriktir_v1: { rpc: 't2_aosr_fayl_biriktir_v1' },
+  /* AOSR <-> smeta ommaviy bog'lash (20270212000800): dry_run (standart) -> tasdiq; akt yo'q ishlar uchun QORALAMA. */
+  aosr_bog_ommaviy_v1: { rpc: 't2_aosr_bog_ommaviy_v1' },
+  aosr_avto_qoralama_v1: { rpc: 't2_aosr_avto_qoralama_v1' },
   /* Ijro hujjatlari v2 (2026-10-01): АОСР to'liq blank maydonlari, laboratoriya
      protokollari (laboratoriya — kontragent), kompaniya logosi. */
   aosr_yoz_v2: { rpc: 't2_aosr_yoz_v2' },
@@ -2448,6 +2451,27 @@ export const onRequestPost: PagesFunction<{
       if (so.fayl_tur !== 'pdf' && so.fayl_tur !== 'skan') return Response.json({ ok: false, error: 'fayl_tur: pdf yoki skan' });
       if (!uuidRe.test(operationId)) return Response.json({ ok: false, error: 'operation_id (UUID) majburiy' });
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kompaniyaId, p_aosr_id: aosrId, p_document_id: documentId, p_tur: so.fayl_tur, p_imzolangan: so.imzolangan === true, p_operation_id: operationId };
+
+    } else if (amal === 'aosr_bog_ommaviy_v1') {
+      const kompaniyaId = Number(so.kompaniya_id);
+      const obyektId = Number(so.obyekt_id);
+      if (!sess.foydalanuvchi_id || !Number.isInteger(kompaniyaId) || kompaniyaId <= 0 || !Number.isInteger(obyektId) || obyektId <= 0 || !Array.isArray(so.juftlar) || !so.juftlar.length) {
+        return Response.json({ ok: false, error: 'kompaniya_id, obyekt_id va juftlar (ro\'yxat) majburiy' });
+      }
+      const juftlar = so.juftlar.slice(0, 500).map((x: any) => ({ aosr_id: Number(x?.aosr_id), qator_id: Number(x?.qator_id) }));
+      const dryRun = so.dry_run !== false;
+      if (!dryRun && !uuidRe.test(operationId)) return Response.json({ ok: false, error: 'operation_id (UUID) majburiy' });
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kompaniyaId, p_obyekt_id: obyektId, p_juftlar: juftlar, p_hajm_yoz: so.hajm_yoz !== false, p_dry_run: dryRun, p_operation_id: uuidRe.test(operationId) ? operationId : null };
+
+    } else if (amal === 'aosr_avto_qoralama_v1') {
+      const kompaniyaId = Number(so.kompaniya_id);
+      const obyektId = Number(so.obyekt_id);
+      if (!sess.foydalanuvchi_id || !Number.isInteger(kompaniyaId) || kompaniyaId <= 0 || !Number.isInteger(obyektId) || obyektId <= 0) {
+        return Response.json({ ok: false, error: 'kompaniya_id va obyekt_id majburiy' });
+      }
+      const dryRun = so.dry_run !== false;
+      if (!dryRun && !uuidRe.test(operationId)) return Response.json({ ok: false, error: 'operation_id (UUID) majburiy' });
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kompaniyaId, p_obyekt_id: obyektId, p_dry_run: dryRun, p_operation_id: uuidRe.test(operationId) ? operationId : null };
 
     /* ══════════ IJRO HUJJATLARI v2 (АОСР, laboratoriya, logo) ══════════
        kompaniya_id MAJBURIY — yuqoridagi a'zolik tekshiruvi shu orqali ishlaydi;

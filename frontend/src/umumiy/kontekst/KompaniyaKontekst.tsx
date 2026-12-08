@@ -25,6 +25,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMen, type Men } from '../../api/t2-men';
+import { shaxsiyTaminla } from '../../api/t2-shaxsiy';
+import { boshlangichJoy, shaxsiyBirinchi, shaxsiyYoq } from './shaxsiyTartib';
 import { nashrKontekstOrnat } from '../../lib/imzo/nashr-kontekst';
 import { appEmbedKompaniya } from '../../lib/app-embed';
 
@@ -81,6 +83,8 @@ export const useKompaniya = () => useContext(Kontekst);
  * bir brauzerni bo'lishgan ikki foydalanuvchi bir-birining tanlovini
  * ko'rmasin. Bitta JSON kalit: { uid, id, global }. */
 const KEY = 't2_kompaniya_kontekst';
+/** Shu sahifa yuklanishida shaxsiy joyni ta'minlash allaqachon so'ralgan foydalanuvchilar (takroriy so'rov/aylanish yo'q). */
+const TAMINLASH_URINILDI = new Set<number>();
 type Saqlangan = { uid: number; id: number | null; global: boolean };
 
 function olSaqlangan(): Saqlangan | null {
@@ -143,9 +147,9 @@ export function KompaniyaProvider({ children }: { children: ReactNode }) {
   }, [uid]);
 
   const kompaniyalar = useMemo<KompaniyaQisqa[]>(
-    () => men?.context_kompaniyalar ? men.context_kompaniyalar.filter(a => a.faol).map(a => ({ id: a.kompaniya_id, nom: a.nom, kod: a.kod, rol: a.effective_role, membershipRole: a.membership_role, permissions:a.permissions, is_director: a.is_director, mavqe: null, turi: a.turi === 'shaxsiy' ? 'shaxsiy' as const : 'tashkilot' as const })) : (men?.azoliklar ?? [])
+    () => shaxsiyBirinchi(men?.context_kompaniyalar ? men.context_kompaniyalar.filter(a => a.faol).map(a => ({ id: a.kompaniya_id, nom: a.nom, kod: a.kod, rol: a.effective_role, membershipRole: a.membership_role, permissions:a.permissions, is_director: a.is_director, mavqe: null, turi: a.turi === 'shaxsiy' ? 'shaxsiy' as const : 'tashkilot' as const })) : (men?.azoliklar ?? [])
       .filter((a) => a.faol !== false)
-      .map((a) => ({ id: a.kompaniya_id, nom: a.nom, kod: a.kod, rol: a.rol, is_director: a.is_director, mavqe: null, turi: a.turi === 'shaxsiy' ? 'shaxsiy' as const : 'tashkilot' as const })),
+      .map((a) => ({ id: a.kompaniya_id, nom: a.nom, kod: a.kod, rol: a.rol, is_director: a.is_director, mavqe: null, turi: a.turi === 'shaxsiy' ? 'shaxsiy' as const : 'tashkilot' as const }))),
     [men],
   );
   const superadmin = useMemo(
@@ -167,10 +171,19 @@ export function KompaniyaProvider({ children }: { children: ReactNode }) {
     if (wantGlobal && superadmin) { setGlobalRejim(true); yoz(null, true); return; }
     const valid = kompaniyalar.find((k) => k.id === wantId);
     if (valid) { setJoriyId(valid.id); setGlobalRejim(false); yoz(valid.id, false); return; }
-    if (kompaniyalar.length === 1) { setJoriyId(kompaniyalar[0].id); setGlobalRejim(false); yoz(kompaniyalar[0].id, false); return; }
+    const bosh = boshlangichJoy(kompaniyalar);
+    if (bosh && !(superadmin && bosh.turi === 'shaxsiy')) { setJoriyId(bosh.id); setGlobalRejim(false); yoz(bosh.id, false); return; }
     if (superadmin) { setJoriyId(null); setGlobalRejim(true); yoz(null, true); return; }
     setJoriyId(null); setGlobalRejim(false); yoz(null, false); // ko'p kompaniya, tanlov yo'q -> selector
   }, [men]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* Shaxsiy ish joyi: kirishda ta'minlanadi (server); sessiyasi eski/kirishda xato bo'lgan foydalanuvchida yo'q bo'lsa — bir marta so'raladi
+   * (idempotent), keyin a'zoliklar qayta o'qiladi. Xato jim o'tadi (keyingi kirish qayta urinadi). */
+  useEffect(() => {
+    if (!men || uid == null || !shaxsiyYoq(kompaniyalar) || TAMINLASH_URINILDI.has(uid)) return;
+    TAMINLASH_URINILDI.add(uid);
+    shaxsiyTaminla().then(() => { void qc.invalidateQueries({ queryKey: ['men'] }); }).catch(() => { /* jim: keyingi kirishda qayta */ });
+  }, [men, uid, kompaniyalar, qc]);
 
   const joriy = useMemo(
     () => (globalRejim ? null : (kompaniyalar.find((k) => k.id === joriyId) ?? null)),
