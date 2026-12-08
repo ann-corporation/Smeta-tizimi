@@ -47,7 +47,6 @@ import { aosrTartibMeta, aosrTartibla, raqamTekshiruv, razdelXaritasi, yetishmay
 import { labYetishmaydi, LAB_TALAB_NOM, aktSifatMuammolari, aktDublikatlari, AKT_SIFAT_NOM } from '../lib/ijro-qoida';
 import { zipSync } from 'fflate';
 import { AosrYetishmaydi } from './AosrYetishmaydi';
-import { AosrBogTaklif } from './AosrBogTaklif';
 import { AosrTaklif } from './AosrTaklif';
 import { obyektZakazchikNomi } from '../lib/pto-markazi/obyekt-zakazchik';
 import { obyektImzochiSaqla, type ImzochiRol } from '../api/obyekt-imzochi';
@@ -515,9 +514,6 @@ export default function TestAosr() {
 
         {varaq === 'akt' && !yuklanmoqda && kompaniyaId && obyektId && (
           <AosrYetishmaydi kompaniyaId={kompaniyaId} obyektId={obyektId} guruhlar={guruhlar} aktlar={aktlar} onTayyor={yukla} />
-        )}
-        {varaq === 'akt' && !yuklanmoqda && kompaniyaId && obyektId && (
-          <AosrBogTaklif kompaniyaId={kompaniyaId} obyektId={obyektId} onTayyor={yukla} />
         )}
         {varaq === 'akt' && !yuklanmoqda && (
           <AosrTaklif aktlar={aktlar} qatorMeta={qatorMeta} coverage={coverage} onTayyor={yukla} kompaniyaId={kompaniyaId ?? undefined} />

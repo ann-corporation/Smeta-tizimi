@@ -18,7 +18,6 @@
     "frontend/functions/_shared/write-command-policy.ts",
     "frontend/src/lib/ilova/ilovalar.ts",
     "frontend/src/lib/reestr/amal-hali-yoq.ts",
-    "frontend/src/test02/TestAosr.tsx",
     "frontend/src/test02/AosrBogTaklif.tsx",
     "frontend/src/api/t2-aosr-bog.ts",
     "frontend/src/i18n/lugat/qism/aosr-bog.json",
