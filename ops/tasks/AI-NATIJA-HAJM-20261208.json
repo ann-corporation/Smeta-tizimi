@@ -1,0 +1,21 @@
+{
+  "id": "AI-NATIJA-HAJM-20261208",
+  "title": "AI ishchi natijasi: t2_ai_natija.bandlar 12 KB CHECK buzilishi (hujjat_tekshiruvchi 502) - royxat kesish + trigger",
+  "owner": "claude",
+  "branch": "claude/ai-natija-hajm",
+  "base_sha": "f206c16ed",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270212002000_t2_ai_natija_hajm_v1.sql",
+    "supabase/migrations/20270212002000_t2_ai_natija_hajm_v1.rollback.sql",
+    "supabase/tests/ai-natija-hajm-pglite.mjs",
+    "ops/tasks/AI-NATIJA-HAJM-20261208.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "supabase/migrations/20261218500000_t2_ai_ishchilar_v1.sql",
+    "supabase/migrations/20270212001800_t2_ai_ishchi_haqiqiy_v1.sql"
+  ],
+  "production_write_allowed": false
+}
