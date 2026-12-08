@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/disk-ortiqcha-token",
   "base_sha": "0fc9f810b",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     ".github/workflows/disk-ortiqcha-token-sql.yml",
     "android-native/shared/src/main/resources/site-i18n/en.json",

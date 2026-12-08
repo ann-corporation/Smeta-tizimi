@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/q3-suhbat-binding",
   "base_sha": "08bc9f774",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "frontend/wrangler.toml"
   ],
