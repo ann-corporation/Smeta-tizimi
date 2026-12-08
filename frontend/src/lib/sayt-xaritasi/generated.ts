@@ -107,6 +107,8 @@ export const GENERATED_SITE_MAP = {
     "/bozor/e/:elonId",
     "/bozor/s/:sotuvchiId",
     "/yuk",
+    "/ijro",
+    "/imzo",
     "/admin",
     "holat",
     "holat/:id",

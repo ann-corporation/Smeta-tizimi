@@ -46,6 +46,8 @@ const YukBirjasiSahifa = lazy(() => import('./admin/yuk-birjasi/YukBirjasiSahifa
 const TenderOchiq = lazy(() => import('./tender/TenderOchiq'));
 const TenderOchiqBoshqaruv = lazy(() => import('./admin/tender/TenderOchiqBoshqaruv'));
 const BozorOchiq = lazy(() => import('./bozor/BozorOchiq'));
+const IjroSotuv = lazy(() => import('./ochiq-sotuv/MahsulotSotuv').then((m) => ({ default: m.IjroSotuv })));
+const ImzoSotuv = lazy(() => import('./ochiq-sotuv/MahsulotSotuv').then((m) => ({ default: m.ImzoSotuv })));
 const ImzoTekshiruv = lazy(() => import('./imzo/ImzoTekshiruv'));
 const ImzoKodTekshiruv = lazy(() => import('./imzo/ImzoKodTekshiruv'));
 const TekshiruvPanel = lazy(() => import('./tekshiruv/TekshiruvPanel'));
@@ -181,6 +183,9 @@ export default function App() {
         <Route path="/bozor/e/:elonId" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />
         <Route path="/bozor/s/:sotuvchiId" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />
         <Route path="/yuk" element={<Suspense fallback={<SahifaYuklanmoqda />}><YukOchiq /></Suspense>} />
+        {/* M3: ochiq sotuv sahifalari (statik, kirmasdan; ADR MAHSULOT_TUZILMASI §7). */}
+        <Route path="/ijro" element={<Suspense fallback={<SahifaYuklanmoqda />}><IjroSotuv /></Suspense>} />
+        <Route path="/imzo" element={<Suspense fallback={<SahifaYuklanmoqda />}><ImzoSotuv /></Suspense>} />
 
         {/* Admin shell and routes */}
         <Route path="/admin" element={
