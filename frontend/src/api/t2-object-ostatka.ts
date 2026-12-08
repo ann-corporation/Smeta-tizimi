@@ -2,6 +2,8 @@ import { summaPaket, type SummaPaket } from '../lib/summa-paket';
 
 /** Server cap (functions/api/object-ostatka.ts) bilan bir xil. */
 export const OSTATKA_PAKET_CHUNK = 5;
+/** Bir vaqtda faqat BITTA ostatka so'rovi uchib turadi: har bo'lak bazada og'ir, parallel bo'laklar PostgREST havzasini band qilib /api/sessiya ni kutdirgan (OSTATKA-TEZ-20261208). */
+let navbat: Promise<unknown> = Promise.resolve();
 export type OstatkaPaketQator = { obyekt_id: number; paket: SummaPaket | null; nomalum_soni: number };
 
 /**
@@ -12,8 +14,18 @@ export async function objectOstatkaPaketOl(companyId: number, ids: readonly numb
   const unique = [...new Set(ids)].sort((a, b) => a - b);
   if (!Number.isInteger(companyId) || companyId <= 0 || !unique.length || unique.length > 10 || unique.some(id => !Number.isInteger(id) || id <= 0)) throw new Error('OBJECT_OSTATKA_SCOPE');
   const params = new URLSearchParams({ kompaniya_id: String(companyId), obyektlar: unique.join(',') });
-  const response = await fetch('/api/object-ostatka?' + params, { signal });
-  const data = await response.json();
+  const oldingi = navbat;
+  let bosh!: () => void;
+  navbat = new Promise<void>(r => { bosh = r; });
+  try {
+    await oldingi;
+    signal?.throwIfAborted();
+    const response = await fetch('/api/object-ostatka?' + params, { signal });
+    return oqi(response, await response.json(), companyId, unique);
+  } finally { bosh(); }
+}
+
+function oqi(response: Response, data: { ok?: unknown; kompaniya_id?: unknown; objects?: unknown } | null, companyId: number, unique: number[]): OstatkaPaketQator[] {
   if (!response.ok || data?.ok !== true || data.kompaniya_id !== companyId || !Array.isArray(data.objects)) throw new Error('OBJECT_OSTATKA_READ_FAILED');
   return (data.objects as unknown[]).flatMap(o => {
     const r = o as { obyekt_id?: unknown; paket?: unknown; nomalum_soni?: unknown };

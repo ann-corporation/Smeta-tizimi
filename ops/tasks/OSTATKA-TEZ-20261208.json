@@ -1,0 +1,21 @@
+{
+  "id": "OSTATKA-TEZ-20261208",
+  "title": "t2_object_ostatka_paket_v1 12-27 s -> ~1 s: yangi _t2_ostatka_agg_tez_v1 yadrosi (natija aynan bir xil), PostgREST navbatini bo'g'ish tugaydi",
+  "owner": "claude",
+  "branch": "claude/ostatka-paket-tez",
+  "base_sha": "46461c286",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270212002100_t2_ostatka_paket_tez_v1.sql",
+    "supabase/migrations/20270212002100_t2_ostatka_paket_tez_v1.rollback.sql",
+    "supabase/migrations/20270212002100_t2_ostatka_paket_tez_v1.acceptance.sql",
+    "ops/tasks/OSTATKA-TEZ-20261208.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "supabase/migrations/20270211000100_t2_ostatka_paket_v1.sql"
+  ],
+  "production_write_allowed": false
+}
