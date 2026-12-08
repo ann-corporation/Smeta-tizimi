@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/windows-adr-paritet",
   "base_sha": "c3f5fb259",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "docs/architecture/ADR_WINDOWS_ILOVA_ROLLARI.md",
     "docs/architecture/PLATFORMA_PARITET.md",

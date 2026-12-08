@@ -1,0 +1,98 @@
+{
+  "Siz ocha oladigan kompaniyalar soni chegarasiga yetdingiz. Ko‘proq kerak bo‘lsa administratorga yozing.": {
+    "ru": "Вы достигли лимита количества компаний, которые можно открыть. Если нужно больше — напишите администратору.",
+    "en": "You have reached the limit of companies you can open. Contact the administrator if you need more."
+  },
+  "Bu STIR bilan kompaniya tizimda tasdiqlangan. Uning egasidan taklif so‘rang.": {
+    "ru": "Компания с этим ИНН уже подтверждена в системе. Попросите приглашение у её владельца.",
+    "en": "A company with this tax ID is already verified in the system. Ask its owner for an invitation."
+  },
+  "Bu amal faqat STIR i tasdiqlangan kompaniyalar uchun. Profilda STIR ni kiriting — administrator tekshiradi.": {
+    "ru": "Это действие доступно только компаниям с подтверждённым ИНН. Укажите ИНН в профиле — администратор проверит.",
+    "en": "This action is only for companies with a verified tax ID. Enter the tax ID in the profile — the administrator will check it."
+  },
+  "STIR holati": {
+    "ru": "Статус ИНН",
+    "en": "Tax ID status"
+  },
+  "Tender va katta to‘lovlar ochiq.": {
+    "ru": "Тендеры и крупные платежи доступны.",
+    "en": "Tenders and large payments are available."
+  },
+  "Administrator tekshirmoqda. Shu paytgacha kompaniya boshqa barcha ishlarda ishlaydi; tender va katta to‘lovlar tasdiqdan keyin ochiladi.": {
+    "ru": "Администратор проверяет. До этого компания работает во всём остальном; тендеры и крупные платежи откроются после подтверждения.",
+    "en": "The administrator is checking. Until then the company works as usual; tenders and large payments open after verification."
+  },
+  "Tender va katta to‘lovlar uchun STIR ni kiriting va tekshiruvga yuboring.": {
+    "ru": "Для тендеров и крупных платежей укажите ИНН и отправьте на проверку.",
+    "en": "For tenders and large payments, enter the tax ID and submit it for checking."
+  },
+  "Avval pastdagi «STIR (INN)» maydoniga 9 raqam yozib saqlang.": {
+    "ru": "Сначала впишите 9 цифр в поле «ИНН (STIR)» ниже и сохраните.",
+    "en": "First enter 9 digits in the “Tax ID (STIR)” field below and save."
+  },
+  "Kompaniya darhol ochiladi va siz uning direktori bo‘lasiz. STIR ni keyin ham kiritishingiz mumkin; tasdiqlangach kompaniyada «tasdiqlangan ✓» belgisi chiqadi va tender hamda katta to‘lovlar ochiladi.": {
+    "ru": "Компания открывается сразу, вы становитесь её директором. ИНН можно указать позже; после подтверждения у компании появится значок «подтверждена ✓», откроются тендеры и крупные платежи.",
+    "en": "The company opens instantly and you become its director. You can enter the tax ID later; once verified the company gets a “verified ✓” badge and tenders and large payments open."
+  },
+  "Kompaniya ochildi — «Faol kompaniya» sifatida tanlang.": {
+    "ru": "Компания открыта — выберите её как «Активную компанию».",
+    "en": "Company opened — select it as the “Active company”."
+  },
+  "STIR rad etish sababi (egasiga ko‘rinadi):": {
+    "ru": "Причина отклонения ИНН (увидит владелец):",
+    "en": "Reason for rejecting the tax ID (visible to the owner):"
+  },
+  "Bu STIR boshqa {n} kompaniyada ham kiritilgan. Baribir tasdiqlaysizmi?": {
+    "ru": "Этот ИНН указан ещё у компаний: {n}. Всё равно подтвердить?",
+    "en": "This tax ID is also entered for {n} other companies. Verify anyway?"
+  },
+  "STIR tekshiruvi": {
+    "ru": "Проверка ИНН",
+    "en": "Tax ID verification"
+  },
+  "Kompaniya STIR kiritgach shu yerga tushadi. Tasdiqlangach «tasdiqlangan ✓» belgisi chiqadi va tender hamda katta to‘lovlar ochiladi.": {
+    "ru": "Компания попадает сюда после ввода ИНН. После подтверждения появляется значок «подтверждена ✓», открываются тендеры и крупные платежи.",
+    "en": "A company lands here after entering its tax ID. Once verified it gets a “verified ✓” badge and tenders and large payments open."
+  },
+  "Tekshiruv kutayotgan kompaniya yo‘q": {
+    "ru": "Нет компаний, ожидающих проверки",
+    "en": "No companies awaiting verification"
+  },
+  "Boshqa kompaniyada ham kiritilgan": {
+    "ru": "Указан и у другой компании",
+    "en": "Also entered for another company"
+  },
+  "Kompaniya STIR i tekshirilgan": {
+    "ru": "ИНН компании проверен",
+    "en": "The company's tax ID has been verified"
+  },
+  "STIR tasdiqlanmagan": {
+    "ru": "ИНН не подтверждён",
+    "en": "Tax ID not verified"
+  },
+  "STIR tekshirilmoqda": {
+    "ru": "ИНН на проверке",
+    "en": "Tax ID under review"
+  },
+  "tasdiqlangan": {
+    "ru": "подтверждена",
+    "en": "verified"
+  },
+  "STIR rad etilgan": {
+    "ru": "ИНН отклонён",
+    "en": "Tax ID rejected"
+  },
+  "Tekshiruvga yuborish": {
+    "ru": "Отправить на проверку",
+    "en": "Submit for checking"
+  },
+  "Tender faqat STIR i tasdiqlangan kompaniyalar uchun. Kompaniya profilida STIR ni kiriting — administrator tekshiradi.": {
+    "ru": "Тендеры доступны только компаниям с подтверждённым ИНН. Укажите ИНН в профиле компании — администратор проверит.",
+    "en": "Tenders are only for companies with a verified tax ID. Enter the tax ID in the company profile — the administrator will check it."
+  },
+  "Siz allaqachon o‘zingiz kompaniya ochgansiz.": {
+    "ru": "Вы уже открыли компанию.",
+    "en": "You have already opened a company."
+  }
+}

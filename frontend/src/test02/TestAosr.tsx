@@ -17,7 +17,7 @@ import { downloadBlob } from '../lib/construction-document-control/export/downlo
  * Qiymat yo'q bo'lsa — bo'sh qoladi (o'ylab topilmaydi); Excel'da to'ldirish chizig'i.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Layers, ClipboardList, Plus, Link2, Unlink, AlertTriangle, CheckCircle2, FileSpreadsheet, Save, FlaskConical, X, ShieldCheck, FileArchive } from 'lucide-react';
+import { FileText, BookOpen, Layers, ClipboardList, Plus, Link2, Unlink, AlertTriangle, CheckCircle2, FileSpreadsheet, Save, FlaskConical, X, ShieldCheck, FileArchive } from 'lucide-react';
 import { ArxivTugma } from '../components/arxiv/ArxivTugma';
 import { coverageTurBilan } from '../lib/aosr-resurs';
 import { sbAosrCoverageOl, sbAosrBekor, sbAosrBogSaqla, sbAosrBogOl, sbAosrBogHajmOl, sbQatorMetaOl, type AosrCoverage, type QatorMetaYozuv } from '../api/t2-aosr';
@@ -56,6 +56,11 @@ import { HolatBelgi } from '../admin/zakazchik/tomon-ui';
 import { taqdimlarOl, type TaqdimHolat } from '../api/t2-tomon';
 import { aosrTaqdimHolatlari } from '../lib/aosr-yuborilgan';
 import { AosrFotoBiriktir } from '../admin/nazorat/AosrFotoBiriktir';
+import { AosrImzoPanel } from './AosrImzoPanel';
+import { AosrSkanTugma } from './AosrFaylTugma';
+import { aosrPdfYasa } from '../lib/aosr-pdf';
+import { aosrSanaXatosi, AOSR_SANA_XATO_MATNI } from '../lib/aosr-sana';
+import { aosrFaylniSaqla } from '../api/t2-aosr-imzo';
 import { AosrChizmaTanlash } from '../admin/loyihachi/AosrChizmaTanlash';
 import { OpsKpi, OpsKpiQator, OpsTablar } from '../components/kompaniya-ops/OpsUi';
 import { SinovSorovYubor, type SorovKontekst } from '../admin/laboratoriya/SinovSorovYubor';
@@ -219,6 +224,8 @@ export default function TestAosr() {
   const saqla = async () => {
     if (!forma || !obyektId || !kompaniyaId) return;
     if (!String(forma.ish_nomi ?? '').trim()) { toast(t('Ish nomini kiriting'), 'warn'); return; }
+    const sanaXato = aosrSanaXatosi({ sana: forma.sana, boshlanish_sana: forma.boshlanish_sana, tugash_sana: forma.tugash_sana });
+    if (sanaXato) { toast(t(AOSR_SANA_XATO_MATNI[sanaXato]), 'warn'); return; }
     setSaqlanmoqda(true);
     const { id, versiya, ...malumot } = forma;
     // «Tasdiqlangan» — qarshi tomon qarori natijasi: muallif yubormaydi (server ham rad etadi).
@@ -307,6 +314,24 @@ export default function TestAosr() {
       if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
     } catch (e) {
       toast(t('Excel yasalmadi: {x}', { x: e instanceof Error ? e.message : String(e) }), 'danger');
+    }
+  };
+
+  /** АОСР PDF (6-ilova shakli): xlsx dan mavjud yagona PDF dvigateli orqali; token bilan beriladi, so'ng aktga biriktiriladi (pdf_url). */
+  const pdf = async (a: AosrV2) => {
+    if (!kompaniyaId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
+    try {
+      const logo = await sbKompaniyaLogoOl(kompaniyaId);
+      const r = await aosrPdfYasa(aktKirish(a, logo), { sanasiz });
+      const tk = await hujjatTokenBilan({ kompaniyaId, bytes: r.xlsx, hujjat: 'AOSR', sabab: `АОСР PDF № ${a.raqam ?? ''} · ${a.obyekt ?? ''}`, obyekt: obyektId ?? undefined }, () => {
+        downloadBlob(r.pdf, r.faylNomi, 'application/pdf');
+      });
+      if (!tk.ok) { toast(tk.xabar, 'danger'); return; }
+      if (tk.xabar) toast(tk.xabar, 'ok');
+      const s = await aosrFaylniSaqla({ kompaniyaId, aosrId: a.id, fayl: new File([r.pdf as BlobPart], r.faylNomi, { type: 'application/pdf' }), tur: 'pdf' });
+      if (s.ok) yukla(); else toast(t('PDF yuklab olindi, lekin aktga biriktirilmadi: {x}', { x: s.xato }), 'warn');
+    } catch (e) {
+      toast(t('PDF yasalmadi: {x}', { x: e instanceof Error ? e.message : String(e) }), 'danger');
     }
   };
 
@@ -573,6 +598,7 @@ export default function TestAosr() {
                   <button type="button" onClick={() => yangiAkt(belgilangan.size > 0)} className="fz-btn fz-btn--sm fz-btn--primary"><Plus /> {t('Yangi akt')}</button>
                 </div>
               </div>
+              {kompaniyaId && obyektId ? <div className="px-4 pt-3"><AosrImzoPanel kompaniyaId={kompaniyaId} obyektId={obyektId} yangilanish={aktlar.length} onYangila={yukla} onAktOch={(id) => { const x = aktlar.find((q) => q.id === id); if (x) setForma({ ...x, komissiya: Array.isArray(x.komissiya) ? x.komissiya : [], holat: x.holat === 'bekor' ? 'yangi' : x.holat }); }} /></div> : null}
               {forma ? (
                 <div id="aosr-akt-forma" className="max-h-[75vh] space-y-2.5 overflow-y-auto p-4">
                   <div className="flex items-center justify-between">
@@ -700,6 +726,8 @@ export default function TestAosr() {
                         <div className="flex shrink-0 items-center gap-1">
                           {a.holat === 'yangi' && kompaniyaId && <span onClick={(e) => e.stopPropagation()}><ZakazchigaYuborish kompaniyaId={kompaniyaId} aktId={a.id} resurs="aosr" kamchiliklar={(sifat.get(a.id) ?? []).map((x) => AKT_SIFAT_NOM[x])} onYuborildi={yukla} /></span>}
                   {a.holat !== 'bekor' && kompaniyaId && <span onClick={(e) => e.stopPropagation()}><AosrFotoBiriktir kompaniyaId={kompaniyaId} aosrId={a.id} /></span>}
+                          {a.holat !== 'bekor' && <button type="button" onClick={(e) => { e.stopPropagation(); void pdf(a); }} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('PDF (6-ilova shakli)')} aria-label={t('PDF (6-ilova shakli)')} data-testid="aosr-pdf"><FileText /></button>}
+                          {a.holat !== 'bekor' && kompaniyaId && <AosrSkanTugma kompaniyaId={kompaniyaId} aosrId={a.id} onTayyor={yukla} />}
                           <button type="button" onClick={(e) => { e.stopPropagation(); void excel(a); }} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('Excel (blank)')} aria-label={t('Excel (blank)')}><FileSpreadsheet /></button>
                           <button type="button" onClick={(e) => { e.stopPropagation(); void bekorQil(a); }} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('Bekor qilish')} aria-label={t('Bekor qilish')}><Unlink /></button>
                           {a.holat === 'yangi' && <ArxivTugma tur="aosr" id={a.id} nom={`№ ${a.raqam ?? ''}`} ikonFaqat onDone={() => { setForma(null); yukla(); }} />}

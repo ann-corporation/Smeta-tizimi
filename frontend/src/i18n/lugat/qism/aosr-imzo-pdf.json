@@ -1,0 +1,98 @@
+{
+  "✓ Imzolangan skan biriktirildi — holat: qog‘ozda imzolangan": {
+    "ru": "✓ Подписанный скан прикреплён — статус: подписан на бумаге",
+    "en": "✓ Signed scan attached — status: signed on paper"
+  },
+  "✓ Imzolangan skan biriktirildi": {
+    "ru": "✓ Подписанный скан прикреплён",
+    "en": "✓ Signed scan attached"
+  },
+  "Imzolangan skanni biriktirish (PDF yoki rasm)": {
+    "ru": "Прикрепить подписанный скан (PDF или фото)",
+    "en": "Attach signed scan (PDF or image)"
+  },
+  "Imzochilar kiritilmagan — {n} aktni to‘ldirib bo‘lmadi": {
+    "ru": "Подписанты не введены — {n} акт(ов) не заполнить",
+    "en": "No signatories entered — {n} act(s) cannot be filled"
+  },
+  "Komissiyasi bo‘sh akt yo‘q": {
+    "ru": "Нет актов с пустой комиссией",
+    "en": "No acts with an empty commission"
+  },
+  "Komissiyani imzochilardan to‘ldirish": {
+    "ru": "Заполнить комиссию из подписантов",
+    "en": "Fill commission from signatories"
+  },
+  "{n} ta aktning bo‘sh komissiyasi obyekt imzochilari bilan to‘ldiriladi (mavjud komissiya o‘zgarmaydi, tasdiqlangan aktlarga tegilmaydi).": {
+    "ru": "Пустая комиссия {n} акт(ов) будет заполнена подписантами объекта (существующая комиссия не меняется, утверждённые акты не затрагиваются).",
+    "en": "The empty commission of {n} act(s) will be filled from the object's signatories (existing commissions and approved acts are untouched)."
+  },
+  "{n} ta akt o‘tkazib yuboriladi (imzochi yo‘q).": {
+    "ru": "{n} акт(ов) будет пропущено (нет подписантов).",
+    "en": "{n} act(s) will be skipped (no signatories)."
+  },
+  "To‘ldirish": {
+    "ru": "Заполнить",
+    "en": "Fill"
+  },
+  "✓ {n} ta aktning komissiyasi to‘ldirildi": {
+    "ru": "✓ Комиссия заполнена в {n} акт(ах)",
+    "en": "✓ Commission filled in {n} act(s)"
+  },
+  "Sana tekshiruvi:": {
+    "ru": "Проверка дат:",
+    "en": "Date check:"
+  },
+  "teskari: {n}": {
+    "ru": "обратные: {n}",
+    "en": "reversed: {n}"
+  },
+  "kelajak: {n}": {
+    "ru": "будущие: {n}",
+    "en": "future: {n}"
+  },
+  "sanasiz: {n}": {
+    "ru": "без даты: {n}",
+    "en": "no date: {n}"
+  },
+  "Bo‘sh komissiyali aktlarga obyekt imzochilarini qo‘yadi (avval ko‘rsatadi)": {
+    "ru": "Подставляет подписантов объекта в акты с пустой комиссией (сначала покажет)",
+    "en": "Puts the object's signatories into acts with an empty commission (shows first)"
+  },
+  "Komissiyani to‘ldirish": {
+    "ru": "Заполнить комиссию",
+    "en": "Fill commission"
+  },
+  "PDF yuklab olindi, lekin aktga biriktirilmadi: {x}": {
+    "ru": "PDF скачан, но не прикреплён к акту: {x}",
+    "en": "PDF downloaded but not attached to the act: {x}"
+  },
+  "PDF yasalmadi: {x}": {
+    "ru": "PDF не сформирован: {x}",
+    "en": "PDF failed: {x}"
+  },
+  "PDF (6-ilova shakli)": {
+    "ru": "PDF (форма приложения № 6)",
+    "en": "PDF (Annex 6 form)"
+  },
+  "teskari sana": {
+    "ru": "обратная дата",
+    "en": "reversed date"
+  },
+  "kelajak sanasi": {
+    "ru": "будущая дата",
+    "en": "future date"
+  },
+  "sanasiz": {
+    "ru": "без даты",
+    "en": "no date"
+  },
+  "Ish boshlanishi tugashidan yoki akt sanasidan keyin bo‘lishi mumkin emas": {
+    "ru": "Начало работ не может быть позже окончания или даты акта",
+    "en": "Work start cannot be after its end or the act date"
+  },
+  "Sana kelajakda bo‘lishi mumkin emas": {
+    "ru": "Дата не может быть в будущем",
+    "en": "The date cannot be in the future"
+  }
+}

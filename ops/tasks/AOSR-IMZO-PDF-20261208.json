@@ -1,0 +1,32 @@
+{
+  "id": "AOSR-IMZO-PDF-20261208",
+  "title": "AOSR: sana tekshiruvi (A3), imzochilardan komissiya (A4), PDF 6-ilova shakli va imzolangan skan biriktirish (A5)",
+  "owner": "claude",
+  "branch": "claude/aosr-imzo-pdf",
+  "base_sha": "1565b4d39",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270212000900_t2_aosr_imzo_pdf_v1.sql",
+    "supabase/migrations/20270212000900_t2_aosr_imzo_pdf_v1.rollback.sql",
+    "supabase/migrations/20270212000900_t2_aosr_imzo_pdf_v1.acceptance.sql",
+    "supabase/tests/aosr-imzo-pdf-pglite.mjs",
+    ".github/workflows/aosr-sql.yml",
+    "mcp/smeta-mcp/src/tools/aosr-imzo.ts",
+    "frontend/src/lib/aosr-sana.ts",
+    "frontend/src/lib/aosr-sana.test.ts",
+    "frontend/src/lib/aosr-pdf.ts",
+    "frontend/src/lib/aosr-pdf.test.ts",
+    "frontend/src/api/t2-aosr-imzo.ts",
+    "frontend/src/test02/AosrImzoPanel.tsx",
+    "frontend/src/test02/AosrFaylTugma.tsx",
+    "frontend/src/i18n/lugat/qism/aosr-imzo-pdf.json",
+    "ops/tasks/AOSR-IMZO-PDF-20261208.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Additiv hunklar umumiy fayllarda: mcp/smeta-mcp/src/tools/ijro-topshiriq.ts (aosr tool amallari), frontend/functions/api/sb.ts + sb-yoz.ts, write-command-policy.ts, lib/ilova/ilovalar.ts, lib/reestr/amal.ts (aosr.yaratish qoplaydi), test02/TestAosr.tsx, t2_kompaniya.test.cjs, site-i18n (generated). Migratsiya qollanmagan."
+}

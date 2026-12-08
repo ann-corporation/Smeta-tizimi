@@ -90,7 +90,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'contract-scope') return method === 'GET' ? 'smeta.read' : 'smeta.write';
   if (api === 'company') {
     if (method === 'GET') return q.has('profile')?'company.read':q.has('azolik_ruxsatlari')?'company.member.manage':null;
-    if (b.action === 'profile_update') return 'company.profile.update';
+    if (b.action === 'profile_update' || b.action === 'stir_yubor') return 'company.profile.update';
     if (String(b.action).startsWith('member_') || String(b.action).startsWith('azolik_ruxsat')) return 'company.member.manage';
     return null; // Company requests / platform approval have their own director/platform guard.
   }

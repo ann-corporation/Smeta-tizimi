@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/q2-ijro-paket-reestr",
   "base_sha": "08bc9f774",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     "frontend/functions/api/hujjat-paket.ts",
     "frontend/functions/api/hujjat-paket-ijro.contract.test.ts",
