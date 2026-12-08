@@ -113,6 +113,7 @@ const SNAPSHOT = {
   'f2-jami-sql.yml': ["F2 jami SQL (pglite)", ['f2-jami-sql']],
   'f2-preview-sql.yml': ["F2 qoralama preview SQL", ['f2-preview-sql']],
   'forma3-akt-bog-sql.yml': ["Forma3 akt bog SQL", ['forma3-akt-bog']],
+  'forma3-f2-tasdiqlangan-sql.yml': ["Forma3 f2 tasdiqlangan SQL", ['forma3-f2-tasdiqlangan']],
   'imzo-kod-sql.yml': ["Imzo kod SQL acceptance", ['imzo-kod-sql']],
   'jarvis-ctx-sql.yml': ["Jarvis ctx SQL acceptance", ['jarvis-ctx-sql']],
   'jarvis-sql.yml': ["Jarvis SQL acceptance", ['jarvis-weekly-sql']],
