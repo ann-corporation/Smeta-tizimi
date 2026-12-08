@@ -9,7 +9,7 @@
 import pg from 'pg';
 import { bazaAudit } from './audit';
 import type { Sozlama } from './config';
-import { pgHovuz, tranzaksiya, type Hovuz, type Mijoz } from './db';
+import { pgHovuz, sqlTimeoutMs, tranzaksiya, type Hovuz, type Mijoz } from './db';
 import { snapshotOl } from './snapshot';
 
 let turlarOrnatildi = false;
@@ -57,8 +57,13 @@ export class Muhit {
     return this.aktorId;
   }
 
-  oqish<T>(fn: (m: Mijoz) => Promise<T>): Promise<T> {
-    return tranzaksiya(this.hovuz(), { readOnly: true, kontekst: { aktorId: this.aktorId }, timeoutMs: this.sozlama.timeoutMs, dbRol: this.sozlama.dbRol }, fn);
+  /**
+   * O'qish tranzaksiyasi. `sqlTimeoutMs` — shu chaqiruv uchun statement_timeout (1–30 s): og'ir toollar (obyekt_holat) yoki
+   * foydalanuvchi `timeout_ms` bergan holat. Berilmasa — sozlama (SMETA_SQL_TIMEOUT_MS, standart 15 s).
+   */
+  oqish<T>(fn: (m: Mijoz) => Promise<T>, opsiya: { sqlTimeoutMs?: number | null } = {}): Promise<T> {
+    const ms = opsiya.sqlTimeoutMs != null ? sqlTimeoutMs(opsiya.sqlTimeoutMs) : this.sozlama.sqlTimeoutMs;
+    return tranzaksiya(this.hovuz(), { readOnly: true, sqlTimeoutMs: ms, kontekst: { aktorId: this.aktorId }, timeoutMs: this.sozlama.timeoutMs, dbRol: this.sozlama.dbRol }, fn);
   }
 
   async yozish<T>(p: YozishParam, fn: (m: Mijoz, ogoh: string[]) => Promise<T>): Promise<YozishNatija<T>> {

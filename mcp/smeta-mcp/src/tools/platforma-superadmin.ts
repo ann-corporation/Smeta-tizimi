@@ -15,11 +15,11 @@ import { dryRunT, opS, quruq, rpcOk, superadminTekshir } from './ish-oqimi';
 export const tizimHolat = tool({
   nom: 'tizim_holat',
   tavsif: 'Platforma superadmin boshqaruv ma\'lumotlari (faqat o\'qish, `t2_platforma_superadmin`): '
-    + '`bolim` = umumiy | kompaniyalar | foydalanuvchilar | tolovlar | kompaniya_arizalar | token_daftar | ai_markaz | ai_takliflar | ai_telemetriya.',
+    + '`bolim` = umumiy | kompaniyalar | foydalanuvchilar | tolovlar | kompaniya_arizalar | token_daftar | ai_markaz | ai_takliflar | ai_telemetriya | stir_navbat (STIR tekshiruv navbati: kutilmoqda birinchi) | disk_sarf (kompaniyalar disk/hujjat maydoni sarfi).',
   kirish: {
     bolim: z.enum([
       'umumiy', 'kompaniyalar', 'foydalanuvchilar', 'tolovlar',
-      'kompaniya_arizalar', 'token_daftar', 'ai_markaz', 'ai_takliflar', 'ai_telemetriya',
+      'kompaniya_arizalar', 'token_daftar', 'ai_markaz', 'ai_takliflar', 'ai_telemetriya', 'stir_navbat', 'disk_sarf',
     ]).optional().describe('standart: umumiy'),
     kompaniya_id: z.number().int().positive().optional().describe('token_daftar yoki ai_takliflar filtri'),
     qidir: z.string().max(120).optional().describe('kompaniyalar yoki foydalanuvchilar qidiruvi'),
@@ -79,6 +79,19 @@ export const tizimHolat = tool({
     if (bolim === 'token_daftar') {
       const r = await rpcOk(m, 't2_boshqaruv_token_daftar_v1', { p_actor_id: aktor, p_kompaniya_id: a.kompaniya_id ?? null }, aktor);
       return { bolim, kompaniya_id: a.kompaniya_id ?? null, natija: r };
+    }
+
+    if (bolim === 'stir_navbat') {
+      const r = await rpcOk(m, 't2_boshqaruv_stir_navbat_v1', { p_actor_id: aktor }, aktor);
+      const rows = Array.isArray(r.natija) ? r.natija as Array<Record<string, unknown>> : [];
+      const f = a.holat ? rows.filter((x) => String(x.stir_holat ?? '') === a.holat) : rows;
+      const kesim = f.slice(offset, offset + limit);
+      return { bolim, holat: a.holat ?? null, jami: f.length, qaytarildi: kesim.length, yana_bor: offset + kesim.length < f.length, kompaniyalar: kesim };
+    }
+
+    if (bolim === 'disk_sarf') {
+      const r = await rpcOk(m, 't2_boshqaruv_disk_sarf_v1', { p_actor_id: aktor, p_limit: limit, p_offset: offset }, aktor);
+      return { bolim, natija: r };
     }
 
     if (bolim === 'ai_markaz') {
@@ -175,14 +188,15 @@ export const auditVaNavbat = tool({
 export const kompaniyaBoshqar = tool({
   nom: 'kompaniya_boshqar',
   tavsif: 'Platforma superadmin boshqaruv amallari (`t2_platforma_superadmin`, standart `dry_run:true` + ROLLBACK): '
-    + 'token_toldir | obuna_belgila | tolov_hal_qil | ariza_tasdiqla | ariza_rad_et | foydalanuvchi_holat | boshqaruv_azolik | tarif_saqla | token_narx_saqla.',
+    + 'token_toldir | obuna_belgila | tolov_hal_qil | ariza_tasdiqla | ariza_rad_et | foydalanuvchi_holat | boshqaruv_azolik | tarif_saqla | token_narx_saqla | stir_qaror (kompaniya STIR tasdiq/rad: `kompaniya_id`, `stir_qaror`: tasdiqla|rad, rad uchun `sabab`).',
   kirish: {
     amal: z.enum([
       'token_toldir', 'obuna_belgila', 'tolov_hal_qil', 'ariza_tasdiqla', 'ariza_rad_et',
-      'foydalanuvchi_holat', 'boshqaruv_azolik', 'tarif_saqla', 'token_narx_saqla',
+      'foydalanuvchi_holat', 'boshqaruv_azolik', 'tarif_saqla', 'token_narx_saqla', 'stir_qaror',
     ]),
     kompaniya_id: z.number().int().positive().optional(),
     foydalanuvchi_id: z.number().int().positive().optional(),
+    stir_qaror: z.enum(['tasdiqla', 'rad']).optional().describe('stir_qaror amali uchun'),
     sorov_id: z.number().int().positive().optional().describe('tolov_hal_qil uchun t2_tolov_sorov.id'),
     royxat_id: z.number().int().positive().optional().describe('ariza_tasdiqla / ariza_rad_et uchun'),
     miqdor: z.number().optional().describe('token_toldir uchun'),
@@ -298,6 +312,14 @@ export const kompaniyaBoshqar = tool({
             p_faol: a.faol ?? true,
           }, aktor);
           return { amal: a.amal, tarif_kod: a.tarif_kod, natija: res };
+        }
+        case 'stir_qaror': {
+          if (!a.kompaniya_id || !a.stir_qaror) throw new Error('stir_qaror: `kompaniya_id` va `stir_qaror` (tasdiqla | rad) majburiy.');
+          if (a.stir_qaror === 'rad' && (a.sabab?.trim().length ?? 0) < 3) throw new Error('stir_qaror: rad etish uchun `sabab` (≥3 belgi) majburiy.');
+          const res = await rpcOk(m, 't2_kompaniya_stir_qaror_v1', {
+            p_actor_id: aktor, p_kompaniya_id: a.kompaniya_id, p_qaror: a.stir_qaror, p_sabab: a.sabab?.trim() ?? null, p_operation_id: op,
+          }, aktor);
+          return { amal: a.amal, kompaniya_id: a.kompaniya_id, natija: res };
         }
         case 'token_narx_saqla': {
           if (!a.token_amal || a.narx == null || a.birlik == null || a.minimum == null) throw new Error('token_narx_saqla: `token_amal`, `narx`, `birlik`, `minimum` majburiy.');
