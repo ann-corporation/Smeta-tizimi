@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/yangiliklar-tungi",
   "base_sha": "9c456704",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",

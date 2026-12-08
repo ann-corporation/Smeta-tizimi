@@ -1,0 +1,28 @@
+{
+  "id": "SHARTNOMA-OSHISH-SKLAD-20261208",
+  "title": "PTO 2026-12-08 #4/#5: F-2 jami shartnoma summasidan oshishi (ogohlantirish + bloklash + sababli ruxsat), sklad % ikki marta (transport_tekshir)",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/shartnoma-oshish-sklad",
+  "base_sha": "0300e1170",
+  "status": "active",
+  "owns": [
+    "supabase/migrations/20270212000700_t2_f2_shartnoma_limit_sklad_v1.sql",
+    "supabase/migrations/20270212000700_t2_f2_shartnoma_limit_sklad_v1.rollback.sql",
+    "supabase/migrations/20270212000700_t2_f2_shartnoma_limit_sklad_v1.acceptance.sql",
+    "ops/sql/shartnoma_oshish_sklad_data_fix.sql",
+    "supabase/tests/f2-shartnoma-limit-pglite.mjs",
+    ".github/workflows/f2-shartnoma-limit-sql.yml",
+    "frontend/testlar/t2_ci_tejash.test.cjs",
+    "mcp/smeta-mcp/src/tools/transport.ts",
+    "mcp/smeta-mcp/src/korsatma.ts",
+    "ops/tasks/SHARTNOMA-OSHISH-SKLAD-20261208.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Migratsiya va ma'lumot tuzatishi prodga QO'LLANMAGAN, prodga yozilmagan, merge qilinmagan. Faqat SELECT diagnostika. Kompaniya 17 ga tegilmagan."
+}
