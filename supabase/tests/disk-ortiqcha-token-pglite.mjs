@@ -11,7 +11,7 @@ const db = new PGlite();
 const sql = (f) => readFile(new URL(f, import.meta.url), 'utf8');
 const q = async (s, p) => (await db.query(s, p)).rows;
 const r = async (s, p) => (await q(s, p))[0].r;
-const NOM = '20270212000100_t2_disk_ortiqcha_token_v1';
+const NOM = '20270212000200_t2_disk_ortiqcha_token_v1';
 const MB = 1048576; const GB = 1024 * MB;
 let ok = 0; const t = (c, n) => { assert.ok(c, n); ok++; console.log('OK  ', n); };
 const slice = (src, head) => { const a = src.indexOf(head); assert.ok(a >= 0, head); return src.slice(a, src.indexOf('$function$;', a + 40) + 11); };
