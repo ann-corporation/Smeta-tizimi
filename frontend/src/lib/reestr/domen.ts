@@ -91,6 +91,8 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     // 2026-11-13: tizim hajmi, telefon normallashtirish, telegram kirish, solishtiruv (modullararo yaxlitlik tekshiruvi)
     't2_baza', 't2_telefon', 't2_tg', 't2_suhbat', 't2_solishtiruv', 't2_moslash',
     'v_boss', 't2_ozi', 't2_tahrir',
+    // 2026-12-08 (KOMPANIYA-DARHOL): kompaniya STIR tekshiruvi darvozasi (_t2_stir_tekshir_v1 / _t2_stir_darvoza_v1) — platforma (kompaniya holati)
+    't2_stir',
   ],
 };
 

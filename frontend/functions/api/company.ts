@@ -39,6 +39,8 @@ const RPC = {
   sinov_boshlash: 't2_sinov_boshlash_v1',
   sinov_demo: 't2_sinov_demo_v1',
   royxat_soraw: 't2_kompaniya_royxat_soraw_v1',
+  /* 2026-12-08 (egasi): STIR ni kiritish/qayta tekshiruvga yuborish; tasdiqni faqat superadmin beradi (/api/boshqaruv stir_qaror). */
+  stir_yubor: 't2_kompaniya_stir_yubor_v1',
   royxat_royxat: 't2_kompaniya_royxat_royxat_v1',
   royxat_tasdiqla: 't2_kompaniya_royxat_tasdiqla_v1',
   royxat_rad_et: 't2_kompaniya_royxat_rad_et_v1',
@@ -91,7 +93,7 @@ function statusFor(code: string, raw: string): number {
   if (code === 'SINOV_YOQ' || code === 'DEMO_YOQ') return 404;
   if (code === 'ALREADY_MEMBER' || code === 'LAST_DIRECTOR' || code === 'STALE_VERSION') return 409;
   if (code === 'TOPILMADI') return 404;
-  if (code === 'LIMIT') return 429;
+  if (code === 'LIMIT' || code === 'KOMPANIYA_LIMIT') return 429;
   if (code === 'RUXSAT_YOQ') return 403;
   if(code==='OPERATION_CONFLICT') return 409;
   if(code==='LAST_SUPERADMIN') return 409;
@@ -194,9 +196,15 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       }
       const r2 = await fetch(
         supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/t2_kompaniya?id=eq.' + kompaniyaId +
-          '&select=id,nom,kod,toliq_nom,inn,manzil,rahbar,telefon,bank,hisob_raqam,mfo,mavqe,versiya&limit=1',
+          '&select=id,nom,kod,toliq_nom,inn,manzil,rahbar,telefon,bank,hisob_raqam,mfo,mavqe,versiya,stir_holat,stir_vaqt,stir_sabab&limit=1',
         { headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY } });
-      const rows = r2.ok ? await r2.json().catch(() => []) : [];
+      let rows = r2.ok ? await r2.json().catch(() => []) : [];
+      if (!r2.ok) { // STIR ustunlari hali yo'q (migratsiya qo'llanmagan) — eski tarkib bilan ishlaymiz
+        const r3 = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/t2_kompaniya?id=eq.' + kompaniyaId +
+          '&select=id,nom,kod,toliq_nom,inn,manzil,rahbar,telefon,bank,hisob_raqam,mfo,mavqe,versiya&limit=1',
+          { headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY } });
+        rows = r3.ok ? await r3.json().catch(() => []) : [];
+      }
       const row = Array.isArray(rows) ? rows[0] : null;
       if (!row) return Response.json({ ok: false, code: 'COMPANY_NOT_FOUND' }, { status: 404 });
       return Response.json({ ok: true, profil: row });
@@ -215,11 +223,26 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
         xato: 'Kompaniya ma’lumoti serveri sozlamasida nosozlik. Administrator bilan bog‘laning.' },
         { status: 502 });
     }
-    return Response.json(j);
+    return Response.json(await stirBelgilari(ctx.env, j));
   } catch (err: any) {
     return xavfsizXato('UPSTREAM', 500, err?.message || String(err));
   }
 };
+
+/** «tasdiqlangan ✓» belgisi: a'zoliklar ro'yxatiga kompaniyaning stir_holat i qo'shiladi (t2_men_v1 o'zgarmaydi; ustun yo'q bo'lsa — javob o'zgarmaydi). */
+async function stirBelgilari(env: Env, j: any): Promise<any> {
+  try {
+    const az: any[] = Array.isArray(j?.azoliklar) ? j.azoliklar : [];
+    const ids = [...new Set(az.map((x) => Number(x?.kompaniya_id)).filter((x) => Number.isSafeInteger(x) && x > 0))];
+    if (!ids.length) return j;
+    const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/t2_kompaniya?id=in.(' + ids.join(',') + ')&select=id,stir_holat',
+      { headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY } });
+    if (!r.ok) return j;
+    const rows = (await r.json().catch(() => [])) as any[];
+    const m = new Map(rows.map((x) => [Number(x.id), String(x.stir_holat)]));
+    return { ...j, azoliklar: az.map((x) => ({ ...x, stir_holat: m.get(Number(x.kompaniya_id)) ?? null })) };
+  } catch { return j; }
+}
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   try {
@@ -238,6 +261,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       body={p_actor_id:a.id,p_kompaniya_id:Number(b.kompaniya_id),p_azolik_id:Number(b.azolik_id),p_permissions:b.permissions,p_expected_version:b.expected_version,p_operation_id:opId};
     } else if (action === 'create' || action === 'royxat_soraw' || action === 'ozi_och') {
       body = { p_actor_id: a.id, p_nom: String(b.nom ?? ''), p_inn: b.inn == null ? null : String(b.inn), p_telefon: b.telefon == null ? null : String(b.telefon), p_operation_id: opId };
+    } else if (action === 'stir_yubor') {
+      body = { p_actor_id: a.id, p_kompaniya_id: Number(b.kompaniya_id), p_inn: String(b.inn ?? ''), p_operation_id: opId };
     } else if (action === 'sinov_boshlash' || action === 'sinov_demo') {
       body = { p_actor_id: a.id, p_operation_id: opId };
     } else if (action === 'royxat_tasdiqla') {

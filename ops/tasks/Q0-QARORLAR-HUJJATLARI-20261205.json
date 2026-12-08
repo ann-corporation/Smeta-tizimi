@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/q0-qarorlar-hujjatlari",
   "base_sha": "67df6baed",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",

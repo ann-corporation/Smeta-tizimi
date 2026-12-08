@@ -1,0 +1,29 @@
+name: F2 shartnoma limit SQL
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/f2-shartnoma-limit-sql.yml'
+      - 'supabase/tests/f2-shartnoma-limit-pglite.mjs'
+      - 'supabase/tests/lib/**'
+      - 'supabase/migrations/**'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+jobs:
+  f2-shartnoma-limit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL (pglite) F2 shartnoma limit va sklad audit
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sl-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/sl-db/node_modules/@electric-sql/pglite" node supabase/tests/f2-shartnoma-limit-pglite.mjs

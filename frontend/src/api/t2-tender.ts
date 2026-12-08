@@ -146,6 +146,7 @@ export const tenderBahoBer = (kompaniyaId: number, p: { buyurtmaId: number; ball
 
 /** Server `code` → foydalanuvchiga tushunarli xabar kaliti (UI `t()` bilan o'raydi). */
 export const TENDER_XATO_XABARI: Readonly<Record<string, string>> = {
+  STIR_TASDIQ_KERAK: 'Tender faqat STIR i tasdiqlangan kompaniyalar uchun. Kompaniya profilida STIR ni kiriting — administrator tekshiradi.',
   VERSIYA_ESKI: 'Tender boshqa foydalanuvchi tomonidan o‘zgartirilgan. Sahifani yangilang.',
   HOLAT: 'Tender holati bu amalga mos emas.',
   MUDDAT_OTGAN: 'Muddat o‘tgan.',

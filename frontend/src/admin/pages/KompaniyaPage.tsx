@@ -18,11 +18,13 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   Building2, Crown, ShieldCheck, Loader2, AlertTriangle, Trash2, Users, LogOut,
   User, KeyRound, Layers, FolderKanban, Plug, History, RefreshCw,
-  Send, Clock, CheckCircle2, XCircle, Check, Info, Settings2, Laptop,
+  Clock, CheckCircle2, XCircle, Check, Info, Settings2, Laptop,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { DesktopNazorat } from '../system-control/DesktopNazorat';
 import { KompaniyaSozlamaPanel } from '../../components/kompaniya-sozlama/KompaniyaSozlamaPanel';
+import { StirBelgi } from '../../umumiy/ui/StirBelgi';
+import { yangiOperationId } from '../../api/supabase';
 import { useMen, useOnboardingCommands, useKompaniyaAzolari, useKompaniyaProfil, useProfilYangila, useKompaniyaRoyxatlar, useAzolikRuxsatlari, type Azolik, type KompaniyaProfil, type KompaniyaRoyxat } from '../../api/t2-men';
 import { useSystemControl } from '../../api/t2-control';
 import { useModullar, useModulOzgartir } from '../../api/t2-modul';
@@ -64,6 +66,9 @@ function xatoMatn(code?: string): string {
     case 'LAST_DIRECTOR': return t('Kompaniyaning oxirgi direktorini o‘chirib/tushirib bo‘lmaydi.');
     case 'ALREADY_MEMBER': return t('Bu foydalanuvchi allaqachon a‘zo.');
     case 'ROLE_INVALID': return t('Bu rolni bu yerdan berib bo‘lmaydi (superadmin — platforma darajasida).');
+    case 'KOMPANIYA_LIMIT': return t('Siz ocha oladigan kompaniyalar soni chegarasiga yetdingiz. Ko‘proq kerak bo‘lsa administratorga yozing.');
+    case 'INN_BAND': return t('Bu STIR bilan kompaniya tizimda tasdiqlangan. Uning egasidan taklif so‘rang.');
+    case 'STIR_TASDIQ_KERAK': return t('Bu amal faqat STIR i tasdiqlangan kompaniyalar uchun. Profilda STIR ni kiriting — administrator tekshiradi.');
     case 'INN_INVALID': return t('STIR 9 ta raqamdan iborat bo‘lishi kerak.');
     case 'MAVQE_INVALID': return t('Mavqe noto‘g‘ri.');
     case 'COMPANY_NAME_REQUIRED': return t('Kompaniya nomini kiriting.');
@@ -219,6 +224,34 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
 
 const PROFIL_KALITLAR: ReadonlyArray<keyof KompaniyaProfil> = ['toliq_nom', 'inn', 'manzil', 'rahbar', 'telefon', 'bank', 'hisob_raqam', 'mfo', 'mavqe'];
 
+/** STIR holati: tasdiqlangan ✓ belgisi; aks holda nima uchun kerakligi va tekshiruvga yuborish. Tasdiqni faqat platforma administratori beradi. */
+function StirHolatiBlok({ kompaniyaId, profil, isDirector }: { kompaniyaId: number; profil: KompaniyaProfil; isDirector: boolean }) {
+  const cmd = useOnboardingCommands();
+  const [opId] = useState(() => yangiOperationId());
+  const h = profil.stir_holat;
+  if (!h) return null;
+  const stirBor = /^\d{9}$/.test(profil.inn ?? '');
+  const yuborish = isDirector && stirBor && (h === 'tasdiqlanmagan' || h === 'rad');
+  return (
+    <div className="fz-note fz-note--info flex flex-wrap items-center gap-2" data-testid="stir-holati">
+      <span className="inline-flex items-center gap-1 font-medium">{t('STIR holati')}: <StirBelgi holat={h} hammasi /></span>
+      {h === 'tasdiqlangan' && <span className="text-[12px] text-text-dim">{t('Tender va katta to‘lovlar ochiq.')}</span>}
+      {h === 'kutilmoqda' && <span className="text-[12px] text-text-dim">{t('Administrator tekshirmoqda. Shu paytgacha kompaniya boshqa barcha ishlarda ishlaydi; tender va katta to‘lovlar tasdiqdan keyin ochiladi.')}</span>}
+      {h === 'rad' && <span className="text-[12px] text-danger">{t('Sabab')}: {profil.stir_sabab ?? '—'}</span>}
+      {h === 'tasdiqlanmagan' && <span className="text-[12px] text-text-dim">{t('Tender va katta to‘lovlar uchun STIR ni kiriting va tekshiruvga yuboring.')}</span>}
+      {isDirector && !stirBor && h !== 'tasdiqlangan' && <span className="text-[12px] text-text-dim">{t('Avval pastdagi «STIR (INN)» maydoniga 9 raqam yozib saqlang.')}</span>}
+      {yuborish && (
+        <button type="button" className="fz-btn fz-btn--primary fz-btn--sm" disabled={cmd.stirYubor.isPending}
+          onClick={() => cmd.stirYubor.mutate({ kompaniya_id: kompaniyaId, inn: profil.inn as string, operation_id: opId })}>
+          {cmd.stirYubor.isPending ? <Loader2 className="animate-spin" size={13} /> : t('Tekshiruvga yuborish')}
+        </button>
+      )}
+      {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+      {cmd.stirYubor.isError && <Xato matn={xatoMatn((cmd.stirYubor.error as any)?.code)} />}
+    </div>
+  );
+}
+
 function ProfilTab({ kompaniyaId, isDirector }: { kompaniyaId: number; isDirector: boolean }) {
   const q = useKompaniyaProfil(kompaniyaId);
   const mut = useProfilYangila(kompaniyaId);
@@ -246,6 +279,7 @@ function ProfilTab({ kompaniyaId, isDirector }: { kompaniyaId: number; isDirecto
         <span className="fz-chip">{t('versiya {v}', { v: q.data.versiya })}</span>
       </div>
       <div className="fz-card__body flex flex-col gap-4">
+        <StirHolatiBlok kompaniyaId={kompaniyaId} profil={q.data} isDirector={isDirector} />
         {!isDirector && <p className="fz-note fz-note--info"><Info aria-hidden="true" />{t('Profilni faqat direktor tahrirlaydi. Quyidagi ma’lumot faqat ko‘rish uchun.')}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           {maydon('toliq_nom', t('To‘liq nom'))}
@@ -706,7 +740,7 @@ export default function KompaniyaPage() {
               <thead><tr><th>{t('Kompaniya')}</th><th>{t('Kod')}</th><th>{t('Lavozim')}</th></tr></thead>
               <tbody>{men.azoliklar.map((a: Azolik) => (
                 <tr key={a.azolik_id}>
-                  <td className="font-medium text-text"><span className="inline-flex items-center gap-2">{a.is_director && <Crown size={14} className="text-warn" aria-label={t('direktor')} />}{a.nom}</span>{a.kompaniya_id === k.joriyId && <span className="fz-chip fz-chip--accent ml-2">{t('faol')}</span>}</td>
+                  <td className="font-medium text-text"><span className="inline-flex items-center gap-2">{a.is_director && <Crown size={14} className="text-warn" aria-label={t('direktor')} />}{a.nom}<StirBelgi holat={a.stir_holat} /></span>{a.kompaniya_id === k.joriyId && <span className="fz-chip fz-chip--accent ml-2">{t('faol')}</span>}</td>
                   <td className="fz-c-shifr">{a.kod}</td>
                   <td><span className={`fz-stamp ${a.is_director ? 'fz-stamp--ok' : ''}`}>{a.is_director ? t('{r} — direktor', { r: rolNomi(a.rol) }) : rolNomi(a.rol)}</span></td>
                 </tr>
@@ -717,13 +751,13 @@ export default function KompaniyaPage() {
 
         <section className="fz-card" aria-label={t('Yangi kompaniya')}>
           <div className="fz-card__head">
-            <div><h2 className="fz-card__title flex items-center gap-2"><Building2 size={15} /> {menSuperadmin ? t('Yangi kompaniya ochish') : t('Yangi kompaniya — so‘rov yuborish')}</h2>
-              {!menSuperadmin && <p className="fz-card__sub">{t('Birinchi kompaniyangizni darhol o‘zingiz ochasiz. Qo‘shimcha kompaniya uchun so‘rov (STIR bilan) platforma administratoriga yuboriladi; tasdiqlangach siz uning direktori bo‘lasiz.')}</p>}</div>
+            <div><h2 className="fz-card__title flex items-center gap-2"><Building2 size={15} /> {t('Yangi kompaniya ochish')}</h2>
+              <p className="fz-card__sub">{t('Kompaniya darhol ochiladi va siz uning direktori bo‘lasiz. STIR ni keyin ham kiritishingiz mumkin; tasdiqlangach kompaniyada «tasdiqlangan ✓» belgisi chiqadi va tender hamda katta to‘lovlar ochiladi.')}</p></div>
           </div>
           <div className="fz-card__body flex flex-col gap-3">
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
               <input className="input" aria-label={t('Kompaniya nomi')} placeholder={t('Kompaniya nomi *')} value={nom} onChange={(e) => setNom(e.target.value)} />
-              <input className="input" aria-label={t('STIR')} placeholder={t('STIR (9 raqam)')} value={inn} onChange={(e) => setInn(e.target.value)} />
+              <input className="input" aria-label={t('STIR')} placeholder={t('STIR (ixtiyoriy, 9 raqam)')} value={inn} onChange={(e) => setInn(e.target.value)} />
               <input className="input" aria-label={t('Telefon')} placeholder={t('Telefon')} value={telefon} onChange={(e) => setTelefon(e.target.value)} />
               {menSuperadmin ? (
                 <button type="button" className="fz-btn fz-btn--primary"
@@ -734,25 +768,25 @@ export default function KompaniyaPage() {
                 </button>
               ) : (
                 <button type="button" className="fz-btn fz-btn--primary"
-                  disabled={cmd.royxatSoraw.isPending || nom.trim().length < 2}
-                  onClick={() => cmd.royxatSoraw.mutate({ nom: nom.trim(), inn: inn.trim() || undefined, telefon: telefon.trim() || undefined },
+                  disabled={cmd.oziOch.isPending || nom.trim().length < 2 || (inn.trim() !== '' && !/^\d{9}$/.test(inn.trim()))}
+                  onClick={() => cmd.oziOch.mutate({ nom: nom.trim(), inn: inn.trim() || undefined, telefon: telefon.trim() || undefined },
                     { onSuccess: () => { setNom(''); setInn(''); setTelefon(''); } })}>
-                  {cmd.royxatSoraw.isPending ? <Loader2 className="animate-spin" size={15} /> : <><Send size={14} /> {t('So‘rov yuborish')}</>}
+                  {cmd.oziOch.isPending ? <Loader2 className="animate-spin" size={15} /> : t('Kompaniyani ochish')}
                 </button>
               )}
             </div>
             {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
             {cmd.yarat.isError && <Xato matn={xatoMatn((cmd.yarat.error as any)?.code)} />}
             {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-            {cmd.royxatSoraw.isError && <Xato matn={xatoMatn((cmd.royxatSoraw.error as any)?.code)} />}
-            {cmd.royxatSoraw.isSuccess && <p role="status" className="fz-note fz-note--info"><CheckCircle2 aria-hidden="true" />{t('So‘rov yuborildi — administrator ko‘rib chiqadi.')}</p>}
+            {cmd.oziOch.isError && <Xato matn={xatoMatn((cmd.oziOch.error as any)?.code)} />}
+            {cmd.oziOch.isSuccess && <p role="status" className="fz-note fz-note--info"><CheckCircle2 aria-hidden="true" />{t('Kompaniya ochildi — «Faol kompaniya» sifatida tanlang.')}</p>}
 
             {/* Superadmin uchun — barcha so'rovlarni ko'rish/tasdiqlash/rad
                 etish. Oddiy foydalanuvchi uchun — faqat o'z so'rovi holati. */}
             <div className="flex flex-col gap-2">
-              <h3 className="fz-panel__h">{menSuperadmin ? t('Kompaniya so‘rovlari') : t('Mening so‘rovlarim')}</h3>
+              {menSuperadmin && <><h3 className="fz-panel__h">{t('Kompaniya so‘rovlari')}</h3>
               <KompaniyaRoyxatlari />
-              {menSuperadmin && <KompaniyaTaklifTekshiruv />}
+              <KompaniyaTaklifTekshiruv /></>}
             </div>
           </div>
         </section>

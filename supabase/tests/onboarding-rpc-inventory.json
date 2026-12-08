@@ -406,27 +406,6 @@
   "pglite_izoh": "replay natijasi kutilgandek emas: {\"ok\":false,\"code\":\"COMMAND_INVALID\"}"
  },
  {
-  "rpc": "t2_kompaniya_royxat_soraw_v1",
-  "imzo": "t2_kompaniya_royxat_soraw_v1(bigint,text,text,text,uuid)",
-  "command": "kompaniya_royxat_soraw",
-  "natija_kalitlari": [
-   "code",
-   "holat",
-   "kompaniya_royxat_soraw",
-   "ok",
-   "royxat_id",
-   "xato"
-  ],
-  "mijoz_maydonlari": [],
-  "mijozlar": [
-   "frontend/functions/api/company.ts"
-  ],
-  "qoida_holat": "xavfli",
-  "holat": "xavfli",
-  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
-  "pglite": "SINALDI_OK"
- },
- {
   "rpc": "t2_kompaniya_royxat_tasdiqla_v1",
   "imzo": "t2_kompaniya_royxat_tasdiqla_v1(bigint,bigint,uuid)",
   "command": "kompaniya_royxat_tasdiqla",
@@ -3522,6 +3501,55 @@
   "qoida_holat": "xavfli",
   "holat": "xavfli",
   "sabab": "xulosada yo'q: rol,yangi",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_kompaniya_stir_qaror_v1",
+  "imzo": "t2_kompaniya_stir_qaror_v1(bigint,bigint,text,text,uuid)",
+  "command": "kompaniya_stir_qaror",
+  "natija_kalitlari": [
+   "code",
+   "error",
+   "kompaniya_id",
+   "kompaniya_stir_qaror",
+   "off",
+   "ok",
+   "on",
+   "onboarding",
+   "stir_holat",
+   "tasdiqla"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/boshqaruv.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
+  "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_kompaniya_stir_yubor_v1",
+  "imzo": "t2_kompaniya_stir_yubor_v1(bigint,bigint,text,uuid)",
+  "command": "kompaniya_stir_yubor",
+  "natija_kalitlari": [
+   "code",
+   "kompaniya_id",
+   "kompaniya_stir_yubor",
+   "kutilmoqda",
+   "ok",
+   "onboarding",
+   "reason",
+   "stir_holat",
+   "xato"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [
+   "frontend/functions/api/company.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
   "pglite": "SINALDI_OK"
  }
 ]

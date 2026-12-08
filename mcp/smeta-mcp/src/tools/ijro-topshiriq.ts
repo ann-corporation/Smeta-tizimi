@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { Mijoz } from '../db';
 import { obyektBormi } from '../malumot';
 import { obyektIdS, tool } from '../tool';
+import { aosrFaylBiriktir, aosrKomissiyaToldir, aosrSanaMuammo } from './aosr-imzo';
 import { azoTekshir, dryRunT, opS, qisqa, quruq, rpcOk, sanaS } from './ish-oqimi';
 
 // ───────────────────────────── 1. aosr_royxat + aosr ─────────────────────────────
@@ -55,9 +56,12 @@ export const aosr = tool({
   nom: 'aosr',
   tavsif: 'Ijro hujjatlari (AOSR) ga yozish: faqat ko\'rish uchun — `aosr_royxat` dan foydalaning (`amal:"royxat"` eskirgan — `aosr_royxat` dan foydalaning). '
     + '`amal:"bogla"` — mavjud AOSR (`aosr_id`) ni smeta ishlari + hajm bilan bog\'lash (`t2_aosr_bog_hajm_v1`); '
-    + '`amal:"qoralama_yarat"` — tanlangan ish qatorlari (`qator_ids`) uchun ommaviy AOSR qoralama yaratish (`t2_aosr_asos_qoralama_v1`).',
+    + '`amal:"qoralama_yarat"` — tanlangan ish qatorlari (`qator_ids`) uchun ommaviy AOSR qoralama yaratish (`t2_aosr_asos_qoralama_v1`); '
+    + '`amal:"sana_muammo"` — (`obyekt_id`, `muammo_turi`: buzuq|teskari|kelajak|sanasiz|hammasi) noto\'g\'ri/sanasiz sanali aktlar ro\'yxati, faqat o\'qish; '
+    + '`amal:"komissiya_toldir"` — (`obyekt_id`, ixtiyoriy `aosr_ids`) BO\'SH komissiyani obyekt/loyiha imzochilaridan to\'ldirish (mavjudini bosmaydi; dry_run standart true); '
+    + '`amal:"fayl_biriktir"` — (`aosr_id`, `document_id`, `fayl_tur`: pdf|skan, `imzolangan`) akt PDF yoki imzolangan skanini biriktirish; fayl avval saytda (Disk) saqlangan bo\'lishi shart, imzolangan skan holatni «qogoz» qiladi.',
   kirish: {
-    amal: z.enum(['royxat', 'bogla', 'qoralama_yarat']).optional().describe('standart: royxat (eskirgan — aosr_royxat dan foydalaning)'),
+    amal: z.enum(['royxat', 'bogla', 'qoralama_yarat', 'sana_muammo', 'komissiya_toldir', 'fayl_biriktir']).optional().describe('standart: royxat (eskirgan — aosr_royxat dan foydalaning)'),
     obyekt_id: obyektIdS.optional(),
     aosr_id: z.number().int().positive().optional(),
     bog: z.array(z.object({
@@ -66,6 +70,11 @@ export const aosr = tool({
       ochir: z.boolean().optional(),
     })).min(1).max(500).optional(),
     qator_ids: z.array(z.number().int().positive()).min(1).max(200).optional(),
+    aosr_ids: z.array(z.number().int().positive()).min(1).max(500).optional().describe('komissiya_toldir: faqat shu aktlar (berilmasa obyektning barcha bo\'sh komissiyalilari)'),
+    document_id: z.number().int().positive().optional().describe('fayl_biriktir: saytda saqlangan hujjat ID'),
+    fayl_tur: z.enum(['pdf', 'skan']).optional(),
+    imzolangan: z.boolean().optional().describe('fayl_biriktir: imzolangan skan (holat → qogoz)'),
+    muammo_turi: z.enum(['buzuq', 'teskari', 'kelajak', 'sanasiz', 'hammasi']).optional().describe('sana_muammo filtri (standart buzuq = teskari + kelajak)'),
     holat: z.string().max(40).optional().describe('royxat filtri'),
     limit: z.number().int().positive().max(200).optional(),
     operation_id: opS,
@@ -79,7 +88,17 @@ export const aosr = tool({
       return mu.oqish((m) => aosrRoyxatOqish(m, a, aktor, mu.kompaniyaDoira));
     }
 
+    if (amal === 'sana_muammo') return mu.oqish((m) => aosrSanaMuammo(m, a, aktor, mu.kompaniyaDoira));
+
     const dry = quruq(a.dry_run);
+    if (amal === 'komissiya_toldir') {
+      if (!a.obyekt_id) throw new Error('amal="komissiya_toldir" uchun `obyekt_id` majburiy.');
+      return mu.yozish({ tool: 'aosr', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: `AOSR komissiya to'ldirish: obyekt #${a.obyekt_id}` }, (m) => aosrKomissiyaToldir(m, a, aktor, mu.kompaniyaDoira, dry));
+    }
+    if (amal === 'fayl_biriktir') {
+      if (!a.aosr_id) throw new Error('amal="fayl_biriktir" uchun `aosr_id` majburiy.');
+      return mu.yozish({ tool: 'aosr', args: a, dryRun: dry, obyektId: async (m) => Number((await m.query<{ obyekt_id: number }>('select obyekt_id from public.t2_aosr where id = $1', [a.aosr_id])).rows[0]?.obyekt_id), izoh: `AOSR #${a.aosr_id}: ${a.fayl_tur ?? 'fayl'} biriktirish` }, (m) => aosrFaylBiriktir(m, a, aktor, mu.kompaniyaDoira));
+    }
     if (amal === 'bogla') {
       if (!a.aosr_id || !a.bog?.length) throw new Error('amal="bogla" uchun `aosr_id` va `bog` majburiy.');
       const aosrOl = async (m: Parameters<Parameters<typeof mu.yozish>[1]>[0]) => {
