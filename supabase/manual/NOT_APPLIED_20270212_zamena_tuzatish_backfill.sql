@@ -1,4 +1,4 @@
--- NOT APPLIED. ZAMENA-TUZATISH-20261208 backfill (migratsiya 20270212000100_t2_zamena_tuzatish_v1 dan KEYIN, qo'lda, egasi tasdig'i bilan).
+-- NOT APPLIED. ZAMENA-TUZATISH-20261208 backfill (migratsiya 20270212000400_t2_zamena_tuzatish_v1 dan KEYIN, qo'lda, egasi tasdig'i bilan).
 -- Parametr: obyekt (standart 151 «№40», kompaniya 123). Kompaniya 17 ga TEGILMAYDI.
 --
 -- Nima tuzatiladi:

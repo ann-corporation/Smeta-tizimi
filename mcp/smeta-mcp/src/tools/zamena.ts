@@ -48,7 +48,7 @@ function resursNusxa(bolalar: readonly TQ[], aslHajm: number | null, yangiHajm: 
     if (norma == null && hajm == null) { tashlandi.push(`#${r.id}`); continue; }
     out.push({ nom: r.nom ?? '', birlik: r.birlik ?? '', ...(kat ? { kat } : {}), ...(norma != null ? { norma } : { hajm }), ...(r.narx != null && r.narx > 0 ? { narx: r.narx, narx_manba: 'smeta_nusxa' } : {}), ...(r.kod ? { kod: r.kod } : {}) });
   }
-  // 20270212000100 (band 8): nusxadagi resurs (jumladan ALOHIDA mat qatori) jimgina yo'qolmasin - tashlansa zamena rad etiladi.
+  // 20270212000400 (band 8): nusxadagi resurs (jumladan ALOHIDA mat qatori) jimgina yo'qolmasin - tashlansa zamena rad etiladi.
   if (tashlandi.length) throw new Error(`NUSXA_RESURS_TASHLANDI — nusxa tarkibidagi ${tashlandi.length} ta resursda norma ham, ko'chiriladigan hajm ham yo'q (${tashlandi.join(', ')}); zamenada yo'qolmasligi uchun \`resurslar\` ni aniq (norma yoki hajm bilan) bering yoki nusxa ish hajmini tekshiring.`);
   if (bolalar.length > 60) ogoh.push('nusxa: 60 dan ortiq resurs — birinchi 60 tasi olindi.');
   return out;

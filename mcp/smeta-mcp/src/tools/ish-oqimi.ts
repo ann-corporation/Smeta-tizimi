@@ -145,7 +145,7 @@ export async function bolimIdlari(m: Mijoz, obyektId: number, bolimId: number): 
   return r.rows.map((x) => Number(x.id));
 }
 
-/** 20270212000100: zamena predikatlari (t2_zamena_yopilgan_v1 / t2_zamena_almashtirilgan_mi_v1) migratsiyasi qo'llanganmi. */
+/** 20270212000400: zamena predikatlari (t2_zamena_yopilgan_v1 / t2_zamena_almashtirilgan_mi_v1) migratsiyasi qo'llanganmi. */
 export async function zamenaPredikatBor(m: Mijoz): Promise<boolean> {
   return !!(await m.query<{ bor: boolean }>("select to_regprocedure('public.t2_zamena_yopilgan_v1(bigint)') is not null and to_regprocedure('public.t2_zamena_almashtirilgan_mi_v1(bigint)') is not null as bor")).rows[0]?.bor;
 }
@@ -487,7 +487,7 @@ export const narxTuzat = tool({
       const notogri = oldinQ.filter((q) => !['rs', 'mat', 'ob'].includes(q.tur));
       if (notogri.length) throw new Error(`faqat rs/mat/ob narxi tuzatiladi; boshqa tur: ${notogri.slice(0, 10).map((q) => `#${q.id}(${q.tur})`).join(', ')}`);
       if (oldinQ.length !== ids.length) throw new Error('ba\'zi qatorlar bu obyektga tegishli emas');
-      // 20270212000100: almashtirilgan (zamena bilan yopilgan/qoplangan yoki nofaol) qatorga narx yozilmaydi - zamena qatorini tuzating.
+      // 20270212000400: almashtirilgan (zamena bilan yopilgan/qoplangan yoki nofaol) qatorga narx yozilmaydi - zamena qatorini tuzating.
       if (await zamenaPredikatBor(m)) {
         const almashgan = (await m.query<{ id: number }>('select id from unnest($1::bigint[]) as id where public.t2_zamena_almashtirilgan_mi_v1(id)', [ids])).rows.map((r) => Number(r.id));
         if (almashgan.length) throw new Error(`ALMASHTIRILGAN_QATOR — ${almashgan.length} ta qator zamena bilan almashtirilgan (yoki nofaol): ${almashgan.slice(0, 20).map((i) => `#${i}`).join(', ')}. Asl qator narxi tuzatilmaydi; narxni zamena qatorida (replaces_line_id shu qatorga ko'rsatadi) tuzating.`);

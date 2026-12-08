@@ -1,4 +1,4 @@
-// 20270212000100_t2_zamena_tuzatish_v1 uchun lokal sintetik test (real ma'lumot yo'q, prodga ulanmaydi).
+// 20270212000400_t2_zamena_tuzatish_v1 uchun lokal sintetik test (real ma'lumot yo'q, prodga ulanmaydi).
 //   PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/zamena-tuzatish-pglite.mjs
 // Eski ta'riflar (t2_zamena_qoplash, t2_almashtirilgan_oz_hajm/hajm) REAL 20261108700000 migratsiyasidan yuklanadi, so'ng yangi migratsiya qo'llanadi.
 import { readFile } from 'node:fs/promises';
@@ -51,7 +51,7 @@ await db.exec(`
 await eq(`select public.t2_almashtirilgan_oz_hajm(1)`, 0, 'eski: reja yo\'q -> 0');
 
 // ---- yangi migratsiya ----
-await db.exec(await m('20270212000100_t2_zamena_tuzatish_v1.sql'));
+await db.exec(await m('20270212000400_t2_zamena_tuzatish_v1.sql'));
 
 // 7) reja qoplash darhol
 await eq(`select public.t2_almashtirilgan_oz_hajm(1)`, 10, '7: zamena yaratilishi bilan asl almashtirilgan = 10');
@@ -99,7 +99,7 @@ assert.equal(await aniq(q({ qator_id: 1, certified_quantity: 6 })), null); check
 await eq(`select count(*) from information_schema.routine_privileges where routine_name in ('t2_zamena_yopilgan_v1','t2_zamena_almashtirilgan_mi_v1','t2_zamena_reja_qoplash_v1') and grantee in ('anon','authenticated','PUBLIC')`, 0, 'ruxsat yopiq');
 
 // rollback toza ishlaydi
-await db.exec(await m('20270212000100_t2_zamena_tuzatish_v1.rollback.sql'));
+await db.exec(await m('20270212000400_t2_zamena_tuzatish_v1.rollback.sql'));
 await eq(`select public.t2_almashtirilgan_oz_hajm(1)`, 0, 'rollback: eski xatti-harakat');
 await eq(`select count(*) from pg_proc where proname like 't2_zamena_%_v1' and proname in ('t2_zamena_yopilgan_v1','t2_zamena_almashtirilgan_mi_v1','t2_zamena_reja_qoplash_v1')`, 0, 'rollback: funksiyalar olib tashlandi');
 console.log(`zamena-tuzatish-pglite: ${checks} tekshiruv OK`);

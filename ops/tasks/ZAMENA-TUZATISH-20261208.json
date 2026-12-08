@@ -6,8 +6,8 @@
   "base_sha": "0fc9f810b71e9a1ee6838afb4e680ec843d97d0d",
   "status": "in_progress",
   "owns": [
-    "supabase/migrations/20270212000100_t2_zamena_tuzatish_v1.sql",
-    "supabase/migrations/20270212000100_t2_zamena_tuzatish_v1.rollback.sql",
+    "supabase/migrations/20270212000400_t2_zamena_tuzatish_v1.sql",
+    "supabase/migrations/20270212000400_t2_zamena_tuzatish_v1.rollback.sql",
     "supabase/manual/NOT_APPLIED_20270212_zamena_tuzatish_backfill.sql",
     "supabase/tests/zamena-tuzatish-pglite.mjs",
     "mcp/smeta-mcp/src/tools/zamena.ts",
