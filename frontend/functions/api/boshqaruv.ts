@@ -27,6 +27,8 @@ const OQISH: Record<string, string> = {
   /* Platforma #907: barcha kompaniyalar disk sarfi; hujjat daromadi — token daftaridan tur/kompaniya/oy kesimi. */
   disk: 't2_boshqaruv_disk_sarf_v1',
   hujjat_daromad: 't2_boshqaruv_hujjat_daromad_v1',
+  /* Egasi 08.12: kompaniya STIR tekshiruvi navbati va belgilari (faqat superadmin, bazada tekshiriladi). */
+  stir_navbat: 't2_boshqaruv_stir_navbat_v1',
 };
 const YOZISH: Record<string, string> = {
   foydalanuvchi_holat: 't2_boshqaruv_foydalanuvchi_holat_v1',
@@ -38,6 +40,7 @@ const YOZISH: Record<string, string> = {
   tizim_ruxsat_ber: 't2_tizim_xaritasi_ruxsat_ber_v1',
   tizim_ruxsat_ol: 't2_tizim_xaritasi_ruxsat_ol_v1',
   xarajat_saqla: 't2_boshqaruv_xarajat_saqla_v1',
+  stir_qaror: 't2_kompaniya_stir_qaror_v1',
 };
 const OY = /^\d{4}-(0[1-9]|1[0-2])$/;
 const MANBALAR = ['supabase', 'cloudflare_pages', 'cloudflare_workers', 'cloudflare_r2', 'ai_provayder', 'claude_obuna', 'boshqa'];
@@ -81,6 +84,9 @@ export function yozishYuki(amal: string, so: Record<string, unknown>): Record<st
       }
       return { p_sarf_operation_id: String(so.sarf_operation_id), p_qaror: String(so.qaror), p_sabab: sabab.slice(0, 500) };
     }
+    case 'stir_qaror':
+      if (!sonmi(so.kompaniya_id) || !['tasdiqla', 'rad'].includes(String(so.qaror)) || !UUID.test(String(so.operation_id ?? ''))) return 'kompaniya_id, qaror (tasdiqla/rad) va operation_id (uuid) kerak';
+      return { p_kompaniya_id: Number(so.kompaniya_id), p_qaror: String(so.qaror), p_sabab: matn(so.sabab, 500), p_operation_id: String(so.operation_id) };
     case 'tizim_ruxsat_ber':
     case 'tizim_ruxsat_ol':
       if (!sonmi(so.foydalanuvchi_id) || !UUID.test(String(so.operation_id ?? ''))) return 'foydalanuvchi_id va operation_id (uuid) kerak';

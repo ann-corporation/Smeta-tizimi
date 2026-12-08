@@ -18,7 +18,8 @@ export const OCHISH_XATO: Record<string, string> = {
   COMPANY_NAME_REQUIRED: 'Kompaniya nomini yozing (kamida 2 belgi).',
   INN_INVALID: 'STIR 9 ta raqamdan iborat bo‘lishi kerak.',
   INN_BAND: 'Bu kompaniya tizimda mavjud. Uning egasidan taklif so‘rang.',
-  OZI_OCHILGAN: 'Siz allaqachon o‘zingiz kompaniya ochgansiz. Qo‘shimcha kompaniya — «So‘rov yuborish» orqali.',
+  OZI_OCHILGAN: 'Siz allaqachon o‘zingiz kompaniya ochgansiz.',
+  KOMPANIYA_LIMIT: 'Siz ocha oladigan kompaniyalar soni chegarasiga yetdingiz. Ko‘proq kerak bo‘lsa administratorga yozing.',
   AUTH_REQUIRED: 'Avval tizimga kiring.',
 };
 

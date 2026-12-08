@@ -119,6 +119,7 @@ const SNAPSHOT = {
   'jarvis-ctx-sql.yml': ["Jarvis ctx SQL acceptance", ['jarvis-ctx-sql']],
   'jarvis-sql.yml': ["Jarvis SQL acceptance", ['jarvis-weekly-sql']],
   'kompaniya-taklif-sql.yml': ["Kompaniya taklif SQL acceptance", ['kompaniya-taklif-sql']],
+  'kompaniya-darhol-sql.yml': ["Kompaniya darhol SQL acceptance", ['kompaniya-darhol-sql']],
   'kutilmoqda-sql.yml': ["Kutilmoqda SQL contract", ['kutilmoqda-sql']],
   'lab-stol-sql.yml': ["Lab stol SQL acceptance", ['lab-stol-sql']],
   'migratsiya-tekshir.yml': ["Migratsiya tekshiruvi", ['migratsiya-tekshir']],

@@ -9,6 +9,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 export type Azolik = {
   azolik_id: number; kompaniya_id: number; nom: string; kod: string;
   rol: string; is_director: boolean; holat: string; faol: boolean; turi?: string;
+  /** t2_kompaniya.stir_holat (gateway qo'shadi; migratsiyadan oldin yo'q). */
+  stir_holat?: string | null;
 };
 export type Men = {
   platform_role?: 'superadmin' | 'none';
@@ -83,6 +85,7 @@ export type KompaniyaProfil = {
   id: number; nom: string; kod: string; toliq_nom: string | null; inn: string | null;
   manzil: string | null; rahbar: string | null; telefon: string | null; bank: string | null;
   hisob_raqam: string | null; mfo: string | null; mavqe: string | null; versiya: number;
+  stir_holat?: string | null; stir_vaqt?: string | null; stir_sabab?: string | null;
 };
 export async function kompaniyaProfilOl(kompaniyaId: number): Promise<KompaniyaProfil> {
   const r = await fetch('/api/company?profile=' + kompaniyaId);
@@ -211,6 +214,8 @@ export async function sinovHolatOl(): Promise<SinovHolat> {
 export function useSinovHolat(yoqilgan = true) {
   return useQuery({ queryKey: ['sinovHolat'], queryFn: sinovHolatOl, enabled: yoqilgan, staleTime: 15_000 });
 }
+/** 2026-12-08: STIR ni (qayta) tekshiruvga yuborish; tasdiqni faqat superadmin beradi. */
+export const kompaniyaStirYubor = (i: { kompaniya_id: number; inn: string; operation_id?: string }) => post('stir_yubor', i);
 export const kompaniyaRoyxatTasdiqla =(i: RoyxatTasdiqlaInput) => post('royxat_tasdiqla', i);
 export const kompaniyaRoyxatRadEt = (i: RoyxatRadEtInput) => post('royxat_rad_et', i);
 export const azoQosh = (i: MemberAddInput) => post('member_add', i);
@@ -237,6 +242,7 @@ export function useOnboardingCommands() {
     azolikRuxsatSet:useMutation({mutationFn:azolikRuxsatSet,onSuccess:done}),
     yarat: useMutation({ mutationFn: kompaniyaYarat, onSuccess: done }),
     oziOch: useMutation({ mutationFn: kompaniyaOziOch, onSuccess: done }),
+    stirYubor: useMutation({ mutationFn: kompaniyaStirYubor, onSuccess: () => { done(); qc.invalidateQueries({ queryKey: ['kompaniyaProfil'] }); } }),
     royxatSoraw: useMutation({ mutationFn: kompaniyaRoyxatSoraw, onSuccess: () => qc.invalidateQueries({ queryKey: ['kompaniyaRoyxatlar'] }) }),
     royxatTasdiqla: useMutation({ mutationFn: kompaniyaRoyxatTasdiqla, onSuccess: royxatDone }),
     royxatRadEt: useMutation({ mutationFn: kompaniyaRoyxatRadEt, onSuccess: () => qc.invalidateQueries({ queryKey: ['kompaniyaRoyxatlar'] }) }),
