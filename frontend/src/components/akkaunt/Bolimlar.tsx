@@ -17,6 +17,7 @@ import { topshiriqlarOl } from '../../api/t2-topshiriq';
 import { MeningBolimlarim } from '../../admin/components/BolimlarTab';
 import { SERVER_YANGILANMAGAN, ProfilXatosi, useProfil, xatoMatn } from '../../api/profil';
 import { ProfilForma } from './ProfilForma';
+import { MenKimmanForma } from '../../admin/components/MenKimman';
 import { UsernameKarta } from '../username/UsernameKarta';
 import { KelganTakliflar } from '../username/KelganTakliflar';
 import { ModullarimTanlagich } from '../modullarim/ModullarimTanlagich';
@@ -100,6 +101,9 @@ export function ProfilBolimi() {
           </div>
         </Karta>
       )}
+      <Karta sarlavha="Men kimman" tavsif="Faoliyatingizni belgilang — tizim sizga mos ishlarni oldinga chiqaradi. Yo‘nalish ruxsat bermaydi, faqat qidiruvda topilishingizga yordam beradi.">
+        <MenKimmanForma />
+      </Karta>
       <Karta sarlavha="Til" tavsif="Interfeys tili brauzerda saqlanadi; profildagi til saqlanganda u ham almashadi.">
         <TilTanlagich />
       </Karta>

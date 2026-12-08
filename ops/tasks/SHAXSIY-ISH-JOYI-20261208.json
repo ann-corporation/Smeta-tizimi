@@ -1,0 +1,49 @@
+{
+  "id": "SHAXSIY-ISH-JOYI-20261208",
+  "title": "Shaxsiy ish joyi: har foydalanuvchiga avtomatik shaxsiy t2_kompaniya (hamyon, 100 MB disk), «Men kimman» ekrani, almashtirgichda shaxsiy birinchi",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/shaxsiy-ish-joyi",
+  "base_sha": "1565b4d39",
+  "status": "ready_for_review",
+  "owns": [
+    ".github/workflows/shaxsiy-ish-joyi-sql.yml",
+    "android-native/shared/src/main/resources/site-i18n/en.json",
+    "android-native/shared/src/main/resources/site-i18n/ru.json",
+    "frontend/functions/_shared/permission-policy.ts",
+    "frontend/functions/_shared/shaxsiy-ish-joyi.ts",
+    "frontend/functions/api/kirish-email.ts",
+    "frontend/functions/api/kirish-google.ts",
+    "frontend/functions/api/kirish-taklif.ts",
+    "frontend/functions/api/kirish-telefon.test.ts",
+    "frontend/functions/api/kirish-telegram.ts",
+    "frontend/functions/api/kirish.ts",
+    "frontend/functions/api/shaxsiy-ish-joyi.test.ts",
+    "frontend/functions/api/shaxsiy-ish-joyi.ts",
+    "frontend/src/admin/components/MenKimman.tsx",
+    "frontend/src/admin/sahifalar/Bugun.tsx",
+    "frontend/src/api/t2-shaxsiy.ts",
+    "frontend/src/components/akkaunt/Bolimlar.tsx",
+    "frontend/src/i18n/lugat/qism/shaxsiy-ish-joyi.json",
+    "frontend/src/umumiy/kontekst/KompaniyaKontekst.tsx",
+    "frontend/src/umumiy/kontekst/shaxsiyTartib.test.ts",
+    "frontend/src/umumiy/kontekst/shaxsiyTartib.ts",
+    "frontend/testlar/t2_ci_tejash.test.cjs",
+    "ops/tasks/SHAXSIY-ISH-JOYI-20261208.json",
+    "supabase/migrations/20270212001000_t2_shaxsiy_ish_joyi_v1.acceptance.sql",
+    "supabase/migrations/20270212001000_t2_shaxsiy_ish_joyi_v1.rollback.sql",
+    "supabase/migrations/20270212001000_t2_shaxsiy_ish_joyi_v1.sql",
+    "supabase/tests/shaxsiy-ish-joyi-pglite.mjs"
+  ],
+  "depends_on": [
+    "DISK-ORTIQCHA-TOKEN-20261208"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/architecture/EKOTIZIM_EGASI_QARORLARI_2026-12-05.md",
+    "docs/architecture/ekotizim/E7_SHAXS_KATALOG_PRIMITIVLAR.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Egasi 08.12: kompaniyasiz odam ham to'liq ishlay olsin. Migratsiya prodga qo'llanmagan; backfill (t2_kompaniya_shaxsiy_backfill_v1) avto ishlamaydi - bosh sessiya yuritadi (sukut quruq). Bonus: mavjud royxat_bonus_token (umrida bir marta, sinov bilan bir operation_id), backfill bonus bermaydi."
+}

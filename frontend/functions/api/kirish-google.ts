@@ -7,6 +7,7 @@
  * So'ng `t2_google_kirish_v1` (mavjud hisob yoki yangi: faqat shaxsiy hisob, a'zoliksiz — 20261111460000) va odatdagi
  * `t2_kirish_royxatga_ol` → /api/kirish bilan bir xil imzolangan sessiya cookie.
  */
+import { shaxsiyTaminla } from '../_shared/shaxsiy-ish-joyi';
 import { imzola, SESSIYA_MUDDAT_MS, type Rol } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { googleKalitlar, googleOriginlar, googleTokenTekshir, STANDART_CLIENT_ID } from '../_shared/google-id';
@@ -67,7 +68,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (!a.ok || a.foydalanuvchi_id == null) return Response.json({ ok: false, code: 'ACTOR_RESOLVE_FAILED', xato: 'Kirish tasdiqlandi, lekin foydalanuvchi yozuvi olinmadi. Qayta urinib ko‘ring.' }, { status: 502 });
 
   let sess: string;
-  try { sess = await imzola({ rol: g.rol as Rol, email: g.login, foydalanuvchi_id: a.foydalanuvchi_id, kompaniyalar: a.azoliklar || [] }, ctx.env.SESSIYA_KALIT); }
+  const azoliklar = await shaxsiyTaminla(ctx.env, a.foydalanuvchi_id, a.azoliklar);   // shaxsiy ish joyi (idempotent, xato kirishni to'smaydi)
+  try { sess = await imzola({ rol: g.rol as Rol, email: g.login, foydalanuvchi_id: a.foydalanuvchi_id, kompaniyalar: azoliklar }, ctx.env.SESSIYA_KALIT); }
   catch { return Response.json({ ok: false, code: 'CONFIG', xato: 'Server sozlanmagan (SESSIYA_KALIT).' }, { status: 503 }); }
   return new Response(JSON.stringify({ ok: true, rol: g.rol, yangi: !!g.yangi, ulandi: !!g.ulandi, demo: g.demo_obyekt_id != null }), {
     headers: { 'Content-Type': 'application/json', 'Set-Cookie': `sess=${sess}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${Math.floor(SESSIYA_MUDDAT_MS / 1000)}` },

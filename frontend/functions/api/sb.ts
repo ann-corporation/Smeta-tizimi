@@ -256,6 +256,10 @@ export const onRequestPost: PagesFunction<{
         aosr_slichitelniy_v1: 'obyekt_kompaniya_actor',
         /* АОСР sana muammolari (20270212000900): teskari / kelajak / sanasiz aktlar ro'yxati (obyekt bo'yicha). stable; a'zolik (_t2_tomon_azo) RPC ichida. */
         aosr_sana_muammo_v1: 'obyekt_kompaniya_actor',
+        /* AOSR <-> smeta ommaviy bog'lash (20270212000800): taklif va «akt yo'q» hisoboti. stable; a'zolik + obyekt tegishliligi RPC ichida ham tekshiriladi. */
+        aosr_bog_taklif_v1: 'obyekt_kompaniya_actor',
+        aosr_yetishmaydi_v1: 'obyekt_kompaniya_actor',
+        aosr_hajm_farq_v1: 'obyekt_kompaniya_actor',
         /* Tezlik (20261212800000): bir nechta obyekt nakrutkasi BITTA so'rovda. Tenant: kompaniya a'zoligi + har obyekt shu kompaniyaniki; RPC ichida actor a'zoligi qayta tekshiriladi. */
         obyekt_nakrutka_paket_v1: 'obyekt_paket_actor',
         shartnoma_qamrov_ol_v1: 'shartnoma_actor',
@@ -510,7 +514,7 @@ export const onRequestPost: PagesFunction<{
           q.set('p_oldin', String(o));
         }
       }
-      if (so.soro === 'aosr_slichitelniy_v1' && (so as { limit?: unknown }).limit != null) {
+      if (['aosr_slichitelniy_v1', 'aosr_bog_taklif_v1', 'aosr_yetishmaydi_v1', 'aosr_hajm_farq_v1'].includes(String(so.soro)) && (so as { limit?: unknown }).limit != null) {
         const lim = Number((so as { limit?: unknown }).limit);
         if (!Number.isInteger(lim) || lim < 1 || lim > 1000) return Response.json({ ok: false, error: 'limit 1..1000' });
         q.set('p_limit', String(lim));

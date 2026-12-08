@@ -3,7 +3,7 @@
  * ustamaliHisobla) — UI ko'rsatadigan raqamlar bilan bir xil. Pul: NDS siz; ustamasiz + ustamali (NDS alohida).
  */
 import { z } from 'zod';
-import { savepoint } from '../db';
+import { byudjetBilan, savepoint } from '../db';
 import { bolimSummalari, bosKatKesim, jurnalQur, katKesimgaQosh, pereraschetYagona, YAGONA_HOLAT_USTUNLAR, YAGONA_QATOR_USTUNLAR, type BolimSumma, type JurnalHolat, type PNatijaQator } from '../frontend';
 import { pul, qatorTozala, sahifala, son, summaJuft } from '../format';
 import { holatlarOl, kesimJami, obyektBormi, qatorlarOl, serverPaket, ustamaOl, type HolatRow, type QatorRow, type Ustama } from '../malumot';
@@ -36,12 +36,19 @@ function juftlar(b: BolimSumma | undefined, u: Ustama) {
   return { smeta: j(b.smeta), qoshimcha: b.qoshimcha ? j(b.qoshimcha) : null, f2: j(b.f2), fakt: j(b.fakt), qoldiq: j(b.qoldiq) };
 }
 
+/** obyekt_holat umumiy statement_timeout (26 000 qatorli obyektda qator+holat+yadro+nakopitelniy 12-25 s). */
+const OBYEKT_HOLAT_TIMEOUT_MS = 30_000;
+
 export const obyektHolat = tool({
   nom: 'obyekt_holat',
   tavsif: 'Obyekt holati bo\'lim (rz) daraxti bo\'yicha: smeta / fakt / F2 / qoldiq / almashtirilgan — har biri ustamasiz va ustamali (ИТОГО-4, NDS siz; NDS alohida), '
     + 'bajarilish ulushi, ish soni. Manba: t2_qator + t2_qator_holat (frontend bolimSummalari/jurnalQur bilan bir xil) va Nakopitelniy jami (t2_nakopitelniy_v2) solishtirish uchun. '
     + '`daraja` — ildiz/`bolim_id` dan necha daraja pastgacha (standart 1).',
-  kirish: { obyekt_id: obyektIdS, daraja: z.number().int().min(0).max(10).optional(), bolim_id: z.number().int().positive().optional(), nakopitelniy: z.boolean().optional().describe('false — Nakopitelniy jami o\'qilmaydi') },
+  kirish: {
+    obyekt_id: obyektIdS, daraja: z.number().int().min(0).max(10).optional(), bolim_id: z.number().int().positive().optional(),
+    nakopitelniy: z.boolean().optional().describe('false — Nakopitelniy jami o\'qilmaydi (katta obyektda eng og\'ir qism: 4–11 s)'),
+    timeout_ms: z.number().int().min(1000).max(30000).optional().describe('umumiy vaqt chegarasi, ms (standart 30000: 26 000 qatorli obyektda qator + holat + yadro + nakopitelniy 15 s dan oshadi)'),
+  },
   yozadi: false,
   bajar: async (a, mu) => mu.oqish(async (m) => {
     const ob = await obyektBormi(m, a.obyekt_id);
@@ -81,8 +88,12 @@ export const obyektHolat = tool({
     }
     let nak: unknown;
     if (a.nakopitelniy !== false && mu.aktorId != null) {
-      const r = await m.query<{ n: { ok?: boolean; jami?: unknown; code?: string } }>('select public.t2_nakopitelniy_v2(p_obyekt_id => $1::bigint, p_actor_id => $2::bigint, p_davr => null, p_limit => 1, p_faqat_faol => true, p_offset => 0) as n', [a.obyekt_id, mu.aktorId]);
-      nak = r.rows[0]?.n?.ok ? r.rows[0].n.jami : { xato: r.rows[0]?.n?.code ?? 'o\'qilmadi' };
+      // Nakopitelniy jami — eng og'ir qism (katta obyektda sovuq keshda ≈11 s): alohida byudjet; oshsa butun javob yiqilmaydi.
+      const jami = Math.min(a.timeout_ms ?? OBYEKT_HOLAT_TIMEOUT_MS, 30000);
+      const b = await byudjetBilan(m, 'obyekt_holat_nak', Math.max(5000, jami - 8000), jami, () =>
+        m.query<{ n: { ok?: boolean; jami?: unknown; code?: string } }>('select public.t2_nakopitelniy_v2(p_obyekt_id => $1::bigint, p_actor_id => $2::bigint, p_davr => null, p_limit => 1, p_faqat_faol => true, p_offset => 0) as n', [a.obyekt_id, mu.aktorId]));
+      if (b.ok) nak = b.natija.rows[0]?.n?.ok ? b.natija.rows[0].n.jami : { xato: b.natija.rows[0]?.n?.code ?? 'o\'qilmadi' };
+      else nak = { xato: b.vaqtOshdi ? 'VAQT_OSHDI' : 'o\'qilmadi', maslahat: b.vaqtOshdi ? 'Nakopitelniy jami katta obyektda og\'ir — alohida `nakopitelniy` tooli bilan (davr bo\'yicha) so\'rang yoki qayta urinib ko\'ring (ikkinchi urinish keshdan tezroq).' : String((b.xato as { message?: string })?.message ?? b.xato).slice(0, 200) };
     }
     const ildizKalit = ildiz ?? 0;
     const ildizB = ildiz != null ? bolimlar.find((b) => b.id === ildiz) : null;
@@ -96,7 +107,7 @@ export const obyektHolat = tool({
       ...(nak !== undefined ? { nakopitelniy_jami: nak } : {}),
       izoh: 'summalar NDS siz; «ustamali» — ИТОГО-4 (kat noma\'lum qism ustamasiz qo\'shilgan); nds — alohida. null — noma\'lum (0 emas).',
     };
-  }),
+  }, { sqlTimeoutMs: a.timeout_ms ?? OBYEKT_HOLAT_TIMEOUT_MS }),
 });
 
 const QATOR_TO_LIQ = `select q.*, h.smeta_hajm, h.smeta_narx, h.smeta_summa, h.fakt_hajm, h.fakt_summa, h.f2_hajm, h.f2_summa, h.qoldiq_hajm, h.qoldiq_summa,

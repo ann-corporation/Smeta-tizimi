@@ -202,6 +202,21 @@ const XATO_IZOH: Record<string, string> = {
   ISH_HAJM_REQUIRED: 'ish hajmi > 0 bo\'lishi shart',
   WRITE_ROLE_REQUIRED: 'aktorda smeta.write ruxsati yo\'q',
   PERMISSION_DENIED: 'aktorda bu amal uchun ruxsat yo\'q',
+  YOZUV_NOT_FOUND: "yozuv topilmadi (id yoki shartnoma/kompaniya mos emas)",
+  SHARTNOMA_NOT_FOUND: "shartnoma topilmadi (shu kompaniyada emas)",
+  F3_SOTUV_MAYDON: "F-3 sotuv: sana va summa (QQS bilan, 0 emas) majburiy",
+  F3_TAKROR: "shu sana, raqam va summali F-3 allaqachon bor",
+  F3_F2_DAN: "F-2 asosidagi F-3 bu yerda tahrirlanmaydi (faqat sotuv F-3)",
+  HOLAT_INVALID: "holat noto'g'ri (qoralama | tayyor | imzolangan | bekor); yangi yozuvni bekor qilib bo'lmaydi",
+  DAVR_INVALID: "davr boshi davr oxiridan keyin",
+  TUR_INVALID: "tur noto'g'ri",
+  FORMA3_MUZLAGAN: "F-3 qoralama emas yoki ESF yuborilgan — o'zgarmaydi",
+  FORMA3_VERSIYA_ESKIRGAN: "F-3 versiyasi eskirgan — qayta o'qing",
+  FORMA3_MANBA_ESKIRGAN: "F-2 manbasi o'zgargan — preview ni qayta oling (manba_xesh)",
+  FORMA3_TOPILMADI: "F-3 topilmadi",
+  FORMA3_AKT_INVALID: "bog'langan F-2 aktlardan biri yaroqsiz",
+  FORMA3_HISOB_TOLIQ_EMAS: "F-3 hisobi to'liq emas (F-2 narxsiz/yaroqsiz qator bor)",
+  OPERATION_ID_REQUIRED: "operation_id (uuid) majburiy",
 };
 
 /** DEPENDENTS_EXIST `bogliq` obyekti → aniq matn: nima bog'langan va avval nimani bekor qilish kerak. */

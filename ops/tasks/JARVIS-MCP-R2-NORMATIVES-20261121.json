@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "codex/jarvis-mcp-r2-normatives",
   "base_sha": "49eea03e",
-  "status": "ready_for_review",
+  "status": "superseded",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",

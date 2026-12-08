@@ -48,6 +48,8 @@ export function pgHovuz(s: Sozlama): Hovuz {
 export const SQL_TIMEOUT_STANDART_MS = 15_000;
 export const SQL_TIMEOUT_MAX_MS = 30_000;
 export const LOCK_TIMEOUT_MS = 3_000;
+/** Yozish tranzaksiyasida blokirovka kutish chegarasi: boshqa jarayon qulfni ushlab tursa, butun statement_timeout (25–120 s) emas, 10 s dan so'ng aniq xato. */
+export const YOZISH_LOCK_TIMEOUT_MS = 10_000;
 export const IDLE_TX_TIMEOUT_MS = 60_000;
 
 /** O'qish so'rovi vaqt chegarasi (ms): berilmasa 15 s, eng ko'pi 30 s, eng kami 1 s. */
@@ -57,18 +59,23 @@ export function sqlTimeoutMs(v?: number | null): number {
   return Math.min(SQL_TIMEOUT_MAX_MS, Math.max(1000, Math.floor(n)));
 }
 
-/** Foydalanuvchiga: so'rov vaqt chegarasidan oshdi (57014). */
-export function timeoutXabari(ms: number): string {
+/** Foydalanuvchiga: so'rov vaqt chegarasidan oshdi (57014) — nima bo'ldi, chegara qancha, nima qilish kerak. */
+export function timeoutXabari(ms: number, yozish = false): string {
   const s = Math.round(ms / 1000);
-  return `So'rov ${s} s chegarasidan oshdi — bazani himoya qilish uchun to'xtatildi; torroq filtr yoki LIMIT bilan qayta urinib ko'ring`;
+  return yozish
+    ? `VAQT_OSHDI: yozish amali ${s} s ichida tugamadi va ROLLBACK qilindi (bazaga hech narsa yozilmadi). Maslahat: avval dry_run bilan tekshiring, qatorlar sonini kamaytiring yoki bo'laklab yuboring; bir necha daqiqadan so'ng qayta urinib ko'ring (baza band bo'lishi mumkin).`
+    : `VAQT_OSHDI: so'rov ${s} s chegarasidan oshdi — bazani himoya qilish uchun to'xtatildi. Maslahat: torroq filtr (obyekt_id, bo'lim, davr) yoki LIMIT bering; \`timeout_ms\` (eng ko'pi ${SQL_TIMEOUT_MAX_MS / 1000} s) bilan qayta urinib ko'ring; bir marta sovuq keshda sekin bo'lsa, ikkinchi urinish tezroq bo'ladi.`;
 }
 
-/** pg xatosi vaqt chegarasi/blokirovka bo'lsa — do'stona xabar bilan almashtiradi (aks holda o'zgarishsiz). */
-export function himoyaXatosi(e: unknown, ms: number): unknown {
+/** pg xatosi vaqt chegarasi/blokirovka bo'lsa — do'stona (Uzbekcha, maslahatli) xabar bilan almashtiradi (aks holda o'zgarishsiz). */
+export function himoyaXatosi(e: unknown, ms: number, yozish = false): unknown {
   const kod = e && typeof e === 'object' ? String((e as { code?: unknown }).code ?? '') : '';
-  if (kod === '57014') return Object.assign(new Error(timeoutXabari(ms)), { code: kod });
-  if (kod === '55P03') return Object.assign(new Error(`Blokirovka ${LOCK_TIMEOUT_MS / 1000} s ichida olinmadi — baza band; birozdan so'ng qayta urinib ko'ring`), { code: kod });
-  if (kod === '25P03') return Object.assign(new Error('Tranzaksiya so\'rovlar orasida juda uzoq kutdi va yopildi — qayta urinib ko\'ring'), { code: kod });
+  if (kod === '57014') return Object.assign(new Error(timeoutXabari(ms, yozish)), { code: kod });
+  if (kod === '55P03') {
+    const lt = yozish ? YOZISH_LOCK_TIMEOUT_MS : LOCK_TIMEOUT_MS;
+    return Object.assign(new Error(`BLOKIROVKA: boshqa jarayon shu yozuvni ushlab turibdi — ${lt / 1000} s ichida qulf olinmadi${yozish ? ' (hech narsa yozilmadi)' : ''}. Maslahat: 10–30 s kutib qayta urinib ko'ring; takrorlansa, saytda shu obyekt ochiq/hisoblanayotganini tekshiring.`), { code: kod });
+  }
+  if (kod === '25P03') return Object.assign(new Error('TRANZAKSIYA_UZOQ_KUTDI: tranzaksiya so\'rovlar orasida juda uzoq kutdi va yopildi. Maslahat: amalni qayta chaqiring.'), { code: kod });
   return e;
 }
 
@@ -103,6 +110,7 @@ export function kontekstSorovlari(o: TxOpsiya): Array<{ sql: string; params: unk
       { sql: 'BEGIN', params: [] },
       { sql: "select set_config('statement_timeout', $1, true), set_config('request.jwt.claims', $2, true), set_config('request.jwt.claim.role', 'service_role', true), set_config('t2.manba', 'baza', true), set_config('t2.kim', $3, true)",
         params: [String(Math.max(1000, Math.floor(o.timeoutMs))), claims, kim] },
+      { sql: `SET LOCAL lock_timeout = '${YOZISH_LOCK_TIMEOUT_MS}ms'`, params: [] },
     ];
   if (o.dbRol) out.push({ sql: `set local role "${o.dbRol.replace(/"/g, '')}"`, params: [] });
   return out;
@@ -143,7 +151,7 @@ export async function tranzaksiya<T>(hovuz: Hovuz, o: TxOpsiya, fn: (m: Mijoz) =
     return natija;
   } catch (e) {
     if (ochiq) await m.query('ROLLBACK').catch(() => undefined);
-    throw o.readOnly ? himoyaXatosi(e, sqlTimeoutMs(o.sqlTimeoutMs)) : e;
+    throw o.readOnly ? himoyaXatosi(e, sqlTimeoutMs(o.sqlTimeoutMs)) : himoyaXatosi(e, o.timeoutMs, true);
   } finally {
     m.release();
   }
@@ -160,4 +168,21 @@ export async function savepoint<T>(m: Mijoz, nom: string, fn: () => Promise<T>):
     await m.query(`ROLLBACK TO SAVEPOINT ${nom}`);
     return { ok: false, xato };
   }
+}
+
+/**
+ * Qismiy vaqt byudjeti: `fn` ni SAVEPOINT ichida, alohida statement_timeout (ms) bilan bajaradi. Chegaradan oshsa — butun tranzaksiya
+ * yiqilmaydi: `{ ok:false, vaqtOshdi:true }` qaytadi (asosiy natijaning ixtiyoriy qismi uchun, masalan obyekt_holat dagi nakopitelniy).
+ * Muvaffaqiyatda tashqi statement_timeout qayta tiklanadi.
+ */
+export async function byudjetBilan<T>(m: Mijoz, nom: string, ms: number, tashqiMs: number, fn: () => Promise<T>): Promise<{ ok: true; natija: T } | { ok: false; vaqtOshdi: boolean; xato: unknown }> {
+  const r = await savepoint(m, nom, async () => {
+    await m.query("select set_config('statement_timeout', $1, true)", [`${Math.max(1000, Math.floor(ms))}ms`]);
+    return fn();
+  });
+  // ROLLBACK TO SAVEPOINT SET LOCAL ni ham qaytaradi; muvaffaqiyatda esa qo'lda tiklaymiz.
+  if (r.ok) await m.query("select set_config('statement_timeout', $1, true)", [`${Math.max(1000, Math.floor(tashqiMs))}ms`]);
+  if (r.ok) return r;
+  const kod = r.xato && typeof r.xato === 'object' ? String((r.xato as { code?: unknown }).code ?? '') : '';
+  return { ok: false, vaqtOshdi: kod === '57014', xato: r.xato };
 }

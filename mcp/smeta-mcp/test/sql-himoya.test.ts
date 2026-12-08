@@ -102,7 +102,8 @@ describe('sql_oqish himoyasi', () => {
     const { mu, h } = mockMuhit((sql) => (sql.includes('_mcp_q') ? Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' }) : []));
     const r = await toolChaqir(sqlOqish, mu, { sql: 'select count(*) from t2_qator where obyekt_id=$1', params: [1] });
     expect(r.isError).toBe(true);
-    expect(r.content[0].text).toContain("So'rov 15 s chegarasidan oshdi — bazani himoya qilish uchun to'xtatildi; torroq filtr yoki LIMIT bilan qayta urinib ko'ring");
+    expect(r.content[0].text).toContain("VAQT_OSHDI: so'rov 15 s chegarasidan oshdi");
+    expect(r.content[0].text).toContain('Maslahat:');
     expect(r.content[0].text).not.toContain('canceling statement');
     expect(h.sorovlar.at(-1)!.sql).toBe('ROLLBACK');
     expect(h.ochiq).toBe(0);

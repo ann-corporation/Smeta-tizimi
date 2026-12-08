@@ -43,8 +43,8 @@ const rpcMock = (nom: string, javob: unknown, isSuperadmin = true) => (sql: stri
 };
 
 describe('v0.4.0 AI ustuni MCP toollari', () => {
-  it('barcha v0.4.0 toollar ro\'yxatda va versiya 0.4.0', () => {
-    expect(VERSIYA).toBe('0.4.0');
+  it('barcha v0.4.0 toollar ro\'yxatda va versiya 0.5.0', () => {
+    expect(VERSIYA).toBe('0.5.0');
     const names = TOOLLAR.map((t) => t.nom);
     for (const n of [
       'tizim_holat', 'audit_va_navbat', 'kompaniya_boshqar', 'ai_nazorat',

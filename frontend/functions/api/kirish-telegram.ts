@@ -12,6 +12,7 @@
  * Sozlama: KIRISH_TELEGRAM_YOQILGAN (sukut — o'chiq) + TELEGRAM_BOT_TOKEN/WEBHOOK_SECRET (mavjud bot). Origin tekshiruvi.
  * Hisobni egallab olish YO'Q: qoidalar SQL da (t2_tg_kirish_holat_v1) — telefon bo'yicha faqat Telegram o'zi tasdiqlagan hisobga kiriladi.
  */
+import { shaxsiyTaminla } from '../_shared/shaxsiy-ish-joyi';
 import { imzola, type Rol } from '../_shared/auth';
 import { deepLink, tokenBormi } from '../_shared/telegram';
 import {
@@ -71,7 +72,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       return json({ ok: false, code: r.data.code && RAD[r.data.code] ? r.data.code : 'TOPILMADI', xabar }, st);
     }
     let sess: string;
-    try { sess = await imzola({ rol: r.data.rol as Rol, email: r.data.login, foydalanuvchi_id: r.data.foydalanuvchi_id, kompaniyalar: r.data.azoliklar || [] }, kalit); }
+    const azoliklar = await shaxsiyTaminla(env, r.data.foydalanuvchi_id, r.data.azoliklar);   // shaxsiy ish joyi (idempotent, xato kirishni to'smaydi)
+    try { sess = await imzola({ rol: r.data.rol as Rol, email: r.data.login, foydalanuvchi_id: r.data.foydalanuvchi_id, kompaniyalar: azoliklar }, kalit); }
     catch { return json({ ok: false, code: 'CONFIG', xabar: 'Server sozlanmagan (SESSIYA_KALIT).' }, 503); }
     return json({ ok: true, holat: 'tayyor', yangi: !!r.data.yangi, rol: r.data.rol }, 200, { 'Set-Cookie': sessCookie(sess) });
   }

@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/shartnoma-oshish-sklad",
   "base_sha": "0300e1170",
-  "status": "active",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270212000700_t2_f2_shartnoma_limit_sklad_v1.sql",
     "supabase/migrations/20270212000700_t2_f2_shartnoma_limit_sklad_v1.rollback.sql",
