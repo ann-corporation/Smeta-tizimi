@@ -15,8 +15,12 @@
     "ru": "Сегодня: {n} токенов",
     "en": "Today: {n} tokens"
   },
-  "Yechilmagan: {n} token — balansni to‘ldiring": {
-    "ru": "Не списано: {n} токенов — пополните баланс",
-    "en": "Unpaid: {n} tokens — top up your balance"
+  "Shu oy: {n} token": {
+    "ru": "За месяц: {n} токенов",
+    "en": "This month: {n} tokens"
+  },
+  "Qarz: {n} token. Yangi yuklash yopiq — balansni to‘ldiring, qarz o‘zi yechiladi.": {
+    "ru": "Долг: {n} токенов. Новые загрузки закрыты — пополните баланс, долг спишется сам.",
+    "en": "Debt: {n} tokens. New uploads are blocked — top up your balance and the debt is collected automatically."
   }
 }

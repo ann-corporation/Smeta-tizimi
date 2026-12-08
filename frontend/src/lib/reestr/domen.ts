@@ -304,6 +304,9 @@ export const HISOB_YADRO_SQL: readonly string[] = [
   // Ostatka barg qiymati: musbat qolgan hajm x smeta narxi, round(...,2) - t2_object_financials_v1.ostatka bilan aynan bir xil (5 obyektda tiyinigacha).
   // Egasi tasdiqladi 2026-12-07 (PR #936). Keyingi qadam: t2_object_financials_v1 ham shu funksiyaga o'tkaziladi (formula bitta joyda).
   '_t2_ostatka_agg_v1',
+  // Disk ortiqcha xotira tokeni: bayt-kun / 1 GB x R2 USD/GB/oy / oy kunlari x koeff x kurs / token_som, round(...,2) BITTA joyda; noma'lum -> null.
+  // Egasi tasdiqladi 2026-12-08 (PR #942).
+  '_t2_disk_ortiqcha_token_v1',
   // OCHIQ ISTISNO (inspektor ro'yxati, PR #865): ustama taqsimoti ulushi - round(pool*ulush/100, 2) va ulushli tannarx - round(xarajat*daromad/f2, 2).
   // Hajm x narx emas, markaziy yordamchiga moslashtirilmaydi. Egasi tasdig'i kutilmoqda; yangi yordamchi yo'q.
   't2_bux_ustama_taqsimot_v1', 't2_bux_tannarx_ulushli_v1',

@@ -9,7 +9,9 @@ import { HM_KATTA_CHEGARA, hmYuklaKatta } from './t2-hujjat-maydoni-2';
 export type Kvota = { ishlatilgan: number; limit: number; chegara: number; ortiqcha: boolean; foiz: number | null; ortiqcha_narx_kodi?: 'disk_ortiqcha';
   /** Bepul limitdan oshgan bayt (0 = oshmagan). Eski server javobida yo'q. */ ortiqcha_bayt?: number;
   /** Bugungi taxminiy token (kompaniya hamyoni). null = noma'lum (shaxsiy disk yoki narx belgilanmagan), 0 emas. */ kunlik_token?: number | null;
-  /** Oxirgi 30 kunda balans yetmagani uchun yechilmagan token. */ qarz_token?: number };
+  /** Shu oyda yig'ilgan ortiqcha uchun taxminiy token (oy oxirida bir marta yechiladi). null = hali yig'ilmagan/noma'lum. */ oy_token?: number | null;
+  /** Oy oxirida balans yetmagani uchun yechilmagan token (qarz). */ qarz_token?: number;
+  /** Qarz bor: yangi yuklash yopiq, mavjud fayllar o'qiladi. */ qarz_blok?: boolean };
 /** 	izim - tizim papkasi (o'chirib/ko'chirib/nomlab bo'lmaydi; server majburlaydi: TIZIM_PAPKA). */
 export type HmPapka = { id: number; nom: string; tizim?: boolean };
 export type HmFayl = { id: number; nom: string; mime: string; bayt: number | null; versiya: number | null; yangilandi: string; savatda: string | null; qulf_kim: number | null; qulf_ism: string | null; izohlar: number;

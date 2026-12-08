@@ -94,6 +94,10 @@ begin
   return jsonb_build_object('ok', true, 'sana', p_sana, 'hisoblandi', v_n, 'ogohlantirish', v_ogoh);
 end $$;
 
+drop trigger if exists t2_disk_qarz_yech on public.t2_token_harakat;
+drop function if exists public._t2_disk_qarz_trg();
+drop function if exists public._t2_disk_qarz_yech_v1(bigint);
 drop function if exists public.t2_disk_ortiqcha_yech_v1(date);
-drop function if exists public._t2_disk_ortiqcha_token_v1(bigint, date);
+drop function if exists public._t2_disk_ortiqcha_token_v1(numeric, date);
+-- DIQQAT: t2_hm_xotira_oy (yig'ilgan/qarz yozuvlari) O'CHIRILMAYDI — qarz ma'lumoti yo'qolmasin. Kerak bo'lsa qo'lda: drop table public.t2_hm_xotira_oy;
 alter table public.t2_token_sozlama drop column if exists disk_r2_usd_gb_oy;

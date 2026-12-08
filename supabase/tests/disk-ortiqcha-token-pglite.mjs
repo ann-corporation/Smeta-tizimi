@@ -37,10 +37,10 @@ try {
       primary key (kompaniya_id, sana, tur));
     create table public.t2_hm_trafik (kalit text primary key, chiqish bigint default 0, haq_olingan_mb bigint default 0);
     create table public.t2_outbox (kompaniya_id bigint, mavzu text, entity_jadval text, entity_id bigint, qabul_kompaniya_idlar bigint[], payload jsonb, operation_id uuid unique);
-    insert into public.t2_kompaniya values (1,'Katta'),(2,'Kichik'),(3,'Kambagal'),(4,'Narxsiz');
+    insert into public.t2_kompaniya values (1,'Katta'),(2,'Kichik'),(3,'Kambagal'),(4,'Narxsiz'),(5,'Mayda');
     -- 1: 1.3 GB (ortiqcha 1 GB+...), 2: 200 MB (ortiqcha yo'q), 3: 1.3 GB lekin balans 0; shaxsiy foydalanuvchi 7: 500 MB (limit 100)
-    insert into public.t2_hm_fayl (kompaniya_id, egasi_foydalanuvchi_id) values (1,null),(2,null),(3,null),(null,7);
-    insert into public.t2_hm_versiya (fayl_id, bayt) values (1, ${300 * MB + GB}), (2, ${200 * MB}), (3, ${300 * MB + GB}), (4, ${500 * MB});
+    insert into public.t2_hm_fayl (kompaniya_id, egasi_foydalanuvchi_id) values (1,null),(2,null),(3,null),(null,7),(5,null);
+    insert into public.t2_hm_versiya (fayl_id, bayt) values (1, ${300 * MB + GB}), (2, ${200 * MB}), (3, ${300 * MB + GB}), (4, ${500 * MB}), (5, ${300 * MB + MB});
     insert into public.t2_token_harakat (kompaniya_id, miqdor, tur, operation_id) values (1, 100, 'toldirish', gen_random_uuid()), (2, 100, 'toldirish', gen_random_uuid());`);
 
   const k2 = await sql('../migrations/20270210000200_t2_disk_bepul_kvota_v1.sql');
@@ -48,57 +48,70 @@ try {
   await db.exec(slice(k2, 'create or replace function public._t2_hm_kvota_v1('));
   const mig = await sql(`../migrations/${NOM}.sql`);
   await db.exec(mig);
-  const tok = (b, d = D) => r('select public._t2_disk_ortiqcha_token_v1($1::bigint, $2::date) as r', [b, d]);
+  const tok = (b, d = D) => r('select public._t2_disk_ortiqcha_token_v1($1::numeric, $2::date) as r', [b, d]);
+  const yech = (d) => r('select public.t2_disk_ortiqcha_yech_v1($1::date) as r', [d]);
+  const sarf = () => q(`select kompaniya_id, miqdor::float m from public.t2_token_harakat where amal = 'hujjat_xotira' order by id`);
 
-  // 1 GB, fevral 28 kun: 1 x 0.015 / 28 x 2 x 12700 / 100 = 0.1361 -> 0.14 token
-  t(Number(await tok(GB)) === 0.14, 'kvota matematikasi: 1 GB ortiqcha, fevral = 0.14 token/kun');
-  t(Number(await tok(GB, '2027-03-15')) === 0.12, 'mart (31 kun) = 0.12 token/kun');
-  t(Number(await tok(0)) === 0, 'ortiqcha 0 -> 0');
-  t((await tok(null)) === null, 'null bayt -> null (0 emas)');
+  // 28 GB-kun (fevral, 1 GB butun oy): 0.015 x 2 x 12700 / 100 = 3.81 token; 2 GB-kun = 0.27
+  t(Number(await tok(28 * GB)) === 3.81, 'matematika: 1 GB x 28 kun (fevral) = 3.81 token');
+  t(Number(await tok(2 * GB)) === 0.27, '2 GB-kun = 0.27');
+  t(Number(await tok(0)) === 0 && (await tok(null)) === null, '0 -> 0, null -> null');
   await db.exec(`update public.t2_token_narx_tolovchi set holat = 'qoralama'`);
   t((await tok(GB)) === null, 'koeff tasdiqlanmagan -> null');
+  const nm = await yech(D);
+  t(nm.narx_nomalum >= 1 && (await q('select 1 from public.t2_hm_xotira_oy')).length === 0, 'narx noma\'lum: hech narsa yig\'ilmaydi (0 emas)');
   await db.exec(`update public.t2_token_narx_tolovchi set holat = 'tasdiqlangan'`);
 
-  const a = await r('select public.t2_disk_ortiqcha_yech_v1($1::date) as r', [D]);
-  t(a.olindi === 1 && a.yetmadi === 1 && a.bepul === 0, `kunlik: 1 olindi (kompaniya 1), 1 yetmadi (kompaniya 3): ${JSON.stringify(a)}`);
-  const rows = await q(`select * from public.t2_token_harakat where amal = 'hujjat_xotira'`);
-  t(rows.length === 1 && rows[0].kompaniya_id == 1 && Number(rows[0].miqdor) === -0.14, 'bitta daftar qatori, -0.14');
-  t(Number(await r('select public.t2_token_balans(1) as r')) === 99.86, 'balans 99.86');
-  const b = await r('select public.t2_disk_ortiqcha_yech_v1($1::date) as r', [D]);
-  t(b.olindi === 0 && b.yetmadi === 0, 'ikkinchi marta: takror yo\'q');
-  t((await q(`select count(*)::int c from public.t2_token_harakat where amal = 'hujjat_xotira'`))[0].c === 1, 'idempotent: baribir 1 qator');
-  const h = await q(`select kompaniya_id, holat, token::float t from public.t2_hm_hisob where tur = 'xotira' order by 1`);
-  t(h.length === 2 && h[0].holat === 'olindi' && h[1].kompaniya_id == 3 && h[1].holat === 'yetmadi' && h[1].t === 0.14, 'yetmadi: qarz t2_hm_hisob da, daftar yozilmadi');
-  t(Number(await r('select public.t2_token_balans(3) as r')) === 0, 'balans manfiy bo\'lmadi (kompaniya 3 = 0)');
-  t(!(await q(`select 1 from public.t2_hm_hisob where kompaniya_id in (2) `)).length, 'ortiqcha yo\'q kompaniya -> qator yo\'q');
-  t(!(await q(`select 1 from public.t2_token_harakat where kompaniya_id = 4`)).length, 'faylsiz/narxsiz kompaniya -> daftar yo\'q');
-  const c = await r('select public.t2_disk_ortiqcha_yech_v1($1::date) as r', ['2027-02-16']);
-  t(c.olindi === 1 && c.yetmadi === 1, 'ertasi kun: yangi kun yangi yozuv');
+  // 2 kun yig'ish (har biri ikki marta)
+  for (const d of ['2027-02-15', '2027-02-15', '2027-02-16', '2027-02-16']) await yech(d);
+  const acc = await q('select kompaniya_id, bayt_kun::float b, holat from public.t2_hm_xotira_oy order by 1');
+  t(acc.length === 3 && acc[0].kompaniya_id == 1 && acc[0].b === 2 * GB && acc[1].kompaniya_id == 3 && acc[2].kompaniya_id == 5, 'oyiga kompaniyaga BITTA qator; ikki kun aniq yig\'ildi; takror qo\'shilmadi');
+  t(acc[2].b === 2 * MB, 'mayda ortiqcha yo\'qolmaydi (2 MB-kun saqlanadi)');
+  t(!acc.some((z) => z.kompaniya_id == 2) && (await sarf()).length === 0, 'ortiqcha yo\'q kompaniya: qator yo\'q; oy tugamaguncha daftar yo\'q');
+
+  // oy yopish
+  const c = await yech('2027-03-01');
+  t(c.oy_yopildi === 3 && c.olindi === 1 && c.qarz === 1 && c.bepul === 1, 'oy yopildi: 1 yechildi, 1 qarz, 1 bepul: ' + JSON.stringify(c));
+  const l = await sarf();
+  t(l.length === 1 && l[0].kompaniya_id == 1 && l[0].m === -0.27, 'BITTA daftar qatori (kompaniya 1), -0.27');
+  await yech('2027-03-01'); await yech('2027-03-02');
+  t((await sarf()).length === 1, 'idempotent: takror ishga tushirish ikkinchi qator yozmaydi');
+  t(Number(await r('select public.t2_token_balans(3) as r')) === 0, 'balans manfiy bo\'lmadi');
+  const x3 = (await q("select holat, token::float t from public.t2_hm_xotira_oy where kompaniya_id = 3 and oy = '2027-02-01'"))[0];
+  t(x3.holat === 'qarz' && x3.t === 0.27, 'qarz saqlandi: 0.27');
+  const x5 = (await q("select holat from public.t2_hm_xotira_oy where kompaniya_id = 5 and oy = '2027-02-01'"))[0];
+  t(x5.holat === 'bepul', 'juda mayda oy = 0 token (bepul), daftar yo\'q');
+
+  // qarz -> yuklash bloki -> to'ldirish -> yechish -> blok ochildi
+  const kv3 = await r('select public._t2_hm_kvota_v1(3, null) as r');
+  t(kv3.qarz_blok === true && Number(kv3.chegara) === 0 && Number(kv3.qarz_token) === 0.27, 'qarz > 0: yangi yuklash bloklandi (chegara 0), qarz ko\'rinadi');
+  t(Number((await r('select public._t2_hm_kvota_v1(1, null) as r')).chegara) === 300 * MB, 'qarzsiz kompaniya bloklanmagan');
+  await db.exec(`insert into public.t2_token_harakat (kompaniya_id, miqdor, tur, operation_id) values (3, 50, 'toldirish', gen_random_uuid())`);
+  const l3 = (await sarf()).filter((z) => z.kompaniya_id == 3);
+  t(l3.length === 1 && l3[0].m === -0.27, 'to\'ldirish: qarz avtomatik yechildi (bitta qator)');
+  t(Number(await r('select public.t2_token_balans(3) as r')) === 49.73, 'balans 49.73');
+  await db.exec(`insert into public.t2_token_harakat (kompaniya_id, miqdor, tur, operation_id) values (3, 10, 'toldirish', gen_random_uuid())`);
+  t((await sarf()).filter((z) => z.kompaniya_id == 3).length === 1, 'ikkinchi to\'ldirish: qayta yechilmaydi');
+  const kv3b = await r('select public._t2_hm_kvota_v1(3, null) as r');
+  t(kv3b.qarz_blok === false && Number(kv3b.chegara) === 300 * MB, 'qarz yopildi: blok ochildi');
+
+  // qisman: to'ldirish qarzdan kam bo'lsa yechilmaydi
+  await db.exec(`insert into public.t2_hm_xotira_oy values (3, '2027-01-01', 1, '2027-01-31', 'qarz', 99)`);
+  await db.exec(`insert into public.t2_token_harakat (kompaniya_id, miqdor, tur, operation_id) values (3, 5, 'toldirish', gen_random_uuid())`);
+  t((await q("select holat from public.t2_hm_xotira_oy where kompaniya_id = 3 and oy = '2027-01-01'"))[0].holat === 'qarz', 'yetmaydigan to\'ldirish: qarz qoladi, balans manfiy emas');
+  await db.exec("delete from public.t2_hm_xotira_oy where oy = '2027-01-01'");
 
   const kv1 = await r('select public._t2_hm_kvota_v1(1, null) as r');
-  t(Number(kv1.ortiqcha_bayt) === GB && Number(kv1.limit) === 300 * MB && kv1.kunlik_token !== null, 'kvota javobi: kompaniya ortiqcha_bayt + kunlik_token');
-  const kv3 = await r('select public._t2_hm_kvota_v1(3, null) as r');
-  t(Number(kv3.qarz_token) === 0.28, 'qarz_token = 2 kun yetmadi (0.28)');
+  t(Number(kv1.ortiqcha_bayt) === GB && Number(kv1.limit) === 300 * MB && kv1.kunlik_token !== null && 'oy_token' in kv1, 'kvota javobi: ortiqcha_bayt, kunlik_token, oy_token (joriy oy qatori bolmasa null)');
   const kv2 = await r('select public._t2_hm_kvota_v1(2, null) as r');
   t(Number(kv2.ortiqcha_bayt) === 0 && Number(kv2.kunlik_token) === 0, 'ortiqcha yo\'q: 0 bayt, 0 token');
   const kvS = await r('select public._t2_hm_kvota_v1(null, 7) as r');
-  t(Number(kvS.limit) === 100 * MB && Number(kvS.ortiqcha_bayt) === 400 * MB && kvS.kunlik_token === null, 'shaxsiy: 100 MB bepul, ortiqcha ko\'rinadi, token null (hamyon yo\'q)');
-  t(!(await q(`select 1 from public.t2_hm_hisob where kompaniya_id = 7`)).length && !(await q(`select 1 from public.t2_token_harakat where kompaniya_id = 7`)).length, 'shaxsiy foydalanuvchiga yechilmaydi');
+  t(Number(kvS.limit) === 100 * MB && Number(kvS.ortiqcha_bayt) === 400 * MB && kvS.kunlik_token === null && kvS.qarz_blok === false, 'shaxsiy: 100 MB, token null (hamyon yo\'q), qarz yo\'q');
+  t(!(await q('select 1 from public.t2_hm_xotira_oy where kompaniya_id = 7')).length, 'shaxsiy foydalanuvchiga yig\'ilmaydi');
 
-  // kichik ortiqcha (< 0.005 token) -> 'bepul', daftar yo'q
-  await db.exec(`insert into public.t2_hm_fayl (kompaniya_id) values (5); insert into public.t2_kompaniya values (5,'Mayda');
-    insert into public.t2_hm_versiya (fayl_id, bayt) select max(id), ${300 * MB + MB} from public.t2_hm_fayl;`);
-  const d = await r('select public.t2_disk_ortiqcha_yech_v1($1::date) as r', ['2027-02-17']);
-  t(d.bepul === 1, 'mayda ortiqcha (1 MB) -> bepul');
-
-  // eski kunlik funksiya yadroga topshiradi; ikki marta ishga tushirsa ham ikki marta yechilmaydi
-  await db.exec(`insert into public.t2_token_harakat (kompaniya_id, miqdor, tur, operation_id) values (3, 50, 'toldirish', gen_random_uuid())`);
-  const hisoblaSql = (await sql(`../migrations/${NOM}.sql`)); const hx = hisoblaSql.slice(hisoblaSql.indexOf('create or replace function public.t2_hm_hisobla_v1'), hisoblaSql.indexOf('revoke all on function public._t2_disk'));
-  await db.exec(hx);
-  const e1 = await r('select public.t2_hm_hisobla_v1($1::date) as r', ['2027-02-18']);
-  const e2 = await r('select public.t2_hm_hisobla_v1($1::date) as r', ['2027-02-18']);
-  t(e1.ok && e1.hisoblandi === 2 && e2.hisoblandi === 0, `t2_hm_hisobla_v1 yadroga topshiradi, takror 0: ${JSON.stringify([e1, e2])}`);
-  t((await q(`select count(*)::int c from public.t2_token_harakat where amal = 'hujjat_xotira' and meta->>'sana' = '2027-02-18'`))[0].c === 2, '2027-02-18: 2 kompaniya, har biri 1 qator');
+  // eski kunlik funksiya yadroga topshiradi
+  const e1 = await r('select public.t2_hm_hisobla_v1($1::date) as r', ['2027-03-04']);
+  t(e1.ok === true, 't2_hm_hisobla_v1 yadroga topshiradi: ' + JSON.stringify(e1));
 
   const g = (await q(`select has_function_privilege('authenticated','public.t2_disk_ortiqcha_yech_v1(date)','execute') a, has_function_privilege('anon','public.t2_disk_ortiqcha_yech_v1(date)','execute') b,
     has_function_privilege('service_role','public.t2_disk_ortiqcha_yech_v1(date)','execute') c`))[0];
