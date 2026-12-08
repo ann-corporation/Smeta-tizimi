@@ -21,6 +21,10 @@ export type BKompaniya = {
   boss: string | null; azolar: number; obyektlar: number;
   balans: number; sarf_30: number;
 };
+export type BStirKompaniya = {
+  id: number; nom: string; kod: string; inn: string | null; stir_holat: 'tasdiqlanmagan' | 'kutilmoqda' | 'tasdiqlangan' | 'rad';
+  stir_sabab: string | null; stir_vaqt: string | null; stir_usul: 'qolda' | 'avto' | 'meros' | null; tekshirgan: string | null; boss: string | null; inn_takror: number; yaratildi: string;
+};
 export type BTokenDaftar = {
   harakatlar: { id: number; vaqt: string; kompaniya_id: number; kompaniya: string; tur: string; amal: string | null; miqdor: number; birlik_soni: number | null; izoh: string | null; kim: string | null }[];
   oylar: { oy: string; berilgan: number; sotilgan: number; sarflangan: number }[];
@@ -42,7 +46,7 @@ export type BHujjatDaromad = { qatorlar: BHujjatDaromadQator[]; token_som: numbe
 
 type Javob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 
-export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat' | 'disk' | 'hujjat_daromad', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
+export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat' | 'disk' | 'hujjat_daromad' | 'stir_navbat', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
   const q = new URLSearchParams({ bolim });
   for (const [k, v] of Object.entries(p)) if (v != null && v !== '') q.set(k, String(v));
   try {
@@ -52,7 +56,7 @@ export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'ko
   } catch { return { ok: false, error: 'Tarmoq xatosi' }; }
 }
 
-export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'narx' | 'sozlama' | 'tolov_hal' | 'token_saga_hal' | 'xarajat_saqla', so: Record<string, unknown>): Promise<{ ok: boolean; xabar: string }> {
+export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'narx' | 'sozlama' | 'tolov_hal' | 'token_saga_hal' | 'xarajat_saqla' | 'stir_qaror', so: Record<string, unknown>): Promise<{ ok: boolean; xabar: string }> {
   try {
     const r = await fetch('/api/boshqaruv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, ...so }) });
     const j = await r.json();
@@ -71,5 +75,6 @@ const XATO: Record<string, string> = {
   ALLAQACHON_HAL_QILINGAN: 'Bu so‘rov allaqachon hal qilingan.', QAROR_NOTOGRI: 'Qaror noto‘g‘ri.',
   SABAB_KERAK: 'Sababni yozing (kamida 3 belgi).', SARF_TOPILMADI: 'Sarf topilmadi.',
   OPERATION_REQUIRED: 'Amal identifikatori yo‘q — sahifani yangilang.', MAYDON_KERAK: 'Oy, manba va nomni kiriting.', SUMMA_NOTOGRI: 'Summa manfiy bo‘lmasligi kerak (bo‘sh — noma’lum).',
+  STIR_YOQ: 'Kompaniyada STIR (9 raqam) kiritilmagan — avval egasi kiritsin.', INN_BAND: 'Bu STIR boshqa kompaniyada allaqachon tasdiqlangan.', COMPANY_NOT_FOUND: 'Kompaniya topilmadi.',
   BEPUL_TARIF_KERAK:'Bepul tarifni o‘chirib bo‘lmaydi — ro‘yxatdan o‘tganlar shu tarifni oladi.',
 };

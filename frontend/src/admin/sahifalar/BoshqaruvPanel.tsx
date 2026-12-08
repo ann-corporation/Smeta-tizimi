@@ -19,7 +19,9 @@ import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { sbT2ObyektlarOlKomp, type T2Obyekt } from '../../api/supabase';
 import { demoManbaBelgila, narxHisob, tokenHolatOl, tokenToldir, tokenXato, type TokenNarx, type TokenSozlama } from '../../api/t2-token';
 import { t } from '../../i18n/til';
-import { boshqaruvOqi, boshqaruvYoz, type BAudit, type BFoydalanuvchi, type BKompaniya, type BSagaKutilmoqda, type BTokenDaftar, type BTolov, type BUmumiy } from '../../api/t2-boshqaruv';
+import { StirBelgi } from '../../umumiy/ui/StirBelgi';
+import { yangiOperationId } from '../../api/supabase';
+import { boshqaruvOqi, boshqaruvYoz, type BStirKompaniya, type BAudit, type BFoydalanuvchi, type BKompaniya, type BSagaKutilmoqda, type BTokenDaftar, type BTolov, type BUmumiy } from '../../api/t2-boshqaruv';
 import { markazOl, ustamaBelgila } from '../../api/t2-agent-ish';
 import { PultBolimi } from './pult/PultBolimi';
 import { AMAL_NOMI } from './pult/pult-hisob';
@@ -211,6 +213,43 @@ function Foydalanuvchilar({ kompaniyalar }: { kompaniyalar: BKompaniya[] }) {
   );
 }
 
+// ─── STIR tekshiruvi navbati (egasi 08.12): kompaniya darhol ochiladi, STIR keyin tekshiriladi → «tasdiqlangan ✓» ───
+function StirNavbat({ d, xato, yangila }: { d: BStirKompaniya[] | null; xato: string | null; yangila: () => void }) {
+  const [xabar, setXabar] = useState('');
+  const navbat = (d ?? []).filter((x) => x.stir_holat === 'kutilmoqda');
+  async function qaror(k: BStirKompaniya, q: 'tasdiqla' | 'rad') {
+    let sabab: string | null = null;
+    if (q === 'rad') { sabab = await matnSora({ matn: `${k.nom}: ${t('STIR rad etish sababi (egasiga ko‘rinadi):')}`, majburiy: true, kopQator: false }); if (!sabab) return; }
+    else if (k.inn_takror > 0 && !(await tasdiqSora({ matn: t('Bu STIR boshqa {n} kompaniyada ham kiritilgan. Baribir tasdiqlaysizmi?', { n: k.inn_takror }) }))) return;
+    const r = await boshqaruvYoz('stir_qaror', { kompaniya_id: k.id, qaror: q, sabab, operation_id: yangiOperationId() });
+    setXabar(r.ok ? (q === 'tasdiqla' ? t('Tasdiqlandi') : t('Rad etildi')) + ' — ' + k.nom : r.xabar);
+    if (r.ok) yangila();
+  }
+  if (xato) return <Xato x={xato} />;
+  if (!d) return null;
+  return (
+    <section className="karta mb-3 p-3" aria-label={t('STIR tekshiruvi')}>
+      <h2 className="mb-1 text-[14px] font-semibold text-text">{t('STIR tekshiruvi')} {navbat.length ? `(${navbat.length})` : ''}</h2>
+      <p className="mb-2 text-[12px] text-text-mute">{t('Kompaniya STIR kiritgach shu yerga tushadi. Tasdiqlangach «tasdiqlangan ✓» belgisi chiqadi va tender hamda katta to‘lovlar ochiladi.')}</p>
+      {xabar && <p role="status" className="mb-2 text-[12.5px] text-ok">{xabar}</p>}
+      {!navbat.length ? <p className="text-[12px] text-text-mute">{t('Tekshiruv kutayotgan kompaniya yo‘q')}</p> : (
+        <table className="fz-table"><tbody>
+          {navbat.map((k) => (
+            <tr key={k.id} className="border-t border-border/60">
+              <td className="py-1 text-text">{k.nom}<div className="text-[11px] text-text-mute">#{k.id} · {k.boss ?? '—'}</div></td>
+              <td className="py-1 tabular-nums text-text-dim">{k.inn}{k.inn_takror > 0 && <span className="ml-1 text-warn" title={t('Boshqa kompaniyada ham kiritilgan')}>⚠ {k.inn_takror}</span>}</td>
+              <td className="py-1 text-right whitespace-nowrap">
+                <button type="button" className="fz-btn fz-btn--primary fz-btn--sm" onClick={() => void qaror(k, 'tasdiqla')}>{t('Tasdiqlash')}</button>{' '}
+                <button type="button" className="fz-btn fz-btn--danger fz-btn--sm" onClick={() => void qaror(k, 'rad')}>{t('Rad etish')}</button>
+              </td>
+            </tr>
+          ))}
+        </tbody></table>
+      )}
+    </section>
+  );
+}
+
 // ─── Kompaniyalar (obuna yo'q — faqat token) ───
 function Kompaniyalar({ d, xato, yukla }: { d: BKompaniya[] | null; xato: string | null; yukla: () => void }) {
   const toldir = async (k: BKompaniya) => {
@@ -222,16 +261,20 @@ function Kompaniyalar({ d, xato, yukla }: { d: BKompaniya[] | null; xato: string
     const r = await tokenToldir({ maqsadKompaniyaId: k.id, miqdor, tur, izoh });
     toast(r.ok ? 'Token yozildi' : tokenXato(r), r.ok ? 'ok' : 'danger'); if (r.ok) yukla();
   };
+  const [stirYangi, setStirYangi] = useState(0);
+  const stir = useOqi<{ kompaniyalar: BStirKompaniya[] }>('stir_navbat', {}, String(stirYangi));
+  const stirMap = new Map((stir.d?.kompaniyalar ?? []).map((x) => [x.id, x.stir_holat]));
   if (xato) return <Xato x={xato} />;
   if (!d) return <Yuklanmoqda />;
   return (
     <div className="fz-table-wrap">
+      <StirNavbat d={stir.d?.kompaniyalar ?? null} xato={stir.xato} yangila={() => { setStirYangi((x) => x + 1); yukla(); }} />
       <table className="fz-table">
         <thead><tr className="text-left text-[11px] uppercase text-text-mute"><th className="p-2">Kompaniya</th><th className="p-2">Boss</th><th className="p-2 text-right">A‘zo / obyekt</th><th className="p-2 text-right">Balans</th><th className="p-2 text-right">Sarf 30 kun</th><th className="p-2" /></tr></thead>
         <tbody>
           {d.map((k) => (
             <tr key={k.id} className="border-t border-border/60">
-              <td className="p-2"><div className="font-medium text-text">{k.nom}</div><div className="text-[11px] text-text-mute">#{k.id} · {k.kod}{k.telefon ? ` · ${k.telefon}` : ''} · {vaqt(k.yaratildi)}</div></td>
+              <td className="p-2"><div className="font-medium text-text">{k.nom}<StirBelgi holat={stirMap.get(k.id)} /></div><div className="text-[11px] text-text-mute">#{k.id} · {k.kod}{k.telefon ? ` · ${k.telefon}` : ''} · {vaqt(k.yaratildi)}</div></td>
               <td className="p-2 text-text-dim">{k.boss ?? '—'}</td>
               <td className="p-2 text-right tabular-nums text-text-dim">{k.azolar} / {k.obyektlar}</td>
               <td className="p-2 text-right font-semibold tabular-nums text-text">{son(k.balans)}</td>
