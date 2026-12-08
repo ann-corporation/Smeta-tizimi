@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/disk-ortiqcha-token",
   "base_sha": "0fc9f810b",
-  "status": "ready_for_review",
+  "status": "merged",
   "owns": [
     ".github/workflows/disk-ortiqcha-token-sql.yml",
     "android-native/shared/src/main/resources/site-i18n/en.json",
@@ -24,5 +24,6 @@
   "depends_on": ["Q1-TARIF-OBUNA-YOQ-20261205"],
   "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md"],
   "production_write_allowed": false,
+  "merged_pr": 942,
   "note": "Egasi 05.12 (tasdiq 08.12); 08.12: HISOB_YADRO_SQL tasdiqlandi, oylik hisob (bayt-kun yig'ish, oy oxirida bitta qator), qarz + yuklash bloki + to'ldirishda avto-yechish. Migratsiya prodga qo'llanmagan, cron qo'shilmagan (t2_hm_hisobla_v1 allaqachon kunlik ishlaydi va xotirani yangi yadroga topshiradi). Real narx taxmini: R2 Standard 0.015 USD/GB/oy (t2_token_sozlama.disk_r2_usd_gb_oy)."
 }

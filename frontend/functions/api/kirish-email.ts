@@ -10,6 +10,7 @@
  * bazada (t2_email_kod_yarat_v1). Hisob bor-yo'qligi kod bosqichida oshkor qilinmaydi. Origin tekshiruvi.
  */
 import { turnstileTekshir, turnstileXabar, turnstileYoqilgan } from '../_shared/turnstile';
+import { shaxsiyTaminla } from '../_shared/shaxsiy-ish-joyi';
 import { imzola, SESSIYA_MUDDAT_MS, tekshir, type Rol } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { KANONIK_ORIGIN, publicOrigin } from '../../src/lib/sayt-manzil';
@@ -124,7 +125,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (d.code === PAROLLI_HISOB_KOD) return json({ ok: false, code: d.code, xabar: PAROLLI_HISOB_XABAR }, 409);
     if (!d.ok || !d.foydalanuvchi_id || !d.login || !d.rol) return json({ ok: false, code: d.code, xabar: d.xabar || 'Kirib bo‘lmadi.', qolgan_urinish: d.qolgan_urinish }, 400);
     let sess: string;
-    try { sess = await imzola({ rol: d.rol as Rol, email: d.login, foydalanuvchi_id: d.foydalanuvchi_id, kompaniyalar: d.azoliklar || [] }, SESSIYA_KALIT); }
+    const azoliklar = await shaxsiyTaminla(ctx.env, d.foydalanuvchi_id, d.azoliklar);   // shaxsiy ish joyi (idempotent, xato kirishni to'smaydi)
+    try { sess = await imzola({ rol: d.rol as Rol, email: d.login, foydalanuvchi_id: d.foydalanuvchi_id, kompaniyalar: azoliklar }, SESSIYA_KALIT); }
     catch { return json({ ok: false, code: 'CONFIG', xabar: 'Server sozlanmagan (SESSIYA_KALIT).' }, 503); }
     return json({ ok: true, yangi: !!d.yangi, rol: d.rol, demo: d.demo_obyekt_id != null }, 200,
       { 'Set-Cookie': `sess=${sess}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${Math.floor(SESSIYA_MUDDAT_MS / 1000)}` });

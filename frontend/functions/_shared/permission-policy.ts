@@ -75,10 +75,13 @@ export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contra
      Handler aktorni faqat sessiyadan oladi, begona obyekt 404; RPC lar a'zolik/ruxsatni bazada takror tekshiradi (transport.test.ts). */
   'transport',
   /* Narx dinamikasi (F5): keshdan o'qish/yangilash/rahbar yig'indisi. Darvoza smeta.read; handler narx.dinamika.read (= smeta+f2+narx.read; rahbar — financial.read ham) ni tekshiradi. */
-  'narx-dinamika']);
+  'narx-dinamika',
+  /* Shaxsiy ish joyi va «Men kimman» (egasi 2026-12-08): shaxs darajasi — kompaniyasiz foydalanuvchi ham chaqiradi. Darvoza: sessiya + vakolat
+     (middleware), aniq kompaniya ruxsati YO'Q (requestPermission null). Actor faqat sessiyadan; RPC lar faol foydalanuvchi/katalog/limitni bazada tekshiradi. */
+  'shaxsiy-ish-joyi']);
 
 export function requestPermission(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams): string | null {
-  if (!SCOPED_APIS.has(api) || api === 'sessiya') return null;
+  if (!SCOPED_APIS.has(api) || api === 'sessiya' || api === 'shaxsiy-ish-joyi') return null;
   if (api === 'normativ-qidir' && method === 'GET') return 'company.read';
   if (api === 'object-financials') return 'object.read';
   if (api === 'object-ostatka') return 'object.read';

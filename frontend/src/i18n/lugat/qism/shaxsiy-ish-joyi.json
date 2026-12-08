@@ -1,0 +1,74 @@
+{
+  "Men kimman": {
+    "ru": "Кто я",
+    "en": "Who am I"
+  },
+  "Faoliyatingizni belgilang — tizim sizga mos ishlarni oldinga chiqaradi. Keyin o‘zgartirish mumkin.": {
+    "ru": "Отметьте свою деятельность — система выдвинет подходящие вам задачи. Позже можно изменить.",
+    "en": "Mark what you do — the system will bring forward the work that suits you. You can change it later."
+  },
+  "Faoliyatingizni belgilang — tizim sizga mos ishlarni oldinga chiqaradi. Yo‘nalish ruxsat bermaydi, faqat qidiruvda topilishingizga yordam beradi.": {
+    "ru": "Отметьте свою деятельность — система выдвинет подходящие вам задачи. Направление не даёт прав, а лишь помогает вас найти в поиске.",
+    "en": "Mark what you do — the system will bring forward the work that suits you. A direction grants no permissions; it only helps others find you in search."
+  },
+  "Shaxsiy ish joyingiz tayyor: o‘z tokeningiz, 100 MB bepul diskingiz bor; topshiriq va buyurtma olish-berish hamda F-2 qilish mumkin.": {
+    "ru": "Ваше личное рабочее место готово: свой токен-счёт, 100 МБ бесплатного диска; можно получать и выдавать задания и заказы и делать Ф-2.",
+    "en": "Your personal workspace is ready: its own token wallet and 100 MB of free disk; you can receive and give tasks and orders and make F-2 documents."
+  },
+  "Yo‘nalishlarni o‘qib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.": {
+    "ru": "Не удалось загрузить направления. Попробуйте чуть позже.",
+    "en": "Could not load the directions. Please try again shortly."
+  },
+  "Saqlab bo‘lmadi. Qayta urinib ko‘ring.": {
+    "ru": "Не удалось сохранить. Попробуйте ещё раз.",
+    "en": "Could not save. Please try again."
+  },
+  "Qidiruvda ko‘rinsin (boshqalar meni topa olsin)": {
+    "ru": "Показывать в поиске (чтобы другие могли меня найти)",
+    "en": "Show me in search (so others can find me)"
+  },
+  "{n} ta tanlandi": {
+    "ru": "Выбрано: {n}",
+    "en": "{n} selected"
+  },
+  "Pudrat va ishlab chiqarish": {
+    "ru": "Подряд и производство",
+    "en": "Contracting and production"
+  },
+  "Buyurtmachi tomoni": {
+    "ru": "Сторона заказчика",
+    "en": "Client side"
+  },
+  "Nazorat va sinov": {
+    "ru": "Надзор и испытания",
+    "en": "Supervision and testing"
+  },
+  "Ta‘minot va texnika": {
+    "ru": "Снабжение и техника",
+    "en": "Supply and machinery"
+  },
+  "Ichki xizmatlar": {
+    "ru": "Внутренние службы",
+    "en": "Internal services"
+  },
+  "Investor": {
+    "ru": "Инвестор",
+    "en": "Investor"
+  },
+  "Mualliflik nazorati": {
+    "ru": "Авторский надзор",
+    "en": "Author supervision"
+  },
+  "Mexanik": {
+    "ru": "Механик",
+    "en": "Mechanic"
+  },
+  "Texnika operatori": {
+    "ru": "Оператор техники",
+    "en": "Equipment operator"
+  },
+  "Kadrlar xodimi": {
+    "ru": "Кадровик",
+    "en": "HR officer"
+  }
+}
