@@ -278,7 +278,7 @@ function AdminShellInner() {
   const bandFaol = (m: MenyuQator, isActive: boolean) => isActive || !!m.tablar?.some(tb => joy.pathname === tb.yol || joy.pathname.startsWith(tb.yol + '/'));
 
   return (
-    <div className="os-app-shell flex h-screen overflow-hidden text-text relative font-sans" data-embed={appEmbedMi() || qobiqOynaMi() ? "1" : undefined}>
+    <div className="os-app-shell flex h-screen overflow-hidden text-text relative font-sans" data-embed={appEmbedMi() || qobiqOynaMi() ? "1" : undefined} data-qobiq-oyna={qobiqOynaMi() ? "1" : undefined}>
       <HotkeyYordam />
       {!k.globalRejim && k.joriy && <ModullarimBirinchi kompaniyaId={k.joriy.id} onOchiqOzgar={setModullarOchiq} />}
       <IsmQadam />

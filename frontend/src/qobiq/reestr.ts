@@ -9,16 +9,21 @@ import { SAHIFALAR } from '../lib/reestr/sahifa';
 import { NAV_SAHIFALAR } from '../lib/nav/navReestr';
 import { sahifaKorinadi, type NavKontekst } from '../lib/nav/navFiltr';
 
-export type QobiqBolimKod = 'suhbatlar' | 'obyektlar' | 'tarmoq' | 'asboblar';
+export type QobiqBolimKod = 'bosh' | 'asboblar';
 export type QobiqBolim = { kod: QobiqBolimKod; belgi: string; nom: string; yol: string; uy?: true };
 export type SuhbatChipKod = 'hammasi' | 'obyektlar' | 'shaxsiy' | 'kanallar' | 'botlar';
+export type BoshChipKod = 'hammasi' | 'obyektlar' | 'odamlar';
+export type ObyektTab = { kod: string; nom: string; sahifa: string; obyektYolda?: true };
 export type QoshishBand = { kod: string; nom: string; yol?: string; sahifa?: string };
 export type AsbobGuruhi = { guruh: string; sahifalar: readonly string[] };
 
 type Reestr = {
   versiya: number;
   bolimlar: QobiqBolim[];
+  boshChiplari: { kod: BoshChipKod; nom: string }[];
   suhbatChiplari: { kod: SuhbatChipKod; nom: string }[];
+  obyektTablari: ObyektTab[];
+  asbobNomlari: Record<string, string>;
   qoshish: QoshishBand[];
   tarmoq: string[];
   obyektlarUmumiy: string;
@@ -62,7 +67,7 @@ export function sahifaKalitKorinadi(kalit: string, nk: NavKontekst): AsbobSahifa
   if (!sh) return null;
   const nav = NAV_SAHIFALAR.find((x) => x.yol === sh.yol);
   if (!nav || !sahifaKorinadi(nav.guruh, nav.yol, nk)) return null;
-  return { kalit: sh.kalit, nom: sh.nom, yol: sh.yol, qobiqYol: qobiqYoliga(sh.yol) };
+  return { kalit: sh.kalit, nom: QOBIQ_REESTR.asbobNomlari[sh.kalit] ?? sh.nom, yol: sh.yol, qobiqYol: qobiqYoliga(sh.yol) };
 }
 
 export type AsbobGuruhiKorinadi = { guruh: string; sahifalar: AsbobSahifa[] };
@@ -83,8 +88,9 @@ export function tarmoqSahifalari(nk: NavKontekst): AsbobSahifa[] {
 export type QoshishKorinadi = { kod: string; nom: string; qobiqYol: string };
 export function qoshishBandlari(nk: NavKontekst): QoshishKorinadi[] {
   return QOBIQ_REESTR.qoshish.flatMap((b): QoshishKorinadi[] => {
-    if (b.yol) return [{ kod: b.kod, nom: b.nom, qobiqYol: b.yol }];
     const s = b.sahifa ? sahifaKalitKorinadi(b.sahifa, nk) : null;
+    if (b.sahifa && !s) return []; // sahifa ruxsati/moduli yo'q — band yashiriladi (yol bo'lsa ham)
+    if (b.yol) return [{ kod: b.kod, nom: b.nom, qobiqYol: b.yol }];
     return s ? [{ kod: b.kod, nom: b.nom, qobiqYol: s.qobiqYol }] : [];
   });
 }
@@ -143,3 +149,82 @@ export const QOBIQ_OYNA_NOMI = 'qobiq-oyna';
 export function qobiqOynaMi(w: { name?: string; self?: unknown; top?: unknown } | undefined = typeof window === 'undefined' ? undefined : window): boolean {
   try { return !!w && w.name === QOBIQ_OYNA_NOMI && w.self !== w.top; } catch { return false; }
 }
+
+/* ---------- Obyekt konteksti (PR-A): tab -> mavjud sahifa SHU obyekt bilan ---------- */
+
+/** Obyekt tabi manzili: sahifa o'z `?obyekt=` (PTO scope) parametrini o'qiydi; holat sahifasi yo'lda (`/admin/holat/<id>`). */
+export function obyektSahifaManzili(adminYol: string, obyektId: number, loyihaId?: number | null, obyektYolda = false): string {
+  const q = new URLSearchParams();
+  if (!obyektYolda) q.set('obyekt', String(obyektId));
+  if (loyihaId != null && loyihaId > 0) q.set('loyiha', String(loyihaId));
+  const yol = obyektYolda ? `${adminYol}/${obyektId}` : adminYol;
+  const qs = q.toString();
+  return qs ? `${yol}?${qs}` : yol;
+}
+
+export type ObyektTabKorinadi = { kod: string; nom: string; manzil: string };
+
+/** Obyekt tablari: faqat shu foydalanuvchiga ko'rinadigan sahifalar (ruxsat/modul — menyu bilan bir xil filtr). */
+export function obyektTablari(nk: NavKontekst, obyektId: number, loyihaId?: number | null): ObyektTabKorinadi[] {
+  return QOBIQ_REESTR.obyektTablari.flatMap((tb): ObyektTabKorinadi[] => {
+    const s = sahifaKalitKorinadi(tb.sahifa, nk);
+    return s ? [{ kod: tb.kod, nom: tb.nom, manzil: obyektSahifaManzili(s.yol, obyektId, loyihaId, tb.obyektYolda === true) }] : [];
+  });
+}
+
+/** Asbob (obyekt sahifasi) uchun `?obyekt=` qo'shilgan manzil; sahifada obyekt allaqachon bo'lsa — o'zgarmaydi. */
+export function obyektQoshilgan(manzil: string, obyektId: number | null): string {
+  if (obyektId == null || !/^\/admin\/[A-Za-z0-9_\-/]+(\?[^#\s]*)?$/.test(manzil)) return manzil;
+  const [yol, qs = ''] = manzil.split('?');
+  const q = new URLSearchParams(qs);
+  if (q.has('obyekt')) return manzil;
+  q.set('obyekt', String(obyektId));
+  return `${yol}?${q.toString()}`;
+}
+
+/** Sahifa obyektga bog'liqmi (asbob oynasidagi «Obyekt» tanlagichi shuning uchun chiqadi). */
+export function obyektSahifasiMi(adminYol: string): boolean {
+  const sh = SAHIFALAR.find((x) => x.yol === adminYol.split('?')[0]);
+  return sh?.ishJoyi === 'obyekt';
+}
+
+/* ---------- Brauzer xotirasi: qadab qo'yish, oxirgi ishlatilganlar, oxirgi obyekt (har foydalanuvchi + ish joyi) ---------- */
+
+const xKalit = (nom: string, uid: number | null | undefined, kid: number | null | undefined) => `qurai-qobiq-${nom}:${uid ?? 'anon'}:${kid ?? 'g'}`;
+function xOl<T>(kalit: string, boshlangich: T): T {
+  try { const v = localStorage.getItem(kalit); return v ? (JSON.parse(v) as T) : boshlangich; } catch { return boshlangich; }
+}
+function xYoz(kalit: string, v: unknown): void { try { localStorage.setItem(kalit, JSON.stringify(v)); } catch { /* xotira yopiq */ } }
+
+export const pinOl = (uid: number | null | undefined, kid: number | null | undefined): string[] => {
+  const v = xOl<unknown>(xKalit('pin', uid, kid), []);
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+};
+export function pinAlmashtir(uid: number | null | undefined, kid: number | null | undefined, kalit: string): string[] {
+  const hozir = pinOl(uid, kid);
+  const yangi = hozir.includes(kalit) ? hozir.filter((x) => x !== kalit) : [...hozir, kalit];
+  xYoz(xKalit('pin', uid, kid), yangi);
+  return yangi;
+}
+
+export type Oxirgi = { tur: 'asbob' | 'obyekt'; kalit: string; nom: string; yol: string };
+export const OXIRGI_MAX = 6;
+export const oxirgiOl = (uid: number | null | undefined, kid: number | null | undefined): Oxirgi[] => {
+  const v = xOl<unknown>(xKalit('oxirgi', uid, kid), []);
+  return Array.isArray(v) ? (v as Oxirgi[]).filter((x) => x && typeof x.kalit === 'string' && typeof x.yol === 'string' && typeof x.nom === 'string') : [];
+};
+/** Oxirgi ishlatilganlar ro'yxati (sof): yangisi boshida, takror yo'q, OXIRGI_MAX gacha. */
+export function oxirgiQosh(royxat: readonly Oxirgi[], yangi: Oxirgi): Oxirgi[] {
+  return [yangi, ...royxat.filter((x) => !(x.tur === yangi.tur && x.kalit === yangi.kalit))].slice(0, OXIRGI_MAX);
+}
+export function oxirgiYoz(uid: number | null | undefined, kid: number | null | undefined, yangi: Oxirgi): Oxirgi[] {
+  const r = oxirgiQosh(oxirgiOl(uid, kid), yangi);
+  xYoz(xKalit('oxirgi', uid, kid), r);
+  return r;
+}
+
+export const oxirgiObyektOl = (uid: number | null | undefined, kid: number | null | undefined): number | null => {
+  const v = Number(xOl<unknown>(xKalit('oxirgi-obyekt', uid, kid), null));
+  return Number.isSafeInteger(v) && v > 0 ? v : null;
+};
+export const oxirgiObyektYoz = (uid: number | null | undefined, kid: number | null | undefined, id: number): void => xYoz(xKalit('oxirgi-obyekt', uid, kid), id);

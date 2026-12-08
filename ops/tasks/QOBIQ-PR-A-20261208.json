@@ -1,0 +1,20 @@
+{
+  "id": "QOBIQ-PR-A-20261208",
+  "title": "Qobiq PR-A: Bosh (mening ishim), 2 bo'lim, obyekt konteksti, yagona qidiruv, asboblar ~10, oyna xotirasi (05_FABLE_QOBIQ_BAHO.md)",
+  "owner": "claude",
+  "branch": "claude/qobiq-pr-a",
+  "base_sha": "64c9b3313",
+  "status": "in_progress",
+  "owns": [
+    "frontend/src/qobiq/**",
+    "frontend/src/suhbat/SuhbatlarSahifa.tsx",
+    "frontend/src/i18n/lugat/qism/qobiq-bosh.json",
+    "frontend/src/test02/TestObyektlar.tsx",
+    "android-native/shared/src/main/resources/site-i18n/**",
+    "ops/tasks/QOBIQ-PR-A-20261208.json"
+  ],
+  "depends_on": [],
+  "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md"],
+  "production_write_allowed": false,
+  "note": "Baza o'zgarmaydi, migratsiya yo'q. Additiv hunklar: App.tsx (/q marshrutlari), admin/AdminShell.tsx + BolimTablari.tsx + ObjectTrail.tsx (data-qobiq-yashir), dizayn/mobil.css, generated: sayt-xaritasi/generated.ts, android site-i18n (generated)."
+}

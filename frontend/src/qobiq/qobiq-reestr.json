@@ -1,11 +1,14 @@
 {
-  "versiya": 1,
-  "izoh": "Qobiq (yangi Telegramsimon qobiq) bo'limlari, chiplari, «+» bandlari va Asboblar panjarasi — YAGONA reestr. Veb shu faylni o'qiydi; Windows (Compose) va Android keyingi qadamda aynan shu shaklni o'qiydi (egasi 08.12: uch tilda uch xil menyu bo'lmasin). Sahifa kalitlari lib/reestr/sahifa.ts (SAHIFALAR) dagi `kalit`; faqat inventarda ISHLAYDI deb belgilangan sahifalar kiradi (01_SAHIFALAR_INVENTAR.md).",
+  "versiya": 2,
+  "izoh": "Qobiq (yangi qobiq) bo'limlari, «+» bandlari, obyekt tablari va Asboblar panjarasi — YAGONA reestr. Veb shu faylni o'qiydi; Windows (Compose) va Android keyingi qadamda aynan shu shaklni o'qiydi. Sahifa kalitlari lib/reestr/sahifa.ts (SAHIFALAR) dagi `kalit`. PR-A (egasi 08.12): 2 bo'lim (Bosh, Asboblar); Tarmoq 5-bosqichgacha yashirin.",
   "bolimlar": [
-    { "kod": "suhbatlar", "belgi": "💬", "nom": "Suhbatlar", "yol": "/q/suhbatlar", "uy": true },
-    { "kod": "obyektlar", "belgi": "🏗", "nom": "Obyektlar", "yol": "/q/obyektlar" },
-    { "kod": "tarmoq", "belgi": "🌐", "nom": "Tarmoq", "yol": "/q/tarmoq" },
+    { "kod": "bosh", "belgi": "🏠", "nom": "Bosh", "yol": "/q/bosh", "uy": true },
     { "kod": "asboblar", "belgi": "▦", "nom": "Asboblar", "yol": "/q/asboblar" }
+  ],
+  "boshChiplari": [
+    { "kod": "hammasi", "nom": "Hammasi" },
+    { "kod": "obyektlar", "nom": "Obyektlar" },
+    { "kod": "odamlar", "nom": "Odamlar" }
   ],
   "suhbatChiplari": [
     { "kod": "hammasi", "nom": "Hammasi" },
@@ -15,18 +18,37 @@
     { "kod": "botlar", "nom": "Botlar" }
   ],
   "qoshish": [
-    { "kod": "chat", "nom": "Yangi chat", "yol": "/q/suhbatlar?yangi=1" },
-    { "kod": "obyekt", "nom": "Obyekt", "sahifa": "obyektlar" },
-    { "kod": "hujjat", "nom": "Hujjat", "sahifa": "documents" }
+    { "kod": "obyekt", "nom": "Yangi obyekt", "sahifa": "obyektlar", "yol": "/q/a/obyektlar?yangi=1" },
+    { "kod": "chat", "nom": "Yangi chat", "yol": "/q/bosh?yangi=1" }
   ],
-  "tarmoq": ["tomonlar-katalog", "kontragentlar"],
+  "tarmoq": [],
   "obyektlarUmumiy": "dashboard",
+  "obyektTablari": [
+    { "kod": "holat", "nom": "Smeta va fakt", "sahifa": "holat", "obyektYolda": true },
+    { "kod": "fakt", "nom": "Fakt kiritish", "sahifa": "fakt" },
+    { "kod": "f2", "nom": "F-2", "sahifa": "f2-tayyorlash" },
+    { "kod": "hujjatlar", "nom": "Hujjatlar", "sahifa": "documents" },
+    { "kod": "pul", "nom": "Pul", "sahifa": "moliya" },
+    { "kod": "ombor", "nom": "Ombor", "sahifa": "logistika" }
+  ],
+  "asbobNomlari": {
+    "f2-tayyorlash": "F-2",
+    "holat": "Smeta va fakt",
+    "narxlar": "Narx",
+    "fakt": "Fakt",
+    "m29": "M-29",
+    "aosr": "AOSR",
+    "moliya": "Moliya",
+    "solishtiruv": "Solishtiruv",
+    "shartnoma-liniya": "Shartnomalar",
+    "documents": "Disk",
+    "logistika": "Ombor",
+    "smeta-studio": "Smeta studiyasi"
+  },
   "asboblar": [
-    { "guruh": "Smeta", "sahifalar": ["smeta-studio", "holat", "smeta-narxlash", "nakrutka", "narxlar"] },
-    { "guruh": "Fakt va ijro", "sahifalar": ["fakt", "m29", "aosr", "f2-tayyorlash", "f2", "f2-tarix", "f2-reestr", "nakopitelniy"] },
+    { "guruh": "Smeta", "sahifalar": ["smeta-studio", "holat", "narxlar"] },
+    { "guruh": "Fakt va ijro", "sahifalar": ["fakt", "m29", "aosr", "f2-tayyorlash"] },
     { "guruh": "Moliya va shartnoma", "sahifalar": ["moliya", "solishtiruv", "shartnoma-liniya"] },
-    { "guruh": "Hujjat", "sahifalar": ["documents", "hujjat-nazorat"] },
-    { "guruh": "Ombor va ta‘minot", "sahifalar": ["logistika"] },
-    { "guruh": "Kompaniya", "sahifalar": ["kompaniya", "tokenlar", "hujjat-dizayn", "korzinka"] }
+    { "guruh": "Hujjat va ombor", "sahifalar": ["documents", "logistika"] }
   ]
 }

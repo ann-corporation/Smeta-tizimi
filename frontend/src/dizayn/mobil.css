@@ -99,3 +99,5 @@ html[data-jarvis-ochiq] .mobil-tab { display: none !important; }
 .os-app-shell[data-embed] .os-context-bar > :not([data-yuza]) { display: none !important; }
 .os-app-shell[data-embed] .os-context-bar { min-height: 0; padding-block: 4px; }
 .os-app-shell[data-embed] .os-workspace { padding-bottom: env(safe-area-inset-bottom, 0); }
+/* Qobiq (/q) ichki oynasi: yo'l ko'rsatkichi va takroriy tab qatori Qobiqning o'z tab qatori bilan takrorlanadi — yashiriladi. */
+.os-app-shell[data-qobiq-oyna] [data-qobiq-yashir] { display: none !important; }

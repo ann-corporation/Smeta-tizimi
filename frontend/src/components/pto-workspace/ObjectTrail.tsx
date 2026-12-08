@@ -22,7 +22,7 @@ export function ObjectTrail({ companyId, objectId }: { companyId: number | null;
   const shartnomaNom = contract ? `№ ${raqamTozala(contract.raqam)} · ${contract.nom ?? ''}` : contracts.length ? t('Shartnomalar') : t('Shartnomaga biriktirilmagan');
   const havola = 'hover:underline hover:text-[var(--accent-text)] max-md:hidden';
   const chevron = <ChevronRight size={13} className="shrink-0 text-text-mute max-md:hidden" aria-hidden="true" />;
-  return <nav aria-label={t('Loyiha yo‘li')} data-testid="obyekt-yol" className="flex min-w-0 items-center gap-1.5 text-[12.5px] text-text-dim md:flex-wrap max-md:flex-nowrap max-md:overflow-hidden">
+  return <nav aria-label={t('Loyiha yo‘li')} data-testid="obyekt-yol" data-qobiq-yashir="1" className="flex min-w-0 items-center gap-1.5 text-[12.5px] text-text-dim md:flex-wrap max-md:flex-nowrap max-md:overflow-hidden">
     <Link className={havola} to="/admin/obyektlar">{t('Barcha loyihalar')}</Link>
     {object && <>
       {chevron}<Link className={havola} to={projectUrl} title={loyihaNom}>{loyihaNom}</Link>
