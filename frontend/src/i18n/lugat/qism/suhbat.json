@@ -1,47 +1,286 @@
 {
-  "A’zo": { "ru": "Участник", "en": "Member" },
-  "Bekor qilish": { "ru": "Отмена", "en": "Cancel" },
-  "Birinchi xabarni yozing.": { "ru": "Напишите первое сообщение.", "en": "Write the first message." },
-  "Guruh nomi": { "ru": "Название группы", "en": "Group name" },
-  "Guruh yaratish": { "ru": "Создать группу", "en": "Create group" },
-  "Guruh": { "ru": "Группа", "en": "Group" },
-  "Hali suhbat yo‘q. Yangi suhbat boshlang.": { "ru": "Чатов пока нет. Начните новый чат.", "en": "No chats yet. Start a new chat." },
-  "Hech kim topilmadi.": { "ru": "Никто не найден.", "en": "No one found." },
-  "Hech narsa topilmadi.": { "ru": "Ничего не найдено.", "en": "Nothing found." },
-  "Ism yoki @username (kompaniyadoshlar)": { "ru": "Имя или @username (коллеги)", "en": "Name or @username (colleagues)" },
-  "Javob berish": { "ru": "Ответить", "en": "Reply" },
-  "Oldingi xabarga javob": { "ru": "Ответ на предыдущее сообщение", "en": "Reply to an earlier message" },
-  "Oldingi xabarlar": { "ru": "Предыдущие сообщения", "en": "Earlier messages" },
-  "Olib tashlash": { "ru": "Убрать", "en": "Remove" },
-  "Onlayn": { "ru": "В сети", "en": "Online" },
-  "Orqaga": { "ru": "Назад", "en": "Back" },
-  "Qayta urinish": { "ru": "Повторить", "en": "Try again" },
-  "Qayta yuborish": { "ru": "Отправить снова", "en": "Resend" },
-  "Qidirish": { "ru": "Поиск", "en": "Search" },
-  "Shaxsiy suhbat": { "ru": "Личный чат", "en": "Personal chat" },
-  "Siz": { "ru": "Вы", "en": "You" },
-  "Siz: ": { "ru": "Вы: ", "en": "You: " },
-  "Suhbat topilmadi.": { "ru": "Чат не найден.", "en": "Chat not found." },
-  "Suhbatlar hali yoqilmagan. Tez orada ishga tushadi.": { "ru": "Чаты ещё не включены. Скоро заработают.", "en": "Chats are not enabled yet. Coming soon." },
-  "Suhbatlar": { "ru": "Чаты", "en": "Chats" },
-  "Suhbatlarni yuklab bo‘lmadi.": { "ru": "Не удалось загрузить чаты.", "en": "Could not load chats." },
-  "Suhbatni tanlang": { "ru": "Выберите чат", "en": "Select a chat" },
-  "Ulanmoqda…": { "ru": "Подключение…", "en": "Connecting…" },
-  "Xabar o‘chirildi": { "ru": "Сообщение удалено", "en": "Message deleted" },
-  "Xabar yozing…": { "ru": "Напишите сообщение…", "en": "Write a message…" },
-  "Yangi guruh": { "ru": "Новая группа", "en": "New group" },
-  "Yangi suhbat": { "ru": "Новый чат", "en": "New chat" },
-  "Yopish": { "ru": "Закрыть", "en": "Close" },
-  "Yuborilmoqda": { "ru": "Отправляется", "en": "Sending" },
-  "Yuborish": { "ru": "Отправить", "en": "Send" },
-  "Yuklanmoqda…": { "ru": "Загрузка…", "en": "Loading…" },
-  "o‘chirilgan": { "ru": "удалено", "en": "deleted" },
-  "tahrirlangan": { "ru": "изменено", "en": "edited" },
-  "Suhbat": { "ru": "Чат", "en": "Chat" },
-  "Bu odam bilan suhbat ochib bo‘lmaydi: umumiy kompaniyangiz yo‘q.": { "ru": "С этим человеком нельзя начать чат: у вас нет общей компании.", "en": "You can't chat with this person: you share no company." },
-  "Siz bu suhbat a’zosi emassiz.": { "ru": "Вы не участник этого чата.", "en": "You are not a member of this chat." },
-  "Bu kompaniya guruhi sizga yopiq.": { "ru": "Эта группа компании вам недоступна.", "en": "This company group is closed to you." },
-  "Xabar juda uzun (4096 belgigacha).": { "ru": "Сообщение слишком длинное (до 4096 символов).", "en": "Message is too long (up to 4096 characters)." },
-  "Aloqa yo‘q. Xabar navbatda qoladi.": { "ru": "Нет связи. Сообщение останется в очереди.", "en": "No connection. The message stays in the queue." },
-  "Amal bajarilmadi.": { "ru": "Действие не выполнено.", "en": "Action failed." }
+  "A’zo": {
+    "ru": "Участник",
+    "en": "Member"
+  },
+  "Bekor qilish": {
+    "ru": "Отмена",
+    "en": "Cancel"
+  },
+  "Birinchi xabarni yozing.": {
+    "ru": "Напишите первое сообщение.",
+    "en": "Write the first message."
+  },
+  "Guruh nomi": {
+    "ru": "Название группы",
+    "en": "Group name"
+  },
+  "Guruh yaratish": {
+    "ru": "Создать группу",
+    "en": "Create group"
+  },
+  "Guruh": {
+    "ru": "Группа",
+    "en": "Group"
+  },
+  "Hali suhbat yo‘q. Yangi suhbat boshlang.": {
+    "ru": "Чатов пока нет. Начните новый чат.",
+    "en": "No chats yet. Start a new chat."
+  },
+  "Hech kim topilmadi.": {
+    "ru": "Никто не найден.",
+    "en": "No one found."
+  },
+  "Hech narsa topilmadi.": {
+    "ru": "Ничего не найдено.",
+    "en": "Nothing found."
+  },
+  "Javob berish": {
+    "ru": "Ответить",
+    "en": "Reply"
+  },
+  "Oldingi xabarga javob": {
+    "ru": "Ответ на предыдущее сообщение",
+    "en": "Reply to an earlier message"
+  },
+  "Oldingi xabarlar": {
+    "ru": "Предыдущие сообщения",
+    "en": "Earlier messages"
+  },
+  "Olib tashlash": {
+    "ru": "Убрать",
+    "en": "Remove"
+  },
+  "Onlayn": {
+    "ru": "В сети",
+    "en": "Online"
+  },
+  "Orqaga": {
+    "ru": "Назад",
+    "en": "Back"
+  },
+  "Qayta urinish": {
+    "ru": "Повторить",
+    "en": "Try again"
+  },
+  "Qayta yuborish": {
+    "ru": "Отправить снова",
+    "en": "Resend"
+  },
+  "Qidirish": {
+    "ru": "Поиск",
+    "en": "Search"
+  },
+  "Shaxsiy suhbat": {
+    "ru": "Личный чат",
+    "en": "Personal chat"
+  },
+  "Siz": {
+    "ru": "Вы",
+    "en": "You"
+  },
+  "Siz: ": {
+    "ru": "Вы: ",
+    "en": "You: "
+  },
+  "Suhbat topilmadi.": {
+    "ru": "Чат не найден.",
+    "en": "Chat not found."
+  },
+  "Suhbatlar hali yoqilmagan. Tez orada ishga tushadi.": {
+    "ru": "Чаты ещё не включены. Скоро заработают.",
+    "en": "Chats are not enabled yet. Coming soon."
+  },
+  "Suhbatlar": {
+    "ru": "Чаты",
+    "en": "Chats"
+  },
+  "Suhbatlarni yuklab bo‘lmadi.": {
+    "ru": "Не удалось загрузить чаты.",
+    "en": "Could not load chats."
+  },
+  "Suhbatni tanlang": {
+    "ru": "Выберите чат",
+    "en": "Select a chat"
+  },
+  "Ulanmoqda…": {
+    "ru": "Подключение…",
+    "en": "Connecting…"
+  },
+  "Xabar o‘chirildi": {
+    "ru": "Сообщение удалено",
+    "en": "Message deleted"
+  },
+  "Xabar yozing…": {
+    "ru": "Напишите сообщение…",
+    "en": "Write a message…"
+  },
+  "Yangi guruh": {
+    "ru": "Новая группа",
+    "en": "New group"
+  },
+  "Yangi suhbat": {
+    "ru": "Новый чат",
+    "en": "New chat"
+  },
+  "Yopish": {
+    "ru": "Закрыть",
+    "en": "Close"
+  },
+  "Yuborilmoqda": {
+    "ru": "Отправляется",
+    "en": "Sending"
+  },
+  "Yuborish": {
+    "ru": "Отправить",
+    "en": "Send"
+  },
+  "Yuklanmoqda…": {
+    "ru": "Загрузка…",
+    "en": "Loading…"
+  },
+  "o‘chirilgan": {
+    "ru": "удалено",
+    "en": "deleted"
+  },
+  "tahrirlangan": {
+    "ru": "изменено",
+    "en": "edited"
+  },
+  "Suhbat": {
+    "ru": "Чат",
+    "en": "Chat"
+  },
+  "Siz bu suhbat a’zosi emassiz.": {
+    "ru": "Вы не участник этого чата.",
+    "en": "You are not a member of this chat."
+  },
+  "Bu kompaniya guruhi sizga yopiq.": {
+    "ru": "Эта группа компании вам недоступна.",
+    "en": "This company group is closed to you."
+  },
+  "Xabar juda uzun (4096 belgigacha).": {
+    "ru": "Сообщение слишком длинное (до 4096 символов).",
+    "en": "Message is too long (up to 4096 characters)."
+  },
+  "Aloqa yo‘q. Xabar navbatda qoladi.": {
+    "ru": "Нет связи. Сообщение останется в очереди.",
+    "en": "No connection. The message stays in the queue."
+  },
+  "Amal bajarilmadi.": {
+    "ru": "Действие не выполнено.",
+    "en": "Action failed."
+  },
+  "Maxfiylik": {
+    "ru": "Конфиденциальность",
+    "en": "Privacy"
+  },
+  "Suhbat maxfiyligi": {
+    "ru": "Конфиденциальность чатов",
+    "en": "Chat privacy"
+  },
+  "Kim menga yoza oladi": {
+    "ru": "Кто может мне писать",
+    "en": "Who can message me"
+  },
+  "Kim meni guruhga qo‘sha oladi": {
+    "ru": "Кто может добавлять меня в группы",
+    "en": "Who can add me to groups"
+  },
+  "Kim meni telefon raqami bo‘yicha topa oladi": {
+    "ru": "Кто может найти меня по номеру телефона",
+    "en": "Who can find me by phone number"
+  },
+  "Kim telefon raqamimni ko‘radi": {
+    "ru": "Кто видит мой номер телефона",
+    "en": "Who can see my phone number"
+  },
+  "Oxirgi faollik va onlayn holat": {
+    "ru": "Последняя активность и онлайн",
+    "en": "Last seen and online"
+  },
+  "Profil rasmi va to‘liq ism": {
+    "ru": "Фото профиля и полное имя",
+    "en": "Profile photo and full name"
+  },
+  "Hamma": {
+    "ru": "Все",
+    "en": "Everyone"
+  },
+  "Kontaktlarim va hamkasblarim": {
+    "ru": "Мои контакты и коллеги",
+    "en": "My contacts and colleagues"
+  },
+  "Hech kim": {
+    "ru": "Никто",
+    "en": "Nobody"
+  },
+  "Doim ruxsat": {
+    "ru": "Всегда разрешено",
+    "en": "Always allow"
+  },
+  "Hech qachon": {
+    "ru": "Никогда",
+    "en": "Never"
+  },
+  "Bloklangan foydalanuvchilar": {
+    "ru": "Заблокированные пользователи",
+    "en": "Blocked users"
+  },
+  "Hech kim bloklanmagan.": {
+    "ru": "Никто не заблокирован.",
+    "en": "No one is blocked."
+  },
+  "Kontaktlarim": {
+    "ru": "Мои контакты",
+    "en": "My contacts"
+  },
+  "Kontaktlar yo‘q.": {
+    "ru": "Контактов нет.",
+    "en": "No contacts."
+  },
+  "Blokdan chiqarish": {
+    "ru": "Разблокировать",
+    "en": "Unblock"
+  },
+  "Kontaktga qo‘shish": {
+    "ru": "В контакты",
+    "en": "Add to contacts"
+  },
+  "Kontaktlarga qo‘shildi.": {
+    "ru": "Добавлено в контакты.",
+    "en": "Added to contacts."
+  },
+  "Bloklash": {
+    "ru": "Заблокировать",
+    "en": "Block"
+  },
+  "Foydalanuvchi bloklandi.": {
+    "ru": "Пользователь заблокирован.",
+    "en": "User blocked."
+  },
+  "hamkasb": {
+    "ru": "коллега",
+    "en": "colleague"
+  },
+  "Ism, @username yoki telefon (kamida 3 belgi)": {
+    "ru": "Имя, @username или телефон (от 3 символов)",
+    "en": "Name, @username or phone (3+ characters)"
+  },
+  "{n} kishi maxfiylik sozlamasi tufayli qo‘shilmadi — ularga taklif havolasi yuborish kerak.": {
+    "ru": "{n} чел. не добавлены из-за настроек приватности — им нужно отправить ссылку-приглашение.",
+    "en": "{n} people were not added because of their privacy settings — send them an invite link."
+  },
+  "Tanlangan odamlar sizni guruhga qo‘shishga ruxsat bermagan. Ularga taklif havolasi yuborish kerak.": {
+    "ru": "Выбранные люди не разрешили добавлять их в группы. Нужно отправить им ссылку-приглашение.",
+    "en": "The selected people do not allow being added to groups. Send them an invite link."
+  },
+  "Bu odam bilan yozishib bo‘lmaydi: u maxfiylik sozlamasini cheklagan yoki sizni bloklagan.": {
+    "ru": "С этим человеком нельзя переписываться: он ограничил приватность или заблокировал вас.",
+    "en": "You cannot message this person: they restricted privacy or blocked you."
+  },
+  "Juda ko‘p qidiruv. Birozdan keyin urinib ko‘ring.": {
+    "ru": "Слишком много запросов. Повторите позже.",
+    "en": "Too many searches. Try again later."
+  }
 }

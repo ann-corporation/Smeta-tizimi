@@ -4,11 +4,11 @@
  *  - Aktor FAQAT sessiyadan (cookie yoki desktop/Android Bearer — `sessiyaOl`), vakolat yangi DB dan (`roleAuthority`):
  *    Worker'ga faqat foydalanuvchi id va FAOL kompaniyalari sarlavhada uzatiladi. Tanadagi actor/kompaniya ro'yxatiga ishonilmaydi.
  *  - Worker `qurai-suhbat` — faqat service binding (`SUHBAT`); binding yo'q bo'lsa 503 SUHBAT_OCHIQ_EMAS (UI bo'limni yashiradi).
- *  - Kim bilan suhbat ochish mumkin — `t2_suhbat_hamroh_ruxsat_v1` (M1: umumiy faol kompaniya). Ismlar — `t2_suhbat_profillar_v1`,
+ *  - Kim bilan suhbat ochish mumkin — `t2_suhbat_hamroh_ruxsat_v1`: tizimdagi har qanday FAOL akkaunt (kompaniya sharti yo'q), lekin qabul qiluvchining maxfiylik sozlamalari (kim yoza oladi / guruhga qo'sha oladi) va blok SERVERDA hisobga olinadi; odam qidiruvi — `t2_suhbat_odam_qidir_v1`. Ismlar — `t2_suhbat_profillar_v1`,
  *    idlar faqat Worker a'zoligidan olinadi (shaxsiy 1:1 hamrohi kompaniyadan chiqsa ham ismi ko'rinadi).
  *  - Xabar matni Postgres'ga yozilmaydi va loglanmaydi.
  *
- * POST { amal: 'royxat' | 'dm' | 'guruh' | 'info' | 'tarix' | 'yubor' | 'oqildi', ... }
+ * POST { amal: 'royxat' | 'dm' | 'guruh' | 'info' | 'tarix' | 'yubor' | 'oqildi' | 'qidir' | 'sozlama' | 'sozlama_yoz' | 'blok' | 'kontakt' | 'telefon' | 'faollik', ... }
  */
 import { sessiyaOl, type Sess } from '../_shared/auth';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
@@ -109,15 +109,25 @@ export async function suhbatAmal(env: SuhbatEnv, aktor: { u: number; k: number[]
       const kompaniya = b.kompaniya_id == null ? null : musbat(b.kompaniya_id);
       if (b.kompaniya_id != null && (kompaniya === null || !aktor.k.includes(kompaniya))) return xato('RUXSAT_YOQ', 403);
       let prof: J = {};
+      let qoshiladi = azolar;
+      let taklif: number[] = [];
       if (azolar.length) {
-        const r = await rpc(env, 't2_suhbat_hamroh_ruxsat_v1', { p_actor_id: aktor.u, p_idlar: azolar, p_kompaniya_id: kompaniya });
+        // Umumiy guruh: «kim meni guruhga qo'sha oladi» sozlamasi; ruxsat bermaganlar qo'shilmaydi — taklif havolasi uchun `taklif_kerak`. Kompaniya guruhi ichki: faqat a'zolik.
+        const r = await rpc(env, kompaniya === null ? 't2_suhbat_guruh_ruxsat_v1' : 't2_suhbat_hamroh_ruxsat_v1',
+          kompaniya === null ? { p_actor_id: aktor.u, p_idlar: azolar } : { p_actor_id: aktor.u, p_idlar: azolar, p_kompaniya_id: kompaniya });
         if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
         const ok = new Set(Array.isArray(r.ruxsat) ? (r.ruxsat as number[]) : []);
-        if (r.ok !== true || azolar.some(x => !ok.has(x))) return xato('RUXSAT_YOQ', 403);
+        if (r.ok !== true) return xato('RUXSAT_YOQ', 403);
+        if (kompaniya === null) {
+          qoshiladi = azolar.filter(x => ok.has(x));
+          const tk = new Set(Array.isArray(r.taklif_kerak) ? (r.taklif_kerak as number[]) : []);
+          taklif = azolar.filter(x => tk.has(x));
+          if (!qoshiladi.length) return json({ ok: false, code: 'RUXSAT_YOQ', taklif_kerak: taklif }, 403);
+        } else if (azolar.some(x => !ok.has(x))) return xato('RUXSAT_YOQ', 403);
         prof = (r.profillar as J) ?? {};
       }
-      const w = await worker(env, ichkiSorov(aktor, '/v1/guruh', { method: 'POST', body: { klient_id: b.klient_id, nom: b.nom, azolar, kompaniya_id: kompaniya } }));
-      return chiqar(w, { profillar: prof });
+      const w = await worker(env, ichkiSorov(aktor, '/v1/guruh', { method: 'POST', body: { klient_id: b.klient_id, nom: b.nom, azolar: qoshiladi, kompaniya_id: kompaniya } }));
+      return chiqar(w, { profillar: prof, taklif_kerak: taklif });
     }
     case 'info': {
       if (!sid) return talab();
@@ -135,6 +145,13 @@ export async function suhbatAmal(env: SuhbatEnv, aktor: { u: number; k: number[]
     }
     case 'yubor': {
       if (!sid || typeof b.klient_id !== 'string' || typeof b.matn !== 'string') return talab();
+      if (sid.startsWith('dm-')) {
+        // blok keyin qo'yilgan bo'lishi mumkin: har yuborishda serverda qayta tekshiriladi
+        const [x, y] = sid.slice(3).split('-').map(Number);
+        const r = await rpc(env, 't2_suhbat_yozish_mumkin_v1', { p_actor_id: aktor.u, p_hamroh_id: x === aktor.u ? y : x });
+        if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
+        if (r.ok !== true || r.mumkin !== true) return xato('RUXSAT_YOQ', 403);
+      }
       return chiqar(await worker(env, ichkiSorov(aktor, `/v1/suhbat/${sid}/xabar`, {
         method: 'POST', body: { klient_id: b.klient_id, matn: b.matn, javob_seq: b.javob_seq ?? null },
       })));
@@ -143,6 +160,46 @@ export async function suhbatAmal(env: SuhbatEnv, aktor: { u: number; k: number[]
       const seq = musbat(b.seq);
       if (!sid || seq === null) return talab();
       return chiqar(await worker(env, ichkiSorov(aktor, `/v1/suhbat/${sid}/oqildi`, { method: 'POST', body: { seq } })));
+    }
+    case 'qidir': {
+      if (typeof b.soz !== 'string') return talab();
+      const r = await rpc(env, 't2_suhbat_odam_qidir_v1', { p_actor_id: aktor.u, p_soz: b.soz.slice(0, 64), p_limit: 20 });
+      if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
+      if (r.ok !== true) return xato(String(r.code ?? 'ICHKI_XATO'), r.code === 'LIMIT' ? 429 : 400);
+      return json({ ok: true, royxat: r.royxat ?? [] });
+    }
+    case 'sozlama': {
+      const r = await rpc(env, 't2_suhbat_sozlama_ol_v1', { p_actor_id: aktor.u });
+      if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
+      return r.ok === true ? json({ ok: true, sozlama: r.sozlama, bloklangan: r.bloklangan, kontaktlar: r.kontaktlar }) : xato(String(r.code ?? 'ICHKI_XATO'), 400);
+    }
+    case 'sozlama_yoz': {
+      if (!b.sozlama || typeof b.sozlama !== 'object' || Array.isArray(b.sozlama)) return talab();
+      const r = await rpc(env, 't2_suhbat_sozlama_yoz_v1', { p_actor_id: aktor.u, p_s: b.sozlama });
+      if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
+      return r.ok === true ? json({ ok: true }) : xato(String(r.code ?? 'ICHKI_XATO'), 400);
+    }
+    case 'blok':
+    case 'kontakt': {
+      const id = musbat(b.id);
+      if (id === null || typeof b.yoq !== 'boolean') return talab();
+      const r = await rpc(env, b.amal === 'blok' ? 't2_suhbat_blok_v1' : 't2_suhbat_kontakt_v1', { p_actor_id: aktor.u, p_id: id, p_yoq: b.yoq });
+      if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
+      return r.ok === true ? json({ ok: true }) : xato(String(r.code ?? 'ICHKI_XATO'), r.code === 'LIMIT' ? 429 : 400);
+    }
+    case 'telefon': {
+      const id = musbat(b.id);
+      if (id === null) return talab();
+      const r = await rpc(env, 't2_suhbat_telefon_korish_v1', { p_actor_id: aktor.u, p_id: id });
+      if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
+      return r.ok === true ? json({ ok: true, telefon: typeof r.telefon === 'string' ? r.telefon : null }) : xato(String(r.code ?? 'ICHKI_XATO'), 400);
+    }
+    case 'faollik': {
+      if (!Array.isArray(b.idlar) || b.idlar.length > 200) return talab();
+      const idlar = [...new Set(b.idlar.map(musbat))].filter((x): x is number => x !== null);
+      const r = await rpc(env, 't2_suhbat_faollik_korish_v1', { p_actor_id: aktor.u, p_idlar: idlar });
+      if (!r) return xato('AUTHORITY_UNAVAILABLE', 503);
+      return r.ok === true ? json({ ok: true, korinadi: Array.isArray(r.korinadi) ? r.korinadi : [] }) : xato(String(r.code ?? 'ICHKI_XATO'), 400);
     }
     default:
       return talab();
