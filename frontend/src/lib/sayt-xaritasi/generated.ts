@@ -66,7 +66,6 @@ export const GENERATED_SITE_MAP = {
     "/admin/sotuv",
     "/admin/kompaniya",
     "/admin/system-control",
-    "/admin/tizim-sozlama",
     "/admin/hujjat-dizayn",
     "/admin/tokenlar",
     "/admin/ai-agentlar",
@@ -85,8 +84,7 @@ export const GENERATED_SITE_MAP = {
     "/admin/bugun",
     "/admin/ruxsatlar-jadvali",
     "/admin/boshqaruv",
-    "/admin/tizim-xaritasi",
-    "/admin/fayl-boglash"
+    "/admin/tizim-xaritasi"
   ],
   "appRouteSegments": [
     "/",
@@ -198,6 +196,9 @@ export const GENERATED_SITE_MAP = {
     "monitoring",
     "sozlamalar",
     "fayl-boglash",
+    "texnika",
+    "taminot",
+    "sifat",
     "hujjatlar",
     "shaxsiy-smeta",
     "supabase",
@@ -229,9 +230,6 @@ export const GENERATED_SITE_MAP = {
     "hisobot",
     "tizim",
     "kadrlar",
-    "texnika",
-    "taminot",
-    "sifat",
     "tender",
     "shartnoma",
     "kalkulyator",

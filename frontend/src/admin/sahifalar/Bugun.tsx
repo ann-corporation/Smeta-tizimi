@@ -16,7 +16,7 @@ import { t } from '../../i18n/til';
 import { useIshStoli } from '../../api/t2-ish-stoli';
 import IshStoli from '../components/IshStoli';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
-import { MenKimmanKarta } from '../components/MenKimman';
+import { MenKimmanIxcham } from '../components/MenKimmanIxcham';
 
 /* Usta/brigadir: telefon ekrani (bitta «Bugun»: /admin/bugun) — alohida yo'l emas, shu qobiq ichida. */
 const UstaBugun = lazy(() => import('./UstaBugun'));
@@ -66,7 +66,7 @@ function BugunTugmalar() {
     // UX audit №10/№15: umumiy Sahifa karkasi (sarlavha, tavsif, amal) va IshJoylarim bilan bir xil konteyner eni.
     <Sahifa sarlavha="Bugun" tavsif="Kunlik ishlaringiz — bir bosishda." amallar={qidiruv}>
     <div className="mx-auto w-full max-w-6xl pt-1" data-testid="bugun">
-      <MenKimmanKarta />
+      <MenKimmanIxcham />
       {ish ? <IshStoli d={ish} onKabinet={setKabinet} /> : (
       <>
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" role="list" aria-label={t('Asosiy ishlar')}>

@@ -30,7 +30,7 @@ describe('qollanma reestri', () => {
     expect(kartaTop('/admin/holat/12', '?panel=smeta')?.kalit).toBe('smeta-yuklash');
     expect(kartaTop('/admin/f2-reestr')?.kalit).toBe('f2-reestr');
     expect(kartaTop('/admin/f2-reestr', '?portfel=1&shartnoma=3')?.kalit).toBe('f2-portfel');
-    expect(kartaTop('/admin/tizim-sozlama')?.kalit).toBe('sozlamalar');
+    expect(kartaTop('/admin/sozlamalar')?.kalit).toBe('sozlamalar');
     expect(kartaTop('/admin/faktura')).toBeNull();          // «/admin/fakt» prefiksi emas
     expect(kartaTop('/admin/ombor')).toBeNull();
   });

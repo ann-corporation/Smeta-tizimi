@@ -35,7 +35,6 @@ const TgKirish = lazy(() => import('./telegram/TgKirish'));
 const HolatNative = lazy(() => import('./admin/sahifalar/HolatNative'));
 const FaktNative = lazy(() => import('./admin/sahifalar/FaktNative'));
 const GrafikSahifa = lazy(() => import('./admin/sahifalar/GrafikSahifa'));
-const FaylBoglash = lazy(() => import('./admin/sahifalar/FaylBoglash'));
 /* TIZIM_02 — Supabase sinov muhiti. Tizim_01 ga TEGMAYDI. */
 const TestShell     = lazy(() => import('./test02/TestShell'));
 const TestKorzinka  = lazy(() => import('./test02/TestKorzinka'));
@@ -72,7 +71,6 @@ const TestTolov     = lazy(() => import('./test02/TestTolov'));
 const TestFaktura   = lazy(() => import('./test02/TestFaktura'));
 const TestHisobot   = lazy(() => import('./test02/TestHisobot'));
 const TestErp       = lazy(() => import('./test02/TestErp'));
-const TestSozlama   = lazy(() => import('./test02/TestSozlama'));
 const TestTizim     = lazy(() => import('./test02/TestTizim'));
 const TestAosr      = lazy(() => import('./test02/TestAosr'));
 const TestDaraxt    = lazy(() => import('./test02/TestDaraxt'));
@@ -147,7 +145,6 @@ const AiHelperLazy = lazy(() => import('./umumiy/ui/AiHelper').then((m) => ({ de
 function AiHelper() { return <Suspense fallback={null}><AiHelperLazy /></Suspense>; }
 
 // Boss pages
-const Umumiy = lazy(() => import('./boss/sahifalar/Umumiy'));
 
 // ERP pages
 const ErpTexnika = lazy(() => import('./erp/sahifalar/ErpTexnika'));
@@ -299,7 +296,7 @@ export default function App() {
             <Route path="crm" element={<Navigate to="/admin/kontragentlar" replace />} />
             <Route path="aosr" element={<TestAosr />} />
             <Route path="korzinka" element={<TestKorzinka />} />
-            <Route path="tizim-sozlama" element={<TestSozlama />} />
+            <Route path="tizim-sozlama" element={<Navigate to="/admin/sozlamalar" replace />} />
           </Route>
           {/* Eski F2 import (V2) — V3 barqarorlashguncha zaxira yo'l. */}
           <Route path="f2-eski" element={<Navigate to="/admin/f2" replace />} />
@@ -333,7 +330,11 @@ export default function App() {
           <Route path="monitoring" element={<Navigate to="/admin/system-control" replace />} />
           <Route path="sozlamalar" element={<Suspense fallback={<SahifaYuklanmoqda />}><SozlamalarMarkazi /></Suspense>} />
           {/* ⚡ 2026-08-16: eski GAS paneldagi «Файл боғлаш» tabi */}
-          <Route path="fayl-boglash" element={<FaylBoglash />} />
+          <Route path="fayl-boglash" element={<Navigate to="/admin/sozlamalar" replace />} />
+          {/* GAS davri qoldiqlari (ko'prik o'chgan, sahifalar hech qachon ishlamagan): eski xatcho'plar ish sahifalariga. */}
+          <Route path="texnika" element={<Navigate to="/admin/hr" replace />} />
+          <Route path="taminot" element={<Navigate to="/admin/logistika" replace />} />
+          <Route path="sifat" element={<Navigate to="/admin/hr" replace />} />
           <Route path="hujjatlar" element={<Navigate to="/admin/documents" replace />} />
           <Route path="shaxsiy-smeta" element={<Navigate to="/admin/smeta-studio" replace />} />
           <Route path="supabase" element={<Navigate to="/admin/system-control" replace />} />
@@ -364,7 +365,7 @@ export default function App() {
             <Route path="logistika" element={<Navigate to="/admin/logistika" replace />} />
             <Route path="crm" element={<Navigate to="/admin/kontragentlar" replace />} />
 
-            <Route path="sozlama" element={<Navigate to="/admin/tizim-sozlama" replace />} />
+            <Route path="sozlama" element={<Navigate to="/admin/sozlamalar" replace />} />
             {/* IA consolidation (T2-COMPANY-CONTEXT-P0-FIX-001): a'zolar boshqaruvi
                 endi bitta joyda — /admin/kompaniya. Eski manzil yo'naltiriladi. */}
             <Route path="xodimlar" element={<Navigate to="/admin/kompaniya" replace />} />
@@ -450,15 +451,15 @@ export default function App() {
           {/* BOSS PANEL P0: the legacy GAS/Sheets `Umumiy` dashboard is
               superseded by the canonical /admin/dashboard read model. */}
           <Route index element={<Navigate to="/admin/dashboard" replace />} />
-          <Route path="eski" element={<Umumiy />} />
+          <Route path="eski" element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="holat" element={<Navigate to="/admin/holat" replace />} />
           <Route path="holat/:id" element={<BossHolatYonaltir />} />
           <Route path="fakt" element={<Navigate to="/admin/fakt" replace />} />
           {/* ERP routes for Boss */}
           <Route path="kadrlar" element={<Navigate to="/admin/hr" replace />} />
-          <Route path="texnika" element={<Navigate to="/admin/texnika" replace />} />
-          <Route path="taminot" element={<Navigate to="/admin/taminot" replace />} />
-          <Route path="sifat" element={<Navigate to="/admin/sifat" replace />} />
+          <Route path="texnika" element={<Navigate to="/admin/hr" replace />} />
+          <Route path="taminot" element={<Navigate to="/admin/logistika" replace />} />
+          <Route path="sifat" element={<Navigate to="/admin/hr" replace />} />
         </Route>
 
         {/* Fallback */}

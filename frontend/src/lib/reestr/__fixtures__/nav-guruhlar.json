@@ -949,20 +949,6 @@
         ]
       },
       {
-        "nom": "Sozlamalar",
-        "ikonka": "Settings",
-        "sahifalar": [
-          {
-            "yol": "/admin/tizim-sozlama",
-            "ilova": "yadro",
-            "nom": "Sozlamalar",
-            "ruxsat": [
-              "control.company.read"
-            ]
-          }
-        ]
-      },
-      {
         "nom": "Hujjatlar dizayni",
         "ikonka": "FileText",
         "sahifalar": [
@@ -1225,19 +1211,6 @@
             "yol": "/admin/tizim-xaritasi",
             "ilova": "platforma",
             "nom": "Tizim xaritasi",
-            "ruxsat": [],
-            "faqatSuperadmin": true
-          }
-        ]
-      },
-      {
-        "nom": "Fayl bog‘lash (texnik)",
-        "ikonka": "Link2",
-        "sahifalar": [
-          {
-            "yol": "/admin/fayl-boglash",
-            "ilova": "platforma",
-            "nom": "Fayl bog‘lash (texnik)",
             "ruxsat": [],
             "faqatSuperadmin": true
           }

@@ -1,0 +1,16 @@
+{
+  "Sinovni yashir": { "ru": "Скрыть тестовые", "en": "Hide test items" },
+  "Sinov ({n})": { "ru": "Тест ({n})", "en": "Test ({n})" },
+  "Sinov va takroriy shaxsiy ish joylarini ko‘rsatish/yashirish": { "ru": "Показать/скрыть тестовые и повторяющиеся личные рабочие места", "en": "Show/hide test and duplicate personal workspaces" },
+  "Sinov va takroriy joylarni yashirish": { "ru": "Скрыть тестовые и повторяющиеся места", "en": "Hide test and duplicate workspaces" },
+  "Sinov va takroriy joylarni ko‘rsatish ({n})": { "ru": "Показать тестовые и повторяющиеся места ({n})", "en": "Show test and duplicate workspaces ({n})" },
+  "Hali yetarli ma’lumot yo‘q — holat aniqlanmadi. Bu «sog‘lom» degani emas.": { "ru": "Данных пока недостаточно — состояние не определено. Это не значит «исправно».", "en": "Not enough data yet — status unknown. This does not mean healthy." },
+  "Ishtirokchini taklif qilish: kompaniya STIR/nomini kiriting — taklif aloqa sifatida yuboriladi, qabul qilingach loyihaga biriktirasiz.": { "ru": "Пригласить участника: введите ИНН/название компании — приглашение уйдёт как связь, после принятия вы привяжете её к проекту.", "en": "Invite a participant: enter the company TIN/name — the invitation is sent as a link; once accepted you attach it to the project." },
+  "Faoliyatingizni belgilang — tizim sizga mos ishlarni oldinga chiqaradi.": { "ru": "Отметьте свою деятельность — система выдвинет подходящие вам задачи.", "en": "Mark what you do — the system will surface work that fits you." },
+  "Taklif yuborildi — javob kutilmoqda": { "ru": "Приглашение отправлено — ждём ответа", "en": "Invitation sent — awaiting reply" },
+  "Taklif kodi — FAQAT HOZIR ko‘rinadi. Uni qarshi tomonga xavfsiz kanal orqali yuboring (7 kun amal qiladi, bir marta ishlatiladi).": { "ru": "Код приглашения виден ТОЛЬКО СЕЙЧАС. Передайте его другой стороне по безопасному каналу (действует 7 дней, одноразовый).", "en": "Invitation code is shown ONLY NOW. Send it to the other party via a secure channel (valid 7 days, single use)." },
+  "Bo‘lim": { "ru": "Раздел", "en": "Section" },
+  "Tafsilot": { "ru": "Подробности", "en": "Details" },
+  "Yangiroq": { "ru": "Новее", "en": "Newer" },
+  "Eskiroq": { "ru": "Старее", "en": "Older" }
+}

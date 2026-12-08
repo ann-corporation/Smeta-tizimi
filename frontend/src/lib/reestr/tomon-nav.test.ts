@@ -7,8 +7,8 @@ const odatiy = { rol: 'boss', superadmin: false, modullar: null, tizimXaritasi: 
 const yollar = (k: NavKontekst) => menyuQur(k).flatMap((g) => g.bandlar.flatMap((b) => [b.yol, ...(b.tablar ?? []).map((t) => t.yol)]));
 
 describe('T7/T5: texnik platforma sahifalari oddiy foydalanuvchi menyusida yo‘q (reestrdan)', () => {
-  const TEXNIK = ['/admin/fayl-boglash', '/admin/tizim-xaritasi', '/admin/boshqaruv'];
-  it('reestrda uchalasi ham `faqatSuperadmin: true`', () => {
+  const TEXNIK = ['/admin/tizim-xaritasi', '/admin/boshqaruv'];
+  it('reestrda ikkalasi ham `faqatSuperadmin: true`', () => {
     for (const y of TEXNIK) expect(SAHIFALAR.find((s) => s.yol === y)?.faqatSuperadmin, y).toBe(true);
   });
   it('kompaniya bossi/admini menyusida yo‘q; superadmin (va tizim xaritasi ruxsati bilan) ko‘radi', () => {
@@ -16,9 +16,8 @@ describe('T7/T5: texnik platforma sahifalari oddiy foydalanuvchi menyusida yo‘
     const sa = yollar({ ...odatiy, rol: 'superadmin', superadmin: true, tizimXaritasi: true });
     for (const y of TEXNIK) expect(sa, y).toContain(y);
   });
-  it('tizim xaritasi marshruti umumiy qoidadan istisno (ruxsat berilgan odam ochadi), qolgan ikkitasi — yopiq', () => {
+  it('tizim xaritasi marshruti umumiy qoidadan istisno (ruxsat berilgan odam ochadi), qolgani — yopiq', () => {
     expect(faqatSuperadminYolmi('/admin/tizim-xaritasi')).toBe(false);
-    expect(faqatSuperadminYolmi('/admin/fayl-boglash')).toBe(true);
     expect(faqatSuperadminYolmi('/admin/boshqaruv')).toBe(true);
   });
 });

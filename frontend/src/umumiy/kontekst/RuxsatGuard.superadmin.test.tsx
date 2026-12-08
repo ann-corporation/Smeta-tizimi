@@ -17,7 +17,7 @@ const ochish = (yol: string) => render(
     <Routes><Route path="/admin" element={<RuxsatGuard />}><Route path="*" element={<div>TIZIM-MAZMUNI</div>} /></Route></Routes>
   </MemoryRouter>,
 );
-const TIZIM = ['/admin/system-control', '/admin/sayt-xaritasi', '/admin/boshqaruv', '/admin/fayl-boglash', '/admin/test/tizim', '/admin/_demo/system-control'];
+const TIZIM = ['/admin/system-control', '/admin/sayt-xaritasi', '/admin/boshqaruv', '/admin/test/tizim', '/admin/_demo/system-control'];
 
 afterEach(() => { cleanup(); k.superadmin = false; k.yuklanmoqda = false; });
 

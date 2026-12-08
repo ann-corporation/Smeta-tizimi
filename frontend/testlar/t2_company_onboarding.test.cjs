@@ -73,7 +73,7 @@ must('no /api/gas, no Drive/Sheets on this path', !/\/api\/gas|DriveApp|Spreadsh
 must('fn maps LAST_DIRECTOR / ALREADY_MEMBER -> 409, perm -> 403', /LAST_DIRECTOR[\s\S]{0,40}409|409[\s\S]{0,60}LAST_DIRECTOR/.test(fn) && /403/.test(fn));
 must('client talks to /api/company only', /fetch\('\/api\/company/.test(client) && !/fetch\(['"`]\/api\/(gas|sb-yoz)/.test(client));
 must('page uses real t2_men_v1 client (no demo dataset)', /useMen\(\)/.test(page) && !/demoData|DEMO_DATA/.test(nocomment(page)));
-must('page states there is NO subscription/payment model', /obuna|to.?lov modeli.*(YO.?Q|yo.?q)/i.test(page));
+must('page has no developer footer (t2_men_v1 source / no-subscription note) — TOZALASH 2026-12-08', !/Ma.lumot manbai/.test(page) && !/t2_men_v1 \/ t2_kompaniya_yangila_v1/.test(page));
 
 console.log('\n── Migration hygiene ──');
 must('rollback drops every new function + table', /drop function if exists public\.t2_kompaniya_yarat_v1/.test(roll) && /drop table if exists public\.t2_onboarding_command_log/.test(roll));
