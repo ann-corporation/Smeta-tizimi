@@ -12,7 +12,9 @@
  *        hidden from the menu.)
  *   POST /api/company { action, ... }           -> audited onboarding command
  *        action: create | member_add | member_role | member_remove |
- *                member_password_set | profile_update
+ *                member_password_set | profile_update | bolim_yarat | bolim_nom | bolim_ochir | bolim_azo | bolim_shablon
+ *   GET  /api/company?bolimlar=<kompaniya_id> -> t2_kompaniya_bolim_royxat_v1
+ *   (eski ro'yxat:) member_password_set | profile_update
  *
  * No Drive/Sheets/GAS. No fake subscription/payment.
  */
@@ -62,6 +64,13 @@ const RPC = {
   azolik_ruxsat_royxat: 't2_azolik_ruxsat_qoshimcha_royxat_v1',
   azolik_ruxsat_ber: 't2_azolik_ruxsat_qoshimcha_ber_v1',
   azolik_ruxsat_olib_tashla: 't2_azolik_ruxsat_qoshimcha_olib_tashla_v1',
+  /* 2026-12-08 (egasi): haqiqiy bo'limlar (PTO, ombor, moliya...). O'qish — har bir faol a'zo (GET ?bolimlar=); yozish — boss/admin (RPC ichida + `bolim_` -> company.member.manage). */
+  bolim_royxat: 't2_kompaniya_bolim_royxat_v1',
+  bolim_yarat: 't2_kompaniya_bolim_yarat_v1',
+  bolim_nom: 't2_kompaniya_bolim_yangila_v1',
+  bolim_ochir: 't2_kompaniya_bolim_ochir_v1',
+  bolim_azo: 't2_kompaniya_bolim_azo_v1',
+  bolim_shablon: 't2_kompaniya_bolim_shablon_v1',
 } as const;
 
 const AUTHZ_PERMISSIONS = new Set([
@@ -93,6 +102,8 @@ function statusFor(code: string, raw: string): number {
   if (code === 'SINOV_YOQ' || code === 'DEMO_YOQ') return 404;
   if (code === 'ALREADY_MEMBER' || code === 'LAST_DIRECTOR' || code === 'STALE_VERSION') return 409;
   if (code === 'TOPILMADI') return 404;
+  if (code === 'MANAGEMENT_ROLE_REQUIRED' || code === 'SHAXSIY_BOLIMSIZ') return 403;
+  if (code === 'NOM_BAND' || code === 'BOLIM_TOPSHIRIQ_BOR') return 409;
   if (code === 'LIMIT' || code === 'KOMPANIYA_LIMIT') return 429;
   if (code === 'RUXSAT_YOQ') return 403;
   if(code==='OPERATION_CONFLICT') return 409;
@@ -179,6 +190,19 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       return Response.json(j);
     }
 
+    // ── Bo'limlar: ro'yxat + a'zolari (har bir faol a'zo; a'zolik RPC ichida) ──
+    const bolimKompId = url.searchParams.get('bolimlar');
+    if (bolimKompId) {
+      const kompaniyaId = Number(bolimKompId);
+      if (!Number.isSafeInteger(kompaniyaId) || kompaniyaId <= 0) return Response.json({ ok: false, code: 'REQUEST_INVALID' }, { status: 400 });
+      const { r, j, text } = await callRpc(ctx.env, RPC.bolim_royxat, { p_actor_id: a.id, p_kompaniya_id: kompaniyaId });
+      if (!r.ok || !j) {
+        const yoq = /42501/.test(text.slice(0, 300));
+        return Response.json({ ok: false, code: yoq ? 'AUTHORIZATION_DENIED' : 'CONFIG' }, { status: yoq ? 403 : 502 });
+      }
+      return Response.json(j, { headers: { 'Cache-Control': 'no-store' } });
+    }
+
     // ── Company profile (Control Center "Profil" tab) — membership-checked read ──
     const profileId = url.searchParams.get('profile');
     if (profileId) {
@@ -250,7 +274,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (a instanceof Response) return a;
     const b: any = await ctx.request.json().catch(() => ({}));
     const action: string = b?.action;
-    if (!action || !(action in RPC) || action === 'me' || action === 'royxat_royxat' || action === 'azolik_ruxsat_royxat') {
+    if (!action || !(action in RPC) || action === 'me' || action === 'royxat_royxat' || action === 'azolik_ruxsat_royxat' || action === 'bolim_royxat') {
       return Response.json({ ok: false, code: 'COMPANY_ACTION_INVALID' }, { status: 400 });
     }
     const opId: string = typeof b.operation_id === 'string' && b.operation_id ? b.operation_id : crypto.randomUUID();
@@ -287,6 +311,16 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
         p_telefon: s(b.telefon), p_bank: s(b.bank), p_hisob_raqam: s(b.hisob_raqam), p_mfo: s(b.mfo),
         p_mavqe: s(b.mavqe), p_operation_id: opId,
       };
+    } else if (action === 'bolim_yarat') {
+      body = { p_actor_id: a.id, p_kompaniya_id: Number(b.kompaniya_id), p_nom: String(b.nom ?? '').slice(0, 80), p_nom_ru: null, p_operation_id: opId };
+    } else if (action === 'bolim_nom') {
+      body = { p_actor_id: a.id, p_kompaniya_id: Number(b.kompaniya_id), p_bolim_id: Number(b.bolim_id), p_nom: String(b.nom ?? '').slice(0, 80), p_operation_id: opId };
+    } else if (action === 'bolim_ochir') {
+      body = { p_actor_id: a.id, p_kompaniya_id: Number(b.kompaniya_id), p_bolim_id: Number(b.bolim_id), p_operation_id: opId };
+    } else if (action === 'bolim_azo') {
+      body = { p_actor_id: a.id, p_kompaniya_id: Number(b.kompaniya_id), p_bolim_id: Number(b.bolim_id), p_azolik_id: Number(b.azolik_id), p_amal: String(b.amal ?? ''), p_operation_id: opId };
+    } else if (action === 'bolim_shablon') {
+      body = { p_actor_id: a.id, p_kompaniya_id: Number(b.kompaniya_id), p_operation_id: opId };
     } else { // member_remove
       body = { p_actor_id: a.id, p_azolik_id: Number(b.azolik_id), p_operation_id: opId };
     }

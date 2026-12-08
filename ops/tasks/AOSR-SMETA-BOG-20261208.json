@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/aosr-smeta-bog",
   "base_sha": "1565b4d39f6de883dffebbc0f3ba6eae66c21fc1",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270212000800_t2_aosr_smeta_bog_v1.sql",
     "supabase/migrations/20270212000800_t2_aosr_smeta_bog_v1.rollback.sql",

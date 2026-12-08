@@ -1,0 +1,40 @@
+{
+  "id": "HAQIQIY-BOLIMLAR-20261208",
+  "title": "Haqiqiy bo'limlar: kompaniya bo'limlari (shablon + tahrir), a'zo-bo'lim bog'i va rahbar, topshiriqni bo'limga manzillash",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/haqiqiy-bolimlar",
+  "base_sha": "cf3fa3900",
+  "status": "merged",
+  "owns": [
+    ".github/workflows/kompaniya-bolim-sql.yml",
+    "android-native/shared/src/main/resources/site-i18n/en.json",
+    "android-native/shared/src/main/resources/site-i18n/ru.json",
+    "frontend/functions/_shared/permission-policy.ts",
+    "frontend/functions/api/company.ts",
+    "frontend/functions/api/topshiriq.ts",
+    "frontend/src/admin/components/BolimlarTab.tsx",
+    "frontend/src/admin/pages/KompaniyaPage.tsx",
+    "frontend/src/admin/sahifalar/Topshiriqlar.tsx",
+    "frontend/src/api/t2-bolim.ts",
+    "frontend/src/api/t2-topshiriq.ts",
+    "frontend/src/components/akkaunt/Bolimlar.tsx",
+    "frontend/src/i18n/lugat/qism/haqiqiy-bolimlar.json",
+    "frontend/src/lib/reestr/domen.ts",
+    "frontend/src/lib/reestr/amal-hali-yoq.ts",
+    "frontend/testlar/t2_ci_tejash.test.cjs",
+    "ops/tasks/HAQIQIY-BOLIMLAR-20261208.json",
+    "supabase/migrations/20270212001300_t2_kompaniya_bolim_v1.sql",
+    "supabase/migrations/20270212001300_t2_kompaniya_bolim_v1.rollback.sql",
+    "supabase/tests/kompaniya-bolim-pglite.mjs"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/architecture/ekotizim/E2_TENANCY_RUXSAT.md",
+    "supabase/migrations/20270208000400_t2_tomon_bolim_v1.sql"
+  ],
+  "production_write_allowed": false,
+  "note": "Egasi qarori 08.12. t2_tomon_bolim (20270208000400) prodda QO'LLANGAN - shablon manbai sifatida qayta ishlatiladi. Migratsiya qo'llanmagan. Backfill (t2_kompaniya_bolim_toldir_v1) dry_run=true sukut, faqat superadmin, avtomatik ishlamaydi. Shaxsiy ish joylari bo'lim olmaydi."
+}

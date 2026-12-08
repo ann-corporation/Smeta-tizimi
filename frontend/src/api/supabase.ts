@@ -25,6 +25,7 @@
 import { t2ToliqOqiParallel } from './t2-toliq-oqish';
 import { obyektlarEskirdi, obyektlarModuldaKesh } from './obyektlar-kesh-belgi';
 import { ogirYuklashKut } from './ogir-sorov-navbat';
+import { sahifaAlmashdiMi } from './tarmoq-qatlam';
 import { lrvPozitsiyaRaqamlari, ozgarishBor, ozgarishXaritasi } from '../lib/lrv-ozgarish';
 
 export type SbJavob<T> = {
@@ -89,6 +90,7 @@ export async function sbOqi<T = Record<string, unknown>>(s: SbSoro): Promise<SbJ
        o'lchaymiz — foydalanuvchi kutadigan vaqt aynan shu. */
     return { ...j, ms: Math.round(performance.now() - t0) };
   } catch (e) {
+    if (sahifaAlmashdiMi(e)) return { ok: false, error: '', code: 'ABORTED', ms: Math.round(performance.now() - t0) };
     return { ok: false, error: chegaraOtdimi(e) ? 'Server 60 soniyada javob bermadi. Sahifani yangilab qayta urinib ko‘ring.' : 'Ma’lumotni yuklab bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.',
              code: chegaraOtdimi(e) ? 'TIMEOUT' : 'NETWORK', ms: Math.round(performance.now() - t0) };
   }

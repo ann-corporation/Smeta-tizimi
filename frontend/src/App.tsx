@@ -2,7 +2,8 @@ import { lazy, Suspense } from 'react';
 import { t } from './i18n/til';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { SAHIFALAR } from './lib/reestr/sahifa';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { sahifaAlmashdiBildir } from './api/tarmoq-qatlam';
 import { titleForPath } from './lib/pageTitle';
 import { SahifaYuklanmoqda } from './umumiy/ui/SahifaYuklanmoqda';
 import { aiYordamchiKerakmi } from './umumiy/ui/ai-yordamchi-yol';
@@ -160,6 +161,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <PageIdentity />
+      <SahifaKuzatuvchi />
       <GlobalAiHelper />
       <Routes>
         <Route path="/" element={<KirishSahifa />} />
@@ -446,4 +448,5 @@ export default function App() {
 /** /boss/holat/:id eski havolalari (Umumiy.tsx) - production sahifaga. */
 function BossHolatYonaltir() { const { id } = useParams(); return <Navigate to={`/admin/holat/${encodeURIComponent(id ?? '')}`} replace />; }
 
+function SahifaKuzatuvchi() { const { pathname } = useLocation(); const oldingi = useRef(pathname); useEffect(() => { if (oldingi.current !== pathname) { oldingi.current = pathname; sahifaAlmashdiBildir(); } }, [pathname]); return null; }
 function PageIdentity() { const { pathname } = useLocation(); useEffect(() => { document.title = titleForPath(pathname); }, [pathname]); return null; }

@@ -25,6 +25,35 @@ export async function shaxsiyRpc<T = Record<string, unknown>>(env: Env, nom: str
   } catch { return null; }
 }
 
+/**
+ * Aniq sababli RPC (shlyuz GET/POST uchun): `sabab` — 'timeout' | 'upstream' | 'tarmoq' | 'sozlanmagan'. Prod 2026-12-08: bazaning band paytida
+ * 5 s chegara/PostgREST xatosi jimgina `null` bo'lib, ANIQ sababsiz 502 «Server xatosi» bo'lardi. Vaqtinchalik xatoda (timeout/5xx) bir marta qayta uriniladi.
+ */
+export async function shaxsiyRpcAniq<T = Record<string, unknown>>(env: Env, nom: string, yuk: Record<string, unknown>, ms = 12000, qayta = 1): Promise<{ d: T } | { sabab: 'timeout' | 'upstream' | 'tarmoq' | 'sozlanmagan'; status?: number }> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_KEY) return { sabab: 'sozlanmagan' };
+  let oxirgi: { sabab: 'timeout' | 'upstream' | 'tarmoq'; status?: number } = { sabab: 'tarmoq' };
+  for (let u = 0; u <= qayta; u++) {
+    try {
+      const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/' + nom, {
+        method: 'POST', headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(yuk), signal: AbortSignal.timeout(ms),
+      });
+      if (r.ok) {
+        const d = await r.json().catch(() => null);
+        if (d && typeof d === 'object') return { d: d as T };
+        oxirgi = { sabab: 'upstream', status: r.status };
+      } else {
+        oxirgi = { sabab: 'upstream', status: r.status };
+        if (r.status < 500) return oxirgi;   // 4xx — qayta urinish foydasiz
+      }
+    } catch (e: unknown) {
+      const n = (e as { name?: string })?.name;
+      oxirgi = { sabab: n === 'TimeoutError' || n === 'AbortError' ? 'timeout' : 'tarmoq' };
+    }
+  }
+  return oxirgi;
+}
+
 /** Foydalanuvchining shaxsiy ish joyini ta'minlaydi; sessiya a'zoliklariga qo'shilgan ro'yxatni qaytaradi. Hech qachon xato otmaydi. */
 export async function shaxsiyTaminla(env: Env, foydalanuvchiId: number | undefined | null, azoliklar: SessAzolik[] | undefined): Promise<SessAzolik[]> {
   const bor = Array.isArray(azoliklar) ? azoliklar : [];

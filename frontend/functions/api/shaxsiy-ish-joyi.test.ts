@@ -99,3 +99,19 @@ describe('/api/shaxsiy-ish-joyi', () => {
   });
   it('yonalishlarniTozala: bo\'sh ro\'yxat ruxsat (hammasini olib tashlash)', () => { expect(yonalishlarniTozala([])).toEqual([]); });
 });
+
+describe('GET xatolari aniq (502 sababsiz emas)', () => {
+  it('RPC vaqtida kelmasa 504 TIMEOUT; upstream 5xx — 502 UPSTREAM + upstream_status; vaqtinchalik xatoda bir marta qayta uriniladi', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw Object.assign(new Error('t'), { name: 'TimeoutError' }); }));
+    const g = async () => onRequestGet({ request: new Request('http://x/api/shaxsiy-ish-joyi', { headers: { Cookie: await cookie(7) } }), env: ENV, data: {} } as never);
+    const r1 = await g();
+    expect(r1.status).toBe(504);
+    expect((await r1.json() as { code: string }).code).toBe('TIMEOUT');
+    const f = vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) } as Response));
+    vi.stubGlobal('fetch', f);
+    const r2 = await g();
+    expect(r2.status).toBe(502);
+    expect(await r2.json()).toMatchObject({ code: 'UPSTREAM', upstream_status: 500 });
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+});

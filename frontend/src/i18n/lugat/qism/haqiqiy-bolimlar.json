@@ -1,0 +1,19 @@
+{
+  "Bo‘limlarim": { "ru": "Мои отделы", "en": "My departments" },
+  "rahbar": { "ru": "руководитель", "en": "head" },
+  "«{n}» bo‘limi o‘chirilsinmi? A‘zolar bog‘i olinadi; topshiriqlar tarixi saqlanadi.": { "ru": "Удалить отдел «{n}»? Привязки сотрудников будут сняты; история поручений сохранится.", "en": "Delete the “{n}” department? Member links are removed; task history is kept." },
+  "Men shu bo‘limdaman": { "ru": "Я в этом отделе", "en": "I am in this department" },
+  "Bu bo‘limda hali a‘zo yo‘q": { "ru": "В этом отделе пока нет сотрудников", "en": "No members in this department yet" },
+  "Rahbarlikdan olish": { "ru": "Снять с руководства", "en": "Remove as head" },
+  "Rahbar qilish": { "ru": "Назначить руководителем", "en": "Make head" },
+  "Bo‘limdan chiqarish": { "ru": "Убрать из отдела", "en": "Remove from department" },
+  "A‘zo tanlang…": { "ru": "Выберите сотрудника…", "en": "Choose a member…" },
+  "Kompaniya tayyor shablondan bo‘limlar oladi; o‘zgartirishingiz mumkin. Har bir bo‘limning rahbari va topshiriqlari bor. Ruxsat hali ham lavozim orqali beriladi.": { "ru": "Компания получает отделы из готового шаблона; их можно менять. У каждого отдела есть руководитель и свои поручения. Права по-прежнему выдаются через должность.", "en": "The company gets departments from a ready template and can edit them. Each department has a head and its own tasks. Permissions still come from the role." },
+  "Shablondan to‘ldirish": { "ru": "Дополнить из шаблона", "en": "Fill from template" },
+  "Bo‘limlarni o‘qib bo‘lmadi.": { "ru": "Не удалось загрузить отделы.", "en": "Could not load departments." },
+  "Hali bo‘lim yo‘q": { "ru": "Отделов пока нет", "en": "No departments yet" },
+  "Bo‘limga": { "ru": "Отделу", "en": "To department" },
+  "Bo‘limsiz (umumiy)": { "ru": "Без отдела (общее)", "en": "No department (general)" },
+  "Bo‘lim bo‘yicha filtr": { "ru": "Фильтр по отделу", "en": "Filter by department" },
+  "Mening bo‘limlarim": { "ru": "Мои отделы", "en": "My departments" }
+}

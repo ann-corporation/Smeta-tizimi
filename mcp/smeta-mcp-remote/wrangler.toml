@@ -47,7 +47,8 @@ namespace_id = "41002"
 simple = { limit = 10, period = 60 }
 
 [vars]
-SMETA_MCP_TIMEOUT_MS = "25000"
+# 2026-12-08: 25 s -> 50 s (forma3_qayta_hisobla, katta yozuvlar); yozishda lock_timeout 10 s alohida (db.ts YOZISH_LOCK_TIMEOUT_MS). Deploy alohida.
+SMETA_MCP_TIMEOUT_MS = "50000"
 # Snapshot sovutish: N kundan eski (har obyektning so'nggi snapshotidan tashqari), partiya chegarasi.
 SNAPSHOT_SOVUT_KUN = "2"
 SNAPSHOT_SOVUT_LIMIT = "200"

@@ -28,20 +28,51 @@ type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string }
 
 const num = (v: string | null) => (v == null || v === '' ? null : Number(v));
 
-async function rpc(env: Env, name: string, body: Record<string, unknown>) {
-  const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/' + name, {
-    method: 'POST',
-    headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+/**
+ * RPC chaqiruvi — vaqt chegarasi bilan. Prod 2026-12-08: t2_nakopitelniy_v2 katta obyektda (26k qator) ~60 s (hatto limit=1),
+ * PostgREST 30 s statement_timeout bilan uzadi, mijoz 2 marta qayta uringach javob 44-102 s dan keyin 502 bo'lib qaytdi.
+ * Endi: Worker 25 s da kutishni to'xtatadi va ANIQ 504 (code TIMEOUT) qaytaradi; bir xil o'qish (GET) bir vaqtda BITTA RPC ga birlashadi
+ * (bir xil obyekt uchun parallel nusxalar bazani yana ko'proq to'ydirmasin).
+ */
+export const RPC_CHEGARA_MS = 25_000;
+const yoldaRpc = new Map<string, Promise<{ httpOk: boolean; status: number; j: any; text: string }>>();
+
+async function rpcBir(env: Env, name: string, body: Record<string, unknown>) {
+  let r: Response;
+  try {
+    r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(RPC_CHEGARA_MS),
+    });
+  } catch (e: any) {
+    if (e?.name === 'TimeoutError' || e?.name === 'AbortError') return { httpOk: false, status: 504, j: { ok: false, code: 'TIMEOUT' }, text: 'timeout' };
+    throw e;
+  }
   const text = await r.text();
   let j: any = null;
   try { j = JSON.parse(text); } catch { /* keep raw */ }
   return { httpOk: r.ok, status: r.status, j, text };
 }
 
+async function rpc(env: Env, name: string, body: Record<string, unknown>) {
+  // Faqat o'qish: operation_id yo'q va yozmaydigan (p_yoz != true) so'rovlar birlashadi.
+  const birlash = body.p_operation_id === undefined && body.p_yoz !== true && !/(_yarat|_tasdiqlash|_qaytar|_belgila|_holat|_id)_vd+$/.test(name) ;
+  if (!birlash) return rpcBir(env, name, body);
+  const kalit = name + ':' + JSON.stringify(body);
+  const bor = yoldaRpc.get(kalit);
+  if (bor) return bor;
+  const p = rpcBir(env, name, body).finally(() => { yoldaRpc.delete(kalit); });
+  yoldaRpc.set(kalit, p);
+  return p;
+}
+
 function reply(_name: string, res: { httpOk: boolean; status: number; j: any; text: string }, failCode: string) {
   const { httpOk, status: upstreamStatus, j, text } = res;
+  if (upstreamStatus === 504 && j?.code === 'TIMEOUT') {
+    return Response.json({ ok: false, code: 'TIMEOUT', xato: 'Hisob juda uzoq davom etdi (25 soniyadan oshdi). Birozdan so‘ng qayta urinib ko‘ring.' }, { status: 504, headers: { 'Cache-Control': 'no-store' } });
+  }
   if (!httpOk || !j || j.ok !== true) {
     const code = (j && j.code) || failCode;
     const status = /42501|a'zo|azo|membership|DENIED/i.test(code + text) ? 403
