@@ -1,9 +1,8 @@
 -- Orqaga qaytarish: SHARTNOMA-OSHISH-SKLAD-20261208. Trigger va yangi funksiyalar olib tashlanadi; preview va transport auditi oldingi
--- (20270203000300 / 20270204000600) ta'riflariga qaytariladi. t2_audit_log dagi f2_shartnoma_limit_* yozuvlari AUDIT sifatida qoladi.
+-- (20270203000300 / 20270204000600) ta'riflariga qaytariladi. t2_audit_log dagi f2_shartnoma_limit_ogoh yozuvlari AUDIT sifatida qoladi.
 begin;
 drop trigger if exists t2_akt_zz_shartnoma_limit_trg on public.t2_akt;
 drop function if exists public._t2_akt_shartnoma_limit_guard_v1();
-drop function if exists public.t2_f2_shartnoma_limit_ruxsat_v1(bigint, bigint, bigint, text, uuid);
 drop function if exists public._t2_f2_shartnoma_limit_v1(bigint, bigint, jsonb);
 create or replace function public.t2_f2_qoralama_preview_v1(p_obyekt_id bigint, p_akt_id bigint, p_actor_id bigint, p_qatorlar jsonb)
 returns jsonb

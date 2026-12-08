@@ -1,7 +1,7 @@
 // Sintetik test (prodga ulanmaydi): 20270212000700_t2_f2_shartnoma_limit_sklad_v1.
 //   PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/f2-shartnoma-limit-pglite.mjs
 // REAL migratsiya fayli yuklanadi. Stub: yadro (_t2_summa_paket_v1 / _jam_v1 / _t2_pul_farq_v1: akt qatorlari summasi, QQS bilan = summa),
-// a'zolik/ruxsat/audit. Tekshiruv: limit (DS ustun), ko'p obyektli shartnoma, trigger bloklash, ruxsat (sabab auditda), storno o'tadi,
+// a'zolik/ruxsat/audit. Tekshiruv: limit (DS ustun), ko'p obyektli shartnoma, trigger faqat ogohlantiradi (audit), bloklamaydi,
 // NULL summa tekshirilmaydi, preview ogohlantirishi, sklad auditi (podval takror, БЕЗСКЛАД bazada, uskuna kat), rollback.
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -77,37 +77,25 @@ await akt(12, 'tasdiqlangan', 500);
 const q1 = await akt(11, 'qoralama', 50);       // 950 <= 1000
 let j = await lim(11, q1);
 eq([j.tekshirildi, j.oshdi, j.jami_qqs_bilan, j.tasdiqlangan_f2_qqs_bilan, j.qoldiq_qqs_bilan], [true, false, 950, 900, 50], "ko'p obyektli shartnoma jami (11+12) + shu akt");
-eq(await rad(`update t2_akt set holat = 'tasdiqlangan' where id = ${q1}`), null, 'limitga sig\'sa tasdiqlanadi');
-// 2) oshadigan akt
+eq(await rad(`update t2_akt set holat = 'tasdiqlangan' where id = ${q1}`), null, "limitga sig'sa tasdiqlanadi");
+const ogoh = async () => (await one(`select count(*)::int n from t2_audit_log where amal_turi = 'f2_shartnoma_limit_ogoh'`)).n;
+eq(await ogoh(), 0, 'limit oshmasa ogohlantirish yozilmaydi');
+// 2) oshadigan akt: BLOKLANMAYDI, ogohlantirish auditga
 const q2 = await akt(11, 'qoralama', 80);       // 950 + 80 = 1030 > 1000
 j = await lim(11, q2);
-eq([j.oshdi, j.bloklanadi, j.oshiq_qqs_bilan], [true, true, 30], 'oshiq 30');
-let xato = await rad(`update t2_akt set holat = 'tasdiqlangan' where id = ${q2}`);
-ok(xato && xato.includes('SHARTNOMA_LIMIT'), 'limitdan oshadigan F-2 tasdiqlanmaydi: ' + xato);
-eq((await one(`select holat from t2_akt where id = ${q2}`)).holat, 'qoralama', 'holat o\'zgarmadi');
-// 3) ruxsat: sabab majburiy, huquq majburiy
-let r = (await one(`select t2_f2_shartnoma_limit_ruxsat_v1(10, 1, ${q2}, 'qisqa', gen_random_uuid()) r`)).r;
-eq(r.code, 'REASON_REQUIRED', 'qisqa sabab rad');
-ok((await rad(`select t2_f2_shartnoma_limit_ruxsat_v1(99, 1, ${q2}, 'DS-3 tayyorlanmoqda, buyurtmachi roziligi bor', gen_random_uuid())`)).includes('PERMISSION_DENIED'), 'f2.approve huquqi yo\'q - rad');
-const op = (await one(`select gen_random_uuid()::text u`)).u;
-r = (await one(`select t2_f2_shartnoma_limit_ruxsat_v1(10, 1, ${q2}, 'DS-3 tayyorlanmoqda, buyurtmachi roziligi bor', '${op}') r`)).r;
-eq([r.ok, r.kerak], [true, true], 'ruxsat berildi');
-r = (await one(`select t2_f2_shartnoma_limit_ruxsat_v1(10, 1, ${q2}, 'DS-3 tayyorlanmoqda, buyurtmachi roziligi bor', '${op}') r`)).r;
-eq(r.retry, true, 'operation_id takrori idempotent');
-eq((await one(`select count(*)::int n from t2_audit_log where amal_turi = 'f2_shartnoma_limit_ruxsat'`)).n, 1, 'ruxsat auditga bitta marta');
-eq(await rad(`update t2_akt set holat = 'tasdiqlangan' where id = ${q2}`), null, 'ruxsat bilan tasdiqlandi');
-const a = await one(`select tafsilot from t2_audit_log where amal_turi = 'f2_shartnoma_limit_ruxsat'`);
-ok(a.tafsilot.includes('sabab=DS-3 tayyorlanmoqda') && a.tafsilot.includes('oshiq=30'), 'sabab va oshiq auditda: ' + a.tafsilot);
-eq((await one(`select count(*)::int n from t2_audit_log where amal_turi = 'f2_shartnoma_limit_otdi'`)).n, 1, 'o\'tgani ham auditda');
-// 4) endi shartnoma oshgan: storno (manfiy) o'tadi, musbat o'tmaydi
-const st = await akt(11, 'qoralama', -20);
-eq(await rad(`update t2_akt set holat = 'tasdiqlangan' where id = ${st}`), null, 'manfiy akt oshib turganda ham o\'tadi');
+eq([j.oshdi, j.ogohlantirish, j.oshiq_qqs_bilan], [true, true, 30], 'oshiq 30');
+eq(await rad(`update t2_akt set holat = 'tasdiqlangan' where id = ${q2}`), null, 'limitdan oshsa ham tasdiqlanadi (faqat ogohlantirish)');
+eq((await one(`select holat from t2_akt where id = ${q2}`)).holat, 'tasdiqlangan', 'holat ozgardi');
+eq(await ogoh(), 1, 'ogohlantirish auditga yozildi');
+const a1 = await one(`select tafsilot, kim from t2_audit_log where amal_turi = 'f2_shartnoma_limit_ogoh'`);
+ok(a1.tafsilot.includes('oshiq=30') && a1.tafsilot.includes('shartnoma_id=1'), 'audit: ' + a1.tafsilot);
+ok((await one(`select to_regprocedure('public.t2_f2_shartnoma_limit_ruxsat_v1(bigint,bigint,bigint,text,uuid)') is null z`)).z, 'ruxsat RPC yoq');
+// 3) oshib turganda boshqa obyekt musbat va manfiy akt ham o'tadi, har biri ogohlantiradi
 const ps = await akt(12, 'qoralama', 1);
-ok((await rad(`update t2_akt set holat = 'tasdiqlangan' where id = ${ps}`) ?? '').includes('SHARTNOMA_LIMIT'), 'boshqa obyekt (bir shartnoma) musbat akt ham bloklanadi');
-// 5) ruxsat boshqa aktga o'tmaydi; kerak emas bo'lsa yozilmaydi
-const ok0 = await akt(12, 'qoralama', -5);
-r = (await one(`select t2_f2_shartnoma_limit_ruxsat_v1(10, 1, ${ok0}, 'sabab sabab sabab', gen_random_uuid()) r`)).r;
-eq(r.kerak, false, 'limit bloklamasa ruxsat kerak emas');
+eq(await rad(`update t2_akt set holat = 'tasdiqlangan' where id = ${ps}`), null, 'musbat akt otadi');
+const st = await akt(11, 'qoralama', -20);
+eq(await rad(`update t2_akt set holat = 'tasdiqlangan' where id = ${st}`), null, 'manfiy akt otadi');
+eq(await ogoh(), 3, 'oshib turganda har tasdiqlash ogohlantiradi');
 // 6) NULL shartnoma summasi - tekshirilmaydi (NULL != 0)
 const n1 = await akt(13, 'qoralama', 999999);
 j = await lim(13, n1);
@@ -126,7 +114,7 @@ eq(await rad(`update t2_akt set holat = 'tasdiqlangan' where id = ${fk}`), null,
 await db.exec(`insert into t2_akt(id, kompaniya_id, obyekt_id, tur, holat) overriding system value values (900, 1, 11, 'f2', 'qoralama'); insert into t2_qator(id, obyekt_id, kat, tur) overriding system value values (7001, 11, 'МАТ', 'rs')`);
 const pv = (await one(`select t2_f2_qoralama_preview_v1(11, 900, 10, '[{"qator_id":7001,"qty":1,"amt":5000}]'::jsonb) j`)).j;
 eq(pv.ok, true, 'preview ok');
-eq([pv.shartnoma_limit.oshdi, pv.shartnoma_limit.bloklanadi], [true, true], 'preview shartnoma_limit ogohlantirishi');
+eq([pv.shartnoma_limit.oshdi, pv.shartnoma_limit.ogohlantirish], [true, true], 'preview shartnoma_limit ogohlantirishi');
 
 // 10) SKLAD auditi
 await db.exec(`insert into t2_obyekt values (31, 1); insert into t2_nakrutka_podval(kompaniya_id, obyekt_id, qatorlar) values (1, 31, '[

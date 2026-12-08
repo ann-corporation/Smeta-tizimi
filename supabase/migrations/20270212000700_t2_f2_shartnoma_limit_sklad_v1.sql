@@ -6,14 +6,10 @@
 --   F-2 tasdiqlash (t2_akt_tasdiqlash / t2_akt_lifecycle_transition_v1 -> t2_akt.holat = 'tasdiqlangan') faqat transport xatosi (t2_akt_transport_guard_trg),
 --   hajm invarianti va narxsiz/resurs ogohlantirishlarini tekshiradi; SHARTNOMA SUMMASI bilan solishtirish (kumulyativ F-2 vs shartnoma + DS) YO'Q;
 --   t2_f2_qoralama_preview_v1 ham limitni ko'rsatmaydi. Faqat t2_shartnoma_svod_v1 ro'yxatda ko'rsatadi (to'sqinlik qilmaydi).
--- #4 TUZATISH. (a) _t2_f2_shartnoma_limit_v1: obyektning faol shartnomasi (t2_shartnoma_bog) + shu shartnomaning BARCHA faol obyektlari bo'yicha
---   tasdiqlangan F-2 jami (YADRO: _t2_summa_paket_v1 'f2' + _t2_summa_paket_jam_v1, QQS bilan) + shu akt (yadro 'aktlar'), shartnoma summasi =
---   oxirgi faol qo'shimcha kelishuv (t2_shartnoma_ds.jami_nds_bilan, kumulyativ jami) yoki, yo'q bo'lsa, t2_shartnoma.jami_nds_bilan; farq - mavjud
---   _t2_pul_farq_v1. NULL summa = tekshirilmaydi (NULL != 0). (b) trigger t2_akt_zz_shartnoma_limit_trg: F-2 tasdiqlanganda limit oshadigan (akt summasi > 0)
---   bo'lsa SHARTNOMA_LIMIT bilan rad etadi - tasdiqlashning BARCHA yo'llari (t2_akt_tasdiqlash, lifecycle_transition, to'g'ridan UPDATE) uchun bitta nuqta.
---   (c) t2_f2_shartnoma_limit_ruxsat_v1: f2.approve huquqi + sabab (>= 10 belgi) bilan 30 daqiqalik ruxsat; sabab t2_audit_log ga yoziladi
---   (amal_turi f2_shartnoma_limit_ruxsat), foydalanilganda f2_shartnoma_limit_otdi. (d) t2_f2_qoralama_preview_v1 javobiga `shartnoma_limit` ogohlantirishi.
---   Musbat bo'lmagan akt (storno/minus) limit oshib turganda ham o'tadi (overlimitni kamaytiradi).
+-- #4 TUZATISH (egasi qarori 2026-12-08: FAQAT OGOHLANTIRISH, bloklamaydi). (a) _t2_f2_shartnoma_limit_v1: obyektning faol shartnomasi + shartnomaning BARCHA faol
+--   obyektlari bo'yicha tasdiqlangan F-2 jami (YADRO: _t2_summa_paket_v1 'f2' + _t2_summa_paket_jam_v1, QQS bilan) + shu akt; shartnoma summasi = oxirgi faol
+--   DS jami_nds_bilan yoki t2_shartnoma.jami_nds_bilan; farq - _t2_pul_farq_v1. NULL summa = tekshirilmaydi. (b) trigger t2_akt_zz_shartnoma_limit_trg: F-2
+--   tasdiqlanganda limit oshsa t2_audit_log ga f2_shartnoma_limit_ogoh yozadi (raise YO'Q). (c) t2_f2_qoralama_preview_v1 javobiga `shartnoma_limit`.
 -- #5 ILDIZ SABAB. Yadro kaskadi (_t2_nakrutka_kaskad_v1) sklad % ni BIR marta qo'llaydi (skl_mat = (mat - bez - mk) x %, skl_mk = mk x %, zag_ob = ob x %);
 --   F-2 №40 (akt 2130, obyekt 151) bilan tiyingacha tekshirildi: ustamasiz 14 674 017 054.22 / ustamali 16 520 410 854.74 / QQS bilan 18 502 860 157.31,
 --   skl_mat 90 697 814.66 + skl_mk 100 245.51 + zag_ob 99 332 853.57. Ikki marta olinish yadroda emas, MA'LUMOT/PODVAL darajasida: (1) podval sklad qatorlari
@@ -84,47 +80,10 @@ begin
     'oshiq_qqs_bilan', v_oshiq,
     'qoldiq_qqs_bilan', public._t2_pul_farq_v1(v_sh_summa, v_jami),
     'oshdi', v_oshiq > 0,
-    'bloklanadi', v_oshiq > 0 and coalesce(v_ozi_qqs, 0) > 0);
+    'ogohlantirish', v_oshiq > 0);
 end $fn$;
 revoke all on function public._t2_f2_shartnoma_limit_v1(bigint, bigint, jsonb) from public, anon, authenticated;
 grant execute on function public._t2_f2_shartnoma_limit_v1(bigint, bigint, jsonb) to service_role;
-
--- ===== 2. Ruxsat (override): f2.approve + sabab; sabab auditga =====
-create or replace function public.t2_f2_shartnoma_limit_ruxsat_v1(p_actor_id bigint, p_kompaniya_id bigint, p_akt_id bigint, p_sabab text, p_operation_id uuid)
-returns jsonb
-language plpgsql
-security definer
-set search_path to 'public', 'pg_temp'
-as $fn$
-declare v_akt public.t2_akt; v_sabab text := nullif(btrim(p_sabab), ''); v_lim jsonb;
-begin
-  if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
-  if v_sabab is null or length(v_sabab) < 10 then
-    return jsonb_build_object('ok', false, 'code', 'REASON_REQUIRED', 'xabar', 'Shartnoma limitidan oshishga ruxsat uchun sabab (kamida 10 belgi) majburiy.');
-  end if;
-  if length(v_sabab) > 2000 then return jsonb_build_object('ok', false, 'code', 'REASON_TOO_LONG'); end if;
-  perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
-  perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'f2.approve');
-  perform pg_advisory_xact_lock(hashtextextended(p_operation_id::text, 0));
-  select * into v_akt from public.t2_akt a where a.id = p_akt_id and a.kompaniya_id = p_kompaniya_id and a.tur = 'f2';
-  if not found then return jsonb_build_object('ok', false, 'code', 'AKT_NOT_FOUND'); end if;
-  if v_akt.holat = 'tasdiqlangan' then return jsonb_build_object('ok', false, 'code', 'AKT_ALLAQACHON_TASDIQLANGAN'); end if;
-  if exists (select 1 from public.t2_audit_log l where l.kompaniya_id = p_kompaniya_id and l.amal_turi = 'f2_shartnoma_limit_ruxsat'
-               and l.tafsilot like '%op=' || p_operation_id::text || ';%') then
-    return jsonb_build_object('ok', true, 'retry', true, 'akt_id', p_akt_id);
-  end if;
-  v_lim := public._t2_f2_shartnoma_limit_v1(v_akt.obyekt_id, v_akt.id);
-  if coalesce((v_lim->>'bloklanadi')::boolean, false) is not true then
-    return jsonb_build_object('ok', true, 'kerak', false, 'akt_id', p_akt_id, 'limit', v_lim);
-  end if;
-  perform public.t2_audit_yoz(p_kompaniya_id, 'f2_shartnoma_limit_ruxsat', 'smeta', v_akt.obyekt_id,
-    'akt_id=' || p_akt_id || '; op=' || p_operation_id || '; shartnoma_id=' || (v_lim->>'shartnoma_id') || '; limit=' || (v_lim->>'shartnoma_summa_qqs_bilan')
-      || '; jami=' || (v_lim->>'jami_qqs_bilan') || '; oshiq=' || (v_lim->>'oshiq_qqs_bilan') || '; sabab=' || v_sabab,
-    'actor:' || p_actor_id, null);
-  return jsonb_build_object('ok', true, 'kerak', true, 'akt_id', p_akt_id, 'amal_qiladi_daqiqa', 30, 'limit', v_lim);
-end $fn$;
-revoke all on function public.t2_f2_shartnoma_limit_ruxsat_v1(bigint, bigint, bigint, text, uuid) from public, anon, authenticated;
-grant execute on function public.t2_f2_shartnoma_limit_ruxsat_v1(bigint, bigint, bigint, text, uuid) to service_role;
 
 -- ===== 3. Trigger: F-2 tasdiqlanganda limit (barcha yo'llar uchun bitta nuqta) =====
 create or replace function public._t2_akt_shartnoma_limit_guard_v1()
@@ -132,23 +91,19 @@ returns trigger
 language plpgsql
 set search_path to 'public', 'pg_temp'
 as $fn$
-declare v jsonb; v_ruxsat boolean;
+declare v jsonb;
 begin
   if new.tur = 'f2' and new.holat = 'tasdiqlangan' and old.holat is distinct from 'tasdiqlangan' then
-    v := public._t2_f2_shartnoma_limit_v1(new.obyekt_id, new.id);
-    if coalesce((v->>'bloklanadi')::boolean, false) then
-      select exists (select 1 from public.t2_audit_log l
-                      where l.kompaniya_id = new.kompaniya_id and l.obyekt_id = new.obyekt_id and l.amal_turi = 'f2_shartnoma_limit_ruxsat'
-                        and l.tafsilot like 'akt_id=' || new.id || ';%' and l.yaratilgan_vaqt > now() - interval '30 minutes') into v_ruxsat;
-      if not v_ruxsat then
-        raise exception 'SHARTNOMA_LIMIT: shartnoma % summasi (QQS bilan) %, F-2 jami % - % ga oshadi, tasdiqlanmaydi. Qo''shimcha kelishuv (DS) rasmiylashtiring yoki f2.approve huquqi bilan sabab ko''rsatib ruxsat oling (t2_f2_shartnoma_limit_ruxsat_v1).',
-          v->>'shartnoma_id', v->>'shartnoma_summa_qqs_bilan', v->>'jami_qqs_bilan', v->>'oshiq_qqs_bilan'
-          using errcode = '23514', detail = v::text;
+    -- Egasi qarori (2026-12-08): limit FAQAT ogohlantiradi, tasdiqlashni to'xtatmaydi. Xato bo'lsa ham tasdiqlash o'tadi.
+    begin
+      v := public._t2_f2_shartnoma_limit_v1(new.obyekt_id, new.id);
+      if coalesce((v->>'oshdi')::boolean, false) then
+        perform public.t2_audit_yoz(new.kompaniya_id, 'f2_shartnoma_limit_ogoh', 'smeta', new.obyekt_id,
+          'akt_id=' || new.id || '; shartnoma_id=' || (v->>'shartnoma_id') || '; limit=' || (v->>'shartnoma_summa_qqs_bilan') || '; jami=' || (v->>'jami_qqs_bilan')
+            || '; oshiq=' || (v->>'oshiq_qqs_bilan'), coalesce(new.kim, 'tizim'), null);
       end if;
-      perform public.t2_audit_yoz(new.kompaniya_id, 'f2_shartnoma_limit_otdi', 'smeta', new.obyekt_id,
-        'akt_id=' || new.id || '; shartnoma_id=' || (v->>'shartnoma_id') || '; limit=' || (v->>'shartnoma_summa_qqs_bilan') || '; jami=' || (v->>'jami_qqs_bilan')
-          || '; oshiq=' || (v->>'oshiq_qqs_bilan'), coalesce(new.kim, 'tizim'), null);
-    end if;
+    exception when others then null;
+    end;
   end if;
   return new;
 end $fn$;

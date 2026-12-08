@@ -3,8 +3,7 @@ do $$
 declare v jsonb;
 begin
   if to_regprocedure('public._t2_f2_shartnoma_limit_v1(bigint,bigint,jsonb)') is null then raise exception 'SHARTNOMA_LIMIT: limit funksiyasi yo''q'; end if;
-  if to_regprocedure('public.t2_f2_shartnoma_limit_ruxsat_v1(bigint,bigint,bigint,text,uuid)') is null then raise exception 'SHARTNOMA_LIMIT: ruxsat funksiyasi yo''q'; end if;
-  if has_function_privilege('authenticated', 'public.t2_f2_shartnoma_limit_ruxsat_v1(bigint,bigint,bigint,text,uuid)', 'execute')
+  if has_function_privilege('authenticated', 'public._t2_f2_shartnoma_limit_v1(bigint,bigint,jsonb)', 'execute')
      or has_function_privilege('anon', 'public._t2_f2_shartnoma_limit_v1(bigint,bigint,jsonb)', 'execute') then
     raise exception 'SHARTNOMA_LIMIT: funksiya anon/authenticated ga ochiq'; end if;
   if not exists (select 1 from pg_trigger where tgname = 't2_akt_zz_shartnoma_limit_trg' and tgrelid = 'public.t2_akt'::regclass) then
