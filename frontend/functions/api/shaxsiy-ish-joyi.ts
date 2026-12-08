@@ -12,7 +12,7 @@
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { vakolatKeshTozala } from '../_shared/role-authority';
-import { shaxsiyRpc } from '../_shared/shaxsiy-ish-joyi';
+import { shaxsiyRpcAniq } from '../_shared/shaxsiy-ish-joyi';
 
 type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string };
 const JAVOB = { headers: { 'Cache-Control': 'no-store' } };
@@ -52,10 +52,18 @@ export function yonalishlarniTozala(v: unknown): { yonalish: string; hudud: stri
   return out;
 }
 
+/** RPC xatosini aniq javobga aylantiradi: timeout -> 504 TIMEOUT, boshqasi -> 502 UPSTREAM (sababi bilan); «Server xatosi» sababsiz emas. */
+export function rpcXatoJavob(x: { sabab: string; status?: number }): Response {
+  if (x.sabab === 'sozlanmagan') return Response.json({ ok: false, code: 'CONFIG', error: 'Server sozlanmagan' }, { status: 503, ...JAVOB });
+  if (x.sabab === 'timeout') return Response.json({ ok: false, code: 'TIMEOUT', error: 'Baza band: javob vaqtida kelmadi. Birozdan so‘ng qayta urinib ko‘ring.' }, { status: 504, ...JAVOB });
+  return Response.json({ ok: false, code: 'UPSTREAM', upstream_status: x.status ?? null, error: 'Server xatosi' }, { status: 502, ...JAVOB });
+}
+
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   const a = await actor(ctx); if (a instanceof Response) return a;
-  const r = await shaxsiyRpc<Record<string, unknown>>(ctx.env, 't2_shaxs_yonalish_royxat_v1', { p_actor_id: a });
-  if (!r) return Response.json({ ok: false, error: 'Server xatosi' }, { status: 502, ...JAVOB });
+  const x = await shaxsiyRpcAniq<Record<string, unknown>>(ctx.env, 't2_shaxs_yonalish_royxat_v1', { p_actor_id: a });
+  if (!('d' in x)) return rpcXatoJavob(x);
+  const r = x.d;
   return Response.json(r, { status: r.ok === true ? 200 : 400, ...JAVOB });
 };
 
@@ -65,16 +73,18 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   try { so = await ctx.request.json(); } catch { return Response.json({ ok: false, error: 'Noto‘g‘ri so‘rov' }, { status: 400, ...JAVOB }); }
   const amal = String(so.amal || '');
   if (amal === 'taminla') {
-    const r = await shaxsiyRpc<Record<string, unknown>>(ctx.env, 't2_kompaniya_shaxsiy_ta_minla_v1', { p_actor_id: a, p_operation_id: opId(so.operation_id), p_bonus: true });
-    if (!r) return Response.json({ ok: false, error: 'Server xatosi' }, { status: 502, ...JAVOB });
+    const x = await shaxsiyRpcAniq<Record<string, unknown>>(ctx.env, 't2_kompaniya_shaxsiy_ta_minla_v1', { p_actor_id: a, p_operation_id: opId(so.operation_id), p_bonus: true });
+    if (!('d' in x)) return rpcXatoJavob(x);
+    const r = x.d;
     if (r.ok === true) vakolatKeshTozala(a);   // yangi a'zolik: vakolat keshi shu foydalanuvchi uchun darhol yangilansin
     return Response.json(r, { status: r.ok === true ? 200 : 400, ...JAVOB });
   }
   if (amal === 'yonalish_saqla') {
     const y = yonalishlarniTozala(so.yonalishlar);
     if (typeof y === 'string') return Response.json({ ok: false, error: y }, { status: 400, ...JAVOB });
-    const r = await shaxsiyRpc<Record<string, unknown>>(ctx.env, 't2_shaxs_yonalish_saqla_v1', { p_actor_id: a, p_yonalishlar: y, p_operation_id: opId(so.operation_id) });
-    if (!r) return Response.json({ ok: false, error: 'Server xatosi' }, { status: 502, ...JAVOB });
+    const x = await shaxsiyRpcAniq<Record<string, unknown>>(ctx.env, 't2_shaxs_yonalish_saqla_v1', { p_actor_id: a, p_yonalishlar: y, p_operation_id: opId(so.operation_id) });
+    if (!('d' in x)) return rpcXatoJavob(x);
+    const r = x.d;
     return Response.json(r, { status: r.ok === true ? 200 : 400, ...JAVOB });
   }
   return Response.json({ ok: false, error: 'Amal noma’lum' }, { status: 400, ...JAVOB });

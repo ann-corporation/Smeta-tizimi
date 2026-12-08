@@ -16,6 +16,8 @@ import { ustamaKeshiniUla } from './umumiy/ui/ustama-kesh';
 import { swRoyxat } from './lib/usta/sw-register';
 import { klaviaturaKorinishiniUla } from './lib/mobil/klaviatura-korinish';
 
+import { tarmoqQatlamniUla } from './api/tarmoq-qatlam';
+tarmoqQatlamniUla();
 kuzatuvniBoshlash();
 swRoyxat();
 klaviaturaKorinishiniUla();
@@ -25,6 +27,7 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false, // Don't refetch on tab switch for this kind of app
+      staleTime: 15_000, // bir xil so'rov sahifalar orasida har mount'da qayta ketmasin (audit 2026-12-08)
       retry: 1, // Only retry once on failure
     },
   },
