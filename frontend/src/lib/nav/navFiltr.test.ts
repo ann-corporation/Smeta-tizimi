@@ -77,7 +77,7 @@ const ISH_R = [...OBYEKT, ...SMETA, ...FAKT, ...F2, ...MOLIYA, ...HUJJAT, ...TAM
 /* Uy sotish (20261124000000): alohida domen — sales.* (PTO da yo'q). */
 const SOTUV = a('sotuv');
 /* Egasi 2026-10-27: «Integratsiyalar va audit» (tizim boshqaruv markazi) — faqat platforma superadmini. */
-const KOMPANIYA_SA = a('kompaniya', 'system-control', 'hujjat-dizayn', 'tokenlar', 'korzinka', 'ruxsatlar-jadvali');
+const KOMPANIYA_SA = a('kompaniya', 'system-control', 'hujjat-dizayn', 'tokenlar', 'ai-agentlar', 'korzinka', 'ruxsatlar-jadvali');
 const KOMPANIYA = bez(KOMPANIYA_SA, 'system-control');
 const SHAXSIY = a('bugun', 'kutilmoqda', 'suhbatlar', 'tomonlar', 'ish-joylarim', 'kurs', 'topshiriqlar', 'mutaxassis', 'haydovchi', 'akkaunt', 'imzo', 'osuvchi', 'sozlamalar');
 /* «Sayt xaritasi» menyudan butunlay olib tashlandi (superadmin uchun ham); sahifa faqat superadminga, Boshqaruv panelidan. */

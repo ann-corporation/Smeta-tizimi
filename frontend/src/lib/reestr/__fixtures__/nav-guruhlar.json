@@ -979,6 +979,20 @@
         ]
       },
       {
+        "nom": "AI ishchilar",
+        "ikonka": "Box",
+        "sahifalar": [
+          {
+            "yol": "/admin/ai-agentlar",
+            "ilova": "yadro",
+            "nom": "AI ishchilar",
+            "ruxsat": [
+              "control.company.read"
+            ]
+          }
+        ]
+      },
+      {
         "nom": "Korzinka",
         "ikonka": "Trash2",
         "sahifalar": [
