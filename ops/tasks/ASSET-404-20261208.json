@@ -1,0 +1,12 @@
+{
+  "id": "ASSET-404-20261208",
+  "title": "Yo'q /assets/* fayl SPA index.html (200, 4 soat kesh) o'rniga 404 qaytarsin — deploy paytida brauzer HTML'ni JS chunk sifatida keshlab, /admin butunlay ochilmay qolardi",
+  "owner": "claude",
+  "branch": "claude/asset-404",
+  "base_sha": "f206c16ed",
+  "status": "in_progress",
+  "depends_on": [],
+  "must_read": ["AGENTS.md"],
+  "production_write_allowed": false,
+  "owns": ["frontend/public/assets/404.html", "frontend/testlar/asset-404.test.cjs", "ops/tasks/ASSET-404-20261208.json"]
+}
