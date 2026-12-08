@@ -55,7 +55,7 @@ export async function marshrut(req: Request, d: Bogliqlik): Promise<Response> {
       if (req.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return xato('NOTOGRI_SOROV', 426);
       return d.ws(aktor.u, req);
     }
-    if (a === 'royxat' && yol.length === 2 && M === 'GET') return chiqar(d.user(aktor.u).royxat(aktor));
+    if (a === 'royxat' && yol.length === 2 && M === 'GET') return chiqar(await d.user(aktor.u).royxat(aktor));
 
     if (a === 'dm' && yol.length === 2 && M === 'POST') {
       const hamroh = musbat((await tana(req)).hamroh);
@@ -79,12 +79,12 @@ export async function marshrut(req: Request, d: Bogliqlik): Promise<Response> {
     }
 
     if (a === 'suhbat' && suhbatIdmi(id)) {
-      if (yol.length === 3 && M === 'GET') return chiqar(d.chat(id).info(aktor));
+      if (yol.length === 3 && M === 'GET') return chiqar(await d.chat(id).info(aktor));
       if (b === 'xabarlar' && yol.length === 4 && M === 'GET') {
         const oldin = url.searchParams.has('oldin') ? musbat(url.searchParams.get('oldin')) : null;
         const limit = url.searchParams.has('limit') ? musbat(url.searchParams.get('limit')) : null;
         if ((url.searchParams.has('oldin') && oldin === null) || (url.searchParams.has('limit') && limit === null)) return xato('NOTOGRI_SOROV', 400);
-        return chiqar(d.chat(id).tarix(aktor, { oldin, limit }));
+        return chiqar(await d.chat(id).tarix(aktor, { oldin, limit }));
       }
       if (b === 'xabar' && yol.length === 4 && M === 'POST') {
         const t = await tana(req);
