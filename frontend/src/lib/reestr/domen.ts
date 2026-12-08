@@ -65,6 +65,8 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
   tomonlar: [
     't2_tomon', 't2_yonalish', 't2_shaxs_yonalish', 't2_ish_joyi', 't2_ish_joylarim', 't2_xizmat', 't2_xat', 't2_izoh', 't2_izohlar', 't2_topshiriqlar',
     't2_topshiriq', 't2_zakazchik', 't2_yet', 't2_loyihachi', 't2_kontragent_tomon',
+    // 3-bosqich «Obyekt va bitim» (E9_BITIM_REESTR.md): bitim = ikki tomon orasidagi ish; yupqa reestr, manba jadvallarga ishora qiladi.
+    't2_bitim',
   ],
   hujjat: [
     't2_document', 't2_fayl', 't2_papka', 't2_arxiv', 't2_arxivla', 't2_arxivdan', 't2_r2', 't2_hujjat', 't2_replica', 't2_sheets_writeback',
