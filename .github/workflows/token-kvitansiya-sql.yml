@@ -6,6 +6,10 @@ on:
       - 'supabase/migrations/*token_kvitansiya*'
       - 'supabase/migrations/20270111200000_t2_oylik_paket_tez_v1.sql'
       - 'supabase/tests/token-kvitansiya-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

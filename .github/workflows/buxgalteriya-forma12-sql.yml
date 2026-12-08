@@ -6,6 +6,10 @@ on:
       - 'supabase/migrations/*buxgalteriya*'
       - 'supabase/migrations/20270204001700_t2_bux_hisobot_forma12_v1*'
       - 'supabase/tests/buxgalteriya-forma12-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

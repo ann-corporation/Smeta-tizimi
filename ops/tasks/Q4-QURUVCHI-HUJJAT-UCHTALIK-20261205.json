@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/q4-hujjat-uchtalik",
   "base_sha": "560c14746",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md"

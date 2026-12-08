@@ -5,6 +5,10 @@ on:
       - '.github/workflows/kompaniya-taklif-sql.yml'
       - 'supabase/migrations/*kompaniya_taklif_onboard*'
       - 'supabase/tests/kompaniya-taklif-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

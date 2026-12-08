@@ -6,6 +6,10 @@ on:
       - 'supabase/migrations/*boshqaruv_hujjat_daromad*'
       - 'supabase/migrations/20261105300000_t2_boshqaruv_panel_v1.sql'
       - 'supabase/tests/boshqaruv-hujjat-daromad-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

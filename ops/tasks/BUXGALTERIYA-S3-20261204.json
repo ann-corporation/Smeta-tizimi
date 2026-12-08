@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/bux-s3-ustama",
   "base_sha": "bd99bee2b",
-  "status": "ready_for_review",
+  "status": "merged",
   "depends_on": [
     "BUXGALTERIYA-ADR-20261204",
     "BUXGALTERIYA-S1-20261204",

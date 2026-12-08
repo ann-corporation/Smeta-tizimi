@@ -27,3 +27,8 @@ Umumiy devor vaqti ~6-7 daq (avval 18-25). Runnerlar soni 4+4 ga ko'paydi, lekin
 
 ## Egasi/L0 uchun
 main hozir himoyalanmagan (branch protection 404). Himoya yoqilganda majburiy tekshiruv sifatida faqat `ci-gate` ni (yoki frontend nomli eski job o'rniga static, unit (1..4), build) belgilang. Eski `frontend` job nomi yo'q bo'ldi.
+
+## Q1 CI tejash (2026-12-05)
+- Har `pull_request` workflow'da yuqori darajadagi `concurrency` (group: `${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}`): yangi push eski PR yurishini bekor qiladi. push/schedule ham bor workflow'larda faqat PR yurishlari bekor qilinadi (`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`); ci.yml o'z semantikasini saqlaydi (main bekor qilinmaydi).
+- ci.yml: workflow darajasidagi `paths` YO'Q (tekshiruvlar hisobot bermay qolardi). O'rniga arzon `changes` job (`tools/ci/ci-rejasi.cjs`, merge commit `HEAD^1..HEAD`): faqat `android-native/**` (site-i18n lug'atidan tashqari) → static/unit/perf/build/mcp/mcp-remote o'tkaziladi; faqat `docs/**`, `ops/tasks/**`, `ops/ACTIVE_TASKS.json`, `*.md` (frontend/, mcp/ dan tashqari) → og'ir job'lar o'tkaziladi, static yengil rejimda (`npm run tekshir` governance testlari) yuradi. Shubhada (push, diff olinmadi, boshqa fayl) — hammasi yuradi.
+- `ci-gate`: `success` OK; `skipped` FAQAT `changes.outputs.skip` dagi job uchun OK; failure/cancelled/boshqa skipped va `changes` ning o'zi yiqilsa — qizil. Qo'riqchi: `frontend/testlar/t2_ci_tejash.test.cjs`.

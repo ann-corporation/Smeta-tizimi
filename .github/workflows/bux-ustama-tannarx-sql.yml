@@ -8,6 +8,10 @@ on:
       - 'supabase/migrations/20270204001900_*'
       - 'supabase/migrations/20270204002100_*'
       - 'supabase/tests/bux-ustama-tannarx-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

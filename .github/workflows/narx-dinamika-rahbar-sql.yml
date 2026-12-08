@@ -5,6 +5,10 @@ on:
       - '.github/workflows/narx-dinamika-rahbar-sql.yml'
       - 'supabase/migrations/*t2_narx_dinamika_rahbar*'
       - 'supabase/tests/narx-dinamika-rahbar-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

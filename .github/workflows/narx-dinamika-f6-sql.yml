@@ -6,6 +6,10 @@ on:
       - 'supabase/migrations/*t2_narx_dinamika_f6*'
       - 'supabase/tests/narx-dinamika-f6-pglite.mjs'
       - 'supabase/tests/jarvis-weekly-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

@@ -8,6 +8,10 @@ on:
       - 'supabase/tests/bux-mat-sverka-pglite.mjs'
       - 'supabase/tests/fixtures/bux-mat-kalit.json'
       - 'frontend/src/i18n/lotin-kirill.ts'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

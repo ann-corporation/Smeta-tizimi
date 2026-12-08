@@ -6,6 +6,10 @@ on:
       - 'supabase/migrations/*t2_buxgalteriya_*'
       - 'supabase/migrations/20270204000700_*'
       - 'supabase/tests/bux-pul-yadro-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

@@ -6,6 +6,10 @@ on:
       - 'supabase/migrations/*t2_buxgalteriya*'
       - 'supabase/migrations/*t2_bux_ish_haqi*'
       - 'supabase/tests/buxgalteriya-ish-haqi-pglite.mjs'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:
