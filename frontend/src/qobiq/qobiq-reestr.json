@@ -1,0 +1,32 @@
+{
+  "versiya": 1,
+  "izoh": "Qobiq (yangi Telegramsimon qobiq) bo'limlari, chiplari, «+» bandlari va Asboblar panjarasi — YAGONA reestr. Veb shu faylni o'qiydi; Windows (Compose) va Android keyingi qadamda aynan shu shaklni o'qiydi (egasi 08.12: uch tilda uch xil menyu bo'lmasin). Sahifa kalitlari lib/reestr/sahifa.ts (SAHIFALAR) dagi `kalit`; faqat inventarda ISHLAYDI deb belgilangan sahifalar kiradi (01_SAHIFALAR_INVENTAR.md).",
+  "bolimlar": [
+    { "kod": "suhbatlar", "belgi": "💬", "nom": "Suhbatlar", "yol": "/q/suhbatlar", "uy": true },
+    { "kod": "obyektlar", "belgi": "🏗", "nom": "Obyektlar", "yol": "/q/obyektlar" },
+    { "kod": "tarmoq", "belgi": "🌐", "nom": "Tarmoq", "yol": "/q/tarmoq" },
+    { "kod": "asboblar", "belgi": "▦", "nom": "Asboblar", "yol": "/q/asboblar" }
+  ],
+  "suhbatChiplari": [
+    { "kod": "hammasi", "nom": "Hammasi" },
+    { "kod": "obyektlar", "nom": "Obyektlar" },
+    { "kod": "shaxsiy", "nom": "Shaxsiy" },
+    { "kod": "kanallar", "nom": "Kanallar" },
+    { "kod": "botlar", "nom": "Botlar" }
+  ],
+  "qoshish": [
+    { "kod": "chat", "nom": "Yangi chat", "yol": "/q/suhbatlar?yangi=1" },
+    { "kod": "obyekt", "nom": "Obyekt", "sahifa": "obyektlar" },
+    { "kod": "hujjat", "nom": "Hujjat", "sahifa": "documents" }
+  ],
+  "tarmoq": ["tomonlar-katalog", "kontragentlar"],
+  "obyektlarUmumiy": "dashboard",
+  "asboblar": [
+    { "guruh": "Smeta", "sahifalar": ["smeta-studio", "holat", "smeta-narxlash", "nakrutka", "narxlar"] },
+    { "guruh": "Fakt va ijro", "sahifalar": ["fakt", "m29", "aosr", "f2-tayyorlash", "f2", "f2-tarix", "f2-reestr", "nakopitelniy"] },
+    { "guruh": "Moliya va shartnoma", "sahifalar": ["moliya", "solishtiruv", "shartnoma-liniya"] },
+    { "guruh": "Hujjat", "sahifalar": ["documents", "hujjat-nazorat"] },
+    { "guruh": "Ombor va ta‘minot", "sahifalar": ["logistika"] },
+    { "guruh": "Kompaniya", "sahifalar": ["kompaniya", "tokenlar", "hujjat-dizayn", "korzinka"] }
+  ]
+}

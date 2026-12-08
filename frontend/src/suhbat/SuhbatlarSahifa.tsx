@@ -13,6 +13,7 @@ import { BOSH_HOLAT, jamiOqilmagan, reducer, royxatFiltr, suhbatNomi, type Kutil
 import { SuhbatUlanish, suhbatApi, type Faollik, type Odam } from './api';
 import { MaxfiylikOynasi } from './Maxfiylik';
 import { HavolaOynasi, nusxala } from './Havola';
+import { chipFiltr, suhbatChiplari, type SuhbatChipKod } from '../qobiq/reestr';
 
 const XATO: Record<string, string> = {
   RUXSAT_YOQ: 'Bu odam bilan yozishib bo‘lmaydi: u maxfiylik sozlamasini cheklagan yoki sizni bloklagan.',
@@ -40,7 +41,8 @@ function Avatar({ nom, guruh }: { nom: string; guruh?: boolean }) {
   );
 }
 
-export default function SuhbatlarSahifa() {
+/** `qobiq` — yangi Qobiq (/q) ichida: balandlik qobiq beradi, ro'yxat tepasida filtr chiplari chiqadi, «+» → ?yangi=1. */
+export default function SuhbatlarSahifa({ qobiq = false }: { qobiq?: boolean } = {}) {
   const [h, dispatch] = useReducer(reducer, BOSH_HOLAT);
   const [params, setParams] = useSearchParams();
   const ochiq = params.get('s');
@@ -48,6 +50,7 @@ export default function SuhbatlarSahifa() {
   const [wsOchiq, setWsOchiq] = useState(false);
   const [qidiruv, setQidiruv] = useState('');
   const [yangiOyna, setYangiOyna] = useState(false);
+  const [chip, setChip] = useState<SuhbatChipKod>('hammasi');
   const [maxfiylikOyna, setMaxfiylikOyna] = useState(false);
   const ulanish = useRef<SuhbatUlanish | null>(null);
   const holatRef = useRef(h);
@@ -60,6 +63,14 @@ export default function SuhbatlarSahifa() {
   }, []);
 
   useEffect(() => { void royxatYukla(); }, [royxatYukla]);
+
+  // Qobiqdagi «+ → Yangi chat»: mavjud «Yangi suhbat» oynasini ochadi (qidiruv parametri tozalanadi).
+  const yangiSorov = params.get('yangi');
+  useEffect(() => {
+    if (!yangiSorov) return;
+    setYangiOyna(true);
+    setParams(p => { const n = new URLSearchParams(p); n.delete('yangi'); return n; }, { replace: true });
+  }, [yangiSorov, setParams]);
 
   // Taklif havolasi (?havola=KOD): server tekshiradi (muddat, bekor, blok), Worker a'zo qiladi
   const havolaKod = params.get('havola');
@@ -92,7 +103,12 @@ export default function SuhbatlarSahifa() {
     else if (r.code !== 'TARMOQ') dispatch({ t: 'kutilgan_xato', klient_id: k.klient_id, xato: r.code });
   }, []);
 
-  const filtr = useMemo(() => royxatFiltr(h, qidiruv, qidiruvKaliti, t(NOMALUM)), [h, qidiruv]);
+  const chiplar = useMemo(() => (qobiq ? suhbatChiplari(h.royxat) : []), [qobiq, h.royxat]);
+  const faolChip = chiplar.some(c => c.kod === chip) ? chip : 'hammasi';
+  const filtr = useMemo(() => {
+    const q = royxatFiltr(h, qidiruv, qidiruvKaliti, t(NOMALUM));
+    return qobiq ? chipFiltr(q, faolChip) : q;
+  }, [h, qidiruv, qobiq, faolChip]);
   const element = h.royxat.find(e => e.suhbat === ochiq) ?? null;
 
   if (holat === 'yuklanmoqda') return <div className="p-6 text-sm text-slate-500">{t('Yuklanmoqda…')}</div>;
@@ -107,7 +123,7 @@ export default function SuhbatlarSahifa() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+    <div className={`flex min-h-0 overflow-hidden border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 ${qobiq ? 'h-full flex-1' : 'h-[calc(100dvh-4rem)] rounded-lg border'}`}>
       <aside className={`${ochiq ? 'hidden md:flex' : 'flex'} w-full flex-col border-r border-slate-200 md:w-80 dark:border-slate-700`}>
         <div className="flex items-center gap-2 border-b border-slate-200 p-3 dark:border-slate-700">
           <h1 className="flex-1 text-base font-semibold">{t('Suhbatlar')}</h1>
@@ -124,6 +140,14 @@ export default function SuhbatlarSahifa() {
           <Search size={16} className="text-slate-400" />
           <input className="w-full bg-transparent text-sm outline-none" placeholder={t('Qidirish')} value={qidiruv} onChange={e => setQidiruv(e.target.value)} />
         </label>
+        {chiplar.length > 1 && (
+          <div className="flex gap-1 overflow-x-auto px-2 pb-2" role="tablist" aria-label={t('Suhbat turi')} data-testid="suhbat-chiplar">
+            {chiplar.map(c => (
+              <button key={c.kod} type="button" role="tab" aria-selected={c.kod === faolChip} data-testid={`chip-${c.kod}`} onClick={() => setChip(c.kod)}
+                className={`shrink-0 rounded-full px-3 py-1 text-xs ${c.kod === faolChip ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>{t(c.nom)}</button>
+            ))}
+          </div>
+        )}
         <ul className="flex-1 overflow-y-auto">
           {filtr.length === 0 && <li className="p-4 text-center text-sm text-slate-500">{h.royxat.length ? t('Hech narsa topilmadi.') : t('Hali suhbat yo‘q. Yangi suhbat boshlang.')}</li>}
           {filtr.map(e => {

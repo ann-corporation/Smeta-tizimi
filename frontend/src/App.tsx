@@ -15,6 +15,14 @@ import { BrauzerKirish, IlovaQaytdi } from './kirish/IlovaKirish';
 
 const AdminShell = lazy(() => import('./admin/AdminShell'));
 const BossShell = lazy(() => import('./boss/BossShell'));
+/* QOBIQ (Faza 1): yangi Telegramsimon qobiq — eski admin qobig'iga PARALLEL, ixtiyoriy (/q/*). Eski sahifalar o'ng oynada ochiladi. */
+const QobiqShell = lazy(() => import('./qobiq/QobiqShell'));
+const QobiqUy = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.QobiqUy })));
+const QobiqSuhbat = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.SuhbatBolim })));
+const QobiqObyekt = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.ObyektBolim })));
+const QobiqTarmoq = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.TarmoqBolim })));
+const QobiqAsboblar = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsboblarBolim })));
+const QobiqAsbobYoli = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsbobYoli })));
 /* INTRO-TEZLIK-20261203: taklif/ulash sahifalari api/t2-* (supabase, hisob-yadro) ni tortadi — ommaviy bosh sahifa ularni yuklamasin. */
 const QoshilSahifa = lazy(() => import('./kirish/QoshilSahifa'));
 const TaklifSahifa = lazy(() => import('./kirish/TaklifSahifa'));
@@ -412,6 +420,23 @@ export default function App() {
               shikoyatining ildizi shu. Adashgan manzil chiqarib yuborish
               uchun sabab EMAS. */}
           <Route path="*" element={<SahifaTopilmadi />} />
+        </Route>
+
+        {/* Qobiq (yangi ko'rinish, sinov): bo'limlar qobiq/qobiq-reestr.json da; /q/a/* — mavjud /admin sahifasi o'ng oynada. */}
+        <Route path="/q" element={
+          <Suspense fallback={<SahifaYuklanmoqda />}>
+            <QobiqShell />
+          </Suspense>
+        }>
+          <Route index element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqUy /></Suspense>} />
+          <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSuhbat /></Suspense>} />
+          <Route path="obyektlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqObyekt /></Suspense>} />
+          <Route path="obyektlar/:id" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqObyekt /></Suspense>} />
+          <Route path="tarmoq" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqTarmoq /></Suspense>} />
+          <Route path="tarmoq/:kalit" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqTarmoq /></Suspense>} />
+          <Route path="asboblar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAsboblar /></Suspense>} />
+          <Route path="a/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAsbobYoli /></Suspense>} />
+          <Route path="*" element={<Navigate to="/q" replace />} />
         </Route>
 
         {/* Boss shell and routes */}

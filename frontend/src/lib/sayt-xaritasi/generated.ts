@@ -234,6 +234,12 @@ export const GENERATED_SITE_MAP = {
     "shartnoma",
     "kalkulyator",
     "*",
+    "/q",
+    "obyektlar/:id",
+    "tarmoq",
+    "tarmoq/:kalit",
+    "asboblar",
+    "a/*",
     "/boss",
     "eski"
   ],
