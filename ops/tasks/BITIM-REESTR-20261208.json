@@ -1,0 +1,27 @@
+{
+  "id": "BITIM-REESTR-20261208",
+  "title": "Faza 3: Obyekt va bitim - bitim reestri, turlar katalogi, obyekt pasporti (backend + minimal o'qish UI)",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/bitim-reestr",
+  "base_sha": "64c9b3313",
+  "status": "in_progress",
+  "depends_on": [],
+  "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md", "docs/architecture/ekotizim/E9_BITIM_REESTR.md"],
+  "production_write_allowed": false,
+  "owns": [
+    "docs/architecture/ekotizim/E9_BITIM_REESTR.md",
+    "supabase/migrations/20270212001900_t2_bitim_reestr_v1.sql",
+    "supabase/migrations/20270212001900_t2_bitim_reestr_v1.rollback.sql",
+    "supabase/migrations/20270212001900_t2_bitim_reestr_v1.acceptance.sql",
+    "supabase/tests/bitim-reestr-pglite.mjs",
+    "frontend/functions/api/bitim.ts",
+    "frontend/functions/api/bitim.test.ts",
+    "frontend/src/admin/bitim/",
+    "frontend/src/api/t2-bitim.ts",
+    "frontend/src/lib/bitim/",
+    "frontend/src/i18n/lugat/qism/bitim.json",
+    "ops/tasks/BITIM-REESTR-20261208.json"
+  ],
+  "note": "Kichik tahrirlar: permission-policy.ts (SCOPED_APIS 'bitim' + company.read), App.tsx (/admin/bitimlar marshruti), domen.ts (t2_bitim -> tomonlar), pageCatalog.ts + generated.ts (site-map:generate), android site-i18n (scripts/site-i18n.mjs). frontend/src/qobiq/ ga tegilmadi. Migratsiya QO'LLANMAGAN, backfill ISHGA TUSHIRILMAGAN."
+}

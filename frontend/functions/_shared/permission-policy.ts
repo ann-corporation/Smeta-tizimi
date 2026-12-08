@@ -62,7 +62,7 @@ export function dataPermission(name: string, write: boolean, body: Record<string
 
 /** Public/auth/webhook/catalog endpoints retain their own guards. All tenant business APIs are covered here. */
 export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contract-scope','sb','sb-yoz','company','sessiya','smeta-studio','smeta-yukla','smeta-ai','smeta-narx-agent','f2-moslash',
-  'hujjat-nazorat','hujjat-ol','hujjat-royxat','hujjat-yarat','hujjat-yukla','boss-dashboard','boss-documents','system-control','tomon','loyihachi','loyiha-smeta','loyiha-ai-oqish','loyiha-ekstraksiya','foto-dalil','foto-ai','hujjat-aylanish','kutilmoqda','laboratoriya','agent-ish','ai-ishchi','ai-savol','ai-parse','gas','boshqaruv','agent-control',
+  'hujjat-nazorat','hujjat-ol','hujjat-royxat','hujjat-yarat','hujjat-yukla','boss-dashboard','boss-documents','system-control','tomon','loyihachi','loyiha-smeta','loyiha-ai-oqish','loyiha-ekstraksiya','foto-dalil','foto-ai','hujjat-aylanish','kutilmoqda','bitim','laboratoriya','agent-ish','ai-ishchi','ai-savol','ai-parse','gas','boshqaruv','agent-control',
   /* Obyekt paketi (ADR OBYEKT_PAKET §1.4): smeta + holat + F2 ro'yxati + nakrutka — faqat o'qish. */
   'obyekt-paket','obyekt-tugun-summa','normativ-qidir',
   /* Saqlanmagan F-2 qoralama jami (faqat o'qish, alohida POST handler; sb.ts o'qish eshigi GET bo'lib qoladi): body.obyekt_id -> kompaniya middleware'da. */
@@ -124,6 +124,9 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'laboratoriya') return method === 'POST' && b.amal === 'sorov_yarat' ? 'document.write' : 'document.read';
   /* Sizdan kutilmoqda (S1): faqat o'qish; kirish chegarasi — kompaniyaning faol a'zosi (company.read). Rol bo'yicha tugmalar va obyekt doirasi bazada (t2_kutilmoqda_v1). */
   if (api === 'kutilmoqda') return 'company.read';
+  /* Bitim reestri (3-bosqich, E9): faqat o'qish; kirish chegarasi — aktor ish joyining faol a'zosi (company.read); obyekt_id egasi ham tekshiriladi.
+     «Kompaniya shu bitimning tomonimi» qoidasi bazada (t2_bitim_*_v1): tomon bo'lmasa TOPILMADI. */
+  if (api === 'bitim') return 'company.read';
   /* Hujjat aylanishi: qaror/qabul/o'qildi belgisi qatnashchi tomonda ham bo'ladi (inspektor, texnadzor) — rol bazada tekshiriladi. */
   if (api === 'hujjat-aylanish') return method === 'GET' || ['zanjir_qaror', 'xat_qabul', 'bildirishnoma_oqildi'].includes(String(b.amal)) ? 'document.read' : 'document.write';
   /* Loyihachi/chizma: kirish chegarasi document.read; aniq capability (design.write/design.issue/document.write) bazada RPC birinchi qatorida. */
