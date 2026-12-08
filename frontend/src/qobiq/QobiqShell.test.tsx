@@ -19,13 +19,14 @@ vi.mock('../umumiy/kontekst/KompaniyaKontekst', () => ({ KompaniyaProvider: ({ c
 vi.mock('../api/hooks', () => ({ useSessiya: () => ({ isLoading: false, isError: false, data: { email: 'a@b.c' }, refetch: vi.fn(), isFetching: false }) }));
 vi.mock('../api/t2-modul', () => ({ useModullar: () => ({ data: undefined }) }));
 vi.mock('../api/t2-token', () => ({ tokenHolatOl: vi.fn(async (id: number) => ({ ok: true, natija: { balans: id === 3 ? 120 : 4300 } })) }));
+vi.mock('../api/t2-obyektlar-kesh', () => ({ useT2ObyektlarRoyxati: () => ({ obyektlar: [{ id: 5, nom: 'Anor residence' }, { id: 6, nom: 'SINOV obyekt' }], yuklanmoqda: false, xato: '' }) }));
 vi.mock('../umumiy/ui/CommandPalette', () => ({ CommandPalette: () => null }));
 import QobiqShell from './QobiqShell';
 
 const qur = (yol = '/q/asboblar') => render(
   <QueryClientProvider client={new QueryClient()}>
     <MemoryRouter initialEntries={[yol]}>
-      <Routes><Route path="/q" element={<QobiqShell />}><Route path="asboblar" element={<div>ASBOBLAR</div>} /><Route path="suhbatlar" element={<div>SUHBAT</div>} /></Route></Routes>
+      <Routes><Route path="/q" element={<QobiqShell />}><Route path="asboblar" element={<div>ASBOBLAR</div>} /><Route path="bosh" element={<div>BOSH</div>} /></Route></Routes>
     </MemoryRouter>
   </QueryClientProvider>,
 );
@@ -33,10 +34,11 @@ const qur = (yol = '/q/asboblar') => render(
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 describe('Qobiq qobig‘i', () => {
-  it('chap relsda aynan 4 bo‘lim va pastki 4 tab', () => {
+  it('chap relsda aynan 2 bo‘lim (Bosh, Asboblar) va pastki 2 tab; Tarmoq yo‘q', () => {
     qur();
-    expect(screen.getByTestId('qobiq-rels').querySelectorAll('a')).toHaveLength(4);
-    expect(screen.getByTestId('qobiq-tablar').querySelectorAll('button')).toHaveLength(4);
+    expect(screen.getByTestId('qobiq-rels').querySelectorAll('a')).toHaveLength(2);
+    expect(screen.getByTestId('qobiq-tablar').querySelectorAll('button')).toHaveLength(2);
+    expect(screen.queryByTestId('rels-tarmoq')).toBeNull();
     expect(screen.getByText('ASBOBLAR')).toBeTruthy();
   });
 
@@ -44,7 +46,9 @@ describe('Qobiq qobig‘i', () => {
     qur();
     const sel = screen.getByTestId('qobiq-ish-joyi') as HTMLSelectElement;
     expect([...sel.options].map((o) => o.textContent)).toEqual(['🏢 NEW TIMES', '👤 Shaxsiy']);
-    expect(screen.getByTestId('qobiq-qidiruv')).toBeTruthy();
+    expect(screen.getAllByRole('searchbox')).toHaveLength(1); // yagona qidiruv
+    expect(screen.queryByTestId('qobiq-eski-havola')).toBeNull(); // panelda «Eski ko‘rinish» yo‘q
+    expect(screen.queryByText('QURAI')).toBeNull();
     expect((await screen.findByTestId('balans-men')).textContent).toContain('Men');
     expect(await screen.findByText('120')).toBeTruthy();
     expect(screen.getByTestId('balans-kompaniya').textContent).toContain('Kompaniya');
@@ -58,18 +62,28 @@ describe('Qobiq qobig‘i', () => {
     expect(KOMP.v.tanla).toHaveBeenCalledWith(3);
   });
 
-  it('«+» menyusi: Yangi chat, Obyekt, Hujjat', () => {
+  it('«+» menyusida faqat to‘g‘ridan-to‘g‘ri yaratadigan band: Yangi chat', () => {
     qur();
     fireEvent.click(screen.getByTestId('qobiq-qosh'));
     expect(screen.getByTestId('qosh-chat')).toBeTruthy();
-    expect(screen.getByTestId('qosh-obyekt')).toBeTruthy();
-    expect(screen.getByTestId('qosh-hujjat')).toBeTruthy();
+    expect(screen.queryByTestId('qosh-obyekt')).toBeNull();
+    expect(screen.queryByTestId('qosh-hujjat')).toBeNull();
+  });
+
+  it('yagona qidiruv: obyekt va asbob bo‘yicha guruhlangan natija, SINOV yashirin', () => {
+    qur();
+    const inp = screen.getByTestId('qobiq-qidiruv');
+    fireEvent.focus(inp);
+    fireEvent.change(inp, { target: { value: 'ano' } });
+    expect(screen.getByTestId('qidiruv-obyekt-5')).toBeTruthy();
+    fireEvent.change(inp, { target: { value: 'sinov' } });
+    expect(screen.queryByTestId('qidiruv-obyekt-6')).toBeNull();
   });
 
   it('telefon tabi bo‘limga o‘tkazadi; profil menyusida «Eski ko‘rinish» bor', () => {
     qur();
-    fireEvent.click(screen.getByTestId('tab-suhbatlar'));
-    expect(screen.getByText('SUHBAT')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('tab-bosh'));
+    expect(screen.getByText('BOSH')).toBeTruthy();
     fireEvent.click(screen.getByTestId('qobiq-profil'));
     expect(screen.getByTestId('qobiq-eski')).toBeTruthy();
   });

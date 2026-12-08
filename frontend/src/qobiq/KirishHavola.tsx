@@ -15,13 +15,15 @@ export function QobiqKirishHavola() {
   const navigate = useNavigate();
   const uid = k.foydalanuvchi?.id ?? null;
   const oyna = qobiqOynaMi();
+  /* Qabul sinovidan o'tmaguncha (05_FABLE_QOBIQ_BAHO.md §3) tugma va /q ga yo'naltirish FAQAT platforma superadmini uchun. */
+  const ruxsat = !!k.superadmin;
 
   useEffect(() => {
-    if (oyna || uid == null || joy.pathname !== '/admin') return;
+    if (!ruxsat || oyna || uid == null || joy.pathname !== '/admin') return;
     if (qobiqTanlandimi(uid)) navigate('/q', { replace: true });
-  }, [oyna, uid, joy.pathname, navigate]);
+  }, [ruxsat, oyna, uid, joy.pathname, navigate]);
 
-  if (oyna) return null;
+  if (oyna || !ruxsat) return null;
   return (
     <button
       type="button"

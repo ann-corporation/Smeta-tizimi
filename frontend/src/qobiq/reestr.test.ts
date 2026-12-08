@@ -5,7 +5,7 @@ import type { NavKontekst } from '../lib/nav/navFiltr';
 import {
   QOBIQ_BOLIMLAR, QOBIQ_REESTR, QOBIQ_UY, asboblarPanjarasi, bolimYoldan, chipFiltr, korinadiganIshJoylari, oynaManzili, qobiqOynaMi,
   qobiqTanlandimi, qobiqTanlovQoy, qobiqYoliga, qoshishBandlari, sahifaKalitKorinadi, suhbatChiplari, tarmoqSahifalari,
-  type ChipElement,
+  type ChipElement, obyektQoshilgan, obyektSahifaManzili, obyektTablari, oxirgiQosh, OXIRGI_MAX, pinAlmashtir, pinOl,
 } from './reestr';
 
 const BOSS: NavKontekst = { superadmin: false, rol: 'boss' };
@@ -13,10 +13,10 @@ const SUPER: NavKontekst = { superadmin: true, rol: 'superadmin' };
 const KUZATUVCHI: NavKontekst = { superadmin: false, rol: 'kuzatuvchi' };
 
 describe('Qobiq bo‘limlar reestri', () => {
-  it('aynan 4 doimiy bo‘lim, tartib: Suhbatlar (uy), Obyektlar, Tarmoq, Asboblar', () => {
-    expect(QOBIQ_BOLIMLAR.map((b) => b.kod)).toEqual(['suhbatlar', 'obyektlar', 'tarmoq', 'asboblar']);
-    expect(QOBIQ_BOLIMLAR.map((b) => b.belgi)).toEqual(['💬', '🏗', '🌐', '▦']);
-    expect(QOBIQ_UY.kod).toBe('suhbatlar');
+  it('aynan 2 bo‘lim (PR-A): Bosh (uy), Asboblar; Tarmoq yashirin', () => {
+    expect(QOBIQ_BOLIMLAR.map((b) => b.kod)).toEqual(['bosh', 'asboblar']);
+    expect(QOBIQ_BOLIMLAR.map((b) => b.belgi)).toEqual(['🏠', '▦']);
+    expect(QOBIQ_UY.kod).toBe('bosh');
     expect(QOBIQ_BOLIMLAR.filter((b) => b.uy)).toHaveLength(1);
     for (const b of QOBIQ_BOLIMLAR) expect(b.yol).toBe(`/q/${b.kod}`);
   });
@@ -25,6 +25,9 @@ describe('Qobiq bo‘limlar reestri', () => {
     const matnlar = [
       ...QOBIQ_BOLIMLAR.map((b) => b.nom),
       ...QOBIQ_REESTR.suhbatChiplari.map((c) => c.nom),
+      ...QOBIQ_REESTR.boshChiplari.map((c) => c.nom),
+      ...QOBIQ_REESTR.obyektTablari.map((c) => c.nom),
+      ...Object.values(QOBIQ_REESTR.asbobNomlari),
       ...QOBIQ_REESTR.qoshish.map((b) => b.nom),
       ...QOBIQ_REESTR.asboblar.map((g) => g.guruh),
     ];
@@ -33,7 +36,7 @@ describe('Qobiq bo‘limlar reestri', () => {
   });
 
   it('asbob/tarmoq/«+»/umumiy sahifa kalitlari sahifa reestrida bor, texnik emas va takrorlanmaydi', () => {
-    const kalitlar = [...QOBIQ_REESTR.asboblar.flatMap((g) => g.sahifalar), QOBIQ_REESTR.obyektlarUmumiy,
+    const kalitlar = [...QOBIQ_REESTR.asboblar.flatMap((g) => g.sahifalar), QOBIQ_REESTR.obyektlarUmumiy, ...QOBIQ_REESTR.obyektTablari.map((x) => x.sahifa),
       ...QOBIQ_REESTR.qoshish.flatMap((b) => (b.sahifa ? [b.sahifa] : []))];
     const bor = new Set(SAHIFALAR.map((s) => s.kalit));
     expect(kalitlar.filter((k) => !bor.has(k))).toEqual([]);
@@ -48,25 +51,32 @@ describe('Qobiq bo‘limlar reestri', () => {
   });
 
   it('bolimYoldan: /q/a/* asboblar bo‘limiga, noma‘lum — uyga', () => {
-    expect(bolimYoldan('/q/obyektlar/5')).toBe('obyektlar');
-    expect(bolimYoldan('/q/tarmoq')).toBe('tarmoq');
+    expect(bolimYoldan('/q/bosh')).toBe('bosh');
     expect(bolimYoldan('/q/a/f2-tayyorlash')).toBe('asboblar');
-    expect(bolimYoldan('/q')).toBe('suhbatlar');
-    expect(bolimYoldan('/q/nomalum')).toBe('suhbatlar');
+    expect(bolimYoldan('/q')).toBe('bosh');
+    expect(bolimYoldan('/q/nomalum')).toBe('bosh');
   });
 });
 
 describe('Asboblar panjarasi (ruxsat va modul hurmat qilinadi)', () => {
   it('boss ko‘radi: smeta studiyasi, fakt, F2, nakopitelniy, M-29, disk, moliya, ta‘minot, shartnoma', () => {
     const kalitlar = asboblarPanjarasi(BOSS).flatMap((g) => g.sahifalar.map((s) => s.kalit));
-    for (const k of ['smeta-studio', 'fakt', 'f2-tayyorlash', 'nakopitelniy', 'm29', 'documents', 'moliya', 'logistika', 'shartnoma-liniya']) expect(kalitlar).toContain(k);
+    for (const k of ['smeta-studio', 'holat', 'narxlar', 'fakt', 'f2-tayyorlash', 'm29', 'aosr', 'documents', 'moliya', 'solishtiruv', 'logistika', 'shartnoma-liniya']) expect(kalitlar).toContain(k);
+    expect(kalitlar.length).toBeLessThanOrEqual(12);
+  });
+
+  it('F-2 variantlari BITTA plitka; sozlamalar (Kompaniya, Tokenlar, Hujjat dizayni, Korzinka) asbob emas', () => {
+    const kalitlar = asboblarPanjarasi(SUPER).flatMap((g) => g.sahifalar.map((s) => s.kalit));
+    expect(kalitlar.filter((k) => k.startsWith('f2'))).toEqual(['f2-tayyorlash']);
+    expect(asboblarPanjarasi(SUPER).flatMap((g) => g.sahifalar).find((s) => s.kalit === 'f2-tayyorlash')?.nom).toBe('F-2');
+    for (const k of ['kompaniya', 'tokenlar', 'hujjat-dizayn', 'korzinka']) expect(kalitlar).not.toContain(k);
   });
 
   it('qobiqYol — /q/a/ ostida, asl /admin yo‘li saqlanadi', () => {
     const s = sahifaKalitKorinadi('f2-tayyorlash', BOSS);
     expect(s?.yol).toBe('/admin/f2-tayyorlash');
     expect(s?.qobiqYol).toBe('/q/a/f2-tayyorlash');
-    expect(qobiqYoliga('/q/suhbatlar')).toBe('/q/suhbatlar');
+    expect(qobiqYoliga('/q/bosh')).toBe('/q/bosh');
   });
 
   it('faqat ko‘rish roli yozuvchi asboblarni ko‘rmaydi (menyu filtri bilan bir xil)', () => {
@@ -86,21 +96,16 @@ describe('Asboblar panjarasi (ruxsat va modul hurmat qilinadi)', () => {
     expect(sahifaKalitKorinadi('yoq-sahifa', SUPER)).toBeNull();
   });
 
-  it('Tarmoq: reestrdagi mavjud sahifalar (kontragentlar); katalog reestrga tushsa o‘zi paydo bo‘ladi', () => {
-    const k = tarmoqSahifalari(BOSS).map((s) => s.kalit);
-    expect(k).toContain('kontragentlar');
-    for (const x of k) expect(QOBIQ_REESTR.tarmoq).toContain(x);
+  it('Tarmoq 5-bosqichgacha yashirin: reestrda sahifa yo‘q', () => {
+    expect(tarmoqSahifalari(BOSS)).toEqual([]);
   });
 });
 
 describe('«+» tugmasi', () => {
-  it('Yangi chat doim bor; Obyekt va Hujjat faqat sahifasi ko‘rinsa', () => {
+  it('faqat to‘g‘ridan-to‘g‘ri yaratadigan band: Yangi chat (obyekt yaratish oynasi hali yo‘q — sahifa-havola qo‘yilmaydi)', () => {
     const boss = qoshishBandlari(BOSS);
-    expect(boss.map((b) => b.kod)).toEqual(['chat', 'obyekt', 'hujjat']);
-    expect(boss.find((b) => b.kod === 'chat')?.qobiqYol).toBe('/q/suhbatlar?yangi=1');
-    expect(boss.find((b) => b.kod === 'obyekt')?.qobiqYol).toBe('/q/a/obyektlar');
-    const bosh = qoshishBandlari({ superadmin: false, rol: '', permissions: [] });
-    expect(bosh.map((b) => b.kod)).not.toContain('obyekt');
+    expect(boss.map((b) => b.kod)).toEqual(['chat']);
+    expect(boss[0].qobiqYol).toBe('/q/bosh?yangi=1');
   });
 });
 
@@ -164,5 +169,52 @@ describe('oynaManzili (iframe xavfsizligi)', () => {
     expect(oynaManzili('a/../b')).toBeNull();
     expect(oynaManzili('')).toBeNull();
     expect(oynaManzili('x', '?a=1#h')).toBe('/admin/x');
+  });
+});
+
+describe('Obyekt konteksti (PR-A): tab mavjud sahifani SHU obyekt bilan ochadi', () => {
+  it('manzil: obyekt va loyiha parametri, holat sahifasida obyekt yo‘lda', () => {
+    expect(obyektSahifaManzili('/admin/f2-tayyorlash', 42)).toBe('/admin/f2-tayyorlash?obyekt=42');
+    expect(obyektSahifaManzili('/admin/f2-tayyorlash', 42, 7)).toBe('/admin/f2-tayyorlash?obyekt=42&loyiha=7');
+    expect(obyektSahifaManzili('/admin/holat', 42, null, true)).toBe('/admin/holat/42');
+    expect(obyektSahifaManzili('/admin/holat', 42, 7, true)).toBe('/admin/holat/42?loyiha=7');
+  });
+
+  it('har tab o‘z sahifasini shu obyekt bilan ochadi; ruxsatsiz tab chiqmaydi', () => {
+    const tablar = obyektTablari(SUPER, 42, 7);
+    expect(tablar.map((x) => x.kod)).toEqual(['umumiy', 'fakt', 'f2', 'hujjatlar', 'pul', 'ombor']);
+    expect(tablar.find((x) => x.kod === 'f2')?.manzil).toBe('/admin/f2-tayyorlash?obyekt=42&loyiha=7');
+    expect(tablar.find((x) => x.kod === 'umumiy')?.manzil).toBe('/admin/holat/42?loyiha=7');
+    for (const x of tablar) expect(oynaManzili(x.manzil.slice('/admin/'.length).split('?')[0], '?' + (x.manzil.split('?')[1] ?? ''))).toBe(x.manzil);
+    const kuz = obyektTablari(KUZATUVCHI, 42).map((x) => x.kod);
+    expect(kuz).not.toContain('f2');
+  });
+
+  it('asbob oynasida oxirgi obyekt manzilga qo‘shiladi, mavjud obyektni almashtirmaydi', () => {
+    expect(obyektQoshilgan('/admin/fakt', 5)).toBe('/admin/fakt?obyekt=5');
+    expect(obyektQoshilgan('/admin/fakt?obyekt=9', 5)).toBe('/admin/fakt?obyekt=9');
+    expect(obyektQoshilgan('/admin/fakt?x=1', 5)).toBe('/admin/fakt?x=1&obyekt=5');
+    expect(obyektQoshilgan('/admin/fakt', null)).toBe('/admin/fakt');
+    expect(obyektQoshilgan('https://evil.com', 5)).toBe('https://evil.com');
+  });
+});
+
+describe('Brauzer xotirasi: oxirgi ishlatilganlar va qadash', () => {
+  it('oxirgi: yangisi boshida, takrorsiz, 6 tagacha', () => {
+    let r: ReturnType<typeof oxirgiQosh> = [];
+    for (let i = 0; i < 9; i++) r = oxirgiQosh(r, { tur: 'asbob', kalit: 'k' + i, nom: 'n' + i, yol: '/q/a/x' + i });
+    expect(r).toHaveLength(OXIRGI_MAX);
+    expect(r[0].kalit).toBe('k8');
+    r = oxirgiQosh(r, { tur: 'asbob', kalit: 'k5', nom: 'n5', yol: '/q/a/x5' });
+    expect(r.map((x) => x.kalit)).toEqual(['k5', 'k8', 'k7', 'k6', 'k4', 'k3']);
+  });
+
+  it('qadash har foydalanuvchi va ish joyi uchun alohida', () => {
+    localStorage.clear();
+    expect(pinAlmashtir(1, 10, 'o:5')).toEqual(['o:5']);
+    expect(pinOl(1, 10)).toEqual(['o:5']);
+    expect(pinOl(2, 10)).toEqual([]);
+    expect(pinOl(1, 11)).toEqual([]);
+    expect(pinAlmashtir(1, 10, 'o:5')).toEqual([]);
   });
 });

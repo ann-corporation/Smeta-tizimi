@@ -3,9 +3,9 @@
  * (`/api/suhbat-ws`), uzilganda HTTP'ga o'tadi; yuborilmagan xabar navbatda qoladi va ulanish tiklanganda qayta ketadi.
  * Dizayn QURAI'niki (Tailwind + lucide), Telegram ko'rinishi nusxalanmaydi. ADR: docs/architecture/SUHBAT_ADR_2026-12.md.
  */
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, CheckCheck, Clock, Lock, MessageSquarePlus, RotateCw, Reply, Search, Send, Users, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, Clock, Lock, MessageSquarePlus, Pin, RotateCw, Reply, Search, Send, Users, X } from 'lucide-react';
 import { t, tilLocale } from '../i18n/til';
 import { qidiruvKaliti } from '../i18n/lotin-kirill';
 import { toast } from '../umumiy/ui/Toast';
@@ -13,7 +13,8 @@ import { BOSH_HOLAT, jamiOqilmagan, reducer, royxatFiltr, suhbatNomi, type Kutil
 import { SuhbatUlanish, suhbatApi, type Faollik, type Odam } from './api';
 import { MaxfiylikOynasi } from './Maxfiylik';
 import { HavolaOynasi, nusxala } from './Havola';
-import { chipFiltr, suhbatChiplari, type SuhbatChipKod } from '../qobiq/reestr';
+import { chipFiltr, suhbatChiplari, type BoshChipKod, type SuhbatChipKod } from '../qobiq/reestr';
+import { aralashRoyxat, boshChiplari, chatKaliti, korinadiganObyektlar, nisbiVaqt, obyektKaliti, type BoshObyekt } from '../qobiq/bosh';
 
 const XATO: Record<string, string> = {
   RUXSAT_YOQ: 'Bu odam bilan yozishib bo‘lmaydi: u maxfiylik sozlamasini cheklagan yoki sizni bloklagan.',
@@ -41,8 +42,15 @@ function Avatar({ nom, guruh }: { nom: string; guruh?: boolean }) {
   );
 }
 
+/** Qobiq «Bosh»: obyektlar va suhbatlar BITTA ro'yxatda (faollik bo'yicha); o'ng oyna chat ochilmaganda `oyna`. */
+export type BoshProps = {
+  qidiruv: string; obyektlar: BoshObyekt[]; pinlar: string[]; onPin(kalit: string): void;
+  chiplar: { kod: BoshChipKod; nom: string }[]; tepa: ReactNode; oyna: ReactNode; oynaOchiq: boolean;
+  faolObyekt: number | null; onObyekt(id: number): void; bosEkran: ReactNode;
+};
+
 /** `qobiq` — yangi Qobiq (/q) ichida: balandlik qobiq beradi, ro'yxat tepasida filtr chiplari chiqadi, «+» → ?yangi=1. */
-export default function SuhbatlarSahifa({ qobiq = false }: { qobiq?: boolean } = {}) {
+export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boolean; bosh?: BoshProps } = {}) {
   const [h, dispatch] = useReducer(reducer, BOSH_HOLAT);
   const [params, setParams] = useSearchParams();
   const ochiq = params.get('s');
@@ -51,6 +59,7 @@ export default function SuhbatlarSahifa({ qobiq = false }: { qobiq?: boolean } =
   const [qidiruv, setQidiruv] = useState('');
   const [yangiOyna, setYangiOyna] = useState(false);
   const [chip, setChip] = useState<SuhbatChipKod>('hammasi');
+  const [boshChip, setBoshChip] = useState<BoshChipKod>('hammasi');
   const [maxfiylikOyna, setMaxfiylikOyna] = useState(false);
   const ulanish = useRef<SuhbatUlanish | null>(null);
   const holatRef = useRef(h);
@@ -93,7 +102,11 @@ export default function SuhbatlarSahifa({ qobiq = false }: { qobiq?: boolean } =
     return () => { u.yop(); ulanish.current = null; };
   }, [holat]);
 
-  const och = (id: string | null) => setParams(p => { const n = new URLSearchParams(p); if (id) n.set('s', id); else n.delete('s'); return n; }, { replace: false });
+  const och = (id: string | null) => setParams(p => {
+    const n = new URLSearchParams(p);
+    if (id) { n.set('s', id); if (bosh) for (const x of ['o', 'tab', 'k', 'ai', 'bar']) n.delete(x); } else n.delete('s');
+    return n;
+  }, { replace: false });
 
   const yubor = useCallback(async (k: Kutilayotgan) => {
     dispatch({ t: 'kutilmoqda', k });
@@ -106,9 +119,15 @@ export default function SuhbatlarSahifa({ qobiq = false }: { qobiq?: boolean } =
   const chiplar = useMemo(() => (qobiq ? suhbatChiplari(h.royxat) : []), [qobiq, h.royxat]);
   const faolChip = chiplar.some(c => c.kod === chip) ? chip : 'hammasi';
   const filtr = useMemo(() => {
-    const q = royxatFiltr(h, qidiruv, qidiruvKaliti, t(NOMALUM));
-    return qobiq ? chipFiltr(q, faolChip) : q;
-  }, [h, qidiruv, qobiq, faolChip]);
+    const q = royxatFiltr(h, bosh ? bosh.qidiruv : qidiruv, qidiruvKaliti, t(NOMALUM));
+    return qobiq && !bosh ? chipFiltr(q, faolChip) : q;
+  }, [h, qidiruv, qobiq, faolChip, bosh]);
+  const boshChiplar = bosh ? boshChiplari(bosh.chiplar, korinadiganObyektlar(bosh.obyektlar).length, filtr.length) : [];
+  const faolBoshChip = boshChiplar.some(c => c.kod === boshChip) ? boshChip : 'hammasi';
+  const aralash = useMemo(() => (bosh
+    ? aralashRoyxat(filtr.map(e => ({ id: e.suhbat, vaqt: e.oxirgi_vaqt, nom: suhbatNomi(h, e, t(NOMALUM)), e })), bosh.obyektlar,
+      { chip: faolBoshChip, qidiruv: bosh.qidiruv, pinlar: bosh.pinlar })
+    : []), [bosh, filtr, h, faolBoshChip]);
   const element = h.royxat.find(e => e.suhbat === ochiq) ?? null;
 
   if (holat === 'yuklanmoqda') return <div className="p-6 text-sm text-slate-500">{t('Yuklanmoqda…')}</div>;
@@ -122,11 +141,12 @@ export default function SuhbatlarSahifa({ qobiq = false }: { qobiq?: boolean } =
     );
   }
 
+  const bosOyna = bosh && !ochiq ? bosh.oyna : <div className="m-auto text-sm text-slate-400">{ochiq ? t('Suhbat topilmadi.') : t('Suhbatni tanlang')}</div>;
   return (
     <div className={`flex min-h-0 overflow-hidden border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 ${qobiq ? 'h-full flex-1' : 'h-[calc(100dvh-4rem)] rounded-lg border'}`}>
-      <aside className={`${ochiq ? 'hidden md:flex' : 'flex'} w-full flex-col border-r border-slate-200 md:w-80 dark:border-slate-700`}>
+      <aside className={`${ochiq || bosh?.oynaOchiq ? 'hidden md:flex' : 'flex'} w-full flex-col border-r border-slate-200 ${bosh ? 'md:w-[360px] md:flex-shrink-0' : 'md:w-80'} dark:border-slate-700`}>
         <div className="flex items-center gap-2 border-b border-slate-200 p-3 dark:border-slate-700">
-          <h1 className="flex-1 text-base font-semibold">{t('Suhbatlar')}</h1>
+          <h1 className="flex-1 text-base font-semibold">{bosh ? t('Mening ishim') : t('Suhbatlar')}</h1>
           {jamiOqilmagan(h) > 0 && <span className="rounded-full bg-blue-600 px-2 text-xs text-white">{jamiOqilmagan(h)}</span>}
           <span title={wsOchiq ? t('Onlayn') : t('Ulanmoqda…')} className={`h-2 w-2 rounded-full ${wsOchiq ? 'bg-emerald-500' : 'bg-amber-400'}`} />
           <button className="rounded p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800" title={t('Maxfiylik')} aria-label={t('Maxfiylik')} onClick={() => setMaxfiylikOyna(true)}>
@@ -136,10 +156,19 @@ export default function SuhbatlarSahifa({ qobiq = false }: { qobiq?: boolean } =
             <MessageSquarePlus size={18} />
           </button>
         </div>
-        <label className="m-2 flex items-center gap-2 rounded-md bg-slate-100 px-2 py-1.5 dark:bg-slate-800">
+        {!bosh && <label className="m-2 flex items-center gap-2 rounded-md bg-slate-100 px-2 py-1.5 dark:bg-slate-800">
           <Search size={16} className="text-slate-400" />
           <input className="w-full bg-transparent text-sm outline-none" placeholder={t('Qidirish')} value={qidiruv} onChange={e => setQidiruv(e.target.value)} />
-        </label>
+        </label>}
+        {bosh?.tepa}
+        {bosh && boshChiplar.length > 1 && (
+          <div className="flex gap-1 overflow-x-auto px-2 py-2" role="tablist" aria-label={t('Ro‘yxat turi')} data-testid="bosh-chiplar">
+            {boshChiplar.map(c => (
+              <button key={c.kod} type="button" role="tab" aria-selected={c.kod === faolBoshChip} data-testid={`bosh-chip-${c.kod}`} onClick={() => setBoshChip(c.kod)}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${c.kod === faolBoshChip ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>{t(c.nom)}</button>
+            ))}
+          </div>
+        )}
         {chiplar.length > 1 && (
           <div className="flex gap-1 overflow-x-auto px-2 pb-2" role="tablist" aria-label={t('Suhbat turi')} data-testid="suhbat-chiplar">
             {chiplar.map(c => (
@@ -148,6 +177,58 @@ export default function SuhbatlarSahifa({ qobiq = false }: { qobiq?: boolean } =
             ))}
           </div>
         )}
+        {bosh ? (
+          <ul className="flex-1 overflow-y-auto" data-testid="bosh-royxat">
+            {aralash.length === 0 && (bosh.obyektlar.length === 0 && h.royxat.length === 0 ? <li>{bosh.bosEkran}</li> : <li className="p-4 text-center text-sm text-slate-500">{t('Hech narsa topilmadi.')}</li>)}
+            {aralash.map(q => {
+              const pinli = bosh.pinlar.includes(q.kalit);
+              const pinTugma = (
+                <button type="button" aria-label={pinli ? t('Qadashni olib tashlash') : t('Qadab qo‘yish')} aria-pressed={pinli} data-testid={`pin-${q.kalit}`}
+                  onClick={() => bosh.onPin(q.kalit)} className={`shrink-0 rounded p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 ${pinli ? 'text-blue-600' : 'text-slate-300'}`}><Pin size={16} /></button>
+              );
+              if (q.tur === 'obyekt') {
+                const o = q.obyekt;
+                const nv = nisbiVaqt(o.vaqt, Date.now());
+                const vaqt = nv.kod === 'bugun' ? t('bugun') : nv.kod === 'kecha' ? t('kecha') : nv.kod === 'kun' ? t('{n} kun oldin', { n: nv.n }) : '';
+                const holat = o.holat.kod === 'narxsiz' ? t('{n} qator narxsiz', { n: o.holat.son }) : o.holat.kod === 'qator' ? t('Smeta: {n} qator', { n: o.holat.son }) : t('Smeta hali yuklanmagan');
+                return (
+                  <li key={q.kalit} className="flex items-center">
+                    <button type="button" data-testid={`bosh-obyekt-${o.id}`} onClick={() => bosh.onObyekt(o.id)}
+                      className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 ${bosh.faolObyekt === o.id && !ochiq ? 'bg-blue-50 dark:bg-slate-800' : ''}`}>
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-lg dark:bg-slate-700" aria-hidden="true">🏗</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[15px] font-medium">{o.nom}</div>
+                        <div className="truncate text-sm text-slate-500">{holat}{vaqt ? ` · ${vaqt}` : ''}</div>
+                      </div>
+                      {o.kutilmoqda > 0 && <span className="rounded-full bg-blue-600 px-2 py-0.5 text-sm text-white">{o.kutilmoqda}</span>}
+                    </button>
+                    {pinTugma}
+                  </li>
+                );
+              }
+              const e = q.chat.e;
+              const nom = q.chat.nom;
+              return (
+                <li key={q.kalit} className="flex items-center">
+                  <button onClick={() => och(e.suhbat)} className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 ${e.suhbat === ochiq ? 'bg-blue-50 dark:bg-slate-800' : ''}`}>
+                    <Avatar nom={nom} guruh={e.turi === 'guruh'} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline gap-2">
+                        <span className="flex-1 truncate text-[15px] font-medium">{nom}</span>
+                        <span className="shrink-0 text-sm text-slate-400">{vaqtMatn(e.oxirgi_vaqt)}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="flex-1 truncate text-sm text-slate-500">{e.oxirgi_muallif === h.men && e.oxirgi_korinish ? t('Siz: ') : ''}{e.oxirgi_korinish ?? ''}</span>
+                        {e.oqilmagan > 0 && <span className="rounded-full bg-blue-600 px-2 text-sm text-white">{e.oqilmagan}</span>}
+                      </div>
+                    </div>
+                  </button>
+                  {pinTugma}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
         <ul className="flex-1 overflow-y-auto">
           {filtr.length === 0 && <li className="p-4 text-center text-sm text-slate-500">{h.royxat.length ? t('Hech narsa topilmadi.') : t('Hali suhbat yo‘q. Yangi suhbat boshlang.')}</li>}
           {filtr.map(e => {
@@ -173,11 +254,12 @@ export default function SuhbatlarSahifa({ qobiq = false }: { qobiq?: boolean } =
             );
           })}
         </ul>
+        )}
       </aside>
-      <section className={`${ochiq ? 'flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col`}>
+      <section className={`${ochiq || bosh?.oynaOchiq ? 'flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col`}>
         {element
           ? <SuhbatOynasi key={element.suhbat} h={h} element={element} dispatch={dispatch} yubor={yubor} ulanish={ulanish} orqaga={() => och(null)} />
-          : <div className="m-auto text-sm text-slate-400">{ochiq ? t('Suhbat topilmadi.') : t('Suhbatni tanlang')}</div>}
+          : bosOyna}
       </section>
       {maxfiylikOyna && <MaxfiylikOynasi onYop={() => setMaxfiylikOyna(false)} />}
       {yangiOyna && <YangiSuhbat onYop={() => setYangiOyna(false)} onOchildi={(id, profillar) => { dispatch({ t: 'profillar', profillar }); setYangiOyna(false); void royxatYukla().then(() => och(id)); }} />}

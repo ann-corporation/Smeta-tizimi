@@ -18,9 +18,8 @@ const BossShell = lazy(() => import('./boss/BossShell'));
 /* QOBIQ (Faza 1): yangi Telegramsimon qobiq — eski admin qobig'iga PARALLEL, ixtiyoriy (/q/*). Eski sahifalar o'ng oynada ochiladi. */
 const QobiqShell = lazy(() => import('./qobiq/QobiqShell'));
 const QobiqUy = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.QobiqUy })));
-const QobiqSuhbat = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.SuhbatBolim })));
-const QobiqObyekt = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.ObyektBolim })));
-const QobiqTarmoq = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.TarmoqBolim })));
+const QobiqBosh = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.BoshBolim })));
+const QobiqBoshgaYonalt = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.BoshgaYonalt })));
 const QobiqAsboblar = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsboblarBolim })));
 const QobiqAsbobYoli = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsbobYoli })));
 /* INTRO-TEZLIK-20261203: taklif/ulash sahifalari api/t2-* (supabase, hisob-yadro) ni tortadi — ommaviy bosh sahifa ularni yuklamasin. */
@@ -435,11 +434,11 @@ export default function App() {
           </Suspense>
         }>
           <Route index element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqUy /></Suspense>} />
-          <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSuhbat /></Suspense>} />
-          <Route path="obyektlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqObyekt /></Suspense>} />
-          <Route path="obyektlar/:id" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqObyekt /></Suspense>} />
-          <Route path="tarmoq" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqTarmoq /></Suspense>} />
-          <Route path="tarmoq/:kalit" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqTarmoq /></Suspense>} />
+          <Route path="bosh" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBosh /></Suspense>} />
+          {/* Eski yo'llar (xatcho'plar) -> Bosh. Tarmoq 5-bosqichgacha yashirin. */}
+          <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />
+          <Route path="obyektlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />
+          <Route path="obyektlar/:id" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />
           <Route path="asboblar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAsboblar /></Suspense>} />
           <Route path="a/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAsbobYoli /></Suspense>} />
           <Route path="*" element={<Navigate to="/q" replace />} />
