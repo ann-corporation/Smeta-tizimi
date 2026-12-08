@@ -13,6 +13,7 @@ function tarmoq(o: { limit?: unknown; parolTekshir?: unknown }) {
     if (nom === 't2_kirish_tel_limit_v1') return { ok: true, json: async () => o.limit ?? { ok: true } } as Response;
     if (nom === 't2_parol_tekshir_v1') return { ok: true, json: async () => o.parolTekshir } as Response;
     if (nom === 't2_kirish_royxatga_ol') return { ok: true, text: async () => JSON.stringify({ ok: true, foydalanuvchi_id: 9, azoliklar: [{ kompaniya_id: 17, rol: 'usta' }] }) } as Response;
+    if (nom === 't2_kompaniya_shaxsiy_ta_minla_v1') return { ok: true, json: async () => ({ ok: true, kompaniya_id: 500, yangi: true }) } as Response;
     throw new Error('kutilmagan: ' + nom);
   });
   vi.stubGlobal('fetch', f);
@@ -26,7 +27,8 @@ describe('telefon + parol', () => {
     const r = await onRequestPost(ctxOf({ login: '+998 90 123 45 67', parol: 'Yaxshi-Parol-77' }));
     expect(r.status).toBe(200);
     expect(r.headers.get('Set-Cookie')).toMatch(/^sess=.+; HttpOnly; Secure; SameSite=Lax; Path=\//);
-    expect(t.rpc.map((x) => x.nom)).toEqual(['t2_kirish_tel_limit_v1', 't2_parol_tekshir_v1', 't2_kirish_royxatga_ol']);
+    expect(t.rpc.map((x) => x.nom)).toEqual(['t2_kirish_tel_limit_v1', 't2_parol_tekshir_v1', 't2_kirish_royxatga_ol', 't2_kompaniya_shaxsiy_ta_minla_v1']);
+    expect(t.rpc[3].yuk).toEqual({ p_actor_id: 9, p_bonus: true });   // shaxsiy ish joyi ta'minlandi (idempotent RPC)
     expect(t.rpc[0].yuk).toMatchObject({ p_telefon: '+998901234567', p_xato: false });
     expect(t.rpc[1].yuk.p_login).toBe('+998901234567');
     expect(t.gas).toHaveLength(0);

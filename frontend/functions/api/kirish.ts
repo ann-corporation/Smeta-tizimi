@@ -1,5 +1,6 @@
 import { imzola, SESSIYA_MUDDAT_MS, type Rol } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
+import { shaxsiyTaminla } from '../_shared/shaxsiy-ish-joyi';
 import { type KirishEnv, ipBelgi, loginTelefonmi, sbRpc, telefonNorm, yoqilgan } from '../_shared/kirish-emailsiz';
 
 type Env = {
@@ -213,7 +214,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       { status: 502 });
   }
   foydalanuvchiId = res.id;
-  kompaniyalar = res.az;
+  // Har foydalanuvchiga shaxsiy ish joyi (idempotent; xato kirishni to'smaydi).
+  kompaniyalar = await shaxsiyTaminla(ctx.env, res.id, res.az);
 
   const secret = ctx.env.SESSIYA_KALIT;
   let token: string;

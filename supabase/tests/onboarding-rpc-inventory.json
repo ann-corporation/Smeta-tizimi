@@ -3460,6 +3460,50 @@
   "pglite_izoh": "replay natijasi kutilgandek emas: {\"ok\":false,\"code\":\"MANBA_INVALID\"}"
  },
  {
+  "rpc": "t2_kompaniya_shaxsiy_ta_minla_v1",
+  "imzo": "t2_kompaniya_shaxsiy_ta_minla_v1(bigint,uuid,boolean)",
+  "command": "shaxsiy_ish_joyi",
+  "natija_kalitlari": [
+   "balans",
+   "bogland",
+   "bonus",
+   "bonus_berildi",
+   "boss",
+   "code",
+   "kompaniya_id",
+   "ok",
+   "onboarding",
+   "public",
+   "rol",
+   "sabab",
+   "shaxsiy",
+   "shaxsiy_ish_joyi",
+   "sinov_boshlangich",
+   "turi",
+   "yangi"
+  ],
+  "mijoz_maydonlari": [
+   "kompaniya_id",
+   "ok",
+   "rol",
+   "yangi"
+  ],
+  "mijozlar": [
+   "frontend/functions/_shared/shaxsiy-ish-joyi.ts",
+   "frontend/functions/api/kirish-email.ts",
+   "frontend/functions/api/kirish-google.ts",
+   "frontend/functions/api/kirish-taklif.ts",
+   "frontend/functions/api/kirish-telegram.ts",
+   "frontend/functions/api/kirish.ts",
+   "frontend/functions/api/shaxsiy-ish-joyi.ts",
+   "frontend/src/umumiy/kontekst/KompaniyaKontekst.tsx"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: rol,yangi",
+  "pglite": "SINALDI_OK"
+ },
+ {
   "rpc": "t2_kompaniya_stir_qaror_v1",
   "imzo": "t2_kompaniya_stir_qaror_v1(bigint,bigint,text,text,uuid)",
   "command": "kompaniya_stir_qaror",

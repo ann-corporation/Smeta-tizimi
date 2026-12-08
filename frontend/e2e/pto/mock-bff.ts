@@ -99,6 +99,8 @@ export async function mockBffOrnat(page: Page, s: MockSozlama): Promise<MockHola
     }
     // Server tomon ruxsat tekshiruvi (RuxsatGuard): hammasiga ruxsat.
     if (url.pathname === '/api/company' && url.searchParams.get('authorize') === '1') return json(r, { ok: true, allowed: true, platform_role: 'none', membership_role: 'boss', permissions: [], company_id: KOMPANIYA_ID });
+    // Shaxsiy ish joyini ta'minlash (KompaniyaKontekst, bir martalik, idempotent): sinov foydalanuvchida allaqachon tashkilot bor.
+    if (url.pathname === '/api/shaxsiy-ish-joyi') return json(r, { ok: true, kompaniya_id: 2, yangi: false });
     if (url.pathname === '/api/modullarim') return json(r, { ok: true, tanlangan: ['fakt', 'f2'], tartib: [], versiya: 1 });
 
     if (url.pathname === '/api/sb' && tana) {
