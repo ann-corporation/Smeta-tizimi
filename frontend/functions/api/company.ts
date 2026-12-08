@@ -238,7 +238,7 @@ async function stirBelgilari(env: Env, j: any): Promise<any> {
     const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/t2_kompaniya?id=in.(' + ids.join(',') + ')&select=id,stir_holat',
       { headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY } });
     if (!r.ok) return j;
-    const rows: any[] = await r.json().catch(() => []);
+    const rows = (await r.json().catch(() => [])) as any[];
     const m = new Map(rows.map((x) => [Number(x.id), String(x.stir_holat)]));
     return { ...j, azoliklar: az.map((x) => ({ ...x, stir_holat: m.get(Number(x.kompaniya_id)) ?? null })) };
   } catch { return j; }

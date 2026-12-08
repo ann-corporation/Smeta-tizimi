@@ -337,7 +337,6 @@ begin
   v_k := public._t2_kompaniya_yarat_asosiy(p_actor_id, v_nom, v_inn, v_tel);
   if coalesce((v_k->>'ok')::boolean, false) is not true then return v_k; end if;
   v_kid := (v_k->>'kompaniya_id')::bigint;
-  insert into public.t2_obuna (kompaniya_id, tarif_kod, boshlandi, tugaydi, kim) values (v_kid, 'free', current_date, (current_date + interval '1 month')::date, 'ozi_och');
   if v_jami = 0 then perform public._t2_sinov_bonus(v_kid, p_actor_id); end if; -- sinov bonusi faqat 1-kompaniyaga
   perform public.t2_audit_yoz(v_kid, 'kompaniya_ozi_och', 'onboarding', null, format('kompaniya=%s boss=azolik:%s (darhol, STIR keyin; %s-kompaniya)', v_kid, v_k->>'azolik_id', v_jami + 1), 'actor:' || p_actor_id, null);
   v_res := jsonb_build_object('ok', true, 'kompaniya_id', v_kid, 'kod', v_k->>'kod', 'rol', 'boss', 'azolik_id', (v_k->>'azolik_id')::bigint,

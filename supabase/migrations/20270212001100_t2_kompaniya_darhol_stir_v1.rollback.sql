@@ -78,7 +78,7 @@ end $$;;
 create or replace function public.t2_kompaniya_ozi_och_v1(p_actor_id bigint, p_nom text, p_inn text, p_telefon text, p_operation_id uuid) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $f$
 declare v_prev public.t2_onboarding_command_log%rowtype; v_nom text := btrim(coalesce(p_nom, '')); v_inn text := nullif(btrim(coalesce(p_inn, '')), '');
-  v_tel text := nullif(btrim(left(coalesce(p_telefon, ''), 40)), ''); v_k jsonb; v_kid bigint; v_res jsonb;
+  v_tel text := nullif(btrim(left(coalesce(p_telefon, ''), 40)), ''); v_k jsonb; v_kid bigint; v_res jsonb; v_sinov bigint;
 begin
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
   select * into v_prev from public.t2_onboarding_command_log where operation_id = p_operation_id;
@@ -101,16 +101,24 @@ begin
       return jsonb_build_object('ok', false, 'code', 'INN_BAND', 'xato', 'Bu kompaniya tizimda mavjud. Uning egasidan taklif so''rang.');
     end if;
   end if;
+  -- Sinov ish joyi bor (va hali o'zi boss) — YANGI kompaniya ochilmaydi: sinov kompaniyasi haqiqiyga aylanadi (tokenlar, demo saqlanadi).
+  select (natija->>'kompaniya_id')::bigint into v_sinov from public.t2_onboarding_command_log where actor_id = p_actor_id and command = 'sinov_boshlash' order by created_at limit 1;
+  if v_sinov is not null and exists (select 1 from public.t2_azolik where foydalanuvchi_id = p_actor_id and kompaniya_id = v_sinov and holat = 'faol' and rol = 'boss') then
+    update public.t2_kompaniya set nom = v_nom, inn = v_inn, telefon = coalesce(v_tel, telefon), kod = public.t2_kompaniya_kod_yasa(v_nom, v_sinov) where id = v_sinov;
+    perform public.t2_audit_yoz(v_sinov, 'kompaniya_ozi_och', 'onboarding', null, format('kompaniya=%s sinovdan haqiqiyga (bonus qayta berilmadi)', v_sinov), 'actor:' || p_actor_id, null);
+    v_res := jsonb_build_object('ok', true, 'kompaniya_id', v_sinov, 'kod', (select kod from public.t2_kompaniya where id = v_sinov), 'rol', 'boss', 'sinovdan', true);
+    insert into public.t2_onboarding_command_log (operation_id, actor_id, command, natija) values (p_operation_id, p_actor_id, 'kompaniya_ozi_och', v_res);
+    return v_res;
+  end if;
   v_k := public._t2_kompaniya_yarat_asosiy(p_actor_id, v_nom, v_inn, v_tel);
   if coalesce((v_k->>'ok')::boolean, false) is not true then return v_k; end if;
   v_kid := (v_k->>'kompaniya_id')::bigint;
-  insert into public.t2_obuna (kompaniya_id, tarif_kod, boshlandi, tugaydi, kim) values (v_kid, 'free', current_date, (current_date + interval '1 month')::date, 'ozi_och');
   perform public._t2_sinov_bonus(v_kid, p_actor_id);
   perform public.t2_audit_yoz(v_kid, 'kompaniya_ozi_och', 'onboarding', null, format('kompaniya=%s boss=azolik:%s (tasdiqsiz, 1-kompaniya)', v_kid, v_k->>'azolik_id'), 'actor:' || p_actor_id, null);
   v_res := jsonb_build_object('ok', true, 'kompaniya_id', v_kid, 'kod', v_k->>'kod', 'rol', 'boss', 'azolik_id', (v_k->>'azolik_id')::bigint);
   insert into public.t2_onboarding_command_log (operation_id, actor_id, command, natija) values (p_operation_id, p_actor_id, 'kompaniya_ozi_och', v_res);
   return v_res;
-end $f$;;
+end $f$;
 
 create or replace function public.t2_kompaniya_royxat_soraw_v1(
   p_actor_id bigint, p_nom text, p_inn text, p_telefon text, p_operation_id uuid)
