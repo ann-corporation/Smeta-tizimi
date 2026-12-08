@@ -1,0 +1,20 @@
+{
+  "id": "HISOB-KESH-20261209",
+  "title": "Hisob keshi: og'ir natija bir marta hisoblanadi, saqlanadi, manba o'zgarmaguncha o'qiladi (nakopitelniy, ostatka, financials, reestr, akt summa, rahbar paneli). Pul natijasi o'zgarmaydi.",
+  "owner": "claude",
+  "branch": "claude/hisob-kesh",
+  "base_sha": "origin/claude/f0-poydevor",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270212002400_t2_hisob_kesh_v1.sql",
+    "supabase/migrations/20270212002400_t2_hisob_kesh_v1.rollback.sql",
+    "supabase/migrations/20270212002400_t2_hisob_kesh_v1.acceptance.sql",
+    "ops/tasks/HISOB-KESH-20261209.json"
+  ],
+  "depends_on": ["F0-POYDEVOR-20261209"],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false
+}
