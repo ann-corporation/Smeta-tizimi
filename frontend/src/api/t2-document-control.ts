@@ -221,6 +221,14 @@ export const forma3QaytaHisobla = (p: { forma3Id: number; kompaniyaId: number; t
   yadro: { ustamasiz: number; ustamali: number | null; qqs: number | null; qqs_bilan: number | null };
 }> => post({ amal: 'forma3-qayta-hisobla', forma3_id: p.forma3Id, kompaniya_id: p.kompaniyaId, dry_run: !p.tasdiq, tasdiq: !!p.tasdiq,
   kutilgan_versiya: p.tasdiq?.versiya, manba_xesh: p.tasdiq?.manbaXesh });
+/** Dastlabki F-3 (faqat o'qish): rasmiy = tasdiqlangan F-2 (saqlanadigan), dastlabki = tasdiqlangan + qoralama F-2 (saqlanmaydi). Ikkalasi yagona yadrodan. */
+export type Forma3Jami = { akt_ids: number[]; soni: number; toliq: boolean; ustamasiz: number | null; yadro: { ustamasiz: number; ustamali: number | null; qqs: number | null; qqs_bilan: number | null } | null };
+export type Forma3Dastlabki = {
+  ok: true; forma3_id: number; holat: string; saqlangan_ustamasiz: number | null; saqlanmaydi: true;
+  rasmiy: Forma3Jami; dastlabki: Forma3Jami & { qoralama_akt_ids: number[]; qoralama_soni: number };
+  aktlar: Array<{ akt_id: number; raqam: string | null; obyekt_id: number; oy: string; holat: string }>;
+};
+export const forma3DastlabkiOl = (forma3Id: number): Promise<Forma3Dastlabki> => get({ amal: 'forma3-dastlabki', forma3_id: forma3Id });
 /** P4: shartnomaning ESF ID maydonlari (my3 / kapital.imv / kadastr). Bo'sh matn → NULL. */
 export const shartnomaEsfIdYoz = (p: { shartnomaId: number; idTuri: 'my3' | 'kapital' | 'kadastr' | null; my3?: string; kapital?: string; kadastr?: string }) =>
   post({ amal: 'shartnoma-esf-id', shartnoma_id: p.shartnomaId, id_turi: p.idTuri, my3: p.my3 ?? null, kapital: p.kapital ?? null, kadastr: p.kadastr ?? null });
