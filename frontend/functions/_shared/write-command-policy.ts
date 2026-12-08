@@ -194,6 +194,8 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   aosr_bog_ochir: 'document.write',
   aosr_bog_hajm_v1: 'document.write',
   aosr_asos_qoralama_v1: 'document.write',
+  aosr_komissiya_toldir_v1: 'document.write',
+  aosr_fayl_biriktir_v1: 'document.write',
   aosr_yoz_v2: 'document.write',
   lab_protokol_yoz: 'document.write',
   lab_protokol_bekor: 'document.write',

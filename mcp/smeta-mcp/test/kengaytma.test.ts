@@ -63,6 +63,12 @@ const TAVSIF: Record<string, ReturnType<typeof tavsif>> = {
   t2_aosr_asos_qoralama_v1: tavsif('t2_aosr_asos_qoralama_v1', [
     ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_obyekt_id', 'bigint'], ['p_qator_ids', 'bigint[]'], ['p_operation_id', 'uuid'], ['p_kim', 'text'],
   ]),
+  t2_aosr_komissiya_toldir_v1: tavsif('t2_aosr_komissiya_toldir_v1', [
+    ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_obyekt_id', 'bigint'], ['p_aosr_ids', 'bigint[]'], ['p_dry_run', 'boolean'], ['p_operation_id', 'uuid'],
+  ]),
+  t2_aosr_fayl_biriktir_v1: tavsif('t2_aosr_fayl_biriktir_v1', [
+    ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_aosr_id', 'bigint'], ['p_document_id', 'bigint'], ['p_tur', 'text'], ['p_imzolangan', 'boolean'], ['p_operation_id', 'uuid'],
+  ]),
   t2_topshiriq_ber_v1: tavsif('t2_topshiriq_ber_v1', [
     ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_operation_id', 'uuid'], ['p_tur', 'text'],
     ['p_ijrochi_kompaniya_id', 'bigint'], ['p_ijrochi_foydalanuvchi_id', 'bigint'], ['p_aloqa_id', 'bigint'], ['p_obyekt_id', 'bigint'],
@@ -113,6 +119,8 @@ function umumiyBaza(extra?: (sql: string, p: unknown[]) => unknown) {
     if (sql.includes('"t2_m29_bajar_v1"(')) return [{ x: { ok: true, m29_id: 31, qator_soni: 1 } }];
     if (sql.includes('"t2_m29_bekor_v1"(')) return [{ x: { ok: true, holat: 'bekor' } }];
     if (sql.includes('"t2_aosr_bog_hajm_v1"(')) return [{ x: { ok: true, saqlandi: 1, olib_tashlandi: 0 } }];
+    if (sql.includes('"t2_aosr_komissiya_toldir_v1"(')) return [{ x: { ok: true, dry_run: true, toldirildi: 2, aktlar: [], otkazildi: [] } }];
+    if (sql.includes('"t2_aosr_fayl_biriktir_v1"(')) return [{ x: { ok: true, aosr_id: 88, document_id: 700, tur: 'skan', holat: 'qogoz' } }];
     if (sql.includes('"t2_aosr_asos_qoralama_v1"(')) return [{ x: { ok: true, yaratildi: [{ aosr_id: 88, qator_id: 50 }] } }];
     if (sql.includes('"t2_topshiriq_ber_v1"(')) return [{ x: { ok: true, id: 91, versiya: 1 } }];
     if (sql.includes('"t2_topshiriq_otish_v1"(')) return [{ x: { ok: true, id: 91, versiya: 2 } }];
@@ -344,6 +352,7 @@ describe('moliya, ombor/M-29, AOSR va topshiriq toollari', () => {
 
   it('aosr (royxat + bogla + qoralama_yarat), topshiriq (royxat + ber + otish) va TOOLLAR noyobligi', async () => {
     const { mu } = mockMuhit(umumiyBaza((sql) => {
+      if (sql.includes('t2_aosr_sana_muammo_v1')) return [{ r: { ok: true, tur: 'buzuq', soni: { jami: 3, teskari: 1, kelajak: 0, sanasiz: 1 }, aktlar: [{ id: 5, muammo: ['teskari'] }] } }];
       if (sql.includes('from public.t2_aosr_reestr_v2 where obyekt_id')) return [{ id: 88, raqam: 'AOSR-1', holat: 'yangi' }];
       if (sql.includes('from public.t2_aosr where id')) return [{ id: 88, obyekt_id: 900, kompaniya_id: 1, raqam: 'AOSR-1', holat: 'yangi' }];
       if (sql.includes('from public.t2_topshiriq where (kompaniya_id')) return [{ id: 91, sarlavha: 'Beton quyish', holat: 'berildi', versiya: 1 }];
@@ -366,6 +375,17 @@ describe('moliya, ombor/M-29, AOSR va topshiriq toollari', () => {
 
     const aQor = JSON.parse((await toolChaqir(aosr, mu, { amal: 'qoralama_yarat', obyekt_id: 900, qator_ids: [50] })).content[0].text);
     expect(aQor.natija.natija.yaratildi).toHaveLength(1);
+
+    const aSana = JSON.parse((await toolChaqir(aosr, mu, { amal: 'sana_muammo', obyekt_id: 900 })).content[0].text);
+    expect(aSana.soni.teskari).toBe(1);
+    expect(aSana.aktlar[0].muammo).toEqual(['teskari']);
+
+    const aKom = JSON.parse((await toolChaqir(aosr, mu, { amal: 'komissiya_toldir', obyekt_id: 900 })).content[0].text);
+    expect(aKom.dry_run ?? aKom.natija).toBeTruthy();
+
+    const aFayl = JSON.parse((await toolChaqir(aosr, mu, { amal: 'fayl_biriktir', aosr_id: 88, document_id: 700, fayl_tur: 'skan', imzolangan: true })).content[0].text);
+    expect(aFayl.natija.natija.holat).toBe('qogoz');
+    expect((await toolChaqir(aosr, mu, { amal: 'fayl_biriktir', aosr_id: 88 })).isError).toBe(true);
 
     const tBer = JSON.parse((await toolChaqir(topshiriq, mu, { amal: 'ber', kompaniya_id: 1, obyekt_id: 900, sarlavha: 'Sinov topshiriq' })).content[0].text);
     expect(tBer.natija.natija.id).toBe(91);
