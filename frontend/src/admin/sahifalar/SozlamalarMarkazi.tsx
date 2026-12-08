@@ -97,7 +97,7 @@ export default function SozlamalarMarkazi() {
   const mavqeMatn = mavqe && MAVQE_NOMI[mavqe] ? t(MAVQE_NOMI[mavqe]) : null;
 
   return (
-    <Sahifa sarlavha="Sozlamalar markazi" tavsif={k.superadmin ? 'Akkaunt — faqat siz uchun; Kompaniya — admin panelida butun jamoa uchun; Tizim — butun platforma uchun (superadmin).' : TAVSIF_KOMPANIYA}>
+    <Sahifa sarlavha="Sozlamalar" tavsif={k.superadmin ? 'Akkaunt — faqat siz uchun; Kompaniya — admin panelida butun jamoa uchun; Tizim — butun platforma uchun (superadmin).' : TAVSIF_KOMPANIYA}>
       <div className="flex flex-col gap-4 max-w-5xl">
         <div className="fz-card px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]" role="status">
           <b className="text-text">{t('Jami {n} sozlama', { n: jami })}</b>

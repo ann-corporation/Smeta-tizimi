@@ -100,11 +100,11 @@ export function PultPlitkalari({ d }: { d: RahbarPult }) {
 export default function DirektorPult() {
   const { joriy } = useKompaniya();
   const q = useRahbarPult(joriy?.id);
-  if (!joriy?.id) return <KompaniyaKerak nima={t('Direktor pulti')} />;
+  if (!joriy?.id) return <KompaniyaKerak nima={t('Rahbar paneli')} />;
   const d = q.data;
   const yangilanmoqda = !!d && d.kesh.toza_soni < d.kesh.obyekt_soni;
   return (
-    <Sahifa sarlavha={t('Direktor pulti')} tavsif={t('Kompaniya bir qarashda: oltita asosiy ko‘rsatkich. Har birini bosing — tegishli sahifa ochiladi.')}
+    <Sahifa sarlavha={t('Rahbar paneli')} tavsif={t('Kompaniya bir qarashda: oltita asosiy ko‘rsatkich. Har birini bosing — tegishli sahifa ochiladi.')}
       amallar={<>
         <span className="text-[12px] text-text-mute">{joriy.nom}</span>
         <button type="button" onClick={() => void q.refetch()} className="fz-btn fz-btn--ghost" disabled={q.isFetching}>
@@ -131,7 +131,7 @@ export default function DirektorPult() {
           </p>
         )}
         <p className="text-[12px] text-text-mute">
-          <Link className="underline" to="/admin/dashboard">{t('To‘liq rahbar paneli')}</Link>
+          <Link className="underline" to="/admin/dashboard">{t('Rahbar paneli (batafsil)')}</Link>
         </p>
       </div>
     </Sahifa>

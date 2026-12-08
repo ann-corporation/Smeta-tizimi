@@ -84,6 +84,6 @@ describe('Naryad sahifasi', () => {
   it('naryad bo‘lmasa — bo‘sh ro‘yxat xabari', async () => {
     tayyorla(); m.royxat.mockResolvedValue([]);
     render(<Naryad />);
-    expect(await screen.findByText('Naryad yo‘q.')).toBeTruthy();
+    expect(await screen.findByText('Hali naryad yo‘q')).toBeTruthy();
   });
 });

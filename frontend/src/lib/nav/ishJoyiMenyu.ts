@@ -11,6 +11,8 @@ import { NAV_GURUH_META, SAHIFALAR, type Sahifa } from '../reestr/sahifa';
 import type { NavBand, NavGuruh, NavIkonka, NavQatlam, NavSahifa } from './navReestr';
 import { menyuQur, type MenyuBand, type NavKontekst } from './navFiltr';
 
+/** Ish-band (ishBand) ikonkasi: ko'rsatilmasa — 'Users'. */
+const ISH_BAND_IKONKA: Readonly<Record<string, NavIkonka>> = { Sozlamalar: 'Settings' };
 const IKONKA = new Map<string, NavIkonka>(NAV_GURUH_META.flatMap((g) => g.bandlar.map((b): [string, NavIkonka] => [`${g.id}|${b.nom}`, b.ikonka])));
 
 const navSahifa = (s: Sahifa, yana: boolean): NavSahifa => {
@@ -32,7 +34,7 @@ function bandlarQur(joy: IshJoyi, tashqi = false): NavBand[] {
   }
   return [...guruhlar.entries()].map(([k, list]) => {
     const yana = list.every((s) => (s.qoshimcha || s.yana) && !(tashqi && s.tashqiAsosiy));
-    return { nom: list[0].ishBand ?? list[0].navBand, ikonka: list[0].ishBand ? 'Users' as NavIkonka : (IKONKA.get(k) ?? 'Box'), sahifalar: list.map((s) => navSahifa(s, yana)) };
+    return { nom: list[0].ishBand ?? list[0].navBand, ikonka: list[0].ishBand ? (ISH_BAND_IKONKA[list[0].ishBand] ?? 'Users') as NavIkonka : (IKONKA.get(k) ?? 'Box'), sahifalar: list.map((s) => navSahifa(s, yana)) };
   });
 }
 
@@ -58,7 +60,25 @@ const uyBirinchi = (bandlar: MenyuBand[]): MenyuBand[] => {
   return i > 0 ? [bandlar[i], ...bandlar.slice(0, i), ...bandlar.slice(i + 1)] : bandlar;
 };
 
+/** Birinchi daraja ko'pi bilan shuncha bo'lim (UX audit 2026-12-08). */
+export const MAX_BOLIM = 8;
+
 export type IshJoyiBolim = { id: IshJoyi; nom: string; ikonka: NavGuruh['ikonka']; tavsif: string; bandlar: MenyuBand[]; yana: MenyuBand[] };
+
+/** Bo'limlar MAX_BOLIM dan oshsa: kam ishlatiladiganlari boshqasiga qo'shiladi — «Platforma» (faqat superadmin) -> «Kompaniya» ning «Yana…», «Uy sotish» -> «Moliya». Hech narsa yo'qolmaydi. */
+export function birinchiDaraja(b: IshJoyiBolim[], max = MAX_BOLIM): IshJoyiBolim[] {
+  let n = b.map((x) => ({ ...x }));
+  const birlashtir = (kim: IshJoyi, kimga: IshJoyi, yanaga: boolean) => {
+    if (n.length <= max) return;
+    const a = n.find((x) => x.id === kim); const z = n.find((x) => x.id === kimga);
+    if (!a || !z) return;
+    if (yanaga) z.yana = [...z.yana, ...a.bandlar, ...a.yana]; else { z.bandlar = [...z.bandlar, ...a.bandlar]; z.yana = [...z.yana, ...a.yana]; }
+    n = n.filter((x) => x.id !== kim);
+  };
+  birlashtir('platforma', 'kompaniya', true);
+  birlashtir('sotuv', 'moliya', false);
+  return n;
+}
 
 /** Kontekst (rol/ruxsat/modul) bo'yicha ko'rinadigan ish joylari: asosiy bandlar + «Yana…» bandlari. Bo'sh ish joyi tushib qoladi. */
 export function ishJoyiMenyu(k: NavKontekst): IshJoyiBolim[] {
@@ -66,12 +86,12 @@ export function ishJoyiMenyu(k: NavKontekst): IshJoyiBolim[] {
   const nav = tashqi ? ISH_JOYI_NAV_TASHQI : ISH_JOYI_NAV;
   const asosiy = menyuQur({ ...k, qoshimcha: 'yashir' }, nav);
   const yana = menyuQur({ ...k, qoshimcha: 'faqat' }, nav);
-  return TARTIBLI.flatMap((joy): IshJoyiBolim[] => {
+  return birinchiDaraja(TARTIBLI.flatMap((joy): IshJoyiBolim[] => {
     const a0 = asosiy.find((g) => g.id === joy)?.bandlar ?? [];
     const a = tashqi ? uyBirinchi(a0) : a0;
     const y = yana.find((g) => g.id === joy)?.bandlar ?? [];
     if (!a.length && !y.length) return [];
     const m = ISH_JOYI_META[joy];
     return [{ id: joy, nom: m.nom, ikonka: m.ikonka, tavsif: m.tavsif, bandlar: a, yana: y }];
-  });
+  }));
 }

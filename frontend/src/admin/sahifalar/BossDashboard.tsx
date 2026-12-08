@@ -56,7 +56,7 @@ export default function BossDashboard() {
   const data = q.data?.kompaniya.kompaniya_id === joriy.id ? q.data : undefined;
   const yangila = () => void q.refetch();
   return (
-    <Sahifa sarlavha={t('Rahbar paneli')} tavsif={t('Holat, e’tibor talab qiladigan ishlar va ularning asoslari.')}
+    <Sahifa sarlavha={t('Rahbar paneli (batafsil)')} tavsif={t('Holat, e’tibor talab qiladigan ishlar va ularning asoslari.')}
       amallar={<>
         <span className="text-[12px] text-text-mute">{joriy.nom}</span>
         <button type="button" onClick={yangila} className="fz-btn fz-btn--ghost" disabled={q.isFetching}>

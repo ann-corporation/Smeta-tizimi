@@ -8,6 +8,7 @@ import { useKompaniya, type KompaniyaMavqe } from './KompaniyaKontekst';
 import { tizimdanChiq } from './chiqish';
 import { IshJoyiAmallari, IshJoyiBelgi, turiPrefiksi } from './IshJoyiAmallari';
 import { t } from '../../i18n/til';
+import { useKorinadiganJoylar } from './useSinovKorinish';
 
 const MAVQE_BELGI: Record<string, { nom: string; rang: string }> = {
   zakazchik: { nom: 'Buyurtmachi', rang: 'bg-[var(--info-soft)] text-[var(--info)] border-[var(--info)]/30' },
@@ -28,6 +29,8 @@ export function MavqeBelgisi({ mavqe }: { mavqe: KompaniyaMavqe | null | undefin
 
 export function KompaniyaTanlagich() {
   const k = useKompaniya();
+  /* Sinov/test va takroriy shaxsiy joylar oddiy foydalanuvchida yashirin; superadmin tugma bilan ko'radi (sinovFiltr.ts). */
+  const { joylar, yashirin, hammasi, qoy } = useKorinadiganJoylar();
 
   if (k.yuklanmoqda) {
     return <span className="text-[11px] text-text-mute inline-flex items-center gap-1.5"><RefreshCw size={11} className="animate-spin" /> {t('Kompaniya yuklanmoqda…')}</span>;
@@ -46,11 +49,11 @@ export function KompaniyaTanlagich() {
   const options: { qiymat: string; matn: string }[] = [
     ...(k.superadmin ? [{ qiymat: 'global', matn: `🌐 ${t('Global rejim')}` }] : []),
     // «Telegram modeli»: har ish joyi turi bilan (👤 shaxsiy / 🏢 tashkilot).
-    ...k.kompaniyalar.map((c) => ({ qiymat: String(c.id), matn: turiPrefiksi(c.turi) + c.nom })),
+    ...joylar.map((c) => ({ qiymat: String(c.id), matn: turiPrefiksi(c.turi) + c.nom })),
   ];
 
   // superadmin, a'zolik yo'q -> faqat global
-  if (!k.kompaniyalar.length && k.superadmin) {
+  if (!joylar.length && k.superadmin) {
     return (
       <span className="inline-flex items-center gap-1.5 text-[11px] text-accent">
         <Globe size={12} /> {t('Kontekst: Global rejim')} <IshJoyiAmallari />
@@ -58,14 +61,14 @@ export function KompaniyaTanlagich() {
     );
   }
   // oddiy foydalanuvchi, a'zolik yo'q — o'z ish joyini ochadi yoki havola orqali qo'shiladi
-  if (!k.kompaniyalar.length) {
+  if (!joylar.length) {
     return <span className="text-[11px] text-warn inline-flex items-center gap-1.5"><Building2 size={12} /> {t('Hali ish joyingiz yo‘q')} <IshJoyiAmallari /></span>;
   }
   // yagona ish joyi, superadmin emas -> faqat nom (tanlash shart emas)
-  if (k.kompaniyalar.length === 1 && !k.superadmin) {
+  if (joylar.length === 1 && !k.superadmin) {
     return (
       <span className="inline-flex items-center gap-1.5 text-[11px] text-text-dim">
-        <IshJoyiBelgi turi={k.kompaniyalar[0].turi} /> <span className="os-ish-yorliq hidden 2xl:inline">{t('Ish joyi:')}</span> <b className="min-w-0 truncate max-w-[165px] 2xl:max-w-[230px] text-text">{k.kompaniyalar[0].nom}</b> <IshJoyiAmallari />
+        <IshJoyiBelgi turi={joylar[0].turi} /> <span className="os-ish-yorliq hidden 2xl:inline">{t('Ish joyi:')}</span> <b className="min-w-0 truncate max-w-[165px] 2xl:max-w-[230px] text-text">{joylar[0].nom}</b> <IshJoyiAmallari />
       </span>
     );
   }
@@ -88,6 +91,12 @@ export function KompaniyaTanlagich() {
         </select>
         <ChevronDown size={12} className="absolute right-1.5 pointer-events-none text-text-dim" />
       </span>
+      {k.superadmin && (yashirin > 0 || hammasi) && (
+        <button type="button" aria-pressed={hammasi} onClick={() => qoy(!hammasi)} className="rounded border border-border px-1.5 py-0.5 text-[10px] text-text-dim hover:border-accent"
+          title={t('Sinov va takroriy shaxsiy ish joylarini ko‘rsatish/yashirish')}>
+          {hammasi ? t('Sinovni yashir') : t('Sinov ({n})', { n: yashirin })}
+        </button>
+      )}
       <IshJoyiAmallari />
     </span>
   );

@@ -11,9 +11,12 @@ export type QadamMalumot = {
   aktlar: MarkazAkt[] | null;
   /** Tugallanmagan F2 import ishlari; null — noma'lum. */
   importQoralama: number | null;
+  /** So'rov hali yurib turibdi (skelet ko'rsatiladi, «Noma'lum» emas). Yuklangach/xato bo'lsa — false/yo'q. */
+  yuklanmoqda?: boolean;
 };
 
 const BOSH: QadamMalumot = { aktlar: null, importQoralama: null };
+const YUKLANMOQDA: QadamMalumot = { aktlar: null, importQoralama: null, yuklanmoqda: true };
 
 /**
  * Bir vaqtda ishlayotgan so'rovni bo'lishish: qadam chizig'i va sahifaning o'zi (masalan F2 tayyorlash oyni aniqlash uchun)
@@ -56,7 +59,7 @@ export function useQadamMalumot(kompaniyaId: number | null, obyektId: number | n
     void malumotOl(kompaniyaId, obyektId, kalit).then((m) => { if (faol) setNatija({ kalit, m }); });
     return () => { faol = false; };
   }, [kalit, kompaniyaId, obyektId]);
-  return natija && natija.kalit === kalit ? natija.m : BOSH;
+  return natija && natija.kalit === kalit ? natija.m : (kalit ? YUKLANMOQDA : BOSH);
 }
 
 /**

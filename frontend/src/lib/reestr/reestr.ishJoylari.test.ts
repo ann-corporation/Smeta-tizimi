@@ -5,7 +5,7 @@ import { ISH_JOYLARI, ASOSIY_ISH_JOYLARI, ISH_JOYI_META } from './ishJoyi';
 import { ROL_PROFILLARI, UMUMIY_PROFIL, rolTugmalari } from './tomonProfil';
 import { PERMISSIONS } from '../company-authorization/effective-authorization';
 import { NAV_SAHIFALAR, navSahifa } from '../nav/navReestr';
-import { ISH_JOYI_NAV, ishJoyiMenyu } from '../nav/ishJoyiMenyu';
+import { ISH_JOYI_NAV, MAX_BOLIM, birinchiDaraja, ishJoyiMenyu } from '../nav/ishJoyiMenyu';
 import { ruxsatMatritsa } from '../nav/ruxsatMatritsa';
 import { menyuRuxsati } from '../company-authorization/route-permission';
 
@@ -24,6 +24,13 @@ describe('ish joylari menyusi (reestrdan hosila)', () => {
   it('7 asosiy ish joyining har birida kamida bitta sahifa bor; yuqori daraja soni o‘smaydi', () => {
     for (const j of ASOSIY_ISH_JOYLARI) expect(SAHIFALAR.some((s) => s.ishJoyi === j), j).toBe(true);
     expect(ISH_JOYI_NAV.length).toBeLessThanOrEqual(ISH_JOYLARI.length);
+  });
+  it('birinchi daraja: 9 bo‘lim ≤8 ga yig‘iladi, bandlar yo‘qolmaydi', () => {
+    const b = (id: string) => ({ id, nom: id, ikonka: 'Box', tavsif: '', bandlar: [{ yol: `/${id}`, nom: id, ikonka: 'Box' }], yana: [] }) as never;
+    const toliq = ['bugun', 'obyekt', 'hujjatlar', 'taminot', 'moliya', 'tomonlar', 'kompaniya', 'sotuv', 'platforma'].map(b);
+    const n = birinchiDaraja(toliq);
+    expect(n.length).toBeLessThanOrEqual(MAX_BOLIM);
+    expect(n.flatMap((x) => [...x.bandlar, ...x.yana]).map((x) => x.yol).sort()).toEqual(toliq.flatMap((x: { bandlar: { yol: string }[] }) => x.bandlar.map((y) => y.yol)).sort());
   });
   it('har ish joyi meta ma‘lumotiga ega', () => {
     for (const j of ISH_JOYLARI) expect(ISH_JOYI_META[j].nom).toBeTruthy();
@@ -60,7 +67,11 @@ describe('ish joylari menyusi (reestrdan hosila)', () => {
     const buyurtmachi = korinadigan('buyurtmachi').map((b) => b.id);
     expect(buyurtmachi).not.toContain('platforma');
     expect(yollar('buyurtmachi')).not.toContain('/admin/ruxsatlar-jadvali');
-    expect(korinadigan('', true).map((b) => b.id)).toContain('platforma');
+    /* Birinchi daraja ≤8: platforma sahifalari superadminda «Kompaniya» ning «Yana…» ro'yxatida (bo'lim sifatida emas). */
+    const sa = korinadigan('', true);
+    expect(sa.length).toBeLessThanOrEqual(MAX_BOLIM);
+    expect(sa.map((b) => b.id)).not.toContain('platforma');
+    expect(yollar('', true)).toContain('/admin/boshqaruv');
     expect(yollar('boss')).toContain('/admin/ruxsatlar-jadvali');
   });
   it('«Yana…»: butun band yana bo‘lsa asosiy ro‘yxatda emas', () => {

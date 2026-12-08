@@ -12,7 +12,7 @@
           {
             "yol": "/admin/pult",
             "ilova": "yadro",
-            "nom": "Direktor pulti",
+            "nom": "Rahbar paneli",
             "ruxsat": [
               "control.company.read",
               "financial.write"
@@ -23,7 +23,7 @@
           {
             "yol": "/admin/dashboard",
             "ilova": "yadro",
-            "nom": "Rahbar paneli",
+            "nom": "Rahbar paneli (batafsil)",
             "ruxsat": [
               "control.company.read",
               "financial.write"
@@ -949,13 +949,13 @@
         ]
       },
       {
-        "nom": "Sozlamalar",
+        "nom": "Kompaniya sozlamalari",
         "ikonka": "Settings",
         "sahifalar": [
           {
             "yol": "/admin/tizim-sozlama",
             "ilova": "yadro",
-            "nom": "Sozlamalar",
+            "nom": "Kompaniya sozlamalari",
             "ruxsat": [
               "control.company.read"
             ]
@@ -1137,13 +1137,13 @@
         ]
       },
       {
-        "nom": "Akkaunt markazi",
+        "nom": "Akkaunt",
         "ikonka": "User",
         "sahifalar": [
           {
             "yol": "/admin/akkaunt",
             "ilova": "yadro",
-            "nom": "Akkaunt markazi",
+            "nom": "Akkaunt",
             "ruxsat": []
           }
         ]
@@ -1173,13 +1173,13 @@
         ]
       },
       {
-        "nom": "Sozlamalar markazi",
+        "nom": "Sozlamalar",
         "ikonka": "Settings",
         "sahifalar": [
           {
             "yol": "/admin/sozlamalar",
             "ilova": "yadro",
-            "nom": "Sozlamalar markazi",
+            "nom": "Sozlamalar",
             "ruxsat": []
           }
         ]
@@ -1219,13 +1219,13 @@
         ]
       },
       {
-        "nom": "Fayl bog‘lash (texnik)",
+        "nom": "Fayl bog‘lash",
         "ikonka": "Link2",
         "sahifalar": [
           {
             "yol": "/admin/fayl-boglash",
             "ilova": "platforma",
-            "nom": "Fayl bog‘lash (texnik)",
+            "nom": "Fayl bog‘lash",
             "ruxsat": [],
             "faqatSuperadmin": true
           }

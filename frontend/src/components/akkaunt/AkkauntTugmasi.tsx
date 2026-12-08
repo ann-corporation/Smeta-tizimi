@@ -17,6 +17,7 @@ import { t } from '../../i18n/til';
 import { initsiallar, kompaniyaRollari, rolNomi } from './akkaunt-lib';
 import { zichlikOqi, zichlikQollash } from './korinish-sozlama';
 import { useYangiMenyu } from '../../lib/nav/yangiMenyu';
+import { useKorinadiganJoylar } from '../../umumiy/kontekst/useSinovKorinish';
 
 export function Avatar({ ism, rasm, rang, olcham = 32 }: { ism: string; rasm?: string | null; rang?: string | null; olcham?: number }) {
   const [xato, setXato] = useState(false);
@@ -45,6 +46,7 @@ const HAVOLALAR: Array<{ yol: string; nom: string; Ikon: typeof Settings }> = [
 
 export function AkkauntTugmasi() {
   const k = useKompaniya();
+  const { joylar } = useKorinadiganJoylar();
   const men = useMen();
   const sess = useSessiya();
   const profil = useProfil().data?.profil ?? null;
@@ -165,13 +167,13 @@ export function AkkauntTugmasi() {
                   <Globe size={14} aria-hidden="true" /><span className="flex-1 truncate">{t('Global rejim')}</span>{k.globalRejim && <Check size={14} aria-hidden="true" />}
                 </button>
               )}
-              {k.kompaniyalar.map((c) => (
+              {joylar.map((c) => (
                 <button key={c.id} type="button" data-akkaunt-el onClick={() => { k.tanla(c.id); yop(); }} className={unsur} aria-current={!k.globalRejim && k.joriyId === c.id}>
                   <Building2 size={14} aria-hidden="true" /><span className="flex-1 truncate">{c.nom}</span>
                   {!k.globalRejim && k.joriyId === c.id && <Check size={14} aria-hidden="true" />}
                 </button>
               ))}
-              {!k.kompaniyalar.length && !k.superadmin && <p className="px-3 py-2 text-[12px] text-text-mute">{k.yuklanmoqda ? '…' : t('Hali ish joyingiz yo‘q')}</p>}
+              {!joylar.length && !k.superadmin && <p className="px-3 py-2 text-[12px] text-text-mute">{k.yuklanmoqda ? '…' : t('Hali ish joyingiz yo‘q')}</p>}
             </div>
 
             <div className="p-2 border-b border-[var(--border)]">
@@ -190,7 +192,7 @@ export function AkkauntTugmasi() {
                 </Link>
               ))}
               <Link to="/admin/sozlamalar" data-akkaunt-el onClick={() => yop(false)} className={unsur}>
-                <SlidersHorizontal size={14} aria-hidden="true" /><span>{t('Sozlamalar markazi')}</span>
+                <SlidersHorizontal size={14} aria-hidden="true" /><span>{t('Sozlamalar')}</span>
               </Link>
             </div>
 

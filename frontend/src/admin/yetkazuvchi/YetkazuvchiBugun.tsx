@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ClipboardList, Gavel, PackageCheck, RefreshCw, Truck } from 'lucide-react';
-import { Sahifa } from '../../umumiy/ui/Sahifa';
+import { BoshHolat, Sahifa } from '../../umumiy/ui/Sahifa';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { t } from '../../i18n/til';
 import { tenderRoyxatOl, type TenderRoyxatQator } from '../../api/t2-tender';
@@ -23,7 +23,7 @@ function Katak({ ikon, nom, son, izoh, tugma, yol, rang }: { ikon: ReactNode; no
   return (
     <section className="fz-panel flex flex-col gap-2" aria-label={nom}>
       <div className="flex items-center gap-2 text-[13px] text-text-mute">{ikon}<span>{nom}</span></div>
-      <div className={`text-[30px] font-semibold tabular-nums leading-none ${rang === 'warn' ? 'text-warn' : rang === 'ok' ? 'text-ok' : ''}`}>{son ?? '—'}</div>
+      <div className={`text-[30px] font-semibold tabular-nums leading-none ${rang === 'warn' ? 'text-warn' : rang === 'ok' ? 'text-ok' : ''}`}>{son ?? <span className="skel inline-block h-7 w-10 rounded align-middle" role="status" aria-label={t('Yuklanmoqda…')} />}</div>
       <p className="text-[12.5px] text-text-mute">{izoh}</p>
       <Link to={yol} className="fz-btn fz-btn--primary mt-auto w-full text-center">{tugma}</Link>
     </section>
@@ -65,6 +65,8 @@ export default function YetkazuvchiBugun() {
 
   if (!joriy) return <Sahifa sarlavha="Yetkazuvchi: bugun"><Bosh>{t('Kompaniya tanlang.')}</Bosh></Sahifa>;
   const tayyor = sorov !== null && buyurtma !== null && yuklar !== null;
+  /* Hamma blok nol: birinchi qadam — ochiq so'rovlarni ko'rish (tenderga ro'yxatdan o'tgan yetkazuvchi shu yerdan taklif beradi). */
+  const bosh = tayyor && !xato && !(sorov?.length) && !(buyurtma?.length) && !(yuklar?.length);
 
   return (
     <Sahifa
@@ -74,6 +76,7 @@ export default function YetkazuvchiBugun() {
     >
       <div className="flex flex-col gap-4 overflow-auto">
         {xato && <p className="fz-note" role="alert">{t(xato)}</p>}
+        {bosh && <BoshHolat matn="Hozircha so‘rov va buyurtma yo‘q" izoh="Xaridorlar so‘rov yuborsa shu yerda ko‘rinadi. Boshlash uchun ochiq so‘rovlarni ko‘ring va birinchi narx taklifini bering." amal={<Link to="/admin/tender" className="fz-btn fz-btn--primary">{t('Ochiq so‘rovlarni ko‘rish')}</Link>} />}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Katak ikon={<Gavel size={16} />} nom={t('Kelgan so‘rovlar')} son={tayyor ? s.yangi.length : null} rang={s.yangi.length ? 'warn' : undefined}
             izoh={t('Narx va muddat berishingizni kutmoqda')} tugma={t('Narx berish')} yol={s.yangi[0] ? `/admin/tender?id=${s.yangi[0].id}` : '/admin/tender'} />

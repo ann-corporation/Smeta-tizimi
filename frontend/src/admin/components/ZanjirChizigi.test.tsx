@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe('ZanjirChizigi — rol va qo‘shimcha sonlar', () => {
-  it('buyurtmachi/texnadzor roli — chiziq chizilmaydi; pudratchi roli (pto) — chiziladi', () => {
+  it('buyurtmachi/texnadzor roli — chiziq chizilmaydi; pudratchi roli (pto) — chiziladi', async () => {
     m.akt.mockReturnValue(new Promise(() => undefined)); m.davom.mockReturnValue(new Promise(() => undefined));
     rolHolati.rol = 'buyurtmachi';
     const { container, unmount } = chiz();
@@ -33,23 +33,35 @@ describe('ZanjirChizigi — rol va qo‘shimcha sonlar', () => {
     unmount();
     rolHolati.rol = 'pto';
     chiz();
-    expect(screen.getByTestId('zanjir-chizigi')).toBeTruthy();
+    /* yuklanayotganda «Noma'lum» emas — skelet; keyin chiziq */
+    expect(screen.getByTestId('zanjir-skelet')).toBeTruthy();
+    expect(screen.queryByText('Noma‘lum')).toBeNull();
   });
-  it('slichitelniy farqi sahifadan berilsa — qadam izohida son; berilmasa — noma‘lum', () => {
-    m.akt.mockReturnValue(new Promise(() => undefined)); m.davom.mockReturnValue(new Promise(() => undefined));
+  it('bir sahifada ikki nusxa bo‘lsa — faqat BITTA chiziq chiziladi', async () => {
+    m.akt.mockResolvedValue({ ok: false }); m.davom.mockResolvedValue({ ok: false });
+    rolHolati.rol = 'pto';
+    render(<MemoryRouter><ZanjirChizigi /><ZanjirChizigi /></MemoryRouter>);
+    await screen.findByTestId('zanjir-chizigi');
+    expect(screen.getAllByTestId('zanjir-chizigi')).toHaveLength(1);
+  });
+  it('slichitelniy farqi sahifadan berilsa — qadam izohida son; berilmasa — noma‘lum', async () => {
+    m.akt.mockReturnValue(Promise.resolve({ ok: false })); m.davom.mockReturnValue(Promise.resolve({ ok: false }));
     const { unmount } = chiz({ qoshimcha: { slichitelniy: { farqli: 7, barglar: 20 } } });
+    await screen.findByTestId('zanjir-chizigi');
     expect(screen.getByTestId('zanjir-izoh-slichitelniy').textContent).toBe('7 qatorda farq bor');
     unmount();
     chiz();
+    await screen.findByTestId('zanjir-chizigi');
     expect(screen.getByTestId('zanjir-qadam-slichitelniy').closest('li')?.getAttribute('data-holat')).not.toBe('done');
   });
 });
 
 describe('ZanjirChizigi — telefon lentasi va to‘liq matn', () => {
   // Egasi 2026-12-03: zanjir barcha ekranlarda BITTA qator (o'ralmaydi), sig'masa yon-aylantiriladi; izoh 1 qator, to'liq matn aria-label/title da.
-  it('barcha ekranlarda bitta qatorli yon-aylantiriladigan lenta (snap); to‘liq matn aria-label da, izoh 1 qator', () => {
-    m.akt.mockReturnValue(new Promise(() => undefined)); m.davom.mockReturnValue(new Promise(() => undefined));
+  it('barcha ekranlarda bitta qatorli yon-aylantiriladigan lenta (snap); to‘liq matn aria-label da, izoh 1 qator', async () => {
+    m.akt.mockReturnValue(Promise.resolve({ ok: false })); m.davom.mockReturnValue(Promise.resolve({ ok: false }));
     chiz({ qoshimcha: { slichitelniy: { farqli: 7, barglar: 20 } } });
+    await screen.findByTestId('zanjir-chizigi');
     const ol = screen.getByTestId('zanjir-chizigi').querySelector('ol')!;
     expect(ol.className).toMatch(/\bflex-nowrap\b/);
     expect(ol.className).not.toMatch(/\bflex-wrap\b/);
@@ -91,9 +103,10 @@ describe('ZanjirChizigi', () => {
     expect(screen.getByTestId('zanjir-izoh-f2').textContent).not.toMatch(/Avval fakt/);
   });
 
-  it('8 qadam to‘g‘ri tartibda (АОСР F2 dan oldin); hammasi obyekt va davr bilan havola; joriy sahifa belgilanadi', () => {
-    m.akt.mockReturnValue(new Promise(() => undefined)); m.davom.mockReturnValue(new Promise(() => undefined));
+  it('8 qadam to‘g‘ri tartibda (АОСР F2 dan oldin); hammasi obyekt va davr bilan havola; joriy sahifa belgilanadi', async () => {
+    m.akt.mockReturnValue(Promise.resolve({ ok: false })); m.davom.mockReturnValue(Promise.resolve({ ok: false }));
     chiz({ joriy: 'aosr' });
+    await screen.findByTestId('zanjir-chizigi');
     const nav = screen.getByTestId('zanjir-chizigi');
     const qadamlar = Array.from(nav.querySelectorAll('li a'));
     expect(qadamlar.map((a) => a.getAttribute('data-testid'))).toEqual(TARTIB.map((x) => `zanjir-qadam-${x}`));
@@ -111,9 +124,10 @@ describe('ZanjirChizigi', () => {
     expect(screen.getByTestId('zanjir-qadam-f2').getAttribute('aria-current')).toBeNull();
   });
 
-  it('akt reestri kelmaguncha — fakt/F2 «Noma‘lum», hech biri «bajarilgan» emas va «Keyingi qadam» faqat ma‘lum smetadan', () => {
-    m.akt.mockReturnValue(new Promise(() => undefined)); m.davom.mockReturnValue(new Promise(() => undefined));
+  it('akt reestri kelmaguncha — fakt/F2 «Noma‘lum», hech biri «bajarilgan» emas va «Keyingi qadam» faqat ma‘lum smetadan', async () => {
+    m.akt.mockReturnValue(Promise.resolve({ ok: false })); m.davom.mockReturnValue(Promise.resolve({ ok: false }));
     chiz();
+    await screen.findByTestId('zanjir-chizigi');
     expect(screen.getByTestId('zanjir-qadam-fakt').closest('li')?.getAttribute('data-holat')).toBe('unknown');
     expect(screen.getByTestId('zanjir-qadam-f2').closest('li')?.getAttribute('data-holat')).toBe('unknown');
     expect(screen.getByTestId('zanjir-qadam-smeta').closest('li')?.getAttribute('data-holat')).toBe('done');
@@ -154,9 +168,10 @@ describe('ZanjirChizigi', () => {
     expect(screen.getByTestId('zanjir-qadam-fakt').closest('li')?.getAttribute('data-holat')).not.toBe('current');
   });
 
-  it('qatorlar o‘ralmaydi (flex-nowrap, yon-aylantirish), qat’iy min-width yo‘q', () => {
-    m.akt.mockReturnValue(new Promise(() => undefined)); m.davom.mockReturnValue(new Promise(() => undefined));
+  it('qatorlar o‘ralmaydi (flex-nowrap, yon-aylantirish), qat’iy min-width yo‘q', async () => {
+    m.akt.mockReturnValue(Promise.resolve({ ok: false })); m.davom.mockReturnValue(Promise.resolve({ ok: false }));
     chiz();
+    await screen.findByTestId('zanjir-chizigi');
     const ol = screen.getByTestId('zanjir-chizigi').querySelector('ol');
     expect(ol?.className).toContain('flex-nowrap');
     expect(ol?.className).toContain('overflow-x-auto');

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
-import { Sahifa } from '../../umumiy/ui/Sahifa';
+import { BoshHolat, Sahifa } from '../../umumiy/ui/Sahifa';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
 import { toast } from '../../umumiy/ui/Toast';
 import { FmtN } from '../../lib/format';
@@ -79,7 +79,7 @@ export default function Solishtiruv() {
             {t('Ochiq jiddiy farqlar')}: <b>{d.hisob.yuqori_ochiq}</b> · {t('Ochiq')}: <b>{d.hisob.ochiq}</b> · {t('Tushuntirilgan')}: <b>{d.hisob.tushuntirildi}</b>
           </div>
         )}
-        {d && d.royxat.length === 0 && <div className="text-[13px] text-text-mute">{t('Hozircha farq topilmadi. Tekshiruvlar kechasi ishlaydi; hoziroq ishga tushirish uchun yuqoridagi yangilash tugmasini bosing.')}</div>}
+        {d && d.royxat.length === 0 && <BoshHolat matn="Hozircha farq topilmadi" izoh="Tekshiruvlar kechasi ishlaydi. Hoziroq tekshirish uchun tugmani bosing." amal={<button type="button" className={tugmaAsosiy} disabled={yuk} onClick={() => void yangila()}>{t('Hozir tekshirish')}</button>} />}
         {guruh.filter((g) => g.qatorlar.length > 0).map((g) => (
           <section key={g.kalit} aria-label={t(g.nom)}>
             <h3 className="text-[13px] font-semibold mb-2">{t(g.nom)} ({g.qatorlar.length})</h3>

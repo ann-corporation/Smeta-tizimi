@@ -8,7 +8,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Plus, RefreshCw, X } from 'lucide-react';
 import { t } from '../../i18n/til';
-import { Sahifa } from '../../umumiy/ui/Sahifa';
+import { Link } from 'react-router-dom';
+import { BoshHolat, Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -134,7 +135,7 @@ export default function Naryad() {
         <button type="button" className={tugma} onClick={() => void yukla()} disabled={yuklanmoqda}><RefreshCw size={14} />{t('Yangilash')}</button>
         <button type="button" className={asosiyTugma} onClick={() => setYangi(true)} disabled={!obyektId}><Plus size={14} />{t('Yangi naryad')}</button>
       </div>}>
-      {!obyektId && <div className="mb-3 rounded-md border border-border p-3 text-[13px]">{t('Avval yuqoridan obyektni tanlang.')}</div>}
+      {!obyektId && <div className="mb-3"><BoshHolat matn="Naryad — brigadaga beriladigan topshiriq" izoh="Avval yuqoridan obyektni tanlang: shu obyektning naryadlari va «Yangi naryad» shu yerda chiqadi." amal={<Link to="/admin/obyektlar" className={asosiyTugma}>{t('Obyektni tanlash')}</Link>} /></div>}
       {xato && <div className="mb-3 rounded-md border border-danger p-3 text-[13px] text-danger">{xato}</div>}
 
       <div className="mb-3 flex flex-wrap gap-2" data-testid="naryad-filtr">
@@ -144,7 +145,9 @@ export default function Naryad() {
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-2" data-testid="naryad-royxat">
-          {!royxat.length && !yuklanmoqda && <div className="rounded-md border border-border p-3 text-[13px] text-text-dim">{t('Naryad yo‘q.')}</div>}
+          {!royxat.length && !yuklanmoqda && obyektId && (holatFiltr
+            ? <div className="rounded-md border border-border p-3 text-[13px] text-text-dim">{t('Bu holatda naryad yo‘q.')} <button type="button" className="underline" onClick={() => setHolatFiltr('')}>{t('Hammasini ko‘rsatish')}</button></div>
+            : <BoshHolat matn="Hali naryad yo‘q" izoh="Naryad — brigadaga smeta ishlaridan beriladigan topshiriq: narx kelishiladi, bajarilgach qabul qilinadi." amal={<button type="button" className={asosiyTugma} onClick={() => setYangi(true)}><Plus size={14} />{t('Birinchi naryadni yaratish')}</button>} />)}
           {royxat.map((n) => (
             <button key={n.id} type="button" onClick={() => void och(n.id)} className={`block w-full rounded-md border p-3 text-left text-[13px] hover:border-accent ${ochiq?.id === n.id ? 'border-accent' : 'border-border'}`}>
               <div className="flex justify-between gap-2"><b>{n.raqam}</b><span>{holatNomi(n.holat)}</span></div>
@@ -173,7 +176,7 @@ export default function Naryad() {
               });
               toast(r.xabar, r.ok ? 'ok' : 'danger');
             }} />}
-          {!ochiq && <div className="rounded-md border border-border p-3 text-[13px] text-text-dim">{t('Naryadni tanlang.')}</div>}
+          {!ochiq && !!royxat.length && <div className="rounded-md border border-border p-3 text-[13px] text-text-dim">{t('Chapdan naryadni tanlang.')}</div>}
         </div>
       </div>
 

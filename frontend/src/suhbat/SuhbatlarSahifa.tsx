@@ -13,6 +13,7 @@ import { BOSH_HOLAT, jamiOqilmagan, reducer, royxatFiltr, suhbatNomi, type Kutil
 import { SuhbatUlanish, suhbatApi, type Faollik, type Odam } from './api';
 import { MaxfiylikOynasi } from './Maxfiylik';
 import { HavolaOynasi, nusxala } from './Havola';
+import { BoshHolat } from '../umumiy/ui/Sahifa';
 
 const XATO: Record<string, string> = {
   RUXSAT_YOQ: 'Bu odam bilan yozishib bo‘lmaydi: u maxfiylik sozlamasini cheklagan yoki sizni bloklagan.',
@@ -153,7 +154,9 @@ export default function SuhbatlarSahifa() {
       <section className={`${ochiq ? 'flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col`}>
         {element
           ? <SuhbatOynasi key={element.suhbat} h={h} element={element} dispatch={dispatch} yubor={yubor} ulanish={ulanish} orqaga={() => och(null)} />
-          : <div className="m-auto text-sm text-slate-400">{ochiq ? t('Suhbat topilmadi.') : t('Suhbatni tanlang')}</div>}
+          : !ochiq && h.royxat.length === 0
+            ? <div className="m-auto p-4"><BoshHolat matn="Hali suhbat yo‘q" izoh="Hamkasb, usta yoki yetkazuvchiga yozing — hammasi bitta joyda, bir bosishda." amal={<button type="button" className="fz-btn fz-btn--primary" onClick={() => setYangiOyna(true)}><MessageSquarePlus size={14} aria-hidden="true" /> {t('Yangi suhbat boshlash')}</button>} /></div>
+            : <div className="m-auto text-sm text-slate-400">{ochiq ? t('Suhbat topilmadi.') : t('Suhbatni tanlang')}</div>}
       </section>
       {maxfiylikOyna && <MaxfiylikOynasi onYop={() => setMaxfiylikOyna(false)} />}
       {yangiOyna && <YangiSuhbat onYop={() => setYangiOyna(false)} onOchildi={(id, profillar) => { dispatch({ t: 'profillar', profillar }); setYangiOyna(false); void royxatYukla().then(() => och(id)); }} />}

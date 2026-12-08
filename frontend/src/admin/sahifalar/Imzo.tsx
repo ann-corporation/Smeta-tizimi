@@ -21,6 +21,7 @@ import { TOMON_NOMI, imzoVaraqQosh, nomidanTomonTaxmin, type ImzoBlokQator } fro
 import { hujjatMazmunXeshi } from '../../lib/imzo/mazmun';
 import { joriyHujjatOrnat } from '../../lib/imzo/joriy-hujjat';
 import { HUJJAT_TURLARI } from '../../lib/hujjat-dvigatel';
+import { useKorinadiganJoylar } from '../../umumiy/kontekst/useSinovKorinish';
 
 const TEKSHIRUV_NAMUNA = 'https://…/t/…';
 const BOLIMLAR = [['imzolash', 'Imzolash'], ['mening', 'Mening imzolarim'], ['qurilmalar', 'Qurilmalarim'], ['tekshirish', 'Tekshirish']] as const;
@@ -94,6 +95,7 @@ function Imzolash() {
   const tanlangan = qp.get('hujjat');
   useEffect(() => { joriyHujjatOrnat(tanlangan ? Number(tanlangan) : null); return () => joriyHujjatOrnat(null); }, [tanlangan]);
   const k = useKompaniya();
+  const { joylar } = useKorinadiganJoylar();
   const userId = k.foydalanuvchi?.id; const kompaniyaId = k.joriyId;
   const [tomon, setTomon] = useState<ImzoTomon>('pudratchi');
   const [imzoKomp, setImzoKomp] = useState<number | null>(null);
@@ -105,7 +107,7 @@ function Imzolash() {
         <div className="grid gap-2 sm:grid-cols-2">
           <Lbl yorliq="Tomon"><select className={INPUT_SINF} style={INPUT_STIL} value={tomon} onChange={(e) => setTomon(e.target.value as ImzoTomon)}>{IMZO_TOMONLAR.map((x) => <option key={x} value={x}>{TOMON_NOMI[x].uz}</option>)}</select></Lbl>
           <Lbl yorliq="Imzolovchi kompaniya"><select className={INPUT_SINF} style={INPUT_STIL} value={imzoKomp ?? ''} onChange={(e) => setImzoKomp(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">{t('Hujjat egasi kompaniyasi')}</option>{k.kompaniyalar.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}</select></Lbl>
+            <option value="">{t('Hujjat egasi kompaniyasi')}</option>{joylar.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}</select></Lbl>
         </div>
       </Karta>
       {q.isLoading && <Skelet qatorlar={4} />}

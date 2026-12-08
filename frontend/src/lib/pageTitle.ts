@@ -6,12 +6,12 @@ const titles: Array<[RegExp, string]> = [
   [/^\/admin\/mindmap(?:\/|$)/, 'Mindmap'], [/^\/admin\/(?:test\/)?xarita(?:\/|$)/, 'Mindmap'],
   [/^\/admin\/zakazchik(?:\/|$)/, 'Buyurtmachi kabineti'], [/^\/admin\/taqdimlar(?:\/|$)/, 'Tomonlar hujjatlari'], [/^\/admin\/aloqalar(?:\/|$)/, 'Tomonlar aloqasi'], [/^\/admin\/murojaatlar(?:\/|$)/, 'Murojaatlar'], [/^\/admin\/chizmalar(?:\/|$)/, 'Chizmalar'], [/^\/admin\/loyihachi(?:\/|$)/, 'Loyihachi: bugun'], [/^\/admin\/hujjat-aylanish(?:\/|$)/, 'Hujjat aylanishi'],
   [/^\/admin\/participants(?:\/|$)/, 'Loyiha ishtirokchilari'], [/^\/admin\/(?:system-control|control)(?:\/|$)/, 'Tizim boshqaruv markazi'],
-  [/^\/admin\/documents(?:\/|$)/, 'Hujjatlar'], [/^\/admin\/sayt-xaritasi(?:\/|$)/, 'Sayt xaritasi'], [/^\/admin\/dashboard(?:\/|$)/, 'Rahbar paneli'],
+  [/^\/admin\/documents(?:\/|$)/, 'Disk'], [/^\/admin\/sayt-xaritasi(?:\/|$)/, 'Sayt xaritasi'], [/^\/admin\/dashboard(?:\/|$)/, 'Rahbar paneli (batafsil)'], [/^\/admin\/pult(?:\/|$)/, 'Rahbar paneli'],
   [/^\/admin\/obyektlar(?:\/|$)/, 'Loyihalar va obyektlar'],
   [/^\/admin\/holat(?:\/|$)/, 'Obyekt ish joyi'], [/^\/admin\/fakt(?:\/|$)/, 'Fakt'],
   [/^\/admin\/f2-tayyorlash(?:\/|$)/, 'F2 tayyorlash'], [/^\/admin\/f2(?:\/|$)/, 'F2 import'],
   [/^\/admin\/f2-tarix(?:\/|$)/, 'F2 tarixi'], [/^\/admin\/hujjat-nazorat(?:\/|$)/, 'Nakopitelniy / hujjat nazorati'],
-  [/^\/admin\/narxlar(?:\/|$)/, 'Narxlar nazorati'], [/^\/admin\/fayl-boglash(?:\/|$)/, 'Sinxronizatsiya'],
+  [/^\/admin\/narxlar(?:\/|$)/, 'Narxlar nazorati'], [/^\/admin\/fayl-boglash(?:\/|$)/, 'Fayl bog‘lash'],
   [/^\/admin\/kompaniya(?:\/|$)/, 'Kompaniya va a\'zolik'],
 ];
 /** Sahifa nomi: avval aniq qoidalar, keyin YAGONA navigatsiya reestri (menyu nomi bilan bir xil), oxirida umumiy. */

@@ -1,4 +1,5 @@
 import { useInRouterContext, Link } from 'react-router-dom';
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { AlertTriangle, ArrowRight, Check, CircleDashed, HelpCircle } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { t } from '../../i18n/til';
@@ -38,7 +39,42 @@ const HOLAT_SINF: Record<QadamHolat, string> = {
 /** Sahifa o'zi yuklagan qo'shimcha sonlar (smeta qator soni, fakt qamrovi, slichitelniy farqi) — yo'q bo'lsa «—»/noma'lum. */
 export type ZanjirQoshimcha = Partial<Pick<ZanjirKirish, 'smetaQator' | 'faktQamrov' | 'faktHolatda' | 'slichitelniy' | 'tolov' | 'aosrReestr'>>;
 
-export function ZanjirChizigi({ joriy, obyektId, aosr, qoshimcha }: { joriy?: ZanjirBelgi | null; obyektId?: number | null; aosr?: ZanjirKirish['aosr']; qoshimcha?: ZanjirQoshimcha }) {
+/* Bir sahifada BITTA chiziq (UX audit 2026-12-08: bir xil 8 qadamli lenta takrorlanardi): bir vaqtda ulangan nusxalardan faqat
+ * eng birinchisi chiziladi, qolganlari null. Ro'yxat layout-effektda yangilanadi — bo'yashdan oldin, miltillashsiz. */
+let nusxalar: number[] = [];
+let nusxaHisob = 0;
+const tinglovchilar = new Set<() => void>();
+const nusxaYubor = () => tinglovchilar.forEach((f) => f());
+const nusxaObuna = (f: () => void) => { tinglovchilar.add(f); return () => { tinglovchilar.delete(f); }; };
+function useBirinchiNusxa(): boolean {
+  const [id] = useState(() => ++nusxaHisob);
+  useLayoutEffect(() => {
+    nusxalar = [...nusxalar, id]; nusxaYubor();
+    return () => { nusxalar = nusxalar.filter((x) => x !== id); nusxaYubor(); };
+  }, [id]);
+  const birinchi = useSyncExternalStore(nusxaObuna, () => nusxalar[0] ?? null, () => null);
+  return birinchi == null || birinchi === id;
+}
+
+/** Yuklanayotganda «Noma'lum» o'rniga skelet: qadamlar soni bilan bir xil o'lcham (sahifa sakramaydi). */
+function ZanjirSkelet({ soni }: { soni: number }) {
+  return (
+    <div data-testid="zanjir-skelet" role="status" aria-busy="true" aria-label={t('Ish zanjiri yuklanmoqda…')} className="flex min-w-0 flex-col gap-2">
+      <ol className={ZANJIR_OL} aria-hidden="true">
+        {Array.from({ length: soni }, (_, i) => (
+          <li key={i} className={ZANJIR_LI}><div className="h-[44px] animate-pulse rounded-lg border border-border bg-surface-2/60" /></li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export function ZanjirChizigi(p: { joriy?: ZanjirBelgi | null; obyektId?: number | null; aosr?: ZanjirKirish['aosr']; qoshimcha?: ZanjirQoshimcha }) {
+  const birinchi = useBirinchiNusxa();
+  return birinchi ? <ZanjirChizigiIchki {...p} /> : null;
+}
+
+function ZanjirChizigiIchki({ joriy, obyektId, aosr, qoshimcha }: { joriy?: ZanjirBelgi | null; obyektId?: number | null; aosr?: ZanjirKirish['aosr']; qoshimcha?: ZanjirQoshimcha }) {
   const ws = usePTOWorkspace();
   const { joriy: kompaniya } = useKompaniya();
   const routerda = useInRouterContext();
@@ -65,6 +101,7 @@ function Chizig({ obyektId: id, joriy, aosr, qoshimcha }: { obyektId: number; jo
   const forma3 = useForma3Holat(id, io.oy, f3Kerak);
   const natija = zanjirHisobla(zanjirKirishYasa({ ...asos, forma3 }));
   const search = ws.scopeSearch?.(id) ?? '';
+  if (ws.loading?.hierarchy || io.malumot.yuklanmoqda) return <ZanjirSkelet soni={natija.qadamlar.length} />;
   const havola = (q: ZanjirQadamId) => {
     const p = new URLSearchParams(search);
     if (q === 'f3') p.set('f3', 'shartnoma');
@@ -129,7 +166,9 @@ function Chizig({ obyektId: id, joriy, aosr, qoshimcha }: { obyektId: number; jo
 
 /** Kompaniya darajasi: obyekt yo'q — ma'lumot yo'q, shuning uchun hamma qadam «Noma'lum»; har biri o'z sahifasiga havola. */
 function KompaniyaChizig({ joriy, search }: { joriy: ZanjirBelgi | null; search: string }) {
+  const ws = usePTOWorkspace();
   const natija = zanjirHisobla(zanjirKirishYasa({ obyekt: null, aktlar: null, oy: bugungiOy() }));
+  if (ws.loading?.hierarchy) return <ZanjirSkelet soni={natija.qadamlar.length} />;
   return (
     <nav aria-label={t('Ish zanjiri')} data-testid="zanjir-chizigi" className="flex min-w-0 flex-col gap-2">
       <ol className={ZANJIR_OL}>

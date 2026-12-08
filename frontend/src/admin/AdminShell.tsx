@@ -37,6 +37,7 @@ import { NAV_GURUHLAR, NAV_SAHIFALAR, navSahifa, type NavIkonka } from '../lib/n
 import { menyuQur, ilovalarRoyxati, kundalikIshlar, type NavKontekst } from '../lib/nav/navFiltr';
 import { ISH_JOYI_NAV, ishJoyiMenyu } from '../lib/nav/ishJoyiMenyu';
 import { useYangiMenyu } from '../lib/nav/yangiMenyu';
+import { tezOqi, tezTop, tezYangila, tezYoz, type TezSanoq } from '../lib/nav/tezKirish';
 import { ILOVA_MAP, type IlovaKod } from '../lib/ilova/ilovalar';
 import { IlovaIshgaTushirgich } from '../components/ilova/IlovaIshgaTushirgich';
 import { YuzaBelgisi } from '../components/brend/YuzaBelgisi';
@@ -157,12 +158,23 @@ function AdminShellInner() {
       d['ij:' + g.id] = ochiq;
       d['yana:' + g.id] = ochiq && g.bandlar.some(b => b.sahifalar.some(x => x.qoshimcha && joy.pathname.startsWith(x.yol)));
     });
+    /* «Birinchi daraja ≤8»: platforma -> kompaniya, sotuv -> moliya ichiga qo'shilgan (ishJoyiMenyu.birinchiDaraja) — ochiq holat ham ko'chadi. */
+    if (d['ij:platforma']) { d['ij:kompaniya'] = true; d['yana:kompaniya'] = true; }
+    if (d['ij:sotuv']) d['ij:moliya'] = true;
     d.kundalik = true;
     d.qoshimcha = NAV_SAHIFALAR.some(x => x.qoshimcha && joy.pathname.startsWith(x.yol));
     return d;
   });
 
   useEffect(() => { setMobilMenyuOchiq(false); }, [joy.pathname]);
+  const tezUid = k.foydalanuvchi?.id ?? null;
+  const [tezSanoq, setTezSanoq] = useState<TezSanoq>(() => tezOqi(tezUid));
+  useEffect(() => { setTezSanoq(tezOqi(tezUid)); }, [tezUid]);
+  useEffect(() => {
+    if (!joy.pathname.startsWith('/admin/') || tezUid == null) return;
+    const yol = joy.pathname.replace(/\/+$/, '');
+    setTezSanoq((s) => { const n = tezYangila(s, yol); tezYoz(tezUid, n); return n; });
+  }, [joy.pathname, tezUid]);
 
   const toggleGuruh = (id: string) => {
     setOchiqGuruhlar(prev => ({ ...prev, [id]: !prev[id] }));
@@ -253,6 +265,10 @@ function AdminShellInner() {
   const bandQator = (b: { yol: string; nom: string; ikonka: NavIkonka; tablar?: MenyuTab[] }): MenyuQator => ({ yol: b.yol, nom: b.nom, Ikonka: IKONKALAR[b.ikonka], tablar: b.tablar });
   const ishBolimlar = yangiMenyu ? ishJoyiMenyu({ ...navKT, ilova: 'hammasi' }) : [];
   const ishGuruhlar: MenyuGuruhQator[] = ishBolimlar.map(b => ({ nom: b.nom, id: 'ij:' + b.id, Ikonka: IKONKALAR[b.ikonka], menyular: b.bandlar.map(bandQator), yana: b.yana.map(bandQator) }));
+  /* «Tez kirish»: eng ko'p ochilgan sahifalar (shu qurilmada, foydalanuvchi bo'yicha) — 1 bosish. Faqat ko'rinadigan bandlardan. */
+  const tezBandlar: Record<string, MenyuQator> = {};
+  for (const g of ishGuruhlar) for (const m of [...g.menyular, ...(g.yana ?? [])]) { for (const tb of m.tablar ?? []) tezBandlar[tb.yol] = { yol: tb.yol, nom: tb.nom, Ikonka: m.Ikonka }; if (!m.tablar) tezBandlar[m.yol] = m; }
+  const tezYollar = yangiMenyu ? tezTop(tezSanoq, Object.keys(tezBandlar)) : [];
   const eskiGuruhlar: MenyuGuruhQator[] = [
     ...(kundalikBandlar.length ? [{ nom: 'Kundalik ishlar', id: 'kundalik', Ikonka: IKONKALAR.HardHat, menyular: kundalikBandlar }] : []),
     ...asosiyGuruhlar,
@@ -315,6 +331,16 @@ function AdminShellInner() {
                 title={menyuIlova === 'hammasi' ? t('Faqat joriy ilova bo‘limlari') : t('Barcha bo‘limlar')}>
                 <span className="flex-1 truncate">{menyuIlova === 'hammasi' ? t('Faqat joriy ilova bo‘limlari') : t('Barcha bo‘limlar')}</span>
               </button>
+            )}
+            {sidebarKengaygan && tezYollar.length > 0 && (
+              <div data-testid="tez-kirish" aria-label={t('Tez kirish')}>
+                <div className="fz-nav__group" aria-hidden="true"><span className="flex-1 truncate">{t('Tez kirish')}</span></div>
+                {tezYollar.map((yol) => { const m = tezBandlar[yol]; return (
+                  <NavLink key={yol} to={yol} className={({ isActive }) => `fz-nav__item ${isActive ? 'fz-nav__item--active' : ''}`}>
+                    <m.Ikonka strokeWidth={1.75} /><span>{t(m.nom)}</span>
+                  </NavLink>
+                ); })}
+              </div>
             )}
             {filtrKilinganGuruhlar.map((guruh, gi) => (
               <div key={guruh.id}>
