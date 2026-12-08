@@ -1,0 +1,22 @@
+{
+  "id": "F3-TASDIQLANGAN-F2-20261208",
+  "title": "F-3 bajarilgan_f2_summa faqat tasdiqlangan F-2 dan + avto qayta hisob",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/f3-tasdiqlangan-f2",
+  "base_sha": "0fc9f810b",
+  "status": "in_progress",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    "supabase/migrations/20270212000300_t2_forma3_f2_tasdiqlangan_v1.sql",
+    "supabase/migrations/20270212000300_t2_forma3_f2_tasdiqlangan_v1.rollback.sql",
+    "supabase/tests/forma3-f2-tasdiqlangan-pglite.mjs",
+    ".github/workflows/forma3-f2-tasdiqlangan-sql.yml"
+  ],
+  "note": "PTO 2026-12-08: F-3 id 58 (kompaniya 123) bajarilgan_f2_summa 38.85 mlrd, tasdiqlangan F-2 lar jami 2 356 721 204.05. Migratsiya prodga QOLLANMAGAN; yangi pul funksiyasi yoq (yadro _t2_summa_paket_v1/_jam_v1 chaqiriladi)."
+}
