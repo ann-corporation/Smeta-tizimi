@@ -1,0 +1,22 @@
+{
+  "Bepul limit": {
+    "ru": "Бесплатный лимит",
+    "en": "Free limit"
+  },
+  "Ortiqcha": {
+    "ru": "Сверх лимита",
+    "en": "Overage"
+  },
+  "Bugungi narx: noma‘lum": {
+    "ru": "Цена за сегодня: неизвестна",
+    "en": "Today's cost: unknown"
+  },
+  "Bugun: {n} token": {
+    "ru": "Сегодня: {n} токенов",
+    "en": "Today: {n} tokens"
+  },
+  "Yechilmagan: {n} token — balansni to‘ldiring": {
+    "ru": "Не списано: {n} токенов — пополните баланс",
+    "en": "Unpaid: {n} tokens — top up your balance"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "DISK-ORTIQCHA-TOKEN-20261208",
+  "title": "Disk ortiqcha xotira tokenda: real R2 xarajat x 2, kunlik idempotent yechish, Disk sahifasida ko'rinish",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/disk-ortiqcha-token",
+  "base_sha": "0fc9f810b",
+  "status": "ready_for_review",
+  "owns": [
+    ".github/workflows/disk-ortiqcha-token-sql.yml",
+    "android-native/shared/src/main/resources/site-i18n/en.json",
+    "android-native/shared/src/main/resources/site-i18n/ru.json",
+    "frontend/src/api/t2-hujjat-maydoni.ts",
+    "frontend/src/hujjat-maydoni/HujjatMaydoni.test.tsx",
+    "frontend/src/hujjat-maydoni/HujjatMaydoni.tsx",
+    "frontend/src/i18n/lugat/qism/disk-ortiqcha-token.json",
+    "ops/tasks/DISK-ORTIQCHA-TOKEN-20261208.json",
+    "supabase/migrations/20270212000100_t2_disk_ortiqcha_token_v1.acceptance.sql",
+    "supabase/migrations/20270212000100_t2_disk_ortiqcha_token_v1.rollback.sql",
+    "supabase/migrations/20270212000100_t2_disk_ortiqcha_token_v1.sql",
+    "supabase/tests/disk-ortiqcha-token-pglite.mjs"
+  ],
+  "depends_on": ["Q1-TARIF-OBUNA-YOQ-20261205"],
+  "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md"],
+  "production_write_allowed": false,
+  "note": "Egasi 05.12 (tasdiq 08.12). Migratsiya prodga qo'llanmagan, cron qo'shilmagan (t2_hm_hisobla_v1 allaqachon kunlik ishlaydi va xotirani yangi yadroga topshiradi). Real narx taxmini: R2 Standard 0.015 USD/GB/oy (t2_token_sozlama.disk_r2_usd_gb_oy)."
+}
