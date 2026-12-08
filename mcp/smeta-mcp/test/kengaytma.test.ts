@@ -63,6 +63,9 @@ const TAVSIF: Record<string, ReturnType<typeof tavsif>> = {
   t2_aosr_asos_qoralama_v1: tavsif('t2_aosr_asos_qoralama_v1', [
     ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_obyekt_id', 'bigint'], ['p_qator_ids', 'bigint[]'], ['p_operation_id', 'uuid'], ['p_kim', 'text'],
   ]),
+  t2_aosr_bog_ommaviy_v1: tavsif('t2_aosr_bog_ommaviy_v1', [
+    ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_obyekt_id', 'bigint'], ['p_juftlar', 'jsonb'], ['p_hajm_yoz', 'boolean'], ['p_dry_run', 'boolean'], ['p_operation_id', 'uuid'],
+  ]),
   t2_topshiriq_ber_v1: tavsif('t2_topshiriq_ber_v1', [
     ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_operation_id', 'uuid'], ['p_tur', 'text'],
     ['p_ijrochi_kompaniya_id', 'bigint'], ['p_ijrochi_foydalanuvchi_id', 'bigint'], ['p_aloqa_id', 'bigint'], ['p_obyekt_id', 'bigint'],
@@ -113,6 +116,7 @@ function umumiyBaza(extra?: (sql: string, p: unknown[]) => unknown) {
     if (sql.includes('"t2_m29_bajar_v1"(')) return [{ x: { ok: true, m29_id: 31, qator_soni: 1 } }];
     if (sql.includes('"t2_m29_bekor_v1"(')) return [{ x: { ok: true, holat: 'bekor' } }];
     if (sql.includes('"t2_aosr_bog_hajm_v1"(')) return [{ x: { ok: true, saqlandi: 1, olib_tashlandi: 0 } }];
+    if (sql.includes('"t2_aosr_bog_ommaviy_v1"(')) return [{ x: { ok: true, dry_run: true, yozildi: 1, juftlar: [{ aosr_id: 88, qator_id: 50, hajm: null }], otkazildi: [] } }];
     if (sql.includes('"t2_aosr_asos_qoralama_v1"(')) return [{ x: { ok: true, yaratildi: [{ aosr_id: 88, qator_id: 50 }] } }];
     if (sql.includes('"t2_topshiriq_ber_v1"(')) return [{ x: { ok: true, id: 91, versiya: 1 } }];
     if (sql.includes('"t2_topshiriq_otish_v1"(')) return [{ x: { ok: true, id: 91, versiya: 2 } }];
@@ -366,6 +370,9 @@ describe('moliya, ombor/M-29, AOSR va topshiriq toollari', () => {
 
     const aQor = JSON.parse((await toolChaqir(aosr, mu, { amal: 'qoralama_yarat', obyekt_id: 900, qator_ids: [50] })).content[0].text);
     expect(aQor.natija.natija.yaratildi).toHaveLength(1);
+
+    const aTas = JSON.parse((await toolChaqir(aosr, mu, { amal: 'bog_tasdiq', obyekt_id: 900, juftlar: [{ aosr_id: 88, qator_id: 50 }] })).content[0].text);
+    expect(aTas.natija.natija.yozildi).toBe(1);
 
     const tBer = JSON.parse((await toolChaqir(topshiriq, mu, { amal: 'ber', kompaniya_id: 1, obyekt_id: 900, sarlavha: 'Sinov topshiriq' })).content[0].text);
     expect(tBer.natija.natija.id).toBe(91);

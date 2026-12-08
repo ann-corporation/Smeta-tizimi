@@ -55,9 +55,11 @@ export const aosr = tool({
   nom: 'aosr',
   tavsif: 'Ijro hujjatlari (AOSR) ga yozish: faqat ko\'rish uchun — `aosr_royxat` dan foydalaning (`amal:"royxat"` eskirgan — `aosr_royxat` dan foydalaning). '
     + '`amal:"bogla"` — mavjud AOSR (`aosr_id`) ni smeta ishlari + hajm bilan bog\'lash (`t2_aosr_bog_hajm_v1`); '
-    + '`amal:"qoralama_yarat"` — tanlangan ish qatorlari (`qator_ids`) uchun ommaviy AOSR qoralama yaratish (`t2_aosr_asos_qoralama_v1`).',
+    + '`amal:"qoralama_yarat"` — tanlangan ish qatorlari (`qator_ids`) uchun ommaviy AOSR qoralama yaratish (`t2_aosr_asos_qoralama_v1`). '
+    + 'Ommaviy bog\'lash (A1): `amal:"bog_taklif"` (o\'qish: bog\'lanmagan aktlar + top-3 qator taklifi + qamrov), `amal:"bog_tasdiq"` (`obyekt_id` + `juftlar` [{aosr_id,qator_id}]; `dry_run` standart true — avval ko\'ring, so\'ng `dry_run:false`). '
+    + 'Hisobotlar: `amal:"yetishmaydi"` (yashirin ishga akt yo\'q; bog\'lanmaganlar alohida), `amal:"avto_qoralama"` (akt yo\'q ishlar uchun QORALAMA, dry_run standart true), `amal:"hajm_farq"` (akt hajmi vs F-2).',
   kirish: {
-    amal: z.enum(['royxat', 'bogla', 'qoralama_yarat']).optional().describe('standart: royxat (eskirgan — aosr_royxat dan foydalaning)'),
+    amal: z.enum(['royxat', 'bogla', 'qoralama_yarat', 'bog_taklif', 'bog_tasdiq', 'yetishmaydi', 'avto_qoralama', 'hajm_farq']).optional().describe('standart: royxat (eskirgan — aosr_royxat dan foydalaning)'),
     obyekt_id: obyektIdS.optional(),
     aosr_id: z.number().int().positive().optional(),
     bog: z.array(z.object({
@@ -66,6 +68,8 @@ export const aosr = tool({
       ochir: z.boolean().optional(),
     })).min(1).max(500).optional(),
     qator_ids: z.array(z.number().int().positive()).min(1).max(200).optional(),
+    juftlar: z.array(z.object({ aosr_id: z.number().int().positive(), qator_id: z.number().int().positive() })).min(1).max(500).optional().describe('bog_tasdiq: tasdiqlangan (akt, qator) juftlari'),
+    hajm_yoz: z.boolean().optional().describe('bog_tasdiq: hajmni fakt asosida yozish (standart true; bir qatorga bir nechta akt bo\'lsa NULL)'),
     holat: z.string().max(40).optional().describe('royxat filtri'),
     limit: z.number().int().positive().max(200).optional(),
     operation_id: opS,
@@ -79,7 +83,37 @@ export const aosr = tool({
       return mu.oqish((m) => aosrRoyxatOqish(m, a, aktor, mu.kompaniyaDoira));
     }
 
+    if (amal === 'bog_taklif' || amal === 'yetishmaydi' || amal === 'hajm_farq') {
+      if (!a.obyekt_id) throw new Error(`amal="${amal}" uchun \`obyekt_id\` majburiy.`);
+      const fn = amal === 'bog_taklif' ? 't2_aosr_bog_taklif_v1' : amal === 'yetishmaydi' ? 't2_aosr_yetishmaydi_v1' : 't2_aosr_hajm_farq_v1';
+      return mu.oqish(async (m) => {
+        const ob = await obyektBormi(m, a.obyekt_id!);
+        const kid = Number(ob.kompaniya_id);
+        if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(kid)) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
+        await azoTekshir(m, kid, aktor);
+        const r = (await m.query<{ r: { ok?: boolean } & Record<string, unknown> }>(
+          `select public.${fn}($1::bigint, $2::bigint, $3::bigint, $4::int) as r`, [aktor, kid, a.obyekt_id, a.limit ?? null])).rows[0]?.r;
+        if (!r || r.ok === false) throw new Error(`${fn}: ${JSON.stringify(r ?? 'javob yo\'q')}`);
+        return r;
+      });
+    }
+
     const dry = quruq(a.dry_run);
+    if (amal === 'bog_tasdiq' || amal === 'avto_qoralama') {
+      if (!a.obyekt_id) throw new Error(`amal="${amal}" uchun \`obyekt_id\` majburiy.`);
+      if (amal === 'bog_tasdiq' && !a.juftlar?.length) throw new Error('amal="bog_tasdiq" uchun `juftlar` majburiy.');
+      return mu.yozish({ tool: 'aosr', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: amal === 'bog_tasdiq' ? `AOSR ommaviy bog': ${a.juftlar!.length} juft` : 'AOSR avto-qoralama (akt yo\'q ishlar)' }, async (m) => {
+        const ob = await obyektBormi(m, a.obyekt_id!);
+        const kid = Number(ob.kompaniya_id);
+        await azoTekshir(m, kid, aktor);
+        const res = amal === 'bog_tasdiq'
+          ? await rpcOk(m, 't2_aosr_bog_ommaviy_v1', { p_actor_id: aktor, p_kompaniya_id: kid, p_obyekt_id: a.obyekt_id, p_juftlar: a.juftlar,
+              p_hajm_yoz: a.hajm_yoz ?? true, p_dry_run: dry, p_operation_id: a.operation_id ?? randomUUID() }, aktor)
+          : await rpcOk(m, 't2_aosr_avto_qoralama_v1', { p_actor_id: aktor, p_kompaniya_id: kid, p_obyekt_id: a.obyekt_id,
+              p_dry_run: dry, p_operation_id: a.operation_id ?? randomUUID(), p_limit: a.limit ?? 100 }, aktor);
+        return { obyekt_id: a.obyekt_id, natija: res };
+      });
+    }
     if (amal === 'bogla') {
       if (!a.aosr_id || !a.bog?.length) throw new Error('amal="bogla" uchun `aosr_id` va `bog` majburiy.');
       const aosrOl = async (m: Parameters<Parameters<typeof mu.yozish>[1]>[0]) => {
