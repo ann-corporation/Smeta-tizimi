@@ -273,4 +273,9 @@ begin
   return jsonb_build_object('xulosa', v_xul, 'materiallar', v_mat, 'xatolar', v_xato, 'ogohlantirishlar', v_ogoh);
 end $fn$;
 
+
+-- versiya-qoriqchi (AGENTS.md §2c): izoh prod'dagi bilan bir xil (create or replace izohni saqlaydi).
+comment on function public.t2_f2_qoralama_preview_v1(bigint, bigint, bigint, jsonb) is
+  'Saqlanmagan F-2 qoralama jami: yagona yadro _t2_summa_paket_v1 (p_qoralama), faqat o''qish; saqlagandagi raqam bilan bir xil. f2.read. versiya: texnik — qator mavjudligi faqat id va obyekt bo''yicha tekshiriladi; summa yadrosi faol versiyani o''zi hisobga oladi.';
+
 commit;
