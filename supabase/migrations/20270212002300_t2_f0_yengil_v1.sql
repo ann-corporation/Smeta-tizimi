@@ -1,46 +1,20 @@
 -- F0 YENGILLASHTIRISH (2026-12-09, OTKAZISH_XARITASI §5.4 №2, №7). Pul mantig'i YO'Q: hisob funksiyalari va paket tanasi o'zgarmaydi.
 --
--- №2  t2_obyekt_paket_muhr_v1 (ETag) O(qator) edi: har chaqiruvda t2_qator (26 ming), t2_akt_qator, akt_podval ... bo'yicha count/sum/max
---     (har If-None-Match so'rovida, o'rtacha ~8 s). Endi O(1): obyekt bo'yicha VERSIYA HISOBLAGICHI (t2_obyekt_versiya).
---     Hisoblagich mavjud t2_obyekt_jurnal (delta jurnali) ga INSERT bo'lganda oshadi. Jurnalni 10 ta jadval (t2_qator, t2_akt, t2_akt_qator,
---     t2_akt_podval, t2_nakrutka_podval, t2_nakrutka_koef, t2_svod_yaxlit, t2_smeta_versiya, t2_shartnoma_bog, snapshot.qaytarish_jurnal)
---     statement-level triggerlari yozadi (har INSERT/UPDATE/DELETE) - ya'ni eski muhr qamragan HAR BIR manba jadvali. Jurnal tozalansa
---     (t2_obyekt_jurnal_tozala_v1) hisoblagich kamaymaydi, shu sabab ETag hech qachon eski qiymatga qaytmaydi.
---     Muhrga qo'shimcha: obyekt nomi/kompaniya (t2_obyekt, PK o'qish), funksiya kodi + view matni xeshi (o'zgarmagan, ~15 ms).
---     ETag formati O'ZGARMAGAN (W/"t2-paket-1-<md5>"): faqat qiymat bir marta almashadi (bitta kesh o'tkazib yuborish).
--- №7  Cron t2_kesh_yengil har 5 daq to'liq tekshiruv skanerlardi (996 chaqiruv, ~0,25 s). Endi darvoza: iflos navbat bo'sh bo'lsa
---     tez chiqadi; "kesh yo'q / oy almashdi" tekshiruvi faqat soatning dastlabki 10 daqiqasida.
--- Qo'llashdan oldin: egasi ruxsati (cron o'zgarishi + triggerlar). Qo'llangach ETag qiymatlari bir marta o'zgaradi.
+-- №2  t2_obyekt_paket_muhr_v1 (ETag) O(qator) edi: har chaqiruvda t2_qator (26 ming), t2_akt_qator, akt_podval ... bo'yicha count/sum/max.
+--     Endi O(log n), YOZUVCHILARGA TO'SIQSIZ (trigger ham, hisoblagich qatori ham yo'q): mavjud t2_obyekt_jurnal (delta jurnali) o'qiladi.
+--     Jurnalni 10 ta jadval (t2_qator, t2_akt, t2_akt_qator, t2_akt_podval, t2_nakrutka_podval, t2_nakrutka_koef, t2_svod_yaxlit,
+--     t2_smeta_versiya, t2_shartnoma_bog, snapshot.qaytarish_jurnal) statement-level triggerlari yozadi - eski muhr qamragan HAR BIR manba.
+--     ETag = obyekt qatorlari (soni, max id) + kompaniya darajasidagi qatorlar (obyekt_id NULL: nakrutka koef, qaytarish) (soni, max id)
+--            + jurnal tozalash chegarasi (monoton: tozalash o'chirsa ETag orqaga qaytmaydi) + obyekt nomi/kompaniya + funksiya kodi/view xeshi.
+--     Soni (count) ham kiradi: ketma-ket id lar commit tartibida emas - parallel tranzaksiya max(id) ni oshirmay commit bo'lishi mumkin.
+--     ETag formati O'ZGARMAGAN (W/"t2-paket-1-<md5>"): qiymat bir marta almashadi.
+-- №7  Cron t2_kesh_yengil har 5 daq to'liq tekshiruv skanerlardi (996 chaqiruv). Endi darvoza: iflos navbat bo'sh bo'lsa tez chiqadi;
+--     "kesh yo'q / oy almashdi" tekshiruvi faqat soatning dastlabki 10 daqiqasida.
+-- Qo'llashdan oldin: egasi ruxsati (cron o'zgarishi + indekslar). Qo'llangach ETag qiymatlari bir marta o'zgaradi.
 
-create table if not exists public.t2_obyekt_versiya (
-  tur char(1) not null check (tur in ('o', 'k')),   -- 'o' = obyekt, 'k' = kompaniya darajasi (nakrutka koef, qaytarish)
-  id bigint not null,
-  v bigint not null default 0,
-  primary key (tur, id)
-);
-alter table public.t2_obyekt_versiya enable row level security;
-revoke all on public.t2_obyekt_versiya from public, anon, authenticated;
-comment on table public.t2_obyekt_versiya is 'F0: obyekt/kompaniya bo''yicha o''zgarish hisoblagichi (ETag O(1)). t2_obyekt_jurnal INSERT triggeri oshiradi; faqat o''sadi.';
+create index if not exists t2_obyekt_jurnal_obyekt_id_ix on public.t2_obyekt_jurnal (obyekt_id, id desc) where obyekt_id is not null;
+create index if not exists t2_obyekt_jurnal_komp_id_ix on public.t2_obyekt_jurnal (kompaniya_id, id desc) where obyekt_id is null;
 
-create or replace function public._t2_obyekt_versiya_oshir_tr() returns trigger
-language plpgsql security definer set search_path to 'public', 'pg_temp' as $$
-begin
-  -- Tartib (order by): bir vaqtli tranzaksiyalar orasida deadlock bo'lmasin.
-  insert into public.t2_obyekt_versiya as t (tur, id, v)
-  select 'o', obyekt_id, count(*) from new_t where obyekt_id is not null group by obyekt_id order by obyekt_id
-  on conflict (tur, id) do update set v = t.v + excluded.v;
-  insert into public.t2_obyekt_versiya as t (tur, id, v)
-  select 'k', kompaniya_id, count(*) from new_t where kompaniya_id is not null group by kompaniya_id order by kompaniya_id
-  on conflict (tur, id) do update set v = t.v + excluded.v;
-  return null;
-end $$;
-revoke all on function public._t2_obyekt_versiya_oshir_tr() from public, anon, authenticated;
-
-drop trigger if exists t2_obyekt_versiya_oshir on public.t2_obyekt_jurnal;
-create trigger t2_obyekt_versiya_oshir after insert on public.t2_obyekt_jurnal
-  referencing new table as new_t for each statement execute function public._t2_obyekt_versiya_oshir_tr();
-
--- Muhr: avvalgi imzo/ruxsat/format; og'ir count/sum/to_jsonb agregatlar o'rniga hisoblagich.
 create or replace function public.t2_obyekt_paket_muhr_v1(p_obyekt_id bigint, p_actor_id bigint)
  returns text
  language plpgsql
@@ -48,20 +22,20 @@ create or replace function public.t2_obyekt_paket_muhr_v1(p_obyekt_id bigint, p_
  set search_path to 'public', 'pg_temp'
 as $function$
 declare
-  v_komp bigint; v_nom text; v_o bigint; v_k bigint; v_meta jsonb;
+  v_komp bigint; v_nom text; v_o jsonb; v_k jsonb; v_ch text; v_meta jsonb;
 begin
   if p_obyekt_id is null or p_obyekt_id <= 0 then raise exception 'obyekt_id majburiy' using errcode='22023'; end if;
   select kompaniya_id, nom into v_komp, v_nom from public.t2_obyekt where id=p_obyekt_id;
   if v_komp is null then raise exception 'obyekt topilmadi' using errcode='P0002'; end if;
   perform public.t2_actor_kompaniya_azo_tekshir(v_komp, p_actor_id);
 
-  select coalesce((select v from public.t2_obyekt_versiya where tur='o' and id=p_obyekt_id), 0),
-         coalesce((select v from public.t2_obyekt_versiya where tur='k' and id=v_komp), 0)
-    into v_o, v_k;
+  select jsonb_build_array(count(*), max(id)) into v_o from public.t2_obyekt_jurnal where obyekt_id = p_obyekt_id;
+  select jsonb_build_array(count(*), max(id)) into v_k from public.t2_obyekt_jurnal where kompaniya_id = v_komp and obyekt_id is null;
+  select pastki::text into v_ch from public.t2_obyekt_jurnal_chegara where id = 1;
 
   v_meta := jsonb_build_object(
     'obyekt_nom',v_nom,'kompaniya_id',v_komp,
-    'ver',jsonb_build_array(v_o, v_k),
+    'jurnal',jsonb_build_array(v_o, v_k, v_ch),
     'code',(select jsonb_agg(jsonb_build_array(p.oid::regprocedure::text,md5(pg_get_functiondef(p.oid))) order by p.oid)
       from pg_proc p where p.oid in (
         'public.t2_obyekt_paket_v1(bigint,bigint)'::regprocedure,
@@ -77,7 +51,7 @@ begin
   return 'W/"t2-paket-1-' || md5(jsonb_build_array('t2-paket/1;etag/2',v_meta)::text) || '"';
 end $function$;
 
--- Cron darvozasi: ish bo'lmasa tez chiqadi (natija o'zgarmaydi: ish bo'lganda eski funksiya aynan shunday chaqiriladi).
+-- Cron darvozasi: ish bo'lmasa tez chiqadi (ish bo'lganda eski funksiya aynan shunday chaqiriladi).
 create or replace function public.t2_kesh_yengil_vorota_v1()
  returns jsonb
  language plpgsql

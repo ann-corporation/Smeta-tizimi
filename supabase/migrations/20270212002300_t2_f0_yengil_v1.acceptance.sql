@@ -6,11 +6,9 @@ declare
   r record; n int; v_ok int := 0;
 begin
   -- 1) tuzilma / ruxsat
-  if to_regclass('public.t2_obyekt_versiya') is null then raise exception 'F0: hisoblagich jadvali yo''q'; end if;
-  if has_table_privilege('anon','public.t2_obyekt_versiya','select') or has_table_privilege('authenticated','public.t2_obyekt_versiya','select')
-     or not (select relrowsecurity from pg_class where oid='public.t2_obyekt_versiya'::regclass) then raise exception 'F0: hisoblagich ochiq'; end if;
-  if not exists (select 1 from pg_trigger where tgname='t2_obyekt_versiya_oshir' and tgrelid='public.t2_obyekt_jurnal'::regclass and not tgisinternal)
-  then raise exception 'F0: trigger yo''q'; end if;
+  if to_regclass('public.t2_obyekt_jurnal_obyekt_id_ix') is null or to_regclass('public.t2_obyekt_jurnal_komp_id_ix') is null then raise exception 'F0: indeks yo''q'; end if;
+  if to_regclass('public.t2_obyekt_versiya') is not null or exists (select 1 from pg_trigger where tgname='t2_obyekt_versiya_oshir' and not tgisinternal)
+  then raise exception 'F0: hisoblagich/trigger bo''lmasligi kerak (yozuvchilarni serializatsiya qiladi)'; end if;
   if has_function_privilege('anon','public.t2_kesh_yengil_vorota_v1()','execute') or has_function_privilege('authenticated','public.t2_kesh_yengil_vorota_v1()','execute')
   then raise exception 'F0: vorota ochiq'; end if;
   if exists (select 1 from pg_extension where extname='pg_cron')
@@ -71,10 +69,12 @@ begin
     if x2 is distinct from public.t2_obyekt_paket_muhr_v1(v_o2, v_actor) then raise exception 'F0: boshqa obyekt ETag i o''zgardi'; end if;
   end if;
 
-  -- 5) hisoblagich faqat o'sadi: jurnal tozalansa ham ETag eski qiymatga qaytmaydi
+  -- 5) jurnal tozalansa (tozala_v1 eski qatorlarni o'chiradi va chegarani OLDINGA suradi) ETag hech qaysi eski qiymatga qaytmaydi
   e3 := public.t2_obyekt_paket_muhr_v1(v_o, v_actor);
   delete from public.t2_obyekt_jurnal where obyekt_id = v_o;
-  if e3 is distinct from public.t2_obyekt_paket_muhr_v1(v_o, v_actor) then raise exception 'F0: jurnal tozalash ETag ni o''zgartirdi'; end if;
+  update public.t2_obyekt_jurnal_chegara set pastki = ((pastki::text::bigint) + 1)::text::xid8 where id = 1;
+  x2 := public.t2_obyekt_paket_muhr_v1(v_o, v_actor);
+  if x2 in (e0, e1, e2, e3) then raise exception 'F0: jurnal tozalash ETag ni eski qiymatga qaytardi'; end if;
 
   -- 6) darvoza: iflos navbat bo'sh va soat boshi emas bo'lsa 'toza'. Muhr paket funksiyasini chaqirmaydi: paket natijasi (pul) o'zgarmaydi.
   if not exists (select 1 from public.t2_obyekt_kesh_iflos) and extract(minute from now() at time zone 'UTC') >= 10

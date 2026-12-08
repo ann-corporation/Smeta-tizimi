@@ -1,5 +1,4 @@
 -- F0 yengil: muhr eski (O(qator)) ta'rifiga, cron eski buyruqqa qaytariladi; trigger va hisoblagich jadvali olib tashlanadi.
-drop trigger if exists t2_obyekt_versiya_oshir on public.t2_obyekt_jurnal;
 
 create or replace function public.t2_obyekt_paket_muhr_v1(p_obyekt_id bigint, p_actor_id bigint)
  returns text
@@ -66,5 +65,5 @@ begin
 end $cron$;
 
 drop function if exists public.t2_kesh_yengil_vorota_v1();
-drop function if exists public._t2_obyekt_versiya_oshir_tr();
-drop table if exists public.t2_obyekt_versiya;
+drop index if exists public.t2_obyekt_jurnal_obyekt_id_ix;
+drop index if exists public.t2_obyekt_jurnal_komp_id_ix;
