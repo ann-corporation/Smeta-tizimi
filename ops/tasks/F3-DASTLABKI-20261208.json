@@ -1,0 +1,22 @@
+{
+  "id": "F3-DASTLABKI-20261208",
+  "title": "F-3 dastlabki jami (qoralama F-2 bilan) - faqat o'qish, rasmiy jamidan alohida",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/f3-dastlabki-preview",
+  "base_sha": "28d3da3bc",
+  "status": "in_progress",
+  "depends_on": ["F3-TASDIQLANGAN-F2-20261208"],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    "supabase/migrations/20270212000500_t2_forma3_dastlabki_v1.sql",
+    "supabase/migrations/20270212000500_t2_forma3_dastlabki_v1.rollback.sql",
+    "supabase/tests/forma3-dastlabki-pglite.mjs",
+    "frontend/src/i18n/lugat/qism/forma3-dastlabki.json"
+  ],
+  "note": "Additiv hunklar: .github/workflows/forma3-f2-tasdiqlangan-sql.yml, mcp/smeta-mcp/src/tools/pto.ts (forma3 amal dastlabki), frontend/functions/api/hujjat-nazorat.ts, frontend/src/api/t2-document-control.ts, Forma3ShartnomaPanel.tsx, android-native site-i18n (generatsiya). Migratsiya qollanmagan."
+}

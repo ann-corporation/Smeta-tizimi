@@ -9,7 +9,7 @@ import { AlertTriangle, FileSpreadsheet, RefreshCw } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { sbT2ShartnomalarOl, zakazchikRekvizit, type Shartnoma } from '../../api/t2-shartnoma';
 import { yangiOperationId, type T2Kompaniya } from '../../api/supabase';
-import { forma3QaytaHisobla, forma3ShartnomaAktlarOl, forma3ShartnomaRoyxatOl, forma3Yarat, type Forma3ShartnomaAktlar, type Forma3ShartnomaRoyxatQator } from '../../api/t2-document-control';
+import { forma3DastlabkiOl, forma3QaytaHisobla, forma3ShartnomaAktlarOl, forma3ShartnomaRoyxatOl, forma3Yarat, type Forma3Dastlabki, type Forma3ShartnomaAktlar, type Forma3ShartnomaRoyxatQator } from '../../api/t2-document-control';
 import { forma3ShartnomaHujjat, type Forma3Rekvizit, type F3ShartnomaYigindi } from '../../lib/forma3-export';
 import { Forma3EsfBolim } from './Forma3EsfBolim';
 import { f3AktTanlov, f3OldingiSana, f3OyChegarasi, f3TasdiqlanmaganOgoh, f3YuboriladiganAktlar } from '../../lib/forma3-shartnoma';
@@ -23,6 +23,8 @@ import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { forma3Tayyorgarlik } from '../../lib/pto-markazi/forma3-tayyorgarlik';
 import type { ImzoNomlar } from '../../lib/hujjat-yozuvchi';
 import { raqamTozala } from '../../lib/raqam-belgi';
+
+const dastlabkiPul = (n: number | null) => n == null ? '—' : new Intl.NumberFormat('uz-UZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
 export type F3Rejim = 'obyekt' | 'shartnoma';
 
@@ -73,6 +75,7 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
   const esfManba = useRef<{ yigindi: F3ShartnomaYigindi; zakazchik: Forma3Rekvizit } | null>(null);
   const [esf, setEsf] = useState<{ yigindi: F3ShartnomaYigindi; zakazchik: Forma3Rekvizit; forma3Id: number | null; raqam?: string | null; holat?: Forma3ShartnomaRoyxatQator['esf_holat']; tashqiId?: string | null; shartnomaId: number; oy: string } | null>(null);
   const [f3lar, setF3lar] = useState<Forma3ShartnomaRoyxatQator[]>([]);
+  const [dastlabki, setDastlabki] = useState<Record<number, Forma3Dastlabki>>({});
 
   useEffect(() => {
     let active = true;
@@ -136,6 +139,15 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
       setXato(`${t('Forma 3 ni qayta hisoblab bo‘lmadi')}. ${e instanceof Error ? e.message : ''}`.trim());
       await f3Royxat();
     } finally { setIshlayapti(''); }
+  };
+
+  /** Dastlabki jami (qoralama F-2 bilan) — faqat ko'rsatiladi, saqlanmaydi. */
+  const dastlabkiOl = async (f: Forma3ShartnomaRoyxatQator) => {
+    setXato('');
+    setIshlayapti(t('Dastlabki jami hisoblanmoqda…'));
+    try { const r = await forma3DastlabkiOl(f.id); setDastlabki((o) => ({ ...o, [f.id]: r })); }
+    catch (e) { setXato(`${t('Dastlabki jamini hisoblab bo‘lmadi')}. ${e instanceof Error ? e.message : ''}`.trim()); }
+    finally { setIshlayapti(''); }
   };
 
   /** Mavjud Forma 3 uchun ESF bo'limini ochadi: F3 ning o'z aktlari va davri bo'yicha manbalar qayta yig'iladi (summa yangidan o'ylab topilmaydi). */
@@ -293,7 +305,14 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
             <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
               <span>{t('Forma 3 № {id}', { id: f.raqam ?? f.id })} · {f.davr_boshi.slice(0, 7)}{f.esf_holat ? ` · ESF: ${f.esf_holat}` : ''}</span>
               {f.f2_eskirgan && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={!!ishlayapti} onClick={() => void qaytaHisobla(f)}>{t('Forma 3 ni qayta hisoblash')}</button>}
+              {f.holat === 'qoralama' && <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={!!ishlayapti} onClick={() => void dastlabkiOl(f)}>{t('Dastlabki (qoralama F-2 bilan)')}</button>}
               <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={!!ishlayapti || f.f2_eskirgan === true} onClick={() => void esfOch(f)}>{t('ESF tayyorlash')}</button>
+              {dastlabki[f.id] && (
+                <span role="status" style={{ display: 'flex', flexDirection: 'column', fontSize: 12 }}>
+                  <span>{t('Rasmiy (tasdiqlangan F-2, {n} ta)', { n: dastlabki[f.id].rasmiy.soni })}: {dastlabkiPul(dastlabki[f.id].rasmiy.ustamasiz)}</span>
+                  <span>{t('Dastlabki (qoralama F-2 bilan, {n} ta qoralama)', { n: dastlabki[f.id].dastlabki.qoralama_soni })}: {dastlabkiPul(dastlabki[f.id].dastlabki.ustamasiz)} · {t('saqlanmaydi')}</span>
+                </span>
+              )}
             </div>
           ))}
         </div>

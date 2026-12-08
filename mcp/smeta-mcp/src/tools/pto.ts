@@ -574,15 +574,23 @@ export const slichitelniy = tool({
 export const forma3 = tool({
   nom: 'forma3',
   tavsif: 'Форма № 3 (счёт-фактура): `amal:"royxat"` — mavjud F3 lar (t2_forma3_royxat_v1, obyekt yoki loyiha bo\'yicha); `amal:"yarat"` — F2 aktlardan F3 qoralama (t2_forma3_yarat_v1; tasdiqlanmagan F2 BLOKLAMAYDI — javobda `ogohlantirishlar`): '
-    + '`davr_boshi`/`davr_oxiri` (YYYY-MM-DD), `akt_idlar` (berilmasa — davr ichidagi obyekt/loyihaning F3 ga bog‘lanmagan barcha F2 lari, qoralama ham), `raqam`, `shartnoma_id`. Rol: boss/rahbar/bugalter. yarat — dry_run standart true.',
+    + '`davr_boshi`/`davr_oxiri` (YYYY-MM-DD), `akt_idlar` (berilmasa — davr ichidagi obyekt/loyihaning F3 ga bog‘lanmagan barcha F2 lari, qoralama ham), `raqam`, `shartnoma_id`. Rol: boss/rahbar/bugalter. yarat — dry_run standart true. `amal:"dastlabki"` + `forma3_id` — faqat o‘qish (t2_forma3_dastlabki_v1): ikki jami ALOHIDA — rasmiy (faqat tasdiqlangan F-2, saqlanadigan) va dastlabki (tasdiqlangan + qoralama F-2, hech qachon saqlanmaydi) + ikkala F-2 ro‘yxati.',
   kirish: {
-    amal: z.enum(['royxat', 'yarat']), obyekt_id: obyektIdS.optional(), loyiha_id: z.number().int().positive().optional(), shartnoma_id: z.number().int().positive().optional(),
+    amal: z.enum(['royxat', 'yarat', 'dastlabki']), forma3_id: z.number().int().positive().optional(), obyekt_id: obyektIdS.optional(), loyiha_id: z.number().int().positive().optional(), shartnoma_id: z.number().int().positive().optional(),
     davr_boshi: sanaS.optional(), davr_oxiri: sanaS.optional(), akt_idlar: z.array(z.number().int().positive()).max(500).optional(), raqam: z.string().max(100).optional(),
     operation_id: opS, dry_run: dryRunT,
   },
   yozadi: true,
   bajar: async (a, mu) => {
     const aktor = mu.aktorKerak();
+    if (a.amal === 'dastlabki') {
+      if (!a.forma3_id) throw new Error('dastlabki: forma3_id majburiy.');
+      return mu.oqish(async (m) => {
+        const r = (await m.query<{ r: Record<string, unknown> }>('select public.t2_forma3_dastlabki_v1($1::bigint, $2::bigint) as r', [a.forma3_id, aktor])).rows[0]?.r;
+        if (!r || r.ok === false) throw new Error(`t2_forma3_dastlabki_v1: ${xatoIzoh(r ?? 'javob yo\'q')}`);
+        return r;
+      });
+    }
     if (!a.obyekt_id && !a.loyiha_id) throw new Error('obyekt_id yoki loyiha_id bering.');
     if (a.amal === 'royxat') {
       return mu.oqish(async (m) => {
