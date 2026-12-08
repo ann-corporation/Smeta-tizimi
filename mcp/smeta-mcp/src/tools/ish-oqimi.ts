@@ -97,12 +97,13 @@ export const javob = (dry: boolean, natijalar: Array<Record<string, unknown>>, q
   ...(natijalar.length > 1 ? { xulosa: { jami: natijalar.length, xato: natijalar.filter((x) => x.xato).length } } : {}),
 });
 
-const MUMKIN_SQL = (baj: boolean) => `
+const MUMKIN_SQL = (baj: boolean, zamena = false) => `
   select q.id as qator_id, q.ota_id, q.tur, q.kod, q.nom, q.birlik, q.kat, h.f2_mumkin_hajm as mumkin, h.smeta_narx
     from public.t2_qator q join public.t2_qator_holat h on h.qator_id = q.id and h.obyekt_id = $1
    where q.obyekt_id = $1 and coalesce(q.versiya_holat, 'faol') = 'faol' and q.tur in ('bl','rs','mat','ob')
      and abs(h.f2_mumkin_hajm) > 0.000001 and ($2::bigint[] is null or q.id = any($2::bigint[]))
      ${baj ? "and not exists (select 1 from public.t2_qator_bajarilmadi b where b.qator_id = q.id and b.holat = 'faol')" : ''}
+     ${zamena ? 'and not (h.f2_mumkin_hajm > 0 and public.t2_zamena_yopilgan_v1(q.id))' : ''}
    order by q.tartib nulls last, q.id`;
 
 /**
@@ -144,9 +145,15 @@ export async function bolimIdlari(m: Mijoz, obyektId: number, bolimId: number): 
   return r.rows.map((x) => Number(x.id));
 }
 
+/** 20270212000100: zamena predikatlari (t2_zamena_yopilgan_v1 / t2_zamena_almashtirilgan_mi_v1) migratsiyasi qo'llanganmi. */
+export async function zamenaPredikatBor(m: Mijoz): Promise<boolean> {
+  return !!(await m.query<{ bor: boolean }>("select to_regprocedure('public.t2_zamena_yopilgan_v1(bigint)') is not null and to_regprocedure('public.t2_zamena_almashtirilgan_mi_v1(bigint)') is not null as bor")).rows[0]?.bor;
+}
+
 export async function mumkinOl(m: Mijoz, obyektId: number, idlar: number[] | null = null): Promise<{ rows: MumkinQator[]; bajHisobda: boolean }> {
   const baj = await jadvalBor(m, 'public.t2_qator_bajarilmadi');
-  const r = await m.query<MumkinQator>(MUMKIN_SQL(baj), [obyektId, idlar]);
+  const zm = await zamenaPredikatBor(m);
+  const r = await m.query<MumkinQator>(MUMKIN_SQL(baj, zm), [obyektId, idlar]);
   return { rows: r.rows.map((x) => ({ ...x, mumkin: Number(x.mumkin), smeta_narx: x.smeta_narx == null ? null : Number(x.smeta_narx) })), bajHisobda: baj };
 }
 
@@ -480,6 +487,11 @@ export const narxTuzat = tool({
       const notogri = oldinQ.filter((q) => !['rs', 'mat', 'ob'].includes(q.tur));
       if (notogri.length) throw new Error(`faqat rs/mat/ob narxi tuzatiladi; boshqa tur: ${notogri.slice(0, 10).map((q) => `#${q.id}(${q.tur})`).join(', ')}`);
       if (oldinQ.length !== ids.length) throw new Error('ba\'zi qatorlar bu obyektga tegishli emas');
+      // 20270212000100: almashtirilgan (zamena bilan yopilgan/qoplangan yoki nofaol) qatorga narx yozilmaydi - zamena qatorini tuzating.
+      if (await zamenaPredikatBor(m)) {
+        const almashgan = (await m.query<{ id: number }>('select id from unnest($1::bigint[]) as id where public.t2_zamena_almashtirilgan_mi_v1(id)', [ids])).rows.map((r) => Number(r.id));
+        if (almashgan.length) throw new Error(`ALMASHTIRILGAN_QATOR — ${almashgan.length} ta qator zamena bilan almashtirilgan (yoki nofaol): ${almashgan.slice(0, 20).map((i) => `#${i}`).join(', ')}. Asl qator narxi tuzatilmaydi; narxni zamena qatorida (replaces_line_id shu qatorga ko'rsatadi) tuzating.`);
+      }
       const nofaol = oldinQ.filter((q) => q.versiya_holat != null && q.versiya_holat !== 'faol');
       if (nofaol.length) ogoh.push(`DIQQAT: ${nofaol.length} ta eski/almashtirilgan versiya qatori (${nofaol.slice(0, 5).map((q) => `#${q.id}`).join(', ')}) tanlandi — ular faol smetaga kirmaydi.`);
       const nkOldin = await nkOl(m, id);
