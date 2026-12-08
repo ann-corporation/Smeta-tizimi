@@ -73,4 +73,13 @@ describe('HTTP marshrut (BFF → Worker)', () => {
     expect((await marshrut(sorov('/v1/ws'), d)).status).toBe(426);
     expect((await marshrut(sorov('/v1/ws', { h: { Upgrade: 'websocket' } }), d)).status).toBe(200);
   });
+
+  it('qosh: havola orqali kirish marshruti', async () => {
+    const d = new Tarmoq().bogliqlik();
+    const kid = '00000000-0000-4000-8000-000000000009';
+    await marshrut(sorov('/v1/guruh', { body: { klient_id: kid, nom: 'G', azolar: [2] } }), d);
+    const r = await marshrut(sorov('/v1/suhbat/g-' + kid + '/qosh', { u: '3', k: '', method: 'POST' }), d);
+    expect(await r.json()).toMatchObject({ ok: true, yangi: true });
+    expect((await marshrut(sorov('/v1/suhbat/g-' + kid + '/qosh', { u: '3', k: '', method: 'GET' }), d)).status).toBe(404);
+  });
 });

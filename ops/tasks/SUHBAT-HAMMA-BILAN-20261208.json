@@ -1,0 +1,32 @@
+{
+  "id": "SUHBAT-HAMMA-BILAN-20261208",
+  "title": "Suhbat: tizimdagi har bir faol akkaunt bilan yozishish + Telegramdagidek maxfiylik sozlamalari",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/suhbat-hamma-bilan",
+  "base_sha": "0fc9f810b",
+  "status": "ready_for_review",
+  "depends_on": [
+    "SUHBAT-M1-SAYT-20261205"
+  ],
+  "must_read": [
+    "AGENTS.md",
+    "docs/architecture/SUHBAT_ADR_2026-12.md"
+  ],
+  "owns": [
+    "supabase/migrations/20270212000100_t2_suhbat_hamroh_hamma_v1*",
+    "supabase/tests/suhbat-hamma-bilan-pglite.mjs",
+    "frontend/functions/api/suhbat.ts",
+    "frontend/functions/api/suhbat.test.ts",
+    "frontend/src/suhbat/",
+    "frontend/src/i18n/lugat/qism/suhbat.json",
+    "android-native/shared/src/main/resources/site-i18n/",
+    "docs/architecture/SUHBAT_ADR_2026-12.md",
+    "ops/tasks/SUHBAT-HAMMA-BILAN-20261208.json",
+    "workers/suhbat/src/",
+    "workers/suhbat/test/",
+    "frontend/functions/api/suhbat-ws.ts"
+  ],
+  "production_write_allowed": false,
+  "note": "Migratsiya DB ga qo'llanmagan (bosh sessiya qo'llaydi). Taklif havolasi (t2_suhbat_havola + Worker /qosh), oxirgi faollik (t2_foydalanuvchi.oxirgi_faollik, <=60 s), global qidiruv faqat @username/telefon; ism qidiruvi faqat kontakt/hamkasb/chat doirasida. onboarding-rpc-inventory.json — faqat onboarding RPC lari uchun, suhbat RPC lari unga kirmaydi. Rollback ma'lumot bor bo'lsa to'xtaydi (sarlavhada yozilgan)."
+}

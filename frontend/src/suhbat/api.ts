@@ -1,6 +1,13 @@
-/** Suhbat BFF klienti (/api/suhbat, /api/suhbat-ws). Kontakt qidiruvi — mavjud /api/profil (kompaniyadosh_qidir), yangisi yo'q. */
+/** Suhbat BFF klienti (/api/suhbat, /api/suhbat-ws). Odam qidiruvi — /api/suhbat 'qidir' (butun tizim bo'yicha, sozlamalar serverda). */
 import type { Profil, RoyxatElement, Xabar } from './holat';
 import type { SuhbatInfo, WsKlient, WsServer } from '../../../workers/suhbat/src/kontrakt';
+
+export type Odam = Profil & { umumiy_kompaniya: boolean };
+export type Faollik = { k: 'aniq'; onlayn: boolean; oxirgi: string | null } | { k: 'taxminan'; b: 'yaqinda' | 'hafta' | 'oy' | 'uzoq' };
+export type Rejim = 'hamma' | 'kontakt' | 'hech';
+export type Qoida = { m: Rejim; doim?: number[]; hech?: number[] };
+export type SozlamaKalit = 'yozish' | 'guruh' | 'telefon_topish' | 'telefon_korish' | 'faollik' | 'rasm';
+export type Sozlama = Record<SozlamaKalit, Qoida>;
 
 export type Javob<T> = ({ ok: true } & T) | { ok: false; code: string };
 
@@ -24,7 +31,17 @@ export const suhbatApi = {
   tarix: (suhbat: string, oldin: number | null, limit = 50) => s<{ xabarlar: Xabar[]; yana: boolean }>({ amal: 'tarix', suhbat, oldin, limit }),
   yubor: (suhbat: string, klient_id: string, matn: string, javob_seq: number | null) => s<{ xabar: Xabar }>({ amal: 'yubor', suhbat, klient_id, matn, javob_seq }),
   oqildi: (suhbat: string, seq: number) => s<{ element: RoyxatElement | null }>({ amal: 'oqildi', suhbat, seq }),
-  kompaniyadosh: (prefiks: string) => post<{ royxat: Profil[] }>('/api/profil', { amal: 'kompaniyadosh_qidir', prefiks }),
+  /** Tizim bo'yicha odam qidiruvi (Telegramdagidek): aniq @username/telefon yoki ism prefiksi (>=3 belgi). */
+  qidir: (soz: string) => s<{ royxat: Odam[] }>({ amal: 'qidir', soz }),
+  sozlama: () => s<{ sozlama: Sozlama; bloklangan: Profil[]; kontaktlar: Profil[] }>({ amal: 'sozlama' }),
+  sozlamaYoz: (sozlama: Partial<Sozlama>) => s<Record<string, never>>({ amal: 'sozlama_yoz', sozlama }),
+  blok: (id: number, yoq: boolean) => s<Record<string, never>>({ amal: 'blok', id, yoq }),
+  faollik: (idlar: number[]) => s<{ holat: Record<string, Faollik> }>({ amal: 'faollik', idlar }),
+  havola: (suhbat: string, yaratish: boolean, soat: number | null) => s<{ kod: string | null; url: string | null; tugaydi: string | null }>({ amal: 'havola', suhbat, yaratish, soat }),
+  havolaBekor: (suhbat: string) => s<Record<string, never>>({ amal: 'havola_bekor', suhbat }),
+  taklifYubor: (suhbat: string, idlar: number[]) => s<{ url: string; yuborildi: number[]; nusxa: number[] }>({ amal: 'taklif_yubor', suhbat, idlar }),
+  havolaKirish: (kod: string) => s<{ info: SuhbatInfo; profillar: Record<string, Profil> }>({ amal: 'havola_kirish', kod }),
+  kontakt: (id: number, yoq: boolean) => s<Record<string, never>>({ amal: 'kontakt', id, yoq }),
 };
 
 /**
