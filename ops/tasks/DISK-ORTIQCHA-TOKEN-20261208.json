@@ -11,6 +11,7 @@
     "android-native/shared/src/main/resources/site-i18n/en.json",
     "android-native/shared/src/main/resources/site-i18n/ru.json",
     "frontend/src/api/t2-hujjat-maydoni.ts",
+    "frontend/testlar/t2_ci_tejash.test.cjs",
     "frontend/src/hujjat-maydoni/HujjatMaydoni.test.tsx",
     "frontend/src/hujjat-maydoni/HujjatMaydoni.tsx",
     "frontend/src/i18n/lugat/qism/disk-ortiqcha-token.json",

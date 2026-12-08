@@ -97,6 +97,7 @@ const SNAPSHOT = {
   'baza-tozalash-sql.yml': ["Baza tozalash SQL acceptance", ['baza-tozalash-sql']],
   'bildirishnoma-sql.yml': ["Bildirishnoma SQL acceptance", ['bildirishnoma-obyekt-sql']],
   'boshqaruv-disk-sarf-sql.yml': ["Boshqaruv disk sarf SQL acceptance", ['boshqaruv-disk-sarf-sql']],
+  'disk-ortiqcha-token-sql.yml': ["Disk ortiqcha token SQL acceptance", ['disk-ortiqcha-token-sql']],
   'boshqaruv-hujjat-daromad-sql.yml': ["Boshqaruv hujjat daromad SQL acceptance", ['boshqaruv-hujjat-daromad-sql']],
   'bux-m29-sarf-sql.yml': ["Buxgalteriya M-29 sarf SQL", ['bux-m29-sarf-sql']],
   'bux-mat-sverka-sql.yml': ["Buxgalteriya MAT sverka SQL", ['bux-mat-sverka-sql']],
