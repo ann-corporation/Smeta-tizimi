@@ -1,0 +1,24 @@
+{
+  "id": "RAHBAR-PANEL-KESH-20261208",
+  "title": "Rahbar paneli timeout + kesh/jonli farqi: invalidatsiya (snapshot.qaytar), byudjetli o'qish, eskirgan belgisi, farq tekshiruvi",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/rahbar-panel-kesh",
+  "base_sha": "0fc9f810b",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270212000100_t2_rahbar_panel_kesh_v2.sql",
+    "supabase/migrations/20270212000100_t2_rahbar_panel_kesh_v2.rollback.sql",
+    "supabase/migrations/20270212000100_t2_rahbar_panel_kesh_v2.acceptance.sql",
+    "supabase/tests/rahbar-panel-kesh-pglite.mjs",
+    "frontend/src/lib/reestr/domen-katalog.snapshot.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/architecture/DOMEN_SHARTNOMALARI.md"
+  ],
+  "production_write_allowed": false,
+  "note": "PTO 2026-12-08 (kompaniya 123) №2 va №3. Migratsiya qollanmagan, cron prod'da o'zgartirilmagan (SQL PR tavsifida), kompaniya 17 ga tegilmagan."
+}
