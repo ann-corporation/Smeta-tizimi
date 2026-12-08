@@ -11,8 +11,8 @@ describe('hujjat-fon: navbat tizim faoliyati bilan doimiy ishlaydi', () => {
   it('javobdan keyin bitta fon ishi; oraliq ichida takrorlanmaydi', () => {
     const ish = vi.fn(async () => 'ok');
     const c = ctx();
-    fondaYangila(c, 'sb', 200, ish);
-    fondaYangila(c, 'sb', 200, ish);
+    fondaYangila(c, 'f2-buyruq', 200, ish);
+    fondaYangila(c, 'f2-buyruq', 200, ish);
     expect(ish).toHaveBeenCalledTimes(1);
     expect(c.waitUntil).toHaveBeenCalledTimes(1);
   });
@@ -20,9 +20,9 @@ describe('hujjat-fon: navbat tizim faoliyati bilan doimiy ishlaydi', () => {
   it('oraliq o\'tgach yana ishlaydi', () => {
     vi.useFakeTimers({ now: 1_000_000 });
     const ish = vi.fn(async () => 'ok');
-    fondaYangila(ctx(), 'sb', 200, ish);
+    fondaYangila(ctx(), 'f2-buyruq', 200, ish);
     vi.setSystemTime(1_000_000 + ORALIQ_MS + 1);
-    fondaYangila(ctx(), 'sb', 200, ish);
+    fondaYangila(ctx(), 'f2-buyruq', 200, ish);
     expect(ish).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
   });
@@ -31,23 +31,25 @@ describe('hujjat-fon: navbat tizim faoliyati bilan doimiy ishlaydi', () => {
     const ish = vi.fn(async () => 'ok');
     fondaYangila(ctx(), 'hujjat-yarat', 200, ish);
     fondaYangila(ctx(), 'hujjat-paket', 200, ish);
-    fondaYangila(ctx(), 'sb', 401, ish);
-    fondaYangila({ request: new Request('https://t2.test/api/sb'), env }, 'sb', 200, ish);
-    fondaYangila({ ...ctx(), env: {} }, 'sb', 200, ish);
+    fondaYangila(ctx(), 'sb', 200, ish);
+    fondaYangila(ctx(), 'hujjat-maydoni', 200, ish);
+    fondaYangila(ctx(), 'f2-buyruq', 401, ish);
+    fondaYangila({ request: new Request('https://t2.test/api/sb'), env }, 'f2-buyruq', 200, ish);
+    fondaYangila({ ...ctx(), env: {} }, 'f2-buyruq', 200, ish);
     expect(ish).not.toHaveBeenCalled();
   });
 
   it('izolyatda hujjat yasalayotgan bo\'lsa (CPU) yoki hujjat yasash ichida — o\'tkazib yuboriladi', async () => {
     const ish = vi.fn(async () => 'ok');
     let ichida = false;
-    await ichkiRejimda(ctx() as never, async () => { fondaYangila(ctx(), 'sb', 200, ish); ichida = true; });
+    await ichkiRejimda(ctx() as never, async () => { fondaYangila(ctx(), 'f2-buyruq', 200, ish); ichida = true; });
     expect(ichida).toBe(true);
     expect(ish).not.toHaveBeenCalled();
   });
 
   it('fon ishi xato tashlasa ham so\'rovga ta\'sir qilmaydi', async () => {
     let va: Promise<unknown> | null = null;
-    fondaYangila({ ...ctx(), waitUntil: (p) => { va = p; } }, 'sb', 200, async () => { throw new Error('x'); });
+    fondaYangila({ ...ctx(), waitUntil: (p) => { va = p; } }, 'f2-buyruq', 200, async () => { throw new Error('x'); });
     await expect(va).resolves.toBeUndefined();
   });
 

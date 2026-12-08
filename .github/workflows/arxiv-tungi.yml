@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: arxiv-tungi
@@ -28,7 +29,21 @@ jobs:
       PROD_URL: ${{ vars.PROD_URL }}
       TUN_BODY: ${{ github.event_name == 'workflow_dispatch' && '{"majbur":true}' || '{}' }}
     steps:
+      - name: Darvoza (F0) - 18 soat ichida muvaffaqiyatli tungi yurish bo'lsa o'tkazib yuborish
+        id: darvoza
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          # Uch cron faqat GitHub kechikishiga qarshi zaxira; birinchi muvaffaqiyatli yurishdan keyin qolganlari t2_arxiv_batch_v1 ni bekorga chaqirmaydi.
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          [ "$EVENT" = "workflow_dispatch" ] && exit 0
+          oxirgi=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/arxiv-tungi.yml/runs?status=success&event=schedule&per_page=1" --jq '.workflow_runs[0].created_at // empty' || true)
+          [ -z "$oxirgi" ] && exit 0
+          yosh=$(( $(date -u +%s) - $(date -u -d "$oxirgi" +%s) ))
+          if [ "$yosh" -lt 64800 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Oxirgi muvaffaqiyatli yurish $((yosh/3600)) soat oldin - o'tkazildi."; fi
       - name: Arxivlash
+        if: steps.darvoza.outputs.skip != 'true'
         run: |
           if [ -z "$BILDIRISHNOMA_CRON_KALIT" ] || [ -z "$PROD_URL" ]; then
             echo "BILDIRISHNOMA_CRON_KALIT yoki PROD_URL sozlanmagan - o'tkazib yuborildi."; exit 0
@@ -45,6 +60,7 @@ jobs:
           done
       # Snapshot sovutish alohida bosqich: jadval arxivi band/xatoli bo'lsa ham navbat unga yetadi (docs/ops/BAZA_TOZALASH_REJA_2026-12.md §2).
       - name: Snapshot sovutish
+        if: steps.darvoza.outputs.skip != 'true'
         env:
           SNAP_BODY: ${{ github.event_name == 'workflow_dispatch' && '{"amal":"snapshot","majbur":true}' || '{"amal":"snapshot"}' }}
         run: |

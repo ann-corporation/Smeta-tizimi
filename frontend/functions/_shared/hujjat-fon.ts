@@ -13,6 +13,8 @@ import { ichkiBandmi, ichkidami } from './hujjat-ichki';
 
 export const ORALIQ_MS = 20_000;
 const OGIR_YOLLAR = new Set(['hujjat-yarat', 'hujjat-yangila-tick', 'hujjat-paket', 'hujjat-maydoni']);
+/** F0 (2026-12-09): fon yangilash faqat F-2 SAQLASHdan keyin. Ro'yxat ochish/o'qish so'rovlari fon ishini boshlamaydi. */
+const F2_SAQLASH_YOLLAR = new Set(['f2-buyruq']);
 let oxirgi = 0;
 
 /** Faqat testlar uchun. */
@@ -23,6 +25,7 @@ export type FonCtx = { request: Request; env: Partial<YangilaEnv>; waitUntil?: (
 /** Fon ishini boshlash kerakmi (sof qaror — testlanadi). */
 export function fonKerakmi(api: string, status: number, hozir: number): boolean {
   if (OGIR_YOLLAR.has(api)) return false;
+  if (!F2_SAQLASH_YOLLAR.has(api)) return false;
   if (status >= 400) return false;
   if (hozir - oxirgi < ORALIQ_MS) return false;
   if (ichkidami() || ichkiBandmi()) return false;
@@ -34,6 +37,7 @@ export function fondaYangila(ctx: FonCtx, api: string, status: number, ish: (c: 
   try {
     if (!ctx.waitUntil || !ctx.env?.SESSIYA_KALIT || !ctx.env?.SUPABASE_URL) return;
     const hozir = Date.now();
+    if (['GET', 'HEAD', 'OPTIONS'].includes(ctx.request.method)) return;
     if (!fonKerakmi(api, status, hozir)) return;
     oxirgi = hozir;
     ctx.waitUntil(ish(ctx).catch(() => undefined));

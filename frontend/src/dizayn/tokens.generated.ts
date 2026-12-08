@@ -327,6 +327,93 @@ export const TOKENS_IKONKALAR = [
   "Users",
   "Settings"
 ] as const;
+export const TOKENS_VARIANT_A = {
+  "$comment": "Variant A (Telegramday) tokenlari. Manba: 07_VARIANT_A_TELEGRAM.html :root + [data-theme] bloklari. Hozirgi 'color/typography/spacing/radius' tegilmagan; A qobig'i data-variant=\"a\" ostida shularni o'qiydi (F1+).",
+  "color": {
+    "light": {
+      "bg": "#F3F5F7",
+      "surface": "#FFFFFF",
+      "surface2": "#EEF2F4",
+      "hover": "#E8EDF0",
+      "border": "#DFE5EA",
+      "border2": "#C9D2D9",
+      "text": "#111827",
+      "dim": "#566270",
+      "accent": "#0A7D70",
+      "on-accent": "#FFFFFF",
+      "accent-soft": "#DFF3F0",
+      "accent-text": "#075E55",
+      "warn": "#9A4B06",
+      "warn-soft": "#FDF0D5",
+      "danger": "#B42318",
+      "danger-soft": "#FDE7E4",
+      "ok": "#157347",
+      "ok-soft": "#DDF3E6",
+      "bubble-out": "#DFF3F0",
+      "stage": "#DDE3E8",
+      "scrim": "rgba(17,24,39,.42)",
+      "chatbg": "#EAF0F2"
+    },
+    "dark": {
+      "bg": "#0E1317",
+      "surface": "#161D23",
+      "surface2": "#1E272E",
+      "hover": "#243039",
+      "border": "#2B3740",
+      "border2": "#3A4954",
+      "text": "#E9EEF2",
+      "dim": "#9FACB7",
+      "accent": "#2CC4B0",
+      "on-accent": "#04211D",
+      "accent-soft": "#123A35",
+      "accent-text": "#86E6D8",
+      "warn": "#F5B454",
+      "warn-soft": "#3A2C12",
+      "danger": "#FF8A7A",
+      "danger-soft": "#3D1B17",
+      "ok": "#6FD79B",
+      "ok-soft": "#153324",
+      "bubble-out": "#123A35",
+      "stage": "#070A0C",
+      "scrim": "rgba(0,0,0,.6)",
+      "chatbg": "#10171C"
+    }
+  },
+  "shadow": {
+    "light": {
+      "s1": "0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)",
+      "s2": "0 8px 24px rgba(16,24,40,.12),0 2px 6px rgba(16,24,40,.06)",
+      "s3": "0 24px 64px rgba(16,24,40,.22),0 4px 12px rgba(16,24,40,.08)"
+    },
+    "dark": {
+      "s1": "0 1px 2px rgba(0,0,0,.4)",
+      "s2": "0 10px 30px rgba(0,0,0,.55)",
+      "s3": "0 24px 64px rgba(0,0,0,.7)"
+    }
+  },
+  "type": {
+    "f12": 12,
+    "f13": 13,
+    "f15": 15,
+    "f17": 17,
+    "f20": 20,
+    "f24": 24
+  },
+  "spacing": {
+    "s1": 4,
+    "s2": 8,
+    "s3": 12,
+    "s4": 16,
+    "s5": 24,
+    "s6": 32
+  },
+  "radius": {
+    "r10": 10,
+    "r12": 12,
+    "pill": 999
+  },
+  "font": "\"Segoe UI Variable\",\"Segoe UI\",system-ui,-apple-system,\"Inter\",Roboto,Arial,sans-serif"
+} as const;
 export const TOKENS_FORMAT = {
   "groupSeparator": " ",
   "decimalSeparator": ",",

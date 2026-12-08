@@ -1,0 +1,31 @@
+{
+  "id": "F0-POYDEVOR-20261209",
+  "title": "F0 poydevor yengillashtirish: F-2 fon yangilash o'chirildi, hujjat-yangila cron 30 daq, ETag O(1), kesh/arxiv cron darvozasi, Variant A tokenlari (pul natijasi o'zgarmaydi)",
+  "owner": "claude",
+  "branch": "claude/f0-poydevor",
+  "base_sha": "origin/main",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270212002300_t2_f0_yengil_v1.sql",
+    "supabase/migrations/20270212002300_t2_f0_yengil_v1.rollback.sql",
+    "supabase/migrations/20270212002300_t2_f0_yengil_v1.acceptance.sql",
+    ".github/workflows/hujjat-yangila.yml",
+    ".github/workflows/arxiv-tungi.yml",
+    "frontend/functions/api/hujjat-maydoni.ts",
+    "frontend/functions/api/hujjat-yangila-tick.ts",
+    "frontend/functions/_shared/hujjat-fon.ts",
+    "frontend/functions/_shared/hujjat-fon.test.ts",
+    "design/tokens.json",
+    "scripts/gen-design-tokens.mjs",
+    "frontend/src/dizayn/tokens.generated.css",
+    "frontend/src/dizayn/tokens.generated.ts",
+    "android-native/ui-common/src/commonMain/kotlin/uz/anncorp/smeta/core/ui/DesignTokens.kt",
+    "ops/tasks/F0-POYDEVOR-20261209.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false
+}
