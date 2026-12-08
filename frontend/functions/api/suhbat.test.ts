@@ -206,7 +206,7 @@ describe('/api/suhbat', () => {
     const j = await J(await post(w, { amal: 'taklif_yubor', suhbat: GID, idlar: [9, 13] }));
     expect(j).toMatchObject({ ok: true, yuborildi: [9], nusxa: [13], url: 'https://qurai.uz/suhbat?havola=' + 'b'.repeat(32) });
     const xabar = w.kelgan.find(r => new URL(r.url).pathname === '/v1/suhbat/dm-7-9/xabar');
-    expect((await xabar!.json()).matn).toBe(j.url);
+    expect(((await xabar!.json()) as { matn: string }).matn).toBe(j.url);
     expect(w.kelgan.some(r => new URL(r.url).pathname.includes('13'))).toBe(false);
   });
 
