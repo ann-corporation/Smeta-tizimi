@@ -2,6 +2,7 @@ import { Activity, AlertOctagon, Boxes, ClipboardList, Database, Gauge, HardDriv
 import { useMemo, useState, type ReactNode } from 'react';
 import { AuditTable, CapabilityTable, Empty, IncidentTable, IntegrationCard, JobTable, SystemHealthCard, SystemStatusBadge, type SystemControlCallbacks, type SystemControlData } from '../../components/system-control';
 import { GrafikPanel, Legenda, Tasma } from '../../components/boshqaruv-grafik/Grafiklar';
+import { umumiyHolat } from '../../components/system-control/umumiy-holat';
 import { t } from '../../i18n/til';
 
 type Tab = 'umumiy' | 'modullar' | 'integratsiyalar' | 'jobs' | 'xatolar' | 'audit' | 'desktop';
@@ -58,7 +59,7 @@ function SummaryCard({ label, value, rang, Icon }: { label: string; value: numbe
 function sanoq<T>(items: readonly T[], f: (x: T) => string) { const m = new Map<string, number>(); for (const x of items) m.set(f(x), (m.get(f(x)) ?? 0) + 1); return m; }
 
 function Overview({ data, summary, demo }: { data: SystemControlData; summary: { active: number; warnings: number; failedJobs: number; openIncidents: number }; demo: boolean }) {
-  const overall = data.health.some((item) => item.status === 'failed') ? 'failed' : data.health.some((item) => item.status === 'warning') ? 'warning' : 'healthy';
+  const overall = umumiyHolat(data);
   const holat = sanoq(data.health, (h) => h.status);
   const health = [
     { nom: t('Sog‘lom'), qiymat: holat.get('healthy') ?? 0, rang: 'var(--ok)' },
@@ -79,7 +80,7 @@ function Overview({ data, summary, demo }: { data: SystemControlData; summary: {
     { nom: t('Tugagan'), qiymat: job.get('success') ?? 0, rang: 'var(--ok)' },
     { nom: t('Xato'), qiymat: job.get('failed') ?? 0, rang: 'var(--danger)' },
   ];
-  const tone = overall === 'healthy' ? 'var(--ok)' : overall === 'warning' ? 'var(--warn)' : 'var(--danger)';
+  const tone = overall === 'healthy' ? 'var(--ok)' : overall === 'warning' ? 'var(--warn)' : overall === 'unknown' ? 'var(--text-dim)' : 'var(--danger)';
   return <div className="space-y-6">
     <section className="fz-card">
       <div className="grid gap-5 p-5 lg:grid-cols-[1.2fr_.8fr]">
@@ -88,6 +89,7 @@ function Overview({ data, summary, demo }: { data: SystemControlData; summary: {
           <div className="mt-3 flex items-center gap-3">
             <div className="rounded-md p-3" style={{ color: tone, background: `color-mix(in srgb, ${tone} 14%, transparent)` }}><Gauge size={28} aria-hidden="true" /></div>
             <div><h2 className="fz-card__title">{t('Markaziy operatsion ko‘rinish')}</h2>
+              {overall === 'unknown' && <p className="fz-card__sub">{t('Hali yetarli ma’lumot yo‘q — holat aniqlanmadi. Bu «sog‘lom» degani emas.')}</p>}
               {demo && <p className="fz-card__sub">{t('Haqiqiy ma’lumot ulanmaguncha namunaviy (demo) qiymatlar ko‘rsatiladi.')}</p>}</div>
           </div>
         </div>

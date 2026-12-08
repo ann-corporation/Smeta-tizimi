@@ -22,6 +22,8 @@ import { ishJoylarim, type IshJoyiKarta, type MeningIshim } from '../../api/t2-i
 import { ROLE_LABELS } from '../../lib/company-authorization/permission-labels';
 import { davrNomi } from '../../lib/f2-hujjat-korinish';
 import { t, tilLocale } from '../../i18n/til';
+import { korinadiganlar } from '../../umumiy/kontekst/sinovFiltr';
+import { useSinovKorsat } from '../../umumiy/kontekst/useSinovKorinish';
 
 /** Barqaror avatar rangi (id dan) va bosh harflar — Telegram kabi. */
 export const avatarRangi = (id: number) => `hsl(${(id * 137.508) % 360} 55% 42%)`;
@@ -120,6 +122,7 @@ export default function IshJoylarim() {
   const [xato, setXato] = useState('');
   const [q, setQ] = useState('');
   const [band, setBand] = useState(false);
+  const [sinovHammasi, sinovQoy] = useSinovKorsat();
 
   async function yukla() {
     setBand(true);
@@ -130,10 +133,15 @@ export default function IshJoylarim() {
   // Ish joylari ro'yxati o'zgarganda (yangi joy / havola orqali qo'shilish) — markaz ham yangilanadi.
   useEffect(() => { void yukla(); }, [k.kompaniyalar.length]);
 
+  const filtr = useMemo(
+    () => korinadiganlar((joylar ?? []).map((j) => ({ ...j, id: j.kompaniya_id })), { joriyId: k.joriyId, hammasi: sinovHammasi }),
+    [joylar, k.joriyId, sinovHammasi],
+  );
+  const yashirinSoni = filtr.yashirin;
   const korinadi = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return (joylar ?? []).filter((j) => !s || j.nom.toLowerCase().includes(s));
-  }, [joylar, q]);
+    return filtr.korinadi.filter((j) => !s || j.nom.toLowerCase().includes(s));
+  }, [filtr, q]);
   // Ro'yxat BARCHA ish joylaridan yig'iladi; faol kompaniya ishlari birinchi, almashganda qayta tartiblanadi.
   const tartibli = useMemo(() => ishlarniTartibla(ishlar, k.joriyId ?? null), [ishlar, k.joriyId]);
   const tasdiq = tartibli.filter((x) => x.tur === 'f2_tasdiq');
@@ -160,6 +168,13 @@ export default function IshJoylarim() {
               <Search size={14} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-mute" aria-hidden="true" />
               <input className="input h-8 w-full pl-8" placeholder={t('Ish joyini qidirish…')} aria-label={t('Ish joyini qidirish')} value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
+            {k.superadmin && (yashirinSoni > 0 || sinovHammasi) && (
+              <div className="border-b border-border px-3 py-1.5 text-[12px] text-text-dim">
+                <button type="button" className="underline" aria-pressed={sinovHammasi} onClick={() => sinovQoy(!sinovHammasi)}>
+                  {sinovHammasi ? t('Sinov va takroriy joylarni yashirish') : t('Sinov va takroriy joylarni ko‘rsatish ({n})', { n: yashirinSoni })}
+                </button>
+              </div>
+            )}
             {!joylar && !xato && <Skelet qatorlar={4} />}
             {korinadi.length > 0 && <ul className="fz-list">
               {korinadi.map((j) => <JoyQatori key={j.kompaniya_id} j={j} joriy={k.joriyId === j.kompaniya_id} onOch={ochJoy} />)}

@@ -53,7 +53,7 @@ must('canonical nav uses production routes only', !/\/admin\/test\//.test(t2Menu
 must('Smeta va Fakt / LRV va Fakt kiritish ishchi menyuda',
   /yol:\s*['"]\/admin\/holat['"][\s\S]{0,120}nom:\s*['"]Smeta va Fakt \/ LRV['"]/.test(t2Menu) && exactMenuPath(t2Menu, '/admin/fakt'),
   'LRV va Fakt kiritish ishchi menyuda bo‘lishi kerak');
-must('fayl bog‘lash (texnik) faqat platforma guruhida', exactMenuPath(platformaMenu, '/admin/fayl-boglash') && !exactMenuPath(t2Menu, '/admin/fayl-boglash'));
+must('fayl bog‘lash (texnik) menyudan olib tashlangan (GAS davri qoldig‘i, TOZALASH 2026-12-08)', !exactMenuPath(platformaMenu, '/admin/fayl-boglash') && !exactMenuPath(t2Menu, '/admin/fayl-boglash'));
 for (const route of ['/admin/dashboard', '/admin/obyektlar', '/admin/holat', '/admin/f2', '/admin/f2-tayyorlash', '/admin/f2-tarix', '/admin/hujjat-nazorat', '/admin/narxlar', '/admin/documents']) {
   must(route + ' is present in the canonical IA', exactMenuPath(t2Menu, route),
     route + ' production information architecture ichida bo‘lishi kerak');

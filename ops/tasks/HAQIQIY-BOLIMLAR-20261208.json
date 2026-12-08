@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/haqiqiy-bolimlar",
   "base_sha": "cf3fa3900",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     ".github/workflows/kompaniya-bolim-sql.yml",
     "android-native/shared/src/main/resources/site-i18n/en.json",

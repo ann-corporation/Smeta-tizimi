@@ -14,6 +14,7 @@
  *        action: create | member_add | member_role | member_remove |
  *                member_password_set | profile_update | bolim_yarat | bolim_nom | bolim_ochir | bolim_azo | bolim_shablon
  *   GET  /api/company?bolimlar=<kompaniya_id> -> t2_kompaniya_bolim_royxat_v1
+ *   GET  /api/company?audit=<kompaniya_id>[&limit=&offset=&modul=] -> t2_kompaniya_audit_v1
  *   (eski ro'yxat:) member_password_set | profile_update
  *
  * No Drive/Sheets/GAS. No fake subscription/payment.
@@ -66,6 +67,8 @@ const RPC = {
   azolik_ruxsat_olib_tashla: 't2_azolik_ruxsat_qoshimcha_olib_tashla_v1',
   /* 2026-12-08 (egasi): haqiqiy bo'limlar (PTO, ombor, moliya...). O'qish — har bir faol a'zo (GET ?bolimlar=); yozish — boss/admin (RPC ichida + `bolim_` -> company.member.manage). */
   bolim_royxat: 't2_kompaniya_bolim_royxat_v1',
+  /* 2026-12-08 (TOZALASH): kompaniya audit jurnali (t2_audit_log, kompaniya_id bo'yicha, sahifalab) — GET ?audit=<kompaniya_id>; boss/admin RPC ichida. */
+  audit_royxat: 't2_kompaniya_audit_v1',
   bolim_yarat: 't2_kompaniya_bolim_yarat_v1',
   bolim_nom: 't2_kompaniya_bolim_yangila_v1',
   bolim_ochir: 't2_kompaniya_bolim_ochir_v1',
@@ -203,6 +206,23 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       return Response.json(j, { headers: { 'Cache-Control': 'no-store' } });
     }
 
+    // ── Kompaniya audit jurnali (kompaniya_id bo'yicha, eng yangisi birinchi, sahifalab) ──
+    const auditKompId = url.searchParams.get('audit');
+    if (auditKompId) {
+      const kompaniyaId = Number(auditKompId);
+      if (!Number.isSafeInteger(kompaniyaId) || kompaniyaId <= 0) return Response.json({ ok: false, code: 'REQUEST_INVALID' }, { status: 400 });
+      const limit = Math.min(Math.max(Math.trunc(Number(url.searchParams.get('limit') ?? 50)) || 50, 1), 200);
+      const offset = Math.max(Math.trunc(Number(url.searchParams.get('offset') ?? 0)) || 0, 0);
+      const modulQ = (url.searchParams.get('modul') || '').slice(0, 40);
+      const { r, j, text } = await callRpc(ctx.env, RPC.audit_royxat, { p_actor_id: a.id, p_kompaniya_id: kompaniyaId, p_limit: limit, p_offset: offset, p_modul: modulQ || null });
+      if (!r.ok || !j) {
+        const yoq = /42501/.test(text.slice(0, 300));
+        return Response.json({ ok: false, code: yoq ? 'AUTHORIZATION_DENIED' : 'CONFIG' }, { status: yoq ? 403 : 502 });
+      }
+      if (j.ok !== true) return Response.json(j, { status: statusFor(j.code || '', text) });
+      return Response.json(j, { headers: { 'Cache-Control': 'no-store' } });
+    }
+
     // ── Company profile (Control Center "Profil" tab) — membership-checked read ──
     const profileId = url.searchParams.get('profile');
     if (profileId) {
@@ -274,7 +294,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (a instanceof Response) return a;
     const b: any = await ctx.request.json().catch(() => ({}));
     const action: string = b?.action;
-    if (!action || !(action in RPC) || action === 'me' || action === 'royxat_royxat' || action === 'azolik_ruxsat_royxat' || action === 'bolim_royxat') {
+    if (!action || !(action in RPC) || action === 'me' || action === 'royxat_royxat' || action === 'azolik_ruxsat_royxat' || action === 'bolim_royxat' || action === 'audit_royxat') {
       return Response.json({ ok: false, code: 'COMPANY_ACTION_INVALID' }, { status: 400 });
     }
     const opId: string = typeof b.operation_id === 'string' && b.operation_id ? b.operation_id : crypto.randomUUID();

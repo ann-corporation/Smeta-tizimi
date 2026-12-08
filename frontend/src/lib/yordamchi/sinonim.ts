@@ -75,10 +75,8 @@ export const SAHIFA_SINONIM: Readonly<Record<string, Sinonim>> = {
   '/admin/sotuv': { uz: ['uy sotish', 'sotuv'], ru: ['продажа квартир', 'продажи'], en: ['home sales', 'sales'] },
   '/admin/kompaniya': { uz: ['kompaniya', 'azolar', 'modullar'], ru: ['компания', 'участники компании', 'модули'], en: ['company', 'members', 'modules'] },
   '/admin/system-control': { uz: ['integratsiyalar', 'audit'], ru: ['интеграции', 'аудит'], en: ['integrations', 'audit'] },
-  '/admin/tizim-sozlama': { uz: ['sozlamalar', 'tizim sozlamalari'], ru: ['настройки', 'системные настройки'], en: ['settings', 'system settings'] },
   '/admin/hujjat-dizayn': { uz: ['hujjatlar dizayni', 'dizayn', 'shablon'], ru: ['дизайн документов', 'шаблон'], en: ['document design', 'template'] },
   '/admin/tokenlar': { uz: ['tokenlar', 'obuna', 'balans'], ru: ['токены', 'подписка', 'баланс'], en: ['tokens', 'subscription', 'balance'] },
-  '/admin/ai-agentlar': { uz: ['ai ishchilar', 'ai agentlar', 'agentlar'], ru: ['ии сотрудники', 'ai сотрудники', 'агенты'], en: ['ai workers', 'agents'] },
   '/admin/korzinka': { uz: ['korzinka', 'ochirilganlar'], ru: ['корзина', 'удаленные'], en: ['trash', 'recycle bin', 'deleted'] },
   '/admin/ruxsatlar-jadvali': { uz: ['ruxsatlar jadvali', 'kim nimani koradi', 'rollar jadvali'], ru: ['таблица прав', 'права доступа', 'матрица ролей'], en: ['permissions matrix', 'role matrix', 'access table'] },
   '/admin/kurs': { uz: ['kurs', 'darslar', 'qollanma', 'organish'], ru: ['курс', 'уроки', 'обучение'], en: ['course', 'lessons', 'learning'] },
@@ -92,5 +90,4 @@ export const SAHIFA_SINONIM: Readonly<Record<string, Sinonim>> = {
   '/admin/sozlamalar': { uz: ['sozlamalar markazi', 'mening sozlamalarim'], ru: ['центр настроек', 'мои настройки'], en: ['settings center', 'my settings'] },
   '/admin/boshqaruv': { uz: ['platforma', 'boshqaruv'], ru: ['платформа', 'управление платформой'], en: ['platform', 'platform admin'] },
   '/admin/tizim-xaritasi': { uz: ['tizim xaritasi'], ru: ['карта системы'], en: ['system map'] },
-  '/admin/fayl-boglash': { uz: ['fayl boglash'], ru: ['привязка файлов'], en: ['file linking'] },
 };

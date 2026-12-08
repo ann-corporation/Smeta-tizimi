@@ -164,7 +164,7 @@ export const QOLLANMA_REESTR: readonly QollanmaKarta[] = [
     ],
   },
   {
-    kalit: 'sozlamalar', yollar: ['/admin/sozlamalar', '/admin/tizim-sozlama'], ikon: 'sozlama',
+    kalit: 'sozlamalar', yollar: ['/admin/sozlamalar'], ikon: 'sozlama',
     sarlavha: 'Sozlamalar',
     nimaBeradi: 'Akkauntingiz, kompaniya va jamoa sozlamalari bir joyda — bir marta to‘ldirsangiz, hamma hujjatga o‘zi tushadi.',
     qadamlar: [

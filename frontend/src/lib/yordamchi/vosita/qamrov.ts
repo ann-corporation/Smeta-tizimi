@@ -44,13 +44,13 @@ export const QAMROV: Readonly<Record<string, Qamrov>> = {
   'bozor-moderatsiya': q([], ['moderatsiya qarori']), 'tender-ochiq': q([], ['lot/taklif']), 'yuk-chaqirish': q([], ['yuk chaqirish (slot bilan forma ochiladi)']),
   haydovchi: q([], ['reys amallari']), erp: q([], ['xodim/texnika']), hr: q([], ['KPI/oylik']), sotuv: q([], ['bron/bitim/to‘lov grafigi']),
   kompaniya: q([], ['a’zo/modul boshqaruvi']), 'system-control': q([], ['integratsiya sozlamalari']),
-  'tizim-sozlama': q(['xotira_korsat', 'xotira_yoz', 'xotira_unut']), 'hujjat-dizayn': q([], ['hujjat dizayni sozlamalari']), tokenlar: q([], ['obuna/token to‘ldirish']),
-  'ai-agentlar': q(['xotira_korsat', 'ishchi_holat', 'ishchi_topshir'], ['AI ishchilarni yoqish/o‘chirish va jadval sozlamalari (boss)']), korzinka: q([], ['tiklash']),
+  'hujjat-dizayn': q([], ['hujjat dizayni sozlamalari']), tokenlar: q([], ['obuna/token to‘ldirish']),
+  korzinka: q([], ['tiklash']),
   suhbatlar: q([], ['xabar yozish, suhbat/guruh ochish (Jarvis sahifani ochadi; xabar matni sahifada yoziladi)']),
   kutilmoqda: q([], ['imzo/tasdiq/javob/yuklash (inbox faqat o‘qiladi, amal sahifada)']),
   'ish-joylarim': q(['bugun']), kurs: q([]), topshiriqlar: q(['bugun']), mutaxassis: q([], ['xizmat e’lon qilish']),
-  osuvchi: q(['niyat:oqish'], ['taklifni qabul/rad']), akkaunt: q([], ['akkaunt sozlamalari']), sozlamalar: q(['xotira_korsat', 'xotira_yoz', 'xotira_unut']),
-  boshqaruv: q([], ['platforma boshqaruvi']), 'tizim-xaritasi': q([]), 'fayl-boglash': q([], ['fayl bog‘lash']),
+  osuvchi: q(['niyat:oqish'], ['taklifni qabul/rad']), akkaunt: q([], ['akkaunt sozlamalari']), sozlamalar: q(['xotira_korsat', 'xotira_yoz', 'xotira_unut', 'ishchi_holat', 'ishchi_topshir'], ['AI ishchilarni yoqish/o‘chirish va jadval sozlamalari (boss)']),
+  boshqaruv: q([], ['platforma boshqaruvi']), 'tizim-xaritasi': q([]),
   // Imzo: Jarvis faqat sahifani ochadi; imzolash qurilma kaliti va token yechilishini talab qiladi — shuning uchun hammasi qo‘lda qoladi.
   imzo: q([], ['hujjatni imzolash (qurilma kaliti + token yechiladi)', 'imzoni QR/havola orqali tekshirish', 'imzolangan nusxa (Excel) yuklash', 'qurilma kalitlarini boshqarish']),
   // Ruxsatlar jadvali: faqat o‘qish sahifasi (reestrdan hosila matritsa) — yozuv amali yo‘q, Jarvis sahifani ochib beradi.

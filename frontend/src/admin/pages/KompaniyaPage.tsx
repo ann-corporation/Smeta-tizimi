@@ -21,12 +21,12 @@ import {
   Clock, CheckCircle2, XCircle, Check, Info, Settings2, Laptop, Building,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { DesktopNazorat } from '../system-control/DesktopNazorat';
 import { KompaniyaSozlamaPanel } from '../../components/kompaniya-sozlama/KompaniyaSozlamaPanel';
 import { StirBelgi } from '../../umumiy/ui/StirBelgi';
 import { yangiOperationId } from '../../api/supabase';
 import { useMen, useOnboardingCommands, useKompaniyaAzolari, useKompaniyaProfil, useProfilYangila, useKompaniyaRoyxatlar, useAzolikRuxsatlari, type Azolik, type KompaniyaProfil, type KompaniyaRoyxat } from '../../api/t2-men';
 import { useSystemControl } from '../../api/t2-control';
+import { useKompaniyaAudit } from '../../api/t2-audit';
 import { useModullar, useModulOzgartir } from '../../api/t2-modul';
 import { t } from '../../i18n/til';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -489,44 +489,46 @@ function TexnikImkoniyatlar({ kompaniyaId }: { kompaniyaId: number }) {
   );
 }
 
-function IntegratsiyalarTab({ kompaniyaId }: { kompaniyaId: number }) {
-  const q = useSystemControl(kompaniyaId);
-  if (q.isLoading) return <Yuklanmoqda />;
-  if (q.isError) return <Xato matn={t('Integratsiyalar ma’lumotini o‘qib bo‘lmadi.')} />;
-  const ints = q.data?.integrations ?? [];
-  if (!ints.length) return <Bosh matn={t('Integratsiya sozlanmagan')} />;
-  return (
-    <section className="fz-card" aria-label={t('Integratsiyalar')}>
-      <table className="fz-table">
-        <thead><tr><th>{t('Integratsiya')}</th><th>{t('Holat')}</th></tr></thead>
-        <tbody>{ints.map((i: any) => {
-          const ok = i.status === 'ok' || i.status === 'healthy';
-          return <tr key={i.id}><td className="font-medium text-text">{i.name}</td><td>{holatMuhr(ok, ok ? t('ishlayapti') : String(i.status ?? '—'))}</td></tr>;
-        })}</tbody>
-      </table>
-    </section>
-  );
-}
-
+const AUDIT_SAHIFA = 50;
 function AuditTab({ kompaniyaId }: { kompaniyaId: number }) {
-  const q = useSystemControl(kompaniyaId);
+  const [offset, setOffset] = useState(0);
+  const [modul, setModul] = useState('');
+  const q = useKompaniyaAudit(kompaniyaId, offset, AUDIT_SAHIFA, modul);
   if (q.isLoading) return <Yuklanmoqda />;
   if (q.isError) return <Xato matn={t('Audit ma’lumotini o‘qib bo‘lmadi.')} />;
-  const events = q.data?.auditEvents ?? [];
-  if (!events.length) return <Bosh matn={t('Audit yozuvi yo‘q')} />;
+  const d = q.data;
+  const events = d?.qatorlar ?? [];
+  if (!events.length && !modul) return <Bosh matn={t('Audit yozuvi yo‘q')} />;
+  const jami = d?.jami ?? 0;
+  const dan = jami ? offset + 1 : 0;
+  const gacha = offset + events.length;
   return (
-    <div className="fz-table-wrap max-h-[480px]">
-      <table className="fz-table">
-        <thead><tr><th>{t('Vaqt')}</th><th>{t('Amal')}</th><th>{t('Kim')}</th><th>{t('Obyekt / qiymat')}</th></tr></thead>
-        <tbody>{events.map((e: any) => (
-          <tr key={e.id}>
-            <td className="whitespace-nowrap text-text-mute">{new Date(e.timestamp).toLocaleString('uz-UZ')}</td>
-            <td className="font-medium text-text">{e.action}</td>
-            <td className="text-text-dim">{e.actor}</td>
-            <td className="text-text-dim">{e.entity}{e.newValue ? `: ${e.newValue}` : ''}</td>
-          </tr>
-        ))}</tbody>
-      </table>
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2 text-[12px] text-text-dim">
+        <label className="flex items-center gap-1.5">{t('Bo‘lim')}
+          <select className="input px-2 py-1 text-[12px]" value={modul} onChange={(e) => { setModul(e.target.value); setOffset(0); }}>
+            <option value="">{t('Hammasi')}</option>
+            {(d?.modullar ?? []).map((m) => <option key={m.modul} value={m.modul}>{m.modul} ({m.soni})</option>)}
+          </select>
+        </label>
+        <span className="ml-auto">{dan}–{gacha} / {jami}</span>
+        <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={offset === 0 || q.isFetching} onClick={() => setOffset(Math.max(0, offset - AUDIT_SAHIFA))}>{t('Yangiroq')}</button>
+        <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={gacha >= jami || q.isFetching} onClick={() => setOffset(offset + AUDIT_SAHIFA)}>{t('Eskiroq')}</button>
+      </div>
+      <div className="fz-table-wrap max-h-[520px]">
+        <table className="fz-table">
+          <thead><tr><th>{t('Vaqt')}</th><th>{t('Amal')}</th><th>{t('Bo‘lim')}</th><th>{t('Kim')}</th><th>{t('Tafsilot')}</th></tr></thead>
+          <tbody>{events.map((e) => (
+            <tr key={e.id}>
+              <td className="whitespace-nowrap text-text-mute">{new Date(e.vaqt).toLocaleString('uz-UZ')}</td>
+              <td className="font-medium text-text">{e.amal ?? '—'}</td>
+              <td className="text-text-dim">{e.modul ?? '—'}</td>
+              <td className="text-text-dim">{e.kim ?? '—'}</td>
+              <td className="text-text-dim">{e.tafsilot ?? ''}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -603,42 +605,21 @@ function KompaniyaRoyxatlari() {
   );
 }
 
-function LoyihaObyektTab() {
-  return (
-    <div className="fz-note fz-note--info max-w-2xl">
-      <FolderKanban aria-hidden="true" />
-      <div className="flex flex-col gap-1">
-        <b>{t('Loyiha/obyekt darajasidagi shaxsiy ruxsatlar hali boshqarilmaydi')}</b>
-        <span>{t('Jadval bazada bor, lekin ularni boshqaradigan buyruq hali yaratilmagan — bu bo‘lim faqat holatni halol aytadi, soxta tugma ko‘rsatmaydi. Kompaniya a’zoligi darajasidagi ruxsatlar «A‘zolar» va «Rollar va ruxsatlar» bo‘limlarida ishlaydi.')}</span>
-        <span className="fz-c-shifr font-mono text-[11.5px] text-text-mute">{'t2_loyiha_foydalanuvchi_ruxsat · t2_obyekt_foydalanuvchi_ruxsat'}</span>
-      </div>
-    </div>
-  );
-}
-
 const TABS = [
   { key: 'profil', nom: 'Profil', Ikonka: User },
   { key: 'azolar', nom: 'A‘zolar', Ikonka: Users },
   { key: 'bolimlar', nom: 'Bo‘limlar', Ikonka: Building },
   { key: 'rollar', nom: 'Rollar va Ruxsatlar', Ikonka: KeyRound },
   { key: 'modullar', nom: 'Modullar', Ikonka: Layers },
-  { key: 'loyiha', nom: 'Loyiha/Obyekt', Ikonka: FolderKanban },
-  { key: 'integratsiya', nom: 'Integratsiyalar', Ikonka: Plug },
   { key: 'audit', nom: 'Audit', Ikonka: History },
   { key: 'sozlamalar', nom: 'Sozlamalar', Ikonka: Settings2 },
-  { key: 'desktop', nom: 'Windows dastur', Ikonka: Laptop },
 ] as const;
 type TabKey = typeof TABS[number]['key'];
-const TIZIM_TABLAR: ReadonlySet<TabKey> = new Set<TabKey>(['integratsiya']);
-/** «Windows dastur» — kompaniya rahbari (boss/admin) o'z a'zolarining qurilmalarini boshqaradi; server ham shuni tekshiradi. */
-const RAHBAR_TABLAR: ReadonlySet<TabKey> = new Set<TabKey>(['desktop']);
 
 function ControlCenterTabs({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaId: number; kompaniyaNom: string; isDirector: boolean }) {
   const [params, setParams] = useSearchParams();
   const { superadmin } = useKompaniya();
-  /* «Integratsiyalar» (tizim integratsiyalari sog'lig'i) — tizimga oid, faqat platforma superadmini (egasi 2026-10-27).
-   * «Audit» — kompaniyaning o'z biznes amallari jurnali, rahbariyatda qoladi. */
-  const tablar = TABS.filter((x) => (superadmin || !TIZIM_TABLAR.has(x.key)) && (isDirector || !RAHBAR_TABLAR.has(x.key)));
+  const tablar = TABS;
   const tabParam = params.get('tab');
   const tab: TabKey = tablar.some((x) => x.key === tabParam) ? tabParam as TabKey : 'profil';
   const setTab = (k: TabKey) => setParams((p) => { const n = new URLSearchParams(p); n.set('tab', k); return n; }, { replace: true });
@@ -658,11 +639,8 @@ function ControlCenterTabs({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniy
         {tab === 'bolimlar' && <BolimlarTab kompaniyaId={kompaniyaId} />}
         {tab === 'rollar' && <RollarTab kompaniyaId={kompaniyaId} isDirector={isDirector} />}
         {tab === 'modullar' && <ModullarTab kompaniyaId={kompaniyaId} isDirector={isDirector} />}
-        {tab === 'loyiha' && <LoyihaObyektTab />}
-        {tab === 'integratsiya' && <IntegratsiyalarTab kompaniyaId={kompaniyaId} />}
         {tab === 'audit' && <AuditTab kompaniyaId={kompaniyaId} />}
         {tab === 'sozlamalar' && <KompaniyaSozlamaPanel kompaniyaId={kompaniyaId} />}
-        {tab === 'desktop' && <DesktopNazorat kompaniyaId={kompaniyaId} />}
       </div>
     </div>
   );
@@ -812,10 +790,6 @@ export default function KompaniyaPage() {
             />
           )}
         </section>
-
-        <p className="text-[11.5px] text-text-mute">
-          {t('Ma‘lumot manbai')}: <code>{'t2_men_v1 / t2_kompaniya_yangila_v1 / t2_azolik_*_v1 / t2_system_control_v1'}</code>. {t('Obuna/to‘lov modeli bu relizda yo‘q.')}
-        </p>
       </div>
     </Sahifa>
   );

@@ -504,7 +504,6 @@ exports[`tomon-rol contract: rol -> ko'rinish (menyu va modullar) > kompaniya ta
 exports[`tomon-rol contract: rol -> ko'rinish (menyu va modullar) > rol -> ko'rinadigan menyu yo'llari snapshot (platforma superadmini emas) 1`] = `
 {
   "boss": [
-    "/admin/ai-agentlar",
     "/admin/akkaunt",
     "/admin/aosr",
     "/admin/bozor-kabinet",
@@ -576,7 +575,6 @@ exports[`tomon-rol contract: rol -> ko'rinish (menyu va modullar) > rol -> ko'ri
     "/admin/taqdimlar",
     "/admin/tender",
     "/admin/tender-ochiq",
-    "/admin/tizim-sozlama",
     "/admin/tokenlar",
     "/admin/topshiriqlar",
     "/admin/yetkazuvchi",
@@ -895,7 +893,6 @@ exports[`tomon-rol contract: rol -> ko'rinish (menyu va modullar) > rol -> ko'ri
     "/admin/zakazchik",
   ],
   "rahbar": [
-    "/admin/ai-agentlar",
     "/admin/akkaunt",
     "/admin/aosr",
     "/admin/bozor-kabinet",
@@ -965,7 +962,6 @@ exports[`tomon-rol contract: rol -> ko'rinish (menyu va modullar) > rol -> ko'ri
     "/admin/taqdimlar",
     "/admin/tender",
     "/admin/tender-ochiq",
-    "/admin/tizim-sozlama",
     "/admin/tokenlar",
     "/admin/topshiriqlar",
     "/admin/yetkazuvchi",

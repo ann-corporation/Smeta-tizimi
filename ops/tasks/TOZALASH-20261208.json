@@ -1,0 +1,26 @@
+{
+  "id": "TOZALASH-20261208",
+  "title": "Phase 0 tozalash: siniq sahifa/yo'llar (fayl-boglash, tizim-sozlama, GAS qoldiqlari, AI ishchilar menyudan), Kompaniya tablari, audit tuzatish, sinov filtri, Men kimman ixcham",
+  "owner": "claude",
+  "branch": "claude/tozalash",
+  "base_sha": "f76a3ad57fe1f9f8583162da4d43e391ac31b736",
+  "status": "in_progress",
+  "owns": [
+    "ops/tasks/TOZALASH-20261208.json",
+    "supabase/migrations/20270212001700_t2_kompaniya_audit_v1.sql",
+    "supabase/migrations/20270212001700_t2_kompaniya_audit_v1.rollback.sql",
+    "frontend/src/App.tsx",
+    "frontend/src/admin/pages/KompaniyaPage.tsx",
+    "frontend/src/admin/pages/ParticipantsPage.tsx",
+    "frontend/src/admin/components/MenKimmanIxcham.tsx",
+    "frontend/src/api/t2-audit.ts",
+    "frontend/functions/api/company.ts",
+    "frontend/src/umumiy/kontekst/sinovFiltr.ts",
+    "frontend/src/umumiy/kontekst/useSinovKorinish.ts",
+    "frontend/src/components/system-control/umumiy-holat.ts",
+    "frontend/src/i18n/lugat/qism/tozalash.json"
+  ],
+  "depends_on": [],
+  "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md"],
+  "production_write_allowed": false
+}

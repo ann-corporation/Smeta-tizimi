@@ -11,8 +11,7 @@ const titles: Array<[RegExp, string]> = [
   [/^\/admin\/holat(?:\/|$)/, 'Obyekt ish joyi'], [/^\/admin\/fakt(?:\/|$)/, 'Fakt'],
   [/^\/admin\/f2-tayyorlash(?:\/|$)/, 'F2 tayyorlash'], [/^\/admin\/f2(?:\/|$)/, 'F2 import'],
   [/^\/admin\/f2-tarix(?:\/|$)/, 'F2 tarixi'], [/^\/admin\/hujjat-nazorat(?:\/|$)/, 'Nakopitelniy / hujjat nazorati'],
-  [/^\/admin\/narxlar(?:\/|$)/, 'Narxlar nazorati'], [/^\/admin\/fayl-boglash(?:\/|$)/, 'Sinxronizatsiya'],
-  [/^\/admin\/kompaniya(?:\/|$)/, 'Kompaniya va a\'zolik'],
+  [/^\/admin\/narxlar(?:\/|$)/, 'Narxlar nazorati'],  [/^\/admin\/kompaniya(?:\/|$)/, 'Kompaniya va a\'zolik'],
 ];
 /** Sahifa nomi: avval aniq qoidalar, keyin YAGONA navigatsiya reestri (menyu nomi bilan bir xil), oxirida umumiy. */
 export function titleForPath(pathname: string): string {
