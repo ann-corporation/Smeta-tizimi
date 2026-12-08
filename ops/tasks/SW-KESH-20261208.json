@@ -1,0 +1,17 @@
+{
+  "id": "SW-KESH-20261208",
+  "title": "Servis-worker: deploy paytidagi HTML fallback .js sifatida keshlanmasin; kesh v3 + chegara",
+  "owner": "claude",
+  "branch": "claude/sw-kesh-tuzatish",
+  "base_sha": "f29a06be0",
+  "status": "in_progress",
+  "owns": [
+    "frontend/public/sw.js",
+    "frontend/src/lib/usta/sw-register.test.ts"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false
+}

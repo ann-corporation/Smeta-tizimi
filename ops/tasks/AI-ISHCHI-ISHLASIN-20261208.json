@@ -5,7 +5,7 @@
   "machine": "Anvar",
   "branch": "claude/ai-ishchi-ishlasin",
   "base_sha": "7f7977899",
-  "status": "in_progress",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",

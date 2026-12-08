@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/tozalash",
   "base_sha": "f76a3ad57fe1f9f8583162da4d43e391ac31b736",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     "ops/tasks/TOZALASH-20261208.json",
     "supabase/migrations/20270212001700_t2_kompaniya_audit_v1.sql",
@@ -21,6 +21,9 @@
     "frontend/src/i18n/lugat/qism/tozalash.json"
   ],
   "depends_on": [],
-  "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md"],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
   "production_write_allowed": false
 }

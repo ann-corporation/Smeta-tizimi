@@ -39,3 +39,24 @@ describe('public/sw.js: pul ma\u2019lumoti keshlanmaydi', () => {
     expect(kod).toContain("startsWith('/assets/')");
   });
 });
+describe('public/sw.js: deploy paytidagi HTML fallback asset sifatida keshlanmaydi', () => {
+  const kod = readFileSync(join(__dirname, '..', '..', '..', 'public', 'sw.js'), 'utf8');
+  // turiTogri ni sw.js dan ajratib olib, haqiqiy Response bilan tekshiramiz
+  const boshi = kod.indexOf('function turiTogri');
+  const oxiri = kod.indexOf('\n}\n', boshi) + 2;
+  const turiTogri = new Function(`${kod.slice(boshi, oxiri)}; return turiTogri;`)() as (yol: string, res: Response) => boolean;
+  const javob = (ct: string) => new Response('x', { headers: { 'content-type': ct } });
+  it('.js uchun faqat javascript; HTML hech qachon', () => {
+    expect(turiTogri('/assets/a-1.js', javob('application/javascript'))).toBe(true);
+    expect(turiTogri('/assets/a-1.js', javob('text/html; charset=utf-8'))).toBe(false);
+    expect(turiTogri('/assets/a-1.css', javob('text/css'))).toBe(true);
+    expect(turiTogri('/assets/a-1.css', javob('text/html'))).toBe(false);
+    expect(turiTogri('/ikonlar/i.png', javob('image/png'))).toBe(true);
+  });
+  it('versiya v3+ (v2 dagi buzuq yozuvlar o\u2018chadi) va kesh chegaralangan', () => {
+    const v = Number(/smeta-qobiq-v(\d+)/.exec(kod)?.[1]);
+    expect(v).toBeGreaterThanOrEqual(3);
+    expect(kod).toMatch(/ASSET_MAX = \d+/);
+    expect(kod).toContain('kesimla(');
+  });
+});
