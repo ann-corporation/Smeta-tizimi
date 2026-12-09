@@ -5,6 +5,17 @@
 -- Imzo / SECURITY DEFINER / STABLE / grant o'zgarmaydi. Qabul: .acceptance.sql (151 va 153, eski tana bilan to'liq jsonb tengligi). Rollback: .rollback.sql. Migratsiyani EGASI qo'llaydi.
 begin;
 
+do $mig$
+declare d text;
+begin
+  d := pg_get_functiondef('public.t2_nakopitelniy_v2(bigint,bigint,date,integer,boolean,integer)'::regprocedure);
+  if position('tez_v1' in d) > 0 then return; end if;  -- allaqachon qo'llangan
+  -- drift himoyasi: tezlashtirish aynan shu bosqichdagi ta'rifga (nakop_null_v1 + hisob_yadro_v2 + pul_bilan_yopiladi_v2) quriladi
+  if position('nakop_null_v1' in d) = 0 or position('hisob_yadro_v2' in d) = 0 or position('pul_bilan_yopiladi_v2' in d) = 0
+     or position('_t2_qator_holat_v2(array[p_obyekt_id])' in d) = 0 then
+    raise exception 'NAKOP_TEZ: t2_nakopitelniy_v2 ta''rifi kutilgan holatda emas (drift) - qo''lda ko''rib chiqing';
+  end if;
+  execute $body$
 CREATE OR REPLACE FUNCTION public.t2_nakopitelniy_v2(p_obyekt_id bigint, p_actor_id bigint, p_davr date DEFAULT NULL::date, p_limit integer DEFAULT 500, p_faqat_faol boolean DEFAULT true, p_offset integer DEFAULT 0)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -23,6 +34,7 @@ declare
   v_hq bigint[]; v_hh numeric[]; v_hs numeric[]; v_fakt_jami numeric := 0;
   v_aq bigint[]; v_av numeric[]; v_alm_jami numeric := 0;
 begin
+  /* tez_v1 */
   select kompaniya_id, nom, loyiha_id into v_komp, v_obnom, v_loyiha from public.t2_obyekt where id = p_obyekt_id;
   if v_komp is null then return jsonb_build_object('ok',false,'code','OBYEKT_NOT_FOUND'); end if;
   v_rol := public.t2_actor_kompaniya_azo_tekshir(v_komp, p_actor_id);  -- raises 42501
@@ -238,5 +250,7 @@ begin
     'jami', v_jami,
     'davrlar', v_davrlar);
 end $function$;
+  $body$;
+end $mig$;
 
 commit;
