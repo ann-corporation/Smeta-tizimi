@@ -1,4 +1,4 @@
--- 20270212002400 acceptance: t2_f2_qoralama_yangila_v1 ESKI (delete+insert) vs YANGI (faqat o'zgargan qatorlar) - natija bir xil.
+-- 20270212002600 acceptance: t2_f2_qoralama_yangila_v1 ESKI (delete+insert) vs YANGI (faqat o'zgargan qatorlar) - natija bir xil.
 -- Migratsiya qo'llangandan KEYIN. BITTA tranzaksiya, oxirida ROLLBACK (hech narsa qolmaydi). Kompaniya 123, eng kichik 2 ta qoralama F-2 (butun bazada yuguriq YO'Q).
 -- Har stsenariy: holatdan boshlab ESKI ni, so'ng YANGI ni ichki tranzaksiyada ishlatadi (har biri qaytariladi) va natija xeshlarini solishtiradi:
 --   S1 no-op (yuk = saqlangan qatorlar), S2 o'zgarish (1-qator hajmi +1, oxirgi qator olib tashlanadi, bitta yangi qator qo'shiladi).

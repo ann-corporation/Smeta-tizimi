@@ -1,4 +1,4 @@
-﻿// 20270212002400_t2_f2_qoralama_yozuv_yengil_v1 uchun lokal sintetik test (real ma'lumot yo'q, prodga ulanmaydi).
+// 20270212002600_t2_f2_qoralama_yozuv_yengil_v1 uchun lokal sintetik test (real ma'lumot yo'q, prodga ulanmaydi).
 //   PGLITE_DIR=<.../node_modules/@electric-sql/pglite> node supabase/tests/qoralama-yozuv-pglite.mjs
 // Usul: rollback fayli (ESKI: delete+insert) va migratsiya (YANGI) bir xil boshlang'ich holatda ishlatiladi (har biri savepoint orqali qaytariladi);
 // akt qatorlari tarkibi, akt holati va javob BAYTMA-BAYT solishtiriladi; o'zgarmagan qatorga yozuv bo'lmasligi (trigger hisoblagichi) tekshiriladi.
@@ -10,7 +10,7 @@ const runtime = process.env.PGLITE_DIR;
 const { PGlite } = await import(runtime ? pathToFileURL(resolve(runtime, 'dist/index.js')).href : '@electric-sql/pglite');
 const db = new PGlite();
 const oqi = (f) => readFile(new URL(`../migrations/${f}`, import.meta.url), 'utf8');
-const nom = '20270212002400_t2_f2_qoralama_yozuv_yengil_v1';
+const nom = '20270212002600_t2_f2_qoralama_yozuv_yengil_v1';
 const yangi = (await oqi(`${nom}.sql`)).replace(/set local statement_timeout[^;]*;/, '');
 const eskiSrc = await oqi(`${nom}.rollback.sql`);
 const eski = eskiSrc.replace(/^begin;|commit;\s*$/gm, '').replace(/set local statement_timeout[^;]*;/, '')

@@ -1,4 +1,4 @@
--- Rollback 20270212002400: t2_f2_qoralama_yangila_v1 ni 20270212001600 dagi ta'rifga (har saqlashda DELETE + INSERT) qaytaradi. Ma'lumotga tegmaydi.
+-- Rollback 20270212002600: t2_f2_qoralama_yangila_v1 ni 20270212001600 dagi ta'rifga (har saqlashda DELETE + INSERT) qaytaradi. Ma'lumotga tegmaydi.
 begin;
 set local statement_timeout = '120s';
 

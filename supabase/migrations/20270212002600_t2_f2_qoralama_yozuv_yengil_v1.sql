@@ -1,4 +1,4 @@
--- 20270212002400 - t2_f2_qoralama_yangila_v1: faqat O'ZGARGAN qatorlarni yozish (disk IO).
+-- 20270212002600 - t2_f2_qoralama_yangila_v1: faqat O'ZGARGAN qatorlarni yozish (disk IO).
 -- Sabab (pg_stat_statements 2026-12-04..: 43 chaqiruv, 355 MB blok yozuvi, 311 MB WAL, 1,15 GB temp):
 --   funksiya har saqlashda akt qatorlarini HAMMASINI o'chirib qayta kiritardi (akt 2130: 7106 qator). t2_akt_qator da 23 ta trigger bor
 --   (t2_obyekt_jurnal_*, kesh/narx-kesh, hujjat_yangila, kozgu) - har o'chirish/kiritish ularni ishga tushiradi, F0 jurnaliga 'toliq' yozadi,
@@ -14,7 +14,7 @@
 --   F0 'versiya' (obyekt jurnali) bilan skip: yaramaydi - bu funksiyaning KIRISHI mijoz yuki, jurnal esa uning O'ZI yozadigan natija. Ekvivalent: yuk == saqlangan qatorlar.
 --   Akt versiyasi (CAS: har saqlashda +1), audit va command_log - avvalgidek (kichik yozuv, kontrakt saqlangan).
 -- work_mem: SET LOCAL kerak emas (spill manbai 20270212001600 da yo'qolgan; bu yerda saralash/hash katta emas). YANGI INDEKS YO'Q: (akt_id, id) mavjud.
--- Rollback: 20270212002400_t2_f2_qoralama_yozuv_yengil_v1.rollback.sql (20270212001600 ta'rifi).
+-- Rollback: 20270212002600_t2_f2_qoralama_yozuv_yengil_v1.rollback.sql (20270212001600 ta'rifi).
 
 set local statement_timeout = '120s';
 
@@ -110,7 +110,7 @@ begin
   end if;
 
   select id into v_rev from public.t2_smeta_revision where obyekt_id = v_akt.obyekt_id order by seq desc limit 1;
-  -- 20270212002400: faqat O'ZGARGAN qatorlar yoziladi (avval: hammasi DELETE + INSERT). Versiya guard uchun storno ruxsati shu tranzaksiyada.
+  -- 20270212002600: faqat O'ZGARGAN qatorlar yoziladi (avval: hammasi DELETE + INSERT). Versiya guard uchun storno ruxsati shu tranzaksiyada.
   perform set_config('t2.f2.storno_qatorlar', public._t2_f2_storno_ruxsat(p_qatorlar), true);
   with y as materialized (
     select e.n, q.id as qator_id, row_number() over (partition by q.id order by e.n) as rn,
