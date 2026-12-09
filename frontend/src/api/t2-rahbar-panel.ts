@@ -116,10 +116,10 @@ async function rahbarPanelYakka(p: {
 }): Promise<{ ok: true; natija: RahbarPanel } | { ok: false; error: string; code?: string }> {
   try {
     await ogirYuklashKut();
-    const r = await vaqtliOqish('/api/sb', {
+    const r = await vaqtliOqish('/api/kesh', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        soro: 'rahbar_panel_v1', kompaniya_id: p.kompaniyaId,
+        rpc: 't2_kesh_rahbar_panel_v1', kompaniya_id: p.kompaniyaId,
         ...(p.obyektId ? { obyekt_id: p.obyektId } : {}),
         ...(p.davrDan ? { davr_dan: p.davrDan } : {}),
         ...(p.davrGacha ? { davr_gacha: p.davrGacha } : {}),

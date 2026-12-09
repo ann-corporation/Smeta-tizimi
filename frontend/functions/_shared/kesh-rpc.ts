@@ -1,0 +1,77 @@
+/**
+ * kesh-rpc.ts - /api/kesh uchun OQ RO'YXAT: faqat 6 ta t2_kesh_* o'ram (20270212002400_t2_hisob_kesh_v1).
+ * Har o'ram o'z ruxsat tekshiruvini birinchi qatorda qiladi va keshni YOZADI (VOLATILE) - shuning uchun POST/RPC;
+ * `/api/sb` GET-proksi (faqat STABLE) bo'lib qoladi. Argumentlar bu yerda qat'iy tekshiriladi, `p_actor_id` doim sessiyadan.
+ */
+export const KESH_RPC = [
+  't2_kesh_nakopitelniy_v1', 't2_kesh_ostatka_paket_v1', 't2_kesh_financials_v1',
+  't2_kesh_akt_reestr_v1', 't2_kesh_akt_summa_v1', 't2_kesh_rahbar_panel_v1',
+] as const;
+export type KeshRpc = typeof KESH_RPC[number];
+
+/** Ruxsat/ilova darvozasi uchun: o'ramning asl (sb) nomi - `dataPermission` va `soroIlovasi` bilan bir xil qaror. */
+const ASL: Record<KeshRpc, string> = {
+  t2_kesh_nakopitelniy_v1: 't2_nakopitelniy_v2',
+  t2_kesh_ostatka_paket_v1: 't2_object_ostatka_paket_v1',
+  t2_kesh_financials_v1: 't2_object_financials_v1',
+  t2_kesh_akt_reestr_v1: 'akt_reestr_obyekt_v1',
+  t2_kesh_akt_summa_v1: 'akt_summa_paket_v1',
+  t2_kesh_rahbar_panel_v1: 'rahbar_panel_v1',
+};
+export const keshRpcmi = (x: unknown): x is KeshRpc => typeof x === 'string' && (KESH_RPC as readonly string[]).includes(x);
+export const keshAsl = (nom: KeshRpc): string => ASL[nom];
+
+export type KeshArgs =
+  | { ok: true; args: Record<string, unknown>; obyektId?: number; kompaniyaId?: number }
+  | { ok: false; error: string };
+
+const id = (v: unknown): number | null => {
+  const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
+  return typeof n === 'number' && Number.isSafeInteger(n) && n > 0 ? n : null;
+};
+const bor = (v: unknown) => v != null && v !== '';
+const sana = (v: unknown): string | null => (typeof v === 'string' && /^\d{4}-\d{2}(-\d{2})?$/.test(v) ? (v.length === 7 ? `${v}-01` : v) : null);
+
+/** Tanadan RPC argumentlarini yig'adi. Noma'lum maydonlar e'tiborsiz; actor kiritilmaydi (chaqiruvchi qo'shadi). */
+export function keshArgs(nom: KeshRpc, b: Record<string, unknown>): KeshArgs {
+  switch (nom) {
+    case 't2_kesh_nakopitelniy_v1': {
+      const o = id(b.obyekt_id); if (!o) return { ok: false, error: "obyekt_id noto'g'ri" };
+      const args: Record<string, unknown> = { p_obyekt_id: o };
+      if (bor(b.davr)) { const d = sana(b.davr); if (!d) return { ok: false, error: "davr noto'g'ri" }; args.p_davr = d; }
+      if (bor(b.limit)) { const n = Number(b.limit); if (!Number.isInteger(n) || n < 1 || n > 5000) return { ok: false, error: 'limit 1..5000' }; args.p_limit = n; }
+      if (bor(b.offset)) { const n = Number(b.offset); if (!Number.isInteger(n) || n < 0 || n > 1_000_000) return { ok: false, error: "offset noto'g'ri" }; args.p_offset = n; }
+      if (bor(b.faqat_faol)) { if (typeof b.faqat_faol !== 'boolean') return { ok: false, error: "faqat_faol noto'g'ri" }; args.p_faqat_faol = b.faqat_faol; }
+      return { ok: true, args, obyektId: o };
+    }
+    case 't2_kesh_ostatka_paket_v1':
+    case 't2_kesh_financials_v1': {
+      const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
+      const max = nom === 't2_kesh_ostatka_paket_v1' ? 50 : 200;
+      const x = b.object_ids;
+      if (!Array.isArray(x) || x.length < 1 || x.length > max || !x.every((v) => id(v) === v)) return { ok: false, error: `object_ids 1..${max} ta musbat butun son` };
+      return { ok: true, args: { p_kompaniya_id: k, p_object_ids: x }, kompaniyaId: k };
+    }
+    case 't2_kesh_akt_reestr_v1': {
+      const o = id(b.obyekt_id); if (!o) return { ok: false, error: "obyekt_id noto'g'ri" };
+      const args: Record<string, unknown> = { p_obyekt_id: o };
+      if (bor(b.tur)) { if (b.tur !== 'f2' && b.tur !== 'fakt') return { ok: false, error: "tur f2 yoki fakt bo'lishi kerak" }; args.p_tur = b.tur; }
+      return { ok: true, args, obyektId: o };
+    }
+    case 't2_kesh_akt_summa_v1': {
+      const a = id(b.akt_id); if (!a) return { ok: false, error: "akt_id noto'g'ri" };
+      return { ok: true, args: { p_akt_id: a } };
+    }
+    case 't2_kesh_rahbar_panel_v1': {
+      const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
+      const args: Record<string, unknown> = { p_kompaniya_id: k };
+      if (bor(b.obyekt_id)) { const o = id(b.obyekt_id); if (!o) return { ok: false, error: "obyekt_id noto'g'ri" }; args.p_obyekt_id = o; }
+      for (const [kalit, param] of [['davr_dan', 'p_davr_dan'], ['davr_gacha', 'p_davr_gacha']] as const) {
+        if (!bor(b[kalit])) continue;
+        const d = sana(b[kalit]); if (!d) return { ok: false, error: `${kalit} noto'g'ri` };
+        args[param] = d;
+      }
+      return { ok: true, args, kompaniyaId: k };
+    }
+  }
+}

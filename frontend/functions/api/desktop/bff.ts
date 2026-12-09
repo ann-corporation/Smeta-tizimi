@@ -4,6 +4,7 @@ import { onRequest as existingMiddleware } from '../_middleware';
 import { onRequestGet as sessionGet } from '../sessiya';
 import { onRequestGet as packetGet } from '../obyekt-paket';
 import { onRequestPost as sbPost } from '../sb';
+import { onRequestPost as keshPost } from '../kesh';
 import { onRequestGet as companyGet, onRequestPost as companyPost } from '../company';
 import { onRequestPost as writePost } from '../sb-yoz';
 import { onRequestPost as gasPost } from '../gas';
@@ -16,6 +17,7 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/sessiya': { GET: sessionGet },
   '/api/obyekt-paket': { GET: packetGet },
   '/api/sb': { POST: sbPost },
+  '/api/kesh': { POST: keshPost },
   '/api/company': { GET: companyGet, POST: companyPost },
   '/api/sb-yoz': { POST: writePost },
   '/api/gas': { POST: gasPost },
@@ -54,7 +56,7 @@ export const onRequestPost: PagesFunction<Env> = async ctx => {
   try { b = JSON.parse(await boundedBody(ctx.request)); }
   catch (err) { return desktopFail(err instanceof Error && err.message === 'BODY_TOO_LARGE' ? 413 : 400, 'BODY_INVALID'); }
   if (!b || typeof b !== 'object' || Array.isArray(b) || Object.keys(b).some(k => !['path','method','body','etag'].includes(k)) ||
-    typeof b.path !== 'string' || b.path.length > 8192 || !/^\/api\/(sessiya|obyekt-paket|sb|company|sb-yoz|gas|ish-joyi|qulf)(?:\?[^#\s]*)?$/.test(b.path) ||
+    typeof b.path !== 'string' || b.path.length > 8192 || !/^\/api\/(sessiya|obyekt-paket|sb|kesh|company|sb-yoz|gas|ish-joyi|qulf)(?:\?[^#\s]*)?$/.test(b.path) ||
     typeof b.method !== 'string' || !['GET','POST'].includes(b.method)) return desktopFail(400, 'TARGET_INVALID');
   const target = new URL(b.path, new URL(ctx.request.url).origin);
   const handler = Object.hasOwn(handlers, target.pathname) ? handlers[target.pathname][b.method] : undefined;

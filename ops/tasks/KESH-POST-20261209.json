@@ -1,0 +1,34 @@
+{
+  "id": "KESH-POST-20261209",
+  "title": "Keshli hisob mijozlarga: POST /api/kesh (6 t2_kesh_* oq ro'yxat), veb + Android/Windows (Compose) o'qishlari unga o'tadi; AGENTS.md og'irlik qoidasi. sb.ts GET-proksi o'zgarmaydi.",
+  "owner": "claude",
+  "branch": "claude/kesh-post",
+  "base_sha": "origin/main",
+  "status": "in_progress",
+  "owns": [
+    "ops/tasks/KESH-POST-20261209.json",
+    "AGENTS.md",
+    "frontend/functions/api/kesh.ts",
+    "frontend/functions/api/kesh.test.ts",
+    "frontend/functions/_shared/kesh-rpc.ts",
+    "frontend/functions/_shared/permission-policy.ts",
+    "frontend/functions/_shared/bot-himoya.ts",
+    "frontend/functions/api/mobil/bff.ts",
+    "frontend/functions/api/desktop/bff.ts",
+    "frontend/src/api/supabase.ts",
+    "frontend/src/api/t2-rahbar-panel.ts",
+    "frontend/src/api/t2-rahbar-panel.test.ts",
+    "frontend/src/lib/og-ir-rpc-navbat.test.tsx",
+    "frontend/src/test02/TestObyektlar.tezlik.test.tsx",
+    "frontend/e2e/pto/mock-bff.ts",
+    "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/ApiClient.kt",
+    "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/data/KeshRoute.kt",
+    "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/data/KeshRouteTest.kt"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false
+}

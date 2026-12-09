@@ -39,6 +39,6 @@ describe('Obyektlar sahifasi — og‘ir rahbar_panel_v1 ochilishda so‘ralmayd
     await new Promise((r) => setTimeout(r, 50));
     expect(sorovlar.some((b) => b.includes('rahbar_panel_v1'))).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'QQS bilan hisoblash' }));
-    await waitFor(() => expect(sorovlar.some((b) => b.includes('rahbar_panel_v1'))).toBe(true));
+    await waitFor(() => expect(sorovlar.some((b) => b.includes('rahbar_panel_v1'))).toBe(true)); // t2_kesh_rahbar_panel_v1 (/api/kesh)
   });
 });

@@ -1,4 +1,5 @@
 import { writeCommandPermission } from './write-command-policy';
+import { keshAsl, keshRpcmi } from './kesh-rpc';
 
 /** Named business permission classification. Neither row order nor caller-supplied permission is trusted. */
 export function dataPermission(name: string, write: boolean, body: Record<string, unknown> = {}): string {
@@ -78,7 +79,9 @@ export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contra
   'narx-dinamika',
   /* Shaxsiy ish joyi va «Men kimman» (egasi 2026-12-08): shaxs darajasi — kompaniyasiz foydalanuvchi ham chaqiradi. Darvoza: sessiya + vakolat
      (middleware), aniq kompaniya ruxsati YO'Q (requestPermission null). Actor faqat sessiyadan; RPC lar faol foydalanuvchi/katalog/limitni bazada tekshiradi. */
-  'shaxsiy-ish-joyi']);
+  'shaxsiy-ish-joyi',
+  /* Keshli hisob o'qish eshigi (POST /api/kesh): 6 ta t2_kesh_* o'ram oq ro'yxati; ruxsat — asl o'qish nomi bo'yicha (sb bilan bir xil), aktor sessiyadan. */
+  'kesh']);
 
 export function requestPermission(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams): string | null {
   if (!SCOPED_APIS.has(api) || api === 'sessiya' || api === 'shaxsiy-ish-joyi') return null;
@@ -102,6 +105,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'sb' && (b.soro === 'tizim_xaritasi_v1' || b.soro === 'tizim_xaritasi_ruxsat_tekshir_v1')) return null;
   if (api === 'sb') return b.soro === 'modul_holat_v1' ? 'company.read' : dataPermission(String(b.jadval || b.soro || ''),false,b);
   // Yozish — faqat aniq reyestr orqali (fail-closed): reyestrda yo'q amal hech kimga ruxsat etilmaydi.
+  if (api === 'kesh') return keshRpcmi(b.rpc) ? dataPermission(keshAsl(b.rpc), false, b) : 'document.read';
   if (api === 'sb-yoz') return writeCommandPermission(String(b.amal || 'qator_tahrir'),b);
   if (api === 'boshqaruv') return method === 'GET' ? 'control.global.read' : 'control.global.write';
   if (api === 'grafik') return method === 'GET' ? 'document.read' : 'project.write';

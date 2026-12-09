@@ -130,7 +130,8 @@ class ApiClient(
         return if (handler.request(methods)) bffOnce(path, method, body, etag) else first
     }
 
-    private suspend fun bffOnce(path: String, method: String, body: JsonElement?, etag: String?): ApiResult {
+    private suspend fun bffOnce(path0: String, method: String, body0: JsonElement?, etag: String?): ApiResult {
+        val (path, body) = keshRoute(path0, method, body0)   // cached heavy reads -> POST /api/kesh (see KeshRoute.kt)
         val envelope = buildJsonObject {
             put("path", path)
             put("method", method)
