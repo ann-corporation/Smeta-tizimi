@@ -120,6 +120,14 @@ export async function mockBffOrnat(page: Page, s: MockSozlama): Promise<MockHola
         .slice(0, Number(tana.limit ?? 200000));
       return json(r, { ok: true, qatorlar: q, soni: q.length, jamiServerda: q.length, toliq: true });
     }
+    /* /api/kesh (hisob keshi, POST): t2_kesh_akt_reestr_v1 -> asl `akt_reestr_obyekt_v1` taqlidi (javob shakli /api/sb bilan bir xil). */
+    if (url.pathname === '/api/kesh' && tana) {
+      const asl = ({ t2_kesh_akt_reestr_v1: 'akt_reestr_obyekt_v1', t2_kesh_rahbar_panel_v1: 'rahbar_panel_v1', t2_kesh_akt_summa_v1: 'akt_summa_paket_v1' } as Record<string, string>)[String(tana.rpc)];
+      const f = asl ? s.soro[asl] : undefined;
+      if (f) return json(r, { ok: true, natija: f(tana, h) });
+      h.mosKelmadi.push(yozuv);
+      return json(r, { ok: true, natija: { ok: true, qatorlar: [] } });
+    }
     if (url.pathname === '/api/sb-yoz' && tana) {
       const f = s.yoz[String(tana.amal)];
       if (f) return json(r, f(tana, h));

@@ -63,6 +63,15 @@ describe('shimFetch', () => {
     expect(s.params).toEqual([5, 7, 'f2']);
     expect(Object.keys(SORO_RUXSAT)).toContain('obyekt_nakrutka_v1');
   });
+  it('/api/kesh: faqat akt reestri; kesh yozmaydigan ASL o\'qishga boradi, boshqa o\'ram rad', async () => {
+    const { h, k } = await ctx((sql) => (sql.includes('t2_akt_reestr_obyekt_v1') ? [{ r: { ok: true, qatorlar: [{ id: 1 }] } }] : undefined));
+    const f = shimFetch(k);
+    const r = await f('/api/kesh', post({ rpc: 't2_kesh_akt_reestr_v1', obyekt_id: 5, tur: 'f2' }));
+    expect(await r.json()).toEqual({ ok: true, natija: { ok: true, qatorlar: [{ id: 1 }] } });
+    expect(h.sorovlar.find((x) => x.sql.includes('t2_akt_reestr_obyekt_v1'))!.params).toEqual([5, 7, 'f2']);
+    expect((await (await f('/api/kesh', post({ rpc: 't2_kesh_rahbar_panel_v1', kompaniya_id: 1 }))).json() as { ok: boolean }).ok).toBe(false);
+    expect(h.sorovlar.filter((x) => x.sql.includes('t2_kesh_'))).toHaveLength(0);
+  });
   it('/api/sb: ochiq bo\'lmagan soro va noto\'g\'ri id — xato, bazaga bormaydi', async () => {
     const { h, k } = await ctx(() => undefined);
     const f = shimFetch(k);

@@ -66,3 +66,12 @@ Egalik reestri: `frontend/src/lib/reestr/domen.ts`; hujjat: `docs/architecture/D
 10. Reestr: sahifa/amal `lib/reestr` ga e'lon qilindi; AI tool'iga ham qo'shildi (yozuvchi amalda dry_run).
 11. Testlar: `domen.arxitektura.test.ts` yashil, meros ro'yxati (`domen-meros.json`) KENGAYMADI (kengaysa - sabab va egasi tasdig'i).
 12. Katalog: migratsiyadan keyin jonli katalog nusxasi (`domen-katalog.snapshot.json`) yangilandi (faqat nomlar).
+
+## 7. Og'irlik qoidasi (egasi, 2026-12-09 - har PR da majburiy)
+Maqsad: Free tarifdagi bazani (kichik instans, 30 s timeout) og'ir so'rov, ortiqcha yozuv va takroriy o'qish bilan bo'g'masdan ishlash.
+1. Og'ir o'qish `t2_kesh_*` qatlamidan o'tadi (hisob bir marta, saqlangandan o'qiladi; veb/Android/Windows - POST `/api/kesh`, MCP va Pages Functions - shu o'ramlar). Yangi og'ir funksiya o'ziga kesh o'ramini oladi, kesh F0 jurnal versiyasi (`_t2_hisob_versiya_v1`) bilan bekor qilinadi. Asl funksiya o'zgarmaydi; o'ram hisob mantig'ini takrorlamaydi. `/api/sb` GET-proksi bo'lib qoladi (keshni yozuvchi o'ram u orqali chaqirilmaydi).
+2. Yozish faqat o'zgargan qatorga tegadi (`IS DISTINCT FROM`): hammasini o'chirib qayta yozish (delete+insert) yo'q.
+3. Sort/hash diskka to'kilmaydi: yangi og'ir so'rov uchun `EXPLAIN (ANALYZE, BUFFERS)` ko'rsatiladi, `temp=0` (temp read/written yo'q).
+4. Polling sikli yo'q: ETag (`If-None-Match`/304) yoki push. Migratsiyalar partiyalab beriladi - PostgREST schema reload soni chegaralanadi (har migratsiya reload qo'zg'amasin).
+5. Prodda isbot faqat 1-2 obyektda, bitta rollback qilinadigan tranzaksiyada. Hamma obyektlar bo'yicha isbot va `VACUUM FULL` prodda HECH QACHON ishga tushirilmaydi.
+Qo'riqchi qizil bo'lsa - to'xtang va xabar bering; qo'riqchi yoki testni yashil qilish uchun tahrirlamang.

@@ -22,7 +22,7 @@ let rejim: 'ok' | '504' | 'timeout57014' = 'ok';
 
 function soroNomi(u: string, init?: RequestInit): string {
   if (u.includes('/api/obyekt-paket')) return 'obyekt_paket_etag';
-  try { return (JSON.parse(String(init?.body ?? '{}')) as { soro?: string }).soro ?? u; } catch { return u; }
+  try { const b = JSON.parse(String(init?.body ?? '{}')) as { soro?: string; rpc?: string }; return b.soro ?? b.rpc ?? u; } catch { return u; }
 }
 beforeEach(() => {
   hozir = 0; maks = 0; jami = 0; rejim = 'ok';
@@ -112,7 +112,7 @@ describe('timeout: qayta urinmaslik va aniq xabar', () => {
     const h = renderHook(() => useRahbarPanel(1), { wrapper: W });
     await waitFor(() => expect(h.result.current.isError).toBe(true), { timeout: 2000 });
     await new Promise((r) => setTimeout(r, 150));
-    expect(soroSanoq['rahbar_panel_v1']).toBe(1);
+    expect(soroSanoq['t2_kesh_rahbar_panel_v1']).toBe(1);
     expect((h.result.current.error as Error).message).toBe(OGIR_TIMEOUT_XABAR);
   });
 });

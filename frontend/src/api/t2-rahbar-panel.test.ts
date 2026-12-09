@@ -37,7 +37,7 @@ describe('rahbarPanelOl', () => {
     vi.stubGlobal('fetch', f);
     const r = await rahbarPanelOl({ kompaniyaId: 5, obyektId: 7, davrDan: '2026-01', davrGacha: null });
     expect(r.ok).toBe(true);
-    expect(JSON.parse(String(f.mock.calls[0][1]!.body))).toEqual({ soro: 'rahbar_panel_v1', kompaniya_id: 5, obyekt_id: 7, davr_dan: '2026-01' });
+    expect(JSON.parse(String(f.mock.calls[0][1]!.body))).toEqual({ rpc: 't2_kesh_rahbar_panel_v1', kompaniya_id: 5, obyekt_id: 7, davr_dan: '2026-01' });
   });
   it('server rad etsa — xato (kod bilan)', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ok: true, natija: { ok: false, code: 'DAVR_NOTOGRI' } })));

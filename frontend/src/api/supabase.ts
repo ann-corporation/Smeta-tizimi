@@ -415,7 +415,8 @@ async function sbT2AktReestrOlYakka(obyektId: number, tur?: 'f2' | 'fakt'): Prom
   // Nakopitelniy to'liq yuklanayotgan bo'lsa — tugashini kutadi (prod 2026-10-27: parallel og'ir so'rovlar 30 s timeout).
   await ogirYuklashKut();
   // Tezlik (20261222400000): view o'rniga keshli RPC (iflos bo'lsa server jonli view'dan o'qiydi) — natija bir xil, tartib oy.desc,id.desc.
-  return sbSoroQatorlar<T2AktReestr>('akt_reestr_obyekt_v1', { obyekt_id: obyektId, ...(tur ? { tur } : {}) });
+  // Hisob keshi: o'qish /api/kesh (POST -> t2_kesh_akt_reestr_v1, keshni yozadi); /api/sb GET-proksi bo'lib qoladi.
+  return sbSoroQatorlar<T2AktReestr>('t2_kesh_akt_reestr_v1', { obyekt_id: obyektId, ...(tur ? { tur } : {}) }, '/api/kesh');
 }
 
 /** Kompaniya bo'yicha akt reestri (F2 reestri): har obyekt toza keshdan yoki jonli; `tur` ixtiyoriy. */
@@ -424,12 +425,12 @@ export function sbT2AktReestrKompaniyaOl(kompaniyaId: number, tur?: 'f2' | 'fakt
 }
 
 /** `/api/sb {soro}` — RPC natijasi `{ ok, qatorlar }` ko'rinishida (to'liq, kesilmaydi). Xato bo'lsa TASHLAMAYDI. */
-export async function sbSoroQatorlar<T>(soro: string, params: Record<string, unknown>): Promise<SbJavob<T>> {
+export async function sbSoroQatorlar<T>(soro: string, params: Record<string, unknown>, yol: '/api/sb' | '/api/kesh' = '/api/sb'): Promise<SbJavob<T>> {
   const t0 = performance.now();
   const ms = () => Math.round(performance.now() - t0);
   try {
-    const r = await vaqtliFetch('/api/sb', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro, ...params }),
+    const r = await vaqtliFetch(yol, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(yol === '/api/kesh' ? { rpc: soro, ...params } : { soro, ...params }),
     }, OQISH_CHEGARA_MS);
     const j = (await r.json()) as { ok?: boolean; natija?: { ok?: boolean; qatorlar?: T[]; code?: string } | null; error?: string; code?: string };
     if (r.status === 401) return { ok: false, code: 'SESSION_EXPIRED', error: j.error, ms: ms() };

@@ -235,6 +235,14 @@ export function shimFetch(k: ShimKontekst): typeof fetch {
       try { body = typeof init.body === 'string' ? JSON.parse(init.body) as Record<string, unknown> : {}; } catch { return json({ ok: false, error: "JSON noto'g'ri" }, 400); }
       return apiSb(k, body);
     }
+    /* Sayt `/api/kesh` (keshli o'qish) - MCP da faqat akt reestri; shim tranzaksiyasi ROLLBACK bo'lishi mumkin, shuning uchun kesh yozmaydigan ASL o'qishga (t2_akt_reestr_obyekt_v1) yo'naladi, natija bir xil. */
+    if (u.pathname === '/api/kesh' && method === 'POST') {
+      let body: Record<string, unknown> = {};
+      try { body = typeof init.body === 'string' ? JSON.parse(init.body) as Record<string, unknown> : {}; } catch { return json({ ok: false, error: "JSON noto'g'ri" }, 400); }
+      if (body.rpc !== 't2_kesh_akt_reestr_v1') return json({ ok: false, error: `So'rov ochiq emas: ${String(body.rpc)}` });
+      const { rpc: _rpc, ...qolgan } = body;
+      return apiSb(k, { ...qolgan, soro: 'akt_reestr_obyekt_v1' });
+    }
     if (u.pathname === '/api/tomon' && method === 'GET') return apiTomon(k, u);
     if (u.pathname === '/api/kompaniya-sozlama' && method === 'GET') return apiSozlama(k, u);
     return json({ ok: false, code: 'ICHKI_YOL_YOQ', error: "Ruxsat etilmagan ichki yo'l" }, 404);

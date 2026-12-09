@@ -87,7 +87,7 @@ const OCHIQ = new Set(['bozor-ochiq', 'tender-ochiq', 'imzo-ochiq', 'bozor-rasm'
 const WEBHOOK = new Set(['webhook', 'didox-webhook']);
 const TICK = /(?:^|-)tick$|^(?:bildirishnoma-yetkaz|kunlik|monitor|reliz|arxiv-tick|ai-ishchi-bajar|ai-salomatlik|db-hajm|kanal)$/;
 const YUKLASH = /(?:^|-)yukla(?:sh)?$|^(?:avatar|yuk-dalil|foto-dalil|foto-ai|hujjat-maydoni-yukla|hujjat-yukla|smeta-yukla|hujjat-ol|f2-moslash|loyiha-ai-oqish)$/;
-const DB_GUARD_YO = new Set(['sb', 'sb-yoz']);
+const DB_GUARD_YO = new Set(['sb', 'sb-yoz', 'kesh']);
 
 export function sinfla(pathname: string, method: string): { sinf: Sinf; api: string } | null {
   if (!pathname.startsWith('/api/')) return null;
@@ -190,7 +190,7 @@ export async function dbGuardBilanOt(req: Request, env: HimoyaEnv, bajar: () => 
   if (sb && (sessFaol.get(sb) ?? 0) >= SESSIYA_PARALLEL * olcha(env)) { jurnal('dbguard', 'SESSIYA_BAND', api); return rad('BAZA_BAND', 503, 2); }
   const kamaytir = () => { if (!sb) return; const n = (sessFaol.get(sb) ?? 1) - 1; if (n <= 0) sessFaol.delete(sb); else sessFaol.set(sb, n); };
   if (sb) sessFaol.set(sb, (sessFaol.get(sb) ?? 0) + 1); // navbatda kutayotganlar ham hisobda (sinxron, poyga yo'q)
-  const rel = await (api === 'sb' ? sbGuard : sbYozGuard).kir();
+  const rel = await (api === 'sb' || api === 'kesh' ? sbGuard : sbYozGuard).kir();
   if (!rel) { kamaytir(); jurnal('dbguard', 'BAZA_BAND', api); return rad('BAZA_BAND', 503, 3); }
   try { return await bajar(); } finally { rel(); kamaytir(); }
 }
