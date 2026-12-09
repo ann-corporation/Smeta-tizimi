@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { imzola } from '../_shared/auth';
 import { vakolatKeshTozala } from '../_shared/role-authority';
-import { onRequestPost } from './suhbat';
+import { faollikKeshTozala, onRequestPost } from './suhbat';
 import { onRequestGet as wsGet } from './suhbat-ws';
 
 const BAZA = { SESSIYA_KALIT: 'k'.repeat(32), SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_KEY: 'service-key' };
@@ -43,7 +43,7 @@ async function post(env: object, body: unknown, o: { login?: boolean; origin?: s
 }
 const J = (r: Response): Promise<any> => r.json();
 
-beforeEach(() => vakolatKeshTozala());
+beforeEach(() => { vakolatKeshTozala(); faollikKeshTozala(); });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('/api/suhbat', () => {
@@ -231,6 +231,15 @@ describe('/api/suhbat', () => {
     await post(workerMock(() => ({ ok: true, royxat: [] })), { amal: 'royxat' });
     expect(chaqiruv(f, 't2_suhbat_faollik_yoz_v1')[0]).toEqual({ p_actor_id: 7 });
     expect((await J(await post(workerMock(), { amal: 'faollik', idlar: [9] }))).holat).toEqual({ 9: { k: 'taxminan', b: 'yaqinda' } });
+  });
+
+  it('KAM-SOROV: bir foydalanuvchi uchun faollik yozuvi 60 s ichida bir marta (royxat takrori RPC ni qayta chaqirmaydi)', async () => {
+    const f = mockFetch({ t2_suhbat_faollik_yoz_v1: { ok: true }, t2_suhbat_profillar_v1: { ok: true, profillar: {} } });
+    for (let i = 0; i < 5; i++) await post(workerMock(() => ({ ok: true, royxat: [] })), { amal: 'royxat' });
+    expect(chaqiruv(f, 't2_suhbat_faollik_yoz_v1')).toHaveLength(1);
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(Date.now() + 61_000);
+    try { await post(workerMock(() => ({ ok: true, royxat: [] })), { amal: 'royxat' }); } finally { vi.useRealTimers(); }
+    expect(chaqiruv(f, 't2_suhbat_faollik_yoz_v1')).toHaveLength(2);
   });
 });
 

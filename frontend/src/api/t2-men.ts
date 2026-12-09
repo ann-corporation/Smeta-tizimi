@@ -4,6 +4,7 @@
  * NO /api/gas, NO Drive/Sheets. Actor identity is server-side (session).
  */
 import { vaqtliOqish } from './vaqtli-fetch';
+import { yagonaUchish } from '../lib/yagona-sorov';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export type Azolik = {
@@ -29,18 +30,25 @@ function toErr(j: any, status: number): MenError {
   return e;
 }
 
-export async function menOl(): Promise<Men> {
-  const r = await fetch('/api/company?me=1');
-  const j = await r.json().catch(() => null);
-  if (!r.ok || !j || j.ok !== true) throw toErr(j, r.status);
-  return j as Men;
+export function menOl(): Promise<Men> {
+  /* Single-flight: bir vaqtda bir necha joy (qobiq, akkaunt tugmasi, kompaniya konteksti) so'rasa — bitta tarmoq chaqiruvi. */
+  return yagonaUchish('men', async () => {
+    const r = await fetch('/api/company?me=1');
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || j.ok !== true) throw toErr(j, r.status);
+    return j as Men;
+  });
 }
+
+/** Sessiya davomida keshlanadi (5 daqiqa); fokusda faqat shu muddatdan keyin qayta tekshiriladi. A'zolik/rol amallari `['men']` ni invalidate qiladi (aniq amal — darhol yangilanadi). */
+export const MEN_STALE_MS = 5 * 60 * 1000;
 
 export function useMen() {
   return useQuery({
     queryKey: ['men'],
     queryFn: menOl,
-    staleTime: 60 * 1000,
+    staleTime: MEN_STALE_MS,
+    refetchOnWindowFocus: true,
     retry: (n, e: any) => e?.code !== 'AUTH_REQUIRED' && n < 2,
   });
 }

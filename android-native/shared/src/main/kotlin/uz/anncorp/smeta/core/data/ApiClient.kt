@@ -1,6 +1,7 @@
 package uz.anncorp.smeta.core.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -28,6 +29,9 @@ const val ANDROID_ORIGIN = "app://qurai-android"
 const val VERSION_HEADER = "X-Smeta-Desktop-Version"
 const val STEP_UP_CODE = "STEP_UP_KERAK"
 private const val AVATAR_PATH = "/api/mobil/avatar"
+/** Identity reads that may be served from the session memo (revalidated after [MEMO_TTL_MS]); /api/sessiya is deliberately NOT here (revocation checks stay live). */
+private val MEMO_PATHS = setOf("/api/profil", "/api/company?me=1")
+private const val MEMO_TTL_MS = 60_000L
 private const val AVATAR_READ_MAX = 3L * 1024 * 1024
 
 /** Emits when the server rejects the device credential or the user signs out; the UI returns to Login. */
@@ -112,7 +116,7 @@ class ApiClient(
     @Volatile var stepUp: StepUpHandler? = null
 
     val http: OkHttpClient = base.newBuilder()
-        .addInterceptor(NativeHeadersInterceptor({ tokens.token() }, versionName) { tokens.clear(); events.emitLogout() })
+        .addInterceptor(NativeHeadersInterceptor({ tokens.token() }, versionName) { tokens.clear(); memo.clear(); events.emitLogout() })
         .build()
 
     /** Photo / avatar uploads on a slow mobile link: the default 10 s write and 45 s call limits cut a 1 MB body off half way. Same interceptors, longer limits. */
@@ -120,8 +124,47 @@ class ApiClient(
         .writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS).readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
         .callTimeout(150, java.util.concurrent.TimeUnit.SECONDS).build()
 
+    // ---- KAM-SOROV (AGENTS.md §7): fewer requests against the throttled Free database ----
+    /** Identical plain GETs in flight share ONE network call (single-flight); results are not cached by this alone. */
+    private val inflight = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.CompletableDeferred<ApiResult>>()
+    /** Session memo of the two idempotent identity reads only ([MEMO_PATHS]); cleared by any non-GET call, sign-out and 401. */
+    private val memo = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, ApiResult>>()
+    internal var nowMs: () -> Long = { System.currentTimeMillis() }
+
+    /** Drops the memoized identity reads (explicit user action: pull-to-refresh, account switch). */
+    fun invalidateMemo() { memo.clear() }
+
     /** Calls an allow-listed API path through POST /api/mobil/bff (the server derives all authority from the device). */
     override suspend fun bff(path: String, method: String, body: JsonElement?, etag: String?): ApiResult {
+        if (method != "GET") {
+            memo.clear()
+            return bffStepUp(path, method, body, etag).also { memo.clear() }   // a write (e.g. profile update) must be visible on the next read
+        }
+        if (body != null || etag != null) return bffStepUp(path, method, body, etag)
+        return coalesced(path)
+    }
+
+    private suspend fun coalesced(path: String): ApiResult {
+        val key = (tokens.token() ?: "") + "|" + path
+        if (path in MEMO_PATHS) memo[key]?.let { (t, r) -> if (nowMs() - t < MEMO_TTL_MS) return r else memo.remove(key) }
+        val mine = kotlinx.coroutines.CompletableDeferred<ApiResult>()
+        val other = inflight.putIfAbsent(key, mine)
+        if (other != null) {
+            try { return other.await() } catch (e: kotlinx.coroutines.CancellationException) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()   // leader was cancelled, we were not: do our own call
+                return bffStepUp(path, "GET", null, null)
+            }
+        }
+        try {
+            val r = bffStepUp(path, "GET", null, null)
+            if (r.ok && path in MEMO_PATHS) memo[key] = nowMs() to r
+            if (r.unauthorized) memo.clear()
+            mine.complete(r)
+            return r
+        } catch (t: Throwable) { mine.completeExceptionally(t); throw t } finally { inflight.remove(key, mine) }
+    }
+
+    private suspend fun bffStepUp(path: String, method: String, body: JsonElement?, etag: String?): ApiResult {
         val first = bffOnce(path, method, body, etag)
         val handler = stepUp
         if (first.status != 403 || first.code != STEP_UP_CODE || handler == null) return first

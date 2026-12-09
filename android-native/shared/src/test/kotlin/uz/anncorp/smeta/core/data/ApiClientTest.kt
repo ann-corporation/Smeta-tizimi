@@ -1,6 +1,7 @@
 package uz.anncorp.smeta.core.data
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -98,6 +99,44 @@ class ApiClientTest {
         assertFalse(r.ok)
         assertNotNull(tokens.load()) // offline never signs the user out
         server = MockWebServer()
+    }
+
+    @Test fun concurrentIdenticalGetsShareOneNetworkCall() = runTest {
+        tokens.save(cred)
+        server.enqueue(MockResponse().setBody("""{"ok":true}""").setBodyDelay(300, java.util.concurrent.TimeUnit.MILLISECONDS))
+        val a = async { api.bff("/api/sessiya") }
+        val b = async { api.bff("/api/sessiya") }
+        assertEquals(200, a.await().status); assertEquals(200, b.await().status)
+        assertEquals(1, server.requestCount)
+        // not memoized: /api/sessiya stays live (revocation checks), so a later call goes out again
+        server.enqueue(MockResponse().setBody("""{"ok":true}"""))
+        api.bff("/api/sessiya")
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test fun profileReadIsMemoizedUntilTtlOrWrite() = runTest {
+        tokens.save(cred)
+        var now = 1_000L
+        api.nowMs = { now }
+        repeat(2) { server.enqueue(MockResponse().setBody("""{"ok":true}""")) }
+        api.bff("/api/profil"); api.bff("/api/profil")
+        assertEquals(1, server.requestCount)
+        now += 59_000; api.bff("/api/profil")
+        assertEquals(1, server.requestCount)
+        now += 2_000; api.bff("/api/profil")             // TTL (60 s) passed -> revalidated
+        assertEquals(2, server.requestCount)
+        server.enqueue(MockResponse().setBody("""{"ok":true}""")); server.enqueue(MockResponse().setBody("""{"ok":true}"""))
+        api.bff("/api/profil", "POST", JsonObject(mapOf("amal" to kotlinx.serialization.json.JsonPrimitive("yangila"))))
+        api.bff("/api/profil")                            // a write drops the memo
+        assertEquals(4, server.requestCount)
+    }
+
+    @Test fun failedAndUnauthorizedReadsAreNotMemoized() = runTest {
+        tokens.save(cred)
+        server.enqueue(MockResponse().setResponseCode(500).setBody("{}")); server.enqueue(MockResponse().setBody("""{"ok":true}"""))
+        assertEquals(500, api.bff("/api/profil").status)
+        assertEquals(200, api.bff("/api/profil").status)
+        assertEquals(2, server.requestCount)
     }
 
     @Test fun signOutRevokesDeviceAndForgetsToken() = runTest {

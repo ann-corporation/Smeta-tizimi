@@ -96,6 +96,15 @@ async function callRpc(env: Env, name: string, body: unknown) {
   return { r, j, text };
 }
 
+const meUchishda = new Map<number, ReturnType<typeof callRpc>>();
+function meBirUchish(env: Env, id: number) {
+  const bor = meUchishda.get(id);
+  if (bor) return bor; // {r,j,text}: tana allaqachon o'qilgan, r faqat status/ok uchun ishlatiladi
+  const p = callRpc(env, RPC.me, { p_actor_id: id }).finally(() => { if (meUchishda.get(id) === p) meUchishda.delete(id); });
+  meUchishda.set(id, p);
+  return p;
+}
+
 function statusFor(code: string, raw: string): number {
   if (code === 'ACTOR_NOT_FOUND' || code === 'COMPANY_NOT_FOUND' || code === 'MEMBERSHIP_NOT_FOUND' || code === 'REQUEST_NOT_FOUND' || code === 'AZOLIK_TOPILMADI') return 404;
   if (code === 'AUTHORIZATION_DENIED' || code === 'SUPERADMIN_REQUIRED' || code === 'MANAGE_ROLE_REQUIRED' || /42501|direktor|a'zo|azo|membership|PERMISSION/i.test(code + raw)) return 403;
@@ -254,7 +263,8 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       return Response.json({ ok: true, profil: row });
     }
 
-    const { r, j, text } = await callRpc(ctx.env, RPC.me, { p_actor_id: a.id });
+    /* KAM-SOROV: bir foydalanuvchining parallel `me=1` so'rovlari shu isolate'da bitta t2_men_v1 chaqiruviga birlashadi (natija keshlanmaydi). */
+    const { r, j, text } = await meBirUchish(ctx.env, a.id);
     if (!r.ok || !j || j.ok !== true) {
       const domCode = j && typeof j === 'object' && 'code' in j ? String((j as any).code) : '';
       // Domen javobi (ACTOR_NOT_FOUND / AUTH_REQUIRED) — xavfsiz, frontendga o'tkazamiz.
