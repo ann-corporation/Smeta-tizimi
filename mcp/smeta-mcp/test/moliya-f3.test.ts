@@ -1,6 +1,6 @@
 /** F-3 sotuv / buyurtmachi to'lovi / ESF toollari + xato maslahatlari + vaqt chegaralari (mock PG). */
 import { describe, expect, it } from 'vitest';
-import { himoyaXatosi, kontekstSorovlari, YOZISH_LOCK_TIMEOUT_MS } from '../src/db';
+import { himoyaXatosi, IDLE_TX_TIMEOUT_MS, kontekstSorovlari, YOZISH_LOCK_TIMEOUT_MS } from '../src/db';
 import { toolChaqir } from '../src/tool';
 import { maslahatQosh } from '../src/xato-maslahat';
 import { f3Sotuv, forma3Boshqar, tolovZanjir, zakazchikTolov } from '../src/tools/moliya-f3';
@@ -114,6 +114,10 @@ describe('vaqt chegaralari va xato maslahatlari', () => {
   it('yozish tranzaksiyasida lock_timeout 10 s', () => {
     const s = kontekstSorovlari({ kontekst: { aktorId: 1 }, timeoutMs: 50000 });
     expect(s.map((x) => x.sql)).toContain(`SET LOCAL lock_timeout = '${YOZISH_LOCK_TIMEOUT_MS}ms'`);
+  });
+  it('yozish tranzaksiyasida idle_in_transaction_session_timeout (uzilgan mijoz qulfni ushlamasin)', () => {
+    const s = kontekstSorovlari({ kontekst: { aktorId: 1 }, timeoutMs: 50000 });
+    expect(s.map((x) => x.sql)).toContain(`SET LOCAL idle_in_transaction_session_timeout = '${IDLE_TX_TIMEOUT_MS}ms'`);
   });
   it('yozishdagi 57014/55P03 — o\'zbekcha, hech narsa yozilmagani va maslahat bilan', () => {
     const t = himoyaXatosi(Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' }), 50000, true) as Error;
