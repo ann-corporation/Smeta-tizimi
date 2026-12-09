@@ -47,9 +47,13 @@ suspend fun loadNakopSheet(objectId: Long, period: String?, read: suspend (path:
     }
     return when (res) {
         is NakopLoad.Ok -> NakopSheet(res.rows, res.first).let { s -> savedAt?.let { Loaded.Offline(s, it) } ?: Loaded.Fresh(s) }
+        is NakopLoad.Computing -> Loaded.Failed(NAKOP_COMPUTING)
         is NakopLoad.Failed -> firstFail ?: Loaded.Failed(res.code)
     }
 }
+
+/** Failure code of [loadNakopSheet] when the server is still computing the statement in the background. */
+const val NAKOP_COMPUTING = "HISOBLANMOQDA"
 
 /** Month label for the period chips: the server gives `YYYY-MM`. */
 internal fun nakopMonthLabel(month: String): String = f2MonthLabelSafe(month)
@@ -61,10 +65,22 @@ private fun f2MonthLabelSafe(m: String): String = uz.anncorp.smeta.core.data.f2M
 fun ColumnScope.NakopRowsPane(c: Ctx, o: Obj) {
     var period by remember(o.id) { mutableStateOf<String?>(null) }
     var query by remember(o.id) { mutableStateOf("") }
-    val sheet = load(o.id to period, c.tick) {
-        loadNakopSheet(o.id, period) { path -> c.sv.read("nakop:${o.id}:$path", { c.sv.api.bff(path) }, ::parseNakopPage) }
+    var tries by remember(o.id, period) { mutableStateOf(0) }
+    val sheet = load(o.id to period, "${c.tick}|$tries") {
+        // A "computing" page must not overwrite a good offline copy: it is parsed as "not ready" (null -> not cached) and reported as NAKOP_COMPUTING.
+        var computing = false
+        val r = loadNakopSheet(o.id, period) { path ->
+            c.sv.read("nakop:${o.id}:$path", { c.sv.api.bff(path) }, { b -> parseNakopPage(b)?.also { p -> if (p.computing) computing = true }?.takeUnless { it.computing } })
+        }
+        if (computing && r is Loaded.Failed) Loaded.Failed(NAKOP_COMPUTING) else r
     }
     if (sheet == null) { QLoading(); return }
+    if (sheet is Loaded.Failed && sheet.code == NAKOP_COMPUTING) {
+        // Background compute on the server (first open of a heavy object): look again in ~30 s, at most 10 times.
+        androidx.compose.runtime.LaunchedEffect(tries) { if (tries < 10) { kotlinx.coroutines.delay(30_000); tries++ } }
+        QHint(if (tries < 10) "hisoblanmoqda…" else "hisoblanmoqda… birozdan so'ng yangilang")
+        return
+    }
     sheet.Banner()
     val s: NakopSheet = sheet.valueOrNull() ?: return // unreadable: the banner says why; never an empty statement for an unknown one
     val periods = s.first.periods
@@ -72,6 +88,7 @@ fun ColumnScope.NakopRowsPane(c: Ctx, o: Obj) {
         val cur = period ?: s.first.period?.take(7) ?: periods.firstOrNull { it.current }?.month
         QFilterBar(periods.map { it.month }, cur, ::nakopMonthLabel, { period = it })
     }
+    if (s.first.stale) QHint(uz.anncorp.smeta.core.data.nakopStaleLabel(s.first.computedAt))
     s.first.totals?.let { tot -> NakopTotalsRow(tot) }
     QSearchField(query, { query = it }, Modifier.width(360.dp), placeholder = "Kod yoki nom (lotin / kirill)")
     val all: List<NakopRow> = s.rows

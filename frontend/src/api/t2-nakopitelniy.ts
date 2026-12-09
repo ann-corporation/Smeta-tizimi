@@ -76,6 +76,8 @@ export type SmetaNakrutka = { pryamye: number; itogo4: number; nds: number; nds_
 
 export type NakopitelniyJavob = {
   ok: true; generated_at: string;
+  /** Fon hisob (kesh): eskirgan nusxa - ko'rsatiladi, lekin hujjat/F-2 uchun ishlatilmaydi. hisoblangan_vaqt - ISO. */
+  eskirgan?: boolean; hisoblangan_vaqt?: string;
   obyekt: { id: number; nom: string; kompaniya_id: number; loyiha_id: number | null };
   davr: string; joriy_revision_id: number | null;
   qatorlar: NakopitelniyQator[]; qatorlar_jami: number; qatorlar_korsatildi: number; truncated: boolean;
@@ -85,6 +87,15 @@ export type NakopitelniyJavob = {
   jami: NakopitelniyJami;
   davrlar: NakopitelniyDavr[];
 } | { ok: false; code: string; xato?: string };
+
+/** Kesh fonda hisoblanmoqda: {ok:false, code} ko'rinishida qaytadi; UI "hisoblanmoqda..." ko'rsatib qayta so'raydi. */
+export const NAKOPITELNIY_HISOBLANMOQDA = 'HISOBLANMOQDA';
+/** Eskirgan nusxa yorlig'i: "yangilanmoqda · HH:MM" (mahalliy vaqt); vaqt noma'lum bo'lsa faqat matn. */
+export function eskirganYorliq(iso: string | null | undefined): string {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return 'yangilanmoqda';
+  return 'yangilanmoqda · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
 
 /** Bitta sahifa hajmi (server maksimumi 5000). */
 export const NAKOPITELNIY_SAHIFA = 5000;
@@ -118,6 +129,8 @@ async function sahifaBirMarta(obyektId: number, davr: string | null | undefined,
   try { r = await fetch('/api/hujjat-nazorat?' + q.toString()); } catch { return { j: { ok: false, code: 'NETWORK_ERROR' }, qayta: true }; }
   const j = await r.json().catch(() => null) as NakopitelniyJavob | null;
   if (!j) return { j: { ok: false, code: 'NETWORK_ERROR' }, qayta: vaqtinchalik(r.status) };
+  // Kesh fonda hisoblanmoqda (server so'rov ichida hisoblamaydi): xato emas - chaqiruvchi kutib qayta so'raydi.
+  if ((j as { hisoblanmoqda?: boolean }).hisoblanmoqda === true) return { j: { ok: false, code: NAKOPITELNIY_HISOBLANMOQDA }, qayta: false };
   return { j, qayta: !j.ok && vaqtinchalik(r.status) };
 }
 

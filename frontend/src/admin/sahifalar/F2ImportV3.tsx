@@ -551,7 +551,7 @@ function Sessiya({ companyId }: { companyId: number }) {
     const [d, nak, xot, aktRoyxat] = await Promise.all([
       q('smeta', sbT2DaraxtOl(oid, F2_SMETA_USTUNLAR)),
       // Faqat faol qatorlar (F2/fakt harakati bor) — qolganlari smetadan to'ldiriladi (nakQoldiqXaritalari), natija bir xil.
-      q('nakopitelniy', t2NakopitelniyToliq(oid, oy + '-01', true).catch(() => null)),
+      q('nakopitelniy', t2NakopitelniyToliq(oid, oy + '-01', true).then((r) => (r.ok && r.eskirgan ? null : r)).catch(() => null)),
       q('xotira', sbOqi<AktQatorBand>({
         jadval: 't2_akt_qator', filtr: `obyekt_id=eq.${oid}`, ustunlar: 'akt_id,qator_id,hajm,certified_quantity,raw_snapshot', limit: 50000,
       }).catch(nullga)),

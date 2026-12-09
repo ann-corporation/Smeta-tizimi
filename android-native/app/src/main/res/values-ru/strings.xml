@@ -427,4 +427,6 @@
     <string name="web_download_failed">Не удалось скачать файл</string>
     <string name="web_upload_choose">Выбрать файл</string>
     <string name="web_offline_banner">Нет интернета: страница не обновится</string>
+    <string name="nk_rows_computing">Идёт расчёт…</string>
+    <string name="nk_rows_computing_body">Сервер готовит большой расчёт в фоне. Через некоторое время повторим автоматически.</string>
 </resources>

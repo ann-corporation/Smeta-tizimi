@@ -23,6 +23,7 @@ import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { xavfsizUpstream, xavfsizXato } from '../_shared/xato';
 import { forma3YaratTekshir } from '../_shared/forma3-skop';
+import { HISOBLANMOQDA, keshNavbatga } from '../_shared/kesh-navbat';
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string };
 
@@ -152,10 +153,18 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
         return reply('t2_workbench_exact_v1', await rpc(ctx.env, 't2_workbench_exact_v1',
           { p_obyekt_id: obyektId, p_actor_id: actorId, p_davr: davr, p_limit: limit ?? 800 }), 'WORKBENCH_FAILED');
       case 'nakopitelniy':
-        return reply('t2_nakopitelniy_v2', await rpc(ctx.env, 't2_kesh_nakopitelniy_v1',
-          { p_obyekt_id: obyektId, p_actor_id: actorId, p_davr: davr, p_limit: limit ?? 500,
-            p_faqat_faol: u.searchParams.get('faqat_faol') !== '0',
-            p_offset: num(u.searchParams.get('offset')) ?? 0 }), 'NAKOPITELNIY_FAILED');
+        {
+          const nakArgs = { p_obyekt_id: obyektId, p_actor_id: actorId, p_davr: davr, p_limit: limit ?? 500,
+            p_faqat_faol: u.searchParams.get('faqat_faol') !== '0', p_offset: num(u.searchParams.get('offset')) ?? 0 };
+          const nakRes = await rpc(ctx.env, 't2_kesh_nakopitelniy_v1', nakArgs);
+          // Hisob uzildi (25 s TIMEOUT yoki 5xx): fon navbatiga yozamiz (alohida chaqiruv) va 502/504 o'rniga hisoblanmoqda qaytaramiz.
+          if (nakRes.status === 504 || nakRes.status >= 500) {
+            await keshNavbatga(ctx.env, { obyektId, actorId, davr: nakArgs.p_davr, limit: nakArgs.p_limit, faqatFaol: nakArgs.p_faqat_faol, offset: nakArgs.p_offset }, supabaseBaseUrl);
+            // 25 s TIMEOUT (504) eski shartnoma bo'yicha aniq 504 bo'lib qoladi (yozuv navbatda: keyingi ochilish hisoblanmoqda/eskirgan beradi).
+            if (nakRes.status !== 504) return Response.json(HISOBLANMOQDA, { headers: { 'Cache-Control': 'no-store' } });
+          }
+          return reply('t2_nakopitelniy_v2', nakRes, 'NAKOPITELNIY_FAILED');
+        }
       case 'pto-nazorat': {
         const kompaniyaId = num(u.searchParams.get('kompaniya_id'));
         if (kompaniyaId == null || !Number.isSafeInteger(kompaniyaId) || kompaniyaId <= 0 || !Number.isSafeInteger(obyektId) || obyektId <= 0)

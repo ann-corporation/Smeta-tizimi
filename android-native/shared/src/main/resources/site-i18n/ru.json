@@ -13362,6 +13362,8 @@
 "hisoblanmadi — obyekt tanlang yoki resurslar yuklanmoqda":"не рассчитано — выберите объект или ресурсы загружаются",
 "hisoblanmagan":"не рассчитано",
 "hisoblanmaydi":"не рассчитывается",
+"hisoblanmoqda…":"идёт расчёт…",
+"hisoblanmoqda… Sahifani birozdan so'ng yangilang.":"идёт расчёт… Обновите страницу чуть позже.",
 "hisobot davri":"отчётный период",
 "holat":"статус",
 "holat yozuvi":"запись состояния",

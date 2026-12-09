@@ -80,6 +80,7 @@ class NakopRowsRepository @Inject constructor(private val api: BffApi) {
         }
         return when (r) {
             is NakopLoad.Ok -> RowsResult.Ready(r.rows, r.first)
+            is NakopLoad.Computing -> RowsResult.Computing
             is NakopLoad.Failed -> if (net) RowsResult.Offline else if (status == 403) RowsResult.Forbidden else RowsResult.Failed(r.code)
         }
     }
@@ -88,6 +89,8 @@ class NakopRowsRepository @Inject constructor(private val api: BffApi) {
 sealed interface RowsResult {
     data class Ready(val rows: List<NakopRow>, val first: NakopPage) : RowsResult
     data object Offline : RowsResult
+    /** Server cache is being computed in the background (first open of a heavy object). */
+    data object Computing : RowsResult
     data object Forbidden : RowsResult
     data class Failed(val code: String) : RowsResult
 }

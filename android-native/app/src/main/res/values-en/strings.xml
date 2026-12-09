@@ -427,4 +427,6 @@
     <string name="web_download_failed">Could not download the file</string>
     <string name="web_upload_choose">Choose a file</string>
     <string name="web_offline_banner">No internet: the page will not refresh</string>
+    <string name="nk_rows_computing">Calculating…</string>
+    <string name="nk_rows_computing_body">The server is preparing a large calculation in the background. It will retry automatically.</string>
 </resources>

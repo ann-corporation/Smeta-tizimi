@@ -20,6 +20,7 @@ import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shar
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { ilovaDarvozasi } from '../_shared/ilova-darvoza';
 import { keshArgs, keshAsl, keshRpcmi } from '../_shared/kesh-rpc';
+import { HISOBLANMOQDA, keshNavbatga } from '../_shared/kesh-navbat';
 import { soroIlovasi } from '../../src/lib/ilova/ilovalar';
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string };
@@ -72,6 +73,11 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ ...a.args, p_actor_id: sess.foydalanuvchi_id }),
     });
+    if (!up.ok && nom === 't2_kesh_nakopitelniy_v1' && up.status >= 500) {
+      // Og'ir hisob uzildi: fon navbatiga (alohida chaqiruv) va 502 o'rniga hisoblanmoqda.
+      await keshNavbatga(env, { obyektId: a.obyektId!, actorId: sess.foydalanuvchi_id as number, davr: a.args.p_davr, limit: a.args.p_limit, faqatFaol: a.args.p_faqat_faol, offset: a.args.p_offset }, supabaseBaseUrl);
+      return Response.json({ ok: true, natija: HISOBLANMOQDA, ms: Date.now() - t0 }, { headers: NO_STORE });
+    }
     if (!up.ok) return xavfsizUpstream(up.status, await up.text().catch(() => ''), up.status === 403 || up.status === 401 ? 403 : up.status === 400 ? 400 : 502);
     const natija: unknown = await up.json();
     return Response.json({ ok: true, natija, ms: Date.now() - t0 }, { headers: NO_STORE });

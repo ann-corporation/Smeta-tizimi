@@ -37,6 +37,10 @@ data class NakopPeriod(val month: String, val current: Boolean)
 data class NakopPage(
     val rows: List<NakopRow>, val total: Int?, val nextOffset: Int?, val period: String?,
     val totals: NakopTotals?, val periods: List<NakopPeriod>,
+    /** Server cache (background compute): the page is an OLD copy being refreshed; [computedAt] is its ISO time. */
+    val stale: Boolean = false, val computedAt: String? = null,
+    /** Server cache: nothing computed yet (no rows); retry later. */
+    val computing: Boolean = false,
 )
 
 /** Server page size (the RPC allows up to 5000); the phone reads 2000 rows at a time. */
@@ -87,6 +91,7 @@ private fun parseTotals(o: JsonObject?): NakopTotals? = o?.let {
 fun parseNakopPage(body: JsonElement?): NakopPage? {
     val root = body.obj() ?: return null
     if ((root["ok"] as? JsonPrimitive)?.booleanOrNull != true) return null
+    if ((root["hisoblanmoqda"] as? JsonPrimitive)?.booleanOrNull == true) return NakopPage(emptyList(), null, null, null, null, emptyList(), computing = true)
     val list = root["qatorlar"].arr() ?: return null
     val periods = root["davrlar"].arr().orEmpty().mapNotNull { e ->
         val o = e.obj() ?: return@mapNotNull null
@@ -96,12 +101,23 @@ fun parseNakopPage(body: JsonElement?): NakopPage? {
     return NakopPage(
         list.mapNotNull { parseRow(it.obj() ?: return@mapNotNull null) }, root["qatorlar_jami"].num()?.toInt(),
         root["keyingi_offset"].num()?.toInt(), root["davr"].str(), parseTotals(root["jami"].obj()), periods,
+        stale = (root["eskirgan"] as? JsonPrimitive)?.booleanOrNull == true, computedAt = root["hisoblangan_vaqt"].str(),
     )
 }
 
 sealed interface NakopLoad {
     data class Ok(val rows: List<NakopRow>, val first: NakopPage) : NakopLoad
     data class Failed(val code: String) : NakopLoad
+    /** The server is still computing the statement in the background (nothing to show yet): retry in ~30 s. */
+    data object Computing : NakopLoad
+}
+
+/** "yangilanmoqda · HH:MM" label of a stale server copy (local time); null time -> just the word. */
+fun nakopStaleLabel(computedAt: String?): String {
+    val hm = runCatching {
+        java.time.OffsetDateTime.parse(computedAt!!).atZoneSameInstant(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+    }.getOrNull()
+    return if (hm == null) "yangilanmoqda" else "yangilanmoqda · $hm"
 }
 
 /**
@@ -110,12 +126,14 @@ sealed interface NakopLoad {
  */
 suspend fun loadAllNakopPages(maxPages: Int = NAKOP_MAX_PAGES, fetch: suspend (offset: Int) -> NakopPage?): NakopLoad {
     val first = fetch(0) ?: return NakopLoad.Failed("PAGE_FAILED")
+    if (first.computing) return NakopLoad.Computing
     val rows = ArrayList(first.rows)
     var next = first.nextOffset
     var pages = 1
     while (next != null) {
         if (pages >= maxPages) return NakopLoad.Failed("PAGE_LIMIT")
         val page = fetch(next) ?: return NakopLoad.Failed("PAGE_FAILED")
+        if (page.computing) return NakopLoad.Computing
         rows += page.rows
         val n = page.nextOffset
         if (n != null && n <= next) return NakopLoad.Failed("PAGE_STUCK")
