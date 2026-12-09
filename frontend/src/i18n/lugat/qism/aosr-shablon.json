@@ -1,0 +1,7 @@
+{
+ "Egasining АКТ shablonida: har akt alohida xlsx, bitta ZIP": { "ru": "В шаблоне владельца: каждый акт отдельным xlsx, один ZIP", "en": "In the owner's ACT template: one xlsx per act, a single ZIP" },
+ "Shablon (ZIP)": { "ru": "Шаблон (ZIP)", "en": "Template (ZIP)" },
+ "Shablon: xlsx": { "ru": "Шаблон: xlsx", "en": "Template: xlsx" },
+ "Shablon: PDF": { "ru": "Шаблон: PDF", "en": "Template: PDF" },
+ "Shablon eksporti yasalmadi: {x}": { "ru": "Экспорт по шаблону не выполнен: {x}", "en": "Template export failed: {x}" }
+}

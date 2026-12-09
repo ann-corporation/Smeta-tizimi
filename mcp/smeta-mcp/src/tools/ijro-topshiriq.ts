@@ -7,6 +7,7 @@ import type { Mijoz } from '../db';
 import { obyektBormi } from '../malumot';
 import { obyektIdS, tool } from '../tool';
 import { aosrFaylBiriktir, aosrKomissiyaToldir, aosrSanaMuammo } from './aosr-imzo';
+import { aosrEksport } from './aosr-eksport';
 import { azoTekshir, dryRunT, opS, qisqa, quruq, rpcOk, sanaS } from './ish-oqimi';
 
 // ───────────────────────────── 1. aosr_royxat + aosr ─────────────────────────────
@@ -62,9 +63,10 @@ export const aosr = tool({
     + 'Hisobotlar: `amal:"yetishmaydi"` (yashirin ishga akt yo\'q; bog\'lanmaganlar alohida), `amal:"avto_qoralama"` (akt yo\'q ishlar uchun QORALAMA, dry_run standart true), `amal:"hajm_farq"` (akt hajmi vs F-2); '
     + '`amal:"sana_muammo"` — (`obyekt_id`, `muammo_turi`: buzuq|teskari|kelajak|sanasiz|hammasi) noto\'g\'ri/sanasiz sanali aktlar ro\'yxati, faqat o\'qish; '
     + '`amal:"komissiya_toldir"` — (`obyekt_id`, ixtiyoriy `aosr_ids`) BO\'SH komissiyani obyekt/loyiha imzochilaridan to\'ldirish (mavjudini bosmaydi; dry_run standart true); '
+    + '`amal:"eksport"` — (`aosr_id` yoki `aosr_ids`, `papka`, `sanasiz`, `tasdiq`) АОСР ni egasining АКТ shabloniga (xlsx, ШНК 3.01.01-22 Прил.6) chiqarish; standart PREVIEW, `tasdiq:true` fayl yozadi (bir nechta - zip); PDF saytda; '
     + '`amal:"fayl_biriktir"` — (`aosr_id`, `document_id`, `fayl_tur`: pdf|skan, `imzolangan`) akt PDF yoki imzolangan skanini biriktirish; fayl avval saytda (Disk) saqlangan bo\'lishi shart, imzolangan skan holatni «qogoz» qiladi.',
   kirish: {
-    amal: z.enum(['royxat', 'bogla', 'qoralama_yarat', 'sana_muammo', 'komissiya_toldir', 'fayl_biriktir', 'bog_taklif', 'bog_tasdiq', 'yetishmaydi', 'avto_qoralama', 'hajm_farq']).optional().describe('standart: royxat (eskirgan — aosr_royxat dan foydalaning)'),
+    amal: z.enum(['royxat', 'bogla', 'qoralama_yarat', 'sana_muammo', 'komissiya_toldir', 'fayl_biriktir', 'bog_taklif', 'bog_tasdiq', 'yetishmaydi', 'avto_qoralama', 'hajm_farq', 'eksport']).optional().describe('standart: royxat (eskirgan — aosr_royxat dan foydalaning)'),
     obyekt_id: obyektIdS.optional(),
     aosr_id: z.number().int().positive().optional(),
     bog: z.array(z.object({
@@ -91,6 +93,10 @@ export const aosr = tool({
     fayl_tur: z.enum(['pdf', 'skan']).optional(),
     imzolangan: z.boolean().optional().describe('fayl_biriktir: imzolangan skan (holat → qogoz)'),
     muammo_turi: z.enum(['buzuq', 'teskari', 'kelajak', 'sanasiz', 'hammasi']).optional().describe('sana_muammo filtri (standart buzuq = teskari + kelajak)'),
+    papka: z.string().min(1).optional().describe('eksport: lokal chiqish papkasi (standart ~/Downloads/smeta-f2 yoki SMETA_EKSPORT_PAPKA)'),
+    tasdiq: z.boolean().optional().describe('eksport: true - fayl yoziladi; standart false (preview)'),
+    sanasiz: z.boolean().optional().describe('eksport: sanalar bo\'sh qoladi (egasi qo\'lda qo\'yadi)'),
+    format: z.enum(['xlsx', 'pdf']).optional().describe('eksport: xlsx (standart); pdf - saytda'),
     holat: z.string().max(40).optional().describe('royxat filtri'),
     limit: z.number().int().positive().max(200).optional(),
     operation_id: opS,
@@ -103,6 +109,7 @@ export const aosr = tool({
     if (amal === 'royxat') {
       return mu.oqish((m) => aosrRoyxatOqish(m, a, aktor, mu.kompaniyaDoira));
     }
+    if (amal === 'eksport') return aosrEksport(mu, a);
 
     if (amal === 'bog_taklif' || amal === 'yetishmaydi' || amal === 'hajm_farq') {
       if (!a.obyekt_id) throw new Error(`amal="${amal}" uchun \`obyekt_id\` majburiy.`);

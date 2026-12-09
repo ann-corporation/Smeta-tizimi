@@ -3,4 +3,6 @@
 export type Worksheet = any;
 /** frontend wait import('exceljs') (faqat sayt eksporti; MCP yo'lida chaqirilmaydi — build'da external). */
 declare const ExcelJS: any;
+/** aosr-export.ts: `import type ExcelJS` + `ExcelJS.Workbook` (tip pozitsiyasida) — soya nomlar maydoni. */
+declare namespace ExcelJS { type Workbook = any; type Worksheet = any; }
 export default ExcelJS;
