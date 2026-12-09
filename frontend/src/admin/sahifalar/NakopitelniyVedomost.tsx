@@ -12,7 +12,7 @@ import { sbT2KompaniyalarOl, yangiOperationId, type T2Kompaniya, type T2Obyekt }
 import { obyektlarKeshdan, useIxtiyoriyQueryClient } from '../../api/t2-obyektlar-kesh';
 import { sbT2ShartnomaBogOl, sbT2ShartnomalarOl, zakazchikRekvizit, type Shartnoma } from '../../api/t2-shartnoma';
 import type { Forma3Rekvizit } from '../../lib/forma3-export';
-import { shartnomaSvodOl, sverkaXato, sverkaYozuvYoz, t2NakopitelniyToliq, tolovYoz, type NakopitelniyProgress, type NakopitelniyQator, type NakopitelniyDavr, type NakopitelniyJami, type SverkaYozuvTur } from '../../api/t2-nakopitelniy';
+import { eskirganYorliq, shartnomaSvodOl, sverkaXato, sverkaYozuvYoz, t2NakopitelniyToliq, tolovYoz, type NakopitelniyProgress, type NakopitelniyQator, type NakopitelniyDavr, type NakopitelniyJami, type SverkaYozuvTur } from '../../api/t2-nakopitelniy';
 import { shartnomaSvodi, somga, sverkaHisobla, sverkaMatniniOqi, tiyin, type F3Holat, type SvodShartnoma, type SverkaImportNatija, type TolovTur } from '../../lib/nakopitelniy-svod';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { HujjatToliqEmasXato, NDS_SUKUT_FOIZ, shartnomaSvodXlsx, sverkaXlsx } from '../../lib/nakopitelniy-vedomost-export';
@@ -84,6 +84,10 @@ function Sessiya({ companyId }: { companyId: number }) {
   const [busy, setBusy] = useState(false);
   /** Katta obyekt: sahifalab yuklash progressi (prod 2026-10-27 — foydalanuvchi kutayotganini ko'rsin). */
   const [progress, setProgress] = useState<NakopitelniyProgress | null>(null);
+  /** Kesh fonda hisoblanmoqda (birinchi marta yoki yangilanish): "hisoblanmoqda…" + ko'rinadigan oynada ~30 s da qayta so'rash (ko'pi bilan 10 marta). */
+  const [hisoblanmoqda, setHisoblanmoqda] = useState(0);
+  /** Eskirgan nusxa ko'rsatilmoqda: ISO vaqt (yoki ''), yangi bo'lsa null. */
+  const [eskirganVaqt, setEskirganVaqt] = useState<string | null>(null);
   const [xato, setXato] = useState('');
   /** Egasi 2026-09-30: jadvalda ham har tasdiqlangan F2 oyi alohida ustun (+ ИТОГО). */
   const [oyKesim, setOyKesim] = useState<ReturnType<typeof f2OyKesimi> | null>(null);
@@ -179,9 +183,13 @@ function Sessiya({ companyId }: { companyId: number }) {
     setBusy(true); setXato('');
     try {
       // Yagona smeta modeli (lib/smeta-model): daraxt, zamena bog'lanishi va o'zgarish izohlari bir joydan.
-      const y = await nakopitelniyYukla(objId, tanlanganDavr || null, { kompaniyaId: companyId, onProgress: (p) => { if (currentRequest === requestId.current) setProgress(p); } });
+      const y = await nakopitelniyYukla(objId, tanlanganDavr || null, { kompaniyaId: companyId, ruxsatEskirgan: true, onProgress: (p) => { if (currentRequest === requestId.current) setProgress(p); } });
       if (currentRequest !== requestId.current) return;
-      if ('xato' in y) { setXato(y.xato); setQatorlar([]); return; }
+      if ('xato' in y) {
+        if (y.hisoblanmoqda) { setHisoblanmoqda((n) => n + 1); setQatorlar([]); return; }
+        setHisoblanmoqda(0); setXato(y.xato); setQatorlar([]); return;
+      }
+      setHisoblanmoqda(0); setEskirganVaqt(y.r.eskirgan ? (y.r.hisoblangan_vaqt ?? '') : null);
       const { r, model } = y;
       modelRef.current = model;
       // Egasi 2026-09-29: qo'shimcha/zamena qatorlarining tartib raqami smeta oxirida — barcha hujjatlar DARAXT tartibida.
@@ -196,8 +204,19 @@ function Sessiya({ companyId }: { companyId: number }) {
     finally { if (currentRequest === requestId.current) { setBusy(false); setProgress(null); } }
   };
 
+  // Hisoblanmoqda: ~30 s dan keyin qayta so'raydi; yashirin oynada kutadi (ko'rinadigan bo'lganda davom etadi); ko'pi bilan 10 urinish.
+  useEffect(() => {
+    if (hisoblanmoqda <= 0 || hisoblanmoqda > 10 || !objectId) return;
+    let tm: ReturnType<typeof setTimeout> | undefined;
+    const qayta = () => { if (document.visibilityState === 'visible') void yukla(Number(objectId), workspace.scope.periodId || ''); else document.addEventListener('visibilitychange', qayta, { once: true }); };
+    tm = setTimeout(qayta, 30_000);
+    return () => { if (tm) clearTimeout(tm); document.removeEventListener('visibilitychange', qayta); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hisoblanmoqda, objectId]);
+
   useEffect(() => {
     ++requestId.current;
+    setHisoblanmoqda(0); setEskirganVaqt(null);
     setQatorlar([]); setJami(null); setDavrlar([]); setDavr(''); setXato('');
     if (!objectId) { setBusy(false); return; }
     void yukla(Number(objectId), workspace.scope.periodId || '');
@@ -251,6 +270,7 @@ function Sessiya({ companyId }: { companyId: number }) {
    *  (egasi qarori Q4). Baribir to'liq kelmasa — eksport bloklanadi. */
   const [eksportBusy, setEksportBusy] = useState(false);
   const toliqQatorlar = async (): Promise<NakopitelniyQator[] | null> => {
+    if (eskirganVaqt !== null) { setXato("Nakopitelniy yangilanmoqda: hujjat uchun aniq ma'lumot kerak, birozdan so'ng qayta urinib ko'ring."); return null; }
     if (!truncated) return qatorlar;
     setEksportBusy(true);
     try {
@@ -533,7 +553,9 @@ function Sessiya({ companyId }: { companyId: number }) {
         )}
         {!objectId && <div className="fz-note fz-note--info"><span>{t('Reestrni ko‘rish uchun yuqoridan obyektni tanlang.')}</span></div>}
 
-        {busy && <p role="status" style={{ margin: 0 }}>{progress?.jami ? t('Yuklanmoqda… {n} / {jami} qator', { n: progress.yuklandi.toLocaleString('ru-RU'), jami: progress.jami.toLocaleString('ru-RU') }) : t('Yuklanmoqda…')}</p>}
+        {!busy && hisoblanmoqda > 0 && <p role="status" data-testid="nak-hisoblanmoqda" style={{ margin: 0 }}>{hisoblanmoqda > 10 ? t('hisoblanmoqda… Sahifani birozdan so\'ng yangilang.') : t('hisoblanmoqda…')}</p>}
+      {eskirganVaqt !== null && <p role="status" data-testid="nak-eskirgan" style={{ margin: 0 }}>{eskirganYorliq(eskirganVaqt)}</p>}
+      {busy && <p role="status" style={{ margin: 0 }}>{progress?.jami ? t('Yuklanmoqda… {n} / {jami} qator', { n: progress.yuklandi.toLocaleString('ru-RU'), jami: progress.jami.toLocaleString('ru-RU') }) : t('Yuklanmoqda…')}</p>}
         {eksportBusy && <p role="status" style={{ margin: 0 }}>{t('To‘liq ro‘yxat serverdan sahifalab o‘qilmoqda…')}</p>}
         {f3Rejim === 'shartnoma' && (
           <Forma3ShartnomaPanel companyId={companyId} pudratchi={pudratchiRek} kompaniyalar={kompaniyalar} imzo={tomonlar} boshShartnomaId={shartnomaId} />

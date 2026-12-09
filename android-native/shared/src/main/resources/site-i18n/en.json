@@ -13362,6 +13362,8 @@
 "hisoblanmadi — obyekt tanlang yoki resurslar yuklanmoqda":"not calculated — select an object or resources are loading",
 "hisoblanmagan":"not calculated",
 "hisoblanmaydi":"not calculated",
+"hisoblanmoqda…":"calculating…",
+"hisoblanmoqda… Sahifani birozdan so'ng yangilang.":"calculating… Refresh the page in a moment.",
 "hisobot davri":"reporting period",
 "holat":"status",
 "holat yozuvi":"status record",

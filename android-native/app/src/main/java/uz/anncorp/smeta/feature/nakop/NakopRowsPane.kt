@@ -53,6 +53,7 @@ import uz.anncorp.smeta.core.ui.EmptyState
 import uz.anncorp.smeta.core.ui.SkeletonList
 import uz.anncorp.smeta.core.ui.WorkCard
 import uz.anncorp.smeta.core.ui.WorkTopBar
+import androidx.lifecycle.repeatOnLifecycle
 import javax.inject.Inject
 
 data class NakopRowsUi(val loading: Boolean = true, val result: RowsResult? = null, val period: String? = null)
@@ -81,13 +82,25 @@ fun NakopRowsPane(objectName: String, onBack: () -> Unit, vm: NakopRowsViewModel
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         WorkTopBar(stringResource(R.string.nk_rows_title) + if (objectName.isNotBlank()) " · $objectName" else "", onBack)
         val res = ui.result
+        // Server computes the heavy statement in the background: look again in ~30 s while the screen is visible (STARTED), at most 10 times.
+        val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        var tries by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+        androidx.compose.runtime.LaunchedEffect(res, ui.loading) {
+            if (res is RowsResult.Computing && !ui.loading && tries < 10) {
+                owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                    kotlinx.coroutines.delay(30_000); tries++; vm.load(ui.period)
+                }
+            } else if (res is RowsResult.Ready) tries = 0
+        }
         when {
+            res is RowsResult.Computing -> EmptyState(Icons.Filled.Warning, stringResource(R.string.nk_rows_computing), stringResource(R.string.nk_rows_computing_body), stringResource(R.string.retry)) { tries = 0; vm.load(ui.period) }
             res == null && ui.loading -> SkeletonList(6)
             res is RowsResult.Forbidden -> EmptyState(Icons.Filled.Lock, stringResource(R.string.f2_forbidden), stringResource(R.string.f2_forbidden_body))
             res !is RowsResult.Ready -> EmptyState(Icons.Filled.Warning, stringResource(R.string.nk_rows_err), stringResource(R.string.err_network), stringResource(R.string.retry)) { vm.load(ui.period) }
             else -> {
                 val rows = remember(res, query) { filterNakopRows(res.rows, query) }
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (res.first.stale) item { Text(uz.anncorp.smeta.core.data.nakopStaleLabel(res.first.computedAt), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) }
                     res.first.totals?.let { t -> item { TotalsCard(t) } }
                     if (res.first.periods.size > 1) item {
                         val shown = ui.period ?: res.first.period?.take(7)

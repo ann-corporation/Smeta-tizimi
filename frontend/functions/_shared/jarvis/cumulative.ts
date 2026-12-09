@@ -40,6 +40,8 @@ export async function cumulativeAnswer(rpc: JarvisReadRpc, scope: JarvisObjectSc
     p_limit: 1, p_offset: 0, p_faqat_faol: false }).catch(() => null);
   if (result?.status === 403) return denied;
   if (!result?.ok || result.data.ok !== true) return unavailable;
+  // Fon hisob (kesh): hisoblanmoqda yoki eskirgan nusxa - tasdiqlangan F-2 puli eskirgan holda aytilmaydi.
+  if (result.data.hisoblanmoqda === true || result.data.eskirgan === true) return unavailable;
   const { obyekt, davr, jami, davrlar } = result.data;
   const returned = record(obyekt);
   const totals = record(jami);

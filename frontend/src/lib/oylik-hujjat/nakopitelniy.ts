@@ -3,7 +3,7 @@
  * Sahifa ham, shartnoma oylik paketi ham SHU funksiyalarni chaqiradi: bir xil kirishdan bir xil bayt.
  * Faqat TASDIQLANGAN F2 lardan hisoblanadi; ustama/podval o'qilmasa hujjat yasalmaydi.
  */
-import { t2NakopitelniyToliq, type NakopitelniyDavr, type NakopitelniyJami, type NakopitelniyJavob, type NakopitelniyProgress, type NakopitelniyQator, type SmetaNakrutka } from '../../api/t2-nakopitelniy';
+import { NAKOPITELNIY_HISOBLANMOQDA, t2NakopitelniyToliq, type NakopitelniyDavr, type NakopitelniyJami, type NakopitelniyJavob, type NakopitelniyProgress, type NakopitelniyQator, type SmetaNakrutka } from '../../api/t2-nakopitelniy';
 import { sbT2F2TafsilotOl } from '../../api/t2-narx';
 import { t2ObyektNakrutka, type NakrutkaKaskad, type NakrutkaKoeffitsientlar } from '../../api/t2-nakrutka';
 import { obyektPodvaliOqi } from '../../api/t2-nakrutka-podval';
@@ -45,7 +45,7 @@ export type NakopitelniyYuklangan = {
 };
 
 /** Obyekt nakopitelniy vedomosti: server sahifalari + yagona smeta modeli + F2 oy kesimi. Xato - sabab matni bilan. */
-export async function nakopitelniyYukla(objId: number, davr: string | null, opts: { onProgress?: (p: NakopitelniyProgress) => void; kompaniyaId?: number | null } = {}): Promise<NakopitelniyYuklangan | { xato: string }> {
+export async function nakopitelniyYukla(objId: number, davr: string | null, opts: { onProgress?: (p: NakopitelniyProgress) => void; kompaniyaId?: number | null; ruxsatEskirgan?: boolean } = {}): Promise<NakopitelniyYuklangan | { xato: string; hisoblanmoqda?: boolean }> {
   const [r, model, taf, bj] = await Promise.all([
     t2NakopitelniyToliq(objId, davr || null, false, { onProgress: opts.onProgress }),
     smetaModeliniYukla(objId),
@@ -53,7 +53,9 @@ export async function nakopitelniyYukla(objId: number, davr: string | null, opts
     // «Bajarilmadi» belgilari — qator hujjatdan yo'qolmaydi (egasi 2026-11-14); o'qilmasa hujjat belgisiz chiqadi (xato emas).
     opts.kompaniyaId ? bajarilmadiRoyxatOl(opts.kompaniyaId, objId).then((x) => (x.ok ? x.qatorlar : null)).catch(() => null) : Promise.resolve(null),
   ]);
-  if (!r.ok) return { xato: r.xato || r.code || 'Yuklanmadi' };
+  if (!r.ok) return { xato: r.xato || r.code || 'Yuklanmadi', ...(r.code === NAKOPITELNIY_HISOBLANMOQDA ? { hisoblanmoqda: true } : {}) };
+  // Eskirgan (fon yangilanayotgan) nusxa faqat ekranda ko'rsatiladi; hujjat va pul hisobi uchun aniq ma'lumot kerak.
+  if (r.eskirgan && !opts.ruxsatEskirgan) return { xato: "Nakopitelniy yangilanmoqda: hujjat uchun aniq ma'lumot kerak, birozdan so'ng qayta urinib ko'ring.", hisoblanmoqda: true };
   const oyKesim = taf?.ok && taf.toliq !== false && taf.qatorlar && r.davr ? f2OyKesimi(taf.qatorlar, String(r.davr).slice(0, 7)) : null;
   return { r, model, qatorlar: nakopitelniyQatorlarniTayyorla(r.qatorlar, model, bj), oyKesim,
     aktUstun: taf?.ok && taf.toliq !== false && taf.qatorlar && r.davr ? f2AktUstunlari(taf.qatorlar, String(r.davr).slice(0, 7), []) : null };

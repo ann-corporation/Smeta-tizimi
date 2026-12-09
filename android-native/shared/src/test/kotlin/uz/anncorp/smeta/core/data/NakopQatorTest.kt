@@ -51,6 +51,20 @@ class NakopQatorTest {
         assertEquals("2026-10-01", nakopDavr("2026-10-01")); assertNull(nakopDavr("garbage")); assertNull(nakopDavr(null))
     }
 
+    @Test fun computingPageAndStaleLabel() {
+        val c = page("""{"ok":true,"hisoblanmoqda":true,"qayta_urinish_soniya":30}""")!!
+        assertTrue(c.computing); assertTrue(c.rows.isEmpty())
+        val s = page("""{"ok":true,"qatorlar":[],"eskirgan":true,"hisoblangan_vaqt":"2026-12-09T10:15:00+00:00"}""")!!
+        assertTrue(s.stale); assertTrue(!s.computing)
+        assertTrue(nakopStaleLabel(s.computedAt).startsWith("yangilanmoqda \u00b7 "))
+        assertEquals("yangilanmoqda", nakopStaleLabel(null))
+        assertTrue(!page("""{"ok":true,"qatorlar":[]}""")!!.stale)
+    }
+
+    @Test fun computingStopsLoading() = runTest {
+        assertEquals(NakopLoad.Computing, loadAllNakopPages { NakopPage(emptyList(), null, null, null, null, emptyList(), computing = true) })
+    }
+
     private fun pg(rows: Int, next: Int?) = NakopPage(List(rows) { NakopRow(it.toLong(), null, null, "n", null, null, null, false, false, null, null, null, null, null, null, null, null, null, null, null) }, null, next, null, null, emptyList())
 
     @Test fun pagingReadsUntilNull() = runTest {

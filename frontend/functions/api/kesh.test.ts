@@ -95,3 +95,19 @@ describe('/api/kesh: siyosat va sb kafolati', () => {
     expect(src).toMatch(/GET bilan chaqiriladi, POST bilan EMAS/);
   });
 });
+
+describe('/api/kesh: ogir nakopitelniy uzilsa - fon navbatiga, 502 emas', () => {
+  it('upstream 5xx: t2_kesh_navbatga_v1 chaqiriladi va {ok, natija:{hisoblanmoqda}} qaytadi', async () => {
+    const { res, rpc } = await chaqir({ rpc: 't2_kesh_nakopitelniy_v1', obyekt_id: 153, limit: 500 }, { upstream: new Response('timeout', { status: 500 }) });
+    expect(res.status).toBe(200);
+    const j = await res.json() as { ok: boolean; natija: { hisoblanmoqda?: boolean } };
+    expect(j.ok).toBe(true); expect(j.natija.hisoblanmoqda).toBe(true);
+    expect(rpc.map((x) => x.nom)).toEqual(['t2_kesh_nakopitelniy_v1', 't2_kesh_navbatga_v1']);
+    expect(rpc[1].body).toMatchObject({ p_obyekt_id: 153, p_actor_id: 7, p_og_ir: true });
+  });
+  it('boshqa o\'ram 5xx berganda oldingidek xato (navbatga yozilmaydi)', async () => {
+    const { res, rpc } = await chaqir({ rpc: 't2_kesh_akt_summa_v1', akt_id: 5 }, { upstream: new Response('x', { status: 500 }) });
+    expect(res.status).toBeGreaterThanOrEqual(500);
+    expect(rpc.map((x) => x.nom)).toEqual(['t2_kesh_akt_summa_v1']);
+  });
+});
