@@ -19,7 +19,7 @@ export type AosrReestrOpsiya = ReestrOpsiya & { tartib?: ReadonlyMap<number, Aos
 const sanaRu = (s: string | null | undefined) => (s ? s.slice(0, 10).split('-').reverse().join('.') : null);
 
 export const AOSR_TUR_NOM: Record<AosrTur, string> = {
-  aosr: 'АОСР', oraliq_qabul: 'Акт промежуточной приемки', sinov: 'Акт испытаний',
+  aosr: 'АОСР', oraliq_qabul: 'Акт промежуточной приемки', sinov: 'Акт испытаний', ustanovka: 'Акт установки (монтажа) оборудования',
 };
 export const AOSR_HOLAT_NOM: Record<AosrHolat, string> = {
   yangi: 'черновик', tasdiqlangan: 'подписан', qogoz: 'на бумаге', bekor: 'аннулирован',
