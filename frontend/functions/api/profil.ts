@@ -98,8 +98,8 @@ async function yangiCookie(env: Env, s: Identifikator, bekorISO?: unknown): Prom
   } catch { return null; }
 }
 
-async function auth(ctx: { request: Request; env: Env; data?: unknown }): Promise<{ verified: Sess; sess: Sess } | Response> {
-  const verified = await tekshir(ctx.request.headers.get('Cookie'), ctx.env.SESSIYA_KALIT);
+async function auth(ctx: { request: Request; env: Env; data?: unknown }, oldindan?: Sess | null): Promise<{ verified: Sess; sess: Sess } | Response> {
+  const verified = oldindan !== undefined ? oldindan : await tekshir(ctx.request.headers.get('Cookie'), ctx.env.SESSIYA_KALIT);
   if (!verified || !Number.isSafeInteger(verified.foydalanuvchi_id) || !verified.foydalanuvchi_id) return json({ ok: false, code: 'SESSIYA_YOQ' }, 401);
   const sess = cachedAuthority(ctx) ?? await roleAuthority(verified, ctx.env);
   if (!sess && sessiyaYaroqsizmi(verified)) return yaroqsizSessiyaJavob();
@@ -111,10 +111,14 @@ const sessiyaInfo = (exp: number) => ({ boshlangan: new Date(exp - SESSIYA_MUDDA
 const str = (v: unknown): string | null | undefined => v === undefined || v === null ? null : typeof v === 'string' ? v : undefined;
 
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {
-  const a = await auth(ctx);
-  if (a instanceof Response) return a;
-  const id = a.sess.foydalanuvchi_id as number;
-  const j = await rpc(ctx.env, 't2_profil_ol_v1', { p_actor_id: id });
+  /* KAM-SOROV: vakolat tekshiruvi (sovuq keshda t2_men_v1) va profil o'qish bir-biriga bog'liq emas — parallel (ketma-ket ~2x kutish edi).
+   * Actor — imzo tekshirilgan cookie'dagi foydalanuvchi (roleAuthority uni o'zgartirmaydi). Vakolat rad etsa, profil natijasi tashlanadi va qaytarilmaydi. */
+  const verified = await tekshir(ctx.request.headers.get('Cookie'), ctx.env.SESSIYA_KALIT);
+  const oldindan = verified && Number.isSafeInteger(verified.foydalanuvchi_id) && verified.foydalanuvchi_id
+    ? rpc(ctx.env, 't2_profil_ol_v1', { p_actor_id: verified.foydalanuvchi_id as number }) : null;
+  const a = await auth(ctx, verified);
+  if (a instanceof Response) { void oldindan; return a; }
+  const j = await (oldindan ?? rpc(ctx.env, 't2_profil_ol_v1', { p_actor_id: a.sess.foydalanuvchi_id as number }));
   if (!j?.ok) return rpcXato(j);
   return json({
     ok: true, profil: j.profil, sessiya: sessiyaInfo(a.sess.exp),

@@ -10,6 +10,7 @@ import { BOSH_STANDART_DAQ, biometrikIshlaydi, keyingiTekshiruvMs, qulfKerakmi, 
 import { QulfOyna } from './QulfOyna';
 import { tizimdanChiq } from '../umumiy/kontekst/chiqish';
 import { sessiyaOl } from '../lib/sessiya-holat';
+import { oraliqOtdimi } from '../lib/yagona-sorov';
 
 const LS_OXIRGI = 'qulf.oxirgi';
 const LS_QULF = 'qulf.qulf';
@@ -17,6 +18,8 @@ const LS_DAQ = 'qulf.daq';
 const LS_YOQ = 'qulf.yoqilgan';
 const LS_SESSIYA = 'qulf.sessiya';
 const FAOLLIK_YOZISH_MS = 5000;
+/** Fokusda holatni qayta o'qishning eng kam oralig'i (avval har fokusda: /api/sessiya + /api/qulf = t2_men_v1 + 3 qulf so'rovi). */
+const QULF_FOKUS_MIN_MS = 120_000;
 
 const lsOl = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsYoz = (k: string, v: string | null) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* xotira yopiq */ } };
@@ -45,6 +48,7 @@ export function QulfProvider({ children }: { children: ReactNode }) {
   const yoqilgan = holat ? (holat.ok && (holat.qulf_yoqilgan ?? (!!holat.pin_bor && !holat.pin_kalit_boshqa))) : lsOl(LS_YOQ) === '1';
   const daq = holat?.bosh_vaqt_daq ?? (Number(lsOl(LS_DAQ)) || BOSH_STANDART_DAQ);
 
+  const oxirgiHolat = useRef(0);
   const kirgan = useRef(false);
   const yangiSessiya = useRef(false);
   const yangila = useCallback(async () => {
@@ -68,6 +72,7 @@ export function QulfProvider({ children }: { children: ReactNode }) {
         const n = Date.now(); oxirgiFaol.current = n; yashirinBoshi.current = null; lsYoz(LS_OXIRGI, String(n)); lsYoz(LS_QULF, null); setQulflangan(false);
       }
     }
+    oxirgiHolat.current = Date.now();
     setHolat(r);
     lsYoz(LS_DAQ, String(r.bosh_vaqt_daq ?? BOSH_STANDART_DAQ));
     lsYoz(LS_YOQ, (r.qulf_yoqilgan ?? (r.pin_bor && !r.pin_kalit_boshqa)) ? '1' : null);
@@ -85,7 +90,8 @@ export function QulfProvider({ children }: { children: ReactNode }) {
   // Boshlang'ich holat + sessiya o'zgarishi (kirish) + fokus
   useEffect(() => {
     void yangila();
-    const f = () => { if (document.visibilityState === 'visible') void yangila(); };
+    /* Fokus: holat (/api/qulf + /api/sessiya) shu oraliqdan keyin qayta o'qiladi (KAM-SOROV); kirish/PIN o'zgarishi (`qulf:yangila`, qo'lda yangila) — darhol. */
+    const f = () => { if (document.visibilityState === 'visible' && oraliqOtdimi(oxirgiHolat.current, Date.now(), QULF_FOKUS_MIN_MS)) void yangila(); };
     window.addEventListener('focus', f);
     const kirdi = () => { yangiSessiya.current = true; void yangila(); }; // kirish tugadi: sessiya keshini o'tkazib qayta o'qiymiz
     window.addEventListener('qulf:yangila', kirdi);

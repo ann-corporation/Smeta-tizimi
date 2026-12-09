@@ -53,8 +53,18 @@ export function ichkiSorov(aktor: { u: number; k: number[] }, yol: string, init:
   return new Request(ICHKI + yol, { method: init.method ?? 'GET', headers: h, body: init.body === undefined ? undefined : JSON.stringify(init.body) });
 }
 
-/** Oxirgi faollik (<=60 s da bir marta DB ga yoziladi — RPC o'zi cheklaydi). Xato asosiy amalni to'xtatmaydi. */
-export async function faollikYoz(env: SuhbatEnv, u: number): Promise<void> { await rpc(env, 't2_suhbat_faollik_yoz_v1', { p_actor_id: u }); }
+/** Oxirgi faollik (RPC o'zi ham yozuvni cheklaydi). Xato asosiy amalni to'xtatmaydi. «Oxirgi faollik» daqiqa aniqligida emas, taxminiy ko'rsatiladi: shu isolate'da bir foydalanuvchi uchun FAOLLIK_YOZ_MIN_MS ichida takroriy yozuv o'tkazib yuboriladi (KAM-SOROV; Free baza yozuvi). */
+export const FAOLLIK_YOZ_MIN_MS = 60_000;
+const faollikOxirgi = new Map<number, number>();
+export function faollikKeshTozala(): void { faollikOxirgi.clear(); }
+export async function faollikYoz(env: SuhbatEnv, u: number): Promise<void> {
+  const hozir = Date.now();
+  const oxirgi = faollikOxirgi.get(u);
+  if (oxirgi !== undefined && hozir - oxirgi < FAOLLIK_YOZ_MIN_MS) return;
+  if (faollikOxirgi.size > 5000) faollikOxirgi.clear();
+  faollikOxirgi.set(u, hozir);
+  await rpc(env, 't2_suhbat_faollik_yoz_v1', { p_actor_id: u });
+}
 
 async function rpc(env: SuhbatEnv, nom: string, yuk: J): Promise<J | null> {
   try {
