@@ -53,7 +53,7 @@ it.each(['duplicate-contract', 'missing-object', 'duplicate-object', 'invalid-co
 it('reads the register for every linked object instead of asking for an object or using current-page scope', async () => {
   const rpc = vi.fn<JarvisReadRpc>().mockImplementation(async (name, args) => {
     if (name === 't2_shartnoma_liniya_v1') return reply(source());
-    expect(name).toBe('t2_akt_reestr_obyekt_v1');
+    expect(name).toBe('t2_kesh_akt_reestr_v1');
     return reply({ qatorlar: [{ id: 800 + Number(args.p_obyekt_id), obyekt_id: args.p_obyekt_id, kompaniya_id: 702,
       tur: 'f2', raqam: 'T-9', oy: '2026-07-01', holat: 'qoralama', lifecycle_status: 'draft' }] });
   });

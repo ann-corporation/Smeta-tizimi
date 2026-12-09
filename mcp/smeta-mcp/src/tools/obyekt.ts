@@ -91,7 +91,7 @@ export const obyektHolat = tool({
       // Nakopitelniy jami — eng og'ir qism (katta obyektda sovuq keshda ≈11 s): alohida byudjet; oshsa butun javob yiqilmaydi.
       const jami = Math.min(a.timeout_ms ?? OBYEKT_HOLAT_TIMEOUT_MS, 30000);
       const b = await byudjetBilan(m, 'obyekt_holat_nak', Math.max(5000, jami - 8000), jami, () =>
-        m.query<{ n: { ok?: boolean; jami?: unknown; code?: string } }>('select public.t2_nakopitelniy_v2(p_obyekt_id => $1::bigint, p_actor_id => $2::bigint, p_davr => null, p_limit => 1, p_faqat_faol => true, p_offset => 0) as n', [a.obyekt_id, mu.aktorId]));
+        m.query<{ n: { ok?: boolean; jami?: unknown; code?: string } }>('select public.t2_kesh_nakopitelniy_v1(p_obyekt_id => $1::bigint, p_actor_id => $2::bigint, p_davr => null, p_limit => 1, p_faqat_faol => true, p_offset => 0) as n', [a.obyekt_id, mu.aktorId]));
       if (b.ok) nak = b.natija.rows[0]?.n?.ok ? b.natija.rows[0].n.jami : { xato: b.natija.rows[0]?.n?.code ?? 'o\'qilmadi' };
       else nak = { xato: b.vaqtOshdi ? 'VAQT_OSHDI' : 'o\'qilmadi', maslahat: b.vaqtOshdi ? 'Nakopitelniy jami katta obyektda og\'ir — alohida `nakopitelniy` tooli bilan (davr bo\'yicha) so\'rang yoki qayta urinib ko\'ring (ikkinchi urinish keshdan tezroq).' : String((b.xato as { message?: string })?.message ?? b.xato).slice(0, 200) };
     }

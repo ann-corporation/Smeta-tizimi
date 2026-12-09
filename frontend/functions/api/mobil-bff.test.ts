@@ -468,11 +468,11 @@ describe('mobil BFF: tekshiruv (PTO texnadzor takliflari)', () => {
       const u = new URL(String(raw));
       if (u.pathname.endsWith('/t2_obyekt')) return Response.json([{ kompaniya_id: 8 }]);
       if (u.pathname.endsWith('/t2_men_v1')) return Response.json({ ok: true, platform_role: 'none', foydalanuvchi: { holat: 'faol' }, context_kompaniyalar: [{ kompaniya_id: 8, effective_role: 'pto', permissions: ['company.read', 'document.read', 'f2.read'] }] });
-      if (u.pathname.endsWith('/t2_nakopitelniy_v2')) { calls.push({ path: u.pathname, body: JSON.parse(String(init?.body)) }); return Response.json({ ok: true, qatorlar: [], keyingi_offset: null }); }
+      if (u.pathname.endsWith('/t2_kesh_nakopitelniy_v1')) { calls.push({ path: u.pathname, body: JSON.parse(String(init?.body)) }); return Response.json({ ok: true, qatorlar: [], keyingi_offset: null }); }
       return base(raw, init);
     }));
     const r = await bff('/api/hujjat-nazorat?amal=nakopitelniy&obyekt_id=5&davr=2026-11-01&limit=500&offset=0');
     expect(r.status).toBe(200);
-    expect(calls.find(c => c.path.endsWith('/t2_nakopitelniy_v2'))?.body).toMatchObject({ p_obyekt_id: 5, p_actor_id: 7, p_davr: '2026-11-01' });
+    expect(calls.find(c => c.path.endsWith('/t2_kesh_nakopitelniy_v1'))?.body).toMatchObject({ p_obyekt_id: 5, p_actor_id: 7, p_davr: '2026-11-01' });
   });
 });

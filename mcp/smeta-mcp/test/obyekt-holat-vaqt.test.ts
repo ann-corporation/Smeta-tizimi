@@ -8,7 +8,7 @@ import { mockMuhit } from './mock';
 function baza(nakXato: boolean) {
   return (sql: string) => {
     if (sql.includes('from public.t2_obyekt where id')) return [{ id: 153, nom: 'Ko\'l', kompaniya_id: 123 }];
-    if (sql.includes('t2_nakopitelniy_v2')) return nakXato ? Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' }) : [{ n: { ok: true, jami: { smeta_asl: 1 } } }];
+    if (sql.includes('t2_kesh_nakopitelniy_v1')) return nakXato ? Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' }) : [{ n: { ok: true, jami: { smeta_asl: 1 } } }];
     if (sql.includes('t2_obyekt_nakrutka_v1')) return [{ n: { ok: false, code: 'X' } }];
     return [];
   };

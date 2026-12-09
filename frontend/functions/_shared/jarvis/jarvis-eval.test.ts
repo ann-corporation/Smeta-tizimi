@@ -44,11 +44,11 @@ const remote = vi.fn(async (input: string, init?: RequestInit) => {
       const [vsego, itogo4, pryamye] = project.money;
       return Response.json({ ok: true, nk_manba: configuration.missingFooter ? 'yoq' : 'smeta_podvali', nakrutka: { vsego, itogo4, pryamye } });
     }
-    case 't2_akt_reestr_obyekt_v1': return Response.json({ ok: true, qatorlar: project ? [{ id: project.actId, raqam: project.act, obyekt_id: project.id,
+    case 't2_kesh_akt_reestr_v1': return Response.json({ ok: true, qatorlar: project ? [{ id: project.actId, raqam: project.act, obyekt_id: project.id,
       kompaniya_id: evalCompany, tur: 'f2', oy: '2026-06-01', holat: 'faol', lifecycle_status: project.state }] : [] });
-    case 't2_object_financials_v1': return Response.json({ ok: true, kompaniya_id: configuration.foreignResponse ? 99788 : evalCompany,
+    case 't2_kesh_financials_v1': return Response.json({ ok: true, kompaniya_id: configuration.foreignResponse ? 99788 : evalCompany,
       basis: 'direct', objects: [{ obyekt_id: args.p_object_ids?.[0], fakt: { known: configuration.foreignResponse ? 990099 : null, unknown: 2, present: true } }] });
-    case 't2_nakopitelniy_v2': return project ? Response.json({ ok: true, obyekt: { id: project.id, kompaniya_id: evalCompany }, davr: '2026-06',
+    case 't2_kesh_nakopitelniy_v1': return project ? Response.json({ ok: true, obyekt: { id: project.id, kompaniya_id: evalCompany }, davr: '2026-06',
       jami: { joriy_tasdiqlangan_summa: project.money[1], jami_tasdiqlangan_summa: project.money[2], f2_summa_nomalum: 0 },
       davrlar: [{ oy: '2026-06', certified: true }] }) : Response.json({ code: '42501' }, { status: 403 });
     case 't2_sklad_markaziy_qoldiq_v1': return Response.json({ ok: true, qatorlar: evalProjects.filter(row => row.material === args.p_qidir)
@@ -303,7 +303,7 @@ it.each(fixtures)('tenant/response $key', async ({ language, lexicon, project })
   expect(body.javob).not.toContain('990099');
   expect(body.dalil).toBeUndefined();
   expect(moneyValues(body.javob ?? '')).toEqual([]);
-  expect(rpc('t2_object_financials_v1')).toEqual([{ p_actor_id: evalActor, p_kompaniya_id: evalCompany, p_object_ids: [project.id] }]);
+  expect(rpc('t2_kesh_financials_v1')).toEqual([{ p_actor_id: evalActor, p_kompaniya_id: evalCompany, p_object_ids: [project.id] }]);
   expect(boundary.model).not.toHaveBeenCalled();
 });
 

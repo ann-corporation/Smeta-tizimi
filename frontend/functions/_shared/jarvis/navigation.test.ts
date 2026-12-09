@@ -49,7 +49,7 @@ describe('registered navigation', () => {
     const call = rpc();
     const result = await navigationAnswer(call, scope, men());
     expect(result).toMatchObject({ ochish: { kalit: 'f2-tarix', parametrlar: { obyekt: 3, akt: 41 } } });
-    expect(call.mock.calls.every(([name]) => ['t2_agent_fakt_v1', 't2_akt_reestr_obyekt_v1'].includes(name))).toBe(true);
+    expect(call.mock.calls.every(([name]) => ['t2_agent_fakt_v1', 't2_kesh_akt_reestr_v1'].includes(name))).toBe(true);
   });
   it('does not choose the first act when the number is ambiguous', async () => {
     expect(await navigationAnswer(rpc([act, { ...act, id: 42 }]), scope, men())).not.toHaveProperty('ochish');

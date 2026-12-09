@@ -55,7 +55,7 @@ function baza(h: H, opt: { akt?: Q; aktQ?: unknown[]; mumkin?: Q[]; yangiTur?: s
       const q = (opt.aktQ ?? AKT_Q) as Array<{ qator_id: number }>;
       return h.f2Qatorlar ? q.filter((x) => h.f2Qatorlar!.includes(x.qator_id)) : q;
     }
-    if (sql.includes('t2_akt_summa_paket_v1')) { const n = h.yozildi ? 6000 : 9000; return [{ j: { ok: true, paket: { ustamasiz: n, ustamali: n * 1.2, qqs: n * 0.144, qqs_bilan: n * 1.344, narxsiz_soni: 0 } } }]; }
+    if (sql.includes('t2_kesh_akt_summa_v1')) { const n = h.yozildi ? 6000 : 9000; return [{ j: { ok: true, paket: { ustamasiz: n, ustamali: n * 1.2, qqs: n * 0.144, qqs_bilan: n * 1.344, narxsiz_soni: 0 } } }]; }
     if (sql.includes('_t2_summa_paket_v1')) { const n = h.yozildi ? 3000 : 1000; return [{ p: { ustamasiz: n, ustamali: n * 1.2, qqs_bilan: n * 1.344, ustamasiz_qism: n, nk_manba: 'sinov' } }]; }
     if (sql.startsWith('select id, ota_id, tur, nom from public.t2_qator where obyekt_id')) return SMETA.map(({ id, ota_id, tur, nom }) => ({ id, ota_id, tur, nom }));
     if (sql.includes('versiya_holat from public.t2_qator where id = $1 and obyekt_id = $2')) { const r = byId(Number(p[0])); return r ? [r as Q] : []; }

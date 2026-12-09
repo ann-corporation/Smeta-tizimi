@@ -43,7 +43,7 @@ function baza(h: Holat, opt: { akt?: Record<string, unknown>; aktQ?: unknown[]; 
       const q = (opt.aktQ ?? AKT_QATORLAR) as Array<{ qator_id: number }>;
       return h.rpcQatorlar ? q.filter((x) => h.rpcQatorlar!.includes(x.qator_id)) : q;
     }
-    if (sql.includes('t2_akt_summa_paket_v1')) {
+    if (sql.includes('t2_kesh_akt_summa_v1')) {
       const n = (h.yangilandi ? 5000 : 8000);
       return [{ j: { ok: true, paket: { ustamasiz: n, ustamali: n * 1.2, qqs: n * 0.144, qqs_bilan: n * 1.344, narxsiz_soni: 0 } } }];
     }

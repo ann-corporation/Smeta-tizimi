@@ -35,7 +35,7 @@ beforeEach(() => {
       if (nom === 't2_token_qaytar_v1') return Response.json({ ok: true });
       if (nom === 't2_audit_yoz') return Response.json(null);
       if (nom === '_t2_summa_paket_v1') return Response.json([{ obyekt_id: 5, paket: paket(100, 90, 80) }]);
-      if (nom === 't2_nakopitelniy_v2') return Response.json({ ok: true, davr: '2026-11', jami: { smeta: 1 }, davrlar: [] });
+      if (nom === 't2_kesh_nakopitelniy_v1') return Response.json({ ok: true, davr: '2026-11', jami: { smeta: 1 }, davrlar: [] });
       return Response.json(yozJavob, { status: yozHolati });
     }
     restYollar.push(u);
@@ -88,7 +88,7 @@ it('o\'qish ruxsati bor foydalanuvchi o\'qiy oladi; begona obyekt 404 (mavjudlig
 });
 it('o\'qish vositalari aktorni sessiyadan oladi (nakopitelniy) va faol versiya filtrini qo\'yadi (qator_qidir)', async () => {
   await post({ amal: 'vosita', nom: 'nakopitelniy', args: { obyekt_id: 5, davr: '2026-11' } });
-  expect(ch.find((c) => c.nom === 't2_nakopitelniy_v2')!.body).toMatchObject({ p_actor_id: 7, p_obyekt_id: 5, p_davr: '2026-11-01' });
+  expect(ch.find((c) => c.nom === 't2_kesh_nakopitelniy_v1')!.body).toMatchObject({ p_actor_id: 7, p_obyekt_id: 5, p_davr: '2026-11-01' });
   const r = await post({ amal: 'vosita', nom: 'qator_qidir', args: { obyekt_id: 5, matn: 'beton' } });
   expect(r.status).toBe(200);
   expect(restYollar.some((u) => u.includes('t2_qator?') && u.includes('versiya_holat=eq.faol') && u.includes('obyekt_id=eq.5'))).toBe(true);
