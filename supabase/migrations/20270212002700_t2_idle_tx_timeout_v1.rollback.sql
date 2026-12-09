@@ -1,0 +1,2 @@
+alter role postgres reset idle_in_transaction_session_timeout;
+alter role authenticator reset idle_in_transaction_session_timeout;
