@@ -15,6 +15,7 @@
  */
 import { onRequest as middleware } from '../api/_middleware';
 import { onRequestPost as sbPost } from '../api/sb';
+import { onRequestPost as keshPost } from '../api/kesh';
 import { onRequestPost as sbYozPost } from '../api/sb-yoz';
 import { onRequestGet as sozlamaGet } from '../api/kompaniya-sozlama';
 import { onRequestGet as nazoratGet } from '../api/hujjat-nazorat';
@@ -27,6 +28,8 @@ type Ctx = any;
 
 const HANDLERLAR: Record<string, Record<string, PagesFunction<never>>> = {
   '/api/sb': { POST: sbPost as never },
+  // Keshli o'qish (akt reestri/rahbar paneli yuklovchilari): sb bilan bir xil darvozalar, faqat 6 t2_kesh_* oq ro'yxati.
+  '/api/kesh': { POST: keshPost as never },
   '/api/sb-yoz': { POST: sbYozPost as never },
   '/api/kompaniya-sozlama': { GET: sozlamaGet as never },
   // Ostatka/slichitelniy yuklovchisi (bekor qilingan ishlar ro'yxati) — faqat O'QISH (GET); 2026-11-21 gacha yo'q edi -> fonda hech yasalmasdi.
