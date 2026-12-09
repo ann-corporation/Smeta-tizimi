@@ -72,6 +72,7 @@ const holat = async () => ({
       revision_id, certified_quantity::text, certified_unit_price::text, certified_amount::text, certified_source_hash, raw_snapshot, provenance_status,
       reference_basis_line_id, basis_approved_price_snapshot::text, change_type, manba_akt_qator_id, row_number() over (partition by qator_id order by id) rn
       from t2_akt_qator where akt_id = 1 order by qator_id, id`)).rows,
+  idTartib: (await db.query(`select qator_id, certified_quantity::text q from t2_akt_qator where akt_id = 1 order by id`)).rows,
   akt: (await db.query(`select hujjat_jami::text, versiya, manba, izoh, revision_id from t2_akt where id = 1`)).rows[0],
 });
 const sanagich = async () => Object.fromEntries((await db.query('select amal, soni from yozuv_hisob')).rows.map((r) => [r.amal, Number(r.soni)]));
@@ -100,7 +101,14 @@ assert.equal(noop.e.w.ins, 20); // eski yo'l hammasini qayta kiritadi
 await solishtir('1 qator hajmi', A, yuk(20, { 3: { certified_quantity: 99, certified_amount: 99 * 103 } }), { ins: 0, upd: 1, del: 0 });
 await solishtir('oxirgi olib tashlandi + yangi qator', A, [...yuk(19), { qator_id: 25, certified_quantity: 1, certified_unit_price: 5, certified_amount: 5, certified_source_hash: 'x', raw_snapshot: { z: 1 } }], { ins: 1, upd: 0, del: 1 });
 await solishtir('narxsiz <-> narxli', A, yuk(20, { 1: { price_intentionally_absent: true, certified_unit_price: null, certified_amount: null }, 7: { price_intentionally_absent: false, certified_unit_price: 3, certified_amount: 30 } }), { ins: 0, upd: 2, del: 0 });
-await solishtir('tartib o\'zgardi (qator_id bo\'yicha moslash)', A, [...yuk(20)].reverse(), { ins: 0, upd: 0, del: 0 });
+// Tartib: o'quvchilar id bo'yicha o'qiydi - yangi yo'l ham id tartibini payload tartibida beradi (kerak bo'lsa to'liq qayta yozadi).
+const tr = await solishtir('tartib o\'zgardi (id tartibi payload tartibida)', A, [...yuk(20)].reverse(), { ins: 20, upd: 0, del: 20 });
+assert.deepEqual(tr.y.h.idTartib.map((r) => r.qator_id), [...yuk(20)].reverse().map((r) => r.qator_id));
+const urt = [...yuk(20)]; urt.splice(5, 0, { qator_id: 25, certified_quantity: 1, certified_unit_price: 5, certified_amount: 5, certified_source_hash: 'm', raw_snapshot: { m: 1 } });
+await solishtir('yangi qator o\'rtada (id tartibi)', A, urt, { ins: 21, upd: 0, del: 20 });
+await solishtir('o\'rtadagi qator olib tashlandi (tez yo\'l)', A, yuk(20).filter((r) => r.qator_id !== 8), { ins: 0, upd: 0, del: 1 });
+const ox = await solishtir('yangi qator oxirida (tez yo\'l, id tartibi)', A, [...yuk(20), { qator_id: 26, certified_quantity: 2, certified_unit_price: 6, certified_amount: 12, certified_source_hash: 'o', raw_snapshot: { o: 1 } }], { ins: 1, upd: 0, del: 0 });
+assert.equal(ox.y.h.idTartib.at(-1).qator_id, 26);
 await solishtir('katta o\'zgarish', A, yuk(12, Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, { certified_quantity: 1000 + i, certified_amount: (1000 + i) * (101 + i) }]))), null);
 // qator_id takrori (storno): ikkinchi qator ham yoziladi, kalit (qator_id, tartib)
 const takror = [...yuk(5), { qator_id: 2, certified_quantity: -3, certified_unit_price: 102, certified_amount: -306, certified_source_hash: 'st', raw_snapshot: { storno: true } }];

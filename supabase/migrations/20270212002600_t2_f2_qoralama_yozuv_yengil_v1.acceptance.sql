@@ -3,7 +3,7 @@
 -- Har stsenariy: holatdan boshlab ESKI ni, so'ng YANGI ni ichki tranzaksiyada ishlatadi (har biri qaytariladi) va natija xeshlarini solishtiradi:
 --   S1 no-op (yuk = saqlangan qatorlar), S2 o'zgarish (1-qator hajmi +1, oxirgi qator olib tashlanadi, bitta yangi qator qo'shiladi).
 -- Xesh: akt qatorlarining barcha tarkibi (id/yaratildi/yangilandi/versiya dan tashqari; numeric trim_scale), t2_akt (jami, versiya, manba, izoh, revision), funksiya javobi.
--- Qator tartibi id bo'yicha emas, (qator_id, takror raqami) bo'yicha solishtiriladi: yangi qatorlar yangi id oladi, o'zgarmaganlar id saqlaydi (yagona ko'zga ko'rinadigan farq).
+-- Xesh qatorlar tarkibini (qator_id, takror raqami) bo'yicha VA o'quvchilar ko'radigan id tartibini (order by id) solishtiradi; payload tartibi id tartibiga mos kelmasa yangi funksiya to'liq qayta yozadi.
 begin;
 set local statement_timeout = '120s';
 
@@ -166,6 +166,7 @@ create function pg_temp.acc_xesh(p_akt bigint) returns text language sql as $f$
               z.certified_source_hash, z.raw_snapshot, z.provenance_status, z.change_type, z.replaces_line_id, z.reference_basis_line_id,
               trim_scale(z.basis_approved_price_snapshot), z.manba_akt_qator_id)::text, E'\n' order by z.qator_id, z.rn)
         from (select aq.*, row_number() over (partition by aq.qator_id order by aq.id) rn from public.t2_akt_qator aq where aq.akt_id = p_akt) z), '')
+    || '#' || coalesce((select string_agg(aq.qator_id::text, ',' order by aq.id) from public.t2_akt_qator aq where aq.akt_id = p_akt), '')
     || '#' || coalesce((select jsonb_build_array(trim_scale(a.hujjat_jami), a.versiya, a.manba, a.revision_id, a.izoh, a.holat, a.lifecycle_status)::text
                           from public.t2_akt a where a.id = p_akt), ''));
 $f$;

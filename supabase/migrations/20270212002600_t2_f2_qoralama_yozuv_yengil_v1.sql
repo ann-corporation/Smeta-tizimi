@@ -10,6 +10,7 @@
 --      - o'zgarmagan qator: yozilmaydi (no-op saqlashda t2_akt_qator ga 0 yozuv);
 --      - o'zgargan: UPDATE ... WHERE row IS DISTINCT FROM (eski kiritishda NULL qoladigan ustunlar ham NULL ga tenglanadi - natija avvalgi bilan bir xil);
 --      - yangi: INSERT (payload tartibida); payloadda yo'q: DELETE.
+--   2b) Tartib: qatorlar akt_qator.id bo'yicha o'qiladi. Payload tartibi saqlangan id tartibiga mos kelmasa (qayta tartiblash, yangi qator o'rtada) - avvalgi to'liq DELETE + INSERT.
 --   3) command_log 'eski_qatorlar' endi faqat O'ZGARGAN/O'CHGAN qatorlarning eski holati (qaytarish uchun yetarli); 'eski_qator_soni' javobi avvalgidek jami eski soni.
 --   F0 'versiya' (obyekt jurnali) bilan skip: yaramaydi - bu funksiyaning KIRISHI mijoz yuki, jurnal esa uning O'ZI yozadigan natija. Ekvivalent: yuk == saqlangan qatorlar.
 --   Akt versiyasi (CAS: har saqlashda +1), audit va command_log - avvalgidek (kichik yozuv, kontrakt saqlangan).
@@ -27,7 +28,7 @@ AS $function$
 declare
   v_akt public.t2_akt%rowtype; v_prev jsonb; v_request text; v_rev bigint; v_eski jsonb; v_natija jsonb;
   v_soni int; v_narxsiz int; v_buzilish jsonb; v_ogoh int; v_xato jsonb; v_otish jsonb; v_raddan boolean := false;
-  v_eski_soni int;
+  v_eski_soni int; v_tartib_buzildi boolean; v_eski2 jsonb; v_eski_soni2 int;
 begin
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
@@ -112,6 +113,24 @@ begin
   select id into v_rev from public.t2_smeta_revision where obyekt_id = v_akt.obyekt_id order by seq desc limit 1;
   -- 20270212002600: faqat O'ZGARGAN qatorlar yoziladi (avval: hammasi DELETE + INSERT). Versiya guard uchun storno ruxsati shu tranzaksiyada.
   perform set_config('t2.f2.storno_qatorlar', public._t2_f2_storno_ruxsat(p_qatorlar), true);
+  -- Qatorlar tartibi (akt_qator.id bo'yicha o'qiladi): o'zgarmaydigan yo'l faqat payload tartibi saqlangan id tartibiga mos bo'lsa:
+  -- mavjud qatorlar payloadda id o'sish tartibida va yangi qatorlar faqat oxirida. Aks holda - avvalgi to'liq DELETE + INSERT (id lar payload tartibida).
+  select exists (
+    select 1 from (
+      select z.id, max(z.id) over w as pmax, bool_or(z.id is null) over w as pyangi
+        from (select p.n, ex.id from (select e.n, (e.x->>'qator_id')::bigint as qid,
+                     row_number() over (partition by (e.x->>'qator_id')::bigint order by e.n) as rn
+                from jsonb_array_elements(p_qatorlar) with ordinality e(x, n)) p
+              left join (select aq.id, aq.qator_id, row_number() over (partition by aq.qator_id order by aq.id) as rn
+                           from public.t2_akt_qator aq where aq.akt_id = p_akt_id) ex on ex.qator_id = p.qid and ex.rn = p.rn) z
+      window w as (order by z.n rows between unbounded preceding and 1 preceding)
+    ) q where q.id is not null and (q.id < q.pmax or q.pyangi)
+  ) into v_tartib_buzildi;
+  if v_tartib_buzildi then
+    select coalesce(jsonb_agg(to_jsonb(aq) order by aq.id), '[]'::jsonb) into v_eski from public.t2_akt_qator aq where aq.akt_id = p_akt_id;
+    v_eski_soni := jsonb_array_length(v_eski);
+    delete from public.t2_akt_qator where akt_id = p_akt_id;
+  end if;
   with y as materialized (
     select e.n, q.id as qator_id, row_number() over (partition by q.id order by e.n) as rn,
            (e.x->>'certified_quantity')::numeric as hajm,
@@ -177,8 +196,9 @@ begin
   )
   select coalesce((select jsonb_agg(z.eski order by z.id) from (select id, eski from ozg union all select id, eski from ketdi) z), '[]'::jsonb),
          (select count(*) from ex)::int
-    into v_eski, v_eski_soni
+    into v_eski2, v_eski_soni2
    where (select count(*) from d) >= 0 and (select count(*) from u) >= 0 and (select count(*) from i) >= 0;
+  if not v_tartib_buzildi then v_eski := v_eski2; v_eski_soni := v_eski_soni2; end if;
   perform set_config('t2.f2.storno_qatorlar', '', true);
 
   select count(*), count(*) filter (where summa is null) into v_soni, v_narxsiz from public.t2_akt_qator where akt_id = p_akt_id;
