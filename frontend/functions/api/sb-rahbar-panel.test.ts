@@ -11,9 +11,8 @@ afterEach(() => { vi.unstubAllGlobals(); otaKeshTozala(); vakolatKeshTozala(); }
 type Chaqiruv = { yol: string };
 async function sb(body: unknown, rol = 'boss') {
   const rpc: Chaqiruv[] = [];
-  vi.stubGlobal('fetch', vi.fn(async (raw: string, init?: { body?: string }) => {
+  vi.stubGlobal('fetch', vi.fn(async (raw: string) => {
     const url = new URL(String(raw));
-    if (init?.body) for (const [k, v] of Object.entries(JSON.parse(init.body))) url.searchParams.set(k, String(v)); // keshli RPC: POST tanasi (HISOB-KESH)
     if (url.pathname.endsWith('/rpc/t2_men_v1')) return Response.json({ ok: true, platform_role: 'none', foydalanuvchi: { holat: 'faol' }, azoliklar: [{ kompaniya_id: 17, rol, faol: true }], context_kompaniyalar: [{ kompaniya_id: 17, effective_role: rol }] });
     if (url.pathname.startsWith('/rest/v1/rpc/')) { rpc.push({ yol: url.pathname + url.search }); return Response.json({ ok: true }); }
     throw new Error('Unexpected upstream ' + url.pathname);
@@ -27,7 +26,7 @@ describe('rahbar_panel_v1 (o‘qish shlyuzi)', () => {
   it('actor sessiyadan; kompaniya a’zolik bilan; davr oy → oy boshi', async () => {
     const { res, q } = await sb({ soro: 'rahbar_panel_v1', kompaniya_id: 17, davr_dan: '2026-01', davr_gacha: '2026-06-30', obyekt_id: 4, p_actor_id: 999 });
     expect(res.status).toBe(200);
-    expect(q!.pathname).toBe('/rest/v1/rpc/t2_kesh_rahbar_panel_v1');
+    expect(q!.pathname).toBe('/rest/v1/rpc/t2_rahbar_panel_v1');
     expect(q!.searchParams.get('p_actor_id')).toBe('7');
     expect(q!.searchParams.get('p_kompaniya_id')).toBe('17');
     expect(q!.searchParams.get('p_obyekt_id')).toBe('4');

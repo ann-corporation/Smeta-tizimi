@@ -142,12 +142,6 @@ const RUXSAT_JADVALLAR = new Set([
 ]);
 
 /** Bitta `/api/sb` o'qishining vaqt byudjeti (ms). Oshsa — log + `sekin: true`. */
-/** Hisob keshi: soro -> keshli RPC (ASL funksiya bilan bir xil argumentlar; keshli funksiya VOLATILE, shuning uchun POST). */
-const KESHLI_SORO: Record<string, string> = {
-  akt_summa_paket_v1: 't2_kesh_akt_summa_v1',
-  akt_reestr_obyekt_v1: 't2_kesh_akt_reestr_v1',
-  rahbar_panel_v1: 't2_kesh_rahbar_panel_v1',
-};
 const TEZLIK_BYUDJETI_MS = 3000;
 
 export const onRequestPost: PagesFunction<{
@@ -978,20 +972,7 @@ export const onRequestPost: PagesFunction<{
         q.set('p_limit', String(Number.isFinite(lim) ? lim : 20));
       }
 
-      /* Hisob keshi (HISOB-KESH-20261209): og'ir uch o'qish keshli funksiyadan o'tadi. Keshli funksiya yozadi (VOLATILE) -> PostgREST
-         faqat POST qabul qiladi; parametrlar qiymati bir xil (q dan JSON tanaga). Qolgan soro lar avvalgidek GET. */
-      const keshli = KESHLI_SORO[String(so.soro)];
-      const rr = keshli
-        ? await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/' + keshli, {
-            method: 'POST',
-            headers: {
-              apikey: ctx.env.SUPABASE_KEY,
-              Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(Object.fromEntries(q.entries())),
-          })
-        : await fetch(
+      const rr = await fetch(
         supabaseBaseUrl(ctx.env.SUPABASE_URL) +
           '/rest/v1/rpc/t2_' + so.soro + '?' + q.toString(),
         {
