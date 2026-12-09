@@ -1,0 +1,31 @@
+{
+  "id": "AOSR-YADRO-20261209",
+  "title": "AOSR yadrosi: ИС/pozitsiya natural hajm, bosqichli aktlar, tahrir (dry_run), seriya + qo'lda raqam, blank/komissiya shabloni, АУ va sinov aktlari, ИС ko'rinishi",
+  "owner": "claude",
+  "branch": "claude/aosr-yadro",
+  "base_sha": "origin/main",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270212003000_t2_aosr_yadro_sxema_v1.sql",
+    "supabase/migrations/20270212003000_t2_aosr_yadro_sxema_v1.rollback.sql",
+    "supabase/migrations/20270212003000_t2_aosr_yadro_sxema_v1.acceptance.sql",
+    "supabase/migrations/20270212003100_t2_aosr_yadro_rpc_v1.sql",
+    "supabase/migrations/20270212003100_t2_aosr_yadro_rpc_v1.rollback.sql",
+    "supabase/migrations/20270212003100_t2_aosr_yadro_rpc_v1.acceptance.sql",
+    "supabase/tests/aosr-yadro-pglite.mjs",
+    ".github/workflows/aosr-sql.yml",
+    "mcp/smeta-mcp/src/tools/aosr-yadro.ts",
+    "mcp/smeta-mcp/src/tools/ijro-topshiriq.ts",
+    "mcp/smeta-mcp/test/kengaytma.test.ts",
+    "frontend/src/api/t2-aosr-tahrir.ts",
+    "frontend/src/test02/AosrTahrirForma.tsx",
+    "ops/tasks/AOSR-YADRO-20261209.json"
+  ],
+  "depends_on": ["AOSR-KOP-AKT-20261208"],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "supabase/migrations/20270212002200_t2_aosr_kop_akt_v1.sql"
+  ],
+  "production_write_allowed": false
+}

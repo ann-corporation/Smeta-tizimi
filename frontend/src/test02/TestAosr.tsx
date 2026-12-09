@@ -57,6 +57,7 @@ import { taqdimlarOl, type TaqdimHolat } from '../api/t2-tomon';
 import { aosrTaqdimHolatlari } from '../lib/aosr-yuborilgan';
 import { AosrFotoBiriktir } from '../admin/nazorat/AosrFotoBiriktir';
 import { AosrImzoPanel } from './AosrImzoPanel';
+import { AosrTahrirForma } from './AosrTahrirForma';
 import { AosrSkanTugma } from './AosrFaylTugma';
 import { aosrPdfYasa } from '../lib/aosr-pdf';
 import { aosrSanaXatosi, AOSR_SANA_XATO_MATNI } from '../lib/aosr-sana';
@@ -655,6 +656,9 @@ export default function TestAosr() {
                       );
                     })}
                   </div>
+                  {forma.id && kompaniyaId && (
+                    <AosrTahrirForma key={`${forma.id}:${forma.versiya}`} kompaniyaId={kompaniyaId} akt={forma as never} onSaqlandi={() => { yukla(); setForma(null); }} />
+                  )}
                   {forma.id && kompaniyaId && obyektId && (
                     <div className="fz-panel">
                       <div className="fz-panel__h"><span>{t('Laboratoriya sinovi')}</span>

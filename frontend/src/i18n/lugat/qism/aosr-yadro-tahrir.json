@@ -1,0 +1,22 @@
+{
+  "Maydonlarni tahrirlash": { "ru": "Редактировать поля", "en": "Edit fields" },
+  "O‘zgarish yo‘q": { "ru": "Изменений нет", "en": "No changes" },
+  "Akt maydonlarini saqlash": { "ru": "Сохранить поля акта", "en": "Save act fields" },
+  "{n} ta maydon o‘zgaradi: {royxat}": { "ru": "Изменится полей: {n}: {royxat}", "en": "{n} fields will change: {royxat}" },
+  "✓ Akt yangilandi": { "ru": "✓ Акт обновлён", "en": "✓ Act updated" },
+  "Raqam": { "ru": "Номер", "en": "Number" },
+  "Boshlanish sanasi": { "ru": "Дата начала", "en": "Start date" },
+  "Tugash sanasi": { "ru": "Дата окончания", "en": "End date" },
+  "Ish tavsifi": { "ru": "Описание работ", "en": "Work description" },
+  "Loyiha hujjati": { "ru": "Проектная документация", "en": "Design document" },
+  "Materiallar": { "ru": "Материалы", "en": "Materials" },
+  "Nomi": { "ru": "Наименование", "en": "Name" },
+  "Marka": { "ru": "Марка", "en": "Grade" },
+  "Xarakteristika": { "ru": "Характеристика", "en": "Specification" },
+  "Soni": { "ru": "Количество", "en": "Quantity" },
+  "Birlik": { "ru": "Ед. изм.", "en": "Unit" },
+  "Material qo‘shish": { "ru": "Добавить материал", "en": "Add material" },
+  "Keyingi ishlar": { "ru": "Последующие работы", "en": "Following works" },
+  "Chetlanishlar": { "ru": "Отклонения", "en": "Deviations" },
+  "Farqni ko‘rish va saqlash": { "ru": "Показать разницу и сохранить", "en": "Preview diff and save" }
+}

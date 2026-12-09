@@ -69,6 +69,24 @@ const TAVSIF: Record<string, ReturnType<typeof tavsif>> = {
   t2_aosr_komissiya_toldir_v1: tavsif('t2_aosr_komissiya_toldir_v1', [
     ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_obyekt_id', 'bigint'], ['p_aosr_ids', 'bigint[]'], ['p_dry_run', 'boolean'], ['p_operation_id', 'uuid'],
   ]),
+  t2_aosr_tahrir_v1: tavsif('t2_aosr_tahrir_v1', [
+    ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_aosr_id', 'bigint'], ['p_maydon', 'jsonb'], ['p_kutilgan_versiya', 'integer'], ['p_dry_run', 'boolean'], ['p_operation_id', 'uuid'],
+  ]),
+  t2_aosr_qoralama_v2: tavsif('t2_aosr_qoralama_v2', [
+    ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_obyekt_id', 'bigint'], ['p_aktlar', 'jsonb'], ['p_operation_id', 'uuid'], ['p_kim', 'text'],
+  ]),
+  t2_aosr_seriya_yoz_v1: tavsif('t2_aosr_seriya_yoz_v1', [
+    ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_obyekt_id', 'bigint'], ['p_kod', 'text'], ['p_nom', 'text'], ['p_subpudratchi_nom', 'text'], ['p_tur', 'text'], ['p_izoh', 'text'], ['p_operation_id', 'uuid'],
+  ]),
+  t2_aosr_shablon_yoz_v1: tavsif('t2_aosr_shablon_yoz_v1', [
+    ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_obyekt_id', 'bigint'], ['p_subpudratchi_nom', 'text'], ['p_blank_varianti', 'text'], ['p_komissiya', 'jsonb'], ['p_ochir', 'boolean'], ['p_qollash', 'boolean'], ['p_operation_id', 'uuid'],
+  ]),
+  t2_aosr_sinov_yoz_v1: tavsif('t2_aosr_sinov_yoz_v1', [
+    ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_aosr_id', 'bigint'], ['p_sinov', 'jsonb'], ['p_asos_aosr_id', 'bigint'], ['p_operation_id', 'uuid'],
+  ]),
+  t2_aosr_ijro_bogla_v1: tavsif('t2_aosr_ijro_bogla_v1', [
+    ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_aosr_id', 'bigint'], ['p_bog', 'jsonb'], ['p_operation_id', 'uuid'],
+  ]),
   t2_aosr_fayl_biriktir_v1: tavsif('t2_aosr_fayl_biriktir_v1', [
     ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_aosr_id', 'bigint'], ['p_document_id', 'bigint'], ['p_tur', 'text'], ['p_imzolangan', 'boolean'], ['p_operation_id', 'uuid'],
   ]),
@@ -126,6 +144,14 @@ function umumiyBaza(extra?: (sql: string, p: unknown[]) => unknown) {
     if (sql.includes('"t2_aosr_komissiya_toldir_v1"(')) return [{ x: { ok: true, dry_run: true, toldirildi: 2, aktlar: [], otkazildi: [] } }];
     if (sql.includes('"t2_aosr_fayl_biriktir_v1"(')) return [{ x: { ok: true, aosr_id: 88, document_id: 700, tur: 'skan', holat: 'qogoz' } }];
     if (sql.includes('"t2_aosr_asos_qoralama_v1"(')) return [{ x: { ok: true, yaratildi: [{ aosr_id: 88, qator_id: 50 }] } }];
+    if (sql.includes('"t2_aosr_tahrir_v1"(')) return [{ x: { ok: true, dry_run: p.includes(true), aosr_id: 88, versiya: 2, ozgaradi: { ish_tavsifi: { eski: null, yangi: 'T' } }, ozgargan_soni: 1 } }];
+    if (sql.includes('"t2_aosr_qoralama_v2"(')) return [{ x: { ok: true, yaratildi: [{ idx: 1, aosr_id: 91, tur: 'ustanovka', raqam: 'АУ-4', seriya: 'MF-AU', bosqich: 1 }], otkazildi: [], ogohlantirish: [] } }];
+    if (sql.includes('"t2_aosr_seriya_yoz_v1"(')) return [{ x: { ok: true, seriya_id: 5, kod: 'MF-AU', keyingi_raqam: '1' } }];
+    if (sql.includes('"t2_aosr_shablon_yoz_v1"(')) return [{ x: { ok: true, shablon_id: 6, blank_varianti: 'subpudratchili', komissiya: [], qollandi_aktlar: 0 } }];
+    if (sql.includes('"t2_aosr_sinov_yoz_v1"(')) return [{ x: { ok: true, aosr_id: 88, sinov: { sinov_turi: 'gidravlik', natija: 'ushladi' } } }];
+    if (sql.includes('"t2_aosr_ijro_bogla_v1"(')) return [{ x: { ok: true, aosr_id: 88, saqlandi: 1, olib_tashlandi: 0 } }];
+    if (sql.includes('t2_aosr_seriya_royxat_v1')) return [{ r: { ok: true, obyekt_id: 900, seriyalar: [{ kod: 'MF-AU', akt_soni: 3, keyingi_raqam: '4', boshliqlar: [] }] } }];
+    if (sql.includes('t2_aosr_ijro_holat_v1')) return [{ r: { ok: true, obyekt_id: 900, varaqlar: [{ kod: 'ИС-ТХ-1', akt_soni: 2, yopilgan_soni: 1 }] } }];
     if (sql.includes('"t2_topshiriq_ber_v1"(')) return [{ x: { ok: true, id: 91, versiya: 1 } }];
     if (sql.includes('"t2_topshiriq_otish_v1"(')) return [{ x: { ok: true, id: 91, versiya: 2 } }];
     if (sql.includes('"t2_ish_abc_saqla_v1"(')) { summa += 5000; return [{ x: { ok: true, qator_id: 500, resurs_ids: [501], bolim_id: 10 } }]; }
@@ -383,6 +409,22 @@ describe('moliya, ombor/M-29, AOSR va topshiriq toollari', () => {
     expect(aQor.natija.natija.yaratildi).toHaveLength(1);
     const aQorNr = (await toolChaqir(aosr, mu, { amal: 'qoralama_yarat', obyekt_id: 900, qator_ids: [50], qator_hajm: [{ qator_id: 50, hajm_natural: 80 }], parallel: true })).content[0].text; const aQorN = JSON.parse(aQorNr);
     expect(aQorN.natija.natija.yaratildi).toHaveLength(1);
+
+    // AOSR yadrosi: ommaviy qoralama v2, tahrir (dry_run), seriya, shablon, sinov, ИС
+    const aV2 = JSON.parse((await toolChaqir(aosr, mu, { amal: 'qoralama_yarat', obyekt_id: 900, aktlar: [{ tur: 'ustanovka', seriya: 'MF-AU', raqam: 'АУ-4', qator_id: 50, hajm_natural: 100, jami_natural: 302, birlik: 'dona', ish_nomi: 'x' }] })).content[0].text);
+    expect(aV2.natija.natija.yaratildi[0].raqam).toBe('АУ-4');
+    const aTahDry = JSON.parse((await toolChaqir(aosr, mu, { amal: 'tahrir', aosr_id: 88, ish_tavsifi: 'T', materiallar: [{ nomi: 'Beton', marka: 'M300', soni: 5, birlik: 'm3' }], komissiya: [{ rol: 'texnadzor', fio: 'A' }], dry_run: true })).content[0].text);
+    expect(aTahDry.natija.natija.dry_run).toBe(true);
+    expect((await toolChaqir(aosr, mu, { amal: 'tahrir', aosr_id: 88 })).isError).toBe(true);
+    const aTah = JSON.parse((await toolChaqir(aosr, mu, { amal: 'tahrir', aosr_id: 88, ish_tavsifi: 'T', dry_run: false, kutilgan_versiya: 1 })).content[0].text);
+    expect(aTah.natija.natija.versiya).toBe(2);
+    expect(JSON.parse((await toolChaqir(aosr, mu, { amal: 'seriya_yoz', obyekt_id: 900, seriya_kod: 'MF-AU', seriya_nom: 'MagicFun АУ', tur: 'ustanovka' })).content[0].text).natija.natija.kod).toBe('MF-AU');
+    expect(JSON.parse((await toolChaqir(aosr, mu, { amal: 'seriya_royxat', obyekt_id: 900 })).content[0].text).seriyalar[0].keyingi_raqam).toBe('4');
+    expect(JSON.parse((await toolChaqir(aosr, mu, { amal: 'shablon', obyekt_id: 900, subpudratchi_nom: 'MagicFun', blank_varianti: 'subpudratchili', komissiya: [{ rol: 'subpudratchi' }] })).content[0].text).natija.natija.blank_varianti).toBe('subpudratchili');
+    expect((await toolChaqir(aosr, mu, { amal: 'shablon', obyekt_id: 900 })).isError).toBe(true);
+    expect(JSON.parse((await toolChaqir(aosr, mu, { amal: 'sinov', aosr_id: 88, sinov: { sinov_turi: 'gidravlik', r_ishchi: 0.6, r_sinov: 0.9, natija: 'ushladi' }, asos_aosr_id: 90 })).content[0].text).natija.natija.sinov.natija).toBe('ushladi');
+    expect(JSON.parse((await toolChaqir(aosr, mu, { amal: 'sxema_bogla', aosr_id: 88, sxema: [{ varaq_kod: 'ИС-ТХ-1', pozitsiya: '1', hajm_natural: 1 }] })).content[0].text).natija.natija.saqlandi).toBe(1);
+    expect(JSON.parse((await toolChaqir(aosr, mu, { amal: 'sxema_holat', obyekt_id: 900 })).content[0].text).varaqlar[0].kod).toBe('ИС-ТХ-1');
 
     const aTas = JSON.parse((await toolChaqir(aosr, mu, { amal: 'bog_tasdiq', obyekt_id: 900, juftlar: [{ aosr_id: 88, qator_id: 50 }] })).content[0].text);
     expect(aTas.natija.natija.yozildi).toBe(1);

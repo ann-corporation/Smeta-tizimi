@@ -23,7 +23,7 @@ async function yoz(yuk: Record<string, unknown>): Promise<IjroNatija> {
 
 /* ── АОСР ─────────────────────────────────────────────────────────── */
 export type AosrKomissiyaYozuv = { rol: string; tashkilot?: string; fio?: string; lavozim?: string };
-export type AosrTur = 'aosr' | 'oraliq_qabul' | 'sinov';
+export type AosrTur = 'aosr' | 'oraliq_qabul' | 'sinov' | 'ustanovka';
 export type AosrHolat = 'yangi' | 'tasdiqlangan' | 'qogoz' | 'bekor';
 
 export type AosrV2 = {
@@ -37,6 +37,9 @@ export type AosrV2 = {
   pdf_url: string | null; izoh: string | null; holat: AosrHolat;
   versiya: number; yaratildi: string; yangilandi: string;
   boglangan_ish_soni: number; protokol_soni: number;
+  /* 20270212003000: seriya, subpudratchi, asos (sinov -> AOSR/AU), tuzilgan materiallar */
+  seriya_id?: number | null; seriya_kod?: string | null; seriya_nom?: string | null; subpudratchi_nom?: string | null; asos_aosr_id?: number | null;
+  materiallar_json?: Array<{ nomi: string; marka?: string; xarakteristika?: string; soni?: number; birlik?: string }> | null;
 };
 
 /** Tahrirlanadigan maydonlar. */
