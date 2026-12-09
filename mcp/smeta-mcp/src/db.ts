@@ -111,6 +111,8 @@ export function kontekstSorovlari(o: TxOpsiya): Array<{ sql: string; params: unk
       { sql: "select set_config('statement_timeout', $1, true), set_config('request.jwt.claims', $2, true), set_config('request.jwt.claim.role', 'service_role', true), set_config('t2.manba', 'baza', true), set_config('t2.kim', $3, true)",
         params: [String(Math.max(1000, Math.floor(o.timeoutMs))), claims, kim] },
       { sql: `SET LOCAL lock_timeout = '${YOZISH_LOCK_TIMEOUT_MS}ms'`, params: [] },
+      // Mijoz (MCP tool chaqiruvi) uzilsa tranzaksiya bazada ochiq qolib advisory qulfni ushlab turmasin (2026-12-09 №40 hodisasi).
+      { sql: `SET LOCAL idle_in_transaction_session_timeout = '${IDLE_TX_TIMEOUT_MS}ms'`, params: [] },
     ];
   if (o.dbRol) out.push({ sql: `set local role "${o.dbRol.replace(/"/g, '')}"`, params: [] });
   return out;
