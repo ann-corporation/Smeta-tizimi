@@ -152,7 +152,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
         return reply('t2_workbench_exact_v1', await rpc(ctx.env, 't2_workbench_exact_v1',
           { p_obyekt_id: obyektId, p_actor_id: actorId, p_davr: davr, p_limit: limit ?? 800 }), 'WORKBENCH_FAILED');
       case 'nakopitelniy':
-        return reply('t2_nakopitelniy_v2', await rpc(ctx.env, 't2_nakopitelniy_v2',
+        return reply('t2_nakopitelniy_v2', await rpc(ctx.env, 't2_kesh_nakopitelniy_v1',
           { p_obyekt_id: obyektId, p_actor_id: actorId, p_davr: davr, p_limit: limit ?? 500,
             p_faqat_faol: u.searchParams.get('faqat_faol') !== '0',
             p_offset: num(u.searchParams.get('offset')) ?? 0 }), 'NAKOPITELNIY_FAILED');

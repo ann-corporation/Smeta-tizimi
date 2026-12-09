@@ -42,7 +42,7 @@ async function nakopitelniyToliq(m: Mijoz, obyektId: number, aktorId: number, da
   type Javob = { n: { ok?: boolean; code?: string; qatorlar?: typeof qatorlar; keyingi_offset?: number | null } | null };
   for (let i = 0; offset != null && i < 200; i++) {
     const r: { rows: Javob[] } = await m.query<Javob>(
-      'select public.t2_nakopitelniy_v2(p_obyekt_id => $1::bigint, p_actor_id => $2::bigint, p_davr => $3::date, p_limit => 5000, p_faqat_faol => true, p_offset => $4::int) as n',
+      'select public.t2_kesh_nakopitelniy_v1(p_obyekt_id => $1::bigint, p_actor_id => $2::bigint, p_davr => $3::date, p_limit => 5000, p_faqat_faol => true, p_offset => $4::int) as n',
       [obyektId, aktorId, davr, offset]);
     const n: Javob['n'] = r.rows[0]?.n ?? null;
     if (!n?.ok) throw new Error(`Nakopitelniy o'qilmadi: ${n?.code ?? 'noma\'lum'}`);

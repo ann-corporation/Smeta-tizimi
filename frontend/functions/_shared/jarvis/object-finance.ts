@@ -8,7 +8,7 @@ const metrics = {
 } as const;
 
 type Metric = keyof typeof metrics;
-const sourceRpc = 't2_object_financials_v1';
+const sourceRpc = 't2_kesh_financials_v1';
 const period = /(?:\boy\b|oylik|oyda|davr|yilda|yilgi|hafta|bugun|kecha|chorak|yanvar|fevral|martda|aprel|iyun|iyul|avgust|sentabr|sentyabr|oktabr|oktyabr|noyabr|dekabr|месяц|недел|период|сегодня|январ|феврал|март|апрел|июн|июл|август|сентябр|октябр|ноябр|декабр|йил|ойлик|ҳафта|давр|\d{4}|\d+[./]\d+)/u;
 const otherMeasure = /(?:qqs|nds|ндс|ққс|устама|ustama|nakrutk|накрутк|hajm|ҳажм|объ[её]м|narx|цена|%)/u;
 const actionOrDocument = /(?:\byoz\b|yozib|kirit|qosh|saqla|tasdiqla\b|qoralama|bekor|чернов|отмен|созда|провед|внес|запиш|№|#\s*\d|\bakt\b|(?:^|[^\p{L}])акт)/u;

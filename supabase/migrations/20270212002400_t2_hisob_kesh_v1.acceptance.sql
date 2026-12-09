@@ -11,13 +11,13 @@ begin
   if has_table_privilege('anon','public.t2_hisob_kesh','select') or has_table_privilege('authenticated','public.t2_hisob_kesh','select')
      or has_table_privilege('anon','public.t2_hisob_oqim','select') or has_table_privilege('authenticated','public.t2_hisob_oqim','select')
   then raise exception 'HISOB: jadval ochiq'; end if;
-  if has_function_privilege('anon','public.t2_nakopitelniy_v2(bigint,bigint,date,integer,boolean,integer)','execute')
-     or has_function_privilege('authenticated','public.t2_rahbar_panel_v1(bigint,bigint,date,date,bigint)','execute')
+  if has_function_privilege('anon','public.t2_kesh_nakopitelniy_v1(bigint,bigint,date,integer,boolean,integer)','execute')
+     or has_function_privilege('authenticated','public.t2_kesh_rahbar_panel_v1(bigint,bigint,date,date,bigint)','execute')
      or has_function_privilege('anon','public._t2_kesh_yoz(text,bigint,bigint,text,text,jsonb,integer)','execute')
-     or has_function_privilege('authenticated','public._t2_nakopitelniy_v2_hisob(bigint,bigint,date,integer,boolean,integer)','execute')
-     or not has_function_privilege('service_role','public.t2_nakopitelniy_v2(bigint,bigint,date,integer,boolean,integer)','execute')
+     or has_function_privilege('authenticated','public.t2_nakopitelniy_v2(bigint,bigint,date,integer,boolean,integer)','execute')
+     or not has_function_privilege('service_role','public.t2_kesh_nakopitelniy_v1(bigint,bigint,date,integer,boolean,integer)','execute')
   then raise exception 'HISOB: funksiya ruxsatlari'; end if;
-  if exists (select 1 from pg_proc where pronamespace='public'::regnamespace and proname in ('t2_nakopitelniy_v2','t2_object_ostatka_paket_v1','t2_object_financials_v1','t2_akt_reestr_obyekt_v1','t2_akt_summa_paket_v1','t2_rahbar_panel_v1') and provolatile <> 'v')
+  if exists (select 1 from pg_proc where pronamespace='public'::regnamespace and proname in ('t2_kesh_nakopitelniy_v1','t2_kesh_ostatka_paket_v1','t2_kesh_financials_v1','t2_kesh_akt_reestr_v1','t2_kesh_akt_summa_v1','t2_kesh_rahbar_panel_v1') and provolatile <> 'v')
   then raise exception 'HISOB: o''ram VOLATILE emas (yozish uchun kerak)'; end if;
   if exists (select 1 from pg_extension where extname='pg_cron') and not exists (select 1 from cron.job where jobname='t2_hisob_kesh_tozala') then raise exception 'HISOB: tozalash cron yo''q'; end if;
   -- har manba jadvalida oqim triggeri (3 amal) bor
@@ -36,26 +36,26 @@ begin
 
   -- 2) bir xillik: eski tana = yangi (miss) = yangi (hit); 2-chaqiruv tez
   delete from public.t2_hisob_kesh;
-  a := public._t2_nakopitelniy_v2_hisob(v_o, v_actor, null, 5000, true, 0);
-  t0 := clock_timestamp(); b := public.t2_nakopitelniy_v2(v_o, v_actor, null, 5000, true, 0); ms_miss := extract(epoch from clock_timestamp()-t0)*1000;
-  t0 := clock_timestamp(); c := public.t2_nakopitelniy_v2(v_o, v_actor, null, 5000, true, 0); ms_hit := extract(epoch from clock_timestamp()-t0)*1000;
+  a := public.t2_nakopitelniy_v2(v_o, v_actor, null, 5000, true, 0);
+  t0 := clock_timestamp(); b := public.t2_kesh_nakopitelniy_v1(v_o, v_actor, null, 5000, true, 0); ms_miss := extract(epoch from clock_timestamp()-t0)*1000;
+  t0 := clock_timestamp(); c := public.t2_kesh_nakopitelniy_v1(v_o, v_actor, null, 5000, true, 0); ms_hit := extract(epoch from clock_timestamp()-t0)*1000;
   if (a - 'generated_at') is distinct from (b - 'generated_at') or (a - 'generated_at') is distinct from (c - 'generated_at') then raise exception 'HISOB: nakopitelniy natijasi farq qildi'; end if;
   if not exists (select 1 from public.t2_hisob_kesh where tur='nakopitelniy' and obyekt_id=v_o) then raise exception 'HISOB: nakopitelniy keshga yozilmadi'; end if;
   raise notice 'HISOB nakopitelniy obyekt %: miss % ms, hit % ms', v_o, round(ms_miss), round(ms_hit);
-  a := public._t2_object_ostatka_paket_v1_hisob(v_komp, v_actor, array[v_o, v_o2]);
-  b := public.t2_object_ostatka_paket_v1(v_komp, v_actor, array[v_o, v_o2]);
-  c := public.t2_object_ostatka_paket_v1(v_komp, v_actor, array[v_o2, v_o, v_o]);
+  a := public.t2_object_ostatka_paket_v1(v_komp, v_actor, array[v_o, v_o2]);
+  b := public.t2_kesh_ostatka_paket_v1(v_komp, v_actor, array[v_o, v_o2]);
+  c := public.t2_kesh_ostatka_paket_v1(v_komp, v_actor, array[v_o2, v_o, v_o]);
   if a is distinct from b or a is distinct from c then raise exception 'HISOB: ostatka farq qildi'; end if;
-  a := public._t2_object_financials_v1_hisob(v_komp, v_actor, array[v_o, v_o2]);
-  b := public.t2_object_financials_v1(v_komp, v_actor, array[v_o, v_o2]);
-  c := public.t2_object_financials_v1(v_komp, v_actor, array[v_o, v_o2]);
+  a := public.t2_object_financials_v1(v_komp, v_actor, array[v_o, v_o2]);
+  b := public.t2_kesh_financials_v1(v_komp, v_actor, array[v_o, v_o2]);
+  c := public.t2_kesh_financials_v1(v_komp, v_actor, array[v_o, v_o2]);
   if a is distinct from b or a is distinct from c then raise exception 'HISOB: financials farq qildi'; end if;
-  a := public._t2_akt_reestr_hisob_v1(v_o); b := public.t2_akt_reestr_obyekt_v1(v_o, v_actor, null); c := public.t2_akt_reestr_obyekt_v1(v_o, v_actor, null);
+  a := public.t2_akt_reestr_obyekt_v1(v_o, v_actor, null); b := public.t2_kesh_akt_reestr_v1(v_o, v_actor, null); c := public.t2_kesh_akt_reestr_v1(v_o, v_actor, null);
   if a is distinct from b or a is distinct from c then raise exception 'HISOB: reestr farq qildi'; end if;
-  a := public._t2_rahbar_panel_v1_hisob(v_komp, v_actor, null, null, null); b := public.t2_rahbar_panel_v1(v_komp, v_actor, null, null, null); c := public.t2_rahbar_panel_v1(v_komp, v_actor, null, null, null);
+  a := public.t2_rahbar_panel_v1(v_komp, v_actor, null, null, null); b := public.t2_kesh_rahbar_panel_v1(v_komp, v_actor, null, null, null); c := public.t2_kesh_rahbar_panel_v1(v_komp, v_actor, null, null, null);
   if (a - 'generated_at') is distinct from (b - 'generated_at') or (a - 'generated_at') is distinct from (c - 'generated_at') then raise exception 'HISOB: rahbar paneli farq qildi'; end if;
   for r in select id from public.t2_akt where obyekt_id = v_o and tur in ('f2','fakt') order by id limit 3 loop
-    b := public.t2_akt_summa_paket_v1(r.id, v_actor); c := public.t2_akt_summa_paket_v1(r.id, v_actor);
+    b := public.t2_kesh_akt_summa_v1(r.id, v_actor); c := public.t2_kesh_akt_summa_v1(r.id, v_actor);
     a := jsonb_build_object('ok', true, 'akt_id', r.id, 'paket', (select x.paket from public._t2_summa_paket_v1(array[v_o], 'aktlar', array[r.id]) x limit 1));
     if a is distinct from b or a is distinct from c then raise exception 'HISOB: akt summa paketi farq qildi (akt %)', r.id; end if;
   end loop;
@@ -66,7 +66,7 @@ begin
      and not exists (select 1 from public.t2_azolik z where z.foydalanuvchi_id = f.id and z.kompaniya_id = v_komp) order by f.id limit 1;
   if v_o2 is null then raise notice 'HISOB: a''zo bo''lmagan actor topilmadi, ruxsat sinovi o''tkazildi'; else
     begin
-      perform public.t2_nakopitelniy_v2(v_o, v_o2, null, 5000, true, 0);
+      perform public.t2_kesh_nakopitelniy_v1(v_o, v_o2, null, 5000, true, 0);
       raise exception 'HISOB: a''zo bo''lmagan actor keshdan o''qidi';
     exception when sqlstate '42501' then null; end;
   end if;
@@ -74,7 +74,7 @@ begin
   -- 4) read-only tranzaksiyada yozish jimgina o'tkazib yuboriladi (xato yo'q): GET / read-only chaqiruvchilar
   delete from public.t2_hisob_kesh;
   perform set_config('transaction_read_only', 'on', true);   -- oxirgi qadam: rejim qaytarilmaydi, tranzaksiya ROLLBACK bilan tugaydi
-  b := public.t2_nakopitelniy_v2(v_o, v_actor, null, 5000, true, 0);
+  b := public.t2_kesh_nakopitelniy_v1(v_o, v_actor, null, 5000, true, 0);
   if b->>'ok' <> 'true' then raise exception 'HISOB: read-only da natija yo''q'; end if;
   if exists (select 1 from public.t2_hisob_kesh) then raise exception 'HISOB: read-only da yozildi'; end if;
 end $$;

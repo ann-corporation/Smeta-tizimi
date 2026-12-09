@@ -332,7 +332,7 @@ export async function f2TahrirYadro(m: Mijoz, aktor: number, a: F2TahrirArgs) {
   if (t.xato.length) throw new Error(`Tahrir rad etildi: ${t.xato.slice(0, 20).join('; ')}`);
   const yadroSumma = async () => {
     const r = (await m.query<{ j: { ok?: boolean; paket?: Record<string, unknown> } }>(
-      'select public.t2_akt_summa_paket_v1($1::bigint, $2::bigint) as j', [a.akt_id, aktor])).rows[0]?.j;
+      'select public.t2_kesh_akt_summa_v1($1::bigint, $2::bigint) as j', [a.akt_id, aktor])).rows[0]?.j;
     if (r?.ok !== true || !r.paket) throw new Error('F2_YADRO_SUMMA_YOQ — aktning moliyaviy paketi o‘qilmadi.');
     return r.paket;
   };

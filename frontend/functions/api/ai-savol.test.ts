@@ -43,12 +43,12 @@ const rpc = vi.fn(async (input: string, _init?: RequestInit) => {
     case 't2_agent_kasb_v1': return Response.json({ ok: true, nom: 'Sinov', rol: 'pto', profil: 'company_access', vazifa: 'Sinov', boshqalar: [], namuna_savollar: [], kategoriyalar: categories });
     case 't2_agent_fakt_v1': return Response.json({ ok: true, fakt: { obyektlar: [object] }, ishlatilgan: categories });
     case 't2_obyekt_nakrutka_v1': return Response.json({ ok: true, nk_manba: 'smeta_podvali', nakrutka: { pryamye: 100, itogo4: 125, vsego: 140 } });
-    case 't2_object_financials_v1': return finance();
-    case 't2_akt_reestr_obyekt_v1': return register();
+    case 't2_kesh_financials_v1': return finance();
+    case 't2_kesh_akt_reestr_v1': return register();
     case 't2_sklad_markaziy_qoldiq_v1': return stock();
     case 't2_men_v1': return men();
     case 't2_aosr_slichitelniy_v1': return discrepancies();
-    case 't2_nakopitelniy_v2': return cumulative();
+    case 't2_kesh_nakopitelniy_v1': return cumulative();
     case 't2_jarvis_smeta_qator_aniq_v1': return estimate();
     case 't2_topshiriqlar_v1': return tasks();
     case 't2_hujjat_kiruvchi_v1': return inbox();
@@ -108,7 +108,7 @@ it.each(['Katalogdagi #50 narxi qancha?', 'Sinov Bino F2 ro‘yxati'])(
     const get = vi.fn();
     const body = await (await run(question, 17, { obyekt_id: 34 }, { R2_CANONICAL: { get } })).json();
     expect(body).toMatchObject({ provider: 'local', rad: true });
-    expect(called('t2_akt_reestr_obyekt_v1')).toHaveLength(0);
+    expect(called('t2_kesh_akt_reestr_v1')).toHaveLength(0);
     expect(get).not.toHaveBeenCalled(); expect(ai).not.toHaveBeenCalled();
   },
 );
@@ -471,8 +471,8 @@ it.each([
   const { javob, dalil } = await (await run(question, 17, { obyekt_id: 34 })).json() as { javob: string; dalil: unknown };
   expect(javob).toContain(answer);
   expect(javob).toContain('187,63');
-  expect(dalil).toMatchObject({ rpc: 't2_nakopitelniy_v2', id: 34, davr: '2026-06', yol: '/admin/nakopitelniy?obyekt=34&davr=2026-06' });
-  const init = called('t2_nakopitelniy_v2')[0][1];
+  expect(dalil).toMatchObject({ rpc: 't2_kesh_nakopitelniy_v1', id: 34, davr: '2026-06', yol: '/admin/nakopitelniy?obyekt=34&davr=2026-06' });
+  const init = called('t2_kesh_nakopitelniy_v1')[0][1];
   expect(init?.signal).toBeInstanceOf(AbortSignal);
   expect(JSON.parse(String(init?.body))).toEqual({ p_actor_id: 7, p_obyekt_id: 34, p_davr: '2026-06-01', p_limit: 1, p_offset: 0, p_faqat_faol: false });
   expect(ai).not.toHaveBeenCalled();
@@ -482,7 +482,7 @@ it('cumulative refuses missing F2 permission before reading the scoped report', 
   men = () => Response.json({ ok: true, context_kompaniyalar: [{ kompaniya_id: 17, permissions: [] }] });
   categories.push('f2_fakt_pul');
   expect(await (await run('Nakopitelniy jami', 17, { obyekt_id: 34 })).json()).toMatchObject({ rad: true });
-  expect(called('t2_nakopitelniy_v2')).toHaveLength(0);
+  expect(called('t2_kesh_nakopitelniy_v1')).toHaveLength(0);
   expect(ai).not.toHaveBeenCalled();
 });
 
@@ -518,7 +518,7 @@ it('does not route an export, arbitrary period, or payment basis through the dir
   expect(cumulativeIntent('Сформируй накопительную ведомость 2026-06')).toBeNull();
   expect(await (await run('Nakopitelniy shu oy jami')).json()).toMatchObject({ javob: expect.stringContaining('YYYY-MM') });
   expect(await (await run('Nakopitelniy 2026-06 QQS bilan')).json()).toMatchObject({ javob: expect.stringContaining('F3') });
-  expect(called('t2_nakopitelniy_v2')).toHaveLength(0);
+  expect(called('t2_kesh_nakopitelniy_v1')).toHaveLength(0);
   expect(ai).not.toHaveBeenCalled();
 });
 
@@ -753,9 +753,9 @@ it.each([
   const response = await run(savol, 17, { actor: 400, tarix: [{ rol: 'user', matn: 'Sinov Bino haqida' }] });
   expect(await response.json()).toMatchObject({
     provider: 'local', javob: expect.stringMatching(expected),
-    dalil: { tur: 'obyekt', id: 34, rpc: 't2_object_financials_v1', maydon: 'f2', yol: '/admin/f2-tarix?obyekt=34' },
+    dalil: { tur: 'obyekt', id: 34, rpc: 't2_kesh_financials_v1', maydon: 'f2', yol: '/admin/f2-tarix?obyekt=34' },
   });
-  expect(JSON.parse(String(called('t2_object_financials_v1')[0][1]?.body))).toEqual({ p_actor_id: 7, p_kompaniya_id: 17, p_object_ids: [34] });
+  expect(JSON.parse(String(called('t2_kesh_financials_v1')[0][1]?.body))).toEqual({ p_actor_id: 7, p_kompaniya_id: 17, p_object_ids: [34] });
   expect(ai).not.toHaveBeenCalled();
 });
 
@@ -786,7 +786,7 @@ it('unavailable object context cannot silently fall back to an older object', as
   categories.push('f2_fakt_pul');
   const body = await (await run('F2 jami qancha?', 17, { obyekt_id: 99, tarix: [{ rol: 'user', matn: 'Sinov Bino haqida' }] })).json();
   expect(body).not.toHaveProperty('dalil');
-  expect(called('t2_object_financials_v1')).toHaveLength(0);
+  expect(called('t2_kesh_financials_v1')).toHaveLength(0);
   expect(ai).not.toHaveBeenCalled();
 });
 
@@ -802,7 +802,7 @@ it('F2 status is read from the same object register, without requiring access to
     provider: 'local', javob: expect.stringContaining('№ S-2 · 2026-06 · Отправлен'),
     dalil: { tur: 'f2-reestr', id: 34, akt_ids: [52], yol: '/admin/f2-tarix?obyekt=34' },
   });
-  expect(JSON.parse(String(called('t2_akt_reestr_obyekt_v1')[0][1]?.body))).toEqual({ p_actor_id: 7, p_obyekt_id: 34, p_tur: 'f2' });
+  expect(JSON.parse(String(called('t2_kesh_akt_reestr_v1')[0][1]?.body))).toEqual({ p_actor_id: 7, p_obyekt_id: 34, p_tur: 'f2' });
   expect(ai).not.toHaveBeenCalled();
 });
 
@@ -845,7 +845,7 @@ it('F2 register rejects a mixed-company payload and never falls back to LLM', as
 it('an ambiguous month is clarified and write or amount intents do not enter the register reader', async () => {
   const body = await (await run('Shu oy F2 ro‘yxati', 17, { obyekt_id: 34 })).json();
   expect(body).toMatchObject({ javob: expect.stringContaining('YYYY-MM') });
-  expect(called('t2_akt_reestr_obyekt_v1')).toHaveLength(0);
+  expect(called('t2_kesh_akt_reestr_v1')).toHaveLength(0);
   expect(f2RegisterIntent('F2 № S-2 ni tasdiqla')).toBeNull();
   expect(f2RegisterIntent('F2 reestri summasi qancha')).toBeNull();
 });

@@ -28,7 +28,7 @@ export const onRequest: PagesFunction<Env> = async ctx => {
   if (payload === 'TOO_MANY_OBJECTS') return fail('TOO_MANY_OBJECTS', 400);
   if (!payload) return fail('INVALID_INPUT', 400);
   try {
-    const response = await fetch(`${supabaseBaseUrl(ctx.env.SUPABASE_URL)}/rest/v1/rpc/t2_object_financials_v1`, {
+    const response = await fetch(`${supabaseBaseUrl(ctx.env.SUPABASE_URL)}/rest/v1/rpc/t2_kesh_financials_v1`, {
       method: 'POST', headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: `Bearer ${ctx.env.SUPABASE_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });

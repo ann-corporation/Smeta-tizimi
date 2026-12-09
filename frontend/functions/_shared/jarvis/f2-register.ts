@@ -3,7 +3,7 @@ import { jarvisText, type JarvisText } from './reply-language';
 import { contractAlias, resolveJarvisContract } from './contract-scope';
 import type { PulObyekt } from '../agent-pul-javob';
 
-const rpcName = 't2_akt_reestr_obyekt_v1';
+const rpcName = 't2_kesh_akt_reestr_v1';
 const displayLimit = 5;
 const statusNames: Readonly<Record<string, readonly [string, string]>> = {
   draft: ['Qoralama', 'Черновик'], submitted: ['Yuborilgan', 'Отправлен'], checked: ['Tekshirilgan', 'Проверен'], approved: ['Tasdiqlangan', 'Утверждён'],

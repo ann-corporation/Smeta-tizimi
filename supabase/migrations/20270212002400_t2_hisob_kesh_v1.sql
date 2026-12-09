@@ -1,7 +1,7 @@
 -- HISOB KESH (2026-12-09, egasi qoidasi: og'ir natija BIR MARTA hisoblanadi, saqlanadi, manba o'zgarmaguncha SAQLANGANIDAN o'qiladi).
--- Bitta umumiy qatlam: t2_hisob_kesh (tur, obyekt_id, kalit) + versiya. Pul mantig'i O'ZGARMAYDI: eski tanalar `_..._hisob` nomi bilan
--- AYNAN SAQLANADI (ALTER FUNCTION RENAME), eski nom/imzo ustidan yupqa o'ram (wrapper) turadi: ruxsat tekshiruvi HAR DOIM o'ramda (keshdan
--- oldin), keyin versiya mos kelsa keshdan, aks holda hisoblab yozadi. Natija jsonb-teng (generated_at keshlangan paytniki).
+-- Bitta umumiy qatlam: t2_hisob_kesh (tur, obyekt_id, kalit) + versiya. Pul mantig'i O'ZGARMAYDI: 6 ASL funksiya
+-- (nakopitelniy, ostatka, financials, reestr, akt summa, rahbar paneli) AYNAN O'ZGARMAYDI (nomi, tanasi, imzosi tegilmaydi). Yangi t2_kesh_*_v1 funksiyalari: ruxsat tekshiruvi HAR DOIM keshdan oldin, keyin
+-- versiya mos kelsa keshdan, aks holda ASL funksiyani chaqirib yozadi. Chaqiruvchilar yangi nomlarga o'tkazildi. Natija jsonb-teng (generated_at keshlangan paytniki).
 --
 -- VERSIYA = md5( obyekt jurnali (F0: t2_obyekt_jurnal sanog'i+max id, kompaniya darajasi, tozalash chegarasi)
 --              + t2_hisob_oqim (F0 jurnali QAMRAMAGAN manbalar: sanog'i+max id, obyekt va kompaniya darajasi)
@@ -25,7 +25,7 @@
 -- Hajm: natija > 1 MB (saqlangan, siqilgan; 512 KB da eng og`ir nakopitelniy 20 s kesh bo`lmasdi) bo'lsa yozilmaydi; jami > 16 MB bo'lsa yangi yozuv yo'q; kunlik tozalash: 14 kundan eski + 12 MB dan oshgani.
 -- Parallellik: yozish pg_try_advisory_xact_lock + INSERT .. ON CONFLICT DO UPDATE (satr qulfini kutmaydi, hisoblash vaqtida qulf yo'q).
 -- O'qish-faqat tranzaksiyada (GET / read-only) yozish jimgina o'tkazib yuboriladi (xato bermaydi). Funksiyalar VOLATILE: PostgREST POST bilan
--- chaqiradi (hamma chaqiruvchi POST yoki to'g'ridan-to'g'ri SQL); GET kerak bo'lsa keshsiz hisob uchun _hisob ni ishlatmang - POST ga o'ting.
+-- chaqiradi (hamma chaqiruvchi POST yoki to'g'ridan-to'g'ri SQL); GET kerak bo'lsa asl (keshsiz) funksiyani chaqiring yoki POST ga o'ting.
 -- Qo'llashdan oldin: egasi ruxsati (trigger + 2 jadval + cron).
 
 -- ---------- 1) jadvallar ----------
@@ -129,7 +129,7 @@ create or replace function public._t2_hisob_kod_v1() returns text
 language sql stable security definer set search_path to 'public', 'pg_temp' as $$
   select md5(
     coalesce((select string_agg(p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' || md5(p.prosrc) || md5(coalesce(p.proconfig::text, '')), ',' order by p.proname, pg_get_function_identity_arguments(p.oid))
-                from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = any (array['_t2_akt_qator_yaxlit_summami_v1', '_t2_akt_reestr_hisob_v1', '_t2_f2_manfiy_v1', '_t2_f2_mumkin_v1', '_t2_f2_narxda_v1', '_t2_f2_qoralama_qator_v1', '_t2_kaskad_yakun_v1', '_t2_nakopitelniy_v2_hisob', '_t2_nakrutka_kaskad_v1', '_t2_object_financials_v1_hisob', '_t2_object_ostatka_paket_v1_hisob', '_t2_obyekt_nk_v1', '_t2_ostatka_agg_v1', '_t2_qator_holat_v2', '_t2_r2_v1', '_t2_rahbar_panel_v1_hisob', '_t2_smeta_qatlam_qator_v1', '_t2_summa_agg_v1', '_t2_summa_paket_hisob_v1', '_t2_summa_paket_jam_v1', '_t2_summa_paket_kesh_v1', '_t2_summa_paket_tashqari_v1', '_t2_summa_paket_v1', '_t2_transport_chiqar_v1', 't2_almashtirilgan_hajm', 't2_almashtirilgan_oz_hajm', 't2_almashtirilgan_summa_hisob', 't2_nakrutka_default_v1', 't2_nakrutka_hisob', 't2_nakrutka_hisobla_v1', 't2_nakrutka_koef', 't2_nakrutka_koef_jadval_v1', 't2_nakrutka_podval_smeta_nk_v1', 't2_nakrutka_yaxlit_qosh_v2', 't2_obyekt_nakrutka', 't2_pul_bilan_yopiladi_v1', 't2_qator_asl_v1', 't2_svod_yaxlit_obyekt_v1', 't2_zamena_reja_hajm', 't2_zamena_reja_qoplash_v1'])), '')
+                from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = any (array['_t2_akt_qator_yaxlit_summami_v1', '_t2_akt_reestr_hisob_v1', '_t2_f2_manfiy_v1', '_t2_f2_mumkin_v1', '_t2_f2_narxda_v1', '_t2_f2_qoralama_qator_v1', '_t2_kaskad_yakun_v1', '_t2_nakrutka_kaskad_v1', '_t2_obyekt_nk_v1', '_t2_ostatka_agg_v1', '_t2_qator_holat_v2', '_t2_r2_v1', '_t2_smeta_qatlam_qator_v1', '_t2_summa_agg_v1', '_t2_summa_paket_hisob_v1', '_t2_summa_paket_jam_v1', '_t2_summa_paket_kesh_v1', '_t2_summa_paket_tashqari_v1', '_t2_summa_paket_v1', '_t2_transport_chiqar_v1', 't2_akt_reestr_obyekt_v1', 't2_akt_summa_paket_v1', 't2_almashtirilgan_hajm', 't2_almashtirilgan_oz_hajm', 't2_almashtirilgan_summa_hisob', 't2_nakopitelniy_v2', 't2_nakrutka_default_v1', 't2_nakrutka_hisob', 't2_nakrutka_hisobla_v1', 't2_nakrutka_koef', 't2_nakrutka_koef_jadval_v1', 't2_nakrutka_podval_smeta_nk_v1', 't2_nakrutka_yaxlit_qosh_v2', 't2_object_financials_v1', 't2_object_ostatka_paket_v1', 't2_obyekt_nakrutka', 't2_pul_bilan_yopiladi_v1', 't2_qator_asl_v1', 't2_rahbar_panel_v1', 't2_svod_yaxlit_obyekt_v1', 't2_zamena_reja_hajm', 't2_zamena_reja_qoplash_v1'])), '')
     || '|' ||
     coalesce((select string_agg(c.relname || md5(pg_get_viewdef(c.oid)), ',' order by c.relname)
                 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'v' and c.relname = any (array['t2_akt_reestr', 't2_obyekt_nakrutka', 't2_qator_holat', 't2_rs_hosila_v1', 't2_zamena_qoplash'])), ''))
@@ -216,29 +216,25 @@ do $c$ begin
   end if;
 end $c$;
 
--- ---------- 5) o'ramlar: eski tana `_..._hisob` (AYNAN o'sha kod), eski nom/imzo ustida yupqa o'ram ----------
-alter function public.t2_nakopitelniy_v2(bigint, bigint, date, integer, boolean, integer) rename to _t2_nakopitelniy_v2_hisob;
-alter function public.t2_object_ostatka_paket_v1(bigint, bigint, bigint[]) rename to _t2_object_ostatka_paket_v1_hisob;
-alter function public.t2_object_financials_v1(bigint, bigint, bigint[]) rename to _t2_object_financials_v1_hisob;
-alter function public.t2_rahbar_panel_v1(bigint, bigint, date, date, bigint) rename to _t2_rahbar_panel_v1_hisob;
-revoke all on function public._t2_nakopitelniy_v2_hisob(bigint, bigint, date, integer, boolean, integer), public._t2_object_ostatka_paket_v1_hisob(bigint, bigint, bigint[]),
-  public._t2_object_financials_v1_hisob(bigint, bigint, bigint[]), public._t2_rahbar_panel_v1_hisob(bigint, bigint, date, date, bigint) from public, anon, authenticated, service_role;
+-- ---------- 5) keshli yangi funksiyalar (ASL 6 funksiya O'ZGARMAYDI: nomi, tanasi, imzosi, ruxsati bir xil) ----------
+-- Har biri: ASL imzo bilan bir xil argumentlar -> AVVAL ruxsat tekshiruvi (keshdan oldin) -> versiya mos kelsa keshdan -> aks holda ASL funksiyani
+-- chaqirib natijani yozadi. VOLATILE (yozadi) + faqat service_role (asl ruxsat bilan bir xil).
 
 -- 5.1 nakopitelniy (eng og'ir: katta obyektda 60 s gacha)
-create or replace function public.t2_nakopitelniy_v2(p_obyekt_id bigint, p_actor_id bigint, p_davr date default null::date, p_limit integer default 500, p_faqat_faol boolean default true, p_offset integer default 0)
+create or replace function public.t2_kesh_nakopitelniy_v1(p_obyekt_id bigint, p_actor_id bigint, p_davr date default null::date, p_limit integer default 500, p_faqat_faol boolean default true, p_offset integer default 0)
  returns jsonb language plpgsql volatile security definer set search_path to 'public', 'pg_temp'
 as $function$
 declare v_komp bigint; v_kalit text; v_ver text; v_r jsonb; v_t0 timestamptz;
 begin
   select kompaniya_id into v_komp from public.t2_obyekt where id = p_obyekt_id;
-  if v_komp is null then return public._t2_nakopitelniy_v2_hisob(p_obyekt_id, p_actor_id, p_davr, p_limit, p_faqat_faol, p_offset); end if;
+  if v_komp is null then return public.t2_nakopitelniy_v2(p_obyekt_id, p_actor_id, p_davr, p_limit, p_faqat_faol, p_offset); end if;
   perform public.t2_actor_kompaniya_azo_tekshir(v_komp, p_actor_id);      -- ruxsat HAR DOIM keshdan oldin
   v_kalit := format('d=%s|l=%s|f=%s|o=%s', coalesce(p_davr::text, ''), coalesce(p_limit::text, ''), coalesce(p_faqat_faol::text, ''), coalesce(p_offset::text, ''));
   v_ver := public._t2_hisob_versiya_v1(v_komp, p_obyekt_id, public._t2_hisob_kod_v1(), 'oy');
   v_r := public._t2_kesh_ol('nakopitelniy', p_obyekt_id, v_kalit, v_ver);
   if v_r is not null then return v_r; end if;
   v_t0 := clock_timestamp();
-  v_r := public._t2_nakopitelniy_v2_hisob(p_obyekt_id, p_actor_id, p_davr, p_limit, p_faqat_faol, p_offset);
+  v_r := public.t2_nakopitelniy_v2(p_obyekt_id, p_actor_id, p_davr, p_limit, p_faqat_faol, p_offset);
   if v_r->>'ok' = 'true' then
     perform public._t2_kesh_yoz('nakopitelniy', v_komp, p_obyekt_id, v_kalit, v_ver, v_r, (extract(epoch from clock_timestamp() - v_t0) * 1000)::integer);
   end if;
@@ -246,7 +242,7 @@ begin
 end $function$;
 
 -- 5.2 ostatka paketi: HAR OBYEKT alohida keshlanadi, keyin yig'iladi
-create or replace function public.t2_object_ostatka_paket_v1(p_kompaniya_id bigint, p_actor_id bigint, p_object_ids bigint[])
+create or replace function public.t2_kesh_ostatka_paket_v1(p_kompaniya_id bigint, p_actor_id bigint, p_object_ids bigint[])
  returns jsonb language plpgsql volatile security definer set search_path to 'public', 'pg_temp'
 as $function$
 declare v_ids bigint[]; v_kod text; v_o bigint; v_ver text; v_e jsonb; v_hit jsonb := '[]'::jsonb; v_miss bigint[] := '{}'; v_vers jsonb := '{}'::jsonb; v_new jsonb; v_t0 timestamptz; v_ms integer;
@@ -256,11 +252,11 @@ begin
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'smeta.read');
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'fakt.read');
   if p_object_ids is null or coalesce(array_ndims(p_object_ids), 1) <> 1 or exists (select 1 from unnest(p_object_ids) x(id) where id is null or id <= 0) then
-    return public._t2_object_ostatka_paket_v1_hisob(p_kompaniya_id, p_actor_id, p_object_ids);   -- xatoni eski tana ko'taradi
+    return public.t2_object_ostatka_paket_v1(p_kompaniya_id, p_actor_id, p_object_ids);   -- xatoni asl funksiya ko'taradi
   end if;
   select coalesce(array_agg(distinct id order by id), '{}'::bigint[]) into v_ids from unnest(p_object_ids) x(id);
   if cardinality(v_ids) > 50 or exists (select 1 from unnest(v_ids) x(id) left join public.t2_obyekt o on o.id = x.id and o.kompaniya_id = p_kompaniya_id where o.id is null) then
-    return public._t2_object_ostatka_paket_v1_hisob(p_kompaniya_id, p_actor_id, p_object_ids);
+    return public.t2_object_ostatka_paket_v1(p_kompaniya_id, p_actor_id, p_object_ids);
   end if;
   v_kod := public._t2_hisob_kod_v1();
   foreach v_o in array v_ids loop
@@ -271,7 +267,7 @@ begin
   end loop;
   if cardinality(v_miss) > 0 then
     v_t0 := clock_timestamp();
-    v_new := public._t2_object_ostatka_paket_v1_hisob(p_kompaniya_id, p_actor_id, v_miss)->'objects';
+    v_new := public.t2_object_ostatka_paket_v1(p_kompaniya_id, p_actor_id, v_miss)->'objects';
     v_ms := (extract(epoch from clock_timestamp() - v_t0) * 1000 / cardinality(v_miss))::integer;
     for v_e in select e from jsonb_array_elements(v_new) e order by (e->>'obyekt_id')::bigint loop
       perform public._t2_kesh_yoz('ostatka', p_kompaniya_id, (v_e->>'obyekt_id')::bigint, '', v_vers->>(v_e->>'obyekt_id'), v_e, v_ms);
@@ -282,14 +278,14 @@ begin
     'objects', (select coalesce(jsonb_agg(e order by (e->>'obyekt_id')::bigint), '[]'::jsonb) from jsonb_array_elements(v_hit) e));
 end $function$;
 
--- 5.3 moliya paketi: shu usul; t2.fin_ichki=1 (kesh to'ldiruvchi, jonli hisob) — to'g'ridan-to'g'ri eski tana
-create or replace function public.t2_object_financials_v1(p_kompaniya_id bigint, p_actor_id bigint, p_object_ids bigint[])
+-- 5.3 moliya paketi: shu usul; t2.fin_ichki=1 (kesh to'ldiruvchi, jonli hisob) — to'g'ridan-to'g'ri asl funksiya
+create or replace function public.t2_kesh_financials_v1(p_kompaniya_id bigint, p_actor_id bigint, p_object_ids bigint[])
  returns jsonb language plpgsql volatile security definer set search_path to 'public', 'pg_temp'
 as $function$
 declare v_ids bigint[]; v_kod text; v_o bigint; v_ver text; v_e jsonb; v_hit jsonb := '[]'::jsonb; v_miss bigint[] := '{}'; v_vers jsonb := '{}'::jsonb; v_new jsonb; v_t0 timestamptz; v_ms integer;
 begin
   if coalesce(current_setting('t2.fin_ichki', true), '') = '1' then
-    return public._t2_object_financials_v1_hisob(p_kompaniya_id, p_actor_id, p_object_ids);
+    return public.t2_object_financials_v1(p_kompaniya_id, p_actor_id, p_object_ids);
   end if;
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'object.read');
@@ -297,11 +293,11 @@ begin
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'fakt.read');
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'f2.read');
   if p_object_ids is null or coalesce(array_ndims(p_object_ids), 1) <> 1 or exists (select 1 from unnest(p_object_ids) x(id) where id is null or id <= 0) then
-    return public._t2_object_financials_v1_hisob(p_kompaniya_id, p_actor_id, p_object_ids);
+    return public.t2_object_financials_v1(p_kompaniya_id, p_actor_id, p_object_ids);
   end if;
   select coalesce(array_agg(distinct id order by id), '{}'::bigint[]) into v_ids from unnest(p_object_ids) x(id);
   if cardinality(v_ids) > 200 or exists (select 1 from unnest(v_ids) x(id) left join public.t2_obyekt o on o.id = x.id and o.kompaniya_id = p_kompaniya_id where o.id is null) then
-    return public._t2_object_financials_v1_hisob(p_kompaniya_id, p_actor_id, p_object_ids);
+    return public.t2_object_financials_v1(p_kompaniya_id, p_actor_id, p_object_ids);
   end if;
   v_kod := public._t2_hisob_kod_v1();
   foreach v_o in array v_ids loop
@@ -312,7 +308,7 @@ begin
   end loop;
   if cardinality(v_miss) > 0 then
     v_t0 := clock_timestamp();
-    v_new := public._t2_object_financials_v1_hisob(p_kompaniya_id, p_actor_id, v_miss)->'objects';
+    v_new := public.t2_object_financials_v1(p_kompaniya_id, p_actor_id, v_miss)->'objects';
     v_ms := (extract(epoch from clock_timestamp() - v_t0) * 1000 / cardinality(v_miss))::integer;
     for v_e in select e from jsonb_array_elements(v_new) e order by (e->>'obyekt_id')::bigint loop
       perform public._t2_kesh_yoz('financials', p_kompaniya_id, (v_e->>'obyekt_id')::bigint, '', v_vers->>(v_e->>'obyekt_id'), v_e, v_ms);
@@ -323,23 +319,22 @@ begin
     'objects', (select coalesce(jsonb_agg(e order by (e->>'obyekt_id')::bigint), '[]'::jsonb) from jsonb_array_elements(v_hit) e));
 end $function$;
 
--- 5.4 F-2 reestri (kichik tana joyida: avval eski natija keshi, so'ng yangi qatlam, so'ng jonli hisob)
-create or replace function public.t2_akt_reestr_obyekt_v1(p_obyekt_id bigint, p_actor_id bigint, p_tur text default null::text)
+-- 5.4 F-2 reestri: butun natija (p_tur=null) keshlanadi, p_tur filtri keshdan keyin asl funksiya bilan bir xil
+create or replace function public.t2_kesh_akt_reestr_v1(p_obyekt_id bigint, p_actor_id bigint, p_tur text default null::text)
  returns jsonb language plpgsql volatile security definer set search_path to 'public', 'pg_temp'
 as $function$
 declare v_k bigint; v_n jsonb; v_ver text; v_t0 timestamptz;
 begin
   select o.kompaniya_id into v_k from public.t2_obyekt o where o.id = p_obyekt_id;
-  if v_k is null then return jsonb_build_object('ok', false, 'code', 'OBYEKT_NOT_FOUND'); end if;
+  if v_k is null then return public.t2_akt_reestr_obyekt_v1(p_obyekt_id, p_actor_id, p_tur); end if;
   perform public.t2_actor_kompaniya_azo_tekshir(v_k, p_actor_id);
   perform public.t2_require_permission_v2(v_k, p_actor_id, 'f2.read');
-  v_n := public._t2_kesh_natija_oqi_v1(p_obyekt_id, 'akt_reestr');
+  v_ver := public._t2_hisob_versiya_v1(v_k, p_obyekt_id, public._t2_hisob_kod_v1());
+  v_n := public._t2_kesh_ol('akt_reestr', p_obyekt_id, '', v_ver);
   if v_n is null then
-    v_ver := public._t2_hisob_versiya_v1(v_k, p_obyekt_id, public._t2_hisob_kod_v1());
-    v_n := public._t2_kesh_ol('akt_reestr', p_obyekt_id, '', v_ver);
-    if v_n is null then
-      v_t0 := clock_timestamp();
-      v_n := public._t2_akt_reestr_hisob_v1(p_obyekt_id);
+    v_t0 := clock_timestamp();
+    v_n := public.t2_akt_reestr_obyekt_v1(p_obyekt_id, p_actor_id, null);
+    if v_n is not null and v_n->>'ok' is distinct from 'false' then
       perform public._t2_kesh_yoz('akt_reestr', v_k, p_obyekt_id, '', v_ver, v_n, (extract(epoch from clock_timestamp() - v_t0) * 1000)::integer);
     end if;
   end if;
@@ -347,29 +342,29 @@ begin
   return jsonb_build_object('ok', true, 'qatorlar', coalesce((select jsonb_agg(t.e order by t.n) from jsonb_array_elements(v_n->'qatorlar') with ordinality t(e, n) where t.e->>'tur' = p_tur), '[]'::jsonb));
 end $function$;
 
--- 5.5 F-2 summa paketi (MCP/jami/ish-oqimi): obyekt versiyasi bilan (yuqoridagi izohga qarang)
-create or replace function public.t2_akt_summa_paket_v1(p_akt_id bigint, p_actor_id bigint)
+-- 5.5 F-2 summa paketi (MCP/jami/ish-oqimi): obyekt versiyasi bilan (tasdiqlangan F-2 ham: paket t2_qator/koef/svod ni o'qiydi)
+create or replace function public.t2_kesh_akt_summa_v1(p_akt_id bigint, p_actor_id bigint)
  returns jsonb language plpgsql volatile security definer set search_path to 'public', 'pg_temp'
 as $function$
-declare v_obyekt bigint; v_komp bigint; v_p jsonb; v_ver text; v_r jsonb; v_t0 timestamptz;
+declare v_obyekt bigint; v_komp bigint; v_ver text; v_r jsonb; v_t0 timestamptz;
 begin
   select a.obyekt_id, a.kompaniya_id into v_obyekt, v_komp from public.t2_akt a where a.id = p_akt_id and a.tur in ('f2', 'fakt');
-  if v_komp is null then return jsonb_build_object('ok', false, 'code', 'AKT_NOT_FOUND'); end if;
+  if v_komp is null then return public.t2_akt_summa_paket_v1(p_akt_id, p_actor_id); end if;
   perform public.t2_actor_kompaniya_azo_tekshir(v_komp, p_actor_id);
   perform public.t2_require_permission_v2(v_komp, p_actor_id, 'f2.read');
   v_ver := public._t2_hisob_versiya_v1(v_komp, v_obyekt, public._t2_hisob_kod_v1());
   v_r := public._t2_kesh_ol('akt_summa', v_obyekt, p_akt_id::text, v_ver);
   if v_r is not null then return v_r; end if;
   v_t0 := clock_timestamp();
-  select x.paket into v_p from public._t2_summa_paket_v1(array[v_obyekt], 'aktlar', array[p_akt_id]) x limit 1;
-  v_r := jsonb_build_object('ok', true, 'akt_id', p_akt_id, 'paket', v_p);
-  perform public._t2_kesh_yoz('akt_summa', v_komp, v_obyekt, p_akt_id::text, v_ver, v_r, (extract(epoch from clock_timestamp() - v_t0) * 1000)::integer);
+  v_r := public.t2_akt_summa_paket_v1(p_akt_id, p_actor_id);
+  if v_r->>'ok' = 'true' then
+    perform public._t2_kesh_yoz('akt_summa', v_komp, v_obyekt, p_akt_id::text, v_ver, v_r, (extract(epoch from clock_timestamp() - v_t0) * 1000)::integer);
+  end if;
   return v_r;
-end;
-$function$;
+end $function$;
 
 -- 5.6 rahbar paneli (kompaniya darajasi: obyekt_id=0; vaqt kaliti = kun; t2_obyekt_kesh holati versiyaga kiradi)
-create or replace function public.t2_rahbar_panel_v1(p_kompaniya_id bigint, p_actor_id bigint, p_davr_dan date default null::date, p_davr_gacha date default null::date, p_obyekt_id bigint default null::bigint)
+create or replace function public.t2_kesh_rahbar_panel_v1(p_kompaniya_id bigint, p_actor_id bigint, p_davr_dan date default null::date, p_davr_gacha date default null::date, p_obyekt_id bigint default null::bigint)
  returns jsonb language plpgsql volatile security definer set search_path to 'public', 'pg_temp'
 as $function$
 declare v_ob bigint[]; v_ver text; v_r jsonb; v_kalit text; v_qosh text; v_t0 timestamptz;
@@ -379,28 +374,35 @@ begin
   if (p_davr_dan is not null and p_davr_gacha is not null and p_davr_dan > p_davr_gacha)
      or (p_obyekt_id is not null and not exists (select 1 from public.t2_obyekt where id = p_obyekt_id and kompaniya_id = p_kompaniya_id))
      or coalesce(current_setting('t2.kesh_eskirgan', true), '') <> '' then
-    return public._t2_rahbar_panel_v1_hisob(p_kompaniya_id, p_actor_id, p_davr_dan, p_davr_gacha, p_obyekt_id);   -- xato yo'li / sessiya sozlamasiga bog'liq
+    return public.t2_rahbar_panel_v1(p_kompaniya_id, p_actor_id, p_davr_dan, p_davr_gacha, p_obyekt_id);   -- xato yo'li / sessiya sozlamasiga bog'liq
   end if;
   if p_obyekt_id is not null then v_ob := array[p_obyekt_id];
   else select coalesce(array_agg(id order by id), '{}') into v_ob from public.t2_obyekt where kompaniya_id = p_kompaniya_id; end if;
   v_qosh := md5(public._t2_kesh_panel_holat_v1(v_ob)::text
     || coalesce((select jsonb_agg(jsonb_build_array(k.obyekt_id, k.hisoblandi) order by k.obyekt_id)::text from public.t2_obyekt_kesh k where k.obyekt_id = any (v_ob)), '')
     || coalesce((select string_agg(i.obyekt_id::text, ',' order by i.obyekt_id) from public.t2_obyekt_kesh_iflos i where i.obyekt_id = any (v_ob)), ''));
-  v_kalit := format('dan=%s|gacha=%s|ob=%s', coalesce(p_davr_dan::text, ''), coalesce(p_davr_gacha::text, ''), coalesce(p_obyekt_id::text, ''));
+  v_kalit := format('dan=%s|gacha=%s|ob=%s|k=%s', coalesce(p_davr_dan::text, ''), coalesce(p_davr_gacha::text, ''), coalesce(p_obyekt_id::text, ''), p_kompaniya_id);
   v_ver := public._t2_hisob_versiya_v1(p_kompaniya_id, 0, public._t2_hisob_kod_v1(), 'kun', v_qosh);
-  v_r := public._t2_kesh_ol('rahbar_panel', 0, v_kalit || '|k=' || p_kompaniya_id, v_ver);
+  v_r := public._t2_kesh_ol('rahbar_panel', 0, v_kalit, v_ver);
   if v_r is not null then return v_r; end if;
   v_t0 := clock_timestamp();
-  v_r := public._t2_rahbar_panel_v1_hisob(p_kompaniya_id, p_actor_id, p_davr_dan, p_davr_gacha, p_obyekt_id);
+  v_r := public.t2_rahbar_panel_v1(p_kompaniya_id, p_actor_id, p_davr_dan, p_davr_gacha, p_obyekt_id);
   if v_r->>'ok' = 'true' then
-    perform public._t2_kesh_yoz('rahbar_panel', p_kompaniya_id, 0, v_kalit || '|k=' || p_kompaniya_id, v_ver, v_r, (extract(epoch from clock_timestamp() - v_t0) * 1000)::integer);
+    perform public._t2_kesh_yoz('rahbar_panel', p_kompaniya_id, 0, v_kalit, v_ver, v_r, (extract(epoch from clock_timestamp() - v_t0) * 1000)::integer);
   end if;
   return v_r;
 end $function$;
 
-revoke all on function public.t2_nakopitelniy_v2(bigint, bigint, date, integer, boolean, integer), public.t2_object_ostatka_paket_v1(bigint, bigint, bigint[]),
-  public.t2_object_financials_v1(bigint, bigint, bigint[]), public.t2_akt_reestr_obyekt_v1(bigint, bigint, text), public.t2_akt_summa_paket_v1(bigint, bigint),
-  public.t2_rahbar_panel_v1(bigint, bigint, date, date, bigint) from public, anon, authenticated;
-grant execute on function public.t2_nakopitelniy_v2(bigint, bigint, date, integer, boolean, integer), public.t2_object_ostatka_paket_v1(bigint, bigint, bigint[]),
-  public.t2_object_financials_v1(bigint, bigint, bigint[]), public.t2_akt_reestr_obyekt_v1(bigint, bigint, text), public.t2_akt_summa_paket_v1(bigint, bigint),
-  public.t2_rahbar_panel_v1(bigint, bigint, date, date, bigint) to service_role;
+revoke all on function public.t2_kesh_nakopitelniy_v1(bigint, bigint, date, integer, boolean, integer), public.t2_kesh_ostatka_paket_v1(bigint, bigint, bigint[]),
+  public.t2_kesh_financials_v1(bigint, bigint, bigint[]), public.t2_kesh_akt_reestr_v1(bigint, bigint, text), public.t2_kesh_akt_summa_v1(bigint, bigint),
+  public.t2_kesh_rahbar_panel_v1(bigint, bigint, date, date, bigint) from public, anon, authenticated;
+grant execute on function public.t2_kesh_nakopitelniy_v1(bigint, bigint, date, integer, boolean, integer), public.t2_kesh_ostatka_paket_v1(bigint, bigint, bigint[]),
+  public.t2_kesh_financials_v1(bigint, bigint, bigint[]), public.t2_kesh_akt_reestr_v1(bigint, bigint, text), public.t2_kesh_akt_summa_v1(bigint, bigint),
+  public.t2_kesh_rahbar_panel_v1(bigint, bigint, date, date, bigint) to service_role;
+
+comment on function public.t2_kesh_akt_reestr_v1(bigint, bigint, text) is 'F-2 reestri keshli o''rami: ASL t2_akt_reestr_obyekt_v1 natijasini versiya (jurnal) bo''yicha saqlaydi, hisob mantig''i yo''q. versiya: texnik (hisob asl funksiyada).';
+comment on function public.t2_kesh_nakopitelniy_v1(bigint, bigint, date, integer, boolean, integer) is 'Nakopitelniy keshli o''rami: ASL t2_nakopitelniy_v2. versiya: texnik (hisob asl funksiyada).';
+comment on function public.t2_kesh_ostatka_paket_v1(bigint, bigint, bigint[]) is 'Ostatka paketi keshli o''rami: ASL t2_object_ostatka_paket_v1. versiya: texnik (hisob asl funksiyada).';
+comment on function public.t2_kesh_financials_v1(bigint, bigint, bigint[]) is 'Moliya paketi keshli o''rami: ASL t2_object_financials_v1. versiya: texnik (hisob asl funksiyada).';
+comment on function public.t2_kesh_akt_summa_v1(bigint, bigint) is 'Akt summa paketi keshli o''rami: ASL t2_akt_summa_paket_v1. versiya: texnik (hisob asl funksiyada).';
+comment on function public.t2_kesh_rahbar_panel_v1(bigint, bigint, date, date, bigint) is 'Rahbar paneli keshli o''rami: ASL t2_rahbar_panel_v1. versiya: texnik (hisob asl funksiyada).';

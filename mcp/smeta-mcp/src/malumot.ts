@@ -98,7 +98,7 @@ const ayir2 = (a: number | null | undefined, b: number | null | undefined) => (a
 
 /** F-2 (akt) jami — FAQAT server yadrosidan: t2_akt_summa_paket_v1 (akt o'z podvali, svod/yaxlit). */
 export async function aktSummaServer(m: Mijoz, aktId: number, aktor: number): Promise<SummaJuft> {
-  const j = (await m.query<{ j: { ok?: boolean; code?: string; xato?: unknown; paket?: Record<string, unknown> } | null }>('select public.t2_akt_summa_paket_v1($1, $2) as j', [aktId, aktor])).rows[0]?.j;
+  const j = (await m.query<{ j: { ok?: boolean; code?: string; xato?: unknown; paket?: Record<string, unknown> } | null }>('select public.t2_kesh_akt_summa_v1($1, $2) as j', [aktId, aktor])).rows[0]?.j;
   if (!j || j.ok === false || !j.paket) {
     const k = j && typeof j === 'object' ? String(j.code ?? j.xato ?? JSON.stringify(j)) : 'javob yo\'q';
     throw new Error(`t2_akt_summa_paket_v1: ${k}`);

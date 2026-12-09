@@ -15,7 +15,7 @@ describe('f2_jami — portfel yaxlitligi', () => {
   it('manfiy va nolni saqlaydi, noma’lum summa faqat tegishli jamiga o‘tadi', async () => {
     const { mu } = mockMuhit((sql, p) => {
       if (sql.includes('from public.t2_akt a')) return lot;
-      if (sql.includes('t2_akt_summa_paket_v1')) return [{ j: { ok: true, paket: summalar(p[0] === 1 ? -20.12 : p[0] === 2 ? 0 : null) } }];
+      if (sql.includes('t2_kesh_akt_summa_v1')) return [{ j: { ok: true, paket: summalar(p[0] === 1 ? -20.12 : p[0] === 2 ? 0 : null) } }];
     });
     const r = JSON.parse((await toolChaqir(f2Jami, mu, { kompaniya_id: 1 })).content[0].text);
     expect(r).toMatchObject({
@@ -27,11 +27,11 @@ describe('f2_jami — portfel yaxlitligi', () => {
   it('limitni sezadi va qaytmagan paket uchun nol bermaydi', async () => {
     const { mu, h } = mockMuhit((sql) => {
       if (sql.includes('from public.t2_akt a')) return lot.slice(0, 2);
-      if (sql.includes('t2_akt_summa_paket_v1')) return [{ j: { ok: false } }];
+      if (sql.includes('t2_kesh_akt_summa_v1')) return [{ j: { ok: false } }];
     });
     const r = JSON.parse((await toolChaqir(f2Jami, mu, { kompaniya_id: 1, limit: 1 })).content[0].text);
     expect(r).toMatchObject({ toliq: false, kesilgan: true, jami: { aktlar: 1, qqs_bilan: null }, xatolar: [expect.stringContaining('akt 1')] });
-    expect(h.sorovlar.filter((s) => s.sql.includes('t2_akt_summa_paket_v1'))).toHaveLength(1);
+    expect(h.sorovlar.filter((s) => s.sql.includes('t2_kesh_akt_summa_v1'))).toHaveLength(1);
   });
 });
 
@@ -285,14 +285,14 @@ describe('MINUS qatorlar («normaga keltirish») — F2 ga ishora bilan kiradi',
       ?? (sql.includes('from public.t2_akt where id') ? [{ id: 821, obyekt_id: 900, kompaniya_id: 1, tur: 'f2', holat: 'qoralama', lifecycle_status: 'draft', versiya: 2, raqam: '5', oy: '2026-10-01' }]
         : sql.includes('from public.t2_akt_qator where akt_id') ? [{ qator_id: 11, hajm: 2.5, certified_quantity: 2.5, certified_unit_price: 10, certified_amount: 25, provenance_status: 'source_certified', certified_source_hash: null, raw_snapshot: {}, izoh: null }]
           : sql.includes('abs(h.f2_mumkin_hajm) > 0.000001') ? [{ qator_id: 12, ota_id: null, tur: 'rs', kod: null, nom: 'Chegirma', birlik: 'm3', kat: 'МАТ', mumkin: -2.5, smeta_narx: 10 }]
-            : sql.includes('select public.t2_akt_summa_paket_v1') ? [{ j: { ok: true, paket: yozildi
+            : sql.includes('select public.t2_kesh_akt_summa_v1') ? [{ j: { ok: true, paket: yozildi
               ? { ustamasiz: 0, ustamali: 0, qqs_bilan: 0 } : { ustamasiz: 25, ustamali: 26.75, qqs_bilan: 29.96 } } }]
               : sql.includes('"t2_f2_qoralama_yangila_v1"(') ? (yozildi = true, [{ x: { ok: true, versiya: 3 } }]) : []));
     const j = await toolChaqir(f2QoralamaTahrir, mu, { akt_id: 821, qosh_mumkindan: [12] });
     expect(j.isError, j.content[0].text).toBeFalsy();
     const r = JSON.parse(j.content[0].text);
     expect(r.natija).toMatchObject({ qoshildi: 1, oldin: { qatorlar: 1, summa: { ustamasiz: 25, ustamali: 26.75, qqs_bilan: 29.96 } }, keyin: { qatorlar: 2, summa: { ustamasiz: 0 } } });
-    expect(h.sorovlar.filter((x) => x.sql.includes('select public.t2_akt_summa_paket_v1'))).toHaveLength(2);
+    expect(h.sorovlar.filter((x) => x.sql.includes('select public.t2_kesh_akt_summa_v1'))).toHaveLength(2);
     expect(h.sorovlar.at(-1)!.sql).toBe('ROLLBACK');
     const yuk = JSON.parse(String(chaqiruv(h, 't2_f2_qoralama_yangila_v1')!.params[4]));
     expect(yuk.find((q: { qator_id: number }) => q.qator_id === 12)).toMatchObject({ certified_quantity: -2.5, certified_unit_price: 10, certified_amount: -25 });
@@ -308,7 +308,7 @@ describe('f2_qoralama_tahrir pereraschet minus (mock)', () => {
             { qator_id: 826000, ota_id: 825979, tur: 'rs', kod: '006327', nom: 'Beton B20', birlik: 'М3', kat: 'МАТ', ortiqcha: -1036.845845, f2_narx: 492188, smeta_narx: 508929 },
             { qator_id: 828343, ota_id: 828342, tur: 'bl', kod: 'E6-1-34-2', nom: 'Rigel', birlik: '100 м3', kat: null, ortiqcha: -3.44702, f2_narx: null, smeta_narx: 0 },
             { qator_id: 13, ota_id: 1, tur: 'rs', kod: null, nom: 'qoralamada bor', birlik: 'т', kat: 'МАТ', ortiqcha: -1, f2_narx: 5, smeta_narx: 5 }]
-            : sql.includes('select public.t2_akt_summa_paket_v1') ? [{ j: { ok: true, paket: { ustamasiz: 0, ustamali: 0, qqs_bilan: 0 } } }]
+            : sql.includes('select public.t2_kesh_akt_summa_v1') ? [{ j: { ok: true, paket: { ustamasiz: 0, ustamali: 0, qqs_bilan: 0 } } }]
               : sql.includes('"t2_f2_qoralama_yangila_v1"(') ? [{ x: { ok: true, versiya: 10 } }] : []));
     const j = await toolChaqir(f2QoralamaTahrir, mu, { akt_id: 2130, ortiqcha_bolim_id: 825768 });
     expect(j.isError, j.content[0].text).toBeFalsy();
@@ -330,7 +330,7 @@ describe('f2_qoralama_tahrir mumkin_bolim_id (mock)', () => {
             : sql.includes('abs(h.f2_mumkin_hajm) > 0.000001') ? [
               { qator_id: 21, ota_id: 20, tur: 'rs', kod: null, nom: 'bor', birlik: 'т', kat: 'МАТ', mumkin: 1, smeta_narx: 5 },
               { qator_id: 22, ota_id: 20, tur: 'rs', kod: null, nom: 'yangi', birlik: 'т', kat: 'МАТ', mumkin: 2, smeta_narx: 5 }]
-              : sql.includes('select public.t2_akt_summa_paket_v1') ? [{ j: { ok: true, paket: { ustamasiz: 0, ustamali: 0, qqs_bilan: 0 } } }]
+              : sql.includes('select public.t2_kesh_akt_summa_v1') ? [{ j: { ok: true, paket: { ustamasiz: 0, ustamali: 0, qqs_bilan: 0 } } }]
                 : sql.includes('"t2_f2_qoralama_yangila_v1"(') ? [{ x: { ok: true, versiya: 10 } }] : []));
     const j = await toolChaqir(f2QoralamaTahrir, mu, { akt_id: 2130, mumkin_bolim_id: 20 });
     expect(j.isError, j.content[0].text).toBeFalsy();

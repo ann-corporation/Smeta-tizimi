@@ -67,7 +67,7 @@ export async function verifiedPageContext(rpc: JarvisReadRpc, scope: JarvisObjec
       !jarvisHasPermission(men, scope.company, 'f2.read')) return null;
   const selected = await resolveJarvisObject(rpc, scope);
   if (selected.tur !== 'bor') return null;
-  const result = await rpc('t2_akt_reestr_obyekt_v1', { p_actor_id: scope.actor, p_obyekt_id: selected.obyekt.id, p_tur: 'f2' });
+  const result = await rpc('t2_kesh_akt_reestr_v1', { p_actor_id: scope.actor, p_obyekt_id: selected.obyekt.id, p_tur: 'f2' });
   const rows = result.ok && Array.isArray(result.data.qatorlar) ? result.data.qatorlar : [];
   const matches = rows.filter(row => row?.id === act && row.tur === 'f2' && row.obyekt_id === selected.obyekt.id && row.kompaniya_id === scope.company);
   return matches.length === 1 ? { obyekt_id: selected.obyekt.id, akt_id: Number(act), raqam: matches[0].raqam, oy: matches[0].oy } : null;

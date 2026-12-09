@@ -57,7 +57,7 @@ export const f2Jami = tool({
     const xatolar: string[] = [];
     const kesilgan = aktlar.rows.length > limit;
     for (const r of aktlar.rows.slice(0, limit)) {
-      const j = (await m.query<{ j: { ok?: boolean; paket?: Record<string, unknown> } }>('select public.t2_akt_summa_paket_v1($1, $2) as j', [r.id, mu.aktorKerak()])).rows[0]?.j;
+      const j = (await m.query<{ j: { ok?: boolean; paket?: Record<string, unknown> } }>('select public.t2_kesh_akt_summa_v1($1, $2) as j', [r.id, mu.aktorKerak()])).rows[0]?.j;
       const p = j?.ok ? (j.paket ?? null) : null;
       if (!p) xatolar.push(`akt ${String(r.id)}: summa paketi qaytmadi`);
       const summa = { ustamasiz: son(p?.ustamasiz), ustamali: son(p?.ustamali), qqs: son(p?.qqs), qqs_bilan: son(p?.qqs_bilan) };

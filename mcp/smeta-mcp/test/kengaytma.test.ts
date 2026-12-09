@@ -104,7 +104,7 @@ function umumiyBaza(extra?: (sql: string, p: unknown[]) => unknown) {
     if (sql.includes('from public.t2_akt where id')) {
       return [{ id: 20, obyekt_id: 900, kompaniya_id: 1, tur: 'f2', holat: 'tasdiqlangan', lifecycle_status: 'approved', versiya: 4, raqam: '12', oy: '2026-10-01' }];
     }
-    if (sql.includes('t2_akt_summa_paket_v1')) {
+    if (sql.includes('t2_kesh_akt_summa_v1')) {
       return [{ j: { ok: true, paket: { ustamasiz: aktSumma, ustamali: aktSumma * 1.2, qqs: aktSumma * 0.144, qqs_bilan: aktSumma * 1.344, narxsiz_soni: 0 } } }];
     }
     if (sql.includes('_t2_summa_paket_v1')) {
@@ -309,9 +309,9 @@ describe('yangi smeta tahrir, bo\'lim va o\'zgarish toollari', () => {
 describe('moliya, ombor/M-29, AOSR va topshiriq toollari', () => {
   it('rahbar_panel, shartnoma_svod filtr va sahifalash, obyekt_moliya', async () => {
     const { mu } = mockMuhit(umumiyBaza((sql) => {
-      if (sql.includes('t2_rahbar_panel_v1')) return [{ r: { jami_smeta: 100000 } }];
+      if (sql.includes('t2_kesh_rahbar_panel_v1')) return [{ r: { jami_smeta: 100000 } }];
       if (sql.includes('t2_shartnoma_svod_v1')) return [{ r: { jami: { soni: 2 }, shartnomalar: [{ id: 10, loyiha_id: 5 }, { id: 11, loyiha_id: 6 }] } }];
-      if (sql.includes('t2_object_financials_v1')) return [{ r: { obyektlar: [{ id: 900 }] } }];
+      if (sql.includes('t2_kesh_financials_v1')) return [{ r: { obyektlar: [{ id: 900 }] } }];
       return undefined;
     }));
     const rp = JSON.parse((await toolChaqir(rahbarPanel, mu, { kompaniya_id: 1 })).content[0].text);

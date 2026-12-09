@@ -27,7 +27,7 @@ export const rahbarPanel = tool({
       if (Number(ob.kompaniya_id) !== a.kompaniya_id) throw new Error(`Obyekt #${a.obyekt_id} bu kompaniyaga tegishli emas.`);
     }
     const r = (await m.query<{ r: unknown }>(
-      'select public.t2_rahbar_panel_v1($1, $2, $3, $4, $5) as r',
+      'select public.t2_kesh_rahbar_panel_v1($1, $2, $3, $4, $5) as r',
       [a.kompaniya_id, aktor, a.davr_dan ?? null, a.davr_gacha ?? null, a.obyekt_id ?? null])).rows[0]?.r;
     return { kompaniya_id: a.kompaniya_id, ...(a.obyekt_id != null ? { obyekt_id: a.obyekt_id } : {}), panel: r ?? null };
   }),
@@ -86,7 +86,7 @@ export const obyektMoliya = tool({
     if (mu.kompaniyaDoira && !mu.kompaniyaDoira.includes(a.kompaniya_id)) throw new Error('RUXSAT_YOQ: bu kompaniyaga ruxsat yo\'q.');
     await azoTekshir(m, a.kompaniya_id, aktor);
     const r = (await m.query<{ r: unknown }>(
-      'select public.t2_object_financials_v1($1, $2, $3::bigint[]) as r',
+      'select public.t2_kesh_financials_v1($1, $2, $3::bigint[]) as r',
       [a.kompaniya_id, aktor, [...new Set(a.obyekt_ids)]])).rows[0]?.r;
     return { kompaniya_id: a.kompaniya_id, obyekt_ids: a.obyekt_ids, moliya: r ?? null };
   }),

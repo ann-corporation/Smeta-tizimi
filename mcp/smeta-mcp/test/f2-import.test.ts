@@ -45,7 +45,7 @@ describe('f2_import (dry_run)', () => {
     const { mu, h } = mockMuhit((sql) => {
       if (sql.includes('from public.t2_obyekt where id')) return [{ id: 900, nom: 'Sinov', kompaniya_id: 1 }];
       if (sql.includes('from public.t2_qator where obyekt_id')) return SMETA;
-      if (sql.includes('t2_nakopitelniy_v2')) return [{ n: { ok: true, qatorlar: [], keyingi_offset: null } }];
+      if (sql.includes('t2_kesh_nakopitelniy_v1')) return [{ n: { ok: true, qatorlar: [], keyingi_offset: null } }];
       if (sql.includes('from public.t2_akt_qator')) return [];
       if (sql.includes('from public.t2_akt where obyekt_id')) return [];
       if (sql.includes('proargnames')) return [AKT_TAVSIF];
@@ -79,7 +79,7 @@ describe('f2_import (dry_run)', () => {
   it('qo\'lda bog\'lash: noma\'lum uid — aniq xato', async () => {
     const fayl = faylYoz();
     const { mu } = mockMuhit((sql) => (sql.includes('from public.t2_obyekt where id') ? [{ id: 900, nom: 'S', kompaniya_id: 1 }]
-      : sql.includes('from public.t2_qator where obyekt_id') ? SMETA : sql.includes('t2_nakopitelniy_v2') ? [{ n: { ok: true, qatorlar: [], keyingi_offset: null } }] : []));
+      : sql.includes('from public.t2_qator where obyekt_id') ? SMETA : sql.includes('t2_kesh_nakopitelniy_v1') ? [{ n: { ok: true, qatorlar: [], keyingi_offset: null } }] : []));
     const j = await toolChaqir(f2Import, mu, { obyekt_id: 900, fayl_yoli: fayl, boglar: [{ uid: 'YOQ!1', qator_id: 11 }], dry_run: true });
     expect(j.isError).toBe(true);
     expect(j.content[0].text).toMatch(/uid topilmadi/);

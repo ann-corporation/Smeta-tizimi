@@ -142,7 +142,7 @@ async function oqish(env: Env, s: Sess, kid: number, nom: OqishNomi, a: Normal):
       return json({ ok: true, obyekt: ob, soni: q.length, qatorlar: q.map((x) => ({ ...x, holat: hm.get(Number(x.id)) ?? null })), izoh: IZOH });
     }
     case 'nakopitelniy': {
-      const r = await rpc<Record<string, unknown>>(env, 't2_nakopitelniy_v2', { p_obyekt_id: obyektId, p_actor_id: aid, p_davr: a.davr ? `${a.davr}-01` : null, p_limit: 1, p_faqat_faol: true, p_offset: 0 });
+      const r = await rpc<Record<string, unknown>>(env, 't2_kesh_nakopitelniy_v1', { p_obyekt_id: obyektId, p_actor_id: aid, p_davr: a.davr ? `${a.davr}-01` : null, p_limit: 1, p_faqat_faol: true, p_offset: 0 });
       if (r.status === 403 || (r.data as { code?: string } | null)?.code === '42501') return fail('PERMISSION_DENIED', 403);
       if (!r.data || r.status >= 400 || r.data.ok === false) return fail(String((r.data as { code?: string } | null)?.code ?? 'SERVER_XATO'), r.status >= 500 ? 502 : 400);
       return json({ ok: true, obyekt: ob, davr: r.data.davr ?? a.davr ?? null, jami: r.data.jami ?? null, davrlar: (Array.isArray(r.data.davrlar) ? r.data.davrlar : []).slice(0, 24), izoh: IZOH });

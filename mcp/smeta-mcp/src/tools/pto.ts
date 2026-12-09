@@ -324,7 +324,7 @@ export const nakopitelniy = tool({
       const ob = await obyektBormi(m, a.obyekt_id);
       const qatorlar: NakQ[] = []; let bosh: Record<string, unknown> | null = null; let offset = 0;
       for (let sahifa = 0; sahifa < 200; sahifa++) {
-        const r = (await m.query<{ n: Record<string, unknown> }>('select public.t2_nakopitelniy_v2(p_obyekt_id => $1::bigint, p_actor_id => $2::bigint, p_davr => $3::date, p_limit => 5000, p_faqat_faol => $4::boolean, p_offset => $5::int) as n',
+        const r = (await m.query<{ n: Record<string, unknown> }>('select public.t2_kesh_nakopitelniy_v1(p_obyekt_id => $1::bigint, p_actor_id => $2::bigint, p_davr => $3::date, p_limit => 5000, p_faqat_faol => $4::boolean, p_offset => $5::int) as n',
           [a.obyekt_id, aktor, a.davr ? `${a.davr}-01` : null, a.faqat_faol !== false, offset])).rows[0]?.n;
         if (!r || r.ok === false) throw new Error(`t2_nakopitelniy_v2: ${xatoIzoh(r ?? 'javob yo\'q')}`);
         if (!bosh) bosh = r;

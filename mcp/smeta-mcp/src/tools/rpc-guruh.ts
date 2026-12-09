@@ -212,7 +212,7 @@ export const MOLIYA_OL: GuruhTarifi = {
   amallar: {
     sverka_moslash: 't2_sverka_moslash_v1', forma3_akt_taklif: 't2_forma3_akt_taklif_v1', forma3_shartnoma_royxat: 't2_forma3_shartnoma_royxat_v2',
     forma3_shartnoma_aktlar: 't2_forma3_shartnoma_aktlar_v1', kutilmoqda: 't2_kutilmoqda_v1', pto_nazorat: 't2_pto_nazorat_v1',
-    ostatka_paket: 't2_object_ostatka_paket_v1', f2_qoralama_preview: 't2_f2_qoralama_preview_v1', kesh_farq: 't2_kesh_farq_v1', token_holat: 't2_token_holat_v1',
+    ostatka_paket: 't2_kesh_ostatka_paket_v1', f2_qoralama_preview: 't2_f2_qoralama_preview_v1', kesh_farq: 't2_kesh_farq_v1', token_holat: 't2_token_holat_v1',
     bux_hisobot: 't2_bux_hisobot_v1', bux_obyekt_pnl: 't2_bux_obyekt_pnl_v1', bux_qqs_holat: 't2_bux_qqs_holat_v1', bux_ish_haqi_holat: 't2_bux_ish_haqi_holat_v1',
     bux_mat_sverka: 't2_bux_mat_sverka_v1', bux_ustama_holat: 't2_bux_ustama_holat_v1', bux_pul_korinish: 't2_bux_pul_korinish_v1', bux_os: 't2_bux_os_v1',
   },

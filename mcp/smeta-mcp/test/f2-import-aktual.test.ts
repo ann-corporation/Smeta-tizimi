@@ -50,7 +50,7 @@ function baza(qism: { fakt?: Array<{ qator_id: number; hajm: number }>; aktRpc?:
     if (sql.includes('from public.t2_obyekt where id')) return [{ id: 900, nom: 'Sinov', kompaniya_id: 1 }];
     if (sql.includes('from public.t2_qator where obyekt_id')) return SMETA;
     if (sql.includes('t2_smeta_versiya_moslik')) return MOSLIK;
-    if (sql.includes('t2_nakopitelniy_v2')) return [{ n: { ok: true, qatorlar: [], keyingi_offset: null } }];
+    if (sql.includes('t2_kesh_nakopitelniy_v1')) return [{ n: { ok: true, qatorlar: [], keyingi_offset: null } }];
     if (sql.includes("a.tur = 'fakt'")) return qism.fakt ?? [];
     if (sql.includes('from public.t2_akt_qator')) return [];
     if (sql.includes('from public.t2_akt where obyekt_id')) return [];
