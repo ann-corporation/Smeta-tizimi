@@ -47,3 +47,6 @@ export { lugatKengaytir } from '../../../frontend/src/lib/qurilish-lugat';
 export { kutilayotganOsish, qamrovDaraja } from '../../../frontend/src/lib/narx-dinamika/hisob';
 export { nomalumRoyxat, paketTekshir, resursKalitSoz, resursTanla, sezgirlikHisobla } from '../../../frontend/src/lib/narx-dinamika/javob';
 export { PROGNOZ_MIN_OY, prognozQur } from '../../../frontend/src/lib/narx-dinamika/prognoz';
+// AOSR eksporti (aosr amal:eksport): egasining АКТ shabloni (xlsx) — sayt bilan YAGONA manba, baza so'rovisiz.
+export { aosrShablonXlsx, aosrShablonZip } from '../../../frontend/src/lib/aosr-shablon/yoz';
+export { aosrFaylNomi, type AosrKirish } from '../../../frontend/src/lib/aosr-export';
