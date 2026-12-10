@@ -7,6 +7,7 @@ import type { Mijoz } from '../db';
 import { obyektBormi } from '../malumot';
 import { obyektIdS, tool } from '../tool';
 import { aosrFaylBiriktir, aosrKomissiyaToldir, aosrSanaMuammo } from './aosr-imzo';
+import { AOSR_YADRO_OQISH, AOSR_YADRO_YOZISH, aosrQoralamaV2, aosrYadroObyektId, aosrYadroOqish, aosrYadroYoz, type AosrYadroAmal } from './aosr-yadro';
 import { azoTekshir, dryRunT, opS, qisqa, quruq, rpcOk, sanaS } from './ish-oqimi';
 
 // ───────────────────────────── 1. aosr_royxat + aosr ─────────────────────────────
@@ -62,9 +63,14 @@ export const aosr = tool({
     + 'Hisobotlar: `amal:"yetishmaydi"` (yashirin ishga akt yo\'q; bog\'lanmaganlar alohida), `amal:"avto_qoralama"` (akt yo\'q ishlar uchun QORALAMA, dry_run standart true), `amal:"hajm_farq"` (akt hajmi vs F-2); '
     + '`amal:"sana_muammo"` — (`obyekt_id`, `muammo_turi`: buzuq|teskari|kelajak|sanasiz|hammasi) noto\'g\'ri/sanasiz sanali aktlar ro\'yxati, faqat o\'qish; '
     + '`amal:"komissiya_toldir"` — (`obyekt_id`, ixtiyoriy `aosr_ids`) BO\'SH komissiyani obyekt/loyiha imzochilaridan to\'ldirish (mavjudini bosmaydi; dry_run standart true); '
-    + '`amal:"fayl_biriktir"` — (`aosr_id`, `document_id`, `fayl_tur`: pdf|skan, `imzolangan`) akt PDF yoki imzolangan skanini biriktirish; fayl avval saytda (Disk) saqlangan bo\'lishi shart, imzolangan skan holatni «qogoz» qiladi.',
+    + '`amal:"fayl_biriktir"` — (`aosr_id`, `document_id`, `fayl_tur`: pdf|skan, `imzolangan`) akt PDF yoki imzolangan skanini biriktirish; fayl avval saytda (Disk) saqlangan bo\'lishi shart, imzolangan skan holatni «qogoz» qiladi. '
+    + 'AOSR YADROSI: `amal:"tahrir"` — (`aosr_id` + maydonlar: ish_tavsifi, materiallar [{nomi,marka,xarakteristika,soni,birlik}], loyiha_hujjati, keyingi_ishlar, chetlanishlar, boshlanish_sana, tugash_sana, komissiya [{rol,tashkilot,lavozim,fio}], blank_varianti, raqam, seriya, subpudratchi_nom, asos_aosr_id; `dry_run` — farqni ko\'rsatadi, yozmaydi; yozishda `kutilgan_versiya` tavsiya); '
+    + '`amal:"qoralama_yarat"` + `aktlar` — ommaviy akt: tur aosr|ustanovka (АУ)|sinov, `seriya` (kod), qo\'lda `raqam` (bo\'sh = seriyada keyingi), `qator_id` (svodka pozitsiyasi) + `hajm_natural`/`birlik`/`jami_natural` (302 nasosdan 222), `sxema` [{varaq_kod,pozitsiya,hajm_natural}] (ИС), `asos` {seriya,raqam} (sinov -> АОСР/АУ), `sinov` {sinov_turi,r_ishchi,r_sinov,ushlab_turish_daq,bosim_tushishi,manometr_no,qiyoslash_muddati,natija}; ketma-ket aktlar rad etilmaydi, keyingi bosqich avvalgisi yopilgach imzolanadi; '
+    + '`amal:"seriya_yoz"` (obyekt_id, seriya_kod, seriya_nom, subpudratchi_nom, tur) / `amal:"seriya_royxat"` (raqam bo\'shliqlari, keyingi raqam); `amal:"shablon"` (obyekt_id, subpudratchi_nom?, blank_varianti, komissiya, qollash, ochir) — standart komissiya/blank; '
+    + '`amal:"sinov"` (aosr_id, sinov{...}, asos_aosr_id); `amal:"sxema_bogla"` (aosr_id, sxema[{varaq_kod,pozitsiya,hajm_natural,birlik}]) / `amal:"sxema_holat"` (obyekt_id, varaq_kod?) — ИС pozitsiyasini qaysi aktlar yopgani.',
   kirish: {
-    amal: z.enum(['royxat', 'bogla', 'qoralama_yarat', 'sana_muammo', 'komissiya_toldir', 'fayl_biriktir', 'bog_taklif', 'bog_tasdiq', 'yetishmaydi', 'avto_qoralama', 'hajm_farq']).optional().describe('standart: royxat (eskirgan — aosr_royxat dan foydalaning)'),
+    amal: z.enum(['royxat', 'bogla', 'qoralama_yarat', 'sana_muammo', 'komissiya_toldir', 'fayl_biriktir', 'bog_taklif', 'bog_tasdiq', 'yetishmaydi', 'avto_qoralama', 'hajm_farq',
+      'tahrir', 'seriya_yoz', 'seriya_royxat', 'shablon', 'sinov', 'sxema_bogla', 'sxema_holat']).optional().describe('standart: royxat (eskirgan — aosr_royxat dan foydalaning)'),
     obyekt_id: obyektIdS.optional(),
     aosr_id: z.number().int().positive().optional(),
     bog: z.array(z.object({
@@ -92,6 +98,28 @@ export const aosr = tool({
     imzolangan: z.boolean().optional().describe('fayl_biriktir: imzolangan skan (holat → qogoz)'),
     muammo_turi: z.enum(['buzuq', 'teskari', 'kelajak', 'sanasiz', 'hammasi']).optional().describe('sana_muammo filtri (standart buzuq = teskari + kelajak)'),
     holat: z.string().max(40).optional().describe('royxat filtri'),
+    // AOSR yadrosi (tahrir / seriya / shablon / sinov / ИС / ommaviy qoralama v2)
+    ish_nomi: z.string().max(300).optional(), ish_tavsifi: z.string().max(8000).nullable().optional(),
+    materiallar: z.union([z.string().max(8000), z.array(z.object({
+      nomi: z.string().min(1).max(300), marka: z.string().max(200).optional(), xarakteristika: z.string().max(500).optional(),
+      soni: z.number().min(0).optional(), birlik: z.string().max(30).optional(),
+    })).max(100)]).nullable().optional().describe('tahrir: tuzilgan ro\'yxat (chop matni avtomatik hosil bo\'ladi) yoki oddiy matn'),
+    loyiha_hujjati: z.string().max(8000).nullable().optional(), loyiha_tashkiloti: z.string().max(8000).nullable().optional(),
+    keyingi_ishlar: z.string().max(8000).nullable().optional(), chetlanishlar: z.string().max(8000).nullable().optional(),
+    boshlanish_sana: sanaS.nullable().optional(), tugash_sana: sanaS.nullable().optional(), sana: sanaS.nullable().optional(),
+    komissiya: z.array(z.object({ rol: z.string().min(1).max(40), tashkilot: z.string().max(200).optional(), lavozim: z.string().max(200).optional(), fio: z.string().max(200).optional() })).max(12).optional()
+      .describe('tahrir/shablon: komissiya a\'zolari (subpudratchi, bosh_pudratchi|smo, texnadzor, loyihachi)'),
+    blank_varianti: z.enum(['subpudratchili', 'subpudratchisiz']).optional(),
+    raqam: z.string().max(40).nullable().optional(), seriya: z.string().max(40).nullable().optional().describe('tahrir: seriya kodi (null - seriyadan chiqarish)'),
+    subpudratchi_nom: z.string().max(200).nullable().optional(), asos_aosr_id: z.number().int().positive().nullable().optional(),
+    izoh: z.string().max(8000).nullable().optional(), bajarilgan: z.string().max(8000).nullable().optional(), kutilgan_versiya: z.number().int().positive().optional(),
+    seriya_kod: z.string().max(40).optional(), seriya_nom: z.string().max(200).optional(), seriya_izoh: z.string().max(1000).optional(),
+    tur: z.enum(['aosr', 'oraliq_qabul', 'sinov', 'ustanovka']).optional().describe('seriya_yoz: seriya akt turi'),
+    ochir: z.boolean().optional().describe('shablon: o\'chirish'), qollash: z.boolean().optional().describe('shablon: bo\'sh komissiyali ochiq aktlarga qo\'llash'),
+    sinov: z.record(z.string(), z.unknown()).optional().describe('sinov amali: {sinov_turi: gidravlik|pnevmatik|quvur_yuvish|kosa_suv_otkazmaslik|uskuna_alohida|kompleks|izolyatsiya_yerga_ulash, r_ishchi, r_sinov, bosim_birlik, ushlab_turish_daq, bosim_tushishi, manometr_no, qiyoslash_muddati, natija: ushladi|turmadi}'),
+    sxema: z.array(z.object({ varaq_kod: z.string().min(1).max(40), varaq_nom: z.string().max(300).optional(), pozitsiya: z.string().max(100).optional(), hajm_natural: z.number().min(0).optional(), birlik: z.string().max(30).optional(), ochir: z.boolean().optional() })).min(1).max(200).optional(),
+    varaq_kod: z.string().max(40).optional().describe('sxema_holat: bitta ИС varag\'i'),
+    aktlar: z.array(z.record(z.string(), z.unknown())).min(1).max(100).optional().describe('qoralama_yarat: ommaviy akt tavsifi (seriya, tur, raqam, ish_nomi, qator_id, hajm_natural, birlik, jami_natural, sxema, asos, sinov, materiallar, komissiya, blank_varianti, subpudratchi_nom, sana, bosqich)'),
     limit: z.number().int().positive().max(200).optional(),
     operation_id: opS,
     dry_run: dryRunT,
@@ -102,6 +130,14 @@ export const aosr = tool({
     const amal = a.amal ?? 'royxat';
     if (amal === 'royxat') {
       return mu.oqish((m) => aosrRoyxatOqish(m, a, aktor, mu.kompaniyaDoira));
+    }
+    if ((AOSR_YADRO_OQISH as readonly string[]).includes(amal)) {
+      return mu.oqish((m) => aosrYadroOqish(m, amal as (typeof AOSR_YADRO_OQISH)[number], a, aktor, mu.kompaniyaDoira));
+    }
+    if ((AOSR_YADRO_YOZISH as readonly string[]).includes(amal)) {
+      const ya = amal as AosrYadroAmal & (typeof AOSR_YADRO_YOZISH)[number];
+      return mu.yozish({ tool: 'aosr', args: a, dryRun: quruq(a.dry_run), obyektId: (m) => aosrYadroObyektId(m, a), izoh: `AOSR ${ya}${a.aosr_id ? ` #${a.aosr_id}` : a.obyekt_id ? ` obyekt #${a.obyekt_id}` : ''}` },
+        (m) => aosrYadroYoz(m, ya, a, aktor, mu.kompaniyaDoira, quruq(a.dry_run)));
     }
 
     if (amal === 'bog_taklif' || amal === 'yetishmaydi' || amal === 'hajm_farq') {
@@ -169,7 +205,11 @@ export const aosr = tool({
       });
     }
 
-    if (!a.obyekt_id || !a.qator_ids?.length) throw new Error('amal="qoralama_yarat" uchun `obyekt_id` va `qator_ids` majburiy.');
+    if (a.aktlar?.length) {
+      if (!a.obyekt_id) throw new Error('amal="qoralama_yarat" + `aktlar` uchun `obyekt_id` majburiy.');
+      return mu.yozish({ tool: 'aosr', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: `AOSR qoralama v2: ${a.aktlar.length} akt` }, (m) => aosrQoralamaV2(m, a, aktor, mu.kompaniyaDoira));
+    }
+    if (!a.obyekt_id || !a.qator_ids?.length) throw new Error('amal="qoralama_yarat" uchun `obyekt_id` va `qator_ids` (yoki `aktlar`) majburiy.');
     return mu.yozish({ tool: 'aosr', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: `AOSR qoralama: ${a.qator_ids.length} ish` }, async (m) => {
       const ob = await obyektBormi(m, a.obyekt_id!);
       const kid = Number(ob.kompaniya_id);
