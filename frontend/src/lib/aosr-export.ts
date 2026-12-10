@@ -36,7 +36,7 @@ export type AosrProtokol = {
 };
 
 export type AosrKirish = {
-  tur?: 'aosr' | 'oraliq_qabul' | 'sinov';
+  tur?: 'aosr' | 'oraliq_qabul' | 'sinov' | 'ustanovka';
   raqam?: string | null;
   /** Akt tuzilgan sana (ISO yyyy-mm-dd). */
   sana?: string | null;
@@ -82,6 +82,7 @@ export const AOSR_SARLAVHA: Record<NonNullable<AosrKirish['tur']>, string> = {
   aosr: 'АКТ ОСВИДЕТЕЛЬСТВОВАНИЯ СКРЫТЫХ РАБОТ',
   oraliq_qabul: 'АКТ ПРОМЕЖУТОЧНОЙ ПРИЕМКИ ОТВЕТСТВЕННЫХ КОНСТРУКЦИЙ',
   sinov: 'АКТ ИСПЫТАНИЯ',
+  ustanovka: 'АКТ УСТАНОВКИ (МОНТАЖА) ОБОРУДОВАНИЯ',
 };
 
 export { HUJJAT_KOLONTITUL as TIZIM_KOLONTITUL } from './hujjat-yozuvchi/rasmiy';

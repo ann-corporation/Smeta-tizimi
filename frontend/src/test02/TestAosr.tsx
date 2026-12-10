@@ -57,6 +57,7 @@ import { taqdimlarOl, type TaqdimHolat } from '../api/t2-tomon';
 import { aosrTaqdimHolatlari } from '../lib/aosr-yuborilgan';
 import { AosrFotoBiriktir } from '../admin/nazorat/AosrFotoBiriktir';
 import { AosrImzoPanel } from './AosrImzoPanel';
+import { AosrTahrirForma } from './AosrTahrirForma';
 import { AosrSkanTugma } from './AosrFaylTugma';
 import { aosrPdfYasa } from '../lib/aosr-pdf';
 import { aosrSanaXatosi, AOSR_SANA_XATO_MATNI } from '../lib/aosr-sana';
@@ -73,7 +74,7 @@ const ROL_NOMI: Record<string, string> = {
   smo: 'Qurilish-montaj tashkiloti (СМО)', subpudratchi: 'Subpudratchi', bosh_pudratchi: 'Bosh pudratchi',
   texnadzor: 'Texnik nazorat (buyurtmachi)', loyihachi: 'Loyihachi (avtorlik nazorati)', boshqa: 'Boshqa',
 };
-const TUR_NOMI: Record<AosrV2['tur'], string> = { aosr: 'АОСР (yashirin ishlar)', oraliq_qabul: 'Oraliq qabul (mas’ul konstruksiyalar)', sinov: 'Sinov akti' };
+const TUR_NOMI: Record<AosrV2['tur'], string> = { aosr: 'АОСР (yashirin ishlar)', oraliq_qabul: 'Oraliq qabul (mas’ul konstruksiyalar)', sinov: 'Sinov akti', ustanovka: 'Uskuna oʻrnatish akti (АУ)' };
 const HOLAT_NOMI: Record<string, string> = { yangi: 'Qoralama', tasdiqlangan: 'Tasdiqlangan', qogoz: 'Qog‘ozda imzolangan', bekor: 'Bekor' };
 
 const inp = 'w-full h-8 px-2 text-[13px]';
@@ -704,6 +705,9 @@ export default function TestAosr() {
                       );
                     })}
                   </div>
+                  {forma.id && kompaniyaId && (
+                    <AosrTahrirForma key={`${forma.id}:${forma.versiya}`} kompaniyaId={kompaniyaId} akt={forma as never} onSaqlandi={() => { yukla(); setForma(null); }} />
+                  )}
                   {forma.id && kompaniyaId && obyektId && (
                     <div className="fz-panel">
                       <div className="fz-panel__h"><span>{t('Laboratoriya sinovi')}</span>
