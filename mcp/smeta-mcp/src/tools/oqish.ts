@@ -1,7 +1,7 @@
 /** Umumiy o'qish: sql_oqish, sxema, aktor, aktor_tanla. */
 import { z } from 'zod';
 import { markdownJadval, qatorTozala } from '../format';
-import { bittaSorov } from '../db';
+import { bittaSorov, ogirSorovXabari, sqlTimeoutMs } from '../db';
 import { explainAnalyzeMi, oqishSorovi, sanoqSorovi, tranzaksiyaBuyrugi } from '../sql';
 
 /** Bir javobda qaytadigan qatorlarning qat'iy yuqori chegarasi (prod bazani va javob hajmini himoya qiladi). */
@@ -12,7 +12,7 @@ export const sqlOqish = tool({
   nom: 'sql_oqish',
   tavsif: 'Istalgan o\'qish so\'rovi (SELECT/WITH/VALUES/SHOW/EXPLAIN …) READ ONLY tranzaksiyada. SELECT-shakl so\'rov limit/offset bilan sahifalanadi '
     + '(`yana_bor`, `keyingi_offset`; limit eng ko\'pi 2000 — kattasi kesiladi); `jami:true` — umumiy qatorlar soni. '
-    + 'Server har so\'rovga statement_timeout 15 s (SMETA_SQL_TIMEOUT_MS, eng ko\'pi 30 s) va lock_timeout 3 s qo\'yadi. '
+    + 'Server har so\'rovga statement_timeout 15 s (SMETA_SQL_TIMEOUT_MS, eng ko\'pi 30 s), lock_timeout 3 s va work_mem 16MB qo\'yadi; juda og\'ir so\'rov to\'xtatiladi — obyekt_id bo\'yicha toraytiring. '
     + '`EXPLAIN ANALYZE` (so\'rovni haqiqatan bajaradi) rad etiladi — faqat `explain_analyze:true` bilan; oddiy EXPLAIN erkin. Parametrlar $1,$2… → `params`. `format:"jadval"` — markdown jadval.',
   kirish: {
     sql: z.string().min(1),
@@ -29,7 +29,9 @@ export const sqlOqish = tool({
     if (explainAnalyzeMi(a.sql) && a.explain_analyze !== true) {
       throw new Error('EXPLAIN ANALYZE rad etildi: u so\'rovni haqiqatan bajaradi va prod bazani og\'irlashtiradi. Oddiy EXPLAIN (ANALYZE\'siz) ishlating; zarur bo\'lsa `explain_analyze:true` bilan qayta chaqiring (statement_timeout baribir amal qiladi).');
     }
-    return mu.oqish(async (m) => {
+    const ms = sqlTimeoutMs(a.timeout_ms ?? mu.sozlama.sqlTimeoutMs);
+    try {
+    return await mu.oqish(async (m) => {
     const limitSoragan = a.limit ?? 200;
     const limit = Math.min(limitSoragan, QATOR_MAX), offset = a.offset ?? 0;
     const q = oqishSorovi(a.sql, limit, offset);
@@ -47,7 +49,11 @@ export const sqlOqish = tool({
       return `${markdownJadval(qatorlar)}\n\n${qatorlar.length} qator (offset ${offset})${jami != null ? `, jami ${jami}` : ''}${yanaBor ? `, yana bor → offset ${offset + limit}` : ''}`;
     }
     return { qatorlar, korsatildi: qatorlar.length, offset, yana_bor: yanaBor, keyingi_offset: yanaBor ? offset + limit : null, ...(jami != null ? { jami } : {}), ...(q.oralgan ? {} : { izoh: 'so\'rov o\'ralmadi (SELECT-shakl emas) — natija limit bo\'yicha kesildi' }), ...(limitSoragan > QATOR_MAX ? { limit_kesildi: `limit ${limitSoragan} → ${QATOR_MAX} (qat'iy yuqori chegara)` } : {}) };
-    }, { sqlTimeoutMs: a.timeout_ms });
+    }, { sqlTimeoutMs: ms });
+    } catch (e) {
+      if (e && typeof e === 'object' && (e as { code?: unknown }).code === '57014') throw Object.assign(new Error(ogirSorovXabari(ms)), { code: '57014' });
+      throw e;
+    }
   },
 });
 

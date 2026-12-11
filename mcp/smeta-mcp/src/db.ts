@@ -51,6 +51,19 @@ export const LOCK_TIMEOUT_MS = 3_000;
 /** Yozish tranzaksiyasida blokirovka kutish chegarasi: boshqa jarayon qulfni ushlab tursa, butun statement_timeout (25–120 s) emas, 10 s dan so'ng aniq xato. */
 export const YOZISH_LOCK_TIMEOUT_MS = 10_000;
 export const IDLE_TX_TIMEOUT_MS = 60_000;
+/**
+ * Har MCP tranzaksiyasi uchun work_mem. `postgres` roli standarti 2184kB — sort/hash/materialized CTE diskka to'kiladi
+ * (2026-12-09..11: 17.5 GB temp / 41 soat). Prod'da o'lchandi (t2_f2_qoralama_yangila_v1, akt 7101 qator): 2184kB -> 85.7 MB temp,
+ * 16MB -> 0 temp. 16MB: bir tugun uchun; hovuz max 4 ulanish, bir vaqtda 1-2 tranzaksiya — Free tarifda xavfsiz (authenticator: 8MB).
+ * temp_file_limit qo'yilmaydi: `postgres` (superuser emas) uni SET qila olmaydi (42501, prod'da tekshirildi) — qo'yish har tranzaksiyani yiqitardi.
+ */
+export const MCP_WORK_MEM = '16MB';
+/** sql_oqish: so'rov vaqt chegarasidan oshdi (57014) — agentga: so'rov juda og'ir, obyekt_id bo'yicha toraytiring. (sql_oqish allaqachon 15 s statement_timeout bilan — qattiqlashtirilmadi.) */
+export function ogirSorovXabari(ms: number): string {
+  return `VAQT_OSHDI: so'rov ${Math.round(ms / 1000)} s chegarasidan oshdi — u juda og'ir va bazani himoya qilish uchun to'xtatildi. `
+    + 'Maslahat: so\'rovni `obyekt_id` bo\'yicha toraytiring (WHERE obyekt_id = …), faqat kerakli ustunlarni tanlang, LIMIT bering va butun jadvalni '
+    + 'aylanib o\'tmang (ORDER BY/GROUP BY/DISTINCT katta jadvalda diskka to\'kiladi). Faqat zarur bo\'lsa `timeout_ms` (≤30000) bilan qayta urinib ko\'ring.';
+}
 
 /** O'qish so'rovi vaqt chegarasi (ms): berilmasa 15 s, eng ko'pi 30 s, eng kami 1 s. */
 export function sqlTimeoutMs(v?: number | null): number {
@@ -105,6 +118,7 @@ export function kontekstSorovlari(o: TxOpsiya): Array<{ sql: string; params: unk
       { sql: `SET LOCAL idle_in_transaction_session_timeout = '${IDLE_TX_TIMEOUT_MS}ms'`, params: [] },
       { sql: "select set_config('request.jwt.claims', $1, true), set_config('request.jwt.claim.role', 'service_role', true), set_config('t2.manba', 'baza', true), set_config('t2.kim', $2, true)",
         params: [claims, kim] },
+      { sql: `SET LOCAL work_mem = '${MCP_WORK_MEM}'`, params: [] },
     ]
     : [
       { sql: 'BEGIN', params: [] },
@@ -113,6 +127,7 @@ export function kontekstSorovlari(o: TxOpsiya): Array<{ sql: string; params: unk
       { sql: `SET LOCAL lock_timeout = '${YOZISH_LOCK_TIMEOUT_MS}ms'`, params: [] },
       // Mijoz (MCP tool chaqiruvi) uzilsa tranzaksiya bazada ochiq qolib advisory qulfni ushlab turmasin (2026-12-09 №40 hodisasi).
       { sql: `SET LOCAL idle_in_transaction_session_timeout = '${IDLE_TX_TIMEOUT_MS}ms'`, params: [] },
+      { sql: `SET LOCAL work_mem = '${MCP_WORK_MEM}'`, params: [] },
     ];
   if (o.dbRol) out.push({ sql: `set local role "${o.dbRol.replace(/"/g, '')}"`, params: [] });
   return out;
