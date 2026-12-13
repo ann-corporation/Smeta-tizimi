@@ -1,7 +1,7 @@
 /**
  * Ochiq saytdagi «Narxlar» bo'limining YAGONA manbai (sotuvga tayyorlash, 2026-12-13).
  *
- * ⚠️ NARXLARNI EGASI BELGILAYDI. Quyidagi raqamlar o'ylab topilmagan: ular 2026-12-13 dagi JONLI tarifdan olingan
+ * ✅ EGASI TASDIQLADI (2026-12-14): saytda JORIY tarif ko'rsatiladi. Raqamlar 2026-12-13 dagi JONLI tarifdan olingan
  * (t2_token_sozlama: token_som = 100, royxat_bonus_token = 1000, foyda 30%; t2_token_narx formulasi; t2_token_paket).
  * Ilovadagi tarif («Tokenlar va obuna») o'zgarsa yoki egasi saytda boshqa narx ko'rsatmoqchi bo'lsa — SHU FAYLNI yangilang.
  * QURAI da obuna YO'Q, faqat token (egasi qarori 2026-12-05). Narxlar QQS siz (pul qoidasi: QQS faqat alohida yorliq bilan).
@@ -9,14 +9,14 @@
  */
 import type { EntryCopy } from './product-scope';
 
-/** 1 token narxi, so'm (jonli: t2_token_sozlama.token_som). EGASI BELGILAYDI. */
+/** 1 token narxi, so'm (jonli: t2_token_sozlama.token_som). Egasi tasdiqlagan (2026-12-14). */
 export const TOKEN_SOM = 100;
-/** Ro'yxatdan o'tganda beriladigan bepul tokenlar (jonli: royxat_bonus_token; ilovada SINOV_TOKEN). EGASI BELGILAYDI. */
+/** Ro'yxatdan o'tganda beriladigan bepul tokenlar (jonli: royxat_bonus_token; ilovada SINOV_TOKEN). Egasi tasdiqlagan (2026-12-14). */
 export const BONUS_TOKEN = 1000;
 
 export type HujjatNarx = { nom: EntryCopy; som: number; izoh: EntryCopy; dan?: true };
 
-/** Hujjat narxi namunalari, so'm, QQS siz (jonli formula: (asos + qism x stavka) x 1.30). EGASI BELGILAYDI. */
+/** Hujjat narxi namunalari, so'm, QQS siz (jonli formula: (asos + qism x stavka) x 1.30). Egasi tasdiqlagan (2026-12-14). */
 export const HUJJAT_NARXLARI: readonly HujjatNarx[] = [
   { nom: ['F-2 akti', 'Акт Ф-2', 'F-2 act'], som: 29_900, izoh: ['o‘rtacha akt (≈200 hisoblangan katak)', 'средний акт (≈200 расчётных ячеек)', 'typical act (≈200 calculated cells)'] },
   { nom: ['F-3 va boshqa hujjatlar', 'Ф-3 и другие документы', 'F-3 and other documents'], som: 14_950, izoh: ['o‘rtacha hujjat (≈200 hisoblangan katak)', 'средний документ (≈200 расчётных ячеек)', 'typical document (≈200 calculated cells)'] },
@@ -30,7 +30,7 @@ export const BEPUL: readonly EntryCopy[] = [
   ['Bir xil hujjatni qayta yuklash; xato bo‘lsa token qaytadi', 'Повторная загрузка того же документа; при ошибке токены возвращаются', 'Re-downloading the same document; tokens come back on errors'],
 ];
 
-/** Token paketlari (jonli: t2_token_paket). EGASI BELGILAYDI. */
+/** Token paketlari (jonli: t2_token_paket). Egasi tasdiqlagan (2026-12-14). */
 export const TOKEN_PAKETLARI: readonly { token: number; som: number; bonus?: number }[] = [
   { token: 500, som: 50_000 },
   { token: 1_100, som: 100_000, bonus: 10 },

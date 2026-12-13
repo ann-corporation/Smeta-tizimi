@@ -1,6 +1,6 @@
 /**
  * Ochiq saytdagi «Narxlar» bo'limi: obuna yo'q, bepul boshlash (bonus tokenlar), hujjat narxi namunalari va token paketlari.
- * Barcha raqam va matn — `narxlar.ts` (yagona manba, EGASI BELGILAYDI). Bu fayl faqat ko'rinish.
+ * Barcha raqam va matn — `narxlar.ts` (yagona manba, egasi tasdiqlagan joriy tarif). Bu fayl faqat ko'rinish.
  */
 import type { ReactNode } from 'react';
 import { Check } from 'lucide-react';

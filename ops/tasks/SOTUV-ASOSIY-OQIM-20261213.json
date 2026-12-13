@@ -30,5 +30,5 @@
     "android-native/shared/src/main/resources/site-i18n/en.json",
     "android-native/shared/src/main/resources/site-i18n/ru.json"
   ],
-  "note": "admin/AdminShell.tsx faqat 2 qator (import + AsosiyOqimYol render). Server, migratsiya, Supabase sozlamasi, prod ma'lumot — tegilmaydi. Narx raqamlari 2026-12-13 jonli tarifdan; egasi narxlar.ts da belgilaydi."
+  "note": "admin/AdminShell.tsx faqat 2 qator (import + AsosiyOqimYol render). Server, migratsiya, Supabase sozlamasi, prod ma'lumot — tegilmaydi. Narx raqamlari 2026-12-13 jonli tarifdan; egasi 2026-12-14 da joriy tarifni tasdiqladi (narxlar.ts)."
 }
