@@ -186,4 +186,11 @@ describe('baza tozalash: navbat ochligi va qayta sovutish', () => {
       expect(c.find((x) => x.nom === 't2_arxiv_tozalash_snap_tasdiqli_v1')?.a.p_songgi_ham, `${mb} ${ov}`).toBe(kutilgan);
     }
   });
+  it('snapshot sovutish kun: standart 30, body kun (Worker siyosati 2) uzatiladi, 2 dan past qisiladi', async () => {
+    for (const [kun, kutilgan] of [[undefined, 30], [2, 2], [1, 2], [7, 7]] as const) {
+      const { c, d } = mk();
+      await arxivTickIsh(d, {}, tun, { faqatSnapshot: true, snapKun: kun });
+      expect(c.find((x) => x.nom === 't2_arxiv_snap_nomzod_v1')?.a.p_kun, String(kun)).toBe(kutilgan);
+    }
+  });
 });
