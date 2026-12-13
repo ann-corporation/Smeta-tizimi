@@ -1,4 +1,5 @@
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
+import { BoshHolatYol } from '../../components/modullarim/BoshHolatYol';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, RefreshCw, Target } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -101,7 +102,7 @@ export function FaktNative() {
         <button onClick={() => void yuz()} disabled={!marker || saving} className="fz-btn fz-btn--primary"><Target size={14}/> {saving ? t('Belgilanmoqda…') : t('100% qilish')}</button>
         <span className="text-[11px] text-text-mute">{t('Faqat BL/MAT/OB; RS avtomatik hisoblanadi.')}</span>
       </section>}
-      {!valid && <section className="fz-note fz-note--info"><span>{t('Avval yuqoridan obyektni tanlang — shundan keyin bajarilgan ishlar ro‘yxati ochiladi.')}</span></section>}
+      {!valid && <BoshHolatYol testId="fakt-bosh-obyekt" matn="Avval yuqoridan obyektni tanlang — shundan keyin bajarilgan ishlar ro‘yxati ochiladi. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang." tugma="Obyektlarga o‘tish" yol="/admin/obyektlar" />}
       {error && valid && <section role="alert" className="fz-note fz-note--danger"><AlertTriangle aria-hidden="true"/><span>{error}</span></section>}
       {birinchiYuklash && <div className="skel min-h-[280px] flex-1 rounded-[var(--radius-md)]"/>}
       {jurnal && joriy?.id && <FaktJurnal boshFaktsizF2={boshFaktsizF2} boshBolimId={boshBolimId} saqlashRef={jurnalSaqlash} f2Otish={(oy) => void f2gaOt(true, oy)} kompaniyaId={joriy.id} obyektId={obyektId} objects={obyektlar} rows={rows} states={states} holatniYangila={(idlar) => holatniYangila(idlar)} tuzilmaniYangila={() => yuklash()} />}

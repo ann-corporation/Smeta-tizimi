@@ -13,6 +13,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, Route, X } from 'lucide-react';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { useRahbarPult } from '../../api/t2-rahbar-pult';
+import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
 import { tokenHolatOl } from '../../api/t2-token';
 import { MODUL_TANLOV_KALIT, korildiYoz, tanlovSaqla, useModulTanlov } from '../../api/modullarim';
 import { ASOSIY_QADAMLAR, QADAM_TUGMA, asosiyOqimMi, asosiyOqimTanlov, bajarilganQadamlar, keyingiQadam } from '../../lib/modullarim/asosiy-oqim';
@@ -24,17 +25,23 @@ function yopiqOl(kid: number): boolean {
   try { return localStorage.getItem(yopiqKalit(kid)) === '1'; } catch { return false; }
 }
 
+/** Og'irlik qoidasi (AGENTS §7): rahbar pulti og'ir so'rov — faqat obyektlari kam (yangi) ish joyida so'raladi.
+ *  Obyektlar ro'yxati umumiy keshdan (ilova bo'ylab allaqachon o'qiladi), qo'shimcha so'rov emas. */
+export const YANGI_ISH_JOYI_OBYEKT = 3;
+
 /** O'rtacha F-2 necha token (ochiq saytdagi bilan bir manba). */
 const F2_TOKEN = HUJJAT_NARXLARI[0].som / TOKEN_SOM;
 
 export function BirinchiQadamlar({ className = '' }: { className?: string } = {}) {
   const k = useKompaniya();
   const kid = !k.globalRejim && k.joriy?.is_director ? k.joriy.id : null;
-  const pult = useRahbarPult(kid);
+  const ob = useT2ObyektlarRoyxati(kid);
+  const yangiMi = kid != null && !ob.yuklanmoqda && !ob.xato && ob.obyektlar.length <= YANGI_ISH_JOYI_OBYEKT;
+  const pult = useRahbarPult(yangiMi ? kid : null);
   const token = useQuery({
     queryKey: ['akkaunt-token', kid],
     queryFn: async () => { const r = await tokenHolatOl(kid as number); if (!r.ok) throw new Error(r.error); return r.natija; },
-    enabled: kid != null, staleTime: 60_000,
+    enabled: yangiMi, staleTime: 60_000,
   });
   const tanlov = useModulTanlov(kid);
   const qc = useQueryClient();
@@ -43,7 +50,7 @@ export function BirinchiQadamlar({ className = '' }: { className?: string } = {}
   useEffect(() => { setYopiq(kid != null ? yopiqOl(kid) : false); }, [kid]);
 
   const d = pult.data;
-  if (kid == null || yopiq || !d || d.hujjat.f2_tasdiqlangan > 0) return null;
+  if (kid == null || !yangiMi || yopiq || !d || d.hujjat.f2_tasdiqlangan > 0) return null;
   const f2Soni = d.hujjat.f2_tasdiqlangan + d.hujjat.f2_qoralama + d.hujjat.f2_tekshiruvda;
   const bajarildi = bajarilganQadamlar({ obyektSoni: d.portfel.obyekt_soni, smetaBor: d.portfel.smeta != null, f2Soni, f3Soni: d.hujjat.f3_soni });
   const keyingi = keyingiQadam(bajarildi);

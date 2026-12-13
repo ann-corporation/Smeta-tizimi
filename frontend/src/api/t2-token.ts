@@ -12,6 +12,8 @@
 import { yaxlit2 } from '../lib/hisob-yadro';
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yangiOperationId, yozAmali, type AktNatija } from './supabase';
+import { t } from '../i18n/til';
+import { tokenYetmaydiBelgila } from '../lib/token-yetmaydi';
 
 export type TokenAmal = 'smeta_import' | 'f2_import' | 'katalog_import' | 'f2_qoralama' | 'f2_hujjat' | 'hujjat' | 'ai_kirish' | 'ai_chiqish';
 export type TokenNarx = {
@@ -133,11 +135,11 @@ export { mazmunXeshi } from './mazmun-xesh';
 /** Xatoni foydalanuvchi tiliga. */
 export function tokenXato(r: { code?: string; error?: string; xabar?: string; kerak?: number; balans?: number } | null | undefined): string {
   const m = `${r?.code ?? ''} ${r?.error ?? ''}`;
-  if (/TOKEN_YETMAYDI/.test(m)) return `Token yetmaydi: kerak ${r?.kerak ?? '?'}, balans ${r?.balans ?? '?'}. «Tokenlar va obuna» bo‘limida sotib oling.`;
+  if (/TOKEN_YETMAYDI/.test(m)) return tokenYetmaydiBelgila(t('Token yetmaydi: bu amalga {k} token kerak, hisobingizda {b} ta. Hisobni to‘ldirib, qayta bosing.', { k: r?.kerak ?? '?', b: r?.balans ?? '?' }));
   if (/SUPERADMIN_KERAK/.test(m)) return 'Bu amal faqat superadmin uchun.';
   if (/IZOH_MAJBURIY/.test(m)) return 'Izoh majburiy (to‘lov raqami yoki sabab).';
   if (/BALANS_MINUS/.test(m)) return 'Tuzatish balansni minusga tushiradi.';
-  return r?.xabar || r?.error || r?.code || 'Amal bajarilmadi.';
+  return r?.xabar || r?.error || 'Amal bajarilmadi.';
 }
 
 /**

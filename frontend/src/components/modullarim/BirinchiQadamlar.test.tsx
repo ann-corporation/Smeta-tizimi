@@ -8,9 +8,11 @@ const m = vi.hoisted(() => ({
   pult: { data: undefined as unknown },
   tanlov: { data: { tanlangan: [] as string[], tartib: [] as string[], versiya: 1, manba: 'server' } as unknown },
   saqla: vi.fn(),
+  ob: { obyektlar: [] as unknown[], xato: '', yuklanmoqda: false },
 }));
 vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => m.k }));
-vi.mock('../../api/t2-rahbar-pult', () => ({ useRahbarPult: () => m.pult }));
+vi.mock('../../api/t2-rahbar-pult', () => ({ useRahbarPult: (kid: number | null) => (kid == null ? { data: undefined } : m.pult) }));
+vi.mock('../../api/t2-obyektlar-kesh', () => ({ useT2ObyektlarRoyxati: () => m.ob }));
 vi.mock('../../api/t2-token', () => ({ tokenHolatOl: async () => ({ ok: true, natija: { balans: 1000 } }) }));
 vi.mock('../../api/modullarim', () => ({
   MODUL_TANLOV_KALIT: 'modullarim', korildiYoz: vi.fn(), tanlovSaqla: m.saqla, useModulTanlov: () => m.tanlov,
@@ -23,7 +25,7 @@ const pult = (o: { obyekt?: number; smeta?: boolean; f2t?: number; f2q?: number;
 });
 const korsat = () => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><BirinchiQadamlar /></MemoryRouter></QueryClientProvider>);
 
-beforeEach(() => { localStorage.clear(); m.k.globalRejim = false; m.k.joriy = { id: 5, is_director: true }; });
+beforeEach(() => { localStorage.clear(); m.ob.obyektlar = []; m.k.globalRejim = false; m.k.joriy = { id: 5, is_director: true }; });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('BirinchiQadamlar', () => {
@@ -76,5 +78,12 @@ describe('BirinchiQadamlar', () => {
     await waitFor(() => expect(m.saqla).toHaveBeenCalledTimes(1));
     expect(m.saqla.mock.calls[0][0]).toBe(5);
     expect(m.saqla.mock.calls[0][1].tanlangan).toContain('fakt');
+  });
+
+  it('obyektlari ko‘p (yangi emas) ish joyida og‘ir pult so‘ralmaydi va karta chiqmaydi', () => {
+    m.pult.data = pult();
+    m.ob.obyektlar = [1, 2, 3, 4];
+    korsat();
+    expect(screen.queryByTestId('birinchi-qadamlar')).toBeNull();
   });
 });

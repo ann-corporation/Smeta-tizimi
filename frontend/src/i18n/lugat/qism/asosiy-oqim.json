@@ -74,5 +74,45 @@
   "Menyuda faqat shu 4 qadam qolsin": {
     "ru": "Оставить в меню только эти 4 шага",
     "en": "Keep only these 4 steps in the menu"
+  },
+  "Obyekt yaratilmadi": {
+    "ru": "Объект не создан",
+    "en": "Project was not created"
+  },
+  "Obyekt yaratildi. Endi smetani yuklang.": {
+    "ru": "Объект создан. Теперь загрузите смету.",
+    "en": "Project created. Now upload the estimate."
+  },
+  "Obyekt yaratilmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring.": {
+    "ru": "Объект не создан. Проверьте подключение к интернету и попробуйте снова.",
+    "en": "Project was not created. Check your internet connection and try again."
+  },
+  "F-2 tayyorlash uchun yuqoridan obyektni tanlang. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang.": {
+    "ru": "Чтобы подготовить Ф-2, выберите объект сверху. Если объекта ещё нет, создайте его и загрузите смету.",
+    "en": "To prepare an F-2, pick a project above. If there is no project yet, create one and upload its estimate."
+  },
+  "F-2 ga olinadigan bajarilgan ish yo‘q. Avval shu obyekt bo‘yicha faktni kiriting (smeta yuklanmagan bo‘lsa, avval smetani yuklang).": {
+    "ru": "Нет выполненных работ для Ф-2. Сначала внесите факт по этому объекту (если смета не загружена — сначала загрузите смету).",
+    "en": "There is no completed work to put in an F-2. First enter progress for this project (if the estimate isn't uploaded, upload it first)."
+  },
+  "Avval yuqoridan obyektni tanlang — shundan keyin bajarilgan ishlar ro‘yxati ochiladi. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang.": {
+    "ru": "Сначала выберите объект сверху — после этого откроется список выполненных работ. Если объекта ещё нет, создайте его и загрузите смету.",
+    "en": "First pick a project above — the list of completed work opens after that. If there is no project yet, create one and upload its estimate."
+  },
+  "Reestrni ko‘rish uchun yuqoridan obyektni tanlang. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang.": {
+    "ru": "Чтобы увидеть реестр, выберите объект сверху. Если объекта ещё нет, создайте его и загрузите смету.",
+    "en": "To see the register, pick a project above. If there is no project yet, create one and upload its estimate."
+  },
+  "Bu obyektda smeta qatori topilmadi. Avval smetani yuklang.": {
+    "ru": "В этом объекте нет строк сметы. Сначала загрузите смету.",
+    "en": "This project has no estimate lines. Upload the estimate first."
+  },
+  "Token yetmaydi: bu amalga {k} token kerak, hisobingizda {b} ta. Hisobni to‘ldirib, qayta bosing.": {
+    "ru": "Недостаточно токенов: для этого действия нужно {k}, на счёте {b}. Пополните счёт и нажмите ещё раз.",
+    "en": "Not enough tokens: this action needs {k}, you have {b}. Top up and press again."
+  },
+  "Hisobni to‘ldirish": {
+    "ru": "Пополнить счёт",
+    "en": "Top up"
   }
 }

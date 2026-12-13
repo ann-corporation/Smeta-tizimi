@@ -31,7 +31,18 @@
     "android-native/shared/src/main/resources/site-i18n/ru.json",
     "frontend/src/components/modullarim/BirinchiQadamlar.tsx",
     "frontend/src/components/modullarim/BirinchiQadamlar.test.tsx",
-    "frontend/src/admin/sahifalar/Bugun.tsx"
+    "frontend/src/admin/sahifalar/Bugun.tsx",
+    "frontend/src/admin/components/SinovBoshlash.test.tsx",
+    "frontend/src/components/modullarim/BoshHolatYol.tsx",
+    "frontend/src/test02/TestObyektlar.tsx",
+    "frontend/src/admin/sahifalar/HolatNative.tsx",
+    "frontend/src/admin/sahifalar/F2TayyorlashNative.tsx",
+    "frontend/src/admin/sahifalar/FaktNative.tsx",
+    "frontend/src/admin/sahifalar/NakopitelniyVedomost.tsx",
+    "frontend/src/api/t2-token.ts",
+    "frontend/src/lib/token-yetmaydi.ts",
+    "frontend/src/lib/token-yetmaydi.test.ts",
+    "frontend/src/umumiy/ui/Toast.tsx"
   ],
   "note": "admin/AdminShell.tsx faqat 2 qator (import + AsosiyOqimYol render). Server, migratsiya, Supabase sozlamasi, prod ma'lumot — tegilmaydi. Narx raqamlari 2026-12-13 jonli tarifdan; egasi 2026-12-14 da joriy tarifni tasdiqladi (narxlar.ts)."
 }
