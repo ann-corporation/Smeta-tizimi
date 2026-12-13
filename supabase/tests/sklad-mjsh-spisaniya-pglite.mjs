@@ -43,9 +43,26 @@ create function public.t2_audit_yoz(k bigint, a text, b text, c bigint, d text, 
   as $f$ insert into public.t2_audit_stub values (a, d) $f$;
 `;
 
+// Mavjud nom kaliti funksiyalari (ostatka guruhlashi) haqiqiy migratsiyadan olinadi — partiya izi ular bilan bir xil guruhlashi shart.
+const KALIT_MIG = '20270101000000_t2_ombor_tayyor_v1';
+async function kalitFunksiyalar() {
+  const m = await sql(`../migrations/${KALIT_MIG}.sql`);
+  const ol = (nom) => {
+    const i = m.indexOf(`CREATE OR REPLACE FUNCTION public.${nom}(`);
+    assert.ok(i >= 0, nom);
+    const j = m.indexOf('$function$;', m.indexOf('$function$', m.indexOf('AS $function$', i) + 13)) + '$function$;'.length;
+    return m.slice(i, j);
+  };
+  return `create table public.t2_material_alias(id bigint generated always as identity primary key, alias_nom text not null,
+    kanonik_nom_key text not null, kanonik_birlik_key text, kompaniya_id bigint, holat text not null default 'faol');
+  ${ol('t2_ombor_kalit_v1')}
+  ${ol('t2_ombor_guruh_kaliti_v1')}`;
+}
+
 async function nuevo() {
   const db = new PGlite();
   await db.exec(STUB);
+  await db.exec(await kalitFunksiyalar());
   for (const m of MIG) await db.exec(await sql(`../migrations/${m}.sql`));
   await db.exec(`
     insert into public.t2_kompaniya(nom) values ('A'), ('B');
@@ -240,7 +257,7 @@ await sinov('partiya izi: chiqim -> kirim (FIFO, belgilangan) -> markaziy ombor 
   const t = await yarat(db, MIX(35, 40));
   await pto(db, 11, t.tasdiq_id, 'tasdiq'); await mjsh(db, 12, t.tasdiq_id, 'tasdiq'); await bug(db, 13, t.tasdiq_id, 'qabul');
   const roy = await r1(db, `select public.t2_sklad_partiya_izi_v1(11, 1, 1, null) r`);
-  assert.deepEqual(roy.materiallar, [{ nomi: 'Mix 4 mm', birligi: 'kg', kirim: 50, chiqim: 35, kirim_soni: 2, chiqim_soni: 1 }]);
+  assert.deepEqual(roy.materiallar, [{ nomi: 'Mix 4 mm', birligi: 'kg', kirim: 50, chiqim: 35, kirim_soni: 2, chiqim_soni: 1, variantlar: null }]);
   const iz = await r1(db, `select public.t2_sklad_partiya_izi_v1(11, 1, 1, 'Mix 4 mm') r`);
   assert.equal(iz.usul, 'fifo');
   const [k1, k2] = iz.kirimlar;
@@ -253,6 +270,26 @@ await sinov('partiya izi: chiqim -> kirim (FIFO, belgilangan) -> markaziy ombor 
   assert.equal(c.smeta[0].ish_nom, 'Rigel opalubkasi');
   assert.equal(c.spisaniya.holat, 'qabul_qilindi'); assert.equal(c.spisaniya.mjsh_kim, 12); assert.equal(c.spisaniya.pto_kim, 11);
   await throws(r1(db, `select public.t2_sklad_partiya_izi_v1(13, 2, 1, null) r`), /NOT_MEMBER/);
+});
+
+await sinov('partiya izi: nom variantlari ostatka kabi bitta material (tasdiqlangan alias), kirim va chiqim bog\'lanadi', async (db) => {
+  await db.exec(`
+    insert into public.t2_material_alias(alias_nom, kanonik_nom_key, kompaniya_id) values ('ПЭ труба Д25', 'Полиэтилен труба ф25', 1);
+    insert into public.t2_sklad_harakat(kompaniya_id, obyekt_id, operatsiya, sana, nomi, birligi, obyomi, manba, postavshik) values
+      (1, 1, 'prixod', '2026-12-02', 'ПЭ труба Д25', 'm', 100, 'buyurtma_qabul', 'Plast MChJ'),
+      (1, 1, 'rasxod', '2026-12-06', 'Полиэтилен труба ф25', 'm', 40, 'm29_chiqim', null);`);
+  const roy = await r1(db, `select public.t2_sklad_partiya_izi_v1(11, 1, 1, null) r`);
+  const truba = roy.materiallar.filter((m) => m.birligi === 'm');
+  assert.equal(truba.length, 1);
+  assert.equal(truba[0].kirim, 100); assert.equal(truba[0].chiqim, 40);
+  assert.deepEqual([...truba[0].variantlar].sort(), ['Полиэтилен труба ф25', 'ПЭ труба Д25'].sort());
+  const iz = await r1(db, `select public.t2_sklad_partiya_izi_v1(11, 1, 1, $1) r`, [truba[0].nomi]);
+  assert.equal(iz.kirimlar.length, 1); assert.equal(iz.kirimlar[0].postavshik, 'Plast MChJ'); assert.equal(iz.kirimlar[0].qolgan, 60);
+  assert.equal(iz.chiqimlar.length, 1); assert.equal(iz.chiqimlar[0].nomi, 'Полиэтилен труба ф25');
+  assert.deepEqual(iz.chiqimlar[0].partiyalar, [{ kirim_id: iz.kirimlar[0].harakat_id, miqdor: 40 }]);
+  // Mix boshqa material bo'lib qoladi.
+  const mix = await r1(db, `select public.t2_sklad_partiya_izi_v1(11, 1, 1, 'Mix 4 mm') r`);
+  assert.equal(mix.kirimlar.length, 2); assert.deepEqual(mix.variantlar, ['Mix 4 mm']);
 });
 
 await sinov('obyekt holati: MJSh, ochiq spisaniya qatorlari, tasdiqlanmagan kirimlar ro\'yxati; ruxsatsiz rad', async (db) => {

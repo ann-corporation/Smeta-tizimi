@@ -93,5 +93,7 @@
   "Spisaniya buxgalteriyada qabul qilindi.": {"ru": "Списание принято бухгалтерией.", "en": "The write-off was accepted by accounting."},
   "Spisaniya qaytarildi — tuzuvchi sababini ko‘radi.": {"ru": "Списание возвращено — составитель увидит причину.", "en": "Write-off returned — its author will see the reason."},
   "MJSh holati o‘qilmadi.": {"ru": "Состояние МОЛ не прочитано.", "en": "Responsible person status could not be read."},
-  "Navbat o‘qilmadi.": {"ru": "Очередь не прочитана.", "en": "Queue could not be read."}
+  "Navbat o‘qilmadi.": {"ru": "Очередь не прочитана.", "en": "Queue could not be read."},
+  "Boshqa yozilishi: {v}": {"ru": "Другие написания: {v}", "en": "Other spellings: {v}"},
+  "Ombor qoldig‘idagi kabi bitta material deb olindi: {v}": {"ru": "Считается одним материалом, как в остатке склада: {v}", "en": "Treated as one material, as in the warehouse balance: {v}"}
 }

@@ -1,11 +1,14 @@
 -- Acceptance: material izi 2-bosqich. Faqat migratsiya qo'llangandan keyin, BITTA tranzaksiya, ROLLBACK.
 -- Ishlab turgan ma'lumotga tegmaydi: sxema, RLS, grantlar, trigger va versiya qo'riqchisi tekshiriladi;
--- funksiyalar xulqi supabase/tests/sklad-mjsh-spisaniya-pglite.mjs da (11 ta sinov).
+-- funksiyalar xulqi supabase/tests/sklad-mjsh-spisaniya-pglite.mjs da (14 ta sinov).
 begin;
 
 do $$
 declare n int; t text;
 begin
+  -- Bog'liqlik: partiya izi ostatka bilan bir xil nom guruhlashini ishlatadi (20270101000000_t2_ombor_tayyor_v1).
+  if to_regprocedure('public.t2_ombor_guruh_kaliti_v1(bigint,text)') is null or to_regprocedure('public.t2_ombor_kalit_v1(text)') is null then
+    raise exception 't2_ombor_guruh_kaliti_v1 / t2_ombor_kalit_v1 yo''q (20270101000000 migratsiyasi kerak)'; end if;
   foreach t in array array['t2_sklad_mjsh', 't2_sklad_mjsh_akt', 't2_sklad_mjsh_kirim', 't2_m29_tasdiq'] loop
     if to_regclass('public.' || t) is null then raise exception '% yo''q', t; end if;
     select count(*) into n from pg_class c where c.relname = t and c.relnamespace = 'public'::regnamespace and c.relrowsecurity;

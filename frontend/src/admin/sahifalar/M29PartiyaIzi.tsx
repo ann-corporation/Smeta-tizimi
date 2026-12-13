@@ -37,7 +37,7 @@ export function M29PartiyaIzi({ kompaniyaId, obyektId }: { kompaniyaId: number; 
 
   if (!tanlangan) {
     const q = qidir.trim().toLowerCase();
-    const korinadi = q ? royxat.filter((m) => m.nomi.toLowerCase().includes(q)) : royxat;
+    const korinadi = q ? royxat.filter((m) => [m.nomi, ...(m.variantlar ?? [])].some((n) => n.toLowerCase().includes(q))) : royxat;
     return (
       <div className="space-y-2">
         <input type="search" aria-label={t('Material qidirish')} placeholder={t('Material qidirish')} value={qidir} onChange={(e) => setQidir(e.target.value)} className="h-8 w-full px-2" />
@@ -47,7 +47,11 @@ export function M29PartiyaIzi({ kompaniyaId, obyektId }: { kompaniyaId: number; 
             <tbody>
               {korinadi.slice(0, 200).map((m) => (
                 <tr key={m.nomi + '|' + m.birligi}>
-                  <td>{m.nomi}</td>
+                  <td>{m.nomi}
+                    {m.variantlar && m.variantlar.length > 1 && (
+                      <div className="text-text-mute text-[11px]">{t('Boshqa yozilishi: {v}', { v: m.variantlar.filter((v) => v !== m.nomi).join(', ') })}</div>
+                    )}
+                  </td>
                   <td className="fz-c-num">{fmt(m.kirim)} {m.birligi ?? ''}</td>
                   <td className="fz-c-num">{fmt(m.chiqim)} {m.birligi ?? ''}</td>
                   <td className="text-right"><button type="button" className="fz-btn fz-btn--sm" onClick={() => setTanlangan(m.nomi)}>{t('Izi')}</button></td>
@@ -79,6 +83,9 @@ function IziJadval({ izi }: { izi: PartiyaIzi }) {
     <div className="space-y-3">
       <p className="text-text-dim text-[12px]">{t('Chiqim qaysi partiyadan olingani FIFO bo‘yicha (avval kelgan — avval ketadi) hisoblangan; bitta partiyadan bo‘lsa «aniq».')}
         {izi.kesildi ? ' ' + t('Harakatlar ko‘p — oxirgi 1000 tasi ko‘rsatildi.') : ''}</p>
+      {izi.variantlar.length > 1 && (
+        <p className="text-text-dim text-[12px]">{t('Ombor qoldig‘idagi kabi bitta material deb olindi: {v}', { v: izi.variantlar.join(', ') })}</p>
+      )}
       <div className="font-medium">{t('Qayerdan keldi')}</div>
       <div className="fz-table-wrap max-h-[40vh]">
         <table className="fz-table">

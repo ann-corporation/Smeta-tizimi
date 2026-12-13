@@ -41,16 +41,17 @@ export type Navbat = { pto: boolean; bugalter: boolean;
   kirimlar: KirimQator[];
   balans: Array<{ obyekt_id: number; obyekt_nom: string | null; material_soni: number; manfiy_soni: number }> };
 
-export type PartiyaMaterial = { nomi: string; birligi: string | null; kirim: number; chiqim: number; kirim_soni: number; chiqim_soni: number };
-export type PartiyaKirim = { harakat_id: number; sana: string; birligi: string | null; miqdor: number; manba: string | null; postavshik: string | null;
+/** variantlar — ostatka bilan bir xil guruhlangan boshqa yozilishlar (bitta yozilish bo'lsa null). */
+export type PartiyaMaterial = { nomi: string; birligi: string | null; kirim: number; chiqim: number; kirim_soni: number; chiqim_soni: number; variantlar: string[] | null };
+export type PartiyaKirim = { harakat_id: number; sana: string; nomi: string; birligi: string | null; miqdor: number; manba: string | null; postavshik: string | null;
   buyurtma_id: number | null; buyurtma_qator_id: number | null; zayavka_id: number | null; markaziy_sklad_id: number | null;
   markaz_kirimlar: Array<{ harakat_id: number; sana: string; miqdor: number; postavshik: string | null; kontragent_id: number | null; buyurtma_id: number | null }> | null;
   qabul: { haqiqiy: number; farq: number | null; ism: string | null; vaqt: string } | null; qolgan: number };
-export type PartiyaChiqim = { harakat_id: number; sana: string; birligi: string | null; miqdor: number; manba: string | null; m29_hujjat_id: number | null;
+export type PartiyaChiqim = { harakat_id: number; sana: string; nomi: string; birligi: string | null; miqdor: number; manba: string | null; m29_hujjat_id: number | null;
   spisaniya: { tasdiq_id: number; holat: SpisaniyaHolat; tuzdi: number | null; pto_kim: number | null; mjsh_kim: number | null; bugalter_kim: number | null } | null;
   smeta: Array<{ qator_id: number; kod: string | null; nom: string | null; ish_qator_id: number | null; ish_kod: string | null; ish_nom: string | null; miqdor: number | null; usul: string }>;
   partiyalar: Array<{ kirim_id: number; miqdor: number }>; aniq: boolean; kirimsiz: number };
-export type PartiyaIzi = { nomi: string; kesildi: boolean; usul: 'fifo'; kirimlar: PartiyaKirim[]; chiqimlar: PartiyaChiqim[] };
+export type PartiyaIzi = { nomi: string; variantlar: string[]; kesildi: boolean; usul: 'fifo'; kirimlar: PartiyaKirim[]; chiqimlar: PartiyaChiqim[] };
 
 export type Natija<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 
@@ -161,14 +162,14 @@ export async function navbatimOl(kompaniyaId: number): Promise<Natija<Navbat>> {
 
 export async function partiyaMateriallarOl(p: { kompaniyaId: number; obyektId: number }): Promise<Natija<PartiyaMaterial[]>> {
   const r = await oqi({ soro: 'sklad_partiya_izi_v1', kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId }, 'Partiya izi o‘qilmadi.');
-  return r.ok ? { ok: true, natija: royxat<PartiyaMaterial>(r.natija.materiallar) } : r;
+  return r.ok ? { ok: true, natija: royxat<PartiyaMaterial>(r.natija.materiallar).map((m) => ({ ...m, variantlar: Array.isArray(m.variantlar) ? m.variantlar.map(String) : null })) } : r;
 }
 
 export async function partiyaIziOl(p: { kompaniyaId: number; obyektId: number; nomi: string }): Promise<Natija<PartiyaIzi>> {
   const r = await oqi({ soro: 'sklad_partiya_izi_v1', kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, nomi: p.nomi }, 'Partiya izi o‘qilmadi.');
   if (!r.ok) return r;
   const n = r.natija;
-  return { ok: true, natija: { nomi: String(n.nomi ?? p.nomi), kesildi: n.kesildi === true, usul: 'fifo',
+  return { ok: true, natija: { nomi: String(n.nomi ?? p.nomi), variantlar: Array.isArray(n.variantlar) ? n.variantlar.map(String) : [p.nomi], kesildi: n.kesildi === true, usul: 'fifo',
     kirimlar: royxat<PartiyaKirim>(n.kirimlar), chiqimlar: royxat<PartiyaChiqim>(n.chiqimlar).map((c) => ({ ...c, smeta: (Array.isArray(c.smeta) ? c.smeta : []).map((x) => ({ ...x, miqdor: sonYoki(x.miqdor) })),
       partiyalar: Array.isArray(c.partiyalar) ? c.partiyalar : [] })) } };
 }

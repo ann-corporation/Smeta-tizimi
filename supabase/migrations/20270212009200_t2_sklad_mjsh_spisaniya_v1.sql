@@ -19,6 +19,8 @@
 --    (BERDIM bo'lsa) markaziy ombor rasxodi (c11_juft_id) -> markaziy kirimlar (yetkazuvchi, buyurtma); to'g'ridan-to'g'ri
 --    kirimda buyurtma / zayavka. Chiqim -> kirim taqsimi FIFO bo'yicha va shunday DEB belgilanadi (usul='fifo');
 --    manba bitta bo'lsa aniq=true. Narxga tegilmaydi (narx — mavjud o'rtacha tannarx qoidasi).
+--    Material nomi variantlari ostatka bilan BIR XIL guruhlanadi: mavjud t2_ombor_guruh_kaliti_v1 / t2_ombor_kalit_v1 va
+--    tasdiqlangan t2_material_alias (20270101000000_t2_ombor_tayyor_v1). Ikkinchi nom lug'ati yozilmaydi.
 -- Navbat: t2_sklad_navbatim_v1 — har rol o'z ishini ko'radi (PTO, MJSh, bugalter, tuzuvchiga qaytgan, qabul kutilayotgan akt,
 -- tasdiqlanmagan kirimlar, MJSh balansi). Obyekt holati: t2_sklad_mjsh_holat_v1.
 -- Rollar ro'yxati qattiq yozilmaydi — faqat capability (t2_permission_allowed_v2) va shaxs (MJSh = actor) tekshiriladi.
@@ -572,7 +574,7 @@ comment on function public.t2_sklad_navbatim_v1(bigint, bigint) is
 create or replace function public.t2_sklad_partiya_izi_v1(p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint, p_nomi text default null)
 returns jsonb language plpgsql stable security definer set search_path to 'public', 'pg_temp'
 as $function$
-declare v jsonb; v_nomi text := nullif(btrim(coalesce(p_nomi, '')), '');
+declare v jsonb; v_nomi text := nullif(btrim(coalesce(p_nomi, '')), ''); v_kalit text; v_variantlar text[];
 begin
   perform public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   if not (public.t2_permission_allowed_v2(p_kompaniya_id, p_actor_id, 'warehouse.read')
@@ -581,22 +583,40 @@ begin
   if not exists (select 1 from public.t2_obyekt where id = p_obyekt_id and kompaniya_id = p_kompaniya_id) then
     return jsonb_build_object('ok', false, 'code', 'OBYEKT_BEGONA'); end if;
 
+  -- Nom variantlari ostatka bilan BIR XIL guruhlanadi: mavjud t2_ombor_guruh_kaliti_v1 (tasdiqlangan t2_material_alias, aks holda
+  -- t2_ombor_kalit_v1). Kalit har bir NOYOB nom uchun bir marta hisoblanadi (har qator uchun emas).
   if v_nomi is null then
     select jsonb_build_object('ok', true, 'obyekt_id', p_obyekt_id, 'materiallar', coalesce(jsonb_agg(jsonb_build_object(
-             'nomi', nomi, 'birligi', birligi, 'kirim', kirim, 'chiqim', chiqim, 'kirim_soni', kn, 'chiqim_soni', cn) order by nomi, birligi), '[]'::jsonb))
+             'nomi', nomi, 'birligi', birligi, 'kirim', kirim, 'chiqim', chiqim, 'kirim_soni', kn, 'chiqim_soni', cn,
+             'variantlar', variantlar) order by nomi, birligi), '[]'::jsonb))
       into v
-      from (select h.nomi, h.birligi,
-                   sum(h.obyomi) filter (where h.operatsiya = 'prixod') kirim, sum(h.obyomi) filter (where h.operatsiya = 'rasxod') chiqim,
-                   count(*) filter (where h.operatsiya = 'prixod') kn, count(*) filter (where h.operatsiya = 'rasxod') cn
-              from public.t2_sklad_harakat h
-             where h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id and coalesce(h.holat, 'faol') = 'faol'
-             group by 1, 2 order by 1, 2 limit 2000) z;
+      from (select (array_agg(n.nomi order by n.soni desc, n.nomi))[1] nomi, n.birligi,
+                   sum(n.kirim) kirim, sum(n.chiqim) chiqim, sum(n.kn) kn, sum(n.cn) cn,
+                   case when count(*) > 1 then jsonb_agg(n.nomi order by n.nomi) end variantlar
+              from (select h.nomi, h.birligi, count(*) soni,
+                           sum(h.obyomi) filter (where h.operatsiya = 'prixod') kirim, sum(h.obyomi) filter (where h.operatsiya = 'rasxod') chiqim,
+                           count(*) filter (where h.operatsiya = 'prixod') kn, count(*) filter (where h.operatsiya = 'rasxod') cn
+                      from public.t2_sklad_harakat h
+                     where h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id and coalesce(h.holat, 'faol') = 'faol'
+                     group by 1, 2) n
+             group by public.t2_ombor_guruh_kaliti_v1(p_kompaniya_id, n.nomi), n.birligi
+             order by 1, 2 limit 2000) z;
     return v;
   end if;
 
+  v_kalit := public.t2_ombor_guruh_kaliti_v1(p_kompaniya_id, v_nomi);
+  select coalesce(array_agg(distinct d.nomi), array[v_nomi]) into v_variantlar
+    from (select distinct h.nomi from public.t2_sklad_harakat h
+           where h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id and coalesce(h.holat, 'faol') = 'faol') d
+   where public.t2_ombor_guruh_kaliti_v1(p_kompaniya_id, d.nomi) = v_kalit;
+  -- Markaziy omborda boshqa yozilish bo'lishi mumkin: shu kalitga tasdiqlangan aliaslar ham qo'shiladi (kichik jadval).
+  v_variantlar := v_variantlar || coalesce((select array_agg(distinct a.alias_nom) from public.t2_material_alias a
+     where a.holat = 'faol' and (a.kompaniya_id is null or a.kompaniya_id = p_kompaniya_id)
+       and public.t2_ombor_kalit_v1(a.kanonik_nom_key) = v_kalit), array[]::text[]);
+
   with har as (
     select h.* from public.t2_sklad_harakat h
-     where h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id and h.nomi = v_nomi and coalesce(h.holat, 'faol') = 'faol'
+     where h.kompaniya_id = p_kompaniya_id and h.obyekt_id = p_obyekt_id and h.nomi = any(v_variantlar) and coalesce(h.holat, 'faol') = 'faol'
        and h.operatsiya in ('prixod', 'rasxod')
      order by h.sana, h.id limit 1000
   ), kir as (
@@ -619,12 +639,12 @@ begin
                      'kontragent_id', mk.c11_kontragent_id, 'buyurtma_id', mk.buyurtma_id) order by mk.sana desc, mk.id desc), '[]'::jsonb)
               from (select * from public.t2_sklad_harakat mk
                      where mk.kompaniya_id = p_kompaniya_id and mk.c11_sklad_id = mr.c11_sklad_id and mk.operatsiya = 'prixod'
-                       and mk.nomi = k.nomi and mk.birligi is not distinct from k.birligi and coalesce(mk.holat, 'faol') = 'faol' and mk.sana <= k.sana
+                       and mk.nomi = any(v_variantlar) and mk.birligi is not distinct from k.birligi and coalesce(mk.holat, 'faol') = 'faol' and mk.sana <= k.sana
                      order by mk.sana desc, mk.id desc limit 5) mk) markaz_kirimlar
       from kir k join public.t2_sklad_harakat mr on mr.c11_juft_id = k.id and mr.kompaniya_id = p_kompaniya_id and mr.operatsiya = 'rasxod'
   )
-  select jsonb_build_object('ok', true, 'obyekt_id', p_obyekt_id, 'nomi', v_nomi, 'kesildi', (select count(*) from har) >= 1000,
-    'kirimlar', coalesce((select jsonb_agg(jsonb_build_object('harakat_id', k.id, 'sana', k.sana, 'birligi', k.birligi, 'miqdor', k.obyomi,
+  select jsonb_build_object('ok', true, 'obyekt_id', p_obyekt_id, 'nomi', v_nomi, 'variantlar', to_jsonb(v_variantlar), 'kesildi', (select count(*) from har) >= 1000,
+    'kirimlar', coalesce((select jsonb_agg(jsonb_build_object('harakat_id', k.id, 'sana', k.sana, 'nomi', k.nomi, 'birligi', k.birligi, 'miqdor', k.obyomi,
         'manba', k.manba, 'postavshik', k.postavshik, 'buyurtma_id', k.buyurtma_id, 'buyurtma_qator_id', k.buyurtma_qator_id,
         'zayavka_id', bq.zayavka_id, 'markaziy_sklad_id', mz.sklad_id, 'markaz_kirimlar', mz.markaz_kirimlar,
         'qabul', case when mk.id is not null then jsonb_build_object('haqiqiy', mk.haqiqiy, 'farq', mk.farq, 'ism', u.ism, 'vaqt', mk.vaqt) end,
@@ -634,7 +654,7 @@ begin
         left join markaz mz on mz.kirim_id = k.id
         left join public.t2_sklad_mjsh_kirim mk on mk.sklad_harakat_id = k.id
         left join public.t2_foydalanuvchi u on u.id = mk.kim), '[]'::jsonb),
-    'chiqimlar', coalesce((select jsonb_agg(jsonb_build_object('harakat_id', c.id, 'sana', c.sana, 'birligi', c.birligi, 'miqdor', c.obyomi,
+    'chiqimlar', coalesce((select jsonb_agg(jsonb_build_object('harakat_id', c.id, 'sana', c.sana, 'nomi', c.nomi, 'birligi', c.birligi, 'miqdor', c.obyomi,
         'manba', c.manba, 'm29_hujjat_id', c.m29_hujjat_id,
         'spisaniya', (select jsonb_build_object('tasdiq_id', t.id, 'holat', t.holat, 'tuzdi', t.tuzdi, 'pto_kim', t.pto_kim,
                         'mjsh_kim', t.mjsh_kim, 'bugalter_kim', t.bugalter_kim)
@@ -655,7 +675,7 @@ begin
 end $function$;
 
 comment on function public.t2_sklad_partiya_izi_v1(bigint, bigint, bigint, text) is
-  $c$Partiya izi: chiqim -> kirim (FIFO, usul='fifo', manba bitta bo'lsa aniq=true) -> markaziy ombor / buyurtma / zayavka / yetkazuvchi; MJSh qabuli; smeta qatori va spisaniya imzolari. versiya: tarix — t2_m29_chiqim_qator orqali bog'langan qatorlar id bo'yicha. stable: /api/sb GET.$c$;
+  $c$Partiya izi: nom variantlari ostatka bilan bir xil (t2_ombor_guruh_kaliti_v1); chiqim -> kirim (FIFO, usul='fifo', manba bitta bo'lsa aniq=true) -> markaziy ombor / buyurtma / zayavka / yetkazuvchi; MJSh qabuli; smeta qatori va spisaniya imzolari. versiya: tarix — t2_m29_chiqim_qator orqali bog'langan qatorlar id bo'yicha. stable: /api/sb GET.$c$;
 
 -- ===================================================================== Ruxsatlar
 revoke all on function public._t2_sklad_mjsh_faol(bigint) from public, anon, authenticated;
