@@ -1,0 +1,22 @@
+{
+  "id": "ILOVA-QOBIQ-REESTR-20261213",
+  "title": "Ekotizim 1-bosqich: yangi qobiq reestri (qobiq-reestr.json) Windows/Android :shared ga nusxa + Kotlin modeli + sinxron qo'riqchi",
+  "owner": "claude",
+  "branch": "claude/ilova-qobiq-reestr",
+  "base_sha": "26ce8c29b",
+  "status": "in_progress",
+  "depends_on": [],
+  "must_read": ["AGENTS.md", "docs/architecture/ADR_WINDOWS_ILOVA_ROLLARI.md", "docs/architecture/PLATFORMA_PARITET.md"],
+  "production_write_allowed": false,
+  "owns": [
+    "frontend/scripts/qobiq-reestr-ilova.mjs",
+    "frontend/src/lib/ilova/qobiq-reestr-ilova.test.ts",
+    "android-native/shared/src/main/resources/qobiq/",
+    "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/qobiq/",
+    "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/qobiq/",
+    "android-native/desktop/src/test/kotlin/uz/anncorp/qurai/desktop/QobiqNavMoslikTest.kt",
+    "docs/architecture/PLATFORMA_PARITET.md",
+    "ops/tasks/ILOVA-QOBIQ-REESTR-20261213.json"
+  ],
+  "note": "Faqat additiv: frontend/src/qobiq/** (QOBIQ-PR-A qulfi) faqat o'qiladi; ilova ekranlari, server, migratsiya, BFF o'zgarmadi. Keyingi bosqich: ui-common QShell (Bosh/Asboblar + obyekt tablari) va ikkala ilovada ulash."
+}

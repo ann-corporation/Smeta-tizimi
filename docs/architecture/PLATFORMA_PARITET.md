@@ -60,3 +60,15 @@ Qoida: yangi endpoint `MOBIL_PATH` + `amalRuxsat` darvozasiga qo'shiladi (`bff.t
 | P2 | Avto-yangilash, imzo, qulf | `RELIZ_KANALLAR_WINDOWS_ANDROID.md` |
 | P2 | Narx dinamikasi | avval sayt + BFF, keyin ikkala ilova |
 | P3 | Smeta tahrir | ikkala ilovada ham web-only qoladi (offlayn nizo qoidalari yo'q) |
+
+## 4. Bitta ekotizim: bosqichlar (2026-12-13, ILOVA-QOBIQ-REESTR-20261213)
+
+Holat: ranglar, o'lchamlar, shrift va holat yorliqlari allaqachon bitta manbada (`design/tokens.json` -> sayt CSS/TS + `ui-common` `DesignTokens.kt`); ikkala ilova `QuraiTheme` va `QNav` ni ulashadi, qo'lda yozilgan rang deyarli yo'q. Asosiy farq endi **qobiq**: sayt 08.12 dan yangi Telegramsimon qobiqqa (`/q/*`, `frontend/src/qobiq/qobiq-reestr.json`: Bosh + Asboblar, obyekt tablari) o'tmoqda, Windows va Android esa eski 7 bo'limli menyuda (`QNav`).
+
+| Bosqich | Nima | Holat |
+|---|---|---|
+| E1 | `qobiq-reestr.json` ning aynan nusxasi `:shared` resursida (`frontend/scripts/qobiq-reestr-ilova.mjs`, sayt testi `src/lib/ilova/qobiq-reestr-ilova.test.ts` eskirganini rad etadi) + Kotlin modeli `core/qobiq/QobiqReestr.kt` (sahifa kaliti -> QNav id, yo'q bo'lsa «vebda ochish») + testlar | shu PR |
+| E2 | `ui-common` da umumiy `QShell`: chap ingichka reja (keng ekran) / pastki 2-4 tugma (telefon), Bosh, Asboblar panjarasi, obyekt tablari — E1 modelidan; Variant A tokenlari (`VariantATokens`) `QuraiTheme` ga ixtiyoriy rejim sifatida | keyingi |
+| E3 | Windows (`desktop/Shell.kt`) va Android (`HomeScreen.kt`) E2 qobig'iga ulanadi, eski menyu sozlamada qoladi (sayt kabi opt-in) | WINDOWS-FAKT-C3 qulfi bo'shagach |
+| E4 | Windows'da «Veb'da ochish» (bir martalik bilet) — E1 da `native = false` bo'lgan sahifalar uchun (ADR W1) | keyingi |
+| E5 | Android ikonkalari Material `Icons.*` dan `QIcons` (lucide, sayt bilan bir xil nom) ga | keyingi |
