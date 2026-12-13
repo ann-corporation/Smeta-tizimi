@@ -540,10 +540,13 @@ export const onRequestPost: PagesFunction<{
           q.set('p_limit', String(lim));
         }
       }
-      if (so.soro === 'sklad_partiya_izi_v1' && so.nomi != null && String(so.nomi).trim() !== '') {
-        const nomi = String(so.nomi).trim();
-        if (nomi.length > 500) return Response.json({ ok: false, error: 'nomi juda uzun' });
-        q.set('p_nomi', nomi);
+      if (so.soro === 'sklad_partiya_izi_v1') {
+        const { nomi: nomiXom } = so as { nomi?: unknown };
+        if (nomiXom != null && String(nomiXom).trim() !== '') {
+          const nomi = String(nomiXom).trim();
+          if (nomi.length > 500) return Response.json({ ok: false, error: 'nomi juda uzun' });
+          q.set('p_nomi', nomi);
+        }
       }
       if (so.soro === 'nakrutka_koef_ol_v1' || so.soro === 'obyekt_nakrutka_v1') {
         if (so.shartnoma_id != null && String(so.shartnoma_id) !== '') {
