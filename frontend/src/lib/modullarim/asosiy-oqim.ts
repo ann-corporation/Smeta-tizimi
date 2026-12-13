@@ -57,3 +57,29 @@ export function asosiyOqimTanlov(t: Tanlov, mavjud?: readonly string[]): Tanlov 
   const tartib = [...shablon, ...t.tartib.filter((k) => !shablon.includes(k))];
   return { ...t, tanlangan: [...vebEmas, ...shablon], tartib };
 }
+
+/** Kompaniya bo'yicha sanoqlar (rahbar pultidan: `portfel.obyekt_soni`, `portfel.smeta`, `hujjat.*`). */
+export type QadamSanoq = { obyektSoni: number; smetaBor: boolean; f2Soni: number; f3Soni: number };
+export type BajarilganQadamlar = Record<AsosiyQadam['kod'], boolean>;
+
+/**
+ * Qaysi qadamlar bajarilgan — mavjud ko'rsatkichlardan, yangi so'rovsiz. Fakt alohida sanalmaydi (pultda yo'q): F-2 bor bo'lsa
+ * fakt ham kiritilgan. Smeta: obyekt bor va smeta summasi bor (yoki F-2 bor — kesh hali hisoblanmagan bo'lsa ham).
+ */
+export function bajarilganQadamlar(s: QadamSanoq): BajarilganQadamlar {
+  const f2 = s.f2Soni > 0;
+  return { smeta: s.obyektSoni > 0 && (s.smetaBor || f2), fakt: f2, f2, f3: s.f3Soni > 0 };
+}
+
+/** Birinchi bajarilmagan qadam indeksi; hammasi bajarilgan bo'lsa -1. */
+export function keyingiQadam(b: BajarilganQadamlar): number {
+  return ASOSIY_QADAMLAR.findIndex((q) => !b[q.kod]);
+}
+
+/** Har qadamning bitta asosiy tugmasi (t() kaliti). */
+export const QADAM_TUGMA: Record<AsosiyQadam['kod'], string> = {
+  smeta: 'Smetani yuklash',
+  fakt: 'Fakt kiritish',
+  f2: 'F-2 tayyorlash',
+  f3: 'F-3 chiqarish',
+};

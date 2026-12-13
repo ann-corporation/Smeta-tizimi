@@ -15,6 +15,7 @@ import { sinovBoshlash, sinovDemo, useSinovHolat } from '../../api/t2-men';
 import { yangiOperationId } from '../../api/supabase';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { KompaniyaOching } from './KompaniyaOching';
+import { BirinchiQadamlar } from '../../components/modullarim/BirinchiQadamlar';
 
 export const SINOV_XATO: Record<string, string> = {
   LIMIT: 'Bugungi sinov joylari tugadi. Ertaga urinib ko‘ring yoki pastdagi kompaniya so‘rovini yuboring.',
@@ -45,7 +46,9 @@ export function SinovBoshlash() {
   const [opId] = useState(() => yangiOperationId()); // ikki marta bosish — bitta amal
   const [demoOp] = useState(() => yangiOperationId());
   const h = q.data;
-  if (!h || (!h.boshlash_mumkin && !(h.boshlangan && !h.haqiqiy))) return null;
+  // 2026-12-08 dan har kirishda shaxsiy ish joyi ochiladi → eski sinov holati deyarli hech kimga chiqmaydi.
+  // Shunda yangi direktor bo'sh ekranda qolmasin: haqiqiy holatdan «Birinchi F-2 gacha 4 qadam» (BirinchiQadamlar).
+  if (!h || (!h.boshlash_mumkin && !(h.boshlangan && !h.haqiqiy))) return q.isLoading ? null : <BirinchiQadamlar />;
 
   const xatoMatn = (err: unknown) => t(SINOV_XATO[(err as { code?: string })?.code ?? ''] ?? 'Bajarib bo‘lmadi. Qayta urinib ko‘ring.');
   async function boshlash() {

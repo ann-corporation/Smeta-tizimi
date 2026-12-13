@@ -54,5 +54,25 @@
   "Bajarilgan ish faktini kiriting": {
     "ru": "Внесите факт выполненных работ",
     "en": "Enter completed work progress"
+  },
+  "Birinchi F-2 gacha 4 qadam": {
+    "ru": "4 шага до первой Ф-2",
+    "en": "4 steps to your first F-2"
+  },
+  "Birinchi qadamlarni yopish": {
+    "ru": "Скрыть первые шаги",
+    "en": "Hide first steps"
+  },
+  "Hisobingizda {n} token — taxminan {m} ta F-2 ga yetadi.": {
+    "ru": "На счёте {n} токенов — хватит примерно на {m} Ф-2.",
+    "en": "You have {n} tokens — enough for about {m} F-2 acts."
+  },
+  "F-3 chiqarish": {
+    "ru": "Сформировать Ф-3",
+    "en": "Produce F-3"
+  },
+  "Menyuda faqat shu 4 qadam qolsin": {
+    "ru": "Оставить в меню только эти 4 шага",
+    "en": "Keep only these 4 steps in the menu"
   }
 }

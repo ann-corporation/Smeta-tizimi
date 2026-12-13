@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASOSIY_OQIM_MODULLAR, ASOSIY_QADAMLAR, asosiyOqimMi, asosiyOqimTanlov, joriyQadam } from './asosiy-oqim';
+import { ASOSIY_OQIM_MODULLAR, ASOSIY_QADAMLAR, QADAM_TUGMA, asosiyOqimMi, asosiyOqimTanlov, bajarilganQadamlar, joriyQadam, keyingiQadam, type QadamSanoq } from './asosiy-oqim';
 import { MODUL_MAP, tanlovFiltr, tanlovTozala } from './modullarim';
 
 describe('asosiy oqim shabloni (Smeta → Fakt → F-2 → F-3)', () => {
@@ -49,5 +49,38 @@ describe('asosiy oqim shabloni (Smeta → Fakt → F-2 → F-3)', () => {
     expect(joriyQadam('/admin/nakopitelniy')).toBe(3);
     expect(joriyQadam('/admin/faktura')).toBe(-1);
     expect(joriyQadam('/admin/moliya')).toBe(-1);
+  });
+});
+
+describe('birinchi qadamlar: bajarilgan qadamlar va keyingi amal', () => {
+  const s = (o: Partial<QadamSanoq> = {}): QadamSanoq => ({ obyektSoni: 0, smetaBor: false, f2Soni: 0, f3Soni: 0, ...o });
+
+  it('bo‘sh ish joyida keyingi qadam — smeta yuklash', () => {
+    const b = bajarilganQadamlar(s());
+    expect(b).toEqual({ smeta: false, fakt: false, f2: false, f3: false });
+    expect(ASOSIY_QADAMLAR[keyingiQadam(b)].kod).toBe('smeta');
+  });
+
+  it('obyekt bor, smeta yo‘q — hali smeta qadami', () => {
+    expect(bajarilganQadamlar(s({ obyektSoni: 1 })).smeta).toBe(false);
+  });
+
+  it('smeta yuklangach keyingi qadam — fakt', () => {
+    const b = bajarilganQadamlar(s({ obyektSoni: 1, smetaBor: true }));
+    expect(ASOSIY_QADAMLAR[keyingiQadam(b)].kod).toBe('fakt');
+  });
+
+  it('F-2 bor — smeta va fakt bajarilgan, keyingi qadam F-3', () => {
+    const b = bajarilganQadamlar(s({ obyektSoni: 1, f2Soni: 1 }));
+    expect(b).toEqual({ smeta: true, fakt: true, f2: true, f3: false });
+    expect(ASOSIY_QADAMLAR[keyingiQadam(b)].kod).toBe('f3');
+  });
+
+  it('hammasi bajarilgan — keyingi qadam yo‘q (-1)', () => {
+    expect(keyingiQadam(bajarilganQadamlar(s({ obyektSoni: 2, smetaBor: true, f2Soni: 3, f3Soni: 1 })))).toBe(-1);
+  });
+
+  it('har qadamning tugma matni bor', () => {
+    for (const q of ASOSIY_QADAMLAR) expect(QADAM_TUGMA[q.kod]).toBeTruthy();
   });
 });
