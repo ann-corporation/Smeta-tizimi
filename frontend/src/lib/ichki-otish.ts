@@ -3,5 +3,5 @@
 export function ichkiOt(yol: string): void {
   if (typeof window === 'undefined') return;
   window.history.pushState({}, '', yol);
-  window.dispatchEvent(new PopStateEvent('popstate'));
+  window.dispatchEvent(new Event('popstate'));
 }
