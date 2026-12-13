@@ -7600,6 +7600,8 @@
 "Ogohlantirish belgisi bor obyekt yo‘q.":"Нет объектов с предупреждениями.",
 "Ogohlantirish yo‘q":"Предупреждений нет",
 "Ogohlantirish: baza 80% dan oshdi — snapshot sovuq mazmunini R2 ga ko‘chirishni rejalashtiring.":"Предупреждение: база заполнена более чем на 80% — запланируйте перенос холодного содержимого снимков в R2.",
+"Ogohlantirish: baza hajmi {foiz}% (chegara). Supabase rejasini tekshiring.":"Предупреждение: объём базы {foiz}% (порог). Проверьте тариф Supabase.",
+"Ogohlantirish: bazada issiq snapshot {mb} MB (sovutish cron tekshirilsin).":"Предупреждение: в базе {mb} МБ горячих снимков (проверьте cron охлаждения).",
 "Ogohlantirish: ma’lumotlar bazasi 80% dan oshdi — joy bo‘shatishni rejalashtiring.":"Предупреждение: база данных заполнена более чем на 80% — запланируйте освобождение места.",
 "Ogohlantirish: {n}":"Предупреждения: {n}",
 "Ogohlantirishlar":"Предупреждения",

@@ -158,5 +158,13 @@
   "Telegram xabarlarni saytga muammosiz yetkazmoqda. Monitor buni har soatda tekshiradi.": {
     "ru": "Telegram доставляет сообщения на сайт без проблем. Монитор проверяет это каждый час.",
     "en": "Telegram is delivering messages to the site without problems. The monitor checks this every hour."
+  },
+  "Ogohlantirish: baza hajmi {foiz}% (chegara). Supabase rejasini tekshiring.": {
+    "ru": "Предупреждение: объём базы {foiz}% (порог). Проверьте тариф Supabase.",
+    "en": "Warning: database size is {foiz}% (threshold). Check the Supabase plan."
+  },
+  "Ogohlantirish: bazada issiq snapshot {mb} MB (sovutish cron tekshirilsin).": {
+    "ru": "Предупреждение: в базе {mb} МБ горячих снимков (проверьте cron охлаждения).",
+    "en": "Warning: {mb} MB of hot snapshots in the database (check the cooling cron)."
   }
 }
