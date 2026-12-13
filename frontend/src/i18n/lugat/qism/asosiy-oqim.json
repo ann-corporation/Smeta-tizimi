@@ -114,5 +114,25 @@
   "Hisobni to‘ldirish": {
     "ru": "Пополнить счёт",
     "en": "Top up"
+  },
+  "Paket fayllari o‘qilmadi": {
+    "ru": "Файлы пакета не прочитаны",
+    "en": "Package files could not be read"
+  },
+  "Smeta paketi import qilinmadi": {
+    "ru": "Пакет сметы не импортирован",
+    "en": "Estimate package was not imported"
+  },
+  "Paket tahlili tasdiqlanmadi. Varaqlar turi va rolini tekshirib, qayta tasdiqlang.": {
+    "ru": "Анализ пакета не подтверждён. Проверьте тип и роль листов и подтвердите снова.",
+    "en": "Package analysis not confirmed. Check the sheet types and roles, then confirm again."
+  },
+  "Import to‘xtatildi. Varaqlar tahlili, roli va bog‘lanishini qayta tekshirib tasdiqlang.": {
+    "ru": "Импорт остановлен. Перепроверьте анализ, роль и связи листов и подтвердите.",
+    "en": "Import stopped. Recheck the sheet analysis, roles and links, then confirm."
+  },
+  "Token yetmaydi. Hisobni to‘ldirib, qayta urinib ko‘ring.": {
+    "ru": "Недостаточно токенов. Пополните счёт и попробуйте снова.",
+    "en": "Not enough tokens. Top up and try again."
   }
 }
