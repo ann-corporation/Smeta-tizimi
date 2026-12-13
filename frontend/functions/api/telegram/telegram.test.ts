@@ -135,11 +135,13 @@ describe('Bot buyruqlari va ulash', () => {
     expect(await updateIshla(ENV, upd('/start yaroqsiz-kod'))).toBe('kod_format');
     expect(c.rpc).not.toContain('t2_telegram_ulash_v1');
   });
-  it('takror update_id — hech narsa yuborilmaydi (idempotent); limit — jim', async () => {
+  it('takror update_id — hech narsa yuborilmaydi (idempotent); limit — daqiqada bir marta «kuting», keyin jim', async () => {
     let c = tarmoq({ t2_telegram_update_qabul_v1: () => ({ ok: true, yangi: false }) });
     expect(await updateIshla(ENV, upd('/men'))).toBe('takror'); expect(c.tg).toEqual([]);
     c = tarmoq({ t2_telegram_update_qabul_v1: () => ({ ok: true, yangi: true, limit: true }) });
-    expect(await updateIshla(ENV, upd('/men'))).toBe('limit'); expect(c.tg).toEqual([]);
+    expect(await updateIshla(ENV, upd('/men'))).toBe('limit_xabar'); expect(c.tg).toHaveLength(1);
+    expect(String(c.tg[0].yuk.text)).toContain('kuting');
+    expect(await updateIshla(ENV, upd('/men'))).toBe('limit'); expect(c.tg).toHaveLength(1);
   });
   it('guruh chati e’tiborsiz (shaxsiy ma’lumot guruhga chiqmaydi)', async () => {
     const c = tarmoq({ t2_telegram_update_qabul_v1: () => ({ ok: true, yangi: true }) });

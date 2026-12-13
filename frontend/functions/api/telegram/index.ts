@@ -17,6 +17,7 @@ import { superadminActor } from '../../_shared/superadmin';
 import {
   type TgEnv, botNomi, deepLink, miniAppUrl, saytUrl, tgApi, tgRpc, tgT, tokenBormi, ulashKodXesh, ulashKodYarat, xabarYubor,
 } from '../../_shared/telegram';
+import { soglikBahoEnv } from '../../_shared/telegram-soglik';
 
 type Env = TgEnv & { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string };
 const json = (b: unknown, status = 200) => Response.json(b, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -40,18 +41,27 @@ async function actor(req: Request, env: Env): Promise<number | Response> {
 export const BUYRUQLAR: Record<'uz' | 'ru' | 'en', { command: string; description: string }[]> = (['uz', 'ru', 'en'] as const).reduce((acc, kod) => {
   const til = 'uz' as const;
   acc[kod] = [
+    { command: 'menyu', description: tgT('asosiy menyu: obyekt, fakt, F-2, hujjatlar', til) },
     { command: 'bugun', description: tgT('bugungi qisqa xulosa', til) },
     { command: 'obyektlar', description: tgT('obyektlar ro‘yxati', til) },
+    { command: 'fakt', description: tgT('bajarilgan ishni yozish (fakt)', til) },
+    { command: 'tasdiqlar', description: tgT('mendan tasdiq kutayotgan hujjatlar', til) },
+    { command: 'topshiriq', description: tgT('topshiriq berish (bir xabarda)', til) },
+    { command: 'topshiriqlar', description: tgT('mening topshiriqlarim', til) },
     { command: 'jarvis', description: tgT('Jarvis ga savol (tokenlar sarflanadi)', til) },
     { command: 'kunlik', description: tgT('kunlik xulosani yoqish/o‘chirish', til) },
     { command: 'ilova', description: tgT('tizimni Telegram ichida ochish', til) },
     { command: 'men', description: tgT('men kimman (hisob, kompaniya, rol)', til) },
+    { command: 'yuklash', description: tgT('ilovani yuklab olish (Android, Windows)', til) },
     { command: 'til', description: tgT('tilni o‘zgartirish (uz, ru, en)', til) },
     { command: 'yordam', description: tgT('shu ro‘yxat', til) },
     { command: 'chiqish', description: tgT('Telegramni hisobdan uzish', til) },
   ];
   return acc;
 }, {} as Record<'uz' | 'ru' | 'en', { command: string; description: string }[]>);
+
+/** Webhook qabul qiladigan update turlari: xabar, tugma va bot a'zoligi (bloklash / guruhga qo'shish-chiqarish — egasiga signal). */
+export const BOT_UPDATELARI = ['message', 'callback_query', 'my_chat_member'] as const;
 
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   const a = await actor(ctx.request, ctx.env); if (a instanceof Response) return a;
@@ -74,7 +84,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (b.amal === 'admin_ornat') {
       const sir = String(env.TELEGRAM_WEBHOOK_SECRET || '').trim();
       if (sir.length < 16 || !/^[A-Za-z0-9_-]{16,256}$/.test(sir)) return json({ ok: false, code: 'WEBHOOK_SIR_YOQ', xabar: 'TELEGRAM_WEBHOOK_SECRET (16+ belgi, A-Z a-z 0-9 _ -) o‘rnatilmagan.' }, 400);
-      const w = await tgApi(env, 'setWebhook', { url: kutilganUrl, secret_token: sir, allowed_updates: ['message', 'callback_query'], max_connections: 20 });
+      const w = await tgApi(env, 'setWebhook', { url: kutilganUrl, secret_token: sir, allowed_updates: BOT_UPDATELARI, max_connections: 20 });
       const mb = await tgApi(env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Smeta', web_app: { url: miniAppUrl(env) } } });
       const cmd = await Promise.all([
         tgApi(env, 'setMyCommands', { commands: BUYRUQLAR.uz }),
@@ -94,6 +104,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       webhook: info.ok ? { ornatilgan: info.result?.url === kutilganUrl, url: info.result?.url || null, navbat: info.result?.pending_update_count ?? null,
         oxirgi_xato_vaqt: info.result?.last_error_date ? new Date(info.result.last_error_date * 1000).toISOString() : null,
         oxirgi_xato: info.result?.last_error_message?.slice(0, 200) ?? null } : null,
+      soglik: soglikBahoEnv(env, info.ok ? (info.result ?? {}) : null, kutilganUrl, true),
       statistika: stat?.ok ? { ulangan: stat.ulangan ?? null, update_24s: stat.update_24s ?? null, miniapp_24s: stat.miniapp_24s ?? null } : null,
     });
   }

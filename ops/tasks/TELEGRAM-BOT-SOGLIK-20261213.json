@@ -1,0 +1,35 @@
+{
+  "id": "TELEGRAM-BOT-SOGLIK-20261213",
+  "title": "Telegram bot: jim webhook ko'rinadi (sog'lik monitori + panel), 429/xato logi, guruh /savol, bot a'zoligi signali, bepul salom/rahmat, haftalik kanal/Meta hisoboti",
+  "owner": "claude",
+  "branch": "telegram-bot-soglik-va-takomil",
+  "base_sha": "b9017dd",
+  "status": "in_progress",
+  "owns": [
+    "frontend/functions/_shared/telegram-soglik.ts",
+    "frontend/functions/_shared/telegram.ts",
+    "frontend/functions/_shared/telegram-sifat.ts",
+    "frontend/functions/_shared/telegram-holat.ts",
+    "frontend/functions/api/telegram/index.ts",
+    "frontend/functions/api/telegram/monitor.ts",
+    "frontend/functions/api/telegram/webhook.ts",
+    "frontend/functions/api/telegram/soglik.test.ts",
+    "frontend/functions/api/telegram/telegram.test.ts",
+    "frontend/src/api/t2-telegram.ts",
+    "frontend/src/telegram/TelegramBotPanel.tsx",
+    "frontend/src/i18n/lugat/qism/telegram-soglik.json",
+    "android-native/shared/src/main/resources/site-i18n/ru.json",
+    "android-native/shared/src/main/resources/site-i18n/en.json",
+    ".github/workflows/monitor.yml",
+    ".github/workflows/telegram-haftalik.yml",
+    ".github/workflows/fon-ishlar-holati.yml",
+    "ops/tasks/TELEGRAM-BOT-SOGLIK-20261213.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/architecture/TELEGRAM_BOT_V2.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Jonli bot sozlamasi/webhook/token o'zgartirilmaydi: admin_ornat dagi allowed_updates faqat kodda (egasi panelda «O'rnatish» bosgandagina qo'llanadi). Migratsiya yo'q."
+}

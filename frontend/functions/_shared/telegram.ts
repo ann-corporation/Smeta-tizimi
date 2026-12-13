@@ -26,6 +26,7 @@ import bildirishnomaMatnlar from '../../src/i18n/lugat/qism/bildirishnoma.json';
 import relizMatnlar from '../../src/i18n/lugat/qism/telegram-reliz.json';
 import sifatMatnlar from '../../src/i18n/lugat/qism/telegram-sifat.json';
 import topshiriqMatnlar from '../../src/i18n/lugat/qism/telegram-topshiriq.json';
+import soglikMatnlar from '../../src/i18n/lugat/qism/telegram-soglik.json';
 import { KANONIK_ORIGIN, publicOrigin } from '../../src/lib/sayt-manzil';
 
 export type TgEnv = {
@@ -49,7 +50,7 @@ export const miniAppUrl = (env: TgEnv) => saytUrl(env) + '/tg';
 export const tokenBormi = (env: TgEnv) => /^\d+:[A-Za-z0-9_-]{20,}$/.test(String(env.TELEGRAM_BOT_TOKEN || '').trim());
 
 /* ───────── i18n (lugat/qism/telegram-bot.json; kalit = o'zbek lotin matn) ───────── */
-const LUG = { ...(bildirishnomaMatnlar as Record<string, { ru: string; en: string }>), ...(matnlar as Record<string, { ru: string; en: string }>), ...(kirishMatnlar as Record<string, { ru: string; en: string }>), ...(bot2Matnlar as Record<string, { ru: string; en: string }>), ...(usernameMatnlar as Record<string, { ru: string; en: string }>), ...(kanalMatnlar as Record<string, { ru: string; en: string }>), ...(omborSiklMatnlar as Record<string, { ru: string; en: string }>), ...(omborSavolMatnlar as Record<string, { ru: string; en: string }>), ...(toliqBotMatnlar as Record<string, { ru: string; en: string }>), ...(toliqBot2Matnlar as Record<string, { ru: string; en: string }>),...(relizMatnlar as Record<string, { ru: string; en: string }>), ...(sifatMatnlar as Record<string, { ru: string; en: string }>), ...(topshiriqMatnlar as Record<string, { ru: string; en: string }>) };
+const LUG = { ...(bildirishnomaMatnlar as Record<string, { ru: string; en: string }>), ...(matnlar as Record<string, { ru: string; en: string }>), ...(kirishMatnlar as Record<string, { ru: string; en: string }>), ...(bot2Matnlar as Record<string, { ru: string; en: string }>), ...(usernameMatnlar as Record<string, { ru: string; en: string }>), ...(kanalMatnlar as Record<string, { ru: string; en: string }>), ...(omborSiklMatnlar as Record<string, { ru: string; en: string }>), ...(omborSavolMatnlar as Record<string, { ru: string; en: string }>), ...(toliqBotMatnlar as Record<string, { ru: string; en: string }>), ...(toliqBot2Matnlar as Record<string, { ru: string; en: string }>),...(relizMatnlar as Record<string, { ru: string; en: string }>), ...(sifatMatnlar as Record<string, { ru: string; en: string }>), ...(topshiriqMatnlar as Record<string, { ru: string; en: string }>), ...(soglikMatnlar as Record<string, { ru: string; en: string }>) };
 export function tilAniqla(languageCode: unknown): TgTil {
   const s = String(languageCode || '').toLowerCase();
   return s.startsWith('ru') ? 'ru' : s.startsWith('en') ? 'en' : 'uz';
@@ -149,13 +150,26 @@ export async function tgApi<T = unknown>(env: TgEnv, metod: string, yuk: Record<
   const token = String(env.TELEGRAM_BOT_TOKEN || '').trim();
   if (!tokenBormi(env) || !/^[A-Za-z]+$/.test(metod)) return { ok: false, description: 'TOKEN_YOQ' };
   try {
-    const r = await fetch(`https://api.telegram.org/bot${token}/${metod}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(yuk),
-    });
-    const j = await r.json().catch(() => null) as { ok?: boolean; result?: T; description?: string } | null;
-    const desc = typeof j?.description === 'string' ? j.description.split(token).join('***').slice(0, 200) : undefined;
-    return { ok: !!j?.ok, result: j?.result, description: desc };
+    for (let urinish = 0; ; urinish++) {
+      const r = await fetch(`https://api.telegram.org/bot${token}/${metod}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(yuk),
+      });
+      const j = await r.json().catch(() => null) as { ok?: boolean; result?: T; description?: string; error_code?: number; parameters?: { retry_after?: number } } | null;
+      // 429 (Telegram chegarasi): qisqa kutish (≤ TG_KUTISH_MAX s) bilan BIR marta qayta urinish; uzoq kutish — darhol xato (fon ishi to'xtamasin).
+      const kut = qaytaKutish(r.status, j);
+      if (kut !== null && urinish === 0) { await new Promise((ok) => setTimeout(ok, kut * 1000)); continue; }
+      const desc = typeof j?.description === 'string' ? j.description.split(token).join('***').slice(0, 200) : undefined;
+      return { ok: !!j?.ok, result: j?.result, description: desc };
+    }
   } catch { return { ok: false, description: 'TARMOQ' }; }
+}
+
+/** 429 javobidagi `retry_after` (soniya), agar qisqa bo'lsa; aks holda null (qayta urinilmaydi). */
+export const TG_KUTISH_MAX = 3;
+export function qaytaKutish(status: number, j: { error_code?: number; parameters?: { retry_after?: number } } | null): number | null {
+  if (status !== 429 && j?.error_code !== 429) return null;
+  const s = Number(j?.parameters?.retry_after);
+  return Number.isFinite(s) && s >= 0 && s <= TG_KUTISH_MAX ? Math.max(s, 0.2) : null;
 }
 
 /** Xom tana (multipart/form-data, oqim) bilan Bot API chaqiruvi — fayl yuborish uchun (reliz). Token hech qachon qaytmaydi. */
