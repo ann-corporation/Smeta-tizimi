@@ -3916,7 +3916,7 @@ export const onRequestPost: PagesFunction<{
         ? 't2_loyiha_qatnashchi_ochir_v2'
         : AMALLAR[amal].rpc;
     // The default endpoint remains the allow-list expression: rpc/' + AMALLAR[amal].rpc.
-    const r = await fetch(
+    let r = await fetch(
       supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/' + (rpcOverride ? rpcOverride.rpc : rpc),
       {
         method: 'POST',
@@ -3929,20 +3929,19 @@ export const onRequestPost: PagesFunction<{
       });
 
     let matn = await r.text();
-    let rOk = r.ok, rStatus = r.status;
     /* Material izi: t2_m29_bajar_v2 hali bazada yo'q (migratsiya qo'llanmagan) — aynan shu parametrlar bilan v1 (bog'lanishsiz). */
-    if (!rOk && amal === 'm29_bajar_v2' && rStatus === 404 && /PGRST202/.test(matn)) {
-      const r1 = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/t2_m29_bajar_v1', {
+    if (!r.ok && amal === 'm29_bajar_v2' && r.status === 404 && /PGRST202/.test(matn)) {
+      r = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/t2_m29_bajar_v1', {
         method: 'POST',
         headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify(yuk),
       });
-      matn = await r1.text(); rOk = r1.ok; rStatus = r1.status;
-      if (rOk) {
+      matn = await r.text();
+      if (r.ok) {
         try { matn = JSON.stringify({ ...JSON.parse(matn), izi_yoqilmagan: true }); } catch { /* quyida xavfsiz xato */ }
       }
     }
-    if (!rOk && ['qoshimcha_ish_yarat_v1', 'zamena_ish_yarat_v1', 'resurs_bola_qosh_v1', 'ish_resurslar_bilan_yarat_v1'].includes(amal)) {
+    if (!r.ok && ['qoshimcha_ish_yarat_v1', 'zamena_ish_yarat_v1', 'resurs_bola_qosh_v1', 'ish_resurslar_bilan_yarat_v1'].includes(amal)) {
       let code = '';
       try { code = JSON.parse(matn).code || ''; } catch { /* Faqat xavfsiz xabar qaytadi. */ }
       return Response.json({ ok: false, error: code === '40001'
@@ -3950,18 +3949,18 @@ export const onRequestPost: PagesFunction<{
         : code === '42501' ? 'Bu amal uchun ruxsat yo‘q.'
         : 'Qator yaratilmadi. Bog‘lanish, tartib va kiritilgan ma’lumotlarni tekshiring.' }, { status: code === '42501' ? 403 : 409 });
     }
-    if (!rOk && amal === 'catalog_observation_yoz_v1') {
+    if (!r.ok && amal === 'catalog_observation_yoz_v1') {
       return Response.json({ ok: false, error: 'Katalog kuzatuvlari yozilmadi. Ruxsat va manba doirasini tekshiring.' }, { status: 409 });
     }
-    if (!rOk && f2AktRaqamZiddiyati(amal, matn)) {
+    if (!r.ok && f2AktRaqamZiddiyati(amal, matn)) {
       return Response.json({ ok: false, code: 'F2_ACT_NUMBER_CONFLICT',
         error: 'Shu raqam bilan F2 allaqachon mavjud (shu obyekt yoki shartnoma doirasida). Mavjud aktni tekshiring. Tasdiqlangan akt oddiy import bilan almashtirilmaydi.' }, { status: 409 });
     }
-    if (!rOk) {
+    if (!r.ok) {
       // F2 baza qoidalari (CHECK hajm 0, versiya qo'riqchisi) — sababli kod; xom matn faqat logga.
       const biznes = bazaBiznesKodi(matn);
       if (biznes) return xavfsizXato(biznes, 409, matn);
-      return xavfsizUpstream(rStatus, matn);
+      return xavfsizUpstream(r.status, matn);
     }
     let natija: any;
     try { natija = JSON.parse(matn); } catch {
