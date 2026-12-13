@@ -162,6 +162,16 @@ const AMALLAR = {
   /* Material izi 1-bosqich (egasi 2026-12-13): M-29 chiqimi + smeta qatoriga bog'lanish (20270212009100). Imzosi v1 bilan bir xil;
      migratsiya hali qo'llanmagan bo'lsa (PGRST202) shlyuz v1 ga qaytadi — M-29 to'xtab qolmaydi, bog'lanish yozilmaydi. */
   m29_bajar_v2: { rpc: 't2_m29_bajar_v2' },
+  /* Material izi 2-bosqich (egasi 2026-12-13, reja tasdiqlangan; 20270212009200): moddiy javobgar shaxs (tayinlash -> topshirish akti ->
+     qabul; kirim tasdig'i) va spisaniya zanjiri prorab -> PTO norma -> MJSh imzo (t2_m29_bajar_v2) -> bugalter. Har biri operation_id
+     bilan idempotent; shaxs tekshiruvi (MJSh = actor, PTO/bugalter != tuzuvchi) RPC ichida. */
+  sklad_mjsh_tayinla_v1: { rpc: 't2_sklad_mjsh_tayinla_v1' },
+  sklad_mjsh_qabul_v1: { rpc: 't2_sklad_mjsh_qabul_v1' },
+  sklad_mjsh_kirim_tasdiq_v1: { rpc: 't2_sklad_mjsh_kirim_tasdiq_v1' },
+  m29_tasdiq_yarat_v1: { rpc: 't2_m29_tasdiq_yarat_v1' },
+  m29_tasdiq_pto_v1: { rpc: 't2_m29_tasdiq_pto_v1' },
+  m29_tasdiq_mjsh_v1: { rpc: 't2_m29_tasdiq_mjsh_v1' },
+  m29_tasdiq_bugalter_v1: { rpc: 't2_m29_tasdiq_bugalter_v1' },
   /* C11 PR-B (2026-10-29): markaziy ombor kirimi — «Приход» varag'idan ≤1000 qatorlik bo'lak (R2 da tasdiqlangan
      hujjat, idempotent operation_id) va 24 soat ichida storno (sabab majburiy). RPC a'zolik + document.write. */
   sklad_kirim_import_v1: { rpc: 't2_sklad_markaziy_prixod_import_v1' },
@@ -889,6 +899,57 @@ export const onRequestPost: PagesFunction<{
         return Response.json({ ok: false, error: 'M-29 bekor: hujjat va sabab talab qilinadi.' }, { status: 400 });
       }
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_hujjat_id: Number(so.hujjat_id), p_sabab: String(so.sabab).slice(0, 1000) };
+    } else if (amal === 'sklad_mjsh_tayinla_v1' || amal === 'sklad_mjsh_qabul_v1' || amal === 'sklad_mjsh_kirim_tasdiq_v1'
+        || amal === 'm29_tasdiq_yarat_v1' || amal === 'm29_tasdiq_pto_v1' || amal === 'm29_tasdiq_mjsh_v1' || amal === 'm29_tasdiq_bugalter_v1') {
+      /* Material izi 2-bosqich: faqat shakl tekshiruvi; ruxsat, shaxs va holat qoidalari RPC ichida. */
+      const butun = (v: unknown) => Number.isSafeInteger(Number(v)) && Number(v) > 0;
+      const izohOl = (v: unknown) => (v == null || String(v).trim() === '' ? null : String(v).trim().slice(0, 1000));
+      const sonOk = (v: unknown) => v != null && v !== '' && Number.isFinite(Number(v));
+      const asos = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_operation_id: so.operation_id };
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || ''))) {
+        return Response.json({ ok: false, error: 'Foydalanuvchi va operatsiya talab qilinadi.' }, { status: 400 });
+      }
+      if (amal === 'sklad_mjsh_tayinla_v1') {
+        if (!butun(so.obyekt_id) || !butun(so.foydalanuvchi_id)) return Response.json({ ok: false, error: 'MJSh: obyekt va xodim talab qilinadi.' }, { status: 400 });
+        yuk = { ...asos, p_obyekt_id: Number(so.obyekt_id), p_foydalanuvchi_id: Number(so.foydalanuvchi_id), p_izoh: izohOl(so.izoh) };
+      } else if (amal === 'sklad_mjsh_qabul_v1') {
+        const f = so.farqlar;
+        if (!butun(so.akt_id) || (f != null && (!Array.isArray(f) || f.length > 3000
+            || f.some((x: any) => !x || typeof x.nomi !== 'string' || !x.nomi.trim() || !sonOk(x.haqiqiy) || Number(x.haqiqiy) < 0)))) {
+          return Response.json({ ok: false, error: 'Akt qabuli: akt va farqlar (nomi, haqiqiy ≥ 0) talab qilinadi.' }, { status: 400 });
+        }
+        yuk = { ...asos, p_akt_id: Number(so.akt_id), p_farqlar: (Array.isArray(f) ? f : []).map((x: any) => ({ nomi: String(x.nomi).slice(0, 500),
+          birligi: x.birligi == null ? null : String(x.birligi).slice(0, 50), haqiqiy: Number(x.haqiqiy), izoh: izohOl(x.izoh)?.slice(0, 300) ?? null })) };
+      } else if (amal === 'sklad_mjsh_kirim_tasdiq_v1') {
+        if (!butun(so.sklad_harakat_id) || !sonOk(so.haqiqiy) || Number(so.haqiqiy) < 0) {
+          return Response.json({ ok: false, error: 'Kirim tasdig\'i: kirim va haqiqiy miqdor (≥ 0) talab qilinadi.' }, { status: 400 });
+        }
+        yuk = { ...asos, p_sklad_harakat_id: Number(so.sklad_harakat_id), p_haqiqiy: Number(so.haqiqiy), p_izoh: izohOl(so.izoh) };
+      } else if (amal === 'm29_tasdiq_yarat_v1') {
+        const q = so.qatorlar;
+        const bogOk = (b: any) => Array.isArray(b) && b.length <= 200 && b.every((y: any) => y && butun(y.qator_id)
+          && (y.miqdor == null || (Number.isFinite(Number(y.miqdor)) && Number(y.miqdor) > 0)));
+        if (!butun(so.obyekt_id) || !/^\d{4}-\d{2}$/.test(String(so.davr || '')) || !Array.isArray(q) || !q.length || q.length > 3000
+            || q.some((x: any) => !x || typeof x.nomi !== 'string' || !x.nomi.trim() || !(Number(x.miqdor) > 0)
+              || (x.norma != null && (!Number.isFinite(Number(x.norma)) || Number(x.norma) < 0)) || (x.qatorlar != null && !bogOk(x.qatorlar)))) {
+          return Response.json({ ok: false, error: 'Spisaniya: obyekt, davr (YYYY-MM) va material qatorlari (nomi, miqdor > 0, norma ≥ 0 yoki bo\'sh) talab qilinadi.' }, { status: 400 });
+        }
+        yuk = { ...asos, p_obyekt_id: Number(so.obyekt_id), p_davr: String(so.davr),
+          p_qatorlar: q.map((x: any) => ({ nomi: String(x.nomi).slice(0, 500), birligi: x.birligi == null ? null : String(x.birligi).slice(0, 50),
+            miqdor: Number(x.miqdor), norma: x.norma == null ? null : Number(x.norma),
+            ...(Array.isArray(x.qatorlar) ? { qatorlar: x.qatorlar.map((y: any) => ({ qator_id: Number(y.qator_id), ...(y.miqdor == null ? {} : { miqdor: Number(y.miqdor) }) })) } : {}) })) };
+      } else {
+        const qarorlar = amal === 'm29_tasdiq_bugalter_v1' ? ['qabul', 'rad'] : ['tasdiq', 'rad'];
+        const sab = so.sabablar;
+        if (!butun(so.tasdiq_id) || !qarorlar.includes(String(so.qaror))
+            || (amal === 'm29_tasdiq_pto_v1' && sab != null && (!Array.isArray(sab) || sab.length > 3000
+              || sab.some((x: any) => !x || typeof x.nomi !== 'string' || typeof x.sabab !== 'string')))) {
+          return Response.json({ ok: false, error: 'Spisaniya tasdig\'i: hujjat va qaror talab qilinadi.' }, { status: 400 });
+        }
+        yuk = { ...asos, p_tasdiq_id: Number(so.tasdiq_id), p_qaror: String(so.qaror), p_izoh: izohOl(so.izoh),
+          ...(amal === 'm29_tasdiq_pto_v1' ? { p_sabablar: (Array.isArray(sab) ? sab : []).map((x: any) => ({ nomi: String(x.nomi).slice(0, 500),
+            birligi: x.birligi == null ? null : String(x.birligi).slice(0, 50), sabab: String(x.sabab).slice(0, 500) })) } : {}) };
+      }
     } else if (amal === 'sklad_kirim_import_v1') {
       const q = so.qatorlar;
       const butun = (v: unknown) => Number.isSafeInteger(Number(v)) && Number(v) > 0;
@@ -3940,6 +4001,10 @@ export const onRequestPost: PagesFunction<{
       if (r.ok) {
         try { matn = JSON.stringify({ ...JSON.parse(matn), izi_yoqilmagan: true }); } catch { /* quyida xavfsiz xato */ }
       }
+    }
+    /* Material izi 2-bosqich: migratsiya hali qo'llanmagan (PGRST202) — tushunarli xabar, xom matn qaytmaydi. */
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && /^(sklad_mjsh_|m29_tasdiq_)/.test(amal)) {
+      return Response.json({ ok: false, code: 'MATERIAL_ZANJIR_YOQILMAGAN', error: 'Moddiy javobgar shaxs va spisaniya zanjiri bu bazada hali yoqilmagan.' }, { status: 503 });
     }
     if (!r.ok && ['qoshimcha_ish_yarat_v1', 'zamena_ish_yarat_v1', 'resurs_bola_qosh_v1', 'ish_resurslar_bilan_yarat_v1'].includes(amal)) {
       let code = '';

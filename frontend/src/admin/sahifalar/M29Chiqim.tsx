@@ -5,6 +5,7 @@ import { Link2, PackageMinus, RotateCcw } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { yangiOperationId } from '../../api/supabase';
+import { spisaniyaTaklifi, spisaniyaYarat } from '../../api/t2-sklad-mjsh';
 import { m29Bajar, m29Bekor, m29ChiqimTaklifi, m29HujjatOl, m29IziOl, type M29ChiqimQator, type M29Hujjat, type M29IziChiqim } from '../../api/t2-m29';
 import type { M29Material } from '../../lib/m29';
 
@@ -17,8 +18,11 @@ import type { M29Material } from '../../lib/m29';
  */
 const fmt = (x: number) => x.toLocaleString('ru-RU', { maximumFractionDigits: 3 });
 
-export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilandi }: {
+export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilandi, zanjir }: {
   kompaniyaId: number; obyektId: number; davr: string; materiallar: readonly M29Material[]; onYangilandi: () => void;
+  /** Material izi 2-bosqich: zanjir yoqilgan bo'lsa chiqim to'g'ridan emas — spisaniya tasdiqqa yuboriladi (prorab -> PTO -> MJSh -> bugalter).
+   *  ochiq — shu davr uchun yakunlanmagan spisaniya bor (yangi yuborilmaydi). yoqilmagan — migratsiya yo'q: eski to'g'ridan bajarish. */
+  zanjir?: { ochiq: boolean; yoqilmagan: boolean; onYuborildi: () => void };
 }) {
   const [hujjat, setHujjat] = useState<M29Hujjat | null | undefined>(undefined);
   const [ochiq, setOchiq] = useState(false);
@@ -83,6 +87,21 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
     } finally { setBand(false); }
   };
 
+  /** Spisaniyani tasdiqqa yuborish: miqdor — foydalanuvchi kiritgani, norma — davr norma sarfi (PTO oshganini ko'radi). */
+  const yubor = async () => {
+    const yuboriladi = qatorlar.filter((q) => q.miqdor > 0);
+    if (!yuboriladi.length) { toast(t('Chiqim qilinadigan material yo‘q (miqdor 0 dan katta bo‘lsin).'), 'warn'); return; }
+    const normalar = new Map(taklif.map((q) => [q.nomi + '|' + (q.birligi ?? ''), q.miqdor]));
+    setBand(true);
+    try {
+      const r = await spisaniyaYarat({ kompaniyaId, obyektId, davr, qatorlar: spisaniyaTaklifi(yuboriladi, normalar) });
+      if (!r.ok) { toast(t(r.xato), 'warn'); return; }
+      const ortiq = Array.isArray(r.javob.norma_ortiq) ? r.javob.norma_ortiq.length : 0;
+      toast(t('Spisaniya PTO ga yuborildi.') + (ortiq ? ' ' + t('{n} ta material normadan oshgan — PTO sababini so‘raydi.', { n: ortiq }) : ''), 'ok');
+      setOchiq(false); zanjir?.onYuborildi();
+    } finally { setBand(false); }
+  };
+
   const bekor = async () => {
     if (!hujjat) return;
     const sabab = await matnSora({ matn: 'M-29 bekor qilinadi: ombordan chiqimlar qaytariladi. Sababini yozing:', majburiy: true, tasdiqMatni: 'Bekor qilish', xavfli: true });
@@ -110,7 +129,7 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
             ? <button type="button" disabled={band} onClick={() => void bekor()} className="fz-btn fz-btn--sm fz-btn--danger"><RotateCcw />{t('Bekor qilish')}</button>
             : null}
           {hujjat && <button type="button" onClick={() => void iziniKor()} className="fz-btn fz-btn--sm"><Link2 />{iziOchiq ? t('Izni yopish') : t('Material izi')}</button>}
-          {!hujjat && <button type="button" disabled={band || !taklif.length} onClick={() => setOchiq((x) => !x)} className={`fz-btn fz-btn--sm ${ochiq ? '' : 'fz-btn--primary'}`}><PackageMinus />{ochiq ? t('Yopish') : t('Ombordan chiqim qilish')}</button>}
+          {!hujjat && !zanjir?.ochiq && <button type="button" disabled={band || !taklif.length} onClick={() => setOchiq((x) => !x)} className={`fz-btn fz-btn--sm ${ochiq ? '' : 'fz-btn--primary'}`}><PackageMinus />{ochiq ? t('Yopish') : zanjir && !zanjir.yoqilmagan ? t('Spisaniya tuzish') : t('Ombordan chiqim qilish')}</button>}
         </span>
       </div>
       {hujjat && iziOchiq && <M29IziJadval izi={izi} />}
@@ -142,9 +161,13 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
             </table>
           </div>
           <div className="flex justify-end">
-            <button type="button" disabled={band} onClick={() => void bajar()} className="fz-btn fz-btn--primary">
-              {band ? '…' : t('M-29 ni bajarish — ombordan chiqim')}
-            </button>
+            {zanjir && !zanjir.yoqilmagan
+              ? <button type="button" disabled={band} onClick={() => void yubor()} className="fz-btn fz-btn--primary">
+                  {band ? '…' : t('Tasdiqqa yuborish (PTO → MJSh → bugalter)')}
+                </button>
+              : <button type="button" disabled={band} onClick={() => void bajar()} className="fz-btn fz-btn--primary">
+                  {band ? '…' : t('M-29 ni bajarish — ombordan chiqim')}
+                </button>}
           </div>
         </div>
       )}
