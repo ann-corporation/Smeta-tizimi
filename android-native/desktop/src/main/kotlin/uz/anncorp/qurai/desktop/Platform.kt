@@ -39,3 +39,23 @@ object Log {
 
 /** Opens a page of the website in the default browser (`API_BASE` + [path], e.g. `/q/a/smeta-studio`). The ONE place for it: Disk and the new shell's «Veb'da ochish» use it. */
 fun openWeb(path: String) { runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(BuildInfo.API_BASE.trimEnd('/') + path)) } }
+
+
+/**
+ * «Veb'da ochish» with sign-in (ADR W1): asks the server for a one-time 30 s ticket for the page (`/api/mobil/web-bilet`, device-bound, the same endpoint
+ * Android uses) and opens it in the default browser, so the user lands signed in. No secret is stored: the ticket URL is used once and never logged.
+ * Demo / offline / refused -> the plain page ([openWeb]); the site then asks for its own sign-in. The ticket link must point at our own server.
+ */
+suspend fun openWebSigned(sv: Services, kalit: String) {
+    val url = if (sv.demo) null else runCatching {
+        val r = sv.api.webTicket(uz.anncorp.smeta.core.qobiq.QobiqIlova.biletYol(kalit))
+        (r.body as? kotlinx.serialization.json.JsonObject)?.get("url")?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+    }.getOrNull()?.takeIf { sameServer(it) }
+    if (url == null) { Log.i("web ticket unavailable -> plain page"); openWeb(uz.anncorp.smeta.core.qobiq.QobiqIlova.vebYol(kalit)); return }
+    runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(url)) }
+}
+
+private fun sameServer(url: String): Boolean = runCatching {
+    val u = java.net.URI(url); val b = java.net.URI(BuildInfo.API_BASE)
+    u.scheme == b.scheme && u.host == b.host && u.port == b.port
+}.getOrDefault(false)

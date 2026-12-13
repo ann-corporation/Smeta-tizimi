@@ -36,7 +36,11 @@
     "android-native/app/src/main/res/values/strings_qobiq.xml",
     "android-native/app/src/main/res/values-ru/strings_qobiq.xml",
     "android-native/app/src/main/res/values-en/strings_qobiq.xml",
-    "android-native/app/src/test/java/uz/anncorp/smeta/feature/hub/QobiqModulMoslikTest.kt"
+    "android-native/app/src/test/java/uz/anncorp/smeta/feature/hub/QobiqModulMoslikTest.kt",
+    "android-native/app/src/main/java/uz/anncorp/smeta/feature/hub/QobiqAsboblar.kt",
+    "android-native/app/src/main/java/uz/anncorp/smeta/feature/profile/ProfileScreen.kt",
+    "android-native/app/src/main/java/uz/anncorp/smeta/feature/home/HomeViewModel.kt",
+    "android-native/app/src/main/java/uz/anncorp/smeta/core/data/Prefs.kt"
   ],
   "note": "E1: additiv nusxa + model. E2-E5 (shu PR): ui-common QobiqShell, Windows opt-in qobiq, Android guruhlangan «Barcha ilovalar», Windows openWeb(/q/a/<kalit>), QIcons. frontend/src/qobiq/** (QOBIQ-PR-A) faqat o'qiladi; server, migratsiya, BFF o'zgarmadi."
 }

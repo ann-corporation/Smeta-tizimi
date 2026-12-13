@@ -9,4 +9,8 @@
     <string name="qobiq_on">Yoqilgan</string>
     <string name="qobiq_off">Eski menyu</string>
     <string name="qobiq_veb">Veb</string>
+    <string name="qobiq_asbob_yoq">Bu rol uchun asboblar yo‘q</string>
+    <string name="qobiq_rail_profil">Profil</string>
+    <string name="qobiq_rail_bosh">Bosh</string>
+    <string name="qobiq_rail_asboblar">Asboblar</string>
 </resources>

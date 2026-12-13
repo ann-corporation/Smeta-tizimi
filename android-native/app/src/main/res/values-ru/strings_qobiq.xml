@@ -9,4 +9,8 @@
     <string name="qobiq_on">Включена</string>
     <string name="qobiq_off">Старое меню</string>
     <string name="qobiq_veb">Веб</string>
+    <string name="qobiq_asbob_yoq">Для этой роли нет инструментов</string>
+    <string name="qobiq_rail_profil">Профиль</string>
+    <string name="qobiq_rail_bosh">Главная</string>
+    <string name="qobiq_rail_asboblar">Инструменты</string>
 </resources>

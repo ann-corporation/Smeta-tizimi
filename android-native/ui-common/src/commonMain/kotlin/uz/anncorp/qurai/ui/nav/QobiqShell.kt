@@ -96,13 +96,13 @@ const val RAIL_WIDTH = 72
 
 /**
  * The shell: wide = rail + (top bar, content) (+ optional side panel such as Jarvis); narrow = top bar + content + bottom cells.
- * [items] are the 2-4 places of the registry (`bolimlar`), [selected] the current one.
+ * [items] are the 2-4 places of the registry (`bolimlar`), [selected] the current one; [showBar] = false hides the phone bottom cells (keyboard open).
  */
 @Composable
 fun QQobiqShell(
     items: List<QRailItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier,
     badges: Map<String, Int> = emptyMap(), railHeader: (@Composable () -> Unit)? = null, railFooter: (@Composable () -> Unit)? = null,
-    topBar: (@Composable () -> Unit)? = null, sidePanel: (@Composable () -> Unit)? = null, content: @Composable () -> Unit,
+    topBar: (@Composable () -> Unit)? = null, sidePanel: (@Composable () -> Unit)? = null, showBar: Boolean = true, content: @Composable () -> Unit,
 ) {
     if (Q.layout.wide) {
         Row(modifier.fillMaxSize()) {
@@ -119,7 +119,7 @@ fun QQobiqShell(
             topBar?.let { it(); QDivider() }
             Box(Modifier.weight(1f).fillMaxWidth()) { content() }
             sidePanel?.invoke()
-            Row(Modifier.fillMaxWidth().background(Q.colors.surface).drawBehind { drawLine(line, Offset(0f, 0f), Offset(size.width, 0f), 1f) }.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (showBar) Row(Modifier.fillMaxWidth().background(Q.colors.surface).drawBehind { drawLine(line, Offset(0f, 0f), Offset(size.width, 0f), 1f) }.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 items.forEach { it -> BottomCell(it.title, it.icon, it.id == selected, badges[it.id] ?: 0, Modifier.weight(1f)) { onSelect(it.id) } }
             }
         }

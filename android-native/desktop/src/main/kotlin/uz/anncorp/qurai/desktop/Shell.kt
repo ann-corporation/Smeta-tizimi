@@ -124,6 +124,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
     var navbatOpen by remember { mutableStateOf(false) }
     // New Telegram-like shell (opt-in in Settings): rail "bosh" (Today) / "asboblar" (tool grid from the site registry); qTool = a tool is open inside Asboblar.
     val qobiq = DesktopPrefs.qobiq
+    val uiScope = rememberCoroutineScope()
     var qSection by remember { mutableStateOf(if (mod == Mod.Today) "bosh" else "asboblar") }
     var qTool by remember { mutableStateOf(mod != Mod.Today) }
     /** Every module switch goes through here, so the classic menu, shortcuts, Disk links and the new shell stay in step. */
@@ -267,7 +268,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
         ) {
             dialogsUi()
             if (qSection == "asboblar" && !qTool) Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
-                QAsboblar(groups, { a -> if (a.native && a.ilovaId != null) openMod(a.ilovaId!!) else openWeb(QobiqIlova.vebYol(a.kalit)) }, webLabel = I18n.s("qobiq_veb", "Veb"))
+                QAsboblar(groups, { a -> if (a.native && a.ilovaId != null) openMod(a.ilovaId!!) else uiScope.launch { openWebSigned(sv, a.kalit) } }, webLabel = I18n.s("qobiq_veb", "Veb"))
             } else Column(Modifier.fillMaxSize()) {
                 if (qSection == "asboblar") Row(Modifier.fillMaxWidth().padding(horizontal = Q.layout.gutter, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     QButton("", { qTool = false; jarvisOpen = false }, kind = QButtonKind.Ghost, icon = QIcons.ArrowLeft)

@@ -50,4 +50,13 @@ class QobiqModulTest {
         assertEquals("/q/a/smeta-studio", QobiqIlova.vebYol("smeta-studio"))
         QobiqIlova.barchaKalitlar(r).forEach { assertTrue(QobiqIlova.vebYol(it).startsWith("/q/a/")) }
     }
+
+    /** Server `frontend/functions/_shared/mobil-bilet.ts` BILET_YOL bilan bir xil shakl: har reestr kaliti bilet yo'li sifatida qabul qilinadi. */
+    @Test fun bilet_yoli_server_qoidasiga_mos() {
+        val server = Regex("^/admin(?:/[A-Za-z0-9_.~-]+)*(?:\\?[A-Za-z0-9_=&.%-]*)?$")
+        QobiqIlova.barchaKalitlar(r).forEach { k ->
+            val y = QobiqIlova.biletYol(k)
+            assertTrue("$y bilet yo'li serverda rad etiladi", server.matches(y) && y.length <= 200 && !y.contains(".."))
+        }
+    }
 }

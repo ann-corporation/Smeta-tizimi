@@ -106,6 +106,12 @@ object QobiqIlova {
     fun vebYol(kalit: String): String = "/q/a/$kalit"
 
     /**
+     * Bir martalik bilet (`POST /api/mobil/web-bilet`, ADR W1) faqat `/admin/...` yo'lni qabul qiladi (server `BILET_YOL`), `/q/a/...` ni emas:
+     * bilet shu yo'lga yo'naltiradi, sayt o'zi yangi qobiqqa o'tkazadi. Serverga o'zgartirish kerak emas.
+     */
+    fun biletYol(kalit: String): String = "/admin/$kalit"
+
+    /**
      * Android modul kodlarini saytdagi asboblar guruhlariga bo'ladi: guruh va tartib saytdagidek, har kod BIR marta (yo'qolmaydi, takrorlanmaydi).
      * Reestrda hech qaysi guruhga tushmagan kodlar oxirgi `nom = null` guruhiga (chaqiruvchi o'zi nomlaydi) tartibini saqlab tushadi.
      * [kodlar] — foydalanuvchiga ko'rinadigan modullar (ruxsat/modul darvozasi chaqiruvchida o'tgan).

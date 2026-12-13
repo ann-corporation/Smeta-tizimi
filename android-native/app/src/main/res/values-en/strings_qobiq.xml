@@ -9,4 +9,8 @@
     <string name="qobiq_on">On</string>
     <string name="qobiq_off">Classic menu</string>
     <string name="qobiq_veb">Web</string>
+    <string name="qobiq_asbob_yoq">No tools for this role</string>
+    <string name="qobiq_rail_profil">Profile</string>
+    <string name="qobiq_rail_bosh">Home</string>
+    <string name="qobiq_rail_asboblar">Tools</string>
 </resources>
