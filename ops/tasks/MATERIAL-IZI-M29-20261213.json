@@ -21,7 +21,10 @@
     "frontend/src/lib/company-authorization/write-command-policy.test.ts",
     "frontend/src/lib/reestr/amal.ts",
     "frontend/src/lib/sayt-xaritasi/generated.ts",
-    "ops/tasks/MATERIAL-IZI-M29-20261213.json"
+    "ops/tasks/MATERIAL-IZI-M29-20261213.json",
+    "frontend/testlar/t2_kompaniya.test.cjs",
+    "android-native/shared/src/main/resources/site-i18n/ru.json",
+    "android-native/shared/src/main/resources/site-i18n/en.json"
   ],
   "depends_on": [],
   "must_read": [
@@ -29,5 +32,5 @@
     "docs/governance/CONSTITUTION.md"
   ],
   "production_write_allowed": false,
-  "note": "Migratsiya qo'llanmagan (egasi tasdig'i kerak). t2_m29_bajar_v1/bekor_v1 o'zgarmagan; v2 — v1 ustiga yupqa qatlam. sb-yoz.ts/sb.ts/generated.ts — umumiy fayllar, faqat bitta amal/soro qatori qo'shildi."
+  "note": "Migratsiya qo'llanmagan (egasi tasdig'i kerak). t2_m29_bajar_v1/bekor_v1 o'zgarmagan; v2 — v1 ustiga yupqa qatlam. sb-yoz.ts/sb.ts/generated.ts — umumiy fayllar, faqat bitta amal/soro qatori qo'shildi. site-i18n/{ru,en}.json — scripts/site-i18n.mjs bilan avtomatik yaratilgan (faqat material-izi kalitlari qo'shildi)."
 }
