@@ -6,13 +6,16 @@
  * Delta (ADR §1.3, OBYEKT_PAKET_DELTA=1, ETAG=1 ham kerak): ?obyekt_id=N&dan_xmin=<xid8>&kod=<md5> — gorizontdan beri o'zgarganlar (t2_obyekt_paket_delta_v1);
  *   to'liq javob X-Paket-Xmin/X-Paket-Kod beradi (t2_obyekt_paket_toliq_v1). Bayroq o'chiq bo'lsa dan_xmin e'tiborsiz — to'liq paket.
  * Sukut: PR1a. OBYEKT_PAKET_ETAG=1 — D2 kompozit muhr/304 (migratsiya qo'llangandan keyin).
- * 200 wrapper RPC tanasi va ETag'i bitta STABLE snapshot'dan. R2 bu bosqichda yo'q.
+ * 200 wrapper RPC tanasi va ETag'i bitta STABLE snapshot'dan.
+ * PR1c (OBYEKT_PAKET_R2=1 + PAKET_KESH_R2 binding, delta o'chiq): har to'liq so'rovda avval muhr (auth/tenant dan keyin), R2 da shu muhrli
+ *   tana bo'lsa bazaga og'ir so'rov ketmaydi; bo'lmasa tana bazadan olinadi, foydalanuvchiga uzatiladi va fonda R2 ga o'z muhri bilan yoziladi
+ *   (`_shared/obyekt-paket-r2.ts`). Binding yoki bayroq yo'q bo'lsa — aynan avvalgidek.
  * Qoidalar:
  *   - Auth/tenant `sb.ts` bilan bir xil: tekshir → roleAuthority → otaKompaniyasi (a'zolik). `p_actor_id` doim sessiyadan.
  *   - Paket smeta + F2 ro'yxati + nakrutkani birga beradi — smeta.read + f2.read + narx.read hammasi shart.
  *     Ruxsat xaritasi (permissionsByCompany) yo'q bo'lsa — YOPIQ (503), superadmin bundan mustasno.
  *   - Function ichida JSON PARSE YO'Q (free tarif 10 ms CPU): yuqori oqim tanasi to'g'ridan-to'g'ri uzatiladi.
- *   - `Cache-Control: no-store` — moliyaviy ma'lumot hech qayerda keshlanmaydi.
+ *   - `Cache-Control: no-store` — moliyaviy ma'lumot brauzer/CDN da keshlanmaydi (R2 — yopiq bucket, kalit muhr bilan tekshiriladi).
  */
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
@@ -22,8 +25,10 @@ import { azoKompaniyalar } from '../_shared/tenant-oqish';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
 import { otaKompaniyasi } from '../_shared/ota-kompaniya';
 import { muhrMos, paketMuhr } from '../_shared/obyekt-etag';
+import { paketR2Ol, paketR2Yoz } from '../_shared/obyekt-paket-r2';
 
-type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string; OBYEKT_PAKET_ETAG?: string; OBYEKT_PAKET_DELTA?: string };
+type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string; OBYEKT_PAKET_ETAG?: string; OBYEKT_PAKET_DELTA?: string;
+  OBYEKT_PAKET_R2?: string; PAKET_KESH_R2?: R2Bucket };
 
 /** Paket uchun kerakli ruxsatlar (obyekt kompaniyasida hammasi bo'lishi shart). */
 export const PAKET_RUXSATLARI = ['smeta.read', 'f2.read', 'narx.read'] as const;
@@ -75,7 +80,10 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
     const deltaSorovi = deltaYoqilgan && sorovXmin != null;
     if (deltaSorovi && (!GORIZONT_FORMAT['X-Paket-Xmin'].test(sorovXmin) || !sorovKod || !GORIZONT_FORMAT['X-Paket-Kod'].test(sorovKod)))
       return xato(400, 'DELTA_PARAM', 'dan_xmin/kod noto‘g‘ri');
-    if (etagYoqilgan && ctx.request.headers.has('If-None-Match')) {
+    // PR1c: R2 kesh faqat to'liq (delta emas) ETag yo'lida.
+    const r2 = etagYoqilgan && !deltaYoqilgan && env.OBYEKT_PAKET_R2 === '1' && env.PAKET_KESH_R2 ? env.PAKET_KESH_R2 : null;
+    let joriyMuhr: string | null = null;
+    if (etagYoqilgan && (ctx.request.headers.has('If-None-Match') || r2)) {
       const probe = await fetch(rpc + 't2_obyekt_paket_muhr_v1' + args, { headers });
       if (!probe.ok) return xavfsizUpstream(probe.status, await probe.text().catch(() => ''), upstreamHolat(probe.status));
       const muhr: unknown = await probe.json();
@@ -83,6 +91,12 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       if (muhrMos(ctx.request.headers.get('If-None-Match'), muhr)) return new Response(null, {
         status: 304, headers: { ...NO_STORE, ETag: muhr, Vary: 'Cookie, Authorization' },
       });
+      joriyMuhr = muhr;
+    }
+    if (r2 && joriyMuhr) {
+      const saqlangan = await paketR2Ol(r2, obyektId, joriyMuhr);
+      if (saqlangan) return new Response(saqlangan, { headers: { ...NO_STORE, 'Content-Type': 'application/json; charset=utf-8',
+        ETag: joriyMuhr, Vary: 'Cookie, Authorization', 'X-Paket-Kesh': 'r2' } });
     }
     const rpcNomi = deltaSorovi ? 't2_obyekt_paket_delta_v1' : deltaYoqilgan ? 't2_obyekt_paket_toliq_v1' : etagYoqilgan ? 't2_obyekt_paket_etag_v1' : 't2_obyekt_paket_v1';
     const rpcArgs = deltaSorovi ? args + '&p_dan_xmin=' + sorovXmin + '&p_kod=' + sorovKod : args;
@@ -90,7 +104,14 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
     if (!up.ok || !up.body) return xavfsizUpstream(up.status, await up.text().catch(() => ''), upstreamHolat(up.status));
     const muhr = up.headers.get('ETag');
     if (etagYoqilgan && !(deltaSorovi && muhr == null) && !paketMuhr(muhr)) return xato(502, 'PAKET_MUHR_INVALID', 'Obyekt holatini tekshirib bo‘lmadi.');
-    return new Response(up.body, { headers: { ...NO_STORE, 'Content-Type': 'application/json; charset=utf-8',
+    let tana: ReadableStream = up.body;
+    if (r2 && muhr && paketMuhr(muhr)) {
+      // Tana parse qilinmaydi: bir oqim foydalanuvchiga, ikkinchisi fonda R2 ga (o'z snapshot muhri bilan).
+      const [mijozga, keshga] = up.body.tee();
+      tana = mijozga;
+      ctx.waitUntil(paketR2Yoz(r2, obyektId, muhr, keshga));
+    }
+    return new Response(tana, { headers: { ...NO_STORE, 'Content-Type': 'application/json; charset=utf-8',
       ...(etagYoqilgan && muhr ? { ETag: muhr, Vary: 'Cookie, Authorization' } : {}),
       ...(deltaYoqilgan ? Object.fromEntries(GORIZONT_HEADERS.flatMap((h) => { const v = up.headers.get(h); return v && GORIZONT_FORMAT[h].test(v) ? [[h, v]] : []; })) : {}),
     } });

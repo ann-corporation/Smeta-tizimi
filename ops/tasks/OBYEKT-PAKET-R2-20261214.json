@@ -1,0 +1,23 @@
+{
+  "id": "OBYEKT-PAKET-R2-20261214",
+  "title": "Obyekt paketi R2 keshi (ADR PR1c): to'liq paket muhri mos kelsa R2 dan beriladi, bazaga og'ir so'rov ketmaydi. Pul mantig'i, SQL va migratsiya o'zgarmaydi.",
+  "owner": "claude",
+  "branch": "claude/obyekt-paket-r2-kesh",
+  "base_sha": "origin/main",
+  "status": "in_progress",
+  "owns": [
+    "ops/tasks/OBYEKT-PAKET-R2-20261214.json",
+    "frontend/functions/_shared/obyekt-paket-r2.ts",
+    "frontend/functions/_shared/obyekt-paket-r2.test.ts",
+    "frontend/functions/api/obyekt-paket.ts",
+    "frontend/functions/api/obyekt-paket.r2.test.ts",
+    "frontend/wrangler.toml"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/architecture/OBYEKT_PAKET_OFFLINE_DESKTOP_V1.md",
+    "frontend/functions/api/obyekt-paket.ts"
+  ],
+  "production_write_allowed": false
+}
