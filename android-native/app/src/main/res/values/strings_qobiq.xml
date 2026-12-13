@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qobiq_g_smeta">Smeta</string>
+    <string name="qobiq_g_fakt">Fakt va ijro</string>
+    <string name="qobiq_g_moliya">Moliya va shartnoma</string>
+    <string name="qobiq_g_hujjat">Hujjat va ombor</string>
+    <string name="qobiq_g_boshqa">Boshqa</string>
+    <string name="qobiq_shell">Yangi qobiq (Bosh va Asboblar)</string>
+    <string name="qobiq_on">Yoqilgan</string>
+    <string name="qobiq_off">Eski menyu</string>
+    <string name="qobiq_veb">Veb</string>
+</resources>

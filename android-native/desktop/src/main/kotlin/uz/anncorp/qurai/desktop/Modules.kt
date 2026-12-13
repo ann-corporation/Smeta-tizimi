@@ -428,7 +428,7 @@ fun DiskScreen(c: Ctx, onOpenModule: (String, Long?) -> Unit = { _, _ -> }) {
             override fun deliver(name: String, mime: String, bytes: ByteArray, open: Boolean) { saveAndOpen(name, bytes, open) }
             override val modules = setOf("smeta", "f2", "nakop")
             override fun openModule(module: String, objectId: Long?) = onOpenModule(module, objectId)
-            override fun openWeb(path: String) { runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(BuildInfo.API_BASE.trimEnd('/') + path)) } }
+            override fun openWeb(path: String) = uz.anncorp.qurai.desktop.openWeb(path)
         }
     }
     LaunchedEffect(ctl, host) { ctl.host = host }
@@ -637,6 +637,8 @@ fun SettingsScreen(c: Ctx) {
             QFilterBar(I18n.languages, DesktopPrefs.lang, { I18n.names[it] ?: it }, { DesktopPrefs.chooseLang(it) })
             Text(I18n.s("qa2_theme", "Mavzu"), fontWeight = FontWeight.SemiBold)
             QFilterBar(listOf(true, false), DesktopPrefs.dark, { if (it) I18n.s("qa2_theme_dark", "Qorong'i") else I18n.s("qa2_theme_light", "Yorug'") }, { DesktopPrefs.chooseDark(it) })
+            Text(I18n.s("qobiq_shell", "Yangi qobiq (Bosh va Asboblar)"))
+            QFilterBar(listOf(true, false), DesktopPrefs.qobiq, { if (it) I18n.s("qobiq_on", "Yoqilgan") else I18n.s("qobiq_off", "Eski menyu") }, { DesktopPrefs.chooseQobiq(it) })
         }
         DeviceSessionsPanel(c.sv.api, c.me.offline)
         QPanel {

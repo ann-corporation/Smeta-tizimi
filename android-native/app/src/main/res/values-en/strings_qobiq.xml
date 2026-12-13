@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qobiq_g_smeta">Estimate</string>
+    <string name="qobiq_g_fakt">Fact and execution</string>
+    <string name="qobiq_g_moliya">Finance and contracts</string>
+    <string name="qobiq_g_hujjat">Documents and warehouse</string>
+    <string name="qobiq_g_boshqa">Other</string>
+    <string name="qobiq_shell">New shell (Home and Tools)</string>
+    <string name="qobiq_on">On</string>
+    <string name="qobiq_off">Classic menu</string>
+    <string name="qobiq_veb">Web</string>
+</resources>

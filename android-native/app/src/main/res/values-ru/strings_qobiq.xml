@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qobiq_g_smeta">Смета</string>
+    <string name="qobiq_g_fakt">Факт и исполнение</string>
+    <string name="qobiq_g_moliya">Финансы и договоры</string>
+    <string name="qobiq_g_hujjat">Документы и склад</string>
+    <string name="qobiq_g_boshqa">Прочее</string>
+    <string name="qobiq_shell">Новая оболочка (Главная и Инструменты)</string>
+    <string name="qobiq_on">Включена</string>
+    <string name="qobiq_off">Старое меню</string>
+    <string name="qobiq_veb">Веб</string>
+</resources>

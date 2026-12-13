@@ -68,7 +68,7 @@ Holat: ranglar, o'lchamlar, shrift va holat yorliqlari allaqachon bitta manbada 
 | Bosqich | Nima | Holat |
 |---|---|---|
 | E1 | `qobiq-reestr.json` ning aynan nusxasi `:shared` resursida (`frontend/scripts/qobiq-reestr-ilova.mjs`, sayt testi `src/lib/ilova/qobiq-reestr-ilova.test.ts` eskirganini rad etadi) + Kotlin modeli `core/qobiq/QobiqReestr.kt` (sahifa kaliti -> QNav id, yo'q bo'lsa «vebda ochish») + testlar | shu PR |
-| E2 | `ui-common` da umumiy `QShell`: chap ingichka reja (keng ekran) / pastki 2-4 tugma (telefon), Bosh, Asboblar panjarasi, obyekt tablari — E1 modelidan; Variant A tokenlari (`VariantATokens`) `QuraiTheme` ga ixtiyoriy rejim sifatida | keyingi |
-| E3 | Windows (`desktop/Shell.kt`) va Android (`HomeScreen.kt`) E2 qobig'iga ulanadi, eski menyu sozlamada qoladi (sayt kabi opt-in) | WINDOWS-FAKT-C3 qulfi bo'shagach |
-| E4 | Windows'da «Veb'da ochish» (bir martalik bilet) — E1 da `native = false` bo'lgan sahifalar uchun (ADR W1) | keyingi |
-| E5 | Android ikonkalari Material `Icons.*` dan `QIcons` (lucide, sayt bilan bir xil nom) ga | keyingi |
+| E2 | `ui-common` `nav/QobiqShell.kt`: `QNavRail` (72dp) + `QQobiqShell` (rail / pastki hujayralar, `BottomCell` qayta ishlatilgan) + `QAsboblar` panjara («Veb» chip) + `QNav.asbobIcon`; obyekt tablari — mavjud `QTabs`. `ui-common` :shared ni bilmaydi: reestr oddiy qiymatlarga o'tkaziladi | shu PR |
+| E3 | Windows: `DesktopPrefs.qobiq` (Sozlamalar, opt-in; eski menyu sukut), rail Bosh/Asboblar + obyekt tablari `QobiqIlova.obyektTablari`. Android: «Barcha ilovalar» `QobiqIlova.modulGuruhlari` (`ANDROID_MODUL`) bo'yicha guruhlangan; Android `HomeScreen` qobig'i o'zgarmadi (pastki 5 bo'lim) | shu PR |
+| E4 | Windows: `native = false` asboblar `openWeb(QobiqIlova.vebYol(kalit))` = `/q/a/<kalit>` (bitta `openWeb`, Disk ham shuni ishlatadi). Bir martalik bilet bilan kirish (ADR W1) — hali yo'q: brauzerda sayt o'z sessiyasi bilan ochiladi | shu PR (bilet — keyingi) |
+| E5 | Android: `iconFor()` (QNav ikonkasi + lucide zaxira), Hub qidiruv/bildirishnoma/menyu va `HomeScreen` pastki paneli `QIcons` ga; 11 ta yangi lucide vektor (`tools/gen-lucide.cjs`, `LUCIDE_DIR`). Qolgan ~220 `Icons.*` — keyingi PR lar | shu PR (boshlanishi) |

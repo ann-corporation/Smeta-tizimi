@@ -145,7 +145,7 @@ fun QBottomNav(
 }
 
 @Composable
-private fun BottomCell(title: String, icon: ImageVector, sel: Boolean, badge: Int, modifier: Modifier, onClick: () -> Unit) {
+internal fun BottomCell(title: String, icon: ImageVector, sel: Boolean, badge: Int, modifier: Modifier, onClick: () -> Unit) {
     val c = Q.colors
     Column(modifier.clickable(onClick = onClick).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Box(Modifier.background(if (sel) c.accentSoft else Color.Transparent, Q.shape.large).padding(horizontal = 14.dp, vertical = 4.dp)) {

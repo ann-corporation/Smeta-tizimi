@@ -18,13 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -87,11 +80,11 @@ private data class Tab(@StringRes val label: Int, val icon: ImageVector)
 
 // 0 Apps (hub), 1 Objects, 2 Approvals, 3 Today, 4 Profile. Fact and Photo are hub modules (and live on the object card).
 private val Tabs = listOf(
-    Tab(R.string.nav_apps, Icons.Filled.Menu),
-    Tab(R.string.nav_objects, Icons.Filled.Home),
-    Tab(R.string.nav_approval, Icons.Filled.CheckCircle),
-    Tab(R.string.nav_today, Icons.Filled.DateRange),
-    Tab(R.string.nav_profile, Icons.Filled.Person),
+    Tab(R.string.nav_apps, QIcons.Menu),
+    Tab(R.string.nav_objects, QIcons.FolderKanban),
+    Tab(R.string.nav_approval, QIcons.CircleCheck),
+    Tab(R.string.nav_today, QIcons.CalendarDays),
+    Tab(R.string.nav_profile, QIcons.User),
 )
 
 @Composable
@@ -205,14 +198,14 @@ private fun WorkplaceBar(selected: Workplace?, canSwitch: Boolean, workspace: uz
                     selected?.nom?.ifBlank { null } ?: "QURAI", style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                 )
-                if (canSwitch) Icon(Icons.Filled.ArrowDropDown, contentDescription = stringResource(R.string.workplace_switch), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (canSwitch) Icon(QIcons.ChevronDown, contentDescription = stringResource(R.string.workplace_switch), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             // The chip is the active CABINET (party) from the server; with several cabinets it opens the switcher. Old server: plain role chip.
             if (workspace != null && workspace.partyName.isNotBlank()) {
                 val several = workspace.cabinets.size > 1
                 Row(Modifier.then(if (several) Modifier.clickable(onClick = onCabinets) else Modifier), verticalAlignment = Alignment.CenterVertically) {
                     RoleChip(workspace.partyName)
-                    if (several) Icon(Icons.Filled.ArrowDropDown, contentDescription = stringResource(R.string.ws_cabinet_switch), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (several) Icon(QIcons.ChevronDown, contentDescription = stringResource(R.string.ws_cabinet_switch), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else selected?.rol?.takeIf { it.isNotBlank() }?.let { RoleChip(it) }
         }

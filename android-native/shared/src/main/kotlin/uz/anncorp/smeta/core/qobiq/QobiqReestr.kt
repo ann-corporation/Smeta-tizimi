@@ -52,6 +52,9 @@ data class IlovaAsbobGuruhi(val guruh: String, val sahifalar: List<IlovaSahifa>)
 
 data class IlovaObyektTab(val kod: String, val nom: String, val sahifa: IlovaSahifa)
 
+/** Android «Barcha modullar» ro'yxatining bir guruhi: [nom] saytdagi asboblar guruhi (`null` — reestrda yo'q modullar), [kodlar] — `ModuleCatalog` kodlari. */
+data class ModulGuruhi(val nom: String?, val kodlar: List<String>)
+
 object QobiqIlova {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -77,6 +80,46 @@ object QobiqIlova {
         "solishtiruv" to null,
         "dashboard" to null,      // rahbar paneli: Android'da alohida ekran, umumiy nav bandi yo'q
     )
+
+    /**
+     * Sayt sahifa kaliti -> Android `ModuleCatalog` kodi (`app/.../core/data/Modules.kt`). `null` — Android'da bunday modul yo'q
+     * (veb'da ochiladi). `obyektlarUmumiy` (dashboard) ham shu yerda: u Asboblar panjarasida emas, lekin modul ro'yxatida «Rahbar».
+     */
+    val ANDROID_MODUL: Map<String, String?> = linkedMapOf(
+        "obyektlar" to "obyektlar",
+        "holat" to "smeta",
+        "fakt" to "fakt",
+        "f2-tayyorlash" to "f2",
+        "documents" to "hujjat",
+        "moliya" to "moliya",
+        "logistika" to "ombor",
+        "narxlar" to "narx",
+        "m29" to "m29",
+        "aosr" to "aosr",
+        "dashboard" to "rahbar",
+        "smeta-studio" to null,
+        "solishtiruv" to null,
+        "shartnoma-liniya" to null,
+    )
+
+    /** Saytdagi sahifa manzili qobiq ichida: har reestr kaliti `/admin/<kalit>` sahifasi, qobiqda `/q/a/<kalit>` (E4 «Veb'da ochish»). */
+    fun vebYol(kalit: String): String = "/q/a/$kalit"
+
+    /**
+     * Android modul kodlarini saytdagi asboblar guruhlariga bo'ladi: guruh va tartib saytdagidek, har kod BIR marta (yo'qolmaydi, takrorlanmaydi).
+     * Reestrda hech qaysi guruhga tushmagan kodlar oxirgi `nom = null` guruhiga (chaqiruvchi o'zi nomlaydi) tartibini saqlab tushadi.
+     * [kodlar] — foydalanuvchiga ko'rinadigan modullar (ruxsat/modul darvozasi chaqiruvchida o'tgan).
+     */
+    fun modulGuruhlari(kodlar: List<String>, r: QobiqReestr = reestr): List<ModulGuruhi> {
+        val bor = kodlar.toSet()
+        val olingan = mutableSetOf<String>()
+        val guruhlar = r.asboblar.mapNotNull { g ->
+            val ichida = g.sahifalar.mapNotNull { ANDROID_MODUL[it] }.filter { it in bor && olingan.add(it) }
+            if (ichida.isEmpty()) null else ModulGuruhi(g.guruh, ichida)
+        }
+        val qolgan = kodlar.distinct().filter { it !in olingan }
+        return if (qolgan.isEmpty()) guruhlar else guruhlar + ModulGuruhi(null, qolgan)
+    }
 
     /** Ilova ichidagi nusxadan o'qiydi. Resurs yo'q yoki buzilgan bo'lsa — xato (jim bo'sh menyu ko'rsatilmaydi). */
     fun yukla(): QobiqReestr {

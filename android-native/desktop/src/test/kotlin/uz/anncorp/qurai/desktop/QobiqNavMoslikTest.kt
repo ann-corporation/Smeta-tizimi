@@ -18,4 +18,15 @@ class QobiqNavMoslikTest {
         val veb = tablar.filterNot { it.sahifa.native }.map { it.kod }
         assertTrue("Windows'da o'z ekrani yo'q obyekt tablari: $veb", veb.isEmpty())
     }
+
+    /** E3/E4: asboblar panjarasida har sahifa yo'qolmaydi; o'z ekrani yo'qlari vebda `/q/a/<kalit>` da ochiladi. */
+    @Test fun asboblar_native_yoki_vebda_ochiladi() {
+        val barchasi = QobiqIlova.asboblar(Mod.ids).flatMap { it.sahifalar }
+        assertTrue(barchasi.isNotEmpty())
+        barchasi.forEach { s ->
+            if (s.native) assertTrue("${s.kalit}: ${s.ilovaId} Mod da yo'q", s.ilovaId in Mod.ids)
+            else assertTrue(QobiqIlova.vebYol(s.kalit) == "/q/a/${s.kalit}")
+        }
+        assertTrue("Smeta studiyasi Windows'da vebda ochilishi kerak", barchasi.single { it.kalit == "smeta-studio" }.native.not())
+    }
 }

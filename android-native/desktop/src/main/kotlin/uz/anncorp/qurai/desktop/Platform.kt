@@ -36,3 +36,6 @@ object Log {
         }
     }
 }
+
+/** Opens a page of the website in the default browser (`API_BASE` + [path], e.g. `/q/a/smeta-studio`). The ONE place for it: Disk and the new shell's «Veb'da ochish» use it. */
+fun openWeb(path: String) { runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(BuildInfo.API_BASE.trimEnd('/') + path)) } }
