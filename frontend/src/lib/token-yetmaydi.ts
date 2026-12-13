@@ -3,6 +3,8 @@
  * Xabar har xil sahifada `toast(tokenXato(r), 'danger')` orqali chiqadi; har chaqiruvni o'zgartirmasdan, tokenXato yaratgan
  * matn shu yerda belgilanadi va Toast unga «Hisobni to'ldirish» tugmasini qo'shadi (tildan qat'i nazar ishlaydi).
  */
+import { ichkiOt } from './ichki-otish';
+
 export const TOKEN_TOLDIRISH_YOL = '/admin/tokenlar';
 const belgilangan = new Set<string>();
 
@@ -14,9 +16,7 @@ export function tokenYetmaydiBelgila(matn: string): string {
 export function tokenYetmaydiMi(matn: string): boolean {
   return belgilangan.has(matn);
 }
-/** SPA ichida o'tish (sahifa qayta yuklanmaydi): BrowserRouter popstate'ni tinglaydi. */
+/** SPA ichida o'tish (sahifa qayta yuklanmaydi). */
 export function tokenToldirishgaOt(): void {
-  if (typeof window === 'undefined') return;
-  window.history.pushState({}, '', TOKEN_TOLDIRISH_YOL);
-  window.dispatchEvent(new PopStateEvent('popstate'));
+  ichkiOt(TOKEN_TOLDIRISH_YOL);
 }

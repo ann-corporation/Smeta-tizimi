@@ -134,5 +134,9 @@
   "Token yetmaydi. Hisobni to‘ldirib, qayta urinib ko‘ring.": {
     "ru": "Недостаточно токенов. Пополните счёт и попробуйте снова.",
     "en": "Not enough tokens. Top up and try again."
+  },
+  "Bu obyektda smeta yo‘q. Avval Excel smetani yuklang — fakt shu smeta qatorlari bo‘yicha bir bosishda kiritiladi. Smetasiz ishlasangiz, bajarilgan ishni resurslari bilan to‘g‘ridan-to‘g‘ri kiriting.": {
+    "ru": "В этом объекте нет сметы. Сначала загрузите смету Excel — факт вносится по её строкам в один клик. Если работаете без сметы, внесите выполненную работу с ресурсами напрямую.",
+    "en": "This project has no estimate. Upload the Excel estimate first — progress is then entered against its lines in one click. Working without an estimate? Enter completed work with its resources directly."
   }
 }
