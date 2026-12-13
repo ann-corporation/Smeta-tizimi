@@ -1,0 +1,62 @@
+/**
+ * Ochiq saytdagi «Narxlar» bo'limining YAGONA manbai (sotuvga tayyorlash, 2026-12-13).
+ *
+ * ⚠️ NARXLARNI EGASI BELGILAYDI. Quyidagi raqamlar o'ylab topilmagan: ular 2026-12-13 dagi JONLI tarifdan olingan
+ * (t2_token_sozlama: token_som = 100, royxat_bonus_token = 1000, foyda 30%; t2_token_narx formulasi; t2_token_paket).
+ * Ilovadagi tarif («Tokenlar va obuna») o'zgarsa yoki egasi saytda boshqa narx ko'rsatmoqchi bo'lsa — SHU FAYLNI yangilang.
+ * QURAI da obuna YO'Q, faqat token (egasi qarori 2026-12-05). Narxlar QQS siz (pul qoidasi: QQS faqat alohida yorliq bilan).
+ * Har matn [o'zbek lotin, rus, ingliz] — public-entry `local()` shakli (o'zbek kirill avtomatik).
+ */
+import type { EntryCopy } from './product-scope';
+
+/** 1 token narxi, so'm (jonli: t2_token_sozlama.token_som). EGASI BELGILAYDI. */
+export const TOKEN_SOM = 100;
+/** Ro'yxatdan o'tganda beriladigan bepul tokenlar (jonli: royxat_bonus_token; ilovada SINOV_TOKEN). EGASI BELGILAYDI. */
+export const BONUS_TOKEN = 1000;
+
+export type HujjatNarx = { nom: EntryCopy; som: number; izoh: EntryCopy; dan?: true };
+
+/** Hujjat narxi namunalari, so'm, QQS siz (jonli formula: (asos + qism x stavka) x 1.30). EGASI BELGILAYDI. */
+export const HUJJAT_NARXLARI: readonly HujjatNarx[] = [
+  { nom: ['F-2 akti', 'Акт Ф-2', 'F-2 act'], som: 29_900, izoh: ['o‘rtacha akt (≈200 hisoblangan katak)', 'средний акт (≈200 расчётных ячеек)', 'typical act (≈200 calculated cells)'] },
+  { nom: ['F-3 va boshqa hujjatlar', 'Ф-3 и другие документы', 'F-3 and other documents'], som: 14_950, izoh: ['o‘rtacha hujjat (≈200 hisoblangan katak)', 'средний документ (≈200 расчётных ячеек)', 'typical document (≈200 calculated cells)'] },
+  { nom: ['Smeta importi (Excel)', 'Импорт сметы (Excel)', 'Estimate import (Excel)'], som: 7_150, dan: true, izoh: ['bir marta, obyekt boshida', 'один раз, в начале объекта', 'once, when a project starts'] },
+];
+
+/** Bepul amallar (jonli: ko'rish, kiritish, F-2 qoralama 0 token; bir xil hujjatni qayta yuklash bepul; xato bo'lsa token qaytadi). */
+export const BEPUL: readonly EntryCopy[] = [
+  ['Ro‘yxatdan o‘tish, ko‘rish va tahrirlash', 'Регистрация, просмотр и редактирование', 'Sign-up, viewing and editing'],
+  ['Fakt kiritish va F-2 qoralamasi', 'Ввод факта и черновик Ф-2', 'Entering progress and F-2 drafts'],
+  ['Bir xil hujjatni qayta yuklash; xato bo‘lsa token qaytadi', 'Повторная загрузка того же документа; при ошибке токены возвращаются', 'Re-downloading the same document; tokens come back on errors'],
+];
+
+/** Token paketlari (jonli: t2_token_paket). EGASI BELGILAYDI. */
+export const TOKEN_PAKETLARI: readonly { token: number; som: number; bonus?: number }[] = [
+  { token: 500, som: 50_000 },
+  { token: 1_100, som: 100_000, bonus: 10 },
+  { token: 3_450, som: 300_000, bonus: 15 },
+  { token: 12_000, som: 1_000_000, bonus: 20 },
+];
+
+export const sonFormat = (n: number) => new Intl.NumberFormat('ru-RU').format(n);
+/** Bonus necha o'rtacha F-2 ga yetadi (butun son, pastga). */
+export const bonusF2Soni = () => Math.floor((BONUS_TOKEN * TOKEN_SOM) / HUJJAT_NARXLARI[0].som);
+
+const b = sonFormat(BONUS_TOKEN), bs = sonFormat(BONUS_TOKEN * TOKEN_SOM);
+export const narxCopy = {
+  eyebrow: ['Narxlar', 'Цены', 'Pricing'] as EntryCopy,
+  title: ['Obuna yo‘q. Faqat tayyor hujjat uchun to‘laysiz.', 'Без подписки. Платите только за готовый документ.', 'No subscription. Pay only for finished documents.'] as EntryCopy,
+  note: [
+    `Ro‘yxatdan o‘tganingizda ${b} token (≈ ${bs} so‘m) sovg‘a — taxminan ${bonusF2Soni()} ta F-2 uchun yetadi. Karta kerak emas.`,
+    `При регистрации — ${b} токенов в подарок (≈ ${bs} сум), примерно на ${bonusF2Soni()} акта Ф-2. Карта не нужна.`,
+    `Sign up and get ${b} free tokens (≈ ${bs} UZS), enough for about ${bonusF2Soni()} F-2 acts. No card needed.`,
+  ] as EntryCopy,
+  bepulSarlavha: ['Bepul', 'Бесплатно', 'Free'] as EntryCopy,
+  hujjatSarlavha: ['Hujjat narxi (taxminan)', 'Цена документа (примерно)', 'Document price (approx.)'] as EntryCopy,
+  som: ['so‘m', 'сум', 'UZS'] as EntryCopy,
+  dan: ['dan', 'от', 'from'] as EntryCopy,
+  token: ['token', 'токенов', 'tokens'] as EntryCopy,
+  qqs: ['Narxlar QQS siz. Aniq narx hujjat hajmiga qarab, yaratishdan oldin ko‘rsatiladi.', 'Цены без НДС. Точная цена зависит от объёма документа и показывается до создания.', 'Prices exclude VAT. The exact price depends on document size and is shown before you create it.'] as EntryCopy,
+  paketSarlavha: ['Token paketlari', 'Пакеты токенов', 'Token packs'] as EntryCopy,
+  paketIzoh: [`1 token = ${sonFormat(TOKEN_SOM)} so‘m.`, `1 токен = ${sonFormat(TOKEN_SOM)} сум.`, `1 token = ${sonFormat(TOKEN_SOM)} UZS.`] as EntryCopy,
+};

@@ -5,12 +5,13 @@
  */
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, Loader2 } from 'lucide-react';
+import { Check, Loader2, Route } from 'lucide-react';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { useModullar } from '../../api/t2-modul';
 import { MODUL_TANLOV_KALIT, korildiYoz, tanlovSaqla, useModulTanlov } from '../../api/modullarim';
 import { menyuQur, menyuYollari, type NavKontekst } from '../../lib/nav/navFiltr';
 import { tanlanadiganModullar, tanlovAlmashtir, tanlovTozala, type Tanlov } from '../../lib/modullarim/modullarim';
+import { ASOSIY_QADAMLAR, asosiyOqimMi, asosiyOqimTanlov } from '../../lib/modullarim/asosiy-oqim';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { Nota, Skelet } from '../akkaunt/AkkauntUi';
@@ -51,6 +52,16 @@ export function ModullarimTanlagich({ kompaniyaId, onTayyor, onKeyin }: { kompan
       <p className="text-[12px] text-text-dim m-0">
         {t('Kerakli modullarni belgilang — yon menyuda faqat shular ko‘rinadi. Hech narsa belgilanmasa, sizga ochiq hamma modul ko‘rinadi. Tanlov sizga yangi ruxsat bermaydi.')}
       </p>
+      {royxat.length > 0 && (
+        <div className="rounded-md border px-3 py-2.5 flex flex-col gap-2" style={{ borderColor: 'var(--accent)', background: 'var(--accent-soft)' }} data-testid="asosiy-oqim-taklif">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-text"><Route size={14} aria-hidden="true" />{t('Tavsiya: asosiy oqim bilan boshlang')}</div>
+          <p className="m-0 text-[12px] text-text-dim">{t('Menyuda faqat 4 qadam qoladi: {qadamlar}. Qolgan modullar o‘chmaydi — shu yerda istalgan vaqt qaytarasiz.', { qadamlar: ASOSIY_QADAMLAR.map((x) => x.nom).join(' → ') })}</p>
+          <button type="button" className="fz-btn fz-btn--primary self-start" disabled={band || asosiyOqimMi(joriy.tanlangan)}
+            onClick={() => void saqla(asosiyOqimTanlov(joriy, royxat.map((m) => m.kod)))}>
+            {band ? <Loader2 className="animate-spin" size={14} /> : asosiyOqimMi(joriy.tanlangan) ? t('Asosiy oqim tanlangan') : t('Asosiy oqim bilan boshlash')}
+          </button>
+        </div>
+      )}
       {q.data?.manba === 'mahalliy' && <Nota tur="info">{t('Tanlovingiz shu qurilmada saqlanadi; server tayyor bo‘lgach boshqa qurilmalar bilan ham sinxronlanadi.')}</Nota>}
       {royxat.length === 0
         ? <Nota tur="info">{t('Hozircha sizga ochiq modul yo‘q.')}</Nota>

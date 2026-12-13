@@ -1,0 +1,58 @@
+{
+  "Asosiy oqim": {
+    "ru": "Основной процесс",
+    "en": "Core workflow"
+  },
+  "Hamma modullar": {
+    "ru": "Все модули",
+    "en": "All modules"
+  },
+  "Yo‘l chizig‘ini yopish": {
+    "ru": "Скрыть панель шагов",
+    "en": "Hide the steps bar"
+  },
+  "F-2": {
+    "ru": "Ф-2",
+    "en": "F-2"
+  },
+  "F-3": {
+    "ru": "Ф-3",
+    "en": "F-3"
+  },
+  "Obyekt oching va Excel smetani yuklang": {
+    "ru": "Создайте объект и загрузите смету Excel",
+    "en": "Create a project and upload your Excel estimate"
+  },
+  "Bajarilgan ish hajmini kiriting": {
+    "ru": "Внесите объём выполненных работ",
+    "en": "Enter the volume of completed work"
+  },
+  "Faktdan F-2 aktini tayyorlang": {
+    "ru": "Подготовьте акт Ф-2 из факта",
+    "en": "Prepare the F-2 act from progress"
+  },
+  "F-3 va nakopitelniyni chiqaring": {
+    "ru": "Сформируйте Ф-3 и накопительную",
+    "en": "Produce F-3 and the cumulative statement"
+  },
+  "Tavsiya: asosiy oqim bilan boshlang": {
+    "ru": "Совет: начните с основного процесса",
+    "en": "Tip: start with the core workflow"
+  },
+  "Menyuda faqat 4 qadam qoladi: {qadamlar}. Qolgan modullar o‘chmaydi — shu yerda istalgan vaqt qaytarasiz.": {
+    "ru": "В меню останутся только 4 шага: {qadamlar}. Остальные модули не удаляются — их можно вернуть здесь в любой момент.",
+    "en": "The menu keeps only 4 steps: {qadamlar}. Other modules are not removed; you can bring them back here at any time."
+  },
+  "Asosiy oqim tanlangan": {
+    "ru": "Основной процесс выбран",
+    "en": "Core workflow selected"
+  },
+  "Asosiy oqim bilan boshlash": {
+    "ru": "Начать с основного процесса",
+    "en": "Start with the core workflow"
+  },
+  "Bajarilgan ish faktini kiriting": {
+    "ru": "Внесите факт выполненных работ",
+    "en": "Enter completed work progress"
+  }
+}
