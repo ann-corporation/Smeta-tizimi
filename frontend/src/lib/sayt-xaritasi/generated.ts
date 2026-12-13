@@ -667,6 +667,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_m29_bekor_v1"
     },
     {
+      "amal": "m29_bajar_v2",
+      "rpc": "t2_m29_bajar_v2"
+    },
+    {
       "amal": "sklad_kirim_import_v1",
       "rpc": "t2_sklad_markaziy_prixod_import_v1"
     },

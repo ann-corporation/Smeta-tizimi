@@ -159,6 +159,9 @@ const AMALLAR = {
   /* Egasi 2026-10-21 (ADR-3): ombor Fakt orqali emas — bajarilgan M-29 orqali kamayadi. */
   m29_bajar_v1: { rpc: 't2_m29_bajar_v1' },
   m29_bekor_v1: { rpc: 't2_m29_bekor_v1' },
+  /* Material izi 1-bosqich (egasi 2026-12-13): M-29 chiqimi + smeta qatoriga bog'lanish (20270212009100). Imzosi v1 bilan bir xil;
+     migratsiya hali qo'llanmagan bo'lsa (PGRST202) shlyuz v1 ga qaytadi — M-29 to'xtab qolmaydi, bog'lanish yozilmaydi. */
+  m29_bajar_v2: { rpc: 't2_m29_bajar_v2' },
   /* C11 PR-B (2026-10-29): markaziy ombor kirimi — «Приход» varag'idan ≤1000 qatorlik bo'lak (R2 da tasdiqlangan
      hujjat, idempotent operation_id) va 24 soat ichida storno (sabab majburiy). RPC a'zolik + document.write. */
   sklad_kirim_import_v1: { rpc: 't2_sklad_markaziy_prixod_import_v1' },
@@ -866,6 +869,20 @@ export const onRequestPost: PagesFunction<{
       }
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_obyekt_id: Number(so.obyekt_id), p_davr: String(so.davr),
         p_qatorlar: q.map((x: any) => ({ nomi: String(x.nomi).slice(0, 500), birligi: x.birligi == null ? null : String(x.birligi).slice(0, 50), miqdor: Number(x.miqdor) })),
+        p_operation_id: so.operation_id, p_manfiyga_ruxsat: so.manfiyga_ruxsat === true, p_trigger_bekor: so.trigger_bekor === true };
+    } else if (amal === 'm29_bajar_v2') {
+      const q = so.qatorlar;
+      const idOk = (v: unknown) => Number.isSafeInteger(Number(v)) && Number(v) > 0;
+      const bogOk = (b: any) => Array.isArray(b) && b.length <= 200 && b.every((y: any) => y && idOk(y.qator_id)
+        && (y.miqdor == null || (Number.isFinite(Number(y.miqdor)) && Number(y.miqdor) > 0)));
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !Number.isSafeInteger(Number(so.obyekt_id))
+          || !/^\d{4}-\d{2}$/.test(String(so.davr || '')) || !Array.isArray(q) || !q.length || q.length > 3000
+          || q.some((x: any) => !x || typeof x.nomi !== 'string' || !x.nomi.trim() || !(Number(x.miqdor) > 0) || (x.qatorlar != null && !bogOk(x.qatorlar)))) {
+        return Response.json({ ok: false, error: 'M-29: obyekt, davr (YYYY-MM), material qatorlari (nomi, miqdor > 0, smeta qatorlari) va operatsiya talab qilinadi.' }, { status: 400 });
+      }
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_obyekt_id: Number(so.obyekt_id), p_davr: String(so.davr),
+        p_qatorlar: q.map((x: any) => ({ nomi: String(x.nomi).slice(0, 500), birligi: x.birligi == null ? null : String(x.birligi).slice(0, 50), miqdor: Number(x.miqdor),
+          ...(Array.isArray(x.qatorlar) ? { qatorlar: x.qatorlar.map((y: any) => ({ qator_id: Number(y.qator_id), ...(y.miqdor == null ? {} : { miqdor: Number(y.miqdor) }) })) } : {}) })),
         p_operation_id: so.operation_id, p_manfiyga_ruxsat: so.manfiyga_ruxsat === true, p_trigger_bekor: so.trigger_bekor === true };
     } else if (amal === 'm29_bekor_v1') {
       if (!sess.foydalanuvchi_id || !Number.isSafeInteger(Number(so.hujjat_id)) || typeof so.sabab !== 'string' || !so.sabab.trim()) {
@@ -3911,8 +3928,21 @@ export const onRequestPost: PagesFunction<{
         body: JSON.stringify(rpcOverride ? rpcOverride.yuk : yuk),
       });
 
-    const matn = await r.text();
-    if (!r.ok && ['qoshimcha_ish_yarat_v1', 'zamena_ish_yarat_v1', 'resurs_bola_qosh_v1', 'ish_resurslar_bilan_yarat_v1'].includes(amal)) {
+    let matn = await r.text();
+    let rOk = r.ok, rStatus = r.status;
+    /* Material izi: t2_m29_bajar_v2 hali bazada yo'q (migratsiya qo'llanmagan) — aynan shu parametrlar bilan v1 (bog'lanishsiz). */
+    if (!rOk && amal === 'm29_bajar_v2' && rStatus === 404 && /PGRST202/.test(matn)) {
+      const r1 = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/t2_m29_bajar_v1', {
+        method: 'POST',
+        headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(yuk),
+      });
+      matn = await r1.text(); rOk = r1.ok; rStatus = r1.status;
+      if (rOk) {
+        try { matn = JSON.stringify({ ...JSON.parse(matn), izi_yoqilmagan: true }); } catch { /* quyida xavfsiz xato */ }
+      }
+    }
+    if (!rOk && ['qoshimcha_ish_yarat_v1', 'zamena_ish_yarat_v1', 'resurs_bola_qosh_v1', 'ish_resurslar_bilan_yarat_v1'].includes(amal)) {
       let code = '';
       try { code = JSON.parse(matn).code || ''; } catch { /* Faqat xavfsiz xabar qaytadi. */ }
       return Response.json({ ok: false, error: code === '40001'
@@ -3920,18 +3950,18 @@ export const onRequestPost: PagesFunction<{
         : code === '42501' ? 'Bu amal uchun ruxsat yo‘q.'
         : 'Qator yaratilmadi. Bog‘lanish, tartib va kiritilgan ma’lumotlarni tekshiring.' }, { status: code === '42501' ? 403 : 409 });
     }
-    if (!r.ok && amal === 'catalog_observation_yoz_v1') {
+    if (!rOk && amal === 'catalog_observation_yoz_v1') {
       return Response.json({ ok: false, error: 'Katalog kuzatuvlari yozilmadi. Ruxsat va manba doirasini tekshiring.' }, { status: 409 });
     }
-    if (!r.ok && f2AktRaqamZiddiyati(amal, matn)) {
+    if (!rOk && f2AktRaqamZiddiyati(amal, matn)) {
       return Response.json({ ok: false, code: 'F2_ACT_NUMBER_CONFLICT',
         error: 'Shu raqam bilan F2 allaqachon mavjud (shu obyekt yoki shartnoma doirasida). Mavjud aktni tekshiring. Tasdiqlangan akt oddiy import bilan almashtirilmaydi.' }, { status: 409 });
     }
-    if (!r.ok) {
+    if (!rOk) {
       // F2 baza qoidalari (CHECK hajm 0, versiya qo'riqchisi) — sababli kod; xom matn faqat logga.
       const biznes = bazaBiznesKodi(matn);
       if (biznes) return xavfsizXato(biznes, 409, matn);
-      return xavfsizUpstream(r.status, matn);
+      return xavfsizUpstream(rStatus, matn);
     }
     let natija: any;
     try { natija = JSON.parse(matn); } catch {

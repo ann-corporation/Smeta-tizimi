@@ -1,0 +1,17 @@
+{
+  "Bir nechta smeta qatori — taqsim noma’lum qoladi, uydirilmaydi.": { "ru": "Несколько строк сметы — распределение остаётся неизвестным, не выдумывается.", "en": "Several estimate lines — the split stays unknown and is not invented." },
+  "Bu hujjat chiqimlari smeta qatorlariga bog‘lanmagan (izi yoqilishidan oldin bajarilgan).": { "ru": "Списания этого документа не привязаны к строкам сметы (выполнен до включения следа).", "en": "This document's issues are not linked to estimate lines (it was executed before tracing was enabled)." },
+  "Izi: {n} ta smeta qatoriga bog‘landi.": { "ru": "След: привязано к {n} строкам сметы.", "en": "Trace: linked to {n} estimate lines." },
+  "Izni yopish": { "ru": "Скрыть след", "en": "Hide trace" },
+  "Material izi hali yoqilmagan — chiqim smeta qatorlariga bog‘lanmadi.": { "ru": "След материала ещё не включён — списание не привязано к строкам сметы.", "en": "Material tracing is not enabled yet — the issue was not linked to estimate lines." },
+  "Material izi o‘qilmadi.": { "ru": "След материала не прочитан.", "en": "Material trace could not be read." },
+  "Material izi": { "ru": "След материала", "en": "Material trace" },
+  "Shu ishga": { "ru": "На эту работу", "en": "To this work" },
+  "Smeta ishi": { "ru": "Работа сметы", "en": "Estimate work" },
+  "bog‘lanmagan": { "ru": "не привязано", "en": "not linked" },
+  "bog‘lanmaydi": { "ru": "не привязывается", "en": "not linked" },
+  "taqsim noma’lum": { "ru": "распределение неизвестно", "en": "split unknown" },
+  "{n} ta bog‘lanishda taqsim noma’lum (bir nechta ish).": { "ru": "В {n} привязках распределение неизвестно (несколько работ).", "en": "{n} links have an unknown split (several works)." },
+  "Chiqimni smeta qatoriga bog‘lab bo‘lmadi (qator boshqa obyektniki yoki taqsim yig‘indisi chiqimga teng emas). Ombor o‘zgarmadi.": { "ru": "Не удалось привязать списание к строке сметы (строка другого объекта или сумма распределения не равна списанию). Склад не изменён.", "en": "Could not link the issue to an estimate line (the line belongs to another site or the split total does not equal the issue). The warehouse was not changed." },
+  "Smeta qatori identifikatori noto‘g‘ri. Ombor o‘zgarmadi.": { "ru": "Неверный идентификатор строки сметы. Склад не изменён.", "en": "Invalid estimate line identifier. The warehouse was not changed." }
+}

@@ -50,5 +50,6 @@ describe('yozish buyruqlari reyestri', () => {
       expect(writeCommandPermission(a)).toBe('smeta.write');
     }
     expect(writeCommandPermission('m29_bajar_v1')).toBe('fakt.write');
+    expect(writeCommandPermission('m29_bajar_v2')).toBe('fakt.write');
   });
 });

@@ -93,6 +93,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   fayl_amal_v1: 'document.write',
   m29_bajar_v1: 'fakt.write',
   m29_bekor_v1: 'fakt.write',
+  m29_bajar_v2: 'fakt.write', // material izi 1-bosqich: RPC v1 bilan bir xil ruxsat (fakt.write)
   /* C11 PR-B: RPC (t2_sklad_markaziy_prixod_import_v1/_storno_v1) ham document.write talab qiladi. */
   sklad_kirim_import_v1: 'document.write',
   sklad_kirim_storno_v1: 'document.write',

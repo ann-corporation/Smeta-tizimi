@@ -342,6 +342,8 @@ export const onRequestPost: PagesFunction<{
         rahbar_pult_v1: 'kompaniya_actor',
         /* NARX-DINAMIKA R1: «Real foyda/zarar» — obyekt qiymati tanlangan narx manbasida. `stable`; a'zolik + financial.read RPC ichida. */
         rahbar_pult_pnl_v1: 'obyekt_kompaniya_actor',
+        /* Material izi 1-bosqich (20270212009100): obyekt chiqimlari -> smeta qatori/ishi. stable; a'zolik + fakt.read RPC ichida, actor sessiyadan. */
+        m29_chiqim_izi_v1: 'obyekt_kompaniya_actor',
         /* Moslash qutisi (2026-11-14): kunlik avtomat tekshiruvlar bitta ro'yxatda. FAQAT O'QISH; `stable`; a'zolik + financial.read ichida. */
         moslash_qutisi_v1: 'kompaniya_actor',
         /* Egasi 2026-10-02: token balansi, tarif, narxlar, harakatlar (sotiladigan PTO). */
