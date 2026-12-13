@@ -38,10 +38,17 @@ jobs:
           # Uch cron faqat GitHub kechikishiga qarshi zaxira; birinchi muvaffaqiyatli yurishdan keyin qolganlari t2_arxiv_batch_v1 ni bekorga chaqirmaydi.
           echo "skip=false" >> "$GITHUB_OUTPUT"
           [ "$EVENT" = "workflow_dispatch" ] && exit 0
-          oxirgi=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/arxiv-tungi.yml/runs?status=success&event=schedule&per_page=1" --jq '.workflow_runs[0].created_at // empty' || true)
+          # Faqat "Arxivlash" qadami HAQIQATAN ishlagan yurish hisoblanadi. Ilgari o'tkazib yuborilgan (skip) yurish ham "success" bo'lgani uchun
+          # darvoza o'zini o'zi uzaytirardi: 2026-12-07 dan 12-13 gacha arxiv-tick bir marta ham chaqirilmadi (t2_arxiv_ish_jurnal bo'sh).
+          oxirgi=""
+          for qator in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/arxiv-tungi.yml/runs?status=success&per_page=10" --jq '.workflow_runs[] | "\(.id),\(.created_at)"' || true); do
+            id=${qator%%,*}
+            ishladi=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" --jq '[.jobs[].steps[] | select(.name == "Arxivlash" and .conclusion == "success")] | length' || echo 0)
+            if [ "${ishladi:-0}" -gt 0 ]; then oxirgi=${qator#*,}; break; fi
+          done
           [ -z "$oxirgi" ] && exit 0
           yosh=$(( $(date -u +%s) - $(date -u -d "$oxirgi" +%s) ))
-          if [ "$yosh" -lt 64800 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Oxirgi muvaffaqiyatli yurish $((yosh/3600)) soat oldin - o'tkazildi."; fi
+          if [ "$yosh" -lt 64800 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Oxirgi haqiqiy arxiv yurishi $((yosh/3600)) soat oldin - o'tkazildi."; fi
       - name: Arxivlash
         if: steps.darvoza.outputs.skip != 'true'
         run: |
