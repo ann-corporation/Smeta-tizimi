@@ -14,6 +14,7 @@
  * Function ichida JSON PARSE YO'Q: tana bayt sifatida saqlanadi va uzatiladi.
  */
 import { paketMuhr } from './obyekt-etag';
+import { r2Yoz } from './r2-saqlash';
 
 export const PAKET_R2_PREFIKS = 'kesh/obyekt-paket/v1/';
 /** 32 MB dan katta tana saqlanmaydi (bugungi eng katta paket ~3 MB). */
@@ -40,7 +41,7 @@ export async function paketR2Yoz(bucket: R2Bucket, obyektId: number, muhr: strin
   try {
     const bayt = await new Response(tana).arrayBuffer();
     if (bayt.byteLength === 0 || bayt.byteLength > PAKET_R2_MAX_BAYT) return false;
-    await bucket.put(paketR2Kalit(obyektId), bayt, {
+    await r2Yoz(bucket, paketR2Kalit(obyektId), bayt, {
       httpMetadata: { contentType: 'application/json; charset=utf-8' },
       customMetadata: { muhr },
     });
