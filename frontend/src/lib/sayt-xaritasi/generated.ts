@@ -838,11 +838,11 @@ export const GENERATED_SITE_MAP = {
     },
     {
       "amal": "akt_tasdiqlash",
-      "rpc": "t2_akt_tasdiqlash"
+      "rpc": "t2_akt_tasdiqlash_v1"
     },
     {
       "amal": "akt_bekor",
-      "rpc": "t2_akt_bekor"
+      "rpc": "t2_akt_bekor_v1"
     },
     {
       "amal": "narx_belgila",

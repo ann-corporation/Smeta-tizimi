@@ -1,0 +1,23 @@
+{
+  "id": "IMZO-ZANJIR-20261214",
+  "title": "Imzo zanjiri: shartnoma/bitim imzo holati + o'zgarmaslik, F-2 tasdiqlash (tekshirilgan actor, maker-checker, bildirishnoma)",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/imzo-zanjir",
+  "base_sha": "f2af332f9",
+  "status": "in_progress",
+  "depends_on": [],
+  "must_read": ["AGENTS.md", "docs/governance/CONSTITUTION.md"],
+  "production_write_allowed": false,
+  "owns": [
+    "supabase/migrations/20270212004910_t2_imzo_zanjir_v1.sql",
+    "supabase/migrations/20270212004910_t2_imzo_zanjir_v1.rollback.sql",
+    "supabase/migrations/20270212004910_t2_imzo_zanjir_v1.acceptance.sql",
+    "supabase/tests/imzo-zanjir-pglite.mjs",
+    "frontend/src/lib/imzo/",
+    "frontend/src/i18n/lugat/qism/imzo-zanjir.json",
+    "frontend/yangiliklar/20270214-imzo-zanjir.json",
+    "ops/tasks/IMZO-ZANJIR-20261214.json"
+  ],
+  "note": "Kichik tahrirlar: sb-yoz.ts (akt_tasdiqlash/akt_bekor -> _v1, f2.approve matritsasi), sb-roles.test.ts, TestShartnoma.tsx, Bitimlar.tsx, bitim.ts, t2-shartnoma.ts, forma3-export.ts (ixtiyoriy imzo qatori), Forma3ShartnomaPanel.tsx, bildirishnoma-matn.ts, generated.ts + android site-i18n (regeneratsiya). Migratsiya QO'LLANMAGAN. CI: supabase/tests/imzo-zanjir-pglite.mjs mavjud shartnoma-tolov-param-sql.yml ichida."
+}

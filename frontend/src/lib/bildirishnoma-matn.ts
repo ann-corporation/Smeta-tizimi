@@ -21,6 +21,9 @@ export const BILDIRISHNOMA_MATN: Readonly<Record<string, string>> = {
   'chizma.qaror': 'Chizma revizyasi bo‘yicha qaror keldi',
   'tomon.taqdim': 'Sizga yangi taqdim keldi',
   'tomon.qaror': 'Taqdim bo‘yicha qaror keldi',
+  'akt.tasdiqlandi': 'F-2 tasdiqlandi',
+  'akt.rad_etildi': 'F-2 rad etildi',
+  'akt.bekor_qilindi': 'F-2 bekor qilindi',
 };
 
 /** Muddat qatori (Telegram matnida va ro'yxatda). */
@@ -53,6 +56,10 @@ export function bildirishnomaHavolasi(b: { havola?: string | null; mavzu: string
     const akt = musbatId(p.akt_id); const ob = musbatId(p.obyekt_id);
     if (b.mavzu === 'tekshiruv.yuborildi') return akt && ob ? `/admin/f2-tayyorlash?obyekt=${ob}&akt=${akt}` : '/admin/f2-tayyorlash';
     return tok ? `/tekshiruv/${tok}` : null;
+  }
+  if (b.mavzu.startsWith('akt.')) {
+    const akt = musbatId(p.akt_id); const ob = musbatId(p.obyekt_id);
+    return akt && ob ? `/admin/f2-tayyorlash?obyekt=${ob}&akt=${akt}` : '/admin/f2-tayyorlash';
   }
   if (b.mavzu.startsWith('narx.')) { const ob = musbatId(p.obyekt_id); return ob ? `/admin/holat/${ob}` : null; }
   if (b.mavzu.startsWith('chizma.')) return '/admin/chizmalar';

@@ -233,8 +233,8 @@ const AMALLAR = {
   f2_import_draft_saqla: { rpc: 't2_f2_import_draft_saqla_v1' },
   akt_lifecycle_transition_v1: { rpc: 't2_akt_lifecycle_transition_v1' },
   akt_correction_create_v1: { rpc: 't2_akt_correction_create_v1' },
-  akt_tasdiqlash: { rpc: 't2_akt_tasdiqlash' },
-  akt_bekor:      { rpc: 't2_akt_bekor' },
+  akt_tasdiqlash: { rpc: 't2_akt_tasdiqlash_v1' }, /* tekshirilgan actor + f2.approve + maker-checker (20270212004910) */
+  akt_bekor:      { rpc: 't2_akt_bekor_v1' }, /* tekshirilgan actor + f2.cancel; tasdiqlangan F2 uchun pastda lifecycle yo'li */
   narx_belgila:   { rpc: 't2_narx_belgila' },
   narx_sana_qosh: { rpc: 't2_narx_sana_qosh' },
   skladga_yozish: { rpc: 't2_skladga_yozish' },
@@ -474,7 +474,15 @@ async function aktTasdiqlashRuxsati(
     if (!memberResponse.ok) return { ok: false, status: 403 };
     const rolePayload = await memberResponse.json() as unknown;
     const rol = typeof rolePayload === 'string' ? rolePayload : '';
-    if (!['superadmin','admin','boss','pto','prorab','bugalter'].includes(rol)) return { ok: false, status: 403 };
+    if (!rol) return { ok: false, status: 403 };
+    /* Ruxsat matritsasi (t2_permission_allowed_v2): 'f2.approve'. Qattiq yozilgan rol ro'yxati o'rniga; standart matritsa avvalgi ro'yxat bilan
+       bir xil (boss/admin/superadmin/pto/prorab/bugalter), shaxsiy rad etish/ruxsat berish ham hisobga olinadi. Javob true bo'lmasa — rad. */
+    const permResponse = await fetch(
+      supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/t2_permission_allowed_v2',
+      { method: 'POST', headers, body: JSON.stringify({ p_kompaniya_id: kompaniyaId, p_actor_id: actorId, p_permission: 'f2.approve' }) },
+    );
+    if (!permResponse.ok) return { ok: false, status: 403 };
+    if ((await permResponse.json() as unknown) !== true) return { ok: false, status: 403 };
     return { ok: true, kompaniyaId, rol };
   } catch {
     return { ok: false, status: 503 };
@@ -2335,9 +2343,13 @@ export const onRequestPost: PagesFunction<{
         if (!access.ok) {
           return Response.json({ ok: false, error: access.status === 503 ? 'Tasdiqlash xizmati vaqtincha mavjud emas' : 'Bu hujjatni tasdiqlashga ruxsat yo‘q' }, { status: access.status });
         }
-        yuk = { p_akt_id: aktId, p_kutilgan_versiya: v, p_kim: sess.email || '', p_operation_id: operationId };
+        yuk = { p_akt_id: aktId, p_actor_id: actorId, p_kutilgan_versiya: v, p_operation_id: operationId };
       } else {
-        yuk = { p_akt_id: aktId, p_kutilgan_versiya: v, p_kim: sess.email || '',
+        const bekorActor = Number(sess.foydalanuvchi_id);
+        if (!Number.isSafeInteger(bekorActor) || bekorActor <= 0) {
+          return Response.json({ ok: false, error: 'Bekor qilish uchun sessiya yangilanishi kerak' }, { status: 401 });
+        }
+        yuk = { p_akt_id: aktId, p_actor_id: bekorActor, p_kutilgan_versiya: v, p_operation_id: uuidRe.test(operationId) ? operationId : null,
                 p_sabab: so.sabab ? String(so.sabab).slice(0, 500) : null };
         const holat = await aktBekorHolatiOl(ctx.env, aktId);
         const yol = aktBekorYoli(holat, { aktId, actorId: Number(sess.foydalanuvchi_id), sabab: so.sabab ? String(so.sabab).slice(0, 2000) : null,

@@ -13,6 +13,8 @@ export type ObyektQisqa = { id: number; nom: string };
 export type BitimQator = {
   id: number; turi: BitimTuri; turi_nom: string; nom: string; mening_rolim: TomonRol; holat: string; ota_bitim_id: number | null;
   qarshi_tomon: string | null; obyektlar: ObyektQisqa[]; holat_chizigi: HolatChizigi;
+  /** Imzo izi (20270212004910): imzo_usul 'havola' = havola orqali, tasdiqlanmagan. Server maydonni yuborsa ko'rsatiladi. */
+  imzo_vaqti?: string | null; imzo_usul?: 'hisob' | 'havola' | 'migratsiya' | null;
 };
 export type BitimTomon = { rol: TomonRol; nom: string | null; holat: 'faol' | 'kutilmoqda' | 'chiqgan'; kirish_usuli: string | null; ozimiz: boolean; vakil_qilgan?: string | null };
 export type BitimTafsilot = Omit<BitimQator, 'qarshi_tomon'> & {
