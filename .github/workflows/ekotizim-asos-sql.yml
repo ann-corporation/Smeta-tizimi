@@ -1,4 +1,4 @@
-﻿name: Ekotizim asos SQL acceptance
+name: Ekotizim asos SQL acceptance
 on:
   pull_request:
     paths:

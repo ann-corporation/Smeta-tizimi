@@ -1,4 +1,4 @@
-﻿// EKOTIZIM-ASOS-20261214 вЂ” 20270212004400..004700 (tomon qidiruvi + hamkor so'rovi, shaxsiy stol, obyekt umumiy maydon, primitiv reestri) pglite qabul testi.
+// EKOTIZIM-ASOS-20261214 вЂ” 20270212004400..004700 (tomon qidiruvi + hamkor so'rovi, shaxsiy stol, obyekt umumiy maydon, primitiv reestri) pglite qabul testi.
 // Prodga TEGMAYDI. HAQIQIY matnlar yuklanadi: #943 qidiruv/maxfiylik (t2_suhbat_*), tomon handshake (javob/aloqalar), F7 bitim yordamchilari (_t2_bitim_*), tomon katalog view;
 // faqat tashqi chegara (login qidiruvi, limit, obyekt doirasi, capability, superadmin, shaxsiy ta'minlash) stub.
 // Ishga tushirish: PGLITE_DIR=<...>/node_modules/@electric-sql/pglite node supabase/tests/ekotizim-asos-pglite.mjs
