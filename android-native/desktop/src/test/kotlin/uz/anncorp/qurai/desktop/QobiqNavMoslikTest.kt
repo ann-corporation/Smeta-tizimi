@@ -13,10 +13,18 @@ class QobiqNavMoslikTest {
         assertTrue("QNav da yo'q ilova id lari: $yoq", yoq.isEmpty())
     }
 
+    /** F2: Shell.kt aynan obyektTablariIlovada ni ko'rsatadi: saytdagi tablar (Boshqa plitkalari alohida tab) hammasi o'z ekranida, Bitimlar bundan mustasno (vebda). */
     @Test fun windows_obyekt_tablari_hammasi_oz_ekranida() {
-        val tablar = QobiqIlova.obyektTablari(Mod.ids)
-        val veb = tablar.filterNot { it.sahifa.native }.map { it.kod }
-        assertTrue("Windows'da o'z ekrani yo'q obyekt tablari: $veb", veb.isEmpty())
+        val hammasi = QobiqIlova.obyektSahifaTablari(Mod.ids)
+        assertTrue(hammasi.map { it.kod } == listOf("holat", "fakt", "hujjatlar", "f2", "pul", "ombor", "bitimlar"))
+        val veb = hammasi.filterNot { it.sahifa.native }.map { it.kod }
+        assertTrue("Windows'da faqat Bitimlar vebda bo'lishi kerak: $veb", veb == listOf("bitimlar"))
+        val shell = QobiqIlova.obyektTablariIlovada(Mod.ids)
+        assertTrue("Shell tablari: ${shell.map { it.kod }}", shell.map { it.kod } == listOf("holat", "fakt", "hujjatlar", "f2", "pul", "ombor"))
+        // Eski tablar (F-2 tayyorlash, Pul, Ombor) yo'qolmagan: har biri Shell ro'yxatida o'z ekrani bilan.
+        QobiqIlova.reestr.obyektTablari.forEach { eski ->
+            assertTrue("Eski obyekt tabi Shell'da yo'q: ${eski.kod}", shell.any { it.sahifa.kalit == eski.sahifa })
+        }
     }
 
     /** E3/E4: asboblar panjarasida har sahifa yo'qolmaydi; o'z ekrani yo'qlari vebda `/q/a/<kalit>` da ochiladi. */

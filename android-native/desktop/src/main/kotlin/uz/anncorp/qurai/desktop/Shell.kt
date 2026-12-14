@@ -306,8 +306,10 @@ fun MainScreen(sv: Services, me: SessionUser) {
                 QRailItem("men", I18n.s("qu_rail_men", "Men", lang), QIcons.User),
             )
         }
+        // F2: same tab structure as the site's Obyekt page (Smeta va fakt, Fakt, Hujjatlar, Bitimlar). Windows has own screens for all but Bitimlar (Boshqa's F-2/Pul/Ombor are separate tabs here);
+        // Bitimlar (read-only deals) has none yet, so it is not shown here (opens on the web), nothing is invented.
+        val tabs = remember(lang) { QobiqIlova.obyektTablariIlovada(Mod.ids) }
         val groups = remember(lang) { asbobGuruhlari(lang) }
-        val tabs = remember(lang) { QobiqIlova.obyektTablari(Mod.ids) }
         QQobiqShell(
             railItems, qSection,
             { id ->
