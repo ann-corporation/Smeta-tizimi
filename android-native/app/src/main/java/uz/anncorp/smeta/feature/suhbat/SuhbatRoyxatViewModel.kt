@@ -21,6 +21,7 @@ import uz.anncorp.smeta.BuildConfig
 import uz.anncorp.smeta.core.data.ApiClient
 import uz.anncorp.smeta.core.data.ObjectsRepository
 import uz.anncorp.smeta.core.data.WorkContext
+import uz.anncorp.smeta.core.db.ObyektEntity
 import uz.anncorp.smeta.core.demo.Demo
 import uz.anncorp.smeta.core.suhbat.BoshObyekt
 import uz.anncorp.smeta.core.suhbat.SuhbatKlient
@@ -38,7 +39,7 @@ import javax.inject.Inject
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
 class SuhbatRoyxatViewModel @Inject constructor(
-    @ApplicationContext private val app: Context,
+    @ApplicationContext app: Context,
     private val api: ApiClient,
     work: WorkContext,
     objects: ObjectsRepository,
@@ -54,7 +55,7 @@ class SuhbatRoyxatViewModel @Inject constructor(
 
     /** Joriy kompaniya obyektlari (saytdagi aralash ro'yxat kabi; vaqt — `yangilandi`). */
     val obyektlar: StateFlow<List<BoshObyekt>> = work.current
-        .flatMapLatest { w -> if (w == null) flowOf(emptyList()) else objects.observe(w.companyId) }
+        .flatMapLatest { w -> if (w == null) flowOf(emptyList<ObyektEntity>()) else objects.observe(w.companyId) }
         .map { l -> l.map { BoshObyekt(it.id, it.nom, SuhbatRoyxat.isoMs(it.yangilandi), it.narxsiz, it.qatorSoni) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

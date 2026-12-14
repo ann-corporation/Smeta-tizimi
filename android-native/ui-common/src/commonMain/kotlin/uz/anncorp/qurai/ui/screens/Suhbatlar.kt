@@ -104,10 +104,9 @@ fun QSuhbatRoyxati(
             holat == QSuhbatHolat.Yopiq && qatorlar.isEmpty() -> Box(Modifier.padding(Q.layout.gutter)) { QNote(matn.yopiq) }
             holat == QSuhbatHolat.Xato && qatorlar.isEmpty() -> Box(Modifier.padding(Q.layout.gutter)) { QError(matn.xato, onRetry = onYangila) }
             holat == QSuhbatHolat.Oflayn && qatorlar.isEmpty() -> Box(Modifier.padding(Q.layout.gutter)) { QNote(matn.oflayn, tone = QTone.Warn) }
-            qatorlar.isEmpty() -> {
-                val yangiTugma: (@Composable () -> Unit)? = if (onYangi == null) null else @Composable { QButton(matn.yangi, onYangi, kind = QButtonKind.Primary, icon = QIcons.Plus) }
-                QEmpty(matn.bosh, icon = QIcons.MessageSquare, action = yangiTugma)
-            }
+            qatorlar.isEmpty() ->
+                if (onYangi == null) QEmpty(matn.bosh, icon = QIcons.MessageSquare)
+                else QEmpty(matn.bosh, icon = QIcons.MessageSquare, action = { QButton(matn.yangi, onYangi, kind = QButtonKind.Primary, icon = QIcons.Plus) })
             else -> {
                 // Ro'yxat bor, lekin yangilab bo'lmadi: eski qatorlar qoladi, ustida yupqa ogohlantirish.
                 if (holat == QSuhbatHolat.Oflayn) Box(Modifier.padding(horizontal = Q.layout.gutter, vertical = 6.dp)) { QNote(matn.oflayn, tone = QTone.Warn) }
