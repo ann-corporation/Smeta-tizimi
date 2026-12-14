@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { ChevronDown, RefreshCw, Upload } from 'lucide-react';
 import { reestrFayldan, type GeneratorQator } from '../lib/aosr-generator-reestr';
+import { aslFaylSaqla } from '../api/t2-asl-fayl';
 import { aosrReestrSinx, type SinxBand, type SinxNatija } from '../api/t2-aosr-sinx';
 import { yangiOperationId } from '../api/supabase';
 import { toast } from '../umumiy/ui/Toast';
@@ -51,6 +52,7 @@ export function AosrGeneratorSinx({ kompaniyaId, obyektId, onTayyor }: Props) {
 
   const faylTanla = async (f: File | undefined) => {
     if (!f) return;
+    void aslFaylSaqla(f, { kompaniyaId, obyektId, turi: 'asl_boshqa' }); // asl fayl R2 ga (egasi qarori)
     const o = await reestrFayldan(f).catch(() => null);
     if (!o || !o.qatorlar.length) { toast(t('Faylda ACT_ID ustunli REYESTR varag‘i topilmadi'), 'danger'); return; }
     if (o.qatorlar.length > 2000) { toast(t('Bir martada 2000 tagacha qator — faylni bo‘lib yuklang'), 'danger'); return; }
