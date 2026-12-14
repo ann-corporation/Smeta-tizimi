@@ -1,0 +1,21 @@
+{
+  "id": "TELEGRAM-KIRISH-KANAL-20261214",
+  "title": "Telegram: Mini App ichida ro'yxatdan o'tish, QURAI guruhi (salom, spam himoyasi), egasi uchun /post va /post_ai kanal qoralamalari, kanal postlari ostida sayt/bot tugmalari",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "telegram-kirish-kanal-meta",
+  "base_sha": "9127b37",
+  "status": "in_review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "frontend/functions/_shared/telegram-guruh-kanal.ts",
+    "frontend/functions/api/telegram/guruh-kanal.test.ts",
+    "frontend/src/i18n/lugat/qism/telegram-guruh-kanal.json"
+  ],
+  "production_write_allowed": false,
+  "note": "Yangi migratsiya YO'Q, yangi sir/env YO'Q (mavjud TG_GURUH, TG_KANAL, KIRISH_TELEGRAM_YOQILGAN). Kanalga hech narsa avtomatik chiqmaydi: /post va /post_ai faqat mavjud postTaklif qoralamasini egasiga yuboradi, nashr egasi «Chiqarish» bosganda. Minimal additiv tegish: api/telegram/webhook.ts (guruh bloki, /post, /post_ai, ko'p qatorli arg), _shared/telegram-kanal.ts (postTugmalari), _shared/telegram.ts (lugat import), src/telegram/TgKirish.tsx, src/kirish/TelegramKirish.tsx, src/api/t2-telegram.ts, src/telegram/bot-i18n.test.ts, android site-i18n generatsiyasi. L0 merge qiladi."
+}

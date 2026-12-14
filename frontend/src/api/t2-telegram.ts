@@ -52,6 +52,20 @@ export function initDataOl(w: { location: { hash: string }; Telegram?: { WebApp?
 }
 
 /** Telegram'ga «ready/expand» signali — tashqi skript yuklamasdan (mobil: TelegramWebviewProxy; web: postMessage). */
+/** Mini App ichida t.me havolasini Telegramning o'zida ochadi (web_app_open_tg_link). Telegram tashqarisida yoki havola t.me emas — false (oddiy havola ishlaydi). */
+export function tgHavolaOch(havola: string): boolean {
+  let u: URL;
+  try { u = new URL(havola); } catch { return false; }
+  if (u.protocol !== 'https:' || u.hostname !== 't.me') return false;
+  const data = JSON.stringify({ path_full: u.pathname + u.search });
+  const w = window as unknown as { TelegramWebviewProxy?: { postEvent: (e: string, d: string) => void } };
+  try {
+    if (w.TelegramWebviewProxy?.postEvent) { w.TelegramWebviewProxy.postEvent('web_app_open_tg_link', data); return true; }
+    if (window.parent && window.parent !== window) { window.parent.postMessage(JSON.stringify({ eventType: 'web_app_open_tg_link', eventData: { path_full: u.pathname + u.search } }), 'https://web.telegram.org'); return true; }
+  } catch { /* Telegram tashqarisida */ }
+  return false;
+}
+
 export function tgSignal(hodisa: 'web_app_ready' | 'web_app_expand'): void {
   const w = window as unknown as { TelegramWebviewProxy?: { postEvent: (e: string, d: string) => void } };
   try {
