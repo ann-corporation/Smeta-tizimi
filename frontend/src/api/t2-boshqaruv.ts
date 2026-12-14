@@ -32,7 +32,7 @@ export type BTokenDaftar = {
 export type BTolov = { id: number; vaqt: string; kompaniya_id: number; kompaniya: string; kim: string | null; paket: string | null; token: number; summa_som: number; usul: string; tolov_malumot: string | null; holat: 'kutilmoqda' | 'tasdiqlandi' | 'rad' | 'bekor'; sabab: string | null; hal_qilindi: string | null };
 /** Billing saga: natijasi 30 daqiqadan beri noma'lum sarf (mijoz yakunlamadi ham, qaytarmadi ham). */
 export type BSagaKutilmoqda = { sarf_operation_id: string; kompaniya_id: number; kompaniya: string; kim: string | null; amal: string | null; token: number; yaratildi: string; hujjat: string | null; obyekt: string | null };
-export type BAudit ={ id: number; vaqt: string; kompaniya_id: number; kompaniya: string | null; obyekt_id: number | null; kim: string | null; amal: string; modul: string; tafsilot: string | null };
+export type BAudit ={ id: number; vaqt: string; kompaniya_id: number; kompaniya: string | null; obyekt_id: number | null; kim: string | null; amal: string; modul: string; tafsilot: string | null; oldin?: Record<string, unknown> | null; keyin?: Record<string, unknown> | null };
 
 /** Qo'lda kiritilgan platforma xarajati (Platforma #902). summa=null — noma'lum. jami[valyuta].summa=null — shu valyutada noma'lum qator bor. */
 export type BXarajatQator = { id: number; oy: string; manba: string; nom: string; summa: number | null; valyuta: 'USD' | 'UZS'; izoh: string | null; yaratildi: string; yangilandi: string | null };

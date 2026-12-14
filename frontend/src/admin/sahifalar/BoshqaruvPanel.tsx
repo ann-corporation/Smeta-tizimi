@@ -403,7 +403,18 @@ function Audit({ kompaniyalar }: { kompaniyalar: BKompaniya[] }) {
               <td className="p-2 text-text">{a.amal}<div className="text-[11px] text-text-mute">{a.modul}</div></td>
               <td className="p-2 text-text-dim">{a.kompaniya}{a.obyekt_id ? ` · obyekt #${a.obyekt_id}` : ''}</td>
               <td className="p-2 text-text-dim">{a.kim}</td>
-              <td className="p-2 text-text-dim break-all">{a.tafsilot}</td>
+              <td className="p-2 text-text-dim break-all">
+                {a.tafsilot}
+                {(a.oldin || a.keyin) && (
+                  <details className="mt-1" data-testid="audit-oldin-keyin">
+                    <summary className="cursor-pointer text-[11px] text-text-mute">{t('Oldin')} / {t('Keyin')}</summary>
+                    <div className="mt-1 grid gap-1 text-[11px] sm:grid-cols-2">
+                      <pre className="whitespace-pre-wrap rounded bg-bg-soft p-1" aria-label={t('Oldin')}>{a.oldin ? JSON.stringify(a.oldin, null, 1) : '—'}</pre>
+                      <pre className="whitespace-pre-wrap rounded bg-bg-soft p-1" aria-label={t('Keyin')}>{a.keyin ? JSON.stringify(a.keyin, null, 1) : '—'}</pre>
+                    </div>
+                  </details>
+                )}
+              </td>
             </tr>
           ))}
         </tbody></table>

@@ -111,7 +111,7 @@ export const ROLE_PERMISSIONS: Record<CompanyMembershipRole, PermissionCode[]> =
   boss: [...PERMISSIONS.filter((p) => !p.startsWith('control.global'))],
   rahbar: ['company.read', 'control.company.read', 'project.read', 'object.read', 'document.read', 'financial.read'],
   bugalter: ['company.read', 'financial.read', 'financial.write', 'document.read'],
-  pto: ['company.read', 'project.read', 'project.write', 'object.read', 'object.write', 'document.read', 'document.write', 'financial.read', 'financial.write'],
+  pto: ['company.read', 'project.read', 'project.write', 'object.read', 'object.write', 'document.read', 'document.write'],
   prorab: ['company.read', 'project.read', 'project.write', 'object.read', 'object.write', 'document.read', 'document.write'],
   buyurtmachi: ['company.read', 'project.read', 'object.read', 'document.read', 'financial.read'],
   pudratchi: ['company.read', 'project.read', 'object.read', 'document.read'],
@@ -151,7 +151,8 @@ const ESKI_ROLGA_QOSHIMCHA: Partial<Record<CompanyMembershipRole, PermissionCode
 for (const role of MEMBERSHIP_ROLES) {
   if (['superadmin','admin','boss'].includes(role) || EKOTIZIM_ROLLARI.has(role)) continue;
   const p=ROLE_PERMISSIONS[role];
-  if(p.includes('document.read')) p.push('f2.read','smeta.read','fakt.read','narx.read');
+  // Egasi 2026-12-14 (20270212004905): kuzatuvchi tannarx (narx.read) ko'rmaydi; pto da financial.*/accounting.* yo'q.
+  if(p.includes('document.read')) p.push('f2.read','smeta.read','fakt.read',...(role==='kuzatuvchi'?[]:(['narx.read'] as PermissionCode[])));
   // Egasi (JQA-10, 20261110100000): buxgalter F2 ni faqat o'qiydi — yozish capability lari faqat pto/prorab da.
   if(['pto','prorab'].includes(role)) p.push('f2.import','f2.prepare','f2.approve','f2.cancel','f2.correct');
   if(p.includes('object.write')) p.push('smeta.write','fakt.write','narx.write');
