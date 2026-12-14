@@ -1,0 +1,14 @@
+{
+  "Fayldan bitta ham ish qatori o‘qilmadi, shuning uchun smeta yuklanmaydi. Fayl tuzilishi bizga ma’lum emas bo‘lishi mumkin — «Kamchilik ayting» tugmasi bilan faylni yuboring, tez orada tuzatamiz.": {
+    "ru": "Из файла не прочитано ни одной строки работ, поэтому смета не загружается. Возможно, структура файла нам неизвестна — отправьте файл кнопкой «Сообщить о проблеме», мы быстро исправим.",
+    "en": "No work rows could be read from the file, so the estimate is not uploaded. The file layout may be unknown to us — send the file with the “Report a problem” button and we will fix it soon."
+  },
+  "Import 0 ta qator yozdi — smeta yuklanmadi, podval yozilmadi. «Kamchilik ayting» tugmasi bilan faylni yuboring.": {
+    "ru": "Импорт записал 0 строк — смета не загружена, подвал не записан. Отправьте файл кнопкой «Сообщить о проблеме».",
+    "en": "The import wrote 0 rows — the estimate was not uploaded and the footer was not saved. Send the file with the “Report a problem” button."
+  },
+  "Hujjatda bitta ham qator yo‘q — token yechilmaydi. Avval smeta faylini to‘g‘ri varaq va ustunlar bilan o‘qing.": {
+    "ru": "В документе нет ни одной строки — токены не списываются. Сначала прочитайте файл сметы с правильным листом и столбцами.",
+    "en": "The document has no rows — no tokens are charged. First read the estimate file with the correct sheet and columns."
+  }
+}
