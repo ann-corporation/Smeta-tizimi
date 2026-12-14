@@ -27,6 +27,9 @@ describe('Ochiq sayt: Narxlar bo‘limi', () => {
     expect(screen.getByTestId('entry-narx-karta').querySelectorAll('.entry-narx-paketlar li').length).toBe(TOKEN_PAKETLARI.length);
     expect(bolim.textContent).toMatch(/29\s900/);
     expect(bolim.textContent).toContain('QQS siz');
+    // Smeta importi bepul (ilova token yechmaydi) — narx ro'yxatida emas, «Bepul» ro'yxatida
+    expect(bolim.textContent).toContain('Excel smetani yuklash');
+    expect(bolim.textContent).not.toMatch(/7\s150/);
     expect(document.body.textContent).not.toMatch(/300 token/);
     expect(document.body.textContent).toMatch(/Bepul: 1\s000 token/);
     expect(screen.getAllByRole('link', { name: narxCopy.eyebrow[0] })[0].getAttribute('href')).toBe('#entry-pricing');

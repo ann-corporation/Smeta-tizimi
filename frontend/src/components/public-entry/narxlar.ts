@@ -20,12 +20,13 @@ export type HujjatNarx = { nom: EntryCopy; som: number; izoh: EntryCopy; dan?: t
 export const HUJJAT_NARXLARI: readonly HujjatNarx[] = [
   { nom: ['F-2 akti', 'Акт Ф-2', 'F-2 act'], som: 29_900, izoh: ['o‘rtacha akt (≈200 hisoblangan katak)', 'средний акт (≈200 расчётных ячеек)', 'typical act (≈200 calculated cells)'] },
   { nom: ['F-3 va boshqa hujjatlar', 'Ф-3 и другие документы', 'F-3 and other documents'], som: 14_950, izoh: ['o‘rtacha hujjat (≈200 hisoblangan katak)', 'средний документ (≈200 расчётных ячеек)', 'typical document (≈200 calculated cells)'] },
-  { nom: ['Smeta importi (Excel)', 'Импорт сметы (Excel)', 'Estimate import (Excel)'], som: 7_150, dan: true, izoh: ['bir marta, obyekt boshida', 'один раз, в начале объекта', 'once, when a project starts'] },
 ];
 
-/** Bepul amallar (jonli: ko'rish, kiritish, F-2 qoralama 0 token; bir xil hujjatni qayta yuklash bepul; xato bo'lsa token qaytadi). */
+/** Bepul amallar (jonli: ko'rish, kiritish, F-2 qoralama 0 token; bir xil hujjatni qayta yuklash bepul; xato bo'lsa token qaytadi).
+ *  Smeta importi BEPUL: ilova smeta_import uchun token yechmaydi; egasi saytda ham bepul deb ko'rsatishni tanladi (2026-12-14). */
 export const BEPUL: readonly EntryCopy[] = [
   ['Ro‘yxatdan o‘tish, ko‘rish va tahrirlash', 'Регистрация, просмотр и редактирование', 'Sign-up, viewing and editing'],
+  ['Excel smetani yuklash (import)', 'Загрузка сметы из Excel (импорт)', 'Uploading your Excel estimate (import)'],
   ['Fakt kiritish va F-2 qoralamasi', 'Ввод факта и черновик Ф-2', 'Entering progress and F-2 drafts'],
   ['Bir xil hujjatni qayta yuklash; xato bo‘lsa token qaytadi', 'Повторная загрузка того же документа; при ошибке токены возвращаются', 'Re-downloading the same document; tokens come back on errors'],
 ];
