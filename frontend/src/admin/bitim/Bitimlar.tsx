@@ -12,6 +12,9 @@ import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { bitimlarOl, bitimOl } from '../../api/t2-bitim';
 import { asbobHavolalari, qadamHolati, QADAM_NOMI, ROL_NOMI, TUR_NOMI, type BitimQator, type BitimTafsilot, type HolatChizigi } from '../../lib/bitim/bitim';
 import { t } from '../../i18n/til';
+import { BitimSuhbatPanel } from './BitimSuhbatPanel';
+import { MehmonDavo } from './MehmonDavo';
+import { YangiBitim } from './YangiBitim';
 
 const musbat = (v: string | null) => (v && /^[1-9][0-9]{0,15}$/.test(v) ? Number(v) : null);
 const BELGI = { bajarildi: '●', joriy: '◐', kutilmoqda: '○' } as const;
@@ -83,7 +86,8 @@ export function BitimTafsilotKorinish({ b }: { b: BitimTafsilot }) {
 }
 
 export default function Bitimlar() {
-  const { joriy } = useKompaniya();
+  const { joriy, superadmin } = useKompaniya();
+  const [yangi, setYangi] = useState(false);
   const kompaniyaId = joriy?.id ?? null;
   const [params, setParams] = useSearchParams();
   const obyektId = musbat(params.get('obyekt_id'));
@@ -122,7 +126,11 @@ export default function Bitimlar() {
             <button type="button" className="fz-btn" onClick={() => void yukla()}>{t('Qayta urinish')}</button>
           </div>
         )}
+        {superadmin && !yangi && <div><button type="button" className="fz-btn fz-btn--primary" data-testid="yangi-bitim-tugma" onClick={() => setYangi(true)}>{t('Yangi bitim')}</button></div>}
+        {superadmin && yangi && <YangiBitim kompaniyaId={kompaniyaId} onYopish={() => setYangi(false)} onYaratildi={(id) => { setYangi(false); void yukla(); och(id); }} />}
+        <MehmonDavo kompaniyaId={kompaniyaId} onBog={(id) => { void yukla(); och(id); }} />
         {tafsilot && <BitimTafsilotKorinish b={tafsilot} />}
+        {tafsilot && tanlangan && <BitimSuhbatPanel kompaniyaId={kompaniyaId} bitimId={tanlangan} tomonlar={tafsilot.tomonlar} superadmin={superadmin} />}
         {royxat && royxat.length === 0 && !xato && <div data-testid="bitim-bosh">{t('Bu yerda siz tomon bo‘lgan bitim hali yo‘q')}</div>}
         {!royxat && !xato && <div>{t('Yuklanmoqda…')}</div>}
         {(royxat ?? []).map((b) => <BitimKarta key={b.id} b={b} onOch={och} />)}

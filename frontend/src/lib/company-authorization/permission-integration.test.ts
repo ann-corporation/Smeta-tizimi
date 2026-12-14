@@ -11,6 +11,8 @@ describe('role integration architecture',()=>{
   const exceptions=new Set(['hujjat-maydoni','hujjat-maydoni-ol','hujjat-maydoni-yukla','hujjat-maydoni-tozala','hujjat-yangila-tick','hujjat-buyruq','didox-webhook','t2-bridge','kirish','kirish-google','chiqish','royxat','royxat-ozi','royxat-email-kod','soglik','xato','kontekst-diag','catalog-release','norm-katalog','koef-katalog','hour-price-catalog','mash-katalog','narx-katalog','narx-katalog-nashr',
       /* superadminActor: har chaqiruvda bazada qayta tekshiriladi (r2-dublikat.test.ts — superadmin bo'lmasa 403, R2 ga tegmaydi). */
       'r2-dublikat',
+      /* bitim-eshik (F7, E10): hisobsiz ikkinchi tomon — kirish huquqi imzolangan taklif tokeni/mehmon sessiya siri (bazada faqat sha256 xesh, muddatli, bekor qilinadi); qat'iy 3 amal, summa yo'q, bepul; limit bazada (bitim-eshik.test.ts). */
+      'bitim-eshik',
       /* qulf: foydalanuvchi darajasidagi PIN/passkey (kompaniya resursi emas): har chaqiruvda sessiya (tekshir) + o'z foydalanuvchi_id si; siyosat_saqla control.company.write ni o'zi tekshiradi (qulf.test.ts, qulf-amal.test.ts). */
       'qulf',
       /* superadminActor: har chaqiruvda bazada qayta tekshiriladi (db-hajm.test.ts — superadmin bo'lmasa 403). */

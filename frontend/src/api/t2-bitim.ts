@@ -1,7 +1,7 @@
 /**
  * t2-bitim.ts — Bitim reestri klienti (faqat o'qish): /api/bitim. Ruxsat va «tomonmi» qoidasi serverda (bazada).
  */
-import type { BitimQator, BitimTafsilot } from '../lib/bitim/bitim';
+import type { BitimQator, BitimTafsilot, Suhbat } from '../lib/bitim/bitim';
 
 export type Natija<T> = { ok: true; natija: T } | { ok: false; error: string };
 
@@ -19,6 +19,21 @@ export function bitimlarOl(kompaniyaId: number, obyektId?: number | null): Promi
   if (obyektId) q.set('obyekt_id', String(obyektId));
   return ol(q, (d) => (d.bitimlar as BitimQator[] | undefined) ?? []);
 }
+
+export function suhbatOl(kompaniyaId: number, bitimId: number): Promise<Natija<Suhbat>> {
+  return ol(new URLSearchParams({ kompaniya_id: String(kompaniyaId), bitim_id: String(bitimId), suhbat: '1' }), (d) => d as unknown as Suhbat);
+}
+
+/** Yozish (POST /api/bitim). operation_id HAR AMAL uchun yangi uuid (takror bosish o'sha natijani beradi). Xato matni serverdan (kod). */
+export async function bitimYoz<T = Record<string, unknown>>(yuk: Record<string, unknown>): Promise<Natija<T>> {
+  try {
+    const r = await fetch('/api/bitim', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(yuk) });
+    const d = await r.json().catch(() => null) as (Record<string, unknown> & { ok?: boolean; error?: string; code?: string }) | null;
+    if (!d || d.ok === false) return { ok: false, error: d?.error || d?.code || `Server javob bermadi (HTTP ${r.status})` };
+    return { ok: true, natija: d as T };
+  } catch (e) { return { ok: false, error: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
+}
+export const yangiOperatsiya = (): string => crypto.randomUUID();
 
 export function bitimOl(kompaniyaId: number, bitimId: number): Promise<Natija<BitimTafsilot>> {
   return ol(new URLSearchParams({ kompaniya_id: String(kompaniyaId), bitim_id: String(bitimId) }), (d) => d.bitim as BitimTafsilot);

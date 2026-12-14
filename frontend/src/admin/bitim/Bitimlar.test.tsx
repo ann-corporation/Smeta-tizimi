@@ -7,7 +7,7 @@ import type { BitimQator, BitimTafsilot } from '../../lib/bitim/bitim';
 const royxat = vi.fn();
 const bitta = vi.fn();
 vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => ({ joriy: { id: 7 } }) }));
-vi.mock('../../api/t2-bitim', () => ({ bitimlarOl: (...a: unknown[]) => royxat(...a), bitimOl: (...a: unknown[]) => bitta(...a) }));
+vi.mock('../../api/t2-bitim', () => ({ bitimlarOl: (...a: unknown[]) => royxat(...a), bitimOl: (...a: unknown[]) => bitta(...a), suhbatOl: async () => ({ ok: true, natija: { mening_rolim: 'ijrochi', kartalar: [], takliflar: [], mehmonlar: [] } }), bitimYoz: async () => ({ ok: true, natija: {} }), yangiOperatsiya: () => 'op' }));
 vi.mock('../../umumiy/ui/Sahifa', () => ({ Sahifa: ({ sarlavha, children }: { sarlavha: string; children: React.ReactNode }) => <div><h1>{sarlavha}</h1>{children}</div> }));
 import Bitimlar from './Bitimlar';
 

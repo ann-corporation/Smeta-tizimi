@@ -1,5 +1,6 @@
 /**
- * bitim.ts — Bitim reestri shlyuzi (3-bosqich «Obyekt va bitim», docs/architecture/ekotizim/E9_BITIM_REESTR.md). FAQAT O'QISH.
+ * bitim.ts — Bitim reestri shlyuzi (3-bosqich «Obyekt va bitim», docs/architecture/ekotizim/E9_BITIM_REESTR.md). GET — o'qish; POST (F7, E10):
+ * yangi bitim, taklif havolasi, kartalar, mehmon da'vosi (quyida `bitimYozuvi`; yaratish tomoni superadmin eshigi orqasida).
  *
  * /api/kutilmoqda kabi: ixtiyoriy RPC nomi qabul qilinmaydi, actor HAR DOIM sessiyadan. Kirish: middleware (SCOPED_APIS + requestPermission)
  * — `kompaniya_id` (aktorning ish joyi) bo'yicha `company.read`; `obyekt_id` bo'lsa middleware uning egasi kompaniyasini ham tekshiradi.
@@ -14,10 +15,13 @@ import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 
-type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string };
+import { TOKEN_RE, eshikUrl, sessiyaXesh, taklifTokeni, telegramHavola, tokenXesh } from '../_shared/bitim-eshik';
+import { saytUrl } from '../_shared/telegram';
+
+type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string; BITIM_YOZISH_HAMMA?: string; PUBLIC_ORIGIN?: string; TELEGRAM_SAYT_URL?: string; TELEGRAM_BOT_USERNAME?: string };
 type Yuk = Record<string, unknown>;
 
-export const RPC = { royxat: 't2_bitim_royxat_v1', ol: 't2_bitim_ol_v1', pasport: 't2_obyekt_pasport_v1' } as const;
+export const RPC = { royxat: 't2_bitim_royxat_v1', ol: 't2_bitim_ol_v1', pasport: 't2_obyekt_pasport_v1', suhbat: 't2_bitim_suhbat_v1' } as const;
 const sonmi = (v: unknown) => v != null && v !== '' && Number.isSafeInteger(Number(v)) && Number(v) > 0;
 
 /** So'rovdan RPC nomi va tekshirilgan parametrlar yoki xato matni. */
@@ -27,6 +31,7 @@ export function bitimSorovi(q: URLSearchParams): { rpc: string; yuk: Yuk } | str
   const ob = q.get('obyekt_id'); const bid = q.get('bitim_id');
   if (ob != null && ob !== '' && !sonmi(ob)) return 'obyekt_id noto‘g‘ri';
   if (bid != null && bid !== '' && !sonmi(bid)) return 'bitim_id noto‘g‘ri';
+  if (bid && q.get('suhbat') === '1') return { rpc: RPC.suhbat, yuk: { p_kompaniya_id: k, p_bitim_id: Number(bid) } };
   if (bid) return { rpc: RPC.ol, yuk: { p_kompaniya_id: k, p_bitim_id: Number(bid) } };
   if (q.get('pasport') === '1') {
     if (!ob) return 'obyekt_id kerak';
@@ -45,6 +50,80 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
   if (code === '22023') return { status: 400, body: { ok: false, error: 'Noto‘g‘ri so‘rov' } };
   return { status: 502, body: { ok: false, error: 'Server xatosi' } };
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const mtn = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : null);
+const objekt = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) && JSON.stringify(v).length <= 6000 ? v : null);
+/** Yaratish tomoni (yangi bitim, taklif) hozircha superadmin eshigi orqasida (egasi 08.12); BITIM_YOZISH_HAMMA=1 hammaga ochadi. */
+const YARATISH = new Set(['yangi', 'taklif', 'taklif_bekor']);
+const KOD_HOLAT: Record<string, number> = { TOPILMADI: 404, RUXSAT_YOQ: 403, SIZ_EMAS: 403, LIMIT: 429, ALLAQACHON: 409, TOMON_BAND: 409, O_ZI_TOMON: 409 };
+
+/** Sof: POST amali -> RPC nomi va yuk (actor/kompaniya tashqarida qo'shiladi) yoki xato matni. `token` — taklif uchun oldindan hosil qilingan xesh. */
+export function bitimYozuvi(b: Yuk, tokenX: string | null, sessiyaX: string | null): { rpc: string; yuk: Yuk } | string {
+  const bid = sonmi(b.bitim_id) ? Number(b.bitim_id) : null;
+  const op = String(b.operation_id ?? '');
+  switch (b.amal) {
+    case 'yangi': {
+      if (!UUID.test(op)) return 'operation_id kerak';
+      const obs = Array.isArray(b.obyektlar) ? b.obyektlar.map(Number).filter((x) => Number.isSafeInteger(x) && x > 0).slice(0, 50) : [];
+      return { rpc: 't2_bitim_yangi_v1', yuk: { p_turi: String(b.turi ?? ''), p_nom: mtn(b.nom, 200), p_qarshi_nom: mtn(b.qarshi_nom, 200), p_obyektlar: obs,
+        p_shartnoma_id: sonmi(b.shartnoma_id) ? Number(b.shartnoma_id) : null, p_kirish_usuli: mtn(b.kirish_usuli, 20) || 'havola', p_operation_id: op } };
+    }
+    case 'taklif':
+      if (!bid || !UUID.test(op) || !tokenX) return 'bitim_id va operation_id kerak';
+      return { rpc: 't2_bitim_taklif_yarat_v1', yuk: { p_bitim_id: bid, p_token_xesh: tokenX, p_kirish_usuli: mtn(b.kirish_usuli, 20) || 'havola',
+        p_soat: sonmi(b.soat) ? Number(b.soat) : 168, p_operation_id: op } };
+    case 'taklif_bekor':
+      return bid ? { rpc: 't2_bitim_taklif_bekor_v1', yuk: { p_bitim_id: bid } } : 'bitim_id kerak';
+    case 'karta': {
+      if (!bid || !UUID.test(op)) return 'bitim_id va operation_id kerak';
+      const sarlavha = mtn(b.sarlavha, 200)?.trim();
+      if (!sarlavha) return 'sarlavha kerak';
+      return { rpc: 't2_bitim_karta_qosh_v1', yuk: { p_bitim_id: bid, p_qadam: String(b.qadam ?? ''), p_turi: String(b.turi ?? ''), p_sarlavha: sarlavha,
+        p_matn: mtn(b.matn, 4000), p_malumot: objekt(b.malumot), p_kutilgan_rol: mtn(b.kutilgan_rol, 20) || null,
+        p_ota_karta_id: sonmi(b.ota_karta_id) ? Number(b.ota_karta_id) : null, p_operation_id: op } };
+    }
+    case 'karta_amal':
+      if (!bid || !sonmi(b.karta_id)) return 'bitim_id va karta_id kerak';
+      return { rpc: 't2_bitim_karta_amal_v1', yuk: { p_bitim_id: bid, p_karta_id: Number(b.karta_id), p_amal: String(b.amal_turi ?? '') } };
+    case 'talab':
+      return sessiyaX ? { rpc: 't2_bitim_mehmon_talab_v1', yuk: { p_sessiya_xesh: sessiyaX } } : 'sessiya kerak';
+    default: return 'amal noma\'lum';
+  }
+}
+
+export const onRequestPost: PagesFunction<Env> = async (ctx) => {
+  if (!ctx.env.SUPABASE_URL || !ctx.env.SUPABASE_KEY) return Response.json({ ok: false, error: 'Server sozlanmagan' }, { status: 503 });
+  const sess = cachedAuthority(ctx) ?? await tekshir(ctx.request.headers.get('Cookie'), ctx.env.SESSIYA_KALIT).catch(() => null);
+  if (!sess) return Response.json({ ok: false, error: 'Kirish talab qilinadi' }, { status: 401 });
+  const actor = sess.foydalanuvchi_id as number;
+  if (!Number.isSafeInteger(actor) || actor <= 0) return Response.json({ ok: false, error: 'Sessiyada foydalanuvchi yo‘q' }, { status: 401 });
+  let b: Yuk;
+  try { const p = await ctx.request.json(); if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error('x'); b = p as Yuk; }
+  catch { return Response.json({ ok: false, error: 'Noto‘g‘ri tana' }, { status: 400 }); }
+  if (!sonmi(b.kompaniya_id)) return Response.json({ ok: false, error: 'kompaniya_id kerak' }, { status: 400 });
+  if (YARATISH.has(String(b.amal)) && sess.rol !== 'superadmin' && ctx.env.BITIM_YOZISH_HAMMA !== '1') {
+    return Response.json({ ok: false, code: 'HALI_OCHIQ_EMAS', error: 'Yangi bitim hozircha faqat platforma egasi uchun ochiq' }, { status: 403, ...JAVOB });
+  }
+  const sir = typeof b.sessiya === 'string' && TOKEN_RE.test(b.sessiya) ? b.sessiya : null;
+  const token = b.amal === 'taklif' && UUID.test(String(b.operation_id ?? '')) ? await taklifTokeni(ctx.env.SESSIYA_KALIT, String(b.operation_id)) : null;
+  const s = bitimYozuvi(b, token ? await tokenXesh(token) : null, sir ? await sessiyaXesh(sir) : null);
+  if (typeof s === 'string') return Response.json({ ok: false, error: s }, { status: 400, ...JAVOB });
+  const r = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/' + s.rpc, {
+    method: 'POST', headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_actor_id: actor, p_kompaniya_id: Number(b.kompaniya_id), ...s.yuk }),
+  });
+  const text = await r.text();
+  if (!r.ok) { const e = xatoJavobi(text); return Response.json(e.body, { status: e.status, ...JAVOB }); }
+  let d: Yuk;
+  try { d = JSON.parse(text) as Yuk; } catch { return Response.json({ ok: false, error: 'Noto‘g‘ri javob' }, { status: 502, ...JAVOB }); }
+  if (d.ok === false) return Response.json(d, { status: KOD_HOLAT[String(d.code)] ?? 400, ...JAVOB });
+  if (b.amal === 'taklif' && token) {
+    const o = saytUrl(ctx.env);
+    return Response.json({ ...d, havola: eshikUrl(o, token), telegram_havola: telegramHavola(ctx.env, token) }, JAVOB);
+  }
+  return Response.json(d, JAVOB);
+};
 
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   if (!ctx.env.SUPABASE_URL || !ctx.env.SUPABASE_KEY) return Response.json({ ok: false, error: 'Server sozlanmagan' }, { status: 503 });

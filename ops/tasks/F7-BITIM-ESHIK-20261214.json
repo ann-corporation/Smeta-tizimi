@@ -1,0 +1,34 @@
+{
+  "id": "F7-BITIM-ESHIK-20261214",
+  "title": "F7: bitim eshigi — ikkinchi tomon havola/Telegram orqali bitim suhbatiga kiradi, Yangi bitim va suhbat (superadmin eshigi)",
+  "owner": "claude",
+  "branch": "claude/f7-bitim",
+  "base_sha": "589a4a0860320d45c1d710135fd5abde9ba560c2",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270212003900_t2_bitim_eshik_v1.sql",
+    "supabase/migrations/20270212003900_t2_bitim_eshik_v1.rollback.sql",
+    "supabase/migrations/20270212003900_t2_bitim_eshik_v1.acceptance.sql",
+    "supabase/tests/bitim-eshik-pglite.mjs",
+    ".github/workflows/bitim-eshik-sql.yml",
+    "frontend/functions/api/bitim-eshik.ts",
+    "frontend/functions/api/bitim-eshik.test.ts",
+    "frontend/functions/_shared/bitim-eshik.ts",
+    "frontend/src/bitim-eshik/BitimEshik.tsx",
+    "frontend/src/admin/bitim/YangiBitim.tsx",
+    "frontend/src/admin/bitim/BitimSuhbatPanel.tsx",
+    "frontend/src/admin/bitim/KartaLenta.tsx",
+    "frontend/src/admin/bitim/MehmonDavo.tsx",
+    "frontend/src/api/t2-bitim-eshik.ts",
+    "frontend/src/i18n/lugat/qism/bitim-eshik.json",
+    "docs/architecture/ekotizim/E10_BITIM_ESHIK.md",
+    "ops/tasks/F7-BITIM-ESHIK-20261214.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "docs/architecture/ekotizim/E9_BITIM_REESTR.md"
+  ],
+  "production_write_allowed": false
+}

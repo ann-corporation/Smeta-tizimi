@@ -130,7 +130,11 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'kutilmoqda') return 'company.read';
   /* Bitim reestri (3-bosqich, E9): faqat o'qish; kirish chegarasi — aktor ish joyining faol a'zosi (company.read); obyekt_id egasi ham tekshiriladi.
      «Kompaniya shu bitimning tomonimi» qoidasi bazada (t2_bitim_*_v1): tomon bo'lmasa TOPILMADI. */
-  if (api === 'bitim') return 'company.read';
+  if (api === 'bitim') {
+    if (method !== 'POST') return 'company.read';
+    /* F7 yozish: yangi bitim / taklif — a'zolarni boshqarish huquqi (boss/admin); da'vo (talab) ham; kartalar — hujjat yozish. «Tomonmi» bazada. */
+    return ['yangi', 'taklif', 'taklif_bekor', 'talab'].includes(String(b.amal)) ? 'company.member.manage' : 'document.write';
+  }
   /* Hujjat aylanishi: qaror/qabul/o'qildi belgisi qatnashchi tomonda ham bo'ladi (inspektor, texnadzor) — rol bazada tekshiriladi. */
   if (api === 'hujjat-aylanish') return method === 'GET' || ['zanjir_qaror', 'xat_qabul', 'bildirishnoma_oqildi'].includes(String(b.amal)) ? 'document.read' : 'document.write';
   /* Loyihachi/chizma: kirish chegarasi document.read; aniq capability (design.write/design.issue/document.write) bazada RPC birinchi qatorida. */
