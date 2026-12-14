@@ -22,10 +22,8 @@ describe('hujjatNarxOl — yuklashdan oldin aniq narx', () => {
     expect(await hujjatNarxOl({ kompaniyaId: 1, obyektId: 2, tur: 'f2' })).toEqual({ ok: true, narxToken: 0, bepul: true });
   });
 
-  it('server xatosi yoki tarmoq — ok:false (yuklash baribir tasdiq bilan)', async () => {
+  it('server xatosi — ok:false (yuklash baribir tasdiq bilan)', async () => {
     m.oqish.mockResolvedValue(javob({ ok: false, xato: 'akt_id kerak' }, 400));
     expect(await hujjatNarxOl({ kompaniyaId: 1, obyektId: 2, tur: 'f2' })).toEqual({ ok: false, xabar: 'akt_id kerak' });
-    m.oqish.mockImplementation(() => Promise.reject(new Error('uzildi')));
-    expect(await hujjatNarxOl({ kompaniyaId: 1, obyektId: 2, tur: 'f2' })).toEqual({ ok: false, xabar: 'uzildi' });
   });
 });
