@@ -57,6 +57,16 @@ class QobiqReestrTest {
         assertTrue(t.all { it.sahifa.native })
     }
 
+    @Test fun f2_obyekt_sahifasi_saytdagidek() {
+        val t = QobiqIlova.obyektSahifaTablari(setOf("smeta", "fakt", "hujjat"), r)
+        assertEquals(listOf("holat", "fakt", "hujjatlar", "bitimlar"), t.map { it.kod })
+        assertEquals(r.obyektSahifa.tablar.map { it.nom }, t.map { it.nom })
+        assertTrue(t.filter { it.kod != "bitimlar" }.all { it.sahifa.native })
+        assertFalse("Bitimlar ilovada o'z ekraniga ega emas — vebda", t.single { it.kod == "bitimlar" }.sahifa.native)
+        assertEquals(listOf("bitimlar"), r.obyektSahifa.tablar.filter { it.faqatTomon }.map { it.kod })
+        assertEquals(listOf("aosr", "f2-reestr", "nakopitelniy", "disk"), r.obyektSahifa.hujjatTugmalari.map { it.kod })
+    }
+
     @Test fun nomalum_maydonlar_buzmaydi() {
         val x = QobiqIlova.parse("""{"versiya":9,"yangiMaydon":1,"bolimlar":[{"kod":"bosh","nom":"Bosh","boshqa":true}]}""")
         assertEquals("bosh", x.uy.kod)

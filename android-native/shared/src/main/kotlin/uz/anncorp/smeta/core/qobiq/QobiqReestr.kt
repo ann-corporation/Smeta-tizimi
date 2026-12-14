@@ -22,6 +22,19 @@ data class QobiqQoshish(val kod: String, val nom: String, val sahifa: String? = 
 @Serializable
 data class QobiqObyektTab(val kod: String, val nom: String, val sahifa: String, val obyektYolda: Boolean = false)
 
+/** F2 Obyekt sahifasi tabi (`obyektSahifa.tablar`): [sahifa] `null` — sayt o'z ekranida chizadi (Bitimlar), [faqatTomon] — egasi bo'lmagan tomonga ham ko'rinadi. */
+@Serializable
+data class QobiqObyektSahifaTab(val kod: String, val nom: String, val sahifa: String? = null, val faqatTomon: Boolean = false)
+
+@Serializable
+data class QobiqHujjatTugma(val kod: String, val nom: String, val sahifa: String)
+
+@Serializable
+data class QobiqObyektSahifa(
+    val tablar: List<QobiqObyektSahifaTab> = emptyList(),
+    val hujjatTugmalari: List<QobiqHujjatTugma> = emptyList(),
+)
+
 @Serializable
 data class QobiqAsbobGuruhi(val guruh: String, val sahifalar: List<String>)
 
@@ -35,6 +48,7 @@ data class QobiqReestr(
     val tarmoq: List<String> = emptyList(),
     val obyektlarUmumiy: String? = null,
     val obyektTablari: List<QobiqObyektTab> = emptyList(),
+    val obyektSahifa: QobiqObyektSahifa = QobiqObyektSahifa(),
     val asbobNomlari: Map<String, String> = emptyMap(),
     val asboblar: List<QobiqAsbobGuruhi> = emptyList(),
 ) {
@@ -77,6 +91,8 @@ object QobiqIlova {
         "shartnoma-liniya" to "tomonlar",
         "smeta-studio" to null,   // smeta tahriri ikkala ilovada ham veb (PLATFORMA_PARITET §3 P3)
         "aosr" to null,           // AOSR yaratish hali ilovada yo'q (PLATFORMA_PARITET §3 P1)
+        "f2-reestr" to null,      // F2 Obyekt sahifasi «Hujjatlar» og'ir bandlari: ilovada alohida ekran yo'q — veb'da
+        "nakopitelniy" to null,
         "solishtiruv" to null,
         "dashboard" to null,      // rahbar paneli: Android'da alohida ekran, umumiy nav bandi yo'q
     )
@@ -100,6 +116,8 @@ object QobiqIlova {
         "smeta-studio" to null,
         "solishtiruv" to null,
         "shartnoma-liniya" to null,
+        "f2-reestr" to null,
+        "nakopitelniy" to null,
     )
 
     /** Saytdagi sahifa manzili qobiq ichida: har reestr kaliti `/admin/<kalit>` sahifasi, qobiqda `/q/a/<kalit>` (E4 «Veb'da ochish»). */
@@ -156,10 +174,21 @@ object QobiqIlova {
     fun obyektTablari(mavjud: Set<String>, r: QobiqReestr = reestr): List<IlovaObyektTab> =
         r.obyektTablari.map { t -> IlovaObyektTab(t.kod, t.nom, sahifa(t.sahifa, t.nom, mavjud)) }
 
+    /**
+     * F2 Obyekt sahifasining tablari saytdagi tartib va nomda (`obyektSahifa.tablar`). O'z ekrani bor tab mavjud ekranga o'raladi
+     * (Smeta va fakt, Fakt, Hujjatlar); `sahifa == null` (Bitimlar) — ilovada hali o'z ekrani yo'q: `native = false`, veb'da ochiladi.
+     */
+    fun obyektSahifaTablari(mavjud: Set<String>, r: QobiqReestr = reestr): List<IlovaObyektTab> =
+        r.obyektSahifa.tablar.map { t ->
+            IlovaObyektTab(t.kod, t.nom, t.sahifa?.let { sahifa(it, t.nom, mavjud) } ?: IlovaSahifa(t.kod, t.nom, null, false))
+        }
+
     /** Reestrdagi barcha sahifa kalitlari (asboblar, obyekt tablari, «+» bandlari, obyektlar umumiy ko'rinishi). */
     fun barchaKalitlar(r: QobiqReestr = reestr): Set<String> = buildSet {
         r.asboblar.forEach { addAll(it.sahifalar) }
         r.obyektTablari.forEach { add(it.sahifa) }
+        r.obyektSahifa.tablar.mapNotNullTo(this) { it.sahifa }
+        r.obyektSahifa.hujjatTugmalari.forEach { add(it.sahifa) }
         r.qoshish.mapNotNullTo(this) { it.sahifa }
         r.obyektlarUmumiy?.let { add(it) }
     }

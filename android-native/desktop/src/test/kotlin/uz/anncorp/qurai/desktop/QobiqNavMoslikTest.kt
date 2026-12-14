@@ -19,6 +19,14 @@ class QobiqNavMoslikTest {
         assertTrue("Windows'da o'z ekrani yo'q obyekt tablari: $veb", veb.isEmpty())
     }
 
+    /** F2: saytdagi Obyekt sahifasi tablari Windows'da: o'z ekrani borlari mavjud ekranga o'raladi, Bitimlar (o'z ekrani yo'q) vebda. */
+    @Test fun f2_obyekt_sahifasi_tablari_ekranga_oraladi() {
+        val tablar = QobiqIlova.obyektSahifaTablari(Mod.ids)
+        assertTrue(tablar.map { it.kod } == listOf("holat", "fakt", "hujjatlar", "bitimlar"))
+        val veb = tablar.filterNot { it.sahifa.native }.map { it.kod }
+        assertTrue("Windows'da faqat Bitimlar vebda bo'lishi kerak: $veb", veb == listOf("bitimlar"))
+    }
+
     /** E3/E4: asboblar panjarasida har sahifa yo'qolmaydi; o'z ekrani yo'qlari vebda `/q/a/<kalit>` da ochiladi. */
     @Test fun asboblar_native_yoki_vebda_ochiladi() {
         val barchasi = QobiqIlova.asboblar(Mod.ids).flatMap { it.sahifalar }
