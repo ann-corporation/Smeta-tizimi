@@ -18,13 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -57,6 +50,10 @@ import uz.anncorp.qurai.ui.icons.QIcons
 import uz.anncorp.qurai.ui.nav.QBottomNav
 import uz.anncorp.qurai.ui.nav.QNav
 import uz.anncorp.qurai.ui.nav.QNavSection
+import uz.anncorp.qurai.ui.nav.QQobiqShell
+import uz.anncorp.qurai.ui.nav.QRailItem
+import uz.anncorp.smeta.core.qobiq.QobiqIlova
+import uz.anncorp.smeta.feature.hub.QobiqAsboblarTab
 import androidx.compose.foundation.layout.navigationBarsPadding
 import uz.anncorp.smeta.core.data.NativeTarget
 import uz.anncorp.smeta.core.data.isBossRole
@@ -74,6 +71,8 @@ import uz.anncorp.smeta.feature.work.BannerViewModel
 import uz.anncorp.smeta.feature.work.ObjectsScreen
 
 private const val OMBOR_TAB = 5
+/** New shell only: the tool grid (Asboblar). Bosh = Bugun (tab 3), Profil = tab 4. */
+private const val ASBOB_TAB = 6
 
 /** Bottom bar = sections of the ONE navigation model (QNav: Bugun, Obyekt, Hujjatlar ...) + "Yana" (hub of all modules) + Profile. */
 private fun navSections(): List<QNavSection> {
@@ -83,15 +82,19 @@ private fun navSections(): List<QNavSection> {
 private fun tabOfSection(id: String): Int = when (id) { "bugun" -> 3; "obyekt" -> 1; "hujjatlar" -> 2; "profil" -> 4; else -> 0 }
 private fun sectionOfTab(tab: Int): String = when (tab) { 3 -> "bugun"; 1 -> "obyekt"; 2 -> "hujjatlar"; 4 -> "profil"; else -> "yana" }
 
+/** Rail / bottom cells of the new shell: the registry's two places (names as on the site) + Profil. */
+private fun qobiqRail(bosh: String, asboblar: String, profil: String): List<QRailItem> = QobiqIlova.reestr.bolimlar.filter { it.kod == "bosh" || it.kod == "asboblar" }
+    .map { if (it.kod == "bosh") QRailItem(it.kod, bosh, QIcons.House) else QRailItem(it.kod, asboblar, QIcons.LayoutDashboard) } + QRailItem("profil", profil, QIcons.User)
+
 private data class Tab(@StringRes val label: Int, val icon: ImageVector)
 
 // 0 Apps (hub), 1 Objects, 2 Approvals, 3 Today, 4 Profile. Fact and Photo are hub modules (and live on the object card).
 private val Tabs = listOf(
-    Tab(R.string.nav_apps, Icons.Filled.Menu),
-    Tab(R.string.nav_objects, Icons.Filled.Home),
-    Tab(R.string.nav_approval, Icons.Filled.CheckCircle),
-    Tab(R.string.nav_today, Icons.Filled.DateRange),
-    Tab(R.string.nav_profile, Icons.Filled.Person),
+    Tab(R.string.nav_apps, QIcons.Menu),
+    Tab(R.string.nav_objects, QIcons.FolderKanban),
+    Tab(R.string.nav_approval, QIcons.CircleCheck),
+    Tab(R.string.nav_today, QIcons.CalendarDays),
+    Tab(R.string.nav_profile, QIcons.User),
 )
 
 @Composable
@@ -104,7 +107,7 @@ fun HomeScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val signOut by vm.signOutUi.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(if (state.qobiq) 3 else 0) }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var cabinetSheet by rememberSaveable { mutableStateOf(false) }
     val workspace by vm.workspace.collectAsStateWithLifecycle()
@@ -126,7 +129,7 @@ fun HomeScreen(
         topBar = { Column { WorkplaceBar(state.selected, state.workplaces.size > 1, workspace, onCabinets = { cabinetSheet = true }) { sheet = true }; uz.anncorp.smeta.feature.company.ContextBar(); UpdateBanner() } },
         // With the keyboard open the bar would sit under it and push the content below the keyboard (Ombor command field was hidden): drop it, the Scaffold then pads for the IME.
         bottomBar = {
-            if (androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) {
+            if (!state.qobiq && androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) {
                 // The website's work places (same names and order, shared QNav) + "Yana" (all modules) + Profile, in the shared bottom bar.
                 val sections = remember { navSections() }
                 QBottomNav(
@@ -135,17 +138,31 @@ fun HomeScreen(
                 )
             }        },
     ) { padding ->
-        Box(Modifier.padding(padding).imePadding().fillMaxSize()) {
+        val content: @Composable () -> Unit = {
             when {
                 state.loading && state.workplaces.isEmpty() -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     CircularProgressIndicator()
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.home_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                state.qobiq && tab == ASBOB_TAB -> QobiqAsboblarTab(onNative = { routeNative(it, { t -> tab = t }, onPickFakt, onPickPhoto, onJarvis, onRahbar, onZayavka, onModule) })
                 tab == OMBOR_TAB -> { BackHandler { tab = 0 }; uz.anncorp.smeta.feature.ombor.OmborSkladScreen(onZayavka, onM29) }
-                tab == 4 -> ProfileScreen(state, onTheme = vm::setTheme, onSwitch = { sheet = true }, onSignOut = vm::requestSignOut, onInvite = onInvite, onInvites = onInvites, onSettings = onSettings)
+                tab == 4 -> ProfileScreen(state, onTheme = vm::setTheme, onSwitch = { sheet = true }, onSignOut = vm::requestSignOut, onInvite = onInvite, onInvites = onInvites, onSettings = onSettings, onQobiq = vm::setQobiq)
                 else -> TabBody(state, tab, vm::load, openObject, onOpenFakt, onOpenApproval, { tab = it }, onOutbox, onPickFakt, onPickPhoto, vm::resumeOnboarding, onJarvis, onRahbar, onNotifications, onZayavka, onModule)
             }
+        }
+        Box(Modifier.padding(padding).imePadding().fillMaxSize()) {
+            if (state.qobiq) {
+                // New shell: places from the site registry (Bosh, Asboblar) + the app's own Profil; a tool opened from Asboblar keeps "Asboblar" lit, Back returns to the grid.
+                val places = qobiqRail(stringResource(R.string.qobiq_rail_bosh), stringResource(R.string.qobiq_rail_asboblar), stringResource(R.string.qobiq_rail_profil))
+                if (tab != 3 && tab != 4 && tab != ASBOB_TAB) BackHandler { tab = ASBOB_TAB }
+                val keyboardOpen = androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+                QQobiqShell(
+                    places, selected = when (tab) { 3 -> "bosh"; 4 -> "profil"; else -> "asboblar" },
+                    onSelect = { id -> tab = when (id) { "bosh" -> 3; "profil" -> 4; else -> ASBOB_TAB } },
+                    modifier = Modifier.navigationBarsPadding(), showBar = !keyboardOpen,
+                ) { content() }
+            } else content()
         }
     }
 
@@ -205,14 +222,14 @@ private fun WorkplaceBar(selected: Workplace?, canSwitch: Boolean, workspace: uz
                     selected?.nom?.ifBlank { null } ?: "QURAI", style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                 )
-                if (canSwitch) Icon(Icons.Filled.ArrowDropDown, contentDescription = stringResource(R.string.workplace_switch), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (canSwitch) Icon(QIcons.ChevronDown, contentDescription = stringResource(R.string.workplace_switch), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             // The chip is the active CABINET (party) from the server; with several cabinets it opens the switcher. Old server: plain role chip.
             if (workspace != null && workspace.partyName.isNotBlank()) {
                 val several = workspace.cabinets.size > 1
                 Row(Modifier.then(if (several) Modifier.clickable(onClick = onCabinets) else Modifier), verticalAlignment = Alignment.CenterVertically) {
                     RoleChip(workspace.partyName)
-                    if (several) Icon(Icons.Filled.ArrowDropDown, contentDescription = stringResource(R.string.ws_cabinet_switch), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (several) Icon(QIcons.ChevronDown, contentDescription = stringResource(R.string.ws_cabinet_switch), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else selected?.rol?.takeIf { it.isNotBlank() }?.let { RoleChip(it) }
         }
@@ -226,6 +243,24 @@ fun RoleChip(role: String) {
             role.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
         )
+    }
+}
+
+/** ONE routing of a native module target to a Home tab or a screen: the classic hub and the new shell's Asboblar grid both use it. */
+private fun routeNative(
+    target: NativeTarget, goTab: (Int) -> Unit, onPickFakt: () -> Unit, onPickPhoto: () -> Unit, onJarvis: () -> Unit, onRahbar: () -> Unit, onZayavka: () -> Unit, onModule: (NativeTarget) -> Unit,
+) {
+    when (target) {
+        NativeTarget.OBJECTS -> goTab(1)
+        NativeTarget.APPROVALS -> onModule(NativeTarget.APPROVALS)
+        NativeTarget.TODAY -> goTab(3)
+        NativeTarget.FAKT -> onPickFakt()
+        NativeTarget.PHOTO -> onPickPhoto()
+        NativeTarget.WAREHOUSE -> goTab(OMBOR_TAB)
+        NativeTarget.JARVIS -> onJarvis()
+        NativeTarget.RAHBAR -> onRahbar()
+        NativeTarget.ZAYAVKA -> onZayavka()
+        else -> onModule(target)
     }
 }
 
@@ -251,20 +286,7 @@ private fun TabBody(
             }
         } else if (tab == 0) {
             HubScreen(
-                onNative = { target ->
-                    when (target) {
-                        NativeTarget.OBJECTS -> onGoTab(1)
-                        NativeTarget.APPROVALS -> onModule(NativeTarget.APPROVALS)
-                        NativeTarget.TODAY -> onGoTab(3)
-                        NativeTarget.FAKT -> onPickFakt()
-                        NativeTarget.PHOTO -> onPickPhoto()
-                        NativeTarget.WAREHOUSE -> onGoTab(OMBOR_TAB)
-                        NativeTarget.JARVIS -> onJarvis()
-                        NativeTarget.RAHBAR -> onRahbar()
-                        NativeTarget.ZAYAVKA -> onZayavka()
-                        else -> onModule(target)
-                    }
-                },
+                onNative = { target -> routeNative(target, onGoTab, onPickFakt, onPickPhoto, onJarvis, onRahbar, onZayavka, onModule) },
                 onObject = onOpenObject, onFakt = onOpenFakt, onOnboard = onOnboard, onNotifications = onNotifications,
             )
         } else if (state.selected == null && !state.loading) {

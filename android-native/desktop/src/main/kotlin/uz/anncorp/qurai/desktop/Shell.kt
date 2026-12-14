@@ -40,7 +40,13 @@ import uz.anncorp.qurai.ui.components.QLoading
 import uz.anncorp.qurai.ui.components.QSelect
 import uz.anncorp.qurai.ui.icons.QIcons
 import uz.anncorp.qurai.ui.nav.QAppShell
+import uz.anncorp.qurai.ui.nav.QAsbob
+import uz.anncorp.qurai.ui.nav.QAsboblar
+import uz.anncorp.qurai.ui.nav.QAsbobGuruhi
 import uz.anncorp.qurai.ui.nav.QNav
+import uz.anncorp.qurai.ui.nav.QObyektTablari
+import uz.anncorp.qurai.ui.nav.QQobiqShell
+import uz.anncorp.qurai.ui.nav.QRailItem
 import uz.anncorp.qurai.ui.screens.QBubble
 import uz.anncorp.qurai.ui.screens.QChatItem
 import uz.anncorp.qurai.ui.screens.QJarvisChat
@@ -60,6 +66,7 @@ import uz.anncorp.smeta.core.data.scopeSummary
 import uz.anncorp.smeta.core.data.scopedLeaves
 import uz.anncorp.smeta.core.data.Workplace
 import uz.anncorp.smeta.core.data.arr
+import uz.anncorp.smeta.core.qobiq.QobiqIlova
 import uz.anncorp.smeta.core.data.num
 import uz.anncorp.smeta.core.data.str
 import uz.anncorp.smeta.feature.common.*
@@ -115,6 +122,16 @@ fun MainScreen(sv: Services, me: SessionUser) {
     var scope by remember { mutableStateOf(WorkScope()) }
     var unread by remember { mutableStateOf(0) }
     var navbatOpen by remember { mutableStateOf(false) }
+    // New Telegram-like shell (opt-in in Settings): rail "bosh" (Today) / "asboblar" (tool grid from the site registry); qTool = a tool is open inside Asboblar.
+    val qobiq = DesktopPrefs.qobiq
+    val uiScope = rememberCoroutineScope()
+    var qSection by remember { mutableStateOf(if (mod == Mod.Today) "bosh" else "asboblar") }
+    var qTool by remember { mutableStateOf(mod != Mod.Today) }
+    /** Every module switch goes through here, so the classic menu, shortcuts, Disk links and the new shell stay in step. */
+    fun openMod(id: String) {
+        mod = Mod.of(id); jarvisOpen = false
+        qSection = if (mod == Mod.Today) "bosh" else "asboblar"; qTool = mod != Mod.Today
+    }
     // Offline write queue: resume after (re)login, replay on reconnect, show the count of undelivered writes.
     LaunchedEffect(sv) { sv.offline.resumeAfterLogin(); sv.offline.start(this) }
     val navbatRows by sv.offline.rows.collectAsState()
@@ -136,7 +153,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
         places = r.valueOrNull().orEmpty()
         place = place ?: places.firstOrNull()
     }
-    DisposableEffect(Unit) { ModNav.go = { id -> runCatching { mod = Mod.of(id); jarvisOpen = false } }; onDispose { ModNav.go = null } }
+    DisposableEffect(Unit) { ModNav.go = { id -> runCatching { openMod(id) } }; onDispose { ModNav.go = null } }
     DisposableEffect(order) {
         Shortcuts.handler = h@{ e ->
             if (e.type != KeyEventType.KeyDown) return@h false
@@ -144,7 +161,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
                 e.isCtrlPressed && e.key == Key.K -> { jarvisOpen = !jarvisOpen; if (jarvisOpen) focusTick++; true }
                 e.isCtrlPressed && e.key == Key.E -> { jarvisOpen = true; focusTick++; true }
                 e.key == Key.F5 -> { tick++; true }
-                e.isCtrlPressed && e.key.keyCode in digitKeys.keys -> { digitKeys[e.key.keyCode]?.let { i -> order.getOrNull(i)?.let { mod = Mod.of(it); jarvisOpen = false } }; true }
+                e.isCtrlPressed && e.key.keyCode in digitKeys.keys -> { digitKeys[e.key.keyCode]?.let { i -> order.getOrNull(i)?.let { openMod(it) } }; true }
                 else -> false
             }
         }
@@ -176,8 +193,95 @@ fun MainScreen(sv: Services, me: SessionUser) {
     val jarvisPanel: @Composable () -> Unit = {
         if (p != null) JarvisPanel(sv, p, obj, jarvis, focusTick) { jarvisOpen = false }
     }
+    val topBarUi: @Composable () -> Unit = {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Q.layout.gutter, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                QSelect(place, places, { it.nom.ifBlank { "Kompaniya" } + " (${it.rol})" }, { place = it; objId = null }, placeholder = "Kompaniya tanlang", minWidth = if (Q.layout.wide) 220 else 120, modifier = Modifier.weight(1f, fill = false))
+                QButton(
+                    if (Q.layout.wide) (scopeSummary(scope, hier, leaves, I18n.s("ier_no_loyiha", "Loyihasiz"), I18n.s("ier_no_shartnoma", "Shartnomasiz")) ?: I18n.s("ier_context_all", "Kontekst: hammasi")) else "",
+                    { scopeOpen = true }, kind = if (scope.isEmpty) QButtonKind.Secondary else QButtonKind.Primary, icon = QIcons.FolderKanban,
+                )
+                if (mod.needsObject) QSelect(obj, shown, { it.nom }, { applyScope(scope.copy(obyektId = it.id)) }, placeholder = "Obyekt tanlang", minWidth = if (Q.layout.wide) 240 else 120, modifier = Modifier.weight(1f, fill = false))
+                Box(Modifier.weight(1f))
+                sv.demoNet?.let { net -> QButton(if (net.offline) DemoTx.offlineOn else DemoTx.offlineOff, { net.offline = !net.offline; if (!net.offline) sv.offline.kick() }, kind = if (net.offline) QButtonKind.Danger else QButtonKind.Ghost, icon = QIcons.RefreshCw) }
+                if (navbatN > 0 || navbatBlocked != null) QButton(if (Q.layout.wide) NavbatTx.badge(navbatN) else "$navbatN", { navbatOpen = true }, kind = if (navbatRows.any { it.state == uz.anncorp.smeta.core.db.OutboxState.FAILED } || navbatBlocked != null) QButtonKind.Danger else QButtonKind.Secondary, icon = QIcons.RefreshCw)
+                QButton(if (Q.layout.wide) "Yangilash (F5)" else "", { tick++ }, icon = QIcons.RefreshCw)
+                // The new shell has no full menu: Notifications and Settings (where the shell is switched back) stay one click away.
+                if (qobiq) {
+                    QButton("", { openMod(Mod.Notif.id) }, kind = if (mod == Mod.Notif) QButtonKind.Primary else QButtonKind.Ghost, icon = QIcons.Bell)
+                    QButton("", { openMod(Mod.Settings.id) }, kind = if (mod == Mod.Settings) QButtonKind.Primary else QButtonKind.Ghost, icon = QIcons.Settings)
+                }
+                QButton(if (Q.layout.wide) "Jarvis (Ctrl+K)" else "", { jarvisOpen = !jarvisOpen; if (jarvisOpen) focusTick++ }, kind = if (jarvisOpen) QButtonKind.Primary else QButtonKind.Secondary, icon = QIcons.Sparkles)
+            }
+    }
+    val dialogsUi: @Composable () -> Unit = {
+        if (navbatOpen) OfflineNavbatDialog(sv.offline) { navbatOpen = false }
+        if (scopeOpen) QDialog(I18n.s("ier_context", "Kontekst"), { scopeOpen = false }, dismissText = I18n.s("ier_d_close", "Yopish")) { ScopeBody(leaves, hier, scope, ::applyScope) }
+    }
+    val screenUi: @Composable () -> Unit = {
+        Column(Modifier.fillMaxSize()) {
+            objects?.Banner()
+            if (jarvisOpen && p != null && !Q.layout.wide) jarvisPanel()
+            else if (p == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { QLoading(text = "Kompaniya yuklanmoqda...") }
+            else Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
+                if (objects == null && mod != Mod.Settings) QLoading() else {
+                    val ctx = Ctx(sv, repo, me, p, list, obj, tick, hier, hierLoad != null, scope, ::applyScope)
+                    when (mod) {
+                        Mod.Today -> TodayScreen(ctx) { openMod(it.id) }
+                        Mod.Objects -> ObjectsScreen(ctx, onGo = { openMod(it.id) }) { applyScope(scope.copy(obyektId = it.id)) }
+                        Mod.Smeta -> SmetaScreen(ctx)
+                        Mod.F2 -> F2Entry(ctx, f2Reestr, { f2Reestr = it }) { oid -> applyScope(scope.copy(obyektId = oid)) }
+                        Mod.Fakt -> FaktScreen(ctx)
+                        Mod.Foto -> FotoScreen(ctx)
+                        Mod.Nakop -> NakopScreen(ctx)
+                        Mod.Narx -> NarxScreen(ctx)
+                        Mod.Ombor -> OmborScreen(ctx)
+                        Mod.M29 -> M29Screen(ctx)
+                        Mod.Money -> MoneyScreen(ctx)
+                        Mod.Docs -> DocsHub(ctx) { DiskScreen(ctx) { id, o -> if (id in Mod.ids) { if (o != null) objId = o; openMod(id) } } }
+                        Mod.Flow -> DocsScreen(ctx)
+                        Mod.Notif -> NotifScreen(ctx) { unread = 0 }
+                        Mod.Settings -> SettingsScreen(ctx)
+                    }
+                }
+            }
+        }
+    }
+    val sidePanelUi: (@Composable () -> Unit)? = if (jarvisOpen && p != null && Q.layout.wide) ({
+            Column(Modifier.width(420.dp).fillMaxHeight().background(Q.colors.surface)) { jarvisPanel() }
+    }) else null
+    if (qobiq) {
+        // Registry (site's qobiq-reestr.json, copied byte for byte into :shared): rail places, tool grid and object tabs come from it; nothing is invented here.
+        val railItems = remember(lang) {
+            QobiqIlova.reestr.bolimlar.filter { it.kod == "bosh" || it.kod == "asboblar" }
+                .map { QRailItem(it.kod, I18n.t(it.nom, lang), if (it.kod == "bosh") QIcons.House else QIcons.LayoutDashboard) }
+        }
+        val groups = remember(lang) {
+            QobiqIlova.asboblar(Mod.ids).map { g -> QAsbobGuruhi(I18n.t(g.guruh, lang), g.sahifalar.map { QAsbob(it.kalit, I18n.t(it.nom, lang), it.ilovaId, it.native) }) }
+        }
+        val tabs = remember(lang) { QobiqIlova.obyektTablari(Mod.ids) }
+        QQobiqShell(
+            railItems, qSection, { id -> if (id == "bosh") openMod(Mod.Today.id) else { qSection = "asboblar"; qTool = false; jarvisOpen = false } },
+            badges = mapOf("bosh" to unread),
+            railHeader = { Box(Modifier.padding(bottom = 8.dp)) { BrandMark(32) } },
+            railFooter = { Text("v${BuildInfo.VERSION}", style = Q.type.labelSmall, color = Q.colors.textMute) },
+            topBar = topBarUi, sidePanel = sidePanelUi,
+        ) {
+            dialogsUi()
+            if (qSection == "asboblar" && !qTool) Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
+                QAsboblar(groups, { a -> if (a.native && a.ilovaId != null) openMod(a.ilovaId!!) else uiScope.launch { openWebSigned(sv, a.kalit) } }, webLabel = I18n.s("qobiq_veb", "Veb"))
+            } else Column(Modifier.fillMaxSize()) {
+                if (qSection == "asboblar") Row(Modifier.fillMaxWidth().padding(horizontal = Q.layout.gutter, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    QButton("", { qTool = false; jarvisOpen = false }, kind = QButtonKind.Ghost, icon = QIcons.ArrowLeft)
+                    tabs.firstOrNull { it.sahifa.ilovaId == mod.id }?.let { cur ->
+                        QObyektTablari(tabs, cur, { I18n.t(it.nom, lang) }, { t -> t.sahifa.ilovaId?.let { openMod(it) } }, Modifier.weight(1f))
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) { screenUi() }
+            }
+        }
+    } else
     QAppShell(
-        sections, mod.id, { id -> mod = Mod.of(id); jarvisOpen = false },
+        sections, mod.id, ::openMod,
         badges = mapOf("bildirish" to unread), hints = order.take(9).withIndex().associate { (i, id) -> id to "Ctrl+${i + 1}" },
         sidebarHeader = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 4.dp)) {
@@ -192,55 +296,8 @@ fun MainScreen(sv: Services, me: SessionUser) {
                 Text("v${BuildInfo.VERSION}", style = Q.type.labelSmall, color = Q.colors.textMute)
             }
         },
-        topBar = {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Q.layout.gutter, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                QSelect(place, places, { it.nom.ifBlank { "Kompaniya" } + " (${it.rol})" }, { place = it; objId = null }, placeholder = "Kompaniya tanlang", minWidth = if (Q.layout.wide) 220 else 120, modifier = Modifier.weight(1f, fill = false))
-                QButton(
-                    if (Q.layout.wide) (scopeSummary(scope, hier, leaves, I18n.s("ier_no_loyiha", "Loyihasiz"), I18n.s("ier_no_shartnoma", "Shartnomasiz")) ?: I18n.s("ier_context_all", "Kontekst: hammasi")) else "",
-                    { scopeOpen = true }, kind = if (scope.isEmpty) QButtonKind.Secondary else QButtonKind.Primary, icon = QIcons.FolderKanban,
-                )
-                if (mod.needsObject) QSelect(obj, shown, { it.nom }, { applyScope(scope.copy(obyektId = it.id)) }, placeholder = "Obyekt tanlang", minWidth = if (Q.layout.wide) 240 else 120, modifier = Modifier.weight(1f, fill = false))
-                Box(Modifier.weight(1f))
-                sv.demoNet?.let { net -> QButton(if (net.offline) DemoTx.offlineOn else DemoTx.offlineOff, { net.offline = !net.offline; if (!net.offline) sv.offline.kick() }, kind = if (net.offline) QButtonKind.Danger else QButtonKind.Ghost, icon = QIcons.RefreshCw) }
-                if (navbatN > 0 || navbatBlocked != null) QButton(if (Q.layout.wide) NavbatTx.badge(navbatN) else "$navbatN", { navbatOpen = true }, kind = if (navbatRows.any { it.state == uz.anncorp.smeta.core.db.OutboxState.FAILED } || navbatBlocked != null) QButtonKind.Danger else QButtonKind.Secondary, icon = QIcons.RefreshCw)
-                QButton(if (Q.layout.wide) "Yangilash (F5)" else "", { tick++ }, icon = QIcons.RefreshCw)
-                QButton(if (Q.layout.wide) "Jarvis (Ctrl+K)" else "", { jarvisOpen = !jarvisOpen; if (jarvisOpen) focusTick++ }, kind = if (jarvisOpen) QButtonKind.Primary else QButtonKind.Secondary, icon = QIcons.Sparkles)
-            }
-        },
-        sidePanel = if (jarvisOpen && p != null && Q.layout.wide) ({
-            Column(Modifier.width(420.dp).fillMaxHeight().background(Q.colors.surface)) { jarvisPanel() }
-        }) else null,
-    ) {
-        if (navbatOpen) OfflineNavbatDialog(sv.offline) { navbatOpen = false }
-        if (scopeOpen) QDialog(I18n.s("ier_context", "Kontekst"), { scopeOpen = false }, dismissText = I18n.s("ier_d_close", "Yopish")) { ScopeBody(leaves, hier, scope, ::applyScope) }
-        Column(Modifier.fillMaxSize()) {
-            objects?.Banner()
-            if (jarvisOpen && p != null && !Q.layout.wide) jarvisPanel()
-            else if (p == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { QLoading(text = "Kompaniya yuklanmoqda...") }
-            else Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
-                if (objects == null && mod != Mod.Settings) QLoading() else {
-                    val ctx = Ctx(sv, repo, me, p, list, obj, tick, hier, hierLoad != null, scope, ::applyScope)
-                    when (mod) {
-                        Mod.Today -> TodayScreen(ctx) { mod = it }
-                        Mod.Objects -> ObjectsScreen(ctx, onGo = { mod = it }) { applyScope(scope.copy(obyektId = it.id)) }
-                        Mod.Smeta -> SmetaScreen(ctx)
-                        Mod.F2 -> F2Entry(ctx, f2Reestr, { f2Reestr = it }) { oid -> applyScope(scope.copy(obyektId = oid)) }
-                        Mod.Fakt -> FaktScreen(ctx)
-                        Mod.Foto -> FotoScreen(ctx)
-                        Mod.Nakop -> NakopScreen(ctx)
-                        Mod.Narx -> NarxScreen(ctx)
-                        Mod.Ombor -> OmborScreen(ctx)
-                        Mod.M29 -> M29Screen(ctx)
-                        Mod.Money -> MoneyScreen(ctx)
-                        Mod.Docs -> DocsHub(ctx) { DiskScreen(ctx) { id, o -> if (id in Mod.ids) { if (o != null) objId = o; mod = Mod.of(id) } } }
-                        Mod.Flow -> DocsScreen(ctx)
-            Mod.Notif -> NotifScreen(ctx) { unread = 0 }
-                        Mod.Settings -> SettingsScreen(ctx)
-                    }
-                }
-            }
-        }
-    }
+        topBar = topBarUi, sidePanel = sidePanelUi,
+    ) { dialogsUi(); screenUi() }
 }
 
 private val digitKeys: Map<Long, Int> = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine).mapIndexed { i, k -> k.keyCode to i }.toMap()

@@ -29,7 +29,7 @@ import uz.anncorp.smeta.feature.home.HomeState
 import uz.anncorp.smeta.feature.home.RoleChip
 
 @Composable
-fun ProfileScreen(state: HomeState, onTheme: (ThemeMode) -> Unit, onSwitch: () -> Unit, onSignOut: () -> Unit, onInvite: () -> Unit = {}, onInvites: () -> Unit = {}, onSettings: () -> Unit = {}) {
+fun ProfileScreen(state: HomeState, onTheme: (ThemeMode) -> Unit, onSwitch: () -> Unit, onSignOut: () -> Unit, onInvite: () -> Unit = {}, onInvites: () -> Unit = {}, onSettings: () -> Unit = {}, onQobiq: (Boolean) -> Unit = {}) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp)) {
         uz.anncorp.smeta.feature.settings.ProfileHeader(fallbackName = state.session?.email.orEmpty(), onOpen = onSettings)
         Spacer(Modifier.height(16.dp))
@@ -73,6 +73,14 @@ fun ProfileScreen(state: HomeState, onTheme: (ThemeMode) -> Unit, onSwitch: () -
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(ThemeMode.DARK to R.string.theme_dark, ThemeMode.LIGHT to R.string.theme_light, ThemeMode.SYSTEM to R.string.theme_system).forEach { (mode, label) ->
                     FilterChip(selected = state.theme == mode, onClick = { onTheme(mode) }, label = { Text(stringResource(label)) })
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Section(stringResource(R.string.qobiq_shell)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(true to R.string.qobiq_on, false to R.string.qobiq_off).forEach { (on, label) ->
+                    FilterChip(selected = state.qobiq == on, onClick = { onQobiq(on) }, label = { Text(stringResource(label)) })
                 }
             }
         }
