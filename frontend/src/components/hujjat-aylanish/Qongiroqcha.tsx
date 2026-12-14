@@ -9,11 +9,9 @@ import { useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { bildirishnomaOqildi, bildirishnomalarOl, type Bildirishnoma } from '../../api/t2-hujjat-aylanish';
 import { t } from '../../i18n/til';
-import { FOKUS_MIN_MS, korinishliDavriy, oraliqOtdimi } from '../../lib/yagona-sorov';
+import { FOKUS_MIN_MS, oraliqOtdimi } from '../../lib/yagona-sorov';
+import { usePushYangila } from '../../push/usePush';
 import { MUDDAT_MATN, bildirishnomaHavolasi, bildirishnomaMatnKaliti, muddatKorinishi } from '../../lib/bildirishnoma-matn';
-
-/** 60 s dan 180 s ga (Free baza: har so'rov ~0.8 s); qo'ng'iroqcha ochilganda va ko'ringanda (≥60 s) baribir yangilanadi. */
-const YANGILASH_MS = 180_000;
 
 export function Qongiroqcha() {
   const [ochiq, setOchiq] = useState(false);
@@ -29,8 +27,9 @@ export function Qongiroqcha() {
     if (r.ok) { setQatorlar(r.natija.qatorlar ?? []); setOqilmagan(r.natija.oqilmagan ?? 0); }
   }, []);
 
-  /* Davriy o'qish faqat varaq ko'rinib turganda; ko'ringanda oxirgi o'qishdan 60 s o'tgan bo'lsa darhol yangilanadi (KAM-SOROV). */
-  useEffect(() => korinishliDavriy(() => { void yukla(); }, YANGILASH_MS), [yukla]);
+  /* F3 push: bir marta yuklanadi; keyin server ildirish signali (yoki WS qayta ulanishi) kelganda qayta o'qiladi. Davriy so'rov YO'Q;\n     WS tushganda faqat sekin zaxira (usePush.ZAXIRA_MS). Qo'ng'iroqcha ochilganda (>=60 s) baribir yangilanadi. */
+  useEffect(() => { void yukla(); }, [yukla]);
+  usePushYangila('bildirish', () => { void yukla(); });
 
   useEffect(() => {
     if (!ochiq) return;

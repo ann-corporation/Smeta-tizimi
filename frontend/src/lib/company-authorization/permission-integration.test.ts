@@ -103,6 +103,9 @@ yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 
          faol kompaniyalar roleAuthority (yangi DB vakolati) dan; tanadagi actor/kompaniyaga ishonilmaydi; kimlar bilan suhbat — t2_suhbat_hamroh_ruxsat_v1 (umumiy faol kompaniya).
          Cookie so'rovlarida CSRF/Origin tekshiruvi (originYaroqli); kompaniya-doirali permission kerak emas (shaxsiy muloqot). Xabar matni bazaga yozilmaydi (suhbat.test.ts). */
       'suhbat', 'suhbat-ws',
+      /* F3 push (2026-12): /api/signal-tick - sessiyasiz ICHKI chaqiruv (Postgres pg_net): faqat X-Push-Kalit == PUSH_KALIT (>=24 belgi; sozlanmagan -> 503, noto'g'ri -> 403),
+         doimiy vaqtli taqqoslash; signal MA'LUMOTSIZ (faqat turi), kompaniya ma'lumoti qaytmaydi, bazaga murojaat yo'q (signal-tick.test.ts). */
+      'signal-tick',
       /* Kompaniya taklif onboarding (2026-12-03, KOMPANIYA-ONBOARDING-20261203): /api/kompaniya-taklif - actor FAQAT sessiyadan, origin tekshiruvi (CSRF); ochiq kod bazaga YOZILMAYDI (faqat SHA-256 xesh),
          kod javobda bir marta; a'zolik/boshqaruvchi roli/INN/tenant/tezlik cheklovi/operation_id har RPC ichida bazada (supabase/tests/kompaniya-taklif-pglite.mjs, functions/api/kompaniya-taklif.test.ts). */
       'kompaniya-taklif']);

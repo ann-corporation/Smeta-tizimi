@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aktorOl, marshrut } from '../src/marshrut';
+import { dmId } from '../src/kontrakt';
 import { Tarmoq, uuid } from './yordam';
 
 const sorov = (yol: string, o: { u?: string | null; k?: string | null; method?: string; body?: unknown; h?: Record<string, string> } = {}) => {
@@ -81,5 +82,45 @@ describe('HTTP marshrut (BFF → Worker)', () => {
     const r = await marshrut(sorov('/v1/suhbat/g-' + kid + '/qosh', { u: '3', k: '', method: 'POST' }), d);
     expect(await r.json()).toMatchObject({ ok: true, yangi: true });
     expect((await marshrut(sorov('/v1/suhbat/g-' + kid + '/qosh', { u: '3', k: '', method: 'GET' }), d)).status).toBe(404);
+  });
+});
+
+describe('ichki signal (DB hodisasi -> WS)', () => {
+  const signalSorov = (body: unknown) => new Request('https://suhbat.ichki/v1/signal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+  it('signal faqat nishondagi foydalanuvchining qurilmalariga boradi (aktor sarlavhasiz)', async () => {
+    const t = new Tarmoq();
+    const a1 = t.ulan(5, [10]);
+    const a2 = t.ulan(5, []);
+    const b = t.ulan(6, [10]);
+    const r = await marshrut(signalSorov({ users: [5], k: 'balans', kompaniya_id: 10 }), t.bogliqlik());
+    expect([r.status, await r.json()]).toEqual([200, { ok: true }]);
+    expect(a1.kelgan).toEqual([{ t: 'signal', k: 'balans', kompaniya_id: 10 }]);
+    expect(a2.kelgan).toEqual([{ t: 'signal', k: 'balans', kompaniya_id: 10 }]);
+    expect(b.kelgan).toEqual([]);
+  });
+
+  it('noto\'g\'ri turi, bo\'sh yoki ko\'p foydalanuvchi, noto\'g\'ri id — 400', async () => {
+    const t = new Tarmoq();
+    for (const body of [
+      { users: [5], k: 'xabar' }, { users: [], k: 'balans' }, { users: Array.from({ length: 41 }, (_, i) => i + 1), k: 'balans' },
+      { users: [0], k: 'balans' }, { users: [5], k: 'balans', kompaniya_id: 'x' }, { users: [5], k: 'versiya', v: 'x'.repeat(81) },
+    ]) {
+      expect((await marshrut(signalSorov(body), t.bogliqlik())).status).toBe(400);
+    }
+  });
+
+  it('GET /v1/signal ochiq emas (aktorsiz 401)', async () => {
+    const r = await marshrut(new Request('https://suhbat.ichki/v1/signal'), new Tarmoq().bogliqlik());
+    expect(r.status).toBe(401);
+  });
+
+  it('salom uchun o\'qilmaganlar xaritasi DO ichidan (faqat > 0)', async () => {
+    const t = new Tarmoq();
+    const id = dmId(1, 2);
+    await t.chat(id).yarat({ id, turi: 'dm', nom: null, kompaniya_id: null, yaratuvchi: 1, azolar: [2] });
+    await t.chat(id).yubor({ u: 1, kompaniyalar: [] }, { klient_id: uuid(), matn: 'a' });
+    expect(t.user(2).oqilmaganlar({ u: 2, kompaniyalar: [] })).toEqual({ [id]: 1 });
+    expect(t.user(1).oqilmaganlar({ u: 1, kompaniyalar: [] })).toEqual({});
   });
 });

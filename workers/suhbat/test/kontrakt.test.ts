@@ -41,8 +41,8 @@ describe('kontrakt v1', () => {
     expect(tx.ok && tx.xabarlar.every(x => tekshir('xabar', x))).toBe(true);
     const r = t.user(2).royxat({ u: 2, kompaniyalar: [] });
     expect(r.ok && r.royxat.every(e => tekshir('royxatElement', e))).toBe(true);
-    const freymlar: WsServer[] = [...ws.kelgan, ...wsA.kelgan, { t: 'salom', v: 1, u: 2 }];
-    expect(new Set(freymlar.map(f => f.t))).toEqual(new Set(['xabar', 'royxat', 'ack', 'xato', 'salom']));
+    const freymlar: WsServer[] = [...ws.kelgan, ...wsA.kelgan, { t: 'salom', v: 1, u: 2 }, { t: 'salom', v: 1, u: 2, oq: { [id]: 3 } }, { t: 'signal', k: 'bildirish' }, { t: 'signal', k: 'versiya', v: 'abc' }, { t: 'signal', k: 'balans', kompaniya_id: 7 }];
+    expect(new Set(freymlar.map(f => f.t))).toEqual(new Set(['xabar', 'royxat', 'ack', 'xato', 'salom', 'signal']));
     for (const f of freymlar) expect(tekshir('wsServer', f)).toBe(true);
   });
 

@@ -87,3 +87,10 @@ export function royxatOl(sql: Sql, aktor: Aktor): RoyxatElement[] {
     .map(elementga)
     .filter(e => e.kompaniya_id == null || aktor.kompaniyalar.includes(e.kompaniya_id));
 }
+
+/** O'qilmagan xabarlar xaritasi (suhbat id -> son, faqat > 0): WS salom bilan keladi — nishon uchun HTTP so'rovi kerak emas. */
+export function oqilmaganXarita(sql: Sql, aktor: Aktor): Record<string, number> {
+  const x: Record<string, number> = {};
+  for (const e of royxatOl(sql, aktor)) if (e.oqilmagan > 0) x[e.suhbat] = e.oqilmagan;
+  return x;
+}

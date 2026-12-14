@@ -9,14 +9,14 @@ import { sbT2ObyektlarOlKomp } from './supabase';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import type {
   BossData, TreeNode, PapkaObyekt, Edit, BlQosh, RsQosh,
-  Shartnoma, SkladQoldiq, ApiLogYozuv, Tolov,
+  Shartnoma, SkladQoldiq, Tolov,
   AktNode, F2Moslik, F2MoslashNatija, F2JobHolat, NarxlarJavob, DarajaQator, F2UstunConfig, F2Varaq,
   BuxDashboard, Xarajat,
   KadrlarDashboard, Ishchi, TabelKuni,
   TexnikaDashboard, Texnika, TexnikaType, TexnikaHolat,
   TaminotDashboard, ZayavkaStatus, Postavshik,
   SifatDashboard, MuhimlikDarajasi, NuqsonStatus,
-  NavbatHolat, NavbatBoshlash,
+  NavbatBoshlash,
   TizimSozlama, NakrutkaKoef, Stavka,
 } from './types';
 
@@ -87,14 +87,7 @@ import type {
  * urilmasligi uchun navbat (trigger) orqali fonda bajariladi. UI faqat
  * navbat holatini so'rab turadi. (50_Navbat.js)                            */
 
-export function useNavbatHolat(faol: boolean) {
-  return useQuery({
-    queryKey: ['navbatHolat'],
-    queryFn: () => gas<NavbatHolat>('apiNavbatHolat'),
-    refetchInterval: faol ? 4000 : false,
-    staleTime: 0,
-  });
-}
+/* F3 push (2026-12): GAS qoldig'i useNavbatHolat (4 s polling) va useApiLog (30 s polling) o'chirildi — ishlatilmagan edi. */
 
 export function useObyektIshla() {
   const qc = useQueryClient();
@@ -589,15 +582,6 @@ export function useSkladQoldiq() {
     queryKey: ['skladQoldiq'],
     queryFn: () => gas<SkladQoldiq>('apiSkladQoldiq'),
     staleTime: 2 * 60 * 1000,
-  });
-}
-
-export function useApiLog() {
-  return useQuery({
-    queryKey: ['apiLog'],
-    queryFn: () => gas<ApiLogYozuv[]>('apiWebApiLog'),
-    staleTime: 15 * 1000,
-    refetchInterval: 30 * 1000,
   });
 }
 

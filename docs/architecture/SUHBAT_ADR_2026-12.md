@@ -104,3 +104,18 @@ M2: kanallar, @eslatma, pin, reaksiya, so'rovnoma, kontakt va katalog, hujjat ka
 M3: qo'ng'iroqlar, yopiq arxiv eksporti.
 
 Qaytarish: Worker alohida. BFF binding olib tashlansa, sayt ishlashda davom etadi va "Suhbatlar" yashiriladi. Postgres'da o'zgarish yo'q.
+
+## 7. F3 push qatlami (2026-12-14): bitta WS, polling o'rniga
+
+Klient (sayt, Windows, Android) faqat bitta WebSocket ochadi (/api/suhbat-ws -> SuhbatUser DO). Server kichik hodisalarni itaradi:
+salom{oq} (o'qilmaganlar), oyxat/xabar (suhbat), signal{k} — ildirish | kutilmoqda | alans | ersiya (ma'lumotsiz: klient o'z sessiyasi bilan bir marta qayta o'qiydi).
+
+| Hodisa | Manba (ishlab chiqaruvchi) | Narx |
+|---|---|---|
+| suhbat xabari, o'qilmagan soni | SuhbatChat -> SuhbatUser fan-out (mavjud) | DO ichida, bazaga tegmaydi |
+| yangi bildirishnoma (+ kutilmoqda) | 	2_bildirishnoma INSERT, statement-level trigger -> _t2_signal_push_yubor_v1 -> pg_net -> /api/signal-tick -> SUHBAT binding /v1/signal -> DO | operator uchun 1 ta pg_net so'rovi; DO bazaga QAYTMAYDI |
+| token balansi | 	2_token_harakat INSERT trigger (kompaniya a'zolariga, <= 200) | shu |
+| yangi versiya | /api/signal-tick {k:'versiya'} (deploydan keyin CI/qo'lda chaqiriladi) | 1 so'rov |
+
+Yoqish (egasi, qo'lda; migratsiya 20270212009460_t2_signal_push_v1 qo'llangandan keyin): create extension pg_net; vault'ga qurai_push_kalit; 	2_signal_push_sozlama da url/yoqilgan; Pages sirri PUSH_KALIT. Sozlanmaguncha trigger hech narsa qilmaydi.
+Zaxira: WS tushganda ekranlar >= 10 daqiqada ko'rinib turgan varaqda bir marta o'qiydi; WS ochiq bo'lsa davriy so'rov yo'q. Android'da FCM klienti yo'q: WS faqat ilova oldingi planda.
