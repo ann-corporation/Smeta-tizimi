@@ -37,7 +37,13 @@
       { "kod": "holat", "nom": "Smeta va fakt", "sahifa": "holat" },
       { "kod": "fakt", "nom": "Fakt", "sahifa": "fakt" },
       { "kod": "hujjatlar", "nom": "Hujjatlar", "sahifa": "documents" },
+      { "kod": "boshqa", "nom": "Boshqa", "sahifa": null },
       { "kod": "bitimlar", "nom": "Bitimlar", "sahifa": null, "faqatTomon": true }
+    ],
+    "boshqaTugmalari": [
+      { "kod": "f2", "nom": "F-2", "sahifa": "f2-tayyorlash" },
+      { "kod": "pul", "nom": "Pul", "sahifa": "moliya" },
+      { "kod": "ombor", "nom": "Ombor", "sahifa": "logistika" }
     ],
     "hujjatTugmalari": [
       { "kod": "aosr", "nom": "AOSR", "sahifa": "aosr" },

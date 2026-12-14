@@ -20,7 +20,7 @@ import type { BoshObyekt } from '../bosh';
 import type { NavKontekst } from '../../lib/nav/navFiltr';
 import { useSarlavha } from './hooks';
 import { bitimZanjiri, faolTab, sahifaTablari, type Pasport } from './obyekt-mantiq';
-import { FaktTab, HujjatlarTab, OgirOyna, SmetaFaktTab } from './Tablar';
+import { BoshqaTab, FaktTab, HujjatlarTab, OgirOyna, SmetaFaktTab } from './Tablar';
 
 const karta = 'rounded-lg border border-border bg-surface px-3 py-3';
 const OYNA_PARAMLARI = ['o', 'tab', 'k', 'bar', 'bitim'] as const;
@@ -132,7 +132,11 @@ export function ObyektSahifa({ obyekt, tab, nk }: { obyekt: BoshObyekt; tab: str
   const sar = useSarlavha(kid, obyekt.id);
   const pasport = sar.data?.pasport ?? null;
   const bitimlar = sar.data?.bitimlar ?? [];
-  const tablar = useMemo(() => sahifaTablari(nk, pasport), [nk, pasport]);
+  // Sarlavha xatosi: egasimi noma'lum — owner-only tablar yashiriladi (fail-closed), faqat `faqatTomon` tab qoladi.
+  const xato = sar.isError;
+  const tablar = useMemo(() => sahifaTablari(nk, xato ? { egasimi: false } : pasport), [nk, pasport, xato]);
+  // Sarlavha `kid == null` bo'lsa so'rov o'chiq: `isPending` doim true bo'lardi — skelet faqat haqiqiy yuklanishda.
+  const yuklanmoqda = kid != null && sar.isPending;
   // Egasi emas (faqat tomon) bo'lsa birinchi ko'rinadigan tab — Bitimlar; pasport kelguncha sukut tab — ro'yxatdagi birinchisi.
   const faol = faolTab(tab, tablar);
   const [ogir, setOgir] = useState<{ manzil: string; sarlavha: string } | null>(null);
@@ -143,11 +147,12 @@ export function ObyektSahifa({ obyekt, tab, nk }: { obyekt: BoshObyekt; tab: str
   const zanjirdanOch = (id: number) => yangila((n) => { n.set('tab', 'bitimlar'); n.set('bitim', String(id)); });
 
   let tana: ReactNode = null;
-  if (sar.isPending && !ogir) tana = <div className="p-4" role="status" data-testid="obyekt-skelet"><div className="h-24 animate-pulse rounded-lg bg-surface-2" /></div>;
+  if (yuklanmoqda && !ogir) tana = <div className="p-4" role="status" data-testid="obyekt-skelet"><div className="h-24 animate-pulse rounded-lg bg-surface-2" /></div>;
   else if (ogir) tana =<OgirOyna manzil={ogir.manzil} sarlavha={ogir.sarlavha} orqaga={() => setOgir(null)} />;
   else if (!faol || kid == null) tana = <p className="p-6 text-[15px] text-text-dim">{t('Bu obyektda ochiladigan bo‘lim yo‘q.')}</p>;
   else if (faol.kod === 'holat') tana = <SmetaFaktTab kid={kid} oid={obyekt.id} loyihaId={obyekt.loyihaId} nk={nk} ogirOch={(manzil, sarlavha) => setOgir({ manzil, sarlavha })} />;
   else if (faol.kod === 'fakt') tana = <FaktTab oid={obyekt.id} nk={nk} ogirOch={(manzil, sarlavha) => setOgir({ manzil, sarlavha })} />;
+  else if (faol.kod === 'boshqa') tana = <BoshqaTab oid={obyekt.id} nk={nk} ogirOch={(manzil, sarlavha) => setOgir({ manzil, sarlavha })} />;
   else if (faol.kod === 'hujjatlar') tana = <HujjatlarTab kid={kid} oid={obyekt.id} nk={nk} ogirOch={(manzil, sarlavha) => setOgir({ manzil, sarlavha })} />;
   else tana = <BitimlarTab kid={kid} bitimlar={bitimlar} tanlangan={bitimParam} tanla={bitimTanla} />;
 
@@ -158,7 +163,7 @@ export function ObyektSahifa({ obyekt, tab, nk }: { obyekt: BoshObyekt; tab: str
           <button type="button" aria-label={t('Orqaga')} onClick={() => yangila((n) => { for (const x of OYNA_PARAMLARI) n.delete(x); })} className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-surface-2 md:hidden"><ArrowLeft size={18} aria-hidden="true" /></button>
           <h2 className="min-w-0 flex-1 truncate text-base font-semibold" data-testid="obyekt-sarlavha">{obyekt.nom}</h2>
         </div>
-        {sar.isPending && <div className="h-5 w-2/3 animate-pulse rounded bg-surface-2" role="status" aria-label={t('Yuklanmoqda…')} />}
+        {yuklanmoqda && <div className="h-5 w-2/3 animate-pulse rounded bg-surface-2" role="status" aria-label={t('Yuklanmoqda…')} />}
         {sar.isError && <p role="alert" className="text-[13px] text-warn" data-testid="sarlavha-xato">{sar.error instanceof Error ? sar.error.message : t('Obyekt ma’lumotini o‘qib bo‘lmadi')} <button type="button" className="underline" onClick={() => { void sar.refetch(); }}>{t('Qayta urinish')}</button></p>}
         {pasport && <Pasportsatri p={pasport} />}
         {bitimlar.length > 0 && <Zanjir bitimlar={bitimlar} och={zanjirdanOch} />}

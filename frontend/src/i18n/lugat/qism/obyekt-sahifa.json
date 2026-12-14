@@ -21,5 +21,7 @@
   "Diskni o‘qib bo‘lmadi": { "ru": "Не удалось прочитать Диск", "en": "Could not read the Drive" },
   "{n} ta papka, {m} ta fayl": { "ru": "Папок: {n}, файлов: {m}", "en": "{n} folders, {m} files" },
   "Imzolangan aktlar va storno. Tugma bosilganda hisoblanadi.": { "ru": "Подписанные акты и сторно. Считается по нажатию кнопки.", "en": "Signed acts and reversals. Calculated when you press the button." },
-  "Boshidan jami vedomost. Og‘ir hisob — tugma bosilganda, keshdan.": { "ru": "Ведомость нарастающим итогом. Тяжёлый расчёт — по кнопке, из кэша.", "en": "Cumulative statement. Heavy calculation — on button press, from cache." }
+  "Boshidan jami vedomost. Og‘ir hisob — tugma bosilganda, keshdan.": { "ru": "Ведомость нарастающим итогом. Тяжёлый расчёт — по кнопке, из кэша.", "en": "Cumulative statement. Heavy calculation — on button press, from cache." },
+  "Ustamasiz (to‘g‘ri xarajat)": { "ru": "Без накрутки (прямые затраты)", "en": "Excluding markup (direct cost)" },
+  "Boshqa": { "ru": "Прочее", "en": "More" }
 }

@@ -24,6 +24,7 @@ export function sahifaTablari(nk: NavKontekst, pasport: Pick<Pasport, 'egasimi'>
   return tablar
     .filter((tb) => (pasport && !pasport.egasimi ? tb.faqatTomon === true : true))
     .filter((tb) => tb.sahifa == null || sahifaKalitKorinadi(tb.sahifa, nk) != null)
+    .filter((tb) => tb.kod !== 'boshqa' || hujjatTugmalari(nk, 0, QOBIQ_REESTR.obyektSahifa.boshqaTugmalari).length > 0) // plitkasi yo'q «Boshqa» ko'rsatilmaydi
     .map((tb) => ({ kod: tb.kod, nom: tb.nom }));
 }
 

@@ -11,6 +11,7 @@ import { sbOqi } from '../../api/supabase';
 import { vaqtliOqish } from '../../api/vaqtli-fetch';
 import { obyektPaketTekshir } from '../../api/t2-obyekt-paket';
 import { paketDekod } from '../../ombor/paket';
+import { paketXotira, paketXotiraTozala } from '../../lib/obyekt-paket-xotira';
 import { hmRoyxat, type HmRoyxat } from '../../api/t2-hujjat-maydoni';
 import type { ObjectFinancials } from '../../api/t2-object-financials';
 import { aosrBelgi, paketXulosa, type AosrBelgi, type AosrQamrovQator, type PaketXulosa, type Pasport, type Sarlavha } from './obyekt-mantiq';
@@ -30,11 +31,10 @@ export async function sarlavhaOl(kompaniyaId: number, obyektId: number): Promise
 }
 
 /* ---- Paket: ETag xotirasi (modul darajasida; 304 — oldingi xulosa, qayta dekod/hisob yo'q) ---- */
-const paketXotira = new Map<number, { etag: string; x: PaketXulosa }>();
-export const paketXotiraTozala = () => paketXotira.clear();
+export { paketXotiraTozala };
 
 export async function paketXulosaOl(obyektId: number): Promise<PaketXulosa> {
-  const eski = paketXotira.get(obyektId);
+  const eski = paketXotira.get(obyektId) as { etag: string; x: PaketXulosa } | undefined;
   const r = await obyektPaketTekshir(obyektId, eski?.etag);
   if (!r.ok) throw new ObyektXato(r.status === 403 ? 'Bu obyektning smeta paketini ko‘rishga ruxsat yo‘q' : r.error, r.code);
   if (r.notModified) {
@@ -47,10 +47,13 @@ export async function paketXulosaOl(obyektId: number): Promise<PaketXulosa> {
 }
 
 /** AOSR natural qamrovi: belgi uchun yengil agregat. View hali bazada bo'lmasa — xato (chaqiruvchi «o'qilmadi» deydi, 0 emas). */
-export async function aosrBelgiOl(obyektId: number): Promise<AosrBelgi> {
-  const r = await sbOqi<AosrQamrovQator>({ jadval: 't2_aosr_natural_qamrov_v1', filtr: 'obyekt_id=eq.' + obyektId, limit: 2000 });
+export const AOSR_LIMIT = 2000;
+export async function aosrBelgiOl(obyektId: number): Promise<AosrBelgi & { kesilgan: boolean }> {
+  const r = await sbOqi<AosrQamrovQator>({ jadval: 't2_aosr_natural_qamrov_v1', filtr: 'obyekt_id=eq.' + obyektId, limit: AOSR_LIMIT });
   if (!r.ok) throw new ObyektXato(r.error || 'AOSR qamrovini o‘qib bo‘lmadi', r.code);
-  return aosrBelgi(r.qatorlar ?? []);
+  const q = r.qatorlar ?? [];
+  // Limitga yetgan javob qirqilgan bo'lishi mumkin: sanoq «taxminan» (≈) deb belgilanadi, jim kamaytirilmaydi.
+  return { ...aosrBelgi(q), kesilgan: q.length >= AOSR_LIMIT };
 }
 
 /** Disk (kompaniya ildizi): papka/fayl soni va kvota — 1 so'rov; chuqur ko'rish Disk sahifasida. */

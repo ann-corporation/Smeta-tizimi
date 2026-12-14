@@ -51,6 +51,15 @@ export function sarlavhaSorovlari(q: URLSearchParams): { pasport: { rpc: string;
   };
 }
 
+/** Egasi bo'lmagan tomonga boshqa ishtirokchilar nomlari ko'rinmaydi: `egasimi` aniq `true` bo'lmasa `ishtirokchilar` olib tashlanadi (fail-closed). */
+export function pasportTozala(p: unknown): unknown {
+  if (!p || typeof p !== 'object') return null;
+  const x = p as Yuk;
+  if (x.egasimi === true) return x;
+  const { ishtirokchilar: _yashirin, ...qolgan } = x;
+  return qolgan;
+}
+
 const JAVOB = { headers: { 'Cache-Control': 'no-store' } };
 
 /** PostgREST xatosini tushunarli javobga aylantiradi (ichki matn sizdirilmaydi). */
@@ -84,7 +93,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       const p = JSON.parse(tp) as Yuk; const l = JSON.parse(tr) as Yuk;
       // Obyekt ko'rinmasa (tomon ham, egasi ham emas) — pasport RPC TOPILMADI qaytaradi: bitimlar ham ko'rsatilmaydi.
       if (p.ok === false) return Response.json(p, JAVOB);
-      return Response.json({ ok: true, pasport: p.pasport ?? null, bitimlar: l.ok === false ? [] : (l.bitimlar ?? []) }, JAVOB);
+      return Response.json({ ok: true, pasport: pasportTozala(p.pasport), bitimlar: l.ok === false ? [] : (l.bitimlar ?? []) }, JAVOB);
     } catch { return Response.json({ ok: false, error: 'Noto‘g‘ri javob' }, { status: 502, ...JAVOB }); }
   }
   const s = bitimSorovi(qs);

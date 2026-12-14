@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bitimSorovi, sarlavhaSorovlari, xatoJavobi, onRequestGet, RPC } from './bitim';
+import { bitimSorovi, pasportTozala, sarlavhaSorovlari, xatoJavobi, onRequestGet, RPC } from './bitim';
 import { requestPermission, SCOPED_APIS } from '../_shared/permission-policy';
 
 describe('/api/bitim', () => {
@@ -55,5 +55,15 @@ describe('/api/bitim', () => {
     expect(url).toContain('/rpc/' + RPC.ol);
     expect(JSON.parse(String(init.body))).toEqual({ p_actor_id: 5, p_kompaniya_id: 7, p_bitim_id: 3 });
     vi.unstubAllGlobals();
+  });
+});
+
+describe('pasportTozala (egasi bo‘lmagan tomonga boshqa ishtirokchilar ko‘rinmaydi)', () => {
+  const ish = [{ nom: 'Boshqa MChJ', rol: 'ijrochi', turi: 'kompaniya' }];
+  it('egasimi=false yoki noma‘lum — ishtirokchilar olib tashlanadi; egasimi=true — saqlanadi', () => {
+    expect(pasportTozala({ obyekt_id: 5, egasimi: false, ishtirokchilar: ish })).toEqual({ obyekt_id: 5, egasimi: false });
+    expect(pasportTozala({ obyekt_id: 5, ishtirokchilar: ish })).toEqual({ obyekt_id: 5 });
+    expect(pasportTozala({ obyekt_id: 5, egasimi: true, ishtirokchilar: ish })).toEqual({ obyekt_id: 5, egasimi: true, ishtirokchilar: ish });
+    expect(pasportTozala(null)).toBeNull();
   });
 });

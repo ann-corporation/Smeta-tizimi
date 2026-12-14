@@ -9,11 +9,13 @@ import { t } from '../../i18n/til';
 import { qidiruvdaBor } from '../../i18n/lotin-kirill';
 import { FmtN } from '../../lib/format';
 import { PortfelSummaJuft } from '../../umumiy/ui/PortfelSummaJuft';
+import { QiymatUchlik } from '../../umumiy/ui/QiymatUchlik';
+import { ustamasizUchlik } from '../../lib/ustamali-summa';
 import { eskirganYorliq } from '../../api/t2-nakopitelniy';
 import { hmHajm } from '../../api/t2-hujjat-maydoni';
 import type { NavKontekst } from '../../lib/nav/navFiltr';
 import { AsbobOyna } from '../AsbobOyna';
-import { obyektSahifaManzili, sahifaKalitKorinadi } from '../reestr';
+import { QOBIQ_REESTR, obyektSahifaManzili, sahifaKalitKorinadi } from '../reestr';
 import { useAosrBelgi, useDisk, useMoliya, usePaket } from './hooks';
 import { hujjatTugmalari, ishlarFiltr, type IshHolati, type IshQator } from './obyekt-mantiq';
 
@@ -56,7 +58,10 @@ function MoliyaPanel({ kid, oid, metrika }: { kid: number; oid: number; metrika:
   const m = q.data.qator[metrika];
   return (
     <div className="flex flex-col gap-1" data-testid="moliya-panel">
-      <PortfelSummaJuft kompaniyaId={kid} obyektlar={[{ obyektId: oid }]} ustamasiz={m.known} />
+      {metrika === 'smeta'
+        // Faqat Smeta kartasi: ustamali/QQS portfel hisobi (PortfelSummaJuft). Fakt/F-2/Qoldiq — smeta ustamasini ARALASHTIRMAYDI: faqat ustamasiz (to'g'ri xarajat), portfel so'rovisiz.
+        ? <PortfelSummaJuft kompaniyaId={kid} obyektlar={[{ obyektId: oid }]} ustamasiz={m.known} />
+        : <QiymatUchlik q={ustamasizUchlik(m.known)} yorliq={t('Ustamasiz (to‘g‘ri xarajat)')} nomalumSoni={m.unknown} />}
       {m.unknown > 0 && <span className="text-[12px] text-warn">{t('{n} ta qator narxsiz — summaga kirmagan', { n: m.unknown })}</span>}
       {q.data.yangilanmoqda && <span className="text-[12px] text-text-dim" data-testid="moliya-eskirgan">{eskirganYorliq(q.data.hisoblandi)}</span>}
     </div>
@@ -156,6 +161,18 @@ export function FaktTab({ oid, nk, ogirOch }: { oid: number; nk: NavKontekst; og
   );
 }
 
+/* ================= Boshqa (eski obyekt tablari: F-2 tayyorlash, Pul, Ombor — mavjud sahifa, tugma bilan) ================= */
+export function BoshqaTab({ oid, nk, ogirOch }: { oid: number; nk: NavKontekst; ogirOch: (manzil: string, sarlavha: string) => void }) {
+  const plitkalar = useMemo(() => hujjatTugmalari(nk, oid, QOBIQ_REESTR.obyektSahifa.boshqaTugmalari), [nk, oid]);
+  return (
+    <div className="grid grid-cols-2 gap-2 p-4 lg:grid-cols-3" data-testid="tab-boshqa">
+      {plitkalar.map((x) => (
+        <button key={x.kod} type="button" data-testid={`boshqa-${x.kod}`} className={`${karta} text-left text-[15px] font-medium hover:bg-surface-2`} onClick={() => ogirOch(x.manzil, t(x.nom))}>{t(x.nom)}</button>
+      ))}
+    </div>
+  );
+}
+
 /* ================= Hujjatlar ================= */
 export function HujjatlarTab({ kid, oid, nk, ogirOch }: { kid: number; oid: number; nk: NavKontekst; ogirOch: (manzil: string, sarlavha: string) => void }) {
   const aosr = useAosrBelgi(oid);
@@ -177,7 +194,7 @@ export function HujjatlarTab({ kid, oid, nk, ogirOch }: { kid: number; oid: numb
           {a && a.holat === 'bosh' && <p className="text-[14px] text-text-dim" data-testid="aosr-belgi">{t('Natural hajm hali belgilanmagan')}</p>}
           {a && a.holat !== 'bosh' && (
             <p data-testid="aosr-belgi" data-holat={a.holat} className="text-[15px]">
-              <span className="font-semibold tabular-nums">{a.yopilgan} / {a.pozitsiya}</span> {t('pozitsiya yopilgan')}
+              <span className="font-semibold tabular-nums" data-testid="aosr-son">{a.kesilgan ? '≈ ' : ''}{a.yopilgan} / {a.pozitsiya}</span> {t('pozitsiya yopilgan')}
               {a.yetishmaydi > 0 && <span className="ml-2 rounded-full bg-warn/15 px-2 py-0.5 text-[12px] text-warn">{t('yetishmaydi: {n}', { n: a.yetishmaydi })}</span>}
               {a.ochiqAkt > 0 && <span className="ml-2 text-[12px] text-text-dim">{t('{n} ochiq akt', { n: a.ochiqAkt })}</span>}
             </p>

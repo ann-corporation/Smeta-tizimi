@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { PaketXom } from '../../ombor/paket';
 import type { NavKontekst } from '../../lib/nav/navFiltr';
 
-vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => ({ joriy: { id: 1 }, globalRejim: false }) }));
+const KONTEKST = vi.hoisted(() => ({ kid: 1 as number | null }));
+vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => ({ joriy: KONTEKST.kid == null ? null : { id: KONTEKST.kid }, globalRejim: KONTEKST.kid == null }) }));
 vi.mock('../../umumiy/ui/PortfelSummaJuft', () => ({ PortfelSummaJuft: ({ ustamasiz }: { ustamasiz: number | null }) => <span data-testid="summa-stub">{String(ustamasiz)}</span> }));
 const PAKET_CHAQIRUV = vi.hoisted(() => ({ n: 0, etaglar: [] as (string | undefined)[] }));
 const PAKET: PaketXom = {
@@ -57,7 +58,7 @@ const faktSoni = () => sorovlar.filter((s) => !s.includes('/api/kutilmoqda'));
 /** Paket so'rovi obyektPaketTekshir orqali mock qilingan (fetch emas) — byudjetga alohida qo'shiladi. */
 const jami = () => faktSoni().length + PAKET_CHAQIRUV.n;
 
-beforeEach(() => { sorovlar.length = 0; PAKET_CHAQIRUV.n = 0; PAKET_CHAQIRUV.etaglar = []; egasimi = true; paketXotiraTozala(); vi.stubGlobal('fetch', vi.fn(fetchMock)); });
+beforeEach(() => { KONTEKST.kid = 1; sorovlar.length = 0; PAKET_CHAQIRUV.n = 0; PAKET_CHAQIRUV.etaglar = []; egasimi = true; paketXotiraTozala(); vi.stubGlobal('fetch', vi.fn(fetchMock)); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('Obyekt sahifasi (F2) — sarlavha', () => {
@@ -70,10 +71,10 @@ describe('Obyekt sahifasi (F2) — sarlavha', () => {
     expect(sorovlar.filter((s) => s.includes('/api/bitim?') && s.includes('sarlavha=1'))).toHaveLength(1);
     expect(faktSoni().length).toBe(1);
   });
-  it('4 tab; egasi uchun birinchisi — Smeta va fakt', async () => {
+  it('5 tab (Boshqa — eski F-2/Pul/Ombor); egasi uchun birinchisi — Smeta va fakt', async () => {
     qur();
     await screen.findByTestId('pasport-holat');
-    expect(screen.getByTestId('obyekt-tablar').querySelectorAll('button')).toHaveLength(4);
+    expect(screen.getByTestId('obyekt-tablar').querySelectorAll('button')).toHaveLength(5);
     expect(screen.getByTestId('obyekt-tab-holat').getAttribute('aria-current')).toBe('page');
   });
   it('egasi bo‘lmagan tomon: faqat Bitimlar; paket (smeta) hech qachon so‘ralmaydi', async () => {
@@ -86,6 +87,28 @@ describe('Obyekt sahifasi (F2) — sarlavha', () => {
   });
 });
 
+describe('Sarlavha holatlari', () => {
+  it('kompaniya yo‘q (kid == null): skelet abadiy aylanmaydi', async () => {
+    KONTEKST.kid = null;
+    qur();
+    expect(await screen.findByText('Bu obyektda ochiladigan bo‘lim yo‘q.')).toBeTruthy();
+    expect(screen.queryByTestId('obyekt-skelet')).toBeNull();
+  });
+  it('sarlavha xatosi: egasi-tablar yashiriladi (fail-closed), faqat Bitimlar qoladi', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: false, error: 'Server xatosi' }), { headers: { 'Content-Type': 'application/json' } })));
+    qur();
+    await screen.findByTestId('sarlavha-xato');
+    expect([...screen.getByTestId('obyekt-tablar').querySelectorAll('button')].map((b) => b.getAttribute('data-testid'))).toEqual(['obyekt-tab-bitimlar']);
+  });
+  it('Boshqa tabi: F-2 tayyorlash, Pul, Ombor plitkalari mavjud sahifani shu obyekt bilan ochadi', async () => {
+    qur('boshqa');
+    expect(await screen.findByTestId('tab-boshqa')).toBeTruthy();
+    expect(['boshqa-f2', 'boshqa-pul', 'boshqa-ombor'].map((k) => !!screen.queryByTestId(k))).toEqual([true, true, true]);
+    fireEvent.click(screen.getByTestId('boshqa-pul'));
+    expect((await screen.findByTestId('obyekt-ogir-oyna')).querySelector('iframe')?.getAttribute('src')).toBe('/admin/moliya?obyekt=5');
+  });
+});
+
 describe('Smeta va fakt / Fakt (so‘rov byudjeti)', () => {
   it('Smeta va fakt: sarlavha 1 + paket 1 = 2; moliya FAQAT karta bosilganda (keshdan /api/kesh)', async () => {
     qur('holat');
@@ -94,7 +117,15 @@ describe('Smeta va fakt / Fakt (so‘rov byudjeti)', () => {
     expect(faktSoni().filter((s) => s.includes('/api/kesh') || s.includes('object-financials'))).toHaveLength(0);
     expect(jami()).toBe(2);
     fireEvent.click(screen.getByTestId('karta-fakt'));
-    expect((await screen.findByTestId('summa-stub')).textContent).toBe('400');
+    // Fakt/F-2/Qoldiq: faqat ustamasiz (smeta ustamali/QQS aralashmaydi), PortfelSummaJuft (rahbar-panel) chaqirilmaydi.
+    expect((await screen.findByTestId('moliya-panel')).textContent).toContain('400');
+    expect(screen.queryByTestId('summa-stub')).toBeNull();
+    fireEvent.click(screen.getByTestId('karta-f2'));
+    expect(screen.queryByTestId('summa-stub')).toBeNull();
+    fireEvent.click(screen.getByTestId('karta-ostatka'));
+    expect(screen.queryByTestId('summa-stub')).toBeNull();
+    fireEvent.click(screen.getByTestId('karta-smeta')); // faqat Smeta kartasi portfel ko'rinishini ishlatadi
+    expect((await screen.findByTestId('summa-stub')).textContent).toBe('1000');
     const kesh = faktSoni().filter((s) => s.includes('/api/kesh'));
     expect(kesh).toHaveLength(1);
     expect(JSON.parse(kesh[0].split(' ').slice(2).join(' '))).toEqual({ rpc: 't2_kesh_financials_v1', kompaniya_id: 1, object_ids: [5] });

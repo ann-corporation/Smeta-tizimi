@@ -29,12 +29,13 @@ const PAKET: PaketXom = {
 };
 
 describe('Obyekt sahifasi — tablar (munosabat + ruxsat)', () => {
-  it('reestrda 4 tab: Smeta va fakt, Fakt, Hujjatlar, Bitimlar (faqat Bitimlar tomonga ham ko‘rinadi)', () => {
-    expect(QOBIQ_REESTR.obyektSahifa.tablar.map((x) => x.kod)).toEqual(['holat', 'fakt', 'hujjatlar', 'bitimlar']);
+  it('reestrda 5 tab: Smeta va fakt, Fakt, Hujjatlar, Boshqa (eski F-2/Pul/Ombor), Bitimlar (faqat Bitimlar tomonga ham ko‘rinadi)', () => {
+    expect(QOBIQ_REESTR.obyektSahifa.tablar.map((x) => x.kod)).toEqual(['holat', 'fakt', 'hujjatlar', 'boshqa', 'bitimlar']);
+    expect(QOBIQ_REESTR.obyektSahifa.boshqaTugmalari.map((x) => x.kod)).toEqual(['f2', 'pul', 'ombor']);
     expect(QOBIQ_REESTR.obyektSahifa.tablar.filter((x) => x.faqatTomon).map((x) => x.kod)).toEqual(['bitimlar']);
   });
   it('egasi: hammasi (ruxsat bo‘yicha); pasport hali yo‘q — ham hammasi', () => {
-    expect(sahifaTablari(BOSS, { egasimi: true }).map((x) => x.kod)).toEqual(['holat', 'fakt', 'hujjatlar', 'bitimlar']);
+    expect(sahifaTablari(BOSS, { egasimi: true }).map((x) => x.kod)).toEqual(['holat', 'fakt', 'hujjatlar', 'boshqa', 'bitimlar']);
     expect(sahifaTablari(BOSS, null).map((x) => x.kod)).toContain('holat');
   });
   it('ekranni MUNOSABAT belgilaydi: egasi bo‘lmagan tomon faqat Bitimlarni ko‘radi (kasbi/roli bo‘yicha emas)', () => {
@@ -44,7 +45,7 @@ describe('Obyekt sahifasi — tablar (munosabat + ruxsat)', () => {
   it('ruxsat/modul filtri menyu bilan bir xil: sahifasi ko‘rinmasa tab yo‘q, Bitimlar qoladi', () => {
     const tablar = sahifaTablari(KUZATUVCHI, { egasimi: true }).map((x) => x.kod);
     expect(tablar).toContain('bitimlar');
-    for (const k of tablar) expect(['holat', 'fakt', 'hujjatlar', 'bitimlar']).toContain(k);
+    for (const k of tablar) expect(['holat', 'fakt', 'hujjatlar', 'boshqa', 'bitimlar']).toContain(k);
   });
   it('faolTab: noma‘lum ?tab= — birinchisi; bo‘sh ro‘yxat — null', () => {
     const t = sahifaTablari(BOSS, { egasimi: true });

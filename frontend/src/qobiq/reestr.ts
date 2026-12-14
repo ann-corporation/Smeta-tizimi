@@ -17,9 +17,10 @@ export type ObyektTab = { kod: string; nom: string; sahifa: string; obyektYolda?
 export type QoshishBand = { kod: string; nom: string; yol?: string; sahifa?: string };
 export type AsbobGuruhi = { guruh: string; sahifalar: readonly string[] };
 /** F2 Obyekt sahifasi: `sahifa: null` — tab o'z ekraniga ega; `faqatTomon` — obyekt egasi bo'lmagan tomonga ham ko'rinadi (munosabat belgilaydi). */
-export type ObyektSahifaTab = { kod: 'holat' | 'fakt' | 'hujjatlar' | 'bitimlar'; nom: string; sahifa: string | null; faqatTomon?: true };
+export type ObyektSahifaTab = { kod: 'holat' | 'fakt' | 'hujjatlar' | 'boshqa' | 'bitimlar'; nom: string; sahifa: string | null; faqatTomon?: true };
 export type ObyektHujjatTugma = { kod: string; nom: string; sahifa: string };
-export type ObyektSahifaReestr = { tablar: ObyektSahifaTab[]; hujjatTugmalari: ObyektHujjatTugma[] };
+/** `boshqaTugmalari` — eski obyekt tablari (F-2 tayyorlash, Pul, Ombor): «Boshqa» tabida plitkalar, mavjud sahifa o'ng oynada. */
+export type ObyektSahifaReestr = { tablar: ObyektSahifaTab[]; hujjatTugmalari: ObyektHujjatTugma[]; boshqaTugmalari: ObyektHujjatTugma[] };
 
 type Reestr = {
   versiya: number;
