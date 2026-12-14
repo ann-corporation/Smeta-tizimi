@@ -41,6 +41,25 @@ class SignUpFlowTest {
         assertEquals("test@example.uz", (json.parseToJsonElement(req.body.readUtf8()) as JsonObject)["email"]!!.jsonPrimitive.content)
     }
 
+    @Test fun emailCodeSendsNoTokenWhenNoneGiven() = runTest {
+        server.enqueue(MockResponse().setBody("""{"ok":true,"tasdiqlash_id":"v-1"}"""))
+        auth.requestEmailCode(auth.newSession(), "a@b.uz")
+        assertNull((json.parseToJsonElement(server.takeRequest().body.readUtf8()) as JsonObject)["turnstile_token"])
+    }
+
+    @Test fun emailCodeSendsTheTurnstileToken() = runTest {
+        server.enqueue(MockResponse().setBody("""{"ok":true,"tasdiqlash_id":"v-1"}"""))
+        val (sent, err) = auth.requestEmailCode(auth.newSession(), "a@b.uz", "tok-123")
+        assertNull(err); assertNotNull(sent)
+        assertEquals("tok-123", (json.parseToJsonElement(server.takeRequest().body.readUtf8()) as JsonObject)["turnstile_token"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun botCheckCodesMapToTheirOwnErrors() {
+        assertEquals(AuthError.BOT_CHECK_REQUIRED, signUpError(403, "TURNSTILE_KERAK"))
+        assertEquals(AuthError.BOT_CHECK_FAILED, signUpError(403, "TURNSTILE_RAD"))
+        assertEquals(AuthError.SERVER, signUpError(503, "TURNSTILE_XIZMAT"))
+    }
+
     @Test fun emailCodeFailureMapsToTheAppError() = runTest {
         server.enqueue(MockResponse().setResponseCode(503).setBody("""{"ok":false,"code":"EMAIL_XIZMATI_SOZLANMAGAN"}"""))
         assertEquals(AuthError.EMAIL_OFF, auth.requestEmailCode(auth.newSession(), "a@b.uz").second)

@@ -27,12 +27,15 @@ enum class AuthError {
     BAD_CREDENTIALS, NETWORK, RATE_LIMITED, DISABLED, UPDATE_REQUIRED, DEVICE_LIMIT,
     GOOGLE_UNAVAILABLE, GOOGLE_CANCELLED, TELEGRAM_OFF, TELEGRAM_EXPIRED, TELEGRAM_DENIED, SERVER,
     // sign-up and invite acceptance
-    EMAIL_BAD, EMAIL_OFF, ACCOUNT_EXISTS, CODE_WRONG, WEAK_PASSWORD, INVITE_OFF, INVITE_BAD, INVITE_ACCOUNT_EXISTS,
+    EMAIL_BAD, EMAIL_OFF, BOT_CHECK_REQUIRED, BOT_CHECK_FAILED, ACCOUNT_EXISTS, CODE_WRONG, WEAK_PASSWORD, INVITE_OFF, INVITE_BAD, INVITE_ACCOUNT_EXISTS,
 }
 
 /** Maps a shared-server sign-up/invite failure code (royxat-*, kirish-taklif) to the app error. Same codes the website shows. */
 fun signUpError(status: Int, code: String?): AuthError = when {
     status == 0 -> AuthError.NETWORK
+    code == "TURNSTILE_KERAK" -> AuthError.BOT_CHECK_REQUIRED
+    code == "TURNSTILE_RAD" -> AuthError.BOT_CHECK_FAILED
+    code == "TURNSTILE_XIZMAT" -> AuthError.SERVER
     code == "EMAIL_NOTOGRI" -> AuthError.EMAIL_BAD
     code == "EMAIL_BAND" -> AuthError.ACCOUNT_EXISTS
     code == "HISOB_BOR" -> AuthError.INVITE_ACCOUNT_EXISTS
@@ -156,8 +159,12 @@ class AuthRepository(
     // ---- Sign-up (same shared endpoints as the website: royxat-email-kod -> royxat-ozi -> kirish) ---------------
 
     /** Step 1: the server e-mails a 6-digit code. Returns the verification id to send back with the code. */
-    suspend fun requestEmailCode(session: LoginSession, email: String): Pair<EmailCodeSent?, AuthError?> {
-        val res = call(session, "POST", "/api/royxat-email-kod", buildJsonObject { put("email", email.trim().lowercase()) })
+    /** [turnstileToken] comes from the hosted Turnstile page (`/turnstile-ilova.html`); sent only when present (the server asks for it with TURNSTILE_KERAK). */
+    suspend fun requestEmailCode(session: LoginSession, email: String, turnstileToken: String? = null): Pair<EmailCodeSent?, AuthError?> {
+        val res = call(session, "POST", "/api/royxat-email-kod", buildJsonObject {
+            put("email", email.trim().lowercase())
+            if (!turnstileToken.isNullOrBlank()) put("turnstile_token", turnstileToken)
+        })
         val id = res.body.string("tasdiqlash_id")
         if (res.ok && res.flag("ok") != false && id != null) return EmailCodeSent(id) to null
         return null to signUpError(res.status, res.code)

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>QURAI</title>
+<style>
+  html,body{margin:0;height:100%;background:transparent;font-family:system-ui,sans-serif}
+  body{display:flex;align-items:center;justify-content:center}
+  #w{min-height:70px}
+</style>
+</head>
+<body>
+<!-- Mobil ilova (Android WebView) bot tekshiruvi: token JS ko'prik orqali ilovaga qaytadi. Sir yo'q: kalit ommaviy. -->
+<div id="w"></div>
+<script>
+  var KEY = '0x4AAAAAAGvVw82ZcsnzvZXw';
+  function send(t, e) {
+    try {
+      if (window.QuraiTurnstile) {
+        if (t) window.QuraiTurnstile.onToken(t); else window.QuraiTurnstile.onError(e || 'error');
+      }
+    } catch (x) { /* ko'prik yo'q: oddiy brauzer */ }
+  }
+  window.onloadTurnstileCallback = function () {
+    window.turnstile.render('#w', {
+      sitekey: KEY, theme: 'auto',
+      callback: function (t) { send(t); },
+      'error-callback': function () { send(null, 'error'); },
+      'expired-callback': function () { send(null, 'expired'); }
+    });
+  };
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onloadTurnstileCallback" async defer onerror="send(null,'load')"></script>
+</body>
+</html>

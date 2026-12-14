@@ -63,6 +63,8 @@ fun AuthError.messageRes(): Int = when (this) {
     AuthError.SERVER -> R.string.err_server
     AuthError.EMAIL_BAD -> R.string.err_email_bad
     AuthError.EMAIL_OFF -> R.string.err_email_off
+    AuthError.BOT_CHECK_REQUIRED -> R.string.err_bot_check_required
+    AuthError.BOT_CHECK_FAILED -> R.string.err_bot_check_failed
     AuthError.ACCOUNT_EXISTS -> R.string.err_account_exists
     AuthError.CODE_WRONG -> R.string.err_code_wrong
     AuthError.WEAK_PASSWORD -> R.string.err_weak_password

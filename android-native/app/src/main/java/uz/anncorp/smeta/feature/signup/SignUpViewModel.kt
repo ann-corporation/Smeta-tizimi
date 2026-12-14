@@ -29,6 +29,8 @@ data class SignUpState(
     val busy: Boolean = false,
     val error: AuthError? = null,
     val fillError: Boolean = false,
+    /** The server asked for a bot check (TURNSTILE_KERAK): the Turnstile dialog is shown and the code request is retried with its token. */
+    val botCheck: Boolean = false,
 )
 
 data class InviteState(
@@ -73,18 +75,23 @@ class SignUpViewModel @Inject constructor(private val auth: AuthRepository) : Vi
 
     fun back() = _state.update { it.copy(step = if (it.step == SignUpStep.DETAILS) SignUpStep.CODE else SignUpStep.EMAIL, error = null, fillError = false) }
 
-    fun sendCode() {
+    fun sendCode(turnstileToken: String? = null) {
         val s = _state.value
         if (s.busy) return
         if (!SignUpRules.emailOk(s.email)) { _state.update { it.copy(fillError = true) }; return }
-        _state.update { it.copy(busy = true, error = null, fillError = false) }
+        _state.update { it.copy(busy = true, error = null, fillError = false, botCheck = false) }
         viewModelScope.launch {
-            val (sent, err) = auth.requestEmailCode(session, s.email)
+            val (sent, err) = auth.requestEmailCode(session, s.email, turnstileToken)
+            val needBot = turnstileToken == null && (err == AuthError.BOT_CHECK_REQUIRED || err == AuthError.BOT_CHECK_FAILED)
+            if (needBot) { _state.update { it.copy(busy = false, botCheck = true) }; return@launch }
             if (sent == null) { _state.update { it.copy(busy = false, error = err ?: AuthError.SERVER) }; return@launch }
             verificationId = sent.verificationId
             _state.update { it.copy(busy = false, step = SignUpStep.CODE, code = "") }
         }
     }
+
+    fun botCheckDone(token: String) = sendCode(token)
+    fun botCheckCancel() = _state.update { it.copy(botCheck = false) }
 
     fun confirmCode() {
         val s = _state.value

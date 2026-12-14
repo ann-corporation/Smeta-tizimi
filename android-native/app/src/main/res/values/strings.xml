@@ -131,6 +131,8 @@
     <string name="login_have_invite">Taklif kodim bor</string>
     <string name="login_demo">Demo rejimi (namunaviy ma\'lumot)</string>
     <string name="err_email_bad">E-pochta manzilini to\'g\'ri kiriting.</string>
+    <string name="err_bot_check_failed">Bot tekshiruvidan o\'tib bo\'lmadi. Qayta urinib ko\'ring. Ilova eski bo\'lsa, uni yangilang.</string>
+    <string name="err_bot_check_required">Bot tekshiruvi talab qilinadi. Ilovani yangilang.</string>
     <string name="err_email_off">E-pochta orqali tasdiqlash hozircha ishlamayapti. Google yoki Telegram bilan kiring.</string>
     <string name="err_account_exists">Bu e-pochta bilan hisob allaqachon bor. Kirish tugmasidan foydalaning.</string>
     <string name="err_code_wrong">Kod noto\'g\'ri yoki muddati tugagan. Yangisini so\'rang.</string>
@@ -144,6 +146,7 @@
     <string name="su_title">Hisob yaratish</string>
     <string name="su_email_hint">E-pochtangizga 6 xonali tasdiqlash kodi yuboramiz.</string>
     <string name="su_email">E-pochta</string>
+    <string name="su_bot_check">Bot tekshiruvi</string>
     <string name="su_send_code">Kod yuborish</string>
     <string name="su_code_title">Kodni kiriting</string>
     <string name="su_code_hint">%1$s manziliga kod yuborildi. U 10 daqiqa amal qiladi.</string>
