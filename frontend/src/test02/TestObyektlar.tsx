@@ -71,12 +71,15 @@ export default function TestObyektlar() {
 
   /* Loyiha tanlovi hozirgi tanlangan loyihadan boshlanadi (egasi tanlagan ish doirasi). */
   /* Qobiq «+» / «Tez amallar» → `?yangi=1`: «Yangi obyekt» oynasi to'g'ridan-to'g'ri ochiladi (bir marta; parametr olib tashlanadi). */
+  /* Parametr darhol olib tashlanadi, oyna esa kompaniya obyektlari yuklangach ochiladi: yuklash effekti
+     (kompaniya almashganda oynani yopadi) uni qayta yopib qo'ymasin. */
   const [qParams, setQParams] = useSearchParams();
+  const yangiKutilmoqda = useRef(qParams.get('yangi') === '1');
   useEffect(() => {
-    if (qParams.get('yangi') !== '1' || !joriy?.id) return;
-    setYangiLoyihaId(workspace.scope.projectId != null ? String(workspace.scope.projectId) : ''); setYangiLoyihaNom(''); setYaratishOchiq(true);
+    if (qParams.get('yangi') !== '1') return;
+    yangiKutilmoqda.current = true;
     setQParams((p) => { const n = new URLSearchParams(p); n.delete('yangi'); return n; }, { replace: true });
-  }, [qParams, joriy?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [qParams]); // eslint-disable-line react-hooks/exhaustive-deps
   const yaratishniOch = () => { setYangiLoyihaId(workspace.scope.projectId != null ? String(workspace.scope.projectId) : ''); setYangiLoyihaNom(''); setYaratishOchiq(true); };
 
   const obyektYarat = async () => {
@@ -193,6 +196,11 @@ export default function TestObyektlar() {
     void yukla();
     return invalidateLoad;
   }, [yukla, invalidateLoad]);
+  useEffect(() => {
+    if (!yangiKutilmoqda.current || !joriy?.id || loadedCompany !== joriy.id) return;
+    yangiKutilmoqda.current = false;
+    yaratishniOch();
+  }, [qParams, loadedCompany, joriy?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Obyekt yaratish/o'chirish/tahrirlashdan keyin FAQAT shu sahifaning
    * lokal ro'yxatini emas, tizimdagi BARCHA obyekt keshini yangilash kerak.
