@@ -24,6 +24,7 @@ import { tekshir } from '../_shared/auth';
 import { vakolatKeshTozala } from '../_shared/role-authority';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { xavfsizXato } from '../_shared/xato';
+import { meBirUchish, stirBelgilari } from '../_shared/men-oqish';
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string };
 
@@ -94,15 +95,6 @@ async function callRpc(env: Env, name: string, body: unknown) {
   let j: any = null;
   try { j = JSON.parse(text); } catch { /* keep raw */ }
   return { r, j, text };
-}
-
-const meUchishda = new Map<number, ReturnType<typeof callRpc>>();
-function meBirUchish(env: Env, id: number) {
-  const bor = meUchishda.get(id);
-  if (bor) return bor; // {r,j,text}: tana allaqachon o'qilgan, r faqat status/ok uchun ishlatiladi
-  const p = callRpc(env, RPC.me, { p_actor_id: id }).finally(() => { if (meUchishda.get(id) === p) meUchishda.delete(id); });
-  meUchishda.set(id, p);
-  return p;
 }
 
 function statusFor(code: string, raw: string): number {
@@ -282,21 +274,6 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
     return xavfsizXato('UPSTREAM', 500, err?.message || String(err));
   }
 };
-
-/** «tasdiqlangan ✓» belgisi: a'zoliklar ro'yxatiga kompaniyaning stir_holat i qo'shiladi (t2_men_v1 o'zgarmaydi; ustun yo'q bo'lsa — javob o'zgarmaydi). */
-async function stirBelgilari(env: Env, j: any): Promise<any> {
-  try {
-    const az: any[] = Array.isArray(j?.azoliklar) ? j.azoliklar : [];
-    const ids = [...new Set(az.map((x) => Number(x?.kompaniya_id)).filter((x) => Number.isSafeInteger(x) && x > 0))];
-    if (!ids.length) return j;
-    const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/t2_kompaniya?id=in.(' + ids.join(',') + ')&select=id,stir_holat',
-      { headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY } });
-    if (!r.ok) return j;
-    const rows = (await r.json().catch(() => [])) as any[];
-    const m = new Map(rows.map((x) => [Number(x.id), String(x.stir_holat)]));
-    return { ...j, azoliklar: az.map((x) => ({ ...x, stir_holat: m.get(Number(x.kompaniya_id)) ?? null })) };
-  } catch { return j; }
-}
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   try {

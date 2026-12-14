@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { gas } from './client';
 import { sessiyaOl } from '../lib/sessiya-holat';
+import { menPaketOl } from './men-paket';
 import { navbatgaQoshish } from '../_shared/navbat';
 import { tizimImzoFoydalanuvchi } from '../lib/hujjat-yozuvchi/tizim-imzo-foydalanuvchi';
 import { yangiUid } from '../_shared/idempotent';
@@ -1344,6 +1345,10 @@ export function useSessiya() {
     queryKey: ['sessiya'],
     queryFn: async () => {
       /* Bitta yuklamada bir necha joy (ilova qulfi, kirish sahifasi, qobiq) sessiyani so'raydi — yagona birlashgan so'rov (lib/sessiya-holat). */
+      /* Yagona /api/men paketi (men/modul/ruxsat bilan birga bitta so'rov); u yo'q yoki xato bo'lsa — eski /api/sessiya. */
+      const pk = await menPaketOl();
+      if (pk.holat === 'bor') { tizimImzoFoydalanuvchi(pk.paket.sessiya.email); return pk.paket.sessiya; }
+      if (pk.holat === 'yoq') throw new Error("Sessiya yo'q");
       const n = await sessiyaOl();
       if (n.holat === 'yoq') throw new Error("Sessiya yo'q");
       if (n.holat === 'xato') throw new Error(n.xato);

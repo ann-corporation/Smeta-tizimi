@@ -5,6 +5,7 @@
  */
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yagonaUchish } from '../lib/yagona-sorov';
+import { menPaketOl } from './men-paket';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export type Azolik = {
@@ -40,13 +41,21 @@ export function menOl(): Promise<Men> {
   });
 }
 
+/** Yagona /api/men paketidan (sessiya + men + modul + ruxsat bitta so'rovda); paket yo'q/bo'sh bo'lsa — eski menOl. */
+async function menPaketdan(): Promise<Men> {
+  const n = await menPaketOl();
+  if (n.holat === 'bor' && n.paket.men) return n.paket.men;
+  if (n.holat === 'yoq') throw toErr({ code: 'AUTH_REQUIRED' }, 401);
+  return menOl();
+}
+
 /** Sessiya davomida keshlanadi (5 daqiqa); fokusda faqat shu muddatdan keyin qayta tekshiriladi. A'zolik/rol amallari `['men']` ni invalidate qiladi (aniq amal — darhol yangilanadi). */
 export const MEN_STALE_MS = 5 * 60 * 1000;
 
 export function useMen() {
   return useQuery({
     queryKey: ['men'],
-    queryFn: menOl,
+    queryFn: menPaketdan,
     staleTime: MEN_STALE_MS,
     refetchOnWindowFocus: true,
     retry: (n, e: any) => e?.code !== 'AUTH_REQUIRED' && n < 2,
