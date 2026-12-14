@@ -216,7 +216,7 @@ f = await KESH(1, 10, '2026-04-01', '2026-04-30'); assert.equal(f.eskirgan, unde
 await db.exec(`select set_config('t2.kesh_rejim','aniq',false)`);
 
 // ================= acceptance.sql sintaksisi va mantig'i (123 -> 1, [151,153] -> [1,2]) =================
-await db.exec(`create table public.t2_azolik(foydalanuvchi_id bigint, kompaniya_id bigint, rol text, holat text); insert into public.t2_azolik values (10,1,'bugalter','faol');`);
+await db.exec(`create table public.t2_azolik(foydalanuvchi_id bigint, kompaniya_id bigint, rol text, holat text); insert into public.t2_azolik values (10,1,'bugalter','faol'); create table public.t2_foydalanuvchi(id bigint, holat text); insert into public.t2_foydalanuvchi values (10,'faol'),(20,'faol'); create function public.t2_platforma_superadmin(a bigint) returns boolean language sql as 'select false';`);
 const acc = (await sql(`../migrations/${S4B}.acceptance.sql`)).replaceAll('k=123|', 'k=1|').replace('v_k bigint := 123', 'v_k bigint := 1').replace('array[151, 153]', 'array[1, 2]');
 await db.exec(acc);
 await db.exec(`select set_config('t2.kesh_rejim','aniq',false)`);
