@@ -32,6 +32,7 @@ import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob, mayWriteCompani
 import { egaQarori, egalarniOqi, yozishTalablari } from '../_shared/tenant-yozish';
 import { katalogSnapshotlari } from '../_shared/narx-katalog-snapshot';
 import { sotuvAmalmi, sotuvYuk } from '../_shared/sotuv-yuk';
+import { UY_OCHIQ_TA_SIR, uyOchiqTozala, uyOchiqYangila } from '../_shared/uy-ochiq';
 import { ybAmalmi, ybYuk } from '../_shared/yuk-birjasi-yuk';
 import { TENDER_AMALLAR, tenderYuk } from '../_shared/tender-yuk';
 import { BUYURTMA_AMALLAR, buyurtmaYuk } from '../_shared/buyurtma-yuk';
@@ -136,6 +137,7 @@ const AMALLAR = {
   /* Egasi 2026-11-03: UY SOTISH (20261124000000) — inventar, narx, bitim, bron, grafik, to'lov. Yuk: _shared/sotuv-yuk.ts (oq ro'yxat);
      RPC a'zolik + sales.* ni o'zi tekshiradi; idempotent (operation_id). */
   sotuv_loyiha_saqla_v1: { rpc: 't2_sotuv_loyiha_saqla_v1' },
+  sotuv_ochiq_sozla_v1: { rpc: 't2_sotuv_ochiq_sozla_v1' },
   sotuv_birlik_saqla_v1: { rpc: 't2_sotuv_birlik_saqla_v1' },
   sotuv_narx_ozgartir_v1: { rpc: 't2_sotuv_narx_ozgartir_v1' },
   sotuv_birlik_holat_v1: { rpc: 't2_sotuv_birlik_holat_v1' },
@@ -305,6 +307,8 @@ const AMALLAR = {
   aosr_komissiya_toldir_v1: { rpc: 't2_aosr_komissiya_toldir_v1' },
   /* AOSR yadrosi (20270212003100): maydonlarni tahrirlash (dry_run standart true; yozishda operation_id), tuzilgan materiallar, komissiya. */
   aosr_tahrir_v1: { rpc: 't2_aosr_tahrir_v1' },
+  /* AOSR <-> «Akt generator» REYESTR sinxroni (20270212009400): dry_run standart true; QURAI ustun, faqat bo'sh maydonlar to'ldiriladi. */
+  aosr_reestr_sinx_v1: { rpc: 't2_aosr_reestr_sinx_v1' },
   aosr_fayl_biriktir_v1: { rpc: 't2_aosr_fayl_biriktir_v1' },
   /* AOSR <-> smeta ommaviy bog'lash (20270212000800): dry_run (standart) -> tasdiq; akt yo'q ishlar uchun QORALAMA. */
   aosr_bog_ommaviy_v1: { rpc: 't2_aosr_bog_ommaviy_v1' },
@@ -510,7 +514,7 @@ export function aktBekorYoli(a: AktBekorHolat | null, p: { aktId: number; actorI
 }
 
 export const onRequestPost: PagesFunction<{
-  SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string; R2_CANONICAL?: R2Bucket;
+  SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string; R2_CANONICAL?: R2Bucket; PAKET_KESH_R2?: R2Bucket; UY_OCHIQ_R2?: string;
 }> = async (ctx) => {
   const t0 = Date.now();
   try {
@@ -2543,6 +2547,21 @@ export const onRequestPost: PagesFunction<{
       const kv = Number(so.kutilgan_versiya);
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kompaniyaId, p_aosr_id: aosrId, p_maydon: so.maydon, p_kutilgan_versiya: Number.isInteger(kv) && kv > 0 ? kv : null, p_dry_run: quruq, p_operation_id: uuidRe.test(operationId) ? operationId : null };
 
+    } else if (amal === 'aosr_reestr_sinx_v1') {
+      const kompaniyaId = Number(so.kompaniya_id);
+      const obyektId = Number(so.obyekt_id);
+      if (!sess.foydalanuvchi_id || !Number.isInteger(kompaniyaId) || kompaniyaId <= 0 || !Number.isInteger(obyektId) || obyektId <= 0) {
+        return Response.json({ ok: false, error: 'kompaniya_id va obyekt_id majburiy' });
+      }
+      if (!Array.isArray(so.qatorlar) || !so.qatorlar.length || so.qatorlar.length > 2000
+        || so.qatorlar.some((q: unknown) => !q || typeof q !== 'object' || Array.isArray(q))) {
+        return Response.json({ ok: false, error: 'qatorlar (1-2000 ta REYESTR qatori) majburiy' });
+      }
+      const quruq = so.dry_run !== false;
+      if (!quruq && !uuidRe.test(operationId)) return Response.json({ ok: false, error: 'operation_id (UUID) majburiy' });
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kompaniyaId, p_obyekt_id: obyektId, p_qatorlar: so.qatorlar,
+        p_yarat: so.yarat === true, p_dry_run: quruq, p_operation_id: quruq ? null : operationId };
+
     } else if (amal === 'aosr_fayl_biriktir_v1') {
       const kompaniyaId = Number(so.kompaniya_id);
       const aosrId = Number(so.aosr_id);
@@ -4095,6 +4114,15 @@ export const onRequestPost: PagesFunction<{
        MUMKIN va bu xato emas — normal holat. O'zgartirmasdan uzatamiz. */
     /* Egasi 2026-10-27: sarf hisobidagi tannarx va foyda — faqat platforma superadmini (vakolat bazadan). */
     if (amal === 'token_sarfla_v1' && sess.rol !== 'superadmin') natija = tokenJavobTozala(natija);
+    /* Uy sotish ochiq sahifasi: sotuv ma'lumoti o'zgardi — R2 snapshot fonda yangilanadi (muhr farq qilsagina; ko'rishlar bazaga kirmaydi). */
+    /* L2: sahifa o'chirilsa (yoki slug almashsa) eski snapshot R2 dan DARHOL olinadi (fonda emas, javobdan oldin). */
+    if (amal === 'sotuv_ochiq_sozla_v1' && natija?.ok === true && (natija.yoqilgan !== true || (typeof natija.eski_slug === 'string' && natija.eski_slug !== natija.slug))) {
+      await uyOchiqTozala(ctx.env, typeof natija.eski_slug === 'string' ? natija.eski_slug : null);
+      if (natija.yoqilgan !== true) await uyOchiqTozala(ctx.env, typeof natija.slug === 'string' ? natija.slug : null);
+    }
+    if (sotuvAmalmi(amal) && UY_OCHIQ_TA_SIR.has(amal) && natija?.ok !== false && typeof ctx.waitUntil === 'function') {
+      ctx.waitUntil(uyOchiqYangila(ctx.env, Number((yuk as Record<string, unknown>).p_kompaniya_id), typeof natija?.eski_slug === 'string' ? natija.eski_slug : null).catch(() => {}));
+    }
     return Response.json({ ...natija, amal, ms: Date.now() - t0 });
 
   } catch (err: unknown) {

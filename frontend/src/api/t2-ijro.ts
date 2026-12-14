@@ -40,6 +40,9 @@ export type AosrV2 = {
   /* 20270212003000: seriya, subpudratchi, asos (sinov -> AOSR/AU), tuzilgan materiallar */
   seriya_id?: number | null; seriya_kod?: string | null; seriya_nom?: string | null; subpudratchi_nom?: string | null; asos_aosr_id?: number | null;
   materiallar_json?: Array<{ nomi: string; marka?: string; xarakteristika?: string; soni?: number; birlik?: string }> | null;
+  /* 20270212009400: sinov parametrlari (reestr_v2.sinov) va «Akt generator» bog'i */
+  sinov?: import('../lib/aosr-shablon/sinov-matn').AosrSinovKirish | null;
+  generator_akt_id?: string | null; generator_holat?: string | null;
 };
 
 /** Tahrirlanadigan maydonlar. */

@@ -14,6 +14,7 @@ import { vaqtliOqish } from './vaqtli-fetch';
 import { yangiOperationId, yozAmali, type AktNatija } from './supabase';
 import { t } from '../i18n/til';
 import { tokenYetmaydiBelgila } from '../lib/token-yetmaydi';
+import { balansOzgardi } from '../lib/token/balans-signal';
 
 export type TokenAmal = 'smeta_import' | 'f2_import' | 'katalog_import' | 'f2_qoralama' | 'f2_hujjat' | 'hujjat' | 'ai_kirish' | 'ai_chiqish';
 export type TokenNarx = {
@@ -46,7 +47,8 @@ export async function tokenHolatOl(kompaniyaId: number): Promise<{ ok: true; nat
   try {
     const r = await vaqtliOqish('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro: 'token_holat_v1', kompaniya_id: kompaniyaId }) });
     const j = await r.json() as { ok: boolean; natija?: TokenHolat; error?: string };
-    return j.ok && j.natija ? { ok: true, natija: j.natija } : { ok: false, error: j.error || 'Token holatini o‘qib bo‘lmadi' };
+    if (j.ok && j.natija) { balansOzgardi(kompaniyaId, j.natija.balans); return { ok: true, natija: j.natija }; }
+    return { ok: false, error: j.error || 'Token holatini o‘qib bo‘lmadi' };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }
 
@@ -104,12 +106,20 @@ export async function referalHolat(kompaniyaId: number): Promise<{ ok: true; hol
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }
 
+/** Sarf/qaytarishdan keyin yuqori panel balansi darhol yangilanadi (javobdagi qoldiq; tarmoq so'rovisiz). */
+function balansniXabarQil<T extends SarfNatija>(kompaniyaId: number | null, r: T): T {
+  if (r.ok) balansOzgardi(kompaniyaId, r.balans ?? null);
+  return r;
+}
+
 export function tokenSarfla(p: { kompaniyaId: number; amal: TokenAmal; birlikSoni?: number; operationId: string; meta?: Record<string, string | number | string[] | number[]> }): Promise<SarfNatija> {
-  return yozAmali({ amal: 'token_sarfla_v1', kompaniya_id: p.kompaniyaId, tur_amal: p.amal, birlik_soni: p.birlikSoni ?? 1, operation_id: p.operationId, meta: p.meta ?? {} });
+  return yozAmali({ amal: 'token_sarfla_v1', kompaniya_id: p.kompaniyaId, tur_amal: p.amal, birlik_soni: p.birlikSoni ?? 1, operation_id: p.operationId, meta: p.meta ?? {} })
+    .then((r) => balansniXabarQil(p.kompaniyaId, r as SarfNatija));
 }
 
 export function tokenQaytar(p: { kompaniyaId: number; sarfOperationId: string; sabab: string }): Promise<SarfNatija> {
-  return yozAmali({ amal: 'token_qaytar_v1', kompaniya_id: p.kompaniyaId, sarf_operation_id: p.sarfOperationId, operation_id: yangiOperationId(), sabab: p.sabab });
+  return yozAmali({ amal: 'token_qaytar_v1', kompaniya_id: p.kompaniyaId, sarf_operation_id: p.sarfOperationId, operation_id: yangiOperationId(), sabab: p.sabab })
+    .then((r) => balansniXabarQil(p.kompaniyaId, r as SarfNatija));
 }
 
 /** Billing saga: amal muvaffaqiyatli tugadi (idempotent). */
@@ -118,7 +128,8 @@ export function tokenYakunla(p: { kompaniyaId: number; sarfOperationId: string }
 }
 
 export function tokenToldir(p: { maqsadKompaniyaId: number; miqdor: number; tur: 'toldirish' | 'bonus' | 'tuzatish'; izoh: string }): Promise<SarfNatija> {
-  return yozAmali({ amal: 'token_toldir_v1', maqsad_kompaniya_id: p.maqsadKompaniyaId, miqdor: p.miqdor, tur_harakat: p.tur, izoh: p.izoh, operation_id: yangiOperationId() });
+  return yozAmali({ amal: 'token_toldir_v1', maqsad_kompaniya_id: p.maqsadKompaniyaId, miqdor: p.miqdor, tur_harakat: p.tur, izoh: p.izoh, operation_id: yangiOperationId() })
+    .then((r) => { if (r.ok) balansOzgardi(p.maqsadKompaniyaId, null); return r as SarfNatija; });
 }
 
 export function demoManbaBelgila(obyektId: number | null): Promise<SarfNatija> {

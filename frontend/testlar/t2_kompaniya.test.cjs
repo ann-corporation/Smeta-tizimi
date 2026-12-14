@@ -54,6 +54,9 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       't2_tolov_yoz', 't2_tolov_tahrir', 't2_tolov_ochir', 't2_xarajat_yoz', 't2_xarajat_tahrir', 't2_xarajat_ochir',
                       't2_korzinkaga_tashlash', 't2_korzinkadan_tiklash', 't2_butunlay_ochirish', 't2_arxivla_v1', 't2_arxivdan_tiklash_v1', 't2_arxiv_butunlay_v1', 't2_obyekt_yangila',
                       't2_aosr_yoz', 't2_aosr_bekor', 't2_aosr_bog_saqla', 't2_aosr_bog_ochir', 't2_aosr_bog_hajm_v1', 't2_aosr_asos_qoralama_v1', 't2_aosr_komissiya_toldir_v1', 't2_aosr_fayl_biriktir_v1', 't2_aosr_bog_ommaviy_v1', 't2_aosr_avto_qoralama_v1', 't2_audit_yoz',
+                      /* 2026-12-14: AOSR <-> «Akt generator» REYESTR sinxroni (20270212009400). RPC ichida _t2_tomon_azo: dry_run — korish,
+                         yozish — taqdim; SECURITY DEFINER, search_path '', idempotent operation_id, t2_audit_yoz; BFF: document.write. */
+                      't2_aosr_reestr_sinx_v1',
                       't2_aosr_yoz_v2', 't2_aosr_tahrir_v1', 't2_lab_protokol_yoz_v1', 't2_lab_protokol_bekor_v1', 't2_lab_protokol_bog_saqla_v1', 't2_kompaniya_logo_saqla_v1',
                       't2_nakrutka_podval_saqla_v1', 't2_nakrutka_podval_ochir_v1',
                       't2_narx_manba_yoz_v1', 't2_narx_manba_bekor_v1', 't2_narx_dalil_bogla_v1', 't2_narx_dalil_ochir_v1',
@@ -165,6 +168,8 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       't2_sotuv_loyiha_saqla_v1', 't2_sotuv_birlik_saqla_v1', 't2_sotuv_narx_ozgartir_v1', 't2_sotuv_birlik_holat_v1',
                       't2_sotuv_bitim_saqla_v1', 't2_sotuv_bron_v1', 't2_sotuv_bron_bekor_v1', 't2_sotuv_grafik_saqla_v1',
                       't2_sotuv_tolov_yoz_v1', 't2_sotuv_tolov_bekor_v1',
+                      /* 2026-12-14: uy sotish ochiq sahifa sozlamasi (sales.price RPC ichida; ochiq so'rov (lid) bu yerda emas — service_role, uy-ochiq-lid.ts). */
+                      't2_sotuv_ochiq_sozla_v1',
                       /* 2026-11-03 (tender): protsess RPC lari — procurement.write/approve, supply.offer (write-command-policy.ts). */
                       't2_tender_saqla_v1', 't2_tender_otish_v1', 't2_tender_raund_v1', 't2_tender_taklif_v2', 't2_tender_taklif_qaytar_v2',
                       't2_tender_savol_ber_v1', 't2_tender_javob_v1', 't2_tender_baholash_saqla_v1', 't2_tender_golib_v2', 't2_tender_baho_ber_v1',

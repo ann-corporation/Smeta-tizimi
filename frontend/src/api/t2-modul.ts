@@ -7,6 +7,7 @@
 import { vaqtliOqish } from './vaqtli-fetch';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { capabilityOverrideSet } from './t2-control';
+import { menPaketOl } from './men-paket';
 
 import type { Modul } from '../lib/modul-tur';
 export type { Modul };
@@ -21,7 +22,11 @@ export async function modulHolatOl(kompaniyaId: number): Promise<Modul[]> {
 export function useModullar(kompaniyaId: number | null | undefined) {
   return useQuery({
     queryKey: ['modullar', kompaniyaId],
-    queryFn: () => modulHolatOl(kompaniyaId as number),
+    queryFn: async () => {
+      const n = await menPaketOl(kompaniyaId);
+      if (n.holat === 'bor' && n.paket.kompaniya_id === kompaniyaId && n.paket.modullar) return n.paket.modullar;
+      return modulHolatOl(kompaniyaId as number);
+    },
     enabled: !!kompaniyaId && kompaniyaId > 0,
     staleTime: 60_000,
     retry: 1,

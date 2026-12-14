@@ -45,6 +45,29 @@ export async function aiIshchiOl<B extends keyof BolimJavobi>(bolim: B, kompaniy
   return x.ok === false ? { ok: false, error: xatoMatni(x), code: x.code } : { ok: true, data: x as unknown as BolimJavobi[B] };
 }
 
+/* ---- F6 xizmat botlari (Kutilmoqda / F-2 tayyorlik / Ombor): foydalanuvchining o'z sozlamasi va natijalari. kompaniya_id — faqat kirish darvozasi uchun (joriy ish joyi). */
+export type BotQatori = {
+  kod: string; nom: string; tavsif: string; narx_token: number; bot_id: number;
+  yoqilgan: boolean; soat: number; telegram: boolean; oxirgi_hisob: string | null;
+  yuborildi_30k: number; qabul_30k: number; rad_30k: number; yangi: number; qabul_ulushi: number | null;
+};
+export type BotNatija = {
+  id: number; bot_kod: string; bot_nom: string; sana: string; sarlavha: string; matn: string; soni: number;
+  holat: 'yangi' | 'ochildi' | 'bajarildi' | 'rad'; suhbatga: boolean; telegramga: boolean; yaratildi: string;
+};
+export type BotJavobi = { botlar: { royxat: BotQatori[]; telegram_ulangan: boolean }; bot_natija: { royxat: BotNatija[] } };
+
+export async function botOl<B extends keyof BotJavobi>(bolim: B, kompaniyaId: number | null): Promise<Javob<BotJavobi[B]>> {
+  const q = new URLSearchParams({ bolim });
+  if (kompaniyaId != null) q.set('kompaniya_id', String(kompaniyaId));
+  const x = await chaqir('/api/ai-ishchi?' + q.toString());
+  return x.ok === false ? { ok: false, error: xatoMatni(x), code: x.code } : { ok: true, data: x as unknown as BotJavobi[B] };
+}
+
+export async function botYoz(kompaniyaId: number | null, body: { amal: 'bot_sozlama'; bot: string; yoqilgan: boolean; soat: number; telegram: boolean } | { amal: 'bot_holat'; xabar_id: number; holat: 'ochildi' | 'bajarildi' | 'rad' }): Promise<Javob<Xom>> {
+  return aiIshchiYoz({ kompaniya_id: kompaniyaId, ...body });
+}
+
 /** UI yozish amali: natija {ok, error?}; YozFn — bajarish + muvaffaqiyat xabari (komponent ichida yagona toast/yangilash yo'li). */
 export type YozIshi = () => Promise<{ ok: boolean; error?: string }>;
 export type YozFn = (fn: YozIshi, xabar: string) => Promise<void>;

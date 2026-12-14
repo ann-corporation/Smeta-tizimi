@@ -61,7 +61,8 @@ export class SuhbatUser extends DurableObject<Env> {
     const [klient, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(b);
-    server.send(JSON.stringify({ t: 'salom', v: 1, u: b.u } satisfies WsServer));
+    const oq = this.x.oqilmaganlar({ u: b.u, kompaniyalar: b.k });
+    server.send(JSON.stringify({ t: 'salom', v: 1, u: b.u, ...(Object.keys(oq).length ? { oq } : {}) } satisfies WsServer));
     return new Response(null, { status: 101, webSocket: klient });
   }
 
@@ -74,6 +75,7 @@ export class SuhbatUser extends DurableObject<Env> {
 
   royxat(aktor: Aktor) { return this.x.royxat(aktor); }
   suhbatQoshildi(u: number, k: SuhbatKarta): void { this.x.suhbatQoshildi(u, k); }
+  signal(f: Extract<WsServer, { t: 'signal' }>): void { this.x.signal(f); }
   xabarKeldi(u: number, k: SuhbatKarta, m: Xabar): void { this.x.xabarKeldi(u, k, m); }
   oqildi(aktor: Aktor, suhbat: string, seq: number) { return this.x.oqildi(aktor, suhbat, seq); }
 }

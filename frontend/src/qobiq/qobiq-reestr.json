@@ -22,6 +22,40 @@
     { "kod": "chat", "nom": "Yangi chat", "yol": "/q/bosh?yangi=1" }
   ],
   "tarmoq": [],
+  "sozlama": {
+    "izoh": "Sozlama 3 qatlami (F4, egasi 08.12): Men (akkaunt), Kompaniya (faqat ruxsatlilar), Pult (platforma egasi). Eski sozlama sahifalari shu yerga xaritalangan (docs/architecture/SOZLAMA_XARITASI.md). `platforma`: qaysi ilovada; `kim`: hamma | ruxsatli | superadmin; `ruxsat`: bo'lim uchun capability (yoki rahbar).",
+    "qatlamlar": [
+      { "kod": "men", "belgi": "👤", "nom": "Men", "yol": "/q/men", "kim": "hamma", "platforma": ["veb", "windows", "android"] },
+      { "kod": "kompaniya", "belgi": "🏢", "nom": "Kompaniya", "yol": "/q/kompaniya", "kim": "ruxsatli", "platforma": ["veb", "windows", "android"] },
+      { "kod": "pult", "belgi": "🛰", "nom": "Pult", "yol": "/q/pult", "kim": "superadmin", "platforma": ["veb"] }
+    ],
+    "bolimlar": [
+      { "qatlam": "men", "kod": "profil", "nom": "Profil", "izoh": "Ism, telefon, til" },
+      { "qatlam": "men", "kod": "kirish", "nom": "Kirish usullari", "izoh": "Google, email kod, telefon, Telegram" },
+      { "qatlam": "men", "kod": "pin", "nom": "PIN va biometrik", "izoh": "Qulf" },
+      { "qatlam": "men", "kod": "seans", "nom": "Seanslar va qurilmalar", "izoh": "Parol, qurilmalar, Windows dastur" },
+      { "qatlam": "men", "kod": "bildirish", "nom": "Bildirishnomalar", "izoh": "Qutisi va kanallar" },
+      { "qatlam": "men", "kod": "imzo", "nom": "Mening imzom", "izoh": "Imzo kaliti" },
+      { "qatlam": "men", "kod": "korinish", "nom": "Ko‘rinish va modullarim", "izoh": "Mavzu, zichlik, shaxsiy menyu" },
+      { "qatlam": "men", "kod": "kompaniyalarim", "nom": "Mening kompaniyalarim", "izoh": "Ish joyini almashtirish" },
+      { "qatlam": "men", "kod": "token", "nom": "Shaxsiy token", "izoh": "Balans va to‘lov" },
+      { "qatlam": "men", "kod": "korzinka", "nom": "Korzinka", "izoh": "O‘zim o‘chirganlar, 30 kun" },
+      { "qatlam": "kompaniya", "kod": "rekvizit", "nom": "Rekvizit", "izoh": "STIR, bank, manzil, logotip", "ruxsat": "company.profile.update" },
+      { "qatlam": "kompaniya", "kod": "azolar", "nom": "A‘zolar", "izoh": "Taklif, bo‘limlar, qurilmalar", "ruxsat": "company.member.manage" },
+      { "qatlam": "kompaniya", "kod": "rollar", "nom": "Rollar va modullar", "izoh": "Lavozim tanlash, rol nima beradi, modullar", "ruxsat": "company.member.manage" },
+      { "qatlam": "kompaniya", "kod": "hujjatlar", "nom": "Hujjatlar", "izoh": "F-2 tasdiq tartibi, dizayn", "ruxsat": "company.profile.update" },
+      { "qatlam": "kompaniya", "kod": "audit", "nom": "Audit", "izoh": "Kim nima qildi", "ruxsat": "company.member.manage" },
+      { "qatlam": "kompaniya", "kod": "integratsiya", "nom": "Integratsiyalar", "izoh": "Ulanish holati", "ruxsat": "company.member.manage" },
+      { "qatlam": "kompaniya", "kod": "korzinka", "nom": "Kompaniya korzinkasi", "izoh": "30 kun saqlanadi", "ruxsat": "company.member.manage" },
+      { "qatlam": "pult", "kod": "kompaniyalar", "nom": "Kompaniyalar" },
+      { "qatlam": "pult", "kod": "foydalanuvchilar", "nom": "Foydalanuvchilar" },
+      { "qatlam": "pult", "kod": "tarif", "nom": "Tariflar va token", "izoh": "To‘lov tasdig‘i" },
+      { "qatlam": "pult", "kod": "ai", "nom": "AI nazorati" },
+      { "qatlam": "pult", "kod": "audit", "nom": "Platforma auditi" },
+      { "qatlam": "pult", "kod": "soglik", "nom": "Tizim sog‘ligi" },
+      { "qatlam": "pult", "kod": "kontent", "nom": "Kontent", "izoh": "Narx va normativ katalog nashri" }
+    ]
+  },
   "obyektlarUmumiy": "dashboard",
   "obyektTablari": [
     { "kod": "holat", "nom": "Smeta va fakt", "sahifa": "holat", "obyektYolda": true },

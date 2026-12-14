@@ -9,7 +9,7 @@
  */
 import {
   dmId, guruhId, klientIdmi, matnTekshir, musbat, nomTekshir, suhbatIdmi, GURUH_AZO_MAX, SuhbatXato,
-  type Aktor, type XatoKod,
+  SIGNAL_TURLARI, type Aktor, type WsServer, type XatoKod,
 } from './kontrakt';
 import type { ChatXizmat, Natija, UserXizmat } from './xizmat';
 
@@ -18,7 +18,13 @@ export interface Bogliqlik {
   chat(id: string): Pick<ChatXizmat, 'yarat' | 'info' | 'tarix' | 'yubor' | 'qosh'>;
   user(u: number): Pick<UserXizmat, 'royxat' | 'oqildi'>;
   ws(u: number, req: Request): Promise<Response>;
+  /** Ichki signal: foydalanuvchi(lar)ning SuhbatUser DO'siga (faqat BFF /api/push-ichki dan, service binding). */
+  signal(users: number[], f: SignalFreym): Promise<void>;
 }
+
+/** Bitta chaqiruvdagi qabul qiluvchilar (Workers Free: 50 subrequest/so'rov). */
+export const SIGNAL_USER_MAX = 40;
+export type SignalFreym = Extract<WsServer, { t: 'signal' }>;
 
 const javob = (d: unknown, status = 200) => Response.json(d, { status, headers: { 'Cache-Control': 'no-store' } });
 const xato = (kod: XatoKod, status: number) => javob({ ok: false, kod }, status);
@@ -41,7 +47,27 @@ async function tana(req: Request): Promise<Record<string, unknown>> {
   throw new SuhbatXato('NOTOGRI_SOROV');
 }
 
+/** POST /v1/signal { users: number[], k, kompaniya_id?, v? } — aktorsiz ichki yo'l (Worker'da ochiq marshrut yo'q: faqat service binding). */
+async function signalYol(req: Request, d: Bogliqlik): Promise<Response> {
+  try {
+    const t = await tana(req);
+    const k = SIGNAL_TURLARI.find(x => x === t.k);
+    const users = Array.isArray(t.users) ? t.users.map(musbat) : null;
+    if (!k || !users || users.length === 0 || users.length > SIGNAL_USER_MAX || users.some(x => x === null)) return xato('NOTOGRI_SOROV', 400);
+    const kompaniya = t.kompaniya_id == null ? null : musbat(t.kompaniya_id);
+    if (t.kompaniya_id != null && kompaniya === null) return xato('NOTOGRI_SOROV', 400);
+    if (t.v != null && (typeof t.v !== 'string' || t.v.length > 80)) return xato('NOTOGRI_SOROV', 400);
+    const f: SignalFreym = { t: 'signal', k, ...(kompaniya !== null ? { kompaniya_id: kompaniya } : {}), ...(typeof t.v === 'string' ? { v: t.v } : {}) };
+    await d.signal([...new Set(users as number[])], f);
+    return javob({ ok: true });
+  } catch (e) {
+    if (e instanceof SuhbatXato) return xato(e.kod, e.status);
+    return xato('ICHKI_XATO', 500);
+  }
+}
+
 export async function marshrut(req: Request, d: Bogliqlik): Promise<Response> {
+  if (req.method === 'POST' && new URL(req.url).pathname === '/v1/signal') return signalYol(req, d);
   const aktor = aktorOl(req.headers);
   if (!aktor) return xato('AKTOR_YOQ', 401);
   const url = new URL(req.url);

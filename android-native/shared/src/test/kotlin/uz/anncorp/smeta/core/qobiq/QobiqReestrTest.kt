@@ -17,6 +17,15 @@ class QobiqReestrTest {
         assertTrue(r.obyektTablari.isNotEmpty())
     }
 
+    /** F4 paritet: Men va Kompaniya — Windows va Android da; Pult faqat veb (saytda qoladi). */
+    @Test fun sozlama_qatlamlari_paritet() {
+        assertEquals(listOf("men", "kompaniya"), r.sozlamaQatlamlari("windows").map { it.kod })
+        assertEquals(listOf("men", "kompaniya"), r.sozlamaQatlamlari("android").map { it.kod })
+        assertEquals(listOf("men", "kompaniya", "pult"), r.sozlamaQatlamlari("veb").map { it.kod })
+        assertEquals(10, r.sozlamaBolimlari("men").size)
+        assertEquals(7, r.sozlamaBolimlari("kompaniya").size)
+        assertEquals(7, r.sozlamaBolimlari("pult").size)
+    }
     /** Repo ichida yurganda: nusxa saytdagi manba bilan bayt-bayt bir xil (sayt tomonida ham shu tekshiruv bor). */
     @Test fun nusxa_sayt_manbasi_bilan_bir_xil() {
         val manba = listOf("../../frontend/src/qobiq/qobiq-reestr.json", "../frontend/src/qobiq/qobiq-reestr.json").map(::File).firstOrNull { it.isFile }

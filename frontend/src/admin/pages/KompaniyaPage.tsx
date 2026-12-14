@@ -796,3 +796,49 @@ export default function KompaniyaPage() {
     </Sahifa>
   );
 }
+
+/* ───────── Qobiq (F4): «Kompaniya» qatlami bo'limlari — yuqoridagi MAVJUD tab komponentlarining o'zi, takrorlanmaydi ───────── */
+
+/** «Rollar» — faqat ROL TANLASH: a'zoga lavozim berish (individual ruxsat konstruktori yo'q: server uni faqat 11 funksiyada tekshiradi). */
+function RolTanlash({ kompaniyaId, isDirector }: { kompaniyaId: number; isDirector: boolean }) {
+  const q = useKompaniyaAzolari(kompaniyaId);
+  const cmd = useOnboardingCommands();
+  const faollar = (q.data ?? []).filter((a) => a.holat === 'faol');
+  return (
+    <section className="fz-card" aria-label={t('A‘zoga lavozim berish')} data-testid="rol-tanlash">
+      <div className="fz-card__head"><div><h3 className="fz-card__title">{t('A‘zoga lavozim berish')}</h3>
+        <p className="fz-card__sub">{t('Lavozim boshlang‘ich ruxsatlarni beradi (pastdagi jadvalda ko‘rinadi).')}</p></div></div>
+      {q.isLoading && <Yuklanmoqda />}
+      {q.isError && <div className="p-4"><Xato matn={t('A‘zolar ro‘yxatini o‘qib bo‘lmadi.')} /></div>}
+      <ul className="divide-y divide-border">
+        {faollar.map((a) => (
+          <li key={a.azolik_id} className="flex items-center gap-3 px-4 py-2.5">
+            <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-text">{a.ism || a.login}</span>
+            <select className="input py-1 text-[13px]" aria-label={`${a.ism || a.login}: ${t('lavozim')}`} value={a.rol} disabled={!isDirector || cmd.azoRol.isPending}
+              onChange={(e) => cmd.azoRol.mutate({ azolik_id: a.azolik_id, rol: e.target.value }, { onSuccess: () => toast(t('Lavozim saqlandi'), 'ok') })}>
+              {(AZO_ROLLAR as readonly string[]).includes(a.rol) ? null : <option value={a.rol}>{rolNomi(a.rol)}</option>}
+              {AZO_ROLLAR.map((r) => <option key={r} value={r}>{rolNomi(r)}</option>)}
+            </select>
+          </li>
+        ))}
+      </ul>
+      {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+      {cmd.azoRol.isError && <div className="p-4"><Xato matn={xatoMatn((cmd.azoRol.error as any)?.code)} /></div>}
+    </section>
+  );
+}
+
+export type KompaniyaBolimKod = 'rekvizit' | 'azolar' | 'rollar' | 'hujjatlar' | 'audit';
+
+/** Qobiq «Kompaniya» qatlamining bo'limi (tab paneli yo'q — navigatsiyani qobiq beradi). */
+export function KompaniyaBolimi({ bolim, kompaniyaId, kompaniyaNom, isDirector }: { bolim: KompaniyaBolimKod; kompaniyaId: number; kompaniyaNom: string; isDirector: boolean }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {bolim === 'rekvizit' && <><ProfilTab kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaLogoYuklash kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaFaoliyat kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
+      {bolim === 'azolar' && <><AzolarBoshqaruv kompaniyaId={kompaniyaId} kompaniyaNom={kompaniyaNom} isDirector={isDirector} /><BolimlarTab kompaniyaId={kompaniyaId} /><OdamTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><TaklifHavolalari kompaniyaId={kompaniyaId} isDirector={isDirector} /><XizmatTakliflari kompaniyaId={kompaniyaId} isDirector={isDirector} /><KompaniyaTaklifKarta kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
+      {bolim === 'rollar' && <><RolTanlash kompaniyaId={kompaniyaId} isDirector={isDirector} /><RuxsatMatritsa /><ModullarTab kompaniyaId={kompaniyaId} isDirector={isDirector} /></>}
+      {bolim === 'hujjatlar' && <KompaniyaSozlamaPanel kompaniyaId={kompaniyaId} />}
+      {bolim === 'audit' && <AuditTab kompaniyaId={kompaniyaId} />}
+    </div>
+  );
+}

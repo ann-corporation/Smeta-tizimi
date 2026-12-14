@@ -1,0 +1,39 @@
+{
+  "id": "EKOTIZIM-ASOS-20261214",
+  "title": "Ekotizim asosi: shaxsiy stol, tomon qidiruvi + hamkor so'rovi, Obyekt umumiy maydon, primitiv reestri",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/ekotizim-asos",
+  "base_sha": "dd8215b7f",
+  "status": "in_review",
+  "owns": [
+    ".github/workflows/tomon-bolim-sql.yml",
+    "supabase/migrations/20270212004400_t2_tomon_qidir_hamkor_v1.sql",
+    "supabase/migrations/20270212004400_t2_tomon_qidir_hamkor_v1.rollback.sql",
+    "supabase/migrations/20270212004400_t2_tomon_qidir_hamkor_v1.acceptance.sql",
+    "supabase/migrations/20270212004500_t2_ish_joyi_shaxsiy_stol_v1.sql",
+    "supabase/migrations/20270212004500_t2_ish_joyi_shaxsiy_stol_v1.rollback.sql",
+    "supabase/migrations/20270212004500_t2_ish_joyi_shaxsiy_stol_v1.acceptance.sql",
+    "supabase/migrations/20270212004600_t2_bitim_obyektlarim_v1.sql",
+    "supabase/migrations/20270212004600_t2_bitim_obyektlarim_v1.rollback.sql",
+    "supabase/migrations/20270212004600_t2_bitim_obyektlarim_v1.acceptance.sql",
+    "supabase/migrations/20270212004700_t2_primitiv_reestr_v1.sql",
+    "supabase/migrations/20270212004700_t2_primitiv_reestr_v1.rollback.sql",
+    "supabase/migrations/20270212004700_t2_primitiv_reestr_v1.acceptance.sql",
+    "supabase/tests/ekotizim-asos-pglite.mjs",
+    "frontend/src/api/t2-ekotizim.ts",
+    "frontend/src/qobiq/TarmoqBolim.tsx",
+    "frontend/src/i18n/lugat/qism/tarmoq-ekotizim.json",
+    "frontend/functions/api/tomon-ekotizim-asos.test.ts",
+    "frontend/yangiliklar/20270214-tarmoq-hamkorlar.json",
+    "ops/tasks/EKOTIZIM-ASOS-20261214.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/architecture/ekotizim/E1_TOMON_MODELI.md",
+    "docs/architecture/ekotizim/E7_SHAXS_KATALOG_PRIMITIVLAR.md"
+  ],
+  "production_write_allowed": false,
+  "note": "Migratsiyalar prodga qo'llanmagan (egasi qo'llaydi). Additiv hunklar umumiy fayllarda: tomon.ts, bitim.ts, shaxsiy-ish-joyi.ts, App.tsx, bolimlar.tsx, domen-katalog.snapshot.json, t2_ci_tejash.test.cjs (yangi workflow ro'yxati). Bitim backfill va ikkinchi tomon taklif eshigi — F7."
+}

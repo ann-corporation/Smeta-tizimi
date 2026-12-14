@@ -28,20 +28,19 @@ export const OQISH_SIYOSATI: Readonly<Record<string, OqishSiyosat>> = {
   /* Eski TIZIM_01 ko'zgusi — faqat superadmin (Tezlik sinovi). */
   v_sklad_nomlar: { tur: 'superadmin' },  // holat/obyektlar (TIZIM_01) 2026-10-06 o'chirildi
   /* Kompaniya ustunli jadval/ko'rinishlar. */
-  t2_obyekt: K, t2_obyekt_jami: K, t2_daraxt: K, t2_qator: K, t2_narx: K, t2_manba: K, t2_xom: K,
-  t2_kozgu: K, t2_ozgarish: K, t2_sozlama: K,
+  t2_obyekt: K, t2_obyekt_jami: K, t2_daraxt: K, t2_qator: K, t2_narx: K, t2_manba: K,
+  t2_ozgarish: K, t2_sozlama: K,
   t2_akt: K, t2_akt_qator: K, t2_akt_reestr: K, t2_shartnoma_bog_kompaniya: K, t2_faktura: K, t2_ish_turi: K, t2_shaxsiy_smeta: K,
-  v_erp_kadrlar_dashboard: K, v_erp_texnika_dashboard: K, v_erp_taminot_dashboard: K, v_erp_sifat_dashboard: K,
   t2_grafik_holat: K, v_boss_init: K, v_boss_data: K,
   t2_birja_rfq: K, t2_birja_taklif: K, t2_sklad_qoldiq: K, t2_sklad_harakat: K, t2_m29_hujjat: K,
-  t2_narx_markaz: K, t2_topilmaganlar: K, t2_narx_sana: K, t2_narx_qol_xavf: K,
+  t2_narx_markaz: K, t2_topilmaganlar: K, t2_narx_qol_xavf: K,
   t2_f2_kat_oy: K, t2_f2_tafsilot: K,
   t2_viborka: K, t2_viborka_holat: K,
   t2_shartnoma: K, t2_nakrutka: K, t2_qoshimcha_ish: K,
   t2_tolov: K, t2_xarajat: K, t2_bux_dashboard: K, t2_debitor_aging: K, t2_bux_umumiy: K,
   t2_aosr_reestr: K, t2_aosr_reestr_v2: K, t2_aosr_bog: K, t2_lab_protokol_reestr: K, t2_kompaniya_logo: K,
   t2_nakrutka_podval_royxat: K, t2_narx_taklif: K, t2_narx_dalil_holat: K,
-  t2_korzinka: K, t2_audit_reestr: K, t2_obyekt_hujjat_royxat: K,
+  t2_korzinka: K, t2_audit_reestr: K,
   t2_sklad_royxat: K, t2_kadr_royxat: K, t2_texnika_royxat: K, t2_loyiha_royxat: K,
   t2_kontragent_royxat: K, t2_azolik_royxat: K, t2_zayavka_royxat: K, t2_usta_fakt_qoralama: K, t2_hodisa_lenta: K,
   t2_papka_daraxt: K, t2_overbilling_radar: K, t2_sklad_konsolidatsiya: K,
@@ -50,7 +49,7 @@ export const OQISH_SIYOSATI: Readonly<Record<string, OqishSiyosat>> = {
   t2_material_alias_royxat: { tur: 'platforma' },
   t2_kompaniya: { tur: 'ozi' },
   /* Kompaniya ustuni yo'q — ota orqali. */
-  t2_qator_holat: OBYEKT, t2_aosr_coverage: OBYEKT, t2_aosr_qator_holat: OBYEKT, t2_aosr_natural_qamrov_v1: OBYEKT, t2_lrv: OBYEKT, t2_obyekt_nakrutka: OBYEKT, t2_shartnoma_bog: OBYEKT,
+  t2_qator_holat: OBYEKT, t2_aosr_coverage: OBYEKT, t2_aosr_qator_holat: OBYEKT, t2_aosr_natural_qamrov_v1: OBYEKT, t2_obyekt_nakrutka: OBYEKT, t2_shartnoma_bog: OBYEKT,
   t2_loyiha_qatnashchilar_royxat: { tur: 'ota', ustun: 'loyiha_id', otaJadval: 't2_loyiha' },
   t2_viborka_qabul: { tur: 'ota', ustun: 'viborka_id', otaJadval: 't2_viborka' },
   t2_hujjat_turi: { tur: 'global' },
@@ -61,8 +60,6 @@ export const OQISH_SIYOSATI: Readonly<Record<string, OqishSiyosat>> = {
   t2_narx_protokol_royxat: K, t2_narx_protokol_qator: K,
   /* Smeta versiyasi → farq → da'vo (PTO-CORE-001): hammasida kompaniya_id bor. */
   t2_smeta_versiya: K, t2_smeta_versiya_pozitsiya: K, t2_smeta_versiya_moslik: K, t2_smeta_versiya_dava: K,
-  /* Smeta CONST — qator muhridan farq (o'qish modeli, kompaniya_id bor). */
-  t2_qator_muhr_farq: K,
 };
 
 /** PostgREST filtri — faqat oddiy `ustun=op.qiymat` shakllari (`or=`, embedding va h.k. yo'q). */

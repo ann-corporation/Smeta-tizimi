@@ -18,7 +18,7 @@ import { supabaseBaseUrl } from '../_shared/supabase-url';
 type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string };
 type Yuk = Record<string, unknown>;
 
-export const RPC = { royxat: 't2_bitim_royxat_v1', ol: 't2_bitim_ol_v1', pasport: 't2_obyekt_pasport_v1' } as const;
+export const RPC = { royxat: 't2_bitim_royxat_v1', ol: 't2_bitim_ol_v1', pasport: 't2_obyekt_pasport_v1', umumiy: 't2_bitim_obyektlarim_v1' } as const;
 const sonmi = (v: unknown) => v != null && v !== '' && Number.isSafeInteger(Number(v)) && Number(v) > 0;
 
 /** So'rovdan RPC nomi va tekshirilgan parametrlar yoki xato matni. */
@@ -28,6 +28,8 @@ export function bitimSorovi(q: URLSearchParams): { rpc: string; yuk: Yuk } | str
   const ob = q.get('obyekt_id'); const bid = q.get('bitim_id');
   if (ob != null && ob !== '' && !sonmi(ob)) return 'obyekt_id noto‘g‘ri';
   if (bid != null && bid !== '' && !sonmi(bid)) return 'bitim_id noto‘g‘ri';
+  // umumiy=1: obyekt umumiy maydon — foydalanuvchi a'zolik yoki bitim orqali bog'langan hamma obyektlar va munosabati (t2_bitim_obyektlarim_v1, pulsiz)
+  if (q.get('umumiy') === '1') return { rpc: RPC.umumiy, yuk: { p_sinov: false } };
   if (bid) return { rpc: RPC.ol, yuk: { p_kompaniya_id: k, p_bitim_id: Number(bid) } };
   if (q.get('pasport') === '1') {
     if (!ob) return 'obyekt_id kerak';

@@ -53,7 +53,6 @@ import uz.anncorp.qurai.ui.nav.QNavSection
 import uz.anncorp.qurai.ui.nav.QQobiqShell
 import uz.anncorp.qurai.ui.nav.QRailItem
 import uz.anncorp.smeta.core.qobiq.QobiqIlova
-import uz.anncorp.smeta.feature.hub.QobiqAsboblarTab
 import androidx.compose.foundation.layout.navigationBarsPadding
 import uz.anncorp.smeta.core.data.NativeTarget
 import uz.anncorp.smeta.core.data.isBossRole
@@ -73,6 +72,9 @@ import uz.anncorp.smeta.feature.work.ObjectsScreen
 private const val OMBOR_TAB = 5
 /** New shell only: the tool grid (Asboblar). Bosh = Bugun (tab 3), Profil = tab 4. */
 private const val ASBOB_TAB = 6
+/** New shell only: chats + objects («Suhbat») and the AI place. */
+private const val SUHBAT_TAB = 7
+private const val AI_TAB = 8
 
 /** Bottom bar = sections of the ONE navigation model (QNav: Bugun, Obyekt, Hujjatlar ...) + "Yana" (hub of all modules) + Profile. */
 private fun navSections(): List<QNavSection> {
@@ -82,9 +84,11 @@ private fun navSections(): List<QNavSection> {
 private fun tabOfSection(id: String): Int = when (id) { "bugun" -> 3; "obyekt" -> 1; "hujjatlar" -> 2; "profil" -> 4; else -> 0 }
 private fun sectionOfTab(tab: Int): String = when (tab) { 3 -> "bugun"; 1 -> "obyekt"; 2 -> "hujjatlar"; 4 -> "profil"; else -> "yana" }
 
-/** Rail / bottom cells of the new shell: the registry's two places (names as on the site) + Profil. */
-private fun qobiqRail(bosh: String, asboblar: String, profil: String): List<QRailItem> = QobiqIlova.reestr.bolimlar.filter { it.kod == "bosh" || it.kod == "asboblar" }
-    .map { if (it.kod == "bosh") QRailItem(it.kod, bosh, QIcons.House) else QRailItem(it.kod, asboblar, QIcons.LayoutDashboard) } + QRailItem("profil", profil, QIcons.User)
+/** Rail / bottom tabs of variant A: Bosh, Suhbat, Asboblar, AI, Men (5 tabs, as the prototype's tab bar). */
+private fun qobiqRail(bosh: String, suhbat: String, asboblar: String, ai: String, men: String): List<QRailItem> = listOf(
+    QRailItem("bosh", bosh, QIcons.House), QRailItem("suhbat", suhbat, QIcons.MessageSquare), QRailItem("asboblar", asboblar, QIcons.LayoutDashboard),
+    QRailItem("ai", ai, QIcons.Bot), QRailItem("profil", men, QIcons.User),
+)
 
 private data class Tab(@StringRes val label: Int, val icon: ImageVector)
 
@@ -110,7 +114,13 @@ fun HomeScreen(
     var tab by rememberSaveable { mutableIntStateOf(if (state.qobiq) 3 else 0) }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var cabinetSheet by rememberSaveable { mutableStateOf(false) }
+    var searchSheet by rememberSaveable { mutableStateOf(false) }
+    var asbobQuery by rememberSaveable { mutableStateOf("") }
     val workspace by vm.workspace.collectAsStateWithLifecycle()
+    // F3 push: WS faqat ilova oldingi planda; Bosh nishoni — suhbatlardagi o'qilmaganlar (push'dan).
+    val push by vm.pushHolat.collectAsStateWithLifecycle()
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { vm.pushBoshla() }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { vm.pushToxtat() }
     val openObject: (Long) -> Unit = { vm.opened(it); onOpenObject(it) }
 
     // A fresh account (Google / Telegram / e-mail sign-up) has no workplace: create one, join with a code, or carry on without.
@@ -126,7 +136,13 @@ fun HomeScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { Column { WorkplaceBar(state.selected, state.workplaces.size > 1, workspace, onCabinets = { cabinetSheet = true }) { sheet = true }; uz.anncorp.smeta.feature.company.ContextBar(); UpdateBanner() } },
+        topBar = {
+            Column {
+                if (state.qobiq) QobiqUstBar(state.selected, qobiqIshJoylari(state.workplaces, state.selected?.companyId), onPicker = { sheet = true }, onSearch = { searchSheet = true }, onBalans = { onSettings() })
+                else WorkplaceBar(state.selected, state.workplaces.size > 1, workspace, onCabinets = { cabinetSheet = true }) { sheet = true }
+                uz.anncorp.smeta.feature.company.ContextBar(); UpdateBanner()
+            }
+        },
         // With the keyboard open the bar would sit under it and push the content below the keyboard (Ombor command field was hidden): drop it, the Scaffold then pads for the IME.
         bottomBar = {
             if (!state.qobiq && androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) {
@@ -145,11 +161,13 @@ fun HomeScreen(
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.home_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                state.qobiq && tab == ASBOB_TAB -> QobiqAsboblarTab(onNative = { routeNative(it, { t -> tab = t }, onPickFakt, onPickPhoto, onJarvis, onRahbar, onZayavka, onModule) })
+                state.qobiq && tab == ASBOB_TAB -> QobiqAsboblarA(onNative = { routeNative(it, { t -> tab = t }, onPickFakt, onPickPhoto, onJarvis, onRahbar, onZayavka, onModule) }, onJarvis = onJarvis, query = asbobQuery)
+                state.qobiq && tab == SUHBAT_TAB -> uz.anncorp.smeta.feature.suhbat.SuhbatBosh(onOpenObject = openObject) {}
+                state.qobiq && tab == AI_TAB -> QobiqAiTab(onJarvis)
                 tab == OMBOR_TAB -> { BackHandler { tab = 0 }; uz.anncorp.smeta.feature.ombor.OmborSkladScreen(onZayavka, onM29) }
                 tab == 4 -> ProfileScreen(state, onTheme = vm::setTheme, onSwitch = { sheet = true }, onSignOut = vm::requestSignOut, onInvite = onInvite, onInvites = onInvites, onSettings = onSettings, onQobiq = vm::setQobiq)
                 // New shell's Bosh: chats + objects in one list (as the site's /q/bosh), today's items below. The classic UI is unchanged.
-                state.qobiq && tab == 3 -> uz.anncorp.smeta.feature.suhbat.SuhbatBosh(onOpenObject = openObject) {
+                state.qobiq && tab == 3 -> QobiqBosh {
                     TabBody(state, tab, vm::load, openObject, onOpenFakt, onOpenApproval, { tab = it }, onOutbox, onPickFakt, onPickPhoto, vm::resumeOnboarding, onJarvis, onRahbar, onNotifications, onZayavka, onModule)
                 }
                 else -> TabBody(state, tab, vm::load, openObject, onOpenFakt, onOpenApproval, { tab = it }, onOutbox, onPickFakt, onPickPhoto, vm::resumeOnboarding, onJarvis, onRahbar, onNotifications, onZayavka, onModule)
@@ -158,20 +176,21 @@ fun HomeScreen(
         Box(Modifier.padding(padding).imePadding().fillMaxSize()) {
             if (state.qobiq) {
                 // New shell: places from the site registry (Bosh, Asboblar) + the app's own Profil; a tool opened from Asboblar keeps "Asboblar" lit, Back returns to the grid.
-                val places = qobiqRail(stringResource(R.string.qobiq_rail_bosh), stringResource(R.string.qobiq_rail_asboblar), stringResource(R.string.qobiq_rail_profil))
-                if (tab != 3 && tab != 4 && tab != ASBOB_TAB) BackHandler { tab = ASBOB_TAB }
+                val places = qobiqRail(stringResource(R.string.qu_rail_bosh), stringResource(R.string.qu_rail_suhbat), stringResource(R.string.qu_rail_asboblar), stringResource(R.string.qu_rail_ai), stringResource(R.string.qu_rail_men))
+                if (tab != 3 && tab != 4 && tab != ASBOB_TAB && tab != SUHBAT_TAB && tab != AI_TAB) BackHandler { tab = ASBOB_TAB }
                 val keyboardOpen = androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
                 QQobiqShell(
-                    places, selected = when (tab) { 3 -> "bosh"; 4 -> "profil"; else -> "asboblar" },
-                    onSelect = { id -> tab = when (id) { "bosh" -> 3; "profil" -> 4; else -> ASBOB_TAB } },
-                    modifier = Modifier.navigationBarsPadding(), showBar = !keyboardOpen,
+                    places, selected = when (tab) { 3 -> "bosh"; 4 -> "profil"; SUHBAT_TAB -> "suhbat"; AI_TAB -> "ai"; else -> "asboblar" },
+                    onSelect = { id -> tab = when (id) { "bosh" -> 3; "profil" -> 4; "suhbat" -> SUHBAT_TAB; "ai" -> AI_TAB; else -> ASBOB_TAB } },
+                    modifier = Modifier.navigationBarsPadding(), showBar = !keyboardOpen, badges = mapOf("bosh" to push.oqilmagan),
                 ) { content() }
             } else content()
         }
     }
 
     if (cabinetSheet) workspace?.let { w -> CabinetSheet(w.cabinets, onPick = { vm.chooseCabinet(it); cabinetSheet = false }, onDismiss = { cabinetSheet = false }) }
-    if (sheet) WorkplaceSheet(state.workplaces, state.selected, onPick = { vm.select(it); sheet = false }, onDismiss = { sheet = false })
+    if (searchSheet) QobiqQidiruvSheet(onObyekt = { searchSheet = false; openObject(it) }, onAsbob = { a -> searchSheet = false; asbobQuery = a.nom; tab = ASBOB_TAB }, onYop = { searchSheet = false })
+    if (sheet) WorkplaceSheet(if (state.qobiq) qobiqIshJoylari(state.workplaces, state.selected?.companyId) else state.workplaces, state.selected, onPick = { vm.select(it); sheet = false }, onDismiss = { sheet = false })
     SignOutDialog(signOut, onSend = vm::sendThenSignOut, onKeep = vm::keepAndSignOut, onDelete = vm::deleteAndSignOut, onCancel = vm::cancelSignOut)
 }
 

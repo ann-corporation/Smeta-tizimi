@@ -1,0 +1,334 @@
+{
+  "1 m² narxi": {
+    "ru": "Цена за 1 м²",
+    "en": "Price per 1 m²"
+  },
+  "1 m² {narx} dan": {
+    "ru": "1 м² от {narx}",
+    "en": "1 m² from {narx}"
+  },
+  "1 m² — {narx}": {
+    "ru": "1 м² — {narx}",
+    "en": "1 m² — {narx}"
+  },
+  "@username": {
+    "ru": "@username",
+    "en": "@username"
+  },
+  "Aloqa yo‘q. Birozdan keyin urinib ko‘ring.": {
+    "ru": "Нет связи. Попробуйте чуть позже.",
+    "en": "No connection. Please try again shortly."
+  },
+  "Balkon": {
+    "ru": "Балкон",
+    "en": "Balcony"
+  },
+  "Belgilar": {
+    "ru": "Обозначения",
+    "en": "Legend"
+  },
+  "Bog‘lanish uchun": {
+    "ru": "Для связи",
+    "en": "Get in touch"
+  },
+  "Bot tekshiruvidan o‘ting.": {
+    "ru": "Пройдите проверку на робота.",
+    "en": "Please complete the bot check."
+  },
+  "Bo‘sh xonadonlar": {
+    "ru": "Свободные квартиры",
+    "en": "Available apartments"
+  },
+  "Bo‘sh: {n}": {
+    "ru": "Свободно: {n}",
+    "en": "Available: {n}"
+  },
+  "Bron": {
+    "ru": "Бронь",
+    "en": "Reserved"
+  },
+  "Bu xonadon hozir band. Menejer boshqa variantlarni taklif qiladi.": {
+    "ru": "Эта квартира сейчас занята. Менеджер предложит другие варианты.",
+    "en": "This apartment is currently unavailable. A manager will suggest other options."
+  },
+  "Faqat bo‘sh": {
+    "ru": "Только свободные",
+    "en": "Available only"
+  },
+  "Filtr": {
+    "ru": "Фильтр",
+    "en": "Filter"
+  },
+  "Filtrga mos bo‘sh xonadon yo‘q.": {
+    "ru": "Нет свободных квартир по фильтру.",
+    "en": "No available apartments match the filter."
+  },
+  "Ismim va telefonimni sotuvchiga uzatishga va men bilan bog‘lanishga roziman.": {
+    "ru": "Согласен на передачу имени и телефона продавцу и на связь со мной.",
+    "en": "I agree to share my name and phone with the seller and to be contacted."
+  },
+  "Ismingiz": {
+    "ru": "Ваше имя",
+    "en": "Your name"
+  },
+  "Ismingizni kiriting.": {
+    "ru": "Введите имя.",
+    "en": "Please enter your name."
+  },
+  "Jami": {
+    "ru": "Итого",
+    "en": "Total"
+  },
+  "Karobka": {
+    "ru": "Бокс (без отделки)",
+    "en": "Shell"
+  },
+  "Maydon, dan (m²)": {
+    "ru": "Площадь от (м²)",
+    "en": "Area from (m²)"
+  },
+  "Maydon, gacha (m²)": {
+    "ru": "Площадь до (м²)",
+    "en": "Area to (m²)"
+  },
+  "Ma‘lumotlarni qayta ishlashga rozilik bering.": {
+    "ru": "Дайте согласие на обработку данных.",
+    "en": "Please consent to data processing."
+  },
+  "Menejer tez orada siz bilan bog‘lanadi.": {
+    "ru": "Менеджер скоро свяжется с вами.",
+    "en": "A manager will contact you soon."
+  },
+  "Narx, dan (mln so‘m)": {
+    "ru": "Цена от (млн сум)",
+    "en": "Price from (M UZS)"
+  },
+  "Narx, gacha (mln so‘m)": {
+    "ru": "Цена до (млн сум)",
+    "en": "Price to (M UZS)"
+  },
+  "Narxlar va holat o‘zgarishi mumkin. Aniq shartlar shartnomada belgilanadi.": {
+    "ru": "Цены и статус могут меняться. Точные условия — в договоре.",
+    "en": "Prices and availability may change. Exact terms are set in the contract."
+  },
+  "Narxni so‘rang": {
+    "ru": "Уточните цену",
+    "en": "Ask for price"
+  },
+  "Oq suvoq": {
+    "ru": "Белая штукатурка",
+    "en": "White plaster"
+  },
+  "Oshxona": {
+    "ru": "Кухня",
+    "en": "Kitchen"
+  },
+  "Pardoz": {
+    "ru": "Отделка",
+    "en": "Finish"
+  },
+  "Planirovkalar": {
+    "ru": "Планировки",
+    "en": "Floor plans"
+  },
+  "Qanday bog‘lanamiz": {
+    "ru": "Как связаться",
+    "en": "How to reach you"
+  },
+  "Qora suvoq": {
+    "ru": "Черновая штукатурка",
+    "en": "Rough plaster"
+  },
+  "Qo‘ng‘iroq qiling": {
+    "ru": "Позвоните мне",
+    "en": "Call me"
+  },
+  "Qo‘ng‘iroq qilish": {
+    "ru": "Позвонить",
+    "en": "Call us"
+  },
+  "Reyestr № {r}": {
+    "ru": "Реестр № {r}",
+    "en": "Registry № {r}"
+  },
+  "Ro‘yxat": {
+    "ru": "Список",
+    "en": "List"
+  },
+  "Sahifa topilmadi yoki sotuv to‘xtatilgan.": {
+    "ru": "Страница не найдена или продажа приостановлена.",
+    "en": "Page not found or sales are paused."
+  },
+  "Sahifani yuklab bo‘lmadi. Birozdan keyin urinib ko‘ring.": {
+    "ru": "Не удалось загрузить страницу. Попробуйте чуть позже.",
+    "en": "Could not load the page. Please try again shortly."
+  },
+  "Salom! {loyiha} haqida so‘ramoqchiman.": {
+    "ru": "Здравствуйте! Хочу узнать о {loyiha}.",
+    "en": "Hello! I would like to ask about {loyiha}."
+  },
+  "Salom! {loyiha}, {bino}, {raqam}-xonadon haqida so‘ramoqchiman.": {
+    "ru": "Здравствуйте! Хочу узнать о {loyiha}, {bino}, квартира {raqam}.",
+    "en": "Hello! I would like to ask about {loyiha}, {bino}, apartment {raqam}."
+  },
+  "Shaxmatka": {
+    "ru": "Шахматка",
+    "en": "Chessboard"
+  },
+  "Shunga o‘xshash variant so‘rash": {
+    "ru": "Запросить похожий вариант",
+    "en": "Ask for a similar option"
+  },
+  "Sotilgan": {
+    "ru": "Продана",
+    "en": "Sold"
+  },
+  "Sotuvda": {
+    "ru": "В продаже",
+    "en": "For sale"
+  },
+  "So‘rov qoldirish": {
+    "ru": "Оставить заявку",
+    "en": "Leave a request"
+  },
+  "So‘rov yuborilmadi. Birozdan keyin urinib ko‘ring.": {
+    "ru": "Заявка не отправлена. Попробуйте чуть позже.",
+    "en": "Request not sent. Please try again shortly."
+  },
+  "So‘rovingiz qabul qilindi": {
+    "ru": "Ваша заявка принята",
+    "en": "Your request has been received"
+  },
+  "Ta‘mirli": {
+    "ru": "С ремонтом",
+    "en": "Renovated"
+  },
+  "Telefon": {
+    "ru": "Телефон",
+    "en": "Phone"
+  },
+  "Telefon raqamini kiriting.": {
+    "ru": "Введите номер телефона.",
+    "en": "Please enter your phone number."
+  },
+  "Telegram": {
+    "ru": "Telegram",
+    "en": "Telegram"
+  },
+  "Telegram nomingiz": {
+    "ru": "Ваш ник в Telegram",
+    "en": "Your Telegram username"
+  },
+  "Telegram nomingizni kiriting.": {
+    "ru": "Введите ник в Telegram.",
+    "en": "Please enter your Telegram username."
+  },
+  "Telegramda yozing": {
+    "ru": "Напишите в Telegram",
+    "en": "Message me on Telegram"
+  },
+  "Topshirish: {sana}": {
+    "ru": "Сдача: {sana}",
+    "en": "Handover: {sana}"
+  },
+  "Tozalash": {
+    "ru": "Сбросить",
+    "en": "Reset"
+  },
+  "Umumiy maydon": {
+    "ru": "Общая площадь",
+    "en": "Total area"
+  },
+  "Vaqtincha bron qilingan. Bo‘shashi mumkin — so‘rov qoldiring.": {
+    "ru": "Временно забронирована. Может освободиться — оставьте заявку.",
+    "en": "Temporarily reserved. It may free up — leave a request."
+  },
+  "Veb-sayt": {
+    "ru": "Сайт",
+    "en": "Website"
+  },
+  "Xonalar": {
+    "ru": "Комнат",
+    "en": "Rooms"
+  },
+  "Yashash": {
+    "ru": "Жилая",
+    "en": "Living"
+  },
+  "Yopish": {
+    "ru": "Закрыть",
+    "en": "Close"
+  },
+  "Yuborilmoqda…": {
+    "ru": "Отправка…",
+    "en": "Sending…"
+  },
+  "Yuklanmoqda…": {
+    "ru": "Загрузка…",
+    "en": "Loading…"
+  },
+  "bron": {
+    "ru": "бронь",
+    "en": "reserved"
+  },
+  "mln": {
+    "ru": "млн",
+    "en": "M"
+  },
+  "mln so‘m dan": {
+    "ru": "от, млн сум",
+    "en": "M UZS from"
+  },
+  "mln so‘m gacha": {
+    "ru": "до, млн сум",
+    "en": "M UZS to"
+  },
+  "m²": {
+    "ru": "м²",
+    "en": "m²"
+  },
+  "m² dan": {
+    "ru": "от, м²",
+    "en": "m² from"
+  },
+  "m² gacha": {
+    "ru": "до, м²",
+    "en": "m² to"
+  },
+  "sotilgan": {
+    "ru": "продана",
+    "en": "sold"
+  },
+  "sotuvda": {
+    "ru": "в продаже",
+    "en": "for sale"
+  },
+  "so‘m": {
+    "ru": "сум",
+    "en": "UZS"
+  },
+  "xona": {
+    "ru": "комн.",
+    "en": "rooms"
+  },
+  "{n} xona": {
+    "ru": "{n}-комн.",
+    "en": "{n} rooms"
+  },
+  "{p}-podyezd": {
+    "ru": "{p}-й подъезд",
+    "en": "Entrance {p}"
+  },
+  "{q}-qavat": {
+    "ru": "{q}-й этаж",
+    "en": "Floor {q}"
+  },
+  "{raqam}-xonadon": {
+    "ru": "Квартира {raqam}",
+    "en": "Apartment {raqam}"
+  },
+  "{raqam}-xonadon, {holat}": {
+    "ru": "Квартира {raqam}, {holat}",
+    "en": "Apartment {raqam}, {holat}"
+  }
+}

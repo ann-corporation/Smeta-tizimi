@@ -17,7 +17,7 @@ class Prefs(private val sp: SharedPreferences) : PicksStore, WorkspaceCache {
     private val _company = MutableStateFlow(sp.getLong(KEY_COMPANY, -1L).takeIf { it > 0 })
     val selectedCompany: StateFlow<Long?> = _company.asStateFlow()
 
-    /** New Telegram-like shell (Bosh / Asboblar / Profil, like the site's `/q`): opt-in, the classic bottom bar stays the default. */
+    /** New Telegram-like shell (Bosh / Asboblar / Profil, like the site's `/q`): opt-in like the website's superadmin gate; the classic bottom bar stays the default until the owner approves. */
     private val _qobiq = MutableStateFlow(sp.getBoolean(KEY_QOBIQ, false))
     val qobiq: StateFlow<Boolean> = _qobiq.asStateFlow()
     fun setQobiq(on: Boolean) { sp.edit().putBoolean(KEY_QOBIQ, on).apply(); _qobiq.value = on }

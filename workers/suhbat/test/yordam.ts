@@ -68,6 +68,7 @@ export class Tarmoq {
       chat: id => this.chat(id),
       user: u => this.user(u),
       ws: async () => new Response('ws', { status: 200 }),
+      signal: async (users, f) => { for (const u of users) this.user(u).signal(f); },
     };
   }
 }

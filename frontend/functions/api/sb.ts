@@ -1,25 +1,18 @@
 /**
- * sb.ts — SUPABASE'DAN FAQAT O'QISH DARCHASI
+ * sb.ts — SUPABASE'DAN FAQAT O'QISH DARCHASI (Tizim_02: baza — haqiqat manbai)
  * ═══════════════════════════════════════════════════════════════════
  *
- * MAQSAD: sayt og'ir ma'lumotni Google Sheets o'rniga Postgres'dan
- * o'qisin. Sheets har so'rovda faylni ochadi va varaqni skanlaydi;
- * Postgres indeksdan o'qiydi.
- *
  * ⚠️ QAT'IY CHEKLOVLAR — bu darcha ATAYLAB tor:
- *   1) FAQAT O'QISH. `insert/update/delete` yo'q. Yagona haqiqat manbai
- *      Google Sheets bo'lib qoladi; Supabase — uning KO'ZGUSI.
- *      Ko'zguga yozish ikki manba yaratadi va ular albatta ajralib
- *      ketadi ([[soxta-malumot-buzilishlari]] naqshi).
- *   2) Jadval OQ RO'YXATI — faqat quyidagilar o'qiladi.
- *   3) Sessiya MAJBURIY — `/api/gas` bilan bir xil tekshiruv.
- *   4) `service_role` kaliti FAQAT serverda qoladi, brauzerga
- *      HECH QACHON yuborilmaydi.
+ *   1) FAQAT O'QISH. Yozish — `/api/sb-yoz` (RPC, aktor va ruxsat RPC ichida).
+ *   2) Jadval/ko'rinish OQ RO'YXATI (`RUXSAT_JADVALLAR`) + har biriga izolyatsiya
+ *      siyosati (`_shared/tenant-oqish.ts` OQISH_SIYOSATI) — ikkalasi teng (test).
+ *      `soro` — oq ro'yxatdagi `stable` RPC'lar (`t2_<soro>`), tenant turi bilan.
+ *   3) Sessiya MAJBURIY. 4) `service_role` kaliti FAQAT serverda.
  *
  * SO'ROV:
  *   POST /api/sb
- *   { "jadval": "holat", "filtr": "obyekt=eq.Amfiteatr",
- *     "ustunlar": "*", "tartib": "varaq.asc,qator.asc", "limit": 50000 }
+ *   { "jadval": "t2_obyekt", "filtr": "kompaniya_id=eq.17", "ustunlar": "id,nom", "limit": 500 }
+ *   { "soro": "pul_tahlil_v2", "kompaniya_id": 17 }
  *
  * JAVOB:
  *   { ok: true, qatorlar: [...], soni: 1234, ms: 87 }
@@ -52,16 +45,15 @@ const RUXSAT_JADVALLAR = new Set([
      ikki tizim ma’lumoti aralashib, qaysi raqam qayerdan kelgani
      bilinmay qoladi. */
   't2_kompaniya', 't2_obyekt', 't2_obyekt_jami', 't2_daraxt', 't2_qator',
-  't2_narx', 't2_manba', 't2_xom', 't2_lrv',
-  't2_kozgu', 't2_ozgarish', 't2_sozlama',
+  't2_narx', 't2_manba', 't2_ozgarish', 't2_sozlama',
   /* F2 / FAKT (E bosqichi) */
   't2_akt', 't2_akt_qator', 't2_akt_reestr', 't2_shartnoma_bog_kompaniya', 't2_qator_holat', 't2_faktura', 't2_ish_turi', 't2_shaxsiy_smeta',
-  'v_erp_kadrlar_dashboard', 'v_erp_texnika_dashboard', 'v_erp_taminot_dashboard', 'v_erp_sifat_dashboard', 't2_grafik_holat', 'v_boss_init', 'v_boss_data',
+  't2_grafik_holat', 'v_boss_init', 'v_boss_data',
   't2_birja_rfq', 't2_birja_taklif', 't2_sklad_qoldiq', 't2_sklad_harakat', 't2_m29_hujjat',
   /* NARXLAR MARKAZI — hammasi FAQAT O'QISH uchun ko'rinishlar.
      `t2_narx_qol_xavf` — odamning qo'lda tuzatgan narxi himoyasiz
      qolgan qatorlar; u BO'SH bo'lishi kerak. */
-  't2_narx_markaz', 't2_topilmaganlar', 't2_narx_sana', 't2_narx_qol_xavf',
+  't2_narx_markaz', 't2_topilmaganlar', 't2_narx_qol_xavf',
   /* F2/FAKT TAHLIL - Sheets skanlash o'rniga bazadan aggregatsiya */
   't2_f2_kat_oy', 't2_f2_tafsilot',
   /* VIBORKA — har obyektga xos material tanlash/xarid nazorati
@@ -88,15 +80,12 @@ const RUXSAT_JADVALLAR = new Set([
   't2_narx_protokol_royxat', 't2_narx_protokol_qator',
   /* Smeta versiyasi → farq → da'vo (PTO-CORE-001, 2026-10-26): tashqi versiya, pozitsiyalar, moslik/qaror, da'vo o'qish modeli. */
   't2_smeta_versiya', 't2_smeta_versiya_pozitsiya', 't2_smeta_versiya_moslik', 't2_smeta_versiya_dava',
-  /* Smeta CONST (2026-10-27): qator muhridan farq — o'zgargan / o'chirilgan / qo'shilgan, avval/endi. */
-  't2_qator_muhr_farq',
+  /* Smeta CONST qator muhri farqi — jadval emas, faqat `qator_muhr_farq_obyekt_v1` RPC orqali o'qiladi (2026-12-14). */
   /* KORZINKA — bekor qilingan obyekt/smeta/sklad harakat (3 jadval
      birlashgan VIEW — `holat='bekor'`, is_deleted EMAS). */
   't2_korzinka',
   /* AUDIT & LOGLAR (2026-08-27, Antigravity SQL + Claude qo'llagan) */
   't2_audit_reestr',
-  /* OBYEKT HUJJATLARI — har obyektga bog'langan loyiha/tasdiqlangan fayllar */
-  't2_obyekt_hujjat_royxat',
   /* MUSTAQIL RESURSLAR (M:N) — sklad/kadr/texnika bitta obyektga emas,
      junction jadval orqali bir nechta obyektga bog'lanadi (2026-08-27,
      Antigravity SQL + Claude qattiqlashtirgan). */
@@ -178,7 +167,7 @@ export const onRequestPost: PagesFunction<{
       versiya?: string;
       soro?: string; obyekt_id?: number; kompaniya_id?: number; akt_id?: number; job_id?: number;
       shartnoma_id?: number;
-      /* pul_tahlil_v1 (2026-10-24) */
+      /* pul_tahlil_v2 (2026-10-24) */
       davr_gacha?: string; davr_dan?: string; dalil_kat?: string; dalil_turi?: string;
       /* ABC kutubxona qidiruvi (2026-10-01). */
       q?: string; kat?: string; items?: Array<{ nom?: string; birlik?: string }>;
@@ -258,10 +247,8 @@ export const onRequestPost: PagesFunction<{
         aosr_slichitelniy_v1: 'obyekt_kompaniya_actor',
         /* АОСР sana muammolari (20270212000900): teskari / kelajak / sanasiz aktlar ro'yxati (obyekt bo'yicha). stable; a'zolik (_t2_tomon_azo) RPC ichida. */
         aosr_sana_muammo_v1: 'obyekt_kompaniya_actor',
-        /* AOSR <-> smeta ommaviy bog'lash (20270212000800): taklif va «akt yo'q» hisoboti. stable; a'zolik + obyekt tegishliligi RPC ichida ham tekshiriladi. */
+        /* AOSR <-> smeta ommaviy bog'lash (20270212000800): taklif. stable; a'zolik + obyekt tegishliligi RPC ichida ham tekshiriladi. */
         aosr_bog_taklif_v1: 'obyekt_kompaniya_actor',
-        aosr_yetishmaydi_v1: 'obyekt_kompaniya_actor',
-        aosr_hajm_farq_v1: 'obyekt_kompaniya_actor',
         /* Tezlik (20261212800000): bir nechta obyekt nakrutkasi BITTA so'rovda. Tenant: kompaniya a'zoligi + har obyekt shu kompaniyaniki; RPC ichida actor a'zoligi qayta tekshiriladi. */
         obyekt_nakrutka_paket_v1: 'obyekt_paket_actor',
         shartnoma_qamrov_ol_v1: 'shartnoma_actor',
@@ -326,7 +313,6 @@ export const onRequestPost: PagesFunction<{
         /* Egasi 2026-10-26: 1C akt-sverka importi — Продажа ↔ F2 moslash (F2 ustama bilan), to'lov taqsimoti. `stable`, a'zolik + f2.read ichida. */
         sverka_moslash_v1: 'kompaniya_actor',
         /* Egasi 2026-10-24: rahbarlar uchun pul tahlili (P0) — kategoriya × {smeta, F2} + zanjir. `stable`; a'zolik + f2.read + financial.read. */
-        pul_tahlil_v1: 'kompaniya_actor',
         pul_tahlil_v2: 'kompaniya_actor',
         /* Egasi 2026-10-27: «Парк объектининг молиявий таҳлили» — 16 ko'rsatkich (tizim + qo'lda). `stable`; a'zolik + financial.read. */
         moliya_tahlil_v1: 'kompaniya_actor',
@@ -527,7 +513,7 @@ export const onRequestPost: PagesFunction<{
           q.set('p_oldin', String(o));
         }
       }
-      if (['aosr_slichitelniy_v1', 'aosr_bog_taklif_v1', 'aosr_yetishmaydi_v1', 'aosr_hajm_farq_v1'].includes(String(so.soro)) && (so as { limit?: unknown }).limit != null) {
+      if (['aosr_slichitelniy_v1', 'aosr_bog_taklif_v1'].includes(String(so.soro)) && (so as { limit?: unknown }).limit != null) {
         const lim = Number((so as { limit?: unknown }).limit);
         if (!Number.isInteger(lim) || lim < 1 || lim > 1000) return Response.json({ ok: false, error: 'limit 1..1000' });
         q.set('p_limit', String(lim));
@@ -763,7 +749,7 @@ export const onRequestPost: PagesFunction<{
         if (typeof oy !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$/.test(oy)) return Response.json({ ok: false, error: "oy noto'g'ri" });
         q.set('p_shartnoma_id', String(sh)); q.set('p_oy', oy.length === 7 ? `${oy}-01` : oy);
       }
-      if (so.soro === 'pul_tahlil_v1' || so.soro === 'pul_tahlil_v2') {
+      if (so.soro === 'pul_tahlil_v2') {
         for (const [kalit, param] of [['obyekt_id', 'p_obyekt_id'], ['shartnoma_id', 'p_shartnoma_id']] as const) {
           const v = so[kalit];
           if (v == null || String(v) === '') continue;
@@ -781,7 +767,7 @@ export const onRequestPost: PagesFunction<{
           if (!['ЧЕЛ', 'МАШ', 'МАТ', 'МАТ_ODDIY', 'М/К', 'КАБ', 'БЕЗСКЛАД', 'ОБ', 'KATSIZ'].includes(so.dalil_kat)) return Response.json({ ok: false, error: "dalil_kat noto'g'ri" });
           q.set('p_dalil_kat', so.dalil_kat);
         }
-        if (so.soro === 'pul_tahlil_v2' && so.dalil_turi != null && so.dalil_turi !== '') {
+        if (so.dalil_turi != null && so.dalil_turi !== '') {
           if (so.dalil_turi !== 'xarajat') return Response.json({ ok: false, error: "dalil_turi noto'g'ri" });
           q.set('p_dalil_turi', 'xarajat');
         }

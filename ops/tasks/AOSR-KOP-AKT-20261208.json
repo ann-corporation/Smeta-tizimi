@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/aosr-kop-akt",
   "base_sha": "46461c286",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     "supabase/migrations/20270212002200_t2_aosr_kop_akt_v1.sql",
     "supabase/migrations/20270212002200_t2_aosr_kop_akt_v1.rollback.sql",
