@@ -96,6 +96,17 @@ jobs:
             grep -q '"oyna":false' resp.json && break
             sleep 5
           done
+      # Korzinka: 30 kundan eski arxiv yozuvlarini avto-tozalash (bitta chaqiruv, partiya <= 30; yana bo'lsa ertaga).
+      - name: Korzinka tozalash
+        if: steps.darvoza.outputs.skip != 'true'
+        run: |
+          if [ -z "$BILDIRISHNOMA_CRON_KALIT" ] || [ -z "$PROD_URL" ]; then exit 0; fi
+          code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/arxiv-tick" \
+            -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" \
+            --data '{"amal":"korzinka"}' --max-time 120 || echo 000)
+          echo "HTTP $code"; head -c 300 resp.json; echo
+          [ "$code" != "200" ] && echo "::warning::korzinka tozalash muvaffaqiyatsiz (HTTP $code)"
+          exit 0
       # t2_qator_muhr yuklamasi R2 ga: Worker cron'da 3000 qatorlik blok CPU chegarasiga sig'magan (2026-12-03 dan beri 0 blok).
       # Endi Pages yo'li: chaqiruvga BITTA 500 qatorlik blok (~0,3 MB), snapshot sikli bilan bir xil xatoga chidamlilik.
       - name: Muhr sovutish

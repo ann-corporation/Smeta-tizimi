@@ -1,0 +1,82 @@
+/**
+ * men.ts - YAGONA «men» PAKETI (egasi 2026-12-09: har yuklanishda 5 ta takroriy so'rov o'rniga bitta).
+ *   GET /api/men[?kompaniya_id=N] -> {
+ *     ok, v, sessiya (= /api/sessiya), men (= /api/company?me=1), tizim_ruxsat ({ruxsat, superadmin}),
+ *     kompaniya_id, modullar (= modul_holat_v1.modullar), tanlov (= /api/modullarim), balanslar ({[kompaniya_id]: son}) }
+ * Bo'lak muvaffaqiyatsiz bo'lsa u `null` (klient eski endpointga qaytadi); eski endpointlar o'zgarmagan.
+ * Ruxsat: har bo'lak eski eshik bilan bir xil (a'zolik + company.read; actor DOIM sessiyadan). ETag + `private, no-cache`.
+ * Og'ir hisob yo'q: faqat mavjud yengil RPC lar parallel; t2_men_v1 isolate'da birlashtirilgan (meBirUchish).
+ */
+import { cachedAuthority } from '../_shared/permission-policy';
+import { tekshir } from '../_shared/auth';
+import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
+import { sessiyaJavob } from '../_shared/sessiya-javob';
+import { callRpc, meBirUchish, stirBelgilari } from '../_shared/men-oqish';
+
+type Env = { SESSIYA_KALIT: string; SUPABASE_URL: string; SUPABASE_KEY: string };
+const HDR = { 'Cache-Control': 'private, no-cache', Vary: 'Cookie' };
+
+async function etag(s: string): Promise<string> {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return '"' + [...new Uint8Array(d)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('') + '"';
+}
+const bo = async <T,>(f: () => Promise<T | null>): Promise<T | null> => { try { return await f(); } catch { return null; } };
+
+export const onRequestGet: PagesFunction<Env> = async (ctx) => {
+  const env = ctx.env;
+  let sess = cachedAuthority(ctx) ?? await tekshir(ctx.request.headers.get('Cookie'), env.SESSIYA_KALIT);
+  if (!sess) return Response.json({ ok: false }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+  const tekshirilgan = sess;
+  sess = cachedAuthority(ctx) ?? await roleAuthority(sess, env);
+  if (!sess && sessiyaYaroqsizmi(tekshirilgan)) return yaroqsizSessiyaJavob();
+  if (!sess) return Response.json({ ok: false, code: 'AUTHORITY_UNAVAILABLE' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  const actor = Number(sess.foydalanuvchi_id);
+  if (!Number.isSafeInteger(actor) || actor <= 0) return Response.json({ ok: false, code: 'AUTH_REQUIRED' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+
+  const q = Number(new URL(ctx.request.url).searchParams.get('kompaniya_id'));
+  const azo = (id: number) => Array.isArray(sess!.kompaniyalar) && sess!.kompaniyalar.some((a) => a.kompaniya_id === id);
+  const kid = Number.isSafeInteger(q) && q > 0 && azo(q) ? q : null;
+  const oqiydi = (id: number) => sess!.rol === 'superadmin' || !sess!.permissionsByCompany || !!sess!.permissionsByCompany[id]?.includes('company.read');
+
+  const [men, tizim, modullar, tanlov, balans] = await Promise.all([
+    bo(async () => {
+      const { r, j } = await meBirUchish(env, actor);
+      return r.ok && j?.ok === true ? await stirBelgilari(env, j) : null;
+    }),
+    bo(async () => {
+      const { r, j } = await callRpc(env, 't2_tizim_xaritasi_ruxsat_tekshir_v1', { p_actor_id: actor });
+      return r.ok && j && j.ok !== false ? { ruxsat: j.ruxsat === true, superadmin: j.superadmin === true } : null;
+    }),
+    bo(async () => {
+      if (!kid || !oqiydi(kid)) return null;
+      const { r, j } = await callRpc(env, 't2_modul_holat_v1', { p_kompaniya_id: kid, p_actor_id: actor });
+      return r.ok && j?.ok === true && Array.isArray(j.modullar) ? j.modullar : null;
+    }),
+    bo(async () => {
+      if (!kid) return null;
+      const { r, j } = await callRpc(env, 't2_modul_tanlov_oqi_v1', { p_actor_id: actor, p_kompaniya_id: kid });
+      return r.ok && j?.ok === true ? { tanlangan: j.tanlangan ?? [], tartib: j.tartib ?? [], versiya: j.versiya ?? 0 } : null;
+    }),
+    /* Ikki balans: shaxsiy ish joyi + tanlangan kompaniya (a'zo bo'lgan ish joylari bo'yicha; yengil sum, narx/harakat jadvallarisiz). */
+    bo(async () => {
+      const ids = new Set<number>();
+      if (kid) ids.add(kid);
+      const { r, j } = await meBirUchish(env, actor);
+      const kl: any[] = r.ok && Array.isArray(j?.context_kompaniyalar) ? j.context_kompaniyalar : [];
+      const sh = kl.find((k) => k?.turi === 'shaxsiy' && k.faol !== false && k.membership_role != null && azo(Number(k.kompaniya_id)));
+      if (sh) ids.add(Number(sh.kompaniya_id));
+      const out: Record<string, number> = {};
+      await Promise.all([...ids].map(async (id) => {
+        const b = await callRpc(env, 't2_token_balans', { p_kompaniya_id: id });
+        const n = Number(b.j);
+        if (b.r.ok && b.j != null && Number.isFinite(n)) out[String(id)] = n;
+      }));
+      return out;
+    }),
+  ]);
+
+  const body = JSON.stringify({ ok: true, v: 1, sessiya: sessiyaJavob(sess, env.SESSIYA_KALIT), men, tizim_ruxsat: tizim, kompaniya_id: kid, modullar, tanlov, balanslar: balans });
+  const tag = await etag(body);
+  if (ctx.request.headers.get('If-None-Match') === tag) return new Response(null, { status: 304, headers: { ...HDR, ETag: tag } });
+  return new Response(body, { headers: { ...HDR, ETag: tag, 'Content-Type': 'application/json' } });
+};

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -22,6 +22,8 @@ vi.mock('../api/t2-token', () => ({ tokenHolatOl: vi.fn(async (id: number) => ({
 vi.mock('../api/t2-obyektlar-kesh', () => ({ useT2ObyektlarRoyxati: () => ({ obyektlar: [{ id: 5, nom: 'Anor residence' }, { id: 6, nom: 'SINOV obyekt' }], yuklanmoqda: false, xato: '' }) }));
 vi.mock('../umumiy/ui/CommandPalette', () => ({ CommandPalette: () => null }));
 import QobiqShell from './QobiqShell';
+import { tokenHolatOl } from '../api/t2-token';
+import { balansOzgardi } from '../lib/token/balans-signal';
 
 const qur = (yol = '/q/asboblar') => render(
   <QueryClientProvider client={new QueryClient()}>
@@ -86,5 +88,15 @@ describe('Qobiq qobig‘i', () => {
     expect(screen.getByText('BOSH')).toBeTruthy();
     fireEvent.click(screen.getByTestId('qobiq-profil'));
     expect(screen.getByTestId('qobiq-eski')).toBeTruthy();
+  });
+
+  it('token sarflangach yuqori paneldagi balans qayta so‘rovsiz yangilanadi', async () => {
+    qur();
+    const komp = await screen.findByTestId('balans-kompaniya');
+    await vi.waitFor(() => expect(komp.textContent).toContain('4\u2009300'));
+    const oldin = vi.mocked(tokenHolatOl).mock.calls.length;
+    act(() => balansOzgardi(1, 4250));
+    await vi.waitFor(() => expect(screen.getByTestId('balans-kompaniya').textContent).toContain('4\u2009250'));
+    expect(vi.mocked(tokenHolatOl).mock.calls.length).toBe(oldin);
   });
 });

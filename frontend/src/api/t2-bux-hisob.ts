@@ -5,6 +5,7 @@
  */
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yozAmali, type AktNatija } from './supabase';
+import type { KompaniyaPnlJavob } from '../lib/buxgalteriya/kompaniya-pnl';
 
 export type BuxHisob = { kod: string; nom_uz: string; nom_ru: string; tur: string; kontragent_analitika: boolean; faol: boolean; standart: boolean; tekshirilsin?: boolean };
 export type BuxMoslik = { kalit: string; dt_kod: string | null; kt_kod: string | null; qiymat: number | null; izoh: string | null };
@@ -177,7 +178,24 @@ export type ObyektPnl = {
 export type ObyektPnlHujjat = { id: number; sana: string; dt: string; kt: string; manba_tur: string; manba_id: number | null; tur: string; summa: number; hujjat: string | null };
 export type ObyektPnlHujjatlar = { ok: true; rejim: 'hujjatlar'; obyekt_id: number; obyekt_nom: string | null; qism: string; dan: string | null; gacha: string | null; jami: number; limit: number; qatorlar: ObyektPnlHujjat[] };
 export const buxObyektPnlOl = (k: number, f: BuxFiltr) => oqi<ObyektPnl | ObyektPnlHujjatlar>('bux_obyekt_pnl_v1', k, f);
-export const buxMatManba = (kompaniyaId: number, manba: 'xarajat' | 'daftar', operationId: string): Promise<AktNatija & { code?: string; xabar?: string; mat_manba_a?: string }> =>
+/**
+ * Kompaniya foyda/zarar + F-3/F-2 tenglik (S4b): KESHLI o'qish /api/kesh (POST -> t2_kesh_bux_pnl_v1; og'ir hisob bir marta, fon yangilaydi).
+ * Javob: tayyor natija | {hisoblanmoqda:true} (UI ~30 s da qayta so'raydi) | eskirgan:true (eski natija + fon yangilamoqda).
+ */
+export async function buxKompaniyaPnlOl(k: number, f: { dan?: string | null; gacha?: string | null; obyektIds?: number[] } = {}): Promise<{ ok: true; natija: KompaniyaPnlJavob } | { ok: false; error: string }> {
+  try {
+    const body: Record<string, unknown> = { rpc: 't2_kesh_bux_pnl_v1', kompaniya_id: k };
+    if (f.dan) body.dan = f.dan;
+    if (f.gacha) body.gacha = f.gacha;
+    if (f.obyektIds?.length) body.obyekt_ids = f.obyektIds;
+    const r = await vaqtliOqish('/api/kesh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json() as { ok: boolean; natija?: (KompaniyaPnlJavob & { code?: string }) | null; error?: string };
+    if (!j.ok || !j.natija) return { ok: false, error: j.error || 'Kompaniya foydasini o‘qib bo‘lmadi.' };
+    if ((j.natija as { ok?: boolean }).ok !== true) return { ok: false, error: buxXato({ code: (j.natija as { code?: string }).code }) };
+    return { ok: true, natija: j.natija };
+  } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
+}
+export const buxMatManba =(kompaniyaId: number, manba: 'xarajat' | 'daftar', operationId: string): Promise<AktNatija & { code?: string; xabar?: string; mat_manba_a?: string }> =>
   yozAmali({ amal: 'bux_mat_manba_v1', kompaniya_id: kompaniyaId, manba, operation_id: operationId });
 /** M-29 narxli sarf (S2): qoida holati + narxsiz sarf (baho topilmagan -> 2010 ga tushmaydi, null != 0). */
 export type M29Qoida = { yoqilgan: boolean; sabab: string | null; ogohlantirish: string[]; dt_kod: string | null; kt_kod: string | null };

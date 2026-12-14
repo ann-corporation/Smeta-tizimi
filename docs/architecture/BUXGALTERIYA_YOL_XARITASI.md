@@ -75,3 +75,10 @@ S0 (1 kun, ishonch) + S1 (egasi savoli: «MAT: buxgalteriya vs prixod farqi» da
 - `t2_sklad_harakat` da material id yo'q: kalit `nomi` ga tayanadi (imlo farqi → farq signali yolg'on chiqishi mumkin); S1 da «bir xil nom variantlari» tavsiyasi, katalog — alohida qaror.
 - Supabase Free IO: migratsiya `create index concurrently` emas (Supabase tranzaksiyasi) — kichik jadvalda indeks, lekin `t2_bux_provodka` katta bo'lsa tungi oynada.
 - NSFO 2027: reja ma'lumot bo'lgani uchun xavf past; hisobot shakllari (S10) o'zgarishi mumkin.
+
+## 7. Holat (2026-12-14, S4b)
+Main'da bor (migratsiya + ekran): S0-S4, S6 (OSV sverka), S7 (QQS/ESF), S8, S10, S11. Qolgan: S5 (rahbar pult daftarga), S9 (davr/yil yopish checklist).
+**S4b (bu PR, 20270212004100):** kompaniya foyda/zarari (obyektlar bo'yicha + jami; har obyekt = 	2_bux_obyekt_pnl_v1 AYNAN, yangi pul formulasi yo'q) +
+F-3/F-2 tenglik (	2_bux_pnl_tenglik_v1: F-3 manbasi <-> daftar 9010+QQS, F-2 saqlangan <-> jonli aktlar; faqat solishtirish) +
+keshli o'ram 	2_kesh_bux_pnl_v1 (tur ux_pnl, 	2_hisob_kesh/	2_hisob_navbat, fon ishchi 	2_bux_pnl_fon_ishchi_v1, cron 	2_bux_pnl_fon) +
+ekran Buxgalteriya > «Kompaniya foydasi». Prodga qo'llanmagan.

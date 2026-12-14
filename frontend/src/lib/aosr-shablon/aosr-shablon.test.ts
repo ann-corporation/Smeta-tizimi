@@ -8,6 +8,7 @@ import { CELLS_COMMON, CELLS_NO_SUB, CELLS_WITH_SUB, UMUMIY_QOIDALAR, aktKatakla
 import { aosrShablonXlsx, aosrShablonZip, shablonBaytlari } from './yoz';
 import { aosrShablonPdf } from './pdf';
 import { AKT_SUBLI_B64, AKT_SUBSIZ_B64 } from './shablon-baytlar';
+import { SINOV_TURI_RU, sinovQatorlari } from './sinov-matn';
 
 const AKT: AosrKirish = {
   tur: 'aosr', raqam: '10', sana: '2026-12-05', ishNomi: 'Прокладка кабелей питания насосов', obyektNomi: 'Объект 153 «Суний кўл»',
@@ -134,6 +135,29 @@ describe('AOSR shablon: sanasiz, bo\'sh qiymat, ommaviy, shablon yaxlitligi', ()
     const t = performance.now();
     for (let i = 0; i < 20; i++) aosrShablonXlsx(AKT);
     expect((performance.now() - t) / 20).toBeLessThan(150);
+  });
+});
+
+describe('AOSR shablon: sinov, АУ va seriya', () => {
+  it('sinov akti: parametrlar 1-bandda, faqat bor qiymatlar, seriya sarlavhada', () => {
+    const r = oqi(aosrShablonXlsx({
+      ...AKT, tur: 'sinov', raqam: '17', seriyaNom: 'Фонтан В2', asosRaqam: '12', ishTavsifi: 'Испытан трубопровод В2.',
+      sinov: { sinov_turi: 'gidravlik', r_ishchi: 0.6, r_sinov: '0.9', bosim_birlik: 'MPa', ushlab_turish_daq: 10, bosim_tushishi: null, manometr_no: 'М-115', qiyoslash_muddati: '2027-03-01', natija: 'ushladi' },
+    }));
+    expect(r.q('A6')).toBe('АКТ ИСПЫТАНИЯ № 17 (Фонтан В2)');
+    expect(r.q('B31')).toBe([
+      'Испытан трубопровод В2.', 'Испытание к акту № 12', 'Вид испытания: Гидравлическое испытание', 'Рабочее давление Рраб = 0,6 МПа',
+      'Испытательное давление Рисп = 0,9 МПа', 'Время выдержки под давлением: 10 мин', 'Манометр № М-115 (поверка до «01» марта 2027 г.)', 'Результат: испытание выдержал',
+    ].join('\n'));
+  });
+  it('АУ akti sarlavhasi; oddiy АОСР da sinov qatorlari qo\'shilmaydi', () => {
+    expect(aktKataklari({ ...AKT, tur: 'ustanovka', raqam: 'АУ-4' }).kataklar.get('A6')).toBe('АКТ УСТАНОВКИ (МОНТАЖА) ОБОРУДОВАНИЯ № АУ-4');
+    expect(aktKataklari({ ...AKT, sinov: { sinov_turi: 'gidravlik', natija: 'ushladi' } }).kataklar.get('B31')).toBe('Проложены кабели питания насосов.');
+  });
+  it('7 sinov turi nomlangan; bo\'sh sinov — qator yo\'q', () => {
+    expect(Object.keys(SINOV_TURI_RU).sort()).toEqual(['gidravlik', 'izolyatsiya_yerga_ulash', 'kompleks', 'kosa_suv_otkazmaslik', 'pnevmatik', 'quvur_yuvish', 'uskuna_alohida']);
+    expect(sinovQatorlari(null)).toEqual([]);
+    expect(sinovQatorlari({ natija: 'turmadi' })).toEqual(['Результат: испытание не выдержал']);
   });
 });
 

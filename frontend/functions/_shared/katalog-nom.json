@@ -43,10 +43,6 @@
   "ru": "Чертежи и ревизии",
   "en": "Drawings and revisions"
  },
- "Direktor pulti": {
-  "ru": "Директорский пульт",
-  "en": "Director console"
- },
  "Disk": {
   "ru": "Диск",
   "en": "Disk"
@@ -123,10 +119,6 @@
   "ru": "Мои пространства",
   "en": "My workspaces"
  },
- "Kadrlar va texnika": {
-  "ru": "Кадры и техника",
-  "en": "Staff & equipment"
- },
  "Kadrlar, KPI va ish haqi": {
   "ru": "Кадры, KPI и зарплата",
   "en": "HR, KPI and payroll"
@@ -154,10 +146,6 @@
  "Laboratoriya (sinov so‘rovlari)": {
   "ru": "Лаборатория (запросы на испытания)",
   "en": "Laboratory (test requests)"
- },
- "Loyiha ishtirokchilari": {
-  "ru": "Участники проекта",
-  "en": "Project participants"
  },
  "Loyiha va smeta": {
   "ru": "Проект и смета",
@@ -363,6 +351,10 @@
   "ru": "Технадзор",
   "en": "Technical supervision"
  },
+ "Texnika": {
+  "ru": "Техника",
+  "en": "Equipment"
+ },
  "Tizim o‘rganishi": {
   "ru": "Обучение системы",
   "en": "System learning"
@@ -410,14 +402,6 @@
  "Yuk birjasi": {
   "ru": "Биржа грузов",
   "en": "Freight exchange"
- },
- "Yuk chaqirish": {
-  "ru": "Вызвать груз",
-  "en": "Request a load"
- },
- "Zayavkalar": {
-  "ru": "Заявки",
-  "en": "Requests"
  },
  "⚙ Kompaniya": {
   "ru": "⚙ Компания",

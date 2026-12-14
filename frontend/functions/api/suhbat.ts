@@ -13,6 +13,7 @@
 import { sessiyaOl, type Sess } from '../_shared/auth';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
+import { botIdmi, botProfillari } from '../_shared/bot-katalog';
 
 export type SuhbatEnv = { SESSIYA_KALIT: string; SUPABASE_URL: string; SUPABASE_KEY: string; SUHBAT?: { fetch: (r: Request) => Promise<Response> } };
 type J = Record<string, unknown>;
@@ -88,8 +89,11 @@ async function worker(env: SuhbatEnv, req: Request): Promise<{ status: number; b
 async function profillar(env: SuhbatEnv, u: number, idlar: Iterable<number | null | undefined>): Promise<J> {
   const uniq = [...new Set([...idlar].filter((x): x is number => typeof x === 'number' && x > 0))].slice(0, 200);
   if (!uniq.length) return {};
-  const j = await rpc(env, 't2_suhbat_profillar_v1', { p_actor_id: u, p_idlar: uniq });
-  return j?.ok === true && j.profillar && typeof j.profillar === 'object' ? (j.profillar as J) : {};
+  const botlar = botProfillari(uniq); // F6 xizmat botlari: ism katalogdan (DB chaqirilmaydi)
+  const odamlar = uniq.filter(x => !botIdmi(x));
+  if (!odamlar.length) return botlar;
+  const j = await rpc(env, 't2_suhbat_profillar_v1', { p_actor_id: u, p_idlar: odamlar });
+  return { ...botlar, ...(j?.ok === true && j.profillar && typeof j.profillar === 'object' ? (j.profillar as J) : {}) };
 }
 
 const chiqar = (w: { status: number; body: J }, qoshimcha: J = {}) =>

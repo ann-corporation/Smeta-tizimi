@@ -12,6 +12,7 @@ import { t, tilTayyorla } from './i18n/til'
 import { kuzatuvniBoshlash } from './_shared/kuzatuv';
 import { reloadQoriqchisiniTozala, versiyaKuzatuvi } from './_shared/versiya';
 import { ustamaKeshiniUla } from './umumiy/ui/ustama-kesh';
+import { menPaketniUla } from './api/men-paket';
 
 import { swRoyxat } from './lib/usta/sw-register';
 import { klaviaturaKorinishiniUla } from './lib/mobil/klaviatura-korinish';
@@ -34,6 +35,7 @@ const queryClient = new QueryClient({
 })
 
 ustamaKeshiniUla(queryClient);
+menPaketniUla(queryClient);
 
 import { Component, type ReactNode } from 'react';
 

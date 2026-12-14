@@ -1,0 +1,24 @@
+{
+  "id": "BUXGALTERIYA-S4B-20261214",
+  "title": "Buxgalteriya S4b: kompaniya foyda/zarar + F-3/F-2 tenglik (akt-sverka) + kesh/fon (t2_kesh_bux_pnl_v1) + «Kompaniya foydasi» ekrani",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/bux-keyingi",
+  "base_sha": "589a4a086",
+  "status": "in_review",
+  "depends_on": ["BUXGALTERIYA-S4-20261204", "HISOB-KESH-20261209"],
+  "must_read": ["AGENTS.md", "docs/architecture/BUXGALTERIYA_YOL_XARITASI.md", "docs/architecture/BUXGALTERIYA_1C_ORNIGA.md"],
+  "owns": [
+    "supabase/migrations/20270212004100_t2_bux_kompaniya_pnl_kesh_v1.sql",
+    "supabase/migrations/20270212004100_t2_bux_kompaniya_pnl_kesh_v1.rollback.sql",
+    "supabase/migrations/20270212004100_t2_bux_kompaniya_pnl_kesh_v1.acceptance.sql",
+    "supabase/tests/bux-kompaniya-pnl-pglite.mjs",
+    ".github/workflows/bux-obyekt-pnl-sql.yml",
+    "frontend/src/admin/buxgalteriya/KompaniyaFoyda.tsx",
+    "frontend/src/lib/buxgalteriya/kompaniya-pnl.ts",
+    "frontend/src/lib/buxgalteriya/kompaniya-pnl.test.ts",
+    "frontend/src/i18n/lugat/qism/buxgalteriya-kompaniya-pnl.json"
+  ],
+  "production_write_allowed": false,
+  "note": "Migratsiya prodga qollanmagan. Yangi pul formulasi YOQ: obyekt foydasi = t2_bux_obyekt_pnl_v1 AYNAN, kompaniya = yigindi; tenglik faqat solishtirish. Umumiy fayllarga additive: functions/_shared/kesh-rpc.ts (7-oram), Buxgalteriya.tsx (tab), t2-bux-hisob.ts, ilovalar.ts. _t2_bux_sync/_t2_bux_kerak_*, mavjud kesh ishchisi va qobiq fayllariga TEGILMAGAN."
+}

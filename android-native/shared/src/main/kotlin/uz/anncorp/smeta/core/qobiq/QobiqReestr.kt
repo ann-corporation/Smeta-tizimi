@@ -25,6 +25,15 @@ data class QobiqObyektTab(val kod: String, val nom: String, val sahifa: String, 
 @Serializable
 data class QobiqAsbobGuruhi(val guruh: String, val sahifalar: List<String>)
 
+/** Sozlama 3 qatlami (F4): Men / Kompaniya / Pult. `platforma`: qaysi ilovada ("veb", "windows", "android"); Pult faqat veb. */
+@Serializable
+data class QobiqSozlamaQatlam(val kod: String, val belgi: String = "", val nom: String, val yol: String = "", val kim: String = "hamma", val platforma: List<String> = emptyList())
+
+@Serializable
+data class QobiqSozlamaBolim(val qatlam: String, val kod: String, val nom: String, val izoh: String? = null, val ruxsat: String? = null)
+
+@Serializable
+data class QobiqSozlama(val qatlamlar: List<QobiqSozlamaQatlam> = emptyList(), val bolimlar: List<QobiqSozlamaBolim> = emptyList())
 @Serializable
 data class QobiqReestr(
     val versiya: Int,
@@ -37,7 +46,13 @@ data class QobiqReestr(
     val obyektTablari: List<QobiqObyektTab> = emptyList(),
     val asbobNomlari: Map<String, String> = emptyMap(),
     val asboblar: List<QobiqAsbobGuruhi> = emptyList(),
+    val sozlama: QobiqSozlama = QobiqSozlama(),
 ) {
+    /** Shu ilovada ko'rinadigan sozlama qatlamlari (reestr platforma bo'yicha; Pult — faqat veb). */
+    fun sozlamaQatlamlari(platforma: String): List<QobiqSozlamaQatlam> = sozlama.qatlamlar.filter { platforma in it.platforma }
+
+    fun sozlamaBolimlari(qatlam: String): List<QobiqSozlamaBolim> = sozlama.bolimlar.filter { it.qatlam == qatlam }
+
     /** Uy bo'limi (sayt `QOBIQ_UY`): `uy: true` bo'lgani, bo'lmasa birinchisi. */
     val uy: QobiqBolim get() = bolimlar.firstOrNull { it.uy } ?: bolimlar.first()
 

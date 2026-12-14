@@ -20,6 +20,18 @@ describe('POST /api/arxiv-tick', () => {
     const r = await onRequestPost(ctx({ 'X-Cron-Kalit': KALIT }, { amal: 'tikla', jadval: 't2_qator', r2_key: 'arxiv/t2_qator/2026/01/a.ndjson.gz', sha256: 'a'.repeat(64) }));
     expect(r.status).toBe(400);
   });
+  it('korzinka: t2_korzinka_tozala_v1 ni 30 kun / 30 partiya bilan chaqiradi', async () => {
+    const chaqiruv: { url: string; body: unknown }[] = [];
+    const asl = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init?: RequestInit) => { chaqiruv.push({ url: String(url), body: JSON.parse(String(init?.body)) }); return Response.json({ ok: true, tozalandi: 2, bogliq_qoldi: 1 }); }) as typeof fetch;
+    try {
+      const r = await onRequestPost(ctx({ 'X-Cron-Kalit': KALIT }, { amal: 'korzinka' }));
+      expect(r.status).toBe(200);
+      expect(await r.json()).toMatchObject({ ok: true, tozalandi: 2, bogliq_qoldi: 1 });
+      expect(chaqiruv[0].url).toContain('/rpc/t2_korzinka_tozala_v1');
+      expect(chaqiruv[0].body).toEqual({ p_kun: 30, p_limit: 30, p_kompaniya_id: null });
+    } finally { globalThis.fetch = asl; }
+  });
   it('oyna 17:00-06:00 UTC: GitHub cron kechikkan vaqtlari (01:16, 04:04, 18:24) oynaga tushadi', () => {
     for (const s of ['21:30', '23:59', '00:00', '01:16', '04:04', '05:59', '17:00', '18:24']) expect(oynadaMi(new Date(`2026-11-15T${s}:00Z`)), s).toBe(true);
     for (const s of ['06:00', '12:00', '14:00', '16:59']) expect(oynadaMi(new Date(`2026-11-15T${s}:00Z`)), s).toBe(false);

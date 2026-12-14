@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { t } from '../i18n/til';
 import { QOBIQ_OYNA_NOMI } from './reestr';
-import { xabardanQobiqYol } from './oynaXabar';
+import { oynagaYolYubor, xabardanQobiqYol } from './oynaXabar';
 
 export const OYNA_MAX = 3;
 
@@ -19,14 +19,23 @@ type Ctx = { korsat(e: Elem | null): void; slot(el: HTMLElement | null): void };
 
 const OynaKontekst = createContext<Ctx | null>(null);
 
-/** Sof: yangi so'rov uchun yozuv topish/qo'shish; OYNA_MAX dan oshsa eng eski (faoldan boshqa) chiqariladi. */
-export function oynaXotiraYangila(royxat: readonly Yozuv[], kompKey: string, e: Elem, hozir: number, keyingiId: number): { royxat: Yozuv[]; faolId: number } {
+const yolQismi = (m: string) => m.split('?')[0];
+
+/** Sof: yangi so'rov uchun yozuv topish/qo'shish; OYNA_MAX dan oshsa eng eski (faoldan boshqa) chiqariladi.
+ *  Yuklangan oynada shu sahifa ochiq bo'lsa (faqat `?…` farq qiladi, masalan «+» → `?yangi=1`), yangi oyna ochilmaydi:
+ *  `yonalt` — oyna ichida (qayta yuklamasdan) shu manzilga o'tish kerak. */
+export function oynaXotiraYangila(royxat: readonly Yozuv[], kompKey: string, e: Elem, hozir: number, keyingiId: number): { royxat: Yozuv[]; faolId: number; yonalt: string | null } {
   const joriy = royxat.filter((y) => y.kompKey === kompKey);
-  const bor = joriy.find((y) => y.joriy === e.manzil || y.manzil === e.manzil);
-  if (bor) return { royxat: joriy.map((y) => (y.id === bor.id ? { ...y, tegdi: hozir } : y)), faolId: bor.id };
+  const bor = joriy.find((y) => y.joriy === e.manzil)
+    ?? joriy.find((y) => y.yuklandi && yolQismi(y.joriy) === yolQismi(e.manzil))
+    ?? joriy.find((y) => y.manzil === e.manzil);
+  if (bor) {
+    const yonalt = bor.joriy !== e.manzil && bor.yuklandi ? e.manzil : null;
+    return { royxat: joriy.map((y) => (y.id === bor.id ? { ...y, tegdi: hozir, joriy: yonalt ?? y.joriy } : y)), faolId: bor.id, yonalt };
+  }
   const yangi: Yozuv = { id: keyingiId, kompKey, manzil: e.manzil, joriy: e.manzil, sarlavha: e.sarlavha ?? '', yuklandi: false, tegdi: hozir };
   const qoldi = [...joriy].sort((a, b) => b.tegdi - a.tegdi).slice(0, OYNA_MAX - 1);
-  return { royxat: [...qoldi, yangi], faolId: yangi.id };
+  return { royxat: [...qoldi, yangi], faolId: yangi.id, yonalt: null };
 }
 
 export function OynaXotira({ children }: { children: ReactNode }) {
@@ -48,6 +57,7 @@ export function OynaXotira({ children }: { children: ReactNode }) {
     royxatRef.current = n.royxat;
     setRoyxat(n.royxat);
     setFaolId(n.faolId);
+    if (n.yonalt) oynagaYolYubor(oynalar.current.get(n.faolId)?.contentWindow ?? null, n.yonalt);
   }, [kompKey]);
   const royxatRef = useRef<Yozuv[]>([]);
   royxatRef.current = royxat;
