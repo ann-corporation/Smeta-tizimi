@@ -5,6 +5,10 @@ declare a bigint; x jsonb; v_n jsonb; v_it jsonb; v_kid bigint; v_start timestam
 begin
   select u.id into a from public.t2_foydalanuvchi u join public.t2_azolik z on z.foydalanuvchi_id = u.id and z.holat = 'faol' and z.rol = 'boss' where u.holat = 'faol' order by u.id limit 1;
   if a is null then raise exception 'ACC: sinov uchun faol boss topilmadi'; end if;
+  -- 0. toza boshlash: 004200 acceptance bir tranzaksiyada shu foydalanuvchiga bugungi sinov kartasini ('sinov') qoldiradi; unique (foydalanuvchi, bot, sana)
+  --    tufayli bugungi haqiqiy karta o'rniga o'sha qator qaytardi. Bu faqat ROLLBACK ichidagi fixture; mahsulot xatosi emas (kuniga bitta karta qoidasi).
+  delete from public.t2_bot_xabar where foydalanuvchi_id = a;
+  delete from public.t2_bot_sozlama where foydalanuvchi_id = a;
   -- 1. yoqilgan bo'lmasa — hech narsa yaratilmaydi
   x := public.t2_bot_ish_v1(a, 'kutilmoqda');
   if x ->> 'sabab' <> 'OCHIQ' then raise exception 'ACC1 %', x; end if;
