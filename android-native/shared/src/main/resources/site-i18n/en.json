@@ -876,7 +876,7 @@
 "Bajarilgan ish (akt)":"Work done (act)",
 "Bajarilgan ish faktini kiriting":"Enter completed work progress",
 "Bajarilgan ish faktini kiritish":"Enter actuals of completed work",
-"Bajarilgan ish faqat tasdiqlangan F-2 bo‘yicha ko‘rsatiladi. Hozircha tasdiqlangan F-2 yo‘q.":"Completed work is shown only from approved F-2 acts. There are no approved F-2 acts yet.",
+"Bajarilgan ish faqat tasdiqlangan F-2 bo‘yicha ko‘rsatiladi. Eski umumiy akt summasi bajarilgan ish deb hisoblanmaydi.":"Completed work is shown only from approved F-2 acts. The old combined act total is not counted as completed work.",
 "Bajarilgan ish hajmini jurnalga kiriting.":"Enter the completed work volume in the journal.",
 "Bajarilgan ish hajmini kiriting":"Enter the volume of completed work",
 "Bajarilgan ish kiritilmagan":"No completed work entered",

@@ -107,7 +107,7 @@ function Xulosa({ data, e, ph }: { data: Dashboard; e: BossExecutive | null; ph:
   return (
     <section aria-label={t('Portfel xulosasi')} className="flex flex-col gap-2">
       {!e && <div role="status" className="fz-note fz-note--warn"><AlertTriangle aria-hidden="true" />
-        <span>{t('Bajarilgan ish faqat tasdiqlangan F-2 bo‘yicha ko‘rsatiladi. Hozircha tasdiqlangan F-2 yo‘q.')}</span></div>}
+        <span>{t('Bajarilgan ish faqat tasdiqlangan F-2 bo‘yicha ko‘rsatiladi. Eski umumiy akt summasi bajarilgan ish deb hisoblanmaydi.')}</span></div>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {/* To'g'ridan-to'g'ri xarajat (ustamasiz) alohida plitka EMAS: u shu uchlikning 3-qatori (aralash turlar chalkashmasin). */}
         {e && <UstamaXulosaKarta obyektlar={obyektlar.map((o, i) => ({ ...o, nom: e.objects[i]?.name }))} ustamasiz={amount(e.totals.estimate_known)} kompaniyaId={data.kompaniya.kompaniya_id} izoh={smetaIzoh} />}

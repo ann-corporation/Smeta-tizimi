@@ -876,7 +876,7 @@
 "Bajarilgan ish (akt)":"Выполненные работы (акт)",
 "Bajarilgan ish faktini kiriting":"Внесите факт выполненных работ",
 "Bajarilgan ish faktini kiritish":"Ввод факта выполненных работ",
-"Bajarilgan ish faqat tasdiqlangan F-2 bo‘yicha ko‘rsatiladi. Hozircha tasdiqlangan F-2 yo‘q.":"Выполненные работы показываются только по утверждённым Ф-2. Утверждённых Ф-2 пока нет.",
+"Bajarilgan ish faqat tasdiqlangan F-2 bo‘yicha ko‘rsatiladi. Eski umumiy akt summasi bajarilgan ish deb hisoblanmaydi.":"Выполненные работы показываются только по утверждённым F-2. Старая общая сумма актов не считается выполненной работой.",
 "Bajarilgan ish hajmini jurnalga kiriting.":"Введите объём выполненных работ в журнал.",
 "Bajarilgan ish hajmini kiriting":"Внесите объём выполненных работ",
 "Bajarilgan ish kiritilmagan":"Выполненные работы не внесены",
