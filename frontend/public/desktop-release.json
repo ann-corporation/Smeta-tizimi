@@ -1,10 +1,10 @@
 {
-  "version": "0.2.6",
+  "version": "0.3.0",
   "arch": "x64",
-  "generatedAtUtc": "2026-11-18T18:07:45Z",
-  "file": "QURAI-0.2.6.msi",
-  "bytes": 49479026,
-  "sha256": "9827c97267e99b842a22e8d63cb96e86a510c0ce446e00c41c965f75a94bf1ed",
+  "generatedAtUtc": "2026-12-14T17:57:11Z",
+  "file": "QURAI-0.3.0.msi",
+  "bytes": 52571507,
+  "sha256": "14a5ed3ef56f3322f3afcfbb1bc0cf6b9f202a29a7cb96a1b5010d979fb7f278",
   "signature": "NotSigned",
   "signerThumbprint": null
 }
