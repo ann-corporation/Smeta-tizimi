@@ -19,7 +19,8 @@ const KATALOG = new Set(['company.member.manage', 'company.profile.update', 'com
   'procurement.read', 'procurement.write', 'procurement.approve', 'supply.offer', 'supply.fulfil',
   /* 2026-11-04 HR + KPI (F1 katalogida bor) */ 'hr.write', 'hr.tabel.write', 'payroll.write',
   /* usta Bugun (20261108010000 katalogida bor) */ 'self.work.write',
-  /* omborchi kirim/chiqim (20261108010000 katalogida bor) */ 'warehouse.write']);
+  /* omborchi kirim/chiqim (20261108010000 katalogida bor) */ 'warehouse.write',
+  /* material izi 2-bosqich: MJSh qabuli va bugalter tasdig'i (DB t2_permission_catalog_v2 da bor) */ 'warehouse.receive', 'accounting.approve']);
 const bolak = (p: string) => p.split('|');
 
 describe('yozish buyruqlari reyestri', () => {
@@ -50,5 +51,13 @@ describe('yozish buyruqlari reyestri', () => {
       expect(writeCommandPermission(a)).toBe('smeta.write');
     }
     expect(writeCommandPermission('m29_bajar_v1')).toBe('fakt.write');
+    expect(writeCommandPermission('m29_bajar_v2')).toBe('fakt.write');
+    expect(writeCommandPermission('m29_tasdiq_yarat_v1')).toBe('fakt.write');
+    expect(writeCommandPermission('m29_tasdiq_pto_v1')).toBe('f2.approve');
+    expect(writeCommandPermission('m29_tasdiq_mjsh_v1')).toBe('warehouse.receive');
+    expect(writeCommandPermission('m29_tasdiq_bugalter_v1')).toBe('accounting.approve');
+    expect(writeCommandPermission('sklad_mjsh_tayinla_v1')).toBe('accounting.approve');
+    expect(writeCommandPermission('sklad_mjsh_qabul_v1')).toBe('warehouse.receive');
+    expect(writeCommandPermission('sklad_mjsh_kirim_tasdiq_v1')).toBe('warehouse.receive');
   });
 });
