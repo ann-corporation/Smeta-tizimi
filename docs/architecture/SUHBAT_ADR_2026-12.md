@@ -117,5 +117,5 @@ salom{oq} (o'qilmaganlar), oyxat/xabar (suhbat), signal{k} — ildirish | kuti
 | token balansi | 	2_token_harakat INSERT trigger (kompaniya a'zolariga, <= 200) | shu |
 | yangi versiya | /api/signal-tick {k:'versiya'} (deploydan keyin CI/qo'lda chaqiriladi) | 1 so'rov |
 
-Yoqish (egasi, qo'lda; migratsiya 20270212009460_t2_signal_push_v1 qo'llangandan keyin): create extension pg_net; vault'ga qurai_push_kalit; 	2_signal_push_sozlama da url/yoqilgan; Pages sirri PUSH_KALIT. Sozlanmaguncha trigger hech narsa qilmaydi.
+Yoqish (egasi, qo'lda; migratsiya 20270212003700_t2_signal_push_v1 qo'llangandan keyin): create extension pg_net; vault'ga qurai_push_kalit; t2_signal_push_sozlama da url/yoqilgan; Pages sirri PUSH_KALIT. Sozlanmaguncha trigger hech narsa qilmaydi.
 Zaxira: WS tushganda ekranlar >= 10 daqiqada ko'rinib turgan varaqda bir marta o'qiydi; WS ochiq bo'lsa davriy so'rov yo'q. Android'da FCM klienti yo'q: WS faqat ilova oldingi planda.
