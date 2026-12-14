@@ -27,7 +27,7 @@ export const UMUMIY_PROFIL: readonly string[] = ['ish-joylarim', 'obyektlar', 'd
 
 export const ROL_PROFILLARI: readonly RolProfil[] = [
   { rol: 'pto', tugmalar: ['obyektlar', 'f2-tayyorlash', 'fakt', 'smeta-narxlash', 'nakopitelniy', 'holat'] },
-  { rol: 'bugalter', tugmalar: ['obyektlar', 'moliya', 'shartnoma-liniya', 'nakopitelniy', 'f2-tarix', 'documents'] },
+  { rol: 'bugalter', tugmalar: ['moliya', 'buxgalteriya', 'shartnoma-liniya', 'f2-tarix', 'nakopitelniy', 'obyektlar'] },
   { rol: 'prorab', tugmalar: ['fakt', 'obyektlar', 'm29', 'holat', 'aosr', 'zayavka'] },
   { rol: 'boss', tugmalar: ['dashboard', 'moliya', 'holat', 'f2-reestr', 'qarzdorlik', 'kompaniya'] },
   { rol: 'rahbar', tugmalar: ['dashboard', 'moliya', 'holat', 'f2-reestr', 'qarzdorlik', 'documents'] },

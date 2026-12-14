@@ -110,4 +110,26 @@ describe('monitor { bot:true } — tugmasiz ishlaydi', () => {
     expect(await (await monitor()).json()).toMatchObject({ bot: 'yaxshi', avto: { webhook: 'joyida', menyu: 'joyida', buyruqlar: 'joyida' } });
     expect(t.set).toEqual([]);
   });
+  it('MONITOR_EGASI_ID sozlanmagan bo‘lsa ham bot o‘zi sozlanadi (faqat egasiga xabar yo‘q)', async () => {
+    const t = telegram({});
+    const r = await monitor({ ...ENV, MONITOR_EGASI_ID: '' });
+    expect(r.status).toBe(200);
+    const j = await r.json() as { bot: string; avto: Record<string, string> };
+    expect(j.avto).toEqual({ webhook: 'ornatildi', menyu: 'ornatildi', buyruqlar: 'ornatildi' });
+    expect(t.set.map((x) => x.metod)).toContain('setWebhook');
+    expect(t.yuborilgan).toEqual([]);
+  });
+  it('egasisiz va muammo qolsa — xabar yuborilmaydi, egasi:false', async () => {
+    const t = telegram({});
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const u = String(url);
+      if (!u.includes('api.telegram.org')) return Response.json({ ok: true });
+      if (u.endsWith('getWebhookInfo')) return Response.json({ ok: true, result: { url: 'https://boshqa.uz/x', allowed_updates: [] } });
+      if (u.endsWith('sendMessage')) { t.yuborilgan.push('x'); return Response.json({ ok: true, result: {} }); }
+      return Response.json({ ok: false, error_code: 400, description: 'rad' });
+    }));
+    const j = await (await monitor({ ...ENV, MONITOR_EGASI_ID: '' })).json() as Record<string, unknown>;
+    expect(j).toMatchObject({ ok: true, telegram: false, egasi: false });
+    expect(t.yuborilgan).toEqual([]);
+  });
 });

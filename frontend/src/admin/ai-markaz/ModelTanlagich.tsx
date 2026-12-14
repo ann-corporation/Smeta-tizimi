@@ -73,7 +73,7 @@ function Qator({ m, narx, tavsiya, katalogda, tanlangan, onTanla }: { m: ModelMo
  */
 export function ModelTanlagich({ profil, qiymat, katalog, rejim, onTanla, yorliq, ixcham = false }: {
   profil: string; qiymat: string | null; katalog: ModelKatalogi[]; rejim: 'superadmin' | 'kompaniya'; onTanla: (modelId: string | null) => void; yorliq: string;
-  /** Telefon: narx qatori va В«TalabВ» izohi yashirin (joy tejash); ro'yxat ichida narx baribir ko'rinadi. */
+  /** Telefon: narx qatori va «Talab» izohi yashirin (joy tejash); ro'yxat ichida narx baribir ko'rinadi. */
   ixcham?: boolean;
 }) {
   const [och, setOch] = useState(false);

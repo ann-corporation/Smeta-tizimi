@@ -31,6 +31,7 @@ import { naryadHujjat } from '../../lib/naryad/hujjat';
 import { kelishuvHisob, koefTaklif, ustaBirlikNorm } from '../../lib/naryad/kelishuv';
 import { birlikOdam, lugatKengaytir, lugatOrnat, odamNomi } from '../../lib/qurilish-lugat';
 import { TAJRIBA_BELGI, friksiyaYoz, tajribaKalit, tajribaNatija, tajribaTaklif, tajribaYoz, useFriksiya, type TajribaTaklif } from '../../lib/osuvchi';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 const kirit = 'w-full rounded-md border border-border bg-surface px-2 py-1.5 text-[13px] text-text outline-none focus:border-accent';
 const tugma = 'inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-[13px] hover:border-accent disabled:opacity-50';
@@ -46,7 +47,7 @@ const sonOl = (s: string): number | null => {
 const pul = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '—' : v.toLocaleString('ru-RU', { maximumFractionDigits: 2 }));
 const hajmFmt = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '—' : v.toLocaleString('ru-RU', { maximumFractionDigits: 4 }));
 const holatNomi = (h: NaryadHolat) => t(HOLAT_NOMI[h]);
-const bugun = () => new Date().toISOString().slice(0, 10);
+const bugun = () => bugunToshkent();
 
 /** O'rganish kaliti: smeta qatori shifri + nomi (kompaniya va obyektdan mustaqil). */
 const qatorKalit = (q: { kod?: string | null; nom?: string | null }): string => tajribaKalit(`${q.kod ?? ''} ${q.nom ?? ''}`);

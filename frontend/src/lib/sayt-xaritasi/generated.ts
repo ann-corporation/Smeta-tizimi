@@ -52,6 +52,7 @@ export const GENERATED_SITE_MAP = {
     "/admin/laboratoriya",
     "/admin/hujjat-aylanish",
     "/admin/logistika",
+    "/admin/xarid",
     "/admin/zayavka",
     "/admin/tender",
     "/admin/yuk-birjasi",
@@ -113,6 +114,8 @@ export const GENERATED_SITE_MAP = {
     "holat/:id",
     "fakt",
     "foto",
+    "xarid",
+    "zayavka",
     "pult",
     "dashboard",
     "f2-tayyorlash",
@@ -224,7 +227,6 @@ export const GENERATED_SITE_MAP = {
     "smeta",
     "daraxt",
     "tolov",
-    "zayavka",
     "f2native",
     "faktura",
     "erp",
@@ -1413,6 +1415,30 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "usta_zayavka_v1",
       "rpc": "t2_usta_zayavka_v1"
+    },
+    {
+      "amal": "zayavka_sorov_v1",
+      "rpc": "t2_zayavka_sorov_v1"
+    },
+    {
+      "amal": "zayavka_tasdiq_v1",
+      "rpc": "t2_zayavka_tasdiq_v1"
+    },
+    {
+      "amal": "zayavka_xarid_oldim_v1",
+      "rpc": "t2_zayavka_xarid_oldim_v1"
+    },
+    {
+      "amal": "zayavka_xarid_keldi_v1",
+      "rpc": "t2_zayavka_xarid_keldi_v1"
+    },
+    {
+      "amal": "zayavka_xarid_tolandi_v1",
+      "rpc": "t2_zayavka_xarid_tolandi_v1"
+    },
+    {
+      "amal": "zayavka_xarid_bekor_v1",
+      "rpc": "t2_zayavka_xarid_bekor_v1"
     },
     {
       "amal": "fakt_belgila_v2",

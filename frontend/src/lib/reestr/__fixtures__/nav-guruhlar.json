@@ -702,6 +702,20 @@
         "ikonka": "ClipboardList",
         "sahifalar": [
           {
+            "yol": "/admin/xarid",
+            "ilova": "xarid",
+            "nom": "Xarid navbati",
+            "ruxsat": [
+              "control.company.read",
+              "procurement.read",
+              "procurement.write",
+              "procurement.approve",
+              "warehouse.receive",
+              "accounting.write"
+            ],
+            "modul": "module.erp"
+          },
+          {
             "yol": "/admin/zayavka",
             "ilova": "xarid",
             "nom": "Zayavkalar",

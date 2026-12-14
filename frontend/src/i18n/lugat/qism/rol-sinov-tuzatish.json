@@ -1,0 +1,142 @@
+{
+ "Xush kelibsiz! Hisobingiz tayyor, {n} token sovg‘a. Birinchi obyektingizni oching.": {
+  "ru": "Добро пожаловать! Аккаунт готов, {n} токенов в подарок. Создайте свой первый объект.",
+  "en": "Welcome! Your account is ready, {n} tokens as a gift. Create your first project site."
+ },
+ "Ro‘yxatdan o‘tganingizga {n} token sovg‘a (taxminan {f2} ta F-2). Obuna yo‘q: faqat ishlatgan hujjatingiz uchun to‘laysiz.": {
+  "ru": "За регистрацию {n} токенов в подарок (примерно {f2} Ф-2). Подписки нет: платите только за созданные документы.",
+  "en": "{n} tokens as a sign-up gift (about {f2} F-2 forms). No subscription: you pay only for the documents you make."
+ },
+ "Telefon raqam yoki login": {
+  "ru": "Номер телефона или логин",
+  "en": "Phone number or login"
+ },
+ "Bu sahifa": {
+  "ru": "Эта страница",
+  "en": "This page"
+ },
+ "Ish joyi yuklanmoqda…": {
+  "ru": "Рабочее пространство загружается…",
+  "en": "Loading workspace…"
+ },
+ "Chiqib, qayta kirish": {
+  "ru": "Выйти и войти снова",
+  "en": "Sign out and sign in again"
+ },
+ "Global rejim": {
+  "ru": "Глобальный режим",
+  "en": "Global mode"
+ },
+ "{nima} bitta kompaniyaga tegishli ma’lumotni ko‘rsatadi. Yuqoridagi «Ish joyi» ro‘yxatidan kompaniyani tanlang.": {
+  "ru": "«{nima}» показывает данные одной компании. Выберите компанию в списке «Рабочее пространство» вверху.",
+  "en": "“{nima}” shows data of one company. Pick a company in the “Workspace” list at the top."
+ },
+ "Siz hali hech qaysi kompaniyaga a’zo emassiz.": {
+  "ru": "Вы пока не состоите ни в одной компании.",
+  "en": "You are not a member of any company yet."
+ },
+ "Kompaniya oching yoki direktordan qo‘shishini so‘rang.": {
+  "ru": "Откройте компанию или попросите директора добавить вас.",
+  "en": "Open a company or ask a director to add you."
+ },
+ "Kompaniya tanlanmagan": {
+  "ru": "Компания не выбрана",
+  "en": "No company selected"
+ },
+ "{nima} uchun yuqoridagi «Ish joyi» ro‘yxatidan kompaniyani tanlang.": {
+  "ru": "Для раздела «{nima}» выберите компанию в списке «Рабочее пространство» вверху.",
+  "en": "For “{nima}”, pick a company in the “Workspace” list at the top."
+ },
+ "Yuqoridagi «Ish joyi» tanlovidagi faol kompaniya uchun. Boshqa kompaniyani boshqarish uchun avval uni yuqoridan tanlang.": {
+  "ru": "Для активной компании из списка «Рабочее пространство» вверху. Чтобы управлять другой компанией, сначала выберите её вверху.",
+  "en": "For the active company in the “Workspace” list at the top. To manage another company, pick it at the top first."
+ },
+ "Kompaniya ochildi va faol ish joyi sifatida tanlandi.": {
+  "ru": "Компания открыта и выбрана как активное рабочее пространство.",
+  "en": "The company is open and selected as your active workspace."
+ },
+ "Avvalgi versiyadagi qatorlar": {
+  "ru": "Строки из предыдущей версии",
+  "en": "Rows from the previous version"
+ },
+ "Yana {n} ta qator bor. Ularni yangi smeta versiyasi sifatida yuklang.": {
+  "ru": "Ещё {n} строк. Загрузите их как новую версию сметы.",
+  "en": "{n} more rows. Upload them as a new estimate version."
+ },
+ "Excel fayl (.xlsx, .xlsm, .xls). Varaqlar avtomatik aniqlanadi. Saqlashdan oldin natijani ko‘rasiz, hech narsa darhol yozilmaydi.": {
+  "ru": "Файл Excel (.xlsx, .xlsm, .xls). Листы определяются автоматически. Перед сохранением вы увидите результат, ничего не записывается сразу.",
+  "en": "Excel file (.xlsx, .xlsm, .xls). Sheets are detected automatically. You will see the result before saving; nothing is written right away."
+ },
+ "Paket tayyorlanmoqda…": {
+  "ru": "Пакет готовится…",
+  "en": "Preparing package…"
+ },
+ "Tasdiqlangan paketni yuklash": {
+  "ru": "Загрузить подтверждённый пакет",
+  "en": "Upload the confirmed package"
+ },
+ "Avval «Men robot emasman» tekshiruvidan o‘ting": {
+  "ru": "Сначала пройдите проверку «Я не робот»",
+  "en": "Please complete the \"I'm not a robot\" check first"
+ },
+ "Obyekt saqlandi": {
+  "ru": "Объект сохранён",
+  "en": "Object saved"
+ },
+ "Obyekt nomi va joylashuvi": {
+  "ru": "Название и расположение объекта",
+  "en": "Object name and location"
+ },
+ "Superadmin · platforma": {
+  "ru": "Суперадмин · платформа",
+  "en": "Superadmin · platform"
+ },
+ "To‘lov va xarajatlarni ochish": {
+  "ru": "Открыть платежи и расходы",
+  "en": "Open payments and expenses"
+ },
+ "Ochiq ko‘rsatmalar": {
+  "ru": "Открытые предписания",
+  "en": "Open directives"
+ },
+ "kechikkan ko‘rsatma": {
+  "ru": "просроченных предписаний",
+  "en": "overdue directives"
+ },
+ "token ≈ {s} soʻm · sarflangan: {n} token": {
+  "ru": "токенов ≈ {s} сум · израсходовано: {n} токенов",
+  "en": "tokens ≈ {s} soum · spent: {n} tokens"
+ },
+ "Kamida 4 belgi yozing: chek raqami yoki karta oxirgi 4 raqami.": {
+  "ru": "Введите не менее 4 символов: номер чека или последние 4 цифры карты.",
+  "en": "Enter at least 4 characters: receipt number or last 4 card digits."
+ },
+ "A‘zo qo‘shildi": {
+  "ru": "Участник добавлен",
+  "en": "Member added"
+ },
+ "Lavozim saqlandi": {
+  "ru": "Должность сохранена",
+  "en": "Role saved"
+ },
+ "Ruxsatlar saqlandi": {
+  "ru": "Права сохранены",
+  "en": "Permissions saved"
+ },
+ "Usta, brigadir, omborchi va boshqa lavozimlar pastdagi «Taklif havolalari» orqali qo‘shiladi.": {
+  "ru": "Мастера, бригадиры, кладовщики и другие должности добавляются через «Ссылки-приглашения» ниже.",
+  "en": "Foremen, crew leads, storekeepers and other roles are added through \"Invite links\" below."
+ },
+ "F-2 ni tasdiqlash": {
+  "ru": "Утверждение Ф-2",
+  "en": "Approve F-2"
+ },
+ "F-2 № {r} tasdiqlansinmi? Keyin uni faqat storno yoki bekor qilish orqali o‘zgartirish mumkin.": {
+  "ru": "Утвердить Ф-2 № {r}? После этого изменить её можно только сторно или отменой.",
+  "en": "Approve F-2 No. {r}? After that it can only be changed by a reversal or cancellation."
+ },
+ "Bajarilgan ish faqat tasdiqlangan F-2 bo‘yicha ko‘rsatiladi. Eski umumiy akt summasi bajarilgan ish deb hisoblanmaydi.": {
+  "ru": "Выполненные работы показываются только по утверждённым F-2. Старая общая сумма актов не считается выполненной работой.",
+  "en": "Completed work is shown only from approved F-2 acts. The old combined act total is not counted as completed work."
+ }
+}

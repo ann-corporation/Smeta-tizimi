@@ -21,6 +21,7 @@ import {
   Clock, CheckCircle2, XCircle, Check, Info, Settings2, Building,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { toast } from '../../umumiy/ui/Toast';
 import { KompaniyaSozlamaPanel } from '../../components/kompaniya-sozlama/KompaniyaSozlamaPanel';
 import { StirBelgi } from '../../umumiy/ui/StirBelgi';
 import { yangiOperationId } from '../../api/supabase';
@@ -168,7 +169,7 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
                         {AZO_ROLLAR.map((r) => <option key={r} value={r}>{rolNomi(r)}</option>)}
                       </select>
                       <button type="button" className="fz-btn fz-btn--primary fz-btn--sm" disabled={cmd.azoRol.isPending}
-                        onClick={() => cmd.azoRol.mutate({ azolik_id: a.azolik_id, rol: yangiRol }, { onSuccess: () => setTahrirId(null) })}>{t('saqlash')}</button>
+                        onClick={() => cmd.azoRol.mutate({ azolik_id: a.azolik_id, rol: yangiRol }, { onSuccess: () => { setTahrirId(null); toast(t('Lavozim saqlandi'), 'ok'); } })}>{t('saqlash')}</button>
                       <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" onClick={() => setTahrirId(null)}>{t('bekor')}</button>
                     </span>
                   ) : <span className="fz-stamp" title={a.rol}>{rolNomi(a.rol)}</span>}</td>
@@ -213,12 +214,13 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
               {AZO_ROLLAR.map((r) => <option key={r} value={r}>{rolNomi(r)}</option>)}
             </select>
             <button type="button" className="fz-btn fz-btn--primary" disabled={cmd.azoQosh.isPending || !azoLogin.trim()}
-              onClick={() => cmd.azoQosh.mutate({ kompaniya_id: kompaniyaId, login: azoLogin.trim(), rol: azoRol }, { onSuccess: () => setAzoLogin('') })}>
+              onClick={() => cmd.azoQosh.mutate({ kompaniya_id: kompaniyaId, login: azoLogin.trim(), rol: azoRol }, { onSuccess: () => { setAzoLogin(''); toast(t('A‘zo qo‘shildi'), 'ok'); } })}>
               {cmd.azoQosh.isPending ? <Loader2 className="animate-spin" size={15} /> : t('A‘zo qo‘shish')}
             </button>
             {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
             {cmd.azoQosh.isError && <div className="sm:col-span-3"><Xato matn={xatoMatn((cmd.azoQosh.error as any)?.code)} /></div>}
             <div className="sm:col-span-3"><OdamTaklifForma kompaniyaId={kompaniyaId} /></div>
+            <p className="text-[12px] text-text-mute sm:col-span-3">{t('Usta, brigadir, omborchi va boshqa lavozimlar pastdagi «Taklif havolalari» orqali qo‘shiladi.')}</p>
             <p className="flex items-center gap-1 text-[12px] text-text-mute sm:col-span-3"><ShieldCheck size={12} /> {t('superadmin roli bu yerdan berilmaydi — platforma darajasida.')}</p>
           </div>
         )}
@@ -418,7 +420,7 @@ function QoshimchaRuxsatlarBoshqaruv({ kompaniyaId, isDirector }: { kompaniyaId:
           <span className="font-medium text-text">{a.ism || a.login}</span><span className="fz-stamp">{rolNomi(a.rol)}</span>{a.protected && <span className="fz-stamp fz-stamp--info">{t('himoyalangan')}</span>}
           <span className="ml-auto text-[12px] text-text-mute">{selected === a.azolik_id ? t('yopish') : t('sozlash')}</span>
         </button>
-        {selected === a.azolik_id && <div className="border-t border-border px-3 pb-3"><MemberPermissionEditor key={kompaniyaId + ':' + a.azolik_id} member={a} companyId={kompaniyaId} pending={cmd.azolikRuxsatSet.isPending} onSave={(input) => cmd.azolikRuxsatSet.mutate(input, { onSuccess: () => setSelected(null) })} /></div>}
+        {selected === a.azolik_id && <div className="border-t border-border px-3 pb-3"><MemberPermissionEditor key={kompaniyaId + ':' + a.azolik_id} member={a} companyId={kompaniyaId} pending={cmd.azolikRuxsatSet.isPending} onSave={(input) => cmd.azolikRuxsatSet.mutate(input, { onSuccess: () => { setSelected(null); toast(t('Ruxsatlar saqlandi'), 'ok'); } })} /></div>}
       </div>)}
       {cmd.azolikRuxsatSet.isSuccess && <p role="status" className="fz-note fz-note--info"><CheckCircle2 aria-hidden="true" />{t('Ruxsatlar saqlandi. Keyingi so‘rovlarda yangi qoidalar qo‘llanadi.')}</p>}
       {cmd.azolikRuxsatSet.isError && <div role="alert" className="flex flex-col gap-2">
@@ -733,7 +735,7 @@ export default function KompaniyaPage() {
           ) : <div className="p-4 text-[13px] text-text-mute">{t('A‘zolik yo‘q')}</div>}
         </section>
 
-        <section className="fz-card" aria-label={t('Yangi kompaniya')}>
+        {!(men.onboarding_kerak && !menSuperadmin) && <section className="fz-card" aria-label={t('Yangi kompaniya')}>
           <div className="fz-card__head">
             <div><h2 className="fz-card__title flex items-center gap-2"><Building2 size={15} /> {t('Yangi kompaniya ochish')}</h2>
               <p className="fz-card__sub">{t('Kompaniya darhol ochiladi va siz uning direktori bo‘lasiz. STIR ni keyin ham kiritishingiz mumkin; tasdiqlangach kompaniyada «tasdiqlangan ✓» belgisi chiqadi va tender hamda katta to‘lovlar ochiladi.')}</p></div>
@@ -754,7 +756,7 @@ export default function KompaniyaPage() {
                 <button type="button" className="fz-btn fz-btn--primary"
                   disabled={cmd.oziOch.isPending || nom.trim().length < 2 || (inn.trim() !== '' && !/^\d{9}$/.test(inn.trim()))}
                   onClick={() => cmd.oziOch.mutate({ nom: nom.trim(), inn: inn.trim() || undefined, telefon: telefon.trim() || undefined },
-                    { onSuccess: () => { setNom(''); setInn(''); setTelefon(''); } })}>
+                    { onSuccess: (r) => { setNom(''); setInn(''); setTelefon(''); const id = (r as { kompaniya_id?: number } | null)?.kompaniya_id; if (id) k.tanla(id); } })}>
                   {cmd.oziOch.isPending ? <Loader2 className="animate-spin" size={15} /> : t('Kompaniyani ochish')}
                 </button>
               )}
@@ -763,7 +765,7 @@ export default function KompaniyaPage() {
             {cmd.yarat.isError && <Xato matn={xatoMatn((cmd.yarat.error as any)?.code)} />}
             {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
             {cmd.oziOch.isError && <Xato matn={xatoMatn((cmd.oziOch.error as any)?.code)} />}
-            {cmd.oziOch.isSuccess && <p role="status" className="fz-note fz-note--info"><CheckCircle2 aria-hidden="true" />{t('Kompaniya ochildi — «Faol kompaniya» sifatida tanlang.')}</p>}
+            {cmd.oziOch.isSuccess && <p role="status" className="fz-note fz-note--info"><CheckCircle2 aria-hidden="true" />{t('Kompaniya ochildi va faol ish joyi sifatida tanlandi.')}</p>}
 
             {/* Superadmin uchun — barcha so'rovlarni ko'rish/tasdiqlash/rad
                 etish. Oddiy foydalanuvchi uchun — faqat o'z so'rovi holati. */}
@@ -773,15 +775,15 @@ export default function KompaniyaPage() {
               <KompaniyaTaklifTekshiruv /></>}
             </div>
           </div>
-        </section>
+        </section>}
 
         <section className="flex flex-col gap-2" aria-label={t('Kompaniya boshqaruvi')}>
           <div>
             <h2 className="flex items-center gap-2 text-[16px] font-semibold text-text" style={{ fontFamily: 'var(--font-display)' }}><ShieldCheck size={16} className="text-accent" /> {t('Kompaniya boshqaruvi')}{k.joriy?.nom && <span className="fz-chip fz-chip--accent">{k.joriy.nom}</span>}</h2>
-            <p className="text-[12.5px] text-text-dim">{t('Yuqoridagi «Kontekst» tanlovidagi FAOL kompaniya uchun. Boshqa kompaniyani boshqarish uchun avval uni yuqoridan tanlang.')}</p>
+            <p className="text-[12.5px] text-text-dim">{t('Yuqoridagi «Ish joyi» tanlovidagi faol kompaniya uchun. Boshqa kompaniyani boshqarish uchun avval uni yuqoridan tanlang.')}</p>
           </div>
           {k.globalRejim || !k.joriyId ? (
-            <KompaniyaKerak nima="Company Control Center" />
+            <KompaniyaKerak nima="Kompaniya boshqaruvi" />
           ) : (
             <ControlCenterTabs
               kompaniyaId={k.joriyId}

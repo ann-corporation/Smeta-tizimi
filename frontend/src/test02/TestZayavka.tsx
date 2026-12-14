@@ -55,6 +55,10 @@ function yukHavola(z: T2Zayavka): string {
 
 export default function TestZayavka() {
   const { joriy } = useKompaniya();
+  /** Holatni qo'lda surish (erp_amal) faqat kompaniya boshqaruvchisiga ochiq; boshqalar uchun tugmalar ko'rsatilmaydi —
+   *  ular o'z qadamini «Xarid» bo'limida bajaradi (egasi 2026-12-13: har kim faqat o'z ishini ko'rsin). */
+  const zPerm = (joriy as { permissions?: string[] } | null | undefined)?.permissions;
+  const holatBoshqaradi = !zPerm || zPerm.includes('control.company.write');
   const [params] = useSearchParams();
   const ws = usePTOWorkspace();
   /* Obyekt: URL, bo'lmasa joriy ish konteksti (qayta tanlatmaslik). */
@@ -208,6 +212,12 @@ export default function TestZayavka() {
       </>}
     >
       <div className="flex flex-col gap-3">
+        {!holatBoshqaradi && (
+          <p role="note" className="rounded-md border border-border bg-surface-2 px-3 py-2 text-[12.5px] text-text-mute">
+            {t('Bu yerda hamma zayavkalar ro‘yxati. Tasdiqlash, sotib olish, qabul va to‘lov — «Xarid» bo‘limida.')}{' '}
+            <Link to="/admin/xarid" className="font-semibold text-accent">{t('Xaridga o‘tish')}</Link>
+          </p>
+        )}
         <OpsKpiQator yorliq={t('Zayavka ko‘rsatkichlari')}>
           <OpsKpi nom={t('Jami zayavka')} qiymat={xulosa.jami} />
           <OpsKpi nom={t('Ochiq (jarayonda)')} qiymat={xulosa.ochiq} rang="var(--info)" ost={t('yetkazilmagan va bekor qilinmagan')} />
@@ -295,7 +305,7 @@ export default function TestZayavka() {
                             <Link to={`/admin/tender-ochiq?yarat=1&nom=${encodeURIComponent(z.itemText)}&birlik=${encodeURIComponent(z.unit ?? '')}&hajm=${qolgan != null && qolgan > 0 ? qolgan : z.requestedQty}&zayavka_id=${z.id}&obyekt_id=${z.obyektId}`}
                               className="fz-btn fz-btn--sm" title={t('Ochiq tender: takliflar muhrlangan keladi')}>{t('Tenderga chiqarish')}</Link>
                           )}
-                          {QADAMLAR.filter((q) => q.dan.includes(z.status) && q.ga !== 'ordered').map((q) => (
+                          {holatBoshqaradi && QADAMLAR.filter((q) => q.dan.includes(z.status) && q.ga !== 'ordered').map((q) => (
                             <button key={q.ga} type="button" onClick={() => void holatOzgartir(z.id, q.ga)} className={`fz-btn fz-btn--sm ${q.cls}`} title={t(q.title)}>{t(q.nom)}</button>
                           ))}
                         </span>

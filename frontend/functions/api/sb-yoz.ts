@@ -397,6 +397,14 @@ const AMALLAR = {
   usta_fakt_qoralama_v1: { rpc: 't2_usta_fakt_qoralama_v1' },
   usta_fakt_qaror_v1: { rpc: 't2_usta_fakt_qaror_v1' },
   usta_zayavka_v1: { rpc: 't2_usta_zayavka_v1' },
+  /* Xarid oddiy yo'li (egasi 2026-12-14, 20270212009300): prorab so'rovi -> tasdiq -> sotib oldim (yetkazuvchi tizimda bo'lmasa ham)
+     -> keldi (obyekt kirimi) -> to'landi belgisi. Har biri operation_id bilan idempotent; ruxsat va holat qoidalari RPC ichida. */
+  zayavka_sorov_v1: { rpc: 't2_zayavka_sorov_v1' },
+  zayavka_tasdiq_v1: { rpc: 't2_zayavka_tasdiq_v1' },
+  zayavka_xarid_oldim_v1: { rpc: 't2_zayavka_xarid_oldim_v1' },
+  zayavka_xarid_keldi_v1: { rpc: 't2_zayavka_xarid_keldi_v1' },
+  zayavka_xarid_tolandi_v1: { rpc: 't2_zayavka_xarid_tolandi_v1' },
+  zayavka_xarid_bekor_v1: { rpc: 't2_zayavka_xarid_bekor_v1' },
   fakt_belgila_v2: { rpc: 't2_fakt_belgila_v2' },
   fakt_belgila: { rpc: 't2_fakt_belgila' },
   /* ⚠️ P0 SECURITY (2026-09-03): bu uchtasi avval to'g'ridan-to'g'ri
@@ -3638,6 +3646,50 @@ export const onRequestPost: PagesFunction<{
         if (!['tasdiqlangan', 'rad'].includes(String(so.qaror))) return Response.json({ ok: false, error: 'qaror tasdiqlangan | rad bo\'lishi kerak' }, { status: 400 });
         yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kid, p_qoralama_ids: idlar, p_qaror: String(so.qaror), p_izoh: matn(so.izoh, 500), p_operation_id: opId };
       }
+    /* Xarid oddiy yo'li (20270212009300): faqat shakl tekshiruvi; actor sessiyadan; ruxsat (procurement.write/approve,
+       warehouse.receive, accounting.write), tenant va holat qoidalari RPC ichida. */
+    } else if (amal === 'zayavka_sorov_v1' || amal === 'zayavka_tasdiq_v1' || amal === 'zayavka_xarid_oldim_v1'
+        || amal === 'zayavka_xarid_keldi_v1' || amal === 'zayavka_xarid_tolandi_v1' || amal === 'zayavka_xarid_bekor_v1') {
+      const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const kid = Number(so.kompaniya_id);
+      const opId = String(so.operation_id || '');
+      const butun = (v: unknown) => Number.isSafeInteger(Number(v)) && Number(v) > 0;
+      const matn = (v: unknown, n: number) => (v == null || String(v).trim() === '' ? null : String(v).trim().slice(0, n));
+      const ixtSon = (v: unknown) => (v == null || v === '' ? null : Number(v));
+      if (!sess.foydalanuvchi_id || !butun(kid)) return Response.json({ ok: false, error: 'kompaniya_id noto\'g\'ri' }, { status: 400 });
+      if (!UUID_RE.test(opId)) return Response.json({ ok: false, error: 'operation_id UUID bo\'lishi kerak' }, { status: 400 });
+      const asos = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kid, p_operation_id: opId };
+      if (amal === 'zayavka_sorov_v1') {
+        const miqdor = Number(so.miqdor);
+        const kerak = so.kerak_sana ? String(so.kerak_sana) : null;
+        if (!butun(so.obyekt_id) || !matn(so.nomi, 300) || !Number.isFinite(miqdor) || miqdor <= 0 || (kerak && !/^\d{4}-\d{2}-\d{2}$/.test(kerak))) {
+          return Response.json({ ok: false, error: 'Obyekt, material nomi va miqdor kerak.' }, { status: 400 });
+        }
+        yuk = { ...asos, p_obyekt_id: Number(so.obyekt_id), p_nomi: matn(so.nomi, 300), p_miqdor: miqdor, p_birligi: matn(so.birligi, 30),
+          p_kerak_sana: kerak, p_izoh: matn(so.izoh, 500) };
+      } else if (amal === 'zayavka_tasdiq_v1') {
+        if (!butun(so.zayavka_id) || !['tasdiq', 'rad'].includes(String(so.qaror))) return Response.json({ ok: false, error: 'Zayavka va qaror kerak.' }, { status: 400 });
+        yuk = { ...asos, p_zayavka_id: Number(so.zayavka_id), p_qaror: String(so.qaror), p_izoh: matn(so.izoh, 300) };
+      } else if (amal === 'zayavka_xarid_oldim_v1') {
+        const miqdor = Number(so.miqdor); const narx = ixtSon(so.narx); const qqs = ixtSon(so.qqs_foiz);
+        if (!butun(so.zayavka_id) || !Number.isFinite(miqdor) || miqdor <= 0 || !matn(so.yetkazuvchi, 200)
+            || (narx != null && (!Number.isFinite(narx) || narx < 0)) || (qqs != null && (!Number.isFinite(qqs) || qqs < 0 || qqs > 100))
+            || (so.kontragent_id != null && so.kontragent_id !== '' && !butun(so.kontragent_id))) {
+          return Response.json({ ok: false, error: 'Miqdor, yetkazuvchi va (bo\'lsa) narx to\'g\'ri kiritilishi kerak.' }, { status: 400 });
+        }
+        yuk = { ...asos, p_zayavka_id: Number(so.zayavka_id), p_miqdor: miqdor, p_narx: narx, p_qqs_foiz: qqs, p_yetkazuvchi: matn(so.yetkazuvchi, 200),
+          p_kontragent_id: so.kontragent_id == null || so.kontragent_id === '' ? null : Number(so.kontragent_id), p_birligi: matn(so.birligi, 30), p_izoh: matn(so.izoh, 1000) };
+      } else if (amal === 'zayavka_xarid_keldi_v1') {
+        const miqdor = ixtSon(so.miqdor);
+        if (!butun(so.xarid_id) || (miqdor != null && (!Number.isFinite(miqdor) || miqdor <= 0))) return Response.json({ ok: false, error: 'Xarid va kelgan miqdor kerak.' }, { status: 400 });
+        yuk = { ...asos, p_xarid_id: Number(so.xarid_id), p_miqdor: miqdor, p_izoh: matn(so.izoh, 1000) };
+      } else if (amal === 'zayavka_xarid_tolandi_v1') {
+        if (!butun(so.xarid_id)) return Response.json({ ok: false, error: 'Xarid kerak.' }, { status: 400 });
+        yuk = { ...asos, p_xarid_id: Number(so.xarid_id), p_izoh: matn(so.izoh, 1000) };
+      } else {
+        if (!butun(so.xarid_id) || !matn(so.sabab, 1000)) return Response.json({ ok: false, error: 'Xarid va sabab kerak.' }, { status: 400 });
+        yuk = { ...asos, p_xarid_id: Number(so.xarid_id), p_sabab: matn(so.sabab, 1000) };
+      }
     /* Ko'zgu varaqdan: JAMI qiymat beriladi, FARQ hujjat qilib yoziladi.
        ⚠️ Manfiy farq (перерасчёт) ATAYLAB bloklanmaydi — loyiha qoidasi. */
     } else if (amal === 'fakt_belgila') {
@@ -4030,6 +4082,10 @@ export const onRequestPost: PagesFunction<{
         ? 'Ma’lumot yangilangan. Yangi versiyani yuklab oling.'
         : code === '42501' ? 'Bu amal uchun ruxsat yo‘q.'
         : 'Qator yaratilmadi. Bog‘lanish, tartib va kiritilgan ma’lumotlarni tekshiring.' }, { status: code === '42501' ? 403 : 409 });
+    }
+    /* Xarid oddiy yo'li: migratsiya (20270212009300) hali qo'llanmagan bo'lsa — tushunarli kod, xom matn qaytmaydi. */
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && /^zayavka_(sorov|tasdiq|xarid_)/.test(amal)) {
+      return Response.json({ ok: false, code: 'XARID_YOQILMAGAN', error: 'Xarid oddiy yo‘li bu bazada hali yoqilmagan.' }, { status: 503 });
     }
     if (!r.ok && amal === 'catalog_observation_yoz_v1') {
       return Response.json({ ok: false, error: 'Katalog kuzatuvlari yozilmadi. Ruxsat va manba doirasini tekshiring.' }, { status: 409 });

@@ -155,6 +155,7 @@ const SNAPSHOT = {
   'transport-sql.yml': ["Transport SQL acceptance", ['transport-tasdiq-asos-sql']],
   'windows-desktop.yml': ["Windows desktop", ['msi']],
   'yangi-azo-rollar-sql.yml': ["Yangi a'zo rollari SQL", ['yangi-azo-rollar']],
+  'zayavka-xarid-oddiy-sql.yml': ["Xarid oddiy SQL contract", ['zayavka-xarid-oddiy-sql']],
 };
 
 t('(c) PR tekshiruv nomlari snapshot bilan bir xil', () => {

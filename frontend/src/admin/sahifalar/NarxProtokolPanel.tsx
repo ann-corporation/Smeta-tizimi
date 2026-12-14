@@ -23,6 +23,7 @@ import type { ImzoNomlar } from '../../lib/hujjat-yozuvchi';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 const pul = (v: number | null | undefined) => (v == null ? '—' : Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 2 }));
 const keyingiOy = () => { const d = new Date(); d.setMonth(d.getMonth() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -77,7 +78,7 @@ export function NarxProtokolPanel(p: { kompaniyaId: number; obyektId: number; ob
     setBand2(false);
     if (!r.ok || !r.id) { toast(r.error || t('Protokol yaratilmadi'), 'danger'); return; }
     toast(t('Protokol {raqam} yaratildi — imzolash uchun Excel yuklab olindi', { raqam: r.raqam ?? '' }), 'ok');
-    await hujjat({ id: r.id, raqam: r.raqam ?? '', sana: new Date().toISOString().slice(0, 10) });
+    await hujjat({ id: r.id, raqam: r.raqam ?? '', sana: bugunToshkent() });
     await yukla();
   };
 

@@ -59,7 +59,7 @@ describe('Email kod bilan kirish', () => {
     expect(t2.operation_id).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it('ro‘yxat: ism bilan yangi hisob → Tokenlar', async () => {
+  it('ro‘yxat: ism bilan yangi hisob → bosh sahifa (birinchi qadamlar)', async () => {
     const fetchMock = vi.fn(async (_u: string, init?: { body?: string }) => {
       const b = JSON.parse(String(init?.body));
       return b.amal === 'kod' ? javob({ ok: true, tasdiqlash_id: TID }) : javob({ ok: true, yangi: true, rol: 'boss', demo: true });
@@ -70,7 +70,7 @@ describe('Email kod bilan kirish', () => {
     fireEvent.change(await screen.findByPlaceholderText('F.I.Sh.'), { target: { value: 'Aziz Karimov' } });
     const kod = await kodSora('aziz@gmail.com');
     fireEvent.change(kod, { target: { value: '654321' } });
-    await waitFor(() => expect(m.navigate).toHaveBeenCalledWith('/admin/kompaniya'));
+    await waitFor(() => expect(m.navigate).toHaveBeenCalledWith('/admin'));
     expect(JSON.parse(String((fetchMock.mock.calls.filter((c) => !['/api/sessiya', '/api/kirish-telegram'].includes(String(c[0])))[1][1] as { body: string }).body)).ism).toBe('Aziz Karimov');
     expect(m.toast).toHaveBeenCalled();
   });

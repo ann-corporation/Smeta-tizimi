@@ -49,7 +49,9 @@ const W = (kod: string, yol: string): Maqsad => ({ tur: 'web', kod, yol });
 const KATALOG: readonly AmalTarif[] = [
   { id: 'fakt_yoz', nom: 'Fakt yozish', ikonka: 'fakt', ruxsat: 'fakt.write|self.work.write', maqsad: N('fakt') },
   { id: 'foto_dalil', nom: 'Foto dalil', ikonka: 'foto', ruxsat: 'fakt.write|self.work.write', maqsad: N('foto') },
-  { id: 'material_sorov', nom: 'Material so‘rovi', ikonka: 'zayavka', ruxsat: 'self.work.write|procurement.write', maqsad: W('zayavka', '/admin/zayavka') },
+  /* Xarid oddiy yo'li (20270212009300): «Material kerak» va har rolning xarid navbati bitta sahifada (/admin/xarid). */
+  { id: 'material_sorov', nom: 'Material so‘rovi', ikonka: 'zayavka', ruxsat: 'self.work.write|procurement.write', maqsad: W('xarid', '/admin/xarid') },
+  { id: 'xarid_navbat', nom: 'Xarid navbati', ikonka: 'zayavka', ruxsat: 'procurement.approve|procurement.write|warehouse.receive|accounting.write', maqsad: W('xarid', '/admin/xarid') },
   { id: 'ombor_kirim', nom: 'Ombor kirim', ikonka: 'ombor', ruxsat: 'warehouse.receive|warehouse.write', modul: 'module.logistika', maqsad: N('ombor') },
   { id: 'ombor_chiqim', nom: 'Ombor chiqim', ikonka: 'ombor', ruxsat: 'warehouse.write', modul: 'module.logistika', maqsad: N('ombor') },
   { id: 'tasdiqlash', nom: 'Tasdiqlash', ikonka: 'tasdiq', ruxsat: 'fakt.write|f2.approve|quality.decide', maqsad: N('tasdiq') },
@@ -91,16 +93,16 @@ const MATRITSA: Readonly<Record<Tomon, TomonTarif>> = {
     { id: 'dala', tur: 'amallar', nom: 'Dalada', katta: true, amallar: ['fakt_yoz', 'foto_dalil', 'material_sorov', 'ombor_chiqim'] },
     { id: 'bugun', tur: 'royxat', nom: 'Bugungi ishlar (joy bo‘yicha)', manba: 'bugun.ishlar', guruh: 'joy', amal: 'bugun' },
     { id: 'tasdiq', tur: 'royxat', nom: 'Tasdiqlash', manba: 'tasdiq.navbat', amal: 'tasdiqlash' },
-    { id: 'yana', tur: 'amallar', nom: 'Yana', amallar: ['hujjat_yarat', 'jarvis', 'obyektlar'] },
+    { id: 'yana', tur: 'amallar', nom: 'Yana', amallar: ['xarid_navbat', 'hujjat_yarat', 'jarvis', 'obyektlar'] },
   ] },
   omborchi: { rejim: 'dala', birlamchi: 'ombor_kirim', bolimlar: [
-    { id: 'dala', tur: 'amallar', nom: 'Omborda', katta: true, amallar: ['ombor_kirim', 'ombor_chiqim', 'material_sorov', 'foto_dalil'] },
+    { id: 'dala', tur: 'amallar', nom: 'Omborda', katta: true, amallar: ['ombor_kirim', 'xarid_navbat', 'ombor_chiqim', 'material_sorov', 'foto_dalil'] },
     { id: 'qoldiq', tur: 'kpi', nom: 'Qoldiq', manba: 'ombor.qoldiq', amal: 'ombor_kirim' },
     { id: 'bugun', tur: 'royxat', nom: 'Bugungi topshiriqlar', manba: 'bugun.ishlar', amal: 'bugun' },
     { id: 'yana', tur: 'amallar', nom: 'Yana', amallar: ['logistika', 'jarvis'] },
   ] },
-  taminotchi: { rejim: 'standart', birlamchi: 'material_sorov', bolimlar: [
-    { id: 'tez', tur: 'amallar', nom: 'Tezkor amallar', amallar: ['material_sorov', 'xarid', 'logistika', 'ombor_kirim', 'jarvis'] },
+  taminotchi: { rejim: 'standart', birlamchi: 'xarid_navbat', bolimlar: [
+    { id: 'tez', tur: 'amallar', nom: 'Tezkor amallar', amallar: ['xarid_navbat', 'material_sorov', 'xarid', 'logistika', 'ombor_kirim', 'jarvis'] },
     { id: 'zayavka', tur: 'royxat', nom: 'Ochiq zayavkalar', manba: 'zayavka.ochiq', amal: 'material_sorov' },
     { id: 'hujjat', tur: 'amallar', nom: 'Hujjatlar', amallar: ['hujjat_yarat'] },
   ] },
@@ -116,7 +118,7 @@ const MATRITSA: Readonly<Record<Tomon, TomonTarif>> = {
   ] },
   buxgalter: { rejim: 'standart', birlamchi: 'moliya', bolimlar: [
     { id: 'kpi', tur: 'kpi', nom: 'Moliya xulosasi', manba: 'moliya.xulosa', amal: 'moliya' },
-    { id: 'tez', tur: 'amallar', nom: 'Tezkor amallar', amallar: ['moliya', 'hujjat_yarat', 'f2_reestr', 'jarvis'] },
+    { id: 'tez', tur: 'amallar', nom: 'Tezkor amallar', amallar: ['moliya', 'xarid_navbat', 'hujjat_yarat', 'f2_reestr', 'jarvis'] },
     { id: 'tasdiq', tur: 'royxat', nom: 'Tasdiqlash navbati', manba: 'tasdiq.navbat', amal: 'tasdiqlash' },
   ] },
   ishchi: { rejim: 'standart', birlamchi: 'taklif_qoshil', bolimlar: [

@@ -74,8 +74,8 @@ export function PultPlitkalari({ d }: { d: RahbarPult }) {
       </Plitka>
 
       <Plitka yol="/admin/murojaatlar" nom="Kechikkanlar" testId="pult-kechikkan" xavf={kechSoni > 0}
-        ost={<>{t('Predpisaniya ochiq')}: {soniMatn(kechikkan.predpisaniya.ochiq)} · {t('Topshiriq ochiq')}: {soniMatn(kechikkan.topshiriq.ochiq)}</>}>
-        <span>{soniMatn(kechikkan.predpisaniya.kechikkan)} <span className="text-[13px] font-normal text-text-mute">{t('kechikkan predpisaniya')}</span></span>
+        ost={<>{t('Ochiq ko‘rsatmalar')}: {soniMatn(kechikkan.predpisaniya.ochiq)} · {t('Topshiriq ochiq')}: {soniMatn(kechikkan.topshiriq.ochiq)}</>}>
+        <span>{soniMatn(kechikkan.predpisaniya.kechikkan)} <span className="text-[13px] font-normal text-text-mute">{t('kechikkan ko‘rsatma')}</span></span>
         <span className="mt-1 block text-[15px] font-medium">{soniMatn(kechikkan.topshiriq.kechikkan)} <span className="font-normal text-text-mute">{t('kechikkan topshiriq')}</span></span>
       </Plitka>
 
