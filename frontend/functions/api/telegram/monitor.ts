@@ -7,8 +7,9 @@
  *    mavjud t2_telegram_manzil_v1 orqali olinadi (bot ulangan bo'lishi kerak).
  *  • Chegara: MONITOR_DB_FOIZ (standart 85) × DB_LIMIT_MB (standart 500 — Supabase Free). Javobda faqat sonlar/kod.
  *  • Sayt o'chganda bu endpoint ham ishlamaydi — buni workflow o'zi (sirli TELEGRAM_ALERT_* orqali yoki GitHub xati bilan) xabar qiladi.
- *  • `bot:true` — webhook sog'ligi (getWebhookInfo: URL, oxirgi yetkazish xatosi, navbat). Muammo bo'lsa egasiga xabar (bir xil muammo
- *    6 soatda bir marta). Faqat o'qiydi — setWebhook chaqirilmaydi. Javobda faqat holat/kodlar (matn, URL, token yo'q).
+ *  • `bot:true` — avval bot sozlamasini AVTOMATIK tekshirib, faqat farq bo'lsa tuzatadi (webhook, menyu tugmasi, buyruqlar;
+ *    _shared/telegram-ornat.ts — «O'rnatish» tugmasi shart emas), keyin webhook sog'ligi (getWebhookInfo: URL, oxirgi yetkazish
+ *    xatosi, navbat). Muammo qolsa egasiga xabar (bir xil muammo 6 soatda bir marta). Javobda faqat holat/kodlar (matn, URL, token yo'q).
  *  • `haftalik:true` — egasiga haftalik qisqa hisobot: bot faolligi, kanal/guruh a'zolari, Instagram/Facebook oxirgi postlar (telegram-haftalik.yml).
  */
 import { type TgEnv, saytUrl, tgApi, tgRpc, tgT, tokenBormi, xabarYubor } from '../../_shared/telegram';
@@ -17,6 +18,8 @@ import { cronKalitTekshir } from '../bildirishnoma-yetkaz';
 import { type WebhookInfo, soglikBahoEnv, soglikXabari, yangiOgohmi } from '../../_shared/telegram-soglik';
 import { type KanalEnv, chatHolati, chatTanla } from '../../_shared/telegram-kanal';
 import { metaBormi, statistika } from '../../_shared/meta-graph';
+import { botAvtoSozla } from '../../_shared/telegram-ornat';
+import { BOT_UPDATELARI, BUYRUQLAR } from './index';
 
 type Env = TgEnv & KanalEnv & { BILDIRISHNOMA_CRON_KALIT?: string; MONITOR_EGASI_ID?: string; DB_LIMIT_MB?: string; MONITOR_DB_FOIZ?: string; MONITOR_SNAP_MB?: string };
 const MB = 1024 * 1024;
@@ -57,16 +60,18 @@ async function egasiChati(env: Env, egasi: number): Promise<number | null> {
 /** Webhook sog'ligi: muammo bo'lsa egasiga (takrorsiz). Javob — workflow uchun qisqa holat. */
 async function botSoglikTekshir(env: Env, egasi: number): Promise<Response> {
   const tokenBor = tokenBormi(env);
+  const sozla = tokenBor ? await botAvtoSozla(env, BOT_UPDATELARI, BUYRUQLAR) : null;
+  const avto = sozla ? { webhook: sozla.webhook, menyu: sozla.menyu, buyruqlar: sozla.buyruqlar } : null;
   const info = tokenBor ? await tgApi<WebhookInfo>(env, 'getWebhookInfo', {}) : null;
   const n = soglikBahoEnv(env, info?.ok ? (info.result ?? {}) : null, saytUrl(env) + '/api/telegram/webhook', tokenBor);
   const kodlar = n.muammolar.map((x) => x.kod);
   const x = soglikXabari(n);
-  if (!x) return javob({ ok: true, bot: 'yaxshi', navbat: info?.result?.pending_update_count ?? null });
+  if (!x) return javob({ ok: true, bot: 'yaxshi', navbat: info?.result?.pending_update_count ?? null, avto });
   if (!tokenBor) return javob({ ok: true, bot: n.holat, kodlar, telegram: false });
-  if (!await yangiOgohmi(x.imzo)) return javob({ ok: true, bot: n.holat, kodlar, telegram: false, takror: true });
+  if (!await yangiOgohmi(x.imzo)) return javob({ ok: true, bot: n.holat, kodlar, telegram: false, takror: true, avto });
   const chat = await egasiChati(env, egasi);
   const yuborildi = chat ? await xabarYubor(env, chat, x.matn) : false;
-  return javob({ ok: true, bot: n.holat, kodlar, telegram: !!chat, yuborildi });
+  return javob({ ok: true, bot: n.holat, kodlar, telegram: !!chat, yuborildi, avto });
 }
 
 const son = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);

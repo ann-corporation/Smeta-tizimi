@@ -69,10 +69,10 @@ export default function TelegramBotPanel() {
         <div className="flex items-center justify-between gap-3 py-1 border-t border-border/60 text-[13px]"><span className="text-text-dim">{t('Mini App kirishlari (24 soat)')}</span><span className="tabular-nums">{son(d.statistika?.miniapp_24s)}</span></div>
       </section>
       <section className="fz-table-wrap p-4 space-y-2">
-        <p className="text-[13px] text-text-dim m-0">{t('Bir martalik sozlash: webhook (maxfiy sarlavha bilan), menyu tugmasi (Mini App) va buyruqlar ro‘yxati Telegram’ga yuboriladi. Token serverda qoladi.')}</p>
+        <p className="text-[13px] text-text-dim m-0">{t('Bot o‘zi sozlanadi: server har soatda webhook, menyu tugmasi va buyruqlarni tekshiradi va farq bo‘lsa o‘zi tuzatadi. Tugma shart emas, faqat hoziroq tekshirish uchun.')}</p>
         <div className="flex gap-2">
-          <button type="button" className="fz-btn fz-btn--primary fz-btn--sm" disabled={band || !d.sozlangan || !d.sir_sozlangan} onClick={() => { void ornat(); }}>
-            {t('Webhook va menyu tugmasini o‘rnatish')}
+          <button type="button" className="fz-btn fz-btn--sm" disabled={band || !d.sozlangan || !d.sir_sozlangan} onClick={() => { void ornat(); }}>
+            {t('Hozir qayta sozlash')}
           </button>
           <button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => { void yukla(); }}>{t('Yangilash')}</button>
         </div>

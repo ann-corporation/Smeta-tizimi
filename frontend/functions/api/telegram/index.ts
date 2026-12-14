@@ -6,7 +6,8 @@
  * POST { amal:'uz' }                   → web tomonidan uzish (+ botga xabar)
  * POST { amal:'sozlama', bildirishnoma:{ topshiriq:boolean } }
  * POST { amal:'admin_holat' }          → SUPERADMIN: getWebhookInfo + getMe + statistika (tokensiz)
- * POST { amal:'admin_ornat' }          → SUPERADMIN: setWebhook (secret_token bilan) + setChatMenuButton + setMyCommands
+ * POST { amal:'admin_ornat' }          → SUPERADMIN: setWebhook (secret_token bilan) + setChatMenuButton + setMyCommands (qo'lda zaxira;
+ *                                        odatda shart emas — soatlik monitor farqni o'zi tuzatadi, _shared/telegram-ornat.ts)
  *
  * Actor HAR DOIM sessiyadan + yangi DB vakolati (roleAuthority: bekor qilingan/faol emas sessiya rad). Superadmin —
  * har chaqiruvda bazada qayta tekshiriladi (superadminActor). Token/sir hech qachon javobga chiqmaydi.
@@ -15,9 +16,10 @@ import { tekshir } from '../../_shared/auth';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../../_shared/role-authority';
 import { superadminActor } from '../../_shared/superadmin';
 import {
-  type TgEnv, botNomi, deepLink, miniAppUrl, saytUrl, tgApi, tgRpc, tgT, tokenBormi, ulashKodXesh, ulashKodYarat, xabarYubor,
+  type TgEnv, botNomi, deepLink, saytUrl, tgApi, tgRpc, tgT, tokenBormi, ulashKodXesh, ulashKodYarat, xabarYubor,
 } from '../../_shared/telegram';
 import { soglikBahoEnv } from '../../_shared/telegram-soglik';
+import { botOrnat } from '../../_shared/telegram-ornat';
 
 type Env = TgEnv & { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string };
 const json = (b: unknown, status = 200) => Response.json(b, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -82,16 +84,9 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (!tokenBormi(env)) return json({ ok: true, sozlangan: false, sir_sozlangan: String(env.TELEGRAM_WEBHOOK_SECRET || '').trim().length >= 16 });
     const kutilganUrl = saytUrl(env) + '/api/telegram/webhook';
     if (b.amal === 'admin_ornat') {
-      const sir = String(env.TELEGRAM_WEBHOOK_SECRET || '').trim();
-      if (sir.length < 16 || !/^[A-Za-z0-9_-]{16,256}$/.test(sir)) return json({ ok: false, code: 'WEBHOOK_SIR_YOQ', xabar: 'TELEGRAM_WEBHOOK_SECRET (16+ belgi, A-Z a-z 0-9 _ -) o‘rnatilmagan.' }, 400);
-      const w = await tgApi(env, 'setWebhook', { url: kutilganUrl, secret_token: sir, allowed_updates: BOT_UPDATELARI, max_connections: 20 });
-      const mb = await tgApi(env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Smeta', web_app: { url: miniAppUrl(env) } } });
-      const cmd = await Promise.all([
-        tgApi(env, 'setMyCommands', { commands: BUYRUQLAR.uz }),
-        tgApi(env, 'setMyCommands', { commands: BUYRUQLAR.ru, language_code: 'ru' }),
-        tgApi(env, 'setMyCommands', { commands: BUYRUQLAR.en, language_code: 'en' }),
-      ]);
-      return json({ ok: w.ok && mb.ok, code: w.ok && mb.ok ? undefined : 'TELEGRAM_RAD', webhook_xato: w.ok ? null : (w.description ?? null), menyu_xato: mb.ok ? null : (mb.description ?? null), buyruqlar: cmd.every((c) => c.ok) });
+      const n = await botOrnat(env, BOT_UPDATELARI, BUYRUQLAR);
+      if (n.code === 'WEBHOOK_SIR_YOQ') return json({ ok: false, code: n.code, xabar: 'TELEGRAM_WEBHOOK_SECRET (16+ belgi, A-Z a-z 0-9 _ -) o‘rnatilmagan.' }, 400);
+      return json({ ok: n.ok, code: n.code, webhook_xato: n.webhook_xato ?? null, menyu_xato: n.menyu_xato ?? null, buyruqlar: n.buyruqlar === 'ornatildi' });
     }
     const [info, me, stat] = await Promise.all([
       tgApi<{ url?: string; pending_update_count?: number; last_error_date?: number; last_error_message?: string }>(env, 'getWebhookInfo', {}),

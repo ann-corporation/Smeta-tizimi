@@ -1,0 +1,21 @@
+{
+  "id": "TELEGRAM-AVTO-SOZLASH-20261214",
+  "title": "Telegram bot o'zi sozlanadi: soatlik monitor webhook, menyu tugmasi va buyruqlarni tekshirib faqat farqni tuzatadi («O'rnatish» tugmasi shart emas)",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "telegram-avto-sozlash",
+  "base_sha": "86b3bc1",
+  "status": "in_review",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "owns": [
+    "frontend/functions/_shared/telegram-ornat.ts",
+    "frontend/functions/api/telegram/ornat.test.ts",
+    "frontend/src/i18n/lugat/qism/telegram-ornat.json"
+  ],
+  "production_write_allowed": false,
+  "note": "Migratsiya YO'Q, yangi sir YO'Q. Egasi 2026-12-14: «O'rnatish degan tugmasiz ham ishlaydigan qil». Tegish: api/telegram/monitor.ts (bot:true avval botAvtoSozla), api/telegram/index.ts (admin_ornat → botOrnat), _shared/telegram-soglik.ts (izoh), TelegramBotPanel.tsx (matn), monitor.yml (izoh), soglik.test.ts (yangi xulq), site-i18n generatsiyasi. L0 merge qiladi."
+}
