@@ -18,7 +18,9 @@ import { balansTingla } from '../lib/token/balans-signal';
 import { initsiallar } from '../components/akkaunt/akkaunt-lib';
 import { t } from '../i18n/til';
 import { balansMatni, balansSoni, shaxsiyIshJoyi } from './balans';
-import { asboblarPanjarasi, korinadiganIshJoylari, qobiqTanlovQoy, type QoshishKorinadi } from './reestr';
+import { QOBIQ_REESTR, asboblarPanjarasi, korinadiganIshJoylari, qobiqTanlovQoy, type QoshishKorinadi } from './reestr';
+import { qatlamKorinadi } from './sozlama/ruxsat';
+import { useSozlamaKontekst } from './sozlama/useSozlamaKontekst';
 
 const BALANS_STALE_MS = 60_000;
 
@@ -149,6 +151,7 @@ export function ProfilTugma() {
     document.addEventListener('mousedown', f); document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', f); document.removeEventListener('keydown', esc); };
   }, [ochiq]);
+  const sozlamaK = useSozlamaKontekst();
   const bos = initsiallar(k.foydalanuvchi?.ism, k.foydalanuvchi?.email, k.foydalanuvchi?.login);
   const el = (yol: string, nom: string, id: string) => (
     <li role="none"><button type="button" role="menuitem" data-testid={id} className="w-full px-3 py-2.5 text-left text-[14px] hover:bg-surface-2"
@@ -163,8 +166,8 @@ export function ProfilTugma() {
       </button>
       {ochiq && (
         <ul role="menu" className="absolute right-0 z-30 mt-1 min-w-[200px] rounded-md border border-border bg-surface shadow-lg">
-          {el('/q/a/akkaunt', t('Akkaunt sozlamalari'), 'profil-akkaunt')}
-          {el('/q/a/kompaniya', t('Kompaniya sozlamalari'), 'profil-kompaniya')}
+          {/* Sozlama 3 qatlami (F4): Men / Kompaniya (faqat ruxsatlilar) / Pult (faqat superadmin) — eski sozlama sahifalari shu yerga xaritalangan. */}
+          {QOBIQ_REESTR.sozlama.qatlamlar.filter((q) => q.platforma.includes('veb') && qatlamKorinadi(q, QOBIQ_REESTR.sozlama.bolimlar, sozlamaK)).map((q) => el(q.yol, q.belgi + ' ' + t(q.nom), 'profil-' + q.kod))}
           <li role="none">
             <button type="button" role="menuitem" data-testid="qobiq-eski" className="w-full px-3 py-2.5 text-left text-[14px] hover:bg-surface-2"
               onClick={() => { qobiqTanlovQoy(uid, false); window.location.assign('/admin'); }}>{t('Eski ko‘rinish')}</button>
