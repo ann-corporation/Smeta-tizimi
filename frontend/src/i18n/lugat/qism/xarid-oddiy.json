@@ -1,0 +1,262 @@
+{
+  "Xarid": {
+    "ru": "Закупки",
+    "en": "Purchasing"
+  },
+  "Kelishi kutilmoqda": {
+    "ru": "Ожидается поступление",
+    "en": "Awaiting delivery"
+  },
+  "To‘lash": {
+    "ru": "К оплате",
+    "en": "To pay"
+  },
+  "Sizning rolingizda xarid bo‘yicha ish yo‘q. Kerak bo‘lsa rahbar ruxsat beradi.": {
+    "ru": "В вашей роли нет задач по закупкам. При необходимости руководитель выдаст доступ.",
+    "en": "Your role has no purchasing tasks. A manager can grant access if needed."
+  },
+  "kerak: {d}": {
+    "ru": "нужно к: {d}",
+    "en": "needed by: {d}"
+  },
+  "Qanday material kerak?": {
+    "ru": "Какой материал нужен?",
+    "en": "What material is needed?"
+  },
+  "Material nomi (masalan: sement M400)": {
+    "ru": "Название материала (например: цемент М400)",
+    "en": "Material name (e.g. cement M400)"
+  },
+  "Qachon kerak": {
+    "ru": "Когда нужно",
+    "en": "When needed"
+  },
+  "Nega rad etiladi?": {
+    "ru": "Почему отклоняется?",
+    "en": "Why is it rejected?"
+  },
+  "qoldi: {n}": {
+    "ru": "осталось: {n}",
+    "en": "remaining: {n}"
+  },
+  "Sotib oldim": {
+    "ru": "Купил",
+    "en": "Bought"
+  },
+  "Qancha olindi": {
+    "ru": "Сколько куплено",
+    "en": "Quantity bought"
+  },
+  "Narxi (QQS siz, 1 birlik)": {
+    "ru": "Цена (без НДС, за единицу)",
+    "en": "Price (excl. VAT, per unit)"
+  },
+  "Narxi, QQS siz": {
+    "ru": "Цена, без НДС",
+    "en": "Price, excl. VAT"
+  },
+  "QQS foizi": {
+    "ru": "Ставка НДС",
+    "en": "VAT rate"
+  },
+  "QQS %": {
+    "ru": "НДС %",
+    "en": "VAT %"
+  },
+  "Kimdan olindi": {
+    "ru": "У кого куплено",
+    "en": "Bought from"
+  },
+  "Kimdan olindi (do‘kon yoki firma)": {
+    "ru": "У кого куплено (магазин или фирма)",
+    "en": "Bought from (shop or company)"
+  },
+  "Jami: {s} so‘m (QQS siz)": {
+    "ru": "Итого: {s} сум (без НДС)",
+    "en": "Total: {s} UZS (excl. VAT)"
+  },
+  "So‘ralganidan ko‘p sotib olib bo‘lmaydi.": {
+    "ru": "Нельзя купить больше, чем запрошено.",
+    "en": "You can't buy more than requested."
+  },
+  "Nega bekor qilinadi?": {
+    "ru": "Почему отменяется?",
+    "en": "Why is it cancelled?"
+  },
+  "kimdan: {k}": {
+    "ru": "от: {k}",
+    "en": "from: {k}"
+  },
+  "Xaridni bekor qilish": {
+    "ru": "Отменить закупку",
+    "en": "Cancel purchase"
+  },
+  "Haqiqatda qancha keldi?": {
+    "ru": "Сколько фактически поступило?",
+    "en": "How much actually arrived?"
+  },
+  "Farq yoziladi: {f}": {
+    "ru": "Будет записано расхождение: {f}",
+    "en": "Difference will be recorded: {f}"
+  },
+  "To‘lanmagan: {s} so‘m (QQS siz)": {
+    "ru": "Не оплачено: {s} сум (без НДС)",
+    "en": "Unpaid: {s} UZS (excl. VAT)"
+  },
+  "{n} tasining narxi yozilmagan": {
+    "ru": "у {n} не указана цена",
+    "en": "{n} without a price"
+  },
+  "narxi {n}, QQS siz": {
+    "ru": "цена {n}, без НДС",
+    "en": "price {n}, excl. VAT"
+  },
+  "narx yozilmagan": {
+    "ru": "цена не указана",
+    "en": "no price"
+  },
+  "QQS bilan {s}": {
+    "ru": "с НДС {s}",
+    "en": "incl. VAT {s}"
+  },
+  "hali kelmagan": {
+    "ru": "ещё не поступило",
+    "en": "not yet delivered"
+  },
+  "keldi: {n}": {
+    "ru": "поступило: {n}",
+    "en": "delivered: {n}"
+  },
+  "So‘rov yuborildi.": {
+    "ru": "Запрос отправлен.",
+    "en": "Request sent."
+  },
+  "Rad etildi.": {
+    "ru": "Отклонено.",
+    "en": "Rejected."
+  },
+  "Tasdiqlandi.": {
+    "ru": "Утверждено.",
+    "en": "Approved."
+  },
+  "Sotib olindi deb yozildi.": {
+    "ru": "Записано как купленное.",
+    "en": "Recorded as bought."
+  },
+  "Xarid bekor qilindi.": {
+    "ru": "Закупка отменена.",
+    "en": "Purchase cancelled."
+  },
+  "To‘landi deb belgilandi.": {
+    "ru": "Отмечено как оплаченное.",
+    "en": "Marked as paid."
+  },
+  "Xarid oddiy yo‘li bu bazada hali yoqilmagan.": {
+    "ru": "Простой процесс закупок в этой базе ещё не включён.",
+    "en": "Simple purchasing is not enabled in this database yet."
+  },
+  "Siz bu kompaniya a’zosi emassiz.": {
+    "ru": "Вы не являетесь участником этой компании.",
+    "en": "You are not a member of this company."
+  },
+  "Material nomi va miqdorini to‘g‘ri yozing.": {
+    "ru": "Укажите название материала и количество правильно.",
+    "en": "Enter the material name and quantity correctly."
+  },
+  "Xarid topilmadi.": {
+    "ru": "Закупка не найдена.",
+    "en": "Purchase not found."
+  },
+  "Bu so‘rov hozir bu bosqichda emas — sahifani yangilang.": {
+    "ru": "Запрос сейчас не на этом этапе — обновите страницу.",
+    "en": "This request is no longer at this step — refresh the page."
+  },
+  "Sababini yozing.": {
+    "ru": "Укажите причину.",
+    "en": "Enter a reason."
+  },
+  "Miqdor noto‘g‘ri (0 dan katta son bo‘lsin).": {
+    "ru": "Неверное количество (должно быть больше 0).",
+    "en": "Invalid quantity (must be greater than 0)."
+  },
+  "QQS foizi 0 dan 100 gacha bo‘lsin.": {
+    "ru": "Ставка НДС должна быть от 0 до 100.",
+    "en": "VAT rate must be between 0 and 100."
+  },
+  "Kimdan olinganini yozing.": {
+    "ru": "Укажите, у кого куплено.",
+    "en": "Enter who it was bought from."
+  },
+  "O‘lchov birligini yozing (masalan: t, m3, dona).": {
+    "ru": "Укажите единицу измерения (например: т, м3, шт).",
+    "en": "Enter the unit (e.g. t, m3, pcs)."
+  },
+  "Tanlangan yetkazuvchi bu kompaniyaniki emas.": {
+    "ru": "Выбранный поставщик не относится к этой компании.",
+    "en": "The selected supplier does not belong to this company."
+  },
+  "Bu xarid allaqachon to‘langan deb belgilangan.": {
+    "ru": "Эта закупка уже отмечена как оплаченная.",
+    "en": "This purchase is already marked as paid."
+  },
+  "To‘langan xaridni bekor qilib bo‘lmaydi.": {
+    "ru": "Оплаченную закупку нельзя отменить.",
+    "en": "A paid purchase cannot be cancelled."
+  },
+  "Omborga kirim yozilmadi.": {
+    "ru": "Приход на склад не записан.",
+    "en": "Warehouse receipt was not recorded."
+  },
+  "Dastur xatosi: so‘rov raqami yo‘q — sahifani yangilang.": {
+    "ru": "Ошибка программы: нет номера запроса — обновите страницу.",
+    "en": "App error: request ID missing — refresh the page."
+  },
+  "Xarid navbati o‘qilmadi.": {
+    "ru": "Очередь закупок не загружена.",
+    "en": "Purchasing queue could not be loaded."
+  },
+  "Tasdiq kutilmoqda": {
+    "ru": "Ожидает утверждения",
+    "en": "Awaiting approval"
+  },
+  "Tasdiqlandi, sotib olinadi": {
+    "ru": "Утверждено, будет куплено",
+    "en": "Approved, to be bought"
+  },
+  "Sotib olinmoqda": {
+    "ru": "Закупается",
+    "en": "Being bought"
+  },
+  "Sotib olindi, kelishi kutilmoqda": {
+    "ru": "Куплено, ожидается поступление",
+    "en": "Bought, awaiting delivery"
+  },
+  "Qisman keldi": {
+    "ru": "Поступило частично",
+    "en": "Partly delivered"
+  },
+  "Xarid navbati": {
+    "ru": "Очередь закупок",
+    "en": "Purchasing queue"
+  },
+  "{n} ta xarid to‘lovni kutmoqda.": {
+    "ru": "Закупок ждут оплаты: {n}.",
+    "en": "{n} purchases are waiting for payment."
+  },
+  "Xaridlarni ochish": {
+    "ru": "Открыть закупки",
+    "en": "Open purchases"
+  },
+  "Yana {n} bo‘lim": {
+    "ru": "Ещё разделов: {n}",
+    "en": "{n} more sections"
+  },
+  "Bu yerda hamma zayavkalar ro‘yxati. Tasdiqlash, sotib olish, qabul va to‘lov — «Xarid» bo‘limida.": {
+    "ru": "Здесь полный список заявок. Согласование, закупка, приёмка и оплата — в разделе «Закупки».",
+    "en": "This is the full list of requests. Approval, buying, receiving and payment are in the Purchasing section."
+  },
+  "Xaridga o‘tish": {
+    "ru": "Перейти к закупкам",
+    "en": "Go to purchasing"
+  }
+}

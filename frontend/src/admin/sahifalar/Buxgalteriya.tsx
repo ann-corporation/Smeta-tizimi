@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, BookOpen, RefreshCw } from 'lucide-react';
+import { AlertTriangle, BookOpen, ChevronDown, ChevronUp, RefreshCw, ShoppingCart } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { t } from '../../i18n/til';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { yangiOperationId } from '../../api/supabase';
+import { xaridNavbatOl } from '../../api/t2-xarid';
 import { buxAvto, buxBoshlash, buxHolatOl, buxXato, type AvtoNatija, type BuxHolat } from '../../api/t2-bux-hisob';
 import { HisobKitob } from '../buxgalteriya/HisobKitob';
 import { Bank } from '../buxgalteriya/Bank';
@@ -51,6 +53,8 @@ const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['saldo', () => t('Boshlang‘ich qoldiq'), () => t('1C dan o‘tish: ОСВ eksportini yuklash, ko‘rik, bitta partiya bilan yozish (начальные остатки).')],
   ['davr', () => t('Davrni yopish'), () => t('Oyni yopish va yopiq oyga yozishni bloklash (закрытие периода).')],
 ];
+/** Har kungi ish (egasi 2026-12-13: «sodda va aniq»): qolgan bo'limlar «Yana» ichida, kerak bo'lganda ochiladi. */
+const HAR_KUNGI: ReadonlySet<Tab> = new Set<Tab>(['hisobkitob', 'bank', 'kassa', 'ishhaqi', 'nds', 'osv']);
 
 export function Buxgalteriya() {
   const { joriy } = useKompaniya();
@@ -68,6 +72,16 @@ export function Buxgalteriya() {
   const [kutmoqda, setKutmoqda] = useState<AvtoNatija | null>(null);
   const [band, setBand] = useState(false);
   const boshOp = useRef(yangiOperationId());
+  const [yana, setYana] = useState(false);
+  const [tolashSoni, setTolashSoni] = useState(0);
+
+  /** Xarid navbatidagi «to'lash kerak» soni — buxgalterning birinchi qadami (xarid sahifasida bajariladi). */
+  useEffect(() => {
+    if (!kid || !yozadi) { setTolashSoni(0); return; }
+    let tirik = true;
+    void xaridNavbatOl(kid).then((r) => { if (tirik) setTolashSoni(r.ok && r.natija.imkon.tolov ? r.natija.jami.tolash : 0); }).catch(() => { if (tirik) setTolashSoni(0); });
+    return () => { tirik = false; };
+  }, [kid, yozadi, versiya]);
 
   const yukla = useCallback(async () => {
     if (!kid) return;
@@ -150,6 +164,13 @@ export function Buxgalteriya() {
     >
       <div className="space-y-3">
         <XatoQator xato={xato} />
+        {kid && tolashSoni > 0 && (
+          <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-[12.5px]">
+            <ShoppingCart size={14} />
+            {t('{n} ta xarid to‘lovni kutmoqda.', { n: tolashSoni })}
+            <Link to="/admin/xarid" className="fz-btn">{t('Xaridlarni ochish')}</Link>
+          </div>
+        )}
         {!kid && <p className="text-[13px] text-text-mute">{t('Kompaniya tanlanmagan')}</p>}
         {kid && holat && !holat.boshlangan && (
           <div className="fz-panel space-y-2">
@@ -179,10 +200,15 @@ export function Buxgalteriya() {
               {davrTugma(t('Bu oy'), bugunOyBoshi())}{davrTugma(t('Chorak'), chorakBoshi())}{davrTugma(t('Yil'), yilBoshi())}
             </div>
             <div role="tablist" aria-label={t('Buxgalteriya bo‘limlari')} className="flex flex-wrap gap-1 border-b border-border">
-              {TABLAR.map(([k, nom, izoh]) => (
+              {TABLAR.filter(([k]) => yana || HAR_KUNGI.has(k) || tab === k).map(([k, nom, izoh]) => (
                 <button key={k} type="button" role="tab" aria-selected={tab === k} title={izoh()} onClick={() => setTab(k)}
                   className={`px-3 py-1.5 text-[12.5px] ${tab === k ? 'border-b-2 border-accent font-semibold text-text' : 'text-text-mute hover:text-text'}`}>{nom()}</button>
               ))}
+              <button type="button" aria-expanded={yana} onClick={() => setYana((v) => !v)}
+                className="ml-auto flex items-center gap-1 px-3 py-1.5 text-[12.5px] text-text-mute hover:text-text">
+                {yana ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                {yana ? t('Kamroq') : t('Yana {n} bo‘lim', { n: TABLAR.length - HAR_KUNGI.size })}
+              </button>
             </div>
             <div role="tabpanel">
               {tab === 'hisobkitob' && <HisobKitob kid={kid} davr={davr} versiya={versiya} />}

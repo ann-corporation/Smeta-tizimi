@@ -83,10 +83,6 @@
   "ru": "Ввод факта",
   "en": "Enter actual progress"
  },
- "Fayl bog‘lash (texnik)": {
-  "ru": "Привязка файлов (техн.)",
-  "en": "File linking (technical)"
- },
  "Foto-dalil": {
   "ru": "Фото-доказательства",
   "en": "Photo evidence"
@@ -319,10 +315,6 @@
   "ru": "Сверка (где расхождение)",
   "en": "Reconciliation (where is the mismatch)"
  },
- "Sozlamalar": {
-  "ru": "Настройки",
-  "en": "Settings"
- },
  "Sozlamalar markazi": {
   "ru": "Центр настроек",
   "en": "Settings center"
@@ -398,6 +390,10 @@
  "Uy sotish": {
   "ru": "Продажа жилья",
   "en": "Home sales"
+ },
+ "Xarid navbati": {
+  "ru": "Очередь закупок",
+  "en": "Purchasing queue"
  },
  "Yangi tekshiruv (sayt)": {
   "ru": "Новая проверка (на объекте)",

@@ -54,5 +54,6 @@
   "QQS bilan {s} soʻm": {
     "ru": "с НДС {s} сум",
     "en": "{s} UZS incl. VAT"
-  }
+  },
+  "Rekvizit kiritilmagan: mijozlar token sotib ololmaydi (ularga «Administrator rekvizitlarni hali kiritmagan» deb chiqadi).": {"ru": "Реквизиты не введены: клиенты не могут купить токены (им показывается «Администратор ещё не ввёл реквизиты»).", "en": "Payment details are empty: customers can't buy tokens (they see “The administrator hasn't entered payment details yet”)."}
 }

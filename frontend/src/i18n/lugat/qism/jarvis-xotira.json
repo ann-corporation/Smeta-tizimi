@@ -17,7 +17,10 @@
   "Suhbatni yuklab bo‘lmadi": { "ru": "Не удалось загрузить диалог", "en": "Could not load the conversation" },
   "Eski suhbat (qisqartma)": { "ru": "Старый диалог (кратко)", "en": "Old conversation (summary)" },
   "F2 ni Excel ga yuklash (tanlangan akt)": { "ru": "Выгрузить Ф-2 в Excel (выбранный акт)", "en": "Download Form-2 as Excel (selected act)" },
-  "Token yechiladi (hujjat hajmiga qarab; aniq summa yuklashdan keyin ko‘rsatiladi); shu hujjatni qayta yuklash — bepul.": { "ru": "Списываются токены (по объёму документа; точная сумма показывается после выгрузки); повторная выгрузка этого же документа — бесплатно.", "en": "Tokens are charged (by document size; the exact amount is shown after download); re-downloading the same document is free." },
+  "Token yechiladi (hujjat hajmiga qarab; aniq summa yuklashdan oldin ko‘rsatiladi); shu hujjatni qayta yuklash — bepul.": { "ru": "Списываются токены (по объёму документа; точная сумма показывается до выгрузки); повторная выгрузка этого же документа — бесплатно.", "en": "Tokens are charged (by document size; the exact amount is shown before download); re-downloading the same document is free." },
+  "Bu Ф-2: {n} token yechiladi; qayta yuklash bepul.": { "ru": "Этот Ф-2: спишется {n} токенов; повторная выгрузка бесплатна.", "en": "This Form-2 costs {n} tokens; re-downloading is free." },
+  "Narxni oldindan aniqlab boʻlmadi; token hujjat hajmiga qarab yechiladi.": { "ru": "Не удалось заранее определить цену; токены спишутся по объёму документа.", "en": "Couldn't determine the price in advance; tokens are charged by document size." },
+  "Ф-2 narxi": { "ru": "Цена Ф-2", "en": "Form-2 price" },
   "Oldingi suhbatlar": { "ru": "Прошлые диалоги", "en": "Previous conversations" },
   "AI ishchi natijasi tayyor": { "ru": "Результат ИИ-сотрудника готов", "en": "AI worker result is ready" }
 }

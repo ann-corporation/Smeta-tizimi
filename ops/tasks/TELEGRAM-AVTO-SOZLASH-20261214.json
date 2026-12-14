@@ -3,8 +3,8 @@
   "title": "Telegram bot o'zi sozlanadi: soatlik monitor webhook, menyu tugmasi va buyruqlarni tekshirib faqat farqni tuzatadi («O'rnatish» tugmasi shart emas)",
   "owner": "claude",
   "machine": "Anvar",
-  "branch": "telegram-avto-sozlash",
-  "base_sha": "86b3bc1",
+  "branch": "telegram-avto-egasisiz",
+  "base_sha": "9671ce8",
   "status": "in_review",
   "depends_on": [],
   "must_read": [
@@ -17,5 +17,6 @@
     "frontend/src/i18n/lugat/qism/telegram-ornat.json"
   ],
   "production_write_allowed": false,
-  "note": "Migratsiya YO'Q, yangi sir YO'Q. Egasi 2026-12-14: «O'rnatish degan tugmasiz ham ishlaydigan qil». Tegish: api/telegram/monitor.ts (bot:true avval botAvtoSozla), api/telegram/index.ts (admin_ornat → botOrnat), _shared/telegram-soglik.ts (izoh), TelegramBotPanel.tsx (matn), monitor.yml (izoh), soglik.test.ts (yangi xulq), site-i18n generatsiyasi. L0 merge qiladi."
+  "note": "Migratsiya YO'Q, yangi sir YO'Q. Egasi 2026-12-14: «O'rnatish degan tugmasiz ham ishlaydigan qil». Tegish: api/telegram/monitor.ts (bot:true avval botAvtoSozla), api/telegram/index.ts (admin_ornat → botOrnat), _shared/telegram-soglik.ts (izoh), TelegramBotPanel.tsx (matn), monitor.yml (izoh), soglik.test.ts (yangi xulq), site-i18n generatsiyasi. L0 merge qiladi. #995 qo'shildi. Davomi: prodda MONITOR_EGASI_ID yo'q edi, monitor 503 EGASI_SOZLANMAGAN qaytarib avto-sozlash ishlamadi — bot:true endi egasiga bog'liq emas (egasi yo'q bo'lsa faqat ogohlantirish yuborilmaydi).",
+  "merged_pr": 995
 }

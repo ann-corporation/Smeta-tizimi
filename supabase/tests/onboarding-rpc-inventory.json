@@ -3551,5 +3551,36 @@
   "holat": "xavfli",
   "sabab": "mijoz bor, lekin o'qiladigan maydonlar aniqlanmadi (butun javob uzatilishi mumkin)",
   "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "_t2_zayavka_takror",
+  "imzo": "_t2_zayavka_takror(uuid,bigint,text)",
+  "command": null,
+  "natija_kalitlari": [
+   "code",
+   "ok",
+   "public",
+   "takror"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "command aniqlanmadi (literal emas)",
+  "pglite": "REPLAY_YETILMADI"
+ },
+ {
+  "rpc": "_t2_zayavka_jurnal",
+  "imzo": "_t2_zayavka_jurnal(uuid,bigint,text,jsonb)",
+  "command": null,
+  "natija_kalitlari": [
+   "public"
+  ],
+  "mijoz_maydonlari": [],
+  "mijozlar": [],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "command aniqlanmadi (literal emas)",
+  "pglite": "REPLAY_YETILMADI"
  }
 ]

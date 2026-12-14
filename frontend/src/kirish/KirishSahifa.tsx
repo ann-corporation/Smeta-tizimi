@@ -11,10 +11,10 @@ import { ilovaWebViewmi, brauzerdaKirishBoshla } from './IlovaKirish';
 import { telefonNiqob } from '../lib/telefon-niqob';
 import { t } from '../i18n/til';
 import { PublicEntry } from '../components/public-entry/PublicEntry';
+import { BONUS_TOKEN, sonFormat } from '../components/public-entry/narxlar';
 import { kutilayotganTaklifKodi } from './kutilayotgan-kod';
 import { kutilayotganUlashKodi } from './kutilayotgan-kod';
 import { MAVJUD_FOYDALANUVCHI_KIRISH } from '../lib/nav/boshSahifa';
-import { BONUS_TOKEN, bonusF2Soni, sonFormat } from '../components/public-entry/narxlar';
 import { holatdanQaytish, qaytishOlibTozalash, qaytishSaqla } from '../lib/nav/qaytish';
 import { sessiyaOl } from '../lib/sessiya-holat';
 
@@ -265,7 +265,7 @@ export default function KirishSahifa() {
                 </p>
 
                 <p className="entry-auth-foot">
-                  {t('Ro‘yxatdan o‘tganingizga {n} token sovg‘a (taxminan {f2} ta F-2). Obuna yo‘q: faqat ishlatgan hujjatingiz uchun to‘laysiz.', { n: sonFormat(BONUS_TOKEN), f2: bonusF2Soni() })}
+                  {t('Bepul tarif: {n} token. Har hujjat narxi «Tokenlar» bo‘limidagi narx jadvalida. Keyin tarifni «Tokenlar va obuna» bo‘limida tanlaysiz.', { n: sonFormat(BONUS_TOKEN) })}
                 </p>
               </motion.div>
             )}

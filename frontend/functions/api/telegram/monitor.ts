@@ -10,6 +10,7 @@
  *  • `bot:true` — avval bot sozlamasini AVTOMATIK tekshirib, faqat farq bo'lsa tuzatadi (webhook, menyu tugmasi, buyruqlar;
  *    _shared/telegram-ornat.ts — «O'rnatish» tugmasi shart emas), keyin webhook sog'ligi (getWebhookInfo: URL, oxirgi yetkazish
  *    xatosi, navbat). Muammo qolsa egasiga xabar (bir xil muammo 6 soatda bir marta). Javobda faqat holat/kodlar (matn, URL, token yo'q).
+ *    MONITOR_EGASI_ID sozlanmagan bo'lsa ham avto-sozlash ishlaydi (faqat egasiga xabar yuborilmaydi, `egasi:false`).
  *  • `haftalik:true` — egasiga haftalik qisqa hisobot: bot faolligi, kanal/guruh a'zolari, Instagram/Facebook oxirgi postlar (telegram-haftalik.yml).
  */
 import { type TgEnv, saytUrl, tgApi, tgRpc, tgT, tokenBormi, xabarYubor } from '../../_shared/telegram';
@@ -58,7 +59,7 @@ async function egasiChati(env: Env, egasi: number): Promise<number | null> {
 }
 
 /** Webhook sog'ligi: muammo bo'lsa egasiga (takrorsiz). Javob — workflow uchun qisqa holat. */
-async function botSoglikTekshir(env: Env, egasi: number): Promise<Response> {
+async function botSoglikTekshir(env: Env, egasi: number | null): Promise<Response> {
   const tokenBor = tokenBormi(env);
   const sozla = tokenBor ? await botAvtoSozla(env, BOT_UPDATELARI, BUYRUQLAR) : null;
   const avto = sozla ? { webhook: sozla.webhook, menyu: sozla.menyu, buyruqlar: sozla.buyruqlar } : null;
@@ -68,6 +69,8 @@ async function botSoglikTekshir(env: Env, egasi: number): Promise<Response> {
   const x = soglikXabari(n);
   if (!x) return javob({ ok: true, bot: 'yaxshi', navbat: info?.result?.pending_update_count ?? null, avto });
   if (!tokenBor) return javob({ ok: true, bot: n.holat, kodlar, telegram: false });
+  // Egasi sozlanmagan (MONITOR_EGASI_ID yo'q) — avto-sozlash baribir ishlaydi, faqat ogohlantirish yuborilmaydi.
+  if (egasi === null) return javob({ ok: true, bot: n.holat, kodlar, telegram: false, egasi: false, avto });
   if (!await yangiOgohmi(x.imzo)) return javob({ ok: true, bot: n.holat, kodlar, telegram: false, takror: true, avto });
   const chat = await egasiChati(env, egasi);
   const yuborildi = chat ? await xabarYubor(env, chat, x.matn) : false;
@@ -148,12 +151,15 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (k === 'sozlanmagan') return javob({ ok: false, code: 'SOZLANMAGAN' }, 503);
   if (k === 'rad') return javob({ ok: false, code: 'RAD' }, 403);
   if (!env.SUPABASE_URL || !env.SUPABASE_KEY) return javob({ ok: false, code: 'SERVER_SOZLANMAGAN' }, 503);
-  const egasi = Number(env.MONITOR_EGASI_ID);
-  if (!Number.isSafeInteger(egasi) || egasi <= 0) return javob({ ok: false, code: 'EGASI_SOZLANMAGAN' }, 503);
   let b: { db?: unknown; ai?: unknown; bot?: unknown; haftalik?: unknown } = {};
   try { b = await ctx.request.json(); } catch { b = {}; }
+  const egasiSon = Number(env.MONITOR_EGASI_ID);
+  const egasiBor = Number.isSafeInteger(egasiSon) && egasiSon > 0;
+  // Bot avto-sozlash egasiga bog'liq emas: MONITOR_EGASI_ID bo'lmasa ham webhook/menyu/buyruqlar tuzatiladi.
+  if (b.bot === true) return botSoglikTekshir(env, egasiBor ? egasiSon : null);
+  if (!egasiBor) return javob({ ok: false, code: 'EGASI_SOZLANMAGAN' }, 503);
+  const egasi = egasiSon;
   if (b.ai === true) return aiHolatTekshir(env, egasi);
-  if (b.bot === true) return botSoglikTekshir(env, egasi);
   if (b.haftalik === true) return haftalikHisobot(env, egasi);
   if (b.db !== true) return javob({ ok: true, tekshirildi: false });
 

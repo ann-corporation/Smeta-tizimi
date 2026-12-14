@@ -46,4 +46,19 @@ describe('royxat-email-kod', () => {
     const r = await onRequestPost(ctx({ email: 'aziz@gmail.com' }, { ...ENV, RESEND_API_KEY: '' }));
     expect(r.status).toBe(503); expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('EMAIL_FROM berilmasa Resend sinov manzili ishlatiladi; Resend 403 → EMAIL_SINOV_REJIMI (aniq xabar)', async () => {
+    let from = '';
+    const fetchMock = vi.fn(async (url: string, init?: { body?: string }) => {
+      if (url.includes('t2_royxat_email_kod_yarat_v1')) return { ok: true, json: async () => ({ ok: true, tasdiqlash_id: '11111111-1111-4111-8111-111111111111' }) };
+      if (url === 'https://api.resend.com/emails') { from = JSON.parse(String(init?.body)).from; return { ok: false, status: 403, json: async () => ({}) }; }
+      throw new Error(url);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const r = await onRequestPost(ctx({ email: 'boshqa@gmail.com' }, { ...ENV, EMAIL_FROM: '' }));
+    expect(from).toBe('QURAI <onboarding@resend.dev>');
+    expect(r.status).toBe(503);
+    expect(((await r.json()) as { code?: string }).code).toBe('EMAIL_SINOV_REJIMI');
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('t2_royxat_email_kod_yuborildi_v1'))).toBe(false);
+  });
 });

@@ -6,7 +6,7 @@
  */
 import { cronKalitTekshir } from './bildirishnoma-yetkaz';
 import { hmRpc } from '../_shared/hujjat-maydoni';
-import { haqiqiyDeps, navbatniIshla, type YangilaEnv } from '../_shared/hujjat-yangila';
+import { haqiqiyDeps, navbatniIshla, rpcXatoKodi, type YangilaEnv } from '../_shared/hujjat-yangila';
 
 type Env = YangilaEnv & { BILDIRISHNOMA_CRON_KALIT?: string };
 
@@ -24,7 +24,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (natija.korildi > 0 || natija.band || b?.faqat_navbat === true) return Response.json({ ok: true, backfill: { qoshildi: 0, keyinga_qoldi: true }, natija }, { headers });
 
     const bf = await hmRpc(ctx.env, 't2_hujjat_yangila_backfill_v2', { p_oy: 3, p_limit: 24 });
-    if (!bf.httpOk || bf.body?.ok !== true) return Response.json({ ok: false, code: 'NAVBAT_BACKFILL_XATO', natija }, { status: 502 });
+    if (!bf.httpOk || bf.body?.ok !== true) return Response.json({ ok: false, code: 'NAVBAT_BACKFILL_XATO', sabab: rpcXatoKodi(bf.body), natija }, { status: 502 });
     return Response.json({ ok: true, backfill: { qoshildi: bf.body.qoshildi, allaqachon: bf.body.allaqachon === true, davomi_bor: bf.body.davomi_bor === true }, natija }, { headers });
   } catch (e) {
     return Response.json({ ok: false, code: 'YANGILA_XATO', xato: String((e as Error)?.message || e).slice(0, 200) }, { status: 500 });
