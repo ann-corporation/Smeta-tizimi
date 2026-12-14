@@ -34,6 +34,7 @@ import { onRequestPost as f2BuyruqPost } from '../f2-buyruq';
 import { onRequestGet as hujjatPaketGet, onRequestPost as hujjatPaketPost } from '../hujjat-paket';
 import { onRequestGet as tekshiruvGet, onRequestPost as tekshiruvPost } from '../tekshiruv';
 import { onRequestPost as yukTashishPost } from '../yuk-tashish';
+import { onRequestGet as kutilmoqdaGet } from '../kutilmoqda';
 import { yukTashishAmalmi } from '../../_shared/yuk-tashish';
 
 // Native Android BFF (P0). Same trust model as api/desktop/bff.ts: verified device Bearer -> server-only cookie -> unchanged
@@ -87,9 +88,11 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/tekshiruv': { GET: tekshiruvGet, POST: tekshiruvPost },
   // Logistika yuk birjasi (haydovchi/yuk egasi): web bilan bir xil handler; aktor sessiyadan, ruxsat/tenant RPC ichida. Faqat oq ro'yxatdagi amallar.
   '/api/yuk-tashish': { POST: yukTashishPost },
+  // Qobiq «Sizdan kutilmoqda» (faqat o'qish, t2_kutilmoqda_v1; ruxsat/a'zolik bazada): Bosh ro'yxatining qadalgan qatori.
+  '/api/kutilmoqda': { GET: kutilmoqdaGet },
 } as never;
 const MOBIL_SESSIYALAR_AMAL: ReadonlySet<string> = new Set(['bekor','boshqalar_bekor']);
-export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish)(?:\?[^#\s]*)?$/;
+export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda)(?:\?[^#\s]*)?$/;
 /** /api/profil also hosts account-security actions (parol, google/telegram ulash, hisob_birlashtir, usul_uz, birlashtir_*): the native device token may NOT reach them.
  *  Exposed: GET (own profile + session window), the @username / people-search / invite-answer actions (USERNAME_V1), `yangila` (name, phone, language, avatar colour)
  *  and `boshqa_sessiyalar_chiqish` (sign out everywhere; the BFF re-enrols THIS device so it stays signed in, see reissueDevice). */
@@ -132,6 +135,7 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
     case '/api/tekshiruv': return method === 'GET' ? target.searchParams.get('amal') === 'akt' && !target.searchParams.has('token') : amalRuxsat(MOBIL_TEKSHIRUV_AMAL, method, body);
     case '/api/hujjat-paket': return method === 'GET' ? target.searchParams.get('amal') === 'ol' : amalRuxsat(MOBIL_PAKET_AMAL, method, body);
     case '/api/hujjat-nazorat': return method === 'GET' && target.searchParams.get('amal') === 'nakopitelniy';
+    case '/api/kutilmoqda': return method === 'GET';
     case '/api/ombor-ovoz': return method === 'POST';
     case '/api/yuk-tashish': return method === 'POST' && yukTashishAmalRuxsat(body);
     case '/api/sessiyalar': return method === 'GET' || amalRuxsat(MOBIL_SESSIYALAR_AMAL, method, body);

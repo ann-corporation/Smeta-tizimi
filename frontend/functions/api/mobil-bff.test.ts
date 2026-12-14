@@ -476,3 +476,11 @@ describe('mobil BFF: tekshiruv (PTO texnadzor takliflari)', () => {
     expect(calls.find(c => c.path.endsWith('/t2_kesh_nakopitelniy_v1'))?.body).toMatchObject({ p_obyekt_id: 5, p_actor_id: 7, p_davr: '2026-11-01' });
   });
 });
+
+describe('mobil BFF: kutilmoqda (qobiq Bosh)', () => {
+  it('MOBIL_PATH /api/kutilmoqda ni (so\'rov qismi bilan) o\'tkazadi, qo\'shnilarini emas', () => {
+    expect(MOBIL_PATH.test('/api/kutilmoqda?kompaniya_id=7&limit=50')).toBe(true);
+    expect(MOBIL_PATH.test('/api/kutilmoqda')).toBe(true);
+    expect(MOBIL_PATH.test('/api/kutilmoqda-x')).toBe(false);
+  });
+});
