@@ -31,8 +31,12 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import uz.anncorp.smeta.core.suhbat.PUSH_ZAXIRA_MS
+import uz.anncorp.smeta.core.suhbat.PushHodisa
+import uz.anncorp.smeta.core.suhbat.PushSignal
 import uz.anncorp.qurai.ui.components.QButton
 import uz.anncorp.qurai.ui.components.QButtonKind
 import uz.anncorp.qurai.ui.components.QDialog
@@ -171,8 +175,16 @@ fun MainScreen(sv: Services, me: SessionUser) {
     LaunchedEffect(p?.companyId) {
         if (p == null) return@LaunchedEffect
         val tr = TodayRepository(sv.api)
-        while (true) { tr.unread()?.let { unread = it }; delay(120_000) }
+        tr.unread()?.let { unread = it }
+        if (sv.demo) return@LaunchedEffect
+        // F3 push: bildirish signali (yoki WS qayta ulanishi) kelganda bir marta o'qiladi; 120 s polling o'rniga WS tushgandagina sekin zaxira.
+        coroutineScope {
+            launch { sv.push.hodisa.collect { h -> if ((h is PushHodisa.Signal && h.k == PushSignal.BILDIRISH) || h is PushHodisa.Qayta) tr.unread()?.let { unread = it } } }
+            launch { while (true) { delay(PUSH_ZAXIRA_MS); if (!sv.push.holat.value.ochiq) tr.unread()?.let { unread = it } } }
+        }
     }
+    DisposableEffect(sv) { if (!sv.demo) sv.push.boshla(uiScope); onDispose { sv.push.toxtat() } }
+    val pushHolat by sv.push.holat.collectAsState()
     val objects = if (p == null) null else load(p.companyId, tick) { repo.objects(p.companyId) }
     val list = objects.valueOrNull().orEmpty()
     // Loyiha > Shartnoma > Obyekt source; unreadable (no right / offline without copy) -> null and the screens show the plain list.
@@ -263,7 +275,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
         val tabs = remember(lang) { QobiqIlova.obyektTablari(Mod.ids) }
         QQobiqShell(
             railItems, qSection, { id -> if (id == "bosh") openMod(Mod.Today.id) else { qSection = "asboblar"; qTool = false; jarvisOpen = false } },
-            badges = mapOf("bosh" to unread),
+            badges = mapOf("bosh" to unread + pushHolat.oqilmagan),
             railHeader = { Box(Modifier.padding(bottom = 8.dp)) { BrandMark(32) } },
             railFooter = { Text("v${BuildInfo.VERSION}", style = Q.type.labelSmall, color = Q.colors.textMute) },
             topBar = topBarUi, sidePanel = sidePanelUi,

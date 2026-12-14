@@ -43,6 +43,7 @@ class SuhbatRoyxatViewModel @Inject constructor(
     private val api: ApiClient,
     work: WorkContext,
     objects: ObjectsRepository,
+    private val push: uz.anncorp.smeta.core.suhbat.PushUlanish,
 ) : ViewModel() {
     private val demo = Demo.enabled(app)
     private val base = BuildConfig.API_BASE_URL
@@ -62,7 +63,13 @@ class SuhbatRoyxatViewModel @Inject constructor(
     private var yuklanmoqda = false
     private var ochilmoqda = false
 
-    init { yangila() }
+    init {
+        yangila()
+        // F3 push: yangi xabar yoki uzilib qayta ulanish — ro'yxat bir marta qayta o'qiladi (polling yo'q).
+        viewModelScope.launch {
+            push.hodisa.collect { h -> if (h is uz.anncorp.smeta.core.suhbat.PushHodisa.Xabar || h is uz.anncorp.smeta.core.suhbat.PushHodisa.Qayta) yangila() }
+        }
+    }
 
     fun yangila() {
         if (demo || yuklanmoqda) return

@@ -59,6 +59,8 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
     )
     /** Suhbatlar ro'yxati (POST /api/suhbat): sayt va Android bilan bitta BFF, qurilma Bearer'i [ApiClient.http] interceptor'i orqali. Demo'da ishlatilmaydi. */
     val suhbat by lazy { uz.anncorp.smeta.core.suhbat.SuhbatKlient(realApi.http, base) }
+    /** F3 push: bitta WebSocket (`/api/suhbat-ws`): bildirish/kutilmoqda/balans signallari va suhbat o'qilmaganlari. Polling o'rniga. Demo'da ulanmaydi. */
+    val push by lazy { uz.anncorp.smeta.core.suhbat.PushUlanish(realApi.http, base) }
     var session = SessionRepository(realApi, json); private set
     var jarvis = JarvisRepository(realApi); private set
 
