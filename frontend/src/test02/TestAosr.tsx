@@ -28,7 +28,7 @@ import {
 } from '../api/t2-ijro';
 import { sbKontragentlarOl, sbKontragentSaqla, type Kontragent } from '../api/t2-kontragent';
 import { sbT2ObyektlarOlKomp, yangiOperationId, type T2Obyekt } from '../api/supabase';
-import { aosrExcel, aosrKitobExcel, aosrKitobFaylNomi, aosrFaylNomi, aosrKomissiyaTartibi, type AosrKirish } from '../lib/aosr-export';
+import { aosrIlovaExcel, aosrIlovaFaylNomi, aosrKitobExcel, aosrKitobFaylNomi, aosrFaylNomi, aosrKomissiyaTartibi, type AosrKirish } from '../lib/aosr-export';
 import { hajmQatorlari, labIlovaQur, LAB_SOROV_TURI } from '../lib/aosr-ilova';
 import { avtoQoralamami, bekorQilsaBoladigan, keyingiAosrRaqam } from '../lib/aosr-zanjir';
 import { AosrZanjir } from './AosrZanjir';
@@ -265,7 +265,12 @@ export default function TestAosr() {
     logo: logo ? { base64: logo.data_b64, ext: logo.mime === 'image/png' ? 'png' : 'jpeg' } : null,
     };
   };
-  const aktBaytlari = (a: AosrV2, logo: Awaited<ReturnType<typeof sbKompaniyaLogoOl>>) => aosrExcel(aktKirish(a, logo), { sanasiz });
+  /** Bitta akt egasining АКТ shablonida (xlsx). Eski «Excel (blank)» o'rniga (egasi qarori 2026-12-14); ilovalar alohida fayl. */
+  const shablonBaytlari = async (a: AosrV2, logo: Awaited<ReturnType<typeof sbKompaniyaLogoOl>>) => {
+    const k = aktKirish(a, logo);
+    const { aosrShablonXlsx } = await import('../lib/aosr-shablon/yoz');
+    return aosrShablonXlsx(sanasiz ? { ...k, sana: null, boshlanishSana: null, tugashSana: null } : k);
+  };
 
   /** «Pechat kitobi»: hamma faol aktlar (razdel tartibida) bitta xlsx da — har akt alohida varaq + ilovalari. Avto-qoralamalar kirmaydi. */
   const pechatKitobi = async () => {
@@ -305,22 +310,6 @@ export default function TestAosr() {
     yukla();
   };
 
-  const excel = async (a: AosrV2) => {
-    try {
-      const logo = kompaniyaId ? await sbKompaniyaLogoOl(kompaniyaId) : null;
-      const bytes = await aktBaytlari(a, logo);
-      if (!kompaniyaId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
-      const tk = await hujjatTokenBilan({ kompaniyaId, bytes, hujjat: 'AOSR', sabab: `АОСР № ${a.raqam ?? ''} · ${a.obyekt ?? ''}`,
-        /* Disk (A2): har AOSR akti o'z fayli (kalit aosr_akt:<akt_id>); tahrirlanib qayta yasalsa - yangi versiya. */
-        ...(obyektId && a.id ? { disk: { turi: 'aosr' as const, obyektId, faylNomi: aosrFaylNomi(a.obyekt, a.raqam, a.sana), manba: { turi: 'aosr', id: Number(a.id), kalit: `aosr_akt:${a.id}`, nom: `AOSR №${a.raqam ?? a.id}${a.obyekt ? ` — ${a.obyekt}` : ''}` } } } : {}) }, () => {
-        downloadBlob(bytes, aosrFaylNomi(a.obyekt, a.raqam, a.sana)); // tizim imzosi shu yo'lda qo'yiladi
-      });
-      if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
-    } catch (e) {
-      toast(t('Excel yasalmadi: {x}', { x: e instanceof Error ? e.message : String(e) }), 'danger');
-    }
-  };
-
   /** АОСР PDF (6-ilova shakli): xlsx dan mavjud yagona PDF dvigateli orqali; token bilan beriladi, so'ng aktga biriktiriladi (pdf_url). */
   const pdf = async (a: AosrV2) => {
     if (!kompaniyaId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
@@ -353,10 +342,12 @@ export default function TestAosr() {
         if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
         return;
       }
-      const { aosrShablonXlsx } = await import('../lib/aosr-shablon/yoz');
-      const bytes = aosrShablonXlsx(sanasiz ? { ...kirish, sana: null, boshlanishSana: null, tugashSana: null } : kirish);
-      const tk = await hujjatTokenBilan({ kompaniyaId, bytes, hujjat: 'AOSR', sabab: `АОСР (шаблон) № ${a.raqam ?? ''} · ${a.obyekt ?? ''}`, obyekt: obyektId ?? undefined }, () => {
-        downloadBlob(bytes, aosrFaylNomi(a.obyekt, a.raqam, sanasiz ? null : a.sana));
+      const bytes = await shablonBaytlari(a, logo);
+      const nom = aosrFaylNomi(a.obyekt, a.raqam, sanasiz ? null : a.sana);
+      const tk = await hujjatTokenBilan({ kompaniyaId, bytes, hujjat: 'AOSR', sabab: `АОСР (шаблон) № ${a.raqam ?? ''} · ${a.obyekt ?? ''}`, obyekt: obyektId ?? undefined,
+        /* Disk (A2): har AOSR akti o'z fayli (kalit aosr_akt:<akt_id>); tahrirlanib qayta yasalsa - yangi versiya. */
+        ...(obyektId && a.id ? { disk: { turi: 'aosr' as const, obyektId, faylNomi: nom, manba: { turi: 'aosr', id: Number(a.id), kalit: `aosr_akt:${a.id}`, nom: `AOSR №${a.raqam ?? a.id}${a.obyekt ? ` — ${a.obyekt}` : ''}` } } } : {}) }, () => {
+        downloadBlob(bytes, nom); // tizim imzosi shu yo'lda qo'yiladi
       });
       if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
     } catch (e) {
@@ -426,7 +417,11 @@ export default function TestAosr() {
       let no = 0;
       for (const a of tartiblangan.filter((x) => x.holat !== 'bekor' && !avtoQoralamami(x))) {
         no++;
-        qosh(await aktBaytlari(a, logo), `${String(no).padStart(3, '0')}_${aosrFaylNomi(a.obyekt, a.raqam, a.sana)}`);
+        const tartib = String(no).padStart(3, '0');
+        const sanaF = sanasiz ? null : a.sana;
+        qosh(await shablonBaytlari(a, logo), `${tartib}_${aosrFaylNomi(a.obyekt, a.raqam, sanaF)}`);
+        const ilova = await aosrIlovaExcel(aktKirish(a, logo), { sanasiz });
+        if (ilova) qosh(ilova, `${tartib}_${aosrIlovaFaylNomi(a.obyekt, a.raqam, sanaF)}`);
       }
       const zip = zipSync(fayllar, { level: 6 });
       const fayllarSoni = Object.keys(fayllar).length;
@@ -789,7 +784,6 @@ export default function TestAosr() {
                           {a.holat !== 'bekor' && kompaniyaId && <AosrSkanTugma kompaniyaId={kompaniyaId} aosrId={a.id} onTayyor={yukla} />}
                           <button type="button" onClick={(e) => { e.stopPropagation(); void shablon(a, 'xlsx'); }} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('Shablon: xlsx')} aria-label={t('Shablon: xlsx')} data-testid="aosr-shablon-xlsx"><FileSpreadsheet /></button>
                           {a.holat !== 'bekor' && <button type="button" onClick={(e) => { e.stopPropagation(); void shablon(a, 'pdf'); }} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('Shablon: PDF')} aria-label={t('Shablon: PDF')} data-testid="aosr-shablon-pdf"><FileText /></button>}
-                          <button type="button" onClick={(e) => { e.stopPropagation(); void excel(a); }} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('Excel (blank)')} aria-label={t('Excel (blank)')}><FileSpreadsheet /></button>
                           <button type="button" onClick={(e) => { e.stopPropagation(); void bekorQil(a); }} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" title={t('Bekor qilish')} aria-label={t('Bekor qilish')}><Unlink /></button>
                           {a.holat === 'yangi' && <ArxivTugma tur="aosr" id={a.id} nom={`№ ${a.raqam ?? ''}`} ikonFaqat onDone={() => { setForma(null); yukla(); }} />}
                         </div>

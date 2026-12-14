@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import { armaturaBelgilari, betonBelgilari, hajmFormulasi, hajmQatorlari, labIlovaQur } from './aosr-ilova';
-import { aosrKitobExcel, aosrExcel, materiallarSertifikatBilan, sanasizQil, type AosrKirish } from './aosr-export';
+import { aosrKitobExcel, aosrExcel, aosrIlovaExcel, aosrIlovaFaylNomi, materiallarSertifikatBilan, sanasizQil, type AosrKirish } from './aosr-export';
 
 async function yukla(bytes: Uint8Array) {
   const wb = new ExcelJS.Workbook();
@@ -80,5 +80,21 @@ describe('Pechat kitobi', () => {
     expect(sanasiz).toContain('Комиссия в составе:');
     expect(sanasizQil(k('1')).sana).toBeNull();
     expect(sanasiz).toContain('сертификат/паспорт'); // 3-bo'limda sertifikat joyi
+  });
+});
+
+describe('Faqat ilovalar (akt shablonda)', () => {
+  const k = (o: Partial<AosrKirish> = {}): AosrKirish => ({ raqam: '5', sana: '2026-11-01', ishNomi: 'Бетонирование плиты', obyektNomi: 'Объект-1', komissiya: [], ...o });
+  it('ilova yo\'q — null; bor — faqat ilova varaqlari (akt varag\'isiz)', async () => {
+    expect(await aosrIlovaExcel(k())).toBeNull();
+    const lab = labIlovaQur({ ish_nomi: 'Бетонирование плиты', materiallar: 'Бетон В25 W6' }, [{ nom: 'Бетонирование', birlik: 'м3', fakt_hajm: 45.5, kat: 'bl' }]);
+    const bytes = await aosrIlovaExcel(k({ ilova: { hajm: hajmQatorlari([{ nom: 'Бетонирование плиты', birlik: 'м3', fakt_hajm: 45.5, kat: 'bl' }]), lab } }));
+    expect(bytes).not.toBeNull();
+    const wb = await yukla(bytes!);
+    expect(wb.worksheets.map((w) => w.name)).toEqual(['Объём 5', 'Прил 5']);
+    expect(matnlar(wb.getWorksheet('Прил 5')!)).toContain('B25');
+  });
+  it('fayl nomi: akt nomi + _прил', () => {
+    expect(aosrIlovaFaylNomi('Объект-1', '5', '2026-11-01')).toMatch(/_прил\.xlsx$/);
   });
 });

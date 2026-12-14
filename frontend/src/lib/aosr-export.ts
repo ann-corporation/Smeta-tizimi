@@ -475,6 +475,28 @@ export async function aosrExcel(k: AosrKirish, o: AosrKitobOpsiya = {}): Promise
   return aosrKitobExcel([k], o);
 }
 
+/**
+ * Faqat ilovalar (hajm hisobi, laboratoriya/sertifikat) — akt varag'isiz. Akt o'zi egasining АКТ shablonida
+ * (`aosr-shablon/yoz.ts`) chiqadi; ilovalar shu yerdagi mavjud varaq yozuvchilaridan olinadi. Ilova yo'q bo'lsa — null.
+ */
+export async function aosrIlovaExcel(asl: AosrKirish, o: AosrKitobOpsiya = {}): Promise<Uint8Array | null> {
+  const k = o.sanasiz ? sanasizQil(asl) : asl;
+  if (!hajmKerak(k) && !labKerak(k)) return null;
+  const ExcelJSMod = (await import('exceljs')).default;
+  const wb = new ExcelJSMod.Workbook();
+  wb.creator = 'QURAI';
+  const nomlar = new Set<string>();
+  const raqam = toza(k.raqam) || 'б-н';
+  if (hajmKerak(k)) hajmVaraqYoz(wb, k, noyobNom(nomlar, `Объём ${raqam}`));
+  if (labKerak(k)) labVaraqYoz(wb, k, noyobNom(nomlar, `Прил ${raqam}`));
+  const buf = await wb.xlsx.writeBuffer();
+  return new Uint8Array(buf as ArrayBuffer);
+}
+
+/** Ilova fayli nomi: akt fayl nomi + «_прил». */
+export const aosrIlovaFaylNomi = (obyekt: string | null | undefined, raqam: string | null | undefined, sana: string | null | undefined): string =>
+  aosrFaylNomi(obyekt, raqam, sana).replace(/(\.xlsx)$/i, '_прил$1');
+
 /** Pechat kitobi fayl nomi: <Obyekt>_АОСР_кн_<N akt>_<sana>.xlsx */
 export function aosrKitobFaylNomi(obyekt: string | null | undefined, soni: number, sana?: string | null): string {
   const q = (s: string) => s.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
