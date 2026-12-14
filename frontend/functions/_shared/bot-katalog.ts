@@ -9,7 +9,9 @@ export const BOT_KATALOG: Record<BotKodi, { id: number; nom: string }> = {
   f2_tayyor: { id: 9000000002, nom: 'F-2 tayyorlik boti' },
   ombor: { id: 9000000003, nom: 'Ombor boti' },
 };
-const NOM_BOYICHA = new Map<number, string>(Object.values(BOT_KATALOG).map((b) => [b.id, b.nom]));
+/** «Kamchilik ayting» boti: faqat «kamchilik tuzatildi» xabarini yuboradi (t2_bot katalogi/sozlamasi yo'q — kunlik karta emas). */
+export const KAMCHILIK_BOT = { id: 9000000010, nom: 'Kamchilik boti' } as const;
+const NOM_BOYICHA = new Map<number, string>([...Object.values(BOT_KATALOG), KAMCHILIK_BOT].map((b) => [b.id, b.nom]));
 
 export const botIdmi = (id: number): boolean => NOM_BOYICHA.has(id);
 

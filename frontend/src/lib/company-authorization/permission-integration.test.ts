@@ -21,6 +21,9 @@ describe('role integration architecture',()=>{
       'ai-salomatlik',
       /* AI baho (yoqdi/yoqmadi): actor FAQAT sessiyadan, kompaniya a'zoligi handlerda + t2_agent_scope_guard_v1 (SQL); matn saqlanmaydi; origin tekshiruvi (ai-baho.test.ts). */
       'ai-baho',
+      /* «Kamchilik ayting»: /api/kamchilik — actor FAQAT sessiyadan, a'zolik + obyekt chizig'i t2_agent_scope_guard_v1 (SQL), foydalanuvchi faqat O'Z hisobotlarini ko'radi, kirish/rozilik/rate limit/audit bazada
+         (kamchilik.test.ts, kamchilik-pglite.mjs). /api/kamchilik-triage — arxiv-tick kabi cron: X-Cron-Kalit (BILDIRISHNOMA_CRON_KALIT), sessiya yo'q, javobda faqat sonlar. */
+      'kamchilik', 'kamchilik-triage',
       /* Tungi sovuq-arxiv cron (arxiv-tick.test.ts): X-Cron-Kalit (BILDIRISHNOMA_CRON_KALIT, doimiy vaqtli taqqoslash) - sessiya/kompaniya yo'q, faqat tizim ishi. */
       'arxiv-tick',
       /* Global immutable reference data, not tenant rows: session + pinned file whitelist;

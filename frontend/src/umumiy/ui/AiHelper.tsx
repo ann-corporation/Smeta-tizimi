@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bot, Eye, EyeOff, Lightbulb, Maximize2, Minimize2, PanelRight, SquarePen, X } from 'lucide-react';
+import { Bot, Eye, Flag, EyeOff, Lightbulb, Maximize2, Minimize2, PanelRight, SquarePen, X } from 'lucide-react';
 import { kasbOl, type KasbIshchi } from '../../api/t2-agent-ish';
 import { t } from '../../i18n/til';
 import { yolNaqshi } from '../../lib/agent-faoliyat';
@@ -48,6 +48,17 @@ export function AiHelperTugma() {
       aria-label={t('Jarvis AI yordamchisini ochish')} title={t('Jarvis AI yordamchisi (Ctrl+K)')}
       className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-[11px] text-text-dim hover:text-text">
       <Bot size={14} className="text-accent" /> <span className="hidden xl:inline">{KALIT}</span>
+    </button>
+  );
+}
+
+/** «Kamchilik ayting» — sarlavhadagi doimiy kirish nuqtasi (1 bosish = oyna ochiladi; matn + yuborish = 3 bosishgacha). */
+export function KamchilikTugma() {
+  return (
+    <button type="button" data-testid="kamchilik-tugma" onClick={() => window.dispatchEvent(new CustomEvent('kamchilik:ochish', { detail: {} }))}
+      aria-label={t('Kamchilik ayting')} title={t('Kamchilik ayting — tasdiqlansa mukofot token')}
+      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-[11px] text-text-dim hover:text-text">
+      <Flag size={14} className="text-accent" /> <span className="hidden xl:inline">{t('Kamchilik ayting')}</span>
     </button>
   );
 }
@@ -132,6 +143,8 @@ export function AiHelper() {
   const hujjat = useMemo(() => (joriyId ? haqiqiyHujjatDeps(joriyId) : null), [joriyId]);
   const yordamchi: YordamchiUlanish | undefined = useMemo(() => (sahifalar.length ? { sahifalar, obyektlar, joriyObyekt, obyektTanla: (id: number) => ws.setObjectId(id), motor, hujjat, sahifaAmallar, sahifaAmalBajar: (id: string) => { sahifaAmaliniBajar(id); }, kim, vosita } : undefined), [sahifalar, obyektlar, joriyObyekt, ws, motor, hujjat, sahifaAmallar, kim, vosita]);
   const [tayyor, setTayyor] = useState<TayyorSavol | null>(null);
+  const [kamMatn, setKamMatn] = useState<string | undefined>(undefined);
+  const [kamRejim, setKamRejim] = useState(false);
   /* Istalgan sahifa/komponent `window.dispatchEvent(new CustomEvent('ai:ochish', { detail: { savol } }))` bilan AI ni tayyor savol bilan ochadi. */
   useEffect(() => {
     const eshit = (e: Event) => {
@@ -140,7 +153,10 @@ export function AiHelper() {
       if (savol) setTayyor({ id: Date.now(), matn: savol });
     };
     window.addEventListener('ai:ochish', eshit);
-    return () => window.removeEventListener('ai:ochish', eshit);
+    /* «Kamchilik ayting»: shell tugmasi yoki Jarvis («xato bor…») — paneldagi kamchilik oynasini (ixtiyoriy tayyor matn bilan) ochadi. */
+    const kamEshit = (e: Event) => { setKamRejim(true); setKamMatn(String((e as CustomEvent<{ matn?: string }>).detail?.matn ?? '').trim().slice(0, 1000) || undefined); setIsOpen(true); setTab('fikr'); };
+    window.addEventListener('kamchilik:ochish', kamEshit);
+    return () => { window.removeEventListener('ai:ochish', eshit); window.removeEventListener('kamchilik:ochish', kamEshit); };
   }, []);
 
   /* KONTEKST BIR MARTA: lavozim sessiya bo'yicha keshlanadi (kasb-kesh) — panel qayta ochilganda so'rov yo'q; eskirsa fonda yangilanadi. */
@@ -222,7 +238,7 @@ export function AiHelper() {
           {tab === 'chat' && kasb && <ModelChip profil={kasb.profil} kompaniyaId={joriyId ?? null} ixcham={telefon} />}
           {tab === 'chat' && <AiChat foydalanuvchiId={uid} kompaniyaId={joriyId ?? null} kasb={kasb} sahifa={yolNaqshi(location.pathname)} generatsiya={companyRef.current.generation} tayyorSavol={tayyor} onOqildi={() => setTayyor(null)} yordamchi={yordamchi} ixcham={telefon} faol={isOpen} onOtish={() => setIsOpen(false)} />}
           {tab === 'jurnal' && (joriyId ? <AiJurnal kompaniyaId={joriyId} admin={ADMIN_ROLLAR.includes(kasb?.rol ?? '')} /> : <p className="p-4 text-sm text-text-dim">{t('Avval kompaniyani tanlang')}</p>)}
-          {tab === 'fikr' && <AiFikrPanel kompaniyaId={joriyId ?? undefined} sahifa={yolNaqshi(location.pathname)} />}
+          {tab === 'fikr' && <AiFikrPanel kompaniyaId={joriyId ?? undefined} sahifa={yolNaqshi(location.pathname)} boshlangich={kamMatn} obyektId={ws.scope.objectId ?? null} kamchilikRejim={kamRejim} />}
           {tab === 'sozlama' && <AiShaxsiy kasb={kasb} kuzatuvYoqilgan={kuzatuv.yoqilgan} kuzatuvAlmashtir={kuzatuv.almashtir} />}
           {rejim === 'kichik' && <div role="separator" aria-label={t('O‘lchamni o‘zgartirish')} data-testid="jarvis-olcham-tutqich" onPointerDown={(e) => sur(e, 'ol')} className="absolute bottom-0 right-0 z-10 h-4 w-4 cursor-nwse-resize touch-none" style={{ background: 'linear-gradient(135deg, transparent 50%, var(--border, #888) 50%)' }} />}
         </div>

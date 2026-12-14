@@ -26,7 +26,7 @@ import { AkkauntTugmasi } from '../components/akkaunt/AkkauntTugmasi';
 import { Qongiroqcha } from '../components/hujjat-aylanish/Qongiroqcha';
 import { OrqaOldinga } from '../umumiy/ui/OrqaOldinga';
 import { SIDEBAR_HODISA } from '../components/akkaunt/korinish-sozlama';
-import { AiHelper, AiHelperTugma } from '../umumiy/ui/AiHelper';
+import { AiHelper, AiHelperTugma, KamchilikTugma } from '../umumiy/ui/AiHelper';
 import { CommandPalette } from '../umumiy/ui/CommandPalette';
 import { QollanmaBoshqaruv } from '../components/qollanma/QollanmaKarta';
 import { KursYordam } from '../components/kurs/KursYordam';
@@ -401,7 +401,7 @@ function AdminShellInner() {
           {k.superadmin && <span className="hidden rounded-md border border-accent/25 px-2 py-1 text-[10px] text-accent 2xl:inline">{t('Platforma roli')}: superadmin</span>}
           {k.superadmin && k.joriy?.membershipRole && <span className="hidden text-[10px] text-text-dim 2xl:inline">{t('Kompaniyadagi rol')}: {k.joriy.membershipRole}</span>}
           <PTOWorkspaceBar />
-          <span data-kurs="jarvis" className="contents os-mobil-yashir"><AiHelperTugma /></span>
+          <span data-kurs="jarvis" className="contents os-mobil-yashir"><AiHelperTugma /><KamchilikTugma /></span>
           <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
             <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('palitra:och'))} data-kurs="qidirish" aria-label={t('Sahifa yoki obyekt izlash...')} title={t('Sahifa yoki obyekt izlash...')} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2 text-[12px] text-text-dim hover:text-text">
               <Search size={14} aria-hidden="true" /><span className="hidden 2xl:inline">{t('Qidirish')}</span>

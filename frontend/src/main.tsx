@@ -18,7 +18,9 @@ import { swRoyxat } from './lib/usta/sw-register';
 import { klaviaturaKorinishiniUla } from './lib/mobil/klaviatura-korinish';
 
 import { tarmoqQatlamniUla } from './api/tarmoq-qatlam';
+import { kamchilikKuzatuvniUla } from './lib/kamchilik/kuzatuv';
 tarmoqQatlamniUla();
+kamchilikKuzatuvniUla(); // «Kamchilik ayting»: passiv iz (tarmoq qatlamidan KEYIN — uni o'raydi)
 kuzatuvniBoshlash();
 swRoyxat();
 klaviaturaKorinishiniUla();
