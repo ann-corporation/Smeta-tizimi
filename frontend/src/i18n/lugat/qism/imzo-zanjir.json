@@ -1,8 +1,5 @@
 {
   "Imzolashda": { "ru": "На подписании", "en": "Awaiting signature" },
   "Imzolangan": { "ru": "Подписан", "en": "Signed" },
-  "Havola orqali imzolangan, tasdiqlanmagan": { "ru": "Подписан по ссылке, не подтверждён", "en": "Signed via link, unverified" },
-  "F-2 tasdiqlandi": { "ru": "Ф-2 утверждена", "en": "F-2 approved" },
-  "F-2 rad etildi": { "ru": "Ф-2 отклонена", "en": "F-2 rejected" },
-  "F-2 bekor qilindi": { "ru": "Ф-2 отменена", "en": "F-2 cancelled" }
+  "Havola orqali imzolangan, tasdiqlanmagan": { "ru": "Подписан по ссылке, не подтверждён", "en": "Signed via link, unverified" }
 }

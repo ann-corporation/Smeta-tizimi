@@ -414,8 +414,8 @@ grant execute on function public.t2_bitim_imzo_v1(bigint, bigint, text, text, uu
 grant execute on function public.t2_akt_tasdiqlash_v1(bigint, bigint, integer, uuid) to service_role;
 grant execute on function public.t2_akt_bekor_v1(bigint, bigint, text, integer, uuid) to service_role;
 
-comment on function public.t2_shartnoma_imzo_v1(bigint, bigint, bigint, text, uuid) is 'versiya: texnik - t2_qator o''qilmaydi. Shartnoma imzo holat mashinasi.';
-comment on function public.t2_bitim_imzo_v1(bigint, bigint, text, text, uuid) is 'versiya: texnik - t2_qator o''qilmaydi. Bitim imzo holat mashinasi; havola = tasdiqlanmagan.';
+comment on function public.t2_shartnoma_imzo_v1(bigint, bigint, bigint, text, uuid) is 'versiya: texnik - smeta qatorlari o''qilmaydi. Shartnoma imzo holat mashinasi.';
+comment on function public.t2_bitim_imzo_v1(bigint, bigint, text, text, uuid) is 'versiya: texnik - smeta qatorlari o''qilmaydi. Bitim imzo holat mashinasi; havola = tasdiqlanmagan.';
 comment on function public.t2_akt_tasdiqlash_v1(bigint, bigint, integer, uuid) is 'versiya: tarix - akt qatorlari id bo''yicha. Tekshirilgan actor + f2.approve + maker-checker.';
 comment on function public.t2_akt_bekor_v1(bigint, bigint, text, integer, uuid) is 'versiya: tarix - akt qatorlari id bo''yicha. Tekshirilgan actor + f2.cancel.';
 
