@@ -85,7 +85,7 @@ describe('monitor { bot:true }', () => {
     expect(await (await post({ bot: true })).json()).toMatchObject({ ok: true, bot: 'yaxshi' });
     expect(t.yuborilgan).toEqual([]);
   });
-  it('webhook boshqa manzilda → egasiga bir marta xabar, keyingi tekshiruvda takror yo‘q; setWebhook HECH QACHON chaqirilmaydi', async () => {
+  it('webhook boshqa manzilda → avval avtomatik qayta o‘rnatiladi; tuzalmasa egasiga bir marta xabar, keyingi tekshiruvda takror yo‘q', async () => {
     const t = tarmoq({ url: 'https://eski.example/api/telegram/webhook', pending_update_count: 5, last_error_date: Math.floor(Date.now() / 1000) - 60, last_error_message: 'Connection timed out' });
     const j1 = await (await post({ bot: true })).json() as { bot: string; kodlar: string[]; yuborildi: boolean };
     expect(j1).toMatchObject({ bot: 'xato', yuborildi: true });
@@ -94,7 +94,7 @@ describe('monitor { bot:true }', () => {
     expect(JSON.stringify(j1)).not.toContain('eski.example');   // javobda URL/matn yo'q
     expect(await (await post({ bot: true })).json()).toMatchObject({ takror: true, telegram: false });
     expect(t.yuborilgan).toHaveLength(1);
-    expect(t.metodlar).not.toContain('setWebhook');
+    expect(t.metodlar).toContain('setWebhook');   // o'rnatish urinildi (soxta tarmoqda URL o'zgarmaydi → ogohlantirish qoladi)
   });
 });
 

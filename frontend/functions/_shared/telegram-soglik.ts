@@ -5,7 +5,8 @@
  * bizda esa hech qanday iz qolmaydi. Bu modul getWebhookInfo javobini SOF baholaydi; uni ikki joy ishlatadi:
  *   • /api/telegram/monitor { bot:true } — GitHub Actions (monitor.yml, soatiga bir marta) → muammo bo'lsa egasiga Telegram xabari;
  *   • /api/telegram { amal:'admin_holat' } — superadmin paneli (TelegramBotPanel) muammolar ro'yxatini ko'rsatadi.
- * Faqat O'QIYDI: setWebhook/sozlama o'zgartirilmaydi. Token, URL sirlari va xabar matni javobga chiqmaydi.
+ * Bu modul faqat O'QIYDI va baholaydi; farqni tuzatish — _shared/telegram-ornat.ts (monitor uni baholashdan oldin chaqiradi).
+ * Token, URL sirlari va xabar matni javobga chiqmaydi.
  */
 import { type TgEnv, type TgTil, tgT } from './telegram';
 
