@@ -281,7 +281,8 @@ export default function TestXarita({ ichki = false, kompaniyaId }: {
   /* Tezlik: qayta ochilganda oxirgi graf darhol ko'rinadi (10 daqiqagacha), yangisi fonda keladi. */
   useEffect(() => {
     const k = grafKesh.get(aktKomp);
-    if (k && Date.now() - k.t < GRAF_KESH_MS) qollaGraf(k.g);
+    /* Og'ir so'rov (≈18 s): 10 daqiqalik kesh yangi bo'lsa qayta so'ralmaydi (o'zgarish hodisasi/«Yangilash» yangilaydi). */
+    if (k && Date.now() - k.t < GRAF_KESH_MS) { qollaGraf(k.g); return; }
     yukla();
   }, [yukla, aktKomp, qollaGraf]);
 
@@ -305,7 +306,7 @@ export default function TestXarita({ ichki = false, kompaniyaId }: {
   useEffect(() => {
     if (!aktKomp) return;
     const tik = () => { if (document.hidden || rejim.current || sorovYolda.current) return; void yangila(); };
-    const timer = window.setInterval(tik, 30_000);
+    const timer = window.setInterval(tik, GRAF_KESH_MS);
     const korindi = () => { if (!document.hidden) tik(); };
     document.addEventListener('visibilitychange', korindi);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', korindi); };

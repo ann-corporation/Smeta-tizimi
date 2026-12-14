@@ -9,7 +9,7 @@ import { vaqtliOqish } from './vaqtli-fetch';
 import { USTAMA_HODISA } from '../umumiy/ui/ustama-kesh';
 
 type Javob = { ok: boolean; [k: string]: unknown };
-const OLDINDAN_MS = 20_000;
+const OLDINDAN_MS = 10 * 60_000; // 10 daqiqa (USTAMA_HODISA keshni darhol tozalaydi)
 const PAKET_HAJMI = 50;
 const kesh = new Map<string, { p: Promise<Javob | null>; t: number }>();
 let paketYoq = false;
