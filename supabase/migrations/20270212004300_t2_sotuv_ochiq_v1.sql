@@ -188,7 +188,8 @@ begin
   if not found then return jsonb_build_object('ok', false, 'code', 'TOPILMADI'); end if;
   v := public._t2_sotuv_op(p_operation_id, l.kompaniya_id); if v is not null then return v - 'takror' || jsonb_build_object('takror', true); end if;
 
-  v_ism := nullif(btrim(coalesce(p->>'ism', '')), '');
+  -- Ochiq (anonim) kiritma: boshqaruv belgilari va <> olib tashlanadi (bildirishnoma/Telegram/HTML ko'rinishida in'ektsiya bo'lmasin).
+  v_ism := nullif(btrim(regexp_replace(coalesce(p->>'ism', ''), '[[:cntrl:]<>]', ' ', 'g')), '');
   v_tel := public._t2_sotuv_tel(p->>'telefon');
   v_tg := nullif(regexp_replace(btrim(coalesce(p->>'telegram', '')), '^@', ''), '');
   v_usul := coalesce(nullif(p->>'usul', ''), 'qongiroq');
@@ -204,7 +205,8 @@ begin
   if (select count(*) from public.t2_sotuv_bitim b where b.kompaniya_id = l.kompaniya_id and b.loyiha_id = l.loyiha_id
          and b.utm->>'via' = 'ochiq' and b.yaratildi > now() - interval '1 hour') >= 300 then
     return jsonb_build_object('ok', false, 'code', 'KOP_SOROV'); end if;
-  if (select count(*) from public.t2_sotuv_bitim b join public.t2_sotuv_mijoz m on m.id = b.mijoz_id
+  -- Telefon chegarasi: yangi so'rovlar + mavjud lidga qo'shilgan takror so'rovlar (utm.takror) hammasi hisoblanadi.
+  if (select coalesce(sum(1 + coalesce(nullif(b.utm->>'takror', '')::int, 0)), 0) from public.t2_sotuv_bitim b join public.t2_sotuv_mijoz m on m.id = b.mijoz_id
        where b.kompaniya_id = l.kompaniya_id and m.telefon_norm = v_tel and b.utm->>'via' = 'ochiq' and b.yaratildi > now() - interval '24 hours') >= 5 then
     return jsonb_build_object('ok', false, 'code', 'KOP_SOROV'); end if;
 
@@ -221,11 +223,13 @@ begin
   v_izoh := 'Ochiq sahifadan so''rov (' || case v_usul when 'telegram' then 'Telegram' else 'qo''ng''iroq' end || ')'
             || case when v_tg is not null then '; Telegram: @' || v_tg else '' end
             || case when v_raqam is not null then '; xonadon ' || v_raqam || case when v_band then ' (hozir band)' else '' end else '' end
-            || coalesce('; ' || left(nullif(btrim(coalesce(p->>'izoh', '')), ''), 300), '');
+            || coalesce('; ' || left(nullif(btrim(regexp_replace(coalesce(p->>'izoh', ''), '[[:cntrl:]<>]', ' ', 'g')), ''), 300), '');
+  v_izoh := left(v_izoh, 500);  -- qo'shiladigan matn har holda 500 belgidan oshmaydi
 
   insert into public.t2_sotuv_mijoz as m (kompaniya_id, tur, fio, telefon, telefon_norm, manba, rozilik_sana)
   values (l.kompaniya_id, 'jismoniy', v_ism, '+' || v_tel, v_tel, v_manba, now())
-  on conflict (kompaniya_id, telefon_norm) do update set rozilik_sana = coalesce(m.rozilik_sana, excluded.rozilik_sana), yangilandi = now()
+  -- Mavjud mijozda rozilik_sana ga TEGILMAYDI: rozilik uydirilmaydi (faqat yangi yozuv o'z roziligi bilan yaratiladi).
+  on conflict (kompaniya_id, telefon_norm) do update set yangilandi = now()
   returning m.id into v_mijoz;
 
   select b.id into v_bitim from public.t2_sotuv_bitim b
@@ -234,6 +238,7 @@ begin
   if v_bitim is not null then
     v_takror := true;
     update public.t2_sotuv_bitim set birlik_id = coalesce(v_birlik, birlik_id), izoh = left(coalesce(izoh, '') || E'\n' || v_izoh, 1000),
+           utm = jsonb_set(coalesce(utm, '{}'::jsonb), '{takror}', to_jsonb(coalesce(nullif(utm->>'takror', '')::int, 0) + 1)),
            keyingi_aloqa = least(coalesce(keyingi_aloqa, now() + interval '1 hour'), now() + interval '1 hour'),
            versiya = versiya + 1, yangilandi = now() where id = v_bitim;
   else

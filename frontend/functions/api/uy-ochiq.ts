@@ -26,7 +26,8 @@ export const onRequestGet: PagesFunction<UyEnv> = async (ctx) => {
   if (n.ok) {
     javob = new Response(n.matn, { status: 200, headers: { ...JSON_H, 'Cache-Control': UY_EDGE_KESH, ETag: '"' + n.muhr + '"' } });
   } else if (n.code === 'TOPILMADI') {
-    javob = Response.json({ ok: false, code: 'TOPILMADI' }, { status: 404, headers: { 'Cache-Control': 'public, max-age=30, s-maxage=30' } });
+    // Yo'q/o'chirilgan sahifa: brauzer/edge keshlamaydi (L2); bazani salbiy belgi (R2, 10 daq) himoya qiladi (M4).
+    return Response.json({ ok: false, code: 'TOPILMADI' }, { status: 404, headers: NO });
   } else {
     return Response.json({ ok: false, code: n.code }, { status: n.code === 'SERVER_YANGILANMAGAN' ? 503 : 500, headers: NO });
   }

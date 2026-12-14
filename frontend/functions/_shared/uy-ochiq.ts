@@ -19,11 +19,15 @@ export const UY_SLUG = /^[a-z0-9][a-z0-9-]{2,48}$/;
 export const UY_MAX_BAYT = 8 * 1024 * 1024;
 /** R2 nusxasi shundan eski bo'lsa, ko'rish fonda muhrni tekshiradi. */
 export const UY_TEKSHIR_S = 600;
+/** Yo'q (noma'lum/o'chirilgan) slug belgisi: tasodifiy slug bilan bazani qidirishni to'sadi (M4). R2 uploaded yoshi shu muddatdan oshsa qayta tekshiriladi. */
+export const UY_YOQ_PREFIKS = UY_R2_PREFIKS + '_yoq/';
+export const UY_YOQ_S = 600;
 export const UY_EDGE_KESH = 'public, max-age=15, s-maxage=60, stale-while-revalidate=300';
 
 export type UyEnv = { SUPABASE_URL: string; SUPABASE_KEY: string; PAKET_KESH_R2?: R2Bucket; UY_OCHIQ_R2?: string; TURNSTILE_SECRET?: string };
 
 export const uyKalit = (slug: string) => UY_R2_PREFIKS + slug + '.json';
+export const yoqKalit = (slug: string) => UY_YOQ_PREFIKS + slug;
 export const slugOl = (v: unknown): string | null => {
   const s = typeof v === 'string' ? v.trim().toLowerCase() : '';
   return UY_SLUG.test(s) ? s : null;
@@ -92,6 +96,24 @@ export async function snapshotOqi(bucket: R2B, slug: string, hozir = Date.now())
   } catch { return null; }
 }
 
+/** Salbiy kesh: slug yo'q deb belgilangan va belgi yangi (<10 daq) bo'lsa true. R2 xatosi = false (kesh yo'q). */
+export async function yoqBelgisiBormi(bucket: R2B, slug: string, hozir = Date.now()): Promise<boolean> {
+  try {
+    const h = await r2Bosh(bucket, yoqKalit(slug)) as { uploaded?: Date } | null;
+    if (!h) return false;
+    const yuk = h.uploaded instanceof Date ? h.uploaded.getTime() : 0;
+    return hozir - yuk < UY_YOQ_S * 1000;
+  } catch { return false; }
+}
+export async function yoqBelgisiYoz(bucket: R2B, slug: string): Promise<void> {
+  try { await r2Yoz(bucket, yoqKalit(slug), new Uint8Array([48]), { httpMetadata: { contentType: 'text/plain' } }); } catch { /* kesh ixtiyoriy */ }
+}
+/** Sahifa o'chirilganda: snapshot (va yo'q-belgisi) darhol olib tashlanadi. */
+export async function uyOchiqTozala(env: UyEnv, slug: string | null | undefined): Promise<boolean> {
+  const b = uyBucket(env); const s = slugOl(slug);
+  if (!b || !s) return false;
+  try { await r2Ochir(b, uyKalit(s)); return true; } catch { return false; }
+}
 /** Sotuv yozuvidan keyin (fonda): kompaniyaning ochiq sahifalari muhri R2 dagidan farq qilsa qayta quriladi; o'chirilgan sahifa R2 dan olinadi. */
 export async function uyOchiqYangila(env: UyEnv, kompaniyaId: number, eskiSlug?: string | null): Promise<{ qurildi: number; ochirildi: number }> {
   const b = uyBucket(env);
@@ -108,6 +130,7 @@ export async function uyOchiqYangila(env: UyEnv, kompaniyaId: number, eskiSlug?:
     const es = slugOl(eskiSlug);
     if (es && !faol.has(es)) { await r2Ochir(b, uyKalit(es)).catch(() => {}); natija.ochirildi++; }
     for (const [slug, muhr] of faol) {
+      await r2Ochir(b, yoqKalit(slug)).catch(() => {}); // yangi yoqilgan slug: salbiy belgi qolmasin
       const h = await r2Bosh(b, uyKalit(slug)).catch(() => null) as { customMetadata?: Record<string, string> } | null;
       if (h?.customMetadata?.muhr === muhr) continue;
       const q = await snapshotQur(env, slug);
@@ -127,13 +150,17 @@ export async function snapshotBer(env: UyEnv, slug: string, fon: (p: Promise<unk
         fon((async () => {
           const m = await muhrOl(env, slug);
           if (m.ok && m.muhr === n.muhr) { await snapshotYoz(b, slug, n.matn, n.muhr); return; } // yoshini yangilaydi (bitta put)
-          if (!m.ok && m.topilmadi) { await r2Ochir(b, uyKalit(slug)).catch(() => {}); return; }
+          if (!m.ok && m.topilmadi) { await r2Ochir(b, uyKalit(slug)).catch(() => {}); await yoqBelgisiYoz(b, slug); return; }
           if (m.ok) { const q = await snapshotQur(env, slug); if (q.ok) await snapshotYoz(b, slug, q.matn, q.muhr); }
         })());
       }
       return { ok: true, matn: n.matn, muhr: n.muhr };
     }
   }
+  // R2 da yo'q: avval salbiy belgi (R2), keyin arzon indeksli mavjudlik tekshiruvi; faqat mavjud bo'lsa snapshot quriladi (M4).
+  if (b && await yoqBelgisiBormi(b, slug)) return { ok: false, code: 'TOPILMADI' };
+  const m = await muhrOl(env, slug);
+  if (!m.ok && m.topilmadi) { if (b) fon(yoqBelgisiYoz(b, slug)); return { ok: false, code: 'TOPILMADI' }; }
   const q = await snapshotQur(env, slug);
   if (q.ok && b) fon(snapshotYoz(b, slug, q.matn, q.muhr));
   return q;

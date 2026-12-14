@@ -32,7 +32,7 @@ import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob, mayWriteCompani
 import { egaQarori, egalarniOqi, yozishTalablari } from '../_shared/tenant-yozish';
 import { katalogSnapshotlari } from '../_shared/narx-katalog-snapshot';
 import { sotuvAmalmi, sotuvYuk } from '../_shared/sotuv-yuk';
-import { UY_OCHIQ_TA_SIR, uyOchiqYangila } from '../_shared/uy-ochiq';
+import { UY_OCHIQ_TA_SIR, uyOchiqTozala, uyOchiqYangila } from '../_shared/uy-ochiq';
 import { ybAmalmi, ybYuk } from '../_shared/yuk-birjasi-yuk';
 import { TENDER_AMALLAR, tenderYuk } from '../_shared/tender-yuk';
 import { BUYURTMA_AMALLAR, buyurtmaYuk } from '../_shared/buyurtma-yuk';
@@ -4115,6 +4115,11 @@ export const onRequestPost: PagesFunction<{
     /* Egasi 2026-10-27: sarf hisobidagi tannarx va foyda — faqat platforma superadmini (vakolat bazadan). */
     if (amal === 'token_sarfla_v1' && sess.rol !== 'superadmin') natija = tokenJavobTozala(natija);
     /* Uy sotish ochiq sahifasi: sotuv ma'lumoti o'zgardi — R2 snapshot fonda yangilanadi (muhr farq qilsagina; ko'rishlar bazaga kirmaydi). */
+    /* L2: sahifa o'chirilsa (yoki slug almashsa) eski snapshot R2 dan DARHOL olinadi (fonda emas, javobdan oldin). */
+    if (amal === 'sotuv_ochiq_sozla_v1' && natija?.ok === true && (natija.yoqilgan !== true || (typeof natija.eski_slug === 'string' && natija.eski_slug !== natija.slug))) {
+      await uyOchiqTozala(ctx.env, typeof natija.eski_slug === 'string' ? natija.eski_slug : null);
+      if (natija.yoqilgan !== true) await uyOchiqTozala(ctx.env, typeof natija.slug === 'string' ? natija.slug : null);
+    }
     if (sotuvAmalmi(amal) && UY_OCHIQ_TA_SIR.has(amal) && natija?.ok !== false && typeof ctx.waitUntil === 'function') {
       ctx.waitUntil(uyOchiqYangila(ctx.env, Number((yuk as Record<string, unknown>).p_kompaniya_id), typeof natija?.eski_slug === 'string' ? natija.eski_slug : null).catch(() => {}));
     }

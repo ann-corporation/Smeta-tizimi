@@ -139,6 +139,22 @@ try {
     insert into public.t2_sotuv_bitim (kompaniya_id, mijoz_id, loyiha_id, bosqich, utm)
     select 1, (select id from public.t2_sotuv_mijoz where telefon_norm = '998907770000'), 10, 'bekor', '{"via":"ochiq"}' from generate_series(1, 5);`);
   tekshir((await lid({ ism: 'Spam Spam', telefon: '+998907770000', rozilik: true }, 30)).code === 'KOP_SOROV', 'telefon bo\'yicha sutkalik chegara (5 bitim) -> KOP_SOROV');
+  // L1: mavjud mijozda rozilik_sana uydirilmaydi
+  await db.exec(`insert into public.t2_sotuv_mijoz (kompaniya_id, fio, telefon, telefon_norm) values (1, 'Eski Mijoz', '+998905550000', '998905550000')`);
+  r = await lid({ ism: 'Boshqa Ism', telefon: '+998905550000', rozilik: true }, 70);
+  b = await one(`select m.rozilik_sana, m.fio from public.t2_sotuv_mijoz m where m.telefon_norm = '998905550000'`);
+  tekshir(r.ok && b.rozilik_sana === null && b.fio === 'Eski Mijoz', 'mavjud mijoz: rozilik_sana o\'rnatilmadi, fio saqlandi');
+  // L1: takror (birlashtirilgan) so'rovlar telefon chegarasiga kiradi; qo'shilgan matn kesiladi
+  const uzun = 'x'.repeat(5000);
+  for (let i = 0; i < 4; i++) tekshir((await lid({ ism: 'Takror', telefon: '+998905550000', izoh: uzun, rozilik: true }, 71 + i)).ok === true, `takror ${i + 1} qabul`);
+  tekshir((await lid({ ism: 'Takror', telefon: '+998905550000', rozilik: true }, 80)).code === 'KOP_SOROV', 'takror so\'rovlar ham sutkalik chegaraga kiradi (1 + 4 = 5) -> KOP_SOROV');
+  b = await one(`select length(izoh) n, (utm->>'takror')::int t from public.t2_sotuv_bitim b where b.mijoz_id = (select id from public.t2_sotuv_mijoz where telefon_norm = '998905550000') and b.utm->>'via' = 'ochiq'`);
+  tekshir(b.n <= 1000 && b.t === 4, 'bitim izohi 1000 dan oshmaydi, takror hisoblagichi yuritiladi');
+  // L1: ism/izoh dagi <> va boshqaruv belgilari olib tashlanadi
+  r = await lid({ ism: '<b>Hacker</b>\nX', telefon: '+998906660000', izoh: '<script>a</script>', rozilik: true }, 81);
+  b = await one(`select m.fio, b.izoh from public.t2_sotuv_bitim b join public.t2_sotuv_mijoz m on m.id = b.mijoz_id where m.telefon_norm = '998906660000'`);
+  tekshir(r.ok && !/[<>\n]/.test(b.fio) && !/[<>]/.test(b.izoh), 'ism va izohda <, > va yangi qator yo\'q');
+  tekshir(!/[<>]/.test((await one(`select payload::text p from public.t2_outbox where mavzu = 'sotuv.lid' order by id desc limit 1`)).p), 'outbox payload da <> yo\'q');
   // 5. Sahifa o'chiriladi
   r = await rpc(`public.t2_sotuv_ochiq_sozla_v1(1, 1, 10, '{"ochiq_yoqilgan":false}', $1)`, [op(60)]);
   tekshir(r.ok && (await rpc(`public.t2_sotuv_ochiq_snapshot_v1('jk-sintetik')`)).code === 'TOPILMADI', 'o\'chirilgan sahifa: TOPILMADI');

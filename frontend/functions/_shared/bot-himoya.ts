@@ -61,11 +61,12 @@ export function dbGuard(s: GuardSoz) {
 }
 
 /* ───────── sinflar ───────── */
-export type Sinf = 'auth' | 'kod' | 'ochiq' | 'xato' | 'webhook' | 'tick' | 'yuklash' | 'umumiy';
+export type Sinf = 'auth' | 'kod' | 'ochiq' | 'uy' | 'xato' | 'webhook' | 'tick' | 'yuklash' | 'umumiy';
 export const SINF_BUCKET: Record<Sinf, BucketSoz | null> = {
   auth: { sig: 10, soniyada: 10 / 60 },     // parol/Google/Telegram/taklif: 10 burst, 10/daq (IP bo'yicha, yo'l bo'yicha alohida)
   kod: { sig: 5, soniyada: 5 / 60 },        // email kod yuborish (pochta xarajati): 5 burst, 5/daq
   ochiq: { sig: 30, soniyada: 30 / 60 },    // sessiyasiz o'qish (bozor/tender/imzo tekshiruvi)
+  uy: { sig: 20, soniyada: 20 / 60 },       // uy sotish ochiq snapshot: tasodifiy slug bilan bazani qidirish (M4) — ochiq sinfidan qattiqroq
   xato: { sig: 10, soniyada: 10 / 60 },     // frontend xato jurnali
   webhook: { sig: 300, soniyada: 10 },      // Telegram/Didox: IP umumiy, keng
   tick: null,                               // cron/ichki: o'z sirlari bor — limitlanmaydi
@@ -76,14 +77,14 @@ export const SINF_BUCKET: Record<Sinf, BucketSoz | null> = {
 export const SESSIYA_BUCKET: BucketSoz = { sig: 150, soniyada: 10 };
 /** Tana chegarasi (bayt). null — tekshirilmaydi. */
 export const TANA_CHEGARA: Record<Sinf, number | null> = {
-  auth: 16_384, kod: 8_192, ochiq: 16_384, xato: 8_192, webhook: 1_048_576, tick: null, yuklash: null, umumiy: 8_388_608,
+  auth: 16_384, kod: 8_192, ochiq: 16_384, uy: 16_384, xato: 8_192, webhook: 1_048_576, tick: null, yuklash: null, umumiy: 8_388_608,
 };
 export const SB_TANA_CHEGARA = 1_048_576;
 export const URL_CHEGARA = { search: 16_384, param: 100 };
 
 const AUTH = new Set(['kirish', 'kirish-google', 'kirish-telegram', 'kirish-taklif', 'royxat', 'royxat-ozi', 'ilova-kirish', 'web-kirish', 'telegram-kirish']);
 const KOD = new Set(['kirish-email', 'royxat-email-kod']);
-const OCHIQ = new Set(['bozor-ochiq', 'tender-ochiq', 'imzo-ochiq', 'uy-ochiq', 'uy-ochiq-lid', 'bozor-rasm', 'web-bilet', 'soglik']);
+const OCHIQ = new Set(['bozor-ochiq', 'tender-ochiq', 'imzo-ochiq', 'uy-ochiq-lid', 'bozor-rasm', 'web-bilet', 'soglik']);
 const WEBHOOK = new Set(['webhook', 'didox-webhook']);
 const TICK = /(?:^|-)tick$|^(?:bildirishnoma-yetkaz|kunlik|monitor|reliz|arxiv-tick|ai-ishchi-bajar|ai-salomatlik|db-hajm|kanal)$/;
 const YUKLASH = /(?:^|-)yukla(?:sh)?$|^(?:avatar|yuk-dalil|foto-dalil|foto-ai|hujjat-maydoni-yukla|hujjat-yukla|smeta-yukla|hujjat-ol|f2-moslash|loyiha-ai-oqish)$/;
@@ -99,6 +100,7 @@ export function sinfla(pathname: string, method: string): { sinf: Sinf; api: str
   else if (AUTH.has(api) && (method !== 'GET' || api === 'kirish-taklif')) sinf = 'auth';
   else if (api === 'xato') sinf = 'xato';
   else if (WEBHOOK.has(api)) sinf = 'webhook';
+  else if (api === 'uy-ochiq') sinf = 'uy';
   else if (OCHIQ.has(api)) sinf = 'ochiq';
   else if (TICK.test(api)) sinf = 'tick';
   else if (YUKLASH.test(api)) sinf = 'yuklash';
