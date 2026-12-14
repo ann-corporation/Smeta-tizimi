@@ -405,4 +405,15 @@ grant execute on function public.t2_token_sinov_holat_v1(bigint) to service_role
 grant execute on function public.t2_token_sinov_sozlama_saqla_v1(bigint, text, numeric, uuid) to service_role;
 grant execute on function public.t2_token_sinov_shubhali_royxat_v1(bigint, integer) to service_role;
 grant execute on function public.t2_token_sinov_amal_v1(bigint, bigint, text, text, uuid) to service_role;
+-- Saqlash siyosati reyestri (TS: functions/_shared/arxiv-siyosat.ts bilan mos bo'lishi shart). Reyestr jadvali bo'lmasa (izolyatsiya testlari) o'tkazib yuboriladi.
+do $$
+begin
+  if to_regclass('public.t2_arxiv_siyosat') is not null then
+    insert into public.t2_arxiv_siyosat (jadval, rejim, saqlash_kun, kalit, kalit_tur, vaqt, shart_ustun, shart_emas, format, tiklash, izoh) values
+  ('t2_token_sinov_audit', 'saqlanadi', null, null, null, null, null, null, '-', '-', 'sinov bonusi himoyasi audit izi: kichik, moliyaviy dalil - o''chirilmaydi va arxivga o''tkazilmaydi'),
+  ('t2_telefon_gateway_log', 'saqlanadi', null, null, null, null, null, null, '-', '-', 'telefon tasdiqlash so''rovlari (IP xeshi, holat): limit/byudjet hisobi shu jadvaldan; kichik, sovuq arxivga o''tkazilmaydi')
+    on conflict (jadval) do nothing;
+  end if;
+end $$;
+
 notify pgrst, 'reload schema';

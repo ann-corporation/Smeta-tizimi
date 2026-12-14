@@ -30,3 +30,10 @@ do $$ begin
   end if;
 end $$;
 notify pgrst, 'reload schema';
+
+do $$
+begin
+  if to_regclass('public.t2_arxiv_siyosat') is not null then
+    delete from public.t2_arxiv_siyosat where jadval in ('t2_token_sinov_audit', 't2_telefon_gateway_log');
+  end if;
+end $$;
