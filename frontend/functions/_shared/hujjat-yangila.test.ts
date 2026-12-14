@@ -1,7 +1,7 @@
 // @ts-nocheck -- node:fs bilan manba matnini tekshiradi; functions tsconfig faqat Workers turlarini ttashiydi.
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { navbatniIshla, type NavbatQator, type YangilaDeps } from './hujjat-yangila';
+import { navbatniIshla, rpcXatoKodi, type NavbatQator, type YangilaDeps } from './hujjat-yangila';
 import { Rad, type F2Tayyor } from './hujjat-f2';
 import { boshqaTurMi, boshqaYasa, oylikManba } from './hujjat-boshqa';
 import * as hujjatMaydoni from './hujjat-maydoni';
@@ -190,5 +190,14 @@ describe('boshqa turlar (F-3, nakopitelniy, M-29, slichitelniy, ostatka)', () =>
     expect(sql).not.toMatch(/create table/i);
     expect(readFileSync(yol('rollback.sql'), 'utf8')).toContain('drop trigger');
     expect(readFileSync(yol('acceptance.sql'), 'utf8')).toContain('OK: hujjat_yangila turlar');
+  });
+});
+
+describe('rpcXatoKodi', () => {
+  it('PGRST202 (funksiya bazada yo‘q) → MIGRATSIYA_QOLLANMAGAN; boshqa kod o‘zicha; noma’lum → RPC_XATO', () => {
+    expect(rpcXatoKodi({ code: 'PGRST202', message: 'Could not find the function' })).toBe('MIGRATSIYA_QOLLANMAGAN');
+    expect(rpcXatoKodi({ ok: false, code: 'RAD' })).toBe('RAD');
+    expect(rpcXatoKodi(null)).toBe('RPC_XATO');
+    expect(rpcXatoKodi({ code: 42 })).toBe('RPC_XATO');
   });
 });

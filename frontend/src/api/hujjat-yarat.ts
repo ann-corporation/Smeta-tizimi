@@ -52,6 +52,23 @@ export async function hujjatYarat(p: { kompaniyaId: number; obyektId: number; tu
   };
 }
 
+export type HujjatNarx = { ok: true; narxToken: number | null; bepul: boolean | null } | { ok: false; xabar: string };
+
+/** Yuklashdan OLDIN aniq narx: server `korinish` (token yechilmaydi, Diskka yozilmaydi) — hujjat hajmi bo'yicha aniq token va
+ * «oldin to'langan» belgisi. Ilovalar ham shu yo'ldan foydalanadi. */
+export async function hujjatNarxOl(p: { kompaniyaId: number; obyektId: number; tur: HujjatTur; parametrlar?: Record<string, number | string> }): Promise<HujjatNarx> {
+  try {
+    const r = await vaqtliOqish('/api/hujjat-yarat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amal: 'korinish', tur: p.tur, kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, ...(p.parametrlar ?? {}) }),
+    }, YAKUN);
+    const j = await r.json().catch(() => null) as { ok?: boolean; narx_token?: number | null; bepul?: boolean | null; xato?: string } | null;
+    if (!r.ok || !j?.ok) return { ok: false, xabar: j?.xato || `Narx aniqlanmadi (HTTP ${r.status})` };
+    const n = Number(j.narx_token);
+    return { ok: true, narxToken: j.narx_token == null || !Number.isFinite(n) ? null : n, bepul: j.bepul ?? null };
+  } catch (e) { return { ok: false, xabar: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
+}
+
 /** Serverdan: shu obyekt uchun qaysi hujjatlar yaratilishi mumkin (mobil ilova ham shu ro'yxatdan foydalanadi). */
 export async function hujjatRoyxatOl(kompaniyaId: number, obyektId: number): Promise<{ ok: true; hujjatlar: HujjatRoyxatQator[] } | { ok: false; xabar: string }> {
   try {

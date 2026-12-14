@@ -72,7 +72,8 @@ async function kirish(ctx: EventContext<Env, string, unknown>): Promise<{ actor:
   const kalit = ctx.request.headers.get('X-Kuzatuv-Kalit');
   if (kalit !== null) {
     const sir = ctx.env.KUZATUV_KALIT; const aid = Number(ctx.env.KUZATUV_ACTOR_ID);
-    if (!sir || sir.length < 24 || !sonmi(aid)) return xato('Davriy tekshiruv sozlanmagan', 503);
+    // Cloudflare sirlari yo'q: alohida kod - workflow buni xato emas, "sozlanmagan" ogohlantirish deb ko'rsatadi (GitHub sir yo'qligi bilan bir xil).
+    if (!sir || sir.length < 24 || !sonmi(aid)) return Response.json({ ok: false, code: 'KUZATUV_SOZLANMAGAN', error: 'Davriy tekshiruv sozlanmagan' }, { status: 503, ...JAVOB });
     if (!teng(kalit, sir)) return xato('Kalit noto‘g‘ri', 401);
     return { actor: aid, kalit: true };
   }

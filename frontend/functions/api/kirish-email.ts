@@ -13,11 +13,11 @@ import { turnstileTekshir, turnstileXabar, turnstileYoqilgan } from '../_shared/
 import { shaxsiyTaminla } from '../_shared/shaxsiy-ish-joyi';
 import { imzola, SESSIYA_MUDDAT_MS, tekshir, type Rol } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
+import { emailYuboruvchi, resendXatosi } from '../_shared/email-yuboruvchi';
 import { KANONIK_ORIGIN, publicOrigin } from '../../src/lib/sayt-manzil';
 
 type Env = { TURNSTILE_SECRET?: string; PUBLIC_ORIGIN?: string; SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string; RESEND_API_KEY?: string; EMAIL_FROM?: string };
-/** EMAIL_FROM berilmasa — Resend sinov manzili (domen tasdiqlanmaguncha kod faqat Resend hisobi egasiga yetadi). */
-export const STANDART_FROM = 'QURAI <onboarding@resend.dev>';
+export { STANDART_FROM } from '../_shared/email-yuboruvchi';
 /** Email tasdiqlanmagan parolli hisobga email kod bilan kirish rad etilgan (hisobni oldindan egallab olish himoyasi). */
 export const PAROLLI_HISOB_KOD = 'EMAIL_TASDIQLANMAGAN_PAROLLI_HISOB';
 export const PAROLLI_HISOB_XABAR = 'Bu email bilan parolli hisob bor. Parol bilan kiring yoki administratorga murojaat qiling.';
@@ -67,7 +67,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => json({
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const { SUPABASE_URL, SUPABASE_KEY, SESSIYA_KALIT, RESEND_API_KEY } = ctx.env;
-  const EMAIL_FROM = ctx.env.EMAIL_FROM?.trim() || STANDART_FROM;
+  const EMAIL_FROM = emailYuboruvchi(ctx.env);
   if (originYaroqsiz(ctx.request)) return json({ ok: false, code: 'ORIGIN_INVALID' }, 403);
   let b: { amal?: string; email?: string; tasdiqlash_id?: string; kod?: string; ism?: string; operation_id?: string; turnstile_token?: string } = {};
   try { b = await ctx.request.json(); } catch { return json({ ok: false, code: 'BODY_INVALID', xabar: 'Noto‘g‘ri so‘rov' }, 400); }
@@ -98,9 +98,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       });
       if (!mail.ok) {
         // Resend 403: domen tasdiqlanmagan (sinov rejimi) — kod faqat Resend hisobi egasining emailiga yuboriladi.
-        if (mail.status === 403) return json({ ok: false, code: 'EMAIL_SINOV_REJIMI', xabar: 'Email xizmati sinov rejimida: domen hali tasdiqlanmagan, shuning uchun kod bu manzilga yuborilmadi. Google yoki login-parol bilan kiring.' }, 503);
-        if (mail.status === 401) return json({ ok: false, code: 'EMAIL_KALIT_XATO', xabar: 'Email xizmati kaliti noto‘g‘ri. Administratorga xabar bering.' }, 503);
-        return json({ ok: false, code: 'EMAIL_YUBORILMADI', xabar: 'Kod yuborib bo‘lmadi. Keyinroq urinib ko‘ring.' }, 502);
+        const x = resendXatosi(mail.status);
+        return json({ ok: false, code: x.code, xabar: x.xabar }, x.status);
       }
       const sent = await rpc('t2_royxat_email_kod_yuborildi_v1', { p_tasdiqlash_id: d.tasdiqlash_id });
       if (!sent.ok) return json({ ok: false, code: 'SERVER_XATO', xabar: 'Kod yuborildi, lekin saqlanmadi. Yangisini so‘rang.' }, 502);

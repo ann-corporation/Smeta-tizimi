@@ -40,6 +40,7 @@ jobs:
             exit 0
           fi
           xato=0
+          sozlanmagan=0
           chaqir() {
             data="{\"amal\":\"$1\"}"
             if [ "$1" = "rivojlanish_tahlil" ]; then
@@ -51,6 +52,12 @@ jobs:
               -H 'Content-Type: application/json' -H "X-Kuzatuv-Kalit: $KUZATUV_KALIT" \
               --data "$data" --max-time 120); then code=000; fi
             echo "$1 -> HTTP $code"; head -c 600 resp.json 2>/dev/null; echo
+            # Cloudflare Pages sirlari (KUZATUV_KALIT, KUZATUV_ACTOR_ID) yo'q: GitHub sir yo'qligi kabi ogohlantirish, ish yiqilmaydi.
+            if [ "$code" = "503" ] && jq -e '.code == "KUZATUV_SOZLANMAGAN"' resp.json >/dev/null 2>&1; then
+              echo "::warning::bilim-kuzatuv ISHLAMADI: Cloudflare Pages sirlari KUZATUV_KALIT va KUZATUV_ACTOR_ID sozlanmagan. Me'yor sahifalari tekshirilmayapti."
+              echo "- **$1**: ISH BAJARILMADI — Cloudflare Pages sirlari \`KUZATUV_KALIT\` (GitHub sir bilan bir xil qiymat) va \`KUZATUV_ACTOR_ID\` (superadmin id) sozlanmagan" >> "$GITHUB_STEP_SUMMARY"
+              sozlanmagan=1; return 0
+            fi
             case "$code" in
               2??) ;;
               *)
@@ -87,5 +94,5 @@ jobs:
           }
           echo "### bilim-kuzatuv natijasi" >> "$GITHUB_STEP_SUMMARY"
           chaqir bilim_yigish                                    # har kuni: me'yor sahifalari
-          if [ "$(date -u +%u)" = "1" ]; then chaqir rivojlanish_tahlil; fi   # dushanba: signallardan tizim yaxshilash takliflari
+          if [ "$sozlanmagan" = "0" ] && [ "$(date -u +%u)" = "1" ]; then chaqir rivojlanish_tahlil; fi   # dushanba: signallardan tizim yaxshilash takliflari
           exit "$xato"

@@ -84,6 +84,16 @@ async function hujjatniIshla(d: YangilaDeps, q: NavbatQator): Promise<QatorNatij
 }
 
 export type YangilaEnv = HmEnv & DiskEnv & { SESSIYA_KALIT: string };
+
+/**
+ * RPC xatosining qisqa kodi. PostgREST PGRST202 = funksiya bazada yo'q: migratsiya prodga qo'llanmagan
+ * (2026-12: t2_hujjat_yangila_ol_v3 yo'qligi sababli tick har safar 500 berdi va sabab ko'rinmadi).
+ */
+export function rpcXatoKodi(body: unknown): string {
+  const b = body as { code?: unknown } | null;
+  if (b?.code === 'PGRST202') return 'MIGRATSIYA_QOLLANMAGAN';
+  return typeof b?.code === 'string' && b.code ? b.code : 'RPC_XATO';
+}
 type Ctx = { request: Request; env: YangilaEnv };
 
 /** Worker: SQL RPC lari + ichki yuklovchilar (aktor sessiyasi serverda yasaladi; ruxsat DB dan yangidan olinadi - desktop/bff bilan bir xil usul). */
@@ -92,13 +102,13 @@ export function haqiqiyDeps(ctx: Ctx, o: { kompaniyaId?: number; turlar?: readon
   return {
     async ol() {
       const r = await hmRpc(env, 't2_hujjat_yangila_ol_v3', { p_kompaniya: o.kompaniyaId ?? null, p_turlar: o.turlar ?? null, p_tanlov: o.tanlov ?? null });
-      if (!r.httpOk || r.body?.ok !== true || !('qator' in r.body)) throw new Error(`NAVBAT_OQILMADI: ${r.body?.code ?? 'RPC_XATO'}`);
+      if (!r.httpOk || r.body?.ok !== true || !('qator' in r.body)) throw new Error(`NAVBAT_OQILMADI: ${rpcXatoKodi(r.body)}`);
       if (r.body.band === true) return 'band';
       return r.body.qator as NavbatQator | null;
     },
     async tugat(q, natija, xato, versiya) {
       const r = await hmRpc(env, 't2_hujjat_yangila_tugat_v2', { p_id: q.id, p_boshlandi: q.boshlandi, p_natija: natija, p_xato: xato, p_versiya: versiya });
-      if (!r.httpOk || r.body?.ok !== true) throw new Error(`NAVBAT_YAKUNLANMADI: ${r.body?.code ?? 'RPC_XATO'}`);
+      if (!r.httpOk || r.body?.ok !== true) throw new Error(`NAVBAT_YAKUNLANMADI: ${rpcXatoKodi(r.body)}`);
     },
     async yasaF2(q) {
       const origin = new URL(ctx.request.url).origin;
