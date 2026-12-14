@@ -32,7 +32,8 @@ import { aktQatorlariOl, smetaTarixBilan, type AktQatorXom } from '../../api/f2-
 import { QiymatUchlik } from '../../umumiy/ui/QiymatUchlik';
 import { serverUchligi } from '../../lib/ustamali-summa';
 import { f2HujjatKonteksti, type F2HujjatKonteksti } from '../../api/f2-hujjat-kontekst';
-import { hujjatYarat as hujjatYaratYuklab, hujjatNarxOl } from '../../api/hujjat-yarat';
+import { hujjatYarat as hujjatYaratYuklab } from '../../api/hujjat-yarat';
+import { hujjatNarxOl } from '../../api/hujjat-yarat';
 import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-store';
 import { diskHolatiniKorsat } from '../../lib/disk-saqla';
 import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
