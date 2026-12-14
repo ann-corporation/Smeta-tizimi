@@ -1,4 +1,5 @@
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
+import { BoshHolatYol } from '../../components/modullarim/BoshHolatYol';
 import { topshirilganPaketOgohi } from '../../lib/f2-oylik-paket/ogoh';
 import { TayyorlanganF2lar } from './TayyorlanganF2lar';
 import { F2AiYordamchi } from './F2AiYordamchi';
@@ -1276,10 +1277,10 @@ export function F2TayyorlashNative() {
       {validId && aktId != null && pereraschetBaho && <PereraschetPanel baho={pereraschetBaho} />}
       {validId && aktId != null && akt && joriy?.id && <F2TekshiruvTakliflari kompaniyaId={joriy.id} obyektId={obyektId} aktId={akt.id} versiya={akt.versiya} qoralama={!aktKorish} onOzgardi={() => void yuklash()} />}
         {validId && aktId != null && akt && tnOchiq && <F2TexnadzorSolishtir qoralama={tnQoralama} aktRaqam={akt.raqam ?? ''} obyektId={obyektId} aktId={akt.id} onYop={() => setTnOchiq(false)} />}
-      {!validId && <section className="fz-card p-4 text-text-dim">{t('Avval obyektni tanlang.')}</section>}
+      {!validId && <BoshHolatYol testId="f2-bosh-obyekt" matn="F-2 tayyorlash uchun yuqoridan obyektni tanlang. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang." tugma="Obyektlarga o‘tish" yol="/admin/obyektlar" />}
       {error && validId && <section role="alert" className="fz-note fz-note--danger" style={{ alignItems: 'center' }}><AlertTriangle /><span className="flex-1">{t(error)}</span><button type="button" onClick={() => void yuklash()} className="fz-btn fz-btn--danger fz-btn--sm">{t('Qayta urinib ko‘rish')}</button></section>}
       {loading && <div className="skel min-h-[260px] flex-1 rounded-xl" />}
-      {validId && !loading && !error && bolimlar.length === 0 && <section className="fz-card p-8 text-center text-text-dim">{t('F2 ga olish mumkin bo‘lgan fakt qoldig‘i yo‘q — avval Fakt jurnalida bajarilgan ishni kiriting.')}</section>}
+      {validId && !loading && !error && bolimlar.length === 0 && <BoshHolatYol testId="f2-bosh-fakt" matn="F-2 ga olinadigan bajarilgan ish yo‘q. Avval shu obyekt bo‘yicha faktni kiriting (smeta yuklanmagan bo‘lsa, avval smetani yuklang)." tugma="Fakt kiritish" yol={`/admin/fakt?obyekt=${obyektId}`} />}
       {validId && !loading && !error && bolimlar.length > 0 && <>
         <F2QoralamaSarlavha raqam={aktId != null ? (akt?.raqam ?? raqam) : raqam} muhr={aktKorish ? 'locked' : aktId != null ? 'edit' : 'draft'} davr={davrNomi(oy, tilLocale())} obyekt={obyektNom} manba={manba}
           shartnoma={avto.shartnoma} ishSoni={jami.ish} qatorSoni={jami.qator}

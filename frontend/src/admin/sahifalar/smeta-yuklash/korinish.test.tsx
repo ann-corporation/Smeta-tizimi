@@ -59,6 +59,10 @@ describe('xato matnlari texnik so‘zsiz', () => {
     expect(importXatoMatni('NETWORK')).toContain('Internet');
     expect(importXatoMatni('BOSHQA_KOD', 'RPC xatosi: DB_FAIL')).not.toContain('DB_FAIL');
     expect(importXatoMatni('X', 'Obyekt topilmadi')).toBe('Obyekt topilmadi');
+    // Brauzerning inglizcha xatolari xom ko'rinmaydi; token yetmasa — aniq sabab.
+    expect(importXatoMatni(undefined, 'Failed to fetch')).toContain('Internet');
+    expect(importXatoMatni(undefined, "Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON")).toContain('Server javob bermadi');
+    expect(importXatoMatni('TOKEN_YETMAYDI')).toContain('Token yetmaydi');
   });
 
   it('fayl o‘qilmasa sabab aytiladi: katta fayl, buzuq zip, parol', () => {

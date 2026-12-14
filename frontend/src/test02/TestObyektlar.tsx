@@ -92,7 +92,7 @@ export default function TestObyektlar() {
         void sbT2LoyihalarOl(joriy.id).then(x => { if (x.ok) setLoyihalar(x.qatorlar || []); });
       }
       const r = await sbT2ObyektYarat({ kompaniyaId: joriy.id, loyihaId, nom: yangiNom.trim() });
-      if (!r.ok) { toast(r.xato || r.error || r.code || 'Obyekt yaratilmadi', 'danger'); return; }
+      if (!r.ok) { toast(r.xato || r.error || t('Obyekt yaratilmadi'), 'danger'); return; }
       let joyXabari = '';
       if (yangiJoy && r.obyekt_id) {
         /* Yaratish RPC'si lat/lng olmaydi: yangi qatorning versiyasini o'qib, lokatsiyani alohida yozamiz. */
@@ -103,11 +103,14 @@ export default function TestObyektlar() {
           if (!lr?.ok) joyXabari = ' ' + t('Lokatsiya saqlanmadi - tahrirlashda qayta belgilang.');
         } catch { joyXabari = ' ' + t('Lokatsiya saqlanmadi - tahrirlashda qayta belgilang.'); }
       }
-      toast('Obyekt yaratildi.' + joyXabari, joyXabari ? 'danger' : 'ok');
+      toast(t('Obyekt yaratildi. Endi smetani yuklang.') + joyXabari, joyXabari ? 'danger' : 'ok');
       setYaratishOchiq(false); setYangiNom(''); setYangiLoyihaId(''); setYangiLoyihaNom(''); setYangiJoy(null); setYangiJoyOchiq(false);
       sinxronla();
-    } catch (e: any) {
-      toast('Xatolik: ' + (e?.message || e), 'danger');
+      /* Sotuvga tayyorlash (2026-12-14): yangi obyekt ro'yxatda «Loyihasiz» ogohida yo'qolib qolmasin —
+         to'g'ridan-to'g'ri keyingi qadamga (shu obyektning «Smeta yuklash» bo'limi) o'tamiz. */
+      if (r.obyekt_id) { workspace.setObjectId(r.obyekt_id); navigate(`/admin/holat/${r.obyekt_id}?panel=smeta`); }
+    } catch {
+      toast(t('Obyekt yaratilmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring.'), 'danger');
     } finally { setYaratilmoqda(false); }
   };
 

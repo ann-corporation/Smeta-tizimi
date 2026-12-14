@@ -488,7 +488,7 @@ export function HolatNative() {
           <div className="fz-note fz-note--info items-center">
             <Info aria-hidden="true" />
             <span className="flex-1">{t('Bu obyektda hali smeta yuklanmagan. Smeta faylini yuklang — qatorlar shu yerda paydo bo‘ladi.')}</span>
-            <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => setActiveTab('yuklash')}><Upload aria-hidden="true" />{t('Smeta yuklash')}</button>
+            <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" onClick={() => { setActiveTab('yuklash'); if (varaq) setBoshqaOchiq(true); /* varaq rejimida yuklash bo'limi «Boshqa» ortida — aks holda tugma hech narsa qilmasdi */ }}><Upload aria-hidden="true" />{t('Smeta yuklash')}</button>
           </div>
         )}
         {panellar && selected && (selected.qator_soni ?? 0) > 0 && <ObyektPodvalOgohi obyektId={selected.id} />}

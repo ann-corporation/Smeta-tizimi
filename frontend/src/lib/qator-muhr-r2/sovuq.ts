@@ -13,7 +13,7 @@ export type R2Oqish = Pick<R2, 'get'>;
 
 const enc = new TextEncoder();
 const dec = new TextDecoder('utf-8', { fatal: true } as unknown as ConstructorParameters<typeof TextDecoder>[1]);
-const gz = (matn: string): Uint8Array => gzipSync(enc.encode(matn), { level: 9 });
+const gz = (matn: string): Uint8Array => gzipSync(enc.encode(matn), { level: 6 }) /* 9 -> 6: Worker CPU chegarasi */;
 const gunzipMatn = (b: Uint8Array): string => dec.decode(gunzipSync(b));
 
 /** Kalit — mazmun sha256 bilan manzillanadi (bir xil mazmun = bir xil kalit; snapshot-cold/ bilan aralashmaydi). */

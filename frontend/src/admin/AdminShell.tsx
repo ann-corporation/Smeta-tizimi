@@ -49,6 +49,7 @@ import { useModullar } from '../api/t2-modul';
 import { useModulTanlov } from '../api/modullarim';
 import { tanlovFiltr } from '../lib/modullarim/modullarim';
 import { ModullarimBirinchi } from '../components/modullarim/ModullarimBirinchi';
+import { AsosiyOqimYol } from '../components/modullarim/AsosiyOqimYol';
 import { IsmQadam } from '../components/akkaunt/IsmQadam';
 import { menyuModulYoqilgan } from '../lib/modullar';
 
@@ -449,6 +450,7 @@ function AdminShellInner() {
          * ichki `overflow-hidden`/`h-full` saqlaydi — bu ichki konteyner
          * shu tashqi scroll konteynerining ICHIDA, hajmi mos kelsa
          * tashqi scroll umuman ko'rinmaydi. */}
+        {!k.globalRejim && k.joriy && <AsosiyOqimYol kompaniyaId={k.joriy.id} />}
         {!k.globalRejim && k.joriy && <PredpisaniyaOgohlantirish kompaniyaId={k.joriy.id} />}
         <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
           <BolimTablariKontekst.Provider value={tabGuruhlari}>

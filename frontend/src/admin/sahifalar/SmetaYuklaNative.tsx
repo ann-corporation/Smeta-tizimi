@@ -1528,7 +1528,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
         ? ` ${fileSelection.ignoredExcelLocks.length} ta vaqtinchalik Excel fayli e’tiborsiz qoldirildi.`
         : '';
       setPhase(`${fresh.length} ta varaq tahlil qilindi — rol va RES bog‘lanishini tasdiqlang.${lockNote}`);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Paket fayllari o‘qilmadi.'); }
+    } catch (e) { setError(importXatoMatni(undefined, e instanceof Error ? e.message : undefined, t('Paket fayllari o‘qilmadi'))); }
     finally { setPaketBand(false); }
   }
 
@@ -1565,7 +1565,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
     const signature = smetaPaketTasdiqImzosi(paketVaraqlar);
     const check = smetaPaketTanloviniTekshir(paketVaraqlar, signature);
     if (!check.ok) {
-      setError(`Paket tahlili tasdiqlanmadi: ${check.code}${check.sheetId ? ` (${check.sheetId})` : ''}.`);
+      setError(`${t('Paket tahlili tasdiqlanmadi. Varaqlar turi va rolini tekshirib, qayta tasdiqlang.')} (${check.code}${check.sheetId ? `, ${check.sheetId}` : ''})`);
       return;
     }
     setError(''); setPaketTasdiqImzosi(signature);
@@ -1577,7 +1577,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
     if (selectedObject?.qator_soni) { setError('Bu obyektda smeta bor; paket faqat boshlang‘ich import uchun. Qayta revision alohida nazorat oqimi bilan qilinadi.'); return; }
     if (!paketKalit || !paketNom.trim()) { setError('Paket nomi va identifikatori bo‘sh bo‘lmasligi kerak.'); return; }
     const selection = smetaPaketTanloviniTekshir(paketVaraqlar, paketTasdiqImzosi);
-    if (!selection.ok) { setError(`Import bloklandi: ${selection.code}. Tahlil/rol/bog‘lanishni qayta tekshirib tasdiqlang.`); return; }
+    if (!selection.ok) { setError(`${t('Import to‘xtatildi. Varaqlar tahlili, roli va bog‘lanishini qayta tekshirib tasdiqlang.')} (${selection.code})`); return; }
     const lrvs = paketVaraqlar.filter((sheet) => sheet.selectedRole === 'lrv');
     const reses = paketVaraqlar.filter((sheet) => sheet.selectedRole === 'res');
     if (lrvs.some((sheet) => !sheet.lrvCols)) { setError('LRV deb tanlangan varaqdan ish/hajm ustunlari aniqlanmadi. Ustunlarni tuzating yoki rolini o‘zgartiring.'); return; }
@@ -1675,7 +1675,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
       const pvP = await podvalniAvtoYoz({ kompaniyaId: companyId, obyektId: objId, oqish: nakrutkaOqish, fayl: rawFile.current?.name, mavjudSmeta: smetaOldinBor.current === true });
       podvalYozildi.current = pvP.holat === 'yozildi'; setExcelTizim(pvP.taqqos ?? null);
       setPhase(pvP.holat === 'yozildi' ? 'Smeta paketi tayyor — smeta podvali obyektga yozildi' : 'Smeta paketi tayyor'); onImportlandi?.();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Smeta paketi import qilinmadi.'); }
+    } catch (e) { setError(importXatoMatni(undefined, e instanceof Error ? e.message : undefined, t('Smeta paketi import qilinmadi'))); }
     finally { setBusy(false); setPaketBand(false); }
   }
   function resVaraqBelgila(workbook: XlsxWorkbook, name: string, tanlandi: boolean) {
