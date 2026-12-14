@@ -62,6 +62,7 @@ export const SAHIFA_SINONIM: Readonly<Record<string, Sinonim>> = {
   '/admin/murojaatlar': { uz: ['murojaatlar', 'murojaat', 'remark'], ru: ['обращения', 'замечания'], en: ['inquiries', 'remarks'] },
   '/admin/hujjat-aylanish': { uz: ['hujjat aylanishi', 'kiruvchi hujjat', 'kiruvchi'], ru: ['документооборот', 'входящие'], en: ['document flow', 'incoming'] },
   '/admin/logistika': { uz: ['taminot', 'sklad', 'ombor', 'logistika'], ru: ['снабжение', 'склад', 'логистика'], en: ['supply', 'warehouse', 'logistics'] },
+  '/admin/xarid': { uz: ['xarid navbati', 'xarid navbatini och', 'sotib olish navbati', 'material kerak', 'tolanmagan xaridlar'], ru: ['очередь закупок', 'закупки', 'неоплаченные закупки'], en: ['purchasing queue', 'purchasing', 'unpaid purchases'] },
   '/admin/zayavka': { uz: ['zayavkalar', 'zayavka', 'yangi zayavka', 'material sorash'], ru: ['заявки', 'заявка', 'новая заявка'], en: ['purchase requests', 'requisitions', 'new request'] },
   '/admin/bozor-sorov': { uz: ['bozordan narx so‘ra', 'bozordan narx so‘rash', 'bozor so‘rovi', 'bozor narxlari', 'narxlarni solishtir', 'g‘isht narxlarini solishtir'], ru: ['запросить цену на рынке', 'рыночный запрос', 'сравнить цены', 'сравни цены на кирпич'], en: ['request market price', 'market request', 'compare prices', 'compare brick prices'] },
   '/admin/bozor-kabinet': { uz: ['e‘lon ber', 'elon ber', 'e‘lon berish', 'bozor kabineti', 'sotaman'], ru: ['подать объявление', 'кабинет продавца'], en: ['post a listing', 'seller dashboard'] },

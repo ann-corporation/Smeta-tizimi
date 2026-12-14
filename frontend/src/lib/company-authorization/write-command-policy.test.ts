@@ -20,7 +20,8 @@ const KATALOG = new Set(['company.member.manage', 'company.profile.update', 'com
   /* 2026-11-04 HR + KPI (F1 katalogida bor) */ 'hr.write', 'hr.tabel.write', 'payroll.write',
   /* usta Bugun (20261108010000 katalogida bor) */ 'self.work.write',
   /* omborchi kirim/chiqim (20261108010000 katalogida bor) */ 'warehouse.write',
-  /* material izi 2-bosqich: MJSh qabuli va bugalter tasdig'i (DB t2_permission_catalog_v2 da bor) */ 'warehouse.receive', 'accounting.approve']);
+  /* material izi 2-bosqich: MJSh qabuli va bugalter tasdig'i (DB t2_permission_catalog_v2 da bor) */ 'warehouse.receive', 'accounting.approve',
+  /* xarid oddiy yo'li: to'landi belgisi (DB t2_permission_catalog_v2 da bor, 2026-12-14 tekshirildi) */ 'accounting.write']);
 const bolak = (p: string) => p.split('|');
 
 describe('yozish buyruqlari reyestri', () => {
