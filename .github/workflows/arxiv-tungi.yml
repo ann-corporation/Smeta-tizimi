@@ -96,7 +96,7 @@ jobs:
             grep -q '"oyna":false' resp.json && break
             sleep 5
           done
-      # Korzinka: 30 kundan eski arxiv yozuvlarini avto-tozalash (bitta chaqiruv, partiya <= 100; yana bo'lsa ertaga).
+      # Korzinka: 30 kundan eski arxiv yozuvlarini avto-tozalash (bitta chaqiruv, partiya <= 30; yana bo'lsa ertaga).
       - name: Korzinka tozalash
         if: steps.darvoza.outputs.skip != 'true'
         run: |

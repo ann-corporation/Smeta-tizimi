@@ -240,10 +240,10 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     return javob(await partiyaTikla(d, s.jadval, b.r2_key, b.sha256));
   }
   if (b.amal === 'korzinka') {
-    /* Korzinka avto-tozalash (F4): 30 kundan eski arxiv yozuvlari; oyna kerak emas (partiya <= 100, kichik jadval). */
+    /* Korzinka avto-tozalash (F4): 30 kundan eski arxiv yozuvlari; oyna kerak emas (partiya <= 30: DB ichida FK-bola tekshiruvi bor, Worker CPU ~0 (bitta RPC)). */
     try {
-      const r = await d.rpc('t2_korzinka_tozala_v1', { p_kun: 30, p_limit: 100, p_kompaniya_id: null }) as { ok?: boolean; tozalandi?: number; bogliq_qoldi?: number } | null;
-      return javob({ ok: r?.ok === true, tozalandi: r?.tozalandi ?? 0, bogliq_qoldi: r?.bogliq_qoldi ?? 0 });
+      const r = await d.rpc('t2_korzinka_tozala_v1', { p_kun: 30, p_limit: 30, p_kompaniya_id: null }) as { ok?: boolean; tozalandi?: number; bogliq_qoldi?: number; xato?: number } | null;
+      return javob({ ok: r?.ok === true, tozalandi: r?.tozalandi ?? 0, bogliq_qoldi: r?.bogliq_qoldi ?? 0, xato: r?.xato ?? 0 });
     } catch { return javob({ ok: false, code: 'KORZINKA_XATO' }, 500); }
   }
   try {

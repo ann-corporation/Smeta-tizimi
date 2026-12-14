@@ -20,7 +20,7 @@ describe('POST /api/arxiv-tick', () => {
     const r = await onRequestPost(ctx({ 'X-Cron-Kalit': KALIT }, { amal: 'tikla', jadval: 't2_qator', r2_key: 'arxiv/t2_qator/2026/01/a.ndjson.gz', sha256: 'a'.repeat(64) }));
     expect(r.status).toBe(400);
   });
-  it('korzinka: t2_korzinka_tozala_v1 ni 30 kun / 100 partiya bilan chaqiradi', async () => {
+  it('korzinka: t2_korzinka_tozala_v1 ni 30 kun / 30 partiya bilan chaqiradi', async () => {
     const chaqiruv: { url: string; body: unknown }[] = [];
     const asl = globalThis.fetch;
     globalThis.fetch = (async (url: string, init?: RequestInit) => { chaqiruv.push({ url: String(url), body: JSON.parse(String(init?.body)) }); return Response.json({ ok: true, tozalandi: 2, bogliq_qoldi: 1 }); }) as typeof fetch;
@@ -29,7 +29,7 @@ describe('POST /api/arxiv-tick', () => {
       expect(r.status).toBe(200);
       expect(await r.json()).toMatchObject({ ok: true, tozalandi: 2, bogliq_qoldi: 1 });
       expect(chaqiruv[0].url).toContain('/rpc/t2_korzinka_tozala_v1');
-      expect(chaqiruv[0].body).toEqual({ p_kun: 30, p_limit: 100, p_kompaniya_id: null });
+      expect(chaqiruv[0].body).toEqual({ p_kun: 30, p_limit: 30, p_kompaniya_id: null });
     } finally { globalThis.fetch = asl; }
   });
   it('oyna 17:00-06:00 UTC: GitHub cron kechikkan vaqtlari (01:16, 04:04, 18:24) oynaga tushadi', () => {
