@@ -25,6 +25,7 @@ import { WRITE_COMMAND_POLICY } from '../_shared/write-command-policy';
 import { auditRpcYuki, belgilaKirish, belgilaRpcYuki, kirishXatomi, yoyKirish, yoyRpcYuki } from '../../src/lib/transport-yoy/kirish';
 import { belgilaPreviewMatni, yoyPreviewMatni, type BelgilaSatr, type YoyJavob } from '../../src/lib/transport-yoy/panel';
 import { TRANSPORT_JARVIS_GURUH, TRANSPORT_JARVIS_QATOR } from '../_shared/f2-vositalar';
+import { qoralamaSorov, qoralamaTop, type QoralamaVosita } from '../../src/lib/jarvis/qoralama-vositalar';
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string };
 type Context = Parameters<PagesFunction<Env>>[0];
@@ -273,7 +274,63 @@ async function transportTaklif(env: Env, s: Sess, kid: number, v: Vosita, a: Nor
   return json({ ok: true, holat: 'tasdiq_kerak', ...asos, token, server_tekshiruv: true });
 }
 
-async function taklif(env: Env, s: Sess, kid: number, v: Vosita, a: Normal): Promise<Response> {
+/* ───────── QORALAMA vositalari (F-3 / AOSR / topshiriq): nomli idempotent RPC, dry_run reyestriga bog'liq emas. Pul yozuvi YO'Q. ───────── */
+type QoralamaReja = { obyektId: number; rpc: string; yuk: Record<string, unknown>; kimlik: 'forma3' | 'aosr' | 'topshiriq'; korinish: string; xesh: string; tavsif: string; ogoh: string[] };
+const XESH_KALIT = 'qoralama';
+async function qoralamaReja(env: Env, kid: number, v: QoralamaVosita, a: Normal): Promise<QoralamaReja | Response> {
+  const xeshla = (x: unknown) => uuidHosila(JSON.stringify(x), XESH_KALIT);
+  const obyektId = butun(a.obyekt_id);
+  if (obyektId && !(await obyektOl(env, kid, obyektId))) return fail('TOPILMADI', 404);
+  if (v.nom === 'f3_qoralama_yarat') {
+    if (!obyektId) return fail('OBYEKT_KERAK', 400);
+    const ids = a.akt_ids as number[];
+    const q = await rest<{ id: number; raqam: string | null; oy: string | null; holat: string; lifecycle_status: string | null }>(env,
+      `t2_akt?id=in.(${idRoyxat(ids)})&kompaniya_id=eq.${kid}&obyekt_id=eq.${obyektId}&tur=eq.f2&holat=neq.bekor&select=id,raqam,oy,holat,lifecycle_status&order=id`);
+    if (!q) return fail('SERVER_XATO', 502);
+    if (q.length !== ids.length) return fail('AKT_YARAMAYDI', 422, { xabar: 'Aktlar shu obyektning bekor qilinmagan F-2 hujjatlari bo\'lishi kerak' });
+    const ogoh = q.filter((x) => x.holat !== 'tasdiqlangan' && x.lifecycle_status !== 'approved').map((x) => `F-2 № ${x.raqam ?? x.id} tasdiqlanmagan — F-3 ga ogohlantirish bilan kiradi`);
+    return { obyektId, rpc: v.rpc, kimlik: 'forma3', tavsif: `F-3 qoralama (${q.length} ta F-2, ${a.davr_boshi}..${a.davr_oxiri})`, ogoh,
+      korinish: q.map((x) => `- F-2 № ${x.raqam ?? x.id} · ${String(x.oy ?? '').slice(0, 7)} · ${x.holat}`).join('\n') + '\nF-3 summasi serverda F-2 dan olinadi (yozilgandan keyin ko\'rinadi).',
+      xesh: await xeshla(q.map((x) => [x.id, x.holat, x.lifecycle_status])),
+      yuk: { p_loyiha_id: null, p_obyekt_id: obyektId, p_shartnoma_id: null, p_davr_boshi: a.davr_boshi, p_davr_oxiri: a.davr_oxiri, p_akt_ids: ids, p_raqam: a.raqam ?? null } };
+  }
+  if (v.nom === 'aosr_qoralama_yarat') {
+    if (!obyektId) return fail('OBYEKT_KERAK', 400);
+    const aktlar = a.aktlar as Array<Record<string, unknown>>;
+    return { obyektId, rpc: v.rpc, kimlik: 'aosr', tavsif: `AOSR qoralama (${aktlar.length} ta)`, ogoh: ['Qoralama imzolanmaydi; imzo va tasdiq sahifada.'],
+      korinish: aktlar.map((x, i) => `- ${i + 1}. ${x.tur ?? 'aosr'} ${x.raqam ?? ''} ${x.ish_nomi ?? (x.qator_id ? '#' + x.qator_id : '')}`.trim()).join('\n'),
+      xesh: await xeshla(aktlar), yuk: { p_kompaniya_id: kid, p_obyekt_id: obyektId, p_aktlar: aktlar } };
+  }
+  return { obyektId: obyektId ?? 0, rpc: v.rpc, kimlik: 'topshiriq', tavsif: `Topshiriq: ${String(a.sarlavha).slice(0, 80)}`, ogoh: [],
+    korinish: `- ${a.sarlavha}${a.muddat ? ' · muddat ' + a.muddat : ''}${obyektId ? ' · obyekt #' + obyektId : ''}`, xesh: await xeshla(a),
+    yuk: { p_kompaniya_id: kid, p_tur: a.tur ?? 'ish', p_ijrochi_kompaniya_id: kid, p_ijrochi_foydalanuvchi_id: a.ijrochi_foydalanuvchi_id ?? null, p_aloqa_id: null,
+      p_obyekt_id: obyektId ?? null, p_sarlavha: a.sarlavha, p_matn: a.matn ?? null, p_muddat: a.muddat ?? null, p_manba: { manba: 'jarvis' }, p_meta: null } };
+}
+async function qoralamaTaklif(env: Env, s: Sess, kid: number, v: QoralamaVosita, a: Normal): Promise<Response> {
+  const aid = s.foydalanuvchi_id as number;
+  const t = await qoralamaReja(env, kid, v, a);
+  if (t instanceof Response) return t;
+  const token = await tokenYarat(env.SESSIYA_KALIT, { a: aid, k: kid, o: t.obyektId, op: crypto.randomUUID(), rh: t.xesh, v: v.nom, args: a });
+  await audit(env, kid, t.obyektId, 'f2_buyruq_preview', aid, `vosita=${v.nom}; qoralama`);
+  return json({ ok: true, holat: 'tasdiq_kerak', vosita: v.nom, obyekt_id: t.obyektId, tavsif: t.tavsif, ogohlantirish: t.ogoh, birlik_soni: 0, korinish: t.korinish,
+    preview: { qatorlar: [], jami: { oldin: null, keyin: null, farq: null }, natijalar: [{ rpc: t.rpc, ok: true }] }, token, step_up: true, server_tekshiruv: true });
+}
+async function qoralamaTasdiq(env: Env, s: Sess, kid: number, y: { v: string; op: string; rh: string; o: number }, a: Normal): Promise<Response> {
+  const aid = s.foydalanuvchi_id as number;
+  const v = qoralamaTop(y.v)!;
+  const t = await qoralamaReja(env, kid, v, a);
+  if (t instanceof Response) return t;
+  if (t.xesh !== y.rh || t.obyektId !== y.o) return fail('MALUMOT_OZGARGAN', 409, { xabar: 'Preview dan keyin ma\'lumot o\'zgargan — qayta preview oling' });
+  const yuk = { p_actor_id: aid, ...t.yuk, p_operation_id: await uuidHosila(y.op, 'qoralama') };
+  const r = await rpc<Record<string, unknown>>(env, t.rpc, yuk);
+  const kod = String((r.data as { code?: string } | null)?.code ?? '');
+  const ok = !!r.data && r.status < 400 && r.data.ok !== false;
+  await audit(env, kid, t.obyektId, 'f2_buyruq_tasdiq', aid, `vosita=${y.v}; ok=${ok}; operation_id=${y.op}`);
+  if (!ok) return json({ ok: false, code: r.status === 403 || kod === '42501' ? 'PERMISSION_DENIED' : kod || 'YOZUV_RAD', xabar: String((r.data as { error?: string } | null)?.error ?? 'Server rad etdi'), yozildi: 0, jami: 1, natijalar: [{ rpc: t.rpc, ok: false }] }, r.status === 403 ? 403 : 409);
+  return json({ ok: true, holat: 'yozildi', vosita: y.v, obyekt_id: t.obyektId, yozildi: 1, natijalar: [{ rpc: t.rpc, ok: true, takror: r.data?.takror === true || undefined, id: r.data?.forma3_id ?? r.data?.id ?? undefined }], sarflandi: 0, bepul_takror: true });
+}
+
+async function taklif( env: Env, s: Sess, kid: number, v: Vosita, a: Normal): Promise<Response> {
   if (transportMi(v.nom)) return transportTaklif(env, s, kid, v, a);
   const aid = s.foydalanuvchi_id as number;
   const t = await rejaTayyorla(env, s, kid, v.nom as YozishNomi, a);
@@ -304,14 +361,17 @@ async function tasdiq(env: Env, s: Sess, kid: number, tokenMatn: string): Promis
   const aid = s.foydalanuvchi_id as number;
   const y = await tokenTekshir(env.SESSIYA_KALIT, tokenMatn);
   if (y === 'muddati') return fail('TOKEN_MUDDATI_OTGAN', 410);
-  if (!y || y.a !== aid || y.k !== kid || !YOZISH_NOMLARI.includes(y.v)) return fail('TOKEN_YAROQSIZ', 403);
+  if (!y || y.a !== aid || y.k !== kid || !(YOZISH_NOMLARI.includes(y.v as YozishNomi) || qoralamaTop(y.v))) return fail('TOKEN_YAROQSIZ', 403);
+  const qv = qoralamaTop(y.v);
+  if (qv) { const rd = ruxsat(s, kid, qv.ruxsat); if (rd) return rd; const dq = qoralamaSorov(y.v, y.args); if (!dq || 'xato' in dq) return fail('TOKEN_YAROQSIZ', 403); return qoralamaTasdiq(env, s, kid, y, dq.a); }
   const v = F2_VOSITALAR.find((x) => x.nom === y.v)!;
+  const yv = y.v as YozishNomi;
   const rad = ruxsat(s, kid, v.ruxsat); // huquq tasdiq paytida ham tekshiriladi (rol preview dan keyin o'zgargan bo'lishi mumkin)
   if (rad) return rad;
-  const q = vositaSorov(y.v, y.args);
+  const q = vositaSorov(yv, y.args);
   if ('xato' in q) return fail('TOKEN_YAROQSIZ', 403);
-  if (transportMi(y.v)) {
-    const tr = await transportReja(env, s, kid, y.v, q.a);
+  if (transportMi(yv)) {
+    const tr = await transportReja(env, s, kid, yv, q.a);
     if (tr instanceof Response) return tr;
     if (tr.xesh !== y.rh || tr.obyektId !== y.o) return fail('MALUMOT_OZGARGAN', 409, { xabar: 'Preview dan keyin ma\'lumot o\'zgargan — qayta preview oling' });
     /* Transport smeta tahriri: token yechilmaydi (hujjat/AI natijasi emas). RPC idempotent — qayta bosish takror yozmaydi. */
@@ -322,7 +382,7 @@ async function tasdiq(env: Env, s: Sess, kid: number, tokenMatn: string): Promis
     if (!ok) return json({ ok: false, code: r.status === 403 || kod === '42501' ? 'PERMISSION_DENIED' : kod || 'YOZUV_RAD', xabar: String((r.data as { error?: string } | null)?.error ?? 'Server rad etdi'), yozildi: 0, jami: 1, natijalar: [{ rpc: tr.rpc, ok: false }] }, r.status === 403 ? 403 : 409);
     return json({ ok: true, holat: 'yozildi', vosita: y.v, obyekt_id: tr.obyektId, yozildi: 1, natijalar: [{ rpc: tr.rpc, ok: true, ...(r.data?.yaratildi != null ? { yaratildi: r.data.yaratildi } : {}), ...(r.data?.ozgardi != null ? { ozgardi: r.data.ozgardi } : {}) }], sarflandi: 0, bepul_takror: true });
   }
-  const t = await rejaTayyorla(env, s, kid, y.v, q.a);
+  const t = await rejaTayyorla(env, s, kid, yv, q.a);
   if (t instanceof Response) return t;
   if (t.xesh !== y.rh || t.reja.obyekt_id !== y.o) return fail('MALUMOT_OZGARGAN', 409, { xabar: 'Preview dan keyin ma\'lumot o\'zgargan — qayta preview oling' });
 
@@ -364,6 +424,12 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   let nom: unknown = b.nom; let args: unknown = b.args;
   if (b.amal === 'tasdiq') { nom = 'f2_tasdiq'; args = { token: b.token, tasdiqlayman: b.tasdiqlayman }; }
   else if (b.amal !== 'vosita') return fail('AMAL_NOMALUM', 400);
+  const dq = b.amal === 'vosita' ? qoralamaSorov(nom, args) : null;
+  if (dq) {
+    if ('xato' in dq) return fail(dq.xato, 400, dq.tafsilot ? { xabar: dq.tafsilot } : {});
+    const dr = ruxsat(s, kid, dq.vosita.ruxsat); if (dr) return dr;
+    return qoralamaTaklif(ctx.env, s, kid, dq.vosita, dq.a);
+  }
   const q = vositaSorov(nom, args);
   if ('xato' in q) return fail(q.xato, 400, q.tafsilot ? { xabar: q.tafsilot } : {});
   // tasdiq: huquq token ichidagi vosita bo'yicha tasdiq() da (rolga qarab) — bu yerda faqat a'zolik

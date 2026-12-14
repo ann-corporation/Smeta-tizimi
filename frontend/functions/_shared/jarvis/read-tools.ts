@@ -1,4 +1,4 @@
-import { jarvisTools, type JarvisToolName } from '../../../src/lib/jarvis/tool-registry';
+import { jarvisTools, jarvisToolRules, type JarvisToolName } from '../../../src/lib/jarvis/tool-registry';
 import { rpcData, type RpcNatija } from '../agent-rpc';
 import { telemetriyaYoz } from '../ai-telemetriya';
 import type { JarvisSignalSink } from './learning';
@@ -21,6 +21,9 @@ import { materialPriceAnswer, materialPriceIntent } from './material-prices';
 import { taskListAnswer, taskListIntent } from './tasks';
 import { approvalsAnswer, approvalsIntent, approvalsVisible } from './approvals';
 import { pulJavobi, pulSorovi } from '../agent-pul-javob';
+import { aosrAnswer, aosrIntent, forma3Answer, forma3Intent, jarvisRole, kadrAnswer, kadrIntent, m29Answer, m29Intent, pnlAnswer, pnlIntent, shartnomaSvodAnswer,
+shartnomaSvodIntent, tokenBalansAnswer, tokenIntent, tolovZanjirAnswer, tolovZanjirIntent, zakazchikTolovAnswer, zakazchikTolovIntent, type JarvisRestRead } from './construction-reads';
+import { supabaseBaseUrl } from '../supabase-url';
 import { narxDinamikaAnswer, narxDinamikaIntent, type NarxDinamikaIntent } from './narx-dinamika';
 
 type Answer = { javob: string; rad?: boolean; dalil?: unknown; sahifalar?: Array<{ yol: string; nom: string }> };
@@ -39,6 +42,8 @@ const parsers = {
   task_list: taskListIntent, approval_queue: (q: string) => approvalsIntent(q) || null,
   estimate_total: (q: string, history?: unknown) => pulSorovi(q, history) ? q : null,
   narx_dinamika: (q: string) => narxDinamikaIntent(q),
+  shartnoma_svod: shartnomaSvodIntent, zakazchik_tolov: zakazchikTolovIntent, tolov_zanjir: tolovZanjirIntent, forma3_royxat: forma3Intent,
+  m29_holat: m29Intent, aosr_holat: aosrIntent, kadr_holat: kadrIntent, token_balans: tokenIntent, obyekt_pnl: pnlIntent,
 } satisfies Record<JarvisToolName, (query: string) => unknown>;
 
 export function readToolCall(name: JarvisToolName, query: string, history?: unknown): LocalCall | null {
@@ -60,7 +65,10 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
   const { actor, company } = scope;
   const denied = { rad: true, javob: text('Bu ma’lumotni ko‘rish uchun ruxsat kerak.', 'Для просмотра этих данных нужен доступ.') };
   const unavailable = { javob: text('Manbani hozir tekshirib bo‘lmadi. Keyinroq urinib ko‘ring.', 'Не удалось проверить источник. Повторите запрос позже.') };
+  const rules = (name: JarvisToolName): { any?: readonly string[]; roles?: readonly string[] } => jarvisToolRules[name] ?? {};
   const visible = (name: JarvisToolName) => jarvisTools[name].permissions.every(permission => jarvisHasPermission(men, company, permission)) &&
+    (rules(name).any === undefined || rules(name).any!.some(permission => jarvisHasPermission(men, company, permission))) &&
+    (rules(name).roles === undefined || rules(name).roles!.includes(jarvisRole(men, company) ?? '')) &&
     (!['estimate_price', 'material_prices', 'estimate_total', 'narx_dinamika'].includes(name) || categories.includes('smeta_pul')) &&
     (name !== 'approval_queue' || approvalsVisible(men, company)) && (name !== 'cumulative' || categories.includes('f2_fakt_pul'));
 
@@ -68,6 +76,10 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
     const started = Date.now();
     const signal = AbortSignal.timeout(3500);
     const rpc: JarvisReadRpc = (name, body) => rpcData(env, name, body, signal);
+    const rest: JarvisRestRead = async path => {
+      const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL!) + '/rest/v1/' + path, { signal, headers: { apikey: env.SUPABASE_KEY!, Authorization: 'Bearer ' + env.SUPABASE_KEY! } });
+      return r.ok ? await r.json() as unknown[] : null;
+    };
     let answer: Answer | null;
     let error: string | null = null;
     let noAnswer = false;
@@ -102,6 +114,15 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
         case 'document_search': answer = await documentAnswer(rpc, scope, args as NonNullable<ReturnType<typeof documentIntent>>, men); break;
         case 'task_list': answer = await taskListAnswer(rpc, scope, args as 'today' | 'open', men); break;
         case 'approval_queue': answer = await approvalsAnswer(rpc, scope, men); break;
+        case 'shartnoma_svod': answer = await shartnomaSvodAnswer(rpc, scope, men); break;
+        case 'zakazchik_tolov': answer = await zakazchikTolovAnswer(rpc, scope, men); break;
+        case 'tolov_zanjir': answer = await tolovZanjirAnswer(rpc, scope, args as NonNullable<ReturnType<typeof tolovZanjirIntent>>, men); break;
+        case 'forma3_royxat': answer = await forma3Answer(rpc, scope, men); break;
+        case 'm29_holat': answer = await m29Answer(rpc, rest, scope, men); break;
+        case 'aosr_holat': answer = await aosrAnswer(rpc, rest, scope, men); break;
+        case 'kadr_holat': answer = await kadrAnswer(rpc, scope, args as NonNullable<ReturnType<typeof kadrIntent>>, men); break;
+        case 'token_balans': answer = await tokenBalansAnswer(rpc, scope, men); break;
+        case 'obyekt_pnl': answer = await pnlAnswer(rpc, scope, args as NonNullable<ReturnType<typeof pnlIntent>>, men); break;
         case 'narx_dinamika': answer = await narxDinamikaAnswer(rpc, scope, args as NarxDinamikaIntent, men); break;
         case 'estimate_total': answer = !visible(call.name) ? denied : await pulJavobi(rpc, {
           actor, kid: company, savol: String(args), tarix: scope.history, obyektId: scope.objectId, ruxsat: categories, text,

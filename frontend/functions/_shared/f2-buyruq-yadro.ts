@@ -8,6 +8,7 @@
  */
 import { summaPaket } from '../../src/lib/summa-paket';
 import type { Normal, YozishNomi } from './f2-vositalar';
+import type { QoralamaNomi } from '../../src/lib/jarvis/qoralama-vositalar';
 
 /* ───────── tasdiq tokeni (HMAC-SHA256, stateless) ───────── */
 const enc = new TextEncoder();
@@ -21,7 +22,7 @@ async function hmacKalit(sir: string): Promise<CryptoKey> {
   return crypto.subtle.importKey('raw', enc.encode('f2-buyruq:v1:' + sir), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 /** a — aktor, k — kompaniya, o — obyekt, op — operation_id, rh — reja xeshi (preview dan keyin ma'lumot o'zgarsa tasdiq rad), v/args — vosita va tozalangan kirish. */
-export type TokenYuk = { a: number; k: number; o: number; op: string; rh: string; v: YozishNomi; args: Normal; e: number };
+export type TokenYuk = { a: number; k: number; o: number; op: string; rh: string; v: YozishNomi | QoralamaNomi; args: Normal; e: number };
 
 export async function tokenYarat(sir: string, yuk: Omit<TokenYuk, 'e'>, amaliyMs = 15 * 60_000, hozir = Date.now()): Promise<string> {
   const tana = b64u(enc.encode(JSON.stringify({ ...yuk, e: hozir + amaliyMs })));

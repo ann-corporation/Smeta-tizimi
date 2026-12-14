@@ -6,6 +6,7 @@
  * Dastlabki qiymatlar avvalgi nom-regex tasnifidan olingan (xatti-harakat o'zgarmasin), aniq xatolar izohlangan.
  */
 import { dataPermission } from './permission-policy';
+import { qoralamaStepUp } from '../../src/lib/jarvis/qoralama-vositalar';
 
 export const RUXSATSIZ_BUYRUQ = 'command.unregistered';
 
@@ -328,7 +329,17 @@ export const STEP_UP_API_AMALLAR: Readonly<Record<string, ReadonlySet<string>>> 
   /* Texnik nazorat qarori (qabul / tuzatish / rad): tasdiqlash buyrug'i (P10, mobil texnadzor qabuli). */
   tomon: new Set(['nazorat_qaror']),
 };
+/** f2-buyruq tasdiq tokenining (HMAC bilan imzolangan) vosita nomi: faqat step-up yo'nalishi uchun; haqiqiy tekshiruv f2-buyruq da. */
+function tokenVositasi(token: unknown): string | null {
+  try {
+    if (typeof token !== 'string') return null;
+    const tana = token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+    const v = (JSON.parse(atob(tana)) as { v?: unknown }).v;
+    return typeof v === 'string' ? v : null;
+  } catch { return null; }
+}
 export function stepUpKerak(api: string, b: Record<string, unknown>): boolean {
+  if (api === 'f2-buyruq') return b.amal === 'tasdiq' && qoralamaStepUp(tokenVositasi(b.token));
   const amal = String(b.amal ?? '');
   if (api === 'sb-yoz') {
     if (STEP_UP_BUYRUQLAR.has(amal)) return true;
