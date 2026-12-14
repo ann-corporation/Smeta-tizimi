@@ -2,7 +2,8 @@
  * t2_qator_muhr yuklamasi (tur/kod/nom/birlik/kat/ota/hajm/narx/norma) R2 ga — saqlash dietasi. Dizayn: docs/architecture/ADR_MUHR_R2.md.
  * Mexanizm snapshot sovutish bilan BIR XIL (frontend/src/lib/snapshot-r2/sovuq.ts: sha256Hex, Db, R2, cloudflareR2 — qayta ishlatiladi,
  * ikkinchi saqlash mexanizmi yo'q): R2 ga yoz -> QAYTA O'QI -> gunzip -> sha256 -> faqat shundan keyin bazada NULL (DB yana o'zi tekshiradi).
- * Ikki joyda ishlatiladi: mcp/smeta-mcp-remote/src/sovutish.ts (kunlik cron, SQL orqali) va frontend/functions/api/muhr-isit.ts (so'rov
+ * Uch joyda ishlatiladi: frontend/functions/api/arxiv-tick.ts (tungi arxiv, bitta kichik blok/chaqiruv, RPC orqali; asosiy yo'l),
+ * mcp/smeta-mcp-remote/src/sovutish.ts (kunlik cron, SQL orqali) va frontend/functions/api/muhr-isit.ts (so'rov
  * paytida isitish, PostgREST RPC orqali) — shuning uchun isitish `MuhrAloqa` interfeysi orqali.
  * Erasable TypeScript (node type stripping + vitest). Maxfiy qiymatlar hech qachon chop etilmaydi.
  */
@@ -26,23 +27,47 @@ const idlarMatn = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => Str
 
 export type MuhrSovutNatija = { holat: 'dry-run' | 'sovutildi' | 'allaqachon'; qator_soni: number; bayt_bosh: number; r2_bayt: number; sovuq_id?: string };
 
+/** Sovutish uchun 4 ta DB qadami. Ikki yo'l (cron: SQL; Pages /api/arxiv-tick: PostgREST RPC) bir xil mexanizmni ishlatadi. */
+export type MuhrOqi = { idlar: string[]; qator_soni: number; bayt: number; matn: string };
+export type MuhrSovutAloqa = {
+  oqi(obyektId: string | number, kun: number, limit: number): Promise<MuhrOqi | null>;
+  yoz(obyektId: string | number, idlar: string[], sha: string, kalit: string, r2Bayt: number): Promise<string>;
+  tasdiq(id: string, sha: string): Promise<void>;
+  sovut(id: string, sha: string): Promise<number>;
+};
+
+/** Cron (Hyperdrive SQL) uchun MuhrSovutAloqa. */
+export function dbSovutAloqa(db: Db): MuhrSovutAloqa {
+  return {
+    async oqi(obyektId, kun, limit) {
+      const o = (await db.query('select idlar, qator_soni, bayt, matn from public.t2_qator_muhr_sovuq_oqi_v1($1, $2, $3)', [obyektId, kun, limit])).rows[0];
+      if (!o || o.matn == null) return null;
+      return { idlar: idlarMatn(o.idlar), qator_soni: Number(o.qator_soni), bayt: Number(o.bayt), matn: String(o.matn) };
+    },
+    async yoz(obyektId, idlar, sha, kalit, r2Bayt) {
+      return String((await db.query('select public.t2_qator_muhr_sovuq_yoz_v1($1, $2::bigint[], $3, $4, $5) as id', [obyektId, idlar, sha, kalit, r2Bayt])).rows[0]?.id);
+    },
+    async tasdiq(id, sha) { await db.query('select public.t2_qator_muhr_sovuq_tasdiq_v1($1, $2)', [id, sha]); },
+    async sovut(id, sha) { return Number((await db.query('select public.t2_qator_muhr_sovuq_sovut_v1($1, $2) as b', [id, sha])).rows[0]?.b ?? 0); },
+  };
+}
+
 /**
  * Bitta obyektning bitta blokini sovutadi. TARTIB (har qadam oldingisi muvaffaqiyatli bo'lsa):
  *   1) oqi: DB nomzod qatorlar id lari va R2 matnini beradi; 2) sha256, gzip R2 ga; 3) R2 dan QAYTA o'qiladi, gunzip, sha256 solishtiriladi,
  *   JSON qator soni solishtiriladi; 4) yoz (DB matnni o'zi qayta quradi va sha256 ni tekshiradi) -> tasdiq -> sovut (DB yana tekshiradi, keyin NULL).
  * Har qanday nomuvofiqlikda xato tashlanadi, bazada yuklama TEGILMAGAN qoladi. Takror chaqiriq xavfsiz (idempotent).
  */
-export async function sovutMuhrBlok(db: Db, r2: R2, obyektId: string | number, opt: { kun?: number; limit?: number; dryRun?: boolean; log?: Log } = {}): Promise<MuhrSovutNatija> {
+export async function sovutMuhrBlokAloqa(a: MuhrSovutAloqa, r2: R2, obyektId: string | number, opt: { kun?: number; limit?: number; dryRun?: boolean; log?: Log } = {}): Promise<MuhrSovutNatija> {
   const log = opt.log ?? (() => undefined);
-  const o = (await db.query('select idlar, qator_soni, bayt, matn from public.t2_qator_muhr_sovuq_oqi_v1($1, $2, $3)', [obyektId, opt.kun ?? 2, opt.limit ?? 3000])).rows[0];
-  if (!o || o.matn == null) return { holat: 'allaqachon', qator_soni: 0, bayt_bosh: 0, r2_bayt: 0 };
-  const idlar = idlarMatn(o.idlar);
-  const matn = String(o.matn);
-  const soni = Number(o.qator_soni);
+  const o = await a.oqi(obyektId, opt.kun ?? 2, opt.limit ?? 3000);
+  if (!o) return { holat: 'allaqachon', qator_soni: 0, bayt_bosh: 0, r2_bayt: 0 };
+  const { idlar, matn } = o;
+  const soni = o.qator_soni;
   const sha = await sha256Hex(matn);
   const kalit = muhrKalit(sha);
   const bytes = gz(matn);
-  if (opt.dryRun) return { holat: 'dry-run', qator_soni: soni, bayt_bosh: Number(o.bayt), r2_bayt: bytes.length };
+  if (opt.dryRun) return { holat: 'dry-run', qator_soni: soni, bayt_bosh: o.bayt, r2_bayt: bytes.length };
 
   await r2.put(kalit, bytes);
   const qaytdi = await r2.get(kalit);
@@ -54,11 +79,16 @@ export async function sovutMuhrBlok(db: Db, r2: R2, obyektId: string | number, o
   try { n = (JSON.parse(qaytMatn) as unknown[]).length; } catch { throw new Error(`R2_JSON_XATO obyekt=${obyektId}`); }
   if (n !== soni || n !== idlar.length) throw new Error(`R2_QATOR_SONI_MOS_EMAS obyekt=${obyektId}`);
 
-  const id = String((await db.query('select public.t2_qator_muhr_sovuq_yoz_v1($1, $2::bigint[], $3, $4, $5) as id', [obyektId, idlar, sha, kalit, bytes.length])).rows[0]?.id);
-  await db.query('select public.t2_qator_muhr_sovuq_tasdiq_v1($1, $2)', [id, sha]);
-  const bosh = Number((await db.query('select public.t2_qator_muhr_sovuq_sovut_v1($1, $2) as b', [id, sha])).rows[0]?.b ?? 0);
+  const id = await a.yoz(obyektId, idlar, sha, kalit, bytes.length);
+  await a.tasdiq(id, sha);
+  const bosh = await a.sovut(id, sha);
   log(`muhr sovutildi obyekt=${obyektId} ${soni} qator ${bosh}B -> R2 ${bytes.length}B`);
   return { holat: bosh > 0 ? 'sovutildi' : 'allaqachon', qator_soni: soni, bayt_bosh: bosh, r2_bayt: bytes.length, sovuq_id: id };
+}
+
+/** Cron yo'li (SQL): sovutMuhrBlokAloqa + dbSovutAloqa. */
+export function sovutMuhrBlok(db: Db, r2: R2, obyektId: string | number, opt: { kun?: number; limit?: number; dryRun?: boolean; log?: Log } = {}): Promise<MuhrSovutNatija> {
+  return sovutMuhrBlokAloqa(dbSovutAloqa(db), r2, obyektId, opt);
 }
 
 /* ───────── Isitish (tikla): readerlar uchun shaffof yo'l ───────── */
