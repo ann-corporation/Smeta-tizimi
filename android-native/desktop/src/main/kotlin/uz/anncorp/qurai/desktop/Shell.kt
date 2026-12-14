@@ -67,6 +67,8 @@ import uz.anncorp.smeta.core.data.scopedLeaves
 import uz.anncorp.smeta.core.data.Workplace
 import uz.anncorp.smeta.core.data.arr
 import uz.anncorp.smeta.core.qobiq.QobiqIlova
+import uz.anncorp.smeta.core.qobiq.AsbobKatalog
+import uz.anncorp.smeta.core.qobiq.AsbobTavsif
 import uz.anncorp.smeta.core.data.num
 import uz.anncorp.smeta.core.data.str
 import uz.anncorp.smeta.feature.common.*
@@ -125,12 +127,16 @@ fun MainScreen(sv: Services, me: SessionUser) {
     // New Telegram-like shell (opt-in in Settings): rail "bosh" (Today) / "asboblar" (tool grid from the site registry); qTool = a tool is open inside Asboblar.
     val qobiq = DesktopPrefs.qobiq
     val uiScope = rememberCoroutineScope()
-    var qSection by remember { mutableStateOf(if (mod == Mod.Today) "bosh" else "asboblar") }
-    var qTool by remember { mutableStateOf(mod != Mod.Today) }
+    // Places of variant A: bosh | suhbat | asboblar | ai | men (rail on Windows). Bosh and Men show a module through screenUi (Today / Notif, Settings); Asboblar a tool.
+    fun placeOf(m: Mod) = when (m) { Mod.Today, Mod.Notif -> "bosh"; Mod.Settings -> "men"; else -> "asboblar" }
+    var qSection by remember { mutableStateOf(placeOf(mod)) }
+    var qTool by remember { mutableStateOf(placeOf(mod) == "asboblar") }
+    var palitraOpen by remember { mutableStateOf(false) }
+    var qoshOpen by remember { mutableStateOf(false) }
     /** Every module switch goes through here, so the classic menu, shortcuts, Disk links and the new shell stay in step. */
     fun openMod(id: String) {
         mod = Mod.of(id); jarvisOpen = false
-        qSection = if (mod == Mod.Today) "bosh" else "asboblar"; qTool = mod != Mod.Today
+        qSection = placeOf(mod); qTool = qSection == "asboblar"
     }
     // Offline write queue: resume after (re)login, replay on reconnect, show the count of undelivered writes.
     LaunchedEffect(sv) { sv.offline.resumeAfterLogin(); sv.offline.start(this) }
@@ -154,12 +160,13 @@ fun MainScreen(sv: Services, me: SessionUser) {
         place = place ?: places.firstOrNull()
     }
     DisposableEffect(Unit) { ModNav.go = { id -> runCatching { openMod(id) } }; onDispose { ModNav.go = null } }
-    DisposableEffect(order) {
+    DisposableEffect(order, qobiq) {
         Shortcuts.handler = h@{ e ->
             if (e.type != KeyEventType.KeyDown) return@h false
             when {
-                e.isCtrlPressed && e.key == Key.K -> { jarvisOpen = !jarvisOpen; if (jarvisOpen) focusTick++; true }
-                e.isCtrlPressed && e.key == Key.E -> { jarvisOpen = true; focusTick++; true }
+                // Variant A: Ctrl+K = command palette (objects, tools); Jarvis stays on Ctrl+E and the rail's AI place. Classic shell keeps Ctrl+K = Jarvis.
+                e.isCtrlPressed && e.key == Key.K -> { if (qobiq) palitraOpen = true else { jarvisOpen = !jarvisOpen; if (jarvisOpen) focusTick++ }; true }
+                e.isCtrlPressed && e.key == Key.E -> { if (qobiq) { qSection = "ai"; qTool = false; focusTick++ } else { jarvisOpen = true; focusTick++ }; true }
                 e.key == Key.F5 -> { tick++; true }
                 e.isCtrlPressed && e.key.keyCode in digitKeys.keys -> { digitKeys[e.key.keyCode]?.let { i -> order.getOrNull(i)?.let { openMod(it) } }; true }
                 else -> false
@@ -190,6 +197,16 @@ fun MainScreen(sv: Services, me: SessionUser) {
     val shown = if (scope.loyihaId == null && scope.shartnomaId == null) list else list.filter { it.id in scoped }
     val obj = shown.firstOrNull { it.id == objId } ?: shown.firstOrNull()
 
+    val qTop = rememberQobiqTop(sv, places, p, tick, qobiq)
+    /** One way to open a tool of the A catalogue: own screen, signed website page, or the AI place; «Keyin» does nothing. */
+    fun openAsbob(a: AsbobTavsif) {
+        when (AsbobKatalog.yol(a, Mod.ids)) {
+            AsbobKatalog.Yol.NATIV -> a.ilovaId?.let { openMod(it) }
+            AsbobKatalog.Yol.VEB -> a.veb?.let { k -> uiScope.launch { openWebSigned(sv, k) } }
+            AsbobKatalog.Yol.AI -> { qSection = "ai"; qTool = false; jarvisOpen = false; focusTick++ }
+            AsbobKatalog.Yol.KEYIN -> Unit
+        }
+    }
     val jarvisPanel: @Composable () -> Unit = {
         if (p != null) JarvisPanel(sv, p, obj, jarvis, focusTick) { jarvisOpen = false }
     }
@@ -213,7 +230,24 @@ fun MainScreen(sv: Services, me: SessionUser) {
                 QButton(if (Q.layout.wide) "Jarvis (Ctrl+K)" else "", { jarvisOpen = !jarvisOpen; if (jarvisOpen) focusTick++ }, kind = if (jarvisOpen) QButtonKind.Primary else QButtonKind.Secondary, icon = QIcons.Sparkles)
             }
     }
+    // Variant A top bar: workplace picker (SINOV hidden), search (Ctrl K), MEN / KOMPANIYA · TO'LAYDI balances, «+», then the app actions (offline queue, refresh, bell).
+    val topBarQobiq: @Composable () -> Unit = {
+        QobiqTopBar(
+            places, p, { place = it; objId = null }, qTop, onPalitra = { palitraOpen = true }, onBalans = { uiScope.launch { openWebSigned(sv, "tokenlar") } }, onQosh = { qoshOpen = true },
+            trailing = {
+                sv.demoNet?.let { net -> QButton(if (net.offline) DemoTx.offlineOn else DemoTx.offlineOff, { net.offline = !net.offline; if (!net.offline) sv.offline.kick() }, kind = if (net.offline) QButtonKind.Danger else QButtonKind.Ghost, icon = QIcons.RefreshCw) }
+                if (navbatN > 0 || navbatBlocked != null) QButton(if (Q.layout.wide) NavbatTx.badge(navbatN) else "$navbatN", { navbatOpen = true }, kind = if (navbatRows.any { it.state == uz.anncorp.smeta.core.db.OutboxState.FAILED } || navbatBlocked != null) QButtonKind.Danger else QButtonKind.Secondary, icon = QIcons.RefreshCw)
+                QButton("", { tick++ }, icon = QIcons.RefreshCw, kind = QButtonKind.Ghost)
+                QButton("", { openMod(Mod.Notif.id) }, kind = if (mod == Mod.Notif) QButtonKind.Primary else QButtonKind.Ghost, icon = QIcons.Bell)
+            },
+        )
+    }
     val dialogsUi: @Composable () -> Unit = {
+        if (palitraOpen) QobiqPalitra(
+            list, { o -> palitraOpen = false; applyScope(scope.copy(obyektId = o.id)); openMod(Mod.Objects.id) },
+            { a -> palitraOpen = false; openAsbob(a) }, { palitraOpen = false },
+        )
+        if (qoshOpen) QobiqQoshDialog(sv) { qoshOpen = false }
         if (navbatOpen) OfflineNavbatDialog(sv.offline) { navbatOpen = false }
         if (scopeOpen) QDialog(I18n.s("ier_context", "Kontekst"), { scopeOpen = false }, dismissText = I18n.s("ier_d_close", "Yopish")) { ScopeBody(leaves, hier, scope, ::applyScope) }
     }
@@ -227,7 +261,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
                     val ctx = Ctx(sv, repo, me, p, list, obj, tick, hier, hierLoad != null, scope, ::applyScope)
                     when (mod) {
                         // New shell's Bosh: chats + objects in one list above today's items (classic shell unchanged).
-                        Mod.Today -> if (qobiq) SuhbatBosh(sv, list, tick, { id -> applyScope(scope.copy(obyektId = id)); openMod(Mod.Objects.id) }) { TodayScreen(ctx) { openMod(it.id) } }
+                        Mod.Today -> if (qobiq) BoshQobiq(sv, qTop) { TodayScreen(ctx) { openMod(it.id) } }
                             else TodayScreen(ctx) { openMod(it.id) }
                         Mod.Objects -> ObjectsScreen(ctx, onGo = { openMod(it.id) }) { applyScope(scope.copy(obyektId = it.id)) }
                         Mod.Smeta -> SmetaScreen(ctx)
@@ -252,36 +286,57 @@ fun MainScreen(sv: Services, me: SessionUser) {
             Column(Modifier.width(420.dp).fillMaxHeight().background(Q.colors.surface)) { jarvisPanel() }
     }) else null
     if (qobiq) {
-        // Registry (site's qobiq-reestr.json, copied byte for byte into :shared): rail places, tool grid and object tabs come from it; nothing is invented here.
+        // Variant A (Telegram): rail = Bosh, Suhbat, Asboblar, AI, Men. Asboblar = the six groups of the A catalogue (AsbobKatalog); object tabs come from the site registry.
         val railItems = remember(lang) {
-            QobiqIlova.reestr.bolimlar.filter { it.kod == "bosh" || it.kod == "asboblar" }
-                .map { QRailItem(it.kod, I18n.t(it.nom, lang), if (it.kod == "bosh") QIcons.House else QIcons.LayoutDashboard) }
+            listOf(
+                QRailItem("bosh", I18n.s("qu_rail_bosh", "Bosh", lang), QIcons.House), QRailItem("suhbat", I18n.s("qu_rail_suhbat", "Suhbat", lang), QIcons.MessageSquare),
+                QRailItem("asboblar", I18n.s("qu_rail_asboblar", "Asboblar", lang), QIcons.LayoutDashboard), QRailItem("ai", I18n.s("qu_rail_ai", "AI", lang), QIcons.Bot),
+                QRailItem("men", I18n.s("qu_rail_men", "Men", lang), QIcons.User),
+            )
         }
-        val groups = remember(lang) {
-            QobiqIlova.asboblar(Mod.ids).map { g -> QAsbobGuruhi(I18n.t(g.guruh, lang), g.sahifalar.map { QAsbob(it.kalit, I18n.t(it.nom, lang), it.ilovaId, it.native) }) }
-        }
+        val groups = remember(lang) { asbobGuruhlari(lang) }
         val tabs = remember(lang) { QobiqIlova.obyektTablari(Mod.ids) }
         QQobiqShell(
-            railItems, qSection, { id -> if (id == "bosh") openMod(Mod.Today.id) else { qSection = "asboblar"; qTool = false; jarvisOpen = false } },
-            badges = mapOf("bosh" to unread),
+            railItems, qSection,
+            { id ->
+                jarvisOpen = false
+                when (id) {
+                    "bosh" -> openMod(Mod.Today.id)
+                    "men" -> openMod(Mod.Settings.id)
+                    "asboblar" -> { qSection = "asboblar"; qTool = false }
+                    "ai" -> { qSection = "ai"; focusTick++ }
+                    else -> qSection = id
+                }
+            },
+            badges = mapOf("bosh" to (unread + qTop.kutilmoqda.size)),
             railHeader = { Box(Modifier.padding(bottom = 8.dp)) { BrandMark(32) } },
             railFooter = { Text("v${BuildInfo.VERSION}", style = Q.type.labelSmall, color = Q.colors.textMute) },
-            topBar = topBarUi, sidePanel = sidePanelUi,
+            topBar = topBarQobiq, sidePanel = null,
         ) {
             dialogsUi()
-            if (qSection == "asboblar" && !qTool) Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
-                QAsboblar(groups, { a -> if (a.native && a.ilovaId != null) openMod(a.ilovaId!!) else uiScope.launch { openWebSigned(sv, a.kalit) } }, webLabel = I18n.s("qobiq_veb", "Veb"))
-            } else Column(Modifier.fillMaxSize()) {
-                if (qSection == "asboblar") Row(Modifier.fillMaxWidth().padding(horizontal = Q.layout.gutter, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    QButton("", { qTool = false; jarvisOpen = false }, kind = QButtonKind.Ghost, icon = QIcons.ArrowLeft)
-                    tabs.firstOrNull { it.sahifa.ilovaId == mod.id }?.let { cur ->
-                        QObyektTablari(tabs, cur, { I18n.t(it.nom, lang) }, { t -> t.sahifa.ilovaId?.let { openMod(it) } }, Modifier.weight(1f))
-                    }
+            when {
+                qSection == "suhbat" -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
+                    SuhbatBosh(sv, list, tick, { id -> applyScope(scope.copy(obyektId = id)); openMod(Mod.Objects.id) }) {}
                 }
-                Box(Modifier.weight(1f).fillMaxWidth()) { screenUi() }
+                qSection == "ai" -> if (p != null) Box(Modifier.fillMaxSize()) { jarvisPanel() } else QLoading()
+                qSection == "asboblar" && !qTool -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
+                    QAsboblar(
+                        groups, { a -> AsbobKatalog.asboblar.firstOrNull { it.id == a.kalit }?.let(::openAsbob) }, icon = { asbobIkon(it.kalit) },
+                        webLabel = I18n.s("qu_asb_veb", "Veb", lang), keyinLabel = I18n.s("qu_asb_keyin", "Keyin", lang),
+                        searchHint = I18n.s("qu_asb_qidir", "Asbob qidirish: F-2, ombor, narx…", lang), emptyText = I18n.s("qu_asb_yoq", "Asbob topilmadi", lang),
+                    )
+                }
+                else -> Column(Modifier.fillMaxSize()) {
+                    if (qSection == "asboblar") Row(Modifier.fillMaxWidth().padding(horizontal = Q.layout.gutter, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        QButton("", { qTool = false; jarvisOpen = false }, kind = QButtonKind.Ghost, icon = QIcons.ArrowLeft)
+                        tabs.firstOrNull { it.sahifa.ilovaId == mod.id }?.let { cur ->
+                            QObyektTablari(tabs, cur, { I18n.t(it.nom, lang) }, { t -> t.sahifa.ilovaId?.let { openMod(it) } }, Modifier.weight(1f))
+                        }
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth()) { screenUi() }
+                }
             }
-        }
-    } else
+        }    } else
     QAppShell(
         sections, mod.id, ::openMod,
         badges = mapOf("bildirish" to unread), hints = order.take(9).withIndex().associate { (i, id) -> id to "Ctrl+${i + 1}" },
