@@ -6,7 +6,9 @@
   "base_sha": "9671ce8",
   "status": "in_progress",
   "depends_on": [],
-  "must_read": ["AGENTS.md"],
+  "must_read": [
+    "AGENTS.md"
+  ],
   "production_write_allowed": false,
   "owns": [
     "ops/tasks/QOBIQ-KOCHIRISH-TOZALASH-20261214.json",
@@ -29,7 +31,9 @@
     "frontend/functions/api/sb.ts",
     "frontend/functions/_shared/tenant-oqish.ts",
     "frontend/src/lib/sayt-xaritasi/pageCatalog.ts",
-    "frontend/src/lib/sayt-xaritasi/generated.ts"
+    "frontend/src/lib/sayt-xaritasi/generated.ts",
+    "ops/mailbox/KOORDINATSIYA-L0-CLOUD-20261028/02-lokal-band-20261214.md",
+    "ops/tasks/XARID-ODDIY-20261214.json"
   ],
   "note": "Faqat frontend + Pages Functions. Migratsiya, prod yozuvi, DB obyekt o'chirish YO'Q (jadval/ko'rinishlar bazada qoladi; faqat /api/sb oq ro'yxatidan olindi). Yangi tarmoq so'rovi yo'q; Jarvis sinxron so'rovi kamayadi."
 }
