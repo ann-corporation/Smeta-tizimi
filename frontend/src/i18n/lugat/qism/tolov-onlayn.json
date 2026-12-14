@@ -1,0 +1,15 @@
+{
+  "Payme bilan toʻlash": { "ru": "Оплатить через Payme", "en": "Pay with Payme" },
+  "Click bilan toʻlash": { "ru": "Оплатить через Click", "en": "Pay with Click" },
+  "Sinov rejimi": { "ru": "Тестовый режим", "en": "Test mode" },
+  "Toʻlov sahifasiga oʻtilmoqda…": { "ru": "Переходим на страницу оплаты…", "en": "Redirecting to the payment page…" },
+  "Toʻlov sahifasini ochib boʻlmadi. Qayta urinib koʻring.": { "ru": "Не удалось открыть страницу оплаты. Попробуйте ещё раз.", "en": "Could not open the payment page. Please try again." },
+  "Paket narxi hali tasdiqlanmagan — onlayn toʻlov vaqtincha yopiq.": { "ru": "Цена пакета ещё не утверждена — онлайн-оплата временно закрыта.", "en": "The package price is not confirmed yet — online payment is temporarily closed." },
+  "Toʻlovdan keyin tokenlar avtomatik hisobingizga yoziladi. Yoki bank oʻtkazmasi orqali toʻlang:": { "ru": "После оплаты токены автоматически зачисляются на ваш счёт. Или оплатите банковским переводом:", "en": "After payment, tokens are credited to your account automatically. Or pay by bank transfer:" },
+  "Toʻlov #{id}": { "ru": "Платёж №{id}", "en": "Payment #{id}" },
+  "Toʻlov qabul qilindi — {n} token hisobingizga yozildi.": { "ru": "Платёж принят — на ваш счёт зачислено токенов: {n}.", "en": "Payment received — {n} tokens were added to your balance." },
+  "Toʻlov bekor qilindi.": { "ru": "Платёж отменён.", "en": "The payment was cancelled." },
+  "Toʻlov tasdiqlanmadi. Pul yechilgan boʻlsa, yordam xizmatiga murojaat qiling.": { "ru": "Платёж не подтверждён. Если деньги списаны, обратитесь в поддержку.", "en": "The payment was not confirmed. If money was charged, please contact support." },
+  "Tekshirish toʻxtadi. Toʻlov tasdiqlansa, tokenlar avtomatik yoziladi; «Qayta tekshirish» ni bosing.": { "ru": "Проверка остановлена. Если платёж подтвердится, токены зачислятся автоматически; нажмите «Проверить снова».", "en": "Checking has stopped. If the payment is confirmed, tokens are credited automatically; press “Check again”." },
+  "Toʻlov kutilmoqda — provayderdan tasdiq kelishini kutyapmiz.": { "ru": "Ожидаем платёж — ждём подтверждения от платёжной системы.", "en": "Waiting for payment — awaiting confirmation from the payment provider." }
+}

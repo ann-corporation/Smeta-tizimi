@@ -8,6 +8,8 @@ on:
       - 'supabase/tests/token-kvitansiya-pglite.mjs'
       - 'supabase/migrations/*t2_kamchilik_v1*'
       - 'supabase/tests/kamchilik-pglite.mjs'
+      - 'supabase/migrations/*t2_token_tolov_v1*'
+      - 'supabase/tests/token-tolov-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -32,3 +34,6 @@ jobs:
       - name: Kamchilik mukofoti (mavjud token daftari orqali) - sintetik PostgreSQL
         run: |
           PGLITE_DIR="$RUNNER_TEMP/kv-db/node_modules/@electric-sql/pglite" node supabase/tests/kamchilik-pglite.mjs
+      - name: Token onlayn toʻlov (Payme/Click - holat mashinasi, daftar idempotentligi, acceptance, rollback) - sintetik PostgreSQL
+        run: |
+          PGLITE_DIR="$RUNNER_TEMP/kv-db/node_modules/@electric-sql/pglite" node supabase/tests/token-tolov-pglite.mjs
