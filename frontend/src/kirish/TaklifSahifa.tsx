@@ -59,7 +59,7 @@ export default function TaklifSahifa() {
   }
 
   return (
-    <PublicEntry kirgan={kirgan} onOpenApp={() => navigate(MAVJUD_FOYDALANUVCHI_KIRISH)} onChooseAuth={() => navigate('/kirish')}>
+    <PublicEntry kirgan={kirgan} onOpenApp={() => navigate(MAVJUD_FOYDALANUVCHI_KIRISH)} onChooseAuth={() => navigate('/')}>
       <div className="entry-auth">
         <h2 className="entry-auth-title">{t('Taklifni qabul qilish')}</h2>
         <p className="entry-auth-note">{t('Kompaniya sizni tizimga taklif qildi. Email kerak emas: o‘zingiz parol tanlaysiz, keyin telefon raqamingiz va shu parol bilan kirasiz.')}</p>
@@ -83,7 +83,7 @@ export default function TaklifSahifa() {
         {(hisobBor || kirgan) && <div className="entry-auth-form">
           <p className="entry-auth-note">{kirgan ? t('Sizda hisob bor va tizimdasiz: taklifni mavjud hisobingizga ulash mumkin.') : t('Hisobingiz bo‘lsa avval kiring, keyin shu havolani qayta oching.')}</p>
           {kirgan ? <button type="button" className="entry-auth-alt" disabled={band || !asosTayyor} onClick={() => void ulash()}>{t('Mavjud hisobga ulash')}</button>
-            : <Link className="entry-auth-alt" to="/kirish">{t('Kirish')}</Link>}
+            : <Link className="entry-auth-alt" to="/">{t('Kirish')}</Link>}
         </div>}
       </div>
     </PublicEntry>

@@ -49,6 +49,7 @@ import { F2PodvalBackfillOyna } from './F2PodvalBackfillOyna';
 import { PereraschetOyna } from './PereraschetOyna';
 import { useIxtiyoriyQueryClient } from '../../api/t2-obyektlar-kesh';
 import { daraxtKaliti } from '../../umumiy/daraxt/useT2Daraxt';
+import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 
 type F2Detail = F2Tafsilot;
 
@@ -331,9 +332,15 @@ export function F2TarixNative() {
     finally { setChiqarilmoqda(false); }
   }
   /** Shaxsiy: bitta bosishda yakunlash. Korporativ: faqat keyingi bosqich (SoD bazada tekshiriladi). */
+  /** Yakuniy tasdiq — bitta bosishda qaytarib bo'lmaydigan qadam, shuning uchun oldin so'raladi. */
+  const yakuniyTasdiqSora = (akt: T2AktReestr) => tasdiqSora({
+    sarlavha: t('F-2 ni tasdiqlash'), tasdiqMatni: t('Tasdiqlash'),
+    matn: t('F-2 № {r} tasdiqlansinmi? Keyin uni faqat storno yoki bekor qilish orqali o‘zgartirish mumkin.', { r: akt.raqam ?? String(akt.id) }),
+  });
   async function tasdiqlash(akt: T2AktReestr) {
-    if (rejim === 'shaxsiy') { await holatniOzgartir(akt, ['submitted', 'checked', 'approved']); return; }
+    if (rejim === 'shaxsiy') { if (!(await yakuniyTasdiqSora(akt))) return; await holatniOzgartir(akt, ['submitted', 'checked', 'approved']); return; }
     const q = akt.lifecycle_status ? f2KeyingiQadam(akt.lifecycle_status) : null;
+    if (q === 'approved' && !(await yakuniyTasdiqSora(akt))) return;
     if (q) await holatniOzgartir(akt, [q], undefined, true);
   }
   /** Ro'yxatdagi tugma: rejim va joriy bosqichga qarab (yo'q bo'lsa — ko'rsatilmaydi). */

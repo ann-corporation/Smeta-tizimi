@@ -31,6 +31,7 @@ import { deltaFaqat, faktDeltalar, jamiDeltaBilan } from '../../lib/ish-varaq/ja
 import { sarlavhaBilan } from '../../lib/hotkeys/core';
 import { useInRouterContext, useNavigate } from 'react-router-dom';
 import { IshVaraqYordam } from '../../components/ish-varaq/IshVaraqYordam';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 /**
  * «Ish varag'i» — HolatNative ichidagi rejim (route/menyu emas): ABC/ТН kabi BITTA tekis grid, to'liq klaviatura.
@@ -132,7 +133,7 @@ export function IshVaraq({ kompaniyaId, obyektId, rows, states, holatniYangila }
   /** Saqlangan qator id lari berilsa — faqat ular (va ota/bolalari) holati qayta o'qiladi. */
   holatniYangila: Parameters<typeof useFaktSaqlash>[0]['holatniYangila'];
 }) {
-  const [sana, setSana] = useState(() => new Date().toISOString().slice(0, 10));
+  const [sana, setSana] = useState(() => bugunToshkent());
   const { kiritmalar, setKiritmalar, tarix, setTarix, ommaviy, orqaga, tozala, ozgarishSoni } = useKiritmaHolat();
   const [qidiruv, setQidiruv] = useState('');
   const [yopiqBolim, setYopiqBolim] = useState<ReadonlySet<number>>(new Set());

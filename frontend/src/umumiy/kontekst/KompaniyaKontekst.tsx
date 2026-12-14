@@ -22,7 +22,7 @@
  * Eski `import { useKompaniya } from '../test02/KompaniyaTanlov'` yo'llari
  * ISHLAYVERADI — KompaniyaTanlov endi shu fayldan re-export qiladi.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMen, type Men } from '../../api/t2-men';
 import { shaxsiyTaminla } from '../../api/t2-shaxsiy';
@@ -195,12 +195,28 @@ export function KompaniyaProvider({ children }: { children: ReactNode }) {
   // Manba QR (lib/imzo/nashr.ts): faol kompaniya - eksport nashri shu kompaniyaga yoziladi. Global rejimda/kirmaganda o'chiq.
   useEffect(() => { nashrKontekstOrnat({ kompaniyaId: globalRejim ? null : joriy?.id ?? null }); }, [globalRejim, joriy?.id]);
 
-  const tanla = useCallback((id: number) => {
-    if (!kompaniyalar.some((k) => k.id === id)) return;
+  /* Yangi ochilgan/qo'shilgan kompaniya: chaqiruvchi `qayta()` dan keyin darhol `tanla(id)` qiladi, lekin ro'yxat hali eski
+   * (yangi joy yo'q) — avval tanlov jim tashlanardi va foydalanuvchi shaxsiy ish joyida qolib, obyektni noto'g'ri joyga ochardi.
+   * Endi ro'yxatda yo'q id kutiladi va `men` yangilangach qo'llanadi (ref barqaror: eski closure ham shu yerga yozadi). */
+  const kutilayotganTanlov = useRef<number | null>(null);
+  const qolla = useCallback((id: number) => {
     setJoriyId(id); setGlobalRejim(false);
     yoz(id, false);
     qc.clear();                                           // eski kompaniya keshini o'chirish
-  }, [kompaniyalar, qc, yoz]);
+  }, [qc, yoz]);
+
+  const tanla = useCallback((id: number) => {
+    if (!kompaniyalar.some((k) => k.id === id)) { kutilayotganTanlov.current = id; return; }
+    kutilayotganTanlov.current = null;
+    qolla(id);
+  }, [kompaniyalar, qolla]);
+
+  useEffect(() => {
+    const id = kutilayotganTanlov.current;
+    if (id == null || !kompaniyalar.some((k) => k.id === id)) return;
+    kutilayotganTanlov.current = null;
+    qolla(id);
+  }, [kompaniyalar, qolla]);
 
   const globalGa = useCallback(() => {
     if (!superadmin) return;

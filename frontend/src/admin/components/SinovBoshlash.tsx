@@ -101,16 +101,15 @@ export function SinovBoshlash() {
       </div>
       {xato && <p role="alert" className="px-4 pt-3 text-[12px] text-rose-300">{xato}</p>}
       <ul className="fz-list">
-        <Qadam ikon={<FileSpreadsheet size={16} />} bajarildi={demoOchilgan} matn={t('Namuna obyektni oching — tayyor kichik smeta')}
-          amal={h.demo_mavjud || demoOchilgan
-            ? <button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => (demoOchilgan ? navigate('/admin/obyektlar') : void demo())}>{demoOchilgan ? t('Ochish') : t('Namunani ochish')}</button>
-            : <span className="text-[12px] text-text-dim">{t('tez orada')}</span>} />
+        {/* Namuna yo'q bo'lsa qadam ko'rsatilmaydi («tez orada» va'dasi yangi mijozni chalg'itardi). */}
+        {(h.demo_mavjud || demoOchilgan) && <Qadam ikon={<FileSpreadsheet size={16} />} bajarildi={demoOchilgan} matn={t('Namuna obyektni oching — tayyor kichik smeta')}
+          amal={<button type="button" className="fz-btn fz-btn--sm" disabled={band} onClick={() => (demoOchilgan ? navigate('/admin/obyektlar') : void demo())}>{demoOchilgan ? t('Ochish') : t('Namunani ochish')}</button>} />}
         <Qadam ikon={<FileSpreadsheet size={16} />} matn={t('O‘z smetangizni yuklang (Excel)')}
           amal={<Link className="fz-btn fz-btn--sm" to="/admin/obyektlar">{t('Yuklash')}</Link>} />
         <Qadam ikon={<HardHat size={16} />} matn={t('Bajarilgan ish faktini kiriting')}
           amal={<Link className="fz-btn fz-btn--sm" to="/admin/fakt">{t('Fakt')}</Link>} />
         <Qadam ikon={<FileText size={16} />} matn={t('F-2 tayyorlang')}
-          amal={<Link className="fz-btn fz-btn--sm" to="/admin/f2-tarix">{t('F-2')}</Link>} />
+          amal={<Link className="fz-btn fz-btn--sm" to="/admin/f2-tayyorlash">{t('F-2')}</Link>} />
         <Qadam ikon={<FileText size={16} />} matn={t('F-3 va nakopitelniyni chiqaring')}
           amal={<Link className="fz-btn fz-btn--sm" to="/admin/nakopitelniy">{t('F-3')}</Link>} />
         <Qadam ikon={<Bot size={16} />} matn={t('AI yordamchiga savol bering (Ctrl+K)')}

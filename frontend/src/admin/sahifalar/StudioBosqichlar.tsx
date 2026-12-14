@@ -40,6 +40,7 @@ import { MarketPriceComparison } from '../../components/smeta-studio-pro/MarketP
 import { PriceResearchQueue } from '../../components/smeta-studio-workspace/PriceResearchQueue';
 import { researchKey, retainResearch } from '../../components/smeta-studio-workspace/price-research-store';
 import { SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 type UnitText = (code: string | null) => string | null;
 /** «… ПО ПРОЕКТУ» without the project's material is never priced by a guess. */
@@ -703,7 +704,7 @@ export function ResBosqichi({ doc, hisob, unitText, katalog, kompaniyaId, onBack
   katalog: StudioNormCatalog | null; kompaniyaId: number | null; onBack: () => void }) {
   const [xabar, setXabar] = useState('');
   const [tomonlar, setTomonlar, imzoTafsilot] = useHujjatTomonlari(kompaniyaId, doc.context.objectId ?? null);
-  const [protokol, setProtokol] = useState({ raqam: '1', sana: new Date().toISOString().slice(0, 10) });
+  const [protokol, setProtokol] = useState({ raqam: '1', sana: bugunToshkent() });
   const yuklabBer = (bytes: Uint8Array, nom: string) => {
     downloadBlob(bytes, nom); // tizim imzosi shu yo'lda qo'yiladi
   };

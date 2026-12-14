@@ -16,6 +16,7 @@ import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
 import { BoshqaJoydan, type YaratilganQator } from './BoshqaJoydan';
 import { IshAbcModal } from './IshAbcModal';
 import { katalogBoshlang } from '../../lib/xotira-fakt/boshqaJoy';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 const fmt = (v: number | null | undefined) => (v == null ? '—' : Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 3 }));
 const pul = (v: number | null | undefined) => (v == null ? '—' : Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 0 }));
@@ -126,7 +127,7 @@ export function XotiradanFakt({ kompaniyaId, obyektId, rows, states, holatniYang
     if (!paket.length || saqlanmoqda) return false;
     setSaqlanmoqda(true);
     try {
-      const r = await sbFaktYoz({ obyektId, sana: new Date().toISOString().slice(0, 10), operationId: operationId.current, qatorlar: paket, izoh: `Xotiradan fakt: ${paket.length} qator` });
+      const r = await sbFaktYoz({ obyektId, sana: bugunToshkent(), operationId: operationId.current, qatorlar: paket, izoh: `Xotiradan fakt: ${paket.length} qator` });
       if (!r.ok) { toast(r.error || r.xabar || t('Fakt saqlanmadi.'), 'danger'); return false; }
       toast(t('Fakt saqlandi: {n} qator.', { n: paket.length }), 'ok');
       operationId.current = yangiOperationId();
@@ -261,7 +262,7 @@ export function XotiradanFakt({ kompaniyaId, obyektId, rows, states, holatniYang
         </div>
       </aside>
       {boshqa != null && natijalar[boshqa] && <BoshqaJoydan kompaniyaId={kompaniyaId} obyektId={obyektId} qator={natijalar[boshqa].qator} bolimlar={bolimlar} onYop={() => setBoshqa(null)} onSaqlandi={boshqaSaqlandi} onKatalog={() => { setKatalog(boshqa); setBoshqa(null); }} />}
-      {katalog != null && natijalar[katalog] && <IshAbcModal kompaniyaId={kompaniyaId} obyektId={obyektId} sana={new Date().toISOString().slice(0, 10)} rejim={{ tur: 'additional' }}
+      {katalog != null && natijalar[katalog] && <IshAbcModal kompaniyaId={kompaniyaId} obyektId={obyektId} sana={bugunToshkent()} rejim={{ tur: 'additional' }}
         bolimlar={bolimlar.map((b) => ({ id: b.id, versiya: b.versiya, nom: `${'· '.repeat(b.daraja)}${b.nom}` }))} boshlang={katalogBoshlang(natijalar[katalog].qator)} onYop={() => setKatalog(null)} onSaqlandi={katalogSaqlandi} />}
     </div>
   );

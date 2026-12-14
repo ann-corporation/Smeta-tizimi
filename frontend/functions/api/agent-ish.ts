@@ -361,7 +361,7 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
       if (result.ok) return chiqar(result);
       return chiqar(await rpcData(env, 't2_jarvis_suhbat_royxat_v1', key));
     }
-    if (!/^[A-Za-z0-9_.-]{1,40}$/.test(klient)) return xato('klient_id notoвЂgвЂri');
+    if (!/^[A-Za-z0-9_.-]{1,40}$/.test(klient)) return xato('klient_id noto‘g‘ri');
     if (amal === 'suhbat_ol') {
       const key = { p_actor_id: k.actor, p_kompaniya_id: kid, p_klient_id: klient };
       const result = await rpcData(env, 't2_jarvis_suhbat_ol_v1', key);

@@ -107,7 +107,7 @@ function Xulosa({ data, e, ph }: { data: Dashboard; e: BossExecutive | null; ph:
   return (
     <section aria-label={t('Portfel xulosasi')} className="flex flex-col gap-2">
       {!e && <div role="status" className="fz-note fz-note--warn"><AlertTriangle aria-hidden="true" />
-        <span>{t('Tasdiqlangan F2 va obyektlar bo‘yicha yangi hisob modeli hali ulanmagan. Eski umumiy akt summasi bajarilgan ish sifatida ko‘rsatilmaydi.')}</span></div>}
+        <span>{t('Bajarilgan ish faqat tasdiqlangan F-2 bo‘yicha ko‘rsatiladi. Hozircha tasdiqlangan F-2 yo‘q.')}</span></div>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {/* To'g'ridan-to'g'ri xarajat (ustamasiz) alohida plitka EMAS: u shu uchlikning 3-qatori (aralash turlar chalkashmasin). */}
         {e && <UstamaXulosaKarta obyektlar={obyektlar.map((o, i) => ({ ...o, nom: e.objects[i]?.name }))} ustamasiz={amount(e.totals.estimate_known)} kompaniyaId={data.kompaniya.kompaniya_id} izoh={smetaIzoh} />}
@@ -170,7 +170,7 @@ function Moliya({ data, e }: { data: Dashboard; e: BossExecutive | null }) {
       <div className="fz-card__body flex flex-col gap-3">
         <MoliyaUstunlari moliya={data.moliya} />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link className="fz-btn fz-btn--sm" to="/admin/moliya">{t('Buxgalteriya asoslarini ochish')}</Link>
+          <Link className="fz-btn fz-btn--sm" to="/admin/moliya">{t('To‘lov va xarajatlarni ochish')}</Link>
           {e && <span className="text-[12px] text-text-dim">{t('To‘lov / xarajat yozuvlari')}: {e.payment_count} / {e.expense_count}</span>}
         </div>
       </div>

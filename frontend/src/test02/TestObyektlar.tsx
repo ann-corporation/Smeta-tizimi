@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, MapPin, Plus, FolderKanban, FolderPlus, Building2 } from 'lucide-react';
 import { ModalOyna } from '../components/pto-workspace/ModalOyna';
 import { arxivlashJarayoni } from '../api/t2-arxiv';
@@ -11,6 +11,7 @@ import { sbT2ObyektlarOlKomp, sbObyektTahrirlash, sbObyektLokatsiyaBelgila, sbT2
 import { sbT2LoyihalarOl, sbT2LoyihaYoz, type T2Loyiha } from '../api/t2-loyiha';
 import { toast } from '../umumiy/ui/Toast';
 import { useKompaniya } from './KompaniyaTanlov';
+import { KompaniyaKerak } from '../umumiy/kontekst/KompaniyaKerak';
 import { useCompanyLineage } from '../components/pto-workspace/useLineage';
 import { t2NakrutkaOldindan } from '../api/t2-nakrutka-paket';
 import { usePTOWorkspace } from '../umumiy/kontekst/PTOWorkspaceContext';
@@ -120,7 +121,8 @@ export default function TestObyektlar() {
     try {
       if (await arxivlashJarayoni('obyekt', o.id, o.nom)) sinxronla();
     } catch (err: any) {
-      toast('Xatolik: ' + err.message, 'danger');
+      console.error(err);
+      toast(t('Saqlab bo‘lmadi. Qayta urinib ko‘ring.'), 'danger');
     }
   };
 
@@ -164,11 +166,12 @@ export default function TestObyektlar() {
         if (r2 && r2.ok === false) throw new Error(r2.error || r2.xato || 'Lokatsiya saqlanmadi');
       }
 
-      toast('Obyekt tahrirlandi', 'ok');
+      toast(t('Obyekt saqlandi'), 'ok');
       setEditObj(null);
       sinxronla();
     } catch(err: any) {
-      toast('Xatolik: ' + err.message, 'danger');
+      console.error(err);
+      toast(t('Saqlab bo‘lmadi. Qayta urinib ko‘ring.'), 'danger');
       setYuklanmoqda(false);
     }
   };
@@ -210,6 +213,9 @@ export default function TestObyektlar() {
     qc.invalidateQueries({ queryKey: ['pto-markup-podvals', joriy?.id] });
     workspace.refresh();
   };
+
+  // Kompaniya yo'q (yangi hisob) — bo'sh sahifa o'rniga aniq keyingi qadam.
+  if (joriy === null) return <KompaniyaKerak nima="Obyektlar" />;
 
   return (
     <Sahifa
@@ -272,7 +278,7 @@ export default function TestObyektlar() {
           </ModalOyna>
         )}
         {editObj && editObj.kompaniya_id === joriy?.id && (
-          <ModalOyna sarlavha="Obyekt Joylashuvini Belgilash" kenglik={640} ikon={<MapPin className="text-accent" size={18} aria-hidden="true" />} yop={() => setEditObj(null)}>
+          <ModalOyna sarlavha={t('Obyekt nomi va joylashuvi')} kenglik={640} ikon={<MapPin className="text-accent" size={18} aria-hidden="true" />} yop={() => setEditObj(null)}>
             <div className="mb-3 flex gap-3">
               <input value={nomi} onChange={e=>setNomi(e.target.value)} aria-label={t('Obyekt nomi')} className="h-9 flex-1 rounded-md border border-[var(--border-strong)] bg-bg px-3 text-sm text-text" placeholder={t('Yangi nomi…')} />
               <input value={tur} onChange={e=>setTur(e.target.value)} aria-label={t('Obyekt turi')} className="h-9 w-1/3 rounded-md border border-[var(--border-strong)] bg-bg px-3 text-sm text-text" placeholder={t('Turi…')} />
@@ -282,7 +288,7 @@ export default function TestObyektlar() {
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" className="fz-btn fz-btn--ghost" onClick={() => setEditObj(null)}>{t('Bekor qilish')}</button>
-              <button type="button" className="fz-btn fz-btn--primary" onClick={saqlashTahrir}>{t('Saqlash va Joylash')}</button>
+              <button type="button" className="fz-btn fz-btn--primary" onClick={saqlashTahrir}>{t('Saqlash')}</button>
             </div>
           </ModalOyna>
         )}
@@ -302,7 +308,7 @@ export default function TestObyektlar() {
                 ))}
               </ol>
               <div className="flex flex-wrap justify-center gap-2">
-                <a className="fz-btn" href="/admin/loyiha"><FolderPlus aria-hidden="true" />{t('Loyiha yaratish')}</a>
+                <Link className="fz-btn" to="/admin/loyiha"><FolderPlus aria-hidden="true" />{t('Loyiha yaratish')}</Link>
                 <button type="button" className="fz-btn fz-btn--primary" onClick={yaratishniOch}><Building2 aria-hidden="true" />{t('Yangi obyekt')}</button>
               </div>
             </div>} />

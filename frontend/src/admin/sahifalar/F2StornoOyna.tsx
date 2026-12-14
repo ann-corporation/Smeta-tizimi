@@ -15,6 +15,7 @@ import {
 } from '../../api/t2-f2-storno';
 import { aktPodvalStornoNusxa } from '../../api/t2-akt-podval';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 /** Server akt id qaytarmasa: reestrdagi shu raqamli (bo'lmasa eng so'nggi) F2 qoralamasi. */
 async function oxirgiQoralamaTop(obyektId: number, raqam: string): Promise<number | null> {
@@ -28,7 +29,7 @@ async function oxirgiQoralamaTop(obyektId: number, raqam: string): Promise<numbe
 
 export type F2StornoAkt = { id: number; raqam: string | null; oy: string | null; hujjat_jami: number | null };
 
-const bugun = () => new Date().toISOString().slice(0, 10);
+const bugun = () => bugunToshkent();
 const oyBosh = () => `${bugun().slice(0, 7)}-01`;
 const kalit = (aktId: number, qatorId: number) => `${aktId}:${qatorId}`;
 const snap = (x: { raw_snapshot?: unknown }) => (x.raw_snapshot && typeof x.raw_snapshot === 'object' ? x.raw_snapshot as Record<string, unknown> : {});

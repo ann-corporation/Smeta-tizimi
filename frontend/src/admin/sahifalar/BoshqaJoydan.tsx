@@ -9,6 +9,7 @@ import type { XotiraQator } from '../../lib/xotira-fakt/parse';
 import { useHotkeys } from '../../lib/hotkeys/useHotkeys';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { TAJRIBA_BELGI, tajribaKalit, tajribaNatija, tajribaTaklif, tajribaYoz, useFriksiya, type TajribaTaklif } from '../../lib/osuvchi';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 /** O'rganish halqasi: tanlangan variantning barqaror belgisi = «shifr|nom kaliti» (kompaniya/obyektdan mustaqil). */
 const variantBelgi = (v: { kod: string | null; nom: string }): string => `${(v.kod ?? '').trim()}|${tajribaKalit(v.nom).slice(0, 200)}`;
@@ -87,7 +88,7 @@ export function BoshqaJoydan({ kompaniyaId, obyektId, qator, bolimlar, onYop, on
     try {
       const h = son(hajm)!;
       const res = await ishAbcSaqla({
-        kompaniyaId, obyektId, command: 'additional', sana: new Date().toISOString().slice(0, 10), sabab: sabab.trim(), operationId: operationId.current,
+        kompaniyaId, obyektId, command: 'additional', sana: bugunToshkent(), sabab: sabab.trim(), operationId: operationId.current,
         otaQatorId: bolim?.id ?? null, kutilganVersiya: bolim?.versiya ?? null, almashtirilayotganQatorId: null,
         ish: { kod: tanlangan.kod?.trim() || null, nom: tanlangan.nom.trim(), birlik: (tanlangan.birlik ?? '').trim(), hajm: h },
         resurslar: resurslar.map((r) => { const n = son(r.norma); return { kat: r.kat, kod: r.kod.trim() || null, nom: r.nom.trim(), birlik: r.birlik.trim(), norma: n != null && n > 0 ? n : null, hajm: n != null && n > 0 ? null : son(r.hajm ?? ''), narx: son(r.narx), narx_manba: r.manba }; }),
