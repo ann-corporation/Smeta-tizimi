@@ -58,7 +58,8 @@ export function useMen() {
     queryFn: menPaketdan,
     staleTime: MEN_STALE_MS,
     refetchOnWindowFocus: true,
-    retry: (n, e: any) => e?.code !== 'AUTH_REQUIRED' && n < 2,
+    retry: (n, e: any) => e?.code !== 'AUTH_REQUIRED' && n < 3,
+    retryDelay: (n) => Math.min(1000 * 2 ** n, 8000), // 1s, 2s, 4s
   });
 }
 
