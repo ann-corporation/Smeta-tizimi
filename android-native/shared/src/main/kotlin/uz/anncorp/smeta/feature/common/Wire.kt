@@ -57,10 +57,11 @@ fun rowsOf(body: JsonElement?): List<JsonObject>? {
 
 // ---------- objects ----------
 
-data class Obj(val id: Long, val nom: String, val tur: String?, val rows: Int?, val unpriced: Int?, val total: Double?)
+/** [yangilandi] — oxirgi o'zgarish (ISO, `OBYEKT_COLUMNS` da allaqachon so'raladi): qobiq «Bosh» ro'yxati obyektlarni suhbatlar bilan faollik bo'yicha qo'shib tartiblaydi. */
+data class Obj(val id: Long, val nom: String, val tur: String?, val rows: Int?, val unpriced: Int?, val total: Double?, val yangilandi: String? = null)
 
 fun parseObjs(body: JsonElement?): List<Obj>? = parseSb(body)?.rows?.mapNotNull { r ->
-    Obj(r.l("id") ?: return@mapNotNull null, r.s("nom").orEmpty(), r.s("tur"), r.n("qator_soni")?.toInt(), r.n("narxsiz")?.toInt(), r.n("jami"))
+    Obj(r.l("id") ?: return@mapNotNull null, r.s("nom").orEmpty(), r.s("tur"), r.n("qator_soni")?.toInt(), r.n("narxsiz")?.toInt(), r.n("jami"), r.s("yangilandi"))
 }
 
 // ---------- F-2 ----------

@@ -1,0 +1,36 @@
+{
+  "id": "ILOVA-SUHBAT-ROYXAT-20261214",
+  "title": "Ilova suhbatlar ro'yxati: :shared v1 kontrakt modellari + sof ro'yxat holati, ui-common QSuhbatRoyxati, Android va Windows qobiq «Bosh»ida suhbat+obyekt ro'yxati",
+  "owner": "claude",
+  "branch": "claude/ilova-suhbat-royxat",
+  "base_sha": "9c97f6c",
+  "status": "in_progress",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/architecture/PLATFORMA_PARITET.md",
+    "workers/suhbat/kontrakt/v1/suhbat.schema.json"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/suhbat/",
+    "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/suhbat/",
+    "android-native/shared/src/main/kotlin/uz/anncorp/smeta/feature/common/Wire.kt",
+    "android-native/ui-common/src/commonMain/kotlin/uz/anncorp/qurai/ui/screens/Suhbatlar.kt",
+    "android-native/ui-common/src/desktopTest/kotlin/uz/anncorp/qurai/ui/SuhbatlarTest.kt",
+    "android-native/app/src/main/java/uz/anncorp/smeta/feature/suhbat/",
+    "android-native/app/src/main/java/uz/anncorp/smeta/feature/home/HomeScreen.kt",
+    "android-native/app/src/main/res/values/strings_suhbat_royxat.xml",
+    "android-native/app/src/main/res/values-ru/strings_suhbat_royxat.xml",
+    "android-native/app/src/main/res/values-en/strings_suhbat_royxat.xml",
+    "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/SuhbatBosh.kt",
+    "android-native/desktop/src/test/kotlin/uz/anncorp/qurai/desktop/SuhbatBoshTest.kt",
+    "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/Shell.kt",
+    "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/Platform.kt",
+    "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop/Services.kt",
+    "docs/architecture/PLATFORMA_PARITET.md",
+    "ops/tasks/ILOVA-QOBIQ-REESTR-20261213.json",
+    "ops/tasks/ILOVA-SUHBAT-ROYXAT-20261214.json"
+  ],
+  "note": "Server, Worker (workers/suhbat), BFF (frontend/functions/api/suhbat.ts, mobil bff.ts), migratsiya o'zgarmadi: ilova mavjud POST /api/suhbat ni qurilma Bearer'i bilan chaqiradi. frontend/src/qobiq/** (QOBIQ-PR-A), ApiClient.kt (KESH-POST), DesignTokens.kt (F0-POYDEVOR) faqat o'qiladi. Ilovada chat oynasi hali yo'q — qator saytdagi suhbatni bir martalik bilet bilan ochadi."
+}

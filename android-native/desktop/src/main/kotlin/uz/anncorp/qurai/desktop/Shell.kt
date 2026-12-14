@@ -226,7 +226,9 @@ fun MainScreen(sv: Services, me: SessionUser) {
                 if (objects == null && mod != Mod.Settings) QLoading() else {
                     val ctx = Ctx(sv, repo, me, p, list, obj, tick, hier, hierLoad != null, scope, ::applyScope)
                     when (mod) {
-                        Mod.Today -> TodayScreen(ctx) { openMod(it.id) }
+                        // New shell's Bosh: chats + objects in one list above today's items (classic shell unchanged).
+                        Mod.Today -> if (qobiq) SuhbatBosh(sv, list, tick, { id -> applyScope(scope.copy(obyektId = id)); openMod(Mod.Objects.id) }) { TodayScreen(ctx) { openMod(it.id) } }
+                            else TodayScreen(ctx) { openMod(it.id) }
                         Mod.Objects -> ObjectsScreen(ctx, onGo = { openMod(it.id) }) { applyScope(scope.copy(obyektId = it.id)) }
                         Mod.Smeta -> SmetaScreen(ctx)
                         Mod.F2 -> F2Entry(ctx, f2Reestr, { f2Reestr = it }) { oid -> applyScope(scope.copy(obyektId = oid)) }

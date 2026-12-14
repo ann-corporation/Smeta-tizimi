@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="suhbat_r_sarlavha">Моя работа</string>
+    <string name="suhbat_r_bosh">Чатов пока нет. Начните новый чат.</string>
+    <string name="suhbat_r_oflayn">Нет связи: последний загруженный список.</string>
+    <string name="suhbat_r_yopiq">Чаты ещё не включены. Скоро заработают.</string>
+    <string name="suhbat_r_xato">Не удалось загрузить чаты.</string>
+    <string name="suhbat_r_yangilash">Обновить</string>
+    <string name="suhbat_r_yangi">Новый диалог</string>
+    <string name="suhbat_r_hammasi">Все (%1$d)</string>
+    <string name="suhbat_r_kamroq">Свернуть</string>
+    <string name="suhbat_r_kecha">вчера</string>
+    <string name="suhbat_r_siz">Вы:</string>
+    <string name="suhbat_r_nomalum">Чат</string>
+    <string name="suhbat_r_narxsiz">Строк без цены: %1$d</string>
+    <string name="suhbat_r_qator">Строк в смете: %1$d</string>
+    <string name="suhbat_r_smeta_yoq">Смета ещё не загружена</string>
+</resources>

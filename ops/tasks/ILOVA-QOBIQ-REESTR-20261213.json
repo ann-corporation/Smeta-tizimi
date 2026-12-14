@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/ilova-qobiq-reestr",
   "base_sha": "26ce8c29b",
-  "status": "in_progress",
+  "status": "completed",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -42,5 +42,5 @@
     "android-native/app/src/main/java/uz/anncorp/smeta/feature/home/HomeViewModel.kt",
     "android-native/app/src/main/java/uz/anncorp/smeta/core/data/Prefs.kt"
   ],
-  "note": "E1: additiv nusxa + model. E2-E5 (shu PR): ui-common QobiqShell, Windows opt-in qobiq, Android guruhlangan «Barcha ilovalar», Windows openWeb(/q/a/<kalit>), QIcons. frontend/src/qobiq/** (QOBIQ-PR-A) faqat o'qiladi; server, migratsiya, BFF o'zgarmadi."
+  "note": "E1: additiv nusxa + model. E2-E5 (shu PR): ui-common QobiqShell, Windows opt-in qobiq, Android guruhlangan «Barcha ilovalar», Windows openWeb(/q/a/<kalit>), QIcons. frontend/src/qobiq/** (QOBIQ-PR-A) faqat o'qiladi; server, migratsiya, BFF o'zgarmadi. Yakunlandi: PR #984 main ga qo'shildi (2026-12-14); davomi — ILOVA-SUHBAT-ROYXAT-20261214."
 }
