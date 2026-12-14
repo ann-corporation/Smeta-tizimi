@@ -242,6 +242,9 @@ export const GENERATED_SITE_MAP = {
     "obyektlar/:id",
     "asboblar",
     "a/*",
+    "men/*",
+    "kompaniya/*",
+    "pult/*",
     "/boss",
     "eski"
   ],
