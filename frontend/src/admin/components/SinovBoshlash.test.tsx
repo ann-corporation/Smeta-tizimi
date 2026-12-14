@@ -9,6 +9,7 @@ vi.mock('../../api/t2-men', () => ({ sinovBoshlash: m.boshlash, sinovDemo: m.dem
 vi.mock('../../api/t2-ish-joyi', () => ({ qoshil: vi.fn(), ishJoyiXato: () => 'xato' }));
 vi.mock('../../api/supabase', () => ({ yangiOperationId: () => '11111111-1111-4111-8111-111111111111' }));
 vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => ({ qayta: m.qayta, tanla: m.tanla }) }));
+vi.mock('../../components/modullarim/BirinchiQadamlar', () => ({ BirinchiQadamlar: () => null }));
 import { SinovBoshlash } from './SinovBoshlash';
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });

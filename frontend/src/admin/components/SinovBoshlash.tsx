@@ -9,12 +9,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bot, Building2, CheckCircle2, FileSpreadsheet, FileText, Loader2, Sparkles } from 'lucide-react';
+import { Bot, Building2, CheckCircle2, FileSpreadsheet, FileText, HardHat, Loader2, Sparkles } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { sinovBoshlash, sinovDemo, useSinovHolat } from '../../api/t2-men';
 import { yangiOperationId } from '../../api/supabase';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { KompaniyaOching } from './KompaniyaOching';
+import { BirinchiQadamlar } from '../../components/modullarim/BirinchiQadamlar';
 
 export const SINOV_XATO: Record<string, string> = {
   LIMIT: 'Bugungi sinov joylari tugadi. Ertaga urinib ko‘ring yoki pastdagi kompaniya so‘rovini yuboring.',
@@ -45,7 +46,9 @@ export function SinovBoshlash() {
   const [opId] = useState(() => yangiOperationId()); // ikki marta bosish — bitta amal
   const [demoOp] = useState(() => yangiOperationId());
   const h = q.data;
-  if (!h || (!h.boshlash_mumkin && !(h.boshlangan && !h.haqiqiy))) return null;
+  // 2026-12-08 dan har kirishda shaxsiy ish joyi ochiladi → eski sinov holati deyarli hech kimga chiqmaydi.
+  // Shunda yangi direktor bo'sh ekranda qolmasin: haqiqiy holatdan «Birinchi F-2 gacha 4 qadam» (BirinchiQadamlar).
+  if (!h || (!h.boshlash_mumkin && !(h.boshlangan && !h.haqiqiy))) return q.isLoading ? null : <BirinchiQadamlar />;
 
   const xatoMatn = (err: unknown) => t(SINOV_XATO[(err as { code?: string })?.code ?? ''] ?? 'Bajarib bo‘lmadi. Qayta urinib ko‘ring.');
   async function boshlash() {
@@ -104,8 +107,12 @@ export function SinovBoshlash() {
             : <span className="text-[12px] text-text-dim">{t('tez orada')}</span>} />
         <Qadam ikon={<FileSpreadsheet size={16} />} matn={t('O‘z smetangizni yuklang (Excel)')}
           amal={<Link className="fz-btn fz-btn--sm" to="/admin/obyektlar">{t('Yuklash')}</Link>} />
+        <Qadam ikon={<HardHat size={16} />} matn={t('Bajarilgan ish faktini kiriting')}
+          amal={<Link className="fz-btn fz-btn--sm" to="/admin/fakt">{t('Fakt')}</Link>} />
         <Qadam ikon={<FileText size={16} />} matn={t('F-2 tayyorlang')}
           amal={<Link className="fz-btn fz-btn--sm" to="/admin/f2-tarix">{t('F-2')}</Link>} />
+        <Qadam ikon={<FileText size={16} />} matn={t('F-3 va nakopitelniyni chiqaring')}
+          amal={<Link className="fz-btn fz-btn--sm" to="/admin/nakopitelniy">{t('F-3')}</Link>} />
         <Qadam ikon={<Bot size={16} />} matn={t('AI yordamchiga savol bering (Ctrl+K)')}
           amal={<span className="text-[12px] text-text-dim">{'Ctrl+K'}</span>} />
         <Qadam ikon={<Building2 size={16} />} matn={t('Haqiqiy kompaniya ish joyini oching (tokenlar saqlanadi)')}

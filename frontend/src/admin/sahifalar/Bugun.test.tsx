@@ -9,6 +9,7 @@ vi.mock('../../api/t2-modul', () => ({ useModullar: () => ({ data: undefined }) 
 vi.mock('../../api/t2-tizim-xaritasi', () => ({ useTizimRuxsat: () => ({ data: { ruxsat: false } }) }));
 vi.mock('./UstaBugun', () => ({ default: () => <p>usta-telefon-ekrani</p> }));
 vi.mock('../components/MenKimmanIxcham', () => ({ MenKimmanIxcham: () => null }));
+vi.mock('../../components/modullarim/BirinchiQadamlar', () => ({ BirinchiQadamlar: () => null }));
 import Bugun from './Bugun';
 import { ROLE_PERMISSIONS, type CompanyMembershipRole } from '../../lib/company-authorization/effective-authorization';
 

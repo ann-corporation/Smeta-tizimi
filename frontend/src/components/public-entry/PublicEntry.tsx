@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, MotionConfig, motion, motionValue, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, Globe2, Link2, MessageCircle, Phone, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, Globe2, Link2, MessageCircle, Phone, X } from 'lucide-react';
 import { useTil } from '../../i18n/til';
 import { TilTanlagich } from '../../i18n/TilTanlagich';
 import './public-entry.css';
@@ -15,7 +15,9 @@ import { HeroSheet } from './intro/HeroSheet';
 import { ChainFlow } from './intro/ChainFlow';
 import { F2Anatomy } from './intro/F2Anatomy';
 import { RoleScreen } from './intro/RoleScreens';
-import { TokenGrid, TrustBoard } from './intro/TrustBoard';
+import { TrustBoard } from './intro/TrustBoard';
+import { NarxlarBolimi } from './NarxlarBolimi';
+import { narxCopy } from './narxlar';
 import { GirihField } from './intro/GirihField';
 import { Magnetic } from './intro/Magnetic';
 import { useScrollStory } from './intro/hooks';
@@ -201,14 +203,7 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
         </div>
       </section>
 
-      <section id="entry-pricing" className="entry-section entry-pricing">
-        <div>
-          <SectionHead eyebrow={local(ic.priceEyebrow)} title={local(ic.priceTitle)} note={local(ic.priceNote)} />
-          <ul className="entry-price-points">{[ic.priceP1, ic.priceP2, ic.priceP3].map(p => <li key={p[0]}><Check size={16} aria-hidden="true" />{local(p)}</li>)}</ul>
-          <div className="entry-actions">{startButton()}<button type="button" className="entry-link-button" onClick={() => choose('login')}>{text(c.login)}<ArrowUpRight size={16} aria-hidden="true" /></button></div>
-        </div>
-        <TokenGrid local={local} />
-      </section>
+      <NarxlarBolimi local={local} actions={<>{startButton()}<button type="button" className="entry-link-button" onClick={() => choose('login')}>{text(c.login)}<ArrowUpRight size={16} aria-hidden="true" /></button></>} />
 
       <section className="entry-section entry-faq"><h2>{text(c.faq)}</h2>{faq.map(([q, a]) => <details key={q}><summary>{text(q)}<ChevronDown size={18} aria-hidden="true" /></summary><p>{text(a)}</p></details>)}</section>
       <section id="entry-contact" className="entry-contact"><div><p className="entry-eyebrow">{text(c.contact)}</p><h2>{text(c.contactTitle)}</h2><p>{text(c.contactText)}</p></div><a href={`tel:${OWNER_PHONE}`} className="entry-phone"><span>{text(c.call)}</span><strong>{PHONE_LABEL}</strong><ArrowUpRight size={22} aria-hidden="true" /></a></section>
@@ -225,7 +220,7 @@ function EntryHeader({ c, text, local, onLogin, start, kirgan = false }: { c: ty
   const bar = useSpring(scrollYProgress, { stiffness: 200, damping: 30, restDelta: 0.001 });
   return <header className="entry-header">
     <a className="entry-brand" href="#entry-top"><svg className="entry-brand-mark" viewBox="-66.89 -65.5 137.01 137.01" aria-hidden="true" fill="none" strokeWidth={9}><path d="M-26 -34V12A15 15 0 0 0 4 12V-34" stroke="currentColor" /><path d="M4 -34H18A14 14 0 0 1 18 -6H4" stroke="currentColor" /><path d="M13 -6L41.94 37.11" stroke="currentColor" /><circle r="56" className="entry-brand-ring" /><path d="M41.94 37.11L60 64" className="entry-brand-ring" /></svg><span className="entry-brand-word">{BRAND_WORD}<span className="entry-brand-number">{BRAND_NUMBER}</span></span><span className="entry-yuza" data-yuza={yuzaAniqla()}>{"· " + yuzaAniqla()}</span></a>
-    <nav aria-label={text(c.capabilities)}><a href="#entry-chain">{text(c.workflow)}</a><a href="#entry-roles">{local(scopeCopy.audiences)}</a><a href="#entry-features">{text(c.capabilities)}</a><a href="#entry-pricing">{local(ic.priceEyebrow)}</a><a href="#entry-contact">{text(c.contact)}</a></nav>
+    <nav aria-label={text(c.capabilities)}><a href="#entry-chain">{text(c.workflow)}</a><a href="#entry-roles">{local(scopeCopy.audiences)}</a><a href="#entry-features">{text(c.capabilities)}</a><a href="#entry-pricing">{local(narxCopy.eyebrow)}</a><a href="#entry-contact">{text(c.contact)}</a></nav>
     <div className={`entry-header-actions ${kirgan ? 'is-kirgan' : ''}`}><TilTanlagich ixcham />{!kirgan && <button type="button" className="entry-small-button" onClick={onLogin}>{text(c.login)}</button>}<span className="entry-header-start">{start}</span></div>
     <motion.i className="entry-progress" style={{ scaleX: bar }} aria-hidden="true" />
   </header>;
