@@ -10,7 +10,7 @@
     "supabase/migrations/20270212003900_t2_bitim_eshik_v1.rollback.sql",
     "supabase/migrations/20270212003900_t2_bitim_eshik_v1.acceptance.sql",
     "supabase/tests/bitim-eshik-pglite.mjs",
-    ".github/workflows/bitim-eshik-sql.yml",
+    ".github/workflows/tomon-katalog-sql.yml",
     "frontend/functions/api/bitim-eshik.ts",
     "frontend/functions/api/bitim-eshik.test.ts",
     "frontend/functions/_shared/bitim-eshik.ts",

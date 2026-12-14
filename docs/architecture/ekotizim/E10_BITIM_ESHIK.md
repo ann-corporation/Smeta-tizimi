@@ -18,7 +18,7 @@ Holat: 2027-02-14, PR `claude/f7-bitim`. Asos: E9 (bitim reestri, #965), egasi q
 - Yaratish tomoni (`yangi`, `taklif`, `taklif_bekor`) serverda superadmin yoki `BITIM_YOZISH_HAMMA=1`; baza `company.member.manage` ni ham talab qiladi.
 
 ## 4. Fayllar
-Migratsiya `20270212003900_t2_bitim_eshik_v1` (+rollback, acceptance), pglite testi `supabase/tests/bitim-eshik-pglite.mjs`, workflow `bitim-eshik-sql.yml`; BFF `functions/api/bitim.ts` (POST), `functions/api/bitim-eshik.ts`, `functions/_shared/bitim-eshik.ts`, bot `bk_` tarmog'i (`webhook.ts`); UI `admin/bitim/{YangiBitim,BitimSuhbatPanel,KartaLenta,MehmonDavo}.tsx`, `bitim-eshik/BitimEshik.tsx`.
+Migratsiya `20270212003900_t2_bitim_eshik_v1` (+rollback, acceptance), pglite testi `supabase/tests/bitim-eshik-pglite.mjs`, workflow `tomon-katalog-sql.yml`; BFF `functions/api/bitim.ts` (POST), `functions/api/bitim-eshik.ts`, `functions/_shared/bitim-eshik.ts`, bot `bk_` tarmog'i (`webhook.ts`); UI `admin/bitim/{YangiBitim,BitimSuhbatPanel,KartaLenta,MehmonDavo}.tsx`, `bitim-eshik/BitimEshik.tsx`.
 
 ## 5. Backfill (NEW TIMES zanjiri, kompaniya 123)
 Backfill `t2_bitim_backfill_v1` E9 migratsiyasida va prodda allaqachon ishlagan. Dry-run (prod, o'qish): jami 5, yangi 0, tomon qatori 0, turi pudrat 5, o'tkazib yuborilgan 8 (SINOV). Idempotentlik acceptance'da rollback ichida ko'rsatiladi (dry-run yozmaydi; 2-yurish yangi=0).
