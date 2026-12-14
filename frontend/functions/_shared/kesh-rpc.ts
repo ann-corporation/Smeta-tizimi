@@ -18,7 +18,7 @@ const ASL: Record<KeshRpc, string> = {
   t2_kesh_akt_reestr_v1: 'akt_reestr_obyekt_v1',
   t2_kesh_akt_summa_v1: 'akt_summa_paket_v1',
   t2_kesh_rahbar_panel_v1: 'rahbar_panel_v1',
-  t2_kesh_bux_pnl_v1: 'bux_kompaniya_pnl_v1',
+  t2_kesh_bux_pnl_v1: 'bux_obyekt_pnl_v1',   // darvoza qarori (ilova 'moliya', financial.read) obyekt foydasi bilan bir xil
 };
 export const keshRpcmi = (x: unknown): x is KeshRpc => typeof x === 'string' && (KESH_RPC as readonly string[]).includes(x);
 export const keshAsl = (nom: KeshRpc): string => ASL[nom];
