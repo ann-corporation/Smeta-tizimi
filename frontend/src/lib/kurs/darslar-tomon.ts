@@ -6,14 +6,14 @@ const RAHBAR = ['boss', 'rahbar', 'admin'] as const;
 export const DARSLAR_TOMON: readonly Dars[] = [
   {
     id: 'direktor-pult', guruh: 'direktor', rollar: RAHBAR, talab: ['control.company.read'], daqiqa: 4, oldin: ['birinchi-kun'],
-    nom: 'Direktor pulti: bugun nima bo‘lyapti',
-    maqsad: 'Pultdan kompaniyaning bugungi holatini ko‘ring.',
+    nom: 'Rahbar paneli: bugun nima bo‘lyapti',
+    maqsad: 'Rahbar panelidan kompaniyaning bugungi holatini ko‘ring.',
     nega: 'Hamma obyekt bir ekranda: kimga e’tibor kerakligi ko‘rinadi.',
-    sozlar: ['pult', 'direktor'],
+    sozlar: ['pult', 'direktor', 'rahbar paneli'],
     qadamlar: [
-      q('pult', 'Chap menyudan «Direktor pulti» ni oching.', 'menyu:pult'),
-      q('pult', 'Eng tepada kompaniya ko‘rsatkichlarini ko‘ring.'),
-      q('pult', 'Qizil yoki ogohlantirishli obyektni bosib, sababini oching.'),
+      q('dashboard', 'Chap menyudan «Rahbar paneli» ni oching.', 'menyu:dashboard'),
+      q('dashboard', 'Eng tepada kompaniya ko‘rsatkichlarini ko‘ring.'),
+      q('dashboard', 'Qizil yoki ogohlantirishli obyektni bosib, sababini oching.'),
     ],
     xatolar: ['«—» belgisi «kiritilmagan» degani, nol emas: kiritilmagan joyni to‘ldirish kerak.'],
   },
