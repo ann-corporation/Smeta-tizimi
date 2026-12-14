@@ -541,6 +541,7 @@ function Sozlamalar({ kompaniyaId }: { kompaniyaId: number | null }) {
           <label className="mt-2 block text-[12px] text-text-dim">{t('Toʻlov rekvizitlari (foydalanuvchilarga koʻrinadi: karta raqami, egasi, bank, hisob raqam)')}
             <textarea rows={3} className="input mt-1 w-full px-2 py-1.5 text-[13px]" value={soz.tolov_rekvizit ?? ''} onChange={(e) => setSoz({ ...soz, tolov_rekvizit: e.target.value })} />
           </label>
+          {!(soz.tolov_rekvizit ?? '').trim() && <p className="mt-1 text-[12px] text-warn" role="status" data-testid="rekvizit-bosh">{t('Rekvizit kiritilmagan: mijozlar token sotib ololmaydi (ularga «Administrator rekvizitlarni hali kiritmagan» deb chiqadi).')}</p>}
         </section>
       )}
       <section className="fz-table-wrap p-4">

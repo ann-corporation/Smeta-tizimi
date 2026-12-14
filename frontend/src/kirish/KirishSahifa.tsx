@@ -11,6 +11,7 @@ import { ilovaWebViewmi, brauzerdaKirishBoshla } from './IlovaKirish';
 import { telefonNiqob } from '../lib/telefon-niqob';
 import { t } from '../i18n/til';
 import { PublicEntry } from '../components/public-entry/PublicEntry';
+import { BONUS_TOKEN, sonFormat } from '../components/public-entry/narxlar';
 import { kutilayotganTaklifKodi } from './kutilayotgan-kod';
 import { kutilayotganUlashKodi } from './kutilayotgan-kod';
 import { MAVJUD_FOYDALANUVCHI_KIRISH, YANGI_HISOB_KIRISH } from '../lib/nav/boshSahifa';
@@ -264,7 +265,7 @@ export default function KirishSahifa() {
                 </p>
 
                 <p className="entry-auth-foot">
-                  {t('Bepul tarif: 300 token. Har hujjat narxi «Tokenlar» bo‘limidagi narx jadvalida. Keyin tarifni «Tokenlar va obuna» bo‘limida tanlaysiz.')}
+                  {t('Bepul tarif: {n} token. Har hujjat narxi «Tokenlar» bo‘limidagi narx jadvalida. Keyin tarifni «Tokenlar va obuna» bo‘limida tanlaysiz.', { n: sonFormat(BONUS_TOKEN) })}
                 </p>
               </motion.div>
             )}
