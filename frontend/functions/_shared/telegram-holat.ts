@@ -29,7 +29,7 @@ export type Kutilgan =
   | { tur: 'fakt_obyekt'; matn: string }
   | { tur: 'taklif'; qiymat?: string };
 export type JarvisHolat = { company: number; id: string; mode: 'n' | 'o' };
-export type HolatKalit = 'kutish' | 'jarvis' | 'oxirgi' | 'start';
+export type HolatKalit = 'kutish' | 'jarvis' | 'oxirgi' | 'start' | 'limit';
 
 const XOTIRA = new Map<string, { q: string; t: number }>();
 const kalitUrl = (chatId: number, k: HolatKalit) => `https://tg-holat.invalid/${chatId}/${k}`;

@@ -1,0 +1,34 @@
+name: telegram-haftalik
+
+# Egasiga haftalik qisqa hisobot @qur_uz_bot orqali (dushanba, Toshkent 09:00 = 04:00 UTC):
+# bot faolligi (ulangan, 24 soatlik xabarlar), webhook holati, kanal/guruh a'zolari, Instagram/Facebook oxirgi postlar statistikasi.
+# Faqat O'QIYDI va egasiga yozadi: kanalga/tarmoqlarga hech narsa chiqarilmaydi.
+# Sozlash: monitor.yml bilan bir xil — PROD_URL (o'zgaruvchi), BILDIRISHNOMA_CRON_KALIT (sir), Cloudflare MONITOR_EGASI_ID.
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-haftalik
+  cancel-in-progress: false
+
+jobs:
+  hisobot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PROD_URL: ${{ vars.PROD_URL }}
+      BILDIRISHNOMA_CRON_KALIT: ${{ secrets.BILDIRISHNOMA_CRON_KALIT }}
+    steps:
+      - name: Haftalik hisobot
+        run: |
+          if [ -z "$PROD_URL" ] || [ -z "$BILDIRISHNOMA_CRON_KALIT" ]; then echo "::warning::telegram-haftalik sozlanmagan (PROD_URL / BILDIRISHNOMA_CRON_KALIT)."; exit 0; fi
+          code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/telegram/monitor" \
+            -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" --data '{"haftalik":true}' --max-time 90 || echo 000)
+          echo "HTTP $code"; head -c 300 resp.json; echo
+          if [ "$code" != "200" ]; then echo "::error::haftalik hisobot muvaffaqiyatsiz (HTTP $code)"; exit 1; fi
+          if [ "$(jq -r ".yuborildi // false" resp.json)" != "true" ]; then echo "::warning::haftalik hisobot egasiga yetmadi (bot ulanmagan yoki MONITOR_EGASI_ID)."; echo "### telegram-haftalik: egasiga yetmadi" >> "$GITHUB_STEP_SUMMARY"; fi

@@ -9,7 +9,7 @@
  *    faqat «ulang» ko'rsatmasini oladi. Ulangan foydalanuvchi FAQAT o'z t2_foydalanuvchi sifatida (t2_men_v1).
  */
 import {
-  type TgEnv, type TgTil, fonda, miniAppTugma, saytUrl, tgApi, tgRpc, tgT, ulashKodXesh, ulashKodYaroqli, webhookSirTekshir, xabarYubor,
+  type TgEnv, type TgTil, botNomi, fonda, miniAppTugma, saytUrl, tgApi, tgRpc, tgT, ulashKodXesh, ulashKodYaroqli, webhookSirTekshir, xabarYubor,
 } from '../../_shared/telegram';
 import { type BotJavob, type Callback, type TgRasm, bugunJavobi, fotoAmali, jarvisJavobi, kunlikAmali, obyektlarJavobi, yordamMatni } from '../../_shared/telegram-bot';
 import { callbackIshlaV2, faktTaklif, fotoQidiruv, menyuTugmasi, qidiruvKonteksti } from '../../_shared/telegram-bot-oqim';
@@ -29,7 +29,59 @@ import { topshiriqNiyatimi } from '../../_shared/telegram-topshiriq-parser';
 import { telegramJarvisMenu, telegramJarvisReply, telegramJarvisSelect, type JarvisBotReply, type JarvisReplyTo } from '../../_shared/telegram-jarvis';
 
 type Xabar = { message_id?: number; reply_to_message?: JarvisReplyTo & { text?: string }; text?: string; caption?: string; photo?: TgRasm[]; document?: TgHujjat; voice?: { file_id?: string; file_size?: number }; audio?: { file_id?: string; file_size?: number }; contact?: { phone_number?: string; user_id?: number }; chat?: { id?: number; type?: string }; from?: { id?: number; is_bot?: boolean; language_code?: string; username?: string } };
-export type Update = { update_id?: number; message?: Xabar; edited_message?: Xabar; callback_query?: Callback };
+type ChatAzolik = { chat?: { id?: number; type?: string; title?: string }; from?: { id?: number; is_bot?: boolean }; new_chat_member?: { status?: string }; old_chat_member?: { status?: string } };
+export type Update = { update_id?: number; message?: Xabar; edited_message?: Xabar; callback_query?: Callback; my_chat_member?: ChatAzolik };
+
+const AZO_HOLATLAR = new Set(['member', 'administrator', 'creator', 'restricted']);
+/** Sof: botning o'z a'zoligi o'zgarishi turi (my_chat_member). */
+export function azolikTuri(a: ChatAzolik): 'blok' | 'blokdan_chiqdi' | 'qoshildi' | 'chiqarildi' | 'admin' | 'boshqa' {
+  const yangi = String(a.new_chat_member?.status || ''); const eski = String(a.old_chat_member?.status || '');
+  if (a.chat?.type === 'private') return yangi === 'kicked' ? 'blok' : (eski === 'kicked' && yangi === 'member' ? 'blokdan_chiqdi' : 'boshqa');
+  if (yangi === 'administrator' && eski !== 'administrator') return 'admin';
+  if (AZO_HOLATLAR.has(yangi) && !AZO_HOLATLAR.has(eski)) return 'qoshildi';
+  if ((yangi === 'left' || yangi === 'kicked') && AZO_HOLATLAR.has(eski)) return 'chiqarildi';
+  return 'boshqa';
+}
+
+/** Bot guruh/kanalga qo'shilsa yoki chiqarilsa — egasiga (MONITOR_EGASI_ID) bitta xabar; shaxsiy bloklash faqat natija kodi (log). */
+async function azolikIshla(env: TgEnv, a: ChatAzolik): Promise<string> {
+  const tur = azolikTuri(a);
+  if (a.chat?.type === 'private' || tur === 'boshqa') return 'azolik:' + tur;
+  const egasi = Number((env as { MONITOR_EGASI_ID?: string }).MONITOR_EGASI_ID);
+  if (!Number.isSafeInteger(egasi) || egasi <= 0) return 'azolik:' + tur;
+  const m = await tgRpc<{ ok?: boolean; yuborish?: boolean; chat_id?: number }>(env, 't2_telegram_manzil_v1', { p_foydalanuvchi_id: egasi, p_tur: 'signal' });
+  if (!m?.ok || !m.yuborish || !Number.isSafeInteger(m.chat_id)) return 'azolik:' + tur;
+  const KALIT: Record<string, string> = {
+    qoshildi: 'Bot «{nom}» chatiga qo‘shildi.', chiqarildi: 'Bot «{nom}» chatidan chiqarildi yoki bloklandi.', admin: 'Bot «{nom}» chatida administrator qilindi.',
+  };
+  await xabarYubor(env, m.chat_id as number, tgT(KALIT[tur], 'uz', { nom: String(a.chat?.title || a.chat?.id || '—').slice(0, 80) }));
+  return 'azolik:' + tur;
+}
+
+/** Sof: guruhdagi xabar botga qaratilganmi (/savol, /start, /yordam yoki @bot eslatmasi). Boshqa guruh suhbati e'tiborsiz. */
+export function guruhgaQaratilgan(matn: string, bot: string): boolean {
+  const t = matn.trim();
+  if (!t) return false;
+  const b = buyruqAjrat(t);
+  if (b && ['savol', 'start', 'yordam', 'help'].includes(b.buyruq)) {
+    const manzil = /^\/[a-z_]+@([A-Za-z0-9_]+)/i.exec(t)?.[1];
+    return !manzil || manzil.toLowerCase() === bot.toLowerCase();
+  }
+  return t.toLowerCase().includes('@' + bot.toLowerCase());
+}
+
+/** Guruhga javob: hech qanday hisob ma'lumoti yo'q — faqat qisqa yo'l-yo'riq va shaxsiy chatga havola (bepul, Jarvis chaqirilmaydi). */
+async function guruhJavobi(env: TgEnv, chatId: number, xabarId: number | undefined): Promise<string> {
+  const bot = botNomi(env);
+  await xabarYubor(env, chatId, [
+    tgT('QURAI — qurilish smetasi, fakt, F-2, ombor va hujjatlar uchun platforma.', 'uz'),
+    tgT('Shaxsiy savollar va ish uchun botga yozing: obyekt, fakt, tasdiqlar shu yerda bir necha bosishda.', 'uz'),
+  ].join('\n'), {
+    reply_markup: { inline_keyboard: [[{ text: tgT('Botni ochish', 'uz'), url: `https://t.me/${bot}` }], [{ text: tgT('Saytni ochish', 'uz'), url: saytUrl(env) }]] },
+    ...(Number.isSafeInteger(xabarId) ? { reply_parameters: { message_id: xabarId, allow_sending_without_reply: true } } : {}),
+  });
+  return 'guruh_javob';
+}
 
 const ROL_NOMI: Record<string, string> = {
   superadmin: 'Superadmin', admin: 'Administrator', boss: 'Rahbar (boss)', rahbar: 'Rahbar', bugalter: 'Buxgalter', pto: 'PTO',
@@ -175,13 +227,25 @@ async function callbackAjrat(env: TgEnv, cb: Callback, tgId: number | undefined)
 /** Bitta update ni qayta ishlaydi. Test qilinadi (javob — nima yuborilgani; matn loglanmaydi). */
 export async function updateIshla(env: TgEnv, u: Update): Promise<string> {
   const msg = u.message;
-  const tgId = msg?.from?.id ?? u.callback_query?.from?.id;
+  const tgId = msg?.from?.id ?? u.callback_query?.from?.id ?? u.my_chat_member?.from?.id;
   if (!Number.isSafeInteger(u.update_id)) return 'update_id_yoq';
   const q = await tgRpc<{ ok?: boolean; yangi?: boolean; limit?: boolean }>(env, 't2_telegram_update_qabul_v1', { p_update_id: u.update_id, p_telegram_user_id: Number.isSafeInteger(tgId) ? tgId : null });
   if (!q?.ok) return 'baza_xato';
   if (!q.yangi) return 'takror';
-  if (q.limit) return 'limit';
+  if (q.limit) {
+    // Daqiqalik chegara: jim qolmaslik uchun bir daqiqada BIR marta qisqa javob (shaxsiy chatda), qolgani e'tiborsiz.
+    const lc = msg?.chat?.type === 'private' && Number.isSafeInteger(msg.chat.id) ? msg.chat.id as number : null;
+    if (lc && !await holatOl(lc, 'limit')) {
+      await holatYoz(lc, 'limit', 1, 60);
+      await xabarYubor(env, lc, tgT('Juda ko‘p xabar keldi. Bir daqiqa kuting, keyin davom eting.', 'uz'));
+      return 'limit_xabar';
+    }
+    return 'limit';
+  }
   if (u.callback_query) return callbackAjrat(env, u.callback_query, tgId);
+  if (u.my_chat_member) return azolikIshla(env, u.my_chat_member);
+  if (msg?.chat && (msg.chat.type === 'group' || msg.chat.type === 'supergroup') && Number.isSafeInteger(msg.chat.id) && !msg.from?.is_bot
+    && guruhgaQaratilgan(String(msg.text || ''), botNomi(env))) return guruhJavobi(env, msg.chat.id as number, msg.message_id);
   if (!msg || !msg.chat || msg.chat.type !== 'private' || !Number.isSafeInteger(msg.chat.id) || !Number.isSafeInteger(tgId) || msg.from?.is_bot) return 'etibor_yoq';
   const chatId = msg.chat.id as number;
   let til: TgTil = 'uz';   // hisob tilidan (ulangandan keyin); Telegram language_code javob tilini belgilamaydi — bir chatda til almashmaydi
@@ -398,6 +462,20 @@ export async function updateIshla(env: TgEnv, u: Update): Promise<string> {
   }
 }
 
+/** Fondagi ishlov xatosi jim yo'qolmasin: tuzilgan log (faqat update turi va natija kodi; matn, id, username YO'Q). */
+const XATO_NATIJALAR = new Set(['baza_xato', 'til_xato', 'men_xato', 'uz_xato']);
+export async function updateKuzatib(env: TgEnv, u: Update): Promise<string> {
+  const tur = u.callback_query ? 'callback' : u.my_chat_member ? 'azolik' : u.message ? 'xabar' : 'boshqa';
+  try {
+    const natija = await updateIshla(env, u);
+    if (XATO_NATIJALAR.has(natija)) console.warn(JSON.stringify({ tg_webhook: 'natija_xato', tur, natija }));
+    return natija;
+  } catch (e) {
+    console.error(JSON.stringify({ tg_webhook: 'istisno', tur, xato: (e instanceof Error ? e.name : 'nomalum').slice(0, 40) }));
+    return 'istisno';
+  }
+}
+
 export const onRequestPost: PagesFunction<TgEnv> = async (ctx) => {
   const sir = webhookSirTekshir(ctx.request, ctx.env.TELEGRAM_WEBHOOK_SECRET);
   if (sir === 'sozlanmagan') return new Response('not configured', { status: 503 });
@@ -405,6 +483,6 @@ export const onRequestPost: PagesFunction<TgEnv> = async (ctx) => {
   let u: Update | null = null;
   try { u = await ctx.request.json() as Update; } catch { u = null; }
   // Noto'g'ri tana — Telegram qayta yubormasin (200), ishlov yo'q.
-  if (u && typeof u === 'object') fonda(ctx, updateIshla(ctx.env, u));
+  if (u && typeof u === 'object') fonda(ctx, updateKuzatib(ctx.env, u));
   return new Response('ok', { status: 200, headers: { 'Cache-Control': 'no-store' } });
 };

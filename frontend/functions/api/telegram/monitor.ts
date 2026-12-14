@@ -7,12 +7,18 @@
  *    mavjud t2_telegram_manzil_v1 orqali olinadi (bot ulangan bo'lishi kerak).
  *  • Chegara: MONITOR_DB_FOIZ (standart 85) × DB_LIMIT_MB (standart 500 — Supabase Free). Javobda faqat sonlar/kod.
  *  • Sayt o'chganda bu endpoint ham ishlamaydi — buni workflow o'zi (sirli TELEGRAM_ALERT_* orqali yoki GitHub xati bilan) xabar qiladi.
+ *  • `bot:true` — webhook sog'ligi (getWebhookInfo: URL, oxirgi yetkazish xatosi, navbat). Muammo bo'lsa egasiga xabar (bir xil muammo
+ *    6 soatda bir marta). Faqat o'qiydi — setWebhook chaqirilmaydi. Javobda faqat holat/kodlar (matn, URL, token yo'q).
+ *  • `haftalik:true` — egasiga haftalik qisqa hisobot: bot faolligi, kanal/guruh a'zolari, Instagram/Facebook oxirgi postlar (telegram-haftalik.yml).
  */
-import { type TgEnv, tgRpc, tgT, tokenBormi, xabarYubor } from '../../_shared/telegram';
+import { type TgEnv, saytUrl, tgApi, tgRpc, tgT, tokenBormi, xabarYubor } from '../../_shared/telegram';
 import { supabaseBaseUrl } from '../../_shared/supabase-url';
 import { cronKalitTekshir } from '../bildirishnoma-yetkaz';
+import { type WebhookInfo, soglikBahoEnv, soglikXabari, yangiOgohmi } from '../../_shared/telegram-soglik';
+import { type KanalEnv, chatHolati, chatTanla } from '../../_shared/telegram-kanal';
+import { metaBormi, statistika } from '../../_shared/meta-graph';
 
-type Env = TgEnv & { BILDIRISHNOMA_CRON_KALIT?: string; MONITOR_EGASI_ID?: string; DB_LIMIT_MB?: string; MONITOR_DB_FOIZ?: string; MONITOR_SNAP_MB?: string };
+type Env = TgEnv & KanalEnv & { BILDIRISHNOMA_CRON_KALIT?: string; MONITOR_EGASI_ID?: string; DB_LIMIT_MB?: string; MONITOR_DB_FOIZ?: string; MONITOR_SNAP_MB?: string };
 const MB = 1024 * 1024;
 const javob = (d: unknown, status = 200) => Response.json(d, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -43,6 +49,76 @@ export function aiHolatMatni(h: { yoqilgan?: unknown; ish_24s?: unknown; xato_24
   return null;
 }
 
+async function egasiChati(env: Env, egasi: number): Promise<number | null> {
+  const m = await tgRpc<{ ok?: boolean; yuborish?: boolean; chat_id?: number }>(env, 't2_telegram_manzil_v1', { p_foydalanuvchi_id: egasi, p_tur: 'signal' });
+  return m?.ok && m.yuborish && Number.isSafeInteger(m.chat_id) ? m.chat_id as number : null;
+}
+
+/** Webhook sog'ligi: muammo bo'lsa egasiga (takrorsiz). Javob — workflow uchun qisqa holat. */
+async function botSoglikTekshir(env: Env, egasi: number): Promise<Response> {
+  const tokenBor = tokenBormi(env);
+  const info = tokenBor ? await tgApi<WebhookInfo>(env, 'getWebhookInfo', {}) : null;
+  const n = soglikBahoEnv(env, info?.ok ? (info.result ?? {}) : null, saytUrl(env) + '/api/telegram/webhook', tokenBor);
+  const kodlar = n.muammolar.map((x) => x.kod);
+  const x = soglikXabari(n);
+  if (!x) return javob({ ok: true, bot: 'yaxshi', navbat: info?.result?.pending_update_count ?? null });
+  if (!tokenBor) return javob({ ok: true, bot: n.holat, kodlar, telegram: false });
+  if (!await yangiOgohmi(x.imzo)) return javob({ ok: true, bot: n.holat, kodlar, telegram: false, takror: true });
+  const chat = await egasiChati(env, egasi);
+  const yuborildi = chat ? await xabarYubor(env, chat, x.matn) : false;
+  return javob({ ok: true, bot: n.holat, kodlar, telegram: !!chat, yuborildi });
+}
+
+const son = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const yigindi = (q: { [k: string]: unknown }[] | undefined, k: string) => {
+  const v = (q ?? []).map((x) => son(x[k])).filter((x): x is number => x !== null);
+  return v.length ? v.reduce((a, b) => a + b, 0) : null;
+};
+
+/** Sof: haftalik hisobot matni. null qiymat — «noma'lum» (0 emas). */
+export function haftalikMatn(d: {
+  bot?: { ulangan?: unknown; update_24s?: unknown; miniapp_24s?: unknown } | null;
+  kanal?: { azolar?: unknown } | null; guruh?: { azolar?: unknown } | null;
+  ig?: { postlar?: { [k: string]: unknown }[]; xato?: string } | null; fb?: { postlar?: { [k: string]: unknown }[]; xato?: string } | null;
+  webhook?: string | null;
+}): string {
+  const k = (v: unknown) => (son(v) === null ? '—' : String(v));
+  const q: string[] = [tgT('QURAI haftalik hisobot', 'uz')];
+  q.push(tgT('Bot: ulangan {u}, oxirgi 24 soatda xabar {x}, Mini App {m}.', 'uz', { u: k(d.bot?.ulangan), x: k(d.bot?.update_24s), m: k(d.bot?.miniapp_24s) }));
+  if (d.webhook) q.push(tgT('Webhook holati: {h}.', 'uz', { h: d.webhook }));
+  if (d.kanal || d.guruh) q.push(tgT('Telegram: kanal a‘zolari {k}, guruh a‘zolari {g}.', 'uz', { k: k(d.kanal?.azolar), g: k(d.guruh?.azolar) }));
+  if (d.ig) q.push(d.ig.xato ? tgT('Instagram: o‘qib bo‘lmadi ({x}).', 'uz', { x: d.ig.xato })
+    : tgT('Instagram: oxirgi {n} post, qamrov {q}, yoqtirish {l}, izoh {i}.', 'uz', { n: (d.ig.postlar ?? []).length, q: k(yigindi(d.ig.postlar, 'qamrov')), l: k(yigindi(d.ig.postlar, 'yoqtirish')), i: k(yigindi(d.ig.postlar, 'izoh')) }));
+  if (d.fb) q.push(d.fb.xato ? tgT('Facebook: o‘qib bo‘lmadi ({x}).', 'uz', { x: d.fb.xato })
+    : tgT('Facebook: oxirgi {n} post, qamrov {q}, reaksiya {r}, izoh {i}.', 'uz', { n: (d.fb.postlar ?? []).length, q: k(yigindi(d.fb.postlar, 'qamrov')), r: k(yigindi(d.fb.postlar, 'reaksiya')), i: k(yigindi(d.fb.postlar, 'izoh')) }));
+  if (son(d.bot?.update_24s) === 0) q.push('', tgT('Botga oxirgi 24 soatda hech kim yozmadi. Kanal va guruhda botni eslatib qo‘yish foydali.', 'uz'));
+  return q.join('\n');
+}
+
+async function haftalikHisobot(env: Env, egasi: number): Promise<Response> {
+  if (!tokenBormi(env)) return javob({ ok: true, haftalik: false, telegram: false });
+  const kanal = chatTanla(env, 'kanal'); const guruh = chatTanla(env, 'guruh');
+  const [stat, info, kh, gh, meta] = await Promise.all([
+    tgRpc<{ ok?: boolean; ulangan?: number; update_24s?: number; miniapp_24s?: number }>(env, 't2_telegram_statistika_v1', { p_actor_id: egasi }),
+    tgApi<WebhookInfo>(env, 'getWebhookInfo', {}),
+    kanal ? chatHolati(env, kanal.id) : Promise.resolve(null),
+    guruh ? chatHolati(env, guruh.id) : Promise.resolve(null),
+    metaBormi(env) ? statistika(env, 7) : Promise.resolve(null),
+  ]);
+  const n = soglikBahoEnv(env, info.ok ? (info.result ?? {}) : null, saytUrl(env) + '/api/telegram/webhook', true);
+  const metaOk = meta && meta.ok ? meta : null;
+  const matn = haftalikMatn({
+    bot: stat?.ok ? stat : null,
+    kanal: kh && kh.ok ? kh : null, guruh: gh && gh.ok ? gh : null,
+    ig: metaOk ? metaOk.instagram as { postlar?: { [k: string]: unknown }[]; xato?: string } : null,
+    fb: metaOk ? metaOk.facebook as { postlar?: { [k: string]: unknown }[]; xato?: string } : null,
+    webhook: n.holat === 'yaxshi' ? tgT('joyida', 'uz') : n.muammolar.map((x) => x.kod).join(', '),
+  });
+  const chat = await egasiChati(env, egasi);
+  const yuborildi = chat ? await xabarYubor(env, chat, matn) : false;
+  return javob({ ok: true, haftalik: true, telegram: !!chat, yuborildi });
+}
+
 async function aiHolatTekshir(env: Env, egasi: number): Promise<Response> {
   let h: Record<string, unknown> | null = null;
   try {
@@ -69,9 +145,11 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (!env.SUPABASE_URL || !env.SUPABASE_KEY) return javob({ ok: false, code: 'SERVER_SOZLANMAGAN' }, 503);
   const egasi = Number(env.MONITOR_EGASI_ID);
   if (!Number.isSafeInteger(egasi) || egasi <= 0) return javob({ ok: false, code: 'EGASI_SOZLANMAGAN' }, 503);
-  let b: { db?: unknown; ai?: unknown } = {};
+  let b: { db?: unknown; ai?: unknown; bot?: unknown; haftalik?: unknown } = {};
   try { b = await ctx.request.json(); } catch { b = {}; }
   if (b.ai === true) return aiHolatTekshir(env, egasi);
+  if (b.bot === true) return botSoglikTekshir(env, egasi);
+  if (b.haftalik === true) return haftalikHisobot(env, egasi);
   if (b.db !== true) return javob({ ok: true, tekshirildi: false });
 
   let dbBytes = NaN; let issiqBayt = NaN;

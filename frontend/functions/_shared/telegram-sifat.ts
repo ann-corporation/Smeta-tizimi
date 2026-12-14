@@ -107,7 +107,27 @@ export async function kutilganIshla(env: BotEnv, uid: number, til: TgTil, chatId
  * Kutilgan holat yo'q, buyruq emas: matn mazmuni bo'yicha. Ombor — FAQAT ombor niyatida (keldi/berdim/qoldiq…) va omborchi uchun;
  * fakt — bajarilgan ish + hajm; qolgani — Jarvis (faol suhbat bo'lsa shunda, bo'lmasa yagona savol). Yordam ro'yxati bu yerda YO'Q.
  */
+/**
+ * Salom/rahmat/xayr kabi qisqa xabarlar — Jarvis (token sarflaydi) ga yuborilmaydi, bepul qisqa javob oladi.
+ * Faqat butun xabar shu so'zlardan iborat bo'lsa (savol yoki ish matni bo'lsa — odatdagi yo'l).
+ */
+const SALOM = /^(assalomu?\s*alaykum|assalom|salom|salam|hayrli\s+(tong|kun|kech)|xayrli\s+(tong|kun|kech)|привет|здравствуйте|добрый\s+(день|вечер)|доброе\s+утро|hello|hi|hey)$/i;
+const RAHMAT = /^(rahmat|raxmat|katta\s+rahmat|tashakkur|ok|ок|xo['‘’]?p|хоп|yaxshi|zo['‘’]?r|спасибо|благодарю|thanks|thank\s+you|👍|🙏|❤️)$/i;
+const XAYR = /^(xayr|hayr|ko['‘’]?rishguncha|пока|до\s+свидания|bye|goodbye)$/i;
+export function kichikSuhbat(matn: string): 'salom' | 'rahmat' | 'xayr' | null {
+  const t = matn.trim().replace(/[!.,?)\s]+$/u, '').replace(/\s+/g, ' ');
+  if (!t || t.length > 40) return null;
+  return SALOM.test(t) ? 'salom' : RAHMAT.test(t) ? 'rahmat' : XAYR.test(t) ? 'xayr' : null;
+}
+const KICHIK_JAVOB: Record<'salom' | 'rahmat' | 'xayr', string> = {
+  salom: 'Va alaykum assalom! Nima qilamiz? Pastdagi menyudan tanlang yoki ishni oddiy so‘z bilan yozing (masalan: «240 obyektda 12 m3 beton quyildi»).',
+  rahmat: 'Arzimaydi! Yana kerak bo‘lsa, yozing.',
+  xayr: 'Xayr! Kerak bo‘lsa, shu yerdaman.',
+};
+
 export async function oddiyMatnIshla(env: BotEnv, uid: number, til: TgTil, chatId: number, shaxsiy: boolean, matn: string, a: Aloqa): Promise<string> {
+  const kichik = kichikSuhbat(matn);
+  if (kichik) { await a.matn(tgT(KICHIK_JAVOB[kichik], til)); return 'kichik_' + kichik; }
   const niyat = niyatAniqla(matn);
   if (niyat === 'ombor') {
     const j = await omborBuyruq(env, uid, til, { matn });

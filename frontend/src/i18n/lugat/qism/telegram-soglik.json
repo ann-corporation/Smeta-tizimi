@@ -1,0 +1,170 @@
+{
+  "Bot tokeni sozlanmagan (TELEGRAM_BOT_TOKEN).": {
+    "ru": "Токен бота не настроен (TELEGRAM_BOT_TOKEN).",
+    "en": "Bot token is not configured (TELEGRAM_BOT_TOKEN)."
+  },
+  "Webhook siri sozlanmagan (TELEGRAM_WEBHOOK_SECRET): webhook har so‘rovni rad etadi.": {
+    "ru": "Секрет вебхука не настроен (TELEGRAM_WEBHOOK_SECRET): вебхук отклоняет каждый запрос.",
+    "en": "Webhook secret is not configured (TELEGRAM_WEBHOOK_SECRET): the webhook rejects every request."
+  },
+  "Telegramdan webhook holatini o‘qib bo‘lmadi.": {
+    "ru": "Не удалось прочитать состояние вебхука из Telegram.",
+    "en": "Could not read the webhook status from Telegram."
+  },
+  "Webhook o‘rnatilmagan: Telegram xabarlarni hech qayerga yubormayapti.": {
+    "ru": "Вебхук не установлен: Telegram никуда не отправляет сообщения.",
+    "en": "Webhook is not set: Telegram is not delivering messages anywhere."
+  },
+  "Webhook boshqa manzilga o‘rnatilgan: xabarlar bu saytga kelmayapti.": {
+    "ru": "Вебхук установлен на другой адрес: сообщения не приходят на этот сайт.",
+    "en": "Webhook points to another address: messages are not reaching this site."
+  },
+  "Telegram {daq} daqiqa oldin xabarni yetkaza olmadi: {xato}": {
+    "ru": "Telegram не смог доставить сообщение {daq} мин назад: {xato}",
+    "en": "Telegram failed to deliver a message {daq} min ago: {xato}"
+  },
+  "Telegram navbatida {n} ta yetkazilmagan xabar turibdi.": {
+    "ru": "В очереди Telegram {n} недоставленных сообщений.",
+    "en": "{n} undelivered messages are waiting in the Telegram queue."
+  },
+  "QURAI bot: webhook ishlamayapti.": {
+    "ru": "Бот QURAI: вебхук не работает.",
+    "en": "QURAI bot: the webhook is not working."
+  },
+  "QURAI bot: webhook ogohlantirishi.": {
+    "ru": "Бот QURAI: предупреждение по вебхуку.",
+    "en": "QURAI bot: webhook warning."
+  },
+  "Tekshirish: Boshqaruv → Telegram bot paneli.": {
+    "ru": "Проверка: Управление → панель Telegram-бота.",
+    "en": "Check: Management → Telegram bot panel."
+  },
+  "QURAI haftalik hisobot": {
+    "ru": "Еженедельный отчёт QURAI",
+    "en": "QURAI weekly report"
+  },
+  "Bot: ulangan {u}, oxirgi 24 soatda xabar {x}, Mini App {m}.": {
+    "ru": "Бот: подключено {u}, сообщений за 24 часа {x}, Mini App {m}.",
+    "en": "Bot: linked {u}, messages in the last 24 hours {x}, Mini App {m}."
+  },
+  "Webhook holati: {h}.": {
+    "ru": "Состояние вебхука: {h}.",
+    "en": "Webhook status: {h}."
+  },
+  "joyida": {
+    "ru": "в порядке",
+    "en": "OK"
+  },
+  "Telegram: kanal a‘zolari {k}, guruh a‘zolari {g}.": {
+    "ru": "Telegram: подписчиков канала {k}, участников группы {g}.",
+    "en": "Telegram: channel members {k}, group members {g}."
+  },
+  "Instagram: o‘qib bo‘lmadi ({x}).": {
+    "ru": "Instagram: не удалось прочитать ({x}).",
+    "en": "Instagram: could not read ({x})."
+  },
+  "Instagram: oxirgi {n} post, qamrov {q}, yoqtirish {l}, izoh {i}.": {
+    "ru": "Instagram: последние {n} постов, охват {q}, лайки {l}, комментарии {i}.",
+    "en": "Instagram: last {n} posts, reach {q}, likes {l}, comments {i}."
+  },
+  "Facebook: o‘qib bo‘lmadi ({x}).": {
+    "ru": "Facebook: не удалось прочитать ({x}).",
+    "en": "Facebook: could not read ({x})."
+  },
+  "Facebook: oxirgi {n} post, qamrov {q}, reaksiya {r}, izoh {i}.": {
+    "ru": "Facebook: последние {n} постов, охват {q}, реакции {r}, комментарии {i}.",
+    "en": "Facebook: last {n} posts, reach {q}, reactions {r}, comments {i}."
+  },
+  "Botga oxirgi 24 soatda hech kim yozmadi. Kanal va guruhda botni eslatib qo‘yish foydali.": {
+    "ru": "За последние 24 часа боту никто не писал. Полезно напомнить о боте в канале и группе.",
+    "en": "Nobody wrote to the bot in the last 24 hours. It helps to mention the bot in the channel and group."
+  },
+  "Bot «{nom}» chatiga qo‘shildi.": {
+    "ru": "Бот добавлен в чат «{nom}».",
+    "en": "The bot was added to the chat «{nom}»."
+  },
+  "Bot «{nom}» chatidan chiqarildi yoki bloklandi.": {
+    "ru": "Бот удалён или заблокирован в чате «{nom}».",
+    "en": "The bot was removed or blocked in the chat «{nom}»."
+  },
+  "Bot «{nom}» chatida administrator qilindi.": {
+    "ru": "Бот назначен администратором в чате «{nom}».",
+    "en": "The bot was made an administrator in the chat «{nom}»."
+  },
+  "QURAI — qurilish smetasi, fakt, F-2, ombor va hujjatlar uchun platforma.": {
+    "ru": "QURAI — платформа для строительной сметы, факта, Ф-2, склада и документов.",
+    "en": "QURAI is a platform for construction estimates, progress, F-2, warehouse and documents."
+  },
+  "Shaxsiy savollar va ish uchun botga yozing: obyekt, fakt, tasdiqlar shu yerda bir necha bosishda.": {
+    "ru": "Для личных вопросов и работы напишите боту: объект, факт, согласования в несколько нажатий.",
+    "en": "For personal questions and work, message the bot: sites, progress and approvals in a few taps."
+  },
+  "Botni ochish": {
+    "ru": "Открыть бота",
+    "en": "Open the bot"
+  },
+  "Juda ko‘p xabar keldi. Bir daqiqa kuting, keyin davom eting.": {
+    "ru": "Слишком много сообщений. Подождите минуту и продолжайте.",
+    "en": "Too many messages. Please wait a minute, then continue."
+  },
+  "Va alaykum assalom! Nima qilamiz? Pastdagi menyudan tanlang yoki ishni oddiy so‘z bilan yozing (masalan: «240 obyektda 12 m3 beton quyildi»).": {
+    "ru": "Здравствуйте! Что делаем? Выберите в меню внизу или напишите работу простыми словами (например: «на объекте 240 залили 12 м3 бетона»).",
+    "en": "Hello! What shall we do? Pick from the menu below or describe the work in plain words (for example: «12 m3 of concrete poured at site 240»)."
+  },
+  "Arzimaydi! Yana kerak bo‘lsa, yozing.": {
+    "ru": "Не за что! Если что-то понадобится, пишите.",
+    "en": "You're welcome! Write if you need anything else."
+  },
+  "Xayr! Kerak bo‘lsa, shu yerdaman.": {
+    "ru": "До свидания! Если понадоблюсь, я здесь.",
+    "en": "Goodbye! I'm here if you need me."
+  },
+  "asosiy menyu: obyekt, fakt, F-2, hujjatlar": {
+    "ru": "главное меню: объект, факт, Ф-2, документы",
+    "en": "main menu: site, progress, F-2, documents"
+  },
+  "bajarilgan ishni yozish (fakt)": {
+    "ru": "записать выполненную работу (факт)",
+    "en": "record completed work (progress)"
+  },
+  "mendan tasdiq kutayotgan hujjatlar": {
+    "ru": "документы, ожидающие моего согласования",
+    "en": "documents awaiting my approval"
+  },
+  "topshiriq berish (bir xabarda)": {
+    "ru": "дать задание (одним сообщением)",
+    "en": "assign a task (in one message)"
+  },
+  "mening topshiriqlarim": {
+    "ru": "мои задания",
+    "en": "my tasks"
+  },
+  "ilovani yuklab olish (Android, Windows)": {
+    "ru": "скачать приложение (Android, Windows)",
+    "en": "download the app (Android, Windows)"
+  },
+  "Webhook sog‘ligi": {
+    "ru": "Состояние вебхука",
+    "en": "Webhook health"
+  },
+  "Ishlamayapti": {
+    "ru": "Не работает",
+    "en": "Not working"
+  },
+  "Joyida": {
+    "ru": "В порядке",
+    "en": "OK"
+  },
+  "Telegram xabarlarni saytga muammosiz yetkazmoqda. Monitor buni har soatda tekshiradi.": {
+    "ru": "Telegram доставляет сообщения на сайт без проблем. Монитор проверяет это каждый час.",
+    "en": "Telegram is delivering messages to the site without problems. The monitor checks this every hour."
+  },
+  "Ogohlantirish: baza hajmi {foiz}% (chegara). Supabase rejasini tekshiring.": {
+    "ru": "Предупреждение: объём базы {foiz}% (порог). Проверьте тариф Supabase.",
+    "en": "Warning: database size is {foiz}% (threshold). Check the Supabase plan."
+  },
+  "Ogohlantirish: bazada issiq snapshot {mb} MB (sovutish cron tekshirilsin).": {
+    "ru": "Предупреждение: в базе {mb} МБ горячих снимков (проверьте cron охлаждения).",
+    "en": "Warning: {mb} MB of hot snapshots in the database (check the cooling cron)."
+  }
+}

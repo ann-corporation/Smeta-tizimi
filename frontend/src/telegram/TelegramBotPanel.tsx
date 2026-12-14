@@ -39,6 +39,18 @@ export default function TelegramBotPanel() {
   if (!d.ok) return <p className="text-[13px] text-danger">{t(tgXato(d))}</p>;
   return (
     <div className="space-y-4">
+      {d.soglik && (
+        <section className={`fz-table-wrap p-4 space-y-1 ${d.soglik.holat === 'xato' ? 'border-danger' : d.soglik.holat === 'ogoh' ? 'border-warn' : ''}`} aria-live="polite">
+          <h3 className="text-[14px] font-semibold text-text m-0 mb-1">
+            {t('Webhook sog‘ligi')}: <span className={d.soglik.holat === 'xato' ? 'text-danger' : d.soglik.holat === 'ogoh' ? 'text-warn' : 'text-success'}>
+              {d.soglik.holat === 'xato' ? t('Ishlamayapti') : d.soglik.holat === 'ogoh' ? t('Ogohlantirish') : t('Joyida')}</span>
+          </h3>
+          {d.soglik.muammolar.map((m) => (
+            <p key={m.kod} className={`text-[12px] m-0 ${m.daraja === 'xato' ? 'text-danger' : 'text-warn'}`}>• {m.matn}</p>
+          ))}
+          {d.soglik.holat === 'yaxshi' && <p className="text-[12px] text-text-dim m-0">{t('Telegram xabarlarni saytga muammosiz yetkazmoqda. Monitor buni har soatda tekshiradi.')}</p>}
+        </section>
+      )}
       <section className="fz-table-wrap p-4 space-y-1">
         <h3 className="text-[14px] font-semibold text-text m-0 mb-2">{t('Telegram bot holati')}{d.bot ? ` · @${d.bot}` : ''}</h3>
         <Belgi ha={d.sozlangan} yorliq="TELEGRAM_BOT_TOKEN o‘rnatilgan" />
