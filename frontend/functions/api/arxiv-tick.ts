@@ -7,6 +7,7 @@
  *  - Har ish t2_arxiv_ish_jurnal ga yoziladi; xato yoki baza hajmi chegaradan oshsa - superadminga bildirishnoma (kuniga bir marta).
  *  - Javobda faqat sonlar/nomlar (qator mazmuni, sir yo'q).
  *  POST /api/arxiv-tick { amal:'snapshot', majbur?, kun?, songgi_ham? } - FAQAT snapshot sovutish (yangi + tasdiqlangan-issiq bloklar); jadval arxivini o'tkazib yuboradi.
+ *  POST /api/arxiv-tick { amal:'muhr', majbur?, kun? } - FAQAT t2_qator_muhr yuklamasini R2 ga sovutish: chaqiruvga BITTA kichik blok (MUHR_BLOK_QATOR).
  *  POST /api/arxiv-tick { amal:'tikla', jadval, r2_key, sha256 } - bitta arxiv partiyasini R2 dan bazaga qaytaradi (cron kaliti bilan).
  */
 import { gunzipSync, gzipSync } from 'fflate';
@@ -16,6 +17,7 @@ import { jadvalArxivla, partiyaTikla, type ArxivDeps, type IshNatija } from '../
 import { qatorArxivRoyxati, siyosatOl } from '../_shared/arxiv-siyosat';
 import { r2Bosh, r2Oqi, r2Yoz, sha256Hex } from '../_shared/r2-saqlash';
 import { sovuqKalit } from '../../src/lib/snapshot-r2/sovuq';
+import { sovutMuhrBlokAloqa, type MuhrSovutAloqa } from '../../src/lib/qator-muhr-r2/sovuq';
 import { jarvisArchiveBatch, jarvisArchivePurge } from '../_shared/jarvis-conversation-archive';
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; R2_CANONICAL?: R2Bucket; BILDIRISHNOMA_CRON_KALIT?: string; DB_LIMIT_MB?: string; ARXIV_OGOH_MB?: string; JARVIS_ARCHIVE_YOQILGAN?: string };
@@ -94,6 +96,53 @@ export async function snapshotSovut(d: ArxivDeps, limit = 10, kun: number = SNAP
 }
 
 /**
+ * t2_qator_muhr yuklamasi R2 ga (qator-muhr-r2/sovuq.ts: yagona mexanizm; R2 ga yoz -> qayta o'qi -> gunzip -> sha256 -> JSON soni -> DB tekshirib NULL).
+ * Nega bu yerda: Worker cron'da 3000 qatorlik blok (~1,9 MB matn; gzip + gunzip + JSON + sha256) bitta chaqiruvning CPU chegarasiga sig'magan -
+ * 2026-12-03 dan beri cron birorta ham muhr bloki yaratmagan (docs/ops/BAZA_TOZALASH_REJA_2026-12.md). Endi: chaqiruvga BITTA blok,
+ * MUHR_BLOK_QATOR qator (~0,3 MB), workflow `qoldi:true` bo'lsa qayta chaqiradi (snapshot yo'li bilan bir xil).
+ */
+export const MUHR_BLOK_QATOR = 500;
+/** Bir chaqiruvda ko'rib chiqiladigan nomzod obyektlar (o'zgargan qatorlari tufayli bo'sh blok beradiganlarini o'tkazib yuborish uchun). */
+export const MUHR_NOMZOD_OBYEKT = 5;
+export const MUHR_MIN_KUN = 2;
+
+export function muhrRestAloqa(d: Pick<ArxivDeps, 'rpc'>): MuhrSovutAloqa {
+  return {
+    async oqi(obyektId, kun, limit) {
+      const r = await d.rpc('t2_qator_muhr_sovuq_oqi_v1', { p_obyekt_id: Number(obyektId), p_kun: kun, p_limit: limit });
+      const o = Array.isArray(r) ? r[0] : null;
+      if (!o || typeof o.matn !== 'string') return null;
+      return { idlar: Array.isArray(o.idlar) ? o.idlar.map(String) : [], qator_soni: Number(o.qator_soni), bayt: Number(o.bayt), matn: o.matn };
+    },
+    async yoz(obyektId, idlar, sha, kalit, r2Bayt) {
+      const id = await d.rpc('t2_qator_muhr_sovuq_yoz_v1', { p_obyekt_id: Number(obyektId), p_idlar: idlar.map(Number), p_sha256: sha, p_r2_key: kalit, p_r2_bayt: r2Bayt });
+      if (id == null) throw new Error('MUHR_YOZ_ID_YOQ');
+      return String(id);
+    },
+    async tasdiq(id, sha) { await d.rpc('t2_qator_muhr_sovuq_tasdiq_v1', { p_id: Number(id), p_sha256: sha }); },
+    async sovut(id, sha) { return Number((await d.rpc('t2_qator_muhr_sovuq_sovut_v1', { p_id: Number(id), p_sha256: sha })) ?? 0); },
+  };
+}
+
+export async function muhrSovut(d: ArxivDeps, kun: number = MUHR_MIN_KUN, qatorLimit: number = MUHR_BLOK_QATOR): Promise<IshNatija> {
+  const n: IshNatija = { jadval: 't2_qator_muhr', partiya: 0, qator: 0, bayt: 0, xato: null, qoldi: false };
+  const k = Math.max(MUHR_MIN_KUN, Math.trunc(kun));
+  const obyektlar = await d.rpc('t2_qator_muhr_sovuq_nomzod_v2', { p_kun: k, p_limit: MUHR_NOMZOD_OBYEKT });
+  if (!Array.isArray(obyektlar)) { n.xato = 'MUHR_NOMZOD_XATO'; return n; }
+  const r2 = { put: (key: string, b: Uint8Array) => d.r2.put(key, b), get: (key: string) => d.r2.get(key) };
+  const a = muhrRestAloqa(d);
+  for (const ob of obyektlar as Array<{ obyekt_id: unknown }>) {
+    try {
+      const s = await sovutMuhrBlokAloqa(a, r2, String(ob.obyekt_id), { kun: k, limit: qatorLimit });
+      if (s.holat !== 'sovutildi') continue; // bu obyektda hozir sovutiladigan qator yo'q (o'zgargan) - keyingisiga
+      n.partiya = 1; n.qator = s.qator_soni; n.bayt = s.r2_bayt; n.qoldi = true;
+      return n;
+    } catch (e) { n.xato = 'MUHR_' + (e instanceof Error ? e.message.slice(0, 60) : 'XATO'); return n; }
+  }
+  return n; // nomzod yo'q yoki hammasi bo'sh: qoldi=false
+}
+
+/**
  * snapshot.bolak_mazmun: R2 nusxasi ALLAQACHON tasdiqlangan (r2_tasdiqlangan), lekin mazmun bazada issiq turgan bloklar (snapshot.sovuq_tikla yoki
  * to'liqsiz sovutishdan keyin) - snapshot.sovuq_nomzod bilan bir xil sovuqlik qoidasi bo'yicha tanlanadi. R2 ga YANGI yozuv YO'Q:
  * har blok uchun R2 HEAD (hajm = r2_bayt) + qayta o'qish + gunzip + sha256 = r2_sha256 tekshiriladi, keyin DB (sha256 ni yana tekshirib) NULL qiladi.
@@ -125,7 +174,7 @@ export async function snapshotQaytaSovut(d: ArxivDeps, o: { kun?: number; limit?
   return n;
 }
 
-export type TickOpsiya = { majbur?: boolean; pauzaMs?: number; faqatSnapshot?: boolean; snapKun?: number; songgiHam?: boolean };
+export type TickOpsiya = { majbur?: boolean; pauzaMs?: number; faqatSnapshot?: boolean; faqatMuhr?: boolean; snapKun?: number; songgiHam?: boolean };
 
 export async function arxivTickIsh(d: ArxivDeps, env: Pick<Env, 'DB_LIMIT_MB' | 'ARXIV_OGOH_MB' | 'R2_CANONICAL' | 'JARVIS_ARCHIVE_YOQILGAN'>, hozir: Date, o: TickOpsiya = {}) {
   if (!o.majbur && !oynadaMi(hozir)) return { ok: true, oyna: false, ishlar: [] as IshNatija[], qoldi: false };
@@ -135,7 +184,10 @@ export async function arxivTickIsh(d: ArxivDeps, env: Pick<Env, 'DB_LIMIT_MB' | 
   // MUHIM (BAZA_TOZALASH_REJA §2): XATOLI jadval navbatni to'smaydi - keyingi jadvalga o'tiladi va snapshot sovutish baribir yuradi.
   // Ilgari xato ham ishBor qilib sikl to'xtardi: birinchi jadval (onboarding_command_log) har chaqiruvda yiqilsa, boshqalar va snapshot sovutish HECH QACHON ishlamasdi.
   let ishBor = false;
-  if (!o.faqatSnapshot) {
+  if (o.faqatMuhr) {
+    ishlar.push(await muhrSovut(d, o.snapKun ?? MUHR_MIN_KUN).catch((e): IshNatija => ({ jadval: 't2_qator_muhr', partiya: 0, qator: 0, bayt: 0, xato: 'MUHR_' + String(e?.message ?? '').slice(0, 40), qoldi: false })));
+    ishBor = true; // muhr chaqiruvida boshqa ish yo'q (CPU byudjeti)
+  } else if (!o.faqatSnapshot) {
     for (const s of qatorArxivRoyxati()) {
       const lim = jadvalLimit(s.jadval);
       let n = await jadvalArxivla(d, s, { maxPartiya: 1, pauzaMs: o.pauzaMs ?? 1500, limit: lim });
@@ -159,7 +211,7 @@ export async function arxivTickIsh(d: ArxivDeps, env: Pick<Env, 'DB_LIMIT_MB' | 
     ishlar.push(await jarvisArchiveBatch(d, env.R2_CANONICAL));
   }
   for (const n of ishlar) {
-    await d.rpc('t2_arxiv_jurnal_yoz_v1', { p_jadval: n.jadval, p_rejim: n.jadval.startsWith('snapshot.') ? 'snapshot-sovuq' : 'qator-arxiv', p_qator: n.qator, p_r2_bayt: n.bayt, p_xato: n.xato }).catch(() => null);
+    await d.rpc('t2_arxiv_jurnal_yoz_v1', { p_jadval: n.jadval, p_rejim: n.jadval.startsWith('snapshot.') ? 'snapshot-sovuq' : n.jadval === 't2_qator_muhr' ? 'muhr-sovuq' : 'qator-arxiv', p_qator: n.qator, p_r2_bayt: n.bayt, p_xato: n.xato }).catch(() => null);
     if (n.xato) xatolar.push(`${n.jadval}:${n.xato}`);
   }
   let hajmMb: number | null = null;
@@ -189,7 +241,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   }
   try {
     const kun = typeof b.kun === 'number' && Number.isInteger(b.kun) && b.kun >= 1 && b.kun <= 365 ? b.kun : undefined;
-    return javob(await arxivTickIsh(d, env, new Date(), { majbur: b.majbur === true, faqatSnapshot: b.amal === 'snapshot', snapKun: kun, songgiHam: typeof b.songgi_ham === 'boolean' ? b.songgi_ham : undefined }));
+    return javob(await arxivTickIsh(d, env, new Date(), { majbur: b.majbur === true, faqatSnapshot: b.amal === 'snapshot', faqatMuhr: b.amal === 'muhr', snapKun: kun, songgiHam: typeof b.songgi_ham === 'boolean' ? b.songgi_ham : undefined }));
   } catch {
     await d.rpc('t2_arxiv_ogohlantir_v1', { p_sabab: 'xato', p_tafsilot: { kod: 'TICK_ISTISNO' } }).catch(() => null);
     return javob({ ok: false, code: 'ISH_XATO' }, 500);

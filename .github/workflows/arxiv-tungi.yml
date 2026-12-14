@@ -85,6 +85,42 @@ jobs:
               [ "$xato" -ge 3 ] && exit 0
               sleep 15; continue
             fi
+            # Bir martalik RPC xatosi ({"ok":false}) siklni to'xtatmasin (2026-12-14: bitta RPC 500 butun yurishni tugatgan).
+            if grep -q '"ok":false' resp.json; then
+              xato=$((xato + 1)); echo "::warning::arxiv-tungi snapshot ichki xato, ketma-ket $xato"
+              [ "$xato" -ge 3 ] && exit 0
+              sleep 15; continue
+            fi
+            xato=0
+            grep -q '"qoldi":true' resp.json || break
+            grep -q '"oyna":false' resp.json && break
+            sleep 5
+          done
+      # t2_qator_muhr yuklamasi R2 ga: Worker cron'da 3000 qatorlik blok CPU chegarasiga sig'magan (2026-12-03 dan beri 0 blok).
+      # Endi Pages yo'li: chaqiruvga BITTA 500 qatorlik blok (~0,3 MB), snapshot sikli bilan bir xil xatoga chidamlilik.
+      - name: Muhr sovutish
+        if: steps.darvoza.outputs.skip != 'true'
+        env:
+          MUHR_BODY: ${{ github.event_name == 'workflow_dispatch' && '{"amal":"muhr","majbur":true,"kun":2}' || '{"amal":"muhr","kun":2}' }}
+        run: |
+          if [ -z "$BILDIRISHNOMA_CRON_KALIT" ] || [ -z "$PROD_URL" ]; then exit 0; fi
+          xato=0
+          for i in $(seq 1 120); do
+            code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/arxiv-tick" \
+              -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" \
+              --data "$MUHR_BODY" --max-time 120 || echo 000)
+            echo "HTTP $code"; head -c 300 resp.json; echo
+            if [ "$code" != "200" ]; then
+              xato=$((xato + 1)); echo "::warning::arxiv-tungi muhr muvaffaqiyatsiz (HTTP $code), ketma-ket $xato"
+              [ "$xato" -ge 3 ] && exit 0
+              sleep 15; continue
+            fi
+            # Bir martalik RPC xatosi ({"ok":false}) siklni to'xtatmasin (2026-12-14: bitta RPC 500 butun yurishni tugatgan).
+            if grep -q '"ok":false' resp.json; then
+              xato=$((xato + 1)); echo "::warning::arxiv-tungi muhr ichki xato, ketma-ket $xato"
+              [ "$xato" -ge 3 ] && exit 0
+              sleep 15; continue
+            fi
             xato=0
             grep -q '"qoldi":true' resp.json || break
             grep -q '"oyna":false' resp.json && break

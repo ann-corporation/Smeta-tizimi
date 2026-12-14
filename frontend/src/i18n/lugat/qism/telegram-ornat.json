@@ -1,0 +1,4 @@
+{
+  "Bot o‘zi sozlanadi: server har soatda webhook, menyu tugmasi va buyruqlarni tekshiradi va farq bo‘lsa o‘zi tuzatadi. Tugma shart emas, faqat hoziroq tekshirish uchun.": { "ru": "Бот настраивается сам: сервер каждый час проверяет вебхук, кнопку меню и команды и при расхождении исправляет их. Кнопка не обязательна — только для проверки прямо сейчас.", "en": "The bot sets itself up: every hour the server checks the webhook, menu button and commands and fixes any difference. The button is optional, only for checking right now." },
+  "Hozir qayta sozlash": { "ru": "Перенастроить сейчас", "en": "Re-apply now" }
+}

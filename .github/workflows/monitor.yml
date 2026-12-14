@@ -68,7 +68,8 @@ jobs:
           echo "HTTP $code"; head -c 200 resp.json; echo
           if [ "$code" != "200" ]; then echo "::warning::AI holat tekshiruvi muvaffaqiyatsiz (HTTP $code)"; fi
       - name: Telegram bot webhook sog'ligi (soatiga 1 marta)
-        # Jim webhook ko'rinadigan bo'lsin: getWebhookInfo (URL, oxirgi yetkazish xatosi, navbat). Faqat o'qiydi — setWebhook chaqirilmaydi.
+        # Server avval bot sozlamasini tekshiradi va faqat farq bo'lsa tuzatadi (webhook, menyu, buyruqlar — «O'rnatish» tugmasi shart emas),
+        # keyin getWebhookInfo bo'yicha sog'likni baholaydi (URL, oxirgi yetkazish xatosi, navbat).
         # Muammo bo'lsa server egasiga bot orqali yozadi (bir xil muammo 6 soatda bir marta). Bot orqali yetmasa — TELEGRAM_ALERT_* zaxira kanali.
         run: |
           if [ -z "$PROD_URL" ] || [ -z "$BILDIRISHNOMA_CRON_KALIT" ]; then echo "sozlanmagan - o'tkazib yuborildi."; exit 0; fi
