@@ -1,4 +1,5 @@
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
+import { BoshHolatYol } from '../../components/modullarim/BoshHolatYol';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { NakopitelniyGrafik } from '../../components/nakopitelniy/NakopitelniyGrafik';
 import { nakFaktJami } from '../../lib/nakopitelniy-korinish';
@@ -551,7 +552,7 @@ function Sessiya({ companyId }: { companyId: number }) {
             <span>{t('Tanlangan oy — F2 qoralama. U oldingi / joriy / jami summalarga KIRMAGAN: reestrda faqat tasdiqlangan oylar hisoblanadi.')}</span>
           </div>
         )}
-        {!objectId && <div className="fz-note fz-note--info"><span>{t('Reestrni ko‘rish uchun yuqoridan obyektni tanlang.')}</span></div>}
+        {!objectId && <BoshHolatYol testId="nakop-bosh-obyekt" matn="Reestrni ko‘rish uchun yuqoridan obyektni tanlang. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang." tugma="Obyektlarga o‘tish" yol="/admin/obyektlar" />}
 
         {!busy && hisoblanmoqda > 0 && <p role="status" data-testid="nak-hisoblanmoqda" style={{ margin: 0 }}>{hisoblanmoqda > 10 ? t('hisoblanmoqda… Sahifani birozdan so\'ng yangilang.') : t('hisoblanmoqda…')}</p>}
       {eskirganVaqt !== null && <p role="status" data-testid="nak-eskirgan" style={{ margin: 0 }}>{eskirganYorliq(eskirganVaqt)}</p>}
@@ -608,7 +609,7 @@ function Sessiya({ companyId }: { companyId: number }) {
         {/* Egasi 2026-10-26: 1C akt-sverka importi — kompaniya darajasida (bir faylda bir nechta shartnoma). */}
         <SverkaImportPanel companyId={companyId} />
         {objectId && !busy && !xato && !qatorlar.length && (
-          <div className="fz-note fz-note--info"><span>{t('Bu obyektda smeta qatori topilmadi.')}</span></div>
+          <BoshHolatYol testId="nakop-bosh-smeta" matn="Bu obyektda smeta qatori topilmadi. Avval smetani yuklang." tugma="Smetani yuklash" yol={`/admin/holat/${objectId}?panel=smeta`} />
         )}
       </div>
     </Sahifa>

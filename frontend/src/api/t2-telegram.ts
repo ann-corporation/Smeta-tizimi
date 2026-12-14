@@ -7,6 +7,8 @@ export type TgHolat = { ok: boolean; code?: string; sozlangan?: boolean; bot?: s
 export type TgAdminHolat = { ok: boolean; code?: string; xabar?: string; sozlangan?: boolean; sir_sozlangan?: boolean; bot?: string | null; kutilgan_url?: string;
   webhook?: { ornatilgan: boolean; url: string | null; navbat: number | null; oxirgi_xato_vaqt: string | null; oxirgi_xato: string | null } | null;
   statistika?: { ulangan: number | null; update_24s: number | null; miniapp_24s: number | null } | null;
+  /** Webhook sog'ligi (server bahosi: _shared/telegram-soglik.ts) — jim webhook shu yerda ko'rinadi. */
+  soglik?: { holat: 'yaxshi' | 'ogoh' | 'xato'; muammolar: { kod: string; daraja: 'ogoh' | 'xato'; matn: string }[] } | null;
   webhook_xato?: string | null; menyu_xato?: string | null; buyruqlar?: boolean };
 type Javob = { ok: boolean; code?: string; xabar?: string; [k: string]: unknown };
 

@@ -1,6 +1,7 @@
 import { matnSora, tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
-import { Ban, CheckCircle2, ChevronDown, ChevronRight, Cpu, MinusCircle, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Repeat2, Search, Trash2, X } from 'lucide-react';
+import { Ban, CheckCircle2, ChevronDown, ChevronRight, Cpu, MinusCircle, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Repeat2, Search, Trash2, Upload, X } from 'lucide-react';
+import { ichkiOt } from '../../lib/ichki-otish';
 import { chiqarilganmi, chiqarishRuxsat, MEHNAT_ZAMENA_YOQ, mehnatResursmi } from '../../lib/resurs-amal';
 import { ResursChiqarishModal, type ChiqarishQator } from './ResursChiqarishModal';
 import { sbT2ZamenaAlmashtirishBelgila } from '../../api/t2-additional-replacement';
@@ -1120,8 +1121,12 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
 
       {bolimlar.length === 0 && ildizIshlari.length === 0
         ? <section className="fz-card flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-            <p className="max-w-md text-[13px] text-text-dim">{t('Bu obyektda smeta yo‘q. Bajarilgan ishlarni resurslari bilan to‘g‘ridan-to‘g‘ri kiriting — ular faktga yoziladi va F2 ga tayyor bo‘ladi.')}</p>
-            <button onClick={() => setModal({ rejim: { tur: 'additional' } })} className="fz-btn fz-btn--primary fz-btn--lg"><Plus size={16} /> {t('Bajarilgan ishni kiritish')}</button>
+            <p className="max-w-md text-[13px] text-text-dim">{t('Bu obyektda smeta yo‘q. Avval Excel smetani yuklang — fakt shu smeta qatorlari bo‘yicha bir bosishda kiritiladi. Smetasiz ishlasangiz, bajarilgan ishni resurslari bilan to‘g‘ridan-to‘g‘ri kiriting.')}</p>
+            {/* Sotuvga tayyorlash (2026-12-14): asosiy yo'l — smeta yuklash; to'g'ridan-to'g'ri kiritish ikkinchi darajali. */}
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" onClick={() => ichkiOt(`/admin/holat/${obyektId}?panel=smeta`)} className="fz-btn fz-btn--primary fz-btn--lg"><Upload size={16} aria-hidden="true" /> {t('Smetani yuklash')}</button>
+              <button type="button" onClick={() => setModal({ rejim: { tur: 'additional' } })} className="fz-btn fz-btn--lg"><Plus size={16} /> {t('Bajarilgan ishni kiritish')}</button>
+            </div>
           </section>
         : <div className={`ish-maydoni grid min-h-0 flex-1 grid-cols-1 gap-2 ${panelOchiq ? 'md:grid-cols-[clamp(220px,20vw,272px)_minmax(0,1fr)]' : 'md:grid-cols-[44px_minmax(0,1fr)]'}`}>
           {!panelOchiq && <button type="button" onClick={panelAlmashtir} data-testid="bolim-panel-och"

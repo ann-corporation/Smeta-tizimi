@@ -460,12 +460,6 @@
 .entry-price-points { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 10px; }
 .entry-price-points li { display: flex; align-items: center; gap: 10px; font-size: 15px; }
 .entry-price-points svg { color: var(--accent-text); flex-shrink: 0; }
-.entry-tokens { margin: 0; padding: clamp(20px, 3vw, 32px); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
-.entry-tokens-grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: clamp(6px, 1vw, 11px); }
-.entry-tokens-grid i { display: block; aspect-ratio: 1; position: relative; }
-.entry-tokens-grid i::before { content: ''; position: absolute; inset: 14%; background: var(--accent); transform: rotate(45deg); border-radius: 1px; }
-.entry-tokens figcaption { display: flex; align-items: baseline; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: 14px; }
-.entry-tokens figcaption b { font: 600 40px/1 var(--font-display); color: var(--text); letter-spacing: -.03em; }
 
 /* ---------- FAQ, join, auth ---------- */
 .entry-faq h2 { margin-bottom: 18px; }
@@ -668,3 +662,21 @@
 .entry-dl-ios-art { max-width: 100%; height: auto; color: var(--accent-text); }
 
 .entry-yuza { margin-left: 2px; white-space: nowrap; font: 500 12px/1 var(--font-display); letter-spacing: .06em; color: var(--text-dim, currentColor); opacity: .8; }
+
+/* Narxlar bo'limi (sotuvga tayyorlash 2026-12-13): hujjat narxi namunalari + token paketlari; raqamlar narxlar.ts dan. */
+.entry-narx-kichik { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+.entry-narx-karta { margin: 0; padding: clamp(20px, 3vw, 32px); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); display: grid; gap: 14px; }
+.entry-narx-royxat, .entry-narx-paketlar { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; }
+.entry-narx-royxat li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 12px; border-radius: var(--radius-sm); border-left: 3px solid var(--accent); background: var(--surface-2, var(--surface)); }
+.entry-narx-royxat li span { display: grid; gap: 2px; min-width: 0; }
+.entry-narx-royxat li b { color: var(--text); font-weight: 600; font-size: 14px; }
+.entry-narx-royxat li small { color: var(--text-dim); font-size: 12px; }
+.entry-narx-royxat li strong { font: 600 18px/1.1 var(--font-display); color: var(--text); white-space: nowrap; letter-spacing: -.01em; }
+.entry-narx-royxat li em, .entry-narx-paketlar em { font-style: normal; font-size: 12px; color: var(--text-dim); font-weight: 500; }
+.entry-narx-paketlar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.entry-narx-paketlar li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.entry-narx-paketlar li b { font-family: var(--font-mono); color: var(--text); font-weight: 600; font-size: 14px; }
+.entry-narx-paketlar li b i { font-style: normal; color: var(--accent-text); margin-left: 4px; font-size: 12px; }
+.entry-narx-paketlar li span { color: var(--text-dim); font-size: 13px; }
+.entry-narx-izoh { margin: 0; color: var(--text-dim); font-size: 12px; line-height: 1.5; }
+@media (max-width: 520px) { .entry-narx-paketlar { grid-template-columns: 1fr; } }

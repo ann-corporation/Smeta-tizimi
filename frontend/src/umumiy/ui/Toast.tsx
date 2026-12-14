@@ -3,6 +3,7 @@ import { CheckCircle2, AlertCircle, AlertTriangle, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { t } from '../../i18n/til';
 import { izHodisasiYubor } from '../../lib/agent-faoliyat';
+import { tokenToldirishgaOt, tokenYetmaydiMi } from '../../lib/token-yetmaydi';
 
 /** Dizayn tokenlariga mos: ok=--ok, warn=--warn, danger=--danger.
  *  ⚠️ 'success' YO'Q — 'ok' ishlating (build yiqiladi). */
@@ -28,6 +29,8 @@ export const toast = (
 ) => {
   /* AI kuzatuvi uchun: xato bo'ldi (MATNSIZ — faqat tur; foydalanuvchi ma'lumoti AI izga tushmaydi). */
   if (type === 'danger') izHodisasiYubor('xato', 'xato xabari');
+  /* «Token yetmaydi» — berk ko'cha bo'lmasin: bir bosishda hisobni to'ldirish sahifasi (lib/token-yetmaydi). */
+  if (!action && type === 'danger' && tokenYetmaydiMi(message)) action = { label: 'Hisobni to‘ldirish', onClick: tokenToldirishgaOt };
   if (toastListener) {
     // Til qoidasi: xabar lug'atda bo'lsa — tanlangan tilda (dinamik xabarlar o'zgarmaydi).
     toastListener({ message: t(message), type, onUndo, davomiylik, action: action && { ...action, label: t(action.label) } });

@@ -38,10 +38,17 @@ jobs:
           # Uch cron faqat GitHub kechikishiga qarshi zaxira; birinchi muvaffaqiyatli yurishdan keyin qolganlari t2_arxiv_batch_v1 ni bekorga chaqirmaydi.
           echo "skip=false" >> "$GITHUB_OUTPUT"
           [ "$EVENT" = "workflow_dispatch" ] && exit 0
-          oxirgi=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/arxiv-tungi.yml/runs?status=success&event=schedule&per_page=1" --jq '.workflow_runs[0].created_at // empty' || true)
+          # Faqat "Arxivlash" qadami HAQIQATAN ishlagan yurish hisoblanadi. Ilgari o'tkazib yuborilgan (skip) yurish ham "success" bo'lgani uchun
+          # darvoza o'zini o'zi uzaytirardi: 2026-12-07 dan 12-13 gacha arxiv-tick bir marta ham chaqirilmadi (t2_arxiv_ish_jurnal bo'sh).
+          oxirgi=""
+          for qator in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/arxiv-tungi.yml/runs?status=success&per_page=10" --jq '.workflow_runs[] | "\(.id),\(.created_at)"' || true); do
+            id=${qator%%,*}
+            ishladi=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" --jq '[.jobs[].steps[] | select(.name == "Arxivlash" and .conclusion == "success")] | length' || echo 0)
+            if [ "${ishladi:-0}" -gt 0 ]; then oxirgi=${qator#*,}; break; fi
+          done
           [ -z "$oxirgi" ] && exit 0
           yosh=$(( $(date -u +%s) - $(date -u -d "$oxirgi" +%s) ))
-          if [ "$yosh" -lt 64800 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Oxirgi muvaffaqiyatli yurish $((yosh/3600)) soat oldin - o'tkazildi."; fi
+          if [ "$yosh" -lt 64800 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Oxirgi haqiqiy arxiv yurishi $((yosh/3600)) soat oldin - o'tkazildi."; fi
       - name: Arxivlash
         if: steps.darvoza.outputs.skip != 'true'
         run: |
@@ -62,16 +69,24 @@ jobs:
       - name: Snapshot sovutish
         if: steps.darvoza.outputs.skip != 'true'
         env:
-          SNAP_BODY: ${{ github.event_name == 'workflow_dispatch' && '{"amal":"snapshot","majbur":true}' || '{"amal":"snapshot"}' }}
+          # kun:2 - Worker siyosati (SNAPSHOT_SOVUT_KUN=2); Worker cron CPU chegarasida kechasiga 3-8 blok bilan qolib ketgani uchun bu yo'l ham shu yoshdan sovutadi.
+          SNAP_BODY: ${{ github.event_name == 'workflow_dispatch' && '{"amal":"snapshot","majbur":true,"kun":2}' || '{"amal":"snapshot","kun":2}' }}
         run: |
           if [ -z "$BILDIRISHNOMA_CRON_KALIT" ] || [ -z "$PROD_URL" ]; then exit 0; fi
-          for i in $(seq 1 30); do
+          # 1 blok/chaqiruv. Pages CPU chegarasi (1102 -> HTTP 503) vaqti-vaqti bilan uriladi: ketma-ket 3 ta xatogacha davom etadi.
+          xato=0
+          for i in $(seq 1 150); do
             code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/arxiv-tick" \
               -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" \
               --data "$SNAP_BODY" --max-time 120 || echo 000)
             echo "HTTP $code"; head -c 300 resp.json; echo
-            if [ "$code" != "200" ]; then echo "::warning::arxiv-tungi snapshot muvaffaqiyatsiz (HTTP $code)"; exit 0; fi
+            if [ "$code" != "200" ]; then
+              xato=$((xato + 1)); echo "::warning::arxiv-tungi snapshot muvaffaqiyatsiz (HTTP $code), ketma-ket $xato"
+              [ "$xato" -ge 3 ] && exit 0
+              sleep 15; continue
+            fi
+            xato=0
             grep -q '"qoldi":true' resp.json || break
             grep -q '"oyna":false' resp.json && break
-            sleep 20
+            sleep 5
           done
