@@ -17,6 +17,10 @@ export type ObyektTab = { kod: string; nom: string; sahifa: string; obyektYolda?
 export type QoshishBand = { kod: string; nom: string; yol?: string; sahifa?: string };
 export type AsbobGuruhi = { guruh: string; sahifalar: readonly string[] };
 
+export type SozlamaQatlamKod = 'men' | 'kompaniya' | 'pult';
+export type SozlamaQatlam = { kod: SozlamaQatlamKod; belgi: string; nom: string; yol: string; kim: 'hamma' | 'ruxsatli' | 'superadmin'; platforma: string[] };
+export type SozlamaBolim = { qatlam: SozlamaQatlamKod; kod: string; nom: string; izoh?: string; ruxsat?: string };
+export type SozlamaReestr = { qatlamlar: SozlamaQatlam[]; bolimlar: SozlamaBolim[] };
 type Reestr = {
   versiya: number;
   bolimlar: QobiqBolim[];
@@ -26,6 +30,7 @@ type Reestr = {
   asbobNomlari: Record<string, string>;
   qoshish: QoshishBand[];
   tarmoq: string[];
+  sozlama: SozlamaReestr;
   obyektlarUmumiy: string;
   asboblar: AsbobGuruhi[];
 };

@@ -1,0 +1,37 @@
+{
+  "id": "F6-AI-BOTLAR-20261214",
+  "title": "F6: AI ishchilar to'xtatildi; 3 ta xizmat boti (Kutilmoqda, F-2 tayyorlik, Ombor): yoqish/jadval/Telegram/natija/qabul ulushi",
+  "owner": "claude",
+  "machine": "Anvar",
+  "branch": "claude/f6-ai",
+  "base_sha": "589a4a086",
+  "status": "in_progress",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    "supabase/migrations/20270212004200_t2_bot_yadro_v1.sql",
+    "supabase/migrations/20270212004200_t2_bot_yadro_v1.rollback.sql",
+    "supabase/migrations/20270212004200_t2_bot_yadro_v1.acceptance.sql",
+    "supabase/migrations/20270212004210_t2_bot_hisob_v1.sql",
+    "supabase/migrations/20270212004210_t2_bot_hisob_v1.rollback.sql",
+    "supabase/migrations/20270212004210_t2_bot_hisob_v1.acceptance.sql",
+    "supabase/migrations/20270212004220_t2_ai_ishchi_toxtat_v1.sql",
+    "supabase/migrations/20270212004220_t2_ai_ishchi_toxtat_v1.rollback.sql",
+    "supabase/migrations/20270212004220_t2_ai_ishchi_toxtat_v1.acceptance.sql",
+    "supabase/tests/bot-pglite.mjs",
+    ".github/workflows/kutilmoqda-sql.yml",
+    ".github/workflows/botlar-kunlik.yml",
+    "frontend/functions/_shared/bot-katalog.ts",
+    "frontend/functions/api/telegram/botlar.ts",
+    "frontend/functions/api/telegram/botlar.test.ts",
+    "frontend/functions/api/ai-ishchi-bot.test.ts",
+    "frontend/src/admin/sahifalar/BotlarPanel.tsx",
+    "frontend/src/admin/sahifalar/botlar-panel.test.tsx",
+    "frontend/src/i18n/lugat/qism/f6-botlar.json"
+  ],
+  "note": "Migratsiyalarni egasi qo'llaydi (prodga yozilmaydi). Telegramga haqiqiy xabar yuborilmaydi (testlarda soxta). Umumiy fayllarga (suhbat.ts, ai-ishchi.ts, AiAgentlar.tsx, src/api/ai-ishchi.ts, ai-ishchilar.yml, fon-ishlar-holati.yml, site-i18n) minimal tegiladi."
+}

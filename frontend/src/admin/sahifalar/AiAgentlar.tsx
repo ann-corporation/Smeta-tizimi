@@ -22,7 +22,7 @@ import { narxOgish } from '../../lib/narx-korinish';
 import { OgishMeter } from '../../components/narx/NarxKorinish';
 import { AgentModellar } from './AgentModellar';
 import { AgentTakliflar } from './AgentTakliflar';
-import { AiIshchilar } from './AiIshchilar';
+import { BotlarPanel } from './BotlarPanel';
 
 /** Ishga tushiriladigan ishchi agentlar (server: functions/api/agent-control.ts ISHCHILAR). */
 const ISHCHILAR = {
@@ -32,7 +32,7 @@ const ISHCHILAR = {
 } as const;
 
 export default function AiAgentlar() {
-  const { joriy, superadmin } = useKompaniya();
+  const { joriy } = useKompaniya();
   const [data, setData] = useState<AgentControlReadModel | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,11 +64,11 @@ export default function AiAgentlar() {
     <div className="p-4 space-y-3">
       <div>
         <h1 className="fz-pagehead__title">{t('AI ishchilar (agentlar)')}</h1>
-        <p className="fz-pagehead__desc">{t('Haqiqiy ishlaydigan AI ishchilar: faktlarni bazadan yig‘adi, AI qisqa xulosa yozadi. Natija — kartochka: «Qabul qilish» yoki «Rad etish». Qabul qilinmagani 30 kunda o‘chadi. Pul va hujjatga o‘zi tegmaydi.')}</p>
+        <p className="fz-pagehead__desc">{t('Botlar: Kutilmoqda, F-2 tayyorlik, Ombor. Pul va hujjatga o‘zi tegmaydi.')}</p>
       </div>
       {joriy?.id && <AgentKompaniyaSozlama kompaniyaId={joriy.id} />}
-      {joriy?.id && <AiIshchilar kid={joriy.id} tizim={false} />}
-      {superadmin && <AiIshchilar kid={null} tizim />}
+      {/* F6 (egasi 08.12): fon «AI ishchilar» to'xtatildi (30 kunda 0 qabul) — o'rniga botlar. Eski panel AiIshchilar.tsx ulanmagan; qaytarish: 20270212004220 rollback. */}
+      <BotlarPanel kid={joriy?.id ?? null} />
       {joriy?.id && (
         <details className="fz-panel">
           <summary className="cursor-pointer text-sm font-medium">{t('Kompaniya AI sozlamalari (admin)')}</summary>

@@ -16,6 +16,7 @@ import { ROLE_PERMISSIONS, type CompanyMembershipRole } from '../company-authori
 import { menyuRuxsati } from '../company-authorization/route-permission';
 import { menyuModulYoqilgan } from '../modullar';
 import { menyuRolYopiq } from './menyuRolYopiq';
+import { yashirinSahifami } from './yashirinSahifalar';
 import { KUNDALIK_ISHLAR, NAV_GURUHLAR, NAV_SAHIFALAR, faqatSuperadminYolmi, ruxsatMos, type NavGuruh, type NavIkonka, type NavQatlam } from './navReestr';
 import { ILOVALAR, type IlovaKod, type IlovaTa } from '../ilova/ilovalar';
 
@@ -58,6 +59,7 @@ export function sahifaKorinadi(guruh: Pick<NavGuruh, 'qatlam'>, yol: string, k: 
   if (yol === TIZIM_XARITASI_YOL) return k.tizimXaritasi === true;
   if (guruh.qatlam === 'platforma' || faqatSuperadminYolmi(yol)) return k.superadmin;
   if (k.superadmin) return true;
+  if (yashirinSahifami(yol)) return false;
   if (menyuRolYopiq(k.rol, yol)) return false;
   const r = menyuRuxsati(yol);
   return r != null && ruxsatMos(r, ruxsatlar(k));

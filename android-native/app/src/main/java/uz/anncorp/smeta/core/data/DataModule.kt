@@ -51,6 +51,10 @@ object DataModule {
     fun apiClient(tokens: TokenStore, events: AuthEvents, json: Json, http: OkHttpClient, tasdiq: TasdiqStore) =
         ApiClient(BuildConfig.API_BASE_URL.toHttpUrl(), tokens, events, json, BuildConfig.VERSION_NAME, http, tasdiq)
 
+    /** F3 push: bitta WebSocket (`/api/suhbat-ws`), ilova oldingi planda bo'lganda ulanadi (HomeScreen); FCM klienti yo'q. */
+    @Provides @Singleton
+    fun pushUlanish(api: ApiClient) = uz.anncorp.smeta.core.suhbat.PushUlanish(api.http, BuildConfig.API_BASE_URL.toHttpUrl())
+
     /** QULF: in-memory step-up marker, server QULF client and the app-lock controller (also the ApiClient's step-up handler). */
     @Provides @Singleton
     fun tasdiqStore() = TasdiqStore()

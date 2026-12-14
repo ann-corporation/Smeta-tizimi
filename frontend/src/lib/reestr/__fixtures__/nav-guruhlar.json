@@ -10,17 +10,6 @@
         "ikonka": "BarChart",
         "sahifalar": [
           {
-            "yol": "/admin/pult",
-            "ilova": "yadro",
-            "nom": "Direktor pulti",
-            "ruxsat": [
-              "control.company.read",
-              "financial.write"
-            ],
-            "modul": "module.erp",
-            "scope": "COMPANY_SCOPED"
-          },
-          {
             "yol": "/admin/dashboard",
             "ilova": "yadro",
             "nom": "Rahbar paneli",
@@ -55,16 +44,6 @@
             ],
             "modul": "module.loyiha",
             "scope": "COMPANY_SCOPED"
-          },
-          {
-            "yol": "/admin/participants",
-            "ilova": "hujjat",
-            "nom": "Loyiha ishtirokchilari",
-            "ruxsat": [
-              "project.read"
-            ],
-            "modul": "module.loyiha",
-            "scope": "PROJECT_SCOPED"
           },
           {
             "yol": "/admin/mindmap",
@@ -426,6 +405,7 @@
             "ruxsat": [
               "control.company.read",
               "financial.write",
+              "project.read",
               "project.write",
               "object.write"
             ],
@@ -689,18 +669,13 @@
               "project.write",
               "object.write",
               "warehouse.read",
+              "warehouse.write",
               "procurement.read",
               "logistics.read",
               "logistics.trip"
             ],
             "modul": "module.erp"
-          }
-        ]
-      },
-      {
-        "nom": "Zayavkalar",
-        "ikonka": "ClipboardList",
-        "sahifalar": [
+          },
           {
             "yol": "/admin/xarid",
             "ilova": "xarid",
@@ -714,20 +689,6 @@
               "accounting.write"
             ],
             "modul": "module.erp"
-          },
-          {
-            "yol": "/admin/zayavka",
-            "ilova": "xarid",
-            "nom": "Zayavkalar",
-            "ruxsat": [
-              "control.company.read",
-              "project.write",
-              "object.write",
-              "procurement.read",
-              "warehouse.write"
-            ],
-            "modul": "module.erp",
-            "qoshimcha": true
           }
         ]
       },
@@ -759,19 +720,6 @@
             "yol": "/admin/yuk-birjasi",
             "ilova": "logistika",
             "nom": "Yuk birjasi",
-            "ruxsat": [
-              "control.company.read",
-              "project.write",
-              "object.write",
-              "procurement.read"
-            ],
-            "modul": "module.erp",
-            "qoshimcha": true
-          },
-          {
-            "yol": "/admin/yuk-chaqirish",
-            "ilova": "logistika",
-            "nom": "Yuk chaqirish",
             "ruxsat": [
               "control.company.read",
               "project.write",
@@ -860,13 +808,13 @@
         ]
       },
       {
-        "nom": "Kadrlar va texnika",
+        "nom": "Texnika",
         "ikonka": "Users",
         "sahifalar": [
           {
             "yol": "/admin/erp",
             "ilova": "hr",
-            "nom": "Kadrlar va texnika",
+            "nom": "Texnika",
             "ruxsat": [
               "control.company.read",
               "project.write",

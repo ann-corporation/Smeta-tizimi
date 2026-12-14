@@ -97,6 +97,17 @@ export function PultPlitkalari({ d }: { d: RahbarPult }) {
   );
 }
 
+/** Rahbar paneliga ko'chirilgan «oltita plitka» (eski Direktor pulti, egasi 2026-12-14): so'rov FAQAT blok ochilganda ketadi (`rahbar_pult_v1`, tayyor hisoblar keshi). */
+export function PultXulosa({ kompaniyaId }: { kompaniyaId: number }) {
+  const q = useRahbarPult(kompaniyaId);
+  if (q.isLoading && !q.isError) return <Skelet qatorlar={3} />;
+  if (q.isError) return (
+    <div role="alert" className="fz-note fz-note--danger"><AlertTriangle aria-hidden="true" /><span>{t('Ma’lumotni olib bo‘lmadi')}.</span>
+      <button type="button" className="fz-btn fz-btn--sm ml-auto" onClick={() => void q.refetch()} disabled={q.isFetching}>{t('Qayta urinish')}</button></div>
+  );
+  return q.data ? <PultPlitkalari d={q.data} /> : null;
+}
+
 export default function DirektorPult() {
   const { joriy } = useKompaniya();
   const q = useRahbarPult(joriy?.id);

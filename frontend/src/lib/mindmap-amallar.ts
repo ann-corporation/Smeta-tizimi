@@ -13,6 +13,7 @@
  */
 import { t } from '../i18n/til';
 import { navSahifa } from './nav/navReestr';
+import { SAHIFALAR } from './reestr/sahifa';
 import { sahifaKorinadi } from './nav/navFiltr';
 import { AZOLAR_YOLI, SAHIFA_YOLI, obyektHolatYoli, obyektPtoYoli, obyektZayavkaYoli } from './mindmap-yollar';
 import type { RuxsatKirish } from './mindmap-ruxsat';
@@ -107,8 +108,10 @@ const sahifaKontekst = (k: AmalKontekst) => ({ superadmin: k.superadmin, rol: k.
 /** Sahifa menyuda shu ko‘ruvchiga ko‘rinadimi (yagona navigatsiya reestri; reestrda yo‘q yo‘l — yopiq). */
 export function yolRuxsati(yol: string, k: AmalKontekst): boolean {
   const asos = yol.split('?')[0];
-  const s = navSahifa(asos);
-  return !!s && sahifaKorinadi(s.guruh, asos, sahifaKontekst(k));
+  /* Birlashtirilgan eski yo'l (Sahifa.eskiYollar, masalan /admin/zayavka) — yangi sahifa ruxsati bilan. */
+  const yangi = SAHIFALAR.find((x) => x.eskiYollar?.includes(asos))?.yol ?? asos;
+  const s = navSahifa(yangi);
+  return !!s && sahifaKorinadi(s.guruh, yangi, sahifaKontekst(k));
 }
 
 /** Capability bormi (superadmin — ha; eski javob — rol ko‘zgusi orqali `sahifaKorinadi` bilan bir xil manba). */
