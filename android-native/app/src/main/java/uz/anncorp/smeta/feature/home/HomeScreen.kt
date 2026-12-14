@@ -117,6 +117,10 @@ fun HomeScreen(
     var searchSheet by rememberSaveable { mutableStateOf(false) }
     var asbobQuery by rememberSaveable { mutableStateOf("") }
     val workspace by vm.workspace.collectAsStateWithLifecycle()
+    // F3 push: WS faqat ilova oldingi planda; Bosh nishoni — suhbatlardagi o'qilmaganlar (push'dan).
+    val push by vm.pushHolat.collectAsStateWithLifecycle()
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { vm.pushBoshla() }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { vm.pushToxtat() }
     val openObject: (Long) -> Unit = { vm.opened(it); onOpenObject(it) }
 
     // A fresh account (Google / Telegram / e-mail sign-up) has no workplace: create one, join with a code, or carry on without.
@@ -178,7 +182,7 @@ fun HomeScreen(
                 QQobiqShell(
                     places, selected = when (tab) { 3 -> "bosh"; 4 -> "profil"; SUHBAT_TAB -> "suhbat"; AI_TAB -> "ai"; else -> "asboblar" },
                     onSelect = { id -> tab = when (id) { "bosh" -> 3; "profil" -> 4; "suhbat" -> SUHBAT_TAB; "ai" -> AI_TAB; else -> ASBOB_TAB } },
-                    modifier = Modifier.navigationBarsPadding(), showBar = !keyboardOpen,
+                    modifier = Modifier.navigationBarsPadding(), showBar = !keyboardOpen, badges = mapOf("bosh" to push.oqilmagan),
                 ) { content() }
             } else content()
         }

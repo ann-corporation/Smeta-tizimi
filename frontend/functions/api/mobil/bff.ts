@@ -2,6 +2,7 @@ import { imzola, sessiyaOl, SESSIYA_MUDDAT_MS } from '../../_shared/auth';
 import { base64url, bindBffDevice, enrollDevice, DESKTOP_SESSION_MS, desktopDenyCode, desktopFail, desktopRpc, deviceHash, ilovaVersiya, platforma, verifiedDesktopDevice, type DesktopEnv } from '../../_shared/desktop-device';
 import { onRequest as existingMiddleware } from '../_middleware';
 import { onRequestGet as sessionGet } from '../sessiya';
+import { onRequestGet as menGet } from '../men';
 import { onRequestGet as packetGet } from '../obyekt-paket';
 import { onRequestGet as tugunSummaGet } from '../obyekt-tugun-summa';
 import { onRequestPost as sbPost } from '../sb';
@@ -43,6 +44,7 @@ type Env = DesktopEnv & Record<string, any>;
 // Static imports only. This is not a network proxy and cannot reach arbitrary URLs.
 const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/sessiya': { GET: sessionGet },
+  '/api/men': { GET: menGet },
   '/api/ish-joyi': { GET: workplaceGet, POST: workplacePost },
   '/api/modullarim': { GET: modulesGet, POST: modulesPost },
   '/api/company': { GET: companyGet, POST: companyPost },
@@ -90,7 +92,7 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/kutilmoqda': { GET: kutilmoqdaGet },
 } as never;
 const MOBIL_SESSIYALAR_AMAL: ReadonlySet<string> = new Set(['bekor','boshqalar_bekor']);
-export const MOBIL_PATH = /^\/api\/(sessiya|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda)(?:\?[^#\s]*)?$/;
+export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda)(?:\?[^#\s]*)?$/;
 /** /api/profil also hosts account-security actions (parol, google/telegram ulash, hisob_birlashtir, usul_uz, birlashtir_*): the native device token may NOT reach them.
  *  Exposed: GET (own profile + session window), the @username / people-search / invite-answer actions (USERNAME_V1), `yangila` (name, phone, language, avatar colour)
  *  and `boshqa_sessiyalar_chiqish` (sign out everywhere; the BFF re-enrols THIS device so it stays signed in, see reissueDevice). */

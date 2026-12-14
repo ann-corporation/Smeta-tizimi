@@ -657,3 +657,25 @@ export default function BoshqaruvPanel() {
     </Sahifa>
   );
 }
+
+
+/* ───────── Qobiq (F4): «Pult» qatlami — yuqoridagi MAVJUD bo'limlarning o'zi (AI muhandis, Funksiyalar va tizim — olib tashlangan) ───────── */
+export type PultBolimKod = 'kompaniyalar' | 'foydalanuvchilar' | 'tarif' | 'ai' | 'audit' | 'soglik' | 'kontent';
+
+export function PultQatlamBolimi({ bolim }: { bolim: PultBolimKod }) {
+  const { joriy } = useKompaniya();
+  const komp = useOqi<BKompaniya[]>('kompaniyalar', {}, '');
+  if (komp.xato && /superadmin/i.test(komp.xato)) return <Xato x={t('Bu bo‘lim faqat platforma superadmini uchun.')} />;
+  const royxat = komp.d ?? [];
+  return (
+    <div className="flex flex-col gap-4" data-testid={`pult-${bolim}`}>
+      {bolim === 'kompaniyalar' && <><PultBolimi kompaniyalar={komp.d} kompaniyaId={joriy?.id ?? null} /><Kompaniyalar d={komp.d} xato={komp.xato} yukla={() => void komp.yukla()} /></>}
+      {bolim === 'foydalanuvchilar' && <Foydalanuvchilar kompaniyalar={royxat} />}
+      {bolim === 'tarif' && <><Tolovlar /><TokenHisobi kompaniyalar={royxat} /><Sozlamalar kompaniyaId={joriy?.id ?? null} /></>}
+      {bolim === 'ai' && <Suspense fallback={<Yuklanmoqda />}><AiMarkaz kompaniyalar={royxat.map((k) => ({ id: k.id, nom: k.nom }))} /></Suspense>}
+      {bolim === 'audit' && <Audit kompaniyalar={royxat} />}
+      {bolim === 'soglik' && <><Umumiy /><Suspense fallback={<Yuklanmoqda />}><TelegramBotPanel /></Suspense></>}
+      {bolim === 'kontent' && <Suspense fallback={<Yuklanmoqda />}><div className="space-y-4"><NarxIndeksPaneli /><CatalogReleasePanel /></div></Suspense>}
+    </div>
+  );
+}

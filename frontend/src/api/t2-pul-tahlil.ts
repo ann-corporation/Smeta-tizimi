@@ -3,7 +3,7 @@ import { yozAmali, type AktNatija } from './supabase';
 import type { PulKesim, PulUstamali } from '../lib/pul-tahlil';
 import { ogirYuklashKut } from './ogir-sorov-navbat';
 
-/** Rahbarlar uchun pul tahlili (egasi 2026-10-24). O'qish: /api/sb `pul_tahlil_v1` (stable, a'zolik + f2.read + financial.read). */
+/** Rahbarlar uchun pul tahlili (egasi 2026-10-24). O'qish: /api/sb `pul_tahlil_v2` (stable, a'zolik + f2.read + financial.read). */
 export type PulDalilQator = {
   qator_id: number; obyekt_id: number; kod: string | null; nom: string | null; tur: string | null; kat: string | null;
   smeta_summa: number | null; f2_summa: number | null; aktlar: Array<{ akt_id: number; raqam: string | null; oy: string }> | null;

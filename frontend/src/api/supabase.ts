@@ -1326,10 +1326,12 @@ export async function sbButunlayOchirish(jadval: string, id: number, nomi: strin
    keyin ham. Endi `t2_korzinka` VIEW orqali (3 jadval — t2_obyekt/
    t2_shaxsiy_smeta/t2_sklad_harakat — birlashgan, `jadval` ustuni
    bilan) va kompaniya bo'yicha filtrlangan holda o'qiydi. */
-export function sbKorzinkaOqish(kompaniyaId?: number | null) {
-  return sbOqi<{ id: number; nomi: string; jadval: string; kompaniya_id: number; ochirilgan_vaqt: string }>({
+export function sbKorzinkaOqish(kompaniyaId?: number | null, ochirganId?: number | null) {
+  // ochirganId — «Men» korzinkasi: faqat shu foydalanuvchi o'chirganlar SERVERda filtrlanadi (F4).
+  const filtrlar = [kompaniyaId ? 'kompaniya_id=eq.' + kompaniyaId : '', ochirganId ? 'ochirgan_id=eq.' + ochirganId : ''].filter(Boolean);
+  return sbOqi<{ id: number; nomi: string; jadval: string; kompaniya_id: number; ochirilgan_vaqt: string; ochirgan_id?: number | null }>({
     jadval: 't2_korzinka',
-    filtr: kompaniyaId ? 'kompaniya_id=eq.' + kompaniyaId : undefined,
+    filtr: filtrlar.length ? filtrlar.join('&') : undefined,
     tartib: 'ochirilgan_vaqt.desc',
     limit: 500,
   });

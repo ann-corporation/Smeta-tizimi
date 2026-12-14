@@ -62,12 +62,20 @@ class HomeViewModel @Inject constructor(
     private val company: uz.anncorp.smeta.core.data.CompanyRepository,
     private val workspaces: uz.anncorp.smeta.core.data.WorkspaceRepository,
     private val sinovRepo: uz.anncorp.smeta.core.data.SinovRepository,
+    private val push: uz.anncorp.smeta.core.suhbat.PushUlanish,
 ) : ViewModel() {
     private val _state = MutableStateFlow(HomeState(theme = prefs.theme.value, qobiq = prefs.qobiq.value))
     val state: StateFlow<HomeState> = _state.asStateFlow()
 
     /** The selected cabinet's server-driven workspace (shared with the hub): drives the cabinet switcher in the top bar. */
     val workspace: StateFlow<uz.anncorp.smeta.core.data.Workspace?> = workspaces.current
+
+    /** F3 push: suhbatlardagi o'qilmaganlar (Bosh nishoni) — WS dan, HTTP so'rovisiz. */
+    val pushHolat: StateFlow<uz.anncorp.smeta.core.suhbat.PushHolat> = push.holat
+
+    /** Ilova oldingi planga chiqqanda ulanadi (demo'da yo'q); fonga o'tganda yopiladi — FCM yo'q, fonda polling ham yo'q. */
+    fun pushBoshla() { if (!uz.anncorp.smeta.core.demo.Demo.enabled(appContext)) push.boshla(viewModelScope) }
+    fun pushToxtat() = push.toxtat()
 
     init { load() }
 

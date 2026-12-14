@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/xarid-oddiy",
   "base_sha": "7434e6f6deec82d83eb13a9630df62a61b7bb2d2",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     ".github/workflows/zayavka-xarid-oddiy-sql.yml",
     "android-native/shared/src/main/resources/site-i18n/en.json",
