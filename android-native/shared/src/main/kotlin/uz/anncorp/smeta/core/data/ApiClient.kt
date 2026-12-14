@@ -32,6 +32,10 @@ private const val AVATAR_PATH = "/api/mobil/avatar"
 /** Identity reads that may be served from the session memo (revalidated after [MEMO_TTL_MS]); /api/sessiya is deliberately NOT here (revocation checks stay live). */
 private val MEMO_PATHS = setOf("/api/profil", "/api/company?me=1")
 private const val MEMO_TTL_MS = 60_000L
+/** One merged identity packet (/api/men: role, companies, balances, modules, permissions); the two reads below are served from it (5 min memo). */
+private const val MEN_PATH = "/api/men"
+private const val MEN_TTL_MS = 5 * 60_000L
+private const val MODULLARIM_PREFIX = "/api/modullarim?kompaniya_id="
 private const val AVATAR_READ_MAX = 3L * 1024 * 1024
 
 /** Emits when the server rejects the device credential or the user signs out; the UI returns to Login. */
@@ -145,8 +149,11 @@ class ApiClient(
     }
 
     private suspend fun coalesced(path: String): ApiResult {
+        if (path == "/api/company?me=1" || path.startsWith(MODULLARIM_PREFIX)) menSlice(path)?.let { return it }
         val key = (tokens.token() ?: "") + "|" + path
-        if (path in MEMO_PATHS) memo[key]?.let { (t, r) -> if (nowMs() - t < MEMO_TTL_MS) return r else memo.remove(key) }
+        val memoPath = path in MEMO_PATHS || path.startsWith(MEN_PATH)
+        val ttl = if (path.startsWith(MEN_PATH)) MEN_TTL_MS else MEMO_TTL_MS
+        if (memoPath) memo[key]?.let { (t, r) -> if (nowMs() - t < ttl) return r else memo.remove(key) }
         val mine = kotlinx.coroutines.CompletableDeferred<ApiResult>()
         val other = inflight.putIfAbsent(key, mine)
         if (other != null) {
@@ -157,11 +164,27 @@ class ApiClient(
         }
         try {
             val r = bffStepUp(path, "GET", null, null)
-            if (r.ok && path in MEMO_PATHS) memo[key] = nowMs() to r
+            if (r.ok && memoPath) memo[key] = nowMs() to r
             if (r.unauthorized) memo.clear()
             mine.complete(r)
             return r
         } catch (t: Throwable) { mine.completeExceptionally(t); throw t } finally { inflight.remove(key, mine) }
+    }
+
+    @Volatile private var menKid: Long = 0
+
+    /** Answers `/api/company?me=1` and `/api/modullarim?kompaniya_id=N` from the single /api/men packet; null (-> legacy endpoint) if the packet or the slice is missing. */
+    private suspend fun menSlice(path: String): ApiResult? {
+        val kid = if (path.startsWith(MODULLARIM_PREFIX)) path.removePrefix(MODULLARIM_PREFIX).toLongOrNull()?.also { menKid = it } else menKid.takeIf { it > 0 }
+        val packet = coalesced(if (kid != null) "$MEN_PATH?kompaniya_id=$kid" else MEN_PATH)
+        val obj = (packet.body as? JsonObject)?.takeIf { packet.ok } ?: return null
+        if (path == "/api/company?me=1") {
+            val men = obj["men"] as? JsonObject ?: return null
+            return ApiResult(200, men)
+        }
+        val tanlov = obj["tanlov"] as? JsonObject ?: return null
+        if ((obj["kompaniya_id"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() != kid) return null
+        return ApiResult(200, JsonObject(tanlov + ("ok" to kotlinx.serialization.json.JsonPrimitive(true))))
     }
 
     private suspend fun bffStepUp(path: String, method: String, body: JsonElement?, etag: String?): ApiResult {
