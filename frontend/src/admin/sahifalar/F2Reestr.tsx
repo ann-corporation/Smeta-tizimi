@@ -8,7 +8,7 @@
  * (import · tizimda · manbasi aniqlanmagan), holatlar — so'z bilan (chip/shtamp), F2 tarixiga to'g'ridan-to'g'ri havola.
  * Summalar F2 hujjat jami (ustamasiz) — ustamali summa obyekt kategoriyasi kesimisiz hisoblanmaydi. Smeta ustuni — sukut QQS bilan (egasi 2026-10-27).
  */
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { F2BittaBanner } from './F2BittaBanner';
 import { oyTakrorlari } from '../../lib/f2-bitta-qoida';
@@ -26,7 +26,8 @@ import { SummaKesimi } from '../../umumiy/ui/SummaKesimi';
 import { useRahbarPanel } from '../../api/t2-rahbar-panel';
 import { paketUchligi, type SummaPaket } from '../../lib/summa-paket';
 import { paketlarJami, type TafsilQism } from '../../lib/summa-tafsilot';
-import { F2ReestrOylik } from '../../components/f2-hujjat/F2ReestrOylik';
+/* recharts (≈260 KB) faqat reestr ochilgach yuklanadi. */
+const F2ReestrOylik = lazy(() => import('../../components/f2-hujjat/F2ReestrOylik').then((m) => ({ default: m.F2ReestrOylik })));
 import { F2DavomRoyxat } from './F2DavomRoyxat';
 import { F2OylikPaket } from './F2OylikPaket';
 import { F2Portfel } from './F2Portfel';
@@ -310,7 +311,7 @@ export default function F2Reestr() {
           <F2OylikPaket kompaniyaId={kompaniyaId} malumot={malumot} tashkilot={joriy?.nom ?? null} yangila={yangilaJim} />
         </details>
       )}
-      {reestr && <F2ReestrOylik aktlar={reestr.qatorlar.flatMap(q => q.aktlar)} />}
+      {reestr && <Suspense fallback={null}><F2ReestrOylik aktlar={reestr.qatorlar.flatMap(q => q.aktlar)} /></Suspense>}
       {malumot && malumot.manbaXato > 0 && <div role="status" className="fz-note fz-note--warn"><AlertTriangle aria-hidden="true" /><span>{t('{n} ta aktning manbasi o‘qilmadi — ular «aniqlanmadi» deb ko‘rsatilgan.', { n: malumot.manbaXato })}</span></div>}
 
       {reestr && <section className="fz-card flex flex-wrap items-end gap-3 p-3 text-[12px]">

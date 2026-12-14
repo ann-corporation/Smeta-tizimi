@@ -66,6 +66,11 @@ export type AosrKirish = {
   ilova?: { hajm?: readonly AosrHajmQator[]; lab?: AosrLabIlova | null };
   /** 3-bo'limda sertifikat/pasport joyi (to'ldirish chizig'i) — sukut true. */
   sertifikatJoyi?: boolean;
+  /** Seriya nomi (t2_aosr_seriya, 20270212003000): shablon sarlavhasida raqamdan keyin. */
+  seriyaNom?: string | null;
+  /** Sinov akti parametrlari (t2_aosr_sinov) va asos АОСР/АУ raqami: shablonning 1-bandida. */
+  sinov?: import('./aosr-shablon/sinov-matn').AosrSinovKirish | null;
+  asosRaqam?: string | null;
 };
 
 /** «Sanasiz chop etish»: akt, boshlanish va tugash sanalari bo'sh qoladi (egasi o'zi qo'lda qo'yadi). */

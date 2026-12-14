@@ -9,6 +9,7 @@
 import { vaqtliOqish } from './vaqtli-fetch';
 import { useQuery } from '@tanstack/react-query';
 import { boshqaruvOqi, type BFoydalanuvchi } from './t2-boshqaruv';
+import { menPaketOl } from './men-paket';
 
 export type TizimHolat = 'ok' | 'diqqat' | 'xato';
 export type TizimModulKod = 'smeta' | 'fakt' | 'f2' | 'nakopitelniy' | 'sverka' | 'ombor' | 'agentlar';
@@ -90,6 +91,8 @@ export type TizimRuxsatHolati = { ruxsat: boolean; superadmin: boolean };
 
 /** Yengil tekshiruv: joriy foydalanuvchi tizim xaritasini ko'ra oladimi. Xato — `ruxsat: false` (yopiq bo'lib qoladi). */
 export async function tizimRuxsatTekshir(): Promise<TizimRuxsatHolati> {
+  const pk = await menPaketOl();
+  if (pk.holat === 'bor' && pk.paket.tizim_ruxsat) return pk.paket.tizim_ruxsat;
   const r = await sbOqi<{ ok: true; ruxsat: boolean; superadmin: boolean }>({ soro: 'tizim_xaritasi_ruxsat_tekshir_v1' });
   return r.ok ? { ruxsat: r.natija.ruxsat === true, superadmin: r.natija.superadmin === true } : { ruxsat: false, superadmin: false };
 }

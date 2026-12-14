@@ -305,6 +305,8 @@ const AMALLAR = {
   aosr_komissiya_toldir_v1: { rpc: 't2_aosr_komissiya_toldir_v1' },
   /* AOSR yadrosi (20270212003100): maydonlarni tahrirlash (dry_run standart true; yozishda operation_id), tuzilgan materiallar, komissiya. */
   aosr_tahrir_v1: { rpc: 't2_aosr_tahrir_v1' },
+  /* AOSR <-> «Akt generator» REYESTR sinxroni (20270212009400): dry_run standart true; QURAI ustun, faqat bo'sh maydonlar to'ldiriladi. */
+  aosr_reestr_sinx_v1: { rpc: 't2_aosr_reestr_sinx_v1' },
   aosr_fayl_biriktir_v1: { rpc: 't2_aosr_fayl_biriktir_v1' },
   /* AOSR <-> smeta ommaviy bog'lash (20270212000800): dry_run (standart) -> tasdiq; akt yo'q ishlar uchun QORALAMA. */
   aosr_bog_ommaviy_v1: { rpc: 't2_aosr_bog_ommaviy_v1' },
@@ -2542,6 +2544,21 @@ export const onRequestPost: PagesFunction<{
       if (!quruq && !uuidRe.test(operationId)) return Response.json({ ok: false, error: 'operation_id (UUID) majburiy' });
       const kv = Number(so.kutilgan_versiya);
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kompaniyaId, p_aosr_id: aosrId, p_maydon: so.maydon, p_kutilgan_versiya: Number.isInteger(kv) && kv > 0 ? kv : null, p_dry_run: quruq, p_operation_id: uuidRe.test(operationId) ? operationId : null };
+
+    } else if (amal === 'aosr_reestr_sinx_v1') {
+      const kompaniyaId = Number(so.kompaniya_id);
+      const obyektId = Number(so.obyekt_id);
+      if (!sess.foydalanuvchi_id || !Number.isInteger(kompaniyaId) || kompaniyaId <= 0 || !Number.isInteger(obyektId) || obyektId <= 0) {
+        return Response.json({ ok: false, error: 'kompaniya_id va obyekt_id majburiy' });
+      }
+      if (!Array.isArray(so.qatorlar) || !so.qatorlar.length || so.qatorlar.length > 2000
+        || so.qatorlar.some((q: unknown) => !q || typeof q !== 'object' || Array.isArray(q))) {
+        return Response.json({ ok: false, error: 'qatorlar (1-2000 ta REYESTR qatori) majburiy' });
+      }
+      const quruq = so.dry_run !== false;
+      if (!quruq && !uuidRe.test(operationId)) return Response.json({ ok: false, error: 'operation_id (UUID) majburiy' });
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kompaniyaId, p_obyekt_id: obyektId, p_qatorlar: so.qatorlar,
+        p_yarat: so.yarat === true, p_dry_run: quruq, p_operation_id: quruq ? null : operationId };
 
     } else if (amal === 'aosr_fayl_biriktir_v1') {
       const kompaniyaId = Number(so.kompaniya_id);

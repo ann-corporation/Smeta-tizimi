@@ -97,7 +97,10 @@ function OtishTugmalari({ royxat, ochish }: { royxat?: SahifaIshora[]; ochish: (
 }
 
 /** Kasb ishchisi bilan suhbat: har savolda AI qadamlari JONLI ko'rinadi; harakat takliflari tasdiq kartasi bilan keladi. */
-function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, onOtish, onOqildi, yordamchi, foydalanuvchiId = null, ixcham = false }: { ixcham?: boolean; foydalanuvchiId?: number | null; kompaniyaId: number | null; kasb: KasbIshchi | null; sahifa: string; generatsiya: number; tayyorSavol?: TayyorSavol | null; onOtish?: () => void; onOqildi?: () => void; yordamchi?: YordamchiUlanish }) {
+const POLL_MIN_MS = 3000;
+const POLL_MAX_MS = 30000;
+
+function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, onOtish, onOqildi, yordamchi, foydalanuvchiId = null, ixcham = false, faol = true }: { faol?: boolean; ixcham?: boolean; foydalanuvchiId?: number | null; kompaniyaId: number | null; kasb: KasbIshchi | null; sahifa: string; generatsiya: number; tayyorSavol?: TayyorSavol | null; onOtish?: () => void; onOqildi?: () => void; yordamchi?: YordamchiUlanish }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [xabarlar, setXabarlar] = useState<Xabar[]>([]);
@@ -524,15 +527,23 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     setXabarlar(next);
     return true;
   };
+  /* Sinxron so'rov: faqat panel ochiq va sahifa ko'rinib turganda; o'zgarish bo'lmasa oraliq 3s -> 30s gacha sekinlashadi
+     (AGENTS.md §7: bo'sh polling DB'ni yeydi). Faollik (xabar, matn, panel ochilishi) oraliqni yana 3s ga qaytaradi. */
+  const pollOraliq = useRef(POLL_MIN_MS);
+  const yopiqEdi = useRef(false);
+  useEffect(() => { pollOraliq.current = POLL_MIN_MS; }, [xabarlar.length, band, matn, faol]);
   useEffect(() => {
+    if (!faol) { yopiqEdi.current = true; return; }
     if (!tarixKalit || kompaniyaId == null || cacheLoading) return;
+    const birinchi = yopiqEdi.current ? 0 : POLL_MIN_MS;
+    yopiqEdi.current = false;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     let request: AbortController | null = null;
     let refreshAfterRequest = false;
     const schedule = (ms: number) => { if (!stopped) timer = setTimeout(() => { void poll(); }, ms); };
     async function poll() {
-      if (document.visibilityState === 'hidden') { schedule(3000); return; }
+      if (document.visibilityState === 'hidden') return; // ko'rinish qaytganda refreshNow qayta boshlaydi
       const active = new AbortController();
       request = active;
       const timeout = setTimeout(() => active.abort(), 8000);
@@ -542,17 +553,19 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       } finally {
         clearTimeout(timeout);
         request = null;
-        schedule(refreshAfterRequest ? 0 : ok ? 3000 : 30000);
+        schedule(refreshAfterRequest ? 0 : ok ? pollOraliq.current : POLL_MAX_MS);
+        if (ok) pollOraliq.current = Math.min(POLL_MAX_MS, pollOraliq.current * 2);
         refreshAfterRequest = false;
       }
     }
     const refreshNow = () => {
       if (document.visibilityState === 'hidden') return;
+      pollOraliq.current = POLL_MIN_MS;
       if (request) { refreshAfterRequest = true; return; }
       clearTimeout(timer);
       schedule(0);
     };
-    schedule(3000);
+    schedule(birinchi);
     window.addEventListener('online', refreshNow);
     document.addEventListener('visibilitychange', refreshNow);
     return () => {
@@ -562,7 +575,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
       window.removeEventListener('online', refreshNow);
       document.removeEventListener('visibilitychange', refreshNow);
     };
-  }, [tarixKalit, kompaniyaId, scope, cacheLoading]);
+  }, [tarixKalit, kompaniyaId, scope, cacheLoading, faol]);
   /* Ko'rinadigan ro'yxat: brauzer nusxasi + faqat serverda bor (boshqa qurilma) suhbatlar. */
   const allServerRows = useMemo(() => [...new Map([...(history?.rows ?? []), ...serverRoyxat].map(row => [row.id, row])).values()],
     [history, serverRoyxat]);

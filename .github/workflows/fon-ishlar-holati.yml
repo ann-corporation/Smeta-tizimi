@@ -31,7 +31,7 @@ jobs:
             echo "| Workflow | Oxirgi run | Natija | Oxirgi $N runda ehtimol no-op | Xulosa |"
             echo "|---|---|---|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
-          for wf in bilim-kuzatuv telegram-kunlik telegram-haftalik tajriba-tungi agent-task ai-ishchilar arxiv-tungi bildirishnoma-yetkaz hujjat-maydoni-kunlik hujjat-yangila; do
+          for wf in bilim-kuzatuv telegram-kunlik botlar-kunlik telegram-haftalik tajriba-tungi agent-task ai-ishchilar arxiv-tungi bildirishnoma-yetkaz hujjat-maydoni-kunlik hujjat-yangila; do
             if ! json=$(gh run list --repo "$REPO" --workflow "$wf.yml" --limit "$N" --json conclusion,status,createdAt,startedAt,updatedAt,event 2>/dev/null); then
               echo "::warning::fon-ishlar-holati: $wf.yml run ro'yxatini olib bo'lmadi."
               echo "| $wf | — | ro'yxat olinmadi | — | tekshiring |" >> "$GITHUB_STEP_SUMMARY"

@@ -78,12 +78,19 @@ class HubViewModel @Inject constructor(
     private val workspaces: uz.anncorp.smeta.core.data.WorkspaceRepository,
     private val rahbar: uz.anncorp.smeta.core.data.RahbarRepository,
     private val sinovRepo: uz.anncorp.smeta.core.data.SinovRepository,
+    private val push: uz.anncorp.smeta.core.suhbat.PushUlanish,
 ) : ViewModel() {
     private val _state = MutableStateFlow(HubUi())
     val state: StateFlow<HubUi> = _state.asStateFlow()
     private val query = MutableStateFlow("")
 
     init {
+        // F3 push: yangi bildirishnoma signali (yoki WS qayta ulanishi) — qo'ng'iroqcha hisobi bir marta qayta o'qiladi.
+        viewModelScope.launch {
+            push.hodisa.collect { h ->
+                if ((h is uz.anncorp.smeta.core.suhbat.PushHodisa.Signal && h.k == uz.anncorp.smeta.core.suhbat.PushSignal.BILDIRISH) || h is uz.anncorp.smeta.core.suhbat.PushHodisa.Qayta) refreshUnread()
+            }
+        }
         // Reload access + picks whenever the selected workplace changes.
         viewModelScope.launch {
             work.current.map { it?.companyId }.distinctUntilChanged().collect { id ->

@@ -12,6 +12,7 @@
  * (qiymat funksiyasi). Boshqa joy o'zgarmaydi. `null` qaytarsa shablondagi qiymat (to'ldirish chizig'i) qoladi — o'ylab topilmaydi.
  */
 import { aosrSana, AOSR_SARLAVHA, type AosrKirish, type AosrKomissiyaAzo } from '../aosr-export';
+import { birinchiBand } from './sinov-matn';
 
 export const CELLS_COMMON = {
   /** I2 — yuqori o'ng burchakdagi qisqa obyekt yozuvi (generator yozmaydi; QURAI da bo'lsa yoziladi). */
@@ -90,11 +91,11 @@ type Qoida = { katak: string; qiymat: (k: AosrKirish) => string | null };
 /** Umumiy maydonlar: har biri bitta qator. Yangi maydon — shu yerga bitta qator qo'shiladi. */
 export const UMUMIY_QOIDALAR: readonly Qoida[] = [
   { katak: CELLS_COMMON.sarlavhaObyekt, qiymat: (k) => bosh(k.sarlavhaObyekt) },
-  { katak: CELLS_COMMON.sarlavha, qiymat: (k) => `${AOSR_SARLAVHA[k.tur ?? 'aosr']} № ${toza(k.raqam)}`.trim() },
+  { katak: CELLS_COMMON.sarlavha, qiymat: (k) => `${AOSR_SARLAVHA[k.tur ?? 'aosr']} № ${toza(k.raqam)}${toza(k.seriyaNom) ? ` (${toza(k.seriyaNom)})` : ''}`.trim() },
   { katak: CELLS_COMMON.ishNomi, qiymat: (k) => bosh(k.ishNomi) },
   { katak: CELLS_COMMON.obyekt, qiymat: (k) => bosh(k.obyektNomi) },
   { katak: CELLS_COMMON.aktSana, qiymat: (k) => sanaQiymat(k.tugashSana ?? k.sana) },
-  { katak: CELLS_COMMON.ishTavsifi, qiymat: (k) => bosh(k.ishTavsifi) },
+  { katak: CELLS_COMMON.ishTavsifi, qiymat: (k) => birinchiBand(k) },
   { katak: CELLS_COMMON.loyihaHujjati, qiymat: (k) => bosh([toza(k.loyihaTashkiloti), toza(k.loyihaHujjati)].filter(Boolean).join(', ')) },
   { katak: CELLS_COMMON.materiallar, qiymat: (k) => bosh(k.materiallar) },
   { katak: CELLS_COMMON.chetlanishlar, qiymat: (k) => toza(k.chetlanishlar) || 'Нет' },

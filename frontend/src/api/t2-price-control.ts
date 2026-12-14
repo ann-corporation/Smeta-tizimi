@@ -37,13 +37,14 @@ async function soroOqi<T>(body: Record<string, unknown>): Promise<{ ok: boolean;
   }
 }
 
-/** Narx nazorati — og'ir RPC: navbat + dedupe + 45 s kesh. `yangi: true` (tahrirdan keyin) keshni chetlab o'tadi. */
+const PRICE_KESH_MS = 10 * 60_000;
+/** Narx nazorati — og'ir RPC: navbat + dedupe + 10 daqiqa kesh. `yangi: true` (tahrirdan keyin) keshni chetlab o'tadi. */
 export function priceControlOl(obyektId: number, opt: { yangi?: boolean } = {}): Promise<{ ok: boolean; qatorlar: PriceControlLine[]; error?: string; code?: string }> {
   return ogirRpc('price_control:' + obyektId, async () => {
     const r = await soroOqi<{ ok: boolean; qatorlar: PriceControlLine[] }>({ soro: 'price_control_v1', obyekt_id: obyektId });
     if (!r.ok || !r.natija || r.natija.ok !== true) return { ok: false, qatorlar: [], error: r.error || 'Narx nazorati o‘qilmadi', ...(r.code ? { code: r.code } : {}) };
     return { ok: true, qatorlar: r.natija.qatorlar || [] };
-  }, { ustuvor: OGIR_USTUVOR.narx, yangi: opt.yangi });
+  }, { ustuvor: OGIR_USTUVOR.narx, yangi: opt.yangi, ttlMs: PRICE_KESH_MS });
 }
 
 export type F2ExactLine = {

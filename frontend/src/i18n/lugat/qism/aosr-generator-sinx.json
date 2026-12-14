@@ -1,0 +1,106 @@
+{
+  "Sinxron tekshirilmadi: {x}": {
+    "ru": "Синхронизация не проверена: {x}",
+    "en": "Sync check failed: {x}"
+  },
+  "Faylda ACT_ID ustunli REYESTR varag‘i topilmadi": {
+    "ru": "В файле не найден лист РЕЕСТР со столбцом ACT_ID",
+    "en": "No REYESTR sheet with an ACT_ID column found in the file"
+  },
+  "Bir martada 2000 tagacha qator — faylni bo‘lib yuklang": {
+    "ru": "Не более 2000 строк за раз — загрузите файл частями",
+    "en": "Up to 2000 rows at a time — split the file"
+  },
+  "Sinxron qo‘llanmadi: {x}": {
+    "ru": "Синхронизация не применена: {x}",
+    "en": "Sync not applied: {x}"
+  },
+  "✓ Generator bilan sinxron: {y} ta akt yangilandi, {q} ta qoralama ochildi": {
+    "ru": "✓ Синхронизация с генератором: обновлено актов {y}, создано черновиков {q}",
+    "en": "✓ Synced with generator: {y} acts updated, {q} drafts created"
+  },
+  "Akt generator reyestri bilan sinxron": {
+    "ru": "Синхронизация с реестром генератора актов",
+    "en": "Sync with the act generator registry"
+  },
+  "Generator jadvalining REYESTR varag‘ini xlsx yoki csv qilib yuklang. Avval nima o‘zgarishi ko‘rsatiladi; QURAI dagi qiymat ustun, faqat bo‘sh sana va PDF to‘ldiriladi.": {
+    "ru": "Загрузите лист РЕЕСТР таблицы генератора в xlsx или csv. Сначала будет показано, что изменится; приоритет у значений QURAI, заполняются только пустые даты и PDF.",
+    "en": "Upload the generator's REYESTR sheet as xlsx or csv. You'll see what changes first; QURAI values win, only empty dates and PDF links are filled."
+  },
+  "REYESTR faylini tanlash": {
+    "ru": "Выбрать файл РЕЕСТР",
+    "en": "Choose REYESTR file"
+  },
+  "QURAI da yo‘q aktlarni qoralama sifatida ochish": {
+    "ru": "Создать черновики для актов, которых нет в QURAI",
+    "en": "Create drafts for acts missing in QURAI"
+  },
+  "Oldindan ko‘rish (hali hech narsa yozilmadi):": {
+    "ru": "Предпросмотр (пока ничего не записано):",
+    "en": "Preview (nothing written yet):"
+  },
+  "Natija:": {
+    "ru": "Результат:",
+    "en": "Result:"
+  },
+  "{j} qator · bog‘lanadi {b} · yangilanadi {y} · farq {f} · ziddiyat {z} · topilmadi {q} · ochiladi {o}": {
+    "ru": "строк {j} · связывается {b} · обновится {y} · расхождений {f} · конфликтов {z} · не найдено {q} · будет создано {o}",
+    "en": "{j} rows · linked {b} · updated {y} · differences {f} · conflicts {z} · not found {q} · to create {o}"
+  },
+  "Yangilanadi": {
+    "ru": "Будут обновлены",
+    "en": "Will be updated"
+  },
+  "Farqlar (QURAI qiymati qoladi)": {
+    "ru": "Расхождения (остаётся значение QURAI)",
+    "en": "Differences (QURAI value kept)"
+  },
+  "Ziddiyatlar (o‘tkazib yuborildi)": {
+    "ru": "Конфликты (пропущены)",
+    "en": "Conflicts (skipped)"
+  },
+  "QURAI da topilmadi": {
+    "ru": "Не найдено в QURAI",
+    "en": "Not found in QURAI"
+  },
+  "Qoralama ochildi": {
+    "ru": "Созданы черновики",
+    "en": "Drafts created"
+  },
+  "Bir nechta akt mos keladi (seriyani ko‘rsating)": {
+    "ru": "Подходит несколько актов (укажите серию)",
+    "en": "Several acts match (specify the series)"
+  },
+  "Akt boshqa generator ID siga bog‘langan": {
+    "ru": "Акт связан с другим ID генератора",
+    "en": "Act is linked to another generator ID"
+  },
+  "Bu ID boshqa obyektdagi aktga bog‘langan": {
+    "ru": "Этот ID связан с актом другого объекта",
+    "en": "This ID is linked to an act on another object"
+  },
+  "Faylda ID takrorlangan": {
+    "ru": "ID повторяется в файле",
+    "en": "ID repeated in the file"
+  },
+  "Seriya topilmadi": {
+    "ru": "Серия не найдена",
+    "en": "Series not found"
+  },
+  "Qator noto‘g‘ri": {
+    "ru": "Некорректная строка",
+    "en": "Invalid row"
+  },
+  "ACT_ID ham, raqam ham yo‘q": {
+    "ru": "Нет ни ACT_ID, ни номера",
+    "en": "Neither ACT_ID nor number"
+  },
+  "Akt tasdiqlangan — o‘zgartirilmaydi": {
+    "ru": "Акт утверждён — не изменяется",
+    "en": "Act is approved — not changed"
+  },
+  "Akt buyurtmachiga yuborilgan — o‘zgartirilmaydi": {
+    "ru": "Акт отправлен заказчику — не изменяется",
+    "en": "Act was sent to the client — not changed"
+  }
+}
