@@ -58,9 +58,9 @@ class QobiqReestrTest {
     }
 
     @Test fun f2_obyekt_sahifasi_saytdagidek() {
-        val t = QobiqIlova.obyektSahifaTablari(setOf("smeta", "fakt", "hujjat"), r)
-        assertEquals(listOf("holat", "fakt", "hujjatlar", "bitimlar"), t.map { it.kod })
-        assertEquals(r.obyektSahifa.tablar.map { it.nom }, t.map { it.nom })
+        val t = QobiqIlova.obyektSahifaTablari(setOf("smeta", "fakt", "hujjat", "f2", "moliya", "ombor"), r)
+        assertEquals(listOf("holat", "fakt", "hujjatlar", "f2", "pul", "ombor", "bitimlar"), t.map { it.kod })
+        assertEquals(listOf("f2-tayyorlash", "moliya", "logistika"), r.obyektSahifa.boshqaTugmalari.map { it.sahifa })
         assertTrue(t.filter { it.kod != "bitimlar" }.all { it.sahifa.native })
         assertFalse("Bitimlar ilovada o'z ekraniga ega emas — vebda", t.single { it.kod == "bitimlar" }.sahifa.native)
         assertEquals(listOf("bitimlar"), r.obyektSahifa.tablar.filter { it.faqatTomon }.map { it.kod })

@@ -33,6 +33,8 @@ data class QobiqHujjatTugma(val kod: String, val nom: String, val sahifa: String
 data class QobiqObyektSahifa(
     val tablar: List<QobiqObyektSahifaTab> = emptyList(),
     val hujjatTugmalari: List<QobiqHujjatTugma> = emptyList(),
+    /** Eski obyekt tablari (F-2 tayyorlash, Pul, Ombor): saytda «Boshqa» tabi plitkalari, ilovada alohida tab bo'lib ochiladi. */
+    val boshqaTugmalari: List<QobiqHujjatTugma> = emptyList(),
 )
 
 @Serializable
@@ -179,9 +181,15 @@ object QobiqIlova {
      * (Smeta va fakt, Fakt, Hujjatlar); `sahifa == null` (Bitimlar) — ilovada hali o'z ekrani yo'q: `native = false`, veb'da ochiladi.
      */
     fun obyektSahifaTablari(mavjud: Set<String>, r: QobiqReestr = reestr): List<IlovaObyektTab> =
-        r.obyektSahifa.tablar.map { t ->
-            IlovaObyektTab(t.kod, t.nom, t.sahifa?.let { sahifa(it, t.nom, mavjud) } ?: IlovaSahifa(t.kod, t.nom, null, false))
+        r.obyektSahifa.tablar.flatMap { t ->
+            // «Boshqa» saytda plitkalar; ilovada har plitka o'z ekraniga ega alohida tab (F-2, Pul, Ombor yo'qolmaydi).
+            if (t.kod == "boshqa") r.obyektSahifa.boshqaTugmalari.map { b -> IlovaObyektTab(b.kod, b.nom, sahifa(b.sahifa, b.nom, mavjud)) }
+            else listOf(IlovaObyektTab(t.kod, t.nom, t.sahifa?.let { sahifa(it, t.nom, mavjud) } ?: IlovaSahifa(t.kod, t.nom, null, false)))
         }
+
+    /** Ilova qobig'ida (Windows Shell) HAQIQATAN ko'rinadigan obyekt tablari: faqat o'z ekrani borlari (Bitimlar — vebda). Shell ham, test ham shu ro'yxatni ishlatadi. */
+    fun obyektTablariIlovada(mavjud: Set<String>, r: QobiqReestr = reestr): List<IlovaObyektTab> =
+        obyektSahifaTablari(mavjud, r).filter { it.sahifa.native }
 
     /** Reestrdagi barcha sahifa kalitlari (asboblar, obyekt tablari, «+» bandlari, obyektlar umumiy ko'rinishi). */
     fun barchaKalitlar(r: QobiqReestr = reestr): Set<String> = buildSet {
@@ -189,6 +197,7 @@ object QobiqIlova {
         r.obyektTablari.forEach { add(it.sahifa) }
         r.obyektSahifa.tablar.mapNotNullTo(this) { it.sahifa }
         r.obyektSahifa.hujjatTugmalari.forEach { add(it.sahifa) }
+        r.obyektSahifa.boshqaTugmalari.forEach { add(it.sahifa) }
         r.qoshish.mapNotNullTo(this) { it.sahifa }
         r.obyektlarUmumiy?.let { add(it) }
     }

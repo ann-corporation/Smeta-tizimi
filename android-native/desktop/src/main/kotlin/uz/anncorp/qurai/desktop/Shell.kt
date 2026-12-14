@@ -260,9 +260,9 @@ fun MainScreen(sv: Services, me: SessionUser) {
         val groups = remember(lang) {
             QobiqIlova.asboblar(Mod.ids).map { g -> QAsbobGuruhi(I18n.t(g.guruh, lang), g.sahifalar.map { QAsbob(it.kalit, I18n.t(it.nom, lang), it.ilovaId, it.native) }) }
         }
-        // F2: same tab structure as the site's Obyekt page (Smeta va fakt, Fakt, Hujjatlar, Bitimlar). Windows has own screens for the first three;
+        // F2: same tab structure as the site's Obyekt page (Smeta va fakt, Fakt, Hujjatlar, Bitimlar). Windows has own screens for all but Bitimlar (Boshqa's F-2/Pul/Ombor are separate tabs here);
         // Bitimlar (read-only deals) has none yet, so it is not shown here (opens on the web), nothing is invented.
-        val tabs = remember(lang) { QobiqIlova.obyektSahifaTablari(Mod.ids).filter { it.sahifa.native } }
+        val tabs = remember(lang) { QobiqIlova.obyektTablariIlovada(Mod.ids) }
         QQobiqShell(
             railItems, qSection, { id -> if (id == "bosh") openMod(Mod.Today.id) else { qSection = "asboblar"; qTool = false; jarvisOpen = false } },
             badges = mapOf("bosh" to unread),
