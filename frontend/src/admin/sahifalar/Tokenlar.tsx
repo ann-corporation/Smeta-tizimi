@@ -1,11 +1,13 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Coins, CreditCard, Crown, ReceiptText } from 'lucide-react';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { yangiOperationId } from '../../api/supabase';
 import { narxHisob, tokenHolatOl, tokenKvitansiyalar, tokenXato, tolovSorovYarat, type NarxTafsilot, type TokenHarakat, type TokenHolat, type TokenKvitansiya } from '../../api/t2-token';
+import { tolovBuyurtma, tolovSozlamaOl, type TolovProvayder, type TolovSozlama } from '../../api/t2-tolov';
+import { TolovNatija } from './TolovNatija';
 import { qqsBilan, sonMatn } from '../../lib/kvitansiya/qqs';
 import { TokenKvitansiyalar } from './TokenKvitansiyalar';
 import { t, tilLocale } from '../../i18n/til';
@@ -110,6 +112,25 @@ export function Tokenlar() {
   // Real 43 qatorli F2: 792 to'ldirilgan katakdan 213 tasini tizim hisoblagan (formula) — faqat shular sanaladi.
   const f2Misol = useMemo(() => narxHisob(h?.narxlar.find((n) => n.amal === 'f2_hujjat'), 213, h?.sozlama), [h]);
 
+  /* Onlayn toʻlov (Payme/Click): paket -> usul -> provayder sahifasiga yoʻnaltirish (≤ 3 bosish). Qaytish: ?tolov=<id> — TolovNatija holatni oʻqiydi. */
+  const [qs, setQs] = useSearchParams();
+  const tolovId = Number(qs.get('tolov'));
+  const [onlayn, setOnlayn] = useState<TolovSozlama | null>(null);
+  const [onlaynBand, setOnlaynBand] = useState<TolovProvayder | null>(null);
+  const onlaynOp = useRef(new Map<string, string>());   // paket+usul bo'yicha operation_id: qayta bosish bir xil buyurtmani qaytaradi, boshqa paket — yangisi
+  useEffect(() => { void tolovSozlamaOl().then(setOnlayn); }, []);
+  const tanlanganPlaceholder = !!onlayn?.paketlar.find((p) => p.kod === paket)?.placeholder;
+  async function onlaynTolash(usul: TolovProvayder) {
+    if (!kid || !paket || onlaynBand) return;
+    setOnlaynBand(usul);
+    const kalit = `${kid}:${paket}:${usul}`;
+    const op = onlaynOp.current.get(kalit) ?? yangiOperationId(); onlaynOp.current.set(kalit, op);
+    const r = await tolovBuyurtma({ kompaniyaId: kid, paketKod: paket, usul, operationId: op });
+    if (!r.ok) { setOnlaynBand(null); toast(r.code === 'PAKET_NARX_PLACEHOLDER' ? t('Paket narxi hali tasdiqlanmagan — onlayn toʻlov vaqtincha yopiq.') : t('Toʻlov sahifasini ochib boʻlmadi. Qayta urinib koʻring.'), 'danger'); return; }
+    window.location.assign(r.url);
+  }
+  function tolovYop() { const n = new URLSearchParams(qs); n.delete('tolov'); setQs(n, { replace: true }); }
+
   async function sotibOl() {
     if (!kid || !paket || band) return;
     setBand(true);
@@ -132,6 +153,7 @@ export function Tokenlar() {
               <Crown size={15} className="text-accent" />{t('Toʻlovlarni tasdiqlash, narx va foyda foizi — Boshqaruv panelida')}
             </Link>
           )}
+          {Number.isSafeInteger(tolovId) && tolovId > 0 && <TolovNatija sorovId={tolovId} onTasdiq={() => void yukla()} onYop={tolovYop} />}
           <section className="fz-card grid gap-5 p-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" aria-label={t('Balans')}>
             <div className="flex min-w-0 flex-col gap-3">
               <div className="flex items-center gap-2"><Coins size={15} className="text-accent" /><span className="fz-panel__h">{t('Balans')}</span>
@@ -176,6 +198,17 @@ export function Tokenlar() {
                 </button>
               ))}
             </div>
+            {(onlayn?.payme || onlayn?.click) && (
+              <div className="mt-3 space-y-2" data-testid="onlayn-tolov">
+                <div className="flex flex-wrap items-center gap-2">
+                  {onlayn.payme && <button type="button" className="fz-btn fz-btn--primary" disabled={!paket || !!onlaynBand || tanlanganPlaceholder} onClick={() => void onlaynTolash('payme')}>{onlaynBand === 'payme' ? t('Toʻlov sahifasiga oʻtilmoqda…') : t('Payme bilan toʻlash')}</button>}
+                  {onlayn.click && <button type="button" className="fz-btn fz-btn--primary" disabled={!paket || !!onlaynBand || tanlanganPlaceholder} onClick={() => void onlaynTolash('click')}>{onlaynBand === 'click' ? t('Toʻlov sahifasiga oʻtilmoqda…') : t('Click bilan toʻlash')}</button>}
+                  {onlayn.sinov && <span className="fz-stamp fz-stamp--warn">{t('Sinov rejimi')}</span>}
+                </div>
+                {tanlanganPlaceholder && <p className="text-[12px] text-text-mute">{t('Paket narxi hali tasdiqlanmagan — onlayn toʻlov vaqtincha yopiq.')}</p>}
+                <p className="text-[12px] text-text-mute">{t('Toʻlovdan keyin tokenlar avtomatik hisobingizga yoziladi. Yoki bank oʻtkazmasi orqali toʻlang:')}</p>
+              </div>
+            )}
             <div className="mt-3 space-y-2 text-[13px]">
               <p className="fz-note fz-note--info" data-testid="bank-tushuntirish">{t('Bank oʻtkazmasi orqali toʻlang — tasdiqlangach tokenlar hisobingizga tushadi (odatda 1 soat ichida)')}</p>
               <div className="rounded-lg border border-border p-3">

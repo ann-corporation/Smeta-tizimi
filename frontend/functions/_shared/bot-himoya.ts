@@ -99,7 +99,7 @@ export function sinfla(pathname: string, method: string): { sinf: Sinf; api: str
   if (KOD.has(api)) sinf = 'kod';
   else if (AUTH.has(api) && (method !== 'GET' || api === 'kirish-taklif')) sinf = 'auth';
   else if (api === 'xato') sinf = 'xato';
-  else if (WEBHOOK.has(api)) sinf = 'webhook';
+  else if (WEBHOOK.has(api) || /^\/api\/tolov\/(payme|click\/(prepare|complete))$/.test(pathname)) sinf = 'webhook';   // Payme/Click callbacklari: provayder IP si, keng
   else if (api === 'uy-ochiq') sinf = 'uy';
   else if (OCHIQ.has(api)) sinf = 'ochiq';
   else if (TICK.test(api)) sinf = 'tick';
