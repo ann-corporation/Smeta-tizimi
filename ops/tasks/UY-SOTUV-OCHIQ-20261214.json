@@ -1,0 +1,29 @@
+{
+  "id": "UY-SOTUV-OCHIQ-20261214",
+  "title": "Uy sotish ochiq kanali: xaridor shaxmatkasi (R2 snapshot, bazasiz ko'rish), so'rov (lid) qabuli, sotuvchi sozlamasi. Pul/grafik/to'lov mantig'iga tegilmaydi.",
+  "owner": "claude",
+  "branch": "claude/uy-sotuv",
+  "base_sha": "origin/main",
+  "status": "in_progress",
+  "owns": [
+    "ops/tasks/UY-SOTUV-OCHIQ-20261214.json",
+    "supabase/migrations/20270212004300_t2_sotuv_ochiq_v1*.sql",
+    "supabase/tests/sotuv-ochiq-pglite.mjs",
+    ".github/workflows/sotuv-ochiq-sql.yml",
+    "frontend/functions/_shared/uy-ochiq.ts",
+    "frontend/functions/api/uy-ochiq.ts",
+    "frontend/functions/api/uy-ochiq-lid.ts",
+    "frontend/functions/api/uy-ochiq.test.ts",
+    "frontend/src/uy-sotish/",
+    "frontend/src/lib/sotuv/ochiq-korinish.ts",
+    "frontend/src/i18n/lugat/qism/uy-ochiq-sahifa.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "frontend/functions/_shared/obyekt-paket-r2.ts",
+    "supabase/migrations/20261124000000_t2_uy_sotuv_v1.sql"
+  ],
+  "note": "Umumiy fayllarga faqat qo'shimcha qatorlar: App.tsx (bitta /uy/:slug marshruti), sb-yoz.ts + sotuv-yuk.ts + write-command-policy.ts (sotuv_ochiq_sozla_v1 va R2 yangilash ilgagi), bot-himoya.ts (ochiq sinf), amal-hali-yoq.ts, generated.ts, android site-i18n (generatsiya). Migratsiya prodga — faqat L0.",
+  "production_write_allowed": false
+}

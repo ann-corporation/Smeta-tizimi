@@ -83,7 +83,7 @@ export const URL_CHEGARA = { search: 16_384, param: 100 };
 
 const AUTH = new Set(['kirish', 'kirish-google', 'kirish-telegram', 'kirish-taklif', 'royxat', 'royxat-ozi', 'ilova-kirish', 'web-kirish', 'telegram-kirish']);
 const KOD = new Set(['kirish-email', 'royxat-email-kod']);
-const OCHIQ = new Set(['bozor-ochiq', 'tender-ochiq', 'imzo-ochiq', 'bozor-rasm', 'web-bilet', 'soglik']);
+const OCHIQ = new Set(['bozor-ochiq', 'tender-ochiq', 'imzo-ochiq', 'uy-ochiq', 'uy-ochiq-lid', 'bozor-rasm', 'web-bilet', 'soglik']);
 const WEBHOOK = new Set(['webhook', 'didox-webhook']);
 const TICK = /(?:^|-)tick$|^(?:bildirishnoma-yetkaz|kunlik|monitor|reliz|arxiv-tick|ai-ishchi-bajar|ai-salomatlik|db-hajm|kanal)$/;
 const YUKLASH = /(?:^|-)yukla(?:sh)?$|^(?:avatar|yuk-dalil|foto-dalil|foto-ai|hujjat-maydoni-yukla|hujjat-yukla|smeta-yukla|hujjat-ol|f2-moslash|loyiha-ai-oqish)$/;
