@@ -22,6 +22,7 @@ const QobiqBosh = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: 
 const QobiqBoshgaYonalt = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.BoshgaYonalt })));
 const QobiqAsboblar = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsboblarBolim })));
 const QobiqAsbobYoli = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsbobYoli })));
+const QobiqSozlama = lazy(() => import('./qobiq/sozlama/SozlamaQatlam'));
 /* INTRO-TEZLIK-20261203: taklif/ulash sahifalari api/t2-* (supabase, hisob-yadro) ni tortadi — ommaviy bosh sahifa ularni yuklamasin. */
 const QoshilSahifa = lazy(() => import('./kirish/QoshilSahifa'));
 const TaklifSahifa = lazy(() => import('./kirish/TaklifSahifa'));
@@ -444,6 +445,10 @@ export default function App() {
           <Route path="obyektlar/:id" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />
           <Route path="asboblar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAsboblar /></Suspense>} />
           <Route path="a/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAsbobYoli /></Suspense>} />
+          {/* Sozlama 3 qatlami (F4): Men / Kompaniya (faqat ruxsatlilar) / Pult (faqat superadmin) — ko'rinish qoidasi qobiq/sozlama/ruxsat.ts. */}
+          <Route path="men/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSozlama qatlam="men" /></Suspense>} />
+          <Route path="kompaniya/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSozlama qatlam="kompaniya" /></Suspense>} />
+          <Route path="pult/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSozlama qatlam="pult" /></Suspense>} />
           <Route path="*" element={<Navigate to="/q" replace />} />
         </Route>
 
