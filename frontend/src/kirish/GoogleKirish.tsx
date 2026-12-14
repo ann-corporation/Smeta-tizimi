@@ -89,7 +89,7 @@ export default function GoogleKirish({ matn, onNatija, onBoshlandi, onCredential
   if (asosiy) {
     return (
       <div className="flex flex-col gap-3">
-        <a href={asosiy + '/kirish'} className="w-full rounded-full bg-surface-3 px-4 py-2.5 text-center text-[14px] font-medium text-text ring-1 ring-border-strong hover:bg-surface-2" data-testid="google-asosiy">
+        <a href={asosiy + '/'} className="w-full rounded-full bg-surface-3 px-4 py-2.5 text-center text-[14px] font-medium text-text ring-1 ring-border-strong hover:bg-surface-2" data-testid="google-asosiy">
           {t('Google bilan kirish — asosiy manzilda')}
         </a>
         <div className="text-center text-[11px] text-text-mute">{t('Google bilan kirish faqat asosiy manzilda ishlaydi')}</div>

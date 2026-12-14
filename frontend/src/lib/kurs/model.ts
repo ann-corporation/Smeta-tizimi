@@ -1,26 +1,26 @@
 /**
- * KURS (o'rganish) MODELI вЂ” dars = MA'LUMOT (React yo'q). Darslar tizimning o'z reestrlaridan (sahifa reestri, rol ruxsatlari)
+ * KURS (o'rganish) MODELI — dars = MA'LUMOT (React yo'q). Darslar tizimning o'z reestrlaridan (sahifa reestri, rol ruxsatlari)
  * tekshiriladi (kurs.qoriqchi.test.ts): sahifa o'zgarib dars buzilsa CI yiqiladi va qaysi dars yangilanishi kerakligini aytadi.
  *
- * Til: asosiy matn вЂ” o'zbek lotin (i18n kaliti); ru/en вЂ” i18n/lugat/qism/kurs.json. Matnlar qisqa, oddiy (quruvchi uchun, telefonda ham).
+ * Til: asosiy matn — o'zbek lotin (i18n kaliti); ru/en — i18n/lugat/qism/kurs.json. Matnlar qisqa, oddiy (quruvchi uchun, telefonda ham).
  */
 
 /**
  * Qadam ko'rsatkichi (ekranda nimani yoritish):
- *   'menyu:<sahifa kaliti>' вЂ” chap menyudagi shu sahifa havolasi (reestrdan);
- *   'kurs:<id>'             вЂ” manbada `data-kurs="<id>"` turgan element;
- *   'testid:<id>'           вЂ” manbada `data-testid="<id>"` turgan element (barqaror).
- * Qadamda ko'rsatkich bo'lmasa вЂ” faqat matn (sahifa ochiladi).
+ *   'menyu:<sahifa kaliti>' — chap menyudagi shu sahifa havolasi (reestrdan);
+ *   'kurs:<id>'             — manbada `data-kurs="<id>"` turgan element;
+ *   'testid:<id>'           — manbada `data-testid="<id>"` turgan element (barqaror).
+ * Qadamda ko'rsatkich bo'lmasa — faqat matn (sahifa ochiladi).
  */
 export type Korsatkich = string;
 
 export type DarsQadam = {
-  /** Nima qilish вЂ” bitta gap, oddiy so'zlar. */
+  /** Nima qilish — bitta gap, oddiy so'zlar. */
   matn: string;
-  /** Sahifa reestri kaliti (SAHIFALAR.kalit) вЂ” qadam shu sahifada bajariladi. */
+  /** Sahifa reestri kaliti (SAHIFALAR.kalit) — qadam shu sahifada bajariladi. */
   sahifa: string;
   korsatkich?: Korsatkich;
-  /** Natija tekshiruvi: В«shunday bo'lsa вЂ” to'g'riВ». */
+  /** Natija tekshiruvi: «shunday bo'lsa — to'g'ri». */
   natija?: string;
 };
 
@@ -28,16 +28,16 @@ export type Dars = {
   id: string;
   /** Guruh sarlavhasi uchun: birinchi | pto | usta | prorab | direktor | buxgalter | tomon | yetkazuvchi | subpudratchi. */
   guruh: DarsGuruh;
-  /** Qaysi rollar uchun ('*' вЂ” hamma). */
+  /** Qaysi rollar uchun ('*' — hamma). */
   rollar: readonly string[];
   /** Faqat shu tomon (kompaniya turi) uchun: 'subpudratchi' | 'yetkazuvchi' | ... — berilmasa rol bo‘yicha. */
   tomonlar?: readonly string[];
-  /** Kerakli capability lar (hammasi bo'lishi shart) вЂ” rolning ruxsatidan tekshiriladi. */
+  /** Kerakli capability lar (hammasi bo'lishi shart) — rolning ruxsatidan tekshiriladi. */
   talab: readonly string[];
   nom: string;
-  /** Maqsad вЂ” bitta gap. */
+  /** Maqsad — bitta gap. */
   maqsad: string;
-  /** Nega kerak вЂ” bir qator. */
+  /** Nega kerak — bir qator. */
   nega: string;
   /** Oldindan o'tilishi kerak darslar. */
   oldin: readonly string[];
@@ -51,7 +51,7 @@ export type Dars = {
   sozlar?: readonly string[];
   /** Telefonda bajariladigan dars. */
   telefon?: true;
-  /** Mashq obyektida (sinov) bajarish tavsiya etiladi вЂ” dars o'zi ma'lumot yozmaydi. */
+  /** Mashq obyektida (sinov) bajarish tavsiya etiladi — dars o'zi ma'lumot yozmaydi. */
   mashq?: true;
 };
 

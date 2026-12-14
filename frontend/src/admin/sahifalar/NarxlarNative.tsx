@@ -28,6 +28,7 @@ import { PanelXatoChegarasi } from '../../umumiy/ui/XatoChegarasi';
 import { t } from '../../i18n/til';
 import { MARKAZ_MANBA, markazXulosa, narxOgish } from '../../lib/narx-korinish';
 import { ManbaChip, OgishMeter, QamrovChizigi } from '../../components/narx/NarxKorinish';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 // Katalog importi (xlsx/pdf tahlili, ~475 KB) — lazy: Narxlar sahifasi usiz tez ochiladi.
 const KatalogManbaImport = lazy(() => import('./KatalogManbaImport'));
@@ -77,7 +78,7 @@ export default function NarxlarNative() {
   const [tanlangan, setTanlangan] = useState<NarxMarkaz | Topilmagan | null>(null);
   const [narxKiritma, setNarxKiritma] = useState('');
   const [kat, setKat] = useState('');
-  const [sana, setSana] = useState(() => new Date().toISOString().slice(0, 10));
+  const [sana, setSana] = useState(() => bugunToshkent());
   const [yuklanmoqda, setYuklanmoqda] = useState(false);
   const [saqlanmoqda, setSaqlanmoqda] = useState(false);
   const [xato, setXato] = useState('');

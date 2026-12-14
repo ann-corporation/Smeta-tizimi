@@ -23,7 +23,7 @@ describe('Public kirish sayti', () => {
     render(<MemoryRouter><KirishSahifa /></MemoryRouter>);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Qurilishni boshqaring.');
     expect(screen.getAllByRole('link').filter(a => a.getAttribute('href') === `tel:${OWNER_PHONE}`).length).toBeGreaterThan(1);
-    expect(screen.getByPlaceholderText('foydalanuvchi_nomi')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Telefon raqam yoki login')).toBeTruthy();
     expect(screen.queryByText(/Anvar/i)).toBeNull();
     // Egasi 2026-10-26: «Superadmin/Admin» va «Rahbar» tezkor tugmalari olib tashlandi.
     expect(screen.queryByRole('button', { name: /^Admin$|Superadmin|Rahbar kirishi/ })).toBeNull();
@@ -42,9 +42,9 @@ describe('Public kirish sayti', () => {
     const fetchMock = vi.fn(async () => ({ json: async () => ({ ok: true, rol: 'pto' }) }));
     vi.stubGlobal('fetch', fetchMock);
     render(<MemoryRouter><KirishSahifa /></MemoryRouter>);
-    fireEvent.change(screen.getByPlaceholderText('foydalanuvchi_nomi'), { target: { value: 'sinov' } });
+    fireEvent.change(screen.getByPlaceholderText('Telefon raqam yoki login'), { target: { value: 'sinov' } });
     fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'test-password' } });
-    fireEvent.submit(screen.getByPlaceholderText('foydalanuvchi_nomi').closest('form')!);
+    fireEvent.submit(screen.getByPlaceholderText('Telefon raqam yoki login').closest('form')!);
     await waitFor(() => expect(m.navigate).toHaveBeenCalledWith('/admin'));
     expect(fetchMock).toHaveBeenCalledWith('/api/kirish', expect.objectContaining({ body: JSON.stringify({ login: 'sinov', parol: 'test-password' }) }));
   });
@@ -52,9 +52,9 @@ describe('Public kirish sayti', () => {
   it.each(['boss', 'buyurtmachi', 'usta', 'omborchi', 'pudratchi'])('%s parol bilan kirgach kompaniya-aware /admin ga tushadi (sessiya roli bo‘yicha emas)', async (rol) => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ json: async () => ({ ok: true, rol }) })));
     render(<MemoryRouter><KirishSahifa /></MemoryRouter>);
-    fireEvent.change(screen.getByPlaceholderText('foydalanuvchi_nomi'), { target: { value: 'sinov' } });
+    fireEvent.change(screen.getByPlaceholderText('Telefon raqam yoki login'), { target: { value: 'sinov' } });
     fireEvent.change(screen.getByLabelText('Parol'), { target: { value: 'test-password' } });
-    fireEvent.submit(screen.getByPlaceholderText('foydalanuvchi_nomi').closest('form')!);
+    fireEvent.submit(screen.getByPlaceholderText('Telefon raqam yoki login').closest('form')!);
     await waitFor(() => expect(m.navigate).toHaveBeenCalledWith('/admin'));
     expect(m.navigate).not.toHaveBeenCalledWith(expect.stringMatching(/\/admin\/(test|dashboard|zakazchik)/));
   });
@@ -63,17 +63,17 @@ describe('Public kirish sayti', () => {
     try {
       vi.stubGlobal('fetch', vi.fn(async () => ({ json: async () => ({ ok: true, rol: 'pto' }) })));
       render(<MemoryRouter><KirishSahifa /></MemoryRouter>);
-      fireEvent.change(screen.getByPlaceholderText('foydalanuvchi_nomi'), { target: { value: 'sinov' } });
+      fireEvent.change(screen.getByPlaceholderText('Telefon raqam yoki login'), { target: { value: 'sinov' } });
       fireEvent.change(screen.getByLabelText('Parol'), { target: { value: 'test-password' } });
-      fireEvent.submit(screen.getByPlaceholderText('foydalanuvchi_nomi').closest('form')!);
+      fireEvent.submit(screen.getByPlaceholderText('Telefon raqam yoki login').closest('form')!);
       await waitFor(() => expect(m.navigate).toHaveBeenCalled());
       expect(m.navigate.mock.calls[0][0]).toMatch(/^\/qoshil\//);
     } finally { sessionStorage.removeItem('t2_qoshil_kod'); }
   });
   const parolBilanKir = () => {
-    fireEvent.change(screen.getByPlaceholderText('foydalanuvchi_nomi'), { target: { value: 'sinov' } });
+    fireEvent.change(screen.getByPlaceholderText('Telefon raqam yoki login'), { target: { value: 'sinov' } });
     fireEvent.change(screen.getByLabelText('Parol'), { target: { value: 'test-password' } });
-    fireEvent.submit(screen.getByPlaceholderText('foydalanuvchi_nomi').closest('form')!);
+    fireEvent.submit(screen.getByPlaceholderText('Telefon raqam yoki login').closest('form')!);
   };
   /** /api/sessiya — kirmagan (401); /api/kirish — muvaffaqiyatli. */
   const kirmaganFetch = () => vi.fn(async (url: string) => (String(url) === '/api/sessiya' ? { ok: false, json: async () => ({}) } : { ok: true, json: async () => ({ ok: true, rol: 'pto' }) }));

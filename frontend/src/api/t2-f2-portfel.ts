@@ -1,7 +1,7 @@
 /**
- * F2 portfeli (shartnoma / obyekt bo'yicha barcha F2) вЂ” tez yo'l. O'qish: /api/sb `f2_portfel_v1` (bitta so'rov: obyektlar, aktlar,
+ * F2 portfeli (shartnoma / obyekt bo'yicha barcha F2) — tez yo'l. O'qish: /api/sb `f2_portfel_v1` (bitta so'rov: obyektlar, aktlar,
  * jamilar) va `f2_portfel_summa_v1` (aktlarning O'Z summa paketi). Barcha summa SERVER yadrosidan (`_t2_summa_paket_v1`);
- * brauzerda hisob yo'q вЂ” smeta va F2 tafsilotlari portfel ochilganda o'qilmaydi.
+ * brauzerda hisob yo'q — smeta va F2 tafsilotlari portfel ochilganda o'qilmaydi.
  */
 import { vaqtliOqish } from './vaqtli-fetch';
 import { summaPaket, type SummaPaket } from '../lib/summa-paket';
@@ -35,12 +35,12 @@ const sonYoki = (v: unknown): number | null => (v == null || v === '' ? null : N
 async function oqi(soro: Record<string, unknown>): Promise<Record<string, unknown>> {
   const r = await vaqtliOqish('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(soro) });
   const j = await r.json() as { ok: boolean; natija?: unknown; error?: string };
-  if (!j.ok || !obyektmi(j.natija)) throw new Error(j.error || 'F2 portfelini oвЂqib boвЂlmadi.');
-  if (j.natija.ok !== true) throw new Error(typeof j.natija.code === 'string' ? j.natija.code : 'F2 portfelini oвЂqib boвЂlmadi.');
+  if (!j.ok || !obyektmi(j.natija)) throw new Error(j.error || 'F2 portfelini o‘qib bo‘lmadi.');
+  if (j.natija.ok !== true) throw new Error(typeof j.natija.code === 'string' ? j.natija.code : 'F2 portfelini o‘qib bo‘lmadi.');
   return j.natija;
 }
 
-/** Portfel jadvali вЂ” BITTA so'rov (obyektlar в†’ aktlar в†’ jamilar), sahifalangan. */
+/** Portfel jadvali — BITTA so'rov (obyektlar → aktlar → jamilar), sahifalangan. */
 export async function portfelOl(p: PortfelSorov): Promise<PortfelJavob> {
   const n = await oqi({
     soro: 'f2_portfel_v1', kompaniya_id: p.kompaniyaId,
@@ -70,7 +70,7 @@ export async function portfelOl(p: PortfelSorov): Promise<PortfelJavob> {
   };
 }
 
-/** Aktlarning o'z summa paketi (yadro). 1вЂ“12 akt; chaqiruvchi bo'laklab parallel yuboradi. */
+/** Aktlarning o'z summa paketi (yadro). 1–12 akt; chaqiruvchi bo'laklab parallel yuboradi. */
 export async function aktSummalarOl(kompaniyaId: number, aktIdlar: readonly number[]): Promise<Map<number, SummaPaket | null>> {
   const n = await oqi({ soro: 'f2_portfel_summa_v1', kompaniya_id: kompaniyaId, akt_idlar: [...aktIdlar] });
   const out = new Map<number, SummaPaket | null>();
@@ -89,7 +89,7 @@ export async function portfelBarchaAktlar(p: PortfelSorov): Promise<PortfelAktQa
   return out;
 }
 
-/** Bo'laklab (в‰¤ `bolak` ta) `n` ta parallel so'rov; har bo'lak tayyor bo'lganda `tayyor` chaqiriladi (jarayon ko'rsatkichi uchun). */
+/** Bo'laklab (≤ `bolak` ta) `n` ta parallel so'rov; har bo'lak tayyor bo'lganda `tayyor` chaqiriladi (jarayon ko'rsatkichi uchun). */
 export async function aktSummalarParallel(
   kompaniyaId: number, aktIdlar: readonly number[], tayyor: (xarita: Map<number, SummaPaket | null>, bajarildi: number) => void,
   { bolak = 3, parallel = 4 }: { bolak?: number; parallel?: number } = {},

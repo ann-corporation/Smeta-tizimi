@@ -5,6 +5,7 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { useBolimlar } from '../../api/t2-bolim';
 import { harakatlar, topshiriqBer, topshiriqlarOl, type BolimFiltr, topshiriqOtish, topshiriqXato, type Topshiriq, type TopshiriqHolat } from '../../api/t2-topshiriq';
 import { t } from '../../i18n/til';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 export const HOLAT_NOMI: Record<TopshiriqHolat, string> = {
   berildi: 'Berildi', qabul_qilindi: 'Qabul qilindi', rad: 'Rad etildi', bajarilmoqda: 'Bajarilmoqda',
@@ -18,7 +19,7 @@ const HOLAT_MUHR: Record<TopshiriqHolat, string> = {
 };
 const YOPIQ_HOLAT: readonly TopshiriqHolat[] = ['tasdiqlandi', 'bekor', 'rad'];
 function muddatOtganmi(q: Topshiriq): boolean {
-  const bugun = new Date().toISOString().slice(0, 10);
+  const bugun = bugunToshkent();
   return !!q.muddat && bugun > q.muddat && !YOPIQ_HOLAT.includes(q.holat);
 }
 

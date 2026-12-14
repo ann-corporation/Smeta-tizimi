@@ -10,6 +10,7 @@ import { hrMenOl } from '../../api/t2-hr';
 import { FotoDalil } from '../../components/foto-dalil/FotoDalil';
 import { bajardimMumkin, boshqaQolgan, type NaryadSatr } from '../../lib/usta/naryad-ish';
 import { t } from '../../i18n/til';
+import { UstaHajmMaydon } from './UstaHajmMaydon';
 
 const son = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '—' : Number(v.toFixed(3)).toLocaleString('ru-RU', { maximumFractionDigits: 3 }));
 const pul = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '—' : `${Math.round(v).toLocaleString('ru-RU')} ${t('so‘m')}`);
@@ -97,7 +98,7 @@ export function UstaNaryad({ kid, satrlar, onlayn, onBajardim }: {
             <div className="mb-3 text-[14px] text-text-dim">{t('Qancha bajardingiz?')} ({tanlangan.birlik})</div>
             <div className="flex items-center gap-3">
               <button type="button" aria-label={t('Kamaytirish')} onClick={() => setHajm((h) => Math.max(0, Number((h - 1).toFixed(3))))} className="grid h-20 w-20 shrink-0 place-items-center rounded-[var(--radius-lg)] border border-border bg-surface active:scale-95"><Minus size={36} /></button>
-              <input inputMode="decimal" aria-label={t('Miqdor')} value={String(hajm)} onChange={(e) => { const v = Number(e.target.value.replace(',', '.')); setHajm(Number.isFinite(v) && v >= 0 ? v : 0); }} className="input h-20 min-w-0 flex-1 text-center text-[34px] font-bold tabular-nums" />
+              <UstaHajmMaydon hajm={hajm} onHajm={setHajm} />
               <button type="button" aria-label={t('Ko‘paytirish')} onClick={() => setHajm((h) => Number((h + 1).toFixed(3)))} className="grid h-20 w-20 shrink-0 place-items-center rounded-[var(--radius-lg)] border border-border bg-accent/15 active:scale-95"><Plus size={36} /></button>
             </div>
             <textarea value={izoh} onChange={(e) => setIzoh(e.target.value)} rows={2} placeholder={t('Izoh (ixtiyoriy)')} aria-label={t('Izoh')} className="input mt-3 w-full p-3 text-[16px]" />

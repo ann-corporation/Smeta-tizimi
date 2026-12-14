@@ -20,6 +20,7 @@ import { DebitorPanel } from './DebitorPanel';
 import { TolovZanjirPaneli } from './TolovZanjirPaneli';
 import { ZanjirChizigi } from '../components/ZanjirChizigi';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 const kirit = 'w-full rounded-md border border-border bg-surface px-2 py-1 text-[12.5px] text-text outline-none focus:border-accent';
 const yorliq = 'mb-1 block text-[11px] font-medium uppercase tracking-wide text-text-mute';
@@ -183,7 +184,7 @@ function ImportOyna({ kid, obyektlar, onYop, onTayyor }: { kid: number; obyektla
     setYuklanmoqda(true); setXato(null);
     try {
       const varaqlar = await readWorkbookGrids(b);
-      setNatija(parseVaraqlar(varaqlar, { turi: tur, spravkaSana: new Date().toISOString().slice(0, 10) }));
+      setNatija(parseVaraqlar(varaqlar, { turi: tur, spravkaSana: bugunToshkent() }));
     } catch (e) { setNatija(null); setXato(e instanceof Error ? e.message : t('Faylni o‘qib bo‘lmadi')); }
     setYuklanmoqda(false);
   }, []);
@@ -315,7 +316,7 @@ export function Qarzdorlik() {
     })));
     if (kid == null) { toast(t('Kompaniya tanlanmagan'), 'danger'); return; }
     const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf as ArrayBuffer);
-    const faylNomi = `ОБОСНОВАНИЕ_ЗАДОЛЖЕННОСТИ_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    const faylNomi = `ОБОСНОВАНИЕ_ЗАДОЛЖЕННОСТИ_${bugunToshkent()}.xlsx`;
     // Har hujjat token yechadi; bir xil mazmunni qayta yuklash bepul.
     const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes, hujjat: 'QARZDORLIK', disk: diskJoy({ tur: 'qarzdorlik', kompaniyaId: kid, oy: new Date().toISOString().slice(0, 7), faylNomi }), sabab: 'Обоснование задолженности' }, () => {
       downloadBlob(bytes, faylNomi, undefined, { turi: 'qarzdorlik' });   // yagona yo'l: tizim imzosi + manba QR

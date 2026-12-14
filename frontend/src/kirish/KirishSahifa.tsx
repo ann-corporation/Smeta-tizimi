@@ -14,7 +14,7 @@ import { PublicEntry } from '../components/public-entry/PublicEntry';
 import { BONUS_TOKEN, sonFormat } from '../components/public-entry/narxlar';
 import { kutilayotganTaklifKodi } from './kutilayotgan-kod';
 import { kutilayotganUlashKodi } from './kutilayotgan-kod';
-import { MAVJUD_FOYDALANUVCHI_KIRISH, YANGI_HISOB_KIRISH } from '../lib/nav/boshSahifa';
+import { MAVJUD_FOYDALANUVCHI_KIRISH } from '../lib/nav/boshSahifa';
 import { holatdanQaytish, qaytishOlibTozalash, qaytishSaqla } from '../lib/nav/qaytish';
 import { sessiyaOl } from '../lib/sessiya-holat';
 
@@ -106,14 +106,14 @@ export default function KirishSahifa() {
   /* Email kod (egasi 2026-10-26): hisob bo'lmasa server o'zi ochadi — yangi → «Kompaniyangizni oching» (o'zi ochadi, #404), mavjud → rol sahifasi. */
   const emailNatija = (n: EmailKirishNatija) => {
     if (n.yangi) {
-      toast('Xush kelibsiz! Hisobingiz tayyor. Keyingi qadam: kompaniyangizni o‘zingiz oching yoki direktordan taklif oling.', 'ok');
-      navigate(YANGI_HISOB_KIRISH);
+      toast(t('Xush kelibsiz! Hisobingiz tayyor, {n} token sovg‘a. Birinchi obyektingizni oching.', { n: sonFormat(BONUS_TOKEN) }), 'ok');
+      navigate(MAVJUD_FOYDALANUVCHI_KIRISH);
     } else navigate(MAVJUD_FOYDALANUVCHI_KIRISH);
   };
 
   /* Telegram orqali (telefon kontakti bilan tasdiqlangan): yangi hisob -> «Kompaniyangizni oching», mavjud -> rol sahifasi. */
   const telegramNatija = (n: TelegramNatija) => {
-    if (n.yangi) { toast('Xush kelibsiz! Hisobingiz tayyor. Keyingi qadam: kompaniyangizni o‘zingiz oching yoki direktordan taklif oling.', 'ok'); navigate(YANGI_HISOB_KIRISH); }
+    if (n.yangi) { toast(t('Xush kelibsiz! Hisobingiz tayyor, {n} token sovg‘a. Birinchi obyektingizni oching.', { n: sonFormat(BONUS_TOKEN) }), 'ok'); navigate(MAVJUD_FOYDALANUVCHI_KIRISH); }
     else navigate(MAVJUD_FOYDALANUVCHI_KIRISH);
   };
 
@@ -124,8 +124,8 @@ export default function KirishSahifa() {
     setLoading(false);
     if (!n.ok) { setError(n.xato); return; }
     if (n.yangi) {
-      toast('Xush kelibsiz! Hisobingiz tayyor. Keyingi qadam: kompaniyangizni o‘zingiz oching yoki direktordan taklif oling.', 'ok');
-      navigate(YANGI_HISOB_KIRISH);
+      toast(t('Xush kelibsiz! Hisobingiz tayyor, {n} token sovg‘a. Birinchi obyektingizni oching.', { n: sonFormat(BONUS_TOKEN) }), 'ok');
+      navigate(MAVJUD_FOYDALANUVCHI_KIRISH);
     } else {
       if (n.ulandi) toast('Google kirish usuli akkauntingizga qo‘shildi.', 'ok');
       navigate(MAVJUD_FOYDALANUVCHI_KIRISH);
@@ -210,7 +210,7 @@ export default function KirishSahifa() {
                         value={login}
                         onChange={e => { const v = e.target.value; setLogin(/^\+?[\d\s()-]+$/.test(v) && /\d/.test(v) ? telefonNiqob(v) : v); }}
                         className={field}
-                        placeholder={t('foydalanuvchi_nomi')}
+                        placeholder={t('Telefon raqam yoki login')}
                       />
                     </div>
                   </div>

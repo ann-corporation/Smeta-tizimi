@@ -198,7 +198,7 @@ export default function App() {
 
         {/* Admin shell and routes */}
         <Route path="/admin" element={
-          <Suspense fallback={<div className="h-screen bg-bg flex items-center justify-center text-text-dim">Yuklanmoqda...</div>}>
+          <Suspense fallback={<div className="h-screen bg-bg flex items-center justify-center text-text-dim">{t('Yuklanmoqda…')}</div>}>
             <AdminShell />
           </Suspense>
         }>
@@ -449,7 +449,7 @@ export default function App() {
 
         {/* Boss shell and routes */}
         <Route path="/boss" element={
-          <Suspense fallback={<div className="h-screen bg-bg flex items-center justify-center text-text-dim">Yuklanmoqda...</div>}>
+          <Suspense fallback={<div className="h-screen bg-bg flex items-center justify-center text-text-dim">{t('Yuklanmoqda…')}</div>}>
             <BossShell />
           </Suspense>
         }>

@@ -8,7 +8,9 @@ vi.mock('../../api/t2-naryad', () => nar);
 vi.mock('../../api/supabase', () => ({ yangiOperationId: () => 'op-q' }));
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: vi.fn() }));
 
-import { UstaKutilmoqda } from './UstaKutilmoqda';
+import { MemoryRouter } from 'react-router-dom';
+import { UstaKutilmoqda as Asl } from './UstaKutilmoqda';
+const UstaKutilmoqda = (p: Parameters<typeof Asl>[0]) => <MemoryRouter><Asl {...p} /></MemoryRouter>;
 
 const q = (id: number, ustiga = {}) => ({ id, kompaniya_id: 17, obyekt_id: 5, qator_id: 301, sana: '2026-11-12', hajm: 3, izoh: null, foto_hujjat_id: null, yozgan_actor_id: 9, holat: 'qoralama', qaror_izoh: null, created_at: '', ...ustiga });
 beforeEach(() => { nar.naryadlarOl.mockReset(); nar.naryadlarOl.mockResolvedValue([]); api.sbUstaQaror.mockReset(); api.sbUstaQoralamalarOl.mockReset(); api.sbUstaQoralamalarOl.mockResolvedValue({ ok: true, qatorlar: [q(1), q(2, { izoh: 'ertalab' })] }); api.sbUstaQaror.mockResolvedValue({ ok: true }); });

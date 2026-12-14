@@ -91,6 +91,7 @@ import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { AlertTriangle, CheckCircle2, XCircle, Info } from 'lucide-react';
 import { useHotkeys } from '../../lib/hotkeys/useHotkeys';
 import { f2IshchiOl, f2IshchiSaqla, f2ServerCorrectionSaqla, f2PendingCorrectionOl, type F2PendingCorrection, f2MinusTaklif, f2QoralamaBogTekshir, f2QoralamaYozish, f2ServerOl, f2ManbaMosla, f2BuzilganniBoshat, f2ServerSaqla, f2ServerSaqlaBardoshli, F2ServerZiddiyat, type F2IshchiQoralama, type F2ServerQoralama } from '../../lib/f2-ishchi-qoralama';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 /**
  * F2 IMPORT V3 (docs/architecture/F2_IMPORT_V3.md): fayl → akt (davr, jami, ogohlantirishlar
@@ -820,7 +821,7 @@ function Sessiya({ companyId }: { companyId: number }) {
     if (!faktReja || !akt || busy || done || !faktReja.yoziladi.length) return;
     setBusy(true); setFaktXato('');
     try {
-      const r = await sbFaktYoz({ obyektId: Number(objectId), sana: new Date().toISOString().slice(0, 10), operationId: yangiOperationId(),
+      const r = await sbFaktYoz({ obyektId: Number(objectId), sana: bugunToshkent(), operationId: yangiOperationId(),
         qatorlar: faktReja.yoziladi.map((x) => ({ qator_id: x.qatorId, hajm: x.delta })), izoh: `F2/LRV fayldan fakt: ${akt.fayl} / ${akt.varaq} / ${davr} (delta)` });
       if (!r.ok) { setFaktXato(`${r.xabar || r.error || t('Fakt yozilmadi.')}`); return; }
       setDone(`${t('Fakt yozildi')} (akt #${r.akt_id ?? '?'}, ${faktReja.yoziladi.length} ${t('qator')}). ${faktReja.bor.length} ${t('tasi tizimda bor — yozilmadi.')}`);

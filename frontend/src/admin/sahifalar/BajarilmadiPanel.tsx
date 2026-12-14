@@ -12,10 +12,11 @@ import { downloadBlob } from '../../lib/construction-document-control/export/dow
 import { t } from '../../i18n/til';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { Info } from 'lucide-react';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 const BARG = new Set(['bl', 'rs', 'mat', 'ob']);
 const sabNom = (k: string) => BAJARILMADI_SABABLAR.find((s) => s.kod === k)?.nom ?? k;
-const bugun = () => new Date().toISOString().slice(0, 10);
+const bugun = () => bugunToshkent();
 
 /**
  * «Bajarilmadi» belgisi (egasi 2026-10-24): smeta qatori O'ZGARMAYDI. Bajarilmagan hajm sabab (ro'yxatdan), sana, kim va

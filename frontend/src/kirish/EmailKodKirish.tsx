@@ -45,7 +45,7 @@ export function EmailKodKirish({ royxat = false, onKirdi, onXizmatYoq }: {
   const kodYubor = async () => {
     const e = email.trim().toLowerCase();
     if (!EMAIL.test(e)) { setXato(t('Email manzilini to‘g‘ri kiriting.')); return; }
-    if (ts.yoqilgan && !ts.token) { setXato(t('Avval bot tekshiruvidan (Turnstile) oting')); return; }
+    if (ts.yoqilgan && !ts.token) { setXato(t('Avval «Men robot emasman» tekshiruvidan o‘ting')); return; }
     setBand(true); setXato('');
     try {
       const { d } = await sorov({ amal: 'kod', email: e, turnstile_token: ts.token ?? undefined });
@@ -115,19 +115,20 @@ export function EmailKodKirish({ royxat = false, onKirdi, onXizmatYoq }: {
       <AnimatePresence initial={false}>
         {tid && (
           <motion.div key="kod" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="entry-field">
+            {/* Ism kod maydonidan OLDIN: 6-raqam kiritilishi bilan avtomatik tasdiqlanadi, pastdagi ism maydoniga yetib bo'lmasdi. */}
+            {!royxat && (
+              <div className="entry-input-wrap" style={{ marginBottom: 8 }}>
+                <User aria-hidden="true" size={17} />
+                <input id="entry-email-ism-ixt" type="text" autoComplete="name" value={ism} onChange={(e) => setIsm(e.target.value)}
+                  placeholder={t('Ismingiz (yangi hisob ochilsa)')} aria-label={t('Ismingiz (yangi hisob ochilsa)')} className="entry-input" />
+              </div>
+            )}
             <label htmlFor="entry-email-kod">{t('Emailga kelgan 6 xonali kod')}</label>
             <input ref={kodRef} id="entry-email-kod" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={kod}
               onChange={(e) => kodOzgardi(e.target.value)} placeholder="••••••" className="entry-input entry-input--code" aria-describedby="entry-email-kod-izoh" />
             <p id="entry-email-kod-izoh" className="entry-auth-note" style={{ margin: '6px 0 0' }}>
               {t('Kod {email} manziliga yuborildi. «Spam» papkasini ham tekshiring.', { email })}
             </p>
-            {!royxat && (
-              <div className="entry-input-wrap" style={{ marginTop: 8 }}>
-                <User aria-hidden="true" size={17} />
-                <input id="entry-email-ism-ixt" type="text" autoComplete="name" value={ism} onChange={(e) => setIsm(e.target.value)}
-                  placeholder={t('Ismingiz (yangi hisob ochilsa)')} aria-label={t('Ismingiz (yangi hisob ochilsa)')} className="entry-input" />
-              </div>
-            )}
             <button type="button" disabled={band || qayta > 0} onClick={() => void kodYubor()} className="entry-auth-resend">
               <RotateCcw size={13} aria-hidden="true" /> {qaytaMatni}
             </button>
