@@ -296,6 +296,8 @@ returns jsonb language plpgsql volatile security definer set search_path = publi
 declare
   v_t0 timestamptz := clock_timestamp(); v_ish jsonb := '[]'::jsonb; c record; a record; v_r jsonb; v_boshi timestamptz; v_ok boolean; v_xato text; v_n integer := 0;
 begin
+  -- bo'sh navbat: bitta indeksli EXISTS va darhol chiqish - boshqa hech narsa qilinmaydi
+  if not exists (select 1 from public.t2_hisob_navbat n where n.tur = 'bux_sync' and n.so_ralgan is not null) then return jsonb_build_object('ok', true, 'kompaniyalar', 0, 'ish', '[]'::jsonb); end if;
   if not pg_try_advisory_xact_lock(hashtextextended('t2_bux_sync_fon_ishchi', 0)) then return jsonb_build_object('ok', true, 'otkazildi', 'band'); end if;
   for c in
     select n.kompaniya_id from public.t2_hisob_navbat n
@@ -340,7 +342,7 @@ grant execute on function public.t2_kesh_bux_sync_fon_ishchi_v1(integer, integer
 do $c$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     if exists (select 1 from cron.job where jobname = 't2_bux_avto_sync_fon') then perform cron.unschedule('t2_bux_avto_sync_fon'); end if;
-    perform cron.schedule('t2_bux_avto_sync_fon', '* * * * *', $$set local statement_timeout = '60s'; select public.t2_kesh_bux_sync_fon_ishchi_v1()$$);
+    perform cron.schedule('t2_bux_avto_sync_fon', '*/5 * * * *', $$set local statement_timeout = '60s'; select public.t2_kesh_bux_sync_fon_ishchi_v1()$$);
   end if;
 end $c$;
 -- ===================== 3) TOKEN TO'LOV SO'ROVI -> SUPERADMIN XABARI =====================
