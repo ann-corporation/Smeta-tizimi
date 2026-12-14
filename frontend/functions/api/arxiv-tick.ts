@@ -29,7 +29,8 @@ const SNAP_SAQLASH_KUN = 30;
 export const SNAP_MIN_KUN = 2;
 /** Bitta chaqiruvdagi qator va snapshot soni (Cloudflare CPU limiti). */
 export const ARXIV_PARTIYA_LIMIT = 250;
-export const SNAP_CHAQIRUV_LIMIT = 2;
+/** 1 blok/chaqiruv: 2 blok (~300 kB jsonb, gzip) Pages CPU chegarasidan (1102) oshib, workflow to'xtardi (2026-12-14). */
+export const SNAP_CHAQIRUV_LIMIT = 1;
 /**
  * Og'ir payloadli jadvallar uchun KICHIK partiya (qator). `t2_onboarding_command_log` qatori o'rtacha ~95 KB (natija jsonb), 250 qator = ~24 MB JSON:
  * Pages Function CPU/xotira chegarasi (1102) va PostgREST javobini yiqitadi => jadval hamma narsani (snapshot sovutishni ham) to'sib qo'yardi (BAZA_TOZALASH_REJA §2).
@@ -77,7 +78,7 @@ export async function snapshotSovut(d: ArxivDeps, limit = 10, kun: number = SNAP
       if (typeof matn !== 'string') continue;
       const sha = await sha256Hex(enc.encode(matn));
       const kalit = sovuqKalit(sha);
-      const gz = gzipSync(enc.encode(matn), { level: 9 });
+      const gz = gzipSync(enc.encode(matn), { level: 6 }); // 9 -> 6: CPU ~3x kam, hajm ~2-4% katta (1102 chegarasi)
       await d.r2.put(kalit, gz);
       if ((await d.r2.boshHajm(kalit)) !== gz.length) { n.xato = 'R2_HEAD_HAJM_MOS_EMAS'; return n; }
       const q = await d.r2.get(kalit);

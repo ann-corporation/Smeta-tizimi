@@ -30,7 +30,7 @@ export const sovuqKalit = (sha: string): string => {
   return `snapshot-cold/v1/${sha.slice(0, 2)}/${sha}.json.gz`;
 };
 
-const gz = (matn: string): Uint8Array => gzipSync(enc.encode(matn), { level: 9 });
+const gz = (matn: string): Uint8Array => gzipSync(enc.encode(matn), { level: 6 }) /* 9 -> 6: Worker CPU chegarasi */;
 const gunzipMatn = (b: Uint8Array): string => dec.decode(gunzipSync(b));
 
 export type SovutNatija = { xesh: string; holat: 'dry-run' | 'sovutildi' | 'allaqachon'; bayt_bosh: number; r2_bayt: number };
