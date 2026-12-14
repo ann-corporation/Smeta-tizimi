@@ -257,6 +257,8 @@ export default function TestAosr() {
     loyihaHujjati: a.loyiha_hujjati, materiallar: a.materiallar, chetlanishlar: a.chetlanishlar,
     boshlanishSana: a.boshlanish_sana, tugashSana: a.tugash_sana, keyingiIshlar: a.keyingi_ishlar,
     blankVarianti: a.blank_varianti, komissiya: a.komissiya ?? [],
+    seriyaNom: a.seriya_nom ?? null, sinov: a.sinov ?? null,
+    asosRaqam: a.asos_aosr_id ? aktlar.find((x) => x.id === a.asos_aosr_id)?.raqam ?? null : null,
     protokollar: protokollar.filter((p) => p.aosr_ids?.includes(a.id)).map((p) => ({
       raqam: p.raqam, sana: p.sana, laboratoriya: p.laboratoriya, sinovTuri: p.sinov_turi, natija: p.natija,
     })),
