@@ -737,7 +737,9 @@ describe('agent-ish shlyuzi', () => {
         expect(ok.status).toBe(200); expect((await ok.json() as { takliflar: number[] }).takliflar).toEqual([41]);
         expect(JSON.parse(String((f.mock.calls.find(([u]) => String(u).includes('t2_agent_kuzatuv_royxat_v1')) as unknown as [string, RequestInit])[1].body)).p_actor_id).toBe(21);
         expect((await so('wrong-key-wrong-key-wrong-key-xx', { amal: 'bilim_yigish' })).status).toBe(401);
-        expect((await so(KALIT, { amal: 'bilim_yigish' }, env({ KUZATUV_KALIT: undefined, KUZATUV_ACTOR_ID: '21' }))).status).toBe(503);
+        const yoq = await so(KALIT, { amal: 'bilim_yigish' }, env({ KUZATUV_KALIT: undefined, KUZATUV_ACTOR_ID: '21' }));
+        expect(yoq.status).toBe(503);
+        expect(((await yoq.json()) as { code?: string }).code).toBe('KUZATUV_SOZLANMAGAN');   // workflow buni ogohlantirish deb ajratadi
         expect((await so(KALIT, { amal: 'bilim_yigish' }, env({ KUZATUV_KALIT: 'qisqa', KUZATUV_ACTOR_ID: '21' }))).status).toBe(503);   // zaif kalit qabul qilinmaydi
         expect((await so(KALIT, { amal: 'kuzatuv_saqla', url: 'https://x.uz', nom: 'x' })).status).toBe(403);
         expect((await so(KALIT, { amal: 'bilim_yigish', kompaniya_id: 5 })).status).toBe(403);

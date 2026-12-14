@@ -33,8 +33,21 @@ jobs:
           fi
           BODY='{"faqat_navbat":true}'
           if [ "$EVENT" = "workflow_dispatch" ] || [ "$(date -u +%H)" = "21" ]; then BODY='{}'; fi
-          curl --silent --show-error --fail-with-body -o resp.json -X POST "$PROD_URL/api/hujjat-yangila-tick" \
-            -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" --data "$BODY" --max-time 60
+          rm -f resp.json
+          if ! code=$(curl --silent --show-error -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/hujjat-yangila-tick" \
+            -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" --data "$BODY" --max-time 60); then code=000; fi
+          echo "HTTP $code"
+          if [ "${code:0:1}" != "2" ]; then
+            # Javob tanasi ko'rinsin: avval --fail-with-body -o bilan sabab yashirin qolardi (2026-12: 2,5 hafta "500" xolos).
+            head -c 600 resp.json 2>/dev/null; echo
+            if grep -q 'MIGRATSIYA_QOLLANMAGAN' resp.json 2>/dev/null; then
+              echo "::error::hujjat-yangila: bazada kerakli SQL funksiya yo'q - migratsiya prodga qo'llanmagan (supabase/migrations ni tekshiring)."
+              echo "### hujjat-yangila: migratsiya prodga qo'llanmagan (javobdagi xato matniga qarang)" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::hujjat-yangila: tick muvaffaqiyatsiz (HTTP $code)."
+            fi
+            exit 1
+          fi
           jq -e '.ok == true and (.natija | type == "object")' resp.json > /dev/null
           jq -c '.natija | {korildi, yangilandi, otkazildi, xato}' resp.json
           if jq -e '.natija.xato > 0' resp.json > /dev/null; then
