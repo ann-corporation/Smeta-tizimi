@@ -130,6 +130,8 @@
     <string name="login_have_invite">У меня есть код приглашения</string>
     <string name="login_demo">Демо-режим (пример данных)</string>
     <string name="err_email_bad">Введите корректный e-mail.</string>
+    <string name="err_bot_check_failed">Проверка на бота не пройдена. Повторите. Если приложение устарело, обновите его.</string>
+    <string name="err_bot_check_required">Требуется проверка на бота. Обновите приложение.</string>
     <string name="err_email_off">Подтверждение по e-mail пока недоступно. Войдите через Google или Telegram.</string>
     <string name="err_account_exists">Аккаунт с этим e-mail уже есть. Нажмите «Войти».</string>
     <string name="err_code_wrong">Код неверный или устарел. Запросите новый.</string>
@@ -143,6 +145,7 @@
     <string name="su_title">Создать аккаунт</string>
     <string name="su_email_hint">Мы отправим 6-значный код подтверждения на ваш e-mail.</string>
     <string name="su_email">E-mail</string>
+    <string name="su_bot_check">Проверка на бота</string>
     <string name="su_send_code">Отправить код</string>
     <string name="su_code_title">Введите код</string>
     <string name="su_code_hint">Код отправлен на %1$s. Действует 10 минут.</string>

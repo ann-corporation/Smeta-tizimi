@@ -62,3 +62,28 @@ describe('royxat-email-kod', () => {
     expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('t2_royxat_email_kod_yuborildi_v1'))).toBe(false);
   });
 });
+
+describe('royxat-email-kod: Turnstile (TURNSTILE_SECRET bilan yoqiladi)', () => {
+  it('sir yo\'q: token talab qilinmaydi (eski ilovalar ishlaydi)', async () => {
+    const f = vi.fn(async (u: string) => String(u).includes('resend') ? Response.json({ id: 'x' }) : Response.json({ ok: true, tasdiqlash_id: 'v1' }));
+    vi.stubGlobal('fetch', f);
+    const r = await onRequestPost(ctx({ email: 'a@b.uz' }));
+    expect(r.status).toBe(200);
+  });
+  it('sir bor, token yo\'q: 403 TURNSTILE_KERAK, ilovani yangilash xabari, kod yaratilmaydi', async () => {
+    const f = vi.fn(); vi.stubGlobal('fetch', f);
+    const r = await onRequestPost(ctx({ email: 'a@b.uz' }, { ...ENV, TURNSTILE_SECRET: 's' } as any));
+    expect(r.status).toBe(403);
+    const d = await r.json() as { code: string; xabar: string };
+    expect(d.code).toBe('TURNSTILE_KERAK'); expect(d.xabar).toContain('yangilang');
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('sir bor, token bor (mobil ilova): siteverify ga yuboriladi va kod yuboriladi', async () => {
+    const f = vi.fn(async (u: string) => String(u).includes('siteverify') ? Response.json({ success: true })
+      : String(u).includes('resend') ? Response.json({ id: 'x' }) : Response.json({ ok: true, tasdiqlash_id: 'v1' }));
+    vi.stubGlobal('fetch', f);
+    const r = await onRequestPost(ctx({ email: 'a@b.uz', turnstile_token: 'tok' }, { ...ENV, TURNSTILE_SECRET: 's' } as any));
+    expect(r.status).toBe(200);
+    expect(f.mock.calls.some((c) => String(c[0]).includes('siteverify'))).toBe(true);
+  });
+});

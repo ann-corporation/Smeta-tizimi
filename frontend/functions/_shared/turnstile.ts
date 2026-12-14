@@ -25,4 +25,6 @@ export async function turnstileTekshir(env: TurnstileEnv, token: unknown, ip?: s
 
 export const turnstileXabar = (code: string) => code === 'TURNSTILE_XIZMAT'
   ? 'Bot tekshiruvi hozir mavjud emas. Keyinroq urinib ko\'ring.'
-  : 'Bot tekshiruvidan o\'ting va qayta urinib ko\'ring.';
+  : code === 'TURNSTILE_KERAK'
+    ? 'Bot tekshiruvidan o\'ting va qayta urinib ko\'ring. Mobil ilova eski bo\'lsa, uni yangilang (qurai.uz/ilova).'
+    : 'Bot tekshiruvidan o\'ting va qayta urinib ko\'ring.';

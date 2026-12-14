@@ -101,6 +101,7 @@ fun SignUpScreen(onBack: () -> Unit, onSignedIn: () -> Unit, vm: SignUpViewModel
         s.error != null -> stringResource(s.error!!.messageRes())
         else -> null
     }
+    if (s.botCheck) uz.anncorp.smeta.feature.web.TurnstileDialog(onToken = vm::botCheckDone, onCancel = vm::botCheckCancel, title = stringResource(R.string.su_bot_check), cancelLabel = stringResource(android.R.string.cancel))
     when (s.step) {
         SignUpStep.EMAIL -> FormFrame(stringResource(R.string.su_title), stringResource(R.string.su_email_hint), onBack, error, s.busy, stringResource(R.string.su_send_code), vm::sendCode) {
             Field(s.email, vm::onEmail, stringResource(R.string.su_email), !s.busy, KeyboardType.Email, ImeAction.Done, isError = s.fillError)

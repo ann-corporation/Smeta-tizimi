@@ -22,3 +22,10 @@ describe('Turnstile (sozlama bilan)', () => {
     expect(await turnstileTekshir({ TURNSTILE_SECRET: 's' }, 'tok')).toEqual({ ok: false, code: 'TURNSTILE_XIZMAT' });
   });
 });
+describe('turnstileXabar', () => {
+  it('TURNSTILE_KERAK: eski ilovaga yangilash kerakligini aytadi', async () => {
+    const { turnstileXabar } = await import('./turnstile');
+    expect(turnstileXabar('TURNSTILE_KERAK')).toContain('yangilang');
+    expect(turnstileXabar('TURNSTILE_RAD')).not.toContain('yangilang');
+  });
+});

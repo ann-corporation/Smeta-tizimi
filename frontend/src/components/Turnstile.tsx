@@ -7,7 +7,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 type TsApi = { render: (el: HTMLElement, o: Record<string, unknown>) => string; reset: (id?: string) => void; remove: (id?: string) => void };
 declare global { interface Window { turnstile?: TsApi } }
 
-export const TURNSTILE_SITE_KEY: string = String((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_TURNSTILE_SITE_KEY ?? '').trim();
+/** Ommaviy sayt kaliti (sir emas). Git integratsiyasida frontend/.env.* yo'q, shuning uchun build-time kalit bo'lmasa shu ishlatiladi. */
+export const TURNSTILE_OMMAVIY_KALIT = '0x4AAAAAAGvVw82ZcsnzvZXw';
+/** Faqat shu hostlarda zaxira kalit: preview (*.pages.dev) va localhost o'chiq qoladi. */
+export const TURNSTILE_RUXSAT_HOSTLAR = ['qurai.uz', 'www.qurai.uz', 'smeta-tizimi.pages.dev'] as const;
+export function turnstileKalitTanla(envKalit: string | undefined, hostname: string | undefined): string {
+  const e = String(envKalit ?? '').trim();
+  if (e) return e;
+  const h = String(hostname ?? '').trim().toLowerCase();
+  return (TURNSTILE_RUXSAT_HOSTLAR as readonly string[]).includes(h) ? TURNSTILE_OMMAVIY_KALIT : '';
+}
+export const TURNSTILE_SITE_KEY: string = turnstileKalitTanla(
+  (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_TURNSTILE_SITE_KEY,
+  typeof location === 'undefined' ? undefined : location.hostname,
+);
 const SKRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 let yuklanmoqda: Promise<void> | null = null;
 function skriptYukla(): Promise<void> {

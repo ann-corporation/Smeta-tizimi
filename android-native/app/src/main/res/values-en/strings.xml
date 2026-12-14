@@ -130,6 +130,8 @@
     <string name="login_have_invite">I have an invite code</string>
     <string name="login_demo">Demo mode (sample data)</string>
     <string name="err_email_bad">Enter a valid e-mail address.</string>
+    <string name="err_bot_check_failed">Bot check failed. Try again. If the app is outdated, update it.</string>
+    <string name="err_bot_check_required">A bot check is required. Update the app.</string>
     <string name="err_email_off">E-mail verification is not available yet. Sign in with Google or Telegram.</string>
     <string name="err_account_exists">An account with this e-mail already exists. Use Sign in.</string>
     <string name="err_code_wrong">The code is wrong or expired. Request a new one.</string>
@@ -143,6 +145,7 @@
     <string name="su_title">Create account</string>
     <string name="su_email_hint">We will e-mail you a 6-digit verification code.</string>
     <string name="su_email">E-mail</string>
+    <string name="su_bot_check">Bot check</string>
     <string name="su_send_code">Send code</string>
     <string name="su_code_title">Enter the code</string>
     <string name="su_code_hint">A code was sent to %1$s. It is valid for 10 minutes.</string>
