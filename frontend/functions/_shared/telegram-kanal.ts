@@ -12,7 +12,7 @@
  */
 import { type MetaEnv, type Sahifa, type TarmoqNatija, fbNashr, igNashr, igReelsYakunla, metaBormi, sahifaOl } from './meta-graph';
 import { r2Yoz } from './r2-saqlash';
-import { type TgEnv, type TgTil, saytUrl, tgApi, tgRpc, tgT, xabarYubor } from './telegram';
+import { type TgEnv, type TgTil, botNomi, saytUrl, tgApi, tgRpc, tgT, xabarYubor } from './telegram';
 import { hisobTili } from './telegram-holat';
 
 export type KanalEnv = TgEnv & MetaEnv & {
@@ -264,10 +264,20 @@ export async function kanalCallback(env: KanalEnv, uid: number, til: TgTil, data
 const NOM: Record<Tarmoq, string> = { telegram: 'Telegram', facebook: 'Facebook', instagram: 'Instagram' };
 const tgHavola = (chatId: string, id: number | undefined) => (chatId.startsWith('@') && id ? `https://t.me/${chatId.slice(1)}/${id}` : undefined);
 
+/** Kanal posti ostidagi doimiy tugmalar: botni va saytni ochish (o'quvchi bir bosishda sinab ko'radi). Guruh postlarida yo'q. */
+export function postTugmalari(env: KanalEnv, q: Pick<Qoralama, 'chat'>): Record<string, unknown> {
+  if (q.chat !== 'kanal') return {};
+  return { reply_markup: { inline_keyboard: [[
+    { text: tgT('Botni ochish', 'uz'), url: `https://t.me/${botNomi(env)}` },
+    { text: tgT('Saytni ochish', 'uz'), url: saytUrl(env) },
+  ]] } };
+}
+
 async function tgNashr(env: KanalEnv, q: Qoralama, c: { id: string }): Promise<TarmoqNatija> {
-  const r = q.video ? await tgApi<{ message_id?: number }>(env, 'sendVideo', { chat_id: c.id, video: q.video, caption: q.matn })
-    : q.rasm ? await tgApi<{ message_id?: number }>(env, 'sendPhoto', { chat_id: c.id, photo: q.rasm, caption: q.matn })
-      : await tgApi<{ message_id?: number }>(env, 'sendMessage', { chat_id: c.id, text: q.matn, disable_web_page_preview: false });
+  const t = postTugmalari(env, q);
+  const r = q.video ? await tgApi<{ message_id?: number }>(env, 'sendVideo', { chat_id: c.id, video: q.video, caption: q.matn, ...t })
+    : q.rasm ? await tgApi<{ message_id?: number }>(env, 'sendPhoto', { chat_id: c.id, photo: q.rasm, caption: q.matn, ...t })
+      : await tgApi<{ message_id?: number }>(env, 'sendMessage', { chat_id: c.id, text: q.matn, disable_web_page_preview: false, ...t });
   const id = r.result?.message_id;
   return r.ok ? { ok: true, id: id == null ? undefined : String(id), havola: tgHavola(c.id, id) } : { ok: false, kod: 'TG_RAD' };
 }

@@ -24,11 +24,14 @@ import { chuqurHavolaOl, toliqCallback, toliqMatn } from '../../_shared/telegram
 import { asosiyMenyuJavobi, doimiyMenyu, menyuAmali, rolOl } from '../../_shared/telegram-toliq-yadro';
 import { type RelizEnv, relizElon, relizTop, relizYubor, relizlarniOl } from '../../_shared/telegram-reliz';
 import { superadminUid } from '../../_shared/telegram-kanal';
+import { type GuruhXabar, postAiBuyruq, postBuyruq, sozlanganGuruhmi, spamTozala, yangiAzoSalom } from '../../_shared/telegram-guruh-kanal';
 import { TT, topshiriqCallback, topshiriqPreview, topshiriqlarim } from '../../_shared/telegram-topshiriq';
 import { topshiriqNiyatimi } from '../../_shared/telegram-topshiriq-parser';
 import { telegramJarvisMenu, telegramJarvisReply, telegramJarvisSelect, type JarvisBotReply, type JarvisReplyTo } from '../../_shared/telegram-jarvis';
 
-type Xabar = { message_id?: number; reply_to_message?: JarvisReplyTo & { text?: string }; text?: string; caption?: string; photo?: TgRasm[]; document?: TgHujjat; voice?: { file_id?: string; file_size?: number }; audio?: { file_id?: string; file_size?: number }; contact?: { phone_number?: string; user_id?: number }; chat?: { id?: number; type?: string }; from?: { id?: number; is_bot?: boolean; language_code?: string; username?: string } };
+type Xabar = { message_id?: number; reply_to_message?: JarvisReplyTo & { text?: string }; text?: string; caption?: string; photo?: TgRasm[]; document?: TgHujjat; voice?: { file_id?: string; file_size?: number }; audio?: { file_id?: string; file_size?: number }; contact?: { phone_number?: string; user_id?: number }; chat?: { id?: number; type?: string; username?: string }; from?: { id?: number; is_bot?: boolean; language_code?: string; username?: string; first_name?: string };
+  /* Guruh: yangi a'zolar, havolalar, uzatilgan xabar (telegram-guruh-kanal.ts) */
+  new_chat_members?: GuruhXabar['new_chat_members']; entities?: GuruhXabar['entities']; caption_entities?: GuruhXabar['caption_entities']; forward_origin?: { type?: string }; forward_from_chat?: { type?: string } };
 type ChatAzolik = { chat?: { id?: number; type?: string; title?: string }; from?: { id?: number; is_bot?: boolean }; new_chat_member?: { status?: string }; old_chat_member?: { status?: string } };
 export type Update = { update_id?: number; message?: Xabar; edited_message?: Xabar; callback_query?: Callback; my_chat_member?: ChatAzolik };
 
@@ -89,7 +92,7 @@ const ROL_NOMI: Record<string, string> = {
 };
 
 export function buyruqAjrat(matn: string): { buyruq: string; arg: string } | null {
-  const m = /^\/([a-z_]+)(?:@[A-Za-z0-9_]+)?(?:\s+(.*))?$/i.exec(matn.trim());
+  const m = /^\/([a-z_]+)(?:@[A-Za-z0-9_]+)?(?:\s+([\s\S]*))?$/i.exec(matn.trim());   // arg ko'p qatorli bo'lishi mumkin (/post)
   return m ? { buyruq: m[1].toLowerCase(), arg: (m[2] || '').trim() } : null;
 }
 
@@ -244,6 +247,11 @@ export async function updateIshla(env: TgEnv, u: Update): Promise<string> {
   }
   if (u.callback_query) return callbackAjrat(env, u.callback_query, tgId);
   if (u.my_chat_member) return azolikIshla(env, u.my_chat_member);
+  if (msg && sozlanganGuruhmi(env as { TG_GURUH?: string }, msg.chat)) {
+    if (msg.new_chat_members?.length) return yangiAzoSalom(env, msg);
+    const sp = await spamTozala(env, msg);
+    if (sp === 'spam_ochirildi' || sp === 'spam_ochirilmadi') return sp;
+  }
   if (msg?.chat && (msg.chat.type === 'group' || msg.chat.type === 'supergroup') && Number.isSafeInteger(msg.chat.id) && !msg.from?.is_bot
     && guruhgaQaratilgan(String(msg.text || ''), botNomi(env))) return guruhJavobi(env, msg.chat.id as number, msg.message_id);
   if (!msg || !msg.chat || msg.chat.type !== 'private' || !Number.isSafeInteger(msg.chat.id) || !Number.isSafeInteger(tgId) || msg.from?.is_bot) return 'etibor_yoq';
@@ -399,6 +407,8 @@ export async function updateIshla(env: TgEnv, u: Update): Promise<string> {
       return 'menyu';
     }
     case 'tasdiqlar': { const g = await toliqCallback(env, uid, til, { data: 'g:t:0' }, chatId); if (g?.xabar) await yubor(env, chatId, g.xabar); return 'tasdiqlar'; }
+    case 'post': { const j = await postBuyruq(env as never, uid, til, b?.arg ?? ''); if (j.matn) await xabarYubor(env, chatId, j.matn); return j.amal; }
+    case 'post_ai': { await tgApi(env, 'sendChatAction', { chat_id: chatId, action: 'typing' }); const j = await postAiBuyruq(env as never, uid, til, b?.arg ?? ''); if (j.matn) await xabarYubor(env, chatId, j.matn); return j.amal; }
     case 'reliz_elon': { const j = await relizElonBuyruq(env, uid, til, b?.arg ?? ''); await xabarYubor(env, chatId, j.matn); return j.amal; }
     case 'bugun': await yubor(env, chatId, await bugunJavobi(env, uid, til)); return 'bugun';
     case 'obyektlar': await yubor(env, chatId, await obyektlarJavobi(env, uid, til)); return 'obyektlar';

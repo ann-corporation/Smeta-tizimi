@@ -1,0 +1,18 @@
+{
+  "AI hozir javob bermadi. Keyinroq urinib ko‘ring yoki /post bilan o‘zingiz yozing.": { "ru": "ИИ сейчас не ответил. Попробуйте позже или напишите сами через /post.", "en": "The AI did not respond right now. Try again later or write it yourself with /post." },
+  "Botga savol: guruhda /savol deb yozing yoki botni eslating.": { "ru": "Вопрос боту: напишите в группе /savol или упомяните бота.", "en": "To ask the bot: type /savol in the group or mention the bot." },
+  "Bu QURAI foydalanuvchilari guruhi: smeta, PTO, F-2 va tizim bo‘yicha savollar.": { "ru": "Это группа пользователей QURAI: вопросы по смете, ПТО, Ф-2 и системе.", "en": "This is the QURAI users group: questions about estimates, PTO, F-2 and the system." },
+  "Kanal sozlanmagan (TG_KANAL).": { "ru": "Канал не настроен (TG_KANAL).", "en": "The channel is not configured (TG_KANAL)." },
+  "Namuna: /post Yangi imkoniyat: F-2 endi bir bosishda tayyor.": { "ru": "Пример: /post Новая возможность: Ф-2 теперь готова в одно нажатие.", "en": "Example: /post New feature: F-2 is now ready in one tap." },
+  "Namuna: /post_ai F-2 aktni fakt asosida avtomatik tuzish": { "ru": "Пример: /post_ai автоматическое составление акта Ф-2 по факту", "en": "Example: /post_ai building the F-2 act automatically from actual work" },
+  "Qoidalar: mavzuga oid yozing, reklama va begona havolalar o‘chiriladi.": { "ru": "Правила: пишите по теме, реклама и сторонние ссылки удаляются.", "en": "Rules: stay on topic; ads and outside links are removed." },
+  "Qoralama saqlanmadi. Keyinroq urinib ko‘ring.": { "ru": "Черновик не сохранён. Попробуйте позже.", "en": "The draft was not saved. Try again later." },
+  "Qoralama yaratilmadi.": { "ru": "Черновик не создан.", "en": "The draft was not created." },
+  "Post matni bo‘sh yoki juda uzun.": { "ru": "Текст поста пустой или слишком длинный.", "en": "The post text is empty or too long." },
+  "Telegram qoralamani qabul qilmadi.": { "ru": "Telegram не принял черновик.", "en": "Telegram did not accept the draft." },
+  "Telegramingiz hisobingizga ulanmagan.": { "ru": "Ваш Telegram не привязан к аккаунту.", "en": "Your Telegram is not linked to your account." },
+  "Xush kelibsiz!": { "ru": "Добро пожаловать!", "en": "Welcome!" },
+  "Xush kelibsiz, {ism}!": { "ru": "Добро пожаловать, {ism}!", "en": "Welcome, {ism}!" },
+  "Yangi bo‘lsangiz, shu yerning o‘zida telefon raqamingiz bilan kiring.": { "ru": "Если вы новый пользователь, войдите прямо здесь по номеру телефона.", "en": "New here? Sign in right here with your phone number." },
+  "{ism}, guruhda begona havola va reklama mumkin emas. Xabar o‘chirildi.": { "ru": "{ism}, сторонние ссылки и реклама в группе запрещены. Сообщение удалено.", "en": "{ism}, outside links and ads are not allowed in the group. The message was removed." }
+}
