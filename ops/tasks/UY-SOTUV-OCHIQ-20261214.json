@@ -9,7 +9,6 @@
     "ops/tasks/UY-SOTUV-OCHIQ-20261214.json",
     "supabase/migrations/20270212004300_t2_sotuv_ochiq_v1*.sql",
     "supabase/tests/sotuv-ochiq-pglite.mjs",
-    ".github/workflows/sotuv-ochiq-sql.yml",
     "frontend/functions/_shared/uy-ochiq.ts",
     "frontend/functions/api/uy-ochiq.ts",
     "frontend/functions/api/uy-ochiq-lid.ts",
