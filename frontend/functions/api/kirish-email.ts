@@ -10,6 +10,7 @@
  * bazada (t2_email_kod_yarat_v1). Hisob bor-yo'qligi kod bosqichida oshkor qilinmaydi. Origin tekshiruvi.
  */
 import { turnstileTekshir, turnstileXabar, turnstileYoqilgan } from '../_shared/turnstile';
+import { manbaniYoz } from '../_shared/manba-yoz';
 import { shaxsiyTaminla } from '../_shared/shaxsiy-ish-joyi';
 import { imzola, SESSIYA_MUDDAT_MS, tekshir, type Rol } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
@@ -69,7 +70,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const { SUPABASE_URL, SUPABASE_KEY, SESSIYA_KALIT, RESEND_API_KEY } = ctx.env;
   const EMAIL_FROM = emailYuboruvchi(ctx.env);
   if (originYaroqsiz(ctx.request)) return json({ ok: false, code: 'ORIGIN_INVALID' }, 403);
-  let b: { amal?: string; email?: string; tasdiqlash_id?: string; kod?: string; ism?: string; operation_id?: string; turnstile_token?: string } = {};
+  let b: { amal?: string; email?: string; tasdiqlash_id?: string; kod?: string; ism?: string; operation_id?: string; turnstile_token?: string; manba?: unknown } = {};
   try { b = await ctx.request.json(); } catch { return json({ ok: false, code: 'BODY_INVALID', xabar: 'Noto‘g‘ri so‘rov' }, 400); }
   const email = String(b.email || '').trim().toLowerCase().slice(0, 254);
   if (!EMAIL.test(email)) return json({ ok: false, code: 'EMAIL_NOTOGRI', xabar: 'Email manzilini to‘g‘ri kiriting.' }, 400);
@@ -123,6 +124,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     // Email tasdiqlanmagan parolli hisob (oldindan egallab olish himoyasi, 20261113600000) — sessiya berilmaydi.
     if (d.code === PAROLLI_HISOB_KOD) return json({ ok: false, code: d.code, xabar: PAROLLI_HISOB_XABAR }, 409);
     if (!d.ok || !d.foydalanuvchi_id || !d.login || !d.rol) return json({ ok: false, code: d.code, xabar: d.xabar || 'Kirib bo‘lmadi.', qolgan_urinish: d.qolgan_urinish }, 400);
+    if (d.yangi) await manbaniYoz(ctx.env, ctx.request, b, { foydalanuvchi_id: d.foydalanuvchi_id });   // first-touch manba (best-effort)
     let sess: string;
     const azoliklar = await shaxsiyTaminla(ctx.env, d.foydalanuvchi_id, d.azoliklar);   // shaxsiy ish joyi (idempotent, xato kirishni to'smaydi)
     try { sess = await imzola({ rol: d.rol as Rol, email: d.login, foydalanuvchi_id: d.foydalanuvchi_id, kompaniyalar: azoliklar }, SESSIYA_KALIT); }

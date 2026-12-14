@@ -27,6 +27,8 @@ const OQISH: Record<string, string> = {
   /* Platforma #907: barcha kompaniyalar disk sarfi; hujjat daromadi — token daftaridan tur/kompaniya/oy kesimi. */
   disk: 't2_boshqaruv_disk_sarf_v1',
   hujjat_daromad: 't2_boshqaruv_hujjat_daromad_v1',
+  /* Egasi 14.12: yangi foydalanuvchilar manbasi (first-touch: kanal x kampaniya x kun, so'nggi ro'yxatlar). Faqat superadmin, bazada tekshiriladi. */
+  manba: 't2_boshqaruv_manba_v1',
   /* Egasi 08.12: kompaniya STIR tekshiruvi navbati va belgilari (faqat superadmin, bazada tekshiriladi). */
   stir_navbat: 't2_boshqaruv_stir_navbat_v1',
   /* «Kamchilik ayting» navbati (superadmin): ro'yxat+filtr, vazifa paketi (JSON), mukofot sozlamasi. */
@@ -156,6 +158,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   if (bolim === 'token') yuk.p_kompaniya_id = sonmi(k) ? Number(k) : null;
   if (bolim === 'tolovlar') { const h = u.searchParams.get('holat'); yuk.p_holat = h && /^[a-z]{2,15}$/.test(h) ? h : null; }
   if (bolim === 'disk') yuk.p_limit = 500;
+  if (bolim === 'manba') { const kun = Number(u.searchParams.get('kun')); yuk.p_kun = Number.isInteger(kun) && kun >= 1 && kun <= 365 ? kun : 30; yuk.p_limit = 50; }
   if (bolim === 'kamchilik') {
     const f = (n: string) => { const v = u.searchParams.get(n); return v && /^[a-z_]{2,30}$/.test(v) ? v : null; };
     Object.assign(yuk, { p_holat: f('holat'), p_ogirlik: f('ogirlik'), p_modul: f('modul'), p_tur: f('tur'), p_oldin_id: sonmi(oldin) ? Number(oldin) : null });

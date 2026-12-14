@@ -40,13 +40,17 @@ export type BXarajat = { qatorlar: BXarajatQator[]; jami?: Partial<Record<'USD' 
 
 /** Platforma #907: kompaniya disk sarfi (bayt). Shaxsiy (kompaniyasiz) fayllar kirmaydi. */
 export type BDisk = { jami: { kompaniya_soni: number; bayt: number; ortiqcha_bayt: number }; qatorlar: { kompaniya_id: number; nom: string; bayt: number; limit_bayt: number | null; ortiqcha_bayt: number; foydalanuvchi: number }[] };
+/** Yangi foydalanuvchilar manbasi (first-touch): kanal x kampaniya x kun + so'nggi ro'yxatlar (manbasiz = 'nomalum'). */
+export type BManbaKanal = 'google_ads' | 'facebook' | 'instagram' | 'telegram' | 'organic_search' | 'direct' | 'referral' | 'ilova' | 'boshqa' | 'nomalum';
+export type BManbaOxirgi = { foydalanuvchi_id: number; login: string | null; ism: string | null; vaqt: string; kanal: BManbaKanal; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; referrer: string | null; landing: string | null; klik_turi: string | null; platforma: string | null; ref_kod: string | null; obyekt_soni: number; token_sarf: number; oxirgi_faollik: string | null };
+export type BManba = { kun: number; jami: number; kanal: { kanal: BManbaKanal; soni: number }[]; jadval: { kun: string; kanal: BManbaKanal; utm_campaign: string | null; soni: number }[]; oxirgi: BManbaOxirgi[] };
 /** Hujjat daromadi: token daftaridagi sof sarf (qaytarishlar ayirilgan) — oy, kompaniya, amal kesimi. */
 export type BHujjatDaromadQator = { oy: string; kompaniya_id: number; kompaniya: string; amal: string | null; soni: number; token: number; qaytarilgan_soni?: number; birlik: number | null };
 export type BHujjatDaromad = { qatorlar: BHujjatDaromadQator[]; token_som: number | null };
 
 type Javob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 
-export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat' | 'disk' | 'hujjat_daromad' | 'stir_navbat' | 'kamchilik' | 'kamchilik_paket' | 'kamchilik_sozlama', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
+export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat' | 'disk' | 'hujjat_daromad' | 'manba' | 'stir_navbat' | 'kamchilik' | 'kamchilik_paket' | 'kamchilik_sozlama', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
   const q = new URLSearchParams({ bolim });
   for (const [k, v] of Object.entries(p)) if (v != null && v !== '') q.set(k, String(v));
   try {
