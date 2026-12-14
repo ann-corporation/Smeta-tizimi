@@ -21,10 +21,12 @@ export type YadroKirish = {
   ochir?: boolean; qollash?: boolean;
   // sinov / sxema / qoralama
   sinov?: Record<string, unknown>; sxema?: unknown[]; varaq_kod?: string; aktlar?: unknown[];
+  // sinx: generator «Akt generator» REYESTR qatorlari
+  qatorlar?: unknown[]; yarat?: boolean;
 };
 
 export const AOSR_YADRO_OQISH = ['seriya_royxat', 'sxema_holat'] as const;
-export const AOSR_YADRO_YOZISH = ['tahrir', 'seriya_yoz', 'shablon', 'sinov', 'sxema_bogla'] as const;
+export const AOSR_YADRO_YOZISH = ['tahrir', 'seriya_yoz', 'shablon', 'sinov', 'sxema_bogla', 'sinx'] as const;
 export type AosrYadroAmal = (typeof AOSR_YADRO_OQISH)[number] | (typeof AOSR_YADRO_YOZISH)[number];
 
 /** `tahrir` da berilgan (undefined bo'lmagan) maydonlar -> RPC `p_maydon` (null — maydonni tozalash). */
@@ -103,6 +105,12 @@ export async function aosrYadroYoz(m: Mijoz, amal: (typeof AOSR_YADRO_YOZISH)[nu
   const kid = Number(ob.kompaniya_id);
   ruxsatDoira(doira, kid);
   await azoTekshir(m, kid, aktor);
+  if (amal === 'sinx') {
+    if (!a.qatorlar?.length) throw new Error('amal="sinx" uchun `qatorlar` [{act_id, act_number, comm_status, seriya?, work_name, start_date, end_date, pdf_url}] majburiy (generator REYESTR qatorlari, 1-2000).');
+    const res = await rpcOk(m, 't2_aosr_reestr_sinx_v1', { p_actor_id: aktor, p_kompaniya_id: kid, p_obyekt_id: a.obyekt_id, p_qatorlar: a.qatorlar,
+      p_yarat: a.yarat === true, p_dry_run: quruq, p_operation_id: quruq ? null : op }, aktor);
+    return { obyekt_id: a.obyekt_id, obyekt_nom: ob.nom, natija: res };
+  }
   if (amal === 'seriya_yoz') {
     if (!a.seriya_kod || !a.seriya_nom) throw new Error('amal="seriya_yoz" uchun `seriya_kod` va `seriya_nom` majburiy.');
     const res = await rpcOk(m, 't2_aosr_seriya_yoz_v1', { p_actor_id: aktor, p_kompaniya_id: kid, p_obyekt_id: a.obyekt_id, p_kod: a.seriya_kod, p_nom: a.seriya_nom,

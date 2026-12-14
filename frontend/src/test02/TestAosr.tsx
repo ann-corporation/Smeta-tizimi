@@ -58,6 +58,7 @@ import { aosrTaqdimHolatlari } from '../lib/aosr-yuborilgan';
 import { AosrFotoBiriktir } from '../admin/nazorat/AosrFotoBiriktir';
 import { AosrImzoPanel } from './AosrImzoPanel';
 import { AosrTahrirForma } from './AosrTahrirForma';
+import { AosrGeneratorSinx } from './AosrGeneratorSinx';
 import { AosrSkanTugma } from './AosrFaylTugma';
 import { aosrPdfYasa } from '../lib/aosr-pdf';
 import { aosrSanaXatosi, AOSR_SANA_XATO_MATNI } from '../lib/aosr-sana';
@@ -588,6 +589,9 @@ export default function TestAosr() {
 
         {varaq === 'akt' && !yuklanmoqda && kompaniyaId && obyektId && (
           <AosrYetishmaydi kompaniyaId={kompaniyaId} obyektId={obyektId} guruhlar={guruhlar} aktlar={aktlar} onTayyor={yukla} />
+        )}
+        {varaq === 'akt' && !yuklanmoqda && kompaniyaId && obyektId && (
+          <AosrGeneratorSinx kompaniyaId={kompaniyaId} obyektId={obyektId} onTayyor={yukla} />
         )}
         {varaq === 'akt' && !yuklanmoqda && (
           <AosrTaklif aktlar={aktlar} qatorMeta={qatorMeta} coverage={coverage} onTayyor={yukla} kompaniyaId={kompaniyaId ?? undefined} />
