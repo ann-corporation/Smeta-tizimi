@@ -183,3 +183,10 @@ Rollback: migratsiya `.rollback.sql` (funksiyalarni olib tashlaydi; ma'lumotga t
 
 ## 8. Tekshirilmagan
 Prod holati (migratsiyalar qo'llanganmi, workflow ishlayaptimi, haqiqiy xato kodi - §2.1 ildiz sabab EHTIMOL, D3 tasdiqlaydi); `ARXIV_JADVAL_LIMIT` qiymatlari TAXMIN; MB «TAXMIN» qatorlari; Pages CPU limiti rejasi; `snapshot.sovuq_tikla` dan keyin 353 blokning aniq so'nggi-snapshot ulushi (D5).
+
+## 2026-12-14 tungi tekshiruv (Claude)
+- **Topilgan sabab:** `arxiv-tungi.yml` darvozasi oxirgi `success` yurishni olardi, lekin o'tkazib yuborilgan (skip) yurish ham `success`. Natijada 2026-12-07 03:11 UTC dan keyin `/api/arxiv-tick` bir marta ham chaqirilmagan (`t2_arxiv_ish_jurnal` bo'sh). Tuzatish: faqat `Arxivlash` qadami `success` bo'lgan yurish hisoblanadi.
+- Worker cron (`smeta-mcp`, 21:30 UTC) har kecha faqat 3-8 snapshot blokini sovutadi (nomzod 341 ta, 40 MB) va `t2_qator_muhr` blokini 12-03 dan beri yaratmagan. Ehtimoliy sabab — Workers Free CPU chegarasi (tasdiqlanmagan; Worker loglari kerak).
+- Qo'lda: VACUUM FULL `t2_smeta_revision`, `t2_signal` -> baza 459 -> 453 MB.
+- `t2_qator_bl_nom_fts` (6.6 MB, idx_scan=0) o'chirilmaydi: smeta-ai/jarvis/studio qidiruv funksiyalari ishlatadi.
+- Katta jadvallar (t2_qator, t2_akt_qator, muhr) VACUUM FULL vaqtincha +55..90 MB talab qiladi: baza ~450 MB da 500 MB dan oshadi. Avval snapshot sovutilib `snapshot.bolak_mazmun` siqiladi (yengil), keyin joy bo'lsa qolganlari.

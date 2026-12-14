@@ -25,6 +25,8 @@ export const OYNA_BOSH_SOAT = 17; // UTC, [17, 24) + [0, 6): tungi/past yuk (Tos
 export const OYNA_OXIR_SOAT = 6;
 export const oynadaMi = (d: Date) => d.getUTCHours() >= OYNA_BOSH_SOAT || d.getUTCHours() < OYNA_OXIR_SOAT;
 const SNAP_SAQLASH_KUN = 30;
+/** snapshotSovut uchun eng kichik yosh (kun): Worker `SNAPSHOT_SOVUT_KUN` standarti bilan bir xil. */
+export const SNAP_MIN_KUN = 2;
 /** Bitta chaqiruvdagi qator va snapshot soni (Cloudflare CPU limiti). */
 export const ARXIV_PARTIYA_LIMIT = 250;
 export const SNAP_CHAQIRUV_LIMIT = 2;
@@ -62,9 +64,10 @@ export function depsYarat(env: Env, fetchFn: typeof fetch = fetch): ArxivDeps {
 }
 
 /** snapshot.bolak_mazmun sovuq mazmunini R2 ga (mavjud snapshot.sovuq_* oqimi; DB o'zi sha256 ni qayta tekshiradi). */
-export async function snapshotSovut(d: ArxivDeps, limit = 10): Promise<IshNatija> {
+export async function snapshotSovut(d: ArxivDeps, limit = 10, kun: number = SNAP_SAQLASH_KUN): Promise<IshNatija> {
   const n: IshNatija = { jadval: 'snapshot.bolak_mazmun', partiya: 0, qator: 0, bayt: 0, xato: null, qoldi: false };
-  const nomzod = await d.rpc('t2_arxiv_snap_nomzod_v1', { p_kun: SNAP_SAQLASH_KUN, p_limit: limit });
+  // kun: so'nggi bo'lmagan snapshot shu kundan keyin sovutiladi (Worker siyosati SNAPSHOT_SOVUT_KUN=2; pastki chegara SNAP_MIN_KUN).
+  const nomzod = await d.rpc('t2_arxiv_snap_nomzod_v1', { p_kun: Math.max(SNAP_MIN_KUN, Math.trunc(kun)), p_limit: limit });
   if (!Array.isArray(nomzod)) { n.xato = 'SNAP_NOMZOD_XATO'; return n; }
   const enc = new TextEncoder();
   for (const c of nomzod as Array<{ xesh: string }>) {
@@ -141,7 +144,7 @@ export async function arxivTickIsh(d: ArxivDeps, env: Pick<Env, 'DB_LIMIT_MB' | 
     }
   }
   if (!ishBor) {
-    ishlar.push(await snapshotSovut(d, SNAP_CHAQIRUV_LIMIT).catch((e): IshNatija => ({ jadval: 'snapshot.bolak_mazmun', partiya: 0, qator: 0, bayt: 0, xato: 'SNAP_' + String(e?.message ?? '').slice(0, 40), qoldi: false })));
+    ishlar.push(await snapshotSovut(d, SNAP_CHAQIRUV_LIMIT, o.snapKun ?? SNAP_SAQLASH_KUN).catch((e): IshNatija => ({ jadval: 'snapshot.bolak_mazmun', partiya: 0, qator: 0, bayt: 0, xato: 'SNAP_' + String(e?.message ?? '').slice(0, 40), qoldi: false })));
     // Tasdiqlangan, lekin issiq turgan bloklar (R2 ga yozmaydi). So'nggi snapshotni ham: body.songgi_ham yoki baza >= ARXIV_SONGGI_MB.
     let songgi = o.songgiHam === true;
     if (o.songgiHam === undefined) {

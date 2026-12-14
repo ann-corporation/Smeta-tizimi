@@ -1,0 +1,142 @@
+{
+  "Asosiy oqim": {
+    "ru": "Основной процесс",
+    "en": "Core workflow"
+  },
+  "Hamma modullar": {
+    "ru": "Все модули",
+    "en": "All modules"
+  },
+  "Yo‘l chizig‘ini yopish": {
+    "ru": "Скрыть панель шагов",
+    "en": "Hide the steps bar"
+  },
+  "F-2": {
+    "ru": "Ф-2",
+    "en": "F-2"
+  },
+  "F-3": {
+    "ru": "Ф-3",
+    "en": "F-3"
+  },
+  "Obyekt oching va Excel smetani yuklang": {
+    "ru": "Создайте объект и загрузите смету Excel",
+    "en": "Create a project and upload your Excel estimate"
+  },
+  "Bajarilgan ish hajmini kiriting": {
+    "ru": "Внесите объём выполненных работ",
+    "en": "Enter the volume of completed work"
+  },
+  "Faktdan F-2 aktini tayyorlang": {
+    "ru": "Подготовьте акт Ф-2 из факта",
+    "en": "Prepare the F-2 act from progress"
+  },
+  "F-3 va nakopitelniyni chiqaring": {
+    "ru": "Сформируйте Ф-3 и накопительную",
+    "en": "Produce F-3 and the cumulative statement"
+  },
+  "Tavsiya: asosiy oqim bilan boshlang": {
+    "ru": "Совет: начните с основного процесса",
+    "en": "Tip: start with the core workflow"
+  },
+  "Menyuda faqat 4 qadam qoladi: {qadamlar}. Qolgan modullar o‘chmaydi — shu yerda istalgan vaqt qaytarasiz.": {
+    "ru": "В меню останутся только 4 шага: {qadamlar}. Остальные модули не удаляются — их можно вернуть здесь в любой момент.",
+    "en": "The menu keeps only 4 steps: {qadamlar}. Other modules are not removed; you can bring them back here at any time."
+  },
+  "Asosiy oqim tanlangan": {
+    "ru": "Основной процесс выбран",
+    "en": "Core workflow selected"
+  },
+  "Asosiy oqim bilan boshlash": {
+    "ru": "Начать с основного процесса",
+    "en": "Start with the core workflow"
+  },
+  "Bajarilgan ish faktini kiriting": {
+    "ru": "Внесите факт выполненных работ",
+    "en": "Enter completed work progress"
+  },
+  "Birinchi F-2 gacha 4 qadam": {
+    "ru": "4 шага до первой Ф-2",
+    "en": "4 steps to your first F-2"
+  },
+  "Birinchi qadamlarni yopish": {
+    "ru": "Скрыть первые шаги",
+    "en": "Hide first steps"
+  },
+  "Hisobingizda {n} token — taxminan {m} ta F-2 ga yetadi.": {
+    "ru": "На счёте {n} токенов — хватит примерно на {m} Ф-2.",
+    "en": "You have {n} tokens — enough for about {m} F-2 acts."
+  },
+  "F-3 chiqarish": {
+    "ru": "Сформировать Ф-3",
+    "en": "Produce F-3"
+  },
+  "Menyuda faqat shu 4 qadam qolsin": {
+    "ru": "Оставить в меню только эти 4 шага",
+    "en": "Keep only these 4 steps in the menu"
+  },
+  "Obyekt yaratilmadi": {
+    "ru": "Объект не создан",
+    "en": "Project was not created"
+  },
+  "Obyekt yaratildi. Endi smetani yuklang.": {
+    "ru": "Объект создан. Теперь загрузите смету.",
+    "en": "Project created. Now upload the estimate."
+  },
+  "Obyekt yaratilmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring.": {
+    "ru": "Объект не создан. Проверьте подключение к интернету и попробуйте снова.",
+    "en": "Project was not created. Check your internet connection and try again."
+  },
+  "F-2 tayyorlash uchun yuqoridan obyektni tanlang. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang.": {
+    "ru": "Чтобы подготовить Ф-2, выберите объект сверху. Если объекта ещё нет, создайте его и загрузите смету.",
+    "en": "To prepare an F-2, pick a project above. If there is no project yet, create one and upload its estimate."
+  },
+  "F-2 ga olinadigan bajarilgan ish yo‘q. Avval shu obyekt bo‘yicha faktni kiriting (smeta yuklanmagan bo‘lsa, avval smetani yuklang).": {
+    "ru": "Нет выполненных работ для Ф-2. Сначала внесите факт по этому объекту (если смета не загружена — сначала загрузите смету).",
+    "en": "There is no completed work to put in an F-2. First enter progress for this project (if the estimate isn't uploaded, upload it first)."
+  },
+  "Avval yuqoridan obyektni tanlang — shundan keyin bajarilgan ishlar ro‘yxati ochiladi. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang.": {
+    "ru": "Сначала выберите объект сверху — после этого откроется список выполненных работ. Если объекта ещё нет, создайте его и загрузите смету.",
+    "en": "First pick a project above — the list of completed work opens after that. If there is no project yet, create one and upload its estimate."
+  },
+  "Reestrni ko‘rish uchun yuqoridan obyektni tanlang. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang.": {
+    "ru": "Чтобы увидеть реестр, выберите объект сверху. Если объекта ещё нет, создайте его и загрузите смету.",
+    "en": "To see the register, pick a project above. If there is no project yet, create one and upload its estimate."
+  },
+  "Bu obyektda smeta qatori topilmadi. Avval smetani yuklang.": {
+    "ru": "В этом объекте нет строк сметы. Сначала загрузите смету.",
+    "en": "This project has no estimate lines. Upload the estimate first."
+  },
+  "Token yetmaydi: bu amalga {k} token kerak, hisobingizda {b} ta. Hisobni to‘ldirib, qayta bosing.": {
+    "ru": "Недостаточно токенов: для этого действия нужно {k}, на счёте {b}. Пополните счёт и нажмите ещё раз.",
+    "en": "Not enough tokens: this action needs {k}, you have {b}. Top up and press again."
+  },
+  "Hisobni to‘ldirish": {
+    "ru": "Пополнить счёт",
+    "en": "Top up"
+  },
+  "Paket fayllari o‘qilmadi": {
+    "ru": "Файлы пакета не прочитаны",
+    "en": "Package files could not be read"
+  },
+  "Smeta paketi import qilinmadi": {
+    "ru": "Пакет сметы не импортирован",
+    "en": "Estimate package was not imported"
+  },
+  "Paket tahlili tasdiqlanmadi. Varaqlar turi va rolini tekshirib, qayta tasdiqlang.": {
+    "ru": "Анализ пакета не подтверждён. Проверьте тип и роль листов и подтвердите снова.",
+    "en": "Package analysis not confirmed. Check the sheet types and roles, then confirm again."
+  },
+  "Import to‘xtatildi. Varaqlar tahlili, roli va bog‘lanishini qayta tekshirib tasdiqlang.": {
+    "ru": "Импорт остановлен. Перепроверьте анализ, роль и связи листов и подтвердите.",
+    "en": "Import stopped. Recheck the sheet analysis, roles and links, then confirm."
+  },
+  "Token yetmaydi. Hisobni to‘ldirib, qayta urinib ko‘ring.": {
+    "ru": "Недостаточно токенов. Пополните счёт и попробуйте снова.",
+    "en": "Not enough tokens. Top up and try again."
+  },
+  "Bu obyektda smeta yo‘q. Avval Excel smetani yuklang — fakt shu smeta qatorlari bo‘yicha bir bosishda kiritiladi. Smetasiz ishlasangiz, bajarilgan ishni resurslari bilan to‘g‘ridan-to‘g‘ri kiriting.": {
+    "ru": "В этом объекте нет сметы. Сначала загрузите смету Excel — факт вносится по её строкам в один клик. Если работаете без сметы, внесите выполненную работу с ресурсами напрямую.",
+    "en": "This project has no estimate. Upload the Excel estimate first — progress is then entered against its lines in one click. Working without an estimate? Enter completed work with its resources directly."
+  }
+}

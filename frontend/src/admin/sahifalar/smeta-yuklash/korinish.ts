@@ -105,8 +105,12 @@ export function oldindanKorinish(tree: readonly KorinishTugun[], oqish: PodvalOq
 }
 
 /** Tarmoq/server xato kodlarini oddiy o'zbekchaga o'giradi (texnik so'z yo'q). `qadam` — qaysi bosqichda yiqilgani. */
-export function importXatoMatni(kod: string | undefined, xato?: string, qadam?: string): string {
+export function importXatoMatni(kodKirish: string | undefined, xato?: string, qadam?: string): string {
   const q = qadam ? `${qadam}: ` : '';
+  /* Brauzer/JS ning inglizcha xatolari (tarmoq uzilishi, HTML 502 sahifasi) foydalanuvchiga xom ko'rinmasin. */
+  const kod = kodKirish
+    || (xato && /Failed to fetch|NetworkError|Load failed|network/i.test(xato) ? 'NETWORK' : undefined)
+    || (xato && /Unexpected token|not valid JSON|JSON\.parse|Unexpected end/i.test(xato) ? 'BAD_RESPONSE' : undefined);
   switch (kod) {
     case 'NETWORK': return q + t('Internet aloqasi uzildi. Aloqani tekshirib, qayta urinib ko‘ring — yuborilgan qismlar saqlangan.');
     case 'BAD_RESPONSE': return q + t('Server javob bermadi. Birozdan keyin qayta urinib ko‘ring.');
@@ -114,6 +118,7 @@ export function importXatoMatni(kod: string | undefined, xato?: string, qadam?: 
     case 'SMETA_ALREADY_EXISTS': return q + t('Bu obyektda smeta allaqachon bor — ustidan yozilmaydi. Yangi fayl versiya sifatida saqlanadi.');
     case 'TOO_MANY_ROWS': return q + t('Fayl juda katta: qatorlar soni chegaradan oshdi. Faylni bo‘lib (uchastkalar bo‘yicha) yuklang.');
     case 'MISSING_ROWS': case 'MISSING_TREE': return q + t('Fayldan bironta ham qator o‘qilmadi. Varaq turini tekshiring.');
+    case 'TOKEN_YETMAYDI': return q + t('Token yetmaydi. Hisobni to‘ldirib, qayta urinib ko‘ring.');
     case 'BAD_CHUNK_SIZE': return q + t('Qatorlar bo‘lagi juda katta. Sahifani yangilab, qayta urinib ko‘ring.');
     default: return q + (xato && !/[A-Z_]{4,}/.test(xato) ? xato : t('Kutilmagan xato. Qayta urinib ko‘ring; takrorlansa, fayl nomini yozib qo‘llab-quvvatlashga yuboring.'));
   }
