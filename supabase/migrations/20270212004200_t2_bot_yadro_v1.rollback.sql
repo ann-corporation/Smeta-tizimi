@@ -1,4 +1,4 @@
--- Rollback 20270212004200: avval 20270212004300 rollback qilinadi. Bot jadvallari va funksiyalari olib tashlanadi (bot natijalari yo'qoladi; suhbatdagi xabarlar Durable Object'da qoladi).
+-- Rollback 20270212004200: avval 20270212004210 rollback qilinadi. Bot jadvallari va funksiyalari olib tashlanadi (bot natijalari yo'qoladi; suhbatdagi xabarlar Durable Object'da qoladi).
 drop function if exists public.t2_bot_xabar_holat_v1(bigint, bigint, text, uuid);
 drop function if exists public.t2_bot_sozlama_v1(bigint, text, boolean, integer, boolean, uuid);
 drop function if exists public.t2_bot_ol_v1(bigint, text);

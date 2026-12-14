@@ -9,7 +9,7 @@ name: ai-ishchilar
 #   * server HTTP 200 qaytarmasa -> doim FAIL;
 #   * "yoqilgan ishchi yo'q / 24 soatda ish yo'q" holati - kunlik Telegram hisobotida (monitor.yml -> /api/telegram/monitor {"ai":true}).
 # Yoqish (bir martalik): GitHub sir KUZATUV_KALIT (>= 24 belgi) + Cloudflare Pages sirri KUZATUV_KALIT (BIR XIL qiymat) + repo o'zgaruvchisi PROD_URL.
-# F6 (2026-12-14): AI ishchilar TO'XTATILDI (egasi 08.12; 20270212004400 faol=false) - jadval o'chirildi, faqat qo'lda ishga tushadi.
+# F6 (2026-12-14): AI ishchilar TO'XTATILDI (egasi 08.12; 20270212004220 faol=false) - jadval o'chirildi, faqat qo'lda ishga tushadi.
 # Ularning o'rniga botlar-kunlik.yml. Qayta yoqish: migratsiyani rollback qiling va quyidagi schedule ni qaytaring (cron: '7,37 * * * *').
 on:
   workflow_dispatch:

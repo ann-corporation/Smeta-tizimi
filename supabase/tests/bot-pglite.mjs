@@ -9,9 +9,9 @@ const runtime = process.env.PGLITE_DIR || 'C:/Temp/hr-pglite/node_modules/@elect
 const { PGlite } = await import(pathToFileURL(resolve(runtime, 'dist/index.js')).href);
 const oqi = (n) => readFile(new URL(`../migrations/${n}`, import.meta.url), 'utf8');
 const yadro = await oqi('20270212004200_t2_bot_yadro_v1.sql');
-const hisob = await oqi('20270212004300_t2_bot_hisob_v1.sql');
-const toxtat = await oqi('20270212004400_t2_ai_ishchi_toxtat_v1.sql');
-const rb = { yadro: await oqi('20270212004200_t2_bot_yadro_v1.rollback.sql'), hisob: await oqi('20270212004300_t2_bot_hisob_v1.rollback.sql'), toxtat: await oqi('20270212004400_t2_ai_ishchi_toxtat_v1.rollback.sql') };
+const hisob = await oqi('20270212004210_t2_bot_hisob_v1.sql');
+const toxtat = await oqi('20270212004220_t2_ai_ishchi_toxtat_v1.sql');
+const rb = { yadro: await oqi('20270212004200_t2_bot_yadro_v1.rollback.sql'), hisob: await oqi('20270212004210_t2_bot_hisob_v1.rollback.sql'), toxtat: await oqi('20270212004220_t2_ai_ishchi_toxtat_v1.rollback.sql') };
 const db = new PGlite();
 const q = async (sql, params = []) => (await db.query(sql, params)).rows;
 const bir = async (sql, params = []) => (await q(sql, params))[0].r;

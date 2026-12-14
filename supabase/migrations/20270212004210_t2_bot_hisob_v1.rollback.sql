@@ -1,4 +1,4 @@
--- Rollback 20270212004300: bot fakt/navbat funksiyalari olib tashlanadi; monitor holati funksiyasi eski (AI ishchilar) ta'rifiga qaytadi.
+-- Rollback 20270212004210: bot fakt/navbat funksiyalari olib tashlanadi; monitor holati funksiyasi eski (AI ishchilar) ta'rifiga qaytadi.
 create or replace function public.t2_ai_ishchi_holat_v1()
 returns jsonb language sql stable security definer set search_path = public, pg_temp as $$
   select jsonb_build_object('ok', true,
