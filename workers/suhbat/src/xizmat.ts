@@ -11,7 +11,7 @@ import {
   type Aktor, type RoyxatElement, type SuhbatInfo, type WsServer, type Xabar, type XatoKod,
 } from './kontrakt';
 import { azoQosh, chatSxema, chatYarat, faolAzolar, infoOl, kirish, metaOl, oqildi, tarix, xabarYoz, type YaratKirish } from './chat-core';
-import { oqildiQayd, royxatgaQosh, royxatOl, userSxema, xabarKeldi, type SuhbatKarta } from './user-core';
+import { oqildiQayd, oqilmaganXarita, royxatgaQosh, royxatOl, userSxema, xabarKeldi, type SuhbatKarta } from './user-core';
 import type { Sql } from './sql';
 
 export type Natija<T> = ({ ok: true } & T) | { ok: false; kod: XatoKod; status: number };
@@ -113,6 +113,12 @@ export class UserXizmat {
   royxat(aktor: Aktor): Natija<{ royxat: RoyxatElement[] }> {
     return natija(() => ({ royxat: royxatOl(this.sql, aktor) }));
   }
+
+  /** salom uchun: ulanayotgan qurilmaning o'qilmaganlar xaritasi (DO'ning o'z SQLite'idan; baza so'rovi yo'q). */
+  oqilmaganlar(aktor: Aktor): Record<string, number> { return oqilmaganXarita(this.sql, aktor); }
+
+  /** Tashqi signal (DB hodisasi, BFF orqali): foydalanuvchining barcha qurilmalariga ma'lumotsiz «yangila» freymi. */
+  signal(f: Extract<WsServer, { t: 'signal' }>): void { this.tarqat(f, null); }
 
   suhbatQoshildi(u: number, karta: SuhbatKarta): void {
     const element = royxatgaQosh(this.sql, u, karta);

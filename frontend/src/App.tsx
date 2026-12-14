@@ -55,6 +55,7 @@ const YukBirjasiSahifa = lazy(() => import('./admin/yuk-birjasi/YukBirjasiSahifa
 const TenderOchiq = lazy(() => import('./tender/TenderOchiq'));
 const TenderOchiqBoshqaruv = lazy(() => import('./admin/tender/TenderOchiqBoshqaruv'));
 const BozorOchiq = lazy(() => import('./bozor/BozorOchiq'));
+const UyOchiq = lazy(() => import('./uy-sotish/UyOchiq'));
 const IjroSotuv = lazy(() => import('./ochiq-sotuv/MahsulotSotuv').then((m) => ({ default: m.IjroSotuv })));
 const ImzoSotuv = lazy(() => import('./ochiq-sotuv/MahsulotSotuv').then((m) => ({ default: m.ImzoSotuv })));
 const ImzoTekshiruv = lazy(() => import('./imzo/ImzoTekshiruv'));
@@ -196,6 +197,7 @@ export default function App() {
         <Route path="/tekshir/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><ImzoKodTekshiruv /></Suspense>} />
         <Route path="/tekshiruv/:token" element={<Suspense fallback={<SahifaYuklanmoqda />}><TekshiruvPanel /></Suspense>} />
         <Route path="/bitim-eshik/:token" element={<Suspense fallback={<SahifaYuklanmoqda />}><BitimEshik /></Suspense>} />
+        <Route path="/uy/:slug" element={<Suspense fallback={<SahifaYuklanmoqda />}><UyOchiq /></Suspense>} />
         <Route path="/bozor" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />
         <Route path="/bozor/e/:elonId" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />
         <Route path="/bozor/s/:sotuvchiId" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />

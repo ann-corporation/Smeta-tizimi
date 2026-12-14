@@ -100,6 +100,7 @@ export const GENERATED_SITE_MAP = {
     "/tekshir/:kod",
     "/tekshiruv/:token",
     "/bitim-eshik/:token",
+    "/uy/:slug",
     "/bozor",
     "/bozor/e/:elonId",
     "/bozor/s/:sotuvchiId",
@@ -588,6 +589,10 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "sotuv_loyiha_saqla_v1",
       "rpc": "t2_sotuv_loyiha_saqla_v1"
+    },
+    {
+      "amal": "sotuv_ochiq_sozla_v1",
+      "rpc": "t2_sotuv_ochiq_sozla_v1"
     },
     {
       "amal": "sotuv_birlik_saqla_v1",

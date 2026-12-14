@@ -75,6 +75,9 @@ yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 
       'bozor', 'bozor-ochiq', 'bozor-rasm',
       /* Tender ochiq rejim (2026-11-12): /api/tender-ochiq — KIRMASDAN GET, faqat doira='ochiq' va holat='elon' lot, narxsiz (t2_tn_ochiq_*); /api/tender-p1 — sessiya, faqat t2_tn_* RPC oq ro'yxati (functions/_shared/tender-ochiq.ts); a'zolik, procurement ruxsati va muhr RPC ichida (acceptance 20261216510000). */
       'tender-ochiq', 'tender-p1',
+      /* Uy sotish ochiq sahifasi (2026-12-14, egasi chatda ruxsat berdi): /api/uy-ochiq — KIRMASDAN GET, R2 snapshot, shaxsiy ma'lumot yo'q, sotilgan birlik narxsiz;
+         /api/uy-ochiq-lid — POST faqat service_role RPC orqali, rozilik majburiy, rate limit, honeypot, ixtiyoriy Turnstile (functions/_shared/uy-ochiq.ts). */
+      'uy-ochiq', 'uy-ochiq-lid',
       /* Yuk tashish P1 (2026-11-12): actor sessiyadan; faqat t2_yb_* RPC oq ro'yxati (functions/_shared/yuk-tashish.ts); a'zolik/ruxsat/tenant RPC ichida (acceptance 20261216400000); yuk-dalil — kichik rasm, faqat o'z R2 prefiksi. */
       'yuk-tashish', 'yuk-dalil',
       /* Shaxsiy imzo (2026-12-18, ADR_SHAXSIY_IMZO): /api/imzo - actor FAQAT sessiyadan, origin tekshiruvi; kalit egasi, a'zolik (hujjat kompaniyasi yoki taqdim/aloqa yo'li),
@@ -105,6 +108,9 @@ yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 
          faol kompaniyalar roleAuthority (yangi DB vakolati) dan; tanadagi actor/kompaniyaga ishonilmaydi; kimlar bilan suhbat — t2_suhbat_hamroh_ruxsat_v1 (umumiy faol kompaniya).
          Cookie so'rovlarida CSRF/Origin tekshiruvi (originYaroqli); kompaniya-doirali permission kerak emas (shaxsiy muloqot). Xabar matni bazaga yozilmaydi (suhbat.test.ts). */
       'suhbat', 'suhbat-ws',
+      /* F3 push (2026-12): /api/signal-tick - sessiyasiz ICHKI chaqiruv (Postgres pg_net): faqat X-Push-Kalit == PUSH_KALIT (>=24 belgi; sozlanmagan -> 503, noto'g'ri -> 403),
+         doimiy vaqtli taqqoslash; signal MA'LUMOTSIZ (faqat turi), kompaniya ma'lumoti qaytmaydi, bazaga murojaat yo'q (signal-tick.test.ts). */
+      'signal-tick',
       /* Kompaniya taklif onboarding (2026-12-03, KOMPANIYA-ONBOARDING-20261203): /api/kompaniya-taklif - actor FAQAT sessiyadan, origin tekshiruvi (CSRF); ochiq kod bazaga YOZILMAYDI (faqat SHA-256 xesh),
          kod javobda bir marta; a'zolik/boshqaruvchi roli/INN/tenant/tezlik cheklovi/operation_id har RPC ichida bazada (supabase/tests/kompaniya-taklif-pglite.mjs, functions/api/kompaniya-taklif.test.ts). */
       'kompaniya-taklif']);

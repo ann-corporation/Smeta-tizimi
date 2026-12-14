@@ -34,6 +34,8 @@ const BITIM_KALIT = ['id', 'kutilgan_versiya', 'mijoz_id', 'mijoz', 'birlik_id',
   'notarius_sana', 'kadastr_sana', 'eskrou_hisob', 'topshirildi_sana', 'bekor_sabab', 'keyingi_aloqa', 'izoh'] as const;
 const LOYIHA_KALIT = ['reyestr_raqam', 'reyestr_sana', 'eskrou_bank', 'eskrou_hisob', 'topshirish_sana', 'tavsif', 'sotuvda', 'bron_soat'] as const;
 
+const OCHIQ_KALIT = ['ochiq_slug', 'ochiq_yoqilgan', 'ochiq_nom', 'ochiq_tel', 'ochiq_telegram'] as const;
+
 export const SOTUV_AMALLAR = {
   sotuv_loyiha_saqla_v1: 't2_sotuv_loyiha_saqla_v1',
   sotuv_birlik_saqla_v1: 't2_sotuv_birlik_saqla_v1',
@@ -45,6 +47,7 @@ export const SOTUV_AMALLAR = {
   sotuv_grafik_saqla_v1: 't2_sotuv_grafik_saqla_v1',
   sotuv_tolov_yoz_v1: 't2_sotuv_tolov_yoz_v1',
   sotuv_tolov_bekor_v1: 't2_sotuv_tolov_bekor_v1',
+  sotuv_ochiq_sozla_v1: 't2_sotuv_ochiq_sozla_v1',
 } as const;
 export type SotuvAmal = keyof typeof SOTUV_AMALLAR;
 export const sotuvAmalmi = (a: string): a is SotuvAmal => Object.prototype.hasOwnProperty.call(SOTUV_AMALLAR, a);
@@ -62,6 +65,12 @@ export function sotuvYuk(amal: SotuvAmal, so: So, actorId: number): Yuk | string
     case 'sotuv_loyiha_saqla_v1': {
       const lid = id(so.loyiha_id); const p = oq(so.p, LOYIHA_KALIT);
       if (!lid || !p) return 'loyiha_id va sozlama kerak';
+      return { ...bosh, p_loyiha_id: lid, p, p_operation_id: op };
+    }
+    case 'sotuv_ochiq_sozla_v1': {
+      /* Ochiq sahifa (20270212004300): slug, aloqa, yoqish/o'chirish. Sozlamani RPC tekshiradi (sales.price). */
+      const lid = id(so.loyiha_id); const p = oq(so.p, OCHIQ_KALIT);
+      if (!lid || !p) return 'loyiha_id va ochiq sahifa sozlamasi kerak';
       return { ...bosh, p_loyiha_id: lid, p, p_operation_id: op };
     }
     case 'sotuv_birlik_saqla_v1': {
