@@ -1,6 +1,6 @@
 import { kalitBormi, type Sess } from './auth';
 
-/** /api/sessiya va /api/men umumiy javob shakli. */
+/** /api/men ichidagi `sessiya` bo`lagi: /api/sessiya javobi bilan BIR XIL maydonlar (sessiya.ts qo`riqchi testi uchun o`z manbasida qoladi — o`zgartirsangiz ikkalasini yangilang). */
 export function sessiyaJavob(sess: Sess, secret: string) {
   /* gas.ts dagi bilan BIR XIL ro'yxat bo'lishi shart — aks holda UI bir narsa
    * ko'rsatib, server boshqacha qaror qiladi. */
