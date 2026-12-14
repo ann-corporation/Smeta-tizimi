@@ -64,7 +64,8 @@ export function RuxsatGuard() {
 
   // 0. Tizimga oid yo'l — faqat platforma superadmini (kontekst yuklanguncha hech narsa chizilmaydi).
   if (faqatSuperadminYolmi(pathname)) {
-    if (k.yuklanmoqda) return <KompaniyaKerak />;
+    // Rol NOMA'LUM (men yuklanmoqda yoki xato) - "Ruxsat yo'q" EMAS: skelet yoki "Qayta urinish" (kontent baribir yashirin).
+    if (!k.foydalanuvchi) return k.xato ? <KompaniyaKerak /> : <RuxsatSkelet />;
     if (!k.superadmin) return <RuxsatYoq reason="SUPERADMIN_REQUIRED" />;
   }
 
