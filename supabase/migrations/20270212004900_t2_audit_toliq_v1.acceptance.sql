@@ -47,7 +47,14 @@ begin
   update public.t2_azolik set rol = 'pto' where id = a;
   select * into r from public.t2_audit_log where kompaniya_id = k and modul = 'azolik' and amal_turi = 'ozgardi' order by id desc limit 1;
   if r.id is null then raise exception 'AUDIT_TOLIQ: UPDATE yozuvi yo''q'; end if;
-  if r.oldin <> jsonb_build_object('rol', 'kuzatuvchi') or r.keyin <> jsonb_build_object('rol', 'pto') then raise exception 'AUDIT_TOLIQ: oldin/keyin noto''g''ri: % / %', r.oldin, r.keyin; end if;
+  -- Prodda t2_azolik_role_permission_version_v2 rol o'zgarganda ruxsat_versiya ni oshiradi: u ham HAQIQIY o'zgargan kalit.
+  -- Shuning uchun aniq 'rol' o'zgarishi + faqat ruxsat_versiya qo'shimcha kalit bo'lishi mumkin (boshqa kalit YO'Q), shovqin kaliti emas.
+  if r.oldin ->> 'rol' is distinct from 'kuzatuvchi' or r.keyin ->> 'rol' is distinct from 'pto'
+     or exists (select 1 from jsonb_object_keys(r.oldin) jk where jk not in ('rol', 'ruxsat_versiya'))
+     or exists (select 1 from jsonb_object_keys(r.keyin) jk where jk not in ('rol', 'ruxsat_versiya'))
+     or (select count(*) from jsonb_object_keys(r.oldin)) <> (select count(*) from jsonb_object_keys(r.keyin)) then
+    raise exception 'AUDIT_TOLIQ: oldin/keyin noto''g''ri: % / %', r.oldin, r.keyin;
+  end if;
   if r.kim <> 'actor:999999' then raise exception 'AUDIT_TOLIQ: aktor yozilmadi: %', r.kim; end if;
   if (select count(*) from public.t2_audit_log where kompaniya_id = k and modul = 'azolik') <> n0 + 2 then raise exception 'AUDIT_TOLIQ: yozuvlar soni noto''g''ri (insert + update kutilgan)'; end if;
   raise notice 'OK  C) sintetik UPDATE: oldin/keyin faqat o''zgargan kalit, aktor yozildi';
