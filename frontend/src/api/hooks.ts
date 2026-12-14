@@ -10,14 +10,14 @@ import { sbT2ObyektlarOlKomp } from './supabase';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import type {
   BossData, TreeNode, PapkaObyekt, Edit, BlQosh, RsQosh,
-  Shartnoma, SkladQoldiq, ApiLogYozuv, Tolov,
+  Shartnoma, SkladQoldiq, Tolov,
   AktNode, F2Moslik, F2MoslashNatija, F2JobHolat, NarxlarJavob, DarajaQator, F2UstunConfig, F2Varaq,
   BuxDashboard, Xarajat,
   KadrlarDashboard, Ishchi, TabelKuni,
   TexnikaDashboard, Texnika, TexnikaType, TexnikaHolat,
   TaminotDashboard, ZayavkaStatus, Postavshik,
   SifatDashboard, MuhimlikDarajasi, NuqsonStatus,
-  NavbatHolat, NavbatBoshlash,
+  
   TizimSozlama, NakrutkaKoef, Stavka,
 } from './types';
 
@@ -88,40 +88,6 @@ import type {
  * urilmasligi uchun navbat (trigger) orqali fonda bajariladi. UI faqat
  * navbat holatini so'rab turadi. (50_Navbat.js)                            */
 
-export function useNavbatHolat(faol: boolean) {
-  return useQuery({
-    queryKey: ['navbatHolat'],
-    queryFn: () => gas<NavbatHolat>('apiNavbatHolat'),
-    refetchInterval: faol ? 4000 : false,
-    staleTime: 0,
-  });
-}
-
-export function useObyektIshla() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ obyekt, tezkor }: { obyekt: string; tezkor?: boolean }) =>
-      gas<NavbatBoshlash>(tezkor ? 'apiObyektTezkorFonIshla' : 'apiObyektFonIshla', obyekt),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['navbatHolat'] }),
-  });
-}
-
-export function useBarchaIshla() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ tezkor }: { tezkor?: boolean } = {}) =>
-      gas<NavbatBoshlash>(tezkor ? 'apiBarchaTezkorIshla' : 'apiBarchaFonIshla'),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['navbatHolat'] }),
-  });
-}
-
-export function useNavbatToxtat() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => gas<{ ok: boolean; xabar: string }>('apiNavbatToxtat'),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['navbatHolat'] }),
-  });
-}
 
 /**
  * ⚠️ T2-LEGACY-DRIVE-SCAN-COMPANY-LEAK-001 (haqiqiy hodisa, owner:
@@ -593,14 +559,6 @@ export function useSkladQoldiq() {
   });
 }
 
-export function useApiLog() {
-  return useQuery({
-    queryKey: ['apiLog'],
-    queryFn: () => gas<ApiLogYozuv[]>('apiWebApiLog'),
-    staleTime: 15 * 1000,
-    refetchInterval: 30 * 1000,
-  });
-}
 
 export function useTolovlar() {
   return useQuery({
