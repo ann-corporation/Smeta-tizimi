@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Mail, User, RotateCcw, Pencil } from 'lucide-react';
 import { t } from '../i18n/til';
 import { TurnstileVidjet, useTurnstile } from '../components/Turnstile';
+import { manbaYuk } from '../lib/manba/manba-yuk';
 
 /**
  * Email kod bilan kirish/ro'yxat (egasi 2026-10-26: «pochtaga raqam keladi, keyin login bo'ladi»).
@@ -64,7 +65,7 @@ export function EmailKodKirish({ royxat = false, onKirdi, onXizmatYoq }: {
     if (!tid || !/^\d{6}$/.test(qiymat)) return;
     setBand(true); setXato('');
     try {
-      const { d } = await sorov({ amal: 'tasdiqla', email, tasdiqlash_id: tid, kod: qiymat, ism: ism.trim() || undefined, operation_id: opId.current });
+      const { d } = await sorov({ amal: 'tasdiqla', email, tasdiqlash_id: tid, kod: qiymat, ism: ism.trim() || undefined, operation_id: opId.current, manba: manbaYuk() });
       if (!d.ok) {
         if (d.code === 'EMAIL_TASDIQLANMAGAN_PAROLLI_HISOB') {
           // Bu email bilan parolli (email tasdiqlanmagan) hisob bor — kod bilan kirilmaydi; login-parol formasi ochiladi.

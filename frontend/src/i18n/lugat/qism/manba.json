@@ -1,0 +1,130 @@
+{
+  "Boshqa": {
+    "ru": "Другое",
+    "en": "Other"
+  },
+  "Boshqa sayt": {
+    "ru": "Другой сайт",
+    "en": "Other site"
+  },
+  "Facebook": {
+    "ru": "Facebook",
+    "en": "Facebook"
+  },
+  "Foydalanuvchi": {
+    "ru": "Пользователь",
+    "en": "User"
+  },
+  "Google reklama": {
+    "ru": "Реклама Google",
+    "en": "Google Ads"
+  },
+  "Ilova (Android/Windows)": {
+    "ru": "Приложение (Android/Windows)",
+    "en": "App (Android/Windows)"
+  },
+  "Instagram": {
+    "ru": "Instagram",
+    "en": "Instagram"
+  },
+  "Kampaniya (utm_campaign)": {
+    "ru": "Кампания (utm_campaign)",
+    "en": "Campaign (utm_campaign)"
+  },
+  "Kampaniya bo‘yicha": {
+    "ru": "По кампаниям",
+    "en": "By campaign"
+  },
+  "Kanal": {
+    "ru": "Канал",
+    "en": "Channel"
+  },
+  "Kanal bo‘yicha": {
+    "ru": "По каналам",
+    "en": "By channel"
+  },
+  "Kun": {
+    "ru": "День",
+    "en": "Day"
+  },
+  "Kun × kanal × kampaniya": {
+    "ru": "День × канал × кампания",
+    "en": "Day × channel × campaign"
+  },
+  "Kun, kanal va kampaniya bo‘yicha": {
+    "ru": "По дням, каналам и кампаниям",
+    "en": "By day, channel and campaign"
+  },
+  "Manba": {
+    "ru": "Источник",
+    "en": "Source"
+  },
+  "Obyekt": {
+    "ru": "Объект",
+    "en": "Object"
+  },
+  "Obyekt — a’zo kompaniyalarida ro‘yxatdan keyin yaratilgan obyektlar; token sarfi — sarf minus qaytarish. Manba birinchi tashrifda bir marta yoziladi (first-touch).": {
+    "ru": "Объект — объекты, созданные после регистрации в компаниях пользователя; расход токенов — расход минус возврат. Источник записывается один раз при первом визите (first-touch).",
+    "en": "Object — objects created after signup in the user's companies; token spend — spend minus refunds. The source is recorded once on the first visit (first-touch)."
+  },
+  "Oxirgi faollik": {
+    "ru": "Последняя активность",
+    "en": "Last activity"
+  },
+  "Oxirgi {k} kun: {n} ta yangi ro‘yxat": {
+    "ru": "Последние {k} дн.: новых регистраций — {n}",
+    "en": "Last {k} days: {n} new signups"
+  },
+  "Qayerdan / sahifa": {
+    "ru": "Откуда / страница",
+    "en": "From / page"
+  },
+  "Qidiruv (organik)": {
+    "ru": "Поиск (органика)",
+    "en": "Search (organic)"
+  },
+  "Ro‘yxat": {
+    "ru": "Регистрации",
+    "en": "Signups"
+  },
+  "So‘nggi ro‘yxatdan o‘tganlar va ularning manbasi": {
+    "ru": "Последние регистрации и их источник",
+    "en": "Recent signups and their source"
+  },
+  "Telegram": {
+    "ru": "Telegram",
+    "en": "Telegram"
+  },
+  "Token sarfi": {
+    "ru": "Расход токенов",
+    "en": "Token spend"
+  },
+  "To‘g‘ridan-to‘g‘ri": {
+    "ru": "Напрямую",
+    "en": "Direct"
+  },
+  "Vaqt": {
+    "ru": "Время",
+    "en": "Time"
+  },
+  "Yangi foydalanuvchilar — manba": {
+    "ru": "Новые пользователи — источник",
+    "en": "New users — source"
+  },
+  "kampaniyasiz": {
+    "ru": "без кампании",
+    "en": "no campaign"
+  },
+  "manbasi noma’lum: {n} (manba kuzatuvi yoqilishidan oldingilar yoki taklif orqali)": {
+    "ru": "источник неизвестен: {n} (до включения учёта источников или по приглашению)",
+    "en": "source unknown: {n} (before source tracking was enabled, or via invitation)"
+  },
+  "noma’lum": {
+    "ru": "неизвестно",
+    "en": "unknown"
+  },
+  "yangi foydalanuvchilar manbasi o‘qilmadi ({x}).": {
+    "ru": "источник новых пользователей не прочитан ({x}).",
+    "en": "new-user sources could not be read ({x})."
+  }
+}
