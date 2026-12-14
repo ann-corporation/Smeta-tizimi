@@ -31,6 +31,15 @@ describe('Tokenlar (narx v2, sotib olish, nima uchun)', () => {
     expect(screen.getByText(/Matn, ish nomlari va hujjatdan koʻchirilgan sonlar sanalmaydi/)).toBeTruthy();
   });
 
+  it('bank o‘tkazmasi tushuntirishi bor; rekvizit sozlamadan (qattiq yozilmagan), yo‘q bo‘lsa — administrator xabari', async () => {
+    render(<MemoryRouter><Tokenlar /></MemoryRouter>);
+    expect((await screen.findByTestId('bank-tushuntirish')).textContent).toBe('Bank oʻtkazmasi orqali toʻlang — tasdiqlangach tokenlar hisobingizga tushadi (odatda 1 soat ichida)');
+    expect(screen.getByText('Karta 8600 **** 0000, A. Ahatqulov')).toBeTruthy();
+    m.holat.mockResolvedValue({ ok: true, natija: { ...HOLAT, sozlama: { ...HOLAT.sozlama, tolov_rekvizit: null } } });
+    render(<MemoryRouter><Tokenlar /></MemoryRouter>);
+    expect(await screen.findByText(/Administrator rekvizitlarni hali kiritmagan/)).toBeTruthy();
+  });
+
   it('superadmin: sarfning to‘liq hisobi ochiladi (sabab, tannarx, foyda, yakuniy narx)', async () => {
     m.holat.mockResolvedValue({ ok: true, natija: { ...HOLAT, superadmin: true } });
     render(<MemoryRouter><Tokenlar /></MemoryRouter>);

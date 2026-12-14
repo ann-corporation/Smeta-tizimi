@@ -177,6 +177,7 @@ export function Tokenlar() {
               ))}
             </div>
             <div className="mt-3 space-y-2 text-[13px]">
+              <p className="fz-note fz-note--info" data-testid="bank-tushuntirish">{t('Bank oʻtkazmasi orqali toʻlang — tasdiqlangach tokenlar hisobingizga tushadi (odatda 1 soat ichida)')}</p>
               <div className="rounded-lg border border-border p-3">
                 <div className="text-[12px] text-text-mute">{t('Toʻlov rekvizitlari (karta yoki hisob raqamiga oʻtkazma)')}</div>
                 <div className="whitespace-pre-wrap text-text">{h.sozlama.tolov_rekvizit || t('Administrator rekvizitlarni hali kiritmagan — u bilan bogʻlaning.')}</div>

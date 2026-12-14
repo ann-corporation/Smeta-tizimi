@@ -10,6 +10,8 @@ on:
       - 'supabase/migrations/20270204001200_*'
       - 'supabase/migrations/20270204002000_*'
       - 'supabase/tests/bux-obyekt-pnl-pglite.mjs'
+      - 'supabase/migrations/20270212004920_*'
+      - 'supabase/tests/bux-avto-sync-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -32,3 +34,4 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/bux-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
           PGLITE_DIR="$RUNNER_TEMP/bux-db/node_modules/@electric-sql/pglite" node supabase/tests/bux-obyekt-pnl-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/bux-db/node_modules/@electric-sql/pglite" node supabase/tests/bux-kompaniya-pnl-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/bux-db/node_modules/@electric-sql/pglite" node supabase/tests/bux-avto-sync-pglite.mjs
