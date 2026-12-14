@@ -17,6 +17,7 @@ const JAVOB = { headers: { 'Cache-Control': 'no-store' } };
 const sonmi = (v: unknown) => v != null && v !== '' && Number.isSafeInteger(Number(v)) && Number(v) > 0;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISHCHI = /^[a-z0-9_]{3,40}$/;
+const BOT_KOD = ISHCHI;
 const chiqar = (r: RpcNatija) => Response.json(r.data, { status: r.status, ...JAVOB });
 const xato = (m: string, status = 400) => Response.json({ ok: false, error: m }, { status, ...JAVOB });
 const opId = (v: unknown) => (typeof v === 'string' && UUID.test(v) ? v : crypto.randomUUID());
@@ -40,8 +41,12 @@ const BOLIMLAR = new Set(['ishchilar', 'inbox', 'sarf', 'manbalar']);
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   const k = await kirish(ctx); if (k instanceof Response) return k;
   const u = new URL(ctx.request.url);
-  const kid = doira(u.searchParams.get('kompaniya_id')); if (kid === 'xato') return xato('kompaniya_id noto‘g‘ri');
   const bolim = u.searchParams.get('bolim') ?? 'ishchilar';
+  /* F6 xizmat botlari (Kutilmoqda / F-2 tayyorlik / Ombor): foydalanuvchining O'Z sozlamasi va natijalari — kompaniya doirasi yo'q, actor sessiyadan, ruxsat bazada (t2_bot_ol_v1). */
+  if (bolim === 'botlar' || bolim === 'bot_natija') {
+    return chiqar(await rpcData(ctx.env, 't2_bot_ol_v1', { p_actor_id: k.actor, p_bolim: bolim === 'botlar' ? 'royxat' : 'natija' }));
+  }
+  const kid = doira(u.searchParams.get('kompaniya_id')); if (kid === 'xato') return xato('kompaniya_id noto‘g‘ri');
   if (!BOLIMLAR.has(bolim)) return xato('bolim noto‘g‘ri');
   const h = u.searchParams.get('holat');
   const filtr: Yuk = h && ['yangi', 'oqildi', 'bajarildi', 'rad'].includes(h) ? { holat: h } : {};
@@ -52,8 +57,23 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const k = await kirish(ctx); if (k instanceof Response) return k;
   let so: Yuk;
   try { so = await ctx.request.json() as Yuk; } catch { return xato('Noto‘g‘ri so‘rov'); }
-  const kid = doira(so.kompaniya_id); if (kid === 'xato') return xato('kompaniya_id noto‘g‘ri');
   const env = ctx.env; const amal = String(so.amal ?? '');
+
+  /* F6 botlar: yoqish/soat/Telegram va «foydali / keraksiz» belgisi. Narx YO'Q (token yechilmaydi); actor sessiyadan; idempotent (operation_id). */
+  if (amal === 'bot_sozlama') {
+    if (!BOT_KOD.test(String(so.bot ?? ''))) return xato('bot noto‘g‘ri');
+    if (so.soat != null && !(Number.isInteger(so.soat) && (so.soat as number) >= 0 && (so.soat as number) <= 23)) return xato('soat noto‘g‘ri');
+    return chiqar(await rpcData(env, 't2_bot_sozlama_v1', {
+      p_actor_id: k.actor, p_bot_kod: String(so.bot), p_yoqilgan: so.yoqilgan === true, p_soat: so.soat == null ? null : Number(so.soat),
+      p_telegram: so.telegram === true, p_operation_id: opId(so.operation_id),
+    }));
+  }
+  if (amal === 'bot_holat') {
+    if (!sonmi(so.xabar_id)) return xato('xabar_id kerak');
+    return chiqar(await rpcData(env, 't2_bot_xabar_holat_v1', { p_actor_id: k.actor, p_xabar_id: Number(so.xabar_id), p_holat: String(so.holat ?? ''), p_operation_id: opId(so.operation_id) }));
+  }
+
+  const kid = doira(so.kompaniya_id); if (kid === 'xato') return xato('kompaniya_id noto‘g‘ri');
   const ishchi = String(so.ishchi ?? '');
 
   if (amal === 'sozlama_saqla') {
