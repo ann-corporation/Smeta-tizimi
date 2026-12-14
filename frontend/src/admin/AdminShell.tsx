@@ -19,6 +19,7 @@ import { RuxsatGuard } from '../umumiy/kontekst/RuxsatGuard';
 import { SahifaChegarasi } from '../umumiy/ui/XatoChegarasi';
 import { tizimdanChiq } from '../umumiy/kontekst/chiqish';
 import { t } from '../i18n/til';
+import { ROLE_LABELS } from '../lib/company-authorization/permission-labels';
 import { useQobiqOynaYoliniYubor } from '../qobiq/oynaXabar';
 import { TilTanlagich } from '../i18n/TilTanlagich';
 import { AkkauntTugmasi } from '../components/akkaunt/AkkauntTugmasi';
@@ -306,7 +307,7 @@ function AdminShellInner() {
             <div className="min-w-0 flex-1">
               <span className="fz-sidebar__name" title={k.joriy?.nom}>{!k.globalRejim && k.joriy?.nom ? k.joriy.nom : 'QURAI'}</span>
               <span className="fz-sidebar__role">
-                {k.superadmin ? 'Superadmin · platforma' : (k.joriy?.rol === 'boss' ? 'Kompaniya rahbari' : (k.joriy?.rol || (k.yuklanmoqda ? '…' : 'Kompaniya tanlanmagan')))}
+                {k.superadmin ? t('Superadmin · platforma') : (k.joriy?.rol ? t(ROLE_LABELS[k.joriy.rol] ?? k.joriy.rol) : (k.yuklanmoqda ? '…' : t('Kompaniya tanlanmagan')))}
                 {k.superadmin && k.joriy?.membershipRole && <> · {k.joriy.membershipRole}</>}
               </span>
             </div>

@@ -54,6 +54,7 @@ import { useMobilEkran } from '../../lib/mobil/useMobilEkran';
 import { TransportPanel } from './TransportPanel';
 import { NarxDinamikaPanel } from './NarxDinamikaPanel';
 import { useTransport } from '../../lib/transport-yoy/useTransport';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 /**
  * Kundalik ISHCHI SMETA/LRV sahifasi. Bu komponentda Sheet nomi, Drive
@@ -116,6 +117,8 @@ export function HolatNative() {
     .map(r => ({ id: String(r.id), name: r.nom, unit: r.birlik, price: marketReadPrice(r.narx) })) : [], [daraxtXom, activeTab]);
   const istisno = useOstatkaIstisnolari(validId ? obyektId : null);
   const workspace = usePTOWorkspace();
+  /** Obyektga havola: joriy oy/loyiha saqlanadi; provider yo'q bo'lsa — faqat obyekt. */
+  const obyektSorov = (id: number) => (typeof workspace.scopeSearch === 'function' ? workspace.scopeSearch(id) : '') || `?obyekt=${id}`;
   /* Zanjir chizig'i uchun sonlar: sahifa allaqachon yuklagan daraxt+holatdan (yangi so'rov yo'q). Yuklanmagan/bo'sh — hammasi null. */
   /* To'lov qadami: bitta mavjud akt-sverka svodi (shartnomaSvodOl) — faqat shu sahifada, daraxt yuklangach; o'qilmasa/bog'lanmagan — null (noma'lum). */
   const [zanjirTolov, setZanjirTolov] = useState<{ kalit: string; v: TolovHolati | null } | null>(null);
@@ -271,7 +274,7 @@ export function HolatNative() {
       if (ctx.xato) { setError(`LRV: ${ctx.xato} — hujjat tuzilmadi. Qayta urinib ko‘ring.`); return; }
       const qolda = Object.fromEntries(Object.entries(tomonlar).filter(([, x]) => typeof x === 'string' && x.trim()));
       const h = lrvHujjat(daraxtXom, holatXom, {
-        obyektNom: obyektNom, davr: new Date().toISOString().slice(0, 10), imzo: { ...ctx.imzo, ...qolda }, shartnoma: ctx.shartnoma,
+        obyektNom: obyektNom, davr: bugunToshkent(), imzo: { ...ctx.imzo, ...qolda }, shartnoma: ctx.shartnoma,
         ndsFoiz: NDS_SUKUT_FOIZ, nakrutka: ctx.nakrutka, podval: ctx.podval, nkManba: ctx.nkManba ?? null,
         svodYaxlit: ctx.svodYaxlit, yaxlitIdlar: yaxlitQatorIdlari(daraxtXom, ctx.svodYaxlit),
         avvalgiVersiya: avvalgi,
@@ -393,11 +396,13 @@ export function HolatNative() {
     </div>
   );
 
+  /* Smeta hali yuklanmagan obyektda fakt/F-2 tugmalari o'lik yo'l edi: avval «Smeta yuklash» (pastdagi eslatma) ko'rsatiladi. */
+  const smetaYoq = validId && !loading && !error && tree.length === 0;
   const amalTugmalar = (<>
         {selected && <button type="button" className="fz-btn" aria-expanded={exportsOpen} onClick={() => setExportsOpen(v => !v)}><FileSpreadsheet aria-hidden="true" />{t('Hujjatlar va eksport')}<ChevronDown aria-hidden="true" style={{ transform: exportsOpen ? 'rotate(180deg)' : undefined, transition: 'transform .12s' }} /></button>}
         {selected && <ArxivTugma tur="obyekt" id={selected.id} nom={selected.nom} kichik={false} onDone={() => { workspace.setObjectId(null); workspace.refresh(); navigate('/admin/obyektlar'); }} />}
-        {validId && <button type="button" onClick={() => navigate(`/admin/fakt?obyekt=${obyektId}`)} className="fz-btn"><Plus aria-hidden="true" />{t('Fakt kiritish')}</button>}
-        {validId && <button type="button" data-testid="f2-tayyorlash-tugma" onClick={() => navigate(`/admin/f2-tayyorlash?obyekt=${obyektId}`)} className="fz-btn fz-btn--primary"><FileText aria-hidden="true" />{t('F-2 tayyorlash')}</button>}
+        {validId && !smetaYoq && <button type="button" onClick={() => navigate(`/admin/fakt${obyektSorov(obyektId)}`)} className="fz-btn"><Plus aria-hidden="true" />{t('Fakt kiritish')}</button>}
+        {validId && !smetaYoq && <button type="button" data-testid="f2-tayyorlash-tugma" onClick={() => navigate(`/admin/f2-tayyorlash${obyektSorov(obyektId)}`)} className="fz-btn fz-btn--primary"><FileText aria-hidden="true" />{t('F-2 tayyorlash')}</button>}
   </>);
 
   return (
@@ -407,14 +412,14 @@ export function HolatNative() {
       onYangila={validId && !mobil ? () => void yuklash() : undefined}
       yangilanmoqda={loading || yangilanmoqda}
       amallar={mobil ? (<>
-        {validId && <button type="button" data-testid="f2-tayyorlash-tugma" onClick={() => navigate(`/admin/f2-tayyorlash?obyekt=${obyektId}`)} className="fz-btn fz-btn--primary"><FileText aria-hidden="true" />{t('F-2 tayyorlash')}</button>}
+        {validId && !smetaYoq && <button type="button" data-testid="f2-tayyorlash-tugma" onClick={() => navigate(`/admin/f2-tayyorlash${obyektSorov(obyektId)}`)} className="fz-btn fz-btn--primary"><FileText aria-hidden="true" />{t('F-2 tayyorlash')}</button>}
         <div className="relative">
           <button type="button" className="fz-btn fz-btn--icon" aria-expanded={amalMenyu} aria-haspopup="menu" aria-label={t('Boshqa')} title={t('Boshqa')} data-testid="holat-amal-menyu" onClick={() => setAmalMenyu(v => !v)}><MoreHorizontal aria-hidden="true" /></button>
           {amalMenyu && <div role="menu" data-testid="holat-amal-panel" className="absolute right-0 top-full z-30 mt-1 flex w-64 flex-col items-stretch gap-1 rounded-lg border border-border bg-surface p-2 shadow-lg">
             {validId && <button type="button" role="menuitem" className="fz-btn" disabled={loading || yangilanmoqda} onClick={() => void yuklash()}>{t('Yangilash')}</button>}
         {selected && <button type="button" className="fz-btn" aria-expanded={exportsOpen} onClick={() => setExportsOpen(v => !v)}><FileSpreadsheet aria-hidden="true" />{t('Hujjatlar va eksport')}<ChevronDown aria-hidden="true" style={{ transform: exportsOpen ? 'rotate(180deg)' : undefined, transition: 'transform .12s' }} /></button>}
         {selected && <ArxivTugma tur="obyekt" id={selected.id} nom={selected.nom} kichik={false} onDone={() => { workspace.setObjectId(null); workspace.refresh(); navigate('/admin/obyektlar'); }} />}
-        {validId && <button type="button" onClick={() => navigate(`/admin/fakt?obyekt=${obyektId}`)} className="fz-btn"><Plus aria-hidden="true" />{t('Fakt kiritish')}</button>}
+        {validId && !smetaYoq && <button type="button" onClick={() => navigate(`/admin/fakt${obyektSorov(obyektId)}`)} className="fz-btn"><Plus aria-hidden="true" />{t('Fakt kiritish')}</button>}
           </div>}
         </div>
       </>) : amalTugmalar}
@@ -504,8 +509,8 @@ export function HolatNative() {
           </div>
           <span className="ml-auto flex flex-wrap items-center gap-1.5">
             <VersiyaAlmashtirilganBelgi obyektId={obyektId} onOch={() => setActiveTab('versiya')} />
-            <button type="button" className="fz-btn fz-btn--sm" onClick={() => navigate(`/admin/f2?obyekt=${obyektId}`)}>{t('F2 import')}</button>
-            <button type="button" className="fz-btn fz-btn--sm" onClick={() => navigate(`/admin/nakopitelniy?obyekt=${obyektId}`)}>{t('Nakopitelniy va F3')}</button>
+            <button type="button" className="fz-btn fz-btn--sm" onClick={() => navigate(`/admin/f2${obyektSorov(obyektId)}`)}>{t('F2 import')}</button>
+            <button type="button" className="fz-btn fz-btn--sm" onClick={() => navigate(`/admin/nakopitelniy${obyektSorov(obyektId)}`)}>{t('Nakopitelniy va F3')}</button>
           </span>
         </nav>}
 
@@ -549,7 +554,7 @@ export function HolatNative() {
           </details>
         )}
         {varaq && daraxtKorinadi && !loading && !error && daraxtXom.length > 0 && joriy?.id != null && <IshVaraq key={`varaq:${joriy.id}|${obyektId}`} kompaniyaId={joriy.id} obyektId={obyektId} rows={daraxtXom} states={holatXom} holatniYangila={holatniYangila} />}
-        {!varaq && daraxtKorinadi && tree.length > 0 && <div hidden={activeTab !== 'smeta'} className="h-[65vh] min-h-[420px] shrink-0"><SmetaTree data={tree} avvalgiVersiya={avvalgiTree} priceControlLines={priceControlLines} muhrFarq={muhr.xarita} onFaktOpen={() => navigate(`/admin/fakt?obyekt=${obyektId}`)} onQatorTahrirlandi={(qatorId) => void qatorniYangila(qatorId)} transportBelgi={transport.belgilar} onTransportBelgila={transport.belgila} otishQatorId={otishQator} /></div>}
+        {!varaq && daraxtKorinadi && tree.length > 0 && <div hidden={activeTab !== 'smeta'} className="h-[65vh] min-h-[420px] shrink-0"><SmetaTree data={tree} avvalgiVersiya={avvalgiTree} priceControlLines={priceControlLines} muhrFarq={muhr.xarita} onFaktOpen={() => navigate(`/admin/fakt${obyektSorov(obyektId)}`)} onQatorTahrirlandi={(qatorId) => void qatorniYangila(qatorId)} transportBelgi={transport.belgilar} onTransportBelgila={transport.belgila} otishQatorId={otishQator} /></div>}
         {panellar && activeTab === 'shartnoma' && daraxtKorinadi && !loading && !error && <ContractScopePanel key={`${joriy?.id}:${obyektId}`} objectId={obyektId} lines={daraxtXom.map(q => ({ id: q.id, ota_id: q.ota_id, tur: q.tur, nom: q.nom ?? '', summa: q.summa, versiya: q.versiya }))} />}
         {panellar && activeTab === 'narx' && daraxtKorinadi && !loading && !error && <MarketPriceComparison lines={marketLines} objectId={obyektId} companyId={joriy?.id ?? null} />}
 
@@ -561,7 +566,7 @@ export function HolatNative() {
               {activeTab === 'yuklash' && <div className="p-4"><SmetaYuklaNative obyektId={obyektId} onImportlandi={yuklash}
                 onSmetaOchish={() => setActiveTab('smeta')}
                 onNarxlashOchish={() => setActiveTab('narx')}
-                onFaktgaOtish={() => navigate(`/admin/fakt?obyekt=${obyektId}`)}
+                onFaktgaOtish={() => navigate(`/admin/fakt${obyektSorov(obyektId)}`)}
                 onVersiyaSaqla={(fayl) => { setVersiyaFayli(fayl); setActiveTab('versiya'); }} /></div>}
             </section>
             {/* PTO-CORE-001: tashqi smeta versiyasi (ekspertizagacha …) → farq → da'vo; joriy smeta o'zgarmaydi. */}

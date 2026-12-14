@@ -138,7 +138,7 @@ export function Tokenlar() {
                 <span className={`fz-stamp ${olchov.holat === 'tugagan' ? 'fz-stamp--danger' : olchov.holat === 'kam' ? 'fz-stamp--warn' : olchov.holat === 'yetarli' ? 'fz-stamp--ok' : ''}`}>{olchov.holat === 'tugagan' ? t('tugagan') : olchov.holat === 'kam' ? t('kam qoldi') : olchov.holat === 'yetarli' ? t('yetarli') : t('sarf yo‘q')}</span></div>
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <span className="text-[34px] font-semibold leading-none tabular-nums text-text" style={{ fontFamily: 'var(--font-display)' }} aria-label={t('Token balansi')}>{son(h.balans)}</span>
-                <span className="text-[13px] text-text-dim">{t('token ≈ {s} soʻm · oxirgi sarf: {n} token', { s: son(h.balans * h.sozlama.token_som), n: son(sarfJami) })}</span>
+                <span className="text-[13px] text-text-dim">{t('token ≈ {s} soʻm · sarflangan: {n} token', { s: son(h.balans * h.sozlama.token_som), n: son(sarfJami) })}</span>
               </div>
               <span className={`fz-meter fz-meter--lg ${olchov.holat === 'kam' || olchov.holat === 'tugagan' ? 'fz-meter--over' : ''}`} title={t('Balans 30 kunlik sarfga nisbatan')}>
                 <span className="fz-meter__t"><i className="fz-meter__shu" style={{ width: `${olchov.ulush * 100}%` }} /></span>
@@ -188,7 +188,7 @@ export function Tokenlar() {
                 <button type="button" disabled={band || !paket || malumot.trim().length < 4} onClick={() => void sotibOl()}
                   className="fz-btn fz-btn--primary">{t('Toʻladim — tasdiqlashga yuborish')}</button>
               </div>
-              <p className="text-[11px] text-text-mute">{t('Payme va Click orqali avtomatik toʻlov — tez orada (pul tushishi bilan tokenlar oʻzi yoziladi).')}</p>
+              {malumot.trim().length > 0 && malumot.trim().length < 4 && <p className="text-[11px] text-text-mute">{t('Kamida 4 belgi yozing: chek raqami yoki karta oxirgi 4 raqami.')}</p>}
             </div>
             {h.sorovlar.length > 0 && (
               <div className="fz-table-wrap mt-3"><table className="fz-table">

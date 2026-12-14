@@ -1099,6 +1099,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_aosr_tahrir_v1"
     },
     {
+      "amal": "aosr_reestr_sinx_v1",
+      "rpc": "t2_aosr_reestr_sinx_v1"
+    },
+    {
       "amal": "aosr_fayl_biriktir_v1",
       "rpc": "t2_aosr_fayl_biriktir_v1"
     },

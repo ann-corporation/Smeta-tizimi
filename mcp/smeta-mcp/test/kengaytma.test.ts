@@ -72,6 +72,9 @@ const TAVSIF: Record<string, ReturnType<typeof tavsif>> = {
   t2_aosr_tahrir_v1: tavsif('t2_aosr_tahrir_v1', [
     ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_aosr_id', 'bigint'], ['p_maydon', 'jsonb'], ['p_kutilgan_versiya', 'integer'], ['p_dry_run', 'boolean'], ['p_operation_id', 'uuid'],
   ]),
+  t2_aosr_reestr_sinx_v1: tavsif('t2_aosr_reestr_sinx_v1', [
+    ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_obyekt_id', 'bigint'], ['p_qatorlar', 'jsonb'], ['p_yarat', 'boolean'], ['p_dry_run', 'boolean'], ['p_operation_id', 'uuid'],
+  ]),
   t2_aosr_qoralama_v2: tavsif('t2_aosr_qoralama_v2', [
     ['p_actor_id', 'bigint'], ['p_kompaniya_id', 'bigint'], ['p_obyekt_id', 'bigint'], ['p_aktlar', 'jsonb'], ['p_operation_id', 'uuid'], ['p_kim', 'text'],
   ]),
@@ -145,6 +148,8 @@ function umumiyBaza(extra?: (sql: string, p: unknown[]) => unknown) {
     if (sql.includes('"t2_aosr_fayl_biriktir_v1"(')) return [{ x: { ok: true, aosr_id: 88, document_id: 700, tur: 'skan', holat: 'qogoz' } }];
     if (sql.includes('"t2_aosr_asos_qoralama_v1"(')) return [{ x: { ok: true, yaratildi: [{ aosr_id: 88, qator_id: 50 }] } }];
     if (sql.includes('"t2_aosr_tahrir_v1"(')) return [{ x: { ok: true, dry_run: p.includes(true), aosr_id: 88, versiya: 2, ozgaradi: { ish_tavsifi: { eski: null, yangi: 'T' } }, ozgargan_soni: 1 } }];
+    if (sql.includes('"t2_aosr_reestr_sinx_v1"(')) return [{ x: { ok: true, dry_run: p.includes(true), jami: 1, soni: { boglandi: 1, yangilanadi: 1, maydonlar: 2, farq: 0, ziddiyat: 0, topilmadi: 0, yaratildi: 0 },
+      yangilanadi: [{ idx: 1, aosr_id: 88, act_id: 'ACT-1', ozgarish: { generator_akt_id: 'ACT-1', boshlanish_sana: '2026-09-01' } }], farqlar: [], ziddiyatlar: [], topilmadi: [], yaratildi: [] } }];
     if (sql.includes('"t2_aosr_qoralama_v2"(')) return [{ x: { ok: true, yaratildi: [{ idx: 1, aosr_id: 91, tur: 'ustanovka', raqam: 'АУ-4', seriya: 'MF-AU', bosqich: 1 }], otkazildi: [], ogohlantirish: [] } }];
     if (sql.includes('"t2_aosr_seriya_yoz_v1"(')) return [{ x: { ok: true, seriya_id: 5, kod: 'MF-AU', keyingi_raqam: '1' } }];
     if (sql.includes('"t2_aosr_shablon_yoz_v1"(')) return [{ x: { ok: true, shablon_id: 6, blank_varianti: 'subpudratchili', komissiya: [], qollandi_aktlar: 0 } }];
@@ -425,6 +430,11 @@ describe('moliya, ombor/M-29, AOSR va topshiriq toollari', () => {
     expect(JSON.parse((await toolChaqir(aosr, mu, { amal: 'sinov', aosr_id: 88, sinov: { sinov_turi: 'gidravlik', r_ishchi: 0.6, r_sinov: 0.9, natija: 'ushladi' }, asos_aosr_id: 90 })).content[0].text).natija.natija.sinov.natija).toBe('ushladi');
     expect(JSON.parse((await toolChaqir(aosr, mu, { amal: 'sxema_bogla', aosr_id: 88, sxema: [{ varaq_kod: 'ИС-ТХ-1', pozitsiya: '1', hajm_natural: 1 }] })).content[0].text).natija.natija.saqlandi).toBe(1);
     expect(JSON.parse((await toolChaqir(aosr, mu, { amal: 'sxema_holat', obyekt_id: 900 })).content[0].text).varaqlar[0].kod).toBe('ИС-ТХ-1');
+    // Akt generator REYESTR sinxroni: dry_run standart, qatorsiz rad
+    const aSinx = JSON.parse((await toolChaqir(aosr, mu, { amal: 'sinx', obyekt_id: 900, qatorlar: [{ act_id: 'ACT-1', act_number: '1', start_date: '01.09.2026' }] })).content[0].text);
+    expect(aSinx.natija.natija.soni.yangilanadi).toBe(1);
+    expect(aSinx.natija.natija.dry_run).toBe(true);
+    expect((await toolChaqir(aosr, mu, { amal: 'sinx', obyekt_id: 900 })).isError).toBe(true);
 
     const aTas = JSON.parse((await toolChaqir(aosr, mu, { amal: 'bog_tasdiq', obyekt_id: 900, juftlar: [{ aosr_id: 88, qator_id: 50 }] })).content[0].text);
     expect(aTas.natija.natija.yozildi).toBe(1);

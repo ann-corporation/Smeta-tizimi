@@ -14,6 +14,7 @@ import { yangiOperationId } from '../../api/supabase';
 import { bugungiIshlarManbasi, type BugunQator } from '../../lib/usta/bugungi-ishlar';
 import { bajarildiYuk, type NaryadSatr } from '../../lib/usta/naryad-ish';
 import { UstaNaryad } from './UstaNaryad';
+import { UstaHajmMaydon } from './UstaHajmMaydon';
 import { faktTogriYoz, navbatYozuviniYubor, sbUstaQoralamalarOl } from '../../api/t2-usta';
 import { hrOyOl, hrTabelSaqla, hrXodimlarOl, hrXato, type HrOy, type HrXodim } from '../../api/t2-hr';
 import { keshOqi as idbKeshOqi, keshYoz as idbKeshYoz, navbatOmbori, navbatniYubor, type NavbatOmbor, type NavbatYozuv } from '../../lib/usta/navbat';
@@ -155,15 +156,23 @@ export default function UstaBugun() {
   const yuborFakt = async () => {
     if (!tanlangan || kid == null || obyektId == null || hajm === 0 || yuborilmoqda) return;
     setYuborilmoqda(true);
-    const y: NavbatYozuv = { id: yangiOperationId(), tur: 'fakt', kompaniyaId: kid, obyektId, yaratildi: Date.now(), urinish: 0, foto, fotoOperationId: foto ? yangiOperationId() : undefined,
-      payload: { sana: mahalliySana(), qatorlar: [{ qator_id: tanlangan.qator_id, hajm }], izoh: izoh.trim() || null } };
-    await ombor.current!.qosh(y); await yangilaNavbat();
-    const h = await navbatniYubor(ombor.current!, yubor);
-    await yangilaNavbat();
-    if (h.yuborildi > 0) toast(faktYoza ? t('Saqlandi') : t('Yuborildi — prorab tasdiqlashini kutmoqda'), 'ok');
-    else if (!navigator.onLine) toast(t('Internet yo‘q. Saqlab qo‘yildi — ulanganda o‘zi yuboriladi.'), 'warn');
-    else toast(t('Hozir yuborilmadi. Saqlab qo‘yildi — keyinroq o‘zi yuboriladi.'), 'warn');
-    setYuborilmoqda(false); tozala(); setEkran('ishlar');
+    try {
+      const y: NavbatYozuv = { id: yangiOperationId(), tur: 'fakt', kompaniyaId: kid, obyektId, yaratildi: Date.now(), urinish: 0, foto, fotoOperationId: foto ? yangiOperationId() : undefined,
+        payload: { sana: mahalliySana(), qatorlar: [{ qator_id: tanlangan.qator_id, hajm }], izoh: izoh.trim() || null } };
+      await ombor.current!.qosh(y); await yangilaNavbat();
+      const h = await navbatniYubor(ombor.current!, yubor);
+      await yangilaNavbat();
+      if (h.yuborildi > 0) toast(faktYoza ? t('Saqlandi') : t('Yuborildi — prorab tasdiqlashini kutmoqda'), 'ok');
+      else if (!navigator.onLine) toast(t('Internet yo‘q. Saqlab qo‘yildi — ulanganda o‘zi yuboriladi.'), 'warn');
+      else toast(t('Hozir yuborilmadi. Saqlab qo‘yildi — keyinroq o‘zi yuboriladi.'), 'warn');
+      tozala(); setEkran('ishlar');
+      // Qoldiq va «kutilmoqda» soni darhol yangilansin (oldin eski qoldiq ko'rinib qolardi).
+      if (h.yuborildi > 0) void qatorlarniOl(obyektId, 'bl');
+    } catch {
+      toast(t('Saqlab bo‘lmadi. Qayta urinib ko‘ring.'), 'danger');
+    } finally {
+      setYuborilmoqda(false);
+    }
   };
 
   /** «Bajardim» — naryad satri bo'yicha YAGONA kirish: navbatga (idempotent operation_id) → ajarildi; qabul — prorabda. */
@@ -180,12 +189,18 @@ export default function UstaBugun() {
   const yuborZayavka = async () => {
     if (!tanlangan || kid == null || obyektId == null || hajm <= 0 || yuborilmoqda) return;
     setYuborilmoqda(true);
-    const y: NavbatYozuv = { id: yangiOperationId(), tur: 'zayavka', kompaniyaId: kid, obyektId, yaratildi: Date.now(), urinish: 0,
-      payload: { nomi: tanlangan.nom, miqdor: hajm, birlik: tanlangan.birlik, izoh: izoh.trim() || null } };
-    await ombor.current!.qosh(y);
-    const h = await navbatniYubor(ombor.current!, yubor); await yangilaNavbat();
-    toast(h.yuborildi > 0 ? t('Zayavka yuborildi') : t('Saqlab qo‘yildi — internet ulanganda yuboriladi.'), h.yuborildi > 0 ? 'ok' : 'warn');
-    setYuborilmoqda(false); tozala(); setEkran('ishlar'); setRejim('ish'); void qatorlarniOl(obyektId, 'bl');
+    try {
+      const y: NavbatYozuv = { id: yangiOperationId(), tur: 'zayavka', kompaniyaId: kid, obyektId, yaratildi: Date.now(), urinish: 0,
+        payload: { nomi: tanlangan.nom, miqdor: hajm, birlik: tanlangan.birlik, izoh: izoh.trim() || null } };
+      await ombor.current!.qosh(y);
+      const h = await navbatniYubor(ombor.current!, yubor); await yangilaNavbat();
+      toast(h.yuborildi > 0 ? t('Zayavka yuborildi') : t('Saqlab qo‘yildi — internet ulanganda yuboriladi.'), h.yuborildi > 0 ? 'ok' : 'warn');
+      tozala(); setEkran('ishlar'); setRejim('ish'); void qatorlarniOl(obyektId, 'bl');
+    } catch {
+      toast(t('Saqlab bo‘lmadi. Qayta urinib ko‘ring.'), 'danger');
+    } finally {
+      setYuborilmoqda(false);
+    }
   };
 
   /* ───────── Tabel (brigadir) ───────── */
@@ -268,8 +283,7 @@ export default function UstaBugun() {
         </div>
         <div className="flex items-center gap-3">
           <button type="button" aria-label={t('Kamaytirish')} onClick={() => setHajm((h) => Math.max(ekran === 'zayavka' ? 0 : -1e9, Number((h - QADAM).toFixed(3))))} className="grid h-20 w-20 shrink-0 place-items-center rounded-[var(--radius-lg)] border border-border bg-surface active:scale-95"><Minus size={36} /></button>
-          <input inputMode="decimal" aria-label={t('Miqdor')} value={Number.isFinite(hajm) ? String(hajm) : ''} onChange={(e) => { const v = Number(e.target.value.replace(',', '.')); setHajm(Number.isFinite(v) ? v : 0); }}
-            className="input h-20 min-w-0 flex-1 text-center text-[34px] font-bold tabular-nums" />
+          <UstaHajmMaydon hajm={hajm} onHajm={setHajm} manfiyMumkin={ekran === 'kirit'} />
           <button type="button" aria-label={t('Ko‘paytirish')} onClick={() => setHajm((h) => Number((h + QADAM).toFixed(3)))} className="grid h-20 w-20 shrink-0 place-items-center rounded-[var(--radius-lg)] border border-border bg-accent/15 active:scale-95"><Plus size={36} /></button>
         </div>
         <div className="text-center text-[15px] text-text-dim">{tanlangan.birlik ? `${t('Birlik')}: ${tanlangan.birlik}` : ''}</div>

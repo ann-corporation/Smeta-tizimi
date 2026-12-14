@@ -18,6 +18,7 @@ type Satr = {
   ish_nomi: string | null; ish_tavsifi: string | null; boshlanish_sana: string | null; tugash_sana: string | null;
   blank_varianti: 'subpudratchili' | 'subpudratchisiz'; loyiha_tashkiloti: string | null; loyiha_hujjati: string | null; materiallar: string | null;
   chetlanishlar: string | null; keyingi_ishlar: string | null; komissiya: AosrKirish['komissiya'] | null; holat: string; kompaniya_nom: string | null;
+  seriya_nom?: string | null; sinov?: AosrKirish['sinov']; asos_raqam?: string | null;
 };
 
 /** DB satri -> eksport kirishi. Yangi maydon (yadro filiali) — shu yerda va `katak-xarita.ts` da bitta qator. */
@@ -26,6 +27,7 @@ export const satrdanKirish = (s: Satr): AosrKirish => ({
   loyihaTashkiloti: s.loyiha_tashkiloti, loyihaHujjati: s.loyiha_hujjati, materiallar: s.materiallar, chetlanishlar: s.chetlanishlar,
   boshlanishSana: s.boshlanish_sana, tugashSana: s.tugash_sana, keyingiIshlar: s.keyingi_ishlar, blankVarianti: s.blank_varianti,
   komissiya: Array.isArray(s.komissiya) ? s.komissiya : [],
+  seriyaNom: s.seriya_nom ?? null, sinov: s.sinov ?? null, asosRaqam: s.asos_raqam ?? null,
 });
 
 export async function aosrEksport(
@@ -40,8 +42,11 @@ export async function aosrEksport(
   const satrlar = (await mu.oqish((m) => m.query<Satr>(
     `select r.id, r.kompaniya_id, r.obyekt_id, r.obyekt, r.tur, r.raqam, r.sana::text as sana, r.ish_nomi, r.ish_tavsifi,
             r.boshlanish_sana::text as boshlanish_sana, r.tugash_sana::text as tugash_sana, r.blank_varianti, r.loyiha_tashkiloti, r.loyiha_hujjati,
-            r.materiallar, r.chetlanishlar, r.keyingi_ishlar, r.komissiya, r.holat, k.nom as kompaniya_nom
+            r.materiallar, r.chetlanishlar, r.keyingi_ishlar, r.komissiya, r.holat, k.nom as kompaniya_nom,
+            r.seriya_nom, to_jsonb(sv) - 'kompaniya_id' - 'aosr_id' as sinov, asos.raqam as asos_raqam
        from public.t2_aosr_reestr_v2 r left join public.t2_kompaniya k on k.id = r.kompaniya_id
+       left join public.t2_aosr_sinov sv on sv.aosr_id = r.id
+       left join public.t2_aosr asos on asos.id = r.asos_aosr_id
       where r.id = any($1::bigint[])`, [idlar]))).rows;
   const topilgan = new Map(satrlar.map((s) => [Number(s.id), s]));
   const rad: Array<{ aosr_id: number; sabab: string }> = [];

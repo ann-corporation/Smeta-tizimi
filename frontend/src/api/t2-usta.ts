@@ -75,7 +75,18 @@ export async function navbatYozuviniYubor(y: NavbatYozuv): Promise<YuborNatija> 
 /** fakt.write bor foydalanuvchi qoralamasiz — to'g'ridan-to'g'ri mavjud fakt yo'li (idempotent). */
 export async function faktTogriYoz(y: NavbatYozuv): Promise<YuborNatija> {
   const p = y.payload;
-  const r = await sbFaktYoz({ obyektId: y.obyektId, sana: String(p.sana), operationId: y.id, qatorlar: p.qatorlar as Array<{ qator_id: number; hajm: number }>, izoh: (p.izoh as string) ?? 'Telefondan (Bugun)' });
+  /* Foto ham yo'qolmasin: fakt_yoz_v2 da foto maydoni yo'q, shuning uchun foto obyekt hujjatlariga yuklanadi
+   * va izohda raqami bilan qayd etiladi (oldin to'g'ridan-to'g'ri yo'lda foto jim tashlab yuborilardi). */
+  let fotoId = y.fotoHujjatId ?? null;
+  if (y.foto && fotoId == null) {
+    const f = new File([y.foto], `usta-${y.id}.jpg`, { type: y.foto.type || 'image/jpeg' });
+    const u = await hujjatYukla({ file: f, kompaniyaId: y.kompaniyaId, obyektId: y.obyektId, documentType: 'hujjat', operationId: y.fotoOperationId ?? y.id });
+    if (u.ok) fotoId = u.data.document_id;
+    else if (vaqtinchalikXato(u.code) || u.code === 'NETWORK') return { ok: false, qayta: true, xato: 'Foto yuborilmadi (tarmoq).' };
+  }
+  const asosIzoh = (p.izoh as string) ?? 'Telefondan (Bugun)';
+  const izoh = fotoId != null ? `${asosIzoh} · foto: hujjat ${fotoId}` : asosIzoh;
+  const r = await sbFaktYoz({ obyektId: y.obyektId, sana: String(p.sana), operationId: y.id, qatorlar: p.qatorlar as Array<{ qator_id: number; hajm: number }>, izoh });
   if (r.ok) return { ok: true };
   return { ok: false, qayta: vaqtinchalikXato(r.code), xato: ustaXatoMatni(r) };
 }

@@ -83,6 +83,7 @@ const fmt = (v: number | null | undefined) => (v == null ? '—' : Number(v).toL
  * ↑ oldingi, Esc — katak tahririni bekor qilish (batchni tozalamaydi), "/" qidiruv.
  */
 import type { SaqlashFn } from '../../lib/ish-varaq/fakt-saqlash';
+import { bugunToshkent } from '../../lib/aosr-sana';
 export type { SaqlashFn, SaqlashNatija } from '../../lib/ish-varaq/fakt-saqlash';
 // UI-only: null is autoselection; this sentinel never goes to the server.
 const BOLIMSIZ = -1;
@@ -106,7 +107,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
   /** Qator qo'shilganda (zamena/qo'shimcha) — to'liq qayta o'qish. */
   tuzilmaniYangila: () => Promise<void> | void;
 }) {
-  const [sana, setSana] = useState(() => new Date().toISOString().slice(0, 10));
+  const [sana, setSana] = useState(() => bugunToshkent());
   /* Bo'limlar paneli (egasi 2026-10-27): noutbukda standart yopiq — jadvalga joy; chap chetdagi keng tugma bilan ochiladi.
    * Foydalanuvchi tanlovi shu brauzerda eslab qolinadi. */
   const [panelOchiq, setPanelOchiq] = useState(() => {

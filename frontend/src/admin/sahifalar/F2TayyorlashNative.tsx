@@ -113,6 +113,7 @@ import { useJadvalFiltr } from '../../umumiy/jadval-filtr/useJadvalFiltr';
 import { FiltrHolatQatori, UstunFiltrTugma } from '../../umumiy/jadval-filtr/UstunFiltrTugma';
 import { f2Elementlar, f2ElementUstunlar, f2QaytaQur, f2ResursUstunlar, type F2FiltrKontekst } from './F2JadvalFiltr';
 import { SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 const oyBoshlanishi = () => `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`;
 const XATO_MATN: Record<NonNullable<F2Qator['xato']>, string> = { HAJM: 'Hajm 0 bo‘lmasligi kerak (minus ham mumkin)', NARX: 'Narx noto‘g‘ri (son va manfiy emas bo‘lsin)', SUMMA: 'Summa son emas' };
@@ -158,6 +159,8 @@ export function F2TayyorlashNative() {
   const [stornoTanlovOchiq, setStornoTanlovOchiq] = useState(false);
   const [ndsFoiz, setNdsFoiz] = useState(String(NDS_SUKUT_FOIZ));
   const workspace = usePTOWorkspace();
+  /** Obyektga havola: joriy oy/loyiha saqlanadi; provider yo'q bo'lsa — faqat obyekt. */
+  const obyektSorov = (id: number) => (typeof workspace.scopeSearch === 'function' ? workspace.scopeSearch(id) : '') || `?obyekt=${id}`;
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [obyektlar, setObyektlar] = useState<T2Obyekt[]>([]);
@@ -726,7 +729,8 @@ export function F2TayyorlashNative() {
     // Tez yo'l: faqat olingan ishlar ko'rinadi (bo'limma-bo'lim yurish shart emas), raqam — keyingi bo'sh raqam (pastdagi effekt).
     if (n > 0) { setFaqatKiritilgan(true); avtoRaqam.current = true; }
     toast(n > 0 ? t('Fakt bo‘yicha {n} ta ish hajmi olindi. Tekshirib, Ctrl+Enter bilan qoralama yarating.', { n: String(n) }) : t('Fakt qoldig‘i yo‘q - olinadigan hajm topilmadi.'), n > 0 ? 'ok' : 'warn');
-    setParams((p) => { const x = new URLSearchParams(p); x.delete('avto'); x.delete('oy'); return x; }, { replace: true });
+    // ?oy qoldiriladi: o'chirilsa umumiy oy «oxirgi oy»ga sakrab ketardi (fakt oyi emas).
+    setParams((p) => { const x = new URLSearchParams(p); x.delete('avto'); return x; }, { replace: true });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, bolimlar, params, davomTayyor, davomKalit, aktId]);
   /** Tez yo'lda F2 raqami bo'sh bo'lsa — shu obyektdagi keyingi raqam (aktlar keyinroq o'qilishi mumkin; bir marta). */
@@ -937,7 +941,7 @@ export function F2TayyorlashNative() {
   // ── Faktli ish ichidagi resurs: ZAMENA va ISHDAN CHIQARISH (egasi 2026-10-27). Yozuvlar mavjud RPC'lar orqali. ──
   const [resZamena, setResZamena] = useState<AbcRejim | null>(null);
   const [chiqModal, setChiqModal] = useState<ChiqarishQator | null>(null);
-  const bugun = new Date().toISOString().slice(0, 10);
+  const bugun = bugunToshkent();
   const rowById = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows]);
   const holatById = useMemo(() => new Map(holat.map((h) => [h.qator_id, h])), [holat]);
   const zamenaOch = (r: F2Resurs, ish: F2Ish | null) => {
@@ -1201,7 +1205,7 @@ export function F2TayyorlashNative() {
       {validId && qoralamaYozildi?.obyektId === obyektId && (
         <div role="status" data-testid="f2-tasdiqlashga-otish" className="fz-note fz-note--ok flex flex-wrap items-center gap-3">
           <span className="min-w-0 flex-1">{t('F2 qoralama saqlandi ({n} qator). Endi uni tekshirib tasdiqlang.', { n: String(qoralamaYozildi.n) })}</span>
-          <button type="button" className="fz-btn fz-btn--primary" onClick={() => navigate(`/admin/f2-tarix?obyekt=${obyektId}`)}>{t('Tasdiqlashga o‘tish')}</button>
+          <button type="button" className="fz-btn fz-btn--primary" onClick={() => navigate(`/admin/f2-tarix${obyektSorov(obyektId)}`)}>{t('Tasdiqlashga o‘tish')}</button>
           <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" onClick={() => setQoralamaYozildi(null)}>{t('Yopish')}</button>
         </div>
       )}
@@ -1280,7 +1284,7 @@ export function F2TayyorlashNative() {
       {!validId && <BoshHolatYol testId="f2-bosh-obyekt" matn="F-2 tayyorlash uchun yuqoridan obyektni tanlang. Obyekt hali yo‘q bo‘lsa, avval oching va smetasini yuklang." tugma="Obyektlarga o‘tish" yol="/admin/obyektlar" />}
       {error && validId && <section role="alert" className="fz-note fz-note--danger" style={{ alignItems: 'center' }}><AlertTriangle /><span className="flex-1">{t(error)}</span><button type="button" onClick={() => void yuklash()} className="fz-btn fz-btn--danger fz-btn--sm">{t('Qayta urinib ko‘rish')}</button></section>}
       {loading && <div className="skel min-h-[260px] flex-1 rounded-xl" />}
-      {validId && !loading && !error && bolimlar.length === 0 && <BoshHolatYol testId="f2-bosh-fakt" matn="F-2 ga olinadigan bajarilgan ish yo‘q. Avval shu obyekt bo‘yicha faktni kiriting (smeta yuklanmagan bo‘lsa, avval smetani yuklang)." tugma="Fakt kiritish" yol={`/admin/fakt?obyekt=${obyektId}`} />}
+      {validId && !loading && !error && bolimlar.length === 0 && <BoshHolatYol testId="f2-bosh-fakt" matn="F-2 ga olinadigan bajarilgan ish yo‘q. Avval shu obyekt bo‘yicha faktni kiriting (smeta yuklanmagan bo‘lsa, avval smetani yuklang)." tugma="Fakt kiritish" yol={`/admin/fakt${obyektSorov(obyektId)}`} />}
       {validId && !loading && !error && bolimlar.length > 0 && <>
         <F2QoralamaSarlavha raqam={aktId != null ? (akt?.raqam ?? raqam) : raqam} muhr={aktKorish ? 'locked' : aktId != null ? 'edit' : 'draft'} davr={davrNomi(oy, tilLocale())} obyekt={obyektNom} manba={manba}
           shartnoma={avto.shartnoma} ishSoni={jami.ish} qatorSoni={jami.qator}
@@ -1348,7 +1352,7 @@ export function F2TayyorlashNative() {
               <F2SaqlanmaganJami server={serverJami} saqlanmagan={saqlanmagan} obyektId={obyektId} kompaniyaId={joriy?.id} ustamasiz={qatorlar.length ? jami.summa : null} katKesim={katKesim} className="items-end text-right" /></div>
             <div role="group" aria-label={t('Qo‘shimcha amallar')} className="flex items-center gap-1 border-l border-border pl-3">
               <button type="button" aria-pressed={vedomostOchiq} disabled={qatorlar.length === 0} onClick={() => setVedomostOchiq((o) => !o)} className={`fz-btn fz-btn--sm ${vedomostOchiq ? '' : 'fz-btn--ghost'}`}>{t('Resurs vedomosti')}</button>
-              <Link to={`/admin/f2-tarix?obyekt=${obyektId}`} className="fz-btn fz-btn--ghost fz-btn--sm">{t('F2 tarixi')}</Link>
+              <Link to={`/admin/f2-tarix${obyektSorov(obyektId)}`} className="fz-btn fz-btn--ghost fz-btn--sm">{t('F2 tarixi')}</Link>
               {aktId != null && akt && <button type="button" aria-pressed={tnOchiq} onClick={() => setTnOchiq((o) => !o)} className="fz-btn fz-btn--ghost fz-btn--sm">{t('Texnadzor faylini solishtirish')}</button>}
               <button type="button" onClick={() => void excelYuklash(false)} disabled={!(tayyor || eskiBloklar.length > 0) || saving} className="fz-btn fz-btn--ghost fz-btn--sm"><Download aria-hidden="true" />{t('Excel')}</button>
               <button type="button" onClick={() => void excelYuklash(true)} disabled={!(tayyor || eskiBloklar.length > 0) || saving} aria-label="Forma-2 qoralama ko‘rish" title={t('Forma-2 qoralama ko‘rish')} className="fz-btn fz-btn--ghost fz-btn--sm fz-btn--icon"><Eye aria-hidden="true" /></button>

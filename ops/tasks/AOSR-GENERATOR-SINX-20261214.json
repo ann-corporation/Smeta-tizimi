@@ -1,0 +1,35 @@
+{
+  "id": "AOSR-GENERATOR-SINX-20261214",
+  "title": "PTO qolgan ishlari: «Akt generator» REYESTR sinxroni (talab 9), sinov/АУ/seriya АКТ shablonida, #979 nakopitelniy tezlashtirish pto zanjirida",
+  "owner": "claude",
+  "branch": "claude/pto-akt-qolgan",
+  "base_sha": "origin/main",
+  "status": "in_progress",
+  "owns": [
+    "supabase/migrations/20270212002900_t2_nakopitelniy_tez_v1.sql",
+    "supabase/migrations/20270212002900_t2_nakopitelniy_tez_v1.rollback.sql",
+    "supabase/migrations/20270212002900_t2_nakopitelniy_tez_v1.acceptance.sql",
+    "supabase/migrations/20270212009400_t2_aosr_reestr_sinx_v1.sql",
+    "supabase/migrations/20270212009400_t2_aosr_reestr_sinx_v1.rollback.sql",
+    "supabase/migrations/20270212009400_t2_aosr_reestr_sinx_v1.acceptance.sql",
+    "supabase/tests/aosr-reestr-sinx-pglite.mjs",
+    ".github/workflows/aosr-sql.yml",
+    "mcp/smeta-mcp/src/tools/aosr-yadro.ts",
+    "mcp/smeta-mcp/src/tools/aosr-eksport.ts",
+    "frontend/src/lib/aosr-generator-reestr.ts",
+    "frontend/src/lib/aosr-generator-reestr.test.ts",
+    "frontend/src/lib/aosr-shablon/sinov-matn.ts",
+    "frontend/src/api/t2-aosr-sinx.ts",
+    "frontend/src/test02/AosrGeneratorSinx.tsx",
+    "frontend/src/i18n/lugat/qism/aosr-generator-sinx.json",
+    "ops/tasks/AOSR-GENERATOR-SINX-20261214.json"
+  ],
+  "depends_on": ["AOSR-YADRO-20261209"],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md",
+    "supabase/migrations/20270212003000_t2_aosr_yadro_sxema_v1.sql",
+    "supabase/migrations/20270212003100_t2_aosr_yadro_rpc_v1.sql"
+  ],
+  "production_write_allowed": false
+}

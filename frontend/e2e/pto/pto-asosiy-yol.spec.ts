@@ -61,7 +61,7 @@ test('PTO asosiy yo‘li: smeta → fakt → F-2 qoralama → tasdiq → nakopit
   /* ── 3. F-2 qoralama ──────────────────────────────────────────────────────────── */
   await test.step('F-2 qoralama faktdan tuziladi (3 qator: ish + 2 resurs)', async () => {
     await page.getByRole('button', { name: 'Fakt bo‘yicha F2 qoralama →' }).click();
-    await expect(page).toHaveURL(/\/admin\/f2-tayyorlash\?obyekt=1001/);
+    await expect(page).toHaveURL(/\/admin\/f2-tayyorlash\?(.*&)?obyekt=1001/);
     await qollanmaniYop(page);
     await expect(page.getByTestId('oy-fakt-xabar')).toContainText('1 ta fakt yozuvi');
     // «Fakt bo‘yicha F2 qoralama» (?avto=1): hajmlar fakt jurnalidan o‘zi to‘ldiriladi — 60 m3 × smeta narxi (resurslar yig‘indisi).
@@ -90,7 +90,7 @@ test('PTO asosiy yo‘li: smeta → fakt → F-2 qoralama → tasdiq → nakopit
   /* ── 4. Tasdiq ────────────────────────────────────────────────────────────────── */
   await test.step('qoralama F2 tarixida tasdiqlanadi (draft → submitted → checked → approved)', async () => {
     await page.getByRole('link', { name: /F2 tarixi va tasdiqlash/ }).first().click();
-    await expect(page).toHaveURL(/\/admin\/f2-tarix\?obyekt=1001/);
+    await expect(page).toHaveURL(/\/admin\/f2-tarix\?(.*&)?obyekt=1001/);
     await qollanmaniYop(page);
     await expect(page.getByText('№ F-2/1').first()).toBeVisible();
 
@@ -106,6 +106,10 @@ test('PTO asosiy yo‘li: smeta → fakt → F-2 qoralama → tasdiq → nakopit
     await expect(uchlik.getByTestId('summa-ustamasiz')).toContainText('to‘g‘ri xarajat (ustamasiz)');
 
     await page.getByRole('button', { name: /^Yakunlash/ }).click();
+    // Yakuniy tasdiq qaytarib bo'lmaydi — ilova oldin so'raydi.
+    const tasdiqOyna = page.getByRole('alertdialog');
+    await expect(tasdiqOyna).toContainText('F-2 № F-2/1 tasdiqlansinmi?');
+    await tasdiqOyna.getByRole('button', { name: 'Tasdiqlash' }).click();
     await expect.poll(() => sbYoz(h, 'akt_lifecycle_transition_v1').length).toBe(3);
     expect(sbYoz(h, 'akt_lifecycle_transition_v1').map((l) => l.tana?.to_status)).toEqual(['submitted', 'checked', 'approved']);
     expect(sbYoz(h, 'akt_lifecycle_transition_v1').every((l) => l.tana?.kompaniya_id === KOMPANIYA_ID && l.tana?.akt_id === 6001)).toBe(true);

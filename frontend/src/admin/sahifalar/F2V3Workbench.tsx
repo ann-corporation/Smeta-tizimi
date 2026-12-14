@@ -32,6 +32,7 @@ import { almashtirildiMatn, qoralamaAlmashtirilgan } from '../../lib/zamena-qold
 import { qatorBajarilish } from '../../lib/f2-hujjat-korinish';
 import { matnSora, tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { F2Oyna } from './F2Oyna';
+import { bugunToshkent } from '../../lib/aosr-sana';
 
 /**
  * F2 V3 — ikki oynali moslashtirish (docs/architecture/F2_IMPORT_V3.md §3).
@@ -2057,7 +2058,7 @@ export function F2V3Workbench(p: F2V3WorkbenchProps) {
       )}
 
       {abc && (
-        <IshAbcModal kompaniyaId={p.companyId} obyektId={p.objectId} sana={new Date().toISOString().slice(0, 10)} bolimlar={[]}
+        <IshAbcModal kompaniyaId={p.companyId} obyektId={p.objectId} sana={bugunToshkent()} bolimlar={[]}
           rejim={abc.rejim} tahrir={abc.tahrir} saqlash={abc.saqlash} onYop={() => setAbc(null)}
           onSaqlandi={async (matn, yangiId) => {
             if (abc.rejali) { setAbc(null); xab(tarj('Tahrir qoralamaga qo‘shildi — «F2 ni yozish» bosilganda yoziladi. F2 bog‘lanishi yangi qatorga o‘tdi.')); return; }

@@ -23,7 +23,7 @@ export type AsosiyQadam = {
 };
 
 export const ASOSIY_QADAMLAR: readonly AsosiyQadam[] = [
-  { kod: 'smeta', nom: 'Smeta', izoh: 'Obyekt oching va Excel smetani yuklang', yol: '/admin/obyektlar', yollar: ['/admin/obyektlar', '/admin/smeta-studio'] },
+  { kod: 'smeta', nom: 'Smeta', izoh: 'Obyekt oching va Excel smetani yuklang', yol: '/admin/obyektlar', yollar: ['/admin/obyektlar', '/admin/smeta-studio', '/admin/holat'] },
   { kod: 'fakt', nom: 'Fakt', izoh: 'Bajarilgan ish hajmini kiriting', yol: '/admin/fakt', yollar: ['/admin/fakt'] },
   { kod: 'f2', nom: 'F-2', izoh: 'Faktdan F-2 aktini tayyorlang', yol: '/admin/f2-tayyorlash', yollar: ['/admin/f2-tayyorlash', '/admin/f2', '/admin/f2-reestr'] },
   { kod: 'f3', nom: 'F-3', izoh: 'F-3 va nakopitelniyni chiqaring', yol: '/admin/nakopitelniy', yollar: ['/admin/nakopitelniy'] },

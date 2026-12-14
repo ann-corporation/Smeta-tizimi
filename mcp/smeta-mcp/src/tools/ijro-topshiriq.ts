@@ -69,10 +69,11 @@ export const aosr = tool({
     + 'AOSR YADROSI: `amal:"tahrir"` — (`aosr_id` + maydonlar: ish_tavsifi, materiallar [{nomi,marka,xarakteristika,soni,birlik}], loyiha_hujjati, keyingi_ishlar, chetlanishlar, boshlanish_sana, tugash_sana, komissiya [{rol,tashkilot,lavozim,fio}], blank_varianti, raqam, seriya, subpudratchi_nom, asos_aosr_id; `dry_run` — farqni ko\'rsatadi, yozmaydi; yozishda `kutilgan_versiya` tavsiya); '
     + '`amal:"qoralama_yarat"` + `aktlar` — ommaviy akt: tur aosr|ustanovka (АУ)|sinov, `seriya` (kod), qo\'lda `raqam` (bo\'sh = seriyada keyingi), `qator_id` (svodka pozitsiyasi) + `hajm_natural`/`birlik`/`jami_natural` (302 nasosdan 222), `sxema` [{varaq_kod,pozitsiya,hajm_natural}] (ИС), `asos` {seriya,raqam} (sinov -> АОСР/АУ), `sinov` {sinov_turi,r_ishchi,r_sinov,ushlab_turish_daq,bosim_tushishi,manometr_no,qiyoslash_muddati,natija}; ketma-ket aktlar rad etilmaydi, keyingi bosqich avvalgisi yopilgach imzolanadi; '
     + '`amal:"seriya_yoz"` (obyekt_id, seriya_kod, seriya_nom, subpudratchi_nom, tur) / `amal:"seriya_royxat"` (raqam bo\'shliqlari, keyingi raqam); `amal:"shablon"` (obyekt_id, subpudratchi_nom?, blank_varianti, komissiya, qollash, ochir) — standart komissiya/blank; '
-    + '`amal:"sinov"` (aosr_id, sinov{...}, asos_aosr_id); `amal:"sxema_bogla"` (aosr_id, sxema[{varaq_kod,pozitsiya,hajm_natural,birlik}]) / `amal:"sxema_holat"` (obyekt_id, varaq_kod?) — ИС pozitsiyasini qaysi aktlar yopgani.',
+    + '`amal:"sinov"` (aosr_id, sinov{...}, asos_aosr_id); `amal:"sxema_bogla"` (aosr_id, sxema[{varaq_kod,pozitsiya,hajm_natural,birlik}]) / `amal:"sxema_holat"` (obyekt_id, varaq_kod?) — ИС pozitsiyasini qaysi aktlar yopgani; '
+    + '`amal:"sinx"` — (obyekt_id, `qatorlar` = «Akt generator» REYESTR qatorlari [{act_id, act_number, seriya?, comm_status, work_name, start_date, end_date, pdf_url, tur?, progress?, project_doc?, material?, deviation?, next_work?}], `yarat`) generator bilan sinxron: ACT_ID yoki raqam bo\'yicha bog\'laydi, QURAI qiymati ustun (faqat bo\'sh sana/PDF to\'ldiriladi, farqlar ro\'yxatda), «Подписано обеими сторонами» -> «qogoz» (qo\'riqchilar orqali), `yarat:true` — topilmaganlarni qoralama sifatida ochadi; `dry_run` standart true.',
   kirish: {
     amal: z.enum(['royxat', 'bogla', 'qoralama_yarat', 'sana_muammo', 'komissiya_toldir', 'fayl_biriktir', 'bog_taklif', 'bog_tasdiq', 'yetishmaydi', 'avto_qoralama', 'hajm_farq', 'eksport',
-      'tahrir', 'seriya_yoz', 'seriya_royxat', 'shablon', 'sinov', 'sxema_bogla', 'sxema_holat']).optional().describe('standart: royxat (eskirgan — aosr_royxat dan foydalaning)'),
+      'tahrir', 'seriya_yoz', 'seriya_royxat', 'shablon', 'sinov', 'sxema_bogla', 'sxema_holat', 'sinx']).optional().describe('standart: royxat (eskirgan — aosr_royxat dan foydalaning)'),
     obyekt_id: obyektIdS.optional(),
     aosr_id: z.number().int().positive().optional(),
     bog: z.array(z.object({
@@ -92,6 +93,8 @@ export const aosr = tool({
     })).min(1).max(200).optional().describe('qoralama_yarat: qator bo\'yicha hajm (ketma-ket bosqich akti uchun)'),
     parallel: z.boolean().optional().describe('qoralama_yarat: avvalgi akt yopilmagan bo\'lsa ham yangisini ochish (ogohlantirish bilan); standart false'),
     qator_ids: z.array(z.number().int().positive()).min(1).max(200).optional(),
+    qatorlar: z.array(z.record(z.string(), z.unknown())).min(1).max(2000).optional().describe('sinx: generator REYESTR qatorlari (act_id, act_number, seriya, comm_status, work_name, start_date, end_date, pdf_url ...)'),
+    yarat: z.boolean().optional().describe('sinx: QURAI da topilmagan aktlarni qoralama sifatida ochish (standart false)'),
     juftlar: z.array(z.object({ aosr_id: z.number().int().positive(), qator_id: z.number().int().positive() })).min(1).max(500).optional().describe('bog_tasdiq: tasdiqlangan (akt, qator) juftlari'),
     hajm_yoz: z.boolean().optional().describe('bog_tasdiq: hajmni fakt asosida yozish (standart true; bir qatorga bir nechta akt bo\'lsa NULL)'),
     aosr_ids: z.array(z.number().int().positive()).min(1).max(500).optional().describe('komissiya_toldir: faqat shu aktlar (berilmasa obyektning barcha bo\'sh komissiyalilari)'),
