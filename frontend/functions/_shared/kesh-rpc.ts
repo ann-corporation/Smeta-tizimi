@@ -1,11 +1,12 @@
 /**
- * kesh-rpc.ts - /api/kesh uchun OQ RO'YXAT: faqat 6 ta t2_kesh_* o'ram (20270212002400_t2_hisob_kesh_v1).
+ * kesh-rpc.ts - /api/kesh uchun OQ RO'YXAT: faqat t2_kesh_* o'ramlar (20270212002400_t2_hisob_kesh_v1; 7-si: 20270212004100 bux foyda/zarar).
  * Har o'ram o'z ruxsat tekshiruvini birinchi qatorda qiladi va keshni YOZADI (VOLATILE) - shuning uchun POST/RPC;
  * `/api/sb` GET-proksi (faqat STABLE) bo'lib qoladi. Argumentlar bu yerda qat'iy tekshiriladi, `p_actor_id` doim sessiyadan.
  */
 export const KESH_RPC = [
   't2_kesh_nakopitelniy_v1', 't2_kesh_ostatka_paket_v1', 't2_kesh_financials_v1',
   't2_kesh_akt_reestr_v1', 't2_kesh_akt_summa_v1', 't2_kesh_rahbar_panel_v1',
+  't2_kesh_bux_pnl_v1',
 ] as const;
 export type KeshRpc = typeof KESH_RPC[number];
 
@@ -17,6 +18,7 @@ const ASL: Record<KeshRpc, string> = {
   t2_kesh_akt_reestr_v1: 'akt_reestr_obyekt_v1',
   t2_kesh_akt_summa_v1: 'akt_summa_paket_v1',
   t2_kesh_rahbar_panel_v1: 'rahbar_panel_v1',
+  t2_kesh_bux_pnl_v1: 'bux_kompaniya_pnl_v1',
 };
 export const keshRpcmi = (x: unknown): x is KeshRpc => typeof x === 'string' && (KESH_RPC as readonly string[]).includes(x);
 export const keshAsl = (nom: KeshRpc): string => ASL[nom];
@@ -70,6 +72,21 @@ export function keshArgs(nom: KeshRpc, b: Record<string, unknown>): KeshArgs {
         if (!bor(b[kalit])) continue;
         const d = sana(b[kalit]); if (!d) return { ok: false, error: `${kalit} noto'g'ri` };
         args[param] = d;
+      }
+      return { ok: true, args, kompaniyaId: k };
+    }
+    case 't2_kesh_bux_pnl_v1': {
+      const k = id(b.kompaniya_id); if (!k) return { ok: false, error: "kompaniya_id noto'g'ri" };
+      const args: Record<string, unknown> = { p_kompaniya_id: k };
+      for (const [kalit, param] of [['dan', 'p_dan'], ['gacha', 'p_gacha']] as const) {
+        if (!bor(b[kalit])) continue;
+        const d = sana(b[kalit]); if (!d) return { ok: false, error: `${kalit} noto'g'ri` };
+        args[param] = d;
+      }
+      if (bor(b.obyekt_ids)) {
+        const x = b.obyekt_ids;
+        if (!Array.isArray(x) || x.length < 1 || x.length > 200 || !x.every((v) => id(v) === v)) return { ok: false, error: 'obyekt_ids 1..200 ta musbat butun son' };
+        args.p_obyekt_ids = x;
       }
       return { ok: true, args, kompaniyaId: k };
     }
