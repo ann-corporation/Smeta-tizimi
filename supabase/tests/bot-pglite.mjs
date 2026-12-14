@@ -39,9 +39,9 @@ try {
       if a = 8 then raise exception 'PERMISSION_DENIED'; end if;
       if a <> 7 then return jsonb_build_object('ok', true, 'qatorlar', '[]'::jsonb, 'jami', 0); end if;
       return jsonb_build_object('ok', true, 'jami', 3, 'qatorlar', jsonb_build_array(
-        jsonb_build_object('tur','imzo','manba_jadval','t2_tomon_taqdim','manba_id',1,'obyekt_id',31,'kechikkan',true),
-        jsonb_build_object('tur','tasdiq','manba_jadval','t2_hujjat_zanjir','manba_id',2,'obyekt_id',31,'kechikkan',false),
-        jsonb_build_object('tur','javob','manba_jadval','t2_xat','manba_id',3,'obyekt_id',null,'kechikkan',false)));
+        jsonb_build_object('tur','imzo','manba_jadval','t2_tomon_taqdim','manba_id',1,'obyekt_id',31,'sarlavha','AOSR №5 imzosi','muddat',(current_date - 3)::text,'kechikkan',true),
+        jsonb_build_object('tur','tasdiq','manba_jadval','t2_hujjat_zanjir','manba_id',2,'obyekt_id',31,'sarlavha','F-2 akt tasdig''i','muddat',(current_date + 2)::text,'kechikkan',false),
+        jsonb_build_object('tur','javob','manba_jadval','t2_xat','manba_id',3,'obyekt_id',null,'sarlavha','Xatga javob','kechikkan',false)));
     end $$;
     insert into public.t2_foydalanuvchi(id) values (7), (8), (9), (99);
     insert into public.t2_azolik values (1, 7, 'boss', 'faol'), (1, 8, 'boss', 'faol'), (1, 9, 'usta', 'faol');
@@ -81,6 +81,11 @@ try {
   assert.match(ish.xabar.matn, /muddati o'tgan: 1/);
   assert.match(ish.xabar.matn, /Bog' A — 2/);
   assert.match(ish.xabar.matn, /Obyektsiz — 1/);
+  assert.match(ish.xabar.matn, /• Bog' A — imzo: AOSR №5 imzosi \(muddat \d\d\.\d\d, 3 kun kechikdi\)/, 'element: obyekt, tur, sarlavha, necha kun kechikkan');
+  assert.match(ish.xabar.matn, /• Bog' A — tasdiq: F-2 akt tasdig'i \(muddat \d\d\.\d\d\)/);
+  assert.match(ish.xabar.matn, /• Obyektsiz — javob: Xatga javob/);
+  assert.ok(ish.xabar.matn.indexOf('AOSR') < ish.xabar.matn.indexOf('F-2 akt'), 'kechikkani birinchi');
+  assert.doesNotMatch(ish.xabar.matn, /ta yana/, 'hammasi sigdi');
   assert.equal(ish.xabar.suhbatga, true); assert.equal(ish.xabar.telegram.yuborish, false, 'Telegram ulanmagan');
   assert.equal((await bir('select public.t2_bot_yuborildi_v1($1, true, false) r', [ish.xabar.id])).ok, true);
   assert.equal((await bir('select public.t2_bot_ish_v1(7, $1) r', ['kutilmoqda'])).sabab, 'YANGI_YOQ', 'yetkazilgach qayta yuborilmaydi');

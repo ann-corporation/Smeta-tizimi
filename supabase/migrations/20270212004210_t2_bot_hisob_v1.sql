@@ -7,7 +7,7 @@
 
 create or replace function public._t2_bot_kutilmoqda_v1(p_user bigint) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare a record; r jsonb; v_q jsonb := '[]'::jsonb; v_kid bigint; v_soni integer; v_kech integer; v_tur text; v_ob text; v_matn text; v_imzo text; v_band jsonb;
+declare a record; r jsonb; v_q jsonb := '[]'::jsonb; v_kid bigint; v_soni integer; v_kech integer; v_tur text; v_ob text; v_matn text; v_imzo text; v_band jsonb; v_it text; v_kor integer;
 begin
   for a in select distinct x.kompaniya_id from public.t2_azolik x where x.foydalanuvchi_id = p_user and x.holat = 'faol' order by 1 limit 15 loop
     begin
@@ -29,8 +29,23 @@ begin
             from (select nullif(e ->> 'obyekt_id', '')::bigint as oid, count(*) as n from jsonb_array_elements(v_q) e group by 1) y
             left join public.t2_obyekt o on o.id = y.oid
            order by y.n desc, y.oid nulls last limit 5) z;
+  -- Karta o'zi yetarli bo'lishi kerak: har element uchun obyekt, tur, sarlavha, muddat (yoki necha kun kechikkan); eng shoshilinchlari birinchi, qolgani «+K ta yana».
+  select string_agg(format('• %s — %s: %s%s', t.onom, t.tur, t.sar, t.kun), E'\n' order by t.kech desc, t.muddat nulls last, t.tur, t.sar),
+         count(*) filter (where t.r <= 8)
+    into v_it, v_kor
+    from (select coalesce(left(o.nom, 40), 'Obyektsiz') as onom, e ->> 'tur' as tur, left(coalesce(nullif(btrim(e ->> 'sarlavha'), ''), '(sarlavhasiz)'), 80) as sar,
+                 coalesce((e ->> 'kechikkan')::boolean, false) as kech, nullif(e ->> 'muddat', '')::date as muddat,
+                 case when nullif(e ->> 'muddat', '') is null then ''
+                      when (e ->> 'muddat')::date < current_date then format(' (muddat %s, %s kun kechikdi)', to_char((e ->> 'muddat')::date, 'DD.MM'), current_date - (e ->> 'muddat')::date)
+                      else format(' (muddat %s)', to_char((e ->> 'muddat')::date, 'DD.MM')) end as kun,
+                 row_number() over (order by coalesce((e ->> 'kechikkan')::boolean, false) desc, nullif(e ->> 'muddat', '')::date nulls last, e ->> 'tur', e ->> 'sarlavha') as r
+            from jsonb_array_elements(v_q) e
+            left join public.t2_obyekt o on o.id = nullif(e ->> 'obyekt_id', '')::bigint) t
+   where t.r <= 8;
   select md5(string_agg((e ->> 'manba_jadval') || ':' || (e ->> 'manba_id'), ',' order by (e ->> 'manba_jadval'), (e ->> 'manba_id')::bigint)) into v_imzo from jsonb_array_elements(v_q) e;
-  v_matn := format('Sizdan kutilmoqda: %s ta%s', v_soni, case when v_kech > 0 then format(' (muddati o''tgan: %s)', v_kech) else '' end) || E'\n' || v_tur || E'\n' || coalesce(v_ob, '');
+  v_matn := format('Sizdan kutilmoqda: %s ta%s', v_soni, case when v_kech > 0 then format(' (muddati o''tgan: %s)', v_kech) else '' end) || E'\n' || v_tur || E'\n\n' || coalesce(v_it, '')
+            || case when v_soni > coalesce(v_kor, 0) then format(E'\n+%s ta yana (Bosh sahifa -> Sizdan kutilmoqda)', v_soni - coalesce(v_kor, 0)) else '' end
+            || E'\n\nObyektlar:\n' || coalesce(v_ob, '');
   return jsonb_build_object('soni', v_soni, 'sarlavha', format('Kutilmoqda: %s ta', v_soni), 'matn', v_matn, 'bandlar', v_band, 'imzo', v_imzo, 'kompaniya_id', v_kid, 'yol', '/q/bosh');
 end $$;
 
@@ -80,7 +95,7 @@ end $$;
 -- Foydalanuvchining ruxsat etilgan kompaniyalari bo'yicha jamlama kartalar.
 create or replace function public._t2_bot_f2_v1(p_user bigint) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare a record; p jsonb; v_ob jsonb := '[]'::jsonb; v_kid bigint; v_n integer; v_jami bigint; v_matn text; v_imzo text; v_band jsonb;
+declare a record; p jsonb; v_ob jsonb := '[]'::jsonb; v_kid bigint; v_n integer; v_jami bigint; v_matn text; v_imzo text; v_band jsonb; v_it text; v_kor integer;
 begin
   for a in select distinct x.kompaniya_id from public.t2_azolik x
             where x.foydalanuvchi_id = p_user and x.holat = 'faol' and x.rol in ('superadmin', 'admin', 'boss', 'rahbar', 'director', 'pto', 'prorab') order by 1 limit 15 loop
@@ -104,7 +119,7 @@ end $$;
 
 create or replace function public._t2_bot_ombor_v1(p_user bigint) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare a record; p jsonb; v_poz jsonb := '[]'::jsonb; v_kid bigint; v_n integer := 0; v_matn text; v_imzo text; v_band jsonb;
+declare a record; p jsonb; v_poz jsonb := '[]'::jsonb; v_kid bigint; v_n integer := 0; v_matn text; v_imzo text; v_band jsonb; v_it text; v_kor integer;
 begin
   for a in select distinct x.kompaniya_id from public.t2_azolik x
             where x.foydalanuvchi_id = p_user and x.holat = 'faol' and x.rol in ('superadmin', 'admin', 'boss', 'rahbar', 'director', 'bugalter', 'pto', 'prorab', 'ombor', 'omborchi') order by 1 limit 15 loop
