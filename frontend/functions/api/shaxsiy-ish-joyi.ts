@@ -61,6 +61,12 @@ export function rpcXatoJavob(x: { sabab: string; status?: number }): Response {
 
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   const a = await actor(ctx); if (a instanceof Response) return a;
+  // ?stol=1 — kirishdan keyingi stol: shaxsiy joy, (ixtiyoriy) tashkilotlar, kelgan takliflar, modullar (t2_ish_joyi_shaxsiy_stol_v1)
+  if (new URL(ctx.request.url).searchParams.get('stol') === '1') {
+    const s = await shaxsiyRpcAniq<Record<string, unknown>>(ctx.env, 't2_ish_joyi_shaxsiy_stol_v1', { p_actor_id: a });
+    if (!('d' in s)) return rpcXatoJavob(s);
+    return Response.json(s.d, { status: s.d.ok === true ? 200 : 400, ...JAVOB });
+  }
   const x = await shaxsiyRpcAniq<Record<string, unknown>>(ctx.env, 't2_shaxs_yonalish_royxat_v1', { p_actor_id: a });
   if (!('d' in x)) return rpcXatoJavob(x);
   const r = x.d;
@@ -78,6 +84,15 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     const r = x.d;
     if (r.ok === true) vakolatKeshTozala(a);   // yangi a'zolik: vakolat keshi shu foydalanuvchi uchun darhol yangilansin
     return Response.json(r, { status: r.ok === true ? 200 : 400, ...JAVOB });
+  }
+  if (amal === 'modul') {
+    // Odam O'Z shaxsiy joyidagi modulni yoqadi/o'chiradi; ruxsat va egalik bazada (t2_ish_joyi_shaxsiy_modul_v1).
+    const modul = String(so.modul ?? ''); const holat = String(so.holat ?? '');
+    if (!/^module\.[a-z0-9_.]{1,60}$/.test(modul)) return Response.json({ ok: false, error: 'Modul noto‘g‘ri' }, { status: 400, ...JAVOB });
+    if (holat !== 'on' && holat !== 'off') return Response.json({ ok: false, error: 'Holat: on yoki off' }, { status: 400, ...JAVOB });
+    const x = await shaxsiyRpcAniq<Record<string, unknown>>(ctx.env, 't2_ish_joyi_shaxsiy_modul_v1', { p_actor_id: a, p_modul: modul, p_holat: holat, p_operation_id: opId(so.operation_id) });
+    if (!('d' in x)) return rpcXatoJavob(x);
+    return Response.json(x.d, { status: x.d.ok === true ? 200 : 400, ...JAVOB });
   }
   if (amal === 'yonalish_saqla') {
     const y = yonalishlarniTozala(so.yonalishlar);

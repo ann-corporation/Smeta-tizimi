@@ -20,6 +20,7 @@ const QobiqShell = lazy(() => import('./qobiq/QobiqShell'));
 const QobiqUy = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.QobiqUy })));
 const QobiqBosh = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.BoshBolim })));
 const QobiqBoshgaYonalt = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.BoshgaYonalt })));
+const QobiqTarmoq = lazy(() => import('./qobiq/TarmoqBolim').then((m) => ({ default: m.TarmoqBolim })));
 const QobiqAsboblar = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsboblarBolim })));
 const QobiqAsbobYoli = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsbobYoli })));
 const QobiqSozlama = lazy(() => import('./qobiq/sozlama/SozlamaQatlam'));
@@ -447,6 +448,7 @@ export default function App() {
           <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />
           <Route path="obyektlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />
           <Route path="obyektlar/:id" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />
+          <Route path="tarmoq" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqTarmoq /></Suspense>} />
           <Route path="asboblar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAsboblar /></Suspense>} />
           <Route path="a/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAsbobYoli /></Suspense>} />
           {/* Sozlama 3 qatlami (F4): Men / Kompaniya (faqat ruxsatlilar) / Pult (faqat superadmin) — ko'rinish qoidasi qobiq/sozlama/ruxsat.ts. */}

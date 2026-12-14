@@ -22,6 +22,7 @@
  * Eski `import { useKompaniya } from '../test02/KompaniyaTanlov'` yo'llari
  * ISHLAYVERADI — KompaniyaTanlov endi shu fayldan re-export qiladi.
  */
+import { paketXotiraTozala } from '../../lib/obyekt-paket-xotira';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMen, type Men } from '../../api/t2-men';
@@ -203,6 +204,7 @@ export function KompaniyaProvider({ children }: { children: ReactNode }) {
     setJoriyId(id); setGlobalRejim(false);
     yoz(id, false);
     qc.clear();                                           // eski kompaniya keshini o'chirish
+    paketXotiraTozala();                                  // F2: obyekt paketi ETag xotirasi ham (304 eski kompaniyani qaytarmasin)
   }, [qc, yoz]);
 
   const tanla = useCallback((id: number) => {
@@ -221,7 +223,7 @@ export function KompaniyaProvider({ children }: { children: ReactNode }) {
   const globalGa = useCallback(() => {
     if (!superadmin) return;
     setGlobalRejim(true); setJoriyId(null); yoz(null, true);
-    qc.clear();
+    qc.clear(); paketXotiraTozala();
   }, [superadmin, qc, yoz]);
 
   const qiymat: Holat = {
