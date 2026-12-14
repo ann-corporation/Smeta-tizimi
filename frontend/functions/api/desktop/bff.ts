@@ -2,6 +2,7 @@ import { imzola, sessiyaOl, SESSIYA_MUDDAT_MS } from '../../_shared/auth';
 import { desktopDenyCode, desktopFail, verifiedDesktopDevice, type DesktopEnv } from '../../_shared/desktop-device';
 import { onRequest as existingMiddleware } from '../_middleware';
 import { onRequestGet as sessionGet } from '../sessiya';
+import { onRequestGet as menGet } from '../men';
 import { onRequestGet as packetGet } from '../obyekt-paket';
 import { onRequestPost as sbPost } from '../sb';
 import { onRequestPost as keshPost } from '../kesh';
@@ -15,6 +16,7 @@ type Env = DesktopEnv & { GAS_URL: string; GAS_TOKEN: string; R2_CANONICAL?: R2B
 // Static imports only. This is not a network proxy and cannot reach arbitrary URLs.
 const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/sessiya': { GET: sessionGet },
+  '/api/men': { GET: menGet },
   '/api/obyekt-paket': { GET: packetGet },
   '/api/sb': { POST: sbPost },
   '/api/kesh': { POST: keshPost },
@@ -56,7 +58,7 @@ export const onRequestPost: PagesFunction<Env> = async ctx => {
   try { b = JSON.parse(await boundedBody(ctx.request)); }
   catch (err) { return desktopFail(err instanceof Error && err.message === 'BODY_TOO_LARGE' ? 413 : 400, 'BODY_INVALID'); }
   if (!b || typeof b !== 'object' || Array.isArray(b) || Object.keys(b).some(k => !['path','method','body','etag'].includes(k)) ||
-    typeof b.path !== 'string' || b.path.length > 8192 || !/^\/api\/(sessiya|obyekt-paket|sb|kesh|company|sb-yoz|gas|ish-joyi|qulf)(?:\?[^#\s]*)?$/.test(b.path) ||
+    typeof b.path !== 'string' || b.path.length > 8192 || !/^\/api\/(sessiya|men|obyekt-paket|sb|kesh|company|sb-yoz|gas|ish-joyi|qulf)(?:\?[^#\s]*)?$/.test(b.path) ||
     typeof b.method !== 'string' || !['GET','POST'].includes(b.method)) return desktopFail(400, 'TARGET_INVALID');
   const target = new URL(b.path, new URL(ctx.request.url).origin);
   const handler = Object.hasOwn(handlers, target.pathname) ? handlers[target.pathname][b.method] : undefined;

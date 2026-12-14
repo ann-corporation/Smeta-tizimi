@@ -23,6 +23,7 @@ const QobiqBoshgaYonalt = lazy(() => import('./qobiq/bolimlar').then((m) => ({ d
 const QobiqTarmoq = lazy(() => import('./qobiq/TarmoqBolim').then((m) => ({ default: m.TarmoqBolim })));
 const QobiqAsboblar = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsboblarBolim })));
 const QobiqAsbobYoli = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsbobYoli })));
+const QobiqSozlama = lazy(() => import('./qobiq/sozlama/SozlamaQatlam'));
 /* INTRO-TEZLIK-20261203: taklif/ulash sahifalari api/t2-* (supabase, hisob-yadro) ni tortadi — ommaviy bosh sahifa ularni yuklamasin. */
 const QoshilSahifa = lazy(() => import('./kirish/QoshilSahifa'));
 const TaklifSahifa = lazy(() => import('./kirish/TaklifSahifa'));
@@ -49,13 +50,13 @@ const TestObyektlar = lazy(() => import('./test02/TestObyektlar'));
 const WrapperMoliya = lazy(() => import('./test02/WrapperMoliya'));
 const WrapperLogistika = lazy(() => import('./test02/WrapperLogistika'));
 const TestSmetaBirlashgan = lazy(() => import('./test02/TestSmetaBirlashgan'));
-const TestZayavka   = lazy(() => import('./test02/TestZayavka'));
 const Xarid         = lazy(() => import('./admin/sahifalar/Xarid'));
 const TenderSahifa  = lazy(() => import('./admin/tender/TenderSahifa'));
 const YukBirjasiSahifa = lazy(() => import('./admin/yuk-birjasi/YukBirjasiSahifa'));
 const TenderOchiq = lazy(() => import('./tender/TenderOchiq'));
 const TenderOchiqBoshqaruv = lazy(() => import('./admin/tender/TenderOchiqBoshqaruv'));
 const BozorOchiq = lazy(() => import('./bozor/BozorOchiq'));
+const UyOchiq = lazy(() => import('./uy-sotish/UyOchiq'));
 const IjroSotuv = lazy(() => import('./ochiq-sotuv/MahsulotSotuv').then((m) => ({ default: m.IjroSotuv })));
 const ImzoSotuv = lazy(() => import('./ochiq-sotuv/MahsulotSotuv').then((m) => ({ default: m.ImzoSotuv })));
 const ImzoTekshiruv = lazy(() => import('./imzo/ImzoTekshiruv'));
@@ -65,7 +66,6 @@ const Imzo = lazy(() => import('./admin/sahifalar/Imzo'));
 const BozorSorov = lazy(() => import('./admin/bozor/BozorSorov'));
 const BozorKabinet = lazy(() => import('./admin/bozor/BozorKabinet'));
 const BozorModeratsiya = lazy(() => import('./admin/bozor/BozorModeratsiya'));
-const YukChaqirish = lazy(() => import('./admin/yuk-tashish/YukChaqirish'));
 const HaydovchiSahifa = lazy(() => import('./admin/yuk-tashish/HaydovchiSahifa'));
 const YukOchiq = lazy(() => import('./admin/yuk-tashish/YukOchiq'));
 const TestTolov     = lazy(() => import('./test02/TestTolov'));
@@ -76,11 +76,9 @@ const TestTizim     = lazy(() => import('./test02/TestTizim'));
 const TestAosr      = lazy(() => import('./test02/TestAosr'));
 const TestDaraxt    = lazy(() => import('./test02/TestDaraxt'));
 const BossDashboard = lazy(() => import('./admin/sahifalar/BossDashboard'));
-const DirektorPult = lazy(() => import('./admin/sahifalar/DirektorPult'));
 const HujjatMaydoni = lazy(() => import('./hujjat-maydoni/HujjatMaydoni'));
 const SuhbatlarSahifa = lazy(() => import('./suhbat/SuhbatlarSahifa'));
 const HujjatNazoratPage = lazy(() => import('./admin/pages/HujjatNazoratPage'));
-const ParticipantsPage = lazy(() => import('./admin/pages/ParticipantsPage'));
 const SystemControlPage = lazy(() => import('./admin/pages/SystemControlPage'));
 const KompaniyaPage = lazy(() => import('./admin/pages/KompaniyaPage'));
 const ShartnomaLiniya = lazy(() => import('./admin/sahifalar/ShartnomaLiniya'));
@@ -144,6 +142,15 @@ const BolimTablari = lazy(() => import('./admin/BolimTablari'));
 const FotoLenta = lazy(() => import('./admin/sahifalar/FotoLenta'));
 // AiHelper (48 KB) faqat admin'dan tashqari sahifalarda — lazy, kirish sahifasini og'irlashtirmaydi.
 const AiHelperLazy = lazy(() => import('./umumiy/ui/AiHelper').then((m) => ({ default: m.AiHelper })));
+/** Eski yo'l -> yangi yo'l: joriy qidiruv parametrlari saqlanadi (`qosh` ularning ustiga yoziladi). */
+function EskiYonalish({ to, qosh }: { to: string; qosh?: Record<string, string> }) {
+  const l = useLocation();
+  const sp = new URLSearchParams(l.search);
+  for (const [k, v] of Object.entries(qosh ?? {})) sp.set(k, v);
+  const q = sp.toString();
+  return <Navigate to={{ pathname: to, search: q ? `?${q}` : '' }} replace />;
+}
+
 function AiHelper() { return <Suspense fallback={null}><AiHelperLazy /></Suspense>; }
 
 // Boss pages
@@ -189,6 +196,7 @@ export default function App() {
         <Route path="/tekshir" element={<Suspense fallback={<SahifaYuklanmoqda />}><ImzoKodTekshiruv /></Suspense>} />
         <Route path="/tekshir/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><ImzoKodTekshiruv /></Suspense>} />
         <Route path="/tekshiruv/:token" element={<Suspense fallback={<SahifaYuklanmoqda />}><TekshiruvPanel /></Suspense>} />
+        <Route path="/uy/:slug" element={<Suspense fallback={<SahifaYuklanmoqda />}><UyOchiq /></Suspense>} />
         <Route path="/bozor" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />
         <Route path="/bozor/e/:elonId" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />
         <Route path="/bozor/s/:sotuvchiId" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />
@@ -223,15 +231,10 @@ export default function App() {
             {/* 2026-11-12 (P2): «Fakt» bandida ikki tab — Fakt kiritish va Foto-dalil (URL'lar o'zgarmagan). */}
             <Route path="fakt" element={<FaktNative />} />
             <Route path="foto" element={<Suspense fallback={<SahifaYuklanmoqda />}><FotoLenta /></Suspense>} />
-            {/* 2026-12-14: «Zayavkalar» bandida ikki tab — Xarid (har rol o'z navbati) va to'liq Zayavkalar ro'yxati. */}
+            {/* 2026-12-14: «Ta'minot va sklad» bandida ikki tab — Ta'minot va sklad (zayavkalar shu yerda; eski /admin/zayavka yo'naltiriladi) va Xarid navbati. */}
+            <Route path="logistika" element={<WrapperLogistika />} />
             <Route path="xarid" element={<Xarid />} />
-            <Route path="zayavka" element={<TestZayavka />} />
-          {/* V3: direktor pulti — 6 katta plitka (tayyor hisoblar orqali tez). */}
-          <Route path="pult" element={
-            <Suspense fallback={<SahifaYuklanmoqda />}>
-              <DirektorPult />
-            </Suspense>
-          } />          {/* BOSS PANEL P0 — canonical director dashboard (Supabase read model). */}
+          {/* BOSS PANEL P0 — canonical director dashboard (Supabase read model). */}
           <Route path="dashboard" element={
             <Suspense fallback={<SahifaYuklanmoqda />}>
               <BossDashboard />
@@ -259,7 +262,6 @@ export default function App() {
             <Route path="hr" element={<Suspense fallback={<SahifaYuklanmoqda />}><Hr /></Suspense>} />
             <Route path="mutaxassis" element={<Suspense fallback={<SahifaYuklanmoqda />}><Mutaxassis /></Suspense>} />
             <Route path="yuk-birjasi" element={<Suspense fallback={<SahifaYuklanmoqda />}><YukBirjasiSahifa /></Suspense>} />
-            <Route path="yuk-chaqirish" element={<Suspense fallback={<SahifaYuklanmoqda />}><YukChaqirish /></Suspense>} />
             <Route path="haydovchi" element={<Suspense fallback={<SahifaYuklanmoqda />}><HaydovchiSahifa /></Suspense>} />
             <Route path="buxgalteriya" element={<Suspense fallback={<SahifaYuklanmoqda />}><Buxgalteriya /></Suspense>} />
             <Route path="nakrutka" element={<NakrutkaNative />} />
@@ -276,7 +278,6 @@ export default function App() {
             <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><SuhbatlarSahifa /></Suspense>} />
         <Route path="hujjat-maydoni" element={<HujjatMaydoniYonaltir />} />
             <Route path="hujjat-nazorat" element={<Suspense fallback={<SahifaYuklanmoqda />}><HujjatNazoratPage /></Suspense>} />
-            <Route path="participants" element={<Suspense fallback={<SahifaYuklanmoqda />}><ParticipantsPage /></Suspense>} />
             <Route path="zakazchik" element={<Suspense fallback={<SahifaYuklanmoqda />}><ZakazchikKabinet /></Suspense>} />
             {/* Tomonlar -> Kontragentlar (ekotizim V3): CRM, Logistika kontragentlari va Aloqalar bitta sahifaga birlashtirildi; eski yo'llar yo'naltiriladi. */}
             <Route path="tomonlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><TomonlarKatalog /></Suspense>} />
@@ -320,7 +321,10 @@ export default function App() {
           <Route path="bugun" element={<Suspense fallback={<SahifaYuklanmoqda />}><Bugun /></Suspense>} />
           <Route path="ruxsatlar-jadvali" element={<Suspense fallback={<SahifaYuklanmoqda />}><RuxsatlarJadvali /></Suspense>} />
           {/* Reestrdagi eski yo'llar (Sahifa.eskiYollar) yangi yo'lga yo'naltiriladi — hech qaysi eski havola o'lmaydi. */}
-          {SAHIFALAR.flatMap((sh) => (sh.eskiYollar ?? []).map((eski) => <Route key={`eski-${eski}`} path={eski.replace(/^\/admin\//, '')} element={<Navigate to={sh.yol} replace />} />))}
+          {SAHIFALAR.flatMap((sh) => (sh.eskiYollar ?? []).map((eski) => <Route key={`eski-${eski}`} path={eski.replace(/^\/admin\//, '')} element={<EskiYonalish to={sh.yol} />} />))}
+          {/* Sahifalar birlashtirildi (egasi 2026-12-14): eski yo'llar qidiruv parametrlari (?obyekt=, ?buyurtma=, ?loyiha=) saqlangan holda yangi joyga. */}
+          <Route path="yuk-chaqirish" element={<EskiYonalish to="/admin/yuk-birjasi" qosh={{ chaqirish: '1' }} />} />
+          <Route path="participants" element={<EskiYonalish to="/admin/kontragentlar" qosh={{ tab: 'ishtirokchi' }} />} />
           <Route path="kurs" element={<Suspense fallback={<SahifaYuklanmoqda />}><KursSahifa /></Suspense>} />
           {/* T6: mutaxassis profili va kompaniyalarga xizmat taklifi. */}
           {/* Egasi 2026-10-02: platforma boshqaruv paneli (faqat superadmin; server tekshiradi). */}
@@ -407,7 +411,6 @@ export default function App() {
               bor; eski `/admin/test/*` YO'Q QILINMADI (eski havolalar,
               xatcho'plar va boshqa agentlarning shoxchalari buzilmasin). */}
           <Route path="moliya" element={<WrapperMoliya />} />
-          <Route path="logistika" element={<WrapperLogistika />} />
           <Route path="tender" element={<Suspense fallback={<SahifaYuklanmoqda />}><TenderSahifa /></Suspense>} />
           <Route path="erp" element={<TestErp />} />
           {/* `sozlamalar` (T1) allaqachon band — bu T2 sozlamalari. */}
@@ -446,6 +449,10 @@ export default function App() {
           <Route path="tarmoq" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqTarmoq /></Suspense>} />
           <Route path="asboblar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAsboblar /></Suspense>} />
           <Route path="a/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAsbobYoli /></Suspense>} />
+          {/* Sozlama 3 qatlami (F4): Men / Kompaniya (faqat ruxsatlilar) / Pult (faqat superadmin) — ko'rinish qoidasi qobiq/sozlama/ruxsat.ts. */}
+          <Route path="men/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSozlama qatlam="men" /></Suspense>} />
+          <Route path="kompaniya/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSozlama qatlam="kompaniya" /></Suspense>} />
+          <Route path="pult/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSozlama qatlam="pult" /></Suspense>} />
           <Route path="*" element={<Navigate to="/q" replace />} />
         </Route>
 

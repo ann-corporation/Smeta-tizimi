@@ -81,6 +81,7 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   sotuv_bron_v1: "Uy sotish moduli: AI yuzasi keyingi qadamda",
   sotuv_grafik_saqla_v1: "Uy sotish moduli: AI yuzasi keyingi qadamda",
   sotuv_loyiha_saqla_v1: "Uy sotish moduli: AI yuzasi keyingi qadamda",
+  sotuv_ochiq_sozla_v1: "Uy sotish moduli: AI yuzasi keyingi qadamda",
   sotuv_narx_ozgartir_v1: "Uy sotish moduli: AI yuzasi keyingi qadamda",
   sotuv_tolov_bekor_v1: "Uy sotish moduli: AI yuzasi keyingi qadamda",
   sotuv_tolov_yoz_v1: "Uy sotish moduli: AI yuzasi keyingi qadamda",

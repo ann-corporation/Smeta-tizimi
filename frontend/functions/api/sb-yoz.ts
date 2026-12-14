@@ -32,6 +32,7 @@ import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob, mayWriteCompani
 import { egaQarori, egalarniOqi, yozishTalablari } from '../_shared/tenant-yozish';
 import { katalogSnapshotlari } from '../_shared/narx-katalog-snapshot';
 import { sotuvAmalmi, sotuvYuk } from '../_shared/sotuv-yuk';
+import { UY_OCHIQ_TA_SIR, uyOchiqTozala, uyOchiqYangila } from '../_shared/uy-ochiq';
 import { ybAmalmi, ybYuk } from '../_shared/yuk-birjasi-yuk';
 import { TENDER_AMALLAR, tenderYuk } from '../_shared/tender-yuk';
 import { BUYURTMA_AMALLAR, buyurtmaYuk } from '../_shared/buyurtma-yuk';
@@ -136,6 +137,7 @@ const AMALLAR = {
   /* Egasi 2026-11-03: UY SOTISH (20261124000000) — inventar, narx, bitim, bron, grafik, to'lov. Yuk: _shared/sotuv-yuk.ts (oq ro'yxat);
      RPC a'zolik + sales.* ni o'zi tekshiradi; idempotent (operation_id). */
   sotuv_loyiha_saqla_v1: { rpc: 't2_sotuv_loyiha_saqla_v1' },
+  sotuv_ochiq_sozla_v1: { rpc: 't2_sotuv_ochiq_sozla_v1' },
   sotuv_birlik_saqla_v1: { rpc: 't2_sotuv_birlik_saqla_v1' },
   sotuv_narx_ozgartir_v1: { rpc: 't2_sotuv_narx_ozgartir_v1' },
   sotuv_birlik_holat_v1: { rpc: 't2_sotuv_birlik_holat_v1' },
@@ -512,7 +514,7 @@ export function aktBekorYoli(a: AktBekorHolat | null, p: { aktId: number; actorI
 }
 
 export const onRequestPost: PagesFunction<{
-  SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string; R2_CANONICAL?: R2Bucket;
+  SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string; R2_CANONICAL?: R2Bucket; PAKET_KESH_R2?: R2Bucket; UY_OCHIQ_R2?: string;
 }> = async (ctx) => {
   const t0 = Date.now();
   try {
@@ -4112,6 +4114,15 @@ export const onRequestPost: PagesFunction<{
        MUMKIN va bu xato emas — normal holat. O'zgartirmasdan uzatamiz. */
     /* Egasi 2026-10-27: sarf hisobidagi tannarx va foyda — faqat platforma superadmini (vakolat bazadan). */
     if (amal === 'token_sarfla_v1' && sess.rol !== 'superadmin') natija = tokenJavobTozala(natija);
+    /* Uy sotish ochiq sahifasi: sotuv ma'lumoti o'zgardi — R2 snapshot fonda yangilanadi (muhr farq qilsagina; ko'rishlar bazaga kirmaydi). */
+    /* L2: sahifa o'chirilsa (yoki slug almashsa) eski snapshot R2 dan DARHOL olinadi (fonda emas, javobdan oldin). */
+    if (amal === 'sotuv_ochiq_sozla_v1' && natija?.ok === true && (natija.yoqilgan !== true || (typeof natija.eski_slug === 'string' && natija.eski_slug !== natija.slug))) {
+      await uyOchiqTozala(ctx.env, typeof natija.eski_slug === 'string' ? natija.eski_slug : null);
+      if (natija.yoqilgan !== true) await uyOchiqTozala(ctx.env, typeof natija.slug === 'string' ? natija.slug : null);
+    }
+    if (sotuvAmalmi(amal) && UY_OCHIQ_TA_SIR.has(amal) && natija?.ok !== false && typeof ctx.waitUntil === 'function') {
+      ctx.waitUntil(uyOchiqYangila(ctx.env, Number((yuk as Record<string, unknown>).p_kompaniya_id), typeof natija?.eski_slug === 'string' ? natija.eski_slug : null).catch(() => {}));
+    }
     return Response.json({ ...natija, amal, ms: Date.now() - t0 });
 
   } catch (err: unknown) {

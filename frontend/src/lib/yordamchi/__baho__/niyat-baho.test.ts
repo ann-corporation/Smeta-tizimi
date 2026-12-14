@@ -25,7 +25,7 @@ export const BAHO: Q[] = [
   { m: 'faktni och', tur: 'sahifaTanla' },                   // fakt sahifalari bir nechta — «qaysi birini ochay?»,
   { m: 'nakopitelniyni och', tur: 'navigatsiya', yol: '/admin/nakopitelniy' },
   { m: 'M-29 ni och', tur: 'navigatsiya', yol: '/admin/m29' },
-  { m: 'zayavka sahifasiga kir', tur: 'navigatsiya', yol: '/admin/zayavka' },
+  { m: 'zayavka sahifasiga kir', tur: 'navigatsiya', yol: '/admin/logistika' },
   { m: 'kursni och', tur: 'navigatsiya', yol: '/admin/kurs' },
   // --- navigatsiya (kirill, ru, en, aralash)
   { m: 'открой майндмап', tur: 'navigatsiya', yol: '/admin/mindmap' },
@@ -135,7 +135,7 @@ export const BAHO: Q[] = [
   { m: 'qarzlar', tur: 'navigatsiya', yol: '/admin/qarzdorlik' },
   { m: 'долги', tur: 'navigatsiya', yol: '/admin/qarzdorlik' },
   { m: 'bugun yuk chaqir', tur: 'navigatsiya', bilinadi: true },
-  { m: 'zayavka och', tur: 'navigatsiya', yol: '/admin/zayavka' },
+  { m: 'zayavka och', tur: 'navigatsiya', yol: '/admin/logistika' },
   { m: 'открой заявку', tur: 'navigatsiya', bilinadi: true },
   // o'qish
   { m: 'qancha narxsiz qator bor', tur: 'oqish' },

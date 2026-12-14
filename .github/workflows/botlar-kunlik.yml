@@ -1,0 +1,54 @@
+name: botlar-kunlik
+
+# F6 xizmat botlari (Kutilmoqda, F-2 tayyorlik, Ombor): soatiga bir marta navbatni ko'radi; foydalanuvchi tanlagan soat kelganda kuniga BIR marta hisoblaydi
+# (SQL, LLMsiz, token yechilmaydi) va kartani suhbatga (+ ixtiyoriy Telegramga) yuboradi. Yoqilgan bot yo'q bo'lsa hech narsa qilmaydi (navbat bo'sh).
+# Sirlar telegram-kunlik bilan bir xil: BILDIRISHNOMA_CRON_KALIT (sir) + PROD_URL (o'zgaruvchi). Sozlanmasa ::warning:: + $GITHUB_STEP_SUMMARY; HTTP xato ishni YIQITADI.
+on:
+  schedule:
+    - cron: '13 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: botlar-kunlik
+  cancel-in-progress: false
+
+jobs:
+  botlar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BILDIRISHNOMA_CRON_KALIT: ${{ secrets.BILDIRISHNOMA_CRON_KALIT }}
+      PROD_URL: ${{ vars.PROD_URL }}
+    steps:
+      - name: Bot kartalarini hisoblash va yetkazish
+        run: |
+          if [ -z "$BILDIRISHNOMA_CRON_KALIT" ] || [ -z "$PROD_URL" ]; then
+            echo "::warning::botlar-kunlik ISHLAMADI: BILDIRISHNOMA_CRON_KALIT (sir) yoki PROD_URL (o'zgaruvchi) sozlanmagan."
+            echo "### botlar-kunlik: ISH BAJARILMADI - sozlanmagan (sir/o'zgaruvchi)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          keyin=0; karta=0; suhbat=0; tg=0; xato=0
+          for i in $(seq 1 60); do
+            rm -f resp.json
+            if ! code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/telegram/botlar" \
+              -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" \
+              --data "{\"keyin_id\":$keyin}" --max-time 60); then code=000; fi
+            echo "HTTP $code"; head -c 200 resp.json 2>/dev/null; echo
+            case "$code" in
+              2??) ;;
+              *) echo "::error::botlar-kunlik muvaffaqiyatsiz (HTTP $code), partiya $i."
+                 echo "### botlar-kunlik: XATO - HTTP $code (partiya $i)" >> "$GITHUB_STEP_SUMMARY"; exit 1 ;;
+            esac
+            if ! jq -e '.ok == true' resp.json >/dev/null 2>&1; then
+              echo "::error::botlar-kunlik: javob ok:true emas."; echo "### botlar-kunlik: XATO - javob ok:true emas" >> "$GITHUB_STEP_SUMMARY"; exit 1
+            fi
+            karta=$((karta + $(jq -r '.karta // 0' resp.json))); suhbat=$((suhbat + $(jq -r '.suhbatga // 0' resp.json)))
+            tg=$((tg + $(jq -r '.telegramga // 0' resp.json))); xato=$((xato + $(jq -r '.xato // 0' resp.json)))
+            keyin=$(jq -r '.keyingi // empty' resp.json)
+            if [ -z "$keyin" ]; then break; fi
+          done
+          echo "### botlar-kunlik: karta $karta, suhbatga $suhbat, Telegramga $tg, xato $xato" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$xato" -gt 0 ]; then echo "::warning::botlar-kunlik: $xato ta yetkazish xatosi (keyingi soatda qayta uriniladi)."; fi

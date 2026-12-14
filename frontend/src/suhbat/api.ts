@@ -58,11 +58,14 @@ export class SuhbatUlanish {
   private readonly onFreym: (f: WsServer) => void;
   private readonly onHolat: (ochiq: boolean) => void;
   private readonly url: string;
+  private readonly maxKutish: number;
 
-  constructor(onFreym: (f: WsServer) => void, onHolat: (ochiq: boolean) => void, url = '/api/suhbat-ws') {
+  /** maxKutish — qayta ulanish kutishining yuqori chegarasi (ms); ulanmaydigan holatda (503/401) so'rovlar kamayishi uchun push markazi uni oshiradi. */
+  constructor(onFreym: (f: WsServer) => void, onHolat: (ochiq: boolean) => void, url = '/api/suhbat-ws', maxKutish = 30_000) {
     this.onFreym = onFreym;
     this.onHolat = onHolat;
     this.url = url;
+    this.maxKutish = maxKutish;
   }
 
   ulan(): void {
@@ -87,8 +90,16 @@ export class SuhbatUlanish {
       this.onHolat(false);
       if (this.yopildi) return;
       this.taymer = setTimeout(() => this.ulan(), this.kutish);
-      this.kutish = Math.min(this.kutish * 2, 30_000);
+      this.kutish = Math.min(this.kutish * 2, this.maxKutish);
     };
+  }
+
+  /** Varaq qayta ko'ringanda/internet qaytganda: ulanish yo'q bo'lsa kutmasdan darhol urinadi. */
+  qaytaUlan(): void {
+    if (this.yopildi || this.ws) return;
+    if (this.taymer) clearTimeout(this.taymer);
+    this.taymer = null;
+    this.ulan();
   }
 
   yubor(f: WsKlient): boolean {

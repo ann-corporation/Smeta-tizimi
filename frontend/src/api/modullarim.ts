@@ -5,6 +5,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { BOSH_TANLOV, type Tanlov } from '../lib/modullarim/modullarim';
+import { menPaketOl } from './men-paket';
 
 export const MODUL_TANLOV_KALIT = 'modullarim';
 const mahalliyKalit = (kid: number) => `fz-modullarim:${kid}`;
@@ -36,9 +37,16 @@ export type TanlovNatija = Tanlov & { manba: 'server' | 'mahalliy' };
 
 export async function tanlovOl(kid: number): Promise<TanlovNatija> {
   try {
-    const r = await fetch(`/api/modullarim?kompaniya_id=${encodeURIComponent(String(kid))}`, { credentials: 'same-origin' });
-    const j = await r.json().catch(() => null) as { ok?: boolean; tanlangan?: unknown; tartib?: unknown; versiya?: number } | null;
-    if (r.ok && j?.ok === true) {
+    type J = { ok?: boolean; tanlangan?: unknown; tartib?: unknown; versiya?: number };
+    /* Avval yagona `/api/men` paketi (bitta so'rov); bo'lak yo'q bo'lsa — eski `/api/modullarim`. */
+    const pk = await menPaketOl(kid);
+    let ok = false; let j: J | null = null;
+    if (pk.holat === 'bor' && pk.paket.kompaniya_id === kid && pk.paket.tanlov) { ok = true; j = { ok: true, ...pk.paket.tanlov }; }
+    else {
+      const r = await fetch(`/api/modullarim?kompaniya_id=${encodeURIComponent(String(kid))}`, { credentials: 'same-origin' });
+      j = await r.json().catch(() => null) as J | null; ok = r.ok;
+    }
+    if (ok && j?.ok === true) {
       const t: Tanlov = { tanlangan: royxat(j.tanlangan), tartib: royxat(j.tartib), versiya: Number.isSafeInteger(j.versiya) ? Number(j.versiya) : 0 };
       /* Server bo'sh (versiya 0), mahalliy nusxa bor — mahalliyni ko'rsatamiz (server hali yozilmagan bo'lishi mumkin). */
       const m = mahalliyOl(kid);

@@ -497,3 +497,23 @@ it('shows encrypted-cache failure while allowing the online chat after hydration
  await waitFor(()=>expect((screen.getByRole('textbox') as HTMLTextAreaElement).readOnly).toBe(false));
  expect(sessionStorage.getItem('jarvis-chat:7:17')).toBeNull();
 });
+
+it('does not poll the server while the Jarvis panel is closed and catches up at once when it reopens', async () => {
+ vi.useFakeTimers();
+ m.sync.mockResolvedValue({ royxat: [], suhbat: null });
+ const panel=(faol:boolean)=><MemoryRouter><AiChat kompaniyaId={17} foydalanuvchiId={7} kasb={role} sahifa="/admin" generatsiya={0} yordamchi={helper} faol={faol}/></MemoryRouter>;
+ const r=render(panel(false)); await tick(0); await tick(60000);
+ expect(m.sync).not.toHaveBeenCalled();
+ r.rerender(panel(true)); await tick(0); await tick(0);
+ expect(m.sync).toHaveBeenCalledTimes(1);
+});
+
+it('slows the idle poll down instead of asking every 3 seconds', async () => {
+ vi.useFakeTimers();
+ m.sync.mockResolvedValue({ royxat: [], suhbat: null });
+ render(view()); await tick(0);
+ await tick(60000);
+ // 3s,3s,6s,12s,24s,30s… → bir daqiqada ko'pi bilan 6 ta so'rov (ilgari 20 ta)
+ expect(m.sync.mock.calls.length).toBeLessThanOrEqual(6);
+ expect(m.sync.mock.calls.length).toBeGreaterThanOrEqual(3);
+});

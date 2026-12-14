@@ -10,7 +10,12 @@ import { t, tilLocale } from '../i18n/til';
 import { qidiruvKaliti } from '../i18n/lotin-kirill';
 import { toast } from '../umumiy/ui/Toast';
 import { BOSH_HOLAT, jamiOqilmagan, reducer, royxatFiltr, suhbatNomi, type Kutilayotgan, type Profil, type RoyxatElement, type Xabar } from './holat';
-import { SuhbatUlanish, suhbatApi, type Faollik, type Odam } from './api';
+import { suhbatApi, type Faollik, type Odam } from './api';
+import { pushMarkaz } from '../push/pushMarkaz';
+import type { WsKlient } from '../../../workers/suhbat/src/kontrakt';
+
+/** Xabar yuboruvchi (bo'lishilgan push markazi): ulanish yo'q bo'lsa false — chaqiruvchi HTTP'ga o'tadi. */
+type Yuboruvchi = { yubor(f: WsKlient): boolean };
 import { MaxfiylikOynasi } from './Maxfiylik';
 import { HavolaOynasi, nusxala } from './Havola';
 import { chipFiltr, suhbatChiplari, type BoshChipKod, type SuhbatChipKod } from '../qobiq/reestr';
@@ -61,7 +66,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boole
   const [chip, setChip] = useState<SuhbatChipKod>('hammasi');
   const [boshChip, setBoshChip] = useState<BoshChipKod>('hammasi');
   const [maxfiylikOyna, setMaxfiylikOyna] = useState(false);
-  const ulanish = useRef<SuhbatUlanish | null>(null);
+  const ulanish = useRef<Yuboruvchi | null>(null);
   const holatRef = useRef(h);
   holatRef.current = h;
 
@@ -93,14 +98,18 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boole
 
   useEffect(() => {
     if (holat !== 'tayyor') return;
-    const u = new SuhbatUlanish(f => dispatch({ t: 'server', f }), ochiqmi => {
-      setWsOchiq(ochiqmi);
-      if (ochiqmi) for (const k of holatRef.current.kutilayotgan) if (!k.xato) u.yubor({ t: 'yubor', suhbat: k.suhbat, klient_id: k.klient_id, matn: k.matn, javob_seq: k.javob_seq });
-    });
-    ulanish.current = u;
-    u.ulan();
-    return () => { u.yop(); ulanish.current = null; };
-  }, [holat]);
+    /* F3: bitta bo'lishilgan WebSocket (push markazi) — qobiq nishonlari bilan bir socket; bu sahifa o'z ulanishini ochmaydi. */
+    const yop = pushMarkaz.abuna();
+    const flush = () => { for (const k of holatRef.current.kutilayotgan) if (!k.xato) pushMarkaz.yubor({ t: 'yubor', suhbat: k.suhbat, klient_id: k.klient_id, matn: k.matn, javob_seq: k.javob_seq }); };
+    const offF = pushMarkaz.tingla(f => dispatch({ t: 'server', f }));
+    let oldingi = pushMarkaz.snap().ochiq;
+    const offS = pushMarkaz.snapTingla(() => { const ochiqmi = pushMarkaz.snap().ochiq; if (ochiqmi === oldingi) return; oldingi = ochiqmi; setWsOchiq(ochiqmi); if (ochiqmi) flush(); });
+    const offQ = pushMarkaz.qaytaTingla(() => { void royxatYukla(); });
+    ulanish.current = pushMarkaz;
+    setWsOchiq(pushMarkaz.snap().ochiq);
+    if (pushMarkaz.snap().ochiq) flush();
+    return () => { offF(); offS(); offQ(); yop(); ulanish.current = null; };
+  }, [holat, royxatYukla]);
 
   const och = (id: string | null) => setParams(p => {
     const n = new URLSearchParams(p);
@@ -269,7 +278,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boole
 
 type OynaProps = {
   h: typeof BOSH_HOLAT; element: RoyxatElement; dispatch: React.Dispatch<Parameters<typeof reducer>[1]>;
-  yubor(k: Kutilayotgan): Promise<void>; ulanish: React.RefObject<SuhbatUlanish | null>; orqaga(): void;
+  yubor(k: Kutilayotgan): Promise<void>; ulanish: React.RefObject<Yuboruvchi | null>; orqaga(): void;
 };
 
 function SuhbatOynasi({ h, element, dispatch, yubor, ulanish, orqaga }: OynaProps) {

@@ -9,7 +9,7 @@
  */
 import { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Building2, Handshake, Home, Mail } from 'lucide-react';
+import { Building2, Handshake, Home, Mail, Users } from 'lucide-react';
 import { OpsTablar } from '../../components/kompaniya-ops/OpsUi';
 import { SahifaYuklanmoqda } from '../../umumiy/ui/SahifaYuklanmoqda';
 import { t } from '../../i18n/til';
@@ -18,9 +18,11 @@ const TestKontragent = lazy(() => import('../../test02/TestKontragent'));
 const TomonlarAloqa = lazy(() => import('../zakazchik/TomonlarAloqa'));
 const TestKorrespondensiya = lazy(() => import('../../test02/TestKorrespondensiya'));
 const TestSotuvCrm = lazy(() => import('../../test02/TestSotuvCrm'));
+/* Loyiha ishtirokchilari (avval alohida /admin/participants; egasi 2026-12-14: bitta Tomonlar sahifasi) — tab ?tab=ishtirokchi. */
+const ParticipantsPage = lazy(() => import('../pages/ParticipantsPage'));
 
-export type KontragentTab = 'kontragent' | 'aloqa' | 'xat' | 'sotuv';
-const KONTRAGENT_TABLAR: readonly KontragentTab[] = ['kontragent', 'aloqa', 'xat', 'sotuv'];
+export type KontragentTab = 'kontragent' | 'aloqa' | 'ishtirokchi' | 'xat' | 'sotuv';
+const KONTRAGENT_TABLAR: readonly KontragentTab[] = ['kontragent', 'aloqa', 'ishtirokchi', 'xat', 'sotuv'];
 const kontragentTab = (v: string | null): KontragentTab => (KONTRAGENT_TABLAR as readonly string[]).includes(v ?? '') ? (v as KontragentTab) : 'kontragent';
 
 export default function Kontragentlar() {
@@ -33,6 +35,7 @@ export default function Kontragentlar() {
         <OpsTablar<KontragentTab> yorliq={t('Kontragentlar bo‘limlari')} joriy={tab} onTanla={tanla} tablar={[
           { id: 'kontragent', nom: t('Kontragentlar'), ikon: <Building2 /> },
           { id: 'aloqa', nom: t('Platformadagi tomonlar'), ikon: <Handshake /> },
+          { id: 'ishtirokchi', nom: t('Loyiha ishtirokchilari'), ikon: <Users /> },
           { id: 'xat', nom: t('Xatlar'), ikon: <Mail /> },
           { id: 'sotuv', nom: t('Uy sotish xaridorlari'), ikon: <Home /> },
         ]} />
@@ -41,6 +44,7 @@ export default function Kontragentlar() {
         <Suspense fallback={<SahifaYuklanmoqda />}>
           {tab === 'kontragent' && <TestKontragent />}
           {tab === 'aloqa' && <TomonlarAloqa />}
+          {tab === 'ishtirokchi' && <ParticipantsPage />}
           {tab === 'xat' && <TestKorrespondensiya />}
           {tab === 'sotuv' && <TestSotuvCrm />}
         </Suspense>

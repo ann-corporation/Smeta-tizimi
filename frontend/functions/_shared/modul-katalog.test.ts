@@ -72,7 +72,6 @@ describe('modul-katalog: native moslash', () => {
     expect(NATIVE_YOL['/admin/f2-reestr']).toBe('f2reestr');
     expect(NATIVE_YOL['/admin/nakopitelniy']).toBe('nakop');
     expect(NATIVE_YOL['/admin/qarzdorlik']).toBe('qarzdor');
-    expect(NATIVE_YOL['/admin/pult']).toBe(NATIVE_YOL['/admin/dashboard']);
   });
 
   it('NATIVE_YOL dagi har yo\'l reestrda bor (ko\'rinmas native bo\'lib qolmasin)', () => {

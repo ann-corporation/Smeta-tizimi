@@ -1,0 +1,41 @@
+{
+  "id": "QOBIQ-KOCHIRISH-TOZALASH-20261214",
+  "title": "Qobiq davomi: «Yangi obyekt» (?yangi=1) tuzatish, oyna qayta ishlatish, Jarvis polling (yopiqda to'xtaydi, bo'sh turganda sekinlashadi), token balansi signal orqali, yashirin sahifalar mexanizmi, sb.ts oq ro'yxatidan ishlatilmaydigan 10 jadval va 3 RPC",
+  "owner": "claude",
+  "branch": "claude/qobiq-kochirish-tozalash",
+  "base_sha": "9671ce8",
+  "status": "in_progress",
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md"
+  ],
+  "production_write_allowed": false,
+  "owns": [
+    "ops/tasks/QOBIQ-KOCHIRISH-TOZALASH-20261214.json",
+    "frontend/src/test02/TestObyektlar.tsx",
+    "frontend/src/test02/TestObyektlar.yangi.test.tsx",
+    "frontend/src/qobiq/AsbobOyna.tsx",
+    "frontend/src/qobiq/oynaXabar.ts",
+    "frontend/src/qobiq/oynaXotira.test.ts",
+    "frontend/src/qobiq/QobiqUstBar.tsx",
+    "frontend/src/qobiq/QobiqShell.test.tsx",
+    "frontend/src/umumiy/ui/AiChat.tsx",
+    "frontend/src/umumiy/ui/AiHelper.tsx",
+    "frontend/src/umumiy/ui/AiChat.conversations.test.tsx",
+    "frontend/src/api/t2-token.ts",
+    "frontend/src/api/t2-pul-tahlil.ts",
+    "frontend/src/lib/token/",
+    "frontend/src/lib/nav/navFiltr.ts",
+    "frontend/src/lib/nav/yashirinSahifalar.ts",
+    "frontend/src/lib/nav/yashirinSahifalar.test.ts",
+    "frontend/functions/api/sb.ts",
+    "frontend/functions/_shared/tenant-oqish.ts",
+    "frontend/src/lib/sayt-xaritasi/pageCatalog.ts",
+    "frontend/src/lib/sayt-xaritasi/generated.ts",
+    "ops/mailbox/KOORDINATSIYA-L0-CLOUD-20261028/02-lokal-band-20261214.md",
+    "ops/tasks/XARID-ODDIY-20261214.json",
+    "frontend/src/lib/yordamchi/vosita/haqiqiy.ts",
+    "frontend/src/lib/yordamchi/vosita/haqiqiy-slichitelniy.test.ts"
+  ],
+  "note": "Faqat frontend + Pages Functions. Migratsiya, prod yozuvi, DB obyekt o'chirish YO'Q (jadval/ko'rinishlar bazada qoladi; faqat /api/sb oq ro'yxatidan olindi). Yangi tarmoq so'rovi yo'q; Jarvis sinxron so'rovi kamayadi."
+}
