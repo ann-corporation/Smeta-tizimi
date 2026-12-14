@@ -5,6 +5,28 @@
 Источник требований: поручение владельца CODEX_GOAL_JARVIS_2026-11-15 в Obsidian.
 Архитектор/review/merge: Claude L0. Исполнение AI lane: Codex. Production и применение SQL — не Codex.
 
+## Дельта 14.12.2026: охват строительных запросов (qamrov)
+
+Девять новых read tools (`src/lib/jarvis/tool-registry.ts`, ответы в `functions/_shared/jarvis/construction-reads.ts`,
+маршрутизация детерминированная, до модели): `shartnoma_svod`, `zakazchik_tolov`, `tolov_zanjir` (долг заказчика, retention),
+`forma3_royxat` (F-3), `m29_holat`, `aosr_holat`, `kadr_holat` (штат; зарплата), `token_balans`, `obyekt_pnl`.
+Все используют существующие RPC (`t2_shartnoma_svod_v1`, `t2_tolov_zanjir_v1`, `t2_forma3_royxat_v1`, `t2_hr_*`, `t2_token_holat_v1`,
+`t2_kesh_bux_pnl_v1`) и company-scoped REST (`t2_m29_hujjat`, `t2_aosr_reestr_v2`) после разрешения объекта через `t2_agent_fakt_v1`.
+
+Права (`jarvisToolRules`, проверяется в `visible` и в `run`): деньги (договоры, платежи, F-3, токены) — `accounting.read` ИЛИ `financial.read`;
+зарплата — `payroll.read` И денежное право; P&L — роль boss/admin/bugalter И `accounting.read` (прораб/ПТО/директор получают отказ, RPC не вызывается).
+Неизвестное значение отвечается как «noma'lum», не как 0.
+
+Три write tools (`src/lib/jarvis/qoralama-vositalar.ts`): `f3_qoralama_yarat`, `aosr_qoralama_yarat`, `topshiriq_yarat`. Поток как у F-2:
+preview (`/api/f2-buyruq`, `amal:'vosita'`) -> HMAC-токен 15 мин + аудит `f2_buyruq_preview` -> `amal:'tasdiq'` + `tasdiqlayman:true` ->
+пересборка плана и сверка хеша (409 при изменении), RPC с детерминированным operation_id, аудит `f2_buyruq_tasdiq`.
+Step-up: `stepUpKerak('f2-buyruq', ...)` истинно для токена этих tools. Dry_run-whitelist БД не расширялся (миграций нет), поэтому preview строится на сервере
+без записи. Платёжных и проводочных write tools НЕТ: оплаты, проводки, зарплата остаются на страницах.
+
+Golden-набор: `functions/_shared/jarvis/jarvis-qamrov.golden.test.ts` (165 кейсов uz-lotin/uz-kirill/ru: маршрутизация по всем tools,
+негативы «запись/оплата не читается как запрос», отказы по правам, роли и tenant). Входит в `scripts/jarvis-eval.mjs`; пороги не менялись.
+Таблица охвата страниц (`src/lib/yordamchi/vosita/qamrov.ts`) получила потоки `niyat:qurilishOqish` и `niyat:qoralamaYozuv`.
+
 ## Дельта 19.11.2026: заключение по нескольким read tools
 
 Первоначальный `toolSummary` сверял множество цифровых токенов. Это не доказательство

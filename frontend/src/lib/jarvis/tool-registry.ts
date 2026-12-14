@@ -17,9 +17,26 @@ export const jarvisTools = {
   approval_queue: { mode: 'read', description: 'Read documents awaiting my decision; does not approve or sign. Query: Tasdiqlash navbati.', permissions: ['document.read'] },
   estimate_total: { mode: 'read', description: 'Read object estimate cost with source footer markup and VAT using the existing money core. Query: Smeta qiymati ustama va QQS bilan.', permissions: ['smeta.read'] },
   narx_dinamika: { mode: 'read', description: 'Read resource price dynamics of an object from the cache: remaining-work price growth, sensitivity of one resource to a percent change, resources with unknown price, and a labelled PROGNOZ trend. No live recalculation. Query: Obyektda qolgan ish qancha qimmatlashadi? Sement 20% oshsa foydamiz qancha kamayadi?', permissions: ['smeta.read'] },
+  shartnoma_svod: { mode: 'read', description: 'Read the company contract summary: contract amount, DS, F-2, F-3, payments. Money tool. Query: Shartnoma svodi.', permissions: ['f2.read'] },
+  zakazchik_tolov: { mode: 'read', description: 'Read customer payment notices (incoming/outgoing) and their status. Money tool; never posts a payment. Query: Buyurtmachi to‘lovlari holati.', permissions: ['f2.read'] },
+  tolov_zanjir: { mode: 'read', description: 'Read the payment chain (F-2, F-3, payments, advance offset) and customer debt. Money tool. Query: Buyurtmachi qarzi, to‘lov zanjiri.', permissions: ['f2.read'] },
+  forma3_royxat: { mode: 'read', description: 'List F-3 documents of the current object with status. Money tool. Query: Obyektning F-3 ro‘yxati va holati.', permissions: ['f2.read'] },
+  m29_holat: { mode: 'read', description: 'Read M-29 material issue status of the current object (period, status, rows, negative balance). Query: M-29 holati.', permissions: ['fakt.read'] },
+  aosr_holat: { mode: 'read', description: 'Read AOSR / executive document status of the current object (draft, signed, missing). Query: AOSR holati.', permissions: ['document.read'] },
+  kadr_holat: { mode: 'read', description: 'Read HR headcount and, for payroll readers, the monthly payroll posting status. No personal data. Query: Xodimlar soni, oylik holati.', permissions: [] },
+  token_balans: { mode: 'read', description: 'Read the company token balance and plan. Money tool. Query: Token balansi qancha?', permissions: ['company.read'] },
+  obyekt_pnl: { mode: 'read', description: 'Read object profit and loss (P&L) from the ledger cache. Boss, admin and accountant only. Query: Obyekt foyda va zarari.', permissions: ['accounting.read'] },
 } as const;
 
 export type JarvisToolName = keyof typeof jarvisTools;
+export const JARVIS_MONEY_ANY = ['accounting.read', 'financial.read'] as const;
+/** Extra visibility rules: `any` — at least one listed permission; `roles` — the effective company role must be listed. Enforced by the server, never by the model. */
+export const jarvisToolRules: Partial<Record<JarvisToolName, { any?: readonly string[]; roles?: readonly string[] }>> = {
+  shartnoma_svod: { any: JARVIS_MONEY_ANY }, zakazchik_tolov: { any: JARVIS_MONEY_ANY }, tolov_zanjir: { any: JARVIS_MONEY_ANY },
+  forma3_royxat: { any: JARVIS_MONEY_ANY }, token_balans: { any: JARVIS_MONEY_ANY },
+  kadr_holat: { any: ['hr.read', 'payroll.read'] },
+  obyekt_pnl: { roles: ['boss', 'admin', 'bugalter'] },
+};
 export const jarvisToolNames = Object.keys(jarvisTools) as JarvisToolName[];
 export const jarvisToolParameters = {
   type: 'object', additionalProperties: false, required: ['query'],

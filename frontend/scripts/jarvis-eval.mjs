@@ -23,7 +23,7 @@ function resultsFor(cases, prefix) {
 }
 
 try {
-  const processResult = spawnSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', suite, 'functions/_shared/jarvis/read-tools.test.ts',
+  const processResult = spawnSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', suite, 'functions/_shared/jarvis/read-tools.test.ts', 'functions/_shared/jarvis/jarvis-qamrov.golden.test.ts',
     '--reporter=default', '--reporter=json', `--outputFile.json=${output}`], {
     cwd: frontend, stdio: 'inherit', shell: false,
   });

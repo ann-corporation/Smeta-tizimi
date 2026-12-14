@@ -190,6 +190,13 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
     const answer = await reads.run({ name: 'task_list', args: tasks });
     return { status: 200, body: { ok: true, kasb: ish, model: 'local', provider: 'local', ...answer } };
   }
+  const construction = reads && so.studio == null && !writeIntent && !navigatsiyaSorovi(savol) ? firstReadTool([
+    'obyekt_pnl', 'tolov_zanjir', 'zakazchik_tolov', 'shartnoma_svod', 'forma3_royxat', 'm29_holat', 'aosr_holat', 'kadr_holat', 'token_balans',
+  ], savol) : null;
+  if (reads && construction) {
+    const answer = await reads.run(construction);
+    return { status: 200, body: { ok: true, kasb: ish, model: 'local', provider: 'local', ...answer } };
+  }
   const isMoneyQuestion = kid != null && !f2Write && pulSorovi(savol, so.tarix);
   if (isMoneyQuestion && !kasb.kategoriyalar.includes('smeta_pul')) {
     const javob = text('Smeta qiymatini ko‘rish uchun lavozimingizga ruxsat kerak.', 'Для просмотра сметной стоимости нужен доступ.');
