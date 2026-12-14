@@ -73,7 +73,10 @@ begin
     'tashkilotlar', v_tash);
 end $f$;
 
-create or replace function public.t2_tomon_hamkor_surash_v1(p_actor_id bigint, p_kompaniya_id bigint, p_qabul_kompaniya_id bigint, p_izoh text, p_operation_id uuid)
+-- p_qidiruv_ok: shlyuz (BFF) tasdiqlaydi — chaqiruvchi shu tomonni YAQINDA qidiruvdan topgan (HMAC qidiruv belgisi, ~10 daqiqa, actor+tomonga bog'liq).
+-- Odam uchun majburiy; ochiq profildagi tashkilot uchun shart emas. Ketma-ket id bilan taxmin qilish va id mavjudligini tekshirish yo'q:
+-- yo'q id, belgisiz odam va yopiq profil — hammasi BIR XIL TOPILMADI.
+create or replace function public.t2_tomon_hamkor_surash_v1(p_actor_id bigint, p_kompaniya_id bigint, p_qabul_kompaniya_id bigint, p_izoh text, p_operation_id uuid, p_qidiruv_ok boolean default false)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $f$
 declare k public.t2_kompaniya; v_old public.t2_tomon_aloqa; v_h jsonb; v_id bigint; v_izoh text := nullif(btrim(coalesce(p_izoh, '')), '');
 begin
@@ -85,6 +88,7 @@ begin
   if p_qabul_kompaniya_id is null or p_qabul_kompaniya_id = p_kompaniya_id then return jsonb_build_object('ok', false, 'code', 'OZI'); end if;
   select * into k from public.t2_kompaniya where id = p_qabul_kompaniya_id and faol;
   if not found then return jsonb_build_object('ok', false, 'code', 'TOPILMADI'); end if;
+  if k.turi = 'shaxsiy' and not coalesce(p_qidiruv_ok, false) then return jsonb_build_object('ok', false, 'code', 'TOPILMADI'); end if;
   if k.turi = 'shaxsiy' then
     -- Odam: o'zi emas, faol, blok yo'q va «kim menga yoza oladi» ruxsat beradi (Telegram: yopiq profilga ham @username bilan yozish mumkin, agar u ruxsat bersa).
     if k.shaxsiy_egasi_id is null or k.shaxsiy_egasi_id = p_actor_id or not public._t2_actor_faol_v1(k.shaxsiy_egasi_id)
@@ -92,15 +96,20 @@ begin
       return jsonb_build_object('ok', false, 'code', 'TOPILMADI');   -- sababi (blok/sozlama) bildirilmaydi
     end if;
   elsif not exists (select 1 from public.t2_tomon_ochiq_profil_v p where p.kompaniya_id = k.id) then
-    return jsonb_build_object('ok', false, 'code', 'PROFIL_YOPIQ', 'error', 'Bu tomon profili ochiq emas');
+    return jsonb_build_object('ok', false, 'code', 'TOPILMADI');   -- yopiq profil == mavjud emas (id mavjudligi sezilmaydi)
   end if;
   v_h := public._t2_tomon_hamkor_holat_v1(p_kompaniya_id, k.id);
   if v_h ->> 'holat' = 'faol' or v_h ->> 'holat' = 'men_taklif' then return jsonb_build_object('ok', false, 'code', 'ALLAQACHON', 'id', (v_h ->> 'aloqa_id')::bigint); end if;
   if v_h ->> 'holat' = 'qarshi_taklif' then return jsonb_build_object('ok', false, 'code', 'QARSHI_TAKLIF_BOR', 'id', (v_h ->> 'aloqa_id')::bigint); end if;
-  if (select count(*) from public.t2_tomon_aloqa a where a.taklif_kompaniya_id = p_kompaniya_id and lower(a.turi) = 'kontakt' and a.taklif_vaqti > now() - interval '1 day') >= 50 then
+  -- Limit va sovish muddati ODAM (actor) bo'yicha: ish joyini almashtirib aylanib o'tib bo'lmaydi.
+  if (select count(*) from public.t2_tomon_aloqa a where a.taklif_actor_id = p_actor_id and lower(a.turi) = 'kontakt' and a.taklif_vaqti > now() - interval '1 day') >= 50 then
     return jsonb_build_object('ok', false, 'code', 'LIMIT_KUN');
   end if;
-  if v_h ->> 'holat' = 'rad' then return jsonb_build_object('ok', false, 'code', 'RAD_30_KUN'); end if;
+  if v_h ->> 'holat' = 'rad'
+     or exists (select 1 from public.t2_tomon_aloqa a where a.taklif_actor_id = p_actor_id and a.qabul_kompaniya_id = k.id and lower(a.turi) = 'kontakt'
+                   and a.holat = 'rad' and a.javob_vaqti > now() - interval '30 days') then
+    return jsonb_build_object('ok', false, 'code', 'RAD_30_KUN');
+  end if;
   insert into public.t2_tomon_aloqa (taklif_kompaniya_id, qabul_kompaniya_id, taklif_rol, qabul_rol, turi, holat, taklif_actor_id, izoh, operation_id)
   values (p_kompaniya_id, k.id, 'kontakt', 'kontakt', 'kontakt', 'taklif', p_actor_id, v_izoh, p_operation_id)
   returning id into v_id;
@@ -112,14 +121,14 @@ comment on function public._t2_tomon_hamkor_holat_v1(bigint,bigint) is
   'versiya: texnik. Ikki ish joyi orasidagi kontakt aloqasi holati (faol | men_taklif | qarshi_taklif | rad).';
 comment on function public.t2_tomon_qidir_v1(bigint,bigint,text,integer,bigint[]) is
   'versiya: texnik. Tarmoq qidiruvi: odam — #943 qoidasi (global faqat @username/telefon; ism faqat kontakt/hamkasb/chat), tashkilot — nom yoki STIR (faqat ochiq profil). Telefon/email/STIR qaytmaydi.';
-comment on function public.t2_tomon_hamkor_surash_v1(bigint,bigint,bigint,text,uuid) is
+comment on function public.t2_tomon_hamkor_surash_v1(bigint,bigint,bigint,text,uuid,boolean) is
   'versiya: texnik. Hamkor bo''lish so''rovi (kontakt handshake): odamga — yozish sozlamasi/blok hurmat; tashkilotga — faqat ochiq profil; kuniga 50, rad 30 kun. Javob — t2_tomon_javob_v1.';
 
 do $$ declare f text; begin
   foreach f in array array[
     'public._t2_tomon_hamkor_holat_v1(bigint,bigint)',
     'public.t2_tomon_qidir_v1(bigint,bigint,text,integer,bigint[])',
-    'public.t2_tomon_hamkor_surash_v1(bigint,bigint,bigint,text,uuid)']
+    'public.t2_tomon_hamkor_surash_v1(bigint,bigint,bigint,text,uuid,boolean)']
   loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);

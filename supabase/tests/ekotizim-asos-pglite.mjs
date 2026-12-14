@@ -151,7 +151,7 @@ await db.exec(await sql('20270212004600_t2_bitim_obyektlarim_v1.sql'));
 await db.exec(await sql('20270212004700_t2_primitiv_reestr_v1.sql'));
 
 // 1. Grantlar
-for (const f of ['t2_tomon_qidir_v1(bigint,bigint,text,integer,bigint[])', 't2_tomon_hamkor_surash_v1(bigint,bigint,bigint,text,uuid)', 't2_ish_joyi_shaxsiy_stol_v1(bigint)',
+for (const f of ['t2_tomon_qidir_v1(bigint,bigint,text,integer,bigint[])', 't2_tomon_hamkor_surash_v1(bigint,bigint,bigint,text,uuid,boolean)', 't2_ish_joyi_shaxsiy_stol_v1(bigint)',
   't2_ish_joyi_shaxsiy_modul_v1(bigint,text,text,uuid)', 't2_bitim_obyektlarim_v1(bigint,boolean)', 't2_primitiv_hisob_v1(bigint)', 't2_primitiv_backfill_v1(bigint,boolean,uuid)']) {
   const r = await one(`select has_function_privilege('anon','public.${f}','execute') a, has_function_privilege('authenticated','public.${f}','execute') u, has_function_privilege('service_role','public.${f}','execute') s`);
   assert.deepEqual([r.a, r.u, r.s], [false, false, true], f);
@@ -188,7 +188,7 @@ await rejects('42501', 't2_tomon_qidir_v1', uA, PB, 'test', 20, []);
 ok('tashkilot qidiruvi: nom/STIR faqat ochiq profil; telefon/INN qaytmaydi; azo emas rad');
 
 // 3. Hamkor so'rovi -> qabul -> ikkala tomonda
-const surash = (actor, men, qabul, op = randomUUID()) => call('t2_tomon_hamkor_surash_v1', actor, men, qabul, 'Salom', op);
+const surash = (actor, men, qabul, op = randomUUID(), belgi = true) => call('t2_tomon_hamkor_surash_v1', actor, men, qabul, 'Salom', op, belgi);
 const op = randomUUID();
 const s1 = await surash(uA, PA, PB, op);
 assert.equal(s1.ok, true); assert.equal(s1.holat, 'taklif');
@@ -198,7 +198,9 @@ assert.equal((await surash(uB, PB, PA)).code, 'QARSHI_TAKLIF_BOR');
 assert.equal((await surash(uA, PA, PC)).code, 'TOPILMADI', 'yozish sozlamasi hech вЂ” sababi bildirilmaydi');
 assert.equal((await surash(uA, PA, PA)).code, 'OZI');
 assert.equal((await surash(uA, PA, PE)).code, 'TOPILMADI', 'blok');
-assert.equal((await surash(uA, PA, K3)).code, 'PROFIL_YOPIQ', 'yopiq tashkilot');
+assert.equal((await surash(uA, PA, K3)).code, 'TOPILMADI', 'yopiq tashkilot == mavjud emas');
+assert.equal((await surash(uA, PA, 987654)).code, 'TOPILMADI', 'yo\'q id — yopiq profil bilan bir xil javob');
+assert.deepEqual(await surash(uA, PA, 987654), await surash(uA, PA, K3).then((x) => ({ ...x })), 'yo\'q id va yopiq profil javobi aynan bir xil');
 assert.equal((await surash(uA, PA, MP)).code, 'TOPILMADI', 'egasiz shaxsiy joy');
 assert.equal((await call('t2_tomon_hamkor_surash_v1', uA, PA, PB, null, null)).code, 'OPERATION_ID_REQUIRED');
 await rejects('42501', 't2_tomon_hamkor_surash_v1', uB, PA, PB, null, randomUUID());
@@ -222,6 +224,18 @@ assert.equal((await surash(uB, PB, K1)).code, 'RAD_30_KUN');
 await q(`insert into public.t2_tomon_aloqa(taklif_kompaniya_id, qabul_kompaniya_id, taklif_rol, qabul_rol, turi, holat, taklif_actor_id) select $1, $2, 'r'||g, 'q'||g, 'kontakt', 'bekor', $3 from generate_series(1,50) g`, [PD, PA, uD]);
 assert.equal((await surash(uD, PD, K2)).code, 'LIMIT_KUN');
 ok('tashkilotga so\'rov, rad 30 kun, kuniga 50');
+
+// 3b. Xavfsizlik tuzatishlari: qidiruv belgisi, actor bo'yicha limit/sovish, rad javob_vaqti
+assert.ok((await one('select javob_vaqti from public.t2_tomon_aloqa where id = $1', [so.id])).javob_vaqti, 'rad: javob_vaqti belgilangan');
+assert.equal((await surash(uE, PE, PB, randomUUID(), false)).code, 'TOPILMADI', 'qidiruv belgisisiz odamga so\'rov yo\'q (ketma-ket id bilan taxmin)');
+assert.equal((await surash(uE, PE, PB)).ok, true, 'belgi bilan o\'tadi');
+assert.equal((await surash(uE, PE, K2, randomUUID(), false)).ok, true, 'ochiq tashkilot belgisiz ham mumkin');
+// ish joyini almashtirib sovish muddatini aylanib o'tib bo'lmaydi: uB K1 ga rad olgan edi (PB dan) — K2 dan ham RAD_30_KUN
+assert.equal((await surash(uB, K2, K1)).code, 'RAD_30_KUN', 'sovish muddati actor bo\'yicha');
+// kunlik 50 — actor bo'yicha: uD ning boshqa ish joyidan ham LIMIT_KUN
+const K4 = await komp('D firmasi', 'tashkilot', { ochiq: true, inn: '444444444' }); await azo(uD, K4);
+assert.equal((await surash(uD, K4, K1)).code, 'LIMIT_KUN', 'kunlik limit actor bo\'yicha');
+ok('xavfsizlik: qidiruv belgisi, bir xil TOPILMADI, actor bo\'yicha 50/kun va 30 kun, rad javob_vaqti');
 
 // 4. Shaxsiy stol
 let st = await call('t2_ish_joyi_shaxsiy_stol_v1', uF);
@@ -280,7 +294,7 @@ ok('obyekt umumiy maydon: a\'zolik + bitim (egasi/buyurtmachi/ijrochi/vakil), si
 // 6. Primitiv reestri va backfill
 const hisob = (await call('t2_primitiv_hisob_v1', SUPER)).primitivlar;
 assert.equal(hisob.bitim.jami, 1); assert.equal(hisob.hujjat.jami, 0); assert.equal(hisob.suhbat.manba.startsWith('Durable'), true);
-assert.equal(hisob.tashkilot.jami, 3); assert.equal(hisob.obyekt.sinov, 1, 'sinov obyekt hisobda ajratilgan');
+assert.equal(hisob.tashkilot.jami, 4); assert.equal(hisob.obyekt.sinov, 1, 'sinov obyekt hisobda ajratilgan');
 assert.equal((await call('t2_primitiv_hisob_v1', uA)).code, 'SUPERADMIN_REQUIRED');
 const sinovUser = await user('sinov_x', { ism: 'SINOV foydalanuvchi' });
 const dry = await call('t2_primitiv_backfill_v1', SUPER, true, null);

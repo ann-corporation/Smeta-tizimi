@@ -4,7 +4,7 @@ do $$
 declare f text; v_oid oid;
 begin
   foreach f in array array['public._t2_tomon_hamkor_holat_v1(bigint,bigint)','public.t2_tomon_qidir_v1(bigint,bigint,text,integer,bigint[])',
-                           'public.t2_tomon_hamkor_surash_v1(bigint,bigint,bigint,text,uuid)'] loop
+                           'public.t2_tomon_hamkor_surash_v1(bigint,bigint,bigint,text,uuid,boolean)'] loop
     v_oid := to_regprocedure(f);
     if v_oid is null then raise exception 'TOMON-QIDIR: % yo''q', f; end if;
     if not exists (select 1 from pg_proc where oid = v_oid and prosecdef) then raise exception 'TOMON-QIDIR: % SECURITY DEFINER emas', f; end if;
