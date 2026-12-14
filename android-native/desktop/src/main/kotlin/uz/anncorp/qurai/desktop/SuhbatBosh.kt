@@ -22,6 +22,7 @@ import uz.anncorp.qurai.ui.screens.QSuhbatQator
 import uz.anncorp.qurai.ui.screens.QSuhbatRoyxati
 import uz.anncorp.smeta.core.suhbat.BoshMatn
 import uz.anncorp.smeta.core.suhbat.BoshObyekt
+import uz.anncorp.smeta.core.suhbat.PushHodisa
 import uz.anncorp.smeta.core.suhbat.SuhbatNatija
 import uz.anncorp.smeta.core.suhbat.SuhbatRoyxat
 import uz.anncorp.smeta.core.suhbat.SuhbatRoyxatHolat
@@ -51,6 +52,8 @@ fun SuhbatBosh(sv: Services, obyektlar: List<Obj>, tick: Int, onObyekt: (Long) -
             is SuhbatNatija.Xato -> { Log.i("suhbat royxat ${r.status} ${r.kod}"); QSuhbatHolat.Xato }
         }
     }
+    // F3 push: yangi xabar yoki uzilib qayta ulanish — ro'yxat bir marta qayta o'qiladi (polling yo'q).
+    LaunchedEffect(sv) { if (!sv.demo) sv.push.hodisa.collect { h -> if (h is PushHodisa.Xabar || h is PushHodisa.Qayta) qayta++ } }
     val til = I18n.lang
     val bm = remember(til) {
         BoshMatn(
