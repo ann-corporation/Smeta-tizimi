@@ -296,8 +296,6 @@
       "warehouse.read"
     ],
     "pto": [
-      "accounting.read",
-      "accounting.write",
       "company.read",
       "design.read",
       "document.read",
@@ -310,8 +308,6 @@
       "f2.read",
       "fakt.read",
       "fakt.write",
-      "financial.read",
-      "financial.write",
       "hr.read",
       "logistics.read",
       "machinery.read",
@@ -386,7 +382,6 @@
       "document.read",
       "f2.read",
       "fakt.read",
-      "narx.read",
       "object.read",
       "project.read",
       "smeta.read"

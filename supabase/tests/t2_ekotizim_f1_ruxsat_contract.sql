@@ -8,11 +8,11 @@ declare
   eski jsonb := '{
     "rahbar":["company.read","control.company.read","project.read","object.read","document.read","financial.read","f2.read","smeta.read","fakt.read","narx.read"],
     "bugalter":["company.read","financial.read","financial.write","document.read","f2.read","smeta.read","fakt.read","narx.read"],
-    "pto":["company.read","project.read","project.write","object.read","object.write","document.read","document.write","financial.read","financial.write","f2.read","smeta.read","fakt.read","narx.read","f2.import","f2.prepare","f2.approve","f2.cancel","f2.correct","smeta.write","fakt.write","narx.write"],
+    "pto":["company.read","project.read","project.write","object.read","object.write","document.read","document.write","f2.read","smeta.read","fakt.read","narx.read","f2.import","f2.prepare","f2.approve","f2.cancel","f2.correct","smeta.write","fakt.write","narx.write"],
     "prorab":["company.read","project.read","project.write","object.read","object.write","document.read","document.write","f2.read","smeta.read","fakt.read","narx.read","f2.import","f2.prepare","f2.approve","f2.cancel","f2.correct","smeta.write","fakt.write","narx.write"],
     "buyurtmachi":["company.read","project.read","object.read","document.read","financial.read","f2.read","smeta.read","fakt.read","narx.read"],
     "pudratchi":["company.read","project.read","object.read","document.read","f2.read","smeta.read","fakt.read","narx.read"],
-    "kuzatuvchi":["company.read","project.read","object.read","document.read","f2.read","smeta.read","fakt.read","narx.read"]}'::jsonb;
+    "kuzatuvchi":["company.read","project.read","object.read","document.read","f2.read","smeta.read","fakt.read"]}'::jsonb;
   eski25 text[] := array['company.read','company.profile.update','company.member.manage','control.company.read','control.company.write',
     'project.read','project.write','object.read','object.write','document.read','document.write','financial.read','financial.write',
     'f2.read','f2.import','f2.prepare','f2.approve','f2.cancel','f2.correct','smeta.read','smeta.write','fakt.read','fakt.write','narx.read','narx.write'];
@@ -36,8 +36,10 @@ begin
   end loop;
   select array_agg(x order by x) into v_q from unnest(t2_role_permissions_v2('kuzatuvchi')) x where not (x = any (eski25));
   rep := rep || (case when v_q is null then 'OK   kuzatuvchi yangi capability olmaydi' else 'FAIL kuzatuvchi oldi: ' || v_q::text end);
-  rep := rep || (case when 'accounting.read' = any (t2_role_permissions_v2('bugalter')) and 'accounting.write' = any (t2_role_permissions_v2('pto'))
-                      then 'OK   financial.* → accounting.* taxallusi' else 'FAIL taxallus' end);
+  -- egasi 2026-12-14 ruxsati (20270212004905): pto da financial.*/accounting.* yo'q; taxallus bugalter da saqlanadi.
+  rep := rep || (case when 'accounting.read' = any (t2_role_permissions_v2('bugalter')) and 'accounting.write' = any (t2_role_permissions_v2('bugalter'))
+                           and not (array['financial.read','financial.write','accounting.read','accounting.write'] && t2_role_permissions_v2('pto'))
+                      then 'OK   financial.* → accounting.* taxallusi (bugalter); pto da yo''q' else 'FAIL taxallus' end);
   rep := rep || (case when t2_permission_catalog_v2() <@ t2_role_permissions_v2('boss') then 'OK   boss butun katalog' else 'FAIL boss' end);
 
   -- 3. Yangi rollar: minimal, eski kengaytma qo'llanmagan

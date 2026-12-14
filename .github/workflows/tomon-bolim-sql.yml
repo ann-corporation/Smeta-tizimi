@@ -14,6 +14,8 @@ on:
       - 'supabase/tests/tomon-bolim-pglite.mjs'
       - 'supabase/migrations/*t2_audit_toliq_v1*'
       - 'supabase/tests/audit-toliq-pglite.mjs'
+      - 'supabase/migrations/*t2_rol_moliya_korinish_v1*'
+      - 'supabase/tests/rol-moliya-korinish-pglite.mjs'
       - 'supabase/migrations/20261124000000_t2_uy_sotuv_v1.sql'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -39,3 +41,4 @@ jobs:
           node supabase/tests/tomon-bolim-pglite.mjs
           node supabase/tests/ekotizim-asos-pglite.mjs
           node supabase/tests/audit-toliq-pglite.mjs
+          node supabase/tests/rol-moliya-korinish-pglite.mjs

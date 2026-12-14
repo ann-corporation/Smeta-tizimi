@@ -36,12 +36,12 @@ function serverRuxsat(rol: string): string[] {
   const asos: Record<string, string[]> = {
     rahbar: ['company.read', 'control.company.read', 'project.read', 'object.read', 'document.read', 'financial.read'],
     bugalter: ['company.read', 'financial.read', 'financial.write', 'document.read'],
-    pto: ['company.read', 'project.read', 'project.write', 'object.read', 'object.write', 'document.read', 'document.write', 'financial.read', 'financial.write'],
+    pto: ['company.read', 'project.read', 'project.write', 'object.read', 'object.write', 'document.read', 'document.write'],
     prorab: ['company.read', 'project.read', 'project.write', 'object.read', 'object.write', 'document.read', 'document.write'],
     buyurtmachi: ['company.read', 'project.read', 'object.read', 'document.read', 'financial.read'],
   };
   let p = [...(asos[rol] ?? [])];
-  if (p.includes('document.read')) p.push('f2.read', 'smeta.read', 'fakt.read', 'narx.read');
+  if (p.includes('document.read')) p.push('f2.read', 'smeta.read', 'fakt.read', ...(rol === 'kuzatuvchi' ? [] : ['narx.read']));
   if (['pto', 'prorab'].includes(rol)) p.push('f2.import', 'f2.prepare', 'f2.approve', 'f2.cancel', 'f2.correct');
   if (p.includes('object.write')) p.push('smeta.write', 'fakt.write', 'narx.write');
   p = p.concat(({
@@ -87,7 +87,8 @@ const KUTILGAN: Record<string, string[]> = {
   superadmin: [...ISH_R, ...SOTUV, ...KOMPANIYA_SA, ...SHAXSIY, ...PLATFORMA],
   boss: [...ISH_R, ...SOTUV, ...KOMPANIYA, ...SHAXSIY],
   admin: [...ISH_R, ...SOTUV, ...KOMPANIYA, ...SHAXSIY],
-  pto: [...ISH, ...SHAXSIY],
+  /* egasi 2026-12-14 ruxsati: PTO moliya/buxgalteriya olib tashlandi (financial va accounting yo'q). */
+  pto: [...bez(ISH, 'dashboard', 'moliya', 'qarzdorlik', 'buxgalteriya', 'solishtiruv'), ...SHAXSIY],
   bugalter: [...a('dashboard', 'obyektlar', 'holat', 'f2-tarix', 'f2-reestr', 'nakopitelniy', 'moliya', 'shartnoma-liniya', 'qarzdorlik', 'buxgalteriya', 'kontragentlar', 'solishtiruv',
     'documents', 'hujjat-nazorat', 'logistika', 'xarid', 'tender', 'yuk-birjasi', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'erp', 'hr', 'sotuv'), ...SHAXSIY],
   prorab: [...bez(ISH, 'dashboard', 'moliya', 'solishtiruv', 'buxgalteriya', 'qarzdorlik'), ...SHAXSIY],
@@ -114,11 +115,13 @@ describe('rol menyusi — snapshot (yagona navigatsiya reestri)', () => {
 
 describe('egasi qarori 2026-10-26: PTO qurilishdagi pulga aloqador HAMMA joyni ko‘radi', () => {
   /* «Uy sotish» — qurilish zanjiri emas (sales.* domeni, PTO roliga berilmagan): bu qoidaga kirmaydi. */
-  const ishYollari = NAV_SAHIFALAR.filter((s) => s.guruh.qatlam === 'ish' && s.guruh.id !== 'sotuv' && s.yol !== '/admin/yetkazuvchi' && s.yol !== '/admin/loyihachi').map((s) => s.yol);
+  const PTO_MOLIYA_YOPIQ = a('dashboard', 'moliya', 'qarzdorlik', 'buxgalteriya', 'solishtiruv'); // egasi 2026-12-14 ruxsati
+  const ishYollari = NAV_SAHIFALAR.filter((s) => s.guruh.qatlam === 'ish' && s.guruh.id !== 'sotuv' && s.yol !== '/admin/yetkazuvchi' && s.yol !== '/admin/loyihachi' && !PTO_MOLIYA_YOPIQ.includes(s.yol)).map((s) => s.yol);
 
   it('ish qatlamining har bandi PTO menyusida (ekotizim katalogi)', () => {
     const m = menyu('pto');
     expect(ishYollari.filter((y) => !m.includes(y))).toEqual([]);
+    for (const y of PTO_MOLIYA_YOPIQ) expect(m, y).not.toContain(y);
   });
 
   it('eski katalogda ham (prodda ekotizim migratsiyasi bo‘lmasa) — frontend ROLE_PERMISSIONS ko‘zgusi', () => {
@@ -131,7 +134,7 @@ describe('egasi qarori 2026-10-26: PTO qurilishdagi pulga aloqador HAMMA joyni k
   it('pulga oid asosiy bo‘limlar ro‘yxati qat‘iy (smeta, narx, fakt, F2, nakopitelniy, moliya, shartnoma, ta‘minot)', () => {
     const m = menyu('pto');
     for (const y of a('smeta-studio', 'holat', 'smeta-narxlash', 'nakrutka', 'narx-dalil', 'narxlar', 'narx-manbalari', 'oferta', 'fakt', 'foto', 'm29',
-      'f2-tayyorlash', 'f2', 'f2-tarix', 'f2-reestr', 'nakopitelniy', 'moliya', 'dashboard', 'shartnoma-liniya', 'kontragentlar', 'logistika', 'xarid', 'erp', 'aosr')) {
+      'f2-tayyorlash', 'f2', 'f2-tarix', 'f2-reestr', 'nakopitelniy', 'shartnoma-liniya', 'kontragentlar', 'logistika', 'xarid', 'erp', 'aosr')) {
       expect(m, y).toContain(y);
     }
   });
