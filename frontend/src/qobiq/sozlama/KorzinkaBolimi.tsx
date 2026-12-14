@@ -45,10 +45,11 @@ export function KorzinkaBolimi({ rejim }: { rejim: 'men' | 'kompaniya' }) {
   const yukla = useCallback(async () => {
     if (!kid) return;
     setXato('');
-    const r = await sbKorzinkaOqish(kid);
+    if (rejim === 'men' && !uid) { setQatorlar([]); return; }
+    const r = await sbKorzinkaOqish(kid, rejim === 'men' ? uid : null);
     if (r.ok) setQatorlar((r.qatorlar ?? []) as Qator[]);
     else { setXato(r.error || t('O‘qilmadi')); setQatorlar([]); }
-  }, [kid]);
+  }, [kid, rejim, uid]);
   useEffect(() => { setQatorlar(null); void yukla(); }, [yukla]);
 
   const korinadi = useMemo(() => korzinkaQatorlari(qatorlar ?? [], rejim, uid), [qatorlar, rejim, uid]);
