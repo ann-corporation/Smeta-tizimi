@@ -49,6 +49,7 @@ const WrapperMoliya = lazy(() => import('./test02/WrapperMoliya'));
 const WrapperLogistika = lazy(() => import('./test02/WrapperLogistika'));
 const TestSmetaBirlashgan = lazy(() => import('./test02/TestSmetaBirlashgan'));
 const TestZayavka   = lazy(() => import('./test02/TestZayavka'));
+const Xarid         = lazy(() => import('./admin/sahifalar/Xarid'));
 const TenderSahifa  = lazy(() => import('./admin/tender/TenderSahifa'));
 const YukBirjasiSahifa = lazy(() => import('./admin/yuk-birjasi/YukBirjasiSahifa'));
 const TenderOchiq = lazy(() => import('./tender/TenderOchiq'));
@@ -221,6 +222,9 @@ export default function App() {
             {/* 2026-11-12 (P2): «Fakt» bandida ikki tab — Fakt kiritish va Foto-dalil (URL'lar o'zgarmagan). */}
             <Route path="fakt" element={<FaktNative />} />
             <Route path="foto" element={<Suspense fallback={<SahifaYuklanmoqda />}><FotoLenta /></Suspense>} />
+            {/* 2026-12-14: «Zayavkalar» bandida ikki tab — Xarid (har rol o'z navbati) va to'liq Zayavkalar ro'yxati. */}
+            <Route path="xarid" element={<Xarid />} />
+            <Route path="zayavka" element={<TestZayavka />} />
           {/* V3: direktor pulti — 6 katta plitka (tayyor hisoblar orqali tez). */}
           <Route path="pult" element={
             <Suspense fallback={<SahifaYuklanmoqda />}>
@@ -403,7 +407,6 @@ export default function App() {
               xatcho'plar va boshqa agentlarning shoxchalari buzilmasin). */}
           <Route path="moliya" element={<WrapperMoliya />} />
           <Route path="logistika" element={<WrapperLogistika />} />
-          <Route path="zayavka" element={<TestZayavka />} />
           <Route path="tender" element={<Suspense fallback={<SahifaYuklanmoqda />}><TenderSahifa /></Suspense>} />
           <Route path="erp" element={<TestErp />} />
           {/* `sozlamalar` (T1) allaqachon band — bu T2 sozlamalari. */}

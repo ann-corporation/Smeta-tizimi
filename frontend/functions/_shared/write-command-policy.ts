@@ -279,6 +279,13 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   /* Usta «Bugun»: qoralama/zayavka — self.work.write (RPC ham tekshiradi); qaror — fakt.write. */
   usta_fakt_qoralama_v1: 'self.work.write',
   usta_zayavka_v1: 'self.work.write',
+  /* Xarid oddiy yo'li (20270212009300): RPC bilan bir xil capability. */
+  zayavka_sorov_v1: 'procurement.write',
+  zayavka_tasdiq_v1: 'procurement.approve',
+  zayavka_xarid_oldim_v1: 'procurement.write',
+  zayavka_xarid_keldi_v1: 'warehouse.receive',
+  zayavka_xarid_tolandi_v1: 'accounting.write',
+  zayavka_xarid_bekor_v1: 'procurement.write',
   usta_fakt_qaror_v1: 'fakt.write',
   fakt_belgila_v2: 'fakt.write',
   fakt_belgila: 'fakt.write',

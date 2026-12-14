@@ -1,0 +1,29 @@
+name: Xarid oddiy SQL contract
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/zayavka-xarid-oddiy-sql.yml'
+      - 'supabase/migrations/*t2_zayavka_xarid_oddiy_v1*'
+      - 'supabase/tests/zayavka-xarid-oddiy-pglite.mjs'
+      - 'supabase/tests/lib/**'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+jobs:
+  zayavka-xarid-oddiy-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Synthetic PostgreSQL contract only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/zayavka-xarid-oddiy-db" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+          PGLITE_DIR="$RUNNER_TEMP/zayavka-xarid-oddiy-db/node_modules/@electric-sql/pglite" node supabase/tests/zayavka-xarid-oddiy-pglite.mjs
