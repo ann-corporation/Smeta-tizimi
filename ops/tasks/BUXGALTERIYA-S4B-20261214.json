@@ -13,7 +13,7 @@
     "supabase/migrations/20270212004100_t2_bux_kompaniya_pnl_kesh_v1.rollback.sql",
     "supabase/migrations/20270212004100_t2_bux_kompaniya_pnl_kesh_v1.acceptance.sql",
     "supabase/tests/bux-kompaniya-pnl-pglite.mjs",
-    ".github/workflows/bux-kompaniya-pnl-sql.yml",
+    ".github/workflows/bux-obyekt-pnl-sql.yml",
     "frontend/src/admin/buxgalteriya/KompaniyaFoyda.tsx",
     "frontend/src/lib/buxgalteriya/kompaniya-pnl.ts",
     "frontend/src/lib/buxgalteriya/kompaniya-pnl.test.ts",
