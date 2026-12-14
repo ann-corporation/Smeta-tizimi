@@ -20,6 +20,7 @@ import { type WebhookInfo, soglikBahoEnv, soglikXabari, yangiOgohmi } from '../.
 import { type KanalEnv, chatHolati, chatTanla } from '../../_shared/telegram-kanal';
 import { metaBormi, statistika } from '../../_shared/meta-graph';
 import { botAvtoSozla } from '../../_shared/telegram-ornat';
+import { tolovSorovlarXabar } from '../../_shared/tolov-xabar';
 import { BOT_UPDATELARI, BUYRUQLAR } from './index';
 
 type Env = TgEnv & KanalEnv & { BILDIRISHNOMA_CRON_KALIT?: string; MONITOR_EGASI_ID?: string; DB_LIMIT_MB?: string; MONITOR_DB_FOIZ?: string; MONITOR_SNAP_MB?: string };
@@ -151,8 +152,10 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (k === 'sozlanmagan') return javob({ ok: false, code: 'SOZLANMAGAN' }, 503);
   if (k === 'rad') return javob({ ok: false, code: 'RAD' }, 403);
   if (!env.SUPABASE_URL || !env.SUPABASE_KEY) return javob({ ok: false, code: 'SERVER_SOZLANMAGAN' }, 503);
-  let b: { db?: unknown; ai?: unknown; bot?: unknown; haftalik?: unknown } = {};
+  let b: { db?: unknown; ai?: unknown; bot?: unknown; haftalik?: unknown; tolov?: unknown } = {};
   try { b = await ctx.request.json(); } catch { b = {}; }
+  // Token to'lov so'rovlari: yuborilmay qolganlar (sb-yoz fonda yuborolmagan bo'lsa) — MONITOR_EGASI_ID shart emas (superadminlar bazadan).
+  if (b.tolov === true) return javob({ ok: true, tolov: await tolovSorovlarXabar(env) });
   const egasiSon = Number(env.MONITOR_EGASI_ID);
   const egasiBor = Number.isSafeInteger(egasiSon) && egasiSon > 0;
   // Bot avto-sozlash egasiga bog'liq emas: MONITOR_EGASI_ID bo'lmasa ham webhook/menyu/buyruqlar tuzatiladi.

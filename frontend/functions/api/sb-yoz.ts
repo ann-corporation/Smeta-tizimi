@@ -36,6 +36,8 @@ import { UY_OCHIQ_TA_SIR, uyOchiqTozala, uyOchiqYangila } from '../_shared/uy-oc
 import { ybAmalmi, ybYuk } from '../_shared/yuk-birjasi-yuk';
 import { TENDER_AMALLAR, tenderYuk } from '../_shared/tender-yuk';
 import { BUYURTMA_AMALLAR, buyurtmaYuk } from '../_shared/buyurtma-yuk';
+import { fonda } from '../_shared/telegram';
+import { type TolovSorovXabarEnv, tolovSorovlarXabar } from '../_shared/tolov-xabar';
 
 /** HR: jsonb obyektidan oq ro'yxatdagi skalyar maydonlarni oladi (matn ≤500); noto'g'ri tur yoki obyekt emas - null. */
 function hrPick(src: unknown, kalitlar: readonly string[]): Record<string, unknown> | null {
@@ -4122,6 +4124,10 @@ export const onRequestPost: PagesFunction<{
     }
     if (sotuvAmalmi(amal) && UY_OCHIQ_TA_SIR.has(amal) && natija?.ok !== false && typeof ctx.waitUntil === 'function') {
       ctx.waitUntil(uyOchiqYangila(ctx.env, Number((yuk as Record<string, unknown>).p_kompaniya_id), typeof natija?.eski_slug === 'string' ? natija.eski_slug : null).catch(() => {}));
+    }
+    /* Token to'lov so'rovi yaratildi -> superadminlarga Telegram xabari (fonda; xato javobni buzmaydi; zaxira: monitor {tolov:true}). */
+    if (amal === 'tolov_sorov_yarat_v1' && natija?.ok === true && natija.takror !== true) {
+      fonda(ctx, tolovSorovlarXabar(ctx.env as TolovSorovXabarEnv));
     }
     return Response.json({ ...natija, amal, ms: Date.now() - t0 });
 
