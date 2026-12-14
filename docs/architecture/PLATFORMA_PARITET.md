@@ -72,3 +72,18 @@ Holat: ranglar, o'lchamlar, shrift va holat yorliqlari allaqachon bitta manbada 
 | E3 | Windows: `DesktopPrefs.qobiq` (Sozlamalar, opt-in; eski menyu sukut), rail Bosh/Asboblar + obyekt tablari `QobiqIlova.obyektTablari`. Android: «Barcha ilovalar» `QobiqIlova.modulGuruhlari` (`ANDROID_MODUL`) bo'yicha guruhlangan; Android `HomeScreen` qobig'i o'zgarmadi (pastki 5 bo'lim) | shu PR |
 | E4 | Windows: `native = false` asboblar `openWeb(QobiqIlova.vebYol(kalit))` = `/q/a/<kalit>` (bitta `openWeb`, Disk ham shuni ishlatadi). Bir martalik bilet bilan kirish (ADR W1) — hali yo'q: brauzerda sayt o'z sessiyasi bilan ochiladi | shu PR (bilet — keyingi) |
 | E5 | Android: `iconFor()` (QNav ikonkasi + lucide zaxira), Hub qidiruv/bildirishnoma/menyu va `HomeScreen` pastki paneli `QIcons` ga; 11 ta yangi lucide vektor (`tools/gen-lucide.cjs`, `LUCIDE_DIR`). Qolgan ~220 `Icons.*` — keyingi PR lar | shu PR (boshlanishi) |
+
+## 5. Suhbatlar ro'yxati ilovalarda (2026-12-14, ILOVA-SUHBAT-ROYXAT-20261214)
+
+Manba bitta: sayt va ilovalar bir xil `POST /api/suhbat {amal:"royxat"}` (BFF `frontend/functions/api/suhbat.ts` -> Worker `workers/suhbat`) ni chaqiradi; server, Worker, BFF va migratsiya o'zgarmadi. Ilova qurilma Bearer'i bilan to'g'ridan-to'g'ri chaqiradi (BFF `sessiyaOl` Android/Windows Origin'ini allaqachon qabul qiladi); `/api/mobil/bff` ruxsat ro'yxatiga qo'shilmadi.
+
+| Qatlam | Nima | Sayt bilan moslik |
+|---|---|---|
+| `:shared` `core/suhbat/SuhbatKontrakt.kt` | v1 kontrakt modellari (`royxatElement`, `xabar`, profil, javob), id naqshi | `SuhbatKontraktTest` maydonlar, majburiylar, `turi` enum va id naqshini `workers/suhbat/kontrakt/v1/suhbat.schema.json` bilan solishtiradi |
+| `:shared` `core/suhbat/SuhbatRoyxat.kt` | tartib, birlashtirish, o'qilmaganlar jami, sarlavha, lotin/kirill qidiruv (mavjud `searchKey`), suhbat + obyekt aralash ro'yxati, vaqt yorlig'i | `frontend/src/suhbat/holat.ts`, `frontend/src/qobiq/bosh.ts` (`aralashRoyxat`, `sinovNomiMi`) |
+| `:shared` `core/suhbat/SuhbatKlient.kt` | `royxat()` (503 `SUHBAT_OCHIQ_EMAS` -> «yoqilmagan», tarmoq -> oflayn), `SuhbatYol.imzoliUrl` (bilet `/admin/suhbatlar?s=<id>`, zaxira `/q/bosh?s=<id>`, faqat o'z serverimiz) | `BILET_YOL` regex testda tekshiriladi |
+| `ui-common` `screens/Suhbatlar.kt` | `QSuhbatRoyxati`: avatar harflari, sarlavha, ko'rinish, vaqt, o'qilmagan nishon; bo'sh / oflayn / yoqilmagan / xato holatlari; yig'iladigan ro'yxat | — |
+| Android | qobiq «Bosh» (tab 3): «Mening ishim» tepada, bugungi ishlar pastda; obyekt qatori obyekt kartasini ochadi | klassik interfeys o'zgarmadi |
+| Windows | qobiq «Bosh» (`Mod.Today`, `DesktopPrefs.qobiq`): xuddi shunday; obyekt qatori Obyektlar moduliga o'tadi; chat — `openWebSigned(sv, bilet, veb)` | klassik interfeys o'zgarmadi |
+
+Hali yo'q: ilovada chat oynasi (qator saytdagi suhbatni brauzerda ochadi), jonli yangilanish (WebSocket) — ro'yxat ekran ochilganda, tugma va F5 bilan yangilanadi, fon so'rovi yo'q. Matnlar: `strings_suhbat_royxat.xml` (uz/ru/en; Windows `I18n.s` orqali o'qiydi).

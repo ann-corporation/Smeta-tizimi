@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="suhbat_r_sarlavha">My work</string>
+    <string name="suhbat_r_bosh">No chats yet. Start a new chat.</string>
+    <string name="suhbat_r_oflayn">Offline: showing the last loaded list.</string>
+    <string name="suhbat_r_yopiq">Chats are not enabled yet. Coming soon.</string>
+    <string name="suhbat_r_xato">Could not load chats.</string>
+    <string name="suhbat_r_yangilash">Refresh</string>
+    <string name="suhbat_r_yangi">New conversation</string>
+    <string name="suhbat_r_hammasi">All (%1$d)</string>
+    <string name="suhbat_r_kamroq">Show less</string>
+    <string name="suhbat_r_kecha">yesterday</string>
+    <string name="suhbat_r_siz">You:</string>
+    <string name="suhbat_r_nomalum">Chat</string>
+    <string name="suhbat_r_narxsiz">Rows without price: %1$d</string>
+    <string name="suhbat_r_qator">Estimate rows: %1$d</string>
+    <string name="suhbat_r_smeta_yoq">Estimate not uploaded yet</string>
+</resources>

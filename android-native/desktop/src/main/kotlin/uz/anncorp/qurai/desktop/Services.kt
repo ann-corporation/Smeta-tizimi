@@ -57,6 +57,8 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
         base = http,
         platform = uz.anncorp.smeta.core.data.PLATFORM_WINDOWS,
     )
+    /** Suhbatlar ro'yxati (POST /api/suhbat): sayt va Android bilan bitta BFF, qurilma Bearer'i [ApiClient.http] interceptor'i orqali. Demo'da ishlatilmaydi. */
+    val suhbat by lazy { uz.anncorp.smeta.core.suhbat.SuhbatKlient(realApi.http, base) }
     var session = SessionRepository(realApi, json); private set
     var jarvis = JarvisRepository(realApi); private set
 

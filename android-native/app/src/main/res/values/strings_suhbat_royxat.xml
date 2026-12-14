@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qobiq «Bosh»: suhbatlar ro'yxati (Android va Windows — Windows shu faylni I18n orqali o'qiydi). Matnlar saytdagi frontend/src/suhbat tarjimalari bilan bir xil. -->
+<resources>
+    <string name="suhbat_r_sarlavha">Mening ishim</string>
+    <string name="suhbat_r_bosh">Hali suhbat yo‘q. Yangi suhbat boshlang.</string>
+    <string name="suhbat_r_oflayn">Aloqa yo‘q: oxirgi yuklangan ro‘yxat.</string>
+    <string name="suhbat_r_yopiq">Suhbatlar hali yoqilmagan. Tez orada ishga tushadi.</string>
+    <string name="suhbat_r_xato">Suhbatlarni yuklab bo‘lmadi.</string>
+    <string name="suhbat_r_yangilash">Yangilash</string>
+    <string name="suhbat_r_yangi">Yangi suhbat</string>
+    <string name="suhbat_r_hammasi">Hammasi (%1$d)</string>
+    <string name="suhbat_r_kamroq">Kamroq</string>
+    <string name="suhbat_r_kecha">kecha</string>
+    <string name="suhbat_r_siz">Siz:</string>
+    <string name="suhbat_r_nomalum">Suhbat</string>
+    <string name="suhbat_r_narxsiz">Narxsiz qatorlar: %1$d</string>
+    <string name="suhbat_r_qator">Smeta qatorlari: %1$d</string>
+    <string name="suhbat_r_smeta_yoq">Smeta hali yuklanmagan</string>
+</resources>

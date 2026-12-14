@@ -55,7 +55,15 @@ suspend fun openWebSigned(sv: Services, kalit: String) {
     runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(url)) }
 }
 
-private fun sameServer(url: String): Boolean = runCatching {
-    val u = java.net.URI(url); val b = java.net.URI(BuildInfo.API_BASE)
-    u.scheme == b.scheme && u.host == b.host && u.port == b.port
-}.getOrDefault(false)
+/**
+ * Same as [openWebSigned] for a page given by its path pair (not a registry key), e.g. a chat: ticket path `/admin/suhbatlar?s=<id>`, plain page
+ * `/q/bosh?s=<id>`. The ticket / same-server / fallback rule is the shared `SuhbatYol.imzoliUrl` (Android uses the same function).
+ */
+suspend fun openWebSigned(sv: Services, biletYol: String, vebYol: String) {
+    if (sv.demo) { openWeb(vebYol); return }
+    val url = runCatching { uz.anncorp.smeta.core.suhbat.SuhbatYol.imzoliUrl(sv.api, biletYol, vebYol, BuildInfo.API_BASE) }.getOrNull()
+    if (url == null) { openWeb(vebYol); return }
+    runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(url)) }
+}
+
+private fun sameServer(url: String): Boolean = uz.anncorp.smeta.core.suhbat.SuhbatYol.bizningServer(url, BuildInfo.API_BASE)

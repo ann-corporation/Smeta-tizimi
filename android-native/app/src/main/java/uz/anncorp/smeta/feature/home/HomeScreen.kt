@@ -148,6 +148,10 @@ fun HomeScreen(
                 state.qobiq && tab == ASBOB_TAB -> QobiqAsboblarTab(onNative = { routeNative(it, { t -> tab = t }, onPickFakt, onPickPhoto, onJarvis, onRahbar, onZayavka, onModule) })
                 tab == OMBOR_TAB -> { BackHandler { tab = 0 }; uz.anncorp.smeta.feature.ombor.OmborSkladScreen(onZayavka, onM29) }
                 tab == 4 -> ProfileScreen(state, onTheme = vm::setTheme, onSwitch = { sheet = true }, onSignOut = vm::requestSignOut, onInvite = onInvite, onInvites = onInvites, onSettings = onSettings, onQobiq = vm::setQobiq)
+                // New shell's Bosh: chats + objects in one list (as the site's /q/bosh), today's items below. The classic UI is unchanged.
+                state.qobiq && tab == 3 -> uz.anncorp.smeta.feature.suhbat.SuhbatBosh(onOpenObject = openObject) {
+                    TabBody(state, tab, vm::load, openObject, onOpenFakt, onOpenApproval, { tab = it }, onOutbox, onPickFakt, onPickPhoto, vm::resumeOnboarding, onJarvis, onRahbar, onNotifications, onZayavka, onModule)
+                }
                 else -> TabBody(state, tab, vm::load, openObject, onOpenFakt, onOpenApproval, { tab = it }, onOutbox, onPickFakt, onPickPhoto, vm::resumeOnboarding, onJarvis, onRahbar, onNotifications, onZayavka, onModule)
             }
         }
