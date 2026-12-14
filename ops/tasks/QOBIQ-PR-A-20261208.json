@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/qobiq-pr-a",
   "base_sha": "64c9b3313",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     "frontend/src/qobiq/**",
     "frontend/src/suhbat/SuhbatlarSahifa.tsx",

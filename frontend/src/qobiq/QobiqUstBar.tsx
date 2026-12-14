@@ -5,7 +5,7 @@
  */
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Globe, Plus, Search } from 'lucide-react';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { sinovNomiMi } from '../umumiy/kontekst/sinovFiltr';
@@ -14,6 +14,7 @@ import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { turiPrefiksi } from '../umumiy/kontekst/IshJoyiAmallari';
 import { tizimdanChiq } from '../umumiy/kontekst/chiqish';
 import { tokenHolatOl } from '../api/t2-token';
+import { balansTingla } from '../lib/token/balans-signal';
 import { initsiallar } from '../components/akkaunt/akkaunt-lib';
 import { t } from '../i18n/til';
 import { balansMatni, balansSoni, shaxsiyIshJoyi } from './balans';
@@ -42,9 +43,22 @@ function useBalans(kompaniyaId: number | null) {
   });
 }
 
+/** Sarf/to'ldirish/o'qish xabari (shu oyna yoki ichidagi asbob oynasi): qiymat ma'lum — to'g'ridan-to'g'ri qo'yiladi,
+ *  noma'lum — bitta yengil qayta o'qish. Davriy so'rov yo'q. */
+function useBalansXabari() {
+  const qc = useQueryClient();
+  useEffect(() => balansTingla((x) => {
+    if (x.balans != null) {
+      OXIRGI_BALANS.set(x.kompaniyaId, x.balans);
+      if (qc.getQueryData(['qobiq-balans', x.kompaniyaId]) !== x.balans) qc.setQueryData(['qobiq-balans', x.kompaniyaId], x.balans);
+    } else void qc.invalidateQueries({ queryKey: ['qobiq-balans', x.kompaniyaId] });
+  }), [qc]);
+}
+
 export function Balanslar() {
   const k = useKompaniya();
   const navigate = useNavigate();
+  useBalansXabari();
   const shaxsiy = shaxsiyIshJoyi(k.kompaniyalar);
   const tashkilot = k.joriy && k.joriy.turi !== 'shaxsiy' ? k.joriy : null;
   const men = useBalans(shaxsiy?.id ?? null);
@@ -53,14 +67,15 @@ export function Balanslar() {
   const menTolaydi = !!k.joriy && k.joriy.turi === 'shaxsiy';
   const kompTolaydi = !!tashkilot;
   const och = () => navigate('/q/a/tokenlar');
-  const stil = (tolaydi: boolean) => `inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-2.5 text-[14px] hover:bg-surface-2 ${tolaydi ? 'font-bold text-text' : 'text-text-dim'}`;
+  /* Telefonda (< sm) yorliq yashiriladi — belgi + raqam doim ko'rinadi; panel torayganda balans siqilib yo'qolmaydi (shrink-0). */
+  const stil = (tolaydi: boolean) => `inline-flex h-9 items-center gap-1 rounded-md border border-border px-1.5 text-[14px] hover:bg-surface-2 sm:gap-1.5 sm:px-2.5 ${tolaydi ? 'font-bold text-text' : 'text-text-dim'}`;
   return (
-    <div className="flex items-center gap-1" data-testid="qobiq-balanslar">
-      <button type="button" onClick={och} className={stil(menTolaydi)} title={t('Shaxsiy hisob (shaxsiy ish joyi balansi)')} data-testid="balans-men">
-        <span aria-hidden="true">🪙</span> {t('Men')} <span className="tabular-nums">{balansMatni(men.data)}</span>
+    <div className="flex flex-shrink-0 items-center gap-1" data-testid="qobiq-balanslar">
+      <button type="button" onClick={och} className={stil(menTolaydi)} title={t('Shaxsiy hisob (shaxsiy ish joyi balansi)')} aria-label={`${t('Men')}: ${balansMatni(men.data)}`} data-testid="balans-men">
+        <span aria-hidden="true">🪙</span> <span className="hidden sm:inline">{t('Men')}</span> <span className="tabular-nums">{balansMatni(men.data)}</span>
       </button>
-      <button type="button" onClick={och} className={stil(kompTolaydi)} title={t('Kompaniya hisobi (tanlangan tashkilot balansi)')} data-testid="balans-kompaniya">
-        <span aria-hidden="true">🏢</span> {t('Kompaniya')} <span className="tabular-nums">{balansMatni(tashkilot ? komp.data : null)}</span>
+      <button type="button" onClick={och} className={stil(kompTolaydi)} title={t('Kompaniya hisobi (tanlangan tashkilot balansi)')} aria-label={`${t('Kompaniya')}: ${balansMatni(tashkilot ? komp.data : null)}`} data-testid="balans-kompaniya">
+        <span aria-hidden="true">🏢</span> <span className="hidden sm:inline">{t('Kompaniya')}</span> <span className="tabular-nums">{balansMatni(tashkilot ? komp.data : null)}</span>
       </button>
     </div>
   );
@@ -80,7 +95,7 @@ export function IshJoyiTanlagich() {
         data-testid="qobiq-ish-joyi"
         value={qiymat}
         onChange={(e) => { const v = e.target.value; if (v === 'global') k.globalGa(); else if (v) k.tanla(Number(v)); }}
-        className="max-w-[170px] cursor-pointer truncate rounded-md border border-border bg-surface-2 px-2 py-1.5 text-[14px] font-medium text-text outline-none focus:border-accent/50 md:max-w-[240px]"
+        className="min-w-0 max-w-[170px] cursor-pointer truncate rounded-md border border-border bg-surface-2 px-2 py-1.5 text-[14px] font-medium text-text outline-none focus:border-accent/50 md:max-w-[240px]"
       >
         {qiymat === '' && <option value="" disabled>{t('— kompaniyani tanlang —')}</option>}
         {k.superadmin && <option value="global">{`🌐 ${t('Global rejim')}`}</option>}
