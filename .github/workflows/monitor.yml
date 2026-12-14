@@ -66,7 +66,8 @@ jobs:
           code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/telegram/monitor" \
             -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" --data '{"ai":true}' --max-time 60 || echo 000)
           echo "HTTP $code"; head -c 200 resp.json; echo
-          if [ "$code" != "200" ]; then echo "::warning::AI holat tekshiruvi muvaffaqiyatsiz (HTTP $code)"; fi      - name: Telegram bot webhook sog'ligi (soatiga 1 marta)
+          if [ "$code" != "200" ]; then echo "::warning::AI holat tekshiruvi muvaffaqiyatsiz (HTTP $code)"; fi
+      - name: Telegram bot webhook sog'ligi (soatiga 1 marta)
         # Jim webhook ko'rinadigan bo'lsin: getWebhookInfo (URL, oxirgi yetkazish xatosi, navbat). Faqat o'qiydi — setWebhook chaqirilmaydi.
         # Muammo bo'lsa server egasiga bot orqali yozadi (bir xil muammo 6 soatda bir marta). Bot orqali yetmasa — TELEGRAM_ALERT_* zaxira kanali.
         run: |
