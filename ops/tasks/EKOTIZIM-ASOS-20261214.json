@@ -7,7 +7,7 @@
   "base_sha": "dd8215b7f",
   "status": "in_review",
   "owns": [
-    ".github/workflows/ekotizim-asos-sql.yml",
+    ".github/workflows/tomon-bolim-sql.yml",
     "supabase/migrations/20270212004400_t2_tomon_qidir_hamkor_v1.sql",
     "supabase/migrations/20270212004400_t2_tomon_qidir_hamkor_v1.rollback.sql",
     "supabase/migrations/20270212004400_t2_tomon_qidir_hamkor_v1.acceptance.sql",
