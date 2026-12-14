@@ -9,6 +9,7 @@
  *   GET /api/bitim?kompaniya_id=7[&obyekt_id=31]        -> t2_bitim_royxat_v1 (faqat o'z bitimlari, summasiz)
  *   GET /api/bitim?kompaniya_id=7&bitim_id=12           -> t2_bitim_ol_v1
  *   GET /api/bitim?kompaniya_id=7&obyekt_id=31&pasport=1 -> t2_obyekt_pasport_v1
+ *   GET /api/bitim?kompaniya_id=7&obyekt_id=31&sarlavha=1 -> { pasport, bitimlar } (yuqoridagi ikkisi, bitta so'rovda; qobiq Obyekt sarlavhasi)
  */
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
@@ -35,6 +36,30 @@ export function bitimSorovi(q: URLSearchParams): { rpc: string; yuk: Yuk } | str
   return { rpc: RPC.royxat, yuk: { p_kompaniya_id: k, p_obyekt_id: ob ? Number(ob) : null } };
 }
 
+/**
+ * Obyekt sarlavhasi (qobiq F2): pasport + shu obyektdagi bitimlar BITTA so'rovda (ikki RPC parallel; so'rov byudjeti ≤3).
+ * `sarlavha=1` faqat `obyekt_id` bilan; boshqa hamma qoida (tomon bo'lmasa TOPILMADI) o'sha RPC larda.
+ */
+export function sarlavhaSorovlari(q: URLSearchParams): { pasport: { rpc: string; yuk: Yuk }; royxat: { rpc: string; yuk: Yuk } } | string | null {
+  if (q.get('sarlavha') !== '1') return null;
+  if (!sonmi(q.get('kompaniya_id'))) return 'kompaniya_id kerak';
+  if (!sonmi(q.get('obyekt_id'))) return 'obyekt_id kerak';
+  const k = Number(q.get('kompaniya_id')); const ob = Number(q.get('obyekt_id'));
+  return {
+    pasport: { rpc: RPC.pasport, yuk: { p_kompaniya_id: k, p_obyekt_id: ob } },
+    royxat: { rpc: RPC.royxat, yuk: { p_kompaniya_id: k, p_obyekt_id: ob } },
+  };
+}
+
+/** Egasi bo'lmagan tomonga boshqa ishtirokchilar nomlari ko'rinmaydi: `egasimi` aniq `true` bo'lmasa `ishtirokchilar` olib tashlanadi (fail-closed). */
+export function pasportTozala(p: unknown): unknown {
+  if (!p || typeof p !== 'object') return null;
+  const x = p as Yuk;
+  if (x.egasimi === true) return x;
+  const { ishtirokchilar: _yashirin, ...qolgan } = x;
+  return qolgan;
+}
+
 const JAVOB = { headers: { 'Cache-Control': 'no-store' } };
 
 /** PostgREST xatosini tushunarli javobga aylantiradi (ichki matn sizdirilmaydi). */
@@ -52,12 +77,28 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   if (!sess) return Response.json({ ok: false, error: 'Kirish talab qilinadi' }, { status: 401 });
   const actor = sess.foydalanuvchi_id as number;
   if (!Number.isSafeInteger(actor) || actor <= 0) return Response.json({ ok: false, error: 'Sessiyada foydalanuvchi yo‘q' }, { status: 401 });
-  const s = bitimSorovi(new URL(ctx.request.url).searchParams);
-  if (typeof s === 'string') return Response.json({ ok: false, error: s }, { status: 400 });
-  const r = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/' + s.rpc, {
-    method: 'POST', headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_actor_id: actor, ...s.yuk }),
+  const qs = new URL(ctx.request.url).searchParams;
+  const rpcChaqir = (x: { rpc: string; yuk: Yuk }) => fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL!) + '/rest/v1/rpc/' + x.rpc, {
+    method: 'POST', headers: { apikey: ctx.env.SUPABASE_KEY!, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_actor_id: actor, ...x.yuk }),
   });
+  const sar = sarlavhaSorovlari(qs);
+  if (typeof sar === 'string') return Response.json({ ok: false, error: sar }, { status: 400 });
+  if (sar) {
+    const [rp, rr] = await Promise.all([rpcChaqir(sar.pasport), rpcChaqir(sar.royxat)]);
+    const [tp, tr] = await Promise.all([rp.text(), rr.text()]);
+    if (!rp.ok) { const e = xatoJavobi(tp); return Response.json(e.body, { status: e.status, ...JAVOB }); }
+    if (!rr.ok) { const e = xatoJavobi(tr); return Response.json(e.body, { status: e.status, ...JAVOB }); }
+    try {
+      const p = JSON.parse(tp) as Yuk; const l = JSON.parse(tr) as Yuk;
+      // Obyekt ko'rinmasa (tomon ham, egasi ham emas) — pasport RPC TOPILMADI qaytaradi: bitimlar ham ko'rsatilmaydi.
+      if (p.ok === false) return Response.json(p, JAVOB);
+      return Response.json({ ok: true, pasport: pasportTozala(p.pasport), bitimlar: l.ok === false ? [] : (l.bitimlar ?? []) }, JAVOB);
+    } catch { return Response.json({ ok: false, error: 'Noto‘g‘ri javob' }, { status: 502, ...JAVOB }); }
+  }
+  const s = bitimSorovi(qs);
+  if (typeof s === 'string') return Response.json({ ok: false, error: s }, { status: 400 });
+  const r = await rpcChaqir(s);
   const text = await r.text();
   if (!r.ok) { const e = xatoJavobi(text); return Response.json(e.body, { status: e.status, ...JAVOB }); }
   try { return Response.json(JSON.parse(text), JAVOB); } catch { return Response.json({ ok: false, error: 'Noto‘g‘ri javob' }, { status: 502, ...JAVOB }); }

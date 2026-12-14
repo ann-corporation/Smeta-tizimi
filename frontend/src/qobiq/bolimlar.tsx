@@ -18,7 +18,7 @@ import { useKutilmoqda } from './useKutilmoqda';
 import { useQobiqQidiruv } from './QobiqUstBar';
 import { boshObyekti, kutilganObyektBoyicha, type BoshObyekt } from './bosh';
 import {
-  QOBIQ_REESTR, QOBIQ_UY, asboblarPanjarasi, obyektQoshilgan, obyektSahifasiMi, obyektTablari, oxirgiObyektOl, oxirgiObyektYoz, oxirgiOl, oxirgiYoz,
+  QOBIQ_REESTR, QOBIQ_UY, asboblarPanjarasi, obyektQoshilgan, obyektSahifasiMi, oxirgiObyektOl, oxirgiObyektYoz, oxirgiOl, oxirgiYoz,
   oynaManzili, pinAlmashtir, pinOl, qobiqYoliga, qoshishBandlari, sahifaKalitKorinadi, type Oxirgi,
 } from './reestr';
 import type { BoshProps as SuhbatBoshProps } from '../suhbat/SuhbatlarSahifa';
@@ -71,28 +71,10 @@ function BoshEkran() {
   );
 }
 
+/* Obyekt sahifasi (F2): sarlavha + 4 tab (qobiq/obyekt). Alohida bo'lak — Bosh ro'yxati yengil qoladi. */
+const ObyektSahifa = lazy(() => import('./obyekt/ObyektSahifa'));
 function ObyektOyna({ obyekt, tab, nk }: { obyekt: BoshObyekt; tab: string | null; nk: ReturnType<typeof useNavKontekst> }) {
-  const [, setP] = useSearchParams();
-  const tablar = useMemo(() => obyektTablari(nk, obyekt.id, obyekt.loyihaId), [nk, obyekt.id, obyekt.loyihaId]);
-  const faol = tablar.find((x) => x.kod === tab) ?? tablar[0] ?? null;
-  return (
-    <div className="flex h-full min-h-0 flex-col" data-testid="obyekt-oyna">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-        <Orqaga nom={obyekt.nom} />
-        <h2 className="min-w-0 flex-1 truncate text-base font-semibold" data-testid="obyekt-sarlavha">{obyekt.nom}</h2>
-      </div>
-      {tablar.length > 0 && (
-        <nav aria-label={t('Obyekt bo‘limlari')} data-testid="obyekt-tablar" className="flex flex-shrink-0 gap-1 overflow-x-auto border-b border-border px-2">
-          {tablar.map((x) => (
-            <button key={x.kod} type="button" data-testid={`obyekt-tab-${x.kod}`} aria-current={faol?.kod === x.kod ? 'page' : undefined}
-              onClick={() => setP((p) => { const n = new URLSearchParams(p); n.set('tab', x.kod); return n; })}
-              className={`shrink-0 border-b-2 px-3 py-2.5 text-[15px] ${faol?.kod === x.kod ? 'border-accent font-semibold text-accent' : 'border-transparent text-text-dim hover:text-text'}`}>{t(x.nom)}</button>
-          ))}
-        </nav>
-      )}
-      <div className="min-h-0 flex-1">{faol ? <AsbobOyna manzil={faol.manzil} sarlavha={`${obyekt.nom} · ${t(faol.nom)}`} /> : <p className="p-6 text-[15px] text-text-dim">{t('Bu obyektda ochiladigan bo‘lim yo‘q.')}</p>}</div>
-    </div>
-  );
+  return <Suspense fallback={<SahifaYuklanmoqda />}><ObyektSahifa obyekt={obyekt} tab={tab} nk={nk} /></Suspense>;
 }
 
 function BugunOyna({ oxirgi, qosh }: { oxirgi: Oxirgi[]; qosh: ReactNode }) {

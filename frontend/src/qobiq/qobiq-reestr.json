@@ -65,6 +65,27 @@
     { "kod": "pul", "nom": "Pul", "sahifa": "moliya" },
     { "kod": "ombor", "nom": "Ombor", "sahifa": "logistika" }
   ],
+  "obyektSahifa": {
+    "izoh": "F2: Obyekt sahifasi (egasi 08.12 Variant A). Tablar tartibi shu yerda; sahifa=null — tab o'z ekraniga ega (kalitsiz). Og'ir bandlar (hujjatTugmalari) tugma orqali, mavjud sahifa o'ng oynada. Ekranni munosabat belgilaydi: obyekt egasi bo'lmagan tomon faqat `faqatTomon` tablarini ko'radi.",
+    "tablar": [
+      { "kod": "holat", "nom": "Smeta va fakt", "sahifa": "holat" },
+      { "kod": "fakt", "nom": "Fakt", "sahifa": "fakt" },
+      { "kod": "hujjatlar", "nom": "Hujjatlar", "sahifa": "documents" },
+      { "kod": "boshqa", "nom": "Boshqa", "sahifa": null },
+      { "kod": "bitimlar", "nom": "Bitimlar", "sahifa": null, "faqatTomon": true }
+    ],
+    "boshqaTugmalari": [
+      { "kod": "f2", "nom": "F-2", "sahifa": "f2-tayyorlash" },
+      { "kod": "pul", "nom": "Pul", "sahifa": "moliya" },
+      { "kod": "ombor", "nom": "Ombor", "sahifa": "logistika" }
+    ],
+    "hujjatTugmalari": [
+      { "kod": "aosr", "nom": "AOSR", "sahifa": "aosr" },
+      { "kod": "f2-reestr", "nom": "F-2 reestri", "sahifa": "f2-reestr" },
+      { "kod": "nakopitelniy", "nom": "Nakopitelniy", "sahifa": "nakopitelniy" },
+      { "kod": "disk", "nom": "Disk", "sahifa": "documents" }
+    ]
+  },
   "asbobNomlari": {
     "f2-tayyorlash": "F-2",
     "holat": "Smeta va fakt",
