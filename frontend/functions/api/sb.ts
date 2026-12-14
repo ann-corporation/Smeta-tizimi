@@ -342,6 +342,12 @@ export const onRequestPost: PagesFunction<{
         rahbar_pult_v1: 'kompaniya_actor',
         /* NARX-DINAMIKA R1: «Real foyda/zarar» — obyekt qiymati tanlangan narx manbasida. `stable`; a'zolik + financial.read RPC ichida. */
         rahbar_pult_pnl_v1: 'obyekt_kompaniya_actor',
+        /* Material izi 1-bosqich (20270212009100): obyekt chiqimlari -> smeta qatori/ishi. stable; a'zolik + fakt.read RPC ichida, actor sessiyadan. */
+        m29_chiqim_izi_v1: 'obyekt_kompaniya_actor',
+        /* Material izi 2-bosqich (20270212009200): obyekt MJSh holati, partiya izi (ixtiyoriy nomi), shaxsiy navbat. STABLE. */
+        sklad_mjsh_holat_v1: 'obyekt_kompaniya_actor',
+        sklad_partiya_izi_v1: 'obyekt_kompaniya_actor',
+        sklad_navbatim_v1: 'kompaniya_actor',
         /* Moslash qutisi (2026-11-14): kunlik avtomat tekshiruvlar bitta ro'yxatda. FAQAT O'QISH; `stable`; a'zolik + financial.read ichida. */
         moslash_qutisi_v1: 'kompaniya_actor',
         /* Egasi 2026-10-02: token balansi, tarif, narxlar, harakatlar (sotiladigan PTO). */
@@ -532,6 +538,14 @@ export const onRequestPost: PagesFunction<{
           const lim = Number(limit);
           if (!Number.isInteger(lim) || lim < 1 || lim > 1000) return Response.json({ ok: false, error: 'limit 1..1000' });
           q.set('p_limit', String(lim));
+        }
+      }
+      if (so.soro === 'sklad_partiya_izi_v1') {
+        const { nomi: nomiXom } = so as { nomi?: unknown };
+        if (nomiXom != null && String(nomiXom).trim() !== '') {
+          const nomi = String(nomiXom).trim();
+          if (nomi.length > 500) return Response.json({ ok: false, error: 'nomi juda uzun' });
+          q.set('p_nomi', nomi);
         }
       }
       if (so.soro === 'nakrutka_koef_ol_v1' || so.soro === 'obyekt_nakrutka_v1') {
