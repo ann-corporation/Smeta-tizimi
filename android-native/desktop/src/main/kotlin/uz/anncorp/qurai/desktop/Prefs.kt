@@ -39,4 +39,10 @@ object DesktopPrefs {
     var lang by mutableStateOf(runCatching { langFile.readText().trim().takeIf { it in I18n.languages } }.getOrNull() ?: "uz")
         private set
     fun chooseLang(v: String) { if (v !in I18n.languages) return; lang = v; runCatching { langFile.writeText(v) } }
+
+    /** New Telegram-like shell (rail: Bosh / Asboblar, like the site's `/q`). Opt-in like on the website; the classic 7-section menu stays the default (qobiq.txt: on | off). */
+    private val qobiqFile = java.io.File(AppPaths.root, "qobiq.txt")
+    var qobiq by mutableStateOf(runCatching { qobiqFile.readText().trim() == "on" }.getOrDefault(false))
+        private set
+    fun chooseQobiq(v: Boolean) { qobiq = v; runCatching { qobiqFile.writeText(if (v) "on" else "off") } }
 }

@@ -60,3 +60,15 @@ Qoida: yangi endpoint `MOBIL_PATH` + `amalRuxsat` darvozasiga qo'shiladi (`bff.t
 | P2 | Avto-yangilash, imzo, qulf | `RELIZ_KANALLAR_WINDOWS_ANDROID.md` |
 | P2 | Narx dinamikasi | avval sayt + BFF, keyin ikkala ilova |
 | P3 | Smeta tahrir | ikkala ilovada ham web-only qoladi (offlayn nizo qoidalari yo'q) |
+
+## 4. Bitta ekotizim: bosqichlar (2026-12-13, ILOVA-QOBIQ-REESTR-20261213)
+
+Holat: ranglar, o'lchamlar, shrift va holat yorliqlari allaqachon bitta manbada (`design/tokens.json` -> sayt CSS/TS + `ui-common` `DesignTokens.kt`); ikkala ilova `QuraiTheme` va `QNav` ni ulashadi, qo'lda yozilgan rang deyarli yo'q. Asosiy farq endi **qobiq**: sayt 08.12 dan yangi Telegramsimon qobiqqa (`/q/*`, `frontend/src/qobiq/qobiq-reestr.json`: Bosh + Asboblar, obyekt tablari) o'tmoqda, Windows va Android esa eski 7 bo'limli menyuda (`QNav`).
+
+| Bosqich | Nima | Holat |
+|---|---|---|
+| E1 | `qobiq-reestr.json` ning aynan nusxasi `:shared` resursida (`frontend/scripts/qobiq-reestr-ilova.mjs`, sayt testi `src/lib/ilova/qobiq-reestr-ilova.test.ts` eskirganini rad etadi) + Kotlin modeli `core/qobiq/QobiqReestr.kt` (sahifa kaliti -> QNav id, yo'q bo'lsa «vebda ochish») + testlar | shu PR |
+| E2 | `ui-common` `nav/QobiqShell.kt`: `QNavRail` (72dp) + `QQobiqShell` (rail / pastki hujayralar, `BottomCell` qayta ishlatilgan) + `QAsboblar` panjara («Veb» chip) + `QNav.asbobIcon`; obyekt tablari — mavjud `QTabs`. `ui-common` :shared ni bilmaydi: reestr oddiy qiymatlarga o'tkaziladi | shu PR |
+| E3 | Windows: `DesktopPrefs.qobiq` (Sozlamalar, opt-in; eski menyu sukut), rail Bosh/Asboblar + obyekt tablari `QobiqIlova.obyektTablari`. Android: «Barcha ilovalar» `QobiqIlova.modulGuruhlari` (`ANDROID_MODUL`) bo'yicha guruhlangan; Android `HomeScreen` qobig'i o'zgarmadi (pastki 5 bo'lim) | shu PR |
+| E4 | Windows: `native = false` asboblar `openWeb(QobiqIlova.vebYol(kalit))` = `/q/a/<kalit>` (bitta `openWeb`, Disk ham shuni ishlatadi). Bir martalik bilet bilan kirish (ADR W1) — hali yo'q: brauzerda sayt o'z sessiyasi bilan ochiladi | shu PR (bilet — keyingi) |
+| E5 | Android: `iconFor()` (QNav ikonkasi + lucide zaxira), Hub qidiruv/bildirishnoma/menyu va `HomeScreen` pastki paneli `QIcons` ga; 11 ta yangi lucide vektor (`tools/gen-lucide.cjs`, `LUCIDE_DIR`). Qolgan ~220 `Icons.*` — keyingi PR lar | shu PR (boshlanishi) |
