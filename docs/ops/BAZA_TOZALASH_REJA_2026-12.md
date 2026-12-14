@@ -190,3 +190,16 @@ Prod holati (migratsiyalar qo'llanganmi, workflow ishlayaptimi, haqiqiy xato kod
 - Qo'lda: VACUUM FULL `t2_smeta_revision`, `t2_signal` -> baza 459 -> 453 MB.
 - `t2_qator_bl_nom_fts` (6.6 MB, idx_scan=0) o'chirilmaydi: smeta-ai/jarvis/studio qidiruv funksiyalari ishlatadi.
 - Katta jadvallar (t2_qator, t2_akt_qator, muhr) VACUUM FULL vaqtincha +55..90 MB talab qiladi: baza ~450 MB da 500 MB dan oshadi. Avval snapshot sovutilib `snapshot.bolak_mazmun` siqiladi (yengil), keyin joy bo'lsa qolganlari.
+
+## 2026-12-14 kunduzi: qator muhrlari nega arxivlanmaydi (Claude)
+
+- Fakt: `t2_qator_muhr_sovuq` da bitta blok (3000 qator, 2026-12-03 03:17 UTC, cron vaqti emas). Issiq: 138 704 qator. Worker cron hech qachon muhr bloki yaratmagan.
+- Deploy qilingan Worker (`smeta-mcp`): yangi muhr kodi (90 s byudjet, nomzod v2) bor, gzip hali `level: 9`.
+- Sabab (kuchli taxmin, Worker logi ko'rilmagan): bitta cron chaqiruvida avval snapshot qismi (20 s, 3-8 ta ~2,3 MB blok), keyin muhr qismi
+  3000 qatorlik blok (~1,9 MB matn: gzip + gunzip + JSON.parse + 2x sha256, lokal o'lchov ~130 ms CPU) — Pages'da 1 ta 2,3 MB snapshot bloki ham
+  vaqti-vaqti bilan 1102 oladi, demak CPU chegarasi past (Free reja). Chaqiruv CPU dan oshib o'ldiriladi, muhr bloki yozilmaydi, log ham qolmaydi.
+- DB tomoni sog'lom: nomzod_v2 3,4 s, oqi_v1 (3000 qator) 2,6 s / (500 qator) 1,4 s, 311 KB.
+- Tuzatish (PR): muhr sovutish Pages `/api/arxiv-tick { amal:'muhr' }` ga: chaqiruvga BITTA 500 qatorlik blok, workflow'da alohida bosqich
+  (120 chaqiruv, 3 ketma-ket xatoga chidamli). Mexanizm bitta: `sovutMuhrBlokAloqa` (SQL va RPC adapterlari). Worker'da `MUHR_SOVUT_OFF=1`
+  (keyingi qo'lda deploy bilan). Ikki sikl ham bir martalik `{"ok":false}` dan keyin to'xtamaydi.
+- Kutiladigan foyda: 138 704 qator / 500 = ~278 chaqiruv (~2 kecha). Joy faqat `VACUUM FULL public.t2_qator_muhr` dan keyin qaytadi (tunda).
