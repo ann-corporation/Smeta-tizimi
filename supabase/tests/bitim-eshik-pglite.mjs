@@ -57,7 +57,8 @@ await db.exec(`
   create table public.t2_lab_sinov_sorov(murojaat_id bigint primary key, kompaniya_id bigint, lab_kompaniya_id bigint, obyekt_id bigint, natija text, protokol_raqam text);
   -- Stublar: audit; DB limit (haqiqiysi t2_kirish_limit jadvali bilan, bu yerda doim ruxsat).
   create function public.t2_audit_yoz(a bigint, b text, c text, d bigint, e text, f text, g bigint) returns void language sql as $$ select $$;
-  create function public._t2_kirish_limit_v1(p_tur text, p_kalit text, p_oyna interval, p_max integer) returns boolean language sql as $$ select true $$;
+  create table public.lim_log(tur text, kalit text, maks integer);
+  create function public._t2_kirish_limit_v1(p_tur text, p_kalit text, p_oyna interval, p_max integer) returns boolean language sql as $$ insert into public.lim_log values (p_tur, p_kalit, p_max); select true $$;
 `);
 await db.exec(extract(await sql('20260914120000_t2_platforma_superadmin_context_v1.sql'), 'create or replace function public.t2_platforma_superadmin(', ['\n$$;']));
 await db.exec(extract(await sql('20260905150000_t2_actor_azo_tekshir_for_share_regression_fix.sql'), 'create or replace function public.t2_actor_kompaniya_azo_tekshir(', ['\nend $function$;']));
@@ -163,6 +164,7 @@ r = await call('t2_bitim_eshik_karta_amal_v1', sessX, KI, 'imzola');
 assert.equal(r.takror, true);
 let kk = (await call('t2_bitim_eshik_ol_v1', sessX)).kartalar.find((x) => x.id === KI);
 assert.equal(kk.holat, 'bajarildi'); assert.match(kk.bajardi_nom, /Ali Valiyev/);
+assert.equal(kk.bajardi_usul, 'havola', 'mehmon imzosi tasdiqlanmagan (havola orqali) deb saqlanadi');
 const kop2 = randomUUID();
 r = await call('t2_bitim_eshik_karta_qosh_v1', sessX, 'ijro', 'yuklama', 'Yetkazish hajmi', 'Bugun 12 m3', { hajm: 12, birlik: 'm3' }, null, kop2);
 assert.equal(r.ok, true);
@@ -186,10 +188,11 @@ assert.equal((await call('t2_bitim_mehmon_talab_v1', uNT, NT, sessX)).code, 'O_Z
 r = await call('t2_bitim_mehmon_talab_v1', uDir, DIR, sessX);
 assert.equal(r.ok, true); assert.equal(r.bitim_id, B2);
 assert.equal((await call('t2_bitim_mehmon_talab_v1', uDir, DIR, sessX)).takror, true);
-assert.equal((await call('t2_bitim_mehmon_talab_v1', uBet, BET, sessX)).code, 'TOMON_BAND');
+assert.equal((await call('t2_bitim_mehmon_talab_v1', uBet, BET, sessX)).code, 'SESSIYA_YOQ', 'da\'vodan keyin eski sessiya boshqa kompaniya uchun yaroqsiz');
 assert.equal((await call('t2_bitim_suhbat_v1', uDir, DIR, B2)).ok, true, 'da\'vodan keyin to\'liq tomon');
 assert.equal((await call('t2_bitim_eshik_kir_v1', tokX, xesh('s9'), 'Boshqa', null, null, null)).code, 'TAKLIF_YOQ');
-assert.equal((await call('t2_bitim_eshik_ol_v1', sessX)).mehmon.kompaniya_bor, true);
+assert.equal((await call('t2_bitim_eshik_ol_v1', sessX)).code, 'SESSIYA_YOQ', 'da\'vodan keyin mehmon sessiyalari yopiladi');
+assert.equal((await q('select holat from public.t2_bitim_mehmon where bitim_id=$1', [B2]))[0].holat, 'chiqgan');
 ok('da\'vo: tomon o\'rni kompaniyaga o\'tadi, taklif ishlatildi, ikkinchi da\'vo/begona rad');
 
 // 8. Yangi bitim (mustaqil) + muddat/bekor
@@ -223,7 +226,12 @@ const sess3b = xesh('sess3b');
 const KM = (await call('t2_bitim_karta_qosh_v1', uNT, NT, BM, 'kelishuv', 'imzo', 'Shartnoma', null, null, 'ijrochi', null, randomUUID())).karta_id;
 assert.equal((await call('t2_bitim_eshik_karta_amal_v1', sess3b, KM, 'imzola')).ok, true);
 ro = (await call('t2_bitim_royxat_v1', uNT, NT, OB)).bitimlar.find((x) => x.id === BM);
+assert.equal(ro.holat_chizigi.joriy, 'kelishuv', 'mehmon (havola) imzosi qadamni YOPMAYDI - tasdiqlanmagan');
+const KM2 = (await call('t2_bitim_karta_qosh_v1', uNT, NT, BM, 'kelishuv', 'imzo', 'A\'zo imzosi', null, null, 'buyurtmachi', null, randomUUID())).karta_id;
+assert.equal((await call('t2_bitim_karta_amal_v1', uNT, NT, BM, KM2, 'imzola')).ok, true);
+ro = (await call('t2_bitim_royxat_v1', uNT, NT, OB)).bitimlar.find((x) => x.id === BM);
 assert.equal(ro.holat_chizigi.joriy, 'ijro'); assert.equal(ro.holat_chizigi.qadamlar[0].bajarildi, true);
+assert.equal((await q('select bajardi_usul from public.t2_bitim_karta where id=$1', [KM2]))[0].bajardi_usul, 'hisob');
 // bekor: mehmon chiqariladi
 assert.equal((await call('t2_bitim_taklif_bekor_v1', uNT, NT, BM)).chiqarilgan_mehmon, 1);
 assert.equal((await call('t2_bitim_eshik_ol_v1', sess3b)).code, 'SESSIYA_YOQ');
@@ -232,7 +240,48 @@ await denied('t2_bitim_taklif_bekor_v1', uUsta, NT, BM);
 const tok4 = xesh('tok4'); assert.equal((await call('t2_bitim_taklif_yarat_v1', uNT, NT, BM, tok4, 'havola', 1, randomUUID())).ok, true);
 await q(`update public.t2_bitim_taklif set muddat = now() - interval '1 minute' where token_xesh = $1`, [tok4]);
 assert.equal((await call('t2_bitim_eshik_kir_v1', tok4, xesh('s4'), 'Vali', null, null, null)).code, 'TAKLIF_YOQ');
-ok('yangi bitim: mustaqil/shartnomadan, validatsiya, idempotent, imzo qadamni yopadi, bekor mehmonni chiqaradi, muddat');
+ok('yangi bitim: mustaqil/shartnomadan, validatsiya, idempotent, faqat hisobli imzo qadamni yopadi, bekor mehmonni chiqaradi, muddat');
+
+// 9. M2: sessiya taklifga bog'liq; yangi havola / da'vo / chiqarish mehmonlarni yopadi
+const tok5 = 'tok5-' + randomUUID();
+assert.equal((await call('t2_bitim_taklif_yarat_v1', uNT, NT, BM, xesh(tok5), 'havola', 24, randomUUID())).ok, true);
+const sA = xesh('sA'), sB = xesh('sB'), sC = xesh('sC');
+for (const [sx, ism] of [[sA, 'Mehmon A'], [sB, 'Mehmon B'], [sC, 'Mehmon C']]) assert.equal((await call('t2_bitim_eshik_kir_v1', xesh(tok5), sx, ism, null, null, 'ip1')).ok, true);
+// bitta mehmonni egasi chiqaradi
+const mB = (await one('select id from public.t2_bitim_mehmon where sessiya_xesh=$1', [sB])).id;
+await denied('t2_bitim_mehmon_chiqar_v1', uUsta, NT, BM, mB);
+assert.equal((await call('t2_bitim_mehmon_chiqar_v1', uBeg, BEG, BM, mB)).code, 'TOPILMADI');
+assert.equal((await call('t2_bitim_mehmon_chiqar_v1', uNT, NT, BM, mB)).ok, true);
+assert.equal((await call('t2_bitim_eshik_ol_v1', sB)).code, 'SESSIYA_YOQ');
+assert.equal((await call('t2_bitim_eshik_ol_v1', sA)).ok, true);
+assert.equal((await call('t2_bitim_mehmon_chiqar_v1', uNT, NT, BM, mB)).code, 'TOPILMADI', 'qayta chiqarib bo\'lmaydi');
+// taklif muddati o'tsa sessiya ham o'ladi
+await q('update public.t2_bitim_taklif set muddat = now() - interval \'1 minute\' where token_xesh = $1', [xesh(tok5)]);
+assert.equal((await call('t2_bitim_eshik_ol_v1', sA)).code, 'SESSIYA_YOQ', 'muddati o\'tgan taklif sessiyani ham yopadi');
+await q('update public.t2_bitim_taklif set muddat = now() + interval \'1 hour\' where token_xesh = $1', [xesh(tok5)]);
+assert.equal((await call('t2_bitim_eshik_ol_v1', sA)).ok, true);
+// yangi havola yaratilsa eski havoladagi mehmonlar chiqadi
+assert.equal((await call('t2_bitim_taklif_yarat_v1', uNT, NT, BM, xesh('tok6'), 'havola', 24, randomUUID())).ok, true);
+assert.equal((await call('t2_bitim_eshik_ol_v1', sA)).code, 'SESSIYA_YOQ'); assert.equal((await call('t2_bitim_eshik_ol_v1', sC)).code, 'SESSIYA_YOQ');
+ok('M2: sessiya taklifga bog\'liq (muddat), yangi havola/da\'vo/chiqarish mehmonlarni yopadi');
+
+// 10. L3: limit kalitlari va kvotalar
+await q('delete from public.lim_log');
+assert.equal((await call('t2_bitim_eshik_kir_v1', xesh('tasodifiy-' + randomUUID()), xesh('sz'), 'Ali Valiyev', null, null, null)).code, 'TAKLIF_YOQ');
+const lg = await q('select tur, kalit, maks from public.lim_log');
+assert.equal(lg.filter((x) => x.tur === 'bitim_eshik_kir').length, 0, 'tasodifiy token limit qatori yaratmaydi');
+assert.deepEqual(lg.map((x) => [x.tur, x.kalit, x.maks]), [['bitim_eshik_ip', 'ip-yoq', 400]], 'IP yo\'q bo\'lsa ham zaxira kalit bilan limit');
+// mehmon kvotasi: faqat o'ziniki
+const tok7 = 'tok7-' + randomUUID();
+assert.equal((await call('t2_bitim_taklif_yarat_v1', uNT, NT, BM, xesh(tok7), 'havola', 24, randomUUID())).ok, true);
+const s1 = xesh('s1'), s2 = xesh('s2');
+assert.equal((await call('t2_bitim_eshik_kir_v1', xesh(tok7), s1, 'Birinchi', null, null, 'ip2')).ok, true);
+assert.equal((await call('t2_bitim_eshik_kir_v1', xesh(tok7), s2, 'Ikkinchi', null, null, 'ip2')).ok, true);
+for (let i = 0; i < 60; i++) assert.equal((await call('t2_bitim_eshik_karta_qosh_v1', s1, 'ijro', 'xabar', 'Spam ' + i, null, null, null, randomUUID())).ok, true);
+assert.equal((await call('t2_bitim_eshik_karta_qosh_v1', s1, 'ijro', 'xabar', 'Spam 61', null, null, null, randomUUID())).code, 'LIMIT');
+assert.equal((await call('t2_bitim_eshik_karta_qosh_v1', s2, 'ijro', 'xabar', 'Salom', null, null, null, randomUUID())).ok, true, 'boshqa mehmon / bitim kvotasi to\'lmagan');
+assert.equal((await call('t2_bitim_karta_qosh_v1', uNT, NT, BM, 'ijro', 'xabar', 'A\'zo xabari', null, null, null, null, randomUUID())).ok, true, 'a\'zo kvotasiga mehmon spami ta\'sir qilmaydi');
+ok('L3: tasodifiy token limit qatori yaratmaydi, IP zaxira kalit, mehmon kvotasi faqat o\'ziniki');
 
 console.log(`BITIM-ESHIK pglite: ${n} blok o'tdi`);
 await db.close();

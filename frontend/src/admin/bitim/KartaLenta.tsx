@@ -22,7 +22,8 @@ function KartaQator({ k, rol, javoblar, band, onAmal, onJavob }: { k: Karta; rol
       <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'baseline' }}>
         <strong>{k.sarlavha}</strong>
         <small>{t(KARTA_NOMI[k.turi])} · {t(QADAM_NOMI[k.qadam])}</small>
-        {k.holat === 'bajarildi' && <small data-testid="karta-bajarildi">✓ {k.bajardi_nom ?? ''}</small>}
+        {k.holat === 'bajarildi' && <small data-testid="karta-bajarildi">{k.bajardi_usul === 'havola' ? '◔' : '✓'} {k.bajardi_nom ?? ''}</small>}
+        {k.holat === 'bajarildi' && k.bajardi_usul === 'havola' && <small data-testid="karta-tasdiqlanmagan">{t('havola orqali, tasdiqlanmagan')}</small>}
         {k.holat === 'ochiq' && k.kutilgan_rol && <small>{t('Kutilmoqda: {rol}', { rol: t(ROL_NOMI[k.kutilgan_rol]) })}</small>}
       </div>
       {k.matn && <div style={{ whiteSpace: 'pre-wrap' }}>{k.matn}</div>}

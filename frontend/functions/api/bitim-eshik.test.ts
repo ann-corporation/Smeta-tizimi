@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { eshikSorovi } from './bitim-eshik';
 import { bitimYozuvi } from './bitim';
-import { TOKEN_RE, sessiyaXesh, taklifTokeni, telegramTokenOl, tokenXesh } from '../_shared/bitim-eshik';
+import { TOKEN_RE, sessiyaXesh, taklifTokeni, telegramTokenOl, tokenKalit, tokenXesh } from '../_shared/bitim-eshik';
 
 const OP = '11111111-1111-4111-8111-111111111111';
 
@@ -52,5 +52,16 @@ describe('bitim POST: amal -> RPC', () => {
     expect(bitimYozuvi({ amal: 'talab' }, null, null)).toBeTypeOf('string');
     expect(bitimYozuvi({ amal: 'talab' }, null, 's'.repeat(64))).toMatchObject({ rpc: 't2_bitim_mehmon_talab_v1' });
     expect(bitimYozuvi({ amal: 'boshqa' }, null, null)).toBeTypeOf('string');
+  });
+  it('mehmon_chiqar: bitim_id va mehmon_id shart', () => {
+    expect(bitimYozuvi({ amal: 'mehmon_chiqar', bitim_id: 3 }, null, null)).toBeTypeOf('string');
+    expect(bitimYozuvi({ amal: 'mehmon_chiqar', bitim_id: 3, mehmon_id: 9 }, null, null)).toEqual({ rpc: 't2_bitim_mehmon_chiqar_v1', yuk: { p_bitim_id: 3, p_mehmon_id: 9 } });
+  });
+});
+
+describe('token kaliti', () => {
+  it('BITIM_TOKEN_KALIT ustun; yo‘q bo‘lsa SESSIYA_KALIT ga qaytadi', () => {
+    expect(tokenKalit({ BITIM_TOKEN_KALIT: 'a', SESSIYA_KALIT: 'b' })).toBe('a');
+    expect(tokenKalit({ SESSIYA_KALIT: 'b' })).toBe('b');
   });
 });

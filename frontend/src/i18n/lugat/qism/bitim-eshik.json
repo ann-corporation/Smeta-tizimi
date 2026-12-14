@@ -6,6 +6,8 @@
   "Takliflarni bekor qilish": { "ru": "Отозвать приглашения", "en": "Revoke invitations" },
   "Havola": { "ru": "Ссылка", "en": "Link" },
   "Havola 7 kun amal qiladi. Uni faqat shu tomonga yuboring.": { "ru": "Ссылка действует 7 дней. Отправьте её только этой стороне.", "en": "The link is valid for 7 days. Send it only to this party." },
+  "havola orqali, tasdiqlanmagan": { "ru": "по ссылке, не подтверждено", "en": "via link, unverified" },
+  "Chiqarish": { "ru": "Удалить", "en": "Remove" },
   "Kirganlar": { "ru": "Вошли", "en": "Joined" },
   "Yuklanmoqda…": { "ru": "Загрузка…", "en": "Loading…" },
   "Kutilmoqda: {rol}": { "ru": "Ожидается: {rol}", "en": "Waiting for: {rol}" },

@@ -26,7 +26,7 @@ export type KutilganRol = 'buyurtmachi' | 'ijrochi' | 'nazoratchi';
 export type Karta = {
   id: number; qadam: QadamKalit; turi: KartaTuri; sarlavha: string; matn: string | null; malumot: Record<string, unknown> | null;
   muallif_rol: TomonRol; muallif_nom: string; kutilgan_rol: KutilganRol | null; ota_karta_id: number | null;
-  holat: 'ochiq' | 'bajarildi' | 'bekor'; bajardi_rol: string | null; bajardi_nom: string | null; bajarildi: string | null; yaratildi: string;
+  holat: 'ochiq' | 'bajarildi' | 'bekor'; bajardi_rol: string | null; bajardi_nom: string | null; bajarildi: string | null; bajardi_usul: 'hisob' | 'havola' | null; yaratildi: string;
 };
 export type Taklif = { id: number; tomon_rol: TomonRol; usul: string; holat: 'faol' | 'almashtirildi' | 'bekor' | 'ishlatildi'; muddat: string; faol: boolean };
 export type Mehmon = { id: number; ism: string; tomon_rol: TomonRol; holat: 'faol' | 'chiqgan'; yaratildi: string; telegram: boolean };

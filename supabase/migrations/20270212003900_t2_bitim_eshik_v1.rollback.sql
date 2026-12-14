@@ -11,7 +11,8 @@ drop function if exists public.t2_bitim_eshik_kir_v1(text,text,text,bigint,bigin
 drop function if exists public.t2_bitim_taklif_bekor_v1(bigint,bigint,bigint);
 drop function if exists public.t2_bitim_taklif_yarat_v1(bigint,bigint,bigint,text,text,integer,uuid);
 drop function if exists public.t2_bitim_yangi_v1(bigint,bigint,text,text,text,bigint[],bigint,text,uuid);
-drop function if exists public._t2_bitim_karta_amal_v1(bigint,bigint,text,text,text);
+drop function if exists public._t2_bitim_karta_amal_v1(bigint,bigint,text,text,text,boolean);
+drop function if exists public.t2_bitim_mehmon_chiqar_v1(bigint,bigint,bigint,bigint);
 drop function if exists public._t2_bitim_karta_yoz_v1(bigint,text,text,text,text,jsonb,text,bigint,bigint,bigint,text,text,bigint,uuid);
 drop function if exists public._t2_bitim_kartalar_v1(bigint,integer);
 drop function if exists public._t2_bitim_mehmon_v1(text);

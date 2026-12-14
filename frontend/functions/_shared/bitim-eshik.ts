@@ -5,6 +5,13 @@
  */
 import { botNomi, saytUrl, tgRpc, type TgEnv } from './telegram';
 
+/** Taklif tokeni kaliti: alohida BITIM_TOKEN_KALIT; yo'q bo'lsa SESSIYA_KALIT ga qaytadi (ogohlantirish bilan) - sessiya kaliti sizib chiqsa tokenlar ham soxtalashmasin. */
+export function tokenKalit(env: { BITIM_TOKEN_KALIT?: string; SESSIYA_KALIT?: string }): string {
+  if (env.BITIM_TOKEN_KALIT) return env.BITIM_TOKEN_KALIT;
+  console.warn('BITIM_TOKEN_KALIT sozlanmagan: SESSIYA_KALIT ishlatilmoqda');
+  return String(env.SESSIYA_KALIT || '');
+}
+
 export const TOKEN_RE = /^[A-Za-z0-9_-]{24,64}$/;
 export const TG_PREFIKS = 'bk_';
 const enc = new TextEncoder();

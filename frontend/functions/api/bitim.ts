@@ -15,10 +15,10 @@ import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 
-import { TOKEN_RE, eshikUrl, sessiyaXesh, taklifTokeni, telegramHavola, tokenXesh } from '../_shared/bitim-eshik';
+import { TOKEN_RE, eshikUrl, sessiyaXesh, taklifTokeni, telegramHavola, tokenKalit, tokenXesh } from '../_shared/bitim-eshik';
 import { saytUrl } from '../_shared/telegram';
 
-type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string; BITIM_YOZISH_HAMMA?: string; PUBLIC_ORIGIN?: string; TELEGRAM_SAYT_URL?: string; TELEGRAM_BOT_USERNAME?: string };
+type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string; BITIM_YOZISH_HAMMA?: string; BITIM_TOKEN_KALIT?: string; PUBLIC_ORIGIN?: string; TELEGRAM_SAYT_URL?: string; TELEGRAM_BOT_USERNAME?: string };
 type Yuk = Record<string, unknown>;
 
 export const RPC = { royxat: 't2_bitim_royxat_v1', ol: 't2_bitim_ol_v1', pasport: 't2_obyekt_pasport_v1', suhbat: 't2_bitim_suhbat_v1' } as const;
@@ -55,7 +55,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const mtn = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : null);
 const objekt = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) && JSON.stringify(v).length <= 6000 ? v : null);
 /** Yaratish tomoni (yangi bitim, taklif) hozircha superadmin eshigi orqasida (egasi 08.12); BITIM_YOZISH_HAMMA=1 hammaga ochadi. */
-const YARATISH = new Set(['yangi', 'taklif', 'taklif_bekor']);
+const YARATISH = new Set(['yangi', 'taklif', 'taklif_bekor', 'mehmon_chiqar']);
 const KOD_HOLAT: Record<string, number> = { TOPILMADI: 404, RUXSAT_YOQ: 403, SIZ_EMAS: 403, LIMIT: 429, ALLAQACHON: 409, TOMON_BAND: 409, O_ZI_TOMON: 409 };
 
 /** Sof: POST amali -> RPC nomi va yuk (actor/kompaniya tashqarida qo'shiladi) yoki xato matni. `token` — taklif uchun oldindan hosil qilingan xesh. */
@@ -75,6 +75,8 @@ export function bitimYozuvi(b: Yuk, tokenX: string | null, sessiyaX: string | nu
         p_soat: sonmi(b.soat) ? Number(b.soat) : 168, p_operation_id: op } };
     case 'taklif_bekor':
       return bid ? { rpc: 't2_bitim_taklif_bekor_v1', yuk: { p_bitim_id: bid } } : 'bitim_id kerak';
+    case 'mehmon_chiqar':
+      return bid && sonmi(b.mehmon_id) ? { rpc: 't2_bitim_mehmon_chiqar_v1', yuk: { p_bitim_id: bid, p_mehmon_id: Number(b.mehmon_id) } } : 'bitim_id va mehmon_id kerak';
     case 'karta': {
       if (!bid || !UUID.test(op)) return 'bitim_id va operation_id kerak';
       const sarlavha = mtn(b.sarlavha, 200)?.trim();
@@ -106,7 +108,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     return Response.json({ ok: false, code: 'HALI_OCHIQ_EMAS', error: 'Yangi bitim hozircha faqat platforma egasi uchun ochiq' }, { status: 403, ...JAVOB });
   }
   const sir = typeof b.sessiya === 'string' && TOKEN_RE.test(b.sessiya) ? b.sessiya : null;
-  const token = b.amal === 'taklif' && UUID.test(String(b.operation_id ?? '')) ? await taklifTokeni(ctx.env.SESSIYA_KALIT, String(b.operation_id)) : null;
+  const token = b.amal === 'taklif' && UUID.test(String(b.operation_id ?? '')) ? await taklifTokeni(tokenKalit(ctx.env), String(b.operation_id)) : null;
   const s = bitimYozuvi(b, token ? await tokenXesh(token) : null, sir ? await sessiyaXesh(sir) : null);
   if (typeof s === 'string') return Response.json({ ok: false, error: s }, { status: 400, ...JAVOB });
   const r = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/' + s.rpc, {

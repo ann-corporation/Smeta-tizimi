@@ -44,6 +44,12 @@ export function BitimSuhbatPanel({ kompaniyaId, bitimId, tomonlar, superadmin }:
     setHavola(null); await yukla();
   };
 
+  const mehmonChiqar = async (mehmonId: number) => {
+    const r = await bitimYoz({ amal: 'mehmon_chiqar', kompaniya_id: kompaniyaId, bitim_id: bitimId, mehmon_id: mehmonId });
+    if (!r.ok) { setXato(r.error); return; }
+    await yukla();
+  };
+
   const faolTaklif = s?.takliflar.some((x) => x.faol) ?? false;
   return (
     <section data-testid="bitim-suhbat-panel" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
@@ -66,7 +72,17 @@ export function BitimSuhbatPanel({ kompaniyaId, bitimId, tomonlar, superadmin }:
           )}
         </div>
       )}
-      {s && s.mehmonlar.length > 0 && <small data-testid="bitim-mehmonlar">{t('Kirganlar')}: {s.mehmonlar.filter((m) => m.holat === 'faol').map((m) => m.ism).join(', ') || '—'}</small>}
+      {s && s.mehmonlar.some((m) => m.holat === 'faol') && (
+        <div data-testid="bitim-mehmonlar" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <small>{t('Kirganlar')}</small>
+          {s.mehmonlar.filter((m) => m.holat === 'faol').map((m) => (
+            <div key={m.id} style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+              <span>{m.ism}</span>
+              {superadmin && <button type="button" className="fz-btn" onClick={() => void mehmonChiqar(m.id)}>{t('Chiqarish')}</button>}
+            </div>
+          ))}
+        </div>
+      )}
       {s && <KartaLenta kartalar={s.kartalar} rol={s.mening_rolim} onAmal={onAmal} onYoz={onYoz} />}
       {!s && !xato && <div>{t('Yuklanmoqda…')}</div>}
     </section>

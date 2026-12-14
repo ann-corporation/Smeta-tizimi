@@ -98,6 +98,7 @@ create table if not exists public.t2_bitim_karta (
   bajardi_rol text,
   bajardi_nom text,
   bajarildi timestamptz,
+  bajardi_usul text check (bajardi_usul is null or bajardi_usul in ('hisob','havola')), -- 'havola' = hisobsiz mehmon (TASDIQLANMAGAN, yuridik imzo emas)
   operation_id uuid,
   yaratildi timestamptz not null default now(),
   check (muallif_actor_id is null or muallif_mehmon_id is null),
@@ -151,10 +152,10 @@ begin
   if not found then return null; end if;
   v_obs := public._t2_bitim_obyektlar_v1(p_bitim_id);
   if b.manba_jadval = 'mustaqil' then
-    v_k := exists (select 1 from public.t2_bitim_karta x where x.bitim_id = b.id and x.turi = 'imzo' and x.holat = 'bajarildi' and x.qadam = 'kelishuv');
-    v_i := exists (select 1 from public.t2_bitim_karta x where x.bitim_id = b.id and x.turi = 'imzo' and x.holat = 'bajarildi' and x.qadam = 'ijro');
-    v_t := exists (select 1 from public.t2_bitim_karta x where x.bitim_id = b.id and x.turi = 'imzo' and x.holat = 'bajarildi' and x.qadam = 'topshirish');
-    v_p := exists (select 1 from public.t2_bitim_karta x where x.bitim_id = b.id and x.turi = 'imzo' and x.holat = 'bajarildi' and x.qadam = 'tolov');
+    v_k := exists (select 1 from public.t2_bitim_karta x where x.bitim_id = b.id and x.turi = 'imzo' and x.holat = 'bajarildi' and x.bajardi_usul = 'hisob' and x.qadam = 'kelishuv');
+    v_i := exists (select 1 from public.t2_bitim_karta x where x.bitim_id = b.id and x.turi = 'imzo' and x.holat = 'bajarildi' and x.bajardi_usul = 'hisob' and x.qadam = 'ijro');
+    v_t := exists (select 1 from public.t2_bitim_karta x where x.bitim_id = b.id and x.turi = 'imzo' and x.holat = 'bajarildi' and x.bajardi_usul = 'hisob' and x.qadam = 'topshirish');
+    v_p := exists (select 1 from public.t2_bitim_karta x where x.bitim_id = b.id and x.turi = 'imzo' and x.holat = 'bajarildi' and x.bajardi_usul = 'hisob' and x.qadam = 'tolov');
   elsif b.manba_jadval = 't2_shartnoma' then
     select * into s from public.t2_shartnoma where id = b.manba_id;
     if found then
@@ -204,6 +205,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
   select m.* from public.t2_bitim_mehmon m
     join public.t2_bitim b on b.id = m.bitim_id and b.holat <> 'bekor'
     join public.t2_bitim_tomon t on t.id = m.tomon_id and t.holat in ('kutilmoqda', 'faol')
+    join public.t2_bitim_taklif k on k.id = m.taklif_id and k.holat = 'faol' and k.muddat > now()
    where m.sessiya_xesh = p_sessiya_xesh and m.holat = 'faol' and m.sessiya_tugaydi > now()
 $$;
 
@@ -213,7 +215,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object(
            'id', x.id, 'qadam', x.qadam, 'turi', x.turi, 'sarlavha', x.sarlavha, 'matn', x.matn, 'malumot', x.malumot,
            'muallif_rol', x.muallif_rol, 'muallif_nom', x.muallif_nom, 'kutilgan_rol', x.kutilgan_rol, 'ota_karta_id', x.ota_karta_id,
-           'holat', x.holat, 'bajardi_rol', x.bajardi_rol, 'bajardi_nom', x.bajardi_nom, 'bajarildi', x.bajarildi, 'yaratildi', x.yaratildi) order by x.id), '[]'::jsonb)
+           'holat', x.holat, 'bajardi_rol', x.bajardi_rol, 'bajardi_nom', x.bajardi_nom, 'bajarildi', x.bajarildi, 'bajardi_usul', x.bajardi_usul, 'yaratildi', x.yaratildi) order by x.id), '[]'::jsonb)
     from (select * from public.t2_bitim_karta where bitim_id = p_bitim_id order by id desc limit greatest(1, least(coalesce(p_limit, 100), 300))) x
 $$;
 
@@ -238,8 +240,12 @@ begin
   end if;
   select id into v_id from public.t2_bitim_karta where bitim_id = p_bitim_id and operation_id = p_operation_id;
   if found then return jsonb_build_object('ok', true, 'karta_id', v_id, 'takror', true); end if;
-  -- Bitta bitimda tezkor yozuvlar chegarasi (spam): soatiga 300 karta.
-  if (select count(*) from public.t2_bitim_karta where bitim_id = p_bitim_id and yaratildi > now() - interval '1 hour') >= 300 then
+  -- Kvota: mehmon - FAQAT o'zi (soatiga 60); bitim bo'yicha umumiy 300 faqat a'zolar kartalarini sanaydi (bitta mehmon butun bitimni to'ldira olmaydi).
+  if p_mehmon_id is not null then
+    if (select count(*) from public.t2_bitim_karta where muallif_mehmon_id = p_mehmon_id and yaratildi > now() - interval '1 hour') >= 60 then
+      return jsonb_build_object('ok', false, 'code', 'LIMIT');
+    end if;
+  elsif (select count(*) from public.t2_bitim_karta where bitim_id = p_bitim_id and muallif_mehmon_id is null and yaratildi > now() - interval '1 hour') >= 300 then
     return jsonb_build_object('ok', false, 'code', 'LIMIT');
   end if;
   insert into public.t2_bitim_karta (bitim_id, qadam, turi, sarlavha, matn, malumot, muallif_rol, muallif_kompaniya_id, muallif_actor_id, muallif_mehmon_id,
@@ -249,7 +255,8 @@ begin
   returning id into v_id;
   -- Javob: unga javob kutilgan karta (xabar/hujjat/yuklama) yopiladi. Imzo kartasi faqat imzolanganda yopiladi.
   if p_turi = 'javob' then
-    update public.t2_bitim_karta set holat = 'bajarildi', bajardi_rol = p_rol, bajardi_nom = left(btrim(p_nom), 200), bajarildi = now()
+    update public.t2_bitim_karta set holat = 'bajarildi', bajardi_rol = p_rol, bajardi_nom = left(btrim(p_nom), 200), bajarildi = now(),
+         bajardi_usul = case when p_mehmon_id is not null then 'havola' else 'hisob' end
      where id = p_ota and holat = 'ochiq' and turi in ('xabar', 'hujjat', 'yuklama')
        and kutilgan_rol = case p_rol when 'vakil' then 'buyurtmachi' else p_rol end;
   end if;
@@ -257,7 +264,7 @@ begin
 end $$;
 
 -- Kartada amal (ichki; huquq chaqiruvchida): imzola / korildi / (javob alohida karta). Holat mashinasi: takror = o'sha natija.
-create or replace function public._t2_bitim_karta_amal_v1(p_bitim_id bigint, p_karta_id bigint, p_amal text, p_rol text, p_nom text) returns jsonb
+create or replace function public._t2_bitim_karta_amal_v1(p_bitim_id bigint, p_karta_id bigint, p_amal text, p_rol text, p_nom text, p_mehmon boolean default false) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare k public.t2_bitim_karta; v_ammo text := case p_rol when 'vakil' then 'buyurtmachi' else p_rol end;
 begin
@@ -269,7 +276,8 @@ begin
   if p_amal = 'korildi' and k.turi = 'imzo' then return jsonb_build_object('ok', false, 'code', 'IMZO_KERAK'); end if;
   if k.holat = 'bajarildi' then return jsonb_build_object('ok', true, 'karta_id', k.id, 'takror', true, 'bajardi_nom', k.bajardi_nom); end if;
   if k.holat <> 'ochiq' then return jsonb_build_object('ok', false, 'code', 'YOPIQ'); end if;
-  update public.t2_bitim_karta set holat = 'bajarildi', bajardi_rol = p_rol, bajardi_nom = left(btrim(p_nom), 200), bajarildi = now() where id = k.id;
+  update public.t2_bitim_karta set holat = 'bajarildi', bajardi_rol = p_rol, bajardi_nom = left(btrim(p_nom), 200), bajarildi = now(),
+         bajardi_usul = case when coalesce(p_mehmon, false) then 'havola' else 'hisob' end where id = k.id;
   return jsonb_build_object('ok', true, 'karta_id', k.id);
 end $$;
 
@@ -351,6 +359,7 @@ begin
   if not found then return jsonb_build_object('ok', false, 'code', 'KUTILAYOTGAN_TOMON_YOQ'); end if;
   if not public._t2_kirish_limit_v1('bitim_taklif_yarat', p_actor_id::text, interval '1 hour', 30) then return jsonb_build_object('ok', false, 'code', 'LIMIT'); end if;
   update public.t2_bitim_taklif set holat = 'almashtirildi' where tomon_id = tm.id and holat = 'faol';
+  update public.t2_bitim_mehmon set holat = 'chiqgan' where tomon_id = tm.id and holat = 'faol' and kompaniya_id is null; -- eski havola bilan kirganlar chiqariladi
   insert into public.t2_bitim_taklif (bitim_id, tomon_id, token_xesh, kirish_usuli, muddat, yaratdi_actor_id, operation_id)
   values (p_bitim_id, tm.id, p_token_xesh, coalesce(p_kirish_usuli, 'havola'), now() + make_interval(hours => v_soat), p_actor_id, p_operation_id)
   returning id into v_id;
@@ -378,6 +387,21 @@ begin
   return jsonb_build_object('ok', true, 'bekor_taklif', v_n, 'chiqarilgan_mehmon', v_m);
 end $$;
 
+-- Egasi bitta mehmonni chiqaradi (chiqarish).
+create or replace function public.t2_bitim_mehmon_chiqar_v1(p_actor_id bigint, p_kompaniya_id bigint, p_bitim_id bigint, p_mehmon_id bigint) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_rol text; v_n integer;
+begin
+  perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'company.member.manage');
+  v_rol := public._t2_bitim_korish_v1(p_actor_id, p_kompaniya_id, p_bitim_id, null);
+  if v_rol is null or not exists (select 1 from public.t2_bitim where id = p_bitim_id and egasi_kompaniya_id = p_kompaniya_id) then return jsonb_build_object('ok', false, 'code', 'TOPILMADI'); end if;
+  update public.t2_bitim_mehmon set holat = 'chiqgan' where id = p_mehmon_id and bitim_id = p_bitim_id and holat = 'faol' and kompaniya_id is null;
+  get diagnostics v_n = row_count;
+  if v_n = 0 then return jsonb_build_object('ok', false, 'code', 'TOPILMADI'); end if;
+  perform public.t2_audit_yoz(p_kompaniya_id, 'bitim_mehmon_chiqar', 'bitim', null, format('bitim=%s mehmon=%s', p_bitim_id, p_mehmon_id), 'actor:' || p_actor_id, null);
+  return jsonb_build_object('ok', true);
+end $$;
+
 -- ───────────── 7. Mehmon eshigi (hisobsiz; token + sessiya xeshlari BFF dan) ─────────────
 create or replace function public.t2_bitim_eshik_kir_v1(p_token_xesh text, p_sessiya_xesh text, p_ism text,
   p_telegram_user_id bigint default null, p_telegram_chat_id bigint default null, p_ip_belgi text default null) returns jsonb
@@ -387,12 +411,13 @@ begin
   if p_token_xesh is null or p_token_xesh !~ '^[0-9a-f]{64}$' or p_sessiya_xesh is null or p_sessiya_xesh !~ '^[0-9a-f]{64}$' then
     return jsonb_build_object('ok', false, 'code', 'NOTOGRI');
   end if;
-  if not public._t2_kirish_limit_v1('bitim_eshik_kir', p_token_xesh, interval '1 hour', 60)
-     or (p_ip_belgi is not null and not public._t2_kirish_limit_v1('bitim_eshik_ip', p_ip_belgi, interval '1 hour', 40)) then
+  -- IP chegarasi har doim (IP yo'q bo'lsa umumiy zaxira kalit, kengroq); token chegarasi FAQAT haqiqiy takliflar uchun (tasodifiy tokenlar limit qatorlarini ko'paytirmasin).
+  if not public._t2_kirish_limit_v1('bitim_eshik_ip', coalesce(p_ip_belgi, 'ip-yoq'), interval '1 hour', case when p_ip_belgi is null then 400 else 40 end) then
     return jsonb_build_object('ok', false, 'code', 'LIMIT');
   end if;
   select * into tk from public.t2_bitim_taklif where token_xesh = p_token_xesh and holat = 'faol' and muddat > now();
   if not found then return jsonb_build_object('ok', false, 'code', 'TAKLIF_YOQ'); end if;
+  if not public._t2_kirish_limit_v1('bitim_eshik_kir', p_token_xesh, interval '1 hour', 60) then return jsonb_build_object('ok', false, 'code', 'LIMIT'); end if;
   select * into tm from public.t2_bitim_tomon where id = tk.tomon_id and holat = 'kutilmoqda';
   if not found or not exists (select 1 from public.t2_bitim where id = tk.bitim_id and holat <> 'bekor') then return jsonb_build_object('ok', false, 'code', 'TAKLIF_YOQ'); end if;
   if v_ism is null or length(v_ism) < 2 then
@@ -402,7 +427,7 @@ begin
   v_ism := left(v_ism, 80);
   if p_telegram_user_id is not null then
     update public.t2_bitim_mehmon set sessiya_xesh = p_sessiya_xesh, ism = v_ism, telegram_chat_id = coalesce(p_telegram_chat_id, telegram_chat_id),
-           sessiya_tugaydi = now() + interval '90 days'
+           sessiya_tugaydi = now() + interval '90 days', taklif_id = tk.id
      where tomon_id = tm.id and telegram_user_id = p_telegram_user_id and holat = 'faol' returning id into v_id;
     if found then return jsonb_build_object('ok', true, 'mehmon_id', v_id, 'bitim_id', tk.bitim_id, 'tomon_rol', tm.rol, 'takror', true); end if;
   end if;
@@ -460,7 +485,7 @@ begin
   if not public._t2_kirish_limit_v1('bitim_eshik_amal', m.id::text, interval '1 hour', 120) then return jsonb_build_object('ok', false, 'code', 'LIMIT'); end if;
   select * into tm from public.t2_bitim_tomon where id = m.tomon_id;
   return public._t2_bitim_karta_amal_v1(m.bitim_id, p_karta_id, p_amal, tm.rol,
-    m.ism || ' (' || coalesce(public._t2_bitim_tomon_nom_v1(tm.id), 'mehmon') || ')');
+    m.ism || ' (' || coalesce(public._t2_bitim_tomon_nom_v1(tm.id), 'mehmon') || ')', true);
 end $$;
 
 -- ───────────── 8. A'zo tomoni: suhbat, kartalar, da'vo ─────────────
@@ -519,7 +544,13 @@ declare m public.t2_bitim_mehmon; tm public.t2_bitim_tomon;
 begin
   perform public.t2_require_permission_v2(p_kompaniya_id, p_actor_id, 'company.member.manage');
   m := public._t2_bitim_mehmon_v1(p_sessiya_xesh);
-  if m.id is null then return jsonb_build_object('ok', false, 'code', 'SESSIYA_YOQ'); end if;
+  if m.id is null then
+    -- Takror (qo'sh bosish): shu kompaniya allaqachon da'vo qilgan sessiya -> o'sha natija.
+    select x.* into m from public.t2_bitim_mehmon x join public.t2_bitim_tomon t on t.id = x.tomon_id and t.holat = 'faol' and t.kompaniya_id = p_kompaniya_id
+     where x.sessiya_xesh = p_sessiya_xesh and x.holat = 'chiqgan' and x.kompaniya_id = p_kompaniya_id;
+    if found then return jsonb_build_object('ok', true, 'bitim_id', m.bitim_id, 'takror', true); end if;
+    return jsonb_build_object('ok', false, 'code', 'SESSIYA_YOQ');
+  end if;
   select * into tm from public.t2_bitim_tomon where id = m.tomon_id for update;
   if tm.holat = 'faol' and tm.kompaniya_id = p_kompaniya_id then return jsonb_build_object('ok', true, 'bitim_id', m.bitim_id, 'takror', true); end if;
   if tm.holat <> 'kutilmoqda' then return jsonb_build_object('ok', false, 'code', 'TOMON_BAND'); end if;
@@ -528,7 +559,7 @@ begin
     return jsonb_build_object('ok', false, 'code', 'O_ZI_TOMON');
   end if;
   update public.t2_bitim_tomon set kompaniya_id = p_kompaniya_id, holat = 'faol' where id = tm.id;
-  update public.t2_bitim_mehmon set kompaniya_id = p_kompaniya_id, talab_actor_id = p_actor_id where tomon_id = tm.id and holat = 'faol';
+  update public.t2_bitim_mehmon set kompaniya_id = p_kompaniya_id, talab_actor_id = p_actor_id, holat = 'chiqgan' where tomon_id = tm.id and holat = 'faol'; -- endi to'liq a'zo tomon; mehmon sessiyalari yopiladi
   update public.t2_bitim_taklif set holat = 'ishlatildi' where tomon_id = tm.id and holat = 'faol';
   perform public.t2_audit_yoz(p_kompaniya_id, 'bitim_mehmon_talab', 'bitim', null, format('bitim=%s tomon=%s mehmon=%s', m.bitim_id, tm.rol, m.id), 'actor:' || p_actor_id, null);
   return jsonb_build_object('ok', true, 'bitim_id', m.bitim_id, 'tomon_rol', tm.rol);
@@ -538,6 +569,7 @@ end $$;
 comment on function public.t2_bitim_yangi_v1(bigint,bigint,text,text,text,bigint[],bigint,text,uuid) is 'versiya: texnik. Yangi bitim (shartnomadan yoki mustaqil) + qarshi tomon «kutilmoqda» o''rni. Pul/token yo''q.';
 comment on function public.t2_bitim_taklif_yarat_v1(bigint,bigint,bigint,text,text,integer,uuid) is 'versiya: texnik. Muddatli taklif (faqat sha256 xesh); tomon boshiga bitta faol.';
 comment on function public.t2_bitim_taklif_bekor_v1(bigint,bigint,bigint) is 'versiya: texnik. Takliflarni bekor qiladi va hisobsiz mehmonlarni chiqaradi.';
+comment on function public.t2_bitim_mehmon_chiqar_v1(bigint,bigint,bigint,bigint) is 'versiya: texnik. Egasi bitta hisobsiz mehmonni chiqaradi.';
 comment on function public.t2_bitim_eshik_kir_v1(text,text,text,bigint,bigint,text) is 'versiya: texnik. Hisobsiz mehmon eshigi: taklif xeshi -> mehmon sessiyasi (limitli).';
 comment on function public.t2_bitim_eshik_ol_v1(text) is 'versiya: texnik. Mehmon ko''rinishi: faqat shu bitim, summasiz.';
 comment on function public.t2_bitim_eshik_karta_qosh_v1(text,text,text,text,text,jsonb,bigint,uuid) is 'versiya: texnik. Mehmon: xabar / o''z ma''lumotini yuklash / javob (bepul).';
@@ -552,7 +584,8 @@ do $$ declare f text; begin
     'public._t2_bitim_mehmon_v1(text)',
     'public._t2_bitim_kartalar_v1(bigint,integer)',
     'public._t2_bitim_karta_yoz_v1(bigint,text,text,text,text,jsonb,text,bigint,bigint,bigint,text,text,bigint,uuid)',
-    'public._t2_bitim_karta_amal_v1(bigint,bigint,text,text,text)',
+    'public._t2_bitim_karta_amal_v1(bigint,bigint,text,text,text,boolean)',
+    'public.t2_bitim_mehmon_chiqar_v1(bigint,bigint,bigint,bigint)',
     'public._t2_bitim_obyektlar_v1(bigint)',
     'public._t2_bitim_nom_v1(bigint)',
     'public._t2_bitim_holat_v1(bigint)',

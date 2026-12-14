@@ -289,7 +289,7 @@ export async function updateIshla(env: TgEnv, u: Update): Promise<string> {
   }
   /* Bitim eshigi (F7): `/start bk_<token>` — hisobsiz ikkinchi tomon; bot sessiyali havola yuboradi (hisob/ulash KERAK EMAS, bepul). */
   const bitimToken = b?.buyruq === 'start' ? telegramTokenOl(b.arg) : null;
-  if (bitimToken && tgId) {
+  if (bitimToken && tgId && msg.chat.type === 'private') { // faqat shaxsiy chat: guruhda sessiyali havola ochilib qolmasin
     const k = await telegramKirish(env, tgId, chatId, String(msg.from?.first_name || '').trim(), bitimToken);
     await xabarYubor(env, chatId, k.ok
       ? bitimXabar('tayyor', til) + '\n' + k.url

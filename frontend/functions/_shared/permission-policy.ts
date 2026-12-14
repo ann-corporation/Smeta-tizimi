@@ -133,7 +133,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'bitim') {
     if (method !== 'POST') return 'company.read';
     /* F7 yozish: yangi bitim / taklif — a'zolarni boshqarish huquqi (boss/admin); da'vo (talab) ham; kartalar — hujjat yozish. «Tomonmi» bazada. */
-    return ['yangi', 'taklif', 'taklif_bekor', 'talab'].includes(String(b.amal)) ? 'company.member.manage' : 'document.write';
+    return ['yangi', 'taklif', 'taklif_bekor', 'talab', 'mehmon_chiqar'].includes(String(b.amal)) ? 'company.member.manage' : 'document.write';
   }
   /* Hujjat aylanishi: qaror/qabul/o'qildi belgisi qatnashchi tomonda ham bo'ladi (inspektor, texnadzor) — rol bazada tekshiriladi. */
   if (api === 'hujjat-aylanish') return method === 'GET' || ['zanjir_qaror', 'xat_qabul', 'bildirishnoma_oqildi'].includes(String(b.amal)) ? 'document.read' : 'document.write';
