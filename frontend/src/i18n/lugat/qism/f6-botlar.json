@@ -1,0 +1,45 @@
+{
+  "yangi karta": { "ru": "новых карточек", "en": "new cards" },
+  "Har kuni soat": { "ru": "Каждый день в", "en": "Every day at" },
+  "Avval Telegramni ulang: Men → Kirish": { "ru": "Сначала подключите Telegram: Я → Вход", "en": "Connect Telegram first: Me → Sign-in" },
+  "Telegramga ham yuborish": { "ru": "Присылать и в Telegram", "en": "Also send to Telegram" },
+  "So‘nggi 30 kunda karta bo‘lmadi.": { "ru": "За последние 30 дней карточек не было.", "en": "No cards in the last 30 days." },
+  "So‘nggi 30 kunda": { "ru": "За последние 30 дней", "en": "Last 30 days" },
+  "karta": { "ru": "карточек", "en": "cards" },
+  "foydali": { "ru": "полезных", "en": "useful" },
+  "keraksiz": { "ru": "ненужных", "en": "not needed" },
+  "Keraksiz": { "ru": "Не нужно", "en": "Not needed" },
+  "Foydali": { "ru": "Полезно", "en": "Useful" },
+  "Ko‘rildi": { "ru": "Просмотрено", "en": "Seen" },
+  "Suhbatlarda": { "ru": "в Чатах", "en": "in Chats" },
+  "Ko‘rdim": { "ru": "Видел", "en": "Seen it" },
+  "Foydali bo‘ldi": { "ru": "Было полезно", "en": "It helped" },
+  "Tizim signallari botlarga aylandi: har kuni bir marta hisoblanadi, natija Suhbatlar ro‘yxatiga karta bo‘lib tushadi (Telegram ulangan bo‘lsa — Telegramga ham). AI chaqirilmaydi, token yechilmaydi. 30 kunda 5 ta karta chiqib birortasi foydali deb belgilanmasa, bot o‘zi o‘chadi.": {
+    "ru": "Системные сигналы стали ботами: считаются раз в день, результат приходит карточкой в список Чатов (и в Telegram, если он подключён). ИИ не вызывается, токены не списываются. Если за 30 дней пришло 5 карточек и ни одна не отмечена полезной, бот отключится сам.",
+    "en": "System signals are now bots: computed once a day, the result arrives as a card in your Chats list (and in Telegram if linked). No AI calls, no tokens charged. If 5 cards arrive in 30 days and none is marked useful, the bot switches itself off."
+  },
+  "Botlar: Kutilmoqda, F-2 tayyorlik, Ombor. Pul va hujjatga o‘zi tegmaydi.": { "ru": "Боты: «Ожидается», готовность Ф-2, склад. К деньгам и документам сами не прикасаются.", "en": "Bots: Pending, F-2 readiness, Warehouse. They never touch money or documents on their own." },
+  "Sizning rolingiz uchun bot yo‘q.": { "ru": "Для вашей роли ботов нет.", "en": "No bots for your role." },
+  "Bot natijalari": { "ru": "Результаты ботов", "en": "Bot results" },
+  "Hali karta yo‘q. Bot yoqilgach, birinchi karta tanlangan soatda keladi (faqat sizga kerakli narsa bo‘lsa).": {
+    "ru": "Карточек пока нет. После включения бота первая придёт в выбранный час (только если есть что-то важное для вас).",
+    "en": "No cards yet. Once a bot is on, the first card arrives at the chosen hour (only if there is something for you)."
+  },
+  "Bot yoqildi": { "ru": "Бот включён", "en": "Bot turned on" },
+  "Bot saqlandi": { "ru": "Бот сохранён", "en": "Bot saved" },
+  "Kutilmoqda boti": { "ru": "Бот «Ожидается»", "en": "Pending bot" },
+  "F-2 tayyorlik boti": { "ru": "Бот готовности Ф-2", "en": "F-2 readiness bot" },
+  "Ombor boti": { "ru": "Складской бот", "en": "Warehouse bot" },
+  "Har kuni: sizdan nima kutilmoqda (imzo, tasdiq, javob, yuklash) — obyekt bo‘yicha, muddati o‘tganlari ajratilgan.": {
+    "ru": "Каждый день: что ожидается от вас (подпись, утверждение, ответ, загрузка) — по объектам, просроченное выделено.",
+    "en": "Every day: what is waiting on you (signature, approval, reply, upload) per object, overdue items highlighted."
+  },
+  "Bajarilgan (fakt) ishlar F-2 aktiga hali kirmagan obyektlar: qaysi obyektda nechta qator akt kutmoqda.": {
+    "ru": "Объекты, где выполненные (факт) работы ещё не вошли в акт Ф-2: сколько строк ждёт акта.",
+    "en": "Objects where completed (fact) work has not yet entered an F-2 act: how many rows await an act."
+  },
+  "Ombor qoldig‘i minusga tushgan pozitsiyalar (chiqim kirimdan oshgan): M-29 / prixod xatosi belgisi. Muammo bo‘lmasa jim turadi.": {
+    "ru": "Позиции со складским остатком в минусе (расход больше прихода): признак ошибки М-29 / прихода. Если проблем нет — молчит.",
+    "en": "Stock positions that went negative (issues exceed receipts): a sign of an M-29 / receipt error. Stays silent when all is fine."
+  }
+}
