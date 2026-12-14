@@ -67,7 +67,7 @@ export default function AiAgentlar() {
         <p className="fz-pagehead__desc">{t('Botlar: Kutilmoqda, F-2 tayyorlik, Ombor. Pul va hujjatga o‘zi tegmaydi.')}</p>
       </div>
       {joriy?.id && <AgentKompaniyaSozlama kompaniyaId={joriy.id} />}
-      {/* F6 (egasi 08.12): fon «AI ishchilar» to'xtatildi (30 kunda 0 qabul) — o'rniga botlar. Eski panel AiIshchilar.tsx ulanmagan; qaytarish: 20270212004400 rollback. */}
+      {/* F6 (egasi 08.12): fon «AI ishchilar» to'xtatildi (30 kunda 0 qabul) — o'rniga botlar. Eski panel AiIshchilar.tsx ulanmagan; qaytarish: 20270212004220 rollback. */}
       <BotlarPanel kid={joriy?.id ?? null} />
       {joriy?.id && (
         <details className="fz-panel">
