@@ -24,6 +24,7 @@ const OQISH: Record<string, string> = {
   qidir: 't2_tomon_kompaniya_qidir_v1',
   /* TOMON KATALOGI (20270212001200): ochiq tomonlar, profil, hamkorlarim, faoliyat muharriri */
   katalog: 't2_katalog_qidir_v1',
+  tomon_qidir: 't2_tomon_qidir_v1',        // 20270212004400: #943 qoidasi — global faqat @username/telefon; tashkilot nom/STIR (ochiq profil)
   tomon_profil: 't2_tomon_profil_ol_v1',
   hamkorlar: 't2_tomon_hamkorlar_v1',
   faoliyat: 't2_tomon_faoliyat_ol_v1',
@@ -65,6 +66,7 @@ const YOZISH: Record<string, string> = {
   taklif: 't2_tomon_taklif_v1',
   hamkor: 't2_tomon_taklif_v1',            // katalogdan «Hamkor bo'lish» (turi='kontakt', INN siz, faqat ochiq profilga)
   faoliyat_saqla: 't2_kompaniya_faoliyat_saqla_v1',
+  hamkor_surash: 't2_tomon_hamkor_surash_v1',   // 20270212004400: odam ham, tashkilot ham; qabul — mavjud «javob»
   javob: 't2_tomon_javob_v1',
   kod_qabul: 't2_tomon_kod_qabul_v1',
   holat: 't2_tomon_holat_v1',
@@ -189,6 +191,9 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       if (!sonmi(so.qabul_kompaniya_id)) return 'qabul_kompaniya_id kerak';
       return { p_kompaniya_id, p_qabul_kompaniya_id: son(so.qabul_kompaniya_id), p_qabul_inn: null, p_qabul_nom: null, p_taklif_rol: 'kontakt', p_qabul_rol: 'kontakt',
                p_turi: 'kontakt', p_nom: null, p_izoh: matn(so.izoh, 1000), p_kod_xesh: null, p_operation_id: opId(so.operation_id) };
+    case 'hamkor_surash':
+      if (!sonmi(so.qabul_kompaniya_id)) return 'qabul_kompaniya_id kerak';
+      return { p_kompaniya_id, p_qabul_kompaniya_id: son(so.qabul_kompaniya_id), p_izoh: matn(so.izoh, 1000), p_operation_id: opId(so.operation_id) };
     case 'faoliyat_saqla': {
       const fl = Array.isArray(so.faoliyatlar) ? (so.faoliyatlar as Array<Record<string, unknown>>) : null;
       if (!fl || fl.length > 15) return 'faoliyatlar: ro‘yxat, ko‘pi bilan 15 ta';
@@ -431,6 +436,12 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
       const keyin = q.get('keyin');
       return { p_yonalish: y || null, p_hudud: matn(q.get('hudud'), 80), p_matn: matn(q.get('matn'), 80), p_tur: tur || null,
                p_limit: Math.min(ixtSon(q.get('limit')) ?? 20, 50), p_keyin: keyin && /^[0-9]{1,18}$/.test(keyin) ? keyin : null };
+    }
+    case 'tomon_qidir': {
+      const soz = (matn(q.get('soz'), 80) ?? '');
+      if (soz.length < 3) return 'Kamida 3 belgi kiriting';
+      const chat = (q.get('chat_idlar') ?? '').split(',').filter((x) => /^[0-9]{1,18}$/.test(x)).slice(0, 100);
+      return { p_kompaniya_id, p_soz: soz, p_limit: Math.min(ixtSon(q.get('limit')) ?? 20, 30), p_chat_idlar: chat };
     }
     case 'tomon_profil': return sonmi(q.get('tomon_id')) ? { p_tomon_id: Number(q.get('tomon_id')) } : 'tomon_id kerak';
     case 'hamkorlar': case 'faoliyat': return { p_kompaniya_id };

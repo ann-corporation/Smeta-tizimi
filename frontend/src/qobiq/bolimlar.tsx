@@ -172,6 +172,7 @@ export function BoshBolim() {
     <div data-testid="bosh-tepa">
       <QatorTugma id="bosh-kutilmoqda" belgi="⏳" nom={t('Kutilmoqda')} son={kut.data?.jami} faol={oynaTuri === 'k'} onClick={() => navigate('/q/bosh?k=1')} />
       <QatorTugma id="bosh-ai" belgi="🤖" nom={t('QURAI AI')} onClick={() => window.dispatchEvent(new CustomEvent('ai:ochish', { detail: {} }))} />
+      <QatorTugma id="bosh-tarmoq" belgi="🤝" nom={t('Tarmoq va hamkorlar')} onClick={() => navigate('/q/tarmoq')} />
       {umumiy && <QatorTugma id="bosh-barcha-obyektlar" belgi="📊" nom={t('Barcha obyektlar')} faol={oynaTuri === 'bar'} onClick={() => navigate('/q/bosh?bar=1')} />}
     </div>
   );
