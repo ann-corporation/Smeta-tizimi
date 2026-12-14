@@ -152,7 +152,7 @@ for (const role of MEMBERSHIP_ROLES) {
   if (['superadmin','admin','boss'].includes(role) || EKOTIZIM_ROLLARI.has(role)) continue;
   const p=ROLE_PERMISSIONS[role];
   // Egasi 2026-12-14 (20270212004905): kuzatuvchi tannarx (narx.read) ko'rmaydi; pto da financial.*/accounting.* yo'q.
-  if(p.includes('document.read')) p.push('f2.read','smeta.read','fakt.read',...(role==='kuzatuvchi'?[]:['narx.read']));
+  if(p.includes('document.read')) p.push('f2.read','smeta.read','fakt.read',...(role==='kuzatuvchi'?[]:(['narx.read'] as PermissionCode[])));
   // Egasi (JQA-10, 20261110100000): buxgalter F2 ni faqat o'qiydi — yozish capability lari faqat pto/prorab da.
   if(['pto','prorab'].includes(role)) p.push('f2.import','f2.prepare','f2.approve','f2.cancel','f2.correct');
   if(p.includes('object.write')) p.push('smeta.write','fakt.write','narx.write');
