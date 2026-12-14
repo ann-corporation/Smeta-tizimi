@@ -240,6 +240,7 @@ export const GENERATED_SITE_MAP = {
     "/q",
     "bosh",
     "obyektlar/:id",
+    "tarmoq",
     "asboblar",
     "a/*",
     "/boss",
