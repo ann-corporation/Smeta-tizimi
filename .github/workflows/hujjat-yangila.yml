@@ -20,7 +20,7 @@ concurrency:
 jobs:
   tick:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     env:
       BILDIRISHNOMA_CRON_KALIT: ${{ secrets.BILDIRISHNOMA_CRON_KALIT }}
       PROD_URL: ${{ vars.PROD_URL }}
@@ -31,25 +31,34 @@ jobs:
           if [ -z "$BILDIRISHNOMA_CRON_KALIT" ] || [ -z "$PROD_URL" ]; then
             echo "::error::BILDIRISHNOMA_CRON_KALIT yoki PROD_URL sozlanmagan"; exit 1
           fi
-          BODY='{"faqat_navbat":true}'
-          if [ "$EVENT" = "workflow_dispatch" ] || [ "$(date -u +%H)" = "21" ]; then BODY='{}'; fi
-          rm -f resp.json
-          if ! code=$(curl --silent --show-error -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/hujjat-yangila-tick" \
-            -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" --data "$BODY" --max-time 60); then code=000; fi
-          echo "HTTP $code"
-          if [ "${code:0:1}" != "2" ]; then
-            # Javob tanasi ko'rinsin: avval --fail-with-body -o bilan sabab yashirin qolardi (2026-12: 2,5 hafta "500" xolos).
-            head -c 600 resp.json 2>/dev/null; echo
-            if grep -q 'MIGRATSIYA_QOLLANMAGAN' resp.json 2>/dev/null; then
-              echo "::error::hujjat-yangila: bazada kerakli SQL funksiya yo'q - migratsiya prodga qo'llanmagan (supabase/migrations ni tekshiring)."
-              echo "### hujjat-yangila: migratsiya prodga qo'llanmagan (javobdagi xato matniga qarang)" >> "$GITHUB_STEP_SUMMARY"
-            else
-              echo "::error::hujjat-yangila: tick muvaffaqiyatsiz (HTTP $code)."
+          # Har hujjat ALOHIDA chaqiruvda (limit 1): bitta Worker chaqiruvining CPU/xotira chegarasi bitta hujjatga yetadi,
+          # bir chaqiruvda bir nechta hujjat yasalganda ikkinchisi chegaraga urilib, butun javob 500 bo'lardi (2026-12-14 kuzatildi).
+          REJIM='"faqat_navbat":true,'
+          if [ "$EVENT" = "workflow_dispatch" ] || [ "$(date -u +%H)" = "21" ]; then REJIM=''; fi
+          MAKS=6; yiqildi=0; jami_xato=0
+          for i in $(seq 1 "$MAKS"); do
+            rm -f resp.json
+            if ! code=$(curl --silent --show-error -o resp.json -w '%{http_code}' -X POST "$PROD_URL/api/hujjat-yangila-tick" \
+              -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" --data "{${REJIM}\"limit\":1}" --max-time 60); then code=000; fi
+            echo "[$i] HTTP $code"
+            if [ "${code:0:1}" != "2" ]; then
+              # Javob tanasi ko'rinsin: avval --fail-with-body -o bilan sabab yashirin qolardi (2026-12: 2,5 hafta "500" xolos).
+              head -c 600 resp.json 2>/dev/null; echo
+              if grep -q 'MIGRATSIYA_QOLLANMAGAN' resp.json 2>/dev/null; then
+                echo "::error::hujjat-yangila: bazada kerakli SQL funksiya yo'q - migratsiya prodga qo'llanmagan (supabase/migrations ni tekshiring)."
+                echo "### hujjat-yangila: migratsiya prodga qo'llanmagan (javobdagi xato matniga qarang)" >> "$GITHUB_STEP_SUMMARY"
+                exit 1
+              fi
+              # Chegaraga urilgan hujjat 15 daqiqadan keyin navbatga qaytadi (FON_UZILDI); keyingi hujjat bilan davom etamiz.
+              echo "::warning::hujjat-yangila: $i-chaqiruv muvaffaqiyatsiz (HTTP $code)."
+              yiqildi=$((yiqildi + 1)); continue
             fi
-            exit 1
-          fi
-          jq -e '.ok == true and (.natija | type == "object")' resp.json > /dev/null
-          jq -c '.natija | {korildi, yangilandi, otkazildi, xato}' resp.json
-          if jq -e '.natija.xato > 0' resp.json > /dev/null; then
-            echo "::warning::Ayrim hujjatlar tayyorlanmadi. Navbat holatini ko‘ring."
-          fi
+            jq -e '.ok == true and (.natija | type == "object")' resp.json > /dev/null
+            jq -c '.natija | {korildi, yangilandi, otkazildi, xato}' resp.json
+            jami_xato=$((jami_xato + $(jq -r '.natija.xato // 0' resp.json)))
+            if jq -e '.natija.korildi == 0' resp.json > /dev/null; then break; fi
+          done
+          if [ "$jami_xato" -gt 0 ]; then echo "::warning::Ayrim hujjatlar tayyorlanmadi. Navbat holatini ko‘ring."; fi
+          echo "### hujjat-yangila: muvaffaqiyatsiz chaqiruv $yiqildi, hujjat xatosi $jami_xato" >> "$GITHUB_STEP_SUMMARY"
+          # Hamma chaqiruv yiqilsa - haqiqiy nosozlik; ayrimlari yiqilsa - ogohlantirish.
+          if [ "$yiqildi" -gt 0 ] && [ "$yiqildi" -eq "$i" ]; then echo "::error::hujjat-yangila: barcha chaqiruvlar muvaffaqiyatsiz."; exit 1; fi
