@@ -48,6 +48,8 @@ export type M29Kat = typeof M29_GURUHLAR[number]['kat'];
 
 export interface M29Ish {
   blId: number; kod: string | null; nom: string; birlik: string | null;
+  /** Material izi: shu sarfni bergan smeta RESURS qatori (t2_qator.id) — ombor chiqimi shunga bog'lanadi. */
+  qatorId: number;
   /** Ish birligiga material normasi (null — noma'lum). */
   norma: number | null;
   /** Ish hajmi (tasdiqlangan F2): davr va boshidan. */
@@ -147,7 +149,7 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
       const blBor = !!bl && f2Bor.has(bl.id);
       const bh = blBor ? { oy: f2Oy.get(bl!.id) ?? 0, jami: f2Jami.get(bl!.id) ?? 0 } : { oy: null, jami: null };
       ish = {
-        blId: bl?.id ?? r.id, kod: bl?.kod ?? null, nom: blNom, birlik: bl?.birlik ?? null,
+        blId: bl?.id ?? r.id, kod: bl?.kod ?? null, nom: blNom, birlik: bl?.birlik ?? null, qatorId: r.id,
         norma: r.norma ?? (bl?.hajm ? (r.hajm ?? 0) / bl.hajm : null),
         hajmOy: bh.oy, hajmJami: bh.jami,
         normaOy: f2Oy.get(r.id) ?? 0, normaJami: f2Jami.get(r.id) ?? 0, toGridan: true,
@@ -156,7 +158,7 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
       const norma = r.norma ?? (bl.hajm && bl.hajm > 0 && r.hajm != null ? r.hajm / bl.hajm : null);
       const hOy = f2Oy.get(bl.id) ?? 0, hJ = f2Jami.get(bl.id) ?? 0;
       ish = {
-        blId: bl.id, kod: bl.kod, nom: blNom, birlik: bl.birlik, norma, hajmOy: hOy, hajmJami: hJ,
+        blId: bl.id, kod: bl.kod, nom: blNom, birlik: bl.birlik, qatorId: r.id, norma, hajmOy: hOy, hajmJami: hJ,
         normaOy: norma == null ? 0 : r6(norma * hOy), normaJami: norma == null ? 0 : r6(norma * hJ), toGridan: false,
       };
       if (norma == null && hJ > EPS) normaYoqIshlar.add(`${r.nom} — ${blNom}`);

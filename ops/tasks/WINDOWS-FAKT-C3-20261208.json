@@ -5,7 +5,7 @@
   "machine": "anvar-laptop",
   "branch": "claude/windows-fakt-c3",
   "base_sha": "7ae8932e3",
-  "status": "in_progress",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md",
@@ -18,5 +18,5 @@
     "android-native/desktop/src/main/kotlin/uz/anncorp/qurai/desktop",
     "docs/ilova/FAKT_PARITET.md"
   ],
-  "note": "Compose Desktop (Tauri to'xtatilgan). Server/migratsiya/BFF o'zgarmadi."
+  "note": "Compose Desktop (Tauri to'xtatilgan). Server/migratsiya/BFF o'zgarmadi. Yopildi 2026-12-13: PR #737 2026-12-08 da main ga tushgan (ILOVA-QOBIQ-REESTR PR #984 Shell.kt ga tegishi uchun qulfni bo'shatadi).", "merged_pr": 737
 }

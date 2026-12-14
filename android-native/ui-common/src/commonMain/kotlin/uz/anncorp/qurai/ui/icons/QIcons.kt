@@ -248,6 +248,50 @@ object QIcons {
     val Copy: ImageVector by lazy { lucide("Copy",
         "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2Z",
         "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2") }
+    val House: ImageVector by lazy { lucide("House",
+        "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8",
+        "M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z") }
+    val ShoppingCart: ImageVector by lazy { lucide("ShoppingCart",
+        "M7 21a1 1 0 1 0 2 0a1 1 0 1 0 -2 0",
+        "M18 21a1 1 0 1 0 2 0a1 1 0 1 0 -2 0",
+        "M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12") }
+    val MapPin: ImageVector by lazy { lucide("MapPin",
+        "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",
+        "M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0") }
+    val Wrench: ImageVector by lazy { lucide("Wrench",
+        "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z") }
+    val PenLine: ImageVector by lazy { lucide("PenLine",
+        "M13 21h8",
+        "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z") }
+    val CalendarDays: ImageVector by lazy { lucide("CalendarDays",
+        "M8 2v4",
+        "M16 2v4",
+        "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z",
+        "M3 10h18",
+        "M8 14h.01",
+        "M12 14h.01",
+        "M16 14h.01",
+        "M8 18h.01",
+        "M12 18h.01",
+        "M16 18h.01") }
+    val Wallet: ImageVector by lazy { lucide("Wallet",
+        "M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1",
+        "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4") }
+    val Lock: ImageVector by lazy { lucide("Lock",
+        "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-7a2 2 0 0 1 2 -2Z",
+        "M7 11V7a5 5 0 0 1 10 0v4") }
+    val ClipboardCheck: ImageVector by lazy { lucide("ClipboardCheck",
+        "M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1Z",
+        "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
+        "m9 14 2 2 4-4") }
+    val CirclePlus: ImageVector by lazy { lucide("CirclePlus",
+        "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0",
+        "M8 12h8",
+        "M12 8v8") }
+    val Store: ImageVector by lazy { lucide("Store",
+        "M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5",
+        "M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244",
+        "M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05") }
 
     /** Name -> icon, so server-driven names (NavIkonka keys, module codes) resolve to the same vectors. */
     val byName: Map<String, ImageVector> by lazy { mapOf(
@@ -306,5 +350,16 @@ object QIcons {
         "EyeOff" to EyeOff,
         "LogIn" to LogIn,
         "Copy" to Copy,
+        "House" to House,
+        "ShoppingCart" to ShoppingCart,
+        "MapPin" to MapPin,
+        "Wrench" to Wrench,
+        "PenLine" to PenLine,
+        "CalendarDays" to CalendarDays,
+        "Wallet" to Wallet,
+        "Lock" to Lock,
+        "ClipboardCheck" to ClipboardCheck,
+        "CirclePlus" to CirclePlus,
+        "Store" to Store,
     ) }
 }

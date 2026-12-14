@@ -19,31 +19,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -57,7 +33,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import uz.anncorp.smeta.core.data.search
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -82,37 +57,26 @@ import uz.anncorp.smeta.core.db.ObyektEntity
 import uz.anncorp.smeta.core.db.QatorEntity
 import uz.anncorp.smeta.core.ui.CenterMessage
 import uz.anncorp.smeta.core.ui.TouchTarget
+import uz.anncorp.qurai.ui.icons.QIcons
+import uz.anncorp.qurai.ui.nav.QNav
 
-internal fun iconFor(code: String): ImageVector = when (code) {
-    "zayavka" -> Icons.Filled.ShoppingCart
-    "m29" -> Icons.Filled.Place
-    "qarzdor" -> Icons.Filled.Warning
-    "qabul" -> Icons.Filled.CheckCircle
-    "resurs" -> Icons.Filled.List
-    "naryad" -> Icons.Filled.Build
-    "nazorat" -> Icons.Filled.Warning
-    "obyektlar" -> Icons.Filled.Home
-    "fakt" -> Icons.Filled.Create
-    "foto" -> Icons.Filled.CameraAlt
-    "tasdiq" -> Icons.Filled.CheckCircle
-    "bugun" -> Icons.Filled.DateRange
-    "ombor" -> Icons.Filled.Place
-    "jarvis" -> Icons.Filled.Star
-    "smeta" -> Icons.Filled.List
-    "narx" -> Icons.Filled.ShoppingCart
-    "f2" -> Icons.Filled.Check
-    "f2reestr" -> Icons.Filled.Menu
-    "nakop" -> Icons.Filled.Info
-    "moliya" -> Icons.Filled.Send
-    "buxgalteriya" -> Icons.Filled.Lock
-    "hujjat", "aosr" -> Icons.Filled.Edit
-    "tender" -> Icons.Filled.AddCircle
-    "logistika" -> Icons.Filled.Place
-    "hr" -> Icons.Filled.Person
-    "sotuv" -> Icons.Filled.Home
-    "kompaniya" -> Icons.Filled.Settings
-    else -> Icons.Filled.Build
-}
+internal fun iconFor(code: String): ImageVector =
+    // ONE icon set: lucide (QIcons), the same names as the website. Pages the shared navigation (QNav) already names keep ITS icon; the rest are picked here.
+    QNav.sections.firstNotNullOfOrNull { s -> s.items.firstOrNull { it.id == code } }?.icon ?: when (code) {
+        "foto" -> QIcons.Camera
+        "tasdiq", "qabul" -> QIcons.CircleCheck
+        "jarvis" -> QIcons.Sparkles
+        "rahbar" -> QIcons.Gauge
+        "resurs", "f2reestr" -> QIcons.List
+        "buxgalteriya" -> QIcons.Lock
+        "aosr" -> QIcons.ClipboardCheck
+        "tender" -> QIcons.CirclePlus
+        "logistika" -> QIcons.Truck
+        "hr" -> QIcons.Users
+        "sotuv" -> QIcons.Store
+        "kompaniya" -> QIcons.Settings
+        else -> QIcons.Box
+    }
 
 /**
  * Telegram-mini-app-like launcher: the modules this user may use in the selected workplace (same permission / module rules as the
@@ -163,7 +127,7 @@ fun HubScreen(
         androidx.activity.compose.BackHandler { allMode = false }
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { allMode = false }, modifier = Modifier.size(TouchTarget)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.p1_back)) }
+                IconButton(onClick = { allMode = false }, modifier = Modifier.size(TouchTarget)) { Icon(QIcons.ArrowLeft, stringResource(R.string.p1_back)) }
                 Text(stringResource(R.string.hub_all_modules), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
             }
             AllModulesScreen(onNative = onNative, visible = visible, vm = catalogVm)
@@ -176,20 +140,20 @@ fun HubScreen(
             OutlinedTextField(
                 value = ui.query, onValueChange = vm::setQuery, singleLine = true,
                 placeholder = { Text(stringResource(R.string.hub_search), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(Icons.Filled.Search, null) },
-                trailingIcon = { if (ui.query.isNotEmpty()) IconButton(onClick = { vm.setQuery("") }) { Icon(Icons.Filled.Clear, stringResource(R.string.p1_remove)) } },
+                leadingIcon = { Icon(QIcons.Search, null) },
+                trailingIcon = { if (ui.query.isNotEmpty()) IconButton(onClick = { vm.setQuery("") }) { Icon(QIcons.X, stringResource(R.string.p1_remove)) } },
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.weight(1f).heightIn(min = TouchTarget),
             )
             // Notifications centre entry: the badge is the server's unread counter.
             IconButton(onClick = onNotifications, modifier = Modifier.size(TouchTarget)) {
                 BadgedBox(badge = { if ((ui.unread ?: 0) > 0) Badge { Text(if ((ui.unread ?: 0) > 99) "99+" else ui.unread.toString()) } }) {
-                    Icon(Icons.Filled.Notifications, stringResource(R.string.nt_open))
+                    Icon(QIcons.Bell, stringResource(R.string.nt_open))
                 }
             }
         }
         when {
-            !ui.hasCompany && !ui.loading -> CenterMessage(Icons.Filled.Home, stringResource(R.string.hub_no_company), stringResource(R.string.hub_no_company_hint), stringResource(R.string.hub_no_company_action), onAction = onOnboard)
+            !ui.hasCompany && !ui.loading -> CenterMessage(QIcons.House, stringResource(R.string.hub_no_company), stringResource(R.string.hub_no_company_hint), stringResource(R.string.hub_no_company_action), onAction = onOnboard)
             ui.loading && ui.permissions == null && !searching -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             else -> HubGrid(ui, arranged, searching, vm, open, openAction, onObject, onFakt, pageHits, lang, openPage, FirstStepsActions(onNative = onNative, onOnboard = onOnboard)) { allMode = true }
         }
@@ -209,7 +173,7 @@ private fun HubGrid(
         if (searching) {
             if (pageHits.isNotEmpty()) { item(span = { span }) { SectionTitle(R.string.hub_sec_pages) }; items(pageHits, key = { "pg" + it.id }, span = { span }) { CatalogRow(it, lang) { onPage(it) } } }
             if (arranged.pinned.isEmpty() && arranged.others.isEmpty() && pageHits.isEmpty() && ui.objectHits.isEmpty() && ui.rowHits.isEmpty()) {
-                item(span = { span }) { CenterMessage(Icons.Filled.Search, stringResource(R.string.p1_objects_empty_search), modifier = Modifier.padding(top = 32.dp)) }
+                item(span = { span }) { CenterMessage(QIcons.Search, stringResource(R.string.p1_objects_empty_search), modifier = Modifier.padding(top = 32.dp)) }
             }
             val mods = arranged.pinned + arranged.others
             if (mods.isNotEmpty()) { item(span = { span }) { SectionTitle(R.string.hub_sec_modules) }; items(mods, key = { "m" + it.code }) { ModuleCard(it, pinned = it.code in ui.picks.pinned, edit = false, first = false, last = false, vm = vm, onOpen = open) } }
@@ -249,7 +213,12 @@ private fun HubGrid(
             items(arranged.pinned, key = { "p" + it.code }) { m -> ModuleCard(m, pinned = true, edit = ui.edit, first = m == arranged.pinned.first(), last = m == arranged.pinned.last(), vm = vm, onOpen = open) }
             item(span = { span }) { SectionTitle(R.string.hub_sec_all) }
         }
-        items(arranged.others, key = { "a" + it.code }) { m -> ModuleCard(m, pinned = false, edit = ui.edit, first = false, last = false, vm = vm, onOpen = open) }
+        // «Barcha ilovalar» saytdagi asboblar guruhlari bo'yicha (qobiq-reestr.json): har modul bir marta, hech biri yo'qolmaydi.
+        val groups = guruhla(arranged.others) { it.code }
+        groups.forEach { (nom, mods) ->
+            if (groups.size > 1) item(span = { span }, key = "g" + nom) { Text(guruhSatri(nom)?.let { stringResource(it) } ?: nom.orEmpty(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
+            items(mods, key = { "a" + it.code }) { m -> ModuleCard(m, pinned = false, edit = ui.edit, first = false, last = false, vm = vm, onOpen = open) }
+        }
     }
 }
 
@@ -258,7 +227,7 @@ private fun HubGrid(
 private fun AllModulesCard(onClick: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget).clickable(onClick = onClick)) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Menu, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            Icon(QIcons.Menu, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             Spacer(Modifier.size(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.hub_all_modules), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -302,7 +271,7 @@ private fun ModuleCard(m: ModuleDef, pinned: Boolean, edit: Boolean, first: Bool
 private fun ObjectChip(o: ObyektEntity, onClick: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget).clickable(onClick = onClick)) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Home, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Icon(QIcons.House, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             Spacer(Modifier.size(10.dp))
             Text(o.nom, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

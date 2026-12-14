@@ -1,6 +1,6 @@
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { obyektHujjatManba } from '../../lib/disk-hujjat';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Eye, RefreshCw, AlertTriangle, Building2, ShieldAlert, FileSignature, Inbox } from 'lucide-react';
 import { sbT2ObyektlarOlKomp, type T2Obyekt } from '../../api/supabase';
 import { m29HujjatQur, m29KirishOl, m29Oylari, pudratchiNomiOl } from '../../lib/oylik-hujjat/m29';
@@ -17,6 +17,7 @@ import { M29Korinish } from '../../components/m29/M29Korinish';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { toast } from '../../umumiy/ui/Toast';
 import { M29Chiqim } from './M29Chiqim';
+import { MaterialNavbat, ObyektMaterial } from './M29Zanjir';
 
 /**
  * М-29 — материалы: расход по норме ↔ фактически (egasi 2026-09-28; Firuza ko'rinishi 2026-10-25).
@@ -36,6 +37,12 @@ function Sessiya({ companyId }: { companyId: number }) {
   const [xato, setXato] = useState('');
   const [ogoh, setOgoh] = useState('');
   const [pudratchi, setPudratchi] = useState<string | null>(null);
+  /* Material izi 2-bosqich: zanjir holati (ObyektMaterial dan) va har amaldan keyin yangilash kaliti. */
+  const [zanjir, setZanjir] = useState({ ochiqSpisaniya: false, yoqilmagan: false });
+  const [zKalit, setZKalit] = useState(0);
+  const zanjirHolat = useCallback((h: { ochiqSpisaniya: boolean; yoqilmagan: boolean }) => {
+    setZanjir((o) => (o.ochiqSpisaniya === h.ochiqSpisaniya && o.yoqilmagan === h.yoqilmagan ? o : h));
+  }, []);
 
   useEffect(() => {
     let a = true;
@@ -111,6 +118,9 @@ function Sessiya({ companyId }: { companyId: number }) {
           </div>
         </section>
 
+        <MaterialNavbat kompaniyaId={companyId} kalit={zKalit} onTanla={(o, d) => {
+          setObjectId(String(o)); workspace.setObjectId(o); if (d) setDavr(d);
+        }} />
         {!objectId && <section className="fz-note fz-note--info"><Building2 /> {t('Obyektni tanlang — M-29 norma va sklad chiqimini shu obyekt bo‘yicha taqqoslaydi.')}</section>}
         {busy && <div className="skel min-h-[220px] rounded-xl" aria-label={t('Yuklanmoqda…')} />}
         {xato && <section role="alert" className="fz-note fz-note--danger"><ShieldAlert /> {xato}</section>}
@@ -124,8 +134,13 @@ function Sessiya({ companyId }: { companyId: number }) {
         )}
         {/* Egasi 2026-10-21 (ADR-3): ombor Fakt bilan emas — shu davr uchun bajarilgan M-29 bilan kamayadi. */}
         {natija && objectId && davr && (
-          <M29Chiqim kompaniyaId={companyId} obyektId={oid} davr={davr}
-            materiallar={natija.guruhlar.flatMap((g) => g.materiallar)} onYangilandi={() => void yukla(oid)} />
+          <M29Chiqim key={`${oid}|${davr}|${zKalit}`} kompaniyaId={companyId} obyektId={oid} davr={davr}
+            materiallar={natija.guruhlar.flatMap((g) => g.materiallar)} onYangilandi={() => { setZKalit((k) => k + 1); void yukla(oid); }}
+            zanjir={{ ochiq: zanjir.ochiqSpisaniya, yoqilmagan: zanjir.yoqilmagan, onYuborildi: () => setZKalit((k) => k + 1) }} />
+        )}
+        {objectId && davr && (
+          <ObyektMaterial kompaniyaId={companyId} obyektId={oid} davr={davr} kalit={zKalit} onHolat={zanjirHolat}
+            onYangilandi={() => { setZKalit((k) => k + 1); void yukla(oid); }} />
         )}
 
         {natija && <M29Korinish natija={natija} obyektId={oid} />}
