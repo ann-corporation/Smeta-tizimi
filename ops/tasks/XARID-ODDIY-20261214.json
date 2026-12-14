@@ -40,6 +40,7 @@
     "supabase/migrations/20270212009300_t2_zayavka_xarid_oddiy_v1.acceptance.sql",
     "supabase/migrations/20270212009300_t2_zayavka_xarid_oddiy_v1.rollback.sql",
     "supabase/migrations/20270212009300_t2_zayavka_xarid_oddiy_v1.sql",
+    "supabase/tests/onboarding-rpc-inventory.json",
     "supabase/tests/zayavka-xarid-oddiy-pglite.mjs"
   ],
   "depends_on": [],
