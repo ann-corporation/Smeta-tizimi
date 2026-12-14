@@ -20,6 +20,44 @@ export type BitimTafsilot = Omit<BitimQator, 'qarshi_tomon'> & {
   bosqichlar: Record<QadamKalit, string>; asboblar: string[];
 };
 
+/* ───── F7: bitim suhbati kartalari + ikkinchi tomon eshigi (E10_BITIM_ESHIK.md). Matn-only: summa yo'q. ───── */
+export type KartaTuri = 'xabar' | 'hujjat' | 'imzo' | 'yuklama' | 'javob';
+export type KutilganRol = 'buyurtmachi' | 'ijrochi' | 'nazoratchi';
+export type Karta = {
+  id: number; qadam: QadamKalit; turi: KartaTuri; sarlavha: string; matn: string | null; malumot: Record<string, unknown> | null;
+  muallif_rol: TomonRol; muallif_nom: string; kutilgan_rol: KutilganRol | null; ota_karta_id: number | null;
+  holat: 'ochiq' | 'bajarildi' | 'bekor'; bajardi_rol: string | null; bajardi_nom: string | null; bajarildi: string | null; bajardi_usul: 'hisob' | 'havola' | null; yaratildi: string;
+};
+export type Taklif = { id: number; tomon_rol: TomonRol; usul: string; holat: 'faol' | 'almashtirildi' | 'bekor' | 'ishlatildi'; muddat: string; faol: boolean };
+export type Mehmon = { id: number; ism: string; tomon_rol: TomonRol; holat: 'faol' | 'chiqgan'; yaratildi: string; telegram: boolean };
+export type Suhbat = { mening_rolim: TomonRol; kartalar: Karta[]; takliflar: Taklif[]; mehmonlar: Mehmon[] };
+export type EshikKorinish = {
+  mehmon: { id: number; ism: string; rol: TomonRol; kompaniya_bor: boolean; tomon_holat: string };
+  bitim: Omit<BitimTafsilot, 'egasimi' | 'manba_jadval' | 'manba_id' | 'asboblar' | 'ota_bitim_id'>;
+  kartalar: Karta[];
+};
+export const KARTA_NOMI: Record<KartaTuri, string> = { xabar: 'Xabar', hujjat: 'Hujjat', imzo: 'Imzo so‘rovi', yuklama: 'Ma‘lumot', javob: 'Javob' };
+
+/** Karta shu rol uchunmi (vakil buyurtmachi tomonida ishlaydi) va hali ochiqmi — tugma ko'rsatish qoidasi (baza ham tekshiradi). */
+export function menBajaraman(k: Pick<Karta, 'holat' | 'kutilgan_rol'>, rol: TomonRol): boolean {
+  if (k.holat !== 'ochiq' || !k.kutilgan_rol) return false;
+  return k.kutilgan_rol === (rol === 'vakil' ? 'buyurtmachi' : rol);
+}
+/** Kartalarni zanjirga: ota-karta ostida javoblar (tartib: id). */
+export function kartaDaraxti(kartalar: readonly Karta[]): { karta: Karta; javoblar: Karta[] }[] {
+  const javob = new Map<number, Karta[]>();
+  for (const k of kartalar) if (k.ota_karta_id != null) javob.set(k.ota_karta_id, [...(javob.get(k.ota_karta_id) ?? []), k]);
+  const idlar = new Set(kartalar.map((k) => k.id));
+  return kartalar.filter((k) => k.ota_karta_id == null || !idlar.has(k.ota_karta_id)).map((karta) => ({ karta, javoblar: javob.get(karta.id) ?? [] }));
+}
+/** #s=<sir> fragmentidan mehmon sessiya siri (bot havolasi); yaroqsiz bo'lsa null. */
+export function fragmentSessiya(hash: string): string | null {
+  const m = /(?:^#|&)s=([A-Za-z0-9_-]{24,64})(?:&|$)/.exec(hash);
+  return m ? m[1] : null;
+}
+/** Yangi bitim turi: egasi qaysi tomonda va qarshi tomon kim (UI yorlig'i). */
+export const QARSHI_YORLIQ: Record<BitimTuri, string> = { pudrat: 'Buyurtmachi (tashqi)', subpudrat: 'Subpudratchi', yetkazib_berish: 'Yetkazuvchi', laboratoriya: 'Laboratoriya' };
+
 export const QADAMLAR: readonly QadamKalit[] = ['kelishuv', 'ijro', 'topshirish', 'tolov'];
 export const QADAM_NOMI: Record<QadamKalit, string> = { kelishuv: 'Kelishuv', ijro: 'Ijro', topshirish: 'Topshirish-qabul', tolov: 'To‘lov' };
 export const TUR_NOMI: Record<BitimTuri, string> = { pudrat: 'Pudrat', subpudrat: 'Subpudrat', yetkazib_berish: 'Yetkazib berish', laboratoriya: 'Laboratoriya sinovi' };

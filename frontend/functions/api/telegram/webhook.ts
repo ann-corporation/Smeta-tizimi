@@ -17,6 +17,7 @@ import { hisobTili, holatOch, holatOl, holatYoz, tilOzgartir, tilYaroqli } from 
 import { type Aloqa, faktKirish, kutilganIshla, oddiyMatnIshla, taklifBosh } from '../../_shared/telegram-sifat';
 import { omborBuyruq, omborCallback, omborSavolCallback } from '../../_shared/telegram-ombor';
 import { NONCE_PREFIKS, kalitYaroqli, nonceYaroqli, xesh, yoqilgan } from '../../_shared/kirish-emailsiz';
+import { bitimXabar, telegramKirish, telegramTokenOl } from '../../_shared/bitim-eshik';
 import { type KanalEnv, kanalCallback, kanalCallbackmi, kanalTahrirJavobi, tahrirBelgisi } from '../../_shared/telegram-kanal';
 import { DISK_CB, type TgHujjat, diskCallback, diskFayl } from '../../_shared/telegram-disk';
 import { menUsernameQatori, usernameCallback, usernameJavobi, usernameTaklifi } from '../../_shared/telegram-username';
@@ -285,6 +286,15 @@ export async function updateIshla(env: TgEnv, u: Update): Promise<string> {
     await xabarYubor(env, chatId, tgT('Saytdagi kirish so‘rovi. Moslik raqami: {belgi}. Saytda ham aynan shu raqam ko‘rinib tursa, pastdagi tugma orqali O‘ZINGIZNING telefon raqamingizni yuboring. Ko‘rinmasa yoki bu so‘rovni siz boshlamagan bo‘lsangiz — hech narsa yubormang.', til, { belgi: String(r.belgi || '') }),
       { reply_markup: { keyboard: [[{ text: tgT('Raqamimni yuborish', til), request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
     return 'kirish_start';
+  }
+  /* Bitim eshigi (F7): `/start bk_<token>` — hisobsiz ikkinchi tomon; bot sessiyali havola yuboradi (hisob/ulash KERAK EMAS, bepul). */
+  const bitimToken = b?.buyruq === 'start' ? telegramTokenOl(b.arg) : null;
+  if (bitimToken && tgId && msg.chat.type === 'private') { // faqat shaxsiy chat: guruhda sessiyali havola ochilib qolmasin
+    const k = await telegramKirish(env, tgId, chatId, String(msg.from?.first_name || '').trim(), bitimToken);
+    await xabarYubor(env, chatId, k.ok
+      ? bitimXabar('tayyor', til) + '\n' + k.url
+      : bitimXabar('yoq', til));
+    return k.ok ? 'bitim_eshik' : 'bitim_eshik_rad:' + k.code;
   }
 
   let r: { ok?: boolean; code?: string; ism?: string | null } | null = null;

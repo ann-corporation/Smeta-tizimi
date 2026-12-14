@@ -62,6 +62,7 @@ const ImzoSotuv = lazy(() => import('./ochiq-sotuv/MahsulotSotuv').then((m) => (
 const ImzoTekshiruv = lazy(() => import('./imzo/ImzoTekshiruv'));
 const ImzoKodTekshiruv = lazy(() => import('./imzo/ImzoKodTekshiruv'));
 const TekshiruvPanel = lazy(() => import('./tekshiruv/TekshiruvPanel'));
+const BitimEshik = lazy(() => import('./bitim-eshik/BitimEshik'));
 const Imzo = lazy(() => import('./admin/sahifalar/Imzo'));
 const BozorSorov = lazy(() => import('./admin/bozor/BozorSorov'));
 const BozorKabinet = lazy(() => import('./admin/bozor/BozorKabinet'));
@@ -196,6 +197,7 @@ export default function App() {
         <Route path="/tekshir" element={<Suspense fallback={<SahifaYuklanmoqda />}><ImzoKodTekshiruv /></Suspense>} />
         <Route path="/tekshir/:kod" element={<Suspense fallback={<SahifaYuklanmoqda />}><ImzoKodTekshiruv /></Suspense>} />
         <Route path="/tekshiruv/:token" element={<Suspense fallback={<SahifaYuklanmoqda />}><TekshiruvPanel /></Suspense>} />
+        <Route path="/bitim-eshik/:token" element={<Suspense fallback={<SahifaYuklanmoqda />}><BitimEshik /></Suspense>} />
         <Route path="/uy/:slug" element={<Suspense fallback={<SahifaYuklanmoqda />}><UyOchiq /></Suspense>} />
         <Route path="/bozor" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />
         <Route path="/bozor/e/:elonId" element={<Suspense fallback={<SahifaYuklanmoqda />}><BozorOchiq /></Suspense>} />

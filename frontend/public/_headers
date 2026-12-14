@@ -1,0 +1,4 @@
+# Bitim eshigi (F7): havola tokeni URL da - referer orqali boshqa saytga sizib chiqmasin.
+/bitim-eshik/*
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store

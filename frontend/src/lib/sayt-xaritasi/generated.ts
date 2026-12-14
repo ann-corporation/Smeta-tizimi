@@ -99,6 +99,7 @@ export const GENERATED_SITE_MAP = {
     "/tekshir",
     "/tekshir/:kod",
     "/tekshiruv/:token",
+    "/bitim-eshik/:token",
     "/uy/:slug",
     "/bozor",
     "/bozor/e/:elonId",
