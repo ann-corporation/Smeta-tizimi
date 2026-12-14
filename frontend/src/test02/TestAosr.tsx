@@ -58,6 +58,7 @@ import { aosrTaqdimHolatlari } from '../lib/aosr-yuborilgan';
 import { AosrFotoBiriktir } from '../admin/nazorat/AosrFotoBiriktir';
 import { AosrImzoPanel } from './AosrImzoPanel';
 import { AosrTahrirForma } from './AosrTahrirForma';
+import { AosrGeneratorSinx } from './AosrGeneratorSinx';
 import { AosrSkanTugma } from './AosrFaylTugma';
 import { aosrPdfYasa } from '../lib/aosr-pdf';
 import { aosrSanaXatosi, AOSR_SANA_XATO_MATNI } from '../lib/aosr-sana';
@@ -256,6 +257,8 @@ export default function TestAosr() {
     loyihaHujjati: a.loyiha_hujjati, materiallar: a.materiallar, chetlanishlar: a.chetlanishlar,
     boshlanishSana: a.boshlanish_sana, tugashSana: a.tugash_sana, keyingiIshlar: a.keyingi_ishlar,
     blankVarianti: a.blank_varianti, komissiya: a.komissiya ?? [],
+    seriyaNom: a.seriya_nom ?? null, sinov: a.sinov ?? null,
+    asosRaqam: a.asos_aosr_id ? aktlar.find((x) => x.id === a.asos_aosr_id)?.raqam ?? null : null,
     protokollar: protokollar.filter((p) => p.aosr_ids?.includes(a.id)).map((p) => ({
       raqam: p.raqam, sana: p.sana, laboratoriya: p.laboratoriya, sinovTuri: p.sinov_turi, natija: p.natija,
     })),
@@ -588,6 +591,9 @@ export default function TestAosr() {
 
         {varaq === 'akt' && !yuklanmoqda && kompaniyaId && obyektId && (
           <AosrYetishmaydi kompaniyaId={kompaniyaId} obyektId={obyektId} guruhlar={guruhlar} aktlar={aktlar} onTayyor={yukla} />
+        )}
+        {varaq === 'akt' && !yuklanmoqda && kompaniyaId && obyektId && (
+          <AosrGeneratorSinx kompaniyaId={kompaniyaId} obyektId={obyektId} onTayyor={yukla} />
         )}
         {varaq === 'akt' && !yuklanmoqda && (
           <AosrTaklif aktlar={aktlar} qatorMeta={qatorMeta} coverage={coverage} onTayyor={yukla} kompaniyaId={kompaniyaId ?? undefined} />
