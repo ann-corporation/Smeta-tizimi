@@ -8,13 +8,13 @@ vi.mock('../../_shared/telegram-kanal', async (asl) => ({
   superadminUid: vi.fn(async () => kanal.superadmin),
   postTaklif: kanal.taklif,
 }));
-vi.mock('../../_shared/ai', async (asl) => ({ ...(await asl<typeof import('../../_shared/ai')>()), aiCall: ai.call }));
+vi.mock('../../_shared/ai-hisobli', async (asl) => ({ ...(await asl<typeof import('../../_shared/ai-hisobli')>()), aiHisobli: ai.call }));
 
 import { havolaRuxsatmi, postAiBuyruq, postBuyruq, postTozala, sozlanganGuruhmi, spamTozala, spammi, yangiAzoSalom } from '../../_shared/telegram-guruh-kanal';
 import { postTugmalari } from '../../_shared/telegram-kanal';
 import { updateIshla } from './webhook';
 
-const ENV = { TELEGRAM_BOT_TOKEN: '123456:' + 'a'.repeat(30), TELEGRAM_BOT_USERNAME: 'qur_uz_bot', SITE_URL: 'https://qurai.uz', TG_GURUH: '@qurai_guruh', TG_KANAL: '@qurai_kanal' } as Record<string, string>;
+const ENV = { TELEGRAM_BOT_TOKEN: '123456:' + 'a'.repeat(30), TELEGRAM_BOT_USERNAME: 'qur_uz_bot', SITE_URL: 'https://qurai.uz', TG_GURUH: '@qurai_guruh', TG_KANAL: '@qurai_kanal', SUPABASE_URL: 'https://p.supabase.co', SUPABASE_KEY: 's' } as Record<string, string>;
 const GURUH = { id: -1001, type: 'supergroup', username: 'QurAI_Guruh' };
 type Chaqiruv = { metod: string; yuk: Record<string, unknown> };
 let chaqiruvlar: Chaqiruv[] = [];
@@ -116,14 +116,27 @@ describe('/post va /post_ai', () => {
     expect(j).toEqual({ matn: '', amal: 'post_taklif' });
     expect(kanal.taklif).toHaveBeenCalledWith(expect.anything(), 5, expect.objectContaining({ alias: 'kanal' }), { matn: 'Birinchi qator\nIkkinchi qator' });
   });
-  it('/post_ai — AI matni tozalanib qoralama bo‘ladi; AI xatosida o‘zi yozishni taklif qiladi', async () => {
+  it('/post_ai — hisobli AI (egasining faol kompaniyasi), matn tozalanib qoralama bo‘ladi; AI xatosida o‘zi yozishni taklif qiladi', async () => {
+    javoblar.t2_men_v1 = { ok: true, azoliklar: [{ kompaniya_id: 3, faol: false }, { kompaniya_id: 12, faol: true }] };
     const j = await postAiBuyruq(ENV as never, 5, 'uz', 'F-2 avtomatik');
     expect(j.amal).toBe('post_ai_taklif');
+    expect(ai.call).toHaveBeenCalledWith(expect.anything(), 5, 12, 'company_access', 'kanal_post', expect.objectContaining({ tier: 'fast' }));
     expect(kanal.taklif).toHaveBeenCalledWith(expect.anything(), 5, expect.anything(), { matn: 'F-2 endi bir bosishda.\nqurai.uz da sinab ko‘ring.' });
     ai.call.mockRejectedValueOnce(new Error('timeout'));
     const x = await postAiBuyruq(ENV as never, 5, 'uz', 'F-2 avtomatik');
     expect(x.amal).toBe('post_ai_xato');
     expect(x.matn).toContain('/post');
+  });
+  it('/post_ai — kompaniya yo‘q yoki AI limiti tugagan bo‘lsa model chaqirilmaydi / tushunarli javob', async () => {
+    javoblar.t2_men_v1 = { ok: true, azoliklar: [] };
+    expect((await postAiBuyruq(ENV as never, 5, 'uz', 'Mavzu')).amal).toBe('post_ai_kompaniya_yoq');
+    expect(ai.call).not.toHaveBeenCalled();
+    javoblar.t2_men_v1 = { ok: true, azoliklar: [{ kompaniya_id: 12 }] };
+    const { AiByudjetXatosi } = await import('../../_shared/ai-hisobli');
+    ai.call.mockRejectedValueOnce(new AiByudjetXatosi('BYUDJET_TUGADI', 'AI oylik limiti tugadi'));
+    const j = await postAiBuyruq(ENV as never, 5, 'uz', 'Mavzu');
+    expect(j).toEqual({ matn: 'AI oylik limiti tugadi', amal: 'post_ai_byudjet' });
+    expect(kanal.taklif).not.toHaveBeenCalled();
   });
   it('qoralama saqlanmasa — tushunarli xato', async () => {
     kanal.taklif.mockResolvedValueOnce({ ok: false, code: 'EGASI_TELEGRAM_ULANMAGAN' } as never);

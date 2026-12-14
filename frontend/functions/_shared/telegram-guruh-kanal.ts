@@ -6,10 +6,11 @@
  *  • Spam: begona havola (qurai.uz, sayt va o'z boti bundan mustasno) yoki kanaldan uzatilgan xabar — faqat ADMIN BO'LMAGAN a'zodan.
  *    Bot o'chira olmasa (huquq yo'q) — jim qoladi. Ogohlantirish bir a'zoga soatiga bir marta.
  *  • /post va /post_ai — FAQAT superadmin. Ikkalasi ham faqat QORALAMA yaratadi (mavjud postTaklif): kanal/Facebook/Instagram ga
- *    egasi «Chiqarish» tugmasini bosgandagina chiqadi. AI faqat egasi so'raganda chaqiriladi (fon xarajati yo'q).
+ *    egasi «Chiqarish» tugmasini bosgandagina chiqadi. AI faqat egasi so'raganda, hisobli o'ram (aiHisobli: egasining
+ *    birinchi faol kompaniyasi limiti, hamyon, sarf jurnali) orqali chaqiriladi — fon xarajati yo'q.
  */
-import { type AiEnv, aiCall } from './ai';
-import { type TgEnv, type TgTil, botNomi, saytUrl, tgApi, tgT, xabarYubor } from './telegram';
+import { AiByudjetXatosi, aiHisobli, type HisobEnv } from './ai-hisobli';
+import { type TgEnv, type TgTil, botNomi, saytUrl, tgApi, tgRpc, tgT, xabarYubor } from './telegram';
 import { type KanalEnv, MAX_POST, chatTanla, postTaklif, superadminUid } from './telegram-kanal';
 import { yangiOgohmi } from './telegram-soglik';
 
@@ -132,17 +133,29 @@ export const POST_AI_TIZIM = [
 ].join('\n');
 
 /** /post_ai <mavzu> — AI post qoralamasini yozadi; egasi ko'rib chiqadi, kerak bo'lsa tahrirlaydi va o'zi chiqaradi. */
-export async function postAiBuyruq(env: KanalEnv & AiEnv, uid: number, til: TgTil, arg: string): Promise<Javob> {
+export async function postAiBuyruq(env: KanalEnv & HisobEnv, uid: number, til: TgTil, arg: string): Promise<Javob> {
   if (!await superadminUid(env, uid)) return { matn: tgT('Bu buyruq faqat superadmin uchun.', til), amal: 'post_ai_ruxsatsiz' };
   const mavzu = arg.replace(/\s+/g, ' ').trim().slice(0, 300);
   if (!mavzu) return { matn: tgT('Namuna: /post_ai F-2 aktni fakt asosida avtomatik tuzish', til), amal: 'post_ai_namuna' };
+  const kid = await egasiKompaniyasi(env, uid);
+  if (!kid) return { matn: tgT('Hali hech qaysi ish joyiga a’zo emassiz.', til), amal: 'post_ai_kompaniya_yoq' };
   let matn = '';
   try {
-    const r = await aiCall(env, { system: POST_AI_TIZIM, text: `Mavzu: ${mavzu}`, tier: 'fast', workload: 'utility', temperature: 0.6, maxOutputTokens: 700, totalTimeoutMs: 25_000 });
+    const r = await aiHisobli(env, uid, kid, 'company_access', 'kanal_post', { system: POST_AI_TIZIM, text: `Mavzu: ${mavzu}`, tier: 'fast', workload: 'utility', temperature: 0.6, maxOutputTokens: 700, totalTimeoutMs: 25_000 });
     matn = postTozala(r.text);
-  } catch { matn = ''; }
+  } catch (e) {
+    if (e instanceof AiByudjetXatosi) return { matn: e.xabar, amal: 'post_ai_byudjet' };
+    matn = '';
+  }
   if (!matn) return { matn: tgT('AI hozir javob bermadi. Keyinroq urinib ko‘ring yoki /post bilan o‘zingiz yozing.', til), amal: 'post_ai_xato' };
   return taklifQil(env, uid, til, matn, 'post_ai_taklif');
+}
+
+/** AI sarfi yoziladigan kompaniya: egasining birinchi faol a'zoligi (t2_men_v1, Jarvis menyusi bilan bir xil manba). */
+async function egasiKompaniyasi(env: TgEnv, uid: number): Promise<number | null> {
+  const r = await tgRpc<{ ok?: boolean; azoliklar?: Array<{ kompaniya_id?: number; faol?: boolean }> }>(env, 't2_men_v1', { p_actor_id: uid });
+  const k = r?.ok ? (r.azoliklar ?? []).find((a) => a.faol !== false && Number.isSafeInteger(a.kompaniya_id) && (a.kompaniya_id as number) > 0) : undefined;
+  return k ? k.kompaniya_id as number : null;
 }
 
 /** Model javobini post matniga keltiradi: Markdown belgilarini olib tashlaydi, uzunlikni chegaralaydi. */
