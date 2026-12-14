@@ -46,7 +46,7 @@ export type BHujjatDaromad = { qatorlar: BHujjatDaromadQator[]; token_som: numbe
 
 type Javob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 
-export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat' | 'disk' | 'hujjat_daromad' | 'stir_navbat' | 'kamchilik' | 'kamchilik_paket' | 'kamchilik_sozlama', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
+export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat' | 'disk' | 'hujjat_daromad' | 'stir_navbat' | 'kamchilik' | 'kamchilik_paket' | 'kamchilik_sozlama' | 'sinov_shubhali', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
   const q = new URLSearchParams({ bolim });
   for (const [k, v] of Object.entries(p)) if (v != null && v !== '') q.set(k, String(v));
   try {
@@ -56,7 +56,7 @@ export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'ko
   } catch { return { ok: false, error: 'Tarmoq xatosi' }; }
 }
 
-export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'narx' | 'sozlama' | 'tolov_hal' | 'token_saga_hal' | 'xarajat_saqla' | 'stir_qaror' | 'kamchilik_holat' | 'kamchilik_sozlama_saqla', so: Record<string, unknown>): Promise<{ ok: boolean; xabar: string }> {
+export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'narx' | 'sozlama' | 'tolov_hal' | 'token_saga_hal' | 'xarajat_saqla' | 'stir_qaror' | 'kamchilik_holat' | 'kamchilik_sozlama_saqla' | 'sinov_amal' | 'sinov_sozlama_saqla', so: Record<string, unknown>): Promise<{ ok: boolean; xabar: string }> {
   try {
     const r = await fetch('/api/boshqaruv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, ...so }) });
     const j = await r.json();
@@ -73,7 +73,9 @@ const XATO: Record<string, string> = {
   OXIRGI_SUPERADMIN: 'Bu oxirgi superadmin — olib tashlab bo‘lmaydi.',
   ROL_NOTOGRI: 'Rol noto‘g‘ri.', TOPILMADI: 'Topilmadi.', QIYMAT_NOTOGRI: 'Qiymat noto‘g‘ri.',
   ALLAQACHON_HAL_QILINGAN: 'Bu so‘rov allaqachon hal qilingan.', QAROR_NOTOGRI: 'Qaror noto‘g‘ri.',
-  SABAB_KERAK: 'Sababni yozing (kamida 3 belgi).', SARF_TOPILMADI: 'Sarf topilmadi.',
+  SABAB_KERAK: 'Sababni yozing (kamida 3 belgi).',
+  BALANS_MINUS: 'Bonus allaqachon sarflangan — bekor qilib bo‘lmaydi (faqat ko‘rik uchun qoladi).', ALLAQACHON_BEKOR: 'Bu bonus allaqachon bekor qilingan.',
+  BONUS_YOQ: 'Bu akkauntda sinov bonusi yo‘q.', HOLAT_NOTOGRI: 'Bu holatda bu amal mumkin emas.', BERILMADI: 'Bonus berilmadi (ish joyi yo‘q yoki bonus sozlamasi 0).', SARF_TOPILMADI: 'Sarf topilmadi.',
   OPERATION_REQUIRED: 'Amal identifikatori yo‘q — sahifani yangilang.', MAYDON_KERAK: 'Oy, manba va nomni kiriting.', SUMMA_NOTOGRI: 'Summa manfiy bo‘lmasligi kerak (bo‘sh — noma’lum).',
   STIR_YOQ: 'Kompaniyada STIR (9 raqam) kiritilmagan — avval egasi kiritsin.', INN_BAND: 'Bu STIR boshqa kompaniyada allaqachon tasdiqlangan.', COMPANY_NOT_FOUND: 'Kompaniya topilmadi.',
   BEPUL_TARIF_KERAK:'Bepul tarifni o‘chirib bo‘lmaydi — ro‘yxatdan o‘tganlar shu tarifni oladi.',

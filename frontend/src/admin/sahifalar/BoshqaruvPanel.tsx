@@ -25,6 +25,7 @@ import { boshqaruvOqi, boshqaruvYoz, type BStirKompaniya, type BAudit, type BFoy
 import { markazOl, ustamaBelgila } from '../../api/t2-agent-ish';
 import { PultBolimi } from './pult/PultBolimi';
 import { KamchilikNavbat } from './pult/KamchilikNavbat';
+import { ShubhaliRoyxatlar } from './pult/ShubhaliRoyxatlar';
 import { AMAL_NOMI } from './pult/pult-hisob';
 
 const SystemControlPage = lazy(() => import('../pages/SystemControlPage'));
@@ -39,7 +40,7 @@ const vaqt = (s: string) => new Date(s).toLocaleString('ru-RU', { dateStyle: 'sh
 const ROLLAR = ['superadmin', 'admin', 'boss', 'rahbar', 'bugalter', 'pto', 'prorab', 'kuzatuvchi'];
 const TUR_NOMI: Record<string, string> = { oylik: 'Oylik', toldirish: 'To‘lov', bonus: 'Bonus', sarf: 'Sarf', qaytarish: 'Qaytarish', tuzatish: 'Tuzatish' };
 
-type Bolim = 'pult' | 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'tolovlar' | 'token' | 'audit' | 'sozlamalar' | 'funksiyalar' | 'ai' | 'kamchilik' | 'muhandis' | 'katalog' | 'telegram';
+type Bolim = 'pult' | 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'tolovlar' | 'token' | 'audit' | 'sozlamalar' | 'funksiyalar' | 'ai' | 'kamchilik' | 'shubhali' | 'muhandis' | 'katalog' | 'telegram';
 const BOLIMLAR: { id: Bolim; nom: string; Ikonka: typeof Users }[] = [
   { id: 'pult', nom: 'Pult', Ikonka: Gauge },
   { id: 'umumiy', nom: 'Umumiy', Ikonka: Activity },
@@ -52,6 +53,7 @@ const BOLIMLAR: { id: Bolim; nom: string; Ikonka: typeof Users }[] = [
   { id: 'katalog', nom: 'Kataloglar', Ikonka: FileSearch },
   { id: 'ai', nom: 'AI markazi', Ikonka: Bot },
   { id: 'kamchilik', nom: 'Kamchiliklar', Ikonka: Flag },
+  { id: 'shubhali', nom: 'Shubhali ro‘yxatlar', Ikonka: FileSearch },
   { id: 'muhandis', nom: 'AI muhandis', Ikonka: Wrench },
   { id: 'telegram', nom: 'Telegram bot', Ikonka: Send },
   { id: 'funksiyalar', nom: 'Funksiyalar va tizim', Ikonka: ToggleLeft },
@@ -665,6 +667,7 @@ export default function BoshqaruvPanel() {
       {bolim === 'katalog' && <Suspense fallback={<Yuklanmoqda />}><div className="space-y-4"><NarxIndeksPaneli /><CatalogReleasePanel /></div></Suspense>}
       {bolim === 'ai' && <Suspense fallback={<Yuklanmoqda />}><AiMarkaz kompaniyalar={(komp.d ?? []).map((k) => ({ id: k.id, nom: k.nom }))} /></Suspense>}
       {bolim === 'kamchilik' && <KamchilikNavbat />}
+      {bolim === 'shubhali' && <ShubhaliRoyxatlar />}
       {bolim === 'muhandis' && <Suspense fallback={<Yuklanmoqda />}><AiMuhandis /></Suspense>}
       {bolim === 'funksiyalar' && <Funksiyalar />}
       {bolim === 'telegram' && <Suspense fallback={<Yuklanmoqda />}><TelegramBotPanel /></Suspense>}
