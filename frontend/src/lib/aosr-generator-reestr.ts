@@ -42,15 +42,54 @@ export function reestrdanQatorlar(jadval: readonly (readonly unknown[])[]): Rees
   return { qatorlar, sarlavhaQatori, ustunlar: [...new Set(xarita.filter((k): k is keyof GeneratorQator => !!k))], tashlangan };
 }
 
+/** Excel kun raqami (1900 tizimi) -> yyyy-mm-dd; sana ustunlarida son kelsa ishlatiladi. */
+export function excelSana(n: number): string | null {
+  if (!Number.isFinite(n) || n < 1 || n > 2958465) return null;
+  const d = new Date(Math.round((n - 25569) * 86400000));
+  return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+}
+
+/** Oddiy CSV (vergul yoki nuqtali vergul, qo'shtirnoqli maydonlar) -> jadval. */
+export function csvJadval(matn: string): string[][] {
+  const birinchi = matn.split(/\r?\n/, 1)[0] ?? '';
+  const ajr = (birinchi.match(/;/g)?.length ?? 0) > (birinchi.match(/,/g)?.length ?? 0) ? ';' : ',';
+  const jadval: string[][] = [];
+  let qator: string[] = []; let maydon = ''; let qoshtirnoq = false;
+  for (let i = 0; i < matn.length; i++) {
+    const c = matn[i];
+    if (qoshtirnoq) {
+      if (c === '"' && matn[i + 1] === '"') { maydon += '"'; i++; }
+      else if (c === '"') qoshtirnoq = false;
+      else maydon += c;
+    } else if (c === '"') qoshtirnoq = true;
+    else if (c === ajr) { qator.push(maydon); maydon = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && matn[i + 1] === '\n') i++;
+      qator.push(maydon); jadval.push(qator); qator = []; maydon = '';
+    } else maydon += c;
+  }
+  if (maydon || qator.length) { qator.push(maydon); jadval.push(qator); }
+  return jadval;
+}
+
+/** Sana ustunlaridagi Excel sonlarini matnga aylantiradi (sarlavha qatoridan keyin). */
+function sanalarniTuzat(jadval: unknown[][]): unknown[][] {
+  const s = jadval.findIndex((q) => q.some((c) => kalit(c) === 'ACT_ID'));
+  if (s < 0) return jadval;
+  const sanaUstun = jadval[s].map((c) => kalit(c) === 'START_DATE' || kalit(c) === 'END_DATE');
+  return jadval.map((q, r) => (r <= s ? q : q.map((c, i) => (sanaUstun[i] && typeof c === 'number' ? excelSana(c) ?? c : c))));
+}
+
 /** xlsx / csv fayl (brauzerda) -> REYESTR varag'i (nomi REYESTR bo'lsa o'sha, aks holda ACT_ID li birinchi varaq). */
 export async function reestrFayldan(fayl: File): Promise<ReestrOqish> {
-  const XLSX = await import('xlsx');
-  const kitob = XLSX.read(await fayl.arrayBuffer(), { type: 'array', cellDates: false });
-  const nomlar = [...kitob.SheetNames].sort((a, b) => Number(kalit(b) === 'REYESTR') - Number(kalit(a) === 'REYESTR'));
-  for (const nom of nomlar) {
-    const jadval = XLSX.utils.sheet_to_json<unknown[]>(kitob.Sheets[nom], { header: 1, raw: false, dateNF: 'yyyy-mm-dd', defval: '' });
-    const r = reestrdanQatorlar(jadval);
+  const bosh: ReestrOqish = { qatorlar: [], sarlavhaQatori: -1, ustunlar: [], tashlangan: 0 };
+  if (/\.csv$/i.test(fayl.name)) return reestrdanQatorlar(csvJadval(await fayl.text()));
+  const { readXlsx } = await import('./f2-import-parse/xlsxReader'); // loyihaning yagona Excel o'quvchisi
+  const kitob = await readXlsx(await fayl.arrayBuffer());
+  const varaqlar = [...kitob.sheets].sort((a, b) => Number(kalit(b.name) === 'REYESTR') - Number(kalit(a.name) === 'REYESTR'));
+  for (const v of varaqlar) {
+    const r = reestrdanQatorlar(sanalarniTuzat(v.rows as unknown[][]));
     if (r.sarlavhaQatori >= 0) return r;
   }
-  return { qatorlar: [], sarlavhaQatori: -1, ustunlar: [], tashlangan: 0 };
+  return bosh;
 }
