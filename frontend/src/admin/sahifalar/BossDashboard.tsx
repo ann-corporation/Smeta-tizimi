@@ -5,6 +5,9 @@
  * Hisob o'zgarmagan: barcha qiymatlar `useBossDashboard` va `boss-decision/model` dan; noma'lum — «—», nol emas.
  */
 import { useState } from 'react';
+import { PultXulosa } from './DirektorPult';
+import { NarxXavfiPlitka } from './NarxXavfiPlitka';
+import { RealFoydaPanel } from '../../components/rahbar-panel/RealFoydaPanel';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowUpRight, FileDown, RefreshCw } from 'lucide-react';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -71,9 +74,24 @@ export default function BossDashboard() {
           <button type="button" className="fz-btn fz-btn--sm ml-auto" onClick={yangila}>{t('Qayta urinish')}</button>
         </div>}
         <Markaz key={'m' + joriy.id} kompaniyaId={joriy.id} nom={joriy.nom} rp={rp} davr={davr} setDavr={setDavr} davrQ={davrQ} />
+        {/* Eski «Direktor pulti» dan ko'chirilgan noyob bloklar (egasi 2026-12-14: ikki sahifa BITTA Rahbar paneli): real foyda, narx xavfi (keshdan), oltita plitka. */}
+        <RealFoydaPanel kompaniyaId={joriy.id} />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><NarxXavfiPlitka kompaniyaId={joriy.id} /></div>
+        <PultBlok key={'p' + joriy.id} kompaniyaId={joriy.id} />
         {data && !q.isError && <Portfolio key={joriy.id} data={data} rp={rp} />}
       </div>
     </Sahifa>
+  );
+}
+
+/** «Oltita asosiy ko'rsatkich» (avvalgi Direktor pulti): ochilganda yuklanadi — qo'shimcha og'ir so'rov yo'q. */
+function PultBlok({ kompaniyaId }: { kompaniyaId: number }) {
+  const [ochiq, setOchiq] = useState(false);
+  return (
+    <details className="fz-card" onToggle={(e) => setOchiq((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary className="fz-card__head cursor-pointer font-semibold">{t('Oltita asosiy ko‘rsatkich (avvalgi Direktor pulti)')}</summary>
+      <div className="fz-card__body">{ochiq && <PultXulosa kompaniyaId={kompaniyaId} />}</div>
+    </details>
   );
 }
 

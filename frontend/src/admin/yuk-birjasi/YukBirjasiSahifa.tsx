@@ -2,9 +2,9 @@
  * Yuk birjasi — yuk egasi (ta’minot xodimi) ekrani: yuk e’lon qilish, takliflarni ko‘rish, qabul / qarshi narx, bron, holat va isbot.
  * Tashuvchi (haydovchi) tomoni Telegram botda (PR4). Narx — tavsiya (t·km), yakuniy narx va to‘lov shaklini tomonlar kelishadi.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Plus, RefreshCw, Truck } from 'lucide-react';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { OpsQidiruv, OpsTablar } from '../../components/kompaniya-ops/OpsUi';
@@ -15,6 +15,9 @@ import { FmtN } from '../../lib/format';
 import { Bosh, sanaKun, TOLOV_SHAKLI_NOM, YukHolatBelgi } from './yuk-ui';
 import { YukTafsilot } from './YukTafsilot';
 import { YukTahrir, type YukBoshlang } from './YukTahrir';
+
+/* «Yuk chaqirish» (nima, qayerdan qayerga, qachon — narx darhol) alohida sahifa EMAS: shu sahifaning amali (?chaqirish=1; eski /admin/yuk-chaqirish yo'naltiriladi). */
+const YukChaqirish = lazy(() => import('../yuk-tashish/YukChaqirish'));
 
 type Tab = 'faol' | 'yopiq';
 
@@ -28,6 +31,8 @@ export default function YukBirjasiSahifa() {
   const [qidiruv, setQidiruv] = useState('');
   const [yangi, setYangi] = useState(() => params.get('yangi') === '1');
   const tanlangan = Number(params.get('id')) || null;
+  const chaqirish = params.get('chaqirish') === '1';
+  const chaqirishOch = (och: boolean) => { const p = new URLSearchParams(params); if (och) p.set('chaqirish', '1'); else p.delete('chaqirish'); setParams(p, { replace: false }); };
   /* Yetkazuvchi «Transport so'rash» (buyurtmadan): marshrut va yuk oldindan to'ldiriladi (/admin/yuk-birjasi?yangi=1&nom=&a=&b=&tonna=&izoh=). */
   const nomP = params.get('nom'), aP = params.get('a'), bP = params.get('b'), tonnaP = params.get('tonna'), izohP = params.get('izoh');
   const boshlang = useMemo<YukBoshlang | undefined>(() => (params.get('yangi') === '1'
@@ -49,6 +54,12 @@ export default function YukBirjasiSahifa() {
     && (!qidiruv || `${q.nom} ${q.a_nom ?? ''} ${q.b_nom ?? ''}`.toLowerCase().includes(qidiruv.toLowerCase())));
   const faolSoni = qatorlar.filter((q) => !YUK_YAKUNIY.has(q.holat)).length;
   if (!joriy) return <Sahifa sarlavha="Yuk birjasi"><Bosh>{t('Kompaniya tanlang.')}</Bosh></Sahifa>;
+  if (chaqirish && !tanlangan) return (
+    <div className="flex flex-col">
+      <div className="px-6 pt-3"><button type="button" className="fz-btn fz-btn--ghost" onClick={() => chaqirishOch(false)}><ArrowLeft /> {t('Yuk birjasi')}</button></div>
+      <Suspense fallback={null}><YukChaqirish /></Suspense>
+    </div>
+  );
 
   return (
     <Sahifa
@@ -56,6 +67,7 @@ export default function YukBirjasiSahifa() {
       tavsif="Materialni tez yetkazish: yuk e’lon qiling, tashuvchilar takliflarini ko‘ring, narxni kelishing, yo‘ldagi yukni kuzating."
       amallar={!tanlangan ? <>
         <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void yukla()} disabled={yuk}><RefreshCw className={yuk ? 'animate-spin' : ''} /> {t('Yangilash')}</button>
+        <button type="button" className="fz-btn" onClick={() => chaqirishOch(true)}><Truck /> {t('Yuk chaqirish')}</button>
         <button type="button" className="fz-btn fz-btn--primary" onClick={() => setYangi(true)}><Plus /> {t('Yangi yuk')}</button>
       </> : undefined}
     >
