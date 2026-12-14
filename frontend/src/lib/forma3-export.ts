@@ -94,6 +94,8 @@ export interface Forma3ExportOptions {
   /** Loyiha (shartnoma) nomi — ko'p obyektli hujjatda titulda. */
   loyihaNom?: string | null;
   shartnomaRaqam?: string | null;
+  /** Shartnoma imzo holati matni (RUS, imzoMatniRu): «Подписан …» / «Подписан по ссылке (не подтверждён)». Berilmasa titulda qator yo'q (hujjat o'zgarmaydi). */
+  shartnomaImzo?: string | null;
   /** Shartnoma sanasi va umumiy shartnoma summasi — «Договор № … от … Общая договорная стоимость». */
   shartnomaSana?: string | null;
   shartnomaSumma?: number | null;
@@ -936,6 +938,7 @@ export function forma3Hujjat(m: Forma3Manba, o: Forma3ExportOptions): Forma3Nati
     titul: [
       ['Наименование объекта и его адрес:', obyektToliqNom],
       ['Договор', dogovorMatn],
+      ...(o.shartnomaImzo ? [['Подписание договора:', o.shartnomaImzo] as [string, string]] : []),
     ],
     ...(bir ? {} : { maxsusSarlavha: { qatorSoni: 3, kataklar: SARLAVHA_KATAKLAR, balandliklar: [30, 42, 66] } }),
     ustunlar: bir ? USTUNLAR_BIR : USTUNLAR,
@@ -1340,6 +1343,8 @@ export interface Forma3ShartnomaOptions {
   /** Hisobot davri «YYYY-MM». */
   davr: string;
   shartnomaRaqam: string;
+  /** Shartnoma imzo holati matni (RUS, imzoMatniRu); berilmasa titulda qator yo'q. */
+  shartnomaImzo?: string | null;
   shartnomaNom?: string | null;
   shartnomaSana?: string | null;
   shartnomaSumma?: number | null;
@@ -1585,7 +1590,7 @@ export function forma3ShartnomaHujjat(obyektlar: ReadonlyArray<Forma3ShartnomaOb
     nom: 'Акты Ф-2 (в справке)',
     sarlavha: 'АКТЫ ФОРМЫ № 2, ВОШЕДШИЕ В СПРАВКУ ПО ДОГОВОРУ',
     ostSarlavha: [`за отчетный месяц ${f3DavrMatni(o.davr)}; каждый акт — по собственному подвалу`],
-    titul: [['Договор', dogovorMatn]],
+    titul: [['Договор', dogovorMatn], ...(o.shartnomaImzo ? [['Подписание договора:', o.shartnomaImzo] as [string, string]] : [])],
     ustunlar: SH_AKT_USTUNLAR,
     yonalish: 'landscape',
   });

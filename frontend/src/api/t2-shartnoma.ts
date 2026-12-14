@@ -19,7 +19,10 @@ export type Shartnoma = {
   id: number; kompaniya_id: number; raqam: string;
   nom: string | null; taraf: string | null;
   summa_bez_nds: number | null; nds: number | null; jami_nds_bilan: number | null;
-  holat: 'faol' | 'yopilgan' | 'bekor';
+  /** qoralama -> imzolashda -> imzolangan -> faol | yopilgan | bekor (imzo zanjiri, 20270212004910). */
+  holat: 'qoralama' | 'imzolashda' | 'imzolangan' | 'faol' | 'yopilgan' | 'bekor';
+  /** Imzo izi (NULL = imzolanmagan). imzo_usul: hisob | havola (tasdiqlanmagan) | migratsiya (eski faol qator). Imzolangan hujjat puli/shartlari o'zgarmaydi. */
+  imzo_vaqti?: string | null; imzoladi_actor?: number | null; imzo_usul?: 'hisob' | 'havola' | 'migratsiya' | null;
   chel_stavka: number | null; izoh: string | null;
   versiya: number; yaratildi: string; yangilandi: string; kim: string | null;
   loyiha_id: number | null;

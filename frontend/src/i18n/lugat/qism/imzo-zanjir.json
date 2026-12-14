@@ -1,0 +1,5 @@
+{
+  "Imzolashda": { "ru": "На подписании", "en": "Awaiting signature" },
+  "Imzolangan": { "ru": "Подписан", "en": "Signed" },
+  "Havola orqali imzolangan, tasdiqlanmagan": { "ru": "Подписан по ссылке, не подтверждён", "en": "Signed via link, unverified" }
+}

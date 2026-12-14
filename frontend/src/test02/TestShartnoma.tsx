@@ -11,6 +11,7 @@ import { ArxivTugma } from '../components/arxiv/ArxivTugma';
 import { FmtN } from '../lib/format';
 import { toast } from '../umumiy/ui/Toast';
 import { t } from '../i18n/til';
+import { imzoYorligi, tasdiqlanmaganMi } from '../lib/imzo/imzo-belgi';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { useKompaniya } from './KompaniyaTanlov';
 import { EntityFormModal } from '../umumiy/ui/forms/SharedForms';
@@ -26,6 +27,9 @@ import { OpsBoshQator, OpsKpi, OpsKpiQator, OpsQidiruv, OpsTablar, OpsTaqsimot }
  */
 type Tab = 'shartnomalar' | 'dop' | 'kalkulyator' | 'radar';
 const HOLAT: Record<Shartnoma['holat'], { nom: string; stamp: string; rang: string }> = {
+  qoralama: { nom: 'Qoralama', stamp: '', rang: 'var(--text-mute)' },
+  imzolashda: { nom: 'Imzolashda', stamp: 'fz-stamp--warn', rang: 'var(--warn)' },
+  imzolangan: { nom: 'Imzolangan', stamp: 'fz-stamp--ok', rang: 'var(--ok)' },
   faol: { nom: 'Faol', stamp: 'fz-stamp--ok', rang: 'var(--ok)' },
   yopilgan: { nom: 'Yopilgan', stamp: 'fz-stamp--frozen', rang: 'var(--accent)' },
   bekor: { nom: 'Bekor', stamp: 'fz-stamp--danger', rang: 'var(--danger)' },
@@ -95,11 +99,11 @@ export default function TestShartnoma() {
   const stats = useMemo(() => shartnomalar.reduce((acc, s) => {
     acc.jami += Number(s.jami_nds_bilan) || 0;
     // Daromad/xarajatni «taraf» orqali farqlash hali yo'q — faol va yopilganlar bosh pudrat deb olinadi (avvalgi hisob).
-    if (s.holat === 'faol' || s.holat === 'yopilgan') acc.bosh += Number(s.jami_nds_bilan) || 0;
+    if (s.holat === 'faol' || s.holat === 'yopilgan' || s.holat === 'imzolangan') acc.bosh += Number(s.jami_nds_bilan) || 0;
     return acc;
   }, { jami: 0, bosh: 0 }), [shartnomalar]);
   const qqsYoq = useMemo(() => shartnomalar.filter((s) => !((s.nds || 0) > 0)).length, [shartnomalar]);
-  const holatlar = useMemo(() => taqsimot(shartnomalar, (s) => s.holat, ['faol', 'yopilgan', 'bekor'] as const), [shartnomalar]);
+  const holatlar = useMemo(() => taqsimot(shartnomalar, (s) => s.holat, ['qoralama', 'imzolashda', 'imzolangan', 'faol', 'yopilgan', 'bekor'] as const), [shartnomalar]);
   const q = qidiruv.toLowerCase();
   const korinadi = shartnomalar.filter((s) => (bekorKorinsin || s.holat !== 'bekor') && `${s.raqam} ${s.nom ?? ''} ${s.taraf ?? ''}`.toLowerCase().includes(q));
   const bekorSoni = shartnomalar.filter((s) => s.holat === 'bekor').length;
@@ -205,7 +209,7 @@ export default function TestShartnoma() {
                         <span className="block font-semibold"><FmtN val={s.jami_nds_bilan} /></span>
                         <span className={`text-[11px] ${(s.nds || 0) > 0 ? 'text-text-mute' : 'text-warn'}`}>{(s.nds || 0) > 0 ? t('QQS bilan') : t('QQS kiritilmagan')}</span>
                       </td>
-                      <td><span className={`fz-stamp ${HOLAT[s.holat]?.stamp ?? ''}`}>{t(HOLAT[s.holat]?.nom ?? s.holat)}</span></td>
+                      <td><span className={`fz-stamp ${HOLAT[s.holat]?.stamp ?? ''}`}>{t(HOLAT[s.holat]?.nom ?? s.holat)}</span>{imzoYorligi(s) && <span className={`block text-[11px] ${tasdiqlanmaganMi(s) ? 'text-warn' : 'text-text-mute'}`} data-testid="imzo-yorligi">{t(imzoYorligi(s) as string)}</span>}</td>
                       <td className="text-right">
                         {s.holat !== 'bekor' && <button type="button" onClick={() => setTolovShartnoma(s.id)} className="fz-btn fz-btn--ghost fz-btn--sm" aria-label={`${t('To‘lov kiritish')}: № ${s.raqam}`}><CreditCard /> {t('To‘lov kiritish')}</button>}
                         <button type="button" onClick={() => navigate(`/admin/mindmap?tugun=shartnoma:${s.id}`)} className="fz-btn fz-btn--ghost fz-btn--sm"><Network /> {t('Mindmapda ko‘rish')}</button>

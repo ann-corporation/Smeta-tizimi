@@ -4,6 +4,7 @@
  * bitta tugma «Forma 3 yaratish»: manbalar yig'iladi, Excel quriladi, server yozuvi (t2_forma3, obyekt NULL) yaratiladi,
  * hujjat token bilan beriladi. Hisob — forma3-export.ts (har obyekt O'Z nakrutkasi bilan).
  */
+import { imzoMatniRu } from '../../lib/imzo/imzo-belgi';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, FileSpreadsheet, RefreshCw } from 'lucide-react';
 import { t } from '../../i18n/til';
@@ -169,7 +170,7 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
       });
       if (!m.ok) { setXato(m.xato); return; }
       const zakazchik = zakazchikRekvizit(shartnoma, (id) => kompaniyalar.find((x) => x.id === id)) as Forma3Rekvizit;
-      const h = forma3ShartnomaHujjat(m.obyektlar, { davr: fOy, shartnomaRaqam: shartnoma.raqam, shartnomaNom: shartnoma.nom, shartnomaSana: shartnoma.sana, shartnomaSumma: shartnoma.jami_nds_bilan ?? shartnoma.summa_bez_nds, oldingiF3Sana: f3OldingiSana(f3lar, f.davr_boshi), imzo, pudratchi, zakazchik });
+      const h = forma3ShartnomaHujjat(m.obyektlar, { davr: fOy, shartnomaRaqam: shartnoma.raqam, shartnomaImzo: imzoMatniRu(shartnoma), shartnomaNom: shartnoma.nom, shartnomaSana: shartnoma.sana, shartnomaSumma: shartnoma.jami_nds_bilan ?? shartnoma.summa_bez_nds, oldingiF3Sana: f3OldingiSana(f3lar, f.davr_boshi), imzo, pudratchi, zakazchik });
       setEsf({ yigindi: h.yigindi, zakazchik, forma3Id: f.id, raqam: f.raqam, holat: f.esf_holat, tashqiId: f.esf_tashqi_id, shartnomaId, oy: fOy });
     } catch {
       setXato(t('Forma 3 fayli tuzilmadi. Hujjat manbalari va bog‘lanishlarini tekshiring.'));
@@ -200,7 +201,7 @@ export function Forma3ShartnomaPanel({ companyId, pudratchi, kompaniyalar, imzo,
       if (tay.yetishmaydi.length && !(await tasdiqSora({ sarlavha: t('Forma 3: ma‘lumotlar to‘liq emas'), matn: t('To‘ldirilmagan: {r}. Bu qatorlar bo‘sh qoladi. Davom etasizmi?', { r: tay.yetishmaydi.join('; ') }), tasdiqMatni: t('Baribir yaratish') }))) return;
       const zakazchik = tay.zakazchik ?? zakazchik0;
       const h = forma3ShartnomaHujjat(m.obyektlar, {
-        davr: oy, shartnomaRaqam: sh.raqam, shartnomaNom: sh.nom, shartnomaSana: sh.sana, shartnomaSumma: sh.jami_nds_bilan ?? sh.summa_bez_nds,
+        davr: oy, shartnomaRaqam: sh.raqam, shartnomaImzo: imzoMatniRu(sh), shartnomaNom: sh.nom, shartnomaSana: sh.sana, shartnomaSumma: sh.jami_nds_bilan ?? sh.summa_bez_nds,
         // Real hujjat: «Отчетный период: с» = shartnomaning oldingi Forma 3 sanasi (oy boshi emas).
         oldingiF3Sana: f3OldingiSana(f3lar, chegara.boshi), varaqRejim: alohidaVaraq ? 'alohida' : 'bitta',
         imzo, pudratchi, zakazchik, raqam: tay.raqam,

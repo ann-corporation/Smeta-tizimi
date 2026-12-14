@@ -10,6 +10,7 @@ import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { bitimlarOl, bitimOl } from '../../api/t2-bitim';
+import { IMZO_HOLAT_NOMI, imzoYorligi, tasdiqlanmaganMi } from '../../lib/imzo/imzo-belgi';
 import { asbobHavolalari, qadamHolati, QADAM_NOMI, ROL_NOMI, TUR_NOMI, type BitimQator, type BitimTafsilot, type HolatChizigi } from '../../lib/bitim/bitim';
 import { t } from '../../i18n/til';
 import { BitimSuhbatPanel } from './BitimSuhbatPanel';
@@ -19,6 +20,13 @@ import { YangiBitim } from './YangiBitim';
 const musbat = (v: string | null) => (v && /^[1-9][0-9]{0,15}$/.test(v) ? Number(v) : null);
 const BELGI = { bajarildi: '●', joriy: '◐', kutilmoqda: '○' } as const;
 const HOLAT_NOMI = { bajarildi: 'bajarildi', joriy: 'hozir shu yerda', kutilmoqda: 'kutilmoqda' } as const;
+
+/** Imzo holati: qoralama / imzolashda / imzolangan; havola orqali imzo — «tasdiqlanmagan» (hisob tasdiqlamagan). */
+export function ImzoBelgisiKorinish({ b }: { b: Pick<BitimQator, 'holat' | 'imzo_vaqti' | 'imzo_usul'> }) {
+  const yorliq = imzoYorligi(b) ?? (b.holat === 'qoralama' || b.holat === 'imzolashda' ? IMZO_HOLAT_NOMI[b.holat] : null);
+  if (!yorliq) return null;
+  return <span data-testid="bitim-imzo" data-tasdiqlanmagan={tasdiqlanmaganMi(b) ? '1' : '0'} style={{ fontSize: 12, color: tasdiqlanmaganMi(b) ? 'var(--warn)' : 'var(--text-mute)' }}>{t(yorliq)}</span>;
+}
 
 export function HolatChizigiKorinish({ h }: { h: HolatChizigi | null | undefined }) {
   return (
@@ -42,6 +50,7 @@ function BitimKarta({ b, onOch }: { b: BitimQator; onOch: (id: number) => void }
       <div style={{ padding: 'var(--space-3) var(--space-5)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
         {b.qarshi_tomon && <div>{t('Qarshi tomon: {nom}', { nom: b.qarshi_tomon })}</div>}
         {b.obyektlar.length > 0 && <div>{t('Obyekt: {nom}', { nom: b.obyektlar.map((o) => o.nom).join(', ') })}</div>}
+        <ImzoBelgisiKorinish b={b} />
         <HolatChizigiKorinish h={b.holat_chizigi} />
         <div><button type="button" className="fz-btn fz-btn--primary" onClick={() => onOch(b.id)}>{t('Ochish')}</button></div>
       </div>
@@ -73,6 +82,7 @@ export function BitimTafsilotKorinish({ b }: { b: BitimTafsilot }) {
         </div>
         <div>
           <strong>{t('Holat')}</strong>
+          <ImzoBelgisiKorinish b={b} />
           <HolatChizigiKorinish h={b.holat_chizigi} />
         </div>
         {asboblar.length > 0 && (
