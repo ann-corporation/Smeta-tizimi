@@ -9,6 +9,7 @@ export function bogliqlik(env: Env): Bogliqlik {
   return {
     chat: id => chatStub(env, id) as unknown as ReturnType<Bogliqlik['chat']>,
     user: u => userStub(env, u) as unknown as ReturnType<Bogliqlik['user']>,
+    signal: async (users, f) => { await Promise.allSettled(users.map(u => userStub(env, u).signal(f))); },
     ws: (u, req) => {
       const h = new Headers(req.headers);
       h.set('x-suhbat-aktor', JSON.stringify({ u, k: aktorOl(req.headers)!.kompaniyalar }));

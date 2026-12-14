@@ -6,6 +6,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { usePushYangila } from '../push/usePush';
 import { Globe, Plus, Search } from 'lucide-react';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { sinovNomiMi } from '../umumiy/kontekst/sinovFiltr';
@@ -58,6 +59,9 @@ function useBalansXabari() {
 }
 
 export function Balanslar() {
+  const qc = useQueryClient();
+  /* F3 push: token harakati bo'lganda server alans signali beradi — balans qayta o'qiladi (staleTime polling emas). */
+  usePushYangila('balans', () => { void qc.invalidateQueries({ queryKey: ['qobiq-balans'] }); });
   const k = useKompaniya();
   const navigate = useNavigate();
   useBalansXabari();

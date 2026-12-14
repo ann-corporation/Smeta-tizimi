@@ -373,6 +373,46 @@
             },
             "u": {
               "$ref": "#/$defs/id"
+            },
+            "oq": {
+              "description": "O'qilmagan xabarlar: suhbat id -> son (>0). Ro'yxat HTTP so'rovisiz nishon uchun.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        {
+          "description": "Server signali: klient tegishli so'rovni bir marta yangilaydi (polling o'rniga).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "t",
+            "k"
+          ],
+          "properties": {
+            "t": {
+              "const": "signal"
+            },
+            "k": {
+              "enum": [
+                "bildirish",
+                "kutilmoqda",
+                "balans",
+                "versiya"
+              ]
+            },
+            "kompaniya_id": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "v": {
+              "type": "string",
+              "maxLength": 80
             }
           }
         },

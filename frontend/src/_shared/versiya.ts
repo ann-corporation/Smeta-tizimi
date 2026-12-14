@@ -4,6 +4,7 @@
  * yuklanmasa (deploydan keyin o'chirilgan) — sahifa avtomatik yangilanadi. */
 
 import { t } from '../i18n/til';
+import { pushMarkaz } from '../push/pushMarkaz';
 
 const KIRISH = /\/assets\/index-[A-Za-z0-9_-]+\.js/;
 
@@ -194,7 +195,7 @@ export function reloadQoriqchisiniTozala(): void {
   try { sessionStorage.removeItem('versiya-reload'); } catch { /* storage yo'q */ }
 }
 
-export function versiyaKuzatuvi(davriyMs = 5 * 60_000): void {
+export function versiyaKuzatuvi(davriyMs = 10 * 60_000): void {
   // Deploydan keyin eski lazy chunk topilmasa — Vite shu hodisani beradi: bitta marta avtomatik yangilaymiz,
   // LEKIN saqlanmagan ish bo'lsa — yo'q (faqat banner; operator ishini saqlab, o'zi yangilaydi).
   window.addEventListener('vite:preloadError', () => {
@@ -227,7 +228,10 @@ export function versiyaKuzatuvi(davriyMs = 5 * 60_000): void {
       if (yangi && yangi !== joriy) bannerKorsat(yangi);
     } catch { /* tarmoq yo'q — keyingi safar */ } finally { tekshirilmoqda = false; }
   };
-  window.setInterval(() => void tekshir(), davriyMs);
+  /* F3 push (2026-12): WS ochiq bo'lsa davriy so'rov YO'Q — server ersiya signali va WS qayta ulanishi tekshiradi; WS tushgan (yoki kirmagan) varaqda\n     sekin zaxira (>= 10 daqiqa). Varaq ko'rinishi/fokus tekshiruvi (quyida) foydalanuvchi harakati — polling emas. */
+  window.setInterval(() => { if (!pushMarkaz.snap().ochiq) void tekshir(); }, davriyMs);
+  pushMarkaz.signalTingla('versiya', () => void tekshir());
+  pushMarkaz.qaytaTingla(() => void tekshir());
   document.addEventListener('visibilitychange', () => void tekshir());
   window.addEventListener('focus', () => void tekshir());
 }

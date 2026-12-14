@@ -97,9 +97,14 @@ export type WsKlient =
   | { t: 'yubor'; suhbat: string; klient_id: string; matn: string; javob_seq?: number | null }
   | { t: 'oqildi'; suhbat: string; seq: number };
 
+/** Server → klient signali: klient tegishli so'rovni BIR marta yangilaydi (polling o'rniga). ersiya — yangi deploy. */
+export const SIGNAL_TURLARI = ['bildirish', 'kutilmoqda', 'balans', 'versiya'] as const;
+export type SignalTuri = (typeof SIGNAL_TURLARI)[number];
+
 /** Server → klient (WebSocket). */
 export type WsServer =
-  | { t: 'salom'; v: number; u: number }
+  | { t: 'salom'; v: number; u: number; oq?: Record<string, number> }
+  | { t: 'signal'; k: SignalTuri; kompaniya_id?: number | null; v?: string }
   | { t: 'xabar'; xabar: Xabar }
   | { t: 'royxat'; element: RoyxatElement }
   | { t: 'ack'; klient_id: string; suhbat: string; seq: number }
