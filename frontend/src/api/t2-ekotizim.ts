@@ -6,14 +6,13 @@
 import { tomonOqi, tomonYoz, type TomonJavob } from './t2-tomon';
 import { yangiOperationId } from './supabase';
 
-export type QidiruvOdam = { id: number; ism: string | null; username: string | null; kompaniya_id: number | null; aloqa_holat: 'faol' | 'men_taklif' | 'qarshi_taklif' | 'rad' | null; aloqa_id: number | null };
+export type QidiruvOdam = { qidiruv_belgi?: string; id: number; ism: string | null; username: string | null; kompaniya_id: number | null; aloqa_holat: 'faol' | 'men_taklif' | 'qarshi_taklif' | 'rad' | null; aloqa_id: number | null };
 export type QidiruvTashkilot = { kompaniya_id: number; nom: string; hudud: string | null; stir_holat: string | null; aloqa_holat: QidiruvOdam['aloqa_holat']; aloqa_id: number | null };
 export type TomonQidiruv = { odamlar: QidiruvOdam[]; tashkilotlar: QidiruvTashkilot[] };
 
-export const tomonQidir = (kompaniyaId: number, soz: string, chatIdlar: number[] = []) =>
-  tomonOqi<TomonQidiruv>('tomon_qidir', kompaniyaId, { soz: soz.trim(), chat_idlar: chatIdlar.join(',') });
-export const hamkorSurash = (kompaniyaId: number, qabulKompaniyaId: number, izoh?: string) =>
-  tomonYoz<{ id: number; holat: string; qayta?: boolean }>('hamkor_surash', kompaniyaId, { qabul_kompaniya_id: qabulKompaniyaId, izoh: izoh || null, operation_id: yangiOperationId() });
+export const tomonQidir = (kompaniyaId: number, soz: string) => tomonOqi<TomonQidiruv>('tomon_qidir', kompaniyaId, { soz: soz.trim() });
+export const hamkorSurash = (kompaniyaId: number, qabulKompaniyaId: number, qidiruvBelgi?: string, izoh?: string) =>
+  tomonYoz<{ id: number; holat: string; qayta?: boolean }>('hamkor_surash', kompaniyaId, { qabul_kompaniya_id: qabulKompaniyaId, qidiruv_belgi: qidiruvBelgi ?? null, izoh: izoh || null, operation_id: yangiOperationId() });
 
 export type Munosabat = { kompaniya_id: number; kompaniya_nom: string; sabab: 'egasi' | 'bitim'; rol: string; bitim_id: number | null; bitim_turi: string | null; bitim_nom: string | null };
 export type UmumiyObyekt = { obyekt_id: number; nom: string; tur: string | null; hudud: string | null; manzil: string | null; holat: string | null; bosqich: string; boshqaruvchi: string | null; eng_kuchli: string; munosabatlar: Munosabat[] };

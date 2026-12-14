@@ -53,9 +53,9 @@ export function TarmoqBolim() {
     setBand(false);
     if (r.ok) setNatija(r.natija); else setXabar(r.error);
   };
-  const surash = async (qabulKid: number | null) => {
+  const surash = async (qabulKid: number | null, belgi?: string) => {
     if (kid == null || qabulKid == null) return;
-    const r = await hamkorSurash(kid, qabulKid);
+    const r = await hamkorSurash(kid, qabulKid, belgi);
     if (r.ok) { setXabar(t('So‘rov yuborildi')); await yukla(); const q = await tomonQidir(kid, soz); if (q.ok) setNatija(q.natija); return; }
     const kod = r.code ?? '';
     const m = HAMKOR_XATO[kod] ?? SURASH_XATO[kod];
@@ -113,7 +113,7 @@ export function TarmoqBolim() {
             <li key={`o${o.id}`} className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5 text-[15px]" data-testid="tarmoq-odam">
               <span className="min-w-0 flex-1 truncate font-medium">{o.ism ?? o.username}{o.username ? <span className="text-text-dim"> @{o.username}</span> : null}</span>
               {holatMatni(o.aloqa_holat) ? <span className="text-sm text-text-dim">{holatMatni(o.aloqa_holat)}</span>
-                : <button type="button" className={tugma} onClick={() => void surash(o.kompaniya_id)}>{t('Hamkor bo‘lish')}</button>}
+                : <button type="button" className={tugma} onClick={() => void surash(o.kompaniya_id, o.qidiruv_belgi)}>{t('Hamkor bo‘lish')}</button>}
             </li>
           ))}
           {natija?.tashkilotlar.map((o) => (

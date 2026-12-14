@@ -440,8 +440,8 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
     case 'tomon_qidir': {
       const soz = (matn(q.get('soz'), 80) ?? '');
       if (soz.length < 3) return 'Kamida 3 belgi kiriting';
-      const chat = (q.get('chat_idlar') ?? '').split(',').filter((x) => /^[0-9]{1,18}$/.test(x)).slice(0, 100);
-      return { p_kompaniya_id, p_soz: soz, p_limit: Math.min(ixtSon(q.get('limit')) ?? 20, 30), p_chat_idlar: chat };
+      // chat_idlar klientdan QABUL QILINMAYDI (ism bilan hamma odamni terib chiqish mumkin bo'lardi): ism qidiruvi faqat kontakt va hamkasblar orasida.
+      return { p_kompaniya_id, p_soz: soz, p_limit: Math.min(ixtSon(q.get('limit')) ?? 20, 30), p_chat_idlar: [] };
     }
     case 'tomon_profil': return sonmi(q.get('tomon_id')) ? { p_tomon_id: Number(q.get('tomon_id')) } : 'tomon_id kerak';
     case 'hamkorlar': case 'faoliyat': return { p_kompaniya_id };
@@ -495,6 +495,26 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
 
 const JAVOB = { headers: { 'Cache-Control': 'no-store' } };
 
+/* Qidiruv belgisi: «chaqiruvchi shu odamni YAQINDA qidiruvdan topdi» isboti. HMAC(actor, tomon, muddat) — ~10 daqiqa; ketma-ket id bilan so'rov yuborishni to'sadi. */
+const BELGI_MUDDATI_MS = 10 * 60 * 1000;
+async function hmacHex(kalit: string, matn: string): Promise<string> {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('tomon-qidiruv:' + kalit), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const s = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(matn)));
+  return [...s].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+export async function qidiruvBelgisi(kalit: string, actor: number, tomon: number, hozir = Date.now()): Promise<string> {
+  const muddat = hozir + BELGI_MUDDATI_MS;
+  return `${muddat}.${await hmacHex(kalit, `${actor}:${tomon}:${muddat}`)}`;
+}
+export async function qidiruvBelgisiTogri(kalit: string, actor: number, tomon: number, belgi: unknown, hozir = Date.now()): Promise<boolean> {
+  if (typeof belgi !== 'string') return false;
+  const m = /^(\d{10,15})\.([0-9a-f]{64})$/.exec(belgi);
+  if (!m || Number(m[1]) < hozir || Number(m[1]) > hozir + BELGI_MUDDATI_MS + 1000) return false;
+  const kutilgan = await hmacHex(kalit, `${actor}:${tomon}:${m[1]}`);
+  let farq = 0; for (let i = 0; i < 64; i++) farq |= kutilgan.charCodeAt(i) ^ m[2].charCodeAt(i);
+  return farq === 0;
+}
+
 /** PostgREST xatosini foydalanuvchiga tushunarli javobga aylantiradi (ichki matn sizdirilmaydi). */
 export function xatoJavobi(text: string): { status: number; body: Yuk } {
   let code = ''; let msg = '';
@@ -542,7 +562,14 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   if (!nom) return Response.json({ ok: false, error: 'Bo‘lim ochiq emas' }, { status: 400 });
   const yuk = oqishYuki(bolim, u.searchParams);
   if (typeof yuk === 'string') return Response.json({ ok: false, error: yuk }, { status: 400 });
-  return rpc(ctx.env, nom, { p_actor_id: a, ...yuk });
+  const javob = await rpc(ctx.env, nom, { p_actor_id: a, ...yuk });
+  if (bolim !== 'tomon_qidir' || !javob.ok) return javob;
+  // Topilgan har odamga qidiruv belgisi (hamkor so'rovi uchun isbot); tashkilot (ochiq profil) uchun shart emas.
+  const d = await javob.json() as { odamlar?: Array<Record<string, unknown>> } & Yuk;
+  if (Array.isArray(d.odamlar)) {
+    d.odamlar = await Promise.all(d.odamlar.map(async (o) => (typeof o.kompaniya_id === 'number' ? { ...o, qidiruv_belgi: await qidiruvBelgisi(ctx.env.SESSIYA_KALIT, a, o.kompaniya_id) } : o)));
+  }
+  return Response.json(d, JAVOB);
 };
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
@@ -558,6 +585,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   let ochiqKod: string | null = null;
   if (amal === 'taklif' || amal === 'ulash') { ochiqKod = yangiKod(); yuk.p_kod_xesh = await kodXeshi(ochiqKod); }
   if (amal === 'kod_qabul') yuk.p_kod_xesh = await kodXeshi(String(yuk.p_kod_xesh));
+  if (amal === 'hamkor_surash') yuk.p_qidiruv_ok = await qidiruvBelgisiTogri(ctx.env.SESSIYA_KALIT, a, Number(yuk.p_qabul_kompaniya_id), so.qidiruv_belgi);
   const javob = await rpc(ctx.env, nom, { p_actor_id: a, ...yuk });
   if ((amal !== 'taklif' && amal !== 'ulash') || !ochiqKod || !javob.ok) return javob;
   const d = await javob.clone().json() as { ok?: boolean; kod_kerak?: boolean; qayta?: boolean } & Yuk;
