@@ -32,7 +32,7 @@ export const DOMENLAR: Readonly<Record<Domen, { nom: string; vazifa: string }>> 
 /** Token chegarasida ENG UZUN prefiks yutadi. Boshidagi "_" va "trg_" prefiksi olib tashlangandan keyin solishtiriladi. */
 export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
   // F6 (2026-12-14): xizmat botlari (Kutilmoqda/F-2 tayyorlik/Ombor) AI ishchilar o'rnini egalladi - AI domeni (t2_bot, _t2_bot_*)
-  ai: ['t2_agent', 't2_ai', 't2_jarvis', 't2_addrepl', 't2_tajriba', 't2_friksiya', 't2_osuvchi', 't2_bot'],
+  ai: ['t2_agent', 't2_ai', 't2_jarvis', 't2_addrepl', 't2_tajriba', 't2_friksiya', 't2_osuvchi', 't2_bot', 't2_kamchilik'],
   loyiha: [
     't2_loyiha', 't2_obyekt', 't2_object', 't2_tuzilma', 't2_daraxt', 't2_lm', 't2_yakunlash', 't2_hudud', 't2_mindmap',
     't2_obyekt_yangila', 't2_hodisa_obyekt',

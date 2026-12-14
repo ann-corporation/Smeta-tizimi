@@ -29,6 +29,10 @@ const OQISH: Record<string, string> = {
   hujjat_daromad: 't2_boshqaruv_hujjat_daromad_v1',
   /* Egasi 08.12: kompaniya STIR tekshiruvi navbati va belgilari (faqat superadmin, bazada tekshiriladi). */
   stir_navbat: 't2_boshqaruv_stir_navbat_v1',
+  /* «Kamchilik ayting» navbati (superadmin): ro'yxat+filtr, vazifa paketi (JSON), mukofot sozlamasi. */
+  kamchilik: 't2_kamchilik_royxat_v1',
+  kamchilik_paket: 't2_kamchilik_paket_v1',
+  kamchilik_sozlama: 't2_kamchilik_sozlama_ol_v1',
 };
 const YOZISH: Record<string, string> = {
   foydalanuvchi_holat: 't2_boshqaruv_foydalanuvchi_holat_v1',
@@ -41,6 +45,8 @@ const YOZISH: Record<string, string> = {
   tizim_ruxsat_ol: 't2_tizim_xaritasi_ruxsat_ol_v1',
   xarajat_saqla: 't2_boshqaruv_xarajat_saqla_v1',
   stir_qaror: 't2_kompaniya_stir_qaror_v1',
+  kamchilik_holat: 't2_kamchilik_holat_v1',
+  kamchilik_sozlama_saqla: 't2_kamchilik_sozlama_saqla_v1',
 };
 const OY = /^\d{4}-(0[1-9]|1[0-2])$/;
 const MANBALAR = ['supabase', 'cloudflare_pages', 'cloudflare_workers', 'cloudflare_r2', 'ai_provayder', 'claude_obuna', 'boshqa'];
@@ -87,6 +93,13 @@ export function yozishYuki(amal: string, so: Record<string, unknown>): Record<st
     case 'stir_qaror':
       if (!sonmi(so.kompaniya_id) || !['tasdiqla', 'rad'].includes(String(so.qaror)) || !UUID.test(String(so.operation_id ?? ''))) return 'kompaniya_id, qaror (tasdiqla/rad) va operation_id (uuid) kerak';
       return { p_kompaniya_id: Number(so.kompaniya_id), p_qaror: String(so.qaror), p_sabab: matn(so.sabab, 500), p_operation_id: String(so.operation_id) };
+    case 'kamchilik_holat':
+      if (!sonmi(so.id) || !['korildi', 'tasdiqlandi', 'takror', 'rad', 'tuzatildi'].includes(String(so.holat)) || !UUID.test(String(so.operation_id ?? ''))) return 'id, holat va operation_id (uuid) kerak';
+      if (so.mukofot != null && so.mukofot !== '' && !(Number.isFinite(Number(so.mukofot)) && Number(so.mukofot) >= 0)) return 'mukofot manfiy bo\u2018lmagan son bo\u2018lishi kerak';
+      return { p_id: Number(so.id), p_holat: String(so.holat), p_izoh: matn(so.izoh, 500), p_mukofot: so.mukofot == null || so.mukofot === '' ? null : Number(so.mukofot), p_takror_id: sonmi(so.takror_id) ? Number(so.takror_id) : null, p_operation_id: String(so.operation_id) };
+    case 'kamchilik_sozlama_saqla':
+      if (!/^[a-z_]{3,40}$/.test(String(so.kalit ?? '')) || !Number.isFinite(Number(so.qiymat)) || !UUID.test(String(so.operation_id ?? ''))) return 'kalit, qiymat va operation_id (uuid) kerak';
+      return { p_kalit: String(so.kalit), p_qiymat: Number(so.qiymat), p_operation_id: String(so.operation_id) };
     case 'tizim_ruxsat_ber':
     case 'tizim_ruxsat_ol':
       if (!sonmi(so.foydalanuvchi_id) || !UUID.test(String(so.operation_id ?? ''))) return 'foydalanuvchi_id va operation_id (uuid) kerak';
@@ -143,6 +156,11 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   if (bolim === 'token') yuk.p_kompaniya_id = sonmi(k) ? Number(k) : null;
   if (bolim === 'tolovlar') { const h = u.searchParams.get('holat'); yuk.p_holat = h && /^[a-z]{2,15}$/.test(h) ? h : null; }
   if (bolim === 'disk') yuk.p_limit = 500;
+  if (bolim === 'kamchilik') {
+    const f = (n: string) => { const v = u.searchParams.get(n); return v && /^[a-z_]{2,30}$/.test(v) ? v : null; };
+    Object.assign(yuk, { p_holat: f('holat'), p_ogirlik: f('ogirlik'), p_modul: f('modul'), p_tur: f('tur'), p_oldin_id: sonmi(oldin) ? Number(oldin) : null });
+  }
+  if (bolim === 'kamchilik_paket') { const id = u.searchParams.get('id'); if (!sonmi(id)) return Response.json({ ok: false, error: 'id kerak' }, { status: 400 }); yuk.p_id = Number(id); }
   if (bolim === 'xarajat' || bolim === 'hujjat_daromad') Object.assign(yuk, { p_oy_dan: oyBoshi(u.searchParams.get('oy_dan')), p_oy_gacha: oyBoshi(u.searchParams.get('oy_gacha')) });
   if (bolim === 'audit') Object.assign(yuk, { p_qidiruv: q ? q.slice(0, 100) : null, p_kompaniya_id: sonmi(k) ? Number(k) : null, p_oldin_id: sonmi(oldin) ? Number(oldin) : null });
   return rpc(ctx.env, nom, yuk);

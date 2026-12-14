@@ -34,6 +34,7 @@ export type Niyat =
   /** Sahifa o'zi ro'yxatdan o'tkazgan amal (masalan Smeta Studio: «katalogdan ish qo'sh»). */
   | { tur: 'sahifaAmal'; amal: SahifaAmalQisqa }
   | { tur: 'yordam' }
+  | { tur: 'kamchilik'; matn: string }
   /** «Men kimman / rolim / bu qaysi obyekt»: sessiya ma'lumotidan bepul mahalliy javob (hech qachon modelga «kim» deb so'ralmaydi). */
   | { tur: 'kim'; qism: KimQism }
   /** Tuzilgan vosita (vosita/reestr.ts): o'qish yoki taklif+tasdiq; davom — aniqlashtiruvchi savolga javob. */
@@ -76,6 +77,8 @@ const YETISHMAYDI = stem(['yetishmayapti', 'yetishmaydi', 'yetishmayotgan', 'qam
 const QORALAMA_ANIQ = new Set(stem(['yarat', 'yaratib', 'tuz', 'tuzib', 'tayyorla', 'tayyorlab', 'tayyorlang', 'yaratib', 'создай', 'создать', 'подготовь', 'подготовить', 'draft', 'create', 'prepare', 'make']));
 const SAVOL_SOZLARI = stem(['qayerda', 'qani', 'nima', 'nega', 'qanday', 'где', 'что', 'почему', 'зачем', 'what', 'where', 'why', 'how']);
 const YORDAM_RE = /^(nimalar? qila olasan|nimalar? qila olasiz|nima qila olasan|nima qila olasiz|yordam|help|imkoniyatlaring|imkoniyatlar|what can you do|что ты умеешь|что ты можешь|помощь)\s*[?!.]*$/;
+/** «Kamchilik ayting»: «xato bor…», «kamchilik: …», «ishlamayapti» — gap boshida. Savol/buyruq emas: kamchilik oynasi tayyor matn bilan ochiladi. */
+const KAMCHILIK_RE = /^(xato(lik)? bor|kamchilik|muammo bor|bug\b|ishlamayapti|ishlamayd|ошибка|баг\b)/i;
 const UZUN_SAVOL_SOZ = 10;
 const QORALAMA_SAHIFALARI = new Set(['/admin/f2-tayyorlash', '/admin/aosr', '/admin/nakopitelniy', '/admin/fakt', '/admin/zayavka', '/admin/m29']);
 
@@ -94,6 +97,7 @@ const havola = (s: YordamchiSahifa, o: ObyektQisqa | null, oy: string | null): S
 
 export function niyatAniqla(matn: string, ctx: NiyatKontekst): Niyat {
   const xom = matn.trim();
+  if (KAMCHILIK_RE.test(xom.replace(/[ʻʼ‘’`´']/g, ''))) return { tur: 'kamchilik', matn: xom.slice(0, 1000) };
   if (YORDAM_RE.test(xom.toLowerCase().replace(/[ʻʼ‘’`´']/g, ''))) return { tur: 'yordam' };
   { const hid = joriyHujjatOl(); const s = hid ? ctx.sahifalar.find((x) => x.yol === '/admin/imzo') : null;   // joriy hujjat bor: imzolash shu hujjat bilan ochiladi
     if (hid && s && IMZO_QOY_RE.test(xom)) return { tur: 'navigatsiya', sahifa: { yol: s.yol, nom: s.nom, url: imzolashUrl(hid) }, obyekt: null, oy: null, qoralama: false, aniqOchish: true }; }

@@ -52,3 +52,11 @@ jobs:
           done
           echo "### botlar-kunlik: karta $karta, suhbatga $suhbat, Telegramga $tg, xato $xato" >> "$GITHUB_STEP_SUMMARY"
           if [ "$xato" -gt 0 ]; then echo "::warning::botlar-kunlik: $xato ta yetkazish xatosi (keyingi soatda qayta uriniladi)."; fi
+
+      - name: Kamchilik triage va "tuzatildi" xabarlari (fon navbat)
+        run: |
+          if [ -z "$BILDIRISHNOMA_CRON_KALIT" ] || [ -z "$PROD_URL" ]; then exit 0; fi
+          code=$(curl -sS -o kam.json -w '%{http_code}' -X POST "$PROD_URL/api/kamchilik-triage" \
+            -H 'Content-Type: application/json' -H "X-Cron-Kalit: $BILDIRISHNOMA_CRON_KALIT" --data '{}' --max-time 90 || echo 000)
+          echo "kamchilik-triage -> HTTP $code"; head -c 300 kam.json 2>/dev/null; echo
+          case "$code" in 2??) ;; *) echo "::warning::kamchilik-triage HTTP $code (keyingi soatda qayta uriniladi)." ;; esac

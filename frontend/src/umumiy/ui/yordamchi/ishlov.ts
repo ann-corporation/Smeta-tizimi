@@ -77,6 +77,9 @@ export async function yordamchiIshla(n: Niyat, matn: string, d: IshlovDeps): Pro
       const amal = { tur: 'vosita', qator: null, qiymat: n.id, izoh: r.izoh, ogoh: null };
       return { tur: 'taklif', matn: r.matn, taklif: { amallar: [amal], qoshimcha: () => null, vositalar: hujjatVositalari(() => r.nom, () => r.pul, async () => r.bajar()) } };
     }
+    case 'kamchilik':
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('kamchilik:ochish', { detail: { matn: n.matn } }));
+      return { tur: 'javob', matn: t('Kamchilikni qayd etish oynasini ochdim — matnni tekshirib, rozilik belgilab, «Yuborish» ni bosing. Tasdiqlansa mukofot token beriladi.') };
     case 'yordam': return { tur: 'javob', matn: yordamMatni(d.sahifalar) };
     case 'kim': return d.kim ? { tur: 'javob', matn: kimJavobi(d.kim, n.qism, t) } : { tur: 'javob', matn: t('Sessiya ma’lumoti hali yuklanmadi — bir lahzadan keyin qayta so‘rang.') };
     case 'dars': {

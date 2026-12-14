@@ -7,6 +7,8 @@
 export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   akt_yarat: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   audit_yoz: "Tizim/ichki yoki sozlama: alohida AI yuzasi kerak emas",
+  'boshqaruv:kamchilik_holat': "Superadmin navbati (Boshqaruv - Kamchiliklar); foydalanuvchi AI amali emas",
+  'boshqaruv:kamchilik_sozlama_saqla': "Superadmin mukofot sozlamasi (Boshqaruv - Kamchiliklar); AI amali emas",
   'boshqaruv:azolik': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:foydalanuvchi_holat': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:narx': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
