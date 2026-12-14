@@ -13,7 +13,8 @@ begin
   if not exists (select 1 from pg_trigger where tgrelid = 'public.t2_token_harakat'::regclass and tgname = 't2_sinov_bonus_bir_marta' and not tgisinternal) then raise exception 'ACCEPT: bir-marta trigger yoq'; end if;
   if 't2_sinov_bonus_a_darvoza' > 't2_sinov_bonus_bir_marta' then raise exception 'ACCEPT: darvoza bir-martadan oldin ishlashi kerak'; end if;
   foreach f in array array['t2_telefon_gateway_boshla_v1(bigint,text,text,uuid)', 't2_telefon_gateway_yozuv_v1(bigint,text,text,text)', 't2_telefon_gateway_kod_v1(bigint)', 't2_telefon_gateway_tasdiqla_v1(bigint,bigint)',
-      't2_token_sinov_holat_v1(bigint)', 't2_token_sinov_sozlama_saqla_v1(bigint,text,numeric,uuid)', 't2_token_sinov_shubhali_royxat_v1(bigint,integer)', 't2_token_sinov_amal_v1(bigint,bigint,text,text,uuid)'] loop
+      't2_token_sinov_holat_v1(bigint)', 't2_token_sinov_sozlama_saqla_v1(bigint,text,numeric,uuid)', 't2_token_sinov_shubhali_royxat_v1(bigint,integer)', 't2_token_sinov_amal_v1(bigint,bigint,text,text,uuid)',
+      't2_telefon_telegram_tasdiqla_v1(bigint,text,text)', 't2_sinov_boshlash_v1(bigint,uuid)'] loop
     if to_regprocedure('public.' || f) is null then raise exception 'ACCEPT: funksiya % yoq', f; end if;
     if has_function_privilege('anon', 'public.' || f, 'execute') or has_function_privilege('authenticated', 'public.' || f, 'execute') then raise exception 'ACCEPT: % anon/authenticated ga ochiq', f; end if;
     if not has_function_privilege('service_role', 'public.' || f, 'execute') then raise exception 'ACCEPT: % service_role ga yopiq', f; end if;

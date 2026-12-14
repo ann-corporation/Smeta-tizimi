@@ -131,6 +131,69 @@ describe('/api/telefon-tasdiq: yuborish (limitlar va byudjet bazada, bu yerda ul
   });
 });
 
+describe('/api/telefon-tasdiq: Telegram bot yo\'li (Gateway tokenisiz ham ishlaydi, bepul)', () => {
+  const BOT = { ...ENV, KIRISH_TELEGRAM_YOQILGAN: '1', TELEGRAM_BOT_TOKEN: '123456:ABCDEFGHIJKLMNOPQRSTUV', TELEGRAM_BOT_USERNAME: 'qurai_test_bot' };
+  const { TELEGRAM_GATEWAY_TOKEN: _g, ...GWSIZ } = BOT; void _g;
+  const NONCE = 'kirish_' + 'a'.repeat(32), SIR = 's'.repeat(32);
+  it('GET: telegram_yoqilgan bayrog\'i bot sozlamasidan, yoqilgan (Gateway) tokendan alohida', async () => {
+    mock({ t2_token_sinov_holat_v1: { ok: true, bonus: 'kutmoqda', miqdor: 1000 } });
+    const get = async (env: Record<string, unknown>) => await (await onRequestGet({ request: new Request('https://qurai.uz/api/telefon-tasdiq', { headers: { Cookie: await cookie(7) } }), env, data: {} } as never)).json() as { yoqilgan: boolean; telegram_yoqilgan: boolean };
+    expect(await get(GWSIZ)).toMatchObject({ yoqilgan: false, telegram_yoqilgan: true });
+    expect(await get(ENV)).toMatchObject({ yoqilgan: true, telegram_yoqilgan: false });
+    expect(await get({ ...ENV, KIRISH_TELEGRAM_YOQILGAN: '1' })).toMatchObject({ telegram_yoqilgan: false });   // bot tokeni yo'q
+  });
+  it('tg_boshla: bot o\'chiq bo\'lsa 503 va bazaga tegilmaydi', async () => {
+    const c = mock({});
+    const r = await post({ amal: 'tg_boshla' }, { env: ENV });
+    expect(r.status).toBe(503); expect((await r.json() as { code: string }).code).toBe('YOQILMAGAN');
+    expect(c).toHaveLength(0);
+  });
+  it('tg_boshla: Gateway tokenisiz ham ishlaydi; actor sessiyadan; nonce/sir faqat XESH holida bazaga; havola botga', async () => {
+    const c = mock({ t2_tg_dokaz_boshla_v1: { ok: true, tugaydi: '2026-12-15T10:00:00Z' } });
+    const r = await post({ amal: 'tg_boshla', p_actor_id: 999 }, { env: GWSIZ });
+    const j = await r.json() as { ok: boolean; nonce: string; sir: string; belgi: string; havola: string };
+    expect(r.status).toBe(200); expect(j.ok).toBe(true);
+    expect(j.havola).toContain('https://t.me/qurai_test_bot?start=' + encodeURIComponent(j.nonce));
+    expect(j.belgi).toMatch(/^\d{4}$/);
+    const yuk = c[0].yuk as { p_actor_id: number; p_nonce_xesh: string; p_brauzer_xesh: string };
+    expect(yuk.p_actor_id).toBe(7);
+    expect(yuk.p_nonce_xesh).toMatch(/^[0-9a-f]{64}$/); expect(yuk.p_brauzer_xesh).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(yuk)).not.toContain(j.nonce); expect(JSON.stringify(yuk)).not.toContain(j.sir);
+    expect(gwNomlar(c)).toEqual([]);   // pullik Gateway chaqirilmaydi
+  });
+  it('tg_boshla: baza LIMIT desa 429', async () => {
+    mock({ t2_tg_dokaz_boshla_v1: { ok: false, code: 'LIMIT' } });
+    expect((await post({ amal: 'tg_boshla' }, { env: GWSIZ })).status).toBe(429);
+  });
+  it('tg_holat: nonce/sir formati noto\'g\'ri — 404, bazaga chiqilmaydi', async () => {
+    const c = mock({});
+    expect((await post({ amal: 'tg_holat', nonce: 'x', sir: 'y' }, { env: GWSIZ })).status).toBe(404);
+    expect(c).toHaveLength(0);
+  });
+  it('tg_holat: kutmoqda -> kutmoqda; tayyor -> telefon yozildi va haqiqiy bonus holati qaytadi', async () => {
+    mock({ t2_telefon_telegram_tasdiqla_v1: { ok: true, holat: 'kutmoqda' } });
+    expect(await (await post({ amal: 'tg_holat', nonce: NONCE, sir: SIR }, { env: GWSIZ })).json()).toEqual({ ok: true, holat: 'kutmoqda' });
+    const c = mock({ t2_telefon_telegram_tasdiqla_v1: { ok: true, holat: 'tayyor', telefon: '+998901234567', bonus: 'berildi' } });
+    expect(await (await post({ amal: 'tg_holat', nonce: NONCE, sir: SIR }, { env: GWSIZ })).json()).toEqual({ ok: true, holat: 'tayyor', telefon_tasdiqlangan: true, bonus: 'berildi' });
+    expect((c[0].yuk as { p_actor_id: number }).p_actor_id).toBe(7);
+  });
+  it('tg_holat: bonus=keyin bo\'lsa oddiy yo\'l (shaxsiy ish joyini ta\'minlash) chaqiriladi', async () => {
+    const c = mock({ t2_telefon_telegram_tasdiqla_v1: { ok: true, holat: 'tayyor', bonus: 'keyin' }, t2_kompaniya_shaxsiy_ta_minla_v1: { ok: true }, t2_token_sinov_holat_v1: { ok: true, bonus: 'berilgan' } });
+    expect((await (await post({ amal: 'tg_holat', nonce: NONCE, sir: SIR }, { env: GWSIZ })).json() as { bonus: string }).bonus).toBe('berilgan');
+    expect(rpcNomlar(c)).toContain('t2_kompaniya_shaxsiy_ta_minla_v1');
+  });
+  it.each([['TELEFON_BAND', 409], ['TELEFON_BOSHQA', 409], ['MUDDATI_OTGAN', 410], ['TOPILMADI', 404], ['LIMIT', 429]])('tg_holat: baza %s -> %i (bonus va\'dasi yo\'q)', async (code, status) => {
+    mock({ t2_telefon_telegram_tasdiqla_v1: { ok: false, code } });
+    const r = await post({ amal: 'tg_holat', nonce: NONCE, sir: SIR }, { env: GWSIZ });
+    expect(r.status).toBe(status); expect((await r.json() as { code: string; bonus?: string }).bonus).toBeUndefined();
+  });
+  it('gateway amallari (yubor/tasdiq) tokensiz hamon 503 (bot yo\'li bundan mustaqil)', async () => {
+    const c = mock({});
+    expect((await post({ amal: 'yubor', telefon: '+998901234567' }, { env: GWSIZ })).status).toBe(503);
+    expect(c).toHaveLength(0);
+  });
+});
+
 describe('superadmin: bonus bekor/ber va sozlama yuklari (/api/boshqaruv)', () => {
   const OP = '22222222-2222-4222-8222-222222222222';
   it('sinov_amal: sabab (>=3) va operation_id majburiy; faqat bekor/ber; yuk daftar funksiyasiga mos', () => {

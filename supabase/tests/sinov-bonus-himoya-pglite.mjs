@@ -24,6 +24,7 @@ const tel = (n) => '+99890' + String(1000000 + n);
 const verify = (u, p, manba = 'telegram') => db.query('update public.t2_foydalanuvchi set telefon_e164 = $2, telefon = $2, telefon_manba = $3, telefon_tasdiqlangan = true where id = $1', [u, p, manba]);
 const boshla = async (u, p, ip, o) => r('select public.t2_telefon_gateway_boshla_v1($1, $2, $3, $4::uuid) as r', [u, p, ip, o ?? await op()]);
 const ADMIN = 900;
+const md5hex = (s) => (s + '0'.repeat(64)).slice(0, 64).replace(/[^0-9a-f]/g, 'c');
 const sozlama = async (k, v) => r('select public.t2_token_sinov_sozlama_saqla_v1($1, $2, $3, $4::uuid) as r', [ADMIN, k, v, await op()]);
 
 try {
@@ -45,7 +46,17 @@ try {
       yaratildi timestamptz not null default now());
     create function public.t2_token_balans(p bigint) returns numeric language sql as 'select coalesce(sum(miqdor), 0) from public.t2_token_harakat where kompaniya_id = p';
     create function public.t2_audit_yoz(a bigint, b text, c text, d bigint, e text, f text, g text) returns void language sql as 'select 1';
-    create function public.t2_platforma_superadmin(p bigint) returns boolean language sql as 'select p = ${ADMIN}';`);
+    create function public.t2_platforma_superadmin(p bigint) returns boolean language sql as 'select p = ${ADMIN}';
+    insert into public.t2_foydalanuvchi (id, login, ism) select g, 'u' || g, 'U' || g from generate_series(70, 76) g;
+    create table public.t2_onboarding_command_log (operation_id uuid primary key, actor_id bigint not null, command text not null, natija jsonb not null, created_at timestamptz not null default now());
+    create table public.t2_kirish_nonce (id bigint generated always as identity primary key, nonce_xesh text unique, brauzer_xesh text, belgi text, ip_belgi text, tugaydi timestamptz,
+      maqsad text, actor_id bigint, holat text not null default 'kutmoqda', telefon_e164 text, telegram_user_id bigint, xato_urinish int not null default 0, sorov_soni int not null default 0, ishlatildi_at timestamptz);
+    create function public._t2_kompaniya_yarat_asosiy(a bigint, nom text, inn text, tel text) returns jsonb language plpgsql as $q$
+    declare k bigint; begin
+      insert into public.t2_kompaniya (nom, turi, shaxsiy_egasi_id) values (nom, 'tashkilot', a) returning id into k;
+      insert into public.t2_azolik (foydalanuvchi_id, kompaniya_id) values (a, k);
+      return jsonb_build_object('ok', true, 'kompaniya_id', k, 'kod', 'K' || k, 'azolik_id', 1);
+    end $q$;`);
 
   const kv = await sql('../migrations/20270204001100_t2_token_kvitansiya_v1.sql');
   await db.exec(slice(kv, 'create table if not exists public.t2_token_sinov_bonus_hisob', 'execute function public._t2_token_sinov_bonus_bir_marta_trg();'));
@@ -202,6 +213,54 @@ try {
   const berOk = await amal('ber', 5);   // 5: telefon_band (rad) - superadmin qarori bilan beriladi
   t(berOk.ok && berOk.bonus === 'berildi' && await led(5) === 1 && (await kut(5)).holat === 'berildi', 'ber: superadmin qarori bilan mavjud _t2_sinov_bonus orqali beriladi');
   t(Number(await r("select count(*) as r from public.t2_token_sinov_audit where amal = 'admin_berdi' and foydalanuvchi_id = 5") ) === 1 && (await amal('ber', 5)).code === 'HOLAT_NOTOGRI', 'ber auditga yozildi, takror rad');
+
+  // 9b) t2_sinov_boshlash_v1: javob HAQIQIY holatni aytadi (berilgan / kutmoqda / rad), hech qachon ushlangan bonusni «berildi» demaydi
+  const sb = async (u, o) => r('select public.t2_sinov_boshlash_v1($1, $2::uuid) as r', [u, o ?? await op()]);
+  const s70 = await sb(70);
+  t(s70.ok && s70.bonus_holat === 'kutmoqda' && Number(s70.bonus_token) === 0 && Number(s70.bonus_kutmoqda) === 1000 && Number(s70.balans) === 0 && s70.bonus_sabab === 'telefon_kerak', 'sinov_boshlash: telefonsiz — bonus_token=0, bonus_kutmoqda=1000, balans=0, sabab=telefon_kerak');
+  t(await led(70) === 0 && (await kut(70)).holat === 'kutmoqda', 'sinov_boshlash: daftarga bonus yozilmadi, kutish yozuvi bor');
+  const s70b = await sb(70);
+  t(s70b.takror === true && s70b.bonus_holat === 'kutmoqda' && Number(s70b.bonus_token) === 0, 'sinov_boshlash takror (boshqa operation_id): oldingi natija, bonus qayta berilmaydi');
+  await verify(71, tel(710), 'telegram');
+  const s71 = await sb(71);
+  t(s71.bonus_holat === 'berilgan' && Number(s71.bonus_token) === 1000 && Number(s71.bonus_kutmoqda) === 0 && Number(s71.balans) === 1000 && s71.bonus_sabab === null, 'sinov_boshlash: tasdiqlangan telefon — bonus_token=1000, balans=1000 (haqiqatan berilgan)');
+  await verify(72, tel(720), 'telegram');
+  await db.exec(`insert into public.t2_token_sinov_telefon (telefon_e164, foydalanuvchi_id, kompaniya_id) values ('${tel(720)}', 2, ${k2})`);
+  const s72 = await sb(72);
+  t(s72.bonus_holat === 'rad' && Number(s72.bonus_token) === 0 && Number(s72.bonus_kutmoqda) === 0 && Number(s72.balans) === 0, 'sinov_boshlash: telefon allaqachon bonus olgan — rad, 1000 va\'da QILINMAYDI, balans 0');
+
+  // 9c) Telegram bot orqali telefon tasdiqlash (Gateway yoqilmagan bo'lsa ham): joriy akkauntga yoziladi, ushlangan bonus chiqadi
+  const H1 = 'a'.repeat(64), H2 = 'b'.repeat(64);
+  const nonce = async (u, h, o = {}) => db.query(`insert into public.t2_kirish_nonce (nonce_xesh, brauzer_xesh, belgi, tugaydi, maqsad, actor_id, holat, telefon_e164) values ($1, $2, '1234', now() + $6::interval, 'dokaz', $3, $4, $5)`,
+    [h.n, h.b, u, o.holat ?? 'kutmoqda', o.tel ?? null, o.muddat ?? '5 minutes']);
+  const tg = (u, h) => r('select public.t2_telefon_telegram_tasdiqla_v1($1, $2, $3) as r', [u, h.n, h.b]);
+  const s73 = await sb(73);
+  t(s73.bonus_holat === 'kutmoqda' && await led(73) === 0, 'telegram-bind: 73 avval ushlangan');
+  const N1 = { n: md5hex('n1'), b: H1 };
+  await nonce(73, N1);
+  t((await tg(73, N1)).holat === 'kutmoqda', 'telegram-bind: bot kontakt yubormaguncha kutmoqda (telefon yozilmaydi)');
+  t((await tg(73, { n: N1.n, b: H2 })).code === 'TOPILMADI' && (await tg(74, N1)).code === 'TOPILMADI', 'telegram-bind: noto\'g\'ri brauzer siri yoki boshqa akkaunt — TOPILMADI');
+  await db.exec(`update public.t2_kirish_nonce set holat = 'tasdiqlandi', telefon_e164 = '${tel(730)}' where nonce_xesh = '${N1.n}'`);
+  const b73 = await tg(73, N1);
+  t(b73.ok && b73.holat === 'tayyor' && b73.telefon === tel(730) && b73.bonus === 'berildi', 'telegram-bind: kontakt tasdiqlangach telefon yoziladi va ushlangan bonus chiqadi');
+  const u73 = (await q('select * from public.t2_foydalanuvchi where id = 73'))[0];
+  t(u73.telefon_manba === 'telegram' && u73.telefon_tasdiqlangan === true && u73.telefon_e164 === tel(730) && await led(73) === 1, 'telegram-bind: manba=telegram, tasdiqlangan; bonus daftarda 1 ta');
+  t((await tg(73, N1)).code === 'TOPILMADI', 'telegram-bind: nonce bir martalik');
+  await sb(74);
+  const N2 = { n: md5hex('n2'), b: H1 };
+  await nonce(74, N2, { holat: 'tasdiqlandi', tel: tel(730) });
+  t((await tg(74, N2)).code === 'TELEFON_BAND' && await led(74) === 0, 'telegram-bind: telefon boshqa akkauntda — TELEFON_BAND, bonus yo\'q');
+  const N3 = { n: md5hex('n3'), b: H1 };
+  await nonce(74, N3, { holat: 'tasdiqlandi', tel: '+79991234567' });
+  t((await tg(74, N3)).code === 'TELEFON_NOTOGRI', 'telegram-bind: +998 bo\'lmagan telefon rad (bonus uchun noyob O\'zbekiston raqami)');
+  const N4 = { n: md5hex('n4'), b: H1 };
+  await nonce(74, N4, { muddat: '-1 minutes' });
+  t((await tg(74, N4)).code === 'MUDDATI_OTGAN', 'telegram-bind: muddati o\'tgan nonce');
+  await verify(75, tel(750), 'telegram');
+  const N5 = { n: md5hex('n5'), b: H1 };
+  await nonce(75, N5, { holat: 'tasdiqlandi', tel: tel(751) });
+  t((await tg(75, N5)).code === 'TELEFON_BOSHQA', 'telegram-bind: akkauntda boshqa tasdiqlangan telefon bor — almashtirilmaydi');
+  t((await r('select public.t2_telefon_telegram_tasdiqla_v1(null, $1, $2) as r', [N1.n, N1.b])).code === 'TOPILMADI', 'telegram-bind: actor yo\'q — TOPILMADI');
 
   // 10) ixtiyoriy aralashuvdan himoya: har yozuvga audit; grantlar
   t(Number(await r('select count(*) as r from public.t2_token_sinov_audit')) > 20, 'audit jurnali yozuvlar bilan to\'ldi');

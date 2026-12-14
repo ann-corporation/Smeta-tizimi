@@ -16,6 +16,7 @@ import { yangiOperationId } from '../../api/supabase';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { KompaniyaOching } from './KompaniyaOching';
 import { BirinchiQadamlar } from '../../components/modullarim/BirinchiQadamlar';
+import { TelefonBonusKarta } from '../../components/telefon/TelefonBonusKarta';
 
 export const SINOV_XATO: Record<string, string> = {
   LIMIT: 'Bugungi sinov joylari tugadi. Ertaga urinib ko‘ring yoki pastdagi kompaniya so‘rovini yuboring.',
@@ -75,15 +76,15 @@ export function SinovBoshlash() {
         <div className="fz-card__head">
           <div>
             <h2 className="fz-card__title flex items-center gap-2"><Sparkles size={16} /> {t('Tizimni bepul sinab ko‘ring')}</h2>
-            <p className="fz-card__sub">{t('Bir bosishda shaxsiy sinov joyingiz ochiladi va hisobingizga {n} token tushadi. Kompaniya nomi yoki STIR kerak emas.', { n: SINOV_TOKEN })}</p>
+            <p className="fz-card__sub">{t('Bir bosishda shaxsiy sinov joyingiz ochiladi. {n} token telefon raqamingizni tasdiqlagach hisobingizga tushadi. Kompaniya nomi yoki STIR kerak emas.', { n: SINOV_TOKEN })}</p>
           </div>
         </div>
         <div className="fz-card__body flex flex-col gap-3">
           {xato && <p role="alert" className="text-[12px] text-rose-300">{xato}</p>}
           <button type="button" className="fz-btn fz-btn--primary h-11" disabled={band} onClick={() => void boshlash()}>
-            {band ? <Loader2 className="animate-spin" size={15} /> : t('Sinovni boshlash — {n} token', { n: SINOV_TOKEN })}
+            {band ? <Loader2 className="animate-spin" size={15} /> : t('Sinovni boshlash')}
           </button>
-          <p className="text-[12px] text-text-dim">{t('Token bir marta beriladi. Keyin haqiqiy kompaniyangizni shu joyning o‘zida ochasiz — tokenlaringiz saqlanadi.')}</p>
+          <p className="text-[12px] text-text-dim">{t('Token bir marta, telefon tasdiqlangach beriladi. Keyin haqiqiy kompaniyangizni shu joyning o‘zida ochasiz — tokenlaringiz saqlanadi.')}</p>
         </div>
       </section>
     );
@@ -100,6 +101,7 @@ export function SinovBoshlash() {
         <Link className="fz-btn fz-btn--ghost fz-btn--sm" to="/admin/tokenlar">{t('Token narxlari')}</Link>
       </div>
       {xato && <p role="alert" className="px-4 pt-3 text-[12px] text-rose-300">{xato}</p>}
+      <div className="px-4 pt-3"><TelefonBonusKarta /></div>
       <ul className="fz-list">
         {/* Namuna yo'q bo'lsa qadam ko'rsatilmaydi («tez orada» va'dasi yangi mijozni chalg'itardi). */}
         {(h.demo_mavjud || demoOchilgan) && <Qadam ikon={<FileSpreadsheet size={16} />} bajarildi={demoOchilgan} matn={t('Namuna obyektni oching — tayyor kichik smeta')}

@@ -78,7 +78,7 @@ export function BirinchiQadamlar({ className = '' }: { className?: string } = {}
       <div className="fz-card__head">
         <div>
           <h2 id="birinchi-qadamlar-sarlavha" className="fz-card__title flex items-center gap-2"><Route size={16} aria-hidden="true" />{t('Birinchi F-2 gacha 4 qadam')}</h2>
-          {balans != null && <p className="fz-card__sub">{t('Hisobingizda {n} token — taxminan {m} ta F-2 ga yetadi.', { n: balans, m: Math.floor(balans / F2_TOKEN) })}</p>}
+          {balans != null && balans > 0 && <p className="fz-card__sub">{t('Hisobingizda {n} token — taxminan {m} ta F-2 ga yetadi.', { n: balans, m: Math.floor(balans / F2_TOKEN) })}</p>}
         </div>
         <button type="button" onClick={yop} aria-label={t('Birinchi qadamlarni yopish')} className="inline-flex h-7 w-7 items-center justify-center rounded text-text-dim hover:text-text">
           <X size={14} aria-hidden="true" />

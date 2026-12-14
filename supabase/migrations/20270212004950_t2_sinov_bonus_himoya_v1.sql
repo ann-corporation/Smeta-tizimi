@@ -382,6 +382,113 @@ begin
   return jsonb_build_object('ok', true, 'bonus', 'bekor', 'balans', v_r->'balans');
 end $f$;
 
+-- ═══ 9b. Telegram bot orqali telefon tasdiqlash (Gateway yoqilmagan bo'lsa ham ishlaydi, bepul) ═══
+-- Nonce MAVJUD t2_tg_dokaz_boshla_v1 bilan ochiladi (actor sessiyadan); bot kontaktni mavjud t2_tg_kirish_kontakt_v1 orqali yozadi (contact.user_id = from.id tekshiruvi
+-- o'sha yerda). Bu funksiya nonce tasdiqlangach telefonni JORIY akkauntga (telefon_manba='telegram') yozadi — boshqa akkauntga birlashtirish YO'Q.
+create or replace function public.t2_telefon_telegram_tasdiqla_v1(p_actor_id bigint, p_nonce_xesh text, p_brauzer_xesh text) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare v public.t2_kirish_nonce%rowtype; v_u public.t2_foydalanuvchi%rowtype; v_b jsonb;
+begin
+  if p_actor_id is null or p_actor_id <= 0 or coalesce(p_nonce_xesh, '') !~ '^[0-9a-f]{64}$' or coalesce(p_brauzer_xesh, '') !~ '^[0-9a-f]{64}$' then return jsonb_build_object('ok', false, 'code', 'TOPILMADI'); end if;
+  perform pg_advisory_xact_lock(hashtextextended('t2_telefon_tasdiq:' || p_actor_id, 0));
+  select * into v from public.t2_kirish_nonce where nonce_xesh = p_nonce_xesh for update;
+  if not found or v.maqsad <> 'dokaz' or v.actor_id is distinct from p_actor_id then return jsonb_build_object('ok', false, 'code', 'TOPILMADI'); end if;
+  if v.brauzer_xesh <> p_brauzer_xesh then
+    update public.t2_kirish_nonce set xato_urinish = xato_urinish + 1, holat = case when xato_urinish + 1 >= 5 and holat <> 'ishlatildi' then 'bekor' else holat end where id = v.id;
+    return jsonb_build_object('ok', false, 'code', 'TOPILMADI');
+  end if;
+  if v.holat in ('ishlatildi', 'bekor') then return jsonb_build_object('ok', false, 'code', 'TOPILMADI'); end if;
+  if v.sorov_soni >= 400 then
+    update public.t2_kirish_nonce set holat = 'bekor' where id = v.id;
+    return jsonb_build_object('ok', false, 'code', 'LIMIT');
+  end if;
+  update public.t2_kirish_nonce set sorov_soni = sorov_soni + 1 where id = v.id;
+  if v.tugaydi <= now() then
+    update public.t2_kirish_nonce set holat = 'bekor' where id = v.id;
+    return jsonb_build_object('ok', false, 'code', 'MUDDATI_OTGAN');
+  end if;
+  if v.holat <> 'tasdiqlandi' then return jsonb_build_object('ok', true, 'holat', 'kutmoqda'); end if;
+  select * into v_u from public.t2_foydalanuvchi where id = p_actor_id and holat = 'faol';
+  if not found then return jsonb_build_object('ok', false, 'code', 'AUTH_REQUIRED'); end if;
+  if coalesce(v.telefon_e164, '') !~ '^\+998[2-9][0-9]{8}$' then
+    update public.t2_kirish_nonce set holat = 'bekor', ishlatildi_at = now() where id = v.id;
+    return jsonb_build_object('ok', false, 'code', 'TELEFON_NOTOGRI');
+  end if;
+  if public._t2_token_sinov_tel_v1(p_actor_id) is not null and v_u.telefon_e164 is distinct from v.telefon_e164 then
+    update public.t2_kirish_nonce set holat = 'bekor', ishlatildi_at = now() where id = v.id;
+    return jsonb_build_object('ok', false, 'code', 'TELEFON_BOSHQA');
+  end if;
+  begin
+    update public.t2_foydalanuvchi set telefon_e164 = v.telefon_e164, telefon = v.telefon_e164, telefon_manba = 'telegram', telefon_tasdiqlangan = true where id = p_actor_id;
+  exception when unique_violation then
+    update public.t2_kirish_nonce set holat = 'bekor', ishlatildi_at = now() where id = v.id;
+    return jsonb_build_object('ok', false, 'code', 'TELEFON_BAND');
+  end;
+  update public.t2_kirish_nonce set holat = 'ishlatildi', ishlatildi_at = now() where id = v.id;
+  perform public._t2_token_sinov_audit_v1('telefon_tasdiqlandi', p_actor_id, null, v.telefon_e164, p_actor_id, jsonb_build_object('manba', 'telegram_bot'));
+  v_b := public._t2_token_sinov_chiqar_v1(p_actor_id, false, null);
+  return jsonb_build_object('ok', true, 'holat', 'tayyor', 'telefon', v.telefon_e164, 'bonus', v_b->>'bonus', 'sabab', v_b->>'sabab');
+end $f$;
+
+-- ═══ 9c. t2_sinov_boshlash_v1: javob HAQIQIY bonus holatini aytadi (berilgan / kutmoqda (telefon tasdig'i kerak) / rad / yoq) ═══
+-- Oldingi ta'rif (20270210000100) bilan bir xil, FAQAT javob: bonus_token = haqiqatan berilgan miqdor (ushlansa 0), bonus_kutmoqda = va'da qilingan, bonus_holat, bonus_sabab, balans — haqiqiy.
+create or replace function public.t2_sinov_boshlash_v1(p_actor_id bigint, p_operation_id uuid) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $f$
+declare v_prev public.t2_onboarding_command_log%rowtype; v_ism text; v_k jsonb; v_kid bigint; v_res jsonb; v_bonus numeric; v_ip text; v_old jsonb; v_h jsonb; v_hb text;
+begin
+  if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
+  select * into v_prev from public.t2_onboarding_command_log where operation_id = p_operation_id;
+  if found then
+    if v_prev.actor_id <> p_actor_id or v_prev.command <> 'sinov_boshlash' then return jsonb_build_object('ok', false, 'code', 'OPERATION_CONFLICT'); end if;
+    return v_prev.natija || '{"takror":true}'::jsonb;
+  end if;
+  if p_actor_id is null or p_actor_id <= 0 then return jsonb_build_object('ok', false, 'code', 'AUTH_REQUIRED'); end if;
+  select ism into v_ism from public.t2_foydalanuvchi where id = p_actor_id and holat = 'faol';
+  if not found then return jsonb_build_object('ok', false, 'code', 'ACTOR_NOT_FOUND'); end if;
+  perform pg_advisory_xact_lock(hashtextextended('t2_sinov_boshlash:' || p_actor_id, 0));
+  -- Bir foydalanuvchi — bir sinov (boshqa operation_id bilan qayta chaqirilsa ham: oldingi natija, bonus qayta berilmaydi).
+  select natija into v_old from public.t2_onboarding_command_log where actor_id = p_actor_id and command = 'sinov_boshlash' order by created_at limit 1;
+  if v_old is not null then return v_old || '{"takror":true}'::jsonb; end if;
+  if exists (select 1 from public.t2_azolik where foydalanuvchi_id = p_actor_id and holat = 'faol')
+     or exists (select 1 from public.t2_onboarding_command_log where actor_id = p_actor_id and command = 'kompaniya_ozi_och') then
+    return jsonb_build_object('ok', false, 'code', 'SINOV_KERAKMAS', 'xato', 'Sizda allaqachon ish joyi bor.');
+  end if;
+  -- Suiiste'mol chegarasi: umumiy sutkalik (DB hajmi) va IP-xesh bo'yicha (ro'yxat jurnalidagi belgi).
+  perform pg_advisory_xact_lock(hashtextextended('t2_sinov_limit', 0));
+  if (select count(*) from public.t2_onboarding_command_log where command = 'sinov_boshlash' and created_at > now() - interval '24 hours') >= 300 then
+    return jsonb_build_object('ok', false, 'code', 'LIMIT', 'xato', 'Bugungi sinov joylari tugadi. Ertaga urinib ko''ring yoki kompaniya so''rovini yuboring.');
+  end if;
+  select ip_belgi into v_ip from public.t2_ozi_royxat_log where foydalanuvchi_id = p_actor_id and ip_belgi is not null order by id limit 1;
+  if v_ip is not null and (select count(*) from public.t2_onboarding_command_log c join public.t2_ozi_royxat_log r on r.foydalanuvchi_id = c.actor_id
+        where c.command = 'sinov_boshlash' and c.created_at > now() - interval '24 hours' and r.ip_belgi = v_ip) >= 5 then
+    return jsonb_build_object('ok', false, 'code', 'LIMIT', 'xato', 'Bu qurilmadan bugun sinov limiti tugadi. Ertaga urinib ko''ring.');
+  end if;
+
+  v_k := public._t2_kompaniya_yarat_asosiy(p_actor_id, 'Sinov — ' || coalesce(nullif(btrim(left(v_ism, 80)), ''), 'foydalanuvchi'), null, null);
+  if coalesce((v_k->>'ok')::boolean, false) is not true then return v_k; end if;
+  v_kid := (v_k->>'kompaniya_id')::bigint;
+  update public.t2_kompaniya set turi = 'shaxsiy' where id = v_kid;
+  select coalesce(nullif(royxat_bonus_token, 0), 1000) into v_bonus from public.t2_token_sozlama where id = 1;
+  v_bonus := coalesce(v_bonus, 1000);
+  insert into public.t2_token_harakat (kompaniya_id, foydalanuvchi_id, miqdor, tur, amal, izoh, meta, operation_id)
+  values (v_kid, p_actor_id, v_bonus, 'bonus', 'sinov_boshlangich', 'sinov_boshlangich', jsonb_build_object('sabab', 'sinov_boshlangich'),
+          md5('sinov_boshlangich:' || p_actor_id)::uuid)
+  on conflict (operation_id) do nothing;
+  -- Haqiqiy holat (darvoza qatorni ushlab qolgan bo'lishi mumkin): javob «berildi» deb va'da qilmaydi.
+  v_h := public.t2_token_sinov_holat_v1(p_actor_id);
+  v_hb := case when exists (select 1 from public.t2_token_harakat where foydalanuvchi_id = p_actor_id and tur = 'bonus' and amal = 'sinov_boshlangich') then 'berilgan' else coalesce(v_h->>'bonus', 'kutmoqda') end;
+  if v_hb = 'keyin' then v_hb := 'kutmoqda'; end if;
+  perform public.t2_audit_yoz(v_kid, 'sinov_boshlash', 'onboarding', null, format('kompaniya=%s bonus=%s holat=%s (bir martalik, sinov_boshlangich)', v_kid, v_bonus, v_hb), 'actor:' || p_actor_id, v_ip);
+  v_res := jsonb_build_object('ok', true, 'kompaniya_id', v_kid, 'kod', v_k->>'kod', 'rol', 'boss',
+    'bonus_holat', v_hb,
+    'bonus_token', case when v_hb = 'berilgan' then v_bonus else 0 end,
+    'bonus_kutmoqda', case when v_hb = 'kutmoqda' then v_bonus else 0 end,
+    'bonus_sabab', case when v_hb = 'kutmoqda' then coalesce(nullif(v_h->>'sabab', ''), 'telefon_kerak') else null end,
+    'balans', public.t2_token_balans(v_kid));
+  insert into public.t2_onboarding_command_log (operation_id, actor_id, command, natija) values (p_operation_id, p_actor_id, 'sinov_boshlash', v_res);
+  return v_res;
+end $f$;
+
 -- ═══ 10. Grantlar: faqat service_role ═══
 revoke all on function public._t2_token_sinov_s_v1(text) from public, anon, authenticated;
 revoke all on function public._t2_token_sinov_audit_v1(text, bigint, bigint, text, bigint, jsonb, uuid) from public, anon, authenticated;
@@ -393,6 +500,8 @@ revoke all on function public.t2_telefon_gateway_boshla_v1(bigint, text, text, u
 revoke all on function public.t2_telefon_gateway_yozuv_v1(bigint, text, text, text) from public, anon, authenticated;
 revoke all on function public.t2_telefon_gateway_kod_v1(bigint) from public, anon, authenticated;
 revoke all on function public.t2_telefon_gateway_tasdiqla_v1(bigint, bigint) from public, anon, authenticated;
+revoke all on function public.t2_telefon_telegram_tasdiqla_v1(bigint, text, text) from public, anon, authenticated;
+revoke all on function public.t2_sinov_boshlash_v1(bigint, uuid) from public, anon, authenticated;
 revoke all on function public.t2_token_sinov_holat_v1(bigint) from public, anon, authenticated;
 revoke all on function public.t2_token_sinov_sozlama_saqla_v1(bigint, text, numeric, uuid) from public, anon, authenticated;
 revoke all on function public.t2_token_sinov_shubhali_royxat_v1(bigint, integer) from public, anon, authenticated;
@@ -401,6 +510,8 @@ grant execute on function public.t2_telefon_gateway_boshla_v1(bigint, text, text
 grant execute on function public.t2_telefon_gateway_yozuv_v1(bigint, text, text, text) to service_role;
 grant execute on function public.t2_telefon_gateway_kod_v1(bigint) to service_role;
 grant execute on function public.t2_telefon_gateway_tasdiqla_v1(bigint, bigint) to service_role;
+grant execute on function public.t2_telefon_telegram_tasdiqla_v1(bigint, text, text) to service_role;
+grant execute on function public.t2_sinov_boshlash_v1(bigint, uuid) to service_role;
 grant execute on function public.t2_token_sinov_holat_v1(bigint) to service_role;
 grant execute on function public.t2_token_sinov_sozlama_saqla_v1(bigint, text, numeric, uuid) to service_role;
 grant execute on function public.t2_token_sinov_shubhali_royxat_v1(bigint, integer) to service_role;
