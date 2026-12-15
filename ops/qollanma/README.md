@@ -1,0 +1,64 @@
+# QURAI qo'llanmasi: kanal @qurai_uz uchun postlar, surat va videolar
+
+Qo'lda ishlatiladigan operatsion vosita (CI emas). Suratlar va videolar HAQIQIY tizimdan olinadi (generatsiya yo'q).
+Prodga YOZMAYDI: faqat o'qiydi va suratga oladi (video stsenariylari sinov kompaniyada demo yozuv kiritishi mumkin, 440 da).
+
+## Xavfsizlik
+- Faqat sinov ekotizimi kompaniyalari: 433 Buyurtmachi, 434 Texnik nazorat, 435 Loyihachi, 436 Laboratoriya, 437 Yetkazuvchi, 438 Subpudratchi, 439 Logistika tashuvchi, 440 Bosh pudratchi ("SINOV - ... (test)"). Ro'yxat: `scenariylar.json` > `ruxsatKompaniyalar`.
+- Faol kompaniya id si ro'yxatda bo'lmasa skript to'xtaydi (chiqish kodi 3), surat olinmaydi.
+- Har stsenariyda `kompaniya` maydoni: ko'pchilik 440; texnadzor 434, murojaat (RFI) 435, laboratoriya 436, ta'minot 437, subpudrat kunlik fakt 438, texnika ijarasi 439, buyurtmachi 433.
+- Telefon/email (selektor va regex bo'yicha) blur qilinadi: `scenariylar.json` > `maska`.
+- Skript login, parol yoki kod KIRITMAYDI. `.sessiya.json` gitignore da (cookie ichida - hech kimga bermang).
+
+## Tayyorgarlik (bir marta)
+```
+cd frontend && npm ci && npx playwright install chromium
+ffmpeg -version        # videolar uchun (mp4); yo'q bo'lsa o'rnating
+```
+
+## 1. Kirish (odam)
+```
+node ops/qollanma/kirish.mjs
+```
+Ochilgan oynada egasi hisobi (foydalanuvchi 183) bilan O'ZINGIZ kiring, so'ng terminalda Enter. Sessiya `ops/qollanma/.sessiya.json` ga yoziladi.
+
+## 2. Suratlar va videolar
+```
+node ops/qollanma/suratlar.mjs --quruq                 # ro'yxat (hech narsa ochilmaydi)
+node ops/qollanma/suratlar.mjs                         # hamma suratlar (78 stsenariy, mobil variantlar -mobil.png)
+node ops/qollanma/suratlar.mjs --bolim f2              # bitta bolim
+node ops/qollanma/suratlar.mjs --id f2-reestr
+node ops/qollanma/suratlar.mjs --kompaniya 434
+node ops/qollanma/suratlar.mjs --faqat-video           # 3 ta video (smeta import, F-2, suhbat)
+$env:QOLLANMA_SMETA_FAYL="C:\yol\sinov-smeta.xlsx"     # smeta import videosi uchun (PowerShell)
+```
+Natija: `frontend/public/qollanma/<bolim>/<nn>-<nom>.png`, `<bolim>/<nom>.mp4` (<= 60 s, <= 20 MB), `manifest.json`.
+Suratlarni KO'ZDAN KECHIRING (maxfiy ma'lumot, bo'sh ekran, xato). Ba'zi sahifalar (masalan Obyekt > Boshqa, Suhbatlar qatori) selektorga bog'liq: "ixtiyoriy" qadam bajarilmasa ogohlantirish chiqadi; kerak bo'lsa `scenariylar.json` dagi `oldin`/`qadamlar` ni tuzating. Sinov kompaniyalar ma'lumot bilan to'lgach qayta oling.
+
+## 3. Deploy
+Suratlar `https://qurai.uz/qollanma/...` dan ochilishi shart (Telegram o'zi yuklab oladi). Commit + merge + deploy qiling (PR orqali).
+
+## 4. Postlar
+`ops/qollanma/postlar/NN-slug.md`: front matter + `## UZ` (<= 1000 belgi, suratli caption) + `## RU` (qisqa). Tekshirish:
+```
+node ops/qollanma/postlar.mjs
+```
+
+## 5. Yuborish (qoralama; chiqarmaydi)
+Superadmin sessiya cookie si muhitda (chop etilmaydi; `scripts/tg-kanal.mjs` bilan bir xil):
+```
+$env:QURAI_COOKIE="sess=..."
+node ops/qollanma/yubor.mjs                    # DRY-RUN (standart): nima yuborilishini ko'rsatadi
+node ops/qollanma/yubor.mjs --faqat f2 --yubor # bitta postni qoralama qilib yuborish
+node ops/qollanma/yubor.mjs --yubor [--ru]     # hammasi, bittadan; --ru: RU matn alohida qoralama
+```
+Egasi Telegramda har qoralamadagi **[Chiqarish]** ni bosadi. Faqat Telegram yuboriladi (`tarmoqlar: ['telegram']`; Facebook/Instagram yo'q).
+`post_taklif` bitta rasm YOKI bitta video qabul qiladi: video bo'lsa video, aks holda rasm; qolgan suratlar saytda qoladi.
+
+## 6. Mundarija (pin)
+Postlar chiqqach har birining Telegram xabar id sini `ops/qollanma/havolalar.json` ga yozing: `{"f2": 123, "aosr": 124}`.
+```
+node ops/qollanma/yubor.mjs --mundarija --korsat       # matnni ko'rish
+node ops/qollanma/yubor.mjs --mundarija --yubor        # qoralama; chiqargach uni Telegramda O'ZINGIZ pin qiling
+```
+id yo'q postlar uchun mundarijada qurai.uz sahifa havolasi turadi.

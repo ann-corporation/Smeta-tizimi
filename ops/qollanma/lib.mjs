@@ -1,0 +1,112 @@
+// Umumiy yordamchilar: repo ildizi, Playwright (frontend/ dan), sozlama, xavfsizlik tekshiruvi, maskalash.
+import { createRequire } from 'node:module';
+import { readFileSync, existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const PAPKA = dirname(fileURLToPath(import.meta.url));
+export const ILDIZ = resolve(PAPKA, '..', '..');
+export const SESSIYA = join(PAPKA, '.sessiya.json');
+export const CHIQISH = join(ILDIZ, 'frontend', 'public', 'qollanma');
+export const sozlama = () => JSON.parse(readFileSync(join(PAPKA, 'scenariylar.json'), 'utf8'));
+export const baza = (c) => (process.env.QURAI_URL || c.baza).replace(/\/+$/, '');
+
+export function playwright() {
+  const req = createRequire(join(ILDIZ, 'frontend', 'package.json'));
+  try { return req('@playwright/test'); }
+  catch { console.error("@playwright/test topilmadi. Avval: cd frontend && npm ci (so'ng: npx playwright install chromium)"); process.exit(2); }
+}
+
+export const sessiyaBor = () => existsSync(SESSIYA);
+
+/** Ilovaning o'z holati: localStorage.t2_kompaniya_kontekst = {uid,id,global} (KompaniyaKontekst.tsx). */
+export async function faolKompaniya(page) {
+  return page.evaluate(() => {
+    try { const p = JSON.parse(localStorage.getItem('t2_kompaniya_kontekst') || 'null'); return p ? { uid: p.uid ?? null, id: p.id ?? null, global: !!p.global } : null; }
+    catch { return null; }
+  });
+}
+
+/** Faol kompaniya sozlamadagi ruxsat ro'yxatida bo'lmasa - xato (haqiqiy mijoz ma'lumotini suratga olmaslik). */
+export async function xavfsizlikTekshir(page, cfg, kutilgan) {
+  const f = await faolKompaniya(page);
+  const ruxsat = cfg.ruxsatKompaniyalar.map(Number);
+  if (!f || f.global || f.id == null) throw new Error("Faol kompaniya aniqlanmadi (global rejim yoki tanlov yo'q). To'xtatildi.");
+  if (!ruxsat.includes(Number(f.id))) throw new Error(`XAVFSIZLIK: faol kompaniya id=${f.id} ruxsat ro'yxatida emas (${ruxsat.join(',')}). To'xtatildi.`);
+  if (kutilgan != null && Number(f.id) !== Number(kutilgan)) throw new Error(`Kompaniya mos emas: kutilgan ${kutilgan}, faol ${f.id}.`);
+  return f;
+}
+
+/** Ilovaning o'z tanlov holati orqali kompaniyaga o'tish (a'zolik /api/company?me=1 dan tekshiriladi). */
+export async function kompaniyagaOt(page, cfg, id) {
+  const ruxsat = cfg.ruxsatKompaniyalar.map(Number);
+  if (!ruxsat.includes(Number(id))) throw new Error(`Kompaniya ${id} ruxsat ro'yxatida emas.`);
+  const f = await faolKompaniya(page);
+  if (f && !f.global && Number(f.id) === Number(id)) return xavfsizlikTekshir(page, cfg, id);
+  const ok = await page.evaluate(async (hedef) => {
+    const r = await fetch('/api/company?me=1', { credentials: 'include' });
+    if (!r.ok) return { xato: 'HTTP ' + r.status };
+    const j = await r.json();
+    const royxat = [...(j.context_kompaniyalar || []).map((k) => k.kompaniya_id), ...(j.azoliklar || []).map((a) => a.kompaniya_id)];
+    if (!royxat.includes(hedef)) return { xato: "a'zo emas" };
+    const eski = JSON.parse(localStorage.getItem('t2_kompaniya_kontekst') || 'null');
+    const uid = eski?.uid ?? j.foydalanuvchi?.id;
+    localStorage.setItem('t2_kompaniya_kontekst', JSON.stringify({ uid, id: hedef, global: false }));
+    return { ok: true };
+  }, Number(id));
+  if (!ok.ok) throw new Error(`Kompaniya ${id} ga o'tib bo'lmadi: ${ok.xato}`);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(1500);
+  return xavfsizlikTekshir(page, cfg, id);
+}
+
+export async function yuklanishniKut(page, cfg) {
+  try { await page.waitForLoadState('networkidle', { timeout: 8000 }); } catch { /* ba'zi sahifalar oqim ochiq ushlaydi */ }
+  try { await page.waitForFunction(() => !/Yuklanmoqda|Загрузка/.test(document.body.innerText), null, { timeout: cfg.kutish.sahifaMs }); } catch { /* davom */ }
+  await page.waitForTimeout(cfg.kutish.qoshimchaMs);
+}
+
+/** Telefon/email va sozlangan selektorlarni blur qiladi (suratga va videoga ta'sir qiladi). */
+export async function maskala(page, cfg) {
+  const { selektorlar, matnRegex, blurPx } = cfg.maska;
+  await page.addStyleTag({ content: `${selektorlar.join(',')},.qollanma-maska{filter:blur(${blurPx}px)!important}` }).catch(() => {});
+  await page.evaluate((res) => {
+    const rx = res.map((r) => new RegExp(r));
+    const yur = () => {
+      if (!document.body) return;
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const t = []; while (w.nextNode()) t.push(w.currentNode);
+      for (const n of t) {
+        const p = n.parentElement;
+        if (!p || p.closest('.qollanma-maska,script,style,textarea,input')) continue;
+        if (rx.some((r) => r.test(n.nodeValue || ''))) p.classList.add('qollanma-maska');
+      }
+    };
+    yur(); if (!window.__qMaska) window.__qMaska = setInterval(yur, 800);
+  }, matnRegex).catch(() => {});
+}
+
+export async function qadamlar(page, cfg, royxat = []) {
+  for (const q of royxat) {
+    try {
+      if (q.amal === 'kut') await page.waitForTimeout(q.ms ?? 1000);
+      else if (q.amal === 'bos') await (q.matn ? page.getByText(q.matn, { exact: false }).first() : page.locator(q.selektor).first()).click({ timeout: 4000 });
+      else if (q.amal === 'yoz') await page.locator(q.selektor).first().fill(q.qiymat, { timeout: 4000 });
+      else if (q.amal === 'aylantir') await page.mouse.wheel(0, q.piksel ?? 400);
+      else if (q.amal === 'tanla') {
+        const s = page.locator(q.selektor).first();
+        const v = await s.locator('option').evaluateAll((o) => o.map((x) => x.value).filter(Boolean));
+        if (v.length) await s.selectOption(v[Math.min((q.indeks ?? 1) - 1, v.length - 1)], { timeout: 4000 });
+      } else if (q.amal === 'birinchi-obyekt') await page.locator('main a, [role=listitem], [data-testid*="obyekt"]').first().click({ timeout: 4000 });
+      else if (q.amal === 'fayl') {
+        const yol = process.env[q.env];
+        if (!yol) throw new Error(`${q.env} berilmagan`);
+        await page.locator(q.selektor).first().setInputFiles(yol, { timeout: 4000 });
+      }
+      await yuklanishniKut(page, cfg);
+    } catch (e) {
+      if (!q.ixtiyoriy) throw e;
+      console.warn(`   ! ixtiyoriy qadam bajarilmadi (${q.amal} ${q.matn || q.selektor || ''}): ${String(e.message).split('\n')[0]}`);
+    }
+  }
+}

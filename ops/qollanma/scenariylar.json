@@ -1,0 +1,963 @@
+{
+  "versiya": 1,
+  "izoh": "Qo'llanma stsenariylari: tartib bo'yicha. yol — qobiq (/q/...) manzili; oldin — sahifada bajariladigan ixtiyoriy qadamlar; mobil:true — 390x844 variant ham; ochiq:true — sessiyasiz (jamoat sahifasi); video — videolar[].nom. Sahifa manzillari frontend/src/lib/reestr/sahifa.ts SAHIFALAR va App.tsx dan olingan.",
+  "baza": "https://qurai.uz",
+  "ruxsatKompaniyalar": [
+    433,
+    434,
+    435,
+    436,
+    437,
+    438,
+    439,
+    440
+  ],
+  "kompaniyaNomlari": {
+    "433": "SINOV — Buyurtmachi (test)",
+    "434": "SINOV — Texnik nazorat (test)",
+    "435": "SINOV — Loyihachi (test)",
+    "436": "SINOV — Laboratoriya (test)",
+    "437": "SINOV — Yetkazuvchi (test)",
+    "438": "SINOV — Subpudratchi (test)",
+    "439": "SINOV — Logistika tashuvchi (test)",
+    "440": "SINOV — Bosh pudratchi (test)"
+  },
+  "kompaniyaIzoh": "Xavfsizlik: faol kompaniya id si ruxsatKompaniyalar ichida bolmasa skript ishlamaydi (egasining sinov ekotizimi 433..440). Har stsenariy kompaniya maydoni bilan qaysi kompaniyadan olinishi belgilanadi; skript shu kompaniyaga ilovaning oz tanlov holati (t2_kompaniya_kontekst) orqali otadi.",
+  "maska": {
+    "selektorlar": [
+      "[data-maxfiy]",
+      "[data-testid=\"qobiq-akkaunt\"]",
+      "[data-testid=\"akkaunt-telefon\"]",
+      "[data-testid=\"akkaunt-email\"]",
+      "a[href^=\"mailto:\"]",
+      "a[href^=\"tel:\"]",
+      "input[type=tel]",
+      "input[type=email]",
+      "input[type=password]"
+    ],
+    "matnRegex": [
+      "\\+?998[\\s\\-()]*\\d{2}[\\s\\-()]*\\d{3}[\\s\\-]*\\d{2}[\\s\\-]*\\d{2}",
+      "[\\w.+-]+@[\\w-]+\\.[\\w.-]+"
+    ],
+    "blurPx": 9,
+    "izoh": "Selektorlar va matn regexlari (telefon, email) blur qilinadi. Foydalanuvchi menyusi selektori o'zgarsa shu yerga qo'shing."
+  },
+  "viewport": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "mobil": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "deviceScaleFactor": 2,
+  "kutish": {
+    "sahifaMs": 15000,
+    "qoshimchaMs": 700
+  },
+  "videoChegara": {
+    "maksSoniya": 60,
+    "maksMB": 20
+  },
+  "stsenariylar": [
+    {
+      "id": "kirish-kirish-oynasi",
+      "bolim": "kirish",
+      "nn": "01",
+      "nom": "kirish-oynasi",
+      "yol": "/",
+      "kompaniya": null,
+      "ochiq": true,
+      "mobil": true,
+      "izoh": "Kirish usullari: telefon+parol, Telegram, email kod, Google"
+    },
+    {
+      "id": "kirish-royxat",
+      "bolim": "kirish",
+      "nn": "02",
+      "nom": "royxat",
+      "yol": "/",
+      "kompaniya": null,
+      "ochiq": true,
+      "oldin": [
+        {
+          "amal": "bos",
+          "matn": "Ro'yxatdan o'tish",
+          "ixtiyoriy": true
+        }
+      ],
+      "izoh": "Ro'yxatdan o'tish yorlig'i"
+    },
+    {
+      "id": "kompaniya-rekvizit",
+      "bolim": "kompaniya",
+      "nn": "01",
+      "nom": "rekvizit",
+      "yol": "/q/kompaniya",
+      "kompaniya": 440,
+      "mobil": true,
+      "izoh": "Rekvizit: STIR, bank, manzil, logotip"
+    },
+    {
+      "id": "kompaniya-azolar",
+      "bolim": "kompaniya",
+      "nn": "02",
+      "nom": "azolar",
+      "yol": "/q/kompaniya/azolar",
+      "kompaniya": 440,
+      "izoh": "A'zolar, taklif, bo'limlar"
+    },
+    {
+      "id": "kompaniya-rollar",
+      "bolim": "kompaniya",
+      "nn": "03",
+      "nom": "rollar",
+      "yol": "/q/kompaniya/rollar",
+      "kompaniya": 440,
+      "izoh": "Rollar va modullar"
+    },
+    {
+      "id": "kompaniya-ruxsatlar-jadvali",
+      "bolim": "kompaniya",
+      "nn": "04",
+      "nom": "ruxsatlar-jadvali",
+      "yol": "/q/a/ruxsatlar-jadvali",
+      "kompaniya": 440,
+      "izoh": "Kim nimani koradi"
+    },
+    {
+      "id": "kompaniya-audit",
+      "bolim": "kompaniya",
+      "nn": "05",
+      "nom": "audit",
+      "yol": "/q/kompaniya/audit",
+      "kompaniya": 440,
+      "izoh": "Audit: kim nima qildi"
+    },
+    {
+      "id": "obyekt-bosh",
+      "bolim": "obyekt",
+      "nn": "01",
+      "nom": "bosh",
+      "yol": "/q/bosh",
+      "kompaniya": 440,
+      "mobil": true,
+      "izoh": "Bosh: suhbatlar va obyektlar ro'yxati"
+    },
+    {
+      "id": "obyekt-obyektlar",
+      "bolim": "obyekt",
+      "nn": "02",
+      "nom": "obyektlar",
+      "yol": "/q/a/obyektlar",
+      "kompaniya": 440,
+      "mobil": true,
+      "izoh": "Obyektlar ro'yxati"
+    },
+    {
+      "id": "obyekt-yangi-obyekt",
+      "bolim": "obyekt",
+      "nn": "03",
+      "nom": "yangi-obyekt",
+      "yol": "/q/a/obyektlar?yangi=1",
+      "kompaniya": 440,
+      "izoh": "Yangi obyekt ochish"
+    },
+    {
+      "id": "obyekt-loyihalar",
+      "bolim": "obyekt",
+      "nn": "04",
+      "nom": "loyihalar",
+      "yol": "/q/a/loyiha",
+      "kompaniya": 440
+    },
+    {
+      "id": "obyekt-mindmap",
+      "bolim": "obyekt",
+      "nn": "05",
+      "nom": "mindmap",
+      "yol": "/q/a/mindmap",
+      "kompaniya": 440,
+      "izoh": "Mindmap (xarita), beta"
+    },
+    {
+      "id": "obyekt-grafik",
+      "bolim": "obyekt",
+      "nn": "06",
+      "nom": "grafik",
+      "yol": "/q/a/grafik",
+      "kompaniya": 440,
+      "izoh": "Ish grafigi va pul oqimi, beta"
+    },
+    {
+      "id": "smeta-import-smeta-yuklash",
+      "bolim": "smeta-import",
+      "nn": "01",
+      "nom": "smeta-yuklash",
+      "yol": "/q/a/holat",
+      "kompaniya": 440,
+      "oldin": [
+        {
+          "amal": "tanla",
+          "selektor": "select",
+          "indeks": 1,
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "bos",
+          "matn": "Smeta yuklash",
+          "ixtiyoriy": true
+        }
+      ],
+      "mobil": false,
+      "video": "smeta-import",
+      "izoh": "Smeta yuklash tabi"
+    },
+    {
+      "id": "smeta-import-smeta-studio",
+      "bolim": "smeta-import",
+      "nn": "02",
+      "nom": "smeta-studio",
+      "yol": "/q/a/smeta-studio",
+      "kompaniya": 440,
+      "izoh": "Smeta Studio"
+    },
+    {
+      "id": "smeta-holat",
+      "bolim": "smeta",
+      "nn": "01",
+      "nom": "holat",
+      "yol": "/q/a/holat",
+      "kompaniya": 440,
+      "oldin": [
+        {
+          "amal": "tanla",
+          "selektor": "select",
+          "indeks": 1,
+          "ixtiyoriy": true
+        }
+      ],
+      "mobil": true,
+      "izoh": "Smeta va fakt / LRV"
+    },
+    {
+      "id": "smeta-narxlash",
+      "bolim": "smeta",
+      "nn": "02",
+      "nom": "narxlash",
+      "yol": "/q/a/smeta-narxlash",
+      "kompaniya": 440,
+      "izoh": "Smetani narxlash (RES)"
+    },
+    {
+      "id": "smeta-nakrutka",
+      "bolim": "smeta",
+      "nn": "03",
+      "nom": "nakrutka",
+      "yol": "/q/a/nakrutka",
+      "kompaniya": 440,
+      "izoh": "Nakrutka (ustama)"
+    },
+    {
+      "id": "smeta-narx-manbalari",
+      "bolim": "smeta",
+      "nn": "04",
+      "nom": "narx-manbalari",
+      "yol": "/q/a/narx-manbalari",
+      "kompaniya": 440
+    },
+    {
+      "id": "smeta-narxlar",
+      "bolim": "smeta",
+      "nn": "05",
+      "nom": "narxlar",
+      "yol": "/q/a/narxlar",
+      "kompaniya": 440
+    },
+    {
+      "id": "smeta-narx-indekslari",
+      "bolim": "smeta",
+      "nn": "06",
+      "nom": "narx-indekslari",
+      "yol": "/q/a/narx-indekslari",
+      "kompaniya": 440
+    },
+    {
+      "id": "smeta-loyiha-smeta-fakt",
+      "bolim": "smeta",
+      "nn": "07",
+      "nom": "loyiha-smeta-fakt",
+      "yol": "/q/a/loyiha-smeta",
+      "kompaniya": 440
+    },
+    {
+      "id": "fakt-fakt-kiritish",
+      "bolim": "fakt",
+      "nn": "01",
+      "nom": "fakt-kiritish",
+      "yol": "/q/a/fakt",
+      "kompaniya": 440,
+      "oldin": [
+        {
+          "amal": "tanla",
+          "selektor": "select",
+          "indeks": 1,
+          "ixtiyoriy": true
+        }
+      ],
+      "mobil": true
+    },
+    {
+      "id": "fakt-foto-dalil",
+      "bolim": "fakt",
+      "nn": "02",
+      "nom": "foto-dalil",
+      "yol": "/q/a/foto",
+      "kompaniya": 440,
+      "mobil": true
+    },
+    {
+      "id": "fakt-naryad",
+      "bolim": "fakt",
+      "nn": "03",
+      "nom": "naryad",
+      "yol": "/q/a/naryad",
+      "kompaniya": 440
+    },
+    {
+      "id": "f2-tayyorlash",
+      "bolim": "f2",
+      "nn": "01",
+      "nom": "tayyorlash",
+      "yol": "/q/a/f2-tayyorlash",
+      "kompaniya": 440,
+      "oldin": [
+        {
+          "amal": "tanla",
+          "selektor": "select",
+          "indeks": 1,
+          "ixtiyoriy": true
+        }
+      ],
+      "mobil": true,
+      "video": "f2-yaratish"
+    },
+    {
+      "id": "f2-tarix-tasdiqlash",
+      "bolim": "f2",
+      "nn": "02",
+      "nom": "tarix-tasdiqlash",
+      "yol": "/q/a/f2-tarix",
+      "kompaniya": 440,
+      "oldin": [
+        {
+          "amal": "tanla",
+          "selektor": "select",
+          "indeks": 1,
+          "ixtiyoriy": true
+        }
+      ]
+    },
+    {
+      "id": "f2-reestr",
+      "bolim": "f2",
+      "nn": "03",
+      "nom": "reestr",
+      "yol": "/q/a/f2-reestr",
+      "kompaniya": 440
+    },
+    {
+      "id": "f2-import",
+      "bolim": "f2",
+      "nn": "04",
+      "nom": "import",
+      "yol": "/q/a/f2",
+      "kompaniya": 440
+    },
+    {
+      "id": "aosr-aosr",
+      "bolim": "aosr",
+      "nn": "01",
+      "nom": "aosr",
+      "yol": "/q/a/aosr",
+      "kompaniya": 440,
+      "mobil": true
+    },
+    {
+      "id": "aosr-hujjat-nazorat",
+      "bolim": "aosr",
+      "nn": "02",
+      "nom": "hujjat-nazorat",
+      "yol": "/q/a/hujjat-nazorat",
+      "kompaniya": 440
+    },
+    {
+      "id": "aosr-chizmalar",
+      "bolim": "aosr",
+      "nn": "03",
+      "nom": "chizmalar",
+      "yol": "/q/a/chizmalar",
+      "kompaniya": 440
+    },
+    {
+      "id": "f3-nakopitelniy-f3",
+      "bolim": "f3",
+      "nn": "01",
+      "nom": "nakopitelniy-f3",
+      "yol": "/q/a/nakopitelniy",
+      "kompaniya": 440,
+      "oldin": [
+        {
+          "amal": "tanla",
+          "selektor": "select",
+          "indeks": 1,
+          "ixtiyoriy": true
+        }
+      ]
+    },
+    {
+      "id": "f3-uy-sotish",
+      "bolim": "f3",
+      "nn": "02",
+      "nom": "uy-sotish",
+      "yol": "/q/a/sotuv",
+      "kompaniya": 440
+    },
+    {
+      "id": "shartnoma-shartnomalar",
+      "bolim": "shartnoma",
+      "nn": "01",
+      "nom": "shartnomalar",
+      "yol": "/q/a/shartnoma-liniya",
+      "kompaniya": 440,
+      "mobil": true
+    },
+    {
+      "id": "shartnoma-qarzdorlik",
+      "bolim": "shartnoma",
+      "nn": "02",
+      "nom": "qarzdorlik",
+      "yol": "/q/a/qarzdorlik",
+      "kompaniya": 440
+    },
+    {
+      "id": "moliya-moliya",
+      "bolim": "moliya",
+      "nn": "01",
+      "nom": "moliya",
+      "yol": "/q/a/moliya",
+      "kompaniya": 440,
+      "mobil": true
+    },
+    {
+      "id": "moliya-solishtiruv",
+      "bolim": "moliya",
+      "nn": "02",
+      "nom": "solishtiruv",
+      "yol": "/q/a/solishtiruv",
+      "kompaniya": 440
+    },
+    {
+      "id": "moliya-rahbar-paneli",
+      "bolim": "moliya",
+      "nn": "03",
+      "nom": "rahbar-paneli",
+      "yol": "/q/a/dashboard",
+      "kompaniya": 440,
+      "mobil": true
+    },
+    {
+      "id": "buxgalteriya-buxgalteriya",
+      "bolim": "buxgalteriya",
+      "nn": "01",
+      "nom": "buxgalteriya",
+      "yol": "/q/a/buxgalteriya",
+      "kompaniya": 440
+    },
+    {
+      "id": "buxgalteriya-oborot-saldo",
+      "bolim": "buxgalteriya",
+      "nn": "02",
+      "nom": "oborot-saldo",
+      "yol": "/q/a/buxgalteriya",
+      "kompaniya": 440,
+      "oldin": [
+        {
+          "amal": "bos",
+          "matn": "Oborot-saldo",
+          "ixtiyoriy": true
+        }
+      ]
+    },
+    {
+      "id": "kadrlar-kadrlar-kpi",
+      "bolim": "kadrlar",
+      "nn": "01",
+      "nom": "kadrlar-kpi",
+      "yol": "/q/a/hr",
+      "kompaniya": 440
+    },
+    {
+      "id": "kadrlar-texnika",
+      "bolim": "kadrlar",
+      "nn": "02",
+      "nom": "texnika",
+      "yol": "/q/a/erp",
+      "kompaniya": 440
+    },
+    {
+      "id": "ombor-taminot-sklad",
+      "bolim": "ombor",
+      "nn": "01",
+      "nom": "taminot-sklad",
+      "yol": "/q/a/logistika",
+      "kompaniya": 440,
+      "mobil": true
+    },
+    {
+      "id": "ombor-m29",
+      "bolim": "ombor",
+      "nn": "02",
+      "nom": "m29",
+      "yol": "/q/a/m29",
+      "kompaniya": 440
+    },
+    {
+      "id": "ombor-xarid-navbati",
+      "bolim": "ombor",
+      "nn": "03",
+      "nom": "xarid-navbati",
+      "yol": "/q/a/xarid",
+      "kompaniya": 437,
+      "mobil": true
+    },
+    {
+      "id": "ombor-yuk-birjasi",
+      "bolim": "ombor",
+      "nn": "04",
+      "nom": "yuk-birjasi",
+      "yol": "/q/a/yuk-birjasi",
+      "kompaniya": 439
+    },
+    {
+      "id": "ombor-tender",
+      "bolim": "ombor",
+      "nn": "05",
+      "nom": "tender",
+      "yol": "/q/a/tender-ochiq",
+      "kompaniya": 437
+    },
+    {
+      "id": "suhbatlar-suhbatlar",
+      "bolim": "suhbatlar",
+      "nn": "01",
+      "nom": "suhbatlar",
+      "yol": "/q/a/suhbatlar",
+      "kompaniya": 440,
+      "mobil": true,
+      "video": "suhbat"
+    },
+    {
+      "id": "suhbatlar-bosh",
+      "bolim": "suhbatlar",
+      "nn": "02",
+      "nom": "bosh",
+      "yol": "/q/bosh",
+      "kompaniya": 440,
+      "mobil": true
+    },
+    {
+      "id": "jarvis-jarvis-oynasi",
+      "bolim": "jarvis",
+      "nn": "01",
+      "nom": "jarvis-oynasi",
+      "yol": "/q/bosh",
+      "kompaniya": 440,
+      "oldin": [
+        {
+          "amal": "bos",
+          "selektor": "[aria-label=\"Jarvis AI yordamchisini ochish\"]",
+          "ixtiyoriy": true
+        }
+      ],
+      "mobil": true
+    },
+    {
+      "id": "jarvis-ai-ishchilar",
+      "bolim": "jarvis",
+      "nn": "02",
+      "nom": "ai-ishchilar",
+      "yol": "/q/a/ai-agentlar",
+      "kompaniya": 440
+    },
+    {
+      "id": "tokenlar-tokenlar",
+      "bolim": "tokenlar",
+      "nn": "01",
+      "nom": "tokenlar",
+      "yol": "/q/a/tokenlar",
+      "kompaniya": 440,
+      "mobil": true
+    },
+    {
+      "id": "tokenlar-shaxsiy-token",
+      "bolim": "tokenlar",
+      "nn": "02",
+      "nom": "shaxsiy-token",
+      "yol": "/q/men",
+      "kompaniya": 440
+    },
+    {
+      "id": "tomonlar-katalog",
+      "bolim": "tomonlar",
+      "nn": "01",
+      "nom": "katalog",
+      "yol": "/q/a/tomonlar",
+      "kompaniya": 440,
+      "mobil": true
+    },
+    {
+      "id": "tomonlar-kontragentlar",
+      "bolim": "tomonlar",
+      "nn": "02",
+      "nom": "kontragentlar",
+      "yol": "/q/a/kontragentlar",
+      "kompaniya": 440
+    },
+    {
+      "id": "subpudrat-boshqaruv",
+      "bolim": "subpudrat",
+      "nn": "01",
+      "nom": "boshqaruv",
+      "yol": "/q/a/subpudrat",
+      "kompaniya": 440
+    },
+    {
+      "id": "subpudrat-texnika-ijarasi",
+      "bolim": "subpudrat",
+      "nn": "02",
+      "nom": "texnika-ijarasi",
+      "yol": "/q/a/subpudrat?bolim=texnika",
+      "kompaniya": 439
+    },
+    {
+      "id": "subpudrat-kunlik-fakt",
+      "bolim": "subpudrat",
+      "nn": "03",
+      "nom": "kunlik-fakt",
+      "yol": "/q/a/subpudratchi?bolim=kun",
+      "kompaniya": 438,
+      "mobil": true
+    },
+    {
+      "id": "subpudrat-subpudratchi-bugun",
+      "bolim": "subpudrat",
+      "nn": "04",
+      "nom": "subpudratchi-bugun",
+      "yol": "/q/a/subpudratchi",
+      "kompaniya": 438,
+      "mobil": true
+    },
+    {
+      "id": "texnadzor-texnik-nazorat",
+      "bolim": "texnadzor",
+      "nn": "01",
+      "nom": "texnik-nazorat",
+      "yol": "/q/a/nazorat",
+      "kompaniya": 434
+    },
+    {
+      "id": "texnadzor-yangi-tekshiruv",
+      "bolim": "texnadzor",
+      "nn": "02",
+      "nom": "yangi-tekshiruv",
+      "yol": "/q/a/nazorat/tekshiruv",
+      "kompaniya": 434,
+      "mobil": true
+    },
+    {
+      "id": "texnadzor-jurnal",
+      "bolim": "texnadzor",
+      "nn": "03",
+      "nom": "jurnal",
+      "yol": "/q/a/nazorat/jurnal",
+      "kompaniya": 434
+    },
+    {
+      "id": "texnadzor-buyurtmachi",
+      "bolim": "texnadzor",
+      "nn": "04",
+      "nom": "buyurtmachi",
+      "yol": "/q/a/zakazchik",
+      "kompaniya": 433
+    },
+    {
+      "id": "rfi-lab-murojaatlar",
+      "bolim": "rfi-lab",
+      "nn": "01",
+      "nom": "murojaatlar",
+      "yol": "/q/a/murojaatlar",
+      "kompaniya": 435
+    },
+    {
+      "id": "rfi-lab-laboratoriya",
+      "bolim": "rfi-lab",
+      "nn": "02",
+      "nom": "laboratoriya",
+      "yol": "/q/a/laboratoriya",
+      "kompaniya": 436
+    },
+    {
+      "id": "rfi-lab-hujjat-aylanish",
+      "bolim": "rfi-lab",
+      "nn": "03",
+      "nom": "hujjat-aylanish",
+      "yol": "/q/a/hujjat-aylanish",
+      "kompaniya": 440
+    },
+    {
+      "id": "ruxsat-ruxsat-tsh",
+      "bolim": "ruxsat",
+      "nn": "01",
+      "nom": "ruxsat-tsh",
+      "yol": "/q/bosh",
+      "kompaniya": 440,
+      "oldin": [
+        {
+          "amal": "bos",
+          "matn": "Obyektlar",
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "birinchi-obyekt",
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "bos",
+          "matn": "Boshqa",
+          "ixtiyoriy": true
+        }
+      ],
+      "izoh": "Obyekt > Boshqa: Ruxsatnomalar va TSh"
+    },
+    {
+      "id": "kafolat-bitimlar",
+      "bolim": "kafolat",
+      "nn": "01",
+      "nom": "bitimlar",
+      "yol": "/q/a/bitimlar",
+      "kompaniya": 440
+    },
+    {
+      "id": "kafolat-shartnoma-kafolat",
+      "bolim": "kafolat",
+      "nn": "02",
+      "nom": "shartnoma-kafolat",
+      "yol": "/q/a/shartnoma-liniya",
+      "kompaniya": 440
+    },
+    {
+      "id": "mobil-ilova-sahifa",
+      "bolim": "mobil",
+      "nn": "01",
+      "nom": "ilova-sahifa",
+      "yol": "/ilova.html",
+      "kompaniya": null,
+      "ochiq": true,
+      "mobil": true,
+      "izoh": "Android ilova yuklab olish sahifasi"
+    },
+    {
+      "id": "mobil-mobil-bosh",
+      "bolim": "mobil",
+      "nn": "02",
+      "nom": "mobil-bosh",
+      "yol": "/q/bosh",
+      "kompaniya": 440,
+      "mobilFaqat": true
+    },
+    {
+      "id": "mobil-mobil-fakt",
+      "bolim": "mobil",
+      "nn": "03",
+      "nom": "mobil-fakt",
+      "yol": "/q/a/fakt",
+      "kompaniya": 440,
+      "mobilFaqat": true,
+      "oldin": [
+        {
+          "amal": "tanla",
+          "selektor": "select",
+          "indeks": 1,
+          "ixtiyoriy": true
+        }
+      ]
+    },
+    {
+      "id": "sozlamalar-men",
+      "bolim": "sozlamalar",
+      "nn": "01",
+      "nom": "men",
+      "yol": "/q/men",
+      "kompaniya": 440,
+      "mobil": true
+    },
+    {
+      "id": "sozlamalar-sozlamalar-markazi",
+      "bolim": "sozlamalar",
+      "nn": "02",
+      "nom": "sozlamalar-markazi",
+      "yol": "/q/a/sozlamalar",
+      "kompaniya": 440
+    },
+    {
+      "id": "sozlamalar-hujjat-dizayni",
+      "bolim": "sozlamalar",
+      "nn": "03",
+      "nom": "hujjat-dizayni",
+      "yol": "/q/a/hujjat-dizayn",
+      "kompaniya": 440
+    },
+    {
+      "id": "sozlamalar-korzinka",
+      "bolim": "sozlamalar",
+      "nn": "04",
+      "nom": "korzinka",
+      "yol": "/q/a/korzinka",
+      "kompaniya": 440
+    },
+    {
+      "id": "kamchilik-kamchilik-ayting",
+      "bolim": "kamchilik",
+      "nn": "01",
+      "nom": "kamchilik-ayting",
+      "yol": "/q/bosh",
+      "kompaniya": 440,
+      "oldin": [
+        {
+          "amal": "bos",
+          "selektor": "[aria-label=\"Kamchilik ayting\"]",
+          "ixtiyoriy": true
+        }
+      ]
+    }
+  ],
+  "videolar": [
+    {
+      "nom": "smeta-import",
+      "kompaniya": 440,
+      "bolim": "smeta-import",
+      "yol": "/q/a/holat",
+      "maks_s": 60,
+      "izoh": "Obyekt tanlash > Smeta yuklash > fayl tanlash. Fayl: QOLLANMA_SMETA_FAYL (sinov smeta .xlsx).",
+      "qadamlar": [
+        {
+          "amal": "tanla",
+          "selektor": "select",
+          "indeks": 1,
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "kut",
+          "ms": 1500
+        },
+        {
+          "amal": "bos",
+          "matn": "Smeta yuklash",
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "kut",
+          "ms": 1500
+        },
+        {
+          "amal": "fayl",
+          "selektor": "input[type=file]",
+          "env": "QOLLANMA_SMETA_FAYL",
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "kut",
+          "ms": 6000
+        }
+      ]
+    },
+    {
+      "nom": "f2-yaratish",
+      "kompaniya": 440,
+      "bolim": "f2",
+      "yol": "/q/a/f2-tayyorlash",
+      "maks_s": 60,
+      "izoh": "Obyekt > F2 tayyorlash > Tez kiritish > qoralama.",
+      "qadamlar": [
+        {
+          "amal": "tanla",
+          "selektor": "select",
+          "indeks": 1,
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "kut",
+          "ms": 2500
+        },
+        {
+          "amal": "bos",
+          "matn": "Tez kiritish",
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "kut",
+          "ms": 2500
+        },
+        {
+          "amal": "aylantir",
+          "piksel": 500
+        },
+        {
+          "amal": "kut",
+          "ms": 2000
+        }
+      ]
+    },
+    {
+      "nom": "suhbat",
+      "kompaniya": 440,
+      "bolim": "suhbatlar",
+      "yol": "/q/a/suhbatlar",
+      "maks_s": 45,
+      "izoh": "Suhbatlar: birinchi suhbatni ochish va sinov xabar yozish (faqat sinov kompaniya).",
+      "qadamlar": [
+        {
+          "amal": "kut",
+          "ms": 2000
+        },
+        {
+          "amal": "bos",
+          "selektor": "[data-testid^=\"suhbat-qator\"]",
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "kut",
+          "ms": 1500
+        },
+        {
+          "amal": "yoz",
+          "selektor": "textarea",
+          "qiymat": "Salom! Bu qo'llanma uchun sinov xabar.",
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "bos",
+          "selektor": "button[type=submit]",
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "kut",
+          "ms": 2500
+        }
+      ]
+    }
+  ]
+}
