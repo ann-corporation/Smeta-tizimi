@@ -12,6 +12,7 @@
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { ipBelgi } from '../_shared/kirish-emailsiz';
 import { TOKEN_RE, sessiyaSiri, sessiyaXesh, tokenXesh } from '../_shared/bitim-eshik';
+import { ukEshikSorovi } from '../_shared/uk-topshirish';
 
 type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string };
 type Yuk = Record<string, unknown>;
@@ -62,7 +63,7 @@ export function eshikSorovi(b: Yuk, sessiyaX: string | null): { rpc: string; yuk
       if (!id) return 'karta_id kerak';
       return { rpc: 't2_bitim_eshik_karta_amal_v1', yuk: { p_sessiya_xesh: sessiyaX, p_karta_id: id, p_amal: String(b.amal_turi ?? '') } };
     }
-    default: return 'amal noma\'lum';
+    default: return ukEshikSorovi(b, sessiyaX) ?? 'amal noma\'lum';
   }
 }
 

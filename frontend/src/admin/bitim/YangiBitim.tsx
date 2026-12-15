@@ -9,7 +9,7 @@ import { bitimYoz, yangiOperatsiya } from '../../api/t2-bitim';
 import { QARSHI_YORLIQ, TUR_NOMI, type BitimTuri } from '../../lib/bitim/bitim';
 import { t } from '../../i18n/til';
 
-const TURLAR: BitimTuri[] = ['yetkazib_berish', 'subpudrat', 'laboratoriya', 'pudrat'];
+const TURLAR: BitimTuri[] = ['yetkazib_berish', 'subpudrat', 'laboratoriya', 'pudrat', 'uk_topshirish'];
 
 export function YangiBitim({ kompaniyaId, onYaratildi, onYopish }: { kompaniyaId: number; onYaratildi: (bitimId: number) => void; onYopish: () => void }) {
   const { obyektlar } = useT2ObyektlarRoyxati(kompaniyaId);

@@ -1,0 +1,37 @@
+-- Rollback: 20270212004985_t2_bitim_kafolat_topshirish_v1. DIQQAT: kafolat/sug'urta reestri, topshirish dalolatnomalari, chek-list va nuqsonlar O'CHADI.
+-- Bitim turi katalogi qatori 'uk_topshirish' faqat unda bitim BO'LMASA o'chiriladi (aks holda bitimlar buzilmasligi uchun qoladi). Cron job olinadi.
+do $$ begin if exists (select 1 from pg_extension where extname = 'pg_cron') and exists (select 1 from cron.job where jobname = 't2-bitim-eslatma-kunlik') then perform cron.unschedule('t2-bitim-eslatma-kunlik'); end if; end $$;
+drop function if exists public.t2_bitim_eslatma_v1(integer);
+drop function if exists public.t2_bitim_eshik_nuqson_otish_v1(text,bigint,text,text,integer,uuid);
+drop function if exists public.t2_bitim_eshik_nuqson_yoz_v1(text,text,text,text,date,text,text,uuid);
+drop function if exists public.t2_bitim_eshik_topshirish_otish_v1(text,text,text,integer,uuid);
+drop function if exists public.t2_bitim_eshik_topshirish_band_v1(text,bigint,text,text,text);
+drop function if exists public.t2_bitim_eshik_topshirish_ol_v1(text);
+drop function if exists public._t2_bitim_topshirish_mehmon_v1(text,text);
+drop function if exists public.t2_bitim_nuqsonlar_v1(bigint,bigint,text,integer);
+drop function if exists public.t2_bitim_nuqson_otish_v1(bigint,bigint,bigint,bigint,text,text,integer,uuid);
+drop function if exists public.t2_bitim_nuqson_yoz_v1(bigint,bigint,bigint,text,text,text,date,text,text,text,uuid);
+drop function if exists public.t2_bitim_topshirish_otish_v1(bigint,bigint,bigint,text,text,integer,uuid);
+drop function if exists public.t2_bitim_topshirish_band_v1(bigint,bigint,bigint,bigint,text,text,text,text,text,uuid);
+drop function if exists public.t2_bitim_topshirish_ol_v1(bigint,bigint,bigint);
+drop function if exists public.t2_bitim_topshirish_yarat_v1(bigint,bigint,bigint,bigint,date,integer,text,uuid);
+drop function if exists public._t2_bitim_topshirish_aktor_v1(bigint,bigint,bigint,text);
+drop function if exists public._t2_bitim_nuqson_otish_ichki_v1(bigint,text,bigint,bigint,text,text,integer,uuid);
+drop function if exists public._t2_bitim_nuqson_yoz_ichki_v1(bigint,text,text,bigint,bigint,text,text,text,text,date,text,text,uuid);
+drop function if exists public._t2_bitim_topshirish_otish_ichki_v1(bigint,text,text,text,bigint,text,text,integer,uuid);
+drop function if exists public._t2_bitim_topshirish_band_ichki_v1(bigint,text,bigint,text,text,text,text,text,uuid);
+drop function if exists public._t2_bitim_topshirish_xabar_v1(bigint,text,text,bigint,jsonb,bigint,uuid);
+drop function if exists public._t2_bitim_topshirish_standart_band_v1(bigint);
+drop function if exists public._t2_bitim_topshirish_json_v1(bigint);
+drop function if exists public._t2_bitim_nuqson_json_v1(public.t2_bitim_nuqson);
+drop function if exists public._t2_bitim_topshirish_kompaniyalar_v1(bigint);
+drop function if exists public._t2_bitim_topshirish_taraf_ok_v1(bigint,text,text);
+drop function if exists public.t2_bitim_kafolat_royxat_v1(bigint,bigint,bigint,bigint,text,integer);
+drop function if exists public.t2_bitim_kafolat_yoz_v1(bigint,bigint,uuid,bigint,text,text,text,numeric,bigint,bigint,text,date,date,text,integer,text);
+drop function if exists public._t2_bitim_kafolat_holat_v1(date,text);
+drop table if exists public.t2_bitim_nuqson;
+drop table if exists public.t2_bitim_topshirish_band;
+drop table if exists public.t2_bitim_topshirish;
+drop table if exists public.t2_bitim_kafolat;
+delete from public.t2_outbox_mavzu_ruxsat where mavzu_naqsh in ('kafolat.%', 'nuqson.%', 'topshirish.%');
+delete from public.t2_bitim_turi where kalit = 'uk_topshirish' and not exists (select 1 from public.t2_bitim b where b.turi = 'uk_topshirish');

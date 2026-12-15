@@ -7,6 +7,7 @@ on:
       - 'supabase/tests/tomon-katalog-pglite.mjs'
       - 'supabase/migrations/*t2_bitim_*'
       - 'supabase/tests/bitim-eshik-pglite.mjs'
+      - 'supabase/tests/bitim-kafolat-topshirish-pglite.mjs'
       - 'supabase/tests/bitim-reestr-pglite.mjs'
       - 'supabase/migrations/*t2_obyekt_ruxsat_v1*'
       - 'supabase/tests/obyekt-ruxsat-pglite.mjs'
@@ -34,3 +35,4 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/tk-db/node_modules/@electric-sql/pglite" node supabase/tests/bitim-reestr-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/tk-db/node_modules/@electric-sql/pglite" node supabase/tests/bitim-eshik-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/tk-db/node_modules/@electric-sql/pglite" node supabase/tests/obyekt-ruxsat-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/tk-db/node_modules/@electric-sql/pglite" node supabase/tests/bitim-kafolat-topshirish-pglite.mjs

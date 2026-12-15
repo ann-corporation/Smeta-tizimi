@@ -4,7 +4,7 @@
  * Bitim ochilsa: tomonlar, holat chizig'i (kelishuv → ijro → topshirish-qabul → to'lov) va MAVJUD asboblarga havolalar.
  * Summa bu sahifada ko'rsatilmaydi (pul — «Pul» asbobida). Yangi qobiq (frontend/src/qobiq) bu sahifani obyekt tabi sifatida ochishi mumkin.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -16,6 +16,9 @@ import { t } from '../../i18n/til';
 import { BitimSuhbatPanel } from './BitimSuhbatPanel';
 import { MehmonDavo } from './MehmonDavo';
 import { YangiBitim } from './YangiBitim';
+import { KafolatPanel } from './KafolatPanel';
+import { TopshirishPanel } from './TopshirishPanel';
+import { hisobliTopshirishApi } from '../../api/t2-uk-topshirish';
 
 const musbat = (v: string | null) => (v && /^[1-9][0-9]{0,15}$/.test(v) ? Number(v) : null);
 const BELGI = { bajarildi: '●', joriy: '◐', kutilmoqda: '○' } as const;
@@ -124,6 +127,7 @@ export default function Bitimlar() {
     return () => { tirik = false; };
   }, [kompaniyaId, tanlangan]);
 
+  const topshirishApi = useMemo(() => (kompaniyaId && tanlangan ? hisobliTopshirishApi(kompaniyaId, tanlangan) : null), [kompaniyaId, tanlangan]);
   const och = (id: number) => { const p = new URLSearchParams(params); p.set('bitim', String(id)); setParams(p); };
 
   if (!kompaniyaId) return <KompaniyaKerak nima="Bitimlar" />;
@@ -138,8 +142,10 @@ export default function Bitimlar() {
         )}
         {superadmin && !yangi && <div><button type="button" className="fz-btn fz-btn--primary" data-testid="yangi-bitim-tugma" onClick={() => setYangi(true)}>{t('Yangi bitim')}</button></div>}
         {superadmin && yangi && <YangiBitim kompaniyaId={kompaniyaId} onYopish={() => setYangi(false)} onYaratildi={(id) => { setYangi(false); void yukla(); och(id); }} />}
+        {obyektId && <KafolatPanel kompaniyaId={kompaniyaId} obyektId={obyektId} />}
         <MehmonDavo kompaniyaId={kompaniyaId} onBog={(id) => { void yukla(); och(id); }} />
         {tafsilot && <BitimTafsilotKorinish b={tafsilot} />}
+        {tafsilot && tafsilot.turi === 'uk_topshirish' && topshirishApi && <TopshirishPanel api={topshirishApi} vakilYoq={!tafsilot.tomonlar.some((x) => x.rol === 'nazoratchi' && x.holat === 'faol')} />}
         {tafsilot && tanlangan && <BitimSuhbatPanel kompaniyaId={kompaniyaId} bitimId={tanlangan} tomonlar={tafsilot.tomonlar} superadmin={superadmin} />}
         {royxat && royxat.length === 0 && !xato && <div data-testid="bitim-bosh">{t('Bu yerda siz tomon bo‘lgan bitim hali yo‘q')}</div>}
         {!royxat && !xato && <div>{t('Yuklanmoqda…')}</div>}

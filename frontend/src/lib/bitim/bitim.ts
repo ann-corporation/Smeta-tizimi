@@ -3,7 +3,7 @@
  * Pul hisobi YO'Q: ro'yxatda summa kelmaydi; bitta bitimdagi summa (faqat egasi yoki grant bilan) bu yerda formatlanmaydi —
  * pul «Pul» asbobida (mavjud moliya sahifasi) ko'rinadi.
  */
-export type BitimTuri = 'pudrat' | 'subpudrat' | 'yetkazib_berish' | 'laboratoriya';
+export type BitimTuri = 'pudrat' | 'subpudrat' | 'yetkazib_berish' | 'laboratoriya' | 'uk_topshirish';
 /** vakil — buyurtmachi tayinlagan texnadzor (t2_tomon_vakolat); alohida tomon emas, buyurtmachi tomonining a'zosi. */
 export type TomonRol = 'buyurtmachi' | 'ijrochi' | 'nazoratchi' | 'vakil';
 export type QadamKalit = 'kelishuv' | 'ijro' | 'topshirish' | 'tolov';
@@ -58,11 +58,11 @@ export function fragmentSessiya(hash: string): string | null {
   return m ? m[1] : null;
 }
 /** Yangi bitim turi: egasi qaysi tomonda va qarshi tomon kim (UI yorlig'i). */
-export const QARSHI_YORLIQ: Record<BitimTuri, string> = { pudrat: 'Buyurtmachi (tashqi)', subpudrat: 'Subpudratchi', yetkazib_berish: 'Yetkazuvchi', laboratoriya: 'Laboratoriya' };
+export const QARSHI_YORLIQ: Record<BitimTuri, string> = { pudrat: 'Buyurtmachi (tashqi)', subpudrat: 'Subpudratchi', yetkazib_berish: 'Yetkazuvchi', laboratoriya: 'Laboratoriya', uk_topshirish: 'Boshqaruv kompaniyasi (UK)' };
 
 export const QADAMLAR: readonly QadamKalit[] = ['kelishuv', 'ijro', 'topshirish', 'tolov'];
 export const QADAM_NOMI: Record<QadamKalit, string> = { kelishuv: 'Kelishuv', ijro: 'Ijro', topshirish: 'Topshirish-qabul', tolov: 'To‘lov' };
-export const TUR_NOMI: Record<BitimTuri, string> = { pudrat: 'Pudrat', subpudrat: 'Subpudrat', yetkazib_berish: 'Yetkazib berish', laboratoriya: 'Laboratoriya sinovi' };
+export const TUR_NOMI: Record<BitimTuri, string> = { pudrat: 'Pudrat', subpudrat: 'Subpudrat', yetkazib_berish: 'Yetkazib berish', laboratoriya: 'Laboratoriya sinovi', uk_topshirish: 'UK ga topshirish' };
 export const ROL_NOMI: Record<TomonRol, string> = { buyurtmachi: 'Buyurtmachi', ijrochi: 'Ijrochi', nazoratchi: 'Nazoratchi', vakil: 'Buyurtmachi vakili' };
 
 /** Asbob kaliti (t2_bitim_turi.asboblar) -> mavjud sahifa. Sahifa o'z ruxsatini o'zi tekshiradi; bu yerda yangi oqim yo'q. */
