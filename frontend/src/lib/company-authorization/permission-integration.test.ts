@@ -99,6 +99,9 @@ yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 
       /* Bildirishnoma yetkazish (2026-11-05): sessiyasiz FON ISHI (GitHub Actions). Kirish faqat X-Cron-Kalit == BILDIRISHNOMA_CRON_KALIT
          (sozlanmagan → 503, noto'g'ri → 403); kompaniya ma'lumoti qaytmaydi, faqat service_role navbat RPC lari (bildirishnoma-yetkaz.test.ts). */
       'bildirishnoma-yetkaz',
+      /* Faollashtirish eslatmasidan chiqish (2026-12-15): emaildagi havola, sessiyasiz. Kirish faqat HMAC imzo (SESSIYA_KALIT, doimiy vaqtli taqqoslash; noto'g'ri -> 400);
+         faqat shu foydalanuvchining eslatma bayrog'ini o'chiradi (service_role RPC), ma'lumot qaytmaydi (faollik-nudge.test.ts); egasi 2026-12-15 tasdiqladi. */
+      'faollik-ochir',
       /* AI ishchilar fon bajaruvchisi (2026-11-13): sessiyasiz FON ISHI (GitHub Actions). Kirish faqat X-Kuzatuv-Kalit == KUZATUV_KALIT (>=24 belgi; sozlanmagan -> 503, noto'g'ri -> 401);
          javobda faqat sonlar; model chaqiruvi aiHisobli orqali (limit/hamyon), ish aktori — ishchini yoqqan odam, ruxsat har qadamda bazada qayta tekshiriladi (ai-ishchi.test.ts). */
       'ai-ishchi-bajar',
