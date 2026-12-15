@@ -6,7 +6,8 @@
 //   node ops/qollanma/yubor.mjs --faqat f2,aosr       faqat shu slug lar
 //   node ops/qollanma/yubor.mjs --mundarija           Mundarija matnini (havolalar.json dan) chiqaradi/yuboradi
 //   ... --yubor                                       HAQIQATAN yuboradi (QURAI_COOKIE = superadmin sessiya cookie si kerak)
-//   ... --ru                                          har post uchun RU matnni alohida matn qoralamasi sifatida ham yuboradi
+//   ... --chat kanal|guruh|ikkalasi                   qaysi chatga (standart kanal; ikkalasi = har post ikkala chatga)
+//   ... --ru                                        har post uchun RU matnni alohida matn qoralamasi sifatida ham yuboradi
 //
 // Auth: scripts/tg-kanal.mjs kabi - cookie FAQAT muhitdan (QURAI_COOKIE), hech qachon chop etilmaydi. QURAI_URL - standart https://qurai.uz.
 // Media: https://qurai.uz/qollanma/<fayl> (frontend/public/qollanma/ deploy qilingan bo'lishi shart; --yubor HEAD bilan tekshiradi).
@@ -22,7 +23,11 @@ const qiymat = (n) => { const i = arg.indexOf('--' + n); return i >= 0 ? arg[i +
 const haqiqiy = bor('yubor');
 const cfg = sozlama();
 const B = baza(cfg);
-const CHAT = qiymat('chat') || 'kanal';
+// --chat kanal (@qurai_uz, standart) | guruh (bot guruhi, TG_GURUH) | ikkalasi (har post ikkala chatga alohida qoralama)
+const CHAT_ARG = qiymat('chat') || 'kanal';
+if (!['kanal', 'guruh', 'ikkalasi'].includes(CHAT_ARG)) { console.error('--chat: kanal | guruh | ikkalasi'); process.exit(1); }
+const CHATLAR = CHAT_ARG === 'ikkalasi' ? ['kanal', 'guruh'] : [CHAT_ARG];
+let CHAT = CHATLAR[0];
 const kut = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const posts = hammasi();
@@ -64,24 +69,28 @@ else if (qiymat('faqat')) { const s = new Set(qiymat('faqat').split(',')); royxa
 else royxat = posts.filter((p) => p.slug !== 'mundarija');
 
 if (haqiqiy && !process.env.QURAI_COOKIE) { console.error('QURAI_COOKIE (superadmin sessiya cookie si) kerak.'); process.exit(2); }
-console.log(haqiqiy ? 'HAQIQIY yuborish (qoralama egasiga; chiqarmaydi)' : 'DRY-RUN (hech narsa yuborilmaydi; --yubor bilan yuboring)', '->', B, 'chat:', CHAT, '\n');
+console.log(haqiqiy ? 'HAQIQIY yuborish (qoralama egasiga; chiqarmaydi)' : 'DRY-RUN (hech narsa yuborilmaydi; --yubor bilan yuboring)', '->', B, 'chat:', CHATLAR.join('+'), '\n');
 
 let n = 0, kamMedia = 0;
 for (const p of royxat) {
-  const y = yuk(p);
-  const media = y.video ? 'video' : y.rasm ? 'rasm' : 'MEDIA YO\'Q (matn xolos)';
-  if (!y.video && !y.rasm && p.slug !== 'mundarija') kamMedia++;
-  console.log(`#${p.tartib} ${p.slug}: ${media}${y.video || y.rasm ? ' ' + (y.video || y.rasm) : ''}, matn ${y.matn.length} belgi`);
-  if (!haqiqiy) { if (bor('korsat')) console.log(y.matn + '\n'); if (bor('ru') && p.ru) console.log('   RU:', p.ru.length, 'belgi'); continue; }
-  const m = y.video || y.rasm;
-  if (m) { const h = await fetch(m, { method: 'HEAD' }); if (!h.ok) { console.error(`  XATO: media ${m} -> HTTP ${h.status}. Avval frontend/public/qollanma/ ni deploy qiling. To'xtadi.`); process.exit(1); } }
-  const r = await yubor(y);
-  console.log('   ->', r.status, r.javob.ok ? 'qoralama egasiga yuborildi' : JSON.stringify(r.javob));
-  if (!r.javob.ok) process.exit(1);
-  if (bor('ru') && p.ru) {
-    const q = await yubor({ amal: 'post_taklif', chat: CHAT, matn: p.ru, tarmoqlar: ['telegram'] });
-    console.log('   RU ->', q.status, q.javob.ok ? 'ok' : JSON.stringify(q.javob));
+  CHAT = CHATLAR[0];
+  const y0 = yuk(p);
+  const media = y0.video ? 'video' : y0.rasm ? 'rasm' : 'MEDIA YO\'Q (matn xolos)';
+  if (!y0.video && !y0.rasm && p.slug !== 'mundarija') kamMedia++;
+  console.log(`#${p.tartib} ${p.slug}: ${media}${y0.video || y0.rasm ? ' ' + (y0.video || y0.rasm) : ''}, matn ${y0.matn.length} belgi${CHATLAR.length > 1 ? `, chat: ${CHATLAR.join('+')}` : ''}`);
+  if (!haqiqiy) { if (bor('korsat')) console.log(y0.matn + '\n'); if (bor('ru') && p.ru) console.log('   RU:', p.ru.length, 'belgi'); continue; }
+  for (const c of CHATLAR) {
+    CHAT = c; const y = yuk(p);
+    const m = y.video || y.rasm;
+    if (m) { const h = await fetch(m, { method: 'HEAD' }); if (!h.ok) { console.error(`  XATO: media ${m} -> HTTP ${h.status}. Avval frontend/public/qollanma/ ni deploy qiling. To'xtadi.`); process.exit(1); } }
+    const r = await yubor(y);
+    console.log(`   [${c}] ->`, r.status, r.javob.ok ? 'qoralama egasiga yuborildi' : JSON.stringify(r.javob));
+    if (!r.javob.ok) process.exit(1);
+    if (bor('ru') && p.ru) {
+      const q = await yubor({ amal: 'post_taklif', chat: c, matn: p.ru, tarmoqlar: ['telegram'] });
+      console.log(`   [${c}] RU ->`, q.status, q.javob.ok ? 'ok' : JSON.stringify(q.javob));
+    }
+    n++; await kut(2000);   // Telegram/Worker chegarasi uchun bittadan
   }
-  n++; await kut(2000);   // Telegram/Worker chegarasi uchun bittadan
 }
 console.log(`\n${haqiqiy ? n + ' qoralama yuborildi. Telegramda har birini [Chiqarish] bilan tasdiqlang.' : royxat.length + ' post ko\'rib chiqildi.'}${kamMedia ? ` Media yo'q: ${kamMedia} (avval suratlar.mjs).` : ''}`);

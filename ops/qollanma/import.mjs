@@ -62,6 +62,8 @@ try {
   await fr.getByRole('heading', { name: cfg.import.obyektNomi }).first().waitFor({ state: 'visible', timeout: 30000 })
     .catch(() => { throw new Error(`Obyekt ${OBYEKT_ID} sahifasida "${cfg.import.obyektNomi}" ko'rinmadi: boshqa obyektga yuklamaslik uchun to'xtatildi`); });
   await xavfsizlikTekshir(page, cfg, cfg.import.kompaniya);
+  // Ikkinchi marta yuklamaslik: obyektda smeta bor bo'lsa to'xtaymiz (yangi versiya bo'lib yoziladi).
+  if (!(await fr.getByText('Smeta yuklanmagan').first().isVisible().catch(() => false)) && !process.argv.includes('--qayta')) throw new Error("Obyektda smeta allaqachon yuklangan: import takrorlanmaydi (--qayta bilan majburlash mumkin)");
   await kadr('obyekt-ochildi-holat');
   await bos(fr.getByRole('button', { name: 'Smeta yuklash' }).first().or(fr.getByText('Smeta yuklash', { exact: true })), 'Smeta yuklash yorlig\'i');
   await kadr('yuklash-ekrani');
@@ -69,17 +71,28 @@ try {
   console.log('  fayl yuklandi:', fayl);
   await kadr('fayl-tanlandi', 2500);
   // Import ustasi: har qadamda "oldinga" tugmasini bosamiz (daraxt/ko'rik, tasdiq). Tugmalar nomi UI dan.
-  const oldinga = /^(Davom|Keyingi|Ko['‘’ʻ]rik|Import qilish|Importni boshlash|Tasdiqlash|Yakunlash|Boshlash|Yuklash)/i;
-  for (let q = 1; q <= 8; q++) {
-    const t = fr.getByRole('button', { name: oldinga }).first();
-    if (!(await t.isVisible().catch(() => false))) break;
-    const nom = (await t.innerText().catch(() => 'qadam')).trim().slice(0, 30);
-    await kadr(`qadam-${q}`, 2200);
-    await bos(t, `"${nom}"`);
-    await page.waitForTimeout(2500);
+  await fr.getByText('TEKSHIRUV NATIJASI', { exact: false }).first().waitFor({ timeout: 60000 });
+  const korik = await fr.locator('body').innerText();
+  const son = (kalit) => { const m = korik.match(new RegExp(kalit + '\\s*\\n\\s*([\\d\\s\\u00a0]+(?:,\\d+)?)', 'i')); return m ? parseInt(m[1].replace(/[\s ]/g, ''), 10) : null; };
+  const ishlar = son('ISHLAR');
+  console.log('  ko\'rik: bo\'limlar', son('BO.LIMLAR'), '| ishlar', ishlar, '| resurslar', son('RESURSLAR'), '| jami', (korik.match(/FAYLDAGI JAMI[^\n]*\n\s*([\d\s ,]+)/i) || [])[1]);
+  await kadr('korik', 2500);
+  if (!ishlar || ishlar <= 0) throw new Error("Ko'rikda ishlar soni 0 yoki o'qilmadi: import BEKOR qilindi (hech narsa saqlanmadi)");
+  await bos(fr.getByRole('button', { name: 'Smetani yuklash', exact: true }).last(), 'Smetani yuklash (saqlash)', false);   // YOZADI: faqat bir marta
+  // Narxsiz qatorlar haqida tasdiq oynasi («Baribir davom etish») - shu importning bir qismi.
+  const davom = fr.getByRole('button', { name: /Baribir davom etish/ });
+  if (await davom.first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true).catch(() => false)) { await kadr('tasdiq-oynasi', 1500); await bos(davom, 'Baribir davom etish', false); }
+  // Import tugashini kutamiz: «Yuklanmoqda» tugmasi yo'qoladi va natija bosqichi chiqadi (eng ko'pi 6 daqiqa).
+  const t0 = Date.now(); let oxirgi = '';
+  while (Date.now() - t0 < 360000) {
+    oxirgi = (await fr.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ');
+    if (!/Yuklanmoqda/.test(oxirgi) && !/qurilmoqda/.test(oxirgi) && Date.now() - t0 > 8000) break;
+    await page.waitForTimeout(4000);
   }
+  console.log('  IMPORT tugadi, kutish', Math.round((Date.now() - t0) / 1000), 's');
+  await page.waitForTimeout(3000);
   // qatorlar paydo bo'lishini kutamiz (import tugaguncha)
-  await fr.getByText(/Jamlar hisoblandi|Import (yakunlandi|qilindi)|\d+\s+qator/i).first().waitFor({ timeout: 120000 }).catch(() => console.warn('  ! qatorlar paydo bo\'lishi tasdiqlanmadi'));
+  console.log('  NATIJA matni:', (await fr.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 1500));
   await kadr('natija-jamlar', 3000);
   await bos(fr.getByText("Ish varag'i", { exact: false }), "Ish varag'i ko'rinishi");
   await kadr('natija-qatorlar', 3500);

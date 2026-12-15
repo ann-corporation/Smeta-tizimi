@@ -1163,7 +1163,7 @@
   "yangiTomonIzoh": "Yangi SINOV kompaniyalar id si (koordinator beradi). null bo'lsa o'sha stsenariy o'tkazib yuboriladi. id ni shu yerga VA ruxsatKompaniyalar ga qo'shing.",
   "import": {
     "obyektNomi": "Amfiteatr — Navoiy (namuna)",
-    "fayl": "D:\\BOG_MIYASI\\01_SMETALAR\\AMFITEATR\\AMFITEATR__SMETA_EKSPERTIZA__2025-12-18__1kv2025.xlsx",
+    "fayl": "D:\\BOG_MIYASI\\01_SMETALAR\\AMFITEATR\\151_AMFITEATR__SMETA__Amfiteatr - 109983_ALL_01-02_АРХИТЕКТУРНАЯ ЧАСТЬ_LRV_PLUS (1).xlsx",
     "kompaniya": 440,
     "faylEnv": "QOLLANMA_SMETA_FAYL",
     "izoh": "import.mjs: BIR MARTA, boshqa stsenariylardan OLDIN ishga tushiriladi."
