@@ -1,0 +1,182 @@
+{
+  "Akt hajmi qabul qilingan yozuvlardan to‘ldirildi": {
+    "ru": "Объем акта заполнен из принятых записей",
+    "en": "Act volume filled from accepted entries"
+  },
+  "Akt hali tuzilmagan.": {
+    "ru": "Акт ещё не составлен.",
+    "en": "The act has not been drawn up yet."
+  },
+  "Akt uchun oydagi barcha kunlar prorab tomonidan imzolangan bo‘lishi kerak.": {
+    "ru": "Для акта все дни месяца должны быть подписаны прорабом.",
+    "en": "For the act, every day of the month must be signed by the foreman."
+  },
+  "Aktni yuborish": {
+    "ru": "Отправить акт",
+    "en": "Send the act"
+  },
+  "Aktni yuborish — «Subpudratchi: bugun»": {
+    "ru": "Отправка акта — «Субподрядчик: сегодня»",
+    "en": "Send the act — “Subcontractor: today”"
+  },
+  "Bu oyda sub-akt yo‘q.": {
+    "ru": "В этом месяце субактов нет.",
+    "en": "No sub-acts this month."
+  },
+  "Bugun bajargan hajmingizni kiriting. Bosh pudratchi PTO'si qabul qilgach, u aktingizga tushadi.": {
+    "ru": "Введите объём, выполненный сегодня. После принятия ПТО генподрядчика он попадёт в ваш акт.",
+    "en": "Enter the volume you completed today. Once the general contractor's PTO accepts it, it goes into your act."
+  },
+  "Ijara buyurtmalari": {
+    "ru": "Заказы на аренду",
+    "en": "Rental orders"
+  },
+  "Ijara buyurtmasi yo‘q.": {
+    "ru": "Заказов на аренду нет.",
+    "en": "No rental orders."
+  },
+  "Imzosiz": {
+    "ru": "Без подписи",
+    "en": "Unsigned"
+  },
+  "Jami soat": {
+    "ru": "Всего часов",
+    "en": "Total hours"
+  },
+  "Kunlik hajm kiritish": {
+    "ru": "Ввод дневного объёма",
+    "en": "Daily volume entry"
+  },
+  "Kunlik soat jurnali": {
+    "ru": "Дневной журнал часов",
+    "en": "Daily hours log"
+  },
+  "Mashina ijarasi: kunlik soat jurnali, prorab imzosi va oylik ijara akti.": {
+    "ru": "Аренда машин: дневной журнал часов, подпись прораба и месячный акт аренды.",
+    "en": "Machine rental: daily hours log, foreman signature and monthly rental act."
+  },
+  "Mashina nomi": {
+    "ru": "Название машины",
+    "en": "Machine name"
+  },
+  "Obyekt, mashina nomi va stavkani kiriting": {
+    "ru": "Укажите объект, название машины и ставку",
+    "en": "Enter the site, machine name and rate"
+  },
+  "Oylik aktlar": {
+    "ru": "Месячные акты",
+    "en": "Monthly acts"
+  },
+  "Oylik aktni tuzish": {
+    "ru": "Составить месячный акт",
+    "en": "Draw up the monthly act"
+  },
+  "Oylik ijara akti": {
+    "ru": "Месячный акт аренды",
+    "en": "Monthly rental act"
+  },
+  "Oylik sub-akt xulosasi": {
+    "ru": "Месячная сводка субактов",
+    "en": "Monthly sub-act summary"
+  },
+  "O‘z kompaniyamiz": {
+    "ru": "Наша компания",
+    "en": "Our own company"
+  },
+  "Prorab sifatida imzolash": {
+    "ru": "Подписать как прораб",
+    "en": "Sign as foreman"
+  },
+  "Qabul qilingan jami": {
+    "ru": "Принято всего",
+    "en": "Accepted total"
+  },
+  "Qabul qilinganlardan aktga to‘ldirish": {
+    "ru": "Заполнить акт из принятых",
+    "en": "Fill the act from accepted"
+  },
+  "Sizga hali ish topshirilmagan.": {
+    "ru": "Вам ещё не передано работ.",
+    "en": "No work has been assigned to you yet."
+  },
+  "Smena soati": {
+    "ru": "Часов в смене",
+    "en": "Hours per shift"
+  },
+  "Soat": {
+    "ru": "Часы",
+    "en": "Hours"
+  },
+  "Soat 0 dan katta va 24 dan oshmasligi kerak": {
+    "ru": "Часы должны быть больше 0 и не более 24",
+    "en": "Hours must be above 0 and at most 24"
+  },
+  "Stavka": {
+    "ru": "Ставка",
+    "en": "Rate"
+  },
+  "Stavka birligi": {
+    "ru": "Единица ставки",
+    "en": "Rate unit"
+  },
+  "Subpudratchi kiritgan har bir kunlik hajmni qabul yoki rad eting. Qabul qilinganlargina aktga tushadi.": {
+    "ru": "Принимайте или отклоняйте каждый дневной объём субподрядчика. В акт попадают только принятые.",
+    "en": "Accept or reject each daily volume entered by the subcontractor. Only accepted ones go into the act."
+  },
+  "Subpudratchi kunlik yozuvlari": {
+    "ru": "Дневные записи субподрядчика",
+    "en": "Subcontractor daily entries"
+  },
+  "Tekshiradigan kunlik yozuv yo‘q.": {
+    "ru": "Дневных записей для проверки нет.",
+    "en": "No daily entries to review."
+  },
+  "Tekshiruv navbati": {
+    "ru": "Очередь проверки",
+    "en": "Review queue"
+  },
+  "Texnika egasi": {
+    "ru": "Владелец техники",
+    "en": "Equipment owner"
+  },
+  "Tuzatish sababi": {
+    "ru": "Причина исправления",
+    "en": "Reason for correction"
+  },
+  "Yangi buyurtma": {
+    "ru": "Новый заказ",
+    "en": "New order"
+  },
+  "Yozuv yuborildi — bosh pudratchi PTO qarorini kuting": {
+    "ru": "Запись отправлена — ждите решения ПТО генподрядчика",
+    "en": "Entry sent — wait for the general contractor's PTO decision"
+  },
+  "imzosiz": {
+    "ru": "без подписи",
+    "en": "unsigned"
+  },
+  "rad": {
+    "ru": "откл.",
+    "en": "rejected"
+  },
+  "smena": {
+    "ru": "смена",
+    "en": "shift"
+  },
+  "so‘m (QQS siz)": {
+    "ru": "сум (без НДС)",
+    "en": "UZS (excl. VAT)"
+  },
+  "so‘m / kun": {
+    "ru": "сум / день",
+    "en": "UZS / day"
+  },
+  "so‘m / smena": {
+    "ru": "сум / смена",
+    "en": "UZS / shift"
+  },
+  "so‘m / soat": {
+    "ru": "сум / час",
+    "en": "UZS / hour"
+  }
+}

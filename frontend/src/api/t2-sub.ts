@@ -67,3 +67,24 @@ export const subAktYubor = (k: number, aktId: number, izoh?: string) => tomonYoz
 export const subAktQaytar = (k: number, aktId: number, sabab?: string) => tomonYoz<{ id: number; holat: string }>('sub_akt_qaytar', k, { sub_akt_id: aktId, sabab: sabab || null });
 export const subAktQarori = (k: number, taqdimId: number, qaror: 'korilmoqda' | 'qabul' | 'rad' | 'tuzatish', izoh?: string) =>
   tomonYoz<{ id: number; holat: string; fakt_akt_id?: number | null; xarajat_id?: number | null }>('sub_qaror', k, { taqdim_id: taqdimId, qaror, izoh: izoh || null });
+
+/* ---- Kunlik fakt: subpudratchi yozadi, bosh pudratchi PTO'si har bir yozuvga qaror beradi (20270212004990) ---- */
+export type SubKunQaror = 'kutilmoqda' | 'qabul' | 'rad' | 'dalil';
+export type SubKunYozuv = { operation_id: string; sana: string; hajm: number | null; izoh: string | null; qaror: SubKunQaror; sabab: string | null };
+export type SubKunQator = { id: number; topshiriq_id: number; kod: string | null; nom: string | null; birlik: string | null; akt_hajm: number | null; kunlar: SubKunYozuv[]; qabul_jami: number | null };
+export type SubKunAktQisqa = { sub_akt_id: number; oy: string; holat: SubAktHolat; obyekt_id: number; obyekt_nom: string; sub_nom: string; gc_nom: string; tomon: 'sub' | 'bosh_pudratchi'; kutilmoqda: number; qabul: number; rad: number };
+export type SubOyAkt = SubKunAktQisqa & { sub_kompaniya_id: number; qator_soni: number; kunlik_soni: number; summa_qqs_siz: number | null; narxsiz_qator: number };
+export type SubOyPudratchi = { sub_kompaniya_id: number; sub_nom: string; akt_soni: number; kutilmoqda: number; qabul: number; rad: number; summa_qqs_siz: number | null };
+
+export const subKunHisobot = (k: number, p: { topshiriqId: number; sana: string; hajm: number; izoh?: string; fotoIdlar?: number[]; operationId?: string }) =>
+  tomonYoz<{ sub_akt_id: number; qator_id: number; yangi_akt: boolean; qayta?: boolean }>('sub_kun_hisobot', k, {
+    topshiriq_id: p.topshiriqId, sana: p.sana, hajm: p.hajm, izoh: p.izoh || null, foto_idlar: p.fotoIdlar ?? [], operation_id: p.operationId ?? yangiOperationId(),
+  });
+export const subKunNavbatOl = (k: number) => tomonOqi<{ aktlar: SubKunAktQisqa[] }>('sub_kun_navbat', k);
+export const subKunAktOl = (k: number, aktId: number) =>
+  tomonOqi<{ sub_akt_id: number; holat: SubAktHolat; oy: string; tomon: 'sub' | 'bosh_pudratchi'; qatorlar: SubKunQator[] }>('sub_kun_navbat', k, { sub_akt_id: aktId });
+export const subKunQaror = (k: number, p: { qatorId: number; kunOperationId: string; qaror: 'qabul' | 'rad'; sabab?: string }) =>
+  tomonYoz<{ qaror: string; qayta?: boolean }>('sub_kun_qaror', k, { qator_id: p.qatorId, kun_operation_id: p.kunOperationId, qaror: p.qaror, sabab: p.sabab || null });
+export const subAktQabulli = (k: number, aktId: number, boshOlibTashla = false) =>
+  tomonYoz<{ id: number; yangilandi: number; olib_tashlandi: number }>('sub_akt_qabulli', k, { sub_akt_id: aktId, bosh_olib_tashla: boshOlibTashla });
+export const subOyXulosaOl = (k: number, oy?: string) => tomonOqi<{ oy: string; aktlar: SubOyAkt[]; subpudratchilar: SubOyPudratchi[] }>('sub_oy_xulosa', k, { oy });

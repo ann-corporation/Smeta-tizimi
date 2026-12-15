@@ -151,6 +151,10 @@ export default function SubpudratBoshqaruv() {
     >
       <div className="flex flex-col gap-4 overflow-auto">
         {xato && <p className="fz-note" role="alert">{t(xato)}</p>}
+        <div className="flex flex-wrap gap-2">
+          <Link to="/admin/subpudrat?bolim=kun-qabul" className="fz-btn">{t('Subpudratchi kunlik yozuvlari')}</Link>
+          <Link to="/admin/subpudrat?bolim=texnika" className="fz-btn">{t('Texnika ijarasi')}</Link>
+        </div>
         <p className="fz-note">{t('Bir ish — bitta fakt: subpudratchi hajmni kiritgan bo‘lsa, siz uni qayta kiritmaysiz — aktni qabul qilsangiz u faktga bir marta tushadi.')}</p>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
