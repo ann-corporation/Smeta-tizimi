@@ -24,6 +24,8 @@ import { useScrollStory } from './intro/hooks';
 import { Reveal } from './intro/Reveal';
 import { AppDownloads } from './AppDownloads';
 import { yuzaAniqla } from '../../lib/brend';
+import { sotuvCopy } from './sotuv-copy';
+import { REKVIZIT as rek, demoHavola, telefonFormat } from '../../lib/sayt/rekvizit';
 export type { ProductScreenshot } from './ProductShowcase';
 
 export const OWNER_PHONE = '+998505012566';
@@ -81,6 +83,8 @@ function SectionHead({ eyebrow, title, note, id }: { eyebrow: string; title: str
 export function PublicEntry({ children, onChooseAuth, screenshots = [], supportPort, kirgan = false, sessiyaKutilmoqda = false, onOpenApp }: Props) {
   const { til, t } = useTil();
   const c = copy[til === 'ru' ? 'ru' : til === 'en' ? 'en' : 'uz'];
+  const demo = demoHavola(rek, til);
+  const tilPrefiks = til === 'ru' ? '/ru' : '';   // ochiq statik sahifalar: /ru/oferta, /ru/narx ...
   const [help, setHelp] = useState(false);
   const helpToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (help) document.getElementById('entry-help-close')?.focus(); }, [help]);
@@ -127,8 +131,9 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
     <main>
       <Hero local={local}>
         <p className="entry-eyebrow"><i className="entry-rhomb" aria-hidden="true" />{local(scopeCopy.eyebrow)}</p>
-        <h1>{local(scopeCopy.title)}<br /><span>{local(ic.accent)}</span></h1>
+        <h1>{local(sotuvCopy.headline)}<br /><span>{local(ic.accent)}</span></h1>
         <p className="entry-description">{local(ic.lead)}</p>
+        <ul className="entry-benefits" data-testid="entry-benefits">{sotuvCopy.benefits.map(b => <li key={b.title[0]}><b>{local(b.title)}</b><span>{local(b.detail)}</span></li>)}</ul>
         <div className="entry-actions">
           {startButton()}
           {!kirgan && !kutilmoqda && <button type="button" className="entry-small-button entry-hero-login" onClick={() => choose('login')}>{text(c.login)}</button>}
@@ -140,6 +145,11 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
           <a className="entry-hero-contact" href={`tel:${OWNER_PHONE}`}><Phone size={15} aria-hidden="true" />{PHONE_LABEL}<span>{text(c.contact)}</span></a>
         </div>
       </Hero>
+
+      <section id="entry-audience" className="entry-section entry-audience" aria-labelledby="entry-audience-title" data-testid="entry-audience">
+        <h2 id="entry-audience-title">{local(sotuvCopy.audienceTitle)}</h2>
+        <ul>{sotuvCopy.audience.map(a => <li key={a.title[0]}><b>{local(a.title)}</b><span>{local(a.detail)}</span></li>)}</ul>
+      </section>
 
       <section className="entry-section entry-join"><div><p className="entry-eyebrow"><i className="entry-rhomb" aria-hidden="true" />{BRAND}</p><h2>{local(scopeCopy.account)}</h2><p className="entry-section-description">{local(scopeCopy.accountNote)}</p><p className="entry-free"><i className="entry-rhomb" aria-hidden="true" />{local(ic.free)}</p><a className="entry-hero-contact" href={`tel:${OWNER_PHONE}`}><Phone size={16} aria-hidden="true" />{PHONE_LABEL}</a></div><section id="entry-account" tabIndex={-1} aria-label={text(c.login)} className="entry-account">{children}</section></section>
 
@@ -208,7 +218,23 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
       <section className="entry-section entry-faq"><h2>{text(c.faq)}</h2>{faq.map(([q, a]) => <details key={q}><summary>{text(q)}<ChevronDown size={18} aria-hidden="true" /></summary><p>{text(a)}</p></details>)}</section>
       <section id="entry-contact" className="entry-contact"><div><p className="entry-eyebrow">{text(c.contact)}</p><h2>{text(c.contactTitle)}</h2><p>{text(c.contactText)}</p></div><a href={`tel:${OWNER_PHONE}`} className="entry-phone"><span>{text(c.call)}</span><strong>{PHONE_LABEL}</strong><ArrowUpRight size={22} aria-hidden="true" /></a></section>
     </main>
-    <footer className="entry-footer"><span>{text(c.footer)}</span><a href="#entry-account" onClick={() => choose('signup')}>{text(c.signup)}<ArrowUpRight size={14} aria-hidden="true" /></a></footer>
+    <footer className="entry-footer">
+      <div className="entry-footer-top"><span>{text(c.footer)}</span><a href="#entry-account" onClick={() => choose('signup')}>{text(c.signup)}<ArrowUpRight size={14} aria-hidden="true" /></a></div>
+      <div className="entry-footer-cols">
+        <div className="entry-footer-col" data-testid="entry-footer-contacts"><strong>{local(sotuvCopy.footer.contacts)}</strong>
+          {rek.aloqa.telefon && <a href={`tel:${rek.aloqa.telefon.replace(/[^\d+]/g, '')}`}>{telefonFormat(rek.aloqa.telefon)}</a>}
+          {rek.aloqa.telegram && <a href={`https://t.me/${rek.aloqa.telegram}`} target="_blank" rel="noopener noreferrer">Telegram: @{rek.aloqa.telegram}</a>}
+          {rek.aloqa.email && <a href={`mailto:${rek.aloqa.email}`}>{rek.aloqa.email}</a>}
+        </div>
+        <div className="entry-footer-col" data-testid="entry-footer-docs"><strong>{local(sotuvCopy.footer.docs)}</strong>
+          <a href={`${tilPrefiks}/oferta`}>{local(sotuvCopy.footer.oferta)}</a>
+          <a href={`${tilPrefiks}/shartlar`}>{local(sotuvCopy.footer.shartlar)}</a>
+          <a href="/maxfiylik">{local(sotuvCopy.footer.maxfiylik)}</a>
+          <a href={`${tilPrefiks}/narx`}>{local(sotuvCopy.footer.narx)}</a>
+        </div>
+        {demo && <a className="entry-primary entry-footer-demo" data-testid="entry-demo" href={demo} target={demo.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">{local(sotuvCopy.footer.demo)}<ArrowUpRight size={16} aria-hidden="true" /></a>}
+      </div>
+    </footer>
     <MobileCta label={local(ic.stickyStart)} onStart={() => choose('signup')} />
     <button ref={helpToggle} className="entry-help-toggle" aria-expanded={help} aria-controls="entry-help" onClick={() => help ? closeHelp() : setHelp(true)}><MessageCircle size={18} aria-hidden="true" /><span className="entry-help-label">{text(c.help)}</span></button>
     {help && <aside id="entry-help" className="entry-help" aria-label={text(c.helpTitle)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); closeHelp(); } }}><header><h2>{text(c.helpTitle)}</h2><button id="entry-help-close" aria-label={text(c.close)} onClick={closeHelp}><X size={20} /></button></header>{supportPort ? <SupportConversation port={supportPort} /> : <><p>{text(c.helpNote)}</p>{faq.map(([q, a]) => <details key={q}><summary>{text(q)}</summary><p>{text(a)}</p></details>)}</>}<a className="entry-primary" href={`tel:${OWNER_PHONE}`}><Phone size={17} aria-hidden="true" />{PHONE_LABEL}</a></aside>}

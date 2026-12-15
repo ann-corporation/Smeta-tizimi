@@ -1,0 +1,27 @@
+{
+  "_izoh": "YAGONA manba: oferta/shartlar sahifalari, barcha ochiq sahifalar pastki qismi (footer), landing va 'Demo so'rash' tugmasi shu fayldan o'qiydi. null = hali to'ldirilmagan (saytda '[to'ldiriladi]' deb belgilanadi). Egasi: 'kompaniya' va 'bank' maydonlarini to'ldiring, yuridik ko'rib chiqishdan keyin 'tasdiqlangan' ni true qiling.",
+  "tasdiqlangan": false,
+  "kompaniya": {
+    "nom": null,
+    "inn": null,
+    "manzil": null,
+    "direktor": null
+  },
+  "bank": {
+    "nom": null,
+    "hisob_raqam": null,
+    "mfo": null
+  },
+  "aloqa": {
+    "telefon": "+998505012566",
+    "telegram": "qurai_uz",
+    "email": "support@qurai.uz"
+  },
+  "demo": {
+    "kanal": "telegram",
+    "matn": {
+      "uz": "Salom! QURAI demosini ko'rsatishni so'rayman.",
+      "ru": "Здравствуйте! Хочу запросить демонстрацию QURAI."
+    }
+  }
+}

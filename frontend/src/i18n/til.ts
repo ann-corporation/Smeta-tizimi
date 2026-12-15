@@ -41,6 +41,11 @@ sozIstisnolariniQoy(ISTISNO.sozlar ?? {});
 
 const KALIT = 'til';
 function boshlangich(): Til {
+  // Statik /ru landing «Начать» tugmasi `/?til=ru` ga olib keladi: shu havola tilni belgilaydi (va eslab qoladi).
+  try {
+    const q = typeof document !== 'undefined' ? new URLSearchParams(document.location.search).get('til') : null;
+    if (q === 'uz' || q === 'ru' || q === 'en') { try { localStorage.setItem(KALIT, q); } catch { /* xotira yopiq */ } return q; }
+  } catch { /* URL o'qilmadi */ }
   try {
     const s = localStorage.getItem(KALIT);
     if (s && TILLAR.some((x) => x.kod === s)) return s as Til;

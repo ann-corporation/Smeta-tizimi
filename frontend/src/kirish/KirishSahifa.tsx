@@ -6,6 +6,7 @@ import { toast } from '../umumiy/ui/Toast';
 import GoogleKirish, { type GoogleNatija } from './GoogleKirish';
 import { EmailKodKirish, type EmailKirishNatija } from './EmailKodKirish';
 import { TelegramKirish, type TelegramNatija } from './TelegramKirish';
+import { RozilikQatori } from './RozilikQatori';
 import { IlovaTugmalari } from '../components/public-entry/IlovaTugmalari';
 import { ilovaWebViewmi, brauzerdaKirishBoshla } from './IlovaKirish';
 import { telefonNiqob } from '../lib/telefon-niqob';
@@ -262,6 +263,7 @@ export default function KirishSahifa() {
                 <h2 className="entry-auth-title">{t("Bepul sinab ko'rish")}</h2>
                 <p className="entry-auth-note">{t('1 daqiqada hisob oching: emailingizga kod keladi — parol o‘ylab topish shart emas. Bepul tokenlar bilan smeta import, F2 va hujjatlarni o‘zingiz sinab ko‘ring.')}</p>
 
+                <RozilikQatori />
                 <div className="entry-auth-google"><GoogleKirish matn="signup_with" onNatija={googleNatija} onBoshlandi={googleBoshlandi} /></div>
                 <EmailKodKirish royxat onKirdi={emailNatija} />
                 {tgYoqilgan && <details className="entry-auth-foot">

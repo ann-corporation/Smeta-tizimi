@@ -21,7 +21,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); tilQoy('uz'); });
 describe('Public kirish sayti', () => {
   it('haqiqiy telefon, intro va auth form bitta sahifada', () => {
     render(<MemoryRouter><KirishSahifa /></MemoryRouter>);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Qurilishni boshqaring.');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Smetani daqiqalarda ishga tushiring.');
     expect(screen.getAllByRole('link').filter(a => a.getAttribute('href') === `tel:${OWNER_PHONE}`).length).toBeGreaterThan(1);
     expect(screen.getByPlaceholderText('Telefon raqam yoki login')).toBeTruthy();
     expect(screen.queryByText(/Anvar/i)).toBeNull();
@@ -134,7 +134,7 @@ describe('Public kirish sayti', () => {
   });
   it.each(['ru', 'en'] as const)('%s intro matnlari shu tilga o‘tadi', til => {
     tilQoy(til); render(<PublicEntry onChooseAuth={vi.fn()}><span>Form</span></PublicEntry>);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(til === 'ru' ? 'Управляйте строительством.' : 'Manage construction.');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(til === 'ru' ? 'Запустите смету за минуты.' : 'Get your estimate running in minutes.');
   });
   it('yordamni klaviaturadan yopganda focus ochgan tugmaga qaytadi', () => {
     render(<PublicEntry onChooseAuth={vi.fn()}><span>Form</span></PublicEntry>);
