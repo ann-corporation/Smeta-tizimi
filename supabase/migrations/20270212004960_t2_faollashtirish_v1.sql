@@ -123,7 +123,7 @@ begin
     select jsonb_agg(jsonb_build_object('qator_id', q.id, 'hajm', f.h) order by q.tartib) into v_fk
       from public.t2_qator q
       join (values ('1.1', 320::numeric), ('1.2', 480), ('1.3', 45), ('1.4', 38), ('1.5', 22), ('1.6', 3.5), ('1.7', 40), ('1.8', 120)) f(kod, h) on f.kod = q.kod
-     where q.obyekt_id = v_ob and q.tur = 'bl';
+     where q.obyekt_id = v_ob and q.tur = 'bl' and q.versiya_holat = 'faol';
     if v_fk is null or jsonb_array_length(v_fk) <> 8 then raise exception 'NAMUNA_QATOR_TOPILMADI'; end if;
     v_fakt := public.t2_fakt_yoz_v2(v_ob, current_date, v_fk, p_actor_id, md5(p_operation_id::text || ':fakt')::uuid, 'Namuna fakt', null, null);
     if coalesce((v_fakt ->> 'ok')::boolean, false) is not true then raise exception 'NAMUNA_FAKT:%', coalesce(v_fakt ->> 'code', v_fakt ->> 'sabab', '?'); end if;
