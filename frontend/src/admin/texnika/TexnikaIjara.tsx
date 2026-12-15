@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
@@ -106,7 +107,7 @@ export default function TexnikaIjara() {
                   {(['soat', 'smena', 'kun'] as const).map((x) => <option key={x} value={x}>{t(TARIF_YORLIQ[x])}</option>)}
                 </select></label>
               <label className="flex flex-col gap-1 text-[13px]">{t('Stavka')} ({t(TARIF_STAVKA_YORLIQ[f.tarif])}, {t('QQS siz')})
-                <input inputMode="decimal" className="px-2 py-2" value={f.narx} onChange={(e) => setF({ ...f, narx: e.target.value })} /></label>
+                <MoneyInput className="px-2 py-2" value={f.narx} onValueChange={(raw) => setF({ ...f, narx: raw })} /></label>
               {f.tarif === 'smena' && <label className="flex flex-col gap-1 text-[13px]">{t('Smena soati')}
                 <input inputMode="decimal" className="px-2 py-2" value={f.smena} onChange={(e) => setF({ ...f, smena: e.target.value })} /></label>}
               <label className="flex flex-col gap-1 text-[13px]">{t('Boshlanish')}
