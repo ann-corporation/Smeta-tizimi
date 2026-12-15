@@ -1,0 +1,30 @@
+{
+  "Ochiq kritik eslatmalar": {
+    "ru": "Открытые критические замечания",
+    "en": "Open critical remarks"
+  },
+  "Bu faqat ogohlantirish: F-2 summasi va holati o‘zgarmaydi, jo‘natish to‘silmaydi.": {
+    "ru": "Это только предупреждение: сумма и статус Ф-2 не меняются, отправка не блокируется.",
+    "en": "Warning only: the F-2 amount and status do not change and submission is not blocked."
+  },
+  "muddat": {
+    "ru": "срок",
+    "en": "deadline"
+  },
+  "texnadzor tekshiruvini kutmoqda": {
+    "ru": "ожидает проверки технадзора",
+    "en": "awaiting technical supervision review"
+  },
+  "laboratoriya (avtomatik)": {
+    "ru": "лаборатория (автоматически)",
+    "en": "laboratory (automatic)"
+  },
+  "Eslatma yuborildi": {
+    "ru": "Замечание отправлено",
+    "en": "Remark sent"
+  },
+  "Smeta qatori (ixtiyoriy)": {
+    "ru": "Строка сметы (необязательно)",
+    "en": "Estimate row (optional)"
+  }
+}

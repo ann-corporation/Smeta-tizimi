@@ -89,3 +89,23 @@ export const aosrStolOl = (k: number, p: { filtr?: AosrStolFiltr; obyektId?: num
 export const aosrRemarkYoz = (k: number, p: { taqdimId: number; turi?: 'remark' | 'predpisaniya'; sarlavha: string; matn?: string; muhimlik?: Muhimlik; muddat?: string; operationId?: string }) =>
   tomonYoz<{ id: number; holat: string; taqdim_holat?: string }>('aosr_remark', k, { taqdim_id: p.taqdimId, turi: p.turi ?? 'remark', sarlavha: p.sarlavha, matn: p.matn || null, muhimlik: p.muhimlik ?? 'oddiy', muddat: p.muddat || null, operation_id: p.operationId ?? yangiOperationId() });
 export const aosrQaytaYubor = (k: number, aosrId: number, izoh?: string) => tomonYoz<{ id: number; holat: string }>('aosr_qayta_yubor', k, { aosr_id: aosrId, izoh: izoh || null, operation_id: yangiOperationId() });
+
+/* ───── Texnadzor eslatmasi: smeta qatori + foto, F-2 qizil bayrog'i (20270212004995) ───── */
+export type Eslatma = {
+  id: number; turi: string; sarlavha: string; matn: string | null; muhimlik: Muhimlik; muddat: string | null; holat: 'ochiq' | 'bajarildi' | 'yopildi'; raund: number;
+  obyekt_id: number | null; joy: string | null; qator_id: number | null; aosr_id: number | null; manba: 'lab_avto' | null; menga: boolean; kechikkan: boolean;
+  qator_kod: string | null; qator_nom: string | null; foto_soni: number; javob_matn: string | null; yopish_izoh: string | null; yaratildi: string;
+};
+export type EslatmalarJavob = { jami: { ochiq: number; tekshirishda: number; kritik: number; kechikkan: number }; eslatmalar: Eslatma[] };
+export type F2EslatmaBayroq = {
+  bayroq: 'qizil' | 'yoq'; kritik_soni: number; tekshirishda: number; kechikkan: number; ogohlantirish: true; bloklaydi: false; obyekt_id: number; akt_id: number | null;
+  eslatmalar: Array<{ id: number; sarlavha: string; muddat: string | null; holat: string; qator_id: number | null; joy: string | null; menga: boolean; manba: 'lab_avto' | null }>;
+};
+export const eslatmalarOl = (k: number, p: { yonalish?: 'menga' | 'mendan'; holat?: string; obyektId?: number | null; qatorId?: number | null } = {}) =>
+  tomonOqi<EslatmalarJavob>('eslatmalar', k, { yonalish: p.yonalish, holat: p.holat, obyekt_id: p.obyektId, qator_id: p.qatorId });
+export const f2EslatmaBayrogiOl = (k: number, p: { obyektId?: number | null; aktId?: number | null }) => tomonOqi<F2EslatmaBayroq>('f2_eslatma_bayroq', k, { obyekt_id: p.obyektId, akt_id: p.aktId });
+/** Eslatma + smeta qatori + foto BIR tranzaksiyada (foto avval R2 ga yuklanadi, bu yerga document_ids keladi). */
+export const eslatmaYoz = (k: number, p: { aloqaId: number; turi: 'remark' | 'predpisaniya'; sarlavha: string; matn?: string; muhimlik?: Muhimlik; muddat?: string; obyektId?: number | null; qatorId?: number | null; joy?: string; documentIds?: number[]; operationId?: string }) =>
+  tomonYoz<{ id: number; holat: string; qator_id: number | null; foto_soni: number }>('murojaat_yarat', k, {
+    aloqa_id: p.aloqaId, turi: p.turi, sarlavha: p.sarlavha, matn: p.matn || null, muhimlik: p.muhimlik ?? 'oddiy', muddat: p.muddat || null, obyekt_id: p.obyektId ?? null,
+    qator_id: p.qatorId ?? null, joy: p.joy || null, document_ids: p.documentIds ?? [], operation_id: p.operationId ?? yangiOperationId() });

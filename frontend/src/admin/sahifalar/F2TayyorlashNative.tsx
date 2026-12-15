@@ -20,6 +20,7 @@ import { moslikHisobla, moslikTuzilma } from '../../lib/ish-material-moslik';
 import { IshMaterialOgohRoyxat } from '../../components/fakt/IshMaterialOgoh';
 import { FmtN } from '../../lib/format';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
+import { EslatmaBayroq } from '../nazorat/EslatmaBayroq';
 import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { ZanjirChizigi } from '../components/ZanjirChizigi';
 import { useIshOyi } from '../../lib/pto-markazi/useQadamMalumot';
@@ -1202,6 +1203,7 @@ export function F2TayyorlashNative() {
     {korinish.oyna}
     <div ref={moneyScope} className="flex min-h-full flex-col gap-3">
       {validId && <ZanjirChizigi joriy="f2" obyektId={obyektId} aosr={aosrQamrov} />}
+      {validId && joriy?.id != null && <EslatmaBayroq kompaniyaId={joriy.id} obyektId={obyektId} aktId={aktId} />}
       {validId && qoralamaYozildi?.obyektId === obyektId && (
         <div role="status" data-testid="f2-tasdiqlashga-otish" className="fz-note fz-note--ok flex flex-wrap items-center gap-3">
           <span className="min-w-0 flex-1">{t('F2 qoralama saqlandi ({n} qator). Endi uni tekshirib tasdiqlang.', { n: String(qoralamaYozildi.n) })}</span>

@@ -21,6 +21,8 @@ import { t, tilOl } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
 import { HODISA_NOMI, inp, sana, tugma, tugmaAsosiy } from './tomon-yordam';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
+import { QatorTanlagich, type TanlanganQator } from '../loyihachi/QatorTanlagich';
+import { eslatmaYoz } from '../../api/t2-nazorat';
 
 const MUHIMLIK: Muhimlik[] = ['past', 'oddiy', 'yuqori', 'kritik'];
 const MUHIMLIK_NOMI: Record<Muhimlik, string> = { past: 'Past', oddiy: 'Oddiy', yuqori: 'Yuqori', kritik: 'Kritik' };
@@ -43,6 +45,8 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
   const [oz, setOz] = useState<T2Obyekt[]>([]);
   const [ochilgan, setOchilgan] = useState<ZakazchikObyekt[]>([]);
   const [band, setBand] = useState(false);
+  const [qator, setQator] = useState<TanlanganQator | null>(null);
+  useEffect(() => { setQator(null); }, [obyektId]);
   useEffect(() => {
     void sbT2ObyektlarOlKomp(kompaniyaId).then((r) => setOz((r.ok ? r.qatorlar ?? [] : []) as T2Obyekt[]));
     void zakazchikObyektlarOl(kompaniyaId).then((r) => setOchilgan(r.ok ? r.natija : []));
@@ -58,6 +62,15 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
     // Foto-dalil avval yuklanadi (xato bo'lsa murojaat yaratilmaydi); keyin murojaatga biriktiriladi.
     const y = await murojaatDalilYukla(kompaniyaId, foto);
     if (!y.ok) { setBand(false); toast(t(y.xato), 'danger'); return; }
+    // Remark/predpisaniya: eslatma + smeta qatori + foto BIR tranzaksiyada (xato bo'lsa hech narsa saqlanmaydi).
+    if ((turi === 'remark' || turi === 'predpisaniya') && (obyektId !== '' || qator)) {
+      const e = await eslatmaYoz(kompaniyaId, { aloqaId, turi, sarlavha, matn, muhimlik, muddat, joy, obyektId: obyektId === '' ? null : obyektId, qatorId: qator?.id ?? null, documentIds: y.idlar });
+      setBand(false);
+      if (!e.ok) { toast(e.error, 'danger'); return; }
+      toast(t('Eslatma yuborildi'), 'ok');
+      setSarlavha(''); setMatn(''); setJoy(''); setMuddat(''); setFoto([]); setQator(null); onYaratildi();
+      return;
+    }
     const r = await murojaatYarat(kompaniyaId, { aloqaId, turi, sarlavha, matn, muhimlik, muddat, joy, obyektId: obyektId === '' ? null : obyektId });
     if (!r.ok) { setBand(false); toast(r.error, 'danger'); return; }
     let biriktirilmadi = 0;
@@ -81,6 +94,8 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
       <label className="text-xs text-text-dim">{t('Obyekt')}
         <select className={`${inp} mt-1 block w-full`} value={obyektId} onChange={(e) => setObyektId(e.target.value ? Number(e.target.value) : '')}>
           <option value="">{t('— obyektsiz —')}</option><ObyektOptionlari obyektlar={obyektlar} /></select></label>
+      {(turi === 'remark' || turi === 'predpisaniya') && obyektId !== '' && oz.some((o) => o.id === obyektId) && (
+        <div className="text-xs text-text-dim md:col-span-2">{t('Smeta qatori (ixtiyoriy)')}<QatorTanlagich obyektId={obyektId} tanlangan={qator} onTanla={setQator} /></div>)}
       <label className="text-xs text-text-dim">{t('Joy (qavat, o‘q, uchastka)')}<input className={`${inp} mt-1 block w-full`} value={joy} onChange={(e) => setJoy(e.target.value)} /></label>
       <label className="text-xs text-text-dim md:col-span-3">{t('Tavsif')}<textarea className={`${inp} mt-1 block h-16 w-full`} value={matn} onChange={(e) => setMatn(e.target.value)} /></label>
       <label className="text-xs text-text-dim md:col-span-3">{t('Foto / fayl dalil (ixtiyoriy)')}
