@@ -10,12 +10,13 @@
  *     tekshiriladi), ya'ni yangi auth yo'li ochilmaydi.
  */
 import { supabaseBaseUrl } from '../_shared/supabase-url';
+import { manbaniYoz } from '../_shared/manba-yoz';
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
-  let so: { login?: string; parol?: string; ism?: string; telefon?: string; kompaniya?: string; operation_id?: string; tasdiqlash_id?: string; kod?: string } = {};
+  let so: { login?: string; parol?: string; ism?: string; telefon?: string; kompaniya?: string; manba?: unknown; operation_id?: string; tasdiqlash_id?: string; kod?: string } = {};
   try { so = await ctx.request.json(); } catch { return Response.json({ ok: false, xabar: 'Noto\'g\'ri so\'rov formati' }, { status: 400 }); }
 
   const login = String(so.login || '').trim().toLowerCase().slice(0, 80);
@@ -49,6 +50,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     const d = await r.json().catch(() => null) as { ok?: boolean; code?: string; xabar?: string; login?: string; demo_obyekt_id?: number | null } | null;
     if (!r.ok || !d) return Response.json({ ok: false, xabar: 'Ro\'yxatdan o\'tkazib bo\'lmadi. Keyinroq urinib ko\'ring.' }, { status: 502 });
     if (!d.ok) return Response.json({ ok: false, code: d.code, xabar: d.xabar || d.code || 'Ro\'yxatdan o\'tkazib bo\'lmadi' }, { status: 400 });
+    await manbaniYoz(ctx.env, ctx.request, so, { login: d.login ?? login });   // first-touch manba (best-effort)
     return Response.json({ ok: true, login: d.login, demo: d.demo_obyekt_id != null });
   } catch {
     return Response.json({ ok: false, xabar: 'Tarmoq xatosi' }, { status: 502 });

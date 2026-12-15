@@ -10,6 +10,7 @@
 import { shaxsiyTaminla } from '../_shared/shaxsiy-ish-joyi';
 import { imzola, SESSIYA_MUDDAT_MS, type Rol } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
+import { manbaniYoz } from '../_shared/manba-yoz';
 import { googleKalitlar, googleOriginlar, googleTokenTekshir, STANDART_CLIENT_ID } from '../_shared/google-id';
 
 export { googleTokenTekshir, googleOriginlar };
@@ -30,7 +31,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const { SUPABASE_URL, SUPABASE_KEY } = ctx.env;
   const GOOGLE_CLIENT_ID = ctx.env.GOOGLE_CLIENT_ID || STANDART_CLIENT_ID;
   if (!GOOGLE_CLIENT_ID || !SUPABASE_URL || !SUPABASE_KEY) return Response.json({ ok: false, xato: 'Google bilan kirish hali sozlanmagan' }, { status: 503 });
-  let so: { credential?: string } = {};
+  let so: { credential?: string; manba?: unknown } = {};
   try { so = await ctx.request.json(); } catch { return Response.json({ ok: false, xato: 'Noto‘g‘ri so‘rov' }, { status: 400 }); }
   const token = String(so.credential || '');
   if (!token || token.length > 4096) return Response.json({ ok: false, xato: 'Google javobi yo‘q' }, { status: 400 });
@@ -67,6 +68,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (!a) return kirishXizmatiUzildi();
   if (!a.ok || a.foydalanuvchi_id == null) return Response.json({ ok: false, code: 'ACTOR_RESOLVE_FAILED', xato: 'Kirish tasdiqlandi, lekin foydalanuvchi yozuvi olinmadi. Qayta urinib ko‘ring.' }, { status: 502 });
 
+  if (g.yangi) await manbaniYoz(ctx.env, ctx.request, so, { foydalanuvchi_id: a.foydalanuvchi_id });   // first-touch manba (best-effort)
   let sess: string;
   const azoliklar = await shaxsiyTaminla(ctx.env, a.foydalanuvchi_id, a.azoliklar);   // shaxsiy ish joyi (idempotent, xato kirishni to'smaydi)
   try { sess = await imzola({ rol: g.rol as Rol, email: g.login, foydalanuvchi_id: a.foydalanuvchi_id, kompaniyalar: azoliklar }, ctx.env.SESSIYA_KALIT); }

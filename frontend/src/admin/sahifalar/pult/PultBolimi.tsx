@@ -11,6 +11,7 @@ import { DbHajmPanel } from '../DbHajmPanel';
 import { hujjatDaromad, kirimHisobla, oyKaliti, qatorSom, sofHisobla, tavsiyalar, xarajatQatorlari } from './pult-hisob';
 import { HujjatDaromadBolimi } from './HujjatDaromadBolimi';
 import { DiskBolimi } from './DiskBolimi';
+import { ManbaBolimi } from './ManbaBolimi';
 import { XarajatShakli, type XarajatBoshlangich } from './XarajatShakli';
 import { usePultManbalar } from './usePultManbalar';
 
@@ -44,7 +45,7 @@ function Bolim({ sarlavha, children, label }: { sarlavha: string; children: Reac
 }
 
 export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompaniya[] | null; kompaniyaId: number | null }) {
-  const { umumiy, tolov, saga, ai, tizim, xarajat: qolda, disk, hujjat, kurs, vaqt, yukla } = usePultManbalar(kompaniyaId);
+  const { umumiy, tolov, saga, ai, tizim, xarajat: qolda, disk, manba, hujjat, kurs, vaqt, yukla } = usePultManbalar(kompaniyaId);
   const hd = hujjatDaromad(hujjat.d?.qatorlar ?? null, oyKaliti(), hujjat.d?.token_som ?? null);
   const [shakl, setShakl] = useState<XarajatBoshlangich | null>(null);
 
@@ -221,6 +222,11 @@ export function PultBolimi({ kompaniyalar, kompaniyaId }: { kompaniyalar: BKompa
             )}
           </>
         ) : <p className="karta p-3 text-[12px] text-text-dim"><Q v={null} /> {ai.xato ? `— ${ai.xato}` : ''}</p>}
+      </Bolim>
+
+      {/* ── Yangi foydalanuvchilar manbasi ── */}
+      <Bolim sarlavha={t('Yangi foydalanuvchilar — manba')}>
+        <ManbaBolimi d={manba.d} xato={manba.xato} />
       </Bolim>
 
       {/* ── Disk ── */}

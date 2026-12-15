@@ -25,6 +25,7 @@ import { hamrohDaraxti, hamrohTanlovniYig, lrvDaraxti, ustunSozlamasi, ustunXari
 import { kitobHamrohlari } from '../../lib/smeta-anatomiya';
 import { nakrutkaPodvaliniOqi, nakrutkaVaraqlari } from '../../lib/smeta-anatomiya/nakrutka';
 import { SmetaPodvalNakrutka, podvalniAvtoYoz } from './SmetaPodvalNakrutka';
+import { bosDaraxtXabari, bosImportKamchilikMatni, kamchilikOynasiniOch, nolQatorMi, nolQatorXabari } from './smeta-yuklash/bosImport';
 import type { Katak, KirishKitob } from '../../lib/smeta-anatomiya/turlar';
 import { HamrohVaraqlarPaneli } from './HamrohVaraqlarPaneli';
 import { smetaTransportTaklifi, taklifniSaqla } from '../../lib/transport-yoy/smeta-yuk';
@@ -1179,6 +1180,10 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
   const smetaOldinBor = useRef<boolean | null>(null);
   /** Import tugashi bilan fayl podvali obyektga yozildi (sahifa qayta chizilsa ham podval yo'qolmaydi) — ichki avto-yozuv takrorlanmasin. */
   const podvalYozildi = useRef(false);
+  /** Import 0 qator bilan tugadi / fayldan qator o'qilmadi: xato yonida «Kamchilik ayting» amali ko'rsatiladi. */
+  const [bosXato, setBosXato] = useState(false);
+  /** Tahlil LRV daraxtini qurdi, lekin u bo'sh (format tushunilmadi). */
+  const bosDaraxtRef = useRef(false);
   /** Import tugagach: fayl jami ↔ tizim jami (Tekshiruv/natija xulosasiga qo'shiladi). */
   const [excelTizim, setExcelTizim] = useState<ExcelTizimXulosa | null>(null);
   // JONLI_SINOV_TOPILMALARI #15: yakunlash yiqilsa sessiya «ochiq» qoladi (bo'laklar bazada) — qayta yubormasdan
@@ -1582,7 +1587,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
     const lrvs = paketVaraqlar.filter((sheet) => sheet.selectedRole === 'lrv');
     const reses = paketVaraqlar.filter((sheet) => sheet.selectedRole === 'res');
     if (lrvs.some((sheet) => !sheet.lrvCols)) { setError('LRV deb tanlangan varaqdan ish/hajm ustunlari aniqlanmadi. Ustunlarni tuzating yoki rolini o‘zgartiring.'); return; }
-    smetaOldinBor.current = alreadyHasSmeta; setError(''); setResult(null); setPaketBand(true); setBusy(true); setPhase('Tasdiqlangan smeta paketi tayyorlanmoqda');
+    smetaOldinBor.current = alreadyHasSmeta; setError(''); setBosXato(false); setResult(null); setPaketBand(true); setBusy(true); setPhase('Tasdiqlangan smeta paketi tayyorlanmoqda');
     try {
       const objId = Number(objectId);
       const pricedTrees: Array<{ sourceKey: string; tree: AktNode[] }> = [];
@@ -1790,7 +1795,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
 
   async function importQil() {
     if (!book || !cols || !objectId) return;
-    smetaOldinBor.current = alreadyHasSmeta; setError(''); setResult(null); const token = generation.current; setBusy(true); setPhase('Import qilinmoqda');
+    smetaOldinBor.current = alreadyHasSmeta; setError(''); setBosXato(false); setResult(null); const token = generation.current; setBusy(true); setPhase('Import qilinmoqda');
     setImportQadamlari([]);
     const jonli = () => generation.current === token;
     /** Yangi qadam boshlanganini ko'rsatadi -- ro'yxatga qo'shiladi, holati "ishlamoqda". */
@@ -1911,6 +1916,10 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
          buziladigan joyi yo'q -- bog'lash yakunlashda, to'liq to'plam
          ustida bajariladi. */
       const flatRows = smetaDaraxtniYoy(importTree);
+      if (!flatRows.length) { // 0 qatorli import hech qachon jim muvaffaqiyat emas (sessiya ham, podval ham ochilmaydi)
+        setBosXato(true);
+        throw new Error(bosDaraxtXabari());
+      }
       const opId = importOperationId.current || (importOperationId.current = yangiOperationId());
 
       qadam('Import sessiyasi ochilmoqda');
@@ -1964,6 +1973,11 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
         }
         yakunla('xato', j.xato || j.code || 'noma’lum xato');
         throw new Error(importXatoMatni(j.code, j.xato, t('Import bajarilmadi')));
+      }
+      if (nolQatorMi(j.qator_soni)) { // server 0 qator yozgan: natija ekrani ham, podval ham yo'q
+        yakunla('xato', '0 qator yozildi');
+        setBosXato(true);
+        throw new Error(nolQatorXabari());
       }
       setOchiqImport(null);
       if (j.rollup_xato) setRollupObyekt(Number(objectId));
@@ -2082,6 +2096,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
   }, [anatKitob, hamroh, varaqTeglari, sheetName]);
 
   const tahlil = useMemo(() => {
+    bosDaraxtRef.current = false;
     if (!book || !cols || result) return null;
     try {
       const manbalar = book.sheets.flatMap((s) => {
@@ -2093,6 +2108,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
       if (!manbalar.length) return null;
       const hisobotlar: AnatomiyaHisobot[] = [];
       const tree0 = tanlanganLrvVaraqlaridanDaraxtQur(manbalar, { hisobot: (h) => hisobotlar.push(h) });
+      bosDaraxtRef.current = tree0.length === 0;
       if (!tree0.length) return null;
       /* Ko‘rib chiqish import bilan BIR XIL natija ko‘rsatishi uchun: fayldagi RES varaqlari narxlari shu yerda ham qo‘llanadi
          (aks holda «136 ta resursda narx yo‘q» deb noto‘g‘ri ogohlantirardi — narx shu faylning RES varag‘ida turgan bo‘lsa ham). */
@@ -2308,7 +2324,10 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
           <span className="text-text-mute">{t('Katta fayl bir necha daqiqa olishi mumkin. Smeta eng oxirgi qadamda yoziladi — undan oldin to‘xtatsangiz, hech narsa yarim yozilmaydi.')}</span>
         </div>
       )}
-      {error && <div role="alert" className="fz-note fz-note--danger"><XCircle aria-hidden="true" /><span>{error}</span></div>}
+      {error && <div role="alert" className="fz-note fz-note--danger"><XCircle aria-hidden="true" /><span>{error}</span>
+        {bosXato && <button type="button" className="fz-btn fz-btn--sm" data-testid="bos-import-kamchilik"
+          onClick={() => kamchilikOynasiniOch(bosImportKamchilikMatni({ fayl: rawFile.current?.name, varaqlar: book?.sheets.map((s) => s.name), sabab: error.slice(0, 120) }))}>{t('Kamchilik ayting')}</button>}
+      </div>}
       {!busy && (ochiqImport || rollupObyekt != null) && (
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           {ochiqImport && <span className="text-text-mute">{t('Import sessiyasi №{id} ochiq qoldi — qatorlar serverda saqlangan, qayta yuborish shart emas.', { id: ochiqImport.sessiyaId })}</span>}
@@ -2339,6 +2358,13 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
               <button type="button" className="fz-btn fz-btn--sm" onClick={() => setTexnikOchiq(true)}>{t('Narxsiz qatorlar ro‘yxatini ko‘rish')}</button>
             )}
           </section>
+          {bosDaraxtRef.current && (
+            <div role="alert" className="fz-note fz-note--danger" data-testid="bos-daraxt">
+              <XCircle aria-hidden="true" /><span className="flex-1">{bosDaraxtXabari()}</span>
+              <button type="button" className="fz-btn fz-btn--sm" data-testid="bos-import-kamchilik"
+                onClick={() => kamchilikOynasiniOch(bosImportKamchilikMatni({ fayl: rawFile.current?.name, varaqlar: book.sheets.map((s) => s.name), sabab: 'LRV varag‘idan qator o‘qilmadi' }))}>{t('Kamchilik ayting')}</button>
+            </div>
+          )}
           {book.sheets.length > 1 && <VaraqTanlagich varaqlar={varaqQatorlari} onTanla={(nom, teg) => varaqTegBelgila(book, nom, teg)} bosh={busy} />}
           {bookAll?.tndr.some((n) => varaqTeglari[n] === 'res') && (
             <div className="fz-note fz-note--warn" data-testid="tndr-ogohlantirish">
@@ -2350,7 +2376,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
             <summary className="cursor-pointer px-4 py-2.5 text-[13px] font-semibold">{t('Qo‘shimcha sozlamalar (texnik: ustunlar, narx fayli, podval, solishtirish)')}</summary>
             <div className="space-y-4 p-3">
           {hamroh && <HamrohVaraqlarPaneli erkin={hamroh.erkin} svod={hamroh.svod} tushunilmadi={hamroh.tushunilmadi} tanlov={hamrohTanlov} onTanlov={setHamrohTanlov} />}
-          {objectId && nakrutkaOqish && (
+          {objectId && nakrutkaOqish && !bosDaraxtRef.current && (
             <SmetaPodvalNakrutka kompaniyaId={companyId} obyektId={Number(objectId)} oqish={nakrutkaOqish} fayl={rawFile.current?.name} avtoSaqla={false} mavjudSmeta={false} />
           )}
           {book.sheets.length > 1 && (
@@ -2555,7 +2581,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
             )}
 
             <HujjatTekshiruvPanel book={book} faylNomi={rawFile.current?.name ?? ''} />
-            <LrvResSverkaPanel lrvlar={sverkaLrvlar} reslar={sverkaReslar} obyektNomi={selectedObject?.nom ?? ''} obyektId={selectedObject?.id ?? null} />
+            <LrvResSverkaPanel lrvlar={sverkaLrvlar} reslar={sverkaReslar} obyektNomi={selectedObject?.nom ?? ''} obyektId={selectedObject?.id ?? null} blok={bosDaraxtRef.current ? bosDaraxtXabari() : null} />
 
             {/* Owner (2026-09-10): "narxlanmagan rs mat ob kabi har bir
                 qatorlarni bildirishi va sababini keltirib bera olishi kerak" --

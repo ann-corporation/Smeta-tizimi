@@ -8,6 +8,7 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
+import { bosHujjatSababi } from './smeta-yuklash/bosImport';
 import { AlertTriangle, Eye } from 'lucide-react';
 
 /**
@@ -19,12 +20,14 @@ const HOLAT_UZ: Record<SverkaHolat, string> = {
 };
 const fmt = (x: number | null, kasr = 3) => (x == null ? '—' : x.toLocaleString('ru-RU', { maximumFractionDigits: kasr }));
 
-export function LrvResSverkaPanel({ lrvlar, reslar, obyektNomi, obyektId }: {
+export function LrvResSverkaPanel({ lrvlar, reslar, obyektNomi, obyektId, blok }: {
   lrvlar: readonly SverkaManba[];
   reslar: readonly SverkaManba[];
   obyektNomi: string;
   /** Disk (A2): sverka hujjati shu obyekt papkasiga saqlanadi. */
   obyektId?: number | null;
+  /** Import bloklangan (fayldan qator o'qilmadi): hujjat berilmaydi, token yechilmaydi; matn foydalanuvchiga ko'rsatiladi. */
+  blok?: string | null;
 }) {
   const [natija, setNatija] = useState<SverkaNatija | null>(null);
   const [xato, setXato] = useState('');
@@ -51,6 +54,9 @@ export function LrvResSverkaPanel({ lrvlar, reslar, obyektNomi, obyektId }: {
   const lrvManba = lrvlar.map((m) => m.nom).join('; ');
   const resManba = reslar.length ? reslar.map((m) => m.nom).join('; ') : 'ресурсная ведомость в составе ЛРВ';
   const hujjat = async (korish: boolean) => {
+    // 0 qatorli hujjat uchun token YECHILMAYDI (hodisa 2026-12-14): rad etish tokenBilan'dan OLDIN.
+    const rad = blok ?? bosHujjatSababi(natija.pozitsiyalar.length);
+    if (rad) { toast(rad, 'danger'); return; }
     if (!joriy?.id) { toast('Hujjat uchun kompaniyani tanlang.', 'danger'); return; }
     const { bytes, faylNomi } = sverkaHujjatXlsx(natija, { obyektNomi: obyektNomi || 'Объект', lrvManba, resManba, faqatFarq });
     const t = await hujjatTokenBilan({ kompaniyaId: joriy.id, bytes, hujjat: 'SVERKA_LRV_RES', sabab: `Сверка ЛРВ и РС · ${obyektNomi || 'Объект'}`,
