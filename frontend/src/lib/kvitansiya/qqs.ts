@@ -27,6 +27,17 @@ export function qqsBilan(nettoSom: number | string | null | undefined, foiz: num
   return { netto: matn(n), qqs: matn(qqs), jami: matn(n + qqs), foiz: matn(f) };
 }
 
+/**
+ * Narx QQS ICHIDA (jami = narx): QQS = narx × foiz / (100 + foiz), netto = narx − QQS. Xuddi shu BigInt tiyin va yarim-yuqoriga yaxlitlash
+ * (qqsBilan bilan bir xil qoida). Misol: 50 000 so'm, 12% → QQS 5 357.14, netto 44 642.86.
+ */
+export function qqsIchida(jamiSom: number | string | null | undefined, foiz: number | string | null | undefined): QqsNarx | null {
+  const j = tiyinga(jamiSom); const f = tiyinga(foiz);
+  if (j == null || f == null || f < 0n || j < 0n) return null;
+  const d = 10000n + f; // (100 + foiz) tiyin-masshtabda
+  const qqs = (j * f * 2n + d) / (2n * d);
+  return { netto: matn(j - qqs), qqs: matn(qqs), jami: matn(j), foiz: matn(f) };
+}
 /** UI uchun: "36 400 soʻm + QQS 12% = 40 768 soʻm" qismlari (faqat son formatlash — float hisob yo'q). */
 export function sonMatn(s: string, til: string): string {
   const [b, k] = s.split('.');

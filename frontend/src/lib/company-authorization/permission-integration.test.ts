@@ -8,7 +8,8 @@ const read=(p:string)=>readFileSync(resolve(root,p),'utf8');
 describe('role integration architecture',()=>{
   it('every API is scoped or has an explicit independently secured exception',()=>{
     /* Hujjat maydoni (shaxsiy maydon kompaniyasiz ishlaydi): aktor faqat sessiyadan; ruxsat/kvota t2_hm_* RPC lari ichida (deny-by-default, service_role). */
-  const exceptions=new Set(['hujjat-maydoni','hujjat-maydoni-ol','hujjat-maydoni-yukla','hujjat-maydoni-tozala','hujjat-yangila-tick','hujjat-buyruq','didox-webhook','t2-bridge','kirish','kirish-google','chiqish','royxat','royxat-ozi','royxat-email-kod','soglik','xato','kontekst-diag','catalog-release','norm-katalog','koef-katalog','hour-price-catalog','mash-katalog','narx-katalog','narx-katalog-nashr',
+  /* schet, kompaniya-eksport: tashqi mustaqil himoya - sessiyadan actor + bazada a'zolik/rol tekshiruvi (t2_actor_kompaniya_azo_tekshir, _t2_boshqaruv_tekshir); egasi 2026-12-15 tasdiqladi */
+const exceptions=new Set(['schet','kompaniya-eksport','hujjat-maydoni','hujjat-maydoni-ol','hujjat-maydoni-yukla','hujjat-maydoni-tozala','hujjat-yangila-tick','hujjat-buyruq','didox-webhook','t2-bridge','kirish','kirish-google','chiqish','royxat','royxat-ozi','royxat-email-kod','soglik','xato','kontekst-diag','catalog-release','norm-katalog','koef-katalog','hour-price-catalog','mash-katalog','narx-katalog','narx-katalog-nashr',
       /* superadminActor: har chaqiruvda bazada qayta tekshiriladi (r2-dublikat.test.ts — superadmin bo'lmasa 403, R2 ga tegmaydi). */
       'r2-dublikat',
       /* bitim-eshik (F7, E10): hisobsiz ikkinchi tomon — kirish huquqi imzolangan taklif tokeni/mehmon sessiya siri (bazada faqat sha256 xesh, muddatli, bekor qilinadi); qat'iy 3 amal, summa yo'q, bepul; limit bazada (bitim-eshik.test.ts). */
