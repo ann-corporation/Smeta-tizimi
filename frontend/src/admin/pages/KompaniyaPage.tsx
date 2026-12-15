@@ -23,6 +23,7 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import { toast } from '../../umumiy/ui/Toast';
 import { KompaniyaSozlamaPanel } from '../../components/kompaniya-sozlama/KompaniyaSozlamaPanel';
+import { KompaniyaEksport } from '../../components/kompaniya-sozlama/KompaniyaEksport';
 import { StirBelgi } from '../../umumiy/ui/StirBelgi';
 import { yangiOperationId } from '../../api/supabase';
 import { useMen, useOnboardingCommands, useKompaniyaAzolari, useKompaniyaProfil, useProfilYangila, useKompaniyaRoyxatlar, useAzolikRuxsatlari, type Azolik, type KompaniyaProfil, type KompaniyaRoyxat } from '../../api/t2-men';
@@ -280,6 +281,7 @@ function ProfilTab({ kompaniyaId, isDirector }: { kompaniyaId: number; isDirecto
   );
 
   return (
+    <>
     <section className="fz-card max-w-3xl" aria-label={t('Profil')}>
       <div className="fz-card__head">
         <div><h3 className="fz-card__title">{t('Kompaniya rekvizitlari')}</h3><p className="fz-card__sub">{t('Hujjatlar (F2, F3, akt-sverka) sarlavhasi va imzolarida ishlatiladi.')}</p></div>
@@ -331,6 +333,8 @@ function ProfilTab({ kompaniyaId, isDirector }: { kompaniyaId: number; isDirecto
         )}
       </div>
     </section>
+    <div className="mt-4"><KompaniyaEksport kompaniyaId={kompaniyaId} /></div>
+    </>
   );
 }
 

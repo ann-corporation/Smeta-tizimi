@@ -10,6 +10,7 @@ import { tolovBuyurtma, tolovSozlamaOl, type TolovProvayder, type TolovSozlama }
 import { TolovNatija } from './TolovNatija';
 import { qqsBilan, sonMatn } from '../../lib/kvitansiya/qqs';
 import { TokenKvitansiyalar } from './TokenKvitansiyalar';
+import { SchetBolim } from './SchetBolim';
 import { t, tilLocale } from '../../i18n/til';
 import { DiskRejalari } from '../../hujjat-maydoni/DiskRejalari';
 import { balansOlchov, kunlikSarf, type KunSarf } from '../../lib/token-korinish';
@@ -224,6 +225,7 @@ export function Tokenlar() {
               </div>
               {malumot.trim().length > 0 && malumot.trim().length < 4 && <p className="text-[11px] text-text-mute">{t('Kamida 4 belgi yozing: chek raqami yoki karta oxirgi 4 raqami.')}</p>}
             </div>
+            <div className="mt-3"><SchetBolim kid={kid} paket={paket} paketNom={h.paketlar.find((p) => p.kod === paket)?.nom ?? paket} onYangila={() => void yukla()} /></div>
             {h.sorovlar.length > 0 && (
               <div className="fz-table-wrap mt-3"><table className="fz-table">
                 <thead><tr><th>{t('Soʻrov')}</th><th className="fz-c-num">{t('Token')}</th><th className="fz-c-num">{t('Summa, soʻm')}</th><th>{t('Holat')}</th></tr></thead>
