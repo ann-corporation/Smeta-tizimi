@@ -73,6 +73,9 @@ export function pastki(lang) {
     <a href="${p}/oferta">${ESC(L(lang, f.oferta))}</a>
     <a href="${p}/shartlar">${ESC(L(lang, f.shartlar))}</a>
     <a href="/maxfiylik">${ESC(L(lang, f.maxfiylik))}</a>
+    <a href="${p}/sinov-shartlar">${lang === 'ru' ? 'Условия тестового режима' : 'Sinov shartlari'}</a>
+    <a href="${p}/maxfiylik-siyosati">${lang === 'ru' ? 'Политика персональных данных' : "Shaxsga doir ma'lumotlar siyosati"}</a>
+    <a href="${p}/rozilik">${lang === 'ru' ? 'Согласие на обработку данных' : "Ma'lumotlarni qayta ishlashga rozilik"}</a>
     <a href="${p}/narx">${ESC(L(lang, f.narx))}</a></div>
   <a class="sp-demo" data-demo href="https://t.me/${ESC(aloqa.telegram)}">${ESC(L(lang, f.demo))}</a>
 </div>
@@ -175,6 +178,19 @@ function rekvizitBlok(lang) {
   <dt>${ESC(k.mail)}</dt><dd><span data-rek="aloqa.email">${ESC(aloqa.email)}</span></dd>
 </dl>`;
 }
+/** Sinov rejimida xizmat egasi (jismoniy shaxs) bloki: qiymatlar public/kompaniya-rekvizit.json -> operator.* dan (sayt.js). */
+function operatorBlok(lang) {
+  const k = KARTA[lang]; const tuld = (kalit, nom) => `<mark class="rek-bosh" data-rek="${kalit}">[${ESC(nom)} - ${ESC(k.tuld)}]</mark>`;
+  const fio = lang === 'ru' ? 'Оператор (физическое лицо)' : 'Operator (jismoniy shaxs)';
+  const mz = lang === 'ru' ? 'Адрес' : 'Manzil';
+  return `<dl class="rek">
+  <dt>${ESC(fio)}</dt><dd>${tuld('operator.fio', 'F.I.O.')}</dd>
+  <dt>${ESC(mz)}</dt><dd>${tuld('operator.manzil', mz)}</dd>
+  <dt>${ESC(k.tel)}</dt><dd><span data-rek="aloqa.telefon">${ESC(telKorinish(aloqa.telefon))}</span></dd>
+  <dt>${ESC(k.tg)}</dt><dd><span data-rek="aloqa.telegram">@${ESC(aloqa.telegram)}</span></dd>
+  <dt>${ESC(k.mail)}</dt><dd><span data-rek="aloqa.email">${ESC(aloqa.email)}</span></dd>
+</dl>`;
+}
 const MATN = (nom) => readFileSync(join(ILDIZ, 'sayt-matn', nom), 'utf8');
 
 const YURIDIK = {
@@ -187,11 +203,25 @@ const YURIDIK = {
     ru: { title: 'QURAI: условия использования (проект)', h1: 'Условия использования', desc: 'Проект условий использования платформы QURAI: аккаунт и безопасность, допустимое использование, принадлежность данных, экспорт, ограничение ответственности, законодательство Республики Узбекистан.', crumb: 'Условия использования' },
   },
 };
+/* Sinov rejimi hujjatlari (2026-12-16): foydalanuvchiga «loyiha» bannerisiz; yurist ko'rib chiqishi tavsiyasi faqat docs/huquqiy/ da.
+   Matn `sayt-matn/<slug>.<til>.html`; `data-rejim="sinov|ishchi"` bloklari sayt.js da rejimga qarab almashadi. */
+YURIDIK['sinov-shartlar'] = {
+  uz: { banner: false, title: 'QURAI: sinov rejimida foydalanish shartlari', h1: 'Sinov rejimida foydalanish shartlari', desc: "QURAI bepul sinov (beta) rejimida foydalanish shartlari: \"mavjud holida\", SLA yo'q, ruxsat etilgan foydalanish, ma'lumotlar foydalanuvchiga tegishli, eksport, javobgarlikni cheklash, O'zbekiston qonunchiligi.", crumb: 'Sinov shartlari' },
+  ru: { banner: false, title: 'QURAI: условия использования в тестовом режиме', h1: 'Условия использования в тестовом режиме', desc: 'Условия использования QURAI в бесплатном тестовом (бета) режиме: «как есть», без SLA, допустимое использование, данные принадлежат пользователю, экспорт, ограничение ответственности, законодательство Республики Узбекистан.', crumb: 'Условия тестового режима' },
+};
+YURIDIK['maxfiylik-siyosati'] = {
+  uz: { banner: false, title: "QURAI: maxfiylik va shaxsga doir ma'lumotlar siyosati", h1: "Maxfiylik va shaxsga doir ma'lumotlar siyosati", desc: "QURAI shaxsga doir ma'lumotlarni qayta ishlash siyosati (ZRU-547): qaysi ma'lumotlar, maqsad, rozilik asosi, saqlash muddati, qayta ishlovchilar, chet elga uzatish, subyekt huquqlari.", crumb: 'Maxfiylik siyosati' },
+  ru: { banner: false, title: 'QURAI: политика конфиденциальности и персональных данных', h1: 'Политика конфиденциальности и персональных данных', desc: 'Политика обработки персональных данных QURAI (ЗРУ-547): какие данные, цели, основание — согласие, сроки хранения, обработчики, передача за рубеж, права субъекта.', crumb: 'Политика конфиденциальности' },
+};
+YURIDIK.rozilik = {
+  uz: { banner: false, title: "QURAI: shaxsga doir ma'lumotlarni qayta ishlashga rozilik", h1: "Shaxsga doir ma'lumotlarni qayta ishlashga rozilik", desc: "QURAI: shaxsga doir ma'lumotlarni qayta ishlashga alohida ochiq rozilik matni (ZRU-547).", crumb: 'Rozilik' },
+  ru: { banner: false, title: 'QURAI: согласие на обработку персональных данных', h1: 'Согласие на обработку персональных данных', desc: 'QURAI: текст отдельного явного согласия на обработку персональных данных (ЗРУ-547).', crumb: 'Согласие' },
+};
 function yuridikSahifa(slug, lang) {
   const m = YURIDIK[slug][lang];
-  const matn = MATN(`${slug}.${lang}.html`).replace('{{REKVIZIT}}', rekvizitBlok(lang));
+  const matn = MATN(`${slug}.${lang}.html`).replace(/\r\n/g, '\n').replace('{{REKVIZIT}}', rekvizitBlok(lang)).replace('{{OPERATOR}}', operatorBlok(lang));
   const body = `      <h1>${ESC(m.h1)}</h1>
-      <p class="yuridik-banner" data-yuridik-banner role="note">${ESC(BANNER[lang])}</p>
+      ${m.banner === false ? '' : `<p class="yuridik-banner" data-yuridik-banner role="note">${ESC(BANNER[lang])}</p>`}
       <article class="hujjat">
 ${matn.trimEnd()}
       </article>`;
@@ -223,6 +253,9 @@ function narxSahifa(lang) {
   const qator = tokenQatorlari(lang).map((q) => `<tr><td>${ESC(q.nom)}${q.izoh ? `<br /><small>${ESC(q.izoh)}</small>` : ''}</td><td>${q.token === 0 ? ESC(m.bepul) : `≈ ${q.token}`}</td></tr>`).join('\n      ');
   const body = `      <h1>${ESC(m.h1)}</h1>
       <p class="lead">${ESC(m.lead)}</p>
+      <p class="note" data-rejim="sinov" data-testid="sinov-izoh">${lang === 'ru'
+    ? `В тестовом режиме: ${BONUS_TOKEN} бесплатных токенов; дополнительные токены — вручную через администратора (Telegram: <a data-rek-havola="tg" href="https://t.me/${ESC(aloqa.telegram)}"><span data-rek="aloqa.telegram">@${ESC(aloqa.telegram)}</span></a>). Онлайн-оплата и банковские счета пока недоступны.`
+    : `Sinov rejimida: ${BONUS_TOKEN} bepul token; qo'shimcha token — administrator orqali qo'lda (Telegram: <a data-rek-havola="tg" href="https://t.me/${ESC(aloqa.telegram)}"><span data-rek="aloqa.telegram">@${ESC(aloqa.telegram)}</span></a>). Onlayn to'lov va bank schet hozircha yo'q.`}</p>
       <p><a class="cta" href="${m.href}">${ESC(m.cta)}</a><a class="cta ikkinchi" href="${m.ikkinchiHref}">${ESC(m.ikkinchi)}</a></p>
       <h2>${ESC(m.paket)}</h2>
       <div id="narx-paketlar">
@@ -268,6 +301,7 @@ export function yangiSahifalar() {
     m[`${p}narx.html`] = narxSahifa(lang);
     m[`${p}oferta.html`] = yuridikSahifa('oferta', lang);
     m[`${p}shartlar.html`] = yuridikSahifa('shartlar', lang);
+    for (const s of ['sinov-shartlar', 'maxfiylik-siyosati', 'rozilik']) m[`${p}${s}.html`] = yuridikSahifa(s, lang);
   }
   m['ru/index.html'] = ruLanding();
   return Object.fromEntries(Object.entries(m).map(([k, v]) => [k, yamoqla(v)]));
@@ -285,6 +319,8 @@ const hl = (slug) => `<xhtml:link rel="alternate" hreflang="uz" href="${ORIGIN}/
 const SITEMAP_YOZUVLAR = [
   ['/narx', 'monthly', '0.8', hl('narx')], ['/oferta', 'yearly', '0.4', hl('oferta')], ['/shartlar', 'yearly', '0.4', hl('shartlar')],
   ['/ru/narx', 'monthly', '0.7', hl('narx')], ['/ru/oferta', 'yearly', '0.3', hl('oferta')], ['/ru/shartlar', 'yearly', '0.3', hl('shartlar')],
+  ['/sinov-shartlar', 'yearly', '0.4', hl('sinov-shartlar')], ['/maxfiylik-siyosati', 'yearly', '0.4', hl('maxfiylik-siyosati')], ['/rozilik', 'yearly', '0.3', hl('rozilik')],
+  ['/ru/sinov-shartlar', 'yearly', '0.3', hl('sinov-shartlar')], ['/ru/maxfiylik-siyosati', 'yearly', '0.3', hl('maxfiylik-siyosati')], ['/ru/rozilik', 'yearly', '0.3', hl('rozilik')],
   ['/ru', 'weekly', '0.9', `<xhtml:link rel="alternate" hreflang="uz" href="${ORIGIN}/"/><xhtml:link rel="alternate" hreflang="ru" href="${ORIGIN}/ru"/>`],
 ];
 export function sitemapYamoqla(xml) {

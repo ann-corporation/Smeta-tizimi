@@ -13,6 +13,7 @@
  * Hisobni egallab olish YO'Q: qoidalar SQL da (t2_tg_kirish_holat_v1) — telefon bo'yicha faqat Telegram o'zi tasdiqlagan hisobga kiriladi.
  */
 import { manbaniYoz } from '../_shared/manba-yoz';
+import { rozilikniYozAgarBor } from '../_shared/rozilik';
 import { shaxsiyTaminla } from '../_shared/shaxsiy-ish-joyi';
 import { imzola, type Rol } from '../_shared/auth';
 import { deepLink, tokenBormi } from '../_shared/telegram';
@@ -73,6 +74,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       return json({ ok: false, code: r.data.code && RAD[r.data.code] ? r.data.code : 'TOPILMADI', xabar }, st);
     }
     if (r.data.yangi) await manbaniYoz(env, request, b, { foydalanuvchi_id: r.data.foydalanuvchi_id });   // first-touch manba (best-effort)
+    if (r.data.yangi) await rozilikniYozAgarBor(env, request, b, { foydalanuvchi_id: r.data.foydalanuvchi_id });   // huquqiy rozilik daftari (best-effort)
     let sess: string;
     const azoliklar = await shaxsiyTaminla(env, r.data.foydalanuvchi_id, r.data.azoliklar);   // shaxsiy ish joyi (idempotent, xato kirishni to'smaydi)
     try { sess = await imzola({ rol: r.data.rol as Rol, email: r.data.login, foydalanuvchi_id: r.data.foydalanuvchi_id, kompaniyalar: azoliklar }, kalit); }

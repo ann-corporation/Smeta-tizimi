@@ -11,6 +11,7 @@
  */
 import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { manbaniYoz } from '../_shared/manba-yoz';
+import { rozilikniYozAgarBor } from '../_shared/rozilik';
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -51,6 +52,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (!r.ok || !d) return Response.json({ ok: false, xabar: 'Ro\'yxatdan o\'tkazib bo\'lmadi. Keyinroq urinib ko\'ring.' }, { status: 502 });
     if (!d.ok) return Response.json({ ok: false, code: d.code, xabar: d.xabar || d.code || 'Ro\'yxatdan o\'tkazib bo\'lmadi' }, { status: 400 });
     await manbaniYoz(ctx.env, ctx.request, so, { login: d.login ?? login });   // first-touch manba (best-effort)
+    await rozilikniYozAgarBor(ctx.env, ctx.request, so, { login: d.login ?? login });   // huquqiy rozilik daftari (best-effort)
     return Response.json({ ok: true, login: d.login, demo: d.demo_obyekt_id != null });
   } catch {
     return Response.json({ ok: false, xabar: 'Tarmoq xatosi' }, { status: 502 });

@@ -30,6 +30,18 @@
     var h = demoHavola(c);
     if (h) document.querySelectorAll('[data-demo]').forEach(function (e) { e.setAttribute('href', h); });
     if (c.tasdiqlangan === true) document.querySelectorAll('[data-yuridik-banner]').forEach(function (e) { e.hidden = true; });
+    rejimQoy(c);
+  }
+  /* Rejim (sinov | ishchi): YAGONA manba kompaniya-rekvizit.json. [data-rejim="sinov"] bloklari faqat sinov rejimida, [data-rejim="ishchi"] faqat ishchi rejimda ko'rinadi;
+     sinov rejimida sarlavhaga kichik doimiy belgi qo'shiladi. Noma'lum qiymat = sinov (xavfsiz tomon). */
+  function rejimQoy(c) {
+    var rejim = c.rejim === 'ishchi' ? 'ishchi' : 'sinov';
+    document.querySelectorAll('[data-rejim]').forEach(function (e) { e.hidden = e.getAttribute('data-rejim') !== rejim; });
+    var h = document.querySelector('header');
+    if (rejim === 'sinov' && h && !h.querySelector('.sinov-belgi')) {
+      var b = document.createElement('span'); b.className = 'sinov-belgi'; b.setAttribute('data-testid', 'sinov-belgisi');
+      b.textContent = til === 'ru' ? 'Тестовый режим (бета)' : 'Sinov rejimi (beta)'; h.appendChild(b);
+    }
   }
   function narx() {
     var el = document.getElementById('narx-paketlar'); if (!el) return;

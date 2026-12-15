@@ -27,6 +27,7 @@ import { KirishUsullariKarta } from './KirishUsullariKarta';
 import { GoogleKarta, ParolForma, SessiyaKarta } from './XavfsizlikKartalar';
 import { Karta, Nota, Qator, Skelet, Tezorada, XatoQayta } from './AkkauntUi';
 import { Avatar } from './AkkauntTugmasi';
+import { RozilikQaytarKarta } from './RozilikQaytarKarta';
 import {
   initsiallar, kompaniyaRollari, rolNomi, sessiyaTugashi, sonYoki,
 } from './akkaunt-lib';
@@ -224,6 +225,7 @@ export function XavfsizlikBolimi() {
             <ParolForma key={String(d.profil.parol_bor)} parolBor={d.profil.parol_bor} parolYangilandi={d.profil.parol_yangilandi} />
             <SessiyaKarta sessiya={d.sessiya} />
             <GoogleKarta profil={d.profil} />
+            <RozilikQaytarKarta />
           </>
         )}
       </ProfilKutish>

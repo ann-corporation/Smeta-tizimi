@@ -27,6 +27,7 @@ import { PultBolimi } from './pult/PultBolimi';
 import { KamchilikNavbat } from './pult/KamchilikNavbat';
 import { SchetlarPult } from './pult/SchetlarPult';
 import { ShubhaliRoyxatlar } from './pult/ShubhaliRoyxatlar';
+import { RozilikBolimi } from './pult/RozilikBolimi';
 import { AMAL_NOMI } from './pult/pult-hisob';
 
 const SystemControlPage = lazy(() => import('../pages/SystemControlPage'));
@@ -670,7 +671,7 @@ export default function BoshqaruvPanel() {
       {bolim === 'ai' && <Suspense fallback={<Yuklanmoqda />}><AiMarkaz kompaniyalar={(komp.d ?? []).map((k) => ({ id: k.id, nom: k.nom }))} /></Suspense>}
       {bolim === 'kamchilik' && <KamchilikNavbat />}
       {bolim === 'schetlar' && <SchetlarPult />}
-      {bolim === 'shubhali' && <ShubhaliRoyxatlar />}
+      {bolim === 'shubhali' && <div className="space-y-6"><ShubhaliRoyxatlar /><RozilikBolimi /></div>}
       {bolim === 'muhandis' && <Suspense fallback={<Yuklanmoqda />}><AiMuhandis /></Suspense>}
       {bolim === 'funksiyalar' && <Funksiyalar />}
       {bolim === 'telegram' && <Suspense fallback={<Yuklanmoqda />}><TelegramBotPanel /></Suspense>}

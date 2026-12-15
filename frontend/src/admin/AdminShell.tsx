@@ -22,6 +22,7 @@ import { t } from '../i18n/til';
 import { ROLE_LABELS } from '../lib/company-authorization/permission-labels';
 import { useQobiqOynaYoliniYubor } from '../qobiq/oynaXabar';
 import { TilTanlagich } from '../i18n/TilTanlagich';
+import { SinovBelgisi } from '../components/sinov/SinovBelgisi';
 import { AkkauntTugmasi } from '../components/akkaunt/AkkauntTugmasi';
 import { Qongiroqcha } from '../components/hujjat-aylanish/Qongiroqcha';
 import { OrqaOldinga } from '../umumiy/ui/OrqaOldinga';
@@ -413,7 +414,7 @@ function AdminShellInner() {
             </span>
             <span className="os-mobil-yashir"><QobiqKirishHavola /></span>
             <span className="os-mobil-yashir"><TilTanlagich ixcham /></span>
-            <Qongiroqcha /><AkkauntTugmasi />
+            <SinovBelgisi className="hidden sm:inline-flex" /><Qongiroqcha /><AkkauntTugmasi />
           </div>
         </div>
 

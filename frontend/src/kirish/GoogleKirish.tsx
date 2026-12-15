@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { t, tilOl } from '../i18n/til';
 import { manbaYuk } from '../lib/manba/manba-yuk';
+import { rozilikYuk } from '../lib/huquqiy/rozilik-yuk';
 
 type GoogleId = {
   accounts: { id: {
@@ -76,7 +77,7 @@ export default function GoogleKirish({ matn, onNatija, onBoshlandi, onCredential
           boshRef.current?.();
           if (credRef.current) { await credRef.current(credential); return; }
           try {
-            const r = await fetch('/api/kirish-google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential, manba: manbaYuk() }) });
+            const r = await fetch('/api/kirish-google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential, manba: manbaYuk(), ...rozilikYuk() }) });
             const d = await r.json();
             natijaRef.current(d.ok ? { ok: true, rol: d.rol, yangi: !!d.yangi, demo: !!d.demo, ulandi: !!d.ulandi } : { ok: false, xato: d.xato || 'Google bilan kirib bo‘lmadi' });
           } catch { natijaRef.current({ ok: false, xato: 'Tarmoq xatosi' }); }

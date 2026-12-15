@@ -50,7 +50,7 @@ export type BHujjatDaromad = { qatorlar: BHujjatDaromadQator[]; token_som: numbe
 
 type Javob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 
-export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat' | 'disk' | 'hujjat_daromad' | 'manba' | 'stir_navbat' | 'kamchilik' | 'kamchilik_paket' | 'kamchilik_sozlama' | 'sinov_shubhali' | 'schetlar' | 'rekvizit', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
+export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat' | 'disk' | 'hujjat_daromad' | 'manba' | 'stir_navbat' | 'kamchilik' | 'kamchilik_paket' | 'kamchilik_sozlama' | 'sinov_shubhali' | 'schetlar' | 'rekvizit' | 'rozilik', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
   const q = new URLSearchParams({ bolim });
   for (const [k, v] of Object.entries(p)) if (v != null && v !== '') q.set(k, String(v));
   try {

@@ -37,6 +37,8 @@ const OQISH: Record<string, string> = {
   kamchilik_sozlama: 't2_kamchilik_sozlama_ol_v1',
   /* 15.12: «Shubhali ro'yxatlar» — sinov bonusi himoyasi: takroriy IP / telefon_band akkauntlar + sozlamalar (faqat superadmin, bazada tekshiriladi). */
   sinov_shubhali: 't2_token_sinov_shubhali_royxat_v1',
+  /* Huquqiy rozilik daftari: jami/to'liq/yo'q statistikasi va har foydalanuvchining hujjat versiyasi + vaqti (20270212004975). */
+  rozilik: 't2_boshqaruv_rozilik_v1',
   /* 15.12: B2B schetlar va bizning rekvizitlar — (faqat superadmin, bazada tekshiriladi). */
   schetlar: 't2_token_schet_boshqaruv_royxat_v1',
   rekvizit: 't2_token_rekvizit_ol_v1',
@@ -184,6 +186,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   if (bolim === 'schetlar') { const h = u.searchParams.get('holat'); yuk.p_holat = h && /^[a-z]{2,15}$/.test(h) ? h : null; }
   if (bolim === 'tolovlar') { const h = u.searchParams.get('holat'); yuk.p_holat = h && /^[a-z]{2,15}$/.test(h) ? h : null; }
   if (bolim === 'disk') yuk.p_limit = 500;
+  if (bolim === 'rozilik') { yuk.p_limit = 100; yuk.p_qidiruv = q ? q.slice(0, 100) : null; }
   if (bolim === 'manba') { const kun = Number(u.searchParams.get('kun')); yuk.p_kun = Number.isInteger(kun) && kun >= 1 && kun <= 365 ? kun : 30; yuk.p_limit = 50; }
   if (bolim === 'kamchilik') {
     const f = (n: string) => { const v = u.searchParams.get(n); return v && /^[a-z_]{2,30}$/.test(v) ? v : null; };

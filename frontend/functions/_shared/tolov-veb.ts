@@ -4,6 +4,7 @@
  */
 import { tekshir } from './auth';
 import { md5Hex } from './md5';
+import { sinovRejimi, sinovYopiq } from './rejim';
 import { saytUrl } from './telegram';
 import { clickCheckoutUrl, clickYoqilgan, OCHIRILGAN, paymeCheckoutUrl, paymeYoqilgan, supabaseRpc, tolovSinov, type TolovEnv, type TolovRpc } from './tolov-provayder';
 
@@ -28,6 +29,7 @@ const BUYURTMA_XATO: Record<string, [number, string]> = {
 /** POST /api/tolov/buyurtma {kompaniya_id, paket_kod, usul: 'payme'|'click', operation_id, til?} -> {ok, sorov_id, url}. */
 export async function buyurtmaYarat(req: Request, env: TolovEnv, rpc: TolovRpc = supabaseRpc(env)): Promise<Response> {
   const a = await aktor(req, env); if (a instanceof Response) return a;
+  if (sinovRejimi()) return sinovYopiq();   // sessiya tekshiruvidan KEYIN: sessiyasiz so'rov avvalgidek 401
   if (!(req.headers.get('content-type') ?? '').includes('application/json')) return json({ ok: false, code: 'SOROV_NOTOGRI' }, 415);
   let b: Record<string, unknown>;
   try { b = await req.json() as Record<string, unknown>; } catch { return json({ ok: false, code: 'SOROV_NOTOGRI' }, 400); }
@@ -66,7 +68,7 @@ export async function buyurtmaHolat(req: Request, env: TolovEnv, rpc: TolovRpc =
 /** GET /api/tolov/sozlama — qaysi provayder yoqilgan (UI yashiradi) + paket placeholder belgilari. Sirlar HECH QACHON qaytmaydi. */
 export async function tolovSozlama(req: Request, env: TolovEnv, rpc: TolovRpc = supabaseRpc(env)): Promise<Response> {
   const a = await aktor(req, env); if (a instanceof Response) return a;
-  const payme = paymeYoqilgan(env); const click = clickYoqilgan(env);
+  const payme = !sinovRejimi() && paymeYoqilgan(env); const click = !sinovRejimi() && clickYoqilgan(env);
   let paketlar: unknown[] = [];
   if (payme || click) { try { const r = await rpc('t2_token_tolov_paket_holat_v1', {}); paketlar = Array.isArray(r) ? r : []; } catch { /* narx belgisi bo'lmasa UI paketni baribir ko'rsatadi, buyurtma serverda tekshiriladi */ } }
   return json({ ok: true, payme, click, sinov: tolovSinov(env), paketlar });

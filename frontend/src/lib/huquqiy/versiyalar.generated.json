@@ -1,0 +1,17 @@
+{
+  "shartlar": {
+    "versiya": "2026-12-16",
+    "hash": "4ebd627e464903756e51b8b72018f5a1b6539d3fd5a240a25115d4bc723ccac5",
+    "sahifa": "/sinov-shartlar"
+  },
+  "maxfiylik": {
+    "versiya": "2026-12-16",
+    "hash": "39431a4db33a4db3e86efca725abce10d902501500a4e577be288d0d15f95204",
+    "sahifa": "/maxfiylik-siyosati"
+  },
+  "shaxsiy_malumot": {
+    "versiya": "2026-12-16",
+    "hash": "5db42356607fb350b9a75cb565ddd60a8a5c2504f141e12d8afe5ac668feaf86",
+    "sahifa": "/rozilik"
+  }
+}

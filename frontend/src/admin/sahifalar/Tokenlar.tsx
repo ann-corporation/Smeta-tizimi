@@ -11,6 +11,8 @@ import { TolovNatija } from './TolovNatija';
 import { qqsBilan, sonMatn } from '../../lib/kvitansiya/qqs';
 import { TokenKvitansiyalar } from './TokenKvitansiyalar';
 import { SchetBolim } from './SchetBolim';
+import { SinovToldirish } from '../../components/sinov/SinovToldirish';
+import { SINOV_REJIMI } from '../../lib/sayt/rekvizit';
 import { t, tilLocale } from '../../i18n/til';
 import { DiskRejalari } from '../../hujjat-maydoni/DiskRejalari';
 import { balansOlchov, kunlikSarf, type KunSarf } from '../../lib/token-korinish';
@@ -120,6 +122,8 @@ export function Tokenlar() {
   const [onlaynBand, setOnlaynBand] = useState<TolovProvayder | null>(null);
   const onlaynOp = useRef(new Map<string, string>());   // paket+usul bo'yicha operation_id: qayta bosish bir xil buyurtmani qaytaradi, boshqa paket — yangisi
   useEffect(() => { void tolovSozlamaOl().then(setOnlayn); }, []);
+  /* Sinov rejimi: mijoz uchun onlayn to'lov, bank o'tkazmasi va schet yopiq (tokenni administrator qo'lda beradi); superadmin hammasini ko'radi. */
+  const sinovMijoz = SINOV_REJIMI && !h?.superadmin;
   const tanlanganPlaceholder = !!onlayn?.paketlar.find((p) => p.kod === paket)?.placeholder;
   async function onlaynTolash(usul: TolovProvayder) {
     if (!kid || !paket || onlaynBand) return;
@@ -199,6 +203,7 @@ export function Tokenlar() {
                 </button>
               ))}
             </div>
+            {sinovMijoz ? <SinovToldirish /> : <>
             {(onlayn?.payme || onlayn?.click) && (
               <div className="mt-3 space-y-2" data-testid="onlayn-tolov">
                 <div className="flex flex-wrap items-center gap-2">
@@ -226,6 +231,7 @@ export function Tokenlar() {
               {malumot.trim().length > 0 && malumot.trim().length < 4 && <p className="text-[11px] text-text-mute">{t('Kamida 4 belgi yozing: chek raqami yoki karta oxirgi 4 raqami.')}</p>}
             </div>
             <div className="mt-3"><SchetBolim kid={kid} paket={paket} paketNom={h.paketlar.find((p) => p.kod === paket)?.nom ?? paket} onYangila={() => void yukla()} /></div>
+            </>}
             {h.sorovlar.length > 0 && (
               <div className="fz-table-wrap mt-3"><table className="fz-table">
                 <thead><tr><th>{t('Soʻrov')}</th><th className="fz-c-num">{t('Token')}</th><th className="fz-c-num">{t('Summa, soʻm')}</th><th>{t('Holat')}</th></tr></thead>
