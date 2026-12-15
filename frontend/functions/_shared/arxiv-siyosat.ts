@@ -35,6 +35,7 @@ export const ARXIV_SIYOSATLARI: readonly ArxivSiyosat[] = [
   QATOR('t2_audit_log', 'id', 'bigint', 'yaratilgan_vaqt', 7, 'audit jurnali'),
   QATOR('t2_f2_import_draft_qator', 'id', 'bigint', 'yaratildi', 7, 'F2 import qoralama qatorlari; hal qilinmaganlari qoladi', { ustun: 'holat', emas: 'hal_qilinmagan' }),
   { jadval: 'snapshot.bolak_mazmun', rejim: 'snapshot-sovuq', saqlashKun: 30, format: 'json.gz', tiklash: 'snapshot.sovuq_tikla', izoh: 'snapshot blok mazmuni; 30 kundan eskisi R2 ga' },
+  SAQLANADI('t2_royxat_hujjat_versiya', "huquqiy hujjat versiyalari/xeshi: dalil, o'chirilmaydi — egasi 2026-12-16 tasdiqladi"),
   SAQLANADI('t2_token_sinov_audit', 'sinov bonusi himoyasi audit izi (kim/qachon/nega ushlandi, berildi, bekor): kichik, moliyaviy dalil - o\'chirilmaydi va arxivga o\'tkazilmaydi'),
   SAQLANADI('t2_kompaniya_eksport_log', 'kompaniya ma\'lumoti eksporti jurnali (soatiga 1 marta limit va audit uchun); kichik (kompaniya soatiga bitta qator), sovuq arxivga o\'tkazilmaydi; egasi 2026-12-15 tasdiqladi'),
   SAQLANADI('t2_telefon_gateway_log', 'telefon tasdiqlash so\'rovlari (IP xeshi, holat, request_id): limit/byudjet hisobi shu jadvaldan; kichik (kuniga <= kunlik_limit qator), sovuq arxivga o\'tkazilmaydi'),

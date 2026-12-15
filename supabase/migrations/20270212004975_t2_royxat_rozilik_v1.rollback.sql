@@ -11,5 +11,6 @@ drop trigger if exists t2_royxat_rozilik_ozgarmas on public.t2_royxat_rozilik;
 drop trigger if exists t2_royxat_rozilik_truncate on public.t2_royxat_rozilik;
 drop table if exists public.t2_royxat_rozilik;
 drop function if exists public._t2_royxat_rozilik_ozgarmas_v1();
+do $$ begin if to_regclass('public.t2_arxiv_siyosat') is not null then delete from public.t2_arxiv_siyosat where jadval = 't2_royxat_hujjat_versiya'; end if; end $$;
 drop table if exists public.t2_royxat_hujjat_versiya;
 commit;

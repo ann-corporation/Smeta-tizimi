@@ -185,4 +185,13 @@ grant execute on function public.t2_royxat_rozilik_holat_v1(bigint) to service_r
 grant execute on function public.t2_royxat_rozilik_yoz_v1(bigint, jsonb, text, text, text, text, uuid, text) to service_role;
 grant execute on function public.t2_royxat_rozilik_qaytar_v1(bigint, text, text, text, text, uuid) to service_role;
 grant execute on function public.t2_boshqaruv_rozilik_v1(bigint, integer, text) to service_role;
+-- Saqlash siyosati reyestri (egasi 2026-12-16 tasdiqladi): hujjat versiyalari dalil, o'chirilmaydi.
+do $$ begin
+  if to_regclass('public.t2_arxiv_siyosat') is not null then
+    insert into public.t2_arxiv_siyosat (jadval, rejim, saqlash_kun, kalit, kalit_tur, vaqt, shart_ustun, shart_emas, format, tiklash, izoh) values
+    ('t2_royxat_hujjat_versiya', 'saqlanadi', null, null, null, null, null, null, '-', '-', 'huquqiy hujjat versiyalari/xeshi: dalil, o''chirilmaydi')
+    on conflict (jadval) do nothing;
+  end if;
+end $$;
+
 commit;
