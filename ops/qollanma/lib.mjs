@@ -30,11 +30,18 @@ export async function faolKompaniya(page) {
 /** Kompaniya nomi: /api/company?me=1 (ilovaning o'z manbasi). */
 export async function kompaniyaNomi(page, id) {
   return page.evaluate(async (hedef) => {
-    const r = await fetch('/api/company?me=1', { credentials: 'include' });
-    if (!r.ok) return null;
-    const j = await r.json();
-    const k = [...(j.context_kompaniyalar || []), ...(j.azoliklar || [])].find((x) => Number(x.kompaniya_id) === Number(hedef));
-    return k?.nom ?? null;
+    for (let urinish = 0; urinish < 4; urinish++) {
+      try {
+        const r = await fetch('/api/company?me=1', { credentials: 'include' });
+        if (r.ok) {
+          const j = await r.json();
+          const k = [...(j.context_kompaniyalar || []), ...(j.azoliklar || [])].find((x) => Number(x.kompaniya_id ?? x.id) === Number(hedef));
+          if (k?.nom) return k.nom;
+        }
+      } catch { /* qayta urinamiz */ }
+      await new Promise((ok) => setTimeout(ok, 1500));
+    }
+    return null;
   }, Number(id));
 }
 
@@ -77,10 +84,18 @@ export async function kompaniyagaOt(page, cfg, id) {
   return xavfsizlikTekshir(page, cfg, id);
 }
 
+/** Birinchi kirish «Qaysi modullar kerak?» oynasini faqat shu skript brauzerida o'tkazib yuborish (= «Keyinroq»; serverda tanlov o'zgarmaydi). */
+export async function modulOynasiniOtkaz(ctx, cfg) {
+  await ctx.addInitScript((ids) => { try { for (const id of ids) localStorage.setItem(`fz-modullarim-korildi:${id}`, '1'); } catch { /* */ } }, cfg.ruxsatKompaniyalar.map(Number));
+}
+
 export async function yuklanishniKut(page, cfg) {
   try { await page.waitForLoadState('networkidle', { timeout: 8000 }); } catch { /* ba'zi sahifalar oqim ochiq ushlaydi */ }
   try { await page.waitForFunction(() => !/Yuklanmoqda|Загрузка/.test(document.body.innerText), null, { timeout: cfg.kutish.sahifaMs }); } catch { /* davom */ }
   await page.waitForTimeout(cfg.kutish.qoshimchaMs);
+  // Kompaniyadagi birinchi kirish oynasi («Qaysi modullar kerak?»): tanlov qilmaymiz, «Keyinroq» (faqat shu brauzer localStorage).
+  const keyin = page.getByRole('button', { name: /^Keyinroq/ }).first();
+  if (await keyin.isVisible().catch(() => false)) { await keyin.click().catch(() => {}); await page.waitForTimeout(400); }
 }
 
 /** Telefon/email va sozlangan selektorlarni blur qiladi (suratga va videoga ta'sir qiladi). */

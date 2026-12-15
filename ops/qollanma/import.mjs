@@ -7,7 +7,7 @@
 import { mkdirSync, existsSync, statSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { playwright, sozlama, baza, SESSIYA, sessiyaBor, CHIQISH, PAPKA, kompaniyagaOt, xavfsizlikTekshir, yuklanishniKut, maskala } from './lib.mjs';
+import { playwright, sozlama, baza, SESSIYA, sessiyaBor, CHIQISH, PAPKA, kompaniyagaOt, xavfsizlikTekshir, yuklanishniKut, maskala, modulOynasiniOtkaz } from './lib.mjs';
 
 const cfg = sozlama();
 const B = baza(cfg);
@@ -21,6 +21,7 @@ const tmp = join(PAPKA, '.tmp-video'); mkdirSync(tmp, { recursive: true });
 const { chromium } = playwright();
 const brauzer = await chromium.launch({ headless: true, slowMo: 350 });   // o'qiladigan sur'at
 const ctx = await brauzer.newContext({ storageState: SESSIYA, viewport: cfg.viewport.desktop, deviceScaleFactor: cfg.deviceScaleFactor, locale: 'uz-UZ', recordVideo: { dir: tmp, size: { width: 1280, height: 720 } } });
+await modulOynasiniOtkaz(ctx, cfg);
 await ctx.addInitScript(() => {   // kursor va bosish halqasi (video uchun)
   addEventListener('DOMContentLoaded', () => {
     const d = document.createElement('div');
@@ -51,23 +52,26 @@ try {
   await page.goto(B + '/q/a/obyektlar', { waitUntil: 'domcontentloaded' }); await yuklanishniKut(page, cfg);
   await xavfsizlikTekshir(page, cfg, cfg.import.kompaniya);
   await kadr('obyektlar');
-  if (!(await bos(page.getByText(cfg.import.obyektNomi, { exact: false }), `obyekt "${cfg.import.obyektNomi}"`, false))) throw new Error('Obyekt topilmadi');
+  await bos(page.getByText(cfg.import.obyektNomi, { exact: false }).filter({ visible: true }), `obyekt "${cfg.import.obyektNomi}"`);   // ro'yxatda loyiha yopiq bo'lishi mumkin: keyin select orqali tanlanadi
   await kadr('obyekt-ochildi');
   // import ekrani: "Smeta va fakt" sahifasida obyekt tanlab, "Smeta yuklash" yorlig'i
-  await page.goto(B + '/q/a/holat', { waitUntil: 'domcontentloaded' }); await yuklanishniKut(page, cfg);
-  const sel = page.locator('select').first();
-  const qiymat = await sel.locator('option', { hasText: cfg.import.obyektNomi }).first().getAttribute('value').catch(() => null);
-  if (qiymat) await sel.selectOption(qiymat); else console.warn("  ! obyekt select da topilmadi - joriy tanlov bilan davom");
-  await yuklanishniKut(page, cfg);
-  await bos(page.getByText('Smeta yuklash', { exact: false }), 'Smeta yuklash yorlig\'i');
+  const OBYEKT_ID = Number(cfg.import.obyektId || 580);   // aniq marshrut: /q/a/holat/:id (HolatNative)
+  await page.goto(B + `/q/a/holat/${OBYEKT_ID}`, { waitUntil: 'domcontentloaded' }); await yuklanishniKut(page, cfg);
+  // Kontent /q/a/* qobig'ida iframe ichida (/admin/holat/580) ochiladi.
+  const fr = page.frameLocator(`iframe[src*="/admin/holat/${OBYEKT_ID}"]`);
+  await fr.getByRole('heading', { name: cfg.import.obyektNomi }).first().waitFor({ state: 'visible', timeout: 30000 })
+    .catch(() => { throw new Error(`Obyekt ${OBYEKT_ID} sahifasida "${cfg.import.obyektNomi}" ko'rinmadi: boshqa obyektga yuklamaslik uchun to'xtatildi`); });
+  await xavfsizlikTekshir(page, cfg, cfg.import.kompaniya);
+  await kadr('obyekt-ochildi-holat');
+  await bos(fr.getByRole('button', { name: 'Smeta yuklash' }).first().or(fr.getByText('Smeta yuklash', { exact: true })), 'Smeta yuklash yorlig\'i');
   await kadr('yuklash-ekrani');
-  await page.locator('input[type=file]').first().setInputFiles(fayl);   // haqiqiy import ekranidagi fayl maydoni
+  await fr.locator('input[type=file]').first().setInputFiles(fayl);   // haqiqiy import ekranidagi fayl maydoni
   console.log('  fayl yuklandi:', fayl);
   await kadr('fayl-tanlandi', 2500);
   // Import ustasi: har qadamda "oldinga" tugmasini bosamiz (daraxt/ko'rik, tasdiq). Tugmalar nomi UI dan.
   const oldinga = /^(Davom|Keyingi|Ko['‘’ʻ]rik|Import qilish|Importni boshlash|Tasdiqlash|Yakunlash|Boshlash|Yuklash)/i;
   for (let q = 1; q <= 8; q++) {
-    const t = page.getByRole('button', { name: oldinga }).first();
+    const t = fr.getByRole('button', { name: oldinga }).first();
     if (!(await t.isVisible().catch(() => false))) break;
     const nom = (await t.innerText().catch(() => 'qadam')).trim().slice(0, 30);
     await kadr(`qadam-${q}`, 2200);
@@ -75,9 +79,9 @@ try {
     await page.waitForTimeout(2500);
   }
   // qatorlar paydo bo'lishini kutamiz (import tugaguncha)
-  await page.waitForFunction(() => /Jamlar hisoblandi|qator|Ish varag|Daraxt/i.test(document.body.innerText), null, { timeout: 120000 }).catch(() => console.warn('  ! qatorlar paydo bo\'lishi tasdiqlanmadi'));
+  await fr.getByText(/Jamlar hisoblandi|Import (yakunlandi|qilindi)|\d+\s+qator/i).first().waitFor({ timeout: 120000 }).catch(() => console.warn('  ! qatorlar paydo bo\'lishi tasdiqlanmadi'));
   await kadr('natija-jamlar', 3000);
-  await bos(page.getByText("Ish varag'i", { exact: false }), "Ish varag'i ko'rinishi");
+  await bos(fr.getByText("Ish varag'i", { exact: false }), "Ish varag'i ko'rinishi");
   await kadr('natija-qatorlar', 3500);
   await page.mouse.wheel(0, 500); await page.waitForTimeout(1500);
   await kadr('natija-pastga', 2500);

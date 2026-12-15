@@ -4,7 +4,7 @@
 import { mkdirSync, statSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { playwright, sozlama, baza, SESSIYA, sessiyaBor, CHIQISH, PAPKA, kompaniyagaOt, xavfsizlikTekshir, stsenariyKompaniya, yuklanishniKut, maskala, qadamlar } from './lib.mjs';
+import { playwright, sozlama, baza, SESSIYA, sessiyaBor, CHIQISH, PAPKA, kompaniyagaOt, xavfsizlikTekshir, stsenariyKompaniya, yuklanishniKut, maskala, qadamlar, modulOynasiniOtkaz } from './lib.mjs';
 
 const arg = process.argv.slice(2);
 const bayroq = (n) => { const i = arg.indexOf('--' + n); return i >= 0 ? arg[i + 1] : undefined; };
@@ -23,13 +23,13 @@ const { chromium } = playwright();
 const brauzer = await chromium.launch({ headless: true });
 const natija = []; const xatolar = [];
 
-const yangiKontekst = (mobil, { ochiq = false, video = false } = {}) => brauzer.newContext({
+const yangiKontekst = async (mobil, { ochiq = false, video = false } = {}) => { const c = await brauzer.newContext({
   ...(ochiq ? {} : { storageState: SESSIYA }),
   viewport: mobil ? cfg.viewport.mobil : cfg.viewport.desktop,
   deviceScaleFactor: cfg.deviceScaleFactor,
   isMobile: mobil, hasTouch: mobil, locale: 'uz-UZ',
   ...(video ? { recordVideo: { dir: join(PAPKA, '.tmp-video'), size: { width: 1280, height: 720 } } } : {}),
-});
+}); await modulOynasiniOtkaz(c, cfg); return c; };
 
 async function sahifaOch(page, yol, kompaniya, ochiq) {
   await page.goto(B + (kompaniya != null ? '/q/bosh' : yol), { waitUntil: 'domcontentloaded' });
