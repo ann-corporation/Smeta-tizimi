@@ -29,6 +29,20 @@ export async function faolKompaniya(page) {
 
 /** Kompaniya nomi: /api/company?me=1 (ilovaning o'z manbasi). */
 export async function kompaniyaNomi(page, id) {
+  // Sahifa ichidagi fetch brauzerning ochiq oqimlari (SSE) tufayli ba'zan osilib qoladi: sessiya cookie si bilan
+  // brauzerdan tashqari (APIRequestContext) so'raymiz - manba o'sha /api/company?me=1, tekshiruv xuddi shunday qat'iy.
+  try {
+    const u = new URL(page.url()).origin + '/api/company?me=1';
+    for (let urinish = 0; urinish < 3; urinish++) {
+      const r = await page.context().request.get(u, { timeout: 30000 }).catch(() => null);
+      if (r?.ok()) {
+        const j = await r.json();
+        const k = [...(j.context_kompaniyalar || []), ...(j.azoliklar || [])].find((x) => Number(x.kompaniya_id ?? x.id) === Number(id));
+        if (k?.nom) return k.nom;
+      }
+      await new Promise((ok) => setTimeout(ok, 1500));
+    }
+  } catch { /* quyidagi zaxira yo'l */ }
   return page.evaluate(async (hedef) => {
     for (let urinish = 0; urinish < 4; urinish++) {
       try {
@@ -102,7 +116,24 @@ export async function yuklanishniKut(page, cfg) {
 /** Telefon/email va sozlangan selektorlarni blur qiladi (suratga va videoga ta'sir qiladi). */
 export async function maskala(page, cfg) {
   const { selektorlar, matnRegex, blurPx } = cfg.maska;
-  await page.addStyleTag({ content: `${selektorlar.join(',')},.qollanma-maska{filter:blur(${blurPx}px)!important}` }).catch(() => {});
+  const css = `${selektorlar.join(',')},.qollanma-maska{filter:blur(${blurPx}px)!important}`;
+  await riozilikOynasi(page);
+  // /q/a/* qobig'ida kontent iframe ichida: har bir freymga (asosiy sahifa ham) qo'llaymiz
+  for (const fr of page.frames()) {
+    await fr.addStyleTag({ content: css }).catch(() => {});
+    await freymMaskala(fr, matnRegex);
+  }
+}
+
+/** Egasining huquqiy roziligi oynasi: HECH QACHON bosilmaydi/aylanib o'tilmaydi - skript to'xtaydi. */
+export async function riozilikOynasi(page) {
+  for (const fr of page.frames()) {
+    const bor = await fr.evaluate(() => /Davom etish uchun hujjatlarni qabul qiling/i.test(document.body?.innerText || '')).catch(() => false);
+    if (bor) throw new Error("ROZILIK: Egasi rozilikni qabul qilishi kerak (huquqiy rozilik oynasi ochiq). Skript to'xtatildi.");
+  }
+}
+
+async function freymMaskala(page, matnRegex) {
   await page.evaluate((res) => {
     const rx = res.map((r) => new RegExp(r));
     const yur = () => {

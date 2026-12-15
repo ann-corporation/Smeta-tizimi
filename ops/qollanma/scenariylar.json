@@ -28,7 +28,8 @@
     ],
     "matnRegex": [
       "\\+?998[\\s\\-()]*\\d{2}[\\s\\-()]*\\d{3}[\\s\\-]*\\d{2}[\\s\\-]*\\d{2}",
-      "[\\w.+-]+@[\\w-]+\\.[\\w.-]+"
+      "[\\w.+-]+@[\\w-]+\\.[\\w.-]+",
+      "Anvar|Akhatkhulov|Ahatqulov|Axatqulov"
     ],
     "blurPx": 9,
     "izoh": "Selektorlar va matn regexlari (telefon, email) blur qilinadi. Foydalanuvchi menyusi selektori o'zgarsa shu yerga qo'shing."
