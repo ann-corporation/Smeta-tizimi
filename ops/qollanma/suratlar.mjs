@@ -42,9 +42,15 @@ function obyektliYol(yol, kompaniya) {
 }
 
 async function yuklandiKut(page) {
-  for (let i = 0; i < 20; i++) {
-    const yuklanmoqda = (await Promise.all(page.frames().map((f) => f.evaluate(() => /Yuklanmoqda/.test(document.body?.innerText || '')).catch(() => false)))).some(Boolean);
-    if (!yuklanmoqda) return;
+  for (let i = 0; i < 30; i++) {
+    // tayyor = «Yuklanmoqda» yo'q, skelet (animate-pulse/skeleton/aria-busy) yo'q va freymlarda yetarli matn bor
+    const holat = await Promise.all(page.frames().map((f) => f.evaluate(() => ({
+      yuk: /Yuklanmoqda/.test(document.body?.innerText || ''),
+      skelet: [...document.querySelectorAll('.animate-pulse,[class*="skeleton" i],[class*="shimmer" i],[aria-busy="true"]')].some((e) => e.getBoundingClientRect().width > 20),
+      uzunlik: (document.body?.innerText || '').trim().length,
+    })).catch(() => ({ yuk: false, skelet: false, uzunlik: 0 }))));
+    const yuk = holat.some((h) => h.yuk || h.skelet); const matn = holat.reduce((a, h) => a + h.uzunlik, 0);
+    if (!yuk && matn > 80) return;
     await page.waitForTimeout(2000);
   }
   throw new Error('Timeout: sahifa «Yuklanmoqda» holatida qoldi');
