@@ -55,6 +55,8 @@ const OQISH: Record<string, string> = {
   aosr_dalil: 't2_aosr_dalil_v1',
   aosr_remarklar: 't2_aosr_remarklar_v1',
   nazorat_aosr_stol: 't2_nazorat_aosr_stol_v1',
+  eslatmalar: 't2_tomon_eslatmalar_v1',          // 20270212004995: faqat o'z kompaniyam yozgan / menga qaratilgan eslatmalar
+  f2_eslatma_bayroq: 't2_f2_eslatma_bayroq_v1',    // 20270212004995: F-2 qoralamasi uchun kritik eslatma bayrog'i (faqat o'qish)
   /* Nazorat = funksiya (buyurtmachi xodimi / vakil / ichki / mustaqil) */
   nazorat_sozlama: 't2_nazorat_sozlama_ol_v1',
   nazorat_tayinlar: 't2_nazorat_tayinlar_v1',
@@ -172,6 +174,22 @@ export function bandlarniTozala(v: unknown): Yuk[] | string {
 }
 
 /** Yozish amalini RPC yukiga aylantiradi (xato bo'lsa — matn). Kod xeshi alohida (async) `yukTayyorla` da. */
+/** 20270212004995: eslatma (remark/predpisaniya) + smeta qatori + foto - atomik yadro yuki. Alohida gateway amali EMAS: murojaat_yarat ning kengaytmasi. */
+function eslatmaYuki(so: Yuk, p_kompaniya_id: number): Yuk | string {
+      if (!sonmi(so.aloqa_id) || !['remark', 'predpisaniya'].includes(String(so.turi ?? ''))) return 'aloqa_id va turi (remark/predpisaniya) kerak';
+      const sarlavha = matn(so.sarlavha, 200);
+      if (!sarlavha || sarlavha.length < 3) return 'Sarlavha kamida 3 belgi';
+      const muhimlik = so.muhimlik == null || so.muhimlik === '' ? 'oddiy' : String(so.muhimlik);
+      if (!['past', 'oddiy', 'yuqori', 'kritik'].includes(muhimlik)) return 'muhimlik: past | oddiy | yuqori | kritik';
+      const muddat = so.muddat == null || so.muddat === '' ? null : String(so.muddat);
+      if (muddat != null && !/^\d{4}-\d{2}-\d{2}$/.test(muddat)) return 'muddat YYYY-MM-DD bo‘lishi kerak';
+      const idlar = Array.isArray(so.document_ids) ? (so.document_ids as unknown[]) : [];
+      if (idlar.length > 20 || !idlar.every(sonmi)) return 'document_ids: ko‘pi bilan 20 ta musbat son';
+      if (!sonmi(so.obyekt_id) && !sonmi(so.qator_id)) return 'obyekt_id yoki qator_id kerak';
+      return { p_kompaniya_id, p_aloqa_id: son(so.aloqa_id), p_turi: String(so.turi), p_sarlavha: sarlavha, p_matn: matn(so.matn, 4000), p_muhimlik: muhimlik, p_muddat: muddat,
+               p_obyekt_id: ixtSon(so.obyekt_id), p_qator_id: ixtSon(so.qator_id), p_joy: matn(so.joy, 300), p_document_ids: idlar.map(Number), p_operation_id: opId(so.operation_id) };
+}
+
 export function yozishYuki(amal: string, so: Yuk): Yuk | string {
   if (!sonmi(so.kompaniya_id)) return 'kompaniya_id kerak';
   const p_kompaniya_id = son(so.kompaniya_id);
@@ -270,6 +288,8 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       return { p_kompaniya_id, p_aloqa_id: a, p_taqdim_id: t, p_matn: m };
     }
     case 'murojaat_yarat': {
+      // 20270212004995: smeta qatori va/yoki foto bilan kelsa - atomik eslatma yadrosiga (alohida amal ochilmaydi).
+      if (so.qator_id != null || (Array.isArray(so.document_ids) && so.document_ids.length > 0)) return eslatmaYuki(so, p_kompaniya_id);
       if (!sonmi(so.aloqa_id) || !KALIT.test(String(so.turi ?? ''))) return 'aloqa_id va turi kerak';
       const sarlavha = matn(so.sarlavha, 200);
       if (!sarlavha || sarlavha.length < 3) return 'Sarlavha kamida 3 belgi';
@@ -465,6 +485,11 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
     case 'aosr_korik': return sonmi(q.get('taqdim_id')) ? { p_kompaniya_id, p_taqdim_id: Number(q.get('taqdim_id')) } : 'taqdim_id kerak';
     case 'f2_tekshiruv': return sonmi(q.get('taqdim_id')) || sonmi(q.get('akt_id')) ? { p_kompaniya_id, p_taqdim_id: ixtSon(q.get('taqdim_id')), p_akt_id: ixtSon(q.get('akt_id')) } : 'taqdim_id yoki akt_id kerak';
     case 'aosr_qamrov': return sonmi(q.get('taqdim_id')) || sonmi(q.get('akt_id')) ? { p_kompaniya_id, p_taqdim_id: ixtSon(q.get('taqdim_id')), p_akt_id: ixtSon(q.get('akt_id')) } : 'taqdim_id yoki akt_id kerak';
+    case 'eslatmalar': {
+      const y = q.get('yonalish'), h = q.get('holat');
+      return { p_kompaniya_id, p_yonalish: y === 'menga' || y === 'mendan' ? y : null, p_holat: h && /^[a-z_]{3,20}$/.test(h) ? h : null, p_obyekt_id: ixtSon(q.get('obyekt_id')), p_qator_id: ixtSon(q.get('qator_id')), p_limit: Math.min(ixtSon(q.get('limit')) ?? 100, 200) };
+    }
+    case 'f2_eslatma_bayroq': return sonmi(q.get('obyekt_id')) || sonmi(q.get('akt_id')) ? { p_kompaniya_id, p_obyekt_id: ixtSon(q.get('obyekt_id')), p_akt_id: ixtSon(q.get('akt_id')) } : 'obyekt_id yoki akt_id kerak';
     case 'aosr_dalil': case 'aosr_remarklar': return sonmi(q.get('aosr_id')) ? { p_kompaniya_id, p_aosr_id: Number(q.get('aosr_id')) } : 'aosr_id kerak';
     case 'nazorat_aosr_stol': {
       const f = q.get('filtr') || 'kutayotgan';
@@ -577,10 +602,11 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   let so: Yuk = {};
   try { so = await ctx.request.json(); } catch { return Response.json({ ok: false, error: 'Noto‘g‘ri so‘rov' }, { status: 400 }); }
   const amal = String(so.amal || '');
-  const nom = YOZISH[amal];
+  let nom = YOZISH[amal];
   if (!nom) return Response.json({ ok: false, error: 'Amal ochiq emas' }, { status: 400 });
   const yuk = yozishYuki(amal, so);
   if (typeof yuk === 'string') return Response.json({ ok: false, error: yuk }, { status: 400 });
+  if (amal === 'murojaat_yarat' && 'p_document_ids' in yuk) nom = 't2_tomon_eslatma_yoz_v1';
   // Taklif kodi: ochiq kod bazaga HECH QACHON bormaydi.
   let ochiqKod: string | null = null;
   if (amal === 'taklif' || amal === 'ulash') { ochiqKod = yangiKod(); yuk.p_kod_xesh = await kodXeshi(ochiqKod); }
