@@ -221,7 +221,9 @@ export const kompaniyaOziOch = (i: KompaniyaYaratInput) => post('ozi_och', i);
 
 /** 2026-11-17: sinov ish joyi (1000 token, bir marta) va demo namuna; holat — balans/demo/boshlash mumkinmi. */
 export type SinovHolat = { ok: true; boshlangan: boolean; kompaniya_id: number | null; haqiqiy: boolean; boshlash_mumkin: boolean; demo_obyekt_id: number | null; demo_mavjud: boolean; balans: number | null };
-export const sinovBoshlash = (operation_id: string) => post('sinov_boshlash', { operation_id }) as Promise<{ kompaniya_id: number; bonus_token: number; balans: number }>;
+export const sinovBoshlash = (operation_id: string) => post('sinov_boshlash', { operation_id }) as Promise<SinovBoshlashNatija>;
+/** bonus_token = HAQIQATAN berilgan miqdor (telefon tasdig'i kutilsa 0); bonus_kutmoqda = tasdiqdan keyin beriladigan; bonus_holat: berilgan | kutmoqda | rad | yoq. */
+export type SinovBoshlashNatija = { kompaniya_id: number; bonus_token: number; balans: number; bonus_holat?: 'berilgan' | 'kutmoqda' | 'rad' | 'yoq'; bonus_kutmoqda?: number; bonus_sabab?: string | null };
 export const sinovDemo = (operation_id: string) => post('sinov_demo', { operation_id }) as Promise<{ kompaniya_id: number; demo_obyekt_id: number }>;
 export async function sinovHolatOl(): Promise<SinovHolat> {
   const r = await fetch('/api/company?sinov=1');

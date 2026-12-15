@@ -1,0 +1,234 @@
+{
+  "Telefon raqami noto‘g‘ri (+998 …).": {
+    "ru": "Неверный номер телефона (+998 …).",
+    "en": "Invalid phone number (+998 …)."
+  },
+  "Bu raqam boshqa hisobda. Boshqa raqam yoki usulni tanlang.": {
+    "ru": "Этот номер привязан к другому аккаунту. Выберите другой номер или способ.",
+    "en": "This number belongs to another account. Choose another number or method."
+  },
+  "Bu raqam allaqachon tasdiqlangan.": {
+    "ru": "Этот номер уже подтверждён.",
+    "en": "This number is already verified."
+  },
+  "Juda ko‘p so‘rov. Birozdan keyin urinib ko‘ring.": {
+    "ru": "Слишком много запросов. Попробуйте чуть позже.",
+    "en": "Too many requests. Try again shortly."
+  },
+  "Bu raqamga bugun ko‘p kod yuborilgan. Ertaga urinib ko‘ring.": {
+    "ru": "На этот номер сегодня уже отправлено много кодов. Попробуйте завтра.",
+    "en": "Too many codes were sent to this number today. Try again tomorrow."
+  },
+  "Bugun juda ko‘p urinish. Ertaga urinib ko‘ring.": {
+    "ru": "Сегодня слишком много попыток. Попробуйте завтра.",
+    "en": "Too many attempts today. Try again tomorrow."
+  },
+  "Bugungi kodlar limiti tugadi. Ertaga urinib ko‘ring yoki boshqa usulni tanlang.": {
+    "ru": "Дневной лимит кодов исчерпан. Попробуйте завтра или выберите другой способ.",
+    "en": "Today's code limit is used up. Try tomorrow or choose another method."
+  },
+  "Kod urinishlari tugadi. Yangi kod so‘rang.": {
+    "ru": "Попытки ввода кода закончились. Запросите новый код.",
+    "en": "No code attempts left. Request a new code."
+  },
+  "Faol kod so‘rovi yo‘q. Yangi kod so‘rang.": {
+    "ru": "Нет активного запроса кода. Запросите новый код.",
+    "en": "No active code request. Request a new code."
+  },
+  "Kod muddati tugadi. Yangi kod so‘rang.": {
+    "ru": "Срок действия кода истёк. Запросите новый код.",
+    "en": "The code has expired. Request a new code."
+  },
+  "Kod noto‘g‘ri.": {
+    "ru": "Неверный код.",
+    "en": "Wrong code."
+  },
+  "Kod 4–8 ta raqam.": {
+    "ru": "Код — 4–8 цифр.",
+    "en": "The code is 4–8 digits."
+  },
+  "Bu raqamga Telegramda kod yuborib bo‘lmadi. Boshqa usulni tanlang.": {
+    "ru": "Не удалось отправить код в Telegram на этот номер. Выберите другой способ.",
+    "en": "Could not send a code to this number on Telegram. Choose another method."
+  },
+  "Bajarilmadi. Keyinroq urinib ko‘ring.": {
+    "ru": "Не получилось. Попробуйте позже.",
+    "en": "Failed. Try again later."
+  },
+  "Telefon tasdiqlandi. {n} token hisobingizga qo‘shildi.": {
+    "ru": "Телефон подтверждён. На ваш счёт зачислено токенов: {n}.",
+    "en": "Phone verified. {n} tokens were added to your balance."
+  },
+  "Telefon tasdiqlandi.": {
+    "ru": "Телефон подтверждён.",
+    "en": "Phone verified."
+  },
+  "Telefonni tasdiqlang": {
+    "ru": "Подтвердите телефон",
+    "en": "Verify your phone"
+  },
+  "Telefonni tasdiqlang → {n} token oling": {
+    "ru": "Подтвердите телефон → получите {n} токенов",
+    "en": "Verify your phone → get {n} tokens"
+  },
+  "Telefon raqami": {
+    "ru": "Номер телефона",
+    "en": "Phone number"
+  },
+  "Telegramga kod yuborish": {
+    "ru": "Отправить код в Telegram",
+    "en": "Send code to Telegram"
+  },
+  "Telegramdagi kod": {
+    "ru": "Код из Telegram",
+    "en": "Code from Telegram"
+  },
+  "Raqamni o‘zgartirish": {
+    "ru": "Изменить номер",
+    "en": "Change number"
+  },
+  "Bonusni bekor qilish sababi (auditga yoziladi)": {
+    "ru": "Причина отмены бонуса (запишется в аудит)",
+    "en": "Reason for cancelling the bonus (written to audit)"
+  },
+  "Bonusni berish sababi (auditga yoziladi)": {
+    "ru": "Причина выдачи бонуса (запишется в аудит)",
+    "en": "Reason for granting the bonus (written to audit)"
+  },
+  "Kutmoqda": {
+    "ru": "Ожидает",
+    "en": "Pending"
+  },
+  "Berilgan": {
+    "ru": "Выдан",
+    "en": "Granted"
+  },
+  "Rad (telefon band)": {
+    "ru": "Отказ (телефон занят)",
+    "en": "Denied (phone taken)"
+  },
+  "Bekor qilingan": {
+    "ru": "Отменён",
+    "en": "Cancelled"
+  },
+  "Bir IP dan takroriy ro‘yxat": {
+    "ru": "Повторная регистрация с одного IP",
+    "en": "Repeat signup from one IP"
+  },
+  "Telefon boshqa hisobda bonus olgan": {
+    "ru": "По этому телефону бонус уже получен другим аккаунтом",
+    "en": "This phone already got a bonus on another account"
+  },
+  "Telefon tasdiqlanmagan": {
+    "ru": "Телефон не подтверждён",
+    "en": "Phone not verified"
+  },
+  "Superadmin qarori": {
+    "ru": "Решение суперадмина",
+    "en": "Superadmin decision"
+  },
+  "Shubhali": {
+    "ru": "Подозрительно",
+    "en": "Suspicious"
+  },
+  "tasdiqlangan": {
+    "ru": "подтверждён",
+    "en": "verified"
+  },
+  "yo‘q": {
+    "ru": "нет",
+    "en": "no"
+  },
+  "balans": {
+    "ru": "баланс",
+    "en": "balance"
+  },
+  "Bonusni bekor qilish": {
+    "ru": "Отменить бонус",
+    "en": "Cancel bonus"
+  },
+  "Bonusni berish": {
+    "ru": "Выдать бонус",
+    "en": "Grant bonus"
+  },
+  "Shubhali ro‘yxatlar yo‘q": {
+    "ru": "Подозрительных регистраций нет",
+    "en": "No suspicious signups"
+  },
+  "Shubhali ro‘yxatlar": {
+    "ru": "Подозрительные регистрации",
+    "en": "Suspicious signups"
+  },
+  "Bonus himoyasi sozlamalari": {
+    "ru": "Настройки защиты бонуса",
+    "en": "Bonus protection settings"
+  },
+  "Telefon tasdiqlandi, lekin bu raqam bilan bonus avval olingan. Hisobingiz bonussiz ishlayveradi.": {
+    "ru": "Телефон подтверждён, но бонус по этому номеру уже был получен. Аккаунт работает без бонуса.",
+    "en": "Phone verified, but a bonus was already claimed with this number. Your account works without the bonus."
+  },
+  "Hisobingizda boshqa tasdiqlangan telefon bor.": {
+    "ru": "В аккаунте уже есть другой подтверждённый телефон.",
+    "en": "Your account already has a different verified phone."
+  },
+  "Juda ko‘p urinish. Birozdan keyin urinib ko‘ring.": {
+    "ru": "Слишком много попыток. Попробуйте чуть позже.",
+    "en": "Too many attempts. Try again shortly."
+  },
+  "Muddat tugadi. Qaytadan boshlang.": {
+    "ru": "Срок истёк. Начните заново.",
+    "en": "Time expired. Start again."
+  },
+  "Telegram orqali tasdiqlash hozir yoqilmagan.": {
+    "ru": "Подтверждение через Telegram сейчас не включено.",
+    "en": "Telegram verification is not enabled right now."
+  },
+  "{n} token telefon raqamingiz tasdiqlangach hisobingizga tushadi. Shu paytgacha balans 0 bo‘ladi — bu xato emas.": {
+    "ru": "Токены ({n}) поступят на счёт после подтверждения телефона. До этого баланс 0 — это не ошибка.",
+    "en": "{n} tokens arrive after you verify your phone. Until then the balance is 0 — this is not an error."
+  },
+  "Telefonni tasdiqlash usuli hozircha yoqilmagan, shuning uchun bonusni hozir olib bo‘lmaydi. Usul yoqilgach shu yerda ko‘rinadi. Hisobingiz bonussiz ishlayveradi.": {
+    "ru": "Способ подтверждения телефона пока не включён, поэтому бонус сейчас получить нельзя. Когда способ включат, он появится здесь. Аккаунт работает без бонуса.",
+    "en": "No phone verification method is enabled yet, so the bonus cannot be claimed right now. It will appear here once a method is enabled. Your account works without the bonus."
+  },
+  "Kod Telegramga keladi (SMS emas).": {
+    "ru": "Код придёт в Telegram (не SMS).",
+    "en": "The code arrives in Telegram (not SMS)."
+  },
+  "Telegram botida tasdiqlash": {
+    "ru": "Подтвердить в Telegram-боте",
+    "en": "Verify in the Telegram bot"
+  },
+  "Botda «Raqamimni yuborish» tugmasini bosasiz — kod kiritish shart emas.": {
+    "ru": "В боте нажмите «Отправить мой номер» — вводить код не нужно.",
+    "en": "In the bot you tap “Share my number” — no code to type."
+  },
+  "Telegramda botni oching, moslik raqamini solishtiring va «Raqamimni yuborish» tugmasini bosing:": {
+    "ru": "Откройте бота в Telegram, сверьте контрольное число и нажмите «Отправить мой номер»:",
+    "en": "Open the bot in Telegram, compare the match number and tap “Share my number”:"
+  },
+  "Xush kelibsiz! Hisobingiz tayyor. {n} token olish uchun telefonni tasdiqlang — «Bugun» sahifasida.": {
+    "ru": "Добро пожаловать! Аккаунт готов. Чтобы получить {n} токенов, подтвердите телефон на странице «Сегодня».",
+    "en": "Welcome! Your account is ready. Verify your phone on the “Today” page to get {n} tokens."
+  },
+  "Xush kelibsiz! Hisobingiz tayyor. Birinchi obyektingizni oching.": {
+    "ru": "Добро пожаловать! Аккаунт готов. Создайте свой первый объект.",
+    "en": "Welcome! Your account is ready. Create your first project site."
+  },
+  "Bepul tarif: {n} token — telefon raqamingizni tasdiqlagach. Har hujjat narxi «Tokenlar» bo‘limidagi narx jadvalida. Keyin tarifni «Tokenlar va obuna» bo‘limida tanlaysiz.": {
+    "ru": "Бесплатный тариф: {n} токенов — после подтверждения телефона. Цена каждого документа — в таблице цен раздела «Токены». Затем тариф выбирается в разделе «Токены и подписка».",
+    "en": "Free plan: {n} tokens after you verify your phone. Each document price is in the price table of the “Tokens” section. Then you choose a plan in “Tokens and subscription”."
+  },
+  "Bir bosishda shaxsiy sinov joyingiz ochiladi. {n} token telefon raqamingizni tasdiqlagach hisobingizga tushadi. Kompaniya nomi yoki STIR kerak emas.": {
+    "ru": "Одним нажатием открывается ваше личное пробное пространство. {n} токенов поступят на счёт после подтверждения телефона. Название компании и ИНН не нужны.",
+    "en": "One click opens your personal trial workspace. {n} tokens arrive after you verify your phone. No company name or tax ID needed."
+  },
+  "Sinovni boshlash": {
+    "ru": "Начать пробный период",
+    "en": "Start the trial"
+  },
+  "Token bir marta, telefon tasdiqlangach beriladi. Keyin haqiqiy kompaniyangizni shu joyning o‘zida ochasiz — tokenlaringiz saqlanadi.": {
+    "ru": "Токены выдаются один раз, после подтверждения телефона. Затем вы откроете настоящую компанию здесь же — токены сохранятся.",
+    "en": "Tokens are granted once, after phone verification. Then you open your real company right here — your tokens are kept."
+  }
+}

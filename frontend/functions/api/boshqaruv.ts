@@ -35,6 +35,8 @@ const OQISH: Record<string, string> = {
   kamchilik: 't2_kamchilik_royxat_v1',
   kamchilik_paket: 't2_kamchilik_paket_v1',
   kamchilik_sozlama: 't2_kamchilik_sozlama_ol_v1',
+  /* 15.12: «Shubhali ro'yxatlar» — sinov bonusi himoyasi: takroriy IP / telefon_band akkauntlar + sozlamalar (faqat superadmin, bazada tekshiriladi). */
+  sinov_shubhali: 't2_token_sinov_shubhali_royxat_v1',
 };
 const YOZISH: Record<string, string> = {
   foydalanuvchi_holat: 't2_boshqaruv_foydalanuvchi_holat_v1',
@@ -49,6 +51,9 @@ const YOZISH: Record<string, string> = {
   stir_qaror: 't2_kompaniya_stir_qaror_v1',
   kamchilik_holat: 't2_kamchilik_holat_v1',
   kamchilik_sozlama_saqla: 't2_kamchilik_sozlama_saqla_v1',
+  /* Sinov bonusini bekor qilish / berish (mavjud daftar funksiyalari + audit) va himoya sozlamalari. */
+  sinov_amal: 't2_token_sinov_amal_v1',
+  sinov_sozlama_saqla: 't2_token_sinov_sozlama_saqla_v1',
 };
 const OY = /^\d{4}-(0[1-9]|1[0-2])$/;
 const MANBALAR = ['supabase', 'cloudflare_pages', 'cloudflare_workers', 'cloudflare_r2', 'ai_provayder', 'claude_obuna', 'boshqa'];
@@ -100,6 +105,14 @@ export function yozishYuki(amal: string, so: Record<string, unknown>): Record<st
       if (so.mukofot != null && so.mukofot !== '' && !(Number.isFinite(Number(so.mukofot)) && Number(so.mukofot) >= 0)) return 'mukofot manfiy bo\u2018lmagan son bo\u2018lishi kerak';
       return { p_id: Number(so.id), p_holat: String(so.holat), p_izoh: matn(so.izoh, 500), p_mukofot: so.mukofot == null || so.mukofot === '' ? null : Number(so.mukofot), p_takror_id: sonmi(so.takror_id) ? Number(so.takror_id) : null, p_operation_id: String(so.operation_id) };
     case 'kamchilik_sozlama_saqla':
+      if (!/^[a-z_]{3,40}$/.test(String(so.kalit ?? '')) || !Number.isFinite(Number(so.qiymat)) || !UUID.test(String(so.operation_id ?? ''))) return 'kalit, qiymat va operation_id (uuid) kerak';
+      return { p_kalit: String(so.kalit), p_qiymat: Number(so.qiymat), p_operation_id: String(so.operation_id) };
+    case 'sinov_amal':
+      if (!sonmi(so.foydalanuvchi_id) || !['bekor', 'ber'].includes(String(so.bonus_amal)) || String(so.sabab ?? '').trim().length < 3 || !UUID.test(String(so.operation_id ?? ''))) {
+        return 'foydalanuvchi_id, bonus_amal (bekor/ber), sabab (kamida 3 belgi) va operation_id (uuid) kerak';
+      }
+      return { p_foydalanuvchi_id: Number(so.foydalanuvchi_id), p_amal: String(so.bonus_amal), p_sabab: String(so.sabab).trim().slice(0, 300), p_operation_id: String(so.operation_id) };
+    case 'sinov_sozlama_saqla':
       if (!/^[a-z_]{3,40}$/.test(String(so.kalit ?? '')) || !Number.isFinite(Number(so.qiymat)) || !UUID.test(String(so.operation_id ?? ''))) return 'kalit, qiymat va operation_id (uuid) kerak';
       return { p_kalit: String(so.kalit), p_qiymat: Number(so.qiymat), p_operation_id: String(so.operation_id) };
     case 'tizim_ruxsat_ber':

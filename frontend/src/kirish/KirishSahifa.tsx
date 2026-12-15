@@ -12,11 +12,19 @@ import { telefonNiqob } from '../lib/telefon-niqob';
 import { t } from '../i18n/til';
 import { PublicEntry } from '../components/public-entry/PublicEntry';
 import { BONUS_TOKEN, sonFormat } from '../components/public-entry/narxlar';
+import { telefonHolat } from '../api/telefon-tasdiq';
+import { xushKelibsizMatni } from '../lib/sinov-bonus-xabar';
 import { kutilayotganTaklifKodi } from './kutilayotgan-kod';
 import { kutilayotganUlashKodi } from './kutilayotgan-kod';
 import { MAVJUD_FOYDALANUVCHI_KIRISH } from '../lib/nav/boshSahifa';
 import { holatdanQaytish, qaytishOlibTozalash, qaytishSaqla } from '../lib/nav/qaytish';
 import { sessiyaOl } from '../lib/sessiya-holat';
+
+/** Yangi hisobdan keyin xabar: bonus FAQAT haqiqatan berilgan bo'lsa «sovg'a» (aks holda telefon tasdig'i kerakligi aytiladi); holat o'qilmasa hech narsa va'da qilinmaydi. */
+async function xushKelibsiz(): Promise<void> {
+  const h = await telefonHolat().catch(() => null);
+  toast(xushKelibsizMatni(h), 'ok');
+}
 
 /** Intro: sessiya javobi shuncha kutiladi, so'ng kirish tugmalari ko'rsatiladi. */
 export const SESSIYA_SKELET_MAX_MS = 3000;
@@ -106,14 +114,14 @@ export default function KirishSahifa() {
   /* Email kod (egasi 2026-10-26): hisob bo'lmasa server o'zi ochadi — yangi → «Kompaniyangizni oching» (o'zi ochadi, #404), mavjud → rol sahifasi. */
   const emailNatija = (n: EmailKirishNatija) => {
     if (n.yangi) {
-      toast(t('Xush kelibsiz! Hisobingiz tayyor, {n} token sovg‘a. Birinchi obyektingizni oching.', { n: sonFormat(BONUS_TOKEN) }), 'ok');
+      void xushKelibsiz();
       navigate(MAVJUD_FOYDALANUVCHI_KIRISH);
     } else navigate(MAVJUD_FOYDALANUVCHI_KIRISH);
   };
 
   /* Telegram orqali (telefon kontakti bilan tasdiqlangan): yangi hisob -> «Kompaniyangizni oching», mavjud -> rol sahifasi. */
   const telegramNatija = (n: TelegramNatija) => {
-    if (n.yangi) { toast(t('Xush kelibsiz! Hisobingiz tayyor, {n} token sovg‘a. Birinchi obyektingizni oching.', { n: sonFormat(BONUS_TOKEN) }), 'ok'); navigate(MAVJUD_FOYDALANUVCHI_KIRISH); }
+    if (n.yangi) { void xushKelibsiz(); navigate(MAVJUD_FOYDALANUVCHI_KIRISH); }
     else navigate(MAVJUD_FOYDALANUVCHI_KIRISH);
   };
 
@@ -124,7 +132,7 @@ export default function KirishSahifa() {
     setLoading(false);
     if (!n.ok) { setError(n.xato); return; }
     if (n.yangi) {
-      toast(t('Xush kelibsiz! Hisobingiz tayyor, {n} token sovg‘a. Birinchi obyektingizni oching.', { n: sonFormat(BONUS_TOKEN) }), 'ok');
+      void xushKelibsiz();
       navigate(MAVJUD_FOYDALANUVCHI_KIRISH);
     } else {
       if (n.ulandi) toast('Google kirish usuli akkauntingizga qo‘shildi.', 'ok');
@@ -265,7 +273,7 @@ export default function KirishSahifa() {
                 </p>
 
                 <p className="entry-auth-foot">
-                  {t('Bepul tarif: {n} token. Har hujjat narxi «Tokenlar» bo‘limidagi narx jadvalida. Keyin tarifni «Tokenlar va obuna» bo‘limida tanlaysiz.', { n: sonFormat(BONUS_TOKEN) })}
+                  {t('Bepul tarif: {n} token — telefon raqamingizni tasdiqlagach. Har hujjat narxi «Tokenlar» bo‘limidagi narx jadvalida. Keyin tarifni «Tokenlar va obuna» bo‘limida tanlaysiz.', { n: sonFormat(BONUS_TOKEN) })}
                 </p>
               </motion.div>
             )}

@@ -1,0 +1,37 @@
+{
+  "id": "SINOV-BONUS-HIMOYA-20261215",
+  "title": "Sinov bonusi himoyasi: 1000 token faqat tasdiqlangan noyob telefon bilan (Telegram Gateway), bir telefon - bir bonus, takroriy IP belgisi, superadmin «Shubhali ro'yxatlar»",
+  "owner": "claude",
+  "machine": "anvar-laptop",
+  "branch": "claude/sinov-bonus-dublikat",
+  "base_sha": "f7c9b3ce9",
+  "status": "open",
+  "owns": [
+    ".github/workflows/shaxsiy-ish-joyi-sql.yml",
+    "frontend/functions/_shared/bot-himoya.ts",
+    "frontend/functions/_shared/permission-policy.ts",
+    "frontend/functions/_shared/telegram-gateway.ts",
+    "frontend/functions/api/boshqaruv.ts",
+    "frontend/functions/api/telefon-tasdiq.test.ts",
+    "frontend/functions/api/telefon-tasdiq.ts",
+    "frontend/src/admin/sahifalar/Bugun.tsx",
+    "frontend/src/admin/sahifalar/BoshqaruvPanel.tsx",
+    "frontend/src/admin/sahifalar/pult/ShubhaliRoyxatlar.tsx",
+    "frontend/src/api/t2-boshqaruv.ts",
+    "frontend/src/api/telefon-tasdiq.ts",
+    "frontend/src/components/telefon/TelefonBonusKarta.tsx",
+    "frontend/src/i18n/lugat/qism/telefon-tasdiq.json",
+    "ops/tasks/SINOV-BONUS-HIMOYA-20261215.json",
+    "supabase/migrations/20270212004950_t2_sinov_bonus_himoya_v1.acceptance.sql",
+    "supabase/migrations/20270212004950_t2_sinov_bonus_himoya_v1.rollback.sql",
+    "supabase/migrations/20270212004950_t2_sinov_bonus_himoya_v1.sql",
+    "supabase/tests/sinov-bonus-himoya-pglite.mjs"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "docs/governance/CONSTITUTION.md"
+  ],
+  "production_write_allowed": false,
+  "note": "2026-12-14: bitta ip_belgi 6 daqiqada 2 akkaunt, ikkalasi 1000 token oldi. Migratsiya prodga qo'llanmagan; TELEGRAM_GATEWAY_TOKEN yo'q bo'lsa Gateway o'chiq. Pul arifmetikasi yo'q: mavjud _t2_sinov_bonus faqat QACHON chaqirilishi o'zgardi (t2_token_harakat BEFORE INSERT darvoza)."
+}
