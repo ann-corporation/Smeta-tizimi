@@ -8,6 +8,8 @@ on:
       - 'supabase/migrations/*t2_bitim_*'
       - 'supabase/tests/bitim-eshik-pglite.mjs'
       - 'supabase/tests/bitim-reestr-pglite.mjs'
+      - 'supabase/migrations/*t2_obyekt_ruxsat_v1*'
+      - 'supabase/tests/obyekt-ruxsat-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -31,3 +33,4 @@ jobs:
           PGLITE_DIR="$RUNNER_TEMP/tk-db/node_modules/@electric-sql/pglite" node supabase/tests/tomon-katalog-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/tk-db/node_modules/@electric-sql/pglite" node supabase/tests/bitim-reestr-pglite.mjs
           PGLITE_DIR="$RUNNER_TEMP/tk-db/node_modules/@electric-sql/pglite" node supabase/tests/bitim-eshik-pglite.mjs
+          PGLITE_DIR="$RUNNER_TEMP/tk-db/node_modules/@electric-sql/pglite" node supabase/tests/obyekt-ruxsat-pglite.mjs

@@ -63,7 +63,7 @@ export function dataPermission(name: string, write: boolean, body: Record<string
 
 /** Public/auth/webhook/catalog endpoints retain their own guards. All tenant business APIs are covered here. */
 export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contract-scope','sb','sb-yoz','company','sessiya','men','smeta-studio','smeta-yukla','smeta-ai','smeta-narx-agent','f2-moslash',
-  'hujjat-nazorat','hujjat-ol','hujjat-royxat','hujjat-yarat','hujjat-yukla','boss-dashboard','boss-documents','system-control','tomon','loyihachi','loyiha-smeta','loyiha-ai-oqish','loyiha-ekstraksiya','foto-dalil','foto-ai','hujjat-aylanish','kutilmoqda','bitim','laboratoriya','agent-ish','ai-ishchi','ai-savol','ai-parse','gas','boshqaruv','agent-control',
+  'hujjat-nazorat','hujjat-ol','hujjat-royxat','hujjat-yarat','hujjat-yukla','boss-dashboard','boss-documents','system-control','tomon','loyihachi','loyiha-smeta','loyiha-ai-oqish','loyiha-ekstraksiya','foto-dalil','foto-ai','hujjat-aylanish','kutilmoqda','bitim','ruxsat','laboratoriya','agent-ish','ai-ishchi','ai-savol','ai-parse','gas','boshqaruv','agent-control',
   /* Obyekt paketi (ADR OBYEKT_PAKET §1.4): smeta + holat + F2 ro'yxati + nakrutka — faqat o'qish. */
   'obyekt-paket','obyekt-tugun-summa','normativ-qidir',
   /* Saqlanmagan F-2 qoralama jami (faqat o'qish, alohida POST handler; sb.ts o'qish eshigi GET bo'lib qoladi): body.obyekt_id -> kompaniya middleware'da. */
@@ -133,6 +133,8 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'kutilmoqda') return 'company.read';
   /* Bitim reestri (3-bosqich, E9): faqat o'qish; kirish chegarasi — aktor ish joyining faol a'zosi (company.read); obyekt_id egasi ham tekshiriladi.
      «Kompaniya shu bitimning tomonimi» qoidasi bazada (t2_bitim_*_v1): tomon bo'lmasa TOPILMADI. */
+  /* Obyekt ruxsatnoma/TSh reestri (20270212004980): o'qish company.read, yozish document.write; obyekt doirasi va tahrir roli (boss/director/admin/pto) bazada (t2_obyekt_ruxsat_*_v1). */
+  if (api === 'ruxsat') return method === 'GET' ? 'company.read' : 'document.write';
   if (api === 'bitim') {
     if (method !== 'POST') return 'company.read';
     /* F7 yozish: yangi bitim / taklif — a'zolarni boshqarish huquqi (boss/admin); da'vo (talab) ham; kartalar — hujjat yozish. «Tomonmi» bazada. */
