@@ -81,18 +81,22 @@ export async function kompaniyagaOt(page, cfg, id) {
   if (!ruxsat.includes(Number(id))) throw new Error(`Kompaniya ${id} ruxsat ro'yxatida emas.`);
   const f = await faolKompaniya(page);
   if (f && !f.global && Number(f.id) === Number(id)) return xavfsizlikTekshir(page, cfg, id);
-  const ok = await page.evaluate(async (hedef) => {
-    const r = await fetch('/api/company?me=1', { credentials: 'include', signal: AbortSignal.timeout(30000) }).catch(() => null);
-    if (!r) return { xato: 'vaqt tugadi' };
-    if (!r.ok) return { xato: 'HTTP ' + r.status };
-    const j = await r.json();
+  // a'zolik ro'yxati: brauzerdan tashqari (sahifa ichidagi fetch ba'zan osilib qoladi), manba o'sha /api/company?me=1
+  let j = null;
+  for (let u = 0; u < 3 && !j; u++) {
+    const r = await page.context().request.get(new URL(page.url()).origin + '/api/company?me=1', { timeout: 30000 }).catch(() => null);
+    if (r?.ok()) j = await r.json().catch(() => null);
+    else await new Promise((k) => setTimeout(k, 1500));
+  }
+  if (!j) throw new Error(`Kompaniya ${id} ga o'tib bo'lmadi: /api/company?me=1 javob bermadi`);
+  const ok = await page.evaluate(async ([hedef, j]) => {
     const royxat = [...(j.context_kompaniyalar || []).map((k) => k.kompaniya_id), ...(j.azoliklar || []).map((a) => a.kompaniya_id)];
     if (!royxat.includes(hedef)) return { xato: "a'zo emas" };
     const eski = JSON.parse(localStorage.getItem('t2_kompaniya_kontekst') || 'null');
     const uid = eski?.uid ?? j.foydalanuvchi?.id;
     localStorage.setItem('t2_kompaniya_kontekst', JSON.stringify({ uid, id: hedef, global: false }));
     return { ok: true };
-  }, Number(id));
+  }, [Number(id), j]);
   if (!ok.ok) throw new Error(`Kompaniya ${id} ga o'tib bo'lmadi: ${ok.xato}`);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(1500);

@@ -61,7 +61,9 @@ async function surat(s0, mobil) {
     await page.screenshot({ path: fayl });
     natija.push({ fayl: `${s.bolim}/${s.nn}-${s.nom}${mobil ? '-mobil' : ''}.png`, kompaniya: s.kompaniya, bayt: statSync(fayl).size });
     console.log('  OK ', fayl.replace(CHIQISH, 'qollanma'));
-  } catch (e) { xatolar.push(`${s.id}${mobil ? ' (mobil)' : ''}: ${e.message.split('\n')[0]}`); console.error('  XATO', s.id, e.message.split('\n')[0]); if (/XAVFSIZLIK|Sessiya tugagan|ROZILIK/.test(e.message)) { await ctx.close(); await brauzer.close(); process.exit(3); } }
+  } catch (e) {
+    if (!s0._qayta && /javob bermadi|vaqt tugadi|aniqlanmadi|Timeout/.test(e.message)) { await ctx.close(); console.warn('  ~ qayta urinish:', s.id, e.message.split('\n')[0]); return surat({ ...s0, _qayta: true }, mobil); }
+    xatolar.push(`${s.id}${mobil ? ' (mobil)' : ''}: ${e.message.split('\n')[0]}`); console.error('  XATO', s.id, e.message.split('\n')[0]); if (/XAVFSIZLIK|Sessiya tugagan|ROZILIK/.test(e.message)) { await ctx.close(); await brauzer.close(); process.exit(3); } }
   await ctx.close();
 }
 
