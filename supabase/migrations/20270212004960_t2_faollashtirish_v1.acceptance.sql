@@ -1,7 +1,6 @@
--- Qabul 20270212004960 (faollashtirish). Migratsiya qo'llangandan KEYIN. psql -v ON_ERROR_STOP=1 -f ... ; hammasi BEGIN..ROLLBACK ichida, hech narsa saqlanmaydi.
--- Prodda faqat 1 ta test kompaniyada (17 EMAS): psql -v kid=<test kompaniya> -v aid=<uning boss foydalanuvchisi> -v ON_ERROR_STOP=1 -f ...
+-- Qabul 20270212004960 (faollashtirish). Migratsiya qo'llangandan KEYIN. Oddiy SQL (psql :o'zgaruvchi va \ buyruqlarsiz): hammasi BEGIN..ROLLBACK ichida, hech narsa saqlanmaydi.
+-- Test kompaniya/aktor bazadan o'zi tanlanadi: kompaniya 17 EMAS, faol boss a'zosi bor birinchi kompaniya (yo'q bo'lsa - 3-5 bo'limlar o'tkazib yuboriladi).
 begin;
-select set_config('t2.acc_kid', :'kid', true), set_config('t2.acc_aid', :'aid', true);
 -- 1. Grantlar: faqat service_role.
 do $$ declare f text; begin
   foreach f in array array['t2_faollik_holat_v1(bigint,bigint)', 't2_namuna_obyekt_yarat_v1(bigint,bigint,uuid)', 't2_namuna_obyekt_ochir_v1(bigint,bigint,bigint,uuid)',
@@ -12,7 +11,9 @@ do $$ declare f text; begin
 -- 2. Kompaniya 17 yopiq.
 do $$ begin if (public.t2_namuna_obyekt_yarat_v1(17, 1, gen_random_uuid()) ->> 'code') <> 'KOMPANIYA_YOPIQ' then raise exception 'KOMPANIYA_17 OCHIQ'; end if; end $$;
 -- 3. Yaratish: 20 qator, 1 F-2 QORALAMA, 0 token; ikkinchi chaqiruv (boshqa operation_id) - o'sha obyekt.
-do $$ declare r1 jsonb; r2 jsonb; t0 bigint; kid bigint := current_setting('t2.acc_kid')::bigint; aid bigint := current_setting('t2.acc_aid')::bigint; s numeric; begin
+do $$ declare r1 jsonb; r2 jsonb; t0 bigint; kid bigint; aid bigint; s numeric; begin
+  select z.kompaniya_id, z.foydalanuvchi_id into kid, aid from public.t2_azolik z where z.rol = 'boss' and z.holat = 'faol' and z.kompaniya_id <> 17 order by z.id limit 1;
+  if kid is null then raise notice 'test kompaniya topilmadi - 3-5 bo''limlar o''tkazib yuborildi'; return; end if;
   select count(*) into t0 from public.t2_token_harakat where kompaniya_id = kid;
   r1 := public.t2_namuna_obyekt_yarat_v1(kid, aid, gen_random_uuid());
   if (r1 ->> 'ok')::boolean is not true then raise exception 'YARATISH: %', r1; end if;

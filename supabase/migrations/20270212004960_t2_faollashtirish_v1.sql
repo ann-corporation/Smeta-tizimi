@@ -149,6 +149,7 @@ begin
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
   select natija into v_prev from public.t2_onboarding_command_log where operation_id = p_operation_id;
   if found then return v_prev || jsonb_build_object('takror', true); end if;
+  if p_kompaniya_id is null or p_kompaniya_id = 17 then return jsonb_build_object('ok', false, 'code', 'KOMPANIYA_YOPIQ'); end if;
   v_rol := public.t2_actor_kompaniya_azo_tekshir(p_kompaniya_id, p_actor_id);
   if v_rol not in ('admin', 'superadmin', 'boss', 'director', 'pto') then raise exception 'WRITE_ROLE_REQUIRED' using errcode = '42501'; end if;
   -- FAQAT namuna belgili o'z kompaniyasi obyekti; haqiqiy obyekt bu yo'l bilan o'chirilmaydi.

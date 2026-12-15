@@ -92,6 +92,8 @@ ok('faqat service_role chaqira oladi');
 // 2. Kompaniya 17 yopiq
 let r = await call('t2_namuna_obyekt_yarat_v1', K17, uTash, op());
 assert.equal(r.code, 'KOMPANIYA_YOPIQ'); assert.equal(await cnt('select 1 from public.t2_obyekt where kompaniya_id = 17'), 0);
+r = await call('t2_namuna_obyekt_ochir_v1', K17, uTash, 1, op());
+assert.equal(r.code, 'KOMPANIYA_YOPIQ');
 ok('kompaniya 17 ga tegilmaydi');
 
 // 3. Yaratish
