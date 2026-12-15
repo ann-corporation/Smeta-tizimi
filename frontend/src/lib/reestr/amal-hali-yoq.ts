@@ -21,6 +21,8 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   'boshqaruv:tizim_ruxsat_ol': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:token_saga_hal': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   'boshqaruv:tolov_hal': "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  'boshqaruv:schet_holat': "Superadmin pult: bank schetini to'landi/bekor qilish (token kreditlash, inson qarori); AI yuzasi kerak emas — egasi 2026-12-15 tasdiqladi",
+  'boshqaruv:rekvizit_saqla': "Superadmin pult: QURAI rekvizitlarini saqlash (inson kiritadi); AI yuzasi kerak emas — egasi 2026-12-15 tasdiqladi",
   boss_tahlil_boshla: "Tizim/ichki yoki sozlama: alohida AI yuzasi kerak emas",
   buyurtma_royxat_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
   buyurtma_tafsilot_v1: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
