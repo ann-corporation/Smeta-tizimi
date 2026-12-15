@@ -5,85 +5,128 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const m = vi.hoisted(() => ({
   k: { globalRejim: false, joriy: { id: 5, is_director: true } as { id: number; is_director: boolean } | null },
-  pult: { data: undefined as unknown },
+  holat: vi.fn(),
+  yarat: vi.fn(), ochir: vi.fn(), toast: vi.fn(),
   tanlov: { data: { tanlangan: [] as string[], tartib: [] as string[], versiya: 1, manba: 'server' } as unknown },
   saqla: vi.fn(),
-  ob: { obyektlar: [] as unknown[], xato: '', yuklanmoqda: false },
 }));
 vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => m.k }));
-vi.mock('../../api/t2-rahbar-pult', () => ({ useRahbarPult: (kid: number | null) => (kid == null ? { data: undefined } : m.pult) }));
-vi.mock('../../api/t2-obyektlar-kesh', () => ({ useT2ObyektlarRoyxati: () => m.ob }));
+vi.mock('../../umumiy/ui/Toast', () => ({ toast: m.toast }));
 vi.mock('../../api/t2-token', () => ({ tokenHolatOl: async () => ({ ok: true, natija: { balans: 1000 } }) }));
+vi.mock('../../api/t2-faollik', async () => {
+  const { useQuery } = await import('@tanstack/react-query');
+  return {
+    useFaollikHolat: (kid: number | null) => useQuery({ queryKey: ['faollik-test', kid], queryFn: async () => m.holat(), enabled: kid != null, retry: false }),
+    useFaollikYangila: () => () => undefined,
+    namunaYarat: m.yarat, namunaOchir: m.ochir,
+  };
+});
 vi.mock('../../api/modullarim', () => ({
   MODUL_TANLOV_KALIT: 'modullarim', korildiYoz: vi.fn(), tanlovSaqla: m.saqla, useModulTanlov: () => m.tanlov,
 }));
-import { BirinchiQadamlar } from './BirinchiQadamlar';
+import { BirinchiQadamlar, faollikKorinsinmi } from './BirinchiQadamlar';
 
-const pult = (o: { obyekt?: number; smeta?: boolean; f2t?: number; f2q?: number; f3?: number } = {}) => ({
-  portfel: { obyekt_soni: o.obyekt ?? 0, smeta: o.smeta ? { ustamasiz: 1, ustamali: 1 } : null },
-  hujjat: { f2_tasdiqlangan: o.f2t ?? 0, f2_qoralama: o.f2q ?? 0, f2_tekshiruvda: 0, f3_soni: o.f3 ?? 0 },
-});
+const bosh = { obyekt: false, smeta: false, telefon: false, f2: false, taklif: false, keyingi: 'obyekt', tayyor: false, namuna_obyekt_id: null, namuna_nom: null };
 const korsat = () => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><BirinchiQadamlar /></MemoryRouter></QueryClientProvider>);
 
-beforeEach(() => { localStorage.clear(); m.ob.obyektlar = []; m.k.globalRejim = false; m.k.joriy = { id: 5, is_director: true }; });
+beforeEach(() => { localStorage.clear(); m.k.globalRejim = false; m.k.joriy = { id: 5, is_director: true }; m.holat.mockResolvedValue(bosh); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-describe('BirinchiQadamlar', () => {
-  it('bo‘sh ish joyida bitta asosiy tugma — smetani yuklash, balans F-2 soniga aylantiriladi', async () => {
-    m.pult.data = pult();
+describe('BirinchiQadamlar (faollashtirish cheklisti)', () => {
+  it('bo‘sh ish joyi: 5 qadam, har birida o‘z tugmasi (to‘g‘ri yo‘l), joriy qadam obyekt', async () => {
     korsat();
-    expect(screen.getByTestId('birinchi-qadamlar-keyingi').getAttribute('href')).toBe('/admin/obyektlar');
+    expect((await screen.findByTestId('birinchi-qadamlar-keyingi')).getAttribute('href')).toBe('/admin/obyektlar');
+    expect(screen.getByTestId('faollik-tugma-smeta').getAttribute('href')).toBe('/admin/obyektlar');
+    expect(screen.getByTestId('faollik-tugma-telefon').getAttribute('href')).toBe('/admin/akkaunt');
+    expect(screen.getByTestId('faollik-tugma-f2').getAttribute('href')).toBe('/admin/f2-tayyorlash');
+    expect(screen.getByTestId('faollik-tugma-taklif').getAttribute('href')).toBe('/admin/kompaniya');
     expect(await screen.findByText(/1000 token/)).toBeTruthy();
     expect(screen.getByText(/taxminan 3 ta F-2/)).toBeTruthy();
   });
 
-  it('smeta yuklangan — keyingi tugma faktga olib boradi', () => {
-    m.pult.data = pult({ obyekt: 1, smeta: true });
+  it('bajarilgan qadamda tugma yo‘q, joriy qadam keyingisi; telefon bonus kutilmaydi', async () => {
+    m.holat.mockResolvedValue({ ...bosh, obyekt: true, smeta: true, keyingi: 'f2' });
     korsat();
-    expect(screen.getByTestId('birinchi-qadamlar-keyingi').getAttribute('href')).toBe('/admin/fakt');
+    expect((await screen.findByTestId('birinchi-qadamlar-keyingi')).getAttribute('href')).toBe('/admin/f2-tayyorlash');
+    expect(screen.queryByTestId('faollik-tugma-smeta')).toBeNull();
+    expect(screen.getAllByText('Bajarildi')).toHaveLength(2);
   });
 
-  it('tasdiqlangan F-2 bor — karta ko‘rinmaydi', () => {
-    m.pult.data = pult({ obyekt: 1, smeta: true, f2t: 1 });
+  it('asosiy 4 qadam tugagach cheklist yo‘qoladi (telefon bajarilmagan bo‘lsa ham)', async () => {
+    m.holat.mockResolvedValue({ ...bosh, obyekt: true, smeta: true, f2: true, taklif: true, telefon: false, keyingi: null, tayyor: true });
     korsat();
+    await waitFor(() => expect(m.holat).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByTestId('birinchi-qadamlar')).toBeNull();
+    expect(faollikKorinsinmi(undefined)).toBe(false);
+    expect(faollikKorinsinmi({ ...bosh, tayyor: true } as never)).toBe(false);
+    expect(faollikKorinsinmi(bosh as never)).toBe(true);
   });
 
-  it('direktor emas yoki umumiy rejim — karta ko‘rinmaydi', () => {
-    m.pult.data = pult();
+  it('direktor emas yoki umumiy rejim — cheklist ko‘rinmaydi va so‘rov yuborilmaydi', async () => {
     m.k.joriy = { id: 5, is_director: false };
     korsat();
+    await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByTestId('birinchi-qadamlar')).toBeNull();
+    expect(m.holat).not.toHaveBeenCalled();
     cleanup();
     m.k.joriy = { id: 5, is_director: true }; m.k.globalRejim = true;
     korsat();
+    await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByTestId('birinchi-qadamlar')).toBeNull();
   });
 
-  it('yopilgach shu kompaniya uchun qayta chiqmaydi', () => {
-    m.pult.data = pult();
+  it('yopilgach shu kompaniya uchun qayta chiqmaydi', async () => {
     korsat();
-    fireEvent.click(screen.getByRole('button', { name: /Birinchi qadamlarni yopish/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Birinchi qadamlarni yopish/ }));
     expect(screen.queryByTestId('birinchi-qadamlar')).toBeNull();
     cleanup();
     korsat();
+    await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByTestId('birinchi-qadamlar')).toBeNull();
   });
 
-  it('menyuni 4 qadamga soddalashtirish bir bosishda saqlanadi', async () => {
-    m.pult.data = pult();
+  it('«Namuna obyekt yaratish · 0 token» bir bosishda server amalini chaqiradi', async () => {
+    m.yarat.mockResolvedValue({ ok: true, obyekt_id: 9 });
+    korsat();
+    const t = await screen.findByTestId('namuna-yarat');
+    expect(t.textContent).toContain('0 token');
+    fireEvent.click(t);
+    await waitFor(() => expect(m.yarat).toHaveBeenCalledWith(5));
+    await waitFor(() => expect(m.toast).toHaveBeenCalled());
+    expect(m.toast.mock.calls[0][1]).toBe('ok');
+  });
+
+  it('namuna xatosi foydalanuvchiga ko‘rsatiladi', async () => {
+    m.yarat.mockResolvedValue({ ok: false, error: 'xato matni' });
+    korsat();
+    fireEvent.click(await screen.findByTestId('namuna-yarat'));
+    await waitFor(() => expect(m.toast).toHaveBeenCalledWith('xato matni', 'danger'));
+  });
+
+  it('namuna bor: «Namunani ko‘rish» va «Namuna — o‘chirish»; yaratish tugmasi yo‘q; o‘chirish obyekt id bilan', async () => {
+    m.holat.mockResolvedValue({ ...bosh, namuna_obyekt_id: 77, namuna_nom: 'Namuna obyekt' });
+    m.ochir.mockResolvedValue({ ok: true });
+    korsat();
+    expect(await screen.findByTestId('namuna-korish')).toBeTruthy();
+    expect(screen.queryByTestId('namuna-yarat')).toBeNull();
+    fireEvent.click(screen.getByTestId('namuna-ochir'));
+    await waitFor(() => expect(m.ochir).toHaveBeenCalledWith(5, 77));
+  });
+
+  it('haqiqiy obyekt bor — namuna yaratish taklif qilinmaydi', async () => {
+    m.holat.mockResolvedValue({ ...bosh, obyekt: true, keyingi: 'smeta' });
+    korsat();
+    await screen.findByTestId('birinchi-qadamlar');
+    expect(screen.queryByTestId('namuna-yarat')).toBeNull();
+  });
+
+  it('menyuni soddalashtirish bir bosishda saqlanadi', async () => {
     m.saqla.mockResolvedValue({ tanlangan: ['obyektlar'], tartib: [], versiya: 2, manba: 'server' });
     korsat();
-    fireEvent.click(screen.getByRole('button', { name: /Menyuda faqat shu 4 qadam qolsin/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Menyuni soddalashtirish/ }));
     await waitFor(() => expect(m.saqla).toHaveBeenCalledTimes(1));
     expect(m.saqla.mock.calls[0][0]).toBe(5);
     expect(m.saqla.mock.calls[0][1].tanlangan).toContain('fakt');
-  });
-
-  it('obyektlari ko‘p (yangi emas) ish joyida og‘ir pult so‘ralmaydi va karta chiqmaydi', () => {
-    m.pult.data = pult();
-    m.ob.obyektlar = [1, 2, 3, 4];
-    korsat();
-    expect(screen.queryByTestId('birinchi-qadamlar')).toBeNull();
   });
 });

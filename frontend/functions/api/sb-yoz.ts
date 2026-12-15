@@ -355,6 +355,9 @@ const AMALLAR = {
   loyiha_ochir: { rpc: 't2_loyiha_ochir' },
   obyekt_loyihaga_biriktir: { rpc: 't2_obyekt_loyihaga_biriktir' },
   obyekt_yarat: { rpc: 't2_obyekt_yarat_v1' },
+  /* Faollashtirish (2026-12-15): bir tugma - namuna obyekt (smeta + fakt + F-2 qoralama, 0 token) va uni o'chirish. */
+  namuna_obyekt_yarat: { rpc: 't2_namuna_obyekt_yarat_v1' },
+  namuna_obyekt_ochir: { rpc: 't2_namuna_obyekt_ochir_v1' },
   resurs_kategoriya_belgila: { rpc: 't2_resurs_kategoriya_belgila_v1' },
   nakrutka_koef_saqla: { rpc: 't2_nakrutka_koef_saqla_v1' },
   shartnoma_qamrov_saqla: { rpc: 't2_shartnoma_qamrov_saqla_v1' },
@@ -3064,6 +3067,21 @@ export const onRequestPost: PagesFunction<{
         p_nom: String(so.nom).trim().slice(0, 300),
         p_operation_id: UUID_RE.test(String(so.operation_id || '')) ? so.operation_id : crypto.randomUUID(),
       };
+
+    } else if (amal === 'namuna_obyekt_yarat' || amal === 'namuna_obyekt_ochir') {
+      const kompaniyaId = Number(so.kompaniya_id);
+      if (!Number.isSafeInteger(kompaniyaId) || kompaniyaId <= 0) {
+        return Response.json({ ok: false, error: 'kompaniya_id noto\'g\'ri' });
+      }
+      const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const operationId = UUID_RE.test(String(so.operation_id || '')) ? so.operation_id : crypto.randomUUID();
+      if (amal === 'namuna_obyekt_yarat') {
+        yuk = { p_kompaniya_id: kompaniyaId, p_actor_id: sess.foydalanuvchi_id, p_operation_id: operationId };
+      } else {
+        const obyektId = Number(so.obyekt_id);
+        if (!Number.isSafeInteger(obyektId) || obyektId <= 0) return Response.json({ ok: false, error: 'obyekt_id noto\'g\'ri' });
+        yuk = { p_kompaniya_id: kompaniyaId, p_actor_id: sess.foydalanuvchi_id, p_obyekt_id: obyektId, p_operation_id: operationId };
+      }
 
     /* T2-PTO-OWNER-CRITICAL-CLOSURE: resurs kategoriya (ЧЕЛ/МАШ/МАТ/ОБ/М/К/КАБ/БЕЗСКЛАД)
        registri -- T1 GAS'ning "NARXLAR" registri (10_Engine.js _narxlarKatMap)

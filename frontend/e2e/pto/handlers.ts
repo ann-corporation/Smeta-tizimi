@@ -91,6 +91,9 @@ export function ptoSozlama(): MockSozlama {
     },
     soro: {
       price_control_v1: () => bosh,
+      /** Tugmadagi token narxi (TokenNarx) va faollashtirish cheklisti: e2e da narx jadvali bo'sh (etiket chiqmaydi), cheklist tayyor (yashirin). */
+      token_holat_v1: () => ({ ok: true, balans: 100, narxlar: [], sozlama: null }),
+      faollik_holat_v1: () => ({ ok: true, obyekt: true, smeta: true, telefon: true, f2: true, taklif: true, keyingi: null, tayyor: true, namuna_obyekt_id: null, namuna_nom: null }),
       shartnoma_oylik_paket_tekshir_v1: () => ({ ok: true, paketlar: [] }),
       akt_podval_ol_v1: () => ({ ok: true, podvallar: [] }),
       akt_podval_nomzod_v1: () => ({ ok: true, aktlar: [] }),
