@@ -93,7 +93,7 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
   const text = (s: string) => til === 'uz-Cyrl' ? t(s) : s;
   const local: Local = (s) => text(s[til === 'ru' ? 1 : til === 'en' ? 2 : 0]);
   const currentRole = productRoles.find(r => r.id === role) ?? productRoles[1];
-  const realScreens = screenshots.length ? screenshots : productScreens.map(s => ({ src: s.src, alt: local(s.title), caption: local(s.caption) }));
+  const realScreens = screenshots.length ? screenshots : productScreens.map(s => ({ src: s.src, avif: s.avif, webp: s.webp, width: s.width, height: s.height, alt: local(s.title), caption: local(s.caption) }));
   const screenCopy = {
     note: local(['Haqiqiy ekrandan lavhalar', 'Фрагменты реальных экранов', 'Actual product captures']),
     title: local(['O‘qib tasavvur qilmang. Ko‘rib tanlang.', 'Не представляйте. Посмотрите.', 'See the workspace for yourself.']),
@@ -261,7 +261,7 @@ function Hero({ local, children }: { local: Local; children: ReactNode }) {
   return <section id="entry-top" className="entry-hero">
     <GirihField />
     <motion.div className="entry-pitch" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}>{children}</motion.div>
-    <motion.div className="entry-hero-visual" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.15, ease: [0.2, 0.8, 0.2, 1] }}>
+    <motion.div className="entry-hero-visual" initial={{ y: 30 }} animate={{ y: 0 }} transition={{ duration: 0.9, delay: 0.15, ease: [0.2, 0.8, 0.2, 1] }}>
       <LiveTour local={local} />
     </motion.div>
   </section>;

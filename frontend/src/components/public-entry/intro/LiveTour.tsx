@@ -3,7 +3,7 @@ import { preload } from 'react-dom';
 import { Pause, Play } from 'lucide-react';
 import type { EntryCopy } from '../product-scope';
 import { introCopy as c } from './copy';
-import { useReducedMotionPref } from './hooks';
+import { useMedia, useReducedMotionPref } from './hooks';
 import { FLOW, tourScenes, type FlowStep, type TourScene } from './tour-scenes';
 import { tourImage, type TourImage } from './tour-media';
 
@@ -43,10 +43,11 @@ export function LiveTour({ local }: { local: Local }) {
   const [tabVisible, setTabVisible] = useState(true);
   const [manual, setManual] = useState(false);
   const scene = ready[i];
+  // Hover does not pause (a resting mouse would freeze the "live" screen); keyboard focus and the button do.
   const playing = !reduced && !userPaused && !hover && inView && tabVisible;
 
   const first = ready[0];
-  if (first) preload(first.img.src, { as: 'image', imageSrcSet: first.img.webp, imageSizes: SIZES, fetchPriority: 'high', type: 'image/webp' });
+  if (first) preload(first.img.src, { as: 'image', imageSrcSet: first.img.avif, imageSizes: SIZES, fetchPriority: 'high', type: 'image/avif' });
 
   useEffect(() => {
     const el = root.current;
@@ -91,7 +92,7 @@ export function LiveTour({ local }: { local: Local }) {
 
   return <figure ref={root} className="entry-tour" data-playing={playing ? 'true' : 'false'} data-reduced={reduced ? 'true' : undefined}
     aria-roledescription={local(c.tourRole)} aria-label={local(c.tourLabel)}
-    onPointerEnter={() => setHover(true)} onPointerLeave={() => { setHover(false); tilt(null); }} onPointerMove={e => { if (!reduced && e.pointerType === 'mouse') tilt(e); }}
+    onPointerLeave={() => tilt(null)} onPointerMove={e => { if (!reduced && e.pointerType === 'mouse') tilt(e); }}
     onFocus={() => setHover(true)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(false); }}>
     <div className="entry-tour-device" ref={device}>
       <div className="entry-tour-chrome" aria-hidden="true">
@@ -100,7 +101,7 @@ export function LiveTour({ local }: { local: Local }) {
         <span className="entry-tour-live"><i />{local(c.tourLive)}</span>
       </div>
       <div className="entry-tour-screen">
-        {ready.slice(0, Math.max(visited, i + 1)).map((s, k) => <Slide key={s.id} s={s} active={k === i} leaving={k === prev} eager={k === 0} local={local} />)}
+        {ready.slice(0, Math.max(visited, i + 1)).map((s, k) => <Slide key={s.id} s={s} active={k === i} leaving={k === prev} eager={k === 0} playing={playing} local={local} />)}
         <Overlay key={scene.id} s={scene} local={local} reduced={reduced} />
         <i className="entry-tour-timer" key={`t-${scene.id}`} style={{ animationDuration: `${scene.ms}ms` } as CSSProperties} aria-hidden="true" />
       </div>
@@ -115,10 +116,11 @@ export function LiveTour({ local }: { local: Local }) {
           const on = f.id === activeStep;
           return <li key={f.id} data-on={on ? 'true' : undefined} data-done={FLOW.findIndex(x => x.id === activeStep) > k ? 'true' : undefined}>
             {k > 0 && <i className="entry-tour-arrow" aria-hidden="true" />}
-            <button type="button" disabled={start < 0} aria-current={on ? 'step' : undefined} onClick={() => go(start, true)}>
+            {start < 0 && f.href ? <a className="entry-tour-step" href={f.href}><span>{local(f.label)}</span></a> :
+            <button type="button" className="entry-tour-step" disabled={start < 0} aria-current={on ? 'step' : undefined} onClick={() => go(start, true)}>
               <span>{local(f.label)}</span>
               {on && <i className="entry-tour-fill" key={scene.id} style={{ animationDuration: `${scene.ms}ms` } as CSSProperties} aria-hidden="true" />}
-            </button>
+            </button>}
           </li>;
         })}
       </ol>
@@ -130,10 +132,20 @@ export function LiveTour({ local }: { local: Local }) {
   </figure>;
 }
 
-const SIZES = '(max-width: 1023px) 92vw, 720px';
+/** Phones show a crop of the 16:10 capture (when no mobile capture exists), so they need ~2.3× the frame width. */
+const SIZES = '(max-width: 640px) 230vw, (max-width: 1023px) 92vw, 760px';
 
-function Slide({ s, active, leaving, eager, local }: { s: Ready; active: boolean; leaving: boolean; eager: boolean; local: Local }) {
+function Slide({ s, active, leaving, eager, playing, local }: { s: Ready; active: boolean; leaving: boolean; eager: boolean; playing: boolean; local: Local }) {
   const f = s.focus;
+  const video = useRef<HTMLVideoElement>(null);
+  const wide = !useMedia(MOBILE_MQ);
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    if (active && playing && wide) { if (v.readyState === 0) v.load(); v.play?.()?.catch(() => { /* autoplay refused: poster stays */ }); }
+    else v.pause?.();
+    if (!active) { try { v.currentTime = 0; } catch { /* not loaded */ } }
+  }, [active, playing, wide]);
   const style = { '--fx': `${f.x}%`, '--fy': `${f.y}%`, '--fs': f.s, '--ms': `${s.ms}ms` } as CSSProperties;
   return <div className="entry-tour-slide" data-active={active ? 'true' : undefined} data-leaving={leaving ? 'true' : undefined} data-mobile={s.mimg ? 'own' : 'crop'} aria-hidden={!active} style={style}>
     <div className="entry-tour-layer">
@@ -145,6 +157,7 @@ function Slide({ s, active, leaving, eager, local }: { s: Ready; active: boolean
         <img src={s.img.src} width={s.img.width} height={s.img.height} alt={local(s.alt)}
           loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'sync' : 'async'} {...(eager ? { fetchPriority: 'high' as const } : {})} />
       </picture>
+      {s.video && wide && <video ref={video} className="entry-tour-video" src={s.video} poster={s.poster} muted playsInline loop preload="none" aria-hidden="true" />}
       {s.spot && <Spot r={s.spot} from={s.from} />}
       {s.mspot && <Spot r={s.mspot} from={s.from} m />}
     </div>

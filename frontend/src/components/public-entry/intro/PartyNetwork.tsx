@@ -100,9 +100,9 @@ export function PartyNetwork({ local }: { local: Local }) {
         <text y={p.y < cy - 4 ? -16 : 26}>{local(p.label)}</text>
       </g>)}
       <g className="entry-net-hub" transform={`translate(${cx},${cy})`}>
-        <circle r={tall ? 40 : 48} />
-        <text y={-2} className="entry-net-hub-brand">QURAI</text>
-        <text y={tall ? 15 : 17} className="entry-net-hub-role">{local(c.netHub)}</text>
+        <circle r={tall ? 44 : 52} />
+        <text y={-2} className="entry-net-hub-brand" style={tall ? { fontSize: 15 } : undefined}>QURAI</text>
+        <text y={tall ? 14 : 17} className="entry-net-hub-role" style={tall ? { fontSize: 7.5 } : undefined}>{local(c.netHub)}</text>
       </g>
     </svg>
   </div>;

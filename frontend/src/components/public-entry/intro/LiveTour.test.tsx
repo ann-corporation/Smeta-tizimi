@@ -34,8 +34,12 @@ describe('Jonli sayohat (hero)', () => {
   it('zanjir tasmasi 5 bosqich; bosqich bosilganda shu sahnaga o‘tadi va aria-current yangilanadi', () => {
     render(<LiveTour local={uz} />);
     const flow = screen.getByRole('list', { name: 'Smetadan tomonlargacha zanjir' });
-    const buttons = within(flow).getAllByRole('button');
+    const buttons = [...flow.querySelectorAll<HTMLElement>('.entry-tour-step')];
     expect(buttons.map(b => b.textContent)).toEqual(FLOW.map(f => f.label[0]));
+    // Sahnasi hali yo'q bosqich o'lik tugma emas — tushuntiruvchi bo'limga havola.
+    for (const f of FLOW.filter(x => !tourScenes.some(s => s.step === x.id))) {
+      expect(within(flow).getByRole('link', { name: f.label[0] }).getAttribute('href')).toBe(f.href);
+    }
     expect(buttons[0].getAttribute('aria-current')).toBe('step');
     const last = [...tourScenes].reverse().find(s => s.step !== tourScenes[0].step);
     if (!last) return;

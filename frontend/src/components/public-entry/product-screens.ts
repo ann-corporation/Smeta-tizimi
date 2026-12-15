@@ -1,12 +1,17 @@
-import workspace from './assets/document-workspace.jpg';
-import works from './assets/catalog-works.jpg';
-import resources from './assets/work-resources.jpg';
 import type { EntryCopy } from './product-scope';
+import { tourImage } from './intro/tour-media';
 
-// 2026-10-09: real production UI captures, not mockups. Crops exclude tenant context,
-// financial data and the user's retained draft. See assets/README.md for provenance.
-export const productScreens: readonly { src: string; title: EntryCopy; caption: EntryCopy }[] = [
-  { src: workspace, title: ['Hujjatlar va ish oqimlari', 'Документы и рабочие процессы', 'Documents and workflows'], caption: ['LRV, F2, yig‘ma vedomost va ijro hujjatlari uchun bo‘limlar — saytning haqiqiy navigatsiya ekranidan lavha.', 'Разделы ЛРВ, Ф2, накопительной ведомости и исполнительной документации — фрагмент реального экрана навигации.', 'LRV, F2, cumulative statements and execution documents — a capture of the actual navigation screen.'] },
-  { src: works, title: ['Ish turini katalogdan topish', 'Поиск работы в каталоге', 'Find work in the catalog'], caption: ['Sbornik → bo‘lim → ish turi. Beton va temirbeton ishlari katalogining haqiqiy ko‘rinishi.', 'Сборник → раздел → работа. Реальный экран каталога бетонных и железобетонных работ.', 'Collection → section → work item. The actual concrete and reinforced-concrete catalog.'] },
-  { src: resources, title: ['Ishning resurs tarkibi', 'Ресурсный состав работы', 'Resources behind a work item'], caption: ['Tanlangan ishning o‘lchov birligi, mehnat, texnika va material sarf normalari bir joyda ko‘rinadi.', 'Единица измерения выбранной работы и нормы затрат труда, машин и материалов на одном экране.', 'The selected work’s unit and labor, machinery and material consumption norms in one view.'] },
+// 2026-12-16: real captures of the running product (SINOV test company, ops/qollanma, 2560×1600 @2x),
+// served as responsive AVIF/WebP. Replaces the 2026-10 JPEG crops. See assets/README.md for provenance.
+const R = { w: 16, h: 10 };
+const shot = (name: string) => {
+  const i = tourImage(name, R);
+  if (!i) throw new Error(`product screen missing: ${name}`);
+  return { src: i.src, avif: i.avif, webp: i.webp, width: i.width, height: i.height };
+};
+
+export const productScreens: readonly { src: string; avif: string; webp: string; width: number; height: number; title: EntryCopy; caption: EntryCopy }[] = [
+  { ...shot('obyektlar-f2'), title: ['Loyihalar va obyektlar', 'Проекты и объекты', 'Projects and sites'], caption: ['Smeta, fakt, tasdiqlangan F2 va ostatka — har biri QQS bilan, ustamali va to‘g‘ri xarajat darajasida, bitta ekranda.', 'Смета, факт, утверждённые Ф2 и остаток — каждый с НДС, с начислениями и в прямых затратах, на одном экране.', 'Estimate, progress, approved F2 and remainder — each with VAT, with markup and as direct cost, on one screen.'] },
+  { ...shot('smeta-farq'), title: ['Excel ↔ tizim solishtiruvi', 'Сверка Excel ↔ система', 'Excel ↔ system check'], caption: ['Import qilingan fayl jami tizim jamiga teng bo‘lmasa, farq qator-baqator va sababi bilan ko‘rsatiladi.', 'Если итог импортированного файла не равен итогу системы, разница показывается построчно с причиной.', 'When the imported file total differs from the system total, the gap is shown line by line with its reason.'] },
+  { ...shot('smeta-podval'), title: ['Smeta podvali va ustamalar', 'Подвал сметы и начисления', 'Estimate footer and markups'], caption: ['Transport, sklad, sug‘urta va QQS foizlari smeta podvalidan o‘qiladi; har birining manba katagi ko‘rinadi.', 'Проценты транспорта, склада, страхования и НДС читаются из подвала сметы; видна ячейка-источник каждого.', 'Transport, storage, insurance and VAT rates are read from the estimate footer; each shows its source cell.'] },
 ];
