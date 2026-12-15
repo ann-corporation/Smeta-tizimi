@@ -27,6 +27,7 @@ const DVIGATELSIZ: Record<string, string> = {
   'hujjat-maydoni/HujjatMaydoni.tsx': 'Diskdagi saqlangan fayllarni ZIP qilib yuklab berish (foydalanuvchining o‘z fayllari va avval to‘langan tizim hujjatlari)',
   'components/imzo/ImzoUi.tsx': 'imzolangan nusxa: IMZO varag‘i o‘zida QR (imzo QR lari) bilan quriladi',
   'lib/construction-document-control/export/download-helper.ts': 'markaziy nuqtaning o‘zi',
+'lib/schet/schet-hujjat.ts': 'schet/akt PDF: rekvizitli tijorat hujjati, imzo QR si yo‘q; egasi 2026-12-15 tasdiqladi',
 };
 const TO_GRI = /\.download\s*=|setAttribute\(\s*['"]download['"]|window\.open\(\s*URL\.createObjectURL/;
 

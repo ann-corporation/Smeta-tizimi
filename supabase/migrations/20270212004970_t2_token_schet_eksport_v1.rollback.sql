@@ -13,3 +13,5 @@ drop table if exists public.t2_kompaniya_eksport_log;
 drop table if exists public.t2_token_schet;
 drop function if exists public._t2_token_schet_trg();
 drop table if exists public.t2_token_platforma_rekvizit;
+
+do $$ begin if to_regclass('public.t2_arxiv_siyosat') is not null then delete from public.t2_arxiv_siyosat where jadval = 't2_kompaniya_eksport_log'; end if; end $$;

@@ -249,3 +249,13 @@ end $$;
 comment on table public.t2_token_schet is 'Token sotib olish uchun schet (B2B hisob raqam). Kredit FAQAT tolandi qarorida t2_token_toldir_v1 orqali (operation_id = md5(''schet:''||id)).';
 comment on table public.t2_token_platforma_rekvizit is 'Bizning rekvizitlar (bitta qator). To''liq bo''lmaguncha schet yaratilmaydi.';
 comment on table public.t2_kompaniya_eksport_log is 'Kompaniya ma''lumotini ZIP eksport: soatiga 1 ta / kompaniya (rate limit), audit.';
+
+-- Saqlash siyosati reyestri (TS: functions/_shared/arxiv-siyosat.ts bilan mos bo'lishi shart). Reyestr jadvali bo'lmasa (izolyatsiya testlari) o'tkazib yuboriladi.
+do $$
+begin
+  if to_regclass('public.t2_arxiv_siyosat') is not null then
+    insert into public.t2_arxiv_siyosat (jadval, rejim, saqlash_kun, kalit, kalit_tur, vaqt, shart_ustun, shart_emas, format, tiklash, izoh) values
+  ('t2_kompaniya_eksport_log', 'saqlanadi', null, null, null, null, null, null, '-', '-', 'kompaniya ma''lumoti eksporti jurnali (soatiga 1 marta limit va audit uchun); kichik, sovuq arxivga o''tkazilmaydi; egasi 2026-12-15 tasdiqladi')
+    on conflict (jadval) do nothing;
+  end if;
+end $$;
