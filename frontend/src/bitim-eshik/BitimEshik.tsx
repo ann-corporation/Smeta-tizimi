@@ -3,10 +3,12 @@
  * `#s=<sessiya>` havolasi) orqali odam FAQAT shu bitimning suhbatiga kiradi: nom, tomonlar, holat chizig'i, kartalar. Imzo, javob, ko'rish,
  * o'z ma'lumotini yuborish — bepul. Summa va boshqa bitimlar ko'rinmaydi (server). Keyin kompaniya hisobiga bog'lash mumkin (Bitimlar sahifasida).
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { HolatChizigiKorinish } from '../admin/bitim/Bitimlar';
 import { KartaLenta, type KartaYozuv } from '../admin/bitim/KartaLenta';
+import { TopshirishPanel } from '../admin/bitim/TopshirishPanel';
+import { mehmonTopshirishApi } from '../api/t2-uk-topshirish';
 import { eshikKarta, eshikKartaAmal, eshikKir, eshikOl, sessiyaOl, sessiyaSaqla, sessiyaTozala } from '../api/t2-bitim-eshik';
 import { ROL_NOMI, TUR_NOMI, fragmentSessiya, type EshikKorinish } from '../lib/bitim/bitim';
 import { t } from '../i18n/til';
@@ -40,6 +42,7 @@ export default function BitimEshik() {
     return () => { tirik = false; };
   }, [token, yukla]);
 
+  const topshirishApi = useMemo(() => (sessiya ? mehmonTopshirishApi(sessiya, token) : null), [sessiya, token]);
   const kir = async (e: React.FormEvent) => {
     e.preventDefault();
     setYuklanmoqda(true);
@@ -100,6 +103,7 @@ export default function BitimEshik() {
           <HolatChizigiKorinish h={b.holat_chizigi} />
         </section>
         {xato && <div role="alert">{xato}</div>}
+        {b.turi === 'uk_topshirish' && topshirishApi && <TopshirishPanel api={topshirishApi} vakilYoq={!b.tomonlar.some((x) => x.rol === 'nazoratchi' && x.holat === 'faol')} />}
         <KartaLenta kartalar={korinish.kartalar} rol={korinish.mehmon.rol} mehmon onAmal={onAmal} onYoz={onYoz} />
         <footer>
           <small>

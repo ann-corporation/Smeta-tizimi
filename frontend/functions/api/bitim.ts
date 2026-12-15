@@ -18,6 +18,7 @@ import { supabaseBaseUrl } from '../_shared/supabase-url';
 
 import { TOKEN_RE, eshikUrl, sessiyaXesh, taklifTokeni, telegramHavola, tokenKalit, tokenXesh } from '../_shared/bitim-eshik';
 import { saytUrl } from '../_shared/telegram';
+import { ukOqishSorovi, ukYozuvi } from '../_shared/uk-topshirish';
 
 type Env = { SUPABASE_URL?: string; SUPABASE_KEY?: string; SESSIYA_KALIT: string; BITIM_YOZISH_HAMMA?: string; BITIM_TOKEN_KALIT?: string; PUBLIC_ORIGIN?: string; TELEGRAM_SAYT_URL?: string; TELEGRAM_BOT_USERNAME?: string };
 type Yuk = Record<string, unknown>;
@@ -117,7 +118,7 @@ export function bitimYozuvi(b: Yuk, tokenX: string | null, sessiyaX: string | nu
       return { rpc: 't2_bitim_karta_amal_v1', yuk: { p_bitim_id: bid, p_karta_id: Number(b.karta_id), p_amal: String(b.amal_turi ?? '') } };
     case 'talab':
       return sessiyaX ? { rpc: 't2_bitim_mehmon_talab_v1', yuk: { p_sessiya_xesh: sessiyaX } } : 'sessiya kerak';
-    default: return 'amal noma\'lum';
+    default: return ukYozuvi(b) ?? 'amal noma\'lum';
   }
 }
 
@@ -179,7 +180,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       return Response.json({ ok: true, pasport: pasportTozala(p.pasport), bitimlar: l.ok === false ? [] : (l.bitimlar ?? []) }, JAVOB);
     } catch { return Response.json({ ok: false, error: 'Noto‘g‘ri javob' }, { status: 502, ...JAVOB }); }
   }
-  const s = bitimSorovi(qs);
+  const s = ukOqishSorovi(qs) ?? bitimSorovi(qs);
   if (typeof s === 'string') return Response.json({ ok: false, error: s }, { status: 400 });
   const r = await rpcChaqir(s);
   const text = await r.text();

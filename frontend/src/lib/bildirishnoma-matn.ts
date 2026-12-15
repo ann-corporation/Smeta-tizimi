@@ -24,6 +24,13 @@ export const BILDIRISHNOMA_MATN: Readonly<Record<string, string>> = {
   'akt.tasdiqlandi': 'F-2 tasdiqlandi',
   'akt.rad_etildi': 'F-2 rad etildi',
   'akt.bekor_qilindi': 'F-2 bekor qilindi',
+  'kafolat.muddat_yaqin': 'Kafolat yoki polis muddati yaqinlashmoqda',
+  'kafolat.muddat_otdi': 'Kafolat yoki polis muddati tugadi',
+  'nuqson.yangi': 'Yangi nuqson bildirildi',
+  'nuqson.holat': 'Nuqson holati oʻzgardi',
+  'nuqson.muddat_yaqin': 'Nuqsonni bartaraf etish muddati yaqin',
+  'nuqson.muddat_otdi': 'Nuqsonni bartaraf etish muddati oʻtdi',
+  'topshirish.holat': 'UK ga topshirish holati oʻzgardi',
 };
 
 /** Muddat qatori (Telegram matnida va ro'yxatda). */
@@ -62,6 +69,10 @@ export function bildirishnomaHavolasi(b: { havola?: string | null; mavzu: string
     return akt && ob ? `/admin/f2-tayyorlash?obyekt=${ob}&akt=${akt}` : '/admin/f2-tayyorlash';
   }
   if (b.mavzu.startsWith('narx.')) { const ob = musbatId(p.obyekt_id); return ob ? `/admin/holat/${ob}` : null; }
+  if (b.mavzu.startsWith('kafolat.') || b.mavzu.startsWith('nuqson.') || b.mavzu.startsWith('topshirish.')) {
+    const bitim = musbatId(p.bitim_id);
+    return bitim ? `/admin/bitimlar?bitim=${bitim}` : '/admin/bitimlar';
+  }
   if (b.mavzu.startsWith('chizma.')) return '/admin/chizmalar';
   if (b.mavzu.startsWith('tomon.')) {
     // Tomon hodisasi payload'i (t2_tomon_hodisa → t2_outbox): taqdim_id / murojaat_id. Aniq hujjatni ochamiz.

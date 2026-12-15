@@ -1,0 +1,182 @@
+{
+ "Amalda": {
+  "ru": "Действует",
+  "en": "Active"
+ },
+ "Avans kafolati": {
+  "ru": "Гарантия возврата аванса",
+  "en": "Advance payment guarantee"
+ },
+ "Bajarish kafolati": {
+  "ru": "Гарантия исполнения",
+  "en": "Performance guarantee"
+ },
+ "Band nomi": {
+  "ru": "Название пункта",
+  "en": "Item name"
+ },
+ "Bank kafolatlari va sugʻurta polislari": {
+  "ru": "Банковские гарантии и страховые полисы",
+  "en": "Bank guarantees and insurance policies"
+ },
+ "Bartaraf etildi": {
+  "ru": "Устранён",
+  "en": "Fixed"
+ },
+ "Bildirdi: {nom}": {
+  "ru": "Заявил: {nom}",
+  "en": "Reported by: {nom}"
+ },
+ "Boshlanishi": {
+  "ru": "Начало",
+  "en": "Start"
+ },
+ "Chek-list": {
+  "ru": "Чек-лист",
+  "en": "Checklist"
+ },
+ "CMR sugʻurtasi": {
+  "ru": "Страхование CMR",
+  "en": "CMR insurance"
+ },
+ "Dalolatnoma yaratish": {
+  "ru": "Создать акт",
+  "en": "Create handover act"
+ },
+ "havola orqali": {
+  "ru": "по ссылке",
+  "en": "via link"
+ },
+ "Hisoblagichlar": {
+  "ru": "Счётчики",
+  "en": "Meters"
+ },
+ "Javobgarlik sugʻurtasi": {
+  "ru": "Страхование ответственности",
+  "en": "Liability insurance"
+ },
+ "Kafolat davri tugagan — yangi nuqson yozib boʻlmaydi.": {
+  "ru": "Гарантийный срок истёк — новый дефект внести нельзя.",
+  "en": "The warranty period has ended — a new defect cannot be filed."
+ },
+ "Kafolat muddati (oy)": {
+  "ru": "Гарантийный срок (мес.)",
+  "en": "Warranty period (months)"
+ },
+ "Kafolat muddati kafolati": {
+  "ru": "Гарантия гарантийного периода",
+  "en": "Warranty-period guarantee"
+ },
+ "Kafolat summasi": {
+  "ru": "Сумма гарантии",
+  "en": "Guarantee amount"
+ },
+ "Kafolat tugaydi: {sana}": {
+  "ru": "Гарантия до: {sana}",
+  "en": "Warranty ends: {sana}"
+ },
+ "Kafolat yoki polis hali kiritilmagan": {
+  "ru": "Гарантии или полисы пока не внесены",
+  "en": "No guarantee or policy has been added yet"
+ },
+ "Kafolat yoki polis qoʻshish": {
+  "ru": "Добавить гарантию или полис",
+  "en": "Add guarantee or policy"
+ },
+ "Kalitlar": {
+  "ru": "Ключи",
+  "en": "Keys"
+ },
+ "Mas’ul tomon": {
+  "ru": "Ответственная сторона",
+  "en": "Responsible party"
+ },
+ "Mas’ul: {nom}": {
+  "ru": "Ответственный: {nom}",
+  "en": "Responsible: {nom}"
+ },
+ "Muddati {n} kun oʻtgan": {
+  "ru": "Просрочено на {n} дн.",
+  "en": "Overdue by {n} days"
+ },
+ "Muddati yaqin": {
+  "ru": "Срок скоро истекает",
+  "en": "Expiring soon"
+ },
+ "Nuqson yoʻq": {
+  "ru": "Дефектов нет",
+  "en": "No defects"
+ },
+ "Nuqson yozish": {
+  "ru": "Заявить дефект",
+  "en": "File a defect"
+ },
+ "Nuqsonlar": {
+  "ru": "Дефекты",
+  "en": "Defects"
+ },
+ "Qurilish xavfi sugʻurtasi": {
+  "ru": "Страхование строительных рисков",
+  "en": "Construction risk insurance"
+ },
+ "Quruvchi (topshiruvchi)": {
+  "ru": "Застройщик (передающий)",
+  "en": "Builder (handing over)"
+ },
+ "Raqami": {
+  "ru": "Номер",
+  "en": "Number"
+ },
+ "Sugʻurta obyekti": {
+  "ru": "Объект страхования",
+  "en": "Insured object"
+ },
+ "Sugʻurta summasi": {
+  "ru": "Страховая сумма",
+  "en": "Sum insured"
+ },
+ "Sugʻurtalovchi": {
+  "ru": "Страховщик",
+  "en": "Insurer"
+ },
+ "Topshirish dalolatnomasi hali yaratilmagan.": {
+  "ru": "Акт приёма-передачи ещё не создан.",
+  "en": "The handover act has not been created yet."
+ },
+ "Tugashi": {
+  "ru": "Окончание",
+  "en": "End"
+ },
+ "UK": {
+  "ru": "УК",
+  "en": "MC"
+ },
+ "UK ga topshirish": {
+  "ru": "Передача в УК",
+  "en": "Handover to management company"
+ },
+ "UK ga yuborish": {
+  "ru": "Отправить в УК",
+  "en": "Send to management company"
+ },
+ "UK qabul qildi": {
+  "ru": "УК приняла",
+  "en": "MC accepted"
+ },
+ "UK qabulini kutmoqda": {
+  "ru": "Ожидает приёмки УК",
+  "en": "Awaiting MC acceptance"
+ },
+ "UK rad etdi": {
+  "ru": "УК отклонила",
+  "en": "MC rejected"
+ },
+ "Yoʻq": {
+  "ru": "Нет",
+  "en": "None"
+ },
+ "Boshqaruv kompaniyasi (UK)": {
+  "ru": "Управляющая компания (УК)",
+  "en": "Management company (MC)"
+ }
+}
