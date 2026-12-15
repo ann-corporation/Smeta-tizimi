@@ -27,3 +27,6 @@ _f2lab/
 **/.wrangler/
 .dev.vars
 **/.dev.vars
+
+# qollanma: generated screenshots/videos (kept local; posts reference them)
+/frontend/public/qollanma/

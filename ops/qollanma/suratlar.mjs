@@ -41,22 +41,37 @@ function obyektliYol(yol, kompaniya) {
   return yol + (yol.includes('?') ? '&' : '?') + `obyekt=${OBYEKT.id}&loyiha=${OBYEKT.loyiha}`;
 }
 
-async function yuklandiKut(page) {
-  for (let i = 0; i < 30; i++) {
+async function yuklandiKut(page, kompaniyaKerak = false) {
+  for (let i = 0; i < 45; i++) {
     // tayyor = «Yuklanmoqda» yo'q, skelet (animate-pulse/skeleton/aria-busy) yo'q va freymlarda yetarli matn bor
     const holat = await Promise.all(page.frames().map((f) => f.evaluate(() => ({
       yuk: /Yuklanmoqda/.test(document.body?.innerText || ''),
-      skelet: [...document.querySelectorAll('.animate-pulse,[class*="skeleton" i],[class*="shimmer" i],[aria-busy="true"]')].some((e) => e.getBoundingClientRect().width > 20),
+      skelet: [...document.querySelectorAll('.animate-pulse,[class*="skeleton" i],[class*="shimmer" i],[aria-busy="true"]')].some((e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.top > 80; }),   // ustki panel (kompaniya chipi) hisobga olinmaydi
       uzunlik: (document.body?.innerText || '').trim().length,
     })).catch(() => ({ yuk: false, skelet: false, uzunlik: 0 }))));
     const yuk = holat.some((h) => h.yuk || h.skelet); const matn = holat.reduce((a, h) => a + h.uzunlik, 0);
-    if (!yuk && matn > 80) return;
+    const chip = !kompaniyaKerak || await page.evaluate(() => /SINOV/.test(document.body?.innerText || '')).catch(() => false);   // ustki kompaniya chipi yuklangan
+    if (!yuk && matn > 80 && chip) return;
     await page.waitForTimeout(2000);
   }
   throw new Error('Timeout: sahifa «Yuklanmoqda» holatida qoldi');
 }
 
+/** Sovuq /api/men?kompaniya_id=… ba'zan 90 s+ osilib qoladi (keyingi chaqiruv ~1 s): sahifani ochishdan oldin bir marta isitamiz. */
+const isitilgan = new Set();
+async function isit(page, kompaniya) {
+  if (kompaniya == null || isitilgan.has(kompaniya)) return;
+  for (const u of [`/api/men?kompaniya_id=${kompaniya}`, '/api/company?me=1']) {
+    for (let i = 0; i < 2; i++) {
+      const r = await page.context().request.get(B + u, { timeout: 120000 }).catch(() => null);
+      if (r?.ok()) break;
+    }
+  }
+  isitilgan.add(kompaniya);
+}
+
 async function sahifaOch(page, yol0, kompaniya, ochiq) {
+  if (!ochiq && kompaniya != null) await isit(page, kompaniya);
   const yol = ochiq ? yol0 : obyektliYol(yol0, kompaniya);
   await page.goto(B + (kompaniya != null ? '/q/bosh' : yol), { waitUntil: 'domcontentloaded' });
   if (!ochiq) {
@@ -79,7 +94,7 @@ async function surat(s0, mobil) {
     await sahifaOch(page, s.yol, s.kompaniya, s.ochiq);
     await qadamlar(page, cfg, s.oldin);
     if (!s.ochiq) await xavfsizlikTekshir(page, cfg, s.kompaniya);   // surat oldidan yana tekshiruv
-    await yuklandiKut(page);
+    await yuklandiKut(page, !s.ochiq);
     if ((await page.locator('text=/Sahifa topilmadi/').count()) > 0) throw new Error('Sahifa topilmadi (yol xato?)');
     await maskala(page, cfg);
     await page.waitForTimeout(300);
