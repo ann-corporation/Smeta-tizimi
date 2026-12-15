@@ -10,7 +10,7 @@
 --    5) trigger _t2_sub_akt_kun_qorovul - kunlik yozuvli qator aktda hajm qabul qilingan yig'indiga teng bo'lmasa akt yuborilmaydi
 --       (kunliksiz, qo'lda kiritilgan qatorlar - eski oqim - o'zgarmaydi).
 --    6) t2_sub_oy_xulosa_v1     - oylik sub-akt xulosasi (subpudratchi bo'yicha): yozuv holatlari + summa (QQS siz, yagona yaxlitlash).
--- B. TEXNIKA IJARASI (yangi: t2_texnika_ijara / _kun / _akt). Egasi - taklif qilingan tomon (t2_tomon_aloqa, egasi roli 'texnika_egasi'),
+-- B. TEXNIKA IJARASI (yangi: t2_texnika_ijara / _kun / _akt). Egasi - taklif qilingan tomon (t2_tomon_aloqa, egasi roli 'texnika_ijarachi'),
 --    yoki o'z kompaniyasi. Kunlik soat jurnali -> prorab imzosi (maker != checker) -> oylik ijara akti (stavka x soat/smena/kun).
 --    Pul: yagona yaxlitlash _t2_pul_yaxlit_v1; QQS siz; moliya/xarajat jadvallariga YOZILMAYDI.
 -- Hamma RPC faqat service_role (shlyuz functions/api/tomon.ts). NULL = noma'lum (0 emas).
@@ -338,7 +338,7 @@ create table if not exists public.t2_texnika_ijara (
   check (tugash is null or tugash >= boshlanish),
   check (egasi_kompaniya_id = kompaniya_id or aloqa_id is not null)
 );
-comment on table public.t2_texnika_ijara is 'Texnika ijarasi buyurtmasi: mashina + obyekt + stavka (soat/smena/kun, QQS siz). Egasi - t2_tomon_aloqa (rol texnika_egasi) bilan taklif qilingan tomon yoki o''z kompaniyasi.';
+comment on table public.t2_texnika_ijara is 'Texnika ijarasi buyurtmasi: mashina + obyekt + stavka (soat/smena/kun, QQS siz). Egasi - t2_tomon_aloqa (rol texnika_ijarachi) bilan taklif qilingan tomon yoki o''z kompaniyasi.';
 create unique index if not exists t2_texnika_ijara_operation_uq on public.t2_texnika_ijara (kompaniya_id, operation_id) where operation_id is not null;
 create index if not exists t2_texnika_ijara_kompaniya_idx on public.t2_texnika_ijara (kompaniya_id, holat);
 create index if not exists t2_texnika_ijara_egasi_idx on public.t2_texnika_ijara (egasi_kompaniya_id, holat);
@@ -431,13 +431,13 @@ language sql stable security definer set search_path = public, pg_temp as $$
    group by i.id
 $$;
 
--- Tomon aloqasi: faol, ikki kompaniya orasida, egasi tomoni roli 'texnika_egasi'.
+-- Tomon aloqasi: faol, ikki kompaniya orasida, egasi tomoni roli 'texnika_ijarachi'.
 create or replace function public._t2_texnika_ijara_aloqa_ok(p_aloqa_id bigint, p_ijarachi bigint, p_egasi bigint) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
   select exists (select 1 from public.t2_tomon_aloqa a
                   where a.id = p_aloqa_id and a.holat = 'faol'
-                    and ((a.taklif_kompaniya_id = p_ijarachi and a.qabul_kompaniya_id = p_egasi and lower(a.qabul_rol) = 'texnika_egasi')
-                      or (a.qabul_kompaniya_id = p_ijarachi and a.taklif_kompaniya_id = p_egasi and lower(a.taklif_rol) = 'texnika_egasi')))
+                    and ((a.taklif_kompaniya_id = p_ijarachi and a.qabul_kompaniya_id = p_egasi and lower(a.qabul_rol) = 'texnika_ijarachi')
+                      or (a.qabul_kompaniya_id = p_ijarachi and a.taklif_kompaniya_id = p_egasi and lower(a.taklif_rol) = 'texnika_ijarachi')))
 $$;
 
 -- B1. Buyurtma yaratish (ijarachi kompaniya, PTO/boshqaruv). Idempotent: operation_id.
@@ -456,7 +456,7 @@ begin
     return jsonb_build_object('ok', false, 'code', 'OBYEKT_YOQ', 'error', 'Obyekt topilmadi');
   end if;
   if v_egasi <> p_kompaniya_id and not public._t2_texnika_ijara_aloqa_ok(p_aloqa_id, p_kompaniya_id, v_egasi) then
-    return jsonb_build_object('ok', false, 'code', 'ALOQA_YOQ', 'error', 'Texnika egasi bilan faol aloqa topilmadi (egasi roli: texnika_egasi)');
+    return jsonb_build_object('ok', false, 'code', 'ALOQA_YOQ', 'error', 'Texnika egasi bilan faol aloqa topilmadi (egasi roli: texnika_ijarachi)');
   end if;
   if p_tarif_birlik is null or p_tarif_birlik not in ('soat', 'smena', 'kun') then
     return jsonb_build_object('ok', false, 'code', 'TARIF_NOTOGRI', 'error', 'tarif: soat | smena | kun');

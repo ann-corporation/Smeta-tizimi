@@ -1,6 +1,6 @@
 /**
  * Texnika ijarasi: buyurtma (mashina + obyekt + stavka soat/smena/kun) -> kunlik soat jurnali -> prorab imzosi -> oylik ijara akti.
- * Texnika egasi - taklif qilingan tomon (aloqa roli «texnika_egasi») yoki o'z kompaniyasi. Ikki tomon ham o'z ko'rinishini ko'radi.
+ * Texnika egasi - taklif qilingan tomon (aloqa roli «texnika_ijarachi») yoki o'z kompaniyasi. Ikki tomon ham o'z ko'rinishini ko'radi.
  * Pul bu yerda HISOBLANMAYDI: akt summasi serverdan (stavka x miqdor, yagona yaxlitlash, QQS siz).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -47,7 +47,7 @@ export default function TexnikaIjara() {
   }, [kid, tanlangan]);
   useEffect(() => { void yukla(); }, [yukla, kalit]);
 
-  const egalar = useMemo(() => aloqalar.filter((a) => a.holat === 'faol' && a.qarshi_rol.toLowerCase() === 'texnika_egasi' && a.qarshi_kompaniya_id != null), [aloqalar]);
+  const egalar = useMemo(() => aloqalar.filter((a) => a.holat === 'faol' && a.qarshi_rol.toLowerCase() === 'texnika_ijarachi' && a.qarshi_kompaniya_id != null), [aloqalar]);
   const tanlanganIjara = (ijaralar ?? []).find((i) => i.id === tanlangan) ?? null;
 
   if (!joriy) return <KompaniyaKerak nima="Texnika ijarasi" />;

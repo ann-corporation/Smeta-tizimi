@@ -60,6 +60,14 @@ for (const [n, a] of [['t2_actor_kompaniya_azo_tekshir', 2], ['_t2_sub_rol_ok', 
   ['_t2_sub_ishlatilgan', 2], ['t2_sub_topshir_v1', 9], ['t2_sub_akt_yoz_v1', 10], ['t2_sub_kunlik_yoz_v1', 9], ['_t2_pul_yaxlit_v1', 1]]) {
   await db.exec(songiTarif(n, a, { gacha: GACHA }).sql);
 }
+// Prod bilan bir xil rol ma'lumotnomasi (t2_yonalish) + haqiqiy aloqa roli triggeri: noma'lum rol (masalan texnika_egasi) CI da ham yiqiladi.
+await db.exec(`create table t2_yonalish (kalit text primary key, nom text, nom_ru text, guruh text, qollanish text[] not null default '{}', eski_taxalluslar text[] not null default '{}', faol boolean not null default true, tartib int default 0);
+  insert into t2_yonalish (kalit, nom, nom_ru, guruh, qollanish, eski_taxalluslar, tartib) values
+   ('bosh_pudratchi','Bosh pudratchi','Генподрядчик','pudrat','{tashkilot,munosabat}','{pudratchi,Pudratchi}',30),
+   ('subpudratchi','Subpudratchi','Субподрядчик','pudrat','{tashkilot,munosabat}','{}',40),
+   ('texnika_ijarachi','Texnika ijarasi','Аренда техники','taminot','{shaxs,tashkilot,munosabat}','{}',130),
+   ('yetkazuvchi','Yetkazuvchi','Поставщик','taminot','{shaxs,tashkilot,munosabat}','{taminotchi}',120)`);
+for (const s of faylIboralari('20270208000400_t2_tomon_bolim_v1.sql', (s) => /^create (or replace function public\._t2_yonalish_munosabat_kalit_v1|or replace function public\._t2_tomon_aloqa_rol_tekshir_trg_v1|trigger t2_tomon_aloqa_rol_tekshir)/i.test(s.replace(/^(--[^\n]*\n)+/, '').trim()))) await db.exec(s);
 ok('oldingi holat: real jadval/funksiya ta\'riflari yuklandi');
 
 // 2. Migratsiya (ikki marta - idempotent)

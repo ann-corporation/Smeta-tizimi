@@ -32,7 +32,7 @@ begin
   insert into t2_tomon_aloqa (taklif_kompaniya_id, qabul_kompaniya_id, taklif_rol, qabul_rol, turi, holat, taklif_actor_id)
     values (x, y, 'pudratchi', 'subpudratchi', 'subpudrat', 'faol', ux) returning id into al;
   insert into t2_tomon_aloqa (taklif_kompaniya_id, qabul_kompaniya_id, taklif_rol, qabul_rol, turi, holat, taklif_actor_id)
-    values (x, e, 'pudratchi', 'texnika_egasi', 'texnika', 'faol', ux) returning id into al2;
+    values (x, e, 'pudratchi', 'texnika_ijarachi', 'texnika', 'faol', ux) returning id into al2;
   v_oy := date_trunc('month', current_date)::date;
   v_kun := v_oy;
   v_kun2 := v_oy + 1;
