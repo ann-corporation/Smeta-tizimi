@@ -1,0 +1,14 @@
+/* Ochiq statik sahifalar uchun umumiy qism: yuridik banner, pastki qism (footer), narx jadvali. Ranglar sahifaning o'z o'zgaruvchilaridan. */
+.yuridik-banner{background:#fff4d6;color:#5b4300;border:1px solid #e0b84a;border-radius:8px;padding:10px 14px;margin:16px 0;font-weight:600;font-size:15px}
+@media (prefers-color-scheme:dark){.yuridik-banner{background:#3a2f0d;color:#ffe29a;border-color:#8a6d1c}}
+.yuridik-banner[hidden]{display:none}
+mark.rek-bosh{background:#fff4d6;color:#5b4300;padding:0 4px;border-radius:4px;border:1px dashed #c9a03a}
+@media (prefers-color-scheme:dark){mark.rek-bosh{background:#3a2f0d;color:#ffe29a;border-color:#8a6d1c}}
+dl.rek{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:8px 0}dl.rek dt{color:var(--mut,#5a6268)}dl.rek dd{margin:0}
+.sp{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-start;margin:0 0 16px;padding-bottom:16px;border-bottom:1px solid var(--ln,#d9d6cd);font-size:14px}
+.sp-col{display:flex;flex-direction:column;gap:4px;min-width:170px}.sp-col strong{color:var(--fg,#1a1d20)}
+.sp-demo{display:inline-block;padding:9px 16px;border-radius:8px;background:var(--ac,#1f5fbf);color:var(--bg,#fff)!important;text-decoration:none;font-weight:600;align-self:center}
+.narx-jadval{list-style:none;padding:0;margin:8px 0}.narx-jadval li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--ln,#d9d6cd)}
+table.narx{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px}table.narx th,table.narx td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--ln,#d9d6cd);vertical-align:top}table.narx td:last-child,table.narx th:last-child{text-align:right;white-space:nowrap}
+.narx-tezda{background:var(--card,#fff);border:1px solid var(--ln,#d9d6cd);border-radius:8px;padding:12px 14px;font-weight:600}
+.hujjat h2{margin-top:22px}.hujjat ol{padding-left:22px}.hujjat li{margin:6px 0}

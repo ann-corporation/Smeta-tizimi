@@ -1,0 +1,5 @@
+{
+  "Ro'yxatdan o'tib, {oferta} va {maxfiylik}ga rozilik bildirasiz.": { "ru": "Регистрируясь, вы соглашаетесь с документами: {oferta} и {maxfiylik}.", "en": "By signing up, you agree to the {oferta} and the {maxfiylik}." },
+  "Oferta": { "ru": "Оферта", "en": "Public offer" },
+  "Maxfiylik siyosati": { "ru": "Политика конфиденциальности", "en": "Privacy policy" }
+}

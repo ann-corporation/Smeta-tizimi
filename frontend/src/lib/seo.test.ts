@@ -9,7 +9,7 @@ describe('SEO: qurai.uz kanonik va qidiruv robotlari', () => {
   it('index.html: title, description, canonical, OG, JSON-LD va statik tarkib', () => {
     expect(html).toMatch(/<title>QURAI[^<]*<\/title>/);
     expect(html).toContain('<link rel="canonical" href="https://qurai.uz/" />');
-    expect(html).toContain('property="og:image" content="https://qurai.uz/brand/qur-icon-512.png"');
+    expect(html).toContain('property="og:image" content="https://qurai.uz/brand/qurai-og-1200x630.png"');
     expect(html).toContain('"@type": "SoftwareApplication"');
     expect(html).toContain('"@type": "Organization"');
     expect(html).not.toMatch(/noindex/i);

@@ -680,3 +680,21 @@
 .entry-narx-paketlar li span { color: var(--text-dim); font-size: 13px; }
 .entry-narx-izoh { margin: 0; color: var(--text-dim); font-size: 12px; line-height: 1.5; }
 @media (max-width: 520px) { .entry-narx-paketlar { grid-template-columns: 1fr; } }
+
+/* Sotuv: hero foydalari, «kimlar uchun» bloki va kengaytirilgan pastki qism (2026-12-15). */
+.entry-benefits { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 10px; }
+.entry-benefits li { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.entry-benefits b { font-weight: 600; color: var(--text); }
+.entry-benefits span { color: var(--text-dim); font-size: 14px; }
+.entry-audience h2 { margin: 0 0 18px; }
+.entry-audience ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.entry-audience li { display: grid; gap: 6px; padding: 18px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.entry-audience b { font-weight: 600; }
+.entry-audience span { color: var(--text-dim); font-size: 14px; }
+.entry-footer { flex-direction: column; }
+.entry-footer-top { display: flex; justify-content: space-between; gap: 16px; }
+.entry-footer-cols { display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start; padding-top: 16px; border-top: 1px solid var(--border); }
+.entry-footer-col { display: grid; gap: 6px; min-width: 170px; }
+.entry-footer-col strong { color: var(--text); font-weight: 600; }
+.entry-footer-demo { align-self: center; text-decoration: none; }
+@media (max-width: 860px) { .entry-audience ul { grid-template-columns: 1fr; } }

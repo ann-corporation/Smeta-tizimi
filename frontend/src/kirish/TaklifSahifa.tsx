@@ -11,6 +11,7 @@ import { taklifQabulQil, taklifUlash } from '../api/kirish-taklif';
 import { telefonE164, telefonNiqob } from '../lib/telefon-niqob';
 import { MAVJUD_FOYDALANUVCHI_KIRISH } from '../lib/nav/boshSahifa';
 import { PublicEntry } from '../components/public-entry/PublicEntry';
+import { RozilikQatori } from './RozilikQatori';
 
 const XATO: Record<string, string> = {
   TAKLIF_RAD: 'Kod yoki havola noto‘g‘ri, muddati tugagan yoki ishlatilgan.', HISOB_BOR: 'Bu raqam bilan hisob allaqachon bor. Avval o‘sha hisobga kiring, so‘ng shu sahifada «Mavjud hisobga ulash»ni bosing.',
@@ -75,6 +76,7 @@ export default function TaklifSahifa() {
           <div className="entry-field"><label htmlFor="taklif-parol2">{t('Parolni takrorlang')}</label>
             <div className="entry-input-wrap"><input id="taklif-parol2" className="entry-input" type="password" autoComplete="new-password" value={parol2} onChange={(e) => setParol2(e.target.value)} /></div></div>
           <p className="entry-auth-note">{t('Parol kamida 8 belgi; telefon raqamingiz yoki kod bo‘lmasin.')}</p>
+          <RozilikQatori className="entry-auth-note" />
           {xato && <div className="entry-auth-error" role="alert">{xato}</div>}
           <button type="submit" className="entry-auth-submit" disabled={band || !asosTayyor || parol.length < 8 || parol !== parol2}>
             {band ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null} {t('Parol o‘rnatib kirish')}
