@@ -44,8 +44,8 @@ const TestLoyiha    = lazy(() => import('./test02/TestLoyiha'));
 const Kontragentlar = lazy(() => import('./admin/tomonlar/Kontragentlar'));
 const TomonlarKatalog = lazy(() => import('./admin/tomonlar/TomonlarKatalog'));
 const YetkazuvchiBugun = lazy(() => import('./admin/yetkazuvchi/YetkazuvchiBugun'));
-const SubpudratchiBugun = lazy(() => import('./admin/subpudratchi/SubpudratchiBugun'));
-const SubpudratBoshqaruv = lazy(() => import('./admin/subpudratchi/SubpudratBoshqaruv'));
+const SubpudratchiYol = lazy(() => import('./admin/subpudratchi/SubBolimlar').then((m) => ({ default: m.SubpudratchiYol })));
+const SubpudratYol = lazy(() => import('./admin/subpudratchi/SubBolimlar').then((m) => ({ default: m.SubpudratYol })));
 const TestObyektlar = lazy(() => import('./test02/TestObyektlar'));
 const WrapperMoliya = lazy(() => import('./test02/WrapperMoliya'));
 const WrapperLogistika = lazy(() => import('./test02/WrapperLogistika'));
@@ -286,8 +286,8 @@ export default function App() {
             <Route path="kontragentlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><Kontragentlar /></Suspense>} />
             <Route path="aloqalar" element={<Navigate to="/admin/kontragentlar?tab=aloqa" replace />} />            <Route path="taqdimlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><TaqdimlarInbox /></Suspense>} />
             {/* Subpudratchi tomoni: «Bugun» (subpudratchi) va boshqaruv (bosh pudratchi). */}
-            <Route path="subpudratchi" element={<Suspense fallback={<SahifaYuklanmoqda />}><SubpudratchiBugun /></Suspense>} />
-            <Route path="subpudrat" element={<Suspense fallback={<SahifaYuklanmoqda />}><SubpudratBoshqaruv /></Suspense>} />
+            <Route path="subpudratchi" element={<Suspense fallback={<SahifaYuklanmoqda />}><SubpudratchiYol /></Suspense>} />
+            <Route path="subpudrat" element={<Suspense fallback={<SahifaYuklanmoqda />}><SubpudratYol /></Suspense>} />
             <Route path="murojaatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><Murojaatlar /></Suspense>} />
           <Route path="nazorat" element={<Suspense fallback={<SahifaYuklanmoqda />}><NazoratUy /></Suspense>} />
           <Route path="nazorat/aosr" element={<Suspense fallback={<SahifaYuklanmoqda />}><NazoratAosrStoli /></Suspense>} />

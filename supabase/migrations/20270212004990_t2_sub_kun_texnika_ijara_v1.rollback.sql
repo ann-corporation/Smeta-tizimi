@@ -1,0 +1,22 @@
+-- ROLLBACK: 20270212004990_t2_sub_kun_texnika_ijara_v1 (yangi jadvallar va funksiyalar olib tashlanadi; mavjud jadvallarga tegilmaydi)
+drop trigger if exists t2_sub_akt_kun_qorovul on public.t2_sub_akt;
+drop function if exists public._t2_sub_akt_kun_qorovul();
+drop function if exists public.t2_sub_kun_hisobot_v1(bigint, bigint, bigint, date, numeric, text, jsonb, uuid);
+drop function if exists public.t2_sub_kun_qaror_v1(bigint, bigint, bigint, uuid, text, text);
+drop function if exists public.t2_sub_kun_navbat_v1(bigint, bigint, bigint);
+drop function if exists public.t2_sub_akt_qabulli_kunlikdan_v1(bigint, bigint, bigint, boolean);
+drop function if exists public.t2_sub_oy_xulosa_v1(bigint, bigint, date, bigint);
+drop function if exists public.t2_texnika_ijara_yarat_v1(bigint, bigint, bigint, bigint, bigint, bigint, text, text, text, numeric, numeric, numeric, date, date, uuid);
+drop function if exists public.t2_texnika_ijara_royxat_v1(bigint, bigint, bigint);
+drop function if exists public.t2_texnika_kun_yoz_v1(bigint, bigint, bigint, date, numeric, text, uuid, boolean);
+drop function if exists public.t2_texnika_kun_imzo_v1(bigint, bigint, bigint, date[]);
+drop function if exists public.t2_texnika_akt_yoz_v1(bigint, bigint, bigint, date);
+drop function if exists public.t2_texnika_akt_amal_v1(bigint, bigint, bigint, text, text);
+drop function if exists public._t2_texnika_ijara_hisob(bigint, date);
+drop function if exists public._t2_texnika_ijara_aloqa_ok(bigint, bigint, bigint);
+drop function if exists public._t2_texnika_ijara_azo(bigint, bigint, text);
+drop function if exists public._t2_texnika_ijara_rol_ok(text, text);
+drop table if exists public.t2_texnika_ijara_akt;
+drop table if exists public.t2_texnika_ijara_kun;
+drop table if exists public.t2_texnika_ijara;
+drop table if exists public.t2_sub_kun_qaror;

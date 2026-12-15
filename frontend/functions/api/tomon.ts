@@ -44,6 +44,10 @@ const OQISH: Record<string, string> = {
   sub_aktlar: 't2_sub_akt_royxat_v1',
   sub_akt: 't2_sub_akt_tafsilot_v1',
   sub_tolov: 't2_sub_tolov_holati_v1',
+  /* 20270212004990: subpudratchi kunlik yozuvlari navbati (PTO qarori) va oylik xulosa; texnika ijarasi */
+  sub_kun_navbat: 't2_sub_kun_navbat_v1',
+  sub_oy_xulosa: 't2_sub_oy_xulosa_v1',
+  texnika_ijaralar: 't2_texnika_ijara_royxat_v1',
   /* Texnik nazorat (texnadzor) */
   nazorat_uy: 't2_nazorat_uy_v1',
   tekshiruvlar: 't2_nazorat_tekshiruvlar_v1',
@@ -95,6 +99,14 @@ const YOZISH: Record<string, string> = {
   sub_akt_yubor: 't2_sub_akt_yubor_v1',
   sub_akt_qaytar: 't2_sub_akt_qaytar_v1',
   sub_qaror: 't2_sub_akt_qaror_v1',
+  sub_kun_hisobot: 't2_sub_kun_hisobot_v1',
+  sub_kun_qaror: 't2_sub_kun_qaror_v1',
+  sub_akt_qabulli: 't2_sub_akt_qabulli_kunlikdan_v1',
+  texnika_ijara_yarat: 't2_texnika_ijara_yarat_v1',
+  texnika_kun_yoz: 't2_texnika_kun_yoz_v1',
+  texnika_kun_imzo: 't2_texnika_kun_imzo_v1',
+  texnika_akt_yoz: 't2_texnika_akt_yoz_v1',
+  texnika_akt_amal: 't2_texnika_akt_amal_v1',
   tekshiruv_yoz: 't2_nazorat_tekshiruv_yoz_v1',
   aosr_foto: 't2_aosr_foto_biriktir_v1',
   aosr_remark: 't2_aosr_remark_yoz_v1',
@@ -120,6 +132,7 @@ const rolMatn = (v: unknown) => { const s = String(v ?? '').trim(); return s.len
 const opId = (v: unknown) => (typeof v === 'string' && UUID.test(v) ? v : crypto.randomUUID());
 const IMZO_DARAJALAR = ['loyiha', 'obyekt', 'razdel'];
 const IMZO_ROLLAR = ['zakazchik', 'pudratchi', 'subpudratchi', 'texnadzor', 'loyihachi'];
+const SANA = /^\d{4}-\d{2}-\d{2}$/;
 const KALIT = /^[a-z][a-z0-9_]{1,40}$/;
 const AMAL = /^[a-z_]{2,20}$/;
 
@@ -349,6 +362,66 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       return { p_kompaniya_id, p_aloqa_id: son(so.aloqa_id), p_obyekt_id: son(so.obyekt_id), p_oy: oy, p_qatorlar: toza, p_akt_id: ixtSon(so.akt_id),
                p_raqam: matn(so.raqam, 60), p_izoh: matn(so.izoh, 1000), p_operation_id: opId(so.operation_id) };
     }
+    case 'sub_kun_hisobot': {
+      if (!sonmi(so.topshiriq_id)) return 'topshiriq_id kerak';
+      const sana = String(so.sana ?? '');
+      if (!SANA.test(sana)) return 'sana YYYY-MM-DD bo‘lishi kerak';
+      if (!(Number(so.hajm) > 0) || !Number.isFinite(Number(so.hajm)) || Number(so.hajm) >= 1e9) return 'Hajm musbat son bo‘lishi kerak';
+      const foto = Array.isArray(so.foto_idlar) ? (so.foto_idlar as unknown[]) : [];
+      if (foto.length > 10 || !foto.every((x) => sonmi(x))) return 'foto_idlar: ko‘pi bilan 10 ta hujjat id';
+      return { p_kompaniya_id, p_topshiriq_id: son(so.topshiriq_id), p_sana: sana, p_hajm: Number(so.hajm), p_izoh: matn(so.izoh, 500),
+               p_foto_idlar: foto.length ? foto.map(Number) : null, p_operation_id: opId(so.operation_id) };
+    }
+    case 'sub_kun_qaror':
+      if (!sonmi(so.qator_id)) return 'qator_id kerak';
+      if (typeof so.kun_operation_id !== 'string' || !UUID.test(so.kun_operation_id)) return 'kun_operation_id kerak';
+      if (so.qaror !== 'qabul' && so.qaror !== 'rad') return 'qaror: qabul | rad';
+      return { p_kompaniya_id, p_qator_id: son(so.qator_id), p_kun_operation_id: so.kun_operation_id, p_qaror: so.qaror, p_sabab: matn(so.sabab, 500) };
+    case 'sub_akt_qabulli':
+      if (!sonmi(so.sub_akt_id)) return 'sub_akt_id kerak';
+      return { p_kompaniya_id, p_sub_akt_id: son(so.sub_akt_id), p_bosh_olib_tashla: so.bosh_olib_tashla === true };
+    case 'texnika_ijara_yarat': {
+      if (!sonmi(so.obyekt_id)) return 'obyekt_id kerak';
+      if (so.egasi_kompaniya_id != null && so.egasi_kompaniya_id !== '' && !sonmi(so.egasi_kompaniya_id)) return 'egasi_kompaniya_id noto‘g‘ri';
+      if (so.tarif_birlik !== 'soat' && so.tarif_birlik !== 'smena' && so.tarif_birlik !== 'kun') return 'tarif: soat | smena | kun';
+      const narx = Number(so.narx);
+      if (so.narx == null || so.narx === '' || !Number.isFinite(narx) || narx < 0 || narx >= 1e12) return 'Stavka 0 dan kichik bo‘lmasligi kerak';
+      const smena = so.smena_soat == null || so.smena_soat === '' ? null : Number(so.smena_soat);
+      if (smena != null && !(Number.isFinite(smena) && smena > 0 && smena <= 24)) return 'Smena soati 0 dan katta va 24 dan oshmasligi kerak';
+      const qqs = so.qqs_foiz == null || so.qqs_foiz === '' ? null : Number(so.qqs_foiz);
+      if (qqs != null && !(Number.isFinite(qqs) && qqs >= 0 && qqs <= 100)) return 'QQS foizi 0..100 bo‘lishi kerak';
+      const bosh = String(so.boshlanish ?? '');
+      if (!SANA.test(bosh)) return 'boshlanish YYYY-MM-DD bo‘lishi kerak';
+      const tug = so.tugash == null || so.tugash === '' ? null : String(so.tugash);
+      if (tug != null && !SANA.test(tug)) return 'tugash YYYY-MM-DD bo‘lishi kerak';
+      if (!matn(so.mashina_nom, 120) && !sonmi(so.mashina_id)) return 'Mashina nomi kerak';
+      return { p_kompaniya_id, p_obyekt_id: son(so.obyekt_id), p_egasi_kompaniya_id: ixtSon(so.egasi_kompaniya_id), p_aloqa_id: ixtSon(so.aloqa_id),
+               p_mashina_id: ixtSon(so.mashina_id), p_mashina_nom: matn(so.mashina_nom, 120), p_davlat_raqami: matn(so.davlat_raqami, 30), p_tarif_birlik: so.tarif_birlik,
+               p_narx: narx, p_smena_soat: smena, p_qqs_foiz: qqs, p_boshlanish: bosh, p_tugash: tug, p_operation_id: opId(so.operation_id) };
+    }
+    case 'texnika_kun_yoz': {
+      if (!sonmi(so.ijara_id)) return 'ijara_id kerak';
+      if (!SANA.test(String(so.sana ?? ''))) return 'sana YYYY-MM-DD bo‘lishi kerak';
+      const ochir = so.ochir === true;
+      const soat = Number(so.soat);
+      if (!ochir && !(Number.isFinite(soat) && soat > 0 && soat <= 24)) return 'Soat 0 dan katta va 24 dan oshmasligi kerak';
+      return { p_kompaniya_id, p_ijara_id: son(so.ijara_id), p_sana: String(so.sana), p_soat: ochir ? null : soat, p_izoh: matn(so.izoh, 300),
+               p_operation_id: opId(so.operation_id), p_ochir: ochir };
+    }
+    case 'texnika_kun_imzo': {
+      if (!sonmi(so.ijara_id)) return 'ijara_id kerak';
+      const sanalar = so.sanalar == null ? null : (Array.isArray(so.sanalar) ? (so.sanalar as unknown[]) : undefined);
+      if (sanalar === undefined || (sanalar != null && (sanalar.length > 93 || !sanalar.every((x) => SANA.test(String(x)))))) return 'sanalar: YYYY-MM-DD ro‘yxati (ko‘pi bilan 93)';
+      return { p_kompaniya_id, p_ijara_id: son(so.ijara_id), p_sanalar: sanalar };
+    }
+    case 'texnika_akt_yoz':
+      if (!sonmi(so.ijara_id)) return 'ijara_id kerak';
+      if (!SANA.test(String(so.oy ?? ''))) return 'oy YYYY-MM-DD bo‘lishi kerak';
+      return { p_kompaniya_id, p_ijara_id: son(so.ijara_id), p_oy: String(so.oy) };
+    case 'texnika_akt_amal':
+      if (!sonmi(so.akt_id)) return 'akt_id kerak';
+      if (so.amal !== 'yubor' && so.amal !== 'qabul' && so.amal !== 'tuzatish') return 'amal: yubor | qabul | tuzatish';
+      return { p_kompaniya_id, p_akt_id: son(so.akt_id), p_amal: so.amal, p_izoh: matn(so.izoh, 1000) };
     case 'sub_akt_yubor':
       if (!sonmi(so.sub_akt_id)) return 'sub_akt_id kerak';
       return { p_kompaniya_id, p_sub_akt_id: son(so.sub_akt_id), p_izoh: matn(so.izoh, 1000), p_operation_id: opId(so.operation_id) };
@@ -484,6 +557,15 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
     case 'sub_ishlarim': case 'sub_tolov': return { p_kompaniya_id };
     case 'sub_boshqaruv': return sonmi(q.get('obyekt_id')) ? { p_kompaniya_id, p_obyekt_id: Number(q.get('obyekt_id')) } : 'obyekt_id kerak';
     case 'sub_aktlar': return { p_kompaniya_id, p_yonalish: q.get('yonalish') === 'kelgan' ? 'kelgan' : 'yuborilgan' };
+    case 'sub_kun_navbat': return q.get('sub_akt_id') == null || q.get('sub_akt_id') === '' ? { p_kompaniya_id }
+      : sonmi(q.get('sub_akt_id')) ? { p_kompaniya_id, p_sub_akt_id: Number(q.get('sub_akt_id')) } : 'sub_akt_id noto‘g‘ri';
+    case 'sub_oy_xulosa': {
+      const oy = q.get('oy');
+      if (oy != null && oy !== '' && !SANA.test(oy)) return 'oy YYYY-MM-DD bo‘lishi kerak';
+      return { p_kompaniya_id, p_oy: oy || null, p_obyekt_id: sonmi(q.get('obyekt_id')) ? Number(q.get('obyekt_id')) : null };
+    }
+    case 'texnika_ijaralar': return q.get('ijara_id') == null || q.get('ijara_id') === '' ? { p_kompaniya_id }
+      : sonmi(q.get('ijara_id')) ? { p_kompaniya_id, p_ijara_id: Number(q.get('ijara_id')) } : 'ijara_id noto‘g‘ri';
     case 'sub_akt': return sonmi(q.get('sub_akt_id')) ? { p_kompaniya_id, p_sub_akt_id: Number(q.get('sub_akt_id')) } : 'sub_akt_id kerak';
     case 'qidir': {
       const inn = (q.get('inn') ?? '').trim();
@@ -524,6 +606,7 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
   if (/LAB_SINOV_KUTILMOQDA/.test(msg)) return { status: 409, body: { ok: false, code: 'LAB_SINOV_KUTILMOQDA', error: 'Sinov natijasi kutilmoqda — protokol kelmaguncha АОСР tasdiqqa yuborilmaydi' } };
   if (/LAB_MOS_EMAS/.test(msg)) return { status: 409, body: { ok: false, code: 'LAB_MOS_EMAS', error: 'Majburiy sinov natijasi «mos emas» — qayta sinovdan mos chiqmaguncha АОСР tasdiqqa yuborilmaydi' } };
   if (/AOSR_REMARK_OCHIQ/.test(msg)) return { status: 409, body: { ok: false, code: 'AOSR_REMARK_OCHIQ', error: 'Akt bo‘yicha yopilmagan remark bor — avval remarklarni yoping' } };
+  if (code === '23514' && /SUB_KUN_QABUL_KERAK/.test(msg)) return { status: 409, body: { ok: false, code: 'SUB_KUN_QABUL_KERAK', error: 'Kunlik yozuvlar PTO tomonidan qabul qilinmagan - avval «Qabul qilinganlardan to‘ldirish»' } };
   if (code === '42501' && /DALIL_BEGONA/.test(msg)) return { status: 403, body: { ok: false, code: 'DALIL_BEGONA', error: 'Dalil fayli sizning kompaniyangizniki emas yoki hali saqlanmagan' } };
   if (code === '42501') {
     if (/TOMON_ROL_YETARLI_EMAS/.test(msg)) return { status: 403, body: { ok: false, code: 'ROL_YETARLI_EMAS', error: 'Sizning rolingiz bu amal uchun yetarli emas' } };

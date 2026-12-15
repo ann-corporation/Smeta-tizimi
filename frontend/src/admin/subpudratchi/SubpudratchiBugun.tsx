@@ -147,6 +147,7 @@ export default function SubpudratchiBugun() {
     >
       <div className="flex flex-col gap-4 overflow-auto">
         {xato && <p className="fz-note" role="alert">{t(xato)}</p>}
+        <Link to="/admin/subpudratchi?bolim=kun" className="fz-btn fz-btn--primary w-full py-3 text-center text-[15px]">{t('Kunlik hajm kiritish')}</Link>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <Katak ikon={<Handshake size={16} />} nom={t('Shartnomalarim')} son={tayyor ? shartnomalar.length : null}
             izoh={t('Bosh pudratchilar bilan faol aloqalar')} tugma={t('Aloqalarni ko‘rish')} yol="/admin/kontragentlar?tab=aloqa" />
