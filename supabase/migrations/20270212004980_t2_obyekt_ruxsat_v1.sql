@@ -105,7 +105,7 @@ begin
       select id into v_id from public.t2_obyekt_ruxsat where kompaniya_id = p_kompaniya_id and operation_id = p_operation_id;
       return jsonb_build_object('ok', true, 'id', v_id, 'takror', true);
     end if;
-    perform public.t2_audit_yoz(p_kompaniya_id, 'obyekt_ruxsat_yarat', 'obyekt_ruxsat', v_id, format('tur=%s obyekt=%s', p_tur, p_obyekt_id), 'actor:' || p_actor_id, null);
+    perform public.t2_audit_yoz(p_kompaniya_id, 'obyekt_ruxsat_yarat', 'obyekt_ruxsat', p_obyekt_id, format('ruxsat=%s tur=%s', v_id, p_tur), 'actor:' || p_actor_id, null);
     return jsonb_build_object('ok', true, 'id', v_id);
   end if;
   -- Yangilash: faqat o'zgargan qatorga tegiladi.
@@ -116,7 +116,7 @@ begin
          is distinct from (p_tur, v_nom, v_raqam, p_sana, p_muddat, v_holat, p_masul_id, p_fayl_id, v_izoh);
   get diagnostics v_yangi = row_count;
   if v_yangi > 0 then
-    perform public.t2_audit_yoz(p_kompaniya_id, 'obyekt_ruxsat_yangila', 'obyekt_ruxsat', p_ruxsat_id, format('tur=%s holat=%s', p_tur, v_holat), 'actor:' || p_actor_id, null);
+    perform public.t2_audit_yoz(p_kompaniya_id, 'obyekt_ruxsat_yangila', 'obyekt_ruxsat', p_obyekt_id, format('ruxsat=%s tur=%s holat=%s', p_ruxsat_id, p_tur, v_holat), 'actor:' || p_actor_id, null);
   end if;
   return jsonb_build_object('ok', true, 'id', p_ruxsat_id, 'ozgarmadi', v_yangi = 0);
 end $$;

@@ -30,7 +30,7 @@ try {
     create table public.t2_azolik(kompaniya_id bigint, foydalanuvchi_id bigint, rol text, holat text default 'faol');
     create table public.t2_obyekt(id bigint primary key, kompaniya_id bigint references public.t2_kompaniya(id), nom text);
     create table public.t2_hm_fayl(id bigint primary key, kompaniya_id bigint, nom text, savatda timestamptz);
-    create table public.audit(k bigint, amal text, ob bigint, tafsilot text);
+    create table public.audit(k bigint, amal text, ob bigint, tafsilot text, constraint audit_ob_fk foreign key (ob) references public.t2_obyekt(id)); -- proddagi t2_audit_log.obyekt_id FK ni taqlid qiladi
     create function public.t2_audit_yoz(p_k bigint, p_amal text, p_modul text, p_ob bigint, p_t text, p_kim text, p_ip text) returns void
       language sql as $f$ insert into public.audit values (p_k, p_amal, p_ob, p_t) $f$;
     create function public.t2_platforma_superadmin(p_actor_id bigint) returns boolean language sql stable as $f$ select p_actor_id = 99 $f$;
