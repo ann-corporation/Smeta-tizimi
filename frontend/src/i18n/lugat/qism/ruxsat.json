@@ -1,0 +1,126 @@
+{
+  "Ruxsatnomalar va TSh": {
+    "ru": "Разрешения и ТУ",
+    "en": "Permits and technical conditions"
+  },
+  "Ruxsatnomalar": {
+    "ru": "Разрешения",
+    "en": "Permits"
+  },
+  "Texnik shartlar (TSh)": {
+    "ru": "Технические условия (ТУ)",
+    "en": "Technical conditions (TC)"
+  },
+  "Qurilish ruxsatnomasi": {
+    "ru": "Разрешение на строительство",
+    "en": "Construction permit"
+  },
+  "Ekspertiza xulosasi": {
+    "ru": "Заключение экспертизы",
+    "en": "Expert review conclusion"
+  },
+  "GASN / nazorat xabarnomasi": {
+    "ru": "Извещение ГАСН / надзора",
+    "en": "GASN / inspection notice"
+  },
+  "Qabul komissiyasi dalolatnomasi": {
+    "ru": "Акт приёмочной комиссии",
+    "en": "Acceptance commission act"
+  },
+  "Boshqa ruxsatnoma": {
+    "ru": "Другое разрешение",
+    "en": "Other permit"
+  },
+  "Elektr TSh": {
+    "ru": "ТУ на электроснабжение",
+    "en": "Electricity TC"
+  },
+  "Suv TSh": {
+    "ru": "ТУ на водоснабжение",
+    "en": "Water TC"
+  },
+  "Gaz TSh": {
+    "ru": "ТУ на газоснабжение",
+    "en": "Gas TC"
+  },
+  "Kanalizatsiya TSh": {
+    "ru": "ТУ на канализацию",
+    "en": "Sewage TC"
+  },
+  "Issiqlik TSh": {
+    "ru": "ТУ на теплоснабжение",
+    "en": "Heat TC"
+  },
+  "Ariza berilgan": {
+    "ru": "Заявка подана",
+    "en": "Applied"
+  },
+  "Amalda": {
+    "ru": "Действует",
+    "en": "Active"
+  },
+  "Muddati tugayapti": {
+    "ru": "Срок истекает",
+    "en": "Expiring soon"
+  },
+  "Muddat bugun tugaydi": {
+    "ru": "Срок истекает сегодня",
+    "en": "Expires today"
+  },
+  "Beruvchi nomi juda qisqa": {
+    "ru": "Название выдавшего органа слишком короткое",
+    "en": "Issuer name is too short"
+  },
+  "Muddat sanadan oldin bo‘lmasin": {
+    "ru": "Срок не может быть раньше даты выдачи",
+    "en": "Expiry cannot be before the issue date"
+  },
+  "Sana: {d}": {
+    "ru": "Дата: {d}",
+    "en": "Date: {d}"
+  },
+  "Muddat: {d}": {
+    "ru": "Срок: {d}",
+    "en": "Expiry: {d}"
+  },
+  "Mas‘ul: {nom}": {
+    "ru": "Ответственный: {nom}",
+    "en": "Responsible: {nom}"
+  },
+  "Hali yozuv yo‘q": {
+    "ru": "Записей пока нет",
+    "en": "No records yet"
+  },
+  "Beruvchi organ / tashkilot": {
+    "ru": "Выдавший орган / организация",
+    "en": "Issuing body / organization"
+  },
+  "Raqami": {
+    "ru": "Номер",
+    "en": "Number"
+  },
+  "Berilgan sana": {
+    "ru": "Дата выдачи",
+    "en": "Issue date"
+  },
+  "Mas‘ul shaxs": {
+    "ru": "Ответственное лицо",
+    "en": "Responsible person"
+  },
+  "Fayl (Disk)": {
+    "ru": "Файл (Диск)",
+    "en": "File (Disk)"
+  },
+  "Fayl biriktirilgan": {
+    "ru": "Файл прикреплён",
+    "en": "File attached"
+  },
+  "Muddat tugashiga 30, 7 va 1 kun qolganda eslatma yuboriladi.": {
+    "ru": "Напоминание придёт за 30, 7 и 1 день до окончания срока.",
+    "en": "A reminder is sent 30, 7 and 1 days before expiry."
+  },
+  "Ruxsatnomalar ro‘yxatini o‘qib bo‘lmadi": {
+    "ru": "Не удалось загрузить список разрешений",
+    "en": "Could not load the permits list"
+  }
+}

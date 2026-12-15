@@ -17,6 +17,7 @@ import type { NavKontekst } from '../../lib/nav/navFiltr';
 import { AsbobOyna } from '../AsbobOyna';
 import { QOBIQ_REESTR, obyektSahifaManzili, sahifaKalitKorinadi } from '../reestr';
 import { useAosrBelgi, useDisk, useMoliya, usePaket } from './hooks';
+import { RuxsatTsh } from './RuxsatTsh';
 import { hujjatTugmalari, ishlarFiltr, type IshHolati, type IshQator } from './obyekt-mantiq';
 
 const karta = 'rounded-lg border border-border bg-surface px-3 py-3';
@@ -217,6 +218,7 @@ export function HujjatlarTab({ kid, oid, nk, ogirOch }: { kid: number; oid: numb
         <section className={karta} data-testid="hujjat-f2-karta"><h3 className={h3}>{t('F-2 reestri')}</h3><p className="mb-3 text-[13px] text-text-dim">{t('Imzolangan aktlar va storno. Tugma bosilganda hisoblanadi.')}</p>{tugmaOl('f2-reestr')}</section>
         <section className={karta} data-testid="hujjat-nakop-karta"><h3 className={h3}>{t('Nakopitelniy')}</h3><p className="mb-3 text-[13px] text-text-dim">{t('Boshidan jami vedomost. Og‘ir hisob — tugma bosilganda, keshdan.')}</p>{tugmaOl('nakopitelniy')}</section>
       </div>
+      <RuxsatTsh kid={kid} oid={oid} />
     </div>
   );
 }
