@@ -11,6 +11,8 @@ type Local = (s: EntryCopy) => string;
 const DESKTOP = { w: 16, h: 10 };
 const MOBILE = { w: 390, h: 844 };
 const MOBILE_MQ = '(max-width: 640px)';
+/** Product domain in the fake address bar: a brand, not translatable copy. */
+const HOST = 'qurai.uz';
 
 type Ready = TourScene & { img: TourImage; mimg: TourImage | null };
 const ready: readonly Ready[] = tourScenes
@@ -97,7 +99,7 @@ export function LiveTour({ local }: { local: Local }) {
     <div className="entry-tour-device" ref={device}>
       <div className="entry-tour-chrome" aria-hidden="true">
         <span className="entry-tour-dots"><i /><i /><i /></span>
-        <span className="entry-tour-url"><b>qurai.uz</b>{scene.path}</span>
+        <span className="entry-tour-url"><b>{HOST}</b>{scene.path}</span>
         <span className="entry-tour-live"><i />{local(c.tourLive)}</span>
       </div>
       <div className="entry-tour-screen">

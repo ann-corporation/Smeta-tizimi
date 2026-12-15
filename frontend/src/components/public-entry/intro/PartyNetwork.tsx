@@ -37,6 +37,8 @@ const LAYOUT = {
   wide: { w: 880, h: 520, rx: 340, ry: 200 },
   tall: { w: 400, h: 600, rx: 150, ry: 238 },
 } as const;
+/** Brand name, not translatable copy (same rule as PublicEntry.BRAND). */
+const BRAND = 'QURAI';
 const CYCLE = 6; // seconds for every document to make one trip
 
 /**
@@ -101,7 +103,7 @@ export function PartyNetwork({ local }: { local: Local }) {
       </g>)}
       <g className="entry-net-hub" transform={`translate(${cx},${cy})`}>
         <circle r={tall ? 44 : 52} />
-        <text y={-2} className="entry-net-hub-brand" style={tall ? { fontSize: 15 } : undefined}>QURAI</text>
+        <text y={-2} className="entry-net-hub-brand" style={tall ? { fontSize: 15 } : undefined}>{BRAND}</text>
         <text y={tall ? 14 : 17} className="entry-net-hub-role" style={tall ? { fontSize: 7.5 } : undefined}>{local(c.netHub)}</text>
       </g>
     </svg>
