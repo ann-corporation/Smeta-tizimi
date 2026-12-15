@@ -88,6 +88,19 @@ export const introCopy = {
 
   screensEyebrow: ['Ichkarida', 'Внутри', 'Inside'],
 
+  tourLabel: ['QURAI ichidan jonli sayohat: haqiqiy ekranlar', 'Живой тур по QURAI: реальные экраны', 'A live tour of QURAI: real screens'],
+  tourRole: ['ekranlar sayohati', 'тур по экранам', 'screen tour'],
+  tourLive: ['jonli tizim', 'живая система', 'live system'],
+  tourFlow: ['Smetadan tomonlargacha zanjir', 'Цепочка от сметы до сторон', 'Chain from estimate to parties'],
+  tourPause: ['Sayohatni to‘xtatish', 'Остановить тур', 'Pause the tour'],
+  tourPlay: ['Sayohatni davom ettirish', 'Продолжить тур', 'Resume the tour'],
+
+  netEyebrow: ['Tomonlar tarmog‘i', 'Сеть сторон', 'The party network'],
+  netTitle: ['Obyektdagi har bir tomon — bitta tarmoqda.', 'Все стороны объекта — в одной сети.', 'Every party on site — in one network.'],
+  netNote: ['Buyurtmachi, texnadzor, loyihachi, laboratoriya, yetkazuvchi va subpudratchi bir obyektda ishlaydi: hujjat kimdan kimga o‘tgani, kim imzolagani va nima kutilayotgani suhbatday ko‘rinib turadi.', 'Заказчик, технадзор, проектировщик, лаборатория, поставщик и субподрядчик работают в одном объекте: кто кому передал документ, кто подписал и чего ждут — видно как в переписке.', 'Client, technical supervisor, designer, lab, supplier and subcontractor work in one project: who handed which document to whom, who signed and what is pending reads like a conversation.'],
+  netHub: ['Bosh pudratchi', 'Генподрядчик', 'General contractor'],
+  netAria: ['Tomonlar tarmog‘i: bosh pudratchi markazda, atrofida buyurtmachi, texnadzor, loyihachi, laboratoriya, yetkazuvchi, subpudratchi, bank, sug‘urta, inspeksiya va ekspertiza; ular o‘rtasida F-2, AOSR, to‘lov va boshqa hujjatlar harakatlanadi.', 'Сеть сторон: генподрядчик в центре, вокруг заказчик, технадзор, проектировщик, лаборатория, поставщик, субподрядчик, банк, страховая, инспекция и экспертиза; между ними движутся Ф-2, АОСР, платежи и другие документы.', 'Party network: the general contractor in the centre, surrounded by client, technical supervisor, designer, lab, supplier, subcontractor, bank, insurer, inspectorate and expert review; F-2, AOSR, payments and other documents move between them.'],
+
 
   stickyStart: ['Bepul boshlash', 'Начать бесплатно', 'Start free'],
 } satisfies Record<string, EntryCopy>;

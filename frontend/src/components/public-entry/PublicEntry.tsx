@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, MotionConfig, motion, motionValue, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, ChevronDown, Globe2, Link2, MessageCircle, Phone, X } from 'lucide-react';
 import { useTil } from '../../i18n/til';
 import { TilTanlagich } from '../../i18n/TilTanlagich';
@@ -11,7 +11,8 @@ import { productScreens } from './product-screens';
 import { ProductShowcase, type ProductScreenshot } from './ProductShowcase';
 import { StudioPreview } from './StudioPreview';
 import { introCopy as ic } from './intro/copy';
-import { HeroSheet } from './intro/HeroSheet';
+import { LiveTour } from './intro/LiveTour';
+import { PartyNetwork } from './intro/PartyNetwork';
 import { ChainFlow } from './intro/ChainFlow';
 import { F2Anatomy } from './intro/F2Anatomy';
 import { RoleScreen } from './intro/RoleScreens';
@@ -20,7 +21,6 @@ import { NarxlarBolimi } from './NarxlarBolimi';
 import { narxCopy } from './narxlar';
 import { GirihField } from './intro/GirihField';
 import { Magnetic } from './intro/Magnetic';
-import { useScrollStory } from './intro/hooks';
 import { Reveal } from './intro/Reveal';
 import { AppDownloads } from './AppDownloads';
 import { yuzaAniqla } from '../../lib/brend';
@@ -159,6 +159,11 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
         <ChainFlow local={local} />
       </section>
 
+      <section id="entry-network" className="entry-section entry-network" aria-labelledby="entry-network-title">
+        <SectionHead id="entry-network-title" eyebrow={local(ic.netEyebrow)} title={local(ic.netTitle)} note={local(ic.netNote)} />
+        <Reveal delay={0.1}><PartyNetwork local={local} /></Reveal>
+      </section>
+
       <section id="entry-f2" className="entry-section" aria-labelledby="entry-f2-title">
         <SectionHead id="entry-f2-title" eyebrow={local(ic.f2Eyebrow)} title={local(ic.f2Title)} note={local(ic.f2Note)} />
         <F2Anatomy local={local} />
@@ -253,29 +258,14 @@ function EntryHeader({ c, text, local, onLogin, start, kirgan = false }: { c: ty
 }
 
 function Hero({ local, children }: { local: Local; children: ReactNode }) {
-  const story = useScrollStory();
-  return story ? <HeroScroll local={local}>{children}</HeroScroll> : <HeroLayout local={local} progress={null}>{children}</HeroLayout>;
-}
-
-function HeroScroll({ local, children }: { local: Local; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
-  return <div ref={ref} className="entry-hero-scroll"><HeroLayout local={local} progress={scrollYProgress}>{children}</HeroLayout></div>;
-}
-
-function HeroLayout({ local, progress, children }: { local: Local; progress: MotionValue<number> | null; children: ReactNode }) {
-  const hint = useTransform(progress ?? zero, [0, 0.08], [1, 0]);
-  return <section id="entry-top" className={`entry-hero ${progress ? 'is-sticky' : ''}`}>
+  return <section id="entry-top" className="entry-hero">
     <GirihField />
     <motion.div className="entry-pitch" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}>{children}</motion.div>
-    <motion.div className="entry-hero-visual" initial={{ opacity: 0, y: 30, rotateX: 8 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} transition={{ duration: 0.9, delay: 0.15, ease: [0.2, 0.8, 0.2, 1] }}>
-      <HeroSheet local={local} progress={progress} />
+    <motion.div className="entry-hero-visual" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.15, ease: [0.2, 0.8, 0.2, 1] }}>
+      <LiveTour local={local} />
     </motion.div>
-    {progress && <motion.p className="entry-scroll-hint" style={{ opacity: hint }} aria-hidden="true"><ChevronDown size={16} />{local(ic.scrollHint)}</motion.p>}
   </section>;
 }
-const zero = motionValue(0);
-
 function MobileCta({ label, onStart }: { label: string; onStart: () => void }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
