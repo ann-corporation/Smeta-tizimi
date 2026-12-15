@@ -9,6 +9,7 @@ import { yangiOperatsiya } from '../../api/t2-bitim';
 import {
   EMITENT_YORLIQ, KAFOLAT_HOLAT_NOMI, KAFOLAT_TURLARI, KAFOLAT_TUR_NOMI, SUMMA_YORLIQ, sinfiga, type Kafolat, type KafolatTuri,
 } from '../../lib/bitim/uk-topshirish';
+import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { t } from '../../i18n/til';
 
 const HAMMA_TUR: KafolatTuri[] = [...KAFOLAT_TURLARI.kafolat, ...KAFOLAT_TURLARI.sugurta];
@@ -85,7 +86,7 @@ export function KafolatPanel({ kompaniyaId, obyektId = null, shartnomaId = null 
           </label>
           <label>{t(EMITENT_YORLIQ[sinf])}{' '}<input value={emitent} maxLength={200} onChange={(e) => setEmitent(e.target.value)} /></label>
           <label>{t('Raqami')}{' '}<input value={raqam} maxLength={80} onChange={(e) => setRaqam(e.target.value)} /></label>
-          <label>{t(SUMMA_YORLIQ[sinf])}{' '}<input inputMode="decimal" value={summa} onChange={(e) => setSumma(e.target.value)} /></label>
+          <label>{t(SUMMA_YORLIQ[sinf])}{' '}<MoneyInput value={summa} onValueChange={setSumma} /></label>
           {sinf === 'sugurta' && <label>{t('Sugʻurta obyekti')}{' '}<input value={predmet} maxLength={200} onChange={(e) => setPredmet(e.target.value)} /></label>}
           <label>{t('Boshlanishi')}{' '}<input type="date" value={mb} onChange={(e) => setMb(e.target.value)} /></label>
           <label>{t('Tugashi')}{' '}<input type="date" value={mt} onChange={(e) => setMt(e.target.value)} /></label>
