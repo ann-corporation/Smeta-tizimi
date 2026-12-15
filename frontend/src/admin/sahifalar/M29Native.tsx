@@ -15,6 +15,7 @@ import { m29Hisobla, type M29Kirish, type M29Natija } from '../../lib/m29';
 import { davrNomi } from '../../lib/f2-hujjat-korinish';
 import { M29Korinish } from '../../components/m29/M29Korinish';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
+import { TokenNarx } from '../../umumiy/ui/TokenNarx';
 import { toast } from '../../umumiy/ui/Toast';
 import { M29Chiqim } from './M29Chiqim';
 import { MaterialNavbat, ObyektMaterial } from './M29Zanjir';
@@ -95,7 +96,7 @@ function Sessiya({ companyId }: { companyId: number }) {
       tavsif="Norma — tasdiqlangan F2 bo‘yicha (ish hajmi × norma) · haqiqiy — obyekt skladidan chiqim"
       amallar={<>
         <button type="button" className="fz-btn" disabled={!natija || busy} onClick={() => eksport(true)} title={t('Hujjatni saytda ko‘rish')}><Eye /> {t('Ko‘rish')}</button>
-        <button type="button" className="fz-btn fz-btn--primary" disabled={!natija || busy} onClick={() => eksport(false)}><Download /> {t('Excel М-29')}</button>
+        <button type="button" className="fz-btn fz-btn--primary" disabled={!natija || busy} onClick={() => eksport(false)}><Download /> {t('Excel М-29')}<TokenNarx kompaniyaId={companyId} amal="hujjat" /></button>
       </>}
     >
       <div className="flex flex-col gap-3">

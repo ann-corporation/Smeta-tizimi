@@ -21,6 +21,7 @@ import { paketdanMoliya } from '../../lib/f2-oylik-paket/portfel-tez';
 import { paketTokeniYech, parallelIsh, type TolovHujjat } from '../../lib/f2-oylik-paket/paket-tez';
 import { hujjatYarat as hujjatYaratYuklab } from '../../api/hujjat-yarat';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
+import { TokenNarx } from '../../umumiy/ui/TokenNarx';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { Forma3ShaklTanlagich } from '../../components/forma3/Forma3ShaklTanlagich';
 import { f3PaketTanlovOl, f3PaketTanlovSaqla, forma3SotuvFayllari, type PaketF3Tanlov } from '../../lib/forma3-shakl-tanlov';
@@ -524,7 +525,7 @@ function PaketIchi({ kompaniyaId, malumot, tashkilot, yangila }: { kompaniyaId: 
         <a className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-[12px]" href={`/admin/f2?davr=${encodeURIComponent(oy)}`}><Upload size={14} /> {t('+ F2 yuklash')}</a>
         <button type="button" onClick={() => void (sh ? shartnomaPaketiniYuklash() : paketniYukla())} disabled={!!band || !tanlanganlar.length}
           className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-[color:var(--on-accent)] disabled:opacity-50">
-          <Download size={14} /> {band === 'paket' ? (jarayon ? t('Paket yig‘ilmoqda… {n}/{m} tayyor', { n: jarayon.n, m: jarayon.m }) : t('Paket yig‘ilmoqda…')) : t('Paketni yuklab olish ({n})', { n: tanlanganlar.length })}</button>
+          <Download size={14} /> {band === 'paket' ? (jarayon ? t('Paket yig‘ilmoqda… {n}/{m} tayyor', { n: jarayon.n, m: jarayon.m }) : t('Paket yig‘ilmoqda…')) : <>{t('Paketni yuklab olish ({n})', { n: tanlanganlar.length })}<TokenNarx kompaniyaId={kompaniyaId} amal="hujjat" /></>}</button>
         {sh && <button type="button" onClick={() => void topshirish()} disabled={!!band || !tanlanganlar.length || !tanlanganShartnoma || oraliq}
           title={oraliq ? t('Topshirish faqat bitta oy uchun') : undefined}
           className="inline-flex items-center gap-1.5 rounded-lg border border-accent px-3 py-2 text-[12px] font-semibold text-accent disabled:opacity-50">

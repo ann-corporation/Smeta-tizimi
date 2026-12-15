@@ -1253,6 +1253,14 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_obyekt_yarat_v1"
     },
     {
+      "amal": "namuna_obyekt_yarat",
+      "rpc": "t2_namuna_obyekt_yarat_v1"
+    },
+    {
+      "amal": "namuna_obyekt_ochir",
+      "rpc": "t2_namuna_obyekt_ochir_v1"
+    },
+    {
       "amal": "resurs_kategoriya_belgila",
       "rpc": "t2_resurs_kategoriya_belgila_v1"
     },

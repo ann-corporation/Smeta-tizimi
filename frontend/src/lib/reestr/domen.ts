@@ -36,6 +36,8 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
   loyiha: [
     't2_loyiha', 't2_obyekt', 't2_object', 't2_tuzilma', 't2_daraxt', 't2_lm', 't2_yakunlash', 't2_hudud', 't2_mindmap',
     't2_obyekt_yangila', 't2_hodisa_obyekt',
+    // Faollashtirish (2026-12-15): namuna obyekt yaratish/o'chirish - obyektni (t2_obyekt.namuna) yozadi; qator/fakt/akt MAVJUD nomli RPC lar orqali.
+    't2_namuna_obyekt',
   ],
   smeta: [
     't2_qator', 't2_smeta', 't2_nakrutka', 't2_podval', 't2_narx', 't2_narxla', 't2_price', 't2_platforma_narx', 't2_normativ', 't2_norma',
@@ -96,6 +98,8 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     'v_boss', 't2_ozi', 't2_tahrir',
     // 2026-12-08 (KOMPANIYA-DARHOL): kompaniya STIR tekshiruvi darvozasi (_t2_stir_tekshir_v1 / _t2_stir_darvoza_v1) — platforma (kompaniya holati)
     't2_stir',
+    // 2026-12-15 (FAOLLASHTIRISH): birinchi qadamlar cheklisti va 1/3-kun eslatma navbati (t2_faollik_nudge) - foydalanuvchi faolligi, platforma.
+    't2_faollik',
   ],
 };
 

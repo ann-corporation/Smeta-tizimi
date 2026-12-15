@@ -18,6 +18,7 @@ import { portfelObyektOl, type PortfelObyektMalumot } from '../../api/f2-oylik-p
 import { aktSummalarParallel, portfelBarchaAktlar, portfelOl, type PortfelAktQator, type PortfelHolat, type PortfelJavob } from '../../api/t2-f2-portfel';
 import { paketUchligi, type SummaPaket } from '../../lib/summa-paket';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
+import { TokenNarx } from '../../umumiy/ui/TokenNarx';
 import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { hujjatFaylNomi, rasmiyKitob } from '../../lib/hujjat-yozuvchi';
@@ -266,7 +267,7 @@ function PortfelIchi({ kompaniyaId, malumot, tashkilot }: { kompaniyaId: number;
         <label className="inline-flex items-center gap-1.5 pb-2"><input type="checkbox" checked={qoralamalar} onChange={(e) => setQoralamalar(e.target.checked)} /> {t('Qoralamalarni ham qo‘shish')}</label>
         <button type="button" onClick={() => void yuklabOl()} disabled={!!band || !javob || javob.soni.jami === 0}
           className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-[color:var(--on-accent)] disabled:opacity-50">
-          <Download size={14} /> {band ? (band.jami ? t('{a}/{b} akt tayyor', { a: band.bajarildi, b: band.jami }) : t('Yig‘ilmoqda…')) : t('Paketni yuklab olish')}</button>
+          <Download size={14} /> {band ? (band.jami ? t('{a}/{b} akt tayyor', { a: band.bajarildi, b: band.jami }) : t('Yig‘ilmoqda…')) : <>{t('Paketni yuklab olish')}<TokenNarx kompaniyaId={kompaniyaId} amal="hujjat" /></>}</button>
       </span>
     </div>
 

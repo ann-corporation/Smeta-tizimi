@@ -243,6 +243,8 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   loyiha_ochir: 'project.write',
   obyekt_loyihaga_biriktir: 'project.write',
   obyekt_yarat: 'object.write',
+  namuna_obyekt_yarat: 'object.write',
+  namuna_obyekt_ochir: 'object.write',
   resurs_kategoriya_belgila: 'smeta.write',
   nakrutka_koef_saqla: 'narx.write',
   shartnoma_qamrov_saqla: 'document.write',

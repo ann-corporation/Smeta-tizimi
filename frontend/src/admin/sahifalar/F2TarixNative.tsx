@@ -34,6 +34,7 @@ import { serverUchligi } from '../../lib/ustamali-summa';
 import { f2HujjatKonteksti, type F2HujjatKonteksti } from '../../api/f2-hujjat-kontekst';
 import { hujjatYarat as hujjatYaratYuklab } from '../../api/hujjat-yarat';
 import { hujjatNarxOl } from '../../api/hujjat-yarat';
+import { TokenNarx } from '../../umumiy/ui/TokenNarx';
 import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-store';
 import { diskHolatiniKorsat } from '../../lib/disk-saqla';
 import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
@@ -477,8 +478,8 @@ export function F2TarixNative() {
                     {!f2YozishYopiq && selectedAkt.holat === 'qoralama' && tugmaMatni(selectedAkt) && <button type="button" title={avtoNarxsiz > 0 ? t('{n} ta qator narxsiz (avtomatik) — avval narx kiriting yoki «narxsiz» deb belgilang', { n: avtoNarxsiz }) : tugmaRuxsat(selectedAkt) ? (rejim === 'korporativ' ? t('Har bosqichni boshqa xodim bajaradi (tayyorlovchi ≠ tekshiruvchi ≠ tasdiqlovchi)') : '') : t('F2 tasdiqlash ruxsati berilmagan')} onClick={() => void tasdiqlash(selectedAkt)} disabled={savingId != null || !tugmaRuxsat(selectedAkt) || avtoNarxsiz > 0} className="fz-btn fz-btn--primary"><CheckCircle2 />{savingId === selectedAkt.id ? '…' : t(tugmaMatni(selectedAkt) ?? '')}</button>}
                     {tahrirHavolalari(selectedAkt)}
                     {selectedLines.length > 0 && <>
-                      <button type="button" onClick={() => void narxBilanChiqar(selectedAkt, true)} disabled={chiqarilmoqda} className="fz-btn"><Eye />{t('Koʻrish')}</button>
-                      <button type="button" onClick={() => void narxBilanChiqar(selectedAkt, false)} disabled={chiqarilmoqda} className="fz-btn"><Download />{t('Ф-2 Excel')}</button>
+                      <button type="button" onClick={() => void narxBilanChiqar(selectedAkt, true)} disabled={chiqarilmoqda} className="fz-btn"><Eye />{t('Koʻrish')}<TokenNarx kompaniyaId={workspace.companyId ?? joriy?.id} amal="f2_hujjat" /></button>
+                      <button type="button" onClick={() => void narxBilanChiqar(selectedAkt, false)} disabled={chiqarilmoqda} className="fz-btn"><Download />{t('Ф-2 Excel')}<TokenNarx kompaniyaId={workspace.companyId ?? joriy?.id} amal="f2_hujjat" /></button>
                       {narxTasdiq?.akt.id === selectedAkt.id && <span className="flex flex-wrap items-center gap-2 rounded-lg border border-accent/60 px-2 py-1 text-[12px] text-text" role="group" aria-label={t('Ф-2 narxi')} data-testid="f2-narx-tasdiq">
                         {narxTasdiq.token != null ? t('Bu Ф-2: {n} token yechiladi; qayta yuklash bepul.', { n: narxTasdiq.token }) : t('Narxni oldindan aniqlab boʻlmadi; token hujjat hajmiga qarab yechiladi.')}
                         <button type="button" className="fz-btn fz-btn--primary" disabled={chiqarilmoqda} onClick={() => { const q = narxTasdiq; setNarxTasdiq(null); void hujjatChiqar(q.akt, q.korish); }}>{narxTasdiq.korish ? t('Koʻrish') : t('Yuklab olish')}</button>

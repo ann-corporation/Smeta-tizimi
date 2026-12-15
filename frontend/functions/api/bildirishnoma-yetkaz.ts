@@ -15,7 +15,9 @@ import { fcmBormi, fcmMijoz, type FcmEnv } from '../_shared/fcm';
 import { yetkazPush, type PushQator } from '../_shared/bildirishnoma-push';
 import { tgTarjima, xulosa, yetkazPartiya, type Bogliqlik, type Manzil, type NavbatQator, type TgTil } from '../_shared/bildirishnoma-yetkaz';
 
-type Env = TgEnv & FcmEnv & { BILDIRISHNOMA_CRON_KALIT?: string };
+import { faollikNudgeYubor, type NudgeEnv } from '../_shared/faollik-nudge';
+
+type Env = TgEnv & FcmEnv & NudgeEnv & { BILDIRISHNOMA_CRON_KALIT?: string };
 
 const JAVOB = { headers: { 'Cache-Control': 'no-store' } };
 const javob = (d: unknown, status = 200) => Response.json(d, { status, ...JAVOB });
@@ -93,12 +95,15 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   if (!env.SUPABASE_URL || !env.SUPABASE_KEY) return javob({ ok: false, code: 'SERVER_SOZLANMAGAN' }, 503);
   const tgYoq = !tokenBormi(env);
   const pushYoq = !fcmBormi(env);
-  if (tgYoq && pushYoq) return javob({ ok: true, telegram: false, push: false, olindi: 0 });
+  // Faollashtirish eslatmalari (1 va 3-kun): shu tikda, alohida kanal; xatosi boshqa ishlarni to'xtatmaydi. FAOLLIK_ESLATMA=1 bo'lmasa - hech narsa.
+  const faollik = await faollikNudgeYubor(env).catch(() => null);
+  const faollikHisob = faollik ? { faollik } : {};
+  if (tgYoq && pushYoq) return javob({ ok: true, telegram: false, push: false, olindi: 0, ...faollikHisob });
 
   // Kanallar bir-biriga to'sqinlik qilmaydi: Telegram xatosi pushni to'xtatmaydi (har biri o'z holat jadvalida).
   const tg: Qism = tgYoq ? { hisob: { telegram: false, olindi: 0 } } : await telegramQismi(env);
   const ps: Qism = pushYoq ? { hisob: {} } : await pushQismi(env);
   if (tg.javob) return tg.javob;
   if (ps.javob) return ps.javob;
-  return javob({ ok: true, ...tg.hisob, ...ps.hisob });
+  return javob({ ok: true, ...tg.hisob, ...ps.hisob, ...faollikHisob });
 };

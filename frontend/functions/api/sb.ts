@@ -342,6 +342,8 @@ export const onRequestPost: PagesFunction<{
         moslash_qutisi_v1: 'kompaniya_actor',
         /* Egasi 2026-10-02: token balansi, tarif, narxlar, harakatlar (sotiladigan PTO). */
         token_holat_v1: 'kompaniya_actor',
+        /* Faollashtirish (2026-12-15): birinchi qadamlar cheklisti haqiqiy ma'lumotdan; `stable`, a'zolik RPC ichida. */
+        faollik_holat_v1: 'kompaniya_actor',
         /* Egasi 04.12 (token qoidalari C): kompaniya kvitansiyalari (hash + narx + QQS; payload yo'q). `stable`; a'zolik RPC ichida. */
         token_kvitansiya_royxat_v1: 'kompaniya_actor',
         /* Egasi 04.12 (C9): o'z taklif kodi + referal holati; a'zolik RPC ichida. */
