@@ -11,6 +11,7 @@
  */
 import { turnstileTekshir, turnstileXabar, turnstileYoqilgan } from '../_shared/turnstile';
 import { manbaniYoz } from '../_shared/manba-yoz';
+import { rozilikniYozAgarBor } from '../_shared/rozilik';
 import { shaxsiyTaminla } from '../_shared/shaxsiy-ish-joyi';
 import { imzola, SESSIYA_MUDDAT_MS, tekshir, type Rol } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
@@ -125,6 +126,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (d.code === PAROLLI_HISOB_KOD) return json({ ok: false, code: d.code, xabar: PAROLLI_HISOB_XABAR }, 409);
     if (!d.ok || !d.foydalanuvchi_id || !d.login || !d.rol) return json({ ok: false, code: d.code, xabar: d.xabar || 'Kirib bo‘lmadi.', qolgan_urinish: d.qolgan_urinish }, 400);
     if (d.yangi) await manbaniYoz(ctx.env, ctx.request, b, { foydalanuvchi_id: d.foydalanuvchi_id });   // first-touch manba (best-effort)
+    if (d.yangi) await rozilikniYozAgarBor(ctx.env, ctx.request, b, { foydalanuvchi_id: d.foydalanuvchi_id });   // huquqiy rozilik daftari (best-effort)
     let sess: string;
     const azoliklar = await shaxsiyTaminla(ctx.env, d.foydalanuvchi_id, d.azoliklar);   // shaxsiy ish joyi (idempotent, xato kirishni to'smaydi)
     try { sess = await imzola({ rol: d.rol as Rol, email: d.login, foydalanuvchi_id: d.foydalanuvchi_id, kompaniyalar: azoliklar }, SESSIYA_KALIT); }

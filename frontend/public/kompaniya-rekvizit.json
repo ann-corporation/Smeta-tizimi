@@ -1,6 +1,11 @@
 {
-  "_izoh": "YAGONA manba: oferta/shartlar sahifalari, barcha ochiq sahifalar pastki qismi (footer), landing va 'Demo so'rash' tugmasi shu fayldan o'qiydi. null = hali to'ldirilmagan (saytda '[to'ldiriladi]' deb belgilanadi). Egasi: 'kompaniya' va 'bank' maydonlarini to'ldiring, yuridik ko'rib chiqishdan keyin 'tasdiqlangan' ni true qiling.",
+  "_izoh": "YAGONA manba: oferta/shartlar/maxfiylik/rozilik sahifalari, barcha ochiq sahifalar pastki qismi (footer), landing va 'Demo so'rash' tugmasi shu fayldan o'qiydi. null = hali to'ldirilmagan (saytda '[to'ldiriladi]' deb belgilanadi). 'rejim': 'sinov' = bepul sinov (beta) rejimi: onlayn to'lov (Payme/Click) va bank schet yopiq, tokenni administrator qo'lda beradi, hujjatlarda xizmat egasi = 'operator' (jismoniy shaxs). 'ishchi' = yuridik shaxs (MChJ) ochilgach: to'lov vositalari qaytadi, hujjatlarda 'kompaniya' va 'bank' rekvizitlari ko'rinadi. Egasi to'ldiradigan maydonlar: operator.fio, operator.manzil (ixtiyoriy), aloqa.telegram, aloqa.email. MChJ ochilgach: kompaniya.*, bank.*, rejim = 'ishchi', 'tasdiqlangan' = true (hujjat versiyasini oshiring: docs/huquqiy/README.md).",
+  "rejim": "sinov",
   "tasdiqlangan": false,
+  "operator": {
+    "fio": null,
+    "manzil": null
+  },
   "kompaniya": {
     "nom": null,
     "inn": null,

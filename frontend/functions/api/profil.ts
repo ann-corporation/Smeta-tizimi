@@ -21,6 +21,7 @@ import { kodXesh } from './kirish-email';
 import { NONCE_PREFIKS, TOKEN_FORMAT, ipBelgi, nonceYaroqli, tasodifiyToken, xesh, yoqilgan } from '../_shared/kirish-emailsiz';
 import { deepLink, tokenBormi } from '../_shared/telegram';
 import { qiymatTuri, usernameNorm, usernameXato } from '../_shared/username';
+import { rozilikAmali, rozilikHolatJavobi } from '../_shared/rozilik-api';
 
 type Env = { SESSIYA_KALIT: string; SUPABASE_URL: string; SUPABASE_KEY: string; GOOGLE_CLIENT_ID?: string; GOOGLE_ORIGINS?: string;
   KIRISH_TELEGRAM_YOQILGAN?: string; TELEGRAM_BOT_TOKEN?: string; TELEGRAM_BOT_USERNAME?: string; TELEGRAM_SAYT_URL?: string };
@@ -114,6 +115,11 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   /* KAM-SOROV: vakolat tekshiruvi (sovuq keshda t2_men_v1) va profil o'qish bir-biriga bog'liq emas — parallel (ketma-ket ~2x kutish edi).
    * Actor — imzo tekshirilgan cookie'dagi foydalanuvchi (roleAuthority uni o'zgartirmaydi). Vakolat rad etsa, profil natijasi tashlanadi va qaytarilmaydi. */
   const verified = await tekshir(ctx.request.headers.get('Cookie'), ctx.env.SESSIYA_KALIT);
+  /* Huquqiy rozilik holati (to'sib turuvchi darvoza): yengil yo'l, profil/vakolat o'qilmaydi (_shared/rozilik-api.ts). */
+  if (new URL(ctx.request.url).searchParams.get('rozilik') === '1') {
+    return verified && Number.isSafeInteger(verified.foydalanuvchi_id) && Number(verified.foydalanuvchi_id) > 0
+      ? rozilikHolatJavobi(ctx.env, Number(verified.foydalanuvchi_id)) : json({ ok: false, code: 'KIRISH_KERAK' }, 401);
+  }
   const oldindan = verified && Number.isSafeInteger(verified.foydalanuvchi_id) && verified.foydalanuvchi_id
     ? rpc(ctx.env, 't2_profil_ol_v1', { p_actor_id: verified.foydalanuvchi_id as number }) : null;
   const a = await auth(ctx, verified);
@@ -142,6 +148,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const talab = () => json({ ok: false, code: 'TALAB_NOTOGRI' }, 400);
 
   switch (b.amal) {
+    case 'rozilik_qabul': case 'rozilik_qaytar': return rozilikAmali(env, ctx.request, id, b);
     case 'yangila': {
       const ism = str(b.ism), telefon = str(b.telefon), til = str(b.til), rang = str(b.avatar_rang);
       if ([ism, telefon, til, rang].includes(undefined)) return talab();

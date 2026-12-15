@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({ tekshir: vi.fn() }));
 vi.mock('../_shared/auth', () => ({ tekshir: m.tekshir }));
+/* Bu fayl ISHCHI rejimdagi (MChJ) schet oqimini tekshiradi; sinov rejimi alohida: functions/_shared/rejim.test.ts. */
+vi.mock('../_shared/rejim', () => ({ sinovRejimi: () => false, sinovYopiq: () => new Response(null, { status: 403 }) }));
 
 import { onRequestGet, onRequestPost } from './schet';
 import { onRequestGet as ekGet, onRequestPost as ekPost } from './kompaniya-eksport';

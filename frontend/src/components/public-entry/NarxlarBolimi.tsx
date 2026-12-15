@@ -7,6 +7,7 @@ import { Check } from 'lucide-react';
 import type { EntryCopy } from './product-scope';
 import { BEPUL, HUJJAT_NARXLARI, TOKEN_PAKETLARI, narxCopy as n, sonFormat } from './narxlar';
 import { Reveal } from './intro/Reveal';
+import { SinovIzoh } from '../sinov/SinovIzoh';
 
 type Local = (s: EntryCopy) => string;
 
@@ -17,6 +18,7 @@ export function NarxlarBolimi({ local, actions }: { local: Local; actions: React
         <p className="entry-eyebrow"><i className="entry-rhomb" aria-hidden="true" />{local(n.eyebrow)}</p>
         <h2 id="entry-pricing-title">{local(n.title)}</h2>
         <p className="entry-section-description">{local(n.note)}</p>
+        <SinovIzoh className="entry-section-description" />
       </Reveal>
       <h3 className="entry-narx-kichik">{local(n.bepulSarlavha)}</h3>
       <ul className="entry-price-points">{BEPUL.map(p => <li key={p[0]}><Check size={16} aria-hidden="true" />{local(p)}</li>)}</ul>

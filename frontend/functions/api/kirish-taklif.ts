@@ -14,6 +14,7 @@
  */
 import { havolaOrigin } from '../../src/lib/sayt-manzil';
 import { manbaniYoz } from '../_shared/manba-yoz';
+import { rozilikniYozAgarBor } from '../_shared/rozilik';
 import { shaxsiyTaminla } from '../_shared/shaxsiy-ish-joyi';
 import { imzola, tekshir, type Rol } from '../_shared/auth';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
@@ -136,6 +137,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (!r.data) return json({ ok: false, code: 'SERVER_XATO', xabar: 'Server bilan aloqa yo‘q. Qayta urinib ko‘ring.' }, 502);
     if (!r.data.ok || !r.data.foydalanuvchi_id || !r.data.login || !r.data.rol) return rad(r.data.code || 'TAKLIF_RAD');
     await manbaniYoz(env, request, b, { foydalanuvchi_id: r.data.foydalanuvchi_id });   // taklif orqali yangi hisob: first-touch manba (best-effort)
+    await rozilikniYozAgarBor(env, request, b, { foydalanuvchi_id: r.data.foydalanuvchi_id });   // huquqiy rozilik daftari (best-effort)
     let sess: string;
     const azoliklar = await shaxsiyTaminla(env, r.data.foydalanuvchi_id, r.data.azoliklar);   // shaxsiy ish joyi (idempotent, xato kirishni to'smaydi)
     try { sess = await imzola({ rol: r.data.rol as Rol, email: r.data.login, foydalanuvchi_id: r.data.foydalanuvchi_id, kompaniyalar: azoliklar }, kalit); }

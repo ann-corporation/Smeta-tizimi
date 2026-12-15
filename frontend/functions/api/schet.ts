@@ -8,6 +8,7 @@
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { rpcData, type AgentRpcEnv } from '../_shared/agent-rpc';
+import { sinovRejimi, sinovYopiq } from '../_shared/rejim';
 
 type Env = AgentRpcEnv & { SESSIYA_KALIT: string };
 const JAVOB = { headers: { 'Cache-Control': 'no-store' } };
@@ -44,6 +45,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const origin = ctx.request.headers.get('Origin');
   if (ctx.request.headers.get('Sec-Fetch-Site') === 'cross-site' || (origin && origin !== new URL(ctx.request.url).origin)) return xato('Origin notoʼgʼri', 403, 'ORIGIN_INVALID');
   const a = await actor(ctx); if (a instanceof Response) return a;
+  if (sinovRejimi()) return sinovYopiq();   // sinov rejimi: mijozga schet berilmaydi (rejim: "ishchi" da qaytadi); sessiya/origin tekshiruvidan keyin
   let so: Record<string, unknown> = {};
   try { so = await ctx.request.json(); } catch { return xato('Notoʼgʼri soʼrov'); }
   if (!sonmi(so.kompaniya_id)) return xato('Kompaniyani tanlang');

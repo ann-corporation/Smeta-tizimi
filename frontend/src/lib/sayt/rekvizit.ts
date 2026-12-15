@@ -5,7 +5,12 @@
  */
 import konfig from '../../../public/kompaniya-rekvizit.json';
 
+/** 'sinov' = bepul beta (yuridik shaxs yo'q: onlayn to'lov va schet yopiq); 'ishchi' = MChJ ochilgach (to'lov qaytadi). */
+export type Rejim = 'sinov' | 'ishchi';
+
 export type Rekvizit = {
+  rejim: Rejim;
+  operator: { fio: string | null; manzil: string | null };
   tasdiqlangan: boolean;
   aloqa: { telefon: string | null; telegram: string | null; email: string | null };
   demo: { kanal: 'telegram' | 'email'; matn: { uz: string; ru: string } };
@@ -20,7 +25,11 @@ export function rekvizitParse(x: unknown): Rekvizit | null {
   const a = (o.aloqa && typeof o.aloqa === 'object' ? o.aloqa : {}) as Record<string, unknown>;
   const d = (o.demo && typeof o.demo === 'object' ? o.demo : {}) as Record<string, unknown>;
   const m = (d.matn && typeof d.matn === 'object' ? d.matn : {}) as Record<string, unknown>;
+  const op = (o.operator && typeof o.operator === 'object' ? o.operator : {}) as Record<string, unknown>;
   return {
+    /* Noma'lum/yo'q qiymat -> 'sinov' (xavfsiz tomon: onlayn to'lov faqat aniq 'ishchi' da ochiladi). */
+    rejim: o.rejim === 'ishchi' ? 'ishchi' : 'sinov',
+    operator: { fio: matn(op.fio), manzil: matn(op.manzil) },
     tasdiqlangan: o.tasdiqlangan === true,
     aloqa: { telefon: matn(a.telefon), telegram: matn(a.telegram)?.replace(/^@/, '') ?? null, email: matn(a.email) },
     demo: { kanal: d.kanal === 'email' ? 'email' : 'telegram', matn: { uz: matn(m.uz) ?? BOSH_DEMO.uz, ru: matn(m.ru) ?? BOSH_DEMO.ru } },
@@ -28,7 +37,7 @@ export function rekvizitParse(x: unknown): Rekvizit | null {
 }
 
 /** Joriy konfig (public/kompaniya-rekvizit.json). Fayl buzuq bo'lsa — aloqasiz bo'sh holat (footer havolasiz qoladi, sahifa yiqilmaydi). */
-export const REKVIZIT: Rekvizit = rekvizitParse(konfig) ?? { tasdiqlangan: false, aloqa: { telefon: null, telegram: null, email: null }, demo: { kanal: 'telegram', matn: BOSH_DEMO } };
+export const REKVIZIT: Rekvizit = rekvizitParse(konfig) ?? { rejim: 'sinov', operator: { fio: null, manzil: null }, tasdiqlangan: false, aloqa: { telefon: null, telegram: null, email: null }, demo: { kanal: 'telegram', matn: BOSH_DEMO } };
 
 /** «Demo so'rash» havolasi: konfigdagi kanal bo'yicha Telegram yoki mailto; ma'lumot bo'lmasa null. */
 export function demoHavola(r: Rekvizit, til: string): string | null {
@@ -42,3 +51,13 @@ export const telefonFormat = (t: string): string => {
   const d = t.replace(/\D/g, '');
   return d.length === 12 ? `+${d.slice(0, 3)} ${d.slice(3, 5)} ${d.slice(5, 8)} ${d.slice(8, 10)} ${d.slice(10)}` : t;
 };
+
+/** Joriy rejim: faqat public/kompaniya-rekvizit.json dagi `rejim` bilan o'zgaradi. */
+export const SINOV_REJIMI: boolean = REKVIZIT.rejim === 'sinov';
+
+/** Administratorga murojaat havolasi (token qo'lda beriladi): Telegram, bo'lmasa mailto; ma'lumot bo'lmasa null. */
+export function adminHavola(r: Rekvizit = REKVIZIT): string | null {
+  if (r.aloqa.telegram) return `https://t.me/${r.aloqa.telegram}`;
+  if (r.aloqa.email) return `mailto:${r.aloqa.email}`;
+  return null;
+}

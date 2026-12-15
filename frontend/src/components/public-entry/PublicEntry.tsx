@@ -3,6 +3,7 @@ import { AnimatePresence, MotionConfig, motion, motionValue, useScroll, useSprin
 import { ArrowRight, ArrowUpRight, ChevronDown, Globe2, Link2, MessageCircle, Phone, X } from 'lucide-react';
 import { useTil } from '../../i18n/til';
 import { TilTanlagich } from '../../i18n/TilTanlagich';
+import { SinovBelgisi } from '../sinov/SinovBelgisi';
 import './public-entry.css';
 import { SupportConversation } from './SupportConversation';
 import type { PublicSupportPort } from './support-port';
@@ -247,7 +248,7 @@ function EntryHeader({ c, text, local, onLogin, start, kirgan = false }: { c: ty
   return <header className="entry-header">
     <a className="entry-brand" href="#entry-top"><svg className="entry-brand-mark" viewBox="-66.89 -65.5 137.01 137.01" aria-hidden="true" fill="none" strokeWidth={9}><path d="M-26 -34V12A15 15 0 0 0 4 12V-34" stroke="currentColor" /><path d="M4 -34H18A14 14 0 0 1 18 -6H4" stroke="currentColor" /><path d="M13 -6L41.94 37.11" stroke="currentColor" /><circle r="56" className="entry-brand-ring" /><path d="M41.94 37.11L60 64" className="entry-brand-ring" /></svg><span className="entry-brand-word">{BRAND_WORD}<span className="entry-brand-number">{BRAND_NUMBER}</span></span><span className="entry-yuza" data-yuza={yuzaAniqla()}>{"· " + yuzaAniqla()}</span></a>
     <nav aria-label={text(c.capabilities)}><a href="#entry-chain">{text(c.workflow)}</a><a href="#entry-roles">{local(scopeCopy.audiences)}</a><a href="#entry-features">{text(c.capabilities)}</a><a href="#entry-pricing">{local(narxCopy.eyebrow)}</a><a href="#entry-contact">{text(c.contact)}</a></nav>
-    <div className={`entry-header-actions ${kirgan ? 'is-kirgan' : ''}`}><TilTanlagich ixcham />{!kirgan && <button type="button" className="entry-small-button" onClick={onLogin}>{text(c.login)}</button>}<span className="entry-header-start">{start}</span></div>
+    <div className={`entry-header-actions ${kirgan ? 'is-kirgan' : ''}`}><SinovBelgisi /><TilTanlagich ixcham />{!kirgan && <button type="button" className="entry-small-button" onClick={onLogin}>{text(c.login)}</button>}<span className="entry-header-start">{start}</span></div>
     <motion.i className="entry-progress" style={{ scaleX: bar }} aria-hidden="true" />
   </header>;
 }

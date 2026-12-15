@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 
 const m = vi.hoisted(() => ({ holat: vi.fn(), sorov: vi.fn(), toast: vi.fn(), kv: vi.fn() }));
 vi.mock('../../api/t2-token', async (asl) => ({ ...(await asl<typeof import('../../api/t2-token')>()), tokenHolatOl: m.holat, tolovSorovYarat: m.sorov, tokenKvitansiyalar: m.kv }));
+/* Bu fayl ISHCHI rejimdagi (MChJ) to'lov oqimini tekshiradi; sinov ko'rinishi: src/components/sinov/sinov.test.tsx. */
+vi.mock('../../lib/sayt/rekvizit', async (asl) => ({ ...(await asl<typeof import('../../lib/sayt/rekvizit')>()), SINOV_REJIMI: false }));
 vi.mock('../../api/supabase', () => ({ yangiOperationId: () => '00000000-0000-4000-8000-000000000009' }));
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: m.toast }));
 vi.mock('../../test02/KompaniyaTanlov', () => ({ useKompaniya: () => ({ joriy: { id: 7 } }) }));

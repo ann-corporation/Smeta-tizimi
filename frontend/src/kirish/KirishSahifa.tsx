@@ -6,7 +6,7 @@ import { toast } from '../umumiy/ui/Toast';
 import GoogleKirish, { type GoogleNatija } from './GoogleKirish';
 import { EmailKodKirish, type EmailKirishNatija } from './EmailKodKirish';
 import { TelegramKirish, type TelegramNatija } from './TelegramKirish';
-import { RozilikQatori } from './RozilikQatori';
+import { RozilikKatakchalar } from './RozilikKatakchalar';
 import { IlovaTugmalari } from '../components/public-entry/IlovaTugmalari';
 import { ilovaWebViewmi, brauzerdaKirishBoshla } from './IlovaKirish';
 import { telefonNiqob } from '../lib/telefon-niqob';
@@ -32,6 +32,8 @@ export const SESSIYA_SKELET_MAX_MS = 3000;
 
 export default function KirishSahifa() {
   const [isLogin, setIsLogin] = useState(true);
+  /* Huquqiy rozilik: ro'yxat usullari uchala katakcha belgilanmaguncha yopiq (lib/huquqiy/rozilik-yuk). */
+  const [rozilikTayyor, setRozilikTayyor] = useState(false);
 
   // Login form state
   const [login, setLogin] = useState('');
@@ -177,6 +179,7 @@ export default function KirishSahifa() {
               >
                 <h2 className="entry-auth-title">{t('Tizimga kirish')}</h2>
                 <p className="entry-auth-note">{t('Email yoki Google orqali — parol shart emas. Hisobingiz bo‘lmasa, avtomatik ochiladi.')}</p>
+                <p className="entry-auth-foot" data-testid="yangi-hisob-rozilik">{t('Yangi hisob ochilsa, keyingi qadamda shartlar va rozilikni qabul qilasiz.')}</p>
 
                 {/* Uch aniq yo'l (emailsiz kirish, 2026-11-13): telefon+parol | Telegram | email kod (Google — sozlangan bo'lsa, email panelida). */}
                 <div className="entry-auth-tiles" role="group" aria-label={t('Kirish usuli')}>
@@ -263,7 +266,8 @@ export default function KirishSahifa() {
                 <h2 className="entry-auth-title">{t("Bepul sinab ko'rish")}</h2>
                 <p className="entry-auth-note">{t('1 daqiqada hisob oching: emailingizga kod keladi — parol o‘ylab topish shart emas. Bepul tokenlar bilan smeta import, F2 va hujjatlarni o‘zingiz sinab ko‘ring.')}</p>
 
-                <RozilikQatori />
+                <RozilikKatakchalar onTayyor={setRozilikTayyor} />
+                <div {...(rozilikTayyor ? {} : { inert: '' } as object)} style={rozilikTayyor ? undefined : { opacity: 0.5, pointerEvents: 'none' }} aria-disabled={!rozilikTayyor} data-testid="royxat-usullari">
                 <div className="entry-auth-google"><GoogleKirish matn="signup_with" onNatija={googleNatija} onBoshlandi={googleBoshlandi} /></div>
                 <EmailKodKirish royxat onKirdi={emailNatija} />
                 {tgYoqilgan && <details className="entry-auth-foot">
@@ -273,6 +277,8 @@ export default function KirishSahifa() {
                 <p className="entry-auth-foot" data-testid="telefon-royxat">
                   {t('Telefon raqamingizga taklif kodi kelganmi?')} <Link className="underline" to="/taklif">{t('Telefon va kod bilan ro‘yxatdan o‘ting')}</Link>
                 </p>
+                </div>
+                {!rozilikTayyor && <p className="entry-auth-foot" data-testid="rozilik-eslatma">{t('Davom etish uchun uchala katakchani belgilang.')}</p>}
 
                 <p className="entry-auth-foot">
                   {t('Bepul tarif: {n} token — telefon raqamingizni tasdiqlagach. Har hujjat narxi «Tokenlar» bo‘limidagi narx jadvalida. Keyin tarifni «Tokenlar va obuna» bo‘limida tanlaysiz.', { n: sonFormat(BONUS_TOKEN) })}

@@ -9,6 +9,9 @@ on:
       - 'supabase/tests/boshqaruv-disk-sarf-pglite.mjs'
       - 'supabase/migrations/*t2_royxat_manba*'
       - 'supabase/tests/royxat-manba-pglite.mjs'
+      - 'supabase/migrations/*t2_royxat_rozilik*'
+      - 'supabase/tests/royxat-rozilik-pglite.mjs'
+      - 'frontend/src/lib/huquqiy/versiyalar.generated.json'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -32,3 +35,4 @@ jobs:
           export PGLITE_DIR="$RUNNER_TEMP/ds-db/node_modules/@electric-sql/pglite"
           node supabase/tests/boshqaruv-disk-sarf-pglite.mjs
           node supabase/tests/royxat-manba-pglite.mjs
+          node supabase/tests/royxat-rozilik-pglite.mjs
