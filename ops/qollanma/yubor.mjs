@@ -66,7 +66,7 @@ async function yubor(y) {
 let royxat = posts;
 if (bor('mundarija')) royxat = posts.filter((p) => p.slug === 'mundarija');
 else if (qiymat('faqat')) { const s = new Set(qiymat('faqat').split(',')); royxat = posts.filter((p) => s.has(p.slug)); }
-else royxat = posts.filter((p) => p.slug !== 'mundarija');
+else royxat = posts;   // tartib: E'lon (-1), Mundarija (0), keyin modul postlari
 
 if (haqiqiy && !process.env.QURAI_COOKIE) { console.error('QURAI_COOKIE (superadmin sessiya cookie si) kerak.'); process.exit(2); }
 console.log(haqiqiy ? 'HAQIQIY yuborish (qoralama egasiga; chiqarmaydi)' : 'DRY-RUN (hech narsa yuborilmaydi; --yubor bilan yuboring)', '->', B, 'chat:', CHATLAR.join('+'), '\n');

@@ -32,7 +32,7 @@ export async function kompaniyaNomi(page, id) {
   return page.evaluate(async (hedef) => {
     for (let urinish = 0; urinish < 4; urinish++) {
       try {
-        const r = await fetch('/api/company?me=1', { credentials: 'include' });
+        const r = await fetch('/api/company?me=1', { credentials: 'include', signal: AbortSignal.timeout(20000) });
         if (r.ok) {
           const j = await r.json();
           const k = [...(j.context_kompaniyalar || []), ...(j.azoliklar || [])].find((x) => Number(x.kompaniya_id ?? x.id) === Number(hedef));
@@ -68,7 +68,8 @@ export async function kompaniyagaOt(page, cfg, id) {
   const f = await faolKompaniya(page);
   if (f && !f.global && Number(f.id) === Number(id)) return xavfsizlikTekshir(page, cfg, id);
   const ok = await page.evaluate(async (hedef) => {
-    const r = await fetch('/api/company?me=1', { credentials: 'include' });
+    const r = await fetch('/api/company?me=1', { credentials: 'include', signal: AbortSignal.timeout(30000) }).catch(() => null);
+    if (!r) return { xato: 'vaqt tugadi' };
     if (!r.ok) return { xato: 'HTTP ' + r.status };
     const j = await r.json();
     const royxat = [...(j.context_kompaniyalar || []).map((k) => k.kompaniya_id), ...(j.azoliklar || []).map((a) => a.kompaniya_id)];

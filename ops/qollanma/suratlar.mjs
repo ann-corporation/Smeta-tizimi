@@ -48,6 +48,7 @@ async function surat(s0, mobil) {
   const s = { ...s0, kompaniya: kid };
   const ctx = await yangiKontekst(mobil, { ochiq: !!s.ochiq });
   const page = await ctx.newPage();
+  page.setDefaultTimeout(30000); page.setDefaultNavigationTimeout(60000);
   try {
     await sahifaOch(page, s.yol, s.kompaniya, s.ochiq);
     await qadamlar(page, cfg, s.oldin);

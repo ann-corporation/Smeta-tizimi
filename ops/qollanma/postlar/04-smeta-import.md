@@ -12,16 +12,16 @@ sahifa: https://qurai.uz/q/a/holat
 Excel smetani yuklang: tizim qatorlarni o'zi tanib oladi.
 
 Qanday ishlatiladi:
-1. «Smeta va fakt» sahifasida obyektni tanlang.
-2. «Smeta yuklash» yorlig'ini oching.
-3. Smeta faylini tanlang — tizim varaqlarni o'qiydi.
-4. Natijani ko'ring; narxsiz qatorlar bo'lsa, import to'xtaydi va sababini yozadi.
-5. Tugagach jamlar hisoblanadi.
+1. Obyekt sahifasini oching va «Smeta yuklash» yorlig'ini bosing.
+2. Smeta faylini (xlsx) tanlang — tizim varaqlarni o'qib, har birining turini aniqlaydi.
+3. «Tekshiruv natijasi»da bo'limlar, ishlar, resurslar soni va fayldagi jamini ko'ring.
+4. «Smetani yuklash»ni bosing. Narxsiz qatorlar bo'lsa, tizim ogohlantiradi: «Baribir davom etish» yoki «Bekor qilish» ni tanlaysiz.
+5. Tugagach «Smeta yuklandi» va yozilgan qatorlar soni chiqadi.
 
-Maslahat: Tayyor Smeta Studio'da noldan ham yozishingiz mumkin.
+Narxsiz qatorlar keyin «Narxlar nazorati»da narxlanadi.
 
 Sahifa: https://qurai.uz/q/a/holat
 
 ## RU
-Загрузка сметы Excel: выберите объект, вкладка «Smeta yuklash», файл. Итоги считаются автоматически.
+Загрузка сметы Excel: откройте объект, вкладка «Smeta yuklash», выберите файл, проверьте итоги проверки и нажмите «Smetani yuklash». Если есть строки без цены, система предупредит.
 https://qurai.uz/q/a/holat
