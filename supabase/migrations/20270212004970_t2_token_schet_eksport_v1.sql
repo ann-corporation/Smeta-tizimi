@@ -1,5 +1,5 @@
 -- «Hisob raqam to'lovi uchun schet» (B2B), bajarilgan xizmatlar akti va kompaniya ma'lumotini to'liq eksport qilish (rate limit + audit).
--- Mavjudni ISHLATADI, takrorlamaydi: t2_token_paket (paket narxi/token), t2_token_sozlama.qqs_foiz (QQS foizi), t2_kompaniya (mijoz rekvizitlari),
+-- Mavjudni ISHLATADI, takrorlamaydi: t2_token_paket (paket narxi/token), t2_token_platforma_rekvizit.qqs_foiz (QQS foizi, standart 12), t2_kompaniya (mijoz rekvizitlari),
 --   t2_token_toldir_v1 (superadmin kredit; operation_id = md5('schet:'||id)::uuid), t2_audit_yoz, _t2_boshqaruv_tekshir, t2_actor_kompaniya_azo_tekshir.
 -- Pul/token: yangi hisob-kitob YO'Q. Summa va token — paketdan AYNAN nusxa; QQS faqat foiz snapshoti (hisoblash mijoz tomonida lib/kvitansiya/qqs yadrosida).
 -- Kredit FAQAT "tolandi" qarorida, t2_token_toldir_v1 orqali; qayta bosish takror kredit bermaydi (operation_id).
@@ -12,6 +12,8 @@ set local statement_timeout = '60s';
 create table if not exists public.t2_token_platforma_rekvizit (
   id smallint primary key default 1 check (id = 1),
   nom text, inn text, mfo text, hisob_raqam text, bank text, manzil text, direktor text,
+  qqs_foiz numeric(5,2) not null default 12 check (qqs_foiz >= 0 and qqs_foiz <= 100),
+  narx_qqs_bilan boolean not null default false,
   yangilandi timestamptz not null default now(), yangilagan bigint, oxirgi_operation_id uuid);
 alter table public.t2_token_platforma_rekvizit enable row level security;
 revoke all on public.t2_token_platforma_rekvizit from public, anon, authenticated;
@@ -66,7 +68,7 @@ begin
   perform public._t2_boshqaruv_tekshir(p_actor_id);
   select * into r from public.t2_token_platforma_rekvizit where id = 1;
   return jsonb_build_object('nom', r.nom, 'inn', r.inn, 'mfo', r.mfo, 'hisob_raqam', r.hisob_raqam, 'bank', r.bank, 'manzil', r.manzil, 'direktor', r.direktor,
-    'tayyor', public._t2_token_rekvizit_tayyor_v1(), 'yangilandi', r.yangilandi);
+    'qqs_foiz', r.qqs_foiz, 'narx_qqs_bilan', r.narx_qqs_bilan, 'tayyor', public._t2_token_rekvizit_tayyor_v1(), 'yangilandi', r.yangilandi);
 end $$;
 
 create or replace function public._t2_token_rekvizit_tayyor_v1() returns boolean
@@ -75,17 +77,18 @@ language sql stable security definer set search_path = public, pg_temp as $$
       and nullif(btrim(hisob_raqam), '') is not null and nullif(btrim(bank), '') is not null and nullif(btrim(manzil), '') is not null
       and nullif(btrim(direktor), '') is not null from public.t2_token_platforma_rekvizit where id = 1), false) $$;
 
-create or replace function public.t2_token_rekvizit_saqla_v1(p_actor_id bigint, p_nom text, p_inn text, p_mfo text, p_hisob_raqam text, p_bank text, p_manzil text, p_direktor text, p_operation_id uuid)
+create or replace function public.t2_token_rekvizit_saqla_v1(p_actor_id bigint, p_nom text, p_inn text, p_mfo text, p_hisob_raqam text, p_bank text, p_manzil text, p_direktor text, p_operation_id uuid, p_qqs_foiz numeric default 12, p_narx_qqs_bilan boolean default false)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_ak bigint;
 begin
   v_ak := public._t2_boshqaruv_tekshir(p_actor_id);
   if p_operation_id is null then return jsonb_build_object('ok', false, 'code', 'OPERATION_ID_REQUIRED'); end if;
+  if p_qqs_foiz is null or p_qqs_foiz < 0 or p_qqs_foiz > 100 or p_narx_qqs_bilan is null then return jsonb_build_object('ok', false, 'code', 'QQS_NOTOGRI', 'xabar', 'QQS foizi 0..100 bolishi kerak'); end if;
   if exists (select 1 from public.t2_token_platforma_rekvizit where id = 1 and oxirgi_operation_id = p_operation_id) then return jsonb_build_object('ok', true, 'takror', true); end if;
   update public.t2_token_platforma_rekvizit set
     nom = left(btrim(coalesce(p_nom, '')), 200), inn = left(btrim(coalesce(p_inn, '')), 20), mfo = left(btrim(coalesce(p_mfo, '')), 10),
     hisob_raqam = left(btrim(coalesce(p_hisob_raqam, '')), 40), bank = left(btrim(coalesce(p_bank, '')), 200),
-    manzil = left(btrim(coalesce(p_manzil, '')), 300), direktor = left(btrim(coalesce(p_direktor, '')), 150), yangilandi = now(), yangilagan = p_actor_id, oxirgi_operation_id = p_operation_id
+    manzil = left(btrim(coalesce(p_manzil, '')), 300), direktor = left(btrim(coalesce(p_direktor, '')), 150), qqs_foiz = p_qqs_foiz, narx_qqs_bilan = p_narx_qqs_bilan, yangilandi = now(), yangilagan = p_actor_id, oxirgi_operation_id = p_operation_id
    where id = 1;
   perform public.t2_audit_yoz(v_ak, 'token_rekvizit_saqla', 'token', null, 'op=' || p_operation_id::text, 'actor:' || p_actor_id, null);
   return jsonb_build_object('ok', true, 'tayyor', public._t2_token_rekvizit_tayyor_v1());
@@ -114,12 +117,12 @@ begin
     return jsonb_build_object('ok', false, 'code', 'KUTILAYOTGAN_KOP', 'xabar', 'Kutilayotgan schetlar juda ko''p — avvalgilari to''lansin yoki bekor qilinsin');
   end if;
   select * into v_b from public.t2_token_platforma_rekvizit where id = 1;
-  select qqs_foiz into v_qqs from public.t2_token_sozlama where id = 1;
+  v_qqs := v_b.qqs_foiz;
   v_mijoz := jsonb_build_object('nom', coalesce(nullif(btrim(v_k.toliq_nom), ''), v_k.nom), 'inn', v_k.inn, 'manzil', v_k.manzil, 'rahbar', v_k.rahbar,
     'telefon', v_k.telefon, 'bank', v_k.bank, 'hisob_raqam', v_k.hisob_raqam, 'mfo', v_k.mfo);
   insert into public.t2_token_schet(kompaniya_id, actor_id, operation_id, paket_kod, paket_nom, token, summa_som, qqs_foiz, bizning, mijoz)
   values (p_kompaniya_id, p_actor_id, p_operation_id, v_p.kod, v_p.nom, v_p.token, v_p.narx_som, v_qqs,
-    jsonb_build_object('nom', v_b.nom, 'inn', v_b.inn, 'mfo', v_b.mfo, 'hisob_raqam', v_b.hisob_raqam, 'bank', v_b.bank, 'manzil', v_b.manzil, 'direktor', v_b.direktor), v_mijoz)
+    jsonb_build_object('nom', v_b.nom, 'inn', v_b.inn, 'mfo', v_b.mfo, 'hisob_raqam', v_b.hisob_raqam, 'bank', v_b.bank, 'manzil', v_b.manzil, 'direktor', v_b.direktor, 'narx_qqs_bilan', v_b.narx_qqs_bilan), v_mijoz)
   returning id into v_id;
   v_raqam := 'S-' || to_char(now(), 'YYYY') || '-' || lpad(v_id::text, 6, '0');
   update public.t2_token_schet set raqam = v_raqam where id = v_id;
@@ -233,7 +236,7 @@ declare f text;
 begin
   foreach f in array array[
     'public._t2_token_schet_trg()', 'public._t2_token_rekvizit_tayyor_v1()',
-    'public.t2_token_rekvizit_ol_v1(bigint)', 'public.t2_token_rekvizit_saqla_v1(bigint,text,text,text,text,text,text,text,uuid)',
+    'public.t2_token_rekvizit_ol_v1(bigint)', 'public.t2_token_rekvizit_saqla_v1(bigint,text,text,text,text,text,text,text,uuid,numeric,boolean)',
     'public.t2_token_schet_yarat_v1(bigint,bigint,text,uuid)', 'public.t2_token_schet_royxat_v1(bigint,bigint)',
     'public.t2_token_schet_boshqaruv_royxat_v1(bigint,text)', 'public.t2_token_schet_holat_v1(bigint,bigint,text,text,uuid)',
     'public.t2_kompaniya_eksport_boshla_v1(bigint,bigint,uuid)', 'public.t2_kompaniya_eksport_tugat_v1(bigint,bigint,text,jsonb)', 'public.t2_kompaniya_eksport_tekshir_v1(bigint,bigint)']

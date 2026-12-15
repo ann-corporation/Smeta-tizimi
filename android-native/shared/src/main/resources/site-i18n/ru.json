@@ -8431,6 +8431,7 @@
 "Paket juda katta (>{n} hujjat). Mini App da oching.":"Пакет слишком большой (>{n} документов). Откройте в Mini App.",
 "Paket juda katta. Mini App da oching.":"Пакет слишком большой. Откройте в Mini App.",
 "Paket ko‘rib chiqish uchun. U tasdiqlangan smeta, F2 yoki rasmiy narx bazasini almashtirmaydi.":"Пакет предназначен для проверки. Он не заменяет утверждённую смету, Ф2 или официальную базу цен.",
+"Paket narxi QQS bilan (QQS narx ichida)":"Цена пакета включает НДС (НДС внутри цены)",
 "Paket narxi hali tasdiqlanmagan — onlayn toʻlov vaqtincha yopiq.":"Цена пакета ещё не утверждена — онлайн-оплата временно закрыта.",
 "Paket o‘qilmadi. Fayl tuzilishi va ish–resurs bog‘lanishlarini tekshiring.":"Пакет не прочитан. Проверьте структуру файла и связи работ с ресурсами.",
 "Paket o‘qilmoqda…":"Чтение пакета…",

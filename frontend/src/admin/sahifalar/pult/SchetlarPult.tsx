@@ -7,7 +7,7 @@ import { matnSora, tasdiqSora } from '../../../umumiy/ui/Tasdiq';
 import { toast } from '../../../umumiy/ui/Toast';
 import { t } from '../../../i18n/til';
 
-const MAYDONLAR: Array<[keyof Omit<Rekvizit, 'tayyor'>, string]> = [['nom', 'Tashkilot nomi'], ['inn', 'STIR (INN)'], ['mfo', 'MFO'], ['hisob_raqam', 'Hisob raqam'], ['bank', 'Bank'], ['manzil', 'Manzil'], ['direktor', 'Direktor (F.I.Sh.)']];
+const MAYDONLAR: Array<[Exclude<keyof Rekvizit, 'tayyor' | 'qqs_foiz' | 'narx_qqs_bilan'>, string]> = [['nom', 'Tashkilot nomi'], ['inn', 'STIR (INN)'], ['mfo', 'MFO'], ['hisob_raqam', 'Hisob raqam'], ['bank', 'Bank'], ['manzil', 'Manzil'], ['direktor', 'Direktor (F.I.Sh.)']];
 const kir = 'rounded-md border border-border bg-surface px-2 py-1.5 text-[13px] text-text outline-none focus:border-accent';
 const tugma = 'fz-btn fz-btn--sm fz-btn--ghost';
 
@@ -49,7 +49,13 @@ export function SchetlarPult() {
             <label key={k} className="text-[12px] text-text-dim">{t(nom)}
               <input className={`${kir} mt-1 w-full`} value={(forma[k] as string | null | undefined) ?? ''} onChange={(e) => setForma({ ...forma, [k]: e.target.value })} />
             </label>))}
-        </div>
+          <label className="text-[12px] text-text-dim">{t('QQS stavkasi, %')}
+            <input type="number" min={0} max={100} step="0.01" className={`${kir} mt-1 w-full`} value={forma.qqs_foiz ?? 12} onChange={(e) => setForma({ ...forma, qqs_foiz: e.target.value === '' ? null : Number(e.target.value) })} />
+          </label>
+          <label className="flex items-center gap-2 text-[12px] text-text-dim md:col-span-2">
+            <input type="checkbox" checked={forma.narx_qqs_bilan === true} onChange={(e) => setForma({ ...forma, narx_qqs_bilan: e.target.checked })} />
+            {t('Paket narxi QQS bilan (QQS narx ichida)')}
+          </label>        </div>
         <button type="button" className="fz-btn fz-btn--primary mt-3" onClick={() => void saqla()}>{t('Saqlash')}</button>
       </section>
       <section className="fz-card p-4" aria-label={t('Schetlar')}>

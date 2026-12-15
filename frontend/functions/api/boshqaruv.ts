@@ -126,7 +126,7 @@ export function yozishYuki(amal: string, so: Record<string, unknown>): Record<st
       return { p_schet_id: Number(so.schet_id), p_qaror: String(so.qaror), p_sabab: matn(so.sabab, 300), p_operation_id: String(so.operation_id) };
     case 'rekvizit_saqla':
       if (!UUID.test(String(so.operation_id ?? ''))) return 'operation_id (uuid) kerak';
-      return { p_nom: matn(so.nom, 200), p_inn: matn(so.inn, 20), p_mfo: matn(so.mfo, 10), p_hisob_raqam: matn(so.hisob_raqam, 40), p_bank: matn(so.bank, 200), p_manzil: matn(so.manzil, 300), p_direktor: matn(so.direktor, 150), p_operation_id: String(so.operation_id) };
+      return { p_nom: matn(so.nom, 200), p_inn: matn(so.inn, 20), p_mfo: matn(so.mfo, 10), p_hisob_raqam: matn(so.hisob_raqam, 40), p_bank: matn(so.bank, 200), p_manzil: matn(so.manzil, 300), p_direktor: matn(so.direktor, 150), p_operation_id: String(so.operation_id), p_qqs_foiz: so.qqs_foiz == null || so.qqs_foiz === '' ? 12 : Number(so.qqs_foiz), p_narx_qqs_bilan: so.narx_qqs_bilan === true };
     case 'tizim_ruxsat_ber':
     case 'tizim_ruxsat_ol':
       if (!sonmi(so.foydalanuvchi_id) || !UUID.test(String(so.operation_id ?? ''))) return 'foydalanuvchi_id va operation_id (uuid) kerak';

@@ -35,5 +35,7 @@
   "Keyingi yuklab olish: {v}": { "ru": "Следующая загрузка: {v}", "en": "Next download: {v}" },
   "STIR (INN)": { "ru": "ИНН (STIR)", "en": "Tax ID (STIR)" },
   "Hisob raqam": { "ru": "Расчётный счёт", "en": "Account number" },
-  "Manzil": { "ru": "Адрес", "en": "Address" }
+  "Manzil": { "ru": "Адрес", "en": "Address" },
+  "QQS stavkasi, %": { "ru": "Ставка НДС, %", "en": "VAT rate, %" },
+  "Paket narxi QQS bilan (QQS narx ichida)": { "ru": "Цена пакета включает НДС (НДС внутри цены)", "en": "Package price includes VAT (VAT inside the price)" }
 }

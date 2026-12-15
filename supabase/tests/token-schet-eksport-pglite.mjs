@@ -87,6 +87,14 @@ const toliqRekvizit = (r) => r(`public.t2_token_rekvizit_saqla_v1($1,'Bizning MC
   eq((await yarat(BOSS, 1, 'p500', u(1))).code, 'REKVIZIT_YOQ', 'qisman rekvizitda ham yoq');
   eq((await toliqRekvizit(r)).tayyor, true, 'toliq');
   eq((await toliqRekvizit(r)).takror, true, 'rekvizit takror op');
+  // QQS konfigi (egasi: QQS to'lovchisi): standart 12% va narx QQS ichida; o'zgartirish; noto'g'ri qiymat rad etiladi
+  let rk = await r('public.t2_token_rekvizit_ol_v1($1)', [SA]);
+  eq([Number(rk.qqs_foiz), rk.narx_qqs_bilan], [12, false], 'QQS standart 12%, narx QQS siz (ustiga)');
+  eq((await r('public.t2_token_rekvizit_saqla_v1($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [SA, 'Bizning MCHJ', '200000001', '00450', '20208000900000000001', 'Bank B', 'Toshkent, Navoiy 1', 'Karimov', u(910), 18, true])).ok, true, 'QQS saqlandi');
+  rk = await r('public.t2_token_rekvizit_ol_v1($1)', [SA]);
+  eq([Number(rk.qqs_foiz), rk.narx_qqs_bilan], [18, true], 'QQS 18% narx ichida (ixtiyoriy rejim)');
+  for (const [i, bad] of [[911, 101], [912, -1]]) eq((await r('public.t2_token_rekvizit_saqla_v1($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [SA, 'x', '1', '2', '3', '4', '5', '6', u(i), bad, true])).code, 'QQS_NOTOGRI', 'QQS notogri ' + bad);
+  await r('public.t2_token_rekvizit_saqla_v1($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [SA, 'Bizning MCHJ', '200000001', '00450', '20208000900000000001', 'Bank B', 'Toshkent, Navoiy 1', 'Karimov', u(913), 12, false]);
 
   // 2. Yaratish: raqam, snapshot, takror op, paket/mijoz tekshiruvlari, a'zolik
   y = await yarat(BOSS, 1, 'p500', u(1));
@@ -95,6 +103,7 @@ const toliqRekvizit = (r) => r(`public.t2_token_rekvizit_saqla_v1($1,'Bizning MC
   const s1 = (await q('select * from public.t2_token_schet where id = $1', [y.id]))[0];
   eq([Number(s1.token), Number(s1.summa_som), Number(s1.qqs_foiz), s1.holat], [500, 50000, 12, 'kutilmoqda'], 'paketdan nusxa');
   eq([s1.bizning.inn, s1.mijoz.inn, s1.mijoz.nom], ['200000001', '300000001', 'Mijoz MCHJ'], 'rekvizit snapshot');
+  eq(s1.bizning.narx_qqs_bilan, false, 'schetda QQS bayrogi snapshot (standart: ustiga)');
   eq((await yarat(BOSS, 1, 'p1100', u(2))).code, 'PAKET_NARX_PLACEHOLDER', 'placeholder narx');
   eq((await yarat(BOSS, 1, 'yoq', u(3))).code, 'PAKET_YOQ', 'paket yoq');
   eq((await yarat(BOSS, 3, 'p500', u(4))).code, 'MIJOZ_REKVIZIT_YOQ', 'mijoz INN yoq');
