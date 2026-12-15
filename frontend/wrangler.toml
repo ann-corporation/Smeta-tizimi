@@ -63,3 +63,5 @@ TG_GURUH = "-1004432615700"
 META_PAGE_ID = ""
 META_IG_ID = "17841473771174115"
 META_GRAPH_VERSION = "v21.0"
+# Faollashtirish eslatmalari (1/3-kun, PR #1032). Egasi 2026-12-15 yoqishni tasdiqladi. "0" - o'chiq.
+FAOLLIK_ESLATMA = "1"
