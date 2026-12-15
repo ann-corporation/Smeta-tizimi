@@ -96,10 +96,10 @@ describe('faollikNudgeYubor', () => {
     expect((s.mail[0].headers as Record<string, string>)['List-Unsubscribe']).toMatch(/^<https:\/\/.+faollik-ochir\?u=8&k=[0-9a-f]{32}>$/);
     expect(s.natija).toEqual([{ p_natijalar: [{ id: 1, holat: 'yuborildi' }, { id: 2, holat: 'yuborildi' }, { id: 3, holat: 'xato' }] }]);
   });
-  it('bayroq yo‘q (FAOLLIK_ESLATMA!=1) yoki kanallar sozlanmagan — hech narsa chaqirilmaydi', async () => {
+  it('bayroq yo‘q — null; kanallar sozlanmagan — kuzatiladigan xato kodi; hech narsa chaqirilmaydi', async () => {
     const s = stub();
     expect(await faollikNudgeYubor(env({ FAOLLIK_ESLATMA: undefined }))).toBeNull();
-    expect(await faollikNudgeYubor(env({ TELEGRAM_BOT_TOKEN: undefined, RESEND_API_KEY: undefined }))).toBeNull();
+    expect(await faollikNudgeYubor(env({ TELEGRAM_BOT_TOKEN: undefined, RESEND_API_KEY: undefined }))).toEqual({ xato: 'kanal_yoq' });
     expect(s.f).not.toHaveBeenCalled();
   });
   it('email sozlanmagan bo‘lsa Telegram baribir ketadi; email qatori xato bo‘ladi, so‘rov yuborilmaydi', async () => {
@@ -108,12 +108,22 @@ describe('faollikNudgeYubor', () => {
     expect(h).toEqual({ olindi: 3, yuborildi: 1, xato: 2 });
     expect(s.mail).toHaveLength(0);
   });
-  it('navbat RPC xatosi — null, yuborish yo‘q (tik boshqa ishlarni to‘xtatmaydi)', async () => {
-    const f = vi.fn(async () => new Response('x', { status: 500 })); vi.stubGlobal('fetch', f);
-    expect(await faollikNudgeYubor(env())).toBeNull();
+  it('navbat RPC xatosi — jim emas: HTTP holat + PostgREST kodi (sxema keshida yo‘q), yuborish yo‘q', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify({ code: 'PGRST202', message: 'Could not find the function', hint: 'sir-kalit-x' }), { status: 404 })); vi.stubGlobal('fetch', f);
+    const h = await faollikNudgeYubor(env());
+    expect(h).toEqual({ xato: 'navbat_404_PGRST202' });
+    expect(JSON.stringify(h)).not.toMatch(/sir-kalit|Could not/);
     expect(f).toHaveBeenCalledTimes(1);
   });
-  it('bo‘sh navbat — natija RPC chaqirilmaydi', async () => {
+  it('navbat RPC: kodsiz 500, noto‘g‘ri javob, tarmoq xatosi, sozlanmagan baza - har biri o‘z kodi', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 500 })));
+    expect(await faollikNudgeYubor(env())).toEqual({ xato: 'navbat_500' });
+    vi.stubGlobal('fetch', vi.fn(async () => json({ ok: false })));
+    expect(await faollikNudgeYubor(env())).toEqual({ xato: 'navbat_javob' });
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('tarmoq-sir'); }));
+    expect(await faollikNudgeYubor(env())).toEqual({ xato: 'navbat_tarmoq' });
+    expect(await faollikNudgeYubor(env({ SUPABASE_KEY: undefined }))).toEqual({ xato: 'navbat_sozlanmagan' });
+  });  it('bo‘sh navbat — natija RPC chaqirilmaydi', async () => {
     const f = vi.fn(async () => json({ ok: true, qatorlar: [] })); vi.stubGlobal('fetch', f);
     expect(await faollikNudgeYubor(env())).toEqual({ olindi: 0, yuborildi: 0, xato: 0 });
     expect(f).toHaveBeenCalledTimes(1);

@@ -8,6 +8,7 @@
  */
 import { saytUrl, tengSatr, tgApi, tgRpc, tokenBormi, type TgEnv } from './telegram';
 import { emailYuboruvchi } from './email-yuboruvchi';
+import { supabaseBaseUrl } from './supabase-url';
 
 export type NudgeQadam = 'obyekt' | 'smeta' | 'f2' | 'taklif';
 export type NudgeQator = {
@@ -82,16 +83,39 @@ export const emailHtml = (x: NudgeXabar) =>
 export const emailMatn = (x: NudgeXabar) => `${x.matn}\n\n${x.tugma}: ${x.havola}` + (x.ochir ? `\n\n${x.ochirMatn}: ${x.ochir}` : '');
 
 export type NudgeHisob = { olindi: number; yuborildi: number; xato: number };
+/** Kuzatiladigan xato: sabab KODI (maxfiy qiymatsiz): bayroq/kanal/RPC holati. Tik javobida `faollik.xato` bo'lib ko'rinadi. */
+export type NudgeXato = { xato: string };
 
-/** Navbatni olish -> yuborish -> natijani yozish. Bazada migratsiya yo'q yoki RPC xato bo'lsa - jim `null` (tik boshqa ishlarni to'xtatmasin). */
-export async function faollikNudgeYubor(env: NudgeEnv, limit = 25): Promise<NudgeHisob | null> {
+type NavbatJavob = { ok?: boolean; qatorlar?: NudgeQator[] };
+
+/** Navbat RPC si. Muvaffaqiyatsizlikda sabab kodi qaytadi: HTTP holat + PostgREST `code` (masalan 404/PGRST202 - RPC sxema keshida yo'q; 401/403/42501 - ruxsat). Matn/kalit qaytmaydi. */
+async function navbatOl(env: NudgeEnv, limit: number): Promise<{ n: NavbatJavob } | NudgeXato> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_KEY) return { xato: 'navbat_sozlanmagan' };
+  try {
+    const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/t2_faollik_nudge_navbat_v1', {
+      method: 'POST', headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_limit: limit }),
+    });
+    if (!r.ok) {
+      const j = await r.json().catch(() => null) as { code?: unknown } | null;
+      const kod = typeof j?.code === 'string' ? j.code.replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) : '';
+      return { xato: `navbat_${r.status}${kod ? '_' + kod : ''}` };
+    }
+    const n = await r.json().catch(() => null) as NavbatJavob | null;
+    if (!n?.ok || !Array.isArray(n.qatorlar)) return { xato: 'navbat_javob' };
+    return { n };
+  } catch { return { xato: 'navbat_tarmoq' }; }
+}
+
+/** Navbatni olish -> yuborish -> natijani yozish. Bayroq (`FAOLLIK_ESLATMA`) yo'q bo'lsa `null` (o'chiq - kutilgan holat); boshqa muvaffaqiyatsizlik - `{ xato: <kod> }` (jim emas). */
+export async function faollikNudgeYubor(env: NudgeEnv, limit = 25): Promise<NudgeHisob | NudgeXato | null> {
   if (env.FAOLLIK_ESLATMA !== '1') return null;
   const emailBor = !!String(env.RESEND_API_KEY || '').trim();
-  if (!tokenBormi(env) && !emailBor) return null;
-  const n = await tgRpc<{ ok?: boolean; qatorlar?: NudgeQator[] }>(env, 't2_faollik_nudge_navbat_v1', { p_limit: limit });
-  if (!n?.ok || !Array.isArray(n.qatorlar)) return null;
-  const natijalar: { id: number; holat: 'yuborildi' | 'xato' }[] = [];
-  for (const q of n.qatorlar) {
+  if (!tokenBormi(env) && !emailBor) return { xato: 'kanal_yoq' };
+  const nv = await navbatOl(env, limit);
+  if ('xato' in nv) return nv;
+  const n = nv.n;  const natijalar: { id: number; holat: 'yuborildi' | 'xato' }[] = [];
+  for (const q of n.qatorlar ?? []) {
     let ok = false;
     try {
       const x = await xabarYasa(env, q);

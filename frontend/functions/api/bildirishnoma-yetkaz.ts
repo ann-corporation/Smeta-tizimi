@@ -96,7 +96,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const tgYoq = !tokenBormi(env);
   const pushYoq = !fcmBormi(env);
   // Faollashtirish eslatmalari (1 va 3-kun): shu tikda, alohida kanal; xatosi boshqa ishlarni to'xtatmaydi. FAOLLIK_ESLATMA=1 bo'lmasa - hech narsa.
-  const faollik = await faollikNudgeYubor(env).catch(() => null);
+  const faollik = await faollikNudgeYubor(env).catch(() => ({ xato: 'istisno' }));
   const faollikHisob = faollik ? { faollik } : {};
   if (tgYoq && pushYoq) return javob({ ok: true, telegram: false, push: false, olindi: 0, ...faollikHisob });
 
