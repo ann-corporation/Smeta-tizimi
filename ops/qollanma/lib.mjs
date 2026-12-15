@@ -158,10 +158,15 @@ export async function qadamlar(page, cfg, royxat = []) {
   for (const q of royxat) {
     try {
       if (q.amal === 'kut') await page.waitForTimeout(q.ms ?? 1000);
-      else if (q.amal === 'bos') await (q.matn ? page.getByText(q.matn, { exact: false }).first() : page.locator(q.selektor).first()).click({ timeout: 4000 });
+      else if (q.amal === 'bos') {   // /q/a/* kontenti iframe ichida: avval iframe, keyin asosiy sahifa
+        const ich = page.frameLocator('iframe').first();
+        const nishon = q.matn ? ich.getByText(q.matn, { exact: false }).or(page.getByText(q.matn, { exact: false })) : ich.locator(q.selektor).or(page.locator(q.selektor));
+        await nishon.first().click({ timeout: 4000 });
+      }
       else if (q.amal === 'yoz') await page.locator(q.selektor).first().fill(q.qiymat, { timeout: 4000 });
       else if (q.amal === 'aylantir') await page.mouse.wheel(0, q.piksel ?? 400);
       else if (q.amal === 'tanla') {
+        if (/[?&]obyekt=\d+|\/holat\/\d+/.test(page.url())) continue;   // obyekt URL orqali aniq berilgan: boshqasiga almashtirmaymiz
         const s = page.locator(q.selektor).first();
         const v = await s.locator('option').evaluateAll((o) => o.map((x) => x.value).filter(Boolean));
         if (v.length) await s.selectOption(v[Math.min((q.indeks ?? 1) - 1, v.length - 1)], { timeout: 4000 });

@@ -31,7 +31,27 @@ const yangiKontekst = async (mobil, { ochiq = false, video = false } = {}) => { 
   ...(video ? { recordVideo: { dir: join(PAPKA, '.tmp-video'), size: { width: 1280, height: 720 } } } : {}),
 }); await modulOynasiniOtkaz(c, cfg); return c; };
 
-async function sahifaOch(page, yol, kompaniya, ochiq) {
+/** Obyekt talab qiladigan sahifalar: 440-kompaniyaning yagona namunaviy obyekti (580, loyiha 54) bilan ochiladi. */
+const OBYEKT = { id: 580, loyiha: 54, kompaniya: 440 };
+function obyektliYol(yol, kompaniya) {
+  if (kompaniya !== OBYEKT.kompaniya || !yol.startsWith('/q/a/') || /[?&]obyekt=/.test(yol)) return yol;
+  if (/^\/q\/a\/holat\/?$/.test(yol)) return `/q/a/holat/${OBYEKT.id}`;
+  const nol = ['obyektlar', 'loyiha', 'mindmap', 'grafik', 'ruxsatlar-jadvali', 'smeta-studio', 'narx-manbalari', 'narxlar', 'narx-indekslari', 'loyiha-smeta', 'suhbatlar', 'ai-agentlar', 'tokenlar', 'tomonlar', 'kontragentlar', 'shartnoma-liniya', 'qarzdorlik', 'moliya', 'solishtiruv', 'dashboard', 'buxgalteriya', 'hr', 'erp', 'logistika'];
+  if (nol.some((n) => yol.startsWith('/q/a/' + n))) return yol;
+  return yol + (yol.includes('?') ? '&' : '?') + `obyekt=${OBYEKT.id}&loyiha=${OBYEKT.loyiha}`;
+}
+
+async function yuklandiKut(page) {
+  for (let i = 0; i < 20; i++) {
+    const yuklanmoqda = (await Promise.all(page.frames().map((f) => f.evaluate(() => /Yuklanmoqda/.test(document.body?.innerText || '')).catch(() => false)))).some(Boolean);
+    if (!yuklanmoqda) return;
+    await page.waitForTimeout(2000);
+  }
+  throw new Error('Timeout: sahifa «Yuklanmoqda» holatida qoldi');
+}
+
+async function sahifaOch(page, yol0, kompaniya, ochiq) {
+  const yol = ochiq ? yol0 : obyektliYol(yol0, kompaniya);
   await page.goto(B + (kompaniya != null ? '/q/bosh' : yol), { waitUntil: 'domcontentloaded' });
   if (!ochiq) {
     if (new URL(page.url()).pathname === '/') throw new Error('Sessiya tugagan (kirish sahifasiga qaytdi). kirish.mjs ni qayta ishga tushiring.');
@@ -53,6 +73,7 @@ async function surat(s0, mobil) {
     await sahifaOch(page, s.yol, s.kompaniya, s.ochiq);
     await qadamlar(page, cfg, s.oldin);
     if (!s.ochiq) await xavfsizlikTekshir(page, cfg, s.kompaniya);   // surat oldidan yana tekshiruv
+    await yuklandiKut(page);
     if ((await page.locator('text=/Sahifa topilmadi/').count()) > 0) throw new Error('Sahifa topilmadi (yol xato?)');
     await maskala(page, cfg);
     await page.waitForTimeout(300);
