@@ -4,7 +4,7 @@ tartib: 4
 sarlavha: Smeta yuklash
 bolim: smeta-import
 rasm: smeta-import/01-smeta-yuklash.png
-video: smeta-import/smeta-import.mp4
+video: smeta-import/import-butun.mp4
 sahifa: https://qurai.uz/q/a/holat
 ---
 

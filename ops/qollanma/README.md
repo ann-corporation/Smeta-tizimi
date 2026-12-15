@@ -5,7 +5,8 @@ Prodga YOZMAYDI: faqat o'qiydi va suratga oladi (video stsenariylari sinov kompa
 
 ## Xavfsizlik
 - Faqat sinov ekotizimi kompaniyalari: 433 Buyurtmachi, 434 Texnik nazorat, 435 Loyihachi, 436 Laboratoriya, 437 Yetkazuvchi, 438 Subpudratchi, 439 Logistika tashuvchi, 440 Bosh pudratchi ("SINOV - ... (test)"). Ro'yxat: `scenariylar.json` > `ruxsatKompaniyalar`.
-- Faol kompaniya id si ro'yxatda bo'lmasa skript to'xtaydi (chiqish kodi 3), surat olinmaydi.
+- Faol kompaniya id si ro'yxatda bo'lmasa YOKI nomi `SINOV — ` bilan boshlanmasa (`nomPrefiks`) skript to'xtaydi (chiqish kodi 3), surat olinmaydi.
+- Yangi tomon kompaniyalari (bank, sug'urta, texnika ijarasi, direksiya, davlat buyurtmachisi, inspeksiya, ekspertiza, mualliflik nazorati, investor, brigada, UK): id lari `yangiTomonKompaniyalar` ga yoziladi (hozir null: stsenariy o'tkazib yuboriladi) va `ruxsatKompaniyalar` ga ham qo'shiladi.
 - Har stsenariyda `kompaniya` maydoni: ko'pchilik 440; texnadzor 434, murojaat (RFI) 435, laboratoriya 436, ta'minot 437, subpudrat kunlik fakt 438, texnika ijarasi 439, buyurtmachi 433.
 - Telefon/email (selektor va regex bo'yicha) blur qilinadi: `scenariylar.json` > `maska`.
 - Skript login, parol yoki kod KIRITMAYDI. `.sessiya.json` gitignore da (cookie ichida - hech kimga bermang).
@@ -22,6 +23,14 @@ node ops/qollanma/kirish.mjs
 ```
 Ochilgan oynada egasi hisobi (foydalanuvchi 183) bilan O'ZINGIZ kiring, so'ng terminalda Enter. Sessiya `ops/qollanma/.sessiya.json` ga yoziladi.
 
+## 2a. Import (BIRINCHI, bir marta)
+Hamma narsa shu import qilingan qatorlar ustiga quriladi, shuning uchun boshqalardan OLDIN:
+```
+node ops/qollanma/import.mjs --quruq     # fayl/sozlamani tekshiradi
+node ops/qollanma/import.mjs             # 440 da "Amfiteatr — Navoiy (namuna)" obyektiga AMFITEATR xlsx ni yuklaydi
+```
+Fayl: `scenariylar.json > import.fayl` (yoki `QOLLANMA_SMETA_FAYL`). Qadam suratlari `smeta-import/1N-import-*.png`, video `smeta-import/import-butun.mp4` (slowMo, kursor belgisi; 60 s dan uzun bo'lsa tezlashtiriladi). Import ustasi tugmalari nomga qarab bosiladi: chiqmasa `import.mjs` dagi `oldinga` regexini UI ga moslang.
+
 ## 2. Suratlar va videolar
 ```
 node ops/qollanma/suratlar.mjs --quruq                 # ro'yxat (hech narsa ochilmaydi)
@@ -29,11 +38,17 @@ node ops/qollanma/suratlar.mjs                         # hamma suratlar (78 stse
 node ops/qollanma/suratlar.mjs --bolim f2              # bitta bolim
 node ops/qollanma/suratlar.mjs --id f2-reestr
 node ops/qollanma/suratlar.mjs --kompaniya 434
-node ops/qollanma/suratlar.mjs --faqat-video           # 3 ta video (smeta import, F-2, suhbat)
-$env:QOLLANMA_SMETA_FAYL="C:\yol\sinov-smeta.xlsx"     # smeta import videosi uchun (PowerShell)
+node ops/qollanma/suratlar.mjs --faqat-video           # hikoya videolari: smeta ko'rish, fakt, F-2, suhbat, buyurtmachi 433, texnadzor 434, sub 438
 ```
 Natija: `frontend/public/qollanma/<bolim>/<nn>-<nom>.png`, `<bolim>/<nom>.mp4` (<= 60 s, <= 20 MB), `manifest.json`.
 Suratlarni KO'ZDAN KECHIRING (maxfiy ma'lumot, bo'sh ekran, xato). Ba'zi sahifalar (masalan Obyekt > Boshqa, Suhbatlar qatori) selektorga bog'liq: "ixtiyoriy" qadam bajarilmasa ogohlantirish chiqadi; kerak bo'lsa `scenariylar.json` dagi `oldin`/`qadamlar` ni tuzating. Sinov kompaniyalar ma'lumot bilan to'lgach qayta oling.
+
+Hikoya tartibi (bitta video-yo'l): import > smeta ko'rish > fakt > F-2 (imzo zanjiri, Excel) > buyurtmachi 433 aktni ko'radi > texnadzor 434 remark > sub 438 kunlik fakt.
+
+## 2b. Taqdimot (PDF)
+```
+node ops/qollanma/taqdimot.mjs     # faqat haqiqiy suratlardan: ops/qollanma/chiqish/QURAI-qollanma-taqdimot.pdf (gitignore)
+```
 
 ## 3. Deploy
 Suratlar `https://qurai.uz/qollanma/...` dan ochilishi shart (Telegram o'zi yuklab oladi). Commit + merge + deploy qiling (PR orqali).

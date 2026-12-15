@@ -4,6 +4,7 @@ tartib: 5
 sarlavha: Smeta: ko'rish, narxlash, zamena
 bolim: smeta
 rasm: smeta/01-holat.png
+video: smeta/smeta-korish.mp4
 sahifa: https://qurai.uz/q/a/holat
 ---
 

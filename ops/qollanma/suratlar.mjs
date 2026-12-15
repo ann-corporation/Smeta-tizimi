@@ -4,7 +4,7 @@
 import { mkdirSync, statSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { playwright, sozlama, baza, SESSIYA, sessiyaBor, CHIQISH, PAPKA, kompaniyagaOt, xavfsizlikTekshir, yuklanishniKut, maskala, qadamlar } from './lib.mjs';
+import { playwright, sozlama, baza, SESSIYA, sessiyaBor, CHIQISH, PAPKA, kompaniyagaOt, xavfsizlikTekshir, stsenariyKompaniya, yuklanishniKut, maskala, qadamlar } from './lib.mjs';
 
 const arg = process.argv.slice(2);
 const bayroq = (n) => { const i = arg.indexOf('--' + n); return i >= 0 ? arg[i + 1] : undefined; };
@@ -14,9 +14,9 @@ const B = baza(cfg);
 let royxat = cfg.stsenariylar;
 if (bayroq('bolim')) royxat = royxat.filter((s) => s.bolim === bayroq('bolim'));
 if (bayroq('id')) royxat = royxat.filter((s) => s.id === bayroq('id'));
-if (bayroq('kompaniya')) royxat = royxat.filter((s) => String(s.kompaniya) === bayroq('kompaniya'));
+if (bayroq('kompaniya')) royxat = royxat.filter((s) => String(stsenariyKompaniya(cfg, s)) === bayroq('kompaniya'));
 
-if (bor('quruq')) { for (const s of royxat) console.log(`${s.bolim}/${s.nn}-${s.nom}.png  <- ${s.yol}  [kompaniya ${s.kompaniya ?? 'ochiq'}]`); console.log(royxat.length, 'stsenariy'); process.exit(0); }
+if (bor('quruq')) { for (const s of royxat) console.log(`${s.bolim}/${s.nn}-${s.nom}.png  <- ${s.yol}  [kompaniya ${s.ochiq ? 'ochiq' : stsenariyKompaniya(cfg, s) ?? 'ID YO\'Q (o\'tkaziladi)'}]`); console.log(royxat.length, 'stsenariy'); process.exit(0); }
 if (!sessiyaBor()) { console.error('Sessiya yo\'q. Avval: node ops/qollanma/kirish.mjs'); process.exit(2); }
 
 const { chromium } = playwright();
@@ -42,7 +42,10 @@ async function sahifaOch(page, yol, kompaniya, ochiq) {
   await yuklanishniKut(page, cfg);
 }
 
-async function surat(s, mobil) {
+async function surat(s0, mobil) {
+  const kid = stsenariyKompaniya(cfg, s0);
+  if (kid === undefined) { console.warn(`  - ${s0.id}: kompaniya id berilmagan (yangiTomonKompaniyalar.${s0.kompaniyaKalit}) - o'tkazildi`); return; }
+  const s = { ...s0, kompaniya: kid };
   const ctx = await yangiKontekst(mobil, { ochiq: !!s.ochiq });
   const page = await ctx.newPage();
   try {
@@ -93,13 +96,13 @@ async function video(v) {
 
 if (!bor('faqat-video')) {
   for (const s of royxat) {
-    console.log(`[${s.id}] kompaniya ${s.kompaniya ?? 'ochiq'}`);
+    console.log(`[${s.id}]`);
     if (!s.mobilFaqat) await surat(s, false);
     if (s.mobil || s.mobilFaqat) await surat(s, true);
   }
 }
 if (bor('video') || bor('faqat-video')) {
-  for (const v of cfg.videolar.filter((x) => !bayroq('bolim') || x.bolim === bayroq('bolim'))) { console.log(`[video ${v.nom}] kompaniya ${v.kompaniya}`); await video(v); }
+  for (const v of cfg.videolar.filter((x) => !x.skript && (!bayroq('bolim') || x.bolim === bayroq('bolim')))) { console.log(`[video ${v.nom}] kompaniya ${v.kompaniya}`); await video(v); }
   try { rmSync(join(PAPKA, '.tmp-video'), { recursive: true, force: true }); } catch { /* */ }
 }
 await brauzer.close();

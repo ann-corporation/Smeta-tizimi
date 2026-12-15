@@ -4,6 +4,7 @@ tartib: 20
 sarlavha: Texnik nazorat eslatmalari
 bolim: texnadzor
 rasm: texnadzor/01-texnik-nazorat.png
+video: texnadzor/texnadzor-remark.mp4
 sahifa: https://qurai.uz/q/a/nazorat
 ---
 

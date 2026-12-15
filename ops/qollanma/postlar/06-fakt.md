@@ -4,6 +4,7 @@ tartib: 6
 sarlavha: Fakt kiritish
 bolim: fakt
 rasm: fakt/01-fakt-kiritish.png
+video: fakt/fakt-kiritish.mp4
 sahifa: https://qurai.uz/q/a/fakt
 ---
 

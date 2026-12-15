@@ -842,47 +842,110 @@
           "ixtiyoriy": true
         }
       ]
+    },
+    {
+      "id": "bank-bank-kafolati",
+      "bolim": "bank",
+      "nn": "01",
+      "nom": "bank-kafolati",
+      "yol": "/q/a/bitimlar",
+      "kompaniya": null,
+      "kompaniyaKalit": "bank",
+      "mobil": true,
+      "izoh": "Bank: kafolat berish va muddat nazorati"
+    },
+    {
+      "id": "sugurta-sugurta-polisi",
+      "bolim": "sugurta",
+      "nn": "01",
+      "nom": "sugurta-polisi",
+      "yol": "/q/a/bitimlar",
+      "kompaniya": null,
+      "kompaniyaKalit": "sugurta",
+      "mobil": true,
+      "izoh": "Sug'urta kompaniyasi: polislar"
+    },
+    {
+      "id": "inspeksiya-ruxsatnomalar",
+      "bolim": "inspeksiya",
+      "nn": "01",
+      "nom": "ruxsatnomalar",
+      "yol": "/q/a/hujjat-aylanish",
+      "kompaniya": null,
+      "kompaniyaKalit": "inspeksiya",
+      "mobil": true,
+      "izoh": "Inspeksiya: ruxsatnomalar va hujjatlar"
+    },
+    {
+      "id": "ekspertiza-ekspertiza",
+      "bolim": "ekspertiza",
+      "nn": "01",
+      "nom": "ekspertiza",
+      "yol": "/q/a/murojaatlar",
+      "kompaniya": null,
+      "kompaniyaKalit": "ekspertiza",
+      "mobil": true,
+      "izoh": "Ekspertiza: xulosa va remarklar"
+    },
+    {
+      "id": "mualliflik-mualliflik-nazorati",
+      "bolim": "mualliflik",
+      "nn": "01",
+      "nom": "mualliflik-nazorati",
+      "yol": "/q/a/loyihachi",
+      "kompaniya": null,
+      "kompaniyaKalit": "mualliflik",
+      "mobil": true,
+      "izoh": "Mualliflik nazorati: loyihachi bugun"
+    },
+    {
+      "id": "uk-topshirish-uk-topshirish",
+      "bolim": "uk-topshirish",
+      "nn": "01",
+      "nom": "uk-topshirish",
+      "yol": "/q/a/bitimlar",
+      "kompaniya": null,
+      "kompaniyaKalit": "uk",
+      "mobil": true,
+      "izoh": "UK ga topshirish: dalolatnoma va nuqsonlar",
+      "oldin": [
+        {
+          "amal": "bos",
+          "matn": "UK ga topshirish",
+          "ixtiyoriy": true
+        }
+      ]
+    },
+    {
+      "id": "brigada-brigada-naryad",
+      "bolim": "brigada",
+      "nn": "01",
+      "nom": "brigada-naryad",
+      "yol": "/q/a/naryad",
+      "kompaniya": null,
+      "kompaniyaKalit": "brigada",
+      "mobil": true,
+      "izoh": "Brigada: naryad va kunlik ish"
+    },
+    {
+      "id": "texnika-ijara-texnika-ijarasi",
+      "bolim": "texnika-ijara",
+      "nn": "01",
+      "nom": "texnika-ijarasi",
+      "yol": "/q/a/subpudrat?bolim=texnika",
+      "kompaniya": null,
+      "kompaniyaKalit": "texnikaIjara",
+      "mobil": true,
+      "izoh": "Texnika ijarasi tomoni"
     }
   ],
   "videolar": [
     {
-      "nom": "smeta-import",
+      "nom": "import-butun",
       "kompaniya": 440,
       "bolim": "smeta-import",
-      "yol": "/q/a/holat",
-      "maks_s": 60,
-      "izoh": "Obyekt tanlash > Smeta yuklash > fayl tanlash. Fayl: QOLLANMA_SMETA_FAYL (sinov smeta .xlsx).",
-      "qadamlar": [
-        {
-          "amal": "tanla",
-          "selektor": "select",
-          "indeks": 1,
-          "ixtiyoriy": true
-        },
-        {
-          "amal": "kut",
-          "ms": 1500
-        },
-        {
-          "amal": "bos",
-          "matn": "Smeta yuklash",
-          "ixtiyoriy": true
-        },
-        {
-          "amal": "kut",
-          "ms": 1500
-        },
-        {
-          "amal": "fayl",
-          "selektor": "input[type=file]",
-          "env": "QOLLANMA_SMETA_FAYL",
-          "ixtiyoriy": true
-        },
-        {
-          "amal": "kut",
-          "ms": 6000
-        }
-      ]
+      "skript": "import.mjs",
+      "izoh": "import.mjs yozadi: smeta yuklash butun yo'li"
     },
     {
       "nom": "f2-yaratish",
@@ -958,6 +1021,160 @@
           "ms": 2500
         }
       ]
+    },
+    {
+      "nom": "smeta-korish",
+      "kompaniya": 440,
+      "bolim": "smeta",
+      "yol": "/q/a/holat",
+      "maks_s": 60,
+      "izoh": "Obyektni tanlab smeta daraxti/ish varag'ini ko'rish",
+      "qadamlar": [
+        {
+          "amal": "tanla",
+          "selektor": "select",
+          "indeks": 1,
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "kut",
+          "ms": 3000
+        },
+        {
+          "amal": "bos",
+          "matn": "Ish varag'i",
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "kut",
+          "ms": 2500
+        },
+        {
+          "amal": "aylantir",
+          "piksel": 500
+        },
+        {
+          "amal": "kut",
+          "ms": 2000
+        }
+      ]
+    },
+    {
+      "nom": "fakt-kiritish",
+      "kompaniya": 440,
+      "bolim": "fakt",
+      "yol": "/q/a/fakt",
+      "maks_s": 60,
+      "izoh": "Obyekt, ish qatori, hajm kiritish",
+      "qadamlar": [
+        {
+          "amal": "tanla",
+          "selektor": "select",
+          "indeks": 1,
+          "ixtiyoriy": true
+        },
+        {
+          "amal": "kut",
+          "ms": 3000
+        },
+        {
+          "amal": "aylantir",
+          "piksel": 400
+        },
+        {
+          "amal": "kut",
+          "ms": 2500
+        }
+      ]
+    },
+    {
+      "nom": "buyurtmachi-akt",
+      "kompaniya": 433,
+      "bolim": "zakazchik",
+      "yol": "/q/a/zakazchik",
+      "maks_s": 60,
+      "izoh": "Buyurtmachi (433) F-2/akt ko'radi",
+      "qadamlar": [
+        {
+          "amal": "kut",
+          "ms": 3500
+        },
+        {
+          "amal": "aylantir",
+          "piksel": 450
+        },
+        {
+          "amal": "kut",
+          "ms": 2500
+        }
+      ]
+    },
+    {
+      "nom": "texnadzor-remark",
+      "kompaniya": 434,
+      "bolim": "texnadzor",
+      "yol": "/q/a/nazorat/tekshiruv",
+      "maks_s": 60,
+      "izoh": "Texnadzor (434) remark/tekshiruv yozadi",
+      "qadamlar": [
+        {
+          "amal": "kut",
+          "ms": 3000
+        },
+        {
+          "amal": "aylantir",
+          "piksel": 350
+        },
+        {
+          "amal": "kut",
+          "ms": 2500
+        }
+      ]
+    },
+    {
+      "nom": "sub-kunlik",
+      "kompaniya": 438,
+      "bolim": "subpudrat",
+      "yol": "/q/a/subpudratchi?bolim=kun",
+      "maks_s": 60,
+      "izoh": "Subpudratchi (438) kunlik hajm",
+      "qadamlar": [
+        {
+          "amal": "kut",
+          "ms": 3500
+        },
+        {
+          "amal": "aylantir",
+          "piksel": 350
+        },
+        {
+          "amal": "kut",
+          "ms": 2500
+        }
+      ]
     }
-  ]
+  ],
+  "nomPrefiks": "SINOV — ",
+  "nomPrefiksIzoh": "Xavfsizlik: faol kompaniya nomi shu prefiks bilan boshlanishi VA id ruxsatKompaniyalar da bo'lishi shart.",
+  "yangiTomonKompaniyalar": {
+    "bank": null,
+    "sugurta": null,
+    "texnikaIjara": null,
+    "direksiya": null,
+    "davlatBuyurtmachi": null,
+    "inspeksiya": null,
+    "ekspertiza": null,
+    "mualliflik": null,
+    "investor": null,
+    "brigada": null,
+    "uk": null
+  },
+  "yangiTomonIzoh": "Yangi SINOV kompaniyalar id si (koordinator beradi). null bo'lsa o'sha stsenariy o'tkazib yuboriladi. id ni shu yerga VA ruxsatKompaniyalar ga qo'shing.",
+  "import": {
+    "obyektNomi": "Amfiteatr — Navoiy (namuna)",
+    "fayl": "D:\\BOG_MIYASI\\01_SMETALAR\\AMFITEATR\\AMFITEATR__SMETA_EKSPERTIZA__2025-12-18__1kv2025.xlsx",
+    "kompaniya": 440,
+    "faylEnv": "QOLLANMA_SMETA_FAYL",
+    "izoh": "import.mjs: BIR MARTA, boshqa stsenariylardan OLDIN ishga tushiriladi."
+  }
 }

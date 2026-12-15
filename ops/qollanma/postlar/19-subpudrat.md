@@ -4,6 +4,7 @@ tartib: 19
 sarlavha: Subpudrat va texnika ijarasi
 bolim: subpudrat
 rasm: subpudrat/03-kunlik-fakt.png
+video: subpudrat/sub-kunlik.mp4
 sahifa: https://qurai.uz/q/a/subpudratchi?bolim=kun
 ---
 

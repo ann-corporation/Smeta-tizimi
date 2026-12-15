@@ -27,12 +27,29 @@ export async function faolKompaniya(page) {
   });
 }
 
+/** Kompaniya nomi: /api/company?me=1 (ilovaning o'z manbasi). */
+export async function kompaniyaNomi(page, id) {
+  return page.evaluate(async (hedef) => {
+    const r = await fetch('/api/company?me=1', { credentials: 'include' });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const k = [...(j.context_kompaniyalar || []), ...(j.azoliklar || [])].find((x) => Number(x.kompaniya_id) === Number(hedef));
+    return k?.nom ?? null;
+  }, Number(id));
+}
+
+/** Stsenariy kompaniya id si: `kompaniya` yoki `kompaniyaKalit` (yangiTomonKompaniyalar); null = o'tkazib yuborish. */
+export const stsenariyKompaniya = (cfg, s) => (s.ochiq ? null : s.kompaniya ?? cfg.yangiTomonKompaniyalar?.[s.kompaniyaKalit] ?? undefined);
+
 /** Faol kompaniya sozlamadagi ruxsat ro'yxatida bo'lmasa - xato (haqiqiy mijoz ma'lumotini suratga olmaslik). */
 export async function xavfsizlikTekshir(page, cfg, kutilgan) {
   const f = await faolKompaniya(page);
   const ruxsat = cfg.ruxsatKompaniyalar.map(Number);
   if (!f || f.global || f.id == null) throw new Error("Faol kompaniya aniqlanmadi (global rejim yoki tanlov yo'q). To'xtatildi.");
   if (!ruxsat.includes(Number(f.id))) throw new Error(`XAVFSIZLIK: faol kompaniya id=${f.id} ruxsat ro'yxatida emas (${ruxsat.join(',')}). To'xtatildi.`);
+  const nom = await kompaniyaNomi(page, f.id);
+  const pref = cfg.nomPrefiks || 'SINOV — ';
+  if (!nom || !nom.startsWith(pref)) throw new Error(`XAVFSIZLIK: faol kompaniya (id=${f.id}) nomi "${nom ?? "noma'lum"}" "${pref}" bilan boshlanmaydi. To'xtatildi.`);
   if (kutilgan != null && Number(f.id) !== Number(kutilgan)) throw new Error(`Kompaniya mos emas: kutilgan ${kutilgan}, faol ${f.id}.`);
   return f;
 }
