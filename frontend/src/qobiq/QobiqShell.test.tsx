@@ -36,14 +36,24 @@ const qur = (yol = '/q/asboblar') => render(
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 describe('Qobiq qobig‘i', () => {
-  it('chap relsda aynan 2 bo‘lim (Bosh, Asboblar) va pastki 2 tab; Tarmoq yo‘q', () => {
+  it('chap relsda reestr bo‘limlari (direktor: Kompaniya bor, Pult yo‘q), pastki tabbarda 5 ta; Tarmoq yo‘q', () => {
     qur();
-    expect(screen.getByTestId('qobiq-rels').querySelectorAll('a')).toHaveLength(2);
-    expect(screen.getByTestId('qobiq-tablar').querySelectorAll('button')).toHaveLength(2);
+    const rels = [...screen.getByTestId('qobiq-rels').querySelectorAll('a')].map((a) => a.getAttribute('data-testid'));
+    expect(rels).toEqual(['rels-bosh', 'rels-suhbat', 'rels-asboblar', 'rels-ai', 'rels-kompaniya', 'rels-men']);
+    expect([...screen.getByTestId('qobiq-tablar').querySelectorAll('button')].map((b) => b.getAttribute('data-testid'))).toEqual(['tab-bosh', 'tab-suhbat', 'tab-asboblar', 'tab-ai', 'tab-men']);
     expect(screen.queryByTestId('rels-tarmoq')).toBeNull();
+    expect(screen.queryByTestId('rels-pult')).toBeNull();
     expect(screen.getByText('ASBOBLAR')).toBeTruthy();
   });
 
+  it('superadmin Pult bo‘limini ko‘radi (rels), tabbarda yo‘q', () => {
+    KOMP.v.superadmin = true;
+    try {
+      qur();
+      expect(screen.getByTestId('rels-pult')).toBeTruthy();
+      expect(screen.queryByTestId('tab-pult')).toBeNull();
+    } finally { KOMP.v.superadmin = false; }
+  });
   it('Variant A: data-variant="a" faqat qobiq ildizida (+ data-mavzu), chekka belgilari lucide (emoji emas)', () => {
     const { container } = qur();
     const ildiz = screen.getByTestId('qobiq-qobiq');

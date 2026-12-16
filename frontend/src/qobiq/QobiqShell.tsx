@@ -17,8 +17,10 @@ import { nishonMatni, usePushQobiq } from './usePushQobiq';
 import { t } from '../i18n/til';
 import { Balanslar, IshJoyiTanlagich, ProfilTugma, QidiruvProvider, QobiqQidiruv, QoshTugma } from './QobiqUstBar';
 import { OynaXotira } from './AsbobOyna';
-import { QOBIQ_BOLIMLAR, bolimYoldan, qoshishBandlari } from './reestr';
+import { bolimYoldan, qoshishBandlari } from './reestr';
 import { bolimIkoni } from './ikonlar';
+import { korinadiganBolimlar, tabbarBolimlari } from './bolimKorinish';
+import { useSozlamaKontekst } from './sozlama/useSozlamaKontekst';
 import { useMavzu } from '../umumiy/ui/Mavzu';
 import './qobiq-a.css';
 
@@ -57,9 +59,13 @@ function QobiqIchki() {
   const joy = useLocation();
   const navigate = useNavigate();
   const nk = useNavKontekst();
+  const sozlamaK = useSozlamaKontekst();
   const aiPanel = useAiYuklagich();
   const oqilmagan = nishonMatni(usePushQobiq());
   const faol = bolimYoldan(joy.pathname);
+  /* Bo'limlar reestrdan (v3): Kompaniya - ruxsatlilarga, Pult - faqat superadminga; telefon tabbari - tabbar:false dan tashqari. */
+  const bolimlar = useMemo(() => korinadiganBolimlar(sozlamaK), [sozlamaK]);
+  const tabbar = useMemo(() => tabbarBolimlari(bolimlar), [bolimlar]);
   /* Variant A tokenlari faqat shu ildizda (data-variant="a"); tun/ganch sayt mavzusidan: firuza (qorong'i) = tun. */
   const mavzu = useMavzu().amaldagi === 'ganch' ? 'ganch' : 'tun';
   const qoshish = useMemo(() => qoshishBandlari(nk), [nk]);
@@ -99,7 +105,7 @@ function QobiqIchki() {
       </header>
       <div className="flex min-h-0 flex-1">
         <nav aria-label={t('Asosiy bo‘limlar')} data-testid="qobiq-rels" className="hidden w-[72px] flex-shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-border bg-surface py-2 md:flex">
-          {QOBIQ_BOLIMLAR.map((b) => {
+          {bolimlar.map((b) => {
             const Ikon = bolimIkoni(b.kod);
             return (
               <NavLink key={b.kod} to={b.yol} title={t(b.nom)} aria-label={t(b.nom)} data-testid={`rels-${b.kod}`}
@@ -114,8 +120,8 @@ function QobiqIchki() {
           <OynaXotira><SahifaChegarasi><Outlet /></SahifaChegarasi></OynaXotira>
         </main>
       </div>
-      <nav aria-label={t('Bo‘limlar')} data-testid="qobiq-tablar" style={{ gridTemplateColumns: `repeat(${QOBIQ_BOLIMLAR.length}, minmax(0, 1fr))` }} className="grid flex-shrink-0 border-t border-border bg-surface md:hidden">
-        {QOBIQ_BOLIMLAR.map((b) => {
+      <nav aria-label={t('Bo‘limlar')} data-testid="qobiq-tablar" style={{ gridTemplateColumns: `repeat(${tabbar.length}, minmax(0, 1fr))` }} className="grid flex-shrink-0 border-t border-border bg-surface md:hidden">
+        {tabbar.map((b) => {
           const Ikon = bolimIkoni(b.kod);
           return (
             <button key={b.kod} type="button" onClick={() => navigate(b.yol)} data-testid={`tab-${b.kod}`} aria-current={faol === b.kod ? 'page' : undefined}

@@ -13,7 +13,10 @@ describe('qobiq ikonlari (lucide, QIcons.kt bilan mos)', () => {
   it('xarita to‘liq: har kod uchun belgi va QIcons nomi', () => {
     expect(Object.keys(BOLIM_IKON).sort()).toEqual(Object.keys(BOLIM_IKON_NOMI).sort());
   });
-  it('reestrdagi har bo‘limning ikoni bor (emoji emas)', () => {
-    for (const b of QOBIQ_BOLIMLAR) expect(BOLIM_IKON[b.kod], b.kod).toBeTruthy();
+  it('reestrdagi har bo‘limning ikoni bor va reestr elgi si QIcons nomi (emoji emas)', () => {
+    for (const b of QOBIQ_BOLIMLAR) {
+      expect(BOLIM_IKON[b.kod], b.kod).toBeTruthy();
+      expect(b.belgi, b.kod).toBe(BOLIM_IKON_NOMI[b.kod]);
+    }
   });
 });

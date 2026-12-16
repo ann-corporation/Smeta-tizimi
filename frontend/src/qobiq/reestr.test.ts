@@ -13,14 +13,29 @@ const SUPER: NavKontekst = { superadmin: true, rol: 'superadmin' };
 const KUZATUVCHI: NavKontekst = { superadmin: false, rol: 'kuzatuvchi' };
 
 describe('Qobiq bo‘limlar reestri', () => {
-  it('aynan 2 bo‘lim (PR-A): Bosh (uy), Asboblar; Tarmoq yashirin', () => {
-    expect(QOBIQ_BOLIMLAR.map((b) => b.kod)).toEqual(['bosh', 'asboblar']);
-    expect(QOBIQ_BOLIMLAR.map((b) => b.belgi)).toEqual(['🏠', '▦']);
+  it('v3: 7 bo‘lim reestr tartibida (Bosh uy), lucide belgi, Pult faqat superadmin/veb, Tarmoq yashirin', () => {
+    expect(QOBIQ_REESTR.versiya).toBe(3);
+    expect(QOBIQ_BOLIMLAR.map((b) => b.kod)).toEqual(['bosh', 'suhbat', 'asboblar', 'ai', 'kompaniya', 'pult', 'men']);
+    expect(QOBIQ_BOLIMLAR.map((b) => b.belgi)).toEqual(['House', 'MessageSquare', 'LayoutDashboard', 'Bot', 'Building2', 'Crown', 'User']);
     expect(QOBIQ_UY.kod).toBe('bosh');
     expect(QOBIQ_BOLIMLAR.filter((b) => b.uy)).toHaveLength(1);
     for (const b of QOBIQ_BOLIMLAR) expect(b.yol).toBe(`/q/${b.kod}`);
+    const pult = QOBIQ_BOLIMLAR.find((b) => b.kod === 'pult')!;
+    expect(pult.kim).toBe('superadmin');
+    expect(pult.platforma).toEqual(['veb']);
+    expect(QOBIQ_BOLIMLAR.find((b) => b.kod === 'kompaniya')!.kim).toBe('ruxsatli');
+    expect(QOBIQ_BOLIMLAR.filter((b) => b.kim === 'hamma').map((b) => b.kod)).toEqual(['bosh', 'suhbat', 'asboblar', 'ai', 'men']);
+    expect(QOBIQ_REESTR.tarmoq).toEqual([]);
   });
 
+  it('bo‘lim yo‘ldan: /q/a/* — Asboblar, /q/suhbat, /q/ai, /q/men/…; noma’lum — Bosh', () => {
+    expect(bolimYoldan('/q/a/fakt')).toBe('asboblar');
+    expect(bolimYoldan('/q/suhbat')).toBe('suhbat');
+    expect(bolimYoldan('/q/ai')).toBe('ai');
+    expect(bolimYoldan('/q/men/profil')).toBe('men');
+    expect(bolimYoldan('/q/kompaniya/rekvizit')).toBe('kompaniya');
+    expect(bolimYoldan('/q/tarmoq')).toBe('bosh');
+  });
   it('har matn (bo‘lim, chip, «+», guruh) ru va en tarjimasiga ega', () => {
     const matnlar = [
       ...QOBIQ_BOLIMLAR.map((b) => b.nom),

@@ -19,5 +19,7 @@
   "Yangi chat": { "ru": "Новый чат", "en": "New chat" },
   "Fakt va ijro": { "ru": "Факт и исполнительная документация", "en": "Actuals and as-built" },
   "Moliya va shartnoma": { "ru": "Финансы и договоры", "en": "Finance and contracts" },
-  "Ombor va ta‘minot": { "ru": "Склад и снабжение", "en": "Warehouse and supply" }
+  "Ombor va ta‘minot": { "ru": "Склад и снабжение", "en": "Warehouse and supply" },
+  "Botlar bu ish joyida yoki sizning rolingizda ochilmaydi.": { "ru": "Боты недоступны в этом рабочем месте или для вашей роли.", "en": "Bots are not available in this workspace or for your role." },
+  "AI ishchilar (to‘liq sahifa)": { "ru": "ИИ-работники (полная страница)", "en": "AI workers (full page)" }
 }

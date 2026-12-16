@@ -24,6 +24,7 @@ import {
 import type { BoshProps as SuhbatBoshProps } from '../suhbat/SuhbatlarSahifa';
 
 const SuhbatlarSahifa = lazy(() => import('../suhbat/SuhbatlarSahifa'));
+const BotlarPanel = lazy(() => import('../admin/sahifalar/BotlarPanel').then((m) => ({ default: m.BotlarPanel })));
 
 export function QobiqUy() { return <Navigate to={QOBIQ_UY.yol} replace />; }
 
@@ -32,6 +33,12 @@ export function BoshgaYonalt() {
   const joy = useLocation();
   const m = /^\/q\/obyektlar\/(\d{1,12})/.exec(joy.pathname);
   return <Navigate to={m ? `/q/bosh?o=${m[1]}` : `/q/bosh${joy.search}`} replace />;
+}
+
+/** /q/suhbatlar (eski xatcho'p) -> Suhbat bo'limi (08 §1.6 #165: bo'lim ochilgach yo'naltirish o'chadi). */
+export function SuhbatgaYonalt() {
+  const joy = useLocation();
+  return <Navigate to={"/q/suhbat" + joy.search} replace />;
 }
 
 const OYNA_PARAMLARI = ['o', 'tab', 'k', 'bar'] as const;
@@ -173,6 +180,34 @@ export function BoshBolim() {
     onObyekt: (id) => navigate(`/q/bosh?o=${id}`),
   };
   return <Suspense fallback={<SahifaYuklanmoqda />}><SuhbatlarSahifa qobiq bosh={bosh} /></Suspense>;
+}
+
+/** Suhbat bo'limi (v3): Bosh dagi suhbatlar qismi alohida bo'lim — mavjud SuhbatlarSahifa (qobiq rejimi, o'z qidiruvi va chiplari). Bosh o'zgarmaydi. */
+export function SuhbatBolim() {
+  return <Suspense fallback={<SahifaYuklanmoqda />}><SuhbatlarSahifa qobiq /></Suspense>;
+}
+
+/**
+ * AI bo'limi (v3): QURAI AI (mavjud panel) + F6 xizmat botlari (BotlarPanel). Eski «AI ishchilar» sahifasi (AiAgentlar) o'z joyida —
+ * bu yerdan mavjud ruxsat filtri bilan ochiladigan havola; yangi ruxsat qoidasi yo'q.
+ */
+export function AiBolim() {
+  const k = useKompaniya();
+  const nk = useNavKontekst();
+  const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
+  const agentlar = sahifaKalitKorinadi('ai-agentlar', nk);
+  return (
+    <div className="h-full overflow-y-auto" data-testid="ai-bolim">
+      <div className="mx-auto flex max-w-[920px] flex-col gap-3 p-4 md:p-6">
+        <h1 className="text-[24px] font-bold leading-tight">{t('AI')}</h1>
+        <QatorTugma id="ai-qurai" belgi={Bot} nom={t('QURAI AI')} onClick={() => window.dispatchEvent(new CustomEvent('ai:ochish', { detail: {} }))} />
+        {kid != null && agentlar
+          ? <Suspense fallback={<SahifaYuklanmoqda />}><BotlarPanel kid={kid} /></Suspense>
+          : <p className="text-[15px] text-text-dim" data-testid="ai-botlar-yoq">{t('Botlar bu ish joyida yoki sizning rolingizda ochilmaydi.')}</p>}
+        {agentlar && <Link to={agentlar.qobiqYol} data-testid="ai-agentlar-havola" className="self-start rounded-[10px] px-2 py-2 text-[13px] font-semibold text-accent-text hover:bg-accent-soft">{t('AI ishchilar (to‘liq sahifa)')}</Link>}
+      </div>
+    </div>
+  );
 }
 
 function PaneOyna({ manzil, sarlavha }: { manzil: string; sarlavha: string }) {
