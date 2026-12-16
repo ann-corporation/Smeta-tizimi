@@ -240,7 +240,7 @@ describe('f2_qoralama_yangila (mock)', () => {
             : sql.includes('abs(h.f2_mumkin_hajm) > 0.000001') ? [{ qator_id: 12, ota_id: 11, tur: 'rs', kod: null, nom: 'M', birlik: 'kg', kat: 'МАТ', mumkin: 2, smeta_narx: 10 }]
               : sql.includes('select id, kat, tur from public.t2_qator') ? [{ id: 12, kat: 'МАТ', tur: 'rs' }]
                 : sql.includes('"t2_f2_qoralama_yangila_v1"(') ? [{ x: { ok: true, versiya: 6 } }] : []));
-    const j = await toolChaqir(f2QoralamaYangila, mu, { akt_idlar: [30], narxlar: { 12: 15 } });
+    const j = await toolChaqir(f2QoralamaYangila, mu, { akt_idlar: [30], narxlar: { 12: 15 }, sabab: 'sinov: narx yangilash' });
     expect(j.isError, j.content[0].text).toBeFalsy();
     const r = JSON.parse(j.content[0].text);
     expect(r.aktlar[0]).toMatchObject({ akt_id: 30, ozgardi: 1, xarid_narxi_qollandi: 1, keyin: { summa: { ustamasiz: 30 } } });
@@ -288,7 +288,7 @@ describe('MINUS qatorlar («normaga keltirish») — F2 ga ishora bilan kiradi',
             : sql.includes('select public.t2_kesh_akt_summa_v1') ? [{ j: { ok: true, paket: yozildi
               ? { ustamasiz: 0, ustamali: 0, qqs_bilan: 0 } : { ustamasiz: 25, ustamali: 26.75, qqs_bilan: 29.96 } } }]
               : sql.includes('"t2_f2_qoralama_yangila_v1"(') ? (yozildi = true, [{ x: { ok: true, versiya: 3 } }]) : []));
-    const j = await toolChaqir(f2QoralamaTahrir, mu, { akt_id: 821, qosh_mumkindan: [12] });
+    const j = await toolChaqir(f2QoralamaTahrir, mu, { akt_id: 821, qosh_mumkindan: [12], sabab: 'sinov: qoldiq qoshish' });
     expect(j.isError, j.content[0].text).toBeFalsy();
     const r = JSON.parse(j.content[0].text);
     expect(r.natija).toMatchObject({ qoshildi: 1, oldin: { qatorlar: 1, summa: { ustamasiz: 25, ustamali: 26.75, qqs_bilan: 29.96 } }, keyin: { qatorlar: 2, summa: { ustamasiz: 0 } } });
@@ -310,7 +310,7 @@ describe('f2_qoralama_tahrir pereraschet minus (mock)', () => {
             { qator_id: 13, ota_id: 1, tur: 'rs', kod: null, nom: 'qoralamada bor', birlik: 'т', kat: 'МАТ', ortiqcha: -1, f2_narx: 5, smeta_narx: 5 }]
             : sql.includes('select public.t2_kesh_akt_summa_v1') ? [{ j: { ok: true, paket: { ustamasiz: 0, ustamali: 0, qqs_bilan: 0 } } }]
               : sql.includes('"t2_f2_qoralama_yangila_v1"(') ? [{ x: { ok: true, versiya: 10 } }] : []));
-    const j = await toolChaqir(f2QoralamaTahrir, mu, { akt_id: 2130, ortiqcha_bolim_id: 825768 });
+    const j = await toolChaqir(f2QoralamaTahrir, mu, { akt_id: 2130, ortiqcha_bolim_id: 825768, sabab: 'sinov: pereraschet' });
     expect(j.isError, j.content[0].text).toBeFalsy();
     const r = JSON.parse(j.content[0].text);
     expect(r.natija).toMatchObject({ qoshildi: 2, ortiqcha_minus_qoshildi: 2, otkazildi_qoralamada_bor: 1 });
@@ -332,7 +332,7 @@ describe('f2_qoralama_tahrir mumkin_bolim_id (mock)', () => {
               { qator_id: 22, ota_id: 20, tur: 'rs', kod: null, nom: 'yangi', birlik: 'т', kat: 'МАТ', mumkin: 2, smeta_narx: 5 }]
               : sql.includes('select public.t2_kesh_akt_summa_v1') ? [{ j: { ok: true, paket: { ustamasiz: 0, ustamali: 0, qqs_bilan: 0 } } }]
                 : sql.includes('"t2_f2_qoralama_yangila_v1"(') ? [{ x: { ok: true, versiya: 10 } }] : []));
-    const j = await toolChaqir(f2QoralamaTahrir, mu, { akt_id: 2130, mumkin_bolim_id: 20 });
+    const j = await toolChaqir(f2QoralamaTahrir, mu, { akt_id: 2130, mumkin_bolim_id: 20, sabab: 'sinov: plyus qoldiq' });
     expect(j.isError, j.content[0].text).toBeFalsy();
     expect(JSON.parse(j.content[0].text).natija).toMatchObject({ qoshildi: 1, otkazildi_qoralamada_bor: 1 });
     expect(h.sorovlar.filter((x) => x.sql.includes('abs(h.f2_mumkin_hajm) > 0.000001'))).toHaveLength(1);

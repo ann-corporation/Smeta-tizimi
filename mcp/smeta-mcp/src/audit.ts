@@ -27,11 +27,29 @@ export async function lokalAudit(fayl: string | null, y: Parameters<typeof audit
   } catch { /* jim */ }
 }
 
+/**
+ * Audit tafsiloti (JSON): «kim/qanday/nima uchun» maydonlari ARGUMENTLARDAN OLDIN turadi — `sabab`, `mijoz` (MCP klient «nom/versiya»),
+ * `sessiya`, `operation_id` birinchi darajali kalitlar (Audit jurnali RPC shularni o'qiydi; args qirqilsa ham yo'qolmaydi).
+ */
+export function tafsilotYukla(p: { tool: string; args: unknown; natija: string; sabab?: string | null; mijoz?: string | null; sessiya?: string | null }): Record<string, unknown> {
+  const a = p.args && typeof p.args === 'object' ? (p.args as Record<string, unknown>) : {};
+  const op = typeof a.operation_id === 'string' ? a.operation_id : null;
+  return {
+    tool: p.tool,
+    ...(p.sabab ? { sabab: p.sabab.slice(0, 1000) } : {}),
+    ...(p.mijoz ? { mijoz: p.mijoz.slice(0, 80) } : {}),
+    ...(p.sessiya ? { sessiya: p.sessiya.slice(0, 40) } : {}),
+    ...(op ? { operation_id: op } : {}),
+    args: argYashir(p.args),
+    natija: p.natija.slice(0, 1000),
+  };
+}
+
 /** Bazadagi audit (t2_audit_yoz mavjud bo'lsa). SAVEPOINT ichida — audit xatosi asosiy amalni buzmaydi. */
-export async function bazaAudit(m: Mijoz, p: { obyektId: number | null; tool: string; args: unknown; natija: string; aktorId: number | null }): Promise<boolean> {
+export async function bazaAudit(m: Mijoz, p: { obyektId: number | null; tool: string; args: unknown; natija: string; aktorId: number | null; sabab?: string | null; mijoz?: string | null; sessiya?: string | null }): Promise<boolean> {
   const bor = await m.query<{ bor: boolean }>("select to_regprocedure('public.t2_audit_yoz(bigint,text,text,bigint,text,text,text)') is not null as bor");
   if (!bor.rows[0]?.bor) return false;
-  const tafsilot = yashir(JSON.stringify({ tool: p.tool, args: argYashir(p.args), natija: p.natija.slice(0, 1000) }));
+  const tafsilot = yashir(JSON.stringify(tafsilotYukla(p)));
   const r = await savepoint(m, 'mcp_audit', async () => {
     const k = p.obyektId != null
       ? (await m.query<{ kompaniya_id: string | null }>('select kompaniya_id from public.t2_obyekt where id = $1', [p.obyektId])).rows[0]?.kompaniya_id ?? null

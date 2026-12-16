@@ -68,6 +68,7 @@ export const QOIDALAR = `# QURAI (T2) — domen qoidalari
 ## Xavfsizlik (majburiy — buzib qo'ymaslik)
 - Foydalanuvchi ANIQ so'ramagan narsani yozmang, o'chirmang, bekor qilmang. «Yaxshilab qo'yay» degan tashabbus — taqiqlangan; taklif qiling, ruxsat kuting.
 - Har yozuvdan oldin: dry_run preview → foydalanuvchiga nima o'zgarishini (qatorlar, summa oldin → keyin) ko'rsating → aniq «ha» dan keyingina dry_run:false + tasdiq:true.
+- Audit «nima uchun»: ommaviy o'zgartiruvchi toollar (\`bajarilmadi\`, \`fakt_yoz\` minus hajm bilan, \`f2_qoralama_tahrir\`, \`f2_qoralama_yangila\`) \`sabab\` (≥3 belgi, nima uchun) siz RAD etiladi (SABAB_MAJBURIY). Sabab, MCP mijoz va sessiya kompaniya Audit jurnalida (Kompaniya → Audit) ko'rinadi.
 - Tushunmagan bo'lsangiz yoki ma'lumot yetmasa — taxmin qilmang, so'rang. Raqam/hajmni o'zingiz o'ylab topmang.
 - akt_bekor, snapshot_qaytar, ish_ochir, bajarilmadi, qator olib tashlash — faqat foydalanuvchi aynan shuni so'raganda; avval nimaga ta'sir qilishini ayting.
 - Server bitta yozuvda ko'pi bilan 150 qator o'zgarishiga ruxsat beradi; ko'p bo'lsa bo'laklab, har bo'lakda preview.

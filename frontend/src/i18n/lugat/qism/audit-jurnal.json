@@ -1,0 +1,17 @@
+{
+  "Veb": { "ru": "Веб", "en": "Web" },
+  "MCP": { "ru": "MCP", "en": "MCP" },
+  "AI agent": { "ru": "ИИ-агент", "en": "AI agent" },
+  "Trigger": { "ru": "Триггер", "en": "Trigger" },
+  "Avto": { "ru": "Авто", "en": "Auto" },
+  "Operatsiya ID": { "ru": "ID операции", "en": "Operation ID" },
+  "MCP mijoz": { "ru": "MCP-клиент", "en": "MCP client" },
+  "IP manzil": { "ru": "IP-адрес", "en": "IP address" },
+  "Oldin/keyin qiymatlari saqlanmagan.": { "ru": "Значения до/после не сохранены.", "en": "Before/after values were not stored." },
+  "Ism yoki ID": { "ru": "Имя или ID", "en": "Name or ID" },
+  "Raqam yoki nom": { "ru": "Номер или название", "en": "Number or name" },
+  "Obyekt ID": { "ru": "ID объекта", "en": "Object ID" },
+  "Summa (qayd etilgan)": { "ru": "Сумма (зафиксированная)", "en": "Amount (as recorded)" },
+  "Nima uchun": { "ru": "Почему", "en": "Why" },
+  "Yuklangan: {n}": { "ru": "Загружено: {n}", "en": "Loaded: {n}" }
+}
