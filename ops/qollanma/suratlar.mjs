@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 // Haqiqiy tizimdan skrinshot va videolar (generatsiya/mock YO'Q). Faqat sozlamadagi sinov kompaniyalar (433..440).
 //   node ops/qollanma/suratlar.mjs [--bolim f2] [--id f2-reestr] [--kompaniya 434] [--video] [--faqat-video] [--quruq]
 import { mkdirSync, statSync, writeFileSync, rmSync } from 'node:fs';
@@ -13,7 +13,7 @@ const cfg = sozlama();
 const B = baza(cfg);
 let royxat = cfg.stsenariylar;
 if (bayroq('bolim')) royxat = royxat.filter((s) => s.bolim === bayroq('bolim'));
-if (bayroq('id')) royxat = royxat.filter((s) => s.id === bayroq('id'));
+if (bayroq('id')) royxat = royxat.filter((s) => bayroq('id').split(',').includes(s.id));
 if (bayroq('kompaniya')) royxat = royxat.filter((s) => String(stsenariyKompaniya(cfg, s)) === bayroq('kompaniya'));
 
 if (bor('quruq')) { for (const s of royxat) console.log(`${s.bolim}/${s.nn}-${s.nom}.png  <- ${s.yol}  [kompaniya ${s.ochiq ? 'ochiq' : stsenariyKompaniya(cfg, s) ?? 'ID YO\'Q (o\'tkaziladi)'}]`); console.log(royxat.length, 'stsenariy'); process.exit(0); }
@@ -43,9 +43,13 @@ function obyektliYol(yol, kompaniya) {
 
 async function yuklandiKut(page, kompaniyaKerak = false) {
   for (let i = 0; i < 60; i++) {
+    // sahifa tanishtiruv oynasi («Keyinroq») yuklanish oxirida chiqib qolishi mumkin: yopamiz (faqat localStorage, hech narsa saqlanmaydi)
+    if (!(await page.evaluate(() => /hujjatlarni qabul qiling|rozilik/i.test(document.body?.innerText || '')).catch(() => false))) {   // yuridik rozilik oynasiga HECH QACHON tegilmaydi
+      await Promise.all(page.frames().map((f) => f.getByText('Keyinroq', { exact: true }).first().click({ timeout: 300 }).catch(() => {})));
+    }
     // tayyor = В«YuklanmoqdaВ» yo'q, skelet (animate-pulse/skeleton/aria-busy) yo'q va freymlarda yetarli matn bor
     const holat = await Promise.all(page.frames().map((f) => f.evaluate(() => ({
-      yuk: /Yuklanmoqda/.test(document.body?.innerText || ''),
+      yuk: /yuklanmoqda|hisoblanmoqda/i.test(document.body?.innerText || ''),
       skelet: [...document.querySelectorAll('.animate-pulse,[class*="skeleton" i],[class*="shimmer" i],[aria-busy="true"]')].some((e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.top > 80; }),   // ustki panel (kompaniya chipi) hisobga olinmaydi
       uzunlik: (document.body?.innerText || '').trim().length,
     })).catch(() => ({ yuk: false, skelet: false, uzunlik: 0 }))));

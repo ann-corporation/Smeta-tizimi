@@ -164,7 +164,33 @@ export async function qadamlar(page, cfg, royxat = []) {
       else if (q.amal === 'bos') {   // /q/a/* kontenti iframe ichida: avval iframe, keyin asosiy sahifa
         const ich = page.frameLocator('iframe').first();
         const nishon = q.matn ? ich.getByText(q.matn, { exact: false }).or(page.getByText(q.matn, { exact: false })) : ich.locator(q.selektor).or(page.locator(q.selektor));
-        await nishon.first().click({ timeout: 4000 });
+        await nishon.first().click({ timeout: q.ixtiyoriy ? 4000 : 20000 });
+      }
+      else if (q.amal === 'bos-oxirgi') {   // iframe ichidagi matn bo'yicha OXIRGI mos element (daraxt qatori; yuqorida bo'lim kesimi ham shu matnga ega)
+        const el = page.frameLocator('iframe').first().getByText(q.matn, { exact: false }).last();
+        await el.waitFor({ timeout: 40000 });
+        await el.scrollIntoViewIfNeeded({ timeout: 4000 }).catch(() => {});
+        await el.click({ timeout: 8000 });
+        await page.waitForTimeout(q.ms ?? 2000);
+      }
+      else if (q.amal === 'kor') {   // elementni ko'rinadigan joyga: block = start|center
+        const el = page.frameLocator('iframe').first().getByText(q.matn, { exact: false }).last();
+        if (q.blok === 'konteyner') {   // faqat eng yaqin aylanadigan konteynerni suramiz (sahifa joyida qoladi): element konteyner tepasiga
+          const n = await page.frameLocator('iframe').first().getByText(q.matn, { exact: false }).evaluateAll((list) => {
+            let k = 0;
+            for (const e of list) {
+              let p = e.parentElement;
+              while (p && p !== document.body && p !== document.documentElement && !(p.scrollHeight > p.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+              if (p && p !== document.body && p !== document.documentElement) { p.scrollTop += e.getBoundingClientRect().top - p.getBoundingClientRect().top - 44; k++; }
+            }
+            return k;
+          });
+          if (!n) throw new Error('kor: aylanadigan konteynerda «' + q.matn + '» topilmadi');
+        } else if (q.blok === 'gildirak') {   // elementni ko'rinishga keltirib, sahifani biroz pastga aylantiramiz (element asboblar panelidan pastda qoladi)
+          await el.scrollIntoViewIfNeeded({ timeout: 4000 });
+          await page.mouse.move(700, 500); await page.mouse.wheel(0, q.piksel ?? 150);
+        } else await el.evaluate((e, blok) => e.scrollIntoView({ block: blok }), q.blok ?? 'center', { timeout: 4000 });
+        await page.waitForTimeout(q.ms ?? 1500);
       }
       else if (q.amal === 'yoz') await page.locator(q.selektor).first().fill(q.qiymat, { timeout: 4000 });
       else if (q.amal === 'aylantir') await page.mouse.wheel(0, q.piksel ?? 400);

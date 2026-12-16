@@ -242,6 +242,21 @@
       "izoh": "Smeta va fakt / LRV"
     },
     {
+      "id": "smeta-daraxt",
+      "bolim": "smeta",
+      "nn": "02",
+      "nom": "daraxt",
+      "yol": "/q/a/holat/580",
+      "kompaniya": 440,
+      "oldin": [
+        { "amal": "bos-oxirgi", "matn": "РАЗДЕЛ: ОТМОСТКА" },
+        { "amal": "bos-oxirgi", "matn": "РАЗДЕЛ: ПОТОЛКИ,СТЕНЫ" },
+        { "amal": "kor", "matn": "Hammasini yoyish", "blok": "gildirak", "piksel": 150 }
+      ],
+      "mobil": true,
+      "izoh": "Smeta daraxti: bo'limlar ochilgan, ishlar hajm/fakt/bajarilish bilan (SINOV obyekt 580)"
+    },
+    {
       "id": "smeta-narxlash",
       "bolim": "smeta",
       "nn": "02",
@@ -356,8 +371,11 @@
           "selektor": "select",
           "indeks": 1,
           "ixtiyoriy": true
-        }
-      ]
+        },
+        { "amal": "bos", "matn": "noyabr 2026", "ixtiyoriy": true },
+        { "amal": "kut", "ms": 3000 }
+      ],
+      "mobil": true
     },
     {
       "id": "f2-reestr",
@@ -414,7 +432,8 @@
           "indeks": 1,
           "ixtiyoriy": true
         }
-      ]
+      ],
+      "mobil": true
     },
     {
       "id": "f3-uy-sotish",
@@ -623,7 +642,22 @@
       "nn": "02",
       "nom": "kontragentlar",
       "yol": "/q/a/kontragentlar",
-      "kompaniya": 440
+      "kompaniya": 440,
+      "mobil": true
+    },
+    {
+      "id": "tomonlar-platforma-tomonlar",
+      "bolim": "tomonlar",
+      "nn": "03",
+      "nom": "platforma-tomonlar",
+      "yol": "/q/a/kontragentlar",
+      "kompaniya": 440,
+      "oldin": [
+        { "amal": "bos", "matn": "Platformadagi tomonlar" },
+        { "amal": "kut", "ms": 4000 }
+      ],
+      "mobil": true,
+      "izoh": "Tomonlar aloqasi: SINOV tomonlari bilan faol aloqalar"
     },
     {
       "id": "subpudrat-boshqaruv",
