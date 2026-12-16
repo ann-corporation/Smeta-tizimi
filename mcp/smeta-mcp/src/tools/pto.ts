@@ -9,6 +9,7 @@ import { z } from 'zod';
 import type { Mijoz } from '../db';
 import { f2HujjatManba, hajmOshganmi, Kesim, qoldiqIshorali, uuidHosila, xatoIzoh, y2, y6, yukJami, type MavjudAktQator } from '../ish-oqimi';
 import { obyektBormi } from '../malumot';
+import { sababTekshir } from '../muhit';
 import { xatoMatni } from '../maxfiy';
 import { avlodlar, bolimXarita, f2CertYuki, f2YangilaYuki, moslash, qoldiqHolati, tarixTahlil, type DaraxtQator, type SmetaQ, type TarixRef } from '../pto';
 import { birXilNom } from '../qidiruv';
@@ -165,16 +166,19 @@ export const f2QoralamaYangila = tool({
     akt_idlar: z.array(z.number().int().positive()).min(1).max(100),
     narxlar: z.record(z.string().regex(/^\d+$/), z.number().min(0)).optional(), narx_qoida: z.enum(['max', 'smeta', 'berilgan']).optional(),
     qosh_yangi: z.boolean().optional().describe('true — qoralamada yo\'q, lekin fakt qoldig\'i bor qatorlar ham qo\'shiladi (standart false — faqat mavjud qatorlar yangilanadi/olinadi)'),
-    mavjud_narx_saqla: z.boolean().optional(), operation_id: opS, dry_run: dryRunT,
+    mavjud_narx_saqla: z.boolean().optional(),
+    sabab: z.string().max(1000).optional().describe('MAJBURIY (≥3 belgi): nima uchun qayta quriladi — audit jurnaliga «nima uchun» sifatida yoziladi'),
+    operation_id: opS, dry_run: dryRunT,
   },
   yozadi: true,
   bajar: async (a, mu) => {
     const aktor = mu.aktorKerak(); const dry = quruq(a.dry_run); const asos = a.operation_id ?? randomUUID();
+    const sabab = sababTekshir(a.sabab, 'f2_qoralama_yangila');
     const out: Array<Record<string, unknown>> = [];
     const korilganObyekt = new Map<number, number>();
     for (const aktId of a.akt_idlar) {
       try {
-        const r = await mu.yozish({ tool: 'f2_qoralama_yangila', args: { ...a, akt_id: aktId }, dryRun: dry, obyektId: async (m) => (await aktOl(m, aktId)).obyekt_id, izoh: `akt #${aktId}` }, async (m, ogoh) => {
+        const r = await mu.yozish({ tool: 'f2_qoralama_yangila', args: { ...a, akt_id: aktId }, dryRun: dry, obyektId: async (m) => (await aktOl(m, aktId)).obyekt_id, izoh: `akt #${aktId}`, sabab, sababMajburiy: true }, async (m, ogoh) => {
           const akt = await aktOl(m, aktId);
           if (akt.tur !== 'f2') throw new Error(`Akt #${aktId} F2 emas (${akt.tur}).`);
           if (akt.holat !== 'qoralama' || !['draft', 'rejected'].includes(akt.lifecycle_status ?? 'draft')) throw new Error(`AKT_QORALAMA_EMAS — ${xatoIzoh('AKT_QORALAMA_EMAS').split(' — ')[1]} (holat ${akt.holat}/${akt.lifecycle_status}).`);

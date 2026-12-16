@@ -11,7 +11,7 @@ import type { Mijoz } from '../db';
 import { podvalTekshir, standartPodval, type Podval } from '../frontend';
 import { farqQur, obyektBormi, smetaSummaServer } from '../malumot';
 import { xatoMatni } from '../maxfiy';
-import type { Muhit } from '../muhit';
+import { sababTekshir, type Muhit } from '../muhit';
 import {
   blSumma, f2Qator, f2HujjatManba, f2QoralamaYuki, faktNolYuki, Kesim, kfUch, lifecycleYol, LIFECYCLE, narxNusxa, PODVAL_KODLAR, podvalFoizQoy,
   qoralamaTahrirYuki, qoshimchaTaxmin, SABAB_KODLAR, stornomi, uuidHosila, xatoIzoh, y2, yukJami, type F2YukQator, type Kf, type MavjudAktQator, type MumkinQator,
@@ -365,12 +365,14 @@ export const f2QoralamaTahrir = tool({
     qosh_ortiqcha: z.array(z.number().int().positive()).max(5000).optional().describe('pereraschet MINUS: tasdiqlangan F-2 > fakt qatorlar'),
     ortiqcha_bolim_id: z.number().int().positive().optional().describe('pereraschet MINUS: bo\'lim ostidagi barcha ortiqcha qatorlar'),
     narx_override: z.record(z.string().regex(/^\d+$/), z.object({ narx: z.number().min(0), manba: z.string().max(200).optional() })).optional(),
+    sabab: z.string().max(1000).optional().describe('MAJBURIY (≥3 belgi): nima uchun o\'zgartirilyapti — audit jurnaliga «nima uchun» sifatida yoziladi'),
     kutilgan_versiya: z.number().int().optional(), operation_id: opS, dry_run: dryRunT,
   },
   yozadi: true,
   bajar: async (a, mu) => {
     const aktor = mu.aktorKerak(); const dry = quruq(a.dry_run);
-    return mu.yozish({ tool: 'f2_qoralama_tahrir', args: a, dryRun: dry, obyektId: async (m) => (await aktOl(m, a.akt_id)).obyekt_id, izoh: `akt #${a.akt_id}` }, (m) => f2TahrirYadro(m, aktor, a));
+    const sabab = sababTekshir(a.sabab, 'f2_qoralama_tahrir');
+    return mu.yozish({ tool: 'f2_qoralama_tahrir', args: a, dryRun: dry, obyektId: async (m) => (await aktOl(m, a.akt_id)).obyekt_id, izoh: `akt #${a.akt_id}`, sabab, sababMajburiy: true }, (m) => f2TahrirYadro(m, aktor, a));
   },
 });
 
@@ -543,6 +545,7 @@ export const bajarilmadi = tool({
     qatorlar: z.array(z.object({ qator_id: z.number().int().positive(), hajm: z.number().min(0).optional() })).max(2000).optional(),
     qator_idlar: z.array(z.number().int().positive()).max(2000).optional(),
     sabab_kod: z.enum(SABAB_KODLAR).optional(), sabab_izoh: z.string().max(1000).optional(), sana: sanaS.optional(),
+    sabab: z.string().max(1000).optional().describe('MAJBURIY (≥3 belgi; berilmasa sabab_izoh olinadi): nima uchun — audit jurnaliga yoziladi'),
     hujjat_id: z.number().int().positive().optional(), zamena_qator_id: z.number().int().positive().optional(),
     faktni_nol: z.boolean().optional(), bekor_idlar: z.array(z.number().int().positive()).max(2000).optional(),
     operation_id: opS, dry_run: dryRunT,
@@ -551,7 +554,8 @@ export const bajarilmadi = tool({
   bajar: async (a, mu) => {
     const aktor = mu.aktorKerak(); const dry = quruq(a.dry_run); const asos = a.operation_id ?? randomUUID();
     const amal = a.amal ?? 'belgila';
-    return mu.yozish({ tool: 'bajarilmadi', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: `${amal} ${a.sabab_kod ?? ''}` }, async (m, ogoh) => {
+    const sabab = sababTekshir(a.sabab ?? a.sabab_izoh, 'bajarilmadi');
+    return mu.yozish({ tool: 'bajarilmadi', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: `${amal} ${a.sabab_kod ?? ''}`, sabab, sababMajburiy: true }, async (m, ogoh) => {
       const ob = await obyektBormi(m, a.obyekt_id);
       if (!(await jadvalBor(m, 'public.t2_qator_bajarilmadi'))) throw new Error('t2_qator_bajarilmadi jadvali bazada yo\'q (migratsiya 20261106880000 qo\'llanmagan).');
       const k = Number(ob.kompaniya_id);
@@ -640,11 +644,14 @@ export const faktYoz = tool({
     obyekt_id: obyektIdS, sana: sanaS.optional(),
     qatorlar: z.array(z.object({ qator_id: z.number().int().positive(), hajm: z.number().refine((v) => v !== 0, 'hajm 0 bo\'lmasin') })).min(1).max(5000),
     izoh: z.string().max(500).optional(), raqam: z.string().max(100).optional(), korsat: korsatS, operation_id: opS, dry_run: dryRunT,
+    sabab: z.string().max(1000).optional().describe('MINUS (manfiy hajm) bo\'lsa MAJBURIY (≥3 belgi): nima uchun kamaytirilyapti — audit jurnaliga yoziladi'),
   },
   yozadi: true,
   bajar: async (a, mu) => {
     const aktor = mu.aktorKerak(); const dry = quruq(a.dry_run); const n = a.korsat ?? 10;
-    return mu.yozish({ tool: 'fakt_yoz', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: a.izoh }, async (m, ogoh) => {
+    const minusBor = a.qatorlar.some((q) => q.hajm < 0);
+    const sabab = minusBor ? sababTekshir(a.sabab, 'fakt_yoz (minus hajm)') : (a.sabab?.trim() || null);
+    return mu.yozish({ tool: 'fakt_yoz', args: a, dryRun: dry, obyektId: a.obyekt_id, izoh: a.izoh, sabab, sababMajburiy: minusBor }, async (m, ogoh) => {
       await obyektBormi(m, a.obyekt_id);
       const ids = a.qatorlar.map((q) => q.qator_id);
       const oq = async () => new Map((await m.query<{ qator_id: number; nom: string | null; fakt_hajm: number | null }>('select qator_id, nom, fakt_hajm from public.t2_qator_holat where obyekt_id = $1 and qator_id = any($2::bigint[])', [a.obyekt_id, ids])).rows.map((r) => [Number(r.qator_id), r]));

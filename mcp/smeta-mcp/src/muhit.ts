@@ -6,6 +6,7 @@
  *   olinmaydi) → 3) amal → 4) bazadagi audit (dry_run'da yo'q) → COMMIT; dry_run — preview + ROLLBACK.
  * Himoya = snapshot va audit, rad etish emas.
  */
+import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { bazaAudit } from './audit';
 import type { Sozlama } from './config';
@@ -30,9 +31,23 @@ export function pgTurlariniOrnat(): void {
  */
 export const SNAPSHOT_KESH_MS = 26 * 60 * 60 * 1000;
 
+/**
+ * Audit «nima uchun»: ommaviy o'zgartiruvchi toollar uchun majburiy sabab (kamida 3 belgi, bo'sh joysiz).
+ * Bo'sh/juda qisqa bo'lsa xato (SABAB_MAJBURIY) — tool hech narsa yozmaydi (dry_run ham).
+ */
+export function sababTekshir(sabab: string | null | undefined, tool: string): string {
+  const s = (sabab ?? '').replace(/\s+/g, ' ').trim();
+  if (s.length < 3) throw new Error(`SABAB_MAJBURIY — ${tool}: \`sabab\` (nima uchun o'zgartirilyapti, kamida 3 belgi) majburiy; u audit jurnaliga yoziladi.`);
+  return s.slice(0, 1000);
+}
+
 export class Muhit {
   private _hovuz: Hovuz | null = null;
   aktorId: number | null;
+  /** Audit uchun: MCP mijoz yorlig'i (initialize.clientInfo: «nom/versiya») — server.ts o'rnatadi. */
+  mijoz: string | null = null;
+  /** Audit uchun: shu Muhit (sessiya) ning qisqa identifikatori. */
+  readonly sessiya: string = randomUUID().slice(0, 8);
   /**
    * Tenant doirasi: null — cheklovsiz (lokal stdio, egasining o'z kaliti). Masofaviy (Worker) serverda — OAuth bilan kirgan
    * foydalanuvchining kompaniyalari; ro'yxat beruvchi toollar (obyektlar) shu bilan filtrlanadi.
@@ -69,6 +84,7 @@ export class Muhit {
   async yozish<T>(p: YozishParam, fn: (m: Mijoz, ogoh: string[]) => Promise<T>): Promise<YozishNatija<T>> {
     const ogoh: string[] = [];
     const dryRun = p.dryRun === true;
+    const sabab = p.sababMajburiy ? sababTekshir(p.sabab, p.tool) : (p.sabab?.trim() || null);
     let yangiSnapshot: { obyektId: number; id: number } | null = null;
     const natija = await tranzaksiya(this.hovuz(), { rollback: dryRun, kontekst: { aktorId: this.aktorId }, timeoutMs: this.sozlama.timeoutMs, dbRol: this.sozlama.dbRol }, async (m) => {
       const obyektId = typeof p.obyektId === 'function' ? await p.obyektId(m) : p.obyektId ?? null;
@@ -87,7 +103,7 @@ export class Muhit {
       }
       const natija = await fn(m, ogoh);
       let auditBaza = false;
-      if (!dryRun) auditBaza = await bazaAudit(m, { obyektId, tool: p.tool, args: p.args, natija: JSON.stringify(natija ?? null).slice(0, 1000), aktorId: this.aktorId });
+      if (!dryRun) auditBaza = await bazaAudit(m, { obyektId, tool: p.tool, args: p.args, natija: JSON.stringify(natija ?? null).slice(0, 1000), aktorId: this.aktorId, sabab, mijoz: this.mijoz, sessiya: this.sessiya });
       return {
         dry_run: dryRun,
         ...(dryRun ? { izoh: 'dry_run: o\'zgarishlar ROLLBACK qilindi (bazaga yozilmadi), snapshot olinmadi.' } : {}),
@@ -110,6 +126,10 @@ export type YozishParam = {
   izoh?: string;
   /** false — snapshot so'ralmaydi (masalan snapshot_qaytar o'zi). */
   snapshot?: boolean;
+  /** «Nima uchun» (audit jurnaliga birinchi darajali maydon bo'lib yoziladi). */
+  sabab?: string | null;
+  /** true — bo'sh sabab rad etiladi (ommaviy o'zgartiruvchi toollar). */
+  sababMajburiy?: boolean;
 };
 
 export type YozishNatija<T> = {

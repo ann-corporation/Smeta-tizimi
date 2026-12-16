@@ -81,7 +81,12 @@ export function serverYasa(mu: Muhit): McpServer {
       description: t.tavsif + (t.yozadi ? ' [YOZADI]' : ' [faqat o\'qish]'),
       inputSchema: t.kirish,
       annotations: { readOnlyHint: !t.yozadi, destructiveHint: t.yozadi, openWorldHint: false },
-    }, async (args: unknown) => toolChaqir(t, mu, args));
+    }, async (args: unknown) => {
+      // Audit: qaysi MCP mijoz (initialize.clientInfo) chaqirdi — bazadagi audit qatoriga `mijoz` sifatida yoziladi.
+      const cv = s.server.getClientVersion?.();
+      if (cv?.name) mu.mijoz = `${cv.name}${cv.version ? '/' + cv.version : ''}`.slice(0, 80);
+      return toolChaqir(t, mu, args);
+    });
   }
   return s;
 }

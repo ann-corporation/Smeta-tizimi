@@ -15,6 +15,7 @@
  *                member_password_set | profile_update | bolim_yarat | bolim_nom | bolim_ochir | bolim_azo | bolim_shablon
  *   GET  /api/company?bolimlar=<kompaniya_id> -> t2_kompaniya_bolim_royxat_v1
  *   GET  /api/company?audit=<kompaniya_id>[&limit=&offset=&modul=] -> t2_kompaniya_audit_v1
+ *   GET  /api/company?audit_jurnal=<kompaniya_id>[&obyekt=&modul=&kim=&hujjat=&dan=&gacha=&limit=&oldin_vaqt=&oldin_id=] -> t2_audit_jurnal_v1
  *   (eski ro'yxat:) member_password_set | profile_update
  *
  * No Drive/Sheets/GAS. No fake subscription/payment.
@@ -70,6 +71,8 @@ const RPC = {
   bolim_royxat: 't2_kompaniya_bolim_royxat_v1',
   /* 2026-12-08 (TOZALASH): kompaniya audit jurnali (t2_audit_log, kompaniya_id bo'yicha, sahifalab) — GET ?audit=<kompaniya_id>; boss/admin RPC ichida. */
   audit_royxat: 't2_kompaniya_audit_v1',
+  /* 2026-12-17 (egasi: «kim, nima, qachon, nima uchun»): birlashgan Audit jurnali — GET ?audit_jurnal=<kompaniya_id>; faqat o'qish, boss/admin RPC ichida. */
+  audit_jurnal: 't2_audit_jurnal_v1',
   bolim_yarat: 't2_kompaniya_bolim_yarat_v1',
   bolim_nom: 't2_kompaniya_bolim_yangila_v1',
   bolim_ochir: 't2_kompaniya_bolim_ochir_v1',
@@ -224,6 +227,27 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       return Response.json(j, { headers: { 'Cache-Control': 'no-store' } });
     }
 
+    // ── Audit jurnali: kim / nima / qachon / nima uchun (keyset-sahifalash; boss/admin RPC ichida) ──
+    const jurnalKompId = url.searchParams.get('audit_jurnal');
+    if (jurnalKompId) {
+      const kompaniyaId = Number(jurnalKompId);
+      if (!Number.isSafeInteger(kompaniyaId) || kompaniyaId <= 0) return Response.json({ ok: false, code: 'REQUEST_INVALID' }, { status: 400 });
+      const intQ = (k: string) => { const v = Number(url.searchParams.get(k)); return Number.isSafeInteger(v) && v > 0 ? v : null; };
+      const vaqtQ = (k: string) => { const s = url.searchParams.get(k); if (!s) return null; const d = new Date(s); return Number.isNaN(d.getTime()) ? null : d.toISOString(); };
+      const matnQ = (k: string, n: number) => (url.searchParams.get(k) || '').trim().slice(0, n) || null;
+      const limit = Math.min(Math.max(Math.trunc(Number(url.searchParams.get('limit') ?? 50)) || 50, 1), 100);
+      const { r, j, text } = await callRpc(ctx.env, RPC.audit_jurnal, {
+        p_actor_id: a.id, p_kompaniya_id: kompaniyaId, p_obyekt_id: intQ('obyekt'), p_modul: matnQ('modul', 40), p_kim: matnQ('kim', 80), p_hujjat: matnQ('hujjat', 80),
+        p_dan: vaqtQ('dan'), p_gacha: vaqtQ('gacha'), p_limit: limit, p_oldin_vaqt: vaqtQ('oldin_vaqt'), p_oldin_id: intQ('oldin_id'),
+      });
+      if (!r.ok || !j) {
+        const yoq = /42501/.test(text.slice(0, 300));
+        return Response.json({ ok: false, code: yoq ? 'AUTHORIZATION_DENIED' : 'CONFIG' }, { status: yoq ? 403 : 502 });
+      }
+      if (j.ok !== true) return Response.json(j, { status: statusFor(j.code || '', text) });
+      return Response.json(j, { headers: { 'Cache-Control': 'no-store' } });
+    }
+
     // ── Company profile (Control Center "Profil" tab) — membership-checked read ──
     const profileId = url.searchParams.get('profile');
     if (profileId) {
@@ -281,7 +305,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     if (a instanceof Response) return a;
     const b: any = await ctx.request.json().catch(() => ({}));
     const action: string = b?.action;
-    if (!action || !(action in RPC) || action === 'me' || action === 'royxat_royxat' || action === 'azolik_ruxsat_royxat' || action === 'bolim_royxat' || action === 'audit_royxat') {
+    if (!action || !(action in RPC) || action === 'me' || action === 'royxat_royxat' || action === 'azolik_ruxsat_royxat' || action === 'bolim_royxat' || action === 'audit_royxat' || action === 'audit_jurnal') {
       return Response.json({ ok: false, code: 'COMPANY_ACTION_INVALID' }, { status: 400 });
     }
     const opId: string = typeof b.operation_id === 'string' && b.operation_id ? b.operation_id : crypto.randomUUID();

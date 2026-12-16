@@ -28,7 +28,7 @@ import { StirBelgi } from '../../umumiy/ui/StirBelgi';
 import { yangiOperationId } from '../../api/supabase';
 import { useMen, useOnboardingCommands, useKompaniyaAzolari, useKompaniyaProfil, useProfilYangila, useKompaniyaRoyxatlar, useAzolikRuxsatlari, type Azolik, type KompaniyaProfil, type KompaniyaRoyxat } from '../../api/t2-men';
 import { useSystemControl } from '../../api/t2-control';
-import { useKompaniyaAudit } from '../../api/t2-audit';
+import { AuditJurnal } from '../components/AuditJurnal';
 import { useModullar, useModulOzgartir } from '../../api/t2-modul';
 import { t } from '../../i18n/til';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -496,48 +496,9 @@ function TexnikImkoniyatlar({ kompaniyaId }: { kompaniyaId: number }) {
   );
 }
 
-const AUDIT_SAHIFA = 50;
+/** Audit jurnali (kim, nima, qachon, nima uchun) — components/AuditJurnal.tsx. */
 function AuditTab({ kompaniyaId }: { kompaniyaId: number }) {
-  const [offset, setOffset] = useState(0);
-  const [modul, setModul] = useState('');
-  const q = useKompaniyaAudit(kompaniyaId, offset, AUDIT_SAHIFA, modul);
-  if (q.isLoading) return <Yuklanmoqda />;
-  if (q.isError) return <Xato matn={t('Audit ma’lumotini o‘qib bo‘lmadi.')} />;
-  const d = q.data;
-  const events = d?.qatorlar ?? [];
-  if (!events.length && !modul) return <Bosh matn={t('Audit yozuvi yo‘q')} />;
-  const jami = d?.jami ?? 0;
-  const dan = jami ? offset + 1 : 0;
-  const gacha = offset + events.length;
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2 text-[12px] text-text-dim">
-        <label className="flex items-center gap-1.5">{t('Bo‘lim')}
-          <select className="input px-2 py-1 text-[12px]" value={modul} onChange={(e) => { setModul(e.target.value); setOffset(0); }}>
-            <option value="">{t('Hammasi')}</option>
-            {(d?.modullar ?? []).map((m) => <option key={m.modul} value={m.modul}>{m.modul} ({m.soni})</option>)}
-          </select>
-        </label>
-        <span className="ml-auto">{dan}–{gacha} / {jami}</span>
-        <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={offset === 0 || q.isFetching} onClick={() => setOffset(Math.max(0, offset - AUDIT_SAHIFA))}>{t('Yangiroq')}</button>
-        <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" disabled={gacha >= jami || q.isFetching} onClick={() => setOffset(offset + AUDIT_SAHIFA)}>{t('Eskiroq')}</button>
-      </div>
-      <div className="fz-table-wrap max-h-[520px]">
-        <table className="fz-table">
-          <thead><tr><th>{t('Vaqt')}</th><th>{t('Amal')}</th><th>{t('Bo‘lim')}</th><th>{t('Kim')}</th><th>{t('Tafsilot')}</th></tr></thead>
-          <tbody>{events.map((e) => (
-            <tr key={e.id}>
-              <td className="whitespace-nowrap text-text-mute">{new Date(e.vaqt).toLocaleString('uz-UZ')}</td>
-              <td className="font-medium text-text">{e.amal ?? '—'}</td>
-              <td className="text-text-dim">{e.modul ?? '—'}</td>
-              <td className="text-text-dim">{e.kim ?? '—'}</td>
-              <td className="text-text-dim">{e.tafsilot ?? ''}</td>
-            </tr>
-          ))}</tbody>
-        </table>
-      </div>
-    </div>
-  );
+  return <AuditJurnal kompaniyaId={kompaniyaId} />;
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

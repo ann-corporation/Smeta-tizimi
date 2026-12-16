@@ -168,6 +168,8 @@ export async function mcpVakolatFetch(request: Request, env: Env, ctx: Pick<McpC
   const mu = new Muhit({ dbUrl: null, aktorId: v.foydalanuvchiId, auditFayl: null, dbRol: null, timeoutMs: Number.isFinite(t) && t > 0 ? t : 25_000, sqlTimeoutMs: sqlTimeoutMs(Number(env.SMETA_SQL_TIMEOUT_MS)), sslVerify: false },
     () => hyperdriveHovuz(env.HYPERDRIVE.connectionString));
   normativUla(mu, env, v);
+  // Audit jurnali: qaysi mijoz (Claude/ChatGPT/…) chaqirdi — bazadagi audit qatoriga `mijoz`; stateless rejimda sessiya — shu so'rov.
+  mu.mijoz = ('remote:' + (request.headers.get('user-agent') || 'nomalum')).slice(0, 80);
   const server = masofaviyServer(mu, v, env.SAYT_URL, faqatOqish, faqatOqish ? undefined : { env, origin: new URL(request.url).origin });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   try {
