@@ -149,6 +149,9 @@ async function freymMaskala(page, matnRegex) {
         if (!p || p.closest('.qollanma-maska,script,style,textarea,input')) continue;
         if (rx.some((r) => r.test(n.nodeValue || ''))) p.classList.add('qollanma-maska');
       }
+      for (const i of document.querySelectorAll('input,textarea')) {   // maydon qiymatlari (ism, username)
+        if (rx.some((r) => r.test(i.value || ''))) i.classList.add('qollanma-maska');
+      }
     };
     yur(); if (!window.__qMaska) window.__qMaska = setInterval(yur, 800);
   }, matnRegex).catch(() => {});

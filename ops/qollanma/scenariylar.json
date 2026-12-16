@@ -63,6 +63,13 @@
       "kompaniya": null,
       "ochiq": true,
       "mobil": true,
+      "oldin": [
+        {
+          "amal": "bos",
+          "matn": "Tizimga kirish",
+          "ixtiyoriy": true
+        }
+      ],
       "izoh": "Kirish usullari: telefon+parol, Telegram, email kod, Google"
     },
     {
@@ -76,7 +83,7 @@
       "oldin": [
         {
           "amal": "bos",
-          "matn": "Ro'yxatdan o'tish",
+          "matn": "Hisob ochish",
           "ixtiyoriy": true
         }
       ],
@@ -1166,6 +1173,7 @@
     "obyektNomi": "Amfiteatr — Navoiy (namuna)",
     "fayl": "D:\\BOG_MIYASI\\01_SMETALAR\\AMFITEATR\\151_AMFITEATR__SMETA__Amfiteatr - 109983_ALL_01-02_АРХИТЕКТУРНАЯ ЧАСТЬ_LRV_PLUS (1).xlsx",
     "kompaniya": 440,
+    "kutilgan": { "ishlar": 139, "resurslar": 1259, "togriXarajat": "12 118 037 723,28", "bolimMin": 1 },
     "faylEnv": "QOLLANMA_SMETA_FAYL",
     "izoh": "import.mjs: BIR MARTA, boshqa stsenariylardan OLDIN ishga tushiriladi."
   }

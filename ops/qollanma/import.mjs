@@ -78,6 +78,15 @@ try {
   console.log('  ko\'rik: bo\'limlar', son('BO.LIMLAR'), '| ishlar', ishlar, '| resurslar', son('RESURSLAR'), '| jami', (korik.match(/FAYLDAGI JAMI[^\n]*\n\s*([\d\s ,]+)/i) || [])[1]);
   await kadr('korik', 2500);
   if (!ishlar || ishlar <= 0) throw new Error("Ko'rikda ishlar soni 0 yoki o'qilmadi: import BEKOR qilindi (hech narsa saqlanmadi)");
+  // Kutilgan ko'rik (LRV_PLUS, #1044 dan keyin): 139 ish, 1259 resurs, to'g'ri xarajat 12 118 037 723,28, bir nechta bo'lim.
+  const kut = cfg.import.kutilgan;
+  if (kut) {
+    const norm = korik.replace(/[\s ]+/g, ' ').replace(/ ,/g, ',');
+    const bol = son('BO.LIMLAR'), res = son('RESURSLAR');
+    console.log("  label:", /smeta jami emas/.test(norm) ? "'… smeta jami emas' bor" : (/Fayldagi jami/.test(norm) ? "'Fayldagi jami' bor" : 'topilmadi'));
+    if (ishlar !== kut.ishlar || res !== kut.resurslar || !norm.includes(kut.togriXarajat) || !(bol > (kut.bolimMin ?? 1)))
+      throw new Error(`Ko'rik kutilganga mos emas (bo'lim ${bol}, ish ${ishlar}, resurs ${res}, to'g'ri xarajat ${norm.includes(kut.togriXarajat) ? 'bor' : 'YO\'Q'}): import BEKOR qilindi (saqlanmadi)`);
+  }
   await bos(fr.getByRole('button', { name: 'Smetani yuklash', exact: true }).last(), 'Smetani yuklash (saqlash)', false);   // YOZADI: faqat bir marta
   // Narxsiz qatorlar haqida tasdiq oynasi («Baribir davom etish») - shu importning bir qismi.
   const davom = fr.getByRole('button', { name: /Baribir davom etish/ });
