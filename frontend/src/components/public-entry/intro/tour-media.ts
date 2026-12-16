@@ -20,7 +20,7 @@ for (const [path, url] of Object.entries(files)) {
 
 const srcset = (list: [number, string][]) => [...list].sort((a, b) => a[0] - b[0]).map(([w, u]) => `${u} ${w}w`).join(', ');
 
-/** Desktop captures are 16:10 (2560×1600 @2x), mobile captures 390×844 CSS px. */
+/** Desktop captures are 16:10 (2560×1600 @2x), mobile captures are 390×520 CSS px crops of the 390×844 phone screen. */
 export function tourImage(name: string, ratio: { w: number; h: number }): TourImage | null {
   const e = byName.get(name);
   if (!e || !e.webp.length) return null;

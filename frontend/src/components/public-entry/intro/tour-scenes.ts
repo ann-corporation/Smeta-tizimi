@@ -1,6 +1,4 @@
 import type { EntryCopy } from '../product-scope';
-import importVideo from '../assets/tour/smeta-import-video.mp4';
-import importPoster from '../assets/tour/smeta-import-video-poster.webp';
 
 export type FlowStep = 'smeta' | 'fakt' | 'f2' | 'f3' | 'tomonlar';
 /**
@@ -11,8 +9,8 @@ export const FLOW: readonly { id: FlowStep; label: EntryCopy; href?: string }[] 
   { id: 'smeta', label: ['Smeta', 'Смета', 'Estimate'] },
   { id: 'fakt', label: ['Fakt', 'Факт', 'Progress'] },
   { id: 'f2', label: ['F-2', 'Ф-2', 'F-2'] },
-  { id: 'f3', label: ['F-3', 'Ф-3', 'F-3'], href: '#entry-chain' },
-  { id: 'tomonlar', label: ['Tomonlar', 'Стороны', 'Parties'], href: '#entry-network' },
+  { id: 'f3', label: ['F-3', 'Ф-3', 'F-3'] },
+  { id: 'tomonlar', label: ['Tomonlar', 'Стороны', 'Parties'] },
 ];
 
 /** Percent of the 16:10 capture. `focus` is where the slow zoom lands; `spot` is the control the cursor points at. */
@@ -33,57 +31,61 @@ export type TourScene = {
 const SUM: EntryCopy = ['so‘m', 'сум', 'UZS'];
 
 /**
- * Every image is a real capture of the running product (ops/qollanma, SINOV test company, 2026-12-16).
- * Counter values are read off the same capture. See ../assets/README.md for provenance.
+ * Every image is a real capture of the running product (ops/qollanma, SINOV test company, 2026-12-16),
+ * only cropped/resized. Counter values are read off the same capture. See ../assets/README.md for provenance.
  * Never point a scene at a generated or edited picture.
+ * Owner rules: no F-2 is called «approved» here (the November act is «contractor completed, not approved»),
+ * and the crops keep the capture UI's mistaken «approved» labels out of frame.
  */
 export const tourScenes: readonly TourScene[] = [
   {
-    id: 'import', step: 'smeta', image: 'smeta-import-natija', path: '/admin/obyekt/smeta', ms: 6500,
-    alt: ['Smeta importi natijasi: bo‘limlar, resurslar va fayldagi jami', 'Итог импорта сметы: разделы, ресурсы и итог файла', 'Estimate import result: sections, resources and file total'],
-    title: ['Excel smeta — bir daqiqada tizimda', 'Смета из Excel — в системе за минуту', 'Excel estimate — in the system in a minute'],
-    caption: ['24 varaqli ekspertiza fayli o‘qildi: 1 202 resurs, ustama podvali topildi, narxsiz 36 resurs alohida ko‘rsatildi.', 'Прочитан файл экспертизы из 24 листов: 1 202 ресурса, найден подвал начислений, 36 ресурсов без цены показаны отдельно.', 'A 24-sheet expert-review file is read: 1,202 resources, the markup footer found, 36 unpriced resources flagged.'],
-    focus: { x: 24, y: 95, s: 1.45 }, spot: { x: 8.7, y: 80.5, w: 53, h: 12.5 }, from: { x: 70, y: 40 },
-    counter: { label: ['Fayldagi jami (QQS bilan)', 'Итог файла (с НДС)', 'File total (incl. VAT)'], value: 115857462490, digits: 2, unit: SUM, pos: 'tr' },
+    id: 'daraxt', step: 'smeta', image: 'smeta-daraxt', path: '/admin/obyekt/smeta', ms: 7000,
+    alt: ['Smeta daraxti: ishlar, smeta hajmi, fakt, F2 ga olingan va bajarilish foizi', 'Дерево сметы: работы, объём по смете, факт, взято в Ф2 и процент выполнения', 'Estimate tree: works, estimate quantity, progress, taken into F2 and completion'],
+    title: ['Smeta — tirik daraxt', 'Смета — живое дерево', 'The estimate as a living tree'],
+    caption: ['Har ish qatorida smeta hajmi, fakt, F-2 ga olingani va qoldig‘i; bajarilish chizig‘i kiritilgan fakt bilan o‘zi yuradi.', 'В каждой строке работы — объём по смете, факт, взятое в Ф-2 и остаток; полоса выполнения движется сама вместе с фактом.', 'Every work line shows estimate quantity, progress, what went into F-2 and the remainder; the completion bar moves with the progress you enter.'],
+    focus: { x: 50, y: 70, s: 1.2 }, spot: { x: 69.6, y: 61.8, w: 8.4, h: 25.6 }, from: { x: 30, y: 30 },
+    counter: { label: ['Asl smeta pozitsiyalari', 'Позиций исходной сметы', 'Original estimate items'], value: 1398, pos: 'tr' },
   },
   {
-    id: 'import-live', step: 'smeta', image: 'smeta-import-natija', path: '/admin/obyekt/smeta?tab=yuklash', ms: 12000,
-    video: importVideo, poster: importPoster,
-    alt: ['Smeta importi jarayoni: fayl tanlash, tekshiruv, tasdiq va podval', 'Процесс импорта сметы: выбор файла, проверка, подтверждение и подвал', 'Estimate import in motion: file, check, confirmation and footer'],
-    title: ['Import jonli: fayldan tasdiqlangan smetagacha', 'Импорт вживую: от файла до утверждённой сметы', 'Import, live: from file to a confirmed estimate'],
-    caption: ['Haqiqiy ekran yozuvi (2× tezlikda): fayl tanlanadi, jamlar tekshiriladi, smeta podvalidagi ustama foizlari avtomatik o‘qiladi.', 'Реальная запись экрана (2× скорость): выбор файла, проверка итогов, проценты начислений из подвала сметы читаются автоматически.', 'A real screen recording (2× speed): pick the file, check the totals; the markup rates in the estimate footer are read automatically.'],
-    focus: { x: 50, y: 30, s: 1.04 },
+    id: 'holat', step: 'smeta', image: 'smeta-holat', mobile: 'smeta-holat-mobil', path: '/admin/obyekt', ms: 6500,
+    alt: ['Obyekt holati: smeta qiymati, bajarilgan fakt, F2 bilan topshirilgan; 8 bo‘lim, 139 ish, 1259 resurs', 'Состояние объекта: стоимость сметы, факт, сдано по Ф2; 8 разделов, 139 работ, 1259 ресурсов', 'Project status: estimate value, progress, handed over via F2; 8 sections, 139 works, 1,259 resources'],
+    title: ['Butun obyekt — bitta ekranda', 'Весь объект — на одном экране', 'The whole project on one screen'],
+    caption: ['Smeta, fakt va F-2 bilan topshirilgan — har biri QQS bilan, ustamali va to‘g‘ri xarajat darajasida. 8 bo‘lim, 139 ish, 1 259 resurs.', 'Смета, факт и сданное по Ф-2 — каждый с НДС, с начислениями и в прямых затратах. 8 разделов, 139 работ, 1 259 ресурсов.', 'Estimate, progress and what went out via F-2 — each with VAT, with markup and as direct cost. 8 sections, 139 works, 1,259 resources.'],
+    focus: { x: 40, y: 50, s: 1.25 }, spot: { x: 11, y: 50, w: 88, h: 11 }, from: { x: 75, y: 15 },
+    mspot: { x: 8.5, y: 63.5, w: 62, h: 9 },
+    counter: { label: ['Smeta qiymati (QQS bilan)', 'Стоимость сметы (с НДС)', 'Estimate value (incl. VAT)'], value: 16398298271.76, digits: 2, unit: SUM, pos: 'tr' },
   },
   {
-    id: 'podval', step: 'smeta', image: 'smeta-podval', path: '/admin/obyekt/smeta?tab=podval', ms: 6500,
-    alt: ['Smeta podvalidan nakrutka: har koeffitsient Excel katagiga bog‘langan', 'Начисления из подвала сметы: каждый коэффициент привязан к ячейке Excel', 'Markups from the estimate footer: every rate linked to its Excel cell'],
-    title: ['Har foizning manbasi — Excel katagi', 'У каждого процента есть источник — ячейка Excel', 'Every rate has a source — its Excel cell'],
-    caption: ['Transport, sklad, sug‘urta, QQS: foizlar smeta podvalidan o‘qiladi va qaysi katakdan olingani (LRV!1466…) yonida turadi.', 'Транспорт, склад, страхование, НДС: проценты читаются из подвала сметы, рядом — ячейка-источник (ЛРВ!1466…).', 'Transport, storage, insurance, VAT: rates are read from the footer, with the source cell (LRV!1466…) beside each.'],
-    focus: { x: 93, y: 72, s: 1.4 }, spot: { x: 77.5, y: 49, w: 19.5, h: 41 }, from: { x: 40, y: 30 },
-    counter: { label: ['ИТОГО-4 (ustamali, QQS siz)', 'ИТОГО-4 (с начисл., без НДС)', 'ИТОГО-4 (with markup, excl. VAT)'], value: 14641337742.64, digits: 2, unit: SUM, pos: 'tl' },
+    id: 'fakt', step: 'fakt', image: 'fakt-kiritish', mobile: 'fakt-kiritish-mobil', path: '/admin/obyekt/fakt', ms: 6500,
+    alt: ['Bajarilgan ishlar (Fakt): Smeta → Fakt → AOSR → F2 bosqichlari, fakt va smeta summalari', 'Выполненные работы (Факт): этапы Смета → Факт → АОСР → Ф2, суммы факта и сметы', 'Completed work (Progress): Estimate → Progress → AOSR → F2 steps, progress and estimate totals'],
+    title: ['Fakt — smetaning ichidan', 'Факт — прямо из сметы', 'Progress, straight from the estimate'],
+    caption: ['Fakt smeta daraxti bo‘yicha kiritiladi; qoldiq o‘zi qayta hisoblanadi — bu obyektda 15 929 396 950,19 so‘m.', 'Факт вводится по дереву сметы; остаток пересчитывается сам — на этом объекте 15 929 396 950,19 сум.', 'Progress is entered against the estimate tree; the remainder recalculates itself — 15,929,396,950.19 UZS on this project.'],
+    focus: { x: 15, y: 100, s: 1.25 }, spot: { x: 13.5, y: 81.5, w: 33, h: 17.5 }, from: { x: 60, y: 25 },
+    mspot: { x: 37.5, y: 25, w: 32.5, h: 10 },
+    counter: { label: ['Fakt (QQS bilan)', 'Факт (с НДС)', 'Progress (incl. VAT)'], value: 1323056700.59, digits: 2, unit: SUM, pos: 'tr' },
   },
   {
-    id: 'farq', step: 'smeta', image: 'smeta-farq', path: '/admin/obyekt/smeta?tab=tekshiruv', ms: 6500,
-    alt: ['Excel jami va tizim jami solishtiruvi, qator-baqator farq va sababi', 'Сверка итога Excel и системы: построчная разница и причина', 'Excel total vs system total: line-by-line difference and reason'],
-    title: ['Excel bilan mos kelmasa — tizim aytadi', 'Не сходится с Excel — система скажет', 'If it doesn’t match Excel, the system says so'],
-    caption: ['Fayl jami tizim jamiga teng emas: farq qator-baqator ochiladi, har qatorda sabab yozilgan. Hech narsa jimgina yutilmaydi.', 'Итог файла не равен итогу системы: разница раскрыта построчно, у каждой строки — причина. Ничего не теряется молча.', 'The file total differs from the system total: the gap is broken down line by line with a reason for each. Nothing is silently swallowed.'],
-    focus: { x: 45, y: 80, s: 1.32 }, spot: { x: 10, y: 44, w: 80.5, h: 53 }, from: { x: 80, y: 20 },
-    counter: { label: ['Farq (Excel ↔ tizim)', 'Разница (Excel ↔ система)', 'Difference (Excel ↔ system)'], value: 13577349520.41, digits: 2, unit: SUM, pos: 'tr' },
+    id: 'f2', step: 'f2', image: 'f2-tarix', path: '/admin/obyekt/f2', ms: 6500,
+    alt: ['F2 tarixi: dekabr — qoralama, noyabr — «Pudratchi yakunladi (tasdiq emas)»', 'История Ф2: декабрь — черновик, ноябрь — «Подрядчик завершил (не утверждён)»', 'F2 history: December — draft, November — “Contractor completed (not approved)”'],
+    title: ['F-2 — faktdan, buyurtmachi tasdig‘ida', 'Ф-2 — из факта, на согласовании у заказчика', 'F-2 from progress, with the client for sign-off'],
+    caption: ['Fakt F-2 qoralamasiga aylanadi; pudratchi yakunlagan akt buyurtmachi tasdig‘iga yuboriladi — har aktning holati yozib qo‘yilgan.', 'Факт превращается в черновик Ф-2; завершённый подрядчиком акт уходит на согласование заказчику — у каждого акта виден статус.', 'Progress becomes an F-2 draft; once the contractor completes it, the act goes to the client for sign-off — every act shows its status.'],
+    focus: { x: 4, y: 38, s: 1.25 }, spot: { x: 5.5, y: 36, w: 37, h: 6 }, from: { x: 70, y: 75 },
+    counter: { label: ['F-2 hujjat qatorlari (noyabr)', 'Строк в акте Ф-2 (ноябрь)', 'Lines in the F-2 act (November)'], value: 441, pos: 'tr' },
   },
   {
-    id: 'zanjir', step: 'fakt', image: 'obyekt-zanjir', path: '/admin/obyekt', ms: 6500,
-    alt: ['Obyekt oynasi: Smeta, Fakt, AOSR, F2, Nakopitelniy, Forma 3, To‘lov, Slichitelniy bosqichlari', 'Окно объекта: этапы Смета, Факт, АОСР, Ф2, Накопительная, Форма 3, Оплата, Сличительная', 'Project window: Estimate, Progress, AOSR, F2, Cumulative, Form 3, Payment, Reconciliation'],
-    title: ['Fakt — smetaning ichidan, bitta oynada', 'Факт — прямо из сметы, в одном окне', 'Progress — straight from the estimate, in one window'],
-    caption: ['Obyekt oynasida butun zanjir: Smeta → Fakt → AOSR → F2 → Nakopitelniy → F3 → To‘lov. Har bosqich oldingisi tayyor bo‘lganda ochiladi.', 'В окне объекта вся цепочка: Смета → Факт → АОСР → Ф2 → Накопительная → Ф3 → Оплата. Каждый этап открывается, когда готов предыдущий.', 'The whole chain in one project window: Estimate → Progress → AOSR → F2 → Cumulative → F3 → Payment. Each step opens once the previous one is ready.'],
-    focus: { x: 35, y: 20, s: 1.6 }, spot: { x: 18.6, y: 19.6, w: 34.2, h: 6.2 }, from: { x: 60, y: 60 },
-    counter: { label: ['Zanjir bosqichlari', 'Этапов в цепочке', 'Steps in the chain'], value: 8, pos: 'br' },
+    id: 'f3', step: 'f3', image: 'nakopitelniy-f3', path: '/admin/obyekt/nakopitelniy', ms: 6500,
+    alt: ['Nakopitelniy vedomost: smeta qiymati, fakt jami, smeta = 100% chizig‘i va oldingi oylar F2', 'Накопительная ведомость: стоимость сметы, итог факта, полоса «смета = 100%» и Ф2 прошлых месяцев', 'Cumulative statement: estimate value, total progress, the estimate = 100% bar and earlier months’ F2'],
+    title: ['Nakopitelniy va F-3 — oyma-oy', 'Накопительная и Ф-3 — помесячно', 'Cumulative statement and F-3, month by month'],
+    caption: ['Smeta = 100%: oldingi oylar, shu davr va faktda bor-u F-2 ga kirmagan qism bitta chiziqda. Forma № 3 shu reestrdan chiqadi.', 'Смета = 100%: прошлые месяцы, текущий период и факт вне Ф-2 на одной полосе. Форма № 3 формируется из этого реестра.', 'Estimate = 100%: previous months, this period and progress not yet in F-2 on one bar. Form No. 3 comes from this register.'],
+    focus: { x: 0, y: 75, s: 1.2 }, spot: { x: 6, y: 64.5, w: 93, h: 16 }, from: { x: 80, y: 20 },
+    counter: { label: ['Oldingi oylar F-2 (ustamasiz)', 'Ф-2 прошлых месяцев (прямые)', 'Earlier months’ F-2 (direct cost)'], value: 347268928.71, digits: 2, unit: SUM, pos: 'tr' },
   },
   {
-    id: 'f2', step: 'f2', image: 'obyektlar-f2', path: '/admin/obyektlar', ms: 6500,
-    alt: ['Loyihalar va obyektlar: smeta, fakt, tasdiqlangan F2 va ostatka kartalari', 'Проекты и объекты: карточки сметы, факта, утверждённых Ф2 и остатка', 'Projects and sites: estimate, progress, approved F2 and remainder cards'],
-    title: ['Tasdiqlangan F-2 va ostatka — bir qarashda', 'Утверждённые Ф-2 и остаток — с одного взгляда', 'Approved F-2 and the remainder — at a glance'],
-    caption: ['Har summa uch darajada: QQS bilan, ustamali (QQS siz) va to‘g‘ri xarajat. Ostatka shu yadrodan hisoblanadi — qo‘lda qo‘shilmaydi.', 'Каждая сумма в трёх уровнях: с НДС, с начислениями (без НДС) и прямые затраты. Остаток считается из того же ядра — не вручную.', 'Every amount at three levels: with VAT, with markup (excl. VAT) and direct cost. The remainder comes from the same core — never added by hand.'],
-    focus: { x: 30, y: 48, s: 1.45 }, spot: { x: 7.3, y: 43.8, w: 45, h: 14.6 }, from: { x: 80, y: 25 },
-    counter: { label: ['Tasdiqlangan F-2 (QQS bilan)', 'Утверждённые Ф-2 (с НДС)', 'Approved F-2 (incl. VAT)'], value: 5415933600, digits: 2, unit: SUM, pos: 'tr' },
+    id: 'tomonlar', step: 'tomonlar', image: 'tomonlar', mobile: 'tomonlar-mobil', path: '/admin/tomonlar', ms: 6500,
+    alt: ['Platformadagi tomonlar: direksiya, brigada, investor, mualliflik nazorati, ekspertiza, inspeksiya, buyurtmachi bilan faol aloqalar', 'Стороны на платформе: активные связи с дирекцией, бригадой, инвестором, авторским надзором, экспертизой, инспекцией, заказчиком', 'Parties on the platform: active links with the directorate, crew, investor, design supervision, expert review, inspectorate, client'],
+    title: ['Tomonlar — bitta platformada', 'Стороны — на одной платформе', 'Every party on one platform'],
+    caption: ['Buyurtmachi, ekspertiza, inspeksiya, mualliflik nazorati, investor va brigada ikki tomonlama rozilik bilan ulanadi; ruxsatlar har aloqa uchun alohida.', 'Заказчик, экспертиза, инспекция, авторский надзор, инвестор и бригада подключаются по взаимному согласию; права — отдельно для каждой связи.', 'Client, expert review, inspectorate, design supervision, investor and crew connect by mutual consent; permissions are set per link.'],
+    focus: { x: 30, y: 85, s: 1.15 }, spot: { x: 51.8, y: 66.4, w: 5.4, h: 31 }, from: { x: 25, y: 35 },
+    mspot: { x: 8, y: 69, w: 63, h: 12 },
   },
 ];

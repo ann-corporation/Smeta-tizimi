@@ -15,11 +15,12 @@ describe('Jonli sayohat (hero)', () => {
     for (const s of tourScenes) {
       const img = tourImage(s.image, { w: 16, h: 10 });
       expect(img, s.image).not.toBeNull();
-      expect(img!.avif).toMatch(/640w.*1280w.*1920w/);
-      expect(img!.webp).toMatch(/640w.*1280w.*1920w/);
-      expect(img!.width).toBe(1280);
-      expect(img!.height).toBe(800);
-      if (s.mobile) expect(tourImage(s.mobile, { w: 390, h: 844 }), s.mobile).not.toBeNull();
+      // Small 640w for phones plus at least one ≥ 960w source; crops of a 2560-px capture stay below 2560.
+      expect(img!.avif).toMatch(/640w, .+ (9[6-9]\d|1\d{3})w/);
+      expect(img!.webp).toMatch(/640w, .+ (9[6-9]\d|1\d{3})w/);
+      expect(img!.width).toBeGreaterThanOrEqual(960);
+      expect(img!.height).toBe(Math.round(img!.width * 10 / 16));
+      if (s.mobile) expect(tourImage(s.mobile, { w: 390, h: 520 }), s.mobile).not.toBeNull();
     }
   });
   it('birinchi lavha darhol (eager, yuqori ustuvorlik) yuklanadi, keyingilari esa hali DOMda yo‘q', () => {

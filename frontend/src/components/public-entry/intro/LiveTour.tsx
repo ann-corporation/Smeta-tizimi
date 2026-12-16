@@ -9,7 +9,7 @@ import { tourImage, type TourImage } from './tour-media';
 
 type Local = (s: EntryCopy) => string;
 const DESKTOP = { w: 16, h: 10 };
-const MOBILE = { w: 390, h: 844 };
+const MOBILE = { w: 390, h: 520 };
 const MOBILE_MQ = '(max-width: 640px)';
 /** Product domain in the fake address bar: a brand, not translatable copy. */
 const HOST = 'qurai.uz';
