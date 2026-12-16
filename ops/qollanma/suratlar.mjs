@@ -51,7 +51,8 @@ async function yuklandiKut(page, kompaniyaKerak = false) {
     })).catch(() => ({ yuk: false, skelet: false, uzunlik: 0 }))));
     const yuk = holat.some((h) => h.yuk || h.skelet); const matn = holat.reduce((a, h) => a + h.uzunlik, 0);
     const chip = !kompaniyaKerak || await page.evaluate(() => /SINOV/.test(document.body?.innerText || '')).catch(() => false);   // ustki kompaniya chipi yuklangan
-    if (!yuk && matn > 80 && chip) return;
+    const band = (await Promise.all(page.frames().map((f) => f.evaluate(() => [...document.querySelectorAll('button[disabled]')].some((b) => /Yangilash/.test(b.innerText || ''))).catch(() => false)))).some(Boolean);
+    if (!yuk && matn > 80 && chip && !band && (page._ochiq?.size ?? 0) === 0) { await page.waitForTimeout(1500); if ((page._ochiq?.size ?? 0) === 0) return; }
     await page.waitForTimeout(2000);
   }
   throw new Error('Timeout: sahifa «Yuklanmoqda» holatida qoldi');
@@ -90,6 +91,9 @@ async function surat(s0, mobil) {
   const ctx = await yangiKontekst(mobil, { ochiq: !!s.ochiq });
   const page = await ctx.newPage();
   page.setDefaultTimeout(30000); page.setDefaultNavigationTimeout(60000);
+  page._ochiq = new Set();   // tugamagan /api so'rovlari: sahifa tayyor bo'lishi uchun bo'sh bo'lishi kerak
+  page.on('request', (r) => { if (r.url().includes('/api/')) page._ochiq.add(r); });
+  for (const e of ['requestfinished', 'requestfailed']) page.on(e, (r) => page._ochiq.delete(r));
   try {
     await sahifaOch(page, s.yol, s.kompaniya, s.ochiq);
     await qadamlar(page, cfg, s.oldin);
