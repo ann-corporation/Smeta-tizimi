@@ -20,6 +20,9 @@ const QobiqShell = lazy(() => import('./qobiq/QobiqShell'));
 const QobiqUy = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.QobiqUy })));
 const QobiqBosh = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.BoshBolim })));
 const QobiqBoshgaYonalt = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.BoshgaYonalt })));
+const QobiqSuhbat = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.SuhbatBolim })));
+const QobiqSuhbatgaYonalt = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.SuhbatgaYonalt })));
+const QobiqAi = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AiBolim })));
 const QobiqTarmoq = lazy(() => import('./qobiq/TarmoqBolim').then((m) => ({ default: m.TarmoqBolim })));
 const QobiqAsboblar = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsboblarBolim })));
 const QobiqAsbobYoli = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AsbobYoli })));
@@ -445,7 +448,7 @@ export default function App() {
           <Route index element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqUy /></Suspense>} />
           <Route path="bosh" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBosh /></Suspense>} />
           {/* Eski yo'llar (xatcho'plar) -> Bosh. Tarmoq 5-bosqichgacha yashirin. */}
-          <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />
+          <Route path="suhbat" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSuhbat /></Suspense>} />`n          <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSuhbatgaYonalt /></Suspense>} />`n          <Route path="ai" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAi /></Suspense>} />
           <Route path="obyektlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />
           <Route path="obyektlar/:id" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />
           <Route path="tarmoq" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqTarmoq /></Suspense>} />

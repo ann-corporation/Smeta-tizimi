@@ -1,9 +1,14 @@
 {
-  "versiya": 2,
-  "izoh": "Qobiq (yangi qobiq) bo'limlari, «+» bandlari, obyekt tablari va Asboblar panjarasi — YAGONA reestr. Veb shu faylni o'qiydi; Windows (Compose) va Android keyingi qadamda aynan shu shaklni o'qiydi. Sahifa kalitlari lib/reestr/sahifa.ts (SAHIFALAR) dagi `kalit`. PR-A (egasi 08.12): 2 bo'lim (Bosh, Asboblar); Tarmoq 5-bosqichgacha yashirin.",
+  "versiya": 3,
+  "izoh": "Qobiq (yangi qobiq) bo'limlari, «+» bandlari, obyekt tablari va Asboblar panjarasi — YAGONA reestr. Veb shu faylni o'qiydi; Windows (Compose) va Android :shared dagi bayt-bayt nusxani o'qiydi (scripts/qobiq-reestr-ilova.mjs). Sahifa kalitlari lib/reestr/sahifa.ts (SAHIFALAR) dagi `kalit`. v3 (egasi, Variant A): 7 bo'lim — Bosh, Suhbat, Asboblar, AI, Kompaniya, Pult, Men. `belgi` — lucide nomi (Windows/Android QIcons.kt bilan bir xil). `kim`: hamma | ruxsatli (sozlama qatlami ruxsati) | superadmin; `platforma`: qaysi ilovada; `tabbar:false` — telefonda pastki tabbarga chiqmaydi (chekkada va profil/Men orqali). Tarmoq 5-bosqichgacha yashirin.",
   "bolimlar": [
-    { "kod": "bosh", "belgi": "🏠", "nom": "Bosh", "yol": "/q/bosh", "uy": true },
-    { "kod": "asboblar", "belgi": "▦", "nom": "Asboblar", "yol": "/q/asboblar" }
+    { "kod": "bosh", "belgi": "House", "nom": "Bosh", "yol": "/q/bosh", "uy": true, "kim": "hamma", "platforma": ["veb", "windows", "android"] },
+    { "kod": "suhbat", "belgi": "MessageSquare", "nom": "Suhbat", "yol": "/q/suhbat", "kim": "hamma", "platforma": ["veb", "windows", "android"] },
+    { "kod": "asboblar", "belgi": "LayoutDashboard", "nom": "Asboblar", "yol": "/q/asboblar", "kim": "hamma", "platforma": ["veb", "windows", "android"] },
+    { "kod": "ai", "belgi": "Bot", "nom": "AI", "yol": "/q/ai", "kim": "hamma", "platforma": ["veb", "windows", "android"] },
+    { "kod": "kompaniya", "belgi": "Building2", "nom": "Kompaniya", "yol": "/q/kompaniya", "kim": "ruxsatli", "platforma": ["veb", "windows", "android"], "tabbar": false },
+    { "kod": "pult", "belgi": "Crown", "nom": "Pult", "yol": "/q/pult", "kim": "superadmin", "platforma": ["veb"], "tabbar": false },
+    { "kod": "men", "belgi": "User", "nom": "Men", "yol": "/q/men", "kim": "hamma", "platforma": ["veb", "windows", "android"] }
   ],
   "boshChiplari": [
     { "kod": "hammasi", "nom": "Hammasi" },
@@ -25,9 +30,9 @@
   "sozlama": {
     "izoh": "Sozlama 3 qatlami (F4, egasi 08.12): Men (akkaunt), Kompaniya (faqat ruxsatlilar), Pult (platforma egasi). Eski sozlama sahifalari shu yerga xaritalangan (docs/architecture/SOZLAMA_XARITASI.md). `platforma`: qaysi ilovada; `kim`: hamma | ruxsatli | superadmin; `ruxsat`: bo'lim uchun capability (yoki rahbar).",
     "qatlamlar": [
-      { "kod": "men", "belgi": "👤", "nom": "Men", "yol": "/q/men", "kim": "hamma", "platforma": ["veb", "windows", "android"] },
-      { "kod": "kompaniya", "belgi": "🏢", "nom": "Kompaniya", "yol": "/q/kompaniya", "kim": "ruxsatli", "platforma": ["veb", "windows", "android"] },
-      { "kod": "pult", "belgi": "🛰", "nom": "Pult", "yol": "/q/pult", "kim": "superadmin", "platforma": ["veb"] }
+      { "kod": "men", "belgi": "User", "nom": "Men", "yol": "/q/men", "kim": "hamma", "platforma": ["veb", "windows", "android"] },
+      { "kod": "kompaniya", "belgi": "Building2", "nom": "Kompaniya", "yol": "/q/kompaniya", "kim": "ruxsatli", "platforma": ["veb", "windows", "android"] },
+      { "kod": "pult", "belgi": "Crown", "nom": "Pult", "yol": "/q/pult", "kim": "superadmin", "platforma": ["veb"] }
     ],
     "bolimlar": [
       { "qatlam": "men", "kod": "profil", "nom": "Profil", "izoh": "Ism, telefon, til" },

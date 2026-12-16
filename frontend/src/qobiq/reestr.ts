@@ -9,8 +9,9 @@ import { SAHIFALAR } from '../lib/reestr/sahifa';
 import { NAV_SAHIFALAR } from '../lib/nav/navReestr';
 import { sahifaKorinadi, type NavKontekst } from '../lib/nav/navFiltr';
 
-export type QobiqBolimKod = 'bosh' | 'asboblar';
-export type QobiqBolim = { kod: QobiqBolimKod; belgi: string; nom: string; yol: string; uy?: true };
+/** v3 (Variant A): 7 bo'lim. elgi — lucide nomi (ikonlar.ts / QIcons.kt); kim — ko'rinish qoidasi (bolimKorinish.ts); 	abbar:false — telefon tabbariga chiqmaydi. */
+export type QobiqBolimKod = 'bosh' | 'suhbat' | 'asboblar' | 'ai' | 'kompaniya' | 'pult' | 'men';
+export type QobiqBolim = { kod: QobiqBolimKod; belgi: string; nom: string; yol: string; uy?: true; kim: 'hamma' | 'ruxsatli' | 'superadmin'; platforma: string[]; tabbar?: false };
 export type SuhbatChipKod = 'hammasi' | 'obyektlar' | 'shaxsiy' | 'kanallar' | 'botlar';
 export type BoshChipKod = 'hammasi' | 'obyektlar' | 'odamlar';
 export type ObyektTab = { kod: string; nom: string; sahifa: string; obyektYolda?: true };

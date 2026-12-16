@@ -10,8 +10,16 @@ import kotlinx.serialization.json.Json
  * nom, tartib va guruh saytdagidek. Ruxsat (kim nimani ko'radi) serverda va har platformaning modul darvozasida qoladi.
  */
 
+/**
+ * Qobiq bo'limi (v3, Variant A). [belgi] — lucide nomi (`QIcons.kt` bilan bir xil: House, MessageSquare, LayoutDashboard, Bot, Building2, Crown, User);
+ * [kim] — `hamma` | `ruxsatli` (Sozlama qatlami ruxsati) | `superadmin`; [platforma] — qaysi ilovada ("veb", "windows", "android"; Pult faqat veb);
+ * [tabbar] `false` — telefon pastki tabbariga chiqmaydi.
+ */
 @Serializable
-data class QobiqBolim(val kod: String, val belgi: String = "", val nom: String, val yol: String = "", val uy: Boolean = false)
+data class QobiqBolim(
+    val kod: String, val belgi: String = "", val nom: String, val yol: String = "", val uy: Boolean = false,
+    val kim: String = "hamma", val platforma: List<String> = listOf("veb", "windows", "android"), val tabbar: Boolean = true,
+)
 
 @Serializable
 data class QobiqChip(val kod: String, val nom: String)
@@ -68,6 +76,9 @@ data class QobiqReestr(
     fun sozlamaQatlamlari(platforma: String): List<QobiqSozlamaQatlam> = sozlama.qatlamlar.filter { platforma in it.platforma }
 
     fun sozlamaBolimlari(qatlam: String): List<QobiqSozlamaBolim> = sozlama.bolimlar.filter { it.qatlam == qatlam }
+
+    /** Shu ilovada ko'rinadigan bo'limlar reestr tartibida (v3): Pult — faqat veb. Ruxsat (kim) chaqiruvchida/serverda tekshiriladi. */
+    fun bolimlar(platforma: String): List<QobiqBolim> = bolimlar.filter { platforma in it.platforma }
 
     /** Uy bo'limi (sayt `QOBIQ_UY`): `uy: true` bo'lgani, bo'lmasa birinchisi. */
     val uy: QobiqBolim get() = bolimlar.firstOrNull { it.uy } ?: bolimlar.first()
