@@ -23,7 +23,7 @@ describe('company ?audit_jurnal=', () => {
     vi.stubGlobal('fetch', f);
     const r = await onRequestGet(await getCtx('?audit_jurnal=123&p_actor_id=999&obyekt=151&modul=akt&kim=Aziz&hujjat=F2%2040&limit=5000&dan=2026-12-16T00:00:00.000Z&gacha=xato&oldin_id=55'));
     expect(r.status).toBe(200); expect(f).toHaveBeenCalledTimes(1);
-    expect((await r.json()).ok).toBe(true);
+    expect(((await r.json()) as { ok: boolean }).ok).toBe(true);
     expect(r.headers.get('Cache-Control')).toBe('no-store');
   });
   it('noto\'g\'ri kompaniya id — RPC chaqirilmaydi (400)', async () => {
