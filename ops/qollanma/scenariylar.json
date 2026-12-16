@@ -253,7 +253,7 @@
         { "amal": "bos-oxirgi", "matn": "РАЗДЕЛ: ПОТОЛКИ,СТЕНЫ" },
         { "amal": "kor", "matn": "Hammasini yoyish", "blok": "gildirak", "piksel": 150 }
       ],
-      "mobil": true,
+      "mobil": false,
       "izoh": "Smeta daraxti: bo'limlar ochilgan, ishlar hajm/fakt/bajarilish bilan (SINOV obyekt 580)"
     },
     {
@@ -372,7 +372,7 @@
           "indeks": 1,
           "ixtiyoriy": true
         },
-        { "amal": "bos", "matn": "noyabr 2026", "ixtiyoriy": true },
+        { "amal": "bos", "matn": "noyabr 2026" },
         { "amal": "kut", "ms": 3000 }
       ],
       "mobil": true

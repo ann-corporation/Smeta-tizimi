@@ -11,7 +11,7 @@ sahifa: https://qurai.uz/q/a/buxgalteriya
 Provodka, oborot-saldo va QQS reyestri tizim ichida.
 
 Qanday ishlatiladi:
-1. «Buxgalteriya»ni oching.
+1. «Buxgalteriya»ni oching: «Kontragent bilan hisob-kitob»da kim kimga qarzdorligi ko'rinadi.
 2. «Bank va kassa»ga bank ko'chirmasini yuklang.
 3. «Oborot-saldo», «Hisob kartochkasi», «Provodkalar jurnali» orqali tekshiring.
 4. «Davrni yopish» bilan oyni yoping.

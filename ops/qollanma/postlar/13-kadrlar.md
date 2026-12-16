@@ -11,9 +11,9 @@ sahifa: https://qurai.uz/q/a/hr
 Xodimlar, tabel, KPI va ish haqi bir bo'limda.
 
 Qanday ishlatiladi:
-1. «Kadrlar, KPI va ish haqi»ni oching.
-2. «HR bo'limlari»dan kerakli bo'limni tanlang.
-3. Tabelni to'ldiring, ish haqini ko'ring.
+1. «Kadrlar, KPI va ish haqi»ni oching: «Boshlash: 3 qadam» yo'l ko'rsatadi.
+2. «Xodimlar»da xodim qo'shing (ism, lavozim, maosh turi).
+3. «Tabel»ni to'ldiring, «Ish haqi»da hisobni ko'ring.
 4. «Texnika» bo'limida texnika va ish soatlarini yuriting.
 
 Maslahat: Ish haqi hisobi tabel va fakt bilan bog'lanadi.
