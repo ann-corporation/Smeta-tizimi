@@ -16,7 +16,7 @@ Qanday ishlatiladi:
 3. «Solishtiruv»da farqlarni toping.
 4. «Rahbar paneli»da umumiy holatni ko'ring.
 
-Maslahat: Raqam noma'lum bo'lsa tizim «taxminiy» deb belgilaydi, 0 emas.
+Maslahat: Manba bo'lmagan raqam o'rnida tizim «—» ko'rsatadi, 0 emas.
 
 Sahifa: https://qurai.uz/q/a/moliya
 

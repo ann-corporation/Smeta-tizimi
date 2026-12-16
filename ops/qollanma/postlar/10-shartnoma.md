@@ -12,11 +12,11 @@ Shartnoma, to'lov va limit — bitta liniyada.
 
 Qanday ishlatiladi:
 1. «Shartnomalar va tomonlar»ni oching.
-2. Shartnomani tanlang: summa, limit va akt holatini ko'ring.
+2. Shartnomani tanlang: summa, F3 foizi va tomonlarni ko'ring.
 3. Yangi shartnoma yoki qo'shimcha kelishuv qo'shing.
 4. Qarz bo'yicha «Qarzdorlik» bo'limiga o'ting.
 
-Maslahat: Summalar QQS'siz va ustamali ko'rinishda ko'rsatiladi.
+Maslahat: Summa QQS bilan ko'rinadi; ostida ustamali (QQS'siz) va to'g'ri xarajat (ustamasiz) ham ko'rsatiladi.
 
 Sahifa: https://qurai.uz/q/a/shartnoma-liniya
 

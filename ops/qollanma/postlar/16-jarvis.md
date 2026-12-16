@@ -3,7 +3,7 @@ slug: jarvis
 tartib: 16
 sarlavha: Jarvis AI yordamchisi
 bolim: jarvis
-rasm: jarvis/01-jarvis-oynasi.png
+rasm: jarvis/02-ai-ishchilar.png
 sahifa: https://qurai.uz/q/bosh
 ---
 
@@ -14,7 +14,7 @@ Qanday ishlatiladi:
 1. Yuqoridagi «Jarvis AI yordamchisini oching» tugmasini bosing (yoki Ctrl+K).
 2. Savolni yozing: masalan, narxsiz qatorlar yoki F-2 holati.
 3. Panelni «Kichik oyna», «Yon panel» yoki «To'liq ekran» rejimiga o'tkazing.
-4. «AI ishchilar»da lavozimingizga mos yordamchini tanlang.
+4. «AI ishchilar» sahifasida (rasmda) token balansi, oylik limit, kompaniya bilimi va botlar sozlanadi.
 
 Maslahat: Yozuvchi amallar avval ko'rib chiqish rejimida bajariladi.
 
