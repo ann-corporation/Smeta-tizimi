@@ -9,17 +9,19 @@ import { ArrowLeft, BarChart3, Bot, Clock, Handshake, type LucideIcon } from 'lu
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { SAHIFALAR } from '../lib/reestr/sahifa';
-import { kartaHavolasi } from '../lib/kutilmoqda/kutilmoqda';
 import { SahifaYuklanmoqda } from '../umumiy/ui/SahifaYuklanmoqda';
 import { t } from '../i18n/til';
 import { AsbobOyna } from './AsbobOyna';
+export { AsboblarBolim } from './AsboblarBolim';
+import { BugunOyna, KutilmoqdaOyna } from './BoshOynalar';
 import { useNavKontekst } from './useNavKontekst';
 import { useKutilmoqda } from './useKutilmoqda';
 import { useQobiqQidiruv } from './QobiqUstBar';
+import { usePushOqilmagan } from '../push/usePush';
 import { boshObyekti, kutilganObyektBoyicha, type BoshObyekt } from './bosh';
 import {
-  QOBIQ_REESTR, QOBIQ_UY, asboblarPanjarasi, obyektQoshilgan, obyektSahifasiMi, oxirgiObyektOl, oxirgiObyektYoz, oxirgiOl, oxirgiYoz,
-  oynaManzili, pinAlmashtir, pinOl, qobiqYoliga, qoshishBandlari, sahifaKalitKorinadi, type Oxirgi,
+  QOBIQ_REESTR, QOBIQ_UY, obyektQoshilgan, obyektSahifasiMi, oxirgiObyektOl, oxirgiObyektYoz, oxirgiOl, oxirgiYoz,
+  oynaManzili, pinAlmashtir, pinOl, qoshishBandlari, sahifaKalitKorinadi, type Oxirgi,
 } from './reestr';
 import type { BoshProps as SuhbatBoshProps } from '../suhbat/SuhbatlarSahifa';
 
@@ -84,51 +86,6 @@ function ObyektOyna({ obyekt, tab, nk }: { obyekt: BoshObyekt; tab: string | nul
   return <Suspense fallback={<SahifaYuklanmoqda />}><ObyektSahifa obyekt={obyekt} tab={tab} nk={nk} /></Suspense>;
 }
 
-function BugunOyna({ oxirgi, qosh }: { oxirgi: Oxirgi[]; qosh: ReactNode }) {
-  const navigate = useNavigate();
-  const k = useKompaniya();
-  const nk = useNavKontekst();
-  const kut = useKutilmoqda(k.globalRejim ? null : (k.joriy?.id ?? null));
-  const kartalar = (kut.data?.qatorlar ?? []).slice(0, 5);
-  const tez = ['fakt', 'f2-tayyorlash'].flatMap((x) => { const s = sahifaKalitKorinadi(x, nk); return s ? [s] : []; });
-  const h2 = 'mb-2 text-[13px] font-semibold uppercase tracking-wide text-text-dim';
-  return (
-    <div className="h-full overflow-y-auto p-5" data-testid="bugun-oyna">
-      <h2 className="mb-4 text-xl font-semibold">{t('Bugun')}</h2>
-      <section className="mb-6" data-testid="bugun-kutilmoqda">
-        <h3 className={h2}>{t('Sizdan kutilmoqda')}{kut.data ? ` · ${kut.data.jami}` : ''}</h3>
-        {kut.isPending && <div className="h-16 animate-pulse rounded-lg bg-surface-2" />}
-        {kut.data && kartalar.length === 0 && <p className="text-[15px] text-text-dim">{t('Hozircha sizdan hech narsa kutilmayapti.')}</p>}
-        <ul className="flex flex-col gap-2">
-          {kartalar.map((c) => (
-            <li key={`${c.manba_jadval}:${c.manba_id}`}>
-              <button type="button" onClick={() => navigate(qobiqYoliga(kartaHavolasi(c)))} className="flex w-full items-center gap-3 rounded-lg border border-border bg-surface px-3 py-3 text-left text-[15px] hover:bg-surface-2">
-                <span className="min-w-0 flex-1 truncate font-medium">{c.sarlavha}</span>
-                {c.kimdan && <span className="truncate text-sm text-text-dim">{c.kimdan}</span>}
-                <span className="rounded-md bg-accent px-2.5 py-1 text-sm text-white">{t('Ochish')}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="mb-6" data-testid="bugun-oxirgi">
-        <h3 className={h2}>{t('Oxirgi ochilganlar')}</h3>
-        {oxirgi.length === 0 && <p className="text-[15px] text-text-dim">{t('Hali hech narsa ochilmagan.')}</p>}
-        <div className="flex flex-wrap gap-2">
-          {oxirgi.slice(0, 5).map((x) => <Link key={`${x.tur}:${x.kalit}`} to={x.yol} className="rounded-lg border border-border bg-surface px-3 py-2.5 text-[15px] hover:bg-surface-2">{x.tur === 'obyekt' ? '🏗 ' : '▦ '}{x.nom}</Link>)}
-        </div>
-      </section>
-      <section data-testid="bugun-tez">
-        <h3 className={h2}>{t('Tez amallar')}</h3>
-        <div className="flex flex-wrap gap-2">
-          {tez.map((s) => <Link key={s.kalit} to={s.qobiqYol} className="rounded-lg bg-accent px-4 py-2.5 text-[15px] font-medium text-white hover:opacity-90">{s.nom}</Link>)}
-          {qosh}
-        </div>
-      </section>
-    </div>
-  );
-}
-
 export function BoshBolim() {
   const k = useKompaniya();
   const nk = useNavKontekst();
@@ -139,6 +96,7 @@ export function BoshBolim() {
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
   const { obyektlar } = useT2ObyektlarRoyxati(kid);
   const kut = useKutilmoqda(kid);
+  const oqilmaganSoni = usePushOqilmagan();
   const [pinlar, setPinlar] = useState<string[]>(() => pinOl(uid, kid));
   const [oxirgi, setOxirgi] = useState<Oxirgi[]>(() => oxirgiOl(uid, kid));
   useEffect(() => { setPinlar(pinOl(uid, kid)); setOxirgi(oxirgiOl(uid, kid)); }, [uid, kid]);
@@ -169,9 +127,9 @@ export function BoshBolim() {
 
   let oyna: ReactNode;
   if (faolObyekt) oyna = <ObyektOyna obyekt={faolObyekt} tab={params.get('tab')} nk={nk} />;
-  else if (oynaTuri === 'k') oyna = <PaneOyna manzil="/admin/kutilmoqda" sarlavha={t('Kutilmoqda')} />;
+  else if (oynaTuri === 'k') oyna = <KutilmoqdaOyna orqaga={<Orqaga nom={t('Kutilmoqda')} />} />;
   else if (oynaTuri === 'bar' && umumiy) oyna = <PaneOyna manzil={umumiy.yol} sarlavha={t('Barcha obyektlar')} />;
-  else oyna = <BugunOyna oxirgi={oxirgi} qosh={qosh} />;
+  else oyna = <BugunOyna oxirgi={oxirgi} qosh={qosh} obyektSoni={boshObyektlar.length} oqilmagan={oqilmaganSoni} onKutilmoqda={() => navigate('/q/bosh?k=1')} />;
 
   const bosh: SuhbatBoshProps = {
     qidiruv: q, obyektlar: boshObyektlar, pinlar,
@@ -215,41 +173,6 @@ function PaneOyna({ manzil, sarlavha }: { manzil: string; sarlavha: string }) {
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2"><Orqaga nom={sarlavha} /><h2 className="text-base font-semibold">{sarlavha}</h2></div>
       <div className="min-h-0 flex-1"><AsbobOyna manzil={manzil} sarlavha={sarlavha} /></div>
-    </div>
-  );
-}
-
-export function AsboblarBolim() {
-  const k = useKompaniya();
-  const nk = useNavKontekst();
-  const uid = k.foydalanuvchi?.id ?? null;
-  const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
-  const guruhlar = asboblarPanjarasi(nk);
-  const oxirgi = useMemo(() => oxirgiOl(uid, kid).filter((x) => x.tur === 'asbob'), [uid, kid]);
-  const yoz = (s: { kalit: string; nom: string; qobiqYol: string }) => oxirgiYoz(uid, kid, { tur: 'asbob', kalit: s.kalit, nom: s.nom, yol: s.qobiqYol });
-  const plitka = 'flex min-h-[64px] items-center rounded-lg border border-border bg-surface px-4 py-3 text-[15px] font-medium hover:border-accent/40 hover:bg-surface-2';
-  return (
-    <div className="h-full overflow-y-auto p-4" data-testid="asboblar-panjara">
-      <h1 className="mb-3 text-lg font-semibold">{t('Asboblar')}</h1>
-      {guruhlar.length === 0 && <p className="text-[15px] text-text-dim">{t('Bu ish joyida ochiladigan asbob yo‘q.')}</p>}
-      {oxirgi.length > 0 && (
-        <section className="mb-5" data-testid="asboblar-oxirgi">
-          <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-text-dim">{t('Oxirgi ishlatilganlar')}</h2>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {oxirgi.map((x) => <Link key={x.kalit} to={x.yol} data-testid={`oxirgi-${x.kalit}`} className={plitka}>{x.nom}</Link>)}
-          </div>
-        </section>
-      )}
-      {guruhlar.map((g) => (
-        <details key={g.guruh} open className="mb-4">
-          <summary className="mb-2 cursor-pointer text-[13px] font-semibold uppercase tracking-wide text-text-dim">{t(g.guruh)}</summary>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {g.sahifalar.map((s) => (
-              <Link key={s.kalit} to={s.qobiqYol} onClick={() => yoz(s)} data-testid={`asbob-${s.kalit}`} className={plitka}>{t(s.nom)}</Link>
-            ))}
-          </div>
-        </details>
-      ))}
     </div>
   );
 }
