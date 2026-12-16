@@ -49,7 +49,7 @@ export function MaxfiylikOynasi({ onYop }: { onYop: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={t('Maxfiylik')} onClick={onYop}>
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-lg bg-white p-4 shadow-xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-lg bg-surface p-4 shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="mb-3 flex items-center gap-2">
           <h2 className="flex-1 font-semibold">{t('Suhbat maxfiyligi')}</h2>
           <button aria-label={t('Yopish')} onClick={onYop}><X size={18} /></button>
@@ -57,9 +57,9 @@ export function MaxfiylikOynasi({ onYop }: { onYop: () => void }) {
         {xato && <p className="text-sm text-red-600">{t('Amal bajarilmadi.')}</p>}
         {!s && !xato && <p className="text-sm text-slate-500">{t('Yuklanmoqda…')}</p>}
         {s && QATORLAR.map(q => (
-          <div key={q.kalit} className="mb-3 border-b border-slate-100 pb-3 dark:border-slate-800">
+          <div key={q.kalit} className="mb-3 border-b border-border pb-3">
             <label className="mb-1 block text-sm font-medium" htmlFor={'mx-' + q.kalit}>{t(q.sarlavha)}</label>
-            <select id={'mx-' + q.kalit} className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800"
+            <select id={'mx-' + q.kalit} className="w-full rounded-md border border-border bg-surface-2 px-2 py-1.5 text-sm"
               value={s[q.kalit].m} onChange={e => void saqla(q.kalit, { ...s[q.kalit], m: e.target.value as Rejim })}>
               {q.rejimlar.map(m => <option key={m} value={m}>{t(REJIM_NOM[m])}</option>)}
             </select>
@@ -69,7 +69,7 @@ export function MaxfiylikOynasi({ onYop }: { onYop: () => void }) {
               return (
                 <div key={tur} className="mt-1 flex flex-wrap items-center gap-1 text-xs text-slate-500">
                   <span>{tur === 'doim' ? t('Doim ruxsat') : t('Hech qachon')}:</span>
-                  {idlar.map(id => <span key={id} className="flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">#{id}<button aria-label={t('Olib tashlash')} onClick={() => istisnoOlib(q.kalit, tur, id)}><X size={10} /></button></span>)}
+                  {idlar.map(id => <span key={id} className="flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5">#{id}<button aria-label={t('Olib tashlash')} onClick={() => istisnoOlib(q.kalit, tur, id)}><X size={10} /></button></span>)}
                 </div>
               );
             })}

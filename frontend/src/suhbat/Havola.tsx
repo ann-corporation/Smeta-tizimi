@@ -34,7 +34,7 @@ export function HavolaOynasi({ suhbat, onYop }: { suhbat: string; onYop: () => v
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={t('Taklif havolasi')} onClick={onYop}>
-      <div className="w-full max-w-md rounded-lg bg-white p-4 shadow-xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-md rounded-lg bg-surface p-4 shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="mb-3 flex items-center gap-2">
           <h2 className="flex-1 font-semibold">{t('Taklif havolasi')}</h2>
           <button aria-label={t('Yopish')} onClick={onYop}><X size={18} /></button>
@@ -42,7 +42,7 @@ export function HavolaOynasi({ suhbat, onYop }: { suhbat: string; onYop: () => v
         {yuk && <p className="text-sm text-slate-500">{t('Yuklanmoqda…')}</p>}
         {!yuk && url && (
           <div className="mb-3">
-            <input readOnly className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800" value={url} onFocus={e => e.currentTarget.select()} />
+            <input readOnly className="w-full rounded-md border border-border bg-surface-2 px-2 py-1.5 text-xs" value={url} onFocus={e => e.currentTarget.select()} />
             <p className="mt-1 text-xs text-slate-500">{tugaydi ? t('Amal qilish muddati: {v}', { v: new Date(tugaydi).toLocaleString() }) : t('Muddatsiz')}</p>
             <div className="mt-2 flex gap-3 text-xs">
               <button className="text-blue-600 underline" onClick={() => void nusxala(url)}>{t('Nusxalash')}</button>
@@ -53,7 +53,7 @@ export function HavolaOynasi({ suhbat, onYop }: { suhbat: string; onYop: () => v
         {!yuk && !url && <p className="mb-3 text-sm text-slate-500">{t('Faol havola yo‘q.')}</p>}
         {!yuk && (
           <div className="flex items-center gap-2">
-            <select aria-label={t('Amal qilish muddati')} className="flex-1 rounded-md border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800" value={muddat} onChange={e => setMuddat(e.target.value)}>
+            <select aria-label={t('Amal qilish muddati')} className="flex-1 rounded-md border border-border bg-surface-2 px-2 py-1.5 text-sm" value={muddat} onChange={e => setMuddat(e.target.value)}>
               {MUDDAT.map(m => <option key={m.qiymat} value={m.qiymat}>{t(m.yorliq)}</option>)}
             </select>
             <button className="rounded-md bg-blue-600 px-3 py-1.5 text-sm text-white" onClick={() => void yarat()}>{url ? t('Yangi havola yaratish') : t('Havola yaratish')}</button>
