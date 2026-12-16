@@ -20,7 +20,16 @@ async function etag(s: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return '"' + [...new Uint8Array(d)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('') + '"';
 }
-const bo = async <T,>(f: () => Promise<T | null>): Promise<T | null> => { try { return await f(); } catch { return null; } };
+/** Bo'lak muddati: osilgan RPC butun javobni (524) ushlab turmasin — null qaytadi, klient eski endpointga qaytadi. */
+const BOLAK_MUDDAT_MS = 7000;
+const bo = async <T,>(f: () => Promise<T | null>, nom = 'bolak'): Promise<T | null> => {
+  let taymer: ReturnType<typeof setTimeout> | undefined;
+  const t0 = Date.now();
+  try {
+    const p = f(); p.catch(() => {});
+    return await Promise.race([p, new Promise<null>((res) => { taymer = setTimeout(() => { console.warn('[men-bolak-timeout] bolak=' + nom + ' ms=' + (Date.now() - t0)); res(null); }, BOLAK_MUDDAT_MS); })]);
+  } catch { return null; } finally { if (taymer) clearTimeout(taymer); }
+};
 
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   const env = ctx.env;

@@ -1,5 +1,6 @@
 import { SESSIYA_MUDDAT_MS, type Sess } from './auth';
 import { supabaseBaseUrl } from './supabase-url';
+import { sbMuddat, sbUrinish } from './sb-fetch';
 
 /** Ruxsat talabi: |b — bittasi yetarli (masalan naryad «bajarildi»: usta self.work.write YOKI prorab smeta.write). Oddiy nom — aynan shu. */
 export const ruxsatBormi = (list: readonly string[] | undefined, permission: string): boolean => !!list && permission.split('|').some((p) => list.includes(p));
@@ -31,6 +32,7 @@ export function sessiyaBekorQilingan(sess: Pick<Sess, 'exp'>, bekor: number | un
 const yaroqsizSessiyalar = new WeakSet<object>();
 type DbVakolat = { authority: Sess | null; bekor?: number; yaroqsiz?: boolean };
 const vakolatUchishda = new Map<number, Promise<DbVakolat>>();
+export const AUTHORITY_UMUMIY_MUDDAT_MS = 12_000;
 export function sessiyaYaroqsizmi(sess: object | null | undefined): boolean { return !!sess && yaroqsizSessiyalar.has(sess); }
 /** Yaroqsiz sessiya uchun yagona javob: 401 + cookie tozalanadi. */
 export function yaroqsizSessiyaJavob(): Response {
@@ -52,7 +54,11 @@ export async function roleAuthority(sess: Sess, env: { SUPABASE_URL: string; SUP
   // (~200 ms DB) chaqirardi. Endi bir foydalanuvchi uchun bitta uchishdagi so'rov hammaga umumiy; xato ham umumiy, keshlanmaydi.
   let uchishda = vakolatUchishda.get(id);
   if (!uchishda) {
-    uchishda = roleAuthorityDb(sess, env).finally(() => { vakolatUchishda.delete(id); });
+    // Qattiq umumiy chegara: osilgan va'da Map'da qolib, shu foydalanuvchining keyingi so'rovlarini zaharlamasin (o'zi tozalanadi).
+    const p: Promise<DbVakolat> = sbMuddat('t2_men_v1', roleAuthorityDb(sess, env), AUTHORITY_UMUMIY_MUDDAT_MS)
+      .catch((): DbVakolat => ({ authority: null })) // fail closed: timeout = vakolat yo'q (503), hech qachon ruxsat emas
+      .finally(() => { if (vakolatUchishda.get(id) === p) vakolatUchishda.delete(id); });
+    uchishda = p;
     vakolatUchishda.set(id, uchishda);
   }
   const { authority: yangi, bekor, yaroqsiz } = await uchishda;
@@ -68,12 +74,17 @@ export async function roleAuthority(sess: Sess, env: { SUPABASE_URL: string; SUP
 
 async function roleAuthorityDb(sess: Sess, env: { SUPABASE_URL: string; SUPABASE_KEY: string }): Promise<{ authority: Sess | null; bekor?: number; yaroqsiz?: boolean }> {
   try {
-    const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/t2_men_v1', {
-      method: 'POST', headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_actor_id: sess.foydalanuvchi_id }),
+    // Timeout 5 s + 1 qayta urinish (t2_men_v1 — idempotent o'qish). Timeout/tarmoq xatosi catch ga tushadi → authority: null →
+    // chaqiruvchilar 503 AUTHORITY_UNAVAILABLE qaytaradi (FAIL CLOSED: hech qachon «ruxsat» yoki sukut rol emas).
+    const jav = await sbUrinish('t2_men_v1', async (signal) => {
+      const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/t2_men_v1', {
+        method: 'POST', headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_actor_id: sess.foydalanuvchi_id }), signal,
+      });
+      return r.ok ? await r.json() : null;
     });
-    if (!r.ok) return { authority: null };
-    const j = await r.json() as { ok?: boolean; platform_role?: string; foydalanuvchi?: { holat?: string; sessiya_bekor_dan?: string | null }; context_kompaniyalar?: { kompaniya_id: number; effective_role: string; permissions?: string[]; explicit_denials?: string[]; modullar_off?: string[] }[]; azoliklar?: { kompaniya_id: number; rol: string; faol?: boolean }[] };
+    if (!jav) return { authority: null };
+    const j = jav as { ok?: boolean; platform_role?: string; foydalanuvchi?: { holat?: string; sessiya_bekor_dan?: string | null }; context_kompaniyalar?: { kompaniya_id: number; effective_role: string; permissions?: string[]; explicit_denials?: string[]; modullar_off?: string[] }[]; azoliklar?: { kompaniya_id: number; rol: string; faol?: boolean }[] };
     // Hisob bazada yo'q yoki boshqa hisobga birlashtirilgan (t2_men_v1 → ACTOR_NOT_FOUND) — cookie yaroqsiz, vaqtinchalik
     // xato emas: 401 + cookie tozalash (aks holda eski «admin» cookie'si bilan 503 «Server bilan aloqa yo'q» da qotib qoladi).
     if (!j.ok) return j && (j as { code?: string }).code === 'ACTOR_NOT_FOUND' ? { authority: null, yaroqsiz: true } : { authority: null };
