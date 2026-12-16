@@ -613,73 +613,19 @@ function ControlCenterTabs({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniy
   );
 }
 
-export default function KompaniyaPage() {
+/** Onboarding + «Yangi kompaniya ochish» bloki. /admin/kompaniya va qobiq (Men - Mening kompaniyalarim) BITTA shu komponentdan foydalanadi. */
+export function KompaniyaOchishBloki() {
   const q = useMen();
   const cmd = useOnboardingCommands();
   const k = useKompaniya();
   const [nom, setNom] = useState('');
   const [inn, setInn] = useState('');
   const [telefon, setTelefon] = useState('');
-
-  const direktorKompaniyalar = useMemo(
-    () => (q.data?.azoliklar ?? []).filter((a) => a.is_director),
-    [q.data],
-  );
-  /* T2-COMPANY-CREATE-GATE-001: "direktor" (boss+superadmin) bilan
-     PLATFORMA superadmini bir xil narsa emas — boss faqat o'z
-     kompaniyasining direktori, superadmin esa yangi kompaniyani
-     to'g'ridan-to'g'ri ochishga (va boshqa so'rovlarni ko'rib chiqishga)
-     haqli. Server ham aynan shu farqni tekshiradi (`t2_platforma_
-     superadmin`) — bu yerdagi tekshiruv faqat UI uchun, xavfsizlik
-     RPC darajasida. */
-  const menSuperadmin = k.superadmin;
-
-  if (q.isLoading) return <div className="flex items-center gap-2 p-6 text-sm text-text-dim"><Loader2 className="animate-spin" size={16} /> {t('Yuklanmoqda…')}</div>;
-  if (q.isError) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const c = (q.error as any)?.code;
-    const auth = c === 'AUTH_REQUIRED' || c === 'ACTOR_NOT_FOUND' || c === 'ACTOR_RESOLVE_FAILED';
-    const matn = auth ? t('Sessiyani yangilash kerak. Chiqing va qaytadan kiring.')
-      : c === 'CONFIG' || c === 'ME_FAILED' ? t('Kompaniya ma‘lumoti serveri sozlamasida nosozlik. Administrator bilan bog‘laning.')
-      : t('Kompaniya ma‘lumotini o‘qib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.');
-    return (
-      <div className="p-6">
-        <div className="fz-note fz-note--danger max-w-2xl" role="alert">
-          <AlertTriangle aria-hidden="true" />
-          <div className="flex flex-col gap-3"><span>{matn}</span>
-            {auth
-              ? <button type="button" onClick={tizimdanChiq} className="fz-btn fz-btn--danger fz-btn--sm self-start"><LogOut size={13} /> {t('Chiqib, qayta kirish')}</button>
-              : <button type="button" onClick={() => q.refetch()} className="fz-btn fz-btn--sm self-start">{t('Qayta urinish')}</button>}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  /* ⚠️ 2026-09-07 (Claude): `isLoading`/`isError` ikkalasi ham false
-   * bo'lib, `data` hali ham `undefined` bo'lishi mumkin (masalan
-   * fon-refetch orasidagi qisqa holat) — `q.data!` shu holatda
-   * "Cannot read properties of undefined" bilan butun sahifani
-   * qulatardi (ErrorBoundary tomonidan tutilgan, lekin foydalanuvchi
-   * uchun "Sahifani ko'rsatib bo'lmadi" degan foydasiz umumiy xato
-   * ko'rinardi). */
-  if (!q.data) return <div className="flex items-center gap-2 p-6 text-sm text-text-dim"><Loader2 className="animate-spin" size={16} /> {t('Yuklanmoqda…')}</div>;
   const men = q.data;
-  const joriyDirektor = k.superadmin || direktorKompaniyalar.some((d) => d.kompaniya_id === k.joriyId);
-
+  if (!men) return null;
+  const menSuperadmin = k.superadmin;
   return (
-    <Sahifa sarlavha="Kompaniya va a‘zolik" tavsif="Kim qaysi kompaniyada, qaysi lavozimda va qanday huquq bilan ishlaydi — hammasi shu yerda.">
-      <div className="flex max-w-6xl flex-col gap-4">
-        <section className="fz-card p-4" aria-label={t('Men haqimda')}>
-          <div className="fz-kpis">
-            <div className="fz-kpi"><span className="fz-kpi__label">{t('Foydalanuvchi')}</span><span className="fz-kpi__value">@{men.foydalanuvchi.login}</span><span className="fz-kpi__sub">{menSuperadmin ? t('platforma superadmini') : t('kompaniya a’zosi')}</span></div>
-            <div className="fz-kpi"><span className="fz-kpi__label">{t('A‘zoliklar')}</span><span className="fz-kpi__value">{men.jami}</span><span className="fz-kpi__sub">{t('{n} tasida direktor', { n: direktorKompaniyalar.length })}</span></div>
-            <div className="fz-kpi"><span className="fz-kpi__label">{t('Faol kompaniya')}</span><span className="fz-kpi__value truncate">{k.joriy?.nom ?? '—'}</span><span className="fz-kpi__sub">{k.joriyId ? (joriyDirektor ? t('siz boshqarasiz') : t('faqat ko‘rish va ish')) : t('yuqoridan tanlang')}</span></div>
-          </div>
-        </section>
-
-        <UsernameTaklifBanner />
-
+    <>
         {men.onboarding_kerak && !menSuperadmin && <SinovBoshlash />}
         {men.onboarding_kerak && !menSuperadmin && <KompaniyaOching />}
         {men.onboarding_kerak && !menSuperadmin && <KompaniyasizBosh />}
@@ -741,6 +687,74 @@ export default function KompaniyaPage() {
             </div>
           </div>
         </section>}
+    </>
+  );
+}
+
+export default function KompaniyaPage() {
+  const q = useMen();
+  const k = useKompaniya();
+
+  const direktorKompaniyalar = useMemo(
+    () => (q.data?.azoliklar ?? []).filter((a) => a.is_director),
+    [q.data],
+  );
+  /* T2-COMPANY-CREATE-GATE-001: "direktor" (boss+superadmin) bilan
+     PLATFORMA superadmini bir xil narsa emas — boss faqat o'z
+     kompaniyasining direktori, superadmin esa yangi kompaniyani
+     to'g'ridan-to'g'ri ochishga (va boshqa so'rovlarni ko'rib chiqishga)
+     haqli. Server ham aynan shu farqni tekshiradi (`t2_platforma_
+     superadmin`) — bu yerdagi tekshiruv faqat UI uchun, xavfsizlik
+     RPC darajasida. */
+  const menSuperadmin = k.superadmin;
+
+  if (q.isLoading) return <div className="flex items-center gap-2 p-6 text-sm text-text-dim"><Loader2 className="animate-spin" size={16} /> {t('Yuklanmoqda…')}</div>;
+  if (q.isError) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = (q.error as any)?.code;
+    const auth = c === 'AUTH_REQUIRED' || c === 'ACTOR_NOT_FOUND' || c === 'ACTOR_RESOLVE_FAILED';
+    const matn = auth ? t('Sessiyani yangilash kerak. Chiqing va qaytadan kiring.')
+      : c === 'CONFIG' || c === 'ME_FAILED' ? t('Kompaniya ma‘lumoti serveri sozlamasida nosozlik. Administrator bilan bog‘laning.')
+      : t('Kompaniya ma‘lumotini o‘qib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.');
+    return (
+      <div className="p-6">
+        <div className="fz-note fz-note--danger max-w-2xl" role="alert">
+          <AlertTriangle aria-hidden="true" />
+          <div className="flex flex-col gap-3"><span>{matn}</span>
+            {auth
+              ? <button type="button" onClick={tizimdanChiq} className="fz-btn fz-btn--danger fz-btn--sm self-start"><LogOut size={13} /> {t('Chiqib, qayta kirish')}</button>
+              : <button type="button" onClick={() => q.refetch()} className="fz-btn fz-btn--sm self-start">{t('Qayta urinish')}</button>}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ⚠️ 2026-09-07 (Claude): `isLoading`/`isError` ikkalasi ham false
+   * bo'lib, `data` hali ham `undefined` bo'lishi mumkin (masalan
+   * fon-refetch orasidagi qisqa holat) — `q.data!` shu holatda
+   * "Cannot read properties of undefined" bilan butun sahifani
+   * qulatardi (ErrorBoundary tomonidan tutilgan, lekin foydalanuvchi
+   * uchun "Sahifani ko'rsatib bo'lmadi" degan foydasiz umumiy xato
+   * ko'rinardi). */
+  if (!q.data) return <div className="flex items-center gap-2 p-6 text-sm text-text-dim"><Loader2 className="animate-spin" size={16} /> {t('Yuklanmoqda…')}</div>;
+  const men = q.data;
+  const joriyDirektor = k.superadmin || direktorKompaniyalar.some((d) => d.kompaniya_id === k.joriyId);
+
+  return (
+    <Sahifa sarlavha="Kompaniya va a‘zolik" tavsif="Kim qaysi kompaniyada, qaysi lavozimda va qanday huquq bilan ishlaydi — hammasi shu yerda.">
+      <div className="flex max-w-6xl flex-col gap-4">
+        <section className="fz-card p-4" aria-label={t('Men haqimda')}>
+          <div className="fz-kpis">
+            <div className="fz-kpi"><span className="fz-kpi__label">{t('Foydalanuvchi')}</span><span className="fz-kpi__value">@{men.foydalanuvchi.login}</span><span className="fz-kpi__sub">{menSuperadmin ? t('platforma superadmini') : t('kompaniya a’zosi')}</span></div>
+            <div className="fz-kpi"><span className="fz-kpi__label">{t('A‘zoliklar')}</span><span className="fz-kpi__value">{men.jami}</span><span className="fz-kpi__sub">{t('{n} tasida direktor', { n: direktorKompaniyalar.length })}</span></div>
+            <div className="fz-kpi"><span className="fz-kpi__label">{t('Faol kompaniya')}</span><span className="fz-kpi__value truncate">{k.joriy?.nom ?? '—'}</span><span className="fz-kpi__sub">{k.joriyId ? (joriyDirektor ? t('siz boshqarasiz') : t('faqat ko‘rish va ish')) : t('yuqoridan tanlang')}</span></div>
+          </div>
+        </section>
+
+        <UsernameTaklifBanner />
+
+        <KompaniyaOchishBloki />
 
         <section className="flex flex-col gap-2" aria-label={t('Kompaniya boshqaruvi')}>
           <div>
