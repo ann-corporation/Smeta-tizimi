@@ -104,9 +104,10 @@ export function LiveTour({ local }: { local: Local }) {
       </div>
       <div className="entry-tour-screen">
         {ready.slice(0, Math.max(visited, i + 1)).map((s, k) => <Slide key={s.id} s={s} active={k === i} leaving={k === prev} eager={k === 0} playing={playing} local={local} />)}
-        <Overlay key={scene.id} s={scene} local={local} reduced={reduced} />
         <i className="entry-tour-timer" key={`t-${scene.id}`} style={{ animationDuration: `${scene.ms}ms` } as CSSProperties} aria-hidden="true" />
       </div>
+      {/* The figure sits in its own strip under the screen, so it never covers text of the capture. */}
+      <div className="entry-tour-meter"><Overlay key={scene.id} s={scene} local={local} reduced={reduced} /></div>
     </div>
     <figcaption className="entry-tour-caption" aria-live={manual ? 'polite' : 'off'}>
       <strong>{local(scene.title)}</strong><span>{local(scene.caption)}</span>
@@ -148,7 +149,9 @@ function Slide({ s, active, leaving, eager, playing, local }: { s: Ready; active
     else v.pause?.();
     if (!active) { try { v.currentTime = 0; } catch { /* not loaded */ } }
   }, [active, playing, wide]);
-  const style = { '--fx': `${f.x}%`, '--fy': `${f.y}%`, '--fs': f.s, '--ms': `${s.ms}ms` } as CSSProperties;
+  const m = s.mcrop;
+  const style = { '--fx': `${f.x}%`, '--fy': `${f.y}%`, '--fs': f.s, '--ms': `${s.ms}ms`,
+    ...(m ? { '--mx': `${m.x}%`, '--my': `${m.y}%`, '--mfs': m.s ?? f.s } : {}) } as CSSProperties;
   return <div className="entry-tour-slide" data-active={active ? 'true' : undefined} data-leaving={leaving ? 'true' : undefined} data-mobile={s.mimg ? 'own' : 'crop'} aria-hidden={!active} style={style}>
     <div className="entry-tour-layer">
       <picture>
@@ -178,7 +181,7 @@ function Spot({ r, from, m = false }: { r: NonNullable<TourScene['spot']>; from?
 
 function Overlay({ s, local, reduced }: { s: Ready; local: Local; reduced: boolean }) {
   if (!s.counter) return null;
-  return <div className="entry-tour-counter" data-pos={s.counter.pos ?? 'br'}>
+  return <div className="entry-tour-counter">
     <span>{local(s.counter.label)}</span>
     <b><Ticker to={s.counter.value} digits={s.counter.digits ?? 0} delay={reduced ? 0 : 1400} dur={reduced ? 0 : 1600} />{s.counter.unit && <i>{local(s.counter.unit)}</i>}</b>
   </div>;
