@@ -13,6 +13,8 @@
 import { t } from '../../i18n/til';
 import { markazHolati, type MarkazAkt } from '../pto-markazi/markaz';
 import { bosqich } from '../f2-reestr/reestr';
+import { f2Yorliq } from '../f2-holat-yorliq';
+import type { F2TasdiqRejimi } from '../f2-lifecycle-workflow';
 
 export type ZanjirQadamId = 'smeta' | 'fakt' | 'aosr' | 'f2' | 'nakopitelniy' | 'f3' | 'tolov' | 'slichitelniy';
 export type QadamHolat = 'done' | 'current' | 'blocked' | 'not_started' | 'unknown';
@@ -64,6 +66,8 @@ export type ZanjirKirish = {
    */
   f2TasdiqJami?: number | null;
   f2OxirgiOy?: string | null;
+  /** Kompaniyaning F-2 tasdiq rejimi — yorliqlar uchun (`f2Yorliq`); yo'q — 'shaxsiy': «tasdiqlangan» emas, «pudratchi yakunlagan». */
+  f2Rejim?: F2TasdiqRejimi | null;
   /** Obyektdagi АОСР reestri: bekor qilinmagan jami va ishga bog'lanmaganlar soni; null/yo'q — o'qilmagan. */
   aosrReestr?: { jami: number; boglanmagan: number } | null;
   /**«YYYY-MM». */
@@ -105,8 +109,8 @@ const f2Jami = (k: ZanjirKirish): number | null => (k.f2TasdiqJami !== undefined
 /** Bu oyda yo'q, lekin obyektda tasdiqlangan F-2 lar bor (yig'ma ma'lumot beriladi). */
 const oydaYoq = (k: ZanjirKirish): boolean => !musbat(k.f2TasdiqBuOyda) && musbat(k.f2TasdiqJami);
 const oydaYoqIzoh = (k: ZanjirKirish): string => k.f2OxirgiOy
-  ? t('Bu oyda yo‘q · jami {n} ta tasdiqlangan F-2 (oxirgisi {oy})', { n: k.f2TasdiqJami as number, oy: k.f2OxirgiOy })
-  : t('Bu oyda yo‘q · jami {n} ta tasdiqlangan F-2', { n: k.f2TasdiqJami as number });
+  ? f2Yorliq('oydaYoqOxirgi', k.f2Rejim, { n: k.f2TasdiqJami as number, oy: k.f2OxirgiOy })
+  : f2Yorliq('oydaYoq', k.f2Rejim, { n: k.f2TasdiqJami as number });
 
 const NOMLAR: Record<ZanjirQadamId, () => string> = {
   smeta: () => t('Smeta'), fakt: () => t('Fakt'), aosr: () => t('АОСР'), f2: () => t('F2'), nakopitelniy: () => t('Nakopitelniy'), slichitelniy: () => t('Slichitelniy'), f3: () => t('Forma 3'),tolov: () => t('To‘lov'),
@@ -149,7 +153,7 @@ function ozi(id: ZanjirQadamId, k: ZanjirKirish): { own: Own; izoh: string; amal
       return { own: 'done', izoh: k.aosr.yashirin > 0 ? t('{a}/{y} yashirin ish АОСР bilan yopilgan',{ a: k.aosr.yashirin - k.aosr.aktsiz, y: k.aosr.yashirin }) : t('Yashirin ish yo‘q'), amal: t('АОСР ni ko‘ring') };
     }
     case 'f2': {
-      if (musbat(k.f2TasdiqBuOyda)) return { own: 'done', izoh: t('{oy} uchun F2 tasdiqlangan', { oy: k.oy }), amal: t('F2 ni ko‘ring') };
+      if (musbat(k.f2TasdiqBuOyda)) return { own: 'done', izoh: f2Yorliq('oyUchun', k.f2Rejim, { oy: k.oy }), amal: t('F2 ni ko‘ring') };
       if (k.f2BuOyda == null) return { own: 'unknown', izoh: nomalum, amal: t('F2 ni tekshiring') };
       if (k.f2BuOyda) return { own: 'todo', izoh: t('{oy} F2 qoralamada — tasdiqlang', { oy: k.oy }), amal: t('F2 ni tasdiqlang') };
       if (oydaYoq(k)) return { own: 'idle', izoh: oydaYoqIzoh(k), amal: t('F2 ni ko‘ring') };
@@ -162,9 +166,9 @@ function ozi(id: ZanjirQadamId, k: ZanjirKirish): { own: Own; izoh: string; amal
       if (jami == null) return { own: 'unknown', izoh: nomalum, amal: t('Nakopitelniyni tekshiring') };
       if (jami > 0) {
         const oxirgi = k.f2OxirgiOy ?? (musbat(k.f2TasdiqBuOyda) ? k.oy : null);
-        return { own: 'done', izoh: oxirgi ? t('{oy} gacha tasdiqlangan F-2 lar asosida tayyor', { oy: oxirgi }) : t('Tasdiqlangan F-2 lar asosida tayyor'), amal: t('Nakopitelniyni ko‘ring') };
+        return { own: 'done', izoh: oxirgi ? f2Yorliq('oyGachaTayyor', k.f2Rejim, { oy: oxirgi }) : f2Yorliq('asosidaTayyor', k.f2Rejim), amal: t('Nakopitelniyni ko‘ring') };
       }
-      return { own: 'todo', izoh: t('Tasdiqlangan F-2 yo‘q — nakopitelniy bo‘sh'), amal: t('Nakopitelniyni ko‘ring') };
+      return { own: 'todo', izoh: f2Yorliq('nakopitelniyBosh', k.f2Rejim), amal: t('Nakopitelniyni ko‘ring') };
     }
     case 'f3': {
       if (musbat(k.forma3)) return { own: 'done', izoh: t('Forma 3 tuzilgan'), amal: t('Forma 3 ni ko‘ring') };
@@ -175,7 +179,7 @@ function ozi(id: ZanjirQadamId, k: ZanjirKirish): { own: Own; izoh: string; amal
     }
     case 'slichitelniy': {
       if (!k.slichitelniy) return { own: 'unknown', izoh: nomalum, amal: t('Slichitelniyni tekshiring') };
-      const f2n = musbat(k.f2TasdiqJami) ? t(' · {m} ta tasdiqlangan F-2', { m: k.f2TasdiqJami }) : '';
+      const f2n = musbat(k.f2TasdiqJami) ? f2Yorliq('qoshimchaSoni', k.f2Rejim, { m: k.f2TasdiqJami }) : '';
       if (k.slichitelniy.farqli > 0) return { own: 'todo', izoh: t('{n} qatorda farq bor', { n: k.slichitelniy.farqli }) + f2n, amal: t('Slichitelniyni oching') };
       return { own: 'done', izoh: t('Smetadan farq yo‘q') + f2n, amal: t('Slichitelniyni ko‘ring') };
     }
@@ -206,8 +210,8 @@ function bloklovchi(id: ZanjirQadamId, k: ZanjirKirish, tugamagan: ReadonlySet<Z
     /* NULL ≠ 0: faqat ANIQ ma'lumot to'sadi (akt reestri o'qilgan, saqlangan ham, qoralama ham fakt yo'q). Fakt qoralamasi bor — ish boshlangan, to'smaydi. */
     case 'aosr': case 'f2': return (k.faktSaqlangan === 0 && !musbat(k.faktQoralama) && k.faktHolatda !== true) || k.smeta.bor === false ? t('Avval fakt kerak') : null;
     /* F3 va slichitelniy: obyektda tasdiqlangan F2 umuman bo'lmasa bloklanadi (oyga qarab emas). */
-    case 'nakopitelniy': case 'f3': return f2Jami(k) === 0 ? t('Avval F2 tasdiqlanishi kerak') : null;
-    case 'slichitelniy': return f2Jami(k) === 0 ? t('Avval F2 tasdiqlanishi kerak') : null;
+    case 'nakopitelniy': case 'f3': return f2Jami(k) === 0 ? f2Yorliq('avvalYakun', k.f2Rejim) : null;
+    case 'slichitelniy': return f2Jami(k) === 0 ? f2Yorliq('avvalYakun', k.f2Rejim) : null;
     case 'tolov': return tugamagan.has('f3') && !(k.tolov && k.tolov.f3Jami > 0) ? t('Avval Forma 3 kerak') : null;
     default: return null;
   }
@@ -264,6 +268,7 @@ export function zanjirKirishYasa(p: {
   slichitelniy?: ZanjirKirish['slichitelniy'];
   tolov?: ZanjirKirish['tolov'];
   aosrReestr?: ZanjirKirish['aosrReestr'];
+  f2Rejim?: ZanjirKirish['f2Rejim'];
 }): ZanjirKirish {
   /* Obyekt darajasidagi yig'ma: oxirgi tasdiqlangan F-2 oyi (oyga qarab emas). */
   let f2OxirgiOy: string | null = null;
@@ -282,6 +287,7 @@ export function zanjirKirishYasa(p: {
     f2TasdiqBuOyda: h.f2TasdiqBuOyda,
     f2TasdiqJami: h.f2Tasdiq,
     f2OxirgiOy,
+    f2Rejim: p.f2Rejim ?? null,
     aosrReestr: p.aosrReestr ?? null,
     forma3: p.forma3 ?? null,
     tolovYozilgan: p.tolovYozilgan ?? null,

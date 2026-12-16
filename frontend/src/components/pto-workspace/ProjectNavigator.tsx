@@ -4,6 +4,8 @@ import { Building2, FolderKanban, FileSignature, ChevronRight, Search, Settings,
 import type { T2Obyekt } from '../../api/supabase';
 import { t } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
+import { useF2Rejim } from '../../lib/useF2Rejim';
 import { makeSummarizer, contractObjects, projectObjects, unassignedObjects, type Aggregate, type Metric } from './hierarchy';
 import { useCompanyLineage } from './useLineage';
 import { useObjectFinancials } from './useObjectFinancials';
@@ -63,6 +65,8 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
   onChanged?: () => void;
 }) {
   const { data: line, isPending, error, refetch } = useCompanyLineage(companyId);
+  const f2Rejim = useF2Rejim(companyId);
+  const metricNom = (m: FinancialMetric) => (m === 'f2' ? f2Yorliq('nom', f2Rejim) : t(financialLabels[m]));
   /** Fakt va F2 uchligi — server paketi (rahbar paneli); panel o‘qilmasa ustamasiz yorlig‘i bilan eski ko‘rinish. */
   /** Og'ir paket (~14 s) sahifa ochilishida so'ralmaydi: foydalanuvchi tugmani bossa yoki keshda tayyor bo'lsa. */
   const [rpSorandi, setRpSorandi] = useState(false);
@@ -166,7 +170,7 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
       {contractRaw && <><ChevronRight size={14} className="text-text-mute" /><span aria-current="page" className="font-semibold">{contract ? `№ ${raqamTozala(contract.raqam)} · ${contract.nom ?? ''}` : t('Shartnomaga biriktirilmagan')}</span></>}
     </nav>
     <div aria-label={t('Moliyaviy ko‘rsatkichlar')} className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4">
-      {FINANCIAL_METRICS.map(metric => <div key={metric} className="fz-card" style={{ padding: 14 }}><div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: metricRang[metric], boxShadow: metric === 'ostatka' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />{t(financialLabels[metric])}</span><b className="fz-kpi__value min-w-0 [overflow-wrap:anywhere]">{amount(ids,metric,contract?.id,true)}</b></div></div>)}
+      {FINANCIAL_METRICS.map(metric => <div key={metric} className="fz-card" style={{ padding: 14 }}><div className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: metricRang[metric], boxShadow: metric === 'ostatka' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />{metricNom(metric)}</span><b className="fz-kpi__value min-w-0 [overflow-wrap:anywhere]">{amount(ids,metric,contract?.id,true)}</b></div></div>)}
     </div>
     {financials.state(ids) === 'ready' && ids.length > 0 && <div className="fz-panel">
       <div className="fz-panel__h"><span>{t('Umumiy bajarilish')}</span><span>{t('smeta = 100%')}</span></div>
@@ -189,7 +193,7 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
       <span>{rp.isFetching ? t('Fakt va F2 (QQS bilan) hisoblanmoqda…') : rp.isError ? t('Fakt va F2 (QQS bilan) hisoblanmadi — ustamasiz summa ko‘rsatilmoqda.') : t('Fakt va F2 ustamasiz ko‘rsatilmoqda. QQS bilan hisoblash og‘ir — kerak bo‘lsa yoqing.')}</span>
       {!rp.isFetching && <button type="button" className="fz-btn fz-btn--sm" onClick={() => { if (rpSorandi) void rp.refetch(); else setRpSorandi(true); }}>{rp.isError ? t('Qayta urinish') : t('QQS bilan hisoblash')}</button>}
     </div>}
-    {!contractRaw ? <div className="fz-table-wrap"><table className="fz-table"><thead><tr><th>{projectId !== undefined ? t('Shartnoma') : t('Loyiha')}</th>{FINANCIAL_METRICS.map(metric => <th key={metric} className="fz-c-num">{t(financialLabels[metric])}</th>)}</tr></thead><tbody>
+    {!contractRaw ? <div className="fz-table-wrap"><table className="fz-table"><thead><tr><th>{projectId !== undefined ? t('Shartnoma') : t('Loyiha')}</th>{FINANCIAL_METRICS.map(metric => <th key={metric} className="fz-c-num">{metricNom(metric)}</th>)}</tr></thead><tbody>
       {projectId === undefined ? <>
         {line.loyihalar.filter(p => matches(p.nom) || line.obyektlar.some(o => o.loyiha_id === p.id && matches(o.nom))).map(p => row(`p${p.id}`,p.nom, projectObjects(line, p.id), () => { go(p.id); }, <FolderKanban size={20} className="shrink-0 text-accent" />, `${line.shartnomalar.filter(s => s.loyiha_id === p.id).length} ${t('shartnoma')}`))}
         {projectObjects(line,null).length > 0 && row('unassigned-project',t('Loyihasiz obyektlar'), projectObjects(line,null), () => { go(null,'biriktirilmagan'); }, <FolderKanban size={20} className="shrink-0 text-text-mute" />)}
@@ -206,7 +210,7 @@ export function ProjectNavigator({ companyId, objects, onOpen, onEdit, onArchive
         </div>
         {financials.state([o.id]) === 'ready' && <ProgressQadam fin={fin} />}
         <KatTaqsimot obyekt={o} />
-        <div className="grid grid-cols-1 gap-x-3 gap-y-3 min-[480px]:grid-cols-2">{FINANCIAL_METRICS.map(metric => <div key={metric} className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: metricRang[metric], boxShadow: metric === 'ostatka' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />{t(financialLabels[metric])}</span><b className="min-w-0 break-words text-[15px] font-semibold [overflow-wrap:anywhere]">{amount([o.id],metric,contract?.id,true)}</b></div>)}</div>
+        <div className="grid grid-cols-1 gap-x-3 gap-y-3 min-[480px]:grid-cols-2">{FINANCIAL_METRICS.map(metric => <div key={metric} className="fz-kpi"><span className="fz-kpi__label"><i style={{ background: metricRang[metric], boxShadow: metric === 'ostatka' ? 'inset 0 0 0 1px var(--border-strong)' : undefined }} />{metricNom(metric)}</span><b className="min-w-0 break-words text-[15px] font-semibold [overflow-wrap:anywhere]">{amount([o.id],metric,contract?.id,true)}</b></div>)}</div>
         {technicalDetails([o.id],o.nom)}
         <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-3"><button className="fz-btn fz-btn--primary flex-1" onClick={() => onOpen(o,contract?.id)}>{t('Smetani ochish')}</button><Link className="fz-btn" to={`/admin/holat/${o.id}?panel=smeta`}><Upload aria-hidden="true" />{t('Smeta yuklash')}</Link><button className="fz-btn fz-btn--icon" aria-label={`${t('Obyektni tahrirlash')}: ${o.nom}`} title={t('Obyektni tahrirlash')} onClick={() => onEdit(o)}><Edit3 aria-hidden="true" /></button>{onShare && <button className="fz-btn fz-btn--icon" aria-label={`${t('Ulashish')}: ${o.nom}`} title={t('Ulashish')} onClick={() => onShare(o)}><Share2 aria-hidden="true" /></button>}<button className="fz-btn" aria-label={`${t('Obyektni arxivlash')}: ${o.nom}`} title={t('Obyektni arxivlash')} onClick={() => onArchive(o)}><Archive aria-hidden="true" />{t('Korzinkaga')}</button></div>
       </article>; })}

@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Lock, Hourglass } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { pulMatni } from '../../lib/format-yagona';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
+import { useF2Rejim } from '../../lib/useF2Rejim';
+import type { F2TasdiqRejimi } from '../../lib/f2-lifecycle-workflow';
 import { qarzSvodOl, type QarzShartnoma } from '../../api/t2-qarzdorlik';
 import { tolovXabarlariOl } from '../../api/t2-tomon';
 import { subAktlarOl, subBoshqaruvOl } from '../../api/t2-sub';
@@ -17,8 +20,8 @@ import type { TolovXabari } from '../../api/t2-tomon';
 
 const yorliq = 'text-[11px] font-medium uppercase tracking-wide text-text-mute';
 
-const QATOR_NOM: Record<string, () => string> = {
-  f2_ustamasiz: () => t('F2 tasdiqlangan'), f2_ustamali: () => t('F2 tasdiqlangan'),
+const QATOR_NOM: Record<string, (rejim: F2TasdiqRejimi) => string> = {
+  f2_ustamasiz: (r) => f2Yorliq('f2Holat', r), f2_ustamali: (r) => f2Yorliq('f2Holat', r),
   f3: () => t('F3 (hisob-faktura)'), tolangan: () => t('To‘langan'), qarz: () => t('Qarz (F3 − to‘lov)'),
   xabar_soni: () => t('Xabari kutilayotgan to‘lovlar soni'), xabar_summa: () => t('Xabari kutilayotgan to‘lovlar summasi'),
   sub_topshirilgan: () => t('Subga topshirilgan (kelishilgan narx × hajm)'), sub_topshirilgan_qabul: () => t('Shundan qabul qilingan hajm bo‘yicha'),
@@ -47,6 +50,7 @@ export function ZanjirKatak({ katak, soni = false, kalit }: { katak: Katak; soni
 }
 
 function Jadval({ sarlavha, qatorlar }: { sarlavha: string; qatorlar: ZanjirQator[] }) {
+  const f2Rejim = useF2Rejim();
   return (
     <section aria-label={sarlavha} className="rounded-md border border-border/60 p-2">
       <h4 className="mb-1 text-[12.5px] font-semibold">{sarlavha}</h4>
@@ -54,7 +58,7 @@ function Jadval({ sarlavha, qatorlar }: { sarlavha: string; qatorlar: ZanjirQato
         <tbody>
           {qatorlar.map((q) => (
             <tr key={q.kalit} className="border-t border-border/40">
-              <td className="py-1 pr-2">{QATOR_NOM[q.kalit]()}</td>
+              <td className="py-1 pr-2">{QATOR_NOM[q.kalit](f2Rejim)}</td>
               <td className={`py-1 pr-2 ${yorliq}`}>{DARAJA_NOM[q.daraja]()}</td>
               <td className="py-1 text-right"><ZanjirKatak katak={q.katak} kalit={q.kalit} soni={q.daraja === 'soni'} /></td>
             </tr>))}

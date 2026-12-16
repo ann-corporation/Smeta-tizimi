@@ -8,6 +8,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, ArrowRight, ChevronRight } from 'lucide-react';
 import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
+import { useF2Rejim } from '../../lib/useF2Rejim';
 import { somga, type ShartnomaSvodi, type SvodJami } from '../../lib/nakopitelniy-svod';
 import { hisobChizigi, qoldiqMazmuni } from '../../lib/shartnoma-zanjir-korinish';
 import { ustamasizUchlik } from '../../lib/ustamali-summa';
@@ -17,6 +19,7 @@ const Pul = ({ v }: { v: number | null | undefined }) => (v == null ? <span clas
 
 /** Kompaniya bo'yicha jami (shartnomalar svodi). */
 export function ZanjirKpi({ jami, soni }: { jami: SvodJami; soni: number }) {
+  const f2Rejim = useF2Rejim();
   const qoldiq = qoldiqMazmuni(jami.qoldiq);
   const qoldiqIzoh = qoldiq === 'buyurtmachi_qarzi' ? t('buyurtmachi qarzi') : qoldiq === 'avans' ? t('ishlanmagan avans') : t('teng');
   const k = (rang: string | null, label: string, value: ReactNode, sub: ReactNode) => (
@@ -30,7 +33,7 @@ export function ZanjirKpi({ jami, soni }: { jami: SvodJami; soni: number }) {
     <section className="fz-card p-4" aria-label={t('Shartnomalar bo‘yicha jami')}>
       <div className="fz-kpis">
         {k('var(--text-dim)', t('Shartnomalar (qo‘shimcha kelishuvlar bilan)'), <Pul v={somga(jami.shartnomaSumma)} />, jami.shartnomaNomalum > 0 ? t('{n} ta shartnoma · {m} tasida summa yo‘q', { n: soni, m: jami.shartnomaNomalum }) : t('{n} ta shartnoma · QQS bilan', { n: soni }))}
-        {k('var(--border-strong)', t('F2 tasdiqlangan'), <QiymatUchlik q={ustamasizUchlik(somga(jami.f2))} yorliq={t('F2, QQS bilan')} />, t('ustamasiz — boshqa daraja'))}
+        {k('var(--border-strong)', f2Yorliq('f2Holat', f2Rejim), <QiymatUchlik q={ustamasizUchlik(somga(jami.f2))} yorliq={t('F2, QQS bilan')} />, t('ustamasiz — boshqa daraja'))}
         {k('var(--accent)', t('F3 (sotuv)'), <Pul v={somga(jami.f3)} />, t('QQS bilan'))}
         {k('var(--ok)', t('To‘lov'), <Pul v={somga(jami.tolov)} />, t('avans + to‘lov − qaytarim'))}
         {k(qoldiq === 'buyurtmachi_qarzi' ? 'var(--warn)' : 'var(--info)', t('Akt-sverka qoldig‘i'), <Pul v={somga(jami.qoldiq)} />, qoldiqIzoh)}
@@ -58,13 +61,14 @@ const fmt = (n: number | null) => (n == null ? '—' : n.toLocaleString('ru-RU',
 /** To'liq quvur: 5 bosqich, har birida summa va izoh; ostida «hisoblanmagan qoldiq» chizig'i va ogohlantirishlar. */
 export function ShartnomaZanjir({ sv }: { sv: ShartnomaSvodi }) {
   const kam = useReducedMotion();
+  const f2Rejim = useF2Rejim();
   const c = hisobChizigi(sv);
   const harakat = (ulush: number, kechik: number) => ({ initial: kam ? false as const : { width: 0 }, animate: { width: `${ulush * 100}%` }, transition: kam ? { duration: 0 } : { duration: 0.7, delay: kechik, ease: 'easeOut' as const } });
   const q = qoldiqMazmuni(sv.qoldiq);
   const dsIzoh = sv.joriy.manba === 'ds' && sv.joriy.ds ? t('Qo‘shimcha kelishuv № {r} dan ({s})', { r: sv.joriy.ds.raqam, s: sv.joriy.ds.sana.slice(0, 10) }) : sv.joriy.manba === 'shartnoma' ? t('asl shartnoma summasi') : t('summa kiritilmagan');
   const bosqichlar: { kalit: string; nom: string; qiymat: number | null; izoh: string; rang: string; holat?: 'warn'; faqatUstamasiz?: boolean }[] = [
     { kalit: 'sh', nom: t('Shartnoma / qo‘shimcha kelishuv'), qiymat: c.shartnoma, izoh: dsIzoh, rang: 'var(--text-dim)', holat: c.shartnoma == null ? 'warn' : undefined },
-    { kalit: 'f2', nom: t('F2 tasdiqlangan'), qiymat: somga(sv.f2), izoh: t('{n} ta akt · ustamasiz', { n: sv.f2Soni }), rang: 'var(--border-strong)', holat: sv.f2SummasizSoni ? 'warn' : undefined, faqatUstamasiz: true },
+    { kalit: 'f2', nom: f2Yorliq('f2Holat', f2Rejim), qiymat: somga(sv.f2), izoh: t('{n} ta akt · ustamasiz', { n: sv.f2Soni }), rang: 'var(--border-strong)', holat: sv.f2SummasizSoni ? 'warn' : undefined, faqatUstamasiz: true },
     { kalit: 'f3', nom: t('F3 (sotuv)'), qiymat: c.f3, izoh: t('{n} ta · {m} tasi imzolangan', { n: sv.f3Soni, m: sv.f3Imzolangan }), rang: 'var(--accent)', holat: sv.f3Soni > sv.f3Imzolangan || c.oshdi ? 'warn' : undefined },
     { kalit: 'tl', nom: t('To‘lov'), qiymat: c.tolov, izoh: t('{n} ta to‘lov yozuvi', { n: sv.shartnoma.tolovlar.length }), rang: 'var(--ok)' },
     { kalit: 'sv', nom: t('Akt-sverka qoldig‘i'), qiymat: somga(sv.qoldiq), izoh: q === 'buyurtmachi_qarzi' ? t('buyurtmachi qarzi') : q === 'avans' ? t('ishlanmagan avans') : t('hisob teng'), rang: q === 'buyurtmachi_qarzi' ? 'var(--warn)' : 'var(--info)' },

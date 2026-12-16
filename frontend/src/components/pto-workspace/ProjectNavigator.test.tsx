@@ -55,9 +55,9 @@ describe('owner financial overview acceptance', () => {
     start();
     const cards=screen.getByLabelText('Moliyaviy ko‘rsatkichlar');
     expect(cards.children).toHaveLength(4);
-    for(const label of ['Smeta','Fakt','Tasdiqlangan F2','Ostatka']) expect(within(cards).getByText(label)).toBeTruthy();
+    for(const label of ['Smeta','Fakt','Pudratchi yakunlagan F2','Ostatka']) expect(within(cards).getByText(label)).toBeTruthy();
     for(const label of ['Qatorlar','Bo‘limlar','Ishlar','Resurslar','Narxsiz resurslar']) expect(within(cards).queryByText(label)).toBeNull();
-    expect(screen.getAllByRole('columnheader').map(h=>h.textContent)).toEqual(['Loyiha','Smeta','Fakt','Tasdiqlangan F2','Ostatka']);
+    expect(screen.getAllByRole('columnheader').map(h=>h.textContent)).toEqual(['Loyiha','Smeta','Fakt','Pudratchi yakunlagan F2','Ostatka']);
     expect(within(cards).getByText('25')).toBeTruthy(); // supplied approved F2, not 65 Fakt or raw smeta
     expect(within(cards).getByText('42')).toBeTruthy(); // supplied remaining work, not smeta minus F2
   });

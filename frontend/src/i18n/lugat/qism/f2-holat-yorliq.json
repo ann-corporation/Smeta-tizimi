@@ -1,0 +1,18 @@
+{
+  "F2 pudratchi yakunlagan": { "ru": "Ф-2, завершённые подрядчиком", "en": "F2 finalized by contractor" },
+  "Pudratchi yakunlagan F2": { "ru": "Ф-2, завершённые подрядчиком", "en": "Contractor-finalized F2" },
+  "Jami pudratchi yakunlagan F2": { "ru": "Итого Ф-2, завершённых подрядчиком", "en": "Total F-2 finalized by contractor" },
+  "F2 (pudratchi yakunlagan)": { "ru": "Ф-2 (завершено подрядчиком)", "en": "F-2 (finalized by contractor)" },
+  "Fakt − pudratchi yakunlagan F2": { "ru": "Факт − Ф-2, завершённый подрядчиком", "en": "Actual − contractor-finalized F-2" },
+  "F2 ga olish mumkin = fakt − pudratchi yakunlagan F2": { "ru": "Можно взять в Ф2 = факт − Ф2, завершённый подрядчиком", "en": "Available for F2 = actual − contractor-finalized F2" },
+  "Pudratchi yakunlagan F2 yo‘q": { "ru": "Нет Ф2, завершённой подрядчиком", "en": "No contractor-finalized F2" },
+  "Pudratchi yakunlagan F2 kiritilgan faktdan katta: fakt to‘liq kiritilmagan bo‘lishi mumkin — tekshiring": { "ru": "Ф-2, завершённый подрядчиком, больше внесённого факта: возможно, факт внесён не полностью — проверьте", "en": "Contractor-finalized F2 is larger than the recorded actual: actual may be incomplete — please check" },
+  "Bu oyda yo‘q · jami {n} ta pudratchi yakunlagan F-2 (oxirgisi {oy})": { "ru": "В этом месяце нет · всего Ф-2, завершённых подрядчиком: {n} (последний {oy})", "en": "None this month · {n} contractor-finalized F-2 in total (latest {oy})" },
+  "Bu oyda yo‘q · jami {n} ta pudratchi yakunlagan F-2": { "ru": "В этом месяце нет · всего Ф-2, завершённых подрядчиком: {n}", "en": "None this month · {n} contractor-finalized F-2 in total" },
+  "{oy} uchun F2 pudratchi yakunlagan": { "ru": "Ф-2 за {oy} завершена подрядчиком", "en": "F2 for {oy} finalized by contractor" },
+  "{oy} gacha pudratchi yakunlagan F-2 lar asosida tayyor": { "ru": "Готово по Ф-2, завершённым подрядчиком, до {oy}", "en": "Ready from contractor-finalized F-2 up to {oy}" },
+  "Pudratchi yakunlagan F-2 lar asosida tayyor": { "ru": "Готово по Ф-2, завершённым подрядчиком", "en": "Ready from contractor-finalized F-2" },
+  "Pudratchi yakunlagan F-2 yo‘q — nakopitelniy bo‘sh": { "ru": "Ф-2, завершённых подрядчиком, нет — накопительная ведомость пуста", "en": "No contractor-finalized F-2 — the cumulative statement is empty" },
+  " · {m} ta pudratchi yakunlagan F-2": { "ru": " · Ф-2, завершённых подрядчиком: {m}", "en": " · {m} contractor-finalized F-2" },
+  "Avval F2 yakunlanishi kerak": { "ru": "Сначала нужно завершить Ф-2", "en": "F2 must be finalized first" }
+}

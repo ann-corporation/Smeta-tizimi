@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
 import { t } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
+import { useF2Rejim } from '../../lib/useF2Rejim';
 import type { FaktYigindi } from '../../lib/fakt-studio';
 import { nakopitelniyMoslik, type BolimSumma } from '../../lib/fakt-jurnal';
 import { t2NakopitelniyOl, type NakopitelniyJami } from '../../api/t2-nakopitelniy';
@@ -27,6 +29,7 @@ export function FaktStudioBar({ yigindi, obyektId, kompaniyaId, onF2, onYangiIsh
   jami?: BolimSumma;
 }) {
   const y = yigindi;
+  const f2Rejim = useF2Rejim(kompaniyaId);
   const [oy, setOy] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
   /** Nakopitelniy jami (faqat jami: limit 1) — daraxt jamisi bilan solishtirish uchun; o'qilmasa solishtirilmaydi. */
   const [nak, setNak] = useState<NakopitelniyJami | null>(null);
@@ -44,7 +47,7 @@ export function FaktStudioBar({ yigindi, obyektId, kompaniyaId, onF2, onYangiIsh
     <div><div className="text-[10px] uppercase text-text-mute">{t('Fakt (hozircha)')}</div>
       <SummaJuft obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={y.faktUstamasiz} katKesim={y.faktKesim} />
       <FaktF2Izoh f2Narxda={y.faktF2Narxda} /></div>
-    {jami && ([['smeta', t('Smeta')], ['f2', t('F2 (tasdiqlangan)')], ['qoldiq', t('Qoldiq')]] as const).map(([k, l]) => <div key={k} data-testid={`fs-jami-${k}`}><div className="text-[10px] uppercase text-text-mute">{l}</div>
+    {jami && ([['smeta', t('Smeta')], ['f2', f2Yorliq('qavs', f2Rejim)], ['qoldiq', t('Qoldiq')]] as const).map(([k, l]) => <div key={k} data-testid={`fs-jami-${k}`}><div className="text-[10px] uppercase text-text-mute">{l}</div>
       <SummaJuft kichik obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={jami[k].ustamasiz} katKesim={jami[k].kesim} /></div>)}
     <div><div className="text-[10px] uppercase text-text-mute">{t('Smetada yo‘q ishlar')}: <b className="text-text" data-testid="fs-yangi-soni">{y.yangiSoni}</b></div>
       {y.yangiSoni > 0 && <SummaJuft kichik obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={y.yangiUstamasiz} katKesim={y.yangiKesim} />}</div>
