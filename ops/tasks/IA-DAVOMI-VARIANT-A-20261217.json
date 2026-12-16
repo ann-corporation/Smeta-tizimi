@@ -14,6 +14,29 @@
                       "docs/governance/CONSTITUTION.md"
                   ],
     "production_write_allowed":  false,
+    "iframesiz":  {
+                      "branch":  "claude/ia-a-iframesiz",
+                      "usul":  "qobiq/nativ: NativOyna (A pane sarlavhasi: orqaga, nom, amallar) + SanalYonaltirgich (react-router kontekstlari almashtiriladi, ikkinchi Router YO'Q). Sahifa kodi va mantiqi o'zgarmagan; /admin dagi RuxsatGuard + modul tekshiruvi + PTO ish maydoni saqlangan. Har asbob lazy.",
+                      "native":  [
+                                     "holat (Smeta va fakt, HolatNative + SmetaTree)",
+                                     "fakt (FaktNative)",
+                                     "f2-tayyorlash (F2TayyorlashNative)",
+                                     "nakopitelniy (NakopitelniyVedomost)",
+                                     "aosr (TestAosr)",
+                                     "shartnoma-liniya (ShartnomaLiniya)",
+                                     "logistika (WrapperLogistika: zayavka, sklad, birja)"
+                                 ],
+                      "iframe_qoldi":  [
+                                           "moliya (Obyekt -> Boshqa -> Pul; WrapperMoliya)",
+                                           "m29",
+                                           "f2 (import), f2-tarix, f2-reestr",
+                                           "obyektlar (Barcha obyektlar paneli, PaneOyna)",
+                                           "documents (Disk), hujjat-nazorat",
+                                           "smeta-studio, smeta-narxlash, nakrutka, narxlar, narx-*",
+                                           "buxgalteriya, hr, sotuv, tokenlar, kontragentlar va boshqa barcha /q/a/* yo'llari"
+                                       ],
+                      "izoh":  "Native oyna ichidagi o'tish (Holat -> Fakt) oyna ichida qoladi; ro'yxatda yo'q /admin yo'li shu oynada iframe zaxirasiga tushadi."
+                  },
     "owns":  [
                  "frontend/src/qobiq/",
                  "frontend/src/suhbat/SuhbatlarSahifa.tsx",

@@ -3,7 +3,7 @@
  * mavjud keshli `t2_kesh_financials_v1` + `PortfelSummaJuft` (ustamali katta, ustamasiz kichik, NDS siz — AGENTS §2b).
  * Og'ir sahifalar (smeta daraxti, F-2 reestri, AOSR, Nakopitelniy, Disk, fakt kiritish) — MAVJUD sahifa, tugma bilan, o'ng oynada.
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { qidiruvdaBor } from '../../i18n/lotin-kirill';
@@ -15,6 +15,7 @@ import { eskirganYorliq } from '../../api/t2-nakopitelniy';
 import { hmHajm } from '../../api/t2-hujjat-maydoni';
 import type { NavKontekst } from '../../lib/nav/navFiltr';
 import { AsbobOyna } from '../AsbobOyna';
+import { nativKalit } from '../nativ/nativReestr';
 import { QOBIQ_REESTR, obyektSahifaManzili, sahifaKalitKorinadi } from '../reestr';
 import { useAosrBelgi, useDisk, useMoliya, usePaket } from './hooks';
 import { RuxsatTsh } from './RuxsatTsh';
@@ -35,8 +36,18 @@ function XatoQutisi({ xabar, qayta }: { xabar: string; qayta: () => void }) {
 }
 const Skelet = () => <div className="flex flex-col gap-2 p-4" role="status" data-testid="obyekt-skelet"><div className="h-16 animate-pulse rounded-lg bg-surface-2" /><div className="h-32 animate-pulse rounded-lg bg-surface-2" /></div>;
 
+const NativOyna = lazy(() => import('../nativ/NativOyna'));
+
 /** Og'ir mavjud sahifa shu tab ichida (o'ng oyna, iframe) + «orqaga». Sahifa faqat tugma bosilganda yuklanadi. */
 export function OgirOyna({ manzil, sarlavha, orqaga }: { manzil: string; sarlavha: string; orqaga: () => void }) {
+  /* Iframesiz asboblar: A pane sarlavhasi (orqaga + nom) va sahifa to'g'ridan-to'g'ri; qolganlari — eski iframe zaxirasi. */
+  if (nativKalit(manzil)) {
+    return (
+      <div className="flex h-full min-h-0 flex-col" data-testid="obyekt-ogir-oyna" data-nativ="1">
+        <Suspense fallback={<Skelet />}><NativOyna manzil={manzil} sarlavha={sarlavha} orqaga={orqaga} /></Suspense>
+      </div>
+    );
+  }
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="obyekt-ogir-oyna">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">

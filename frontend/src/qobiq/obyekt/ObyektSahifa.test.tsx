@@ -20,6 +20,12 @@ const PAKET: PaketXom = {
 vi.mock('../../api/t2-obyekt-paket', () => ({
   obyektPaketTekshir: vi.fn(async (_id: number, etag?: string) => { PAKET_CHAQIRUV.n += 1; PAKET_CHAQIRUV.etaglar.push(etag); return { ok: true, notModified: false, paket: PAKET, etag: 'W/"1"' }; }),
 }));
+/* Native A pane (qobiq/nativ) o'z testida tekshiriladi; bu yerda faqat OgirOyna unga to'g'ri manzil beradimi. */
+vi.mock('../nativ/NativOyna', () => ({
+  default: ({ manzil, orqaga }: { manzil: string; orqaga?: () => void }) => (
+    <div data-testid="nativ-stub" data-manzil={manzil}><button type="button" data-testid="nativ-stub-orqaga" onClick={orqaga}>Orqaga</button></div>
+  ),
+}));
 import { paketXotiraTozala } from './api';
 import { ObyektSahifa } from './ObyektSahifa';
 
@@ -170,12 +176,13 @@ describe('Hujjatlar', () => {
       expect(PAKET_CHAQIRUV.n).toBe(0);
     } finally { vi.useRealTimers(); }
   });
-  it('og‘ir tugma bosilganda mavjud sahifa o‘ng oynada (iframe) ochiladi — obyekt bilan; «Orqaga» qaytaradi', async () => {
+  it('og‘ir tugma bosilganda sahifa iframesiz (native A pane) ochiladi — obyekt bilan; «Orqaga» qaytaradi', async () => {
     qur('hujjatlar');
     fireEvent.click(await screen.findByTestId('hujjat-nakopitelniy'));
     const oyna = await screen.findByTestId('obyekt-ogir-oyna');
-    expect(oyna.querySelector('iframe')?.getAttribute('src')).toBe('/admin/nakopitelniy?obyekt=5');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Orqaga' }).at(-1)!);
+    expect(oyna.querySelector('iframe')).toBeNull();
+    expect((await screen.findByTestId('nativ-stub')).getAttribute('data-manzil')).toBe('/admin/nakopitelniy?obyekt=5');
+    fireEvent.click(screen.getByTestId('nativ-stub-orqaga'));
     await waitFor(() => expect(screen.queryByTestId('obyekt-ogir-oyna')).toBeNull());
   });
   it('«Yangilash» — qo‘lda, ikkala so‘rovni qayta yuboradi', async () => {
