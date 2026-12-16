@@ -199,7 +199,7 @@ function AdminShellInner() {
           <AlertTriangle size={28} className="text-warn mx-auto mb-3" />
           <p className="text-text font-medium mb-1">Kirish talab qilinadi</p>
           <p className="text-text-dim text-sm mb-4">Sessiya topilmadi yoki muddati tugagan.</p>
-          <button onClick={() => { window.location.href = '/'; }} className="px-4 py-2 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent/90 transition-colors">
+          <button onClick={() => { window.location.href = '/'; }} className="fz-btn fz-btn--primary">
             Kirish sahifasiga
           </button>
         </div>
@@ -214,7 +214,7 @@ function AdminShellInner() {
           <AlertTriangle size={28} className="text-warn mx-auto mb-3" />
           <p className="text-text font-medium mb-1">Server bilan aloqa yo'q</p>
           <p className="text-text-dim text-sm mb-1">Vaqtinchalik nosozlik.</p>
-          <button onClick={() => sess.refetch()} disabled={sess.isFetching} className="px-4 py-2 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent/90 transition-colors disabled:opacity-50">
+          <button onClick={() => sess.refetch()} disabled={sess.isFetching} className="fz-btn fz-btn--primary">
             {sess.isFetching ? 'Tekshirilmoqda…' : 'Qayta urinish'}
           </button>
         </div>

@@ -2,9 +2,9 @@
  * FIRUZA — Smeta tizimining dizayn tili (egasi 2026-10-25: «dizayn ideal, qulay, ergonomik, professional»).
  * Kanonik manba: Design System artifact «Firuza» (tokens.json + README). Bu fayl uning ilovadagi aksi.
  *
- * Qatlam tartibi: main.tsx da index.css DAN KEYIN ulanadi va undagi eski «Liquid Glass» qatlamini
- * bosib o'tadi (index.css hozir boshqa vazifaga qulflangan — ops/ACTIVE_TASKS.json). Qulf ochilgach
- * index.css dagi eski bloklar o'chiriladi va bu fayl yagona manba bo'lib qoladi.
+ * Qatlam tartibi: main.tsx da index.css DAN KEYIN ulanadi. index.css endi faqat qobiq TUZILMASI (layout)
+ * va bazaviy elementlarni saqlaydi; eski Liquid Glass qatlami 2026-12-17 da o'chirildi (qulf 2026-12-03 da yopilgan).
+ * Rang, fon, soya va chegara - faqat shu fayl va tokens.generated.css.
  *
  * Qoidalar: yangi rang/o'lcham o'ylab topilmaydi — faqat shu yerdagi o'zgaruvchilar.
  * Yangi kodda Tailwind palitrasini (zinc/slate/emerald…) yoki bg-[#…] yozmang — token klassi.
@@ -167,7 +167,6 @@ h1, h2 { font-family: var(--font-display); }
   background: var(--bg);
   font-family: var(--font-sans);
 }
-.os-app-shell::before { display: none; }
 .os-app-shell .os-workspace { background: var(--bg); }
 
 .karta,
@@ -255,9 +254,6 @@ h1, h2 { font-family: var(--font-display); }
   padding: 6px var(--space-6);
 }
 .os-app-shell :is(button, a, input, textarea, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-
-.os-live-pill { border-color: color-mix(in srgb, var(--ok) 35%, transparent); color: var(--ok); background: var(--ok-soft); }
-.os-live-dot { background: var(--ok); box-shadow: none; }
 
 /* ---------- 4. Yon panel (YonPanel) ---------- */
 .fz-shell-rail { width: var(--sidebar-rail); flex-shrink: 0; position: relative; z-index: 30; }

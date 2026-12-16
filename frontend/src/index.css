@@ -109,90 +109,19 @@ html, body, #root { height: 100%; min-height: 100%; }
   select:disabled, input:disabled, textarea:disabled { opacity: .5; cursor: not-allowed; }
 }
 
-/* Construction Command Center — umumiy qobiq.
-   Bu bezak emas: barcha rollar bir xil makonda ishlashi, holat ranglari
-   esa faqat biznes ma'nosini bildirishi uchun past-kontrastli tayanch. */
-.os-app-shell {
-  isolation: isolate;
-  background:
-    radial-gradient(85% 65% at 100% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 58%),
-    radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--text) 2.5%, transparent), transparent 60%),
-    var(--bg);
-}
+/* Qobiq (AdminShell/BossShell) — FAQAT tuzilma. Rang, fon, soya va chegara — dizayn/firuza.css (Firuza tokenlari).
+   2026-12-17: eski «Liquid Glass» qatlami (gradient fon, panjara ::before, shisha panellar, .os-nav-*, .os-live-*,
+   .os-brand-mark, .os-route-*, .os-auth-state — hech qayerda ishlatilmaydi) o'chirildi. */
+.os-app-shell { isolation: isolate; }
 .os-app-shell > * { min-height: 0; }
-.os-auth-state {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  background: var(--bg);
-  color: var(--text);
-}
-.os-app-shell::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: .28;
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--text) 2.5%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--text) 2.5%, transparent) 1px, transparent 1px);
-  background-size: 32px 32px;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .55), transparent 76%);
-}
-.os-sidebar {
-  background: color-mix(in srgb, var(--surface) 92%, var(--bg));
-  border-color: var(--border);
-  box-shadow: 18px 0 46px rgba(0, 0, 0, .06);
-  min-height: 0;
-}
-.os-workspace {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--text) 1.2%, transparent), transparent 34%);
-}
-.os-brand-mark {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 88%, var(--on-accent)), var(--accent));
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 18%, transparent);
-}
-.os-context-bar {
-  background: color-mix(in srgb, var(--surface) 74%, transparent);
-  border-color: var(--border);
-}
-.os-context-divider { color: var(--text-mute, #596276); font-size: 0.75rem; }
-.os-route-label { color: var(--text-dim); font-size: 0.75rem; font-weight: 600; letter-spacing: .01em; }
-.os-route-context { color: var(--text); font-size: 0.72rem; font-weight: 600; letter-spacing: .01em; }
-.os-live-pill {
-  display: inline-flex; align-items: center; gap: .4rem; flex-shrink: 0;
-  border: 1px solid color-mix(in srgb, var(--ok) 26%, transparent);
-  border-radius: 999px; padding: .25rem .55rem;
-  color: var(--ok);
-  background: color-mix(in srgb, var(--ok) 8%, transparent);
-  font-size: .68rem; font-weight: 600; letter-spacing: .02em;
-}
-.os-live-dot { width: .38rem; height: .38rem; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 15%, transparent); }
-.os-route-viewport > * { min-width: 0; }
+.os-sidebar { min-height: 0; }
 .os-menu-button {
   width: 2.15rem; height: 2.15rem; display: grid; place-items: center;
   border: 1px solid var(--border); border-radius: var(--radius-md);
-  color: var(--text-dim); background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+  color: var(--text-dim);
 }
 .os-sidebar-backdrop { display: none; }
 .os-mobile-only { display: none; }
-.os-nav-label { letter-spacing: .12em; }
-.os-nav-link {
-  border: 1px solid transparent;
-  color: var(--text-dim);
-}
-.os-nav-link:hover {
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-}
-.os-nav-link--active {
-  color: var(--text);
-  border-color: color-mix(in srgb, var(--accent) 27%, transparent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
 /* Base utility for numbers */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
@@ -323,11 +252,6 @@ html, body, #root { height: 100%; min-height: 100%; }
     display: block; position: fixed; inset: 0; z-index: 20;
     border: 0; background: var(--scrim, rgba(2, 6, 23, .72)); backdrop-filter: blur(2px);
   }
-}
-
-@media (max-width: 640px) {
-  .os-live-pill { display: none; }
-  .os-context-divider, .os-route-label, .os-route-context { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
