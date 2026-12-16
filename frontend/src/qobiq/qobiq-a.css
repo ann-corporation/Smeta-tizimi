@@ -78,3 +78,29 @@
 [data-variant="a"][data-qobiq] :is(.bg-blue-600, .bg-blue-500, .bg-blue-400).text-white,
 [data-variant="a"][data-qobiq] :is(.bg-blue-600, .bg-blue-500, .bg-blue-400) .text-white { color: var(--a-on-accent); }
 [data-variant="a"][data-qobiq] .text-blue-600 { color: var(--a-accent-text); }
+
+/* ---- Iframesiz (native) asbob oynalari (qobiq/nativ): faqat /q ichida. ---- */
+/* Obyekt tanlagichi pane sarlavhasida (asosiy); sahifaning o'z tanlagichi (ObyektOptionlari) shu yerda yashirinadi — /admin da o'zgarmaydi. */
+[data-variant="a"][data-qobiq] [data-obyekt-sarlavhada] .nativ-tana label:has(select option[data-obyekt-opt]),
+[data-variant="a"][data-qobiq] [data-obyekt-sarlavhada] .nativ-tana select:has(option[data-obyekt-opt]),
+[data-variant="a"][data-qobiq] [data-obyekt-sarlavhada] .nativ-tana .fz-kpi__label:has(+ select option[data-obyekt-opt]) { display: none; }
+/* ---- Mobil (<=480px): native sahifalarda gorizontal kesilish yo'q — faqat /q ichida, /admin o'zgarmaydi. ---- */
+@media (max-width: 480px) {
+  /* Ish zanjiri (stepper): bitta qatorda yon-skroll o'rniga setka — hamma qadam ko'rinadi. */
+  [data-variant="a"][data-qobiq] .nativ-tana [data-testid="zanjir-chizigi"] ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; overflow: visible; scroll-snap-type: none; }
+  [data-variant="a"][data-qobiq] .nativ-tana [data-testid="zanjir-chizigi"] li > * { min-height: 0; padding: 4px 6px; font-size: 12px; }
+  [data-variant="a"][data-qobiq] .nativ-tana [data-testid="zanjir-chizigi"] li { flex-basis: auto; min-width: 0; }
+  /* Sahifa sarlavhasi va tugmalar qatori: sig'maganini keyingi qatorga tushiradi. */
+  [data-variant="a"][data-qobiq] .nativ-tana .fz-pagehead { padding: 10px var(--space-3, 12px) 8px; }
+  [data-variant="a"][data-qobiq] .nativ-tana .fz-pagehead__actions { flex-shrink: 1; min-width: 0; max-width: 100%; }
+  [data-variant="a"][data-qobiq] .nativ-tana .fz-pagehead__actions > * { max-width: 100%; flex-wrap: wrap; margin-left: 0; }
+  /* Tab qatorlari va keng bloklar: o'rash; jadval va kod bloklari o'z ichida skroll qiladi. */
+  [data-variant="a"][data-qobiq] .nativ-tana [role="tablist"] { flex-wrap: wrap; max-width: 100%; }
+  [data-variant="a"][data-qobiq] .nativ-tana nav[aria-label] { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  [data-variant="a"][data-qobiq] .nativ-tana > * { min-width: 0; max-width: 100%; }
+  [data-variant="a"][data-qobiq] .nativ-tana table { display: block; max-width: 100%; overflow-x: auto; }
+}
+/* Mobil: suzuvchi «AI yordamchi» tabbardagi «AI» tugmasini yopmasin — tabbar tepasida turadi (faqat /q). */
+@media (max-width: 767px) {
+  [data-variant="a"][data-qobiq] .ai-yordamchi-fab { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); right: 12px; }
+}

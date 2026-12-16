@@ -16,7 +16,7 @@
     "production_write_allowed":  false,
     "iframesiz":  {
                       "branch":  "claude/ia-a-iframesiz",
-                      "usul":  "qobiq/nativ: NativOyna (A pane sarlavhasi: orqaga, nom, amallar) + SanalYonaltirgich (react-router kontekstlari almashtiriladi, ikkinchi Router YO'Q). Sahifa kodi va mantiqi o'zgarmagan; /admin dagi RuxsatGuard + modul tekshiruvi + PTO ish maydoni saqlangan. Har asbob lazy.",
+                      "usul":  "qobiq/nativ: NativOyna (A pane sarlavhasi: orqaga, nom, amallar) + SanalYonaltirgich (react-router kontekstlari almashtiriladi, ikkinchi Router YO\u0027Q). Sahifa kodi va mantiqi o\u0027zgarmagan; /admin dagi RuxsatGuard + modul tekshiruvi + PTO ish maydoni saqlangan. Har asbob lazy.",
                       "native":  [
                                      "holat (Smeta va fakt, HolatNative + SmetaTree)",
                                      "fakt (FaktNative)",
@@ -27,15 +27,25 @@
                                      "logistika (WrapperLogistika: zayavka, sklad, birja)"
                                  ],
                       "iframe_qoldi":  [
-                                           "moliya (Obyekt -> Boshqa -> Pul; WrapperMoliya)",
-                                           "m29",
-                                           "f2 (import), f2-tarix, f2-reestr",
-                                           "obyektlar (Barcha obyektlar paneli, PaneOyna)",
-                                           "documents (Disk), hujjat-nazorat",
-                                           "smeta-studio, smeta-narxlash, nakrutka, narxlar, narx-*",
-                                           "buxgalteriya, hr, sotuv, tokenlar, kontragentlar va boshqa barcha /q/a/* yo'llari"
+                                           "nativ_2 ga qarang: faqat nativReestr.ts da yo\u0027q sahifalar iframe zaxirasida"
                                        ],
-                      "izoh":  "Native oyna ichidagi o'tish (Holat -> Fakt) oyna ichida qoladi; ro'yxatda yo'q /admin yo'li shu oynada iframe zaxirasiga tushadi."
+                      "izoh":  "Native oyna ichidagi o\u0027tish (Holat -\u003e Fakt) oyna ichida qoladi; ro\u0027yxatda yo\u0027q /admin yo\u0027li shu oynada iframe zaxirasiga tushadi.",
+                      "nativ_2":  {
+                                      "branch":  "claude/ia-a-nativ-2",
+                                      "url_sinxron":  "SanalYonaltirgich endi haqiqiy /q/a/\u003cyol\u003e joylashuvidan o\u0027qiydi va /admin/x ga o\u0027tishni /q/a/x ga yozadi: URL, F5, ulashish, brauzer orqaga ishlaydi. Obyekt sahifasi tugmalari ham /q/a/... ga o\u0027tadi.",
+                                      "yangi_native":  [
+                                                           "moliya",
+                                                           "f2 (import)",
+                                                           "f2-tarix",
+                                                           "f2-reestr",
+                                                           "m29",
+                                                           "dashboard (Barcha obyektlar, Bosh ichida)",
+                                                           "documents (Disk)"
+                                                       ],
+                                      "iframe_qoldi":  [
+                                                           "qolgan barcha /admin sahifalari (nativ/nativReestr.ts da yo\u0027q) AsbobOyna iframe zaxirasida"
+                                                       ]
+                                  }
                   },
     "owns":  [
                  "frontend/src/qobiq/",

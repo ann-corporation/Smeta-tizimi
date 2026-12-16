@@ -1,13 +1,12 @@
 /**
- * Iframesiz asbob oynasi (A pane): mavjud o'zi-to'liq /admin sahifasi (Holat, Fakt, F-2 tayyorlash, Nakopitelniy, AOSR, Shartnoma, Ta'minot)
- * to'g'ridan-to'g'ri /q ichida chiziladi — ikkinchi eski sarlavha/menyu YO'Q. Sahifa kodi va mantiqi o'zgarmaydi: u o'ziga o'rnatilgan
- * `/admin/...` yo'llar bilan ishlashi uchun alohida sanal yo'naltirgich (SanalYonaltirgich) ichida turadi (asboblar orasidagi o'tishlar — masalan Holat → Fakt —
- * oyna ichida qoladi; ro'yxatda yo'q yo'l -> eski iframe zaxirasi). /admin dagi RuxsatGuard + modul tekshiruvi va PTO ish maydoni
- * (obyekt/loyiha scope) aynan o'sha — faqat AdminShell o'rniga A pane sarlavhasi (orqaga, nom, amallar).
- * Og'ir kod faqat shu asbob ochilganda lazy yuklanadi.
+ * Iframesiz asbob oynasi (A pane): mavjud o'zi-to'liq /admin sahifalari (Holat, Fakt, F-2, Nakopitelniy, AOSR, Shartnoma, Ta'minot, Moliya,
+ * M-29, Disk, Obyektlar ...) to'g'ridan-to'g'ri /q ichida chiziladi — ikkinchi eski sarlavha/menyu YO'Q. Sahifa kodi va mantiqi o'zgarmaydi:
+ * `SanalYonaltirgich` unga o'ziga o'rnatilgan `/admin/...` yo'llarni ko'rsatadi va sahifadan sahifaga o'tish HAQIQIY /q URL ga yoziladi
+ * (F5, havola ulashish va brauzer «orqaga» to'g'ri ishlaydi). /admin dagi RuxsatGuard + modul tekshiruvi + PTO ish maydoni (obyekt/loyiha
+ * scope) aynan o'sha. Ro'yxatda yo'q yo'l — iframe zaxirasi. Og'ir kod faqat shu asbob ochilganda lazy yuklanadi.
  */
-import { Suspense, lazy, useRef, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
-import { Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { Suspense, lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { SahifaChegarasi } from '../../umumiy/ui/XatoChegarasi';
@@ -31,6 +30,14 @@ const KOMPONENT: Record<string, Komp> = {
   'aosr': lazy(() => import('../../test02/TestAosr')),
   'shartnoma-liniya': lazy(() => import('../../admin/sahifalar/ShartnomaLiniya')),
   'logistika': lazy(() => import('../../test02/WrapperLogistika')),
+  'moliya': lazy(() => import('../../test02/WrapperMoliya')),
+  'f2': lazy(() => import('../../admin/sahifalar/F2ImportV3')),
+  'f2-tarix': lazy(() => import('../../admin/sahifalar/F2TarixNative')),
+  'f2-reestr': lazy(() => import('../../admin/sahifalar/F2Reestr')),
+  'm29': lazy(() => import('../../admin/sahifalar/M29Native')),
+  'obyektlar': lazy(() => import('../../test02/TestObyektlar')),
+  'dashboard': lazy(() => import('../../admin/sahifalar/BossDashboard')),
+  'documents': lazy(() => import('../../hujjat-maydoni/HujjatMaydoni')),
 };
 
 /** /admin dagi AdminShell bilan bir xil: kompaniyada o'chirilgan modul sahifasi ochilmaydi, so'ng ruxsat qo'riqchisi. */
@@ -42,41 +49,37 @@ function ModulVaRuxsat() {
   return <RuxsatGuard />;
 }
 
-/** Ro'yxatda yo'q yo'l (masalan /admin/f2 import) — eski usul: iframe zaxirasi, oyna ichida. */
+/** Ro'yxatda yo'q yo'l — eski usul: iframe zaxirasi, oyna ichida. */
 function IframeZaxira() {
   const joy = useLocation();
   return <div className="min-h-0 flex-1"><AsbobOyna manzil={joy.pathname + joy.search} sarlavha={nativSarlavha(joy.pathname) ?? undefined} /></div>;
 }
 
+/** Ilova ichida (BrowserRouter `idx` > 0) oldingi yozuv bor -> haqiqiy «orqaga»; aks holda (to'g'ridan-to'g'ri kirish) ota sahifa. */
+function oldingiBor(): boolean {
+  try { const i = (window.history.state as { idx?: number } | null)?.idx; return typeof i === 'number' && i > 0; } catch { return false; }
+}
+
 function PaneBosh({ sarlavha, orqaga, amallar }: { sarlavha?: string; orqaga?: () => void; amallar?: ReactNode }) {
   const joy = useLocation();
   const navigate = useNavigate();
-  const tur = useNavigationType();
-  /* Sanal tarix chuqurligi: oyna ichidagi o'tishdan so'ng «orqaga» avval oyna ichida qaytaradi, so'ng ota (Asboblar/obyekt). */
-  const chuqur = useRef(0);
-  const oxirgiKalit = useRef(joy.key);
-  if (oxirgiKalit.current !== joy.key) {
-    oxirgiKalit.current = joy.key;
-    chuqur.current = tur === 'PUSH' ? chuqur.current + 1 : tur === 'POP' ? Math.max(0, chuqur.current - 1) : chuqur.current;
-  }
   const nom = nativSarlavha(joy.pathname) ?? sarlavha ?? t('Asbob');
   return (
     <div className="flex items-center gap-2 border-b border-border bg-surface px-2 py-2" data-testid="nativ-sarlavha">
-      <button type="button" aria-label={t('Orqaga')} data-testid="nativ-orqaga" onClick={() => { if (chuqur.current > 0) navigate(-1); else orqaga?.(); }}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-surface-2"><ArrowLeft size={18} aria-hidden="true" /></button>
-      <h2 className="min-w-0 truncate text-[15px] font-semibold" data-testid="nativ-nom">{nom}</h2>
-      {amallar && <div className="ml-auto flex min-w-0 items-center gap-2">{amallar}</div>}
+      <button type="button" aria-label={t('Orqaga')} data-testid="nativ-orqaga" onClick={() => { if (oldingiBor()) navigate(-1); else orqaga?.(); }}
+        className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-md hover:bg-surface-2"><ArrowLeft size={18} aria-hidden="true" /></button>
+      <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold" data-testid="nativ-nom">{nom}</h2>
+      {amallar && <div className="flex min-w-0 flex-none items-center gap-2">{amallar}</div>}
     </div>
   );
 }
 
-/** Oyna ichidagi yo'l o'zgarsa qobiq (ota) bilmaydi — faqat sarlavha yangilanadi; ota manzili kirish nuqtasida qoladi. */
-function Ichki({ sarlavha, orqaga, amallar }: { sarlavha?: string; orqaga?: () => void; amallar?: ReactNode }) {
+function Ichki({ sarlavha, orqaga, amallar, bosh }: { sarlavha?: string; orqaga?: () => void; amallar?: ReactNode; bosh: boolean }) {
   return (
-    <div className="flex h-full min-h-0 flex-col" data-testid="nativ-oyna">
-      <PaneBosh sarlavha={sarlavha} orqaga={orqaga} amallar={amallar} />
+    <div className="flex h-full min-h-0 flex-col" data-testid="nativ-oyna" data-obyekt-sarlavhada={bosh && amallar ? "1" : undefined}>
+      {bosh && <PaneBosh sarlavha={sarlavha} orqaga={orqaga} amallar={amallar} />}
       <PTOWorkspaceProvider>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="nativ-tana flex min-h-0 flex-1 flex-col overflow-y-auto" data-testid="nativ-tana">
           <Routes>
             <Route element={<SahifaChegarasi><ModulVaRuxsat /></SahifaChegarasi>}>
               {NATIV_ASBOBLAR.flatMap((a) => a.marshrut.map((m) => {
@@ -92,11 +95,14 @@ function Ichki({ sarlavha, orqaga, amallar }: { sarlavha?: string; orqaga?: () =
   );
 }
 
-/** `manzil` — mavjud `/admin/...` manzili (+ `?obyekt=` va h.k.). Manzil o'zgarsa oyna qayta quriladi. */
-export default function NativOyna({ manzil, sarlavha, orqaga, amallar }: { manzil: string; sarlavha?: string; orqaga?: () => void; amallar?: ReactNode }) {
+/**
+ * Sukut: joylashuv haqiqiy `/q/a/<yo'l>` URL dan olinadi (sahifalararo o'tish URL ga yoziladi). `manzil` (`/admin/...`) berilsa — qat'iy
+ * (Bosh ichidagi panel kabi, /q yo'li /admin yo'li emas): sahifadan chiqish baribir /q/a/... ga o'tadi. `bosh=false` — sarlavhasiz (ota o'z sarlavhasini chizadi).
+ */
+export default function NativOyna({ manzil, sarlavha, orqaga, amallar, bosh = true }: { manzil?: string; sarlavha?: string; orqaga?: () => void; amallar?: ReactNode; bosh?: boolean }) {
   return (
-    <SanalYonaltirgich key={manzil} boshlangich={manzil}>
-      <Ichki sarlavha={sarlavha} orqaga={orqaga} amallar={amallar} />
+    <SanalYonaltirgich manzil={manzil}>
+      <Ichki sarlavha={sarlavha} orqaga={orqaga} amallar={amallar} bosh={bosh} />
     </SanalYonaltirgich>
   );
 }

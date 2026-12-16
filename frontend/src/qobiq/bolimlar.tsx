@@ -174,7 +174,7 @@ function PaneOyna({ manzil, sarlavha }: { manzil: string; sarlavha: string }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2"><Orqaga nom={sarlavha} /><h2 className="text-base font-semibold">{sarlavha}</h2></div>
-      <div className="min-h-0 flex-1"><AsbobOyna manzil={manzil} sarlavha={sarlavha} /></div>
+      <div className="min-h-0 flex-1">{nativKalit(manzil) ? <Suspense fallback={<SahifaYuklanmoqda />}><NativOyna manzil={manzil} bosh={false} /></Suspense> : <AsbobOyna manzil={manzil} sarlavha={sarlavha} />}</div>
     </div>
   );
 }
@@ -191,19 +191,30 @@ export function AsbobYoli() {
   const asosiy = oynaManzili(splat, joy.search);
   const bogliq = !!asosiy && obyektSahifasiMi(asosiy);
   const urlObyekt = Number(new URLSearchParams(joy.search).get('obyekt')) || null;
-  const tanlangan = urlObyekt ?? (bogliq ? oxirgiObyektOl(uid, kid) : null);
+  const holatM = asosiy ? /^\/admin\/holat(?:\/(\d{1,12}))?(?:\?.*)?$/.exec(asosiy) : null;
+  const holatId = holatM?.[1] ? Number(holatM[1]) : null;
+  const tanlangan = holatM ? holatId : (urlObyekt ?? (bogliq ? oxirgiObyektOl(uid, kid) : null));
+  const holatYol = !!holatM;
+  const nativ = !!asosiy && !!nativKalit(asosiy);
   const manzil = asosiy && bogliq ? obyektQoshilgan(asosiy, tanlangan) : asosiy;
   const sahifa = asosiy ? SAHIFALAR.find((s) => s.yol === asosiy.split('?')[0]) : null;
   useEffect(() => {
     if (sahifa) oxirgiYoz(uid, kid, { tur: 'asbob', kalit: sahifa.kalit, nom: QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom, yol: joy.pathname });
   }, [sahifa?.kalit]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* Iframesiz sahifada oxirgi tanlangan obyekt URL ga yoziladi (sahifa ?obyekt= dan o'qiydi; havola ulashilganda ham qoladi). */
+  useEffect(() => {
+    if (!nativ || !bogliq || holatYol || urlObyekt || tanlangan == null) return;
+    const q = new URLSearchParams(joy.search); q.set('obyekt', String(tanlangan));
+    navigate(`${joy.pathname}?${q.toString()}`, { replace: true });
+  }, [nativ, bogliq, holatYol, urlObyekt, tanlangan, joy.pathname, joy.search, navigate]);
   const tanla = (id: number) => {
     oxirgiObyektYoz(uid, kid, id);
+    if (holatM) { navigate(`/q/a/holat/${id}${joy.search}`, { replace: true }); return; }
     const q = new URLSearchParams(joy.search); q.set('obyekt', String(id));
     navigate(`${joy.pathname}?${q.toString()}`, { replace: true });
   };
   const korinadi = obyektlar.filter((o) => o.id === tanlangan || !/^\s*SINOV\b/i.test(o.nom));
-  const tanlagich = bogliq ? (
+  const tanlagich = bogliq || holatM ? (
     <label className="ml-auto flex min-w-0 items-center gap-2 text-[14px] text-text-dim">
       {t('Obyekt')}:
       <select data-testid="asbob-obyekt" value={tanlangan ?? ''} onChange={(e) => { if (e.target.value) tanla(Number(e.target.value)); }}
@@ -213,12 +224,12 @@ export function AsbobYoli() {
       </select>
     </label>
   ) : null;
-  /* Iframesiz asboblar (Holat, Fakt, F-2, Nakopitelniy, AOSR, Shartnoma, Ta'minot): A pane sarlavhasi + sahifa to'g'ridan-to'g'ri. */
-  if (manzil && nativKalit(manzil)) {
+  /* Iframesiz asboblar (nativ/nativReestr.ts): A pane sarlavhasi + sahifa to'g'ridan-to'g'ri. */
+  if (nativ) {
     return (
       <div className="flex h-full min-h-0 flex-col" data-testid="asbob-nativ">
         <Suspense fallback={<SahifaYuklanmoqda />}>
-          <NativOyna manzil={manzil} sarlavha={sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined} orqaga={() => navigate('/q/asboblar')} amallar={tanlagich} />
+          <NativOyna sarlavha={sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined} orqaga={() => navigate('/q/asboblar')} amallar={tanlagich} />
         </Suspense>
       </div>
     );
