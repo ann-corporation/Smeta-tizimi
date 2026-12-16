@@ -26,16 +26,15 @@ export function SanalYonaltirgich({ manzil, children }: { manzil?: string; child
   const asl = tLoc.location;
   const navCtx = useMemo(() => {
     const n = tashqi.navigator;
-    return {
-      ...tashqi, static: false,
-      navigator: {
-        createHref: (to: To) => n.createHref(qobiqTo(to)),
-        encodeLocation: n.encodeLocation ? (to: To) => n.encodeLocation!(qobiqTo(to)) : undefined,
-        go: (d: number) => n.go(d),
-        push: (to: To, state?: unknown, opts?: Parameters<typeof n.push>[2]) => n.push(qobiqTo(to), state, opts),
-        replace: (to: To, state?: unknown, opts?: Parameters<typeof n.replace>[2]) => n.replace(qobiqTo(to), state, opts),
-      },
-    };
+    type Ruxsat = Parameters<typeof n.push>[2];
+    function createHref(to: To) { return n.createHref(qobiqTo(to)); }
+    function go(d: number) { n.go(d); }
+    function push(to: To, state?: unknown, opts?: Ruxsat) { n.push(qobiqTo(to), state, opts); }
+    function replace(to: To, state?: unknown, opts?: Ruxsat) { n.replace(qobiqTo(to), state, opts); }
+    const navigator = n.encodeLocation
+      ? { createHref, go, push, replace, encodeLocation: (to: To) => n.encodeLocation!(qobiqTo(to)) }
+      : { createHref, go, push, replace };
+    return { ...tashqi, static: false, navigator };
   }, [tashqi]);
   const locCtx = useMemo(() => {
     if (manzil) { const p = parsePath(manzil); return { location: { pathname: p.pathname ?? '/', search: p.search ?? '', hash: p.hash ?? '', state: null, key: 'qat-' + manzil }, navigationType: tLoc.navigationType }; }

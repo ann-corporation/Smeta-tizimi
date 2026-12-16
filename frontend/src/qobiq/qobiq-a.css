@@ -100,3 +100,7 @@
   [data-variant="a"][data-qobiq] .nativ-tana > * { min-width: 0; max-width: 100%; }
   [data-variant="a"][data-qobiq] .nativ-tana table { display: block; max-width: 100%; overflow-x: auto; }
 }
+/* Mobil: suzuvchi «AI yordamchi» tabbardagi «AI» tugmasini yopmasin — tabbar tepasida turadi (faqat /q). */
+@media (max-width: 767px) {
+  [data-variant="a"][data-qobiq] .ai-yordamchi-fab { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); right: 12px; }
+}
