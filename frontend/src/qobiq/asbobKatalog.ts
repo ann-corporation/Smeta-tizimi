@@ -4,7 +4,7 @@
  * birinchi ko'rinadigan sahifasi ochiladi; hech biri ko'rinmasa asbob yashirin. Sahifasi yo'q (`keyin`) asboblar bosilmaydi.
  */
 import {
-  Archive, Bot, BookOpen, Calculator, CalendarCheck, ClipboardCheck, ClipboardList, Coins, FileCheck, FileSignature, FileText, Gauge, History,
+  Archive, Bot, BookOpen, Calculator, CalendarCheck, Camera, CircleAlert, ClipboardCheck, ClipboardList, Coins, FileCheck, FileSignature, FileText, Gauge, HardHat, History,
   Landmark, ListChecks, Network, Package, Receipt, Replace, Scale, ShieldCheck, ShoppingCart, Sunrise, Table2, Tag, Truck, Users, Wallet, Warehouse,
   type LucideIcon,
 } from 'lucide-react';
@@ -21,7 +21,7 @@ type Katalog = { guruhlar: KatalogGuruh[]; asboblar: KatalogAsbob[] };
 export const ASBOB_KATALOG = (reestrJson as unknown as { asbobKatalog: Katalog }).asbobKatalog;
 
 const IKON: Readonly<Record<string, LucideIcon>> = {
-  Archive, Bot, BookOpen, Calculator, CalendarCheck, ClipboardCheck, ClipboardList, Coins, FileCheck, FileSignature, FileText, Gauge, History,
+  Archive, Bot, BookOpen, Calculator, CalendarCheck, Camera, CircleAlert, ClipboardCheck, ClipboardList, Coins, FileCheck, FileSignature, FileText, Gauge, HardHat, History,
   Landmark, ListChecks, Network, Package, Receipt, Replace, Scale, ShieldCheck, ShoppingCart, Sunrise, Table2, Tag, Truck, Users, Wallet, Warehouse,
 };
 export const katalogIkoni = (nom: string): LucideIcon => IKON[nom] ?? Package;

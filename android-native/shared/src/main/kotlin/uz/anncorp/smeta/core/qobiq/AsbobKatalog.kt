@@ -29,14 +29,22 @@ object AsbobKatalog {
     data class Nativ(val ilovaId: String? = null, val androidModul: String? = null)
 
     val NATIV: Map<String, Nativ> = linkedMapOf(
+        "smeta-fakt" to Nativ("smeta", "smeta"),
         "narx" to Nativ("narx", "narx"),
         "zamena" to Nativ(androidModul = "resurs"),
+        "fakt" to Nativ("fakt", "fakt"),
+        "foto" to Nativ("foto", "foto"),
         "f2" to Nativ("f2", "f2"),
         "aosr" to Nativ(androidModul = "aosr"),
         "nakop" to Nativ("nakop", "nakop"),
         "paket" to Nativ("hujjat", "hujjat"),
+        "aylanish" to Nativ("aylanish", "tasdiq"),
+        "nazorat" to Nativ(androidModul = "nazorat"),
+        "naryad" to Nativ(androidModul = "naryad"),
         "rahbar" to Nativ(androidModul = "rahbar"),
+        "pul" to Nativ("moliya", "moliya"),
         "svod" to Nativ(ilovaId = "tomonlar"),
+        "qarzdor" to Nativ("qarzdor", "qarzdor"),
         "ombor" to Nativ("ombor", "ombor"),
         "m29" to Nativ("m29", "m29"),
         "taminot" to Nativ("zayavka", "tender"),

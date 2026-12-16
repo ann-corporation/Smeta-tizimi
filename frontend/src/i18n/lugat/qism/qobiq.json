@@ -88,5 +88,14 @@
   "Obyektlar": { "ru": "Объекты", "en": "Objects" },
   "O‘qilmagan suhbatlar": { "ru": "Непрочитанные чаты", "en": "Unread chats" },
   "Bu yerda oxirgi ochganlaringiz turadi": { "ru": "Здесь будет то, что вы открывали недавно", "en": "Your recently opened items appear here" },
-  "Obyekt yoki asbobni oching — u shu yerda paydo bo‘ladi.": { "ru": "Откройте объект или инструмент — он появится здесь.", "en": "Open an object or a tool and it will show up here." }
+  "Obyekt yoki asbobni oching — u shu yerda paydo bo‘ladi.": { "ru": "Откройте объект или инструмент — он появится здесь.", "en": "Open an object or a tool and it will show up here." },
+  "Pul va to'lov": { "ru": "Деньги и оплата", "en": "Money and payments" },
+  "Smeta daraxti, qidiruv va qator fakti": { "ru": "Дерево сметы, поиск и факт по строке", "en": "Estimate tree, search and line actuals" },
+  "Bajarilgan ish hajmini kiritish": { "ru": "Ввод объёма выполненных работ", "en": "Enter completed work volume" },
+  "Ishga foto va dalil biriktirish": { "ru": "Прикрепить фото и подтверждение к работе", "en": "Attach photos and evidence to work" },
+  "Kiruvchi, xat va tasdiq navbati": { "ru": "Входящие, письма и очередь согласования", "en": "Incoming, letters and approval queue" },
+  "Texnadzor qabuli va qarori": { "ru": "Приёмка и решение технадзора", "en": "Supervision acceptance and decision" },
+  "Brigada topshirig'i": { "ru": "Задание бригаде", "en": "Crew assignment" },
+  "To'lov, xarajat va hisoblar": { "ru": "Платежи, расходы и счета", "en": "Payments, expenses and accounts" },
+  "Postavshik va subpudrat qarzlari": { "ru": "Долги поставщикам и субподрядчикам", "en": "Supplier and subcontractor debts" }
 }

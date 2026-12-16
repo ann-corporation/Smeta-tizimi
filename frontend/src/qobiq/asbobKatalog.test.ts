@@ -14,7 +14,7 @@ describe('Asboblar katalogi (Variant A, 08 §1.7)', () => {
     expect(ASBOB_KATALOG.guruhlar.map((g) => g.kod)).toEqual(['smeta', 'ijro', 'moliya', 'ombor', 'kadr', 'ai']);
     const kodlar = ASBOB_KATALOG.asboblar.map((a) => a.kod);
     expect(new Set(kodlar).size).toBe(kodlar.length);
-    expect(ASBOB_KATALOG.asboblar).toHaveLength(26);
+    expect(ASBOB_KATALOG.asboblar).toHaveLength(34);
     for (const a of ASBOB_KATALOG.asboblar) expect(ASBOB_KATALOG.guruhlar.some((g) => g.kod === a.guruh), a.kod).toBe(true);
   });
 
@@ -34,9 +34,16 @@ describe('Asboblar katalogi (Variant A, 08 §1.7)', () => {
     expect(matn.filter((m) => !(m in ru) || !(m in en))).toEqual([]);
   });
 
-  it('guruh nomlari Windows/Android AsbobKatalog.kt bilan bir xil', () => {
+  // Arxitektura o'zgardi: Windows/Android `AsbobKatalog.kt` endi guruh va asboblarni o'zi yozmaydi, shu reestrning `asbobKatalog` bo'limidan o'qiydi.
+  // Eski tekshiruv (Kotlin matnida literal `AsbobGuruh("kod", "nom")`) o'rniga: Kotlin manbasi reestrdan o'qishini va qattiq ro'yxat yo'qligini tasdiqlaymiz;
+  // mazmuniy paritet (guruh, asbob, ikon, tartib) Kotlin tomonida `QobiqParitetTest` (sayt JSON ini o'zi o'qiydi).
+  it('AsbobKatalog.kt reestrdagi asbobKatalog dan o\u2018qiydi va qattiq guruh/asbob ro\u2018yxati yo\u2018q', () => {
     const kt = readFileSync(resolve(__dirname, '../../../android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/qobiq/AsbobKatalog.kt'), 'utf8');
-    for (const g of ASBOB_KATALOG.guruhlar) expect(kt.includes(`AsbobGuruh("${g.kod}", "${g.nom.replace(/'/g, "'")}")`), g.kod).toBe(true);
+    expect(kt).toContain('asbobKatalog');
+    expect(kt).toContain('QobiqIlova.reestr');
+    expect(kt, 'qattiq guruh ro\u2018yxati qaytmasin').not.toMatch(/AsbobGuruh\(\s*"/);
+    expect(kt, 'qattiq asbob ro\u2018yxati qaytmasin').not.toMatch(/AsbobTavsif\(\s*"/);
+    for (const g of ASBOB_KATALOG.guruhlar) expect(kt.includes(`"${g.nom}"`), `${g.kod}: guruh nomi Kotlinda yozilgan bo\u2018lmasligi kerak`).toBe(false);
   });
 
   it('superadmin: hamma guruh va asbob (sahifasi bor — havola, yo‘q — Keyin); ruxsatsiz rol: faqat sahifasi ko‘rinadiganlar', () => {
