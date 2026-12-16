@@ -41,7 +41,7 @@ function vaqtMatn(ms: number): string {
 
 function Avatar({ nom, guruh }: { nom: string; guruh?: boolean }) {
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-sm font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-100">
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-3 text-sm font-semibold text-text">
       {guruh ? <Users size={18} /> : (nom.trim()[0] ?? '?').toUpperCase()}
     </div>
   );
@@ -152,20 +152,20 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boole
 
   const bosOyna = bosh && !ochiq ? bosh.oyna : <div className="m-auto text-sm text-slate-400">{ochiq ? t('Suhbat topilmadi.') : t('Suhbatni tanlang')}</div>;
   return (
-    <div className={`flex min-h-0 overflow-hidden border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 ${qobiq ? 'h-full flex-1' : 'h-[calc(100dvh-4rem)] rounded-lg border'}`}>
-      <aside className={`${ochiq || bosh?.oynaOchiq ? 'hidden md:flex' : 'flex'} w-full flex-col border-r border-slate-200 ${bosh ? 'md:w-[360px] md:flex-shrink-0' : 'md:w-80'} dark:border-slate-700`}>
-        <div className="flex items-center gap-2 border-b border-slate-200 p-3 dark:border-slate-700">
+    <div className={`flex min-h-0 overflow-hidden border-border bg-surface ${qobiq ? 'h-full flex-1' : 'h-[calc(100dvh-4rem)] rounded-lg border'}`}>
+      <aside className={`${ochiq || bosh?.oynaOchiq ? 'hidden md:flex' : 'flex'} w-full flex-col border-r border-border ${bosh ? 'md:w-[360px] md:flex-shrink-0' : 'md:w-80'}`}>
+        <div className="flex items-center gap-2 border-b border-border p-3">
           <h1 className="flex-1 text-base font-semibold">{bosh ? t('Mening ishim') : t('Suhbatlar')}</h1>
           {jamiOqilmagan(h) > 0 && <span className="rounded-full bg-blue-600 px-2 text-xs text-white">{jamiOqilmagan(h)}</span>}
           <span title={wsOchiq ? t('Onlayn') : t('Ulanmoqda…')} className={`h-2 w-2 rounded-full ${wsOchiq ? 'bg-emerald-500' : 'bg-amber-400'}`} />
-          <button className="rounded p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800" title={t('Maxfiylik')} aria-label={t('Maxfiylik')} onClick={() => setMaxfiylikOyna(true)}>
+          <button className="rounded p-1.5 hover:bg-surface-2" title={t('Maxfiylik')} aria-label={t('Maxfiylik')} onClick={() => setMaxfiylikOyna(true)}>
             <Lock size={18} />
           </button>
-          <button className="rounded p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800" title={t('Yangi suhbat')} aria-label={t('Yangi suhbat')} onClick={() => setYangiOyna(true)}>
+          <button className="rounded p-1.5 hover:bg-surface-2" title={t('Yangi suhbat')} aria-label={t('Yangi suhbat')} onClick={() => setYangiOyna(true)}>
             <MessageSquarePlus size={18} />
           </button>
         </div>
-        {!bosh && <label className="m-2 flex items-center gap-2 rounded-md bg-slate-100 px-2 py-1.5 dark:bg-slate-800">
+        {!bosh && <label className="m-2 flex items-center gap-2 rounded-md bg-surface-2 px-2 py-1.5">
           <Search size={16} className="text-slate-400" />
           <input className="w-full bg-transparent text-sm outline-none" placeholder={t('Qidirish')} value={qidiruv} onChange={e => setQidiruv(e.target.value)} />
         </label>}
@@ -174,7 +174,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boole
           <div className="flex gap-1 overflow-x-auto px-2 py-2" role="tablist" aria-label={t('Ro‘yxat turi')} data-testid="bosh-chiplar">
             {boshChiplar.map(c => (
               <button key={c.kod} type="button" role="tab" aria-selected={c.kod === faolBoshChip} data-testid={`bosh-chip-${c.kod}`} onClick={() => setBoshChip(c.kod)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${c.kod === faolBoshChip ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>{t(c.nom)}</button>
+                className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${c.kod === faolBoshChip ? 'bg-blue-600 text-white' : 'bg-surface-2 text-text'}`}>{t(c.nom)}</button>
             ))}
           </div>
         )}
@@ -182,7 +182,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boole
           <div className="flex gap-1 overflow-x-auto px-2 pb-2" role="tablist" aria-label={t('Suhbat turi')} data-testid="suhbat-chiplar">
             {chiplar.map(c => (
               <button key={c.kod} type="button" role="tab" aria-selected={c.kod === faolChip} data-testid={`chip-${c.kod}`} onClick={() => setChip(c.kod)}
-                className={`shrink-0 rounded-full px-3 py-1 text-xs ${c.kod === faolChip ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>{t(c.nom)}</button>
+                className={`shrink-0 rounded-full px-3 py-1 text-xs ${c.kod === faolChip ? 'bg-blue-600 text-white' : 'bg-surface-2 text-text'}`}>{t(c.nom)}</button>
             ))}
           </div>
         )}
@@ -193,7 +193,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boole
               const pinli = bosh.pinlar.includes(q.kalit);
               const pinTugma = (
                 <button type="button" aria-label={pinli ? t('Qadashni olib tashlash') : t('Qadab qo‘yish')} aria-pressed={pinli} data-testid={`pin-${q.kalit}`}
-                  onClick={() => bosh.onPin(q.kalit)} className={`shrink-0 rounded p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 ${pinli ? 'text-blue-600' : 'text-slate-300'}`}><Pin size={16} /></button>
+                  onClick={() => bosh.onPin(q.kalit)} className={`shrink-0 rounded p-1.5 hover:bg-surface-2 ${pinli ? 'text-blue-600' : 'text-slate-300'}`}><Pin size={16} /></button>
               );
               if (q.tur === 'obyekt') {
                 const o = q.obyekt;
@@ -203,8 +203,8 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boole
                 return (
                   <li key={q.kalit} className="flex items-center">
                     <button type="button" data-testid={`bosh-obyekt-${o.id}`} onClick={() => bosh.onObyekt(o.id)}
-                      className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 ${bosh.faolObyekt === o.id && !ochiq ? 'bg-blue-50 dark:bg-slate-800' : ''}`}>
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-lg dark:bg-slate-700" aria-hidden="true">🏗</div>
+                      className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-2 ${bosh.faolObyekt === o.id && !ochiq ? 'bg-surface-2' : ''}`}>
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-lg" aria-hidden="true">🏗</div>
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[15px] font-medium">{o.nom}</div>
                         <div className="truncate text-sm text-slate-500">{holat}{vaqt ? ` · ${vaqt}` : ''}</div>
@@ -219,7 +219,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boole
               const nom = q.chat.nom;
               return (
                 <li key={q.kalit} className="flex items-center">
-                  <button onClick={() => och(e.suhbat)} className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 ${e.suhbat === ochiq ? 'bg-blue-50 dark:bg-slate-800' : ''}`}>
+                  <button onClick={() => och(e.suhbat)} className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-2 ${e.suhbat === ochiq ? 'bg-surface-2' : ''}`}>
                     <Avatar nom={nom} guruh={e.turi === 'guruh'} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline gap-2">
@@ -244,7 +244,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boole
             const nom = suhbatNomi(h, e, t(NOMALUM));
             return (
               <li key={e.suhbat}>
-                <button onClick={() => och(e.suhbat)} className={`flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800 ${e.suhbat === ochiq ? 'bg-blue-50 dark:bg-slate-800' : ''}`}>
+                <button onClick={() => och(e.suhbat)} className={`flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-2 ${e.suhbat === ochiq ? 'bg-surface-2' : ''}`}>
                   <Avatar nom={nom} guruh={e.turi === 'guruh'} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
@@ -343,8 +343,8 @@ function SuhbatOynasi({ h, element, dispatch, yubor, ulanish, orqaga }: OynaProp
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-slate-200 p-3 dark:border-slate-700">
-        <button className="rounded p-1 hover:bg-slate-100 md:hidden dark:hover:bg-slate-800" aria-label={t('Orqaga')} onClick={orqaga}><ArrowLeft size={18} /></button>
+      <header className="flex items-center gap-3 border-b border-border p-3">
+        <button className="rounded p-1 hover:bg-surface-2 md:hidden" aria-label={t('Orqaga')} onClick={orqaga}><ArrowLeft size={18} /></button>
         <Avatar nom={nom} guruh={element.turi === 'guruh'} />
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold">{nom}</div>
@@ -359,7 +359,7 @@ function SuhbatOynasi({ h, element, dispatch, yubor, ulanish, orqaga }: OynaProp
           </div>
         ) : null}
       </header>
-      <div className="flex-1 space-y-1.5 overflow-y-auto bg-slate-50 p-3 dark:bg-slate-950">
+      <div className="flex-1 space-y-1.5 overflow-y-auto bg-bg p-3">
         {h.yana[id] && (
           <div className="text-center">
             <button disabled={yuklanmoqda} className="text-xs text-blue-600 underline disabled:opacity-50" onClick={() => void tarix(xabarlar?.[0]?.seq ?? null)}>{t('Oldingi xabarlar')}</button>
@@ -372,8 +372,8 @@ function SuhbatOynasi({ h, element, dispatch, yubor, ulanish, orqaga }: OynaProp
           const asl = x.javob_seq != null ? bySeq.get(x.javob_seq) : undefined;
           return (
             <div key={x.seq} className={`group flex ${meniki ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-sm shadow-sm ${meniki ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-800'}`}>
-                {!meniki && element.turi === 'guruh' && <div className="text-xs font-semibold text-blue-700 dark:text-blue-300">{muallifNomi(x.muallif)}</div>}
+              <div className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-sm shadow-sm ${meniki ? 'bg-blue-600 text-white' : 'bg-surface-2'}`}>
+                {!meniki && element.turi === 'guruh' && <div className="text-xs font-semibold text-info">{muallifNomi(x.muallif)}</div>}
                 {x.javob_seq != null && (
                   <div className={`mb-1 border-l-2 pl-2 text-xs ${meniki ? 'border-white/60 text-white/80' : 'border-blue-500 text-slate-500'}`}>
                     {asl ? `${muallifNomi(asl.muallif)}: ${asl.matn ?? t('o‘chirilgan')}` : t('Oldingi xabarga javob')}
@@ -405,17 +405,17 @@ function SuhbatOynasi({ h, element, dispatch, yubor, ulanish, orqaga }: OynaProp
         <div ref={pastki} />
       </div>
       {javob && (
-        <div className="flex items-center gap-2 border-t border-slate-200 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex items-center gap-2 border-t border-border bg-surface-2 px-3 py-1.5 text-xs">
           <Reply size={14} className="text-blue-600" />
           <span className="flex-1 truncate">{muallifNomi(javob.muallif)}: {javob.matn}</span>
           <button aria-label={t('Bekor qilish')} onClick={() => setJavob(null)}><X size={14} /></button>
         </div>
       )}
-      <form className="flex items-end gap-2 border-t border-slate-200 p-2 dark:border-slate-700" onSubmit={e => { e.preventDefault(); jonat(); }}>
+      <form className="flex items-end gap-2 border-t border-border p-2" onSubmit={e => { e.preventDefault(); jonat(); }}>
         <textarea
           rows={1} value={matn} onChange={e => setMatn(e.target.value)} placeholder={t('Xabar yozing…')}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); jonat(); } }}
-          className="max-h-40 min-h-[2.5rem] flex-1 resize-none rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+          className="max-h-40 min-h-[2.5rem] flex-1 resize-none rounded-md border border-border bg-surface-2 px-3 py-2 text-sm outline-none focus:border-blue-500"
         />
         <button type="submit" disabled={!matn.trim()} className="rounded-full bg-blue-600 p-2.5 text-white disabled:opacity-40" aria-label={t('Yuborish')}><Send size={18} /></button>
       </form>
@@ -473,14 +473,14 @@ function YangiSuhbat({ onYop, onOchildi }: { onYop: () => void; onOchildi: (id: 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={t('Yangi suhbat')} onClick={onYop}>
-      <div className="w-full max-w-md rounded-lg bg-white p-4 shadow-xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-md rounded-lg bg-surface p-4 shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="mb-3 flex items-center gap-2">
           <h2 className="flex-1 font-semibold">{guruh ? t('Yangi guruh') : t('Yangi suhbat')}</h2>
           <button className="text-xs text-blue-600 underline" onClick={() => setGuruh(g => !g)}>{guruh ? t('Shaxsiy suhbat') : t('Guruh yaratish')}</button>
           <button aria-label={t('Yopish')} onClick={onYop}><X size={18} /></button>
         </div>
         {yaratildi && (
-          <div className="mb-3 rounded-md bg-amber-50 p-3 text-sm dark:bg-slate-800">
+          <div className="mb-3 rounded-md bg-surface-2 p-3 text-sm">
             <p>{t('{n} kishi maxfiylik sozlamasi tufayli guruhga qo‘shilmadi. Ularga taklif havolasini yuborishingiz mumkin.', { n: yaratildi.taklif.length + yaratildi.yuborildi })}</p>
             {yaratildi.nusxa && <p className="mt-1 text-xs text-slate-600">{t('Ba’zilariga xabar yozib bo‘lmaydi — havolani o‘zingiz yuboring.')}</p>}
             <div className="mt-2 flex gap-3 text-xs">
@@ -490,8 +490,8 @@ function YangiSuhbat({ onYop, onOchildi }: { onYop: () => void; onOchildi: (id: 
             </div>
           </div>
         )}
-        {guruh && !yaratildi && <input className="mb-2 w-full rounded-md border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" placeholder={t('Guruh nomi')} value={nom} onChange={e => setNom(e.target.value)} maxLength={128} />}
-        <input autoFocus className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" placeholder={t('Ism, @username yoki telefon (kamida 3 belgi)')} value={soz} onChange={e => setSoz(e.target.value)} />
+        {guruh && !yaratildi && <input className="mb-2 w-full rounded-md border border-border bg-surface-2 px-3 py-2 text-sm" placeholder={t('Guruh nomi')} value={nom} onChange={e => setNom(e.target.value)} maxLength={128} />}
+        <input autoFocus className="w-full rounded-md border border-border bg-surface-2 px-3 py-2 text-sm" placeholder={t('Ism, @username yoki telefon (kamida 3 belgi)')} value={soz} onChange={e => setSoz(e.target.value)} />
         {guruh && tanlangan.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1">
             {tanlangan.map(p => <span key={p.id} className="flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-800">{p.ism}<button aria-label={t('Olib tashlash')} onClick={() => setTanlangan(s => s.filter(x => x.id !== p.id))}><X size={12} /></button></span>)}
@@ -504,7 +504,7 @@ function YangiSuhbat({ onYop, onOchildi }: { onYop: () => void; onOchildi: (id: 
             const bor = tanlangan.some(x => x.id === p.id);
             return (
               <li key={p.id}>
-                <button disabled={band} className="flex w-full items-center gap-3 rounded px-2 py-1.5 text-left hover:bg-slate-50 disabled:opacity-50 dark:hover:bg-slate-800"
+                <button disabled={band} className="flex w-full items-center gap-3 rounded px-2 py-1.5 text-left hover:bg-surface-2 disabled:opacity-50"
                   onClick={() => (guruh ? setTanlangan(s => (bor ? s.filter(x => x.id !== p.id) : [...s, p])) : void dm(p))}>
                   <Avatar nom={p.ism} />
                   <span className="flex-1 text-sm">{p.ism}{p.username ? <span className="text-slate-400"> @{p.username}</span> : null}{p.umumiy_kompaniya ? <span className="ml-1 text-xs text-slate-400">· {t('hamkasb')}</span> : null}</span>
