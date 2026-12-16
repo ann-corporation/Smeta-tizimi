@@ -1,45 +1,46 @@
 /**
- * Sanal (xotiradagi) yo'naltirgich: /q ning haqiqiy routeri ICHIDA ishlaydi (react-router ikkinchi <Router> ga yo'l qo'ymaydi, shuning uchun
- * MemoryRouter emas). Mavjud `/admin/...` sahifalari o'zlariga o'rnatilgan `/admin/...` yo'llar bilan (useNavigate, <Link>, useParams, useLocation)
- * o'zgarishsiz ishlashi uchun faqat Navigation/Location/Route kontekstlari alohida tarix bilan almashtiriladi. Sahifa orasidagi o'tishlar
- * (Holat -> Fakt) oyna ichida qoladi va /q manzilini o'zgartirmaydi.
+ * /admin yo'llarini /q ga ko'rsatuvchi yo'naltirgich qatlami: /q ning haqiqiy routeri ICHIDA ishlaydi (react-router ikkinchi <Router> ga
+ * yo'l qo'ymaydi, shuning uchun MemoryRouter emas). Mavjud `/admin/...` sahifalari o'zlariga o'rnatilgan `/admin/...` yo'llar bilan
+ * (useNavigate, <Link>, useParams, useLocation, useSearchParams) o'zgarishsiz ishlashi uchun Navigation/Location/Route kontekstlari almashtiriladi:
+ *  - joylashuv: haqiqiy `/q/a/<yo'l>?...` -> sahifa ko'radigan `/admin/<yo'l>?...` (yoki qat'iy `manzil`, masalan Bosh ichidagi panel);
+ *  - navigator: sahifa `/admin/x` ga o'tsa HAQIQIY tarixga `/q/a/x` yoziladi — URL, F5, ulashish va brauzer «orqaga» ishlaydi.
  */
-import { useContext, useMemo, useReducer, useRef, type ReactNode } from 'react';
-import { UNSAFE_LocationContext, UNSAFE_NavigationContext, UNSAFE_RouteContext, createPath, parsePath, type Location, type NavigationType, type To } from 'react-router-dom';
+import { useContext, useMemo, type ReactNode } from 'react';
+import { UNSAFE_LocationContext, UNSAFE_NavigationContext, UNSAFE_RouteContext, createPath, parsePath, type To } from 'react-router-dom';
 
-type Yozuv = Location;
-type Holat = { royxat: Yozuv[]; indeks: number; tur: NavigationType };
-type Amal = { t: 'push'; yozuv: Yozuv } | { t: 'replace'; yozuv: Yozuv } | { t: 'go'; n: number };
+const ADMIN = '/admin/';
+/** `/q/a/x` -> `/admin/x`. */
+export const adminYoliga = (p: string): string => (p.startsWith('/q/a/') ? ADMIN + p.slice('/q/a/'.length) : p === '/q/a' ? '/admin' : p);
+/** `/admin/x` -> `/q/a/x` (boshqa yo'llar o'zgarmaydi). */
+export const qobiqYoliga2 = (p: string): string => (p.startsWith(ADMIN) ? '/q/a/' + p.slice(ADMIN.length) : p);
 
-function reducer(h: Holat, a: Amal): Holat {
-  if (a.t === 'push') { const royxat = [...h.royxat.slice(0, h.indeks + 1), a.yozuv]; return { royxat, indeks: royxat.length - 1, tur: 'PUSH' as NavigationType }; }
-  if (a.t === 'replace') { const royxat = h.royxat.slice(); royxat[h.indeks] = a.yozuv; return { ...h, royxat, tur: 'REPLACE' as NavigationType }; }
-  const indeks = Math.min(h.royxat.length - 1, Math.max(0, h.indeks + a.n));
-  return indeks === h.indeks ? h : { ...h, indeks, tur: 'POP' as NavigationType };
+function qobiqTo(to: To): To {
+  if (typeof to === 'string') { const p = parsePath(to); return createPath({ ...p, pathname: p.pathname ? qobiqYoliga2(p.pathname) : p.pathname }); }
+  return to.pathname ? { ...to, pathname: qobiqYoliga2(to.pathname) } : to;
 }
 
-const yolga = (to: To): string => (typeof to === 'string' ? to : createPath(to));
-
-/** `boshlangich` — `/admin/...?...` manzili. */
-export function SanalYonaltirgich({ boshlangich, children }: { boshlangich: string; children: ReactNode }) {
+/** `manzil` berilsa — joylashuv shu `/admin/...` manziliga qat'iy (haqiqiy URL dan mustaqil); sahifadan chiqish baribir /q/a/... ga yoziladi. */
+export function SanalYonaltirgich({ manzil, children }: { manzil?: string; children: ReactNode }) {
   const tashqi = useContext(UNSAFE_NavigationContext);
-  const son = useRef(0);
-  const yarat = (to: To, state?: unknown): Yozuv => {
-    const p = typeof to === 'string' ? parsePath(to) : to;
-    return { pathname: p.pathname ?? '/', search: p.search ?? '', hash: p.hash ?? '', state: state ?? null, key: `s${son.current++}` };
-  };
-  const [h, yubor] = useReducer(reducer, undefined, (): Holat => ({ royxat: [yarat(boshlangich)], indeks: 0, tur: 'POP' as NavigationType }));
-  const navigator = useMemo(() => ({
-    createHref: (to: To) => yolga(to),
-    encodeLocation: (to: To) => { const p = typeof to === 'string' ? parsePath(to) : to; return { pathname: p.pathname ?? '', search: p.search ?? '', hash: p.hash ?? '' }; },
-    go: (n: number) => yubor({ t: 'go', n }),
-    push: (to: To, state?: unknown) => yubor({ t: 'push', yozuv: yarat(to, state) }),
-    replace: (to: To, state?: unknown) => yubor({ t: 'replace', yozuv: yarat(to, state) }),
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- yarat faqat ref sanaydi
-  }), []);
-  const joy = h.royxat[h.indeks];
-  const navCtx = useMemo(() => ({ ...tashqi, basename: '/', navigator, static: false }), [tashqi, navigator]);
-  const locCtx = useMemo(() => ({ location: joy, navigationType: h.tur }), [joy, h.tur]);
+  const tLoc = useContext(UNSAFE_LocationContext);
+  const asl = tLoc.location;
+  const navCtx = useMemo(() => {
+    const n = tashqi.navigator;
+    return {
+      ...tashqi, static: false,
+      navigator: {
+        createHref: (to: To) => n.createHref(qobiqTo(to)),
+        encodeLocation: n.encodeLocation ? (to: To) => n.encodeLocation!(qobiqTo(to)) : undefined,
+        go: (d: number) => n.go(d),
+        push: (to: To, state?: unknown, opts?: Parameters<typeof n.push>[2]) => n.push(qobiqTo(to), state, opts),
+        replace: (to: To, state?: unknown, opts?: Parameters<typeof n.replace>[2]) => n.replace(qobiqTo(to), state, opts),
+      },
+    };
+  }, [tashqi]);
+  const locCtx = useMemo(() => {
+    if (manzil) { const p = parsePath(manzil); return { location: { pathname: p.pathname ?? '/', search: p.search ?? '', hash: p.hash ?? '', state: null, key: 'qat-' + manzil }, navigationType: tLoc.navigationType }; }
+    return { location: { ...asl, pathname: adminYoliga(asl.pathname) }, navigationType: tLoc.navigationType };
+  }, [manzil, asl, tLoc.navigationType]);
   const routeCtx = useMemo(() => ({ outlet: null, matches: [], isDataRoute: false }), []);
   return (
     <UNSAFE_NavigationContext.Provider value={navCtx}>

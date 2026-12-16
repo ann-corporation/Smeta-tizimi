@@ -15,10 +15,10 @@ export function ObyektOptionlari<O extends ObyektLike & { kompaniya_id?: number 
     void ierarxiyaOl(kid).then((x) => { if (faol) setM(x); });
     return () => { faol = false; };
   }, [kid]);
-  if (!m) return <>{p.obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</>;
+  if (!m) return <>{p.obyektlar.map((o) => <option key={o.id} value={o.id} data-obyekt-opt="">{o.nom}</option>)}</>;
   return <>{obyektGuruhla(p.obyektlar, m).map((g) => (
     <optgroup key={g.kalit} label={guruhYorligi(g)}>
-      {g.obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+      {g.obyektlar.map((o) => <option key={o.id} value={o.id} data-obyekt-opt="">{o.nom}</option>)}
     </optgroup>
   ))}</>;
 }

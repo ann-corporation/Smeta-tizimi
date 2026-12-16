@@ -20,12 +20,6 @@ const PAKET: PaketXom = {
 vi.mock('../../api/t2-obyekt-paket', () => ({
   obyektPaketTekshir: vi.fn(async (_id: number, etag?: string) => { PAKET_CHAQIRUV.n += 1; PAKET_CHAQIRUV.etaglar.push(etag); return { ok: true, notModified: false, paket: PAKET, etag: 'W/"1"' }; }),
 }));
-/* Native A pane (qobiq/nativ) o'z testida tekshiriladi; bu yerda faqat OgirOyna unga to'g'ri manzil beradimi. */
-vi.mock('../nativ/NativOyna', () => ({
-  default: ({ manzil, orqaga }: { manzil: string; orqaga?: () => void }) => (
-    <div data-testid="nativ-stub" data-manzil={manzil}><button type="button" data-testid="nativ-stub-orqaga" onClick={orqaga}>Orqaga</button></div>
-  ),
-}));
 import { paketXotiraTozala } from './api';
 import { ObyektSahifa } from './ObyektSahifa';
 
@@ -52,11 +46,12 @@ function fetchMock(url: string, init?: RequestInit) {
 }
 
 const Joy = () => <span data-testid="joy">{useLocation().search}</span>;
+const JoyYol = () => { const l = useLocation(); return <span data-testid="joy-yol">{l.pathname + l.search}</span>; };
 function qur(tab: string | null = null, nk: NavKontekst = SUPER) {
   const qs = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qs}>
-      <MemoryRouter initialEntries={[`/q/bosh?o=5${tab ? `&tab=${tab}` : ''}`]}><ObyektSahifa obyekt={OBYEKT} tab={tab} nk={nk} /><Joy /></MemoryRouter>
+      <MemoryRouter initialEntries={[`/q/bosh?o=5${tab ? `&tab=${tab}` : ''}`]}><ObyektSahifa obyekt={OBYEKT} tab={tab} nk={nk} /><Joy /><JoyYol /></MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -111,7 +106,9 @@ describe('Sarlavha holatlari', () => {
     expect(await screen.findByTestId('tab-boshqa')).toBeTruthy();
     expect(['boshqa-f2', 'boshqa-pul', 'boshqa-ombor'].map((k) => !!screen.queryByTestId(k))).toEqual([true, true, true]);
     fireEvent.click(screen.getByTestId('boshqa-pul'));
-    expect((await screen.findByTestId('obyekt-ogir-oyna')).querySelector('iframe')?.getAttribute('src')).toBe('/admin/moliya?obyekt=5');
+    /* Moliya endi iframesiz: haqiqiy /q URL ga o'tiladi (F5, ulashish, orqaga ishlaydi). */
+    await waitFor(() => expect(screen.getByTestId('joy-yol').textContent).toBe('/q/a/moliya?obyekt=5'));
+    expect(screen.queryByTestId('obyekt-ogir-oyna')).toBeNull();
   });
 });
 
@@ -176,14 +173,11 @@ describe('Hujjatlar', () => {
       expect(PAKET_CHAQIRUV.n).toBe(0);
     } finally { vi.useRealTimers(); }
   });
-  it('og‘ir tugma bosilganda sahifa iframesiz (native A pane) ochiladi — obyekt bilan; «Orqaga» qaytaradi', async () => {
+  it('og‘ir tugma bosilganda sahifa iframesiz ochiladi: haqiqiy /q/a/... URL (obyekt bilan), «Orqaga» /q/bosh ga qaytaradi', async () => {
     qur('hujjatlar');
     fireEvent.click(await screen.findByTestId('hujjat-nakopitelniy'));
-    const oyna = await screen.findByTestId('obyekt-ogir-oyna');
-    expect(oyna.querySelector('iframe')).toBeNull();
-    expect((await screen.findByTestId('nativ-stub')).getAttribute('data-manzil')).toBe('/admin/nakopitelniy?obyekt=5');
-    fireEvent.click(screen.getByTestId('nativ-stub-orqaga'));
-    await waitFor(() => expect(screen.queryByTestId('obyekt-ogir-oyna')).toBeNull());
+    await waitFor(() => expect(screen.getByTestId('joy-yol').textContent).toBe('/q/a/nakopitelniy?obyekt=5'));
+    expect(screen.queryByTestId('obyekt-ogir-oyna')).toBeNull();
   });
   it('«Yangilash» — qo‘lda, ikkala so‘rovni qayta yuboradi', async () => {
     qur('hujjatlar');

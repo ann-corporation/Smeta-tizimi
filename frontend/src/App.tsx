@@ -448,7 +448,9 @@ export default function App() {
           <Route index element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqUy /></Suspense>} />
           <Route path="bosh" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBosh /></Suspense>} />
           {/* Eski yo'llar (xatcho'plar) -> Bosh. Tarmoq 5-bosqichgacha yashirin. */}
-          <Route path="suhbat" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSuhbat /></Suspense>} />`n          <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSuhbatgaYonalt /></Suspense>} />`n          <Route path="ai" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAi /></Suspense>} />
+          <Route path="suhbat" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSuhbat /></Suspense>} />
+          <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSuhbatgaYonalt /></Suspense>} />
+          <Route path="ai" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAi /></Suspense>} />
           <Route path="obyektlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />
           <Route path="obyektlar/:id" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />
           <Route path="tarmoq" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqTarmoq /></Suspense>} />
