@@ -136,6 +136,8 @@ object QobiqIlova {
         "aosr" to null,           // AOSR yaratish hali ilovada yo'q (PLATFORMA_PARITET §3 P1)
         "f2-reestr" to null,      // F2 Obyekt sahifasi «Hujjatlar» og'ir bandlari: ilovada alohida ekran yo'q — veb'da
         "nakopitelniy" to null,
+        "hujjat-nazorat" to null, // Obyekt -> Hujjatlar tugmasi (sahifa-joyi.json): ilovada alohida ekran yo'q — veb'da
+        "chizmalar" to null,
         "solishtiruv" to null,
         "dashboard" to null,      // rahbar paneli: Android'da alohida ekran, umumiy nav bandi yo'q
     )
@@ -161,6 +163,8 @@ object QobiqIlova {
         "shartnoma-liniya" to null,
         "f2-reestr" to null,
         "nakopitelniy" to null,
+        "hujjat-nazorat" to null,
+        "chizmalar" to null,
     )
 
     /** Saytdagi sahifa manzili qobiq ichida: har reestr kaliti `/admin/<kalit>` sahifasi, qobiqda `/q/a/<kalit>` (E4 «Veb'da ochish»). */

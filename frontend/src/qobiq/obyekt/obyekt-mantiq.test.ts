@@ -55,7 +55,7 @@ describe('Obyekt sahifasi — tablar (munosabat + ruxsat)', () => {
   });
   it('og‘ir hujjat tugmalari: AOSR, F-2 reestri, Nakopitelniy, Disk — shu obyekt bilan', () => {
     const x = hujjatTugmalari(BOSS, 77);
-    expect(x.map((y) => y.kod)).toEqual(['aosr', 'f2-reestr', 'nakopitelniy', 'disk']);
+    expect(x.map((y) => y.kod)).toEqual(['aosr', 'hujjat-nazorat', 'chizmalar', 'f2-reestr', 'nakopitelniy', 'disk']);
     for (const y of x) expect(y.manzil).toMatch(/^\/admin\/[a-z0-9-]+\?obyekt=77$/);
   });
 });

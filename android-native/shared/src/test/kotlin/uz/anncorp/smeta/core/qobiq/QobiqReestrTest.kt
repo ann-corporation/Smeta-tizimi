@@ -88,7 +88,7 @@ class QobiqReestrTest {
         assertTrue(t.filter { it.kod != "bitimlar" }.all { it.sahifa.native })
         assertFalse("Bitimlar ilovada o'z ekraniga ega emas — vebda", t.single { it.kod == "bitimlar" }.sahifa.native)
         assertEquals(listOf("bitimlar"), r.obyektSahifa.tablar.filter { it.faqatTomon }.map { it.kod })
-        assertEquals(listOf("aosr", "f2-reestr", "nakopitelniy", "disk"), r.obyektSahifa.hujjatTugmalari.map { it.kod })
+        assertEquals(listOf("aosr", "hujjat-nazorat", "chizmalar", "f2-reestr", "nakopitelniy", "disk"), r.obyektSahifa.hujjatTugmalari.map { it.kod })
     }
 
     @Test fun nomalum_maydonlar_buzmaydi() {

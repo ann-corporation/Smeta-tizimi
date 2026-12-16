@@ -20,6 +20,7 @@ import { initsiallar } from '../components/akkaunt/akkaunt-lib';
 import { t } from '../i18n/til';
 import { balansMatni, balansSoni, shaxsiyIshJoyi } from './balans';
 import { bolimIkoni } from './ikonlar';
+import { sahifaQidiruv, type SahifaQidiruv } from './sahifaJoyi';
 import { QOBIQ_REESTR, asboblarPanjarasi, korinadiganIshJoylari, qobiqTanlovQoy, type QoshishKorinadi } from './reestr';
 import { qatlamKorinadi } from './sozlama/ruxsat';
 import { useSozlamaKontekst } from './sozlama/useSozlamaKontekst';
@@ -207,14 +208,19 @@ export function QidiruvProvider({ children }: { children: ReactNode }) {
 export type QidiruvNatija = {
   obyektlar: { id: number; nom: string }[];
   asboblar: { kalit: string; nom: string; qobiqYol: string }[];
+  /** Eski /admin sahifalari (sahifa-joyi.json): asbob panjarasida to'g'ridan-to'g'ri yo'q ichki bo'lim/sozlama/yashirin sahifalar. */
+  sahifalar: SahifaQidiruv[];
 };
 /** Sof: obyekt (SINOV yashirin) va asbob nomi bo'yicha guruhlangan natija. */
 export function qidiruvNatijasi(q: string, obyektlar: readonly { id: number; nom: string }[], nk: NavKontekst, cheklov = 5): QidiruvNatija {
   const s = q.trim().toLocaleLowerCase();
-  if (!s) return { obyektlar: [], asboblar: [] };
+  if (!s) return { obyektlar: [], asboblar: [], sahifalar: [] };
+  const asboblar = asboblarPanjarasi(nk).flatMap((g) => g.sahifalar).filter((a) => a.nom.toLocaleLowerCase().includes(s)).slice(0, cheklov);
+  const korsatilgan = new Set(asboblar.map((a) => a.qobiqYol));
   return {
     obyektlar: obyektlar.filter((o) => !sinovNomiMi(o.nom) && o.nom.toLocaleLowerCase().includes(s)).slice(0, cheklov),
-    asboblar: asboblarPanjarasi(nk).flatMap((g) => g.sahifalar).filter((a) => a.nom.toLocaleLowerCase().includes(s)).slice(0, cheklov),
+    asboblar,
+    sahifalar: sahifaQidiruv(q, nk, cheklov).filter((x) => !korsatilgan.has(x.qobiqYol)),
   };
 }
 
@@ -251,6 +257,8 @@ export function QobiqQidiruv({ nk }: { nk: NavKontekst }) {
           {natija.obyektlar.map((o) => <button key={o.id} type="button" data-testid={`qidiruv-obyekt-${o.id}`} className={qatorStil} onClick={() => git(`/q/bosh?o=${o.id}`)}>🏗 {o.nom}</button>)}
           {natija.asboblar.length > 0 && <p className={sarlavha}>{t('Asboblar')}</p>}
           {natija.asboblar.map((a) => <button key={a.kalit} type="button" data-testid={`qidiruv-asbob-${a.kalit}`} className={qatorStil} onClick={() => git(a.qobiqYol)}>▦ {a.nom}</button>)}
+          {natija.sahifalar.length > 0 && <p className={sarlavha}>{t('Sahifalar')}</p>}
+          {natija.sahifalar.map((x) => <button key={x.kalit} type="button" data-testid={`qidiruv-sahifa-${x.kalit}`} className={qatorStil} onClick={() => git(x.qobiqYol)}>▤ {x.nom} <span className="text-text-dim">· {t(x.joyNomi)}</span></button>)}
           <button type="button" data-testid="qidiruv-hammasi" className={`${qatorStil} border-t border-border text-text-dim`}
             onClick={() => { setFokus(false); window.dispatchEvent(new CustomEvent('palitra:och')); }}>{t('Barcha sahifa va hujjatlardan izlash (Ctrl+K)')}</button>
         </div>
