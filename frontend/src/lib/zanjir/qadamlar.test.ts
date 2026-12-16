@@ -152,7 +152,7 @@ describe('zanjirKirishYasa (akt reestridan)', () => {
     expect(k.f2BuOyda).toBe(false);
     const f2 = zanjirHisobla(k).qadamlar.find((q) => q.id === 'f2')!;
     expect(f2.holat).toBe('not_started');
-    expect(f2.izoh).toBe('Bu oyda yo‘q · jami 1 ta tasdiqlangan F-2 (oxirgisi 2026-10)');
+    expect(f2.izoh).toBe('Bu oyda yo‘q · jami 1 ta pudratchi yakunlagan F-2 (oxirgisi 2026-10)');
   });
   it('fakt qoralama va saqlangan alohida sanaladi', () => {
     const k = zanjirKirishYasa({ obyekt: { jami: 5, narxsiz: 0 }, aktlar: [akt({}), akt({ holat: 'qoralama' })], oy: '2026-11' });
@@ -184,16 +184,16 @@ describe('zanjirHisobla — obyekt darajasi vs oy darajasi (Stella va haykal xat
   it('АОСР — obyekt darajasida jami soni; Slichitelniy — ochiq, farq va F-2 soni bilan', () => {
     expect(qadam('aosr')).toMatchObject({ holat: 'done', izoh: '34 ta AOSR, hammasi ishga bog‘langan' });
     expect(qadam('slichitelniy')).toMatchObject({ holat: 'not_started' }); // smeta (62 narxsiz) hozirgi qadam, slichitelniy bloklanmagan
-    expect(qadam('slichitelniy').izoh).toBe('9 qatorda farq bor · 3 ta tasdiqlangan F-2');
+    expect(qadam('slichitelniy').izoh).toBe('9 qatorda farq bor · 3 ta pudratchi yakunlagan F-2');
   });
   it('АОСР bog‘lanmaganlar soni ko‘rsatiladi', () => {
     const k = { ...stella(), aosrReestr: { jami: 34, boglanmagan: 5 } };
     expect(zanjirHisobla(k).qadamlar.find((q) => q.id === 'aosr')).toMatchObject({ holat: 'not_started', izoh: '34 ta AOSR, 5 tasi ishga bog‘lanmagan' });
   });
   it('F-2 va Forma 3 — «Bu oyda yo‘q» + yig‘ma (oxirgi oy), zanjirni to‘smaydi', () => {
-    expect(qadam('f2')).toMatchObject({ holat: 'not_started', izoh: 'Bu oyda yo‘q · jami 3 ta tasdiqlangan F-2 (oxirgisi 2026-03)' });
+    expect(qadam('f2')).toMatchObject({ holat: 'not_started', izoh: 'Bu oyda yo‘q · jami 3 ta pudratchi yakunlagan F-2 (oxirgisi 2026-03)' });
     expect(qadam('f3')).toMatchObject({ holat: 'not_started' });
-    expect(qadam('f3').izoh).toBe('Bu oyda yo‘q · jami 3 ta tasdiqlangan F-2 (oxirgisi 2026-03)');
+    expect(qadam('f3').izoh).toBe('Bu oyda yo‘q · jami 3 ta pudratchi yakunlagan F-2 (oxirgisi 2026-03)');
   });
   it('fakt qoralamasi ko‘rinadi, lekin saqlangan faktlar soni bilan', () => {
     expect(qadam('fakt').izoh).toBe('2 ta fakt qoralamada · 2 ta saqlangan');
@@ -203,8 +203,8 @@ describe('zanjirHisobla — obyekt darajasi vs oy darajasi (Stella va haykal xat
     const h = Object.fromEntries(zanjirHisobla(k).qadamlar.map((q) => [q.id, q]));
     expect(h.aosr).toMatchObject({ holat: 'blocked', izoh: 'Avval fakt kerak' });
     expect(h.f2).toMatchObject({ holat: 'blocked', izoh: 'Avval fakt kerak' });
-    expect(h.f3).toMatchObject({ holat: 'blocked', izoh: 'Avval F2 tasdiqlanishi kerak' });
-    expect(h.slichitelniy).toMatchObject({ holat: 'blocked', izoh: 'Avval F2 tasdiqlanishi kerak' });
+    expect(h.f3).toMatchObject({ holat: 'blocked', izoh: 'Avval F2 yakunlanishi kerak' });
+    expect(h.slichitelniy).toMatchObject({ holat: 'blocked', izoh: 'Avval F2 yakunlanishi kerak' });
   });
 });
 
@@ -235,10 +235,10 @@ describe('Nakopitelniy qadami (F-2 va Forma 3 orasida)', () => {
   it('tasdiqlangan F-2 bor — done, oxirgi F-2 oyi izohda; tavsiyani to‘smaydi', () => {
     const k = tayyor({ f2TasdiqJami: 3, f2OxirgiOy: '2026-03', f2TasdiqBuOyda: 0, f2BuOyda: false });
     expect(qadam(k, 'nakopitelniy')).toMatchObject({ holat: 'done' });
-    expect(qadam(k, 'nakopitelniy').izoh).toBe('2026-03 gacha tasdiqlangan F-2 lar asosida tayyor');
+    expect(qadam(k, 'nakopitelniy').izoh).toBe('2026-03 gacha pudratchi yakunlagan F-2 lar asosida tayyor');
   });
   it('F-2 umuman yo‘q — blocked (Avval F2 tasdiqlanishi kerak); noma‘lum — unknown, 0 emas', () => {
-    expect(qadam(tayyor({ f2TasdiqJami: 0, f2TasdiqBuOyda: 0 }), 'nakopitelniy')).toMatchObject({ holat: 'blocked', izoh: 'Avval F2 tasdiqlanishi kerak' });
+    expect(qadam(tayyor({ f2TasdiqJami: 0, f2TasdiqBuOyda: 0 }), 'nakopitelniy')).toMatchObject({ holat: 'blocked', izoh: 'Avval F2 yakunlanishi kerak' });
     expect(qadam(tayyor({ f2TasdiqJami: null, f2TasdiqBuOyda: null, f2BuOyda: null }), 'nakopitelniy').holat).toBe('unknown');
   });
 });

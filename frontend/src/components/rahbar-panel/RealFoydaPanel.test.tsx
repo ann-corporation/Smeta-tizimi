@@ -19,7 +19,7 @@ describe('Real foyda/zarar paneli', () => {
     expect(screen.getByTestId('pnl-joriy').textContent).toContain('—');
     expect(screen.getByTestId('pnl-joriy').textContent).not.toMatch(/\b0\b/);
     expect(screen.getByTestId('pnl-foyda').textContent).toContain('—');
-    expect(screen.getByTestId('pnl-sabab').textContent).toBe('Tasdiqlangan F2 yo‘q');
+    expect(screen.getByTestId('pnl-sabab').textContent).toBe('Pudratchi yakunlagan F2 yo‘q');
     expect(screen.getByTestId('pnl-qamrov').textContent).toContain('narxi topilmagan qatorlar');
     expect(screen.getByTestId('pnl-qamrov').textContent).toContain('boshqa hudud');
   });

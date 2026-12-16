@@ -2,6 +2,8 @@ import { useMemo, type CSSProperties } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
+import { useF2Rejim } from '../../lib/useF2Rejim';
 import type { NakopitelniyDavr, NakopitelniyJami, NakopitelniyQator } from '../../api/t2-nakopitelniy';
 import { katKesimJamiBilan, type KatKesim } from '../../lib/ustamali-summa';
 import { foizOl, nakBarglar, nakFaktJami, nakFaktSumma, smetaTaqsimot } from '../../lib/nakopitelniy-korinish';
@@ -32,6 +34,7 @@ export function NakopitelniyKpi({ jami, qatorlar, truncated, obyektId, kompaniya
 }) {
   // Svod yaxlit (20261113500000): belgili bo'lim avlodlariga ustama qo'llanmaydi; to'liq smeta — server kesimi (svod bilan).
   const ust = useUstamaliSumma(obyektId, { kompaniyaId });
+  const f2Rejim = useF2Rejim(kompaniyaId);
   const { korinishKesimi, faktKesimi, obyektKesim } = ust;
   /**
    * Fakt summasi — sahifadagi YAGONA jami (`nakFaktJami`, jadval pastki qatori va grafik bilan bir xil): barglar F2 narxida.
@@ -112,7 +115,7 @@ export function NakopitelniyKpi({ jami, qatorlar, truncated, obyektId, kompaniya
             <span className="fz-kpi__sub">{faktFoiz == null ? '—' : nisbatYoz(ef.fakt)}</span>
           </div>
           <div className="fz-kpi">
-            <span className="fz-kpi__label"><i style={{ background: 'var(--accent)' }} />{t('Jami tasdiqlangan F2')}</span>
+            <span className="fz-kpi__label"><i style={{ background: 'var(--accent)' }} />{f2Yorliq('jami', f2Rejim)}</span>
             <SummaJuft obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={jami.jami_tasdiqlangan_summa} katKesim={kesim?.f2} yorliq={t('F2, QQS bilan')} />
             <span className="fz-kpi__sub">{f2Foiz == null ? '—' : nisbatYoz(jami.jami_tasdiqlangan_summa)}</span>
           </div>
@@ -124,7 +127,7 @@ export function NakopitelniyKpi({ jami, qatorlar, truncated, obyektId, kompaniya
           <div className="fz-kpi">
             <span className="fz-kpi__label"><i style={{ background: ef.mumkin < 0 ? 'var(--warn)' : 'var(--ok)' }} />{ef.mumkin < 0 ? t('F2 faktdan oshgan (minus)') : t('Faktdan F2ga mumkin')}</span>
             <span style={{ color: ef.mumkin < 0 ? 'var(--warn)' : undefined }}><SummaJuft obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={ef.mumkin} katKesim={kesim?.mumkin} /></span>
-            <span className="fz-kpi__sub">{ef.mumkin < 0 ? t('Tasdiqlangan F2 kiritilgan faktdan katta: fakt to‘liq kiritilmagan bo‘lishi mumkin — tekshiring') : t('Fakt − tasdiqlangan F2')}</span>
+            <span className="fz-kpi__sub">{ef.mumkin < 0 ? f2Yorliq('faktdanKatta', f2Rejim) : f2Yorliq('faktMinus', f2Rejim)}</span>
           </div>
         </div>
 

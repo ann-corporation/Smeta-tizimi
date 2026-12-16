@@ -7,6 +7,9 @@
 import { useState } from 'react';
 import { t } from '../../i18n/til';
 import { FmtN } from '../../lib/format';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
+import { useF2Rejim } from '../../lib/useF2Rejim';
+import type { F2TasdiqRejimi } from '../../lib/f2-lifecycle-workflow';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
 import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
 import { usePnl, PNL_MANBALAR, type PnlManba, type PnlNatija } from '../../api/t2-rahbar-pnl';
@@ -18,8 +21,8 @@ const MANBA_NOMI: Record<PnlManba, () => string> = {
   prixod: () => t('Ombor kirimi (prixod)'),
   faktura: () => t('Buxgalteriya fakturasi'),
 };
-const SABAB: Record<string, () => string> = {
-  f2_yoq: () => t('Tasdiqlangan F2 yo‘q'),
+const SABAB: Record<string, (rejim: F2TasdiqRejimi) => string> = {
+  f2_yoq: (r) => f2Yorliq('yoq', r),
   smeta_yoq: () => t('Smeta yo‘q'),
   xarajat_toliq_emas: () => t('Xarajat to‘liq kiritilmagan'),
 };
@@ -29,6 +32,7 @@ const Pul = ({ v, cl = '' }: { v: number | null | undefined; cl?: string }) =>
 
 export function PnlTanasi({ n }: { n: PnlNatija }) {
   const q = n.qamrov;
+  const f2Rejim = useF2Rejim();
   const yoq = n.manba !== 'smeta' && n.joriy == null;
   return (
     <div className="grid gap-3 md:grid-cols-3" data-testid="pnl-tana">
@@ -52,7 +56,7 @@ export function PnlTanasi({ n }: { n: PnlNatija }) {
         <div className="text-[13px] text-text-mute tabular-nums">{t('ustamasiz')}: <Pul v={n.foyda.ustamasiz} /></div>
         <div className="mt-1 text-[13px] text-text-mute tabular-nums">
           {t('F2 yopilgan')}: <Pul v={n.f2?.ustamali} /> · {t('Xarajat')}: <Pul v={n.fakt.jami} />{n.fakt.mat.asos && <> ({t('material')}: {n.fakt.mat.asos === 'bux' ? t('buxgalteriya') : t('prixod')})</>}
-          {n.foyda.sabab && <> · <span data-testid="pnl-sabab">{(SABAB[n.foyda.sabab] ?? (() => n.foyda.sabab ?? ''))()}</span></>}
+          {n.foyda.sabab && <> · <span data-testid="pnl-sabab">{(SABAB[n.foyda.sabab] ?? (() => n.foyda.sabab ?? ''))(f2Rejim)}</span></>}
           {n.fakt.yetishmaydi.length > 0 && <> ({n.fakt.yetishmaydi.join(', ')})</>}
         </div>
       </div>

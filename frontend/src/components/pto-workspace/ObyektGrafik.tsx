@@ -4,6 +4,8 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import type { T2Obyekt } from '../../api/supabase';
 import { FmtN } from '../../lib/format';
 import { t } from '../../i18n/til';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
+import { useF2Rejim } from '../../lib/useF2Rejim';
 import type { FinancialTotals } from './financials';
 import { katSegmentlar, type KatSegment } from './kat-segmentlar';
 
@@ -68,6 +70,7 @@ function Qadam({ nom, ulush, rang, matn, boshlash }: { nom: string; ulush: numbe
 /** Obyekt progressi: smeta (100%) → F2 tasdiqlangan → fakt. Noma’lum qiymat — bo‘sh chiziq va «—». */
 export function ProgressQadam({ fin }: { fin: FinancialTotals }) {
   const { smeta, f2, fakt } = fin;
+  const f2Rejim = useF2Rejim();
   const asos = smeta.present > 0 && smeta.known > 0 ? smeta.known : null;
   const ul = (a: { present: number; known: number }) => (asos == null || a.present === 0 ? null : a.known / asos);
   const f2u = ul(f2), faktu = ul(fakt);
@@ -75,7 +78,7 @@ export function ProgressQadam({ fin }: { fin: FinancialTotals }) {
   return (
     <div className="flex flex-col gap-1.5" aria-label={t('Smeta → F2 → fakt progressi')}>
       <Qadam nom={t('Smeta')} ulush={asos == null ? null : 1} rang="var(--text-dim)" matn={asos == null ? '—' : '100%'} boshlash={0} />
-      <Qadam nom={t('F2 tasdiqlangan')} ulush={f2u} rang="var(--accent)" matn={pct(f2u)} boshlash={0.1} />
+      <Qadam nom={f2Yorliq('f2Holat', f2Rejim)} ulush={f2u} rang="var(--accent)" matn={pct(f2u)} boshlash={0.1} />
       <Qadam nom={t('Fakt')} ulush={faktu} rang="var(--info)" matn={pct(faktu)} boshlash={0.2} />
     </div>
   );
@@ -86,6 +89,7 @@ export type StackQator = { kalit: string; nom: string; fin: FinancialTotals };
 /** Loyiha/shartnoma darajasidagi stack ustunlar: F2 | fakt (F2 siz) | qoldiq. Faqat smetasi ma’lum qatorlar. */
 export function LoyihaStack({ qatorlar }: { qatorlar: readonly StackQator[] }) {
   const kam = useReducedMotion();
+  const f2Rejim = useF2Rejim();
   const data = useMemo(() => qatorlar
     .filter((q) => q.fin.smeta.present > 0 && q.fin.smeta.known > 0)
     .map((q) => {
@@ -98,7 +102,7 @@ export function LoyihaStack({ qatorlar }: { qatorlar: readonly StackQator[] }) {
     .sort((a, b) => (b.f2 + b.faktOrtiq + b.qoldiq) - (a.f2 + a.faktOrtiq + a.qoldiq))
     .slice(0, 12), [qatorlar]);
   if (data.length < 1) return null;
-  const nomF2 = t('F2 tasdiqlangan'), nomFakt = t('fakt (F2 siz)'), nomQoldiq = t('qoldiq');
+  const nomF2 = f2Yorliq('f2Holat', f2Rejim), nomFakt = t('fakt (F2 siz)'), nomQoldiq = t('qoldiq');
   const tick = { fill: 'var(--text-mute)', fontSize: 11 };
   return (
     <section className="fz-panel" aria-label={t('Smeta bajarilishi — stack ustunlar')}>

@@ -6,6 +6,7 @@ import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { useForma3Holat, useIshOyi } from '../../lib/pto-markazi/useQadamMalumot';
 import { bugungiOy, faolOy } from '../../lib/pto-markazi/oy';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { useF2Rejim } from '../../lib/useF2Rejim';
 import { ZANJIR_YOL, zanjirHisobla, zanjirKirishYasa, zanjirRolKoradi, type QadamHolat, type ZanjirKirish, type ZanjirQadamId, type ZanjirTavsiya } from '../../lib/zanjir/qadamlar';
 
 /**
@@ -59,7 +60,8 @@ function Chizig({ obyektId: id, joriy, aosr, qoshimcha }: { obyektId: number; jo
    * hamma qadam «Noma'lum»; «Avval … kerak» (aniq to'siq) faqat tasdiqlangan obyektda chiqadi (NULL ≠ 0). */
   const tasdiqlangan = obyekt != null;
   const aktlar = tasdiqlangan ? io.malumot.aktlar : null;
-  const asos = { obyekt, aktlar, oy: io.oy, aosr: tasdiqlangan ? aosr : null, ...(tasdiqlangan ? qoshimcha : {}) };
+  const f2Rejim = useF2Rejim();
+  const asos = { obyekt, aktlar, oy: io.oy, aosr: tasdiqlangan ? aosr : null, f2Rejim, ...(tasdiqlangan ? qoshimcha : {}) };
   /* Forma 3 soni faqat shu oyda tasdiqlangan F2 bor bo'lsagina o'qiladi (mavjud kelishuv) — boshqa holatda null (noma'lum). */
   const f3Kerak = (zanjirKirishYasa(asos).f2TasdiqBuOyda ?? 0) > 0;
   const forma3 = useForma3Holat(id, io.oy, f3Kerak);

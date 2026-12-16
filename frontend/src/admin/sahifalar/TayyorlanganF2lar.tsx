@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { sbT2AktReestrOl, type T2AktReestr } from '../../api/supabase';
 import { f2ImportQilinganmi } from '../../lib/f2-manba';
 import { FmtN } from '../../lib/format';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
+import { useF2Rejim } from '../../lib/useF2Rejim';
 import { t } from '../../i18n/til';
 import { ZakazchigaYuborish } from '../zakazchik/ZakazchigaYuborish';
 
@@ -13,6 +15,7 @@ import { ZakazchigaYuborish } from '../zakazchik/ZakazchigaYuborish';
  */
 export function TayyorlanganF2lar({ kompaniyaId, obyektId, yangilash = 0 }: { kompaniyaId?: number | null; obyektId: number; yangilash?: number }) {
   const [aktlar, setAktlar] = useState<T2AktReestr[] | null>(null);
+  const rejim = useF2Rejim(kompaniyaId);
   useEffect(() => {
     let faol = true;
     setAktlar(null);
@@ -37,8 +40,8 @@ export function TayyorlanganF2lar({ kompaniyaId, obyektId, yangilash = 0 }: { ko
             <span className="font-medium text-text">№ {a.raqam || '—'}</span>
             <span className="text-text-dim">{a.oy?.slice(0, 7)}</span>
             <span className="tabular-nums text-text-dim"><FmtN val={a.hujjat_jami} /></span>
-            <span className={a.lifecycle_status === 'approved' ? 'text-ok' : 'text-warn'}>
-              {a.lifecycle_status === 'approved' ? t('tasdiqlangan') : a.holat === 'qoralama' ? t('qoralama') : a.lifecycle_status ?? a.holat}
+            <span className={a.lifecycle_status === 'approved' && rejim === 'korporativ' ? 'text-ok' : 'text-warn'}>
+              {a.lifecycle_status === 'approved' ? f2Yorliq('holat', rejim) : a.holat === 'qoralama' ? t('qoralama') : a.lifecycle_status ?? a.holat}
             </span>
             <span className="ml-auto flex items-center gap-2">
               {a.lifecycle_status === 'approved'

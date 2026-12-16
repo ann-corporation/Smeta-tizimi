@@ -7,6 +7,8 @@ import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
 import { HujjatTomonlariPanel, useHujjatTomonlari } from '../../umumiy/hujjat/HujjatTomonlari';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { FmtN } from '../../lib/format';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
+import { useF2Rejim } from '../../lib/useF2Rejim';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { diskJoy } from '../../lib/disk-joy';
 import { toast } from '../../umumiy/ui/Toast';
@@ -86,6 +88,7 @@ function Sessiya({ companyId, fixedObjectId }: { companyId: number; fixedObjectI
   const oid = Number(objectId) || null;
   // Svod yaxlit belgili obyektda butun smeta ustamalisi — server kesimi (yaxlit bo'limlar ustamasiz, QQS bir marta).
   const obyektKesim = useUstamaliSumma(oid, { kompaniyaId: companyId }).obyektKesim;
+  const f2Rejim = useF2Rejim(companyId);
   const smetaKesim = obyektKesim ?? katKesimYigish(kategoriyalar, k => k.kat, k => k.jamiSmetaSumma);
   const f2Kesim = katKesimYigish(kategoriyalar, k => k.kat, k => k.jamiF2Summa);
   return (
@@ -104,7 +107,7 @@ function Sessiya({ companyId, fixedObjectId }: { companyId: number; fixedObjectI
         <>
           <section className="fz-card fz-kpis p-4" aria-label={t('Resurs vedomosti jami')} data-testid="resurs-kpi">
             <div className="fz-kpi"><span className="fz-kpi__label">{t('Smeta')}</span><SummaJuft obyektId={oid} ustamasiz={jamiSmeta} katKesim={smetaKesim} /></div>
-            <div className="fz-kpi"><span className="fz-kpi__label">{t('F2 (tasdiqlangan)')}</span><SummaJuft obyektId={oid} ustamasiz={jamiF2} katKesim={f2Kesim} /></div>
+            <div className="fz-kpi"><span className="fz-kpi__label">{f2Yorliq('qavs', f2Rejim)}</span><SummaJuft obyektId={oid} ustamasiz={jamiF2} katKesim={f2Kesim} /></div>
             <div className="fz-kpi"><span className="fz-kpi__label">{t('Qoldiq')}</span><b className="text-[14px] tabular-nums text-text"><FmtN val={jamiQoldiq} /></b><span className="fz-kpi__sub">{t('ustamasiz')}</span></div>
           </section>
           {jamiSmeta > 0 && (

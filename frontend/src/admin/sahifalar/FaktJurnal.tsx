@@ -32,6 +32,8 @@ import { foizQoll, ustunJoylash, ustunOqi } from '../../lib/fakt-foiz-grid';
 import { f2VersiyaKochirmaOl } from '../../api/t2-f2-versiya-kochirma';
 import { avvalgiBilanF2Qoldiq, avvalgiF2Xaritasi, kochmaganBor, type F2VersiyaKochirma } from '../../lib/f2-versiya-kochirma';
 import { t } from '../../i18n/til';
+import { f2Yorliq } from '../../lib/f2-holat-yorliq';
+import { useF2Rejim } from '../../lib/useF2Rejim';
 import { qidiruvKaliti } from '../../i18n/lotin-kirill';
 import { useHotkeys, yordamOch } from '../../lib/hotkeys/useHotkeys';
 import { inputdami, sarlavhaBilan } from '../../lib/hotkeys/core';
@@ -200,6 +202,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
   const [chiqModal, setChiqModal] = useState<ChiqarishQator | null>(null);
   // Svod yaxlit (ustama o'qishi bilan bir so'rov, react-query keshi) — bo'lim/obyekt summalari eksport modeli bilan bir xil.
   const { svodYaxlit } = useUstamaliSumma(obyektId, { kompaniyaId });
+  const f2Rejim = useF2Rejim(kompaniyaId);
   const yigindi = useMemo(() => faktYigindiHisobla(rows, states, bajarilmadi, svodYaxlit), [rows, states, bajarilmadi, svodYaxlit]);
   const [narxModal, setNarxModal] = useState<NarxlashQator | null>(null);
   const bajBekor = async (qatorId: number, nom: string) => {
@@ -661,7 +664,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
       {chiqRes
         ? <span className={`${sonKatak} text-text-mute`} data-testid={`ochiq-${q.id}`} title={t('Resurs ishdan chiqarilgan — F2 ga kirmaydi')}>—</span>
         : <span className={`${sonKatak} ${qoldiqOshdi ? 'font-semibold text-warn' : 'text-text'}`} data-testid={`ochiq-${q.id}`} title={t('Ochiq qoldiq = smeta − fakt − almashtirilgan − bajarilmaydi')}>{fmt(q.qoldiq)}</span>}
-      <span className="flex flex-col items-end leading-tight" data-testid={`f2mumkin-${q.id}`} title={t('F2 ga olish mumkin = fakt − tasdiqlangan F2')}>
+      <span className="flex flex-col items-end leading-tight" data-testid={`f2mumkin-${q.id}`} title={f2Yorliq('faktMinusTitle', f2Rejim)}>
         <span className={`${sonKatak} ${mumkin != null && mumkin > 1e-9 ? 'font-semibold text-[var(--accent-text)]' : 'text-text-mute'}`}>{fmt(mumkin)}</span>
         {f2Oldin != null && <span className="text-[10.5px] text-[var(--info)]" title={t('Tasdiqlangan F2 hajmi faktdan ko‘p — «Fakt = F2» bilan tenglash mumkin')}>{t('F2 faktdan +{n}', { n: fmt(f2Oldin) })}</span>}
       </span>
@@ -1204,7 +1207,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
                   {ustunSarlavha(t('Bajarilish'), t('fakt va F2, smetaga nisbatan'), { maydonlar: <>{FN(t('foiz'), 'foiz')}{FN(t('fakt'), 'fakt')}{FN(t('F2'), 'f2')}</> })}
                   {ustunSarlavha(t('Bu fakt'), t('+ bugun · = jami'), { ong: true, filtr: F('kiritma') })}
                   {ustunSarlavha(t('Ochiq qoldiq'), t('smeta − fakt'), { ong: true, title: t('Ochiq qoldiq = smeta − fakt − almashtirilgan − bajarilmaydi'), filtr: F('ochiq') })}
-                  {ustunSarlavha(t('F2 ga olish mumkin'), t('fakt − F2'), { ong: true, title: t('F2 ga olish mumkin = fakt − tasdiqlangan F2'), filtr: F('f2mumkin') })}
+                  {ustunSarlavha(t('F2 ga olish mumkin'), t('fakt − F2'), { ong: true, title: f2Yorliq('faktMinusTitle', f2Rejim), filtr: F('f2mumkin') })}
                   {ustunSarlavha(t('Fakt summasi'), t('ustamali · ustamasiz'), { ong: true, filtr: F('summa') })}
                   <span />
                 </div>
