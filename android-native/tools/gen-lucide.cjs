@@ -46,7 +46,9 @@ private fun lucide(name: String, vararg paths: String): ImageVector =
 object QIcons {
 `;
 for(const n of names){
- const src=fs.readFileSync(dir+n+'.mjs','utf8');
+ let src=fs.readFileSync(dir+n+'.mjs','utf8');
+ const alias=src.match(/export \{ default \} from '\.\/([\w-]+)\.mjs';/); // lucide aliases (file-signature -> file-pen-line): same drawing, keep the requested name
+ if(alias) src=fs.readFileSync(dir+alias[1]+'.mjs','utf8');
  const m=src.match(/const __iconNode = ([\s\S]*?);\nconst /);
  const node=(new Function('return '+m[1]))();
  const ds=node.map(([t,a])=>conv(t,a));

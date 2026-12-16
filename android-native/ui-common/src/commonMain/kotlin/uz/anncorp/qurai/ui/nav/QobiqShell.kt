@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -50,9 +51,23 @@ import uz.anncorp.qurai.ui.theme.Q
 data class QRailItem(val id: String, val title: String, val icon: ImageVector)
 
 /** One tool tile: [kalit] = site page key, [ilovaId] = the shared [QNav] item id (null = no screen of its own), [native] = opens inside this app (false = «Veb'da ochish»). */
-data class QAsbob(val kalit: String, val nom: String, val ilovaId: String?, val native: Boolean, val tavsif: String? = null, val keyin: Boolean = false)
+data class QAsbob(val kalit: String, val nom: String, val ilovaId: String?, val native: Boolean, val tavsif: String? = null, val keyin: Boolean = false, val ikon: String? = null)
 
-data class QAsbobGuruhi(val nom: String, val asboblar: List<QAsbob>)
+/** [ikon] = lucide name (QIcons.byName), [rang] = design-token tone of the registry (accent | ok | warn | danger | dim). */
+data class QAsbobGuruhi(val nom: String, val asboblar: List<QAsbob>, val ikon: String? = null, val rang: String = "accent")
+
+/** Soft background + foreground of a registry tone, from the generated tokens only (same mapping as the site's angUslubi). */
+@Composable
+fun asbobRang(rang: String): Pair<Color, Color> {
+    val c = Q.colors
+    return when (rang) {
+        "ok" -> c.okSoft to c.ok
+        "warn" -> c.warnSoft to c.warn
+        "danger" -> c.dangerSoft to c.danger
+        "dim" -> c.surface2 to c.textDim
+        else -> c.accentSoft to c.accentText
+    }
+}
 
 /** Icon of a tool: the shared [QNav] item icon when the app has the page, otherwise a lucide icon picked by the site page key. */
 fun QNav.asbobIcon(kalit: String, ilovaId: String?): ImageVector {
@@ -141,7 +156,7 @@ fun QQobiqShell(
 fun QAsboblar(
     groups: List<QAsbobGuruhi>, onOpen: (QAsbob) -> Unit, modifier: Modifier = Modifier, webLabel: String = "Veb", keyinLabel: String = "Keyin",
     searchHint: String = "Asbob qidirish: F-2, ombor, narx…", emptyText: String = "Asbob topilmadi",
-    icon: (QAsbob) -> ImageVector = { QNav.asbobIcon(it.kalit, it.ilovaId) }, initialQuery: String = "",
+    icon: (QAsbob) -> ImageVector = { a -> a.ikon?.let { QIcons.byName[it] } ?: QNav.asbobIcon(a.kalit, a.ilovaId) }, initialQuery: String = "",
 ) {
     val columns = if (Q.layout.wide) 3 else 2
     var q by remember(initialQuery) { mutableStateOf(initialQuery) }
@@ -151,10 +166,13 @@ fun QAsboblar(
         QSearchField(q, { q = it }, Modifier.fillMaxWidth(), placeholder = searchHint)
         if (shown.isEmpty()) Text(emptyText, style = Q.type.bodyMedium, color = Q.colors.textMute)
         shown.forEach { g ->
-            Text("${g.nom.uppercase()}  ·  ${g.asboblar.size}", style = Q.type.labelSmall, color = Q.colors.textMute)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                g.ikon?.let { QIcons.byName[it] }?.let { gi -> val (bg, fg) = asbobRang(g.rang); Box(Modifier.background(bg, Q.shape.medium).padding(4.dp)) { Icon(gi, null, Modifier.size(14.dp), tint = fg) } }
+                Text("${g.nom.uppercase()}  ·  ${g.asboblar.size}", style = Q.type.labelSmall, color = Q.colors.textMute)
+            }
             g.asboblar.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { a -> AsbobTile(a, icon(a), webLabel, keyinLabel, Modifier.weight(1f)) { onOpen(a) } }
+                    row.forEach { a -> AsbobTile(a, icon(a), g.rang, webLabel, keyinLabel, Modifier.weight(1f)) { onOpen(a) } }
                     repeat(columns - row.size) { Box(Modifier.weight(1f)) }
                 }
             }
@@ -163,11 +181,12 @@ fun QAsboblar(
 }
 
 @Composable
-private fun AsbobTile(a: QAsbob, icon: ImageVector, webLabel: String, keyinLabel: String, modifier: Modifier, onClick: () -> Unit) {
+private fun AsbobTile(a: QAsbob, icon: ImageVector, rang: String, webLabel: String, keyinLabel: String, modifier: Modifier, onClick: () -> Unit) {
     val c = Q.colors
+    val (rangBg, rangFg) = asbobRang(rang)
     QCard(modifier, onClick = if (a.keyin) null else onClick) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.background(if (a.keyin) c.surface2 else c.accentSoft, Q.shape.large).padding(10.dp)) { Icon(icon, null, Modifier.size(20.dp), tint = if (a.keyin) c.textMute else c.accentText) }
+            Box(Modifier.background(if (a.keyin) c.surface2 else rangBg, Q.shape.large).padding(10.dp)) { Icon(icon, null, Modifier.size(20.dp), tint = if (a.keyin) c.textMute else rangFg) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(a.nom, style = Q.type.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (a.keyin) c.textMute else c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 a.tavsif?.let { Text(it, style = Q.type.labelMedium, color = c.textMute, maxLines = 2, overflow = TextOverflow.Ellipsis) }

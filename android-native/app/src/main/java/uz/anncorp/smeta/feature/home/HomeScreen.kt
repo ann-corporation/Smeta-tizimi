@@ -52,7 +52,9 @@ import uz.anncorp.qurai.ui.nav.QNav
 import uz.anncorp.qurai.ui.nav.QNavSection
 import uz.anncorp.qurai.ui.nav.QQobiqShell
 import uz.anncorp.qurai.ui.nav.QRailItem
+import uz.anncorp.smeta.core.qobiq.QobiqBolimKorinish
 import uz.anncorp.smeta.core.qobiq.QobiqIlova
+import uz.anncorp.smeta.core.i18n.SiteI18n
 import androidx.compose.foundation.layout.navigationBarsPadding
 import uz.anncorp.smeta.core.data.NativeTarget
 import uz.anncorp.smeta.core.data.isBossRole
@@ -84,12 +86,20 @@ private fun navSections(): List<QNavSection> {
 private fun tabOfSection(id: String): Int = when (id) { "bugun" -> 3; "obyekt" -> 1; "hujjatlar" -> 2; "profil" -> 4; else -> 0 }
 private fun sectionOfTab(tab: Int): String = when (tab) { 3 -> "bugun"; 1 -> "obyekt"; 2 -> "hujjatlar"; 4 -> "profil"; else -> "yana" }
 
-/** Rail / bottom tabs of variant A: Bosh, Suhbat, Asboblar, AI, Men (5 tabs, as the prototype's tab bar). */
-private fun qobiqRail(bosh: String, suhbat: String, asboblar: String, ai: String, men: String): List<QRailItem> = listOf(
-    QRailItem("bosh", bosh, QIcons.House), QRailItem("suhbat", suhbat, QIcons.MessageSquare), QRailItem("asboblar", asboblar, QIcons.LayoutDashboard),
-    QRailItem("ai", ai, QIcons.Bot), QRailItem("profil", men, QIcons.User),
-)
+/**
+ * Rail / bottom tabs of variant A come from the shared registry v3 (`bolimlar("android")`, filtered by `kim`): no hard-coded list. The rail shows every section of this
+ * platform (Pult is web-only), the phone bottom bar those with `tabbar` (Kompaniya stays off it). Titles from the site's i18n copy.
+ */
+internal fun qobiqRail(w: Workplace?, til: String?, tabbar: Boolean = false): List<QRailItem> {
+    val k = QobiqBolimKorinish.kontekst(w)
+    val list = if (tabbar) QobiqBolimKorinish.tabbar("android", k) else QobiqBolimKorinish.rail("android", k)
+    return list.map { QRailItem(it.kod, SiteI18n.t(it.nom, til), QIcons.byName[it.belgi] ?: QIcons.House) }
+}
 
+/** Registry section code -> this app's tab (null: no screen of its own, the site page opens). */
+internal fun qobiqTabOf(kod: String): Int? = when (kod) { "bosh" -> 3; "men" -> 4; "suhbat" -> SUHBAT_TAB; "ai" -> AI_TAB; "asboblar" -> ASBOB_TAB; else -> null }
+
+internal fun qobiqKodOf(tab: Int): String = when (tab) { 3 -> "bosh"; 4 -> "men"; SUHBAT_TAB -> "suhbat"; AI_TAB -> "ai"; else -> "asboblar" }
 private data class Tab(@StringRes val label: Int, val icon: ImageVector)
 
 // 0 Apps (hub), 1 Objects, 2 Approvals, 3 Today, 4 Profile. Fact and Photo are hub modules (and live on the object card).
@@ -176,12 +186,17 @@ fun HomeScreen(
         Box(Modifier.padding(padding).imePadding().fillMaxSize()) {
             if (state.qobiq) {
                 // New shell: places from the site registry (Bosh, Asboblar) + the app's own Profil; a tool opened from Asboblar keeps "Asboblar" lit, Back returns to the grid.
-                val places = qobiqRail(stringResource(R.string.qu_rail_bosh), stringResource(R.string.qu_rail_suhbat), stringResource(R.string.qu_rail_asboblar), stringResource(R.string.qu_rail_ai), stringResource(R.string.qu_rail_men))
+                val til = androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0].language
+                val places = remember(state.selected, til) { qobiqRail(state.selected, til) }
+                val bottom = remember(state.selected, til) { qobiqRail(state.selected, til, tabbar = true) }
+                val ust: QobiqUstViewModel = hiltViewModel()
+                val ctxK = androidx.compose.ui.platform.LocalContext.current
                 if (tab != 3 && tab != 4 && tab != ASBOB_TAB && tab != SUHBAT_TAB && tab != AI_TAB) BackHandler { tab = ASBOB_TAB }
                 val keyboardOpen = androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
                 QQobiqShell(
-                    places, selected = when (tab) { 3 -> "bosh"; 4 -> "profil"; SUHBAT_TAB -> "suhbat"; AI_TAB -> "ai"; else -> "asboblar" },
-                    onSelect = { id -> tab = when (id) { "bosh" -> 3; "profil" -> 4; "suhbat" -> SUHBAT_TAB; "ai" -> AI_TAB; else -> ASBOB_TAB } },
+                    places, selected = qobiqKodOf(tab),
+                    onSelect = { id -> qobiqTabOf(id)?.let { tab = it } ?: ust.ochVeb(QobiqIlova.biletYol(id), "/q/$id") { ctxK.brauzerdaOch(it) } },
+                    bottomItems = bottom,
                     modifier = Modifier.navigationBarsPadding(), showBar = !keyboardOpen, badges = mapOf("bosh" to push.oqilmagan),
                 ) { content() }
             } else content()

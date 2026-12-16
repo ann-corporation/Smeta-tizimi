@@ -71,6 +71,8 @@ import uz.anncorp.smeta.core.data.scopedLeaves
 import uz.anncorp.smeta.core.data.Workplace
 import uz.anncorp.smeta.core.data.arr
 import uz.anncorp.smeta.core.qobiq.QobiqIlova
+import uz.anncorp.smeta.core.qobiq.QobiqBolimKorinish
+import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.AsbobKatalog
 import uz.anncorp.smeta.core.qobiq.AsbobTavsif
 import uz.anncorp.smeta.core.data.num
@@ -298,15 +300,11 @@ fun MainScreen(sv: Services, me: SessionUser) {
             Column(Modifier.width(420.dp).fillMaxHeight().background(Q.colors.surface)) { jarvisPanel() }
     }) else null
     if (qobiq) {
-        // Variant A (Telegram): rail = Bosh, Suhbat, Asboblar, AI, Men. Asboblar = the six groups of the A catalogue (AsbobKatalog); object tabs come from the site registry.
-        val railItems = remember(lang) {
-            listOf(
-                QRailItem("bosh", I18n.s("qu_rail_bosh", "Bosh", lang), QIcons.House), QRailItem("suhbat", I18n.s("qu_rail_suhbat", "Suhbat", lang), QIcons.MessageSquare),
-                QRailItem("asboblar", I18n.s("qu_rail_asboblar", "Asboblar", lang), QIcons.LayoutDashboard), QRailItem("ai", I18n.s("qu_rail_ai", "AI", lang), QIcons.Bot),
-                QRailItem("men", I18n.s("qu_rail_men", "Men", lang), QIcons.User),
-            )
-        }
-        // F2: same tab structure as the site's Obyekt page (Smeta va fakt, Fakt, Hujjatlar, Bitimlar). Windows has own screens for all but Bitimlar (Boshqa's F-2/Pul/Ombor are separate tabs here);
+        // Variant A (Telegram): the rail is built from the shared registry v3 (`bolimlar("windows")`, filtered by `kim`), not a hard-coded list: Pult is web-only, Kompaniya
+        // has no screen of its own yet (opens the signed site page). Titles come from the site's i18n copy. Asboblar = the groups of the registry catalogue (AsbobKatalog).
+        val kontekst = QobiqBolimKorinish.kontekst(p)
+        val bolimlar = remember(kontekst) { QobiqBolimKorinish.rail("windows", kontekst) }
+        val railItems = remember(lang, bolimlar) { bolimlar.map { QRailItem(it.kod, SiteI18n.t(it.nom, lang), QIcons.byName[it.belgi] ?: QIcons.House) } }        // F2: same tab structure as the site's Obyekt page (Smeta va fakt, Fakt, Hujjatlar, Bitimlar). Windows has own screens for all but Bitimlar (Boshqa's F-2/Pul/Ombor are separate tabs here);
         // Bitimlar (read-only deals) has none yet, so it is not shown here (opens on the web), nothing is invented.
         val tabs = remember(lang) { QobiqIlova.obyektTablariIlovada(Mod.ids) }
         val groups = remember(lang) { asbobGuruhlari(lang) }
@@ -317,6 +315,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
                 when (id) {
                     "bosh" -> openMod(Mod.Today.id)
                     "men" -> openMod(Mod.Settings.id)
+                    "kompaniya" -> uiScope.launch { openWebSigned(sv, "kompaniya") }
                     "asboblar" -> { qSection = "asboblar"; qTool = false }
                     "ai" -> { qSection = "ai"; focusTick++ }
                     else -> qSection = id
@@ -335,7 +334,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
                 qSection == "ai" -> if (p != null) Box(Modifier.fillMaxSize()) { jarvisPanel() } else QLoading()
                 qSection == "asboblar" && !qTool -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
                     QAsboblar(
-                        groups, { a -> AsbobKatalog.asboblar.firstOrNull { it.id == a.kalit }?.let(::openAsbob) }, icon = { asbobIkon(it.kalit) },
+                        groups, { a -> AsbobKatalog.asboblar.firstOrNull { it.id == a.kalit }?.let(::openAsbob) },
                         webLabel = I18n.s("qu_asb_veb", "Veb", lang), keyinLabel = I18n.s("qu_asb_keyin", "Keyin", lang),
                         searchHint = I18n.s("qu_asb_qidir", "Asbob qidirish: F-2, ombor, narx…", lang), emptyText = I18n.s("qu_asb_yoq", "Asbob topilmadi", lang),
                     )
