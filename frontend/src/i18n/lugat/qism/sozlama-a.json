@@ -1,0 +1,20 @@
+{
+  "Hisob": { "ru": "Аккаунт", "en": "Account" },
+  "Ilova": { "ru": "Приложение", "en": "App" },
+  "Ish joyi va hisob": { "ru": "Рабочее место и счёт", "en": "Workspace and balance" },
+  "Tashkilot": { "ru": "Организация", "en": "Organization" },
+  "Ish tartibi": { "ru": "Порядок работы", "en": "Workflow" },
+  "Nazorat": { "ru": "Контроль", "en": "Oversight" },
+  "Platforma": { "ru": "Платформа", "en": "Platform" },
+  "Pul va AI": { "ru": "Деньги и ИИ", "en": "Money and AI" },
+  "Boshqa": { "ru": "Прочее", "en": "Other" },
+  "Faqat platforma egalari": { "ru": "Только владельцы платформы", "en": "Platform owners only" },
+  "Ulanish holati serverdan keladi. Sozlanmagan integratsiya hech qachon «ulangan» deb ko‘rsatilmaydi.": { "ru": "Статус подключения приходит с сервера. Ненастроенная интеграция никогда не показывается как «подключена».", "en": "Connection status comes from the server. An unconfigured integration is never shown as “connected”." },
+  "Integratsiyalar holatini o‘qib bo‘lmadi.": { "ru": "Не удалось прочитать состояние интеграций.", "en": "Could not read integration status." },
+  "Hozircha ulangan integratsiya yo‘q.": { "ru": "Подключённых интеграций пока нет.", "en": "No connected integrations yet." },
+  "Tekshiruv ma‘lumoti yo‘q": { "ru": "Данных о проверке нет", "en": "No check data" },
+  "Oxirgi tekshiruv": { "ru": "Последняя проверка", "en": "Last check" },
+  "Integratsiyalar": { "ru": "Интеграции", "en": "Integrations" },
+  "Yuklanmoqda…": { "ru": "Загрузка…", "en": "Loading…" },
+  "Orqaga": { "ru": "Назад", "en": "Back" }
+}
