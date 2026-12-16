@@ -6,6 +6,7 @@ import { NAV_SAHIFALAR } from '../lib/nav/navReestr';
 import type { NavKontekst } from '../lib/nav/navFiltr';
 import { ASBOB_KATALOG } from './asbobKatalog';
 import { QOBIQ_REESTR, oynaManzili } from './reestr';
+import { BITIM_TABLAR } from './bitim/bitimTablar';
 import { ICHKI_TABLAR, SAHIFA_JOYI, sahifaJoyiHisobot, sahifaQidiruv, sahifaQidiruvIndeksi, type Joy, type SahifaYozuv } from './sahifaJoyi';
 
 /**
@@ -26,6 +27,8 @@ function qMarshrutlar(): { aniq: Set<string>; prefiks: Set<string> } {
   for (const m of blok.matchAll(/path="([^"*]+?)(\/\*)?"/g)) (m[2] ? prefiks : aniq).add(m[1]);
   return { aniq, prefiks };
 }
+
+const bitimPaneManbasi = () => src('qobiq/bitim/BitimSahifaOyna.tsx');
 
 function joyXatosi(kalit: string, j: Joy, r: ReturnType<typeof qMarshrutlar>, sahifaKaliti: string | null): string | null {
   if (j.tur === 'asbob') {
@@ -49,6 +52,15 @@ function joyXatosi(kalit: string, j: Joy, r: ReturnType<typeof qMarshrutlar>, sa
       || (j.kod === 'boshqa' && o.boshqaTugmalari.some((x) => x.sahifa === sahifaKaliti));
     return ochadi ? null : `${kalit}: obyekt tabi ${j.kod} bu sahifani ochmaydi`;
   }
+  if (j.tur === 'bitim') {
+    if (!r.prefiks.has('bitim') && !r.aniq.has('bitim')) return `${kalit}: /q/bitim marshruti App.tsx da yo'q`;
+    const tab = BITIM_TABLAR.find((x) => x.kod === j.kod);
+    if (!tab) return `${kalit}: bitim tabi yo'q: ${j.kod}`;
+    if (sahifaKaliti && tab.sahifa !== sahifaKaliti) return `${kalit}: bitim tabi ${j.kod} boshqa sahifani ochadi (${tab.sahifa})`;
+    if (!bitimPaneManbasi().includes(`'${tab.sahifa}':`)) return `${kalit}: BitimSahifaOyna.tsx da ${tab.sahifa} komponenti yo'q (tab ochilmaydi)`;
+    if (!src('App.tsx').includes(`path="${tab.sahifa}"`)) return `${kalit}: /admin/${tab.sahifa} marshruti App.tsx da yo'q`;
+    return null;
+  }
   if (!r.aniq.has(j.kod) && !r.prefiks.has(j.kod)) return `${kalit}: /q/${j.kod} marshruti App.tsx da yo'q`;
   return null;
 }
@@ -62,10 +74,7 @@ function yozuvXatolari(kalit: string, y: SahifaYozuv, r: ReturnType<typeof qMars
     return xato;
   }
   for (const j of [y.joy!, ...(y.qoshimcha ?? [])]) { const e = joyXatosi(kalit, j, r, sahifaKaliti); if (e) xato.push(e); }
-  if (y.keyinBitim) {
-    if (!y.bitimJoyi || y.bitimJoyi.length < 8) xato.push(`${kalit}: keyinBitim uchun bitimJoyi (kelajak joyi) yozilsin`);
-    if (y.joy!.tur !== 'asbob' && y.joy!.tur !== 'obyektTab') xato.push(`${kalit}: keyinBitim vaqtincha uyi asbob yoki obyekt tabi bo'lsin`);
-  } else if (y.bitimJoyi) xato.push(`${kalit}: bitimJoyi faqat keyinBitim bilan`);
+  if (y.keyinBitim || y.bitimJoyi) xato.push(`${kalit}: keyinBitim/bitimJoyi endi yo'q — Bitim uyi (tur: bitim) yozilsin`);
   return xato;
 }
 
@@ -113,10 +122,15 @@ describe('Sahifa uyi guard (eski /admin menyusi -> /q)', () => {
     }
   });
 
-  it('keyinBitim: faqat Bitim suhbatiga ketadigan sahifalar (08), vaqtincha uyi bor', () => {
-    const bitim = Object.keys(SAHIFA_JOYI).filter((k) => SAHIFA_JOYI[k].keyinBitim).sort();
-    expect(bitim.length).toBeGreaterThan(0);
-    for (const k of bitim) expect(SAHIFA_JOYI[k].bitimJoyi, k).toBeTruthy();
+  it('Bitim uylari: 13 sahifa Bitim suhbatida (keyinBitim qolmadi); har tab bitta sahifaning uyi, sahifa-joyi.json bilan bir xil', () => {
+    expect(Object.keys(SAHIFA_JOYI).filter((k) => SAHIFA_JOYI[k].keyinBitim || SAHIFA_JOYI[k].bitimJoyi)).toEqual([]);
+    const bitimdagi = Object.entries(SAHIFA_JOYI).filter(([, y]) => y.joy?.tur === 'bitim').map(([k]) => k).sort();
+    expect(bitimdagi).toEqual(['laboratoriya', 'loyihachi', 'murojaatlar', 'nazorat', 'nazorat/jurnal', 'nazorat/tekshiruv', 'subpudrat', 'subpudratchi', 'taqdimlar', 'tender', 'tender-ochiq', 'yetkazuvchi', 'zakazchik']);
+    // Yetim tab yo'q: BITIM_TABLAR dagi har tab sahifa-joyi.json da aynan o'z kodi bilan uy sifatida yozilgan.
+    expect(BITIM_TABLAR.map((x) => x.sahifa).sort()).toEqual(bitimdagi);
+    for (const x of BITIM_TABLAR) expect(SAHIFA_JOYI[x.sahifa].joy, x.sahifa).toEqual({ tur: 'bitim', kod: x.kod });
+    // Tab turi/roli: bo'sh bo'lmasin (suhbatda ko'rinmaydigan, kabinetda bo'sh qoladigan tab bo'lmasin).
+    for (const x of BITIM_TABLAR) { expect(x.turlar.length, x.kod).toBeGreaterThan(0); expect(x.rollar.length, x.kod).toBeGreaterThan(0); }
   });
 
   it('qidiruv indeksi: superadmin uchun uyi bor har sahifa topiladi, manzil yaroqli /q yo‘li', () => {

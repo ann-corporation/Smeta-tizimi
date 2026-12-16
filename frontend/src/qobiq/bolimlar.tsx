@@ -19,6 +19,9 @@ import { nativKalit } from './nativ/nativReestr';
 import { useKutilmoqda } from './useKutilmoqda';
 import { useQobiqQidiruv } from './QobiqUstBar';
 import { usePushOqilmagan } from '../push/usePush';
+import { useQuery } from '@tanstack/react-query';
+import { bitimlarOl } from '../api/t2-bitim';
+import { BITIM_YOL } from './bitim/bitimTablar';
 import { boshObyekti, kutilganObyektBoyicha, type BoshObyekt } from './bosh';
 import {
   QOBIQ_REESTR, QOBIQ_UY, obyektQoshilgan, obyektSahifasiMi, oxirgiObyektOl, oxirgiObyektYoz, oxirgiOl, oxirgiYoz,
@@ -144,7 +147,14 @@ export function BoshBolim() {
 
 /** Suhbat bo'limi (v3): Bosh dagi suhbatlar qismi alohida bo'lim — mavjud SuhbatlarSahifa (qobiq rejimi, o'z qidiruvi va chiplari). Bosh o'zgarmaydi. */
 export function SuhbatBolim() {
-  return <Suspense fallback={<SahifaYuklanmoqda />}><SuhbatlarSahifa qobiq /></Suspense>;
+  const k = useKompaniya();
+  const navigate = useNavigate();
+  /* Bitim — ikki tomon orasidagi suhbat: Suhbat ro'yxati tepasidagi qadalgan qator (/q/bitim); soni mavjud /api/bitim ro'yxatidan (keshdan). */
+  const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
+  const bitimlar = useQuery({ queryKey: ['qobiq-bitim', 'royxat', kid], enabled: kid != null, staleTime: 60_000, retry: false, refetchOnWindowFocus: false,
+    queryFn: async () => { const r = await bitimlarOl(kid as number); if (!r.ok) throw new Error(r.error); return r.natija; } });
+  const tepa = kid != null ? <div data-testid="suhbat-tepa" className="px-2 pt-1"><QatorTugma id="suhbat-bitimlar" belgi={Handshake} nom={t('Bitimlar')} son={bitimlar.data?.length} onClick={() => navigate(BITIM_YOL)} /></div> : null;
+  return <Suspense fallback={<SahifaYuklanmoqda />}><SuhbatlarSahifa qobiq tepa={tepa} /></Suspense>;
 }
 
 /**
