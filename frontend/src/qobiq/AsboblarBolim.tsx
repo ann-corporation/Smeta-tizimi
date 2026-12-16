@@ -1,0 +1,88 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Search } from 'lucide-react';
+import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
+import { t } from '../i18n/til';
+import { useNavKontekst } from './useNavKontekst';
+import { oxirgiOl, oxirgiYoz } from './reestr';
+import { asbobKatalogi, asbobMos, katalogIkoni, rangUslubi } from './asbobKatalog';
+
+/** «Asboblar» (Variant A): guruh chiplari + qidiruv + ikonkali kartalar (nom + bir qatorlik tavsif). Asbob sahifasi o'ng oynada (/q/a/…). */
+export function AsboblarBolim() {
+  const k = useKompaniya();
+  const nk = useNavKontekst();
+  const uid = k.foydalanuvchi?.id ?? null;
+  const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
+  const [guruh, setGuruh] = useState('hammasi');
+  const [q, setQ] = useState('');
+  const katalog = useMemo(() => asbobKatalogi(nk), [nk]);
+  const oxirgi = useMemo(() => oxirgiOl(uid, kid).filter((x) => x.tur === 'asbob').slice(0, 4), [uid, kid]);
+  const korinadi = katalog
+    .filter((g) => guruh === 'hammasi' || g.kod === guruh)
+    .map((g) => ({ ...g, asboblar: g.asboblar.filter((a) => asbobMos(a, q, t)) }))
+    .filter((g) => g.asboblar.length > 0);
+  const jami = katalog.reduce((n, g) => n + g.asboblar.length, 0);
+  const chip = (faol: boolean) => `h-9 flex-none rounded-full border px-3.5 text-[13px] font-medium ${faol ? 'border-transparent bg-accent text-on-accent' : 'border-border bg-surface hover:bg-surface-3'}`;
+  return (
+    <div className="h-full overflow-y-auto" data-testid="asboblar-panjara">
+      <div className="mx-auto max-w-[1100px] p-4 md:p-6">
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <h1 className="text-[24px] font-bold leading-tight">{t('Asboblar')}</h1>
+          <span className="text-[13px] text-text-dim">{jami}</span>
+          <label className="relative ml-auto min-w-[180px] flex-1 sm:max-w-[320px]">
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-dim" aria-hidden="true" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Asbob qidirish')} aria-label={t('Asbob qidirish')} data-testid="asbob-qidiruv"
+              className="h-10 w-full rounded-[10px] border border-border bg-surface-2 pl-9 pr-3 text-[15px] outline-none focus:border-accent" />
+          </label>
+        </div>
+        {katalog.length === 0 && <p className="text-[15px] text-text-dim">{t('Bu ish joyida ochiladigan asbob yo‘q.')}</p>}
+        {katalog.length > 0 && (
+          <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0" role="tablist" aria-label={t('Asbob guruhlari')}>
+            <button type="button" role="tab" aria-selected={guruh === 'hammasi'} data-testid="asbob-guruh-hammasi" className={chip(guruh === 'hammasi')} onClick={() => setGuruh('hammasi')}>{t('Hammasi')}</button>
+            {katalog.map((g) => <button key={g.kod} type="button" role="tab" aria-selected={guruh === g.kod} data-testid={`asbob-guruh-${g.kod}`} className={chip(guruh === g.kod)} onClick={() => setGuruh(g.kod)}>{t(g.nom)}</button>)}
+          </div>
+        )}
+        {oxirgi.length > 0 && guruh === 'hammasi' && !q && (
+          <section className="mb-5" data-testid="asboblar-oxirgi">
+            <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-text-dim">{t('Oxirgi ishlatilganlar')}</h2>
+            <div className="flex flex-wrap gap-2">
+              {oxirgi.map((x) => <Link key={x.kalit} to={x.yol} data-testid={`oxirgi-${x.kalit}`} className="rounded-full border border-border bg-surface px-3.5 py-2 text-[14px] font-medium hover:bg-surface-3">{x.nom}</Link>)}
+            </div>
+          </section>
+        )}
+        {katalog.length > 0 && korinadi.length === 0 && <p className="text-[15px] text-text-dim" data-testid="asbob-topilmadi">{t('Hech narsa topilmadi.')}</p>}
+        {korinadi.map((g) => {
+          const GIkon = katalogIkoni(g.ikon);
+          return (
+            <section key={g.kod} className="mb-6" data-testid={`asbob-bolim-${g.kod}`}>
+              <h2 className="mb-2 flex items-center gap-2 text-[15px] font-semibold">
+                <span className="grid h-7 w-7 place-items-center rounded-lg" style={rangUslubi(g.rang)} aria-hidden="true"><GIkon size={16} strokeWidth={1.9} /></span>
+                {t(g.nom)}<span className="text-[13px] font-normal text-text-dim">{g.asboblar.length}</span>
+              </h2>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {g.asboblar.map((a) => {
+                  const Ikon = katalogIkoni(a.ikon);
+                  const ichki = (
+                    <>
+                      <span className="grid h-11 w-11 flex-none place-items-center rounded-xl" style={rangUslubi(g.rang)} aria-hidden="true"><Ikon size={21} strokeWidth={1.8} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-semibold">{t(a.nom)}</span>
+                        <span className="block truncate text-[13px] text-text-dim">{t(a.tavsif)}</span>
+                      </span>
+                      {!a.sahifa && <span className="flex-none rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-semibold text-text-dim">{t('Keyin')}</span>}
+                    </>
+                  );
+                  const sinf = 'flex min-h-[68px] items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 text-left';
+                  return a.sahifa
+                    ? <Link key={a.kod} to={a.sahifa.qobiqYol} data-testid={`asbob-${a.kod}`} className={`${sinf} hover:bg-surface-3`}
+                        onClick={() => { const s = a.sahifa!; oxirgiYoz(uid, kid, { tur: 'asbob', kalit: s.kalit, nom: s.nom, yol: s.qobiqYol }); }}>{ichki}</Link>
+                    : <div key={a.kod} data-testid={`asbob-${a.kod}`} aria-disabled="true" className={`${sinf} opacity-70`}>{ichki}</div>;
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

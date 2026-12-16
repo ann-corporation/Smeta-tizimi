@@ -105,6 +105,45 @@
     "logistika": "Ombor",
     "smeta-studio": "Smeta studiyasi"
   },
+  "asbobKatalog": {
+    "izoh": "Variant A «Asboblar» (08 §1.7): 6 guruh, 27 asbob. `sahifalar` — sahifa kalitlari (birinchi KO'RINADIGANI ochiladi, ruxsat menyu filtri bilan); bo'sh + `keyin` — sahifasi yo'q, bosilmaydi. `rang` — dizayn token nomi (accent|ok|warn|danger|dim); `ikon` — lucide nomi.",
+    "guruhlar": [
+      {"kod":"smeta","nom":"Smeta va narx","ikon":"Calculator","rang":"accent"},
+      {"kod":"ijro","nom":"Ijro va hujjat","ikon":"FileText","rang":"ok"},
+      {"kod":"moliya","nom":"Moliya","ikon":"Coins","rang":"warn"},
+      {"kod":"ombor","nom":"Ombor va ta'minot","ikon":"Package","rang":"dim"},
+      {"kod":"kadr","nom":"Kadr","ikon":"Users","rang":"danger"},
+      {"kod":"ai","nom":"AI ishchilar","ikon":"Bot","rang":"accent"}
+    ],
+    "asboblar": [
+      {"kod":"smeta-studiya","guruh":"smeta","nom":"Smeta studiyasi","tavsif":"Smeta qatorlarini tahrirlash va narxlash","ikon":"Table2","sahifalar":["smeta-studio"]},
+      {"kod":"narx","guruh":"smeta","nom":"Narx manbalari","tavsif":"Narx manbasi, dalil va nazorat","ikon":"Tag","sahifalar":["narx-manbalari","narxlar","smeta-narxlash"]},
+      {"kod":"normativ","guruh":"smeta","nom":"Normativ qidiruv","tavsif":"ShNK, KMK va resurs normalari bo'yicha qidirish","ikon":"BookOpen","sahifalar":[],"keyin":true},
+      {"kod":"zamena","guruh":"smeta","nom":"Zamena va qo'shimcha ish","tavsif":"Material almashtirish va qo'shimcha ishlar","ikon":"Replace","sahifalar":["holat"]},
+      {"kod":"versiya","guruh":"smeta","nom":"Smeta versiyalari","tavsif":"Versiyalarni solishtirish va qaytarish","ikon":"History","sahifalar":["holat"]},
+      {"kod":"kalk","guruh":"smeta","nom":"Kalkulyatsiya (KP, GTD)","tavsif":"Tijorat taklifi va bojxona kalkulyatsiyasi","ikon":"Calculator","sahifalar":[],"keyin":true},
+      {"kod":"f2","guruh":"ijro","nom":"F-2 akt","tavsif":"Bajarilgan ishlar aktini tayyorlash va imzolash","ikon":"FileCheck","sahifalar":["f2-tayyorlash","f2-reestr"]},
+      {"kod":"aosr","guruh":"ijro","nom":"AOSR","tavsif":"Yashirin ishlar dalolatnomalari","ikon":"ClipboardCheck","sahifalar":["aosr"]},
+      {"kod":"nakop","guruh":"ijro","nom":"Nakopitelniy","tavsif":"Boshidan jami bajarilgan ishlar ro'yxati","ikon":"ListChecks","sahifalar":["nakopitelniy"]},
+      {"kod":"paket","guruh":"ijro","nom":"Hujjat paketi","tavsif":"Tayyor hujjatlarni bitta arxivga yig'ish","ikon":"Archive","sahifalar":["f2-reestr"]},
+      {"kod":"sxema","guruh":"ijro","nom":"Ijro sxemalari","tavsif":"Razbivka va ijro sxemalari","ikon":"Network","sahifalar":[],"keyin":true},
+      {"kod":"rahbar","guruh":"moliya","nom":"Rahbar paneli","tavsif":"Obyektlar bo'yicha pul va bajarilish","ikon":"Gauge","sahifalar":["dashboard"]},
+      {"kod":"svod","guruh":"moliya","nom":"Shartnoma svodi","tavsif":"Shartnoma, bajarilgan va qoldiq summalar","ikon":"FileSignature","sahifalar":["shartnoma-liniya"]},
+      {"kod":"sverka","guruh":"moliya","nom":"Akt-sverka","tavsif":"Kontragent bilan solishtirma hisob","ikon":"Scale","sahifalar":["solishtiruv"]},
+      {"kod":"f3","guruh":"moliya","nom":"F-3 sotuv","tavsif":"Sotuv shakli va to'lovlar bog'lash","ikon":"Receipt","sahifalar":["nakopitelniy"]},
+      {"kod":"buxg","guruh":"moliya","nom":"Buxgalteriya","tavsif":"Hisob-kitob va soliq hisoboti","ikon":"Landmark","sahifalar":["buxgalteriya"]},
+      {"kod":"ombor","guruh":"ombor","nom":"Ombor qoldig'i","tavsif":"Material qoldig'i va minimal zaxira","ikon":"Warehouse","sahifalar":["logistika"]},
+      {"kod":"m29","guruh":"ombor","nom":"M-29 material sarfi","tavsif":"Ish bo'yicha material sarfi hisoboti","ikon":"ClipboardList","sahifalar":["m29"]},
+      {"kod":"taminot","guruh":"ombor","nom":"Ta'minot buyurtmalari","tavsif":"Yetkazuvchilarga buyurtma va holati","ikon":"ShoppingCart","sahifalar":["logistika","xarid"]},
+      {"kod":"transport","guruh":"ombor","nom":"Transport","tavsif":"Tashish xarajatlari va marshrutlar","ikon":"Truck","sahifalar":["yuk-birjasi"]},
+      {"kod":"xodim","guruh":"kadr","nom":"Xodimlar","tavsif":"Ro'yxat, lavozim va obyektga biriktirish","ikon":"Users","sahifalar":["hr"]},
+      {"kod":"tabel","guruh":"kadr","nom":"Tabel","tavsif":"Ish vaqti hisobi","ikon":"CalendarCheck","sahifalar":["hr"]},
+      {"kod":"ishhaqi","guruh":"kadr","nom":"Ish haqi","tavsif":"Hisoblash va to'lov qaydnomasi","ikon":"Wallet","sahifalar":["hr"]},
+      {"kod":"ai-f2","guruh":"ai","nom":"F-2 tekshiruvchi","tavsif":"F-2 ni smeta va fakt bilan solishtiradi","ikon":"Bot","sahifalar":["ai-agentlar"]},
+      {"kod":"ai-aosr","guruh":"ai","nom":"AOSR tekshiruvchi","tavsif":"Yetishmayotgan yashirin ish aktlarini topadi","ikon":"ShieldCheck","sahifalar":["ai-agentlar"]},
+      {"kod":"ai-kunlik","guruh":"ai","nom":"Kunlik nazoratchi","tavsif":"Har kuni obyektlar bo'yicha qisqa xulosa","ikon":"Sunrise","sahifalar":["ai-agentlar"]}
+    ]
+  },
   "asboblar": [
     { "guruh": "Smeta", "sahifalar": ["smeta-studio", "holat", "narxlar"] },
     { "guruh": "Fakt va ijro", "sahifalar": ["fakt", "m29", "aosr", "f2-tayyorlash"] },
