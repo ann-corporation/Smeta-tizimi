@@ -34,7 +34,40 @@ export type OldindanKorinish = {
   kodsizIsh: number;
   /** Tizim resurs yig‘indisi ↔ faylning «прямые затраты» (transport/ombor qatorlari ustama sifatida alohida — hisobga olinadi). */
   pryamyeFarq: PryamyeFarq | null;
+  /** Faylning o'z jamilari tizim yig'indisiga zid (masalan buzuq НАКРУТКА bloki: ИТОГО ПРЯМЫЕ = 0). null - ziddiyat yo'q. */
+  faylNomuvofiq: FaylNomuvofiq | null;
 };
+
+/** Fayl e'lon qilgan jami parsed qatorlardan >0,5 % farq qiladi: fayl jami ishonchsiz, ko'rsatiladigan raqam - qatorlardan. */
+export type FaylNomuvofiq = {
+  /** Qaysi fayl jami zid: 'pryamye' (ИТОГО ПРЯМЫЕ) va/yoki 'vsego' (ВСЕГО С НДС). */
+  sabablar: ReadonlyArray<'pryamye' | 'vsego'>;
+  faylPryamye: number | null;
+  faylVsego: number | null;
+  /** Parsed rs+mat+ob yig'indisi, ustamasiz, QQS siz. */
+  tizimPryamye: number;
+  /** Shu yig'indi QQS bilan (ustamasiz): fayl ВСЕГО dan KAM bo'lmasligi kerak. */
+  tizimQqsBilan: number | null;
+};
+
+/** Fayl jami zid hisoblanadigan chegara (foiz). */
+export const FAYL_JAMI_CHEGARA_FOIZ = 0.5;
+
+/**
+ * Faylning o'z jamilari (podvaldan o'qilgan) parsed qatorlarga mosmi. Faylda saqlangan formula keshi buzuq bo'lishi mumkin
+ * (2026-12 Amfiteatr: ИТОГО ПРЯМЫЕ = 0, ВСЕГО = 2,82 mlrd, qatorlar yig'indisi 12,12 mlrd) - bunday raqam haqiqat sifatida ko'rsatilmaydi.
+ * pryamye yo'q (null) bo'lsa solishtirilmaydi. ВСЕГО С НДС ustama qo'shilgani uchun doim >= pryamye * (1 + QQS): kam bo'lsa - ziddiyat.
+ */
+export function faylNomuvofiqligi(resursSumma: number | null, resursQqsBilan: number | null, faylPryamye: number | null, faylVsego: number | null, pryamyeFarq: PryamyeFarq | null): FaylNomuvofiq | null {
+  if (resursSumma == null || resursSumma <= 0) return null;
+  const sabablar: Array<'pryamye' | 'vsego'> = [];
+  if (faylPryamye != null) {
+    if (faylPryamye <= 0) sabablar.push('pryamye');
+    else if (pryamyeFarq && pryamyeFarq.foiz > FAYL_JAMI_CHEGARA_FOIZ) sabablar.push('pryamye');
+  }
+  if (faylVsego != null && resursQqsBilan != null && faylVsego < resursQqsBilan * (1 - FAYL_JAMI_CHEGARA_FOIZ / 100)) sabablar.push('vsego');
+  return sabablar.length ? { sabablar, faylPryamye, faylVsego, tizimPryamye: resursSumma, tizimQqsBilan: resursQqsBilan } : null;
+}
 
 export type PryamyeFarq = {
   farq: number;
@@ -98,6 +131,7 @@ export function oldindanKorinish(tree: readonly KorinishTugun[], oqish: PodvalOq
     faylPryamye,
     farqPryamye: resursSumma != null && faylPryamye != null ? yigindi2([resursSumma, -faylPryamye]) : null,
     pryamyeFarq: pryamyeTaqqos(resursSumma, oqish),
+    faylNomuvofiq: faylNomuvofiqligi(resursSumma, resursSumma == null ? null : qqsBilan(resursSumma, qqsFoiz), faylPryamye, yigish(oqish, 'vsego'), pryamyeTaqqos(resursSumma, oqish)),
     podval: holat === 'topildi' || holat === 'qisman' ? holat : 'topilmadi',
     podvalFoizSoni: Object.keys(oqish?.koeffitsientlar ?? {}).length,
     kodsizIsh,
@@ -132,3 +166,5 @@ export function faylOqishXatosi(e: unknown, maxMb: number): string {
   if (/password|encrypt|parol/i.test(m)) return t('Fayl parol bilan himoyalangan. Parolni olib tashlab, qayta saqlang.');
   return t('Fayl o‘qilmadi. Uni Excelda ochib, yangi .xlsx sifatida saqlang va qayta tanlang.');
 }
+
+

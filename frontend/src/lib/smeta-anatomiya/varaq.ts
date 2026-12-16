@@ -574,6 +574,20 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
     return ish;
   };
   const mustaqilResurslar = (): Resurs[] => (natija.mustaqilResurslar ??= []);
+  // LRV_PLUS unvon bloki: «tur» ustunli faylda ustun-raqamlar qatori (1|2|3|…) dan OLDIN, hali bironta ish/resurs
+  // (bl/rs/mat/ob) kelmagan `rz` qatorlari — qurilish, obyekt, lokal ведомость nomi va h.k. — bo'lim EMAS, metama'lumot.
+  // Ularni ichma-ich RZ zanjiriga aylantirsak, barcha haqiqiy bo'limlar shu zanjir ostida qolib, ildizlar soni 1 bo'lib ketardi.
+  const unvonOxiri = ((): number => {
+    if (rol !== 'lrv' || turUstun < 0) return -1;
+    const chegara = Math.min(rows.length, u.malumotBoshi + 60);
+    let nr = -1;
+    for (let k = u.malumotBoshi; k < chegara; k++) {
+      const tur = qatorTexnikTuri(rows[k] ?? [])?.tur;
+      if (tur === 'bl' || tur === 'rs' || tur === 'mat' || tur === 'ob') return -1; // ma'lumot ustun-raqamlardan oldin boshlangan
+      if (tartibRaqamlariQatorimi(rows[k] ?? [])) { nr = k; break; }
+    }
+    return nr;
+  })();
   for (let r = u.malumotBoshi; r < rows.length; r++) {
     const row = rows[r] ?? [];
     const toliq = toliqUstunlar(row);
@@ -581,6 +595,12 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
     const birinchiMatn = xom(row[toliq[0]]);
     const bk = kalit(birinchiMatn);
     const texnik = rol === 'lrv' ? qatorTexnikTuri(row) : null;
+    if (r < unvonOxiri && (!texnik || texnik.tur === 'rz')) {
+      // Belgisiz qator («ОСНОВАНИЕ:» yorlig'i, ustun-sarlavha qoldig'i) ham bo'lim emas: bu blokda ma'lumot yo'q (yuqorida tekshirilgan).
+      if (texnik) (natija.unvon ??= []).push({ xom: birinchiMatn.trim(), manzil: manzil(r, toliq[0]) });
+      joriyIsh = null;
+      continue;
+    }
     if (toliq.some((i) => IMZO.test(kalit(row[i])))) break;
     if (toliq.length <= 2 && AKT_IMZO.test(bk) && !toliq.some((i) => typeof row[i] === 'number')) break;
     // Ma'lumot ichida takrorlangan "1 | 2 | 3 | 4 …" ustun raqamlari qatori — ma'lumot emas.

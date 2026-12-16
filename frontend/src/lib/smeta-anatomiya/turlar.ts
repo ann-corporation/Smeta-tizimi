@@ -238,6 +238,9 @@ export interface VaraqAnatomiyasi {
   /** F2 podvalidagi СУМ hisob satrlari (nom + summa; № va shifr yo'q) — xom, hech narsa taxmin qilinmaydi. */
   podvalSatrlar?: JamiQator[];
   review: ReviewBand[];
+  /** LRV_PLUS unvon bloki (ustun-raqamlar qatoridan oldingi `rz` belgili sarlavha qatorlari: qurilish/obyekt/lokal nomi) —
+   *  metama'lumot; bo'lim EMAS, daraxtga kirmaydi (aks holda barcha bo'limlar shu zanjir ostida bitta ildiz bo'lib qoladi). */
+  unvon?: Array<{ xom: string; manzil: Manzil }>;
   /** Xaritaga kirmagan sarlavhali ustunlar (PTO qo'shgan: ПРИМЕЧАНИЕ, ОСТАТОК…) —
    * o'qilmaydi, operatorga ko'rsatiladi. */
   qoshimchaUstunlar?: Array<{ ustun: number; sarlavha: string }>;

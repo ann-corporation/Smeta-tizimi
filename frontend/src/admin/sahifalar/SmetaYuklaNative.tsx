@@ -2127,7 +2127,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
       narxsizQatorlar: tahlil.narxsizRoyxat.filter((r) => r.sabab !== 'mashinist_normativ').map((r) => `${r.kod || '—'} · ${r.nom || '(nomsiz)'} — ${NARXSIZ_SABAB_MATN[r.sabab]}`),
       kodsizIsh: korinish?.kodsizIsh, podvalYoq: korinish?.podval === 'topilmadi',
       formulaHisoblandi: formulaHisobot?.hisoblandi, formulaHisoblanmadi: formulaHisobot?.hisoblanmadi,
-      pryamyeFarq: korinish?.pryamyeFarq,
+      pryamyeFarq: korinish?.pryamyeFarq, faylNomuvofiq: korinish?.faylNomuvofiq, normativSoni: h.normativ,
       vedomostChiqarildi: tahlil.hisobotlar.reduce((x, y) => x + y.vedomostChiqarildi, 0),
       tekisVaraqlar: tahlil.hisobotlar.filter((x) => !x.ierarxiya).map((x) => ({ manba: x.manba, sabab: x.sabab })),
       tushunilmadiVaraq: hamroh?.tushunilmadi.length ?? 0,
