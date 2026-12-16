@@ -12508,6 +12508,7 @@
 "Toʻlovni tasdiqlash":"Подтвердить платёж",
 "To‘g‘ri chiziqli":"Линейный",
 "To‘g‘ri xarajat (ustamasiz)":"Прямые затраты (без накруток)",
+"To‘g‘ri xarajat (ustamasiz) + QQS {f}% — smeta jami emas":"Прямые затраты (без накрутки) + НДС {f}% — не итог сметы",
 "To‘g‘ri xarajat kategoriyalar bo‘yicha":"Прямые затраты по категориям",
 "To‘g‘ri xarajatlar":"Прямые затраты",
 "To‘g‘ri xarajatlar · nakrutka va QQSsiz":"Прямые затраты · без накруток и НДС",

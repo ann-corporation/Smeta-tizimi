@@ -119,7 +119,7 @@ describe('fayl jami buzuq bo‘lsa — qatorlardan hisoblangan jami asos', () =>
   it('JamiKorinish: buzuq fayl jami asosiy raqam sifatida ko‘rsatilmaydi', () => {
     render(<JamiKorinish k={oldindanKorinish(daraxt(), podval())} />);
     const matn = screen.getByTestId('yuklash-jami').textContent ?? '';
-    expect(matn).toContain('Resurslar jami');
+    expect(matn).toContain('To‘g‘ri xarajat (ustamasiz) + QQS 12%');
     expect(matn).not.toContain('Fayldagi jami');
     expect(screen.getByTestId('fayl-jami-nomuvofiq').textContent).toMatch(/112,00/);
   });

@@ -161,7 +161,7 @@ export function JamiKorinish({ k }: { k: OldindanKorinish }) {
     <>
     <div className="fz-kpis" data-testid="yuklash-jami">
       <div className="fz-kpi">
-        <span className="fz-kpi__label">{faylIshonchli ? t('Fayldagi jami (QQS bilan)') : t('Resurslar jami (QQS {f}% bilan)', { f: k.qqsFoiz })}</span>
+        <span className="fz-kpi__label">{faylIshonchli ? t('Fayldagi jami (QQS bilan)') : t('To‘g‘ri xarajat (ustamasiz) + QQS {f}% — smeta jami emas', { f: k.qqsFoiz })}</span>
         <span className="fz-kpi__value">{pul(faylIshonchli ? k.faylVsego : k.resursQqsBilan)}</span>
       </div>
       <div className="fz-kpi">
