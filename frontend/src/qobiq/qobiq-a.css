@@ -1,0 +1,80 @@
+/*
+ * Variant A (Telegram) ko'rinishi — FAQAT /q qobig'i ichida. Qiymatlar yangi emas: `tokens.generated.css` dagi
+ * `[data-variant="a"]` (--a-*) bloki sayt tokenlariga (--bg, --surface, ...) ALIAS qilinadi, shunda mavjud Tailwind
+ * sinflari (bg-surface, text-text-dim, bg-accent, ...) qobiq ichida A palitrasini oladi. Ildiz `data-variant="a"` +
+ * `data-mavzu` (tun/ganch) QobiqShell ildizida; /admin da bu atribut yo'q — o'zgarmaydi. Ikkilangan atribut selektori
+ * `[data-mavzu]` qoidalaridan (firuza.css, generated) keyin ham yutishi uchun.
+ */
+[data-variant="a"][data-qobiq] {
+  --bg: var(--a-bg);
+  --surface: var(--a-surface);
+  --surface-2: var(--a-surface2);
+  --surface-3: var(--a-hover);
+  --border: var(--a-border);
+  --border-strong: var(--a-border2);
+  --text: var(--a-text);
+  --text-dim: var(--a-dim);
+  --text-mute: var(--a-dim);
+  --accent: var(--a-accent);
+  --accent-text: var(--a-accent-text);
+  --on-accent: var(--a-on-accent);
+  --accent-soft: var(--a-accent-soft);
+  --focus: var(--a-accent);
+  --ok: var(--a-ok);
+  --ok-soft: var(--a-ok-soft);
+  --warn: var(--a-warn);
+  --warn-soft: var(--a-warn-soft);
+  --danger: var(--a-danger);
+  --danger-soft: var(--a-danger-soft);
+  --shadow-pop: var(--a-shadow-2);
+  --shadow-raise: var(--a-shadow-1);
+  /* Tailwind --color-* o'zgaruvchilari :root da hisoblab qo'yilgan — shu yerda qayta e'lon qilinadi, aks holda bg-surface eski qiymatda qoladi. */
+  --color-bg: var(--a-bg);
+  --color-surface: var(--a-surface);
+  --color-surface-2: var(--a-surface2);
+  --color-surface-3: var(--a-hover);
+  --color-border: var(--a-border);
+  --color-text: var(--a-text);
+  --color-text-dim: var(--a-dim);
+  --color-text-mute: var(--a-dim);
+  --color-accent: var(--a-accent);
+  --color-ok: var(--a-ok);
+  --color-success: var(--a-ok);
+  --color-warn: var(--a-warn);
+  --color-danger: var(--a-danger);
+  /* Suhbat/ro'yxat kodidagi qattiq ranglar (blue/slate/emerald/amber/red) — faqat qobiq ichida A palitrasiga. */
+  --color-blue-400: var(--a-accent);
+  --color-blue-500: var(--a-accent);
+  --color-blue-600: var(--a-accent);
+  --color-slate-300: var(--a-border2);
+  --color-slate-400: var(--a-dim);
+  --color-slate-500: var(--a-dim);
+  --color-red-500: var(--a-danger);
+  --color-emerald-500: var(--a-ok);
+  --color-amber-400: var(--a-warn);
+  --radius-md: var(--a-r10);
+  --radius-lg: var(--a-r12);
+  font-family: var(--a-font);
+  -webkit-font-smoothing: antialiased;
+  color: var(--text);
+  background: var(--bg);
+}
+
+[data-variant="a"][data-qobiq] :focus-visible { outline: 2px solid var(--a-accent); outline-offset: 2px; border-radius: 6px; }
+[data-variant="a"][data-qobiq] ::-webkit-scrollbar { width: 10px; height: 10px; }
+[data-variant="a"][data-qobiq] ::-webkit-scrollbar-thumb { background: var(--a-border2); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+
+/* bg-accent-soft, text-accent-text, text-on-accent, border-surface: Tailwind @theme da yo'q (qobiq kodida ishlatiladi, hozirgacha chizilmagan);
+   global @theme ga qo'shilsa /admin dagi o'lik sinflar ham jonlanib qoladi — shuning uchun faqat qobiq ichida. */
+[data-variant="a"][data-qobiq] .bg-accent-soft { background-color: var(--a-accent-soft); }
+[data-variant="a"][data-qobiq] .text-accent-text { color: var(--a-accent-text); }
+[data-variant="a"][data-qobiq] .text-on-accent { color: var(--a-on-accent); }
+[data-variant="a"][data-qobiq] .border-surface { border-color: var(--a-surface); }
+[data-variant="a"][data-qobiq] .bg-warn-soft { background-color: var(--a-warn-soft); }
+[data-variant="a"][data-qobiq] .bg-danger-soft { background-color: var(--a-danger-soft); }
+[data-variant="a"][data-qobiq] .bg-ok-soft { background-color: var(--a-ok-soft); }
+[data-variant="a"][data-qobiq] .bg-bubble-out { background-color: var(--a-bubble-out); }
+[data-variant="a"][data-qobiq] .bg-chat { background-color: var(--a-chatbg); }
+[data-variant="a"][data-qobiq] :is(.bg-blue-600, .bg-blue-500, .bg-blue-400).text-white,
+[data-variant="a"][data-qobiq] :is(.bg-blue-600, .bg-blue-500, .bg-blue-400) .text-white { color: var(--a-on-accent); }
+[data-variant="a"][data-qobiq] .text-blue-600 { color: var(--a-accent-text); }

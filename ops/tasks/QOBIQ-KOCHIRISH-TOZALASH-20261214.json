@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/qobiq-kochirish-tozalash",
   "base_sha": "9671ce8",
-  "status": "in_progress",
+  "status": "merged",
   "depends_on": [],
   "must_read": [
     "AGENTS.md"
