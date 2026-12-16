@@ -293,6 +293,98 @@ object QIcons {
         "M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244",
         "M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05") }
 
+    val Archive: ImageVector by lazy { lucide("Archive",
+        "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1Z",
+        "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8",
+        "M10 12h4") }
+    val BookOpen: ImageVector by lazy { lucide("BookOpen",
+        "M12 5v16",
+        "M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z") }
+    val CalendarCheck: ImageVector by lazy { lucide("CalendarCheck",
+        "M8 2v4",
+        "M16 2v4",
+        "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z",
+        "M3 10h18",
+        "m9 16 2 2 4-4") }
+    val Coins: ImageVector by lazy { lucide("Coins",
+        "M13.744 17.736a6 6 0 1 1-7.48-7.48",
+        "M15 6h1v4",
+        "m6.134 14.768.866-.5 2 3.464",
+        "M10 8a6 6 0 1 0 12 0a6 6 0 1 0 -12 0") }
+    val FileCheck: ImageVector by lazy { lucide("FileCheck",
+        "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
+        "M14 2v5a1 1 0 0 0 1 1h5",
+        "m9 15 2 2 4-4") }
+    val FileSignature: ImageVector by lazy { lucide("FileSignature",
+        "M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z",
+        "M14.487 7.858A1 1 0 0 1 14 7V2",
+        "M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516",
+        "M8 18h1") }
+    val History: ImageVector by lazy { lucide("History",
+        "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
+        "M3 3v5h5",
+        "M12 7v5l4 2") }
+    val Landmark: ImageVector by lazy { lucide("Landmark",
+        "M10 18v-7",
+        "M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z",
+        "M14 18v-7",
+        "M18 18v-7",
+        "M3 22h18",
+        "M6 18v-7") }
+    val ListChecks: ImageVector by lazy { lucide("ListChecks",
+        "M13 5h8",
+        "M13 12h8",
+        "M13 19h8",
+        "m3 17 2 2 4-4",
+        "m3 7 2 2 4-4") }
+    val Network: ImageVector by lazy { lucide("Network",
+        "M17 16h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1Z",
+        "M3 16h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1Z",
+        "M10 2h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1Z",
+        "M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3",
+        "M12 12V8") }
+    val Package: ImageVector by lazy { lucide("Package",
+        "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z",
+        "M12 22V12",
+        "M3.29L7L12L12L20.71L7",
+        "m7.5 4.27 9 5.15") }
+    val Receipt: ImageVector by lazy { lucide("Receipt",
+        "M12 17V7",
+        "M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8",
+        "M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z") }
+    val Replace: ImageVector by lazy { lucide("Replace",
+        "M14 4a1 1 0 0 1 1-1",
+        "M15 10a1 1 0 0 1-1-1",
+        "M21 4a1 1 0 0 0-1-1",
+        "M21 9a1 1 0 0 1-1 1",
+        "m3 7 3 3 3-3",
+        "M6 10V5a2 2 0 0 1 2-2h2",
+        "M4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1Z") }
+    val Scale: ImageVector by lazy { lucide("Scale",
+        "M12 3v18",
+        "m19 8 3 8a5 5 0 0 1-6 0zV7",
+        "M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1",
+        "m5 8 3 8a5 5 0 0 1-6 0zV7",
+        "M7 21h10") }
+    val Sunrise: ImageVector by lazy { lucide("Sunrise",
+        "M12 2v8",
+        "m4.93 10.93 1.41 1.41",
+        "M2 18h2",
+        "M20 18h2",
+        "m19.07 10.93-1.41 1.41",
+        "M22 22H2",
+        "m8 6 4-4 4 4",
+        "M16 18a4 4 0 0 0-8 0") }
+    val Table2: ImageVector by lazy { lucide("Table2",
+        "M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18") }
+    val Tag: ImageVector by lazy { lucide("Tag",
+        "M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z",
+        "M7 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0") }
+    val Warehouse: ImageVector by lazy { lucide("Warehouse",
+        "M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11",
+        "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z",
+        "M6 13h12",
+        "M6 17h12") }
     /** Name -> icon, so server-driven names (NavIkonka keys, module codes) resolve to the same vectors. */
     val byName: Map<String, ImageVector> by lazy { mapOf(
         "LayoutDashboard" to LayoutDashboard,
@@ -361,5 +453,23 @@ object QIcons {
         "ClipboardCheck" to ClipboardCheck,
         "CirclePlus" to CirclePlus,
         "Store" to Store,
+        "Archive" to Archive,
+        "BookOpen" to BookOpen,
+        "CalendarCheck" to CalendarCheck,
+        "Coins" to Coins,
+        "FileCheck" to FileCheck,
+        "FileSignature" to FileSignature,
+        "History" to History,
+        "Landmark" to Landmark,
+        "ListChecks" to ListChecks,
+        "Network" to Network,
+        "Package" to Package,
+        "Receipt" to Receipt,
+        "Replace" to Replace,
+        "Scale" to Scale,
+        "Sunrise" to Sunrise,
+        "Table2" to Table2,
+        "Tag" to Tag,
+        "Warehouse" to Warehouse,
     ) }
 }

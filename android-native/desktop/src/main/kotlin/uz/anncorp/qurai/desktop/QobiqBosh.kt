@@ -117,15 +117,16 @@ fun BoshQobiq(sv: Services, top: QobiqTop, bugun: @Composable () -> Unit) {
     }
 }
 
-/** A tool of the A catalogue with the texts of the chosen language (name/description come from the shared Android strings `qa_<id>_n/_d`). */
-fun asbobNomi(a: AsbobTavsif, lang: String): String = I18n.s("qa_${a.id.replace('-', '_')}_n", a.nom, lang)
-fun asbobTavsifi(a: AsbobTavsif, lang: String): String = I18n.s("qa_${a.id.replace('-', '_')}_d", a.tavsif, lang)
+/** A tool of the A catalogue with the texts of the chosen language (the site's own i18n copy, key = the Uzbek text of the registry). */
+fun asbobNomi(a: AsbobTavsif, lang: String): String = AsbobKatalog.nomi(a, lang)
+fun asbobTavsifi(a: AsbobTavsif, lang: String): String = AsbobKatalog.tavsifi(a, lang)
 
-/** The six Asboblar groups of the A prototype; every tool is native (own screen in `Mod.ids`), web (signed browser page) or «Keyin». */
+/** The Asboblar groups of the registry (`asbobKatalog`); every tool is native (own screen in `Mod.ids`), web (signed browser page) or «Keyin». */
 fun asbobGuruhlari(lang: String): List<QAsbobGuruhi> = AsbobKatalog.guruhlab().map { (g, list) ->
     QAsbobGuruhi(
-        I18n.s("qa_g_${g.id}", g.nom, lang),
-        list.map { a -> QAsbob(a.id, asbobNomi(a, lang), a.ilovaId, AsbobKatalog.yol(a, Mod.ids) == AsbobKatalog.Yol.NATIV || a.ai, asbobTavsifi(a, lang), a.keyin) },
+        AsbobKatalog.guruhNomi(g, lang),
+        list.map { a -> QAsbob(a.id, asbobNomi(a, lang), a.ilovaId, AsbobKatalog.yol(a, Mod.ids) == AsbobKatalog.Yol.NATIV || a.ai, asbobTavsifi(a, lang), a.keyin, a.ikon) },
+        g.ikon, g.rang,
     )
 }
 
@@ -204,31 +205,4 @@ fun QobiqQoshDialog(sv: Services, onYop: () -> Unit) {
             }
         }
     }
-}
-
-/** Tile icon per tool of the A catalogue (lucide, shared with the site). */
-fun asbobIkon(id: String) = when (id) {
-    "smeta-studiya", "smeta-fakt", "kalk" -> QIcons.Calculator
-    "narx" -> QIcons.Tags
-    "normativ" -> QIcons.Search
-    "zamena" -> QIcons.RefreshCw
-    "versiya", "sverka" -> QIcons.Copy
-    "fakt" -> QIcons.HardHat
-    "foto" -> QIcons.Camera
-    "f2", "nakop" -> QIcons.FileOutput
-    "aosr" -> QIcons.ClipboardCheck
-    "paket" -> QIcons.FileStack
-    "aylanish", "naryad" -> QIcons.ClipboardList
-    "nazorat" -> QIcons.ShieldCheck
-    "rahbar" -> QIcons.Gauge
-    "pul", "buxg", "ishhaqi" -> QIcons.Wallet
-    "svod" -> QIcons.Briefcase
-    "qarzdor" -> QIcons.CircleAlert
-    "ombor", "m29" -> QIcons.Box
-    "taminot" -> QIcons.ShoppingCart
-    "transport" -> QIcons.Truck
-    "xodim" -> QIcons.Users
-    "tabel" -> QIcons.CalendarDays
-    id.takeIf { it.startsWith("ai-") } -> QIcons.Bot
-    else -> QIcons.FileText
 }

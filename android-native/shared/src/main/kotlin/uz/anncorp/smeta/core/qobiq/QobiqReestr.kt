@@ -57,6 +57,20 @@ data class QobiqSozlamaBolim(val qatlam: String, val kod: String, val nom: Strin
 
 @Serializable
 data class QobiqSozlama(val qatlamlar: List<QobiqSozlamaQatlam> = emptyList(), val bolimlar: List<QobiqSozlamaBolim> = emptyList())
+/** «Asboblar» katalogi (`asbobKatalog`, Variant A): [ikon] — lucide nomi (`QIcons.byName`), [rang] — dizayn token nomi (accent|ok|warn|danger|dim). */
+@Serializable
+data class QobiqKatalogGuruh(val kod: String, val nom: String, val ikon: String = "", val rang: String = "accent")
+
+/** Katalog asbobi: [sahifalar] — sahifa kalitlari (birinchisi ochiladi); [keyin] yoki bo'sh [sahifalar] — hali yo'q, bosilmaydi. */
+@Serializable
+data class QobiqKatalogAsbob(
+    val kod: String, val guruh: String, val nom: String, val tavsif: String = "", val ikon: String = "",
+    val sahifalar: List<String> = emptyList(), val keyin: Boolean = false,
+)
+
+@Serializable
+data class QobiqAsbobKatalog(val guruhlar: List<QobiqKatalogGuruh> = emptyList(), val asboblar: List<QobiqKatalogAsbob> = emptyList())
+
 @Serializable
 data class QobiqReestr(
     val versiya: Int,
@@ -71,6 +85,7 @@ data class QobiqReestr(
     val asbobNomlari: Map<String, String> = emptyMap(),
     val asboblar: List<QobiqAsbobGuruhi> = emptyList(),
     val sozlama: QobiqSozlama = QobiqSozlama(),
+    val asbobKatalog: QobiqAsbobKatalog = QobiqAsbobKatalog(),
 ) {
     /** Shu ilovada ko'rinadigan sozlama qatlamlari (reestr platforma bo'yicha; Pult — faqat veb). */
     fun sozlamaQatlamlari(platforma: String): List<QobiqSozlamaQatlam> = sozlama.qatlamlar.filter { platforma in it.platforma }

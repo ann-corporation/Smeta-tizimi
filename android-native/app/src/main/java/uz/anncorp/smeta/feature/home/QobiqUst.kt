@@ -200,12 +200,12 @@ fun QobiqQidiruvSheet(onObyekt: (Long) -> Unit, onAsbob: (AsbobTavsif) -> Unit, 
     )
 }
 
-private fun Context.res(prefix: String, id: String, fallback: String): String {
-    val n = resources.getIdentifier("qa_${id.replace('-', '_')}_$prefix", "string", packageName)
-    return if (n != 0) getString(n) else fallback
-}
-internal fun Context.asbobNomi(a: AsbobTavsif) = res("n", a.id, a.nom)
-internal fun Context.asbobTavsifi(a: AsbobTavsif) = res("d", a.id, a.tavsif)
+/** Language of the app (the site's i18n copy is keyed by the Uzbek text; unknown language = Uzbek). */
+private val Context.til: String get() = resources.configuration.locales[0].language
+
+/** Tool texts of the registry catalogue in the app language, from the site's own i18n copy (no second string table). */
+internal fun Context.asbobNomi(a: AsbobTavsif) = AsbobKatalog.nomi(a, til)
+internal fun Context.asbobTavsifi(a: AsbobTavsif) = AsbobKatalog.tavsifi(a, til)
 
 /** Bosh of the A shell: «Sizdan kutilmoqda» pinned on top, today's items below (chats are the «Suhbat» tab). */
 @Composable
@@ -258,8 +258,9 @@ fun QobiqAsboblarA(onNative: (NativeTarget) -> Unit, onJarvis: () -> Unit, query
     val groups = remember(tools) {
         AsbobKatalog.guruhlab(tools).map { (g, list) ->
             QAsbobGuruhi(
-                ctx.kutString("qa_g_${g.id}", g.nom),
-                list.map { a -> QAsbob(a.id, ctx.asbobNomi(a), a.ilovaId, AsbobKatalog.yol(a, mavjudModul = korinadi) == AsbobKatalog.Yol.NATIV || a.ai, ctx.asbobTavsifi(a), a.keyin) },
+                AsbobKatalog.guruhNomi(g, ctx.til),
+                list.map { a -> QAsbob(a.id, ctx.asbobNomi(a), a.ilovaId, AsbobKatalog.yol(a, mavjudModul = korinadi) == AsbobKatalog.Yol.NATIV || a.ai, ctx.asbobTavsifi(a), a.keyin, a.ikon) },
+                g.ikon, g.rang,
             )
         }
     }
@@ -275,34 +276,9 @@ fun QobiqAsboblarA(onNative: (NativeTarget) -> Unit, onJarvis: () -> Unit, query
         QAsboblar(
             groups, { q -> AsbobKatalog.asboblar.firstOrNull { it.id == q.kalit }?.let(::open) },
             webLabel = stringResource(R.string.qu_asb_veb), keyinLabel = stringResource(R.string.qu_asb_keyin), searchHint = stringResource(R.string.qu_asb_qidir), emptyText = stringResource(R.string.qu_asb_yoq),
-            icon = { qobiqAsbobIkon(it.kalit) }, initialQuery = query,
+            initialQuery = query,
         )
     }
-}
-
-internal fun qobiqAsbobIkon(id: String) = when (id) {
-    "smeta-studiya", "smeta-fakt", "kalk" -> QIcons.Calculator
-    "narx" -> QIcons.Tags
-    "normativ" -> QIcons.Search
-    "zamena" -> QIcons.RefreshCw
-    "versiya", "sverka" -> QIcons.Copy
-    "fakt" -> QIcons.HardHat
-    "foto" -> QIcons.Camera
-    "f2", "nakop" -> QIcons.FileOutput
-    "aosr" -> QIcons.ClipboardCheck
-    "paket" -> QIcons.FileStack
-    "aylanish", "naryad" -> QIcons.ClipboardList
-    "nazorat" -> QIcons.ShieldCheck
-    "rahbar" -> QIcons.Gauge
-    "pul", "buxg", "ishhaqi" -> QIcons.Wallet
-    "svod" -> QIcons.Briefcase
-    "qarzdor" -> QIcons.CircleAlert
-    "ombor", "m29" -> QIcons.Box
-    "taminot" -> QIcons.ShoppingCart
-    "transport" -> QIcons.Truck
-    "xodim" -> QIcons.Users
-    "tabel" -> QIcons.CalendarDays
-    else -> if (id.startsWith("ai-")) QIcons.Bot else QIcons.FileText
 }
 
 /** «AI» tab: the Jarvis assistant and the AI workers of the catalogue; every card opens Jarvis (the AI workers run through it). */

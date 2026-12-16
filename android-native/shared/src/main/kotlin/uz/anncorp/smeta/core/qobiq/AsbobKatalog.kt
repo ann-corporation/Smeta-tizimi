@@ -1,72 +1,84 @@
 package uz.anncorp.smeta.core.qobiq
 
+import uz.anncorp.smeta.core.i18n.SiteI18n
+
 /*
- * «Asboblar» sahifasi variant A (Telegram) prototipidagidek: 6 guruh (07_VARIANT_A_TELEGRAM.html `TG` / `TOOLS`). Har asbob:
- *  - [ilovaId]: Windows `Mod.id` / umumiy QNav bandi (o'z ekrani bor);
- *  - [androidModul]: Android `ModuleCatalog` kodi (o'z ekrani bor; rol ruxsati o'sha katalogda);
- *  - [veb]: saytdagi `/admin/<veb>` sahifasi — o'z ekrani yo'q platformada bir martalik bilet bilan ochiladi («Veb» belgisi);
- *  - [keyin]: prototipda «Keyin» — sayt ham hali qurmagan, bosilmaydi;
- *  - [ai]: AI ishchi — AI (Jarvis) joyiga olib boradi;
- *  - [reestr]: shu asbob qoplaydigan `qobiq-reestr.json` sahifa kaliti (test: reestrdagi hech bir asbob tushib qolmaydi).
- * Reestr (`QobiqIlova.ILOVA_ID/ANDROID_MODUL`) o'zgarmaydi: bu — alohida qatlam.
+ * «Asboblar» sahifasi, Variant A (Telegram). Guruh, asbob, ikonka, tavsif va ko'rinish `qobiq-reestr.json` ning `asbobKatalog` bo'limidan o'qiladi
+ * (saytdagi bilan BIR XIL nusxa; `frontend/scripts/qobiq-reestr-ilova.mjs` yozadi). Ilova o'zi asbob o'ylab topmaydi.
+ * Matnlar (nom, tavsif, guruh nomi) saytning mavjud i18n nusxasidan (`SiteI18n`, kalit = o'zbekcha matn).
+ *
+ * Ilovaga xos faqat BITTA narsa: qaysi asbobning shu platformada o'z ekrani bor ([NATIV]: kod -> Windows `Mod.id` / Android `ModuleCatalog` kodi).
+ * O'z ekrani yo'q asbob hozirgidek zaxira yo'l bilan ochiladi: [AsbobTavsif.veb] bor bo'lsa bir martalik bilet bilan sayt sahifasi («Veb»),
+ * AI guruhi — Jarvis, sahifasi yo'q (`keyin`) — bosilmaydi.
  */
-data class AsbobGuruh(val id: String, val nom: String)
+data class AsbobGuruh(val id: String, val nom: String, val ikon: String = "", val rang: String = "accent")
 
 data class AsbobTavsif(
-    val id: String, val guruh: String, val nom: String, val tavsif: String,
-    val ilovaId: String? = null, val androidModul: String? = null, val veb: String? = null,
-    val keyin: Boolean = false, val ai: Boolean = false, val reestr: String? = null,
-)
+    val id: String, val guruh: String, val nom: String, val tavsif: String, val ikon: String = "",
+    /** Saytdagi sahifa kalitlari (reestr tartibida). */
+    val sahifalar: List<String> = emptyList(),
+    val ilovaId: String? = null, val androidModul: String? = null,
+    val keyin: Boolean = false, val ai: Boolean = false,
+) {
+    /** Saytdagi sahifa (`/admin/<veb>`): ilovada o'z ekrani yo'q platformada ochiladi. Sayt ham ko'rsatadigan birinchi sahifa. */
+    val veb: String? get() = sahifalar.firstOrNull()
+}
 
 object AsbobKatalog {
-    val guruhlar = listOf(
-        AsbobGuruh("smeta", "Smeta va narx"), AsbobGuruh("ijro", "Ijro va hujjat"), AsbobGuruh("moliya", "Moliya"),
-        AsbobGuruh("ombor", "Ombor va ta'minot"), AsbobGuruh("kadr", "Kadr"), AsbobGuruh("ai", "AI ishchilar"),
+    /** Asbob kodi -> shu ilovadagi o'z ekrani (Windows `Mod.id`, Android `ModuleCatalog` kodi). Ro'yxatda yo'q asbob — veb yoki «Keyin». */
+    data class Nativ(val ilovaId: String? = null, val androidModul: String? = null)
+
+    val NATIV: Map<String, Nativ> = linkedMapOf(
+        "smeta-fakt" to Nativ("smeta", "smeta"),
+        "narx" to Nativ("narx", "narx"),
+        "zamena" to Nativ(androidModul = "resurs"),
+        "fakt" to Nativ("fakt", "fakt"),
+        "foto" to Nativ("foto", "foto"),
+        "f2" to Nativ("f2", "f2"),
+        "aosr" to Nativ(androidModul = "aosr"),
+        "nakop" to Nativ("nakop", "nakop"),
+        "paket" to Nativ("hujjat", "hujjat"),
+        "aylanish" to Nativ("aylanish", "tasdiq"),
+        "nazorat" to Nativ(androidModul = "nazorat"),
+        "naryad" to Nativ(androidModul = "naryad"),
+        "rahbar" to Nativ(androidModul = "rahbar"),
+        "pul" to Nativ("moliya", "moliya"),
+        "svod" to Nativ(ilovaId = "tomonlar"),
+        "qarzdor" to Nativ("qarzdor", "qarzdor"),
+        "ombor" to Nativ("ombor", "ombor"),
+        "m29" to Nativ("m29", "m29"),
+        "taminot" to Nativ("zayavka", "tender"),
+        "xodim" to Nativ(androidModul = "hr"),
     )
 
-    val asboblar: List<AsbobTavsif> = listOf(
-        AsbobTavsif("smeta-studiya", "smeta", "Smeta studiyasi", "Smeta qatorlarini tahrirlash va narxlash", veb = "smeta-studio", reestr = "smeta-studio"),
-        AsbobTavsif("smeta-fakt", "smeta", "Smeta va fakt", "Smeta daraxti, qidiruv va qator fakti", ilovaId = "smeta", androidModul = "smeta", veb = "holat", reestr = "holat"),
-        AsbobTavsif("narx", "smeta", "Narx manbalari", "Narx manbasi, dalil va nazorat", ilovaId = "narx", androidModul = "narx", veb = "narx-manbalari", reestr = "narxlar"),
-        AsbobTavsif("normativ", "smeta", "Normativ qidiruv", "ShNK, KMK va resurs normalari bo'yicha qidirish", veb = "smeta-narxlash"),
-        AsbobTavsif("zamena", "smeta", "Zamena va qo'shimcha ish", "Material almashtirish va qo'shimcha ishlar", androidModul = "resurs", veb = "smeta-studio"),
-        AsbobTavsif("versiya", "smeta", "Smeta versiyalari", "Versiyalarni solishtirish va qaytarish", veb = "holat"),
-        AsbobTavsif("kalk", "smeta", "Kalkulyatsiya (KP, GTD)", "Tijorat taklifi va bojxona kalkulyatsiyasi", keyin = true),
+    const val AI_GURUH = "ai"
 
-        AsbobTavsif("fakt", "ijro", "Fakt kiritish", "Bajarilgan ish hajmini kiritish", ilovaId = "fakt", androidModul = "fakt", veb = "fakt", reestr = "fakt"),
-        AsbobTavsif("foto", "ijro", "Foto-dalil", "Ishga foto va dalil biriktirish", ilovaId = "foto", androidModul = "foto", veb = "foto"),
-        AsbobTavsif("f2", "ijro", "F-2 akt", "Bajarilgan ishlar aktini tayyorlash va imzolash", ilovaId = "f2", androidModul = "f2", veb = "f2-tayyorlash", reestr = "f2-tayyorlash"),
-        AsbobTavsif("aosr", "ijro", "AOSR", "Yashirin ishlar dalolatnomalari", androidModul = "aosr", veb = "aosr", reestr = "aosr"),
-        AsbobTavsif("nakop", "ijro", "Nakopitelniy", "Boshidan jami bajarilgan ishlar ro'yxati", ilovaId = "nakop", androidModul = "nakop", veb = "nakopitelniy"),
-        AsbobTavsif("paket", "ijro", "Hujjat paketi va Disk", "Tayyor hujjatlarni yig'ish va saqlash", ilovaId = "hujjat", androidModul = "hujjat", veb = "documents", reestr = "documents"),
-        AsbobTavsif("aylanish", "ijro", "Hujjat aylanishi", "Kiruvchi, xat va tasdiq navbati", ilovaId = "aylanish", androidModul = "tasdiq", veb = "hujjat-aylanish"),
-        AsbobTavsif("nazorat", "ijro", "Texnik nazorat", "Texnadzor qabuli va qarori", androidModul = "nazorat", veb = "nazorat"),
-        AsbobTavsif("naryad", "ijro", "Naryad", "Brigada topshirig'i", androidModul = "naryad", veb = "naryad"),
-        AsbobTavsif("sxema", "ijro", "Ijro sxemalari", "Razbivka va ijro sxemalari", keyin = true),
+    /** Reestrdan (sinov uchun berilgan nusxadan ham) ilova katalogini quradi. */
+    fun qur(r: QobiqReestr): Pair<List<AsbobGuruh>, List<AsbobTavsif>> {
+        val k = r.asbobKatalog
+        val g = k.guruhlar.map { AsbobGuruh(it.kod, it.nom, it.ikon, it.rang) }
+        val a = k.asboblar.map { t ->
+            val n = NATIV[t.kod]
+            val ai = t.guruh == AI_GURUH
+            AsbobTavsif(
+                t.kod, t.guruh, t.nom, t.tavsif, t.ikon, t.sahifalar, n?.ilovaId, n?.androidModul,
+                keyin = t.keyin || (t.sahifalar.isEmpty() && !ai), ai = ai,
+            )
+        }
+        return g to a
+    }
 
-        AsbobTavsif("rahbar", "moliya", "Rahbar paneli", "Obyektlar bo'yicha pul va bajarilish", androidModul = "rahbar", veb = "dashboard"),
-        AsbobTavsif("pul", "moliya", "Pul va to'lov", "To'lov, xarajat va hisoblar", ilovaId = "moliya", androidModul = "moliya", veb = "moliya", reestr = "moliya"),
-        AsbobTavsif("svod", "moliya", "Shartnoma svodi", "Shartnoma, bajarilgan va qoldiq summalar", ilovaId = "tomonlar", veb = "shartnoma-liniya", reestr = "shartnoma-liniya"),
-        AsbobTavsif("sverka", "moliya", "Akt-sverka", "Kontragent bilan solishtirma hisob", veb = "solishtiruv", reestr = "solishtiruv"),
-        AsbobTavsif("qarzdor", "moliya", "Qarzdorlik", "Postavshik va subpudrat qarzlari", ilovaId = "qarzdor", androidModul = "qarzdor", veb = "qarzdorlik"),
-        AsbobTavsif("f3", "moliya", "F-3 sotuv", "Sotuv shakli va to'lovlar bog'lash", keyin = true),
-        AsbobTavsif("buxg", "moliya", "Buxgalteriya", "Hisob-kitob va soliq hisoboti", keyin = true),
+    private val qurilgan by lazy { qur(QobiqIlova.reestr) }
 
-        AsbobTavsif("ombor", "ombor", "Ombor qoldig'i", "Material qoldig'i va minimal zaxira", ilovaId = "ombor", androidModul = "ombor", veb = "logistika", reestr = "logistika"),
-        AsbobTavsif("m29", "ombor", "M-29 material sarfi", "Ish bo'yicha material sarfi hisoboti", ilovaId = "m29", androidModul = "m29", veb = "m29", reestr = "m29"),
-        AsbobTavsif("taminot", "ombor", "Ta'minot buyurtmalari", "Zayavka va yetkazuvchilarga buyurtma", ilovaId = "zayavka", androidModul = "tender", veb = "zayavka"),
-        AsbobTavsif("transport", "ombor", "Transport", "Tashish xarajatlari va marshrutlar", keyin = true),
-
-        AsbobTavsif("xodim", "kadr", "Xodimlar", "Ro'yxat, lavozim va obyektga biriktirish", androidModul = "hr", veb = "erp"),
-        AsbobTavsif("tabel", "kadr", "Tabel", "Ish vaqti hisobi", keyin = true),
-        AsbobTavsif("ishhaqi", "kadr", "Ish haqi", "Hisoblash va to'lov qaydnomasi", keyin = true),
-
-        AsbobTavsif("ai-f2", "ai", "F-2 tekshiruvchi", "F-2 ni smeta va fakt bilan solishtiradi", ai = true),
-        AsbobTavsif("ai-aosr", "ai", "AOSR tekshiruvchi", "Yetishmayotgan yashirin ish aktlarini topadi", ai = true),
-        AsbobTavsif("ai-kunlik", "ai", "Kunlik nazoratchi", "Har kuni obyektlar bo'yicha qisqa xulosa", ai = true),
-    )
+    val guruhlar: List<AsbobGuruh> get() = qurilgan.first
+    val asboblar: List<AsbobTavsif> get() = qurilgan.second
 
     fun guruhNomi(id: String): String = guruhlar.firstOrNull { it.id == id }?.nom ?: id
+
+    /** Matnlar saytning i18n nusxasidan: [til] `uz` | `ru` | `en` (boshqasi — o'zbekcha). */
+    fun nomi(a: AsbobTavsif, til: String?): String = SiteI18n.t(a.nom, til)
+    fun tavsifi(a: AsbobTavsif, til: String?): String = SiteI18n.t(a.tavsif, til)
+    fun guruhNomi(g: AsbobGuruh, til: String?): String = SiteI18n.t(g.nom, til)
 
     /** Bir asbob platformada qanday ochiladi. */
     enum class Yol { NATIV, VEB, AI, KEYIN }
