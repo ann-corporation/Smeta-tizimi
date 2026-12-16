@@ -83,3 +83,6 @@
 [data-variant="a"][data-qobiq] .sz-pane .fz-pagehead > div:first-child { display: none; }
 [data-variant="a"][data-qobiq] .sz-pane .fz-pagehead__actions { margin-left: auto; }
 [data-variant="a"][data-qobiq] .sz-pane .fz-pagehead + div { padding: 0; overflow: visible; }
+
+/* Telefonda ro'yxat YOKI oyna (Telegram kabi) */
+@media (max-width: 767px) { [data-variant="a"][data-qobiq] .sz-m-off { display: none; } }

@@ -72,7 +72,7 @@ export default function SozlamaQatlam({ qatlam }: { qatlam: SozlamaQatlamKod }) 
   const kichik = qatlam === 'men' ? (k.foydalanuvchi?.ism || k.foydalanuvchi?.login || '') : qatlam === 'kompaniya' ? (k.joriy?.nom ?? '') : t('Faqat platforma egalari');
   return (
     <div className="sz" data-testid={`sozlama-${qatlam}`}>
-      <nav aria-label={t(q.nom)} data-testid="sozlama-royxat" className={`sz-list ${faol ? 'hidden md:flex' : 'flex'}`}>
+      <nav aria-label={t(q.nom)} data-testid="sozlama-royxat" className={`sz-list ${faol ? 'sz-m-off' : ''}`}>
         <div className="sz-lhead"><h1>{t(q.nom)}</h1>{kichik && <p>{kichik}</p>}</div>
         <div className="sz-rows">
           {guruhlar.map((g) => (
@@ -92,7 +92,7 @@ export default function SozlamaQatlam({ qatlam }: { qatlam: SozlamaQatlamKod }) 
           ))}
         </div>
       </nav>
-      <section className={`sz-paneWrap ${faol ? 'flex' : 'hidden md:flex'}`} data-testid="sozlama-mazmun">
+      <section className={`sz-paneWrap ${faol ? '' : 'sz-m-off'}`} data-testid="sozlama-mazmun">
         <div className="sz-pbar">
           <Link to={q.yol} aria-label={t('Orqaga')} className="sz-back"><ArrowLeft size={18} aria-hidden="true" /></Link>
           <span className="sz-ic" aria-hidden="true"><Ikon size={20} strokeWidth={1.8} /></span>
