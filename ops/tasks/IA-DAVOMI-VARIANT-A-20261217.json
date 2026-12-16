@@ -1,0 +1,27 @@
+{
+    "id":  "IA-DAVOMI-VARIANT-A-20261217",
+    "title":  "IA davomi (Variant A): /q uchun A tokenlari (PR1), keyin qobiq reestri v3 - 7 bo\u0027lim (PR2)",
+    "owner":  "claude",
+    "machine":  "Anvar",
+    "branch":  "claude/ia-a-token",
+    "base_sha":  "f9eaddd8b",
+    "status":  "in_progress",
+    "depends_on":  [
+
+                   ],
+    "must_read":  [
+                      "AGENTS.md",
+                      "docs/governance/CONSTITUTION.md"
+                  ],
+    "production_write_allowed":  false,
+    "owns":  [
+                 "frontend/src/qobiq/",
+                 "frontend/src/suhbat/SuhbatlarSahifa.tsx",
+                 "frontend/src/i18n/lugat/qism/qobiq.json",
+                 "android-native/shared/src/main/resources/qobiq/",
+                 "android-native/shared/src/main/kotlin/uz/anncorp/smeta/core/qobiq/",
+                 "android-native/shared/src/test/kotlin/uz/anncorp/smeta/core/qobiq/",
+                 "ops/tasks/IA-DAVOMI-VARIANT-A-20261217.json"
+             ],
+    "note":  "Egasi qarori: eski /admin menyusi QOLADI, yangi /q qobiq parallel. PR1 (claude/ia-a-token): data-variant=a faqat QobiqShell ildizida + lucide ikonlar + chrome tuzatishlari. PR2 (claude/ia-a-reestr-v3): qobiq-reestr.json v3 (Bosh, Suhbat, Asboblar, AI, Kompaniya, Men, Pult-superadmin) + Kotlin o\u0027qiydi. Qoldi: native Kutilmoqda, Holat kartalari, Asboblar 6 guruh (agar PR2 da qilinmasa). Eslatma: topshiriq ops/ACTIVE_TASKS.json ga emas, ops/tasks/\u003cID\u003e.json ga yoziladi (governance-tasks.cjs: ACTIVE_TASKS.json ga task yozish FAIL beradi)."
+}

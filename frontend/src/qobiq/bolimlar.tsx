@@ -5,7 +5,7 @@
  */
 import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, BarChart3, Bot, Clock, Handshake, type LucideIcon } from 'lucide-react';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { SAHIFALAR } from '../lib/reestr/sahifa';
@@ -44,12 +44,12 @@ function Orqaga({ nom }: { nom: string }) {
   );
 }
 
-const QatorTugma = ({ id, belgi, nom, son, onClick, faol }: { id: string; belgi: string; nom: string; son?: number; onClick: () => void; faol?: boolean }) => (
+const QatorTugma = ({ id, belgi: Belgi, nom, son, onClick, faol }: { id: string; belgi: LucideIcon; nom: string; son?: number; onClick: () => void; faol?: boolean }) => (
   <button type="button" data-testid={id} onClick={onClick}
-    className={`flex w-full items-center gap-3 border-b border-border px-3 py-3 text-left text-[15px] font-medium hover:bg-surface-2 ${faol ? 'bg-accent-soft' : 'bg-surface-2/30'}`}>
-    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-2 text-lg" aria-hidden="true">{belgi}</span>
+    className={`flex min-h-16 w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[15px] font-medium hover:bg-surface-3 ${faol ? 'bg-accent-soft' : ''}`}>
+    <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-accent-soft text-accent-text" aria-hidden="true"><Belgi size={20} strokeWidth={1.8} /></span>
     <span className="flex-1 truncate">{nom}</span>
-    {son != null && son > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-sm text-white" data-testid={`${id}-son`}>{son}</span>}
+    {son != null && son > 0 && <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-accent px-[7px] text-[12px] font-bold text-on-accent" data-testid={`${id}-son`}>{son}</span>}
   </button>
 );
 
@@ -151,11 +151,11 @@ export function BoshBolim() {
 
   const umumiy = sahifaKalitKorinadi(QOBIQ_REESTR.obyektlarUmumiy, nk);
   const tepa = (
-    <div data-testid="bosh-tepa">
-      <QatorTugma id="bosh-kutilmoqda" belgi="⏳" nom={t('Kutilmoqda')} son={kut.data?.jami} faol={oynaTuri === 'k'} onClick={() => navigate('/q/bosh?k=1')} />
-      <QatorTugma id="bosh-ai" belgi="🤖" nom={t('QURAI AI')} onClick={() => window.dispatchEvent(new CustomEvent('ai:ochish', { detail: {} }))} />
-      <QatorTugma id="bosh-tarmoq" belgi="🤝" nom={t('Tarmoq va hamkorlar')} onClick={() => navigate('/q/tarmoq')} />
-      {umumiy && <QatorTugma id="bosh-barcha-obyektlar" belgi="📊" nom={t('Barcha obyektlar')} faol={oynaTuri === 'bar'} onClick={() => navigate('/q/bosh?bar=1')} />}
+    <div data-testid="bosh-tepa" className="px-2 pt-1">
+      <QatorTugma id="bosh-kutilmoqda" belgi={Clock} nom={t('Kutilmoqda')} son={kut.data?.jami} faol={oynaTuri === 'k'} onClick={() => navigate('/q/bosh?k=1')} />
+      <QatorTugma id="bosh-ai" belgi={Bot} nom={t('QURAI AI')} onClick={() => window.dispatchEvent(new CustomEvent('ai:ochish', { detail: {} }))} />
+      <QatorTugma id="bosh-tarmoq" belgi={Handshake} nom={t('Tarmoq va hamkorlar')} onClick={() => navigate('/q/tarmoq')} />
+      {umumiy && <QatorTugma id="bosh-barcha-obyektlar" belgi={BarChart3} nom={t('Barcha obyektlar')} faol={oynaTuri === 'bar'} onClick={() => navigate('/q/bosh?bar=1')} />}
     </div>
   );
   const qosh = <>{qoshishBandlari(nk).map((x) => <Link key={x.kod} to={x.qobiqYol} data-testid={`tez-${x.kod}`} className="rounded-lg border border-border px-4 py-2.5 text-[15px] font-medium hover:bg-surface-2">{t(x.nom)}</Link>)}</>;

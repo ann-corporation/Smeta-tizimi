@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePushYangila } from '../push/usePush';
-import { Globe, Plus, Search } from 'lucide-react';
+import { Building2, Coins, Globe, Plus, Search } from 'lucide-react';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { sinovNomiMi } from '../umumiy/kontekst/sinovFiltr';
 import type { NavKontekst } from '../lib/nav/navFiltr';
@@ -19,6 +19,7 @@ import { balansTingla } from '../lib/token/balans-signal';
 import { initsiallar } from '../components/akkaunt/akkaunt-lib';
 import { t } from '../i18n/til';
 import { balansMatni, balansSoni, shaxsiyIshJoyi } from './balans';
+import { bolimIkoni } from './ikonlar';
 import { QOBIQ_REESTR, asboblarPanjarasi, korinadiganIshJoylari, qobiqTanlovQoy, type QoshishKorinadi } from './reestr';
 import { qatlamKorinadi } from './sozlama/ruxsat';
 import { useSozlamaKontekst } from './sozlama/useSozlamaKontekst';
@@ -73,23 +74,25 @@ export function Balanslar() {
   const menTolaydi = !!k.joriy && k.joriy.turi === 'shaxsiy';
   const kompTolaydi = !!tashkilot;
   const och = () => navigate('/q/a/tokenlar');
-  /* Telefonda (< sm) yorliq yashiriladi — belgi + raqam doim ko'rinadi; panel torayganda balans siqilib yo'qolmaydi (shrink-0). */
-  const stil = (tolaydi: boolean) => `inline-flex h-9 items-center gap-1 rounded-md border border-border px-1.5 text-[14px] hover:bg-surface-2 sm:gap-1.5 sm:px-2.5 ${tolaydi ? 'font-bold text-text' : 'text-text-dim'}`;
+  /* Variant A: ikki hisob bitta chegarali blok (MEN / KOMPANIYA · TO'LAYDI), to'lovchi kamalak fonida. Telefonda (< sm) yorliq o'rniga belgi. */
+  const stil = (tolaydi: boolean) => `flex min-h-10 min-w-0 flex-col justify-center px-2 text-left leading-tight hover:bg-surface-3 sm:px-3 ${tolaydi ? 'bg-accent-soft' : ''}`;
+  const yorliq = (tolaydi: boolean) => `text-[11px] font-semibold uppercase tracking-wide ${tolaydi ? 'text-accent-text' : 'text-text-dim'}`;
   return (
-    <div className="flex flex-shrink-0 items-center gap-1" data-testid="qobiq-balanslar">
+    <div className="flex flex-shrink-0 items-stretch overflow-hidden rounded-[10px] border border-border" data-testid="qobiq-balanslar">
       <button type="button" onClick={och} className={stil(menTolaydi)} title={t('Shaxsiy hisob (shaxsiy ish joyi balansi)')} aria-label={`${t('Men')}: ${balansMatni(men.data)}`} data-testid="balans-men">
-        <span aria-hidden="true">🪙</span> <span className="hidden sm:inline">{t('Men')}</span> <span className="tabular-nums">{balansMatni(men.data)}</span>
+        <span className={yorliq(menTolaydi)}><Coins size={14} aria-hidden="true" className="sm:hidden" /><span className="hidden sm:inline">{t('Men')}</span></span>
+        <b className="text-[15px] tabular-nums">{balansMatni(men.data)}</b>
       </button>
-      <button type="button" onClick={och} className={stil(kompTolaydi)} title={t('Kompaniya hisobi (tanlangan tashkilot balansi)')} aria-label={`${t('Kompaniya')}: ${balansMatni(tashkilot ? komp.data : null)}`} data-testid="balans-kompaniya">
-        <span aria-hidden="true">🏢</span> <span className="hidden sm:inline">{t('Kompaniya')}</span> <span className="tabular-nums">{balansMatni(tashkilot ? komp.data : null)}</span>
+      <button type="button" onClick={och} className={`${stil(kompTolaydi)} border-l border-border`} title={t('Kompaniya hisobi (tanlangan tashkilot balansi)')} aria-label={`${t('Kompaniya')}: ${balansMatni(tashkilot ? komp.data : null)}`} data-testid="balans-kompaniya">
+        <span className={yorliq(kompTolaydi)}><Building2 size={14} aria-hidden="true" className="sm:hidden" /><span className="hidden sm:inline">{t('Kompaniya')}</span></span>
+        <b className="text-[15px] tabular-nums">{balansMatni(tashkilot ? komp.data : null)}</b>
       </button>
     </div>
   );
 }
-
 export function IshJoyiTanlagich() {
   const k = useKompaniya();
-  if (k.yuklanmoqda) return <span aria-busy="true" data-testid="ish-joyi-skelet" className="inline-block h-9 w-40 animate-pulse rounded-md bg-surface-2" />;
+  if (k.yuklanmoqda) return <span aria-busy="true" data-testid="ish-joyi-skelet" className="inline-block h-10 w-40 animate-pulse rounded-[10px] bg-surface-2" />;
   const royxat = korinadiganIshJoylari(k.kompaniyalar, k.joriyId);
   const qiymat = k.globalRejim ? 'global' : (k.joriyId != null ? String(k.joriyId) : '');
   if (!royxat.length && !k.superadmin) return <span className="text-[14px] text-warn">{t('Hali ish joyingiz yo‘q')}</span>;
@@ -101,7 +104,7 @@ export function IshJoyiTanlagich() {
         data-testid="qobiq-ish-joyi"
         value={qiymat}
         onChange={(e) => { const v = e.target.value; if (v === 'global') k.globalGa(); else if (v) k.tanla(Number(v)); }}
-        className="min-w-0 max-w-[170px] cursor-pointer truncate rounded-md border border-border bg-surface-2 px-2 py-1.5 text-[14px] font-medium text-text outline-none focus:border-accent/50 md:max-w-[240px]"
+        className="h-10 min-w-0 max-w-[120px] cursor-pointer truncate sm:max-w-[170px] rounded-[10px] border border-transparent bg-transparent px-2 text-[13px] font-semibold text-text outline-none hover:bg-surface-3 focus:border-accent md:max-w-[240px]"
       >
         {qiymat === '' && <option value="" disabled>{t('— kompaniyani tanlang —')}</option>}
         {k.superadmin && <option value="global">{`🌐 ${t('Global rejim')}`}</option>}
@@ -125,14 +128,14 @@ export function QoshTugma({ bandlar }: { bandlar: readonly QoshishKorinadi[] }) 
   return (
     <div className="relative" ref={ref}>
       <button type="button" aria-label={t('Yangi')} aria-haspopup="menu" aria-expanded={ochiq} data-testid="qobiq-qosh"
-        onClick={() => setOchiq((o) => !o)} className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-accent text-white hover:opacity-90">
-        <Plus size={16} aria-hidden="true" />
+        onClick={() => setOchiq((o) => !o)} className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-full bg-accent text-on-accent shadow-[var(--shadow-raise)] transition hover:brightness-110 active:scale-95">
+        <Plus size={20} aria-hidden="true" />
       </button>
       {ochiq && (
-        <ul role="menu" className="absolute right-0 z-30 mt-1 min-w-[160px] rounded-md border border-border bg-surface shadow-lg">
+        <ul role="menu" className="absolute right-0 z-30 mt-1 min-w-[180px] overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-[var(--shadow-pop)]">
           {bandlar.map((b) => (
             <li key={b.kod} role="none">
-              <button type="button" role="menuitem" data-testid={`qosh-${b.kod}`} className="w-full px-3 py-2.5 text-left text-[14px] hover:bg-surface-2"
+              <button type="button" role="menuitem" data-testid={`qosh-${b.kod}`} className="w-full px-3 py-2.5 text-left text-[14px] hover:bg-surface-3"
                 onClick={() => { setOchiq(false); navigate(b.qobiqYol); }}>{t(b.nom)}</button>
             </li>
           ))}
@@ -157,23 +160,26 @@ export function ProfilTugma() {
   }, [ochiq]);
   const sozlamaK = useSozlamaKontekst();
   const bos = initsiallar(k.foydalanuvchi?.ism, k.foydalanuvchi?.email, k.foydalanuvchi?.login);
-  const el = (yol: string, nom: string, id: string) => (
-    <li role="none"><button type="button" role="menuitem" data-testid={id} className="w-full px-3 py-2.5 text-left text-[14px] hover:bg-surface-2"
-      onClick={() => { setOchiq(false); navigate(yol); }}>{nom}</button></li>
-  );
+  const el = (yol: string, nom: string, id: string, kod: string) => {
+    const Ikon = bolimIkoni(kod);
+    return (
+      <li role="none"><button type="button" role="menuitem" data-testid={id} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[14px] hover:bg-surface-3"
+        onClick={() => { setOchiq(false); navigate(yol); }}><Ikon size={16} aria-hidden="true" className="text-text-dim" />{nom}</button></li>
+    );
+  };
   return (
     <div className="relative" ref={ref}>
       <button type="button" aria-label={t('Profil')} aria-haspopup="menu" aria-expanded={ochiq} data-testid="qobiq-profil"
         onClick={() => setOchiq((o) => !o)}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-accent/35 bg-accent-soft text-[14px] font-semibold text-accent-text">
+        className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-full border-2 border-surface bg-accent-soft text-[13px] font-bold text-accent-text shadow-[0_0_0_1px_var(--border)] hover:shadow-[0_0_0_2px_var(--accent)]">
         {bos}
       </button>
       {ochiq && (
-        <ul role="menu" className="absolute right-0 z-30 mt-1 min-w-[200px] rounded-md border border-border bg-surface shadow-lg">
+        <ul role="menu" className="absolute right-0 z-30 mt-1 min-w-[220px] overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-[var(--shadow-pop)]">
           {/* Sozlama 3 qatlami (F4): Men / Kompaniya (faqat ruxsatlilar) / Pult (faqat superadmin) — eski sozlama sahifalari shu yerga xaritalangan. */}
-          {QOBIQ_REESTR.sozlama.qatlamlar.filter((q) => q.platforma.includes('veb') && qatlamKorinadi(q, QOBIQ_REESTR.sozlama.bolimlar, sozlamaK)).map((q) => el(q.yol, q.belgi + ' ' + t(q.nom), 'profil-' + q.kod))}
+          {QOBIQ_REESTR.sozlama.qatlamlar.filter((q) => q.platforma.includes('veb') && qatlamKorinadi(q, QOBIQ_REESTR.sozlama.bolimlar, sozlamaK)).map((q) => el(q.yol, t(q.nom), 'profil-' + q.kod, q.kod))}
           <li role="none">
-            <button type="button" role="menuitem" data-testid="qobiq-eski" className="w-full px-3 py-2.5 text-left text-[14px] hover:bg-surface-2"
+            <button type="button" role="menuitem" data-testid="qobiq-eski" className="w-full px-3 py-2.5 text-left text-[14px] hover:bg-surface-3"
               onClick={() => { qobiqTanlovQoy(uid, false); window.location.assign('/admin'); }}>{t('Eski ko‘rinish')}</button>
           </li>
           <li role="none">
@@ -228,19 +234,19 @@ export function QobiqQidiruv({ nk }: { nk: NavKontekst }) {
     return () => document.removeEventListener('mousedown', f);
   }, [fokus]);
   const git = (yol: string) => { setFokus(false); navigate(yol); };
-  const qatorStil = 'block w-full px-3 py-2.5 text-left text-[14px] hover:bg-surface-2';
+  const qatorStil = 'block w-full px-3 py-2.5 text-left text-[14px] hover:bg-surface-3';
   const sarlavha = 'px-3 pt-2 text-[12px] font-semibold uppercase tracking-wide text-text-dim';
   return (
-    <div className="relative min-w-0 flex-1 md:max-w-lg" ref={ref}>
-      <label className="flex h-9 items-center gap-2 rounded-md border border-border bg-surface-2/50 px-2.5 text-text-dim focus-within:border-accent/50">
+    <div className="relative min-w-0 flex-1 md:max-w-lg md:mx-auto" ref={ref}>
+      <label className="flex h-10 items-center gap-2 rounded-[10px] border border-transparent bg-surface-2 px-3 text-text-dim hover:border-border-strong focus-within:border-accent focus-within:bg-surface">
         <Search size={16} aria-hidden="true" />
         <input data-testid="qobiq-qidiruv" type="search" value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFokus(true)}
           onKeyDown={(e) => { if (e.key === 'Escape') setFokus(false); }}
           aria-label={t('Obyekt, suhbat, asbob')} placeholder={t('Obyekt, suhbat, asbob')}
-          className="w-full min-w-0 bg-transparent text-[14px] text-text outline-none placeholder:text-text-dim" />
+          className="w-full min-w-0 bg-transparent text-[13px] text-text outline-none placeholder:text-text-dim" />
       </label>
       {fokus && q.trim() && (
-        <div data-testid="qobiq-qidiruv-natija" className="absolute left-0 right-0 z-30 mt-1 max-h-[70vh] overflow-y-auto rounded-md border border-border bg-surface pb-1 shadow-lg">
+        <div data-testid="qobiq-qidiruv-natija" className="absolute left-0 right-0 z-30 mt-1 max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-surface pb-1 shadow-[var(--shadow-pop)]">
           {natija.obyektlar.length > 0 && <p className={sarlavha}>{t('Obyektlar')}</p>}
           {natija.obyektlar.map((o) => <button key={o.id} type="button" data-testid={`qidiruv-obyekt-${o.id}`} className={qatorStil} onClick={() => git(`/q/bosh?o=${o.id}`)}>🏗 {o.nom}</button>)}
           {natija.asboblar.length > 0 && <p className={sarlavha}>{t('Asboblar')}</p>}

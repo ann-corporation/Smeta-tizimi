@@ -44,6 +44,17 @@ describe('Qobiq qobig‘i', () => {
     expect(screen.getByText('ASBOBLAR')).toBeTruthy();
   });
 
+  it('Variant A: data-variant="a" faqat qobiq ildizida (+ data-mavzu), chekka belgilari lucide (emoji emas)', () => {
+    const { container } = qur();
+    const ildiz = screen.getByTestId('qobiq-qobiq');
+    expect(ildiz.getAttribute('data-variant')).toBe('a');
+    expect(['tun', 'ganch']).toContain(ildiz.getAttribute('data-mavzu'));
+    expect(container.querySelectorAll('[data-variant]')).toHaveLength(1); // boshqa joyga tarqalmagan
+    expect(document.documentElement.hasAttribute('data-variant')).toBe(false); // /admin ildizi tegilmagan
+    for (const a of screen.getByTestId('qobiq-rels').querySelectorAll('a')) expect(a.querySelector('svg.lucide')).toBeTruthy();
+    for (const bt of screen.getByTestId('qobiq-tablar').querySelectorAll('button')) expect(bt.querySelector('svg.lucide')).toBeTruthy();
+  });
+
   it('yuqori panel: ish joyi (SINOV yashirin), qidiruv, ikki hisob, «+», profil', async () => {
     qur();
     const sel = screen.getByTestId('qobiq-ish-joyi') as HTMLSelectElement;

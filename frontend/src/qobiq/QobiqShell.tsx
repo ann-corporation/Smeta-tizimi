@@ -18,6 +18,9 @@ import { t } from '../i18n/til';
 import { Balanslar, IshJoyiTanlagich, ProfilTugma, QidiruvProvider, QobiqQidiruv, QoshTugma } from './QobiqUstBar';
 import { OynaXotira } from './AsbobOyna';
 import { QOBIQ_BOLIMLAR, bolimYoldan, qoshishBandlari } from './reestr';
+import { bolimIkoni } from './ikonlar';
+import { useMavzu } from '../umumiy/ui/Mavzu';
+import './qobiq-a.css';
 
 /* QURAI AI: mavjud AiHelper paneli Qobiqning o'zida (iframe emas). Og'ir bo'lgani uchun birinchi «ai:ochish» so'rovigacha yuklanmaydi;
    yuklangach so'rov (savol bilan) AiHelper tinglovchisi tayyor bo'lgach qayta yuboriladi. */
@@ -57,6 +60,8 @@ function QobiqIchki() {
   const aiPanel = useAiYuklagich();
   const oqilmagan = nishonMatni(usePushQobiq());
   const faol = bolimYoldan(joy.pathname);
+  /* Variant A tokenlari faqat shu ildizda (data-variant="a"); tun/ganch sayt mavzusidan: firuza (qorong'i) = tun. */
+  const mavzu = useMavzu().amaldagi === 'ganch' ? 'ganch' : 'tun';
   const qoshish = useMemo(() => qoshishBandlari(nk), [nk]);
   /* Qidiruv palitrasi: menyu bilan bir xil filtrdan o'tgan sahifalar; natija Qobiq ichida ochiladi. */
   const bandlar = useMemo(() => menyuQur({ ...nk, ilova: 'hammasi' }).flatMap((g) => g.bandlar.flatMap((b) => (b.tablar
@@ -80,37 +85,45 @@ function QobiqIchki() {
   }
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-bg font-sans text-text" data-testid="qobiq-qobiq">
+    <div className="flex h-dvh flex-col overflow-hidden bg-bg text-text" data-testid="qobiq-qobiq" data-variant="a" data-mavzu={mavzu} data-qobiq="">
       {aiPanel}
       <CommandPalette bandlar={bandlar} permissions={nk.permissions} marshrut={(yol) => (yol.startsWith('/admin/') ? '/q/a/' + yol.slice('/admin/'.length) : yol)} />
-      <header className="flex h-12 flex-shrink-0 items-center gap-2 border-b border-border px-3" data-testid="qobiq-ustbar">
+      <header className="relative z-10 flex h-14 flex-shrink-0 items-center gap-2 border-b border-border bg-surface px-3 md:gap-3 md:px-4" data-testid="qobiq-ustbar">
+        <span aria-hidden="true" className="hidden h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-accent text-[15px] font-extrabold tracking-tight text-on-accent md:inline-flex">Q</span>
         <IshJoyiTanlagich />
-        <QobiqQidiruv nk={nk} />
+        <div className="hidden min-w-0 flex-1 sm:flex"><QobiqQidiruv nk={nk} /></div>
+        <span className="flex-1 sm:hidden" />
         <Balanslar />
         <QoshTugma bandlar={qoshish} />
         <ProfilTugma />
       </header>
       <div className="flex min-h-0 flex-1">
-        <nav aria-label={t('Asosiy bo‘limlar')} data-testid="qobiq-rels" className="hidden w-[72px] flex-shrink-0 flex-col items-center gap-1 border-r border-border py-2 md:flex">
-          {QOBIQ_BOLIMLAR.map((b) => (
-            <NavLink key={b.kod} to={b.yol} title={t(b.nom)} aria-label={t(b.nom)} data-testid={`rels-${b.kod}`}
-              className={() => `flex h-14 w-16 flex-col items-center justify-center rounded-lg text-xl ${faol === b.kod ? 'bg-accent-soft text-accent' : 'text-text-dim hover:bg-surface-2'}`}>
-              <span aria-hidden="true" className="relative">{b.belgi}{b.kod === 'bosh' && oqilmagan && <span data-testid="rels-bosh-son" className="absolute -right-3 -top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 text-white">{oqilmagan}</span>}</span>
-              <span className="mt-0.5 text-[12px] leading-none">{t(b.nom)}</span>
-            </NavLink>
-          ))}
+        <nav aria-label={t('Asosiy bo‘limlar')} data-testid="qobiq-rels" className="hidden w-[72px] flex-shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-border bg-surface py-2 md:flex">
+          {QOBIQ_BOLIMLAR.map((b) => {
+            const Ikon = bolimIkoni(b.kod);
+            return (
+              <NavLink key={b.kod} to={b.yol} title={t(b.nom)} aria-label={t(b.nom)} data-testid={`rels-${b.kod}`}
+                className={() => `relative flex min-h-14 w-16 flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] transition-colors ${faol === b.kod ? 'bg-accent-soft font-semibold text-accent-text' : 'text-text-dim hover:bg-surface-3 hover:text-text'}`}>
+                <span aria-hidden="true" className="relative"><Ikon size={22} strokeWidth={1.8} />{b.kod === 'bosh' && oqilmagan && <span data-testid="rels-bosh-son" className="absolute -right-3 -top-1.5 box-content min-w-[18px] rounded-full border-2 border-surface bg-accent px-[5px] text-center text-[11px] font-bold leading-[18px] text-on-accent">{oqilmagan}</span>}</span>
+                <span className="leading-none">{t(b.nom)}</span>
+              </NavLink>
+            );
+          })}
         </nav>
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <OynaXotira><SahifaChegarasi><Outlet /></SahifaChegarasi></OynaXotira>
         </main>
       </div>
-      <nav aria-label={t('Bo‘limlar')} data-testid="qobiq-tablar" className="grid flex-shrink-0 grid-cols-2 border-t border-border md:hidden">
-        {QOBIQ_BOLIMLAR.map((b) => (
-          <button key={b.kod} type="button" onClick={() => navigate(b.yol)} data-testid={`tab-${b.kod}`} aria-current={faol === b.kod ? 'page' : undefined}
-            className={`flex flex-col items-center gap-0.5 py-2 text-[12px] ${faol === b.kod ? 'text-accent' : 'text-text-dim'}`}>
-            <span className="relative text-lg" aria-hidden="true">{b.belgi}{b.kod === 'bosh' && oqilmagan && <span data-testid="tab-bosh-son" className="absolute -right-3 -top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 text-white">{oqilmagan}</span>}</span>{t(b.nom)}
-          </button>
-        ))}
+      <nav aria-label={t('Bo‘limlar')} data-testid="qobiq-tablar" style={{ gridTemplateColumns: `repeat(${QOBIQ_BOLIMLAR.length}, minmax(0, 1fr))` }} className="grid flex-shrink-0 border-t border-border bg-surface md:hidden">
+        {QOBIQ_BOLIMLAR.map((b) => {
+          const Ikon = bolimIkoni(b.kod);
+          return (
+            <button key={b.kod} type="button" onClick={() => navigate(b.yol)} data-testid={`tab-${b.kod}`} aria-current={faol === b.kod ? 'page' : undefined}
+              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[12px] ${faol === b.kod ? 'font-semibold text-accent-text' : 'text-text-dim'}`}>
+              <span className="relative" aria-hidden="true"><Ikon size={22} strokeWidth={1.8} />{b.kod === 'bosh' && oqilmagan && <span data-testid="tab-bosh-son" className="absolute -right-3 -top-1.5 box-content min-w-[18px] rounded-full border-2 border-surface bg-accent px-[5px] text-center text-[11px] font-bold leading-[18px] text-on-accent">{oqilmagan}</span>}</span>{t(b.nom)}
+            </button>
+          );
+        })}
       </nav>
     </div>
   );

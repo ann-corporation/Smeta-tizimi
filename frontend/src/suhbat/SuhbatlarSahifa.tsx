@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, CheckCheck, Clock, Lock, MessageSquarePlus, Pin, RotateCw, Reply, Search, Send, Users, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, Clock, HardHat, Lock, MessageSquarePlus, Pin, RotateCw, Reply, Search, Send, Users, X } from 'lucide-react';
 import { t, tilLocale } from '../i18n/til';
 import { qidiruvKaliti } from '../i18n/lotin-kirill';
 import { toast } from '../umumiy/ui/Toast';
@@ -171,18 +171,18 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boole
         </label>}
         {bosh?.tepa}
         {bosh && boshChiplar.length > 1 && (
-          <div className="flex gap-1 overflow-x-auto px-2 py-2" role="tablist" aria-label={t('Ro‘yxat turi')} data-testid="bosh-chiplar">
+          <div className="flex gap-2 overflow-x-auto px-3 py-2" role="tablist" aria-label={t('Ro‘yxat turi')} data-testid="bosh-chiplar">
             {boshChiplar.map(c => (
               <button key={c.kod} type="button" role="tab" aria-selected={c.kod === faolBoshChip} data-testid={`bosh-chip-${c.kod}`} onClick={() => setBoshChip(c.kod)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${c.kod === faolBoshChip ? 'bg-blue-600 text-white' : 'bg-surface-2 text-text'}`}>{t(c.nom)}</button>
+                className={`shrink-0 rounded-full px-3 py-2 text-[13px] font-medium ${c.kod === faolBoshChip ? 'bg-blue-600 text-white' : 'bg-surface-2 text-text'}`}>{t(c.nom)}</button>
             ))}
           </div>
         )}
         {chiplar.length > 1 && (
-          <div className="flex gap-1 overflow-x-auto px-2 pb-2" role="tablist" aria-label={t('Suhbat turi')} data-testid="suhbat-chiplar">
+          <div className="flex gap-2 overflow-x-auto px-3 pb-2" role="tablist" aria-label={t('Suhbat turi')} data-testid="suhbat-chiplar">
             {chiplar.map(c => (
               <button key={c.kod} type="button" role="tab" aria-selected={c.kod === faolChip} data-testid={`chip-${c.kod}`} onClick={() => setChip(c.kod)}
-                className={`shrink-0 rounded-full px-3 py-1 text-xs ${c.kod === faolChip ? 'bg-blue-600 text-white' : 'bg-surface-2 text-text'}`}>{t(c.nom)}</button>
+                className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] font-medium ${c.kod === faolChip ? 'bg-blue-600 text-white' : 'bg-surface-2 text-text'}`}>{t(c.nom)}</button>
             ))}
           </div>
         )}
@@ -204,7 +204,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boole
                   <li key={q.kalit} className="flex items-center">
                     <button type="button" data-testid={`bosh-obyekt-${o.id}`} onClick={() => bosh.onObyekt(o.id)}
                       className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-2 ${bosh.faolObyekt === o.id && !ochiq ? 'bg-surface-2' : ''}`}>
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-lg" aria-hidden="true">🏗</div>
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-lg" aria-hidden="true"><HardHat size={20} strokeWidth={1.8} /></div>
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[15px] font-medium">{o.nom}</div>
                         <div className="truncate text-sm text-slate-500">{holat}{vaqt ? ` · ${vaqt}` : ''}</div>
