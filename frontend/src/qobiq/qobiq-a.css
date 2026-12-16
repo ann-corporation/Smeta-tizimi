@@ -98,6 +98,9 @@
   [data-variant="a"][data-qobiq] .nativ-tana [role="tablist"] { flex-wrap: wrap; max-width: 100%; }
   [data-variant="a"][data-qobiq] .nativ-tana nav[aria-label] { flex-wrap: wrap; min-width: 0; max-width: 100%; }
   [data-variant="a"][data-qobiq] .nativ-tana > * { min-width: 0; max-width: 100%; }
+  /* F-2 import qadamlari (fz-yol): yon-skroll o'rniga uch teng ustun, matn o'raladi. */
+  [data-variant="a"][data-qobiq] .nativ-tana .fz-yol { overflow: visible; }
+  [data-variant="a"][data-qobiq] .nativ-tana .fz-yol__q { min-width: 0; padding-right: 6px; overflow-wrap: anywhere; }
   [data-variant="a"][data-qobiq] .nativ-tana table { display: block; max-width: 100%; overflow-x: auto; }
 }
 /* Mobil: suzuvchi «AI yordamchi» tabbardagi «AI» tugmasini yopmasin — tabbar tepasida turadi (faqat /q). */

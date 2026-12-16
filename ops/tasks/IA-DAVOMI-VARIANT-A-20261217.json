@@ -45,6 +45,35 @@
                                       "iframe_qoldi":  [
                                                            "qolgan barcha /admin sahifalari (nativ/nativReestr.ts da yo\u0027q) AsbobOyna iframe zaxirasida"
                                                        ]
+                                  },
+                      "nativ_3":  {
+                                      "branch":  "claude/ia-a-nativ-3",
+                                      "yangi_native":  [
+                                                           "smeta-studio",
+                                                           "loyiha-smeta",
+                                                           "smeta-narxlash",
+                                                           "narxlar",
+                                                           "nakrutka",
+                                                           "narx-dalil",
+                                                           "narx-tekshiruv",
+                                                           "narx-manbalari",
+                                                           "narx-indekslari",
+                                                           "solishtiruv",
+                                                           "buxgalteriya",
+                                                           "qarzdorlik",
+                                                           "sotuv",
+                                                           "kontragentlar",
+                                                           "hr (kadrlar, tabel, ish haqi)",
+                                                           "yuk-birjasi",
+                                                           "hujjat-nazorat",
+                                                           "nazorat",
+                                                           "nazorat/aosr",
+                                                           "nazorat/tekshiruv",
+                                                           "nazorat/jurnal",
+                                                           "laboratoriya",
+                                                           "hujjat-aylanish"
+                                                       ],
+                                      "izoh":  "Smeta versiyalari, zamena/qo\u0027shimcha ish, akt-sverka, F-3, tabel, ish haqi, transport alohida route emas: yuqoridagi sahifalar ichidagi tab/bo\u0027limlar. Iframe zaxirasida qolgan: chizmalar (window.location ishlatadi) va nativReestr.ts da yo\u0027q hamma narsa."
                                   }
                   },
     "owns":  [
