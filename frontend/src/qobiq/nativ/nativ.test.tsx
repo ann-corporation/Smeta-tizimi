@@ -36,8 +36,11 @@ afterEach(() => cleanup());
 
 describe('nativ reestr', () => {
   it('iframesiz asboblar: holat (id bilan va idsiz), fakt, f2-tayyorlash, nakopitelniy, aosr, shartnoma, logistika', () => {
-    expect(NATIV_ASBOBLAR.map((a) => a.kalit)).toEqual(['holat', 'fakt', 'f2-tayyorlash', 'nakopitelniy', 'aosr', 'shartnoma-liniya', 'logistika', 'moliya', 'f2', 'f2-tarix', 'f2-reestr', 'm29', 'obyektlar', 'dashboard', 'documents']);
+    expect(NATIV_ASBOBLAR.map((a) => a.kalit).slice(0, 15)).toEqual(['holat', 'fakt', 'f2-tayyorlash', 'nakopitelniy', 'aosr', 'shartnoma-liniya', 'logistika', 'moliya', 'f2', 'f2-tarix', 'f2-reestr', 'm29', 'obyektlar', 'dashboard', 'documents']);
     for (const m of ['/admin/holat', '/admin/holat/12?loyiha=3', '/admin/fakt?obyekt=5', '/admin/f2-tayyorlash', '/admin/nakopitelniy?obyekt=5', '/admin/aosr', '/admin/shartnoma-liniya', '/admin/logistika', '/admin/moliya?obyekt=5', '/admin/f2', '/admin/f2-tarix', '/admin/f2-reestr', '/admin/m29', '/admin/obyektlar', '/admin/dashboard', '/admin/documents']) expect(nativKalit(m), m).not.toBeNull();
+  });
+  it('3-partiya: smeta, narx, moliya, kadr, nazorat sahifalari ro‘yxatda', () => {
+    for (const m of ['/admin/smeta-studio', '/admin/smeta-narxlash?obyekt=5', '/admin/narxlar', '/admin/nakrutka', '/admin/narx-dalil', '/admin/narx-tekshiruv', '/admin/narx-manbalari', '/admin/narx-indekslari', '/admin/buxgalteriya', '/admin/qarzdorlik', '/admin/sotuv', '/admin/kontragentlar?tab=aloqa', '/admin/hr', '/admin/yuk-birjasi', '/admin/hujjat-nazorat', '/admin/nazorat/aosr', '/admin/laboratoriya']) expect(nativKalit(m), m).not.toBeNull();
   });
   it('boshqa yo‘llar iframe zaxirasida qoladi (yaroqsiz id, noma’lum yo‘l)', () => {
     for (const m of ['/admin/tashkilot', '/admin/holat/abc', '/admin/holat/1/2', '/admin/fakt-x', '', null, undefined]) expect(nativKalit(m as string), String(m)).toBeNull();
