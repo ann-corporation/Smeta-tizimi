@@ -1,0 +1,20 @@
+{
+  "id": "QOLLANMA-KANAL-20261216",
+  "title": "Qo'llanma kanali (@qurai_uz): ops/qollanma vositasi (Playwright surat/video, postlar, yubor dry-run)",
+  "owner": "claude",
+  "branch": "claude/qollanma-kanal",
+  "base_sha": "09ca7e42fabfde559cce13bec5595de7ade4eb7a",
+  "status": "in_progress",
+  "owns": [
+    "ops/qollanma/",
+    "ops/tasks/QOLLANMA-KANAL-20261216.json"
+  ],
+  "depends_on": [],
+  "must_read": [
+    "AGENTS.md",
+    "frontend/functions/api/telegram/kanal.ts",
+    "frontend/functions/_shared/telegram-kanal.ts"
+  ],
+  "production_write_allowed": false
+}
+
