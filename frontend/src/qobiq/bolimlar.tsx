@@ -15,6 +15,7 @@ import { AsbobOyna } from './AsbobOyna';
 export { AsboblarBolim } from './AsboblarBolim';
 import { BugunOyna, KutilmoqdaOyna } from './BoshOynalar';
 import { useNavKontekst } from './useNavKontekst';
+import { nativKalit } from './nativ/nativReestr';
 import { useKutilmoqda } from './useKutilmoqda';
 import { useQobiqQidiruv } from './QobiqUstBar';
 import { usePushOqilmagan } from '../push/usePush';
@@ -26,6 +27,7 @@ import {
 import type { BoshProps as SuhbatBoshProps } from '../suhbat/SuhbatlarSahifa';
 
 const SuhbatlarSahifa = lazy(() => import('../suhbat/SuhbatlarSahifa'));
+const NativOyna = lazy(() => import('./nativ/NativOyna'));
 const BotlarPanel = lazy(() => import('../admin/sahifalar/BotlarPanel').then((m) => ({ default: m.BotlarPanel })));
 
 export function QobiqUy() { return <Navigate to={QOBIQ_UY.yol} replace />; }
@@ -201,21 +203,32 @@ export function AsbobYoli() {
     navigate(`${joy.pathname}?${q.toString()}`, { replace: true });
   };
   const korinadi = obyektlar.filter((o) => o.id === tanlangan || !/^\s*SINOV\b/i.test(o.nom));
+  const tanlagich = bogliq ? (
+    <label className="ml-auto flex min-w-0 items-center gap-2 text-[14px] text-text-dim">
+      {t('Obyekt')}:
+      <select data-testid="asbob-obyekt" value={tanlangan ?? ''} onChange={(e) => { if (e.target.value) tanla(Number(e.target.value)); }}
+        className="max-w-[220px] truncate rounded-md border border-border bg-surface-2 px-2 py-1.5 text-[14px] text-text">
+        {tanlangan == null && <option value="">{t('— obyektni tanlang —')}</option>}
+        {korinadi.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+      </select>
+    </label>
+  ) : null;
+  /* Iframesiz asboblar (Holat, Fakt, F-2, Nakopitelniy, AOSR, Shartnoma, Ta'minot): A pane sarlavhasi + sahifa to'g'ridan-to'g'ri. */
+  if (manzil && nativKalit(manzil)) {
+    return (
+      <div className="flex h-full min-h-0 flex-col" data-testid="asbob-nativ">
+        <Suspense fallback={<SahifaYuklanmoqda />}>
+          <NativOyna manzil={manzil} sarlavha={sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined} orqaga={() => navigate('/q/asboblar')} amallar={tanlagich} />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-2 border-b border-border px-2 py-2">
         <button type="button" aria-label={t('Orqaga')} onClick={() => navigate('/q/asboblar')} className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-surface-2"><ArrowLeft size={18} aria-hidden="true" /></button>
         <span className="text-[15px] font-medium">{t('Asboblar')}</span>
-        {bogliq && (
-          <label className="ml-auto flex min-w-0 items-center gap-2 text-[14px] text-text-dim">
-            {t('Obyekt')}:
-            <select data-testid="asbob-obyekt" value={tanlangan ?? ''} onChange={(e) => { if (e.target.value) tanla(Number(e.target.value)); }}
-              className="max-w-[220px] truncate rounded-md border border-border bg-surface-2 px-2 py-1.5 text-[14px] text-text">
-              {tanlangan == null && <option value="">{t('— obyektni tanlang —')}</option>}
-              {korinadi.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
-            </select>
-          </label>
-        )}
+        {tanlagich}
       </div>
       <div className="min-h-0 flex-1"><AsbobOyna manzil={manzil} sarlavha={sahifa ? (QOBIQ_REESTR.asbobNomlari[sahifa.kalit] ?? sahifa.nom) : undefined} /></div>
     </div>
