@@ -4,6 +4,7 @@
  * faqat mavjud tahlil natijalarini oddiy o'zbekcha ko'rinishga keltiradi.
  */
 import { t } from '../../../i18n/til';
+import type { FaylNomuvofiq } from './korinish';
 
 export type DaraxtTuguni = { type: string; children?: DaraxtTuguni[] };
 
@@ -45,6 +46,10 @@ export type MuammoKirish = {
   formulaHisoblanmadi?: number;
   /** Resurs yig‘indisi ↔ fayl «прямые» farqi (korinish.ts). */
   pryamyeFarq?: { farq: number; foiz: number; daraja: 'mos' | 'ogoh' | 'tasdiq'; faylPryamye: number; transportKodlari: string[] } | null;
+  /** Mashinist mehnati qatorlari: narxi МАШ-Ч stavkasi ichida, shuning uchun narxsiz emas (`narxsiz` ga kirmaydi). */
+  normativSoni?: number;
+  /** Faylning o'z jami parsed qatorlarga zid (korinish.ts `faylNomuvofiqligi`). */
+  faylNomuvofiq?: FaylNomuvofiq | null;
 };
 export type ExcelTizimXulosa = {
   excelVsego: number | null; tizimVsego: number | null; farq: number | null; mos: boolean; taxminiy: boolean;
@@ -63,6 +68,26 @@ export function muammolarRoyxati(k: MuammoKirish): Muammo[] {
       kalit: 'narxsiz', ton: 'ogoh',
       matn: t('{n} ta resursda narx yo‘q ({jami} dan). Ular smetaga narxsiz yoziladi, jami to‘liq bo‘lmaydi.', { n: k.narxsiz, jami: k.resursJami }),
       tafsilot: [t('Narxlar fayldagi «RES» varag‘idan olinadi. Alohida narx faylingiz bo‘lsa, «Qo‘shimcha sozlamalar» ichida yuklang.'), ...(k.narxsizQatorlar ?? []).slice(0, 25)],
+    });
+  }
+  if ((k.normativSoni ?? 0) > 0) {
+    out.push({
+      kalit: 'narxsiz-normativ', ton: 'info',
+      matn: t('Yana {m} ta mashinist mehnati qatorida narx yo‘q — bu xato emas: ularning narxi mashina-soat stavkasi ichida (narxsiz {n} ta qatorga kirmaydi).', { m: k.normativSoni ?? 0, n: k.narxsiz }),
+      tafsilot: [t('Fayldagi narxi bo‘sh barcha resurs qatorlari: {jami} ta = {n} narxsiz + {m} mashinist mehnati.', { jami: k.narxsiz + (k.normativSoni ?? 0), n: k.narxsiz, m: k.normativSoni ?? 0 })],
+    });
+  }
+  const fn = k.faylNomuvofiq;
+  if (fn) {
+    out.push({
+      kalit: 'fayl-jami-nomuvofiq', ton: 'ogoh',
+      matn: t('Faylning o‘z jami ishonchsiz: fayl {fayl}, qatorlardan hisoblangan to‘g‘ridan-to‘g‘ri xarajat {tizim} (ustamasiz, QQS siz). Faylning pastki «НАКРУТКА» bloki buzuq bo‘lishi mumkin — tizim qatorlar yig‘indisini ishlatadi.', {
+        fayl: fn.sabablar.includes('pryamye') ? `ИТОГО ПРЯМЫЕ ${pulMatn(fn.faylPryamye)}` : `ВСЕГО ${pulMatn(fn.faylVsego)}`, tizim: pulMatn(fn.tizimPryamye),
+      }),
+      tafsilot: [
+        ...(fn.faylPryamye != null ? [t('Fayl «ИТОГО ПРЯМЫЕ»: {a} · qatorlar yig‘indisi: {b}', { a: pulMatn(fn.faylPryamye), b: pulMatn(fn.tizimPryamye) })] : []),
+        ...(fn.faylVsego != null ? [t('Fayl «ВСЕГО» (QQS bilan): {a} · qatorlar yig‘indisi QQS bilan (ustamasiz): {b}', { a: pulMatn(fn.faylVsego), b: pulMatn(fn.tizimQqsBilan) })] : []),
+      ],
     });
   }
   if ((k.kodsizIsh ?? 0) > 0) {

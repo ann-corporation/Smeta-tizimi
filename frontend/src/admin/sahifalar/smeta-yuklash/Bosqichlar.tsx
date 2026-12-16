@@ -155,11 +155,14 @@ const pul = (x: number | null) => (x == null ? '—' : x.toLocaleString('ru-RU',
 export function JamiKorinish({ k }: { k: OldindanKorinish }) {
   const podvalMatn = k.podval === 'topildi' ? t('topildi ({n} ta foiz)', { n: k.podvalFoizSoni })
     : k.podval === 'qisman' ? t('qisman topildi ({n} ta foiz)', { n: k.podvalFoizSoni }) : t('topilmadi');
+  // Faylning o'z jami qatorlarga zid bo'lsa (buzuq НАКРУТКА bloki) u haqiqat sifatida ko'rsatilmaydi: asosiy raqam - parsed qatorlardan.
+  const faylIshonchli = k.faylVsego != null && !k.faylNomuvofiq;
   return (
+    <>
     <div className="fz-kpis" data-testid="yuklash-jami">
       <div className="fz-kpi">
-        <span className="fz-kpi__label">{k.faylVsego != null ? t('Fayldagi jami (QQS bilan)') : t('Resurslar jami (QQS {f}% bilan)', { f: k.qqsFoiz })}</span>
-        <span className="fz-kpi__value">{pul(k.faylVsego != null ? k.faylVsego : k.resursQqsBilan)}</span>
+        <span className="fz-kpi__label">{faylIshonchli ? t('Fayldagi jami (QQS bilan)') : t('To‘g‘ri xarajat (ustamasiz) + QQS {f}% — smeta jami emas', { f: k.qqsFoiz })}</span>
+        <span className="fz-kpi__value">{pul(faylIshonchli ? k.faylVsego : k.resursQqsBilan)}</span>
       </div>
       <div className="fz-kpi">
         <span className="fz-kpi__label">{t('Resurslar yig‘indisi (ustamasiz, QQS siz)')}</span>
@@ -176,6 +179,18 @@ export function JamiKorinish({ k }: { k: OldindanKorinish }) {
         </div>
       )}
     </div>
+    {k.faylNomuvofiq && (
+      <div role="alert" className="fz-note fz-note--warn" data-testid="fayl-jami-nomuvofiq">
+        <AlertTriangle aria-hidden="true" />
+        <span>
+          {t('Faylning o‘z jami ishonchsiz (faylning pastki «НАКРУТКА» bloki buzuq bo‘lishi mumkin).')}{' '}
+          {k.faylNomuvofiq.faylPryamye != null && <>{t('Fayl «ИТОГО ПРЯМЫЕ»: {a}.', { a: pul(k.faylNomuvofiq.faylPryamye) })}{' '}</>}
+          {k.faylNomuvofiq.faylVsego != null && <>{t('Fayl «ВСЕГО»: {a}.', { a: pul(k.faylNomuvofiq.faylVsego) })}{' '}</>}
+          {t('Qatorlardan hisoblangan to‘g‘ridan-to‘g‘ri xarajat (ustamasiz, QQS siz): {b}. Tizim shu raqamni ishlatadi.', { b: pul(k.faylNomuvofiq.tizimPryamye) })}
+        </span>
+      </div>
+    )}
+    </>
   );
 }
 
