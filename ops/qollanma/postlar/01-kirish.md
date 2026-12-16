@@ -8,18 +8,18 @@ sahifa: https://qurai.uz/
 ---
 
 ## UZ
-Qurai.uz ga 1 daqiqada kiring: parol shart emas.
+QURAI bosh sahifasi: smetadan to'lovgacha bitta zanjir.
 
 Qanday ishlatiladi:
-1. qurai.uz ni oching, «Kirish» ni tanlang.
-2. «Kirish usuli»dan birini bosing: «Telefon va parol», «Telegram orqali», «Email kod» yoki «Brauzer orqali kirish (Google)».
-3. Yangi bo'lsangiz «Ro'yxatdan o'tish» yorlig'ini oching. Taklif kodi kelgan bo'lsa, telefon va kod bilan ro'yxatdan o'ting.
-4. Kirgach «Bosh» ekrani ochiladi.
+1. qurai.uz ni oching.
+2. Mavjud hisobingiz bo'lsa, yuqori o'ngdagi «Tizimga kirish» ni bosing.
+3. Yangi bo'lsangiz «Hisob ochish» ni bosing.
+4. «Imkoniyatlar» va «Qanday ishlaydi» bo'limlarida tizim bilan tanishing.
 
-Maslahat: Avval «Bepul sinab ko'rish» tugmasi bilan tizimni tanishib chiqing.
+Maslahat: Tizim hozir sinov (beta) rejimida, sahifada «Sinov rejimi (beta)» belgisi turadi.
 
 Sahifa: https://qurai.uz/
 
 ## RU
-Вход в QURAI: телефон и пароль, Telegram, код на email или Google. Новичкам — вкладка «Ro'yxatdan o'tish» и бесплатная проба.
+Главная страница QURAI: «Tizimga kirish» для входа, «Hisob ochish» для регистрации. Система в тестовом (бета) режиме.
 https://qurai.uz/

@@ -9,16 +9,17 @@ sahifa: https://qurai.uz/q/a/holat
 ---
 
 ## UZ
-Smeta va faktni bir ekranda ko'ring: farq darhol ko'rinadi.
+Smeta, fakt va F-2 qoldig'ini bir ekranda ko'ring.
+
+Namuna obyekt: 47 bo'lim, 139 ish, 1 259 resurs. Smeta qiymati 16,40 mlrd so'm QQS bilan: 12,12 mlrd to'g'ri xarajat, ustama va QQS qo'shilgan.
 
 Qanday ishlatiladi:
-1. «Smeta va fakt / LRV»da obyektni tanlang; «Daraxt» yoki «Ish varag'i» ko'rinishini tanlang.
-2. «Smetani narxlash (RES)»da narxsiz qatorlarga narx qo'ying.
-3. «Nakrutka (ustama)»ni sozlang.
-4. Resurs almashtirish (zamena) va qo'shimcha ish smeta qatoridan bajariladi.
-5. «Narxlar nazorati» va «Narx indekslari» narx o'zgarishini ko'rsatadi.
+1. «Asboblar»dan obyektni oching: yuqorida 8 qadam (Smeta, Fakt, AOSR, F2 ...) ko'rinadi.
+2. «Smeta va bajarilish» yorlig'ida smeta qiymati, fakt, F-2 bilan topshirilgan va qoldiq bir qatorda turadi.
+3. «Daraxt» yoki «Ish varag'i» ko'rinishini tanlang.
+4. «Resurslar», «Narxlar nazorati» va «Versiyalar va farq» yorliqlari bilan narx va o'zgarishlarni tekshiring.
 
-Maslahat: Asl smeta o'zgarmaydi: o'zgarishlar tarixda saqlanadi.
+Maslahat: «Smeta (asl)» o'zgarmaydi: o'zgarishlar alohida ko'rsatiladi.
 
 Sahifa: https://qurai.uz/q/a/holat
 

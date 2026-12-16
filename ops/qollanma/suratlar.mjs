@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 // Haqiqiy tizimdan skrinshot va videolar (generatsiya/mock YO'Q). Faqat sozlamadagi sinov kompaniyalar (433..440).
 //   node ops/qollanma/suratlar.mjs [--bolim f2] [--id f2-reestr] [--kompaniya 434] [--video] [--faqat-video] [--quruq]
 import { mkdirSync, statSync, writeFileSync, rmSync } from 'node:fs';
@@ -42,8 +42,8 @@ function obyektliYol(yol, kompaniya) {
 }
 
 async function yuklandiKut(page, kompaniyaKerak = false) {
-  for (let i = 0; i < 45; i++) {
-    // tayyor = «Yuklanmoqda» yo'q, skelet (animate-pulse/skeleton/aria-busy) yo'q va freymlarda yetarli matn bor
+  for (let i = 0; i < 60; i++) {
+    // tayyor = В«YuklanmoqdaВ» yo'q, skelet (animate-pulse/skeleton/aria-busy) yo'q va freymlarda yetarli matn bor
     const holat = await Promise.all(page.frames().map((f) => f.evaluate(() => ({
       yuk: /Yuklanmoqda/.test(document.body?.innerText || ''),
       skelet: [...document.querySelectorAll('.animate-pulse,[class*="skeleton" i],[class*="shimmer" i],[aria-busy="true"]')].some((e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.top > 80; }),   // ustki panel (kompaniya chipi) hisobga olinmaydi
@@ -52,13 +52,14 @@ async function yuklandiKut(page, kompaniyaKerak = false) {
     const yuk = holat.some((h) => h.yuk || h.skelet); const matn = holat.reduce((a, h) => a + h.uzunlik, 0);
     const chip = !kompaniyaKerak || await page.evaluate(() => /SINOV/.test(document.body?.innerText || '')).catch(() => false);   // ustki kompaniya chipi yuklangan
     const band = (await Promise.all(page.frames().map((f) => f.evaluate(() => [...document.querySelectorAll('button[disabled]')].some((b) => /Yangilash/.test(b.innerText || ''))).catch(() => false)))).some(Boolean);
+    if (!yuk && matn > 80 && chip && i >= 20) return;   // 40 s dan keyin: fon so'rovlari (polling) bo'lsa ham skelet/«Yuklanmoqda» yo'q bo'lsa yetarli
     if (!yuk && matn > 80 && chip && !band && (page._ochiq?.size ?? 0) === 0) { await page.waitForTimeout(1500); if ((page._ochiq?.size ?? 0) === 0) return; }
     await page.waitForTimeout(2000);
   }
-  throw new Error('Timeout: sahifa «Yuklanmoqda» holatida qoldi');
+  throw new Error('Timeout: sahifa В«YuklanmoqdaВ» holatida qoldi');
 }
 
-/** Sovuq /api/men?kompaniya_id=… ba'zan 90 s+ osilib qoladi (keyingi chaqiruv ~1 s): sahifani ochishdan oldin bir marta isitamiz. */
+/** Sovuq /api/men?kompaniya_id=вЂ¦ ba'zan 90 s+ osilib qoladi (keyingi chaqiruv ~1 s): sahifani ochishdan oldin bir marta isitamiz. */
 const isitilgan = new Set();
 async function isit(page, kompaniya) {
   if (kompaniya == null || isitilgan.has(kompaniya)) return;
