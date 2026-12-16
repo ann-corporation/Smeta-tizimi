@@ -97,5 +97,8 @@
   "Texnadzor qabuli va qarori": { "ru": "Приёмка и решение технадзора", "en": "Supervision acceptance and decision" },
   "Brigada topshirig'i": { "ru": "Задание бригаде", "en": "Crew assignment" },
   "To'lov, xarajat va hisoblar": { "ru": "Платежи, расходы и счета", "en": "Payments, expenses and accounts" },
-  "Postavshik va subpudrat qarzlari": { "ru": "Долги поставщикам и субподрядчикам", "en": "Supplier and subcontractor debts" }
+  "Postavshik va subpudrat qarzlari": { "ru": "Долги поставщикам и субподрядчикам", "en": "Supplier and subcontractor debts" },
+  "Fayl, papka, chizma va hujjat nazorati": { "ru": "Файлы, папки, чертежи и контроль документов", "en": "Files, folders, drawings and document control" },
+  "Hamkor kompaniyalar va aloqalar": { "ru": "Компании-партнёры и контакты", "en": "Partner companies and contacts" },
+  "Shaxmatka, bitim, mijoz va to'lov grafigi": { "ru": "Шахматка, сделки, клиенты и график платежей", "en": "Unit grid, deals, clients and payment schedule" }
 }
