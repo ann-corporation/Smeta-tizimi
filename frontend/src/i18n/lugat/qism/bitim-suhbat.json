@@ -1,0 +1,15 @@
+{
+  "Bitimlar ish joyi tanlanganda ochiladi.": { "ru": "Сделки откроются после выбора рабочего места.", "en": "Deals open once a workspace is selected." },
+  "Filtrni olib tashlash": { "ru": "Сбросить фильтр", "en": "Clear filter" },
+  "Bitimni tanlang": { "ru": "Выберите сделку", "en": "Select a deal" },
+  "Bitim — ikki tomon orasidagi suhbat: kelishuv, ijro, topshirish-qabul va to‘lov bitta joyda.": { "ru": "Сделка — это беседа двух сторон: согласование, исполнение, сдача-приёмка и оплата в одном месте.", "en": "A deal is a conversation between two parties: agreement, execution, handover and payment in one place." },
+  "Suhbatlarga qaytish": { "ru": "Назад к беседам", "en": "Back to conversations" },
+  "Havola bilan qo‘shilish": { "ru": "Присоединиться по ссылке", "en": "Join by link" },
+  "Shartnoma №{id}": { "ru": "Договор №{id}", "en": "Contract No. {id}" },
+  "Bu bitim sizga ko‘rinmaydi yoki topilmadi": { "ru": "Эта сделка вам недоступна или не найдена", "en": "This deal is not visible to you or was not found" },
+  "Faqat tomonlar bitim suhbatini ko‘radi.": { "ru": "Беседу по сделке видят только её стороны.", "en": "Only the parties can see a deal conversation." },
+  "Bitimlarga qaytish": { "ru": "Назад к сделкам", "en": "Back to deals" },
+  "Bitim bo‘limlari": { "ru": "Разделы сделки", "en": "Deal sections" },
+  "Bu bo‘lim hali ulanmagan.": { "ru": "Этот раздел ещё не подключён.", "en": "This section is not connected yet." },
+  "Bu sahifa bu yerda ochilmaydi.": { "ru": "Эта страница здесь не открывается.", "en": "This page does not open here." }
+}

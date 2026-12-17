@@ -127,7 +127,7 @@ export function Lenta({ s, band, onAmal, onJavob }: { s: Suhbat; band: boolean; 
   );
 }
 
-function Yozish({ joriy, onYoz, ota, onBekor }: { joriy: QadamKalit; onYoz: (k: YangiKarta) => Promise<string | null>; ota: number | null; onBekor: () => void }) {
+function Yozish({ joriy, onYoz, ota, onBekor }: { joriy: QadamKalit; onYoz: { (k: YangiKarta): Promise<string | null> }; ota: number | null; onBekor: () => void }) {
   const [matn, setMatn] = useState('');
   const [sarlavha, setSarlavha] = useState('');
   const [turi, setTuri] = useState<KartaTuri>('xabar');
@@ -178,7 +178,7 @@ function Yozish({ joriy, onYoz, ota, onBekor }: { joriy: QadamKalit; onYoz: (k: 
   );
 }
 
-function TaklifBlok({ kid, id, b, s, superadmin, yangila, xatoBer }: { kid: number; id: number; b: BitimTafsilot; s: Suhbat; superadmin: boolean; yangila: () => Promise<unknown>; xatoBer: (e: string) => void }) {
+function TaklifBlok({ kid, id, b, s, superadmin, yangila, xatoBer }: { kid: number; id: number; b: BitimTafsilot; s: Suhbat; superadmin: boolean; yangila: { (): Promise<unknown> }; xatoBer: (e: string) => void }) {
   const [havola, setHavola] = useState<Havola | null>(null);
   const kutayotgan = b.tomonlar.find((x) => x.holat === 'kutilmoqda');
   const faol = s.takliflar.some((x) => x.faol);
@@ -266,6 +266,11 @@ export default function BitimChat({ kid, id, tab, superadmin, orqaga, tabYoli }:
   if (!b) return <div className="m-auto" role="status"><SahifaYuklanmoqda /></div>;
   const tabBelgi = (faol: boolean) => `flex-none whitespace-nowrap rounded-full px-3 py-1 text-[13px] ${faol ? 'bg-accent font-semibold text-on-accent' : 'bg-surface-2 text-text-dim hover:text-text'}`;
   const faolTabObj = bitimTabi(faolTab);
+  const lentaYuklashXato = suhbat.isError;
+  const lentaHolat = lentaYuklashXato
+    ? <p role="alert" className="text-[14px] text-warn">{t('Suhbatni yuklab bo‘lmadi')}</p>
+    : <SahifaYuklanmoqda />;
+  const lentaBlok = s ? <Lenta s={s} band={band} onAmal={(i, a) => void onAmal(i, a)} onJavob={setOta} /> : lentaHolat;
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col" data-testid="bitim-chat">
       <BitimSarlavha b={b} orqaga={orqaga} />
@@ -281,7 +286,7 @@ export default function BitimChat({ kid, id, tab, superadmin, orqaga, tabYoli }:
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-3" data-testid="bitim-lenta-oyna">
             {xato && <p role="alert" className="mb-2 text-[13px] text-warn">{xato}</p>}
             {s && <TaklifBlok kid={kid} id={id} b={b} s={s} superadmin={superadmin} yangila={yangila} xatoBer={setXato} />}
-            {s ? <Lenta s={s} band={band} onAmal={(i, a) => void onAmal(i, a)} onJavob={setOta} /> : suhbat.isError ? <p role="alert" className="text-[14px] text-warn">{t('Suhbatni yuklab bo‘lmadi')}</p> : <SahifaYuklanmoqda />}
+            {lentaBlok}
           </div>
           <Yozish key={ota ?? 'yangi'} joriy={joriyQadam} onYoz={onYoz} ota={ota} onBekor={() => setOta(null)} />
         </>
