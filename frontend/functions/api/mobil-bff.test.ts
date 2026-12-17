@@ -485,6 +485,17 @@ describe('mobil BFF: kutilmoqda (qobiq Bosh)', () => {
   });
 });
 
+describe('mobil BFF: bitim (native Bitim ekrani)', () => {
+  const u = (p: string) => new URL(p, 'https://x.test');
+  it('o\'qish ochiq; yozishda faqat karta va karta_amal', () => {
+    expect(MOBIL_PATH.test('/api/bitim?kompaniya_id=8&bitim_id=3&suhbat=1')).toBe(true);
+    expect(MOBIL_PATH.test('/api/bitim-x')).toBe(false);
+    expect(yolRuxsat(u('/api/bitim?kompaniya_id=8'), 'GET', undefined)).toBe(true);
+    for (const amal of ['karta', 'karta_amal']) expect(yolRuxsat(u('/api/bitim'), 'POST', { amal })).toBe(true);
+    for (const amal of ['yangi', 'taklif', 'taklif_bekor', 'mehmon_chiqar', 'talab', 'uk_topshir', '']) expect(yolRuxsat(u('/api/bitim'), 'POST', { amal })).toBe(false);
+  });
+});
+
 describe('mobil BFF: kompaniya bolimi (native)', () => {
   const u = (p: string) => new URL(p, 'https://x.test');
   it('MOBIL_PATH kompaniya-sozlama va system-control ni o\'tkazadi, qo\'shnilarini emas', () => {
