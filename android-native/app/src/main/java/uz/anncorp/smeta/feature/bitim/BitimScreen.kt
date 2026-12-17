@@ -1,0 +1,162 @@
+package uz.anncorp.smeta.feature.bitim
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.launch
+import uz.anncorp.qurai.ui.screens.QBitimKartaUi
+import uz.anncorp.qurai.ui.screens.QBitimMatn
+import uz.anncorp.qurai.ui.screens.QBitimOyna
+import uz.anncorp.qurai.ui.screens.QBitimQadam
+import uz.anncorp.qurai.ui.screens.QBitimQator
+import uz.anncorp.qurai.ui.screens.QBitimRoyxati
+import uz.anncorp.qurai.ui.screens.QBitimSarlavhaUi
+import uz.anncorp.qurai.ui.screens.QBitimSuhbati
+import uz.anncorp.qurai.ui.screens.QBitimTabUi
+import uz.anncorp.qurai.ui.screens.QBitimTomon
+import uz.anncorp.qurai.ui.screens.QBitimYuk
+import uz.anncorp.qurai.ui.screens.QSuhbatHolat
+import uz.anncorp.smeta.BuildConfig
+import uz.anncorp.smeta.R
+import uz.anncorp.smeta.core.bitim.BITIM_CHIPLAR
+import uz.anncorp.smeta.core.bitim.Bitim
+import uz.anncorp.smeta.core.bitim.BitimEkran
+import uz.anncorp.smeta.core.bitim.BitimKlient
+import uz.anncorp.smeta.core.bitim.BitimKorinish
+import uz.anncorp.smeta.core.bitim.BitimTab
+import uz.anncorp.smeta.core.bitim.QadamHolat
+import uz.anncorp.smeta.core.bitim.Yuk
+import uz.anncorp.smeta.core.data.ApiClient
+import uz.anncorp.smeta.core.demo.Demo
+import uz.anncorp.smeta.core.i18n.SiteI18n
+import uz.anncorp.smeta.core.qobiq.QobiqBitim
+import uz.anncorp.smeta.core.suhbat.SuhbatYol
+import javax.inject.Inject
+
+/** Bitim ekrani holati va amallari (mavjud `/api/bitim`, qurilma Bearer'i bilan); ekran aylanganda ham saqlanadi. Polling yo'q. */
+@HiltViewModel
+class BitimViewModel @Inject constructor(@ApplicationContext app: Context, private val api: ApiClient) : ViewModel() {
+    val demo = Demo.enabled(app)
+    val ekran = BitimEkran(BitimKlient(api), viewModelScope)
+    private val base = BuildConfig.API_BASE_URL
+
+    /** Imzolangan veb sahifa (bir martalik bilet, bo'lmasa oddiy sahifa): chat qatorlari bilan bir xil qoida. */
+    fun ochVeb(biletYol: String, vebYol: String, och: (String) -> Unit) {
+        if (demo) { och(base.trimEnd('/') + vebYol); return }
+        viewModelScope.launch { och(SuhbatYol.imzoliUrl(api, biletYol, vebYol, base)) }
+    }
+}
+
+private val Context.til: String get() = resources.configuration.locales[0].language
+
+/** Bitim ekrani matnlari: saytning o'z i18n nusxasi (kalit = o'zbekcha matn) + bir nechta yangi (Android resurs) matn. */
+fun bitimMatn(ctx: Context): QBitimMatn {
+    val til = ctx.til
+    fun s(k: String) = SiteI18n.t(k, til)
+    val d = QBitimMatn()
+    return QBitimMatn(
+        sarlavha = s(d.sarlavha), yangilash = ctx.getString(R.string.qu_kut_yangila), bosh = s(d.bosh), oflayn = ctx.getString(R.string.qb_oflayn_royxat), xato = s(d.xato), qayta = s(d.qayta),
+        yuklanmoqda = s(d.yuklanmoqda), orqaga = s("Orqaga"), tomonlar = s("Tomonlar"), suhbat = s("Suhbat"), filtrOlib = s("Filtrni olib tashlash"),
+        imzolash = s("Imzolash"), korildi = s("Ko‘rdim"), javobYozish = s("Javob yozish"), xabarYozing = s("Xabar yozing…"), yuborish = s("Yuborish"),
+        javobYozilmoqda = s("Javob yozilmoqda"), bekor = s("Bekor"), yopiq = s(d.yopiq), yopiqIzoh = s(d.yopiqIzoh), bitimlarga = s(d.bitimlarga),
+        lentaBosh = s(d.lentaBosh), lentaXato = s(d.lentaXato), oflaynYozish = ctx.getString(R.string.qb_oflayn_yozish),
+        vebOch = ctx.getString(R.string.qb_veb_och), ochish = ctx.getString(R.string.qb_ochish), vebIzoh = ctx.getString(R.string.qb_veb_izoh),
+        bitimTanlang = s(d.bitimTanlang), bitimTanlangIzoh = s(d.bitimTanlangIzoh), bitimBelgi = s("Bitim"),
+    )
+}
+
+private fun Yuk.ui(): QBitimYuk = when (this) { Yuk.YUKLANMOQDA -> QBitimYuk.Yuklanmoqda; Yuk.TAYYOR -> QBitimYuk.Tayyor; Yuk.OFLAYN -> QBitimYuk.Oflayn; Yuk.XATO -> QBitimYuk.Xato; Yuk.YOPIQ -> QBitimYuk.Yopiq }
+
+/**
+ * Android BITIM ekrani (saytdagi `/q/bitim`): bitimlar ro'yxati (tur chiplari, kabinet filtri) + bitim suhbati (qadalgan sarlavha, zanjir-karta lentasi, imzola / ko'rdim,
+ * xabar yozish, 13 kabinet tabi). Yozish faqat onlayn. Kabinetning native ekrani yo'q (reestrda hech biri yo'q) -> imzolangan veb brauzerda.
+ */
+@Composable
+fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, vm: BitimViewModel = hiltViewModel()) {
+    val ctx = LocalContext.current
+    val ekran = vm.ekran
+    val h by ekran.holat.collectAsStateWithLifecycle()
+    val til = ctx.til
+    val matn = remember(til) { bitimMatn(ctx) }
+    val t: (String, Map<String, Any>) -> String = { k, p -> SiteI18n.t(k, til, p) }
+    val kabinetlar = remember { QobiqBitim.kabinetlar() }
+    LaunchedEffect(kompaniyaId, kabinet) { if (!vm.demo) ekran.ochish(kompaniyaId, kabinet) }
+
+    fun ochKabinet(kod: String) {
+        val k = kabinetlar.firstOrNull { it.kod == kod } ?: return
+        when (val n = BitimTab.nishon(k, emptySet())) {
+            // Android'da bitim kabinetlari uchun o'z ekran yo'q (QobiqIlova.ILOVA_ID): imzolangan veb.
+            is BitimTab.Nishon.Nativ -> Unit
+            is BitimTab.Nishon.Veb -> vm.ochVeb(n.biletYol, n.vebYol) { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        }
+    }
+
+    val korinadi = remember(h.royxat, h.chip, h.kabinet, til) { ekran.korinadi(h, kabinetlar) }
+    val qatorlar = remember(korinadi, til) {
+        korinadi.map { q -> QBitimQator(q.id, Bitim.boshHarf(q), q.nom, BitimKorinish.qatorSub(q, t), q.obyektlar.joinToString(", ").ifBlank { null }, Bitim.joriyQadam(q.holatChizigi)?.let { BitimKorinish.qadamNomi(it, t) }) }
+    }
+    val chiplar = remember(til) { BITIM_CHIPLAR.map { it.kod to SiteI18n.t(it.nom, til) } }
+    val kab = kabinetlar.firstOrNull { it.kod == h.kabinet }
+    val royxatHolat = if (vm.demo) QSuhbatHolat.Tayyor else when (h.royxatYuk) {
+        Yuk.YUKLANMOQDA -> QSuhbatHolat.Yuklanmoqda; Yuk.TAYYOR -> QSuhbatHolat.Tayyor; Yuk.OFLAYN -> QSuhbatHolat.Oflayn; else -> QSuhbatHolat.Xato
+    }
+    val b = h.tafsilot
+    val sarlavha = remember(b, til) {
+        b?.let {
+            QBitimSarlavhaUi(
+                it.nom, BitimKorinish.sarlavhaSub(it, t), it.tomonlar.map { x -> QBitimTomon(BitimKorinish.tomonMatn(x, t), x.ozimiz) },
+                BitimKorinish.shartnomaMatn(it, t), BitimKorinish.summaMatn(it, t),
+                Bitim.qadamHolati(it.holatChizigi).map { (k, hh) -> QBitimQadam(BitimKorinish.qadamNomi(k, t), when (hh) { QadamHolat.BAJARILDI -> 2; QadamHolat.JORIY -> 1; QadamHolat.KUTILMOQDA -> 0 }) },
+            )
+        }
+    }
+    val tablar = remember(b, til) { ekran.tablar(h).map { QBitimTabUi(it.kod, SiteI18n.t(it.nom, til)) } }
+    val kartalar = remember(h.suhbat, til) {
+        val s = h.suhbat
+        if (s == null) emptyList() else {
+            val daraxt = Bitim.kartaDaraxti(s.kartalar)
+            val ajr = Bitim.qadamAjratgichlari(daraxt)
+            daraxt.mapIndexed { i, d ->
+                val k = d.karta
+                QBitimKartaUi(
+                    k.id, if (ajr[i]) BitimKorinish.qadamNomi(k.qadam, t) else null, if (k.muallifRol == s.meningRolim) null else k.muallifNom + " · " + BitimKorinish.rolNomi(k.muallifRol, t),
+                    k.muallifRol == s.meningRolim, BitimKorinish.kartaBelgi(k, t), k.sarlavha, k.matn, k.turi == "xabar", BitimKorinish.bajarildiMatn(k, t), BitimKorinish.kutilmoqdaMatn(k, t),
+                    d.javoblar.map { j -> j.muallifNom + ": " + (j.matn ?: j.sarlavha) },
+                    Bitim.menBajaraman(k, s.meningRolim) && k.turi == "imzo", Bitim.menBajaraman(k, s.meningRolim) && k.turi != "imzo", k.turi != "javob", Bitim.vaqtMatn(k.yaratildi),
+                )
+            }
+        }
+    }
+    val javobMatni = h.javobKarta?.let { matn.javobYozilmoqda }
+    val xato = h.xato?.let { if (it.oflayn) matn.oflaynYozish else it.matn }
+
+    QBitimOyna(
+        tanlangan = h.tanlangan != null, matn = matn,
+        royxat = {
+            QBitimRoyxati(
+                qatorlar, chiplar, h.chip, ekran::chip, h.tanlangan, { ekran.tanla(it) }, royxatHolat, matn, { if (!vm.demo) ekran.yangila() },
+                kab?.let { SiteI18n.t(it.nom, til) }, { ekran.kabinet(null) }, onOrqaga = onOrqaga,
+                kabinetOchMatn = kab?.let { matn.vebOch }, onKabinetOch = kab?.let { k -> { ochKabinet(k.kod) } },
+            )
+        },
+        tafsilot = {
+            QBitimSuhbati(
+                yuk = h.tafsilotYuk.ui(), sarlavha = sarlavha, tablar = tablar, faolTab = h.tab, onTab = ekran::tab, onTabOch = ::ochKabinet, tabNativ = false,
+                lentaYuk = h.suhbatYuk.ui(), kartalar = kartalar, band = h.band, xato = xato, javobMatni = javobMatni, onAmal = { id, imzola -> ekran.amal(id, imzola) },
+                onJavob = ekran::javob, onJavobBekor = { ekran.javob(null) }, onYoz = { m, qaytdi -> ekran.yoz(m, qaytdi) }, matn = matn,
+                onOrqaga = { ekran.yop() }, onQayta = { ekran.yangila() },
+            )
+        },
+    )
+}

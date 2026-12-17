@@ -180,14 +180,15 @@ fun QobiqUstBar(
 
 /** Search sheet (phone version of Ctrl+K): objects (SINOV hidden) and tools of the A catalogue by name. */
 @Composable
-fun QobiqQidiruvSheet(onObyekt: (Long) -> Unit, onAsbob: (AsbobTavsif) -> Unit, onYop: () -> Unit, vm: QobiqUstViewModel = hiltViewModel()) {
+fun QobiqQidiruvSheet(onObyekt: (Long) -> Unit, onAsbob: (AsbobTavsif) -> Unit, onBitim: (QobiqBitim.Kirish) -> Unit, onYop: () -> Unit, vm: QobiqUstViewModel = hiltViewModel()) {
     val ctx = LocalContext.current
     val obyektlar by vm.obyektlar.collectAsStateWithLifecycle()
     var soz by remember { mutableStateOf("") }
-    val natija = remember(soz, obyektlar) { QobiqQidiruv.qidir(soz, obyektlar, AsbobKatalog.asboblar) }
+    val natija = remember(soz, obyektlar) { QobiqQidiruv.qidir(soz, obyektlar, AsbobKatalog.asboblar, bitimKabinetlar = QobiqBitim.kabinetlar()) }
     val guruhlar = listOf(
         QPalitraGuruh(stringResource(R.string.qu_pal_obyektlar), natija.obyektlar.map { (id, nom) -> QPalitraQator("o:$id", nom) }),
         QPalitraGuruh(stringResource(R.string.qu_pal_asboblar), natija.asboblar.map { QPalitraQator("a:${it.id}", ctx.asbobNomi(it), ctx.asbobTavsifi(it)) }),
+        QPalitraGuruh(SiteI18n.t(QobiqBitim.GURUH_NOMI, ctx.til), QobiqBitim.palitraQatorlari(natija.bitimlar) { SiteI18n.t(it, ctx.til) }.map { QPalitraQator(it.first, it.second) }),
     )
     QPalitra(
         stringResource(R.string.qu_pal_title), soz, { soz = it }, guruhlar,
@@ -195,6 +196,7 @@ fun QobiqQidiruvSheet(onObyekt: (Long) -> Unit, onAsbob: (AsbobTavsif) -> Unit, 
             when {
                 r.kalit.startsWith("o:") -> r.kalit.removePrefix("o:").toLongOrNull()?.let(onObyekt)
                 r.kalit.startsWith("a:") -> AsbobKatalog.asboblar.firstOrNull { it.id == r.kalit.removePrefix("a:") }?.let(onAsbob)
+                r.kalit.startsWith(QobiqBitim.PALITRA_PREFIKS) -> QobiqBitim.kirish(r.kalit)?.let(onBitim)
             }
         },
         onYop = onYop, placeholder = stringResource(R.string.qu_search_hint), bosh = stringResource(R.string.qu_pal_bosh),
@@ -206,11 +208,12 @@ fun QobiqQidiruvSheet(onObyekt: (Long) -> Unit, onAsbob: (AsbobTavsif) -> Unit, 
 private val Context.til: String get() = resources.configuration.locales[0].language
 
 /** Tool texts of the registry catalogue in the app language, from the site's own i18n copy (no second string table). */
-/** Android'da bitim ekrani yo'q: Bitim ichidagi 13 sahifa alohida kirish bo'lib, brauzerda (bilet bilan) ochiladi. */
+/** «Bitimlar» guruhi: birinchi band = native bitim ekrani (ro'yxat), 13 kabinet = shu ekran kabinet filtri bilan (sahifaning o'zi bitim ichidagi tab / tugma orqali imzolangan veb'da). */
 internal fun bitimGuruhi(til: String?): List<QAsbobGuruhi> = QobiqBitim.kabinetlar().takeIf { it.isNotEmpty() }?.let { royxat ->
     listOf(QAsbobGuruhi(
         SiteI18n.t(QobiqBitim.GURUH_NOMI, til),
-        royxat.map { QAsbob(QobiqBitim.asbobKaliti(it.kod), SiteI18n.t(it.nom, til), null, false, null, false, QobiqBitim.GURUH_IKON) },
+        listOf(QAsbob(QobiqBitim.HAMMASI, SiteI18n.t(QobiqBitim.GURUH_NOMI, til), null, true, null, false, QobiqBitim.GURUH_IKON)) +
+            royxat.map { QAsbob(QobiqBitim.asbobKaliti(it.kod), SiteI18n.t(it.nom, til), null, true, null, false, QobiqBitim.GURUH_IKON) },
         QobiqBitim.GURUH_IKON, QobiqBitim.GURUH_RANG,
     ))
 }.orEmpty()
@@ -258,7 +261,7 @@ private fun Context.kutString(key: String, fallback: String): String {
  * not drawn (no greyed tiles); a tool without a module opens the site page signed in («Veb»); not built yet = «Keyin»; AI tools open Jarvis.
  */
 @Composable
-fun QobiqAsboblarA(onNative: (NativeTarget) -> Unit, onJarvis: () -> Unit, query: String = "", hub: HubViewModel = hiltViewModel(), vm: QobiqUstViewModel = hiltViewModel()) {
+fun QobiqAsboblarA(onNative: (NativeTarget) -> Unit, onJarvis: () -> Unit, onBitim: (QobiqBitim.Kirish) -> Unit, query: String = "", hub: HubViewModel = hiltViewModel(), vm: QobiqUstViewModel = hiltViewModel()) {
     val ctx = LocalContext.current
     val ui by hub.state.collectAsStateWithLifecycle()
     val granted = remember(ui.workspace) { ui.workspace?.grantedModules().orEmpty() }
@@ -286,8 +289,8 @@ fun QobiqAsboblarA(onNative: (NativeTarget) -> Unit, onJarvis: () -> Unit, query
     Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
         QAsboblar(
             groups, { q ->
-                val bitim = QobiqBitim.kabinet(q.kalit)
-                if (bitim != null) vm.ochVeb(QobiqBitim.biletYol(bitim), QobiqBitim.vebYol(bitim)) { ctx.brauzerdaOch(it) }
+                val bitim = if (q.kalit.startsWith(QobiqBitim.PREFIKS)) QobiqBitim.kirish(q.kalit) else null
+                if (bitim != null) onBitim(bitim)
                 else AsbobKatalog.asboblar.firstOrNull { it.id == q.kalit }?.let(::open)
             },
             webLabel = stringResource(R.string.qu_asb_veb), keyinLabel = stringResource(R.string.qu_asb_keyin), searchHint = stringResource(R.string.qu_asb_qidir), emptyText = stringResource(R.string.qu_asb_yoq),
