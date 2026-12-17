@@ -10,6 +10,8 @@ import uz.anncorp.qurai.ui.kadr.KadrKun
 import uz.anncorp.qurai.ui.kadr.KadrMezon
 import uz.anncorp.qurai.ui.kadr.KadrTatil
 import uz.anncorp.qurai.ui.kadr.ishKunlariK
+import uz.anncorp.qurai.ui.kadr.kadrBayramlarYil
+import uz.anncorp.qurai.ui.kadr.kadrSanaYaroqli
 import uz.anncorp.qurai.ui.kadr.kadrJamlari
 import uz.anncorp.qurai.ui.kadr.kadrMatn
 import uz.anncorp.qurai.ui.kadr.kadrReyting
@@ -141,6 +143,49 @@ class KadrApiTest {
         assertEquals(2, r.v.radEtilgan)
         assertEquals("Bu oy uchun ish haqi tasdiqlangan — avval «Qaytarish» kerak.", kadrXatoKaliti("ISH_HAQI_TASDIQLANGAN"))
         assertNull(kadrXatoKaliti("WHATEVER"))
+    }
+
+    @Test fun calendar_and_leave_bodies_match_hrKalendarSaqla() {
+        assertEquals(
+            obj("""{"amal":"hr_kalendar_saqla_v1","kompaniya_id":7,"kunlar":[{"sana":"2026-11-02","tur":"bayram","nom":"x"},{"sana":"2026-11-03","tur":null,"nom":null}],"tatillar":null,"operation_id":"o"}"""),
+            KadrBody.kalendarKunlar(7, listOf(Triple("2026-11-02", "bayram", "x"), Triple("2026-11-03", null, null)), "o"),
+        )
+        assertEquals(
+            obj("""{"amal":"hr_kalendar_saqla_v1","kompaniya_id":7,"kunlar":null,"tatillar":[{"kadr_id":5,"tur":"otpusk","dan":"2026-11-02","gacha":"2026-11-04","izoh":null}],"operation_id":"o"}"""),
+            KadrBody.tatilYangi(7, 5, "otpusk", "2026-11-02", "2026-11-04", null, "o"),
+        )
+        val t = KadrTatil(3, 5, "kasal", "2026-11-02", "2026-11-04", "reja", "i")
+        assertEquals(
+            obj("""{"amal":"hr_kalendar_saqla_v1","kompaniya_id":7,"kunlar":null,"tatillar":[{"id":3,"kadr_id":5,"tur":"kasal","dan":"2026-11-02","gacha":"2026-11-04","holat":"tasdiqlangan","izoh":"i"}],"operation_id":"o"}"""),
+            KadrBody.tatilHolat(7, t, "tasdiqlangan", "o"),
+        )
+        assertEquals("2026-01-01" to "Yangi yil", kadrBayramlarYil(2026).first()); assertEquals(7, kadrBayramlarYil(2026).size)
+        assertTrue(kadrSanaYaroqli("2026-11-30")); assertTrue(!kadrSanaYaroqli("2026-13-01")); assertTrue(!kadrSanaYaroqli("30.11.2026"))
+    }
+
+    @Test fun settings_bodies_match_hrSxemaSaqla_and_hrKpiQoidaSaqla() {
+        assertEquals(obj("""{"amal":"hr_sxema_saqla_v1","kompaniya_id":7,"sxema":null,"sozlama":{"ndfl_foiz":12.0,"inps_foiz":null,"kun_soat":8.0},"operation_id":"o"}"""), KadrBody.stavkalar(7, 12.0, null, 8.0, "o"))
+        assertEquals(obj("""{"amal":"hr_sxema_saqla_v1","kompaniya_id":7,"sxema":{"nom":"A","f2_foiz":1.5,"f2_baza":"ustamali","f2_rejim":"muallif"},"sozlama":null,"operation_id":"o"}"""), KadrBody.sxemaYangi(7, "A", 1.5, "ustamali", "muallif", "o"))
+        assertEquals(obj("""{"amal":"hr_sxema_saqla_v1","kompaniya_id":7,"sxema":{"id":4,"faol":false},"sozlama":null,"operation_id":"o"}"""), KadrBody.sxemaFaol(7, 4, false, "o"))
+        assertEquals(obj("""{"amal":"hr_kpi_qoida_saqla_v1","kompaniya_id":7,"qoidalar":null,"kpi_pulga":true,"operation_id":"o"}"""), KadrBody.kpiPulga(7, true, "o"))
+        assertEquals(
+            obj("""{"amal":"hr_kpi_qoida_saqla_v1","kompaniya_id":7,"qoidalar":[{"rol":"prorab","korsatkich":"davomat","ogirlik":50.0,"maqsad":null,"chegara_kun":null}],"kpi_pulga":null,"operation_id":"o"}"""),
+            KadrBody.kpiQoidalar(7, listOf(uz.anncorp.qurai.ui.kadr.KadrQoidaQator("prorab", "davomat", 50.0, null, null, "sukut")), "o"),
+        )
+        assertEquals(obj("""{"amal":"hr_kpi_qoida_saqla_v1","kompaniya_id":7,"qoidalar":[{"rol":"prorab","qayta_sukut":true}],"kpi_pulga":null,"operation_id":"o"}"""), KadrBody.kpiQoidaSukut(7, "prorab", "o"))
+    }
+
+    @Test fun settings_men_and_rules_are_read_as_sent() = runBlocking {
+        val x = (api(Fake(ok("""{"ok":true,"natija":{"ok":true,"xodimlar":[],"sxemalar":[{"id":1,"nom":"S","f2_foiz":null,"f2_baza":"ustamali","f2_rejim":"muallif","faol":false}],"sozlama":{"ndfl_foiz":12,"inps_foiz":null,"kun_soat":8}}}"""))).xodimlar() as KOut.Ok).v
+        assertNull(x.sozlama!!.inpsFoiz); assertEquals(12.0, x.sozlama!!.ndflFoiz); assertEquals(false, x.sxemalar[0].faol); assertNull(x.sxemalar[0].f2Foiz)
+        val q = (api(Fake(ok("""{"ok":true,"natija":{"ok":true,"kpi_pulga_tasir":false,"qoidalar":[{"rol":"prorab","korsatkich":"davomat","ogirlik":50,"maqsad":null,"chegara_kun":null,"manba":"kompaniya"}],"azolar":null}}"""))).qoida() as KOut.Ok).v
+        assertEquals(listOf("prorab"), q.roller); assertNull(q.qoidalar[0].maqsad); assertEquals(false, q.kpiPulgaTasir)
+        val f = Fake(ok("""{"ok":true,"natija":{"ok":true,"oy":"2026-11","bog_langan":true,"hr_karta":true,"holat":"taxminiy","oylar":["2026-10","2026-11"],"qator":{"rol":"usta","baza_turi":"donabay","qolga":null,"sof":null,"hisoblangan":null,"kpi_f2_qollandi":null,"bonus":0,"ogohlantirish":["tabel_yoq"]}}}"""))
+        val m = (api(f).men(null) as KOut.Ok).v
+        assertEquals(obj("""{"soro":"hr_men_v1","kompaniya_id":7}"""), f.body)
+        assertEquals(obj("""{"soro":"hr_men_v1","kompaniya_id":7,"oy":"2026-10"}"""), KadrBody.men(7, "2026-10"))
+        assertEquals(true, m.bogLangan); assertNull(m.qator!!.qolga); assertNull(m.qator!!.kpiF2Qollandi); assertEquals(0.0, m.qator!!.bonus); assertEquals(listOf("2026-10", "2026-11"), m.oylar)
+        assertEquals(obj("""{"soro":"hr_qoida_v1","kompaniya_id":7}"""), KadrBody.qoida(7))
     }
 
     @Test fun typed_numbers_follow_the_sites_num() {

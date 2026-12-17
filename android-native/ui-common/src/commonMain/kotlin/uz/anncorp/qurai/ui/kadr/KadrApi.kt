@@ -34,7 +34,13 @@ import kotlin.math.roundToLong
 
 data class KadrXodim(val kadrId: Long, val ism: String, val lavozim: String?, val rol: String?, val grafik: Int, val hrBor: Boolean)
 data class KadrObyekt(val id: Long, val nom: String)
-data class KadrXodimlar(val xodimlar: List<KadrXodim>, val obyektlar: List<KadrObyekt>) {
+/** KPI scheme (F2 bonus) as stored; the percent is the company's setting, not a computed value. */
+data class KadrSxema(val id: Long, val nom: String, val f2Foiz: Double?, val f2Baza: String, val f2Rejim: String, val faol: Boolean)
+/** Withholding rates (null = not entered: the server then keeps tax / net unknown). */
+data class KadrSozlama(val ndflFoiz: Double?, val inpsFoiz: Double?, val kunSoat: Double)
+data class KadrXodimlar(
+    val xodimlar: List<KadrXodim>, val obyektlar: List<KadrObyekt>, val sxemalar: List<KadrSxema> = emptyList(), val sozlama: KadrSozlama? = null,
+) {
     /** Only employees with an HR card are in tabel / bonus lists (site: `x.hr_bor`). */
     val hrXodimlar get() = xodimlar.filter { it.hrBor }
     fun nom(id: Long) = xodimlar.firstOrNull { it.kadrId == id }?.ism ?: "#$id"
@@ -57,6 +63,8 @@ data class KadrNorma(val kun: Int?, val soat: Double?)
 data class KadrOy(
     val oy: String, val kunlar: List<KadrKun>, val norma5: KadrNorma, val norma6: KadrNorma,
     val tabel: List<KadrTabelQator>, val tatillar: List<KadrTatil>, val tuzatmalar: List<KadrTuzatma>,
+    /** The company's calendar exceptions of the month: (date, bayram | dam | ish, name). */
+    val istisnolar: List<Triple<String, String, String?>> = emptyList(),
 ) {
     fun tabelOf(kadrId: Long) = tabel.firstOrNull { it.kadrId == kadrId }
 }
@@ -215,6 +223,63 @@ object KadrBody {
         put("amal", "hr_oylik_v1"); put("kompaniya_id", kid); put("oy", oy); put("oylik_amal", amal); put("kadr_ids", JsonNull); put("operation_id", opId)
     }
 
+    fun qoida(kid: Long) = buildJsonObject { put("soro", "hr_qoida_v1"); put("kompaniya_id", kid) }
+    /** `hrMenOl`: [oy] optional (the server defaults to the current month). */
+    fun men(kid: Long, oy: String?) = buildJsonObject { put("soro", "hr_men_v1"); put("kompaniya_id", kid); if (oy != null) put("oy", oy) }
+
+    /** `hrKalendarSaqla` day exceptions: (date, kind = bayram | dam | ish | null for standard, name). Both `kunlar` and `tatillar` keys are always present, as on the site. */
+    fun kalendarKunlar(kid: Long, kunlar: List<Triple<String, String?, String?>>, opId: String) = buildJsonObject {
+        put("amal", "hr_kalendar_saqla_v1"); put("kompaniya_id", kid)
+        put("kunlar", buildJsonArray { kunlar.forEach { (s, tur, nom) -> add(buildJsonObject { put("sana", s); nul("tur", tur); nul("nom", nom) }) } })
+        put("tatillar", JsonNull); put("operation_id", opId)
+    }
+
+    /** New leave: no `id`, no `holat`. */
+    fun tatilYangi(kid: Long, kadrId: Long, tur: String, dan: String, gacha: String, izoh: String?, opId: String) = buildJsonObject {
+        put("amal", "hr_kalendar_saqla_v1"); put("kompaniya_id", kid); put("kunlar", JsonNull)
+        put("tatillar", buildJsonArray { add(buildJsonObject { put("kadr_id", kadrId); put("tur", tur); put("dan", dan); put("gacha", gacha); nul("izoh", izoh) }) })
+        put("operation_id", opId)
+    }
+
+    /** Leave decision: holat = tasdiqlangan | bekor. */
+    fun tatilHolat(kid: Long, t: KadrTatil, holat: String, opId: String) = buildJsonObject {
+        put("amal", "hr_kalendar_saqla_v1"); put("kompaniya_id", kid); put("kunlar", JsonNull)
+        put("tatillar", buildJsonArray { add(buildJsonObject { put("id", t.id); put("kadr_id", t.kadrId); put("tur", t.tur); put("dan", t.dan); put("gacha", t.gacha); put("holat", holat); nul("izoh", t.izoh) }) })
+        put("operation_id", opId)
+    }
+
+    fun stavkalar(kid: Long, ndfl: Double?, inps: Double?, kunSoat: Double, opId: String) = buildJsonObject {
+        put("amal", "hr_sxema_saqla_v1"); put("kompaniya_id", kid); put("sxema", JsonNull)
+        put("sozlama", buildJsonObject { nul("ndfl_foiz", ndfl); nul("inps_foiz", inps); put("kun_soat", kunSoat) }); put("operation_id", opId)
+    }
+
+    fun sxemaYangi(kid: Long, nom: String, foiz: Double?, baza: String, rejim: String, opId: String) = buildJsonObject {
+        put("amal", "hr_sxema_saqla_v1"); put("kompaniya_id", kid)
+        put("sxema", buildJsonObject { put("nom", nom); nul("f2_foiz", foiz); put("f2_baza", baza); put("f2_rejim", rejim) }); put("sozlama", JsonNull); put("operation_id", opId)
+    }
+
+    fun sxemaFaol(kid: Long, id: Long, faol: Boolean, opId: String) = buildJsonObject {
+        put("amal", "hr_sxema_saqla_v1"); put("kompaniya_id", kid)
+        put("sxema", buildJsonObject { put("id", id); put("faol", faol) }); put("sozlama", JsonNull); put("operation_id", opId)
+    }
+
+    fun kpiPulga(kid: Long, pulga: Boolean, opId: String) = buildJsonObject {
+        put("amal", "hr_kpi_qoida_saqla_v1"); put("kompaniya_id", kid); put("qoidalar", JsonNull); put("kpi_pulga", pulga); put("operation_id", opId)
+    }
+
+    /** One role's weights / targets (`rolSaqla(rol, false)`): every indicator of the role, weight and target as typed. */
+    fun kpiQoidalar(kid: Long, qs: List<KadrQoidaQator>, opId: String) = buildJsonObject {
+        put("amal", "hr_kpi_qoida_saqla_v1"); put("kompaniya_id", kid)
+        put("qoidalar", buildJsonArray { qs.forEach { q -> add(buildJsonObject { put("rol", q.rol); put("korsatkich", q.korsatkich); put("ogirlik", q.ogirlik); nul("maqsad", q.maqsad); nul("chegara_kun", q.chegaraKun) }) } })
+        put("kpi_pulga", JsonNull); put("operation_id", opId)
+    }
+
+    /** Back to the default rules of a role (`rolSaqla(rol, true)`). */
+    fun kpiQoidaSukut(kid: Long, rol: String, opId: String) = buildJsonObject {
+        put("amal", "hr_kpi_qoida_saqla_v1"); put("kompaniya_id", kid)
+        put("qoidalar", buildJsonArray { add(buildJsonObject { put("rol", rol); put("qayta_sukut", true) }) }); put("kpi_pulga", JsonNull); put("operation_id", opId)
+    }
+
     private fun kotlinx.serialization.json.JsonObjectBuilder.nul(k: String, v: String?) { if (v == null) put(k, JsonNull) else put(k, v) }
     private fun kotlinx.serialization.json.JsonObjectBuilder.nul(k: String, v: Double?) { if (v == null) put(k, JsonNull) else put(k, v) }
     private fun kotlinx.serialization.json.JsonObjectBuilder.nul(k: String, v: Long?) { if (v == null) put(k, JsonNull) else put(k, v) }
@@ -276,6 +341,19 @@ class KadrApi(private val tr: KTransport, val kompaniyaId: Long, private val new
     suspend fun oy(oy: String): KOut<KadrOy> = oqi(KadrBody.oy(kompaniyaId, oy)).out { o -> parseKadrOy(o) }
     suspend fun kpi(oy: String): KOut<KadrKpi> = oqi(KadrBody.kpi(kompaniyaId, oy)).out { o -> parseKadrKpi(o) }
 
+    suspend fun qoida(): KOut<KadrQoida> = oqi(KadrBody.qoida(kompaniyaId)).out { o -> parseKadrQoida(o) }
+    suspend fun men(oy: String?): KOut<KadrMen> = oqi(KadrBody.men(kompaniyaId, oy)).out { o -> parseKadrMen(o) }
+
+    suspend fun kalendarKunlar(kunlar: List<Triple<String, String?, String?>>, opId: String = newOp()): KOut<Unit> = yoz(KadrBody.kalendarKunlar(kompaniyaId, kunlar, opId)).map { Unit }
+    suspend fun tatilYangi(kadrId: Long, tur: String, dan: String, gacha: String, izoh: String?, opId: String = newOp()): KOut<Unit> = yoz(KadrBody.tatilYangi(kompaniyaId, kadrId, tur, dan, gacha, izoh, opId)).map { Unit }
+    suspend fun tatilHolat(t: KadrTatil, holat: String, opId: String = newOp()): KOut<Unit> = yoz(KadrBody.tatilHolat(kompaniyaId, t, holat, opId)).map { Unit }
+    suspend fun stavkalar(ndfl: Double?, inps: Double?, kunSoat: Double, opId: String = newOp()): KOut<Unit> = yoz(KadrBody.stavkalar(kompaniyaId, ndfl, inps, kunSoat, opId)).map { Unit }
+    suspend fun sxemaYangi(nom: String, foiz: Double?, baza: String, rejim: String, opId: String = newOp()): KOut<Unit> = yoz(KadrBody.sxemaYangi(kompaniyaId, nom, foiz, baza, rejim, opId)).map { Unit }
+    suspend fun sxemaFaol(id: Long, faol: Boolean, opId: String = newOp()): KOut<Unit> = yoz(KadrBody.sxemaFaol(kompaniyaId, id, faol, opId)).map { Unit }
+    suspend fun kpiPulga(pulga: Boolean, opId: String = newOp()): KOut<Unit> = yoz(KadrBody.kpiPulga(kompaniyaId, pulga, opId)).map { Unit }
+    suspend fun kpiQoidalar(qs: List<KadrQoidaQator>, opId: String = newOp()): KOut<Unit> = yoz(KadrBody.kpiQoidalar(kompaniyaId, qs, opId)).map { Unit }
+    suspend fun kpiQoidaSukut(rol: String, opId: String = newOp()): KOut<Unit> = yoz(KadrBody.kpiQoidaSukut(kompaniyaId, rol, opId)).map { Unit }
+
     suspend fun tabelSaqla(oy: String, qatorlar: List<Triple<Long, Map<String, String>, String>>, opId: String = newOp()): KOut<Unit> =
         yoz(KadrBody.tabel(kompaniyaId, oy, qatorlar, opId)).map { Unit }
 
@@ -303,8 +381,64 @@ fun parseKadrXodimlar(root: JsonObject): KadrXodimlar? {
         KadrXodim(o["kadr_id"].lng() ?: return@mapNotNull null, o["ism"].str().orEmpty(), o["lavozim"].str(), o["rol"].str(), if (o["grafik"].int() == 6) 6 else 5, o["hr_bor"].bool() == true)
     }
     val ob = n["obyektlar"].arr().orEmpty().mapNotNull { e -> e.obj()?.let { KadrObyekt(it["id"].lng() ?: return@mapNotNull null, it["nom"].str().orEmpty()) } }
-    return KadrXodimlar(xodimlar, ob)
+    val sx = n["sxemalar"].arr().orEmpty().mapNotNull { e ->
+        val o = e.obj() ?: return@mapNotNull null
+        KadrSxema(o["id"].lng() ?: return@mapNotNull null, o["nom"].str().orEmpty(), o["f2_foiz"].dbl(), o["f2_baza"].str() ?: "ustamasiz", o["f2_rejim"].str() ?: "obyekt", o["faol"].bool() != false)
+    }
+    val sz = n["sozlama"].obj()?.let { KadrSozlama(it["ndfl_foiz"].dbl(), it["inps_foiz"].dbl(), it["kun_soat"].dbl() ?: 8.0) }
+    return KadrXodimlar(xodimlar, ob, sx, sz)
 }
+
+data class KadrQoidaQator(val rol: String, val korsatkich: String, val ogirlik: Double, val maqsad: Double?, val chegaraKun: Double?, val manba: String)
+data class KadrQoida(val kpiPulgaTasir: Boolean, val qoidalar: List<KadrQoidaQator>) {
+    val roller get() = qoidalar.map { it.rol }.distinct()
+}
+
+fun parseKadrQoida(root: JsonObject): KadrQoida? {
+    val n = root.natija() ?: return null
+    val q = (n["qoidalar"].arr() ?: return null).mapNotNull { e ->
+        val o = e.obj() ?: return@mapNotNull null
+        KadrQoidaQator(o["rol"].str() ?: return@mapNotNull null, o["korsatkich"].str() ?: return@mapNotNull null, o["ogirlik"].dbl() ?: 0.0, o["maqsad"].dbl(), o["chegara_kun"].dbl(), o["manba"].str() ?: "sukut")
+    }
+    return KadrQoida(n["kpi_pulga_tasir"].bool() == true, q)
+}
+
+/** «Mening oyligim va KPI»: the signed-in employee's OWN row only (server `t2_hr_men_v1` takes no other employee). Every figure is the server's. */
+data class KadrMenQator(
+    val rol: String?, val bazaTuri: String?, val qolga: Double?, val sof: Double?, val naryadSumma: Double?, val naryadSoni: Int?, val naryadKun: Int?, val jamiDaromad: Double?,
+    val baza: Double?, val kunIshlagan: Int?, val normaKun: Int?, val kpiF2Qollandi: Double?, val kpiPulgaTasir: Boolean, val bonus: Double?, val jarima: Double?,
+    val hisoblangan: Double?, val ndfl: Double?, val inps: Double?, val ogohlantirish: List<String>, val kpi: KadrKpiXulosa?,
+)
+data class KadrMen(val oy: String, val bogLangan: Boolean, val hrKarta: Boolean, val holat: String?, val oylar: List<String>, val qator: KadrMenQator?)
+
+fun parseKadrMen(root: JsonObject): KadrMen? {
+    val n = root.natija() ?: return null
+    val q = n["qator"].obj()?.let { o ->
+        KadrMenQator(
+            o["rol"].str(), o["baza_turi"].str(), o["qolga"].dbl(), o["sof"].dbl(), o["naryad_summa"].dbl(), o["naryad_soni"].int(), o["naryad_kun"].int(), o["jami_daromad"].dbl(),
+            o["baza"].dbl(), o["kun_ishlagan"].int(), o["norma_kun"].int(), o["kpi_f2_qollandi"].dbl(), o["kpi_pulga_tasir"].bool() == true, o["bonus"].dbl(), o["jarima"].dbl(),
+            o["hisoblangan"].dbl(), o["ndfl"].dbl(), o["inps"].dbl(), o["ogohlantirish"].arr().orEmpty().mapNotNull { it.str() }, kadrKpiXulosa(o["kpi"]),
+        )
+    }
+    return KadrMen(n["oy"].str().orEmpty(), n["bog_langan"].bool() == true, n["hr_karta"].bool() == true, n["holat"].str(), n["oylar"].arr().orEmpty().mapNotNull { it.str() }, q)
+}
+
+/** Standard fixed-date holidays of the site (`lib/hr/bayram-uz.json`): a suggestion to write into the company calendar, editable afterwards. */
+val KADR_BAYRAMLAR: List<Triple<Int, Int, String>> = listOf(
+    Triple(1, 1, "Yangi yil"), Triple(3, 8, "Xalqaro xotin-qizlar kuni"), Triple(3, 21, "Navro'z bayrami"), Triple(5, 9, "Xotira va qadrlash kuni"),
+    Triple(9, 1, "Mustaqillik kuni"), Triple(10, 1, "O'qituvchi va murabbiylar kuni"), Triple(12, 8, "O'zbekiston Respublikasi Konstitutsiyasi kuni"),
+)
+
+/** `bayramlarYil`: the holidays of [yil] as (date, name) pairs. */
+fun kadrBayramlarYil(yil: Int): List<Pair<String, String>> =
+    KADR_BAYRAMLAR.map { (m, k, nom) -> "${yil.toString().padStart(4, '0')}-${m.toString().padStart(2, '0')}-${k.toString().padStart(2, '0')}" to nom }
+
+fun kadrSanaYaroqli(s: String): Boolean = Regex("^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$").matches(s)
+
+val TATIL_TUR_NOMI = mapOf("otpusk" to "Otpusk", "otgul" to "Otgul", "kasal" to "Kasal")
+val KUN_TUR_NOMI = mapOf("ish" to "Ish", "dam" to "Dam", "bayram" to "Bayram")
+val KADR_ROL_NOMI = mapOf("prorab" to "Prorab", "brigadir" to "Brigadir", "usta" to "Usta", "ishchi" to "Ishchi", "muhandis" to "Muhandis", "pto" to "PTO", "boshqa" to "Boshqa")
+val KADR_BAZA_TURI_NOMI = mapOf("oylik" to "Oklad (oyiga)", "kunlik" to "Kunlik stavka", "donabay" to "Donabay (naryad bo‘yicha)")
 
 private fun kadrNorma(e: JsonElement?): KadrNorma = e.obj()?.let { KadrNorma(it["kun"].int(), it["soat"].dbl()) } ?: KadrNorma(null, null)
 
@@ -333,7 +467,11 @@ fun parseKadrOy(root: JsonObject): KadrOy? {
         )
     }
     val norma = n["norma"].obj()
-    return KadrOy(oy, kunlar, kadrNorma(norma?.get("5")), kadrNorma(norma?.get("6")), tabel, tatillar, tuzatmalar)
+    val ist = n["istisnolar"].arr().orEmpty().mapNotNull { e ->
+        val o = e.obj() ?: return@mapNotNull null
+        Triple(o["sana"].str() ?: return@mapNotNull null, o["tur"].str() ?: return@mapNotNull null, o["nom"].str())
+    }
+    return KadrOy(oy, kunlar, kadrNorma(norma?.get("5")), kadrNorma(norma?.get("6")), tabel, tatillar, tuzatmalar, ist)
 }
 
 private fun kadrKpiXulosa(e: JsonElement?): KadrKpiXulosa? {

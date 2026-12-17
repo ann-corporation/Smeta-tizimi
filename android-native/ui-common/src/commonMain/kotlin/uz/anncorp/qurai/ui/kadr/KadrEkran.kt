@@ -64,15 +64,21 @@ class KadrContext(
 )
 
 /** The sections of the Kadrlar group that live next to Xodimlar: code -> site tab label. */
-val KADR_BOLIMLAR: List<Pair<String, String>> = listOf("tabel" to "Tabel", "kpi" to "KPI paneli", "tuzatma" to "Jarima va bonus", "oylik" to "Ish haqi")
+val KADR_BOLIMLAR: List<Pair<String, String>> = listOf(
+    "tabel" to "Tabel", "kalendar" to "Kalendar va tatil", "tuzatma" to "Jarima va bonus", "kpi" to "KPI paneli", "oylik" to "Ish haqi",
+    "sozlama" to "Sozlamalar", "men" to "Mening oyligim va KPI",
+)
 
 @Composable
 fun KadrBolimi(kod: String, ctx: KadrContext) {
     when (kod) {
         "tabel" -> KTabel(ctx)
+        "kalendar" -> KKalendar(ctx)
         "kpi" -> KKpiPanel(ctx)
         "tuzatma" -> KTuzatma(ctx)
         "oylik" -> KIshHaqi(ctx)
+        "sozlama" -> KSozlama(ctx)
+        "men" -> KMen(ctx)
         else -> QHint(ctx.t("Bu bo‘lim hozircha ilovada yo‘q."))
     }
 }
@@ -323,6 +329,263 @@ private fun KpiBlok(ctx: KadrContext, kpi: KadrKpiXulosa?, pulgaTasir: Boolean) 
     }
 }
 
+// ---------------------------------------------------------------- Kalendar va tatil
+
+@Composable
+private fun KKalendar(ctx: KadrContext) {
+    var oy by remember { mutableStateOf(ctx.bugunOy()) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OyTanlov(ctx, oy) { oy = it }
+        Yukla(ctx, oy to ctx.api.kompaniyaId, { loadOyVaXodim(ctx.api, oy) }) { (xod, o), reload -> KalendarMazmun(ctx, oy, xod, o, reload) }
+    }
+}
+
+private val KUN_TURLARI = listOf("", "bayram", "dam", "ish")
+
+@Composable
+private fun KalendarMazmun(ctx: KadrContext, oy: String, xod: KadrXodimlar, o: KadrOy, reload: () -> Unit) {
+    val t = ctx.t
+    val scope = rememberCoroutineScope()
+    val amal = remember { KadrAmal() }
+    val tamal = remember { KadrAmal() }
+    var tahrir by remember(o) { mutableStateOf<Map<String, Pair<String, String>>>(emptyMap()) }
+    fun istisno(sana: String): Pair<String, String> = tahrir[sana] ?: o.istisnolar.firstOrNull { it.first == sana }?.let { it.second to it.third.orEmpty() } ?: ("" to "")
+    var kadr by remember { mutableStateOf<Long?>(null) }
+    var tur by remember { mutableStateOf("otpusk") }
+    var dan by remember { mutableStateOf("") }
+    var gacha by remember { mutableStateOf("") }
+    var izoh by remember { mutableStateOf("") }
+    val tatilTayyor = kadr != null && kadrSanaYaroqli(dan.trim()) && (gacha.isBlank() || kadrSanaYaroqli(gacha.trim()))
+    val yil = oy.substring(0, 4)
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Sarlavha(t("Ish kalendari"), t("Bayramlar ma’lumot sifatida saqlanadi va tahrirlanadi. Hayit va hukumat qarori bilan ko‘chirilgan kunlarni qo‘lda belgilang (bayram / dam / ko‘chirilgan ish kuni)."))
+        QHint(t("Oylik norma: 5 kunlik {a} kun / {b} soat; 6 kunlik {c} kun / {e} soat").replace("{a}", son(o.norma5.kun)).replace("{b}", o.norma5.soat?.let { foizMatn(it) } ?: "—").replace("{c}", son(o.norma6.kun)).replace("{e}", o.norma6.soat?.let { foizMatn(it) } ?: "—"))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            QButton(t("Standart bayramlarni qo‘shish ({yil})").replace("{yil}", yil), {
+                amal.bajar(scope, ctx, { t("Standart bayramlar kalendarga yozildi") }, { ctx.api.kalendarKunlar(kadrBayramlarYil(yil.toInt()).map { (s, nom) -> Triple(s, "bayram", nom) }) }, { reload() })
+            }, loading = amal.busy)
+            QButton(t("Saqlash") + if (tahrir.isNotEmpty()) " (${tahrir.size})" else "", {
+                amal.bajar(scope, ctx, { t("Kalendar saqlandi") }, { ctx.api.kalendarKunlar(tahrir.map { (s, v) -> Triple(s, v.first.ifBlank { null }, v.second.ifBlank { null }) }) }, { tahrir = emptyMap(); reload() })
+            }, kind = QButtonKind.Primary, enabled = tahrir.isNotEmpty(), loading = amal.busy)
+            if (tahrir.isNotEmpty()) QButton(t("Bekor qilish"), { tahrir = emptyMap() }, kind = QButtonKind.Ghost)
+        }
+        AmalXabar(amal)
+        o.kunlar.forEach { k ->
+            val v = istisno(k.sana)
+            val dam = k.tur5 != "ish" && k.tur6 != "ish"
+            QPanel {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(k.sana + " · " + haftaNomi(t, k.hafta), style = Q.type.titleSmall, color = if (dam) Q.colors.textMute else Q.colors.text, modifier = Modifier.weight(1f, fill = false))
+                        QChip("5: " + t(KUN_TUR_NOMI[k.tur5] ?: k.tur5)); QChip("6: " + t(KUN_TUR_NOMI[k.tur6] ?: k.tur6))
+                    }
+                    QSelect(v.first, KUN_TURLARI, { if (it.isEmpty()) t("— standart —") else t(KUN_TUR_NOMI[it] ?: it) }, { n -> tahrir = tahrir + (k.sana to (n to v.second)) }, title = t("Istisno"), fill = true)
+                    QInput(v.second, { n -> tahrir = tahrir + (k.sana to (v.first to n)) }, Modifier.fillMaxWidth(), label = t("Izoh"))
+                }
+            }
+        }
+
+        Sarlavha(t("Tatil va otgul rejasi"))
+        QPanel {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                QSelect(kadr, xod.hrXodimlar.map { it.kadrId }, { xod.nom(it) }, { kadr = it }, title = t("Xodim"), placeholder = t("— xodim —"), fill = true)
+                QSelect(tur, listOf("otpusk", "otgul", "kasal"), { t(TATIL_TUR_NOMI[it] ?: it) }, { tur = it }, title = t("Turi"), fill = true)
+                QInput(dan, { dan = it }, Modifier.fillMaxWidth(), label = t("Dan"), placeholder = "2026-01-31")
+                QInput(gacha, { gacha = it }, Modifier.fillMaxWidth(), label = t("Gacha"), placeholder = "2026-01-31")
+                QInput(izoh, { izoh = it }, Modifier.fillMaxWidth(), label = t("Izoh"))
+                QButton(t("Rejalash"), {
+                    val id = kadr ?: return@QButton
+                    tamal.bajar(scope, ctx, { t("Tatil rejalandi") }, { ctx.api.tatilYangi(id, tur, dan.trim(), gacha.trim().ifBlank { dan.trim() }, izoh.ifBlank { null }) }, { dan = ""; gacha = ""; izoh = ""; reload() })
+                }, kind = QButtonKind.Primary, enabled = tatilTayyor, loading = tamal.busy)
+            }
+        }
+        AmalXabar(tamal)
+        if (o.tatillar.isEmpty()) QHint(t("Bu oyda tatil rejalashtirilmagan."))
+        o.tatillar.forEach { x ->
+            QPanel {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(xod.nom(x.kadrId), style = Q.type.titleSmall, color = Q.colors.text, modifier = Modifier.weight(1f, fill = false))
+                        QChip(t(TATIL_TUR_NOMI[x.tur] ?: x.tur)); QChip(if (x.holat == "tasdiqlangan") t("Tasdiqlangan") else t("Reja"), tone = if (x.holat == "tasdiqlangan") QTone.Ok else QTone.Neutral)
+                    }
+                    QHint(x.dan + " – " + x.gacha + (x.izoh?.let { " · $it" } ?: ""))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (x.holat != "tasdiqlangan") QButton(t("Tasdiqlash"), { tamal.bajar(scope, ctx, { t("Tatil yangilandi") }, { ctx.api.tatilHolat(x, "tasdiqlangan") }, { reload() }) }, loading = tamal.busy)
+                        QButton(t("Bekor qilish"), { tamal.bajar(scope, ctx, { t("Tatil yangilandi") }, { ctx.api.tatilHolat(x, "bekor") }, { reload() }) }, kind = QButtonKind.Ghost, enabled = !tamal.busy)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Sozlamalar (stavkalar, KPI sxemalari, KPI qoidalari)
+
+private suspend fun loadXodimQoida(api: KadrApi): KOut<Pair<KadrXodimlar, KadrQoida?>> {
+    val x = api.xodimlar()
+    if (x is KOut.Fail) return x
+    // The rules block is optional on the site too: a refusal there does not hide the rates and schemes.
+    val q = (api.qoida() as? KOut.Ok)?.v
+    return KOut.Ok((x as KOut.Ok).v to q)
+}
+
+private fun sonMatn(v: Double?): String = if (v == null) "" else foizMatn(v)
+
+@Composable
+private fun KSozlama(ctx: KadrContext) {
+    Yukla(ctx, ctx.api.kompaniyaId, { loadXodimQoida(ctx.api) }) { (xod, qoida), reload -> SozlamaMazmun(ctx, xod, qoida, reload) }
+}
+
+@Composable
+private fun SozlamaMazmun(ctx: KadrContext, xod: KadrXodimlar, qoida: KadrQoida?, reload: () -> Unit) {
+    val t = ctx.t
+    val scope = rememberCoroutineScope()
+    val amal = remember { KadrAmal() }
+    val z = xod.sozlama
+    var ndfl by remember(z) { mutableStateOf(sonMatn(z?.ndflFoiz)) }
+    var inps by remember(z) { mutableStateOf(sonMatn(z?.inpsFoiz)) }
+    var soat by remember(z) { mutableStateOf(z?.kunSoat?.let { foizMatn(it) } ?: "8") }
+    var nom by remember { mutableStateOf("") }
+    var foiz by remember { mutableStateOf("") }
+    var baza by remember { mutableStateOf("ustamasiz") }
+    var rejim by remember { mutableStateOf("obyekt") }
+    val dec = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        AmalXabar(amal)
+        Sarlavha(t("Ushlanma stavkalari"), t("Stavkalar kodda qattiq yozilmagan: kiritmaguncha ushlanma va «sof» ish haqi noma’lum (NULL) bo‘lib qoladi."))
+        QPanel {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                QInput(ndfl, { ndfl = it }, Modifier.fillMaxWidth(), label = t("NDFL, %"), keyboardOptions = dec)
+                QInput(inps, { inps = it }, Modifier.fillMaxWidth(), label = t("INPS, %"), keyboardOptions = dec)
+                QInput(soat, { soat = it }, Modifier.fillMaxWidth(), label = t("Ish kuni, soat"), keyboardOptions = dec)
+                QButton(t("Saqlash"), { amal.bajar(scope, ctx, { t("Stavkalar saqlandi") }, { ctx.api.stavkalar(kadrSon(ndfl), kadrSon(inps), kadrSon(soat) ?: 8.0) }, { reload() }) }, kind = QButtonKind.Primary, loading = amal.busy)
+            }
+        }
+
+        Sarlavha(t("KPI sxemalari (F2 bonus)"), t("Bonus = tasdiqlangan F2 summasining X% i (oy ichida tasdiqlangan aktlar). Bog‘lash: biriktirilgan obyektlar bo‘yicha yoki akt muallifi bo‘yicha."))
+        if (xod.sxemalar.isEmpty()) QHint(t("Sxema hali yo‘q."))
+        xod.sxemalar.forEach { s ->
+            QPanel {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(s.nom, style = Q.type.titleSmall, color = Q.colors.text)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        QKv(t("F2 bonus, %"), s.f2Foiz?.let { foizMatn(it) } ?: "—")
+                        QKv(t("Summa bazasi"), if (s.f2Baza == "ustamali") t("Ustamali (ИТОГО-4)") else t("Ustamasiz"))
+                        QKv(t("Bog‘lash"), if (s.f2Rejim == "muallif") t("Akt muallifi") else t("Biriktirilgan obyekt"))
+                    }
+                    QButton(if (s.faol) t("Faol") else t("Nofaol"), { amal.bajar(scope, ctx, { t("Sxema saqlandi") }, { ctx.api.sxemaFaol(s.id, !s.faol) }, { reload() }) }, enabled = !amal.busy)
+                }
+            }
+        }
+        QPanel {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                QInput(nom, { nom = it }, Modifier.fillMaxWidth(), label = t("Nomi"))
+                QInput(foiz, { foiz = it }, Modifier.fillMaxWidth(), label = t("F2 bonus, %"), keyboardOptions = dec)
+                QSelect(baza, listOf("ustamasiz", "ustamali"), { if (it == "ustamali") t("Ustamali (ИТОГО-4)") else t("Ustamasiz") }, { baza = it }, title = t("Summa bazasi"), fill = true)
+                QSelect(rejim, listOf("obyekt", "muallif"), { if (it == "muallif") t("Akt muallifi") else t("Biriktirilgan obyekt") }, { rejim = it }, title = t("Bog‘lash"), fill = true)
+                QButton(t("Sxema qo‘shish"), {
+                    amal.bajar(scope, ctx, { t("Sxema saqlandi") }, { ctx.api.sxemaYangi(nom.trim(), kadrSon(foiz), baza, rejim) }, { nom = ""; foiz = ""; baza = "ustamasiz"; rejim = "obyekt"; reload() })
+                }, kind = QButtonKind.Primary, enabled = nom.isNotBlank(), loading = amal.busy)
+            }
+        }
+        if (qoida != null) QoidaBlok(ctx, qoida, amal, reload)
+    }
+}
+
+@Composable
+private fun QoidaBlok(ctx: KadrContext, qoida: KadrQoida, amal: KadrAmal, reload: () -> Unit) {
+    val t = ctx.t
+    val scope = rememberCoroutineScope()
+    var tahrir by remember(qoida) { mutableStateOf<Map<String, Pair<String, String>>>(emptyMap()) }
+    val dec = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Sarlavha(t("KPI: pulga ta’siri va qoidalar"))
+        QHint(if (qoida.kpiPulgaTasir) t("KPI ish haqiga ta’sir qiladi.") else t("KPI faqat ko‘rsatiladi, ish haqiga ta’sir qilmaydi."))
+        QButton(if (qoida.kpiPulgaTasir) t("KPI ni faqat ko‘rsatishga qaytarish") else t("KPI pulga ta’sir qilsin"), { amal.bajar(scope, ctx, { t("KPI sozlamasi saqlandi") }, { ctx.api.kpiPulga(!qoida.kpiPulgaTasir) }, { reload() }) }, loading = amal.busy)
+        QHint(t("Har rol uchun ko‘rsatkichlar tizim ma’lumotlaridan o‘zi hisoblanadi. Maqsad bo‘sh bo‘lsa, faqat qiymat ko‘rsatiladi (ball hisoblanmaydi)."))
+        qoida.roller.forEach { rol ->
+            val qs = qoida.qoidalar.filter { it.rol == rol }
+            QPanel {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(t(KADR_ROL_NOMI[rol] ?: rol), style = Q.type.titleSmall, color = Q.colors.text)
+                        QChip(if (qs.firstOrNull()?.manba == "kompaniya") t("Kompaniya qoidasi") else t("Standart"))
+                    }
+                    qs.filter { it.korsatkich in KPI_NOMI }.forEach { q ->
+                        val kalit = "$rol|${q.korsatkich}"
+                        val e = tahrir[kalit] ?: (foizMatn(q.ogirlik) to sonMatn(q.maqsad))
+                        Text(t(KPI_NOMI[q.korsatkich] ?: q.korsatkich), style = Q.type.bodyMedium, color = Q.colors.text)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            QInput(e.first, { n -> tahrir = tahrir + (kalit to (n to e.second)) }, Modifier.weight(1f), label = t("Og‘irlik, %"), keyboardOptions = dec)
+                            QInput(e.second, { n -> tahrir = tahrir + (kalit to (e.first to n)) }, Modifier.weight(1f), label = t("Maqsad"), keyboardOptions = dec)
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QButton(t("Saqlash"), {
+                            val yuk = qs.map { q -> val e = tahrir["$rol|${q.korsatkich}"]; q.copy(ogirlik = e?.let { kadrSon(it.first) } ?: q.ogirlik, maqsad = if (e != null) kadrSon(e.second) else q.maqsad) }
+                            amal.bajar(scope, ctx, { t("KPI qoidasi saqlandi") }, { ctx.api.kpiQoidalar(yuk) }, { tahrir = emptyMap(); reload() })
+                        }, kind = QButtonKind.Primary, loading = amal.busy)
+                        if (qs.firstOrNull()?.manba == "kompaniya") QButton(t("Standartga qaytarish"), { amal.bajar(scope, ctx, { t("KPI qoidasi saqlandi") }, { ctx.api.kpiQoidaSukut(rol) }, { tahrir = emptyMap(); reload() }) }, enabled = !amal.busy)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Mening oyligim va KPI
+
+@Composable
+private fun KMen(ctx: KadrContext) {
+    var oy by remember { mutableStateOf<String?>(null) }
+    Yukla(ctx, oy to ctx.api.kompaniyaId, { ctx.api.men(oy) }) { m, _ -> MenMazmun(ctx, m, oy) { oy = it } }
+}
+
+@Composable
+private fun MenMazmun(ctx: KadrContext, m: KadrMen, tanlangan: String?, onOy: (String) -> Unit) {
+    val t = ctx.t
+    val q = m.qator
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Sarlavha(t("Mening oyligim va KPI"), t("Faqat o‘zingizning oyligingiz va KPI ingiz ko‘rinadi."))
+        if (!m.bogLangan) { QNote(t("Siz xodimlar ro‘yxatiga ulanmagansiz. Kadrlar bo‘limiga murojaat qiling: sizni ro‘yxatga qo‘shib, hisobingizga ulaydi."), tone = QTone.Warn); return@Column }
+        val oylar = m.oylar.ifEmpty { listOf(m.oy) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            QSelect(tanlangan ?: m.oy, oylar, { it }, onOy, title = t("Oy"))
+            QChip(if (m.holat == "tasdiqlangan") t("Tasdiqlangan") else t("Taxminiy (hali tasdiqlanmagan)"), tone = if (m.holat == "tasdiqlangan") QTone.Ok else QTone.Neutral)
+        }
+        if (q == null) { QNote(t("Sizning HR kartangiz hali to‘ldirilmagan. Kadrlar bo‘limiga murojaat qiling.")); return@Column }
+        QSumBlockLike(t("Qo‘lga (shu oy)"), som(q.qolga ?: q.sof))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            QKv(t("Donabay (naryad)"), som(q.naryadSumma)); QKv(t("Jami daromad"), som(q.jamiDaromad))
+            QKv(t("Ish turi"), t(KADR_ROL_NOMI[q.rol] ?: (q.rol ?: "—")) + " · " + t(KADR_BAZA_TURI_NOMI[q.bazaTuri] ?: (q.bazaTuri ?: "—")))
+        }
+        Sarlavha(t("Hisob-kitob"))
+        QPanel {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                QKv(t("Baza (tabel bo‘yicha)"), som(q.baza))
+                QHint(if (q.bazaTuri == "donabay") t("Donabay xodimda baza 0: pul naryad orqali.") else t("Ishlagan kun: {k} / norma {n}").replace("{k}", son(q.kunIshlagan)).replace("{n}", son(q.normaKun)))
+                QKv(t("KPI bonusi"), som(q.kpiF2Qollandi))
+                QHint(if (q.kpiPulgaTasir) t("F2 foizli bonus qo‘shildi.") else t("KPI hozircha ish haqiga qo‘shilmaydi."))
+                QKv(t("Bonus"), som(q.bonus)); QKv(t("Jarima"), som(q.jarima)); QKv(t("Hisoblangan"), som(q.hisoblangan))
+                QKv(t("NDFL"), som(q.ndfl)); QKv(t("INPS"), som(q.inps)); QKv(t("Qo‘lga (tabel bo‘yicha qism)"), som(q.sof))
+                QKv(t("Donabay (naryad) - alohida to‘langan"), som(q.naryadSumma))
+                if ((q.naryadSoni ?: 0) > 0) QHint(t("{n} ta naryad").replace("{n}", q.naryadSoni.toString()))
+                if ((q.naryadKun ?: 0) > 0) QHint(t("Naryad davriga tushgan {n} kun tabel bo‘yicha qayta to‘lanmadi.").replace("{n}", q.naryadKun.toString()))
+                q.ogohlantirish.forEach { QChip(t(KADR_OGOH_MATN[it] ?: it), tone = QTone.Warn) }
+            }
+        }
+        Sarlavha(t("Mening KPI m"))
+        KpiBlok(ctx, q.kpi, q.kpiPulgaTasir)
+    }
+}
+
+@Composable
+private fun QSumBlockLike(nom: String, qiymat: String) {
+    QPanel { Column { Text(nom, style = Q.type.bodySmall, color = Q.colors.textMute); Text(qiymat, style = Q.type.headlineMedium, color = Q.colors.text) } }
+}
+
 // ---------------------------------------------------------------- Jarima va bonus
 
 @Composable
@@ -351,6 +614,7 @@ private fun TuzatmaMazmun(ctx: KadrContext, oy: String, xod: KadrXodimlar, o: Ka
     var akt by remember { mutableStateOf("") }
     var sifat by remember { mutableStateOf("") }
     var izoh by remember { mutableStateOf("") }
+    var fayl by remember { mutableStateOf("") }
     var qarorIzoh by remember { mutableStateOf("") }
     var tasdiqSorov by remember { mutableStateOf<Pair<KadrTuzatma, Qaror>?>(null) }
     val v = kadrSon(qiymat)
@@ -369,14 +633,15 @@ private fun TuzatmaMazmun(ctx: KadrContext, oy: String, xod: KadrXodimlar, o: Ka
                 QInput(akt, { akt = it }, Modifier.fillMaxWidth(), label = t("F2 akt ID (ixtiyoriy)"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 QInput(sifat, { sifat = it }, Modifier.fillMaxWidth(), label = t("Sifat nazorati ID (ixtiyoriy)"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 QInput(izoh, { izoh = it }, Modifier.fillMaxWidth(), label = if (tur == "jarima") t("Sabab tavsifi (majburiy)") else t("Izoh"))
+                QInput(fayl, { fayl = it }, Modifier.fillMaxWidth(), label = t("Dalil fayli (hujjat identifikatori, ixtiyoriy)"))
                 QButton(t("Qoralama yaratish"), {
                     val id = kadr ?: return@QButton
                     amal.bajar(scope, ctx, { t("Qoralama yaratildi (tasdiq kutmoqda)") }, {
                         ctx.api.tuzatmaYarat(
                             oy, id, tur, if (tur == "bonus" && sabab == "nuqson") "ragbat" else sabab, izoh.ifBlank { null },
-                            if (usul == "summa") v else null, if (usul == "foiz") v else null, obyekt, akt.trim().toLongOrNull(), sifat.trim().toLongOrNull(), null,
+                            if (usul == "summa") v else null, if (usul == "foiz") v else null, obyekt, akt.trim().toLongOrNull(), sifat.trim().toLongOrNull(), fayl.trim().ifBlank { null },
                         )
-                    }, { izoh = ""; qiymat = ""; akt = ""; sifat = ""; reload() })
+                    }, { izoh = ""; qiymat = ""; akt = ""; sifat = ""; fayl = ""; reload() })
                 }, kind = QButtonKind.Primary, enabled = tayyor, loading = amal.busy)
                 AmalXabar(amal)
             }

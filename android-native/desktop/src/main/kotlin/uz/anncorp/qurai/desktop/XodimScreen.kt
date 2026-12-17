@@ -28,6 +28,7 @@ import uz.anncorp.qurai.ui.kadr.KadrContext
 import uz.anncorp.qurai.ui.kompaniya.KRes
 import uz.anncorp.qurai.ui.kompaniya.KTransport
 import uz.anncorp.qurai.ui.theme.Q
+import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.data.Xodim
 import uz.anncorp.smeta.core.data.XODIM_BAZA_TURLARI
 import uz.anncorp.smeta.core.data.XODIM_ROLLAR
@@ -49,11 +50,11 @@ import uz.anncorp.smeta.core.data.xodimXatoMatni
  */
 
 /** Tabel / KPI / Jarima va bonus / Ish haqi (ui-common `KadrBolimi`): the app's BFF transport (step-up included), the site's request bodies, the server calculates. */
-private fun kadrContext(sv: Services, companyId: Long, nom: String): KadrContext {
+private fun kadrContext(sv: Services, companyId: Long, nom: String, lang: String, openWeb: () -> Unit): KadrContext {
     val tr = KTransport { path, method, body -> sv.api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
     return KadrContext(
-        api = KadrApi(tr, companyId) { UUID.randomUUID().toString() }, kompaniyaNom = nom, t = { I18n.t(it) },
-        bugunOy = { java.time.YearMonth.now().toString() },
+        api = KadrApi(tr, companyId) { UUID.randomUUID().toString() }, kompaniyaNom = nom, t = { SiteI18n.t(it, lang) },
+        bugunOy = { java.time.YearMonth.now().toString() }, openWeb = openWeb,
     )
 }
 
@@ -77,10 +78,11 @@ fun XodimScreen(c: Ctx) {
     val repo = remember(c.sv) { XodimRepository(c.sv.api) }
     var kadrTab by remember { mutableStateOf("xodim") }
     Page(T("Xodimlar"), T("Ro'yxat, lavozim va obyektga biriktirish. Maosh bazasi serverdan; tabel, KPI va ish haqi — yonidagi bo'limlarda.")) {
-        QTabs(listOf("xodim") + KADR_BOLIMLAR.map { it.first }, kadrTab, { k -> if (k == "xodim") T("Xodimlar") else T(KADR_BOLIMLAR.first { it.first == k }.second) }, { kadrTab = it })
+        val lang = I18n.lang
+        QTabs(listOf("xodim") + KADR_BOLIMLAR.map { it.first }, kadrTab, { k -> SiteI18n.t(if (k == "xodim") "Xodimlar" else KADR_BOLIMLAR.first { it.first == k }.second, lang) }, { kadrTab = it })
         if (kadrTab != "xodim") {
-            val kctx = remember(c.sv, cid) { kadrContext(c.sv, cid, c.place.nom) }
-            key(cid, c.tick, kadrTab) { KadrBolimi(kadrTab, kctx) }
+            val kctx = remember(c.sv, cid, lang) { kadrContext(c.sv, cid, c.place.nom, lang) { scope.launch { openWebSigned(c.sv, "hr") } } }
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { key(cid, c.tick, kadrTab) { KadrBolimi(kadrTab, kctx) } }
             return@Page
         }
         if (res == null) { QLoading(); return@Page }

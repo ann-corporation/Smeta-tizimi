@@ -59,7 +59,11 @@ import uz.anncorp.qurai.ui.kadr.KadrBolimi
 import uz.anncorp.qurai.ui.kadr.KadrContext
 import uz.anncorp.qurai.ui.kompaniya.KRes
 import uz.anncorp.qurai.ui.kompaniya.KTransport
+import uz.anncorp.smeta.BuildConfig
 import uz.anncorp.smeta.R
+import uz.anncorp.smeta.core.qobiq.QobiqIlova
+import uz.anncorp.smeta.core.suhbat.SuhbatYol
+import uz.anncorp.smeta.feature.home.brauzerdaOch
 import uz.anncorp.smeta.core.i18n.Lang
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.feature.hub.uiLang
@@ -104,10 +108,12 @@ class XodimViewModel @Inject constructor(private val api: BffApi, private val ct
     private val repo = XodimRepository(api)
 
     /** Tabel / KPI / Jarima va bonus / Ish haqi (ui-common `KadrBolimi`) over the app's BFF transport (step-up included); null while no company is chosen. */
-    fun kadrContext(t: (String) -> String): KadrContext? {
+    fun kadrContext(t: (String) -> String, openWeb: (String) -> Unit): KadrContext? {
         val w = ctx.current.value ?: return null
         val tr = KTransport { path, method, body -> api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
-        return KadrContext(KadrApi(tr, w.companyId) { UUID.randomUUID().toString() }, w.nom, t, { java.time.YearMonth.now().toString() })
+        // Excel vedomost stays on the site (client-built workbook + token billing): opened signed in.
+        val veb = { viewModelScope.launch { openWeb(SuhbatYol.imzoliUrl(api, QobiqIlova.biletYol("hr"), QobiqIlova.vebYol("hr"), BuildConfig.API_BASE_URL)) }; Unit }
+        return KadrContext(KadrApi(tr, w.companyId) { UUID.randomUUID().toString() }, w.nom, t, { java.time.YearMonth.now().toString() }, veb)
     }
     private val st = MutableStateFlow(XodimUi())
 
@@ -159,7 +165,8 @@ fun XodimScreen(onBack: () -> Unit, vm: XodimViewModel = hiltViewModel()) {
     var form by androidx.compose.runtime.remember { mutableStateOf<XodimForma?>(null) }
     var kadrTab by rememberSaveable { mutableStateOf("xodim") }
     val lang = androidx.compose.runtime.remember { Lang.entries.firstOrNull { it.code == uiLang() } ?: Lang.Uz }
-    val kctx = androidx.compose.runtime.remember(ui.noCompany, lang) { vm.kadrContext { SiteI18n.t(it, lang) } }
+    val appCtx = androidx.compose.ui.platform.LocalContext.current
+    val kctx = androidx.compose.runtime.remember(ui.noCompany, lang) { vm.kadrContext({ SiteI18n.t(it, lang) }) { appCtx.brauzerdaOch(it) } }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         WorkTopBar(stringResource(R.string.na1_mod_xodim), onBack)
         if (!ui.noCompany) QTabs(listOf("xodim") + KADR_BOLIMLAR.map { it.first }, kadrTab, { k -> SiteI18n.t(if (k == "xodim") "Xodimlar" else KADR_BOLIMLAR.first { it.first == k }.second, lang) }, { kadrTab = it }, Modifier.padding(horizontal = 8.dp))
