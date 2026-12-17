@@ -15,6 +15,7 @@ import { HolatChizigiKorinish } from '../../admin/bitim/Bitimlar';
 import { ROL_NOMI, TUR_NOMI, QADAM_NOMI, asbobHavolalari, type BitimQator, type BitimTafsilot } from '../../lib/bitim/bitim';
 import { kartaHavolasi } from '../../lib/kutilmoqda/kutilmoqda';
 import { useKutilmoqda } from '../useKutilmoqda';
+import { useAylanma } from '../useAylanma';
 import { qobiqYoliga } from '../reestr';
 import type { BoshObyekt } from '../bosh';
 import type { NavKontekst } from '../../lib/nav/navFiltr';
@@ -142,6 +143,7 @@ export function ObyektSahifa({ obyekt, tab, nk }: { obyekt: BoshObyekt; tab: str
   const yuklanmoqda = kid != null && sar.isPending;
   // Egasi emas (faqat tomon) bo'lsa birinchi ko'rinadigan tab — Bitimlar; pasport kelguncha sukut tab — ro'yxatdagi birinchisi.
   const faol = faolTab(tab, tablar);
+  const tabRef = useAylanma<HTMLElement>(faol?.kod);
   const [ogir, setOgir] = useState<{ manzil: string; sarlavha: string } | null>(null);
   const bitimParam = /^\d{1,12}$/.test(params.get('bitim') ?? '') ? Number(params.get('bitim')) : null;
   const yangila = (f: (n: URLSearchParams) => void) => setP((p) => { const n = new URLSearchParams(p); f(n); return n; });
@@ -175,7 +177,7 @@ export function ObyektSahifa({ obyekt, tab, nk }: { obyekt: BoshObyekt; tab: str
         <Navbat kid={kid} oid={obyekt.id} />
       </header>
       {tablar.length > 0 && (
-        <nav aria-label={t('Obyekt bo‘limlari')} data-testid="obyekt-tablar" className="flex flex-shrink-0 gap-1 overflow-x-auto border-b border-border px-2">
+        <nav aria-label={t('Obyekt bo‘limlari')} ref={tabRef} data-testid="obyekt-tablar" className="qb-aylanma flex flex-shrink-0 gap-1 overflow-x-auto border-b border-border px-2">
           {tablar.map((x) => (
             <button key={x.kod} type="button" data-testid={`obyekt-tab-${x.kod}`} aria-current={faol?.kod === x.kod ? 'page' : undefined} onClick={() => tabTanla(x.kod)}
               className={`shrink-0 border-b-2 px-3 py-2.5 text-[15px] ${faol?.kod === x.kod ? 'border-accent font-semibold text-accent' : 'border-transparent text-text-dim hover:text-text'}`}>{t(x.nom)}</button>

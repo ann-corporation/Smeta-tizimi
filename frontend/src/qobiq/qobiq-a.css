@@ -107,3 +107,11 @@
 @media (max-width: 767px) {
   [data-variant="a"][data-qobiq] .ai-yordamchi-fab { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); right: 12px; }
 }
+
+/* Telegram uslubi: gorizontal chip/tab qatorlarida scrollbar ko'rinmaydi, lekin barmoq/trackpad/g'ildirak bilan aylanadi.
+   Kesilgan chetda yumshoq fade (data-kesik: l/r/lr — useAylanma). Faqat /q qobig'i. */
+[data-variant="a"][data-qobiq] .qb-aylanma { overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+[data-variant="a"][data-qobiq] .qb-aylanma::-webkit-scrollbar { display: none; width: 0; height: 0; }
+[data-variant="a"][data-qobiq] .qb-aylanma[data-kesik="r"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
+[data-variant="a"][data-qobiq] .qb-aylanma[data-kesik="l"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 20px), transparent); }
+[data-variant="a"][data-qobiq] .qb-aylanma[data-kesik="lr"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent); }
