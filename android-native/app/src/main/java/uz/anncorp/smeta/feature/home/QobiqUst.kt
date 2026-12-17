@@ -72,7 +72,9 @@ import uz.anncorp.smeta.core.data.WorkContext
 import uz.anncorp.smeta.core.data.Workplace
 import uz.anncorp.smeta.core.data.grantedModules
 import uz.anncorp.smeta.core.demo.Demo
+import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.AsbobKatalog
+import uz.anncorp.smeta.core.qobiq.QobiqBitim
 import uz.anncorp.smeta.core.qobiq.AsbobTavsif
 import uz.anncorp.smeta.core.qobiq.KutilmoqdaKarta
 import uz.anncorp.smeta.core.qobiq.KutilmoqdaNatija
@@ -204,6 +206,15 @@ fun QobiqQidiruvSheet(onObyekt: (Long) -> Unit, onAsbob: (AsbobTavsif) -> Unit, 
 private val Context.til: String get() = resources.configuration.locales[0].language
 
 /** Tool texts of the registry catalogue in the app language, from the site's own i18n copy (no second string table). */
+/** Android'da bitim ekrani yo'q: Bitim ichidagi 13 sahifa alohida kirish bo'lib, brauzerda (bilet bilan) ochiladi. */
+internal fun bitimGuruhi(til: String?): List<QAsbobGuruhi> = QobiqBitim.kabinetlar().takeIf { it.isNotEmpty() }?.let { royxat ->
+    listOf(QAsbobGuruhi(
+        SiteI18n.t(QobiqBitim.GURUH_NOMI, til),
+        royxat.map { QAsbob(QobiqBitim.asbobKaliti(it.kod), SiteI18n.t(it.nom, til), null, false, null, false, QobiqBitim.GURUH_IKON) },
+        QobiqBitim.GURUH_IKON, QobiqBitim.GURUH_RANG,
+    ))
+}.orEmpty()
+
 internal fun Context.asbobNomi(a: AsbobTavsif) = AsbobKatalog.nomi(a, til)
 internal fun Context.asbobTavsifi(a: AsbobTavsif) = AsbobKatalog.tavsifi(a, til)
 
@@ -262,7 +273,7 @@ fun QobiqAsboblarA(onNative: (NativeTarget) -> Unit, onJarvis: () -> Unit, query
                 list.map { a -> QAsbob(a.id, ctx.asbobNomi(a), a.ilovaId, AsbobKatalog.yol(a, mavjudModul = korinadi) == AsbobKatalog.Yol.NATIV || a.ai, ctx.asbobTavsifi(a), a.keyin, a.ikon) },
                 g.ikon, g.rang,
             )
-        }
+        } + bitimGuruhi(ctx.til)
     }
     fun open(a: AsbobTavsif) {
         when (AsbobKatalog.yol(a, mavjudModul = korinadi)) {
@@ -274,7 +285,11 @@ fun QobiqAsboblarA(onNative: (NativeTarget) -> Unit, onJarvis: () -> Unit, query
     }
     Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
         QAsboblar(
-            groups, { q -> AsbobKatalog.asboblar.firstOrNull { it.id == q.kalit }?.let(::open) },
+            groups, { q ->
+                val bitim = QobiqBitim.kabinet(q.kalit)
+                if (bitim != null) vm.ochVeb(QobiqBitim.biletYol(bitim), QobiqBitim.vebYol(bitim)) { ctx.brauzerdaOch(it) }
+                else AsbobKatalog.asboblar.firstOrNull { it.id == q.kalit }?.let(::open)
+            },
             webLabel = stringResource(R.string.qu_asb_veb), keyinLabel = stringResource(R.string.qu_asb_keyin), searchHint = stringResource(R.string.qu_asb_qidir), emptyText = stringResource(R.string.qu_asb_yoq),
             initialQuery = query,
         )

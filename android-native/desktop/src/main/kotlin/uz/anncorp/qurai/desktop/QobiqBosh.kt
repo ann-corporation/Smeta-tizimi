@@ -48,6 +48,8 @@ import uz.anncorp.smeta.core.qobiq.AsbobTavsif
 import uz.anncorp.smeta.core.qobiq.KutilmoqdaKarta
 import uz.anncorp.smeta.core.qobiq.KutilmoqdaNatija
 import uz.anncorp.smeta.core.qobiq.QobiqBalans
+import uz.anncorp.smeta.core.qobiq.QobiqBitim
+import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.QobiqIlova
 import uz.anncorp.smeta.core.qobiq.QobiqQidiruv
 import uz.anncorp.smeta.core.qobiq.QobiqTopKlient
@@ -128,6 +130,22 @@ fun asbobGuruhlari(lang: String): List<QAsbobGuruhi> = AsbobKatalog.guruhlab().m
         list.map { a -> QAsbob(a.id, asbobNomi(a, lang), a.ilovaId, AsbobKatalog.yol(a, Mod.ids) == AsbobKatalog.Yol.NATIV || a.ai, asbobTavsifi(a, lang), a.keyin, a.ikon) },
         g.ikon, g.rang,
     )
+} + bitimGuruhi(lang)
+
+/** Windows'da bitim ekrani yo'q: Bitim ichidagi 13 sahifa alohida kirish bo'lib, signed veb yo'li bilan ochiladi ([openBitim]). */
+fun bitimGuruhi(lang: String): List<QAsbobGuruhi> = QobiqBitim.kabinetlar().takeIf { it.isNotEmpty() }?.let { royxat ->
+    listOf(QAsbobGuruhi(
+        SiteI18n.t(QobiqBitim.GURUH_NOMI, lang),
+        royxat.map { QAsbob(QobiqBitim.asbobKaliti(it.kod), SiteI18n.t(it.nom, lang), null, false, null, false, QobiqBitim.GURUH_IKON) },
+        QobiqBitim.GURUH_IKON, QobiqBitim.GURUH_RANG,
+    ))
+}.orEmpty()
+
+/** Bitim kirishi bosildi: bilet `/admin/<sahifa>`, bilet bo'lmasa `/q/bitim?s=<kod>`. [kalit] bitim asbobi bo'lmasa `false`. */
+suspend fun openBitim(sv: Services, kalit: String): Boolean {
+    val k = QobiqBitim.kabinet(kalit) ?: return false
+    openWebSigned(sv, QobiqBitim.biletYol(k), QobiqBitim.vebYol(k))
+    return true
 }
 
 /** Ctrl+K: objects (SINOV hidden) and tools by name, Latin / Cyrillic alike. */

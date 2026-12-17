@@ -156,6 +156,24 @@
       {"kod":"ai-kunlik","guruh":"ai","nom":"Kunlik nazoratchi","tavsif":"Har kuni obyektlar bo'yicha qisqa xulosa","ikon":"Sunrise","sahifalar":["ai-agentlar"]}
     ]
   },
+  "bitimKabinetlar": {
+    "izoh": "Bitim ichidagi 13 sahifa (qobiq/bitim/bitimTablar.ts BITIM_TABLAR bilan bir xil: kod, nom, sahifa; guard sahifaJoyi.test.ts). Windows/Android'da bitim ekrani yo'q: har biri Asboblar'dagi «Bitimlar» guruhida alohida kirish bo'lib, bir martalik bilet bilan /admin/<sahifa> ni ochadi; bilet bo'lmasa /q/bitim?s=<kod>.",
+    "royxat": [
+      { "kod": "zakazchik", "nom": "Buyurtmachi", "sahifa": "zakazchik" },
+      { "kod": "nazorat", "nom": "Nazorat", "sahifa": "nazorat" },
+      { "kod": "nazorat-tekshiruv", "nom": "Yangi tekshiruv", "sahifa": "nazorat/tekshiruv" },
+      { "kod": "nazorat-jurnal", "nom": "Tekshiruvlar jurnali", "sahifa": "nazorat/jurnal" },
+      { "kod": "loyihachi", "nom": "Loyihachi", "sahifa": "loyihachi" },
+      { "kod": "taqdimlar", "nom": "Taqdim etilgan hujjatlar", "sahifa": "taqdimlar" },
+      { "kod": "murojaatlar", "nom": "Murojaatlar", "sahifa": "murojaatlar" },
+      { "kod": "subpudrat", "nom": "Subpudrat boshqaruvi", "sahifa": "subpudrat" },
+      { "kod": "subpudratchi", "nom": "Subpudratchi: bugun", "sahifa": "subpudratchi" },
+      { "kod": "yetkazuvchi", "nom": "Yetkazuvchi: bugun", "sahifa": "yetkazuvchi" },
+      { "kod": "tender", "nom": "Tender / xarid", "sahifa": "tender" },
+      { "kod": "tender-ochiq", "nom": "Ochiq tender", "sahifa": "tender-ochiq" },
+      { "kod": "laboratoriya", "nom": "Laboratoriya", "sahifa": "laboratoriya" }
+    ]
+  },
   "asboblar": [
     { "guruh": "Smeta", "sahifalar": ["smeta-studio", "holat", "narxlar"] },
     { "guruh": "Fakt va ijro", "sahifalar": ["fakt", "m29", "aosr", "f2-tayyorlash"] },
