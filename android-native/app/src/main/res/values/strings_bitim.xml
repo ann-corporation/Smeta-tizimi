@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bitim ekrani (Android va Windows; Windows I18n orqali o'qiydi): saytda yo'q yangi matnlar. Qolgan matnlar saytning o'z i18n nusxasidan. -->
+<resources>
+    <string name="qb_oflayn_royxat">Oflayn: bitimlar yuklanmadi</string>
+    <string name="qb_oflayn_yozish">Oflayn: yozib bo\'lmaydi. Aloqa tiklangach qayta urining.</string>
+    <string name="qb_veb_och">Veb\'da ochish</string>
+    <string name="qb_ochish">Ochish</string>
+    <string name="qb_veb_izoh">Bu sahifa hozircha veb\'da ochiladi (imzolangan holda).</string>
+</resources>

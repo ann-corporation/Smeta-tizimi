@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bitim ekrani (Android va Windows; Windows I18n orqali o'qiydi): saytda yo'q yangi matnlar. Qolgan matnlar saytning o'z i18n nusxasidan. -->
+<resources>
+    <string name="qb_oflayn_royxat">Офлайн: сделки не загружены</string>
+    <string name="qb_oflayn_yozish">Офлайн: отправить нельзя. Повторите, когда появится связь.</string>
+    <string name="qb_veb_och">Открыть в вебе</string>
+    <string name="qb_ochish">Открыть</string>
+    <string name="qb_veb_izoh">Эта страница пока открывается в вебе (с входом).</string>
+</resources>

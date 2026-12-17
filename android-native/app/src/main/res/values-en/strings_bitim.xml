@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bitim ekrani (Android va Windows; Windows I18n orqali o'qiydi): saytda yo'q yangi matnlar. Qolgan matnlar saytning o'z i18n nusxasidan. -->
+<resources>
+    <string name="qb_oflayn_royxat">Offline: deals did not load</string>
+    <string name="qb_oflayn_yozish">Offline: cannot send. Try again when the connection is back.</string>
+    <string name="qb_veb_och">Open on the web</string>
+    <string name="qb_ochish">Open</string>
+    <string name="qb_veb_izoh">This page opens on the web for now (signed in).</string>
+</resources>

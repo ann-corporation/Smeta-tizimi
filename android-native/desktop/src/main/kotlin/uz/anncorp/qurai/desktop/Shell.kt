@@ -142,9 +142,12 @@ fun MainScreen(sv: Services, me: SessionUser) {
     var qTool by remember { mutableStateOf(placeOf(mod) == "asboblar") }
     var palitraOpen by remember { mutableStateOf(false) }
     var qoshOpen by remember { mutableStateOf(false) }
+    // Native Bitim screen (Asboblar «Bitimlar», Suhbat button, Ctrl+K): [bitimKab] = the cabinet filter of the registry (null = all deals).
+    var bitimOpen by remember { mutableStateOf(false) }
+    var bitimKab by remember { mutableStateOf<String?>(null) }
     /** Every module switch goes through here, so the classic menu, shortcuts, Disk links and the new shell stay in step. */
     fun openMod(id: String) {
-        mod = Mod.of(id); jarvisOpen = false
+        mod = Mod.of(id); jarvisOpen = false; bitimOpen = false
         qSection = placeOf(mod); qTool = qSection == "asboblar"
     }
     // Offline write queue: resume after (re)login, replay on reconnect, show the count of undelivered writes.
@@ -215,6 +218,11 @@ fun MainScreen(sv: Services, me: SessionUser) {
     val obj = shown.firstOrNull { it.id == objId } ?: shown.firstOrNull()
 
     val qTop = rememberQobiqTop(sv, places, p, tick, qobiq)
+    /** Bitim entry (Asboblar band / Ctrl+K result): the native Bitim screen, filtered by the cabinet when one is given. */
+    fun openBitim(k: QobiqBitim.Kirish) {
+        bitimKab = (k as? QobiqBitim.Kirish.Kabinet)?.kabinet?.kod
+        bitimOpen = true; jarvisOpen = false
+    }
     /** One way to open a tool of the A catalogue: own screen, signed website page, or the AI place; «Keyin» does nothing. */
     fun openAsbob(a: AsbobTavsif) {
         when (AsbobKatalog.yol(a, Mod.ids)) {
@@ -262,7 +270,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
     val dialogsUi: @Composable () -> Unit = {
         if (palitraOpen) QobiqPalitra(
             list, { o -> palitraOpen = false; applyScope(scope.copy(obyektId = o.id)); openMod(Mod.Objects.id) },
-            { a -> palitraOpen = false; openAsbob(a) }, { palitraOpen = false },
+            { a -> palitraOpen = false; openAsbob(a) }, { k -> palitraOpen = false; openBitim(k) }, { palitraOpen = false },
         )
         if (qoshOpen) QobiqQoshDialog(sv) { qoshOpen = false }
         if (navbatOpen) OfflineNavbatDialog(sv.offline) { navbatOpen = false }
@@ -318,7 +326,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
         QQobiqShell(
             railItems, qSection,
             { id ->
-                jarvisOpen = false
+                jarvisOpen = false; bitimOpen = false
                 when (id) {
                     "bosh" -> openMod(Mod.Today.id)
                     "men" -> openMod(Mod.Settings.id)
@@ -335,14 +343,20 @@ fun MainScreen(sv: Services, me: SessionUser) {
         ) {
             dialogsUi()
             when {
+                bitimOpen -> Box(Modifier.fillMaxSize()) {
+                    BitimBolim(sv, p?.companyId, bitimKab, tick, onNativ = { id -> openMod(id) }, onOrqaga = { bitimOpen = false })
+                }
                 qSection == "suhbat" -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
-                    SuhbatBosh(sv, list, tick, { id -> applyScope(scope.copy(obyektId = id)); openMod(Mod.Objects.id) }) {}
+                    Column(Modifier.fillMaxSize()) {
+                        QButton(SiteI18n.t(QobiqBitim.GURUH_NOMI, lang), { openBitim(QobiqBitim.Kirish.Royxat) }, kind = QButtonKind.Secondary, icon = QIcons.FileSignature)
+                        SuhbatBosh(sv, list, tick, { id -> applyScope(scope.copy(obyektId = id)); openMod(Mod.Objects.id) }) {}
+                    }
                 }
                 qSection == "kompaniya" -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) { KompaniyaBolim(sv, p, tick) }
                 qSection == "ai" -> if (p != null) Box(Modifier.fillMaxSize()) { jarvisPanel() } else QLoading()
                 qSection == "asboblar" && !qTool -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
                     QAsboblar(
-                        groups, { a -> if (a.kalit.startsWith(QobiqBitim.PREFIKS)) uiScope.launch { openBitim(sv, a.kalit) } else AsbobKatalog.asboblar.firstOrNull { it.id == a.kalit }?.let(::openAsbob) },
+                        groups, { a -> if (a.kalit.startsWith(QobiqBitim.PREFIKS)) QobiqBitim.kirish(a.kalit)?.let(::openBitim) else AsbobKatalog.asboblar.firstOrNull { it.id == a.kalit }?.let(::openAsbob) },
                         webLabel = I18n.s("qu_asb_veb", "Veb", lang), keyinLabel = I18n.s("qu_asb_keyin", "Keyin", lang),
                         searchHint = I18n.s("qu_asb_qidir", "Asbob qidirish: F-2, ombor, narx…", lang), emptyText = I18n.s("qu_asb_yoq", "Asbob topilmadi", lang),
                     )

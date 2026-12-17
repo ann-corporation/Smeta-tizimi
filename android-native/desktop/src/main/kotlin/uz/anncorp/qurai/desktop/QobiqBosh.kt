@@ -132,31 +132,29 @@ fun asbobGuruhlari(lang: String): List<QAsbobGuruhi> = AsbobKatalog.guruhlab().m
     )
 } + bitimGuruhi(lang)
 
-/** Windows'da bitim ekrani yo'q: Bitim ichidagi 13 sahifa alohida kirish bo'lib, signed veb yo'li bilan ochiladi ([openBitim]). */
+/**
+ * «Bitimlar» guruhi: birinchi band = native bitim ekrani (ro'yxat), qolgan 13 tasi = shu ekran kabinet filtri bilan (native bitim ekrani; kabinet sahifasi
+ * o'z ekraniga yoki imzolangan veb'ga bitim ichidagi tab / tugma orqali ochiladi). Hammasi native (`native = true`): bitim ekrani Windows'da bor.
+ */
 fun bitimGuruhi(lang: String): List<QAsbobGuruhi> = QobiqBitim.kabinetlar().takeIf { it.isNotEmpty() }?.let { royxat ->
     listOf(QAsbobGuruhi(
         SiteI18n.t(QobiqBitim.GURUH_NOMI, lang),
-        royxat.map { QAsbob(QobiqBitim.asbobKaliti(it.kod), SiteI18n.t(it.nom, lang), null, false, null, false, QobiqBitim.GURUH_IKON) },
+        listOf(QAsbob(QobiqBitim.HAMMASI, SiteI18n.t(QobiqBitim.GURUH_NOMI, lang), null, true, null, false, QobiqBitim.GURUH_IKON)) +
+            royxat.map { QAsbob(QobiqBitim.asbobKaliti(it.kod), SiteI18n.t(it.nom, lang), null, true, null, false, QobiqBitim.GURUH_IKON) },
         QobiqBitim.GURUH_IKON, QobiqBitim.GURUH_RANG,
     ))
 }.orEmpty()
 
-/** Bitim kirishi bosildi: bilet `/admin/<sahifa>`, bilet bo'lmasa `/q/bitim?s=<kod>`. [kalit] bitim asbobi bo'lmasa `false`. */
-suspend fun openBitim(sv: Services, kalit: String): Boolean {
-    val k = QobiqBitim.kabinet(kalit) ?: return false
-    openWebSigned(sv, QobiqBitim.biletYol(k), QobiqBitim.vebYol(k))
-    return true
-}
-
 /** Ctrl+K: objects (SINOV hidden) and tools by name, Latin / Cyrillic alike. */
 @Composable
-fun QobiqPalitra(list: List<Obj>, onObyekt: (Obj) -> Unit, onAsbob: (AsbobTavsif) -> Unit, onYop: () -> Unit) {
+fun QobiqPalitra(list: List<Obj>, onObyekt: (Obj) -> Unit, onAsbob: (AsbobTavsif) -> Unit, onBitim: (QobiqBitim.Kirish) -> Unit, onYop: () -> Unit) {
     val lang = I18n.lang
     var soz by remember { mutableStateOf("") }
-    val natija = remember(soz, list) { QobiqQidiruv.qidir(soz, list.map { it.id to it.nom }, AsbobKatalog.asboblar) }
+    val natija = remember(soz, list) { QobiqQidiruv.qidir(soz, list.map { it.id to it.nom }, AsbobKatalog.asboblar, bitimKabinetlar = QobiqBitim.kabinetlar()) }
     val guruhlar = listOf(
         QPalitraGuruh(I18n.s("qu_pal_obyektlar", "Obyektlar", lang), natija.obyektlar.map { (id, nom) -> QPalitraQator("o:$id", nom) }),
         QPalitraGuruh(I18n.s("qu_pal_asboblar", "Asboblar", lang), natija.asboblar.map { QPalitraQator("a:${it.id}", asbobNomi(it, lang), asbobTavsifi(it, lang)) }),
+        QPalitraGuruh(SiteI18n.t(QobiqBitim.GURUH_NOMI, lang), QobiqBitim.palitraQatorlari(natija.bitimlar) { SiteI18n.t(it, lang) }.map { QPalitraQator(it.first, it.second) }),
     )
     QPalitra(
         I18n.s("qu_pal_title", "Qidiruv", lang), soz, { soz = it }, guruhlar,
@@ -164,6 +162,7 @@ fun QobiqPalitra(list: List<Obj>, onObyekt: (Obj) -> Unit, onAsbob: (AsbobTavsif
             when {
                 r.kalit.startsWith("o:") -> list.firstOrNull { it.id.toString() == r.kalit.removePrefix("o:") }?.let(onObyekt)
                 r.kalit.startsWith("a:") -> AsbobKatalog.asboblar.firstOrNull { it.id == r.kalit.removePrefix("a:") }?.let(onAsbob)
+                r.kalit.startsWith(QobiqBitim.PALITRA_PREFIKS) -> QobiqBitim.kirish(r.kalit)?.let(onBitim)
             }
         },
         onYop = onYop, placeholder = I18n.s("qu_search_hint", "Obyekt, odam, hujjat yoki asbob", lang), bosh = I18n.s("qu_pal_bosh", "Hech narsa topilmadi", lang),
