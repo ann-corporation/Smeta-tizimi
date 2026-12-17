@@ -158,12 +158,12 @@ describe('Ish joyi tanlagichi va ko‘rinish tanlovi', () => {
 
   it('tanlov har foydalanuvchi uchun alohida eslab qolinadi', () => {
     localStorage.clear();
-    expect(qobiqTanlandimi(7)).toBe(false);
-    qobiqTanlovQoy(7, true);
-    expect(qobiqTanlandimi(7)).toBe(true);
-    expect(qobiqTanlandimi(8)).toBe(false);
+    expect(qobiqTanlandimi(7)).toBe(true); // 17.12: tanlov yo'q — yangi ko'rinish (sukut)
     qobiqTanlovQoy(7, false);
     expect(qobiqTanlandimi(7)).toBe(false);
+    expect(qobiqTanlandimi(8)).toBe(true);
+    qobiqTanlovQoy(7, true);
+    expect(qobiqTanlandimi(7)).toBe(true);
   });
 
   it('asbob oynasi (iframe) faqat bizning oyna nomi bilan aniqlanadi', () => {
