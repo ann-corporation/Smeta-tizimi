@@ -149,8 +149,9 @@ export function korinadiganIshJoylari<T extends { id: number; nom: string }>(roy
 const KALIT = 'qurai-qobiq-korinish';
 const k = (uid: number | null | undefined) => `${KALIT}:${uid ?? 'anon'}`;
 
+/** 17.12 (egasi qarori): yangi ko'rinish (/q) — sukut. Faqat «Eski ko'rinish» ni ochiq tanlagan ('0') foydalanuvchi /admin da qoladi. */
 export function qobiqTanlandimi(uid: number | null | undefined): boolean {
-  try { return localStorage.getItem(k(uid)) === '1'; } catch { return false; }
+  try { return localStorage.getItem(k(uid)) !== '0'; } catch { return true; }
 }
 export function qobiqTanlovQoy(uid: number | null | undefined, yoqiq: boolean): void {
   try { localStorage.setItem(k(uid), yoqiq ? '1' : '0'); } catch { /* xotira yopiq */ }

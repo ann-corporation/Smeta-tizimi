@@ -13424,7 +13424,7 @@
 "Yangi kompaniyani to‘g‘ridan-to‘g‘ri faqat superadmin ochadi. Iltimos, so‘rov yuboring.":"Only a superadmin can create a company directly. Please send a request.",
 "Yangi kompaniyani to‘g‘ridan-to‘g‘ri ochib bo‘lmaydi — so‘rovingiz platforma administratoriga yuboriladi va tasdiqlangandan keyin siz o‘sha kompaniyaning direktori bo‘lasiz.":"You cannot create a company directly — your request goes to the platform administrator, and once approved you become its director.",
 "Yangi kontragent qo‘shish":"Add counterparty",
-"Yangi ko‘rinish (sinov)":"New view (beta)",
+"Yangi ko‘rinish":"New view",
 "Yangi laboratoriya qo‘shish":"Add a new laboratory",
 "Yangi lavozim":"New role",
 "Yangi lid":"New lead",

@@ -2,7 +2,7 @@
   "QURAI": { "ru": "QURAI", "en": "QURAI" },
   "Server bilan aloqa yo‘q": { "ru": "Нет связи с сервером", "en": "No connection to the server" },
   "Eski ko‘rinish": { "ru": "Старый вид", "en": "Classic view" },
-  "Yangi ko‘rinish (sinov)": { "ru": "Новый вид (тест)", "en": "New view (beta)" },
+  "Yangi ko‘rinish": { "ru": "Новый вид", "en": "New view" },
   "Asosiy bo‘limlar": { "ru": "Основные разделы", "en": "Main sections" },
   "Shaxsiy hisob (shaxsiy ish joyi balansi)": { "ru": "Личный счёт (баланс личного рабочего места)", "en": "Personal balance (personal workspace)" },
   "Kompaniya hisobi (tanlangan tashkilot balansi)": { "ru": "Счёт компании (баланс выбранной организации)", "en": "Company balance (selected organization)" },

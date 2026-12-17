@@ -1,29 +1,18 @@
 /**
- * Eski admin qobig'i sarlavhasidagi kichik «Yangi ko'rinish (sinov)» havolasi (opt-in). Tanlov har foydalanuvchi uchun
- * brauzerda eslab qolinadi; tanlagan odam `/admin` ga kirganda Qobiqqa (/q) o'tadi. Qobiq asbob oynasi (iframe) ichida
- * ko'rinmaydi va yo'naltirmaydi (aks holda sikl).
+ * Eski admin qobig'i sarlavhasidagi «Yangi ko'rinish» havolasi. 17.12 dan yangi qobiq (/q) hammaga ochiq va sukut;
+ * `/admin` indeksi (RolBoshSahifa) tanlovni ko'rib /q ga o'tkazadi. Tanlov har foydalanuvchi uchun brauzerda eslab qolinadi
+ * («Eski ko'rinish» — /q profil menyusida). Qobiq asbob oynasi (iframe) ichida havola ko'rinmaydi (aks holda sikl).
  */
-import { useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { t } from '../i18n/til';
-import { qobiqOynaMi, qobiqTanlandimi, qobiqTanlovQoy } from './reestr';
+import { qobiqOynaMi, qobiqTanlovQoy } from './reestr';
 
 export function QobiqKirishHavola() {
   const k = useKompaniya();
-  const joy = useLocation();
   const navigate = useNavigate();
   const uid = k.foydalanuvchi?.id ?? null;
-  const oyna = qobiqOynaMi();
-  /* Qabul sinovidan o'tmaguncha (05_FABLE_QOBIQ_BAHO.md §3) tugma va /q ga yo'naltirish FAQAT platforma superadmini uchun. */
-  const ruxsat = !!k.superadmin;
-
-  useEffect(() => {
-    if (!ruxsat || oyna || uid == null || joy.pathname !== '/admin') return;
-    if (qobiqTanlandimi(uid)) navigate('/q', { replace: true });
-  }, [ruxsat, oyna, uid, joy.pathname, navigate]);
-
-  if (oyna || !ruxsat) return null;
+  if (qobiqOynaMi()) return null;
   return (
     <button
       type="button"
@@ -31,7 +20,7 @@ export function QobiqKirishHavola() {
       onClick={() => { qobiqTanlovQoy(uid, true); navigate('/q'); }}
       className="inline-flex h-8 items-center rounded-md border border-border px-2 text-[12px] text-text-dim hover:text-text"
     >
-      {t('Yangi ko‘rinish (sinov)')}
+      {t('Yangi ko‘rinish')}
     </button>
   );
 }
