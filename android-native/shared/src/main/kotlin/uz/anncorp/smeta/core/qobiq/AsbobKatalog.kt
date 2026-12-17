@@ -39,7 +39,6 @@ object AsbobKatalog {
         "nakop" to Nativ("nakop", "nakop"),
         "paket" to Nativ("hujjat", "hujjat"),
         "aylanish" to Nativ("aylanish", "tasdiq"),
-        "nazorat" to Nativ(androidModul = "nazorat"),
         "naryad" to Nativ(androidModul = "naryad"),
         "rahbar" to Nativ(androidModul = "rahbar"),
         "pul" to Nativ("moliya", "moliya"),

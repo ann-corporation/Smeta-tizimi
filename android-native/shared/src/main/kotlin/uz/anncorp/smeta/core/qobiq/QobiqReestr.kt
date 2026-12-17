@@ -68,6 +68,13 @@ data class QobiqKatalogAsbob(
     val sahifalar: List<String> = emptyList(), val keyin: Boolean = false,
 )
 
+/** Bitim ichidagi sahifa (kabinet): [kod] — `/q/bitim?s=<kod>`, [sahifa] — eski `/admin/<sahifa>` kaliti. */
+@Serializable
+data class QobiqBitimKabinet(val kod: String, val nom: String, val sahifa: String)
+
+@Serializable
+data class QobiqBitimKabinetlar(val royxat: List<QobiqBitimKabinet> = emptyList())
+
 @Serializable
 data class QobiqAsbobKatalog(val guruhlar: List<QobiqKatalogGuruh> = emptyList(), val asboblar: List<QobiqKatalogAsbob> = emptyList())
 
@@ -86,6 +93,7 @@ data class QobiqReestr(
     val asboblar: List<QobiqAsbobGuruhi> = emptyList(),
     val sozlama: QobiqSozlama = QobiqSozlama(),
     val asbobKatalog: QobiqAsbobKatalog = QobiqAsbobKatalog(),
+    val bitimKabinetlar: QobiqBitimKabinetlar = QobiqBitimKabinetlar(),
 ) {
     /** Shu ilovada ko'rinadigan sozlama qatlamlari (reestr platforma bo'yicha; Pult — faqat veb). */
     fun sozlamaQatlamlari(platforma: String): List<QobiqSozlamaQatlam> = sozlama.qatlamlar.filter { platforma in it.platforma }

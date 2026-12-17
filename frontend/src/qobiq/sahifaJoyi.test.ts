@@ -133,6 +133,11 @@ describe('Sahifa uyi guard (eski /admin menyusi -> /q)', () => {
     for (const x of BITIM_TABLAR) { expect(x.turlar.length, x.kod).toBeGreaterThan(0); expect(x.rollar.length, x.kod).toBeGreaterThan(0); }
   });
 
+  it('Native (Windows/Android) kirishlari: reestr bitimKabinetlar BITIM_TABLAR bilan bir xil (13 sahifa nativeda ham yo\'qolmaydi)', () => {
+    const k = (QOBIQ_REESTR as unknown as { bitimKabinetlar: { royxat: { kod: string; nom: string; sahifa: string }[] } }).bitimKabinetlar.royxat;
+    expect(k).toEqual(BITIM_TABLAR.map((x) => ({ kod: x.kod, nom: x.nom, sahifa: x.sahifa })));
+  });
+
   it('qidiruv indeksi: superadmin uchun uyi bor har sahifa topiladi, manzil yaroqli /q yo‘li', () => {
     const idx = sahifaQidiruvIndeksi(SUPER);
     // tizim-xaritasi: superadmin bo'lsa ham faqat ruxsat berilgan odamga ko'rinadi (SUPERADMIN_ISTISNO) — menyu filtri qoidasi, bu PR emas.

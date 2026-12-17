@@ -72,6 +72,7 @@ import uz.anncorp.smeta.core.data.Workplace
 import uz.anncorp.smeta.core.data.arr
 import uz.anncorp.smeta.core.qobiq.QobiqIlova
 import uz.anncorp.smeta.core.qobiq.QobiqBolimKorinish
+import uz.anncorp.smeta.core.qobiq.QobiqBitim
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.AsbobKatalog
 import uz.anncorp.smeta.core.qobiq.AsbobTavsif
@@ -335,7 +336,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
                 qSection == "ai" -> if (p != null) Box(Modifier.fillMaxSize()) { jarvisPanel() } else QLoading()
                 qSection == "asboblar" && !qTool -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
                     QAsboblar(
-                        groups, { a -> AsbobKatalog.asboblar.firstOrNull { it.id == a.kalit }?.let(::openAsbob) },
+                        groups, { a -> if (a.kalit.startsWith(QobiqBitim.PREFIKS)) uiScope.launch { openBitim(sv, a.kalit) } else AsbobKatalog.asboblar.firstOrNull { it.id == a.kalit }?.let(::openAsbob) },
                         webLabel = I18n.s("qu_asb_veb", "Veb", lang), keyinLabel = I18n.s("qu_asb_keyin", "Keyin", lang),
                         searchHint = I18n.s("qu_asb_qidir", "Asbob qidirish: F-2, ombor, narx…", lang), emptyText = I18n.s("qu_asb_yoq", "Asbob topilmadi", lang),
                     )
