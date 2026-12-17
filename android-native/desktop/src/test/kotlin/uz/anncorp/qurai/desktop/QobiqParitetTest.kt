@@ -25,7 +25,7 @@ class QobiqParitetTest {
         val ids = AsbobKatalog.NATIV.values.mapNotNull { it.ilovaId }.toSet()
         assertTrue("QNav/Mod da yo'q ilova id lari: ${ids - navIds - Mod.ids}", (ids - navIds - Mod.ids).isEmpty())
         val vebdaQoladi = AsbobKatalog.asboblar.filter { it.ilovaId != null && it.ilovaId !in Mod.ids }.map { it.id }
-        assertEquals("Windows'da o'z ekrani yo'q, vebda ochiladigan NATIV asboblar o'zgardi", listOf("svod", "qarzdor", "taminot"), vebdaQoladi)
+        assertEquals("Windows'da o'z ekrani yo'q, vebda ochiladigan NATIV asboblar o'zgardi", listOf("svod", "qarzdor"), vebdaQoladi)
         vebdaQoladi.forEach { id -> assertEquals(id, AsbobKatalog.Yol.VEB, AsbobKatalog.yol(AsbobKatalog.asboblar.first { it.id == id }, Mod.ids)) }
     }
 

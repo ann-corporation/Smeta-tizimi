@@ -93,7 +93,7 @@ object ModNav { @Volatile var go: ((String) -> Unit)? = null }
 /** The pages this app implements: ids are those of the ONE navigation model ([QNav]) shared with Android and the website. */
 enum class Mod(val id: String, val needsObject: Boolean) {
     Today("bugun", false), Objects("obyektlar", false), Smeta("smeta", true), F2("f2", true), Fakt("fakt", true), Foto("foto", true), Nakop("nakop", true),
-    Narx("narx", false), Ombor("ombor", false), M29("m29", true), Money("moliya", false), Docs("hujjat", false), Flow("aylanish", true), Notif("bildirish", false), Settings("sozlama", false);
+    Narx("narx", false), Ombor("ombor", false), M29("m29", true), Taminot("zayavka", false), Zamena("zamena", true), Aosr("aosr", false), Naryad("naryad", false), Money("moliya", false), Docs("hujjat", false), Flow("aylanish", true), Notif("bildirish", false), Settings("sozlama", false);
     companion object { val ids: Set<String> = entries.map { it.id }.toSet(); fun of(id: String): Mod = entries.first { it.id == id } }
 }
 
@@ -287,6 +287,10 @@ fun MainScreen(sv: Services, me: SessionUser) {
                         Mod.Narx -> NarxScreen(ctx)
                         Mod.Ombor -> OmborScreen(ctx)
                         Mod.M29 -> M29Screen(ctx)
+                        Mod.Taminot -> TaminotScreen(ctx)
+                        Mod.Zamena -> ZamenaScreen(ctx)
+                        Mod.Aosr -> AosrScreen(ctx)
+                        Mod.Naryad -> NaryadScreen(ctx)
                         Mod.Money -> MoneyScreen(ctx)
                         Mod.Docs -> DocsHub(ctx) { DiskScreen(ctx) { id, o -> if (id in Mod.ids) { if (o != null) objId = o; openMod(id) } } }
                         Mod.Flow -> DocsScreen(ctx)
