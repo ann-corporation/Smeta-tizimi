@@ -27,6 +27,7 @@ import { onRequestGet as hujjatMaydoniOlGet } from '../hujjat-maydoni-ol';
 import { onRequestPost as hujjatBuyruqPost } from '../hujjat-buyruq';
 import { onRequestPost as hujjatYaratPost } from '../hujjat-yarat';
 import { onRequestGet as tomonGet, onRequestPost as tomonPost } from '../tomon';
+import { onRequestPost as tenderP1Post } from '../tender-p1';
 import { onRequestGet as telegramGet, onRequestPost as telegramPost } from '../telegram/index';
 import { onRequestPost as omborBuyruqPost } from '../ombor-buyruq';
 import { onRequestPost as omborOvozPost } from '../ombor-ovoz';
@@ -95,16 +96,24 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   // Kompaniya bo'limi (Windows/Android native): F-2 tasdiq tartibi (ruxsat bazada: company.read / company.profile.update) va integratsiya holati + kompaniya modul yoqish. Faqat oq ro'yxatdagi amal (yolRuxsat).
   '/api/kompaniya-sozlama': { GET: kompaniyaSozlamaGet, POST: kompaniyaSozlamaPost },
   '/api/system-control': { GET: systemControlGet, POST: systemControlPost },
+  // Bitim kabineti «Ochiq tender» (Windows/Android native): xaridor amallari. Faqat oq ro'yxatdagi amal (yolRuxsat); a'zolik/ruxsat/muhr RPC ichida.
+  '/api/tender-p1': { POST: tenderP1Post },
 } as never;
 const MOBIL_SESSIYALAR_AMAL: ReadonlySet<string> = new Set(['bekor','boshqalar_bekor']);
-export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|kompaniya-sozlama|system-control)(?:\?[^#\s]*)?$/;
+export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|kompaniya-sozlama|system-control|tender-p1)(?:\?[^#\s]*)?$/;
 /** /api/profil also hosts account-security actions (parol, google/telegram ulash, hisob_birlashtir, usul_uz, birlashtir_*): the native device token may NOT reach them.
  *  Exposed: GET (own profile + session window), the @username / people-search / invite-answer actions (USERNAME_V1), `yangila` (name, phone, language, avatar colour)
  *  and `boshqa_sessiyalar_chiqish` (sign out everywhere; the BFF re-enrols THIS device so it stays signed in, see reissueDevice). */
 export const MOBIL_PROFIL_AMAL: ReadonlySet<string> = new Set(['username_ol','username_tekshir','username_belgila','username_sozlama','qidir','kompaniyadosh_qidir','username_ommaviy','taklif_royxat','taklif_javob','yangila','boshqa_sessiyalar_chiqish']);
 /** /api/tomon: only the texnadzor (technical supervision) read sections and the acceptance decisions an external party needs. Authorization (membership, power of attorney, quality.decide) stays in the RPCs. */
-export const MOBIL_TOMON_OQISH: ReadonlySet<string> = new Set(['nazorat_uy','nazorat_holat','nazorat_tayinlar','taqdimlar','taqdim','aloqalar','f2_tekshiruv','aosr_korik','tekshiruvlar','tekshiruv','izohlar','bugun']);
-export const MOBIL_TOMON_YOZISH: ReadonlySet<string> = new Set(['nazorat_qaror','izoh','qator_izoh']);
+export const MOBIL_TOMON_OQISH: ReadonlySet<string> = new Set(['nazorat_uy','nazorat_holat','nazorat_tayinlar','taqdimlar','taqdim','aloqalar','f2_tekshiruv','aosr_korik','tekshiruvlar','tekshiruv','izohlar','bugun',
+  // Subpudrat kabinetlari (subpudratchi / subpudrat): faqat o'qish bo'limlari.
+  'sub_ishlarim','sub_boshqaruv','sub_aktlar','sub_akt','sub_tolov','sub_kun_navbat','sub_oy_xulosa']);
+export const MOBIL_TOMON_YOZISH: ReadonlySet<string> = new Set(['nazorat_qaror','izoh','qator_izoh',
+  // Subpudrat kabinetlari: akt yozish/yuborish/qaytarish, kunlik hisobot, qarorlar. `sub_topshir` (smeta daraxtidan topshirish) qurilmaga ochilmaydi.
+  'sub_akt_yoz','sub_akt_yubor','sub_akt_qaytar','sub_qaror','sub_topshiriq_bekor','sub_kun_hisobot','sub_kun_qaror','sub_akt_qabulli']);
+/** /api/tender-p1: faqat native «Ochiq tender» kabineti ishlatadigan xaridor amallari (bayonnoma/ogohlantirish/ochiq o'qish veb'da qoladi). */
+export const MOBIL_TENDER_P1_AMAL: ReadonlySet<string> = new Set(['lot_smetadan','korsatish','aloqa','narx_manba','ish_qadam']);
 /** /api/telegram: status + notification preferences only (never kod / uz / admin_*). */
 export const MOBIL_TELEGRAM_AMAL: ReadonlySet<string> = new Set(['sozlama']);
 /** /api/ombor-buyruq: omborchi buyrug'i va o'qishlar. eksport (ikkilik fayl, token yechiladi) va lias (variant birlashtirish) qurilmaga ochilmaydi. Ruxsat va yozish tokeni serverda. */
@@ -149,6 +158,7 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
     case '/api/kutilmoqda': return method === 'GET';
     case '/api/system-control': return method === 'GET' ? target.searchParams.has('kompaniya_id') : systemControlYozish(body);
     case '/api/kompaniya-sozlama': return method === 'GET' ? target.searchParams.has('kompaniya_id') : true;
+    case '/api/tender-p1': return amalRuxsat(MOBIL_TENDER_P1_AMAL, method, body);
     case '/api/ombor-ovoz': return method === 'POST';
     case '/api/yuk-tashish': return method === 'POST' && yukTashishAmalRuxsat(body);
     case '/api/sessiyalar': return method === 'GET' || amalRuxsat(MOBIL_SESSIYALAR_AMAL, method, body);

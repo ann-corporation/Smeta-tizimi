@@ -9,8 +9,12 @@ import uz.anncorp.smeta.core.qobiq.QobiqIlova
 class QobiqNavMoslikTest {
     @Test fun ilova_idlari_umumiy_navigatsiyada_bor() {
         val navIds = QNav.sections.flatMap { s -> s.items.map { it.id } }.toSet()
-        val yoq = QobiqIlova.ILOVA_ID.values.filterNotNull().toSet() - navIds
+        // Bitim kabinetlari menyu bandi emas: Bitimlar ekranining tablaridan ochiladi (BitimTab.nishon), shuning uchun QNav'da emas, lekin Windows Mod'da o'z ekrani bor.
+        val kabinetIdlari = uz.anncorp.smeta.core.qobiq.QobiqBitim.kabinetlar().map { it.sahifa }.toSet()
+        val yoq = QobiqIlova.ILOVA_ID.values.filterNotNull().toSet() - navIds - kabinetIdlari
         assertTrue("QNav da yo'q ilova id lari: $yoq", yoq.isEmpty())
+        val modsiz = QobiqIlova.ILOVA_ID.filterValues { it != null && it in kabinetIdlari }.values.filterNotNull().toSet() - Mod.ids
+        assertTrue("Bitim kabineti ilova id si Windows Mod'da yo'q: $modsiz", modsiz.isEmpty())
     }
 
     /** F2: Shell.kt aynan obyektTablariIlovada ni ko'rsatadi: saytdagi tablar (Boshqa plitkalari alohida tab) hammasi o'z ekranida, Bitimlar bundan mustasno (vebda). */

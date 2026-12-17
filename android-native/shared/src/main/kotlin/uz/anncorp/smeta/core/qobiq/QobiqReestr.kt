@@ -148,6 +148,12 @@ object QobiqIlova {
         "chizmalar" to null,
         "solishtiruv" to null,
         "dashboard" to null,      // rahbar paneli: Android'da alohida ekran, umumiy nav bandi yo'q
+        // Bitim kabinetlari (qobiq-reestr.json `bitimKabinetlar`): Bitimlar ekranining tablari shu id bilan native ochiladi (BitimTab.nishon).
+        "subpudratchi" to "subpudratchi",
+        "subpudrat" to "subpudrat",
+        "yetkazuvchi" to "yetkazuvchi",
+        "tender" to "tender",
+        "tender-ochiq" to "tender-ochiq",
     )
 
     /**

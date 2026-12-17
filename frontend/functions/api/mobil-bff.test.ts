@@ -185,8 +185,22 @@ describe('mobil BFF: P10 profile, sessions, texnadzor, notification preferences'
   });
   it('texnadzor reads: only the nazorat sections are reachable', async () => {
     for (const bolim of ['nazorat_uy', 'taqdimlar', 'nazorat_holat', 'f2_tekshiruv']) await notTarget(await bff(`/api/tomon?bolim=${bolim}&kompaniya_id=8`));
-    for (const bolim of ['grant_saqla', 'qidir', 'tolovlar', 'sub_akt', '']) expect((await bff(`/api/tomon?bolim=${bolim}&kompaniya_id=8`)).status).toBe(400);
+    for (const bolim of ['grant_saqla', 'qidir', 'tolovlar', 'sub_grant', 'sub_', '']) expect((await bff(`/api/tomon?bolim=${bolim}&kompaniya_id=8`)).status).toBe(400);
     expect((await bff('/api/tomon?kompaniya_id=8')).status).toBe(400);
+  });
+  it('subpudrat kabinetlari: faqat sub_* o\'qish bo\'limlari va yozish amallari; sub_topshir yopiq', async () => {
+    for (const bolim of ['sub_ishlarim', 'sub_boshqaruv', 'sub_aktlar', 'sub_akt', 'sub_tolov', 'sub_kun_navbat', 'sub_oy_xulosa']) await notTarget(await bff(`/api/tomon?bolim=${bolim}&kompaniya_id=8`));
+    for (const amal of ['sub_akt_yoz', 'sub_akt_yubor', 'sub_akt_qaytar', 'sub_qaror', 'sub_topshiriq_bekor', 'sub_kun_hisobot', 'sub_kun_qaror', 'sub_akt_qabulli']) await notTarget(await bff('/api/tomon', 'POST', { amal, kompaniya_id: 8 }));
+    for (const amal of ['sub_topshir', 'sub_grant', 'sub_']) expect((await bff('/api/tomon', 'POST', { amal, kompaniya_id: 8 })).status).toBe(400);
+    expect((await bff('/api/tomon?bolim=sub_topshir&kompaniya_id=8')).status).toBe(400);
+  });
+  it('tender-p1: faqat native Ochiq tender amallari (POST); bayonnoma/ogohlantirish va GET yopiq', async () => {
+    for (const amal of ['lot_smetadan', 'korsatish', 'aloqa', 'narx_manba', 'ish_qadam']) await notTarget(await bff('/api/tender-p1', 'POST', { amal, kompaniya_id: 8, data: {}, operation_id: 'op' }));
+    for (const amal of ['bayonnoma', 'ogohlantirish', 'x', '']) expect((await bff('/api/tender-p1', 'POST', { amal, kompaniya_id: 8, data: {} })).status).toBe(400);
+    expect((await bff('/api/tender-p1')).status).toBe(400);
+    expect(MOBIL_PATH.test('/api/tender-p1')).toBe(true);
+    expect(MOBIL_PATH.test('/api/tender-p1-x')).toBe(false);
+    expect(MOBIL_PATH.test('/api/tender-ochiq')).toBe(false);
   });
   it('texnadzor decisions: nazorat_qaror (+ remark) allowed; grants, payments, invites refused', async () => {
     await notTarget(await bff('/api/tomon', 'POST', { amal: 'nazorat_qaror', kompaniya_id: 8, taqdim_id: 3, qaror: 'rad', izoh: 'Armatura qadami noto\'g\'ri' }));

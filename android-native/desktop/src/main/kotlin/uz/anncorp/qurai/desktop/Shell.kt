@@ -95,7 +95,9 @@ enum class Mod(val id: String, val needsObject: Boolean) {
     Today("bugun", false), Objects("obyektlar", false), Smeta("smeta", true), F2("f2", true), Fakt("fakt", true), Foto("foto", true), Nakop("nakop", true),
     Narx("narx", false), Ombor("ombor", false), M29("m29", true), Taminot("zayavka", false), Zamena("zamena", true), Aosr("aosr", false), Naryad("naryad", false), Money("moliya", false), Docs("hujjat", false), Flow("aylanish", true), Notif("bildirish", false), Settings("sozlama", false),
     // Tools of the Asboblar catalogue that open on their own screen (before: signed website page): Rahbar paneli, Qarzdorlik, Shartnoma svodi, Xodimlar.
-    Rahbar("rahbar", false), Qarzdor("qarzdor", false), Tomonlar("tomonlar", false), Xodim("xodim", false);
+    Rahbar("rahbar", false), Qarzdor("qarzdor", false), Tomonlar("tomonlar", false), Xodim("xodim", false),
+    // Bitim kabinetlari (Bitimlar ekranidagi tablar; QobiqIlova.ILOVA_ID): ui-common `KabinetEkrani`.
+    Subpudratchi("subpudratchi", false), Subpudrat("subpudrat", false), Yetkazuvchi("yetkazuvchi", false), Tender("tender", false), TenderOchiq("tender-ochiq", false);
     companion object { val ids: Set<String> = entries.map { it.id }.toSet(); fun of(id: String): Mod = entries.first { it.id == id } }
 }
 
@@ -310,6 +312,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
                         Mod.Qarzdor -> QarzdorScreen(ctx)
                         Mod.Tomonlar -> SvodScreen(ctx)
                         Mod.Xodim -> XodimScreen(ctx)
+                        Mod.Subpudratchi, Mod.Subpudrat, Mod.Yetkazuvchi, Mod.Tender, Mod.TenderOchiq -> KabinetBolim(sv, p, tick, mod.id)
                     }
                 }
             }
