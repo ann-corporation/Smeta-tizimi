@@ -119,8 +119,8 @@ class BitimTest {
         val k = QobiqBitim.kabinetlar().first { it.kod == "nazorat-jurnal" }
         val n = BitimTab.nishon(k, setOf("smeta", "fakt")) as BitimTab.Nishon.Veb
         assertEquals("/admin/nazorat/jurnal", n.biletYol); assertEquals("/q/bitim?s=nazorat-jurnal", n.vebYol)
-        // Reestrda ilovaId'ga ega sahifa bo'lsa va platformada ekran bo'lsa native (hozir bitim kabinetlaridan hech biri yo'q).
-        assertTrue(QobiqBitim.kabinetlar().none { QobiqIlova.ilovaId(it.sahifa) != null })
+        // Reestrda ilovaId'ga ega sahifa bo'lsa va platformada ekran bo'lsa native: hozir faqat taqdimlar / murojaatlar / loyihachi (QobiqIlova.BITIM_ILOVA_ID).
+        assertEquals(setOf("taqdimlar", "murojaatlar", "loyihachi"), QobiqBitim.kabinetlar().filter { QobiqIlova.ilovaId(it.sahifa) != null }.map { it.sahifa }.toSet())
     }
 
     @Test fun kirish_asbob_va_qidiruv_kalitlaridan() {

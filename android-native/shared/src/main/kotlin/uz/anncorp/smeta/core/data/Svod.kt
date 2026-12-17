@@ -18,11 +18,13 @@ import kotlinx.serialization.json.put
  * Writing contracts stays on the site (a long form with parties / objects); this screen is read-only.
  */
 
-data class LiniyaTomon(val rol: String, val nom: String, val inn: String?)
+/** [extra] = the server row of the party as is (id, kontragent_id, tomon_kompaniya_id, rekvizit...): sent back unchanged when the contract is edited (not part of equality). */
+data class LiniyaTomon(val rol: String, val nom: String, val inn: String?) { var extra: JsonObject? = null }
 
 data class LiniyaShartnoma(
     val id: Long, val loyihaId: Long?, val raqam: String, val nom: String?, val turi: String?, val asosiy: Boolean, val holat: String?,
     val summaBezNds: Double?, val nds: Double?, val jamiNdsBilan: Double?, val tomonlar: List<LiniyaTomon>, val obyektlar: List<Long>,
+    val versiya: Long? = null, val izoh: String? = null,
 )
 
 data class LiniyaObyekt(val id: Long, val nom: String, val loyihaId: Long?, val asosiyShartnomaId: Long?)
@@ -49,8 +51,9 @@ fun parseLiniya(body: JsonElement?): Liniya? {
         LiniyaShartnoma(
             o["id"].num()?.toLong() ?: return@mapNotNull null, o["loyiha_id"].num()?.toLong(), o["raqam"].str().orEmpty(), o["nom"].str(), o["turi"].str(),
             o["asosiy"].sBool() ?: false, o["holat"].str(), o["summa_bez_nds"].num(), o["nds"].num(), o["jami_nds_bilan"].num(),
-            o["tomonlar"].arr().orEmpty().mapNotNull { t -> t.obj()?.let { LiniyaTomon(it["rol"].str().orEmpty(), it["nom"].str().orEmpty(), it["inn"].str()) } },
+            o["tomonlar"].arr().orEmpty().mapNotNull { t -> t.obj()?.let { x -> LiniyaTomon(x["rol"].str().orEmpty(), x["nom"].str().orEmpty(), x["inn"].str()).also { it.extra = x } } },
             o["obyektlar"].arr().orEmpty().mapNotNull { it.num()?.toLong() },
+            o["versiya"].num()?.toLong(), o["izoh"].str(),
         )
     }
     val obyektlar = n["obyektlar"].arr().orEmpty().mapNotNull { e ->

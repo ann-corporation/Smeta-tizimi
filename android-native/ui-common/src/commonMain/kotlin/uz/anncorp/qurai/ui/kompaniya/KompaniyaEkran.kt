@@ -72,7 +72,7 @@ fun KompaniyaBolimi(kod: String, ctx: KContext) {
 // ---------------------------------------------------------------- helpers
 
 @Composable
-private fun <T> Yukla(ctx: KContext, key: Any?, load: suspend () -> KOut<T>, content: @Composable (T, () -> Unit) -> Unit) {
+internal fun <T> Yukla(ctx: KContext, key: Any?, load: suspend () -> KOut<T>, content: @Composable (T, () -> Unit) -> Unit) {
     var nonce by remember { mutableStateOf(0) }
     var res by remember(key) { mutableStateOf<KOut<T>?>(null) }
     LaunchedEffect(key, nonce) { res = load() }
@@ -108,7 +108,7 @@ class Amal {
 }
 
 @Composable
-private fun AmalXabar(a: Amal) {
+internal fun AmalXabar(a: Amal) {
     a.xabar?.let { (ok, m) -> QNote(m, tone = if (ok) QTone.Ok else QTone.Danger) }
 }
 

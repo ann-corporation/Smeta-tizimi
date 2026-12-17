@@ -8,7 +8,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import uz.anncorp.qurai.ui.bitim.BITIM_KABINET_NATIV
+import uz.anncorp.qurai.ui.bitim.BContext
+import uz.anncorp.qurai.ui.bitim.BitimKabinetEkran
+import uz.anncorp.qurai.ui.components.QButton
+import uz.anncorp.qurai.ui.components.QButtonKind
+import uz.anncorp.qurai.ui.kompaniya.KRes
+import java.util.UUID
 import uz.anncorp.qurai.ui.screens.QBitimKartaUi
 import uz.anncorp.qurai.ui.screens.QBitimMatn
 import uz.anncorp.qurai.ui.screens.QBitimOyna
@@ -66,14 +76,17 @@ fun BitimBolim(sv: Services, kompaniyaId: Long?, kabinet: String?, tick: Int, on
     var eskiTick by remember { mutableStateOf(tick) }
     LaunchedEffect(tick) { if (tick != eskiTick) { eskiTick = tick; if (!sv.demo) ekran.yangila() } }
 
+    /** taqdimlar / murojaatlar / loyihachi kabinetlari bitim tabi ichida (ui-common `BitimKabinetEkran`) ochiladi. */
+    var kabinetEkran by remember { mutableStateOf<String?>(null) }
+    val mavjud = remember { Mod.ids + BITIM_KABINET_NATIV }
     fun ochKabinet(kod: String) {
         val k = kabinetlar.firstOrNull { it.kod == kod } ?: return
-        when (val n = BitimTab.nishon(k, Mod.ids)) {
-            is BitimTab.Nishon.Nativ -> onNativ(n.ilovaId)
+        when (val n = BitimTab.nishon(k, mavjud)) {
+            is BitimTab.Nishon.Nativ -> if (n.ilovaId in BITIM_KABINET_NATIV) kabinetEkran = n.ilovaId else onNativ(n.ilovaId)
             is BitimTab.Nishon.Veb -> scope.launch { openWebSigned(sv, n.biletYol, n.vebYol) }
         }
     }
-    fun nativMi(kod: String): Boolean = kabinetlar.firstOrNull { it.kod == kod }?.let { BitimTab.nishon(it, Mod.ids) is BitimTab.Nishon.Nativ } == true
+    fun nativMi(kod: String): Boolean = kabinetlar.firstOrNull { it.kod == kod }?.let { BitimTab.nishon(it, mavjud) is BitimTab.Nishon.Nativ } == true
 
     val korinadi = remember(h.royxat, h.chip, h.kabinet, lang) { ekran.korinadi(h, kabinetlar) }
     val qatorlar = remember(korinadi, lang) {
@@ -114,6 +127,17 @@ fun BitimBolim(sv: Services, kompaniyaId: Long?, kabinet: String?, tick: Int, on
     val javobMatni = h.javobKarta?.let { matn.javobYozilmoqda }
     val xato = h.xato?.let { if (it.oflayn) matn.oflaynYozish else it.matn }
 
+    val kEkran = kabinetEkran
+    if (kEkran != null && kompaniyaId != null) {
+        val bctx = remember(sv, kompaniyaId, lang) {
+            BContext({ path, method, body -> sv.api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }, kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, lang) })
+        }
+        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize()) {
+            QButton(matn.orqaga, { kabinetEkran = null }, modifier = androidx.compose.ui.Modifier.padding(8.dp), kind = QButtonKind.Ghost)
+            BitimKabinetEkran(kEkran, bctx)
+        }
+        return
+    }
     QBitimOyna(
         tanlangan = h.tanlangan != null, matn = matn,
         royxat = {

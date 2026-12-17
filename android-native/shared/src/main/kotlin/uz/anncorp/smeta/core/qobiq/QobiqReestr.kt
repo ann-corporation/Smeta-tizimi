@@ -212,7 +212,13 @@ object QobiqIlova {
 
     val reestr: QobiqReestr by lazy { yukla() }
 
-    fun ilovaId(kalit: String): String? = ILOVA_ID[kalit]
+    /**
+     * Bitim kabinetlari o'z native ekraniga ega (ui-common `BitimKabinetEkran`): ular umumiy navigatsiya (QNav) bo'limi emas, bitim tabi ichida ochiladi,
+     * shuning uchun QNav bilan bog'langan [ILOVA_ID] ga emas shu yerga yoziladi. Qiymat = ekran kaliti.
+     */
+    val BITIM_ILOVA_ID: Map<String, String> = linkedMapOf("taqdimlar" to "taqdimlar", "murojaatlar" to "murojaatlar", "loyihachi" to "loyihachi")
+
+    fun ilovaId(kalit: String): String? = ILOVA_ID[kalit] ?: BITIM_ILOVA_ID[kalit]
 
     /** Sahifa [mavjud] (platforma ochadigan nav id lari, masalan Windows `Mod.ids`) bilan: o'z ekrani bormi yoki vebda ochiladimi. */
     fun sahifa(kalit: String, nom: String, mavjud: Set<String>): IlovaSahifa {

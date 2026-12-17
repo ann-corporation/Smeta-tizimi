@@ -27,6 +27,8 @@ import { onRequestGet as hujjatMaydoniOlGet } from '../hujjat-maydoni-ol';
 import { onRequestPost as hujjatBuyruqPost } from '../hujjat-buyruq';
 import { onRequestPost as hujjatYaratPost } from '../hujjat-yarat';
 import { onRequestGet as tomonGet, onRequestPost as tomonPost } from '../tomon';
+import { onRequestGet as bitimGet, onRequestPost as bitimPost } from '../bitim';
+import { onRequestGet as loyihachiGet, onRequestPost as loyihachiPost } from '../loyihachi';
 import { onRequestGet as telegramGet, onRequestPost as telegramPost } from '../telegram/index';
 import { onRequestPost as omborBuyruqPost } from '../ombor-buyruq';
 import { onRequestPost as omborOvozPost } from '../ombor-ovoz';
@@ -78,6 +80,9 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/hujjat-yarat': { POST: hujjatYaratPost },
   // P10: texnadzor acceptance (tomon: nazorat sections + decision) and notification preferences (telegram: holat + sozlama). Allow-listed below.
   '/api/tomon': { GET: tomonGet, POST: tomonPost },
+  // Bitim ekrani + taqdimlar/murojaatlar/loyihachi kabinetlari (Windows/Android native). Faqat oq ro'yxatdagi bo'lim/amal (yolRuxsat); ruxsat va a'zolik RPC ichida.
+  '/api/bitim': { GET: bitimGet, POST: bitimPost },
+  '/api/loyihachi': { GET: loyihachiGet, POST: loyihachiPost },
   '/api/telegram': { GET: telegramGet, POST: telegramPost },
   // Omborchi yagona nuqtasi (matn/ovoz buyrug'i, eslatma, ostatka, tasdiq). Ruxsat/aktor serverda (sessiya cookie'si BFF'dan); ovoz JSON udio_b64 sifatida.
   '/api/ombor-buyruq': { POST: omborBuyruqPost },
@@ -97,14 +102,19 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/system-control': { GET: systemControlGet, POST: systemControlPost },
 } as never;
 const MOBIL_SESSIYALAR_AMAL: ReadonlySet<string> = new Set(['bekor','boshqalar_bekor']);
-export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|kompaniya-sozlama|system-control)(?:\?[^#\s]*)?$/;
+export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|bitim|loyihachi|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|kompaniya-sozlama|system-control)(?:\?[^#\s]*)?$/;
 /** /api/profil also hosts account-security actions (parol, google/telegram ulash, hisob_birlashtir, usul_uz, birlashtir_*): the native device token may NOT reach them.
  *  Exposed: GET (own profile + session window), the @username / people-search / invite-answer actions (USERNAME_V1), `yangila` (name, phone, language, avatar colour)
  *  and `boshqa_sessiyalar_chiqish` (sign out everywhere; the BFF re-enrols THIS device so it stays signed in, see reissueDevice). */
 export const MOBIL_PROFIL_AMAL: ReadonlySet<string> = new Set(['username_ol','username_tekshir','username_belgila','username_sozlama','qidir','kompaniyadosh_qidir','username_ommaviy','taklif_royxat','taklif_javob','yangila','boshqa_sessiyalar_chiqish']);
 /** /api/tomon: only the texnadzor (technical supervision) read sections and the acceptance decisions an external party needs. Authorization (membership, power of attorney, quality.decide) stays in the RPCs. */
-export const MOBIL_TOMON_OQISH: ReadonlySet<string> = new Set(['nazorat_uy','nazorat_holat','nazorat_tayinlar','taqdimlar','taqdim','aloqalar','f2_tekshiruv','aosr_korik','tekshiruvlar','tekshiruv','izohlar','bugun']);
-export const MOBIL_TOMON_YOZISH: ReadonlySet<string> = new Set(['nazorat_qaror','izoh','qator_izoh']);
+export const MOBIL_TOMON_OQISH: ReadonlySet<string> = new Set(['nazorat_uy','nazorat_holat','nazorat_tayinlar','taqdimlar','taqdim','aloqalar','f2_tekshiruv','aosr_korik','tekshiruvlar','tekshiruv','izohlar','bugun','murojaatlar','murojaat','murojaat_turlari','obyektlar']);
+export const MOBIL_TOMON_YOZISH: ReadonlySet<string> = new Set(['nazorat_qaror','izoh','qator_izoh','qaror','taqdim_qaytar','taqdim_yarat','murojaat_yarat','murojaat_javob','murojaat_qaror','murojaat_bekor']);
+/** /api/bitim: bitimlar ro'yxati/tafsiloti/suhbat o'qish (GET) va faqat karta yozish (karta) + karta amali (karta_amal: imzola / ko'rdim). Yangi bitim/taklif/mehmon amallari qurilmaga ochilmaydi. */
+export const MOBIL_BITIM_YOZISH: ReadonlySet<string> = new Set(['karta','karta_amal']);
+/** /api/loyihachi: chizma reyestri o'qish va native kabinet yozishlari (varaq saqlash, revizya qoralamasi, smeta taklifi, chiqarish, bekor). Qolgan amallar (tahrir, bog'lash, PTO qarori, qaror) ochilmaydi. */
+export const MOBIL_LOYIHACHI_OQISH: ReadonlySet<string> = new Set(['royxat','takliflar','taasir','bugun']);
+export const MOBIL_LOYIHACHI_YOZISH: ReadonlySet<string> = new Set(['toplam_saqla','revizya_yarat','taklif_yoz','chiqar','bekor']);
 /** /api/telegram: status + notification preferences only (never kod / uz / admin_*). */
 export const MOBIL_TELEGRAM_AMAL: ReadonlySet<string> = new Set(['sozlama']);
 /** /api/ombor-buyruq: omborchi buyrug'i va o'qishlar. eksport (ikkilik fayl, token yechiladi) va lias (variant birlashtirish) qurilmaga ochilmaydi. Ruxsat va yozish tokeni serverda. */
@@ -154,6 +164,8 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
     case '/api/sessiyalar': return method === 'GET' || amalRuxsat(MOBIL_SESSIYALAR_AMAL, method, body);
     case '/api/telegram': return method === 'GET' || amalRuxsat(MOBIL_TELEGRAM_AMAL, method, body);
     case '/api/tomon': return method === 'GET' ? MOBIL_TOMON_OQISH.has(target.searchParams.get('bolim') ?? '') : amalRuxsat(MOBIL_TOMON_YOZISH, method, body);
+    case '/api/bitim': return method === 'GET' || amalRuxsat(MOBIL_BITIM_YOZISH, method, body);
+    case '/api/loyihachi': return method === 'GET' ? MOBIL_LOYIHACHI_OQISH.has(target.searchParams.get('bolim') ?? '') : amalRuxsat(MOBIL_LOYIHACHI_YOZISH, method, body);
     default: return true;
   }
 }

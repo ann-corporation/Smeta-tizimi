@@ -46,8 +46,34 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import kotlinx.serialization.json.JsonObject
+import uz.anncorp.qurai.ui.svod.SvodDsForma
+import uz.anncorp.qurai.ui.svod.SvodForma
+import uz.anncorp.qurai.ui.svod.SvodLoyiha
+import uz.anncorp.qurai.ui.svod.SvodObyekt
+import uz.anncorp.qurai.ui.svod.SvodShartnomaForma
+import uz.anncorp.qurai.ui.svod.SvodTomon
+import uz.anncorp.qurai.ui.svod.SvodYozCtx
 import uz.anncorp.smeta.R
 import uz.anncorp.smeta.core.data.BffApi
+import uz.anncorp.smeta.core.data.DsShakl
+import uz.anncorp.smeta.core.data.LiniyaObyekt
+import uz.anncorp.smeta.core.data.LiniyaShartnoma
+import uz.anncorp.smeta.core.data.ShartnomaShakl
+import uz.anncorp.smeta.core.data.SvodYozNatija
+import uz.anncorp.smeta.core.data.SvodYozRepository
+import uz.anncorp.smeta.core.data.TomonShakl
+import uz.anncorp.smeta.core.data.dsShaklXato
+import uz.anncorp.smeta.core.data.obyektTanlashMumkin
+import uz.anncorp.smeta.core.data.shartnomaShaklQur
+import uz.anncorp.smeta.core.data.shartnomaShaklXatolari
+import uz.anncorp.smeta.core.data.svodXatoMatni
+import uz.anncorp.smeta.core.i18n.SiteI18n
+import uz.anncorp.smeta.feature.hub.uiLang
+import java.util.UUID
 import uz.anncorp.smeta.core.data.Liniya
 import uz.anncorp.smeta.core.data.SummaManba
 import uz.anncorp.smeta.core.data.SvodQator
@@ -79,6 +105,11 @@ data class SvodUi(val loaded: SvodRepository.Yuk.Ok? = null, val syncing: Boolea
 @HiltViewModel
 class SvodViewModel @Inject constructor(api: BffApi, private val ctx: WorkContext) : ViewModel() {
     private val repo = SvodRepository(api)
+    private val yoz = SvodYozRepository(api)
+    suspend fun shartnomaSaqla(s: ShartnomaShakl): SvodYozNatija =
+        ctx.current.value?.let { yoz.shartnomaSaqla(it.companyId, s, UUID.randomUUID().toString()) } ?: SvodYozNatija.Xato("NO_COMPANY", null)
+    suspend fun dsQosh(shartnomaId: Long, d: DsShakl): SvodYozNatija =
+        ctx.current.value?.let { yoz.dsQosh(it.companyId, shartnomaId, d, UUID.randomUUID().toString()) } ?: SvodYozNatija.Xato("NO_COMPANY", null)
     private data class Sync(val syncing: Boolean = true, val ok: SvodRepository.Yuk.Ok? = null, val failed: SvodRepository.Yuk? = null)
     private val sync = MutableStateFlow(Sync())
 
@@ -108,10 +139,19 @@ fun SvodScreen(onBack: () -> Unit, vm: SvodViewModel = hiltViewModel()) {
     val ui by vm.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var forma by remember { mutableStateOf<SvodForma?>(null) }
+    var dsUchun by remember { mutableStateOf<LiniyaShartnoma?>(null) }
+    val lang = remember { uiLang() }
+    val yctx = ui.loaded?.liniya?.let { l -> remember(l, dsUchun) { yozCtx(vm, l, dsUchun?.id, lang) } }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        WorkTopBar(stringResource(R.string.na1_mod_svod), onBack)
+        WorkTopBar(stringResource(R.string.na1_mod_svod), { if (forma != null || dsUchun != null) { forma = null; dsUchun = null } else onBack() })
         val ok = ui.loaded
+        val dsSh = dsUchun
         when {
+            yctx != null && (forma != null || dsSh != null) -> Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                if (dsSh != null) SvodDsForma("№ ${dsSh.raqam}", yctx, { dsUchun = null; vm.refresh() }, { dsUchun = null })
+                else SvodShartnomaForma(forma!!, yctx, { forma = null; vm.refresh() }, { forma = null })
+            }
             ui.noCompany -> CenterMessage(null, stringResource(R.string.workplace_none), stringResource(R.string.workplace_none_hint))
             ok == null && ui.syncing -> SkeletonList(4)
             ok == null -> when (ui.failed) {
@@ -126,7 +166,7 @@ fun SvodScreen(onBack: () -> Unit, vm: SvodViewModel = hiltViewModel()) {
                 PullToRefreshBox(isRefreshing = ui.syncing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         item { OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.na1_svod_search)) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-                        item { Text(stringResource(R.string.na1_svod_edit_web), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        item { Button(onClick = { forma = shartnomaShaklQur(null).uiga() }, modifier = Modifier.fillMaxWidth().heightIn(min = TouchTarget)) { Text(SiteI18n.t("Shartnoma qo'shish", lang)) } }
                         if (ok.svod == null) item { Text(stringResource(R.string.na1_svod_chain_missing), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) }
                         if (noMain.isNotEmpty()) item { Text(stringResource(R.string.na1_svod_no_object_contract, noMain.joinToString(", ") { it.nom }), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) }
                         if (tree.all { it.shartnomalar.isEmpty() }) item { Text(stringResource(R.string.na1_svod_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -140,7 +180,36 @@ fun SvodScreen(onBack: () -> Unit, vm: SvodViewModel = hiltViewModel()) {
         }
     }
     val sel = ui.loaded?.let { svodQatorlar(it.liniya, it.svod, it.qarzlar)[openId] }
-    if (sel != null) ModalBottomSheet(onDismissRequest = { openId = null }) { ContractSheet(sel, ui.loaded!!.liniya.obyektlar.associate { it.id to it.nom }) }
+    if (sel != null) ModalBottomSheet(onDismissRequest = { openId = null }) {
+        Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { forma = shartnomaShaklQur(sel.shartnoma).uiga(); openId = null }) { Text(SiteI18n.t("Tahrirlash", lang)) }
+            OutlinedButton(onClick = { dsUchun = sel.shartnoma; openId = null }) { Text(SiteI18n.t("DS qo'shish", lang)) }
+        }
+        ContractSheet(sel, ui.loaded!!.liniya.obyektlar.associate { it.id to it.nom })
+    }
+}
+
+private fun SvodForma.shaklga() = ShartnomaShakl(
+    id, versiya, loyihaId, raqam, nom, turi, asosiy, summaBezNds, nds, jamiNdsBilan, izoh, tomonlar.map { TomonShakl(it.rol, it.nom, it.inn, it.ref as? JsonObject) }, obyektlar,
+)
+private fun ShartnomaShakl.uiga() = SvodForma(
+    id, versiya, loyihaId, raqam, nom, turi, asosiy, summaBezNds, nds, jamiNdsBilan, izoh, tomonlar.map { SvodTomon(it.rol, it.nom, it.inn, it.extra) }, obyektlar,
+)
+
+/** Same write layer as Windows: :shared [SvodYozRepository] (site bodies of `shartnoma_saqla_v2` / `sverka_yozuv_v1`); returns null on success, else the translated error. */
+private fun yozCtx(vm: SvodViewModel, l: Liniya, dsId: Long?, lang: String): SvodYozCtx {
+    val t: (String) -> String = { SiteI18n.t(it, lang) }
+    fun SvodYozNatija.xato(): String? = when (this) { is SvodYozNatija.Saqlandi -> null; is SvodYozNatija.Xato -> svodXatoMatni(this, t) }
+    return SvodYozCtx(
+        t = t,
+        loyihalar = l.loyihalar.map { SvodLoyiha(it.id, it.nom) },
+        obyektlar = l.obyektlar.map { SvodObyekt(it.id, it.nom, it.loyihaId, it.asosiyShartnomaId) },
+        xatolar = { shartnomaShaklXatolari(it.shaklga()) },
+        mumkin = { f, o -> obyektTanlashMumkin(LiniyaObyekt(o.id, o.nom, o.loyihaId, o.asosiyShartnomaId), f.shaklga()) },
+        saqla = { f -> vm.shartnomaSaqla(f.shaklga()).xato() },
+        dsXato = { d -> dsShaklXato(DsShakl(d.sana, d.raqam, d.jamiNdsBilan, d.izoh)) },
+        dsSaqla = { d -> if (dsId == null) null else vm.dsQosh(dsId, DsShakl(d.sana, d.raqam, d.jamiNdsBilan, d.izoh)).xato() },
+    )
 }
 
 @Composable

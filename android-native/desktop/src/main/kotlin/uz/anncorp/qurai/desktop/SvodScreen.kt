@@ -22,7 +22,28 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import uz.anncorp.qurai.ui.components.*
 import uz.anncorp.qurai.ui.theme.Q
+import kotlinx.serialization.json.JsonObject
+import uz.anncorp.qurai.ui.svod.SvodDsForma
+import uz.anncorp.qurai.ui.svod.SvodForma
+import uz.anncorp.qurai.ui.svod.SvodLoyiha
+import uz.anncorp.qurai.ui.svod.SvodObyekt
+import uz.anncorp.qurai.ui.svod.SvodShartnomaForma
+import uz.anncorp.qurai.ui.svod.SvodTomon
+import uz.anncorp.qurai.ui.svod.SvodYozCtx
+import uz.anncorp.smeta.core.data.DsShakl
 import uz.anncorp.smeta.core.data.Liniya
+import uz.anncorp.smeta.core.data.LiniyaObyekt
+import uz.anncorp.smeta.core.data.LiniyaShartnoma
+import uz.anncorp.smeta.core.data.ShartnomaShakl
+import uz.anncorp.smeta.core.data.SvodYozNatija
+import uz.anncorp.smeta.core.data.SvodYozRepository
+import uz.anncorp.smeta.core.data.TomonShakl
+import uz.anncorp.smeta.core.data.dsShaklXato
+import uz.anncorp.smeta.core.data.obyektTanlashMumkin
+import uz.anncorp.smeta.core.data.shartnomaShaklQur
+import uz.anncorp.smeta.core.data.shartnomaShaklXatolari
+import uz.anncorp.smeta.core.data.svodXatoMatni
+import java.util.UUID
 import uz.anncorp.smeta.core.data.SummaManba
 import uz.anncorp.smeta.core.data.SvodQator
 import uz.anncorp.smeta.core.data.filterSvod
@@ -35,26 +56,60 @@ import uz.anncorp.smeta.core.data.svodQatorlar
 /*
  * «Shartnomalar va tomonlar» (svod): the read side of the site page `shartnoma-liniya` (frontend/src/admin/sahifalar/ShartnomaLiniya.tsx), same /api/sb reads
  * (`shartnoma_liniya_v1`, `shartnoma_svod_v1`, `qarz_svod_v1`); the contract / F-3 / paid / debt figures are the server's, an unknown one is a dash (never 0).
- * Creating / editing a contract (parties, objects) stays on the site: the button opens that page signed in.
+ * Writes are native too (same /api/sb-yoz `shartnoma_saqla_v2` / `sverka_yozuv_v1` bodies as the site): add / edit a contract (parties and objects are in that form),
+ * add a DS. The three sums are typed by the user and sent as typed; nothing (QQS, total) is calculated here.
  */
 
 private class SvodRow(val loyiha: String, val asosiy: Boolean, val q: SvodQator, val obyekt: String)
 
 private fun summaMatn(q: SvodQator): String = money(q.joriy.summa) + when (q.joriy.manba) { SummaManba.DS -> " (DS)"; else -> "" }
 
+private fun SvodForma.shaklga() = ShartnomaShakl(
+    id, versiya, loyihaId, raqam, nom, turi, asosiy, summaBezNds, nds, jamiNdsBilan, izoh, tomonlar.map { TomonShakl(it.rol, it.nom, it.inn, it.ref as? JsonObject) }, obyektlar,
+)
+private fun ShartnomaShakl.uiga() = SvodForma(
+    id, versiya, loyihaId, raqam, nom, turi, asosiy, summaBezNds, nds, jamiNdsBilan, izoh, tomonlar.map { SvodTomon(it.rol, it.nom, it.inn, it.extra) }, obyektlar,
+)
+
+/** Yozish qatlami (Windows va Android bir xil mantiq; ikkalasi :shared dagi [SvodYozRepository] orqali, saytdagi bilan bir xil /api/sb-yoz tanalari). */
+private fun yozCtx(c: Ctx, l: Liniya, dsId: Long?): SvodYozCtx {
+    val repo = SvodYozRepository(c.sv.api)
+    val cid = c.place.companyId
+    return SvodYozCtx(
+        t = { T(it) },
+        loyihalar = l.loyihalar.map { SvodLoyiha(it.id, it.nom) },
+        obyektlar = l.obyektlar.map { SvodObyekt(it.id, it.nom, it.loyihaId, it.asosiyShartnomaId) },
+        xatolar = { shartnomaShaklXatolari(it.shaklga()) },
+        mumkin = { f, o -> obyektTanlashMumkin(LiniyaObyekt(o.id, o.nom, o.loyihaId, o.asosiyShartnomaId), f.shaklga()) },
+        saqla = { f -> when (val r = repo.shartnomaSaqla(cid, f.shaklga(), UUID.randomUUID().toString())) { is SvodYozNatija.Saqlandi -> null; is SvodYozNatija.Xato -> svodXatoMatni(r) { T(it) } } },
+        dsXato = { d -> dsShaklXato(DsShakl(d.sana, d.raqam, d.jamiNdsBilan, d.izoh)) },
+        dsSaqla = { d -> if (dsId == null) null else when (val r = repo.dsQosh(cid, dsId, DsShakl(d.sana, d.raqam, d.jamiNdsBilan, d.izoh), UUID.randomUUID().toString())) { is SvodYozNatija.Saqlandi -> null; is SvodYozNatija.Xato -> svodXatoMatni(r) { T(it) } } },
+    )
+}
+
 @Composable
 fun SvodScreen(c: Ctx) {
     val cid = c.place.companyId
-    val lin = load(cid, c.tick) { c.repo.liniya(cid) }
-    val svod = load(cid, c.tick) { c.repo.svod(cid) }
-    val debts = load(cid, c.tick) { c.repo.debts(cid) }
+    var bump by remember { mutableStateOf(0) }
+    val lin = load(cid, c.tick + bump) { c.repo.liniya(cid) }
+    val svod = load(cid, c.tick + bump) { c.repo.svod(cid) }
+    val debts = load(cid, c.tick + bump) { c.repo.debts(cid) }
     var q by remember { mutableStateOf("") }
     var sel by remember { mutableStateOf<Long?>(null) }
+    var forma by remember { mutableStateOf<SvodForma?>(null) }
+    var dsUchun by remember { mutableStateOf<LiniyaShartnoma?>(null) }
     val scope = rememberCoroutineScope()
     Page(T("Shartnomalar va tomonlar"), T("Loyiha → shartnoma (tomonlar) → obyektlar. Hamma summa serverdan, noma'lum — chiziqcha.")) {
         if (lin == null) { QLoading(); return@Page }
         lin.Banner()
         val l: Liniya = lin.valueOrNull() ?: return@Page
+        val ds = dsUchun
+        val yctx = remember(l, ds) { yozCtx(c, l, ds?.id) }
+        if (forma != null || ds != null) {
+            if (ds != null) SvodDsForma("№ ${ds.raqam}", yctx, { dsUchun = null; bump++ }, { dsUchun = null })
+            else SvodShartnomaForma(forma!!, yctx, { forma = null; bump++ }, { forma = null })
+            return@Page
+        }
         val rows = remember(l, svod.valueOrNull(), debts.valueOrNull(), q) {
             val tree = filterSvod(liniyaDaraxt(l), l, q)
             val byId = svodQatorlar(l, svod.valueOrNull(), debts.valueOrNull())
@@ -64,10 +119,10 @@ fun SvodScreen(c: Ctx) {
         val sans = shartnomasizObyektlar(l)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QInput(q, { q = it }, label = T("Raqam, nom, tomon yoki obyekt bo'yicha qidirish"), singleLine = true, modifier = Modifier.width(420.dp))
-            QSecondaryButton(onClick = { scope.launch { openWebSigned(c.sv, "shartnoma-liniya") } }) { Text(T("Saytda tahrirlash / qo'shish")) }
+            QSecondaryButton(onClick = { forma = shartnomaShaklQur(null).uiga() }) { Text(T("Shartnoma qo'shish")) }
         }
         QHint(T("Shartnoma") + ": ${rows.size}" + if (svod.valueOrNull() == null) " · " + T("DS / F-2 / F-3 zanjiri o'qilmadi") else "")
-        if (sans.isNotEmpty()) QNote(T("Asosiy shartnomasiz obyektlar") + ": " + sans.joinToString(", ") { it.nom } + " — " + T("saytda biriktiring."), tone = QTone.Warn)
+        if (sans.isNotEmpty()) QNote(T("Asosiy shartnomasiz obyektlar") + ": " + sans.joinToString(", ") { it.nom } + " — " + T("asosiy shartnomani tahrirlab biriktiring."), tone = QTone.Warn)
         SplitView(
             master = {
                 GridTable(
@@ -87,7 +142,13 @@ fun SvodScreen(c: Ctx) {
             detail = {
                 val r = rows.firstOrNull { it.q.shartnoma.id == sel }
                 if (r == null) QHint(T("Shartnomani tanlang: tomonlari, DS, F-2, F-3 va to'lovlari shu yerda."))
-                else SvodDetail(r.q)
+                else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QSecondaryButton(onClick = { forma = shartnomaShaklQur(r.q.shartnoma).uiga() }) { Text(T("Tahrirlash")) }
+                        QSecondaryButton(onClick = { dsUchun = r.q.shartnoma }) { Text(T("DS qo'shish")) }
+                    }
+                    SvodDetail(r.q)
+                }
             },
             showDetail = true, detailWidth = 460,
         )

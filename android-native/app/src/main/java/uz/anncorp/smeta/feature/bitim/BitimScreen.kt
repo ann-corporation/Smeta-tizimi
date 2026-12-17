@@ -3,10 +3,28 @@ package uz.anncorp.smeta.feature.bitim
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import uz.anncorp.qurai.ui.bitim.BITIM_KABINET_NATIV
+import uz.anncorp.qurai.ui.bitim.BContext
+import uz.anncorp.qurai.ui.bitim.BitimKabinetEkran
+import uz.anncorp.qurai.ui.components.QButton
+import uz.anncorp.qurai.ui.components.QButtonKind
+import uz.anncorp.qurai.ui.kompaniya.KRes
+import uz.anncorp.qurai.ui.kompaniya.KTransport
+import java.util.UUID
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -51,6 +69,9 @@ class BitimViewModel @Inject constructor(@ApplicationContext app: Context, priva
     val ekran = BitimEkran(BitimKlient(api), viewModelScope)
     private val base = BuildConfig.API_BASE_URL
 
+    /** taqdimlar / murojaatlar / loyihachi native kabinetlari uchun: mavjud BFF (Bearer + step-up ApiClient ichida). */
+    fun transport() = KTransport { path, method, body -> api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
+
     /** Imzolangan veb sahifa (bir martalik bilet, bo'lmasa oddiy sahifa): chat qatorlari bilan bir xil qoida. */
     fun ochVeb(biletYol: String, vebYol: String, och: (String) -> Unit) {
         if (demo) { och(base.trimEnd('/') + vebYol); return }
@@ -93,11 +114,12 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, vm: 
     val kabinetlar = remember { QobiqBitim.kabinetlar() }
     LaunchedEffect(kompaniyaId, kabinet) { if (!vm.demo) ekran.ochish(kompaniyaId, kabinet) }
 
+    var kabinetEkran by remember { mutableStateOf<String?>(null) }
     fun ochKabinet(kod: String) {
         val k = kabinetlar.firstOrNull { it.kod == kod } ?: return
-        when (val n = BitimTab.nishon(k, emptySet())) {
-            // Android'da bitim kabinetlari uchun o'z ekran yo'q (QobiqIlova.ILOVA_ID): imzolangan veb.
-            is BitimTab.Nishon.Nativ -> Unit
+        when (val n = BitimTab.nishon(k, BITIM_KABINET_NATIV)) {
+            // taqdimlar / murojaatlar / loyihachi: bitim ichida native ekran (ui-common BitimKabinetEkran); qolganlari imzolangan veb.
+            is BitimTab.Nishon.Nativ -> kabinetEkran = n.ilovaId
             is BitimTab.Nishon.Veb -> vm.ochVeb(n.biletYol, n.vebYol) { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         }
     }
@@ -141,18 +163,28 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, vm: 
     val javobMatni = h.javobKarta?.let { matn.javobYozilmoqda }
     val xato = h.xato?.let { if (it.oflayn) matn.oflaynYozish else it.matn }
 
+    val kEkran = kabinetEkran
+    if (kEkran != null && kompaniyaId != null) {
+        val bctx = remember(kompaniyaId, til) { BContext(vm.transport(), kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, til) }) }
+        BackHandler { kabinetEkran = null }
+        Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+            QButton(matn.orqaga, { kabinetEkran = null }, modifier = Modifier.padding(8.dp), kind = QButtonKind.Ghost)
+            BitimKabinetEkran(kEkran, bctx)
+        }
+        return
+    }
     QBitimOyna(
         tanlangan = h.tanlangan != null, matn = matn,
         royxat = {
             QBitimRoyxati(
                 qatorlar, chiplar, h.chip, ekran::chip, h.tanlangan, { ekran.tanla(it) }, royxatHolat, matn, { if (!vm.demo) ekran.yangila() },
                 kab?.let { SiteI18n.t(it.nom, til) }, { ekran.kabinet(null) }, onOrqaga = onOrqaga,
-                kabinetOchMatn = kab?.let { matn.vebOch }, onKabinetOch = kab?.let { k -> { ochKabinet(k.kod) } },
+                kabinetOchMatn = kab?.let { if (BitimTab.nishon(it, BITIM_KABINET_NATIV) is BitimTab.Nishon.Nativ) matn.ochish else matn.vebOch }, onKabinetOch = kab?.let { k -> { ochKabinet(k.kod) } },
             )
         },
         tafsilot = {
             QBitimSuhbati(
-                yuk = h.tafsilotYuk.ui(), sarlavha = sarlavha, tablar = tablar, faolTab = h.tab, onTab = ekran::tab, onTabOch = ::ochKabinet, tabNativ = false,
+                yuk = h.tafsilotYuk.ui(), sarlavha = sarlavha, tablar = tablar, faolTab = h.tab, onTab = ekran::tab, onTabOch = ::ochKabinet, tabNativ = h.tab?.let { kod -> kabinetlar.firstOrNull { it.kod == kod }?.let { BitimTab.nishon(it, BITIM_KABINET_NATIV) is BitimTab.Nishon.Nativ } } == true,
                 lentaYuk = h.suhbatYuk.ui(), kartalar = kartalar, band = h.band, xato = xato, javobMatni = javobMatni, onAmal = { id, imzola -> ekran.amal(id, imzola) },
                 onJavob = ekran::javob, onJavobBekor = { ekran.javob(null) }, onYoz = { m, qaytdi -> ekran.yoz(m, qaytdi) }, matn = matn,
                 onOrqaga = { ekran.yop() }, onQayta = { ekran.yangila() },
