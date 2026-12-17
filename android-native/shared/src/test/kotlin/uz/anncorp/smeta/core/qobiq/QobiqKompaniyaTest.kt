@@ -25,13 +25,20 @@ class QobiqKompaniyaTest {
         assertTrue(QobiqKompaniya.bolimlar(null, null).isEmpty())
     }
 
-    @Test fun har_bolim_nativ_yoki_vebda_ochiladi() {
+    @Test fun reestrdagi_hamma_bolim_nativ_yangi_bolim_vebda_ochiladi() {
         val kodlar = QobiqIlova.reestr.sozlamaBolimlari("kompaniya").map { it.kod }
         assertTrue(QobiqKompaniya.NATIV.all { it in kodlar })
-        kodlar.forEach { k ->
-            if (QobiqKompaniya.yol(k) == QobiqKompaniya.Yol.VEB) assertEquals("/q/kompaniya/$k", QobiqKompaniya.vebYol(k))
-        }
-        assertEquals(listOf("rollar", "hujjatlar", "audit", "integratsiya", "korzinka"), kodlar.filter { QobiqKompaniya.yol(it) == QobiqKompaniya.Yol.VEB })
+        assertTrue(kodlar.all { QobiqKompaniya.yol(it) == QobiqKompaniya.Yol.NATIV })
+        // Reestrga keyin qo'shilgan bo'lim ilova ekrani chiqquncha jim yo'qolmaydi: saytda ochiladi.
+        assertEquals(QobiqKompaniya.Yol.VEB, QobiqKompaniya.yol("yangi-bolim"))
+        assertEquals("/q/kompaniya/yangi-bolim", QobiqKompaniya.vebYol("yangi-bolim"))
         assertTrue(QobiqKompaniya.BILET_YOL.startsWith("/admin/"))
+    }
+
+    @Test fun tahrir_va_butunlay_ochirish_huquqi_saytdagi_qoida() {
+        assertTrue(QobiqKompaniya.direktor(boss)); assertTrue(QobiqKompaniya.direktor(shaxsiy))
+        assertTrue(!QobiqKompaniya.direktor(pto)); assertTrue(!QobiqKompaniya.direktor(null))
+        assertTrue(QobiqKompaniya.admin(Workplace(1, "A", "tashkilot", "Admin", 0, 0)))
+        assertTrue(!QobiqKompaniya.admin(boss)); assertTrue(!QobiqKompaniya.admin(null))
     }
 }

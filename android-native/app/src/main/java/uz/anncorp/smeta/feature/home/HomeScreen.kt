@@ -115,7 +115,7 @@ private val Tabs = listOf(
 fun HomeScreen(
     onOpenObject: (Long) -> Unit, onOpenFakt: (Long) -> Unit, onOpenApproval: (Long) -> Unit, onOutbox: () -> Unit,
     onPickFakt: () -> Unit, onPickPhoto: () -> Unit,
-    onJarvis: () -> Unit = {}, onRahbar: () -> Unit = {}, onZayavka: () -> Unit = {}, onM29: () -> Unit = {}, onInvite: () -> Unit = {}, onInvites: () -> Unit = {}, onNotifications: () -> Unit = {}, onSettings: () -> Unit = {},
+    onJarvis: () -> Unit = {}, onRahbar: () -> Unit = {}, onZayavka: () -> Unit = {}, onM29: () -> Unit = {}, onInvite: () -> Unit = {}, onInvites: () -> Unit = {}, onNotifications: () -> Unit = {}, onSettings: () -> Unit = {}, onKompaniya: () -> Unit = {},
     onModule: (NativeTarget) -> Unit = {},
     vm: HomeViewModel = hiltViewModel(),
 ) {
@@ -210,7 +210,7 @@ fun HomeScreen(
                 val keyboardOpen = androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
                 QQobiqShell(
                     places, selected = qobiqKodOf(tab),
-                    onSelect = { id -> bitimOpen = false; qobiqTabOf(id)?.let { tab = it } ?: ust.ochVeb(QobiqIlova.biletYol(id), "/q/$id") { ctxK.brauzerdaOch(it) } },
+                    onSelect = { id -> bitimOpen = false; qobiqTabOf(id)?.let { tab = it } ?: if (id == "kompaniya") onKompaniya() else ust.ochVeb(QobiqIlova.biletYol(id), "/q/$id") { ctxK.brauzerdaOch(it) } },
                     bottomItems = bottom,
                     modifier = Modifier.navigationBarsPadding(), showBar = !keyboardOpen, badges = mapOf("bosh" to push.oqilmagan),
                 ) { content() }

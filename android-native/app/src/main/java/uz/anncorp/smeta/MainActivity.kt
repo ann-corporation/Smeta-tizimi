@@ -166,6 +166,7 @@ private const val PICK_RESURS = "pick/resurs"
 private const val PEOPLE_INVITE = "people/invite"
 private const val PEOPLE_INVITES = "people/invites"
 private const val SETTINGS = "settings"
+private const val KOMPANIYA = "kompaniya"
 private const val NAZORAT = "nazorat"
 
 @Composable
@@ -230,18 +231,19 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
                         uz.anncorp.smeta.core.data.NativeTarget.SMETA -> nav.navigate(PICK_SMETA)
                         uz.anncorp.smeta.core.data.NativeTarget.F2 -> nav.navigate(PICK_F2)
                         uz.anncorp.smeta.core.data.NativeTarget.NARX, uz.anncorp.smeta.core.data.NativeTarget.MOLIYA, uz.anncorp.smeta.core.data.NativeTarget.BUXGALTERIYA, uz.anncorp.smeta.core.data.NativeTarget.AOSR,
-                        uz.anncorp.smeta.core.data.NativeTarget.TENDER, uz.anncorp.smeta.core.data.NativeTarget.LOGISTIKA, uz.anncorp.smeta.core.data.NativeTarget.HR, uz.anncorp.smeta.core.data.NativeTarget.SOTUV,
-                        uz.anncorp.smeta.core.data.NativeTarget.KOMPANIYA -> nav.navigate("modul/" + t.name.lowercase())
+                        uz.anncorp.smeta.core.data.NativeTarget.TENDER, uz.anncorp.smeta.core.data.NativeTarget.LOGISTIKA, uz.anncorp.smeta.core.data.NativeTarget.HR, uz.anncorp.smeta.core.data.NativeTarget.SOTUV -> nav.navigate("modul/" + t.name.lowercase())
+                        uz.anncorp.smeta.core.data.NativeTarget.KOMPANIYA -> nav.navigate(KOMPANIYA)
                         uz.anncorp.smeta.core.data.NativeTarget.SVOD -> nav.navigate("svod")
                         uz.anncorp.smeta.core.data.NativeTarget.XODIM -> nav.navigate("xodim")
                         uz.anncorp.smeta.core.data.NativeTarget.APPROVALS -> nav.navigate("aylanish")
                         else -> nav.navigate("hujjat")
                     }
                 }, onInvite = { nav.navigate(PEOPLE_INVITE) }, onInvites = { nav.navigate(PEOPLE_INVITES) },
-                onNotifications = { nav.navigate(NOTIFICATIONS) }, onSettings = { nav.navigate(SETTINGS) },
+                onNotifications = { nav.navigate(NOTIFICATIONS) }, onSettings = { nav.navigate(SETTINGS) }, onKompaniya = { nav.navigate(KOMPANIYA) },
             )
         }
         composable(SETTINGS) { uz.anncorp.smeta.feature.settings.SettingsScreen(onBack = { nav.popBackStack() }) }
+        composable(KOMPANIYA) { uz.anncorp.smeta.feature.kompaniya.KompaniyaScreen(onBack = { nav.popBackStack() }) }
         composable(NAZORAT) { uz.anncorp.smeta.feature.nazorat.NazoratScreen(onBack = { nav.popBackStack() }) }
         val idArg = listOf(navArgument("id") { type = NavType.LongType })
         composable(OBJECT, idArg) { CardRoute(nav) }
