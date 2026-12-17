@@ -62,6 +62,6 @@
     <string name="na1_xodim_saving">Saqlanmoqda…</string>
     <string name="na1_xodim_cancel">Bekor qilish</string>
     <string name="na1_xodim_saved">Xodim saqlandi</string>
-    <string name="na1_xodim_web_hint">Tabel, KPI va ish haqi — saytda.</string>
+    <string name="na1_xodim_web_hint">Tabel, KPI va ish haqi — yuqoridagi bo‘limlarda.</string>
     <string name="na1_xodim_empty">Xodim topilmadi.</string>
 </resources>
