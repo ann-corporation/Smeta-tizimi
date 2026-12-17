@@ -52,7 +52,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import uz.anncorp.qurai.ui.components.QTabs
+import uz.anncorp.qurai.ui.kadr.KADR_BOLIMLAR
+import uz.anncorp.qurai.ui.kadr.KadrApi
+import uz.anncorp.qurai.ui.kadr.KadrBolimi
+import uz.anncorp.qurai.ui.kadr.KadrContext
+import uz.anncorp.qurai.ui.kompaniya.KRes
+import uz.anncorp.qurai.ui.kompaniya.KTransport
+import uz.anncorp.smeta.BuildConfig
 import uz.anncorp.smeta.R
+import uz.anncorp.smeta.core.qobiq.QobiqIlova
+import uz.anncorp.smeta.core.suhbat.SuhbatYol
+import uz.anncorp.smeta.feature.home.brauzerdaOch
+import uz.anncorp.smeta.core.i18n.Lang
+import uz.anncorp.smeta.core.i18n.SiteI18n
+import uz.anncorp.smeta.feature.hub.uiLang
 import uz.anncorp.smeta.core.data.BffApi
 import uz.anncorp.smeta.core.data.WorkContext
 import uz.anncorp.smeta.core.data.XODIM_BAZA_TURLARI
@@ -90,8 +104,17 @@ data class XodimUi(
 )
 
 @HiltViewModel
-class XodimViewModel @Inject constructor(api: BffApi, private val ctx: WorkContext) : ViewModel() {
+class XodimViewModel @Inject constructor(private val api: BffApi, private val ctx: WorkContext) : ViewModel() {
     private val repo = XodimRepository(api)
+
+    /** Tabel / KPI / Jarima va bonus / Ish haqi (ui-common `KadrBolimi`) over the app's BFF transport (step-up included); null while no company is chosen. */
+    fun kadrContext(t: (String) -> String, openWeb: (String) -> Unit): KadrContext? {
+        val w = ctx.current.value ?: return null
+        val tr = KTransport { path, method, body -> api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
+        // Excel vedomost stays on the site (client-built workbook + token billing): opened signed in.
+        val veb = { viewModelScope.launch { openWeb(SuhbatYol.imzoliUrl(api, QobiqIlova.biletYol("hr"), QobiqIlova.vebYol("hr"), BuildConfig.API_BASE_URL)) }; Unit }
+        return KadrContext(KadrApi(tr, w.companyId) { UUID.randomUUID().toString() }, w.nom, t, { java.time.YearMonth.now().toString() }, veb)
+    }
     private val st = MutableStateFlow(XodimUi())
 
     val state: StateFlow<XodimUi> = combine(st, ctx.current) { s, w -> s.copy(noCompany = w == null) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), XodimUi())
@@ -140,10 +163,18 @@ fun XodimScreen(onBack: () -> Unit, vm: XodimViewModel = hiltViewModel()) {
     var query by rememberSaveable { mutableStateOf("") }
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
     var form by androidx.compose.runtime.remember { mutableStateOf<XodimForma?>(null) }
+    var kadrTab by rememberSaveable { mutableStateOf("xodim") }
+    val lang = androidx.compose.runtime.remember { Lang.entries.firstOrNull { it.code == uiLang() } ?: Lang.Uz }
+    val appCtx = androidx.compose.ui.platform.LocalContext.current
+    val kctx = androidx.compose.runtime.remember(ui.noCompany, lang) { vm.kadrContext({ SiteI18n.t(it, lang) }) { appCtx.brauzerdaOch(it) } }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         WorkTopBar(stringResource(R.string.na1_mod_xodim), onBack)
+        if (!ui.noCompany) QTabs(listOf("xodim") + KADR_BOLIMLAR.map { it.first }, kadrTab, { k -> SiteI18n.t(if (k == "xodim") "Xodimlar" else KADR_BOLIMLAR.first { it.first == k }.second, lang) }, { kadrTab = it }, Modifier.padding(horizontal = 8.dp))
         val d = ui.javob
         when {
+            kadrTab != "xodim" && kctx != null -> Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.runtime.key(kadrTab, kctx.api.kompaniyaId) { KadrBolimi(kadrTab, kctx) }
+            }
             ui.noCompany -> CenterMessage(null, stringResource(R.string.workplace_none), stringResource(R.string.workplace_none_hint))
             d == null && ui.syncing -> SkeletonList(4)
             d == null -> when (ui.failed) {
