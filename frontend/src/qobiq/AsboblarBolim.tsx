@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useAylanma } from './useAylanma';
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
@@ -15,6 +16,7 @@ export function AsboblarBolim() {
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
   const [guruh, setGuruh] = useState('hammasi');
   const [q, setQ] = useState('');
+  const guruhRef = useAylanma<HTMLDivElement>(guruh);
   const katalog = useMemo(() => asbobKatalogi(nk), [nk]);
   const oxirgi = useMemo(() => oxirgiOl(uid, kid).filter((x) => x.tur === 'asbob').slice(0, 4), [uid, kid]);
   const korinadi = katalog
@@ -37,7 +39,7 @@ export function AsboblarBolim() {
         </div>
         {katalog.length === 0 && <p className="text-[15px] text-text-dim">{t('Bu ish joyida ochiladigan asbob yo‘q.')}</p>}
         {katalog.length > 0 && (
-          <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0" role="tablist" aria-label={t('Asbob guruhlari')}>
+          <div ref={guruhRef} className="qb-aylanma -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0" role="tablist" aria-label={t('Asbob guruhlari')}>
             <button type="button" role="tab" aria-selected={guruh === 'hammasi'} data-testid="asbob-guruh-hammasi" className={chip(guruh === 'hammasi')} onClick={() => setGuruh('hammasi')}>{t('Hammasi')}</button>
             {katalog.map((g) => <button key={g.kod} type="button" role="tab" aria-selected={guruh === g.kod} data-testid={`asbob-guruh-${g.kod}`} className={chip(guruh === g.kod)} onClick={() => setGuruh(g.kod)}>{t(g.nom)}</button>)}
           </div>

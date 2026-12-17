@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, CheckCheck, FileText, Link2, Lock, PenLine, Reply, Send } from 'lucide-react';
 import { t } from '../../i18n/til';
+import { useAylanma } from '../useAylanma';
 import { SahifaYuklanmoqda } from '../../umumiy/ui/SahifaYuklanmoqda';
 import { bitimOl, bitimYoz, suhbatOl, yangiOperatsiya } from '../../api/t2-bitim';
 import { hisobliTopshirishApi } from '../../api/t2-uk-topshirish';
@@ -30,6 +31,9 @@ const TOPSHIRISH = 'topshirish';
 /** Qadalgan sarlavha: tomonlar, shartnoma (manba), summa (faqat server bersa), holat chizig'i, asbob havolalari. */
 export function BitimSarlavha({ b, orqaga }: { b: BitimTafsilot; orqaga: string }) {
   const qadamlar = qadamHolati(b.holat_chizigi);
+  const tomonRef = useAylanma<HTMLUListElement>(b.tomonlar.length);
+  const holatRef = useAylanma<HTMLOListElement>(b.holat);
+  const asbobRef = useAylanma<HTMLDivElement>();
   const asboblar = asbobHavolalari(b.asboblar ?? []);
   const shartnoma = b.manba_jadval && /shartnoma/.test(b.manba_jadval) ? t('Shartnoma №{id}', { id: String(b.manba_id) }) : null;
   const summa = typeof b.summa_qqs_siz === 'number' ? b.summa_qqs_siz : null;
@@ -43,7 +47,7 @@ export function BitimSarlavha({ b, orqaga }: { b: BitimTafsilot; orqaga: string 
         </div>
         <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[12px] font-semibold text-accent-text">{t('Bitim')}</span>
       </div>
-      <ul className="mt-2 flex gap-1.5 overflow-x-auto" data-testid="bitim-tomonlar" aria-label={t('Tomonlar')}>
+      <ul ref={tomonRef} className="qb-aylanma mt-2 flex gap-1.5 overflow-x-auto" data-testid="bitim-tomonlar" aria-label={t('Tomonlar')}>
         {b.tomonlar.map((x, i) => (
           <li key={i} className={`flex-none whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[13px] ${x.ozimiz ? 'border-accent bg-accent-soft text-accent-text' : 'border-border bg-surface-2'}`}>
             {t(ROL_NOMI[x.rol])}: {x.nom ?? '—'}{x.vakil_qilgan ? ` (${x.vakil_qilgan})` : ''}{x.ozimiz ? ` · ${t('siz')}` : ''}{x.holat === 'kutilmoqda' ? ` · ${t('kutilmoqda')}` : ''}
@@ -57,7 +61,7 @@ export function BitimSarlavha({ b, orqaga }: { b: BitimTafsilot; orqaga: string 
           {summa != null && <span data-testid="bitim-summa">{t('Summa (QQS siz)')}: <b>{pulMatni(summa, 0)}</b></span>}
         </p>
       )}
-      <ol className="mt-2 flex gap-x-3 overflow-x-auto whitespace-nowrap text-[13px]" data-testid="holat-chizigi" aria-label={t('Holat')}>
+      <ol ref={holatRef} className="qb-aylanma mt-2 flex gap-x-3 overflow-x-auto whitespace-nowrap text-[13px]" data-testid="holat-chizigi" aria-label={t('Holat')}>
         {qadamlar.map((q) => (
           <li key={q.kalit} data-holat={q.holat} className={q.holat === 'joriy' ? 'font-bold text-accent-text' : q.holat === 'bajarildi' ? 'text-text' : 'text-text-dim'}>
             {q.holat === 'bajarildi' ? '●' : q.holat === 'joriy' ? '◐' : '○'} {t(QADAM_NOMI[q.kalit])}
@@ -65,7 +69,7 @@ export function BitimSarlavha({ b, orqaga }: { b: BitimTafsilot; orqaga: string 
         ))}
       </ol>
       {asboblar.length > 0 && (
-        <div className="mt-2 flex gap-1.5 overflow-x-auto" data-testid="bitim-asboblar">
+        <div ref={asbobRef} className="qb-aylanma mt-2 flex gap-1.5 overflow-x-auto" data-testid="bitim-asboblar">
           {asboblar.map((a) => <Link key={a.kalit} to={qobiqYoliga(a.yol)} className="flex-none rounded-lg border border-border px-2.5 py-0.5 text-[13px] hover:bg-surface-2">{t(a.nom)}</Link>)}
         </div>
       )}
@@ -238,6 +242,7 @@ export default function BitimChat({ kid, id, tab, superadmin, orqaga, tabYoli }:
   const ukTab = b?.turi === 'uk_topshirish';
   const faolTab = tab === TOPSHIRISH && ukTab ? TOPSHIRISH : tab && tablar.some((x) => x.kod === tab) ? tab : SUHBAT;
   const topshirishApi = useMemo(() => (ukTab ? hisobliTopshirishApi(kid, id) : null), [ukTab, kid, id]);
+  const tabRef = useAylanma<HTMLElement>(faolTab + '|' + tablar.length);
   const joriyQadam: QadamKalit = b?.holat_chizigi?.joriy ?? 'kelishuv';
 
   const onAmal = async (kartaId: number, amal: 'imzola' | 'korildi') => {
@@ -275,7 +280,7 @@ export default function BitimChat({ kid, id, tab, superadmin, orqaga, tabYoli }:
     <div className="flex h-full min-h-0 flex-1 flex-col" data-testid="bitim-chat">
       <BitimSarlavha b={b} orqaga={orqaga} />
       {(tablar.length > 0 || ukTab) && (
-        <nav className="flex flex-shrink-0 gap-1.5 overflow-x-auto border-b border-border bg-surface px-3 py-1.5" aria-label={t('Bitim bo‘limlari')} data-testid="bitim-tablar">
+        <nav ref={tabRef} className="qb-aylanma flex flex-shrink-0 gap-1.5 overflow-x-auto border-b border-border bg-surface px-3 py-1.5" aria-label={t('Bitim bo‘limlari')} data-testid="bitim-tablar">
           <Link to={tabYoli(null)} data-testid="bitim-tab-suhbat" aria-current={faolTab === SUHBAT ? 'page' : undefined} className={tabBelgi(faolTab === SUHBAT)}>{t('Suhbat')}</Link>
           {ukTab && <Link to={tabYoli(TOPSHIRISH)} data-testid="bitim-tab-topshirish" aria-current={faolTab === TOPSHIRISH ? 'page' : undefined} className={tabBelgi(faolTab === TOPSHIRISH)}>{t('Topshirish-qabul')}</Link>}
           {tablar.map((x) => <Link key={x.kod} to={tabYoli(x.kod)} data-testid={`bitim-tab-${x.kod}`} aria-current={faolTab === x.kod ? 'page' : undefined} className={tabBelgi(faolTab === x.kod)}>{t(x.nom)}</Link>)}

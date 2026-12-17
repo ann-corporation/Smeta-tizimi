@@ -8,6 +8,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Handshake, Plus, X } from 'lucide-react';
 import { t } from '../../i18n/til';
+import { useAylanma } from '../useAylanma';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { SahifaYuklanmoqda } from '../../umumiy/ui/SahifaYuklanmoqda';
 import { bitimlarOl } from '../../api/t2-bitim';
@@ -56,6 +57,7 @@ export function BitimBolim() {
   const [chip, setChip] = useState<BitimTuri | 'hammasi'>('hammasi');
   const [yangi, setYangi] = useState(false);
   const [havola, setHavola] = useState(false);
+  const chipRef = useAylanma<HTMLDivElement>(chip);
 
   const royxat = useQuery({
     queryKey: ['qobiq-bitim', 'royxat', kid], enabled: kid != null, staleTime: 60_000, retry: 1, refetchOnWindowFocus: false, placeholderData: (e) => e,
@@ -128,7 +130,7 @@ export function BitimBolim() {
             </Suspense>
           </div>
         )}
-        <div className="flex gap-1.5 overflow-x-auto px-3 pb-2" role="tablist" aria-label={t('Bitim turi')} data-testid="bitim-chiplar">
+        <div ref={chipRef} className="qb-aylanma flex gap-1.5 overflow-x-auto px-3 pb-2" role="tablist" aria-label={t('Bitim turi')} data-testid="bitim-chiplar">
           {TUR_CHIPLAR.map((c) => (
             <button key={c.kod} type="button" role="tab" aria-selected={chip === c.kod} onClick={() => setChip(c.kod)}
               className={`flex-none whitespace-nowrap rounded-full px-3 py-1 text-[13px] ${chip === c.kod ? 'bg-accent font-semibold text-on-accent' : 'bg-surface-2 text-text-dim hover:text-text'}`}>{t(c.nom)}</button>

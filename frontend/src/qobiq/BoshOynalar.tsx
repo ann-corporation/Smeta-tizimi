@@ -4,6 +4,7 @@
  * Kutilmoqda kartasi hech narsani qaror qilmaydi: «Ochish» qaror chiqariladigan mavjud oqimga olib boradi (kartaHavolasi).
  */
 import { useMemo, useState, type ReactNode } from 'react';
+import { useAylanma } from './useAylanma';
 import { Link, useNavigate } from 'react-router-dom';
 import { Building2, CheckCircle2, Clock, HardHat, Inbox, MessageSquare, PenLine, Upload, type LucideIcon } from 'lucide-react';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
@@ -76,6 +77,7 @@ export function KutilmoqdaOyna({ orqaga }: { orqaga?: ReactNode }) {
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
   const kut = useKutilmoqda(kid);
   const [tur, setTur] = useState<KartaTuri | ''>('');
+  const turRef = useAylanma<HTMLDivElement>(tur);
   const hammasi = useMemo(() => kut.data?.qatorlar ?? [], [kut.data]);
   const sanoq = useMemo(() => turSanoq(hammasi), [hammasi]);
   const royxat = hammasi.filter((c) => !tur || c.tur === tur);
@@ -87,7 +89,7 @@ export function KutilmoqdaOyna({ orqaga }: { orqaga?: ReactNode }) {
         {kid == null && <BoshHolat ikon={Building2} sarlavha={t('Avval yuqoridan ish joyini tanlang.')} testid="kutilmoqda-ish-joyi-yoq" />}
         {kid != null && kut.isError && <BoshHolat ikon={Inbox} sarlavha={t('Ro‘yxatni yuklab bo‘lmadi')} amal={<button type="button" onClick={() => void kut.refetch()} className="mt-1 rounded-[10px] border border-border px-3 py-1.5 text-[13px] font-medium hover:bg-surface-3">{t('Qayta urinish')}</button>} testid="kutilmoqda-xato" />}
         {kid != null && !kut.isError && hammasi.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto" role="tablist">
+          <div ref={turRef} className="qb-aylanma flex gap-2 overflow-x-auto" role="tablist">
             <button type="button" role="tab" aria-selected={tur === ''} className={chip(tur === '')} onClick={() => setTur('')}>{t('Hammasi')} · {hammasi.length}</button>
             {(Object.keys(TUR_NOMI) as KartaTuri[]).filter((x) => sanoq[x] > 0).map((x) => <button key={x} type="button" role="tab" aria-selected={tur === x} data-testid={`kutilmoqda-tur-${x}`} className={chip(tur === x)} onClick={() => setTur(x)}>{t(TUR_NOMI[x])} · {sanoq[x]}</button>)}
           </div>
