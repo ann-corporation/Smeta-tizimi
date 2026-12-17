@@ -105,6 +105,11 @@ export const MOBIL_PROFIL_AMAL: ReadonlySet<string> = new Set(['username_ol','us
 /** /api/tomon: only the texnadzor (technical supervision) read sections and the acceptance decisions an external party needs. Authorization (membership, power of attorney, quality.decide) stays in the RPCs. */
 export const MOBIL_TOMON_OQISH: ReadonlySet<string> = new Set(['nazorat_uy','nazorat_holat','nazorat_tayinlar','taqdimlar','taqdim','aloqalar','f2_tekshiruv','aosr_korik','tekshiruvlar','tekshiruv','izohlar','bugun']);
 export const MOBIL_TOMON_YOZISH: ReadonlySet<string> = new Set(['nazorat_qaror','izoh','qator_izoh']);
+/** /api/tomon taqdim_yarat from a device: ONLY sending an AOSR (resurs `aosr`) to an active contact (the Windows/Android AOSR screen, same body as the site's ZakazchigaYuborish). F-2 and any other resource stay web-only; the RPC re-checks membership and the active contact. */
+export const taqdimAosrYozish = (method: string, body: unknown): boolean => {
+  if (method !== 'POST') return false;
+  try { const o = typeof body === 'string' ? JSON.parse(body) : body; return !!o && typeof o === 'object' && (o as { amal?: unknown }).amal === 'taqdim_yarat' && (o as { resurs?: unknown }).resurs === 'aosr'; } catch { return false; }
+};
 /** /api/telegram: status + notification preferences only (never kod / uz / admin_*). */
 export const MOBIL_TELEGRAM_AMAL: ReadonlySet<string> = new Set(['sozlama']);
 /** /api/ombor-buyruq: omborchi buyrug'i va o'qishlar. eksport (ikkilik fayl, token yechiladi) va lias (variant birlashtirish) qurilmaga ochilmaydi. Ruxsat va yozish tokeni serverda. */
@@ -153,7 +158,7 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
     case '/api/yuk-tashish': return method === 'POST' && yukTashishAmalRuxsat(body);
     case '/api/sessiyalar': return method === 'GET' || amalRuxsat(MOBIL_SESSIYALAR_AMAL, method, body);
     case '/api/telegram': return method === 'GET' || amalRuxsat(MOBIL_TELEGRAM_AMAL, method, body);
-    case '/api/tomon': return method === 'GET' ? MOBIL_TOMON_OQISH.has(target.searchParams.get('bolim') ?? '') : amalRuxsat(MOBIL_TOMON_YOZISH, method, body);
+    case '/api/tomon': return method === 'GET' ? MOBIL_TOMON_OQISH.has(target.searchParams.get('bolim') ?? '') : amalRuxsat(MOBIL_TOMON_YOZISH, method, body) || taqdimAosrYozish(method, body);
     default: return true;
   }
 }

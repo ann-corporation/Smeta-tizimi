@@ -168,6 +168,7 @@ private const val PEOPLE_INVITES = "people/invites"
 private const val SETTINGS = "settings"
 private const val KOMPANIYA = "kompaniya"
 private const val NAZORAT = "nazorat"
+private const val AOSR = "aosr"
 
 @Composable
 private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
@@ -228,9 +229,10 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
                         uz.anncorp.smeta.core.data.NativeTarget.QABUL -> nav.navigate(QABUL)
                         uz.anncorp.smeta.core.data.NativeTarget.RESURS -> nav.navigate(PICK_RESURS)
                         uz.anncorp.smeta.core.data.NativeTarget.NAZORAT -> nav.navigate(NAZORAT)
+                        uz.anncorp.smeta.core.data.NativeTarget.AOSR -> nav.navigate(AOSR)
                         uz.anncorp.smeta.core.data.NativeTarget.SMETA -> nav.navigate(PICK_SMETA)
                         uz.anncorp.smeta.core.data.NativeTarget.F2 -> nav.navigate(PICK_F2)
-                        uz.anncorp.smeta.core.data.NativeTarget.NARX, uz.anncorp.smeta.core.data.NativeTarget.MOLIYA, uz.anncorp.smeta.core.data.NativeTarget.BUXGALTERIYA, uz.anncorp.smeta.core.data.NativeTarget.AOSR,
+                        uz.anncorp.smeta.core.data.NativeTarget.NARX, uz.anncorp.smeta.core.data.NativeTarget.MOLIYA, uz.anncorp.smeta.core.data.NativeTarget.BUXGALTERIYA,
                         uz.anncorp.smeta.core.data.NativeTarget.TENDER, uz.anncorp.smeta.core.data.NativeTarget.LOGISTIKA, uz.anncorp.smeta.core.data.NativeTarget.HR, uz.anncorp.smeta.core.data.NativeTarget.SOTUV -> nav.navigate("modul/" + t.name.lowercase())
                         uz.anncorp.smeta.core.data.NativeTarget.KOMPANIYA -> nav.navigate(KOMPANIYA)
                         uz.anncorp.smeta.core.data.NativeTarget.SVOD -> nav.navigate("svod")
@@ -244,6 +246,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         }
         composable(SETTINGS) { uz.anncorp.smeta.feature.settings.SettingsScreen(onBack = { nav.popBackStack() }) }
         composable(KOMPANIYA) { uz.anncorp.smeta.feature.kompaniya.KompaniyaScreen(onBack = { nav.popBackStack() }) }
+        composable(AOSR) { uz.anncorp.smeta.feature.aosr.AosrScreen(onBack = { nav.popBackStack() }) }
         composable(NAZORAT) { uz.anncorp.smeta.feature.nazorat.NazoratScreen(onBack = { nav.popBackStack() }) }
         val idArg = listOf(navArgument("id") { type = NavType.LongType })
         composable(OBJECT, idArg) { CardRoute(nav) }

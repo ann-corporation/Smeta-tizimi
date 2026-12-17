@@ -4,7 +4,7 @@ import { base64url, deviceHash, ANDROID_ORIGIN, DESKTOP_ORIGIN } from '../_share
 import { sessiyaOl } from '../_shared/auth';
 import { vakolatKeshTozala } from '../_shared/role-authority';
 import { otaKeshTozala } from '../_shared/ota-kesh';
-import { onRequestPost as gateway, MOBIL_PATH, yolRuxsat } from './mobil/bff';
+import { onRequestPost as gateway, MOBIL_PATH, yolRuxsat, taqdimAosrYozish } from './mobil/bff';
 
 const env = { SUPABASE_URL: 'https://synthetic.supabase.co', SUPABASE_KEY: 'synthetic-only', SESSIYA_KALIT: 'synthetic-only'.repeat(3),
   GAS_URL: 'https://synthetic.invalid', GAS_TOKEN: 'synthetic' };
@@ -190,7 +190,13 @@ describe('mobil BFF: P10 profile, sessions, texnadzor, notification preferences'
   });
   it('texnadzor decisions: nazorat_qaror (+ remark) allowed; grants, payments, invites refused', async () => {
     await notTarget(await bff('/api/tomon', 'POST', { amal: 'nazorat_qaror', kompaniya_id: 8, taqdim_id: 3, qaror: 'rad', izoh: 'Armatura qadami noto\'g\'ri' }));
-    for (const amal of ['taklif', 'kod_qabul', 'grant_saqla', 'tolov_qaror', 'taqdim_yarat', 'vakolat_ber', 'qaror', 'ichki_qaror', '']) expect((await bff('/api/tomon', 'POST', { amal })).status).toBe(400);
+    for (const amal of ['taklif', 'kod_qabul', 'grant_saqla', 'tolov_qaror', 'vakolat_ber', 'qaror', 'ichki_qaror', '']) expect((await bff('/api/tomon', 'POST', { amal })).status).toBe(400);
+  });
+  it('AOSR send: taqdim_yarat only for resurs aosr; other resources and actions stay refused', async () => {
+    await notTarget(await bff('/api/tomon', 'POST', { amal: 'taqdim_yarat', kompaniya_id: 8, aloqa_id: 3, resurs: 'aosr', manba_id: 11, operation_id: 'op-1' }));
+    for (const resurs of ['f2', '', undefined]) expect((await bff('/api/tomon', 'POST', { amal: 'taqdim_yarat', kompaniya_id: 8, aloqa_id: 3, resurs, manba_id: 11 })).status).toBe(400);
+    for (const amal of ['qaror', 'taklif', 'vakolat_ber']) expect((await bff('/api/tomon', 'POST', { amal, resurs: 'aosr' })).status).toBe(400);
+    expect(taqdimAosrYozish('GET', { amal: 'taqdim_yarat', resurs: 'aosr' })).toBe(false);
   });
   it('hujjat-paket: baho/yig POST va amal=ol GET faqat', async () => {
     await notTarget(await bff('/api/hujjat-paket', 'POST', { amal: 'baho', kompaniya_id: 8 }));
