@@ -147,7 +147,7 @@ private fun RequestCard(r: ZayavkaRow, objectName: String, overdue: Boolean, onC
                 StatusChip(statusLabel(r.status), statusTone(r.status))
             }
             Text(
-                formatQty(r.qty) + " " + r.unit.orEmpty() + if (r.delivered != null && r.delivered > 0) "  (" + stringResource(R.string.zay_delivered, formatQty(r.delivered)) + ")" else "",
+                formatQty(r.qty) + " " + r.unit.orEmpty() + r.delivered.let { d -> if (d != null && d > 0) "  (" + stringResource(R.string.zay_delivered, formatQty(d)) + ")" else "" },
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
             )
             deliveredFraction(r)?.let { f -> if (f > 0f) LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth()) }
