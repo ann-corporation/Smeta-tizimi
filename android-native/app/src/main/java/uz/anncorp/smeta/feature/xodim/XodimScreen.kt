@@ -139,7 +139,7 @@ fun XodimScreen(onBack: () -> Unit, vm: XodimViewModel = hiltViewModel()) {
     val ui by vm.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var form by mutableStateOf<XodimForma?>(null).let { androidx.compose.runtime.remember { it } }
+    var form by androidx.compose.runtime.remember { mutableStateOf<XodimForma?>(null) }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         WorkTopBar(stringResource(R.string.na1_mod_xodim), onBack)
         val d = ui.javob

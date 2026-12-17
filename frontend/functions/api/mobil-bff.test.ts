@@ -4,7 +4,7 @@ import { base64url, deviceHash, ANDROID_ORIGIN, DESKTOP_ORIGIN } from '../_share
 import { sessiyaOl } from '../_shared/auth';
 import { vakolatKeshTozala } from '../_shared/role-authority';
 import { otaKeshTozala } from '../_shared/ota-kesh';
-import { onRequestPost as gateway, MOBIL_PATH } from './mobil/bff';
+import { onRequestPost as gateway, MOBIL_PATH, yolRuxsat } from './mobil/bff';
 
 const env = { SUPABASE_URL: 'https://synthetic.supabase.co', SUPABASE_KEY: 'synthetic-only', SESSIYA_KALIT: 'synthetic-only'.repeat(3),
   GAS_URL: 'https://synthetic.invalid', GAS_TOKEN: 'synthetic' };
@@ -482,5 +482,29 @@ describe('mobil BFF: kutilmoqda (qobiq Bosh)', () => {
     expect(MOBIL_PATH.test('/api/kutilmoqda?kompaniya_id=7&limit=50')).toBe(true);
     expect(MOBIL_PATH.test('/api/kutilmoqda')).toBe(true);
     expect(MOBIL_PATH.test('/api/kutilmoqda-x')).toBe(false);
+  });
+});
+
+describe('mobil BFF: kompaniya bolimi (native)', () => {
+  const u = (p: string) => new URL(p, 'https://x.test');
+  it('MOBIL_PATH kompaniya-sozlama va system-control ni o\'tkazadi, qo\'shnilarini emas', () => {
+    expect(MOBIL_PATH.test('/api/kompaniya-sozlama?kompaniya_id=7')).toBe(true);
+    expect(MOBIL_PATH.test('/api/system-control?kompaniya_id=7')).toBe(true);
+    expect(MOBIL_PATH.test('/api/system-control-x')).toBe(false);
+    expect(MOBIL_PATH.test('/api/kompaniya-sozlama-x')).toBe(false);
+  });
+  it('system-control: faqat kompaniya o\'qish + kompaniya modul yoqish/o\'chirish; global o\'qish va boshqa buyruqlar yopiq', () => {
+    expect(yolRuxsat(u('/api/system-control?kompaniya_id=7'), 'GET', undefined)).toBe(true);
+    expect(yolRuxsat(u('/api/system-control'), 'GET', undefined)).toBe(false);
+    expect(yolRuxsat(u('/api/system-control'), 'POST', { action: 'capability_override_set', scope: 'company', kod: 'narx' })).toBe(true);
+    expect(yolRuxsat(u('/api/system-control'), 'POST', { action: 'capability_override_set', scope: 'global', kod: 'narx' })).toBe(false);
+    expect(yolRuxsat(u('/api/system-control'), 'POST', { action: 'capability_killswitch', scope: 'company' })).toBe(false);
+    expect(yolRuxsat(u('/api/system-control'), 'POST', { action: 'job_control' })).toBe(false);
+    expect(yolRuxsat(u('/api/system-control'), 'POST', 'not json')).toBe(false);
+  });
+  it('kompaniya-sozlama: GET kompaniya_id bilan, POST ochiq (ruxsat bazada)', () => {
+    expect(yolRuxsat(u('/api/kompaniya-sozlama?kompaniya_id=7'), 'GET', undefined)).toBe(true);
+    expect(yolRuxsat(u('/api/kompaniya-sozlama'), 'GET', undefined)).toBe(false);
+    expect(yolRuxsat(u('/api/kompaniya-sozlama'), 'POST', { kompaniya_id: 7 })).toBe(true);
   });
 });

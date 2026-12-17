@@ -35,6 +35,8 @@ import { onRequestGet as hujjatPaketGet, onRequestPost as hujjatPaketPost } from
 import { onRequestGet as tekshiruvGet, onRequestPost as tekshiruvPost } from '../tekshiruv';
 import { onRequestPost as yukTashishPost } from '../yuk-tashish';
 import { onRequestGet as kutilmoqdaGet } from '../kutilmoqda';
+import { onRequestGet as kompaniyaSozlamaGet, onRequestPost as kompaniyaSozlamaPost } from '../kompaniya-sozlama';
+import { onRequestGet as systemControlGet, onRequestPost as systemControlPost } from '../system-control';
 import { yukTashishAmalmi } from '../../_shared/yuk-tashish';
 
 // Native Android BFF (P0). Same trust model as api/desktop/bff.ts: verified device Bearer -> server-only cookie -> unchanged
@@ -90,9 +92,12 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/yuk-tashish': { POST: yukTashishPost },
   // Qobiq «Sizdan kutilmoqda» (faqat o'qish, t2_kutilmoqda_v1; ruxsat/a'zolik bazada): Bosh ro'yxatining qadalgan qatori.
   '/api/kutilmoqda': { GET: kutilmoqdaGet },
+  // Kompaniya bo'limi (Windows/Android native): F-2 tasdiq tartibi (ruxsat bazada: company.read / company.profile.update) va integratsiya holati + kompaniya modul yoqish. Faqat oq ro'yxatdagi amal (yolRuxsat).
+  '/api/kompaniya-sozlama': { GET: kompaniyaSozlamaGet, POST: kompaniyaSozlamaPost },
+  '/api/system-control': { GET: systemControlGet, POST: systemControlPost },
 } as never;
 const MOBIL_SESSIYALAR_AMAL: ReadonlySet<string> = new Set(['bekor','boshqalar_bekor']);
-export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda)(?:\?[^#\s]*)?$/;
+export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|kompaniya-sozlama|system-control)(?:\?[^#\s]*)?$/;
 /** /api/profil also hosts account-security actions (parol, google/telegram ulash, hisob_birlashtir, usul_uz, birlashtir_*): the native device token may NOT reach them.
  *  Exposed: GET (own profile + session window), the @username / people-search / invite-answer actions (USERNAME_V1), `yangila` (name, phone, language, avatar colour)
  *  and `boshqa_sessiyalar_chiqish` (sign out everywhere; the BFF re-enrols THIS device so it stays signed in, see reissueDevice). */
@@ -124,6 +129,12 @@ const yukTashishAmalRuxsat = (body: unknown): boolean => {
 export const MOBIL_AGENT_AMAL: ReadonlySet<string> = new Set(['kasb_savol','suhbat_sync','suhbat_page','suhbat_mutate','suhbat_royxat','suhbat_ol','suhbat_saqla','suhbat_ochir']);
 export const MOBIL_BFF_MAX_BYTES = 2 * 1024 * 1024;
 
+/** /api/system-control from a device: GET only for a named company (never the global read), and the ONE write the Kompaniya screen needs — turning a company module on/off
+ *  (`capability_override_set`, scope=company). killswitch / job_control / deploy_state_set / global overrides stay web-only (the handler additionally requires a module code and boss/superadmin). */
+export const systemControlYozish = (body: unknown): boolean => {
+  try { const o = typeof body === 'string' ? JSON.parse(body) : body; return !!o && typeof o === 'object' && (o as { action?: unknown }).action === 'capability_override_set' && (o as { scope?: unknown }).scope === 'company'; } catch { return false; }
+};
+
 /** Per-path action gate on top of the path allow-list. GET /api/profil and GET /api/telegram are read-only own-account status. */
 export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
   switch (target.pathname) {
@@ -136,6 +147,8 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
     case '/api/hujjat-paket': return method === 'GET' ? target.searchParams.get('amal') === 'ol' : amalRuxsat(MOBIL_PAKET_AMAL, method, body);
     case '/api/hujjat-nazorat': return method === 'GET' && target.searchParams.get('amal') === 'nakopitelniy';
     case '/api/kutilmoqda': return method === 'GET';
+    case '/api/system-control': return method === 'GET' ? target.searchParams.has('kompaniya_id') : systemControlYozish(body);
+    case '/api/kompaniya-sozlama': return method === 'GET' ? target.searchParams.has('kompaniya_id') : true;
     case '/api/ombor-ovoz': return method === 'POST';
     case '/api/yuk-tashish': return method === 'POST' && yukTashishAmalRuxsat(body);
     case '/api/sessiyalar': return method === 'GET' || amalRuxsat(MOBIL_SESSIYALAR_AMAL, method, body);

@@ -19,9 +19,14 @@ kotlin {
             api(compose.foundation)
             api(compose.material3)
             api(compose.ui)
+            // Kompaniya sections (ui/kompaniya): the JSON tree of the BFF answers is read here; the network call itself is injected (KTransport).
+            api(libs.kotlinx.serialization.json)
         }
         val desktopTest by getting {
-            dependencies { implementation(kotlin("test-junit")) }
+            dependencies {
+                implementation(kotlin("test-junit"))
+                implementation(libs.kotlinx.coroutines.core)
+            }
         }
     }
 }
