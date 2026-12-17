@@ -119,8 +119,12 @@ class BitimTest {
         val k = QobiqBitim.kabinetlar().first { it.kod == "nazorat-jurnal" }
         val n = BitimTab.nishon(k, setOf("smeta", "fakt")) as BitimTab.Nishon.Veb
         assertEquals("/admin/nazorat/jurnal", n.biletYol); assertEquals("/q/bitim?s=nazorat-jurnal", n.vebYol)
-        // Reestrda ilovaId'ga ega sahifa bo'lsa va platformada ekran bo'lsa native (hozir bitim kabinetlaridan hech biri yo'q).
-        assertTrue(QobiqBitim.kabinetlar().none { QobiqIlova.ilovaId(it.sahifa) != null })
+        // Reestrda ilovaId'ga ega sahifa bo'lsa va platformada ekran bo'lsa native: faqat 5 ta kabinetning o'z ekrani bor (ui-common `kabinet`), qolganlari veb.
+        val nativ = QobiqBitim.kabinetlar().filter { QobiqIlova.ilovaId(it.sahifa) != null }.map { it.sahifa }.toSet()
+        assertEquals(setOf("nazorat", "nazorat/tekshiruv", "nazorat/jurnal", "zakazchik", "laboratoriya"), nativ)
+        // Android Bitim shu ro'yxat bilan chaqiradi: kabinet native; ekrani bo'lmagan (mavjud ro'yxatda yo'q) bo'lsa veb.
+        assertEquals(BitimTab.Nishon.Nativ("nazorat-jurnal"), BitimTab.nishon(k, QobiqIlova.BITIM_KABINET_IDLARI))
+        QobiqBitim.kabinetlar().filter { it.sahifa !in nativ }.forEach { assertTrue(BitimTab.nishon(it, QobiqIlova.BITIM_KABINET_IDLARI) is BitimTab.Nishon.Veb) }
     }
 
     @Test fun kirish_asbob_va_qidiruv_kalitlaridan() {

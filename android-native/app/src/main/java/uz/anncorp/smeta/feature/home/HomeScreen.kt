@@ -117,6 +117,7 @@ fun HomeScreen(
     onPickFakt: () -> Unit, onPickPhoto: () -> Unit,
     onJarvis: () -> Unit = {}, onRahbar: () -> Unit = {}, onZayavka: () -> Unit = {}, onM29: () -> Unit = {}, onInvite: () -> Unit = {}, onInvites: () -> Unit = {}, onNotifications: () -> Unit = {}, onSettings: () -> Unit = {}, onKompaniya: () -> Unit = {},
     onModule: (NativeTarget) -> Unit = {},
+    onKabinet: (String) -> Unit = {},
     vm: HomeViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -178,7 +179,7 @@ fun HomeScreen(
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.home_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                state.qobiq && bitimOpen -> { BackHandler { bitimOpen = false }; uz.anncorp.smeta.feature.bitim.BitimScreen(state.selected?.companyId, bitimKab, onOrqaga = { bitimOpen = false }) }
+                state.qobiq && bitimOpen -> { BackHandler { bitimOpen = false }; uz.anncorp.smeta.feature.bitim.BitimScreen(state.selected?.companyId, bitimKab, onOrqaga = { bitimOpen = false }, onKabinet = onKabinet) }
                 state.qobiq && tab == ASBOB_TAB -> QobiqAsboblarA(onNative = { routeNative(it, { t -> tab = t }, onPickFakt, onPickPhoto, onJarvis, onRahbar, onZayavka, onModule) }, onJarvis = onJarvis, onBitim = openBitim, query = asbobQuery)
                 state.qobiq && tab == SUHBAT_TAB -> Column(Modifier.fillMaxSize()) {
                     val tilS = androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0].language

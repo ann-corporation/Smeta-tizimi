@@ -190,7 +190,7 @@ describe('mobil BFF: P10 profile, sessions, texnadzor, notification preferences'
   });
   it('texnadzor decisions: nazorat_qaror (+ remark) allowed; grants, payments, invites refused', async () => {
     await notTarget(await bff('/api/tomon', 'POST', { amal: 'nazorat_qaror', kompaniya_id: 8, taqdim_id: 3, qaror: 'rad', izoh: 'Armatura qadami noto\'g\'ri' }));
-    for (const amal of ['taklif', 'kod_qabul', 'grant_saqla', 'tolov_qaror', 'taqdim_yarat', 'vakolat_ber', 'qaror', 'ichki_qaror', '']) expect((await bff('/api/tomon', 'POST', { amal })).status).toBe(400);
+    for (const amal of ['taklif', 'kod_qabul', 'grant_saqla', 'tolov_qaror', 'taqdim_yarat', 'vakolat_ber', 'ichki_qaror', '']) expect((await bff('/api/tomon', 'POST', { amal })).status).toBe(400);
   });
   it('hujjat-paket: baho/yig POST va amal=ol GET faqat', async () => {
     await notTarget(await bff('/api/hujjat-paket', 'POST', { amal: 'baho', kompaniya_id: 8 }));
@@ -506,5 +506,28 @@ describe('mobil BFF: kompaniya bolimi (native)', () => {
     expect(yolRuxsat(u('/api/kompaniya-sozlama?kompaniya_id=7'), 'GET', undefined)).toBe(true);
     expect(yolRuxsat(u('/api/kompaniya-sozlama'), 'GET', undefined)).toBe(false);
     expect(yolRuxsat(u('/api/kompaniya-sozlama'), 'POST', { kompaniya_id: 7 })).toBe(true);
+  });
+});
+describe('mobil BFF: bitim kabinetlari (nazorat / zakazchik / laboratoriya)', () => {
+  const k = (p: string) => new URL(p, 'https://site.test');
+  it('tomon: kabinetlar uchun obyektlar o\'qish va tekshiruv_yoz / qaror / tolov_xabar yozish ochiq; boshqa amallar yopiq', () => {
+    expect(yolRuxsat(k('/api/tomon?bolim=obyektlar&kompaniya_id=8'), 'GET', undefined)).toBe(true);
+    for (const amal of ['tekshiruv_yoz', 'qaror', 'tolov_xabar', 'tolov_xabar_bekor', 'nazorat_qaror']) expect(yolRuxsat(k('/api/tomon'), 'POST', { amal })).toBe(true);
+    for (const amal of ['taklif', 'grant_saqla', 'tolov_qaror', 'vakolat_ber', 'ichki_qaror', 'taqdim_yarat', '']) expect(yolRuxsat(k('/api/tomon'), 'POST', { amal })).toBe(false);
+    for (const bolim of ['grant_saqla', 'qidir', 'tolovlar', 'sub_akt', '']) expect(yolRuxsat(k('/api/tomon?bolim=' + bolim), 'GET', undefined)).toBe(false);
+  });
+  it('laboratoriya: faqat royxat/tafsilot/natija_royxat/turlar/stol/obyektlar o\'qish va natija/protokol_yukla/protokol_qayta_yubor yozish', () => {
+    expect(MOBIL_PATH.test('/api/laboratoriya?bolim=royxat&kompaniya_id=8')).toBe(true);
+    for (const bolim of ['royxat', 'tafsilot', 'natija_royxat', 'turlar', 'stol', 'obyektlar']) expect(yolRuxsat(k('/api/laboratoriya?bolim=' + bolim), 'GET', undefined)).toBe(true);
+    for (const bolim of ['natija_tafsilot', 'aosr_lab', 'aosr_holat', '']) expect(yolRuxsat(k('/api/laboratoriya?bolim=' + bolim), 'GET', undefined)).toBe(false);
+    for (const amal of ['natija', 'protokol_yukla', 'protokol_qayta_yubor']) expect(yolRuxsat(k('/api/laboratoriya'), 'POST', { amal })).toBe(true);
+    for (const amal of ['sorov_yarat', '', 'x']) expect(yolRuxsat(k('/api/laboratoriya'), 'POST', { amal })).toBe(false);
+    expect(yolRuxsat(k('/api/laboratoriya'), 'POST', 'not json')).toBe(false);
+  });
+  it('bitim: o\'qish ochiq; yozishda faqat karta va karta_amal (yaratish, taklif, mehmon, UK topshirish veb)', () => {
+    expect(MOBIL_PATH.test('/api/bitim?kompaniya_id=8&bitim_id=3&suhbat=1')).toBe(true);
+    expect(yolRuxsat(k('/api/bitim?kompaniya_id=8'), 'GET', undefined)).toBe(true);
+    for (const amal of ['karta', 'karta_amal']) expect(yolRuxsat(k('/api/bitim'), 'POST', { amal })).toBe(true);
+    for (const amal of ['yangi', 'taklif', 'taklif_bekor', 'mehmon_chiqar', 'talab', '']) expect(yolRuxsat(k('/api/bitim'), 'POST', { amal })).toBe(false);
   });
 });

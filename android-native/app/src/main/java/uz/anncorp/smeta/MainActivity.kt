@@ -227,7 +227,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
                         uz.anncorp.smeta.core.data.NativeTarget.QARZDOR -> nav.navigate(QARZDOR)
                         uz.anncorp.smeta.core.data.NativeTarget.QABUL -> nav.navigate(QABUL)
                         uz.anncorp.smeta.core.data.NativeTarget.RESURS -> nav.navigate(PICK_RESURS)
-                        uz.anncorp.smeta.core.data.NativeTarget.NAZORAT -> nav.navigate(NAZORAT)
+                        uz.anncorp.smeta.core.data.NativeTarget.NAZORAT -> nav.navigate("kabinet/nazorat")
                         uz.anncorp.smeta.core.data.NativeTarget.SMETA -> nav.navigate(PICK_SMETA)
                         uz.anncorp.smeta.core.data.NativeTarget.F2 -> nav.navigate(PICK_F2)
                         uz.anncorp.smeta.core.data.NativeTarget.NARX, uz.anncorp.smeta.core.data.NativeTarget.MOLIYA, uz.anncorp.smeta.core.data.NativeTarget.BUXGALTERIYA, uz.anncorp.smeta.core.data.NativeTarget.AOSR,
@@ -240,11 +240,16 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
                     }
                 }, onInvite = { nav.navigate(PEOPLE_INVITE) }, onInvites = { nav.navigate(PEOPLE_INVITES) },
                 onNotifications = { nav.navigate(NOTIFICATIONS) }, onSettings = { nav.navigate(SETTINGS) }, onKompaniya = { nav.navigate(KOMPANIYA) },
+                onKabinet = { nav.navigate("kabinet/$it") },
             )
         }
         composable(SETTINGS) { uz.anncorp.smeta.feature.settings.SettingsScreen(onBack = { nav.popBackStack() }) }
         composable(KOMPANIYA) { uz.anncorp.smeta.feature.kompaniya.KompaniyaScreen(onBack = { nav.popBackStack() }) }
         composable(NAZORAT) { uz.anncorp.smeta.feature.nazorat.NazoratScreen(onBack = { nav.popBackStack() }) }
+        // Bitim kabinetlari (nazorat, tekshiruv, jurnal, zakazchik, laboratoriya): ui-common ekranlari; hujjat qabuli — yuqoridagi NazoratScreen.
+        composable("kabinet/{id}", listOf(navArgument("id") { type = NavType.StringType })) { e ->
+            uz.anncorp.smeta.feature.kabinet.KabinetScreen(e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onQabulOch = { nav.navigate(NAZORAT) })
+        }
         val idArg = listOf(navArgument("id") { type = NavType.LongType })
         composable(OBJECT, idArg) { CardRoute(nav) }
         composable(FAKT, idArg) {

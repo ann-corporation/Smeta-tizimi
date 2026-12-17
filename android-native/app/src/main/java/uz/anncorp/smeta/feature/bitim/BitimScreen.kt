@@ -41,6 +41,7 @@ import uz.anncorp.smeta.core.data.ApiClient
 import uz.anncorp.smeta.core.demo.Demo
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.QobiqBitim
+import uz.anncorp.smeta.core.qobiq.QobiqIlova
 import uz.anncorp.smeta.core.suhbat.SuhbatYol
 import javax.inject.Inject
 
@@ -80,10 +81,10 @@ private fun Yuk.ui(): QBitimYuk = when (this) { Yuk.YUKLANMOQDA -> QBitimYuk.Yuk
 
 /**
  * Android BITIM ekrani (saytdagi `/q/bitim`): bitimlar ro'yxati (tur chiplari, kabinet filtri) + bitim suhbati (qadalgan sarlavha, zanjir-karta lentasi, imzola / ko'rdim,
- * xabar yozish, 13 kabinet tabi). Yozish faqat onlayn. Kabinetning native ekrani yo'q (reestrda hech biri yo'q) -> imzolangan veb brauzerda.
+ * xabar yozish, 13 kabinet tabi). Yozish faqat onlayn. Kabinet: o'z ekrani bor (nazorat, tekshiruv, jurnal, zakazchik, laboratoriya) -> native [onKabinet]; qolganlari imzolangan veb brauzerda.
  */
 @Composable
-fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, vm: BitimViewModel = hiltViewModel()) {
+fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, onKabinet: (String) -> Unit = {}, vm: BitimViewModel = hiltViewModel()) {
     val ctx = LocalContext.current
     val ekran = vm.ekran
     val h by ekran.holat.collectAsStateWithLifecycle()
@@ -95,13 +96,14 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, vm: 
 
     fun ochKabinet(kod: String) {
         val k = kabinetlar.firstOrNull { it.kod == kod } ?: return
-        when (val n = BitimTab.nishon(k, emptySet())) {
-            // Android'da bitim kabinetlari uchun o'z ekran yo'q (QobiqIlova.ILOVA_ID): imzolangan veb.
-            is BitimTab.Nishon.Nativ -> Unit
+        when (val n = BitimTab.nishon(k, QobiqIlova.BITIM_KABINET_IDLARI)) {
+            // O'z ekrani bor kabinetlar (QobiqIlova.ILOVA_ID: nazorat, tekshiruv, jurnal, zakazchik, laboratoriya) native ochiladi; qolganlari imzolangan veb.
+            is BitimTab.Nishon.Nativ -> onKabinet(n.ilovaId)
             is BitimTab.Nishon.Veb -> vm.ochVeb(n.biletYol, n.vebYol) { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         }
     }
 
+    fun nativmi(kod: String?): Boolean = kabinetlar.firstOrNull { it.kod == kod }?.let { BitimTab.nishon(it, QobiqIlova.BITIM_KABINET_IDLARI) is BitimTab.Nishon.Nativ } ?: false
     val korinadi = remember(h.royxat, h.chip, h.kabinet, til) { ekran.korinadi(h, kabinetlar) }
     val qatorlar = remember(korinadi, til) {
         korinadi.map { q -> QBitimQator(q.id, Bitim.boshHarf(q), q.nom, BitimKorinish.qatorSub(q, t), q.obyektlar.joinToString(", ").ifBlank { null }, Bitim.joriyQadam(q.holatChizigi)?.let { BitimKorinish.qadamNomi(it, t) }) }
@@ -147,12 +149,12 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, vm: 
             QBitimRoyxati(
                 qatorlar, chiplar, h.chip, ekran::chip, h.tanlangan, { ekran.tanla(it) }, royxatHolat, matn, { if (!vm.demo) ekran.yangila() },
                 kab?.let { SiteI18n.t(it.nom, til) }, { ekran.kabinet(null) }, onOrqaga = onOrqaga,
-                kabinetOchMatn = kab?.let { matn.vebOch }, onKabinetOch = kab?.let { k -> { ochKabinet(k.kod) } },
+                kabinetOchMatn = kab?.let { if (nativmi(it.kod)) matn.ochish else matn.vebOch }, onKabinetOch = kab?.let { k -> { ochKabinet(k.kod) } },
             )
         },
         tafsilot = {
             QBitimSuhbati(
-                yuk = h.tafsilotYuk.ui(), sarlavha = sarlavha, tablar = tablar, faolTab = h.tab, onTab = ekran::tab, onTabOch = ::ochKabinet, tabNativ = false,
+                yuk = h.tafsilotYuk.ui(), sarlavha = sarlavha, tablar = tablar, faolTab = h.tab, onTab = ekran::tab, onTabOch = ::ochKabinet, tabNativ = nativmi(h.tab),
                 lentaYuk = h.suhbatYuk.ui(), kartalar = kartalar, band = h.band, xato = xato, javobMatni = javobMatni, onAmal = { id, imzola -> ekran.amal(id, imzola) },
                 onJavob = ekran::javob, onJavobBekor = { ekran.javob(null) }, onYoz = { m, qaytdi -> ekran.yoz(m, qaytdi) }, matn = matn,
                 onOrqaga = { ekran.yop() }, onQayta = { ekran.yangila() },
