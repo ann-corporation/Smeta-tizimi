@@ -61,6 +61,7 @@ const KOMPONENT: Record<string, Komp> = {
   'nazorat': lazy(() => import('../../admin/nazorat/NazoratUy')),
   'nazorat/tekshiruv': lazy(() => import('../../admin/nazorat/TekshiruvForma')),
   'nazorat/jurnal': lazy(() => import('../../admin/nazorat/TekshiruvJurnal')),
+  'chizmalar': lazy(() => import('../../admin/loyihachi/ChizmaReestri')),
 };
 
 /** /admin dagi AdminShell bilan bir xil: kompaniyada o'chirilgan modul sahifasi ochilmaydi, so'ng ruxsat qo'riqchisi. */
