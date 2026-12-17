@@ -39,6 +39,14 @@ import uz.anncorp.smeta.core.data.groupDebtsByCounterparty
  * NDS is never mixed in, an unknown value is a dash (never 0), nothing is added up here beyond the existing debt total of known lines.
  */
 
+/** «Rahbar paneli» as its own tool of the Asboblar catalogue (site `dashboard`): the same panel the Moliya tab shows. */
+@Composable
+fun RahbarScreen(c: Ctx) = Page(T("Rahbar paneli"), T("Obyektlar bo'yicha pul va bajarilish (serverdan)")) { RahbarPanelTab(c) }
+
+/** «Qarzdorlik» as its own tool (site `qarzdorlik`): the debtors drill-down of the Moliya tab. */
+@Composable
+fun QarzdorScreen(c: Ctx) = Page(T("Qarzdorlik"), T("Buyurtmachi qarzi: shartnoma va obyekt bo'yicha (serverdan)")) { DebtorsTab(c) }
+
 private fun attentionText(code: String): String = when (AttentionKind.of(code)) {
     AttentionKind.UNHANDED -> T("Bajarilgan, lekin F-2 topshirilmagan")
     AttentionKind.F2_OVER_FACT -> T("F-2 fakt dan oshgan")

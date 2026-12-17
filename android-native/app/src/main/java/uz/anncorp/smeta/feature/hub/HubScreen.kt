@@ -72,7 +72,8 @@ internal fun iconFor(code: String): ImageVector =
         "aosr" -> QIcons.ClipboardCheck
         "tender" -> QIcons.CirclePlus
         "logistika" -> QIcons.Truck
-        "hr" -> QIcons.Users
+        "hr", "xodim" -> QIcons.Users
+        "svod" -> QIcons.List
         "sotuv" -> QIcons.Store
         "kompaniya" -> QIcons.Settings
         else -> QIcons.Box
