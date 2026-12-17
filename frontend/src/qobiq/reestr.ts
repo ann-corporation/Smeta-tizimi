@@ -49,7 +49,7 @@ export const QOBIQ_UY: QobiqBolim = QOBIQ_BOLIMLAR.find((b) => b.uy) ?? QOBIQ_BO
 /** /q/<bo'lim>/… yo'lidan bo'lim kodi (aniqlanmasa — uy bo'limi). */
 export function bolimYoldan(pathname: string): QobiqBolimKod {
   const m = /^\/q\/([^/?#]+)/.exec(pathname);
-  const kod = m?.[1] === 'a' ? 'asboblar' : m?.[1];
+  const kod = m?.[1] === 'a' ? 'asboblar' : m?.[1] === 'bitim' ? 'suhbat' : m?.[1];
   const topildi = QOBIQ_BOLIMLAR.find((b) => b.kod === kod);
   return (topildi ?? QOBIQ_UY).kod;
 }

@@ -55,7 +55,7 @@ export type BoshProps = {
 };
 
 /** `qobiq` — yangi Qobiq (/q) ichida: balandlik qobiq beradi, ro'yxat tepasida filtr chiplari chiqadi, «+» → ?yangi=1. */
-export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boolean; bosh?: BoshProps } = {}) {
+export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?: boolean; bosh?: BoshProps; /** Ro'yxat tepasidagi qadalgan qator (Suhbat bo'limi: «Bitimlar»). */ tepa?: ReactNode } = {}) {
   const [h, dispatch] = useReducer(reducer, BOSH_HOLAT);
   const [params, setParams] = useSearchParams();
   const ochiq = params.get('s');
@@ -169,7 +169,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh }: { qobiq?: boole
           <Search size={16} className="text-slate-400" />
           <input className="w-full bg-transparent text-sm outline-none" placeholder={t('Qidirish')} value={qidiruv} onChange={e => setQidiruv(e.target.value)} />
         </label>}
-        {bosh?.tepa}
+        {bosh?.tepa ?? tepa}
         {bosh && boshChiplar.length > 1 && (
           <div className="flex gap-2 overflow-x-auto px-3 py-2" role="tablist" aria-label={t('Ro‘yxat turi')} data-testid="bosh-chiplar">
             {boshChiplar.map(c => (

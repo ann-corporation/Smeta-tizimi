@@ -9,12 +9,15 @@ import { SAHIFALAR } from '../lib/reestr/sahifa';
 import type { NavKontekst } from '../lib/nav/navFiltr';
 import { QOBIQ_BOLIMLAR, QOBIQ_REESTR, sahifaKalitKorinadi } from './reestr';
 import { ASBOB_KATALOG } from './asbobKatalog';
+import { bitimTabi, bitimYoli } from './bitim/bitimTablar';
 
 export type QobiqBolimUyi = 'bosh' | 'suhbat' | 'ai' | 'tarmoq' | 'men';
 export type Joy =
   | { tur: 'asbob'; kod: string }
   | { tur: 'sozlama'; qatlam: 'men' | 'kompaniya' | 'pult'; kod: string }
   | { tur: 'obyektTab'; kod: string }
+  /** Bitim suhbatidagi tab (bitim/bitimTablar.ts): sahifa shu bitim turi/roli suhbatida va /q/bitim?s=<kod> kabinetida ochiladi. */
+  | { tur: 'bitim'; kod: string }
   | { tur: 'bolim'; kod: QobiqBolimUyi; yolBolim?: true };
 
 export type SahifaYozuv = {
@@ -43,6 +46,7 @@ export function joyYoli(joy: Joy): string {
     case 'asbob': return '/q/asboblar';
     case 'sozlama': return `/q/${joy.qatlam}/${joy.kod}`;
     case 'obyektTab': return '/q/bosh';
+    case 'bitim': return bitimYoli(null, { kabinet: joy.kod });
     case 'bolim': return bolimYoli(joy.kod);
   }
 }
@@ -53,6 +57,7 @@ export function joyNomi(joy: Joy): string {
     case 'asbob': return ASBOB_KATALOG.asboblar.find((a) => a.kod === joy.kod)?.nom ?? joy.kod;
     case 'sozlama': return QOBIQ_REESTR.sozlama.bolimlar.find((b) => b.qatlam === joy.qatlam && b.kod === joy.kod)?.nom ?? joy.kod;
     case 'obyektTab': return QOBIQ_REESTR.obyektSahifa.tablar.find((x) => x.kod === joy.kod)?.nom ?? joy.kod;
+    case 'bitim': return 'Bitim: ' + (bitimTabi(joy.kod)?.nom ?? joy.kod);
     case 'bolim': return joy.kod === 'tarmoq' ? 'Tarmoq' : (QOBIQ_BOLIMLAR.find((b) => b.kod === joy.kod)?.nom ?? joy.kod);
   }
 }
@@ -66,7 +71,7 @@ export function sahifaQidiruvIndeksi(nk: NavKontekst): SahifaQidiruv[] {
     const s = sahifaKalitKorinadi(kalit, nk);
     if (!s) return [];
     const j = y.joy;
-    const qobiqYol = j.tur === 'sozlama' ? joyYoli(j) : j.tur === 'bolim' && j.yolBolim ? joyYoli(j) : s.qobiqYol;
+    const qobiqYol = j.tur === 'sozlama' || j.tur === 'bitim' ? joyYoli(j) : j.tur === 'bolim' && j.yolBolim ? joyYoli(j) : s.qobiqYol;
     return [{ kalit, nom: s.nom, joyNomi: joyNomi(j), qobiqYol }];
   });
 }
@@ -83,7 +88,7 @@ export function sahifaQidiruv(q: string, nk: NavKontekst, cheklov = 6): SahifaQi
 
 /** Hisobot (guard va ish hisoboti uchun): uy turlari bo'yicha sanoq. */
 export function sahifaJoyiHisobot() {
-  const turlar: Record<string, number> = { asbob: 0, sozlama: 0, obyektTab: 0, bolim: 0 };
+  const turlar: Record<string, number> = { asbob: 0, sozlama: 0, obyektTab: 0, bolim: 0, bitim: 0 };
   let olibTashlandi = 0, keyinBitim = 0;
   for (const y of Object.values(SAHIFA_JOYI)) {
     if (y.olibTashlandi) olibTashlandi++;

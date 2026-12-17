@@ -97,6 +97,7 @@ function BitimlarTab({ kid, bitimlar, tanlangan, tanla }: { kid: number; bitimla
             <button type="button" className="mt-2 rounded-lg border border-border px-3 py-1.5 text-[14px] hover:bg-surface-2" onClick={() => tanla(tanlangan === b.id ? null : b.id)} aria-expanded={tanlangan === b.id}>
               {tanlangan === b.id ? t('Yopish') : t('Ochish')}
             </button>
+            <Link to={`/q/bitim/${b.id}`} data-testid="bitim-suhbatga" className="ml-2 mt-2 inline-block rounded-lg bg-accent px-3 py-1.5 text-[14px] font-semibold text-on-accent hover:opacity-90">{t('Suhbat')}</Link>
             {tanlangan === b.id && (
               <div className="mt-2 border-t border-border pt-2 text-[14px]" data-testid="bitim-tafsilot">
                 {tafsilot.isPending && <p role="status" className="text-text-dim">{t('Yuklanmoqda…')}</p>}

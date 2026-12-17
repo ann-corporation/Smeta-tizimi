@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const ST = vi.hoisted(() => ({ nk: { superadmin: true, rol: 'superadmin' } as Record<string, unknown>, kid: 5 as number | null }));
 vi.mock('../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => ({ globalRejim: ST.kid == null, joriy: ST.kid == null ? null : { id: ST.kid } }) }));
@@ -14,7 +15,7 @@ afterEach(cleanup);
 
 describe('Qobiq v3: Suhbat va AI bo‘limlari', () => {
   it('Suhbat bo‘limi mavjud suhbatlar sahifasini qobiq rejimida (Bosh aralashmasisiz) ochadi', async () => {
-    render(<MemoryRouter><SuhbatBolim /></MemoryRouter>);
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><SuhbatBolim /></MemoryRouter></QueryClientProvider>);
     expect((await screen.findByTestId('suhbat-sahifa')).textContent).toBe('qobiq');
   });
 

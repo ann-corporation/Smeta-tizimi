@@ -21,6 +21,7 @@ const QobiqUy = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.
 const QobiqBosh = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.BoshBolim })));
 const QobiqBoshgaYonalt = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.BoshgaYonalt })));
 const QobiqSuhbat = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.SuhbatBolim })));
+const QobiqBitim = lazy(() => import('./qobiq/bitim/BitimBolim'));
 const QobiqSuhbatgaYonalt = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.SuhbatgaYonalt })));
 const QobiqAi = lazy(() => import('./qobiq/bolimlar').then((m) => ({ default: m.AiBolim })));
 const QobiqTarmoq = lazy(() => import('./qobiq/TarmoqBolim').then((m) => ({ default: m.TarmoqBolim })));
@@ -449,6 +450,7 @@ export default function App() {
           <Route path="bosh" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBosh /></Suspense>} />
           {/* Eski yo'llar (xatcho'plar) -> Bosh. Tarmoq 5-bosqichgacha yashirin. */}
           <Route path="suhbat" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSuhbat /></Suspense>} />
+          <Route path="bitim/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBitim /></Suspense>} />
           <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSuhbatgaYonalt /></Suspense>} />
           <Route path="ai" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAi /></Suspense>} />
           <Route path="obyektlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />

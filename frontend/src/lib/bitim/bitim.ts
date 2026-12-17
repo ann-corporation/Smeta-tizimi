@@ -20,6 +20,8 @@ export type BitimTomon = { rol: TomonRol; nom: string | null; holat: 'faol' | 'k
 export type BitimTafsilot = Omit<BitimQator, 'qarshi_tomon'> & {
   egasimi: boolean; manba_jadval: string; manba_id: number; tomonlar: BitimTomon[];
   bosqichlar: Record<QadamKalit, string>; asboblar: string[];
+  /** Shartnoma summasi (QQS siz): server faqat egasi yoki ruxsat berilgan tomonga yuboradi; bu yerda hisoblanmaydi. */
+  summa_qqs_siz?: number;
 };
 
 /* ───── F7: bitim suhbati kartalari + ikkinchi tomon eshigi (E10_BITIM_ESHIK.md). Matn-only: summa yo'q. ───── */
@@ -93,3 +95,4 @@ export function qadamHolati(h: HolatChizigi | null | undefined): { kalit: QadamK
   const b = new Map((h?.qadamlar ?? []).map((q) => [q.kalit, q.bajarildi]));
   return QADAMLAR.map((k) => ({ kalit: k, holat: b.get(k) ? 'bajarildi' : h?.joriy === k ? 'joriy' : 'kutilmoqda' }));
 }
+
