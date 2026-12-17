@@ -40,14 +40,14 @@ object AsbobKatalog {
         "paket" to Nativ("hujjat", "hujjat"),
         "aylanish" to Nativ("aylanish", "tasdiq"),
         "naryad" to Nativ(androidModul = "naryad"),
-        "rahbar" to Nativ(androidModul = "rahbar"),
+        "rahbar" to Nativ("rahbar", "rahbar"),
         "pul" to Nativ("moliya", "moliya"),
-        "svod" to Nativ(ilovaId = "tomonlar"),
+        "svod" to Nativ("tomonlar", "svod"),
         "qarzdor" to Nativ("qarzdor", "qarzdor"),
         "ombor" to Nativ("ombor", "ombor"),
         "m29" to Nativ("m29", "m29"),
         "taminot" to Nativ("zayavka", "tender"),
-        "xodim" to Nativ(androidModul = "hr"),
+        "xodim" to Nativ("xodim", "xodim"),
     )
 
     const val AI_GURUH = "ai"

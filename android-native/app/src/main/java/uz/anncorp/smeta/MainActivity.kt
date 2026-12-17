@@ -232,6 +232,8 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
                         uz.anncorp.smeta.core.data.NativeTarget.NARX, uz.anncorp.smeta.core.data.NativeTarget.MOLIYA, uz.anncorp.smeta.core.data.NativeTarget.BUXGALTERIYA, uz.anncorp.smeta.core.data.NativeTarget.AOSR,
                         uz.anncorp.smeta.core.data.NativeTarget.TENDER, uz.anncorp.smeta.core.data.NativeTarget.LOGISTIKA, uz.anncorp.smeta.core.data.NativeTarget.HR, uz.anncorp.smeta.core.data.NativeTarget.SOTUV,
                         uz.anncorp.smeta.core.data.NativeTarget.KOMPANIYA -> nav.navigate("modul/" + t.name.lowercase())
+                        uz.anncorp.smeta.core.data.NativeTarget.SVOD -> nav.navigate("svod")
+                        uz.anncorp.smeta.core.data.NativeTarget.XODIM -> nav.navigate("xodim")
                         uz.anncorp.smeta.core.data.NativeTarget.APPROVALS -> nav.navigate("aylanish")
                         else -> nav.navigate("hujjat")
                     }
@@ -275,6 +277,8 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
                 onBack = { nav.popBackStack() }, onOpenObject = { nav.navigate("object/$it") },
             )
         }
+        composable("svod") { uz.anncorp.smeta.feature.svod.SvodScreen(onBack = { nav.popBackStack() }) }
+        composable("xodim") { uz.anncorp.smeta.feature.xodim.XodimScreen(onBack = { nav.popBackStack() }) }
         composable(QABUL) { uz.anncorp.smeta.feature.qabul.QabulScreen(onBack = { nav.popBackStack() }, onPhoto = { nav.navigate("photo/$it") }) }
         composable(PICK_PHOTO) { PickObjectScreen(R.string.mod_photo, onBack = { nav.popBackStack() }) { nav.navigate("photo/$it") } }
         composable("$JARVIS?obyekt={obyekt}", listOf(navArgument("obyekt") { type = NavType.LongType; defaultValue = -1L })) { JarvisScreen(onBack = { nav.popBackStack() }) }

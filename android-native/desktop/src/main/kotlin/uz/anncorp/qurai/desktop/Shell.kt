@@ -93,7 +93,9 @@ object ModNav { @Volatile var go: ((String) -> Unit)? = null }
 /** The pages this app implements: ids are those of the ONE navigation model ([QNav]) shared with Android and the website. */
 enum class Mod(val id: String, val needsObject: Boolean) {
     Today("bugun", false), Objects("obyektlar", false), Smeta("smeta", true), F2("f2", true), Fakt("fakt", true), Foto("foto", true), Nakop("nakop", true),
-    Narx("narx", false), Ombor("ombor", false), M29("m29", true), Money("moliya", false), Docs("hujjat", false), Flow("aylanish", true), Notif("bildirish", false), Settings("sozlama", false);
+    Narx("narx", false), Ombor("ombor", false), M29("m29", true), Money("moliya", false), Docs("hujjat", false), Flow("aylanish", true), Notif("bildirish", false), Settings("sozlama", false),
+    // Tools of the Asboblar catalogue that open on their own screen (before: signed website page): Rahbar paneli, Qarzdorlik, Shartnoma svodi, Xodimlar.
+    Rahbar("rahbar", false), Qarzdor("qarzdor", false), Tomonlar("tomonlar", false), Xodim("xodim", false);
     companion object { val ids: Set<String> = entries.map { it.id }.toSet(); fun of(id: String): Mod = entries.first { it.id == id } }
 }
 
@@ -292,6 +294,10 @@ fun MainScreen(sv: Services, me: SessionUser) {
                         Mod.Flow -> DocsScreen(ctx)
                         Mod.Notif -> NotifScreen(ctx) { unread = 0 }
                         Mod.Settings -> SettingsScreen(ctx)
+                        Mod.Rahbar -> RahbarScreen(ctx)
+                        Mod.Qarzdor -> QarzdorScreen(ctx)
+                        Mod.Tomonlar -> SvodScreen(ctx)
+                        Mod.Xodim -> XodimScreen(ctx)
                     }
                 }
             }

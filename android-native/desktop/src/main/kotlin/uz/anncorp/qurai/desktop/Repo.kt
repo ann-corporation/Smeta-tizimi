@@ -39,6 +39,10 @@ class Repo(private val sv: Services) {
     suspend fun faktJournal(oid: Long) = sv.read("faktjurnal:$oid", { sb(faktJournalRequest(oid)) }, ::parseFaktJournal)
     suspend fun narx(cid: Long) = sv.read("narx:$cid", { sb(narxRequest(cid)) }, ::parseNarx)
     suspend fun debts(cid: Long) = sv.read("qarz:$cid", { sb(debtRequest(cid)) }, ::parseDebts)
+    /** Shartnoma svodi: the site's contract list, the per-contract svod rows, and the xodimlar list (each its own cached read; writes are never cached). */
+    suspend fun liniya(cid: Long) = sv.read("liniya:$cid", { sb(uz.anncorp.smeta.core.data.liniyaRequest(cid)) }) { b -> uz.anncorp.smeta.core.data.parseLiniya(b) }
+    suspend fun svod(cid: Long) = sv.read("svod:$cid", { sb(uz.anncorp.smeta.core.data.svodRequest(cid)) }) { b -> uz.anncorp.smeta.core.data.parseSvod(b) }
+    suspend fun xodimlar(cid: Long) = sv.read("xodimlar:$cid", { sb(uz.anncorp.smeta.core.data.xodimRequest(cid)) }) { b -> uz.anncorp.smeta.core.data.parseXodimlar(b) }
     suspend fun docs(cid: Long, oid: Long) = sv.read("hujjatlar:$cid:$oid", { sv.api.bff(docsPath(cid, oid)) }, ::parseDocs)
     suspend fun warehouses(cid: Long): Loaded<List<Warehouse>> = sv.read("sklad:$cid", { sb(warehousesRequest(cid)) }) { b -> parseSb(b)?.let { parseWarehouses(it.rows) } }
     suspend fun profile() = sv.read("profil", { sv.api.bff("/api/profil") }, ::parseProfile)

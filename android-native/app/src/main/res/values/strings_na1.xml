@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shartnoma svodi (site: Shartnomalar va tomonlar) -->
+    <string name="na1_mod_svod">Shartnoma svodi</string>
+    <string name="na1_mod_svod_d">Shartnoma, bajarilgan va qoldiq summalar</string>
+    <string name="na1_svod_search">Raqam, nom, tomon yoki obyekt</string>
+    <string name="na1_svod_contract_no">Shartnoma № %1$s</string>
+    <string name="na1_svod_main">Asosiy</string>
+    <string name="na1_svod_extra">Qo\'shimcha</string>
+    <string name="na1_svod_current">Joriy summa (QQS bilan)</string>
+    <string name="na1_svod_ds_tag">DS bo\'yicha</string>
+    <string name="na1_svod_sum_excl">Summa (QQSsiz)</string>
+    <string name="na1_svod_vat">QQS</string>
+    <string name="na1_svod_sum_incl">Jami (QQS bilan)</string>
+    <string name="na1_svod_parties">Tomonlar</string>
+    <string name="na1_svod_no_parties">Tomon kiritilmagan.</string>
+    <string name="na1_svod_objects">Obyektlar</string>
+    <string name="na1_svod_ds">Qo\'shimcha kelishuvlar (DS)</string>
+    <string name="na1_svod_f2">Tasdiqlangan F-2</string>
+    <string name="na1_svod_f3">F-3 (sotuv)</string>
+    <string name="na1_svod_pay">To\'lovlar</string>
+    <string name="na1_svod_none">Yo\'q</string>
+    <string name="na1_svod_chain_missing">DS, F-2, F-3 va to\'lov zanjiri o\'qilmadi.</string>
+    <string name="na1_svod_no_object_contract">Asosiy shartnomasiz obyektlar: %1$s. Saytda biriktiring.</string>
+    <string name="na1_svod_edit_web">Shartnomani qo\'shish va tahrirlash — saytda.</string>
+    <string name="na1_svod_empty">Shartnoma yo\'q.</string>
+
+    <!-- Xodimlar (site: HR sahifasi) -->
+    <string name="na1_mod_xodim">Xodimlar</string>
+    <string name="na1_mod_xodim_d">Ro\'yxat, lavozim va obyektga biriktirish</string>
+    <string name="na1_xodim_search">F.I.O yoki lavozim</string>
+    <string name="na1_xodim_add">Xodim qo\'shish</string>
+    <string name="na1_xodim_edit">Tahrirlash</string>
+    <string name="na1_xodim_new">Yangi xodim</string>
+    <string name="na1_xodim_card">Xodim kartasi</string>
+    <string name="na1_xodim_name">F.I.O</string>
+    <string name="na1_xodim_position">Lavozim</string>
+    <string name="na1_xodim_role">Rol</string>
+    <string name="na1_xodim_no_hr">HR kartasi yo\'q</string>
+    <string name="na1_xodim_wage_kind">Maosh turi</string>
+    <string name="na1_xodim_wage_month">Oklad (so\'m/oy)</string>
+    <string name="na1_xodim_wage_day">Kunlik stavka (so\'m)</string>
+    <string name="na1_xodim_wage_base">Maosh bazasi</string>
+    <string name="na1_xodim_piece">Donabay: pul naryad orqali to\'lanadi, tabel bilan takror to\'lanmaydi.</string>
+    <string name="na1_xodim_schedule">Ish grafigi</string>
+    <string name="na1_xodim_days">%1$d kunlik</string>
+    <string name="na1_xodim_scheme">KPI sxemasi</string>
+    <string name="na1_xodim_none">— yo\'q —</string>
+    <string name="na1_xodim_hired">Qabul sanasi</string>
+    <string name="na1_xodim_left">Bo\'shagan sanasi</string>
+    <string name="na1_xodim_date_hint">2026-01-31</string>
+    <string name="na1_xodim_objects">Biriktirilgan obyektlar</string>
+    <string name="na1_xodim_objects_kept">Biriktirilgan obyektlar o\'zgarishsiz saqlanadi (ularni saytda tahrirlang).</string>
+    <string name="na1_xodim_no_objects">Obyekt biriktirilmagan.</string>
+    <string name="na1_xodim_pii_closed">Shaxsiy ma\'lumotlar (PINFL, pasport, telefon) sizga yopiq.</string>
+    <string name="na1_xodim_wage_closed">Maosh bazasi sizga yopiq.</string>
+    <string name="na1_xodim_pinfl">PINFL</string>
+    <string name="na1_xodim_passport">Pasport</string>
+    <string name="na1_xodim_phone">Telefon (+998…)</string>
+    <string name="na1_xodim_address">Manzil</string>
+    <string name="na1_xodim_save">Saqlash</string>
+    <string name="na1_xodim_saving">Saqlanmoqda…</string>
+    <string name="na1_xodim_cancel">Bekor qilish</string>
+    <string name="na1_xodim_saved">Xodim saqlandi</string>
+    <string name="na1_xodim_web_hint">Tabel, KPI va ish haqi — saytda.</string>
+    <string name="na1_xodim_empty">Xodim topilmadi.</string>
+</resources>

@@ -61,6 +61,8 @@ object ModuleCatalog {
         ModuleDef("tender", R.string.mod_tender, R.string.mod_tender_d, ModuleKind.NATIVE, listOf(BOSS, "project.write", "object.write", "procurement.read", "supply.offer"), "module.xarid", target = NativeTarget.TENDER, webPath = "/admin/tender"),
         ModuleDef("logistika", R.string.mod_logistics, R.string.mod_logistics_d, ModuleKind.NATIVE, listOf(BOSS, "project.write", "object.write", "warehouse.read", "procurement.read", "logistics.read"), "module.logistika", target = NativeTarget.LOGISTIKA, webPath = "/admin/logistika"),
         ModuleDef("hr", R.string.mod_hr, R.string.mod_hr_d, ModuleKind.NATIVE, listOf(BOSS, "project.write", "object.write", "hr.read", "machinery.read", "machinery.log"), "module.hr", target = NativeTarget.HR, webPath = "/admin/erp"),
+        ModuleDef("svod", R.string.na1_mod_svod, R.string.na1_mod_svod_d, ModuleKind.NATIVE, listOf(BOSS, "financial.read", "project.write", "object.write"), "module.loyiha", target = NativeTarget.SVOD, webPath = "/admin/shartnoma-liniya"),
+        ModuleDef("xodim", R.string.na1_mod_xodim, R.string.na1_mod_xodim_d, ModuleKind.NATIVE, listOf("hr.read", "hr.tabel.write", "payroll.read"), "module.erp", target = NativeTarget.XODIM, webPath = "/admin/hr"),
         ModuleDef("sotuv", R.string.mod_sales, R.string.mod_sales_d, ModuleKind.NATIVE, listOf("sales.read"), "module.sotuv", target = NativeTarget.SOTUV, webPath = "/admin/sotuv"),
         ModuleDef("kompaniya", R.string.mod_company, R.string.mod_company_d, ModuleKind.NATIVE, listOf(BOSS, "company.member.manage", "company.profile.update"), target = NativeTarget.KOMPANIYA, webPath = "/admin/kompaniya"),
     )
