@@ -138,17 +138,22 @@ class QobiqTopKlient(private val api: BffApi) {
 }
 
 /** Ctrl+K palitrasi / Android qidiruvi: obyekt (SINOV yashirin) va asbob nomi bo'yicha guruhlangan natija (saytdagi `qidiruvNatijasi`), lotin/kirill bir xil. */
-data class QidiruvNatija(val obyektlar: List<Pair<Long, String>>, val asboblar: List<AsbobTavsif>) {
-    val bosh: Boolean get() = obyektlar.isEmpty() && asboblar.isEmpty()
+data class QidiruvNatija(val obyektlar: List<Pair<Long, String>>, val asboblar: List<AsbobTavsif>, val bitimlar: List<QobiqBitimKabinet> = emptyList()) {
+    val bosh: Boolean get() = obyektlar.isEmpty() && asboblar.isEmpty() && bitimlar.isEmpty()
 }
 
 object QobiqQidiruv {
-    fun qidir(q: String, obyektlar: List<Pair<Long, String>>, asboblar: List<AsbobTavsif>, cheklov: Int = 6): QidiruvNatija {
+    /**
+     * [bitimKabinetlar] — Bitim ichidagi 13 kabinet (`QobiqBitim.kabinetlar()`): nomi bo'yicha, shuningdek «bitim» so'zi bilan hammasi topiladi.
+     * Natijadagi kabinet bosilganda native bitim ekrani shu kabinet filtri bilan ochiladi.
+     */
+    fun qidir(q: String, obyektlar: List<Pair<Long, String>>, asboblar: List<AsbobTavsif>, cheklov: Int = 6, bitimKabinetlar: List<QobiqBitimKabinet> = emptyList()): QidiruvNatija {
         val s = searchKey(q)
         if (s.isEmpty()) return QidiruvNatija(emptyList(), emptyList())
         return QidiruvNatija(
             obyektlar.filter { !SuhbatRoyxat.sinovNomiMi(it.second) && searchKey(it.second).contains(s) }.take(cheklov),
             asboblar.filter { !it.keyin && searchKey(it.nom + " " + it.tavsif).contains(s) }.take(cheklov),
+            bitimKabinetlar.filter { searchKey(QobiqBitim.GURUH_NOMI + " " + it.nom + " " + it.sahifa).contains(s) },
         )
     }
 }

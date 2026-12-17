@@ -126,6 +126,13 @@ fun HomeScreen(
     var cabinetSheet by rememberSaveable { mutableStateOf(false) }
     var searchSheet by rememberSaveable { mutableStateOf(false) }
     var asbobQuery by rememberSaveable { mutableStateOf("") }
+    // Native Bitim screen (Asboblar «Bitimlar», Suhbat button, search): bitimKab = the cabinet filter of the registry (null = all deals).
+    var bitimOpen by rememberSaveable { mutableStateOf(false) }
+    var bitimKab by rememberSaveable { mutableStateOf<String?>(null) }
+    val openBitim: (uz.anncorp.smeta.core.qobiq.QobiqBitim.Kirish) -> Unit = { k ->
+        bitimKab = (k as? uz.anncorp.smeta.core.qobiq.QobiqBitim.Kirish.Kabinet)?.kabinet?.kod
+        bitimOpen = true
+    }
     val workspace by vm.workspace.collectAsStateWithLifecycle()
     // F3 push: WS faqat ilova oldingi planda; Bosh nishoni — suhbatlardagi o'qilmaganlar (push'dan).
     val push by vm.pushHolat.collectAsStateWithLifecycle()
@@ -171,8 +178,16 @@ fun HomeScreen(
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.home_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                state.qobiq && tab == ASBOB_TAB -> QobiqAsboblarA(onNative = { routeNative(it, { t -> tab = t }, onPickFakt, onPickPhoto, onJarvis, onRahbar, onZayavka, onModule) }, onJarvis = onJarvis, query = asbobQuery)
-                state.qobiq && tab == SUHBAT_TAB -> uz.anncorp.smeta.feature.suhbat.SuhbatBosh(onOpenObject = openObject) {}
+                state.qobiq && bitimOpen -> { BackHandler { bitimOpen = false }; uz.anncorp.smeta.feature.bitim.BitimScreen(state.selected?.companyId, bitimKab, onOrqaga = { bitimOpen = false }) }
+                state.qobiq && tab == ASBOB_TAB -> QobiqAsboblarA(onNative = { routeNative(it, { t -> tab = t }, onPickFakt, onPickPhoto, onJarvis, onRahbar, onZayavka, onModule) }, onJarvis = onJarvis, onBitim = openBitim, query = asbobQuery)
+                state.qobiq && tab == SUHBAT_TAB -> Column(Modifier.fillMaxSize()) {
+                    val tilS = androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0].language
+                    uz.anncorp.qurai.ui.components.QButton(
+                        SiteI18n.t(uz.anncorp.smeta.core.qobiq.QobiqBitim.GURUH_NOMI, tilS), { openBitim(uz.anncorp.smeta.core.qobiq.QobiqBitim.Kirish.Royxat) },
+                        Modifier.padding(horizontal = 12.dp, vertical = 4.dp), kind = uz.anncorp.qurai.ui.components.QButtonKind.Secondary, icon = QIcons.FileSignature,
+                    )
+                    Box(Modifier.weight(1f)) { uz.anncorp.smeta.feature.suhbat.SuhbatBosh(onOpenObject = openObject) {} }
+                }
                 state.qobiq && tab == AI_TAB -> QobiqAiTab(onJarvis)
                 tab == OMBOR_TAB -> { BackHandler { tab = 0 }; uz.anncorp.smeta.feature.ombor.OmborSkladScreen(onZayavka, onM29) }
                 tab == 4 -> ProfileScreen(state, onTheme = vm::setTheme, onSwitch = { sheet = true }, onSignOut = vm::requestSignOut, onInvite = onInvite, onInvites = onInvites, onSettings = onSettings, onQobiq = vm::setQobiq)
@@ -195,7 +210,7 @@ fun HomeScreen(
                 val keyboardOpen = androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
                 QQobiqShell(
                     places, selected = qobiqKodOf(tab),
-                    onSelect = { id -> qobiqTabOf(id)?.let { tab = it } ?: ust.ochVeb(QobiqIlova.biletYol(id), "/q/$id") { ctxK.brauzerdaOch(it) } },
+                    onSelect = { id -> bitimOpen = false; qobiqTabOf(id)?.let { tab = it } ?: ust.ochVeb(QobiqIlova.biletYol(id), "/q/$id") { ctxK.brauzerdaOch(it) } },
                     bottomItems = bottom,
                     modifier = Modifier.navigationBarsPadding(), showBar = !keyboardOpen, badges = mapOf("bosh" to push.oqilmagan),
                 ) { content() }
@@ -204,7 +219,7 @@ fun HomeScreen(
     }
 
     if (cabinetSheet) workspace?.let { w -> CabinetSheet(w.cabinets, onPick = { vm.chooseCabinet(it); cabinetSheet = false }, onDismiss = { cabinetSheet = false }) }
-    if (searchSheet) QobiqQidiruvSheet(onObyekt = { searchSheet = false; openObject(it) }, onAsbob = { a -> searchSheet = false; asbobQuery = a.nom; tab = ASBOB_TAB }, onYop = { searchSheet = false })
+    if (searchSheet) QobiqQidiruvSheet(onObyekt = { searchSheet = false; openObject(it) }, onAsbob = { a -> searchSheet = false; asbobQuery = a.nom; tab = ASBOB_TAB }, onBitim = { k -> searchSheet = false; openBitim(k) }, onYop = { searchSheet = false })
     if (sheet) WorkplaceSheet(if (state.qobiq) qobiqIshJoylari(state.workplaces, state.selected?.companyId) else state.workplaces, state.selected, onPick = { vm.select(it); sheet = false }, onDismiss = { sheet = false })
     SignOutDialog(signOut, onSend = vm::sendThenSignOut, onKeep = vm::keepAndSignOut, onDelete = vm::deleteAndSignOut, onCancel = vm::cancelSignOut)
 }
