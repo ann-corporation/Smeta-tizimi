@@ -29,6 +29,24 @@ class QobiqParitetTest {
         vebdaQoladi.forEach { id -> assertEquals(id, AsbobKatalog.Yol.VEB, AsbobKatalog.yol(AsbobKatalog.asboblar.first { it.id == id }, Mod.ids)) }
     }
 
+    /** Hech bir asbob jim yo'qolmaydi: har biri Windows'da o'z ekrani, veb sahifa yoki AI orqali ochiladi; «Keyin» faqat reestrning o'zi shunday belgilaganlari. */
+    @Test fun har_asbob_windowsda_ochiladi_yoki_reestrda_keyin() {
+        val keyin = AsbobKatalog.asboblar.filter { AsbobKatalog.yol(it, Mod.ids) == AsbobKatalog.Yol.KEYIN }.map { it.id }
+        val reestrKeyin = QobiqIlova.reestr.asbobKatalog.asboblar.filter { it.keyin || it.sahifalar.isEmpty() }.map { it.kod }
+        assertEquals("Windows'da jim yo'qolgan asbob bor", reestrKeyin, keyin)
+        val yollar = AsbobKatalog.asboblar.groupBy { AsbobKatalog.yol(it, Mod.ids) }
+        assertEquals(setOf(AsbobKatalog.Yol.NATIV, AsbobKatalog.Yol.VEB, AsbobKatalog.Yol.AI, AsbobKatalog.Yol.KEYIN), yollar.keys)
+        // Veb yo'lidagi har asbobning sayt sahifasi bor (bosilganda openWebSigned ochadi).
+        yollar[AsbobKatalog.Yol.VEB].orEmpty().forEach { assertTrue("${it.id}: sayt sahifasi yo'q", it.veb != null) }
+    }
+
+    @Test fun yangi_qobiq_standart_faqat_aniq_off_eski_menyu() {
+        assertTrue(qobiqBoshlangich(null))
+        assertTrue(qobiqBoshlangich("on"))
+        assertTrue(qobiqBoshlangich(""))
+        assertTrue(!qobiqBoshlangich("off\n"))
+    }
+
     /** Rail reestrdan: Windows'da Pult yo'q, Kompaniya faqat ruxsatliga, qolganlari hammaga. */
     @Test fun rail_reestrdan_pultsiz() {
         assertEquals(listOf("bosh", "suhbat", "asboblar", "ai", "men"), QobiqBolimKorinish.rail("windows", QobiqKontekst()).map { it.kod })

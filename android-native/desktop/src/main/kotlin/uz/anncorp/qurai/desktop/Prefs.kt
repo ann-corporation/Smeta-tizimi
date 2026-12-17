@@ -28,6 +28,9 @@ object TreePrefs {
     }
 }
 
+/** qobiq.txt content -> shell on/off: only an explicit "off" (the user went back to the classic menu) keeps the old menu; no file or anything else = new shell. */
+internal fun qobiqBoshlangich(fayl: String?): Boolean = fayl?.trim() != "off"
+
 /** Small per-user choices of the Windows app (kept in %APPDATA%\QURAI): the colour theme (theme.txt, dark like the site by default) and the language (lang.txt: uz | ru). */
 object DesktopPrefs {
     private val file = java.io.File(AppPaths.root, "theme.txt")
@@ -40,9 +43,9 @@ object DesktopPrefs {
         private set
     fun chooseLang(v: String) { if (v !in I18n.languages) return; lang = v; runCatching { langFile.writeText(v) } }
 
-    /** New Telegram-like shell (rail: Bosh / Asboblar, like the site's `/q`). Opt-in like the website's superadmin gate; the classic 7-section menu stays the default until the owner approves (qobiq.txt: on | off). */
+    /** Telegram-like shell (Variant A, like the site's `/q`) is the DEFAULT; Settings keeps the switch back to the classic menu (qobiq.txt: on | off; no file = on). */
     private val qobiqFile = java.io.File(AppPaths.root, "qobiq.txt")
-    var qobiq by mutableStateOf(runCatching { qobiqFile.readText().trim() == "on" }.getOrDefault(false))
+    var qobiq by mutableStateOf(qobiqBoshlangich(runCatching { qobiqFile.readText() }.getOrNull()))
         private set
     fun chooseQobiq(v: Boolean) { qobiq = v; runCatching { qobiqFile.writeText(if (v) "on" else "off") } }
 }

@@ -301,7 +301,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
     }) else null
     if (qobiq) {
         // Variant A (Telegram): the rail is built from the shared registry v3 (`bolimlar("windows")`, filtered by `kim`), not a hard-coded list: Pult is web-only, Kompaniya
-        // has no screen of its own yet (opens the signed site page). Titles come from the site's i18n copy. Asboblar = the groups of the registry catalogue (AsbobKatalog).
+        // is [KompaniyaBolim] (Rekvizit / A'zolar native, the rest the signed site page). Titles come from the site's i18n copy. Asboblar = the groups of the registry catalogue (AsbobKatalog).
         val kontekst = QobiqBolimKorinish.kontekst(p)
         val bolimlar = remember(kontekst) { QobiqBolimKorinish.rail("windows", kontekst) }
         val railItems = remember(lang, bolimlar) { bolimlar.map { QRailItem(it.kod, SiteI18n.t(it.nom, lang), QIcons.byName[it.belgi] ?: QIcons.House) } }        // F2: same tab structure as the site's Obyekt page (Smeta va fakt, Fakt, Hujjatlar, Bitimlar). Windows has own screens for all but Bitimlar (Boshqa's F-2/Pul/Ombor are separate tabs here);
@@ -315,7 +315,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
                 when (id) {
                     "bosh" -> openMod(Mod.Today.id)
                     "men" -> openMod(Mod.Settings.id)
-                    "kompaniya" -> uiScope.launch { openWebSigned(sv, "kompaniya") }
+                    "kompaniya" -> { qSection = "kompaniya"; qTool = false }
                     "asboblar" -> { qSection = "asboblar"; qTool = false }
                     "ai" -> { qSection = "ai"; focusTick++ }
                     else -> qSection = id
@@ -331,6 +331,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
                 qSection == "suhbat" -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
                     SuhbatBosh(sv, list, tick, { id -> applyScope(scope.copy(obyektId = id)); openMod(Mod.Objects.id) }) {}
                 }
+                qSection == "kompaniya" -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) { KompaniyaBolim(sv, p, tick) }
                 qSection == "ai" -> if (p != null) Box(Modifier.fillMaxSize()) { jarvisPanel() } else QLoading()
                 qSection == "asboblar" && !qTool -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
                     QAsboblar(
