@@ -31,8 +31,12 @@ export function sessiyaBekorQilingan(sess: Pick<Sess, 'exp'>, bekor: number | un
  *  bunday holatda javob 401 bo'lishi kerak (qayta kirish), 503 emas (qayta urinish). Kalit — roleAuthority'ga berilgan sess obyekti. */
 const yaroqsizSessiyalar = new WeakSet<object>();
 type DbVakolat = { authority: Sess | null; bekor?: number; yaroqsiz?: boolean };
-const vakolatUchishda = new Map<number, Promise<DbVakolat>>();
+type UchishYozuv = { t0: number; p: Promise<DbVakolat> };
+const vakolatUchishda = new Map<number, UchishYozuv>();
 export const AUTHORITY_UMUMIY_MUDDAT_MS = 12_000;
+/** Qo'shilgan so'rov umumiy va'dani O'Z taymeri bilan (qolgan muddat + zaxira) kutadi: odatda umumiy va'da o'zi avval hal
+ *  bo'ladi; faqat yaratgan so'rov uzilib, uning taymeri o'lgan bo'lsa shu taymer ishlaydi va so'rov o'zi yangidan so'raydi. */
+export const AUTHORITY_QOSHILISH_ZAXIRA_MS = 500;
 export function sessiyaYaroqsizmi(sess: object | null | undefined): boolean { return !!sess && yaroqsizSessiyalar.has(sess); }
 /** Yaroqsiz sessiya uchun yagona javob: 401 + cookie tozalanadi. */
 export function yaroqsizSessiyaJavob(): Response {
@@ -52,16 +56,31 @@ export async function roleAuthority(sess: Sess, env: { SUPABASE_URL: string; SUP
   }
   // Single-flight: bir sahifa yuklanishi o'nlab parallel /api so'rov yuboradi; kesh sovuq bo'lsa har biri alohida t2_men_v1
   // (~200 ms DB) chaqirardi. Endi bir foydalanuvchi uchun bitta uchishdagi so'rov hammaga umumiy; xato ham umumiy, keshlanmaydi.
-  let uchishda = vakolatUchishda.get(id);
-  if (!uchishda) {
-    // Qattiq umumiy chegara: osilgan va'da Map'da qolib, shu foydalanuvchining keyingi so'rovlarini zaharlamasin (o'zi tozalanadi).
-    const p: Promise<DbVakolat> = sbMuddat('t2_men_v1', roleAuthorityDb(sess, env), AUTHORITY_UMUMIY_MUDDAT_MS)
+  // ⚠️ L0 2026-12-17 (prod hodisa): Workers'da va'dani YARATGAN so'rov uzilsa (mijoz bekor qildi), uning fetch va taymerlari
+  // ham bekor bo'ladi — umumiy va'da HECH QACHON hal bo'lmaydi va .finally ishlamaydi. Natija: shu foydalanuvchining shu
+  // isolate'dagi barcha keyingi so'rovlari cheksiz osilardi. Endi: (1) eskirgan yozuv vaqt bo'yicha almashtiriladi;
+  // (2) qo'shilgan har so'rov O'Z taymeri bilan kutadi va muddat o'tsa o'zi yangidan so'raydi.
+  const yangiUchish = (): UchishYozuv => {
+    const y: UchishYozuv = { t0: Date.now(), p: undefined as unknown as Promise<DbVakolat> };
+    y.p = sbMuddat('t2_men_v1', roleAuthorityDb(sess, env), AUTHORITY_UMUMIY_MUDDAT_MS)
       .catch((): DbVakolat => ({ authority: null })) // fail closed: timeout = vakolat yo'q (503), hech qachon ruxsat emas
-      .finally(() => { if (vakolatUchishda.get(id) === p) vakolatUchishda.delete(id); });
-    uchishda = p;
-    vakolatUchishda.set(id, uchishda);
+      .finally(() => { if (vakolatUchishda.get(id) === y) vakolatUchishda.delete(id); });
+    vakolatUchishda.set(id, y);
+    return y;
+  };
+  let y = vakolatUchishda.get(id);
+  if (y && Date.now() - y.t0 >= AUTHORITY_UMUMIY_MUDDAT_MS) { vakolatUchishda.delete(id); y = undefined; }
+  let natija: DbVakolat;
+  if (!y) natija = await yangiUchish().p;
+  else {
+    const bor = y;
+    const qolgan = Math.max(1000, AUTHORITY_UMUMIY_MUDDAT_MS - (Date.now() - bor.t0) + AUTHORITY_QOSHILISH_ZAXIRA_MS);
+    natija = await sbMuddat('t2_men_v1', bor.p, qolgan).catch((): Promise<DbVakolat> => {
+      if (vakolatUchishda.get(id) === bor) vakolatUchishda.delete(id);
+      return yangiUchish().p;
+    });
   }
-  const { authority: yangi, bekor, yaroqsiz } = await uchishda;
+  const { authority: yangi, bekor, yaroqsiz } = natija;
   if (yaroqsiz) yaroqsizSessiyalar.add(sess);
   if (yangi) {
     if (vakolatKesh.size > 5000) vakolatKesh.clear();
