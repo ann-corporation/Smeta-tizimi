@@ -9,6 +9,7 @@
 import { matnSora } from '../../umumiy/ui/Tasdiq';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Paperclip } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
@@ -281,7 +282,8 @@ function Boglanishlar({ kompaniyaId, toplam, boglanishlar, yangila }: { kompaniy
 export default function ChizmaReestri() {
   const { joriy } = useKompaniya();
   const kompaniyaId = joriy?.id ?? null;
-  const qidiruv = useMemo(() => new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search), []);
+  const { search } = useLocation();
+  const qidiruv = useMemo(() => new URLSearchParams(search), [search]);
   const [toplamlar, setToplamlar] = useState<ToplamKorinishi[] | null>(null);
   const [boglanishlar, setBoglanishlar] = useState<Boglanish[]>([]);
   const [aloqalar, setAloqalar] = useState<Aloqa[]>([]);
