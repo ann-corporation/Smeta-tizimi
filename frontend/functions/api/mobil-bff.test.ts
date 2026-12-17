@@ -507,4 +507,18 @@ describe('mobil BFF: kompaniya bolimi (native)', () => {
     expect(yolRuxsat(u('/api/kompaniya-sozlama'), 'GET', undefined)).toBe(false);
     expect(yolRuxsat(u('/api/kompaniya-sozlama'), 'POST', { kompaniya_id: 7 })).toBe(true);
   });
+  it('mutaxassis: faqat kompaniya tomoni (kelgan/mutaxassislar o\'qish, taklif_javob/ochiq_profil yozish); mutaxassisning o\'z profili yopiq', () => {
+    expect(MOBIL_PATH.test('/api/mutaxassis?bolim=kelgan&kompaniya_id=7')).toBe(true);
+    expect(MOBIL_PATH.test('/api/mutaxassis-x')).toBe(false);
+    for (const b of ['kelgan', 'mutaxassislar']) expect(yolRuxsat(u(`/api/mutaxassis?bolim=${b}&kompaniya_id=7`), 'GET', undefined)).toBe(true);
+    for (const b of ['profil', 'yuborilgan', 'topish', '']) expect(yolRuxsat(u(`/api/mutaxassis?bolim=${b}`), 'GET', undefined)).toBe(false);
+    for (const amal of ['taklif_javob', 'ochiq_profil']) expect(yolRuxsat(u('/api/mutaxassis'), 'POST', { amal, kompaniya_id: 7 })).toBe(true);
+    for (const amal of ['profil_saqla', 'taklif_yubor', 'taklif_bekor', '']) expect(yolRuxsat(u('/api/mutaxassis'), 'POST', { amal })).toBe(false);
+  });
+  it('tomon: faoliyat (katalog) o\'qish va faoliyat_saqla yozish ochiq; katalog qidiruvi va hamkor yozuvlari yopiq', () => {
+    expect(yolRuxsat(u('/api/tomon?bolim=faoliyat&kompaniya_id=7'), 'GET', undefined)).toBe(true);
+    expect(yolRuxsat(u('/api/tomon'), 'POST', { amal: 'faoliyat_saqla', kompaniya_id: 7 })).toBe(true);
+    for (const b of ['katalog', 'hamkorlar', 'tomon_profil']) expect(yolRuxsat(u(`/api/tomon?bolim=${b}&kompaniya_id=7`), 'GET', undefined)).toBe(false);
+    for (const amal of ['hamkor', 'taklif']) expect(yolRuxsat(u('/api/tomon'), 'POST', { amal })).toBe(false);
+  });
 });
