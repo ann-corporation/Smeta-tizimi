@@ -192,6 +192,9 @@ const AMALLAR = {
   token_referal_kod_ol_v1: { rpc: 't2_token_referal_kod_ol_v1' },
   token_referal_bogla_v1: { rpc: 't2_token_referal_bogla_v1' },
   token_referal_bekor_v1: { rpc: 't2_token_referal_bekor_v1' },
+  /* Egasi 18.12: obuna so'rovi (SINOV — superadmin pultda tasdiqlaydi) va «ortiqcha uchun balansdan yechish» kaliti. Actor sessiyadan. */
+  obuna_sorov_v1: { rpc: 't2_obuna_sorov_v1' },
+  obuna_ortiqcha_v1: { rpc: 't2_obuna_ortiqcha_v1' },
   /* Egasi 2026-10-02: token sotib olish so'rovi (o'tkazma; superadmin tasdiqlaydi — /api/boshqaruv). */
   tolov_sorov_yarat_v1: { rpc: 't2_tolov_sorov_yarat_v1' },
   token_toldir_v1: { rpc: 't2_token_toldir_v1' },
@@ -1041,6 +1044,18 @@ export const onRequestPost: PagesFunction<{
     } else if (amal === 'token_referal_bogla_v1') {
       if (!sess.foydalanuvchi_id || typeof so.kod !== 'string' || !so.kod.trim()) return Response.json({ ok: false, error: 'Taklif kodi talab qilinadi.' }, { status: 400 });
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kod: String(so.kod).trim().slice(0, 32), p_tur: 'foydalanuvchi', p_operation_id: uuidRe.test(String(so.operation_id || '')) ? so.operation_id : null };
+    } else if (amal === 'obuna_sorov_v1') {
+      const orin = so.orinlar == null || so.orinlar === '' ? 1 : Number(so.orinlar);
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || typeof so.reja_kod !== 'string' || !/^[a-z][a-z0-9_]{1,30}$/.test(so.reja_kod)
+          || !['oylik', 'yillik'].includes(String(so.davr)) || !Number.isInteger(orin) || orin < 1 || orin > 1000) {
+        return Response.json({ ok: false, error: 'Reja, davr, o\'rinlar va operatsiya talab qilinadi.' }, { status: 400 });
+      }
+      yuk = { p_kompaniya_id: so.kompaniya_id, p_actor_id: sess.foydalanuvchi_id, p_reja_kod: so.reja_kod, p_davr: String(so.davr), p_orinlar: orin, p_operation_id: so.operation_id };
+    } else if (amal === 'obuna_ortiqcha_v1') {
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || typeof so.ruxsat !== 'boolean') {
+        return Response.json({ ok: false, error: 'Ruxsat (ha/yo\'q) va operatsiya talab qilinadi.' }, { status: 400 });
+      }
+      yuk = { p_kompaniya_id: so.kompaniya_id, p_actor_id: sess.foydalanuvchi_id, p_ruxsat: so.ruxsat, p_operation_id: so.operation_id };
     } else if (amal === 'token_referal_bekor_v1') {
       if (!sess.foydalanuvchi_id || !Number.isSafeInteger(Number(so.referal_id)) || Number(so.referal_id) <= 0 || typeof so.sabab !== 'string') {
         return Response.json({ ok: false, error: 'Referal va sabab talab qilinadi.' }, { status: 400 });

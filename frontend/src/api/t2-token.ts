@@ -15,6 +15,7 @@ import { yangiOperationId, yozAmali, type AktNatija } from './supabase';
 import { t } from '../i18n/til';
 import { tokenYetmaydiBelgila } from '../lib/token-yetmaydi';
 import { balansOzgardi } from '../lib/token/balans-signal';
+import { limitTugadiMatni } from './t2-obuna';
 
 export type TokenAmal = 'smeta_import' | 'f2_import' | 'katalog_import' | 'f2_qoralama' | 'f2_hujjat' | 'hujjat' | 'ai_kirish' | 'ai_chiqish';
 export type TokenNarx = {
@@ -71,7 +72,9 @@ export function narxHisob(n: TokenNarx | undefined, birlikSoni: number, s: Pick<
 
 export type SarfNatija = AktNatija & { code?: string; sarflandi?: number; balans?: number; kerak?: number; bepul_takror?: boolean; hisob?: NarxTafsilot;
   /** Isbotli kvitansiya (yangi yechim yoki MAVJUD kvitansiya — o'zgarmagan mazmun qayta yechilmaydi) va QQS foizi (yagona manba: server sozlamasi). */
-  kvitansiya_id?: number | null; qqs_foiz?: number | string | null };
+  kvitansiya_id?: number | null; qqs_foiz?: number | string | null;
+  /** LIMIT_TUGADI (obuna limiti): qaysi oyna va qachon tiklanadi. */
+  tiklanadi?: string | null; oyna?: string | null };
 
 /** Kvitansiya (t2_token_kvitansiya): faqat xesh + narx; payload yo'q. narx_som — QQS siz. */
 export type TokenKvitansiya = {
@@ -144,8 +147,9 @@ export function tolovSorovYarat(p: { kompaniyaId: number; paketKod: string; usul
 export { mazmunXeshi } from './mazmun-xesh';
 
 /** Xatoni foydalanuvchi tiliga. */
-export function tokenXato(r: { code?: string; error?: string; xabar?: string; kerak?: number; balans?: number } | null | undefined): string {
+export function tokenXato(r: { code?: string; error?: string; xabar?: string; kerak?: number; balans?: number; tiklanadi?: string | null; oyna?: string | null } | null | undefined): string {
   const m = `${r?.code ?? ''} ${r?.error ?? ''}`;
+  if (/LIMIT_TUGADI/.test(m)) return limitTugadiMatni(r);
   if (/TOKEN_YETMAYDI/.test(m)) return tokenYetmaydiBelgila(t('Token yetmaydi: bu amalga {k} token kerak, hisobingizda {b} ta. Hisobni to‘ldirib, qayta bosing.', { k: r?.kerak ?? '?', b: r?.balans ?? '?' }));
   if (/SUPERADMIN_KERAK/.test(m)) return 'Bu amal faqat superadmin uchun.';
   if (/IZOH_MAJBURIY/.test(m)) return 'Izoh majburiy (to‘lov raqami yoki sabab).';

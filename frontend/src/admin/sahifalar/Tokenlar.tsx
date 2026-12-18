@@ -11,6 +11,7 @@ import { TolovNatija } from './TolovNatija';
 import { qqsBilan, sonMatn } from '../../lib/kvitansiya/qqs';
 import { TokenKvitansiyalar } from './TokenKvitansiyalar';
 import { SchetBolim } from './SchetBolim';
+import { ObunaBolim } from './ObunaBolim';
 import { SinovToldirish } from '../../components/sinov/SinovToldirish';
 import { SINOV_REJIMI } from '../../lib/sayt/rekvizit';
 import { t, tilLocale } from '../../i18n/til';
@@ -188,6 +189,8 @@ export function Tokenlar() {
               {f2Misol && <span className="text-text">{t('Masalan: F2 (213 hisoblangan katak) = {s} soʻm = {n} token', { s: son(f2Misol.yakuniy_som), n: son(f2Misol.token) })}{qqsQo(f2Misol.yakuniy_som, qqs)}</span>}
             </div>
           </details>
+
+          <ObunaBolim kid={kid} />
 
           <section className="fz-card p-4" aria-label={t('Token sotib olish')}>
             <h2 className="mb-2 flex items-center gap-2 text-[14px] font-semibold text-text"><CreditCard size={15} className="text-accent" />{t('Token sotib olish')}</h2>

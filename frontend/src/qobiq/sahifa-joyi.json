@@ -121,6 +121,7 @@
         "foydalanuvchilar": { "joy": { "tur": "sozlama", "qatlam": "pult", "kod": "foydalanuvchilar" } },
         "kompaniyalar": { "joy": { "tur": "sozlama", "qatlam": "pult", "kod": "kompaniyalar" } },
         "tolovlar": { "joy": { "tur": "sozlama", "qatlam": "pult", "kod": "tarif" } },
+        "obuna": { "joy": { "tur": "sozlama", "qatlam": "pult", "kod": "tarif" } },
         "token": { "joy": { "tur": "sozlama", "qatlam": "pult", "kod": "tarif" } },
         "audit": { "joy": { "tur": "sozlama", "qatlam": "pult", "kod": "audit" } },
         "sozlamalar": { "joy": { "tur": "sozlama", "qatlam": "pult", "kod": "tarif" } },

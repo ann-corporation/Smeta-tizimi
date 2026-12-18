@@ -24,6 +24,7 @@ import { yangiOperationId } from '../../api/supabase';
 import { boshqaruvOqi, boshqaruvYoz, type BStirKompaniya, type BAudit, type BFoydalanuvchi, type BKompaniya, type BSagaKutilmoqda, type BTokenDaftar, type BTolov, type BUmumiy } from '../../api/t2-boshqaruv';
 import { markazOl, ustamaBelgila } from '../../api/t2-agent-ish';
 import { PultBolimi } from './pult/PultBolimi';
+import { ObunaPult } from './pult/ObunaPult';
 import { KamchilikNavbat } from './pult/KamchilikNavbat';
 import { SchetlarPult } from './pult/SchetlarPult';
 import { ShubhaliRoyxatlar } from './pult/ShubhaliRoyxatlar';
@@ -42,13 +43,14 @@ const vaqt = (s: string) => new Date(s).toLocaleString('ru-RU', { dateStyle: 'sh
 const ROLLAR = ['superadmin', 'admin', 'boss', 'rahbar', 'bugalter', 'pto', 'prorab', 'kuzatuvchi'];
 const TUR_NOMI: Record<string, string> = { oylik: 'Oylik', toldirish: 'To‘lov', bonus: 'Bonus', sarf: 'Sarf', qaytarish: 'Qaytarish', tuzatish: 'Tuzatish' };
 
-type Bolim = 'pult' | 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'tolovlar' | 'token' | 'audit' | 'sozlamalar' | 'funksiyalar' | 'ai' | 'kamchilik' | 'schetlar' | 'shubhali' | 'muhandis' | 'katalog' | 'telegram';
+type Bolim = 'pult' | 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'tolovlar' | 'obuna' | 'token' | 'audit' | 'sozlamalar' | 'funksiyalar' | 'ai' | 'kamchilik' | 'schetlar' | 'shubhali' | 'muhandis' | 'katalog' | 'telegram';
 const BOLIMLAR: { id: Bolim; nom: string; Ikonka: typeof Users }[] = [
   { id: 'pult', nom: 'Pult', Ikonka: Gauge },
   { id: 'umumiy', nom: 'Umumiy', Ikonka: Activity },
   { id: 'foydalanuvchilar', nom: 'Foydalanuvchilar', Ikonka: Users },
   { id: 'kompaniyalar', nom: 'Kompaniyalar', Ikonka: Building2 },
   { id: 'tolovlar', nom: 'Toʻlovlar', Ikonka: CreditCard },
+  { id: 'obuna', nom: 'Obuna', Ikonka: Crown },
   { id: 'token', nom: 'Token hisobi', Ikonka: Coins },
   { id: 'audit', nom: 'Audit', Ikonka: FileSearch },
   { id: 'sozlamalar', nom: 'Sozlamalar', Ikonka: Settings },
@@ -664,6 +666,7 @@ export default function BoshqaruvPanel() {
       {bolim === 'foydalanuvchilar' && <Foydalanuvchilar kompaniyalar={komp.d ?? []} />}
       {bolim === 'kompaniyalar' && <Kompaniyalar d={komp.d} xato={komp.xato} yukla={() => void komp.yukla()} />}
       {bolim === 'tolovlar' && <Tolovlar />}
+      {bolim === 'obuna' && <ObunaPult />}
       {bolim === 'token' && <TokenHisobi kompaniyalar={komp.d ?? []} />}
       {bolim === 'audit' && <Audit kompaniyalar={komp.d ?? []} />}
       {bolim === 'sozlamalar' && <Sozlamalar kompaniyaId={joriy?.id ?? null} />}

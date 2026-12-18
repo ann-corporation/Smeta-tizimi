@@ -20,6 +20,7 @@ import { initsiallar } from '../components/akkaunt/akkaunt-lib';
 import { t } from '../i18n/til';
 import { balansMatni, balansSoni, shaxsiyIshJoyi } from './balans';
 import { bolimIkoni } from './ikonlar';
+import { LimitHalqa } from './LimitHalqa';
 import { sahifaQidiruv, type SahifaQidiruv } from './sahifaJoyi';
 import { QOBIQ_REESTR, asboblarPanjarasi, korinadiganIshJoylari, qobiqTanlovQoy, type QoshishKorinadi } from './reestr';
 import { qatlamKorinadi } from './sozlama/ruxsat';
@@ -79,6 +80,7 @@ export function Balanslar() {
   const stil = (tolaydi: boolean) => `flex min-h-10 min-w-0 flex-col justify-center px-2 text-left leading-tight hover:bg-surface-3 sm:px-3 ${tolaydi ? 'bg-accent-soft' : ''}`;
   const yorliq = (tolaydi: boolean) => `text-[11px] font-semibold uppercase tracking-wide ${tolaydi ? 'text-accent-text' : 'text-text-dim'}`;
   return (
+    <div className="flex flex-shrink-0 items-center gap-1">
     <div className="flex flex-shrink-0 items-stretch overflow-hidden rounded-[10px] border border-border" data-testid="qobiq-balanslar">
       <button type="button" onClick={och} className={stil(menTolaydi)} title={t('Shaxsiy hisob (shaxsiy ish joyi balansi)')} aria-label={`${t('Men')}: ${balansMatni(men.data)}`} data-testid="balans-men">
         <span className={yorliq(menTolaydi)}><Coins size={14} aria-hidden="true" className="sm:hidden" /><span className="hidden sm:inline">{t('Men')}</span></span>
@@ -88,6 +90,8 @@ export function Balanslar() {
         <span className={yorliq(kompTolaydi)}><Building2 size={14} aria-hidden="true" className="sm:hidden" /><span className="hidden sm:inline">{t('Kompaniya')}</span></span>
         <b className="text-[15px] tabular-nums">{balansMatni(tashkilot ? komp.data : null)}</b>
       </button>
+    </div>
+    <LimitHalqa kompaniyaId={k.joriy?.id ?? shaxsiy?.id ?? null} />
     </div>
   );
 }

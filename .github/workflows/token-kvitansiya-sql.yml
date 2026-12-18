@@ -12,6 +12,8 @@ on:
       - 'supabase/tests/token-tolov-pglite.mjs'
       - 'supabase/migrations/*t2_token_schet_eksport_v1*'
       - 'supabase/tests/token-schet-eksport-pglite.mjs'
+      - 'supabase/migrations/*t2_obuna_limit_v1*'
+      - 'supabase/tests/obuna-limit-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -42,3 +44,6 @@ jobs:
       - name: Token schet (B2B hisob raqam), akt, kompaniya eksporti limiti (acceptance, rollback) - sintetik PostgreSQL
         run: |
           PGLITE_DIR="$RUNNER_TEMP/kv-db/node_modules/@electric-sql/pglite" node supabase/tests/token-schet-eksport-pglite.mjs
+      - name: Obuna + 5 soatlik / haftalik limit (obunasiz OLD-vs-NEW, oynalar, ortiqcha, o'rin, acceptance, rollback) - sintetik PostgreSQL
+        run: |
+          PGLITE_DIR="$RUNNER_TEMP/kv-db/node_modules/@electric-sql/pglite" node supabase/tests/obuna-limit-pglite.mjs
