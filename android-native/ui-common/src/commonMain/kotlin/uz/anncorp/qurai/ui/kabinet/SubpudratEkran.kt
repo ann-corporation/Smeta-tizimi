@@ -124,15 +124,11 @@ private fun GcAktQaror(ctx: KabCtx, a: SubAkt, tugadi: () -> Unit) {
     val scope = rememberCoroutineScope()
     val amal = remember { KAmal() }
     var izoh by remember(a.id) { mutableStateOf("") }
-    KYukla(ctx, a.id, { ctx.api.subAkt(a.id) }) { d, _ ->
+    run {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            d.qatorlar.forEach { q ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(listOfNotNull(q.kod, q.nom).joinToString(" "), Modifier.weight(1f), style = Q.type.bodySmall, color = Q.colors.text)
-                    Text(son(q.hajm) + (q.birlik?.let { " $it" } ?: ""), style = Q.type.bodySmall, color = Q.colors.textDim)
-                }
-            }
-            if (d.narxsizQator != null && d.narxsizQator > 0) QNote(t("Narxsiz qatorlar:") + " " + d.narxsizQator, tone = QTone.Warn)
+            // Qatorlar tafsiloti (sub_akt) qurilmaga ochilmagan: ro'yxatdagi ma'lumot + «saytda ochish».
+            a.qatorSoni?.let { QKv(t("Qatorlar soni"), it.toString()) }
+            ctx.openWeb?.let { och -> QButton(t("Qatorlarni saytda ochish"), { och("subpudrat") }, kind = QButtonKind.Ghost) }
             val tid = a.taqdimId
             if (tid != null && a.holat == "yuborilgan") {
                 QInput(izoh, { izoh = it }, Modifier.fillMaxWidth(), label = t("Izoh (tuzatish va rad uchun majburiy)"), singleLine = false, minLines = 2)

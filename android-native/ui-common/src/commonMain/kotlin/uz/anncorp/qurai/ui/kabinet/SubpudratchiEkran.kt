@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,14 +79,11 @@ private fun SubBugunTab(ctx: KabCtx, ishlar: List<SubIsh>, aktlar: List<SubAkt>,
     val oyYaroqli = Regex("^\\d{4}-(0[1-9]|1[0-2])$").matches(oy)
     val qatorlar = remember(ishlar, sel) { ishlar.filter { sel != null && it.aloqaId == sel!!.first && it.obyektId == sel!!.second } }
     val joriy = remember(aktlar, sel, oy) { aktlar.firstOrNull { sel != null && it.aloqaId == sel!!.first && it.obyektId == sel!!.second && it.oy.take(7) == oy && it.holat != "bekor" } }
-    val tahrir = joriy == null || joriy.holat == "qoralama" || joriy.holat == "tuzatish"
+    // Yangi akt native yoziladi. Mavjud qoralama/tuzatish aktining qatorlari qurilmaga ochilmagan (sub_akt yopiq): qatorlarni saytda tahrirlang, yuborish native.
+    val yangi = joriy == null
+    val mavjudTahrir = joriy != null && (joriy.holat == "qoralama" || joriy.holat == "tuzatish")
+    val tahrir = yangi
     var kir by remember(sel, oy, joriy?.id) { mutableStateOf<Map<Long, String>>(emptyMap()) }
-    LaunchedEffect(joriy?.id, joriy?.holat) {
-        if (joriy != null && tahrir) {
-            val r = ctx.api.subAkt(joriy.id)
-            if (r is KOut.Ok) { kir = r.v.qatorlar.associate { it.topshiriqId to xomSon(it.hajm) }; izoh = r.v.izoh.orEmpty() }
-        }
-    }
     val kiritilgan = qatorlar.mapNotNull { q -> sonOqi(kir[q.id].orEmpty())?.takeIf { it > 0 }?.let { q.id to it } }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -106,7 +102,8 @@ private fun SubBugunTab(ctx: KabCtx, ishlar: List<SubIsh>, aktlar: List<SubAkt>,
             QKv(t("Jami (QQS siz)"), son(joriy.jamiQqsSiz))
         }
         if (joriy?.holat == "tuzatish" && !joriy.qarorIzoh.isNullOrBlank()) QNote(t("Bosh pudratchi izohi") + ": " + joriy.qarorIzoh, tone = QTone.Warn)
-        if (!tahrir) QNote(t("Bu oy akti yuborilgan - o‘zgartirib bo‘lmaydi. Javobni kuting."))
+        if (joriy?.holat == "yuborilgan") QNote(t("Bu oy akti yuborilgan - o‘zgartirib bo‘lmaydi. Javobni kuting."))
+        if (mavjudTahrir) QNote(t("Bu oy uchun akt qoralamasi bor. Qatorlarini saytda tahrirlang; yuborishni shu yerda bajarish mumkin."))
         qatorlar.forEach { q ->
             QPanel {
                 Text(ishNomi(q), style = Q.type.bodyMedium, color = Q.colors.text)
@@ -135,6 +132,12 @@ private fun SubBugunTab(ctx: KabCtx, ishlar: List<SubIsh>, aktlar: List<SubAkt>,
                         }
                     }, { reload() })
                 }, kind = QButtonKind.Primary, enabled = s != null && oyYaroqli && kiritilgan.isNotEmpty(), loading = amal.busy)
+            }
+        } else if (mavjudTahrir) {
+            QInput(izoh, { izoh = it }, Modifier.fillMaxWidth(), label = t("Izoh"), singleLine = false, minLines = 2)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ctx.openWeb?.let { och -> QButton(t("Saytda tahrirlash"), { och("subpudratchi") }, kind = QButtonKind.Ghost) }
+                QButton(t("Yuborish"), { amal.bajar(scope, ctx, "Akt bosh pudratchiga yuborildi.", { ctx.api.subAktYubor(joriy!!.id, izoh) }, { reload() }) }, kind = QButtonKind.Primary, loading = amal.busy)
             }
         } else if (joriy?.holat == "yuborilgan") {
             QButton(t("Qaytarib olish"), { amal.bajar(scope, ctx, "Akt qaytarib olindi.", { ctx.api.subAktQaytar(joriy.id) }, { reload() }) }, loading = amal.busy)

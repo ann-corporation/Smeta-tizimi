@@ -22,6 +22,7 @@ import kotlin.math.roundToLong
 import uz.anncorp.qurai.ui.components.QButton
 import uz.anncorp.qurai.ui.components.QButtonKind
 import uz.anncorp.qurai.ui.components.QChip
+import uz.anncorp.qurai.ui.components.QDateField
 import uz.anncorp.qurai.ui.components.QDialog
 import uz.anncorp.qurai.ui.components.QHint
 import uz.anncorp.qurai.ui.components.QInput
@@ -50,6 +51,16 @@ class KContext(
     val t: (String) -> String,
     val nowEpochDay: () -> Long,
     val openWeb: ((String) -> Unit)? = null,
+    /** The site's own address (invite links are `<sayt>/qoshil/<kod>`). */
+    val saytManzil: String = "",
+    /** A cryptographic random source (`SecureRandom`) of the platform; null = temporary passwords are not offered (never a weak fallback). */
+    val tasodifiy: ((Int) -> ByteArray)? = null,
+    /** Native file picker for the logo: calls back with the picked file, or null when cancelled / unreadable. Null = the platform has none. */
+    val logoTanla: (((KFayl?) -> Unit) -> Unit)? = null,
+    /** Draws PNG/JPEG bytes (preview of the logo); null = no preview, the size is shown instead. */
+    val rasm: (@Composable (ByteArray, Modifier) -> Unit)? = null,
+    /** Local zone offset in minutes (east positive) at a UTC instant: the audit date filter works in local days like the site. */
+    val utcSiljish: (Long) -> Int = { 0 },
 )
 
 /** Which sections have an own native screen; every registry section of the layer is native, [KompaniyaBolimi] draws it. */
@@ -72,7 +83,7 @@ fun KompaniyaBolimi(kod: String, ctx: KContext) {
 // ---------------------------------------------------------------- helpers
 
 @Composable
-private fun <T> Yukla(ctx: KContext, key: Any?, load: suspend () -> KOut<T>, content: @Composable (T, () -> Unit) -> Unit) {
+internal fun <T> Yukla(ctx: KContext, key: Any?, load: suspend () -> KOut<T>, content: @Composable (T, () -> Unit) -> Unit) {
     var nonce by remember { mutableStateOf(0) }
     var res by remember(key) { mutableStateOf<KOut<T>?>(null) }
     LaunchedEffect(key, nonce) { res = load() }
@@ -108,19 +119,19 @@ class Amal {
 }
 
 @Composable
-private fun AmalXabar(a: Amal) {
+internal fun AmalXabar(a: Amal) {
     a.xabar?.let { (ok, m) -> QNote(m, tone = if (ok) QTone.Ok else QTone.Danger) }
 }
 
 @Composable
-private fun Sarlavha(text: String, sub: String? = null) {
+internal fun Sarlavha(text: String, sub: String? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(text, style = Q.type.titleMedium, color = Q.colors.text)
         if (sub != null) QHint(sub)
     }
 }
 
-private fun rolNomi(t: (String) -> String, rol: String): String = when (rol) {
+internal fun rolNomi(t: (String) -> String, rol: String): String = when (rol) {
     "boss" -> t("Rahbar (boss)"); "admin" -> t("Administrator"); "rahbar" -> t("Rahbar"); "bugalter" -> t("Buxgalter"); "pto" -> t("PTO muhandisi")
     "prorab" -> t("Prorab"); "buyurtmachi" -> t("Buyurtmachi"); "pudratchi" -> t("Pudratchi"); "kuzatuvchi" -> t("Kuzatuvchi"); else -> rol
 }
@@ -130,7 +141,7 @@ private fun mavqeNomi(t: (String) -> String, m: String): String = when (m) {
 }
 
 @Composable
-private fun SaytdaBtn(ctx: KContext, kod: String, matn: String) {
+internal fun SaytdaBtn(ctx: KContext, kod: String, matn: String) {
     ctx.openWeb?.let { QButton(ctx.t(matn), { it(kod) }, kind = QButtonKind.Ghost) }
 }
 
@@ -188,7 +199,9 @@ private fun RekvizitForma(ctx: KContext, p: KProfil, reload: () -> Unit) {
         }
         AmalXabar(amal)
         if (amal.xabar?.first == false && amal.xabar?.second == t(xatoKaliti("STALE_VERSION")!!)) QButton(t("qayta yuklash"), reload)
-        SaytdaBtn(ctx, "rekvizit", "Logotip va faoliyat turlari — saytda")
+        KLogoBlok(ctx)
+        KFaoliyatBlok(ctx)
+        SaytdaBtn(ctx, "rekvizit", "Ma’lumotlar eksporti — saytda")
     }
 }
 
@@ -225,7 +238,12 @@ private fun AzolarMazmun(ctx: KContext, azolar: List<KAzo>, reload: () -> Unit, 
                 QHint(t("superadmin roli bu yerdan berilmaydi — platforma darajasida."))
             }
         }
-        if (!rollarRejimi) SaytdaBtn(ctx, "azolar", "Taklif havolalari, bo‘limlar, parol — saytda")
+        if (!rollarRejimi) {
+            KTaklifHavolalari(ctx)
+            KBolimlarBlok(ctx)
+            KXizmatTakliflari(ctx)
+            SaytdaBtn(ctx, "azolar", "Odam taklifi (login bo‘yicha) va kompaniya taklifi — saytda")
+        }
     }
     ochirish?.let { a ->
         QDialog(t("A‘zolikni bekor qilish"), { ochirish = null }, confirm = t("A‘zolikni bekor qilish"), danger = true, dismissText = t("bekor"),
@@ -253,6 +271,7 @@ private fun AzoQator(ctx: KContext, a: KAzo, amal: Amal, scope: CoroutineScope, 
                     }
                     if (ochirKerak) QButton(t("A‘zolikni bekor qilish"), onOchir, kind = QButtonKind.Danger, enabled = !amal.busy)
                 }
+                if (ochirKerak) KParolBtn(ctx, a)
             } else QChip(rolNomi(t, a.rol))
         }
     }
@@ -367,13 +386,8 @@ private fun HujjatlarMazmun(ctx: KContext, s: KSozlama, reload: () -> Unit) {
                 QHint(t("Imzochilar har obyektda alohida — tomonlar o‘zi tayinlaydi") + ". " + t("Buyurtmachi o‘z odamlarini, pudratchi o‘zinikini belgilaydi: hujjat sahifalaridagi «Hujjat imzolari» panelida (loyiha, obyekt yoki razdel darajasida)."))
             }
         }
-        QPanel {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Sarlavha(t("Hujjat dizayni"), t("Har bir hujjat turi uchun rang mavzusi (Excel va ko‘rish oynasida)."))
-                QHint(if (s.dizaynBor) t("Kompaniya dizayni serverda saqlangan.") else t("Sukut (kulrang) mavzu qo‘llanmoqda."))
-                SaytdaBtn(ctx, "hujjatlar", "Dizaynni sozlash — saytda")
-            }
-        }
+        QHint(if (s.dizaynBor) t("Kompaniya dizayni serverda saqlangan.") else t("Sukut (kulrang) mavzu qo‘llanmoqda."))
+        KDizaynMuharriri(ctx, s, reload)
     }
 }
 
@@ -430,9 +444,10 @@ private fun KAudit(ctx: KContext) {
     var nonce by remember { mutableStateOf(0) }
     var ochiq by remember { mutableStateOf<Long?>(null) }
     val scope = rememberCoroutineScope()
+    val kun: (String, Boolean) -> String? = { d, k -> kunChegarasi(d, k, ctx.utcSiljish) }
     LaunchedEffect(filtr, nonce) {
         yuklanmoqda = true; holat = null
-        when (val r = ctx.api.audit(filtr, null)) {
+        when (val r = ctx.api.audit(filtr, null, kun)) {
             is KOut.Ok -> { qatorlar = r.v.qatorlar; keyingi = r.v.keyingi; yana = r.v.yanaBor; if (r.v.modullar.isNotEmpty()) modullar = r.v.modullar }
             is KOut.Fail -> { qatorlar = emptyList(); holat = r }
         }
@@ -445,6 +460,10 @@ private fun KAudit(ctx: KContext) {
             QInput(yozuv.hujjat, { yozuv = yozuv.copy(hujjat = it) }, Modifier.weight(1f), label = t("Hujjat"))
         }
         if (modullar.isNotEmpty()) QSelect(yozuv.modul.ifBlank { null }, listOf("") + modullar, { if (it.isBlank()) t("Barchasi") else it }, { yozuv = yozuv.copy(modul = it) }, title = t("Bo‘lim"), placeholder = t("Barchasi"), fill = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            QDateField(yozuv.dan, { yozuv = yozuv.copy(dan = it) }, Modifier.weight(1f), label = t("Dan"))
+            QDateField(yozuv.gacha, { yozuv = yozuv.copy(gacha = it) }, Modifier.weight(1f), label = t("Gacha"))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QButton(t("Qidirish"), { if (yozuv == filtr) nonce++ else filtr = yozuv }, kind = QButtonKind.Primary)
             QButton(t("Tozalash"), { yozuv = KAuditFiltr(); filtr = KAuditFiltr() })
@@ -457,7 +476,7 @@ private fun KAudit(ctx: KContext) {
             val k = keyingi ?: return@QButton
             scope.launch {
                 yuklanmoqda = true
-                when (val r = ctx.api.audit(filtr, k)) {
+                when (val r = ctx.api.audit(filtr, k, kun)) {
                     is KOut.Ok -> { qatorlar = qatorlar + r.v.qatorlar; keyingi = r.v.keyingi; yana = r.v.yanaBor }
                     is KOut.Fail -> holat = r
                 }

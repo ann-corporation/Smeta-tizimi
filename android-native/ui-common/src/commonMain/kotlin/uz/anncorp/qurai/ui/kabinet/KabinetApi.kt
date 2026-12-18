@@ -131,8 +131,6 @@ data class SubAkt(
     val id: Long, val aloqaId: Long, val obyektId: Long, val obyektNom: String, val oy: String, val raqam: String?, val holat: String, val taqdimId: Long?,
     val qarorIzoh: String?, val subNom: String, val gcNom: String, val qatorSoni: Long?, val jamiQqsSiz: Double?,
 )
-data class SubAktQator(val topshiriqId: Long, val kod: String?, val nom: String?, val birlik: String?, val hajm: Double?, val narx: Double?, val izoh: String?)
-data class SubAktTafsilot(val akt: SubAkt, val izoh: String?, val qatorlar: List<SubAktQator>, val narxsizQator: Long?, val jamiQqsSiz: Double?)
 data class SubTolov(val aktId: Long, val oy: String, val obyektNom: String, val gcNom: String, val ruxsat: Boolean, val jamiQqsSiz: Double?, val shartnomaQabulQqsSiz: Double?, val tolangan: Double?)
 data class SubTopshiriq(
     val id: Long, val aloqaId: Long, val subNom: String, val kod: String?, val nom: String?, val birlik: String?, val hajm: Double?, val narx: Double?,
@@ -380,17 +378,6 @@ class KabinetApi(private val tr: KTransport, val kompaniyaId: Long, private val 
     }
     suspend fun subAktlar(yonalish: String): KOut<List<SubAkt>> = tomonOqi("sub_aktlar", "yonalish" to yonalish).kabOut { o ->
         (o.payload().obj()?.get("aktlar").arr() ?: return@kabOut null).mapNotNull { e -> val r = e.obj() ?: return@mapNotNull null; subAkt(r, r["id"].lng() ?: return@mapNotNull null) }
-    }
-    suspend fun subAkt(aktId: Long): KOut<SubAktTafsilot> = tomonOqi("sub_akt", "sub_akt_id" to aktId.toString()).kabOut { o ->
-        val p = o.payload().obj() ?: return@kabOut null
-        val a = p["akt"].obj() ?: return@kabOut null
-        SubAktTafsilot(
-            subAkt(a, a["id"].lng() ?: aktId), a["izoh"].str(),
-            p["qatorlar"].arr().orEmptyList().mapNotNull { e ->
-                val r = e.obj() ?: return@mapNotNull null
-                SubAktQator(r["topshiriq_id"].lng() ?: return@mapNotNull null, r["kod"].str(), r["nom"].str(), r["birlik"].str(), r["hajm"].dbl(), r["narx"].dbl(), r["izoh"].str())
-            }, p["narxsiz_qator"].lng(), p["jami_qqs_siz"].dbl(),
-        )
     }
     suspend fun subTolov(): KOut<List<SubTolov>> = tomonOqi("sub_tolov").kabOut { o ->
         (o.payload().obj()?.get("aktlar").arr() ?: return@kabOut null).mapNotNull { e ->

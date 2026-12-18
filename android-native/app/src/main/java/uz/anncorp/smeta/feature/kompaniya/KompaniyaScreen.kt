@@ -52,8 +52,19 @@ import uz.anncorp.smeta.core.suhbat.SuhbatYol
 import uz.anncorp.smeta.core.ui.WorkTopBar
 import uz.anncorp.smeta.feature.home.brauzerdaOch
 import uz.anncorp.smeta.feature.hub.uiLang
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import uz.anncorp.qurai.ui.kompaniya.KFayl
+import java.security.SecureRandom
+import java.util.TimeZone
 import java.util.UUID
 import javax.inject.Inject
+
+/** The one cryptographic random source of the temporary-password generator (never a weak fallback). */
+private val rnd = SecureRandom()
 
 @HiltViewModel
 class KompaniyaViewModel @Inject constructor(val api: BffApi, work: WorkContext, @Suppress("unused") app: Application) : ViewModel() {
@@ -69,7 +80,7 @@ class KompaniyaViewModel @Inject constructor(val api: BffApi, work: WorkContext,
         viewModelScope.launch { _perms.value = runCatching { fetchPermissions(api, w.companyId) }.getOrNull() }
     }
 
-    /** One-time ticket page of the site for the few things that stay there (invite links, passwords, logo, design editor). */
+    /** One-time ticket page of the site for the few things that stay there (data export, invitations by login, company invitations). */
     fun ochVeb(kod: String, och: (String) -> Unit) {
         viewModelScope.launch { och(SuhbatYol.imzoliUrl(api, QobiqKompaniya.BILET_YOL, QobiqKompaniya.vebYol(kod), BuildConfig.API_BASE_URL)) }
     }
@@ -91,6 +102,17 @@ fun KompaniyaScreen(onBack: () -> Unit, vm: KompaniyaViewModel = hiltViewModel()
     var tanlangan by rememberSaveable { mutableStateOf<String?>(null) }
     val faol = bolimlar.firstOrNull { it.kod == tanlangan }
     BackHandler(enabled = faol != null) { tanlangan = null }
+    // Logo picker: the system file chooser (no storage permission); the result goes to the callback the screen gave for that one pick.
+    var logoQayta by remember { mutableStateOf<((KFayl?) -> Unit)?>(null) }
+    val logoTanlagich = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val qayta = logoQayta; logoQayta = null
+        val f = uri?.let { u ->
+            runCatching {
+                appCtx.contentResolver.openInputStream(u)?.use { s -> KFayl(u.lastPathSegment ?: "logo", s.readBytes()) }
+            }.getOrNull()
+        }
+        qayta?.invoke(f)
+    }
     val ctx = remember(w?.companyId, lang) {
         w?.let { p ->
             val tr = KTransport { path, method, body -> vm.api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
@@ -99,6 +121,14 @@ fun KompaniyaScreen(onBack: () -> Unit, vm: KompaniyaViewModel = hiltViewModel()
                 direktor = QobiqKompaniya.direktor(p), admin = QobiqKompaniya.admin(p),
                 t = { SiteI18n.t(it, lang) }, nowEpochDay = { System.currentTimeMillis() / 86_400_000L },
                 openWeb = { kod -> vm.ochVeb(kod) { appCtx.brauzerdaOch(it) } },
+                saytManzil = BuildConfig.API_BASE_URL,
+                tasodifiy = { n -> ByteArray(n).also { rnd.nextBytes(it) } },
+                logoTanla = { qayta -> logoQayta = qayta; logoTanlagich.launch("image/*") },
+                rasm = { bytes, mod ->
+                    val bmp = remember(bytes) { runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull() }
+                    if (bmp != null) Image(bmp, null, mod)
+                },
+                utcSiljish = { ms -> TimeZone.getDefault().getOffset(ms) / 60_000 },
             )
         }
     }
