@@ -27,6 +27,8 @@ const qqsQo = (som: number | null | undefined, foiz: number | null | undefined) 
   return n ? ` · ${t('QQS bilan {s} soʻm', { s: sonMatn(n.jami, tilLocale()) })}` : '';
 };
 const KV_SAHIFA = 50;
+/* Ichki iqtisod (tannarx, $, kurs, foyda, ustama) aytadigan izoh foydalanuvchi sahifasida ko'rsatilmaydi — superadmin uchun ham (egasi 2026-12-18). */
+const ICHKI_IZOH = /(tannarx|\$|usd|kurs|foyda|marja|ustama|markup|namuna narx|egasi belgilaydi)/i;
 /* Mijozga: narx qanday shakllanishi — tannarx/foyda tilga olinmaydi (egasi 2026-10-27). */
 const QANDAY_HISOB_KALIT = 'Narx tizim hisoblagan kataklar soni boʻyicha. Har sarfning hisobi pastda koʻrinadi. Bir xil hujjatni qayta yuklash bepul; xato boʻlsa token qaytadi; maʼlumot kiritish bepul.';
 const HOLAT_MUHR: Record<string, string> = { kutilmoqda: 'fz-stamp--warn', tasdiqlandi: 'fz-stamp--ok', rad: 'fz-stamp--danger', bekor: '' };
@@ -55,18 +57,15 @@ function SarfGrafik({ kunlar }: { kunlar: KunSarf[] }) {
   );
 }
 
-/** Sarf hisobining izohi: nima uchun, qancha birlik, yakuniy narx. Tannarx va foyda — faqat platforma superadminiga
- *  (egasi 2026-10-27; server ham ularni boshqalarga yubormaydi — functions/_shared/tizim-maxfiy.ts). */
-function HisobIzoh({ h, meta, superadmin, qqs }: { h: NarxTafsilot; meta: TokenHarakat['meta']; superadmin: boolean; qqs: number | null }) {
+/** Sarf izohi (egasi 2026-12-18: «faqat narx va nima uchun — Claude Code / Codex billing uslubida»): nima uchun, qancha ish, nechta token.
+ *  Narx qanday tuzilgani (tannarx, foyda, tarif formulasi, min/max) foydalanuvchi sahifasida HECH KIMGA ko'rsatilmaydi — superadmin uchun ham;
+ *  narx iqtisodi faqat Boshqaruv panelida. Server ham boshqalarga yubormaydi — functions/_shared/tizim-maxfiy.ts. */
+function HisobIzoh({ h, meta, qqs }: { h: NarxTafsilot; meta: TokenHarakat['meta']; qqs: number | null }) {
   return (
-    <div className="grid gap-x-6 gap-y-0.5 text-[12px] text-text-dim md:grid-cols-2">
-      {meta?.sabab && <div className="md:col-span-2 text-text">{String(meta.sabab)}</div>}
-      <div>{t('Amal')}: <b className="text-text">{t(h.nom)}</b></div>
-      <div>{t('Hajm')}: <b className="text-text">{son(h.birlik_soni)}</b> {t('birlik')} ({son(h.qism)} × {son(h.birlik)})</div>
-      {superadmin && <div>{t('Tannarx')}: {son(h.asos_som)} + {son(h.qism)} × {son(h.birlik_som)} = <b className="text-text">{son(h.tannarx_som)} {t('soʻm')}</b></div>}
-      {superadmin && <div>{t('Foyda')}: {son(h.foyda_foiz)}% {h.min_som ? `· ${t('min')} ${son(h.min_som)}` : ''} {h.max_som ? `· ${t('max')} ${son(h.max_som)}` : ''}</div>}
-      <div>{t('Yakuniy narx')}: <b className="text-text">{son(h.yakuniy_som)} {t('soʻm')}</b>{qqsQo(h.yakuniy_som, qqs)}</div>
-      <div>{t('Token')}: {son(h.yakuniy_som)} ÷ {son(h.token_som)} = <b className="text-text">{son(h.token)}</b></div>
+    <div className="flex flex-col gap-0.5 text-[12px] text-text-dim" data-testid="sarf-izoh">
+      {meta?.sabab && <div className="text-text">{String(meta.sabab)}</div>}
+      <div>{t(h.nom)} · {t('{n} hisoblangan birlik', { n: son(h.birlik_soni) })}</div>
+      <div><b className="text-text">{t('{n} token', { n: son(h.token) })}</b>{qqsQo(h.yakuniy_som, qqs)}</div>
     </div>
   );
 }
@@ -155,7 +154,7 @@ export function Tokenlar() {
         <div className="space-y-3">
           {h.superadmin && (
             <Link to="/admin/boshqaruv" className="fz-note fz-note--info hover:border-accent">
-              <Crown size={15} className="text-accent" />{t('Toʻlovlarni tasdiqlash, narx va foyda foizi — Boshqaruv panelida')}
+              <Crown size={15} className="text-accent" />{t('Toʻlovlarni tasdiqlash va narxlarni boshqarish — Boshqaruv panelida')}
             </Link>
           )}
           {Number.isSafeInteger(tolovId) && tolovId > 0 && <TolovNatija sorovId={tolovId} onTasdiq={() => void yukla()} onYop={tolovYop} />}
@@ -184,7 +183,7 @@ export function Tokenlar() {
           <details className="fz-card p-4 text-[12.5px] text-text-dim">
             <summary className="cursor-pointer text-[13px] font-semibold text-text">{t('Qanday hisoblanadi')}</summary>
             <div className="mt-2 flex flex-col gap-1">
-              <span>{h.superadmin ? t('Narx = tannarx (tizim hisoblagan kataklar soni boʻyicha) + foyda. Har sarfning toʻliq hisobi pastda koʻrinadi. Bir xil hujjatni qayta yuklash bepul; xato boʻlsa token qaytadi; maʼlumot kiritish bepul.') : QANDAY_HISOB}</span>
+              <span>{QANDAY_HISOB}</span>
               <span>{t('Faqat tizim oʻzi hisoblab yozgan katak sanaladi (summa, jami, nakrutka — formula). Matn, ish nomlari va hujjatdan koʻchirilgan sonlar sanalmaydi. Tekshirish: Excel → «Выделить группу ячеек» → «Формулы».')}</span>
               {f2Misol && <span className="text-text">{t('Masalan: F2 (213 hisoblangan katak) = {s} soʻm = {n} token', { s: son(f2Misol.yakuniy_som), n: son(f2Misol.token) })}{qqsQo(f2Misol.yakuniy_som, qqs)}</span>}
             </div>
@@ -252,23 +251,18 @@ export function Tokenlar() {
           <section className="fz-card" aria-label={t('Narxlar')}>
             <div className="fz-card__head"><h2 className="fz-card__title">{t('Amallar narxi')}</h2></div>
             <table className="fz-table">
-              <thead><tr><th>{t('Amal')}</th><th>{t('Qanday hisoblanadi')}</th><th className="fz-c-num">{t('Misol')}</th></tr></thead>
+              <thead><tr><th>{t('Amal')}</th><th className="fz-c-num">{t('Narx (misol)')}</th></tr></thead>
               <tbody>
                 {h.narxlar.filter((n) => n.faol).map((n) => {
                   const misolN = n.tur === 'ai' ? 10000 : n.amal === 'f2_hujjat' || n.amal === 'hujjat' ? 800 : 20000;
                   const m = narxHisob(n, misolN, h.sozlama);
+                  /* Faqat narx: «≈ N token» va qaysi hajm uchun. Tarif formulasi (asos, birlik narxi, min/max, foyda) ko'rsatilmaydi (egasi 2026-12-18). */
                   return (
                     <tr key={n.amal} className="align-top">
-                      <td className="text-text">{t(n.nom)}{n.izoh && <div className="text-[11px] text-text-mute">{t(n.izoh)}</div>}</td>
-                      <td className="text-[12px] text-text-dim">
-                        {n.asos_som || n.birlik_som
-                          ? (h.superadmin
-                            ? t('{a} soʻm + har {b} birlikka {c} soʻm, foyda {f}%', { a: son(n.asos_som), b: son(n.birlik), c: son(n.birlik_som), f: son(n.foyda_foiz ?? h.sozlama.foyda_foiz) })
-                            : t('{a} soʻm + har {b} birlikka {c} soʻm', { a: son(n.asos_som), b: son(n.birlik), c: son(n.birlik_som) }))
-                          : t('Bepul')}
-                        {n.min_som ? ` · ${t('min')} ${son(n.min_som)}` : ''}{n.max_som ? ` · ${t('max')} ${son(n.max_som)}` : ''}
-                      </td>
-                      <td className="fz-c-num text-[12px] text-text-dim">{m && m.token > 0 ? `${son(misolN)} → ${son(m.yakuniy_som)} ${t('soʻm')}${qqsQo(m.yakuniy_som, qqs)} = ${son(m.token)} ${t('token')}` : '—'}</td>
+                      <td className="text-text">{t(n.nom)}{n.izoh && !ICHKI_IZOH.test(n.izoh) && <div className="text-[11px] text-text-mute">{t(n.izoh)}</div>}</td>
+                      <td className="fz-c-num text-[12px] text-text-dim">{m && m.token > 0
+                        ? <><b className="text-text">≈ {t('{n} token', { n: son(m.token) })}</b>{qqsQo(m.yakuniy_som, qqs)}<div className="text-[11px] text-text-mute">{t('{n} birlik uchun', { n: son(misolN) })}</div></>
+                        : t('Bepul')}</td>
                     </tr>
                   );
                 })}
@@ -295,13 +289,13 @@ export function Tokenlar() {
                         <td className="whitespace-nowrap text-text-mute">{new Date(x.yaratildi).toLocaleString(tilLocale())}</td>
                         <td className="text-text">
                           {t(TUR_NOMI[x.tur])}{x.amal ? ` · ${t(h.narxlar.find((n) => n.amal === x.amal)?.nom ?? x.amal)}` : ''}
-                          {x.meta?.sabab ? ` — ${String(x.meta.sabab)}` : x.izoh ? ` — ${x.izoh}` : ''}
+                          {x.meta?.sabab ? ` — ${String(x.meta.sabab)}` : x.izoh && !ICHKI_IZOH.test(x.izoh) ? ` — ${x.izoh}` : x.meta?.model ? ` — ${t('AI so‘rovi')} · ${String(x.meta.model).split('/').pop()}` : ''}
                           {x.qaytarilgan && <span className="ml-1 text-ok">({t('qaytarilgan')})</span>}
                           {x.kim && <span className="ml-1 text-text-mute">· {x.kim}</span>}
                         </td>
                         <td className={`fz-c-num font-semibold ${x.miqdor < 0 ? 'text-danger' : 'text-ok'}`}>{x.miqdor > 0 ? '+' : ''}{son(x.miqdor)}</td>
                       </tr>
-                      {ochiq === x.id && hisob && <tr><td /><td colSpan={3} className="pb-2"><HisobIzoh h={hisob} meta={x.meta} superadmin={h.superadmin} qqs={qqs} /></td></tr>}
+                      {ochiq === x.id && hisob && <tr><td /><td colSpan={3} className="pb-2"><HisobIzoh h={hisob} meta={x.meta} qqs={qqs} /></td></tr>}
                     </Fragment>
                   );
                 })}

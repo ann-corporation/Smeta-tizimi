@@ -42,13 +42,17 @@ describe('Tokenlar (narx v2, sotib olish, nima uchun)', () => {
     expect(await screen.findByText(/Administrator rekvizitlarni hali kiritmagan/)).toBeTruthy();
   });
 
-  it('superadmin: sarfning to‘liq hisobi ochiladi (sabab, tannarx, foyda, yakuniy narx)', async () => {
-    m.holat.mockResolvedValue({ ok: true, natija: { ...HOLAT, superadmin: true } });
+  it('egasi 2026-12-18 (Claude Code uslubi): superadminga ham sahifada faqat nima uchun + token; tannarx, foyda, formula, ichki izoh yo‘q', async () => {
+    const ai = { amal: 'ai_chiqish', nom: 'AI — chiquvchi (1000 LLM token)', tur: 'ai', birlik: 1000, asos_som: 0, birlik_som: 100, min_som: 0, max_som: null, foyda_foiz: null, izoh: 'AI: sintetik tannarx (≈ $1 × kurs)', faol: true };
+    const aiSarf = { id: 3, miqdor: -1, tur: 'sarf', amal: 'ai_sarf', birlik_soni: 0, izoh: null, yaratildi: '2026-12-18T10:00:00Z', kim: 'aziz', meta: { model: 'google/gemini-2.5-flash-lite', tannarx_usd: 1, ustama_foiz: 1 } };
+    m.holat.mockResolvedValue({ ok: true, natija: { ...HOLAT, superadmin: true, narxlar: [...HOLAT.narxlar, ai], harakatlar: [...HOLAT.harakatlar, aiSarf] } });
     render(<MemoryRouter><Tokenlar /></MemoryRouter>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Hisobni koʻrsatish' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Hisobni koʻrsatish' }))[0]);
     expect(screen.getAllByText(/F2 №1 · Fast Food/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/28\s000 soʻm/)).toBeTruthy();
-    expect(screen.getByText(/36\s400 soʻm/, { selector: 'b' })).toBeTruthy();
+    expect(screen.getByTestId('sarf-izoh').textContent).toMatch(/364 token/);
+    expect(screen.getByText(/AI so‘rovi · gemini-2.5-flash-lite/)).toBeTruthy();
+    const matn = document.body.textContent ?? '';
+    expect(matn).not.toMatch(/Tannarx|tannarx|Foyda|foyda|28\s000|\$|kurs|÷|har 100 birlikka|min 30|ustama/);
   });
 
   it('egasi 2026-10-27: kompaniya (superadmin emas) — server tozalagan javob: tannarx, foyda, ustama YO‘Q; balans, sarf va yakuniy narx bor', async () => {
@@ -60,7 +64,7 @@ describe('Tokenlar (narx v2, sotib olish, nima uchun)', () => {
     // Mijoz narxi o'zgarmadi: F2 misoli hamon 30 000 so'm = 300 token.
     expect(await screen.findByText(/F2 \(213 hisoblangan katak\) = 30\s000 soʻm = 300 token/)).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Hisobni koʻrsatish' }));
-    expect(screen.getByText(/36\s400 soʻm/, { selector: 'b' })).toBeTruthy();
+    expect(screen.getByTestId('sarf-izoh').textContent).toMatch(/364 token/);
     const matn = document.body.textContent ?? '';
     expect(matn).not.toMatch(/Tannarx|Foyda|foyda|28\s000/);
     expect(screen.getByLabelText('Token balansi').textContent).toBe('136');

@@ -29,6 +29,21 @@ export function tokenHisobTozala(h: unknown): unknown {
   return Object.fromEntries(qoldir.filter((k) => k in x).map((k) => [k, x[k]]));
 }
 
+/** Narx/sarf izohi ichki iqtisodni (tannarx, $, kurs, foyda, ustama, «egasi belgilaydi») aytsa — mijozga berilmaydi (egasi 2026-12-18:
+ *  «faqat narx va nima uchun»). Masalan bazadagi AI izohi provayder narxini dollarda aytadi. */
+const ICHKI_IZOH = /(tannarx|\$|usd|kurs|foyda|marja|ustama|markup|namuna narx|egasi belgilaydi)/i;
+export function izohTozala(s: string): string | null { return ICHKI_IZOH.test(s) ? null : s; }
+
+/** Sarf yozuvining meta'si — mijozga faqat «nima uchun» qoladi (sabab, amal, model, profil, hisob: hajm va token).
+ *  AI sarfida bazada tannarx_usd, mijoz_usd, ustama_foiz, usd_kurs, token_som ham bor — ular oq ro'yxatda yo'q. */
+const META_OQ = ['sabab', 'amal', 'model', 'profil', 'hujjat', 'obyekt', 'obyekt_id', 'kirish_token', 'chiqish_token'];
+export function harakatMetaTozala(m: Record<string, unknown>): Record<string, unknown> {
+  const r: Record<string, unknown> = {};
+  for (const k of META_OQ) if (k in m) r[k] = k === 'sabab' && typeof m[k] === 'string' ? izohTozala(m[k] as string) : m[k];
+  if ('hisob' in m) r.hisob = tokenHisobTozala(m.hisob);
+  return r;
+}
+
 /**
  * `t2_token_holat_v1` natijasi — superadmin bo'lmaganga:
  *   • narxlar: tannarx (asos_som, birlik_som) foyda bilan birlashtirilib MIJOZ narxi sifatida beriladi; foyda_foiz = 0;
@@ -44,16 +59,16 @@ export function tokenHolatTozala(natija: unknown): unknown {
   const umumiyFoyda = son(sozlama.foyda_foiz);
   const narxlar = Array.isArray(n.narxlar) ? n.narxlar.map((x) => {
     if (!x || typeof x !== 'object') return x;
-    const { narx: _n, minimum: _m, foyda_foiz, asos_som, birlik_som, ...qolgan } = x as Record<string, unknown>;
+    const { narx: _n, minimum: _m, foyda_foiz, asos_som, birlik_som, izoh, ...qolgan } = x as Record<string, unknown>;
     const k = 1 + (foyda_foiz == null ? umumiyFoyda : son(foyda_foiz)) / 100;
-    return { ...qolgan, asos_som: yaxlit2(son(asos_som) * k), birlik_som: yaxlit2(son(birlik_som) * k), foyda_foiz: 0 };
+    return { ...qolgan, izoh: typeof izoh === 'string' ? izohTozala(izoh) : izoh ?? null, asos_som: yaxlit2(son(asos_som) * k), birlik_som: yaxlit2(son(birlik_som) * k), foyda_foiz: 0 };
   }) : n.narxlar;
   const { usd_kurs: _u, ...sozQolgan } = sozlama;
   const harakatlar = Array.isArray(n.harakatlar) ? n.harakatlar.map((x) => {
     if (!x || typeof x !== 'object') return x;
     const r = x as Record<string, unknown>;
     const meta = r.meta && typeof r.meta === 'object' && !Array.isArray(r.meta) ? r.meta as Record<string, unknown> : null;
-    return meta && 'hisob' in meta ? { ...r, meta: { ...meta, hisob: tokenHisobTozala(meta.hisob) } } : r;
+    return meta ? { ...r, meta: harakatMetaTozala(meta), ...(typeof r.izoh === 'string' ? { izoh: izohTozala(r.izoh) } : {}) } : r;
   }) : n.harakatlar;
   return { ...n, narxlar, sozlama: n.sozlama ? { ...sozQolgan, foyda_foiz: 0 } : n.sozlama, harakatlar, superadmin: false };
 }
