@@ -182,7 +182,8 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, onKa
     if (nk != null && kompaniyaId != null) {
         BackHandler { nativKod = null }
         if (nk in BITIM_KABINET_NATIV) {
-            val bctx = remember(kompaniyaId, til) { BContext(vm.transport(), kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, til) }) { sahifa -> kabinetlar.firstOrNull { it.sahifa == sahifa }?.let { k -> (BitimTab.nishon(k, emptySet()) as? BitimTab.Nishon.Veb)?.let { n -> vm.ochVeb(n.biletYol, n.vebYol) { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } } } } }
+            val kbFayl = uz.anncorp.smeta.core.ui.rememberKbFayl(kompaniyaId, vm.bff)
+            val bctx = remember(kompaniyaId, til, kbFayl) { BContext(vm.transport(), kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, til) }, fayl = kbFayl, openWeb = { sahifa -> kabinetlar.firstOrNull { it.sahifa == sahifa }?.let { k -> (BitimTab.nishon(k, emptySet()) as? BitimTab.Nishon.Veb)?.let { n -> vm.ochVeb(n.biletYol, n.vebYol) { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } } } }) }
             Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
                 QButton(matn.orqaga, { nativKod = null }, modifier = Modifier.padding(8.dp), kind = QButtonKind.Ghost)
                 BitimKabinetEkran(nk, bctx)

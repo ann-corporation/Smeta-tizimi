@@ -56,6 +56,7 @@ private fun kadrContext(sv: Services, companyId: Long, nom: String, lang: String
         api = KadrApi(tr, companyId) { UUID.randomUUID().toString() }, kompaniyaNom = nom, t = { SiteI18n.t(it, lang) },
         bugunOy = { java.time.YearMonth.now().toString() }, openWeb = openWeb,
         hujjat = uz.anncorp.qurai.ui.kadr.KadrHujjat.yarat(tr, companyId, { UUID.randomUUID().toString() }, DesktopHujjatPlatforma()),
+        fayl = windowsKbFayl(sv, companyId, lang),
     )
 }
 

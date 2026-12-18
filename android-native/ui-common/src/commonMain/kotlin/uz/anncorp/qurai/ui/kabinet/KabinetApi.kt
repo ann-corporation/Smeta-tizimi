@@ -88,6 +88,13 @@ data class KbSinovTuri(val kalit: String, val nom: String, val standart: String?
 data class KbSorov(
     val id: Long, val sinovNom: String, val holat: String, val natija: String, val muddat: String?, val kechikkan: Boolean, val majburiy: Boolean, val qayta: Boolean,
     val obyektId: Long, val obyektNom: String?, val aosrRaqam: String?, val qarshiNom: String?, val protokolRaqam: String?, val konstruksiya: String?,
+    val aosrId: Long? = null, val qatorId: Long? = null,
+)
+
+/** Sayt `sorovYubor` (t2-lab-sorov.ts) kiritmasi: [aslSorovId] != null = qayta sinov (sinov turi yuborilmaydi). */
+data class KbSorovYuborish(
+    val aloqaId: Long, val sinovTuri: String?, val obyektId: Long?, val aosrId: Long?, val qatorId: Long?, val konstruksiya: String, val joy: String,
+    val namunaSoni: Int?, val muddat: String, val izoh: String, val majburiy: Boolean, val aslSorovId: Long?,
 )
 data class KbSorovTafsilot(
     val id: Long, val sinovNom: String, val standart: String?, val maydonlar: List<KbMaydon>, val holat: String, val natija: String, val matn: String?, val joy: String?, val muddat: String?,
@@ -108,6 +115,16 @@ data class KbStolQator(
 data class KbStol(val filtr: String, val jami: Map<String, Int>, val qatorlar: List<KbStolQator>)
 data class KbLabAosr(val id: Long, val raqam: String?, val ishNomi: String?)
 data class KbLabObyekt(val aloqaId: Long, val obyektId: Long, val obyektNom: String, val pudratchiNom: String, val aosrlar: List<KbLabAosr>)
+data class KbSorovObyekt(val id: Long, val nom: String)
+/** Yangi sinov so'rovi formasi uchun: faol aloqalar (laboratoriya roli), sinov turlari, obyektlar. */
+data class KbSorovForma(val aloqalar: List<KbAloqa>, val turlar: List<KbSinovTuri>, val obyektlar: List<KbSorovObyekt>)
+
+/** Sayt `SinovSorovYubor`: «Kimga» faqat faol aloqadagi «laboratoriya» roli. */
+fun kbLabAloqalari(royxat: List<KbAloqa>): List<KbAloqa> = royxat.filter { it.holat == "faol" && it.qarshiRol.trim().lowercase() == "laboratoriya" }
+
+/** Sayt «So'rov yuborish» tugmasi qoidasi: aloqa tanlangan va (qayta sinov yoki sinov turi tanlangan). Obyekt har doim kerak (server `obyekt_id` ni sayt kontekstidan oladi). */
+fun kbSorovTayyor(aloqaId: Long?, obyektId: Long?, sinovTuri: String?, qayta: Boolean): Boolean = aloqaId != null && obyektId != null && (qayta || !sinovTuri.isNullOrBlank())
+
 data class KbProtokolYuklash(
     val aloqaId: Long, val obyektId: Long, val sinovTuri: String?, val aosrId: Long?, val namuna: String, val natija: String, val protokolRaqam: String, val protokolSana: String,
     val xulosa: String, val maydon: Map<String, String>, val maydonTurlari: Map<String, String>, val namunaSoni: Int?, val bartarafMuddati: String?, val hujjatlar: List<Long>, val aslSorovId: Long?,
@@ -208,6 +225,20 @@ object KbBody {
         put("document_ids", buildJsonArray { p.hujjatlar.forEach { add(JsonPrimitive(it)) } })
         if (p.aslSorovId != null) put("asl_sorov_id", p.aslSorovId) else put("asl_sorov_id", JsonNull)
         put("izoh", JsonNull); put("operation_id", opId)
+    }
+    /** Sayt `sorovYubor`: bo'sh matn maydonlari `null`; qayta sinovda `sinov_turi` yo'q (server asl so'rovdan oladi). */
+    fun sorovYarat(kid: Long, p: KbSorovYuborish, opId: String) = buildJsonObject {
+        put("amal", "sorov_yarat"); put("kompaniya_id", kid); put("aloqa_id", p.aloqaId)
+        JsonObjectBuilderPutNull(this, "sinov_turi", if (p.aslSorovId != null) null else p.sinovTuri)
+        if (p.obyektId != null) put("obyekt_id", p.obyektId) else put("obyekt_id", JsonNull)
+        if (p.aosrId != null) put("aosr_id", p.aosrId) else put("aosr_id", JsonNull)
+        if (p.qatorId != null) put("qator_id", p.qatorId) else put("qator_id", JsonNull)
+        JsonObjectBuilderPutNull(this, "konstruksiya", p.konstruksiya); JsonObjectBuilderPutNull(this, "joy", p.joy)
+        if (p.namunaSoni != null) put("namuna_soni", p.namunaSoni) else put("namuna_soni", JsonNull)
+        JsonObjectBuilderPutNull(this, "muddat", p.muddat); JsonObjectBuilderPutNull(this, "izoh", p.izoh)
+        put("majburiy", p.majburiy)
+        if (p.aslSorovId != null) put("asl_sorov_id", p.aslSorovId) else put("asl_sorov_id", JsonNull)
+        put("operation_id", opId)
     }
     fun protokolQayta(kid: Long, murojaatId: Long, opId: String) = buildJsonObject {
         put("amal", "protokol_qayta_yubor"); put("kompaniya_id", kid); put("murojaat_id", murojaatId); put("izoh", JsonNull); put("operation_id", opId)
@@ -732,8 +763,20 @@ class KabinetApi(private val tr: KTransport, val kompaniyaId: Long, private val 
             KbSorov(
                 x["id"].lng() ?: return@mapNotNull null, x["sinov_nom"].str().orEmpty(), x["holat"].str().orEmpty(), x["natija"].str() ?: "kutilmoqda", x["muddat"].str(), x["kechikkan"].bool() == true, x["majburiy"].bool() == true,
                 x["qayta_sinov"].bool() == true, x["obyekt_id"].lng() ?: 0L, x["obyekt_nom"].str(), x["aosr_raqam"].str(), x["qarshi_nom"].str(), x["protokol_raqam"].str(), x["konstruksiya"].str(),
+                x["aosr_id"].lng(), x["qator_id"].lng(),
             )
         }
+    }
+
+    /** Yangi sinov so'rovi / qayta sinov (`sorov_yarat`): sayt `sorovYubor` bilan bir xil tana; natija = so'rov id. */
+    suspend fun sorovYubor(p: KbSorovYuborish, opId: String = newOp()): KOut<Long> = post("/api/laboratoriya", KbBody.sorovYarat(kompaniyaId, p, opId)).out { o -> o.natija()?.get("id").lng() ?: 0L }
+
+    /** Yangi sinov so'rovi formasi: faol laboratoriya aloqalari, sinov turlari va obyektlar (`/api/tomon?bolim=obyektlar`, bir obyekt bir marta). */
+    suspend fun sorovForma(): KOut<KbSorovForma> {
+        val a = when (val r = aloqalar()) { is KOut.Fail -> return r; is KOut.Ok -> r.v }
+        val t = when (val r = turlar()) { is KOut.Fail -> return r; is KOut.Ok -> r.v }
+        val o = when (val r = obyektlar()) { is KOut.Fail -> return r; is KOut.Ok -> r.v }
+        return KOut.Ok(KbSorovForma(kbLabAloqalari(a), t, o.distinctBy { it.obyektId }.map { KbSorovObyekt(it.obyektId, it.obyektNom) }))
     }
 
     suspend fun sorovTafsilot(id: Long): KOut<KbSorovTafsilot> = lab("tafsilot", "murojaat_id" to id).out { o ->

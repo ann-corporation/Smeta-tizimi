@@ -211,6 +211,13 @@ describe('mobil BFF: P10 profile, sessions, texnadzor, notification preferences'
     for (const bolim of ['taqdimlar', 'taqdim', 'aloqalar', 'murojaatlar', 'murojaat', 'murojaat_turlari', 'obyektlar']) await notTarget(await bff(`/api/tomon?bolim=${bolim}&kompaniya_id=8`));
     for (const amal of ['taqdim_qaytar', 'murojaat_yarat', 'murojaat_javob', 'murojaat_qaror', 'murojaat_bekor']) await notTarget(await bff('/api/tomon', 'POST', { amal, kompaniya_id: 8 }));
   });
+  it('kompaniya-taklif + laboratoriya sorov_yarat: reachable through the gateway; qabul / korish / tekshiruv stay closed', async () => {
+    for (const bolim of ['royxat', 'tomonlar']) await notTarget(await bff(`/api/kompaniya-taklif?bolim=${bolim}&kompaniya_id=8`));
+    for (const amal of ['yarat', 'bekor']) await notTarget(await bff('/api/kompaniya-taklif', 'POST', { amal, kompaniya_id: 8 }));
+    for (const amal of ['qabul', 'korish', 'tekshiruv_qaror']) expect((await bff('/api/kompaniya-taklif', 'POST', { amal })).status).toBe(400);
+    expect((await bff('/api/kompaniya-taklif?bolim=tekshiruv')).status).toBe(400);
+    await notTarget(await bff('/api/laboratoriya', 'POST', { amal: 'sorov_yarat', kompaniya_id: 8, aloqa_id: 3, sinov_turi: 'beton_kub' }));
+  });
   it('loyihachi: chizma reads + the five native writes only; edit / link / PTO decision stay web-only', async () => {
     for (const bolim of ['royxat', 'takliflar', 'taasir', 'bugun']) await notTarget(await bff(`/api/loyihachi?bolim=${bolim}&kompaniya_id=8`));
     for (const amal of ['toplam_saqla', 'revizya_yarat', 'taklif_yoz', 'chiqar', 'bekor']) await notTarget(await bff('/api/loyihachi', 'POST', { amal, kompaniya_id: 8 }));
@@ -565,12 +572,21 @@ describe('mobil BFF: kompaniya bolimi (native)', () => {
     for (const amal of ['tekshiruv_yoz', 'tolov_xabar', 'tolov_xabar_bekor', 'nazorat_qaror']) expect(yolRuxsat(k('/api/tomon'), 'POST', { amal })).toBe(true);
     for (const amal of ['qaror', 'taklif', 'grant_saqla', 'tolov_qaror', 'vakolat_ber', 'ichki_qaror', 'taqdim_yarat', '']) expect(yolRuxsat(k('/api/tomon'), 'POST', { amal })).toBe(false);
   });
-  it('laboratoriya: faqat royxat/tafsilot/natija_royxat/turlar/stol/obyektlar o\'qish va natija/protokol_yukla/protokol_qayta_yubor yozish', () => {
+  it('laboratoriya: faqat royxat/tafsilot/natija_royxat/turlar/stol/obyektlar o\'qish va natija/protokol_yukla/protokol_qayta_yubor/sorov_yarat yozish', () => {
     expect(MOBIL_PATH.test('/api/laboratoriya?bolim=royxat&kompaniya_id=8')).toBe(true);
     for (const bolim of ['royxat', 'tafsilot', 'natija_royxat', 'turlar', 'stol', 'obyektlar']) expect(yolRuxsat(k('/api/laboratoriya?bolim=' + bolim), 'GET', undefined)).toBe(true);
     for (const bolim of ['natija_tafsilot', 'aosr_lab', 'aosr_holat', '']) expect(yolRuxsat(k('/api/laboratoriya?bolim=' + bolim), 'GET', undefined)).toBe(false);
-    for (const amal of ['natija', 'protokol_yukla', 'protokol_qayta_yubor']) expect(yolRuxsat(k('/api/laboratoriya'), 'POST', { amal })).toBe(true);
-    for (const amal of ['sorov_yarat', '', 'x']) expect(yolRuxsat(k('/api/laboratoriya'), 'POST', { amal })).toBe(false);
+    for (const amal of ['natija', 'protokol_yukla', 'protokol_qayta_yubor', 'sorov_yarat']) expect(yolRuxsat(k('/api/laboratoriya'), 'POST', { amal })).toBe(true);
+    for (const amal of ['sorov_bekor', 'natija_tahrir', '', 'x']) expect(yolRuxsat(k('/api/laboratoriya'), 'POST', { amal })).toBe(false);
     expect(yolRuxsat(k('/api/laboratoriya'), 'POST', 'not json')).toBe(false);
+  });
+  it('kompaniya-taklif (A\'zolar kartasi): faqat royxat/tomonlar o\'qish va yarat/bekor yozish; qabul/korish/tekshiruv yopiq', () => {
+    expect(MOBIL_PATH.test('/api/kompaniya-taklif?bolim=royxat&kompaniya_id=8')).toBe(true);
+    expect(MOBIL_PATH.test('/api/kompaniya-taklif-x')).toBe(false);
+    for (const bolim of ['royxat', 'tomonlar']) expect(yolRuxsat(k('/api/kompaniya-taklif?bolim=' + bolim + '&kompaniya_id=8'), 'GET', undefined)).toBe(true);
+    for (const bolim of ['tekshiruv', '']) expect(yolRuxsat(k('/api/kompaniya-taklif?bolim=' + bolim), 'GET', undefined)).toBe(false);
+    for (const amal of ['yarat', 'bekor']) expect(yolRuxsat(k('/api/kompaniya-taklif'), 'POST', { amal, kompaniya_id: 8 })).toBe(true);
+    for (const amal of ['korish', 'qabul', 'tekshiruv_qaror', '']) expect(yolRuxsat(k('/api/kompaniya-taklif'), 'POST', { amal })).toBe(false);
+    expect(yolRuxsat(k('/api/kompaniya-taklif'), 'POST', 'not json')).toBe(false);
   });
 });
