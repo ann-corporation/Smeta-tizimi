@@ -100,12 +100,6 @@ object AosrWire {
         put("fayl_tur", faylTur); put("imzolangan", faylTur == "skan"); put("operation_id", opId)
     }
 
-    fun taqdimYubor(k: Long, aloqaId: Long, aosrId: Long, izoh: String, opId: String) = buildJsonObject {
-        put("amal", "taqdim_yarat"); put("kompaniya_id", k); put("aloqa_id", aloqaId); put("resurs", "aosr"); put("manba_id", aosrId)
-        if (izoh.isBlank()) put("izoh", JsonNull) else put("izoh", izoh.trim()); put("operation_id", opId)
-    }
-
-    fun aloqalarPath(k: Long) = "/api/tomon?bolim=aloqalar&kompaniya_id=$k"
     fun taqdimlarPath(k: Long) = "/api/tomon?bolim=taqdimlar&kompaniya_id=$k&yonalish=yuborilgan"
 }
 
@@ -170,10 +164,6 @@ class AosrApi(private val tr: KTransport, val kompaniyaId: Long, private val new
     suspend fun taqdimlar(): KOut<Map<Long, AosrTaqdim>> =
         call(AosrWire.taqdimlarPath(kompaniyaId), "GET", null) { aosrTaqdimHolatlari(parseTaqdimlar(it)) }
 
-    suspend fun aloqalar(): KOut<List<AosrAloqa>> = call(AosrWire.aloqalarPath(kompaniyaId), "GET", null) { parseAloqalar(it) }
-
-    suspend fun yubor(aloqaId: Long, aosrId: Long, izoh: String): KOut<Unit> =
-        call("/api/tomon", "POST", AosrWire.taqdimYubor(kompaniyaId, aloqaId, aosrId, izoh, newId())) { Unit }
 }
 
 data class AosrTahrirNatija(val ozgargan: Int, val maydonlar: List<String>)

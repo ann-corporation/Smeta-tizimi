@@ -277,6 +277,7 @@ fun ZamenaScreen(c: Ctx) {
 @Composable
 fun AosrScreen(c: Ctx) {
     val lang = I18n.lang
+    val webScope = rememberCoroutineScope()
     if (c.sv.demo) { QHint(T("Demo rejimida AOSR yozuvlari yo'q")); return }
     val ctx = remember(c.sv, c.place.companyId, c.objects, c.obj, c.me.role, lang) {
         val tr = uz.anncorp.qurai.ui.kompaniya.KTransport { path, method, body -> c.sv.api.bff(path, method, body).let { uz.anncorp.qurai.ui.kompaniya.KRes(it.status, it.body, it.code) } }
@@ -291,6 +292,7 @@ fun AosrScreen(c: Ctx) {
                     is uz.anncorp.smeta.core.data.UploadResult.Error -> uz.anncorp.qurai.ui.kompaniya.KOut.Fail(uz.anncorp.qurai.ui.kompaniya.KFail.OTHER, null, r.message)
                 }
             },
+            openWeb = { path -> webScope.launch { openWebSigned(c.sv, path, path) } },
             pickFile = {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     pickFile(T("Fayl tanlang"))?.let { f -> runCatching { uz.anncorp.qurai.ui.aosr.AosrFayl(f.name, f.readBytes()) }.getOrNull() }

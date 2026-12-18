@@ -40,9 +40,6 @@ data class AosrSana(val jami: Int?, val teskari: Int?, val kelajak: Int?, val sa
 /** One act-to-counterparty submission (`/api/tomon` taqdim) of an AOSR: its status IS the signature status of a draft. */
 data class AosrTaqdim(val id: Long, val manbaId: Long, val holat: String, val qarshiNom: String?, val qaror: String?)
 
-/** An active contact (aloqa) that may receive an AOSR. */
-data class AosrAloqa(val id: Long, val nom: String, val rol: String)
-
 /** What the user typed into the form (all text): turned into the `malumot` of `aosr_yoz_v2` by [AosrWire.malumot]. */
 data class AosrForma(
     val id: Long? = null, val versiya: Long? = null,
@@ -208,10 +205,6 @@ fun aosrTaqdimHolatlari(rows: List<AosrTaqdim>): Map<Long, AosrTaqdim> {
     return eng.filterValues { it.holat != "qaytarilgan" }
 }
 
-/** Contacts that can receive an AOSR: active ones whose counterpart role accepts it (`taqdimQabulRollari('aosr')`). */
-val AOSR_QABUL_ROLLARI = setOf("zakazchik", "texnadzor", "loyihachi")
-fun aosrQabulQiluvchilar(aloqalar: List<AosrAloqa>): List<AosrAloqa> = aloqalar.filter { it.rol in AOSR_QABUL_ROLLARI }
-
 // ---------------------------------------------------------------- parsers
 
 private fun JsonObject.s(k: String) = this[k].str().orEmpty()
@@ -256,14 +249,5 @@ fun parseTaqdimlar(o: JsonObject): List<AosrTaqdim> {
         val id = r["id"].lng() ?: return@mapNotNull null
         val manba = r["manba_id"].lng() ?: return@mapNotNull null
         AosrTaqdim(id, manba, r.s("holat"), r["qarshi_nom"].str(), r["qaror_izoh"].str())
-    }
-}
-
-fun parseAloqalar(o: JsonObject): List<AosrAloqa> {
-    val arr = o["natija"].arr() ?: o["natija"].obj()?.get("aloqalar").arr() ?: o["aloqalar"].arr() ?: return emptyList()
-    return arr.mapNotNull { it.obj() }.mapNotNull { r ->
-        if (r["holat"].str() != "faol") return@mapNotNull null
-        val id = r["id"].lng() ?: return@mapNotNull null
-        AosrAloqa(id, r["qarshi_nom"].str() ?: r["nom"].str() ?: "#$id", r["qarshi_rol"].str().orEmpty())
     }
 }

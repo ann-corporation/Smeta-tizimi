@@ -112,21 +112,7 @@ class AosrTest {
         assertEquals("1", b["kutilgan_versiya"]!!.jsonPrimitive.content)
     }
 
-    @Test fun send_to_customer_body_is_the_site_taqdim_yarat_for_aosr() = runBlocking {
-        val f = Fake(ok("""{"ok":true}"""))
-        assertIs<KOut.Ok<*>>(api(f).yubor(4, 55, " "))
-        assertEquals("/api/tomon", f.path)
-        val b = f.body!!
-        assertEquals("taqdim_yarat", b["amal"]!!.jsonPrimitive.content); assertEquals("aosr", b["resurs"]!!.jsonPrimitive.content)
-        assertEquals("55", b["manba_id"]!!.jsonPrimitive.content); assertEquals("4", b["aloqa_id"]!!.jsonPrimitive.content)
-        assertTrue(b["izoh"] is kotlinx.serialization.json.JsonNull)
-    }
-
-    @Test fun contacts_and_submissions_are_read_from_tomon_get_paths() = runBlocking {
-        val f = Fake(ok("""{"ok":true,"natija":[{"id":1,"holat":"faol","qarshi_rol":"zakazchik","qarshi_nom":"Buyurtmachi"},{"id":2,"holat":"yopilgan","qarshi_rol":"zakazchik","qarshi_nom":"Eski"}]}"""))
-        val l = (api(f).aloqalar() as KOut.Ok).v
-        assertEquals("/api/tomon?bolim=aloqalar&kompaniya_id=7", f.path); assertEquals("GET", f.method); assertNull(f.body)
-        assertEquals(listOf(1L), l.map { it.id })
+    @Test fun submissions_are_read_from_tomon_get_path() = runBlocking {
         val g = Fake(ok("""{"ok":true,"natija":[{"id":10,"resurs":"aosr","manba_id":5,"holat":"yuborilgan"},{"id":12,"resurs":"aosr","manba_id":5,"holat":"qabul"},{"id":13,"resurs":"f2","manba_id":5,"holat":"rad"},{"id":14,"resurs":"aosr","manba_id":6,"holat":"qaytarilgan"}]}"""))
         val m = (api(g).taqdimlar() as KOut.Ok).v
         assertEquals("/api/tomon?bolim=taqdimlar&kompaniya_id=7&yonalish=yuborilgan", g.path)
@@ -188,8 +174,7 @@ class AosrTest {
         assertEquals(listOf(3L), aosrFiltr(l, "bekor", "", false).map { it.id })
     }
 
-    @Test fun role_hint_and_receivers() {
+    @Test fun role_hint() {
         assertTrue(aosrYozaOladi("pto")); assertFalse(aosrYozaOladi("kuzatuvchi")); assertTrue(aosrYozaOladi(null))
-        assertEquals(listOf(1L), aosrQabulQiluvchilar(listOf(AosrAloqa(1, "A", "zakazchik"), AosrAloqa(2, "B", "pudratchi"))).map { it.id })
     }
 }

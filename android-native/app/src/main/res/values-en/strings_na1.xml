@@ -60,6 +60,6 @@
     <string name="na1_xodim_saving">Saving…</string>
     <string name="na1_xodim_cancel">Cancel</string>
     <string name="na1_xodim_saved">Employee saved</string>
-    <string name="na1_xodim_web_hint">Timesheet, KPI and payroll are on the website.</string>
+    <string name="na1_xodim_web_hint">Timesheet, KPI and payroll are in the tabs above.</string>
     <string name="na1_xodim_empty">No employee found.</string>
 </resources>

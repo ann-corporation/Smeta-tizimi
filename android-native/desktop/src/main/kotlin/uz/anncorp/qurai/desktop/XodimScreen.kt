@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -20,7 +21,14 @@ import androidx.compose.ui.unit.dp
 import java.util.UUID
 import kotlinx.coroutines.launch
 import uz.anncorp.qurai.ui.components.*
+import uz.anncorp.qurai.ui.kadr.KADR_BOLIMLAR
+import uz.anncorp.qurai.ui.kadr.KadrApi
+import uz.anncorp.qurai.ui.kadr.KadrBolimi
+import uz.anncorp.qurai.ui.kadr.KadrContext
+import uz.anncorp.qurai.ui.kompaniya.KRes
+import uz.anncorp.qurai.ui.kompaniya.KTransport
 import uz.anncorp.qurai.ui.theme.Q
+import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.data.Xodim
 import uz.anncorp.smeta.core.data.XODIM_BAZA_TURLARI
 import uz.anncorp.smeta.core.data.XODIM_ROLLAR
@@ -41,6 +49,15 @@ import uz.anncorp.smeta.core.data.xodimXatoMatni
  * sent; PII (PINFL, passport, phone, address) likewise (`pii_yopiq`). Tabel, KPI and ish haqi stay on the site (Kadrlar sahifasi).
  */
 
+/** Tabel / KPI / Jarima va bonus / Ish haqi (ui-common `KadrBolimi`): the app's BFF transport (step-up included), the site's request bodies, the server calculates. */
+private fun kadrContext(sv: Services, companyId: Long, nom: String, lang: String, openWeb: () -> Unit): KadrContext {
+    val tr = KTransport { path, method, body -> sv.api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
+    return KadrContext(
+        api = KadrApi(tr, companyId) { UUID.randomUUID().toString() }, kompaniyaNom = nom, t = { SiteI18n.t(it, lang) },
+        bugunOy = { java.time.YearMonth.now().toString() }, openWeb = openWeb,
+    )
+}
+
 private fun bazaMatn(x: Xodim): String = when {
     x.bazaTuri == "donabay" -> T("Donabay (naryad)")
     x.bazaSumma == null -> Tx.dash
@@ -59,7 +76,15 @@ fun XodimScreen(c: Ctx) {
     var band by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val repo = remember(c.sv) { XodimRepository(c.sv.api) }
-    Page(T("Xodimlar"), T("Ro'yxat, lavozim va obyektga biriktirish. Maosh bazasi serverdan; tabel, KPI va ish haqi — saytda.")) {
+    var kadrTab by remember { mutableStateOf("xodim") }
+    Page(T("Xodimlar"), T("Ro'yxat, lavozim va obyektga biriktirish. Maosh bazasi serverdan; tabel, KPI va ish haqi — yonidagi bo'limlarda.")) {
+        val lang = I18n.lang
+        QTabs(listOf("xodim") + KADR_BOLIMLAR.map { it.first }, kadrTab, { k -> SiteI18n.t(if (k == "xodim") "Xodimlar" else KADR_BOLIMLAR.first { it.first == k }.second, lang) }, { kadrTab = it })
+        if (kadrTab != "xodim") {
+            val kctx = remember(c.sv, cid, lang) { kadrContext(c.sv, cid, c.place.nom, lang) { scope.launch { openWebSigned(c.sv, "hr") } } }
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { key(cid, c.tick, kadrTab) { KadrBolimi(kadrTab, kctx) } }
+            return@Page
+        }
         if (res == null) { QLoading(); return@Page }
         res.Banner()
         val d: XodimJavob = res.valueOrNull() ?: return@Page
@@ -68,7 +93,6 @@ fun XodimScreen(c: Ctx) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QInput(q, { q = it }, label = T("F.I.O yoki lavozim bo'yicha qidirish"), singleLine = true, modifier = Modifier.width(380.dp))
             QPrimaryButton(onClick = { forma = XodimForma.yangi(); sel = null; xabar = null }) { Text(T("Xodim qo'shish")) }
-            QSecondaryButton(onClick = { scope.launch { openWebSigned(c.sv, "hr") } }) { Text(T("Tabel, KPI, ish haqi (saytda)")) }
         }
         if (d.maoshYopiq) QHint(T("Maosh bazasi sizga yopiq."))
         xabar?.let { (m, ok) -> QNote(m, tone = if (ok) QTone.Info else QTone.Warn) }

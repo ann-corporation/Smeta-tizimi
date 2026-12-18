@@ -38,12 +38,22 @@ import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.QobiqKompaniya
 import uz.anncorp.smeta.core.qobiq.QobiqSozlamaBolim
 import java.util.UUID
+import java.security.SecureRandom
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import uz.anncorp.qurai.ui.kompaniya.KFayl
+
+/** The one cryptographic random source of the temporary-password generator (never a weak fallback). */
+private val rnd = SecureRandom()
 
 /**
  * Variant A «Kompaniya» (rail, `kim = ruxsatli`): the sections of the site's `/q/kompaniya` from the registry (`sozlama`, qatlam kompaniya), no list of our own.
  * ALL seven sections are native now (ui-common `KompaniyaBolimi`, the same screens as Android): reads AND writes go through the app's existing BFF paths with the site's
- * request bodies, online only (offline = a clear message). Step-up is the app's existing lock/confirm (ApiClient). Only what the site keeps on its own pages
- * (invite links, departments, passwords, logo, design editor) is one «saytda» button each ([openWebSigned]); a registry section without a screen still opens on the site.
+ * request bodies, online only (offline = a clear message). Step-up is the app's existing lock/confirm (ApiClient). Logo (native file picker), activity, invite links,
+ * service offers, departments, temporary passwords, the design editor and the audit date filter are native too. Only what is not ported (data export, invitations by login
+ * and company invitations) is a «saytda» button ([openWebSigned]); a registry section without a screen still opens on the site.
  */
 @Composable
 fun KompaniyaBolim(sv: Services, place: Workplace?, tick: Int) {
@@ -66,6 +76,21 @@ fun KompaniyaBolim(sv: Services, place: Workplace?, tick: Int) {
             kompaniyaNom = place.nom, direktor = QobiqKompaniya.direktor(place), admin = QobiqKompaniya.admin(place),
             t = { SiteI18n.t(it, lang) }, nowEpochDay = { System.currentTimeMillis() / 86_400_000L },
             openWeb = { kod -> scope.launch { openWebSigned(sv, QobiqKompaniya.BILET_YOL, QobiqKompaniya.vebYol(kod)) } },
+            saytManzil = BuildInfo.API_BASE,
+            tasodifiy = { n -> ByteArray(n).also { rnd.nextBytes(it) } },
+            logoTanla = { qayta ->
+                scope.launch {
+                    val f = withContext(Dispatchers.IO) {
+                        runCatching { pickFile(SiteI18n.t("Kompaniya logosi", lang), imagesOnly = true)?.let { KFayl(it.name, it.readBytes()) } }.getOrNull()
+                    }
+                    qayta(f)
+                }
+            },
+            rasm = { bytes, mod ->
+                val img = remember(bytes) { runCatching { org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap() }.getOrNull() }
+                if (img != null) Image(img, null, mod)
+            },
+            utcSiljish = { ms -> java.util.TimeZone.getDefault().getOffset(ms) / 60_000 },
         )
     }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {

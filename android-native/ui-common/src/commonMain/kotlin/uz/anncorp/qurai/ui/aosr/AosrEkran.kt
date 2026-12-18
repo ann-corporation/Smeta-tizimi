@@ -62,6 +62,8 @@ class AosrContext(
     val uploader: AosrUploader,
     /** Opens the platform file chooser (Windows FileDialog / Android SAF); null = cancelled. */
     val pickFile: suspend () -> AosrFayl?,
+    /** Opens a site page (signed one-time link) by its /admin/... path: the customer submission stays on the site. */
+    val openWeb: ((String) -> Unit)? = null,
 )
 
 private fun holatTone(h: String) = when (h) { "tasdiqlangan" -> QTone.Ok; "qogoz" -> QTone.Info; "bekor" -> QTone.Danger; else -> QTone.Neutral }
@@ -258,7 +260,6 @@ private fun AosrFormaEkran(
     var f by remember { mutableStateOf(boshlang) }
     var busy by remember { mutableStateOf(false) }
     var xabar by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
-    var yuborOchiq by remember { mutableStateOf(false) }
     var matOchiq by remember { mutableStateOf(false) }
     var bekorOchiq by remember { mutableStateOf(false) }
     val akt = hamma.firstOrNull { it.id == f.id }
@@ -358,15 +359,14 @@ private fun AosrFormaEkran(
             QButton(t("Imzolangan skan"), { run(t("✓ Imzolangan skan biriktirildi")) { yukla(c, o, akt, "skan") } })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (akt.holat == "yangi" && (taqdim == null)) QButton(t("Zakazchikka yuborish"), { yuborOchiq = true })
-            if (taqdim != null && (taqdim.holat == "tuzatish" || taqdim.holat == "rad")) QButton(t("Qayta yuborish"), { yuborOchiq = true })
+            if (akt.holat == "yangi" && (taqdim == null)) c.openWeb?.let { w -> QButton(t("Zakazchikka yuborish (saytda)"), { w("/admin/aosr?obyekt=${o.id}") }) }
+            if (taqdim != null && (taqdim.holat == "tuzatish" || taqdim.holat == "rad")) c.openWeb?.let { w -> QButton(t("Qayta yuborish (saytda)"), { w("/admin/aosr?obyekt=${o.id}") }) }
             if (akt.holat != "bekor") QButton(t("Bekor qilish"), { bekorOchiq = true }, kind = QButtonKind.Danger)
         }
         QHint(t("Akt blankasi (PDF / Excel) saytda tayyorlanadi; tayyor faylni shu yerdan biriktiring."))
     }
 
     if (matOchiq && akt != null) AosrMateriallarDialog(c, akt, { matOchiq = false }) { matOchiq = false; onSaved(t("✓ Akt yangilandi")) }
-    if (yuborOchiq && akt != null) AosrYuborDialog(c, akt, { yuborOchiq = false }) { yuborOchiq = false; onSaved(t("АОСР yuborildi — buyurtmachi / texnadzor qarori kutilmoqda")) }
     if (bekorOchiq && akt != null) QDialog(t("Aktni bekor qilish"), { bekorOchiq = false }, confirm = t("Bekor qilish"), danger = true, onConfirm = {
         bekorOchiq = false; run(t("Akt bekor qilindi")) { c.api.bekorQil(akt) }
     }) { QHint(t("Akt o‘chirilmaydi — tarixda qoladi.")) }
@@ -414,43 +414,6 @@ private fun AosrMateriallarDialog(c: AosrContext, akt: AosrAkt, onClose: () -> U
         }
         QButton(t("Material qo‘shish"), { rows = rows + AosrMat(""); farq = null }, kind = QButtonKind.Ghost)
         farq?.let { QNote(t("{n} ta maydon o‘zgaradi: {royxat}").replace("{n}", it.ozgargan.toString()).replace("{royxat}", it.maydonlar.joinToString(", ")), tone = QTone.Info) }
-        err?.let { QNote(it, tone = QTone.Danger) }
-    }
-}
-
-@Composable
-private fun AosrYuborDialog(c: AosrContext, akt: AosrAkt, onClose: () -> Unit, onDone: () -> Unit) {
-    val t = c.t
-    val scope = rememberCoroutineScope()
-    var aloqalar by remember { mutableStateOf<KOut<List<AosrAloqa>>?>(null) }
-    var tanlov by remember { mutableStateOf<AosrAloqa?>(null) }
-    var izoh by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var err by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(akt.id) {
-        aloqalar = c.api.aloqalar()
-        (aloqalar as? KOut.Ok)?.v?.let { aosrQabulQiluvchilar(it).singleOrNull()?.let { x -> tanlov = x } }
-    }
-    val list = (aloqalar as? KOut.Ok)?.v?.let { aosrQabulQiluvchilar(it) }.orEmpty()
-    QDialog(t("Zakazchikka yuborish"), onClose, confirm = t("Yuborish"), confirmEnabled = !busy && tanlov != null, onConfirm = {
-        val a = tanlov ?: return@QDialog
-        busy = true; err = null
-        scope.launch {
-            val r = c.api.yubor(a.id, akt.id, izoh)
-            busy = false
-            if (r is KOut.Fail) err = r.matn(t) else onDone()
-        }
-    }) {
-        when (val a = aloqalar) {
-            null -> QLoading()
-            is KOut.Fail -> QNote(a.matn(t), tone = QTone.Danger)
-            is KOut.Ok -> if (list.isEmpty()) QHint(t("Yuborib bo‘lmaydi: bu hujjatni qabul qiladigan tomon (buyurtmachi yoki texnadzor) bilan faol aloqa yo‘q. Aloqani saytda o‘rnating."))
-            else {
-                QSelect(tanlov, list, { "${it.nom} (${it.rol})" }, { tanlov = it }, title = t("Kimga"), placeholder = t("— tanlang —"), fill = true)
-                QInput(izoh, { izoh = it }, Modifier.fillMaxWidth(), label = t("Izoh"), singleLine = false, minLines = 2)
-                QHint(t("Yuborilgach hujjat zakazchikka ochiladi va tahrirlanmaydi; qaror — zakazchikda."))
-            }
-        }
         err?.let { QNote(it, tone = QTone.Danger) }
     }
 }
