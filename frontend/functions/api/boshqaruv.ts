@@ -72,6 +72,8 @@ const YOZISH: Record<string, string> = {
   obuna_ber: 't2_boshqaruv_obuna_ber_v1',
   obuna_bekor: 't2_boshqaruv_obuna_bekor_v1',
   /* Egasi 18.12 (USD): reja narxi (USD), kompaniya yuk narxi/kvotasi, limit koeffitsiyenti (k) va kesh muddati. */
+  /* Tarifning barcha parametri bitta amalda (yoki yangi tarif). */
+  obuna_tarif_saqla: 't2_boshqaruv_obuna_tarif_saqla_v1',
   obuna_narx_saqla: 't2_boshqaruv_obuna_narx_saqla_v1',
   obuna_yuk_saqla: 't2_boshqaruv_obuna_yuk_saqla_v1',
   obuna_sozlama_saqla: 't2_boshqaruv_obuna_sozlama_saqla_v1',
@@ -184,6 +186,33 @@ export function yozishYuki(amal: string, so: Record<string, unknown>): Record<st
       }
       return { p_reja_kod: String(so.reja_kod), p_kompaniya_id: sonmi(so.kompaniya_id) ? Number(so.kompaniya_id) : null,
         p_foydalanuvchi_id: sonmi(so.foydalanuvchi_id) ? Number(so.foydalanuvchi_id) : null, p_davr: String(so.davr), p_orinlar: orin, p_operation_id: String(so.operation_id) };
+    }
+    case 'obuna_tarif_saqla': {
+      // Bo'sh — noma'lum (NULL), 0 emas. Yuk kvotasi/narxi bo'sh bo'lsa — xato (jim 0 bo'lib ketmaydi).
+      const ixt = (v: unknown) => (v == null || v === '' ? null : Number(v));
+      const yaroqsiz = (x: number | null) => x != null && (!Number.isFinite(x) || x < 0);
+      const [oy, yil, l5, lh, tartib] = [ixt(so.oylik_usd), ixt(so.yillik_usd), ixt(so.limit_5soat), ixt(so.limit_hafta), ixt(so.tartib)];
+      const imk = so.imkoniyatlar ?? [];
+      const yuk = so.yuk ?? [];
+      if (!/^[a-z][a-z0-9_]{1,30}$/.test(String(so.kod ?? '')) || !String(so.nom ?? '').trim() || !UUID.test(String(so.operation_id ?? ''))
+          || [oy, yil, l5, lh, tartib].some(yaroqsiz) || (tartib != null && !Number.isInteger(tartib))
+          || (so.yangi === true && !['shaxsiy', 'kompaniya'].includes(String(so.daraja)))
+          || !Array.isArray(imk) || imk.length > 20 || !imk.every((x) => typeof x === 'string')) {
+        return 'kod, nom, operation_id (uuid) kerak; narx va limit — manfiy bo‘lmagan son yoki bo‘sh';
+      }
+      if (!Array.isArray(yuk) || yuk.length > 4) return 'yuk: ko‘pi bilan 4 o‘lchov';
+      const qatorlar: Record<string, unknown>[] = [];
+      for (const x of yuk as Record<string, unknown>[]) {
+        const [kv, qd, qu] = [ixt(x?.kvota), ixt(x?.qadam), ixt(x?.qadam_usd)];
+        if (!['azo', 'obyekt', 'disk_mb', 'sarf'].includes(String(x?.ulchov)) || kv == null || qd == null || qu == null || qd === 0 || [kv, qd, qu].some(yaroqsiz)) {
+          return 'yuk: ulchov (azo/obyekt/disk_mb/sarf), kvota (>=0), qadam (>0), qadam_usd (>=0) kerak';
+        }
+        qatorlar.push({ ulchov: String(x.ulchov), kvota: kv, qadam: qd, qadam_usd: qu });
+      }
+      return { p_operation_id: String(so.operation_id), p_tarif: {
+        kod: String(so.kod), yangi: so.yangi === true, daraja: so.daraja ? String(so.daraja) : null, nom: String(so.nom).trim().slice(0, 80), tavsif: matn(so.tavsif, 300),
+        oylik_usd: oy, yillik_usd: yil, limit_5soat: l5, limit_hafta: lh, tartib, narx_belgilandi: so.narx_belgilandi === true, faol: so.faol !== false,
+        imkoniyatlar: (imk as string[]).map((x) => x.trim().slice(0, 120)).filter(Boolean), yuk: qatorlar } };
     }
     case 'obuna_narx_saqla': {
       const ixt = (v: unknown) => (v == null || v === '' ? null : Number(v));

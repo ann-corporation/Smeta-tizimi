@@ -106,6 +106,7 @@ export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   'boshqaruv:obuna_reja_saqla': "Superadmin pult (Boshqaruv - Obuna): reja narxi/limiti; AI yuzasi kerak emas (inson qarori)",
   'boshqaruv:obuna_sorov_hal': "Superadmin pult (Boshqaruv - Obuna): obuna so'rovini tasdiqlash/rad; AI yuzasi kerak emas (inson qarori)",
   'boshqaruv:obuna_ber': "Superadmin pult (Boshqaruv - Obuna): qo'lda obuna berish; AI yuzasi kerak emas (inson qarori)",
+  'boshqaruv:obuna_tarif_saqla': "Superadmin pult (Boshqaruv - Obuna): tarifning barcha parametri; AI yuzasi kerak emas (inson qarori)",
   'boshqaruv:obuna_narx_saqla': "Superadmin pult (Boshqaruv - Obuna): reja narxi USD va limit; AI yuzasi kerak emas (inson qarori)",
   'boshqaruv:obuna_yuk_saqla': "Superadmin pult (Boshqaruv - Obuna): kompaniya yuk kvotasi va ortiq birlik narxi; AI yuzasi kerak emas (inson qarori)",
   'boshqaruv:obuna_sozlama_saqla': "Superadmin pult (Boshqaruv - Obuna): limit koeffitsiyenti va yuk kesh muddati; AI yuzasi kerak emas (inson qarori)",
