@@ -745,7 +745,6 @@ class KabinetApi(private val tr: KTransport, val kompaniyaId: Long, private val 
         val q = buildString { append("/api/tomon?bolim=").append(urlKod(bolim)).append("&kompaniya_id=").append(kompaniyaId); p.forEach { (k, v) -> if (!v.isNullOrEmpty()) append('&').append(k).append('=').append(urlKod(v)) } }
         return tr.call(q, "GET", null)
     }
-    private suspend fun post(path: String, body: JsonObject) = tr.call(path, "POST", body)
     private fun JsonObject.payload(): JsonElement = this["natija"] ?: this
 
     private fun yoz(o: JsonObject) = YozNatija(o["id"].lng(), o["versiya"].lng())
