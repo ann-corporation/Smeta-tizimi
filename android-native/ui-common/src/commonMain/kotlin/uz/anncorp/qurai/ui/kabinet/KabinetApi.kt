@@ -351,12 +351,19 @@ data class TRoyxat(
     val qatorSoni: Long, val takliflarSoni: Long?, val meningTaklifHolat: String?,
 )
 data class TRoyxatSahifa(val qatorlar: List<TRoyxat>, val keyingiId: Long?)
-data class TQator(val id: Long, val qatorNo: Long, val lotNo: Long, val nom: String, val birlik: String, val miqdor: Double?, val yetkazishJoyi: String?, val yutganim: Boolean?, val golibTaklifQatorId: Long?)
-data class TTaklifQator(val rfqQatorId: Long, val taklifQatorId: Long, val narx: Double?, val muddatKun: Long?)
+data class TQator(
+    val id: Long, val qatorNo: Long, val lotNo: Long, val nom: String, val birlik: String, val miqdor: Double?, val yetkazishJoyi: String?, val yutganim: Boolean?, val golibTaklifQatorId: Long?,
+    val talabSana: String? = null, val spets: String? = null, val zayavkaId: Long? = null, val resursKodi: String? = null,
+)
+data class TTaklifQator(val rfqQatorId: Long, val taklifQatorId: Long, val narx: Double?, val muddatKun: Long?, val mavjudMiqdor: Double? = null)
 data class TTaklif(
     val id: Long, val nom: String?, val holat: String, val versiya: Long, val yetkazishNarx: Double?, val qqsFoiz: Double?, val tolovSharti: String?, val amalKun: Long?,
     val kafolatOy: Long?, val izoh: String?, val qatorlar: List<TTaklifQator>,
+    val yetkazuvchiKompaniyaId: Long = 0L, val reyting: Double? = null,
 )
+/** Server bergan qo'lda/avto baho (tender_tafsilot_v2 `baholar`): faqat to'lov sharti balli qayta ishlatiladi (saytdagi TenderTaqqos `qolda`). */
+data class TBaho(val taklifId: Long, val raund: Long, val ballar: Map<String, Double>)
+data class TYetkazuvchi(val kompaniyaId: Long, val nom: String, val reytingBall: Double?)
 data class TSavol(val id: Long, val savol: String, val javob: String?, val ommaviy: Boolean, val meniki: Boolean, val savolNom: String?)
 data class TBuyurtma(val id: Long, val holat: String, val ijrochiNom: String?, val summaNdsSiz: Double?, val baho: Double?)
 data class TTafsilot(
@@ -365,6 +372,8 @@ data class TTafsilot(
     val izoh: String?, val tolovSharti: String?, val valyuta: String, val qqsFoiz: Double?, val raund: Long, val versiya: Long, val byudjetQqsBilan: Double?,
     val golibAsos: String?, val shartnomaId: Long?, val obyektId: Long?, val baholashUsuli: String,
     val qatorlar: List<TQator>, val takliflarSoni: Long?, val takliflar: List<TTaklif>, val savollar: List<TSavol>, val buyurtmalar: List<TBuyurtma>,
+    val savolMuddat: String? = null, val byudjetKorsatish: Boolean = false, val meyor: Map<String, Double> = emptyMap(), val qabulKompaniyaIdlar: List<Long> = emptyList(),
+    val baholar: List<TBaho> = emptyList(),
 )
 
 data class BRoyxat(
@@ -435,7 +444,16 @@ object BuyurtmaHolatlar {
 }
 
 /** Qatorlar yozuvi: tender yaratish/tahrirlash. */
-data class TQatorYozuv(val nom: String, val birlik: String, val miqdor: Double, val lotNo: Int? = null)
+data class TQatorYozuv(
+    val nom: String, val birlik: String, val miqdor: Double, val lotNo: Int? = null,
+    val talabSana: String? = null, val yetkazishJoyi: String? = null, val spets: String? = null, val zayavkaId: Long? = null, val resursKodi: String? = null,
+)
+/** `tender_saqla_v1` to'liq so'rovi (saytdagi TenderTahrir.saqla): yangi va tahrir bitta shakl. [qabul] faqat doira=taklif bo'lganda yuboriladi, aks holda null. */
+data class TSaqla(
+    val rfqId: Long?, val kutilgan: Long?, val tur: String, val doira: String, val qabul: List<Long>?, val obyektId: Long?, val muddat: String?,
+    val sarlavha: String, val izoh: String?, val byudjet: Double?, val byudjetKorsat: Boolean, val qqsFoiz: Double, val valyuta: String, val usuli: String,
+    val meyor: Map<Mezon, Double>, val savolMuddat: String?, val tolovSharti: String?, val qatorlar: List<TQatorYozuv>,
+)
 data class TTaklifYozuvQator(val rfqQatorId: Long, val narx: Double, val muddatKun: Int?)
 data class TTaklifShart(val qqsFoiz: Double, val yetkazishNarx: Double?, val tolovSharti: String?, val amalKun: Int?, val kafolatOy: Int?)
 
@@ -483,15 +501,35 @@ object KabBody {
     fun shartnomalar(kid: Long) = buildJsonObject { put("jadval", "t2_shartnoma"); put("filtr", "kompaniya_id=eq.$kid&holat=eq.faol"); put("tartib", "raqam.asc"); put("limit", 5000) }
 
     // ---- tender (/api/sb-yoz yozish)
-    fun tenderSaqla(kid: Long, rfqId: Long?, kutilgan: Long?, tur: String, doira: String, muddat: String?, sarlavha: String, izoh: String?, tolovSharti: String?, qqsFoiz: Double?,
-                    qatorlar: List<TQatorYozuv>, opId: String) = yoz("tender_saqla_v1", kid, opId) {
-        put("rfq_id", rfqId); put("kutilgan_versiya", kutilgan); put("tur", tur); put("doira", doira); put("qabul_kompaniya_idlar", null as String?)
-        put("obyekt_id", null as String?); put("muddat", muddat)
+    /** Saytdagi `tenderSaqla` (api/t2-tender.ts) tanasi: JSON.stringify `undefined` ni tashlaydi, `null` ni qoldiradi — shu qoida. */
+    fun tenderSaqla(kid: Long, s: TSaqla, opId: String) = yoz("tender_saqla_v1", kid, opId) {
+        put("rfq_id", s.rfqId); put("kutilgan_versiya", s.kutilgan); put("tur", s.tur); put("doira", s.doira)
+        if (s.qabul != null) put("qabul_kompaniya_idlar", buildJsonArray { s.qabul.forEach { add(JsonPrimitive(it)) } }) else put("qabul_kompaniya_idlar", null as String?)
+        put("obyekt_id", s.obyektId); put("muddat", s.muddat)
         put("maydonlar", buildJsonObject {
-            put("sarlavha", sarlavha); if (!izoh.isNullOrBlank()) put("izoh", izoh); if (!tolovSharti.isNullOrBlank()) put("tolov_sharti", tolovSharti)
-            if (qqsFoiz != null) put("qqs_foiz", qqsFoiz)
+            put("sarlavha", s.sarlavha); if (!s.izoh.isNullOrBlank()) put("izoh", s.izoh)
+            put("byudjet_qqs_bilan", s.byudjet); put("byudjet_korsatish", s.byudjetKorsat); put("qqs_foiz", s.qqsFoiz); put("valyuta", s.valyuta); put("baholash_usuli", s.usuli)
+            put("meyor", buildJsonObject { MEZONLAR.forEach { m -> s.meyor[m]?.let { v -> put(m.kod, v) } } })
+            put("savol_muddat", s.savolMuddat); if (!s.tolovSharti.isNullOrBlank()) put("tolov_sharti", s.tolovSharti)
         })
-        put("qatorlar", buildJsonArray { qatorlar.forEach { q -> add(buildJsonObject { put("nom", q.nom); put("birlik", q.birlik); put("miqdor", q.miqdor); if (q.lotNo != null) put("lot_no", q.lotNo) }) } })
+        put("qatorlar", buildJsonArray { s.qatorlar.forEach { q -> add(buildJsonObject {
+            put("nom", q.nom); put("birlik", q.birlik); put("miqdor", q.miqdor); if (q.lotNo != null) put("lot_no", q.lotNo)
+            if (q.talabSana != null) put("talab_sana", q.talabSana); if (q.yetkazishJoyi != null) put("yetkazish_joyi", q.yetkazishJoyi); if (q.spets != null) put("spets", q.spets)
+            if (q.zayavkaId != null) put("zayavka_id", q.zayavkaId); if (q.resursKodi != null) put("resurs_kodi", q.resursKodi)
+        }) } })
+    }
+    fun tenderYetkazuvchilar(kid: Long) = soro("tender_yetkazuvchilar_v1", kid)
+    /** Saytdagi `sbZayavkalarOl`: t2_zayavka_royxat, kompaniya bo'yicha, yangisi birinchi. */
+    fun zayavkalar(kid: Long) = buildJsonObject { put("jadval", "t2_zayavka_royxat"); put("filtr", "kompaniya_id=eq.$kid"); put("tartib", "created_at.desc"); put("limit", 1000) }
+    /** Smeta bo'limlari (t2_daraxt, tur=rz): saytdagi `sbT2DaraxtOl` ustunlari, faqat bo'lim sarlavhalari (lotda narx ko'rsatilmaydi). */
+    fun daraxtBolimlar(obyektId: Long) = buildJsonObject {
+        put("jadval", "t2_daraxt"); put("filtr", "obyekt_id=eq.$obyektId&tur=eq.rz"); put("tartib", "tartib.asc,id.asc"); put("limit", 5000)
+        put("ustunlar", "id,ota_id,daraja,tur,kod,nom,tartib")
+    }
+    /** `ballar`: taklif_id -> mezon -> ball. Saytdagi `ballSaqla`: faqat vaznli mezonlar yuboriladi. */
+    fun tenderBaholashSaqla(kid: Long, rfqId: Long, kutilgan: Long, ballar: List<Pair<Long, Map<Mezon, Double>>>, opId: String) = yoz("tender_baholash_saqla_v1", kid, opId) {
+        put("rfq_id", rfqId); put("kutilgan_versiya", kutilgan)
+        put("ballar", buildJsonArray { ballar.forEach { (t, b) -> add(buildJsonObject { put("taklif_id", t); put("ballar", buildJsonObject { MEZONLAR.forEach { m -> b[m]?.let { v -> put(m.kod, v) } } }) }) } })
     }
     fun tenderOtish(kid: Long, rfqId: Long, kutilgan: Long, ga: String, izoh: String?, shartnomaId: Long?, opId: String) = yoz("tender_otish_v1", kid, opId) {
         put("rfq_id", rfqId); put("kutilgan_versiya", kutilgan); put("ga", ga); put("izoh", izoh?.ifBlank { null }); put("shartnoma_id", shartnomaId)
@@ -535,8 +573,8 @@ object KabBody {
     fun p1(amal: String, kid: Long, data: JsonObject, opId: String?) = buildJsonObject {
         put("amal", amal); put("kompaniya_id", kid); put("data", data); if (opId != null) put("operation_id", opId)
     }
-    fun lotSmetadan(obyektId: Long, tur: String, doira: String, muddat: String, nom: String?, izoh: String?) = buildJsonObject {
-        put("obyekt_id", obyektId); put("tur", tur); put("doira", doira); put("muddat", muddat)
+    fun lotSmetadan(obyektId: Long, bolimId: Long?, tur: String, doira: String, muddat: String, nom: String?, izoh: String?) = buildJsonObject {
+        put("obyekt_id", obyektId); put("bolim_id", bolimId); put("tur", tur); put("doira", doira); put("muddat", muddat)
         if (!nom.isNullOrBlank()) put("nom", nom); if (!izoh.isNullOrBlank()) put("izoh", izoh)
     }
 }
@@ -855,7 +893,8 @@ class KabinetApi(private val tr: KTransport, val kompaniyaId: Long, private val 
             n["qatorlar"].arr().orEmptyList().mapNotNull { e ->
                 val r = e.obj() ?: return@mapNotNull null
                 TQator(r["id"].lng() ?: return@mapNotNull null, r["qator_no"].lng() ?: 0L, r["lot_no"].lng() ?: 1L, r["nom"].str().orEmpty(), r["birlik"].str().orEmpty(), r["miqdor"].dbl(),
-                    r["yetkazish_joyi"].str(), r["mening_yutganim"].bool(), r["golib_taklif_qator_id"].lng())
+                    r["yetkazish_joyi"].str(), r["mening_yutganim"].bool(), r["golib_taklif_qator_id"].lng(),
+                    r["talab_sana"].str(), r["spets"].str(), r["zayavka_id"].lng(), r["resurs_kodi"].str())
             },
             n["takliflar_soni"].lng(),
             n["takliflar"].arr().orEmptyList().mapNotNull { e ->
@@ -864,8 +903,9 @@ class KabinetApi(private val tr: KTransport, val kompaniyaId: Long, private val 
                     r["tolov_sharti"].str(), r["amal_kun"].lng(), r["kafolat_oy"].lng(), r["izoh"].str(),
                     r["qatorlar"].arr().orEmptyList().mapNotNull { x ->
                         val q = x.obj() ?: return@mapNotNull null
-                        TTaklifQator(q["rfq_qator_id"].lng() ?: return@mapNotNull null, q["taklif_qator_id"].lng() ?: 0L, q["narx"].dbl(), q["muddat_kun"].lng())
-                    })
+                        TTaklifQator(q["rfq_qator_id"].lng() ?: return@mapNotNull null, q["taklif_qator_id"].lng() ?: 0L, q["narx"].dbl(), q["muddat_kun"].lng(), q["mavjud_miqdor"].dbl())
+                    },
+                    r["yetkazuvchi_kompaniya_id"].lng() ?: 0L, r["reyting"].obj()?.get("ball").dbl())
             },
             n["savollar"].arr().orEmptyList().mapNotNull { e ->
                 val r = e.obj() ?: return@mapNotNull null
@@ -875,11 +915,40 @@ class KabinetApi(private val tr: KTransport, val kompaniyaId: Long, private val 
                 val r = e.obj() ?: return@mapNotNull null
                 TBuyurtma(r["id"].lng() ?: return@mapNotNull null, r["holat"].str().orEmpty(), r["ijrochi_nom"].str(), r["summa_nds_siz"].dbl(), r["baho"].dbl())
             },
+            f["savol_muddat"].str(), f["byudjet_korsatish"].bool() == true,
+            f["meyor"].obj()?.mapNotNull { (k, v) -> v.dbl()?.let { k to it } }?.toMap().orEmpty(),
+            f["qabul_kompaniya_idlar"].arr().orEmptyList().mapNotNull { it.lng() },
+            n["baholar"].arr().orEmptyList().mapNotNull { e ->
+                val r = e.obj() ?: return@mapNotNull null
+                TBaho(r["taklif_id"].lng() ?: return@mapNotNull null, r["raund"].lng() ?: 1L, r["ballar"].obj()?.mapNotNull { (k, v) -> v.dbl()?.let { k to it } }?.toMap().orEmpty())
+            },
         )
     }
 
-    suspend fun tenderSaqla(rfqId: Long?, kutilgan: Long?, tur: String, doira: String, muddat: String?, sarlavha: String, izoh: String?, tolovSharti: String?, qqsFoiz: Double?, qatorlar: List<TQatorYozuv>, opId: String = newOp()) =
-        post("/api/sb-yoz", KabBody.tenderSaqla(kompaniyaId, rfqId, kutilgan, tur, doira, muddat, sarlavha, izoh, tolovSharti, qqsFoiz, qatorlar, opId)).kabOut(true) { yoz(it) }
+    suspend fun tenderYetkazuvchilar(): KOut<List<TYetkazuvchi>> = post("/api/sb", KabBody.tenderYetkazuvchilar(kompaniyaId)).kabOut { o ->
+        val n = o["natija"].obj() ?: return@kabOut null
+        (n["qatorlar"].arr() ?: return@kabOut null).mapNotNull { e -> val r = e.obj() ?: return@mapNotNull null; TYetkazuvchi(r["kompaniya_id"].lng() ?: return@mapNotNull null, r["nom"].str().orEmpty(), r["reyting_ball"].dbl()) }
+    }
+    /** Zayavkalar (saytdagi `sbZayavkalarOl` + `mapRow`: eski ustun nomlari ham o'qiladi). */
+    suspend fun zayavkalar(): KOut<List<ZayavkaManba>> = post("/api/sb", KabBody.zayavkalar(kompaniyaId)).kabOut { o ->
+        (o["qatorlar"].arr() ?: return@kabOut null).mapNotNull { e ->
+            val r = e.obj() ?: return@mapNotNull null
+            ZayavkaManba(r["id"].lng() ?: return@mapNotNull null, (r["item_text"].str() ?: r["maxsulot"].str()).orEmpty(), (r["requested_qty"].dbl() ?: r["miqdor"].dbl()) ?: 0.0,
+                r["unit"].str() ?: r["birlik"].str(), r["required_date"].str() ?: r["sana_kerak"].str(), (r["delivered_qty"].dbl() ?: r["etkazilgan"].dbl()) ?: 0.0,
+                r["remaining_qty"].dbl(), zayavkaHolati(r["status"].str() ?: r["holat"].str()), r["note"].str() ?: r["izoh"].str())
+        }
+    }
+    suspend fun daraxtBolimlar(obyektId: Long): KOut<List<DaraxtBolim>> = post("/api/sb", KabBody.daraxtBolimlar(obyektId)).kabOut { o ->
+        (o["qatorlar"].arr() ?: return@kabOut null).mapNotNull { e ->
+            val r = e.obj() ?: return@mapNotNull null
+            if (r["tur"].str() != "rz") return@mapNotNull null
+            DaraxtBolim(r["id"].lng() ?: return@mapNotNull null, r["ota_id"].lng(), r["daraja"].lng()?.toInt() ?: 0, r["kod"].str(), r["nom"].str(), r["tartib"].dbl())
+        }.let { bolimlarTartibi(it) }
+    }
+
+    suspend fun tenderSaqla(s: TSaqla, opId: String = newOp()) = post("/api/sb-yoz", KabBody.tenderSaqla(kompaniyaId, s, opId)).kabOut(true) { yoz(it) }
+    suspend fun tenderBaholashSaqla(rfqId: Long, kutilgan: Long, ballar: List<Pair<Long, Map<Mezon, Double>>>, opId: String = newOp()) =
+        post("/api/sb-yoz", KabBody.tenderBaholashSaqla(kompaniyaId, rfqId, kutilgan, ballar, opId)).kabOut(true) { yoz(it) }
     suspend fun tenderOtish(rfqId: Long, kutilgan: Long, ga: String, izoh: String?, shartnomaId: Long?, opId: String = newOp()) =
         post("/api/sb-yoz", KabBody.tenderOtish(kompaniyaId, rfqId, kutilgan, ga, izoh, shartnomaId, opId)).kabOut(true) { yoz(it) }
     suspend fun tenderRaund(rfqId: Long, kutilgan: Long, muddat: String, izoh: String, opId: String = newOp()) =
@@ -895,8 +964,8 @@ class KabinetApi(private val tr: KTransport, val kompaniyaId: Long, private val 
     suspend fun tenderBahoBer(buyurtmaId: Long, ball: Double, opId: String = newOp()) = post("/api/sb-yoz", KabBody.tenderBahoBer(kompaniyaId, buyurtmaId, ball, opId)).kabOut(true) { yoz(it) }
 
     // ---------------- ochiq tender (/api/tender-p1: `{ok, natija}` o'rami)
-    suspend fun lotSmetadan(obyektId: Long, tur: String, doira: String, muddat: String, nom: String?, izoh: String?, opId: String = newOp()): KOut<YozNatija> =
-        post("/api/tender-p1", KabBody.p1("lot_smetadan", kompaniyaId, KabBody.lotSmetadan(obyektId, tur, doira, muddat, nom, izoh), opId)).kabOut { YozNatija(it["natija"].obj()?.get("id").lng(), it["natija"].obj()?.get("versiya").lng()) }
+    suspend fun lotSmetadan(obyektId: Long, bolimId: Long?, tur: String, doira: String, muddat: String, nom: String?, izoh: String?, opId: String = newOp()): KOut<YozNatija> =
+        post("/api/tender-p1", KabBody.p1("lot_smetadan", kompaniyaId, KabBody.lotSmetadan(obyektId, bolimId, tur, doira, muddat, nom, izoh), opId)).kabOut { YozNatija(it["natija"].obj()?.get("id").lng(), it["natija"].obj()?.get("versiya").lng()) }
     suspend fun korsatish(rfqId: Long, korsat: Boolean, opId: String = newOp()): KOut<Unit> =
         post("/api/tender-p1", KabBody.p1("korsatish", kompaniyaId, buildJsonObject { put("rfq_id", rfqId); put("korsat", korsat) }, opId)).kabOut { Unit }
     suspend fun aloqaOrnat(rfqId: Long, taklifId: Long, opId: String = newOp()): KOut<Unit> =

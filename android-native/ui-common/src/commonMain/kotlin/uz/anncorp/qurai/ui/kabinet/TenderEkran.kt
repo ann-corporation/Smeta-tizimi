@@ -51,8 +51,8 @@ private fun tenderHolatTone(h: String) = when (h) {
     "elon", "baholash", "bajarilmoqda" -> QTone.Info; "tasdiqlashda", "takliflar_yopildi" -> QTone.Warn; "golib_tanlandi", "shartnoma" -> QTone.Ok; "bekor" -> QTone.Danger; else -> QTone.Neutral
 }
 private val HARAKAT_NOM = mapOf(
-    "tahrir" to "Tahrirlash (saytda)", "tasdiqga" to "Tasdiqqa yuborish", "qaytarish" to "Qaytarish", "elon" to "Tasdiqlash va e’lon qilish", "erta_yopish" to "Muddatdan oldin yopish",
-    "ochish" to "Takliflarni ochish", "baholash_saqlash" to "Ball bilan baholash (saytda)", "raund" to "Qayta raund (BAFO)", "golib" to "G‘olib", "shartnoma" to "Shartnomaga bog‘lash",
+    "tahrir" to "Tahrirlash", "tasdiqga" to "Tasdiqqa yuborish", "qaytarish" to "Qaytarish", "elon" to "Tasdiqlash va e’lon qilish", "erta_yopish" to "Muddatdan oldin yopish",
+    "ochish" to "Takliflarni ochish", "baholash_saqlash" to "Ball bilan baholash", "raund" to "Qayta raund (BAFO)", "golib" to "G‘olib", "shartnoma" to "Shartnomaga bog‘lash",
     "bajarilmoqda" to "Bajarilmoqda deb belgilash", "yopish" to "Yopish", "bekor" to "Bekor qilish",
 )
 
@@ -61,10 +61,13 @@ private val HARAKAT_NOM = mapOf(
 fun TenderEkran(ctx: KabCtx, ochiq: Boolean) {
     var tanlangan by remember { mutableStateOf<Long?>(null) }
     var yangi by remember { mutableStateOf(false) }
+    var tahrir by remember { mutableStateOf<TTafsilot?>(null) }
     val id = tanlangan
+    val tahrirTd = tahrir
     when {
-        yangi -> if (ochiq) LotForma(ctx, { yangi = false }) { yangi = false; tanlangan = it } else TenderForma(ctx, { yangi = false }) { yangi = false; tanlangan = it }
-        id != null -> TenderTafsilotEkran(ctx, id, ochiq) { tanlangan = null }
+        yangi -> if (ochiq) LotForma(ctx, { yangi = false }) { yangi = false; tanlangan = it } else TenderTahrirEkran(ctx, null, { yangi = false }) { yangi = false; tanlangan = it }
+        tahrirTd != null -> TenderTahrirEkran(ctx, tahrirTd, { tahrir = null }) { tahrir = null; tanlangan = it }
+        id != null -> TenderTafsilotEkran(ctx, id, ochiq, { tahrir = it }) { tanlangan = null }
         else -> TenderRoyxatEkran(ctx, ochiq, onOch = { tanlangan = it }, onYangi = { yangi = true })
     }
 }
@@ -130,84 +133,10 @@ internal fun TenderSahifalar(ctx: KabCtx, yonalish: String, holat: String?, solo
     }
 }
 
-// ------------------------------------------------------------------ yangi tender (oddiy: ochiq doira)
-
-@Composable
-private fun TenderForma(ctx: KabCtx, orqaga: () -> Unit, saqlandi: (Long) -> Unit) {
-    val t = ctx.t
-    val scope = rememberCoroutineScope()
-    val amal = remember { KAmal() }
-    var sarlavha by remember { mutableStateOf("") }
-    var tur by remember { mutableStateOf("material") }
-    var muddat by remember { mutableStateOf("") }
-    var izoh by remember { mutableStateOf("") }
-    var tolov by remember { mutableStateOf("") }
-    var qatorlar by remember { mutableStateOf(listOf(Triple("", "", ""))) }
-    var op by remember { mutableStateOf(ctx.newOp()) }
-    val yozuv = qatorlar.mapNotNull { (n, b, m) -> sonOqi(m)?.takeIf { it > 0 && n.isNotBlank() && b.isNotBlank() }?.let { TQatorYozuv(n.trim(), b.trim(), it) } }
-    val muddatIsoVal = if (muddat.isBlank()) null else muddatIso(muddat)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        QButton(t("Ro‘yxatga"), orqaga, kind = QButtonKind.Ghost)
-        Text(t("Yangi tender (ochiq)"), style = Q.type.titleMedium, color = Q.colors.text)
-        QHint(t("Qoralama yaratiladi. Tasdiqqa yuborish va e’lon qilish — tender kartasida. Taklif etilgan doira, byudjet va ball mezonlari — saytda."))
-        QInput(sarlavha, { sarlavha = it }, Modifier.fillMaxWidth(), label = t("Sarlavha"))
-        QSelect(tur, TENDER_TURLAR, { t(tenderTurNomi(it)) }, { tur = it }, title = t("Turi"), fill = true)
-        QDateField(muddat.ifBlank { null }, { muddat = it }, label = t("Takliflar qabul qilish muddati"))
-        QInput(izoh, { izoh = it }, Modifier.fillMaxWidth(), label = t("Izoh"), singleLine = false, minLines = 2)
-        QInput(tolov, { tolov = it }, Modifier.fillMaxWidth(), label = t("To‘lov sharti"))
-        Text(t("Pozitsiyalar"), style = Q.type.titleSmall, color = Q.colors.text)
-        qatorlar.forEachIndexed { i, (n, b, m) ->
-            QPanel {
-                QInput(n, { v -> qatorlar = qatorlar.toMutableList().also { it[i] = Triple(v, b, m) } }, Modifier.fillMaxWidth(), label = t("Nomi"))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QInput(b, { v -> qatorlar = qatorlar.toMutableList().also { it[i] = Triple(n, v, m) } }, Modifier.weight(1f), label = t("Birlik"))
-                    QInput(m, { v -> qatorlar = qatorlar.toMutableList().also { it[i] = Triple(n, b, v) } }, Modifier.weight(1f), label = t("Miqdor"), isError = m.isNotBlank() && (sonOqi(m) ?: 0.0) <= 0.0)
-                }
-                if (qatorlar.size > 1) QButton(t("O‘chirish"), { qatorlar = qatorlar.toMutableList().also { it.removeAt(i) } }, kind = QButtonKind.Ghost)
-            }
-        }
-        QButton(t("Pozitsiya qo‘shish"), { qatorlar = qatorlar + Triple("", "", "") })
-        QButton(t("Qoralamani saqlash"), {
-            amal.bajar(scope, ctx, "Qoralama saqlandi.", { ctx.api.tenderSaqla(null, null, tur, "ochiq", muddatIsoVal, sarlavha.trim(), izoh, tolov, null, yozuv, op) }, { r -> op = ctx.newOp(); r.id?.let(saqlandi) })
-        }, kind = QButtonKind.Primary, enabled = sarlavha.isNotBlank() && yozuv.isNotEmpty() && (muddat.isBlank() || muddatIsoVal != null), loading = amal.busy)
-        KAmalXabar(amal)
-    }
-}
-
-@Composable
-private fun LotForma(ctx: KabCtx, orqaga: () -> Unit, saqlandi: (Long) -> Unit) {
-    val t = ctx.t
-    val scope = rememberCoroutineScope()
-    val amal = remember { KAmal() }
-    var tur by remember { mutableStateOf("material") }
-    var muddat by remember { mutableStateOf("") }
-    var nom by remember { mutableStateOf("") }
-    var izoh by remember { mutableStateOf("") }
-    var op by remember { mutableStateOf(ctx.newOp()) }
-    val muddatIsoVal = muddatIso(muddat)
-    KYukla(ctx, "lot-obyekt", { ctx.api.obyektlarSavdo() }) { obyektlar, _ ->
-        var obyekt by remember(obyektlar) { mutableStateOf(obyektlar.firstOrNull()) }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            QButton(t("Ro‘yxatga"), orqaga, kind = QButtonKind.Ghost)
-            Text(t("Yangi ochiq lot (smetadan)"), style = Q.type.titleMedium, color = Q.colors.text)
-            QHint(t("Lot obyekt smetasidan server tomonida shakllanadi (pozitsiyalar va hajmlar smetadan olinadi). Bo‘lim tanlash — saytda."))
-            QSelect(obyekt, obyektlar, { it.nom }, { obyekt = it }, title = t("Obyekt"), fill = true)
-            QSelect(tur, listOf("material", "subpudrat", "texnika_ijara"), { t(tenderTurNomi(it)) }, { tur = it }, title = t("Turi"), fill = true)
-            QDateField(muddat.ifBlank { null }, { muddat = it }, label = t("Takliflar qabul qilish muddati"))
-            QInput(nom, { nom = it }, Modifier.fillMaxWidth(), label = t("Nomi (ixtiyoriy)"))
-            QInput(izoh, { izoh = it }, Modifier.fillMaxWidth(), label = t("Izoh"), singleLine = false, minLines = 2)
-            QButton(t("Lot yaratish"), {
-                amal.bajar(scope, ctx, "Lot yaratildi.", { ctx.api.lotSmetadan(obyekt!!.id, tur, "ochiq", muddatIsoVal!!, nom, izoh, op) }, { r -> op = ctx.newOp(); r.id?.let(saqlandi) })
-            }, kind = QButtonKind.Primary, enabled = obyekt != null && muddatIsoVal != null, loading = amal.busy)
-            KAmalXabar(amal)
-        }
-    }
-}
-
 // ------------------------------------------------------------------ karta
 
 @Composable
-internal fun TenderTafsilotEkran(ctx: KabCtx, rfqId: Long, ochiq: Boolean, orqaga: () -> Unit) {
+internal fun TenderTafsilotEkran(ctx: KabCtx, rfqId: Long, ochiq: Boolean, onTahrir: ((TTafsilot) -> Unit)? = null, orqaga: () -> Unit) {
     val t = ctx.t
     KYukla(ctx, rfqId, { ctx.api.tenderTafsilot(rfqId) }) { td, reload ->
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -216,12 +145,12 @@ internal fun TenderTafsilotEkran(ctx: KabCtx, rfqId: Long, ochiq: Boolean, orqag
                 QButton(t("Yangilash"), reload, kind = QButtonKind.Ghost)
             }
             TenderSarlavha(ctx, td)
-            if (td.egasi) TenderHarakatlar(ctx, td, reload)
+            if (td.egasi) TenderHarakatlar(ctx, td, onTahrir, reload)
             if (td.egasi && ochiq) OchiqAmallar(ctx, td, reload)
             TenderQatorlar(ctx, td)
             if (!td.egasi && td.effektivHolat == "elon") TaklifForma(ctx, td, reload)
             TenderTakliflar(ctx, td, ochiq, reload)
-            if (td.egasi && td.ochilgan && td.takliflar.isNotEmpty() && "golib" in TenderHolatlar.harakatlar(td.holat, td.ruxsatYoz, td.ruxsatTasdiq, false)) GolibTanlash(ctx, td, reload)
+            if (td.egasi && !muhrlangan(td) && td.holat != "qoralama" && td.holat != "tasdiqlashda") TenderTaqqos(ctx, td, reload)
             TenderSavollar(ctx, td, reload)
             TenderBuyurtmalar(ctx, td, reload)
         }
@@ -253,12 +182,13 @@ private fun TenderSarlavha(ctx: KabCtx, td: TTafsilot) {
 }
 
 @Composable
-private fun TenderHarakatlar(ctx: KabCtx, td: TTafsilot, reload: () -> Unit) {
+private fun TenderHarakatlar(ctx: KabCtx, td: TTafsilot, onTahrir: ((TTafsilot) -> Unit)?, reload: () -> Unit) {
     val t = ctx.t
     val scope = rememberCoroutineScope()
     val amal = remember { KAmal() }
     val muddatOtdi = td.holat == "elon" && td.effektivHolat == "takliflar_yopildi"
-    val tugmalar = TenderHolatlar.harakatlar(td.holat, td.ruxsatYoz, td.ruxsatTasdiq, muddatOtdi).filter { it != "golib" }
+    // Saytdagi TenderTafsilot: «golib» va «baholash_saqlash» tugma emas — ularning o'rni taqqoslash kartasi (pastda).
+    val tugmalar = TenderHolatlar.harakatlar(td.holat, td.ruxsatYoz, td.ruxsatTasdiq, muddatOtdi).filter { it != "golib" && it != "baholash_saqlash" }
     var tanlangan by remember { mutableStateOf<String?>(null) }
     var izoh by remember { mutableStateOf("") }
     var raundMuddat by remember { mutableStateOf("") }
@@ -272,10 +202,10 @@ private fun TenderHarakatlar(ctx: KabCtx, td: TTafsilot, reload: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             tugmalar.forEach { h ->
                 QButton(t(HARAKAT_NOM[h] ?: h), {
-                    if (h == "tahrir" || h == "baholash_saqlash") ctx.openWeb?.invoke("tender")
+                    if (h == "tahrir") onTahrir?.invoke(td)
                     else { izoh = ""; raundMuddat = ""; shartnoma = null; tanlangan = h }
                 }, kind = if (h == "elon" || h == "ochish" || h == "tasdiqga") QButtonKind.Primary else if (h == "bekor") QButtonKind.Danger else QButtonKind.Secondary,
-                    enabled = (h != "tahrir" && h != "baholash_saqlash") || ctx.openWeb != null)
+                    enabled = h != "tahrir" || onTahrir != null)
             }
         }
         KAmalXabar(amal)
@@ -342,7 +272,7 @@ private fun TenderTakliflar(ctx: KabCtx, td: TTafsilot, ochiq: Boolean, reload: 
     val t = ctx.t
     val scope = rememberCoroutineScope()
     val amal = remember { KAmal() }
-    val muhr = td.egasi && !td.ochilgan && (td.effektivHolat == "elon" || td.effektivHolat == "takliflar_yopildi")
+    val muhr = muhrlangan(td)
     if (td.egasi || td.takliflar.isNotEmpty()) Text(t("Takliflar") + (td.takliflarSoni?.let { " ($it)" } ?: ""), style = Q.type.titleSmall, color = Q.colors.text)
     if (muhr) { QNote(t("Takliflar muhrlangan: muddat tugagach «Takliflarni ochish» tugmasi paydo bo‘ladi. Ungacha faqat soni ko‘rinadi.")); return }
     if (td.egasi && td.takliflar.isEmpty()) QEmpty(t("Taklif kelmagan."))
@@ -369,33 +299,6 @@ private fun TenderTakliflar(ctx: KabCtx, td: TTafsilot, ochiq: Boolean, reload: 
         }
     }
     KAmalXabar(amal)
-}
-
-@Composable
-private fun GolibTanlash(ctx: KabCtx, td: TTafsilot, reload: () -> Unit) {
-    val t = ctx.t
-    val scope = rememberCoroutineScope()
-    val amal = remember { KAmal() }
-    var tanlov by remember { mutableStateOf<Map<Long, Long>>(emptyMap()) }
-    var asos by remember { mutableStateOf("") }
-    var yakun by remember { mutableStateOf(true) }
-    val guruh = tanlov.entries.groupBy({ it.value }, { it.key }).map { (k, q) -> k to q }
-    QPanel {
-        Text(t("G‘olibni tanlash"), style = Q.type.titleSmall, color = Q.colors.text)
-        QHint(t("Har pozitsiya uchun g‘olib taklifni belgilang. Narxlar yuqoridagi takliflarda."))
-        td.qatorlar.forEach { q ->
-            val variantlar = td.takliflar.filter { k -> k.qatorlar.any { it.rfqQatorId == q.id } }
-            Text("${q.qatorNo}. ${q.nom}", style = Q.type.bodySmall, color = Q.colors.text)
-            QFilterBar(listOf<Long?>(null) + variantlar.map { it.id }, tanlov[q.id], { id -> if (id == null) "—" else (variantlar.first { it.id == id }.nom ?: "#$id") + " · " + son(variantlar.first { it.id == id }.qatorlar.first { it.rfqQatorId == q.id }.narx) },
-                { id -> tanlov = if (id == null) tanlov - q.id else tanlov + (q.id to id) })
-        }
-        QInput(asos, { asos = it }, Modifier.fillMaxWidth(), label = t("Tanlash asosi (majburiy, kamida 10 belgi)"), singleLine = false, minLines = 3)
-        QFilterBar(listOf(true, false), yakun, { if (it) t("Yakuniy (buyurtmalar yaratiladi)") else t("Oraliq") }, { yakun = it })
-        QButton(t("G‘olibni tasdiqlash"), {
-            amal.bajar(scope, ctx, "G‘olib tanlandi, buyurtmalar yaratildi.", { ctx.api.tenderGolib(td.id, td.versiya, guruh, asos.trim(), yakun) }, { reload() })
-        }, kind = QButtonKind.Primary, enabled = guruh.isNotEmpty() && asos.trim().length >= 10, loading = amal.busy)
-        KAmalXabar(amal)
-    }
 }
 
 @Composable
@@ -498,3 +401,6 @@ private fun TenderBuyurtmalar(ctx: KabCtx, td: TTafsilot, reload: () -> Unit) {
     }
     KAmalXabar(amal)
 }
+
+/** Takliflar muhrlangan: egasi uchun muddat tugab ochilmaguncha narxlar yashirin (saytdagi `muhr`). */
+internal fun muhrlangan(td: TTafsilot) = td.egasi && !td.ochilgan && (td.effektivHolat == "elon" || td.effektivHolat == "takliflar_yopildi")
