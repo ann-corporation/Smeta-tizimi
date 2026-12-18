@@ -15,6 +15,7 @@ on:
       - 'supabase/migrations/*t2_obuna_limit_v1*'
       - 'supabase/tests/obuna-limit-pglite.mjs'
       - 'supabase/migrations/*t2_obuna_usd_yuk_v1*'
+      - 'supabase/migrations/*t2_obuna_tarif_tahrir_v1*'
       - 'supabase/tests/obuna-usd-pglite.mjs'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

@@ -1,0 +1,106 @@
+{
+  "Tarif kodi kichik lotin harfi, raqam va _ dan iborat bo‘lsin.": {
+    "ru": "Код тарифа: строчные латинские буквы, цифры и _.",
+    "en": "Plan code: lowercase Latin letters, digits and _."
+  },
+  "Tarif nomini yozing.": {
+    "ru": "Укажите название тарифа.",
+    "en": "Enter a plan name."
+  },
+  "Narx va limit manfiy bo‘lmagan son bo‘lsin yoki bo‘sh qolsin.": {
+    "ru": "Цена и лимит: неотрицательное число или пусто.",
+    "en": "Price and limit must be a non-negative number or empty."
+  },
+  "5 soatlik limit haftalikdan katta bo‘lmaydi.": {
+    "ru": "5-часовой лимит не может быть больше недельного.",
+    "en": "The 5-hour limit cannot exceed the weekly limit."
+  },
+  "Yuklama qatorini to‘liq to‘ldiring yoki butunlay bo‘sh qoldiring.": {
+    "ru": "Заполните строку нагрузки полностью или оставьте пустой.",
+    "en": "Fill in the usage row completely or leave it empty."
+  },
+  "Tarif kodi": {
+    "ru": "Код тарифа",
+    "en": "Plan code"
+  },
+  "Keyin o‘zgarmaydi.": {
+    "ru": "Потом изменить нельзя.",
+    "en": "Cannot be changed later."
+  },
+  "Kim uchun": {
+    "ru": "Для кого",
+    "en": "For whom"
+  },
+  "Tarif nomi": {
+    "ru": "Название тарифа",
+    "en": "Plan name"
+  },
+  "Qisqa tavsif": {
+    "ru": "Краткое описание",
+    "en": "Short description"
+  },
+  "Bo‘sh — 20% chegirma bilan": {
+    "ru": "Пусто — со скидкой 20%",
+    "en": "Empty — with a 20% discount"
+  },
+  "Bo‘sh — narxdan hisoblanadi": {
+    "ru": "Пусто — рассчитывается от цены",
+    "en": "Empty — calculated from the price"
+  },
+  "Ro‘yxatdagi o‘rni": {
+    "ru": "Место в списке",
+    "en": "Position in the list"
+  },
+  "Narxga kiradigan miqdor va ortig‘i uchun to‘lov": {
+    "ru": "Что входит в цену и доплата за превышение",
+    "en": "Included amounts and charges for extra usage"
+  },
+  "Narxga kiradi": {
+    "ru": "Входит в цену",
+    "en": "Included"
+  },
+  "Ortiqcha: har nechta": {
+    "ru": "Сверх: за каждые",
+    "en": "Extra: per"
+  },
+  "Ortiqcha narxi, USD": {
+    "ru": "Цена сверх, USD",
+    "en": "Extra price, USD"
+  },
+  "Ro‘yxatda ko‘rinadi": {
+    "ru": "Видно в списке",
+    "en": "Visible in the list"
+  },
+  "Yangi limit shu tarifdagi hozirgi obunachilarga ham darhol ta’sir qiladi.": {
+    "ru": "Новый лимит сразу действует и для текущих подписчиков тарифа.",
+    "en": "The new limit applies immediately to current subscribers too."
+  },
+  "Yangi tarif": {
+    "ru": "Новый тариф",
+    "en": "New plan"
+  },
+  "Yashirin": {
+    "ru": "Скрыт",
+    "en": "Hidden"
+  },
+  "Sotilmaydi": {
+    "ru": "Не продаётся",
+    "en": "Not on sale"
+  },
+  "{n} USD / oy": {
+    "ru": "{n} USD / мес",
+    "en": "{n} USD / month"
+  },
+  "5 soat: {a} · hafta: {b} token": {
+    "ru": "5 часов: {a} · неделя: {b} токенов",
+    "en": "5 hours: {a} · week: {b} tokens"
+  },
+  "Umumiy sozlama": {
+    "ru": "Общая настройка",
+    "en": "General settings"
+  },
+  "Koeffitsiyent faqat limiti bo‘sh qoldirilgan tariflarga ta’sir qiladi.": {
+    "ru": "Коэффициент действует только на тарифы с пустым лимитом.",
+    "en": "The coefficient only affects plans with an empty limit."
+  }
+}

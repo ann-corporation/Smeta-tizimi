@@ -42,6 +42,10 @@ const yangi = await sql(M + NEW + '.sql');
 const rollback1 = await sql(M + NEW + '.rollback.sql');
 const yangi2 = await sql(M + NEW2 + '.sql');
 const acceptance2 = await sql(M + NEW2 + '.acceptance.sql');
+const NEW3 = '20270212009700_t2_obuna_tarif_tahrir_v1';
+const yangi3 = await sql(M + NEW3 + '.sql');
+const acceptance3 = await sql(M + NEW3 + '.acceptance.sql');
+const rollback3 = await sql(M + NEW3 + '.rollback.sql');
 const rollback2 = await sql(M + NEW2 + '.rollback.sql');
 
 try {
@@ -233,6 +237,33 @@ try {
   eq((await q(`select public.t2_boshqaruv_obuna_narx_saqla_v1(99, 'jamoa_oddiy', null, null, null, null, null, true, $1) r`, [u(644)]))[0].r.code, 'NARX_TOLIQ_EMAS', 'narx yo\'q bo\'lsa sotuvga qo\'yib bo\'lmaydi');
   // sarf yuki: oylik sarf daftardan (disk xotirasi kirmaydi)
   ok(Number(y1.yuk.oylik_sarf) >= 0, 'oylik sarf o\'lchandi');
+
+  // ═══ 3b. 009700: tarifning barcha parametri bitta amalda ═══
+  await db.exec(yangi3);
+  let opN = 700;
+  const saqla = async (t, actor = 99) => (await q('select public.t2_boshqaruv_obuna_tarif_saqla_v1($1, $2, $3) r', [actor, JSON.stringify(t), u(opN++)]))[0].r;
+  const reja = async (kod) => (await q('select * from public.t2_obuna_reja where kod = $1', [kod]))[0];
+  const T = { kod: 'oddiy', nom: 'Oddiy 2', tavsif: 'yangi', oylik_usd: 6, yillik_usd: null, limit_5soat: 1000, limit_hafta: 3000, narx_belgilandi: true, faol: true, tartib: 21, imkoniyatlar: ['bir', 'ikki'] };
+  eq([(await saqla(T)).ok, (await reja('oddiy')).nom, Number((await reja('oddiy')).yillik_usd), (await reja('oddiy')).imkoniyatlar, (await reja('oddiy')).tartib],
+    [true, 'Oddiy 2', 57.6, ['bir', 'ikki'], 21], 'tarif: nom, imkoniyat, tartib, yillik default saqlandi');
+  eq([Number((await lim('oddiy')).limit_5soat), Number((await lim('oddiy')).limit_hafta)], [1000, 3000], 'tarif: yangi limit kuchda');
+  eq((await call({ op: u(103), n: N, meta: { xesh: XESH('r') } })).manba, 'obuna', 'limit oshirilgach faol obuna darhol davom etadi');
+  eq((await saqla({ ...T, limit_5soat: 5000 })).code, 'LIMIT_ZID', '5 soatlik > haftalik rad');
+  eq((await saqla({ ...T, oylik_usd: -1 })).code, 'MANFIY_QIYMAT', 'manfiy rad');
+  eq((await saqla({ ...T, oylik_usd: null })).code, 'NARX_TOLIQ_EMAS', 'narxsiz sotuv rad');
+  eq((await saqla({ ...T, yuk: [{ ulchov: 'azo', kvota: 1, qadam: 1, qadam_usd: 1 }] })).code, 'YUK_FAQAT_KOMPANIYA', 'shaxsiy tarifda yuk yo\'q');
+  eq((await saqla({ ...T, yangi: true, daraja: 'shaxsiy' })).code, 'KOD_BAND', 'mavjud kod ustidan yangi ochilmaydi');
+  eq((await saqla({ ...T, kod: 'yoq_tarif' })).code, 'REJA_TOPILMADI', 'noma\'lum tarif jim ochilmaydi');
+  const J = { kod: 'jamoa_sinov', yangi: true, daraja: 'kompaniya', nom: 'Jamoa Sinov', oylik_usd: 30, limit_5soat: 10, limit_hafta: 20, narx_belgilandi: true };
+  eq((await saqla({ ...J, yuk: [{ ulchov: 'azo', kvota: 1, qadam: 0, qadam_usd: 1 }] })).code, 'YUK_NOTOGRI', 'noto\'g\'ri yuk rad');
+  eq(await reja('jamoa_sinov'), undefined, 'rad bo\'lganda hech narsa yozilmadi');
+  eq((await saqla({ ...J, yuk: [{ ulchov: 'azo', kvota: 1, qadam: 1, qadam_usd: 2 }] })).ok, true, 'yangi kompaniya tarifi ochildi');
+  eq((await yh(3, 8, 'jamoa_sinov')).jami_som, (30 + 4 * 2) * kurs, 'yangi tarif hisobda ishlaydi (5 a\'zo, kvota 1)');
+  ok(/SUPERADMIN_KERAK/.test(await saqla(T, 7).then(() => '', (e) => e.message)), 'tarif tahriri faqat superadmin');
+  eq((await q(`select count(*)::int c from public.t2_audit_jurnal where amal = 'obuna_tarif_saqla'`))[0].c, 2, 'faqat muvaffaqiyatli saqlashlar auditda');
+  await db.exec(acceptance3); checks++;
+  await db.exec(rollback3);
+  eq((await q(`select to_regprocedure('public.t2_boshqaruv_obuna_tarif_saqla_v1(bigint,jsonb,uuid)') r`))[0].r, null, 'rollback 009700: funksiya ketdi');
 
   // ═══ 4. Acceptance va rollback ═══
   await db.exec(acceptance2); checks++;

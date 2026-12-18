@@ -42,6 +42,17 @@ describe('boshqaruv shlyuzi — yozish yuki', () => {
     expect(yozishYuki('obuna_bekor', { obuna_id: 9, sabab: 'xa', operation_id: op })).toMatch(/sabab/);
   });
 
+  it('obuna tarif tahriri (egasi 18.12): barcha parametr bitta yukda; bo\'sh = noma\'lum, yuk bo\'sh bo\'lsa rad', () => {
+    const op = '11111111-1111-4111-8111-111111111111';
+    const asos = { kod: 'sinov', nom: ' Sinov ', oylik_usd: '7', yillik_usd: '', limit_5soat: '10', limit_hafta: 30, narx_belgilandi: true, imkoniyatlar: ['a', ' '], operation_id: op };
+    expect(yozishYuki('obuna_tarif_saqla', asos)).toEqual({ p_operation_id: op, p_tarif: { kod: 'sinov', yangi: false, daraja: null, nom: 'Sinov', tavsif: null, oylik_usd: 7, yillik_usd: null,
+      limit_5soat: 10, limit_hafta: 30, tartib: null, narx_belgilandi: true, faol: true, imkoniyatlar: ['a'], yuk: [] } });
+    expect(yozishYuki('obuna_tarif_saqla', { ...asos, yuk: [{ ulchov: 'azo', kvota: '3', qadam: 1, qadam_usd: 0 }] })).toMatchObject({ p_tarif: { yuk: [{ ulchov: 'azo', kvota: 3, qadam: 1, qadam_usd: 0 }] } });
+    expect(yozishYuki('obuna_tarif_saqla', { ...asos, yuk: [{ ulchov: 'azo', kvota: '', qadam: 1, qadam_usd: 1 }] })).toMatch(/yuk/);
+    expect(yozishYuki('obuna_tarif_saqla', { ...asos, limit_hafta: -1 })).toMatch(/limit/);
+    expect(yozishYuki('obuna_tarif_saqla', { ...asos, yangi: true })).toMatch(/kod/);
+  });
+
   it('obuna USD pulti (egasi 18.12): narx (USD), yuk narxi/kvotasi, limit koeffitsiyenti — tekshirilgan yuk', () => {
     const op = '0f8fad5b-d9cb-469f-a165-70867728950e';
     expect(yozishYuki('obuna_narx_saqla', { kod: 'oddiy', oylik_usd: '5', yillik_usd: '', limit_5soat: null, narx_belgilandi: true, faol: false, operation_id: op }))

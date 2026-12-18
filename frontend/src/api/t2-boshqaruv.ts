@@ -87,7 +87,7 @@ export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'ko
   } catch { return { ok: false, error: 'Tarmoq xatosi' }; }
 }
 
-export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'narx' | 'sozlama' | 'tolov_hal' | 'token_saga_hal' | 'xarajat_saqla' | 'stir_qaror' | 'kamchilik_holat' | 'kamchilik_sozlama_saqla' | 'sinov_amal' | 'sinov_sozlama_saqla' | 'schet_holat' | 'rekvizit_saqla' | 'obuna_reja_saqla' | 'obuna_sorov_hal' | 'obuna_ber' | 'obuna_bekor' | 'obuna_narx_saqla' | 'obuna_yuk_saqla' | 'obuna_sozlama_saqla', so: Record<string, unknown>): Promise<{ ok: boolean; xabar: string }> {
+export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'narx' | 'sozlama' | 'tolov_hal' | 'token_saga_hal' | 'xarajat_saqla' | 'stir_qaror' | 'kamchilik_holat' | 'kamchilik_sozlama_saqla' | 'sinov_amal' | 'sinov_sozlama_saqla' | 'schet_holat' | 'rekvizit_saqla' | 'obuna_reja_saqla' | 'obuna_sorov_hal' | 'obuna_ber' | 'obuna_bekor' | 'obuna_tarif_saqla' | 'obuna_narx_saqla' | 'obuna_yuk_saqla' | 'obuna_sozlama_saqla', so: Record<string, unknown>): Promise<{ ok: boolean; xabar: string }> {
   try {
     const r = await fetch('/api/boshqaruv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, ...so }) });
     const j = await r.json();
