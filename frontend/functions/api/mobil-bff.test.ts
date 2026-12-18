@@ -565,6 +565,12 @@ describe('mobil BFF: kompaniya bolimi (native)', () => {
     for (const amal of ['tekshiruv_yoz', 'tolov_xabar', 'tolov_xabar_bekor', 'nazorat_qaror']) expect(yolRuxsat(k('/api/tomon'), 'POST', { amal })).toBe(true);
     for (const amal of ['qaror', 'taklif', 'grant_saqla', 'tolov_qaror', 'vakolat_ber', 'ichki_qaror', 'taqdim_yarat', '']) expect(yolRuxsat(k('/api/tomon'), 'POST', { amal })).toBe(false);
   });
+  it('tomon: obyekt imzochilari (AOSR) — imzochilar o\'qish va imzochi_saqla yozish ochiq; tarix va boshqa darajadagi/tomon yozuvlari yopiq qoladi', () => {
+    expect(yolRuxsat(k('/api/tomon?bolim=imzochilar&kompaniya_id=8&obyekt_id=3'), 'GET', undefined)).toBe(true);
+    expect(yolRuxsat(k('/api/tomon'), 'POST', { amal: 'imzochi_saqla', kompaniya_id: 8, obyekt_id: 3, rol: 'texnadzor', daraja: 'obyekt' })).toBe(true);
+    expect(yolRuxsat(k('/api/tomon?bolim=imzochi_tarix&kompaniya_id=8'), 'GET', undefined)).toBe(false);
+    for (const amal of ['imzochi_saqla_x', 'imzochi', 'vakolat_ber', 'grant_saqla']) expect(yolRuxsat(k('/api/tomon'), 'POST', { amal })).toBe(false);
+  });
   it('laboratoriya: faqat royxat/tafsilot/natija_royxat/turlar/stol/obyektlar o\'qish va natija/protokol_yukla/protokol_qayta_yubor yozish', () => {
     expect(MOBIL_PATH.test('/api/laboratoriya?bolim=royxat&kompaniya_id=8')).toBe(true);
     for (const bolim of ['royxat', 'tafsilot', 'natija_royxat', 'turlar', 'stol', 'obyektlar']) expect(yolRuxsat(k('/api/laboratoriya?bolim=' + bolim), 'GET', undefined)).toBe(true);

@@ -120,11 +120,15 @@ export const MOBIL_PROFIL_AMAL: ReadonlySet<string> = new Set(['username_ol','us
 /** /api/tomon: only the texnadzor (technical supervision) read sections and the acceptance decisions an external party needs. Authorization (membership, power of attorney, quality.decide) stays in the RPCs. */
 export const MOBIL_TOMON_OQISH: ReadonlySet<string> = new Set(['nazorat_uy','nazorat_holat','nazorat_tayinlar','taqdimlar','taqdim','aloqalar','f2_tekshiruv','aosr_korik','tekshiruvlar','tekshiruv','izohlar','bugun','faoliyat','obyektlar','murojaatlar','murojaat','murojaat_turlari',
   // Subpudrat kabinetlari (subpudratchi / subpudrat): faqat o'qish bo'limlari. `sub_akt` (bitta akt tafsiloti) ochilmaydi: native ro'yxatdagi ma'lumot yoki «saytda ochish».
-  'sub_ishlarim','sub_boshqaruv','sub_aktlar','sub_tolov','sub_kun_navbat','sub_oy_xulosa']);
+  'sub_ishlarim','sub_boshqaruv','sub_aktlar','sub_tolov','sub_kun_navbat','sub_oy_xulosa',
+  // AOSR (native): obyekt imzochilari — o'qish. Ruxsat va a'zolik RPC ichida (t2_obyekt_imzochilar_v1).
+  'imzochilar']);
 // Bitim kabinetlari: tekshiruv_yoz (sayt tekshiruvi), tolov_xabar(+bekor). Buyurtmachining `qaror` amali OCHILMAYDI (veb).
 export const MOBIL_TOMON_YOZISH: ReadonlySet<string> = new Set(['nazorat_qaror','izoh','qator_izoh','faoliyat_saqla','tekshiruv_yoz','tolov_xabar','tolov_xabar_bekor','taqdim_qaytar','murojaat_yarat','murojaat_javob','murojaat_qaror','murojaat_bekor',
   // Subpudrat kabinetlari: akt yozish/yuborish/qaytarish, kunlik hisobot, qarorlar. `sub_topshir` (smeta daraxtidan topshirish) qurilmaga ochilmaydi.
-  'sub_akt_yoz','sub_akt_yubor','sub_akt_qaytar','sub_qaror','sub_topshiriq_bekor','sub_kun_hisobot','sub_kun_qaror','sub_akt_qabulli']);
+  'sub_akt_yoz','sub_akt_yubor','sub_akt_qaytar','sub_qaror','sub_topshiriq_bekor','sub_kun_hisobot','sub_kun_qaror','sub_akt_qabulli',
+  // AOSR (native): imzochini OBYEKT darajasida saqlash (sayt bilan bir xil tomonYoz('imzochi_saqla')); ruxsat RPC ichida (t2_obyekt_imzochi_saqla_v1).
+  'imzochi_saqla']);
 /** /api/laboratoriya: laboratoriya kabineti. O'qish: royxat/tafsilot/natija_royxat/turlar/stol/obyektlar; yozish: natija, protokol_yukla, protokol_qayta_yubor (sorov_yarat ochilmaydi). */
 export const MOBIL_LAB_OQISH: ReadonlySet<string> = new Set(['royxat','tafsilot','natija_royxat','turlar','stol','obyektlar']);
 export const MOBIL_LAB_YOZISH: ReadonlySet<string> = new Set(['natija','protokol_yukla','protokol_qayta_yubor']);

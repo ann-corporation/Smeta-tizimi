@@ -108,7 +108,7 @@ fun interface AosrUploader {
     suspend fun upload(obyektId: Long, turi: String, fileName: String, bytes: ByteArray): KOut<Long>
 }
 
-class AosrApi(private val tr: KTransport, val kompaniyaId: Long, private val newId: () -> String) {
+class AosrApi(internal val tr: KTransport, val kompaniyaId: Long, internal val newId: () -> String) {
     private fun <T> KOut<T>.versiyaFix(r: KRes): KOut<T> {
         if (this !is KOut.Fail) return this
         val o = r.body.obj()
@@ -116,7 +116,7 @@ class AosrApi(private val tr: KTransport, val kompaniyaId: Long, private val new
         return if (sabab == "versiya") KOut.Fail(KFail.STALE, "STALE_VERSION", message) else this
     }
 
-    private suspend fun <T> call(path: String, method: String, body: JsonObject?, parse: (JsonObject) -> T?): KOut<T> {
+    internal suspend fun <T> call(path: String, method: String, body: JsonObject?, parse: (JsonObject) -> T?): KOut<T> {
         val r = tr.call(path, method, body)
         return r.out(parse).versiyaFix(r)
     }

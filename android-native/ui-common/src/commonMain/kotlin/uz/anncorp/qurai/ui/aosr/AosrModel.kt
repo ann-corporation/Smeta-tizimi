@@ -26,6 +26,8 @@ data class AosrAkt(
     val boshlanish: String?, val tugash: String?, val blank: String, val loyihaTashkiloti: String, val loyihaHujjati: String, val materiallar: String,
     val chetlanishlar: String, val keyingiIshlar: String, val komissiya: List<AosrKom>, val pdfUrl: String?, val izoh: String, val holat: String,
     val versiya: Long, val boglanganIsh: Int?, val protokolSoni: Int?, val materialJson: List<AosrMat>, val seriya: String?, val yangilandi: String?,
+    /** `bajarilgan` (free text of the done work, used by the volume-from-text rule of the bulk linking); empty when the register does not carry it. */
+    val bajarilgan: String = "",
 )
 
 /** A done work / material / equipment row of the object (`t2_aosr_coverage`): [faktHajm] null = the server sent none (never guessed). */
@@ -186,10 +188,6 @@ fun aosrFiltr(akts: List<AosrAkt>, holat: String, query: String, bekorKorsat: Bo
     }
 }
 
-/** Sort of the register: by the act's date, then number (the site additionally orders by smeta section; that needs the whole tree and stays on the site). */
-fun aosrTartibla(akts: List<AosrAkt>): List<AosrAkt> =
-    akts.sortedWith(compareBy<AosrAkt>({ it.sana ?: it.boshlanish ?: "9999-99-99" }, { raqamSoni(it.raqam) ?: Long.MAX_VALUE }, { it.id }))
-
 fun aosrHolatlarSoni(akts: List<AosrAkt>): Map<String, Int> = AOSR_HOLATLAR.associateWith { h -> akts.count { it.holat == h } }
 
 /** Works picker: free text over name / code, optionally only rows with no act yet. */
@@ -220,7 +218,7 @@ fun parseAkt(o: JsonObject): AosrAkt? {
         o.s("loyiha_hujjati"), o.s("materiallar"), o.s("chetlanishlar"), o.s("keyingi_ishlar"),
         o["komissiya"].arr()?.mapNotNull { it.obj() }?.map(::parseKom).orEmpty(), o["pdf_url"].str()?.takeIf { it.isNotBlank() }, o.s("izoh"),
         o.s("holat").ifBlank { "yangi" }, o["versiya"].lng() ?: 1L, o["boglangan_ish_soni"].lng()?.toInt(), o["protokol_soni"].lng()?.toInt(),
-        o["materiallar_json"].arr()?.mapNotNull { it.obj() }?.map(::parseMat).orEmpty(), o["seriya_nom"].str(), o["yangilandi"].str(),
+        o["materiallar_json"].arr()?.mapNotNull { it.obj() }?.map(::parseMat).orEmpty(), o["seriya_nom"].str(), o["yangilandi"].str(), o.s("bajarilgan"),
     )
 }
 
