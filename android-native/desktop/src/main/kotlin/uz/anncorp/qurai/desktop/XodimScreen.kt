@@ -54,7 +54,7 @@ private fun kadrContext(sv: Services, companyId: Long, nom: String, lang: String
     val tr = KTransport { path, method, body -> sv.api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
     return KadrContext(
         api = KadrApi(tr, companyId) { UUID.randomUUID().toString() }, kompaniyaNom = nom, t = { SiteI18n.t(it, lang) },
-        bugunOy = { java.time.YearMonth.now().toString() }, openWeb = openWeb,
+        bugunOy = { java.time.YearMonth.now().toString() }, openWeb = openWeb, fayl = windowsKbFayl(sv, companyId, lang),
     )
 }
 

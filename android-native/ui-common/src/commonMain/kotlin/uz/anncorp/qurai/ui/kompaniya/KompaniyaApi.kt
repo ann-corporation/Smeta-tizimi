@@ -70,6 +70,17 @@ data class KAzo(val azolikId: Long, val foydalanuvchiId: Long, val login: String
     val nom get() = ism.ifBlank { login }
 }
 
+data class KOdamProfil(val ism: String, val username: String?)
+sealed interface KOdamTaklif {
+    data class Yuborildi(val profil: KOdamProfil) : KOdamTaklif
+    /** Hisob topilmadi, qiymat telefon: sayt havola/kod taklifini taklif qiladi. */
+    data class TelefonKerak(val telefon: String) : KOdamTaklif
+    data class Xato(val xato: KOut.Fail) : KOdamTaklif
+}
+/** Bir martalik kod + havola: faqat yaratilganda ko'rinadi (bazada faqat xesh). */
+data class KKirishTaklif(val kod: String, val havola: String)
+data class KTashqiTaklif(val id: Long, val holat: String, val nom: String?, val rol: String, val muddatiOtgan: Boolean)
+data class KTashqiTomon(val id: Long, val nom: String, val rol: String, val shartnomaRaqam: String?, val taklifBor: Boolean)
 data class KRuxsatAzo(val azolikId: Long, val nom: String, val rol: String, val himoyalangan: Boolean, val ruxsatlar: List<String>)
 data class KModul(val kod: String, val nom: String, val izoh: String?, val yoqilgan: Boolean, val manba: String, val versiya: Long)
 /** [dizayn] = the stored `hujjat.dizayn` value as is (the editor changes only the keys it owns and keeps the rest). */
@@ -222,6 +233,17 @@ object KBody {
     fun azoRol(azolikId: Long, rol: String, opId: String) = buildJsonObject { put("action", "member_role"); put("azolik_id", azolikId); put("rol", rol); put("operation_id", opId) }
     fun azoOchir(azolikId: Long, opId: String) = buildJsonObject { put("action", "member_remove"); put("azolik_id", azolikId); put("operation_id", opId) }
     fun azoQosh(kid: Long, login: String, rol: String, opId: String) = buildJsonObject { put("action", "member_add"); put("kompaniya_id", kid); put("login", login); put("rol", rol); put("operation_id", opId) }
+    /** Sayt `kompaniyaTaklifYubor` (OdamTaklifForma): @username / telefon / email bo'yicha KUTILADIGAN taklif (a'zo qabul qilgach bo'ladi). Sayt operation_id yubormaydi. */
+    fun odamTaklif(kid: Long, qiymat: String, rol: String) = buildJsonObject { put("action", "member_invite"); put("kompaniya_id", kid); put("qiymat", qiymat); put("rol", rol) }
+    /** Sayt `taklifYarat` (kirish-taklif): hisob topilmagan telefon uchun bir martalik kod + havola. */
+    fun kirishTaklif(kid: Long, ism: String, telefon: String, rol: String) = buildJsonObject { put("amal", "yarat"); put("kompaniya_id", kid); put("ism", ism); put("telefon", telefon); put("rol", rol) }
+    /** Sayt `t2-kompaniya-taklif.ts` `taklifYarat`: tomon id (`shartnoma_tomon_id`) YOKI (`inn`, `nom`, `qabul_rol`); `operation_id` har doim. */
+    fun tashqiTaklifYarat(kid: Long, tomonId: Long?, inn: String?, nom: String, taklifRol: String, qabulRol: String, opId: String) = buildJsonObject {
+        put("operation_id", opId); put("amal", "yarat"); put("kompaniya_id", kid)
+        if (tomonId != null) { put("shartnoma_tomon_id", tomonId); put("taklif_rol", taklifRol) }
+        else { if (!inn.isNullOrBlank()) put("inn", inn); put("nom", nom); put("taklif_rol", taklifRol); put("qabul_rol", qabulRol) }
+    }
+    fun tashqiTaklifBekor(kid: Long, aloqaId: Long, opId: String) = buildJsonObject { put("operation_id", opId); put("amal", "bekor"); put("kompaniya_id", kid); put("aloqa_id", aloqaId) }
     fun azolar(kid: Long) = buildJsonObject { put("jadval", "t2_azolik_royxat"); put("filtr", "kompaniya_id=eq.$kid"); put("tartib", "login.asc"); put("limit", 500) }
     fun modullar(kid: Long) = buildJsonObject { put("soro", "modul_holat_v1"); put("kompaniya_id", kid) }
     /** Module on/off = the site's `modulOzgartir`: company override with the company override's version (0 when the module still follows the default). */
@@ -280,6 +302,8 @@ object KBody {
 
 /** The seven sections over one company. [newOp] = a fresh idempotency key per user action (a retry of the SAME action reuses it). */
 class KompaniyaApi(private val tr: KTransport, val kompaniyaId: Long, private val newOp: () -> String) {
+    /** Yangi operatsiya kaliti (forma bilan bog'liq: xatodan keyin qayta bosish bir xil kalitni yuboradi). */
+    fun yangiOp(): String = newOp()
     private suspend fun get(path: String) = tr.call(path, "GET", null)
     private suspend fun post(path: String, body: JsonObject) = tr.call(path, "POST", body)
 
@@ -305,6 +329,36 @@ class KompaniyaApi(private val tr: KTransport, val kompaniyaId: Long, private va
     suspend fun azoRol(azolikId: Long, rol: String, opId: String = newOp()): KOut<Unit> = post("/api/company", KBody.azoRol(azolikId, rol, opId)).out { Unit }
     suspend fun azoOchir(azolikId: Long, opId: String = newOp()): KOut<Unit> = post("/api/company", KBody.azoOchir(azolikId, opId)).out { Unit }
     suspend fun azoQosh(login: String, rol: String, opId: String = newOp()): KOut<Unit> = post("/api/company", KBody.azoQosh(kompaniyaId, login.trim(), rol, opId)).out { Unit }
+
+    /** «Kompaniyaga qo'shish» (OdamTaklifForma): hisob topilmasa va telefon bo'lsa [KOdamTaklif.TelefonKerak] (sayt: havola/kod taklifi). */
+    suspend fun odamTaklifYubor(qiymat: String, rol: String): KOdamTaklif {
+        val r = post("/api/company", KBody.odamTaklif(kompaniyaId, qiymat.trim(), rol))
+        val o = r.body.obj()
+        if (!r.ok && (r.code ?: o?.get("code").str()) == "TOPILMADI" && o?.get("telefon_taklif").bool() == true) {
+            o?.get("telefon").str()?.let { return KOdamTaklif.TelefonKerak(it) }
+        }
+        return when (val x = r.out { p -> p["profil"].obj()?.let { KOdamProfil(it["ism"].str().orEmpty(), it["username"].str()) } ?: KOdamProfil("", null) }) {
+            is KOut.Ok -> KOdamTaklif.Yuborildi(x.v)
+            is KOut.Fail -> KOdamTaklif.Xato(x)
+        }
+    }
+    suspend fun kirishTaklifYarat(ism: String, telefon: String, rol: String): KOut<KKirishTaklif> =
+        post("/api/kirish-taklif", KBody.kirishTaklif(kompaniyaId, ism.trim(), telefon, rol)).out { o -> o["kod"].str()?.let { k -> o["havola"].str()?.let { KKirishTaklif(k, it) } } }
+
+    suspend fun tashqiTakliflar(): KOut<List<KTashqiTaklif>> = get("/api/kompaniya-taklif?bolim=royxat&kompaniya_id=$kompaniyaId").out { o ->
+        (o["takliflar"].arr() ?: o["natija"].arr())?.mapNotNull { e -> e.obj()?.let { x -> x["id"].lng()?.let { id ->
+            KTashqiTaklif(id, x["havola_holat"].str().orEmpty(), x["qabul_kompaniya_nom"].str() ?: x["qabul_nom"].str(), x["qabul_rol"].str().orEmpty(), x["muddati_otgan"].bool() == true)
+        } } }
+    }
+    /** Shartnoma tomonlari; sayt faqat `taklif_bor == false` larini ko'rsatadi. */
+    suspend fun tashqiTomonlar(): KOut<List<KTashqiTomon>> = get("/api/kompaniya-taklif?bolim=tomonlar&kompaniya_id=$kompaniyaId").out { o ->
+        (o["tomonlar"].arr() ?: o["natija"].arr())?.mapNotNull { e -> e.obj()?.let { x -> x["id"].lng()?.let { id ->
+            KTashqiTomon(id, x["nom"].str().orEmpty(), x["rol"].str().orEmpty(), x["shartnoma_raqam"].str(), x["taklif_bor"].bool() == true)
+        } } }?.filter { !it.taklifBor }
+    }
+    suspend fun tashqiTaklifYarat(tomonId: Long?, inn: String?, nom: String, taklifRol: String, qabulRol: String, opId: String = newOp()): KOut<KKirishTaklif> =
+        post("/api/kompaniya-taklif", KBody.tashqiTaklifYarat(kompaniyaId, tomonId, inn, nom.trim(), taklifRol.trim(), qabulRol.trim(), opId)).out { o -> o["havola"].str()?.let { KKirishTaklif(o["kod"].str().orEmpty(), it) } ?: KKirishTaklif("", "") }
+    suspend fun tashqiTaklifBekor(aloqaId: Long, opId: String = newOp()): KOut<Unit> = post("/api/kompaniya-taklif", KBody.tashqiTaklifBekor(kompaniyaId, aloqaId, opId)).out { Unit }
 
     /** Effective permissions of every member (read only: the site's «Rollar» shows the same, it has no individual constructor either). */
     suspend fun azolikRuxsatlari(): KOut<List<KRuxsatAzo>> = get("/api/company?azolik_ruxsatlari=$kompaniyaId").out { o ->

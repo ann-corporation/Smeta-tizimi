@@ -52,14 +52,19 @@ object BBody {
     fun taqdimIzoh(k: Long, taqdimId: Long, matn: String) = buildJsonObject {
         put("amal", "izoh"); put("kompaniya_id", k); put("taqdim_id", taqdimId); put("matn", matn.trim())
     }
-    fun murojaatYarat(k: Long, aloqaId: Long, turi: String, sarlavha: String, matn: String?, muhimlik: String, muddat: String?, obyektId: Long?, joy: String?, op: String) = buildJsonObject {
+    /** [dalil] bo'sh bo'lmasa sayt `eslatmaYoz` tanasi (remark / predpisaniya + obyekt + foto bir tranzaksiyada): `document_ids` (+ `qator_id: null`). */
+    fun murojaatYarat(k: Long, aloqaId: Long, turi: String, sarlavha: String, matn: String?, muhimlik: String, muddat: String?, obyektId: Long?, joy: String?, op: String, dalil: List<Long> = emptyList()) = buildJsonObject {
         put("amal", "murojaat_yarat"); put("kompaniya_id", k); put("aloqa_id", aloqaId); put("turi", turi); put("sarlavha", sarlavha.trim())
         if (!matn.isNullOrBlank()) put("matn", matn.trim()); put("muhimlik", muhimlik)
         if (!muddat.isNullOrBlank()) put("muddat", muddat)
-        if (obyektId != null) put("obyekt_id", obyektId); if (!joy.isNullOrBlank()) put("joy", joy.trim()); put("operation_id", op)
+        if (obyektId != null) put("obyekt_id", obyektId); if (!joy.isNullOrBlank()) put("joy", joy.trim())
+        if (dalil.isNotEmpty()) { put("qator_id", JsonNull); put("document_ids", JsonArray(dalil.map { kotlinx.serialization.json.JsonPrimitive(it) })) }
+        put("operation_id", op)
     }
-    fun murojaatJavob(k: Long, id: Long, matn: String) = buildJsonObject {
+    /** [dalil] = `murojaat_dalil` hujjat id lari (sayt `murojaatJavob(..., documentIds)`; bo'sh bo'lsa maydon yuborilmaydi). */
+    fun murojaatJavob(k: Long, id: Long, matn: String, dalil: List<Long> = emptyList()) = buildJsonObject {
         put("amal", "murojaat_javob"); put("kompaniya_id", k); put("murojaat_id", id); put("matn", matn.trim())
+        if (dalil.isNotEmpty()) put("document_ids", JsonArray(dalil.map { kotlinx.serialization.json.JsonPrimitive(it) }))
     }
     fun murojaatQaror(k: Long, id: Long, qaror: String, izoh: String?) = buildJsonObject {
         put("amal", "murojaat_qaror"); put("kompaniya_id", k); put("murojaat_id", id); put("qaror", qaror); if (!izoh.isNullOrBlank()) put("izoh", izoh.trim())
@@ -71,8 +76,10 @@ object BBody {
         put("amal", "toplam_saqla"); put("kompaniya_id", k); put("aloqa_id", aloqaId); put("obyekt_id", obyektId); put("bosqich", bosqich)
         put("marka", marka.trim()); put("varaq", varaq.trim()); if (!nom.isNullOrBlank()) put("nom", nom.trim()); put("operation_id", op)
     }
-    fun revizyaYarat(k: Long, toplamId: Long, ozgarish: String?, taasir: String?, op: String) = buildJsonObject {
+    /** [documentId] = `chizma` turida yuklangan chizma fayli (sayt `revizyaYarat({ documentId })` → `document_id`). */
+    fun revizyaYarat(k: Long, toplamId: Long, ozgarish: String?, taasir: String?, op: String, documentId: Long? = null) = buildJsonObject {
         put("amal", "revizya_yarat"); put("kompaniya_id", k); put("toplam_id", toplamId)
+        if (documentId != null) put("document_id", documentId)
         if (!ozgarish.isNullOrBlank()) put("ozgarish_izohi", ozgarish.trim()); if (!taasir.isNullOrBlank()) put("taasir_izoh", taasir.trim()); put("operation_id", op)
     }
     fun taklifYoz(k: Long, revizyaId: Long, tur: String, nom: String, birlik: String?, hajm: Double?, izoh: String?) = buildJsonObject {
@@ -93,6 +100,8 @@ val TAKLIF_TURI = listOf("qoshimcha", "zamena", "olib_tashlash", "hajm")
 val CHIZMA_BOSQICH = listOf("PD", "RD")
 
 class BitimKabinetApi(private val tr: KTransport, private val k: Long, private val newOp: () -> String) {
+    /** Forma bilan bog'liq operatsiya kaliti (xatodan keyin qayta bosish bir xil kalitni yuboradi). */
+    fun yangiOp(): String = newOp()
     private suspend fun tget(q: String) = tr.call("/api/tomon?$q&kompaniya_id=$k", "GET", null)
     private suspend fun post(b: JsonObject) = tr.call("/api/tomon", "POST", b)
     private suspend fun lget(q: String) = tr.call("/api/loyihachi?$q&kompaniya_id=$k", "GET", null)
@@ -120,9 +129,9 @@ class BitimKabinetApi(private val tr: KTransport, private val k: Long, private v
         val m = murojaat(o["murojaat"].obj() ?: o) ?: return@out null
         BMurojaatTafsilot(m, (o["javoblar"].arr() ?: JsonArray(emptyList())).mapNotNull { it.obj() }.map { BJavob(it["kim"].str() ?: it["muallif"].str() ?: "", it["matn"].str() ?: "", it["vaqt"].str() ?: it["yaratilgan"].str()) })
     }
-    suspend fun murojaatYarat(aloqaId: Long, turi: String, sarlavha: String, matn: String?, muhimlik: String, muddat: String?, obyektId: Long?, joy: String?) =
-        unit(post(BBody.murojaatYarat(k, aloqaId, turi, sarlavha, matn, muhimlik, muddat, obyektId, joy, newOp())))
-    suspend fun murojaatJavob(id: Long, matn: String) = unit(post(BBody.murojaatJavob(k, id, matn)))
+    suspend fun murojaatYarat(aloqaId: Long, turi: String, sarlavha: String, matn: String?, muhimlik: String, muddat: String?, obyektId: Long?, joy: String?, dalil: List<Long> = emptyList(), op: String = newOp()) =
+        unit(post(BBody.murojaatYarat(k, aloqaId, turi, sarlavha, matn, muhimlik, muddat, obyektId, joy, op, dalil)))
+    suspend fun murojaatJavob(id: Long, matn: String, dalil: List<Long> = emptyList()) = unit(post(BBody.murojaatJavob(k, id, matn, dalil)))
     suspend fun murojaatQaror(id: Long, qaror: String, izoh: String?) = unit(post(BBody.murojaatQaror(k, id, qaror, izoh)))
     suspend fun murojaatBekor(id: Long, sabab: String) = unit(post(BBody.murojaatBekor(k, id, sabab)))
 
@@ -133,7 +142,7 @@ class BitimKabinetApi(private val tr: KTransport, private val k: Long, private v
     suspend fun toplamlar(): KOut<List<BToplam>> = lget("bolim=royxat").out { o -> o.list().mapNotNull(::toplam) }
     suspend fun toplamSaqla(aloqaId: Long, obyektId: Long, bosqich: String, marka: String, varaq: String, nom: String?) =
         unit(lpost(BBody.toplamSaqla(k, aloqaId, obyektId, bosqich, marka, varaq, nom, newOp())))
-    suspend fun revizyaYarat(toplamId: Long, ozgarish: String?, taasir: String?) = unit(lpost(BBody.revizyaYarat(k, toplamId, ozgarish, taasir, newOp())))
+    suspend fun revizyaYarat(toplamId: Long, ozgarish: String?, taasir: String?, documentId: Long? = null) = unit(lpost(BBody.revizyaYarat(k, toplamId, ozgarish, taasir, newOp(), documentId)))
     suspend fun taklifYoz(revizyaId: Long, tur: String, nom: String, birlik: String?, hajm: Double?, izoh: String?) = unit(lpost(BBody.taklifYoz(k, revizyaId, tur, nom, birlik, hajm, izoh)))
     suspend fun chiqar(revizyaId: Long, aloqaIdlar: List<Long>, izoh: String?) = unit(lpost(BBody.chiqar(k, revizyaId, aloqaIdlar, izoh)))
     suspend fun revizyaBekor(revizyaId: Long, sabab: String?) = unit(lpost(BBody.revizyaBekor(k, revizyaId, sabab)))
@@ -173,3 +182,12 @@ object BTekshir {
 fun taqdimQarorlari(t: BTaqdim): List<String> =
     if (t.kelgan && (t.holat == "yuborilgan" || t.holat == "ko_rilmoqda")) buildList { if (t.holat == "yuborilgan") add("korilmoqda"); if (t.butunlikOk != false) add("qabul"); add("tuzatish"); add("rad") } else emptyList()
 fun taqdimQaytarishMumkin(t: BTaqdim) = !t.kelgan && t.holat == "yuborilgan"
+
+/**
+ * Murojaat yaratishda dalil (foto / fayl) bilan yuborish mumkinmi. Server dalilni yaratish bilan BIR tranzaksiyada faqat eslatma yadrosi (turi remark / predpisaniya + obyekt) orqali
+ * qabul qiladi; sayt boshqa turlarda yaratgandan keyin alohida `murojaat_hujjat` chaqiradi — u qurilmaga ochilmagan (saytda qoladi). Fayl yuklash uchun obyekt ham kerak (yuklash obyekt ostida).
+ */
+fun murojaatDalilMumkin(turi: String?, obyektId: Long?): Boolean = obyektId != null && (turi == "remark" || turi == "predpisaniya")
+
+/** Javobga dalil biriktirish: fayl obyekt ostida yuklanadi — murojaatning obyekti yo'q bo'lsa tanlab bo'lmaydi. */
+fun javobDalilMumkin(m: BMurojaat): Boolean = m.obyektId != null
