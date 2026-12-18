@@ -79,6 +79,18 @@ describe('token API: tannarx, foyda va ustama faqat superadminga', () => {
     }
   });
 
+  it('egasi 2026-12-18: AI sarf meta (tannarx_usd, mijoz_usd, ustama_foiz, usd_kurs) va ichki narx izohi mijozga chiqmaydi; sabab/model qoladi', () => {
+    const n = { ...holat(false),
+      narxlar: [{ amal: 'ai_chiqish', nom: 'AI', tur: 'ai', birlik: 1000, asos_som: 0, birlik_som: 100, min_som: 0, max_som: null, foyda_foiz: null, izoh: 'AI: sintetik tannarx (≈ $1 × kurs)', faol: true },
+        { amal: 'hujjat_trafik', nom: 'Disk', tur: 'x', birlik: 1, asos_som: 0, birlik_som: 1, min_som: 0, max_som: null, foyda_foiz: null, izoh: 'NAMUNA NARX - egasi belgilaydi. Oylik trafik', faol: true },
+        { amal: 'f2_import', nom: 'F2 import', tur: 'x', birlik: 1, asos_som: 0, birlik_som: 1, min_som: 0, max_som: null, foyda_foiz: null, izoh: "Tayyor F2 faylini o'qish", faol: true }],
+      harakatlar: [{ id: 9, miqdor: -1, tur: 'sarf', amal: 'ai_sarf', izoh: null, meta: { amal: 'kasb_savol', model: 'google/x', profil: 'direktor', usd_kurs: 1, mijoz_usd: 2, token_som: 100, tannarx_usd: 1, ustama_foiz: 1 } }] };
+    const t = tokenHolatTozala(n) as { narxlar: { izoh: string | null }[]; harakatlar: { meta: Record<string, unknown> }[] };
+    expect(t.narxlar.map((x) => x.izoh)).toEqual([null, null, "Tayyor F2 faylini o'qish"]);
+    expect(t.harakatlar[0].meta).toEqual({ amal: 'kasb_savol', model: 'google/x', profil: 'direktor' });
+    expect(JSON.stringify(t)).not.toMatch(/usd|ustama|tannarx|kurs/i);
+  });
+
   it('sof funksiyalar: tozalash mijoz narxini o‘zgartirmaydi, faqat tarkibni yashiradi', () => {
     expect(tokenJavobTozala({ ok: true, hisob: HISOB })).toEqual({ ok: true, hisob: { amal: 'f2_hujjat', nom: 'F2', birlik_soni: 792, birlik: 100, qism: 8, yakuniy_som: 36400, token_som: 100, token: 364 } });
     const t = tokenHolatTozala(holat(false)) as ReturnType<typeof holat>;
