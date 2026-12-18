@@ -148,9 +148,11 @@ fun MainScreen(sv: Services, me: SessionUser) {
     // Native Bitim screen (Asboblar «Bitimlar», Suhbat button, Ctrl+K): [bitimKab] = the cabinet filter of the registry (null = all deals).
     var bitimOpen by remember { mutableStateOf(false) }
     var bitimKab by remember { mutableStateOf<String?>(null) }
+    // Obuna ekrani (yuqori paneldagi halqa / «Obuna» tugmasi).
+    var obunaOpen by remember { mutableStateOf(false) }
     /** Every module switch goes through here, so the classic menu, shortcuts, Disk links and the new shell stay in step. */
     fun openMod(id: String) {
-        mod = Mod.of(id); jarvisOpen = false; bitimOpen = false
+        mod = Mod.of(id); jarvisOpen = false; bitimOpen = false; obunaOpen = false
         qSection = placeOf(mod); qTool = qSection == "asboblar"
     }
     // Offline write queue: resume after (re)login, replay on reconnect, show the count of undelivered writes.
@@ -224,7 +226,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
     /** Bitim entry (Asboblar band / Ctrl+K result): the native Bitim screen, filtered by the cabinet when one is given. */
     fun openBitim(k: QobiqBitim.Kirish) {
         bitimKab = (k as? QobiqBitim.Kirish.Kabinet)?.kabinet?.kod
-        bitimOpen = true; jarvisOpen = false
+        bitimOpen = true; jarvisOpen = false; obunaOpen = false
     }
     /** One way to open a tool of the A catalogue: own screen, signed website page, or the AI place; «Keyin» does nothing. */
     fun openAsbob(a: AsbobTavsif) {
@@ -268,6 +270,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
                 QButton("", { tick++ }, icon = QIcons.RefreshCw, kind = QButtonKind.Ghost)
                 QButton("", { openMod(Mod.Notif.id) }, kind = if (mod == Mod.Notif) QButtonKind.Primary else QButtonKind.Ghost, icon = QIcons.Bell)
             },
+            obuna = { ObunaHalqaWin(sv, qTop, p?.companyId ?: uz.anncorp.smeta.core.qobiq.QobiqBalans.shaxsiy(places)?.companyId) { obunaOpen = true; jarvisOpen = false; bitimOpen = false } },
         )
     }
     val dialogsUi: @Composable () -> Unit = {
@@ -335,7 +338,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
         QQobiqShell(
             railItems, qSection,
             { id ->
-                jarvisOpen = false; bitimOpen = false
+                jarvisOpen = false; bitimOpen = false; obunaOpen = false
                 when (id) {
                     "bosh" -> openMod(Mod.Today.id)
                     "men" -> openMod(Mod.Settings.id)
@@ -352,6 +355,7 @@ fun MainScreen(sv: Services, me: SessionUser) {
         ) {
             dialogsUi()
             when {
+                obunaOpen -> Box(Modifier.fillMaxSize()) { ObunaEkranWin(sv, qTop, places, p) { obunaOpen = false } }
                 bitimOpen -> Box(Modifier.fillMaxSize()) {
                     BitimBolim(sv, p?.companyId, bitimKab, tick, onNativ = { id -> openMod(id) }, onOrqaga = { bitimOpen = false })
                 }
