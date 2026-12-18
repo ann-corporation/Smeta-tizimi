@@ -21,6 +21,8 @@ import uz.anncorp.qurai.ui.nav.QObunaKarta
 import uz.anncorp.qurai.ui.nav.QObunaPopover
 import uz.anncorp.qurai.ui.nav.QObunaPopoverMatn
 import uz.anncorp.qurai.ui.nav.QObunaTugma
+import uz.anncorp.qurai.ui.nav.QObunaYukKarta
+import uz.anncorp.qurai.ui.nav.QYukQator
 import uz.anncorp.smeta.core.obuna.ObunaHolat
 import uz.anncorp.smeta.core.obuna.ObunaKorinish
 import uz.anncorp.smeta.core.obuna.ObunaMatn
@@ -101,7 +103,13 @@ fun ObunaScreen(vm: QobiqUstViewModel, shaxsiyId: Long?, tashkilotId: Long?, jor
     }
     val daraja = if (kompaniya) "kompaniya" else "shaxsiy"
     val kartalar = remember(rejalar, daraja, yillik, h, lang) {
-        rejalar?.let { r -> ObunaKorinish.kartalar(r, daraja, yillik, h?.obuna?.rejaKod, t).map { QObunaKarta(it.kod, it.nom, it.tavsif, it.narx, it.imkoniyatlar, it.joriy, it.sotiladi) } }.orEmpty()
+        rejalar?.let { r -> ObunaKorinish.kartalar(r, daraja, yillik, h?.obuna?.rejaKod, t).map { QObunaKarta(it.kod, it.nom, it.tavsif, it.narx, it.imkoniyatlar, it.joriy, it.sotiladi, it.bepulMatn) } }.orEmpty()
+    }
+    // Kompaniya yuki (faqat boss/admin; server ruxsat bermasa null — karta ko'rinmaydi)
+    var yukMalumot by remember { mutableStateOf<uz.anncorp.smeta.core.obuna.ObunaYuk?>(null) }
+    LaunchedEffect(tashkilotId) { yukMalumot = if (tashkilotId != null) vm.obunaYuk(tashkilotId) else null }
+    val yukKarta = remember(yukMalumot, lang) {
+        yukMalumot?.let { y -> ObunaKorinish.yukKarta(y, t).let { k -> QObunaYukKarta(k.sarlavha, k.yuk.map { QYukQator(it.nom, it.qiymat) }, QYukQator(k.baza.nom, k.baza.qiymat), k.qoshimcha.map { QYukQator(it.nom, it.qiymat) }, QYukQator(k.jami.nom, k.jami.qiymat), k.somQqs) } }
     }
     val (limitlar, rejaNom, muddat) = h?.let { qatorlar(it, t, lang) } ?: Triple(emptyList(), null, null)
     val matn = QObunaEkranMatn(
@@ -121,6 +129,6 @@ fun ObunaScreen(vm: QobiqUstViewModel, shaxsiyId: Long?, tashkilotId: Long?, jor
                 band = null
             }
         },
-        orinlar, { orinlar = it }, xabar?.first, xabar?.second ?: QTone.Info, onOrqaga, Modifier,
+        orinlar, { orinlar = it }, xabar?.first, xabar?.second ?: QTone.Info, onOrqaga, Modifier, yukKarta,
     )
 }

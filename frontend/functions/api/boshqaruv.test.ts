@@ -42,6 +42,19 @@ describe('boshqaruv shlyuzi — yozish yuki', () => {
     expect(yozishYuki('obuna_bekor', { obuna_id: 9, sabab: 'xa', operation_id: op })).toMatch(/sabab/);
   });
 
+  it('obuna USD pulti (egasi 18.12): narx (USD), yuk narxi/kvotasi, limit koeffitsiyenti — tekshirilgan yuk', () => {
+    const op = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    expect(yozishYuki('obuna_narx_saqla', { kod: 'oddiy', oylik_usd: '5', yillik_usd: '', limit_5soat: null, narx_belgilandi: true, faol: false, operation_id: op }))
+      .toEqual({ p_kod: 'oddiy', p_oylik_usd: 5, p_yillik_usd: null, p_limit_asos_usd: null, p_limit_5soat: null, p_limit_hafta: null, p_narx_belgilandi: true, p_operation_id: op, p_faol: false });
+    expect(yozishYuki('obuna_narx_saqla', { kod: 'oddiy', operation_id: op })).toMatchObject({ p_oylik_usd: null, p_narx_belgilandi: false, p_faol: null });
+    expect(yozishYuki('obuna_narx_saqla', { kod: 'oddiy', oylik_usd: -1, operation_id: op })).toMatch(/USD/);
+    expect(yozishYuki('obuna_yuk_saqla', { kod: 'jamoa_oddiy', ulchov: 'disk_mb', kvota: 1000, qadam: 500, qadam_usd: 1.5, operation_id: op }))
+      .toEqual({ p_kod: 'jamoa_oddiy', p_ulchov: 'disk_mb', p_kvota: 1000, p_qadam: 500, p_qadam_usd: 1.5, p_operation_id: op });
+    expect(yozishYuki('obuna_yuk_saqla', { kod: 'jamoa_oddiy', ulchov: 'gb', kvota: 1, qadam: 1, qadam_usd: 1, operation_id: op })).toMatch(/ulchov/);
+    expect(yozishYuki('obuna_yuk_saqla', { kod: 'jamoa_oddiy', ulchov: 'azo', kvota: 1, qadam: 0, qadam_usd: 1, operation_id: op })).toMatch(/qadam/);
+    expect(yozishYuki('obuna_sozlama_saqla', { k: 1.5, hafta_oy: 4.33, yuk_kesh_soat: 6, operation_id: op })).toEqual({ p_k: 1.5, p_hafta_oy: 4.33, p_yuk_kesh_soat: 6, p_operation_id: op });
+    expect(yozishYuki('obuna_sozlama_saqla', { k: 0, hafta_oy: 4.33, yuk_kesh_soat: 6, operation_id: op })).toMatch(/k \(>0\)/);
+  });
   it('foydalanuvchini bloklash', () => {
     expect(yozishYuki('foydalanuvchi_holat', { foydalanuvchi_id: 5, holat: 'bekor', sabab: 'spam' }))
       .toEqual({ p_foydalanuvchi_id: 5, p_holat: 'bekor', p_sabab: 'spam' });

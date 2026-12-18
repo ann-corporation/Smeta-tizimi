@@ -29,6 +29,15 @@ export type ObunaReja = {
 };
 export type ObunaRejalar = { qqs_foiz: number | null; rejalar: ObunaReja[] };
 
+/** Kompaniya yuki -> oylik narx (`obuna_yuk_hisob_v1`; faqat boss/admin). Hisob SERVERDA; mijoz faqat ko'rsatadi. */
+export type YukOlchov = 'azo' | 'obyekt' | 'disk_mb' | 'oylik_sarf';
+export type ObunaYukQoshimcha = { ulchov: string; nom: string; ortiqcha: number; qadam: number; birlik_soni: number; qadam_som: number; som: number };
+export type ObunaYuk = {
+  reja_kod: string; nom: string; obuna_faol: boolean; baza_som: number;
+  yuk: Record<YukOlchov, number>; kvota: Partial<Record<YukOlchov, number>>;
+  qoshimcha: ObunaYukQoshimcha[]; jami_som: number; qqs_foiz: number | null;
+};
+
 type Oqish<T> = { ok: true; natija: T } | { ok: false };
 
 async function obunaOqi<T>(soro: string, kompaniyaId: number): Promise<Oqish<T>> {
@@ -56,7 +65,17 @@ export async function obunaRejalarOl(kompaniyaId: number): Promise<Oqish<ObunaRe
   return { ok: true, natija: { qqs_foiz: r.natija.qqs_foiz ?? null, rejalar: r.natija.rejalar ?? [] } };
 }
 
-export type ObunaYozNatija = { ok: boolean; code?: string; sorov_id?: number; holat?: string; ortiqcha_ruxsat?: boolean; error?: string };
+/** Kompaniya yuki: ruxsat yo'q (boss/admin emas) yoki RPC yo'q — ok:false (UI kalkulyatorni ko'rsatmaydi). */
+export async function obunaYukOl(kompaniyaId: number): Promise<Oqish<ObunaYuk>> {
+  const r = await obunaOqi<Partial<ObunaYuk>>('obuna_yuk_hisob_v1', kompaniyaId);
+  if (!r.ok || r.natija.jami_som == null || !r.natija.yuk) return { ok: false };
+  const n = r.natija;
+  return { ok: true, natija: { reja_kod: String(n.reja_kod ?? ''), nom: String(n.nom ?? ''), obuna_faol: n.obuna_faol === true, baza_som: Number(n.baza_som ?? 0),
+    yuk: { azo: 0, obyekt: 0, disk_mb: 0, oylik_sarf: 0, ...n.yuk }, kvota: n.kvota ?? {}, qoshimcha: n.qoshimcha ?? [],
+    jami_som: Number(n.jami_som), qqs_foiz: n.qqs_foiz ?? null } };
+}
+
+export type ObunaYozNatija ={ ok: boolean; code?: string; sorov_id?: number; holat?: string; ortiqcha_ruxsat?: boolean; error?: string };
 
 export function obunaSorovYubor(p: { kompaniyaId: number; rejaKod: string; davr: ObunaDavr; orinlar: number; operationId?: string }): Promise<ObunaYozNatija> {
   return yozAmali({ amal: 'obuna_sorov_v1', kompaniya_id: p.kompaniyaId, reja_kod: p.rejaKod, davr: p.davr, orinlar: p.orinlar, operation_id: p.operationId ?? yangiOperationId() }) as Promise<ObunaYozNatija>;
@@ -71,7 +90,8 @@ export function obunaXato(r: { code?: string; error?: string } | null | undefine
   switch (r?.code) {
     case 'NARX_BELGILANMAGAN': return t('Bu rejaning narxi hali belgilanmagan — narx tez orada.');
     case 'RUXSAT_YOQ': return t('Bu amal uchun ruxsatingiz yo‘q.');
-    case 'REJA_TOPILMADI': return t('Reja topilmadi.');
+    case 'BEPUL_REJA': return t('Bepul reja uchun so‘rov kerak emas.');
+    case 'REJA_TOPILMADI':return t('Reja topilmadi.');
     case 'DAVR_NOTOGRI': return t('Davr noto‘g‘ri.');
     case 'ORINLAR_NOTOGRI': return t('O‘rinlar soni noto‘g‘ri.');
     case 'OBUNA_YOQ': return t('Faol obuna yo‘q.');

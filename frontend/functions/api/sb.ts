@@ -18,7 +18,7 @@
  *   { ok: true, qatorlar: [...], soni: 1234, ms: 87 }
  *   { ok: false, error: "..." }
  */
-import { tokenHolatTozala, obunaHolatTozala, obunaRejalarTozala } from '../_shared/tizim-maxfiy';
+import { tokenHolatTozala, obunaHolatTozala, obunaRejalarTozala, obunaYukTozala } from '../_shared/tizim-maxfiy';
 import { cachedAuthority, dataPermission } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
 import { supabaseBaseUrl } from '../_shared/supabase-url';
@@ -352,6 +352,8 @@ export const onRequestPost: PagesFunction<{
            (javob tizim-maxfiy.ts oq ro'yxati bilan tozalanadi). `stable`; a'zolik RPC ichida. */
         obuna_holat_v1: 'kompaniya_actor',
         obuna_rejalar_v1: 'kompaniya_actor',
+        /* Egasi 18.12 (USD): kompaniya yuki (a'zo, obyekt, disk, sarf) -> oylik narx; boss/admin RPC ichida. `stable`, yozmaydi; javob oq ro'yxat bilan tozalanadi. */
+        obuna_yuk_hisob_v1: 'kompaniya_actor',
         /* Egasi 2026-10-21 («Telegram modeli»): kompaniyada qaysi modullar yoqilgan — menyu shundan (a'zolik ichida). */
         modul_holat_v1: 'kompaniya_actor',
         /* Egasi 2026-10-02: fayl menejeri — kompaniya fayllari loyiha/obyekt/tur bo'yicha (a'zolik ichida). */
@@ -1002,6 +1004,7 @@ export const onRequestPost: PagesFunction<{
       /* Egasi 18.12: obuna — mijozga faqat foiz, vaqt, reja nomi va narx (QQS siz). Limit token soni / tannarx hech kimga (oq ro'yxat). */
       if (so.soro === 'obuna_holat_v1') natija = obunaHolatTozala(natija);
       if (so.soro === 'obuna_rejalar_v1') natija = obunaRejalarTozala(natija);
+      if (so.soro === 'obuna_yuk_hisob_v1') natija = obunaYukTozala(natija);
       return Response.json({ ok: true, natija, ms: Date.now() - t0 });
     }
 

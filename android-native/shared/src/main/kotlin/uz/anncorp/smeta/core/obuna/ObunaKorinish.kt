@@ -39,10 +39,24 @@ object ObunaMatn {
     const val ORINLAR = "O'rinlar soni"
     const val KOMPANIYA_YOQ = "Kompaniya rejasi uchun kompaniya ish joyini tanlang"
     const val LIMIT_HALQA = "Obuna limiti"
+    const val BEPUL = "Bepul"
+    const val YUK_SARLAVHA = "Sizning yukingiz"
+    const val YUK_AZO = "A'zolar"
+    const val YUK_OBYEKT = "Obyektlar"
+    const val YUK_DISK = "Disk, MB"
+    const val YUK_SARF = "Oylik sarf, token"
+    const val YUK_BAZA = "baza"
+    const val YUK_JAMI = "Oylik narx"
+    const val YUK_QOSH = "{nom}: {n} × {narx}"
+    const val QOSH_AZO = "Qo'shimcha a'zo"
+    const val QOSH_OBYEKT = "Qo'shimcha obyekt"
+    const val QOSH_DISK = "Qo'shimcha disk"
+    const val QOSH_SARF = "Qo'shimcha AI/hujjat sarfi"
 
     val hammasi: List<String> = listOf(
         OYNA_5SOAT, HAFTA, TIKLANADI, FOIZ, ORTIQCHA, TOKEN_SOTIB, REJA_OZGARTIR, OBUNA, SHAXSIY, KOMPANIYA, OYLIK, YILLIK, TANLASH, NARX_TEZ, JORIY, GACHA, OYIGA, YILIGA,
         QQS_BILAN, YOPISH, SOROV_OK, SOROV_XATO, OFFLINE, RUXSAT_YOQ, OBUNA_YOQ, REJALAR_YOQ, ORINLAR, KOMPANIYA_YOQ, LIMIT_HALQA,
+        BEPUL, YUK_SARLAVHA, YUK_AZO, YUK_OBYEKT, YUK_DISK, YUK_SARF, YUK_BAZA, YUK_JAMI, YUK_QOSH, QOSH_AZO, QOSH_OBYEKT, QOSH_DISK, QOSH_SARF,
     )
 
     fun tarjima(lang: String?): (String) -> String = { SiteI18n.t(it, lang) }
@@ -55,6 +69,14 @@ data class ObunaPopoverMalumot(val rejaNom: String?, val muddat: String?, val li
 
 data class ObunaKartaMalumot(
     val kod: String, val nom: String, val tavsif: String, val narx: String?, val imkoniyatlar: List<String>, val joriy: Boolean, val sotiladi: Boolean,
+    /** Bepul reja: «Bepul» matni (narx va QQS yorlig'i o'rniga); aks holda null. */
+    val bepulMatn: String? = null,
+)
+
+/** «Sizning yukingiz» kartasi: yuk qatorlari (qiymat / kvota), ortiq birlik qatorlari, baza va jami — hammasi SO'MDA (USD mijozga chiqmaydi, egasi 18.12); [somQqs] — «QQS bilan» izohi. */
+data class ObunaYukQatorMatn(val nom: String, val qiymat: String)
+data class ObunaYukKartaMalumot(
+    val sarlavha: String, val yuk: List<ObunaYukQatorMatn>, val baza: ObunaYukQatorMatn, val qoshimcha: List<ObunaYukQatorMatn>, val jami: ObunaYukQatorMatn, val somQqs: String?,
 )
 
 object ObunaKorinish {
@@ -83,12 +105,33 @@ object ObunaKorinish {
         else -> t(ObunaMatn.SOROV_XATO)
     }
 
-    /** Reja kartalari: tanlangan daraja (`shaxsiy` / `kompaniya`; kompaniyada `jamoa_*` kodlar ham daraja bo'yicha ajraladi); narx QQS bilan, placeholder = null. */
+    /** Reja kartalari: tanlangan daraja (`shaxsiy` / `kompaniya`). Narx FAQAT so'mda (USD x kurs serverda; mijozga USD chiqmaydi — egasi 18.12), QQS ustiga; placeholder = null; 0 so'm = «Bepul». */
     fun kartalar(r: ObunaRejalar, daraja: String, yillik: Boolean, joriyKod: String?, t: (String) -> String): List<ObunaKartaMalumot> =
         r.rejalar.filter { it.daraja == daraja }.map { p ->
-            val narx = ObunaNarx.qqsBilan(p.narx(yillik), r.qqsFoiz)?.let {
+            val narx = ObunaNarx.qqsBilan(p.narx(yillik), r.qqsFoiz)?.takeIf { !p.bepul(yillik) }?.let {
                 to(t(if (yillik) ObunaMatn.YILIGA else ObunaMatn.OYIGA), "narx" to QobiqBalans.matn(it))
             }
-            ObunaKartaMalumot(p.kod, p.nom, p.tavsif, narx, p.imkoniyatlar, p.kod == joriyKod, p.sotiladi(yillik))
+            ObunaKartaMalumot(p.kod, p.nom, p.tavsif, narx, p.imkoniyatlar, p.kod == joriyKod, p.sotiladi(yillik), if (p.bepul(yillik)) t(ObunaMatn.BEPUL) else null)
         }
+    private fun qosNomi(q: ObunaYukQoshimcha, t: (String) -> String): String = t(when (q.ulchov) {
+        "azo" -> ObunaMatn.QOSH_AZO; "obyekt" -> ObunaMatn.QOSH_OBYEKT; "disk_mb" -> ObunaMatn.QOSH_DISK; else -> ObunaMatn.QOSH_SARF
+    })
+
+    private fun son(v: Double): String = QobiqBalans.matn(Math.round(v))
+
+    /** Kompaniya yuki kartasi (boss/admin). Hisob serverniki; ilova faqat matn yig'adi. Hamma narx so'mda, QQS ustiga (server so'mni QQS siz beradi). */
+    fun yukKarta(y: ObunaYuk, t: (String) -> String): ObunaYukKartaMalumot {
+        fun qator(nom: String, k: String) = ObunaYukQatorMatn(nom, son(y.yuk[k] ?: 0.0) + (y.kvota[k]?.let { " / " + son(it) } ?: ""))
+        fun som(v: Long): String = QobiqBalans.matn(ObunaNarx.qqsBilan(v, y.qqsFoiz) ?: v)
+        return ObunaYukKartaMalumot(
+            t(ObunaMatn.YUK_SARLAVHA),
+            listOf(qator(t(ObunaMatn.YUK_AZO), "azo"), qator(t(ObunaMatn.YUK_OBYEKT), "obyekt"), qator(t(ObunaMatn.YUK_DISK), "disk_mb"), qator(t(ObunaMatn.YUK_SARF), "oylik_sarf")),
+            ObunaYukQatorMatn(y.nom + " · " + t(ObunaMatn.YUK_BAZA), som(y.bazaSom)),
+            y.qoshimcha.map { q ->
+                ObunaYukQatorMatn(to(t(ObunaMatn.YUK_QOSH), "nom" to qosNomi(q, t), "n" to q.birlikSoni.toString(), "narx" to som(q.qadamSom)), som(q.som))
+            },
+            ObunaYukQatorMatn(t(ObunaMatn.YUK_JAMI), to(t(ObunaMatn.OYIGA), "narx" to som(y.jamiSom))),
+            t(ObunaMatn.QQS_BILAN),
+        )
+    }
 }

@@ -121,6 +121,7 @@ class QobiqUstViewModel @Inject constructor(
     private val _obuna = MutableStateFlow<ObunaHolat?>(null)
     val obuna: StateFlow<ObunaHolat?> = _obuna.asStateFlow()
     suspend fun obunaRejalar(id: Long): ObunaRejalar? = if (demo) null else obunaKlient.rejalar(id)
+    suspend fun obunaYuk(id: Long): uz.anncorp.smeta.core.obuna.ObunaYuk? = if (demo) null else obunaKlient.yuk(id)
     suspend fun obunaSorov(id: Long, kod: String, davr: String, orinlar: Int, op: String) = obunaKlient.sorov(id, kod, davr, orinlar, op)
     suspend fun obunaOrtiqcha(id: Long, ruxsat: Boolean, op: String): ObunaYozNatija = obunaKlient.ortiqcha(id, ruxsat, op).also { if (it == ObunaYozNatija.Tayyor) obunaYangila() }
     private var obunaId: Long? = null

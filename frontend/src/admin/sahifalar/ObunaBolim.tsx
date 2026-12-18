@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { yangiOperationId } from '../../api/supabase';
-import { obunaHolatOl, obunaOzgardi, obunaRejalarOl, obunaSorovYubor, obunaXato, sanaQisqa, tiklanishMatni, type LimitOyna, type ObunaDaraja, type ObunaDavr, type ObunaHolat, type ObunaReja, type ObunaRejalar } from '../../api/t2-obuna';
+import { obunaHolatOl, obunaOzgardi, obunaRejalarOl, obunaSorovYubor, obunaXato, obunaYukOl, sanaQisqa, tiklanishMatni, type LimitOyna, type ObunaDaraja, type ObunaDavr, type ObunaHolat, type ObunaReja, type ObunaRejalar, type ObunaYuk } from '../../api/t2-obuna';
 import { qqsBilan, sonMatn } from '../../lib/kvitansiya/qqs';
 import { toast } from '../../umumiy/ui/Toast';
 import { t, tilLocale } from '../../i18n/til';
@@ -28,6 +28,41 @@ function Limit({ nom, o }: { nom: 'soat5' | 'hafta'; o: LimitOyna | null }) {
     <div className="flex flex-col gap-1" data-testid={`obuna-limit-${nom}`}>
       <span className="text-[13px] text-text">{matn}</span>
       <span className="fz-meter"><span className="fz-meter__t"><i className="fz-meter__shu" style={{ width: `${f}%` }} /></span></span>
+    </div>
+  );
+}
+
+const QOSH_NOM: Record<string, () => string> = {
+  azo: () => t('Qo‘shimcha a’zo'), obyekt: () => t('Qo‘shimcha obyekt'), disk_mb: () => t('Qo‘shimcha disk'), sarf: () => t('Qo‘shimcha AI/hujjat sarfi'),
+};
+
+function YukKalkulyator({ kid, qqs }: { kid: number; qqs: number | null }) {
+  const [y, setY] = useState<ObunaYuk | null>(null);
+  useEffect(() => { let tirik = true; void obunaYukOl(kid).then((r) => { if (tirik && r.ok) setY(r.natija); }); return () => { tirik = false; }; }, [kid]);
+  if (!y) return null;   // boss/admin emas yoki RPC yo'q — jimgina yashirin
+  const somQ = (v: number) => `${narxQqsBilan(v, qqs) ?? ''} ${t('soʻm')}`.trim();
+  const qator = (nom: string, k: 'azo' | 'obyekt' | 'disk_mb' | 'oylik_sarf') => (
+    <li key={k} className="flex justify-between gap-2" data-testid={`obuna-yuk-${k}`}>
+      <span>{nom}</span>
+      <span className="tabular-nums">{sonMatn(String(y.yuk[k]), tilLocale())}{y.kvota[k] != null ? ` / ${sonMatn(String(y.kvota[k]), tilLocale())}` : ''}</span>
+    </li>
+  );
+    return (
+    <div className="mb-3 flex flex-col gap-2 rounded-lg border border-border p-3" data-testid="obuna-yuk">
+      <div className="text-[13px] font-semibold text-text">{t('Sizning yukingiz')}</div>
+      <ul className="flex flex-col gap-1 text-[12px] text-text-dim">
+        {qator(t('A’zolar'), 'azo')}{qator(t('Obyektlar'), 'obyekt')}{qator(t('Disk, MB'), 'disk_mb')}{qator(t('Oylik sarf, token'), 'oylik_sarf')}
+      </ul>
+      <div className="flex justify-between text-[12px] text-text-dim"><span>{y.nom} · {t('baza')}</span><span className="tabular-nums">{somQ(y.baza_som)}</span></div>
+      {y.qoshimcha.map((q) => (
+        <div key={q.ulchov} className="flex justify-between text-[12px] text-text-dim" data-testid={`obuna-yuk-qosh-${q.ulchov}`}>
+          <span>{t('{nom}: {n} × {narx}', { nom: QOSH_NOM[q.ulchov]?.() ?? q.nom, n: q.birlik_soni, narx: somQ(q.qadam_som) })}</span><span className="tabular-nums">{somQ(q.som)}</span>
+        </div>
+      ))}
+      <div className="flex items-baseline justify-between text-text" data-testid="obuna-yuk-jami">
+        <span className="text-[13px] font-semibold">{t('Oylik narx')}</span>
+        <span className="text-lg font-bold tabular-nums">{somQ(y.jami_som)}<span className="ml-1 text-[11px] font-normal text-text-dim">{t('/ oy')}{qqs != null ? ` · ${t('QQS bilan')}` : ''}</span></span>
+      </div>
     </div>
   );
 }
@@ -110,21 +145,27 @@ export function ObunaBolim({ kid }: { kid: number | null }) {
         </label>
       )}
 
+      {daraja === 'kompaniya' && <YukKalkulyator kid={kid} qqs={rj.qqs_foiz} />}
+
       {rejalar.length === 0 ? <p className="text-[12px] text-text-mute">{t('Bu daraja uchun reja hozircha yo‘q.')}</p> : (
         <div className="grid gap-2 md:grid-cols-3">
           {rejalar.map((r) => {
             const som = davr === 'yillik' ? r.yillik_som : r.oylik_som;
             const narx = r.narx_belgilandi ? narxQqsBilan(som, rj.qqs_foiz) : null;
+            const bepul = r.narx_belgilandi && som === 0;
+            const sotiladi = r.narx_belgilandi && !bepul && som != null;
             const joriyMi = h.obuna?.reja_kod === r.kod;
             return (
               <div key={r.kod} className={`flex flex-col gap-2 rounded-lg border p-3 ${joriyMi ? 'border-accent' : 'border-border'}`} data-testid={`obuna-reja-${r.kod}`}>
                 <div className="text-[13px] font-semibold text-text">{r.nom}</div>
-                {narx != null
-                  ? <div className="text-lg font-bold tabular-nums text-text">{narx} {t('soʻm')}<span className="ml-1 text-[11px] font-normal text-text-dim">{davr === 'yillik' ? t('/ yil') : t('/ oy')}{rj.qqs_foiz != null ? ` · ${t('QQS bilan')}` : ''}</span></div>
-                  : <div className="text-[13px] text-text-dim" data-testid="obuna-narx-yoq">{t('narx tez orada')}</div>}
+                {bepul
+                  ? <div className="text-lg font-bold text-text" data-testid="obuna-bepul">{t('Bepul')}</div>
+                  : narx != null
+                      ? <div className="text-lg font-bold tabular-nums text-text">{narx} {t('soʻm')}<span className="ml-1 text-[11px] font-normal text-text-dim">{davr === 'yillik' ? t('/ yil') : t('/ oy')}{rj.qqs_foiz != null ? ` · ${t('QQS bilan')}` : ''}</span></div>
+                      : <div className="text-[13px] text-text-dim" data-testid="obuna-narx-yoq">{t('narx tez orada')}</div>}
                 {r.tavsif && <div className="text-[12px] text-text-dim">{r.tavsif}</div>}
                 {r.imkoniyatlar.length > 0 && <ul className="list-disc pl-4 text-[12px] text-text-dim">{r.imkoniyatlar.map((x) => <li key={x}>{x}</li>)}</ul>}
-                {narx != null && !joriyMi && (
+                {sotiladi && !joriyMi && (
                   <button type="button" className="fz-btn fz-btn--primary mt-auto" disabled={!!band || !!kutilmoqda} onClick={() => void tanla(r)}>
                     {band === r.kod ? t('Yuborilmoqda…') : t('Tanlash')}
                   </button>
