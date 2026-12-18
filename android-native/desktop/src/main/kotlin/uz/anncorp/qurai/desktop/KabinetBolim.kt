@@ -56,22 +56,27 @@ fun KabinetBolim(sv: Services, place: Workplace?, tick: Int, modId: String) {
  * Barcha chaqiruvlar mavjud BFF yo'li orqali, saytdagi tanalar bilan; yozish faqat onlayn. Faqat saytda qoladigan amallar (Excel jurnal, nazoratchi tayinlash,
  * yangi sinov so'rovi) bitta «saytda» tugmasi bilan imzolangan sahifani ochadi.
  */
+/** Windows: FileDialog + sayt bilan bir xil yuklash yo'li (`EvidenceUploader.uploadTyped`, `turi` chaqiruvchidan). Kamera yo'q (fayl tanlagich). */
+internal fun windowsKbFayl(sv: Services, companyId: Long, lang: String): KbFayl {
+    val up = EvidenceUploader(sv.api)
+    return KbFayl { obyektId, turi, _ ->
+        val f = pickFile(SiteI18n.t("Fayl tanlang", lang)) ?: return@KbFayl null
+        val bytes = withContext(Dispatchers.IO) { runCatching { if (f.length() > UPLOAD_MAX_BYTES) null else f.readBytes() }.getOrNull() }
+            ?: return@KbFayl KOut.Fail(KFail.OTHER, null, "Faylni o'qib bo'lmadi yoki 12 MB dan katta.")
+        when (val r = up.uploadTyped(companyId, obyektId, turi, f.name, bytes)) {
+            is UploadResult.Done -> KOut.Ok(r.documentId)
+            is UploadResult.Error -> KOut.Fail(KFail.OTHER, null, r.message)
+        }
+    }
+}
+
 @Composable
 private fun NazoratKabinet(sv: Services, place: Workplace, kod: String) {
     val lang = I18n.lang
     val scope = rememberCoroutineScope()
     val ctx = remember(place.companyId, lang, sv) {
         val tr = KTransport { path, method, body -> sv.api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
-        val up = EvidenceUploader(sv.api)
-        val fayl = KbFayl { obyektId ->
-            val f = pickFile(SiteI18n.t("Fayl tanlang", lang)) ?: return@KbFayl null
-            val bytes = withContext(Dispatchers.IO) { runCatching { if (f.length() > UPLOAD_MAX_BYTES) null else f.readBytes() }.getOrNull() }
-                ?: return@KbFayl KOut.Fail(KFail.OTHER, null, "Faylni o'qib bo'lmadi yoki 12 MB dan katta.")
-            when (val r = up.uploadDocument(place.companyId, obyektId, f.name, bytes)) {
-                is UploadResult.Done -> KOut.Ok(r.documentId)
-                is UploadResult.Error -> KOut.Fail(KFail.OTHER, null, r.message)
-            }
-        }
+        val fayl = windowsKbFayl(sv, place.companyId, lang)
         KbContext(
             api = KabinetApi(tr, place.companyId) { UUID.randomUUID().toString() },
             t = { SiteI18n.t(it, lang) }, bugun = { LocalDate.now().toString() }, fayl = fayl,

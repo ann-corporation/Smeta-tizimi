@@ -298,6 +298,8 @@ fun AosrScreen(c: Ctx) {
                     pickFile(T("Fayl tanlang"))?.let { f -> runCatching { uz.anncorp.qurai.ui.aosr.AosrFayl(f.name, f.readBytes()) }.getOrNull() }
                 }
             },
+            kompaniyaNom = c.place.nom, pdf = AosrPdfWindows,
+            saveFile = { name, _, bytes -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { saveAndOpen(name, bytes) }.isSuccess } },
         )
     }
     Page(T("AOSR"), T("Yashirin ishlar dalolatnomalari: yaratish, komissiya, imzo holati, fayl biriktirish")) {

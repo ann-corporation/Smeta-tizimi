@@ -8,6 +8,7 @@ import uz.anncorp.qurai.ui.bitim.BBody
 import uz.anncorp.qurai.ui.bitim.BTaqdim
 import uz.anncorp.qurai.ui.bitim.BTekshir
 import uz.anncorp.qurai.ui.bitim.BitimKabinetApi
+import uz.anncorp.qurai.ui.bitim.murojaatDalilMumkin
 import uz.anncorp.qurai.ui.bitim.taqdimQarorlari
 import uz.anncorp.qurai.ui.bitim.taqdimQaytarishMumkin
 import uz.anncorp.qurai.ui.kompaniya.KFail
@@ -35,6 +36,15 @@ class BitimKabinetApiTest {
     @Test fun request_bodies_match_the_site() {
         assertEquals(obj("""{"amal":"murojaat_yarat","kompaniya_id":7,"aloqa_id":2,"turi":"savol","sarlavha":"Sarlavha","muhimlik":"oddiy","operation_id":"o"}"""), BBody.murojaatYarat(7, 2, "savol", "Sarlavha", null, "oddiy", null, null, null, "o"))
         assertEquals(obj("""{"amal":"murojaat_javob","kompaniya_id":7,"murojaat_id":4,"matn":"ha"}"""), BBody.murojaatJavob(7, 4, "ha"))
+        assertEquals(obj("""{"amal":"murojaat_javob","kompaniya_id":7,"murojaat_id":4,"matn":"ha","document_ids":[8,9]}"""), BBody.murojaatJavob(7, 4, "ha", listOf(8, 9)))
+        assertEquals(
+            obj("""{"amal":"murojaat_yarat","kompaniya_id":7,"aloqa_id":2,"turi":"remark","sarlavha":"S","muhimlik":"oddiy","obyekt_id":3,"qator_id":null,"document_ids":[5],"operation_id":"o"}"""),
+            BBody.murojaatYarat(7, 2, "remark", "S", null, "oddiy", null, 3, null, "o", listOf(5)),
+        )
+        assertEquals(obj("""{"amal":"revizya_yarat","kompaniya_id":7,"toplam_id":1,"document_id":12,"ozgarish_izohi":"x","operation_id":"o"}"""), BBody.revizyaYarat(7, 1, "x", null, "o", 12))
+        // dalil yaratishda faqat eslatma yadrosi (remark / predpisaniya + obyekt) uchun; `murojaat_hujjat` qurilmaga ochilmagan
+        assertTrue(murojaatDalilMumkin("remark", 3)); assertTrue(murojaatDalilMumkin("predpisaniya", 3))
+        assertFalse(murojaatDalilMumkin("remark", null)); assertFalse(murojaatDalilMumkin("savol", 3)); assertFalse(murojaatDalilMumkin(null, 3))
         assertEquals(obj("""{"amal":"murojaat_qaror","kompaniya_id":7,"murojaat_id":4,"qaror":"yopish"}"""), BBody.murojaatQaror(7, 4, "yopish", null))
         assertEquals(obj("""{"amal":"toplam_saqla","kompaniya_id":7,"aloqa_id":2,"obyekt_id":3,"bosqich":"RD","marka":"AR","varaq":"12","operation_id":"o"}"""), BBody.toplamSaqla(7, 2, 3, "RD", "AR", "12", null, "o"))
         assertEquals(obj("""{"amal":"revizya_yarat","kompaniya_id":7,"toplam_id":1,"ozgarish_izohi":"x","operation_id":"o"}"""), BBody.revizyaYarat(7, 1, "x", null, "o"))

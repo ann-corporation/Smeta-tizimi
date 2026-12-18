@@ -13,6 +13,14 @@ import uz.anncorp.qurai.ui.kompaniya.KFail
 import uz.anncorp.qurai.ui.kompaniya.KIntegratsiya
 import uz.anncorp.qurai.ui.kompaniya.KKorzinka
 import uz.anncorp.qurai.ui.kompaniya.KModul
+import uz.anncorp.qurai.ui.kompaniya.KKirishTaklif
+import uz.anncorp.qurai.ui.kompaniya.KOdamProfil
+import uz.anncorp.qurai.ui.kompaniya.KOdamTaklif
+import uz.anncorp.qurai.ui.kompaniya.KTashqiTaklif
+import uz.anncorp.qurai.ui.kompaniya.OdamQiymatTuri
+import uz.anncorp.qurai.ui.kompaniya.odamQiymatTuri
+import uz.anncorp.qurai.ui.kompaniya.odamTaklifXatoKaliti
+import uz.anncorp.qurai.ui.kompaniya.tashqiTaklifXatoKaliti
 import uz.anncorp.qurai.ui.kompaniya.KOut
 import uz.anncorp.qurai.ui.kompaniya.KRes
 import uz.anncorp.qurai.ui.kompaniya.KTransport
@@ -57,6 +65,48 @@ class KompaniyaApiTest {
         assertEquals(obj("""{"action":"member_remove","azolik_id":5,"operation_id":"o"}"""), KBody.azoOchir(5, "o"))
         assertEquals(obj("""{"action":"member_add","kompaniya_id":7,"login":"ali","rol":"prorab","operation_id":"o"}"""), KBody.azoQosh(7, "ali", "prorab", "o"))
         assertEquals(obj("""{"action":"stir_yubor","kompaniya_id":7,"inn":"123456789","operation_id":"o"}"""), KBody.stirYubor(7, "123456789", "o"))
+    }
+
+    @Test fun odam_taklifi_uses_the_sites_member_invite_and_detects_the_phone_fallback() = runBlocking {
+        assertEquals(obj("""{"action":"member_invite","kompaniya_id":7,"qiymat":"@ali_01","rol":"prorab"}"""), KBody.odamTaklif(7, "@ali_01", "prorab"))
+        val f = Fake(ok("""{"ok":true,"taklif_id":4,"holat":"kutilmoqda","profil":{"id":9,"ism":"Ali","username":"ali_01"}}"""))
+        val r = api(f).odamTaklifYubor("  @ali_01 ", "prorab")
+        assertEquals("/api/company", f.path); assertEquals("POST", f.method)
+        assertEquals(obj("""{"action":"member_invite","kompaniya_id":7,"qiymat":"@ali_01","rol":"prorab"}"""), f.body)
+        assertEquals(KOdamProfil("Ali", "ali_01"), (r as KOdamTaklif.Yuborildi).profil)
+        val tel = api(Fake(KRes(404, Json.parseToJsonElement("""{"ok":false,"code":"TOPILMADI","telefon_taklif":true,"telefon":"+998901234567"}"""), "TOPILMADI"))).odamTaklifYubor("+998901234567", "pto")
+        assertEquals("+998901234567", (tel as KOdamTaklif.TelefonKerak).telefon)
+        val yoq = api(Fake(KRes(404, Json.parseToJsonElement("""{"ok":false,"code":"TOPILMADI"}"""), "TOPILMADI"))).odamTaklifYubor("ali_01", "pto")
+        assertEquals("Bunday foydalanuvchi topilmadi.", odamTaklifXatoKaliti((yoq as KOdamTaklif.Xato).xato.code))
+        assertIs<KOdamTaklif.Xato>(api(Fake(KRes(0, null))).odamTaklifYubor("ali_01", "pto"))
+        assertEquals(obj("""{"amal":"yarat","kompaniya_id":7,"ism":"Ali","telefon":"+998901234567","rol":"pto"}"""), KBody.kirishTaklif(7, "Ali", "+998901234567", "pto"))
+        val k = Fake(ok("""{"ok":true,"taklif_id":1,"kod":"AB12CD34","havola":"https://x/taklif/t"}"""))
+        assertEquals(KKirishTaklif("AB12CD34", "https://x/taklif/t"), (api(k).kirishTaklifYarat(" Ali ", "+998901234567", "pto") as KOut.Ok).v)
+        assertEquals("/api/kirish-taklif", k.path)
+    }
+
+    @Test fun odam_qiymat_turi_matches_the_site() {
+        assertEquals(OdamQiymatTuri.USERNAME, odamQiymatTuri("@ali")); assertEquals(OdamQiymatTuri.USERNAME, odamQiymatTuri("ali_01"))
+        assertEquals(OdamQiymatTuri.EMAIL, odamQiymatTuri("ali@firma.uz")); assertEquals(OdamQiymatTuri.TELEFON, odamQiymatTuri("+998 90 123 45 67"))
+        assertEquals(OdamQiymatTuri.NOANIQ, odamQiymatTuri("")); assertEquals(OdamQiymatTuri.NOANIQ, odamQiymatTuri("ali")); assertEquals(OdamQiymatTuri.NOANIQ, odamQiymatTuri("Ali Valiyev"))
+    }
+
+    @Test fun tashqi_kompaniya_taklifi_uses_the_sites_kompaniya_taklif_bodies() = runBlocking {
+        assertEquals(obj("""{"operation_id":"o","amal":"yarat","kompaniya_id":7,"shartnoma_tomon_id":5,"taklif_rol":"Pudratchi"}"""), KBody.tashqiTaklifYarat(7, 5, "123456789", "Firma", "Pudratchi", "Subpudratchi", "o"))
+        assertEquals(obj("""{"operation_id":"o","amal":"yarat","kompaniya_id":7,"inn":"123456789","nom":"Firma","taklif_rol":"Pudratchi","qabul_rol":"Subpudratchi"}"""), KBody.tashqiTaklifYarat(7, null, "123456789", "Firma", "Pudratchi", "Subpudratchi", "o"))
+        assertEquals(obj("""{"operation_id":"o","amal":"yarat","kompaniya_id":7,"nom":"Firma","taklif_rol":"Pudratchi","qabul_rol":"Subpudratchi"}"""), KBody.tashqiTaklifYarat(7, null, null, "Firma", "Pudratchi", "Subpudratchi", "o"))
+        assertEquals(obj("""{"operation_id":"o","amal":"bekor","kompaniya_id":7,"aloqa_id":3}"""), KBody.tashqiTaklifBekor(7, 3, "o"))
+        val r = Fake(ok("""{"ok":true,"takliflar":[{"id":3,"havola_holat":"ochiq","qabul_nom":"Firma","qabul_rol":"Subpudratchi","muddati_otgan":false,"qabul_kompaniya_nom":null},{"x":1}]}"""))
+        val royxat = (api(r).tashqiTakliflar() as KOut.Ok).v
+        assertEquals("/api/kompaniya-taklif?bolim=royxat&kompaniya_id=7", r.path); assertEquals("GET", r.method)
+        assertEquals(listOf(KTashqiTaklif(3, "ochiq", "Firma", "Subpudratchi", false)), royxat)
+        val tm = Fake(ok("""{"ok":true,"tomonlar":[{"id":1,"nom":"A","rol":"Sub","shartnoma_raqam":"12","taklif_bor":false},{"id":2,"nom":"B","rol":"Sub","taklif_bor":true}]}"""))
+        assertEquals(listOf(1L), (api(tm).tashqiTomonlar() as KOut.Ok).v.map { it.id })
+        assertEquals("/api/kompaniya-taklif?bolim=tomonlar&kompaniya_id=7", tm.path)
+        val y = Fake(ok("""{"ok":true,"id":8,"kod":"KOD","havola":"https://x/kompaniya-taklif/KOD"}"""))
+        assertEquals("https://x/kompaniya-taklif/KOD", (api(y).tashqiTaklifYarat(null, null, "Firma", "Pudratchi", "Subpudratchi") as KOut.Ok).v.havola)
+        assertEquals("op-1", y.body!!["operation_id"].toString().trim('"'))
+        assertEquals("INN (9 raqam) kiriting.", tashqiTaklifXatoKaliti("INN_KERAK"))
     }
 
     @Test fun azolar_come_from_the_membership_table_and_trim_the_login() = runBlocking {

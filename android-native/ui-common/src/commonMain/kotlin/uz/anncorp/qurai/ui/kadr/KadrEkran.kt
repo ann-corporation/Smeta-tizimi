@@ -41,6 +41,9 @@ import uz.anncorp.qurai.ui.components.QNote
 import uz.anncorp.qurai.ui.components.QPanel
 import uz.anncorp.qurai.ui.components.QSelect
 import uz.anncorp.qurai.ui.components.QTone
+import uz.anncorp.qurai.ui.kabinet.KbFayl
+import uz.anncorp.qurai.ui.kabinet.KbFaylTugma
+import uz.anncorp.qurai.ui.kabinet.KbTuri
 import uz.anncorp.qurai.ui.kompaniya.KFail
 import uz.anncorp.qurai.ui.kompaniya.KOut
 import uz.anncorp.qurai.ui.kompaniya.pulMatn
@@ -61,6 +64,10 @@ class KadrContext(
     val bugunOy: () -> String,
     /** The site's Excel vedomost stays on the site: when set, a button opens it signed in. */
     val openWeb: (() -> Unit)? = null,
+    /** Native Excel vedomost (token confirm -> charge -> save). null = the platform has no file support: the web button stays. */
+    val hujjat: KadrHujjat? = null,
+    /** Native fayl tanlagich + yuklash (jarima/bonus dalili); null = platformada yo'q. */
+    val fayl: KbFayl? = null,
 )
 
 /** The sections of the Kadrlar group that live next to Xodimlar: code -> site tab label. */
@@ -634,6 +641,8 @@ private fun TuzatmaMazmun(ctx: KadrContext, oy: String, xod: KadrXodimlar, o: Ka
                 QInput(sifat, { sifat = it }, Modifier.fillMaxWidth(), label = t("Sifat nazorati ID (ixtiyoriy)"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 QInput(izoh, { izoh = it }, Modifier.fillMaxWidth(), label = if (tur == "jarima") t("Sabab tavsifi (majburiy)") else t("Izoh"))
                 QInput(fayl, { fayl = it }, Modifier.fillMaxWidth(), label = t("Dalil fayli (hujjat identifikatori, ixtiyoriy)"))
+                // Faylni tanlab yuklash: hujjat id si yuqoridagi maydonga tushadi (saytdagi bilan bir xil `fayl_id`). Yuklash obyekt ostida bajariladi.
+                KbFaylTugma(ctx.fayl, obyekt, KbTuri.HUJJAT, "Dalil faylini yuklash", if (fayl.isNotBlank()) 1 else 0, t, kamera = true) { fayl = it.toString() }
                 QButton(t("Qoralama yaratish"), {
                     val id = kadr ?: return@QButton
                     amal.bajar(scope, ctx, { t("Qoralama yaratildi (tasdiq kutmoqda)") }, {
@@ -720,7 +729,8 @@ private fun IshHaqiMazmun(ctx: KadrContext, oy: String, kpi: KadrKpi, reload: ()
             QButton(t("Hisoblash (qoralama)"), { bajar(OylikAmal.HISOBLA) }, kind = QButtonKind.Primary, loading = amal.busy)
             QButton(t("Tasdiqlash"), { sorov = OylikAmal.TASDIQLA }, enabled = !amal.busy && kpi.qatorlar.isNotEmpty())
             QButton(t("Qaytarish"), { sorov = OylikAmal.QAYTAR }, enabled = !amal.busy && kpi.tasdiqlanganSoni > 0)
-            ctx.openWeb?.let { QButton(t("Excel vedomost (saytda)"), it, kind = QButtonKind.Ghost) }
+            val hujjat = ctx.hujjat
+            if (hujjat != null) KadrVedomostTugma(ctx, hujjat, oy, kpi) else KadrVedomostSayt(ctx)
         }
         QHint(t("Tasdiqlash faqat to‘liq (noma’lum qismsiz) hisob uchun. Buxgalteriya provodkasi keyingi bosqichda ulanadi."))
         QHint(t("Donabay (naryad) puli naryad orqali alohida to‘langan: u ish haqiga qayta qo‘shilmaydi, naryad kunlari tabel bo‘yicha ikkinchi marta to‘lanmaydi."))

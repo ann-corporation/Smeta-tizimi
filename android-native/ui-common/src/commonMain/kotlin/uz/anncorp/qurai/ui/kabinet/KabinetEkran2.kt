@@ -135,31 +135,98 @@ internal fun LabEkran(ctx: KbContext) {
     var bolim by remember { mutableStateOf("kelgan") }
     var tanlangan by remember { mutableStateOf<Long?>(null) }
     var tick by remember { mutableStateOf(0) }
+    var yangi by remember { mutableStateOf<SorovKontekst?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         KbSarlavha(t("Laboratoriya"), t("Sinov so‘rovlari va protokollar."))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("kelgan" to "Menga kelgan", "yuborilgan" to "Men yuborgan", "stol" to "Laboratoriya stoli", "yuklash" to "Protokol yuklash").forEach { (k, nom) ->
-                QButton(t(nom), { bolim = k; tanlangan = null }, kind = if (bolim == k) QButtonKind.Primary else QButtonKind.Secondary)
+                QButton(t(nom), { bolim = k; tanlangan = null; yangi = null }, kind = if (bolim == k) QButtonKind.Primary else QButtonKind.Secondary)
             }
         }
         val tn = tanlangan
+        val yk = yangi
         when {
+            yk != null -> key(yk) { SorovYuborForma(ctx, yk, { yangi = null; tick++ }, { yangi = null }) }
             tn != null -> {
                 QButton(t("← Ro‘yxat"), { tanlangan = null }, kind = QButtonKind.Ghost)
                 key(tn, tick) { SorovTafsilotEkran(ctx, tn) { tick++; tanlangan = null } }
             }
             bolim == "stol" -> StolEkran(ctx, tick) { tanlangan = it }
             bolim == "yuklash" -> key(tick) { ProtokolYuklashForma(ctx) { tick++; bolim = "stol" } }
-            else -> key(bolim, tick) { SorovRoyxati(ctx, bolim) { tanlangan = it } }
+            else -> {
+                if (bolim == "yuborilgan") QButton(t("Yangi sinov so‘rovi"), { yangi = SorovKontekst() }, kind = QButtonKind.Primary)
+                key(bolim, tick) { SorovRoyxati(ctx, bolim, { tanlangan = it }, if (bolim == "yuborilgan") ({ s -> yangi = s.qaytaKontekst() }) else null) }
+            }
         }
-        KbSaytda(ctx, "laboratoriya", "Yangi sinov so‘rovi yuborish — saytda")
+    }
+}
+
+/** Sayt `SorovKontekst`: so'rov qayerdan (obyekt / АОСР / ish qatori) va qayta sinov bo'lsa asl so'rov. Bo'sh = mustaqil yangi so'rov (obyekt formada tanlanadi). */
+internal data class SorovKontekst(
+    val obyektId: Long? = null, val obyektNom: String? = null, val aosrId: Long? = null, val aosrRaqam: String? = null, val qatorId: Long? = null, val aslSorovId: Long? = null, val konstruksiya: String = "",
+)
+
+/** Sayt `LabKabinet`: «Qayta sinov so'rash» kontekst = (obyekt, АОСР, ish qatori, asl so'rov id). */
+internal fun KbSorov.qaytaKontekst() = SorovKontekst(obyektId.takeIf { it > 0 }, obyektNom, aosrId, aosrRaqam, qatorId, id, konstruksiya.orEmpty())
+
+/** Sayt `SorovlarRoyxati`: «Qayta sinov so'rash» faqat yuborgan tomonga, natija «mos emas» va so'rov majburiy bo'lsa. */
+internal fun kbQaytaMumkin(s: KbSorov): Boolean = s.natija == "mos_emas" && s.majburiy
+
+@Composable
+private fun SorovYuborForma(ctx: KbContext, k: SorovKontekst, tayyor: () -> Unit, yopish: () -> Unit) {
+    val t = ctx.t
+    val scope = rememberCoroutineScope()
+    val amal = remember { KbAmal() }
+    val opId = remember { ctx.api.yangiOp() }
+    val qayta = k.aslSorovId != null
+    var aloqa by remember { mutableStateOf<KbAloqa?>(null) }
+    var obyekt by remember { mutableStateOf<KbSorovObyekt?>(k.obyektId?.let { KbSorovObyekt(it, k.obyektNom ?: "#$it") }) }
+    var tur by remember { mutableStateOf<KbSinovTuri?>(null) }
+    var konstruksiya by remember { mutableStateOf(k.konstruksiya) }
+    var joy by remember { mutableStateOf("") }
+    var namuna by remember { mutableStateOf("") }
+    var muddat by remember { mutableStateOf("") }
+    var izoh by remember { mutableStateOf("") }
+    var majburiy by remember { mutableStateOf(true) }
+    KbYukla(ctx, "sorov-forma", { ctx.api.sorovForma() }) { f, _ ->
+        QPanel {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (qayta) t("Qayta sinov so‘rovi") else t("Sinov so‘rovi"), style = Q.type.titleSmall, color = Q.colors.text)
+                if (k.aosrRaqam != null) QHint("АОСР: ${k.aosrRaqam}")
+                if (f.aloqalar.isEmpty()) QHint(t("Laboratoriya bilan faol aloqa yo‘q. «Tomonlar aloqasi» sahifasida laboratoriyani taklif qiling (rol: laboratoriya)."))
+                QSelect(aloqa, f.aloqalar, { it.qarshiNom }, { aloqa = it }, title = t("Laboratoriya"), placeholder = t("— tanlang —"), fill = true)
+                if (k.obyektId == null) QSelect(obyekt, f.obyektlar, { it.nom }, { obyekt = it }, title = t("Obyekt"), placeholder = t("— tanlang —"), fill = true)
+                else QKv(t("Obyekt"), k.obyektNom ?: "—")
+                if (!qayta) {
+                    QSelect(tur, f.turlar, { it.nom }, { tur = it }, title = t("Sinov turi"), placeholder = t("— tanlang —"), fill = true)
+                    tur?.standart?.let { QHint(t("Norma") + ": " + it) }
+                }
+                QInput(konstruksiya, { konstruksiya = it.take(300) }, Modifier.fillMaxWidth(), label = t("Konstruksiya / qism"))
+                QInput(joy, { joy = it.take(300) }, Modifier.fillMaxWidth(), label = t("Joy (qavat, o‘q)"))
+                QInput(namuna, { namuna = it.filter { c -> c.isDigit() }.take(4) }, Modifier.fillMaxWidth(), label = t("Namuna soni"))
+                QDateField(muddat.ifEmpty { null }, { muddat = it }, Modifier.fillMaxWidth(), label = t("Muddat"))
+                QInput(izoh, { izoh = it.take(1500) }, Modifier.fillMaxWidth(), label = t("Izoh"))
+                QButton((if (majburiy) "● " else "○ ") + t("Majburiy sinov (mos emas bo‘lsa АОСР yuborilmaydi)"), { majburiy = !majburiy }, Modifier.fillMaxWidth(), kind = if (majburiy) QButtonKind.Primary else QButtonKind.Secondary)
+                KbXabar(amal)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QButton(t("So‘rov yuborish"), {
+                        val a = aloqa ?: return@QButton
+                        val ob = obyekt ?: return@QButton
+                        val p = KbSorovYuborish(a.id, tur?.kalit, ob.id, k.aosrId, k.qatorId, konstruksiya.trim(), joy.trim(), namuna.toIntOrNull(), muddat, izoh.trim(), majburiy, k.aslSorovId)
+                        amal.bajar(scope, ctx, if (qayta) "Qayta sinov so‘rovi yuborildi" else "Sinov so‘rovi laboratoriyaga yuborildi", { ctx.api.sorovYubor(p, opId) }, { tayyor() })
+                    }, kind = QButtonKind.Primary, enabled = !amal.busy && kbSorovTayyor(aloqa?.id, obyekt?.id, tur?.kalit, qayta), loading = amal.busy)
+                    QButton(t("Yopish"), yopish, kind = QButtonKind.Ghost)
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun SorovRoyxati(ctx: KbContext, yonalish: String, tanla: (Long) -> Unit) {
+private fun SorovRoyxati(ctx: KbContext, yonalish: String, tanla: (Long) -> Unit, qayta: ((KbSorov) -> Unit)? = null) {
     val t = ctx.t
-    KbYukla(ctx, yonalish, { ctx.api.sorovlar(yonalish, "ochiq") }) { royxat, _ ->
+    // Yuborgan tomon uchun sayt hamma so'rovni ko'rsatadi (natijasi «mos emas» bo'lgan, yopilgan so'rovdan qayta sinov so'raladi); kelganlar — faqat ochiq.
+    KbYukla(ctx, yonalish, { ctx.api.sorovlar(yonalish, if (qayta != null) null else "ochiq") }) { royxat, _ ->
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (royxat.isEmpty()) QHint(t("Ochiq so‘rov yo‘q."))
             royxat.forEach { s ->
@@ -172,7 +239,10 @@ private fun SorovRoyxati(ctx: KbContext, yonalish: String, tanla: (Long) -> Unit
                         if (s.qayta) QChip(t("Qayta sinov"), tone = QTone.Warn)
                         s.muddat?.let { QChip(t("Muddat") + ": " + it.take(10)) }
                     }
-                    QButton(t("Ochish"), { tanla(s.id) }, kind = QButtonKind.Ghost)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        QButton(t("Ochish"), { tanla(s.id) }, kind = QButtonKind.Ghost)
+                        if (qayta != null && kbQaytaMumkin(s)) QButton(t("Qayta sinov so‘rash"), { qayta(s) }, kind = QButtonKind.Secondary)
+                    }
                 }
             }
         }
@@ -244,7 +314,7 @@ private fun ProtokolForma(ctx: KbContext, s: KbSorovTafsilot, tayyor: () -> Unit
             if (fotoBand) return@QButton
             fotoBand = true; xato = null
             scope.launch {
-                val r = fayl.tanlaVaYukla(obyektId)
+                val r = fayl.tanlaVaYukla(obyektId, KbTuri.LAB_PROTOKOL, false)
                 fotoBand = false
                 when (r) { null -> Unit; is KOut.Ok -> hujjatlar = hujjatlar + r.v; is KOut.Fail -> xato = r.matn(t) }
             }
@@ -366,7 +436,7 @@ private fun ProtokolYuklashForma(ctx: KbContext, tayyor: () -> Unit) {
                 if (fotoBand) return@QButton
                 fotoBand = true; xato = null
                 scope.launch {
-                    val r = fayl.tanlaVaYukla(ob.obyektId)
+                    val r = fayl.tanlaVaYukla(ob.obyektId, KbTuri.LAB_PROTOKOL, false)
                     fotoBand = false
                     when (r) { null -> Unit; is KOut.Ok -> hujjatlar = hujjatlar + r.v; is KOut.Fail -> xato = r.matn(t) }
                 }

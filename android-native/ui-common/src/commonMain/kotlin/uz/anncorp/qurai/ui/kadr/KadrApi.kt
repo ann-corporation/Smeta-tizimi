@@ -81,6 +81,8 @@ data class KadrKpiQator(
     val baza: Double?, val naryadSumma: Double?, val naryadKun: Int?, val kpiF2: Double?, val f2Summa: Double?, val f2Soni: Int, val f2NomalumSoni: Int,
     val bonus: Double?, val jarima: Double?, val hisoblangan: Double?, val ndfl: Double?, val inps: Double?, val sof: Double?,
     val toliq: Boolean, val ogohlantirish: List<String>, val kpiPulgaTasir: Boolean, val kpi: KadrKpiXulosa?, val aktlar: List<KadrAkt>, val tuzatmalar: List<KadrKpiTuzatma>,
+    /** Server `baza_summa` (oklad / stavka) - only the Excel vedomost shows it. */
+    val bazaSumma: Double? = null,
 )
 data class KadrSaqlangan(val kadrId: Long, val holat: String)
 data class KadrKpi(val oy: String, val qatorlar: List<KadrKpiQator>, val saqlangan: List<KadrSaqlangan>) {
@@ -501,6 +503,7 @@ fun parseKadrKpi(root: JsonObject): KadrKpi? {
                 val p = a.obj() ?: return@mapNotNull null
                 KadrKpiTuzatma(p["id"].lng() ?: return@mapNotNull null, p["tur"].str().orEmpty(), p["sabab"].str().orEmpty(), p["summa"].dbl(), p["foiz"].dbl(), p["izoh"].str())
             },
+            bazaSumma = o["baza_summa"].dbl(),
         )
     }
     val s = n["saqlangan"].arr().orEmpty().mapNotNull { e -> e.obj()?.let { KadrSaqlangan(it["kadr_id"].lng() ?: return@mapNotNull null, it["holat"].str().orEmpty()) } }

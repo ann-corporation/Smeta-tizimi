@@ -42,6 +42,7 @@ import { onRequestGet as kompaniyaSozlamaGet, onRequestPost as kompaniyaSozlamaP
 import { onRequestGet as mutaxassisGet, onRequestPost as mutaxassisPost } from '../mutaxassis';
 import { onRequestGet as systemControlGet, onRequestPost as systemControlPost } from '../system-control';
 import { onRequestGet as laboratoriyaGet, onRequestPost as laboratoriyaPost } from '../laboratoriya';
+import { onRequestGet as kompaniyaTaklifGet, onRequestPost as kompaniyaTaklifPost } from '../kompaniya-taklif';
 import { yukTashishAmalmi } from '../../_shared/yuk-tashish';
 
 // Native Android BFF (P0). Same trust model as api/desktop/bff.ts: verified device Bearer -> server-only cookie -> unchanged
@@ -106,13 +107,15 @@ const handlers: Record<string, Record<string, PagesFunction<Env>>> = {
   '/api/system-control': { GET: systemControlGet, POST: systemControlPost },
   // Bitim kabinetlari: laboratoriya kabineti. Faqat oq ro'yxatdagi bo'lim/amal (yolRuxsat); ruxsat bazada.
   '/api/laboratoriya': { GET: laboratoriyaGet, POST: laboratoriyaPost },
+  // Kompaniya «A'zolar» (native): «Tashqi kompaniyani taklif qilish» kartasi. Faqat o'z kompaniyasi takliflari ro'yxati/tomonlar va yarat/bekor (yolRuxsat); qabul/korish/tekshiruv veb'da.
+  '/api/kompaniya-taklif': { GET: kompaniyaTaklifGet, POST: kompaniyaTaklifPost },
   // Bitim kabineti «Ochiq tender» (Windows/Android native): xaridor amallari. Faqat oq ro'yxatdagi amal (yolRuxsat); a'zolik/ruxsat/muhr RPC ichida.
   '/api/tender-p1': { POST: tenderP1Post },
   // Kompaniya «A'zolar» (Windows/Android native): kelgan xizmat takliflari + «takliflarni qabul qilaman». Faqat oq ro'yxatdagi bo'lim/amal (yolRuxsat); ruxsat va a'zolik RPC ichida.
   '/api/mutaxassis': { GET: mutaxassisGet, POST: mutaxassisPost },
 } as never;
 const MOBIL_SESSIYALAR_AMAL: ReadonlySet<string> = new Set(['bekor','boshqalar_bekor']);
-export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|kompaniya-sozlama|system-control|laboratoriya|mutaxassis|bitim|tender-p1|loyihachi)(?:\?[^#\s]*)?$/;
+export const MOBIL_PATH = /^\/api\/(sessiya|men|ish-joyi|modullarim|company|sb|kesh|sb-yoz|obyekt-paket|obyekt-tugun-summa|hujjat-aylanish|foto-dalil|profil|sessiyalar|kirish-taklif|ai-savol|agent-ish|qulf|hujjat-royxat|hujjat-ol|hujjat-nazorat|hujjat-maydoni|hujjat-maydoni-ol|hujjat-buyruq|hujjat-yarat|tomon|telegram|ombor-buyruq|ombor-ovoz|f2-buyruq|hujjat-paket|tekshiruv|yuk-tashish|kutilmoqda|kompaniya-sozlama|system-control|laboratoriya|kompaniya-taklif|mutaxassis|bitim|tender-p1|loyihachi)(?:\?[^#\s]*)?$/;
 /** /api/profil also hosts account-security actions (parol, google/telegram ulash, hisob_birlashtir, usul_uz, birlashtir_*): the native device token may NOT reach them.
  *  Exposed: GET (own profile + session window), the @username / people-search / invite-answer actions (USERNAME_V1), `yangila` (name, phone, language, avatar colour)
  *  and `boshqa_sessiyalar_chiqish` (sign out everywhere; the BFF re-enrols THIS device so it stays signed in, see reissueDevice). */
@@ -120,14 +123,21 @@ export const MOBIL_PROFIL_AMAL: ReadonlySet<string> = new Set(['username_ol','us
 /** /api/tomon: only the texnadzor (technical supervision) read sections and the acceptance decisions an external party needs. Authorization (membership, power of attorney, quality.decide) stays in the RPCs. */
 export const MOBIL_TOMON_OQISH: ReadonlySet<string> = new Set(['nazorat_uy','nazorat_holat','nazorat_tayinlar','taqdimlar','taqdim','aloqalar','f2_tekshiruv','aosr_korik','tekshiruvlar','tekshiruv','izohlar','bugun','faoliyat','obyektlar','murojaatlar','murojaat','murojaat_turlari',
   // Subpudrat kabinetlari (subpudratchi / subpudrat): faqat o'qish bo'limlari. `sub_akt` (bitta akt tafsiloti) ochilmaydi: native ro'yxatdagi ma'lumot yoki «saytda ochish».
-  'sub_ishlarim','sub_boshqaruv','sub_aktlar','sub_tolov','sub_kun_navbat','sub_oy_xulosa']);
+  'sub_ishlarim','sub_boshqaruv','sub_aktlar','sub_tolov','sub_kun_navbat','sub_oy_xulosa',
+  // AOSR (native): obyekt imzochilari — o'qish. Ruxsat va a'zolik RPC ichida (t2_obyekt_imzochilar_v1).
+  'imzochilar']);
 // Bitim kabinetlari: tekshiruv_yoz (sayt tekshiruvi), tolov_xabar(+bekor). Buyurtmachining `qaror` amali OCHILMAYDI (veb).
 export const MOBIL_TOMON_YOZISH: ReadonlySet<string> = new Set(['nazorat_qaror','izoh','qator_izoh','faoliyat_saqla','tekshiruv_yoz','tolov_xabar','tolov_xabar_bekor','taqdim_qaytar','murojaat_yarat','murojaat_javob','murojaat_qaror','murojaat_bekor',
   // Subpudrat kabinetlari: akt yozish/yuborish/qaytarish, kunlik hisobot, qarorlar. `sub_topshir` (smeta daraxtidan topshirish) qurilmaga ochilmaydi.
-  'sub_akt_yoz','sub_akt_yubor','sub_akt_qaytar','sub_qaror','sub_topshiriq_bekor','sub_kun_hisobot','sub_kun_qaror','sub_akt_qabulli']);
-/** /api/laboratoriya: laboratoriya kabineti. O'qish: royxat/tafsilot/natija_royxat/turlar/stol/obyektlar; yozish: natija, protokol_yukla, protokol_qayta_yubor (sorov_yarat ochilmaydi). */
+  'sub_akt_yoz','sub_akt_yubor','sub_akt_qaytar','sub_qaror','sub_topshiriq_bekor','sub_kun_hisobot','sub_kun_qaror','sub_akt_qabulli',
+  // AOSR (native): imzochini OBYEKT darajasida saqlash (sayt bilan bir xil tomonYoz('imzochi_saqla')); ruxsat RPC ichida (t2_obyekt_imzochi_saqla_v1).
+  'imzochi_saqla']);
+/** /api/laboratoriya: laboratoriya kabineti. O'qish: royxat/tafsilot/natija_royxat/turlar/stol/obyektlar; yozish: natija, protokol_yukla, protokol_qayta_yubor, sorov_yarat (yangi sinov so'rovi / qayta sinov: sayt SinovSorovYubor bilan bir xil; ruxsat laboratoriya RPC ichida). */
 export const MOBIL_LAB_OQISH: ReadonlySet<string> = new Set(['royxat','tafsilot','natija_royxat','turlar','stol','obyektlar']);
-export const MOBIL_LAB_YOZISH: ReadonlySet<string> = new Set(['natija','protokol_yukla','protokol_qayta_yubor']);
+export const MOBIL_LAB_YOZISH: ReadonlySet<string> = new Set(['natija','protokol_yukla','protokol_qayta_yubor','sorov_yarat']);
+/** /api/kompaniya-taklif: o'z kompaniyasi takliflari (royxat) va taklif qilinadigan shartnoma tomonlari (tomonlar); yozish: yarat (havola/kod yaratish) va bekor. `tekshiruv` (superadmin ko'rigi), `korish`, `qabul`, `tekshiruv_qaror` qurilmaga ochilmaydi. */
+export const MOBIL_KOMP_TAKLIF_OQISH: ReadonlySet<string> = new Set(['royxat','tomonlar']);
+export const MOBIL_KOMP_TAKLIF_YOZISH: ReadonlySet<string> = new Set(['yarat','bekor']);
 /** /api/tender-p1: faqat native «Ochiq tender» kabineti ishlatadigan xaridor amallari (bayonnoma/ogohlantirish/ochiq o'qish veb'da qoladi). */
 export const MOBIL_TENDER_P1_AMAL: ReadonlySet<string> = new Set(['lot_smetadan','korsatish','aloqa','narx_manba','ish_qadam']);
 /** /api/mutaxassis: the company side of service offers only (kelgan = incoming offers, mutaxassislar = open-profile search; taklif_javob = accept/reject, ochiq_profil = «takliflarni qabul qilaman»). The specialist's own profile and outgoing offers stay web-only. */
@@ -191,6 +201,7 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
     case '/api/mutaxassis': return method === 'GET' ? MOBIL_MUTAXASSIS_OQISH.has(target.searchParams.get('bolim') ?? '') : amalRuxsat(MOBIL_MUTAXASSIS_YOZISH, method, body);
     case '/api/tomon': return method === 'GET' ? MOBIL_TOMON_OQISH.has(target.searchParams.get('bolim') ?? '') : amalRuxsat(MOBIL_TOMON_YOZISH, method, body);
     case '/api/laboratoriya': return method === 'GET' ? MOBIL_LAB_OQISH.has(target.searchParams.get('bolim') ?? '') : amalRuxsat(MOBIL_LAB_YOZISH, method, body);
+    case '/api/kompaniya-taklif': return method === 'GET' ? MOBIL_KOMP_TAKLIF_OQISH.has(target.searchParams.get('bolim') ?? '') : amalRuxsat(MOBIL_KOMP_TAKLIF_YOZISH, method, body);
     case '/api/loyihachi': return method === 'GET' ? MOBIL_LOYIHACHI_OQISH.has(target.searchParams.get('bolim') ?? '') : amalRuxsat(MOBIL_LOYIHACHI_YOZISH, method, body);
     default: return true;
   }
