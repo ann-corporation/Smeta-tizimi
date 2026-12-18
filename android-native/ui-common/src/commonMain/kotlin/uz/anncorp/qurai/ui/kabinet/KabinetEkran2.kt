@@ -47,7 +47,7 @@ internal fun ZakazchikEkran(ctx: KbContext) {
             QButton(t("Hujjatlar qabuli"), { bolim = "qabul" }, kind = if (bolim == "qabul") QButtonKind.Primary else QButtonKind.Secondary)
         }
         if (bolim == "qabul") QabulEkran(ctx, buyurtmachi = true) else BugunBolim(ctx)
-        KbSaytda(ctx, "zakazchik", "Nazoratchi tayinlash, vakolat va hisobotlar — saytda")
+        KbSaytda(ctx, "zakazchik", if (ctx.hujjat != null) "Nazoratchi tayinlash va vakolat — saytda" else "Nazoratchi tayinlash, vakolat va hisobotlar — saytda")
     }
 }
 
@@ -61,6 +61,13 @@ private fun BugunBolim(ctx: KbContext) {
                 QChip(t("Sizdan javob kutilmoqda") + ": ${b.kutish.jami}", tone = if (b.kutish.jami > 0) QTone.Warn else QTone.Neutral)
                 QChip(t("Kechikkan") + ": ${b.kutish.kechikkan}", tone = if (b.kutish.kechikkan > 0) QTone.Danger else QTone.Neutral)
                 QChip(t("To‘lov xabari kutilmoqda") + ": ${b.kutish.tolovXabar}")
+            }
+            ctx.hujjat?.let { h ->
+                val sana = b.sana?.take(10) ?: ctx.bugun()
+                uz.anncorp.qurai.ui.hujjat.HujjatTugma(
+                    t, h, t("Oylik hisobot (Excel)"), t("Oylik hisobot yuklab olinsinmi?"), listOf((ctx.kompaniyaNom ?: "") + " · " + sana),
+                    { dz -> ZakazchikHisobot.spec(b.obyektlar, ctx.kompaniyaNom ?: "", sana, ctx.api.kompaniyaId, dz) },
+                )
             }
             if (b.obyektlar.isEmpty()) QHint(t("Sizga ochilgan obyekt yo‘q."))
             b.obyektlar.forEach { o -> key(o.aloqaId to o.obyektId) { ObyektKarta(ctx, o, reload) } }

@@ -81,14 +81,26 @@ interface HujjatPlatforma {
     /** Hujjat tavsifidan .xlsx (CPU ishi: UI ipini bloklamaslik platforma javobgarligida). */
     suspend fun xlsxYasa(tavsif: JsonObject): HujjatXlsx
     suspend fun saqla(faylNomi: String, bytes: ByteArray): HujjatSaqlash
+
+    /**
+     * Berilgan hujjatni kompaniya Diskiga saqlaydi (saytdagi `diskkaSaqla`: /api/hujjat-yukla; bir kalit = bir fayl, bir xil mazmun = yangi versiya emas).
+     * true = saqlandi. Xato hujjat berishni to'xtatmaydi (chaqiruvchi ogohlantiradi). Platforma qo'llamasa false.
+     */
+    suspend fun diskkaSaqla(disk: HujjatDisk, bytes: ByteArray): Boolean = false
 }
 
-/** Tasdiqdan oldin ko'rsatiladigan hamma narsa. [narx] null = oldindan narx noma'lum (yechimni baribir server qiladi). */
-class HujjatTayyor(val hujjat: String, val sabab: String, val faylNomi: String, val xlsx: HujjatXlsx, val balans: Double?, val narx: HujjatNarx?)
+/**
+ * Tasdiqdan oldin ko'rsatiladigan hamma narsa. [narx] null = oldindan narx noma'lum (yechimni baribir server qiladi).
+ * [disk] berilsa — hujjat berilgach Diskka ham saqlanadi (saytdagi `hujjatTokenBilan({ disk })`); [platforma] shu uchun.
+ */
+class HujjatTayyor(
+    val hujjat: String, val sabab: String, val faylNomi: String, val xlsx: HujjatXlsx, val balans: Double?, val narx: HujjatNarx?,
+    val disk: HujjatDisk? = null, val platforma: HujjatPlatforma? = null,
+)
 
 sealed interface HujjatNatija {
-    /** Fayl berildi. [sarflandi] — serverning haqiqiy yechimi; [bepulTakror] — shu mazmun avval to'langan. */
-    data class Berildi(val sarflandi: Long, val balans: Double?, val bepulTakror: Boolean, val netSom: Double?, val qqsFoiz: Double?, val jamiSom: Double?, val yacheykalar: Int) : HujjatNatija
+    /** Fayl berildi. [sarflandi] — serverning haqiqiy yechimi; [bepulTakror] — shu mazmun avval to'langan. [disk]: null = Diskka saqlash so'ralmagan, true/false = natija. */
+    data class Berildi(val sarflandi: Long, val balans: Double?, val bepulTakror: Boolean, val netSom: Double?, val qqsFoiz: Double?, val jamiSom: Double?, val yacheykalar: Int, val disk: Boolean? = null) : HujjatNatija
     /** Foydalanuvchi saqlashni bekor qildi: token qaytarildi ([qaytarildi] false bo'lsa qaytarish keyinga qoldi). */
     data class Bekor(val qaytarildi: Boolean) : HujjatNatija
     /** Yechish bo'lmadi yoki fayl yozilmadi. [fayl] true bo'lsa yechim bo'lgan va qaytarishga urinildi. */
@@ -100,10 +112,10 @@ class HujjatToken(private val tr: KTransport, val kompaniyaId: Long, private val
         tr.call("/api/sb", "POST", buildJsonObject { put("soro", "token_holat_v1"); put("kompaniya_id", kompaniyaId) }).out { parseHujjatTokenHolat(it) }
 
     /** Fayl yasaladi, narx o'qiladi — hali hech narsa yechilmaydi. Holat o'qilmasa ham tayyor (narx null): saytdagi kabi yechishni server hal qiladi. */
-    suspend fun tayyorla(pl: HujjatPlatforma, tavsif: JsonObject, hujjat: String, sabab: String, faylNomi: String): HujjatTayyor {
+    suspend fun tayyorla(pl: HujjatPlatforma, tavsif: JsonObject, hujjat: String, sabab: String, faylNomi: String, disk: HujjatDisk? = null): HujjatTayyor {
         val x = pl.xlsxYasa(tavsif)
         val h = (holat() as? KOut.Ok)?.v
-        return HujjatTayyor(hujjat, sabab.take(200), faylNomi, x, h?.balans, h?.let { hujjatNarxHisob(it, x.yacheykalar) })
+        return HujjatTayyor(hujjat, sabab.take(200), faylNomi, x, h?.balans, h?.let { hujjatNarxHisob(it, x.yacheykalar) }, disk, pl)
     }
 
     private fun meta(t: HujjatTayyor) = buildJsonObject {
@@ -154,7 +166,9 @@ class HujjatToken(private val tr: KTransport, val kompaniyaId: Long, private val
         val natija = try { yetkaz(t.xlsx) } catch (e: Exception) { HujjatSaqlash.Xato(e.message ?: "Fayl yozilmadi") }
         if (natija is HujjatSaqlash.Saqlandi) {
             if (sarflandi > 0) runCatching { yoz(buildJsonObject { put("amal", "token_yakunla_v1"); put("kompaniya_id", kompaniyaId); put("sarf_operation_id", opId) }) }
-            return HujjatNatija.Berildi(sarflandi, o?.get("balans").dbl(), bepul, net, qqs, if (net != null && qqs != null) yaxlit2(net * (1 + qqs / 100)) else null, t.xlsx.yacheykalar)
+            // Disk (saytdagi `void diskkaSaqla`): token yechildi va hujjat berildi — endi Diskka. Xato hujjatni buzmaydi, lekin jim ham emas (natijada `disk=false`).
+            val diskNatija = t.disk?.let { d -> t.platforma?.let { p -> runCatching { p.diskkaSaqla(d, t.xlsx.bytes) }.getOrDefault(false) } ?: false }
+            return HujjatNatija.Berildi(sarflandi, o?.get("balans").dbl(), bepul, net, qqs, if (net != null && qqs != null) yaxlit2(net * (1 + qqs / 100)) else null, t.xlsx.yacheykalar, diskNatija)
         }
         val sabab = (natija as? HujjatSaqlash.Xato)?.xabar ?: "Fayl saqlanmadi"
         val qaytarildi = if (sarflandi > 0) qaytar(opId, sabab) else true

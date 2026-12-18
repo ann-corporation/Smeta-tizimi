@@ -46,18 +46,55 @@ object HujjatTavsif {
 
     fun juftlar(l: List<Pair<String, String?>>): JsonArray = JsonArray(l.map { JsonArray(listOf(JsonPrimitive(it.first), it.second?.let { s -> JsonPrimitive(s) } ?: JsonNull)) })
 
+    /** Imzo bloki: har tomon (rol, nom?, lavozim?). */
+    fun imzo(tomonlar: List<Triple<String, String?, String?>>): JsonObject = buildJsonObject {
+        put("op", "imzo")
+        put("tomonlar", JsonArray(tomonlar.map { t -> buildJsonObject { put("rol", t.first); t.second?.let { put("nom", it) }; t.third?.let { put("lavozim", it) } } }))
+    }
+
+    /** «ПОЗИЦИИ, ТРЕБУЮЩИЕ ВНИМАНИЯ» ro'yxati: (nom, sabab, joy?). Bo'sh ro'yxat — hech narsa yozilmaydi. */
+    fun diqqat(bandlar: List<Triple<String, String, String?>>): JsonObject = buildJsonObject {
+        put("op", "diqqat")
+        put("bandlar", JsonArray(bandlar.map { b -> buildJsonObject { put("nom", b.first); put("sabab", b.second); b.third?.let { put("joy", it) } } }))
+    }
+
+    /** Erkin blok katagi (c1..c2 birlashadi). [tur]: yorliq | qiymat | quti | qutiQalin | imzo | izoh | ost | qalin. [matn] — q()/formula(). */
+    fun blokKatak(c1: Int, matn: JsonElement, c2: Int? = null, tur: String? = null): JsonObject = buildJsonObject {
+        put("c1", c1); if (c2 != null) put("c2", c2); put("matn", matn); if (tur != null) put("tur", tur)
+    }
+
+    /** Maxsus sarlavha katagi (Форма № 3): [qator] — sarlavha ichidagi 0-asosli qator, [qatorlar] — vertikal birlashma. */
+    fun sarlavhaKatak(c1: Int, qator: Int, matn: String, c2: Int? = null, qatorlar: Int = 1): JsonObject = buildJsonObject {
+        put("c1", c1); put("qator", qator); put("matn", matn); if (c2 != null) put("c2", c2); if (qatorlar > 1) put("qatorlar", qatorlar)
+    }
+
     class Varaq(
         val nom: String, val sarlavha: String, val ustunlar: List<JsonObject>, val amallar: List<JsonObject>,
         val ostSarlavha: List<String> = emptyList(), val titul: List<Pair<String, String?>> = emptyList(),
         val kattaHarf: Boolean = true, val yonalish: String? = null, val muzlatUstun: Int = 0,
+        /** Titul ostidagi alohida son katagi (yorliq, qiymat, birlik); qiymat null — bo'sh katak. */
+        val titulSumma: Triple<String, Double?, String>? = null,
+        /** Ikki tomon rekvizitlari yonma-yon: (chapYorliq, chapQiymat, ongYorliq, ongQiymat); ikkala qiymat bo'sh qator tashlanadi. */
+        val ikkiTomonRekvizit: List<List<String?>> = emptyList(),
+        val oldBloklar: List<List<JsonObject>> = emptyList(),
+        /** (qatorSoni, kataklar, balandliklar) — berilsa guruhli avtomatik sarlavha o'rniga. */
+        val maxsusSarlavha: Triple<Int, List<JsonObject>, List<Double>>? = null,
+        val yuqoriTitul: List<Pair<String, String?>> = emptyList(), val filtr: Boolean = false, val muzlatma: Boolean = true,
     ) {
         fun json(): JsonObject = buildJsonObject {
             put("nom", nom); put("sarlavha", sarlavha); put("kattaHarf", kattaHarf)
             put("ostSarlavha", JsonArray(ostSarlavha.map { JsonPrimitive(it) }))
             put("titul", juftlar(titul))
+            if (yuqoriTitul.isNotEmpty()) put("yuqoriTitul", juftlar(yuqoriTitul))
+            titulSumma?.let { t -> put("titulSumma", buildJsonObject { put("yorliq", t.first); put("qiymat", t.second?.let { JsonPrimitive(it) } ?: JsonNull); put("birlik", t.third) }) }
+            if (ikkiTomonRekvizit.isNotEmpty()) put("ikkiTomonRekvizit", JsonArray(ikkiTomonRekvizit.map { r -> JsonArray(r.map { s -> s?.let { JsonPrimitive(it) } ?: JsonNull }) }))
+            if (oldBloklar.isNotEmpty()) put("oldBloklar", JsonArray(oldBloklar.map { JsonArray(it) }))
+            maxsusSarlavha?.let { m -> put("maxsusSarlavha", buildJsonObject { put("qatorSoni", m.first); put("kataklar", JsonArray(m.second)); put("balandliklar", JsonArray(m.third.map { JsonPrimitive(it) })) }) }
             put("ustunlar", JsonArray(ustunlar)); put("amallar", JsonArray(amallar))
             if (yonalish != null) put("yonalish", yonalish)
             put("muzlatUstun", muzlatUstun)
+            if (filtr) put("filtr", true)
+            if (!muzlatma) put("muzlatma", false)
         }
     }
 

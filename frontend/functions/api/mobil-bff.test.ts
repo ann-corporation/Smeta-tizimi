@@ -195,9 +195,11 @@ describe('mobil BFF: P10 profile, sessions, texnadzor, notification preferences'
     for (const amal of ['sub_topshir', 'sub_grant', 'sub_']) expect((await bff('/api/tomon', 'POST', { amal, kompaniya_id: 8 })).status).toBe(400);
     expect((await bff('/api/tomon?bolim=sub_topshir&kompaniya_id=8')).status).toBe(400);
   });
-  it('tender-p1: faqat native Ochiq tender amallari (POST); bayonnoma/ogohlantirish va GET yopiq', async () => {
+  it('tender-p1: faqat native Ochiq tender amallari (POST) + o\'qish `bayonnoma`; ogohlantirish va GET yopiq', async () => {
     for (const amal of ['lot_smetadan', 'korsatish', 'aloqa', 'narx_manba', 'ish_qadam']) await notTarget(await bff('/api/tender-p1', 'POST', { amal, kompaniya_id: 8, data: {}, operation_id: 'op' }));
-    for (const amal of ['bayonnoma', 'ogohlantirish', 'x', '']) expect((await bff('/api/tender-p1', 'POST', { amal, kompaniya_id: 8, data: {} })).status).toBe(400);
+    // native Excel bayonnoma: faqat o'qish (operation_id yo'q), sayt bilan bir xil tana
+    await notTarget(await bff('/api/tender-p1', 'POST', { amal: 'bayonnoma', kompaniya_id: 8, data: { rfq_id: 4 } }));
+    for (const amal of ['ogohlantirish', 'x', '']) expect((await bff('/api/tender-p1', 'POST', { amal, kompaniya_id: 8, data: {} })).status).toBe(400);
     expect((await bff('/api/tender-p1')).status).toBe(400);
     expect(MOBIL_PATH.test('/api/tender-p1')).toBe(true);
     expect(MOBIL_PATH.test('/api/tender-p1-x')).toBe(false);

@@ -59,9 +59,17 @@ describe('mobil/yukla (Android multipart upload)', () => {
     expect((await upload({ origin: 'https://smeta-tizimi.pages.dev' })).status).toBe(401);
     expect(seen).toHaveLength(0);
   });
-  it.each(['', '?kompaniya_id=8', '?kompaniya_id=0&obyekt_id=21', '?kompaniya_id=8&obyekt_id=abc', '?kompaniya_id=8&obyekt_id=21%20x'])('refuses bad query %s', async q => {
+  it.each(['', '?obyekt_id=21', '?kompaniya_id=0&obyekt_id=21', '?kompaniya_id=8&obyekt_id=abc', '?kompaniya_id=8&obyekt_id=21%20x', '?kompaniya_id=8&obyekt_id=', '?kompaniya_id=8&obyekt_id=0'])('refuses bad query %s', async q => {
     expect((await upload({ query: q })).status).toBe(400);
     expect(seen).toHaveLength(0);
+  });
+  it('accepts a company-level upload without obyekt_id and forwards no obyekt_id (Disk system documents)', async () => {
+    const res = await upload({ query: '?kompaniya_id=8' });
+    expect(res.status).toBe(200);
+    expect(seen).toHaveLength(1);
+    const u = new URL(seen[0].url);
+    expect(u.searchParams.get('kompaniya_id')).toBe('8');
+    expect(u.searchParams.has('obyekt_id')).toBe(false);
   });
   it('refuses a non-multipart content type', async () => {
     expect((await upload({ type: 'application/json' })).status).toBe(400);

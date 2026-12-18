@@ -94,6 +94,9 @@ interface BffApi {
     /** Multipart upload into the Disk (POST /api/mobil/hujjat-yukla: one file up to 25 MB, device-bound actor; quota/permission/MIME are enforced by the same server code as the site). */
     suspend fun diskUpload(body: okhttp3.RequestBody): ApiResult = ApiResult(404, null)
 
+    /** Company-level system-document upload (Disk save of a generated Excel): POST /api/mobil/yukla; [obyektId] null = no obyekt_id (company scope), like the site. */
+    suspend fun tizimUpload(companyId: Long, obyektId: Long?, body: okhttp3.RequestBody): ApiResult = ApiResult(404, null)
+
     /** One-time (30 s) link that signs the in-app WebView into the website page [path] (POST /api/mobil/web-bilet; body "url"). */
     suspend fun webTicket(path: String): ApiResult = ApiResult(404, null)
 
@@ -260,6 +263,12 @@ class ApiClient(
     override suspend fun upload(companyId: Long, obyektId: Long, body: okhttp3.RequestBody): ApiResult {
         val url = baseUrl.resolve("/api/mobil/yukla")!!.newBuilder()
             .addQueryParameter("kompaniya_id", companyId.toString()).addQueryParameter("obyekt_id", obyektId.toString()).build()
+        return send(Request.Builder().url(url).post(body).build(), uploadHttp)
+    }
+
+    override suspend fun tizimUpload(companyId: Long, obyektId: Long?, body: okhttp3.RequestBody): ApiResult {
+        val url = baseUrl.resolve("/api/mobil/yukla")!!.newBuilder().addQueryParameter("kompaniya_id", companyId.toString())
+            .also { b -> if (obyektId != null) b.addQueryParameter("obyekt_id", obyektId.toString()) }.build()
         return send(Request.Builder().url(url).post(body).build(), uploadHttp)
     }
 

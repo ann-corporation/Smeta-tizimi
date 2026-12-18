@@ -138,8 +138,8 @@ export const MOBIL_LAB_YOZISH: ReadonlySet<string> = new Set(['natija','protokol
 /** /api/kompaniya-taklif: o'z kompaniyasi takliflari (royxat) va taklif qilinadigan shartnoma tomonlari (tomonlar); yozish: yarat (havola/kod yaratish) va bekor. `tekshiruv` (superadmin ko'rigi), `korish`, `qabul`, `tekshiruv_qaror` qurilmaga ochilmaydi. */
 export const MOBIL_KOMP_TAKLIF_OQISH: ReadonlySet<string> = new Set(['royxat','tomonlar']);
 export const MOBIL_KOMP_TAKLIF_YOZISH: ReadonlySet<string> = new Set(['yarat','bekor']);
-/** /api/tender-p1: faqat native «Ochiq tender» kabineti ishlatadigan xaridor amallari (bayonnoma/ogohlantirish/ochiq o'qish veb'da qoladi). */
-export const MOBIL_TENDER_P1_AMAL: ReadonlySet<string> = new Set(['lot_smetadan','korsatish','aloqa','narx_manba','ish_qadam']);
+/** /api/tender-p1: faqat native «Ochiq tender» kabineti ishlatadigan xaridor amallari (ogohlantirish/ochiq o'qish veb'da qoladi). `bayonnoma` — faqat O'QISH (native Excel bayonnoma; operation_id siz, server o'zi kompaniya/aktorni tekshiradi). */
+export const MOBIL_TENDER_P1_AMAL: ReadonlySet<string> = new Set(['lot_smetadan','korsatish','aloqa','narx_manba','ish_qadam','bayonnoma']);
 /** /api/mutaxassis: the company side of service offers only (kelgan = incoming offers, mutaxassislar = open-profile search; taklif_javob = accept/reject, ochiq_profil = «takliflarni qabul qilaman»). The specialist's own profile and outgoing offers stay web-only. */
 export const MOBIL_MUTAXASSIS_OQISH: ReadonlySet<string> = new Set(['kelgan','mutaxassislar']);
 export const MOBIL_MUTAXASSIS_YOZISH: ReadonlySet<string> = new Set(['taklif_javob','ochiq_profil']);

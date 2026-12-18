@@ -78,7 +78,11 @@ data class KbAloqa(val id: Long, val holat: String, val qarshiNom: String, val q
 data class KbBugunObyekt(
     val aloqaId: Long, val obyektId: Long, val obyektNom: String, val qarshiNom: String, val shartnomaRaqam: String?, val shartnoma: Double?, val smeta: Double?, val fakt: Double?,
     val f2: Double?, val f3: Double?, val tolangan: Double?, val qarz: Double?, val xabarKutilmoqda: Double?, val kutayotgan: Int, val ochiqMurojaat: Int,
+    /** Oylik Excel hisobot uchun: smeta/fakt/F2 paketlarining uchala darajasi (server bergan, qayta hisoblanmaydi) va `tolangan` obyekti bormi (null emas). */
+    val smetaP: KbPaket? = null, val faktP: KbPaket? = null, val f2P: KbPaket? = null, val tolanganBor: Boolean = false,
 )
+/** Server paketi: QQS bilan / ustamali (QQS siz) / ustamasiz (QQS siz). */
+data class KbPaket(val qqs: Double?, val ustamali: Double?, val ustamasiz: Double?)
 data class KbKutish(val hujjat: Int, val murojaatJavob: Int, val murojaatTekshiruv: Int, val kechikkan: Int, val tolovXabar: Int) { val jami: Int get() = hujjat + murojaatJavob + murojaatTekshiruv }
 data class KbBugun(val obyektlar: List<KbBugunObyekt>, val kutish: KbKutish, val sana: String?)
 
@@ -726,6 +730,7 @@ class KabinetApi(private val tr: KTransport, val kompaniyaId: Long, private val 
     suspend fun bugun(): KOut<KbBugun> = tomon("bugun").out { o ->
         val d = o.natija() ?: return@out null
         fun paket(x: JsonObject, k: String) = x[k].obj()?.get("qqs_bilan").dbl()
+        fun paketTola(x: JsonObject, k: String): KbPaket? = x[k].obj()?.let { p -> KbPaket(p["qqs_bilan"].dbl(), p["ustamali"].dbl(), p["ustamasiz"].dbl()) }
         val k = d["kutayotgan"].obj()
         KbBugun(
             d["obyektlar"].arr().orEmpty().mapNotNull { e ->
@@ -734,6 +739,7 @@ class KabinetApi(private val tr: KTransport, val kompaniyaId: Long, private val 
                     x["aloqa_id"].lng() ?: return@mapNotNull null, x["obyekt_id"].lng() ?: return@mapNotNull null, x["obyekt_nom"].str().orEmpty(), x["qarshi_nom"].str().orEmpty(), x["shartnoma_raqam"].str(), x["shartnoma_summa"].dbl(),
                     paket(x, "smeta"), paket(x, "fakt"), paket(x, "f2"), x["f3"].obj()?.get("summa").dbl(), x["tolangan"].obj()?.get("summa").dbl(), x["qarz"].dbl(), x["xabar_kutilmoqda"].dbl(),
                     x["kutayotgan_taqdim"].int() ?: 0, x["ochiq_murojaat"].int() ?: 0,
+                    paketTola(x, "smeta"), paketTola(x, "fakt"), paketTola(x, "f2"), x["tolangan"].obj() != null,
                 )
             },
             KbKutish(
@@ -1015,6 +1021,9 @@ class KabinetApi(private val tr: KTransport, val kompaniyaId: Long, private val 
         post("/api/tender-p1", KabBody.p1("aloqa", kompaniyaId, buildJsonObject { put("rfq_id", rfqId); put("taklif_id", taklifId) }, opId)).kabOut { Unit }
     suspend fun narxManba(rfqId: Long, opId: String = newOp()): KOut<Unit> =
         post("/api/tender-p1", KabBody.p1("narx_manba", kompaniyaId, buildJsonObject { put("rfq_id", rfqId) }, opId)).kabOut { Unit }
+    /** Tender bayonnomasi (faqat o'qish; sayt `bayonnomaOl` bilan bir xil tana, operation_id YO'Q). */
+    suspend fun bayonnoma(rfqId: Long): KOut<Bayonnoma> =
+        post("/api/tender-p1", KabBody.p1("bayonnoma", kompaniyaId, buildJsonObject { put("rfq_id", rfqId) }, null)).kabOut { o -> o["natija"].obj()?.let { bayonnomaOqi(it) } }
     suspend fun ishQadam(rfqId: Long, qadam: String, opId: String = newOp()): KOut<Unit> =
         post("/api/tender-p1", KabBody.p1("ish_qadam", kompaniyaId, buildJsonObject { put("rfq_id", rfqId); put("qadam", qadam) }, opId)).kabOut { Unit }
 

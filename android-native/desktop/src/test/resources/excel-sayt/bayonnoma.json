@@ -1,0 +1,474 @@
+{
+ "holatlar": [
+  {
+   "kirish": {
+    "xesh": "abc123def",
+    "tender": {
+     "id": 77,
+     "raqam": "T-2026-077",
+     "nom": "Beton va armatura yetkazish",
+     "tur": "material",
+     "doira": "ochiq",
+     "holat": "ochilgan",
+     "muddat": "2026-11-30T23:59:00+05:00",
+     "ochilgan_vaqt": "2026-12-01T09:00:00+00:00",
+     "ochgan_actor_id": 5,
+     "valyuta": "UZS",
+     "qqs_foiz": 12,
+     "baholash_usuli": "narx",
+     "golib_asos": "Eng past narx va qisqa muddat",
+     "golib_vaqt": null
+    },
+    "qatorlar": [
+     {
+      "qator_no": 1,
+      "nom": "Beton B25",
+      "birlik": "m3",
+      "miqdor": 120,
+      "golib_taklif_qator_id": null
+     },
+     {
+      "qator_no": 2,
+      "nom": "Armatura A500 d12",
+      "birlik": "tonna",
+      "miqdor": 8.5,
+      "golib_taklif_qator_id": null
+     },
+     {
+      "qator_no": 3,
+      "nom": "Qum",
+      "birlik": "m3",
+      "miqdor": 40,
+      "golib_taklif_qator_id": null
+     }
+    ],
+    "takliflar": [
+     {
+      "taklif_id": 1,
+      "kompaniya": "Alfa Stroy MChJ",
+      "holat": "berildi",
+      "qqs_foiz": 12,
+      "amal_kun": 30,
+      "kafolat_oy": 12,
+      "yetkazish_narx": null,
+      "yaratildi": "2026-11-20T10:00:00Z",
+      "qatorlar": [
+       {
+        "qator_no": 1,
+        "nom": "",
+        "birlik": "",
+        "miqdor": 0,
+        "narx": 800000,
+        "muddat_kun": 10
+       },
+       {
+        "qator_no": 2,
+        "nom": "",
+        "birlik": "",
+        "miqdor": 0,
+        "narx": 9500000,
+        "muddat_kun": 14
+       },
+       {
+        "qator_no": 3,
+        "nom": "",
+        "birlik": "",
+        "miqdor": 0,
+        "narx": 60000,
+        "muddat_kun": 7
+       }
+      ]
+     },
+     {
+      "taklif_id": 2,
+      "kompaniya": "Beta & Co",
+      "holat": "faol",
+      "qqs_foiz": 12,
+      "amal_kun": null,
+      "kafolat_oy": null,
+      "yetkazish_narx": null,
+      "yaratildi": "2026-11-21T10:00:00Z",
+      "qatorlar": [
+       {
+        "qator_no": 1,
+        "nom": "",
+        "birlik": "",
+        "miqdor": 0,
+        "narx": 790000.5,
+        "muddat_kun": null
+       },
+       {
+        "qator_no": 2,
+        "nom": "",
+        "birlik": "",
+        "miqdor": 0,
+        "narx": null,
+        "muddat_kun": null
+       },
+       {
+        "qator_no": 3,
+        "nom": "",
+        "birlik": "",
+        "miqdor": 0,
+        "narx": 55000,
+        "muddat_kun": 3
+       }
+      ]
+     },
+     {
+      "taklif_id": 3,
+      "kompaniya": "Gamma (qaytarilgan)",
+      "holat": "qaytarildi",
+      "qqs_foiz": 12,
+      "amal_kun": null,
+      "kafolat_oy": null,
+      "yetkazish_narx": null,
+      "yaratildi": "2026-11-21T10:00:00Z",
+      "qatorlar": [
+       {
+        "qator_no": 1,
+        "nom": "",
+        "birlik": "",
+        "miqdor": 0,
+        "narx": 1,
+        "muddat_kun": 1
+       }
+      ]
+     },
+     {
+      "taklif_id": 4,
+      "kompaniya": "Delta",
+      "holat": "yutqazdi",
+      "qqs_foiz": 12,
+      "amal_kun": null,
+      "kafolat_oy": 6,
+      "yetkazish_narx": null,
+      "yaratildi": "2026-11-22T10:00:00Z",
+      "qatorlar": null
+     }
+    ],
+    "jurnal": [
+     {
+      "id": 1,
+      "hodisa": "ochildi",
+      "vaqt": "2026-12-01T09:00:00Z",
+      "actor_id": 5,
+      "payload": {}
+     },
+     {
+      "id": 2,
+      "hodisa": "golib_tanlandi",
+      "vaqt": "2026-12-02T09:00:00Z",
+      "actor_id": null,
+      "payload": {}
+     }
+    ],
+    "ogohlantirishlar": [
+     {
+      "tur": "bir_xil_jami",
+      "taklif_idlar": [
+       1,
+       2
+      ]
+     }
+    ]
+   },
+   "faylNomi": "tender-bayonnoma-T-2026-077.xlsx",
+   "qatorlar": [
+    {
+     "r": 1,
+     "k": [
+      "s:Tender bayonnomasi № T-2026-077"
+     ]
+    },
+    {
+     "r": 2,
+     "k": [
+      "s:Beton va armatura yetkazish"
+     ]
+    },
+    {
+     "r": 3,
+     "k": [
+      "s:Taklif muddati",
+      "s:2026-11-30T23:59:00+05:00",
+      "s:Ochilgan",
+      "s:2026-12-01T09:00:00+00:00",
+      "s:Holat",
+      "s:ochilgan"
+     ]
+    },
+    {
+     "r": 4,
+     "k": [
+      "s:Narxlar QQS siz (birlik narxi); jami = hajm × narx. Narxsiz qator bo‘lsa jami «—»."
+     ]
+    },
+    {
+     "r": 6,
+     "k": [
+      "s:№",
+      "s:Pozitsiya",
+      "s:Birlik",
+      "s:Hajm",
+      "s:Alfa Stroy MChJ",
+      "s:Beta & Co",
+      "s:Delta"
+     ]
+    },
+    {
+     "r": 7,
+     "k": [
+      "n:1",
+      "s:Beton B25",
+      "s:m3",
+      "n:120",
+      "n:800000",
+      "n:790000.5",
+      "s:—"
+     ]
+    },
+    {
+     "r": 8,
+     "k": [
+      "n:2",
+      "s:Armatura A500 d12",
+      "s:tonna",
+      "n:8.5",
+      "n:9500000",
+      "s:—",
+      "s:—"
+     ]
+    },
+    {
+     "r": 9,
+     "k": [
+      "n:3",
+      "s:Qum",
+      "s:m3",
+      "n:40",
+      "n:60000",
+      "n:55000",
+      "s:—"
+     ]
+    },
+    {
+     "r": 10,
+     "k": [
+      "s:JAMI (QQS siz)",
+      "f:IF(COUNT(E7:E9)<ROWS(E7:E9),\"—\",SUMPRODUCT($D7:$D9,E7:E9))",
+      "f:IF(COUNT(F7:F9)<ROWS(F7:F9),\"—\",SUMPRODUCT($D7:$D9,F7:F9))",
+      "f:IF(COUNT(G7:G9)<ROWS(G7:G9),\"—\",SUMPRODUCT($D7:$D9,G7:G9))"
+     ]
+    },
+    {
+     "r": 12,
+     "k": [
+      "s:Muddat (kun, eng uzun)",
+      "n:14",
+      "n:3",
+      "s:—"
+     ]
+    },
+    {
+     "r": 13,
+     "k": [
+      "s:Kafolat (oy)",
+      "n:12",
+      "s:—",
+      "n:6"
+     ]
+    },
+    {
+     "r": 15,
+     "k": [
+      "s:Kelishuv signallari (hukm emas, tekshirish uchun):"
+     ]
+    },
+    {
+     "r": 16,
+     "k": [
+      "s:bir_xil_jami",
+      "s:takliflar: 1, 2"
+     ]
+    },
+    {
+     "r": 18,
+     "k": [
+      "s:G‘olib asosi",
+      "s:Eng past narx va qisqa muddat"
+     ]
+    },
+    {
+     "r": 20,
+     "k": [
+      "s:Hodisalar jurnali (o‘zgarmas)"
+     ]
+    },
+    {
+     "r": 21,
+     "k": [
+      "s:№",
+      "s:Hodisa",
+      "s:Vaqt",
+      "s:Foydalanuvchi"
+     ]
+    },
+    {
+     "r": 22,
+     "k": [
+      "n:1",
+      "s:ochildi",
+      "s:2026-12-01T09:00:00Z",
+      "n:5"
+     ]
+    },
+    {
+     "r": 23,
+     "k": [
+      "n:2",
+      "s:golib_tanlandi",
+      "s:2026-12-02T09:00:00Z",
+      "s:—"
+     ]
+    },
+    {
+     "r": 25,
+     "k": [
+      "s:Mazmun xeshi",
+      "s:abc123def"
+     ]
+    }
+   ]
+  },
+  {
+   "kirish": {
+    "xesh": "bosh0001",
+    "tender": {
+     "id": 5,
+     "raqam": null,
+     "nom": "Bo‘sh tender",
+     "tur": "xizmat",
+     "doira": "ochiq",
+     "holat": "ochilgan",
+     "muddat": null,
+     "ochilgan_vaqt": null,
+     "ochgan_actor_id": null,
+     "valyuta": "UZS",
+     "qqs_foiz": 12,
+     "baholash_usuli": "narx",
+     "golib_asos": null,
+     "golib_vaqt": null
+    },
+    "qatorlar": [],
+    "takliflar": [
+     {
+      "taklif_id": 9,
+      "kompaniya": "Yolg‘iz MChJ",
+      "holat": "berildi",
+      "qqs_foiz": 12,
+      "amal_kun": null,
+      "kafolat_oy": 24,
+      "yetkazish_narx": null,
+      "yaratildi": "2026-11-22T10:00:00Z",
+      "qatorlar": []
+     }
+    ],
+    "jurnal": [],
+    "ogohlantirishlar": []
+   },
+   "faylNomi": "tender-bayonnoma-5.xlsx",
+   "qatorlar": [
+    {
+     "r": 1,
+     "k": [
+      "s:Tender bayonnomasi № 5"
+     ]
+    },
+    {
+     "r": 2,
+     "k": [
+      "s:Bo‘sh tender"
+     ]
+    },
+    {
+     "r": 3,
+     "k": [
+      "s:Taklif muddati",
+      "s:—",
+      "s:Ochilgan",
+      "s:—",
+      "s:Holat",
+      "s:ochilgan"
+     ]
+    },
+    {
+     "r": 4,
+     "k": [
+      "s:Narxlar QQS siz (birlik narxi); jami = hajm × narx. Narxsiz qator bo‘lsa jami «—»."
+     ]
+    },
+    {
+     "r": 6,
+     "k": [
+      "s:№",
+      "s:Pozitsiya",
+      "s:Birlik",
+      "s:Hajm",
+      "s:Yolg‘iz MChJ"
+     ]
+    },
+    {
+     "r": 7,
+     "k": [
+      "s:JAMI (QQS siz)",
+      "s:—"
+     ]
+    },
+    {
+     "r": 9,
+     "k": [
+      "s:Muddat (kun, eng uzun)",
+      "s:—"
+     ]
+    },
+    {
+     "r": 10,
+     "k": [
+      "s:Kafolat (oy)",
+      "n:24"
+     ]
+    },
+    {
+     "r": 12,
+     "k": [
+      "s:G‘olib asosi",
+      "s:—"
+     ]
+    },
+    {
+     "r": 14,
+     "k": [
+      "s:Hodisalar jurnali (o‘zgarmas)"
+     ]
+    },
+    {
+     "r": 15,
+     "k": [
+      "s:№",
+      "s:Hodisa",
+      "s:Vaqt",
+      "s:Foydalanuvchi"
+     ]
+    },
+    {
+     "r": 17,
+     "k": [
+      "s:Mazmun xeshi",
+      "s:bosh0001"
+     ]
+    }
+   ]
+  }
+ ]
+}

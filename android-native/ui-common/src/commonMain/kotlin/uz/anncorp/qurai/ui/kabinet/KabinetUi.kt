@@ -31,6 +31,8 @@ class KabCtx(
     val nowEpochDay: () -> Long,
     val newOp: () -> String,
     val openWeb: ((String) -> Unit)? = null,
+    /** Excel hujjat (token oqimi + fayl saqlash). null = tugma o'rniga «saytda». */
+    val hujjat: uz.anncorp.qurai.ui.kadr.KadrHujjat? = null,
 ) {
     val bugun: String get() = epochKunIso(nowEpochDay())
     val oy: String get() = bugun.take(7)

@@ -18,6 +18,8 @@ import kotlinx.serialization.json.intOrNull
  * { "versiya": 1, "dizayn": <kompaniya hujjat.dizayn ichidagi _uslub yoki null>, "mavzu": "kulrang",
  *   "varaqlar": [ {
  *     "nom": "...", "sarlavha": "...", "ostSarlavha": ["..."], "titul": [["yorliq","qiymat"]], "yuqoriTitul": [...],
+ *     "titulSumma": {"yorliq":"...","qiymat":123.0|null,"birlik":"..."}, "ikkiTomonRekvizit": [["chapYorliq","chapQiymat","ongYorliq","ongQiymat"]],
+ *     "oldBloklar": [[{"c1":0,"c2":3,"matn":"...","tur":"quti"}]], "maxsusSarlavha": {"qatorSoni":3,"kataklar":[{"c1":0,"c2":1,"qator":0,"qatorlar":2,"matn":"..."}],"balandliklar":[18.0]},
  *     "ustunlar": [ {"sarlavha":"№","kenglik":5,"tur":"tartib","guruh":null,"yashirin":false,"belgi":false} ],
  *     "yonalish": "landscape"|"portrait"|null, "muzlatUstun": 0, "muzlatma": true, "kattaHarf": false, "filtr": false,
  *     "amallar": [ {"op":"qator","tur":"oddiy|ish|bolim|jami|vsego","q":[ ...qiymatlar... ],"jamiga":true,"daraja":0,"rang":null},
@@ -75,9 +77,17 @@ object RasmiyTavsif {
         return out
     }
 
-    private val ORIN = Regex("\\{(r|c(\\d+))\\}")
+    private val ORIN = Regex("\\{(r|a|z|c(\\d+))\\}")
 
-    private fun formulaMatni(f: String, qator: Int): String = ORIN.replace(f) { m -> if (m.groupValues[1] == "r") qator.toString() else Xlsx.harf(m.groupValues[2].toInt()) }
+    /** `{r}` = shu qator, `{cN}` = N-ustun harfi, `{a}`/`{z}` = joriy `jamiga` guruhining birinchi/oxirgi qator raqami (guruh bo'sh bo'lsa xato). */
+    private fun formulaMatni(f: String, qator: Int, jamiga: List<Int>): String = ORIN.replace(f) { m ->
+        when (m.groupValues[1]) {
+            "r" -> qator.toString()
+            "a" -> (jamiga.minOrNull() ?: xato("{a}: jamiga qatorlari yo'q")).toString()
+            "z" -> (jamiga.maxOrNull() ?: xato("{z}: jamiga qatorlari yo'q")).toString()
+            else -> Xlsx.harf(m.groupValues[2].toInt())
+        }
+    }
 
     private fun qiymat(e: JsonElement?, qator: Int, jamigaQatorlar: List<Int>): XQiymat {
         if (e == null || e is JsonNull) return XQiymat.Bosh
@@ -92,7 +102,7 @@ object RasmiyTavsif {
             if (jamigaQatorlar.isEmpty()) return XQiymat.Bosh
             return XQiymat.Formula(sumRefs(Xlsx.harf(col), jamigaQatorlar), o["v"].dbl(), o["v"].str(), fm)
         }
-        o["f"].str()?.let { f -> return XQiymat.Formula(formulaMatni(f, qator), o["v"].dbl(), o["v"].str(), fm) }
+        o["f"].str()?.let { f -> return XQiymat.Formula(formulaMatni(f, qator, jamigaQatorlar),o["v"].dbl(), o["v"].str(), fm) }
         if ("n" in o) return o["n"].dbl()?.let { XQiymat.Son(it, fm) } ?: XQiymat.Bosh
         xato("noma'lum qiymat obyekti")
     }
@@ -118,6 +128,27 @@ object RasmiyTavsif {
                 nom = v["nom"].str() ?: "Лист", sarlavha = v["sarlavha"].str() ?: "",
                 ostSarlavha = v["ostSarlavha"].arr().orEmpty().mapNotNull { it.str() },
                 titul = juftlar(v["titul"]), yuqoriTitul = juftlar(v["yuqoriTitul"]), ustunlar = ustunlar,
+                titulSumma = v["titulSumma"].obj()?.let { t -> TitulSumma(t["yorliq"].str() ?: "", t["qiymat"].dbl(), t["birlik"].str() ?: "") },
+                ikkiTomonRekvizit = v["ikkiTomonRekvizit"].arr().orEmpty().map { a ->
+                    val x = a.arr() ?: xato("rekvizit qatori")
+                    Rekvizit4(x.getOrNull(0).str() ?: "", x.getOrNull(1).str(), x.getOrNull(2).str() ?: "", x.getOrNull(3).str())
+                },
+                oldBloklar = v["oldBloklar"].arr().orEmpty().map { b ->
+                    (b.arr() ?: xato("blok qatori")).map { kj ->
+                        val k = kj.obj() ?: xato("blok katagi")
+                        BlokKatak(k["c1"].dbl()?.toInt() ?: xato("blok c1"), k["c2"].dbl()?.toInt(), qiymat(k["matn"], 0, emptyList()), k["tur"].str())
+                    }
+                },
+                maxsusSarlavha = v["maxsusSarlavha"].obj()?.let { m ->
+                    MaxsusSarlavha(
+                        m["qatorSoni"].dbl()?.toInt() ?: xato("maxsus qatorSoni"),
+                        m["kataklar"].arr().orEmpty().map { kj ->
+                            val k = kj.obj() ?: xato("sarlavha katagi")
+                            SarlavhaKatak(k["c1"].dbl()?.toInt() ?: xato("sarlavha c1"), k["qator"].dbl()?.toInt() ?: 0, k["matn"].str() ?: "", k["c2"].dbl()?.toInt(), k["qatorlar"].dbl()?.toInt() ?: 1)
+                        },
+                        m["balandliklar"].arr().orEmpty().mapNotNull { it.dbl() },
+                    )
+                },
                 yonalish = v["yonalish"].str()?.takeIf { it == "portrait" || it == "landscape" },
                 muzlatUstun = v["muzlatUstun"].dbl()?.toInt() ?: 0, muzlatma = v["muzlatma"].bool() != false,
                 kattaHarf = v["kattaHarf"].bool() != false, filtr = v["filtr"].bool() == true, dizayn = dizayn, mavzu = mavzu,

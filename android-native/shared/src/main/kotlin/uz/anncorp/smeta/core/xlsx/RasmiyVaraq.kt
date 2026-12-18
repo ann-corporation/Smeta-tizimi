@@ -11,8 +11,7 @@ import uz.anncorp.smeta.core.xlsx.QatorBalandlik.balandlik
  *   sarlavha + ost-sarlavhalar, titul, jadval sarlavhasi (guruhli bo'lsa ikki qator) + 1|2|3 raqamlash qatori (har sahifada takrorlanadi), ramkali jadval
  *   (oddiy / ish / bo'lim / ИТОГО / ВСЕГО qatorlari daraja uslubi bilan), «diqqat» ro'yxati, imzo bloki, A4 bir sahifa eniga, sahifa raqami kolontitulda.
  * Pul va formula hech qachon bu yerda o'zgarmaydi: faqat ko'rinish. Formulalar nisbiy (`$` siz) va keshlangan qiymat bilan yoziladi; kitob `fullCalcOnLoad`.
- * Qamrov: saytning titul/guruhli sarlavha/qator/bo'lim/izoh/diqqat/imzo/avtofiltr imkoniyatlari. Saytda bor, bu yerda YO'Q: ikkiTomonRekvizit, oldBloklar, titulSumma,
- * maxsusSarlavha (Forma-3 blankasi) — ular kerak bo'lgan hujjat porti bilan qo'shiladi.
+ * Qamrov: saytning titul/guruhli sarlavha/qator/bo'lim/izoh/diqqat/imzo/avtofiltr imkoniyatlari + ikkiTomonRekvizit, oldBloklar, titulSumma, maxsusSarlavha (Forma-3 blankasi).
  */
 
 const val HUJJAT_KOLONTITUL = "Сформировано в системе «QURAI» — qurai.uz"
@@ -38,6 +37,21 @@ data class RasmiyUstun(
 
 data class ImzoTomon(val rol: String, val nom: String? = null, val lavozim: String? = null)
 
+/** Titul ostidagi ALOHIDA son katagi (F-3 etalonida shartnoma summasi: yorliq | son | «сўм»). */
+data class TitulSumma(val yorliq: String, val qiymat: Double?, val birlik: String)
+
+/** Ikki tomon rekvizitining bir qatori: chap (ПОДРЯДЧИК) yorliq/qiymat | o'ng (ЗАКАЗЧИК) yorliq/qiymat. */
+data class Rekvizit4(val chapYorliq: String, val chapQiymat: String?, val ongYorliq: String, val ongQiymat: String?)
+
+/** Erkin blok katagi: c1..c2 ustunlar birlashtiriladi. [tur]: yorliq | qiymat | quti | qutiQalin | imzo | izoh | ost | qalin (sukut qiymat). */
+data class BlokKatak(val c1: Int, val c2: Int? = null, val matn: XQiymat = XQiymat.Bosh, val tur: String? = null)
+
+/** Maxsus sarlavha katagi: [qator] — sarlavha ichidagi 0-asosli qator; [qatorlar] — vertikal birlashma. */
+data class SarlavhaKatak(val c1: Int, val qator: Int, val matn: String, val c2: Int? = null, val qatorlar: Int = 1)
+
+/** Maxsus ko'p qavatli jadval sarlavhasi (Форма № 3 — uch qavat, 16 grafa); berilsa `guruh` asosidagi avtomatik sarlavha o'rniga yoziladi. */
+data class MaxsusSarlavha(val qatorSoni: Int, val kataklar: List<SarlavhaKatak>, val balandliklar: List<Double> = emptyList())
+
 data class RasmiyVaraqSozlama(
     val nom: String, val sarlavha: String,
     val ostSarlavha: List<String> = emptyList(),
@@ -45,6 +59,12 @@ data class RasmiyVaraqSozlama(
     val titul: List<Pair<String, String?>> = emptyList(),
     /** Sarlavhadan OLDIN titul (imzolangan Ф-2 shakli). */
     val yuqoriTitul: List<Pair<String, String?>> = emptyList(),
+    val titulSumma: TitulSumma? = null,
+    /** Ikki tomon rekvizitlari yonma-yon (sarlavhadan keyin, tituldan oldin); ikkala qiymat bo'sh qator tashlab ketiladi. */
+    val ikkiTomonRekvizit: List<Rekvizit4> = emptyList(),
+    /** Sarlavhadan keyin, rekvizitdan oldin erkin qatorlar (Форма № 3 ramkali qutisi). */
+    val oldBloklar: List<List<BlokKatak>> = emptyList(),
+    val maxsusSarlavha: MaxsusSarlavha? = null,
     val ustunlar: List<RasmiyUstun>,
     /** `portrait` | `landscape` | null (dizayn / landscape). */
     val yonalish: String? = null,
@@ -216,9 +236,48 @@ class RasmiyVaraq(private val o: RasmiyVaraqSozlama) {
         put(listOf(KatakB(0, XQiymat.Matn(o.sarlavha), st.baza(RasmiyStillar.Baza.SARLAVHA, null))), balandlik(o.sarlavha, kenglikJami(0, oxir), 18.0))
         merge(0, r - 1, oxir)
         for (s in o.ostSarlavha) { put(listOf(KatakB(0, XQiymat.Matn(s), st.baza(RasmiyStillar.Baza.OST, null)))); merge(0, r - 1, oxir) }
-        if (o.titul.isNotEmpty()) { put(emptyList()); titulQatorlari(o.titul, oxir) }
+        if (o.oldBloklar.isNotEmpty()) { put(emptyList()); for (b in o.oldBloklar) blok(b) }
+        if (o.ikkiTomonRekvizit.isNotEmpty()) { put(emptyList()); ikkiTomonRekvizit(o.ikkiTomonRekvizit, oxir) }
+        if (o.titul.isNotEmpty()) {
+            put(emptyList()); titulQatorlari(o.titul, oxir)
+            o.titulSumma?.let { ts ->
+                var yorliqOxiri = 0
+                while (yorliqOxiri < oxir - 1 && kenglikJami(0, yorliqOxiri) < 16) yorliqOxiri++
+                val c0 = yorliqOxiri + 1; val c1 = min(oxir - 1, c0 + 3)
+                val rr = put(listOf(
+                    KatakB(0, XQiymat.Matn(ts.yorliq), st.baza(RasmiyStillar.Baza.TITUL_YORLIQ, null)),
+                    KatakB(c0, ts.qiymat?.takeIf { it.isFinite() }?.let { XQiymat.Son(it) } ?: XQiymat.Bosh, st.baza(RasmiyStillar.Baza.PUL, null)),
+                    KatakB(c1 + 1, XQiymat.Matn(ts.birlik), st.baza(RasmiyStillar.Baza.TITUL_QIYMAT, null)),
+                ))
+                if (yorliqOxiri > 0) merge(0, rr, yorliqOxiri)
+                if (c1 > c0) merge(c0, rr, c1)
+            }
+        }
         put(emptyList())
 
+        val ms = o.maxsusSarlavha
+        if (ms != null) {
+            // Maxsus ko'p qavatli sarlavha (Форма № 3): kataklar aniq joyi va birlashmalari bilan.
+            val h0 = r
+            sarlavhaQatori = h0
+            for (k in 0 until ms.qatorSoni) {
+                val kat = ms.kataklar.filter { it.qator == k }
+                val cells = mutableListOf<KatakB>()
+                // Ramka uzluksiz bo'lishi uchun har ko'rinadigan ustunga katak (bo'shi ham).
+                for (i in 0..oxir) {
+                    if (ustunlar.getOrNull(i)?.yashirin == true) continue
+                    val t = kat.firstOrNull { it.c1 == i }
+                    cells.add(KatakB(i, if (t != null) XQiymat.Matn(t.matn) else XQiymat.Bosh, st.header))
+                }
+                put(cells, ms.balandliklar.getOrNull(k))
+            }
+            for (x in ms.kataklar) {
+                val r1 = h0 + x.qator; val r2 = r1 + max(1, x.qatorlar) - 1; val c2 = x.c2 ?: x.c1
+                if (r2 > r1 || c2 > x.c1) merges.add("${harf(x.c1)}$r1:${harf(c2)}$r2")
+            }
+            var n = 0
+            raqamQatori = put(ustunlar.mapIndexed { idx, u -> KatakB(idx, if (u.yashirin) XQiymat.Bosh else XQiymat.Son((++n).toDouble()), st.baza(RasmiyStillar.Baza.RAQAM, null)) })
+        } else {
         // Jadval sarlavhasi (guruh bo'lsa — ikki qator).
         val ikki = ustunlar.any { !it.guruh.isNullOrEmpty() }
         val h1 = r
@@ -262,6 +321,49 @@ class RasmiyVaraq(private val o: RasmiyVaraqSozlama) {
         // 1 | 2 | 3 … raqamlash (yashirin ustun raqamlanmaydi).
         var n = 0
         raqamQatori = put(ustunlar.mapIndexed { idx, u -> KatakB(idx, if (u.yashirin) XQiymat.Bosh else XQiymat.Son((++n).toDouble()), st.baza(RasmiyStillar.Baza.RAQAM, null)) })
+        }
+    }
+
+    /** Ikki tomon rekvizitlari YONMA-YON (chap ПОДРЯДЧИК, o'ng ЗАКАЗЧИК). Ikkala qiymat bo'sh bo'lsa qator tashlab ketiladi (chiziq emas). */
+    private fun ikkiTomonRekvizit(q: List<Rekvizit4>, oxir: Int) {
+        val yarim = max(1, (oxir + 1) / 2) - 1
+        var chapYorliqOxiri = 0
+        while (chapYorliqOxiri < yarim && kenglikJami(0, chapYorliqOxiri) < 13) chapYorliqOxiri++
+        var ongYorliqOxiri = yarim + 1
+        while (ongYorliqOxiri < oxir && kenglikJami(yarim + 1, ongYorliqOxiri) < 13) ongYorliqOxiri++
+        for (t in q) {
+            val cq = t.chapQiymat?.trim().orEmpty(); val oq = t.ongQiymat?.trim().orEmpty()
+            if (cq.isEmpty() && oq.isEmpty()) continue
+            val rr = put(listOf(
+                KatakB(0, XQiymat.Matn(t.chapYorliq), st.baza(RasmiyStillar.Baza.TITUL_YORLIQ, null)),
+                KatakB(chapYorliqOxiri + 1, if (cq.isEmpty()) XQiymat.Bosh else XQiymat.Matn(cq), st.baza(RasmiyStillar.Baza.TITUL_QIYMAT, null)),
+                KatakB(yarim + 1, XQiymat.Matn(t.ongYorliq), st.baza(RasmiyStillar.Baza.TITUL_YORLIQ, null)),
+                KatakB(ongYorliqOxiri + 1, if (oq.isEmpty()) XQiymat.Bosh else XQiymat.Matn(oq), st.baza(RasmiyStillar.Baza.TITUL_QIYMAT, null)),
+            ), max(balandlik(cq, kenglikJami(chapYorliqOxiri + 1, yarim)) ?: 0.0, balandlik(oq, kenglikJami(ongYorliqOxiri + 1, oxir)) ?: 0.0).takeIf { it > 0.0 })
+            if (chapYorliqOxiri > 0) merge(0, rr, chapYorliqOxiri)
+            merge(chapYorliqOxiri + 1, rr, yarim)
+            if (ongYorliqOxiri > yarim + 1) merge(yarim + 1, rr, ongYorliqOxiri)
+            merge(ongYorliqOxiri + 1, rr, oxir)
+        }
+    }
+
+    /** Erkin qator: har katak c1..c2 ga birlashtiriladi (quti / qutiQalin — ramkali, ichki kataklar ham ramkali). */
+    fun blok(kataklar: List<BlokKatak>, ht: Double? = null): Int {
+        fun uslub(t: String?): XUslub = when (t) {
+            "yorliq" -> st.baza(RasmiyStillar.Baza.TITUL_YORLIQ, null); "quti" -> st.baza(RasmiyStillar.Baza.QUTI_MARKAZ, null); "qutiQalin" -> st.header
+            "imzo" -> st.baza(RasmiyStillar.Baza.IMZO_MATN, null); "izoh" -> st.baza(RasmiyStillar.Baza.IMZO_IZOH, null); "ost" -> st.baza(RasmiyStillar.Baza.OST, null)
+            "qalin" -> st.baza(RasmiyStillar.Baza.BOLIM_SARLAVHA, null); else -> st.baza(RasmiyStillar.Baza.TITUL_QIYMAT, null)
+        }
+        val cells = mutableListOf<KatakB>()
+        for (k in kataklar) {
+            val s = uslub(k.tur)
+            cells.add(KatakB(k.c1, k.matn, s))
+            if (k.tur == "quti" || k.tur == "qutiQalin") for (i in k.c1 + 1..(k.c2 ?: k.c1)) cells.add(KatakB(i, XQiymat.Bosh, s))
+        }
+        val auto = ht ?: QatorBalandlik.qatorBalandligi(kataklar.map { QatorBalandlik.Katak((it.matn as? XQiymat.Matn)?.s, kenglikJami(it.c1, it.c2 ?: it.c1)) })
+        val rr = put(cells, auto)
+        for (k in kataklar) merge(k.c1, rr, k.c2 ?: k.c1)
+        return rr
     }
 
     private fun titulQatorlari(titul: List<Pair<String, String?>>, oxir: Int) {
