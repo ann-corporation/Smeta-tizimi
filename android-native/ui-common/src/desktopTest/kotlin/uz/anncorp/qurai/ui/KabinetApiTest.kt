@@ -10,6 +10,10 @@ import uz.anncorp.qurai.ui.kabinet.KabBody
 import uz.anncorp.qurai.ui.kabinet.KABINET_NATIV
 import uz.anncorp.qurai.ui.kabinet.KabinetApi
 import uz.anncorp.qurai.ui.kabinet.kabMatn
+import uz.anncorp.qurai.ui.kabinet.KbAloqa
+import uz.anncorp.qurai.ui.kabinet.KbSorovYuborish
+import uz.anncorp.qurai.ui.kabinet.kbLabAloqalari
+import uz.anncorp.qurai.ui.kabinet.kbSorovTayyor
 import uz.anncorp.qurai.ui.kabinet.KbBand
 import uz.anncorp.qurai.ui.kabinet.KbBody
 import uz.anncorp.qurai.ui.kabinet.kbJami
@@ -56,6 +60,29 @@ class KabinetApiTest {
     private fun apiS(f: Fake) = KabinetApi(f, 7, { "op-x" })
     private fun api(f: Fake) = KabinetApi(f, 7, { "op-1" })
     private fun ok(s: String) = KRes(200, Json.parseToJsonElement(s))
+
+    @Test fun sorov_yarat_body_is_the_sites_body_and_retest_omits_the_test_type() = runBlocking {
+        val p = KbSorovYuborish(4, "beton_kub", 22, 9, null, "Plita", "2-qavat", 6, "2026-12-30", "tez", true, null)
+        assertEquals(
+            obj("""{"amal":"sorov_yarat","kompaniya_id":7,"aloqa_id":4,"sinov_turi":"beton_kub","obyekt_id":22,"aosr_id":9,"qator_id":null,"konstruksiya":"Plita","joy":"2-qavat",
+              "namuna_soni":6,"muddat":"2026-12-30","izoh":"tez","majburiy":true,"asl_sorov_id":null,"operation_id":"o"}"""),
+            KbBody.sorovYarat(7, p, "o"),
+        )
+        val q = KbBody.sorovYarat(7, p.copy(aslSorovId = 55, konstruksiya = "", joy = "", izoh = "", muddat = "", namunaSoni = null), "o")
+        assertEquals(obj("""{"sinov_turi":null,"asl_sorov_id":55,"konstruksiya":null,"joy":null,"izoh":null,"muddat":null,"namuna_soni":null}""").entries.all { (k, v) -> q[k] == v }, true)
+        val f = Fake(ok("""{"ok":true,"natija":{"id":91}}"""))
+        assertEquals(91L, (api(f).sorovYubor(p) as KOut.Ok).v)
+        assertEquals("/api/laboratoriya", f.path); assertEquals("POST", f.method); assertEquals("op-1", f.body!!["operation_id"].toString().trim('"'))
+        assertIs<KOut.Fail>(api(Fake(KRes(0, null))).sorovYubor(p))
+        Unit
+    }
+
+    @Test fun sorov_yuborish_rules_match_the_site() {
+        val royxat = listOf(KbAloqa(1, "faol", "Lab A", "laboratoriya"), KbAloqa(2, "faol", "Lab B", " Laboratoriya "), KbAloqa(3, "kutilmoqda", "Lab C", "laboratoriya"), KbAloqa(4, "faol", "Texnadzor", "nazorat"))
+        assertEquals(listOf(1L, 2L), kbLabAloqalari(royxat).map { it.id })
+        assertTrue(kbSorovTayyor(1, 5, "beton_kub", false)); assertFalse(kbSorovTayyor(1, 5, null, false)); assertTrue(kbSorovTayyor(1, 5, null, true))
+        assertFalse(kbSorovTayyor(null, 5, "x", false)); assertFalse(kbSorovTayyor(1, null, "x", false))
+    }
 
     @Test fun tekshiruv_yoz_body_is_the_sites_body() {
         val y = KbTekshiruvYozuv(
@@ -232,8 +259,11 @@ class KabinetApiTest {
             KabBody.tenderGolib(7, 3, 6, listOf(4L to listOf(1L, 2L)), "eng yaxshi narx", true, "o"),
         )
         assertEquals(
-            obj("""{"amal":"tender_saqla_v1","kompaniya_id":7,"operation_id":"o","rfq_id":null,"kutilgan_versiya":null,"tur":"material","doira":"ochiq","qabul_kompaniya_idlar":null,"obyekt_id":null,"muddat":null,"maydonlar":{"sarlavha":"Sement"},"qatorlar":[{"nom":"Sement","birlik":"t","miqdor":5.0}]}"""),
-            KabBody.tenderSaqla(7, null, null, "material", "ochiq", null, "Sement", "", "", null, listOf(TQatorYozuv("Sement", "t", 5.0)), "o"),
+            obj("""{"amal":"tender_saqla_v1","kompaniya_id":7,"operation_id":"o","rfq_id":null,"kutilgan_versiya":null,"tur":"material","doira":"ochiq","qabul_kompaniya_idlar":null,"obyekt_id":null,"muddat":null,
+                "maydonlar":{"sarlavha":"Sement","byudjet_qqs_bilan":null,"byudjet_korsatish":false,"qqs_foiz":12.0,"valyuta":"UZS","baholash_usuli":"narx","meyor":{},"savol_muddat":null},
+                "qatorlar":[{"nom":"Sement","birlik":"t","miqdor":5.0}]}"""),
+            KabBody.tenderSaqla(7, uz.anncorp.qurai.ui.kabinet.TSaqla(null, null, "material", "ochiq", null, null, null, "Sement", null, null, false, 12.0, "UZS", "narx", emptyMap(), null, null,
+                listOf(TQatorYozuv("Sement", "t", 5.0))), "o"),
         )
     }
 
@@ -248,8 +278,12 @@ class KabinetApiTest {
             KabBody.buyurtmaOlish(7, 1, 3, "Ombor 2", "o"),
         )
         assertEquals(
-            obj("""{"amal":"lot_smetadan","kompaniya_id":7,"data":{"obyekt_id":9,"tur":"material","doira":"ochiq","muddat":"2026-12-30T23:59:00+05:00","nom":"Lot"},"operation_id":"o"}"""),
-            KabBody.p1("lot_smetadan", 7, KabBody.lotSmetadan(9, "material", "ochiq", "2026-12-30T23:59:00+05:00", "Lot", ""), "o"),
+            obj("""{"amal":"lot_smetadan","kompaniya_id":7,"data":{"obyekt_id":9,"bolim_id":null,"tur":"material","doira":"ochiq","muddat":"2026-12-30T23:59:00+05:00","nom":"Lot"},"operation_id":"o"}"""),
+            KabBody.p1("lot_smetadan", 7, KabBody.lotSmetadan(9, null, "material", "ochiq", "2026-12-30T23:59:00+05:00", "Lot", ""), "o"),
+        )
+        assertEquals(
+            obj("""{"amal":"lot_smetadan","kompaniya_id":7,"data":{"obyekt_id":9,"bolim_id":41,"tur":"subpudrat","doira":"taklif","muddat":"2026-12-30T23:59:00+05:00","nom":"Lot"},"operation_id":"o"}"""),
+            KabBody.p1("lot_smetadan", 7, KabBody.lotSmetadan(9, 41, "subpudrat", "taklif", "2026-12-30T23:59:00+05:00", "Lot", ""), "o"),
         )
         assertEquals(obj("""{"amal":"ish_qadam","kompaniya_id":7,"data":{"rfq_id":3,"qadam":"topshiriq"},"operation_id":"o"}"""),
             KabBody.p1("ish_qadam", 7, obj("""{"rfq_id":3,"qadam":"topshiriq"}"""), "o"))

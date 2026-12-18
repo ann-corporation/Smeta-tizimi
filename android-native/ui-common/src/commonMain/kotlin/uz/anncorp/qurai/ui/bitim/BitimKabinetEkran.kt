@@ -31,6 +31,9 @@ import uz.anncorp.qurai.ui.components.QPanel
 import uz.anncorp.qurai.ui.components.QSelect
 import uz.anncorp.qurai.ui.components.QTabs
 import uz.anncorp.qurai.ui.components.QTone
+import uz.anncorp.qurai.ui.kabinet.KbFayl
+import uz.anncorp.qurai.ui.kabinet.KbFaylTugma
+import uz.anncorp.qurai.ui.kabinet.KbTuri
 import uz.anncorp.qurai.ui.kompaniya.Amal
 import uz.anncorp.qurai.ui.kompaniya.AmalXabar
 import uz.anncorp.qurai.ui.kompaniya.KContext
@@ -43,7 +46,11 @@ val BITIM_KABINET_NATIV = setOf("taqdimlar", "murojaatlar", "loyihachi")
 
 /** [api] = the cabinet API; [t] = the app translator (the key is the Uzbek text). The KContext of Kompaniya is reused only for its Yukla/Amal helpers. */
 /** [openWeb] = opens the signed site page of a cabinet (`sahifa`): taqdim yuborish va taqdim qarori (qabul / rad / tuzatish) saytda qoladi. */
-class BContext(tr: uz.anncorp.qurai.ui.kompaniya.KTransport, kompaniyaId: Long, newOp: () -> String, val t: (String) -> String, val openWeb: (String) -> Unit) {
+/** [fayl] = native fayl tanlagich + `/api/mobil/yukla` (Windows FileDialog, Android SAF / kamera); null = platformada yo'q (dalil tugmalari ko'rinmaydi). */
+class BContext(
+    tr: uz.anncorp.qurai.ui.kompaniya.KTransport, kompaniyaId: Long, newOp: () -> String, val t: (String) -> String, val openWeb: (String) -> Unit,
+    val fayl: KbFayl? = null,
+) {
     val api = BitimKabinetApi(tr, kompaniyaId, newOp)
     internal val kctx = KContext(uz.anncorp.qurai.ui.kompaniya.KompaniyaApi(tr, kompaniyaId, newOp), "", false, false, t, { 0L })
 }
@@ -174,6 +181,7 @@ private fun MurojaatTafsilotKo(ctx: BContext, d: BMurojaatTafsilot, onChanged: (
     val amal = remember { Amal() }
     var javob by remember { mutableStateOf("") }
     var sabab by remember { mutableStateOf("") }
+    var javobDalil by remember(d.m.id) { mutableStateOf(emptyList<Long>()) }
     val m = d.m
     Text(m.sarlavha, style = Q.type.titleSmall, color = Q.colors.text)
     QKv(t("Holat"), holatNomi(t, m.holat)); QKv(t("Muhimlik"), muhimNomi(t, m.muhimlik))
@@ -186,7 +194,8 @@ private fun MurojaatTafsilotKo(ctx: BContext, d: BMurojaatTafsilot, onChanged: (
     val ochiq = m.holat != "yopilgan" && m.holat != "bekor"
     if (ochiq && m.menga != false) {
         QInput(javob, { javob = it }, Modifier.fillMaxWidth(), label = t("Javob"), singleLine = false, minLines = 2)
-        QButton(t("Bajarildi"), { amal.bajar(scope, ctx.kctx, "Javob yuborildi.", { ctx.api.murojaatJavob(m.id, javob) }, { javob = ""; onChanged() }) },
+        KbFaylTugma(ctx.fayl, m.obyektId, KbTuri.MUROJAAT_DALIL, "Foto / fayl dalil", javobDalil.size, t, kamera = true) { javobDalil = javobDalil + it }
+        QButton(t("Bajarildi"), { amal.bajar(scope, ctx.kctx, "Javob yuborildi.", { ctx.api.murojaatJavob(m.id, javob, javobDalil) }, { javob = ""; javobDalil = emptyList(); onChanged() }) },
             kind = QButtonKind.Primary, enabled = !amal.busy && BTekshir.javob(javob) == null, loading = amal.busy)
     }
     if (ochiq && m.beruvchi == true) {
@@ -215,6 +224,9 @@ private fun MurojaatYaratForma(ctx: BContext, onDone: () -> Unit) {
     var sarlavha by remember { mutableStateOf("") }
     var matn by remember { mutableStateOf("") }
     var joy by remember { mutableStateOf("") }
+    var dalil by remember { mutableStateOf(emptyList<Long>()) }
+    // Operatsiya kaliti formaga bog'liq: xato bo'lsa qayta bosish SHU murojaatni qayta yuboradi (ikki marta yaratmaydi).
+    val op = remember { ctx.api.yangiOp() }
     QPanel(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Yukla(ctx.kctx, "aloqalar", { ctx.api.aloqalar() }) { list, _ -> QSelect(aloqa, list.filter { it.holat.isEmpty() || it.holat == "faol" }, { it.nom }, { aloqa = it }, title = t("Tomon"), fill = true) }
@@ -225,9 +237,14 @@ private fun MurojaatYaratForma(ctx: BContext, onDone: () -> Unit) {
             QInput(sarlavha, { sarlavha = it }, Modifier.fillMaxWidth(), label = t("Sarlavha"), error = if (sarlavha.isNotEmpty()) BTekshir.sarlavha(sarlavha)?.let(t) else null)
             QInput(joy, { joy = it }, Modifier.fillMaxWidth(), label = t("Joy"))
             QInput(matn, { matn = it }, Modifier.fillMaxWidth(), label = t("Matn"), singleLine = false, minLines = 3)
+            val dalilOchiq = murojaatDalilMumkin(tur?.kod, obyekt?.id)
+            if (ctx.fayl != null) {
+                if (dalilOchiq) KbFaylTugma(ctx.fayl, obyekt?.id, KbTuri.MUROJAAT_DALIL, "Foto / fayl dalil", dalil.size, t, kamera = true) { dalil = dalil + it }
+                else QHint(t("Dalil (foto/fayl) yaratish bilan faqat «remark» va «predpisaniya» turida, obyekt tanlanganda biriktiriladi; boshqa turlarda dalilni javobda yoki saytda qo‘shing."))
+            }
             AmalXabar(amal)
             val a = aloqa; val tu = tur
-            QButton(t("Yuborish"), { if (a != null && tu != null) amal.bajar(scope, ctx.kctx, "Murojaat yuborildi.", { ctx.api.murojaatYarat(a.id, tu.kod, sarlavha, matn, muhim, muddat, obyekt?.id, joy) }, { onDone() }) },
+            QButton(t("Yuborish"), { if (a != null && tu != null) amal.bajar(scope, ctx.kctx, "Murojaat yuborildi.", { ctx.api.murojaatYarat(a.id, tu.kod, sarlavha, matn, muhim, muddat, obyekt?.id, joy, if (dalilOchiq) dalil else emptyList(), op) }, { onDone() }) },
                 kind = QButtonKind.Primary, enabled = !amal.busy && a != null && tu != null && BTekshir.sarlavha(sarlavha) == null, loading = amal.busy)
         }
     }
@@ -260,6 +277,7 @@ private fun ToplamKarta(ctx: BContext, x: BToplam, onChanged: () -> Unit) {
     val scope = rememberCoroutineScope()
     val amal = remember { Amal() }
     var izoh by remember { mutableStateOf("") }
+    var chizma by remember { mutableStateOf<Long?>(null) }
     var taklifNom by remember { mutableStateOf("") }
     var taklifTur by remember { mutableStateOf(TAKLIF_TURI.first()) }
     var hajm by remember { mutableStateOf("") }
@@ -291,7 +309,8 @@ private fun ToplamKarta(ctx: BContext, x: BToplam, onChanged: () -> Unit) {
             }
             if (x.revizyalar.any { it.holat == "qoralama" }) QButton(if (ochiq) t("Taklifni yopish") else t("Smeta taklifi"), { ochiq = !ochiq }, kind = QButtonKind.Ghost)
             QInput(izoh, { izoh = it }, Modifier.fillMaxWidth(), label = t("O‘zgarish izohi"))
-            QButton(t("Yangi revizya (qoralama)"), { amal.bajar(scope, ctx.kctx, "Revizya qoralamasi yaratildi.", { ctx.api.revizyaYarat(x.id, izoh, null) }, { izoh = ""; onChanged() }) }, enabled = !amal.busy)
+            KbFaylTugma(ctx.fayl, x.obyektId, KbTuri.CHIZMA, "Chizma fayli", if (chizma != null) 1 else 0, t) { chizma = it }
+            QButton(t("Yangi revizya (qoralama)"), { amal.bajar(scope, ctx.kctx, "Revizya qoralamasi yaratildi.", { ctx.api.revizyaYarat(x.id, izoh, null, chizma) }, { izoh = ""; chizma = null; onChanged() }) }, enabled = !amal.busy)
             AmalXabar(amal)
         }
     }

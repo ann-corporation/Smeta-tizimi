@@ -130,7 +130,7 @@ fun BitimBolim(sv: Services, kompaniyaId: Long?, kabinet: String?, tick: Int, on
     val kEkran = kabinetEkran
     if (kEkran != null && kompaniyaId != null) {
         val bctx = remember(sv, kompaniyaId, lang) {
-            BContext({ path, method, body -> sv.api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }, kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, lang) }, { sahifa -> kabinetlar.firstOrNull { it.sahifa == sahifa }?.let { k -> (BitimTab.nishon(k, emptySet()) as? BitimTab.Nishon.Veb)?.let { n -> scope.launch { openWebSigned(sv, n.biletYol, n.vebYol) } } } })
+            BContext({ path, method, body -> sv.api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }, kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, lang) }, openWeb = { sahifa -> kabinetlar.firstOrNull { it.sahifa == sahifa }?.let { k -> (BitimTab.nishon(k, emptySet()) as? BitimTab.Nishon.Veb)?.let { n -> scope.launch { openWebSigned(sv, n.biletYol, n.vebYol) } } } }, fayl = windowsKbFayl(sv, kompaniyaId, lang))
         }
         androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize()) {
             QButton(matn.orqaga, { kabinetEkran = null }, modifier = androidx.compose.ui.Modifier.padding(8.dp), kind = QButtonKind.Ghost)

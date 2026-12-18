@@ -58,6 +58,7 @@ import uz.anncorp.smeta.core.data.Workplace
 import uz.anncorp.smeta.core.i18n.Lang
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.ui.WorkTopBar
+import uz.anncorp.smeta.feature.docs.DocFiles
 import uz.anncorp.smeta.feature.hub.uiLang
 import java.util.UUID
 import javax.inject.Inject
@@ -121,6 +122,9 @@ fun AosrScreen(onBack: () -> Unit, vm: AosrViewModel = hiltViewModel()) {
                     }.getOrNull()
                 }
             },
+            kompaniyaNom = p.nom, pdf = AosrPdfAndroid(appCtx),
+            // The share sheet is the Android way to save / open / send the file (same as the app's other documents).
+            saveFile = { name, mime, bytes -> runCatching { DocFiles.share(appCtx, name, mime, bytes) }.isSuccess },
         )
     }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {

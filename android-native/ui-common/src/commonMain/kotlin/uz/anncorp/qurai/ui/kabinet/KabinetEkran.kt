@@ -47,9 +47,24 @@ import uz.anncorp.qurai.ui.theme.Q
 /** Site `/admin/<sahifa>` kalitlari (QobiqIlova.ILOVA_ID kalitlari bilan bir xil). */
 val KB_KODLAR = listOf("nazorat", "nazorat/tekshiruv", "nazorat/jurnal", "zakazchik", "laboratoriya")
 
-/** Faylni tanlash va yuklash (platformaga xos). null = foydalanuvchi bekor qildi; Ok = hujjat id. */
+/**
+ * Faylni tanlash va yuklash (platformaga xos). [turi] = saytdagi hujjat turi (`document_type`, [KbTuri]); [kamera] = true bo'lsa fayl o'rniga kamera (faqat [kameraBor] bo'lsa).
+ * null = foydalanuvchi bekor qildi; Ok = hujjat id.
+ */
 fun interface KbFayl {
-    suspend fun tanlaVaYukla(obyektId: Long): KOut<Long>?
+    suspend fun tanlaVaYukla(obyektId: Long, turi: String, kamera: Boolean): KOut<Long>?
+
+    /** Qurilmada kamera bor (Android); Windows'da fayl tanlagich. */
+    val kameraBor: Boolean get() = false
+}
+
+/** Saytning `hujjatYukla({ documentType })` qiymatlari: shu joyda saytda qaysi tur ishlatilsa, native ham shuni yuboradi. */
+object KbTuri {
+    const val LAB_PROTOKOL = "lab_protokol"       // laboratoriya protokoli (ProtokolForma, LabProtokolYuklash)
+    const val TEKSHIRUV_FOTO = "tekshiruv_foto"   // texnik nazorat tekshiruv bandi fotosi (FotoYuklash)
+    const val CHIZMA = "chizma"                   // loyihachi chizma fayli (ChizmaReestri)
+    const val MUROJAAT_DALIL = "murojaat_dalil"   // murojaat foto / fayl dalili (murojaat-dalil.ts)
+    const val HUJJAT = "hujjat"                   // umumiy hujjat (saytda turi berilmasa shu)
 }
 
 /** [bugun] = "yyyy-MM-dd"; [openWeb] = saytda qoladigan amallar (kabinet kodi bilan); [qabulOch] != null bo'lsa hujjat qabuli shu ekranda (Android'ning NazoratScreen'i) ochiladi. */
@@ -291,12 +306,12 @@ private fun TekshiruvForma(ctx: KbContext) {
                         QSelect(b.muhimlik, listOf("past", "oddiy", "yuqori", "kritik"), { m -> t(muhimlikNomi(m)) }, { m -> bandlar = bandlar.mapIndexed { k, x -> if (k == i) x.copy(muhimlik = m) else x } }, title = t("Muhimligi"), fill = true)
                         val fayl = ctx.fayl
                         if (fayl != null && tanlov != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            QButton(t("Foto qo‘shish") + " (${b.hujjatlar.size})", {
-                                val ob = tanlov ?: return@QButton
-                                if (fotoBand) return@QButton
+                            val foto: (Boolean) -> Unit = foto@{ kamera ->
+                                val ob = tanlov ?: return@foto
+                                if (fotoBand) return@foto
                                 fotoBand = true; fotoXabar = null
                                 scope.launch {
-                                    val r = fayl.tanlaVaYukla(ob.obyektId)
+                                    val r = fayl.tanlaVaYukla(ob.obyektId, KbTuri.TEKSHIRUV_FOTO, kamera)
                                     fotoBand = false
                                     when (r) {
                                         null -> Unit
@@ -304,7 +319,9 @@ private fun TekshiruvForma(ctx: KbContext) {
                                         is KOut.Fail -> fotoXabar = r.matn(t)
                                     }
                                 }
-                            }, loading = fotoBand)
+                            }
+                            QButton(t("Foto qo‘shish") + " (${b.hujjatlar.size})", { foto(false) }, loading = fotoBand)
+                            if (fayl.kameraBor) QButton(t("Kamera"), { foto(true) }, kind = QButtonKind.Secondary, enabled = !fotoBand)
                         } else if (tanlov == null) QHint(t("Foto qo‘shish uchun avval obyektni tanlang."))
                     }
                 }

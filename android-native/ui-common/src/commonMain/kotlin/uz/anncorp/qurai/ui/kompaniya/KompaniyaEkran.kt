@@ -242,7 +242,8 @@ private fun AzolarMazmun(ctx: KContext, azolar: List<KAzo>, reload: () -> Unit, 
             KTaklifHavolalari(ctx)
             KBolimlarBlok(ctx)
             KXizmatTakliflari(ctx)
-            SaytdaBtn(ctx, "azolar", "Odam taklifi (login bo‘yicha) va kompaniya taklifi — saytda")
+            KOdamTaklifBlok(ctx)
+            KTashqiTaklifKarta(ctx)
         }
     }
     ochirish?.let { a ->
