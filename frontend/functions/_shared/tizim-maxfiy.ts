@@ -72,6 +72,21 @@ export function obunaRejalarTozala(j: unknown): unknown {
   return { ...tanla(r, ['ok', 'code', 'error', 'qqs_foiz']), rejalar };
 }
 
+/** `t2_obuna_yuk_hisob_v1` (kompaniya yuki -> oylik USD): mijozga yuk, kvota, ortiq birlik narxi va jami (USD, so'm; QQS alohida).
+ *  Limit token soni va ichki maydonlar yo'q — oq ro'yxat. */
+export function obunaYukTozala(j: unknown): unknown {
+  const r = obj(j);
+  if (!r) return j;
+  const qosh = Array.isArray(r.qoshimcha) ? r.qoshimcha.map((x) => { const o = obj(x); return o ? tanla(o, ['ulchov', 'nom', 'ortiqcha', 'qadam', 'birlik_soni', 'qadam_som', 'som']) : null; }).filter(Boolean) : [];
+  const yuk = obj(r.yuk), kvota = obj(r.kvota);
+  return {
+    ...tanla(r, ['ok', 'code', 'error', 'reja_kod', 'nom', 'obuna_faol', 'baza_som', 'jami_som', 'qqs_foiz']),
+    yuk: yuk ? tanla(yuk, ['azo', 'obyekt', 'disk_mb', 'oylik_sarf']) : null,
+    kvota: kvota ? tanla(kvota, ['azo', 'obyekt', 'disk_mb', 'oylik_sarf']) : null,
+    qoshimcha: qosh,
+  };
+}
+
 /**
  * `t2_token_holat_v1` natijasi — superadmin bo'lmaganga:
  *   • narxlar: tannarx (asos_som, birlik_som) foyda bilan birlashtirilib MIJOZ narxi sifatida beriladi; foyda_foiz = 0;

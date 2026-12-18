@@ -1,8 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const m = vi.hoisted(() => ({ holat: vi.fn(), rejalar: vi.fn(), sorov: vi.fn(), toast: vi.fn() }));
-vi.mock('../../api/t2-obuna', async (asl) => ({ ...(await asl<typeof import('../../api/t2-obuna')>()), obunaHolatOl: m.holat, obunaRejalarOl: m.rejalar, obunaSorovYubor: m.sorov }));
+const m = vi.hoisted(() => ({ holat: vi.fn(), rejalar: vi.fn(), sorov: vi.fn(), yuk: vi.fn(), toast: vi.fn() }));
+vi.mock('../../api/t2-obuna', async (asl) => ({ ...(await asl<typeof import('../../api/t2-obuna')>()), obunaHolatOl: m.holat, obunaRejalarOl: m.rejalar, obunaSorovYubor: m.sorov, obunaYukOl: m.yuk }));
 vi.mock('../../api/supabase', () => ({ yangiOperationId: () => '00000000-0000-4000-8000-000000000009' }));
 vi.mock('../../umumiy/ui/Toast', () => ({ toast: m.toast }));
 
@@ -23,7 +23,8 @@ const REJALAR = {
 
 describe('ObunaBolim (Tokenlar → Obuna)', () => {
   beforeEach(() => {
-    for (const f of [m.holat, m.rejalar, m.sorov, m.toast]) f.mockReset();
+    for (const f of [m.holat, m.rejalar, m.sorov, m.yuk, m.toast]) f.mockReset();
+    m.yuk.mockResolvedValue({ ok: false });
     m.holat.mockResolvedValue(HOLAT); m.rejalar.mockResolvedValue(REJALAR);
   });
 
@@ -80,5 +81,59 @@ describe('ObunaBolim (Tokenlar → Obuna)', () => {
     expect(joriy.textContent).toMatch(/Haftalik limit — 18%/);
     expect(screen.getByTestId('obuna-sorov-holat').textContent).toMatch(/Max/);
     expect(document.body.textContent).not.toMatch(/tannarx|foyda|ustama|\$/i);
+  });
+  const USD = {
+    ok: true as const,
+    natija: {
+      qqs_foiz: 12,
+      rejalar: [
+        { kod: 'bepul', nom: 'Bepul', daraja: 'shaxsiy', tavsif: null, oylik_som: 0, yillik_som: 0, narx_belgilandi: true, imkoniyatlar: [] },
+        { kod: 'oddiy', nom: 'Oddiy', daraja: 'shaxsiy', tavsif: null, oylik_som: 50000, yillik_som: 480000, narx_belgilandi: true, imkoniyatlar: [] },
+        { kod: 'jamoa_oddiy', nom: 'Jamoa Oddiy', daraja: 'kompaniya', tavsif: null, oylik_som: 150000, yillik_som: 1440000, narx_belgilandi: true, imkoniyatlar: [] },
+      ],
+    },
+  };
+
+  it('narx FAQAT so\'mda (QQS bilan), dollar belgisi yo\'q; bepul reja — «Bepul», «Tanlash» yo\'q', async () => {
+    m.rejalar.mockResolvedValue(USD);
+    render(<ObunaBolim kid={7} />);
+    const oddiy = await screen.findByTestId('obuna-reja-oddiy');
+    expect(oddiy.textContent).toMatch(/56\D?000/);   // 50 000 + 12% QQS
+    expect(oddiy.textContent).toMatch(/\/ oy/);
+    expect(oddiy.textContent).not.toMatch(/\$|usd/i);
+    expect(oddiy.textContent).toMatch(/QQS bilan/);
+    expect(oddiy.querySelector('button')?.textContent).toBe('Tanlash');
+    const bepul = screen.getByTestId('obuna-reja-bepul');
+    expect(bepul.textContent).toMatch(/Bepul/);
+    expect(bepul.querySelector('button')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Yillik' }));
+    expect(screen.getByTestId('obuna-reja-oddiy').textContent).toMatch(/537\D?600/);   // 480 000 + 12% QQS
+    expect(document.body.textContent).not.toMatch(/\$/);
+  });
+
+  it('Kompaniya: «Sizning yukingiz» — yuk, kvota, qo\'shimcha qatorlar va oylik so\'m (QQS bilan)', async () => {
+    m.rejalar.mockResolvedValue(USD);
+    m.yuk.mockResolvedValue({ ok: true, natija: { reja_kod: 'jamoa_oddiy', nom: 'Jamoa Oddiy', obuna_faol: true, baza_som: 150000,
+      yuk: { azo: 5, obyekt: 8, disk_mb: 1800, oylik_sarf: 1200 }, kvota: { azo: 3, obyekt: 5, disk_mb: 1000, oylik_sarf: 20000 },
+      qoshimcha: [{ ulchov: 'azo', nom: 'Qo‘shimcha a’zo', ortiqcha: 2, qadam: 1, birlik_soni: 2, qadam_som: 40000, som: 80000 }], jami_som: 230000, qqs_foiz: 12 } });
+    render(<ObunaBolim kid={7} />);
+    await screen.findByTestId('obuna-reja-oddiy');
+    expect(screen.queryByTestId('obuna-yuk')).toBeNull();   // shaxsiy tabda yo'q
+    fireEvent.click(screen.getByRole('tab', { name: 'Kompaniya' }));
+    const yuk = await screen.findByTestId('obuna-yuk');
+    expect(screen.getByTestId('obuna-yuk-azo').textContent).toMatch(/5.*3/);
+    expect(screen.getByTestId('obuna-yuk-disk_mb').textContent).toMatch(/1\D?800.*1\D?000/);
+    expect(screen.getByTestId('obuna-yuk-qosh-azo').textContent).toMatch(/89\D?600/);   // 80 000 + 12% QQS
+    expect(screen.getByTestId('obuna-yuk-jami').textContent).toMatch(/257\D?600/);   // 230 000 + 12% QQS
+    expect(yuk.textContent).not.toMatch(/limit|tannarx|ustama|\$|usd/i);
+  });
+
+  it('boss/admin emas (yuk RPC rad etdi) — «Sizning yukingiz» ko\'rinmaydi', async () => {
+    m.rejalar.mockResolvedValue(USD);
+    render(<ObunaBolim kid={7} />);
+    await screen.findByTestId('obuna-reja-oddiy');
+    fireEvent.click(screen.getByRole('tab', { name: 'Kompaniya' }));
+    await waitFor(() => expect(m.yuk).toHaveBeenCalledWith(7));
+    expect(screen.queryByTestId('obuna-yuk')).toBeNull();
   });
 });

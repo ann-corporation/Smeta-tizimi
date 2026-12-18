@@ -37,8 +37,20 @@ data class ObunaReja(
     val kod: String, val nom: String, val daraja: String, val tavsif: String, val oylikSom: Long?, val yillikSom: Long?, val narxBelgilandi: Boolean, val imkoniyatlar: List<String>,
 ) {
     fun narx(yillik: Boolean): Long? = if (!narxBelgilandi) null else if (yillik) yillikSom else oylikSom
-    fun sotiladi(yillik: Boolean): Boolean = narx(yillik) != null
+
+    /** 0 so'mlik reja (bepul): so'rov kerak emas. Mijoz FAQAT so'mni ko'radi (egasi 18.12; USD x kurs serverda). */
+    fun bepul(yillik: Boolean): Boolean = narx(yillik) == 0L
+    fun sotiladi(yillik: Boolean): Boolean = (narx(yillik) ?: 0L) > 0L
 }
+
+/** Kompaniya yukiga ortiq birlik (a'zo, obyekt, disk MB, sarf): [birlikSoni] qadam soni, [som] shu qatorning narxi (so'm, QQS siz). */
+data class ObunaYukQoshimcha(val ulchov: String, val nom: String, val birlikSoni: Long, val qadamSom: Long, val som: Long)
+
+/** Kompaniya yuki -> oylik narx (`obuna_yuk_hisob_v1`, faqat boss/admin; hisob SERVERDA). [yuk]/[kvota] kalitlari: azo, obyekt, disk_mb, oylik_sarf. */
+data class ObunaYuk(
+    val rejaKod: String, val nom: String, val obunaFaol: Boolean, val bazaSom: Long, val yuk: Map<String, Double>, val kvota: Map<String, Double>,
+    val qoshimcha: List<ObunaYukQoshimcha>, val jamiSom: Long, val qqsFoiz: Double = ObunaNarx.QQS_FOIZ,
+)
 
 /** [qqsFoiz]: javobda `qqs_foiz` bo'lsa o'sha, bo'lmasa [ObunaNarx.QQS_FOIZ] (loyihadagi 12% qoidasi). */
 data class ObunaRejalar(val rejalar: List<ObunaReja>, val qqsFoiz: Double = ObunaNarx.QQS_FOIZ)
@@ -93,6 +105,27 @@ object ObunaJson {
         return ObunaRejalar(rejalar, o["qqs_foiz"].num()?.takeIf { it.isFinite() && it >= 0 } ?: ObunaNarx.QQS_FOIZ)
     }
 
+    private fun sonlar(v: JsonElement?): Map<String, Double> =
+        v.obj()?.entries?.mapNotNull { (k, e) -> e.num()?.takeIf { it.isFinite() }?.let { k to it } }?.toMap().orEmpty()
+
+    /** `obuna_yuk_hisob_v1`: boss/admin emas yoki RPC yo'q -> `ok` true emas -> null (UI kalkulyatorni ko'rsatmaydi). */
+    fun yuk(body: JsonElement?): ObunaYuk? {
+        val o = ichki(body) ?: return null
+        val jami = o["jami_som"].num()?.takeIf { it.isFinite() } ?: return null
+        val qosh = o["qoshimcha"].arr().orEmpty().mapNotNull { e ->
+            val r = e.obj() ?: return@mapNotNull null
+            ObunaYukQoshimcha(
+                r["ulchov"].str() ?: return@mapNotNull null, r["nom"].str().orEmpty(), r["birlik_soni"].num()?.toLong() ?: 0L,
+                r["qadam_som"].num()?.let { Math.round(it) } ?: 0L, r["som"].num()?.let { Math.round(it) } ?: 0L,
+            )
+        }
+        return ObunaYuk(
+            o["reja_kod"].str().orEmpty(), o["nom"].str().orEmpty(), o["obuna_faol"].str() == "true", o["baza_som"].num()?.let { Math.round(it) } ?: 0L,
+            sonlar(o["yuk"]), sonlar(o["kvota"]), qosh, Math.round(jami),
+            o["qqs_foiz"].num()?.takeIf { it.isFinite() && it >= 0 } ?: ObunaNarx.QQS_FOIZ,
+        )
+    }
+
     /** `/api/sb` o'qish tanasi (saytdagi `token_holat_v1` bilan bir xil shakl: `soro` + `kompaniya_id`). */
     fun oqishTanasi(soro: String, kompaniyaId: Long): JsonObject = buildJsonObject { put("soro", soro); put("kompaniya_id", kompaniyaId) }
 
@@ -123,6 +156,12 @@ class ObunaKlient(private val api: BffApi) {
     suspend fun rejalar(kompaniyaId: Long): ObunaRejalar? {
         val r = api.bff("/api/sb", "POST", ObunaJson.oqishTanasi("obuna_rejalar_v1", kompaniyaId))
         return if (r.ok) ObunaJson.rejalar(r.body) else null
+    }
+
+    /** Kompaniya yuki (faqat boss/admin): null = ruxsat yo'q / server hali qo'llamagan. */
+    suspend fun yuk(kompaniyaId: Long): ObunaYuk? {
+        val r = api.bff("/api/sb", "POST", ObunaJson.oqishTanasi("obuna_yuk_hisob_v1", kompaniyaId))
+        return if (r.ok) ObunaJson.yuk(r.body) else null
     }
 
     suspend fun sorov(kompaniyaId: Long, rejaKod: String, davr: String, orinlar: Int, operationId: String): ObunaYozNatija =

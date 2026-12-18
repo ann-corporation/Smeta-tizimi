@@ -194,6 +194,28 @@ describe('mobil BFF: obuna (egasi 18.12) — 2 o\'qish (sb) + 2 yozish (sb-yoz),
   });
 });
 
+describe('mobil BFF: kompaniya yuki -> oylik USD (obuna_yuk_hisob_v1, o\'qish) — actor sessiyadan, javob tozalangan', () => {
+  it('o\'qish yetadi; limit/ichki maydonlar javobda yo\'q; actor va kompaniya serverda qo\'yiladi', async () => {
+    const urls: URL[] = [];
+    const base = globalThis.fetch as unknown as (raw: string, init?: RequestInit) => Promise<Response>;
+    vi.stubGlobal('fetch', vi.fn(async (raw: string, init?: RequestInit) => {
+      const u = new URL(String(raw));
+      if (/\/t2_obuna_yuk_hisob_v1$/.test(u.pathname)) {
+        urls.push(u);
+        return Response.json({ ok: true, reja_kod: 'jamoa_oddiy', nom: 'Jamoa Oddiy', obuna_faol: false, baza_usd: 15, baza_som: 150000, yuk: { azo: 4, obyekt: 6, disk_mb: 1200, oylik_sarf: 300 }, kvota: { azo: 3, obyekt: 5, disk_mb: 1000, oylik_sarf: 20000 },
+          qoshimcha: [{ ulchov: 'azo', nom: 'Qo\u2018shimcha a\u2019zo', ortiqcha: 1, qadam: 1, birlik_soni: 1, qadam_usd: 4, usd: 4, qadam_som: 40000, som: 40000, tannarx: 1 }], jami_usd: 19, jami_som: 190000, qqs_foiz: 12, limit_hafta: 99, keshdan: true });
+      }
+      return base(raw, init);
+    }));
+    const res = await bff('/api/sb', 'POST', { soro: 'obuna_yuk_hisob_v1', kompaniya_id: 8 });
+    expect(res.status).not.toBe(400);
+    const txt = JSON.stringify(await res.json());
+    expect(txt).toMatch(/jami_som/);
+    expect(txt).not.toMatch(/limit_|tannarx|keshdan|usd/);   // mijozga FAQAT so‘m (egasi 18.12)
+    expect(urls.map((x) => x.searchParams.get('p_kompaniya_id'))).toEqual(['8']);
+    expect(urls.every((x) => Number(x.searchParams.get('p_actor_id')) > 0)).toBe(true);
+  });
+});
 describe('mobil BFF: @username (profil) and Jarvis (ai-savol)', () => {
   const notTarget = async (r: Response) => expect(((await r.json().catch(() => ({}))) as { code?: string }).code).not.toBe('TARGET_INVALID');
   it.each(['username_ol', 'username_tekshir', 'username_belgila', 'username_sozlama', 'qidir', 'kompaniyadosh_qidir', 'username_ommaviy', 'taklif_royxat', 'taklif_javob', 'yangila'])

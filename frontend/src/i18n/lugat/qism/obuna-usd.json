@@ -1,0 +1,130 @@
+{
+  "Sizning yukingiz": {
+    "ru": "Ваша нагрузка",
+    "en": "Your usage"
+  },
+  "A’zolar": {
+    "ru": "Участники",
+    "en": "Members"
+  },
+  "Disk, MB": {
+    "ru": "Диск, МБ",
+    "en": "Disk, MB"
+  },
+  "Oylik sarf, token": {
+    "ru": "Расход за месяц, токены",
+    "en": "Monthly usage, tokens"
+  },
+  "baza": {
+    "ru": "база",
+    "en": "base"
+  },
+  "{nom}: {n} × {narx}": {
+    "ru": "{nom}: {n} × {narx}",
+    "en": "{nom}: {n} × {narx}"
+  },
+  "Oylik narx": {
+    "ru": "Цена за месяц",
+    "en": "Monthly price"
+  },
+  "Bepul reja uchun so‘rov kerak emas.": {
+    "ru": "Для бесплатного плана заявка не нужна.",
+    "en": "No request needed for the free plan."
+  },
+  "Bepul": {
+    "ru": "Бесплатно",
+    "en": "Free"
+  },
+  "Narx dollarda (USD)": {
+    "ru": "Цена в долларах (USD)",
+    "en": "Price in dollars (USD)"
+  },
+  "Oylik, USD": {
+    "ru": "В месяц, USD",
+    "en": "Monthly, USD"
+  },
+  "Yillik, USD": {
+    "ru": "В год, USD",
+    "en": "Yearly, USD"
+  },
+  "Limit asosi, USD": {
+    "ru": "Основа лимита, USD",
+    "en": "Limit basis, USD"
+  },
+  "Limit koeffitsiyenti (k)": {
+    "ru": "Коэффициент лимита (k)",
+    "en": "Limit coefficient (k)"
+  },
+  "Yuk hisobi keshi, soat": {
+    "ru": "Кэш расчёта нагрузки, часов",
+    "en": "Usage cache, hours"
+  },
+  "Yuk narxlari (kompaniya rejalari)": {
+    "ru": "Цены нагрузки (планы компаний)",
+    "en": "Usage prices (company plans)"
+  },
+  "Kvota": {
+    "ru": "Квота",
+    "en": "Quota"
+  },
+  "Qadam": {
+    "ru": "Шаг",
+    "en": "Step"
+  },
+  "Qadam narxi, USD": {
+    "ru": "Цена шага, USD",
+    "en": "Step price, USD"
+  },
+  "Saqlash": {
+    "ru": "Сохранить",
+    "en": "Save"
+  },
+  "Faol obyektlar": {
+    "ru": "Активные объекты",
+    "en": "Active sites"
+  },
+  "Samarali limit (token)": {
+    "ru": "Эффективный лимит (токены)",
+    "en": "Effective limit (tokens)"
+  },
+  "A'zolar": {
+    "ru": "Участники",
+    "en": "Members"
+  },
+  "Qo'shimcha a'zo": {
+    "ru": "Доп. участник",
+    "en": "Extra member"
+  },
+  "Qo'shimcha obyekt": {
+    "ru": "Доп. объект",
+    "en": "Extra site"
+  },
+  "Qo'shimcha disk": {
+    "ru": "Доп. диск",
+    "en": "Extra disk"
+  },
+  "Qo'shimcha AI/hujjat sarfi": {
+    "ru": "Доп. расход ИИ/документов",
+    "en": "Extra AI/document usage"
+  },
+  "Qo‘shimcha a’zo": {
+    "ru": "Доп. участник",
+    "en": "Extra member"
+  },
+  "Qo‘shimcha obyekt": {
+    "ru": "Доп. объект",
+    "en": "Extra site"
+  },
+  "Qo‘shimcha disk": {
+    "ru": "Доп. диск",
+    "en": "Extra disk"
+  },
+  "Qo‘shimcha AI/hujjat sarfi": {
+    "ru": "Доп. расход ИИ/документов",
+    "en": "Extra AI/document usage"
+  },
+  "Narx dollarda (USD), QQS siz; so‘m = USD × kurs, QQS ustiga. Bo‘sh yillik narx — oylik × 12 × 0.8. Bo‘sh limit — formula (narxdan); samarali qiymat kulrang matnda. «Narx belgilandi» o‘chiq reja sotilmaydi.": {
+    "ru": "Цена в долларах (USD), без НДС; сум = USD × курс, НДС сверху. Пустая годовая цена — месяц × 12 × 0.8. Пустой лимит — формула (от цены); эффективное значение серым. План без «Цена задана» не продаётся.",
+    "en": "Price in dollars (USD), excl. VAT; UZS = USD × rate, VAT on top. Empty yearly price = monthly × 12 × 0.8. Empty limit = formula (from price); effective value shown in grey. A plan without 'Price set' is not sold."
+  }
+}

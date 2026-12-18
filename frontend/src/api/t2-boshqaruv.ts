@@ -52,6 +52,7 @@ export type BHujjatDaromad = { qatorlar: BHujjatDaromadQator[]; token_som: numbe
 export type BObunaReja = {
   kod: string; nom: string; daraja: 'shaxsiy' | 'kompaniya'; tavsif: string | null;
   oylik_som: number | null; yillik_som: number | null; narx_belgilandi: boolean | null;
+  oylik_usd?: number | null; yillik_usd?: number | null; limit_asos_usd?: number | null;
   limit_5soat: number | null; limit_hafta: number | null; imkoniyatlar: string[]; tartib: number | null; faol: boolean;
 };
 export type BObunaSorov = {
@@ -66,11 +67,17 @@ export type BObunaBerilgan = {
 };
 /** Faol obunalar ro'yxati javobda 'obunalar' kaliti ostida keladi: indeks bilan o'qiladi (`natija['obunalar']`). */
 export type BObuna = { rejalar: BObunaReja[]; sorovlar: BObunaSorov[] } & { readonly [kalit: string]: unknown };
+/** Obuna USD pulti: sozlama (k, kesh), kompaniya yuk narxlari, samarali limitlar (token raqamlari FAQAT superadmin pultida). */
+export type BObunaYukNarx = { reja_kod: string; ulchov: 'azo' | 'obyekt' | 'disk_mb' | 'sarf'; kvota: number; qadam: number; qadam_usd: number };
+export type BObunaUsd = {
+  sozlama: { k: number; hafta_oy: number; yuk_kesh_soat: number; usd_kurs: number; token_som: number; qqs_foiz: number | null };
+  yuk_narx: BObunaYukNarx[]; limitlar: { kod: string; limit_5soat: number | null; limit_hafta: number | null }[];
+};
 export const obunalarOl = (n: BObuna): BObunaBerilgan[] => (Array.isArray(n['obunalar']) ? n['obunalar'] as BObunaBerilgan[] : []);
 
 type Javob<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 
-export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat' | 'disk' | 'hujjat_daromad' | 'manba' | 'stir_navbat' | 'kamchilik' | 'kamchilik_paket' | 'kamchilik_sozlama' | 'sinov_shubhali' | 'schetlar' | 'rekvizit' | 'rozilik' | 'obuna', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
+export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'kompaniyalar' | 'token' | 'audit' | 'tolovlar' | 'token_saga' | 'tizim_ruxsat' | 'xarajat' | 'disk' | 'hujjat_daromad' | 'manba' | 'stir_navbat' | 'kamchilik' | 'kamchilik_paket' | 'kamchilik_sozlama' | 'sinov_shubhali' | 'schetlar' | 'rekvizit' | 'rozilik' | 'obuna' | 'obuna_usd', p: Record<string, string | number | null | undefined> = {}): Promise<Javob<T>> {
   const q = new URLSearchParams({ bolim });
   for (const [k, v] of Object.entries(p)) if (v != null && v !== '') q.set(k, String(v));
   try {
@@ -80,7 +87,7 @@ export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'ko
   } catch { return { ok: false, error: 'Tarmoq xatosi' }; }
 }
 
-export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'narx' | 'sozlama' | 'tolov_hal' | 'token_saga_hal' | 'xarajat_saqla' | 'stir_qaror' | 'kamchilik_holat' | 'kamchilik_sozlama_saqla' | 'sinov_amal' | 'sinov_sozlama_saqla' | 'schet_holat' | 'rekvizit_saqla' | 'obuna_reja_saqla' | 'obuna_sorov_hal' | 'obuna_ber' | 'obuna_bekor', so: Record<string, unknown>): Promise<{ ok: boolean; xabar: string }> {
+export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'narx' | 'sozlama' | 'tolov_hal' | 'token_saga_hal' | 'xarajat_saqla' | 'stir_qaror' | 'kamchilik_holat' | 'kamchilik_sozlama_saqla' | 'sinov_amal' | 'sinov_sozlama_saqla' | 'schet_holat' | 'rekvizit_saqla' | 'obuna_reja_saqla' | 'obuna_sorov_hal' | 'obuna_ber' | 'obuna_bekor' | 'obuna_narx_saqla' | 'obuna_yuk_saqla' | 'obuna_sozlama_saqla', so: Record<string, unknown>): Promise<{ ok: boolean; xabar: string }> {
   try {
     const r = await fetch('/api/boshqaruv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, ...so }) });
     const j = await r.json();

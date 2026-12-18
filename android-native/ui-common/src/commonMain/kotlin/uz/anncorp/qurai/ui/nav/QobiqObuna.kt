@@ -128,7 +128,25 @@ fun QObunaPopover(
     }
 }
 
-data class QObunaKarta(val kod: String, val nom: String, val tavsif: String, val narx: String?, val imkoniyatlar: List<String>, val joriy: Boolean, val sotiladi: Boolean)
+data class QObunaKarta(
+    val kod: String, val nom: String, val tavsif: String, val narx: String?, val imkoniyatlar: List<String>, val joriy: Boolean, val sotiladi: Boolean,
+    /** Bepul reja: «Bepul» matni (narx va QQS yorlig'i o'rniga). Narx FAQAT so'mda (egasi 18.12). */
+    val bepulMatn: String? = null,
+)
+
+data class QYukQator(val nom: String, val qiymat: String)
+
+/** «Sizning yukingiz»: yuk (qiymat / kvota), baza, ortiq birliklar va oylik jami — hammasi so'mda; [somQqs] — «QQS bilan» izohi. Boss/admin ko'radi. */
+data class QObunaYukKarta(val sarlavha: String, val yuk: List<QYukQator>, val baza: QYukQator, val qoshimcha: List<QYukQator>, val jami: QYukQator, val somQqs: String?)
+
+@Composable
+private fun YukQatori(q: QYukQator, bold: Boolean = false) {
+    val c = Q.colors
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(q.nom, Modifier.weight(1f), style = Q.type.bodySmall, color = if (bold) c.text else c.textMute, fontWeight = if (bold) FontWeight.SemiBold else null)
+        Text(q.qiymat, style = Q.type.bodySmall, color = if (bold) c.text else c.textMute, fontWeight = if (bold) FontWeight.Bold else null)
+    }
+}
 
 data class QObunaEkranMatn(
     val sarlavha: String, val shaxsiy: String, val kompaniya: String, val oylik: String, val yillik: String, val tanlash: String, val narxTez: String, val joriy: String,
@@ -141,7 +159,7 @@ fun QObunaEkran(
     matn: QObunaEkranMatn, yuklanmoqda: Boolean, rejaNom: String?, muddat: String?, limitlar: List<QLimitQator>,
     kompaniyaDaraja: Boolean, onDaraja: (Boolean) -> Unit, kompaniyaMumkin: Boolean, yillik: Boolean, onYillik: (Boolean) -> Unit,
     kartalar: List<QObunaKarta>, band: String?, onTanla: (QObunaKarta) -> Unit, orinlar: Int, onOrinlar: (Int) -> Unit,
-    xabar: String?, xabarTone: QTone, onOrqaga: () -> Unit, modifier: Modifier = Modifier,
+    xabar: String?, xabarTone: QTone, onOrqaga: () -> Unit, modifier: Modifier = Modifier, yuk: QObunaYukKarta? = null,
 ) {
     val c = Q.colors
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Q.layout.gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -171,6 +189,16 @@ fun QObunaEkran(
             Text(orinlar.toString(), style = Q.type.bodyMedium, fontWeight = FontWeight.Bold, color = c.text)
             QButton("+", { onOrinlar(orinlar + 1) }, kind = QButtonKind.Secondary)
         }
+        if (kompaniyaDaraja && yuk != null) QCard(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(yuk.sarlavha, style = Q.type.bodyMedium, fontWeight = FontWeight.SemiBold, color = c.text)
+                yuk.yuk.forEach { YukQatori(it) }
+                YukQatori(yuk.baza)
+                yuk.qoshimcha.forEach { YukQatori(it) }
+                YukQatori(yuk.jami, bold = true)
+                if (yuk.somQqs != null) Text(yuk.somQqs, style = Q.type.labelSmall, color = c.textMute)
+            }
+        }
         if (yuklanmoqda) QLoading()
         else if (kartalar.isEmpty()) Text(matn.rejalarYoq, style = Q.type.bodyMedium, color = c.textMute)
         kartalar.forEach { k ->
@@ -184,7 +212,8 @@ fun QObunaEkran(
                     if (k.joriy) QChip(matn.joriy, tone = QTone.Accent)
                 }
                 if (k.tavsif.isNotBlank()) Text(k.tavsif, style = Q.type.bodySmall, color = c.textMute)
-                if (k.narx != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (k.bepulMatn != null) Text(k.bepulMatn, style = Q.type.titleMedium, fontWeight = FontWeight.Bold, color = c.text)
+                else if (k.narx != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(k.narx, style = Q.type.bodyMedium, fontWeight = FontWeight.Bold, color = c.text)
                     Text(matn.qqsBilan, style = Q.type.labelSmall, color = c.textMute)
                 } else Text(matn.narxTez, style = Q.type.bodyMedium, color = c.textMute)

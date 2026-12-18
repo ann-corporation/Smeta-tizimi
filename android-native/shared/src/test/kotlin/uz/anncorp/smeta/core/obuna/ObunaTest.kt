@@ -144,4 +144,42 @@ class ObunaTest {
         }
         assertEquals("Лимит на 5 часов", SiteI18n.t(ObunaMatn.OYNA_5SOAT, "ru"))
     }
+
+    @Test fun narx_faqat_somda_bepul_sotilmaydi_usd_yoq() {
+        val r = ObunaJson.rejalar(j.parseToJsonElement("""{"ok":true,"qqs_foiz":12,"rejalar":[
+            {"kod":"bepul","nom":"Bepul","daraja":"shaxsiy","oylik_som":0,"yillik_som":0,"narx_belgilandi":true,"imkoniyatlar":[]},
+            {"kod":"oddiy","nom":"Oddiy","daraja":"shaxsiy","oylik_som":50000,"yillik_som":480000,"narx_belgilandi":true,"imkoniyatlar":[]},
+            {"kod":"jamoa_oddiy","nom":"Jamoa Oddiy","daraja":"kompaniya","oylik_som":155000,"yillik_som":null,"narx_belgilandi":true,"imkoniyatlar":[]}]}"""))!!
+        val k = ObunaKorinish.kartalar(r, "shaxsiy", yillik = false, joriyKod = null, t)
+        assertEquals("Bepul", k[0].bepulMatn)
+        assertNull(k[0].narx)
+        assertFalse(k[0].sotiladi)
+        assertNull(k[1].bepulMatn)
+        assertTrue(k[1].narx!!.contains("56") && k[1].narx!!.contains("oyiga"))   // 50 000 + 12% QQS
+        assertTrue(k[1].sotiladi)
+        assertTrue(ObunaKorinish.kartalar(r, "shaxsiy", true, null, t)[1].narx!!.contains("537"))   // 480 000 + 12% QQS
+        assertFalse(ObunaKorinish.kartalar(r, "kompaniya", true, null, t)[0].sotiladi)   // yillik narx yo'q
+        // mijoz kartasida dollar belgisi yo'q
+        assertFalse(k.joinToString { (it.narx ?: "") + (it.bepulMatn ?: "") }.contains("$"))
+    }
+
+    @Test fun yuk_kartasi_faqat_somda_yuk_kvota_qoshimcha_va_jami() {
+        val y = ObunaJson.yuk(j.parseToJsonElement("""{"natija":{"ok":true,"reja_kod":"jamoa_oddiy","nom":"Jamoa Oddiy","obuna_faol":true,"baza_som":150000,
+            "yuk":{"azo":5,"obyekt":8,"disk_mb":1800,"oylik_sarf":1200},"kvota":{"azo":3,"obyekt":5,"disk_mb":1000,"oylik_sarf":20000},
+            "qoshimcha":[{"ulchov":"azo","nom":"x","ortiqcha":2,"qadam":1,"birlik_soni":2,"qadam_som":40000,"som":80000}],"jami_som":230000,"qqs_foiz":12}}"""))!!
+        assertEquals(230000L, y.jamiSom)
+        assertEquals(5.0, y.yuk["azo"]!!, 0.0)
+        val k = ObunaKorinish.yukKarta(y, t)
+        assertEquals(listOf("A'zolar", "Obyektlar", "Disk, MB", "Oylik sarf, token"), k.yuk.map { it.nom })
+        assertTrue(k.yuk[0].qiymat.startsWith("5") && k.yuk[0].qiymat.endsWith("3"))
+        assertEquals("Jamoa Oddiy · baza", k.baza.nom)
+        assertTrue(k.baza.qiymat.contains("168"))   // 150 000 + 12% QQS
+        assertTrue(k.qoshimcha[0].nom.startsWith("Qo'shimcha a'zo: 2 × 44") )   // qadam 40 000 + 12% QQS
+        assertTrue(k.qoshimcha[0].qiymat.contains("89"))   // 80 000 + 12% QQS
+        assertTrue(k.jami.qiymat.contains("257") && k.jami.qiymat.contains("oyiga"))   // 230 000 + 12% QQS
+        assertEquals("QQS bilan", k.somQqs)
+        assertFalse((k.yuk + k.baza + k.qoshimcha + k.jami).joinToString { it.nom + it.qiymat }.contains("$"))
+        // ruxsat yo'q (boss/admin emas) -> null: UI kalkulyatorni ko'rsatmaydi
+        assertNull(ObunaJson.yuk(j.parseToJsonElement("""{"natija":{"ok":false,"code":"RUXSAT_YOQ"}}""")))
+    }
 }
