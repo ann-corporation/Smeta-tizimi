@@ -1,0 +1,282 @@
+{
+ "kirish": [
+  {
+   "aloqa_id": 1,
+   "qarshi_kompaniya_id": 9,
+   "qarshi_nom": "Pudratchi A",
+   "obyekt_id": 1,
+   "obyekt_nom": "Obyekt 1",
+   "shartnoma_id": 5,
+   "shartnoma_raqam": "12",
+   "shartnoma_summa": 2000,
+   "smeta": {
+    "qqs_bilan": 1000,
+    "ustamali": 800,
+    "ustamasiz": 700,
+    "narxsiz_soni": 0,
+    "qator_soni": 5
+   },
+   "fakt": {
+    "qqs_bilan": 900.5,
+    "ustamali": 700.25,
+    "ustamasiz": 650,
+    "narxsiz_soni": 0,
+    "qator_soni": 5
+   },
+   "f2": {
+    "soni": 2,
+    "oxirgi_oy": "2026-10",
+    "qqs_bilan": 400,
+    "ustamali": 300,
+    "ustamasiz": 250,
+    "narxsiz_soni": 0,
+    "qator_soni": 5
+   },
+   "f3": {
+    "soni": 1,
+    "summa": 500,
+    "oxirgi_sana": null
+   },
+   "tolangan": {
+    "soni": 1,
+    "summa": 200,
+    "oxirgi_sana": null
+   },
+   "qarz": 300,
+   "xabar_kutilmoqda": 150.5,
+   "kutayotgan_taqdim": 2,
+   "ochiq_murojaat": 1
+  },
+  {
+   "aloqa_id": 1,
+   "qarshi_kompaniya_id": 9,
+   "qarshi_nom": "Pudratchi B",
+   "obyekt_id": 2,
+   "obyekt_nom": "Obyekt 2 «Sharq»",
+   "shartnoma_id": 5,
+   "shartnoma_raqam": "12",
+   "shartnoma_summa": null,
+   "smeta": null,
+   "fakt": null,
+   "f2": null,
+   "f3": null,
+   "tolangan": null,
+   "qarz": null,
+   "xabar_kutilmoqda": 0,
+   "kutayotgan_taqdim": 0,
+   "ochiq_murojaat": 0
+  },
+  {
+   "aloqa_id": 1,
+   "qarshi_kompaniya_id": 9,
+   "qarshi_nom": "Pudratchi B",
+   "obyekt_id": 3,
+   "obyekt_nom": "Obyekt 3",
+   "shartnoma_id": 5,
+   "shartnoma_raqam": "12",
+   "shartnoma_summa": null,
+   "smeta": {
+    "qqs_bilan": 50,
+    "ustamali": null,
+    "ustamasiz": null,
+    "narxsiz_soni": 0,
+    "qator_soni": 5
+   },
+   "fakt": null,
+   "f2": null,
+   "f3": {
+    "soni": 1,
+    "summa": 900,
+    "oxirgi_sana": null
+   },
+   "tolangan": null,
+   "qarz": null,
+   "xabar_kutilmoqda": 0,
+   "kutayotgan_taqdim": 1,
+   "ochiq_murojaat": 0
+  },
+  {
+   "aloqa_id": 1,
+   "qarshi_kompaniya_id": 9,
+   "qarshi_nom": "Pudratchi A",
+   "obyekt_id": 4,
+   "obyekt_nom": "Obyekt 4",
+   "shartnoma_id": 5,
+   "shartnoma_raqam": "12",
+   "shartnoma_summa": null,
+   "smeta": null,
+   "fakt": null,
+   "f2": null,
+   "f3": {
+    "soni": 1,
+    "summa": 100,
+    "oxirgi_sana": null
+   },
+   "tolangan": {
+    "soni": 0,
+    "summa": null,
+    "oxirgi_sana": null
+   },
+   "qarz": 100,
+   "xabar_kutilmoqda": 0,
+   "kutayotgan_taqdim": 0,
+   "ochiq_murojaat": 3
+  }
+ ],
+ "kompaniya": "Buyurtmachi «Zamin» MChJ",
+ "sana": "2026-11-11",
+ "faylNomi": "ОТЧЁТ_ЗАКАЗЧИКА_2026-11-11.xlsx",
+ "qatorlar": [
+  {
+   "r": 1,
+   "k": [
+    "s:ЕЖЕМЕСЯЧНЫЙ ОТЧЁТ ЗАКАЗЧИКА ПО ПОРТФЕЛЮ ОБЪЕКТОВ"
+   ]
+  },
+  {
+   "r": 2,
+   "k": [
+    "s:Данные подрядчиков в пределах предоставленного доступа. Пустая ячейка — значение неизвестно или доступ не предоставлен (не ноль)."
+   ]
+  },
+  {
+   "r": 4,
+   "k": [
+    "s:Заказчик",
+    "s:Buyurtmachi «Zamin» MChJ"
+   ]
+  },
+  {
+   "r": 5,
+   "k": [
+    "s:Дата отчёта",
+    "s:2026-11-11"
+   ]
+  },
+  {
+   "r": 7,
+   "k": [
+    "s:№",
+    "s:Подрядчик",
+    "s:Объект",
+    "s:Договор (с НДС)",
+    "s:Смета (с НДС)",
+    "s:Смета с накрутками (без НДС)",
+    "s:Смета, прямые (без НДС)",
+    "s:Факт по отчёту подрядчика (с НДС)",
+    "s:Факт с накрутками (без НДС)",
+    "s:Факт, прямые (без НДС)",
+    "s:Ф-2 утверждено (с НДС)",
+    "s:Ф-2 с накрутками (без НДС)",
+    "s:Ф-2, прямые (без НДС)",
+    "s:Ф-3 выставлено (с НДС)",
+    "s:Оплачено (с НДС)",
+    "s:Задолженность (с НДС)",
+    "s:Уведомления об оплате — не подтверждены (в долг не входят)",
+    "s:Ожидает решения, док.",
+    "s:Открытые замечания"
+   ]
+  },
+  {
+   "r": 8,
+   "k": [
+    "n:1",
+    "n:2",
+    "n:3",
+    "n:4",
+    "n:5",
+    "n:6",
+    "n:7",
+    "n:8",
+    "n:9",
+    "n:10",
+    "n:11",
+    "n:12",
+    "n:13",
+    "n:14",
+    "n:15",
+    "n:16",
+    "n:17",
+    "n:18",
+    "n:19"
+   ]
+  },
+  {
+   "r": 9,
+   "k": [
+    "n:1",
+    "s:Pudratchi A",
+    "s:Obyekt 1",
+    "n:2000",
+    "n:1000",
+    "n:800",
+    "n:700",
+    "n:900.5",
+    "n:700.25",
+    "n:650",
+    "n:400",
+    "n:300",
+    "n:250",
+    "n:500",
+    "n:200",
+    "f:N9-O9|300",
+    "n:150.5",
+    "n:2",
+    "n:1"
+   ]
+  },
+  {
+   "r": 10,
+   "k": [
+    "n:2",
+    "s:Pudratchi B",
+    "s:Obyekt 2 «Sharq»",
+    "n:0",
+    "n:0"
+   ]
+  },
+  {
+   "r": 11,
+   "k": [
+    "n:3",
+    "s:Pudratchi B",
+    "s:Obyekt 3",
+    "n:50",
+    "n:900",
+    "n:1",
+    "n:0"
+   ]
+  },
+  {
+   "r": 12,
+   "k": [
+    "n:4",
+    "s:Pudratchi A",
+    "s:Obyekt 4",
+    "n:100",
+    "f:N12-O12|100",
+    "n:0",
+    "n:3"
+   ]
+  },
+  {
+   "r": 13,
+   "k": [
+    "s:ИТОГО",
+    "f:SUM(D9:D12)|2000",
+    "f:SUM(E9:E12)|1050",
+    "f:SUM(F9:F12)|800",
+    "f:SUM(G9:G12)|700",
+    "f:SUM(H9:H12)|900.5",
+    "f:SUM(I9:I12)|700.25",
+    "f:SUM(J9:J12)|650",
+    "f:SUM(K9:K12)|400",
+    "f:SUM(L9:L12)|300",
+    "f:SUM(M9:M12)|250",
+    "f:SUM(N9:N12)|1500",
+    "f:SUM(O9:O12)|200",
+    "f:SUM(P9:P12)|400"
+   ]
+  }
+ ]
+}

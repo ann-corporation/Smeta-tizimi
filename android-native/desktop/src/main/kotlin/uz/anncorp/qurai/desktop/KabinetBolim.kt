@@ -76,6 +76,9 @@ private fun NazoratKabinet(sv: Services, place: Workplace, kod: String) {
             api = KabinetApi(tr, place.companyId) { UUID.randomUUID().toString() },
             t = { SiteI18n.t(it, lang) }, bugun = { LocalDate.now().toString() }, fayl = fayl,
             openWeb = { k -> scope.launch { openWebSigned(sv, QobiqIlova.biletYol(k), QobiqIlova.vebYol(k)) } },
+            // Excel jurnal / oylik hisobot: native (token tasdig'i -> yechish -> saqlash oynasi -> Disk).
+            hujjat = uz.anncorp.qurai.ui.kadr.KadrHujjat.yarat(tr, place.companyId, { UUID.randomUUID().toString() }, DesktopHujjatPlatforma(sv.api)),
+            kompaniyaNom = place.nom,
         )
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -99,6 +102,7 @@ private fun SavdoKabinet(sv: Services, place: Workplace, tick: Int, kod: String)
             api = KabinetApi(tr, place.companyId) { UUID.randomUUID().toString() },
             t = { SiteI18n.t(it, lang) }, nowEpochDay = { System.currentTimeMillis() / 86_400_000L }, newOp = { UUID.randomUUID().toString() },
             openWeb = { sahifa -> QobiqBitim.kabinetlar().firstOrNull { it.kod == sahifa }?.let { k -> scope.launch { openWebSigned(sv, QobiqBitim.biletYol(k), QobiqBitim.vebYol(k)) } } },
+            hujjat = uz.anncorp.qurai.ui.kadr.KadrHujjat.yarat(tr, place.companyId, { UUID.randomUUID().toString() }, DesktopHujjatPlatforma(sv.api)),
         )
     }
     val nom = QobiqBitim.kabinetlar().firstOrNull { it.kod == kod }?.nom ?: kod

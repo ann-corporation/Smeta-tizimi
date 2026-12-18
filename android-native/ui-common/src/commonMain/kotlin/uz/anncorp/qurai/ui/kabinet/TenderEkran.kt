@@ -322,7 +322,17 @@ private fun OchiqAmallar(ctx: KabCtx, td: TTafsilot, reload: () -> Unit) {
             QButton(t("Ish topshirig‘i"), { amal.bajar(scope, ctx, "Bajarildi.", { ctx.api.ishQadam(td.id, "topshiriq") }, { reload() }) }, loading = amal.busy)
             QButton(t("Shartnoma havolasi"), { amal.bajar(scope, ctx, "Bajarildi.", { ctx.api.ishQadam(td.id, "shartnoma") }, { reload() }) }, loading = amal.busy)
         }
-        ctx.openWeb?.let { web -> QButton(t("Bayonnoma (Excel) — saytda"), { web("tender-ochiq") }, kind = QButtonKind.Ghost) }
+        val h = ctx.hujjat
+        if (h != null) {
+            if (td.ochilgan) uz.anncorp.qurai.ui.hujjat.HujjatTugma(
+                t, h, t("Bayonnoma (Excel)"), t("Bayonnoma yuklab olinsinmi?"), listOf(td.nom),
+                { dz ->
+                    val r = ctx.api.bayonnoma(td.id)
+                    val b = (r as? uz.anncorp.qurai.ui.kompaniya.KOut.Ok)?.v ?: throw IllegalStateException((r as uz.anncorp.qurai.ui.kompaniya.KOut.Fail).kabMatn(t))
+                    TenderBayonnoma.spec(b, ctx.api.kompaniyaId, dz)
+                },
+            )
+        } else ctx.openWeb?.let { web -> QButton(t("Bayonnoma (Excel) — saytda"), { web("tender-ochiq") }, kind = QButtonKind.Ghost) }
         KAmalXabar(amal)
     }
 }

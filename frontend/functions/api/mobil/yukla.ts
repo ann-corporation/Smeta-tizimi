@@ -39,16 +39,19 @@ export const onRequestPost: PagesFunction<Env> = async ctx => {
   if (!sess || !verifiedDesktopDevice(ctx.request)) return desktopFail(401, desktopDenyCode(ctx.request));
   const incoming = new URL(ctx.request.url);
   const kompaniya = incoming.searchParams.get('kompaniya_id') ?? '';
-  const obyekt = incoming.searchParams.get('obyekt_id') ?? '';
+  // obyekt_id ixtiyoriy: kompaniya darajasidagi tizim hujjati (Diskka saqlash, obyektsiz) uni yubormaydi — sayt ham obyekt_id siz yuklaydi.
+  // Parametr berilsa u musbat son bo'lishi shart (bo'sh/yaroqsiz qiymat avvalgidek rad etiladi).
+  const obyektRaw = incoming.searchParams.get('obyekt_id');
+  const obyekt = obyektRaw ?? '';
   const contentType = ctx.request.headers.get('Content-Type') ?? '';
-  if (!POSITIVE.test(kompaniya) || !POSITIVE.test(obyekt) || !/^multipart\/form-data;\s*boundary=/i.test(contentType)) return desktopFail(400, 'TARGET_INVALID');
+  if (!POSITIVE.test(kompaniya) || (obyektRaw !== null && !POSITIVE.test(obyekt)) || !/^multipart\/form-data;\s*boundary=/i.test(contentType)) return desktopFail(400, 'TARGET_INVALID');
   let bytes: Uint8Array;
   try { bytes = await boundedBytes(ctx.request); }
   catch (err) { return desktopFail(err instanceof Error && err.message === 'BODY_TOO_LARGE' ? 413 : 400, 'BODY_INVALID'); }
   try {
     const target = new URL('/api/hujjat-yukla', incoming.origin);
     target.searchParams.set('kompaniya_id', kompaniya);
-    target.searchParams.set('obyekt_id', obyekt);
+    if (obyektRaw !== null) target.searchParams.set('obyekt_id', obyekt);
     const cookie = await imzola({ rol: sess.rol, foydalanuvchi_id: sess.foydalanuvchi_id }, ctx.env.SESSIYA_KALIT, sess.exp - SESSIYA_MUDDAT_MS);
     const headers = new Headers({ Cookie: 'sess=' + cookie, Origin: target.origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': contentType });
     const request = new Request(target.href, { method: 'POST', headers, body: bytes });

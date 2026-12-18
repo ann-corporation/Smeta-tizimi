@@ -61,6 +61,10 @@ class KbContext(
     val fayl: KbFayl? = null,
     val openWeb: ((String) -> Unit)? = null,
     val qabulOch: (() -> Unit)? = null,
+    /** Excel hujjat (token oqimi + fayl saqlash). null = platforma bermagan: tugma o'rniga «saytda». */
+    val hujjat: uz.anncorp.qurai.ui.kadr.KadrHujjat? = null,
+    /** Joriy kompaniya nomi (jurnalda «Инспектор:», hisobotda «Заказчик»). */
+    val kompaniyaNom: String? = null,
 )
 
 @Composable
@@ -377,7 +381,16 @@ private fun JurnalEkran(ctx: KbContext) {
                     if (ochiq == x.id) TekshiruvTafsilot(ctx, x.id)
                 }
             }
-            KbSaytda(ctx, "nazorat/jurnal", "Excel jurnal — saytda")
+            val h = ctx.hujjat
+            if (h == null) KbSaytda(ctx, "nazorat/jurnal", "Excel jurnal — saytda")
+            else {
+                val dan0 = qo.first; val gacha0 = qo.second
+                uz.anncorp.qurai.ui.hujjat.HujjatTugma(
+                    t, h, t("Excel jurnal"), t("Excel jurnal yuklab olinsinmi?"), listOf("${kbKunMatn(dan0)} - ${kbKunMatn(gacha0)}"),
+                    { dz -> NazoratJurnal.spec(royxat, dan0, gacha0, ctx.api.kompaniyaId, ctx.kompaniyaNom, ctx.bugun(), dz) },
+                    enabled = royxat.any { it.holat == "yakunlandi" },
+                )
+            }
         }
     }
 }

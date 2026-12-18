@@ -19,7 +19,12 @@ const val XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheet
  * Android: hujjatni `:shared` yozuvchisi bilan yasaydi, SAF `CreateDocument` bilan saqlaydi, so'ng ochadi (ilova bo'lmasa ulashish oynasi).
  * [launcher] / [natija] ni ekran (`rememberLauncherForActivityResult`) ulaydi: oyna yopilsa [natija] (null = bekor) saqlashni davom ettiradi.
  */
-class AndroidHujjatPlatforma(private val context: Context) : HujjatPlatforma {
+class AndroidHujjatPlatforma(private val context: Context, private val api: uz.anncorp.smeta.core.data.BffApi? = null) : HujjatPlatforma {
+    /** Diskka saqlash: saytdagi `diskkaSaqla` bilan bir xil maydonlar (POST /api/mobil/yukla); [api] berilmasa saqlanmaydi. */
+    override suspend fun diskkaSaqla(disk: uz.anncorp.qurai.ui.hujjat.HujjatDisk, bytes: ByteArray): Boolean = api?.let {
+        uz.anncorp.smeta.core.data.TizimHujjatYuklash.yukla(it, uz.anncorp.smeta.core.data.TizimHujjatYuklash.Param(disk.kompaniyaId, disk.obyektId, disk.loyihaId, disk.turi, disk.davr, disk.manba.turi, disk.manba.id, disk.manba.kalit, disk.manba.nom, disk.manba.shartnomaId, disk.faylNomi, bytes))
+    } ?: false
+
     @Volatile var launcher: ((String) -> Unit)? = null
     @Volatile private var kutish: CompletableDeferred<Uri?>? = null
 

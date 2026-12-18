@@ -91,6 +91,10 @@ fun KabinetScreen(ilovaId: String, onBack: () -> Unit, onQabulOch: () -> Unit, v
     val kutish = remember { arrayOfNulls<CompletableDeferred<Uri?>>(1) }
     val tanlash = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> kutish[0]?.complete(uri); kutish[0] = null }
 
+    // Excel jurnal / oylik hisobot: native (token tasdig'i -> yechish -> SAF saqlash -> Disk).
+    val hujjatPl = remember(appCtx) { uz.anncorp.smeta.feature.xodim.AndroidHujjatPlatforma(appCtx, vm.api) }
+    val saqlash = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(uz.anncorp.smeta.feature.xodim.XLSX_MIME)) { hujjatPl.natija(it) }
+    androidx.compose.runtime.SideEffect { hujjatPl.launcher = { saqlash.launch(it) } }
     val ctx = remember(w?.companyId, lang, kod) {
         w?.let { p ->
             val tr = KTransport { path, method, body -> vm.api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
@@ -116,6 +120,7 @@ fun KabinetScreen(ilovaId: String, onBack: () -> Unit, onQabulOch: () -> Unit, v
                 api = KabinetApi(tr, p.companyId) { UUID.randomUUID().toString() },
                 t = { SiteI18n.t(it, lang) }, bugun = { LocalDate.now().toString() }, fayl = fayl,
                 openWeb = { k -> vm.ochVeb(k) { appCtx.brauzerdaOch(it) } }, qabulOch = onQabulOch,
+                hujjat = uz.anncorp.qurai.ui.kadr.KadrHujjat.yarat(tr, p.companyId, { UUID.randomUUID().toString() }, hujjatPl), kompaniyaNom = p.nom,
             )
         }
     }

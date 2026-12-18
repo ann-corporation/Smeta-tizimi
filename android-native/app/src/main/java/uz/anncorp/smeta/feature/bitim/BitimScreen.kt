@@ -218,6 +218,10 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, onKa
 private fun KabinetHost(kod: String, kompaniyaId: Long, vm: BitimViewModel, til: String, onOrqaga: () -> Unit) {
     val ctx = LocalContext.current
     val kabinetlar = remember { QobiqBitim.kabinetlar() }
+    // Bayonnoma (Excel): native (token tasdig'i -> yechish -> SAF saqlash -> Disk).
+    val hujjatPl = remember(ctx) { uz.anncorp.smeta.feature.xodim.AndroidHujjatPlatforma(ctx, vm.bff) }
+    val saqlash = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument(uz.anncorp.smeta.feature.xodim.XLSX_MIME)) { hujjatPl.natija(it) }
+    androidx.compose.runtime.SideEffect { hujjatPl.launcher = { saqlash.launch(it) } }
     val kabCtx = remember(kompaniyaId, til) {
         val tr = KTransport { path, method, body -> vm.bff.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
         KabCtx(
@@ -228,6 +232,7 @@ private fun KabinetHost(kod: String, kompaniyaId: Long, vm: BitimViewModel, til:
                     vm.ochVeb(QobiqBitim.biletYol(k), QobiqBitim.vebYol(k)) { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
                 }
             },
+            hujjat = uz.anncorp.qurai.ui.kadr.KadrHujjat.yarat(tr, kompaniyaId, { UUID.randomUUID().toString() }, hujjatPl),
         )
     }
     val nom = kabinetlar.firstOrNull { it.kod == kod }?.nom ?: kod

@@ -1,0 +1,256 @@
+{
+ "kirish": [
+  {
+   "obyekt_id": 1,
+   "obyekt_nom": "Navoiy bog‘ — 1-blok",
+   "aloqa_id": 2,
+   "ish_turi": "Beton ishlari",
+   "joy": "A-B/1-2, 3-qavat",
+   "holat": "yakunlandi",
+   "natija": "mos_emas",
+   "izoh": null,
+   "bandlar": [
+    {
+     "kod": "b1",
+     "nom": "Armatura qadami",
+     "natija": "mos_emas",
+     "izoh": "Qadam 250 mm; \"A\" o‘q"
+    },
+    {
+     "kod": "b2",
+     "nom": "Himoya qatlami",
+     "natija": "mos",
+     "izoh": ""
+    },
+    {
+     "kod": "b3",
+     "nom": "Kub namunalar",
+     "natija": "yoq",
+     "izoh": ""
+    }
+   ],
+   "predpisaniya_soni": 2,
+   "yaratildi": "2026-11-01T08:00:00Z",
+   "yakunlandi_vaqti": null,
+   "id": 12,
+   "sana": "2026-11-12"
+  },
+  {
+   "obyekt_id": 1,
+   "obyekt_nom": "Navoiy bog‘ — 1-blok",
+   "aloqa_id": 2,
+   "ish_turi": "Beton ishlari",
+   "joy": "A-B/1-2, 3-qavat",
+   "holat": "yakunlandi",
+   "natija": "mos",
+   "izoh": null,
+   "bandlar": [
+    {
+     "kod": "b1",
+     "nom": "Armatura qadami",
+     "natija": "mos",
+     "izoh": ""
+    },
+    {
+     "kod": "b2",
+     "nom": "Himoya qatlami",
+     "natija": "mos",
+     "izoh": ""
+    }
+   ],
+   "predpisaniya_soni": 0,
+   "yaratildi": "2026-11-01T08:00:00Z",
+   "yakunlandi_vaqti": null,
+   "id": 10,
+   "sana": "2026-11-12"
+  },
+  {
+   "obyekt_id": 1,
+   "obyekt_nom": "Navoiy bog‘ — 1-blok",
+   "aloqa_id": 2,
+   "ish_turi": "Beton ishlari",
+   "joy": "A-B/1-2, 3-qavat",
+   "holat": "qoralama",
+   "natija": null,
+   "izoh": null,
+   "bandlar": [
+    {
+     "kod": "b1",
+     "nom": "Armatura qadami",
+     "natija": "mos_emas",
+     "izoh": "x"
+    }
+   ],
+   "predpisaniya_soni": 1,
+   "yaratildi": "2026-11-01T08:00:00Z",
+   "yakunlandi_vaqti": null,
+   "id": 11,
+   "sana": "2026-11-05"
+  },
+  {
+   "obyekt_id": 1,
+   "obyekt_nom": null,
+   "aloqa_id": 2,
+   "ish_turi": "Suvoq va pardozlash",
+   "joy": null,
+   "holat": "yakunlandi",
+   "natija": "mos",
+   "izoh": null,
+   "bandlar": [],
+   "predpisaniya_soni": 0,
+   "yaratildi": "2026-11-01T08:00:00Z",
+   "yakunlandi_vaqti": null,
+   "id": 13,
+   "sana": "2026-11-20"
+  },
+  {
+   "obyekt_id": 1,
+   "obyekt_nom": "Navoiy bog‘ — 1-blok",
+   "aloqa_id": 2,
+   "ish_turi": "Qolip ishlari",
+   "joy": "A-B/1-2, 3-qavat",
+   "holat": "yakunlandi",
+   "natija": null,
+   "izoh": null,
+   "bandlar": [
+    {
+     "kod": "b1",
+     "nom": "Band",
+     "natija": "yoq",
+     "izoh": ""
+    }
+   ],
+   "predpisaniya_soni": 0,
+   "yaratildi": "2026-11-01T08:00:00Z",
+   "yakunlandi_vaqti": null,
+   "id": 14,
+   "sana": "2026-11-03"
+  }
+ ],
+ "davr": "01.11.2026 - 30.11.2026",
+ "inspektor": "Texnadzor «Nazorat» MChJ",
+ "faylNomi": "TEXNADZOR_ZHURNAL_PROVEROK_01.11.2026 - 30.11.2026.xlsx",
+ "qatorlar": [
+  {
+   "r": 1,
+   "k": [
+    "s:ЖУРНАЛ ПОСЕЩЕНИЙ И ПРОВЕРОК ТЕХНИЧЕСКОГО НАДЗОРА"
+   ]
+  },
+  {
+   "r": 2,
+   "k": [
+    "s:за период: 01.11.2026 - 30.11.2026"
+   ]
+  },
+  {
+   "r": 4,
+   "k": [
+    "s:Инспектор:",
+    "s:Texnadzor «Nazorat» MChJ"
+   ]
+  },
+  {
+   "r": 6,
+   "k": [
+    "s:№ п/п",
+    "s:Дата",
+    "s:Объект",
+    "s:Вид работ",
+    "s:Место (ось, этаж)",
+    "s:Проверено пунктов",
+    "s:Результат",
+    "s:Замечания (пункты с отклонением)",
+    "s:Предписаний выдано"
+   ]
+  },
+  {
+   "r": 7,
+   "k": [
+    "n:1",
+    "n:2",
+    "n:3",
+    "n:4",
+    "n:5",
+    "n:6",
+    "n:7",
+    "n:8",
+    "n:9"
+   ]
+  },
+  {
+   "r": 8,
+   "k": [
+    "n:1",
+    "s:03.11.2026",
+    "s:NAVOIY BOG‘ — 1-BLOK",
+    "s:QOLIP ISHLARI",
+    "s:A-B/1-2, 3-QAVAT",
+    "n:0"
+   ]
+  },
+  {
+   "r": 9,
+   "k": [
+    "n:2",
+    "s:12.11.2026",
+    "s:NAVOIY BOG‘ — 1-BLOK",
+    "s:BETON ISHLARI",
+    "s:A-B/1-2, 3-QAVAT",
+    "n:2",
+    "s:СООТВЕТСТВУЕТ"
+   ]
+  },
+  {
+   "r": 10,
+   "k": [
+    "n:3",
+    "s:12.11.2026",
+    "s:NAVOIY BOG‘ — 1-BLOK",
+    "s:BETON ISHLARI",
+    "s:A-B/1-2, 3-QAVAT",
+    "n:2",
+    "s:ВЫЯВЛЕНЫ ЗАМЕЧАНИЯ",
+    "s:ARMATURA QADAMI — QADAM 250 MM; \"A\" O‘Q",
+    "n:2"
+   ]
+  },
+  {
+   "r": 11,
+   "k": [
+    "n:4",
+    "s:20.11.2026",
+    "s:SUVOQ VA PARDOZLASH",
+    "n:0",
+    "s:СООТВЕТСТВУЕТ"
+   ]
+  },
+  {
+   "r": 13,
+   "k": [
+    "s:Всего проверок: 4; с замечаниями — 1; предписаний выдано — 2."
+   ]
+  },
+  {
+   "r": 15,
+   "k": [
+    "s:ТЕХНАДЗОР:  ________________________________________",
+    "s:____________________"
+   ]
+  },
+  {
+   "r": 16,
+   "k": [
+    "s:(наименование организации, должность, Ф.И.О.)",
+    "s:(подпись)",
+    "s:М.П."
+   ]
+  },
+  {
+   "r": 17,
+   "k": [
+    "s:Дата: «____» ____________ 20__ г."
+   ]
+  }
+ ]
+}
