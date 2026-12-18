@@ -61,6 +61,8 @@ class KadrContext(
     val bugunOy: () -> String,
     /** The site's Excel vedomost stays on the site: when set, a button opens it signed in. */
     val openWeb: (() -> Unit)? = null,
+    /** Native Excel vedomost (token confirm -> charge -> save). null = the platform has no file support: the web button stays. */
+    val hujjat: KadrHujjat? = null,
 )
 
 /** The sections of the Kadrlar group that live next to Xodimlar: code -> site tab label. */
@@ -720,7 +722,8 @@ private fun IshHaqiMazmun(ctx: KadrContext, oy: String, kpi: KadrKpi, reload: ()
             QButton(t("Hisoblash (qoralama)"), { bajar(OylikAmal.HISOBLA) }, kind = QButtonKind.Primary, loading = amal.busy)
             QButton(t("Tasdiqlash"), { sorov = OylikAmal.TASDIQLA }, enabled = !amal.busy && kpi.qatorlar.isNotEmpty())
             QButton(t("Qaytarish"), { sorov = OylikAmal.QAYTAR }, enabled = !amal.busy && kpi.tasdiqlanganSoni > 0)
-            ctx.openWeb?.let { QButton(t("Excel vedomost (saytda)"), it, kind = QButtonKind.Ghost) }
+            val hujjat = ctx.hujjat
+            if (hujjat != null) KadrVedomostTugma(ctx, hujjat, oy, kpi) else KadrVedomostSayt(ctx)
         }
         QHint(t("Tasdiqlash faqat to‘liq (noma’lum qismsiz) hisob uchun. Buxgalteriya provodkasi keyingi bosqichda ulanadi."))
         QHint(t("Donabay (naryad) puli naryad orqali alohida to‘langan: u ish haqiga qayta qo‘shilmaydi, naryad kunlari tabel bo‘yicha ikkinchi marta to‘lanmaydi."))
