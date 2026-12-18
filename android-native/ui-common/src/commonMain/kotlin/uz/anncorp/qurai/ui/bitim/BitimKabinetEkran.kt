@@ -42,7 +42,8 @@ import uz.anncorp.qurai.ui.theme.Q
 val BITIM_KABINET_NATIV = setOf("taqdimlar", "murojaatlar", "loyihachi")
 
 /** [api] = the cabinet API; [t] = the app translator (the key is the Uzbek text). The KContext of Kompaniya is reused only for its Yukla/Amal helpers. */
-class BContext(tr: uz.anncorp.qurai.ui.kompaniya.KTransport, kompaniyaId: Long, newOp: () -> String, val t: (String) -> String) {
+/** [openWeb] = opens the signed site page of a cabinet (`sahifa`): taqdim yuborish va taqdim qarori (qabul / rad / tuzatish) saytda qoladi. */
+class BContext(tr: uz.anncorp.qurai.ui.kompaniya.KTransport, kompaniyaId: Long, newOp: () -> String, val t: (String) -> String, val openWeb: (String) -> Unit) {
     val api = BitimKabinetApi(tr, kompaniyaId, newOp)
     internal val kctx = KContext(uz.anncorp.qurai.ui.kompaniya.KompaniyaApi(tr, kompaniyaId, newOp), "", false, false, t, { 0L })
 }
@@ -75,12 +76,10 @@ private fun TaqdimlarEkran(ctx: BContext) {
     val t = ctx.t
     var kelgan by remember { mutableStateOf(true) }
     var tanlangan by remember { mutableStateOf<Long?>(null) }
-    var yangi by remember { mutableStateOf(false) }
     var nonce by remember { mutableStateOf(0) }
     Text(t("Taqdimlar"), style = Q.type.titleMedium, color = Q.colors.text)
-    QTabs(listOf(true, false), kelgan, { if (it) t("Kelgan") else t("Yuborilgan") }, { kelgan = it; tanlangan = null; yangi = false })
-    if (!kelgan) QButton(if (yangi) t("Yopish") else t("Hujjat yuborish"), { yangi = !yangi }, kind = QButtonKind.Secondary)
-    if (yangi && !kelgan) TaqdimYuborForma(ctx) { yangi = false; nonce++ }
+    QTabs(listOf(true, false), kelgan, { if (it) t("Kelgan") else t("Yuborilgan") }, { kelgan = it; tanlangan = null })
+    if (!kelgan) QButton(t("Hujjat yuborish (saytda)"), { ctx.openWeb("taqdimlar") }, kind = QButtonKind.Secondary)
     val id = tanlangan
     if (id != null) {
         QButton(t("Orqaga"), { tanlangan = null }, kind = QButtonKind.Ghost)
@@ -120,45 +119,14 @@ private fun TaqdimTafsilotKo(ctx: BContext, d: BTaqdimTafsilot, onChanged: () ->
     if (x.butunlikOk == false) QNote(t("Hujjat yaxlitligi tekshiruvidan o‘tmagan: qabul qilib bo‘lmaydi."), tone = QTone.Warn)
     d.izohlar.forEach { QHint("${it.kim}: ${it.matn}") }
     AmalXabar(amal)
-    val qarorlar = taqdimQarorlari(x)
-    if (qarorlar.isNotEmpty()) {
-        QInput(izoh, { izoh = it }, Modifier.fillMaxWidth(), label = t("Izoh (rad / tuzatish uchun majburiy)"), singleLine = false, minLines = 2)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            qarorlar.forEach { q ->
-                val kerak = qarorIzohKerak(q) && izoh.trim().length < 3
-                QButton(qarorNomi(t, q), { amal.bajar(scope, ctx.kctx, "Qaror yuborildi.", { ctx.api.taqdimQaror(x.id, q, izoh) }, { onChanged() }) },
-                    kind = if (q == "qabul") QButtonKind.Primary else QButtonKind.Secondary, enabled = !amal.busy && !kerak, loading = amal.busy)
-            }
-        }
+    if (taqdimQarorlari(x).isNotEmpty()) {
+        QHint(t("Qaror (qabul / tuzatish / rad) saytda qabul qilinadi."))
+        QButton(t("Qaror berish (saytda)"), { ctx.openWeb("taqdimlar") }, kind = QButtonKind.Primary)
     }
+    if (taqdimQaytarishMumkin(x)) QInput(izoh, { izoh = it }, Modifier.fillMaxWidth(), label = t("Qaytarish sababi"))
     if (taqdimQaytarishMumkin(x)) QButton(t("Qaytarib olish"), { amal.bajar(scope, ctx.kctx, "Taqdim qaytarib olindi.", { ctx.api.taqdimQaytar(x.id, izoh.ifBlank { null }) }, { onChanged() }) }, enabled = !amal.busy)
     QInput(xabar, { xabar = it }, Modifier.fillMaxWidth(), label = t("Izoh qo‘shish"), singleLine = false, minLines = 2)
     QButton(t("Izoh yuborish"), { amal.bajar(scope, ctx.kctx, "Izoh yuborildi.", { ctx.api.taqdimIzoh(x.id, xabar) }, { xabar = ""; onChanged() }) }, enabled = !amal.busy && xabar.isNotBlank())
-}
-
-@Composable
-private fun TaqdimYuborForma(ctx: BContext, onDone: () -> Unit) {
-    val t = ctx.t
-    val scope = rememberCoroutineScope()
-    val amal = remember { Amal() }
-    var aloqa by remember { mutableStateOf<BAloqa?>(null) }
-    var resurs by remember { mutableStateOf(TAQDIM_RESURS.first()) }
-    var manba by remember { mutableStateOf("") }
-    var izoh by remember { mutableStateOf("") }
-    QPanel(Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Yukla(ctx.kctx, "aloqalar", { ctx.api.aloqalar() }) { list, _ ->
-                QSelect(aloqa, list.filter { it.holat.isEmpty() || it.holat == "faol" }, { it.nom }, { aloqa = it }, title = t("Tomon"), fill = true)
-            }
-            QSelect(resurs, TAQDIM_RESURS, { it.uppercase() }, { resurs = it }, title = t("Hujjat turi"), fill = true)
-            QInput(manba, { manba = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), label = t("Hujjat raqami (ID)"))
-            QInput(izoh, { izoh = it }, Modifier.fillMaxWidth(), label = t("Izoh"), singleLine = false, minLines = 2)
-            AmalXabar(amal)
-            val a = aloqa; val m = manba.toLongOrNull()
-            QButton(t("Yuborish"), { if (a != null && m != null) amal.bajar(scope, ctx.kctx, "Hujjat tomonga yuborildi.", { ctx.api.taqdimYubor(a.id, resurs, m, izoh) }, { onDone() }) },
-                kind = QButtonKind.Primary, enabled = !amal.busy && a != null && m != null && m > 0, loading = amal.busy)
-        }
-    }
 }
 
 // ------------------------------------------------------------------ murojaatlar

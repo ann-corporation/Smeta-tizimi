@@ -8,7 +8,6 @@ import uz.anncorp.qurai.ui.bitim.BBody
 import uz.anncorp.qurai.ui.bitim.BTaqdim
 import uz.anncorp.qurai.ui.bitim.BTekshir
 import uz.anncorp.qurai.ui.bitim.BitimKabinetApi
-import uz.anncorp.qurai.ui.bitim.qarorIzohKerak
 import uz.anncorp.qurai.ui.bitim.taqdimQarorlari
 import uz.anncorp.qurai.ui.bitim.taqdimQaytarishMumkin
 import uz.anncorp.qurai.ui.kompaniya.KFail
@@ -34,8 +33,6 @@ class BitimKabinetApiTest {
     private fun taqdim(kelgan: Boolean, holat: String, butunlik: Boolean? = null) = BTaqdim(1, "f2", 5, holat, null, "", "", null, kelgan, butunlik)
 
     @Test fun request_bodies_match_the_site() {
-        assertEquals(obj("""{"amal":"qaror","kompaniya_id":7,"taqdim_id":3,"qaror":"rad","izoh":"xato"}"""), BBody.qaror(7, 3, "rad", " xato "))
-        assertEquals(obj("""{"amal":"taqdim_yarat","kompaniya_id":7,"aloqa_id":2,"resurs":"f2","manba_id":9,"izoh":"x","operation_id":"o"}"""), BBody.taqdimYarat(7, 2, "f2", 9, "x", "o"))
         assertEquals(obj("""{"amal":"murojaat_yarat","kompaniya_id":7,"aloqa_id":2,"turi":"savol","sarlavha":"Sarlavha","muhimlik":"oddiy","operation_id":"o"}"""), BBody.murojaatYarat(7, 2, "savol", "Sarlavha", null, "oddiy", null, null, null, "o"))
         assertEquals(obj("""{"amal":"murojaat_javob","kompaniya_id":7,"murojaat_id":4,"matn":"ha"}"""), BBody.murojaatJavob(7, 4, "ha"))
         assertEquals(obj("""{"amal":"murojaat_qaror","kompaniya_id":7,"murojaat_id":4,"qaror":"yopish"}"""), BBody.murojaatQaror(7, 4, "yopish", null))
@@ -57,11 +54,11 @@ class BitimKabinetApiTest {
 
     @Test fun writes_post_and_failures_keep_their_kind() = runBlocking {
         val f = Fake(ok("""{"ok":true}"""))
-        assertIs<KOut.Ok<Unit>>(api(f).taqdimYubor(2, "f2", 9, null))
-        assertEquals("POST", f.method); assertEquals("/api/tomon", f.path); assertEquals("op-1", f.body!!["operation_id"].toString().trim('"'))
+        assertIs<KOut.Ok<Unit>>(api(f).murojaatJavob(2, "ha"))
+        assertEquals("POST", f.method); assertEquals("/api/tomon", f.path); assertEquals("murojaat_javob", f.body!!["amal"].toString().trim('"'))
         val off = api(Fake(KRes(0, null))).murojaatJavob(1, "ha")
         assertEquals(KFail.OFFLINE, (off as KOut.Fail).kind)
-        val su = api(Fake(KRes(403, Json.parseToJsonElement("""{"ok":false,"code":"STEP_UP_KERAK"}"""), "STEP_UP_KERAK"))).taqdimQaror(1, "qabul", null)
+        val su = api(Fake(KRes(403, Json.parseToJsonElement("""{"ok":false,"code":"STEP_UP_KERAK"}"""), "STEP_UP_KERAK"))).taqdimQaytar(1, null)
         assertEquals(KFail.STEP_UP, (su as KOut.Fail).kind)
         val lo = Fake(ok("""{"ok":true}"""))
         api(lo).toplamSaqla(2, 3, "PD", "AR", "1", null)
@@ -74,7 +71,6 @@ class BitimKabinetApiTest {
         assertFalse("qabul" in taqdimQarorlari(taqdim(true, "yuborilgan", false)))
         assertTrue(taqdimQarorlari(taqdim(false, "yuborilgan")).isEmpty()); assertTrue(taqdimQarorlari(taqdim(true, "qabul")).isEmpty())
         assertTrue(taqdimQaytarishMumkin(taqdim(false, "yuborilgan"))); assertFalse(taqdimQaytarishMumkin(taqdim(true, "yuborilgan")))
-        assertTrue(qarorIzohKerak("rad")); assertFalse(qarorIzohKerak("qabul"))
         assertNull(BTekshir.sarlavha("abc")); assertEquals("Sarlavha kamida 3 belgi", BTekshir.sarlavha("ab"))
     }
 }

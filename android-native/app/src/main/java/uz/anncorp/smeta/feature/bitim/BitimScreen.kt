@@ -165,7 +165,7 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, vm: 
 
     val kEkran = kabinetEkran
     if (kEkran != null && kompaniyaId != null) {
-        val bctx = remember(kompaniyaId, til) { BContext(vm.transport(), kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, til) }) }
+        val bctx = remember(kompaniyaId, til) { BContext(vm.transport(), kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, til) }) { sahifa -> kabinetlar.firstOrNull { it.sahifa == sahifa }?.let { k -> (BitimTab.nishon(k, emptySet()) as? BitimTab.Nishon.Veb)?.let { n -> vm.ochVeb(n.biletYol, n.vebYol) { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } } } } }
         BackHandler { kabinetEkran = null }
         Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
             QButton(matn.orqaga, { kabinetEkran = null }, modifier = Modifier.padding(8.dp), kind = QButtonKind.Ghost)

@@ -46,18 +46,11 @@ data class BSanoq(val kalit: String, val son: Long?)
 data class BBugun(val sanoq: List<BSanoq>)
 
 object BBody {
-    fun qaror(k: Long, taqdimId: Long, qaror: String, izoh: String?) = buildJsonObject {
-        put("amal", "qaror"); put("kompaniya_id", k); put("taqdim_id", taqdimId); put("qaror", qaror); if (!izoh.isNullOrBlank()) put("izoh", izoh.trim())
-    }
     fun taqdimQaytar(k: Long, taqdimId: Long, sabab: String?) = buildJsonObject {
         put("amal", "taqdim_qaytar"); put("kompaniya_id", k); put("taqdim_id", taqdimId); if (!sabab.isNullOrBlank()) put("sabab", sabab.trim())
     }
     fun taqdimIzoh(k: Long, taqdimId: Long, matn: String) = buildJsonObject {
         put("amal", "izoh"); put("kompaniya_id", k); put("taqdim_id", taqdimId); put("matn", matn.trim())
-    }
-    fun taqdimYarat(k: Long, aloqaId: Long, resurs: String, manbaId: Long, izoh: String?, op: String) = buildJsonObject {
-        put("amal", "taqdim_yarat"); put("kompaniya_id", k); put("aloqa_id", aloqaId); put("resurs", resurs); put("manba_id", manbaId)
-        if (!izoh.isNullOrBlank()) put("izoh", izoh.trim()); put("operation_id", op)
     }
     fun murojaatYarat(k: Long, aloqaId: Long, turi: String, sarlavha: String, matn: String?, muhimlik: String, muddat: String?, obyektId: Long?, joy: String?, op: String) = buildJsonObject {
         put("amal", "murojaat_yarat"); put("kompaniya_id", k); put("aloqa_id", aloqaId); put("turi", turi); put("sarlavha", sarlavha.trim())
@@ -95,8 +88,6 @@ object BBody {
     }
 }
 
-/** Taqdim resource keys the site sends for "Hujjatni yuborish" (frontend `resurslarOl`); free text is not allowed, the server checks the key. */
-val TAQDIM_RESURS = listOf("f2", "aosr", "akt", "forma3")
 val MUHIMLIK = listOf("past", "oddiy", "yuqori", "kritik")
 val TAKLIF_TURI = listOf("qoshimcha", "zamena", "olib_tashlash", "hajm")
 val CHIZMA_BOSQICH = listOf("PD", "RD")
@@ -120,10 +111,8 @@ class BitimKabinetApi(private val tr: KTransport, private val k: Long, private v
         val t = taqdim(o["taqdim"].obj() ?: o, kelgan) ?: return@out null
         BTaqdimTafsilot(t, (o["izohlar"].arr() ?: JsonArray(emptyList())).mapNotNull { it.obj() }.map { BIzoh(it["kim"].str() ?: it["muallif"].str() ?: "", it["matn"].str() ?: "", it["vaqt"].str() ?: it["yaratilgan"].str()) }, o["sabab"].str())
     }
-    suspend fun taqdimQaror(id: Long, qaror: String, izoh: String?) = unit(post(BBody.qaror(k, id, qaror, izoh)))
     suspend fun taqdimQaytar(id: Long, sabab: String?) = unit(post(BBody.taqdimQaytar(k, id, sabab)))
     suspend fun taqdimIzoh(id: Long, matn: String) = unit(post(BBody.taqdimIzoh(k, id, matn)))
-    suspend fun taqdimYubor(aloqaId: Long, resurs: String, manbaId: Long, izoh: String?) = unit(post(BBody.taqdimYarat(k, aloqaId, resurs, manbaId, izoh, newOp())))
 
     suspend fun murojaatlar(menga: Boolean, holat: String? = null): KOut<List<BMurojaat>> =
         tget("bolim=murojaatlar&yonalish=${if (menga) "menga" else "mendan"}" + (holat?.let { "&holat=" + urlKod(it) } ?: "")).out { o -> o.list().mapNotNull(::murojaat) }
@@ -184,4 +173,3 @@ object BTekshir {
 fun taqdimQarorlari(t: BTaqdim): List<String> =
     if (t.kelgan && (t.holat == "yuborilgan" || t.holat == "ko_rilmoqda")) buildList { if (t.holat == "yuborilgan") add("korilmoqda"); if (t.butunlikOk != false) add("qabul"); add("tuzatish"); add("rad") } else emptyList()
 fun taqdimQaytarishMumkin(t: BTaqdim) = !t.kelgan && t.holat == "yuborilgan"
-fun qarorIzohKerak(qaror: String) = qaror == "rad" || qaror == "tuzatish"
