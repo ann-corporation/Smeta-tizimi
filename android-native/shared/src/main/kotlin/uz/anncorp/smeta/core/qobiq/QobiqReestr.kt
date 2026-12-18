@@ -148,7 +148,19 @@ object QobiqIlova {
         "chizmalar" to null,
         "solishtiruv" to null,
         "dashboard" to null,      // rahbar paneli: Android'da alohida ekran, umumiy nav bandi yo'q
+        // Bitim kabinetlari (`bitimKabinetlar`): ikkala ilovada ham o'z ekrani bor (ui-common `kabinet`), Bitim tabidan ochiladi.
+        "nazorat" to "nazorat",
+        "nazorat/tekshiruv" to "nazorat-tekshiruv",
+        "nazorat/jurnal" to "nazorat-jurnal",
+        "zakazchik" to "zakazchik",
+        "laboratoriya" to "laboratoriya",
     )
+
+    /**
+     * ILOVA_ID dagi bitim kabinetlari ekranlari: ular umumiy navigatsiyaning (QNav) bandi EMAS, Bitim tabi ichidan ochiladi
+     * (`BitimTab.nishon` -> Nativ). `QobiqNavMoslikTest` QNav'da bo'lmagan id ni faqat shu ro'yxatda bo'lsa qabul qiladi.
+     */
+    val BITIM_KABINET_IDLARI: Set<String> = setOf("nazorat", "nazorat-tekshiruv", "nazorat-jurnal", "zakazchik", "laboratoriya")
 
     /**
      * Sayt sahifa kaliti -> Android `ModuleCatalog` kodi (`app/.../core/data/Modules.kt`). `null` — Android'da bunday modul yo'q

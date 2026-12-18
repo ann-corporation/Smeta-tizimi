@@ -9,8 +9,21 @@ import uz.anncorp.smeta.core.qobiq.QobiqIlova
 class QobiqNavMoslikTest {
     @Test fun ilova_idlari_umumiy_navigatsiyada_bor() {
         val navIds = QNav.sections.flatMap { s -> s.items.map { it.id } }.toSet()
-        val yoq = QobiqIlova.ILOVA_ID.values.filterNotNull().toSet() - navIds
+        // Bitim kabinetlari QNav bandi emas: Bitim tabidan ochiladi, shuning uchun alohida ro'yxatda (QobiqIlova.BITIM_KABINET_IDLARI) va Windows'da albatta Mod bo'lishi shart.
+        val yoq = QobiqIlova.ILOVA_ID.values.filterNotNull().toSet() - navIds - QobiqIlova.BITIM_KABINET_IDLARI
         assertTrue("QNav da yo'q ilova id lari: $yoq", yoq.isEmpty())
+    }
+
+    @Test fun bitim_kabinetlari_windowsda_oz_ekraniga_ega() {
+        val yoq = QobiqIlova.BITIM_KABINET_IDLARI - Mod.ids
+        assertTrue("Mod da yo'q bitim kabinetlari: $yoq", yoq.isEmpty())
+        // Reestrdagi shu 5 kabinet ILOVA_ID orqali ro'yxatga boradi va bitim tabida Nativ bo'ladi (jim web'ga tushib qolmaydi).
+        val sahifalar = listOf("nazorat", "nazorat/tekshiruv", "nazorat/jurnal", "zakazchik", "laboratoriya")
+        val reestrda = QobiqIlova.reestr.bitimKabinetlar.royxat.map { it.sahifa }.toSet()
+        sahifalar.forEach { k ->
+            assertTrue("reestrda yo'q: $k", k in reestrda)
+            assertTrue("ILOVA_ID: $k -> ${QobiqIlova.ilovaId(k)}", QobiqIlova.ilovaId(k) in QobiqIlova.BITIM_KABINET_IDLARI)
+        }
     }
 
     /** F2: Shell.kt aynan obyektTablariIlovada ni ko'rsatadi: saytdagi tablar (Boshqa plitkalari alohida tab) hammasi o'z ekranida, Bitimlar bundan mustasno (vebda). */
