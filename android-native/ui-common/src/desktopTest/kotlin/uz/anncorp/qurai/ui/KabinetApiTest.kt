@@ -232,8 +232,11 @@ class KabinetApiTest {
             KabBody.tenderGolib(7, 3, 6, listOf(4L to listOf(1L, 2L)), "eng yaxshi narx", true, "o"),
         )
         assertEquals(
-            obj("""{"amal":"tender_saqla_v1","kompaniya_id":7,"operation_id":"o","rfq_id":null,"kutilgan_versiya":null,"tur":"material","doira":"ochiq","qabul_kompaniya_idlar":null,"obyekt_id":null,"muddat":null,"maydonlar":{"sarlavha":"Sement"},"qatorlar":[{"nom":"Sement","birlik":"t","miqdor":5.0}]}"""),
-            KabBody.tenderSaqla(7, null, null, "material", "ochiq", null, "Sement", "", "", null, listOf(TQatorYozuv("Sement", "t", 5.0)), "o"),
+            obj("""{"amal":"tender_saqla_v1","kompaniya_id":7,"operation_id":"o","rfq_id":null,"kutilgan_versiya":null,"tur":"material","doira":"ochiq","qabul_kompaniya_idlar":null,"obyekt_id":null,"muddat":null,
+                "maydonlar":{"sarlavha":"Sement","byudjet_qqs_bilan":null,"byudjet_korsatish":false,"qqs_foiz":12.0,"valyuta":"UZS","baholash_usuli":"narx","meyor":{},"savol_muddat":null},
+                "qatorlar":[{"nom":"Sement","birlik":"t","miqdor":5.0}]}"""),
+            KabBody.tenderSaqla(7, uz.anncorp.qurai.ui.kabinet.TSaqla(null, null, "material", "ochiq", null, null, null, "Sement", null, null, false, 12.0, "UZS", "narx", emptyMap(), null, null,
+                listOf(TQatorYozuv("Sement", "t", 5.0))), "o"),
         )
     }
 
@@ -248,8 +251,12 @@ class KabinetApiTest {
             KabBody.buyurtmaOlish(7, 1, 3, "Ombor 2", "o"),
         )
         assertEquals(
-            obj("""{"amal":"lot_smetadan","kompaniya_id":7,"data":{"obyekt_id":9,"tur":"material","doira":"ochiq","muddat":"2026-12-30T23:59:00+05:00","nom":"Lot"},"operation_id":"o"}"""),
-            KabBody.p1("lot_smetadan", 7, KabBody.lotSmetadan(9, "material", "ochiq", "2026-12-30T23:59:00+05:00", "Lot", ""), "o"),
+            obj("""{"amal":"lot_smetadan","kompaniya_id":7,"data":{"obyekt_id":9,"bolim_id":null,"tur":"material","doira":"ochiq","muddat":"2026-12-30T23:59:00+05:00","nom":"Lot"},"operation_id":"o"}"""),
+            KabBody.p1("lot_smetadan", 7, KabBody.lotSmetadan(9, null, "material", "ochiq", "2026-12-30T23:59:00+05:00", "Lot", ""), "o"),
+        )
+        assertEquals(
+            obj("""{"amal":"lot_smetadan","kompaniya_id":7,"data":{"obyekt_id":9,"bolim_id":41,"tur":"subpudrat","doira":"taklif","muddat":"2026-12-30T23:59:00+05:00","nom":"Lot"},"operation_id":"o"}"""),
+            KabBody.p1("lot_smetadan", 7, KabBody.lotSmetadan(9, 41, "subpudrat", "taklif", "2026-12-30T23:59:00+05:00", "Lot", ""), "o"),
         )
         assertEquals(obj("""{"amal":"ish_qadam","kompaniya_id":7,"data":{"rfq_id":3,"qadam":"topshiriq"},"operation_id":"o"}"""),
             KabBody.p1("ish_qadam", 7, obj("""{"rfq_id":3,"qadam":"topshiriq"}"""), "o"))
