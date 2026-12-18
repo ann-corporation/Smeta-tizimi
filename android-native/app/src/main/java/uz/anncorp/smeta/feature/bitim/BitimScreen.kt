@@ -7,6 +7,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import uz.anncorp.qurai.ui.bitim.BITIM_KABINET_NATIV
+import uz.anncorp.qurai.ui.bitim.BContext
+import uz.anncorp.qurai.ui.bitim.BitimKabinetEkran
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import uz.anncorp.qurai.ui.components.QButton
@@ -76,6 +81,9 @@ class BitimViewModel @Inject constructor(@ApplicationContext app: Context, priva
     val ekran = BitimEkran(BitimKlient(api), viewModelScope)
     private val base = BuildConfig.API_BASE_URL
 
+    /** taqdimlar / murojaatlar / loyihachi native kabinetlari uchun: mavjud BFF (Bearer + step-up ApiClient ichida). */
+    fun transport() = KTransport { path, method, body -> api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
+
     /** Imzolangan veb sahifa (bir martalik bilet, bo'lmasa oddiy sahifa): chat qatorlari bilan bir xil qoida. */
     fun ochVeb(biletYol: String, vebYol: String, och: (String) -> Unit) {
         if (demo) { och(base.trimEnd('/') + vebYol); return }
@@ -118,14 +126,15 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, onKa
     val kabinetlar = remember { QobiqBitim.kabinetlar() }
     LaunchedEffect(kompaniyaId, kabinet) { if (!vm.demo) ekran.ochish(kompaniyaId, kabinet) }
 
-    // Native kabinet (subpudratchi, subpudrat, yetkazuvchi, tender, tender-ochiq): shu ekran ichida ochiladi, «Orqaga» bitimga qaytaradi.
+    // Native kabinet (hamma 13 bitim kabineti): shu ekran ichida ochiladi, «Orqaga» bitimga qaytaradi. Faqat nazorat/tekshiruv/jurnal/zakazchik/laboratoriya — onKabinet (KabinetScreen).
     var nativKod by rememberSaveable { mutableStateOf<String?>(null) }
-    fun nativMi(kod: String) = kabinetlar.firstOrNull { it.kod == kod }?.let { BitimTab.nishon(it, QobiqIlova.BITIM_KABINET_IDLARI) is BitimTab.Nishon.Nativ } == true
+    val nativIdlar = QobiqIlova.BITIM_NATIV_HAMMASI
+    fun nativMi(kod: String) = kabinetlar.firstOrNull { it.kod == kod }?.let { BitimTab.nishon(it, nativIdlar) is BitimTab.Nishon.Nativ } == true
     fun ochKabinet(kod: String) {
         val k = kabinetlar.firstOrNull { it.kod == kod } ?: return
-        when (val n = BitimTab.nishon(k, QobiqIlova.BITIM_KABINET_IDLARI)) {
-            // Hamma bitim kabinetlari native (QobiqIlova.BITIM_KABINET_IDLARI): KABINET_NATIV dagilar shu ekran ichida, nazorat/tekshiruv/jurnal/zakazchik/laboratoriya — onKabinet (KabinetScreen).
-            is BitimTab.Nishon.Nativ -> if (n.ilovaId in KABINET_NATIV) { if (kompaniyaId != null) nativKod = n.ilovaId } else onKabinet(n.ilovaId)
+        when (val n = BitimTab.nishon(k, nativIdlar)) {
+            // QobiqIlova.BITIM_NATIV_HAMMASI: KABINET_NATIV (subpudrat/tender) va BITIM_KABINET_NATIV (taqdimlar/murojaatlar/loyihachi) shu ekran ichida; qolgani (5 ta) — onKabinet.
+            is BitimTab.Nishon.Nativ -> if (n.ilovaId in KABINET_NATIV || n.ilovaId in BITIM_KABINET_NATIV) { if (kompaniyaId != null) nativKod = n.ilovaId } else onKabinet(n.ilovaId)
             is BitimTab.Nishon.Veb -> vm.ochVeb(n.biletYol, n.vebYol) { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         }
     }
@@ -172,10 +181,15 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, onKa
     val nk = nativKod
     if (nk != null && kompaniyaId != null) {
         BackHandler { nativKod = null }
-        KabinetHost(nk, kompaniyaId, vm, til) { nativKod = null }
+        if (nk in BITIM_KABINET_NATIV) {
+            val bctx = remember(kompaniyaId, til) { BContext(vm.transport(), kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, til) }) { sahifa -> kabinetlar.firstOrNull { it.sahifa == sahifa }?.let { k -> (BitimTab.nishon(k, emptySet()) as? BitimTab.Nishon.Veb)?.let { n -> vm.ochVeb(n.biletYol, n.vebYol) { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } } } } }
+            Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+                QButton(matn.orqaga, { nativKod = null }, modifier = Modifier.padding(8.dp), kind = QButtonKind.Ghost)
+                BitimKabinetEkran(nk, bctx)
+            }
+        } else KabinetHost(nk, kompaniyaId, vm, til) { nativKod = null }
         return
     }
-
     QBitimOyna(
         tanlangan = h.tanlangan != null, matn = matn,
         royxat = {

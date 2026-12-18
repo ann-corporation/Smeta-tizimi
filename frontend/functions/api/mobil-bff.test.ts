@@ -205,7 +205,18 @@ describe('mobil BFF: P10 profile, sessions, texnadzor, notification preferences'
   });
   it('texnadzor decisions: nazorat_qaror (+ remark) allowed; grants, payments, invites refused', async () => {
     await notTarget(await bff('/api/tomon', 'POST', { amal: 'nazorat_qaror', kompaniya_id: 8, taqdim_id: 3, qaror: 'rad', izoh: 'Armatura qadami noto\'g\'ri' }));
-    for (const amal of ['taklif', 'kod_qabul', 'qaror', 'grant_saqla', 'tolov_qaror', 'taqdim_yarat', 'vakolat_ber', 'ichki_qaror', '']) expect((await bff('/api/tomon', 'POST', { amal })).status).toBe(400);
+    for (const amal of ['taklif', 'kod_qabul', 'grant_saqla', 'tolov_qaror', 'taqdim_yarat', 'vakolat_ber', 'qaror', 'ichki_qaror', 'murojaat_hujjat', 'qator_izoh_hal', '']) expect((await bff('/api/tomon', 'POST', { amal })).status).toBe(400);
+  });
+  it('bitim cabinets: taqdimlar / murojaatlar read sections and write actions are reachable, the rest of /api/tomon is not', async () => {
+    for (const bolim of ['taqdimlar', 'taqdim', 'aloqalar', 'murojaatlar', 'murojaat', 'murojaat_turlari', 'obyektlar']) await notTarget(await bff(`/api/tomon?bolim=${bolim}&kompaniya_id=8`));
+    for (const amal of ['taqdim_qaytar', 'murojaat_yarat', 'murojaat_javob', 'murojaat_qaror', 'murojaat_bekor']) await notTarget(await bff('/api/tomon', 'POST', { amal, kompaniya_id: 8 }));
+  });
+  it('loyihachi: chizma reads + the five native writes only; edit / link / PTO decision stay web-only', async () => {
+    for (const bolim of ['royxat', 'takliflar', 'taasir', 'bugun']) await notTarget(await bff(`/api/loyihachi?bolim=${bolim}&kompaniya_id=8`));
+    for (const amal of ['toplam_saqla', 'revizya_yarat', 'taklif_yoz', 'chiqar', 'bekor']) await notTarget(await bff('/api/loyihachi', 'POST', { amal, kompaniya_id: 8 }));
+    for (const amal of ['revizya_tahrir', 'boglash', 'taklif_pto', 'qaror', '']) expect((await bff('/api/loyihachi', 'POST', { amal, kompaniya_id: 8 })).status).toBe(400);
+    expect((await bff('/api/loyihachi?bolim=x&kompaniya_id=8')).status).toBe(400);
+    expect(MOBIL_PATH.test('/api/loyihachi?bolim=royxat&kompaniya_id=8')).toBe(true);
   });
   it('hujjat-paket: baho/yig POST va amal=ol GET faqat', async () => {
     await notTarget(await bff('/api/hujjat-paket', 'POST', { amal: 'baho', kompaniya_id: 8 }));
