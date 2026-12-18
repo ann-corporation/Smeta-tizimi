@@ -80,7 +80,7 @@ fun KabinetScreen(ilovaId: String, onBack: () -> Unit, onQabulOch: () -> Unit, v
 
     // Excel jurnal / oylik hisobot: native (token tasdig'i -> yechish -> SAF saqlash -> Disk).
     val hujjatPl = remember(appCtx) { uz.anncorp.smeta.feature.xodim.AndroidHujjatPlatforma(appCtx, vm.api) }
-    val saqlash = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(uz.anncorp.smeta.feature.xodim.XLSX_MIME)) { hujjatPl.natija(it) }
+    val saqlash = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument(uz.anncorp.smeta.feature.xodim.XLSX_MIME)) { hujjatPl.natija(it) }
     androidx.compose.runtime.SideEffect { hujjatPl.launcher = { saqlash.launch(it) } }
     val ctx = remember(w?.companyId, lang, kod, fayl) {
         w?.let { p ->
