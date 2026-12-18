@@ -44,8 +44,9 @@ import uz.anncorp.qurai.ui.theme.Q
 /*
  * «AOSR» of the site (`/admin/aosr`, TestAosr.tsx) as ONE Compose screen for Windows and Android: register of the object's acts, create / edit (work picker,
  * dates, materials, commission), commission autofill, signature status (draft / sent to the counterparty / signed on paper / approved), attaching the PDF or
- * the signed scan (native file picker), sending to the customer. The act's PDF / Excel blank is built by the site (client-side); the app does not
- * lay out documents. Every write is online only; a step-up is the app's existing confirm inside the transport.
+ * the signed scan (native file picker), sending to the customer; the register in the site's smeta-section order; bulk linking suggestions; lab test
+ * requests; the object's signers; the drawings of an act; the act blank / print book as PDF (token flow of the site). The Excel template is not here
+ * (the xlsx writer comes with the generator branch). Every write is online only; a step-up is the app's existing confirm inside the transport.
  */
 
 class AosrObyekt(val id: Long, val nom: String)
@@ -64,6 +65,17 @@ class AosrContext(
     val pickFile: suspend () -> AosrFayl?,
     /** Opens a site page (signed one-time link) by its /admin/... path: the customer submission stays on the site. */
     val openWeb: ((String) -> Unit)? = null,
+    /** Company name: the blank's organisation when the commission has none (`smoNomi` of the site). */
+    val kompaniyaNom: String = "",
+    /** Lays out and writes the act blank / print book PDF (platform code: `:shared` layout + Android PdfDocument or the JVM writer); null = not available. */
+    val pdf: AosrPdfYasovchi? = null,
+    /** Saves the file for the user and opens / shares it (Windows: Documents\QURAI + open; Android: share sheet); false = not delivered. */
+    val saveFile: (suspend (name: String, mime: String, bytes: ByteArray) -> Boolean)? = null,
+    /**
+     * The device BFF opens the lab `aosr_holat` read and the `sorov_yarat` write. They are on the BFF's rejected list (mobil-bff.test.ts) and are NOT opened by this
+     * change: while false the screen lists the requests already sent (`royxat`, open) and the «Sinov so‘rovi» button opens the site page.
+     */
+    val labSorov: Boolean = false,
 )
 
 private fun holatTone(h: String) = when (h) { "tasdiqlangan" -> QTone.Ok; "qogoz" -> QTone.Info; "bekor" -> QTone.Danger; else -> QTone.Neutral }
@@ -86,6 +98,7 @@ private sealed interface Rejim {
     data object Royxat : Rejim
     data class Forma(val f: AosrForma, val tanlangan: List<AosrIsh>) : Rejim
     data object Ishlar : Rejim
+    data object Taklif : Rejim
 }
 
 @Composable
@@ -100,11 +113,28 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
     var rejim by remember { mutableStateOf<Rejim>(Rejim.Royxat) }
     var xabar by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var tartibMeta by remember { mutableStateOf<Map<Long, AosrTartibMeta>>(emptyMap()) }
+    var tartibXato by remember { mutableStateOf(false) }
+    var qatorMeta by remember { mutableStateOf<List<AosrQatorMeta>>(emptyList()) }
+    var sinov by remember { mutableStateOf<Map<Long, AosrSinovHolati>>(emptyMap()) }
     LaunchedEffect(o.id, nonce) {
         akts = null
-        akts = c.api.akts(o.id)
+        val a = c.api.akts(o.id)
+        akts = a
+        // Register order of the site: smeta section (from the section tree and the acts' linked rows) -> work date -> number. Without the tree it is by date.
+        tartibMeta = emptyMap(); tartibXato = false
+        if (a is KOut.Ok && a.v.isNotEmpty()) {
+            val m = c.api.qatorMeta(o.id)
+            val b = c.api.aktQatorlari(a.v.map { it.id })
+            if (m is KOut.Ok && b is KOut.Ok) {
+                qatorMeta = m.v
+                val rz = aosrRazdelXaritasi(m.v)
+                tartibMeta = a.v.associate { x -> x.id to aosrTartibMeta(x, b.v[x.id]?.keys?.toList().orEmpty(), rz) }
+            } else tartibXato = true
+        }
         sana = (c.api.sana(o.id) as? KOut.Ok)?.v
         taqdim = (c.api.taqdimlar() as? KOut.Ok)?.v.orEmpty()
+        sinov = if (c.labSorov) (c.api.sinovHolatlari(o.id) as? KOut.Ok)?.v.orEmpty() else emptyMap()
     }
     val yoza = aosrYozaOladi(c.role)
     val bugun = bugunToshkent(c.nowMillis())
@@ -117,13 +147,24 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
             LaunchedEffect(o.id) { if (ishlar == null) ishlar = c.api.ishlar(o.id) }
             AosrIshTanlash(c, ishlar, onBack = { rejim = Rejim.Royxat }) { sel -> rejim = Rejim.Forma(aosrYangiForma(list, bugun, sel), sel) }
         }
-        is Rejim.Forma -> AosrFormaEkran(c, o, r.f, r.tanlangan, list, r.f.id?.let { taqdim[it] }, bugun, yoza, onBack = { rejim = Rejim.Royxat }) { msg -> xabar = true to msg; rejim = Rejim.Royxat; reload() }
+        Rejim.Taklif -> {
+            LaunchedEffect(o.id, nonce) { if (ishlar == null) ishlar = c.api.ishlar(o.id) }
+            when (val w = ishlar) {
+                null -> QLoading()
+                is KOut.Fail -> { QButton(t("Orqaga"), { rejim = Rejim.Royxat }, kind = QButtonKind.Ghost); QNote(w.matn(t), tone = QTone.Danger) }
+                is KOut.Ok -> AosrTaklifEkran(c, list, qatorMeta, w.v, onBack = { rejim = Rejim.Royxat }) { msg -> xabar = true to msg; ishlar = null; reload() }
+            }
+        }
+        is Rejim.Forma -> AosrFormaEkran(c, o, r.f, r.tanlangan, list, r.f.id?.let { taqdim[it] }, bugun, yoza, r.f.id?.let { sinov[it] }, onBack = { rejim = Rejim.Royxat }) { msg -> xabar = true to msg; rejim = Rejim.Royxat; reload() }
         Rejim.Royxat -> {
             var holat by remember { mutableStateOf("") }
             var query by remember { mutableStateOf("") }
             var bekorKorsat by remember { mutableStateOf(false) }
             var sanaOchiq by remember { mutableStateOf(false) }
             var toldirTasdiq by remember { mutableStateOf<AosrToldir?>(null) }
+            var imzochiOchiq by remember { mutableStateOf(false) }
+            var kitobOchiq by remember { mutableStateOf(false) }
+            var sanasizKitob by remember { mutableStateOf(false) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (yoza) {
                     QButton(t("Yangi akt"), { rejim = Rejim.Forma(aosrYangiForma(list, bugun), emptyList()) }, kind = QButtonKind.Primary)
@@ -131,6 +172,20 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
                 }
                 QButton(t("Yangilash"), { reload() }, kind = QButtonKind.Ghost)
             }
+            val boglanmagan = aosrBoglanmaganAktlar(list).size
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (yoza && boglanmagan > 0) QButton(t("Smeta qatoriga bog‘lash ({n})").replace("{n}", boglanmagan.toString()), { rejim = Rejim.Taklif })
+                if (yoza) QButton(t("Imzochilar"), { imzochiOchiq = true }, kind = QButtonKind.Secondary)
+                if (c.pdf != null && list.isNotEmpty()) QButton(t("Pechat kitobi (PDF)"), { kitobOchiq = true }, kind = QButtonKind.Secondary, loading = busy)
+            }
+            val raqamlar = aosrRaqamTekshiruv(list.filter { it.holat != "bekor" })
+            if (raqamlar.yoq.isNotEmpty() || raqamlar.takror.isNotEmpty()) QHint(
+                listOfNotNull(
+                    raqamlar.yoq.takeIf { it.isNotEmpty() }?.let { t("Raqam oraliqlari yo‘q") + ": " + it.take(30).joinToString(", ") },
+                    raqamlar.takror.takeIf { it.isNotEmpty() }?.let { t("Takroriy raqamlar") + ": " + it.joinToString(", ") },
+                ).joinToString(" · "),
+            )
+            if (tartibXato) QHint(t("Smeta bo‘limlari tartibi yuklanmadi — akt sanasi bo‘yicha ko‘rsatilmoqda."))
             sana?.let { s ->
                 if (s.jami != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(t("Sana tekshiruvi:"), style = Q.type.bodySmall, color = Q.colors.textMute)
@@ -172,6 +227,21 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
                     }
                 }) { QHint(t("{n} ta aktning bo‘sh komissiyasi obyekt imzochilari bilan to‘ldiriladi (mavjud komissiya o‘zgarmaydi, tasdiqlangan aktlarga tegilmaydi).").replace("{n}", n.toldirildi.toString())) }
             }
+            if (imzochiOchiq) AosrImzochiDialog(c, o, { imzochiOchiq = false }) { _, _, _ -> imzochiOchiq = false; xabar = true to t("✓ Imzochi obyekt uchun saqlandi") }
+            if (kitobOchiq) QDialog(t("Pechat kitobi (PDF)"), { kitobOchiq = false }, confirm = t("Yuklab olish"), confirmEnabled = !busy, onConfirm = {
+                kitobOchiq = false; busy = true; xabar = null
+                scope.launch {
+                    val royxat = aosrKitobAktlari(list, tartibMeta)
+                    xabar = if (royxat.isEmpty()) false to t("Paket uchun akt yo‘q") else pdfBer(c, o, royxat, true, sanasizKitob, bugun, null)
+                    busy = false
+                }
+            }) {
+                QHint(t("Bitta PDF: har akt alohida sahifada, smeta bo‘limlari tartibida (avto-qoralamalar kirmaydi)."))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Checkbox(sanasizKitob, { sanasizKitob = it })
+                    Text(t("Sanasiz chop (sanalar bo‘sh qoladi)"), style = Q.type.bodySmall, color = Q.colors.text)
+                }
+            }
             QSearchField(query, { query = it }, Modifier.fillMaxWidth(), t("Raqam yoki ish nomi"))
             val cnt = aosrHolatlarSoni(list)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -185,14 +255,17 @@ private fun AosrObyektEkran(c: AosrContext, o: AosrObyekt) {
                 null -> QLoading()
                 is KOut.Fail -> QNote(a.matn(t), tone = if (a.kind == KFail.OFFLINE) QTone.Warn else QTone.Danger)
                 is KOut.Ok -> {
-                    val shown = aosrTartibla(aosrFiltr(a.v, holat, query, bekorKorsat))
+                    val shown = aosrTartibla(aosrFiltr(a.v, holat, query, bekorKorsat), tartibMeta)
                     if (shown.isEmpty()) QEmpty(t("Akt yo‘q — «Ishlardan akt» bilan yarating"))
                     else LazyColumn(Modifier.heightIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         items(shown, key = { it.id }) { akt ->
                             val tq = taqdim[akt.id]
                             QListRow(
                                 "№ ${akt.raqam.ifBlank { "—" }} · ${akt.ishNomi.ifBlank { "—" }}",
-                                sub = listOfNotNull(akt.sana, aosrTurNomi(t, akt.tur), akt.boglanganIsh?.let { "${t("Ishlar")}: $it" }).joinToString(" · "),
+                                sub = listOfNotNull(
+                                    akt.sana, aosrTurNomi(t, akt.tur), akt.boglanganIsh?.let { "${t("Ishlar")}: $it" }, tartibMeta[akt.id]?.razdel?.nom?.takeIf { it.isNotBlank() },
+                                    aosrSinovMatni(sinov[akt.id]), if (aosrAvtoQoralama(akt)) t("avto-qoralama") else null,
+                                ).joinToString(" · "),
                                 trailing = {
                                     // A draft that was sent shows the counterparty's status instead of «Qoralama».
                                     if (akt.holat == "yangi" && tq != null) QChip(aosrTaqdimNomi(t, tq.holat), tone = if (tq.holat == "qabul") QTone.Ok else if (tq.holat == "rad" || tq.holat == "tuzatish") QTone.Warn else QTone.Accent)
@@ -253,7 +326,7 @@ private fun AosrIshTanlash(c: AosrContext, ishlar: KOut<List<AosrIsh>>?, onBack:
 @Composable
 private fun AosrFormaEkran(
     c: AosrContext, o: AosrObyekt, boshlang: AosrForma, tanlangan: List<AosrIsh>, hamma: List<AosrAkt>, taqdim: AosrTaqdim?, bugun: String, yoza: Boolean,
-    onBack: () -> Unit, onSaved: (String) -> Unit,
+    sinovHolati: AosrSinovHolati?, onBack: () -> Unit, onSaved: (String) -> Unit,
 ) {
     val t = c.t
     val scope = rememberCoroutineScope()
@@ -262,6 +335,9 @@ private fun AosrFormaEkran(
     var xabar by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var matOchiq by remember { mutableStateOf(false) }
     var bekorOchiq by remember { mutableStateOf(false) }
+    var imzochiOchiq by remember { mutableStateOf(false) }
+    var pdfOchiq by remember { mutableStateOf(false) }
+    var sanasiz by remember { mutableStateOf(false) }
     val akt = hamma.firstOrNull { it.id == f.id }
     val locked = !yoza
 
@@ -308,6 +384,10 @@ private fun AosrFormaEkran(
                 if (!locked) QButton(t("a’zo"), { f = f.copy(komissiya = f.komissiya + AosrKom("boshqa")) }, kind = QButtonKind.Ghost)
             }
             if (f.komissiya.isEmpty()) QHint(t("Imzochilar kiritilmagan."))
+            if (!locked && aosrImzochiTaklifi(f)) {
+                QNote(t("Bu obyekt uchun imzochilar kiritilmagan. Bir marta kiriting — keyingi barcha aktlar va hujjatlarda o‘zi chiqadi."), tone = QTone.Warn)
+                QButton(t("Obyekt uchun saqlash"), { imzochiOchiq = true }, kind = QButtonKind.Secondary)
+            }
             f.komissiya.forEachIndexed { i, k ->
                 fun set(n: AosrKom) { f = f.copy(komissiya = f.komissiya.mapIndexed { j, x -> if (j == i) n else x }) }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -321,6 +401,18 @@ private fun AosrFormaEkran(
                 }
             }
         }
+    }
+
+    if (imzochiOchiq) AosrImzochiDialog(c, o, { imzochiOchiq = false }) { rol, fio, lavozim ->
+        imzochiOchiq = false
+        f = f.copy(komissiya = aosrKomissiyagaImzochi(f.komissiya, rol, fio, lavozim))
+        xabar = true to t("✓ Imzochi obyekt uchun saqlandi")
+    }
+
+    // ---- drawings and laboratory of a saved act
+    if (akt != null) {
+        AosrChizmaPanel(c, o, akt, !locked) { matn -> f = f.copy(loyihaHujjati = matn) }
+        AosrLabPanel(c, o, akt, sinovHolati, !locked) { m -> xabar = true to m }
     }
 
     // ---- signature status
@@ -363,13 +455,56 @@ private fun AosrFormaEkran(
             if (taqdim != null && (taqdim.holat == "tuzatish" || taqdim.holat == "rad")) c.openWeb?.let { w -> QButton(t("Qayta yuborish (saytda)"), { w("/admin/aosr?obyekt=${o.id}") }) }
             if (akt.holat != "bekor") QButton(t("Bekor qilish"), { bekorOchiq = true }, kind = QButtonKind.Danger)
         }
-        QHint(t("Akt blankasi (PDF / Excel) saytda tayyorlanadi; tayyor faylni shu yerdan biriktiring."))
+        if (c.pdf != null) QButton(t("Blank (PDF)"), { pdfOchiq = true }, kind = QButtonKind.Secondary, loading = busy)
+        else QHint(t("Akt blankasi (PDF) bu qurilmada yaratilmaydi; tayyor faylni shu yerdan biriktiring."))
+    }
+    if (pdfOchiq && akt != null) QDialog(t("Akt blankasi (PDF)"), { pdfOchiq = false }, confirm = t("Yuklab olish"), confirmEnabled = !busy, onConfirm = {
+        pdfOchiq = false
+        if (!busy) {
+            busy = true; xabar = null
+            scope.launch {
+                val r = pdfBer(c, o, listOf(akt), false, sanasiz, bugun, akt)
+                busy = false
+                xabar = r
+            }
+        }
+    }) {
+        QHint(t("ШНК 3.01.01-22, 6-ilova shakli. Akt ma’lumotlari bo‘yicha PDF yasaladi, yuklab olinadi va aktga biriktiriladi."))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Checkbox(sanasiz, { sanasiz = it })
+            Text(t("Sanasiz chop (sanalar bo‘sh qoladi)"), style = Q.type.bodySmall, color = Q.colors.text)
+        }
     }
 
     if (matOchiq && akt != null) AosrMateriallarDialog(c, akt, { matOchiq = false }) { matOchiq = false; onSaved(t("✓ Akt yangilandi")) }
     if (bekorOchiq && akt != null) QDialog(t("Aktni bekor qilish"), { bekorOchiq = false }, confirm = t("Bekor qilish"), danger = true, onConfirm = {
         bekorOchiq = false; run(t("Akt bekor qilindi")) { c.api.bekorQil(akt) }
     }) { QHint(t("Akt o‘chirilmaydi — tarixda qoladi.")) }
+}
+
+/**
+ * The blank / print book: lay out + write the PDF (host), spend the token like the site (`hujjatTokenBilan`), deliver the file, finish the spend; a single act's
+ * PDF is then attached to the act (the site does the same). Returns (ok, message). Offline / token / delivery failures are shown as they are.
+ */
+internal suspend fun pdfBer(c: AosrContext, o: AosrObyekt, akts: List<AosrAkt>, kitob: Boolean, sanasiz: Boolean, bugun: String, biriktir: AosrAkt?): Pair<Boolean, String> {
+    val t = c.t
+    val yasa = c.pdf; val saqla = c.saveFile
+    if (yasa == null || saqla == null) return false to t("Bu qurilmada PDF yaratib bo‘lmaydi")
+    val natija = try {
+        yasa.yasa(akts.map { aosrPdfAkt(it, o.nom, c.kompaniyaNom) }, kitob, sanasiz, bugun)
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+        return false to t("PDF yasalmadi: {x}").replace("{x}", e.message.orEmpty())
+    }
+    val sabab = if (kitob) aosrKitobSabab(o.nom, akts.size) else aosrPdfSabab(akts.first(), o.nom)
+    val r = c.api.hujjatTokenBilan(sabab, natija.xesh, o.id) { saqla(natija.faylNomi, "application/pdf", natija.bytes) }
+    if (r is KOut.Fail) return false to (if (aosrTokenYetmaydi(r)) t("Token yetmaydi. Hisobni to‘ldirib, qayta bosing.") else r.matn(t))
+    val tk = (r as KOut.Ok).v
+    val tokenMatn = if (tk.bepulTakror) t("Bu hujjat avval to‘langan — qayta yuklash bepul") else if (tk.sarflandi > 0) t("{n} token yechildi").replace("{n}", tk.sarflandi.toString()) else ""
+    if (kitob || biriktir == null) return true to (t("✓ Pechat kitobi tayyor: {n} akt").replace("{n}", akts.size.toString()) + (if (tokenMatn.isNotEmpty()) " · $tokenMatn" else ""))
+    val up = c.uploader.upload(o.id, "aosr_pdf", natija.faylNomi, natija.bytes)
+    val att = if (up is KOut.Ok) c.api.faylBiriktir(biriktir.id, up.v, "pdf") else up
+    return if (att is KOut.Fail) true to (t("PDF yuklab olindi, lekin aktga biriktirilmadi: {x}").replace("{x}", att.matn(t)))
+    else true to (t("✓ PDF tayyor va aktga biriktirildi") + (if (tokenMatn.isNotEmpty()) " · $tokenMatn" else ""))
 }
 
 /** Choose a file with the platform picker, upload it to the object's documents and attach the document to the act. */
