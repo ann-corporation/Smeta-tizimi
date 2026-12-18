@@ -154,13 +154,21 @@ object QobiqIlova {
         "nazorat/jurnal" to "nazorat-jurnal",
         "zakazchik" to "zakazchik",
         "laboratoriya" to "laboratoriya",
+        "subpudratchi" to "subpudratchi",
+        "subpudrat" to "subpudrat",
+        "yetkazuvchi" to "yetkazuvchi",
+        "tender" to "tender",
+        "tender-ochiq" to "tender-ochiq",
     )
 
     /**
      * ILOVA_ID dagi bitim kabinetlari ekranlari: ular umumiy navigatsiyaning (QNav) bandi EMAS, Bitim tabi ichidan ochiladi
      * (`BitimTab.nishon` -> Nativ). `QobiqNavMoslikTest` QNav'da bo'lmagan id ni faqat shu ro'yxatda bo'lsa qabul qiladi.
      */
-    val BITIM_KABINET_IDLARI: Set<String> = setOf("nazorat", "nazorat-tekshiruv", "nazorat-jurnal", "zakazchik", "laboratoriya")
+    val BITIM_KABINET_IDLARI: Set<String> = setOf(
+        "nazorat", "nazorat-tekshiruv", "nazorat-jurnal", "zakazchik", "laboratoriya",
+        "subpudratchi", "subpudrat", "yetkazuvchi", "tender", "tender-ochiq",
+    )
 
     /**
      * Sayt sahifa kaliti -> Android `ModuleCatalog` kodi (`app/.../core/data/Modules.kt`). `null` — Android'da bunday modul yo'q
