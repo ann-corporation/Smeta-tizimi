@@ -73,6 +73,10 @@ import uz.anncorp.smeta.core.data.Workplace
 import uz.anncorp.smeta.core.data.grantedModules
 import uz.anncorp.smeta.core.demo.Demo
 import uz.anncorp.smeta.core.i18n.SiteI18n
+import uz.anncorp.smeta.core.obuna.ObunaHolat
+import uz.anncorp.smeta.core.obuna.ObunaKlient
+import uz.anncorp.smeta.core.obuna.ObunaRejalar
+import uz.anncorp.smeta.core.obuna.ObunaYozNatija
 import uz.anncorp.smeta.core.qobiq.AsbobKatalog
 import uz.anncorp.smeta.core.qobiq.QobiqBitim
 import uz.anncorp.smeta.core.qobiq.AsbobTavsif
@@ -112,6 +116,16 @@ class QobiqUstViewModel @Inject constructor(
     private val _kutHolat = MutableStateFlow(if (demo) QSuhbatHolat.Tayyor else QSuhbatHolat.Yuklanmoqda)
     val kutHolat: StateFlow<QSuhbatHolat> = _kutHolat.asStateFlow()
 
+    // Obuna limiti (halqa): null = server hali qo'llamagan / obunasiz ekran -> halqa jim yashirin.
+    private val obunaKlient = ObunaKlient(api)
+    private val _obuna = MutableStateFlow<ObunaHolat?>(null)
+    val obuna: StateFlow<ObunaHolat?> = _obuna.asStateFlow()
+    suspend fun obunaRejalar(id: Long): ObunaRejalar? = if (demo) null else obunaKlient.rejalar(id)
+    suspend fun obunaSorov(id: Long, kod: String, davr: String, orinlar: Int, op: String) = obunaKlient.sorov(id, kod, davr, orinlar, op)
+    suspend fun obunaOrtiqcha(id: Long, ruxsat: Boolean, op: String): ObunaYozNatija = obunaKlient.ortiqcha(id, ruxsat, op).also { if (it == ObunaYozNatija.Tayyor) obunaYangila() }
+    private var obunaId: Long? = null
+    private fun obunaYangila() { val id = obunaId ?: return; viewModelScope.launch { _obuna.value = obunaKlient.holat(id) } }
+
     val obyektlar: StateFlow<List<Pair<Long, String>>> = work.current
         .flatMapLatest { w -> if (w == null) flowOf(emptyList()) else objects.observe(w.companyId) }
         .map { l -> l.map { it.id to it.nom } }
@@ -125,6 +139,8 @@ class QobiqUstViewModel @Inject constructor(
         if (demo || (!majbur && k == key)) return
         key = k
         _komp.value = null
+        obunaId = joriy ?: shaxsiy
+        obunaYangila()
         viewModelScope.launch { if (shaxsiy != null) _men.value = klient.balans(shaxsiy) ?: _men.value }
         viewModelScope.launch { _komp.value = if (tashkilot != null) klient.balans(tashkilot) else null }
         viewModelScope.launch {
@@ -154,6 +170,7 @@ internal fun Context.brauzerdaOch(url: String) {
 @Composable
 fun QobiqUstBar(
     selected: Workplace?, workplaces: List<Workplace>, onPicker: () -> Unit, onSearch: () -> Unit, onBalans: () -> Unit, vm: QobiqUstViewModel = hiltViewModel(),
+    onObuna: () -> Unit = {},
 ) {
     val men by vm.men.collectAsStateWithLifecycle()
     val komp by vm.komp.collectAsStateWithLifecycle()
@@ -174,7 +191,10 @@ fun QobiqUstBar(
             }
             QButton("", onSearch, kind = QButtonKind.Ghost, icon = QIcons.Search)
         }
-        QBalanslar(menChip, kompChip, onBalans)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QBalanslar(menChip, kompChip, onBalans)
+            ObunaHalqa(vm, selected?.companyId ?: shaxsiy, onObuna)
+        }
     }
 }
 

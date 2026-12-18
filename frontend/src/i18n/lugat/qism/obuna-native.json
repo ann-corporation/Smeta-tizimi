@@ -1,0 +1,23 @@
+{
+  "5 soatlik limit": { "ru": "Лимит на 5 часов", "en": "5-hour limit" },
+  "Haftalik limit": { "ru": "Недельный лимит", "en": "Weekly limit" },
+  "{foiz}% · {vaqt} da tiklanadi": { "ru": "{foiz}% · восстановится в {vaqt}", "en": "{foiz}% · resets at {vaqt}" },
+  "{foiz}%": { "ru": "{foiz}%", "en": "{foiz}%" },
+  "Ortiqcha uchun balansdan yechish": { "ru": "Списывать с баланса сверх лимита", "en": "Charge balance for overage" },
+  "Rejani o'zgartirish": { "ru": "Сменить тариф", "en": "Change plan" },
+  "Yillik": { "ru": "Год", "en": "Yearly" },
+  "Narx tez orada": { "ru": "Цена скоро", "en": "Price coming soon" },
+  "Joriy reja": { "ru": "Текущий тариф", "en": "Current plan" },
+  "{sana} gacha": { "ru": "до {sana}", "en": "until {sana}" },
+  "{narx} so'm / oyiga": { "ru": "{narx} сум / месяц", "en": "{narx} UZS / month" },
+  "{narx} so'm / yiliga": { "ru": "{narx} сум / год", "en": "{narx} UZS / year" },
+  "So'rov yuborildi. Tasdiqlangach obuna faollashadi.": { "ru": "Запрос отправлен. Подписка включится после подтверждения.", "en": "Request sent. The subscription activates once confirmed." },
+  "So'rovni yuborib bo'lmadi. Keyinroq urinib ko'ring.": { "ru": "Не удалось отправить запрос. Попробуйте позже.", "en": "Could not send the request. Try again later." },
+  "Internet yo'q. Amal faqat onlayn ishlaydi.": { "ru": "Нет интернета. Действие работает только онлайн.", "en": "No internet. This action works online only." },
+  "Bu amal uchun ruxsatingiz yo'q.": { "ru": "У вас нет прав на это действие.", "en": "You do not have permission for this action." },
+  "Hozircha faol obuna yo'q": { "ru": "Активной подписки пока нет", "en": "No active subscription yet" },
+  "Rejalar hali e'lon qilinmagan": { "ru": "Тарифы ещё не опубликованы", "en": "Plans are not published yet" },
+  "O'rinlar soni": { "ru": "Количество мест", "en": "Number of seats" },
+  "Kompaniya rejasi uchun kompaniya ish joyini tanlang": { "ru": "Для тарифа компании выберите рабочее место компании", "en": "Pick a company workplace for a company plan" },
+  "Obuna limiti": { "ru": "Лимит подписки", "en": "Subscription limit" }
+}

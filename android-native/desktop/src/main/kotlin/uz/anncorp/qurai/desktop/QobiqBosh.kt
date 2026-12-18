@@ -43,6 +43,11 @@ import uz.anncorp.qurai.ui.nav.QPalitraQator
 import uz.anncorp.qurai.ui.screens.QSuhbatHolat
 import uz.anncorp.qurai.ui.theme.Q
 import uz.anncorp.smeta.core.data.Workplace
+import uz.anncorp.smeta.core.obuna.ObunaHolat
+import uz.anncorp.smeta.core.obuna.ObunaKlient
+import uz.anncorp.smeta.core.obuna.ObunaKorinish
+import uz.anncorp.smeta.core.obuna.ObunaMatn
+import uz.anncorp.smeta.core.obuna.ObunaYozNatija
 import uz.anncorp.smeta.core.qobiq.AsbobKatalog
 import uz.anncorp.smeta.core.qobiq.AsbobTavsif
 import uz.anncorp.smeta.core.qobiq.KutilmoqdaKarta
@@ -58,7 +63,7 @@ import uz.anncorp.smeta.core.suhbat.SuhbatYol
 import uz.anncorp.smeta.feature.common.Obj
 
 /** Variant A (Telegram) shell, Windows part: top bar data (two balances, «Sizdan kutilmoqda»), command palette, Asboblar catalogue. Numbers come from the server; nothing is computed here. */
-class QobiqTop(val men: Long?, val kompaniya: Long?, val kutilmoqda: List<KutilmoqdaKarta>, val kutHolat: QSuhbatHolat, val yangila: () -> Unit)
+class QobiqTop(val men: Long?, val kompaniya: Long?, val kutilmoqda: List<KutilmoqdaKarta>, val kutHolat: QSuhbatHolat, val yangila: () -> Unit, val obuna: ObunaHolat? = null)
 
 /** Loads the balances (`token_holat_v1`) and the waiting cards once per company / refresh ([tick]); a failed read keeps the last known number. No polling. */
 @Composable
@@ -89,7 +94,14 @@ fun rememberQobiqTop(sv: Services, places: List<Workplace>, place: Workplace?, t
             is KutilmoqdaNatija.Xato -> { Log.i("kutilmoqda ${r.kod}"); holat = QSuhbatHolat.Xato }
         }
     }
-    return QobiqTop(men, komp, kut, holat) { qayta++ }
+    // Obuna limiti (halqa): server hali qo'llamagan bo'lsa null -> halqa jim yashirin. Kompaniya ish joyida o'sha kompaniya, aks holda shaxsiy.
+    var obuna by remember { mutableStateOf<ObunaHolat?>(null) }
+    val obunaId = place?.companyId ?: shaxsiy
+    LaunchedEffect(enabled, sv.demo, obunaId, tick, qayta) {
+        if (!enabled || sv.demo || obunaId == null) { obuna = null; return@LaunchedEffect }
+        obuna = ObunaKlient(sv.api).holat(obunaId)
+    }
+    return QobiqTop(men, komp, kut, holat, { qayta++ }, obuna)
 }
 
 private fun kartaUi(k: KutilmoqdaKarta, lang: String) = QKutilmoqdaKarta(
@@ -176,7 +188,7 @@ fun QobiqPalitra(list: List<Obj>, onObyekt: (Obj) -> Unit, onAsbob: (AsbobTavsif
 @Composable
 fun QobiqTopBar(
     places: List<Workplace>, place: Workplace?, onPlace: (Workplace) -> Unit, top: QobiqTop, onPalitra: () -> Unit, onBalans: () -> Unit, onQosh: () -> Unit,
-    trailing: @Composable () -> Unit,
+    trailing: @Composable () -> Unit, obuna: @Composable () -> Unit = {},
 ) {
     val lang = I18n.lang
     var hammasi by remember { mutableStateOf(false) }
@@ -200,6 +212,7 @@ fun QobiqTopBar(
         }
         Box(Modifier.weight(0.01f))
         QBalanslar(men, komp, onBalans)
+        obuna()
         QButton("", onQosh, kind = QButtonKind.Primary, icon = QIcons.Plus)
         trailing()
     }

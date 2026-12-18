@@ -130,6 +130,7 @@ fun HomeScreen(
     // Native Bitim screen (Asboblar «Bitimlar», Suhbat button, search): bitimKab = the cabinet filter of the registry (null = all deals).
     var bitimOpen by rememberSaveable { mutableStateOf(false) }
     var bitimKab by rememberSaveable { mutableStateOf<String?>(null) }
+    var obunaOpen by rememberSaveable { mutableStateOf(false) }
     val openBitim: (uz.anncorp.smeta.core.qobiq.QobiqBitim.Kirish) -> Unit = { k ->
         bitimKab = (k as? uz.anncorp.smeta.core.qobiq.QobiqBitim.Kirish.Kabinet)?.kabinet?.kod
         bitimOpen = true
@@ -156,7 +157,7 @@ fun HomeScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column {
-                if (state.qobiq) QobiqUstBar(state.selected, qobiqIshJoylari(state.workplaces, state.selected?.companyId), onPicker = { sheet = true }, onSearch = { searchSheet = true }, onBalans = { onSettings() })
+                if (state.qobiq) QobiqUstBar(state.selected, qobiqIshJoylari(state.workplaces, state.selected?.companyId), onPicker = { sheet = true }, onSearch = { searchSheet = true }, onBalans = { onSettings() }, onObuna = { obunaOpen = true })
                 else WorkplaceBar(state.selected, state.workplaces.size > 1, workspace, onCabinets = { cabinetSheet = true }) { sheet = true }
                 uz.anncorp.smeta.feature.company.ContextBar(); UpdateBanner()
             }
@@ -179,6 +180,7 @@ fun HomeScreen(
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.home_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                state.qobiq && obunaOpen -> { BackHandler { obunaOpen = false }; ObunaScreen(hiltViewModel(), uz.anncorp.smeta.core.qobiq.QobiqBalans.shaxsiy(state.workplaces)?.companyId, uz.anncorp.smeta.core.qobiq.QobiqBalans.tashkilot(state.selected)?.companyId, state.selected?.companyId) { obunaOpen = false } }
                 state.qobiq && bitimOpen -> { BackHandler { bitimOpen = false }; uz.anncorp.smeta.feature.bitim.BitimScreen(state.selected?.companyId, bitimKab, onOrqaga = { bitimOpen = false }, onKabinet = onKabinet) }
                 state.qobiq && tab == ASBOB_TAB -> QobiqAsboblarA(onNative = { routeNative(it, { t -> tab = t }, onPickFakt, onPickPhoto, onJarvis, onRahbar, onZayavka, onModule) }, onJarvis = onJarvis, onBitim = openBitim, query = asbobQuery)
                 state.qobiq && tab == SUHBAT_TAB -> Column(Modifier.fillMaxSize()) {
@@ -211,7 +213,7 @@ fun HomeScreen(
                 val keyboardOpen = androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
                 QQobiqShell(
                     places, selected = qobiqKodOf(tab),
-                    onSelect = { id -> bitimOpen = false; qobiqTabOf(id)?.let { tab = it } ?: if (id == "kompaniya") onKompaniya() else ust.ochVeb(QobiqIlova.biletYol(id), "/q/$id") { ctxK.brauzerdaOch(it) } },
+                    onSelect = { id -> bitimOpen = false; obunaOpen = false;qobiqTabOf(id)?.let { tab = it } ?: if (id == "kompaniya") onKompaniya() else ust.ochVeb(QobiqIlova.biletYol(id), "/q/$id") { ctxK.brauzerdaOch(it) } },
                     bottomItems = bottom,
                     modifier = Modifier.navigationBarsPadding(), showBar = !keyboardOpen, badges = mapOf("bosh" to push.oqilmagan),
                 ) { content() }
