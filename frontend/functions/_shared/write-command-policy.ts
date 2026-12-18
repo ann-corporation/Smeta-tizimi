@@ -114,6 +114,9 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   token_referal_bogla_v1: 'company.read',
   token_referal_bekor_v1: 'control.global.write', // faqat superadmin; RPC ham tekshiradi
   token_kvitansiya_qaytar_v1: 'control.global.write', // 20270204001100: faqat superadmin; RPC ham tekshiradi
+  /* Egasi 18.12: obuna so'rovi va ortiqcha kaliti — a'zo; kompaniya rejasi uchun boss/admin RPC ichida tekshiriladi. */
+  obuna_sorov_v1: 'company.read',
+  obuna_ortiqcha_v1: 'company.read',
   tolov_sorov_yarat_v1: 'financial.write',
   token_toldir_v1: 'control.global.write',
   obuna_belgila_v1: 'control.global.write',

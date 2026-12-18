@@ -740,6 +740,14 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_token_referal_bekor_v1"
     },
     {
+      "amal": "obuna_sorov_v1",
+      "rpc": "t2_obuna_sorov_v1"
+    },
+    {
+      "amal": "obuna_ortiqcha_v1",
+      "rpc": "t2_obuna_ortiqcha_v1"
+    },
+    {
       "amal": "tolov_sorov_yarat_v1",
       "rpc": "t2_tolov_sorov_yarat_v1"
     },

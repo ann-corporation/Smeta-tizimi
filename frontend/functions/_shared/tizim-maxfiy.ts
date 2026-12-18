@@ -41,7 +41,35 @@ export function harakatMetaTozala(m: Record<string, unknown>): Record<string, un
   const r: Record<string, unknown> = {};
   for (const k of META_OQ) if (k in m) r[k] = k === 'sabab' && typeof m[k] === 'string' ? izohTozala(m[k] as string) : m[k];
   if ('hisob' in m) r.hisob = tokenHisobTozala(m.hisob);
+  if ('obuna_id' in m) r.obuna = true;   // obuna oynasi qoplagan sarf (balans kamaymagan) — ichki id emas, faqat belgi
   return r;
+}
+
+const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null);
+const tanla = (o: Record<string, unknown>, kalitlar: readonly string[]) => Object.fromEntries(kalitlar.filter((k) => k in o).map((k) => [k, o[k]]));
+const oyna = (v: unknown) => { const o = obj(v); return o ? tanla(o, ['foiz', 'tiklanadi']) : null; };
+
+/** `t2_obuna_holat_v1` (egasi 18.12, Claude kabi halqa): mijozga FAQAT foiz, tiklanish vaqti, reja nomi/muddati va ortiqcha kaliti.
+ *  Limitning token soni, oyna sarfi (token), tannarx — hech kimga (superadmin raqamlari faqat /api/boshqaruv pultida). Oq ro'yxat. */
+export function obunaHolatTozala(j: unknown): unknown {
+  const r = obj(j);
+  if (!r) return j;
+  const ob = obj(r.obuna);
+  const sorov = obj(r.sorov);
+  return {
+    ...tanla(r, ['ok', 'code', 'error', 'balans']),
+    obuna: ob ? tanla(ob, ['reja_kod', 'nom', 'daraja', 'davr', 'tugaydi', 'ortiqcha_ruxsat', 'ortiqcha_kim', 'boshqara_oladi']) : null,
+    oyna_5soat: oyna(r.oyna_5soat), hafta: oyna(r.hafta),
+    sorov: sorov ? tanla(sorov, ['reja_kod', 'davr', 'holat', 'yaratildi']) : null,
+  };
+}
+
+/** `t2_obuna_rejalar_v1`: reja kartasi — nom, tavsif, narx (QQS siz), imkoniyatlar. Limit raqamlari va ichki maydonlar yo'q. */
+export function obunaRejalarTozala(j: unknown): unknown {
+  const r = obj(j);
+  if (!r) return j;
+  const rejalar = Array.isArray(r.rejalar) ? r.rejalar.map((x) => { const o = obj(x); return o ? tanla(o, ['kod', 'nom', 'daraja', 'tavsif', 'oylik_som', 'yillik_som', 'narx_belgilandi', 'imkoniyatlar']) : null; }).filter(Boolean) : [];
+  return { ...tanla(r, ['ok', 'code', 'error', 'qqs_foiz']), rejalar };
 }
 
 /**

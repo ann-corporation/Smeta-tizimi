@@ -42,6 +42,8 @@ const OQISH: Record<string, string> = {
   /* 15.12: B2B schetlar va bizning rekvizitlar — (faqat superadmin, bazada tekshiriladi). */
   schetlar: 't2_token_schet_boshqaruv_royxat_v1',
   rekvizit: 't2_token_rekvizit_ol_v1',
+  /* Egasi 18.12: obuna — rejalar (narx va limit raqamlari), so'rovlar, faol obunalar. Faqat superadmin (bazada tekshiriladi). */
+  obuna: 't2_boshqaruv_obuna_v1',
 };
 const YOZISH: Record<string, string> = {
   foydalanuvchi_holat: 't2_boshqaruv_foydalanuvchi_holat_v1',
@@ -62,6 +64,11 @@ const YOZISH: Record<string, string> = {
   /* Schet: to'landi (token kredit — mavjud t2_token_toldir_v1) yoki bekor; bizning rekvizitlar. */
   schet_holat: 't2_token_schet_holat_v1',
   rekvizit_saqla: 't2_token_rekvizit_saqla_v1',
+  /* Egasi 18.12: obuna rejasi narxi/limiti, so'rovni tasdiqlash/rad, qo'lda berish/bekor (SINOV — onlayn to'lov yo'q). */
+  obuna_reja_saqla: 't2_boshqaruv_obuna_reja_saqla_v1',
+  obuna_sorov_hal: 't2_boshqaruv_obuna_sorov_hal_v1',
+  obuna_ber: 't2_boshqaruv_obuna_ber_v1',
+  obuna_bekor: 't2_boshqaruv_obuna_bekor_v1',
 };
 const OY = /^\d{4}-(0[1-9]|1[0-2])$/;
 const MANBALAR = ['supabase', 'cloudflare_pages', 'cloudflare_workers', 'cloudflare_r2', 'ai_provayder', 'claude_obuna', 'boshqa'];
@@ -144,6 +151,37 @@ export function yozishYuki(amal: string, so: Record<string, unknown>): Record<st
       if (summa != null && (!Number.isFinite(summa) || summa < 0)) return 'summa manfiy bo‘lmagan son yoki bo‘sh (noma’lum) bo‘lishi kerak';
       return { p_oy: oy, p_manba: String(so.manba), p_nom: nom.slice(0, 120), p_summa: summa, p_valyuta: String(so.valyuta), p_izoh: matn(so.izoh, 300), p_operation_id: String(so.operation_id) };
     }
+    case 'obuna_reja_saqla': {
+      // Bo'sh — noma'lum (NULL), 0 emas. Manfiy bo'lmaydi (bazada ham CHECK).
+      const ixt = (v: unknown) => (v == null || v === '' ? null : Number(v));
+      const sonlar = [ixt(so.oylik_som), ixt(so.yillik_som), ixt(so.limit_5soat), ixt(so.limit_hafta)];
+      if (!/^[a-z][a-z0-9_]{1,30}$/.test(String(so.kod ?? '')) || !String(so.nom ?? '').trim() || !UUID.test(String(so.operation_id ?? ''))
+          || sonlar.some((x) => x != null && (!Number.isFinite(x) || x < 0))
+          || (so.daraja != null && so.daraja !== '' && !['shaxsiy', 'kompaniya'].includes(String(so.daraja)))
+          || (so.imkoniyatlar != null && !(Array.isArray(so.imkoniyatlar) && so.imkoniyatlar.length <= 20 && so.imkoniyatlar.every((x) => typeof x === 'string')))) {
+        return 'kod, nom, operation_id (uuid) kerak; narx/limit — manfiy bo‘lmagan son yoki bo‘sh';
+      }
+      const [oy, yil, l5, lh] = sonlar;
+      return { p_kod: String(so.kod), p_nom: String(so.nom).trim().slice(0, 80), p_daraja: so.daraja ? String(so.daraja) : null, p_tavsif: matn(so.tavsif, 300),
+        p_oylik_som: oy, p_yillik_som: yil, p_limit_5soat: l5, p_limit_hafta: lh, p_narx_belgilandi: so.narx_belgilandi === true,
+        p_imkoniyatlar: Array.isArray(so.imkoniyatlar) ? (so.imkoniyatlar as string[]).map((x) => x.slice(0, 120)) : null,
+        p_faol: so.faol !== false, p_operation_id: String(so.operation_id) };
+    }
+    case 'obuna_sorov_hal':
+      if (!sonmi(so.sorov_id) || !['tasdiqlandi', 'rad'].includes(String(so.qaror)) || !UUID.test(String(so.operation_id ?? ''))) return 'sorov_id, qaror (tasdiqlandi/rad) va operation_id (uuid) kerak';
+      return { p_sorov_id: Number(so.sorov_id), p_qaror: String(so.qaror), p_sabab: matn(so.sabab, 300), p_operation_id: String(so.operation_id) };
+    case 'obuna_ber': {
+      const orin = so.orinlar == null || so.orinlar === '' ? 1 : Number(so.orinlar);
+      if (!/^[a-z][a-z0-9_]{1,30}$/.test(String(so.reja_kod ?? '')) || !['oylik', 'yillik'].includes(String(so.davr)) || !UUID.test(String(so.operation_id ?? ''))
+          || (!sonmi(so.kompaniya_id) && !sonmi(so.foydalanuvchi_id)) || !Number.isInteger(orin) || orin < 1 || orin > 1000) {
+        return 'reja_kod, davr (oylik/yillik), kompaniya_id yoki foydalanuvchi_id, orinlar (1..1000) va operation_id (uuid) kerak';
+      }
+      return { p_reja_kod: String(so.reja_kod), p_kompaniya_id: sonmi(so.kompaniya_id) ? Number(so.kompaniya_id) : null,
+        p_foydalanuvchi_id: sonmi(so.foydalanuvchi_id) ? Number(so.foydalanuvchi_id) : null, p_davr: String(so.davr), p_orinlar: orin, p_operation_id: String(so.operation_id) };
+    }
+    case 'obuna_bekor':
+      if (!sonmi(so.obuna_id) || String(so.sabab ?? '').trim().length < 3 || !UUID.test(String(so.operation_id ?? ''))) return 'obuna_id, sabab (kamida 3 belgi) va operation_id (uuid) kerak';
+      return { p_obuna_id: Number(so.obuna_id), p_sabab: String(so.sabab).trim().slice(0, 300), p_operation_id: String(so.operation_id) };
     default: return 'Amal ochiq emas';
   }
 }

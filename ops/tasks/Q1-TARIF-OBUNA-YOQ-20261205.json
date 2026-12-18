@@ -29,7 +29,7 @@
     "frontend/src/hujjat-maydoni/DiskRejalari.tsx",
     "frontend/src/i18n/lugat/qism/obuna-yoq.json",
     "frontend/src/lib/reestr/amal-hali-yoq.ts",
-    "frontend/src/lib/tarif/obuna-yoq.contract.test.ts",
+    "frontend/src/lib/tarif/obuna-limit.contract.test.ts",
     "supabase/migrations/20270210000100_t2_tarif_obuna_yoq_v1.acceptance.sql",
     "supabase/migrations/20270210000100_t2_tarif_obuna_yoq_v1.rollback.sql",
     "supabase/migrations/20270210000100_t2_tarif_obuna_yoq_v1.sql",
