@@ -145,6 +145,55 @@ describe('mobil BFF: warehouse (Ombor) paths reach the unchanged sb / sb-yoz han
   });
 });
 
+describe('mobil BFF: obuna (egasi 18.12) — 2 o\'qish (sb) + 2 yozish (sb-yoz), actor sessiyadan, javob tozalangan', () => {
+  const kompaniya_id = 8;
+  const opId = '3f2b8c1e-5a4d-4e6f-9a7b-1c2d3e4f5a6c';
+  const urls: URL[] = [];
+  const stubObuna = () => {
+    const base = globalThis.fetch as unknown as (raw: string, init?: RequestInit) => Promise<Response>;
+    vi.stubGlobal('fetch', vi.fn(async (raw: string, init?: RequestInit) => {
+      const u = new URL(String(raw));
+      if (/\/t2_obuna_holat_v1$/.test(u.pathname)) {
+        urls.push(u);
+        return Response.json({ ok: true, balans: 9, obuna: { reja_kod: 'pro', nom: 'Pro', daraja: 'shaxsiy', davr: 'oylik', tugaydi: 'T', ortiqcha_ruxsat: false, ortiqcha_kim: 'shaxsiy', boshqara_oladi: true, limit_5soat: 1000 },
+          oyna_5soat: { foiz: 42, tiklanadi: 'T', sarf: 420 }, hafta: null, sorov: null });
+      }
+      if (/\/t2_obuna_rejalar_v1$/.test(u.pathname)) { urls.push(u); return Response.json({ ok: true, qqs_foiz: 12, rejalar: [{ kod: 'pro', nom: 'Pro', daraja: 'shaxsiy', narx_belgilandi: false, oylik_som: null, yillik_som: null, imkoniyatlar: [], limit_hafta: 5 }] }); }
+      if (/\/(t2_obuna_sorov_v1|t2_obuna_ortiqcha_v1)$/.test(u.pathname)) {
+        calls.push({ path: u.pathname, body: init?.body ? JSON.parse(String(init.body)) : {} });
+        return Response.json({ ok: true, holat: 'kutilmoqda' });
+      }
+      return base(raw, init);
+    }));
+  };
+  it('o\'qish: obuna_holat_v1 / obuna_rejalar_v1 yetadi; limit soni va oyna sarfi javobda yo\'q', async () => {
+    stubObuna();
+    for (const soro of ['obuna_holat_v1', 'obuna_rejalar_v1']) {
+      const res = await bff('/api/sb', 'POST', { soro, kompaniya_id });
+      expect(res.status, soro).not.toBe(400);
+      expect(JSON.stringify(await res.json()), soro).not.toMatch(/limit_|"sarf"/);
+    }
+    expect(urls.map((x) => x.searchParams.get('p_kompaniya_id'))).toEqual(['8', '8']);
+    expect(urls.every((x) => Number(x.searchParams.get('p_actor_id')) > 0)).toBe(true);
+  });
+  it('yozish: obuna_sorov_v1 / obuna_ortiqcha_v1 yetadi; actor sessiyadan (tanadagi actor e\'tiborsiz)', async () => {
+    stubObuna();
+    const r1 = await bff('/api/sb-yoz', 'POST', { amal: 'obuna_sorov_v1', kompaniya_id, reja_kod: 'pro', davr: 'oylik', orinlar: 1, operation_id: opId, p_actor_id: 1 });
+    const r2 = await bff('/api/sb-yoz', 'POST', { amal: 'obuna_ortiqcha_v1', kompaniya_id, ruxsat: true, operation_id: opId });
+    expect([r1.status, r2.status], await r1.clone().text()).not.toContain(400);
+    const yuk = calls.filter((c) => /t2_obuna_(sorov|ortiqcha)_v1$/.test(c.path)).map((c) => c.body as Record<string, unknown>);
+    expect(yuk, `${r1.status} ${await r1.clone().text()} | ${r2.status} ${await r2.clone().text()}`).toHaveLength(2);
+    expect(yuk[0]).toMatchObject({ p_kompaniya_id: kompaniya_id, p_reja_kod: 'pro', p_davr: 'oylik', p_orinlar: 1, p_operation_id: opId });
+    expect(yuk[1]).toMatchObject({ p_kompaniya_id: kompaniya_id, p_ruxsat: true, p_operation_id: opId });
+    expect(yuk.every((b) => Number(b.p_actor_id) > 1)).toBe(true);
+  });
+  it('noto\'g\'ri yuk shlyuzda rad etiladi (davr, ruxsat turi)', async () => {
+    stubObuna();
+    expect((await bff('/api/sb-yoz', 'POST', { amal: 'obuna_sorov_v1', kompaniya_id, reja_kod: 'pro', davr: 'kunlik', operation_id: opId })).status).toBe(400);
+    expect((await bff('/api/sb-yoz', 'POST', { amal: 'obuna_ortiqcha_v1', kompaniya_id, ruxsat: 'ha', operation_id: opId })).status).toBe(400);
+  });
+});
+
 describe('mobil BFF: @username (profil) and Jarvis (ai-savol)', () => {
   const notTarget = async (r: Response) => expect(((await r.json().catch(() => ({}))) as { code?: string }).code).not.toBe('TARGET_INVALID');
   it.each(['username_ol', 'username_tekshir', 'username_belgila', 'username_sozlama', 'qidir', 'kompaniyadosh_qidir', 'username_ommaviy', 'taklif_royxat', 'taklif_javob', 'yangila'])
