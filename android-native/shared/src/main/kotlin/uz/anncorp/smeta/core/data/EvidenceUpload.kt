@@ -75,6 +75,16 @@ class EvidenceUploader(private val api: BffApi, private val newId: () -> String 
         return UploadResult.Done(doc)
     }
 
+    /** An object file with its own document type ([turi], e.g. `aosr_pdf` / `aosr_skan`): same endpoint and replay guard as [uploadDocument]. */
+    suspend fun uploadTyped(companyId: Long, obyektId: Long, turi: String, fileName: String, bytes: ByteArray): UploadResult {
+        if (bytes.isEmpty()) return UploadResult.Error("Fayl bo'sh.")
+        if (bytes.size > UPLOAD_MAX_BYTES) return UploadResult.Error("Fayl juda katta (eng ko'pi 12 MB).")
+        val up = api.upload(companyId, obyektId, uploadForm(companyId, obyektId, turi, newId(), fileName, bytes))
+        if (!up.ok || (up.body.obj()?.get("ok") as? JsonPrimitive)?.booleanOrNull == false) return UploadResult.Error(uploadErrorText(up))
+        val doc = up.body.obj()?.get("document_id").num()?.toLong()?.takeIf { it > 0 } ?: return UploadResult.Error("Server javobi noto'g'ri.")
+        return UploadResult.Done(doc)
+    }
+
     /** A general object document (drawing, scan, contract ...). */
     suspend fun uploadDocument(companyId: Long, obyektId: Long, fileName: String, bytes: ByteArray): UploadResult {
         if (bytes.isEmpty()) return UploadResult.Error("Fayl bo'sh.")

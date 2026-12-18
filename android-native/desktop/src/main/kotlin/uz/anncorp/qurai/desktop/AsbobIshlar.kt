@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -267,51 +268,42 @@ fun ZamenaScreen(c: Ctx) {
     }
 }
 
-// ====================================== AOSR (reestr) ======================================
+// ====================================== AOSR ======================================
 
+/**
+ * AOSR on Windows = the SAME screen as Android (ui-common `AosrBolimi`): register, create / edit, commission, signature status, files, send to the customer.
+ * Files: the native Windows FileDialog; upload: the app's /api/mobil/yukla flow (EvidenceUploader). The act's PDF / Excel blank is built by the site.
+ */
 @Composable
 fun AosrScreen(c: Ctx) {
-    val src = remember { FeedCatalog.module("aosr", "")!!.sources.first() }
-    var read by remember(c.place.companyId, c.tick) { mutableStateOf<FeedLoad?>(null) }
-    androidx.compose.runtime.LaunchedEffect(c.place.companyId, c.tick) {
-        read = if (c.sv.demo) FeedLoad.Rows(emptyList()) else FeedLoader(c.sv.api).load(c.place.companyId, src)
-    }
-    var query by remember { mutableStateOf("") }
-    var pick by remember { mutableStateOf<String?>(null) }
-    Page(T("AOSR"), T("Yashirin ishlar dalolatnomalari reestri (ko'rish). Yangi dalolatnoma yaratish va imzolash saytda.")) {
-        when (val r = read) {
-            null -> QLoading()
-            FeedLoad.Offline -> QNote(Tx.off, tone = QTone.Warn)
-            FeedLoad.Forbidden -> QError(Tx.forbidden)
-            FeedLoad.Failed -> QError(T("Ma'lumotni o'qib bo'lmadi"))
-            is FeedLoad.Rows -> {
-                QSearchField(query, { query = it }, Modifier.fillMaxWidth(), T("Qidirish"))
-                val rows = uz.anncorp.smeta.core.data.filterFeed(r.rows, query)
-                val picked = rows.firstOrNull { it.id == pick }
-                Box(Modifier.fillMaxWidth().height(if (picked == null) 440.dp else 240.dp)) {
-                    GridTable(
-                        rows, listOf(
-                            QCol(T("Dalolatnoma"), 300.dp, sort = { it.title.lowercase() }) { it.title },
-                            QCol(T("Holat"), 140.dp, sort = { it.subtitle }) { it.subtitle ?: Tx.dash },
-                            QCol(T("Ma'lumot"), 520.dp) { row -> row.facts.joinToString("  ·  ") { "${it.label}: ${it.value}" } },
-                        ), key = { it.id }, onClick = { pick = it.id }, selected = { it.id == pick },
-                        empty = T("Dalolatnoma topilmadi"),
-                    )
+    val lang = I18n.lang
+    val webScope = rememberCoroutineScope()
+    if (c.sv.demo) { QHint(T("Demo rejimida AOSR yozuvlari yo'q")); return }
+    val ctx = remember(c.sv, c.place.companyId, c.objects, c.obj, c.me.role, lang) {
+        val tr = uz.anncorp.qurai.ui.kompaniya.KTransport { path, method, body -> c.sv.api.bff(path, method, body).let { uz.anncorp.qurai.ui.kompaniya.KRes(it.status, it.body, it.code) } }
+        val up = uz.anncorp.smeta.core.data.EvidenceUploader(c.sv.api)
+        uz.anncorp.qurai.ui.aosr.AosrContext(
+            api = uz.anncorp.qurai.ui.aosr.AosrApi(tr, c.place.companyId) { UUID.randomUUID().toString() },
+            obyektlar = c.objects.map { uz.anncorp.qurai.ui.aosr.AosrObyekt(it.id, it.nom) }, obyektBoshlang = c.obj?.id, role = c.me.role,
+            t = { uz.anncorp.smeta.core.i18n.SiteI18n.t(it, lang) }, nowMillis = { System.currentTimeMillis() },
+            uploader = uz.anncorp.qurai.ui.aosr.AosrUploader { obyektId, turi, name, bytes ->
+                when (val r = up.uploadTyped(c.place.companyId, obyektId, turi, name, bytes)) {
+                    is uz.anncorp.smeta.core.data.UploadResult.Done -> uz.anncorp.qurai.ui.kompaniya.KOut.Ok(r.documentId)
+                    is uz.anncorp.smeta.core.data.UploadResult.Error -> uz.anncorp.qurai.ui.kompaniya.KOut.Fail(uz.anncorp.qurai.ui.kompaniya.KFail.OTHER, null, r.message)
                 }
-                if (picked != null) FeedDetail(picked)
-            }
-        }
+            },
+            openWeb = { path -> webScope.launch { openWebSigned(c.sv, path, path) } },
+            pickFile = {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    pickFile(T("Fayl tanlang"))?.let { f -> runCatching { uz.anncorp.qurai.ui.aosr.AosrFayl(f.name, f.readBytes()) }.getOrNull() }
+                }
+            },
+        )
+    }
+    Page(T("AOSR"), T("Yashirin ishlar dalolatnomalari: yaratish, komissiya, imzo holati, fayl biriktirish")) {
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState())) { uz.anncorp.qurai.ui.aosr.AosrBolimi(ctx) }
     }
 }
-
-@Composable
-private fun FeedDetail(r: FeedRow) {
-    Text(r.title, fontWeight = FontWeight.SemiBold)
-    r.all.chunked(4).forEach { chunk ->
-        Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) { chunk.forEach { QKv(it.label, it.value) } }
-    }
-}
-
 // ====================================== Naryad ======================================
 
 private fun naryadHolat(h: String): String = when (h) {
