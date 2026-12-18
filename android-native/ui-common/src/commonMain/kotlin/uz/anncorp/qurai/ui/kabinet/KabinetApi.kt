@@ -177,11 +177,6 @@ object KbBody {
         put("amal", "nazorat_qaror"); put("kompaniya_id", kid); put("taqdim_id", taqdimId); put("qaror", qaror)
         izoh?.trim()?.takeIf { it.isNotEmpty() }?.let { put("izoh", it.take(2000)) }; if (opId != null) put("operation_id", opId)
     }
-    /** Buyurtmachining o'z hujjat qarori (sayt `taqdimQarori`): korilmoqda | qabul | rad | tuzatish. */
-    fun buyurtmachiQaror(kid: Long, taqdimId: Long, qaror: String, izoh: String?) = buildJsonObject {
-        put("amal", "qaror"); put("kompaniya_id", kid); put("taqdim_id", taqdimId); put("qaror", qaror)
-        if (izoh.isNullOrBlank()) put("izoh", JsonNull) else put("izoh", izoh.trim())
-    }
     fun tolovXabar(kid: Long, obyektId: Long, summa: Double, sana: String, forma3Id: Long?, hujjatRaqam: String?, izoh: String?, opId: String) = buildJsonObject {
         put("amal", "tolov_xabar"); put("kompaniya_id", kid); put("obyekt_id", obyektId); put("summa", summa); put("sana", sana)
         if (forma3Id != null) put("forma3_id", forma3Id) else put("forma3_id", JsonNull)
@@ -331,7 +326,6 @@ class KabinetApi(private val tr: KTransport, val kompaniyaId: Long, private val 
     }
 
     suspend fun nazoratQaror(taqdimId: Long, qaror: String, izoh: String?): KOut<Unit> = post("/api/tomon", KbBody.nazoratQaror(kompaniyaId, taqdimId, qaror, izoh, newOp())).out { Unit }
-    suspend fun buyurtmachiQaror(taqdimId: Long, qaror: String, izoh: String?): KOut<Unit> = post("/api/tomon", KbBody.buyurtmachiQaror(kompaniyaId, taqdimId, qaror, izoh)).out { Unit }
 
     // ---- buyurtmachi
     suspend fun aloqalar(): KOut<List<KbAloqa>> = tomon("aloqalar").out { o ->

@@ -1,0 +1,17 @@
+{
+  "Bu bo‘lim hozircha ilovada yo‘q.": { "ru": "Этот раздел пока недоступен в приложении.", "en": "This section is not in the app yet." },
+  "Joriy oy": { "ru": "Текущий месяц", "en": "Current month" },
+  "KPI paneli": { "ru": "Панель KPI", "en": "KPI panel" },
+  "Qiymatlar serverdan: ilova hech narsani o‘zi hisoblamaydi. Noma’lum qiymat «—» bilan ko‘rsatiladi.": { "ru": "Значения приходят с сервера: приложение ничего не считает само. Неизвестное значение показано как «—».", "en": "Values come from the server: the app calculates nothing itself. An unknown value is shown as “—”." },
+  "Standart bayramlar kalendarga yozildi": { "ru": "Стандартные праздники записаны в календарь", "en": "Standard holidays were added to the calendar" },
+  "Faqat o‘zingizning oyligingiz va KPI ingiz ko‘rinadi.": { "ru": "Видны только ваша зарплата и ваш KPI.", "en": "Only your own pay and KPI are shown." },
+  "Hisob-kitobni server qiladi: «Hisoblash» uni ishga tushiradi, natija shu yerda ko‘rinadi.": { "ru": "Расчёт делает сервер: «Рассчитать» запускает его, результат виден здесь.", "en": "The server does the calculation: “Calculate” starts it and the result appears here." },
+  "Excel vedomost (saytda)": { "ru": "Excel-ведомость (на сайте)", "en": "Excel payroll sheet (on the website)" },
+  "Ish haqi tasdiqlansinmi?": { "ru": "Утвердить зарплату?", "en": "Confirm the payroll?" },
+  "Tasdiqlangan ish haqi qoralamaga qaytarilsinmi?": { "ru": "Вернуть утверждённую зарплату в черновик?", "en": "Return the confirmed payroll to draft?" },
+  "Server buni PIN yoki barmoq izi bilan qayta tasdiqlashni so‘rashi mumkin.": { "ru": "Сервер может потребовать повторное подтверждение PIN-кодом или отпечатком пальца.", "en": "The server may ask you to confirm again with your PIN or fingerprint." },
+  "Kalendar va tatil": { "ru": "Календарь и отпуска", "en": "Calendar and leave" },
+  "Jarima va bonus": { "ru": "Штрафы и премии", "en": "Fines and bonuses" },
+  "Internet yo‘q. O‘zgartirish faqat onlayn rejimda ishlaydi. Kiritilganlar ekranda saqlanib turibdi.": { "ru": "Нет интернета. Изменения работают только онлайн. Введённые данные остались на экране.", "en": "No internet. Changes work online only. What you entered is still on the screen." },
+  "Tasdiqlash (PIN yoki barmoq izi) bajarilmadi. Amal yuborilmadi.": { "ru": "Подтверждение (PIN или отпечаток) не выполнено. Действие не отправлено.", "en": "Confirmation (PIN or fingerprint) was not completed. The action was not sent." }
+}

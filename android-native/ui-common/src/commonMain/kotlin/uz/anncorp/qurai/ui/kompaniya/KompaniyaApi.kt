@@ -72,11 +72,37 @@ data class KAzo(val azolikId: Long, val foydalanuvchiId: Long, val login: String
 
 data class KRuxsatAzo(val azolikId: Long, val nom: String, val rol: String, val himoyalangan: Boolean, val ruxsatlar: List<String>)
 data class KModul(val kod: String, val nom: String, val izoh: String?, val yoqilgan: Boolean, val manba: String, val versiya: Long)
-data class KSozlama(val mavqe: String?, val f2Rejimi: String?, val yozishMumkin: Boolean, val dizaynBor: Boolean)
+/** [dizayn] = the stored `hujjat.dizayn` value as is (the editor changes only the keys it owns and keeps the rest). */
+data class KSozlama(val mavqe: String?, val f2Rejimi: String?, val yozishMumkin: Boolean, val dizaynBor: Boolean, val dizayn: JsonObject? = null)
 data class KIntegratsiya(val id: String, val nom: String, val sozlangan: Boolean, val holat: String, val oxirgiTekshiruv: String?, val xato: String?)
 data class KKorzinka(val id: Long, val nomi: String, val jadval: String, val ochirilgan: String, val ochirganId: Long?)
 
-data class KAuditFiltr(val kim: String = "", val modul: String = "", val hujjat: String = "")
+/** [dan] / [gacha] = `YYYY-MM-DD` (the site's date inputs); turned into UTC bounds by [kunChegarasi] when the query is built. */
+data class KAuditFiltr(val kim: String = "", val modul: String = "", val hujjat: String = "", val dan: String = "", val gacha: String = "")
+/** [logo] null = the company has no logo. [dataB64] is kept only to draw the preview; its size is [bayt]. */
+data class KLogo(val mime: String, val dataB64: String, val versiya: Long) { val bayt: Int get() = dataB64.length / 4 * 3 - dataB64.takeLastWhile { it == '=' }.length }
+data class KLogoHolat(val logo: KLogo?)
+
+data class KYonalish(val kalit: String, val nom: String, val guruh: String, val tashkilot: Boolean)
+data class KFaoliyatQator(val yonalish: String, val hudud: String?, val izoh: String?)
+/** [turi] = `shaxsiy` workplaces do not publish a company activity (the site shows only a hint). */
+data class KFaoliyat(val turi: String, val ochiqProfil: Boolean, val yonalishlar: List<KYonalish>, val qatorlar: List<KFaoliyatQator>)
+
+data class KTaklif(val id: Long, val rol: String, val muddat: String, val maxSoni: Long, val foydalanildi: Long, val holat: String)
+/** The link is built from the code only once, at creation; the server keeps just a hash. */
+data class KTaklifYangi(val taklifId: Long?, val kod: String)
+
+data class KMutaxassis(
+    val foydalanuvchiId: Long, val ism: String, val kasb: String?, val hudud: String?, val tajribaYil: Long?, val xizmatlar: List<String>, val haqida: String?,
+    val f2Soni: Long?, val tasdiqlanganF2: Long?, val obyektlar: Long?, val jamiSumma: Double?,
+)
+data class KKelganTaklif(val id: Long, val rol: String, val xabar: String?, val holat: String, val mutaxassis: KMutaxassis)
+data class KKelganlar(val takliflar: List<KKelganTaklif>, val ochiqProfil: Boolean)
+
+data class KBolimAzo(val azolikId: Long, val foydalanuvchiId: Long, val ism: String, val login: String, val rol: String, val rahbar: Boolean) { val nom get() = ism.ifBlank { login } }
+data class KBolim(val id: Long, val nom: String, val men: Boolean, val azolar: List<KBolimAzo>)
+data class KBolimlar(val boshqaruvchi: Boolean, val bolimlar: List<KBolim>)
+
 data class KAuditKursor(val vaqt: String, val id: Long)
 data class KAuditQator(
     val id: Long, val vaqt: String, val kim: String, val kanal: String, val modul: String?, val amal: String?, val hujjat: String?, val sabab: String?,
@@ -110,6 +136,25 @@ fun xatoKaliti(code: String?): String? = when (code) {
     "PROTECTED_AUTHORITY" -> "Superadmin va kompaniya rahbarining asosiy boshqaruv vakolati himoyalangan."
     "MANAGEMENT_ROLE_REQUIRED" -> "A’zolar va tizim sozlamalarini boshqarish uchun rahbar yoki administrator lavozimi kerak."
     "OPERATION_CONFLICT" -> "Saqlash so‘rovi oldingi amaldan farq qildi. Joriy ruxsatlarni qayta yuklang."
+    // parol (KompaniyaPage.tsx)
+    "ACCOUNT_OWNER_REQUIRED" -> "Bu global yoki bir necha kompaniyaga tegishli hisob. Parolni hisob egasi yoki platforma administratori boshqaradi."
+    "PAROL_QISQA" -> "Parol kamida 8 belgi bo‘lishi kerak."
+    // taklif havolalari (t2-ish-joyi.ts)
+    "ROL_NOTOGRI" -> "Havola orqali rahbar (boss) yoki admin berilmaydi."
+    "TAKLIF_YAROQSIZ" -> "Havola topilmadi yoki bekor qilingan."
+    "TAKLIF_MUDDATI_OTGAN" -> "Havolaning muddati tugagan. Yangi havola so‘rang."
+    "TAKLIF_TOLDI" -> "Havola bo‘yicha joylar tugagan. Yangi havola so‘rang."
+    "RUXSAT_YOQ" -> "Bu amal uchun ruxsatingiz yo‘q."
+    // bo'limlar (t2-bolim.ts)
+    "SHAXSIY_BOLIMSIZ" -> "Shaxsiy ish joyida bo‘limlar yo‘q."
+    "NOM_BAND" -> "Bunday nomli bo‘lim bor."
+    "BOLIM_TOPSHIRIQ_BOR" -> "Bo‘limda yopilmagan topshiriqlar bor. Avval ularni yoping yoki bekor qiling."
+    "TOPILMADI" -> "Bo‘lim topilmadi."
+    "REQUEST_INVALID" -> "Nom 2–80 belgi bo‘lishi kerak."
+    "LIMIT" -> "Bo‘limlar soni chegaradan oshdi."
+    // xizmat takliflari (t2-mutaxassis.ts)
+    "KOMPANIYA_TOPILMADI" -> "Kompaniya topilmadi."
+    "QIYMAT_INVALID" -> "Qiymat noto‘g‘ri. Maydonlarni tekshiring."
     else -> null
 }
 
@@ -155,11 +200,13 @@ internal fun urlKod(s: String): String = buildString {
 }
 
 /** Audit journal query string (`auditJurnalSoroq` of t2-audit.ts without the date filters): keyset cursor, never offset. */
-fun auditSoroq(kompaniyaId: Long, f: KAuditFiltr, kursor: KAuditKursor?, limit: Int = 50): String {
+fun auditSoroq(kompaniyaId: Long, f: KAuditFiltr, kursor: KAuditKursor?, limit: Int = 50, kun: (String, Boolean) -> String? = { _, _ -> null }): String {
     val p = mutableListOf("audit_jurnal=$kompaniyaId", "limit=$limit")
     if (f.modul.isNotBlank()) p += "modul=" + urlKod(f.modul)
     if (f.kim.isNotBlank()) p += "kim=" + urlKod(f.kim.trim())
     if (f.hujjat.isNotBlank()) p += "hujjat=" + urlKod(f.hujjat.trim())
+    kun(f.dan, false)?.let { p += "dan=" + urlKod(it) }
+    kun(f.gacha, true)?.let { p += "gacha=" + urlKod(it) }
     if (kursor != null) { p += "oldin_vaqt=" + urlKod(kursor.vaqt); p += "oldin_id=${kursor.id}" }
     return p.joinToString("&")
 }
@@ -193,6 +240,42 @@ object KBody {
         val tur = ARXIV_JADVAL[r.jadval]
         return buildJsonObject { if (tur != null) { put("amal", "arxiv_butunlay_v1"); put("tur", tur) } else { put("amal", "butunlay_ochirish"); put("jadval", r.jadval) }; put("id", r.id) }
     }
+
+    // ---- logo (`sbKompaniyaLogoOl` / `sbKompaniyaLogoSaqla` of t2-ijro.ts) ----
+    fun logo(kid: Long) = buildJsonObject { put("jadval", "t2_kompaniya_logo"); put("filtr", "kompaniya_id=eq.$kid"); put("limit", 1) }
+    /** [mime] / [dataB64] null = remove the logo (the site sends `null`, not an empty string). */
+    fun logoSaqla(kid: Long, mime: String?, dataB64: String?) = buildJsonObject { put("amal", "kompaniya_logo_saqla"); put("kompaniya_id", kid); put("mime", mime); put("data_b64", dataB64) }
+
+    // ---- faoliyat (t2-katalog.ts `faoliyatSaqla`; the site's `ochiqProfil` of t2-mutaxassis.ts) ----
+    fun faoliyatSaqla(kid: Long, qatorlar: List<KFaoliyatQator>, opId: String) = buildJsonObject {
+        put("amal", "faoliyat_saqla"); put("kompaniya_id", kid)
+        put("faoliyatlar", JsonArray(qatorlar.filter { it.yonalish.isNotBlank() }.map { q -> buildJsonObject { put("yonalish", q.yonalish); put("hudud", q.hudud); put("izoh", q.izoh) } }))
+        put("operation_id", opId)
+    }
+    fun ochiqProfil(kid: Long, ochiq: Boolean) = buildJsonObject { put("amal", "ochiq_profil"); put("kompaniya_id", kid); put("ochiq", ochiq) }
+
+    // ---- taklif havolalari (t2-ish-joyi.ts) ----
+    fun taklifYarat(kid: Long, rol: String, muddatSoat: Int, maxSoni: Int, opId: String) = buildJsonObject {
+        put("amal", "taklif_yarat"); put("kompaniya_id", kid); put("rol", rol); put("muddat_soat", muddatSoat); put("max_soni", maxSoni); put("izoh", null as String?); put("operation_id", opId)
+    }
+    fun taklifBekor(kid: Long, taklifId: Long) = buildJsonObject { put("amal", "taklif_bekor"); put("kompaniya_id", kid); put("taklif_id", taklifId) }
+
+    // ---- xizmat takliflari (t2-mutaxassis.ts, company side) ----
+    fun taklifJavob(kid: Long, taklifId: Long, qabul: Boolean, izoh: String?) = buildJsonObject { put("amal", "taklif_javob"); put("kompaniya_id", kid); put("taklif_id", taklifId); put("qabul", qabul); put("izoh", izoh) }
+
+    // ---- bo'limlar (t2-bolim.ts: every action carries a fresh operation_id) ----
+    fun bolimYarat(kid: Long, nom: String, opId: String) = buildJsonObject { put("action", "bolim_yarat"); put("operation_id", opId); put("kompaniya_id", kid); put("nom", nom) }
+    fun bolimNom(kid: Long, bolimId: Long, nom: String, opId: String) = buildJsonObject { put("action", "bolim_nom"); put("operation_id", opId); put("kompaniya_id", kid); put("bolim_id", bolimId); put("nom", nom) }
+    fun bolimOchir(kid: Long, bolimId: Long, opId: String) = buildJsonObject { put("action", "bolim_ochir"); put("operation_id", opId); put("kompaniya_id", kid); put("bolim_id", bolimId) }
+    fun bolimAzo(kid: Long, bolimId: Long, azolikId: Long, amal: String, opId: String) =
+        buildJsonObject { put("action", "bolim_azo"); put("operation_id", opId); put("kompaniya_id", kid); put("bolim_id", bolimId); put("azolik_id", azolikId); put("amal", amal) }
+    fun bolimShablon(kid: Long, opId: String) = buildJsonObject { put("action", "bolim_shablon"); put("operation_id", opId); put("kompaniya_id", kid) }
+
+    // ---- vaqtinchalik parol (`azoParolBelgila` of t2-men.ts: no operation_id, the site sends none) ----
+    fun parolBelgila(kid: Long, foydalanuvchiId: Long, parol: String) = buildJsonObject { put("action", "member_password_set"); put("kompaniya_id", kid); put("foydalanuvchi_id", foydalanuvchiId); put("yangi_parol", parol) }
+
+    // ---- hujjat dizayni (kompaniyaSozlamaYoz of kompaniya-sozlama-yuklovchi.ts) ----
+    fun dizayn(kid: Long, qiymat: JsonObject, opId: String) = buildJsonObject { put("kompaniya_id", kid); put("kalit", "hujjat.dizayn"); put("qiymat", qiymat); put("operation_id", opId) }
 }
 
 /** The seven sections over one company. [newOp] = a fresh idempotency key per user action (a retry of the SAME action reuses it). */
@@ -242,8 +325,12 @@ class KompaniyaApi(private val tr: KTransport, val kompaniyaId: Long, private va
     suspend fun modulOzgartir(m: KModul, yoq: Boolean, opId: String = newOp()): KOut<Unit> = post("/api/system-control", KBody.modulOzgartir(kompaniyaId, m, yoq, opId)).out { Unit }
 
     suspend fun sozlama(): KOut<KSozlama> = get("/api/kompaniya-sozlama?kompaniya_id=$kompaniyaId").out { o ->
-        KSozlama(o["mavqe"].str(), o["f2_tasdiq_rejimi"].str()?.takeIf { it == "shaxsiy" || it == "korporativ" }, o["yozish_mumkin"].bool() == true, o["sozlamalar"].obj()?.get("hujjat.dizayn").obj()?.get("qiymat") != null)
+        val dz = o["sozlamalar"].obj()?.get("hujjat.dizayn").obj()?.get("qiymat")
+        KSozlama(o["mavqe"].str(), o["f2_tasdiq_rejimi"].str()?.takeIf { it == "shaxsiy" || it == "korporativ" }, o["yozish_mumkin"].bool() == true, dz != null && dz !is JsonNull, dz.obj())
     }
+
+    /** `hujjat.dizayn` write = the site's `kompaniyaSozlamaYoz` (company setting, `operation_id`); [qiymat] is the whole value (theme per document type + `_uslub`). */
+    suspend fun dizaynSaqla(qiymat: JsonObject, opId: String = newOp()): KOut<Unit> = post("/api/kompaniya-sozlama", KBody.dizayn(kompaniyaId, qiymat, opId)).out { Unit }
 
     suspend fun f2Rejimi(rejim: String, opId: String = newOp()): KOut<Unit> = post("/api/kompaniya-sozlama", KBody.f2Rejimi(kompaniyaId, rejim, opId)).out { Unit }
 
@@ -254,7 +341,7 @@ class KompaniyaApi(private val tr: KTransport, val kompaniyaId: Long, private va
         }
     }
 
-    suspend fun audit(f: KAuditFiltr, kursor: KAuditKursor?): KOut<KAuditSahifa> = get("/api/company?" + auditSoroq(kompaniyaId, f, kursor)).out { o ->
+    suspend fun audit(f: KAuditFiltr, kursor: KAuditKursor?, kun: (String, Boolean) -> String? = { _, _ -> null }): KOut<KAuditSahifa> = get("/api/company?" + auditSoroq(kompaniyaId, f, kursor, kun = kun)).out { o ->
         val q = (o["qatorlar"].arr() ?: return@out null).mapNotNull { e ->
             val r = e.obj() ?: return@mapNotNull null
             KAuditQator(
@@ -276,4 +363,87 @@ class KompaniyaApi(private val tr: KTransport, val kompaniyaId: Long, private va
 
     suspend fun korzinkaTiklash(r: KKorzinka): KOut<Unit> = post("/api/sb-yoz", KBody.korzinkaTiklash(r)).out { Unit }
     suspend fun korzinkaButunlay(r: KKorzinka): KOut<Unit> = post("/api/sb-yoz", KBody.korzinkaButunlay(r)).out { Unit }
+
+    // ---------------------------------------------------------------- logo
+    suspend fun logo(): KOut<KLogoHolat> = post("/api/sb", KBody.logo(kompaniyaId)).out { o ->
+        val q = o["qatorlar"].arr() ?: return@out null
+        val r = q.firstOrNull().obj()
+        val data = r?.get("data_b64").str()
+        val mime = r?.get("mime").str()
+        KLogoHolat(if (r != null && data != null && mime != null) KLogo(mime, data, r["versiya"].lng() ?: 0L) else null)
+    }
+    suspend fun logoSaqla(mime: String?, dataB64: String?): KOut<Unit> = post("/api/sb-yoz", KBody.logoSaqla(kompaniyaId, mime, dataB64)).out { Unit }
+
+    // ---------------------------------------------------------------- faoliyat (katalog)
+    suspend fun faoliyat(): KOut<KFaoliyat> = get("/api/tomon?bolim=faoliyat&kompaniya_id=$kompaniyaId").out { o ->
+        val n = o["natija"].obj() ?: o
+        val y = (n["yonalishlar"].arr() ?: return@out null).mapNotNull { e ->
+            val r = e.obj() ?: return@mapNotNull null
+            KYonalish(r["kalit"].str() ?: return@mapNotNull null, r["nom"].str().orEmpty(), r["guruh"].str().orEmpty(), r["qollanish"].arr()?.any { it.str() == "tashkilot" } == true)
+        }
+        val q = (n["faoliyat"].arr() ?: JsonArray(emptyList())).mapNotNull { e ->
+            val r = e.obj() ?: return@mapNotNull null
+            KFaoliyatQator(r["yonalish"].str().orEmpty(), r["hudud"].str(), r["izoh"].str())
+        }
+        KFaoliyat(n["turi"].str().orEmpty(), n["ochiq_profil"].bool() == true, y, q)
+    }
+    suspend fun faoliyatSaqla(qatorlar: List<KFaoliyatQator>, opId: String = newOp()): KOut<Unit> = post("/api/tomon", KBody.faoliyatSaqla(kompaniyaId, qatorlar, opId)).out { Unit }
+    suspend fun ochiqProfil(ochiq: Boolean): KOut<Unit> = post("/api/mutaxassis", KBody.ochiqProfil(kompaniyaId, ochiq)).out { Unit }
+
+    // ---------------------------------------------------------------- taklif havolalari
+    suspend fun takliflar(): KOut<List<KTaklif>> = get("/api/ish-joyi?bolim=takliflar&kompaniya_id=$kompaniyaId").out { o ->
+        (o["takliflar"].arr() ?: return@out null).mapNotNull { e ->
+            val r = e.obj() ?: return@mapNotNull null
+            KTaklif(r["id"].lng() ?: return@mapNotNull null, r["rol"].str().orEmpty(), r["muddat"].str().orEmpty(), r["max_soni"].lng() ?: 0L, r["foydalanildi"].lng() ?: 0L, r["holat"].str().orEmpty())
+        }
+    }
+    /** A 200 without `kod` is a failure (the site: `!r.ok || !r.kod`): the link can not be shown, so nothing is claimed as created. */
+    suspend fun taklifYarat(rol: String, muddatSoat: Int, maxSoni: Int, opId: String = newOp()): KOut<KTaklifYangi> =
+        post("/api/ish-joyi", KBody.taklifYarat(kompaniyaId, rol, muddatSoat, maxSoni, opId)).out { o -> o["kod"].str()?.takeIf { it.isNotBlank() }?.let { KTaklifYangi(o["taklif_id"].lng(), it) } }
+    suspend fun taklifBekor(taklifId: Long): KOut<Unit> = post("/api/ish-joyi", KBody.taklifBekor(kompaniyaId, taklifId)).out { Unit }
+
+    // ---------------------------------------------------------------- xizmat takliflari
+    private fun mutaxassis(r: JsonObject): KMutaxassis? {
+        val s = r["statistika"].obj()
+        return KMutaxassis(
+            r["foydalanuvchi_id"].lng() ?: return null, r["ism"].str().orEmpty(), r["kasb"].str(), r["hudud"].str(), r["tajriba_yil"].lng(),
+            r["xizmatlar"].arr()?.mapNotNull { it.str() }.orEmpty(), r["haqida"].str(),
+            s?.get("f2_soni").lng(), s?.get("tasdiqlangan_f2").lng(), s?.get("obyektlar").lng(), s?.get("jami_summa").dbl(),
+        )
+    }
+    suspend fun kelganTakliflar(): KOut<KKelganlar> = get("/api/mutaxassis?bolim=kelgan&kompaniya_id=$kompaniyaId").out { o ->
+        val t = (o["takliflar"].arr() ?: return@out null).mapNotNull { e ->
+            val r = e.obj() ?: return@mapNotNull null
+            KKelganTaklif(r["id"].lng() ?: return@mapNotNull null, r["rol"].str().orEmpty(), r["xabar"].str(), r["holat"].str().orEmpty(), mutaxassis(r["mutaxassis"].obj() ?: return@mapNotNull null) ?: return@mapNotNull null)
+        }
+        KKelganlar(t, o["ochiq_profil"].bool() == true)
+    }
+    suspend fun taklifJavob(taklifId: Long, qabul: Boolean, izoh: String?): KOut<Unit> = post("/api/mutaxassis", KBody.taklifJavob(kompaniyaId, taklifId, qabul, izoh?.takeIf { it.isNotBlank() })).out { Unit }
+    suspend fun mutaxassislarQidir(kasb: String, matn: String): KOut<List<KMutaxassis>> =
+        get("/api/mutaxassis?bolim=mutaxassislar&kompaniya_id=$kompaniyaId&kasb=${urlKod(kasb)}&matn=${urlKod(matn)}").out { o ->
+            (o["mutaxassislar"].arr() ?: return@out null).mapNotNull { e -> e.obj()?.let { r -> mutaxassis(r) } }
+        }
+
+    // ---------------------------------------------------------------- bo'limlar
+    suspend fun bolimlar(): KOut<KBolimlar> = get("/api/company?bolimlar=$kompaniyaId").out { o ->
+        val b = (o["bolimlar"].arr() ?: return@out null).mapNotNull { e ->
+            val r = e.obj() ?: return@mapNotNull null
+            val az = r["azolar"].arr()?.mapNotNull { x ->
+                val z = x.obj() ?: return@mapNotNull null
+                KBolimAzo(z["azolik_id"].lng() ?: return@mapNotNull null, z["foydalanuvchi_id"].lng() ?: 0L, z["ism"].str().orEmpty(), z["login"].str().orEmpty(), z["rol"].str().orEmpty(), z["rahbar"].bool() == true)
+            }.orEmpty()
+            KBolim(r["id"].lng() ?: return@mapNotNull null, r["nom"].str().orEmpty(), r["men"].bool() == true, az)
+        }
+        KBolimlar(o["boshqaruvchi"].bool() == true, b)
+    }
+    suspend fun bolimYarat(nom: String, opId: String = newOp()): KOut<Unit> = post("/api/company", KBody.bolimYarat(kompaniyaId, nom.trim(), opId)).out { Unit }
+    suspend fun bolimNom(bolimId: Long, nom: String, opId: String = newOp()): KOut<Unit> = post("/api/company", KBody.bolimNom(kompaniyaId, bolimId, nom, opId)).out { Unit }
+    suspend fun bolimOchir(bolimId: Long, opId: String = newOp()): KOut<Unit> = post("/api/company", KBody.bolimOchir(kompaniyaId, bolimId, opId)).out { Unit }
+    /** [amal]: `qosh` | `ol` | `rahbar` | `rahbar_ol` (the site's `BolimAmal`). */
+    suspend fun bolimAzo(bolimId: Long, azolikId: Long, amal: String, opId: String = newOp()): KOut<Unit> = post("/api/company", KBody.bolimAzo(kompaniyaId, bolimId, azolikId, amal, opId)).out { Unit }
+    suspend fun bolimShablon(opId: String = newOp()): KOut<Unit> = post("/api/company", KBody.bolimShablon(kompaniyaId, opId)).out { Unit }
+
+    // ---------------------------------------------------------------- vaqtinchalik parol
+    /** The password is generated by the caller ([vaqtinchalikParol]) and only travels in this one request; it is never stored or logged here. */
+    suspend fun parolBelgila(foydalanuvchiId: Long, parol: String): KOut<Unit> = post("/api/company", KBody.parolBelgila(kompaniyaId, foydalanuvchiId, parol)).out { Unit }
 }

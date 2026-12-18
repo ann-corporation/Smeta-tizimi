@@ -59,8 +59,6 @@ class KabinetApiTest {
     @Test fun decision_bodies_match_the_site() {
         assertEquals(obj("""{"amal":"nazorat_qaror","kompaniya_id":7,"taqdim_id":4,"qaror":"rad","izoh":"sabab","operation_id":"o"}"""), KbBody.nazoratQaror(7, 4, "rad", " sabab ", "o"))
         assertEquals(obj("""{"amal":"nazorat_qaror","kompaniya_id":7,"taqdim_id":4,"qaror":"qabul"}"""), KbBody.nazoratQaror(7, 4, "qabul", "  "))
-        assertEquals(obj("""{"amal":"qaror","kompaniya_id":7,"taqdim_id":4,"qaror":"tuzatish","izoh":"x"}"""), KbBody.buyurtmachiQaror(7, 4, "tuzatish", "x"))
-        assertEquals(obj("""{"amal":"qaror","kompaniya_id":7,"taqdim_id":4,"qaror":"qabul","izoh":null}"""), KbBody.buyurtmachiQaror(7, 4, "qabul", null))
         assertEquals(
             obj("""{"amal":"tolov_xabar","kompaniya_id":7,"obyekt_id":22,"summa":1500000.5,"sana":"2026-12-17","forma3_id":null,"hujjat_raqam":"12","izoh":null,"operation_id":"o"}"""),
             KbBody.tolovXabar(7, 22, 1500000.5, "2026-12-17", null, "12", null, "o"),

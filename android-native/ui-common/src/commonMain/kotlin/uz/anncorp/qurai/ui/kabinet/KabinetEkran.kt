@@ -436,7 +436,10 @@ private fun TaqdimKarta(ctx: KbContext, x: KbTaqdim, buyurtmachi: Boolean, reloa
             QChip(kbPul(x.summa))
         }
         if (!x.qarorIzoh.isNullOrBlank()) QHint(t("Qaror izohi") + ": " + x.qarorIzoh)
-        if (x.kutmoqda) {
+        if (x.kutmoqda && buyurtmachi) {
+            // Buyurtmachining hujjat qarori (`qaror`) qurilmaga ochilmagan: imzolangan sayt sahifasi.
+            KbSaytda(ctx, "zakazchik", "Qaror berish — saytda")
+        } else if (x.kutmoqda) {
             QButton(if (ochiq) t("Yopish") else t("Ko‘rish va qaror"), { ochiq = !ochiq }, kind = QButtonKind.Ghost)
             if (ochiq) {
                 if (x.resurs == "f2") F2Tekshiruv(ctx, x.id)
@@ -447,9 +450,7 @@ private fun TaqdimKarta(ctx: KbContext, x: KbTaqdim, buyurtmachi: Boolean, reloa
                         val kerak = q != "qabul"
                         val yaroqli = !kerak || izoh.trim().length >= 3
                         QButton(t(nom), {
-                            amal.bajar(scope, ctx, "Qaror yuborildi", {
-                                if (buyurtmachi) ctx.api.buyurtmachiQaror(x.id, q, izoh) else ctx.api.nazoratQaror(x.id, q, izoh)
-                            }, { reload() })
+                            amal.bajar(scope, ctx, "Qaror yuborildi", { ctx.api.nazoratQaror(x.id, q, izoh) }, { reload() })
                         }, kind = if (q == "qabul") QButtonKind.Primary else if (q == "rad") QButtonKind.Danger else QButtonKind.Secondary, enabled = yaroqli && !amal.busy)
                     }
                 }

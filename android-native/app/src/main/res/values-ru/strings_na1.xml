@@ -60,6 +60,6 @@
     <string name="na1_xodim_saving">Сохраняется…</string>
     <string name="na1_xodim_cancel">Отмена</string>
     <string name="na1_xodim_saved">Сотрудник сохранён</string>
-    <string name="na1_xodim_web_hint">Табель, KPI и зарплата — на сайте.</string>
+    <string name="na1_xodim_web_hint">Табель, KPI и зарплата — на вкладках выше.</string>
     <string name="na1_xodim_empty">Сотрудник не найден.</string>
 </resources>
