@@ -19,7 +19,7 @@ describe('Ochiq sayt: Narxlar bo‘limi', () => {
     for (const p of TOKEN_PAKETLARI.filter((x) => x.bonus)) expect(p.som / p.token).toBeLessThan(TOKEN_SOM);
   });
 
-  it('obunasiz narx, bepul boshlash, hujjat narxlari va paketlar ochiq ko‘rinadi', () => {
+  it('bepul boshlash, ixtiyoriy reja (so‘z bilan), hujjat narxlari va paketlar ochiq ko‘rinadi', () => {
     render(<PublicEntry onChooseAuth={vi.fn()}>Form</PublicEntry>);
     const bolim = document.getElementById('entry-pricing')!;
     expect(screen.getByRole('heading', { name: narxCopy.title[0] })).toBeTruthy();
@@ -27,6 +27,12 @@ describe('Ochiq sayt: Narxlar bo‘limi', () => {
     expect(screen.getByTestId('entry-narx-karta').querySelectorAll('.entry-narx-paketlar li').length).toBe(TOKEN_PAKETLARI.length);
     expect(bolim.textContent).toMatch(/29\s900/);
     expect(bolim.textContent).toContain('QQS siz');
+    const reja = screen.getByTestId('entry-reja-izoh').textContent!;
+    expect(reja).toMatch(/oylik yoki yillik reja/);
+    expect(reja).toMatch(/5 soatlik va haftalik/);
+    expect(reja).toMatch(/qo‘shimcha tokenlarni alohida/);
+    expect(reja).not.toMatch(/\d\s*(so‘m|USD|\$)/);   // reja narxi/chegarasi saytda qotirilmaydi (pultdan o‘zgaradi)
+    expect(bolim.textContent).not.toMatch(/Obuna yo‘q/);
     // Smeta importi bepul (ilova token yechmaydi) — narx ro'yxatida emas, «Bepul» ro'yxatida
     expect(bolim.textContent).toContain('Excel smetani yuklash');
     expect(bolim.textContent).not.toMatch(/7\s150/);
