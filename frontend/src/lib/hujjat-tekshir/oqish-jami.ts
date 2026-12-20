@@ -48,6 +48,16 @@ const USTAMA_NOMI = /^(ИТОГО|ВСЕГО)\s+(ТРАНСПОРТ|ЗАГОТО
 const YOZUVSIZ = /yozuvsiz/i;
 const haqiqiyJamimi = (xom: string) => { const k = kalitMatn(xom); return (HAQIQIY_JAMI.test(k) || YOZUVSIZ.test(xom)) && !USTAMA_NOMI.test(k); };
 /** Yorlig'i yo'q jami (ustida nom yozilmagan) — qaysi yig'indiligi noaniq: farq chiqsa ham ogohlantirishga chiqarilmaydi (shovqin). */
+/** Zanjir jamilari: boshqa jamilardan/foizlardan hosil bo'ladi. */
+const ZANJIR = /^(ИТОГО-\s?\d|ВСЕГО К ОПЛАТЕ|ВСЕГО СТОИМОСТЬ СТРОИТЕЛЬСТВА|ИТОГО ПО РАНЕЕ ОФОРМЛЕННЫМ|ИТОГО БЕЗ НДС|ИТОГО С НДС|ВСЕГО С НДС|ПРЯМЫЕ ЗАТРАТЫ\s*[—-]\s*ВСЕГО)/;
+const zanjirJami = (xom: string) => ZANJIR.test(kalitMatn(xom));
+/** «ИТОГО ПО РАЗДЕЛУ «X»» → X ning harf-raqam kaliti (bo'lim sarlavhasi bilan bog'lash uchun). */
+const harfRaqam = (s: string) => kalitMatn(s).replace(/[^0-9A-ZА-Я]/g, '').slice(0, 24);
+function bolimKaliti(xom: string, sarlavha = false): string {
+  if (sarlavha) return harfRaqam(xom);
+  const m = /РАЗДЕЛУ\s*[«"]\s*(.+?)\s*[»"]?\s*$/i.exec(xom.trim());
+  return m ? harfRaqam(m[1]) : '';
+}
 const zaifJami = (xom: string) => YOZUVSIZ.test(xom);
 const kalitMatn = (s: string) => s.toUpperCase().replace(/Ё/g, 'Е').replace(/\s+/g, ' ').trim();
 /** Subset kombinatsiyalari uchun yuqori chegara: tasodifiy moslik ehtimoli ~0 bo'lib qolsin. */
@@ -105,6 +115,11 @@ export function varaqOqishJami(v: VaraqAnatomiyasi): VaraqJami | null {
     ...(v.mustaqilResurslar ?? []),
     ...v.vedomost,
   ].filter((r) => r.summa != null).map((r) => ({ q: r.manzil.qator, s: r.summa! }));
+  // «Barg» yig'indisi: resursi yo'q ishlar (to'g'ridan-to'g'ri narxlangan) + barcha resurs qatorlari — ishlar ichida resurs bor varaqlarda fayl jami shuni yig'adi.
+  const bargBarglari: Barg[] = [
+    ...v.ishlar.filter((i) => i.summa != null && i.resurslar.length === 0).map((i) => ({ q: i.manzil.qator, s: i.summa! })),
+    ...resBarglari,
+  ];
   if (!ishBarglari.length && !resBarglari.length) return null;
   const jamilar = v.jamilar as JamiQator[];
   // Qiymati bo'sh «ИТОГО» (yozilmagan jami) ham bo'lim chegarasi: undan keyingi jami faqat o'z bo'limiga teng bo'ladi.
@@ -122,22 +137,47 @@ export function varaqOqishJami(v: VaraqAnatomiyasi): VaraqJami | null {
   const farqlar: JamiFarqQatori[] = [];
   let mos = 0;
   let zaif = 0;
+  let zanjir = 0;
+  /** Hali boshqa jamiga qo'shilmagan jamilar (bo'lim jamilari → «ИТОГО ПО РАZДЕЛУ» → umumiy): ichma-ich jamilarni isbotlash uchun. */
+  const yigilgan: number[] = [];
+  const dumdanTop = (qiymat: number): boolean => {
+    let s = 0;
+    for (let m = 1; m <= yigilgan.length; m++) {
+      s += yigilgan[yigilgan.length - m];
+      if (Math.abs(s - qiymat) <= tolerans(qiymat) && s !== 0) { yigilgan.length -= m; return true; }
+    }
+    return false;
+  };
   haqiqiy.forEach((j, k) => {
+    // Zanjir jamilari (ИТОГО-1…4, «ВСЕГО К ОПЛАТЕ», oldingi aktlar) qatorlardan emas, boshqa jamilardan hosil bo'ladi — o'qish xatosini ko'rsatmaydi; formulasi hujjat-tekshir da.
+    if (zanjirJami(j.yorliq)) { zanjir++; return; }
     const oldingiQator = chegaralar.filter((q) => q < j.q).pop() ?? 0;
+    /** Qiymati bo'sh «ВСЕГО ЗАТРАТ:» sarlavha qatori jami ustida turishi mumkin — shuning uchun qiymatli oldingi jamidan hisoblangan yig'indi ham sinaladi. */
+    const oldingiQiymatli = k > 0 ? haqiqiy[k - 1].q : 0;
     const asoslar = [
       yigindi(ishBarglari, oldingiQator, j.q), yigindi(resBarglari, oldingiQator, j.q),
       yigindi(ishBarglari, 0, j.q), yigindi(resBarglari, 0, j.q),
+      yigindi(bargBarglari, oldingiQator, j.q), yigindi(bargBarglari, 0, j.q),
+      ...(oldingiQiymatli !== oldingiQator ? [yigindi(ishBarglari, oldingiQiymatli, j.q), yigindi(resBarglari, oldingiQiymatli, j.q), yigindi(bargBarglari, oldingiQiymatli, j.q)] : []),
     ];
     // Ustama: shu jami bilan oldingi jami orasidagilar (bo'lim yopilishi), yoki varaq boshidan beri (umumiy jami).
+    // «ИТОГО ПО РАЗДЕЛУ «X»»: bo'lim o'z sarlavhasidan boshlanadi (ichki bo'limlarning o'z jami bo'lmasligi mumkin).
+    const nomKalit = bolimKaliti(j.yorliq);
+    if (nomKalit) {
+      const sar = v.sarlavhalar.filter((s) => s.manzil.qator < j.q && bolimKaliti(s.xom, true) === nomKalit).pop();
+      if (sar) asoslar.push(yigindi(ishBarglari, sar.manzil.qator, j.q), yigindi(resBarglari, sar.manzil.qator, j.q), yigindi(bargBarglari, sar.manzil.qator, j.q));
+    }
     const oraliqUstama = ustama.filter((u) => u.q > oldingiQator && u.q < j.q).map((u) => u.v);
     const hammaUstama = ustama.filter((u) => u.q < j.q).map((u) => u.v);
     const oldingiJamilar = haqiqiy.slice(0, k).map((x) => x.v);
-    if (isbotlandi(j.v, asoslar, oldingiJamilar, oraliqUstama) || isbotlandi(j.v, asoslar, oldingiJamilar, hammaUstama)) { mos++; return; }
+    if (dumdanTop(j.v)) { mos++; yigilgan.push(j.v); return; }
+    if (isbotlandi(j.v, asoslar, oldingiJamilar, oraliqUstama) || isbotlandi(j.v, asoslar, oldingiJamilar, hammaUstama)) { mos++; yigilgan.push(j.v); return; }
+    yigilgan.push(j.v);
     if (zaifJami(j.yorliq)) { zaif++; return; }
     const eng = asoslar.filter((a) => a !== 0).sort((a, b) => Math.abs(a - j.v) - Math.abs(b - j.v))[0] ?? 0;
     farqlar.push({ qator: j.q, yorliq: j.yorliq, faylda: j.v, oqildi: eng, farq: j.v - eng });
   });
-  return { varaq: v.varaq, holat: farqlar.length ? 'farq' : 'mos', jamiSoni: haqiqiy.length - zaif, mos, farqlar };
+  return { varaq: v.varaq, holat: farqlar.length ? 'farq' : 'mos', jamiSoni: haqiqiy.length - zaif - zanjir, mos, farqlar };
 }
 
 /** Kitob: dublikat (bir xil ishlar) va rad etilgan varaqlar tashqarida qoladi. */
