@@ -143,6 +143,24 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       return reply('t2_forma3_shartnoma_smeta_ol_v1', await rpc(ctx.env, 't2_forma3_shartnoma_smeta_ol_v1',
         { p_shartnoma_id: shartnomaId, p_actor_id: actorId }), 'FORMA3_SMETA_FAILED');
     }
+    if (amal === 'raqam-nazorat') {
+      // Raqamlar nazorati (FAQAT O'QISH): kompaniya bo'yicha keshdan, obyekt berilsa — shu obyektning batafsil natijasi.
+      const kompaniyaId = num(u.searchParams.get('kompaniya_id'));
+      const obyektQ = num(u.searchParams.get('obyekt_id'));
+      if (kompaniyaId == null || !Number.isSafeInteger(kompaniyaId) || kompaniyaId <= 0 || (obyektQ != null && (!Number.isSafeInteger(obyektQ) || obyektQ <= 0)))
+        return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+      return reply('t2_kesh_raqam_nazorat_v1', await rpc(ctx.env, 't2_kesh_raqam_nazorat_v1',
+        { p_kompaniya_id: kompaniyaId, p_actor_id: actorId, p_obyekt_id: obyektQ }), 'RAQAM_NAZORAT_FAILED');
+    }
+    if (amal === 'raqam-hisob') {
+      // Aktning hisob yo'li (qatorlar -> kategoriyalar -> ustama -> QQS); FAQAT O'QISH.
+      const kompaniyaId = num(u.searchParams.get('kompaniya_id'));
+      const aktQ = num(u.searchParams.get('akt_id'));
+      if (kompaniyaId == null || !Number.isSafeInteger(kompaniyaId) || kompaniyaId <= 0 || aktQ == null || !Number.isSafeInteger(aktQ) || aktQ <= 0)
+        return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+      return reply('t2_raqam_hisob_izoh_v1', await rpc(ctx.env, 't2_raqam_hisob_izoh_v1',
+        { p_kompaniya_id: kompaniyaId, p_actor_id: actorId, p_akt_id: aktQ }), 'RAQAM_HISOB_FAILED');
+    }
     if (obyektId == null) return Response.json({ ok: false, code: 'OBYEKT_REQUIRED' }, { status: 400 });
 
     switch (amal) {

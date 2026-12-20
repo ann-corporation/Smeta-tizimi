@@ -39,6 +39,7 @@ import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-stor
 import { diskHolatiniKorsat } from '../../lib/disk-saqla';
 import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
 import { F2TayyorBelgi } from './F2TayyorBelgi';
+import { RaqamAktQatori } from '../nazorat/RaqamNazorat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { t, tilLocale } from '../../i18n/til';
 import { ZakazchigaYuborish } from '../zakazchik/ZakazchigaYuborish';
@@ -486,6 +487,7 @@ export function F2TarixNative() {
                         <button type="button" className="fz-btn" onClick={() => setNarxTasdiq(null)}>{t('Bekor')}</button>
                       </span>}
           {(workspace.companyId ?? joriy?.id) != null && <F2TayyorBelgi kompaniyaId={(workspace.companyId ?? joriy?.id) as number} aktId={selectedAkt.id} />}
+                  {(workspace.companyId ?? joriy?.id) != null && selectedAkt.holat !== 'qoralama' && <RaqamAktQatori kompaniyaId={(workspace.companyId ?? joriy?.id) as number} obyektId={obyektId} aktId={selectedAkt.id} />}
                     </>}
                     {selectedAkt.holat === 'tasdiqlangan' && selectedAkt.oy && <Link to={`/admin/nakopitelniy?obyekt=${obyektId}&davr=${encodeURIComponent(selectedAkt.oy)}&f3=1`} title={t('Fayl yuklamaydi: Nakopitelniy sahifasida shu davr uchun Forma 3 ochiladi')} className="fz-btn"><FileText />{t('Forma 3 ga o‘tish')}</Link>}
                     {selectedAkt.lifecycle_status === 'approved' && importAkt?.id === selectedAkt.id && importAkt.import === false && <ZakazchigaYuborish kompaniyaId={workspace.companyId ?? joriy?.id} aktId={selectedAkt.id} />}

@@ -6,6 +6,7 @@ import { f2ReestrOl, type ReestrMalumot } from '../../api/t2-f2-reestr';
 
 const mocks = vi.hoisted(() => ({ company: { joriy: { id: 17 }, yuklanmoqda: false }, fayllar: vi.fn() }));
 vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => mocks.company }));
+vi.mock('../nazorat/RaqamNazorat', () => ({ RaqamNazoratRoyxati: () => null })); // Raqamlar nazorati alohida testlanadi (RaqamNazorat.test.tsx)
 vi.mock('../../api/t2-rahbar-panel', () => ({ useRahbarPanel: () => ({ data: undefined, isPending: false, fetchStatus: 'idle' }) }));
 vi.mock('../../api/t2-f2-reestr', () => ({
   f2ReestrOl: vi.fn(async () => ({
