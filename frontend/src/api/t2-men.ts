@@ -7,6 +7,7 @@ import { vaqtliOqish } from './vaqtli-fetch';
 import { yagonaUchish } from '../lib/yagona-sorov';
 import { menPaketOl } from './men-paket';
 import { kompaniyaProfilOl, toErr, type MenError } from './kompaniya-profil-yuklovchi';
+import { hujjatImzoManbaTozala } from './hujjat-imzo-manba';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export type Azolik = {
@@ -110,7 +111,7 @@ export type ProfilYangilaInput = {
   bank?: string; hisob_raqam?: string; mfo?: string; mavqe?: string; operation_id?: string;
   rahbar_lavozimi?: string; bosh_hisobchi?: string; oked?: string;
 };
-export const kompaniyaProfilYangila = (i: ProfilYangilaInput) => post('profile_update', i);
+export const kompaniyaProfilYangila = (i: ProfilYangilaInput) => post('profile_update', i).finally(hujjatImzoManbaTozala);
 export function useProfilYangila(kompaniyaId: number | null | undefined) {
   const qc = useQueryClient();
   return useMutation({

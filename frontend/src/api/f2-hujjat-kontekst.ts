@@ -8,8 +8,7 @@ import { obyektPodvaliOqi, ustamaKontekstXatosi } from './t2-nakrutka-podval';
 import { obyektImzoNomlari, profildanImzoSukut, shartnomaImzoNomlari, shartnomaRahbarlari, profildanImzoOz, type ImzoOzProfil } from '../lib/obyekt-imzochi';
 import { obyektImzochilarOl } from './obyekt-imzochi';
 import { kompaniyaSozlamaOl, kompaniyaSozlamaYoz, type KompaniyaSozlama } from './kompaniya-sozlama-yuklovchi';
-import { kompaniyaProfilOl } from './kompaniya-profil-yuklovchi';
-import { sbKontragentlarOl } from './t2-kontragent';
+import { imzoKontragentlarOl, imzoProfilOl } from './hujjat-imzo-manba';
 import { dizaynTozala, hujjatDizayniniOrnat, hujjatDizayniniSaqla, type ImzoNomlar } from '../lib/hujjat-yozuvchi';
 
 /**
@@ -65,10 +64,10 @@ export type F2HujjatKonteksti = { imzo: ImzoNomlar; shartnoma: string | null; na
  * F2 tayyorlash, F2 tarixi va oylik paket bir xil imzochilarni chiqaradi (bitta resolver: lib/obyekt-imzochi).
  */
 export async function f2HujjatKonteksti(kompaniyaId: number, obyektId: number): Promise<F2HujjatKonteksti> {
-  const [liniya, nk, imz, soz, profil, kontragentlar] = await Promise.all([
+  const [liniya, nk, imz, soz, profil] = await Promise.all([
     shartnomaLiniyaOl(kompaniyaId).catch(() => null), t2ObyektNakrutka(obyektId).catch(() => null),
     obyektImzochilarOl(kompaniyaId, obyektId).catch(() => null), kompaniyaSozlamaOl(kompaniyaId).catch(() => null),
-    kompaniyaProfilOl(kompaniyaId).catch(() => null), sbKontragentlarOl(kompaniyaId).catch(() => null),
+    imzoProfilOl(kompaniyaId),
   ]);
   let shartnoma: string | null = null;
   if (liniya?.ok) {
@@ -76,6 +75,9 @@ export async function f2HujjatKonteksti(kompaniyaId: number, obyektId: number): 
     const asosiy = liniya.natija.shartnomalar.find((s) => s.id === ob?.asosiy_shartnoma_id);
     shartnoma = asosiy ? `№ ${asosiy.raqam}${asosiy.nom ? ` — ${asosiy.nom}` : ''}` : null;
   }
+  /* Kontragentlar ro'yxati faqat shartnoma tomonining rahbari shartnomaning o'zida yozilmagan bo'lsa kerak. */
+  const rahbarsiz = !!liniya?.ok && liniya.natija.shartnomalar.some((s) => (s.asosiy || s.obyektlar.includes(obyektId)) && s.tomonlar.some((t) => !(typeof t.rekvizit?.rahbar === 'string' && t.rekvizit.rahbar.trim())));
+  const kontragentlar = rahbarsiz ? await imzoKontragentlarOl(kompaniyaId) : null;
   kompaniyaDizayniniQoy(soz);
   const oz = profildanImzoOz(profil);
   const saqlangan = soz?.sozlamalar['hujjat.imzo_tomonlari']?.qiymat;
@@ -84,7 +86,7 @@ export async function f2HujjatKonteksti(kompaniyaId: number, obyektId: number): 
   const imzo = obyektImzoNomlari({
     imzochilar: imz?.ok ? imz.natija.imzochilar : null,
     shartnoma: liniya?.ok ? shartnomaImzoNomlari(liniya.natija, obyektId) : null,
-    rahbarlar: liniya?.ok ? shartnomaRahbarlari(liniya.natija, obyektId, kontragentlar?.ok ? kontragentlar.qatorlar ?? null : null) : null,
+    rahbarlar: liniya?.ok ? shartnomaRahbarlari(liniya.natija, obyektId, kontragentlar) : null,
     kompaniya: sukut,
     oz, ozTomon,
   });
