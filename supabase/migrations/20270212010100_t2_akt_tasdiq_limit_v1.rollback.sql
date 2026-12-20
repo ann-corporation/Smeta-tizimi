@@ -186,4 +186,7 @@ end $function$;
 drop function if exists public._t2_akt_asl_aktlar_v1(bigint);
 revoke all on function public._t2_akt_tasdiqlash_yadro_v1(bigint, integer, text, uuid) from public, anon, authenticated;
 
+comment on function public._t2_akt_tasdiqlash_yadro_v1(bigint, integer, text, uuid) is null;
+comment on function public.t2_akt_yarat(bigint, text, date, jsonb, text, uuid, text, text, boolean) is
+  'Ф2/ФАКТ hujjati yaratadi. Invariant (f2<=fakt<=smeta) buzilsa TO''SMAYDI — hujjat yoziladi va `ogohlantirish` qaytadi (foydalanuvchi qarori 2026-08-28).';
 commit;

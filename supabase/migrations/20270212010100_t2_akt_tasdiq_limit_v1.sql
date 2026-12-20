@@ -379,4 +379,8 @@ begin
       || case when v_narxsiz=0 and v_ogoh_soni=0 then 'Barcha qator narxlangan, ogohlantirish yo''q.' else '' end));
 end $function$;
 
+comment on function public._t2_akt_tasdiqlash_yadro_v1(bigint, integer, text, uuid) is
+  'versiya: tarix - akt qatorlari id bo''yicha. F-2 chegarasi: tasdiqlangan hajm + shu aktning hajmi faktdan oshmaydi; qatorlar id tartibida qulflanadi.';
+comment on function public.t2_akt_yarat(bigint, text, date, jsonb, text, uuid, text, text, boolean) is
+  'Ф2/ФАКТ hujjati yaratadi. Invariant (f2<=fakt<=smeta) buzilsa TO''SMAYDI — hujjat yoziladi va `ogohlantirish` qaytadi (foydalanuvchi qarori 2026-08-28). versiya: tarix - akt qatorlari id bo''yicha yoziladi. Bir xil operation_id takror kelsa, saqlangan akt qaytadi.';
 commit;
