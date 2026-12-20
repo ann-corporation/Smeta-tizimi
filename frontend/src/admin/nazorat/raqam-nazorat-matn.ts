@@ -72,8 +72,8 @@ export function sababMatni(kod: string, sabab: string | null): string {
     case 'effektiv_foiz_yozilgan': return t('Foiz shartnomadan emas, jamidan teskari hisoblab yozilgan.');
     case 'saqlangan_farq': return t('Aktda saqlangan podval jami hozirgi hisobdan boshqa.');
     case 'resurs_norma_farq': return t('Resurs hajmi shu aktdagi ish hajmi × norma dan boshqa (masalan, ish hajmi kamaytirilgan, resurs eski hajmda qolgan). Zamena va t·km qatorlari solishtirilmagan; qo‘lda o‘zgartirilgan norma ajratilmaydi.');
-    case 'resurs_tizimli': return t('Bitta resurs qatori obyektning bir necha aktida aynan bir xil nisbatda (masalan, qatlam qalinligi): tizimli koeffitsient, ataylab bo‘lishi mumkin. Xato deb sanalmaydi, lekin yashirilmaydi.');
-    case 'resurs_narxsiz': return t('Hajm farqi bor, lekin resursda narx yo‘q: pulga ta’sirini aytib bo‘lmaydi.');
+    case 'resurs_tizimli': return t('Bitta resurs qatori obyektning bir necha aktida normadan KAM, aynan bir xil nisbatda (masalan, qatlam qalinligi): tizimli koeffitsient, ataylab bo‘lishi mumkin. Xato deb sanalmaydi, lekin yashirilmaydi. Normadan ko‘p yozilgani doim xato.');
+    case 'resurs_narxsiz': return t('Hajm farqi bor, puli yo‘q: resursda narx yo‘q yoki nol.');
     case 'resurs_ish_yoq': return t('Resursning ishi aktda yo‘q: solishtirib bo‘lmadi.');
     case 'resurs_istisno': return t('Faqat zamena yoki t·km resurslari bor: oddiy norma tekshiruvi qo‘llanmaydi.');
     case 'takror_gumon': return t('Boshqa aktda xuddi shu qatorlar soni va xuddi shu jami bor. Bu faqat gumon.');

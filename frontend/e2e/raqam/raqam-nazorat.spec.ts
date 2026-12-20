@@ -28,13 +28,13 @@ const natija = {
   ],
 };
 const HISOB = {
-  ok: true, akt_id: 77, jami: {}, qogoz: { ustamasiz: 1500000, ustamali: 1650000, qqs_bilan: 1848000 },
+  ok: true, akt_id: 77, jami: {}, qogoz: { ustamasiz: 1500000, ustamali: 1515000, qqs_bilan: 1696800 },
   qadamlar: [
     { qadam: 1, nom: 'Akt qatorlari', formula: 'Σ qator hajmi × narx', qatorlar: 12, narxsiz_qatorlar: 0, yigindi: 1500000 },
     { qadam: 2, nom: 'Kategoriyalar', formula: 'kategoriya bo‘yicha yig‘indi', kategoriyalar: [{ kod: 'МАТ', nom: 'Materiallar', summa: 900000 }, { kod: 'ЧЕЛ', nom: 'Ishchi kuchi', summa: 600000 }] },
     { qadam: 3, nom: 'Ustama', formula: 'ketma-ket bosqichlar', bosqichlar: [{ kod: 'risk', nom: 'Xavf', formula: 'ИТОГО-3 × 1% ÷ 100 = 1500000 × 1 ÷ 100', natija: 15000, foiz: 1 }] },
-    { qadam: 4, nom: 'Qo‘shish', formula: 'ИТОГО-4 + ustamasiz qismlar', kaskad_itogo4: 1650000, ustamasiz_qismlar: 0, qo_lda_yigindi: 1650000, paket_ustamali: 1650000, mos: true },
-    { qadam: 5, nom: 'QQS', formula: 'ustamali × 12%', ustamali: 1650000, qqs: 198000, qqs_bilan: 1848000 },
+    { qadam: 4, nom: 'Qo‘shish', formula: 'ИТОГО-4 + ustamasiz qismlar', kaskad_itogo4: 1515000, ustamasiz_qismlar: 0, qo_lda_yigindi: 1515000, paket_ustamali: 1515000, mos: true },
+    { qadam: 5, nom: 'QQS', formula: 'ustamali × 12%', ustamali: 1515000, qqs: 181800, qqs_bilan: 1696800 },
   ],
 };
 

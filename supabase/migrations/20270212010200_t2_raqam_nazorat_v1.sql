@@ -147,14 +147,14 @@ rnx as materialized (
     from rn2 r),
 rn as materialized (
   --  (e) TIZIMLI koeffitsient: bitta resurs qatori obyektning 2 va undan ko'p aktida AYNAN bir xil nisbatda (qatlam qalinligi kabi) -> eslatma.
-  --      Faqat (d) farq uchun; (a) hammadan ustun. Bitta aktda boshqa nisbat bo'lsa u o'z guruhida 1 ta qoladi -> xato bo'lib qoladi.
+  --      Faqat KAM tomonga (nisbat < 1) va faqat musbat (storno/minus emas) aktlar sanaladi: normadan KO'P yozilgan takror ham XATO. (a) hammadan ustun. Narxi yo'q yoki 0 farq = eslatma (puli yo'q). Bitta aktda boshqa nisbat bo'lsa u o'z guruhida 1 ta qoladi -> xato bo'lib qoladi.
   select r.*, t.n_tizim,
-         case when r.sinf0 = 'farq' and not r.a_raw and r.nis > 0 and t.n_tizim >= 2 then 'tizimli' else r.sinf0 end as sinf
+         case when r.sinf0 = 'farq' and not r.a_raw and r.nis > 0 and r.nis < 1 and r.c_h > 0 and r.p_h > 0 and t.n_tizim >= 2 then 'tizimli' else r.sinf0 end as sinf
     from rnx r
     cross join lateral (
       select count(distinct x.akt_id) as n_tizim from rnx x
-       where r.sinf0 = 'farq' and not r.a_raw and r.nis > 0
-         and x.qator_id = r.qator_id and x.sinf0 = 'farq' and not x.a_raw and x.nis > 0 and abs(x.nis / r.nis - 1) <= 1e-4) t),
+       where r.sinf0 = 'farq' and not r.a_raw and r.nis > 0 and r.nis < 1 and r.c_h > 0 and r.p_h > 0
+         and x.qator_id = r.qator_id and x.sinf0 = 'farq' and not x.a_raw and x.nis > 0 and x.c_h > 0 and x.p_h > 0 and abs(x.nis / r.nis - 1) <= 1e-4) t),
 rr as (
   -- NB: so'mdagi qiymat = hajm farqi x narx: TAXMINIY TA'SIR, rasmiy summa emas (yadro hisobi emas).
   -- Ortiqcha (resurs > norma) va kam (resurs < norma) ALOHIDA yig'iladi, hech qachon o'zaro qisqartirilmaydi.
@@ -163,7 +163,7 @@ rr as (
          count(*) filter (where r.istisno is null and r.norma is not null and r.p_h is null) as n_ishyoq,
          count(*) filter (where r.normasiz) as n_normasiz,
          count(*) filter (where r.sinf = 'farq') as n_farq,
-         count(*) filter (where r.sinf = 'farq' and r.narx is null) as n_narxsiz,
+         count(*) filter (where r.sinf = 'farq' and coalesce(r.narx, 0) = 0) as n_narxsiz,
          count(*) filter (where r.sinf = 'farq' and r.a_raw and r.qogoz_mos) as n_qogozda_ham,
          count(*) filter (where r.sinf = 'tizimli') as n_tizim,
          count(*) filter (where r.sinf = 'tizimli' and r.narx is null) as n_tizim_narxsiz,

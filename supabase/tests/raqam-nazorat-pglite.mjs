@@ -343,14 +343,21 @@ await db.exec(`
   insert into t2_qator(id,obyekt_id,ota_id,tur,kod,nom,birlik,hajm,narx,norma,zamena,narx_usul,change_type,kat) values
     (141,3,null,'bl','W-9','Ish (tizimli)','m3',5,0,null,null,null,null,null),
     (142,3,141,'rs','R-13','Tizimli resurs','kg',10,50,2,null,null,null,'MAT'),
+    (161,3,null,'bl','W-11','Ish (kop yozilgan)','m3',5,0,null,null,null,null,null),
+    (162,3,161,'rs','R-15','Kop yozilgan resurs','kg',10,50,2,null,null,null,'MAT'),
+    (171,3,null,'bl','W-12','Ish (storno)','m3',5,0,null,null,null,null,null),
+    (172,3,171,'rs','R-16','Storno juftlik','kg',10,50,2,null,null,null,'MAT'),
     (151,3,null,'bl','W-10','Ish (narxsiz farq)','m3',5,0,null,null,null,null,null),
     (152,3,151,'rs','R-14','Narxsiz resurs','kg',10,null,2,null,null,null,'MAT');
   insert into t2_akt(id,obyekt_id,kompaniya_id,tur,holat,raqam,oy) values
-    (74,3,20,'f2','qoralama','T1','2026-12-01'), (75,3,20,'f2','qoralama','T2','2026-12-01'), (76,3,20,'f2','qoralama','T3','2026-12-01'), (77,3,20,'f2','qoralama','T4','2026-12-01');
+    (74,3,20,'f2','qoralama','T1','2026-12-01'), (75,3,20,'f2','qoralama','T2','2026-12-01'), (76,3,20,'f2','qoralama','T3','2026-12-01'), (77,3,20,'f2','qoralama','T4','2026-12-01'), (78,3,20,'f2','qoralama','T5','2026-12-01'), (79,3,20,'f2','qoralama','T6','2026-12-01'), (80,3,20,'f2','qoralama','T7','2026-12-01'), (83,3,20,'f2','qoralama','T8','2026-12-01'), (84,3,20,'f2','qoralama','T9','2026-12-01');
   insert into t2_akt_qator(akt_id,qator_id,obyekt_id,hajm,narx,summa) values
-    (74,141,3,5,0,null), (74,142,3,14,50,700), (75,141,3,5,0,null), (75,142,3,14,50,700),
+    (74,141,3,5,0,null), (74,142,3,6,50,300), (75,141,3,5,0,null), (75,142,3,6,50,300),
     (76,141,3,5,0,null), (76,142,3,30,50,1500),
-    (77,151,3,5,0,null), (77,152,3,14,null,null);
+    (77,151,3,5,0,null), (77,152,3,14,null,null),
+    (78,161,3,5,0,null), (78,162,3,14,50,700), (79,161,3,5,0,null), (79,162,3,14,50,700),
+    (80,151,3,5,0,null), (80,152,3,14,0,0),
+    (83,171,3,-5,0,null), (83,172,3,-6,50,-300), (84,171,3,5,0,null), (84,172,3,6,50,300);
 `);
 const rn = (await db.query('select public.t2_raqam_nazorat_v1(20, 8, 3) as r')).rows[0].r;
 const rc = (aid, kod) => rn.aktlar.find((a) => a.akt_id === aid).tekshiruvlar.find((c) => c.kod === kod);
@@ -381,9 +388,12 @@ eq(rnz.holat, 'solishtirib_bolmadi', 'norma NULL => solishtirib bolmadi'); eq(rn
 eq(rc(73, 'resurs_norma').holat, 'mos', '0.9999 yaxlitlash qoldigi — koeffitsient ham, farq ham emas');
 // --- uch daraja: tizimli koeffitsient eslatma, boshqa nisbat xato; akt rangi faqat xatodan; qamrov
 const rt = (aid) => rc(aid, 'resurs_norma');
-eq(rt(74).holat, 'eslatma', 'bitta resurs 2 aktda bir xil 1.4 => eslatma'); eq(rt(74).sabab, 'resurs_tizimli', 'sabab tizimli');
-eq(rt(75).holat, 'eslatma', 'ikkinchi akt ham eslatma'); eq(rt(74).tafsilot.tizimli.nisbatlar, [1.4], 'nisbat 1.4'); eq(rt(74).tafsilot.namunalar[0].tizim_akt_soni, 2, 'ikki aktda');
-eq(Number(rt(74).miqdor), 200, 'tizimli taxminiy ta\'sir (14 - 10) x 50');
+eq(rt(74).holat, 'eslatma', 'bitta resurs 2 aktda bir xil 0.6 (kam) => eslatma'); eq(rt(74).sabab, 'resurs_tizimli', 'sabab tizimli');
+eq(rt(75).holat, 'eslatma', 'ikkinchi akt ham eslatma'); eq(rt(74).tafsilot.tizimli.nisbatlar, [0.6], 'nisbat 0.6'); eq(rt(74).tafsilot.namunalar[0].tizim_akt_soni, 2, 'ikki aktda');
+eq(Number(rt(74).miqdor), -200, 'tizimli taxminiy ta\'sir (6 - 10) x 50 (kam)');
+eq(rt(78).holat, 'farq', 'nisbat > 1 (normadan KO\'P) ikki aktda takrorlansa ham XATO'); eq(rt(79).holat, 'farq', 'ikkinchi akt ham xato'); eq(rt(78).tafsilot.tizimli.soni, 0, 'ko\'p yozilgan tizimli emas');
+eq(rt(80).holat, 'eslatma', 'narx 0: farq bor, puli yo\'q => eslatma'); eq(rt(80).sabab, 'resurs_narxsiz', 'sabab puli yoq');
+eq(rt(83).holat, 'farq', 'storno juftlik alohida dalil emas: faqat bitta musbat akt => xato'); eq(rt(84).holat, 'farq', 'musbat akt yolgiz');
 eq(rt(76).holat, 'farq', 'uchinchi aktda boshqa nisbat (3.0) => xato bo\'lib qoladi'); eq(rt(76).tafsilot.tizimli.soni, 0, 'u tizimli emas');
 eq(rn.aktlar.find((a) => a.akt_id === 74).holat !== 'farq', true, 'eslatma akt rangini qizartirmaydi'); eq(rn.aktlar.find((a) => a.akt_id === 74).eslatma >= 1, true, 'eslatma soni aktda ko\'rinadi');
 eq(rt(77).holat, 'eslatma', 'narxsiz farq: pulga ta\'siri noaniq => eslatma'); eq(rt(77).sabab, 'resurs_narxsiz', 'sabab narxsiz'); eq(rt(77).miqdor, null, 'narxsiz: pul yo\'q');
