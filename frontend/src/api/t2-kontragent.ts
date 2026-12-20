@@ -1,5 +1,6 @@
 import { yozAmali, sbOqi } from './supabase';
 import { trackEntityCommand } from './entity-consistency';
+import { tomonOqi } from './t2-tomon';
 
 /* ⚡ 2026-08-27 (Claude, MASTER_REJA_ENTERPRISE_OS.md band 16 — "B2B
  * Kontragentlar Tarmoq Reestri"): bu jadval `t2_kompaniya` (tizim
@@ -41,4 +42,18 @@ export function sbKontragentSaqla(p: {
 
 export function sbKontragentOchir(id: number) {
   return yozAmali({ amal: 'kontragent_ochir', id });
+}
+
+/**
+ * STIR bo'yicha platformadagi tashkilot taklifi (20270212009900). Server FAQAT ochiq profilda e'lon qilingan ommaviy maydonlarni
+ * qaytaradi: nom, STIR holati, hudud. Bank, hisob raqam, MFO, manzil, telefon, rahbar HECH QACHON qaytmaydi. Tashqi reestrga so'rov yo'q.
+ * Server/migratsiya yo'q bo'lsa — null (forma avvalgidek qo'lda ishlaydi).
+ */
+export type StirTaklif = { id: number; nom: string; stir_holat: string | null; hudud: string | null };
+export async function stirTaklifOl(kompaniyaId: number, inn: string): Promise<StirTaklif | null> {
+  if (!/^[0-9]{9}$/.test(inn)) return null;
+  const r = await tomonOqi<{ topildi?: boolean; kompaniya?: StirTaklif | null }>('stir_taklif', kompaniyaId, { inn });
+  if (!r.ok || r.natija?.topildi !== true || !r.natija.kompaniya) return null;
+  const k = r.natija.kompaniya;
+  return { id: k.id, nom: k.nom, stir_holat: k.stir_holat ?? null, hudud: k.hudud ?? null };
 }

@@ -20,7 +20,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FileText, BookOpen, Layers, ClipboardList, Plus, Link2, Unlink, AlertTriangle, CheckCircle2, FileSpreadsheet, Save, FlaskConical, X, ShieldCheck, FileArchive } from 'lucide-react';
 import { ArxivTugma } from '../components/arxiv/ArxivTugma';
 import { coverageTurBilan } from '../lib/aosr-resurs';
-import { sbAosrCoverageOl, sbAosrBekor, sbAosrBogSaqla, sbAosrBogOl, sbAosrBogHajmOl, sbQatorMetaOl, type AosrCoverage, type QatorMetaYozuv } from '../api/t2-aosr';
+import { sbAosrCoverageOl, sbAosrBekor, sbAosrBogSaqla, sbAosrBogOl, sbAosrBogHajmOl, sbQatorMetaOl, sbFaktSanalarOl, sbObyektManzilOl, type AosrCoverage, type QatorMetaYozuv } from '../api/t2-aosr';
 import {
   sbAosrV2Ol, sbAosrYozV2, sbLabProtokollarOl, sbLabProtokolYoz, sbLabProtokolBekor, sbLabProtokolBogSaqla,
   sbKompaniyaLogoOl, SINOV_TURI_NOM, SINOV_NATIJA_NOM,
@@ -30,7 +30,7 @@ import { sbKontragentlarOl, sbKontragentSaqla, type Kontragent } from '../api/t2
 import { sbT2ObyektlarOlKomp, yangiOperationId, type T2Obyekt } from '../api/supabase';
 import { aosrIlovaExcel, aosrIlovaFaylNomi, aosrKitobExcel, aosrKitobFaylNomi, aosrFaylNomi, aosrKomissiyaTartibi, type AosrKirish } from '../lib/aosr-export';
 import { hajmQatorlari, labIlovaQur, LAB_SOROV_TURI } from '../lib/aosr-ilova';
-import { avtoQoralamami, bekorQilsaBoladigan, keyingiAosrRaqam } from '../lib/aosr-zanjir';
+import { avtoQoralamami, bekorQilsaBoladigan, keyingiAosrRaqam, namunaAkt } from '../lib/aosr-zanjir';
 import { AosrZanjir } from './AosrZanjir';
 import { qoralamaTanlangandan } from '../lib/aosr-qoralama';
 import { aosrReestrXlsx, labReestrXlsx } from '../lib/ijro-reestr-export';
@@ -43,13 +43,13 @@ import { t } from '../i18n/til';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { tasdiqSora } from '../umumiy/ui/Tasdiq';
 import { aosrQoplama, protokolXulosa } from '../lib/aosr-korinish';
-import { aosrTartibMeta, aosrTartibla, raqamTekshiruv, razdelXaritasi, yetishmayotganlar } from '../lib/ijro-tayyorla';
+import { aosrTartibMeta, aosrTartibla, keyingiIshNomi, komissiyaImzochilardan, qoralamaGuruhdan, qoralamaYetishmaydi, raqamTekshiruv, razdelXaritasi, sanaOraligi, yetishmayotganlar } from '../lib/ijro-tayyorla';
 import { labYetishmaydi, LAB_TALAB_NOM, aktSifatMuammolari, aktDublikatlari, AKT_SIFAT_NOM } from '../lib/ijro-qoida';
 import { zipSync } from 'fflate';
 import { AosrYetishmaydi } from './AosrYetishmaydi';
 import { AosrTaklif } from './AosrTaklif';
 import { obyektZakazchikNomi } from '../lib/pto-markazi/obyekt-zakazchik';
-import { obyektImzochiSaqla, type ImzochiRol } from '../api/obyekt-imzochi';
+import { obyektImzochiSaqla, obyektImzochilarOl, type ImzochiRol } from '../api/obyekt-imzochi';
 import { useSearchParams } from 'react-router-dom';
 import { ZakazchigaYuborish } from '../admin/zakazchik/ZakazchigaYuborish';
 import { HolatBelgi } from '../admin/zakazchik/tomon-ui';
@@ -61,7 +61,7 @@ import { AosrTahrirForma } from './AosrTahrirForma';
 import { AosrGeneratorSinx } from './AosrGeneratorSinx';
 import { AosrSkanTugma } from './AosrFaylTugma';
 import { aosrPdfYasa } from '../lib/aosr-pdf';
-import { aosrSanaXatosi, AOSR_SANA_XATO_MATNI } from '../lib/aosr-sana';
+import { aosrSanaXatosi, AOSR_SANA_XATO_MATNI, bugunToshkent } from '../lib/aosr-sana';
 import { aosrFaylniSaqla } from '../api/t2-aosr-imzo';
 import { AosrChizmaTanlash } from '../admin/loyihachi/AosrChizmaTanlash';
 import { OpsKpi, OpsKpiQator, OpsTablar } from '../components/kompaniya-ops/OpsUi';
@@ -202,21 +202,85 @@ export default function TestAosr() {
     toast(t('✓ Imzochi obyekt uchun saqlandi'), 'ok');
   };
 
+  /** Komissiya roli → reestr roli (reestrga saqlanadigan imzochi); boshqa rollar (masalan «boshqa») reestrga yozilmaydi. */
+  const imzochiRoli = (rol: string): ImzochiRol | null => (rol === 'smo' || rol === 'bosh_pudratchi' ? 'pudratchi' : rol === 'subpudratchi' || rol === 'texnadzor' || rol === 'loyihachi' ? rol : null);
+  /** Qo'lda bir marta kiritilgan komissiya a'zosi → obyekt reestriga (keyingi barcha aktlarda o'zi chiqadi; faqat «O'zgartirish» qoladi). */
+  const azoniReestrgaSaqla = async (k: AosrKomissiyaYozuv) => {
+    const rol = imzochiRoli(k.rol);
+    if (!kompaniyaId || !obyektId || !rol) return;
+    const r = await obyektImzochiSaqla(kompaniyaId, obyektId, rol, 'obyekt', null, { tashkilot: k.tashkilot?.trim() || null, lavozim: k.lavozim?.trim() || null, fio: k.fio?.trim() || null });
+    if (!r.ok) { toast(r.error || t('Xato'), 'danger'); return; }
+    setAktToldi((x) => (x ? { reestrdan: [...x.reestrdan, k.rol] } : x));
+    toast(t('✓ Imzochi obyekt uchun saqlandi'), 'ok');
+  };
+  /** Obyekt manzili (eksport sarlavhasida nomdan keyin chiqadi); o'qilmasa — bo'sh. */
+  const [obyektManzil, setObyektManzil] = useState<string | null>(null);
+  useEffect(() => {
+    setObyektManzil(null);
+    if (!obyektId) return;
+    let faol = true;
+    void sbObyektManzilOl(obyektId).then((m) => { if (faol) setObyektManzil(m); });
+    return () => { faol = false; };
+  }, [obyektId]);
+
   /** Oxirgi aktning komissiyasi — yangi akt uchun sukut (har safar qayta yozmaslik uchun). */
   const oxirgiKomissiya = (): AosrKomissiyaYozuv[] => {
-    const a = faolAktlar.find((x) => Array.isArray(x.komissiya) && x.komissiya.length);
+    const a = namunaAkt(faolAktlar.filter((x) => Array.isArray(x.komissiya) && x.komissiya.length));
     return a ? a.komissiya.map((k) => ({ ...k })) : aosrKomissiyaTartibi('subpudratchisiz', []).map((k) => ({ rol: String(k.rol) }));
   };
   const keyingiRaqam = () => String(keyingiAosrRaqam(aktlar));
 
-  const yangiAkt = (tanlanganlardan: boolean) => {
+  /** Yangi qoralama ma'lumotdan o'zi to'ldirilgach — «yetishmaydi» ajratiladi (reestrdan kelgan komissiya rollari bilan). */
+  const [aktToldi, setAktToldi] = useState<{ reestrdan: string[] } | null>(null);
+  const yetRoyxat: string[] = forma && !forma.id && aktToldi ? qoralamaYetishmaydi(forma) : [];
+  const yetKalit = new Set(yetRoyxat);
+  const yet = (k: string) => (yetKalit.has(k) ? ' !border-warn' : '');
+  const YET_NOMI: Record<string, string> = { loyiha_tashkiloti: 'Loyiha tashkiloti', sanalar: 'Ish sanalari', keyingi_ishlar: 'Keyingi ish', materiallar: 'Materiallar' };
+  const yetNomi = (k: string) => (k.startsWith('komissiya.') ? t('{rol} — F.I.Sh.', { rol: t(ROL_NOMI[k.slice(10)] ?? k.slice(10)) }) : t(YET_NOMI[k] ?? k));
+
+  /**
+   * «Ishlarni tanla → tayyor qoralama»: komissiya (razdel → obyekt → loyiha reestri, oxirgi akt faqat zaxira), ish sanalari (fakt min/max),
+   * akt sanasi (oxirgi fakt sanasi yoki bugun, Toshkent), loyiha tashkiloti, keyingi ish, materiallar o'zi to'ladi. Forma darhol ochiladi;
+   * ma'lumot kelgach faqat TEGILMAGAN maydonlar almashadi (foydalanuvchi yozganini bosmaydi).
+   */
+  const yangiAkt = async (tanlanganlardan: boolean) => {
     const q = tanlanganlardan ? coverage.filter((c) => belgilangan.has(c.qator_id)) : [];
-    const oxirgi = faolAktlar[0];
-    setForma(({
-      tur: 'aosr', raqam: keyingiRaqam(), sana: new Date().toISOString().slice(0, 10), blank_varianti: oxirgi?.blank_varianti ?? 'subpudratchisiz',
+    const oxirgi = namunaAkt(faolAktlar);
+    const asos: AktForma = {
+      tur: 'aosr', raqam: keyingiRaqam(), sana: bugunToshkent(), blank_varianti: oxirgi?.blank_varianti ?? 'subpudratchisiz',
       loyiha_tashkiloti: oxirgi?.loyiha_tashkiloti ?? '', chetlanishlar: 'Нет', komissiya: oxirgiKomissiya(),
       ...(q.length ? qoralamaTanlangandan(q) : {}),
-    }));
+    };
+    setForma(asos); setAktToldi(null);
+    if (!q.length || !kompaniyaId || !obyektId) return;
+    try {
+      const ids = q.map((c) => c.qator_id);
+      const razdellar = new Set(ids.map((id) => rz.get(id)?.id ?? null));
+      const razdel = razdellar.size === 1 ? rz.get(ids[0]) ?? null : null;
+      const [fakt, imzo] = await Promise.all([
+        sbFaktSanalarOl(obyektId, ids).catch(() => ({ links: [], aktlar: [] })),
+        obyektImzochilarOl(kompaniyaId, obyektId, razdel?.id ?? null).catch(() => null),
+      ]);
+      const imzochilar = imzo && imzo.ok ? imzo.natija.imzochilar : null;
+      const sukut = oxirgi ? { komissiya: Array.isArray(oxirgi.komissiya) ? oxirgi.komissiya.map((k) => ({ ...k })) : undefined, blank: oxirgi.blank_varianti, loyihaTashkiloti: oxirgi.loyiha_tashkiloti } : undefined;
+      const m = qoralamaGuruhdan({ nom: razdel?.nom ?? '', resurslar: [] }, q, {
+        raqam: asos.raqam ?? '', sanalar: sanaOraligi(ids, fakt.links, fakt.aktlar), imzochilar, sukut, bugun: bugunToshkent(), keyingiIshlar: keyingiIshNomi(q, coverage, qatorMeta),
+      });
+      setForma((x) => {
+        if (!x || x.id) return x;
+        const tegilmagan = (k: keyof AktForma) => JSON.stringify(x[k] ?? null) === JSON.stringify(asos[k] ?? null);
+        return {
+          ...x,
+          sana: tegilmagan('sana') ? m.sana : x.sana,
+          boshlanish_sana: x.boshlanish_sana || m.boshlanish_sana, tugash_sana: x.tugash_sana || m.tugash_sana,
+          blank_varianti: tegilmagan('blank_varianti') ? m.blank_varianti : x.blank_varianti,
+          loyiha_tashkiloti: tegilmagan('loyiha_tashkiloti') ? m.loyiha_tashkiloti : x.loyiha_tashkiloti,
+          komissiya: tegilmagan('komissiya') ? m.komissiya : x.komissiya,
+          keyingi_ishlar: String(x.keyingi_ishlar ?? '').trim() ? x.keyingi_ishlar : m.keyingi_ishlar,
+        };
+      });
+      setAktToldi({ reestrdan: imzochilar ? komissiyaImzochilardan(imzochilar).komissiya.filter((k) => String(k.fio ?? '').trim()).map((k) => k.rol) : [] });
+    } catch { setAktToldi({ reestrdan: [] }); }
   };
 
   /* Forma ochilganda ko'rinishga suriladi (audit 74: forma sahifa pastida ochilib, foydalanuvchi ko'rmasdi). */
@@ -252,7 +316,7 @@ export default function TestAosr() {
     };
     return {
     ilova,
-    tur: a.tur, raqam: a.raqam, sana: a.sana, ishNomi: a.ish_nomi, obyektNomi: a.obyekt,
+    tur: a.tur, raqam: a.raqam, sana: a.sana, ishNomi: a.ish_nomi, obyektNomi: a.obyekt, obyektManzil,
     ishTavsifi: a.ish_tavsifi, smoNomi: joriy?.nom ?? null, loyihaTashkiloti: a.loyiha_tashkiloti,
     loyihaHujjati: a.loyiha_hujjati, materiallar: a.materiallar, chetlanishlar: a.chetlanishlar,
     boshlanishSana: a.boshlanish_sana, tugashSana: a.tugash_sana, keyingiIshlar: a.keyingi_ishlar,
@@ -646,7 +710,7 @@ export default function TestAosr() {
                   {avtoIdlar.length > 0 && <button type="button" onClick={() => void avtoBekor()} className="fz-btn fz-btn--sm fz-btn--ghost" data-testid="aosr-avto-bekor" title={t('Tizim avtomatik yasagan, yuborilmagan qoralamalarni bekor qilish')}><Unlink /> {t('Avto-qoralamalar ({n})', { n: avtoIdlar.length })}</button>}
                   <button type="button" onClick={() => void shablonZip()} disabled={!faolAktlar.length || paketBand} className="fz-btn fz-btn--sm" data-testid="aosr-shablon-zip" title={t('Egasining АКТ shablonida: har akt alohida xlsx, bitta ZIP')}><FileArchive /> {t('Shablon (ZIP)')}</button>
                   <button type="button" onClick={() => void reestr('aosr')} disabled={!faolAktlar.length} className="fz-btn fz-btn--sm fz-btn--ghost" title={t('РЕЕСТР АОСР (Excel)')}><FileSpreadsheet /> {t('Reestr')}</button>
-                  <button type="button" onClick={() => yangiAkt(belgilangan.size > 0)} className="fz-btn fz-btn--sm fz-btn--primary"><Plus /> {t('Yangi akt')}</button>
+                  <button type="button" onClick={() => void yangiAkt(belgilangan.size > 0)} className="fz-btn fz-btn--sm fz-btn--primary"><Plus /> {t('Yangi akt')}</button>
                 </div>
               </div>
               {kompaniyaId && obyektId ? <div className="px-4 pt-3"><AosrImzoPanel kompaniyaId={kompaniyaId} obyektId={obyektId} yangilanish={aktlar.length} onYangila={yukla} onAktOch={(id) => { const x = aktlar.find((q) => q.id === id); if (x) setForma({ ...x, komissiya: Array.isArray(x.komissiya) ? x.komissiya : [], holat: x.holat === 'bekor' ? 'yangi' : x.holat }); }} /></div> : null}
@@ -656,6 +720,13 @@ export default function TestAosr() {
                     <div className="text-[14px] font-semibold text-text">{forma.id ? t('Akt № {r}', { r: forma.raqam ?? '' }) : t('Yangi akt')}</div>
                     <button type="button" onClick={() => setForma(null)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" aria-label={t('Yopish')}><X /></button>
                   </div>
+                  {yetKalit.size > 0 ? (
+                    <div className="fz-note fz-note--warn flex-col items-stretch gap-1" role="status" data-testid="aosr-yetishmaydi-banner">
+                      <span className="font-medium">{t('{n} ta maydon yetishmaydi', { n: yetKalit.size })}</span>
+                      <span className="text-[12px]">{[...yetKalit].map(yetNomi).join(' · ')}</span>
+                    </div>
+                  ) : null}
+                  {yetKalit.size === 0 && aktToldi && !forma.id && <div className="fz-note fz-note--info" role="status" data-testid="aosr-toldirildi"><span>{t('Avtomatik to‘ldirildi')}</span></div>}
                   <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
                     <div><span className={lbl}>{t('Turi')}</span><select className={inp} value={forma.tur ?? 'aosr'} onChange={f('tur')}>{Object.entries(TUR_NOMI).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select></div>
                     <div><span className={lbl}>{t('Raqam')}</span><input className={inp} value={forma.raqam ?? ''} onChange={f('raqam')} /></div>
@@ -665,17 +736,17 @@ export default function TestAosr() {
                   <div><span className={lbl}>{t('Ish nomi (sarlavha) *')}</span><input className={inp} value={forma.ish_nomi ?? ''} onChange={f('ish_nomi')} /></div>
                   <div><span className={lbl}>{t('1. Taqdim etilgan ishlar (har qator — alohida band)')}</span><textarea rows={3} className={inpKop} value={forma.ish_tavsifi ?? ''} onChange={f('ish_tavsifi')} /></div>
                   <div className="grid grid-cols-2 gap-2">
-                    <div><span className={lbl}>{t('2. Loyiha tashkiloti')}</span><input className={inp} value={forma.loyiha_tashkiloti ?? ''} onChange={f('loyiha_tashkiloti')} /></div>
+                    <div><span className={lbl}>{t('2. Loyiha tashkiloti')}</span><input className={inp + yet('loyiha_tashkiloti')} value={forma.loyiha_tashkiloti ?? ''} onChange={f('loyiha_tashkiloti')} /></div>
                     <div><span className={lbl}>{t('Chizmalar № / sana')}</span><input className={inp} value={forma.loyiha_hujjati ?? ''} onChange={f('loyiha_hujjati')} />
                       {kompaniyaId && obyektId && <AosrChizmaTanlash kompaniyaId={kompaniyaId} obyektId={obyektId} aosrId={forma.id} onToldir={(m) => setForma((x) => (x ? { ...x, loyiha_hujjati: m } : x))} />}</div>
                   </div>
-                  <div><span className={lbl}>{t('3. Qo‘llangan materiallar (sertifikat/hujjat havolasi bilan)')}</span><textarea rows={2} className={inpKop} value={forma.materiallar ?? ''} onChange={f('materiallar')} /></div>
+                  <div><span className={lbl}>{t('3. Qo‘llangan materiallar (sertifikat/hujjat havolasi bilan)')}</span><textarea rows={2} className={inpKop + yet('materiallar')} value={forma.materiallar ?? ''} onChange={f('materiallar')} /></div>
                   <div><span className={lbl}>{t('4. Loyihadan chetlanishlar')}</span><input className={inp} value={forma.chetlanishlar ?? ''} onChange={f('chetlanishlar')} /></div>
                   <div className="grid grid-cols-2 gap-2">
-                    <div><span className={lbl}>{t('5. Boshlanish')}</span><input type="date" className={inp} value={forma.boshlanish_sana ?? ''} onChange={f('boshlanish_sana')} /></div>
-                    <div><span className={lbl}>{t('Tugash')}</span><input type="date" className={inp} value={forma.tugash_sana ?? ''} onChange={f('tugash_sana')} /></div>
+                    <div><span className={lbl}>{t('5. Boshlanish')}</span><input type="date" className={inp + yet('sanalar')} value={forma.boshlanish_sana ?? ''} onChange={f('boshlanish_sana')} /></div>
+                    <div><span className={lbl}>{t('Tugash')}</span><input type="date" className={inp + yet('sanalar')} value={forma.tugash_sana ?? ''} onChange={f('tugash_sana')} /></div>
                   </div>
-                  <div><span className={lbl}>{t('Keyingi ishlarga ruxsat (ishlar va konstruksiyalar)')}</span><input className={inp} value={forma.keyingi_ishlar ?? ''} onChange={f('keyingi_ishlar')} /></div>
+                  <div><span className={lbl}>{t('Keyingi ishlarga ruxsat (ishlar va konstruksiyalar)')}</span><input className={inp + yet('keyingi_ishlar')} value={forma.keyingi_ishlar ?? ''} onChange={f('keyingi_ishlar')} /></div>
 
                   {!forma.id && (forma.komissiya ?? []).every((k) => !String(k.fio ?? '').trim()) && (
                     <div className="fz-note fz-note--warn flex-col items-stretch gap-1.5" data-testid="aosr-imzochi-taklif">
@@ -698,10 +769,15 @@ export default function TestAosr() {
                       return (
                         <div key={i} className="grid grid-cols-[1.1fr_1fr_1fr_1.2fr_auto] gap-1.5">
                           <select className={inp} value={k.rol} onChange={(e) => set({ rol: e.target.value })}>{Object.entries(ROL_NOMI).map(([r, n]) => <option key={r} value={r}>{t(n)}</option>)}</select>
-                          <input className={inp} placeholder={t('F.I.Sh.')} value={k.fio ?? ''} onChange={(e) => set({ fio: e.target.value })} />
+                          <input className={inp + yet('komissiya.' + k.rol)} placeholder={t('F.I.Sh.')} value={k.fio ?? ''} onChange={(e) => set({ fio: e.target.value })} />
                           <input className={inp} placeholder={t('Lavozim')} value={k.lavozim ?? ''} onChange={(e) => set({ lavozim: e.target.value })} />
                           <input className={inp} placeholder={t('Tashkilot')} value={k.tashkilot ?? ''} onChange={(e) => set({ tashkilot: e.target.value })} />
-                          <button type="button" className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" aria-label={t('A’zoni olib tashlash')} onClick={() => setForma((x) => (x ? { ...x, komissiya: (x.komissiya ?? []).filter((_, j) => j !== i) } : x))}><X /></button>
+                          <span className="flex items-center gap-1">
+                            {aktToldi && !forma.id && imzochiRoli(k.rol) && String(k.fio ?? '').trim() && !aktToldi.reestrdan.includes(k.rol) && (
+                              <button type="button" className="fz-btn fz-btn--sm" title={t('Bir marta kiritildi — obyektning imzochilar reestriga saqlanadi, keyingi hujjatlarda o‘zi chiqadi')} onClick={() => void azoniReestrgaSaqla(k)}>{t('Reestrga saqlash')}</button>
+                            )}
+                            <button type="button" className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" aria-label={t('A’zoni olib tashlash')} onClick={() => setForma((x) => (x ? { ...x, komissiya: (x.komissiya ?? []).filter((_, j) => j !== i) } : x))}><X /></button>
+                          </span>
                         </div>
                       );
                     })}

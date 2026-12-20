@@ -5,7 +5,11 @@ import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { matnSora } from '../../umumiy/ui/Tasdiq';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
-import { sbT2ObyektlarOlKomp, type T2Obyekt } from '../../api/supabase';
+import { sbOqi, sbT2ObyektlarOlKomp, type T2Obyekt } from '../../api/supabase';
+import { t2ToliqOqi } from '../../api/t2-toliq-oqish';
+import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
+import { boshObyekt, materialVariantlari, oxirgiObyektOl, oxirgiObyektSaqla, type HolatMat, type MaterialVariant, type ObyektManba } from '../../lib/xarid-avto';
+import { xaridTaklifOl, type XaridTaklif } from '../../lib/xarid-taklif';
 import {
   materialSora, navbatJami, xaridBekor, xaridKeldi, xaridNavbatOl, xaridOldim, xaridTolandi, zayavkaTasdiq,
   type MenikiQator, type SotibQator, type TasdiqQator, type XaridNavbat, type XaridQator, type YozNatija,
@@ -148,32 +152,71 @@ function MaterialForma({ kompaniyaId, usta, band, bajar, onYop }: { kompaniyaId:
   const [birligi, setBirligi] = useState('');
   const [sana, setSana] = useState('');
   const [izoh, setIzoh] = useState('');
+  const ws = usePTOWorkspace();
+  const ishJoyiObyekt = ws.scope?.objectId ?? null;
+  const [obyektManba, setObyektManba] = useState<ObyektManba | null>(null);
+  const [variantlar, setVariantlar] = useState<MaterialVariant[]>([]);
+  const [variantYuk, setVariantYuk] = useState(false);
+  const [tanlangan, setTanlangan] = useState<MaterialVariant | null>(null);
   useEffect(() => {
     let faol = true;
     void sbT2ObyektlarOlKomp(kompaniyaId).then((r) => {
       if (!faol) return;
       const q = r.qatorlar ?? [];
       setObyektlar(q);
-      if (q.length === 1) setObyekt(String(q[0].id));
+      // Ish joyidagi obyekt, bo'lmasa oxirgi ishlatilgani (bir marta kiritilgan — qayta so'ralmaydi).
+      const b = boshObyekt({ obyektIdlar: q.map((o) => o.id), ishJoyi: ishJoyiObyekt, oxirgi: oxirgiObyektOl(kompaniyaId) });
+      if (b) { setObyekt(String(b.id)); setObyektManba(b.manba); }
     });
     return () => { faol = false; };
-  }, [kompaniyaId]);
+  }, [kompaniyaId, ishJoyiObyekt]);
+  // Tanlangan obyektning smeta materiallari (qoldiq bilan) — nomni qo'lda yozmaslik uchun.
+  useEffect(() => {
+    setVariantlar([]); setTanlangan(null);
+    if (!obyekt) return;
+    let faol = true;
+    setVariantYuk(true);
+    void Promise.resolve(t2ToliqOqi<HolatMat>(sbOqi, { jadval: 't2_qator_holat', filtr: `obyekt_id=eq.${Number(obyekt)}&tur=in.(mat,rs)`, ustunlar: 'qator_id,nom,birlik,kat,tur,smeta_hajm,qoldiq_hajm', limit: 50000 }, 'qator_id'))
+      .then((r) => { if (faol && r?.ok && r.toliq !== false) setVariantlar(materialVariantlari(r.qatorlar ?? [])); })
+      .catch(() => undefined)
+      .finally(() => { if (faol) setVariantYuk(false); });
+    return () => { faol = false; };
+  }, [obyekt]);
+  const variantTanla = (i: string) => {
+    const v = i === '' ? null : variantlar[Number(i)] ?? null;
+    setTanlangan(v);
+    if (v) { setNomi(v.nomi); setBirligi(v.birligi); }
+  };
   const m = sonOl(miqdor);
   const tayyor = !!obyekt && nomi.trim() !== '' && m != null && m > 0;
   const yubor = async () => {
     if (!tayyor || m == null) return;
     const ok = await bajar(() => materialSora({ kompaniyaId, obyektId: Number(obyekt), nomi: nomi.trim(), miqdor: m, birligi: birligi.trim() || null,
       kerakSana: sana || null, izoh: izoh.trim() || null, usta }), 'So‘rov yuborildi.');
-    if (ok) onYop();
+    if (ok) { oxirgiObyektSaqla(kompaniyaId, Number(obyekt)); onYop(); }
   };
   return (
     <section className="fz-card space-y-2 p-3" aria-label={t('Material kerak')} data-testid="material-forma">
       <div className="font-medium">{t('Qanday material kerak?')}</div>
-      <select className="fz-input w-full" value={obyekt} onChange={(e) => setObyekt(e.target.value)} aria-label={t('Obyekt')}>
+      <select className="fz-input w-full" value={obyekt} onChange={(e) => { setObyekt(e.target.value); setObyektManba(null); }} aria-label={t('Obyekt')}>
         <option value="">{t('Obyektni tanlang')}</option>
         {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
       </select>
-      <input className="fz-input w-full" value={nomi} onChange={(e) => setNomi(e.target.value)} placeholder={t('Material nomi (masalan: sement M400)')} aria-label={t('Material nomi')} />
+      {obyektManba && <p className="m-0 text-[11px] text-text-mute" data-testid="xarid-obyekt-manba">{obyektManba === 'ish_joyi' ? t('Obyekt: ish joyingizdagi obyekt') : obyektManba === 'oxirgi' ? t('Obyekt: oxirgi so‘rovdagi obyekt') : t('Obyekt: yagona obyekt')} · {t('o‘zgartirish mumkin')}</p>}
+      {variantlar.length > 0 && (
+        <select className="fz-input w-full" value={tanlangan ? String(variantlar.indexOf(tanlangan)) : ''} onChange={(e) => variantTanla(e.target.value)} aria-label={t('Smetadagi material')} data-testid="xarid-smeta-material">
+          <option value="">{t('Smetadan tanlang…')}</option>
+          {variantlar.map((v, i) => <option key={v.nomi + '|' + v.birligi} value={i}>{v.nomi}{v.birligi ? `, ${v.birligi}` : ''}{v.qoldiq != null ? ` — ${t('smetada qoldi: {n}', { n: fmt(v.qoldiq) })}` : ''}</option>)}
+        </select>
+      )}
+      {variantYuk && <p className="m-0 text-[11px] text-text-mute">{t('Smeta materiallari yuklanmoqda…')}</p>}
+      <input className="fz-input w-full" value={nomi} onChange={(e) => { setNomi(e.target.value); setTanlangan(null); }} placeholder={t('Material nomi (masalan: sement M400)')} aria-label={t('Material nomi')} />
+      {tanlangan?.qoldiq != null && tanlangan.qoldiq > 0 && (
+        <p className="m-0 text-[11px] text-text-mute" data-testid="xarid-smeta-qoldiq">
+          {t('Smeta bo‘yicha qoldiq: {n} {b}', { n: fmt(tanlangan.qoldiq), b: tanlangan.birligi })}
+          {' '}<button type="button" className="underline" onClick={() => setMiqdor(String(tanlangan.qoldiq))}>{t('shuncha yozish')}</button>
+        </p>
+      )}
       <div className="flex gap-2">
         <input className="fz-input w-32" inputMode="decimal" value={miqdor} onChange={(e) => setMiqdor(e.target.value)} placeholder={t('Miqdor')} aria-label={t('Miqdor')} />
         <input className="fz-input w-24" value={birligi} onChange={(e) => setBirligi(e.target.value)} placeholder={t('Birlik')} aria-label={t('Birlik')} />
@@ -217,6 +260,20 @@ function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaI
   const tayyor = m != null && m > 0 && m <= z.qolgan && kimdan.trim() !== '' && (narx.trim() === '' || (nx != null && nx >= 0))
     && (qqs.trim() === '' || (q != null && q >= 0 && q <= 100)) && (!birlikKerak || birligi.trim() !== '');
   const summa = m != null && nx != null ? m * nx : null;
+  // Taklif: omborning kirim tarixidan (OmborKiritish bilan BIR XIL manba). Faqat ko'rsatiladi; «Qo'llash» bosilgandagina maydonlarga tushadi.
+  const [taklif, setTaklif] = useState<XaridTaklif | null>(null);
+  useEffect(() => {
+    if (!ochiq) return;
+    let faol = true;
+    void xaridTaklifOl(kompaniyaId, z.obyekt_id ?? null, z.nomi, z.birligi ?? '').then((r) => { if (faol) setTaklif(r); }).catch(() => undefined);
+    return () => { faol = false; };
+  }, [ochiq, kompaniyaId, z.obyekt_id, z.nomi, z.birligi]);
+  const taklifQolla = () => {
+    if (!taklif) return;
+    if (taklif.kimdan && kimdan.trim() === '') setKimdan(taklif.kimdan);
+    // QQS foizi to'ldirilmaydi: yetkazuvchi QQS hisoblagan-hisoblamagani xaridda aniq bilinadi (ombor formasi ham QQS holatini taxmin qilmaydi).
+    if (taklif.narxSiz != null && narx.trim() === '') setNarx(String(taklif.narxSiz));
+  };
   const yubor = async () => {
     if (!tayyor || m == null) return;
     const ok = await bajar(() => xaridOldim({ kompaniyaId, zayavkaId: z.id, miqdor: m, narx: nx, qqsFoiz: q, yetkazuvchi: kimdan.trim(), birligi: birlikKerak ? birligi.trim() : null }), 'Sotib olindi deb yozildi.');
@@ -237,6 +294,14 @@ function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaI
             <MoneyInput className="fz-input w-36" inputMode="decimal" value={narx} onValueChange={setNarx} aria-label={t('Narxi (QQS siz, 1 birlik)')} placeholder={t('Narxi, QQS siz')} />
             <input className="fz-input w-24" inputMode="decimal" value={qqs} onChange={(e) => setQqs(e.target.value)} aria-label={t('QQS foizi')} placeholder={t('QQS %')} />
           </div>
+          {taklif && (taklif.kimdan || taklif.narxQatori) && (
+            <div className="rounded-md border border-border p-2 text-[12px] text-text-dim" data-testid="xarid-taklif">
+              <div>{t('Ombor kirimi tarixidan taklif')}:</div>
+              {taklif.kimdan && <div>{t('Yetkazuvchi')}: <b>{taklif.kimdan}</b>{taklif.kimdanSana ? ` · ${taklif.kimdanSana}` : ''}</div>}
+              {taklif.narxQatori && <div>{taklif.narxQatori}</div>}
+              <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm mt-1" onClick={taklifQolla}>{t('Qo‘llash')}</button>
+            </div>
+          )}
           <input className="fz-input w-full" value={kimdan} onChange={(e) => setKimdan(e.target.value)} aria-label={t('Kimdan olindi')} placeholder={t('Kimdan olindi (do‘kon yoki firma)')} />
           {summa != null && <div className="text-text-dim">{t('Jami: {s} so‘m (QQS siz)', { s: pul(summa) })}</div>}
           {m != null && m > z.qolgan && <div className="text-[12px] text-danger">{t('So‘ralganidan ko‘p sotib olib bo‘lmaydi.')}</div>}

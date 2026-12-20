@@ -158,6 +158,13 @@ export async function sbAosrBogHajmOl(kompaniyaId: number, aosrIds: readonly num
   return xarita;
 }
 
+/** Obyekt manzili (`t2_obyekt.manzil`) — АОСР sarlavhasi uchun («наименование и место расположения объекта»). Yo'q/o'qilmadi — null (o'ylab topilmaydi). */
+export async function sbObyektManzilOl(obyektId: number): Promise<string | null> {
+  const r = await sbOqi<{ id: number; manzil: string | null }>({ jadval: 't2_obyekt', ustunlar: 'id,manzil', filtr: 'id=eq.' + obyektId, limit: 1 });
+  const m = r.ok ? (r.qatorlar ?? [])[0]?.manzil : null;
+  return typeof m === 'string' && m.trim() ? m.trim() : null;
+}
+
 /** Berilgan qatorlar bo'yicha bekor qilinmagan fakt hujjatlarining sanalari (qoralama boshlanish/tugash sanasi uchun). */
 export async function sbFaktSanalarOl(obyektId: number, qatorIds: readonly number[]): Promise<{ links: { akt_id: number; qator_id: number }[]; aktlar: { id: number; sana: string | null }[] }> {
   const a = await sbOqi<{ id: number; sana: string | null }>({ jadval: 't2_akt', filtr: `obyekt_id=eq.${obyektId}&tur=eq.fakt&holat=neq.bekor`, ustunlar: 'id,sana', limit: 20000 });

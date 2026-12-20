@@ -235,6 +235,13 @@ export const shartnomaEsfIdYoz = (p: { shartnomaId: number; idTuri: 'my3' | 'kap
 /** P4: Forma 3 ESF holati + tashqi ID (faqat shu ikki maydon). */
 export const forma3EsfHolatYoz = (p: { forma3Id: number; holat: 'tayyor' | 'yuborildi' | 'qabul' | 'rad' | null; tashqiId?: string | null }) =>
   post({ amal: 'forma3-esf-holat', forma3_id: p.forma3Id, holat: p.holat, tashqi_id: p.tashqiId ?? null });
+/** ESF IKPU/birlik kodi xotirasi (20270212010000): migratsiya qo'llanmagan bo'lsa xato beradi — chaqiruvchi jim e'tiborsiz qoldiradi. */
+export const esfKodOl = async (p: { kompaniyaId: number; nomlar: string[] }): Promise<Array<{ nom: string; ikpu: string | null; birlik_kodi: string | null; yangilandi: string | null }>> => {
+  const j = await post({ amal: 'esf-kod-ol', kompaniya_id: p.kompaniyaId, nomlar: p.nomlar });
+  return Array.isArray(j.kodlar) ? j.kodlar : [];
+};
+export const esfKodSaqla = (p: { kompaniyaId: number; qatorlar: Array<{ nom: string; ikpu: string | null; birlik_kodi: string | null }>; operationId?: string }) =>
+  post({ amal: 'esf-kod-saqla', kompaniya_id: p.kompaniyaId, qatorlar: p.qatorlar, operation_id: p.operationId });
 export const forma3QoidaBelgila = (p: { forma3Id: number; qoidaManba: string; operationId?: string }) =>
   post({ amal: 'forma3-qoida', forma3_id: p.forma3Id, qoida_manba: p.qoidaManba, operation_id: p.operationId });
 

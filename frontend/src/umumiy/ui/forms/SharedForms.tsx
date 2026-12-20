@@ -36,7 +36,9 @@ export const ENTITY_CONFIGS: Record<string, EntityConfig> = {
     title: 'Shartnoma',
     fields: [
       { key: 'raqam', label: 'Shartnoma raqami', required: true },
+      { key: 'sana', label: 'Shartnoma sanasi', type: 'date' },
       { key: 'nom', label: 'Shartnoma nomi / predmeti', required: true },
+      { key: 'zakazchikId', label: 'Buyurtmachi (kontragentlardan)', type: 'select', options: [] }, // options — dynamicOptions orqali; bo'sh bo'lsa pastdagi matn ishlatiladi
       { key: 'taraf', label: 'Taraf (kim bilan)' },
       { key: 'loyihaId', label: 'Loyiha (barcha obyektlari bog‘lanadi)', type: 'select', options: [] }, // options — dynamicOptions orqali
       { key: 'obyektId', label: 'Obyekt (faqat shu obyekt bog‘lanadi)', type: 'select', options: [] },
@@ -102,12 +104,14 @@ interface SharedEntityFormProps {
   entityType: string;
   initialData?: Record<string, any>;
   dynamicOptions?: Record<string, {value: string; label: string}[]>;
+  /** Maydon ostida kichik matn: qiymat qayerdan olingani («Obyektdan», «Kompaniya sozlamasidan»…). Faqat ko'rsatish. */
+  hints?: Record<string, string>;
   onSubmit: (data: Record<string, any>) => void | Promise<void>;
   onCancel?: () => void;
   isLoading?: boolean;
 }
 
-export function SharedEntityForm({ entityType, initialData = {}, dynamicOptions, onSubmit, onCancel, isLoading }: SharedEntityFormProps) {
+export function SharedEntityForm({ entityType, initialData = {}, dynamicOptions, hints, onSubmit, onCancel, isLoading }: SharedEntityFormProps) {
   const config = ENTITY_CONFIGS[entityType];
   
   const [data, setData] = useState<Record<string, any>>(() => {
@@ -175,6 +179,7 @@ export function SharedEntityForm({ entityType, initialData = {}, dynamicOptions,
                 className="input w-full px-3 py-2 text-[13px]"
               />
             )}
+            {hints?.[field.key] && <p className="mt-1 text-[11px] text-text-dim" data-testid={`manba-${field.key}`}>{hints[field.key]}</p>}
           </div>
         );
       })}

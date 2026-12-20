@@ -1,3 +1,4 @@
+import { bugunToshkent } from '../lib/aosr-sana';
 import React, { useState, useEffect } from 'react';
 import { useKompaniya } from './KompaniyaTanlov';
 import { ClipboardList, Smartphone, Table as TableIcon, CheckCircle2, AlertTriangle, Save } from 'lucide-react';
@@ -17,7 +18,7 @@ export default function TestFakt() {
   const [loading, setLoading] = useState(false);
 
   // Prorab Form State
-  const [sana, setSana] = useState(new Date().toISOString().split('T')[0]);
+  const [sana, setSana] = useState(bugunToshkent());
   const [kiritishlar, setKiritishlar] = useState<Record<number, string>>({}); // qator_id -> string hajm
 
   useEffect(() => {

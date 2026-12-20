@@ -83,6 +83,8 @@ export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contra
   /* Shaxsiy ish joyi va «Men kimman» (egasi 2026-12-08): shaxs darajasi — kompaniyasiz foydalanuvchi ham chaqiradi. Darvoza: sessiya + vakolat
      (middleware), aniq kompaniya ruxsati YO'Q (requestPermission null). Actor faqat sessiyadan; RPC lar faol foydalanuvchi/katalog/limitni bazada tekshiradi. */
   'shaxsiy-ish-joyi',
+  /* Odamning sozlamalari qurilmadan qurilmaga (20.12): shaxs darajasi, kompaniya ruxsati YO'Q (requestPermission null). Actor faqat sessiyadan; kalit yopiq ro'yxatdan, kompaniya a'zoligi bazada. */
+  'foydalanuvchi-sozlama',
   /* Telefonni tasdiqlash (Telegram Gateway, 2026-12-15): shaxs darajasi, kompaniya ruxsati YO'Q. Actor faqat sessiyadan, origin tekshiruvi; limitlar (IP/telefon/akkaunt/kunlik byudjet)
      va noyoblik bazada; TELEGRAM_GATEWAY_TOKEN yo'q bo'lsa o'chiq (telefon-tasdiq.test.ts). */
   'telefon-tasdiq',
@@ -90,7 +92,7 @@ export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contra
   'kesh']);
 
 export function requestPermission(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams): string | null {
-  if (!SCOPED_APIS.has(api) || api === 'sessiya' || api === 'men' || api === 'shaxsiy-ish-joyi' || api === 'telefon-tasdiq') return null;
+  if (!SCOPED_APIS.has(api) || api === 'sessiya' || api === 'men' || api === 'shaxsiy-ish-joyi' || api === 'foydalanuvchi-sozlama' || api === 'telefon-tasdiq') return null;
   if (api === 'normativ-qidir' && method === 'GET') return 'company.read';
   if (api === 'object-financials') return 'object.read';
   if (api === 'object-ostatka') return 'object.read';
