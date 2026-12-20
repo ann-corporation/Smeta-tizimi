@@ -3,7 +3,8 @@
  * (zamin → podgotovka → armatura → opalubka → beton → gidroizolyatsiya → qoplama asosi) bo'yicha alohida qoralamalar.
  * Bosqich/material aniqlash — lib/aosr-zanjir (shifr prefiksi + nom); hamma qoralama holati «Qoralama».
  * Yozish mavjud yo'llar bilan: `sbAosrYozV2` + `sbAosrBogSaqla`. Raqam obyekt bo'yicha davomli (tahrirlanadi).
- * Sanalar sukut bo'yicha BO'SH (egasi o'zi qo'yadi); xohlansa fakt sanalaridan to'ldiriladi.
+ * Sanalar fakt jurnalidan o'zi to'ldiriladi (akt sanasi — oxirgi fakt sanasi yoki bugun); xohlansa o'chiriladi.
+ * Komissiya razdel → obyekt → loyiha reestridan, oxirgi akt faqat zaxira.
  */
 import { useMemo, useState } from 'react';
 import { Layers, X, FilePlus2 } from 'lucide-react';
@@ -11,8 +12,8 @@ import { sbAosrBogSaqla, sbFaktSanalarOl, type AosrCoverage, type QatorMetaYozuv
 import { sbAosrYozV2, type AosrMalumot, type AosrV2 } from '../api/t2-ijro';
 import { obyektImzochilarOl } from '../api/obyekt-imzochi';
 import { yangiOperationId } from '../api/supabase';
-import { aosrKomissiyaTartibi } from '../lib/aosr-export';
-import { komissiyaImzochilardan, sanaOraligi } from '../lib/ijro-tayyorla';
+import { komissiyaToldir, razdelXaritasi, sanaOraligi } from '../lib/ijro-tayyorla';
+import { bugunToshkent } from '../lib/aosr-sana';
 import { BOSQICH_UZ, guruhResurslari, keyingiAosrRaqam, namunaAkt, zanjirQur, type Bosqich } from '../lib/aosr-zanjir';
 import { resursKatmi } from '../lib/aosr-resurs';
 import { toast } from '../umumiy/ui/Toast';
@@ -30,7 +31,7 @@ const resursmi = (c: Pick<AosrCoverage, 'kat'>) => resursKatmi(c.kat);
 
 export function AosrZanjir({ kompaniyaId, obyektId, coverage, qatorMeta, tanlangan, aktlar, onYopish, onTayyor }: Props) {
   const [boshRaqam, setBoshRaqam] = useState(() => String(keyingiAosrRaqam(aktlar)));
-  const [faktSana, setFaktSana] = useState(false);
+  const [faktSana, setFaktSana] = useState(true);
   const [chiqarilgan, setChiqarilgan] = useState<Set<Bosqich>>(new Set());
   const [band, setBand] = useState(false);
 
@@ -60,20 +61,28 @@ export function AosrZanjir({ kompaniyaId, obyektId, coverage, qatorMeta, tanlang
     setBand(true);
     try {
       const oxirgi = namunaAkt(aktlar);
-      const sukutKomissiya = oxirgi && Array.isArray(oxirgi.komissiya) ? oxirgi.komissiya.map((k) => ({ ...k })) : aosrKomissiyaTartibi('subpudratchisiz', []).map((k) => ({ rol: String(k.rol) }));
-      const imzo = await obyektImzochilarOl(kompaniyaId, obyektId, null).catch(() => null);
+      const sukut = oxirgi ? { komissiya: Array.isArray(oxirgi.komissiya) ? oxirgi.komissiya.map((k) => ({ ...k })) : undefined, blank: oxirgi.blank_varianti, loyihaTashkiloti: oxirgi.loyiha_tashkiloti } : undefined;
+      // Imzochilar razdel darajasi bilan: tanlangan ishlar bitta razdelda bo'lsa shu razdelniki (razdel → obyekt → loyiha).
+      const rz = razdelXaritasi(qatorMeta);
+      const razdellar = new Set(tanlanganlar.flatMap((q) => q.ishlar).map((c) => rz.get(c.qator_id)?.id ?? null));
+      const razdelId = razdellar.size === 1 ? [...razdellar][0] : null;
+      const imzo = await obyektImzochilarOl(kompaniyaId, obyektId, razdelId).catch(() => null);
       const imzochilar = imzo && imzo.ok ? imzo.natija.imzochilar : null;
-      const komissiya = imzochilar?.some((x) => x.effektiv) ? komissiyaImzochilardan(imzochilar) : null;
+      const komissiya = komissiyaToldir(imzochilar, sukut);
+      const loyihachi = imzochilar?.find((x) => x.rol === 'loyihachi')?.effektiv;
+      const bugun = bugunToshkent();
       const fakt = faktSana ? await sbFaktSanalarOl(obyektId, tanlanganlar.flatMap((q) => q.qatorIds)) : null;
       let tayyor = 0; let xato = '';
       for (const [i, q] of tanlanganlar.entries()) {
         const sanalar = fakt ? sanaOraligi(q.qatorIds, fakt.links, fakt.aktlar) : null;
         const malumot: AosrMalumot = {
           tur: 'aosr', holat: 'yangi', raqam: String(bosh + i), ...q.malumot,
-          ...(sanalar ? { sana: sanalar.tugash ?? undefined, boshlanish_sana: sanalar.boshlanish ?? undefined, tugash_sana: sanalar.tugash ?? undefined } : {}),
-          blank_varianti: komissiya?.blank ?? oxirgi?.blank_varianti ?? 'subpudratchisiz',
-          loyiha_tashkiloti: oxirgi?.loyiha_tashkiloti ?? '', ...(oxirgi?.loyiha_hujjati ? { loyiha_hujjati: oxirgi.loyiha_hujjati } : {}), chetlanishlar: 'Нет',
-          komissiya: komissiya?.komissiya ?? sukutKomissiya,
+          sana: sanalar?.tugash && sanalar.tugash <= bugun ? sanalar.tugash : bugun,
+          ...(sanalar?.boshlanish ? { boshlanish_sana: sanalar.boshlanish <= bugun ? sanalar.boshlanish : bugun } : {}),
+          ...(sanalar?.tugash ? { tugash_sana: sanalar.tugash <= bugun ? sanalar.tugash : bugun } : {}),
+          blank_varianti: komissiya.blank,
+          loyiha_tashkiloti: (loyihachi?.tashkilot ?? '').trim() || (oxirgi?.loyiha_tashkiloti ?? '').trim(), ...(oxirgi?.loyiha_hujjati ? { loyiha_hujjati: oxirgi.loyiha_hujjati } : {}), chetlanishlar: 'Нет',
+          komissiya: komissiya.komissiya,
           izoh: `zanjir: ${q.bosqich}`,
         };
         const r = await sbAosrYozV2({ kompaniyaId, obyektId, malumot, operationId: yangiOperationId() });

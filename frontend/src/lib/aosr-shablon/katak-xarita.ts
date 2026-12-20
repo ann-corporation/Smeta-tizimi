@@ -11,7 +11,7 @@
  * YANGI MAYDON QO'SHISH (masalan yangi tur yoki sinov maydoni): (1) CELLS_COMMON ga katak, (2) UMUMIY_QOIDALAR ga bitta qator
  * (qiymat funksiyasi). Boshqa joy o'zgarmaydi. `null` qaytarsa shablondagi qiymat (to'ldirish chizig'i) qoladi — o'ylab topilmaydi.
  */
-import { aosrSana, AOSR_SARLAVHA, type AosrKirish, type AosrKomissiyaAzo } from '../aosr-export';
+import { aosrSana, obyektMatni, AOSR_SARLAVHA, type AosrKirish, type AosrKomissiyaAzo } from '../aosr-export';
 import { birinchiBand } from './sinov-matn';
 
 export const CELLS_COMMON = {
@@ -93,7 +93,7 @@ export const UMUMIY_QOIDALAR: readonly Qoida[] = [
   { katak: CELLS_COMMON.sarlavhaObyekt, qiymat: (k) => bosh(k.sarlavhaObyekt) },
   { katak: CELLS_COMMON.sarlavha, qiymat: (k) => `${AOSR_SARLAVHA[k.tur ?? 'aosr']} № ${toza(k.raqam)}${toza(k.seriyaNom) ? ` (${toza(k.seriyaNom)})` : ''}`.trim() },
   { katak: CELLS_COMMON.ishNomi, qiymat: (k) => bosh(k.ishNomi) },
-  { katak: CELLS_COMMON.obyekt, qiymat: (k) => bosh(k.obyektNomi) },
+  { katak: CELLS_COMMON.obyekt, qiymat: (k) => bosh(obyektMatni(k)) },
   { katak: CELLS_COMMON.aktSana, qiymat: (k) => sanaQiymat(k.tugashSana ?? k.sana) },
   { katak: CELLS_COMMON.ishTavsifi, qiymat: (k) => birinchiBand(k) },
   { katak: CELLS_COMMON.loyihaHujjati, qiymat: (k) => bosh([toza(k.loyihaTashkiloti), toza(k.loyihaHujjati)].filter(Boolean).join(', ')) },

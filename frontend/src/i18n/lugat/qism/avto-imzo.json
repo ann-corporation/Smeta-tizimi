@@ -8,5 +8,10 @@
   "Avtomatik to‘ldirildi": { "ru": "Заполнено автоматически", "en": "Filled automatically" },
   "Oxirgi aktdan": { "ru": "Из последнего акта", "en": "From the last act" },
   "Faktlar sanasidan": { "ru": "По датам фактов", "en": "From fact dates" },
-  "Zanjirdagi keyingi ish": { "ru": "Следующая работа по цепочке", "en": "Next work in the chain" }
+  "Zanjirdagi keyingi ish": { "ru": "Следующая работа по цепочке", "en": "Next work in the chain" },
+  "Loyiha tashkiloti": { "ru": "Проектная организация", "en": "Design organisation" },
+  "Ish sanalari": { "ru": "Даты работ", "en": "Work dates" },
+  "{rol} — F.I.Sh.": { "ru": "{rol} — Ф.И.О.", "en": "{rol} — full name" },
+  "Reestrga saqlash": { "ru": "Сохранить в реестр", "en": "Save to registry" },
+  "Bir marta kiritildi — obyektning imzochilar reestriga saqlanadi, keyingi hujjatlarda o‘zi chiqadi": { "ru": "Введено один раз — сохранится в реестре подписантов объекта и подставится в следующие документы", "en": "Entered once — saved to the object's signer registry and filled into later documents" }
 }
