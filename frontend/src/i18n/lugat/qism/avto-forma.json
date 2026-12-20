@@ -14,5 +14,7 @@
   "shuncha yozish": { "ru": "записать столько", "en": "use this amount" },
   "Ombor kirimi tarixidan taklif": { "ru": "Предложение из истории прихода на склад", "en": "Suggestion from warehouse receipts" },
   "Yetkazuvchi": { "ru": "Поставщик", "en": "Supplier" },
-  "Qo‘llash": { "ru": "Применить", "en": "Apply" }
+  "Qo‘llash": { "ru": "Применить", "en": "Apply" },
+  "Bir xil nomli barcha qatorlarga qo‘llash": { "ru": "Применить ко всем строкам с таким же названием", "en": "Apply to all rows with the same name" },
+  "Oldingi ESF dan eslab qolingan": { "ru": "Запомнено из прошлой ЭСФ", "en": "Remembered from a previous ESF" }
 }
