@@ -37,7 +37,8 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { withPriceMemory } from '../../lib/smeta-studio/price-memory';
 import { narxKatalogi, type PriceCatalog } from '../../lib/narx-katalog/price-remote';
 import { indeksniTayyorla } from '../../lib/smeta-studio/resource-match';
-import { HUDUD_KALIT, lsGet, lsSet, unitTextOf } from './studio-sozlama';
+import { HUDUD_KALIT, hududTanlovKalit, lsGet, lsSet, obyektHududiStandart, unitTextOf } from './studio-sozlama';
+import { obyektHududOl } from '../../api/t2-narx-dalil';
 import { KoeffitsientlarPaneli, NarxlashBosqichi, ResBosqichi } from './StudioBosqichlar';
 import { MateriallarPaneli } from './StudioMateriallar';
 import { SmetaAiChat } from './SmetaAiChat';
@@ -123,11 +124,27 @@ export default function SmetaStudio() {
   const doc = hist.present;
   const saveAction=useRef(serverga);saveAction.current=serverga;
   currentDraft.current = { id: doc.draftId, edits: doc.edits, snapshot:doc };
-  const hisob = useMemo(() => calcDoc(doc), [doc]);
-  const [narxKat, setNarxKat] = useState<PriceCatalog | null>(null);
+  const hisob = useMemo(() => calcDoc(doc), [doc]);  const [narxKat, setNarxKat] = useState<PriceCatalog | null>(null);
   // The AI estimator is the default entry: describe the work in words; the catalogue stays one click away.
   const [hudud, setHududState] = useState<string>(() => lsGet(HUDUD_KALIT) ?? '');
-  const setHudud = (v: string) => { setHududState(v); lsSet(HUDUD_KALIT, v); };
+  const [hududObyektdan, setHududObyektdan] = useState(false);
+ /* Foydalanuvchi tanlovi (yoki AI agent) shu qoralama uchun eslab qolinadi; obyekt hududi esa faqat standart qiymat. */
+ const setHudud = (v: string) => { setHududState(v); lsSet(HUDUD_KALIT, v); lsSet(hududTanlovKalit(doc.draftId), '1'); setHududObyektdan(false); };
+ const docNow = useRef(doc); docNow.current = doc;
+ const hududNomi = useMemo(() => { if (!hudud || !narxKat) return null; const i = narxKat.dict.hududKalit.indexOf(hudud); return i >= 0 ? narxKat.dict.hudud[i] : null; }, [hudud, narxKat]);
+ useEffect(() => {
+  const objectId = doc.context.objectId; setHududObyektdan(false);
+  if (!objectId || !narxKat || lsGet(hududTanlovKalit(doc.draftId))) return undefined;
+  let alive = true;
+  void obyektHududOl(objectId).then(r => {
+   if (!alive) return;
+   const known = new Set(narxKat.dict.hududKalit.filter((k): k is string => !!k));
+   const hasPrices = Object.values(docNow.current.occurrences).some(o => Object.values(o.overrides).some(ov => ov?.price));
+   const pick = obyektHududiStandart({ objectHudud: r?.hudud, known, chosenForDraft: !!lsGet(hududTanlovKalit(doc.draftId)), hasPrices });
+   if (pick) { setHududState(pick); setHududObyektdan(true); }
+  }).catch(() => {});
+  return () => { alive = false; };
+ }, [doc.context.objectId, doc.draftId, narxKat]);
   const unitText = useMemo(() => unitTextOf(katalog), [katalog]);
   const qKesim = useMemo(() => qoralamaKesimi(doc, hisob, unitText), [doc, hisob, unitText]);
   useStudioKontekst(doc, hisob, unitText, joriyId ?? null);
@@ -395,7 +412,7 @@ export default function SmetaStudio() {
     <KoeffitsientlarPaneli doc={doc} command={amal} kompaniyaId={joriyId ?? null} agentOnly/>
     <header className="studio-desk-header">
       <div className="studio-brand"><span className="studio-brand-icon" aria-hidden="true" />
-        <div><h1 className="fz-pagehead__title">{t('Smeta Studio')}</h1><p className="studio-doc-title"><strong>{doc.context.title || t('Yangi smeta')}</strong><span className="fz-stamp fz-stamp--draft">{t('Qoralama')}</span></p></div></div>
+        <div><h1 className="fz-pagehead__title">{t('Smeta Studio')}</h1><p className="studio-doc-title"><strong>{doc.context.title || t('Yangi smeta')}</strong><span className="fz-stamp fz-stamp--draft">{t('Qoralama')}</span>{hududNomi && <button type="button" className="fz-stamp" title={t('Narx hududi — o‘zgartirish uchun bosing')} onClick={()=>setBosqich('narx')}>{t('Hudud')}: {hududNomi}{hududObyektdan ? ` · ${t('obyektdan')}` : ''}</button>}</p></div></div>
       <div className="studio-desk-actions">
         <button className="fz-btn fz-btn--sm" aria-label={t('Bekor qilish')} disabled={!hist.past.length} onClick={()=>setHist(undo)} title={t('Ctrl+Z')}><Undo2 aria-hidden="true"/> {t('Bekor qilish')}</button>
         <button className="fz-btn fz-btn--sm" aria-label={t('Qaytarish')} disabled={!hist.future.length} onClick={()=>setHist(redo)} title={t('Ctrl+Y')}><Redo2 aria-hidden="true"/> {t('Qaytarish')}</button>

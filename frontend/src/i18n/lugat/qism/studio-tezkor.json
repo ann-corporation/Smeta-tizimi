@@ -118,5 +118,17 @@
   "Ba’zi resurslarda ikki xil narx bor — Narxlash bo‘limida tanlang.": {
     "ru": "У некоторых ресурсов в смете две разные цены — выберите на шаге «Цены».",
     "en": "Some resources have two different prices in this estimate — choose in the Pricing step."
+  },
+  "Narx hududi — o‘zgartirish uchun bosing": {
+    "ru": "Регион цен — нажмите, чтобы изменить",
+    "en": "Price region — click to change"
+  },
+  "Hudud": {
+    "ru": "Регион",
+    "en": "Region"
+  },
+  "obyektdan": {
+    "ru": "из объекта",
+    "en": "from the object"
   }
 }
