@@ -4,7 +4,7 @@
  * Reestrda bor, lekin guruhda yo'q bo'lim yo'qolmaydi — oxirgi «Boshqa» guruhiga tushadi (test shuni kafolatlaydi).
  */
 import {
-  Bell, Bot, Building2, Coins, Crown, Fingerprint, History, KeyRound, Library, MonitorSmartphone, PenLine, Plug, ScrollText,
+  Bell, Bot, Briefcase, Lock, Building2, Coins, Crown, Fingerprint, History, KeyRound, Library, MonitorSmartphone, PenLine, Plug, ScrollText,
   ShieldCheck, SlidersHorizontal, Trash2, User, UserCog, Users, Wallet, HeartPulse, FileText, type LucideIcon,
 } from 'lucide-react';
 
@@ -12,9 +12,9 @@ export type SozlamaGuruh = { nom: string; kodlar: readonly string[] };
 
 export const SOZLAMA_GURUH: Readonly<Record<string, readonly SozlamaGuruh[]>> = {
   men: [
-    { nom: 'Hisob', kodlar: ['profil', 'kirish', 'pin', 'imzo'] },
+    { nom: 'Hisob', kodlar: ['profil', 'kirish', 'pin', 'imzo', 'maxfiylik'] },
     { nom: 'Ilova', kodlar: ['korinish', 'bildirish', 'seans'] },
-    { nom: 'Ish joyi va hisob', kodlar: ['kompaniyalarim', 'token', 'korzinka'] },
+    { nom: 'Ish joyi va hisob', kodlar: ['kompaniyalarim', 'xizmatlar', 'token', 'korzinka'] },
   ],
   kompaniya: [
     { nom: 'Tashkilot', kodlar: ['rekvizit', 'azolar', 'rollar'] },
@@ -32,7 +32,7 @@ export const SOZLAMA_GURUH: Readonly<Record<string, readonly SozlamaGuruh[]>> = 
 export const SOZLAMA_IKON: Readonly<Record<string, LucideIcon>> = {
   'men.profil': User, 'men.kirish': KeyRound, 'men.pin': Fingerprint, 'men.imzo': PenLine,
   'men.korinish': SlidersHorizontal, 'men.bildirish': Bell, 'men.seans': MonitorSmartphone,
-  'men.kompaniyalarim': Building2, 'men.token': Coins, 'men.korzinka': Trash2,
+  'men.maxfiylik': Lock, 'men.xizmatlar': Briefcase, 'men.kompaniyalarim': Building2, 'men.token': Coins, 'men.korzinka': Trash2,
   'kompaniya.rekvizit': FileText, 'kompaniya.azolar': Users, 'kompaniya.rollar': UserCog,
   'kompaniya.hujjatlar': ScrollText, 'kompaniya.integratsiya': Plug, 'kompaniya.audit': History, 'kompaniya.korzinka': Trash2,
   'pult.kompaniyalar': Building2, 'pult.foydalanuvchilar': Users, 'pult.tarif': Wallet, 'pult.ai': Bot,

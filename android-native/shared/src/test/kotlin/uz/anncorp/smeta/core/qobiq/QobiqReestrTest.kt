@@ -37,7 +37,7 @@ class QobiqReestrTest {
         assertEquals(listOf("men", "kompaniya"), r.sozlamaQatlamlari("windows").map { it.kod })
         assertEquals(listOf("men", "kompaniya"), r.sozlamaQatlamlari("android").map { it.kod })
         assertEquals(listOf("men", "kompaniya", "pult"), r.sozlamaQatlamlari("veb").map { it.kod })
-        assertEquals(10, r.sozlamaBolimlari("men").size)
+        assertEquals(12, r.sozlamaBolimlari("men").size)
         assertEquals(7, r.sozlamaBolimlari("kompaniya").size)
         assertEquals(7, r.sozlamaBolimlari("pult").size)
     }

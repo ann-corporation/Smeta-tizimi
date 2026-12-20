@@ -1,7 +1,10 @@
 import { useState, useEffect, useId, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Search, Building, CornerDownLeft, Zap, FileSignature, FileText } from 'lucide-react';
+import { Search, Building, CornerDownLeft, Zap, FileSignature, FileText, User, SlidersHorizontal } from 'lucide-react';
+import { suhbatApi } from '../../suhbat/api';
+import { qidiruvMosmi } from '../../lib/reestr/qidiruv';
+import { useOdamQidiruv } from './useOdamQidiruv';
 import { useKompaniya } from '../kontekst/KompaniyaKontekst';
 import { sbT2ObyektlarOlKomp, type T2Obyekt } from '../../api/supabase';
 import { sbT2ShartnomalarOl } from '../../api/t2-shartnoma';
@@ -19,11 +22,16 @@ type Natija = QidiruvNatija;
 
 const OBYEKT_CHEGARA = 8;
 
-/** `marshrut` — natija yo'lini boshqa qobiq (Qobiq, /q) ichiga o'tkazish uchun; berilmasa yo'l o'zgarmaydi. */
-export function CommandPalette({ bandlar, permissions, marshrut }: { bandlar: PaletteBand[]; permissions?: readonly string[] | null; marshrut?: (yol: string) => string }) {
+/** Sozlama bo'limi (Ctrl+K): ko'rinish qoidasi chaqiruvchida qo'llangan (ko'rmaydigan bo'lim ro'yxatda yo'q). */
+export type PaletteSozlama = { kalit: string; nom: string; izoh: string; yol: string };
+
+/** `marshrut` — natija yo'lini boshqa qobiq (Qobiq, /q) ichiga o'tkazish uchun; berilmasa yo'l o'zgarmaydi.
+ *  `sozlamalar` — sozlama bo'limlari qidiruvi; `odamlar` — odam qidiruvi (suhbat API, kamida 3 harf, kechiktirilgan). */
+export function CommandPalette({ bandlar, permissions, marshrut, sozlamalar, odamlar = false }: { bandlar: PaletteBand[]; permissions?: readonly string[] | null; marshrut?: (yol: string) => string; sozlamalar?: readonly PaletteSozlama[]; odamlar?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [faol, setFaol] = useState(0);
+  const [odamXato, setOdamXato] = useState(false);
   const dialogTitleId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -59,7 +67,7 @@ export function CommandPalette({ bandlar, permissions, marshrut }: { bandlar: Pa
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setIsOpen(false);
     };
-    const och = () => setIsOpen(true);
+    const och = (e: Event) => { const q = (e as CustomEvent<{ q?: string } | undefined>).detail?.q; if (typeof q === 'string') setQuery(q); setIsOpen(true); };
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('palitra:och', och);
     return () => { window.removeEventListener('keydown', handleKeyDown); window.removeEventListener('palitra:och', och); };
@@ -69,7 +77,10 @@ export function CommandPalette({ bandlar, permissions, marshrut }: { bandlar: Pa
     if (isOpen) inputRef.current?.focus();
   }, [isOpen]);
 
-  useEffect(() => { setFaol(0); }, [query]);
+  useEffect(() => { setFaol(0); setOdamXato(false); }, [query]);
+  const odam = useOdamQidiruv(query, isOpen && odamlar);
+  const faolRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => { faolRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [faol, isOpen]);
 
   if (!isOpen) return null;
 
@@ -82,9 +93,25 @@ export function CommandPalette({ bandlar, permissions, marshrut }: { bandlar: Pa
     .map((x) => ({ kalit: `shartnoma-${x.id}`, yol: '/admin/shartnoma-liniya', nom: `№ ${x.raqam}${x.nom ? ' — ' + x.nom : ''}`, izoh: t('Shartnoma'), tur: 'shartnoma' as const }));
   const hujjatNatija: Natija[] = yozuvQidir(hujjatlar.data || [], query, (x) => x.filename || '', OBYEKT_CHEGARA)
     .map((x) => ({ kalit: `hujjat-${x.id}`, yol: '/admin/documents', nom: x.filename, izoh: t('Hujjat'), tur: 'hujjat' as const }));
-  const natijalar = [...amalNatija, ...sahifalar, ...obyektNatija, ...shartnomaNatija, ...hujjatNatija];
+  const sozlamaNatija: Natija[] = query.trim()
+    ? (sozlamalar ?? []).filter((s) => qidiruvMosmi(`${s.nom} ${s.izoh}`, query)).slice(0, OBYEKT_CHEGARA)
+      .map((s) => ({ kalit: `sozlama-${s.kalit}`, yol: s.yol, nom: s.nom, izoh: s.izoh, tur: 'sozlama' as const }))
+    : [];
+  const odamNatija: Natija[] = odam.royxat.slice(0, OBYEKT_CHEGARA)
+    .map((o) => ({ kalit: `odam-${o.id}`, yol: '', nom: o.ism, izoh: o.username ? `@${o.username}` : t('Odam'), tur: 'odam' as const, odam: o.id }));
+  /* Guruhlar tartibi = klaviatura tartibi (bitta tekis ro'yxat; har guruhning boshlanish indeksi shundan hisoblanadi). */
+  const guruhlar: Array<[string, Natija[]]> = [
+    [t('Amallar'), amalNatija], [t('Sahifalar'), sahifalar], [t('Sozlamalar'), sozlamaNatija], [t('Obyektlar'), obyektNatija],
+    [t('Odamlar'), odamNatija], [t('Shartnomalar'), shartnomaNatija], [t('Hujjatlar'), hujjatNatija],
+  ];
+  const natijalar = guruhlar.flatMap(([, r]) => r);
 
   const handleSelect = (route: string, n?: Natija) => {
+    if (n?.tur === 'odam' && n.odam != null) {
+      /* Mavjud suhbat oqimi: DM ochiladi (server maxfiylik qoidasini o'zi tekshiradi), keyin suhbat shu ochiq holda. */
+      void suhbatApi.dm(n.odam).then((r) => { if (r.ok) { navigate(`/q/suhbat?s=${encodeURIComponent(r.info.id)}`); setIsOpen(false); setQuery(''); } else setOdamXato(true); });
+      return;
+    }
     /* Amal reestri: ijrochisi bor amal Jarvis oqimini ochadi (savol -> ko'rinish -> tasdiq); aks holda amal sahifasiga o'tadi. */
     const amalKalit = n?.tur === 'amal' ? n.kalit.replace(/^amal:/, '') : null;
     if (amalKalit && IJROCHILAR[amalKalit]) { const a = AMAL_MAP.get(amalKalit); if (a) { amalIshga(a); setIsOpen(false); setQuery(''); return; } }
@@ -106,10 +133,11 @@ export function CommandPalette({ bandlar, permissions, marshrut }: { bandlar: Pa
       onClick={() => handleSelect(n.yol, n)}
       onMouseEnter={() => setFaol(i)}
       aria-selected={i === faol}
+      ref={i === faol ? faolRef : undefined}
       role="option"
       className={`w-full flex items-center gap-3 px-3 py-2 text-left rounded-[var(--radius-sm)] transition-colors ${i === faol ? 'bg-[var(--accent-soft)] text-text' : 'text-text-dim hover:bg-surface-3 hover:text-text'}`}
     >
-      {n.tur === 'obyekt' ? <Building size={16} className="text-text-dim flex-shrink-0" /> : n.tur === 'amal' ? <Zap size={16} className="text-accent flex-shrink-0" /> : n.tur === 'shartnoma' ? <FileSignature size={16} className="text-text-dim flex-shrink-0" /> : n.tur === 'hujjat' ? <FileText size={16} className="text-text-dim flex-shrink-0" /> : <Search size={16} className="text-accent flex-shrink-0" />}
+      {n.tur === 'obyekt' ? <Building size={16} className="text-text-dim flex-shrink-0" /> : n.tur === 'amal' ? <Zap size={16} className="text-accent flex-shrink-0" /> : n.tur === 'shartnoma' ? <FileSignature size={16} className="text-text-dim flex-shrink-0" /> : n.tur === 'hujjat' ? <FileText size={16} className="text-text-dim flex-shrink-0" /> : n.tur === 'odam' ? <User size={16} className="text-text-dim flex-shrink-0" /> : n.tur === 'sozlama' ? <SlidersHorizontal size={16} className="text-text-dim flex-shrink-0" /> : <Search size={16} className="text-accent flex-shrink-0" />}
       <span className="flex-1 truncate">{n.nom}</span>
       <span className="text-[11px] text-text-dim truncate max-w-[40%]">{n.izoh}</span>
       {i === faol && <CornerDownLeft size={14} className="text-text-dim flex-shrink-0" />}
@@ -138,19 +166,19 @@ export function CommandPalette({ bandlar, permissions, marshrut }: { bandlar: Pa
         </div>
 
         <div className="overflow-y-auto p-2" role="listbox" aria-label={t('Natijalar')}>
-          {([
-            [t('Amallar'), amalNatija, 0],
-            [t('Sahifalar'), sahifalar, amalNatija.length],
-            [t('Obyektlar'), obyektNatija, amalNatija.length + sahifalar.length],
-            [t('Shartnomalar'), shartnomaNatija, amalNatija.length + sahifalar.length + obyektNatija.length],
-            [t('Hujjatlar'), hujjatNatija, amalNatija.length + sahifalar.length + obyektNatija.length + shartnomaNatija.length],
-          ] as Array<[string, Natija[], number]>).map(([sarlavha, royxat, boshlanish]) => royxat.length > 0 && (
-            <div key={sarlavha}>
-              <div className="px-3 py-2 text-[11px] font-semibold text-text-mute uppercase tracking-[.06em] mb-1 mt-1">{sarlavha}</div>
-              {royxat.map((n, i) => qator(n, boshlanish + i))}
-            </div>
-          ))}
-          {natijalar.length === 0 && (
+          {guruhlar.map(([sarlavha, royxat], g) => {
+            const boshlanish = guruhlar.slice(0, g).reduce((s, [, r]) => s + r.length, 0);
+            const odamHolati = sarlavha === t('Odamlar') && odamlar && (odam.yuklanmoqda || odam.xato || odamXato);
+            if (royxat.length === 0 && !odamHolati) return null;
+            return (
+              <div key={sarlavha}>
+                <div className="px-3 py-2 text-[11px] font-semibold text-text-mute uppercase tracking-[.06em] mb-1 mt-1">{sarlavha}</div>
+                {royxat.map((n, i) => qator(n, boshlanish + i))}
+                {odamHolati && <div role="status" className="px-3 py-1.5 text-[12px] text-text-dim" data-testid="palitra-odam-holat">{odam.xato || odamXato ? t('Odamlarni qidirib bo‘lmadi') : t('Qidirilmoqda…')}</div>}
+              </div>
+            );
+          })}
+          {natijalar.length === 0 && !odam.yuklanmoqda && !odam.xato && !odamXato && (
             <div className="px-4 py-8 text-center text-text-dim">{t('Hech narsa topilmadi')}</div>
           )}
         </div>
