@@ -18,7 +18,7 @@ describe('raqam-nazorat-matn', () => {
   it('akt qatori: mos / farq / kiritilmagan / solishtirib bo‘lmadi; hisoblanmagan akt — hech narsa', () => {
     expect(aktQogozHolati(null)).toBeNull();
     expect(aktQogozMatni(aktQogozHolati(akt({ holat: 'mos' }))!)).toBe('Qog‘oz bilan mos');
-    expect(aktQogozMatni(aktQogozHolati(akt({ holat: 'farq', miqdor: -12.5 }))!)).toMatch(/^Farq: .*12/);
+    expect(aktQogozMatni(aktQogozHolati(akt({ holat: 'farq', miqdor: -12.5 }))!)).toMatch(/^Qog‘ozdan .*12.* kam$/);
     expect(aktQogozMatni(aktQogozHolati(akt({ holat: 'solishtirib_bolmadi', sabab: 'qogoz_jami_yoq' }))!)).toBe('Qog‘oz jami kiritilmagan');
     expect(aktQogozHolati(akt({ holat: 'solishtirib_bolmadi', sabab: 'qogoz_masshtab' }))!.tur).toBe('bolmadi');
   });
@@ -33,7 +33,11 @@ describe('raqam-nazorat-matn', () => {
 
   it('noma’lum pul «Summa noma’lum» (0 emas); havola tuzatish joyiga', () => {
     expect(topilmaPul({ kod: 'resurs_norma', holat: 'farq', miqdor: null, asos: null })).toBe('Summa noma’lum');
-    expect(topilmaPul({ kod: 'x', holat: 'farq', miqdor: 0, asos: null })).toMatch(/^Farq: /);
+    expect(topilmaPul({ kod: 'x', holat: 'farq', miqdor: 0, asos: null })).toMatch(/^Summa: /);
+    expect(topilmaPul({ kod: 'qogoz_jami', holat: 'farq', miqdor: -240.5, asos: null })).toMatch(/^Tizimda .* so‘m kam$/);
+    expect(topilmaPul({ kod: 'qator_yigindi', holat: 'farq', miqdor: 240.5, asos: null })).toMatch(/^Tizimda .* so‘m ko‘p$/);
+    expect(topilmaPul({ kod: 'qogoz_jami', holat: 'farq', miqdor: -240.5, asos: null })).not.toContain('-');
+    expect(topilmaPul({ kod: 'resurs_norma', holat: 'farq', miqdor: 150, asos: null })).toMatch(/^Taxminiy ta’sir: /);
     expect(topilmaHavola({ kod: 'qogoz_jami', akt_id: 9 }, 7)).toBe('/admin/f2-tarix?obyekt=7&akt=9');
     expect(topilmaHavola({ kod: 'f3_aktsiz', akt_id: null }, 7)).toBe('/admin/nakopitelniy?obyekt=7&f3=1');
   });
@@ -55,6 +59,27 @@ describe('RaqamNazorat ko‘rinishi', () => {
     expect(within(q[0]).getByRole('link').getAttribute('href')).toBe('/admin/f2-tarix?obyekt=7&akt=11');
     expect(q[1].textContent).toContain('Solishtirib bo‘lmadi');
     expect(screen.getByTestId('raqam-jami').getAttribute('data-yashil')).toBe('0');
+  });
+
+  it('ma’lumot: farq emas, summaga kirmaydi, yashil ham qilmaydi; taxminiy ta’sir izohi farqda; tugma pastki qatorda', () => {
+    const n = natija({
+      jami: { ...jami, aktlar_farq: 1, aktlar_mos: 2, topilma_soni: 1, malumot_soni: 1 },
+      topilmalar: [
+        { akt_id: 11, akt_raqam: 'A', kod: 'resurs_norma', holat: 'farq', miqdor: 150, asos: null, sabab: 'resurs_norma_farq' },
+        { akt_id: 12, akt_raqam: 'B', kod: 'resurs_norma', holat: 'malumot', miqdor: null, asos: null, sabab: 'resurs_koeffitsient', tafsilot: { malumot: { koeffitsientlar: [0.6] } } },
+      ],
+    });
+    render(<MemoryRouter><RaqamNatijaKorinish natija={n} obyektId={7} /></MemoryRouter>);
+    const q = screen.getAllByTestId('raqam-topilma');
+    expect(q[0].textContent).toContain('taxminiy ta’sir');
+    expect(q[1].getAttribute('data-holat')).toBe('malumot');
+    expect(q[1].textContent).toContain('×0.6');
+    expect(q[1].textContent).not.toContain('taxminiy ta’sir');
+    for (const li of q) { const past = within(li).getByTestId('raqam-topilma-past'); expect(past.children).toHaveLength(2); expect(past.lastElementChild?.tagName).toBe('A'); }
+    expect(screen.getByTestId('raqam-jami').textContent).toContain('1 ta ma’lumot');
+    expect(jamiMatni({ ...jami, malumot_soni: 3 }).yashil).toBe(true);
+    // bitta aktda ikki farq: akt bir marta sanaladi, ro'yxatdagi topilma soni alohida aytiladi (sarlavha va ro'yxat ziddiyatsiz)
+    expect(jamiMatni({ ...jami, aktlar_farq: 1, topilma_soni: 2 }).matn).toMatch(/1 farq.*ro‘yxatda 2 ta topilma/);
   });
 
   it('kompaniya: hisoblanmagan obyektlar ochiq aytiladi va «farq topilmadi» yolg‘on aytilmaydi', () => {

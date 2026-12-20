@@ -19,21 +19,26 @@ type Q = Record<string, any>; // eslint-disable-line @typescript-eslint/no-expli
 const pul = (v: unknown) => pulMatni(raqamSon(v));
 
 function TopilmaQatori({ x, obyektId, obyektNom }: { x: RaqamTopilma; obyektId: number; obyektNom?: string | null }) {
-  const bolmadi = x.holat !== 'farq';
+  const farq = x.holat === 'farq';
+  const malumot = x.holat === 'malumot';
   const aktRaqam = x.akt_raqam ?? x.akt_id;
+  const taxminiy = x.kod === 'resurs_norma' && farq;
   return (
-    <li className="flex flex-wrap items-start gap-x-3 gap-y-1 rounded border border-border px-2 py-1.5 text-[13px]" data-testid="raqam-topilma" data-holat={x.holat}>
-      <div className="min-w-0 flex-1 basis-60">
+    <li className={`flex flex-col gap-1 rounded border border-border px-2 py-1.5 text-[13px] ${malumot ? 'opacity-80' : ''}`} data-testid="raqam-topilma" data-holat={x.holat}>
+      <div className="min-w-0">
         <div className="font-medium break-words">
           {obyektNom ? <span className="text-text-dim">{obyektNom} · </span> : null}
           {x.akt_id != null ? <span>{t('Akt')} № {aktRaqam} · </span> : null}
-          {topilmaSarlavhaHolat(x.kod, x.holat)}
+          {topilmaSarlavhaHolat(x.kod, x.holat, x.sabab, x.tafsilot)}
         </div>
         <div className="text-[12.5px] text-text-dim break-words">{sababMatni(x.kod, x.sabab)}</div>
+        {taxminiy && <div className="text-[12px] text-text-dim">{t('So‘m — hajm farqi × narx: taxminiy ta’sir, rasmiy summa emas.')}</div>}
         {(x.soni ?? 0) > 0 && <div className="text-[12.5px] text-text-dim">{t('{n} ta qator/yozuv', { n: x.soni ?? 0 })}{(x.taqqoslanmadi ?? 0) > 0 ? ` · ${t('{n} tasi solishtirilmadi', { n: x.taqqoslanmadi ?? 0 })}` : ''}</div>}
       </div>
-      <span className={`fz-chip ${bolmadi ? '' : 'fz-chip--warn'}`}>{bolmadi ? t('Solishtirib bo‘lmadi') : topilmaPul(x)}</span>
-      <Link className="fz-btn fz-btn--sm" to={topilmaHavola(x, obyektId)}>{topilmaTugma(x)}</Link>
+      <div className="mt-auto flex items-center justify-between gap-2" data-testid="raqam-topilma-past">
+        {malumot ? <span className="fz-chip">{t('Ma’lumot')}</span> : <span className={`fz-chip ${farq ? 'fz-chip--warn' : ''}`}>{farq ? topilmaPul(x) : t('Solishtirib bo‘lmadi')}</span>}
+        <Link className="fz-btn fz-btn--sm shrink-0" to={topilmaHavola(x, obyektId)}>{topilmaTugma(x)}</Link>
+      </div>
     </li>
   );
 }

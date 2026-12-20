@@ -285,7 +285,7 @@ export function usePtoNazorat(kompaniyaId: number | null | undefined, obyektId: 
 
 // ── Raqamlar nazorati (FAQAT O'QISH: t2_kesh_raqam_nazorat_v1 / t2_raqam_hisob_izoh_v1) ──
 // holat: mos | farq | solishtirib_bolmadi. Solishtirilmagan narsa HECH QACHON «mos» emas; «hisoblanmoqda» — hali hisoblanmagan obyekt.
-export type RaqamHolat = 'mos' | 'farq' | 'solishtirib_bolmadi';
+export type RaqamHolat = 'mos' | 'farq' | 'solishtirib_bolmadi' | 'malumot';
 export type RaqamTekshiruv = { kod: string; holat: RaqamHolat; miqdor: number | null; asos: number | null; sabab: string | null; tafsilot?: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
 export type RaqamAkt = {
   akt_id: number; raqam: string | null; oy: string | null; akt_holat: string; holat: RaqamHolat;
@@ -293,9 +293,9 @@ export type RaqamAkt = {
 };
 export type RaqamTopilma = {
   akt_id: number | null; akt_raqam?: string | null; oy?: string | null; kod: string; holat: RaqamHolat; miqdor: number | null; asos: number | null; sabab: string | null;
-  obyekt_id?: number; obyekt_nom?: string | null; soni?: number; tekshirildi?: number; taqqoslanmadi?: number; royxat?: Array<Record<string, any>>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  obyekt_id?: number; obyekt_nom?: string | null; soni?: number; tekshirildi?: number; taqqoslanmadi?: number; royxat?: Array<Record<string, any>>; tafsilot?: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 };
-export type RaqamJami = { aktlar: number; aktlar_mos: number; aktlar_farq: number; aktlar_solishtirib_bolmadi: number; topilma_soni: number; solishtirilmagan_soni: number };
+export type RaqamJami = { aktlar: number; aktlar_mos: number; aktlar_farq: number; aktlar_solishtirib_bolmadi: number; topilma_soni: number; solishtirilmagan_soni: number; malumot_soni?: number };
 export type RaqamNatija = { ok: true; obyekt_id: number; obyekt_nom: string | null; hisoblandi: string; jami: RaqamJami; aktlar: RaqamAkt[]; obyekt: Array<Record<string, any>>; topilmalar: RaqamTopilma[] }; // eslint-disable-line @typescript-eslint/no-explicit-any
 export type RaqamObyekt = { obyekt_id: number; obyekt_nom: string | null; holat: 'tayyor' | 'hisoblanmoqda'; hisoblandi?: string | null; jami?: RaqamJami; natija?: RaqamNatija | null };
 export type RaqamKompaniya = { ok: true; kompaniya_id: number; obyektlar: RaqamObyekt[]; tayyor_soni: number; hisoblanmoqda_soni: number; yangi_hisoblandi: number; topilmalar: RaqamTopilma[] };

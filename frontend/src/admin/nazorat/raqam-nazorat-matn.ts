@@ -38,7 +38,12 @@ const NOM: Record<string, () => string> = {
   f3_aktsiz: () => t('F-3 aktlari'), f3_summa: () => t('F-3 jami'), kum_fakt: () => t('F-2 va fakt'), kum_smeta: () => t('F-2 va smeta'),
 };
 /** Qatordagi sarlavha: farq bo‘lsa — nima farq qilgani; solishtirilmagan bo‘lsa «farq» deb aytilmaydi. */
-export function topilmaSarlavhaHolat(kod: string, holat: string): string {
+export function topilmaSarlavhaHolat(kod: string, holat: string, sabab?: string | null, tafsilot?: Record<string, any> | null): string { // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (holat === 'malumot') {
+    if (sabab === 'resurs_qogoz_mos') return t('Ma’lumot: resurs hajmi normadan boshqa, lekin akt jami qog‘ozga teng');
+    const k = raqamSon(tafsilot?.malumot?.koeffitsientlar?.[0]);
+    return k != null ? t('Ma’lumot: normaga koeffitsient qo‘llangan ×{k}', { k: String(k) }) : t('Ma’lumot: normaga koeffitsient qo‘llangan');
+  }
   return holat === 'farq' ? topilmaSarlavha(kod) : t('Tekshirib bo‘lmadi: {nom}', { nom: (NOM[kod] ?? (() => t('Raqam tekshiruvi')))() });
 }
 
@@ -73,6 +78,8 @@ export function sababMatni(kod: string, sabab: string | null): string {
     case 'saqlangan_yoq': return t('Aktda saqlangan jami yo‘q: solishtirib bo‘lmadi.');
     case 'bir_nechta_blok': return t('Aktda bir necha podval bloki bor: solishtirib bo‘lmadi.');
     case 'tekshiruv_yozilmagan': return t('Podvalda foizlar tekshiruvi yozilmagan: solishtirib bo‘lmadi.');
+    case 'resurs_koeffitsient': return t('Ishning hamma resursida bir xil boshqa nisbat: hujjatdagi koeffitsient bo‘lishi mumkin. Farq summasiga kirmaydi.');
+    case 'resurs_qogoz_mos': return t('Akt to‘g‘ridan-to‘g‘ri xarajati imzolangan qog‘ozga teng: eng ko‘pi bilan ma’lumot. Farq summasiga kirmaydi.');
     case 'f3_yoq': case 'f3_aktli_yoq': case 'fakt_yoq': case 'smeta_yoq': return t('Solishtiradigan ma’lumot yo‘q.');
     case 'bogliq_akt_hisoblanmadi': return t('Bog‘langan aktlar hisoblanmadi: solishtirib bo‘lmadi.');
     default: return sabab ? t('Solishtirib bo‘lmadi.') : '';
@@ -80,11 +87,19 @@ export function sababMatni(kod: string, sabab: string | null): string {
 }
 
 /** Qatordagi pul: «Farq: N so‘m» yoki asos (xavf ostidagi summa). Noma’lum — «—». */
+const TIZIM_FARQI = new Set(['qator_yigindi', 'qogoz_jami', 'reestr_jami', 'saqlangan_podval']); // miqdor = tizim − (qatorlar | qog‘oz | reestr | saqlangan)
+const TAXMINIY = new Set(['resurs_norma', 'kum_fakt', 'kum_smeta']); // hajm farqi × narx: taxminiy ta’sir, rasmiy summa emas
 export function topilmaPul(x: Pick<RaqamTopilma, 'kod' | 'miqdor' | 'asos' | 'holat'>): string {
   const m = raqamSon(x.miqdor);
-  if (m != null) return t('Farq: {n} so‘m', { n: pulMatni(m) });
+  if (m != null) {
+    const n = pulMatni(Math.abs(m));
+    if (TIZIM_FARQI.has(x.kod)) return m === 0 ? t('Farq yo‘q') : m > 0 ? t('Tizimda {n} so‘m ko‘p', { n }) : t('Tizimda {n} so‘m kam', { n });
+    if (x.kod === 'f3_summa') return m > 0 ? t('F-3 da {n} so‘m ko‘p', { n }) : t('F-3 da {n} so‘m kam', { n });
+    if (TAXMINIY.has(x.kod)) return t('Taxminiy ta’sir: {n} so‘m', { n });
+    return t('Summa: {n} so‘m', { n });
+  }
   const a = raqamSon(x.asos);
-  if (a != null && x.holat === 'farq') return t('Asos: {n} so‘m', { n: pulMatni(a) });
+  if (a != null && x.holat === 'farq') return t('Summa: {n} so‘m', { n: pulMatni(a) });
   return t('Summa noma’lum');
 }
 
@@ -120,7 +135,7 @@ export function aktQogozHolati(a: RaqamAkt | null | undefined): AktQogoz | null 
 export function aktQogozMatni(h: AktQogoz): string {
   switch (h.tur) {
     case 'mos': return t('Qog‘oz bilan mos');
-    case 'farq': return t('Farq: {n} so‘m', { n: pulMatni(Math.abs(h.farq)) });
+    case 'farq': return h.farq > 0 ? t('Qog‘ozdan {n} so‘m ko‘p', { n: pulMatni(h.farq) }) : t('Qog‘ozdan {n} so‘m kam', { n: pulMatni(Math.abs(h.farq)) }); // miqdor = tizim − qog‘oz
     case 'kiritilmagan': return t('Qog‘oz jami kiritilmagan');
     default: return t('Qog‘oz bilan solishtirib bo‘lmadi');
   }
@@ -132,6 +147,8 @@ export function jamiMatni(j: RaqamJami): { matn: string; yashil: boolean } {
   const yashil = j.aktlar_farq === 0 && j.aktlar_solishtirib_bolmadi === 0 && j.topilma_soni === 0 && j.solishtirilmagan_soni === 0;
   return {
     yashil,
-    matn: t('{n} ta akt tekshirildi: {a} mos, {b} farq, {c} solishtirib bo‘lmadi', { n: j.aktlar, a: j.aktlar_mos, b: j.aktlar_farq, c: j.aktlar_solishtirib_bolmadi }),
+    matn: t('{n} ta akt tekshirildi: {a} mos, {b} farq, {c} solishtirib bo‘lmadi', { n: j.aktlar, a: j.aktlar_mos, b: j.aktlar_farq, c: j.aktlar_solishtirib_bolmadi })
+      + (j.topilma_soni > j.aktlar_farq ? ` · ${t('ro‘yxatda {n} ta topilma: bitta aktda bir nechta farq bo‘lishi mumkin', { n: j.topilma_soni })}` : '')
+      + (j.malumot_soni ?` · ${t('{n} ta ma’lumot', { n: j.malumot_soni })}` : ''),
   };
 }

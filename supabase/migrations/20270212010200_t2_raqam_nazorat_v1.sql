@@ -18,7 +18,11 @@
 --   foiz_nomalum      noma'lum foiz 0 deb olingan (podval tekshiruv.yoq_kodlar)
 --   effektiv_foiz     teskari hisoblangan «effektiv» foiz yozilgan (tekshiruv.nisbatdan / uzun o'nli foiz)
 --   saqlangan_podval  saqlangan podval itogo4 = qayta hisoblangan ustamali
---   resurs_norma      resurs hajmi = aktdagi ish hajmi x norma (minus fakt ish qatorida, resurs eski hajmda qolsa — farq so'mda); zamena/t.km/qo'lda norma/qo'shimcha — istisno\n--   takror_akt        bir xil akt ikki marta kiritilganga o'xshaydi (bir xil qator soni va yig'indi) — GUMON
+--   resurs_norma      resurs hajmi = aktdagi ish hajmi x norma. Farq sababi bo'yicha: (a) resurs = ish YALPI fakti x norma (minus fakt resursga o'tmagan) -> farq;
+--                     (b) ishning hamma resursida/kategoriyasida bir xil boshqa nisbat -> MA'LUMOT (koeffitsient), farqqa kirmaydi; (c) akt to'g'ri xarajati
+--                     imzolangan qog'ozga teng -> eng ko'pi ma'lumot; (d) qolgani -> farq. zamena va t.km qatorlari — istisno.
+--                     So'mdagi qiymat = hajm farqi x narx: TAXMINIY TA'SIR (rasmiy summa emas; yadro hisobi emas).
+--   takror_akt       bir xil akt ikki marta kiritilganga o'xshaydi (bir xil qator soni va yig'indi) — GUMON
 -- OBYEKT tekshiruvlari: f3_aktsiz, f3_summa, kum_fakt (F-2 kumulyativ > fakt), kum_smeta (F-2 kumulyativ > smeta).
 --
 -- Funksiyalar:
@@ -82,29 +86,72 @@ b as materialized (
 ak as materialized (
   select aq.akt_id, aq.qator_id, sum(coalesce(aq.certified_quantity, aq.hajm)) as h, max(coalesce(aq.certified_unit_price, aq.narx)) as narx
     from public.t2_akt_qator aq where aq.akt_id in (select id from faol) group by aq.akt_id, aq.qator_id),
-rn as materialized (
+fg as materialized (
+  -- ish qatorining YALPI (musbat) fakti: minus faktgacha bo'lgan hajm (resurs eski yalpi hajmda qolganini topish uchun)
+  select aq.qator_id, sum(aq.hajm) filter (where aq.hajm > 0) as pos
+    from public.t2_akt_qator aq join public.t2_akt fa on fa.id = aq.akt_id
+   where aq.obyekt_id = p_obyekt_id and fa.tur = 'fakt' and fa.holat <> 'bekor' group by aq.qator_id),
+rn0 as materialized (
   -- resurs qatori (tur='rs', normasi bor) va uning ish qatori (ota) shu aktda: resurs hajmi = ish hajmi x norma
-  select c.akt_id, c.qator_id, q.kod, q.nom, q.birlik, q.norma, c.h as c_h, p.h as p_h, coalesce(c.narx, q.narx) as narx, x.istisno,
+  select c.akt_id, c.qator_id, q.ota_id as ota, q.kat, q.kod, q.nom, q.birlik, q.norma, c.h as c_h, p.h as p_h, coalesce(c.narx, q.narx) as narx, x.istisno,
+         fg.pos as yalpi,
+         (bb.p_siz is not null and coalesce(bb.hujjat_pryamye, bb.hujjat_jami) is not null and coalesce(bb.masshtab, 1) = 1
+          and abs(bb.p_siz - coalesce(bb.hujjat_pryamye, bb.hujjat_jami)) <= 0.05) as qogoz_mos,
          (x.istisno is null and p.h is not null
-          and abs(c.h - p.h * q.norma) > case when p.h * q.norma <> 0 then 5e-5 * abs(p.h * q.norma) else 0 end) as farq
+          and abs(c.h - p.h * q.norma) > case when p.h * q.norma <> 0 then 5e-5 * abs(p.h * q.norma) else 0 end) as farq0
     from ak c
     join public.t2_qator q on q.id = c.qator_id and q.tur = 'rs' and q.norma is not null and q.ota_id is not null
     left join ak p on p.akt_id = c.akt_id and p.qator_id = q.ota_id
+    left join fg on fg.qator_id = q.ota_id
+    left join b bb on bb.id = c.akt_id
     cross join lateral (select case
         when q.zamena or q.change_type = 'REPLACEMENT' or q.almashtirish_hajm is not null then 'zamena'
         when q.transport_usul in ('tkm', 'ish') or q.transport_manba_qator_id is not null or q.transport_ish_qator_id is not null or q.kod ilike '%т·км%' then 'tkm'
-        when q.narx_usul = 'qolda' then 'qolda_norma'
-        when q.qoshimcha or q.change_type = 'ADDITIONAL' then 'qoshimcha' end as istisno) x
+        end as istisno) x
    where c.h is not null),
+rn1 as materialized (
+  select r.*, case when r.p_h * r.norma <> 0 then r.c_h / (r.p_h * r.norma) end as nis,
+         (r.istisno is null and r.p_h is not null and r.p_h * r.norma <> 0) as cmp
+    from rn0 r),
+rn2 as materialized (
+  -- bir ish (ota) ning resurslari orasida nisbat bir xilmi (butun ish bo'yicha yoki bir kategoriya bo'yicha, kamida 2 qator)
+  select r.*,
+         count(*) filter (where r.cmp) over w1 as n_p, min(r.nis) filter (where r.cmp) over w1 as lo_p, max(r.nis) filter (where r.cmp) over w1 as hi_p,
+         count(*) filter (where r.cmp) over w2 as n_k, min(r.nis) filter (where r.cmp) over w2 as lo_k, max(r.nis) filter (where r.cmp) over w2 as hi_k
+    from rn1 r window w1 as (partition by r.akt_id, r.ota), w2 as (partition by r.akt_id, r.ota, r.kat)),
+rn as materialized (
+  -- farq sababi (farq0 = hajm ish x norma ga teng emas):
+  --  (a) resurs = ish YALPI (musbat) fakti x norma  -> haqiqiy farq: minus fakt resursga o'tmagan (qog'oz mos bo'lsa — faqat ma'lumot)
+  --  (b) ishning hamma resursida (yoki bir kategoriyasida) bir xil boshqa nisbat -> ma'lumot: normaga koeffitsient qo'llangan (farq summasiga kirmaydi)
+  --  (c) akt to'g'ridan-to'g'ri xarajati imzolangan qog'ozga teng -> eng ko'pi ma'lumot
+  --  (d) qolgani -> farq
+  select r.*, z.a,
+         case when not r.farq0 then null
+              when z.a and not r.qogoz_mos then 'farq'
+              when z.a then 'qogoz_mos'
+              when (r.n_p >= 2 and r.hi_p - r.lo_p <= 1e-4 * greatest(abs(r.hi_p), 1e-9))
+                or (r.n_k >= 2 and r.hi_k - r.lo_k <= 1e-4 * greatest(abs(r.hi_k), 1e-9)) then 'koeffitsient'
+              when r.qogoz_mos then 'qogoz_mos'
+              else 'farq' end as sinf
+    from rn2 r
+    cross join lateral (select (r.farq0 and r.yalpi is not null and r.yalpi <> r.p_h and r.yalpi * r.norma <> 0
+                                and abs(r.c_h - r.yalpi * r.norma) <= 5e-5 * abs(r.yalpi * r.norma)) as a) z),
 rr as (
+  -- NB: so'mdagi qiymat = hajm farqi x narx: TAXMINIY TA'SIR, rasmiy summa emas (yadro hisobi emas).
   select r.akt_id, count(*) as n_res,
          count(*) filter (where r.istisno is null and r.p_h is not null) as n_tek,
          count(*) filter (where r.istisno is null and r.p_h is null) as n_ishyoq,
-         count(*) filter (where r.farq) as n_farq,
-         count(*) filter (where r.farq and r.narx is null) as n_narxsiz,
-         sum(((r.c_h - r.p_h * r.norma) * r.narx)) filter (where r.farq and r.narx is not null) as pul,
-         jsonb_build_object('zamena', count(*) filter (where r.istisno = 'zamena'), 'tkm', count(*) filter (where r.istisno = 'tkm'),
-                            'qolda_norma', count(*) filter (where r.istisno = 'qolda_norma'), 'qoshimcha', count(*) filter (where r.istisno = 'qoshimcha')) as ist
+         count(*) filter (where r.sinf = 'farq') as n_farq,
+         count(*) filter (where r.sinf = 'farq' and r.narx is null) as n_narxsiz,
+         count(*) filter (where r.sinf in ('koeffitsient', 'qogoz_mos')) as n_malumot,
+         count(*) filter (where r.sinf = 'koeffitsient') as n_kof,
+         count(*) filter (where r.sinf = 'qogoz_mos') as n_qm,
+         sum(abs((r.c_h - r.p_h * r.norma) * r.narx)) filter (where r.sinf = 'farq' and r.narx is not null) as pul,
+         sum(greatest((r.c_h - r.p_h * r.norma) * r.narx, 0)) filter (where r.sinf = 'farq' and r.narx is not null) as pul_kop,
+         sum(least((r.c_h - r.p_h * r.norma) * r.narx, 0)) filter (where r.sinf = 'farq' and r.narx is not null) as pul_kam,
+         sum(((r.c_h - r.p_h * r.norma) * r.narx)) filter (where r.sinf in ('koeffitsient', 'qogoz_mos') and r.narx is not null) as pul_m,
+         coalesce(jsonb_agg(distinct round(r.nis, 4)) filter (where r.sinf = 'koeffitsient'), '[]'::jsonb) as kof,
+         jsonb_build_object('zamena', count(*) filter (where r.istisno = 'zamena'), 'tkm', count(*) filter (where r.istisno = 'tkm')) as ist
     from rn r group by r.akt_id),
 dup as (
   select round(x.qs_s, 2) as s, x.n, array_agg(x.id order by x.id) as ids
@@ -215,16 +262,20 @@ ch as (
   union all
   -- 11b) resurs_norma: resurs hajmi = shu aktdagi ish hajmi x norma (5e-5 nisbiy qoldiq — yaxlitlash); istisnolar alohida sabab bilan
   select b.id, 'resurs_norma',
-         case when rr.n_tek + rr.n_ishyoq = 0 then 'solishtirib_bolmadi' when rr.n_farq > 0 then 'farq' when rr.n_ishyoq > 0 then 'solishtirib_bolmadi' else 'mos' end,
+         case when rr.n_tek + rr.n_ishyoq = 0 then 'solishtirib_bolmadi' when rr.n_farq > 0 then 'farq' when rr.n_ishyoq > 0 then 'solishtirib_bolmadi'
+              when rr.n_malumot > 0 then 'malumot' else 'mos' end,
+         -- miqdor: hajm farqi x narx = TAXMINIY TA'SIR (rasmiy summa emas); ma'lumot qatorlari miqdorga kirmaydi
          case when rr.n_farq > 0 then rr.pul end, null::numeric,
-         case when rr.n_tek + rr.n_ishyoq = 0 then 'resurs_istisno' when rr.n_farq > 0 then 'resurs_norma_farq' when rr.n_ishyoq > 0 then 'resurs_ish_yoq' end,
+         case when rr.n_tek + rr.n_ishyoq = 0 then 'resurs_istisno' when rr.n_farq > 0 then 'resurs_norma_farq' when rr.n_ishyoq > 0 then 'resurs_ish_yoq'
+              when rr.n_kof > 0 then 'resurs_koeffitsient' when rr.n_malumot > 0 then 'resurs_qogoz_mos' end,
          jsonb_build_object('resurslar', rr.n_res, 'solishtirildi', rr.n_tek, 'farq_soni', rr.n_farq, 'narxsiz_farq_soni', rr.n_narxsiz, 'ish_yoq_soni', rr.n_ishyoq,
-           'istisno', rr.ist, 'tolerans_nisbiy', 0.00005,
+           'istisno', rr.ist, 'tolerans_nisbiy', 0.00005, 'taxminiy_ta_sir', true, 'resurs_kop', rr.pul_kop, 'resurs_kam', rr.pul_kam,
+           'malumot', jsonb_build_object('koeffitsient_soni', rr.n_kof, 'qogoz_mos_soni', rr.n_qm, 'koeffitsientlar', rr.kof, 'taxminiy_ta_sir', rr.pul_m),
            'namunalar', coalesce((select jsonb_agg(jsonb_build_object('qator_id', t.qator_id, 'kod', t.kod, 'nom', left(t.nom, 120), 'birlik', t.birlik, 'norma', t.norma,
-                'ish_hajm', t.p_h, 'resurs_hajm', t.c_h, 'kutilgan_hajm', round(t.p_h * t.norma, 6), 'narx', t.narx,
-                'summa', case when t.narx is null then null else ((t.c_h - t.p_h * t.norma) * t.narx) end)
+                'ish_hajm', t.p_h, 'resurs_hajm', t.c_h, 'kutilgan_hajm', round(t.p_h * t.norma, 6), 'narx', t.narx, 'nisbat', round(t.nis, 4), 'yalpi_hajm', t.yalpi,
+                'sinf', t.sinf, 'taxminiy_ta_sir', case when t.narx is null then null else ((t.c_h - t.p_h * t.norma) * t.narx) end)
                 order by abs((t.c_h - t.p_h * t.norma) * coalesce(t.narx, 0)) desc, t.qator_id)
-              from (select * from rn x where x.akt_id = b.id and x.farq order by abs((x.c_h - x.p_h * x.norma) * coalesce(x.narx, 0)) desc, x.qator_id limit 5) t), '[]'::jsonb))
+              from (select * from rn x where x.akt_id = b.id and x.sinf is not null order by (x.sinf = 'farq') desc, abs((x.c_h - x.p_h * x.norma) * coalesce(x.narx, 0)) desc, x.qator_id limit 6) t), '[]'::jsonb))
     from b join rr on rr.akt_id = b.id
   union all
   -- 12) takror_akt (gumon)
@@ -240,9 +291,10 @@ aktlar as (
   select a.id, a.raqam, a.oy, a.holat as akt_holat,
          jsonb_agg(jsonb_build_object('kod', c.kod, 'holat', c.holat, 'miqdor', c.miqdor, 'asos', c.asos, 'sabab', c.sabab, 'tafsilot', c.tafsilot) order by c.kod) as tekshiruvlar,
          count(*) filter (where c.holat = 'mos') as mos,
+         count(*) filter (where c.holat = 'malumot') as malumot,
          count(*) filter (where c.holat = 'farq') as farq,
          count(*) filter (where c.holat = 'solishtirib_bolmadi') as bolmadi,
-         max(abs(coalesce(c.miqdor, c.asos, 0))) filter (where c.holat <> 'mos') as xavf,
+         max(abs(coalesce(c.miqdor, c.asos, 0))) filter (where c.holat not in ('mos', 'malumot')) as xavf,
          (select coalesce(jsonb_agg(q.kod order by q.kod), '[]'::jsonb) from qollanadi q where not exists (select 1 from ch c2 where c2.akt_id = a.id and c2.kod = q.kod)) as qollanmaydi
     from akt a join ch c on c.akt_id = a.id
    group by a.id, a.raqam, a.oy, a.holat),
@@ -334,12 +386,14 @@ oc as (
 top as (
   select jsonb_build_object('akt_id', c.akt_id, 'akt_raqam', a.raqam, 'oy', a.oy, 'kod', c.kod, 'holat', c.holat, 'miqdor', c.miqdor, 'asos', c.asos,
                             'sabab', c.sabab, 'tafsilot', c.tafsilot) as j,
-         abs(coalesce(c.miqdor, c.asos, 0)) as w, (c.holat = 'farq') as farqmi
+         abs(coalesce(c.miqdor, c.asos, 0)) as w, (c.holat = 'farq') as farqmi, c.holat as holat_k,
+         case c.holat when 'farq' then 0 when 'solishtirib_bolmadi' then 1 else 2 end as sira
     from ch c join akt a on a.id = c.akt_id where c.holat <> 'mos'
   union all
   select jsonb_build_object('akt_id', null, 'kod', o.kod, 'holat', o.holat, 'miqdor', o.miqdor, 'asos', o.asos, 'sabab', o.sabab,
                             'soni', o.soni, 'tekshirildi', o.tekshirildi, 'taqqoslanmadi', o.taqqoslanmadi, 'royxat', o.royxat),
-         abs(coalesce(o.miqdor, o.asos, 0)), (o.holat = 'farq')
+         abs(coalesce(o.miqdor, o.asos, 0)), (o.holat = 'farq'), o.holat,
+         case o.holat when 'farq' then 0 when 'solishtirib_bolmadi' then 1 else 2 end
     from oc o where o.holat <> 'mos'
 )
 select case when not exists (select 1 from ob) then jsonb_build_object('ok', false, 'code', 'OBYEKT_TOPILMADI') else
@@ -353,14 +407,15 @@ select case when not exists (select 1 from ob) then jsonb_build_object('ok', fal
        'aktlar_farq', (select count(*) from aktlar x where x.farq > 0),
        'aktlar_solishtirib_bolmadi', (select count(*) from aktlar x where x.farq = 0 and x.bolmadi > 0),
        'topilma_soni', (select count(*) from top where farqmi),
-       'solishtirilmagan_soni', (select count(*) from top where not farqmi)),
+       'solishtirilmagan_soni', (select count(*) from top where holat_k = 'solishtirib_bolmadi'),
+        'malumot_soni', (select count(*) from top where holat_k = 'malumot')),
     'aktlar', coalesce((select jsonb_agg(jsonb_build_object('akt_id', x.id, 'raqam', x.raqam, 'oy', x.oy, 'akt_holat', x.akt_holat,
          'holat', case when x.farq > 0 then 'farq' when x.bolmadi > 0 then 'solishtirib_bolmadi' else 'mos' end,
          'mos', x.mos, 'farq', x.farq, 'solishtirib_bolmadi', x.bolmadi, 'xavf', x.xavf, 'tekshiruvlar', x.tekshiruvlar, 'qollanmaydi', x.qollanmaydi)
          order by x.oy desc nulls last, x.id desc) from aktlar x), '[]'::jsonb),
     'obyekt', coalesce((select jsonb_agg(jsonb_build_object('kod', o.kod, 'holat', o.holat, 'soni', o.soni, 'tekshirildi', o.tekshirildi,
          'taqqoslanmadi', o.taqqoslanmadi, 'miqdor', o.miqdor, 'asos', o.asos, 'sabab', o.sabab, 'royxat', o.royxat) order by o.kod) from oc o), '[]'::jsonb),
-    'topilmalar', coalesce((select jsonb_agg(t.j order by t.farqmi desc, t.w desc) from (select * from top order by farqmi desc, w desc limit 300) t), '[]'::jsonb))
+    'topilmalar', coalesce((select jsonb_agg(t.j order by t.sira, t.w desc) from (select * from top order by sira, w desc limit 300) t), '[]'::jsonb))
   end;
 $fn$;
 
