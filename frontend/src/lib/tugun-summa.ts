@@ -7,6 +7,7 @@
  *   uchlik  = `qiymatUchligi` (null = noma'lum, 0 emas; minus qator ishorasi bilan saqlanadi)
  * Qurilma hech narsa hisoblamaydi: server shu natijani beradi (functions/api/obyekt-tugun-summa.ts).
  */
+import { qosh as qoshA } from './hisob-yadro/yaxlit';
 import { svodFaktKesimi, svodKorinishKesimi, type SvodYaxlit } from './svod-yaxlit';
 import { qiymatUchligi, ustamaliHisobla, type QiymatUchlik } from './ustamali-summa';
 import type { NakrutkaKoeffitsientlar } from '../api/t2-nakrutka';
@@ -63,7 +64,7 @@ function tugunHisob(qatorlar: readonly TugunQator[], ustama: UstamaKirish | null
   // OBYEKT jami: butun daraxt barglari bo'yicha BIR marta (jami = razdellar summasi) - veb obyekt kartasi bilan bir xil yadro.
   const barglarJami = qatorlar.filter((x) => x.tur !== 'rz' && x.tur !== 'bl');
   const rzlar = qatorlar.filter((x) => x.tur === 'rz');
-  const yig = (k: 'smeta' | 'fakt' | 'f2'): number | null => (rzlar.some((x) => son(x[k]) != null) ? rzlar.reduce((t, x) => t + (son(x[k]) ?? 0), 0) : null);
+  const yig = (k: 'smeta' | 'fakt' | 'f2'): number | null => (rzlar.some((x) => son(x[k]) != null) ? rzlar.reduce((t, x) => qoshA(t, (son(x[k]) ?? 0)), 0) : null);
   const fo = (summa: (x: TugunQator) => number | null) => ({ id: (x: TugunQator) => x.id, kat: (x: TugunQator) => x.kat, summa, smeta: (x: TugunQator) => son(x.smeta) });
   const jS = yig('smeta'), jF = yig('fakt'), jA = yig('f2');
   const ks = {
@@ -85,11 +86,11 @@ function tugunHisob(qatorlar: readonly TugunQator[], ustama: UstamaKirish | null
  */
 export function hamilton(jami: number, ogirliklar: readonly number[]): number[] | null {
   const T = tiyin(jami), w = ogirliklar.map((x) => tiyin(x)), n = w.length;
-  const W = w.reduce((a, b) => a + b, 0);
+  const W = w.reduce((a, b) => qoshA(a, b), 0);
   if (!n || W === 0) return null;
   const ideal = w.map((x) => (T * x) / W);
   const baza = ideal.map((x) => Math.floor(x));
-  const qoldiq = T - baza.reduce((a, b) => a + b, 0);
+  const qoldiq = T - baza.reduce((a, b) => qoshA(a, b), 0);
   if (qoldiq < 0 || qoldiq > n) return null;
   const tartib = ideal.map((x, i) => ({ i, r: x - baza[i] })).sort((a, b) => b.r - a.r || a.i - b.i);
   for (let k = 0; k < qoldiq; k++) baza[tartib[k].i] += 1;

@@ -1,3 +1,4 @@
+import { qosh as qoshA } from './hisob-yadro/yaxlit';
 import type { T2Qator, T2QatorHolat } from '../api/supabase';
 import {
   RasmiyVaraq, bugunSana, sumRefs, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, yaxlit2,
@@ -292,7 +293,7 @@ export function ostatkaHujjatModeli(qatorlar: readonly T2Qator[], holatlar: read
       if (!b.length) { out.length = idx; no--; return null; }
       const row = out[idx];
       row.bolalar = b;
-      row.nomalum = b.reduce((s, i) => s + out[i].nomalum, 0);
+      row.nomalum = b.reduce((s, i) => qoshA(s, out[i].nomalum), 0);
       row.summa = yigindi2(b.map((i) => out[i].summa));   // egasi qoidasi: summa har doim ko'rinadi
       row.narx = row.summa != null && row.ostatkaHajm ? yadroYaxlit2(row.summa / row.ostatkaHajm) : null;
       return idx;
@@ -303,7 +304,7 @@ export function ostatkaHujjatModeli(qatorlar: readonly T2Qator[], holatlar: read
     const b: number[] = [];
     for (const c of kids) { const i = qayta(c, daraja + 1, null, 0); if (i != null) b.push(i); }
     if (!b.length) { out.length = idx; return null; }
-    const nomalum = b.reduce((s, i) => s + out[i].nomalum, 0);
+    const nomalum = b.reduce((s, i) => qoshA(s, out[i].nomalum), 0);
     const summa = yigindi2(b.map((i) => out[i].summa));
     out.push({ id: q.id, tur: 'itogo', daraja, tartib: '', kod: '', nom: `ИТОГО ПО РАЗДЕЛУ: ${q.nom ?? ''}`, birlik: '', smetaHajm: null, faktHajm: null, ostatkaHajm: null, narx: null, summa, nomalum, bolalar: b });
     out[idx].nomalum = nomalum;
@@ -348,7 +349,7 @@ export function ostatkaHujjatModeli(qatorlar: readonly T2Qator[], holatlar: read
     };
     out.forEach((r, i) => { if (r.tur === 'itogo') { qayt(i); const rz = out.find((x) => x.tur === 'rz' && x.id === r.id); if (rz) rz.summa = r.summa; } else if (r.tur === 'bl') qayt(i); });
   }
-  const nomalum = ildizlar.reduce((s, i) => s + out[i].nomalum, 0);
+  const nomalum = ildizlar.reduce((s, i) => qoshA(s, out[i].nomalum), 0);
   const jami = !ildizlar.length ? null : yigindi2(ildizlar.map((i) => out[i].summa));
   // Tasdiqlangan istisnolar: chiqarilgan hajm = asl smeta hajmi − yangi hajm.
   const chiqarilgan: OstatkaIstisnoQator[] = [];
@@ -433,7 +434,7 @@ export function ostatkaHujjatXlsx(model: OstatkaModel, o: OstatkaHujjatOpsiya): 
   const yaxlitBor = model.qatorlar.some(yax);
   // Kategoriyasi ko'rsatilmagan barglar: ustamasiz, faqat QQS; podvalda alohida qator (summa yashirilmaydi).
   const katsizmi = (q: OstatkaModelQator) => q.tur === 'barg' && !yax(q) && !nakrutkaKat(q.kat) && q.summa != null;
-  const nomalumI = yaxlit2(model.qatorlar.filter(katsizmi).reduce((t, q) => t + (q.summa ?? 0), 0));
+  const nomalumI = yaxlit2(model.qatorlar.filter(katsizmi).reduce((t, q) => qoshA(t, (q.summa ?? 0)), 0));
   const nomalumBor = Math.abs(nomalumI) >= 0.005;
   const kfQ = podvalKfQatorlari(bosh + model.qatorlar.length + 2, podval, yaxlitBor, nomalumBor);
   const ndsQ = podvalQatorRaqami(bosh + model.qatorlar.length + 2, podval, 'nds', yaxlitBor, nomalumBor);
@@ -517,7 +518,7 @@ export function ostatkaHujjatXlsx(model: OstatkaModel, o: OstatkaHujjatOpsiya): 
     if (r !== rowOf(i)) throw new Error('OSTATKA_QATOR_SILJIDI');
   });
   if (model.ildizlar.length) {
-    const nomalum = model.ildizlar.reduce((s, i) => s + model.qatorlar[i].nomalum, 0);
+    const nomalum = model.ildizlar.reduce((s, i) => qoshA(s, model.qatorlar[i].nomalum), 0);
     v.qator('vsego', (n) => [
       null, null, 'ВСЕГО ОСТАТОК РАБОТ ПО ОБЪЕКТУ', null, null, null, null, null,
       { f: sumRefs('I', model.ildizlar.map(rowOf)), v: model.jami ?? '' },
@@ -530,7 +531,7 @@ export function ostatkaHujjatXlsx(model: OstatkaModel, o: OstatkaHujjatOpsiya): 
   if (model.ildizlar.length) {
     v.bosh();
     const ks = Object.fromEntries(NAKRUTKA_KATLAR.map((k) => [k, 0])) as KatSummalar;
-    for (const q of model.qatorlar) { const kat = q.tur === 'barg' && !yax(q) ? nakrutkaKat(q.kat) : null; if (kat && q.summa != null) ks[kat] += q.summa; }
+    for (const q of model.qatorlar) { const kat = q.tur === 'barg' && !yax(q) ? nakrutkaKat(q.kat) : null; if (kat && q.summa != null) ks[kat] = qoshA(ks[kat], q.summa); }
     // Svod yaxlit podval qatori — QQS BILAN (НДС dan keyin, aynan): yaxlit qatorlar «к оплате» (K) yig'indisi.
     const yk = model.qatorlar.map((q, i) => (yax(q) ? koOf(i) : undefined)).filter((x) => x !== undefined) as Array<number | null>;
     const ykJami = yaxlitBor ? yigindi2Qatiy(yk) : null;

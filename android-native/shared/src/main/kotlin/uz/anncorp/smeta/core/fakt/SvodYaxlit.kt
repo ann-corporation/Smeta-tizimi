@@ -21,13 +21,13 @@ fun bolimQqsBilan(b: SvodYaxlitBolim, ndsFoiz: Double?): Double? = if (b.svodSum
 fun svodYaxlitQqs(svod: SvodYaxlit?, ndsFoiz: Double?): Pair<Double, Double>? {
     if (svod == null || svod.bolimlar.isEmpty()) return null
     var q = 0.0
-    for (b in svod.bolimlar) q += bolimQqsBilan(b, ndsFoiz) ?: return null
+    for (b in svod.bolimlar) q = qosh(q, bolimQqsBilan(b, ndsFoiz) ?: return null)
     return yaxlit2(q) to yaxlit2(svod.qqssiz)
 }
 
 fun svodKesimYaxlit(svod: SvodYaxlit): YaxlitQism {
     var q = 0.0; var s = 0.0
-    for (b in svod.bolimlar) if (b.svodSumma != null) { q += b.svodSumma; s += b.qqssiz }
+    for (b in svod.bolimlar) if (b.svodSumma != null) { q = qosh(q, b.svodSumma); s = qosh(s, b.qqssiz) }
     return YaxlitQism(svod.qqssiz, svod.barglar, yaxlit2(q), yaxlit2(s))
 }
 
@@ -73,10 +73,10 @@ fun <T> svodKorinishKesimi(
         val id = f.id(x); val b = if (id == null || !yaxlitda(x)) null else bolimOf[id]
         if (b == null) continue
         val a = agg.getOrPut(b) { A() }
-        val f2 = qoldiqF2?.invoke(x); if (f2 != null && f2.isFinite()) a.f2 += f2
+        val f2 = qoldiqF2?.invoke(x); if (f2 != null && f2.isFinite()) a.f2 = qosh(a.f2, f2)
         val s = f.smeta(x); val v = f.summa(x)
-        if (s != null && s.isFinite()) a.sm += s
-        if (v == null || !v.isFinite()) k.summasizSoni++ else a.kr += v
+        if (s != null && s.isFinite()) a.sm = qosh(a.sm, s)
+        if (v == null || !v.isFinite()) k.summasizSoni++ else a.kr = qosh(a.kr, v)
     }
     if (agg.isNotEmpty()) {
         var qqssiz = 0.0; var barg = 0.0; var svQ = 0.0; var svS = 0.0
@@ -84,25 +84,25 @@ fun <T> svodKorinishKesimi(
             val toliq = o.bolimSmeta?.get(b.qatorId)
             val qism = a.sm
             if (toliq != null && toliq.isFinite()) a.sm = toliq
-            barg += a.kr
+            barg = qosh(barg, a.kr)
             if (qoldiqF2 != null) {
                 val lump = yaxlitKorinish(b.qqssiz, a.sm, qism) ?: b.qqssiz
                 val s = yaxlitQoldiqF2(lump, a.f2)!!
-                qqssiz += s
+                qqssiz = qosh(qqssiz, s)
                 val sv = if (b.svodSumma == null) null else yaxlitKorinish(b.svodSumma, a.sm, qism)
                 val f2q = yaxlitKOplate(a.f2, b.qqsStavka)
-                if (sv != null && f2q != null) { svQ += yaxlit2(sv - f2q); svS += s }
+                if (sv != null && f2q != null) { svQ = qosh(svQ, yaxlit2(ayir(sv, f2q))); svS = qosh(svS, s) }
                 continue
             }
             val s = if (o.masshtab == false) yaxlit2(a.kr) else yaxlitKorinish(b.qqssiz, a.sm, a.kr) ?: yaxlit2(a.kr)
-            qqssiz += s
-            if (o.masshtab != false && b.svodSumma != null) { val q = yaxlitKorinish(b.svodSumma, a.sm, a.kr); if (q != null) { svQ += q; svS += s } }
+            qqssiz = qosh(qqssiz, s)
+            if (o.masshtab != false && b.svodSumma != null) { val q = yaxlitKorinish(b.svodSumma, a.sm, a.kr); if (q != null) { svQ = qosh(svQ, q); svS = qosh(svS, s) } }
         }
         k.yaxlit = YaxlitQism(yaxlit2(qqssiz), yaxlit2(barg), yaxlit2(svQ), yaxlit2(svS))
     }
     if (o.jami == null) return k
-    val bor = katJami(k.summalar) + k.nomalum + (k.yaxlit?.barglar ?: 0.0)
-    return kesimNomalumBilan(k, o.jami - bor)
+    val bor = jami(katJami(k.summalar), k.nomalum, k.yaxlit?.barglar ?: 0.0)
+    return kesimNomalumBilan(k, ayir(o.jami, bor))
 }
 
 /** Fakt in a svod section - ONE rule (F-2 bor qatorda fakt F-2 narxida): same way as F2, NOT distributed to the svod amount. */
@@ -110,5 +110,5 @@ fun <T> svodFaktKesimi(daraxt: Iterable<T2Qator>, barglar: List<T>, f: KesimAcce
     svodKorinishKesimi(daraxt, barglar, f, svod, KesimOpsiya(bolimSmeta = bolimSmeta, masshtab = false, f2 = true))
 
 /** Svod section remainder (without VAT) = round - fakt (at direct prices, no distribution); unknown -> null. */
-fun svodQoldigi(yaxlitQqssiz: Double?, faktJami: Double?): Double? = if (!yaxlitQqssiz.finiteOrNull() || !faktJami.finiteOrNull()) null else yaxlit2(yaxlitQqssiz!! - faktJami!!)
+fun svodQoldigi(yaxlitQqssiz: Double?, faktJami: Double?): Double? = if (!yaxlitQqssiz.finiteOrNull() || !faktJami.finiteOrNull()) null else yaxlit2(ayir(yaxlitQqssiz!!, faktJami!!))
 private fun Double?.finiteOrNull(): Boolean = this != null && this.isFinite()

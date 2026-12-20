@@ -9,6 +9,7 @@
  * oldingi F2 → smeta (RES) narxi; ikkalasi ham yo'q bo'lsa — operator narx kiritadi yoki ongli ravishda "narxsiz" belgilaydi (NULL ≠ 0).
  * Summa = hajm × narx (Postgres numeric bilan bir xil yaxlitlash), qo'lda o'zgartirilsa — hujjat summasi o'zi saqlanadi.
  */
+import { kopN, qosh as qoshA } from './hisob-yadro/yaxlit';
 import type { T2Qator } from '../api/supabase';
 import { pulYaxlit } from './ish-abc';
 import { qatorSumma, yaxlit2, yigindi2 } from './hisob-yadro';
@@ -87,7 +88,7 @@ export type F2Ish = { id: number; kod: string | null; nom: string; birlik: strin
 export type F2Bolim = { id: number | null; nom: string; daraja: number; ishlar: F2Ish[]; alohida: F2Resurs[] };
 
 const son = (v: unknown): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
-export const y6 = (x: number) => Math.round(x * 1e6) / 1e6;
+export const y6 = (x: number) => kopN(x, 1, 6);
 
 /** Narx ustuvorligi (egasi 2026-10-03): imzolangan protokol → oldingi F2 → smeta. */
 function narxTaklif(f2Narx: number | null, smetaNarx: number | null, protokolNarx?: number | null): { narx: number | null; manba: NarxManba } {
@@ -485,7 +486,7 @@ export function f2Jami(q: F2Qator[]): F2Jami {
     if (x.ogoh && !mashinist) j.ogoh++;
     if (x.tur !== 'bl') { j.manba[x.manba]++; if (x.narxsiz && !mashinist) j.narxsiz++; }
     if (x.summa != null) {
-      j.summa += x.summa;
+      j.summa = qoshA(j.summa, x.summa);
       const k = x.tur === 'rs' ? (x.kat || 'Boshqa') : 'Materiallar';
       j.kat[k] = (j.kat[k] ?? 0) + x.summa;
     }
@@ -500,7 +501,7 @@ const NARX_MANBA_HUJJAT: Record<NarxManba, string> = { protokol: 'цена по 
 /** Server yuki (t2_akt_yarat_v2): ish — narxsiz; resurs — hujjat narxi va summasi. Manba — hujjat raqami. */
 /** F2 qoralamasida ishlanadigan yacheykalar: har qatorning to'ldirilgan hajm/narx/summa qiymatlari (token hisobi). */
 export function f2Yacheykalar(yuk: readonly F2NativePayloadRow[]): number {
-  return yuk.reduce((s, r) => s + [r.certifiedQuantity, r.certifiedUnitPrice, r.certifiedAmount].filter((v) => v != null).length, 0);
+  return yuk.reduce((s, r) => qoshA(s, [r.certifiedQuantity, r.certifiedUnitPrice, r.certifiedAmount].filter((v) => v != null).length), 0);
 }
 
 /**
@@ -525,7 +526,7 @@ export function ishBirlikNarxi(i: Pick<F2Ish, 'resurslar'>): { summa: number; na
   let summa = 0; let narxsiz = 0;
   for (const r of i.resurslar) {
     if (!r.avto || r.chiqarilgan || r.norma == null || r.norma <= 0) continue;
-    if (r.taklifNarx == null) { if (!mashinistMehnati({ nom: r.nom })) narxsiz++; } else summa += r.norma * r.taklifNarx;
+    if (r.taklifNarx == null) { if (!mashinistMehnati({ nom: r.nom })) narxsiz++; } else summa = qoshA(summa, r.norma * r.taklifNarx);
   }
   return { summa: pulYaxlit(summa), narxsiz };
 }
@@ -540,7 +541,7 @@ export function ortiqchaXulosa(bolimlar: readonly F2Bolim[]): { soni: number; fa
   const resurs = (r: F2Resurs) => {
     if (!r.ortiqchaF2 || r.chiqarilgan || r.avto) return;
     soni++; if (r.faktNol) faktNol++;
-    if (r.taklifNarx == null) nomalum++; else summa += r.mumkin * r.taklifNarx;
+    if (r.taklifNarx == null) nomalum++; else summa = qoshA(summa, r.mumkin * r.taklifNarx);
   };
   for (const b of bolimlar) {
     for (const i of b.ishlar) {
@@ -548,7 +549,7 @@ export function ortiqchaXulosa(bolimlar: readonly F2Bolim[]): { soni: number; fa
         soni++; if (i.faktNol) faktNol++;
         const bn = ishBirlikNarxi(i);
         if (bn.narxsiz > 0) nomalum++;
-        summa += i.mumkin * bn.summa;
+        summa = qoshA(summa, i.mumkin * bn.summa);
       }
       for (const r of i.resurslar) resurs(r);
     }
@@ -631,7 +632,7 @@ export function ishQoldiqQiymati(i: Pick<F2Ish, 'mumkin' | 'resurslar'>): number
     const h = r.avto ? (r.norma == null ? null : i.mumkin * r.norma) : r.mumkin;
     if (h == null || Math.abs(h) < 1e-9) continue;
     if (r.taklifNarx == null) { if (mashinistMehnati(r)) continue; return null; }
-    s += h * r.taklifNarx;
+    s = qoshA(s, h * r.taklifNarx);
   }
   return s;
 }

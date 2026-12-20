@@ -7,13 +7,14 @@
  * «Ustamasiz» ko'rsatkich tarkibdan kelib chiqadi: bolalar summasi svod summasiga MASSHTABLANADI va tiyingacha
  * TAQSIMLANADI (eng katta qoldiq usuli), shunda Σ bolalar = svod summasi (QQS siz) aynan.
  */
-import { yaxlit2 } from './yaxlit';
+import { aniqOl, aniqTiyin, ayir, jami as jamiQosh, kopBol2, qosh, tiyinSon, yaxlit2, type Aniq } from './yaxlit';
+import { qqsAjrat2, qqsOshir2 } from './nds';
 
 /** Bo'lim QQS siz yaxlit summasi: svod summasi (QQS bilan) va stavka bo'lsa — undan; aks holda bolalar summasi. */
 export function yaxlitQqssiz(svodSumma: number | null | undefined, qqsStavka: number | null | undefined, bolalarSumma: number | null | undefined): number | null {
   if (svodSumma != null && Number.isFinite(svodSumma)) {
     if (qqsStavka == null || !Number.isFinite(qqsStavka)) return null; // stavka noma'lum — taxmin yo'q
-    return yaxlit2(svodSumma / (1 + qqsStavka / 100));
+    return qqsAjrat2(svodSumma, qqsStavka);
   }
   return bolalarSumma == null ? null : yaxlit2(bolalarSumma);
 }
@@ -24,20 +25,28 @@ export function yaxlitQqssiz(svodSumma: number | null | undefined, qqsStavka: nu
  */
 export function yaxlitTaqsim<T extends { id: number | string; summa: number | null }>(yaxlit: number, bolalar: readonly T[]): Map<T['id'], number> | null {
   if (!bolalar.length || bolalar.some((b) => b.summa == null || !Number.isFinite(b.summa))) return null;
-  const jami = bolalar.reduce((t, b) => t + (b.summa as number), 0);
-  if (Math.abs(jami) < 1e-9) return null;
-  const maqsad = Math.round(yaxlit2(yaxlit) * 100); // tiyin
-  const xom = bolalar.map((b) => ((b.summa as number) * maqsad) / jami);
-  const past = xom.map((x) => Math.floor(x + 1e-9));
-  let qoldiq = maqsad - past.reduce((t, x) => t + x, 0);
-  const tartib = xom.map((x, i) => ({ i, k: x - past[i] })).sort((a, b) => b.k - a.k || a.i - b.i);
-  for (let j = 0; qoldiq > 0 && tartib.length; j = (j + 1) % tartib.length, qoldiq--) past[tartib[j].i]++;
-  for (let j = 0; qoldiq < 0 && tartib.length; j = (j + 1) % tartib.length, qoldiq++) past[tartib[tartib.length - 1 - j].i]--;
+  const hadlar = bolalar.map((b) => aniqOl(b.summa as number) as Aniq);
+  const s = Math.max(...hadlar.map((h) => h.s));
+  const ms = hadlar.map((h) => h.m * 10n ** BigInt(s - h.s)); // umumiy masshtabdagi butun sonlar
+  const jami = ms.reduce((t, x) => t + x, 0n);
+  if (jami === 0n) return null;
+  const maqsad = aniqTiyin(aniqOl(yaxlit2(yaxlit)) as Aniq); // tiyin
+  const past: bigint[] = [], qol: bigint[] = [];
+  // ulush = summa x maqsad / jami (aniq); pastga (−∞ tomon) butun, qoldiq alohida
+  const den = jami < 0n ? -jami : jami;
+  for (const m of ms) {
+    const num = jami < 0n ? -m * maqsad : m * maqsad;
+    let q = num / den, r = num % den;
+    if (r < 0n) { q -= 1n; r += den; }
+    past.push(q); qol.push(r);
+  }
+  let qoldiq = maqsad - past.reduce((t, x) => t + x, 0n);
+  const tartib = ms.map((_, i) => i).sort((a, b) => (qol[b] > qol[a] ? 1 : qol[b] < qol[a] ? -1 : a - b));
+  for (let j = 0; qoldiq > 0n && tartib.length; j = (j + 1) % tartib.length, qoldiq--) past[tartib[j]]++;
   const out = new Map<T['id'], number>();
-  bolalar.forEach((b, i) => out.set(b.id, past[i] / 100));
+  bolalar.forEach((b, i) => out.set(b.id, tiyinSon(past[i])));
   return out;
 }
-
 /** Bola qatorining yaxlit ulushi (masshtab koeffitsienti: yaxlit / Σ bolalar). Σ = 0 — null. */
 export function yaxlitMasshtab(yaxlit: number | null | undefined, bolalarSumma: number | null | undefined): number | null {
   if (yaxlit == null || bolalarSumma == null || Math.abs(bolalarSumma) < 1e-9) return null;
@@ -49,8 +58,8 @@ export function yaxlitMasshtab(yaxlit: number | null | undefined, bolalarSumma: 
  * ulushi bo'yicha. F2 ko'rinishida masshtablanmaydi (tasdiqlangan summa aynan olinadi — `korinish.ts`).
  */
 export function yaxlitKorinish(yaxlit: number | null | undefined, smetaBolalar: number | null | undefined, korinishBolalar: number | null | undefined): number | null {
-  const k = yaxlitMasshtab(yaxlit, smetaBolalar);
-  return k == null || korinishBolalar == null ? null : yaxlit2(korinishBolalar * k);
+  if (yaxlit == null || smetaBolalar == null || korinishBolalar == null || smetaBolalar === 0 || !Number.isFinite(yaxlit + smetaBolalar + korinishBolalar)) return null;
+  return kopBol2(yaxlit, korinishBolalar, smetaBolalar); // ROUND(yaxlit x korinish / smeta, 2), aniq
 }
 
 /**
@@ -62,13 +71,13 @@ export function yaxlitSvodSumma(svodSumma: number | null | undefined, qqsStavka:
   if (svodSumma != null && Number.isFinite(svodSumma)) {
     const qqsBilan = yaxlit2(svodSumma);
     const st = qqsStavka ?? ndsFoiz;
-    const qqssiz = st == null || !Number.isFinite(st) ? null : yaxlit2(svodSumma / (1 + st / 100));
-    return { qqsBilan, qqssiz, qqs: qqssiz == null ? null : yaxlit2(qqsBilan - qqssiz) };
+    const qqssiz = st == null || !Number.isFinite(st) ? null : qqsAjrat2(svodSumma, st);
+    return { qqsBilan, qqssiz, qqs: qqssiz == null ? null : yaxlit2(ayir(qqsBilan, qqssiz)) };
   }
   if (bolalarSumma == null) return { qqsBilan: null, qqssiz: null, qqs: null };
   const qqssiz = yaxlit2(bolalarSumma);
   const qqsBilan = yaxlitKOplate(qqssiz, ndsFoiz);
-  return { qqsBilan, qqssiz, qqs: qqsBilan == null ? null : yaxlit2(qqsBilan - qqssiz) };
+  return { qqsBilan, qqssiz, qqs: qqsBilan == null ? null : yaxlit2(ayir(qqsBilan, qqssiz)) };
 }
 
 /**
@@ -77,14 +86,14 @@ export function yaxlitSvodSumma(svodSumma: number | null | undefined, qqsStavka:
  */
 export function yaxlitBilanYakun(ishlar: { itogo4: number; nds: number | null; vsego: number | null }, yaxlit: { qqsBilan: number; qqssiz: number | null } | null | undefined): { itogo4: number | null; nds: number | null; vsego: number | null } | null {
   if (!yaxlit || !Number.isFinite(yaxlit.qqsBilan)) return null;
-  const vsego = ishlar.vsego == null ? null : yaxlit2(ishlar.vsego + yaxlit.qqsBilan);
+  const vsego = ishlar.vsego == null ? null : yaxlit2(qosh(ishlar.vsego, yaxlit.qqsBilan));
   if (yaxlit.qqssiz == null) return { itogo4: null, nds: null, vsego };
-  return { itogo4: yaxlit2(ishlar.itogo4 + yaxlit.qqssiz), nds: ishlar.nds == null ? null : yaxlit2(ishlar.nds + yaxlit.qqsBilan - yaxlit.qqssiz), vsego };
+  return { itogo4: yaxlit2(qosh(ishlar.itogo4, yaxlit.qqssiz)), nds: ishlar.nds == null ? null : yaxlit2(qosh(ishlar.nds, ayir(yaxlit.qqsBilan, yaxlit.qqssiz))), vsego };
 }
 /** Yaxlit qatorning «к оплате» (QQS bilan) summasi: ustama yo'q, faqat QQS — koeffitsient (1 + НДС/100), masalan 1,12. */
 export function yaxlitKOplate(summa: number | null | undefined, ndsFoiz: number | null | undefined): number | null {
   if (summa == null || ndsFoiz == null || !Number.isFinite(summa)) return null;
-  return yaxlit2(summa * (1 + ndsFoiz / 100));
+  return qqsOshir2(summa, ndsFoiz);
 }
 
 /**
@@ -106,7 +115,7 @@ export function yaxlitQatorlarga<T extends { id: number | string; summa: number 
 export function yaxlitKOplateTaqsim<K>(taqsim: ReadonlyMap<K, number>, ndsFoiz: number | null | undefined): Map<K, number> | null {
   if (ndsFoiz == null) return null;
   const qs = [...taqsim].map(([id, summa]) => ({ id: id as unknown as number, summa }));
-  const jami = yaxlitKOplate(qs.reduce((a, b) => a + b.summa, 0), ndsFoiz);
+  const jami = yaxlitKOplate(jamiQosh(qs.map((q) => q.summa)), ndsFoiz);
   if (jami == null) return null;
   return yaxlitQatorlarga(jami, qs) as unknown as Map<K, number> | null;
 }

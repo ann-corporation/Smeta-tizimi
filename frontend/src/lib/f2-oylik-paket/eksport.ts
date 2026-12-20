@@ -3,6 +3,7 @@
  * Rasmiy hujjat standarti (hujjat-yozuvchi: H1–H9), hujjatlar RUS tilida. Summa NDS SIZ, NDS alohida ustun;
  * summasi noma'lum F2 — katak BO'SH + izoh (jamga 0 bo'lib kirmaydi).
  */
+import { qosh as qoshA } from '../hisob-yadro/yaxlit';
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import { RasmiyVaraq, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, sumFormula, yaxlit2, type ImzoNomlar, type RasmiyUstun } from '../hujjat-yozuvchi';
 import { davrMatni } from '../nakopitelniy-vedomost-export';
@@ -30,7 +31,7 @@ const izohRu = (r: PaketAkt): string => {
 };
 
 /** Aktlardagi narxsiz qatorlar jami (`AktMoliya.narxsizQator` — yadro bahosi; o'qilmagan akt sanalmaydi). */
-export const narxsizJami = (rows: readonly PaketAkt[]): number => rows.reduce((s, r) => s + (r.moliya?.narxsizQator ?? 0), 0);
+export const narxsizJami = (rows: readonly PaketAkt[]): number => rows.reduce((s, r) => qoshA(s, (r.moliya?.narxsizQator ?? 0)), 0);
 
 /** Summa ustunlari tartibi — QQS bilan BIRINCHI (egasi qoidasi «QQS bilan asosiy»): ВСЕГО с НДС, НДС, с накруткой, без накрутки. */
 const PUL_USTUN = (k: number): RasmiyUstun[] => [

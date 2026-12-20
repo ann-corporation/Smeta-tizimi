@@ -3,6 +3,7 @@
  * pastda yangi smeta/fakt qatorlari (smeta podvali bilan); jami = yangi − eski. Bu modul faqat guruhlaydi va yadroga beradi
  * (`f2Baholash`); pul arifmetikasi `hisob-yadro` da. Storno qatori bloki: `raw_snapshot.stornoOf` = manba akt id (SQL `t2_akt_podval.blok`).
  */
+import { qosh as qoshA } from './hisob-yadro/yaxlit';
 import { bosKesim, f2Baholash, kesimgaQosh, yaxlit2, type AktPodvalNk, type F2Baho, type F2Blok, type HisobKirish, type Kesim } from './hisob-yadro';
 import { STORNO_MANBA } from './f2-storno';
 import { mashinistMehnati } from './narx-bildirishnoma';
@@ -67,7 +68,7 @@ export function pereraschetBloklari(
     });
     kesimgaQosh(b.kesim, sq?.kat, summa);
     // Audit M1: ish (bl) puli resurslarida, mashinist mehnati — mashina-soatda: «summa noma'lum» sanalmaydi.
-    if (summa == null) { if ((sq?.tur ?? 'rs') !== 'bl' && !mashinistMehnati({ nom: sq?.nom ?? null } as Parameters<typeof mashinistMehnati>[0])) b.nomalum++; } else b.jami += summa;
+    if (summa == null) { if ((sq?.tur ?? 'rs') !== 'bl' && !mashinistMehnati({ nom: sq?.nom ?? null } as Parameters<typeof mashinistMehnati>[0])) b.nomalum++; } else b.jami = qoshA(b.jami, summa);
     bloklar.set(manba, b);
   }
   const tartib = smetaDaraxtTartibi(smeta.values());

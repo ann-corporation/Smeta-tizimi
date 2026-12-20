@@ -4,6 +4,7 @@
  * (МАТ + КАБ + М/К + БЕЗСКЛАД) — `serverCatsdan` / `serverCatsga` o'giradi.
  * Kategoriyasi aniqlanmagan summa HECH QACHON МАТ ga tushmaydi: `nomalum` da alohida sanaladi.
  */
+import { ayir, jami, qosh } from './yaxlit';
 export const KATLAR = ['ЧЕЛ', 'МАШ', 'МАТ', 'ОБ', 'КАБ', 'М/К', 'БЕЗ СКЛАД'] as const;
 export type Kat = typeof KATLAR[number];
 export type KatSummalar = Record<Kat, number>;
@@ -67,12 +68,12 @@ export const bosKesim = (): Kesim => ({ summalar: {}, nomalum: 0, nomalumSoni: 0
 /** Bitta qatorni kesimga qo'shadi (joyida). `yaxlitmi` — svod yaxlit avlodi. */
 export function kesimgaQosh(k: Kesim, kat: string | null | undefined, summa: number | null | undefined, yaxlitmi = false, trUsul?: string | null): Kesim {
   if (summa == null || !Number.isFinite(summa)) { k.summasizSoni++; return k; }
-  if (yaxlitmi) { k.yaxlitQator = (k.yaxlitQator ?? 0) + summa; return k; }
+  if (yaxlitmi) { k.yaxlitQator = qosh(k.yaxlitQator ?? 0, summa); return k; }
   const nk = katAniqla(kat);
-  if (nk == null) { k.nomalum += summa; k.nomalumSoni++; return k; }
-  k.summalar[nk] = (k.summalar[nk] ?? 0) + summa;
+  if (nk == null) { k.nomalum = qosh(k.nomalum, summa); k.nomalumSoni++; return k; }
+  k.summalar[nk] = qosh(k.summalar[nk] ?? 0, summa);
   const tk = trChiqaradimi(trUsul) ? trKaliti(nk) : null;
-  if (tk) k.transportChiqar = { ...k.transportChiqar, [tk]: (k.transportChiqar?.[tk] ?? 0) + summa };
+  if (tk) k.transportChiqar = { ...k.transportChiqar, [tk]: qosh(k.transportChiqar?.[tk] ?? 0, summa) };
   return k;
 }
 
@@ -85,7 +86,7 @@ export function kesimYigish<T>(qatorlar: Iterable<T>, kat: (x: T) => string | nu
 /** Kesim nusxasi + kat noma'lum qo'shimcha summa (farq ~0 bo'lsa o'zgarishsiz). */
 export function kesimNomalumBilan(k: Kesim, farq: number | null | undefined): Kesim {
   const n: Kesim = { ...k, summalar: { ...k.summalar }, ...(k.yaxlit ? { yaxlit: { ...k.yaxlit } } : {}) };
-  if (farq != null && Number.isFinite(farq) && Math.abs(farq) >= 0.005) { n.nomalum += farq; n.nomalumSoni += 1; }
+  if (farq != null && Number.isFinite(farq) && Math.abs(farq) >= 0.005) { n.nomalum = qosh(n.nomalum, farq); n.nomalumSoni += 1; }
   return n;
 }
 
@@ -93,17 +94,17 @@ export function kesimNomalumBilan(k: Kesim, farq: number | null | undefined): Ke
 export const katSummalari = (k: Kesim): KatSummalar => Object.fromEntries(KATLAR.map((x) => [x, k.summalar[x] ?? 0])) as KatSummalar;
 
 /** Kesimdagi aniq kategoriyalar jami (ustamaga kiradigan to'g'ri xarajat). */
-export const katJami = (s: Partial<KatSummalar>): number => KATLAR.reduce((t, k) => t + (s[k] ?? 0), 0);
+export const katJami = (s: Partial<KatSummalar>): number => KATLAR.reduce((t, k) => qosh(t, s[k] ?? 0), 0);
 
 export type ServerCats = { chel: number; mash: number; mat: number; ob: number; mk: number; kab: number; bez: number };
 
 /** Server `cats` (mat — to'liq savat) → KatSummalar. */
 export function serverCatsdan(c: ServerCats): KatSummalar {
-  return { ЧЕЛ: c.chel, МАШ: c.mash, МАТ: c.mat - c.kab - c.mk - c.bez, ОБ: c.ob, КАБ: c.kab, 'М/К': c.mk, 'БЕЗ СКЛАД': c.bez };
+  return { ЧЕЛ: c.chel, МАШ: c.mash, МАТ: ayir(ayir(ayir(c.mat, c.kab), c.mk), c.bez), ОБ: c.ob, КАБ: c.kab, 'М/К': c.mk, 'БЕЗ СКЛАД': c.bez };
 }
 
 /** KatSummalar → server `cats` shakli. */
 export function serverCatsga(s: Partial<KatSummalar>): ServerCats {
   const g = (k: Kat) => s[k] ?? 0;
-  return { chel: g('ЧЕЛ'), mash: g('МАШ'), mat: g('МАТ') + g('КАБ') + g('М/К') + g('БЕЗ СКЛАД'), ob: g('ОБ'), mk: g('М/К'), kab: g('КАБ'), bez: g('БЕЗ СКЛАД') };
+  return { chel: g('ЧЕЛ'), mash: g('МАШ'), mat: jami([g('МАТ'), g('КАБ'), g('М/К'), g('БЕЗ СКЛАД')]), ob: g('ОБ'), mk: g('М/К'), kab: g('КАБ'), bez: g('БЕЗ СКЛАД') };
 }

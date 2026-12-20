@@ -1,3 +1,4 @@
+import { qosh as qoshA } from './hisob-yadro/yaxlit';
 import type { T2Qator, T2QatorHolat } from '../api/supabase';
 import {
   RasmiyVaraq, bugunSana, sumRefs, hujjatFaylNomi, imzoTomonlari, rasmiyKitob,
@@ -227,9 +228,9 @@ export function uchlikHisobla(barglar: ReadonlyArray<{ kat: ReturnType<typeof na
     let yaxQqssiz = 0;
     for (const b of barglar) {
       if (b.v == null) continue;
-      if (b.yax) { yaxQ.push(kOplate(b.v, null, kf, true, ctx.nds)); yaxQqssiz += b.v; }
-      else if (b.kat) s0[b.kat] += b.v;
-      else nomalumQism += b.v;
+      if (b.yax) { yaxQ.push(kOplate(b.v, null, kf, true, ctx.nds)); yaxQqssiz = qoshA(yaxQqssiz, b.v); }
+      else if (b.kat) s0[b.kat] = qoshA(s0[b.kat], b.v);
+      else nomalumQism = qoshA(nomalumQism, b.v);
     }
     const yq = yaxQ.length ? (yaxQ.some((x) => x == null) ? null : yigindi2(yaxQ)) : null;
     if (yaxQ.length && yq == null) throw new Error('YAXLIT_QQS');

@@ -23,6 +23,7 @@
  * perерасход, asossiz chiqim ("qayerga ishlatildi?"), normasi noma'lum ish,
  * smetada yo'q sklad materiali — hammasi DIQQAT ro'yxatida.
  */
+import { kopN, qosh as qoshA } from '../hisob-yadro/yaxlit';
 import { normBir, normNom } from '../f2-match-engine';
 import { yaxlit2 } from '../hisob-yadro';
 import { nakrutkaKat } from '../nakrutka-podval';
@@ -92,7 +93,7 @@ export interface M29Natija {
 
 const matKalit = (nom: unknown, bir: unknown) => `${normNom(nom)}||${normBir(bir)}`;
 const EPS = 1e-9;
-const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
+const r6 = (x: number) => kopN(x, 1, 6);
 
 function m29Kat(q: M29SmetaQator): M29Kat | null {
   const k = nakrutkaKat(q.kat);
@@ -134,11 +135,11 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
       };
       mats.set(kalit, m);
     }
-    m.smetaHajm += r.hajm ?? 0;
+    m.smetaHajm = qoshA(m.smetaHajm, r.hajm ?? 0);
     if (r.narx != null && r.narx > 0) {
       m._narxlar.add(r.narx);
       const w = r.hajm && r.hajm > 0 ? r.hajm : 1;
-      m._narxS += r.narx * w; m._narxH += w;
+      m._narxS = qoshA(m._narxS, r.narx * w); m._narxH = qoshA(m._narxH, w);
     }
 
     const bl = r.ota_id != null ? byId.get(r.ota_id) : undefined;
@@ -165,7 +166,7 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
     }
     if (ish && (ish.normaJami > EPS || (ish.hajmJami ?? 0) > EPS)) {
       m.ishlar.push(ish);
-      m.normaOy += ish.normaOy; m.normaJami += ish.normaJami;
+      m.normaOy = qoshA(m.normaOy, ish.normaOy); m.normaJami = qoshA(m.normaJami, ish.normaJami);
     }
   }
   for (const x of normaYoqIshlar) diqqat.push({ tur: 'NORMA_YOQ', nom: x, sabab: 'норма расхода в смете не указана — расход по норме не определён' });
@@ -178,8 +179,8 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
     if (!jamiMos(oy)) continue;
     const kalit = matKalit(s.nomi, s.birligi);
     const x = skl.get(kalit) ?? { nomi: s.nomi ?? '', birligi: s.birligi, kirimJ: 0, chiqimOy: 0, chiqimJ: 0 };
-    if (s.operatsiya === 'prixod') x.kirimJ += s.obyomi;
-    else if (s.operatsiya === 'rasxod') { x.chiqimJ += s.obyomi; if (oy === davr) x.chiqimOy += s.obyomi; }
+    if (s.operatsiya === 'prixod') x.kirimJ = qoshA(x.kirimJ, s.obyomi);
+    else if (s.operatsiya === 'rasxod') { x.chiqimJ = qoshA(x.chiqimJ, s.obyomi); if (oy === davr) x.chiqimOy = qoshA(x.chiqimOy, s.obyomi); }
     skl.set(kalit, x);
   }
 
@@ -217,7 +218,7 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
       else diqqat.push({ tur: 'PERERASXOD', nom: nomi, sabab: `перерасход ${fmt(m.farqJami)} (${fmt(m.farqJami / m.normaJami * 100)} %) сверх нормы`, summa: m.farqSummaJami });
     }
     if (m.narxlarFarqli) diqqat.push({ tur: 'NARX_FARQLI', nom: nomi, sabab: 'в смете у материала разные цены — сумма отклонения по средней цене' });
-    if (m.farqSummaJami != null) { if (m.farqSummaJami > 0) ortiqcha += m.farqSummaJami; else tejash += -m.farqSummaJami; }
+    if (m.farqSummaJami != null) { if (m.farqSummaJami > 0) ortiqcha = qoshA(ortiqcha, m.farqSummaJami); else tejash = qoshA(tejash, -m.farqSummaJami); }
     const g = guruhlar.find((x) => x.kat === m.kat)!;
     g.materiallar.push(m);
   }
@@ -225,12 +226,12 @@ export function m29Hisobla(k: M29Kirish, davr: string): M29Natija {
     g.materiallar.sort((a, b) => a.nom.localeCompare(b.nom, 'ru'));
     let fs: number | null = 0, ns: number | null = 0;
     for (const m of g.materiallar) {
-      if (m.farqSummaJami == null) { if (m.faktJami != null) fs = null; } else if (fs != null) fs += m.farqSummaJami;
-      if (m.narx == null) ns = null; else if (ns != null) ns += m.normaJami * m.narx;
+      if (m.farqSummaJami == null) { if (m.faktJami != null) fs = null; } else if (fs != null) fs = qoshA(fs, m.farqSummaJami);
+      if (m.narx == null) ns = null; else if (ns != null) ns = qoshA(ns, m.normaJami * m.narx);
     }
     g.farqSummaJami = fs == null ? null : yaxlit2(fs);
     g.normaSummaJami = ns == null ? null : yaxlit2(ns);
-    if (g.farqSummaJami == null) farqJamiSum = null; else if (farqJamiSum != null) farqJamiSum += g.farqSummaJami;
+    if (g.farqSummaJami == null) farqJamiSum = null; else if (farqJamiSum != null) farqJamiSum = qoshA(farqJamiSum, g.farqSummaJami);
   }
   // Tartib: eng katta pul ta'siri birinchi.
   diqqat.sort((a, b) => Math.abs(b.summa ?? 0) - Math.abs(a.summa ?? 0));

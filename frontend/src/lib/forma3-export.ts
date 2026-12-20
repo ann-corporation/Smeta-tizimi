@@ -1,3 +1,4 @@
+import { qosh as qoshA } from './hisob-yadro/yaxlit';
 import { nomIzohBilan } from './smeta-model';
 /**
  * forma3-export.ts — F3 (СПРАВКА О СТОИМОСТИ ВЫПОЛНЕННЫХ РАБОТ И ЗАТРАТ /
@@ -145,7 +146,7 @@ export type F3DavrAkt = { aktId: number; raqam: string | null; hujjatPodvali: bo
 /** Davr aktlari jami (QQS bilan): birortasi noma'lum — null (NULL ≠ 0). */
 export function f3DavrAktlarJami(aktlar: ReadonlyArray<F3DavrAkt>): number | null {
   let s = 0;
-  for (const a of aktlar) { if (a.qqsBilan == null) return null; s += a.qqsBilan; }
+  for (const a of aktlar) { if (a.qqsBilan == null) return null; s = qoshA(s, a.qqsBilan); }
   return yaxlit2(s);
 }
 
@@ -332,9 +333,9 @@ export function f3Model(m: Forma3Manba, o: Pick<Forma3ExportOptions, 'davr' | 'o
      * «с начала» = oldingi F3 «с начала» + shu F3 «за месяц»): «за отчетный месяц» — FAQAT shu oy F2 si;
      * «с начала строительства» va «с начала года» — NARASTAYUSHCHIY, hisobot oyini O'Z ICHIGA OLADI (oy <= davr);
      * «в т.ч. за отчетный месяц» shu ustunlarning bir qismi. (Eski qoida «oydan oldingi» edi — real hujjatlarga mos emas.) */
-    if (r.oy <= o.davr) t.f2.boshidan += r.summa;
-    if (r.oy <= o.davr && r.oy.startsWith(yil)) t.f2.yildan += r.summa;
-    if (r.oy === o.davr) t.f2.davr += r.summa;
+    if (r.oy <= o.davr) t.f2.boshidan = qoshA(t.f2.boshidan, r.summa);
+    if (r.oy <= o.davr && r.oy.startsWith(yil)) t.f2.yildan = qoshA(t.f2.yildan, r.summa);
+    if (r.oy === o.davr) t.f2.davr = qoshA(t.f2.davr, r.summa);
   }
   // Fizik hajmlar: barg/resurssiz ish — o'z qatori; resursli ish — ish qatori.
   const ishJoylar = new Map<string, F3Ish>();
@@ -343,9 +344,9 @@ export function f3Model(m: Forma3Manba, o: Pick<Forma3ExportOptions, 'davr' | 'o
     const kalit = `${r.obyekt_id}:${r.qator_id}`;
     const t = qiymatJoylar.get(kalit)?.f2H ?? ishJoylar.get(kalit)?.f2H;
     if (!t) continue;
-    if (r.oy <= o.davr) t.boshidan += r.hajm;
-    if (r.oy <= o.davr && r.oy.startsWith(yil)) t.yildan += r.hajm;
-    if (r.oy === o.davr) t.davr += r.hajm;
+    if (r.oy <= o.davr) t.boshidan = qoshA(t.boshidan, r.hajm);
+    if (r.oy <= o.davr && r.oy.startsWith(yil)) t.yildan = qoshA(t.yildan, r.hajm);
+    if (r.oy === o.davr) t.davr = qoshA(t.davr, r.hajm);
   }
   for (const rz of razdellar) for (const x of rz.ishlar) {
     // «с начала» (boshidan) hisobot oyini O'Z ICHIGA OLADI (oy <= davr) — davr qayta qo'shilmaydi (avval hajm ikki baravar ko'rsatilib, soxta ogohlantirish chiqardi).
@@ -373,9 +374,9 @@ export function f3Model(m: Forma3Manba, o: Pick<Forma3ExportOptions, 'davr' | 'o
         x = { obyekt_id: r.obyekt_id, q, f2: { boshidan: 0, yildan: 0, davr: 0 }, f2H: { boshidan: 0, yildan: 0, davr: 0 }, smetnaya: null };
         qiymatlar.set(kalit, x);
       }
-      if (r.oy <= o.davr) x.f2.boshidan += r.summa;
-      if (r.oy <= o.davr && r.oy.startsWith(yil)) x.f2.yildan += r.summa;
-      if (r.oy === o.davr) x.f2.davr += r.summa;
+      if (r.oy <= o.davr) x.f2.boshidan = qoshA(x.f2.boshidan, r.summa);
+      if (r.oy <= o.davr && r.oy.startsWith(yil)) x.f2.yildan = qoshA(x.f2.yildan, r.summa);
+      if (r.oy === o.davr) x.f2.davr = qoshA(x.f2.davr, r.summa);
     }
     const byOb = new Map<number, F3Qiymat[]>();
     for (const x of qiymatlar.values()) byOb.set(x.obyekt_id, [...(byOb.get(x.obyekt_id) ?? []), x]);
@@ -452,7 +453,7 @@ export function f3KatSumma(rows: readonly QatorReja[], idx: readonly number[], c
     const kat = nakrutkaKat(x.x.q.kat);
     if (!kat) continue;
     const s = c === 'G' ? x.x.smetnaya : c === 'H' ? x.x.f2.boshidan : c === 'I' ? x.x.f2.yildan : x.x.f2.davr;
-    ks[kat] += s ?? 0;
+    ks[kat] = qoshA(ks[kat], s ?? 0);
   }
   return ks;
 }
@@ -470,7 +471,7 @@ export function f3NomalumSumma(rows: readonly QatorReja[], idx: readonly number[
   for (const i of idx) {
     const x = rows[i];
     if (!x || x.tur !== 'qiymat' || yaxlitUstunda(x.x, c) || nakrutkaKat(x.x.q.kat)) continue;
-    t += (c === 'G' ? x.x.smetnaya : c === 'H' ? x.x.f2.boshidan : c === 'I' ? x.x.f2.yildan : x.x.f2.davr) ?? 0;
+    t = qoshA(t, (c === 'G' ? x.x.smetnaya : c === 'H' ? x.x.f2.boshidan : c === 'I' ? x.x.f2.yildan : x.x.f2.davr) ?? 0);
   }
   return yaxlit2(t);
 }
@@ -481,7 +482,7 @@ export function f3YaxlitSumma(rows: readonly QatorReja[], idx: readonly number[]
   for (const i of idx) {
     const x = rows[i];
     if (!x || x.tur !== 'qiymat' || !yaxlitUstunda(x.x, c)) continue;
-    t += (c === 'G' ? x.x.smetnaya : c === 'H' ? x.x.f2.boshidan : c === 'I' ? x.x.f2.yildan : x.x.f2.davr) ?? 0;
+    t = qoshA(t, (c === 'G' ? x.x.smetnaya : c === 'H' ? x.x.f2.boshidan : c === 'I' ? x.x.f2.yildan : x.x.f2.davr) ?? 0);
   }
   return yaxlit2(t);
 }
@@ -524,7 +525,7 @@ export function f3UstunlarNatijasi(rows: readonly QatorReja[], qiymatIdx: readon
       if (!x || x.tur !== 'qiymat') continue;
       bor = true;
       const k = f3QiymatKOplate(x.x, c, kf, nds);
-      if (k == null) jami = null; else if (jami != null) jami += k;
+      if (k == null) jami = null; else if (jami != null) jami = qoshA(jami, k);
     }
     ko[c] = bor ? (jami == null ? null : yaxlit2(jami)) : 0;
   }
@@ -963,7 +964,7 @@ export function forma3Hujjat(m: Forma3Manba, o: Forma3ExportOptions): Forma3Nati
     const s = { b: 0, y: 0, d: 0 };
     for (const c of x.bolalar) {
       if (c.smetnaya != null) smeta = (smeta ?? 0) + c.smetnaya;
-      s.b += c.f2.boshidan; s.y += c.f2.yildan; s.d += c.f2.davr;
+      s.b = qoshA(s.b, c.f2.boshidan); s.y = qoshA(s.y, c.f2.yildan); s.d = qoshA(s.d, c.f2.davr);
     }
     return { smeta, ...s };
   };
@@ -973,8 +974,8 @@ export function forma3Hujjat(m: Forma3Manba, o: Forma3ExportOptions): Forma3Nati
     for (const bq of barglar) {
       const t = soatTuri(bq.q);
       if (!t) continue;
-      umumiy.soat[t].smeta += bq.q.smeta_hajm ?? 0;
-      umumiy.soat[t].boshidan += bq.f2H.boshidan; umumiy.soat[t].yildan += bq.f2H.yildan; umumiy.soat[t].davr += bq.f2H.davr;
+      umumiy.soat[t].smeta = qoshA(umumiy.soat[t].smeta, bq.q.smeta_hajm ?? 0);
+      umumiy.soat[t].boshidan = qoshA(umumiy.soat[t].boshidan, bq.f2H.boshidan); umumiy.soat[t].yildan = qoshA(umumiy.soat[t].yildan, bq.f2H.yildan); umumiy.soat[t].davr = qoshA(umumiy.soat[t].davr, bq.f2H.davr);
     }
   }
 
@@ -1048,8 +1049,8 @@ export function forma3Hujjat(m: Forma3Manba, o: Forma3ExportOptions): Forma3Nati
   const plannedRows = new Map<F3Razdel, number>();
   let plannedRow = v.r, plannedObject: number | null = null;
   for (const r of visibleSections) {
-    if (r.obyekt_id !== plannedObject) { plannedRow += plannedObject == null ? 2 : 1; plannedObject = r.obyekt_id; }
-    plannedRows.set(r, plannedRow); plannedRow += 1 + r.ishlar.length;
+    if (r.obyekt_id !== plannedObject) { plannedRow = qoshA(plannedRow, plannedObject == null ? 2 : 1); plannedObject = r.obyekt_id; }
+    plannedRows.set(r, plannedRow); plannedRow = qoshA(plannedRow, 1 + r.ishlar.length);
   }
   let oldingiObyekt: number | null = null;
   for (const rz of visibleSections) {
@@ -1067,7 +1068,7 @@ export function forma3Hujjat(m: Forma3Manba, o: Forma3ExportOptions): Forma3Nati
     for (const x of descendants(rz).flatMap(r => r.ishlar)) {
       const d = 'bolalar' in x ? ishYig(x) : qiymatlar(x);
       if (d.smeta != null) rzS = (rzS ?? 0) + d.smeta;
-      rzB += d.b; rzY += d.y; rzD += d.d;
+      rzB = qoshA(rzB, d.b); rzY = qoshA(rzY, d.y); rzD = qoshA(rzD, d.d);
     }
     const ranges = descendants(rz).filter(r => r.ishlar.length).map(r => ({ start: plannedRows.get(r)! + 1, end: plannedRows.get(r)! + r.ishlar.length }));
     const rzSatr = (c: string) => ranges.map(r => `SUM(${c}${r.start}:${c}${r.end})`).join('+') || '0';
@@ -1433,7 +1434,7 @@ export function f3ShartnomaYigish(obyektlar: ReadonlyArray<Forma3ShartnomaObyekt
     const aktYigindi = (list: ReadonlyArray<F3DavrAkt>): F3ShartnomaSumma => {
       let itogo4: number | null = 0, qqs: number | null = 0, vsego: number | null = 0, pr = 0;
       for (const a of list) {
-        pr += a.ustamasiz;
+        pr = qoshA(pr, a.ustamasiz);
         itogo4 = itogo4 == null || a.ustamali == null ? null : itogo4 + a.ustamali;
         qqs = qqs == null || a.qqs == null ? null : qqs + a.qqs;
         vsego = vsego == null || a.qqsBilan == null ? null : vsego + a.qqsBilan;
@@ -1603,7 +1604,7 @@ export function forma3ShartnomaHujjat(obyektlar: ReadonlyArray<Forma3ShartnomaOb
   }
   if (aktQ.length) {
     const jamiAkt = f3DavrAktlarJami(y.obyektlar.flatMap((x) => x.aktlar));
-    av.qator('vsego', () => ['', 'ИТОГО ПО АКТАМ Ф-2', '', '', { f: sumRefs('E', aktQ), v: r2(y.obyektlar.flatMap((x) => x.aktlar).reduce((s, a) => s + a.ustamasiz, 0)) },
+    av.qator('vsego', () => ['', 'ИТОГО ПО АКТАМ Ф-2', '', '', { f: sumRefs('E', aktQ), v: r2(y.obyektlar.flatMap((x) => x.aktlar).reduce((s, a) => qoshA(s, a.ustamasiz), 0)) },
       null, null, jamiAkt == null ? null : { f: sumRefs('H', aktQ), v: jamiAkt }]);
   } else {
     av.izoh('В отчетном месяце нет утвержденных актов Ф-2, включенных в справку.');

@@ -16,6 +16,7 @@
  * Qoidalar: asl smeta va tasdiqlangan aktlar O'ZGARMAYDI (bu faqat hisob va yangi qoralama yuki); NULL ≠ 0; narx 0 = 0.
  * Summalar NDS SIZ, ustamasiz; ustamali (kaskad) — chaqiruvchida kategoriya kesimlari orqali; NDS faqat oxirida.
  */
+import { qosh as qoshA, ayir as ayirA } from './hisob-yadro/yaxlit';
 import { ajdodlarQur, yaxlit2, PUL_CHEGARA, type PQator } from './pereraschet';
 import { katKesimgaQosh, bosKatKesim, type KatKesim } from './ustamali-summa';
 import { mashinistMehnati } from './narx-bildirishnoma';
@@ -174,17 +175,17 @@ export function faktPereraschetHisobla(rows: readonly PQator[], k: FKontekst = {
   let kerak = 0; let olingan = 0; let olinganB = 0; let plus = 0; let minus = 0;
   const bolimMap = new Map<string, FBolimJami>();
   for (const p of hisobda) {
-    kerak += p.kerak; olingan += p.f2Summa; if (!p.boglangan) olinganB += p.f2Summa;
+    kerak = qoshA(kerak, p.kerak); olingan = qoshA(olingan, p.f2Summa); if (!p.boglangan) olinganB = qoshA(olinganB, p.f2Summa);
     // Kesim MUTLAQ qiymatda: manfiy olingan (eski tuzatish) — teskari tomonga.
     const yx = !!k.yaxlitIdlar?.has(p.qatorId);
     if (p.kerak > 0) katKesimgaQosh(kerakKesim, p.kat, p.kerak, yx);
     if (p.f2Summa > 0) katKesimgaQosh(olinganKesim, p.kat, p.f2Summa, yx); else if (p.f2Summa < 0) katKesimgaQosh(kerakKesim, p.kat, -p.f2Summa, yx);
-    if (p.farq > 0) { plus += p.farq; katKesimgaQosh(plusKesim, p.kat, p.farq, yx); }
-    else if (p.farq < 0) { minus += -p.farq; katKesimgaQosh(minusKesim, p.kat, -p.farq, yx); }
+    if (p.farq > 0) { plus = qoshA(plus, p.farq); katKesimgaQosh(plusKesim, p.kat, p.farq, yx); }
+    else if (p.farq < 0) { minus = qoshA(minus, -p.farq); katKesimgaQosh(minusKesim, p.kat, -p.farq, yx); }
     const bk = String(p.bolimId ?? 'yoq');
     const bj = bolimMap.get(bk) ?? { bolimId: p.bolimId, yol: p.bolimYol, kerak: 0, olingan: 0, plus: 0, minus: 0, sof: 0, soni: 0 };
-    bj.soni++; bj.kerak += p.kerak; bj.olingan += p.f2Summa;
-    if (p.farq > 0) bj.plus += p.farq; else bj.minus += -p.farq;
+    bj.soni++; bj.kerak = qoshA(bj.kerak, p.kerak); bj.olingan = qoshA(bj.olingan, p.f2Summa);
+    if (p.farq > 0) bj.plus = qoshA(bj.plus, p.farq); else bj.minus = qoshA(bj.minus, -p.farq);
     bolimMap.set(bk, bj);
   }
   const jami: FJami = {
@@ -193,7 +194,7 @@ export function faktPereraschetHisobla(rows: readonly PQator[], k: FKontekst = {
   };
   const bolimlar = [...bolimMap.values()].map((b) => ({ ...b, kerak: yaxlit2(b.kerak), olingan: yaxlit2(b.olingan), plus: yaxlit2(b.plus), minus: yaxlit2(b.minus), sof: yaxlit2(b.plus - b.minus) }))
     .sort((a, b) => Math.abs(b.sof) - Math.abs(a.sof));
-  const tekshirOlingan = yaxlit2(tekshirish.reduce((s, p) => s + p.f2Summa, 0));
+  const tekshirOlingan = yaxlit2(tekshirish.reduce((s, p) => qoshA(s, p.f2Summa), 0));
   return { pozitsiyalar, hisobda, boglanmagan, tekshirish, faktsizF2, jami, kerakKesim, olinganKesim, plusKesim, minusKesim, bolimlar, tekshirOlingan };
 }
 
@@ -214,7 +215,7 @@ const MANBA = { source: 'pereraschet_fakt', sourceReference: 'Перерасчё
 
 function yukYig(qatorlar: FaktYukQator[], sigmadi: FaktYuk['sigmadi']): FaktYuk {
   sigmadi.summa = yaxlit2(sigmadi.summa);
-  return { qatorlar, jami: yaxlit2(qatorlar.reduce((s, q) => s + q.certifiedAmount, 0)), sigmadi };
+  return { qatorlar, jami: yaxlit2(qatorlar.reduce((s, q) => qoshA(s, q.certifiedAmount), 0)), sigmadi };
 }
 
 /**
@@ -224,7 +225,7 @@ function yukYig(qatorlar: FaktYukQator[], sigmadi: FaktYuk['sigmadi']): FaktYuk 
 export function stornoYuk(n: FNatija): FaktYuk {
   const out: FaktYukQator[] = []; const sig: FaktYuk['sigmadi'] = { soni: 0, summa: 0, idlar: [] };
   for (const p of n.hisobda) {
-    if (Math.abs(p.f2Hajm) < EPS) { if (Math.abs(p.f2Summa) >= PUL_CHEGARA) { sig.soni++; sig.summa -= p.f2Summa; sig.idlar.push(p.qatorId); } continue; }
+    if (Math.abs(p.f2Hajm) < EPS) { if (Math.abs(p.f2Summa) >= PUL_CHEGARA) { sig.soni++; sig.summa = ayirA(sig.summa, p.f2Summa); sig.idlar.push(p.qatorId); } continue; }
     const narx = p.f2Summa / p.f2Hajm;
     out.push({
       qatorId: p.qatorId, certifiedQuantity: aniq(-p.f2Hajm), certifiedUnitPrice: narx, certifiedAmount: yaxlit2(-p.f2Summa),
@@ -255,7 +256,7 @@ export function farqYuk(n: FNatija): FaktYuk {
   for (const p of n.hisobda) {
     const dh = aniq(p.hisobFakt - p.f2Hajm);
     if (Math.abs(p.farq) < PUL_CHEGARA && Math.abs(dh) < EPS) continue;
-    if (Math.abs(dh) < EPS) { sig.soni++; sig.summa += p.farq; sig.idlar.push(p.qatorId); continue; }
+    if (Math.abs(dh) < EPS) { sig.soni++; sig.summa = qoshA(sig.summa, p.farq); sig.idlar.push(p.qatorId); continue; }
     out.push({
       qatorId: p.qatorId, certifiedQuantity: dh, certifiedUnitPrice: p.farq / dh, certifiedAmount: p.farq,
       rawSnapshot: { ...MANBA, bolim: 'farq', kerak: p.kerak, olingan: p.f2Summa, hisobFakt: p.hisobFakt, f2Hajm: p.f2Hajm, enteredQuantity: dh, enteredAmount: p.farq },

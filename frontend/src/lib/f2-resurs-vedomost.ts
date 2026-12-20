@@ -5,6 +5,7 @@
  * (lib/f2-resurs-guruh). Narx hech qachon o'ylab topilmaydi va avtomatik yozilmaydi: taklif faqat egasi «Narxni qo'llash»
  * bosganda F2 qatoriga (certified_unit_price) tushadi; asl smeta o'zgarmaydi. Narx doim NDS siz.
  */
+import { qosh as qoshA } from './hisob-yadro/yaxlit';
 import { yaxlit2 } from './hisob-yadro';
 import type { F2Qator } from './f2-tayyor';
 import { kodlarMatni, resursGuruhKaliti } from './f2-resurs-guruh';
@@ -58,7 +59,7 @@ export function f2ResursYigish(qatorlar: readonly F2Qator[], kodOl: (id: number)
   for (const kat of [...NAKRUTKA_KATLAR, null] as const) {
     const g = qator.filter((x) => x.kat === kat).sort((a, b) => a.nom.localeCompare(b.nom, 'ru', { sensitivity: 'base' }) || (a.narx ?? 0) - (b.narx ?? 0));
     if (!g.length) continue;
-    out.push({ kat, qatorlar: g, summa: y2(g.reduce((s, x) => s + (x.summa ?? 0), 0)), katKesim: katKesimYigish(g.filter((x) => x.summa != null), () => kat, (x) => x.summa) });
+    out.push({ kat, qatorlar: g, summa: y2(g.reduce((s, x) => qoshA(s, (x.summa ?? 0)), 0)), katKesim: katKesimYigish(g.filter((x) => x.summa != null), () => kat, (x) => x.summa) });
   }
   return out;
 }

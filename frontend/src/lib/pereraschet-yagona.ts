@@ -6,6 +6,7 @@
  * (fakt smetadan oshsa — к доплате, ogohlantirish bilan); NULL ≠ 0 (noma'lum qator pulga kirmaydi, «tekshirish» da).
  * Svod (yaxlit) bo'limi — bitta sof farq (`slichitelniy-tsikl.ts`). Bu modul faqat model → eski ekran shakli (`PNatija`) ko'prigi.
  */
+import { qosh as qoshA } from './hisob-yadro/yaxlit';
 import type { T2Qator, T2QatorHolat } from '../api/supabase';
 import { slichitelniyModeli, type SlichitelniyModel } from './slichitelniy-vedomost';
 import { slichitelniyTsiklYuki } from './slichitelniy-tsikl';
@@ -109,7 +110,7 @@ export function pereraschetModeldan(model: SlichitelniyModel, yaxlitIdlar: Reado
     bj.soni++;
     for (const b of q.bandlar) {
       const t = turBoyicha[b.tur]; t.soni++;
-      if (b.summa > 0) { t.plus += b.summa; plus += b.summa; bj.plus += b.summa; } else { t.minus += -b.summa; minus += -b.summa; bj.minus += -b.summa; }
+      if (b.summa > 0) { t.plus = qoshA(t.plus, b.summa); plus = qoshA(plus, b.summa); bj.plus = qoshA(bj.plus, b.summa); } else { t.minus = qoshA(t.minus, -b.summa); minus = qoshA(minus, -b.summa); bj.minus = qoshA(bj.minus, -b.summa); }
     }
     bolimMap.set(bk, bj);
   }
