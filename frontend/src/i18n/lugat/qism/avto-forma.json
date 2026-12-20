@@ -1,0 +1,6 @@
+{
+  "Raqam: obyektdagi keyingi bo‘sh raqam": { "ru": "Номер: следующий свободный номер по объекту", "en": "Number: next free number for the object" },
+  "Oy: obyektning faol oyi": { "ru": "Месяц: активный месяц объекта", "en": "Month: the object's active month" },
+  "Oy: bugungi oy": { "ru": "Месяц: текущий месяц", "en": "Month: current month" },
+  "o‘zgartirish mumkin": { "ru": "можно изменить", "en": "can be changed" }
+}
