@@ -9,7 +9,7 @@
 export type TopilmaTuri = 'norma' | 'narx' | 'arifmetika' | 'takror' | 'ustama';
 
 export type TopilmaKichik =
-  | 'norma_kod_yoq' | 'norma_birlik' | 'norma_sarf'
+  | 'norma_kod_yoq' | 'norma_birlik' | 'norma_sarf' | 'norma_koef'
   | 'narx_yuqori' | 'narx_past' | 'narx_topilmadi'
   | 'ar_qator' | 'ar_ish' | 'ar_jami' | 'ar_formula'
   | 'takror'
@@ -37,7 +37,12 @@ export interface Topilma {
   koef: number | null;
   /** Pul ahamiyati, so'm, QQS siz, musbat. null — hisoblab bo'lmadi (noma'lum, 0 emas) yoki pulga aloqasi yo'q. */
   pul: number | null;
+  /** Bir xil topilmalar guruhlangan bo'lsa: nechta qator (default 1) va ularning joyi (varaq, qator), ko'pi bilan `JOY_CHEGARA`. */
+  soni?: number;
+  joylar?: Array<[string, number]>;
 }
+
+export const JOY_CHEGARA = 200;
 
 /** Resurs qatori (fayldan, narx va sarf solishtirishi uchun). */
 export interface ResFakt {
@@ -91,7 +96,7 @@ export interface FaylFaktlari {
   resManba: 'lrv' | 'vedomost' | 'yoq';
   arifmetika: Topilma[];
   /** Qatorlar soni arifmetik tekshirilgan / farq. */
-  arifmetikaSanoq: { qatorJami: number; ishJami: number; jamiJami: number; formulaJami: number };
+  arifmetikaSanoq: { qatorJami: number; ishJami: number; jamiJami: number; formulaJami: number; jamiIsbotlanmadi: number; yaxlitlash: number };
   takror: Topilma[];
   ustama: Topilma[];
   ogohlar: string[];

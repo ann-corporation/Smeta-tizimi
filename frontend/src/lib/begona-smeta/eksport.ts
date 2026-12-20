@@ -15,6 +15,7 @@ export const KICHIK_RU: Record<TopilmaKichik, string> = {
   norma_kod_yoq: 'Шифр не найден в каталоге норм',
   norma_birlik: 'Единица измерения отличается от нормы',
   norma_sarf: 'Расход ресурса отличается от нормы (расхождение, не обязательно ошибка)',
+  norma_koef: 'Единый коэффициент на все ресурсы работы (принятый коэффициент, не ошибка)',
   narx_yuqori: 'Цена в файле выше каталожной',
   narx_past: 'Цена в файле ниже каталожной',
   narx_topilmadi: 'Цена в каталоге не найдена (не 0)',
@@ -46,6 +47,11 @@ export const SABAB_RU: Record<string, string> = {
   nom_yoq: 'нет наименования ресурса',
   boshqa: 'сравнить не удалось',
   toxtatildi: 'проверка остановлена',
+  toplam_katalogda_yoq: 'сборника шифра нет в каталоге',
+  dop_shifr: 'дополнение к ШНК («ДОП») не выделено в каталоге',
+  birlik_noaniq: 'единица измерения неоднозначна',
+  jami_isbotlanmadi: 'итог не подтверждён суммой (не равно ошибке)',
+  resurs_birlik_farqli: 'единица ресурса отличается от каталожной и не приводится',
 };
 const QAMROV_RU: Record<string, string> = {
   ish: 'Работы: шифр найден в каталоге', birlik: 'Работы: единица сравнена', sarf: 'Ресурсы: расход сравнен с нормой',
@@ -73,12 +79,13 @@ export function begonaVaraqlari(n: BegonaNatija, o: { davr: string; hudud: strin
   ];
   const topilmalar = tartibla(n.topilmalar, 'pul').map((t: Topilma): Array<string | number | null> => [
     TUR_RU[t.tur], KICHIK_RU[t.kichik], t.varaq, t.qator, t.kod ?? '', t.nom, t.fayl, t.solishtirilgan, son(t.koef), son(t.pul),
+    t.soni ?? 1, (t.joylar ?? []).map(([v, q]) => `:`).join('; '),
   ]);
   const qamrov = n.qamrovlar.flatMap((q) => qamrovQatorlari(q));
   const ustama = n.ustama.map((t): Array<string | number | null> => [t.varaq, t.qator, t.kod ?? '', t.nom, t.fayl, t.solishtirilgan]);
   return [
     { nom: 'Сводка', sarlavha: ['Показатель', 'Значение', 'Комментарий'], qatorlar: jami },
-    { nom: 'Замечания', sarlavha: ['Тип', 'Что найдено', 'Лист', 'Строка', 'Шифр / код', 'Наименование', 'В файле', 'Сравнено с', 'Коэффициент (файл/каталог)', 'Сумма, сум без НДС'], qatorlar: topilmalar },
+    { nom: 'Замечания', sarlavha: ['Тип', 'Что найдено', 'Лист', 'Строка', 'Шифр / код', 'Наименование', 'В файле', 'Сравнено с', 'Коэффициент (файл/каталог)', 'Сумма, сум без НДС', 'Строк', 'Места (лист:строка)'], qatorlar: topilmalar },
     { nom: 'Охват', sarlavha: ['Проверка', 'Сравнено', 'Всего', 'Не сравнено: причина'], qatorlar: qamrov },
     { nom: 'Накладные', sarlavha: ['Лист', 'Строка', 'Код', 'Наименование', 'Процент', 'Сумма'], qatorlar: ustama },
   ];
@@ -104,7 +111,7 @@ export async function begonaXlsx(n: BegonaNatija, o: { davr: string; hudud: stri
     bosh.font = { bold: true }; bosh.alignment = { wrapText: true, vertical: 'middle' };
     for (const q of v.qatorlar) ws.addRow(q);
     qatorSoni += v.qatorlar.length;
-    v.sarlavha.forEach((_, i) => { ws.getColumn(i + 1).width = v.nom === 'Замечания' ? [16, 40, 14, 8, 18, 44, 26, 30, 14, 18][i] ?? 16 : i === 0 || i === 1 ? 46 : 28; });
+    v.sarlavha.forEach((_, i) => { ws.getColumn(i + 1).width = v.nom === 'Замечания' ? [16, 40, 14, 8, 18, 44, 26, 30, 14, 18, 8, 40][i] ?? 16 : i === 0 || i === 1 ? 46 : 28; });
     exceljsJadvalUslubi(ws, { sarlavha: bosh.number, pulUstunlari: v.nom === 'Замечания' ? [10] : undefined });
   }
   const buf = await wb.xlsx.writeBuffer();

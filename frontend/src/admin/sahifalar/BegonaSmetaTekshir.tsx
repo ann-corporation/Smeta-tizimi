@@ -27,7 +27,7 @@ const turNomi = (x: TopilmaTuri): string => ({
   norma: t('Norma'), narx: t('Narx'), arifmetika: t('Arifmetika'), takror: t('Takror'), ustama: t('Ustama'),
 }[x]);
 const kichikNomi = (k: TopilmaKichik): string => ({
-  norma_kod_yoq: t('Shifr katalogda topilmadi'), norma_birlik: t('Birlik farq qiladi'), norma_sarf: t('Sarf normadan farq qiladi'),
+  norma_kod_yoq: t('Shifr katalogda topilmadi'), norma_birlik: t('Birlik farq qiladi'), norma_sarf: t('Sarf normadan farq qiladi'), norma_koef: t('Butun ish uchun koeffitsient'),
   narx_yuqori: t('Narx katalogdan yuqori'), narx_past: t('Narx katalogdan past'), narx_topilmadi: t('Narx topilmadi'),
   ar_qator: t('Hajm × narx ≠ summa'), ar_ish: t('Ish summasi ≠ resurslar yigʻindisi'), ar_jami: t('Jami isbotlanmadi'), ar_formula: t('Formula natijasi farq qiladi'),
   takror: t('Ehtimoliy takror'), ustama: t('Ustama foizi'),
@@ -35,6 +35,7 @@ const kichikNomi = (k: TopilmaKichik): string => ({
 const kichikIzoh = (k: TopilmaKichik): string => ({
   norma_kod_yoq: t('Katalog toʻliq boʻlmasligi mumkin (mahalliy normalar): bu «topilmadi», «xato» emas.'),
   norma_birlik: t('Oʻlchov birligi yoki miqyosi normadagidan boshqa.'),
+  norma_koef: t('Ishning bir nechta resursi bir xil koeffitsient bilan farq qiladi — odatda qabul qilingan koeffitsient (К=…). Bu «farq», «xato» emas.'),
   norma_sarf: t('Qabul qilingan koeffitsient qonuniy boʻlishi mumkin: bu «farq», «xato» emas. Koeffitsient = fayl / katalog.'),
   narx_yuqori: t('Pul = |fayl − katalog| × miqdor, QQS siz.'),
   narx_past: t('Pul = |fayl − katalog| × miqdor, QQS siz.'),
@@ -53,7 +54,8 @@ const sababNomi = (s: string): string => ({
   katalog_sarf_yoq: t('katalogda sarf nomaʼlum'), mehnat_mashina: t('mehnat va mashina material katalogida yoʻq'), fayl_narx_yoq: t('faylda narx yoʻq'),
   fayl_narx_nol: t('fayldagi narx 0 (qasddan nol boʻlishi mumkin)'), katalog_narx_yoq: t('katalogda narx topilmadi'), moslik_noaniq: t('mos mahsulot noaniq'),
   birlik_nomalum: t('birlik nomaʼlum'), davr_nomalum: t('katalog davri nomaʼlum'), nom_yoq: t('resurs nomi yoʻq'), boshqa: t('solishtirib boʻlmadi'),
-  toxtatildi: t('tekshiruv toʻxtatildi'),
+  toxtatildi: t('tekshiruv toʻxtatildi'), toplam_katalogda_yoq: t('shifr toʻplami katalogda yoʻq'), dop_shifr: t('ШНК «ДОП» qoʻshimcha shifri katalogda alohida emas'),
+  birlik_noaniq: t('birlik nomi aniq emas'), resurs_birlik_farqli: t('resurs birligi katalogdagidan farqli va oʻtkazib boʻlmadi'), jami_isbotlanmadi: t('ИТОГО qatori yigʻindi bilan isbotlanmadi (xato degani emas)'),
 }[s] ?? s);
 const qamrovNomi = (k: QamrovKaliti): string => ({
   ish: t('Ishlar: shifr katalogda tekshirildi'), birlik: t('Ishlar: birlik solishtirildi'), sarf: t('Resurslar: sarf normaga solishtirildi'),
@@ -244,10 +246,10 @@ export default function BegonaSmetaTekshir({ deps = HAQIQIY }: { deps?: BegonaDe
               <thead><tr>{[t('Tur'), t('Fayldagi joy'), t('Shifr / nomi'), t('Faylda'), t('Solishtirilgan'), t('Koef.'), t('Pul (QQS siz)')].map((h, i) => <th key={h} scope="col" className={`sticky top-0 border-b border-border bg-surface-2 px-3 py-2 text-[11px] font-semibold text-text-dim ${i >= 5 ? 'text-right' : ''}`}>{h}</th>)}</tr></thead>
               <tbody>{korinadigan.slice(joriy * SAHIFA, (joriy + 1) * SAHIFA).map((x: Topilma) => <tr key={x.id} className="align-top odd:bg-surface even:bg-surface-2/25 [&>td]:border-b [&>td]:border-border/50 [&>td]:px-3 [&>td]:py-2">
                 <td className="whitespace-nowrap"><b>{kichikNomi(x.kichik)}</b></td>
-                <td className="whitespace-nowrap">«{x.varaq}» · {t('qator')} {x.qator}</td>
+                <td className="whitespace-nowrap">«{x.varaq}» · {t('qator')} {x.qator}{(x.soni ?? 1) > 1 && <details className="text-[11px] text-text-dim"><summary className="cursor-pointer">{t('{n} qator', { n: x.soni ?? 1 })}</summary><span className="block max-h-32 overflow-auto whitespace-normal">{(x.joylar ?? []).map(([v, q]) => `«${v}» ${q}`).join(', ')}</span></details>}</td>
                 <td className="max-w-72 break-words">{x.kod && <span className="font-mono">{x.kod} </span>}{x.nom}<br /><span className="text-[11px] text-text-dim">{kichikIzoh(x.kichik)}</span></td>
-                <td className="break-words tabular-nums">{x.fayl}</td>
-                <td className="break-words tabular-nums">{x.solishtirilgan}</td>
+                <td className="break-words tabular-nums">{x.kichik === 'norma_koef' ? t('{a} ta resurs', { a: x.fayl }) : x.fayl}</td>
+                <td className="break-words tabular-nums">{x.kichik === 'norma_koef' ? t('{b} dan', { b: x.solishtirilgan }) : x.solishtirilgan}</td>
                 <td className="text-right tabular-nums">{x.koef == null ? '—' : `×${fmtSon(x.koef, 4)}`}</td>
                 <td className="text-right tabular-nums">{x.pul == null ? '—' : fmtSon(x.pul)}</td>
               </tr>)}</tbody>

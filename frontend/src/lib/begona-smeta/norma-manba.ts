@@ -7,22 +7,35 @@ import type { NormWork } from '../catalog-extraction/norm-catalog';
 import type { StudioNormCatalog } from '../catalog-extraction/norm-library';
 import { catalogueBasis } from '../smeta-studio/catalog-bridge';
 import { kodKalit } from '../smeta-ai/resurs-kalit';
-import type { NormaManba, SarfQator } from './norma';
+import { birlikAjrat, type NormaManba, type SarfQator } from './norma';
+
+/** Resurs birligi: kutubxona 
+orm-unit:<rev>:<encoded> ko'rinishida beradi; boshqa (legacy kod) — noma'lum. */
+function resursBirligi(kod: string | null): string | null {
+  if (!kod || !kod.startsWith('norm-unit:')) return null;
+  try { return decodeURIComponent(kod.slice(kod.lastIndexOf(':') + 1)).trim() || null; } catch { return null; }
+}
 
 export function normaManbasiniYasa(cat: StudioNormCatalog): NormaManba {
   const indeks = new Map<string, NormWork[]>();
+  const toplamlar = new Set<string>();
   for (const w of cat.allWorks()) {
     const k = kodKalit(w.code);
     if (!k) continue;
+    toplamlar.add(k.split('-')[0]);
     const l = indeks.get(k);
     if (l) l.push(w); else indeks.set(k, [w]);
   }
   return {
+    toplamBor: (kod) => toplamlar.has(kod.split('-')[0]),
     topish(kod) {
       return (indeks.get(kod) ?? []).map((w) => {
         const b = catalogueBasis(cat, w.unitCode);
         const scale = b.scale == null ? null : Number(b.scale);
-        return { id: w.id, kod: w.code, scale: scale != null && Number.isFinite(scale) && scale > 0 ? scale : null, baza: b.unitLabel };
+        if (scale != null && Number.isFinite(scale) && scale > 0 && b.unitLabel) return { id: w.id, kod: w.code, scale, baza: b.unitLabel };
+        // Katalog birligi tuzilmagan («100 м3 грунта по проектному…»): bosh qismi — son + birlik — shundan o'qiladi (qolgan so'zlar tavsif).
+        const q = birlikAjrat(w.unitCode);
+        return { id: w.id, kod: w.code, scale: q.baza ? q.scale : null, baza: q.baza ? (b.unitLabel ?? q.baza) : null };
       });
     },
     async sarf(id) {
@@ -36,7 +49,7 @@ export function normaManbasiniYasa(cat: StudioNormCatalog): NormaManba {
           const kodlar = [r.resourceCode, r.resourceIdCode, ...r.candidates.map((c) => c.code)]
             .map((c) => kodKalit(c)).filter((c): c is string => !!c);
           const norma = r.norm == null ? null : Number(r.norm);
-          out.push({ kodlar, nom: r.candidates[0]?.name ?? null, norma: norma != null && Number.isFinite(norma) ? norma : null });
+          out.push({ kodlar, nom: r.candidates[0]?.name ?? null, birlik: resursBirligi(r.candidates[0]?.unitCode ?? null), norma: norma != null && Number.isFinite(norma) ? norma : null });
         }
       }
       return out;

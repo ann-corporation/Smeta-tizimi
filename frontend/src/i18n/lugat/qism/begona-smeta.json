@@ -109,5 +109,15 @@
   "Ustama": { "ru": "Накладные", "en": "Markup" },
   "Ustama foizi": { "ru": "Процент накладных", "en": "Markup percentage" },
   "Ustama foizlari topilma emas — pastda, fayldan oʻqilgandek koʻrsatiladi.": { "ru": "Проценты накладных — не находки: показаны ниже как прочитаны из файла.", "en": "Markup percentages are not findings — shown below as read from the file." },
-  "ИТОГО qatori dalil bilan tasdiqlanmadi. «Isbotlanmadi» ≠ «xato»: ustama yoki kaskad boʻlishi mumkin.": { "ru": "Строка ИТОГО не подтверждена доказательством. «Не подтверждено» ≠ «ошибка»: возможны накладные или каскад.", "en": "The ИТОГО row was not confirmed by evidence. \"Not proven\" ≠ \"error\": it may be markup or a cascade." }
+  "ИТОГО qatori dalil bilan tasdiqlanmadi. «Isbotlanmadi» ≠ «xato»: ustama yoki kaskad boʻlishi mumkin.": { "ru": "Строка ИТОГО не подтверждена доказательством. «Не подтверждено» ≠ «ошибка»: возможны накладные или каскад.", "en": "The ИТОГО row was not confirmed by evidence. \"Not proven\" ≠ \"error\": it may be markup or a cascade." },
+  "Butun ish uchun koeffitsient": { "ru": "Коэффициент на всю работу", "en": "Coefficient for the whole work item" },
+  "Ishning bir nechta resursi bir xil koeffitsient bilan farq qiladi — odatda qabul qilingan koeffitsient (К=…). Bu «farq», «xato» emas.": { "ru": "Несколько ресурсов работы отличаются на один и тот же коэффициент — обычно это принятый коэффициент (К=…). Это отличие, а не ошибка.", "en": "Several resources of the item differ by the same factor — usually an accepted coefficient (К=…). This is a difference, not an error." },
+  "shifr toʻplami katalogda yoʻq": { "ru": "сборник шифра отсутствует в каталоге", "en": "the code collection is not in the catalog" },
+  "ШНК «ДОП» qoʻshimcha shifri katalogda alohida emas": { "ru": "дополнительный шифр ШНК «ДОП» не выделен в каталоге", "en": "the ШНК \"ДОП\" supplement code is not a separate catalog entry" },
+  "birlik nomi aniq emas": { "ru": "название единицы неоднозначно", "en": "the unit name is ambiguous" },
+  "ИТОГО qatori yigʻindi bilan isbotlanmadi (xato degani emas)": { "ru": "Строка ИТОГО не подтверждена суммой (это не ошибка)", "en": "The ИТОГО row was not proven by a sum (not an error)" },
+  "{n} qator": { "ru": "{n} строк", "en": "{n} rows" },
+  "{a} ta resurs": { "ru": "{a} ресурсов", "en": "{a} resources" },
+  "{b} dan": { "ru": "из {b}", "en": "of {b}" },
+  "resurs birligi katalogdagidan farqli va oʻtkazib boʻlmadi": { "ru": "единица ресурса отличается от каталожной и не приводится", "en": "the resource unit differs from the catalog and cannot be converted" }
 }
