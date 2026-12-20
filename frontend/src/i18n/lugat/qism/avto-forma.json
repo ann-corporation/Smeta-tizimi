@@ -2,5 +2,17 @@
   "Raqam: obyektdagi keyingi bo‘sh raqam": { "ru": "Номер: следующий свободный номер по объекту", "en": "Number: next free number for the object" },
   "Oy: obyektning faol oyi": { "ru": "Месяц: активный месяц объекта", "en": "Month: the object's active month" },
   "Oy: bugungi oy": { "ru": "Месяц: текущий месяц", "en": "Month: current month" },
-  "o‘zgartirish mumkin": { "ru": "можно изменить", "en": "can be changed" }
+  "o‘zgartirish mumkin": { "ru": "можно изменить", "en": "can be changed" },
+  "Obyekt: ish joyingizdagi obyekt": { "ru": "Объект: объект вашего рабочего места", "en": "Object: the object in your workspace" },
+  "Obyekt: oxirgi so‘rovdagi obyekt": { "ru": "Объект: объект последней заявки", "en": "Object: the object of your last request" },
+  "Obyekt: yagona obyekt": { "ru": "Объект: единственный объект", "en": "Object: the only object" },
+  "Smetadagi material": { "ru": "Материал из сметы", "en": "Material from the estimate" },
+  "Smetadan tanlang…": { "ru": "Выберите из сметы…", "en": "Pick from the estimate…" },
+  "smetada qoldi: {n}": { "ru": "в смете осталось: {n}", "en": "left in the estimate: {n}" },
+  "Smeta materiallari yuklanmoqda…": { "ru": "Материалы сметы загружаются…", "en": "Loading estimate materials…" },
+  "Smeta bo‘yicha qoldiq: {n} {b}": { "ru": "Остаток по смете: {n} {b}", "en": "Estimate remainder: {n} {b}" },
+  "shuncha yozish": { "ru": "записать столько", "en": "use this amount" },
+  "Ombor kirimi tarixidan taklif": { "ru": "Предложение из истории прихода на склад", "en": "Suggestion from warehouse receipts" },
+  "Yetkazuvchi": { "ru": "Поставщик", "en": "Supplier" },
+  "Qo‘llash": { "ru": "Применить", "en": "Apply" }
 }
