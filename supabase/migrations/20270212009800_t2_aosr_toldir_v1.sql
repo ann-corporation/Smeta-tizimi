@@ -1,0 +1,239 @@
+-- 20270212009800 - AOSR qoralamasini o'zi to'ldirish: «ishlarni tanla -> tayyor qoralama».
+-- Yangi qoralama (faqat YANGI akt; mavjud/imzolangan aktlarga TEGILMAYDI) quyidagilarni ma'lumotdan o'zi oladi:
+--   * komissiya: t2_obyekt_imzochi (razdel -> obyekt -> loyiha merosi); registrda bo'lmagan rol uchun oxirgi aktdan (faqat zaxira);
+--   * ish boshlanishi / tugashi: bog'langan qatorlar fakt aktlarining eng erta / eng kech sanasi (bugundan keyin emas);
+--   * akt sanasi: oxirgi fakt sanasi, bo'lmasa bugun (Asia/Tashkent);
+--   * loyiha tashkiloti: loyihachi imzochisi, bo'lmasa oxirgi akt;
+--   * keyingi ishlar: smeta tartibidagi keyingi ish (bir ota ostida);
+--   * materiallar: ishning material/uskuna resurs qatorlaridan (fakt > 0). Sertifikat/pasport raqami uchun ma'lumot manbai YO'Q
+--     (ombor kirimida ham, material qatorida ham bunday ustun yo'q) - shuning uchun aktga yozilmaydi, o'ylab topilmaydi.
+--   * hali noma'lum bo'lgan maydonlar `yetishmaydi` ro'yxatida qaytadi (UI «N ta maydon yetishmaydi» deydi).
+-- Faqat t2_aosr_asos_qoralama_v1 o'zgaradi (yangi yordamchi: _t2_aosr_toldir_v1, service_role dan boshqaga yopiq). Pul/F-2/t2_qator ga TEGILMAYDI.
+-- Rollback: 20270212009800_t2_aosr_toldir_v1.rollback.sql (003100 dagi ta'rif qaytariladi).
+set local statement_timeout = '120s';
+
+create or replace function public._t2_aosr_toldir_v1(p_kompaniya_id bigint, p_obyekt_id bigint, p_qator_ids bigint[])
+returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  v_bugun date := (now() at time zone 'Asia/Tashkent')::date;
+  v_loyiha bigint; v_razdel bigint; v_ids bigint[]; v_n integer;
+  v_reg jsonb := '{}'::jsonb; v_rol text; v_i record; v_ord text[]; v_blank text; v_bor boolean := false;
+  v_ox record; v_oxk jsonb := '[]'::jsonb; v_e jsonb; v_el jsonb; v_maprol text; v_k jsonb := '[]'::jsonb; v_man jsonb := '{}'::jsonb;
+  v_yet jsonb := '[]'::jsonb; v_dan date; v_gacha date; v_sana date; v_lt text; v_keyingi text; v_mat text; v_maxt numeric; v_ota bigint;
+begin
+  select o.loyiha_id into v_loyiha from public.t2_obyekt o where o.id = p_obyekt_id and o.kompaniya_id = p_kompaniya_id;
+  if not found then return jsonb_build_object('ok', false, 'code', 'TOPILMADI'); end if;
+  select count(distinct x) into v_n from unnest(coalesce(p_qator_ids, '{}'::bigint[])) x;
+  -- Ishlar + ularning bevosita resurs qatorlari (fakt resursga ham yozilgan bo'lishi mumkin).
+  select coalesce(array_agg(distinct q.id), '{}'::bigint[]) into v_ids
+    from public.t2_qator q where q.obyekt_id = p_obyekt_id and (q.id = any (p_qator_ids) or q.ota_id = any (p_qator_ids));
+
+  -- Razdel: barcha tanlangan ishlar uchun bitta umumiy eng yaqin razdel bo'lsa shu (aks holda obyekt darajasi).
+  with recursive up(start_id, id, ota_id, tur, d) as (
+    select q.id, q.id, q.ota_id, q.tur, 0 from public.t2_qator q where q.id = any (p_qator_ids) and q.obyekt_id = p_obyekt_id
+    union all
+    select u.start_id, q.id, q.ota_id, q.tur, u.d + 1 from up u join public.t2_qator q on q.id = u.ota_id where u.tur is distinct from 'rz' and u.d < 64)
+  select case when count(distinct u.id) = 1 and count(distinct u.start_id) = v_n then min(u.id) end into v_razdel from up u where u.tur = 'rz';
+
+  -- Imzochilar: razdel -> obyekt -> loyiha (butun yozuv, maydonlar aralashtirilmaydi - t2_obyekt_imzochilar_v1 bilan bir xil).
+  foreach v_rol in array array['subpudratchi', 'pudratchi', 'texnadzor', 'loyihachi'] loop
+    select x.tashkilot, x.lavozim, x.fio, x.daraja into v_i from public.t2_obyekt_imzochi x
+     where x.rol = v_rol
+       and ((x.daraja = 'razdel' and v_razdel is not null and x.razdel_id = v_razdel and x.obyekt_id = p_obyekt_id)
+         or (x.daraja = 'obyekt' and x.obyekt_id = p_obyekt_id)
+         or (x.daraja = 'loyiha' and v_loyiha is not null and x.loyiha_id = v_loyiha))
+     order by case x.daraja when 'razdel' then 0 when 'obyekt' then 1 else 2 end limit 1;
+    if found then
+      v_bor := true;
+      v_reg := v_reg || jsonb_build_object(v_rol, jsonb_strip_nulls(jsonb_build_object('tashkilot', nullif(btrim(coalesce(v_i.tashkilot, '')), ''),
+        'lavozim', nullif(btrim(coalesce(v_i.lavozim, '')), ''), 'fio', nullif(btrim(coalesce(v_i.fio, '')), ''), 'daraja', v_i.daraja)));
+    end if;
+  end loop;
+
+  -- Zaxira: obyektning eng to'liq (FIO li) komissiyali, bekor qilinmagan oxirgi akti.
+  select a.komissiya, a.loyiha_tashkiloti, a.blank_varianti into v_ox from public.t2_aosr a
+   where a.obyekt_id = p_obyekt_id and a.holat <> 'bekor' and jsonb_typeof(a.komissiya) = 'array' and jsonb_array_length(a.komissiya) > 0
+   order by (select count(*) from jsonb_array_elements(a.komissiya) e where btrim(coalesce(e->>'fio', '')) <> '') desc, a.id desc limit 1;
+  if found then v_oxk := v_ox.komissiya; end if;
+
+  v_blank := case when v_bor then (case when v_reg ? 'subpudratchi' then 'subpudratchili' else 'subpudratchisiz' end)
+                  when v_ox.blank_varianti in ('subpudratchili', 'subpudratchisiz') then v_ox.blank_varianti else 'subpudratchisiz' end;
+  v_ord := case when v_blank = 'subpudratchili' then array['subpudratchi', 'pudratchi', 'texnadzor', 'loyihachi'] else array['pudratchi', 'texnadzor', 'loyihachi'] end;
+  foreach v_rol in array v_ord loop
+    v_maprol := case v_rol when 'pudratchi' then (case when v_blank = 'subpudratchili' then 'bosh_pudratchi' else 'smo' end) else v_rol end;
+    v_el := null;
+    if v_reg ? v_rol then
+      v_el := jsonb_build_object('rol', v_maprol) || ((v_reg->v_rol) - 'daraja');
+      v_man := v_man || jsonb_build_object(v_maprol, v_reg->v_rol->>'daraja');
+    else
+      select jsonb_build_object('rol', v_maprol) || jsonb_strip_nulls(jsonb_build_object('tashkilot', nullif(btrim(coalesce(e->>'tashkilot', '')), ''),
+          'lavozim', nullif(btrim(coalesce(e->>'lavozim', '')), ''), 'fio', nullif(btrim(coalesce(e->>'fio', '')), ''))) into v_el
+        from jsonb_array_elements(v_oxk) e
+       where e->>'rol' = v_maprol or (v_rol = 'pudratchi' and e->>'rol' in ('smo', 'bosh_pudratchi'))
+       order by (e->>'rol' = v_maprol) desc limit 1;
+      if v_el is not null then v_man := v_man || jsonb_build_object(v_maprol, 'oxirgi_akt'); end if;
+    end if;
+    if v_el is not null then v_k := v_k || jsonb_build_array(v_el); end if;
+    if v_el is null or btrim(coalesce(v_el->>'fio', '')) = '' then v_yet := v_yet || to_jsonb('komissiya.' || v_maprol); end if;
+  end loop;
+
+  -- Sanalar: fakt aktlari (t2_akt tur = 'fakt'); bugundan keyin bo'lmaydi (sana qorovuli).
+  select min(a.sana::date), max(a.sana::date) into v_dan, v_gacha
+    from public.t2_akt a join public.t2_akt_qator aq on aq.akt_id = a.id
+   where a.obyekt_id = p_obyekt_id and a.tur = 'fakt' and a.holat <> 'bekor' and a.sana is not null and aq.qator_id = any (v_ids);
+  if v_dan is not null then v_dan := least(v_dan, v_bugun); v_gacha := least(v_gacha, v_bugun); end if;
+  v_sana := coalesce(v_gacha, v_bugun);
+  if v_dan is null then v_yet := v_yet || to_jsonb('sanalar'::text); end if;
+
+  -- Loyiha tashkiloti.
+  v_lt := coalesce(nullif(v_reg->'loyihachi'->>'tashkilot', ''), nullif(btrim(coalesce(v_ox.loyiha_tashkiloti, '')), ''));
+  if v_lt is null then v_yet := v_yet || to_jsonb('loyiha_tashkiloti'::text); end if;
+
+  -- Keyingi ish: tanlangan ishlardan eng keyingisining (tartib) ota qatori ostidagi navbatdagi ish.
+  select q.tartib, q.ota_id into v_maxt, v_ota from public.t2_qator q
+   where q.id = any (p_qator_ids) and q.obyekt_id = p_obyekt_id and q.tur = 'bl' order by q.tartib desc nulls last, q.id desc limit 1;
+  if v_maxt is not null then
+    select left(btrim(h.nom), 300) into v_keyingi from public.t2_qator q
+      join public.t2_qator_holat h on h.qator_id = q.id and h.obyekt_id = p_obyekt_id and h.versiya_holat = 'faol'
+     where q.obyekt_id = p_obyekt_id and q.ota_id is not distinct from v_ota and q.tur = 'bl' and q.tartib > v_maxt
+       and not (q.id = any (p_qator_ids)) and btrim(coalesce(h.nom, '')) <> '' order by q.tartib, q.id limit 1;
+  end if;
+  if v_keyingi is null then v_yet := v_yet || to_jsonb('keyingi_ishlar'::text); end if;
+
+  -- Materiallar: ishlarning bevosita material/uskuna qatorlari (fakt > 0), bir xil nom+birlik jamlanadi.
+  select string_agg(z.s, '; ' order by z.mn) into v_mat from (
+    select min(h.qator_id) as mn,
+           btrim(h.nom) || ' — ' || trim(trailing '.' from trim(trailing '0' from round(sum(h.fakt_hajm), 3)::text)) || coalesce(' ' || nullif(btrim(h.birlik), ''), '') as s
+      from public.t2_qator_holat h join public.t2_qator q on q.id = h.qator_id
+     where h.obyekt_id = p_obyekt_id and h.versiya_holat = 'faol' and h.tur in ('mat', 'ob') and q.ota_id = any (p_qator_ids)
+       and coalesce(h.fakt_hajm, 0) > 0 and btrim(coalesce(h.nom, '')) <> ''
+     group by btrim(h.nom), btrim(h.birlik)) z;
+
+  return jsonb_build_object('ok', true, 'razdel_id', v_razdel, 'komissiya', v_k, 'blank_varianti', v_blank, 'komissiya_manba', v_man,
+    'boshlanish_sana', v_dan, 'tugash_sana', v_gacha, 'sana', v_sana, 'loyiha_tashkiloti', v_lt, 'keyingi_ishlar', v_keyingi,
+    'materiallar', v_mat, 'yetishmaydi', v_yet);
+end $$;
+revoke all on function public._t2_aosr_toldir_v1(bigint, bigint, bigint[]) from public, anon, authenticated;
+grant execute on function public._t2_aosr_toldir_v1(bigint, bigint, bigint[]) to service_role;
+
+create or replace function public.t2_aosr_asos_qoralama_v1(
+  p_actor_id bigint, p_kompaniya_id bigint, p_obyekt_id bigint, p_qator_ids bigint[], p_operation_id uuid, p_kim text default null,
+  p_hajm jsonb default null, p_parallel boolean default false)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_q bigint; h record; v_op uuid; v_id bigint; r jsonb; v_taklif numeric; v_n integer; v_raqam text; v_nom text; en jsonb;
+  poz public.t2_aosr_pozitsiya; v_hn numeric; v_rem numeric; v_rs numeric; v_ochiq record; v_b text; v_used numeric; v_bos integer;
+  v_yar jsonb := '[]'::jsonb; v_otk jsonb := '[]'::jsonb; v_ogoh jsonb := '[]'::jsonb; v_t jsonb; v_mal jsonb;
+begin
+  perform public._t2_tomon_azo(p_actor_id, p_kompaniya_id, 'taqdim');
+  if p_operation_id is null then
+    return jsonb_build_object('ok', false, 'code', 'OPERATION_KERAK', 'error', 'operation_id majburiy');
+  end if;
+  if not exists (select 1 from public.t2_obyekt where id = p_obyekt_id and kompaniya_id = p_kompaniya_id) then
+    return jsonb_build_object('ok', false, 'code', 'TOPILMADI', 'error', 'Obyekt topilmadi');
+  end if;
+  if coalesce(array_length(p_qator_ids, 1), 0) = 0 or array_length(p_qator_ids, 1) > 200 then
+    return jsonb_build_object('ok', false, 'code', 'QATOR_KERAK', 'error', '1 dan 200 tagacha qator tanlang');
+  end if;
+  if p_hajm is not null and jsonb_typeof(p_hajm) <> 'object' then
+    return jsonb_build_object('ok', false, 'code', 'HAJM_NOTOGRI', 'error', 'p_hajm {"<qator_id>": {hajm_natural, birlik, jami_natural, hajm}} ko''rinishida bo''lsin');
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('t2_aosr_raqam:' || p_obyekt_id::text, 0));
+  for v_q in select distinct x from unnest(p_qator_ids) x order by x loop
+    v_op := md5(p_operation_id::text || ':' || v_q::text)::uuid;
+    if exists (select 1 from public.t2_aosr where operation_id = v_op) then
+      v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'allaqachon');
+      continue;
+    end if;
+    select hh.qator_id, hh.tur, hh.kod, hh.nom, hh.fakt_hajm, p.tur as ota_tur into h
+      from public.t2_qator_holat hh
+      left join public.t2_qator p on p.id = hh.ota_id
+     where hh.qator_id = v_q and hh.obyekt_id = p_obyekt_id and hh.versiya_holat = 'faol';
+    if not found or h.tur = 'rz' then
+      v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'qator_yoq'); continue;
+    end if;
+    if h.tur in ('rs', 'mat', 'ob') and h.ota_tur = 'bl' then
+      v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'resurs_qatori'); continue;   -- АОСР ishga bog'lanadi, resursga emas
+    end if;
+    if coalesce(h.fakt_hajm, 0) <= 0 then
+      v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'fakt_yoq'); continue;
+    end if;
+    en := coalesce(p_hajm -> v_q::text, '{}'::jsonb);
+    if jsonb_typeof(en) <> 'object' then
+      v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'hajm_notogri'); continue;
+    end if;
+    v_b := nullif(btrim(coalesce(en->>'birlik', '')), '');
+    if en ? 'jami_natural' and jsonb_typeof(en->'jami_natural') = 'number' then
+      r := public._t2_aosr_pozitsiya_belgila_v1(p_kompaniya_id, v_q, (en->>'jami_natural')::numeric, v_b);
+      if (r->>'ok')::boolean is not true then
+        v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'jami_notogri', 'tafsilot', r->>'error'); continue;
+      end if;
+    end if;
+    -- bosqich: ikkinchi va keyingi aktlar RAD ETILMAYDI. Avvalgi akt yopilmagan bo'lsa - ogohlantirish; imzolash tartibi trigger bilan (AOSR_BOSQICH_KETMA).
+    select a.id, a.raqam into v_ochiq from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.holat = 'yangi'
+     where b.qator_id = v_q order by a.id limit 1;
+    if found then
+      v_ogoh := v_ogoh || jsonb_build_object('qator_id', v_q, 'ogohlantirish', 'keyingi bosqich: avvalgi akt yopilmaguncha bu aktni imzolab/tasdiqlab bo''lmaydi', 'aosr_id', v_ochiq.id, 'raqam', v_ochiq.raqam);
+    end if;
+    select greatest(coalesce(max(b.bosqich), 0), count(*)::integer) + 1 into v_bos from public.t2_aosr_bog b join public.t2_aosr a on a.id = b.aosr_id and a.holat <> 'bekor' where b.qator_id = v_q;
+    v_hn := null; v_b := null;
+    select * into poz from public.t2_aosr_pozitsiya where qator_id = v_q;
+    if found then
+      if nullif(btrim(coalesce(en->>'birlik', '')), '') is not null and lower(btrim(en->>'birlik')) <> lower(poz.birlik) then
+        v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'birlik_nomos', 'birlik', poz.birlik); continue;
+      end if;
+      v_used := public._t2_aosr_natural_ishlatilgan_v1(v_q);
+      v_rem := poz.jami_natural - v_used;
+      if v_rem <= 0 then v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'qoplangan'); continue; end if;
+      if jsonb_typeof(en->'hajm_natural') = 'number' then v_hn := (en->>'hajm_natural')::numeric; else v_hn := v_rem; end if;
+      if v_hn <= 0 then v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'hajm_notogri'); continue; end if;
+      if v_hn > v_rem then
+        v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'natural_ortiqcha', 'qoldiq_natural', v_rem, 'birlik', poz.birlik, 'sorandi', v_hn); continue;
+      end if;
+      v_rs := h.fakt_hajm - public._t2_aosr_ulush_ishlatilgan_v1(v_q);
+      v_taklif := least(round(v_hn / poz.jami_natural * h.fakt_hajm, 6), greatest(v_rs, 0));
+      v_b := poz.birlik;
+    else
+      if jsonb_typeof(en->'hajm_natural') = 'number' then
+        v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'pozitsiya_jami_yoq', 'tafsilot', 'jami_natural (+birlik) bering'); continue;
+      end if;
+      v_taklif := h.fakt_hajm - public._t2_aosr_ulush_ishlatilgan_v1(v_q);
+      if v_taklif <= 0.000001 then
+        v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'qoplangan'); continue;
+      end if;
+      if jsonb_typeof(en->'hajm') = 'number' then
+        if (en->>'hajm')::numeric <= 0 or (en->>'hajm')::numeric > v_taklif then
+          v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'hajm_ortiqcha', 'qoldiq', v_taklif); continue;
+        end if;
+        v_taklif := (en->>'hajm')::numeric;
+      end if;
+    end if;
+    select coalesce(max((substring(a.raqam from '^A-(\d+)$'))::integer), 0) + 1 into v_n from public.t2_aosr a where a.obyekt_id = p_obyekt_id and a.tur = 'aosr';
+    v_raqam := 'A-' || lpad(v_n::text, 4, '0');
+    v_nom := left(coalesce(nullif(btrim(h.nom), ''), nullif(btrim(h.kod), ''), 'qator ' || v_q::text), 300);
+    -- O'zi to'ldirish (yangi qoralama): komissiya, sanalar, loyiha tashkiloti, keyingi ish, materiallar. Xato bo'lsa qoralama baribir yaratiladi (bo'sh maydonlar bilan).
+    begin v_t := public._t2_aosr_toldir_v1(p_kompaniya_id, p_obyekt_id, array[v_q]);
+    exception when others then v_t := null; end;
+    if v_t is null or (v_t->>'ok')::boolean is not true then v_t := jsonb_build_object('sana', (now() at time zone 'Asia/Tashkent')::date); end if;
+    v_mal := jsonb_build_object('tur', 'aosr', 'raqam', v_raqam, 'ish_nomi', v_nom, 'sana', v_t->>'sana',
+                                'izoh', 'avto: slichitelniy asosi (hajm fakt jurnalidan taklif qilingan)')
+          || jsonb_strip_nulls(jsonb_build_object('boshlanish_sana', v_t->>'boshlanish_sana', 'tugash_sana', v_t->>'tugash_sana',
+               'komissiya', v_t->'komissiya', 'blank_varianti', v_t->>'blank_varianti', 'loyiha_tashkiloti', v_t->>'loyiha_tashkiloti',
+               'keyingi_ishlar', v_t->>'keyingi_ishlar', 'materiallar', v_t->>'materiallar'));
+    r := public.t2_aosr_yoz_v2(p_kompaniya_id, p_obyekt_id, v_mal, null, null, v_op, coalesce(p_kim, 'slichitelniy'));
+    if r is null or coalesce((r->>'ok')::boolean, false) is not true then
+      v_otk := v_otk || jsonb_build_object('qator_id', v_q, 'sabab', 'yozilmadi', 'tafsilot', left(coalesce(r::text, ''), 300)); continue;
+    end if;
+    v_id := (r->>'id')::bigint;
+    insert into public.t2_aosr_bog (aosr_id, qator_id, kompaniya_id, hajm, hajm_natural, birlik, bosqich) values (v_id, v_q, p_kompaniya_id, v_taklif, v_hn, v_b, v_bos)
+      on conflict (aosr_id, qator_id) do update set hajm = excluded.hajm, hajm_natural = excluded.hajm_natural, birlik = excluded.birlik, bosqich = excluded.bosqich;
+    v_yar := v_yar || jsonb_strip_nulls(jsonb_build_object('qator_id', v_q, 'aosr_id', v_id, 'raqam', v_raqam, 'hajm', v_taklif, 'bosqich', v_bos,
+                'hajm_natural', v_hn, 'birlik', v_b, 'qoldiq_natural', case when v_hn is null then null else v_rem - v_hn end,
+                'yetishmaydi', v_t->'yetishmaydi', 'yetishmaydi_soni', jsonb_array_length(coalesce(v_t->'yetishmaydi', '[]'::jsonb))));
+  end loop;
+  return jsonb_build_object('ok', true, 'yaratildi', v_yar, 'otkazildi', v_otk, 'ogohlantirish', v_ogoh);
+end $$;
+
+-- Ruxsatlar: imzo (8 argument) o'zgarmaydi; faqat service_role.
+revoke all on function public.t2_aosr_asos_qoralama_v1(bigint,bigint,bigint,bigint[],uuid,text,jsonb,boolean) from public, anon, authenticated;
+grant execute on function public.t2_aosr_asos_qoralama_v1(bigint,bigint,bigint,bigint[],uuid,text,jsonb,boolean) to service_role;

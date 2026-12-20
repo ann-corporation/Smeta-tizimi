@@ -43,6 +43,8 @@ export type AosrKirish = {
   ishNomi?: string | null;
   /** Obyekt nomi va joylashuvi (blank D9). */
   obyektNomi?: string | null;
+  /** Obyekt manzili (t2_obyekt.manzil): sarlavhada nomdan keyin chiqadi («наименование и место расположения объекта»). */
+  obyektManzil?: string | null;
   /** Yuqori o'ng burchakdagi qisqa obyekt/buyurtmachi yozuvi (blank I2). */
   sarlavhaObyekt?: string | null;
   /** 1-bo'lim: taqdim etilgan ishlar — har qator alohida band. */
@@ -135,6 +137,12 @@ export function aosrSana(iso: string | null | undefined): string {
 const CHIZIQ = '____________________________________________________________';
 const toza = (s: string | null | undefined): string => (s ?? '').trim();
 const yokiChiziq = (s: string | null | undefined): string => toza(s) || CHIZIQ;
+/** Obyekt nomi + manzili (manzil nomda allaqachon bo'lsa takrorlanmaydi). */
+export function obyektMatni(k: Pick<AosrKirish, 'obyektNomi' | 'obyektManzil'>): string {
+  const nom = toza(k.obyektNomi); const manzil = toza(k.obyektManzil);
+  if (!manzil || nom.toLocaleLowerCase('ru').includes(manzil.toLocaleLowerCase('ru'))) return nom;
+  return nom ? `${nom}, ${manzil}` : manzil;
+}
 
 /** Komissiya a'zosining matni: "Ф.И.О. — должность, организация". */
 export function azoMatni(a: AosrKomissiyaAzo): string {
@@ -204,7 +212,7 @@ function aosrVaraqYoz(wb: ExcelJS.Workbook, k: AosrKirish, nom: string, logoId: 
   r++;
   izoh('A', 'K', '(наименование работ)');
   yoz('A', 'C', 'выполненных в:');
-  yoz('D', 'K', yokiChiziq(k.obyektNomi), { qalin: true, tagChiziq: true, balandlik: bal(toza(k.obyektNomi), 65) });
+  yoz('D', 'K', yokiChiziq(obyektMatni(k)), { qalin: true, tagChiziq: true, balandlik: bal(obyektMatni(k), 65) });
   r++;
   izoh('D', 'K', '(наименование и место расположения объекта)');
   yoz('F', 'K', aosrSana(k.sana), { qalin: true, markaz: true });
@@ -339,7 +347,7 @@ function hajmVaraqYoz(wb: ExcelJS.Workbook, k: AosrKirish, nom: string): void {
   };
   sarlavha(`ПРИЛОЖЕНИЕ к АОСР № ${toza(k.raqam) || '____'}`);
   sarlavha('Исполнительная ведомость объёмов работ (расчёт объёма)', 11);
-  sarlavha(toza(k.obyektNomi) ? `Объект: ${toza(k.obyektNomi)}` : 'Объект: ________________', 10, false);
+  sarlavha(obyektMatni(k) ? `Объект: ${obyektMatni(k)}` : 'Объект: ________________', 10, false);
   sarlavha(`Работы: ${toza(k.ishNomi) || CHIZIQ.slice(0, 40)}`, 10, false);
   r++;
   const bosh = ['№', 'Наименование работ', 'Ед. изм.', 'Формула объёма', 'Размеры (по чертежу / обмерам)', 'Объём по журналу выполнения', 'Объём в акте'];
@@ -396,7 +404,7 @@ function labVaraqYoz(wb: ExcelJS.Workbook, k: AosrKirish, nom: string): void {
   };
   qator(`ПРИЛОЖЕНИЕ к АОСР № ${toza(k.raqam) || '____'}`, { qalin: true, olcham: 12, markaz: true, balandlik: 24 });
   qator('Лабораторные испытания и документы о качестве', { qalin: true, olcham: 11, markaz: true, balandlik: 22 });
-  qator(toza(k.obyektNomi) ? `Объект: ${toza(k.obyektNomi)}` : 'Объект: ________________');
+  qator(obyektMatni(k) ? `Объект: ${obyektMatni(k)}` : 'Объект: ________________');
   r++;
   let n = 0;
   if (lab?.beton) {

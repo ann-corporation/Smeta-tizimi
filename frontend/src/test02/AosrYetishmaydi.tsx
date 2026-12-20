@@ -9,7 +9,9 @@ import { sbAosrBogSaqla, sbFaktSanalarOl, type AosrCoverage } from '../api/t2-ao
 import { sbAosrYozV2, type AosrV2 } from '../api/t2-ijro';
 import { obyektImzochilarOl } from '../api/obyekt-imzochi';
 import { yangiOperationId } from '../api/supabase';
-import { qoralamaGuruhdan, sanaOraligi, type YetishmaydiGuruh } from '../lib/ijro-tayyorla';
+import { qoralamaGuruhdan, qoralamaYetishmaydi, sanaOraligi, type YetishmaydiGuruh } from '../lib/ijro-tayyorla';
+import { namunaAkt } from '../lib/aosr-zanjir';
+import { bugunToshkent } from '../lib/aosr-sana';
 import { toast } from '../umumiy/ui/Toast';
 import { t } from '../i18n/til';
 
@@ -37,23 +39,23 @@ export function AosrYetishmaydi({ kompaniyaId, obyektId, guruhlar, aktlar, onTay
     try {
       const barchaIds = ishli.flatMap((x) => [...x.ishlar.map((c) => c.qator_id), ...x.g.resurslar.filter((r) => x.ishlar.some((c) => c.qator_id === r.ishId)).map((r) => r.c.qator_id)]);
       const fakt = await sbFaktSanalarOl(obyektId, barchaIds);
-      const oxirgi = aktlar.find((a) => a.holat !== 'bekor');
+      const oxirgi = namunaAkt(aktlar);
       const sukut = oxirgi ? { komissiya: Array.isArray(oxirgi.komissiya) ? oxirgi.komissiya.map((k) => ({ ...k })) : undefined, blank: oxirgi.blank_varianti, loyihaTashkiloti: oxirgi.loyiha_tashkiloti } : undefined;
       let raqam = Math.max(0, ...raqamlari(aktlar));
-      let tayyor = 0; let xato = '';
+      let tayyor = 0; let xato = ''; let yetmaydi = 0;
       for (const { g, ishlar } of ishli) {
         const resurslar = g.resurslar.filter((r) => ishlar.some((c) => c.qator_id === r.ishId));
         const imzo = await obyektImzochilarOl(kompaniyaId, obyektId, g.razdelId).catch(() => null);
         const sanalar = sanaOraligi([...ishlar, ...resurslar.map((r) => r.c)].map((c) => c.qator_id), fakt.links, fakt.aktlar);
-        const malumot = qoralamaGuruhdan(g, ishlar, { raqam: String(raqam + 1), sanalar, imzochilar: imzo && imzo.ok ? imzo.natija.imzochilar : null, sukut });
+        const malumot = qoralamaGuruhdan(g, ishlar, { raqam: String(raqam + 1), sanalar, imzochilar: imzo && imzo.ok ? imzo.natija.imzochilar : null, sukut, bugun: bugunToshkent(), keyingiIshlar: g.keyingiIshlar });
         const r = await sbAosrYozV2({ kompaniyaId, obyektId, malumot, operationId: yangiOperationId() });
         if (!r.ok || !r.id) { xato = r.error || t('Xato'); break; }
         raqam++;
         const bog = await sbAosrBogSaqla([r.id], [...ishlar.map((c) => c.qator_id), ...resurslar.map((x) => x.c.qator_id)]);
         if (!bog.ok) { xato = bog.error || t('Xato'); break; }
-        tayyor++;
+        tayyor++; yetmaydi += qoralamaYetishmaydi(malumot).length;
       }
-      if (tayyor) toast(t('✓ {n} ta АОСР qoralamasi tayyor — tekshirib, o‘zingiz tasdiqlang', { n: tayyor }), 'ok');
+      if (tayyor) toast(t('✓ {n} ta АОСР qoralamasi tayyor — tekshirib, o‘zingiz tasdiqlang', { n: tayyor }) + (yetmaydi ? ' · ' + t('{n} ta maydon yetishmaydi', { n: yetmaydi }) : ''), 'ok');
       if (xato) toast(t('Qoralama tayyorlanmadi: {x}', { x: xato }), 'danger');
       onTayyor();
     } finally { setBand(false); }
