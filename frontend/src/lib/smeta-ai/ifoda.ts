@@ -34,8 +34,8 @@ function tokens(src: string): string[] {
   return out;
 }
 
-export function ifodaHisobla(src: string): { qiymat: string; ifoda: string } {
-  if (typeof src !== 'string' || !src.trim() || src.length > 300) throw new Error('IFODA_NOTOGRI');
+export function ifodaHisobla(src: string, maxLen = 300): { qiymat: string; ifoda: string } {
+  if (typeof src !== 'string' || !src.trim() || src.length > maxLen) throw new Error('IFODA_NOTOGRI');
   const t = tokens(src);
   let i = 0;
   const peek = () => t[i];

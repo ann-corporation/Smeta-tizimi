@@ -1,15 +1,110 @@
 {
-  "Smeta jadvali: tezkor kiritish": { "ru": "Таблица сметы: быстрый ввод", "en": "Estimate sheet: quick entry" },
-  "Tezkor kiritish: shifr yoki so‘z yozib ish qo‘shish (Enter — hajmga o‘tadi, hajmda Enter — qaytadi)": { "ru": "Быстрый ввод: шифр или слова, чтобы добавить работу (Enter — переход к объёму, Enter в объёме — возврат)", "en": "Quick entry: type a code or words to add a work (Enter jumps to the quantity, Enter in the quantity returns)" },
-  "Tezkor kiritish": { "ru": "Быстрый ввод", "en": "Quick entry" },
-  "Takliflar": { "ru": "Подсказки", "en": "Suggestions" },
-  "Shifr yoki so‘z yozing — Enter qo‘shadi (Alt+N)": { "ru": "Введите шифр или слова — Enter добавит (Alt+N)", "en": "Type a code or words — Enter adds (Alt+N)" },
-  "Ish qo‘shilmadi. Katalogni va bo‘limni tekshiring.": { "ru": "Работа не добавлена. Проверьте каталог и раздел.", "en": "The work was not added. Check the catalogue and the section." },
-  "{n} ta ish nusxalandi": { "ru": "Скопировано работ: {n}", "en": "{n} works copied" },
-  "Boshqa kompaniya ishlarini bu yerga qo‘yib bo‘lmaydi.": { "ru": "Работы другой компании нельзя вставить сюда.", "en": "Works of another company cannot be pasted here." },
-  "Buferdagi ma’lumot yaroqsiz — qo‘yilmadi.": { "ru": "Данные в буфере недействительны — не вставлено.", "en": "The clipboard data is invalid — nothing was pasted." },
-  "Avval bo‘lim yarating.": { "ru": "Сначала создайте раздел.", "en": "Create a section first." },
-  "Ctrl+C, Ctrl+X, Ctrl+V — belgilangan ishlarni nusxalash, qirqish va faol qatordan keyin qo‘yish.": { "ru": "Ctrl+C, Ctrl+X, Ctrl+V — копировать, вырезать отмеченные работы и вставить после активной строки.", "en": "Ctrl+C, Ctrl+X, Ctrl+V — copy, cut the marked works and paste them after the active row." },
-  "Ishlarni qo‘yish": { "ru": "Вставка работ", "en": "Paste works" },
-  "{n} ta ish qo‘yildi. Bir marta bekor qilish mumkin.": { "ru": "Вставлено работ: {n}. Можно отменить одним действием.", "en": "{n} works pasted. One undo reverts them." }
+  "Smeta jadvali: tezkor kiritish": {
+    "ru": "Таблица сметы: быстрый ввод",
+    "en": "Estimate sheet: quick entry"
+  },
+  "Tezkor kiritish: shifr yoki so‘z yozib ish qo‘shish (Enter — hajmga o‘tadi, hajmda Enter — qaytadi)": {
+    "ru": "Быстрый ввод: шифр или слова, чтобы добавить работу (Enter — переход к объёму, Enter в объёме — возврат)",
+    "en": "Quick entry: type a code or words to add a work (Enter jumps to the quantity, Enter in the quantity returns)"
+  },
+  "Tezkor kiritish": {
+    "ru": "Быстрый ввод",
+    "en": "Quick entry"
+  },
+  "Takliflar": {
+    "ru": "Подсказки",
+    "en": "Suggestions"
+  },
+  "Shifr yoki so‘z yozing — Enter qo‘shadi (Alt+N)": {
+    "ru": "Введите шифр или слова — Enter добавит (Alt+N)",
+    "en": "Type a code or words — Enter adds (Alt+N)"
+  },
+  "Ish qo‘shilmadi. Katalogni va bo‘limni tekshiring.": {
+    "ru": "Работа не добавлена. Проверьте каталог и раздел.",
+    "en": "The work was not added. Check the catalogue and the section."
+  },
+  "{n} ta ish nusxalandi": {
+    "ru": "Скопировано работ: {n}",
+    "en": "{n} works copied"
+  },
+  "Boshqa kompaniya ishlarini bu yerga qo‘yib bo‘lmaydi.": {
+    "ru": "Работы другой компании нельзя вставить сюда.",
+    "en": "Works of another company cannot be pasted here."
+  },
+  "Buferdagi ma’lumot yaroqsiz — qo‘yilmadi.": {
+    "ru": "Данные в буфере недействительны — не вставлено.",
+    "en": "The clipboard data is invalid — nothing was pasted."
+  },
+  "Avval bo‘lim yarating.": {
+    "ru": "Сначала создайте раздел.",
+    "en": "Create a section first."
+  },
+  "Ctrl+C, Ctrl+X, Ctrl+V — belgilangan ishlarni nusxalash, qirqish va faol qatordan keyin qo‘yish.": {
+    "ru": "Ctrl+C, Ctrl+X, Ctrl+V — копировать, вырезать отмеченные работы и вставить после активной строки.",
+    "en": "Ctrl+C, Ctrl+X, Ctrl+V — copy, cut the marked works and paste them after the active row."
+  },
+  "Ishlarni qo‘yish": {
+    "ru": "Вставка работ",
+    "en": "Paste works"
+  },
+  "{n} ta ish qo‘yildi. Bir marta bekor qilish mumkin.": {
+    "ru": "Вставлено работ: {n}. Можно отменить одним действием.",
+    "en": "{n} works pasted. One undo reverts them."
+  },
+  "Nom harf bilan boshlanadi, 30 belgigacha, x/х harfidan boshlanmaydi (u ko‘paytirish belgisi).": {
+    "ru": "Имя начинается с буквы, до 30 символов, не с x/х (это знак умножения).",
+    "en": "A name starts with a letter, up to 30 characters, not with x/х (that is the multiplication sign)."
+  },
+  "Bunday nom allaqachon bor.": {
+    "ru": "Такое имя уже есть.",
+    "en": "This name already exists."
+  },
+  "Formula noto‘g‘ri yoki natija manfiy / nolga bo‘lingan.": {
+    "ru": "Формула неверна, результат отрицательный или деление на ноль.",
+    "en": "The formula is wrong, the result is negative or divides by zero."
+  },
+  "Formulada noma’lum nom bor.": {
+    "ru": "В формуле неизвестное имя.",
+    "en": "The formula uses an unknown name."
+  },
+  "Nomlar bir-biriga aylanma bog‘langan.": {
+    "ru": "Имена ссылаются друг на друга по кругу.",
+    "en": "The names refer to each other in a cycle."
+  },
+  "Nomli hajmlar soni 100 tadan oshmasin.": {
+    "ru": "Именованных объёмов не больше 100.",
+    "en": "At most 100 named volumes."
+  },
+  "Nomni o‘zgartirib bo‘lmadi: uni ishlatayotgan hajm formulasi buziladi.": {
+    "ru": "Нельзя изменить имя: сломается формула объёма, которая его использует.",
+    "en": "Cannot change the name: a volume formula that uses it would break."
+  },
+  "Nomli hajmlar": {
+    "ru": "Именованные объёмы",
+    "en": "Named volumes"
+  },
+  "Nom bering (Ф1, Ф2 yoki so‘z) va formula yozing; hajm katagida “Ф1+Ф2*0,5” deb yozsangiz bo‘ladi. Nom o‘zgarsa, unga bog‘liq hajmlar o‘zi qayta hisoblanadi.": {
+    "ru": "Задайте имя (Ф1, Ф2 или слово) и формулу; в ячейке объёма можно писать «Ф1+Ф2*0,5». При изменении значения зависимые объёмы пересчитываются сами.",
+    "en": "Give a name (Ф1, Ф2 or a word) and a formula; a volume cell may say “Ф1+Ф2*0,5”. When a value changes, the volumes that depend on it recalculate by themselves."
+  },
+  "Nom": {
+    "ru": "Имя",
+    "en": "Name"
+  },
+  "Formula": {
+    "ru": "Формула",
+    "en": "Formula"
+  },
+  "Natija": {
+    "ru": "Результат",
+    "en": "Result"
+  },
+  "Nomni o‘chirish": {
+    "ru": "Удалить имя",
+    "en": "Delete the name"
+  },
+  "Nom qo‘shish": {
+    "ru": "Добавить имя",
+    "en": "Add a name"
+  }
 }
