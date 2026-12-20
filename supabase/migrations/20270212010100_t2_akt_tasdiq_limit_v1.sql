@@ -28,6 +28,11 @@
 --   2) _t2_akt_asl_aktlar_v1(akt) — tuzatish zanjiri (correction_of_akt_id + t2_akt_correction_link), faqat ichki.
 --   3) t2_akt_yarat (prod ta'rifi 20261114200000 + 2 ta qo'shimcha): operation_id bo'yicha advisory xact lock
 --      (bir xil operatsiya ketma-ket) va unique_violation (operation_id uchun) -> mavjud aktni «takror» qaytarish.
+--   4) Fakt UMUMAN kiritilmagan qator (fakt aktlarida qator yo'q): birinchi F-2 rad etilmaydi, javobga 'ogohlantirish' (fakt kiritilmagan;
+--      smetadan oshsa shuni ham) yoziladi; tasdiqlangan F-2 bor bo'lsa eski qoida bo'yicha rad. Fakt ataylab 0 qatorda qat'iy qoida.
+--   5) Tuzatishda asl akt hali tasdiqlangan: DB da asl aktni superseded/bekor qiladigan kod YO'Q (approved->superseded o'tishi ham yo'q;
+--      prodda 14 tuzatishdan 11 tasining asli qo'lda bekor qilingan, 3 tasida tasdiqlangan qolgan) -> rad etilmaydi (jarayon buzilmasin),
+--      hajm ayiriladi va ogohlantirish: «asl akt hali tasdiqlangan, hajm ikki marta sanaladi».
 -- Pul formulasi o'zgarmadi. Mavjud aktlar o'zgarmaydi. Yangi jadval/indeks yo'q.
 -- Qo'llashdan oldin prod tanasi (md5) tekshiriladi; mos kelmasa to'xtaydi.
 -- Rollback: .rollback.sql (eski tanalar aynan).
@@ -69,13 +74,15 @@ language sql stable security definer set search_path = public, pg_temp as $$
   select id from anc where id <> p_akt_id
 $$;
 revoke all on function public._t2_akt_asl_aktlar_v1(bigint) from public, anon, authenticated;
+-- yadro bilan bir xil ACL (prodda yadro: postgres + service_role): service_role to'g'ridan-to'g'ri chaqirsa ham ruxsat xatosi chiqmasin.
+grant execute on function public._t2_akt_asl_aktlar_v1(bigint) to service_role;
 
 -- ───────────── 2. Tasdiqlash yadrosi ─────────────
 create or replace function public._t2_akt_tasdiqlash_yadro_v1(p_akt_id bigint, p_kutilgan_versiya integer, p_kim text, p_operation_id uuid)
 returns jsonb language plpgsql set search_path to 'public', 'pg_temp' as $function$
 declare
   v_akt t2_akt%rowtype; v_buzilish jsonb; v_narxsiz int;
-  v_qatorlar bigint[]; v_son int; v_royxat text;
+  v_qatorlar bigint[]; v_son int; v_matn text[]; v_fy text[]; v_sm text[]; v_as text[]; v_ogoh jsonb; v_asl_ids bigint[];
 begin
   select * into v_akt from t2_akt where id = p_akt_id for update;
   if not found then
@@ -105,8 +112,8 @@ begin
   if v_akt.tur = 'fakt' then
     -- Fakt: t2_qator_holat.fakt_hajm qoralamani (shu aktni) o'zi sanaydi — avvalgi qoida, qator bo'yicha takrorsiz.
     select jsonb_agg(jsonb_build_object('qator_id',t.qator_id,'nom',t.nom,'jami',t.bor,'chegara',t.chegara) order by t.qator_id),
-           count(*), string_agg(format('«%s» (№%s)', left(coalesce(t.nom,'?'),60), t.qator_id), '; ' order by t.qator_id)
-      into v_buzilish, v_son, v_royxat
+           count(*), array_agg(format('«%s» (№%s)', left(coalesce(t.nom,'?'),60), t.qator_id) order by t.qator_id)
+      into v_buzilish, v_son, v_matn
     from (
       select h.id as qator_id, h.nom, h.fakt_hajm bor, h.smeta_hajm chegara
       from t2_qator_holat h
@@ -117,40 +124,79 @@ begin
     if v_buzilish is not null then
       return jsonb_build_object('ok',false,'sabab','invariant',
         'xabar','Faktni tasdiqlab bo''lmaydi: '||v_son||' qatorda fakt smeta hajmidan oshadi yoki ishorasi qarama-qarshi: '
-                ||v_royxat||'.',
+                ||array_to_string(v_matn[1:5], '; ')||case when v_son>5 then '; yana '||(v_son-5)||' ta' else '' end||'.',
         'buzilish',v_buzilish,
         'maslahat','Hajmlarni kamaytiring yoki hujjatni bekor qiling.');
     end if;
   else
     -- F-2: jami = tasdiqlangan (asl aktlarsiz) + SHU aktning o'z hajmi, qator bo'yicha yig'indi. Fakt dan oshsa rad;
     -- lekin akt qatorni limitga yaqinlashtirsa (minus akt, tuzatish) o'tadi — tarixiy oshiq qatorlar bloklanmaydi.
+    -- FAKT UMUMAN KIRITILMAGAN qator (fakt aktlarida bitta ham qator yo'q, hosila emas): tasdiqlangan F-2 bor bo'lsa avvalgidek RAD;
+    -- yo'q bo'lsa birinchi F-2 o'tadi, lekin javobga 'ogohlantirish' yoziladi (egasi qarorigacha qattiqlashtirilmaydi).
+    -- Fakt 0 deb ATAYLAB kiritilgan qator (fakt qatorlari bor) — faktli qator: qat'iy qoida.
+    -- Tuzatishda asl akt hali tasdiqlangan bo'lsa: hajm ayiriladi (haqiqiy almashtirish), lekin ogohlantiriladi.
     select jsonb_agg(jsonb_build_object('qator_id',t.qator_id,'nom',t.nom,'jami',t.keyin,'chegara',t.chegara,
-                                        'tasdiqlangan',t.oldin,'shu_hujjat',t.own) order by t.qator_id),
-           count(*), string_agg(format('«%s» (№%s): tasdiqlangan %s + shu hujjat %s = %s, fakt %s',
-                  left(coalesce(t.nom,'?'),60), t.qator_id, trim_scale(round(t.oldin,4)), trim_scale(round(t.own,4)),
-                  trim_scale(round(t.keyin,4)), trim_scale(round(t.chegara,4))), '; ' order by t.qator_id)
-      into v_buzilish, v_son, v_royxat
+                                        'tasdiqlangan',t.oldin,'shu_hujjat',t.own) order by t.qator_id) filter (where t.rad),
+           count(*) filter (where t.rad),
+           array_agg(format('«%s» (№%s): tasdiqlangan %s + shu hujjat %s = %s, fakt %s', left(coalesce(t.nom,'?'),60), t.qator_id,
+                  trim_scale(round(t.oldin,4)), trim_scale(round(t.own,4)), trim_scale(round(t.keyin,4)), trim_scale(round(t.chegara,4)))
+                  order by t.qator_id) filter (where t.rad),
+           array_agg(format('«%s» (№%s)', left(coalesce(t.nom,'?'),60), t.qator_id) order by t.qator_id) filter (where t.w_fakt),
+           array_agg(format('«%s» (№%s): jami %s, smeta %s', left(coalesce(t.nom,'?'),60), t.qator_id,
+                  trim_scale(round(t.keyin,4)), trim_scale(round(t.smeta,4))) order by t.qator_id) filter (where t.w_smeta),
+           array_agg(format('«%s» (№%s)', left(coalesce(t.nom,'?'),60), t.qator_id) order by t.qator_id) filter (where t.w_asl),
+           jsonb_agg(jsonb_build_object('qator_id',t.qator_id,'nom',t.nom,'jami',t.keyin,'smeta',t.smeta,
+                       'sabablar', to_jsonb(array_remove(array[case when t.w_fakt then 'fakt_kiritilmagan' end,
+                                                               case when t.w_smeta then 'smetadan_oshadi' end,
+                                                               case when t.w_asl then 'asl_akt_tasdiqlangan' end], null))) order by t.qator_id)
+                  filter (where t.w_fakt or t.w_asl)
+      into v_buzilish, v_son, v_matn, v_fy, v_sm, v_as, v_ogoh
     from (
-      select h.id as qator_id, h.nom, h.fakt_hajm chegara, o.own,
-             h.f2_hajm - coalesce(r.q,0) as oldin,
-             h.f2_hajm - coalesce(r.q,0) + o.own as keyin
-      from (select aq.qator_id, coalesce(sum(coalesce(aq.certified_quantity, aq.hajm)),0) own
-              from t2_akt_qator aq where aq.akt_id = p_akt_id and aq.qator_id is not null group by aq.qator_id) o
-      join t2_qator_holat h on h.id = o.qator_id and h.obyekt_id = v_akt.obyekt_id
-      left join (select aq.qator_id, sum(coalesce(aq.certified_quantity, aq.hajm)) q
-                   from t2_akt_qator aq join t2_akt a on a.id = aq.akt_id
-                  where aq.akt_id in (select public._t2_akt_asl_aktlar_v1(p_akt_id))
-                    and a.tur = 'f2' and a.holat = 'tasdiqlangan' group by aq.qator_id) r on r.qator_id = o.qator_id
-    ) t
-    where t.chegara is not null
-      and (abs(t.keyin) > abs(t.chegara)+0.000001 or t.keyin*t.chegara < 0)
-      and not ((abs(t.oldin) > abs(t.chegara)+0.000001 or t.oldin*t.chegara < 0) and abs(t.keyin) <= abs(t.oldin)+0.000001);
+      select y.*,
+             (not y.rad and y.fakt_yoq and y.own <> 0) as w_fakt,
+             (not y.rad and y.fakt_yoq and y.own <> 0 and y.smeta is not null
+                and (abs(y.keyin) > abs(y.smeta)+0.000001 or y.keyin*y.smeta < 0)) as w_smeta,
+             (not y.rad and y.asl_q <> 0) as w_asl
+        from (
+          select x.*,
+                 case when x.fakt_yoq then abs(x.f2raw) > 0.000001
+                      else x.chegara is not null
+                           and (abs(x.keyin) > abs(x.chegara)+0.000001 or x.keyin*x.chegara < 0)
+                           and not ((abs(x.oldin) > abs(x.chegara)+0.000001 or x.oldin*x.chegara < 0) and abs(x.keyin) <= abs(x.oldin)+0.000001)
+                 end as rad
+            from (
+              select h.id as qator_id, h.nom, h.fakt_hajm chegara, h.smeta_hajm smeta, o.own, h.f2_hajm f2raw,
+                     h.f2_hajm - coalesce(r.q,0) as oldin, h.f2_hajm - coalesce(r.q,0) + o.own as keyin, coalesce(r.q,0) as asl_q,
+                     (h.fakt_manbasi = 'DIRECT' and not exists (select 1 from t2_akt_qator fq join t2_akt fa on fa.id = fq.akt_id
+                                                                   where fq.qator_id = h.id and fa.tur = 'fakt' and fa.holat <> 'bekor')) as fakt_yoq
+                from (select aq.qator_id, coalesce(sum(coalesce(aq.certified_quantity, aq.hajm)),0) own
+                        from t2_akt_qator aq where aq.akt_id = p_akt_id and aq.qator_id is not null group by aq.qator_id) o
+                join t2_qator_holat h on h.id = o.qator_id and h.obyekt_id = v_akt.obyekt_id
+                left join (select aq.qator_id, sum(coalesce(aq.certified_quantity, aq.hajm)) q
+                             from t2_akt_qator aq join t2_akt a on a.id = aq.akt_id
+                            where aq.akt_id in (select public._t2_akt_asl_aktlar_v1(p_akt_id))
+                              and a.tur = 'f2' and a.holat = 'tasdiqlangan' group by aq.qator_id) r on r.qator_id = o.qator_id
+            ) x
+        ) y
+    ) t;
     if v_buzilish is not null then
       return jsonb_build_object('ok',false,'sabab','invariant',
         'xabar','F-2 ni tasdiqlab bo''lmaydi: '||v_son||' qatorda F-2 hajmi faktdan oshadi (shu hujjat bilan birga): '
-                ||v_royxat||'.',
+                ||array_to_string(v_matn[1:5], '; ')||case when v_son>5 then '; yana '||(v_son-5)||' ta' else '' end||'.',
         'buzilish',v_buzilish,
         'maslahat','Hujjatdagi hajmni kamaytiring, avval faktni kiriting yoki ortiqcha F-2 ni bekor qiling.');
+    end if;
+    if v_ogoh is not null then
+      select coalesce(array_agg(a.id order by a.id), '{}') into v_asl_ids
+        from t2_akt a where a.id in (select public._t2_akt_asl_aktlar_v1(p_akt_id)) and a.tur = 'f2' and a.holat = 'tasdiqlangan';
+      v_ogoh := jsonb_build_object('qatorlar', v_ogoh, 'xabar', trim(both ' ' from
+        case when v_fy is not null then 'Fakt kiritilmagan, solishtirib bo''lmadi ('||array_length(v_fy,1)||' qator: '
+                ||array_to_string(v_fy[1:5], '; ')||case when array_length(v_fy,1)>5 then '; yana '||(array_length(v_fy,1)-5)||' ta' else '' end||'). ' else '' end
+        || case when v_sm is not null then 'Fakt yo''q qatorda jami F-2 smeta hajmidan oshadi ('||array_length(v_sm,1)||' qator: '
+                ||array_to_string(v_sm[1:5], '; ')||case when array_length(v_sm,1)>5 then '; yana '||(array_length(v_sm,1)-5)||' ta' else '' end||'). ' else '' end
+        || case when v_as is not null then 'Asl akt (№'||array_to_string(v_asl_ids, ', №')||') hali tasdiqlangan: hajm ikki marta sanaladi ('||array_length(v_as,1)
+                ||' qator: '||array_to_string(v_as[1:5], '; ')||case when array_length(v_as,1)>5 then '; yana '||(array_length(v_as,1)-5)||' ta' else '' end
+                ||'). Asl aktni bekor qiling. ' else '' end));
     end if;
   end if;
 
@@ -166,9 +212,11 @@ begin
     'toliq',(v_narxsiz=0),
     'izoh', case when v_narxsiz>0
                  then v_narxsiz||' qatorda narx yo''q — JAMI TO''LIQ EMAS, lekin hujjat tasdiqlandi.'
-                 else 'Tasdiqlandi.' end);
+                 else 'Tasdiqlandi.' end)
+    || case when v_ogoh is not null then jsonb_build_object('ogohlantirish', v_ogoh) else '{}'::jsonb end;
 end $function$;
 revoke all on function public._t2_akt_tasdiqlash_yadro_v1(bigint, integer, text, uuid) from public, anon, authenticated;
+grant execute on function public._t2_akt_tasdiqlash_yadro_v1(bigint, integer, text, uuid) to service_role; -- prod ACL bilan bir xil
 
 -- ───────────── 3. t2_akt_yarat: bir xil operation_id poygasi ─────────────
 CREATE OR REPLACE FUNCTION public.t2_akt_yarat(p_obyekt_id bigint, p_tur text, p_oy date, p_qatorlar jsonb, p_raqam text DEFAULT NULL::text, p_operation_id uuid DEFAULT NULL::uuid, p_manba text DEFAULT 'frontend'::text, p_kim text DEFAULT NULL::text, p_majburiy boolean DEFAULT false)

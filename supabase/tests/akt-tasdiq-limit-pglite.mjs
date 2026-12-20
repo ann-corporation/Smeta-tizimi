@@ -179,8 +179,43 @@ try {
   // G
   assert.equal(yangi.G1.ok, true, 'G: fakt 90 <= smeta 100 o\'tadi'); assert.ok(xabarOk(yangi.G2) && /Faktni tasdiqlab/.test(yangi.G2.xabar), 'G: fakt 110 > smeta 100 rad');
   // H: fakt kiritilmagan qator
-  assert.ok(xabarOk(yangi.H), 'H: fakti yo\'q qatorga F-2 tasdiqlanmaydi (fakt=0)');
-  assert.equal(eski.H.ok, true, 'H: eski yadro o\'tkazgan edi (egasi qarori kerak)');
+  // H (yangi): fakt umuman kiritilmagan qatorda birinchi F-2 o'tadi, lekin ogohlantirish bilan
+  assert.equal(yangi.H.ok, true, 'H: fakt umuman kiritilmagan qatorda birinchi F-2 rad etilmaydi');
+  assert.deepEqual(yangi.H.ogohlantirish.qatorlar[0].sabablar, ['fakt_kiritilmagan']); assert.match(yangi.H.ogohlantirish.xabar, /Fakt kiritilmagan, solishtirib bo'lmadi/);
+  assert.equal(yangi.A1.ogohlantirish, undefined, 'faktli qatorda ogohlantirish kaliti yo\'q (javob avvalgidek)');
+  assert.ok(yangi.D2.ogohlantirish?.qatorlar[0].sabablar.includes('asl_akt_tasdiqlangan') && /hali tasdiqlangan: hajm ikki marta sanaladi/.test(yangi.D2.ogohlantirish.xabar), 'D: asl akt tasdiqlangan qolsa ogohlantiriladi (jim emas)');
+  // I: fakt yo'q qatorda ikkinchi F-2 (tasdiqlangan F-2 bor, fakt 0) avvalgidek RAD
+  { const r = await qator(100); const i1 = await akt('f2', 'qoralama', [[r, 5]]); assert.equal((await ap(i1)).ok, true);
+    const i2 = await akt('f2', 'qoralama', [[r, 1]]); const x = await ap(i2); assert.ok(xabarOk(x), 'I: fakt yo\'q, tasdiqlangan F-2 bor -> rad (eski xulq bo\'shatilmadi)');
+  }
+  // J: fakt 0 deb ATAYLAB kiritilgan (fakt qatorlari bor, yig'indi 0) - umuman kiritilmagan emas: qat'iy qoida
+  { const r = await qator(100); await akt('fakt', 'qoralama', [[r, 5], [r, -5]]); assert.equal((await hq(r)).fakt, 0);
+    const j = await akt('f2', 'qoralama', [[r, 5]]); const x = await ap(j); assert.ok(xabarOk(x), 'J: ataylab 0 fakt qatorda F-2 rad'); assert.equal(x.ogohlantirish, undefined); }
+  // K: fakt yo'q va jami smeta hajmidan oshadi -> o'tadi, lekin ogohlantirishga yoziladi
+  { const r = await qator(3); const k = await akt('f2', 'qoralama', [[r, 5]]); const x = await ap(k);
+    assert.equal(x.ok, true); assert.deepEqual(x.ogohlantirish.qatorlar[0].sabablar, ['fakt_kiritilmagan', 'smetadan_oshadi']); assert.match(x.ogohlantirish.xabar, /smeta hajmidan oshadi/); }
+  // M: xabarda ko'pi bilan 5 qator + «yana N ta»; buzilish to'liq
+  { const rs = []; for (let n = 0; n < 7; n++) { const r = await qator(100); await fakt(r, 1); rs.push(r); }
+    const m = await akt('f2', 'qoralama', rs.map((r) => [r, 2])); const x = await ap(m);
+    assert.ok(xabarOk(x)); assert.equal(x.buzilish.length, 7); assert.match(x.xabar, /yana 2 ta/); assert.equal((x.xabar.match(/№/g) || []).length, 5, 'xabarda 5 qator'); }
+  // N: rollar - haqiqiy chaqiruv yo'li (service_role -> invoker o'ram -> definer -> yadro) va to'g'ridan-to'g'ri chaqiruv
+  await db.exec(`grant usage on schema public to service_role, anon, authenticated; grant all on all tables in schema public to service_role;
+    grant all on all sequences in schema public to service_role;
+    create function public._w_definer(a bigint) returns jsonb language plpgsql security definer set search_path = public as $w$ begin return public._t2_akt_tasdiqlash_yadro_v1(a, null, 'actor:1', null); end $w$;
+    create function public._w_invoker(a bigint) returns jsonb language plpgsql set search_path = public as $w$ begin return public._w_definer(a); end $w$;
+    revoke all on function public._w_definer(bigint), public._w_invoker(bigint) from public; grant execute on function public._w_invoker(bigint), public._w_definer(bigint) to service_role;`);
+  const rolda = async (rol, sql, p) => { await db.exec(`set role ${rol}`); try { return (await q(sql, p))[0].r; } finally { await db.exec('reset role'); } };
+  { const r = await qator(100); await fakt(r, 10); const n1 = await akt('f2', 'qoralama', [[r, 10]]); const n2 = await akt('f2', 'qoralama', [[r, 10]]); const n3 = await akt('f2', 'qoralama', [[r, 10]]);
+    assert.equal((await rolda('service_role', 'select public._w_invoker($1) r', [n1])).ok, true, 'N: service_role -> invoker o\'ram -> definer -> yadro: ruxsat xatosi yo\'q');
+    assert.ok(xabarOk(await rolda('service_role', 'select public._w_invoker($1) r', [n2])), 'N: o\'sha yo\'lda limit ishlaydi');
+    // to'g'ridan-to'g'ri (prod ACL: service_role yadroga ega) - yordamchiga ham ega bo'lishi shart
+    assert.ok(xabarOk(await rolda('service_role', `select public._t2_akt_tasdiqlash_yadro_v1($1,null,'u',null) r`, [n3])), 'N: service_role yadroni to\'g\'ridan chaqiradi');
+    await db.exec('revoke execute on function public._t2_akt_asl_aktlar_v1(bigint) from service_role');
+    await assert.rejects(rolda('service_role', `select public._t2_akt_tasdiqlash_yadro_v1($1,null,'u',null) r`, [n3]), /permission denied for function _t2_akt_asl_aktlar_v1/, 'QIZIL: yordamchiga grant bo\'lmasa to\'g\'ridan chaqiruv yiqiladi');
+    assert.ok(xabarOk(await rolda('service_role', 'select public._w_invoker($1) r', [n3])), 'definer yo\'li grantga bog\'liq emas');
+    await db.exec('grant execute on function public._t2_akt_asl_aktlar_v1(bigint) to service_role');
+    for (const rol of ['anon', 'authenticated']) await assert.rejects(rolda(rol, `select public._t2_akt_tasdiqlash_yadro_v1($1,null,'u',null) r`, [n3]), /permission denied for function/, rol + ' yadroga ega emas');
+    await assert.rejects(rolda('anon', 'select public._t2_akt_asl_aktlar_v1(1) r'), /permission denied/); }
   console.log('YASHIL: A (ikki 10 lik) 2-chi rad; B, C, D, E, F, G, H kutilgan natija');
 
   // ───────── 3. Qulf tartibi, huquqlar, imzo ─────────
