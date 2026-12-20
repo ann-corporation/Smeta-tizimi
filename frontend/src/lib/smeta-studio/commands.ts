@@ -3,7 +3,7 @@
  * draft only through `applyCommand`; invalid commands throw a stable error code and leave
  * the previous document untouched.
  */
-import { normDec, type EstimateContext, type EstimateDoc, type EstimateRates, type Occurrence, type PriceChoice, type PriceJustification, type RecipeSnapshot,
+import { normDec, type NamedVolume, type EstimateContext, type EstimateDoc, type EstimateRates, type Occurrence, type PriceChoice, type PriceJustification, type RecipeSnapshot,
   type Section, type Substitution, type UnitBasis, type WorkCoefficient, type WorkSource } from './model';
 
 const DOC_TYPES = ['CATALOG', 'EXCHANGE', 'PRICE_LIST', 'COMMERCIAL_OFFER', 'COMPANY_ESTIMATE', 'LABOUR_HOUR', 'MACHINE_HOUR', 'MANUAL', 'INTERNET'];
@@ -47,6 +47,12 @@ export type StudioCommand =
   /** «добавлять» (plus, default) or «исключать» (minus) position. */
   | { type: 'SET_SIGN'; occurrenceId: string; minus: boolean }
   | { type: 'SET_QUANTITY'; occurrenceId: string; quantity: string | null }
+  /** Volume typed as a formula over named volumes ("Ф1+Ф2*0,5"): the number is resolved here, the text is kept. null = keep the number, drop the formula. */
+  | { type: 'SET_QUANTITY_FORMULA'; occurrenceId: string; formula: string | null }
+  /** The estimate's named volumes (whole list); works whose formulas use them are recalculated in the same step. */
+  | { type: 'SET_VOLUMES'; volumes: NamedVolume[] }
+  /** Renames one named volume; every formula (other volumes and works) that refers to it is rewritten in the same step. */
+  | { type: 'RENAME_VOLUME'; from: string; to: string }
   | { type: 'SET_BASIS'; occurrenceId: string; basis: UnitBasis }
   | { type: 'MOVE_OCCURRENCE'; occurrenceId: string; sectionId: string; index?: number }
   | { type: 'REMOVE_OCCURRENCE'; occurrenceId: string }
@@ -67,7 +73,17 @@ const clone = <T,>(v: T): T => structuredClone(v);
 
 import { NAKRUTKA_KATLAR } from '../nakrutka-podval';
 import { podvalTekshir } from '../nakrutka-konstruktor';
-const materialOf = (v: string | null | undefined) => { const s = String(v ?? '').trim(); return s ? s.slice(0, 300) : null; };
+import { evalWithNames, renameInFormula, resolveVolumes, VolumeError } from './named-volumes';
+/** Throws the stable VOLUME_* code of the first problem in the list. */
+function volumesOf(list: NamedVolume[]) {
+  try { return resolveVolumes(list); } catch (e) { return fail(e instanceof VolumeError ? e.code : 'VOLUME_FORMULA_INVALID'); }
+}
+/** The number a formula gives with the document's current named volumes. */
+function formulaQuantity(doc: EstimateDoc, formula: string): string {
+  const values = doc.volumes?.length ? volumesOf(doc.volumes) : new Map<string, string>();
+  try { return evalWithNames(formula, values); } catch (e) { return fail(e instanceof VolumeError ? e.code : 'QUANTITY_INVALID'); }
+}
+const materialOf =(v: string | null | undefined) => { const s = String(v ?? '').trim(); return s ? s.slice(0, 300) : null; };
 const COEF_SCOPES = ['ALL', 'ЧЕЛ', 'МАШ', 'ЧЕЛ+МАШ', 'МАТ'];
 /** A coefficient needs a positive value (≤ 10), a known scope, a name and its normative basis. */
 function coefficientOf(c: WorkCoefficient): WorkCoefficient {
@@ -255,7 +271,50 @@ export function applyCommand(input: EstimateDoc, cmd: StudioCommand): EstimateDo
     }
     case 'SET_QUANTITY': {
       const q = cmd.quantity == null || cmd.quantity === '' ? null : normDec(cmd.quantity, 'QUANTITY_INVALID');
-      w.occ(cmd.occurrenceId).quantity = q;
+      const o = w.occ(cmd.occurrenceId);
+      o.quantity = q;
+      // A hand-typed number replaces any formula.
+      delete o.quantityFormula;
+      break;
+    }
+    case 'SET_QUANTITY_FORMULA': {
+      const o = w.occ(cmd.occurrenceId);
+      if (cmd.formula == null) { delete o.quantityFormula; break; }
+      const text = String(cmd.formula).trim();
+      if (!text || text.length > 500) fail('QUANTITY_INVALID');
+      o.quantity = formulaQuantity(doc, text);
+      o.quantityFormula = text;
+      break;
+    }
+    case 'RENAME_VOLUME': {
+      const list = doc.volumes ?? [];
+      const at = list.findIndex(v => v.name.toLowerCase() === String(cmd.from ?? '').trim().toLowerCase());
+      if (at < 0) fail('VOLUME_UNDEFINED');
+      const to = String(cmd.to ?? '').trim();
+      const next = list.map((v, i) => ({ name: i === at ? to : v.name, formula: renameInFormula(v.formula, list[at].name, to) }));
+      volumesOf(next); // name rules, duplicates (another volume already called so), cycles
+      doc.volumes = next;
+      for (const o of Object.values(doc.occurrences)) {
+        if (!o.quantityFormula) continue;
+        const f = renameInFormula(o.quantityFormula, list[at].name, to);
+        if (f === o.quantityFormula) continue;
+        const c = w.occ(o.id);
+        c.quantityFormula = f;
+        c.quantity = formulaQuantity(doc, f);
+      }
+      break;
+    }
+    case 'SET_VOLUMES': {
+      if (!Array.isArray(cmd.volumes)) fail('VOLUME_FORMULA_INVALID');
+      const list = cmd.volumes.map(v => ({ name: String(v?.name ?? '').trim(), formula: String(v?.formula ?? '').trim() }));
+      volumesOf(list);
+      if (list.length) doc.volumes = list; else delete doc.volumes;
+      // Dependents are recalculated in the same step; a formula that no longer resolves rejects the whole command.
+      for (const o of Object.values(doc.occurrences)) {
+        if (!o.quantityFormula) continue;
+        const q = formulaQuantity(doc, o.quantityFormula);
+        if (q !== o.quantity) w.occ(o.id).quantity = q;
+      }
       break;
     }
     case 'SET_BASIS': { const b = basisOf(cmd.basis); w.occ(cmd.occurrenceId).basis = b; break; }

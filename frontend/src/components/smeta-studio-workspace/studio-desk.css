@@ -149,9 +149,9 @@
 
 /* Smeta hujjati: jadval */
 .studio-worksheet { border: 0 !important; border-radius: 0 !important; padding: 0 !important; display: flex; flex-direction: column; gap: 0 !important; background: transparent !important; }
-.studio-worksheet > div:first-child { padding: var(--space-2) var(--space-3) !important; margin: 0; }
+.studio-worksheet > .studio-sheet-head { padding: var(--space-2) var(--space-3) !important; margin: 0; }
 .studio-worksheet h2 { display: none; }
-.studio-worksheet > p:nth-child(2) { display: none; }
+.studio-worksheet > p.studio-hint { display: none; }
 .studio-worksheet input.studio-search { width: 100%; max-width: 320px; margin-left: 0 !important; text-align: left; }
 .studio-worksheet > .fz-table-wrap { margin: 0 var(--space-3) !important; overflow: auto; }
 .studio-worksheet > div:last-child { padding: var(--space-2) var(--space-3); margin: 0 !important; }
@@ -278,4 +278,52 @@
  .studio-desk[data-simple=true] .studio-columns { grid-template-columns:minmax(0,1fr); height:auto; }
  .studio-ai-permanent { min-height:360px; max-height:65dvh; }
  .studio-desk[data-simple=true] .studio-workarea { height:55dvh; min-height:320px; }
+}
+
+/* Tezkor kiritish va nomli hajmlar: jadval bilan bir xil chetlar; matn chapdan (jadval kataklari o‘ngdan yoziladi). */
+.studio-worksheet > .studio-quick, .studio-worksheet > .studio-volumes { margin: var(--space-2) var(--space-3) 0 !important; }
+.studio-worksheet .studio-quick input, .studio-worksheet .studio-volumes input { text-align: left; font-variant-numeric: normal; }
+.studio-worksheet .studio-volumes input { width: auto; }
+.studio-worksheet .studio-volumes summary { cursor: pointer; padding: 4px 0; }
+.studio-worksheet > .studio-quick-list, .studio-quick-list { background: var(--surface-2); }
+@media (max-width: 640px) { .studio-worksheet .studio-volumes input { min-width: 0; flex: 1 1 120px; } }
+
+/* Tezkor kiritish (qo‘shadi) — birinchi va ajralib turadi; filtr (qidiradi) — kichikroq, lupa bilan, chapdan yoziladi. */
+.studio-worksheet > .studio-quick { z-index: 30; }
+.studio-quick__icon, .studio-filter__icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--text-mute); width: 16px; height: 16px; }
+.studio-quick__icon { color: var(--accent); width: 18px; height: 18px; }
+.studio-worksheet .studio-quick input[role=combobox] { padding-left: 34px; border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.studio-worksheet .studio-filter input.studio-search[aria-label] { padding-left: 30px; height: 28px; font-size: 12px; text-align: left; max-width: 100%; width: 240px; }
+.studio-worksheet > .studio-sheet-head { justify-content: flex-end; }
+.studio-worksheet > p.studio-hint { display: none; }
+.studio-quick-list { max-height: min(20rem, 60dvh); }
+
+/* Faol qatorning tartib tugmalari matnni yopmasin: nom ostida alohida satrda, faqat faol/fokusli qatorda. */
+.studio-row-order { position: static; display: none; flex-basis: 100%; margin-top: 2px; background: transparent; padding: 0; opacity: 1; }
+.studio-worksheet tr.studio-active-row .studio-row-order, .studio-row-order:focus-within { display: block; }
+@media (hover: none) { .studio-row-order { display: none; } .studio-worksheet tr.studio-active-row .studio-row-order { display: block; } }
+.studio-row-name > span:nth-child(2) { -webkit-line-clamp: 3; }
+
+/* Telefon (≤640): har bir ish — bitta karta: nom, ostida birlik · hajm (kiritiladi) · qiymat. Gorizontal surish yo‘q. */
+@media (max-width: 640px) {
+  .studio-worksheet > .fz-table-wrap { overflow: visible; }
+  .studio-worksheet .fz-table, .studio-worksheet .fz-table tbody { display: block; min-width: 0; width: 100%; }
+  .studio-worksheet .fz-table thead { display: none; }
+  .studio-worksheet .fz-table tr:not(.studio-sec-row) { display: grid; grid-template-columns: 28px 44px minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "chk name name name" ". unit qty amt"; align-items: center; border-bottom: 1px solid var(--border); }
+  .studio-worksheet .fz-table tr:not(.studio-sec-row) > td { border: 0; padding: 6px; height: auto; min-width: 0; }
+  /* Karta foni bitta: katak emas, qator bo'yaladi (aks holda faol karta yamoq-yamoq). */
+  .studio-worksheet tbody tr:not(.studio-sec-row):hover td, .studio-worksheet .studio-active-row td, .studio-worksheet .studio-selected-row td { background: transparent; }
+  .studio-worksheet .studio-active-row { background: var(--surface-3); box-shadow: inset 3px 0 var(--accent); }
+  .studio-worksheet .studio-active-row td:first-child { box-shadow: none; }
+  .studio-worksheet .studio-selected-row { background: var(--accent-soft); }
+  .studio-worksheet .fz-table tr:not(.studio-sec-row) > td:nth-child(1) { grid-area: chk; align-self: start; }
+  .studio-worksheet .fz-table tr:not(.studio-sec-row) > td:nth-child(2) { grid-area: name; }
+  .studio-worksheet .fz-table tr:not(.studio-sec-row) > td:nth-child(3) { grid-area: unit; }
+  .studio-worksheet .fz-table tr:not(.studio-sec-row) > td:nth-child(4) { grid-area: qty; }
+  .studio-worksheet .fz-table tr:not(.studio-sec-row) > td:nth-child(5) { grid-area: amt; text-align: right; }
+  .studio-worksheet .fz-table tr.studio-sec-row { display: flex; justify-content: space-between; }
+  .studio-worksheet .fz-table tr.studio-sec-row > td { display: block; border: 0; }
+  .studio-worksheet .fz-table tr.studio-sec-row > td:first-child { flex: 1; }
+  .studio-worksheet .studio-filter input.studio-search { width: 100%; }
+  .studio-worksheet .studio-filter { margin-left: 0; width: 100%; }
 }
