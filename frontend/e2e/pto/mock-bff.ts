@@ -73,7 +73,8 @@ export async function mockBffOrnat(page: Page, s: MockSozlama): Promise<MockHola
   const h: MockHolat = { jadvallar: structuredClone(s.jadvallar), log: [], mosKelmadi: [] };
   const json = (r: Route, body: unknown, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-  await page.route('**/api/**', async (r) => {
+  // Faqat /api/... (dev serverda /src/api/*.ts modullari ham **/api/** ga mos kelardi).
+  await page.route((url) => url.pathname.startsWith('/api/'), async (r) => {
     const req = r.request();
     const url = new URL(req.url());
     let tana: Record<string, unknown> | null = null;

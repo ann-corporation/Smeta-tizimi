@@ -26,15 +26,15 @@ const int = (v: unknown): number => (Number.isSafeInteger(v) && (v as number) >=
 
 function resource(v: unknown): CatalogResource {
   if (!isObj(v)) return bad();
-  return { id: str(v.id, 300), code: strN(v.code, 100), name: strN(v.name, 600), unitCode: strN(v.unitCode, 60), type: strN(v.type, 60),
+  return { id: str(v.id, 800), code: strN(v.code, 200), name: strN(v.name, 600), unitCode: strN(v.unitCode, 400), type: strN(v.type, 80),
     ...(v.resourceIdCode != null ? { resourceIdCode: str(v.resourceIdCode, 100) } : {}) };
 }
 function recipe(v: unknown): RecipeSnapshot {
   if (!isObj(v)) return bad();
   if (v.status !== 'EXACT' && v.status !== 'AMBIGUOUS' && v.status !== 'MISSING') bad();
-  return { recipeId: str(v.recipeId, 400), status: v.status as RecipeSnapshot['status'], resource: v.resource == null ? null : resource(v.resource), norm: decN(v.norm),
+  return { recipeId: str(v.recipeId, 900), status: v.status as RecipeSnapshot['status'], resource: v.resource == null ? null : resource(v.resource), norm: decN(v.norm),
     candidates: arr(v.candidates, 200).map(resource), candidateCount: int(v.candidateCount),
-    prices: arr(v.prices, 500).map(p => { if (!isObj(p)) return bad(); return { id: str(p.id, 300), region: strN(p.region, 100), price: strN(p.price, 60), transport: strN(p.transport, 60) }; }), priceCount: int(v.priceCount) };
+    prices: arr(v.prices, 500).map(p => { if (!isObj(p)) return bad(); return { id: str(p.id, 800), region: strN(p.region, 100), price: strN(p.price, 60), transport: strN(p.transport, 60) }; }), priceCount: int(v.priceCount) };
 }
 function justification(v: unknown): PriceChoice['justification'] {
   // Kept as an opaque, size-bounded JSON value; the SET_PRICE command re-validates it (justificationOf) and rejects anything malformed.
@@ -47,7 +47,7 @@ function override(v: unknown): ResourceOverride {
   const out: ResourceOverride = {};
   if (v.price != null) {
     const p = v.price; if (!isObj(p)) return bad();
-    const price: PriceChoice = { value: dec(p.value), basis: str(p.basis, 40) as PriceChoice['basis'], evidence: str(p.evidence, 600), sourcePriceId: strN(p.sourcePriceId, 300) };
+    const price: PriceChoice = { value: dec(p.value), basis: str(p.basis, 40) as PriceChoice['basis'], evidence: str(p.evidence, 600), sourcePriceId: strN(p.sourcePriceId, 800) };
     if (p.justification != null) price.justification = justification(p.justification);
     out.price = price;
   }
@@ -75,7 +75,7 @@ function occurrence(v: unknown): Occurrence {
   for (const [k, o] of Object.entries(v.overrides)) { if (!ids.has(k)) bad(); overrides[k] = override(o); }
   const out: Occurrence = {
     id: 'x', sectionId: 'x',
-    source: { catalogRevision: str(s.catalogRevision, 100), workId: str(s.workId, 400), code: str(s.code, 100), name: strN(s.name, 600), unitCode: strN(s.unitCode, 60), tableLabel: strN(s.tableLabel, 600) },
+    source: { catalogRevision: str(s.catalogRevision, 100), workId: str(s.workId, 800), code: str(s.code, 100), name: strN(s.name, 600), unitCode: strN(s.unitCode, 60), tableLabel: strN(s.tableLabel, 600) },
     quantity: decN(v.quantity),
     basis: { scale: decN(b.scale), unitLabel: strN(b.unitLabel, 60), evidence: strN(b.evidence, 600), origin: b.origin == null ? null : (str(b.origin, 20) as 'OBSERVED' | 'OPERATOR') },
     recipe: rec, overrides,

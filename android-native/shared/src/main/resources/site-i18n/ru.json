@@ -7770,6 +7770,7 @@
 "Nomli hajmlar":"Именованные объёмы",
 "Nomli hajmlar soni 100 tadan oshmasin.":"Именованных объёмов не больше 100.",
 "Nomni o‘chirish":"Удалить имя",
+"Nomni o‘zgartirib bo‘lmadi.":"Не удалось изменить имя.",
 "Nomni o‘zgartirib bo‘lmadi: uni ishlatayotgan hajm formulasi buziladi.":"Нельзя изменить имя: сломается формула объёма, которая его использует.",
 "Nomsiz":"Без названия",
 "Nomsiz bo‘lim":"Раздел без названия",

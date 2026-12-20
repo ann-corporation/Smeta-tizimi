@@ -77,3 +77,9 @@ export function checkVolumes(volumes: readonly NamedVolume[]): { ok: true; value
   try { return { ok: true, values: resolveVolumes(volumes) }; }
   catch (e) { return e instanceof VolumeError ? { ok: false, code: e.code, volume: e.volume } : { ok: false, code: 'VOLUME_FORMULA_INVALID', volume: null }; }
 }
+
+/** Formula text with every reference to rom (case-insensitive) written as 	o; everything else is untouched. */
+export function renameInFormula(formula: string, from: string, to: string): string {
+  const key = KEY(from);
+  return formula.replace(IDENT, id => (!TIMES.test(id) && KEY(id) === key ? to : id));
+}

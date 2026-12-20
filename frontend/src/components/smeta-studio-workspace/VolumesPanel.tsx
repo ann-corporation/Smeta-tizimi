@@ -31,6 +31,15 @@ export function VolumesPanel({ doc, command }: { doc: EstimateDoc; command: (c: 
     if (command({ type: 'SET_VOLUMES', volumes: complete })) setError('');
     else setError(t('Nomni o‘zgartirib bo‘lmadi: uni ishlatayotgan hajm formulasi buziladi.'));
   }
+  /** A saved name was edited: rename it everywhere (formulas of other names and of works) in one step; a new row is committed as usual. */
+  function commitName(i: number) {
+    const was = saved[i], now = draft[i]?.name.trim();
+    if (!was || !now || now === was.name) { commit(draft); return; }
+    const check = checkVolumes(saved.map((v, k) => (k === i ? { ...v, name: now } : v)));
+    if (!check.ok && check.code !== 'VOLUME_UNDEFINED' && check.code !== 'VOLUME_CYCLE') { setError(`${t(MESSAGES[check.code])} (${now})`); return; }
+    if (command({ type: 'RENAME_VOLUME', from: was.name, to: now })) setError('');
+    else setError(t('Nomni o‘zgartirib bo‘lmadi.'));
+  }
   const edit = (i: number, patch: Partial<NamedVolume>) => setDraft(d => d.map((v, k) => (k === i ? { ...v, ...patch } : v)));
   const hasAny = draft.length > 0;
   return <details className="studio-volumes" open={hasAny || undefined}>
@@ -39,7 +48,7 @@ export function VolumesPanel({ doc, command }: { doc: EstimateDoc; command: (c: 
     {draft.map((v, i) => {
       const done = values.get(v.name.trim().toLowerCase());
       return <div key={i} className="flex flex-wrap items-center gap-2 py-1">
-        <input className="input w-28" aria-label={t('Nom')} value={v.name} onChange={e => edit(i, { name: e.target.value })} onBlur={() => commit(draft)} placeholder="Ф1" />
+        <input className="input w-28" aria-label={t('Nom')} value={v.name} onChange={e => edit(i, { name: e.target.value })} onBlur={() => commitName(i)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commitName(i); } }} placeholder="Ф1" />
         <span aria-hidden="true">=</span>
         <input className="input min-w-40 flex-1" aria-label={t('Formula')} value={v.formula} onChange={e => edit(i, { formula: e.target.value })} onBlur={() => commit(draft)}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(draft); } }} placeholder="12 * 0,6" />

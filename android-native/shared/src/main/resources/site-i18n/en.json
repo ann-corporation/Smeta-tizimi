@@ -7770,6 +7770,7 @@
 "Nomli hajmlar":"Named volumes",
 "Nomli hajmlar soni 100 tadan oshmasin.":"At most 100 named volumes.",
 "Nomni o‘chirish":"Delete the name",
+"Nomni o‘zgartirib bo‘lmadi.":"Could not rename.",
 "Nomni o‘zgartirib bo‘lmadi: uni ishlatayotgan hajm formulasi buziladi.":"Cannot change the name: a volume formula that uses it would break.",
 "Nomsiz":"Untitled",
 "Nomsiz bo‘lim":"Untitled section",

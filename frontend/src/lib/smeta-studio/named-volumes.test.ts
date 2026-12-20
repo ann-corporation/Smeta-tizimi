@@ -81,6 +81,27 @@ it('rejects a change that would break a formula in use; a typed number replaces 
   expect(d3.occurrences.w.quantityFormula).toBeUndefined();
 });
 
+it('renaming a name carries every reference along (volumes and works) in ONE undo step', () => {
+  let d = applyCommand(withVols(), { type: 'SET_QUANTITY_FORMULA', occurrenceId: 'w', formula: 'ф1+Ф2*0,5' });
+  const h = dispatch(historyOf(d), { type: 'RENAME_VOLUME', from: 'Ф1', to: 'Uzunlik' });
+  expect(h.past).toHaveLength(1);
+  expect(h.present.volumes).toEqual([{ name: 'Uzunlik', formula: '12*0,6' }, { name: 'Ф2', formula: 'Uzunlik*2+3' }]);
+  expect(h.present.occurrences.w.quantityFormula).toBe('Uzunlik+Ф2*0,5');
+  expect(h.present.occurrences.w.quantity).toBe('15.9');
+  expect(undo(h).present.volumes).toEqual(vols);
+  expect(undo(h).present.occurrences.w.quantityFormula).toBe('ф1+Ф2*0,5');
+  // The times sign is never mistaken for a name part.
+  d = applyCommand(withVols(), { type: 'SET_QUANTITY_FORMULA', occurrenceId: 'w', formula: 'Ф1 x 2' });
+  expect(applyCommand(d, { type: 'RENAME_VOLUME', from: 'Ф1', to: 'A' }).occurrences.w.quantityFormula).toBe('A x 2');
+});
+
+it('rename rejects a bad or duplicate target and an unknown source', () => {
+  expect(() => applyCommand(withVols(), { type: 'RENAME_VOLUME', from: 'Ф1', to: 'ф2' })).toThrow('VOLUME_NAME_DUPLICATE');
+  expect(() => applyCommand(withVols(), { type: 'RENAME_VOLUME', from: 'Ф1', to: 'x1' })).toThrow('VOLUME_NAME_INVALID');
+  expect(() => applyCommand(withVols(), { type: 'RENAME_VOLUME', from: 'Q', to: 'A' })).toThrow('VOLUME_UNDEFINED');
+  expect(applyCommand(withVols(), { type: 'RENAME_VOLUME', from: 'Ф1', to: 'ф1' }).volumes![0].name).toBe('ф1');
+});
+
 it('volumes and formula text survive save/reload (JSON, as local drafts and the server jsonb do)', () => {
   const d = applyCommand(withVols(), { type: 'SET_QUANTITY_FORMULA', occurrenceId: 'w', formula: 'Ф1+Ф2*0,5' });
   const back = JSON.parse(JSON.stringify(d)) as EstimateDoc;

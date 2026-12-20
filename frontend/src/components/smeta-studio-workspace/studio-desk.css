@@ -279,3 +279,11 @@
  .studio-ai-permanent { min-height:360px; max-height:65dvh; }
  .studio-desk[data-simple=true] .studio-workarea { height:55dvh; min-height:320px; }
 }
+
+/* Tezkor kiritish va nomli hajmlar: jadval bilan bir xil chetlar; matn chapdan (jadval kataklari o‘ngdan yoziladi). */
+.studio-worksheet > .studio-quick, .studio-worksheet > .studio-volumes { margin: var(--space-2) var(--space-3) 0 !important; }
+.studio-worksheet .studio-quick input, .studio-worksheet .studio-volumes input { text-align: left; font-variant-numeric: normal; }
+.studio-worksheet .studio-volumes input { width: auto; }
+.studio-worksheet .studio-volumes summary { cursor: pointer; padding: 4px 0; }
+.studio-worksheet > .studio-quick-list, .studio-quick-list { background: var(--surface-2); }
+@media (max-width: 640px) { .studio-worksheet .studio-volumes input { min-width: 0; flex: 1 1 120px; } }

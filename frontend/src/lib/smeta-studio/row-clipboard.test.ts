@@ -74,3 +74,13 @@ it('a second tab reads the mirrored payload only for the exact same text', () =>
   expect(parseClipPayload(readMirror(clip.text, st), 7).rows).toHaveLength(1);
   expect(readMirror('something else', st)).toBeNull();
 });
+
+it('real catalogue ids (long, percent-encoded unit codes) pass validation', () => {
+  const doc = fixture();
+  const w = doc.occurrences.e1;
+  const id = `norm-library:66bb1a23bd18c63006d447b5:Е8-1-1:source:12:resource:0:${encodeURIComponent('1-100-10')}`;
+  w.recipe = [{ ...w.recipe[0], recipeId: `:recipe`, resource: { id, code: '1-100-10', name: 'Затраты труда', unitCode: `norm-unit:66bb1a23bd18c63006d447b5:${encodeURIComponent('чел.-ч')}`, type: 'NORM_LABOUR', resourceIdCode: '1-100-10' } }];
+  w.overrides = {};
+  const clip = buildClip(doc, ['e1'], 7)!;
+  expect(parseClipPayload(JSON.stringify(clip.payload), 7).rows).toHaveLength(1);
+});

@@ -139,8 +139,8 @@ export function WorkSheet({doc,calculation,command,onWork,onSelect,renderDetails
       <button className="fz-btn fz-btn--sm" disabled={!doc.sections[destination]} onClick={()=>batch(ids.filter(id=>doc.occurrences[id].sectionId!==destination).map(id=>({type:'MOVE_OCCURRENCE',occurrenceId:id,sectionId:destination})))}>{t('Ko‘chirish')}</button>
       <button className="fz-btn fz-btn--sm" onClick={()=>batch(ids.map(id=>({type:'REMOVE_OCCURRENCE',occurrenceId:id})))}>{t('Tanlangan ishlarni olib tashlash')}</button>
     </div>}
-    <VolumesPanel doc={doc} command={command} />
     {quickCatalog && onQuickAdd && <QuickEntry ref={quickInput} catalog={quickCatalog} onPick={quickPick} companyId={doc.context.companyId} />}
+    <VolumesPanel doc={doc} command={command} />
     {message && <p role="status" className="text-xs text-accent">{message}</p>}
     <div className="overflow-x-auto fz-table-wrap"><table className="fz-table"><thead><tr>
       <th className="c-chk"><input type="checkbox" aria-label={t('Sahifadagi ishlarni tanlash')} checked={!!visible.length && visible.every(w=>ids.includes(w.id))} onChange={e=>setSelected(old=>e.target.checked ? [...new Set([...old,...visible.map(w=>w.id)])] : old.filter(id=>!visible.some(w=>w.id===id)))} /></th>
@@ -154,8 +154,11 @@ export function WorkSheet({doc,calculation,command,onWork,onSelect,renderDetails
 function WorkRow({volumes,onNextQuantity,work:w,section,amount,selected,select,command,onWork,details,active,docked,orderIndex,orderCount,kesim,priceMissing,narrow}: {volumes?:NamedVolume[];onNextQuantity:(direction:number)=>void;narrow:boolean;kesim:Kesim;priceMissing:number;orderIndex:number;orderCount:number;work:Occurrence;section:string;amount:string|null;selected:boolean;select:(v:boolean)=>void;command:(c:StudioCommand)=>boolean;onWork:()=>void;details:ReactNode;active?:boolean;docked?:boolean}) {
   const [expanded,setExpanded]=useState(false);
   const [value,setValue]=useState(w.quantity ?? ''), [error,setError]=useState(false);
-  useEffect(()=>{setValue(w.quantity ?? '');setError(false);},[w.quantity]);
+  useEffect(()=>{dirty.current=false;setValue(w.quantity ?? '');setError(false);},[w.quantity]);
+  /** Faqat foydalanuvchi yozgan bo‘lsa saqlanadi: fokus/blur bilan formula yoki qiymat qayta yozilmasin. */
+  const dirty=useRef(false);
   function save() {
+    if(!dirty.current){setValue(w.quantity ?? '');setError(false);return true;}
     const text=value.trim();
     // Unchanged formula text (focus + blur): nothing to do, show the number again.
     if(w.quantityFormula && text===w.quantityFormula){setValue(w.quantity ?? '');setError(false);return true;}
@@ -178,7 +181,7 @@ function WorkRow({volumes,onNextQuantity,work:w,section,amount,selected,select,c
         {docked && <span className="studio-row-coeff">{t('Koeffitsientlar')}: {accepted.length}</span>}
       </span></td>
     {!narrow && <td className="studio-sec-cell">{section}</td>}<td className="fz-c-unit">{w.basis.unitLabel ?? '—'}</td>
-    <td><input className={`input w-32 tabular-nums ${error ? 'border-danger' : ''}`} aria-label={t('Hajm: {n}',{n:w.source.code})} data-work-quantity={w.id} title={w.quantityFormula ? `${w.quantityFormula} = ${w.quantity ?? ''}` : undefined} onFocus={()=>{if(w.quantityFormula)setValue(w.quantityFormula);}} aria-invalid={error} value={value} onChange={e=>setValue(e.target.value)} onBlur={save} onKeyDown={e=>{if(e.key==='Enter' && !e.nativeEvent.isComposing) {e.preventDefault();if(save())onNextQuantity(e.shiftKey ? -1 : 1);} if(e.key==='Escape'){setValue(w.quantity ?? '');setError(false);}}} />{error && <p role="alert" className="text-danger">{t('Formulani tekshiring')}</p>}</td>
+    <td><input className={`input w-32 tabular-nums ${error ? 'border-danger' : ''}`} aria-label={t('Hajm: {n}',{n:w.source.code})} data-work-quantity={w.id} title={w.quantityFormula ? `${w.quantityFormula} = ${w.quantity ?? ''}` : undefined} onFocus={()=>{if(w.quantityFormula){dirty.current=false;setValue(w.quantityFormula);}}} aria-invalid={error} value={value} onChange={e=>{dirty.current=true;setValue(e.target.value);}} onBlur={save} onKeyDown={e=>{if(e.key==='Enter' && !e.nativeEvent.isComposing) {e.preventDefault();if(save())onNextQuantity(e.shiftKey ? -1 : 1);} if(e.key==='Escape'){dirty.current=false;setValue(w.quantity ?? '');setError(false);}}} />{error && <p role="alert" className="text-danger">{t('Formulani tekshiring')}</p>}</td>
     <td className="fz-c-num studio-amount">{n==null ? <span className="text-text-mute" title={t('Summa hisoblanmagan: hajm, norma yoki narx yetishmaydi')}>{t('Aniqlanmagan')}</span> : <FmtN val={n}/>}
       {kesim.qismlar.length>0 && <span className="fz-split studio-mini-split" aria-hidden="true">{kesim.qismlar.map(q=><i key={q.guruh} className={`fz-bg-${q.guruh}`} style={{flexGrow:Math.max(q.ulush,0.002)}}/>)}</span>}</td>
     {!narrow && <td><button className="underline" onClick={onWork}>{t(docked ? 'Ochish →' : 'Tarkibi va narxlar')}</button></td>}

@@ -51,6 +51,8 @@ export type StudioCommand =
   | { type: 'SET_QUANTITY_FORMULA'; occurrenceId: string; formula: string | null }
   /** The estimate's named volumes (whole list); works whose formulas use them are recalculated in the same step. */
   | { type: 'SET_VOLUMES'; volumes: NamedVolume[] }
+  /** Renames one named volume; every formula (other volumes and works) that refers to it is rewritten in the same step. */
+  | { type: 'RENAME_VOLUME'; from: string; to: string }
   | { type: 'SET_BASIS'; occurrenceId: string; basis: UnitBasis }
   | { type: 'MOVE_OCCURRENCE'; occurrenceId: string; sectionId: string; index?: number }
   | { type: 'REMOVE_OCCURRENCE'; occurrenceId: string }
@@ -71,7 +73,7 @@ const clone = <T,>(v: T): T => structuredClone(v);
 
 import { NAKRUTKA_KATLAR } from '../nakrutka-podval';
 import { podvalTekshir } from '../nakrutka-konstruktor';
-import { evalWithNames, resolveVolumes, VolumeError } from './named-volumes';
+import { evalWithNames, renameInFormula, resolveVolumes, VolumeError } from './named-volumes';
 /** Throws the stable VOLUME_* code of the first problem in the list. */
 function volumesOf(list: NamedVolume[]) {
   try { return resolveVolumes(list); } catch (e) { return fail(e instanceof VolumeError ? e.code : 'VOLUME_FORMULA_INVALID'); }
@@ -282,6 +284,24 @@ export function applyCommand(input: EstimateDoc, cmd: StudioCommand): EstimateDo
       if (!text || text.length > 500) fail('QUANTITY_INVALID');
       o.quantity = formulaQuantity(doc, text);
       o.quantityFormula = text;
+      break;
+    }
+    case 'RENAME_VOLUME': {
+      const list = doc.volumes ?? [];
+      const at = list.findIndex(v => v.name.toLowerCase() === String(cmd.from ?? '').trim().toLowerCase());
+      if (at < 0) fail('VOLUME_UNDEFINED');
+      const to = String(cmd.to ?? '').trim();
+      const next = list.map((v, i) => ({ name: i === at ? to : v.name, formula: renameInFormula(v.formula, list[at].name, to) }));
+      volumesOf(next); // name rules, duplicates (another volume already called so), cycles
+      doc.volumes = next;
+      for (const o of Object.values(doc.occurrences)) {
+        if (!o.quantityFormula) continue;
+        const f = renameInFormula(o.quantityFormula, list[at].name, to);
+        if (f === o.quantityFormula) continue;
+        const c = w.occ(o.id);
+        c.quantityFormula = f;
+        c.quantity = formulaQuantity(doc, f);
+      }
       break;
     }
     case 'SET_VOLUMES': {

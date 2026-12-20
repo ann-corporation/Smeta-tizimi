@@ -106,5 +106,9 @@
   "Nom qo‘shish": {
     "ru": "Добавить имя",
     "en": "Add a name"
+  },
+  "Nomni o‘zgartirib bo‘lmadi.": {
+    "ru": "Не удалось изменить имя.",
+    "en": "Could not rename."
   }
 }
