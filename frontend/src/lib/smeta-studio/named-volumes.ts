@@ -15,7 +15,9 @@ const KEY = (name: string) => name.trim().toLowerCase();
 
 export type VolumeErrorCode = 'VOLUME_NAME_INVALID' | 'VOLUME_NAME_DUPLICATE' | 'VOLUME_FORMULA_INVALID' | 'VOLUME_UNDEFINED' | 'VOLUME_CYCLE' | 'VOLUME_TOO_MANY';
 export class VolumeError extends Error {
-  constructor(readonly code: VolumeErrorCode, readonly volume: string | null = null) { super(code); }
+  readonly code: VolumeErrorCode;
+  readonly volume: string | null;
+  constructor(code: VolumeErrorCode, volume: string | null = null) { super(code); this.code = code; this.volume = volume; }
 }
 const fail = (code: VolumeErrorCode, volume: string | null = null): never => { throw new VolumeError(code, volume); };
 
