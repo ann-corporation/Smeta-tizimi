@@ -3,6 +3,7 @@
  * versiya nomi va qayta yuklash matni. UI yo'q, hisob-kitob (summa/podval) mantig'i yo'q —
  * faqat mavjud tahlil natijalarini oddiy o'zbekcha ko'rinishga keltiradi.
  */
+import type { KitobJami } from '../../../lib/hujjat-tekshir/oqish-jami';
 import { t } from '../../../i18n/til';
 import type { FaylNomuvofiq } from './korinish';
 
@@ -50,6 +51,10 @@ export type MuammoKirish = {
   normativSoni?: number;
   /** Faylning o'z jami parsed qatorlarga zid (korinish.ts `faylNomuvofiqligi`). */
   faylNomuvofiq?: FaylNomuvofiq | null;
+  /** O'qilgan qatorlar ↔ faylda chop etilgan jamilar (lib/hujjat-tekshir/oqish-jami). */
+  oqishJami?: KitobJami | null;
+  /** Smeta emas deb rad etilgan varaqlar (ombor/kassa harakati hisoboti): xabar matnlari. */
+  rad?: ReadonlyArray<string>;
 };
 export type ExcelTizimXulosa = {
   excelVsego: number | null; tizimVsego: number | null; farq: number | null; mos: boolean; taxminiy: boolean;
@@ -143,7 +148,29 @@ export function muammolarRoyxati(k: MuammoKirish): Muammo[] {
       ],
     });
   }
-  if (k.tekisVaraqlar.length > 0) {
+  for (const m of k.rad ?? []) {
+    out.push({ kalit: 'ombor-hisobot', ton: 'xato', matn: m });
+  }
+  const oj = k.oqishJami;
+  if (oj) {
+    const farqli = oj.varaqlar.filter((v) => v.holat === 'farq');
+    if (farqli.length > 0) {
+      out.push({
+        kalit: 'oqish-jami-farq', ton: 'ogoh',
+        matn: t('{n} ta varaqda fayldagi jami o‘qilgan qatorlar yig‘indisiga teng emas — import qilishdan oldin tekshiring.', { n: farqli.length }),
+        tafsilot: farqli.flatMap((v) => v.farqlar.map((f) => t('{varaq}, {qator}-qator «{nom}»: fayldagi jami {faylda}, o‘qilgani {oqildi}, farq {farq}', {
+          varaq: v.varaq, qator: f.qator, nom: f.yorliq, faylda: pulMatn(f.faylda), oqildi: pulMatn(f.oqildi), farq: pulMatn(f.farq),
+        }))),
+      });
+    }
+    if (oj.topilmadi > 0) {
+      out.push({
+        kalit: 'oqish-jami-topilmadi', ton: 'info',
+        matn: t('{n} ta varaqda faylning o‘z jami topilmadi — o‘qilgan summani solishtirib bo‘lmadi.', { n: oj.topilmadi }),
+        tafsilot: oj.varaqlar.filter((v) => v.holat === 'topilmadi').map((v) => v.varaq),
+      });
+    }
+  }  if (k.tekisVaraqlar.length > 0) {
     out.push({
       kalit: 'tekis', ton: 'info',
       matn: t('{n} ta varaqda bo‘limlar ichma-ich emas — tekis tuzilma ishlatildi.', { n: k.tekisVaraqlar.length }),
