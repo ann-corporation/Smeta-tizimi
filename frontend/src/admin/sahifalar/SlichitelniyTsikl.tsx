@@ -20,6 +20,8 @@ import { useUstamaliSumma } from '../../umumiy/ui/useUstamaliSumma';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { useObyektF2Aktlari } from './F2DublikatPanel';
+import { F2RaqamOyIzoh } from '../../lib/pto-markazi/F2RaqamOyIzoh';
+import { useF2RaqamOy } from '../../lib/pto-markazi/useF2RaqamOy';
 
 type Tur = 'doplata' | 'snyatie';
 
@@ -28,14 +30,13 @@ export function SlichitelniyTsikl({ kompaniyaId, obyektId, qatorlar: daraxt, hol
   const [svod, setSvod] = useState<{ ok: true; svodYaxlit: SvodYaxlit | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [xato, setXato] = useState('');
-  const [raqam, setRaqam] = useState('');
-  const [oy, setOy] = useState(() => new Date().toISOString().slice(0, 7));
   const [yozilmoqda, setYozilmoqda] = useState<Tur | null>(null);
   const [yangila, setYangila] = useState(0);
   const operationId = useRef<Record<Tur, string>>({ doplata: yangiOperationId(), snyatie: yangiOperationId() });
   const ustama = useUstamaliSumma(obyektId, { kompaniyaId });
   const rows = svod ? daraxt : null;
   const { aktlar } = useObyektF2Aktlari(rows ? obyektId : null, yangila);
+  const { raqam, setRaqam, oy, setOy, raqamManba, oyManba } = useF2RaqamOy(obyektId, aktlar);
 
   const yukla = async () => {
     setBusy(true); setXato('');
@@ -126,6 +127,7 @@ export function SlichitelniyTsikl({ kompaniyaId, obyektId, qatorlar: daraxt, hol
               {t('Oy')}
               <input type="month" className="fz-input w-36" value={oy} onChange={(e) => setOy(e.target.value)} />
             </label>
+            <F2RaqamOyIzoh raqamManba={raqamManba} oyManba={oyManba} />
             <button type="button" className="fz-btn" disabled={!yuk.doplata.length || yozilmoqda != null} onClick={() => void yarat('doplata')}>
               <FilePlus2 size={14} aria-hidden="true" /> {t('К доплате → Ф-2 qoralama')}
             </button>

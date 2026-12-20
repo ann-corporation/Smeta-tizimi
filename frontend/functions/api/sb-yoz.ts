@@ -4174,6 +4174,17 @@ export const onRequestPost: PagesFunction<{
     if (amal === 'tolov_sorov_yarat_v1' && natija?.ok === true && natija.takror !== true) {
       fonda(ctx, tolovSorovlarXabar(ctx.env as TolovSorovXabarEnv));
     }
+    /* Shartnoma sanasi (20270212009900): saqlashdan keyin BO'SH sana qoralamaga yoziladi. Funksiya yo'q (migratsiya qo'llanmagan) yoki xato —
+       shartnoma saqlanganicha qoladi, javob buzilmaydi. */
+    if (amal === 'shartnoma_saqla' && natija?.ok === true && Number.isSafeInteger(Number(natija.shartnoma_id)) && typeof (so as { sana?: unknown }).sana === 'string' && /^\d{4}-\d{2}-\d{2}$/.test((so as { sana: string }).sana)) {
+      try {
+        await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/t2_shartnoma_sana_v1', {
+          method: 'POST',
+          headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_kompaniya_id: Number((yuk as Record<string, unknown>).p_kompaniya_id), p_shartnoma_id: Number(natija.shartnoma_id), p_sana: (so as { sana: string }).sana }),
+        });
+      } catch { /* sana keyin ham kiritiladi */ }
+    }
     return Response.json({ ...natija, amal, ms: Date.now() - t0 });
 
   } catch (err: unknown) {

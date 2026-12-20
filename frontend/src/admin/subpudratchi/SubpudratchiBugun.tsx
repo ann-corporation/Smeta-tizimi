@@ -5,6 +5,7 @@
  * (bosh pudratchining smeta narxi/ustamasi serverdan umuman kelmaydi). Akt = t2_tomon_taqdim oqimi (qoralama -> yuborildi -> qaror).
  * Pul hisobi lib/hisob-yadro orqali (lib/subpudratchi/hisob.ts); noma'lum = «—».
  */
+import { bugungiOyToshkent } from '../../lib/aosr-sana';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ClipboardList, FileCheck2, HardHat, RefreshCw, Wallet, Handshake } from 'lucide-react';
@@ -23,7 +24,7 @@ import { t } from '../../i18n/til';
 import { AktHolatBelgi, Katak, hajmKorsat, oyKorsat, pulKorsat } from './sub-ui';
 
 const TOLOV_NOMI: Record<TolovHolat, string> = { tolangan: 'To‘langan', qisman: 'Qisman to‘langan', tolanmagan: 'To‘lanmagan' };
-const bugungiOy = () => new Date().toISOString().slice(0, 7);
+const bugungiOy = () => bugungiOyToshkent();
 
 export default function SubpudratchiBugun() {
   const { joriy } = useKompaniya();

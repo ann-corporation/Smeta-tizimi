@@ -263,16 +263,15 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
         return Response.json({ ok: false, code: 'AUTHORIZATION_DENIED', reason: authRes.j?.reason },
           { status: 403 });
       }
-      const r2 = await fetch(
-        supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/t2_kompaniya?id=eq.' + kompaniyaId +
-          '&select=id,nom,kod,toliq_nom,inn,manzil,rahbar,telefon,bank,hisob_raqam,mfo,mavqe,versiya,stir_holat,stir_vaqt,stir_sabab&limit=1',
-        { headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY } });
-      let rows = r2.ok ? await r2.json().catch(() => []) : [];
-      if (!r2.ok) { // STIR ustunlari hali yo'q (migratsiya qo'llanmagan) — eski tarkib bilan ishlaymiz
-        const r3 = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/t2_kompaniya?id=eq.' + kompaniyaId +
-          '&select=id,nom,kod,toliq_nom,inn,manzil,rahbar,telefon,bank,hisob_raqam,mfo,mavqe,versiya&limit=1',
+      /* Ustun to'plamlari yangidan eskisiga: yangi ustunlar (rahbar_lavozimi, bosh_hisobchi — 20270212009900) yoki STIR ustunlari
+         hali yo'q bo'lsa (migratsiya qo'llanmagan) — avvalgi tarkib bilan ishlaymiz, profil sahifasi buzilmaydi. */
+      const ASOS = 'id,nom,kod,toliq_nom,inn,manzil,rahbar,telefon,bank,hisob_raqam,mfo,mavqe,versiya';
+      const TO_PLAMLAR = [ASOS + ',oked,rahbar_lavozimi,bosh_hisobchi,stir_holat,stir_vaqt,stir_sabab', ASOS + ',stir_holat,stir_vaqt,stir_sabab', ASOS];
+      let rows: unknown = [];
+      for (const sel of TO_PLAMLAR) {
+        const rr = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/t2_kompaniya?id=eq.' + kompaniyaId + '&select=' + sel + '&limit=1',
           { headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY } });
-        rows = r3.ok ? await r3.json().catch(() => []) : [];
+        if (rr.ok) { rows = await rr.json().catch(() => []); break; }
       }
       const row = Array.isArray(rows) ? rows[0] : null;
       if (!row) return Response.json({ ok: false, code: 'COMPANY_NOT_FOUND' }, { status: 404 });
@@ -341,6 +340,10 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
         p_toliq_nom: s(b.toliq_nom), p_inn: s(b.inn), p_manzil: s(b.manzil), p_rahbar: s(b.rahbar),
         p_telefon: s(b.telefon), p_bank: s(b.bank), p_hisob_raqam: s(b.hisob_raqam), p_mfo: s(b.mfo),
         p_mavqe: s(b.mavqe), p_operation_id: opId,
+        /* Yangi ixtiyoriy maydonlar FAQAT berilganda yuboriladi: migratsiya (20270212009900) qo'llanmaguncha eski imzo ishlayveradi. */
+        ...(s(b.rahbar_lavozimi) != null ? { p_rahbar_lavozimi: String(s(b.rahbar_lavozimi)).slice(0, 120) } : {}),
+        ...(s(b.bosh_hisobchi) != null ? { p_bosh_hisobchi: String(s(b.bosh_hisobchi)).slice(0, 200) } : {}),
+        ...(s(b.oked) != null ? { p_oked: String(s(b.oked)).slice(0, 30) } : {}),
       };
     } else if (action === 'bolim_yarat') {
       body = { p_actor_id: a.id, p_kompaniya_id: Number(b.kompaniya_id), p_nom: String(b.nom ?? '').slice(0, 80), p_nom_ru: null, p_operation_id: opId };

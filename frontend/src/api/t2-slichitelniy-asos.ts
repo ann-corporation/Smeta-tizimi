@@ -36,7 +36,8 @@ export const aosrBogHajm = (kompaniyaId: number, aosrId: number, bog: BogYozuvi[
 
 export type QoralamaNatija = YozNatija & {
   natija?: unknown;
-  yaratildi?: Array<{ qator_id: number; aosr_id: number; raqam: string; hajm: number }>;
+  /** `yetishmaydi*` — 20270212009800 dan: qoralama o'zi to'ldirilgach hali noma'lum maydonlar (eski versiyada yo'q). */
+  yaratildi?: Array<{ qator_id: number; aosr_id: number; raqam: string; hajm: number; yetishmaydi?: string[]; yetishmaydi_soni?: number }>;
   otkazildi?: Array<{ qator_id: number; sabab: string }>;
 };
 /** Tanlangan ish qatorlari uchun АОСР qoralamalari (hajm = fakt − allaqachon asoslangan). Qayta chaqirish bir xil operation_id bilan takror yaratmaydi. */

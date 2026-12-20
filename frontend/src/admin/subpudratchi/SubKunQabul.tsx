@@ -3,6 +3,7 @@
  * Qabul qilingan yozuvlar sub-aktga tushadi; akt yuborilgach fakt mavjud oqim (t2_sub_akt_qaror_v1 -> t2_fakt_yoz_v2) orqali yoziladi.
  * Pul bu yerda hisoblanmaydi: xulosa summasi serverdan (QQS siz, yagona yaxlitlash); noma'lum = «—».
  */
+import { bugungiOyToshkent } from '../../lib/aosr-sana';
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
@@ -14,7 +15,7 @@ import { t } from '../../i18n/til';
 import { hajmKorsat, pulKorsat } from './sub-ui';
 
 const QAROR_YORLIQ: Record<SubKunQaror, string> = { kutilmoqda: 'Kutilmoqda', qabul: 'Qabul qilindi', rad: 'Rad etildi', dalil: 'Dalil' };
-const bugungiOy = () => `${new Date().toISOString().slice(0, 7)}-01`;
+const bugungiOy = () => `${bugungiOyToshkent()}-01`;
 
 export default function SubKunQabul() {
   const { joriy } = useKompaniya();

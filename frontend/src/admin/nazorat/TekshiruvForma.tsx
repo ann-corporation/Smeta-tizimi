@@ -3,6 +3,7 @@
  * "Mos / Mos emas / O'tkazish". Nomuvofiq band: nima noto'g'ri (izoh) + foto majburiy. Yakunlanganda tizim har nomuvofiq band uchun
  * muddati bilan PREDPISANIYA beradi (pudratchiga ko'rinadi). Qoralama istalgan vaqt saqlanadi.
  */
+import { bugunToshkent } from '../../lib/aosr-sana';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -21,7 +22,7 @@ import { FotoYuklash } from './FotoYuklash';
 
 const NATIJA_TUGMA: Array<[BandNatija, string, string]> = [['mos', 'Mos', 'fz-btn--primary'], ['mos_emas', 'Mos emas', 'fz-btn--danger'], ['yoq', 'O‘tkazish', '']];
 const MUHIMLIK: Array<[Muhimlik, string]> = [['past', 'Past'], ['oddiy', 'Oddiy'], ['yuqori', 'Yuqori'], ['kritik', 'Kritik']];
-const bugun = () => new Date().toISOString().slice(0, 10);
+const bugun = () => bugunToshkent();
 
 export default function TekshiruvForma() {
   const { joriy } = useKompaniya();

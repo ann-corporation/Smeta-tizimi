@@ -26,6 +26,8 @@ import { SummaJuft } from '../../umumiy/ui/SummaJuft';
 import { QiymatUchlik } from '../../umumiy/ui/QiymatUchlik';
 import { Maydon } from '../../umumiy/ui/Sahifa';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
+import { useF2RaqamOy } from '../../lib/pto-markazi/useF2RaqamOy';
+import { F2RaqamOyIzoh } from '../../lib/pto-markazi/F2RaqamOyIzoh';
 import { IkkiTomonQator, MiniFarq, Eksa, Rang } from '../../components/nakopitelniy/PereraschetGrafik';
 import { SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
 
@@ -54,8 +56,7 @@ export function PereraschetFakt({ companyId, obyektId, obyektNom, tomonlar, ndsF
   const ustama = useUstamaliSumma(obyektId, { kompaniyaId: companyId });
   const [format, setFormat] = useState<FaktFormat>('storno');
   const [sahifa, setSahifa] = useState(0);
-  const [raqam, setRaqam] = useState('');
-  const [oy, setOy] = useState(() => new Date().toISOString().slice(0, 7));
+  const { raqam, setRaqam, oy, setOy, raqamManba, oyManba } = useF2RaqamOy(obyektId, aktlar);
   const [yozilmoqda, setYozilmoqda] = useState(false);
   const operationId = useRef({ a: yangiOperationId(), b: yangiOperationId() });
 
@@ -210,6 +211,7 @@ export function PereraschetFakt({ companyId, obyektId, obyektNom, tomonlar, ndsF
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--space-2)' }}>
           <Maydon nom={t('F2 raqami')}><input className="input" style={{ width: 110, height: 'var(--control-sm)', padding: '0 8px' }} value={raqam} onChange={(e) => setRaqam(e.target.value)} placeholder={t('12-П')} /></Maydon>
           <Maydon nom={t('Oy')}><input type="month" className="input" style={{ height: 'var(--control-sm)', padding: '0 8px' }} value={oy} onChange={(e) => setOy(e.target.value)} /></Maydon>
+        <F2RaqamOyIzoh raqamManba={raqamManba} oyManba={oyManba} />
           <button type="button" disabled={!yukSoni || yozilmoqda} onClick={() => void qoralama()} className="fz-btn fz-btn--primary">
             <FilePlus2 /> {t('Pereraschet F2 qoralamasi')} ({yukSoni}; <FmtN val={yukJami} />)
           </button>

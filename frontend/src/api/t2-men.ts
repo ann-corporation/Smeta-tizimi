@@ -6,6 +6,8 @@
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yagonaUchish } from '../lib/yagona-sorov';
 import { menPaketOl } from './men-paket';
+import { kompaniyaProfilOl, toErr, type MenError } from './kompaniya-profil-yuklovchi';
+import { hujjatImzoManbaTozala } from './hujjat-imzo-manba';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export type Azolik = {
@@ -24,12 +26,7 @@ export type Men = {
   onboarding_kerak: boolean;
 };
 
-export type MenError = Error & { code?: string };
-function toErr(j: any, status: number): MenError {
-  const e = new Error((j && (j.xato || j.code)) || ('HTTP ' + status)) as MenError;
-  e.code = (j && j.code) || ('HTTP_' + status);
-  return e;
-}
+export type { MenError } from './kompaniya-profil-yuklovchi';
 
 export function menOl(): Promise<Men> {
   /* Single-flight: bir vaqtda bir necha joy (qobiq, akkaunt tugmasi, kompaniya konteksti) so'rasa — bitta tarmoq chaqiruvi. */
@@ -99,18 +96,7 @@ export function useKompaniyaAzolari(kompaniyaId: number | null | undefined) {
 /** Company profile row (Control Center "Profil" tab) — membership-checked
  * read via /api/company?profile=<id>, canonical write via
  * t2_kompaniya_yangila_v1 (optimistic lock on `versiya`). */
-export type KompaniyaProfil = {
-  id: number; nom: string; kod: string; toliq_nom: string | null; inn: string | null;
-  manzil: string | null; rahbar: string | null; telefon: string | null; bank: string | null;
-  hisob_raqam: string | null; mfo: string | null; mavqe: string | null; versiya: number;
-  stir_holat?: string | null; stir_vaqt?: string | null; stir_sabab?: string | null;
-};
-export async function kompaniyaProfilOl(kompaniyaId: number): Promise<KompaniyaProfil> {
-  const r = await fetch('/api/company?profile=' + kompaniyaId);
-  const j = await r.json().catch(() => null);
-  if (!r.ok || !j || j.ok !== true) throw toErr(j, r.status);
-  return j.profil as KompaniyaProfil;
-}
+export { kompaniyaProfilOl, type KompaniyaProfil } from './kompaniya-profil-yuklovchi';
 export function useKompaniyaProfil(kompaniyaId: number | null | undefined) {
   return useQuery({
     queryKey: ['kompaniyaProfil', kompaniyaId],
@@ -123,8 +109,9 @@ export type ProfilYangilaInput = {
   kompaniya_id: number; expected_version: number;
   toliq_nom?: string; inn?: string; manzil?: string; rahbar?: string; telefon?: string;
   bank?: string; hisob_raqam?: string; mfo?: string; mavqe?: string; operation_id?: string;
+  rahbar_lavozimi?: string; bosh_hisobchi?: string; oked?: string;
 };
-export const kompaniyaProfilYangila = (i: ProfilYangilaInput) => post('profile_update', i);
+export const kompaniyaProfilYangila = (i: ProfilYangilaInput) => post('profile_update', i).finally(hujjatImzoManbaTozala);
 export function useProfilYangila(kompaniyaId: number | null | undefined) {
   const qc = useQueryClient();
   return useMutation({
