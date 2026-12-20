@@ -8,7 +8,7 @@ import { obyektPodvaliOqi, ustamaKontekstXatosi } from './t2-nakrutka-podval';
 import { obyektImzoNomlari, profildanImzoSukut, shartnomaImzoNomlari, shartnomaRahbarlari, profildanImzoOz, type ImzoOzProfil } from '../lib/obyekt-imzochi';
 import { obyektImzochilarOl } from './obyekt-imzochi';
 import { kompaniyaSozlamaOl, kompaniyaSozlamaYoz, type KompaniyaSozlama } from './kompaniya-sozlama-yuklovchi';
-import { kompaniyaProfilOl } from './t2-men';
+import { kompaniyaProfilOl } from './kompaniya-profil-yuklovchi';
 import { sbKontragentlarOl } from './t2-kontragent';
 import { dizaynTozala, hujjatDizayniniOrnat, hujjatDizayniniSaqla, type ImzoNomlar } from '../lib/hujjat-yozuvchi';
 
