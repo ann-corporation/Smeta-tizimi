@@ -10,6 +10,7 @@
     "smeta-studio": { "joy": { "tur": "asbob", "kod": "smeta-studiya" } },
     "holat": { "joy": { "tur": "asbob", "kod": "smeta-fakt" }, "qoshimcha": [{ "tur": "obyektTab", "kod": "holat" }] },
     "loyiha-smeta": { "joy": { "tur": "asbob", "kod": "smeta-fakt" } },
+    "begona-smeta": { "joy": { "tur": "asbob", "kod": "smeta-fakt" } },
     "smeta-narxlash": { "joy": { "tur": "asbob", "kod": "narx" } },
     "narx-dalil": { "joy": { "tur": "asbob", "kod": "narx" } },
     "narx-tekshiruv": { "joy": { "tur": "asbob", "kod": "naryad" } },
