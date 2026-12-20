@@ -8,6 +8,7 @@
  * Jonli: ko'rinish har doim joriy aktlardan; topshirilgan (muzlatilgan) paketdan keyin manba o'zgargan bo'lsa — «Paket eskirgan» va
  * bir bosishda «Qayta yig'ish» (yangi versiya; eskisi arxivda qoladi).
  */
+import { bugungiOyToshkent } from '../../lib/aosr-sana';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Download, RefreshCw, Upload } from 'lucide-react';
 import { t } from '../../i18n/til';
@@ -95,7 +96,7 @@ const f2Meta = (r: PaketAkt): FaylMeta => ({ hujjat: 'Ф-2', obyekt: r.obyektNom
 
 function PaketIchi({ kompaniyaId, malumot, tashkilot, yangila }: { kompaniyaId: number; malumot: ReestrMalumot; tashkilot: string | null; yangila?: () => void }) {
   const oylar = useMemo(() => mavjudOylar(malumot.aktlar), [malumot]);
-  const [oy, setOy] = useState(() => oylar[0] ?? new Date().toISOString().slice(0, 7));
+  const [oy, setOy] = useState(() => oylar[0] ?? bugungiOyToshkent());
   /** Oraliq oxiri (egasi 2026-11-05: pereraschet uchun butun lot). null — bitta oy. */
   const [gacha, setGacha] = useState<string | null>(null);
   const [barcha, setBarcha] = useState(false);

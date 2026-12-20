@@ -26,6 +26,7 @@ const OQISH: Record<string, string> = {
   katalog: 't2_katalog_qidir_v1',
   tomon_qidir: 't2_tomon_qidir_v1',        // 20270212004400: #943 qoidasi — global faqat @username/telefon; tashkilot nom/STIR (ochiq profil)
   tomon_profil: 't2_tomon_profil_ol_v1',
+  stir_taklif: 't2_kontragent_stir_taklif_v1', // 20270212009900: kontragent STIR -> ochiq profildagi tashkilotning FAQAT ommaviy maydonlari (nom, STIR holati, hudud)
   hamkorlar: 't2_tomon_hamkorlar_v1',
   faoliyat: 't2_tomon_faoliyat_ol_v1',
   resurslar: 't2_tomon_resurslar_v1',
@@ -535,6 +536,10 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
       if (soz.length < 3) return 'Kamida 3 belgi kiriting';
       // chat_idlar klientdan QABUL QILINMAYDI (ism bilan hamma odamni terib chiqish mumkin bo'lardi): ism qidiruvi faqat kontakt va hamkasblar orasida.
       return { p_kompaniya_id, p_soz: soz, p_limit: Math.min(ixtSon(q.get('limit')) ?? 20, 30), p_chat_idlar: [] };
+    }
+    case 'stir_taklif': {
+      const inn = (q.get('inn') ?? '').trim();
+      return /^[0-9]{9}$/.test(inn) ? { p_kompaniya_id, p_inn: inn } : 'STIR 9 raqamdan iborat bo‘lishi kerak';
     }
     case 'tomon_profil': return sonmi(q.get('tomon_id')) ? { p_tomon_id: Number(q.get('tomon_id')) } : 'tomon_id kerak';
     case 'hamkorlar': case 'faoliyat': return { p_kompaniya_id };

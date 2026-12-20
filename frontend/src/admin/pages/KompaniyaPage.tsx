@@ -56,6 +56,7 @@ import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
 import { ozgarishSoni } from '../../umumiy/ui/ozgarish-soni';
+import { profilYetishmaydi } from '../../lib/kompaniya-profil-toliq';
 
 const AZO_ROLLAR = ['boss', 'admin', 'rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmachi', 'pudratchi', 'kuzatuvchi'] as const;
 const MAVQE_VARIANTLAR = ['zakazchik', 'pudratchi', 'loyihachi'] as const;
@@ -230,7 +231,7 @@ function AzolarBoshqaruv({ kompaniyaId, kompaniyaNom, isDirector }: { kompaniyaI
   );
 }
 
-const PROFIL_KALITLAR: ReadonlyArray<keyof KompaniyaProfil> = ['toliq_nom', 'inn', 'manzil', 'rahbar', 'telefon', 'bank', 'hisob_raqam', 'mfo', 'mavqe'];
+const PROFIL_KALITLAR: ReadonlyArray<keyof KompaniyaProfil> = ['toliq_nom', 'inn', 'manzil', 'rahbar', 'telefon', 'bank', 'hisob_raqam', 'mfo', 'mavqe', 'rahbar_lavozimi', 'bosh_hisobchi', 'oked'];
 
 /** STIR holati: tasdiqlangan ✓ belgisi; aks holda nima uchun kerakligi va tekshiruvga yuborish. Tasdiqni faqat platforma administratori beradi. */
 function StirHolatiBlok({ kompaniyaId, profil, isDirector }: { kompaniyaId: number; profil: KompaniyaProfil; isDirector: boolean }) {
@@ -274,6 +275,9 @@ function ProfilTab({ kompaniyaId, isDirector }: { kompaniyaId: number; isDirecto
   if (q.isError) return <Xato matn={xatoMatn((q.error as any)?.code)} />;
   if (!q.data || !p) return null;
 
+  /* Yangi maydonlar (20270212009900): server ularni qaytarsagina ko'rsatiladi — migratsiyagacha ularni saqlab bo'lmaydi. */
+  const yangiBor = 'bosh_hisobchi' in q.data;
+  const yetishmaydi = profilYetishmaydi(q.data, yangiBor); // saqlangan holat bo'yicha (qoralama emas)
   const maydon = (k: keyof KompaniyaProfil, nom: string, keng = false) => (
     <label className={`text-[12px] font-medium text-text-dim ${keng ? 'sm:col-span-2' : ''}`}>{nom}
       <input className="input mt-1 w-full" disabled={!isDirector} value={(p[k] as string | null | undefined) ?? ''} onChange={set(k)} />
@@ -289,12 +293,23 @@ function ProfilTab({ kompaniyaId, isDirector }: { kompaniyaId: number; isDirecto
       </div>
       <div className="fz-card__body flex flex-col gap-4">
         <StirHolatiBlok kompaniyaId={kompaniyaId} profil={q.data} isDirector={isDirector} />
+        {yetishmaydi.length > 0 && (
+          <div className="fz-note fz-note--info flex-col items-start" data-testid="profil-yetishmaydi">
+            <span className="inline-flex items-center gap-1 font-medium"><Info aria-hidden="true" />{t('Bir marta kiriting — tizim hamma hujjatda o‘zi ishlatadi')}</span>
+            <ul className="mt-1 list-disc pl-5 text-[12px] text-text-dim">
+              {yetishmaydi.map((m) => <li key={m.kalit}><b>{t(m.nom)}</b> — {t(m.nimaUchun)}</li>)}
+            </ul>
+          </div>
+        )}
         {!isDirector && <p className="fz-note fz-note--info"><Info aria-hidden="true" />{t('Profilni faqat direktor tahrirlaydi. Quyidagi ma’lumot faqat ko‘rish uchun.')}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           {maydon('toliq_nom', t('To‘liq nom'))}
           {maydon('inn', t('STIR (INN)'))}
           {maydon('manzil', t('Manzil'), true)}
           {maydon('rahbar', t('Rahbar'))}
+          {yangiBor && maydon('rahbar_lavozimi', t('Rahbar lavozimi'))}
+          {yangiBor && maydon('bosh_hisobchi', t('Bosh hisobchi F.I.Sh.'))}
+          {yangiBor && maydon('oked', t('OKED'))}
           {maydon('telefon', t('Telefon'))}
           {maydon('bank', t('Bank'))}
           {maydon('hisob_raqam', t('Hisob raqam'))}
@@ -316,6 +331,7 @@ function ProfilTab({ kompaniyaId, isDirector }: { kompaniyaId: number; isDirecto
                   toliq_nom: p.toliq_nom ?? undefined, inn: p.inn ?? undefined, manzil: p.manzil ?? undefined,
                   rahbar: p.rahbar ?? undefined, telefon: p.telefon ?? undefined, bank: p.bank ?? undefined,
                   hisob_raqam: p.hisob_raqam ?? undefined, mfo: p.mfo ?? undefined, mavqe: p.mavqe ?? undefined,
+                  ...(yangiBor ? { rahbar_lavozimi: p.rahbar_lavozimi ?? undefined, bosh_hisobchi: p.bosh_hisobchi ?? undefined, oked: p.oked ?? undefined } : {}),
                 });
                 setDraft(null);
               } catch { return false; /* xato pastda (mut.isError) ko'rsatiladi */ }

@@ -1,6 +1,11 @@
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 import { obyektlarEskirdi } from '../../api/obyektlar-kesh-belgi';
+import { obyektHududBelgila, obyektHududOl } from '../../api/t2-narx-dalil';
+import { hududNomi } from '../../lib/hudud';
+import { titulHududi } from '../../lib/smeta-anatomiya/titul-hudud';
+import { ObyektHududTaklifi } from './smeta-yuklash/ObyektHududTaklifi';
+import { toast } from '../../umumiy/ui/Toast';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, CheckCircle2, XCircle, UploadCloud, AlertTriangle, Info, FileSpreadsheet } from 'lucide-react';
 import { sbT2DaraxtOl, sbT2ObyektlarOlKomp, sbT2ResursKategoriyaBelgila, yangiOperationId, type T2Obyekt, type T2Qator, type T2ResursKategoriya } from '../../api/supabase';
@@ -2146,6 +2151,40 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
   }) : [];
   const versiyaSifatidaSaqla = () => { if (rawFile.current) yonaltirish?.onVersiyaSaqla?.(rawFile.current); };
 
+  // Obyekt hududi smeta titulidan (egasi 2026-12-20): obyektning hududi BO'SH bo'lsa taklif; allaqachon bor bo'lsa — tegilmaydi.
+  const [hududBosh, setHududBosh] = useState<boolean | null>(null);
+  const [hududTanlov, setHududTanlov] = useState('');
+  const [hududYoz, setHududYoz] = useState(true);
+  const hududYozildi = useRef(false);
+  useEffect(() => {
+    setHududBosh(null); hududYozildi.current = false;
+    const id = Number(objectId);
+    if (!Number.isInteger(id) || id <= 0) return;
+    let faol = true;
+    void Promise.resolve(obyektHududOl(id)).then((h) => { if (faol) setHududBosh(h ? !h.hudud : null); }).catch(() => undefined);
+    return () => { faol = false; };
+  }, [objectId]);
+  const hududTaklifi = useMemo(() => {
+    if (!book || hududBosh !== true) return null;
+    const nomlar = [sheetName, ...Object.entries(varaqTeglari).filter(([, v]) => v === 'lrv').map(([k]) => k)].filter(Boolean);
+    for (const n of [...new Set(nomlar)]) {
+      const sh = book.sheet(n);
+      const r = sh ? titulHududi(sh.rows as ReadonlyArray<ReadonlyArray<unknown>>) : null;
+      if (r) return r;
+    }
+    return null;
+  }, [book, sheetName, varaqTeglari, hududBosh]);
+  useEffect(() => { if (hududTaklifi) setHududTanlov(hududTaklifi.hudud); }, [hududTaklifi]);
+  // Import tugagach (har qanday yo'l) — tasdiqlangan hududni mavjud `obyektHududBelgila` bilan yozish.
+  useEffect(() => {
+    if (!result || !hududTaklifi || !hududYoz || !hududTanlov || hududYozildi.current) return;
+    hududYozildi.current = true;
+    void obyektHududBelgila(Number(objectId), hududTanlov).then((r) => {
+      if (r.ok) { setHududBosh(false); toast(t('Obyekt hududi saqlandi: {h}', { h: hududNomi(hududTanlov) ?? hududTanlov }), 'ok'); }
+      else { hududYozildi.current = false; }
+    }).catch(() => { hududYozildi.current = false; });
+  }, [result, hududTaklifi, hududYoz, hududTanlov, objectId]);
+
   return (
     <div className="space-y-4 p-1">
       <YuklashQadamlari joriy={oqimQadami} />
@@ -2159,6 +2198,9 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
           {objects.map(o => <option key={o.id} value={o.id}>{o.nom}{o.qator_soni ? ` (${o.qator_soni} qator bor)` : ' (bo‘sh)'}</option>)}
         </select>
       </label>}
+      {!natijaRejimi && hududTaklifi && (
+        <ObyektHududTaklifi taklif={hududTaklifi} tanlov={hududTanlov} onTanlov={setHududTanlov} yoz={hududYoz} onYoz={setHududYoz} />
+      )}
       {natijaRejimi && (
         <NatijaEkrani
           qatorSoni={result?.qator_soni ?? 0}

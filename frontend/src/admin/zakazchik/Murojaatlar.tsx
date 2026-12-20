@@ -3,6 +3,7 @@
  * savol / sinov so'rovi / yetkazish talabi: yozildi → ijrochi BAJARDI (dalil bilan) → yozgan tomon YOPDI yoki QAYTA OCHDI
  * (raund oshadi). Asl murojaat va jurnal o'zgarmaydi. Dalil fayllari R2 reyestridan (nusxalanmaydi). Ruxsat serverda.
  */
+import { bugunToshkent } from '../../lib/aosr-sana';
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Paperclip } from 'lucide-react';import { kechikkanKun } from '../../lib/nazorat/predpisaniya';
@@ -201,7 +202,7 @@ export default function Murojaatlar() {
   const [turFiltr, setTurFiltr] = useState(/^[a-z][a-z0-9_]{1,40}$/.test(qidiruv.get('turi') ?? '') ? (qidiruv.get('turi') as string) : '');
   const korinadi = turFiltr ? royxat.filter((x) => x.turi === turFiltr) : royxat;
   const [faqatKechikkan, setFaqatKechikkan] = useState(false);
-  const bugun = new Date().toISOString().slice(0, 10);
+  const bugun = bugunToshkent();
   const korinadigan = useMemo(() => faqatKechikkan
     ? korinadi.filter((x) => x.kechikkan).sort((a, b) => kechikkanKun(b, bugun) - kechikkanKun(a, bugun) || a.id - b.id)
     : korinadi, [korinadi, faqatKechikkan, bugun]);

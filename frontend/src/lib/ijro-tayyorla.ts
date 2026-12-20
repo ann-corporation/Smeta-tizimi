@@ -37,6 +37,8 @@ export type YetishmaydiGuruh = {
   ishlar: AosrCoverage[];
   /** Ishlarga tegishli resurslar (material/uskuna, fakt>0) — qoralamada 3-bo'limga tushadi. */
   resurslar: { ishId: number; c: AosrCoverage }[];
+  /** Smeta tartibidagi keyingi ish (qoralamaning «keyingi ishlar» maydoni); noma'lum — null. */
+  keyingiIshlar?: string | null;
 };
 
 export function yetishmayotganlar(coverage: readonly AosrCoverage[], meta: readonly QatorMeta[]): YetishmaydiGuruh[] {
@@ -57,6 +59,7 @@ export function yetishmayotganlar(coverage: readonly AosrCoverage[], meta: reado
     const o = ota.get(c.qator_id);
     if (o != null && ids.has(o)) guruh(o).resurslar.push({ ishId: o, c });
   }
+  for (const g of guruhlar.values()) g.keyingiIshlar = keyingiIshNomi(g.ishlar, coverage, meta);
   return [...guruhlar.values()].sort((a, b) => yolSolishtir(a.yol, b.yol));
 }
 
@@ -100,26 +103,84 @@ export function komissiyaImzochilardan(imzochilar: readonly ObyektImzochi[] | nu
 export type QoralamaOpsiya = {
   raqam: string;
   sanalar?: { boshlanish: string | null; tugash: string | null };
+  /** Bugun (Asia/Tashkent, `bugunToshkent()`): fakt sanasi yo'q bo'lsa akt sanasi shu; fakt sanalari bundan keyin bo'lmaydi (sana qorovuli). */
+  bugun?: string;
+  /** Smeta/zanjir tartibidagi keyingi ish nomi (`keyingiIshNomi`); noma'lum bo'lsa bo'sh. */
+  keyingiIshlar?: string | null;
+  /** Imzochilar (razdel → obyekt → loyiha merosi bilan: `obyektImzochilarOl(.., razdelId)`). */
   imzochilar?: readonly ObyektImzochi[] | null;
-  /** Imzochi kiritilmagan bo'lsa — oxirgi aktning sukut qiymatlari. */
+  /** Reestrda bo'lmagan rol uchun ZAXIRA — oxirgi aktning sukut qiymatlari. */
   sukut?: { komissiya?: AosrKomissiyaYozuv[]; blank?: 'subpudratchili' | 'subpudratchisiz'; loyihaTashkiloti?: string | null };
 };
 
-/** Tanlangan yashirin ishlar (bitta razdel) → bitta АОSR qoralamasi; holat DOIM 'yangi' (tasdiqlanmaydi). */
+const bosh = (s: string | null | undefined) => (s ?? '').trim();
+const azoToldimi = (k: AosrKomissiyaYozuv) => !!(bosh(k.fio) || bosh(k.tashkilot) || bosh(k.lavozim));
+
+/**
+ * Komissiya: imzochilar reestri (razdel → obyekt → loyiha) birinchi; reestrda yo'q ROL uchun oxirgi aktdagi shu rol (zaxira).
+ * Reestr umuman bo'sh bo'lsa — oxirgi akt komissiyasi o'zgarishsiz; u ham yo'q bo'lsa — bo'sh rollar.
+ */
+export function komissiyaToldir(imzochilar: readonly ObyektImzochi[] | null | undefined, sukut?: QoralamaOpsiya['sukut']): { komissiya: AosrKomissiyaYozuv[]; blank: 'subpudratchili' | 'subpudratchisiz' } {
+  const imzo = imzochilar?.some((x) => x.effektiv) ? komissiyaImzochilardan(imzochilar) : null;
+  const blank = imzo?.blank ?? sukut?.blank ?? 'subpudratchisiz';
+  if (!imzo) return { blank, komissiya: sukut?.komissiya?.length ? sukut.komissiya.map((k) => ({ ...k })) : aosrKomissiyaTartibi(blank, []).map((k) => ({ rol: String(k.rol) })) };
+  const oxirgi = sukut?.komissiya ?? [];
+  const komissiya = aosrKomissiyaTartibi(blank, []).map((k) => {
+    const rol = String(k.rol);
+    return imzo.komissiya.find((x) => x.rol === rol && azoToldimi(x)) ?? (oxirgi.find((x) => x.rol === rol && azoToldimi(x)) ? { ...oxirgi.find((x) => x.rol === rol && azoToldimi(x))! } : { rol });
+  });
+  return { komissiya, blank };
+}
+
+const chek = (iso: string | null | undefined, bugun?: string) => (iso && bugun && iso > bugun ? bugun : iso ?? undefined);
+
+/** Smeta tartibidagi keyingi ish: tanlangan ishlardan eng keyingisining (tartib) ota qatori ostidagi navbatdagi ish nomi; yo'q bo'lsa null. */
+export function keyingiIshNomi(tanlangan: readonly AosrCoverage[], coverage: readonly AosrCoverage[], meta: readonly QatorMeta[]): string | null {
+  const m = new Map(meta.map((x) => [x.id, x] as const));
+  const ids = new Set(tanlangan.map((c) => c.qator_id));
+  const tr = (id: number) => m.get(id)?.tartib ?? id;
+  const ishlar = tanlangan.filter((c) => !resursmi(c) && m.has(c.qator_id)).sort((a, b) => tr(b.qator_id) - tr(a.qator_id));
+  const oxirgi = ishlar[0]; if (!oxirgi) return null;
+  const ota = m.get(oxirgi.qator_id)?.ota_id ?? null;
+  const keyingi = coverage.filter((c) => !resursmi(c) && !ids.has(c.qator_id) && m.has(c.qator_id) && (m.get(c.qator_id)?.ota_id ?? null) === ota && tr(c.qator_id) > tr(oxirgi.qator_id) && bosh(c.nom))
+    .sort((a, b) => tr(a.qator_id) - tr(b.qator_id))[0];
+  return keyingi ? bosh(keyingi.nom).slice(0, 300) : null;
+}
+
+/** Qoralamada hali noma'lum maydonlar (UI «N ta maydon yetishmaydi»): komissiya a'zosining F.I.Sh., loyiha tashkiloti, ish sanalari, keyingi ish, materiallar. */
+export function qoralamaYetishmaydi(m: Pick<AosrMalumot, 'komissiya' | 'loyiha_tashkiloti' | 'boshlanish_sana' | 'tugash_sana' | 'keyingi_ishlar' | 'materiallar'>): string[] {
+  const out: string[] = [];
+  for (const k of m.komissiya ?? []) if (!bosh(k.fio)) out.push(`komissiya.${k.rol}`);
+  if (!bosh(m.loyiha_tashkiloti)) out.push('loyiha_tashkiloti');
+  if (!m.boshlanish_sana || !m.tugash_sana) out.push('sanalar');
+  if (!bosh(m.keyingi_ishlar)) out.push('keyingi_ishlar');
+  if (!bosh(m.materiallar)) out.push('materiallar');
+  return out;
+}
+
+/**
+ * Tanlangan yashirin ishlar (bitta razdel) → bitta АОSR qoralamasi; holat DOIM 'yangi' (tasdiqlanmaydi).
+ * Hamma maydon ma'lumotdan o'zi to'ladi: komissiya (reestr, so'ng oxirgi akt), ish sanalari (fakt min/max), akt sanasi (oxirgi fakt sanasi yoki bugun),
+ * loyiha tashkiloti (loyihachi imzochi, so'ng oxirgi akt), keyingi ish, materiallar. Noma'lum — bo'sh (`qoralamaYetishmaydi`).
+ */
 export function qoralamaGuruhdan(g: Pick<YetishmaydiGuruh, 'nom' | 'resurslar'>, tanlangan: readonly AosrCoverage[], o: QoralamaOpsiya): AosrMalumot {
   const resurslar = g.resurslar.filter((r) => tanlangan.some((t) => t.qator_id === r.ishId)).map((r) => r.c);
   const bazaMalumot = qoralamaTanlangandan([...tanlangan, ...resurslar]);
   const ishSoni = tanlangan.filter((c) => !resursmi(c)).length;
-  const imzo = o.imzochilar?.some((x) => x.effektiv) ? komissiyaImzochilardan(o.imzochilar) : null;
+  const kom = komissiyaToldir(o.imzochilar, o.sukut);
+  const loyihachi = o.imzochilar?.find((x) => x.rol === 'loyihachi')?.effektiv;
+  const tugash = chek(o.sanalar?.tugash, o.bugun);
+  const boshlanish = chek(o.sanalar?.boshlanish, o.bugun);
   return {
     tur: 'aosr', holat: 'yangi', raqam: o.raqam,
     ...bazaMalumot,
     materiallar: materialTokenlar(bazaMalumot.materiallar).join('; '),
     ish_nomi: ishSoni > 1 && g.nom ? g.nom : bazaMalumot.ish_nomi,
-    sana: o.sanalar?.tugash ?? undefined, boshlanish_sana: o.sanalar?.boshlanish ?? undefined, tugash_sana: o.sanalar?.tugash ?? undefined,
-    blank_varianti: imzo?.blank ?? o.sukut?.blank ?? 'subpudratchisiz',
-    loyiha_tashkiloti: o.sukut?.loyihaTashkiloti ?? '', chetlanishlar: 'Нет',
-    komissiya: imzo?.komissiya ?? o.sukut?.komissiya ?? aosrKomissiyaTartibi('subpudratchisiz', []).map((k) => ({ rol: String(k.rol) })),
+    sana: tugash ?? o.bugun, boshlanish_sana: boshlanish, tugash_sana: tugash,
+    blank_varianti: kom.blank,
+    loyiha_tashkiloti: bosh(loyihachi?.tashkilot) || bosh(o.sukut?.loyihaTashkiloti), chetlanishlar: 'Нет',
+    ...(bosh(o.keyingiIshlar) ? { keyingi_ishlar: bosh(o.keyingiIshlar) } : {}),
+    komissiya: kom.komissiya,
   };
 }
 
