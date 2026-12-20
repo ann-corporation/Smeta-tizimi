@@ -16,5 +16,9 @@
   "Yetkazuvchi": { "ru": "Поставщик", "en": "Supplier" },
   "Qo‘llash": { "ru": "Применить", "en": "Apply" },
   "Bir xil nomli barcha qatorlarga qo‘llash": { "ru": "Применить ко всем строкам с таким же названием", "en": "Apply to all rows with the same name" },
+  "Obyekt hududi": { "ru": "Регион объекта", "en": "Object region" },
+  "Obyektning hududini yozish:": { "ru": "Записать регион объекта:", "en": "Save the object's region:" },
+  "Smeta titulidan (qator {q}): «{m}»": { "ru": "Из титула сметы (строка {q}): «{m}»", "en": "From the estimate title (row {q}): “{m}”" },
+  "Obyekt hududi saqlandi: {h}": { "ru": "Регион объекта сохранён: {h}", "en": "Object region saved: {h}" },
   "Oldingi ESF dan eslab qolingan": { "ru": "Запомнено из прошлой ЭСФ", "en": "Remembered from a previous ESF" }
 }
