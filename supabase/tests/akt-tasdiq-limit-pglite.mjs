@@ -71,7 +71,7 @@ try {
   await db.exec(`insert into t2_obyekt values (1, 1); insert into t2_smeta_revision(obyekt_id, seq) values (1, 1);`);
   // ───────── yordamchilar ─────────
   let nextQ = 100;
-  const qator = async (hajm, extra = {}) => { const id = nextQ++; await db.query(`insert into t2_qator(id,obyekt_id,tur,nom,hajm,narx,summa,change_type,replaces_line_id) values ($1,1,'bl',$2,$3::numeric,10,$3::numeric*10,$4,$5)`, [id, 'Qator ' + id, hajm, extra.change_type ?? null, extra.replaces ?? null]); return id; };
+  const qator = async (hajm, extra = {}) => { const id = nextQ++; await db.query(`insert into t2_qator(id,obyekt_id,tur,nom,hajm,narx,summa,change_type,replaces_line_id,ota_id,norma) values ($1,1,$6,$2,$3::numeric,10,$3::numeric*10,$4,$5,$7,$8)`, [id, 'Qator ' + id, hajm, extra.change_type ?? null, extra.replaces ?? null, extra.tur ?? 'bl', extra.ota ?? null, extra.norma ?? null]); return id; };
   const akt = async (tur, holat, lines, o = {}) => {
     const id = (await q(`insert into t2_akt(obyekt_id,kompaniya_id,tur,holat,correction_of_akt_id,oy) values (1,1,$1,$2,$3,'2026-12-01') returning id`, [tur, holat, o.corr ?? null]))[0].id;
     for (const [qid, h] of lines) await db.query(`insert into t2_akt_qator(akt_id,qator_id,obyekt_id,kompaniya_id,hajm,narx) values ($1,$2,1,1,$3,10)`, [id, qid, h]);
@@ -198,7 +198,31 @@ try {
   { const rs = []; for (let n = 0; n < 7; n++) { const r = await qator(100); await fakt(r, 1); rs.push(r); }
     const m = await akt('f2', 'qoralama', rs.map((r) => [r, 2])); const x = await ap(m);
     assert.ok(xabarOk(x)); assert.equal(x.buzilish.length, 7); assert.match(x.xabar, /yana 2 ta/); assert.equal((x.xabar.match(/№/g) || []).length, 5, 'xabarda 5 qator'); }
-  // N: rollar - haqiqiy chaqiruv yo'li (service_role -> invoker o'ram -> definer -> yadro) va to'g'ridan-to'g'ri chaqiruv
+  // ───── Hosila fakt (ish normasidan, fakt_manbasi=BL_NORMA): yaxlitlash jim, haqiqiy oshiq ogohlantirish, DIRECT qat'iy ─────
+  const resurs = async (blFakt, norma, blHajm = 100) => { const bl = await qator(blHajm); await fakt(bl, blFakt); const rs = await qator(1000, { tur: 'rs', ota: bl, norma }); return { bl, rs }; };
+  { // O: yaxlitlash (prodning 828-akt holati): aktdagi hajm 1 kasrga yaxlitlangan, hosila 3.3333*3.3=10.99989; farq 1e-4 (nisbiy 9e-6)
+    const { rs } = await resurs(3.3333, 3.3); assert.equal((await q(`select fakt_manbasi m from t2_qator_holat where id=$1`, [rs]))[0].m, 'BL_NORMA');
+    const o = await akt('f2', 'qoralama', [[rs, 11]]); const x = await ap(o);
+    assert.equal(x.ok, true, 'O: yaxlitlash qoldig\'i rad etilmaydi'); assert.equal(x.ogohlantirish, undefined, 'O: yaxlitlash qoldig\'i jim o\'tadi'); }
+  { // O2: chegaradan biroz ichkarida (nisbiy 4e-5 < 5e-5) jim, 6e-5 dan ogohlantirish
+    const a = await resurs(100, 1); const ok1 = await ap(await akt('f2', 'qoralama', [[a.rs, 100.004]])); assert.equal(ok1.ogohlantirish, undefined, 'nisbiy 4e-5 jim');
+    const b = await resurs(100, 1); const ok2 = await ap(await akt('f2', 'qoralama', [[b.rs, 100.006]])); assert.equal(ok2.ok, true); assert.deepEqual(ok2.ogohlantirish.qatorlar[0].sabablar, ['hosila_fakt_oshadi'], 'nisbiy 6e-5 ogohlantirish'); }
+  { // P: haqiqiy hosila oshiq (818 holati): ish fakti 7.136-5.352=1.784, F-2 resurs qatori eski yalpi faktdan (7.136*2) hisoblangan
+    const bl = await qator(1.784); await fakt(bl, 7.136); await fakt(bl, -5.352); const rs = await qator(1000, { tur: 'rs', ota: bl, norma: 2 });
+    assert.equal((await hq(rs)).fakt, 3.568);
+    const x = await ap(await akt('f2', 'qoralama', [[rs, 14.272]]));
+    assert.equal(x.ok, true, 'P: hosila oshiq RAD emas'); const w = x.ogohlantirish.qatorlar[0];
+    assert.deepEqual(w.sabablar, ['hosila_fakt_oshadi']); assert.equal(Number(w.hosila_fakt), 3.568); assert.equal(Number(w.farq), 10.704); assert.equal(Number(w.foiz), 300);
+    assert.match(x.ogohlantirish.xabar, /Hosila fakt \(ish normasidan\) dan oshadi/); assert.match(x.ogohlantirish.xabar, /farq 10\.704 \(300%\)/); }
+  { // R: tasdiqlangan F-2 hosila faktdan allaqachon oshgan -> eski qoidaga ko'ra RAD (bo'shatilmadi)
+    const { rs } = await resurs(10, 1); await akt('f2', 'tasdiqlangan', [[rs, 20]]); const x = await ap(await akt('f2', 'qoralama', [[rs, 1]]));
+    assert.ok(xabarOk(x), 'R: hosila qatorda tasdiqlangan F-2 allaqachon oshgan -> rad'); }
+  { // S: ish (bl, DIRECT) oshiq -> rad; uning resurs qatori ham eski qoida bo'yicha rad bo'lsa xabarda ikki marta sanalmaydi
+    const bl = await qator(100); await fakt(bl, 5); await akt('f2', 'tasdiqlangan', [[bl, 5]]); const rs = await qator(1000, { tur: 'rs', ota: bl, norma: 2 });
+    await akt('f2', 'tasdiqlangan', [[rs, 12]]); // hosila fakt 10, tasdiqlangan 12 -> allaqachon oshgan
+    const x = await ap(await akt('f2', 'qoralama', [[bl, 3], [rs, 1]]));
+    assert.ok(xabarOk(x)); assert.equal(x.buzilish.length, 2, 'buzilishda ikkala qator'); assert.equal(x.buzilish.find((b) => b.qator_id == rs).ish_orqali, true);
+    assert.match(x.xabar, /1 qatorda/, 'xabarda ish bir marta sanaladi'); assert.equal((x.xabar.match(/№/g) || []).length, 1, 'resurs xabarda takrorlanmaydi'); }  // N: rollar - haqiqiy chaqiruv yo'li (service_role -> invoker o'ram -> definer -> yadro) va to'g'ridan-to'g'ri chaqiruv
   await db.exec(`grant usage on schema public to service_role, anon, authenticated; grant all on all tables in schema public to service_role;
     grant all on all sequences in schema public to service_role;
     create function public._w_definer(a bigint) returns jsonb language plpgsql security definer set search_path = public as $w$ begin return public._t2_akt_tasdiqlash_yadro_v1(a, null, 'actor:1', null); end $w$;
