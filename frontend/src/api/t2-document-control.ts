@@ -282,3 +282,50 @@ export function usePtoNazorat(kompaniyaId: number | null | undefined, obyektId: 
     retry: (n, e: any) => e?.code !== 'AUTH_REQUIRED' && e?.code !== 'HTTP_403' && e?.code !== 'HTTP_501' && n < 1, // eslint-disable-line @typescript-eslint/no-explicit-any
   });
 }
+
+// ── Raqamlar nazorati (FAQAT O'QISH: t2_kesh_raqam_nazorat_v1 / t2_raqam_hisob_izoh_v1) ──
+// holat: mos | farq | solishtirib_bolmadi. Solishtirilmagan narsa HECH QACHON «mos» emas; «hisoblanmoqda» — hali hisoblanmagan obyekt.
+export type RaqamHolat = 'mos' | 'farq' | 'solishtirib_bolmadi';
+export type RaqamTekshiruv = { kod: string; holat: RaqamHolat; miqdor: number | null; asos: number | null; sabab: string | null; tafsilot?: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type RaqamAkt = {
+  akt_id: number; raqam: string | null; oy: string | null; akt_holat: string; holat: RaqamHolat;
+  mos: number; farq: number; solishtirib_bolmadi: number; xavf: number | null; tekshiruvlar: RaqamTekshiruv[]; qollanmaydi: string[];
+};
+export type RaqamTopilma = {
+  akt_id: number | null; akt_raqam?: string | null; oy?: string | null; kod: string; holat: RaqamHolat; miqdor: number | null; asos: number | null; sabab: string | null;
+  obyekt_id?: number; obyekt_nom?: string | null; soni?: number; tekshirildi?: number; taqqoslanmadi?: number; royxat?: Array<Record<string, any>>; // eslint-disable-line @typescript-eslint/no-explicit-any
+};
+export type RaqamJami = { aktlar: number; aktlar_mos: number; aktlar_farq: number; aktlar_solishtirib_bolmadi: number; topilma_soni: number; solishtirilmagan_soni: number };
+export type RaqamNatija = { ok: true; obyekt_id: number; obyekt_nom: string | null; hisoblandi: string; jami: RaqamJami; aktlar: RaqamAkt[]; obyekt: Array<Record<string, any>>; topilmalar: RaqamTopilma[] }; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type RaqamObyekt = { obyekt_id: number; obyekt_nom: string | null; holat: 'tayyor' | 'hisoblanmoqda'; hisoblandi?: string | null; jami?: RaqamJami; natija?: RaqamNatija | null };
+export type RaqamKompaniya = { ok: true; kompaniya_id: number; obyektlar: RaqamObyekt[]; tayyor_soni: number; hisoblanmoqda_soni: number; yangi_hisoblandi: number; topilmalar: RaqamTopilma[] };
+export type RaqamQadam = Record<string, any> & { qadam: number; nom: string; formula?: string }; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type RaqamHisob = { ok: true; akt_id: number; raqam?: string | null; qadamlar: RaqamQadam[]; jami: Record<string, number | null>; qogoz: Record<string, number | null>; foiz_manbasi?: string; eslatma?: string };
+
+export const raqamNazoratOl = (kompaniyaId: number, obyektId?: number | null) =>
+  get({ amal: 'raqam-nazorat', kompaniya_id: kompaniyaId, ...(obyektId ? { obyekt_id: obyektId } : {}) }) as Promise<RaqamKompaniya>;
+export const raqamHisobOl = (kompaniyaId: number, aktId: number) =>
+  get({ amal: 'raqam-hisob', kompaniya_id: kompaniyaId, akt_id: aktId }) as Promise<RaqamHisob>;
+
+const raqamRetry = (n: number, e: any) => e?.code !== 'AUTH_REQUIRED' && e?.code !== 'HTTP_403' && e?.code !== 'HTTP_501' && n < 1; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** Obyekt berilsa — shu obyektning batafsil natijasi; berilmasa — butun kompaniya (keshdan). Prodda funksiya yo'q bo'lsa HTTP_501: UI yashiriladi. */
+export function useRaqamNazorat(kompaniyaId: number | null | undefined, obyektId?: number | null) {
+  return useQuery({
+    queryKey: ['raqamNazorat', kompaniyaId, obyektId ?? null],
+    queryFn: () => raqamNazoratOl(kompaniyaId!, obyektId),
+    enabled: !!kompaniyaId,
+    staleTime: 60_000,
+    retry: raqamRetry,
+  });
+}
+
+export function useRaqamHisob(kompaniyaId: number | null | undefined, aktId: number | null | undefined, yoqilgan: boolean) {
+  return useQuery({
+    queryKey: ['raqamHisob', kompaniyaId, aktId],
+    queryFn: () => raqamHisobOl(kompaniyaId!, aktId!),
+    enabled: yoqilgan && !!kompaniyaId && !!aktId,
+    staleTime: 60_000,
+    retry: raqamRetry,
+  });
+}

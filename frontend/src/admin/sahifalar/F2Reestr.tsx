@@ -12,6 +12,7 @@ import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useS
 import { Link } from 'react-router-dom';
 import { F2BittaBanner } from './F2BittaBanner';
 import { oyTakrorlari } from '../../lib/f2-bitta-qoida';
+import { RaqamNazoratRoyxati } from '../nazorat/RaqamNazorat';
 import { AlertTriangle, ChevronDown, ChevronRight, ExternalLink, RefreshCw } from 'lucide-react';
 import { Sahifa, Skelet } from '../../umumiy/ui/Sahifa';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
@@ -338,6 +339,7 @@ export default function F2Reestr() {
         </span>
       </section>}
 
+      {reestr && <RaqamNazoratRoyxati kompaniyaId={kompaniyaId} />}
       {reestr && <FiltrHolatQatori soni={uf.soni} natija={korinadi.length} jami={qatorlar.length} tozala={uf.tozala} />}
       {reestr && <div className="fz-table-wrap">
         <table className="fz-table min-w-[1040px]">

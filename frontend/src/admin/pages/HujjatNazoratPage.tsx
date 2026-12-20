@@ -17,6 +17,7 @@ import { Sahifa, Skelet } from '../../umumiy/ui/Sahifa';
 import { t } from '../../i18n/til';
 import { sbT2LoyihalarOl, type Loyiha } from '../../api/t2-loyiha';
 import { PtoNazoratKarta } from '../nazorat/PtoNazoratKarta';
+import { RaqamNazoratRoyxati } from '../nazorat/RaqamNazorat';
 import { useHujjatNazoratModel, progressValuationPage } from '../../api/t2-document-control';
 
 export default function HujjatNazoratPage() {
@@ -100,6 +101,7 @@ export default function HujjatNazoratPage() {
           <div role="alert" className="fz-note fz-note--danger" style={{ alignItems: 'center' }}><span className="flex-1">{t('Ma’lumotlarni yuklab bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.')}</span><button type="button" onClick={() => void q.refetch()} className="fz-btn fz-btn--danger fz-btn--sm">{t('Qayta urinish')}</button></div>
         )}
 
+        <RaqamNazoratRoyxati kompaniyaId={joriy?.id} obyektId={obyektId} />
         <PtoNazoratKarta kompaniyaId={joriy?.id} obyektId={obyektId} />
 
         {model && page && <>
