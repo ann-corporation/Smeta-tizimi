@@ -12,7 +12,7 @@ import {
   type RaqamHisob, type RaqamKompaniya, type RaqamNatija, type RaqamTopilma,
 } from '../../api/t2-document-control';
 import {
-  aktQogozHolati, aktQogozMatni, jamiMatni, raqamSon, sababMatni, topilmaHavola, topilmaPul, topilmaSarlavhaHolat, topilmaTugma,
+  aktBoyichaGuruh, aktQogozHolati, aktQogozMatni, jamiMatni, qamrovMatni, qolganMatni, raqamSon, sababMatni, topilmaHavola, topilmaPul, topilmaSarlavhaHolat, topilmaTugma,
 } from './raqam-nazorat-matn';
 
 type Q = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -20,9 +20,10 @@ const pul = (v: unknown) => pulMatni(raqamSon(v));
 
 function TopilmaQatori({ x, obyektId, obyektNom }: { x: RaqamTopilma; obyektId: number; obyektNom?: string | null }) {
   const farq = x.holat === 'farq';
+  const eslatma = x.holat === 'eslatma';
   const malumot = x.holat === 'malumot';
   const aktRaqam = x.akt_raqam ?? x.akt_id;
-  const taxminiy = x.kod === 'resurs_norma' && farq;
+  const taxminiy = x.kod === 'resurs_norma' && (farq || eslatma) && x.miqdor != null;
   return (
     <li className={`flex flex-col gap-1 rounded border border-border px-2 py-1.5 text-[13px] ${malumot ? 'opacity-80' : ''}`} data-testid="raqam-topilma" data-holat={x.holat}>
       <div className="min-w-0">
@@ -38,23 +39,51 @@ function TopilmaQatori({ x, obyektId, obyektNom }: { x: RaqamTopilma; obyektId: 
         {(x.soni ?? 0) > 0 && <div className="text-[12.5px] text-text-dim">{t('{n} ta qator/yozuv', { n: x.soni ?? 0 })}{(x.taqqoslanmadi ?? 0) > 0 ? ` · ${t('{n} tasi solishtirilmadi', { n: x.taqqoslanmadi ?? 0 })}` : ''}</div>}
       </div>
       <div className="mt-auto flex items-center justify-between gap-2" data-testid="raqam-topilma-past">
-        {malumot ? <span className="fz-chip">{t('Ma’lumot')}</span> : <span className={`fz-chip ${farq ? 'fz-chip--warn' : ''}`}>{farq ? topilmaPul(x as RaqamTopilma) : t('Solishtirib bo‘lmadi')}</span>}
+        {malumot ? <span className="fz-chip">{t('Ma’lumot')}</span> : <span className={`fz-chip ${farq ? 'fz-chip--warn' : ''}`}>{farq ? topilmaPul(x as RaqamTopilma) : eslatma ? `${t('Eslatma')} · ${topilmaPul(x as RaqamTopilma)}` : t('Solishtirib bo‘lmadi')}</span>}
         <Link className="fz-btn fz-btn--sm shrink-0" to={topilmaHavola(x, obyektId)}>{topilmaTugma(x)}</Link>
       </div>
     </li>
   );
 }
 
+/** Bitta akt = bitta guruh: eng og‘ir topilma ko‘rinadi, qolgani «Yana N ta» bosilganda ochiladi (hech narsa yashirilmaydi). */
+function TopilmaRoyxati({ items, obyektId, nomi }: { items: RaqamTopilma[]; obyektId?: number; nomi?: Map<number, string | null> }) {
+  const [ochiq, setOchiq] = useState<Record<string, boolean>>({});
+  const qator = (x: RaqamTopilma, i: number) => {
+    const oid = obyektId ?? x.obyekt_id ?? 0;
+    return <TopilmaQatori key={`${oid}-${x.kod}-${x.akt_id ?? 'o'}-${i}`} x={x} obyektId={oid} obyektNom={obyektId ? undefined : (x.obyekt_nom ?? nomi?.get(oid))} />;
+  };
+  return (
+    <ol className="flex flex-col gap-1" data-testid="raqam-royxat">
+      {aktBoyichaGuruh(items).map((g) => {
+        const [bosh, ...qolgan] = g.items;
+        const och = !!ochiq[g.kalit];
+        return (
+          <li key={g.kalit} className="flex flex-col gap-1" data-testid="raqam-akt-guruh" data-soni={g.items.length}>
+            <ul className="flex flex-col gap-1">{qator(bosh, 0)}</ul>
+            {qolgan.length > 0 && (
+              <button type="button" className="fz-btn fz-btn--sm self-start" aria-expanded={och} data-testid="raqam-guruh-tugma"
+                onClick={() => setOchiq((o) => ({ ...o, [g.kalit]: !o[g.kalit] }))}>
+                {och ? t('Yig‘ish') : qolganMatni(qolgan)}
+              </button>
+            )}
+            {och && <ul className="flex flex-col gap-1 pl-3" data-testid="raqam-guruh-qolgan">{qolgan.map((x, i) => qator(x, i + 1))}</ul>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export function RaqamNatijaKorinish({ natija, obyektId }: { natija: RaqamNatija; obyektId: number }) {
   const j = jamiMatni(natija.jami);
+  const qm = qamrovMatni(natija.jami);
   return (
     <>
       <p className={`text-[13px] ${j.yashil ? 'text-ok' : ''}`} data-testid="raqam-jami" data-yashil={j.yashil ? '1' : '0'}>{j.yashil ? t('Hammasi mos: ') : ''}{j.matn}</p>
-      {natija.topilmalar.length > 0 ? (
-        <ol className="flex flex-col gap-1" data-testid="raqam-royxat">
-          {natija.topilmalar.map((x, i) => <TopilmaQatori key={`${x.kod}-${x.akt_id ?? 'o'}-${i}`} x={x} obyektId={obyektId} />)}
-        </ol>
-      ) : null}
+      {qm && <p className="text-[12.5px] text-text-dim" data-testid="raqam-qamrov">{qm}</p>}
+      {natija.jami.topilma_kesilgan && <p className="text-[12.5px] text-text-dim">{t('Ro‘yxat eng og‘irlaridan boshlab qisqartirilgan; qolgani qayta hisoblanganda ko‘rinadi.')}</p>}
+      {natija.topilmalar.length > 0 ? <TopilmaRoyxati items={natija.topilmalar} obyektId={obyektId} /> : null}
     </>
   );
 }
@@ -69,11 +98,15 @@ export function RaqamKompaniyaKorinish({ data, yangila }: { data: RaqamKompaniya
           {yangila && <button type="button" className="fz-btn fz-btn--sm" onClick={yangila}>{t('Qayta ochish')}</button>}
         </p>
       )}
-      {data.topilmalar.length > 0 ? (
-        <ol className="flex flex-col gap-1" data-testid="raqam-royxat">
-          {data.topilmalar.map((x, i) => <TopilmaQatori key={`${x.obyekt_id}-${x.kod}-${x.akt_id ?? 'o'}-${i}`} x={x} obyektId={x.obyekt_id ?? 0} obyektNom={x.obyekt_nom ?? nomi.get(x.obyekt_id ?? 0)} />)}
-        </ol>
-      ) : data.hisoblanmoqda_soni === 0 ? <p className="text-[13px] text-text-dim">{t('Farq topilmadi.')}</p> : null}
+      {data.obyektlar.some((o) => o.jami) && (
+        <ul className="flex flex-col gap-0.5 text-[12.5px] text-text-dim" data-testid="raqam-obyekt-jami">
+          {data.obyektlar.filter((o) => o.jami).map((o) => (
+            <li key={o.obyekt_id}><b>{o.obyekt_nom ?? o.obyekt_id}</b>: {jamiMatni(o.jami!).matn}{qamrovMatni(o.jami!) ? ` · ${qamrovMatni(o.jami!)}` : ''}</li>
+          ))}
+        </ul>
+      )}
+      {data.topilmalar.length > 0 ? <TopilmaRoyxati items={data.topilmalar} nomi={nomi} />
+        : data.hisoblanmoqda_soni === 0 ? <p className="text-[13px] text-text-dim">{t('Farq topilmadi.')}</p> : null}
     </>
   );
 }

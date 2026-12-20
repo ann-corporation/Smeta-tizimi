@@ -141,8 +141,8 @@ const ch = (id, kod) => akt[id].tekshiruvlar.find((x) => x.kod === kod);
 
 // almashtirilgan akt (7) chiqarilgan; bekor akt (6) faqat bekor_reestrda
 ok(!akt[7], 'tuzatish bilan almashtirilgan akt tekshirilmaydi');
-eq(akt[6].tekshiruvlar.map((x) => x.kod), ['bekor_reestrda'], 'bekor akt: faqat bekor_reestrda');
-eq(ch(6, 'bekor_reestrda').holat, 'farq', 'bekor akt reestrda faol'); eq(Number(ch(6, 'bekor_reestrda').miqdor), 55, 'bekor reestr summasi');
+ok(!akt[6], 'bekor akt aktlar royxatida va sanoqda YOQ'); eq(r.jami.bekor_reestrda_soni, 1, 'bekor akt topilmasi alohida sanaladi'); ok(r.topilmalar.some((x) => x.akt_id === 6 && x.kod === 'bekor_reestrda' && x.holat === 'farq'), 'bekor_reestrda topilmalarda (xato)');
+const bk = r.topilmalar.find((x) => x.akt_id === 6 && x.kod === 'bekor_reestrda'); eq(Number(bk.miqdor), 55, 'bekor reestr summasi');
 ok(!akt[9], 'fakt akti F-2 emas');
 
 // A1: hammasi mos, lekin hech narsa o'ylab topilmagan: qollanmaydi bo'sh
@@ -160,11 +160,11 @@ ok(akt[2].holat !== 'mos', 'solishtirilmagan akt yashil emas');
 eq(akt[2].qollanmaydi.sort(), ['effektiv_foiz', 'foiz_nomalum', 'resurs_norma', 'saqlangan_podval'], 'podvalsiz akt: 4 tekshiruv qollanmaydi');
 
 // A3: narxsiz qator, qog'oz farq, noma'lum foiz 0, effektiv foiz, saqlangan farq
-eq(ch(3, 'narxsiz_qator').holat, 'farq', 'narxsiz'); eq(ch(3, 'narxsiz_qator').sabab, 'jami_toliq_emas', 'jami to\'liq emas'); eq(ch(3, 'narxsiz_qator').tafsilot.narxsiz_qator, 1, 'narxsiz soni');
+eq(ch(3, 'narxsiz_qator').holat, 'eslatma', 'narxsiz: pulga tasiri noaniq => eslatma'); eq(ch(3, 'narxsiz_qator').sabab, 'jami_toliq_emas', 'jami to\'liq emas'); eq(ch(3, 'narxsiz_qator').tafsilot.narxsiz_qator, 1, 'narxsiz soni');
 eq(Number(ch(3, 'qator_yigindi').asos), 400, 'qatorlar yigindisi narxsizni 0 deb olmaydi');
 eq(ch(3, 'qogoz_jami').holat, 'farq', 'qog\'oz farq'); eq(Number(ch(3, 'qogoz_jami').miqdor), 492.8 - 1000, 'qog\'oz farq miqdori (QQS bilan: 440+52.8-1000)');
-eq(ch(3, 'foiz_nomalum').holat, 'farq', 'foiz nomalum'); eq(ch(3, 'foiz_nomalum').tafsilot.nomalum_foizlar, ['РИСК'], ':sukut sanalmaydi');
-eq(ch(3, 'effektiv_foiz').holat, 'farq', 'effektiv foiz'); ok(ch(3, 'effektiv_foiz').tafsilot.kodlar.includes('РИСК') && ch(3, 'effektiv_foiz').tafsilot.kodlar.includes('СТРАХОВАНИЕ'), 'effektiv kodlar');
+eq(ch(3, 'foiz_nomalum').holat, 'eslatma', 'foiz nomalum => eslatma'); eq(ch(3, 'foiz_nomalum').tafsilot.nomalum_foizlar, ['РИСК'], ':sukut sanalmaydi');
+eq(ch(3, 'effektiv_foiz').holat, 'eslatma', 'effektiv foiz => eslatma'); ok(ch(3, 'effektiv_foiz').tafsilot.kodlar.includes('РИСК') && ch(3, 'effektiv_foiz').tafsilot.kodlar.includes('СТРАХОВАНИЕ'), 'effektiv kodlar');
 eq(ch(3, 'saqlangan_podval').holat, 'farq', 'saqlangan 400 != qayta hisoblangan 440'); eq(Number(ch(3, 'saqlangan_podval').miqdor), 40, 'saqlangan farq = 440 - 400');
 
 // reestr farq (tolerans 1.00): A3 ustamali 440 = reestr 440 mos; bekor/yo'q holatlar yuqorida
@@ -173,7 +173,7 @@ eq(ch(3, 'reestr_jami').holat, 'mos', 'reestr mos');
 eq(ch(8, 'qator_yigindi').holat, 'farq', 'qator yigindi farq'); eq(Number(ch(8, 'qator_yigindi').miqdor), 10, 'farq 10'); eq(ch(8, 'qator_yigindi').sabab, 'qator_yigindi_farq', 'sabab');
 eq(ch(1, 'qator_yigindi').holat, 'mos', 'A1 qator yigindi mos');
 // takror akt (gumon): A4 va A5 bir xil qator soni va yig'indi; A1 yagona
-eq(ch(4, 'takror_akt').holat, 'farq', 'A4 takror'); eq(ch(4, 'takror_akt').tafsilot.oxshash_aktlar, [4, 5], 'oxshash aktlar'); eq(ch(4, 'takror_akt').tafsilot.gumon, true, 'gumon belgisi');
+eq(ch(4, 'takror_akt').holat, 'eslatma', 'A4 takror (gumon => eslatma)'); eq(ch(4, 'takror_akt').tafsilot.oxshash_aktlar, [4, 5], 'oxshash aktlar'); eq(ch(4, 'takror_akt').tafsilot.gumon, true, 'gumon belgisi');
 eq(ch(1, 'takror_akt').holat, 'mos', 'yagona akt takror emas');
 // tasdiqlanmagan akt: ustama_qollangan tekshirilmaydi (qollanmaydi ro'yxatida)
 ok(akt[4].qollanmaydi.includes('ustama_qollangan'), 'qoralama: ustama_qollangan qollanmaydi'); ok(!akt[4].tekshiruvlar.some((x) => x.kod === 'ustama_qollangan'), 'qoralamada emissiya yo\'q');
@@ -191,9 +191,12 @@ ok(ob.kum_fakt.taqqoslanmadi > 0, 'faktsiz qatorlar «taqqoslanmadi» deb sanalg
 
 // jami + tartib: pul bo'yicha tushuvchi; farqlar solishtirilmaganlardan oldin
 eq(r.jami.aktlar, 6, 'faol aktlar (bekor va almashtirilgan chiqarilgan)');
-ok(r.jami.aktlar_farq >= 4 && r.jami.aktlar_mos === 1, 'A1 yagona mos akt');
+ok(r.jami.aktlar_farq >= 3 && r.jami.aktlar_mos === 1, 'A1 yagona mos akt');
+eq(r.jami.aktlar, r.jami.aktlar_mos + r.jami.aktlar_farq + r.jami.aktlar_eslatma + r.jami.aktlar_solishtirib_bolmadi, 'aktlar = mos + xato + eslatma + solishtirib bolmadi (bekor kirmaydi)');
 const ws = r.topilmalar.map((x) => Math.abs(Number(x.miqdor ?? x.asos ?? 0)));
 const farqSoni = r.topilmalar.filter((x) => x.holat === 'farq').length;
+const sira = { farq: 0, eslatma: 1, solishtirib_bolmadi: 2, malumot: 3 };
+for (let i = 1; i < r.topilmalar.length; i++) ok(sira[r.topilmalar[i - 1].holat] <= sira[r.topilmalar[i].holat], 'tartib: xato, eslatma, solishtirib bolmadi, malumot');
 ok(r.topilmalar.slice(0, farqSoni).every((x) => x.holat === 'farq') && r.topilmalar.slice(farqSoni).every((x) => x.holat !== 'farq'), 'avval farqlar, keyin solishtirilmaganlar');
 for (let i = 1; i < farqSoni; i++) ok(ws[i - 1] >= ws[i], 'pul bo\'yicha tushuvchi tartib');
 ok(!r.topilmalar.some((x) => x.holat === 'mos'), 'mos topilmalarga kirmaydi');
@@ -335,6 +338,20 @@ await db.exec(`
     (73,131,3,10,0,null), (73,132,3,29.997,10,300);                           -- 0.9999: yaxlitlash qoldigi
   insert into t2_akt_podval(akt_id,blok,obyekt_id,hujjat_pryamye,manba) values (66,'',3,700,'import'), (69,'',3,300,'import');
 `);
+// TIZIMLI koeffitsient: bitta resurs qatori (142) ikki aktda AYNAN 1.4 (-> eslatma), uchinchi aktda 3.0 (-> xato); narxsiz farq -> eslatma
+await db.exec(`
+  insert into t2_qator(id,obyekt_id,ota_id,tur,kod,nom,birlik,hajm,narx,norma,zamena,narx_usul,change_type,kat) values
+    (141,3,null,'bl','W-9','Ish (tizimli)','m3',5,0,null,null,null,null,null),
+    (142,3,141,'rs','R-13','Tizimli resurs','kg',10,50,2,null,null,null,'MAT'),
+    (151,3,null,'bl','W-10','Ish (narxsiz farq)','m3',5,0,null,null,null,null,null),
+    (152,3,151,'rs','R-14','Narxsiz resurs','kg',10,null,2,null,null,null,'MAT');
+  insert into t2_akt(id,obyekt_id,kompaniya_id,tur,holat,raqam,oy) values
+    (74,3,20,'f2','qoralama','T1','2026-12-01'), (75,3,20,'f2','qoralama','T2','2026-12-01'), (76,3,20,'f2','qoralama','T3','2026-12-01'), (77,3,20,'f2','qoralama','T4','2026-12-01');
+  insert into t2_akt_qator(akt_id,qator_id,obyekt_id,hajm,narx,summa) values
+    (74,141,3,5,0,null), (74,142,3,14,50,700), (75,141,3,5,0,null), (75,142,3,14,50,700),
+    (76,141,3,5,0,null), (76,142,3,30,50,1500),
+    (77,151,3,5,0,null), (77,152,3,14,null,null);
+`);
 const rn = (await db.query('select public.t2_raqam_nazorat_v1(20, 8, 3) as r')).rows[0].r;
 const rc = (aid, kod) => rn.aktlar.find((a) => a.akt_id === aid).tekshiruvlar.find((c) => c.kod === kod);
 const r61 = rc(61, 'resurs_norma');
@@ -362,6 +379,18 @@ eq(Number(ra.miqdor), (30 - 7.5) * 10, 'taxminiy ta\'sir (a)');
 const rnz = rc(72, 'resurs_norma');
 eq(rnz.holat, 'solishtirib_bolmadi', 'norma NULL => solishtirib bolmadi'); eq(rnz.sabab, 'resurs_norma_yoq', 'sabab norma yoq'); eq(rnz.tafsilot.normasiz_soni, 1, 'normasiz soni'); eq(rn.jami.normasiz_resurs_soni, 1, 'jami normasiz resurs');
 eq(rc(73, 'resurs_norma').holat, 'mos', '0.9999 yaxlitlash qoldigi — koeffitsient ham, farq ham emas');
+// --- uch daraja: tizimli koeffitsient eslatma, boshqa nisbat xato; akt rangi faqat xatodan; qamrov
+const rt = (aid) => rc(aid, 'resurs_norma');
+eq(rt(74).holat, 'eslatma', 'bitta resurs 2 aktda bir xil 1.4 => eslatma'); eq(rt(74).sabab, 'resurs_tizimli', 'sabab tizimli');
+eq(rt(75).holat, 'eslatma', 'ikkinchi akt ham eslatma'); eq(rt(74).tafsilot.tizimli.nisbatlar, [1.4], 'nisbat 1.4'); eq(rt(74).tafsilot.namunalar[0].tizim_akt_soni, 2, 'ikki aktda');
+eq(Number(rt(74).miqdor), 200, 'tizimli taxminiy ta\'sir (14 - 10) x 50');
+eq(rt(76).holat, 'farq', 'uchinchi aktda boshqa nisbat (3.0) => xato bo\'lib qoladi'); eq(rt(76).tafsilot.tizimli.soni, 0, 'u tizimli emas');
+eq(rn.aktlar.find((a) => a.akt_id === 74).holat !== 'farq', true, 'eslatma akt rangini qizartirmaydi'); eq(rn.aktlar.find((a) => a.akt_id === 74).eslatma >= 1, true, 'eslatma soni aktda ko\'rinadi');
+eq(rt(77).holat, 'eslatma', 'narxsiz farq: pulga ta\'siri noaniq => eslatma'); eq(rt(77).sabab, 'resurs_narxsiz', 'sabab narxsiz'); eq(rt(77).miqdor, null, 'narxsiz: pul yo\'q');
+eq(rn.jami.aktlar, rn.jami.aktlar_mos + rn.jami.aktlar_farq + rn.jami.aktlar_eslatma + rn.jami.aktlar_solishtirib_bolmadi, 'bo\'linma: yig\'indi aktlar soniga teng');
+ok(rn.jami.eslatma_soni >= 3, 'eslatmalar soni ko\'rinadi'); ok(rn.jami.qamrov.jami > 0 && rn.jami.qamrov.tekshirildi > 0 && rn.jami.qamrov.tekshirildi <= rn.jami.qamrov.jami, 'qamrov: tekshirildi <= jami');
+ok(rn.jami.qamrov.foiz > 0 && rn.jami.qamrov.foiz <= 100, 'qamrov foizi'); eq(Number(rn.jami.qamrov.normasiz), 70, 'normasiz resurs puli 7 x 10');
+eq(rn.jami.topilma_kesilgan, false, 'ro\'yxat kesilmagan');
 // qog'oz manbasi: faqat import podvali; boshqa manba (hosila) dalil emas
 await db.exec(`update t2_akt_podval set manba = 'smeta' where akt_id = 1`);
 const hosila = (await nazorat(1)).aktlar.find((x) => x.akt_id === 1);

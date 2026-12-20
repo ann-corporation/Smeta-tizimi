@@ -8,8 +8,9 @@ import { ptoSozlama } from '../pto/handlers';
  */
 const natija = {
   ok: true, obyekt_id: OBYEKT_ID, obyekt_nom: 'Sinov obyekti', hisoblandi: '2026-12-20T09:00:00Z',
-  // 4 akt: 11 va 12 farqli (11 da IKKI topilma — akt bir marta sanaladi), 13 solishtirib bo'lmadi, 14 faqat ma'lumot (mos)
-  jami: { aktlar: 4, aktlar_mos: 1, aktlar_farq: 2, aktlar_solishtirib_bolmadi: 1, topilma_soni: 3, solishtirilmagan_soni: 1, malumot_soni: 1 },
+  // 5 akt: 11 va 12 xato (11 da 4 topilma: guruhda eng ogiri ko'rinadi), 13 solishtirib bo'lmadi, 14 faqat eslatma (tizimli koeffitsient), 15 mos; 99 — bekor akt (sanoqqa kirmaydi, alohida)
+  jami: { aktlar: 5, aktlar_mos: 1, aktlar_farq: 2, aktlar_eslatma: 1, aktlar_solishtirib_bolmadi: 1, topilma_soni: 4, eslatma_soni: 2, solishtirilmagan_soni: 1, malumot_soni: 1, bekor_reestrda_soni: 1,
+    normasiz_resurs_soni: 0, qamrov: { jami: 1000, tekshirildi: 780, normasiz: 200, normasiz_qoshimcha: 200, istisno: 0, ish_yoq: 20, foiz: 78 } },
   aktlar: [
     { akt_id: 77, raqam: 'A-7', oy: '2026-12-01', akt_holat: 'tasdiqlangan', holat: 'farq', mos: 0, farq: 1, solishtirib_bolmadi: 0, xavf: 12.5, qollanmaydi: [],
       tekshiruvlar: [{ kod: 'qogoz_jami', holat: 'farq', miqdor: 12.5, asos: null, sabab: 'qogoz_farq' }] },
@@ -18,9 +19,12 @@ const natija = {
   topilmalar: [
     { akt_id: 11, akt_raqam: 'A-1', oy: '2026-12-01', kod: 'resurs_norma', holat: 'farq', miqdor: 1500000, asos: null, sabab: 'resurs_norma_farq' },
     { akt_id: 11, akt_raqam: 'A-1', oy: '2026-12-01', kod: 'qogoz_jami', holat: 'farq', miqdor: 240.5, asos: null, sabab: 'qogoz_farq' },
+    { akt_id: 11, akt_raqam: 'A-1', oy: '2026-12-01', kod: 'narxsiz_qator', holat: 'eslatma', miqdor: null, asos: null, sabab: 'jami_toliq_emas' },
+    { akt_id: 11, akt_raqam: 'A-1', oy: '2026-12-01', kod: 'resurs_norma', holat: 'malumot', miqdor: null, asos: null, sabab: 'resurs_koeffitsient', tafsilot: { malumot: { koeffitsientlar: [0.6] } } },
     { akt_id: 12, akt_raqam: 'A-2', oy: '2026-11-01', kod: 'reestr_jami', holat: 'farq', miqdor: -240.5, asos: null, sabab: 'reestr_farq' },
+    { akt_id: 99, akt_raqam: 'A-9', oy: '2026-08-01', kod: 'bekor_reestrda', holat: 'farq', miqdor: 90000, asos: 90000, sabab: 'bekor_akt_reestrda_faol' },
+    { akt_id: 14, akt_raqam: 'A-4', oy: '2026-09-01', kod: 'resurs_norma', holat: 'eslatma', miqdor: 80000, asos: null, sabab: 'resurs_tizimli', tafsilot: { farq_soni: 0, tizimli: { soni: 2, nisbatlar: [0.6], taxminiy_kop: 80000, taxminiy_kam: null } } },
     { akt_id: 13, akt_raqam: 'A-3', oy: '2026-10-01', kod: 'qogoz_jami', holat: 'solishtirib_bolmadi', miqdor: null, asos: null, sabab: 'qogoz_jami_yoq' },
-    { akt_id: 14, akt_raqam: 'A-4', oy: '2026-09-01', kod: 'resurs_norma', holat: 'malumot', miqdor: null, asos: null, sabab: 'resurs_koeffitsient', tafsilot: { malumot: { koeffitsientlar: [0.6] } } },
   ],
 };
 const HISOB = {
@@ -54,12 +58,24 @@ for (const o of OLCHAMLAR) {
     await page.getByRole('dialog').getByRole('button', { name: 'Keyinroq' }).click({ timeout: 3000 }).catch(() => undefined);
     const karta = page.getByTestId('raqam-nazorat');
     await expect(karta).toBeVisible();
+    // akt bo'yicha guruh: 5 akt = 5 ko'rinadigan qator; 11-aktning qolgan 3 topilmasi tugma ortida (yashirilmagan: soni tugmada)
+    await expect(page.getByTestId('raqam-akt-guruh')).toHaveCount(5);
     await expect(page.getByTestId('raqam-topilma')).toHaveCount(5);
-    await expect(page.getByTestId('raqam-jami')).toContainText('2 farq');
-    await expect(page.getByTestId('raqam-jami')).toContainText('ro‘yxatda 3 ta topilma');
+    await expect(page.getByTestId('raqam-jami')).toContainText('5 ta akt tekshirildi: 1 mos, 2 xato, 1 eslatma, 1 solishtirib bo‘lmadi');
+    await expect(page.getByTestId('raqam-jami')).toContainText('ro‘yxatda 4 ta xato');
+    await expect(page.getByTestId('raqam-jami')).toContainText('2 ta eslatma');
+    await expect(page.getByTestId('raqam-jami')).toContainText('1 ta bekor akt reestrda hali faol');
+    await expect(page.getByTestId('raqam-qamrov')).toContainText('pulning 78% i tekshirildi');
+    const tugma = page.getByTestId('raqam-guruh-tugma');
+    await expect(tugma).toHaveCount(1);
+    await expect(tugma).toContainText('Yana 3 ta: 1 xato, 1 eslatma, 1 ma’lumot');
+    await karta.scrollIntoViewIfNeeded();
+    await karta.screenshot({ path: `D:\\Dev\\isbot-ekran\\raqam-royxat-${o.nom}.png` });
+    await tugma.click();
+    await expect(page.getByTestId('raqam-topilma')).toHaveCount(8);
     // tugma va farq belgisi har kartada bir joyda: pastki qator, tugma o'ngda
     const pastlar = page.getByTestId('raqam-topilma-past');
-    await expect(pastlar).toHaveCount(5);
+    await expect(pastlar).toHaveCount(8);
     const quti = await pastlar.evaluateAll((els) => els.map((e) => { const a = e.querySelector('a')!.getBoundingClientRect(); const p = e.getBoundingClientRect(); return { ong: Math.round(p.right - a.right), pastda: a.top >= p.top }; }));
     for (const b of quti) expect(b.ong).toBeLessThanOrEqual(1);
     await expect(karta).toContainText('Tizimda');
@@ -67,7 +83,7 @@ for (const o of OLCHAMLAR) {
     await expect(karta).toContainText('Solishtirib bo‘lmadi');
     await expect(karta.getByRole('link').first()).toHaveAttribute('href', `/admin/f2-tarix?obyekt=${OBYEKT_ID}&akt=11`);
     await karta.scrollIntoViewIfNeeded();
-    await karta.screenshot({ path: `D:\\Dev\\isbot-ekran\\raqam-royxat-${o.nom}.png` });
+    await karta.screenshot({ path: `D:\\Dev\\isbot-ekran\\raqam-royxat-ochiq-${o.nom}.png` });
     await page.screenshot({ path: `D:\\Dev\\isbot-ekran\\raqam-sahifa-${o.nom}.png` });
   });
 }

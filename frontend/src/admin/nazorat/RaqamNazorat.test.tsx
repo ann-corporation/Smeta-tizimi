@@ -82,7 +82,41 @@ describe('RaqamNazorat ko‘rinishi', () => {
     expect(screen.getByTestId('raqam-jami').textContent).toContain('1 ta ma’lumot');
     expect(jamiMatni({ ...jami, malumot_soni: 3 }).yashil).toBe(true);
     // bitta aktda ikki farq: akt bir marta sanaladi, ro'yxatdagi topilma soni alohida aytiladi (sarlavha va ro'yxat ziddiyatsiz)
-    expect(jamiMatni({ ...jami, aktlar_farq: 1, topilma_soni: 2 }).matn).toMatch(/1 farq.*ro‘yxatda 2 ta topilma/);
+    expect(jamiMatni({ ...jami, aktlar_farq: 1, topilma_soni: 2 }).matn).toMatch(/1 xato.*ro‘yxatda 2 ta xato/);
+  });
+
+  it('uch daraja: ro‘yxat akt bo‘yicha guruhlanadi, eng og‘ir ko‘rinadi, qolgani ochiladi; eslatma qizil emas; qamrov foizi ko‘rinadi', () => {
+    const n = natija({
+      jami: { ...jami, aktlar: 4, aktlar_mos: 1, aktlar_farq: 1, aktlar_eslatma: 1, aktlar_solishtirib_bolmadi: 1, topilma_soni: 1, eslatma_soni: 2, malumot_soni: 1, bekor_reestrda_soni: 1,
+        qamrov: { jami: 1000, tekshirildi: 780, normasiz: 200, normasiz_qoshimcha: 200, istisno: 0, ish_yoq: 20, foiz: 78 } },
+      topilmalar: [
+        { akt_id: 11, akt_raqam: 'A', kod: 'reestr_jami', holat: 'farq', miqdor: -500, asos: null, sabab: 'reestr_farq' },
+        { akt_id: 11, akt_raqam: 'A', kod: 'resurs_norma', holat: 'eslatma', miqdor: 40, asos: null, sabab: 'resurs_tizimli', tafsilot: { farq_soni: 0, tizimli: { soni: 2, nisbatlar: [0.6], taxminiy_kop: 40, taxminiy_kam: null } } },
+        { akt_id: 11, akt_raqam: 'A', kod: 'narxsiz_qator', holat: 'eslatma', miqdor: null, asos: null, sabab: 'jami_toliq_emas' },
+        { akt_id: 11, akt_raqam: 'A', kod: 'resurs_norma', holat: 'malumot', miqdor: null, asos: null, sabab: 'resurs_koeffitsient', tafsilot: { malumot: { koeffitsientlar: [0.5] } } },
+        { akt_id: 12, akt_raqam: 'B', kod: 'effektiv_foiz', holat: 'eslatma', miqdor: null, asos: null, sabab: 'effektiv_foiz_yozilgan' },
+      ],
+    });
+    render(<MemoryRouter><RaqamNatijaKorinish natija={n} obyektId={7} /></MemoryRouter>);
+    const g = screen.getAllByTestId('raqam-akt-guruh');
+    expect(g).toHaveLength(2);
+    expect(within(g[0]).getAllByTestId('raqam-topilma')).toHaveLength(1);
+    expect(within(g[0]).getByTestId('raqam-topilma').getAttribute('data-holat')).toBe('farq');
+    const tugma = within(g[0]).getByTestId('raqam-guruh-tugma');
+    expect(tugma.textContent).toContain('Yana 3 ta'); expect(tugma.textContent).toContain('2 eslatma'); expect(tugma.textContent).toContain('1 ma’lumot');
+    fireEvent.click(tugma);
+    const q = within(g[0]).getAllByTestId('raqam-topilma');
+    expect(q).toHaveLength(4);
+    expect(q[1].textContent).toContain('Hamma aktlarda norma ×0.6 olingan'); expect(q[1].textContent).toContain('Eslatma');
+    expect(q[1].querySelector('.fz-chip--warn')).toBeNull();
+    expect(screen.getByTestId('raqam-jami').textContent).toMatch(/4 ta akt tekshirildi: 1 mos, 1 xato, 1 eslatma, 1 solishtirib bo‘lmadi/);
+    expect(screen.getByTestId('raqam-jami').textContent).toContain('2 ta eslatma'); expect(screen.getByTestId('raqam-jami').textContent).toContain('1 ta bekor akt reestrda hali faol');
+    expect(screen.getByTestId('raqam-qamrov').textContent).toContain('pulning 78% i tekshirildi'); expect(screen.getByTestId('raqam-qamrov').textContent).toContain('20% ida norma yo‘q');
+    expect(screen.getByTestId('raqam-jami').getAttribute('data-yashil')).toBe('0');
+    // faqat eslatma bo‘lsa ham yashil emas; qamrov to‘liq bo‘lmasa yashil emas
+    expect(jamiMatni({ ...jami, aktlar_eslatma: 1, aktlar_mos: 2 }).yashil).toBe(false);
+    expect(jamiMatni({ ...jami, qamrov: { jami: 100, tekshirildi: 90, normasiz: 10, normasiz_qoshimcha: 0, istisno: 0, ish_yoq: 0, foiz: 90 } }).yashil).toBe(false);
+    expect(topilmaPul({ kod: 'resurs_norma', holat: 'eslatma', miqdor: 40, asos: null, tafsilot: { farq_soni: 0, resurs_kop: null, tizimli: { soni: 2, taxminiy_kop: 40 } } })).toMatch(/^Ortiqcha: .*40/);
   });
 
   it('kompaniya: hisoblanmagan obyektlar ochiq aytiladi va «farq topilmadi» yolg‘on aytilmaydi', () => {

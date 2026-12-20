@@ -44,7 +44,11 @@ export function topilmaSarlavhaHolat(kod: string, holat: string, sabab?: string 
     const k = raqamSon(tafsilot?.malumot?.koeffitsientlar?.[0]);
     return k != null ? t('Ma’lumot: normaga koeffitsient qo‘llangan ×{k}', { k: String(k) }) : t('Ma’lumot: normaga koeffitsient qo‘llangan');
   }
-  return holat === 'farq' ? topilmaSarlavha(kod) : t('Tekshirib bo‘lmadi: {nom}', { nom: (NOM[kod] ?? (() => t('Raqam tekshiruvi')))() });
+  if (holat === 'eslatma' && sabab === 'resurs_tizimli') {
+    const k = raqamSon(tafsilot?.tizimli?.nisbatlar?.[0]);
+    return k != null ? t('Hamma aktlarda norma ×{k} olingan', { k: String(k) }) : t('Hamma aktlarda norma boshqacha olingan');
+  }
+  return holat !== 'solishtirib_bolmadi' ? topilmaSarlavha(kod) : t('Tekshirib bo‘lmadi: {nom}', { nom: (NOM[kod] ?? (() => t('Raqam tekshiruvi')))() });
 }
 
 /** Sababi (nima uchun shunday). `sabab` — serverdagi kod. */
@@ -68,6 +72,8 @@ export function sababMatni(kod: string, sabab: string | null): string {
     case 'effektiv_foiz_yozilgan': return t('Foiz shartnomadan emas, jamidan teskari hisoblab yozilgan.');
     case 'saqlangan_farq': return t('Aktda saqlangan podval jami hozirgi hisobdan boshqa.');
     case 'resurs_norma_farq': return t('Resurs hajmi shu aktdagi ish hajmi × norma dan boshqa (masalan, ish hajmi kamaytirilgan, resurs eski hajmda qolgan). Zamena va t·km qatorlari solishtirilmagan; qo‘lda o‘zgartirilgan norma ajratilmaydi.');
+    case 'resurs_tizimli': return t('Bitta resurs qatori obyektning bir necha aktida aynan bir xil nisbatda (masalan, qatlam qalinligi): tizimli koeffitsient, ataylab bo‘lishi mumkin. Xato deb sanalmaydi, lekin yashirilmaydi.');
+    case 'resurs_narxsiz': return t('Hajm farqi bor, lekin resursda narx yo‘q: pulga ta’sirini aytib bo‘lmaydi.');
     case 'resurs_ish_yoq': return t('Resursning ishi aktda yo‘q: solishtirib bo‘lmadi.');
     case 'resurs_istisno': return t('Faqat zamena yoki t·km resurslari bor: oddiy norma tekshiruvi qo‘llanmaydi.');
     case 'takror_gumon': return t('Boshqa aktda xuddi shu qatorlar soni va xuddi shu jami bor. Bu faqat gumon.');
@@ -94,8 +100,9 @@ const TIZIM_FARQI = new Set(['qator_yigindi', 'qogoz_jami', 'reestr_jami', 'saql
 const TAXMINIY = new Set(['resurs_norma', 'kum_fakt', 'kum_smeta']); // hajm farqi × narx: taxminiy ta’sir, rasmiy summa emas
 export function topilmaPul(x: Pick<RaqamTopilma, 'kod' | 'miqdor' | 'asos' | 'holat'> & { tafsilot?: Record<string, any> }): string { // eslint-disable-line @typescript-eslint/no-explicit-any
   if (x.kod === 'resurs_norma' && x.tafsilot) {
-    // ortiqcha va kam ALOHIDA (o‘zaro qisqartirilmaydi); ikkalasi ham taxminiy ta’sir
-    const kop = raqamSon(x.tafsilot.resurs_kop), kam = raqamSon(x.tafsilot.resurs_kam);
+    // ortiqcha va kam ALOHIDA (o‘zaro qisqartirilmaydi); ikkalasi ham taxminiy ta’sir. Faqat tizimli koeffitsient bo‘lsa — uning puli.
+    const tz = (x.tafsilot.farq_soni ?? 0) === 0 && (x.tafsilot.tizimli?.soni ?? 0) > 0;
+    const kop = raqamSon(tz ? x.tafsilot.tizimli?.taxminiy_kop : x.tafsilot.resurs_kop), kam = raqamSon(tz ? x.tafsilot.tizimli?.taxminiy_kam : x.tafsilot.resurs_kam);
     const qismlar: string[] = [];
     if (kop != null && kop > 0) qismlar.push(t('Ortiqcha: {n} so‘m', { n: pulMatni(kop) }));
     if (kam != null && kam < 0) qismlar.push(t('kam: {n} so‘m', { n: pulMatni(Math.abs(kam)) }));
@@ -136,7 +143,7 @@ export function aktQogozHolati(a: RaqamAkt | null | undefined): AktQogoz | null 
   const c = a?.tekshiruvlar?.find((x) => x.kod === 'qogoz_jami');
   if (!c) return null;
   if (c.holat === 'mos') return { tur: 'mos' };
-  if (c.holat === 'farq') {
+  if (c.holat === 'farq' || c.holat === 'eslatma') {
     const f = raqamSon(c.miqdor);
     return f == null ? { tur: 'bolmadi', sabab: c.sabab } : { tur: 'farq', farq: f };
   }
@@ -152,15 +159,56 @@ export function aktQogozMatni(h: AktQogoz): string {
   }
 }
 
-/** Obyekt jami satri. «Hammasi mos» faqat bitta aktda ham farq/solishtirilmagan bo‘lmaganda. */
+/** Obyekt jami satri. «Hammasi mos» faqat xato ham, eslatma ham, solishtirilmagan ham, normasiz resurs ham, to‘liq bo‘lmagan qamrov ham yo‘q bo‘lganda.
+ *  «N ta akt tekshirildi» = mos + xato + eslatma + solishtirib bo‘lmadi (bekor aktlar kirmaydi; ular alohida aytiladi). */
 export function jamiMatni(j: RaqamJami): { matn: string; yashil: boolean } {
-  if (j.aktlar === 0) return { matn: t('Tekshiradigan F-2 akt yo‘q'), yashil: false };
-  const yashil = j.aktlar_farq === 0 && j.aktlar_solishtirib_bolmadi === 0 && j.topilma_soni === 0 && j.solishtirilmagan_soni === 0 && !(j.normasiz_resurs_soni ?? 0);
+  if (j.aktlar === 0 && !(j.bekor_reestrda_soni ?? 0)) return { matn: t('Tekshiradigan F-2 akt yo‘q'), yashil: false };
+  const e = j.aktlar_eslatma ?? 0;
+  const foiz = raqamSon(j.qamrov?.foiz);
+  const yashil = j.aktlar_farq === 0 && e === 0 && j.aktlar_solishtirib_bolmadi === 0 && j.topilma_soni === 0 && (j.eslatma_soni ?? 0) === 0
+    && j.solishtirilmagan_soni === 0 && !(j.normasiz_resurs_soni ?? 0) && !(j.bekor_reestrda_soni ?? 0) && (foiz == null || foiz >= 100);
   return {
     yashil,
-    matn: t('{n} ta akt tekshirildi: {a} mos, {b} farq, {c} solishtirib bo‘lmadi', { n: j.aktlar, a: j.aktlar_mos, b: j.aktlar_farq, c: j.aktlar_solishtirib_bolmadi })
-      + (j.topilma_soni > j.aktlar_farq ? ` · ${t('ro‘yxatda {n} ta topilma: bitta aktda bir nechta farq bo‘lishi mumkin', { n: j.topilma_soni })}` : '')
+    matn: t('{n} ta akt tekshirildi: {a} mos, {b} xato, {e} eslatma, {c} solishtirib bo‘lmadi', { n: j.aktlar, a: j.aktlar_mos, b: j.aktlar_farq, e, c: j.aktlar_solishtirib_bolmadi })
+      + (j.topilma_soni > j.aktlar_farq ? ` · ${t('ro‘yxatda {n} ta xato: bitta aktda bir nechta bo‘lishi mumkin', { n: j.topilma_soni })}` : '')
+      + ((j.eslatma_soni ?? 0) > 0 ? ` · ${t('{n} ta eslatma', { n: j.eslatma_soni ?? 0 })}` : '')
+      + (j.bekor_reestrda_soni ? ` · ${t('{n} ta bekor akt reestrda hali faol', { n: j.bekor_reestrda_soni })}` : '')
       + (j.normasiz_resurs_soni ? ` · ${t('{n} ta resursda norma yo‘q', { n: j.normasiz_resurs_soni })}` : '')
-      + (j.malumot_soni ?` ·${t('{n} ta ma’lumot', { n: j.malumot_soni })}` : ''),
+      + (j.malumot_soni ? ` · ${t('{n} ta ma’lumot', { n: j.malumot_soni })}` : ''),
   };
 }
+
+/** Qamrov: resurs normasi tekshiruvi pulning necha foizini qoplaydi (qolgani — norma yo‘q / ish aktda yo‘q / zamena va t·km). */
+export function qamrovMatni(j: RaqamJami): string | null {
+  const q = j.qamrov;
+  const foiz = raqamSon(q?.foiz), jami = raqamSon(q?.jami);
+  if (!q || foiz == null || jami == null || jami <= 0) return null;
+  const nz = raqamSon(q.normasiz) ?? 0;
+  const s = t('Resurslar puli bo‘yicha: pulning {p}% i tekshirildi', { p: String(foiz) });
+  return nz > 0 ? `${s}; ${t('{q}% ida norma yo‘q: tekshirib bo‘lmadi', { q: String(Math.round((1000 * nz) / jami) / 10) })}` : s;
+}
+
+/** Ro‘yxat AKT bo‘yicha guruhlanadi: aktdagi eng og‘ir topilma ko‘rinadi, qolgani ochilganda (hech narsa yashirilmaydi). Tartib serverdagidek. */
+export type AktGuruh<T extends Pick<RaqamTopilma, 'akt_id' | 'holat'> & { obyekt_id?: number }> = { kalit: string; items: T[] };
+export function aktBoyichaGuruh<T extends Pick<RaqamTopilma, 'akt_id' | 'holat'> & { obyekt_id?: number }>(xs: T[]): AktGuruh<T>[] {
+  const out: AktGuruh<T>[] = []; const idx = new Map<string, AktGuruh<T>>();
+  xs.forEach((x, i) => {
+    if (x.akt_id == null) { out.push({ kalit: `o${i}`, items: [x] }); return; }
+    const k = `${x.obyekt_id ?? 0}:${x.akt_id}`;
+    const g = idx.get(k);
+    if (g) g.items.push(x); else { const n = { kalit: k, items: [x] }; idx.set(k, n); out.push(n); }
+  });
+  return out;
+}
+
+/** Guruhning qolgan topilmalari qisqacha: «yana 2 xato, 1 eslatma, 1 ma’lumot». */
+export function qolganMatni(rest: Array<{ holat: string }>): string {
+  const c = (h: string) => rest.filter((x) => x.holat === h).length;
+  const p: string[] = [];
+  if (c('farq')) p.push(t('{n} xato', { n: c('farq') }));
+  if (c('eslatma')) p.push(t('{n} eslatma', { n: c('eslatma') }));
+  if (c('solishtirib_bolmadi')) p.push(t('{n} solishtirib bo‘lmadi', { n: c('solishtirib_bolmadi') }));
+  if (c('malumot')) p.push(t('{n} ma’lumot', { n: c('malumot') }));
+  return `${t('Yana {n} ta', { n: rest.length })}: ${p.join(', ')}`;
+}
+
