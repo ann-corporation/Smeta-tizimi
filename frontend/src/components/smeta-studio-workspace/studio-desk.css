@@ -311,6 +311,11 @@
   .studio-worksheet .fz-table thead { display: none; }
   .studio-worksheet .fz-table tr:not(.studio-sec-row) { display: grid; grid-template-columns: 28px 44px minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "chk name name name" ". unit qty amt"; align-items: center; border-bottom: 1px solid var(--border); }
   .studio-worksheet .fz-table tr:not(.studio-sec-row) > td { border: 0; padding: 6px; height: auto; min-width: 0; }
+  /* Karta foni bitta: katak emas, qator bo'yaladi (aks holda faol karta yamoq-yamoq). */
+  .studio-worksheet tbody tr:not(.studio-sec-row):hover td, .studio-worksheet .studio-active-row td, .studio-worksheet .studio-selected-row td { background: transparent; }
+  .studio-worksheet .studio-active-row { background: var(--surface-3); box-shadow: inset 3px 0 var(--accent); }
+  .studio-worksheet .studio-active-row td:first-child { box-shadow: none; }
+  .studio-worksheet .studio-selected-row { background: var(--accent-soft); }
   .studio-worksheet .fz-table tr:not(.studio-sec-row) > td:nth-child(1) { grid-area: chk; align-self: start; }
   .studio-worksheet .fz-table tr:not(.studio-sec-row) > td:nth-child(2) { grid-area: name; }
   .studio-worksheet .fz-table tr:not(.studio-sec-row) > td:nth-child(3) { grid-area: unit; }
