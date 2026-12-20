@@ -222,7 +222,12 @@ try {
     await akt('f2', 'tasdiqlangan', [[rs, 12]]); // hosila fakt 10, tasdiqlangan 12 -> allaqachon oshgan
     const x = await ap(await akt('f2', 'qoralama', [[bl, 3], [rs, 1]]));
     assert.ok(xabarOk(x)); assert.equal(x.buzilish.length, 2, 'buzilishda ikkala qator'); assert.equal(x.buzilish.find((b) => b.qator_id == rs).ish_orqali, true);
-    assert.match(x.xabar, /1 qatorda/, 'xabarda ish bir marta sanaladi'); assert.equal((x.xabar.match(/№/g) || []).length, 1, 'resurs xabarda takrorlanmaydi'); }  // N: rollar - haqiqiy chaqiruv yo'li (service_role -> invoker o'ram -> definer -> yadro) va to'g'ridan-to'g'ri chaqiruv
+    assert.match(x.xabar, /1 qatorda/, 'xabarda ish bir marta sanaladi'); assert.equal((x.xabar.match(/№/g) || []).length, 1, 'resurs xabarda takrorlanmaydi'); }
+  { // T: ish qatori o'zi TOZA, faqat uning resursi rad (prodning 2130-akt holati): oynadagi massivda NULL bor, xabar bo'sh qolmasligi shart
+    const { bl, rs } = await resurs(10, 1); await akt('f2', 'tasdiqlangan', [[rs, 20]]);
+    const x = await ap(await akt('f2', 'qoralama', [[bl, 1], [rs, 1]]));
+    assert.ok(xabarOk(x), 'T: rad xabari bo\'sh emas'); assert.equal(x.buzilish.length, 1); assert.equal(x.buzilish[0].ish_orqali, false);
+    assert.match(x.xabar, /1 qatorda/); assert.equal((x.xabar.match(/№/g) || []).length, 1, 'T: rad etilgan qator nomi aytiladi'); }  // N: rollar - haqiqiy chaqiruv yo'li (service_role -> invoker o'ram -> definer -> yadro) va to'g'ridan-to'g'ri chaqiruv
   await db.exec(`grant usage on schema public to service_role, anon, authenticated; grant all on all tables in schema public to service_role;
     grant all on all sequences in schema public to service_role;
     create function public._w_definer(a bigint) returns jsonb language plpgsql security definer set search_path = public as $w$ begin return public._t2_akt_tasdiqlash_yadro_v1(a, null, 'actor:1', null); end $w$;

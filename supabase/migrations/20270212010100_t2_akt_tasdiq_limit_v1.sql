@@ -170,7 +170,7 @@ begin
              (not y.rad and y.asl_q <> 0) as w_asl,
              (not y.rad and y.derived and y.own <> 0 and y.chegara is not null
                 and (abs(y.keyin) > abs(y.chegara) * 1.00005 + 0.000001 or y.keyin*y.chegara < 0)) as w_hosila,
-             (y.rad and y.ota_id is not null and y.ota_id = any(array_agg(case when y.rad then y.qator_id end) over ())) as ish_orqali
+             coalesce(y.rad and y.ota_id is not null and y.ota_id = any(array_agg(case when y.rad then y.qator_id end) over ()), false) as ish_orqali -- massivda NULL bor: coalesce siz natija NULL, xabar bo'sh qolardi
         from (
           select x.*,
                  case when x.fakt_yoq then abs(x.f2raw) > 0.000001
