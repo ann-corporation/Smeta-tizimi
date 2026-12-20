@@ -17,7 +17,7 @@ import { useKompaniya } from './KompaniyaTanlov';
 import { EntityFormModal } from '../umumiy/ui/forms/SharedForms';
 import { onEntityChanged } from '../api/entity-consistency';
 import { taqsimot } from '../lib/kompaniya-ops-korinish';
-import { sbKontragentlarOl, stirTaklifOl, type Kontragent } from '../api/t2-kontragent';
+import { sbKontragentlarOl, type Kontragent } from '../api/t2-kontragent';
 import { buyurtmachiSukut, keyingiShartnomaRaqam, loyihaObyektdan, qqsSukut, zakazchikRekvizitKontragentdan } from '../lib/shartnoma-sukut';
 import { bugunToshkent } from '../lib/aosr-sana';
 import { OpsBoshQator, OpsKpi, OpsKpiQator, OpsQidiruv, OpsTablar, OpsTaqsimot } from '../components/kompaniya-ops/OpsUi';
@@ -178,18 +178,14 @@ export default function TestShartnoma() {
                 const ndsFoiz = Number(data.nds) || 0;
                 const ndsSumma = sum == null ? undefined : (sum * ndsFoiz) / 100;
                 const jami = sum == null ? undefined : sum + (ndsSumma || 0);
-                /* Buyurtmachi kontragentdan tanlangan bo'lsa: taraf nomi + rekvizit kartadan; STIR bo'lsa va u platformadagi OCHIQ profilli
-                 * tashkilot bo'lsa — kompaniya bog'lanishi (rekvizit bir joyda turadi). Taklif topilmasa/xato — shunchaki matn rekvizit. */
+                /* Buyurtmachi kontragentdan tanlangan bo'lsa: taraf nomi + rekvizit kartadan (matn). Platformadagi kompaniyaga AVTOMATIK
+                 * BOG'LANMAYDI: bog'lanish uni bitim tomoni qiladi (shartnomani ko'radi), bu faqat ongli taklif orqali bo'ladi. */
                 const zk = data.zakazchikId ? kontragentlar.find((k) => String(k.id) === String(data.zakazchikId)) : undefined;
-                let zakazchikKompaniyaId: number | undefined;
-                if (zk && /^[0-9]{9}$/.test((zk.inn ?? '').trim())) {
-                  try { zakazchikKompaniyaId = (await stirTaklifOl(joriy!.id, (zk.inn ?? '').trim()))?.id; } catch { /* matn rekvizit bilan davom */ }
-                }
                 const res = await sbT2ShartnomaSaqla({
                   kompaniyaId: joriy!.id, raqam: data.raqam, nom: data.nom, taraf: zk ? zk.nom : data.taraf,
                   summaBezNds: sum, nds: ndsSumma, jamiNdsBilan: jami, izoh: data.izoh,
                   sana: /^\d{4}-\d{2}-\d{2}$/.test(String(data.sana ?? '')) ? String(data.sana) : undefined,
-                  ...(zakazchikKompaniyaId ? { zakazchikKompaniyaId } : zk ? { zakazchik: { ...zakazchikRekvizitKontragentdan(zk), rahbar: zk.rahbar } } : {}),
+                  ...(zk ? { zakazchik: { ...zakazchikRekvizitKontragentdan(zk), rahbar: zk.rahbar } } : {}),
                 });
                 if (!res.ok) throw new Error(res.error || t('Noma’lum xato'));
                 /* Obyekt(lar)ni bog'lash: tanlangan obyekt, yoki tanlangan loyihaning hamma obyekti. Natija aniq aytiladi. */
