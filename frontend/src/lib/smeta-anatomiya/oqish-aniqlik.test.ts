@@ -20,23 +20,23 @@ const resVaraq = (futer: Katak[][]): Katak[][] => [
 ];
 
 const kitob = (rows: Katak[][], nom = 'RES') => kitobAnatomiyasi({ fayl: 'sintetik.xlsx', varaqlar: [{ nom, rows }] });
-const resurslar = (rows: Katak[][]) => kitob(rows).varaqlar[0].vedomost.map((r) => r.nom);
+const resurslar = (rows: Katak[][]) => kitob(rows).varaqlar[0].vedomost.map((r) => r.xom);
 
 describe('QQS va futer qatorlari resurs emas', () => {
   it.each(['НДС 12%', 'NDS 12%', 'QQS 12%', 'ҚҚС 12%', 'ККС 12%', 'Налог на добавленную стоимость', 'НDС 12%'])('%s', (nom) => {
     expect(ndsNomimi(nom)).toBe(true);
     const nomlar = resurslar(resVaraq([[null, null, nom, 'СУМ', 1, 240, 240], [null, null, 'ВСЕГО С НДС', 'СУМ', null, null, 2240]]));
     expect(nomlar.some((n) => /НДС|НDС|NDS|QQS|ҚҚС|ККС|Налог/i.test(String(n)))).toBe(false);
-    expect(nomlar).toHaveLength(2);
+    expect(nomlar).toEqual(['КИРПИЧ ОБЛИЦОВОЧНЫЙ', 'ЦЕМЕНТ М400']);
   });
 
   it('shifri/miqdori bor haqiqiy resurs futer emas', () => {
-    expect(futerQatorimi({ nom: 'НДС', kod: '123456', birlik: 'ШТ', miqdorBor: true, tartibRaqam: '3' })).toBe(false);
-    expect(futerQatorimi({ nom: 'КАБЕЛЬ ДЛЯ НДС-ШКАФА', kod: '', birlik: 'М', miqdorBor: true, tartibRaqam: '3' })).toBe(false);
+    expect(futerQatorimi({ nom: 'НДС', kod: '123456', birlik: 'ШТ', miqdorBor: true, tartibRaqam: true })).toBe(false);
+    expect(futerQatorimi({ nom: 'КАБЕЛЬ ДЛЯ НДС-ШКАФА', kod: '', birlik: 'М', miqdorBor: true, tartibRaqam: true })).toBe(false);
   });
 
   it('transport/ombor ustama qatori (birlik СУМ, tartib raqamsiz) futer', () => {
-    expect(futerQatorimi({ nom: 'ТРАНСПОРТНЫЕ РАСХОДЫ', kod: '', birlik: 'СУМ', miqdorBor: false, tartibRaqam: '' })).toBe(true);
+    expect(futerQatorimi({ nom: 'ТРАНСПОРТНЫЕ РАСХОДЫ', kod: '', birlik: 'СУМ', miqdorBor: false, tartibRaqam: false })).toBe(true);
   });
 });
 
@@ -93,7 +93,7 @@ describe('ustama foizi futerga o‘tgach ham podval sifatida saqlanadi (jim yo�
     expect(v.vedomost.reduce((s, r) => s + (r.summa ?? 0), 0)).toBe(2000);
     const ustama = [...(v.podvalSatrlar ?? []), ...v.jamilar].map((p) => ('qiymat' in p ? p.qiymat : null));
     expect(ustama).toEqual(expect.arrayContaining([100, 40]));
-    expect(n.koeffitsientlar.ЗАГОТ_СКЛАД_МАТЕРИАЛ ?? n.koeffitsientlar.СКЛАДСКИЕ_МАТЕРИАЛ).toBe(2);
+    expect(n.koeffitsientlar.СКЛАДСКИЕ_МАТЕРИАЛ).toBe(2);
   });
   it('import podvali foizni saqlaydi va u faqat BIR marta hisoblanadi', () => {
     const n = nakrutkaPodvaliniOqi({ fayl: 'sintetik.xlsx', varaqlar: [{ nom: 'RES', rows }] });
