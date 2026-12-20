@@ -1,0 +1,13 @@
+{
+  "sana": "2026-12-20",
+  "sarlavha": "Smeta jadvalida tezkor kiritish",
+  "bandlar": [
+    "Smeta jadvalining tepasida yangi maydon: ish shifrini yoki so‘zini yozing, o‘q tugmalari bilan tanlab Enter bosing — ish qo‘shiladi va kursor darhol hajm katagiga o‘tadi. Hajmni yozib Enter bossangiz, kursor yana shu maydonga qaytadi. Maydonga istalgan joydan Alt+N bilan o‘tiladi.",
+    "Kompaniyangiz tez-tez qo‘shadigan ishlar maydonga bosilganda o‘zi chiqadi, shuning uchun takroriy smetalarda deyarli yozish kerak bo‘lmaydi.",
+    "Jadvaldagi ishlarni belgilab Ctrl+C, Ctrl+X, Ctrl+V bilan nusxalash, qirqish va faol qatordan keyin qo‘yish mumkin — bir smeta ichida, boshqa smetaga yoki brauzerning boshqa oynasiga (shu kompaniya ichida). Resurslar, koeffitsientlar, narxlar va hajm saqlanadi, qo‘yish bir marta bekor qilinadi, Excelga jadval bo‘lib tushadi.",
+    "Smeta jadvali tepasida «Nomli hajmlar»: Ф1, Ф2 yoki so‘z deb nom bering, formulasini yozing. Hajm katagiga «Ф1+Ф2*0,5» deb yozsangiz bo‘ladi: katakda son ko‘rinadi, bosganda formula chiqadi. Nom qiymati o‘zgarsa, unga bog‘liq hajmlar o‘zi qayta hisoblanadi; aylanma bog‘lanish va noma’lum nom aniq xabar bilan to‘xtatiladi.",
+    "Nomli hajm nomini o‘zgartirsangiz, uni ishlatayotgan boshqa nomlar va ishlarning formulalari ham o‘zi yangi nomga o‘tadi — bir marta bekor qilish mumkin.",
+    "Ish qo‘shganingizda (tezkor kiritish, katalog yoki qo‘yish), shu smetada bir xil resursga allaqachon tanlangan narx o‘zi qo‘yiladi va «shu smetadan» deb ko‘rsatiladi. Qo‘lda qo‘ygan narx hech qachon o‘zgarmaydi; agar bir resursga ikki xil narx bo‘lsa, tanlov sizda qoladi.",
+    "Smeta obyektga bog‘langan bo‘lsa, narx hududi obyektning hududidan o‘zi olinadi va tepada ko‘rinadi; xohlasangiz o‘zgartirasiz, tanlovingiz shu qoralama uchun eslab qolinadi. Narxlangan qoralamaning hududi o‘zgartirilmaydi."
+  ]
+}
