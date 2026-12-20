@@ -58,7 +58,7 @@ export type KompaniyaRekvizitManbasi = {
   toliq_nom: string | null; manzil: string | null; telefon: string | null;
   hisob_raqam: string | null; bank: string | null; mfo: string | null;
   inn: string | null; oked: string | null;
-  rahbar?: string | null;
+  rahbar?: string | null; bosh_hisobchi?: string | null;
 };
 
 /**
@@ -75,7 +75,7 @@ export function zakazchikRekvizit(
   if (!sh) return {};
   if (sh.zakazchik_kompaniya_id != null) {
     const k = kompaniyaOl(sh.zakazchik_kompaniya_id);
-    if (k) return { toliqNom: k.toliq_nom, manzil: k.manzil, telefon: k.telefon, hisobRaqam: k.hisob_raqam, bank: k.bank, mfo: k.mfo, inn: k.inn, oked: k.oked, rahbar: k.rahbar ?? null };
+    if (k) return { toliqNom: k.toliq_nom, manzil: k.manzil, telefon: k.telefon, hisobRaqam: k.hisob_raqam, bank: k.bank, mfo: k.mfo, inn: k.inn, oked: k.oked, rahbar: k.rahbar ?? null, boshHisobchi: k.bosh_hisobchi ?? null };
   }
   return {
     toliqNom: sh.zakazchik_toliq_nom, manzil: sh.zakazchik_manzil, telefon: sh.zakazchik_telefon,
@@ -191,6 +191,8 @@ export function sbT2ShartnomaSaqla(p: {
   raqam: string; nom?: string; taraf?: string;
   summaBezNds?: number; nds?: number; jamiNdsBilan?: number;
   chelStavka?: number; izoh?: string; kutilganVersiya?: number;
+  /** Shartnoma sanasi YYYY-MM-DD (Toshkent bugun — sukut). Server faqat bo'sh qoralamaga yozadi; migratsiyagacha e'tiborsiz. */
+  sana?: string;
   /** ЗАКАЗЧИК: kanonik yo'l — `t2_kompaniya` registriga bog'lash (rekvizit bir marta shu yerda kiritiladi). */
   zakazchikKompaniyaId?: number | null;
   /** Zaxira matn rekvizitlari — faqat kompaniya hali ro'yxatga olinmaganda. Berilmagan maydon mavjudini o'zgartirmaydi. */
@@ -198,7 +200,7 @@ export function sbT2ShartnomaSaqla(p: {
 }): Promise<ShartnomaNatija> {
   return trackEntityCommand('shartnoma', p.kompaniyaId, yoz({
     amal: 'shartnoma_saqla', kompaniya_id: p.kompaniyaId,
-    raqam: p.raqam, nom: p.nom, taraf: p.taraf,
+    raqam: p.raqam, nom: p.nom, taraf: p.taraf, sana: p.sana,
     summa_bez_nds: p.summaBezNds, nds: p.nds, jami_nds_bilan: p.jamiNdsBilan,
     chel_stavka: p.chelStavka, izoh: p.izoh, kutilgan_versiya: p.kutilganVersiya,
     zakazchik_kompaniya_id: p.zakazchikKompaniyaId,

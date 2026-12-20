@@ -628,6 +628,8 @@ export type T2Kompaniya = {
   toliq_nom: string | null; inn: string | null; manzil: string | null;
   rahbar: string | null; telefon: string | null; bank: string | null;
   hisob_raqam: string | null; mfo: string | null; oked: string | null;
+  /** 20270212009900 (server eski bo'lsa kelmaydi). */
+  rahbar_lavozimi?: string | null; bosh_hisobchi?: string | null;
   yaratildi: string;
 };
 

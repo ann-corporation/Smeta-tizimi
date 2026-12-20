@@ -104,6 +104,8 @@ export type KompaniyaProfil = {
   manzil: string | null; rahbar: string | null; telefon: string | null; bank: string | null;
   hisob_raqam: string | null; mfo: string | null; mavqe: string | null; versiya: number;
   stir_holat?: string | null; stir_vaqt?: string | null; stir_sabab?: string | null;
+  /** 20270212009900: ixtiyoriy yangi maydonlar (server eski bo'lsa kalitlar umuman kelmaydi). */
+  oked?: string | null; rahbar_lavozimi?: string | null; bosh_hisobchi?: string | null;
 };
 export async function kompaniyaProfilOl(kompaniyaId: number): Promise<KompaniyaProfil> {
   const r = await fetch('/api/company?profile=' + kompaniyaId);
@@ -123,6 +125,7 @@ export type ProfilYangilaInput = {
   kompaniya_id: number; expected_version: number;
   toliq_nom?: string; inn?: string; manzil?: string; rahbar?: string; telefon?: string;
   bank?: string; hisob_raqam?: string; mfo?: string; mavqe?: string; operation_id?: string;
+  rahbar_lavozimi?: string; bosh_hisobchi?: string; oked?: string;
 };
 export const kompaniyaProfilYangila = (i: ProfilYangilaInput) => post('profile_update', i);
 export function useProfilYangila(kompaniyaId: number | null | undefined) {

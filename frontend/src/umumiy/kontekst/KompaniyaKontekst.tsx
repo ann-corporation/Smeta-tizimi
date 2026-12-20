@@ -29,6 +29,7 @@ import { useMen, type Men } from '../../api/t2-men';
 import { shaxsiyTaminla } from '../../api/t2-shaxsiy';
 import { boshlangichJoy, shaxsiyBirinchi, shaxsiyYoq } from './shaxsiyTartib';
 import { nashrKontekstOrnat } from '../../lib/imzo/nashr-kontekst';
+import { sozlamaFoydalanuvchi, sozlamaSinxron } from '../../lib/sozlama/foydalanuvchi-sozlama';
 import { appEmbedKompaniya } from '../../lib/app-embed';
 
 export type KompaniyaMavqe = 'zakazchik' | 'pudratchi' | 'loyihachi' | string;
@@ -145,7 +146,11 @@ export function KompaniyaProvider({ children }: { children: ReactNode }) {
   const [globalRejim, setGlobalRejim] = useState<boolean>(false);
 
   const uid = men?.foydalanuvchi?.id ?? null;
-  const yoz = useCallback((id: number | null, global: boolean) => {
+  /* Odam sozlamalari (oxirgi obyekt va h.k.): kim ekani ma'lum bo'lishi bilan joriy odam belgilanadi va sessiyada BIR marta
+   * server bilan sinxronlanadi (fonda; polling yo'q). Server/migratsiya yo'q bo'lsa jimgina mahalliy ishlaydi. */
+  sozlamaFoydalanuvchi(uid);
+  useEffect(() => { if (uid != null) void sozlamaSinxron(uid); }, [uid]);
+  const yoz =useCallback((id: number | null, global: boolean) => {
     if (uid != null) yozSaqlangan({ uid, id, global });
   }, [uid]);
 
