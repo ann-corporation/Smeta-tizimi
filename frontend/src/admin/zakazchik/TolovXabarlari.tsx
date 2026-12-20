@@ -3,6 +3,7 @@
  * pudratchi: kelgan xabarni TASDIQLAYDI (→ t2_tolov, qarz hisobi bitta manbadan) yoki sabab bilan RAD etadi.
  * Buyurtmachi pudratchining to'lov jadvaliga yozmaydi — faqat xabar; qaror pudratchida. Ruxsat serverda.
  */
+import { bugunToshkent } from '../../lib/aosr-sana';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from '../../umumiy/ui/Toast';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
@@ -14,7 +15,7 @@ import { inp, pul, sana, tugma, tugmaAsosiy } from './tomon-yordam';
 
 const HOLAT_NOMI: Record<TolovXabari['holat'], string> = { xabar: 'Pudratchi javobi kutilmoqda', tasdiqlangan: 'Pudratchi tasdiqladi', rad: 'Pudratchi rad etdi', bekor: 'Bekor qilindi' };
 const HOLAT_RANG: Record<TolovXabari['holat'], string> = { xabar: 'fz-stamp--warn', tasdiqlangan: 'fz-stamp--ok', rad: 'fz-stamp--danger', bekor: 'fz-stamp--draft' };
-const bugunISO = () => new Date().toISOString().slice(0, 10);
+const bugunISO = () => bugunToshkent();
 
 /** Buyurtmachi: to'lov xabarini yozish va o'zining xabarlari. `obyektlar` — portfeldagi (to'lov ruxsati bor) obyektlar. */
 export function TolovXabariYozish({ kompaniyaId, obyektlar, tanlangan, onOzgardi }: { kompaniyaId: number; obyektlar: readonly BugunObyekt[]; tanlangan: number | null; onOzgardi: () => void }) {

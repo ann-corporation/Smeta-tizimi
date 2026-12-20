@@ -14,6 +14,11 @@ export function bugunToshkent(now: Date = new Date()): string {
   return new Date(now.getTime() + 5 * 3600_000).toISOString().slice(0, 10);
 }
 
+/** Bugungi oy YYYY-MM Toshkent vaqti bilan (oy boshi/oxiridagi UTC siljishsiz). */
+export function bugungiOyToshkent(now: Date = new Date()): string {
+  return bugunToshkent(now).slice(0, 7);
+}
+
 /** Birinchi topilgan xato (yoki null). ISO sanalar matn sifatida solishtiriladi (YYYY-MM-DD tartibi to'g'ri). */
 export function aosrSanaXatosi(a: AosrSanalar, bugun: string = bugunToshkent()): AosrSanaXatosi | null {
   const s = kun(a.sana), b = kun(a.boshlanish_sana), t = kun(a.tugash_sana);

@@ -3,6 +3,7 @@
  * Narx rejimi: qat'iy narx (sukut, lib/yuk-tashish/qadam.ts SUKUT_NARX_REJIMI) yoki «taklif so'rash». Narx QQS siz; stavka kiritilmagan bo'lsa narxni o'zingiz belgilaysiz.
  * Zayavka/buyurtmadan to'ldirish: ?nom=&tonna=&a_nom=&b_nom=&buyurtma=&zayavka= (bitta bosish uchun havola). Reys: oxirgi ma'lum joy (polling 20 s; real vaqt — Phase 2).
  */
+import { bugunToshkent } from '../../lib/aosr-sana';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
@@ -23,7 +24,7 @@ import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
 import { YUK_TURI_NOM } from '../yuk-birjasi/yuk-ui';
 
 const maydon = 'h-12 w-full rounded-lg border border-border px-3 text-[16px]';
-const bugunISO = () => new Date().toISOString().slice(0, 10);
+const bugunISO = () => bugunToshkent();
 type Nuq = { nom: string; p: Nuqta | null };
 
 function ManzilTanlash({ yorliq, qiymat, onO, faol, onFaol }: { yorliq: string; qiymat: Nuq; onO: (n: Nuq) => void; faol: boolean; onFaol: () => void }) {
