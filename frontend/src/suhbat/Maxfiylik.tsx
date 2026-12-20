@@ -17,7 +17,8 @@ const QATORLAR: Qator[] = [
 ];
 const REJIM_NOM: Record<Rejim, string> = { hamma: 'Hamma', kontakt: 'Kontaktlarim va hamkasblarim', hech: 'Hech kim' };
 
-export function MaxfiylikOynasi({ onYop }: { onYop: () => void }) {
+/** `ichki` — oyna emas, sahifa ichida (Sozlama → Men → Maxfiylik): overlay va yopish tugmasi yo'q. */
+export function MaxfiylikOynasi({ onYop, ichki = false }: { onYop?: () => void; ichki?: boolean }) {
   const [s, setS] = useState<Sozlama | null>(null);
   const [bloklangan, setBloklangan] = useState<Profil[]>([]);
   const [kontaktlar, setKontaktlar] = useState<Profil[]>([]);
@@ -47,12 +48,13 @@ export function MaxfiylikOynasi({ onYop }: { onYop: () => void }) {
     void saqla(kalit, { ...q, [tur]: (q[tur] ?? []).filter(x => x !== id) });
   };
 
+  const yop = onYop ?? (() => undefined);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={t('Maxfiylik')} onClick={onYop}>
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-lg bg-surface p-4 shadow-xl" onClick={e => e.stopPropagation()}>
+    <div className={ichki ? '' : 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4'} role={ichki ? undefined : 'dialog'} aria-modal={ichki ? undefined : true} aria-label={t('Maxfiylik')} onClick={ichki ? undefined : yop} data-testid="maxfiylik-bolim">
+      <div className={ichki ? 'w-full max-w-lg' : 'max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-lg bg-surface p-4 shadow-xl'} onClick={e => e.stopPropagation()}>
         <div className="mb-3 flex items-center gap-2">
           <h2 className="flex-1 font-semibold">{t('Suhbat maxfiyligi')}</h2>
-          <button aria-label={t('Yopish')} onClick={onYop}><X size={18} /></button>
+          {!ichki && <button aria-label={t('Yopish')} onClick={yop}><X size={18} /></button>}
         </div>
         {xato && <p className="text-sm text-red-600">{t('Amal bajarilmadi.')}</p>}
         {!s && !xato && <p className="text-sm text-slate-500">{t('Yuklanmoqda…')}</p>}

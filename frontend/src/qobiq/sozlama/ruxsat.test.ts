@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { QOBIQ_REESTR } from '../reestr';
 import { bolimKorinadi, kompaniyaniBoshqaradi, qatlamKorinadi, qatlamPlatformada, type SozlamaKontekst } from './ruxsat';
 import { korzinkaQatorlari, qolganKun } from './KorzinkaBolimi';
@@ -8,8 +8,8 @@ const k = (o: Partial<SozlamaKontekst> = {}): SozlamaKontekst => ({ superadmin: 
 const korinadiganlar = (qatlam: string, c: SozlamaKontekst) => S.bolimlar.filter((b) => b.qatlam === qatlam && bolimKorinadi(b, c)).map((b) => b.kod);
 
 describe('sozlama 3 qatlami: reestr', () => {
-  it('Men 10, Kompaniya 7, Pult 7 bo‘lim; kodlar qatlam ichida yagona', () => {
-    for (const [q, n] of [['men', 10], ['kompaniya', 7], ['pult', 7]] as const) {
+  it('Men 12, Kompaniya 7, Pult 7 bo‘lim; kodlar qatlam ichida yagona', () => {
+    for (const [q, n] of [['men', 12], ['kompaniya', 7], ['pult', 7]] as const) {
       const kodlar = S.bolimlar.filter((b) => b.qatlam === q).map((b) => b.kod);
       expect(kodlar).toHaveLength(n);
       expect(new Set(kodlar).size).toBe(n);
@@ -30,7 +30,7 @@ describe('sozlama 3 qatlami: reestr', () => {
 describe('sozlama 3 qatlami: ko‘rinish qoidasi (§7)', () => {
   it('oddiy a‘zo: Men to‘liq, Kompaniya yo‘q, Pult yo‘q', () => {
     const c = k();
-    expect(korinadiganlar('men', c)).toHaveLength(10);
+    expect(korinadiganlar('men', c)).toHaveLength(12);
     expect(korinadiganlar('kompaniya', c)).toEqual([]);
     expect(kompaniyaniBoshqaradi(c)).toBe(false);
     expect(qatlamKorinadi(S.qatlamlar[1], S.bolimlar, c)).toBe(false);
@@ -51,7 +51,7 @@ describe('sozlama 3 qatlami: ko‘rinish qoidasi (§7)', () => {
   it('superadmin: Pult 7 bo‘lim; kompaniya tanlanmagan (global) bo‘lsa Kompaniya yo‘q', () => {
     expect(korinadiganlar('pult', k({ superadmin: true }))).toHaveLength(7);
     expect(korinadiganlar('kompaniya', k({ superadmin: true, joriyId: null }))).toEqual([]);
-    expect(korinadiganlar('men', k({ joriyId: null }))).toHaveLength(10);
+    expect(korinadiganlar('men', k({ joriyId: null }))).toHaveLength(12);
   });
 });
 
