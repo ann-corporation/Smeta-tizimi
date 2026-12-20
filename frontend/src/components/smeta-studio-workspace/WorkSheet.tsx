@@ -14,6 +14,10 @@ import { FmtN } from '../../lib/format';
 import { KatNishon } from '../../umumiy/ui/KatNishon';
 import { KAT_GURUH_NOMI } from '../../lib/f2-hujjat-korinish';
 import { foiz, ishKesimi, scopeMatn, type Kesim } from './draft-kesim';
+import { QuickEntry } from './QuickEntry';
+import { useHotkeys } from '../../lib/hotkeys/useHotkeys';
+import type { NormWork } from '../../lib/catalog-extraction/norm-catalog';
+import type { QuickAdd, QuickCatalog } from '../../lib/smeta-studio/quick-entry';
 
 const GURUH_KAT = { chel: 'ЧЕЛ', mash: 'МАШ', mat: 'МАТ', ob: 'ОБ', nomalum: null } as const;
 /** Tor stolda («Bo‘lim» va «Amallar» ustunlari) jadval to‘liq ko‘rinishi uchun ikki ustun olib tashlanadi. */
@@ -25,8 +29,8 @@ function useNarrow(): boolean {
 }
 const num = (v: string | null) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
 
-export function WorkSheet({doc,calculation,command,onWork,onSelect,renderDetails,activeWorkId,revealToken=0,docked=false,unitText}: {
-  doc:EstimateDoc;calculation:DocCalc;command:(c:StudioCommand)=>boolean;onWork:(id:string)=>void;/** Klaviatura (Enter) bilan keyingi qatorga o‘tish: faqat tanlash, tafsilot ochmaydi. Berilmasa onWork. */onSelect?:(id:string)=>void;renderDetails:(id:string)=>ReactNode;activeWorkId?:string|null;revealToken?:number;docked?:boolean;unitText?:Parameters<typeof ishKesimi>[3];
+export function WorkSheet({doc,calculation,command,onWork,onSelect,renderDetails,activeWorkId,revealToken=0,docked=false,unitText,quickCatalog=null,onQuickAdd}: {
+  doc:EstimateDoc;calculation:DocCalc;command:(c:StudioCommand)=>boolean;onWork:(id:string)=>void;/** Klaviatura (Enter) bilan keyingi qatorga o‘tish: faqat tanlash, tafsilot ochmaydi. Berilmasa onWork. */onSelect?:(id:string)=>void;renderDetails:(id:string)=>ReactNode;activeWorkId?:string|null;revealToken?:number;docked?:boolean;unitText?:Parameters<typeof ishKesimi>[3];/** Tezkor kiritish: katalog va ishni KatalogPanel bilan bir xil buyruq yo‘li orqali qo‘shuvchi funksiya (yangi qator id si yoki null). */quickCatalog?:QuickCatalog|null;onQuickAdd?:QuickAdd;
 }) {
   const [search,setSearch]=useState(''), [selected,setSelected]=useState<string[]>([]), [page,setPage]=useState(0);
   const narrow=useNarrow();
@@ -38,7 +42,27 @@ export function WorkSheet({doc,calculation,command,onWork,onSelect,renderDetails
   const visible=filtered.slice(currentPage*50,(currentPage+1)*50);
   useEffect(()=>{setPage(p=>Math.min(p,lastPage));},[lastPage]);
   const [quantityFocus,setQuantityFocus]=useState<string|null>(null);
+  const quickInput=useRef<HTMLInputElement>(null);
+  /** Row just added from quick entry: Enter in its volume cell returns to the quick-entry field. */
+  const returnToQuick=useRef<string|null>(null);
+  const [pendingAdd,setPendingAdd]=useState<string|null>(null);
+  useEffect(()=>{
+    if(!pendingAdd)return;
+    const position=rows.findIndex(w=>w.id===pendingAdd);
+    if(position<0)return;
+    setSearch('');setPage(Math.floor(position/50));setQuantityFocus(pendingAdd);(onSelect ?? onWork)(pendingAdd);setPendingAdd(null);
+  },[pendingAdd,rows]);
+  useHotkeys('studio-tezkor',t('Smeta jadvali: tezkor kiritish'),[
+    {id:'studio.quick-entry',keys:'alt+n',nom:t('Tezkor kiritish: shifr yoki so‘z yozib ish qo‘shish (Enter — hajmga o‘tadi, hajmda Enter — qaytadi)'),inInput:true,enabled:()=>!!quickCatalog&&!!onQuickAdd,run:()=>{quickInput.current?.focus();quickInput.current?.select();return true;}},
+  ]);
+  async function quickPick(work:NormWork) {
+    const id=await onQuickAdd?.(work);
+    if(!id)return false;
+    returnToQuick.current=id;setPendingAdd(id);return true;
+  }
   function nextQuantity(id:string,direction:number) {
+    if(direction>0 && returnToQuick.current===id){returnToQuick.current=null;quickInput.current?.focus();return;}
+    if(returnToQuick.current===id)returnToQuick.current=null;
     const position=filtered.findIndex(w=>w.id===id);
     const next=position>=0 ? filtered[position+direction] : null;
     if(!next)return;
@@ -80,6 +104,7 @@ export function WorkSheet({doc,calculation,command,onWork,onSelect,renderDetails
       <button className="fz-btn fz-btn--sm" disabled={!doc.sections[destination]} onClick={()=>batch(ids.filter(id=>doc.occurrences[id].sectionId!==destination).map(id=>({type:'MOVE_OCCURRENCE',occurrenceId:id,sectionId:destination})))}>{t('Ko‘chirish')}</button>
       <button className="fz-btn fz-btn--sm" onClick={()=>batch(ids.map(id=>({type:'REMOVE_OCCURRENCE',occurrenceId:id})))}>{t('Tanlangan ishlarni olib tashlash')}</button>
     </div>}
+    {quickCatalog && onQuickAdd && <QuickEntry ref={quickInput} catalog={quickCatalog} onPick={quickPick} companyId={doc.context.companyId} />}
     {message && <p role="status" className="text-xs text-accent">{message}</p>}
     <div className="overflow-x-auto fz-table-wrap"><table className="fz-table"><thead><tr>
       <th className="c-chk"><input type="checkbox" aria-label={t('Sahifadagi ishlarni tanlash')} checked={!!visible.length && visible.every(w=>ids.includes(w.id))} onChange={e=>setSelected(old=>e.target.checked ? [...new Set([...old,...visible.map(w=>w.id)])] : old.filter(id=>!visible.some(w=>w.id===id)))} /></th>

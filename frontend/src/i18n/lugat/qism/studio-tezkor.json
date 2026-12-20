@@ -1,0 +1,8 @@
+{
+  "Smeta jadvali: tezkor kiritish": { "ru": "Таблица сметы: быстрый ввод", "en": "Estimate sheet: quick entry" },
+  "Tezkor kiritish: shifr yoki so‘z yozib ish qo‘shish (Enter — hajmga o‘tadi, hajmda Enter — qaytadi)": { "ru": "Быстрый ввод: шифр или слова, чтобы добавить работу (Enter — переход к объёму, Enter в объёме — возврат)", "en": "Quick entry: type a code or words to add a work (Enter jumps to the quantity, Enter in the quantity returns)" },
+  "Tezkor kiritish": { "ru": "Быстрый ввод", "en": "Quick entry" },
+  "Takliflar": { "ru": "Подсказки", "en": "Suggestions" },
+  "Shifr yoki so‘z yozing — Enter qo‘shadi (Alt+N)": { "ru": "Введите шифр или слова — Enter добавит (Alt+N)", "en": "Type a code or words — Enter adds (Alt+N)" },
+  "Ish qo‘shilmadi. Katalogni va bo‘limni tekshiring.": { "ru": "Работа не добавлена. Проверьте каталог и раздел.", "en": "The work was not added. Check the catalogue and the section." }
+}

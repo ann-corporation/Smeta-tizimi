@@ -10,6 +10,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { t } from '../../i18n/til';
 import { RemoteNormCatalog } from '../../lib/catalog-extraction/norm-remote';
 import { NormLibraryCatalog, type StudioNormCatalog } from '../../lib/catalog-extraction/norm-library';
+import type { NormWork } from '../../lib/catalog-extraction/norm-catalog';
+import type { NormDetail } from '../../lib/catalog-extraction/norm-remote';
 import { emptyDoc } from '../../lib/smeta-studio/model';
 import { dispatch, historyOf, redo, undo, type History, type StudioCommand } from '../../lib/smeta-studio/commands';
 import { calcDoc } from '../../lib/smeta-studio/calc';
@@ -324,6 +326,30 @@ export default function SmetaStudio() {
   function openWork(id:string) {setCatalogOpen(false);setInspectorTab('work');setInspectorOpen(true);setFocusWorkId(id);setRevealToken(v=>v+1);}
   /** Klaviatura bilan qatorlar orasida yurish: faqat tanlaydi, katalogni yopmaydi va inspektorni ochmaydi. */
   function selectWork(id:string) {setFocusWorkId(id);}
+  /** Katalog ishini smetaga qo‘shishning YAGONA yo‘li (KatalogPanel va tezkor kiritish): yangi qator id si yoki null. */
+  function addCatalogWork(work:NormWork,detail:NormDetail,quantity:string):string|null {
+    if(!katalog)return null;
+    try {
+              if (!detail.recipeCount) throw new Error('Resurs retsepti yo‘q — ishni smetaga qo‘shib bo‘lmaydi.');
+              const tableLabel = katalog.tableLabel(work.id);
+              const snap = snapshotWork(katalog, detail.work.id, katalog.manifest.revision, tableLabel);
+              const target=nishon && doc.sections[nishon] ? nishon : doc.rootOrder.find(id=>doc.sections[id]) ?? null;
+              const sectionId=target ?? uid();
+              const newId=uid();
+              const add:StudioCommand={ type: 'ADD_OCCURRENCE', occurrenceId: newId, sectionId, source: snap.source, recipe: snap.recipe,
+                quantity: quantity.trim() || null, basis: catalogueBasis(katalog, work.unitCode) };
+              const ok=amal(target ? add : {type:'BATCH',label:t('Birinchi ishni qo‘shish'),commands:[{type:'ADD_SECTION',sectionId,parentId:null,name:t('Asosiy ishlar')},add]});
+              if(ok) {setNishon(sectionId);setBosqich('lrv');}
+              return ok ? newId : null;
+    } catch (e) { setXato(xatoMatni(e)); return null; }
+  }
+  const addWorkRef=useRef(addCatalogWork);addWorkRef.current=addCatalogWork;
+  /** Tezkor kiritish: resurslarni yuklab, so‘ng eng yangi holat bilan qo‘shadi (await oralig‘ida holat eskirmasin). */
+  async function quickAdd(work:NormWork) {
+    if(!katalog)return null;
+    await katalog.load(work.id);
+    return addWorkRef.current(work,katalog.detail(work.id,0),'');
+  }
   const selectedWorkId=focusWorkId && doc.occurrences[focusWorkId] ? focusWorkId : Object.values(doc.occurrences)[0]?.id ?? null;
   function deskAction(action:DeskAction) {
     if(action==='save'){void serverga();return;}
@@ -428,20 +454,7 @@ export default function SmetaStudio() {
         {katalogHolat === 'yoq' && <p className="text-warn">{t('Platforma normativ katalogi hali yuklanmagan.')}</p>}
         {katalogHolat === 'xato' && <p className="text-danger">{t('Katalog ochilmadi. Sahifani yangilab qayta urinib ko‘ring.')}</p>}
         {katalog && <KatalogPanel key={`${catalogSource}:${katalog.manifest.revision}`} katalog={katalog} commandError={xato} nishon={nishon ? doc.sections[nishon]?.name ?? null : null}
-          onAdd={(work, detail, quantity) => {
-            try {
-              if (!detail.recipeCount) throw new Error('Resurs retsepti yo‘q — ishni smetaga qo‘shib bo‘lmaydi.');
-              const tableLabel = katalog.tableLabel(work.id);
-              const snap = snapshotWork(katalog, detail.work.id, katalog.manifest.revision, tableLabel);
-              const target=nishon && doc.sections[nishon] ? nishon : doc.rootOrder.find(id=>doc.sections[id]) ?? null;
-              const sectionId=target ?? uid();
-              const add:StudioCommand={ type: 'ADD_OCCURRENCE', occurrenceId: uid(), sectionId, source: snap.source, recipe: snap.recipe,
-                quantity: quantity.trim() || null, basis: catalogueBasis(katalog, work.unitCode) };
-              const ok=amal(target ? add : {type:'BATCH',label:t('Birinchi ishni qo‘shish'),commands:[{type:'ADD_SECTION',sectionId,parentId:null,name:t('Asosiy ishlar')},add]});
-              if(ok) {setNishon(sectionId);setBosqich('lrv');}
-              return ok;
-            } catch (e) { setXato(xatoMatni(e)); return false; }
-          }} />}
+          onAdd={(work, detail, quantity) => addCatalogWork(work, detail, quantity) != null} />}
 
         </div>
       </section>
@@ -463,7 +476,7 @@ export default function SmetaStudio() {
           <div hidden={workspaceView!=='editor' || reviewOpen || bosqich!=='lrv'}>
             {advanced && <DraftAnatomy doc={doc} calculation={hisob} unitText={unitText}/>}
             <div className="studio-lrv-bar"><div className="studio-seg"><button aria-pressed={worksheet} onClick={()=>setWorksheet(true)}>{t('Jadval')}</button><button aria-pressed={!worksheet} onClick={()=>setWorksheet(false)}>{t('Tarkib va bo‘limlar')}</button></div><button className="fz-btn fz-btn--sm" style={{marginLeft:'auto'}} onClick={()=>{setCatalogOpen(true);setInspectorOpen(false);setPanels(3);setBosqich('lrv');}}><Plus aria-hidden="true"/>{t('Ish qo‘shish')}</button></div>
-            {worksheet && <WorkSheet docked unitText={unitText} activeWorkId={selectedWorkId} revealToken={revealToken} doc={doc} calculation={hisob} command={amal} onWork={openWork} onSelect={selectWork} renderDetails={()=>null}/>}
+            {worksheet && <WorkSheet docked unitText={unitText} activeWorkId={selectedWorkId} revealToken={revealToken} doc={doc} calculation={hisob} command={amal} onWork={openWork} onSelect={selectWork} renderDetails={()=>null} quickCatalog={katalog} onQuickAdd={quickAdd}/>}
         <div hidden={worksheet} className="studio-docview">
         <SmetaDocumentPanel focusWorkId={focusWorkId} renderWorkDetails={id => {
           const shifr = doc.occurrences[id]?.source.code;
