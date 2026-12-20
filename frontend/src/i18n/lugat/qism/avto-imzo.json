@@ -1,0 +1,12 @@
+{
+  "Pudratchi (ПОДРЯДЧИК) — imzo uchun": { "ru": "Подрядчик — для подписи", "en": "Contractor — for the signature" },
+  "O‘zgartirish": { "ru": "Изменить", "en": "Change" },
+  "Kompaniya profilidan": { "ru": "Из профиля компании", "en": "From the company profile" },
+  "Shartnomadan": { "ru": "Из договора", "en": "From the contract" },
+  "Obyekt reestridan": { "ru": "Из реестра объекта", "en": "From the object registry" },
+  "{n} ta maydon yetishmaydi": { "ru": "Не хватает полей: {n}", "en": "{n} fields missing" },
+  "Avtomatik to‘ldirildi": { "ru": "Заполнено автоматически", "en": "Filled automatically" },
+  "Oxirgi aktdan": { "ru": "Из последнего акта", "en": "From the last act" },
+  "Faktlar sanasidan": { "ru": "По датам фактов", "en": "From fact dates" },
+  "Zanjirdagi keyingi ish": { "ru": "Следующая работа по цепочке", "en": "Next work in the chain" }
+}

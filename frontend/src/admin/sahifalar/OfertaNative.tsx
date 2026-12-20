@@ -21,6 +21,8 @@ import { diskJoy } from '../../lib/disk-joy';
 import { isZip } from '../../lib/hujjat-yozuvchi/ooxml';
 import { xlsdanXlsx } from '../../lib/hujjat-yozuvchi/kitob';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
+import { useKompaniyaProfil } from '../../api/t2-men';
+import { obyektImzoHolati, profildanImzoOz } from '../../lib/obyekt-imzochi';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { t } from '../../i18n/til';
 import { readXlsxFonda } from '../../lib/f2-import-parse/xlsxFonda';
@@ -107,6 +109,14 @@ function Sessiya() {
   const [sahifa, setSahifa] = useState(1);
   const [zakazchik, setZakazchik] = useState('');
   const [pudratchi, setPudratchi] = useState('');
+  const [pudratchiTahrir, setPudratchiTahrir] = useState(false);
+  const profil = useKompaniyaProfil(joriy?.id);
+  // Pudratchi — bizning kompaniya (profildan); qo'lda yozilgan qiymat har doim ustun.
+  const pudratchiAvto = useMemo(
+    () => obyektImzoHolati({ oz: profildanImzoOz(profil.data), ozTomon: 'pudratchi' }).pudratchi ?? null,
+    [profil.data],
+  );
+  const pudratchiAmalda = pudratchi.trim() || (pudratchiAvto?.matn ?? '');
   const [paketNomi, setPaketNomi] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -291,7 +301,7 @@ function Sessiya() {
     if (!qatorlar.length) { setError('Avval kamida bitta RES varag‘ini tanlang.'); return; }
     setBusy(true);
     try {
-      const imzo = { zakazchik, pudratchi };
+      const imzo = { zakazchik, pudratchi: pudratchiAmalda };
       const koeffitsientManbasi = koef.manba === 'kompaniya' ? 'kompaniya koeffitsientlari' : koef.manba === 'tahrirlangan' ? 'qo‘lda tahrirlangan' : koef.manba === 'fayl' ? 'fayldagi foizlar' : 'T1 standarti';
       const natijalar: Array<{ nom: string; bytes: Uint8Array; saqlanish: string }> = [];
       const lrvIzoh: string[] = [];
@@ -379,9 +389,19 @@ function Sessiya() {
         <label className="block text-[12px] font-medium text-text">Buyurtmachi (ЗАКАЗЧИК) — imzo uchun
           <input aria-label="Buyurtmachi nomi" value={zakazchik} onChange={(e) => setZakazchik(e.target.value)} className="input mt-1 block h-8 w-full px-2 text-[12px]" placeholder="tashkilot, lavozim, F.I.O." />
         </label>
-        <label className="block text-[12px] font-medium text-text">Pudratchi (ПОДРЯДЧИК) — imzo uchun
-          <input aria-label="Pudratchi nomi" value={pudratchi} onChange={(e) => setPudratchi(e.target.value)} className="input mt-1 block h-8 w-full px-2 text-[12px]" placeholder="tashkilot, lavozim, F.I.O." />
-        </label>
+        {pudratchiAvto && !pudratchiTahrir && !pudratchi.trim() ? (
+          <div className="block text-[12px] font-medium text-text">{t('Pudratchi (ПОДРЯДЧИК) — imzo uchun')}
+            <div className="mt-1 flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate font-normal" data-testid="pudratchi-avto">{pudratchiAvto.matn}</span>
+              <button type="button" className="btn btn-sm shrink-0" onClick={() => { setPudratchi(pudratchiAvto.matn); setPudratchiTahrir(true); }}>{t('O‘zgartirish')}</button>
+            </div>
+            <span className="text-[11px] font-normal text-text-dim">{t('Kompaniya profilidan')}</span>
+          </div>
+        ) : (
+          <label className="block text-[12px] font-medium text-text">Pudratchi (ПОДРЯДЧИК) — imzo uchun
+            <input aria-label="Pudratchi nomi" value={pudratchi} onChange={(e) => setPudratchi(e.target.value)} className="input mt-1 block h-8 w-full px-2 text-[12px]" placeholder="tashkilot, lavozim, F.I.O." />
+          </label>
+        )}
       </div>
       <div className="fz-note fz-note--info text-[12px]">
         <Info aria-hidden="true" />
