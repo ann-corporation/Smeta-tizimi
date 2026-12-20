@@ -186,7 +186,7 @@ export function analyzeWorkbookEvidence(source: KirishKitob, anatomy: Pick<Kitob
     const a = anatomy.varaqlar[index];
     const represented = new Set<number>();
     const resourceRows = new Set<number>();
-    for (const node of [...a.titul, ...a.sarlavhalar, ...a.jamilar, ...a.vedomost, ...(a.mustaqilResurslar ?? [])]) represented.add(node.manzil.qator);
+    for (const node of [...a.titul, ...a.sarlavhalar, ...a.jamilar, ...(a.podvalSatrlar ?? []), ...a.vedomost, ...(a.mustaqilResurslar ?? [])]) represented.add(node.manzil.qator);
     for (const resource of [...a.vedomost, ...(a.mustaqilResurslar ?? [])]) resourceRows.add(resource.manzil.qator);
     for (const work of a.ishlar) {
       represented.add(work.manzil.qator); resourceRows.add(work.manzil.qator);

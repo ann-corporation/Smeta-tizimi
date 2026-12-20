@@ -28,6 +28,7 @@ import type { AktNode } from '../../lib/f2-match-engine';
 import { varaqniTahlilQil } from '../../lib/smeta-anatomiya/varaq';
 import { hamrohDaraxti, hamrohTanlovniYig, lrvDaraxti, ustunSozlamasi, ustunXaritasigaQayt, varaqRoli, type HamrohTanlovKalitlari } from '../../lib/smeta-anatomiya/yuklash';
 import { kitobHamrohlari } from '../../lib/smeta-anatomiya';
+import { kitobOqishJami } from '../../lib/hujjat-tekshir/oqish-jami';
 import { nakrutkaPodvaliniOqi, nakrutkaVaraqlari } from '../../lib/smeta-anatomiya/nakrutka';
 import { SmetaPodvalNakrutka, podvalniAvtoYoz } from './SmetaPodvalNakrutka';
 import { bosDaraxtXabari, bosImportKamchilikMatni, kamchilikOynasiniOch, nolQatorMi, nolQatorXabari } from './smeta-yuklash/bosImport';
@@ -2137,6 +2138,8 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
       tekisVaraqlar: tahlil.hisobotlar.filter((x) => !x.ierarxiya).map((x) => ({ manba: x.manba, sabab: x.sabab })),
       tushunilmadiVaraq: hamroh?.tushunilmadi.length ?? 0,
       excelTizim,
+      oqishJami: hamroh ? kitobOqishJami(hamroh.varaqlar) : null,
+      rad: (hamroh?.review ?? []).filter((r) => r.kod === 'ombor_harakat_hisoboti').map((r) => r.izoh),
     });
     return { sanoq: daraxtSanoq(tahlil.tree), muammolar, narxsizSoni: narxsiz };
   }, [tahlil, hamroh, korinish, excelTizim, formulaHisobot]);
@@ -2395,7 +2398,7 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
             {korinish ? <JamiKorinish k={korinish} /> : null}
             {xulosa
               ? <MuammolarRoyxati muammolar={xulosa.muammolar} bosh={t('Muammo topilmadi — yuklashga tayyor.')} />
-              : <MuammolarRoyxati muammolar={muammolarRoyxati({ lrvTanlanmagan: true, narxsiz: 0, resursJami: 0, vedomostChiqarildi: 0, tekisVaraqlar: [], tushunilmadiVaraq: 0 })} />}
+              : <MuammolarRoyxati muammolar={muammolarRoyxati({ lrvTanlanmagan: true, narxsiz: 0, resursJami: 0, vedomostChiqarildi: 0, tekisVaraqlar: [], tushunilmadiVaraq: 0, rad: (hamroh?.review ?? []).filter((r) => r.kod === 'ombor_harakat_hisoboti').map((r) => r.izoh) })} />}
             {narxsizlar.length > 0 && (
               <button type="button" className="fz-btn fz-btn--sm" onClick={() => setTexnikOchiq(true)}>{t('Narxsiz qatorlar ro‘yxatini ko‘rish')}</button>
             )}

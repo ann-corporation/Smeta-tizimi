@@ -1,0 +1,5 @@
+{
+  "{n} ta varaqda fayldagi jami o‘qilgan qatorlar yig‘indisiga teng emas — import qilishdan oldin tekshiring.": { "ru": "На листах: {n} — итог, напечатанный в файле, не равен сумме прочитанных строк. Проверьте перед импортом.", "en": "On {n} sheet(s) the total printed in the file does not equal the sum of the rows read. Check before importing." },
+  "{varaq}, {qator}-qator «{nom}»: fayldagi jami {faylda}, o‘qilgani {oqildi}, farq {farq}": { "ru": "{varaq}, строка {qator} «{nom}»: итог в файле {faylda}, прочитано {oqildi}, разница {farq}", "en": "{varaq}, row {qator} \"{nom}\": total in the file {faylda}, read {oqildi}, difference {farq}" },
+  "{n} ta varaqda faylning o‘z jami topilmadi — o‘qilgan summani solishtirib bo‘lmadi.": { "ru": "На листах: {n} — собственный итог файла не найден, сравнить прочитанную сумму нельзя.", "en": "On {n} sheet(s) the file's own total was not found, so the sum read could not be compared." }
+}

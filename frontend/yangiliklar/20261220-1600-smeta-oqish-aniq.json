@@ -1,0 +1,9 @@
+{
+  "sana": "2026-12-20",
+  "sarlavha": "Smeta o'qish aniqroq bo'ldi",
+  "bandlar": [
+    "Smeta yuklashda QQS va ustama qatorlari (transport, ombor xarajati) endi resurs bo'lib jamiga qo'shilmaydi.",
+    "Ombor yoki kassa harakati hisoboti smeta deb o'qilmaydi: aniq sabab bilan to'xtatiladi.",
+    "Yuklashdan oldin tizim o'qilgan summani faylning o'z jami bilan solishtiradi; farq bo'lsa qaysi varaq va qatorda ekani ko'rsatiladi."
+  ]
+}
