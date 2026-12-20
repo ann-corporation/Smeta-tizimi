@@ -42,6 +42,7 @@
  * `xlsx-js-style` ishlatiladi: oddiy SheetJS Community yozishda katak
  * rangini/chegarasini UMUMAN qo'llab-quvvatlamaydi (Pro xususiyat).
  */
+import { qosh as qoshA } from './hisob-yadro/yaxlit';
 import type { T2Qator, T2QatorHolat } from '../api/supabase';
 import type { NakrutkaKoeffitsientlar } from '../api/t2-nakrutka';
 import { lrvKalitYoz } from './lrv-qayta-import';
@@ -212,8 +213,8 @@ export function kategoriyaJamilari(hisob: readonly Pick<LrvPlusQator, 'tur' | 'k
   for (const q of hisob) {
     const nk = nakrutkaKat(q.kat) ?? '';
     if (!LEAF_TUR.has(q.tur) || !(nk in yigindi)) continue;
-    qatorSoni[nk] += 1;
-    if (q.summaQiymat == null) nomalum[nk] += 1; else yigindi[nk] += q.summaQiymat;
+    qatorSoni[nk] = qoshA(qatorSoni[nk], 1);
+    if (q.summaQiymat == null) nomalum[nk] = qoshA(nomalum[nk], 1); else yigindi[nk] = qoshA(yigindi[nk], q.summaQiymat);
   }
   return { yigindi, qatorSoni, nomalum };
 }
@@ -328,9 +329,9 @@ export function lrvPlusQatorlarniHisobla(
       if ((rows[j].daraja ?? 0) !== item.daraja + 1) continue;
       hasChild = true;
       const childSum = out[j].summaQiymat;
-      if (childSum != null) sum += childSum;
+      if (childSum != null) sum = qoshA(sum, childSum);
       // Noma'lum fakt summasi (null) yig'ilmaydi — Excel SUMIF bo'sh katakni o'tkazib yuborgani kabi.
-      fakt += out[j].faktSumma ?? 0; f2 += out[j].f2Summa;
+      fakt = qoshA(fakt, out[j].faktSumma ?? 0); f2 = qoshA(f2, out[j].f2Summa);
     }
     item.summaQiymat = hasChild ? sum : null;
     if (hasChild) { item.faktSumma = fakt; item.f2Summa = f2; }
@@ -429,7 +430,7 @@ function headerRang(c: number): string {
 
 function qatorBalandligi(nom: string, tur: string): number {
   const matn = String(nom || '').replace(/\r/g, '');
-  const satrlar = matn.split('\n').reduce((jami, satr) => jami + Math.max(1, Math.ceil(satr.length / (tur === 'rz' || tur === 'bl' ? 56 : 68))), 0);
+  const satrlar = matn.split('\n').reduce((jami, satr) => qoshA(jami, Math.max(1, Math.ceil(satr.length / (tur === 'rz' || tur === 'bl' ? 56 : 68)))), 0);
   return Math.min(78, Math.max(22, 22 + (Math.min(5, satrlar) - 1) * 13));
 }
 
@@ -616,7 +617,7 @@ export async function lrvPlusFaylBaytlari(
   const ildiz = hisob.filter((q) => q.daraja === 0);
   // Egasi qoidasi (2026-10-08): jami — ma'lum summalar yig'indisi; narxsiz qator jamini bo'shatmaydi.
   const knownSum = (items: LrvPlusQator[], pick: (row: LrvPlusQator) => number | null): number | null =>
-    items.length ? items.reduce((s, item) => s + (pick(item) ?? 0), 0) : null;
+    items.length ? items.reduce((s, item) => qoshA(s, (pick(item) ?? 0)), 0) : null;
   const jamiSumma = knownSum(ildiz, (q) => q.summaQiymat);
   const jamiFakt = knownSum(ildiz, (q) => q.faktSumma);
   const jamiF2 = knownSum(ildiz, (q) => q.f2Summa);
@@ -632,7 +633,7 @@ export async function lrvPlusFaylBaytlari(
     // J..O jamlari yuqorida `kategoriyaJamilari` da (noma'lum soni bilan); bu yerda — kategoriyasiz barglar.
     if (LEAF_TUR.has(q.tur) && !(nk in katYigindi) && q.summaQiymat != null) {
       const t = nk === 'БЕЗ СКЛАД' ? bezJS : nomJS;
-      t.summa += q.summaQiymat; t.qatorlar.push(q.row);
+      t.summa = qoshA(t.summa, q.summaQiymat); t.qatorlar.push(q.row);
     }
   }
   /* Guruh (asl / qo'shimcha / zamena) jamlari — faqat barglar (rs/mat/ob), ustamali uchun kategoriya kesimida. */
@@ -642,9 +643,9 @@ export async function lrvPlusFaylBaytlari(
   if (oz) for (const q of hisob) {
     if (!LEAF_TUR.has(q.tur) || q.summaQiymat == null) continue;
     const g = guruhJS[oz.get(q.id)?.guruh ?? 'asl'];
-    g.H += q.summaQiymat;
+    g.H = qoshA(g.H, q.summaQiymat);
     const k = nakrutkaKat(q.kat); // tur bo'yicha МАТ/ОБ taxmin yo'q
-    if (k) g.ks[k] += q.summaQiymat; else g.nom += q.summaQiymat;
+    if (k) g.ks[k] = qoshA(g.ks[k], q.summaQiymat); else g.nom = qoshA(g.nom, q.summaQiymat);
   }
 
   const XLSX = await import('xlsx-js-style');

@@ -6,7 +6,7 @@
  *  - Fakt hajmi yozilganidek (F2 dan chiqarilmaydi); tasdiqlangan F2 bor qatorda fakt summasi F2 narxida: `faktSummaF2Narxda`.
  */
 import { bosKesim, f2YaxlitdanChiqadi, kesimgaQosh, type Kesim } from './kategoriya';
-import { qatorSumma, yaxlit2 } from './yaxlit';
+import { ayir, kopN, qatorSumma, yaxlit2, yaxlitFloat8 } from './yaxlit';
 
 export type Korinish = 'smeta' | 'fakt' | 'f2' | 'f2_qoralama' | 'qoldiq' | 'oy' | 'jamlanma';
 
@@ -49,7 +49,7 @@ export function faktSummaF2Narxda(faktHajm: number | null | undefined, f2Hajm: n
   if (f2SummaYoq != null && Number(f2SummaYoq) > 0) return { summa: son(faktSummaAsl), manba: 'fakt', narx: null };
   if (f2s == null) return { summa: null, manba: 'f2', narx: null };
   // Excel bilan bir xil tartib: (H × K) / J, so'ng ROUND 2.
-  return { summa: fk == null ? null : yaxlit2((fk * f2s) / f2h), manba: 'f2', narx: f2s / f2h };
+  return { summa: fk == null ? null : yaxlitFloat8((fk * f2s) / f2h), manba: 'f2', narx: f2s / f2h };
 }
 
 /**
@@ -70,24 +70,24 @@ export function f2MumkinIshorali(fakt: number | null | undefined, f2: number | n
   const f = son(f2) ?? 0;
   const sm = son(smeta);
   const manfiy = sm != null && sm !== 0 ? sm < 0 : fk < 0 || f < 0;
-  const d = yaxlit2(fk - f);
+  const d = yaxlit2(ayir(fk, f));
   return manfiy ? Math.min(0, d) : Math.max(0, d);
 }
 
 /** Svod (yaxlit) bo'limi F2 qoldig'i = yaxlit − F2 AYNAN (F2 masshtablanmaydi). Yaxlit noma'lum — null. */
 export function yaxlitQoldiqF2(yaxlit: number | null | undefined, f2Jami: number | null | undefined): number | null {
-  return yaxlit == null || !Number.isFinite(yaxlit) ? null : yaxlit2(yaxlit - (son(f2Jami) ?? 0));
+  return yaxlit == null || !Number.isFinite(yaxlit) ? null : yaxlit2(ayir(yaxlit, son(f2Jami) ?? 0));
 }
 /** Qoldiq = smeta − F2 − almashtirilgan (ROUND 2). Smeta noma'lum — null. F2/almashtirilgan yo'q — 0. */
 export function qoldiq(smeta: number | null | undefined, f2: number | null | undefined, almashtirilgan?: number | null): number | null {
   if (smeta == null || !Number.isFinite(smeta)) return null;
-  return yaxlit2(smeta - (f2 ?? 0) - (almashtirilgan ?? 0));
+  return yaxlit2(ayir(ayir(smeta, f2 ?? 0), almashtirilgan ?? 0));
 }
 
 /** Hajmni masshtablash (oylik ko'rinish: hajm × ulush), 6 xonagacha. Noma'lum — null. */
 export function hajmMasshtab(hajm: number | null | undefined, ulush: number | null | undefined): number | null {
   if (hajm == null || ulush == null || !Number.isFinite(hajm) || !Number.isFinite(ulush)) return null;
-  return Math.round(hajm * ulush * 1e6) / 1e6;
+  return kopN(hajm, ulush, 6);
 }
 
 export type KorinishOpsiya = {

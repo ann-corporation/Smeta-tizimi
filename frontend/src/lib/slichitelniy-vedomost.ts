@@ -1,3 +1,4 @@
+import { qosh as qoshA, ayir as ayirA } from './hisob-yadro/yaxlit';
 import type { T2Qator, T2QatorHolat } from '../api/supabase';
 import {
   RasmiyVaraq, bugunSana, sumRefs, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, yaxlit2,
@@ -339,14 +340,14 @@ export function slichitelniyModeli(qatorlar: readonly T2Qator[], holatlar: reado
   };
   function yigindi(r: SlichitelniyQator, b: number[]) {
     r.bolalar = b;
-    r.nomalum = b.reduce((s, i) => s + out[i].nomalum, 0);
+    r.nomalum = b.reduce((s, i) => qoshA(s, out[i].nomalum), 0);
     // Egasi qoidasi (2026-10-08): summa har doim ko'rinadi — narxsiz barg faqat o'zi bo'sh, bildirishnoma alohida.
     const s = (f: (x: SlichitelniyQator) => number | null) => yigindi2(b.map((i) => f(out[i])));
     r.smetaSumma = s((x) => x.smetaSumma);
     r.faktSumma = s((x) => x.faktSumma);
     r.farqSumma = s((x) => x.farqSumma);
     r.doplataSumma = s((x) => x.doplataSumma);
-    r.f2Summa = yaxlit2(b.reduce((t, i) => t + out[i].f2Summa, 0));
+    r.f2Summa = yaxlit2(b.reduce((t, i) => qoshA(t, out[i].f2Summa), 0));
   }
 
   const ildizlar: number[] = [];
@@ -380,7 +381,7 @@ export function slichitelniyModeli(qatorlar: readonly T2Qator[], holatlar: reado
       r.ozgarish = yuqori(i, (x) => !!x.zamena) ? 'ЗАМ' : yuqori(i, (x) => !!x.qoshimcha) ? 'ДОП' : yuqori(i, (x) => !!x.almashtirilganIdlar?.length) ? 'ИСК' : 'ОСН';
     });
   }
-  const nomalum = ildizlar.reduce((s, i) => s + out[i].nomalum, 0);
+  const nomalum = ildizlar.reduce((s, i) => qoshA(s, out[i].nomalum), 0);
   const js =(f: (x: SlichitelniyQator) => number | null) => (!ildizlar.length ? null : yigindi2(ildizlar.map((i) => f(out[i]))));
   const lar = out.filter((r) => r.tur === 'barg');
   // «К доплате» / «к снятию» yig'indisi: oddiy qatorda — qator bo'yicha; svod (yaxlit) bo'limida — BO'LIM bo'yicha sof farq (bo'lim bitta summa:
@@ -395,10 +396,10 @@ export function slichitelniyModeli(qatorlar: readonly T2Qator[], holatlar: reado
     doplata: yigindi2(lar.map((r) => r.doplataPlus ?? null)) ?? 0,
     snyatie: yigindi2(lar.map((r) => r.doplataMinus ?? null)) ?? 0,
     net: yigindi2(lar.map((r) => r.doplataSumma)) ?? 0,
-    nomalum: nomalum + svodRoots.reduce((s, i) => s + out[i].nomalum, 0),
+    nomalum: nomalum + svodRoots.reduce((s, i) => qoshA(s, out[i].nomalum), 0),
   };
   // TANA jami (hujjat uchun): svodsiz, to'g'ri xarajat, hamma ustunda bir daraja.
-  const tana: SlichitelniyJami = { smeta: js((x) => x.smetaSumma), fakt: js((x) => x.faktSumma), farq: js((x) => x.farqSumma), f2: yaxlit2(ildizlar.reduce((t, i) => t + out[i].f2Summa, 0)) };
+  const tana: SlichitelniyJami = { smeta: js((x) => x.smetaSumma), fakt: js((x) => x.faktSumma), farq: js((x) => x.farqSumma), f2: yaxlit2(ildizlar.reduce((t, i) => qoshA(t, out[i].f2Summa), 0)) };
   // JAMI (sahifalar bilan paritet): tana + svod bo'limlari (smeta — yaxlit summa QQS siz, fakt va F-2 — to'g'ri narx; hujjatda ishlatilmaydi — aralash daraja).
   let jami: SlichitelniyJami = tana;
   if (svodRoots.length) {
@@ -409,10 +410,10 @@ export function slichitelniyModeli(qatorlar: readonly T2Qator[], holatlar: reado
       const lv = barglar2(ri);
       const b = !o.faqatFarq ? lumpB.get(out[ri].id) : undefined;
       const G = b ? yaxlitQatorlarga(Number(b.qqssiz), lv.map((i) => ({ id: i, summa: out[i].smetaSumma }))) : null;
-      sm += G ? yaxlit2([...G.values()].reduce((s, x) => s + x, 0)) : yigindi2(lv.map((i) => out[i].smetaSumma)) ?? 0;
-      fk += yigindi2(lv.map((i) => out[i].faktSumma)) ?? 0;
-      f2 += lv.reduce((s, i) => s + out[i].f2Summa, 0);
-      for (const i of lv) { const sh = G ? G.get(i) ?? null : out[i].smetaSumma; const fa = out[i].faktSumma; if (fa != null && sh != null) fq += fa - sh; }
+      sm = qoshA(sm, G ? yaxlit2([...G.values()].reduce((s, x) => qoshA(s, x), 0)) : yigindi2(lv.map((i) => out[i].smetaSumma)) ?? 0);
+      fk = qoshA(fk, yigindi2(lv.map((i) => out[i].faktSumma)) ?? 0);
+      f2 = qoshA(f2, lv.reduce((s, i) => qoshA(s, out[i].f2Summa), 0));
+      for (const i of lv) { const sh = G ? G.get(i) ?? null : out[i].smetaSumma; const fa = out[i].faktSumma; if (fa != null && sh != null) fq = qoshA(fq, fa - sh); }
     }
     jami = { smeta: yaxlit2((tana.smeta ?? 0) + sm), fakt: yaxlit2((tana.fakt ?? 0) + fk), farq: yaxlit2((tana.farq ?? 0) + fq), f2: yaxlit2(tana.f2 + f2) };
   }
@@ -438,9 +439,9 @@ export function ozgarishSvodi(model: SlichitelniyModel): SlichitelniyOzgarishSvo
     const z = yuqori(i, (x) => !!x.zamena);
     const qo = !z && yuqori(i, (x) => !!x.qoshimcha);
     const t = z ? zamena : qo ? qoshimcha : asl;
-    t.reja += z || qo ? r.rejaSumma ?? 0 : r.smetaSumma ?? 0;
-    t.fakt += r.faktSumma ?? 0; t.f2 += r.f2Summa; t.doplata += r.doplataSumma ?? 0; t.plus += r.doplataPlus ?? 0; t.minus += r.doplataMinus ?? 0; t.soni++;
-    if (!z && !qo && yuqori(i, (x) => !!x.almashtirilganIdlar?.length)) { istisno.reja -= r.smetaSumma ?? 0; istisno.soni++; }
+    t.reja = qoshA(t.reja, z || qo ? r.rejaSumma ?? 0 : r.smetaSumma ?? 0);
+    t.fakt = qoshA(t.fakt, r.faktSumma ?? 0); t.f2 = qoshA(t.f2, r.f2Summa); t.doplata = qoshA(t.doplata, r.doplataSumma ?? 0); t.plus = qoshA(t.plus, r.doplataPlus ?? 0); t.minus = qoshA(t.minus, r.doplataMinus ?? 0); t.soni++;
+    if (!z && !qo && yuqori(i, (x) => !!x.almashtirilganIdlar?.length)) { istisno.reja = ayirA(istisno.reja, r.smetaSumma ?? 0); istisno.soni++; }
   });
   const keyin: OzgarishQism = {
     reja: asl.reja + istisno.reja + zamena.reja + qoshimcha.reja, fakt: asl.fakt + zamena.fakt + qoshimcha.fakt, f2: asl.f2 + zamena.f2 + qoshimcha.f2,
@@ -527,7 +528,7 @@ export function slichitelniyHujjatXlsx(model: SlichitelniyModel, o: Slichitelniy
   const katsizmi = (q: SlichitelniyQator) => q.tur === 'barg' && !yax(q) && !nakrutkaKat(q.kat);
   const COLS = ['G', 'I', 'K', 'M', 'O'] as const;
   const nomalumQ: Record<string, number> = { G: 0, I: 0, K: 0, M: 0, O: 0 };
-  for (const q of model.qatorlar.filter(katsizmi)) { nomalumQ.G += q.smetaSumma ?? 0; nomalumQ.I += q.faktSumma ?? 0; nomalumQ.K += q.f2Summa; nomalumQ.M += q.farqSumma ?? 0; nomalumQ.O += q.doplataSumma ?? 0; }
+  for (const q of model.qatorlar.filter(katsizmi)) { nomalumQ.G = qoshA(nomalumQ.G, q.smetaSumma ?? 0); nomalumQ.I = qoshA(nomalumQ.I, q.faktSumma ?? 0); nomalumQ.K = qoshA(nomalumQ.K, q.f2Summa); nomalumQ.M = qoshA(nomalumQ.M, q.farqSumma ?? 0); nomalumQ.O = qoshA(nomalumQ.O, q.doplataSumma ?? 0); }
   const nomalumBor = Object.values(nomalumQ).some((x) => Math.abs(x) >= 0.005);
   const podStart = bosh + nQ + 2; // ВСЕГО qatori + bo'sh qator
   const ndsQ = podvalQatorRaqami(podStart, podval, 'nds', yaxlitBor, nomalumBor);
@@ -618,7 +619,7 @@ export function slichitelniyHujjatXlsx(model: SlichitelniyModel, o: Slichitelniy
   const nonSvodBarglar = model.ildizlar.flatMap(yaprokNon);
   const pmJami = (col: 'U' | 'V') => sumRefs(col, nonSvodBarglar.concat([...svodG.values()].map((g) => g[0])).map(rowOf));
   const ref = (c: string) => sumRefs(c, model.ildizlar.map(rowOf));
-  const nomalumJami = model.ildizlar.reduce((s, i) => s + model.qatorlar[i].nomalum, 0);
+  const nomalumJami = model.ildizlar.reduce((s, i) => qoshA(s, model.qatorlar[i].nomalum), 0);
   const ild = model.ildizlar.length > 0;
   v.qator('vsego', () => [
     null, null, 'ИТОГО ПО ОБЪЕКТУ: ПРЯМЫЕ ЗАТРАТЫ (БЕЗ НАКЛАДНЫХ И НДС, БЕЗ РАЗДЕЛОВ ПО СВОДУ)', null, null, null,
@@ -644,7 +645,7 @@ export function slichitelniyHujjatXlsx(model: SlichitelniyModel, o: Slichitelniy
       const kat = q.tur === 'barg' && (!yax(q) || (c !== 'G' && f2Ustamali(q))) ? nakrutkaKat(q.kat) : null;
       if (!kat) continue;
       const val = c === 'G' ? q.smetaSumma : c === 'I' ? q.faktSumma : c === 'K' ? q.f2Summa : c === 'M' ? (yax(q) ? q.faktSumma : q.farqSumma) : q.doplataSumma;
-      if (val != null) ks[kat] += val;
+      if (val != null) ks[kat] = qoshA(ks[kat], val);
     }
     katSummalar[c] = ks;
   }
@@ -679,7 +680,7 @@ export function slichitelniyHujjatXlsx(model: SlichitelniyModel, o: Slichitelniy
   const svodMehnat = model.qatorlar.filter(f2Ustamali);
   if (svodMehnat.length) {
     const sf = (col: string) => `SUMIF(W${a1}:W${b1},"ЧЕЛ",${col}${a1}:${col}${b1})+SUMIF(W${a1}:W${b1},"МАШ",${col}${a1}:${col}${b1})`;
-    const kv = (f: (q: SlichitelniyQator) => number | null) => yaxlit2(svodMehnat.reduce((s, q) => s + (f(q) ?? 0), 0));
+    const kv = (f: (q: SlichitelniyQator) => number | null) => yaxlit2(svodMehnat.reduce((s, q) => qoshA(s, (f(q) ?? 0)), 0));
     v.qator('oddiy', () => {
       const c: Qiymat[] = Array(USTUNLAR.length).fill(null);
       c[2] = 'Справочно (в итог не входит): в строках ЧЕЛ/МАШ выше по факту и Ф-2 учтен труд разделов по своду (с накладными расходами, правило Ф-2); по смете он внутри единой суммы свода';
@@ -708,7 +709,7 @@ export function slichitelniyHujjatXlsx(model: SlichitelniyModel, o: Slichitelniy
     if (o.aktlarKOplate === null) {
       v.diqqat([{ nom: 'Акты Ф-2', sabab: 'суммы утвержденных актов Ф-2 по их подвалам не прочитаны — «ранее предъявлено» с накладными рассчитано по подвалу объекта и может отличаться от фактически предъявленного' }], nomi);
     } else if (stroki != null && fakt != null && o.aktlarKOplate.length) {
-      const akt = o.aktlarKOplate.some((a) => a.qqsBilan == null) ? null : yaxlit2(o.aktlarKOplate.reduce((t, a) => t + (a.qqsBilan as number), 0));
+      const akt = o.aktlarKOplate.some((a) => a.qqsBilan == null) ? null : yaxlit2(o.aktlarKOplate.reduce((t, a) => qoshA(t, (a.qqsBilan as number)), 0));
       const f = (x: number) => x.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       if (akt == null) v.diqqat([{ nom: 'Акты Ф-2', sabab: 'сумма хотя бы одного акта Ф-2 не определена — сравнение с суммой по строкам невозможно' }], nomi);
       else if (Math.abs(akt - stroki) >= 0.005) {
@@ -777,7 +778,7 @@ export function slichitelniyHujjatXlsx(model: SlichitelniyModel, o: Slichitelniy
       satrlar.push(sv.qator('oddiy', [k + 1, bolimNomi(r),
         ...qiym.map((x, j): Qiymat => ({ f: j === 3 || j === 4 ? sumRefs(man[j], leaves).replace(/([A-Z]{1,2}\d+(?::[A-Z]{1,2}\d+)?)/g, `${A}$1`) : `${A}${man[j]}${rowOf(ri)}`, v: x ?? '' })),
         { f: `${A}Q${rowOf(ri)}`, v: r.nomalum }]));
-      qiym.forEach((x, j) => { jami[j] += x ?? 0; });
+      qiym.forEach((x, j) => { jami[j] = qoshA(jami[j], x ?? 0); });
     });
     const nomJ = ildizSumma(model);
     sv.qator('vsego', () => [null, 'ИТОГО: ПРЯМЫЕ ЗАТРАТЫ (БЕЗ РАЗДЕЛОВ ПО СВОДУ)', ...H.map((h, j): Qiymat => ({ f: satrlar.length ? sumRefs(h, satrlar) : '0', v: yaxlit2(jami[j]) })), { f: satrlar.length ? sumRefs('I', satrlar) : '0', v: nomJ }]);
@@ -791,7 +792,7 @@ export function slichitelniyHujjatXlsx(model: SlichitelniyModel, o: Slichitelniy
         const r = model.qatorlar[ri];
         const lv: number[] = []; const coll = (x: number) => { const t = model.qatorlar[x]; if (t.tur === 'barg') lv.push(x); else t.bolalar.forEach(coll); }; coll(ri);
         const sg = (c: string) => sumRefs(c, lv.map(rowOf)).replace(/([A-Z]{1,2}\d+(?::[A-Z]{1,2}\d+)?)/g, `${A}$1`);
-        const fk = yigindi2(lv.map((x) => model.qatorlar[x].faktSumma)) ?? 0, f2 = yaxlit2(lv.reduce((t, x) => t + model.qatorlar[x].f2Summa, 0));
+        const fk = yigindi2(lv.map((x) => model.qatorlar[x].faktSumma)) ?? 0, f2 = yaxlit2(lv.reduce((t, x) => qoshA(t, model.qatorlar[x].f2Summa), 0));
         const net = yigindi2(lv.map((x) => model.qatorlar[x].doplataSumma)) ?? 0;
         const [pl, mi] = split0(net);
         svodJamiQ.push(sv.qator('oddiy', [k + 1, `РАЗДЕЛ ПО СВОДУ: ${bolimNomi(r)}`, null, { f: sg('I'), v: fk }, { f: sg('K'), v: f2 }, { f: `MAX(${sg('O')},0)`, v: pl }, { f: `MIN(${sg('O')},0)`, v: mi }, { f: sg('O'), v: net }, null]));
@@ -836,7 +837,7 @@ export function slichitelniyHujjatXlsx(model: SlichitelniyModel, o: Slichitelniy
   const svodPoz = [...svodG].map(([bid, idx]) => {
     const net = yigindi2(idx.map((k) => model.qatorlar[k].doplataSumma));
     const bq = model.qatorlar.find((r) => r.id === bid && r.tur !== 'itogo') ?? model.qatorlar.find((r) => r.id === bid);
-    const q = { ...model.qatorlar[idx[0]], id: bid, kod: '', nom: `РАЗДЕЛ ПО СВОДУ: ${(bq?.nom ?? '').replace(/^ИТОГО ПО РАЗДЕЛУ:\s*/, '')}`, smetaSumma: null, faktSumma: yigindi2(idx.map((k) => model.qatorlar[k].faktSumma)), f2Summa: yaxlit2(idx.reduce((t, k) => t + model.qatorlar[k].f2Summa, 0)), doplataSumma: net, almashtirilganIdlar: undefined } as SlichitelniyQator;
+    const q = { ...model.qatorlar[idx[0]], id: bid, kod: '', nom: `РАЗДЕЛ ПО СВОДУ: ${(bq?.nom ?? '').replace(/^ИТОГО ПО РАЗДЕЛУ:\s*/, '')}`, smetaSumma: null, faktSumma: yigindi2(idx.map((k) => model.qatorlar[k].faktSumma)), f2Summa: yaxlit2(idx.reduce((t, k) => qoshA(t, model.qatorlar[k].f2Summa), 0)), doplataSumma: net, almashtirilganIdlar: undefined } as SlichitelniyQator;
     return { q, i: idx[0], svodBolim: true };
   });
   const doplataQ = [...model.qatorlar.map((q, i) => ({ q, i, svodBolim: false })).filter((x) => x.q.tur === 'barg' && x.q.yaxlitTaqsim == null && x.q.doplataSumma != null && Math.abs(x.q.doplataSumma) >= 0.005), ...svodPoz.filter((x) => x.q.doplataSumma != null && Math.abs(x.q.doplataSumma) >= 0.005)]
@@ -922,5 +923,5 @@ export function slichitelniyHujjatXlsx(model: SlichitelniyModel, o: Slichitelniy
 }
 
 const split0 = (d: number): [number, number] => [d > 0 ? d : 0, d < 0 ? d : 0];
-const ildizSumma = (m: SlichitelniyModel): number => m.ildizlar.reduce((t, i) => t + m.qatorlar[i].nomalum, 0);
+const ildizSumma = (m: SlichitelniyModel): number => m.ildizlar.reduce((t, i) => qoshA(t, m.qatorlar[i].nomalum), 0);
 

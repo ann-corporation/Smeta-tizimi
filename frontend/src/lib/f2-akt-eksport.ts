@@ -5,6 +5,7 @@
  *  - qolgan («yangi») qatorlar — aktning O'Z podvali (`t2_akt_podval`, blok '') bo'lsa o'shaniki, yo'q — obyekt smeta podvali;
  *  - pul: `f2Baholash` (hisob yadrosi, SQL `_t2_summa_paket_v1` bilan bir model). NULL ≠ 0.
  */
+import { qosh as qoshA } from './hisob-yadro/yaxlit';
 import { transportUsulXaritasi, type TransportMaydon } from './f2-transport';
 import type { T2Qator } from '../api/supabase';
 import type { F2Tafsilot } from '../api/t2-narx';
@@ -66,7 +67,7 @@ function bargQoidasiBilan(b: PereraschetBlok, otalar: ReadonlySet<number>, yaxli
   if (pul.length === b.qatorlar.length && !yaxlitBor) return b;
   const kesim = bosKesim();
   let jami = 0; let nomalum = 0;
-  for (const q of pul) { kesimgaQosh(kesim, q.kat, q.summa, f2YaxlitQator(yaxlitIds, { id: q.qatorId, kat: q.kat })); if (q.summa == null) nomalum++; else jami += q.summa; }
+  for (const q of pul) { kesimgaQosh(kesim, q.kat, q.summa, f2YaxlitQator(yaxlitIds, { id: q.qatorId, kat: q.kat })); if (q.summa == null) nomalum++; else jami = qoshA(jami, q.summa); }
   return { ...b, kesim, jami: yaxlit2(jami), nomalum };
 }
 
@@ -137,14 +138,14 @@ export function f2AktBaho(t: F2AktTayyor, kontekst: Pick<F2HujjatKonteksti, 'pod
   // B3: barg ish (o'z summasi bilan, `f2AktKirish`) ham pul qatori; bolasi bor ish — summasi null, kirmaydi.
   const yangi = t.qatorlar.filter((x) => (x.tur !== 'bl' || x.summa != null) && !x.xato);
   const bloklar: F2Blok[] = t.eskiBloklar.map((b) => ({ kalit: `s:${b.manbaAktId}`, nom: b.raqam ?? String(b.manbaAktId), kesim: b.kesim, nk: t.blokNk(b.manbaAktId) }));
-  let narxsiz = t.eskiBloklar.reduce((s, b) => s + b.nomalum, 0);
+  let narxsiz = t.eskiBloklar.reduce((s, b) => qoshA(s, b.nomalum), 0);
   if (yangi.length) {
     const kesim = katKesimYigish(yangi, (x: F2Qator) => x.kat ?? null, (x: F2Qator) => (x.narxsiz ? null : x.summa), (x: F2Qator) => f2YaxlitQator(t.yaxlitIds ?? new Set<number>(), x), (x: F2Qator) => t.transportUsul?.get(x.id));
-    narxsiz += kesim.summasizSoni;
+    narxsiz = qoshA(narxsiz, kesim.summasizSoni);
     bloklar.push({ kalit: 'yangi', nom: 'yangi', kesim, nk: t.ozNk });
   }
   const baho = f2Baholash(bloklar, { podval: kontekst.podval, koef: kontekst.nakrutka });
-  return { ...baho, qatorSoni: yangi.length + t.eskiBloklar.reduce((s, b) => s + b.qatorlar.length, 0), narxsizQator: narxsiz };
+  return { ...baho, qatorSoni: yangi.length + t.eskiBloklar.reduce((s, b) => qoshA(s, b.qatorlar.length), 0), narxsizQator: narxsiz };
 }
 
 /** Yadro bahosi → paket/portfel `AktMoliya` (aktMoliya bilan bir xil qoidalar: kat hammasi noma'lum — ustamali noma'lum). */
@@ -154,8 +155,8 @@ export function bahoMoliya(b: ReturnType<typeof f2AktBaho>, hujjatJami: number |
   }
   const n = b.birliklar.map((u) => u.natija);
   const yadroSabab = n.find((x) => x.sabab)?.sabab ?? null;
-  const nomalumSoni = n.reduce((s, x) => s + x.nomalumSoni, 0);
-  const nomalumSumma = n.reduce((s, x) => s + x.nomalumSumma, 0);
+  const nomalumSoni = n.reduce((s, x) => qoshA(s, x.nomalumSoni), 0);
+  const nomalumSumma = n.reduce((s, x) => qoshA(s, x.nomalumSumma), 0);
   const hechBiriYoq = nomalumSoni > 0 && yaxlit2(b.ustamasiz - nomalumSumma) === 0;
   const sabab: AktMoliya['sabab'] = yadroSabab ?? (hechBiriYoq ? 'KAT_NOMALUM' : null);
   const ustamali = sabab ? null : b.ustamali;

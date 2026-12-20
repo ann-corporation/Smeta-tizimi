@@ -9,7 +9,7 @@
 import { bosKesim, type Kesim } from './kategoriya';
 import { hisob, type HisobKirish, type HisobNatija } from './kaskad';
 import { standartPodval, type KoefKod, type Podval } from './podval';
-import { yaxlit2 } from './yaxlit';
+import { qosh, yaxlit2 } from './yaxlit';
 
 export const AKT_PODVAL_MANBALAR = ['import', 'storno', 'smeta', 'backfill'] as const;
 export type AktPodvalManba = typeof AKT_PODVAL_MANBALAR[number];
@@ -48,24 +48,24 @@ export type F2Baho = {
 /** Ikki kesim yig'indisi (podvalsiz bloklar bitta kaskadga kirishi uchun — SQL bitta agregat). */
 export function kesimQosh(a: Kesim, b: Kesim): Kesim {
   const s: Kesim['summalar'] = { ...a.summalar };
-  for (const [k, v] of Object.entries(b.summalar)) s[k as keyof typeof s] = (s[k as keyof typeof s] ?? 0) + (v ?? 0);
+  for (const [k, v] of Object.entries(b.summalar)) s[k as keyof typeof s] = qosh(s[k as keyof typeof s] ?? 0, v ?? 0);
   const y = a.yaxlit || b.yaxlit
-    ? { qqssiz: (a.yaxlit?.qqssiz ?? 0) + (b.yaxlit?.qqssiz ?? 0), barglar: (a.yaxlit?.barglar ?? 0) + (b.yaxlit?.barglar ?? 0),
-        ...(a.yaxlit?.svodQqsBilan != null || b.yaxlit?.svodQqsBilan != null ? { svodQqsBilan: (a.yaxlit?.svodQqsBilan ?? 0) + (b.yaxlit?.svodQqsBilan ?? 0), svodQqssiz: (a.yaxlit?.svodQqssiz ?? 0) + (b.yaxlit?.svodQqssiz ?? 0) } : {}) }
+    ? { qqssiz: qosh(a.yaxlit?.qqssiz ?? 0, b.yaxlit?.qqssiz ?? 0), barglar: qosh(a.yaxlit?.barglar ?? 0, b.yaxlit?.barglar ?? 0),
+        ...(a.yaxlit?.svodQqsBilan != null || b.yaxlit?.svodQqsBilan != null ? { svodQqsBilan: qosh(a.yaxlit?.svodQqsBilan ?? 0, b.yaxlit?.svodQqsBilan ?? 0), svodQqssiz: qosh(a.yaxlit?.svodQqssiz ?? 0, b.yaxlit?.svodQqssiz ?? 0) } : {}) }
     : undefined;
   const tr: Kesim['transportChiqar'] = { ...a.transportChiqar };
-  for (const [k, v] of Object.entries(b.transportChiqar ?? {})) tr[k as keyof typeof tr] = (tr[k as keyof typeof tr] ?? 0) + (v ?? 0);
+  for (const [k, v] of Object.entries(b.transportChiqar ?? {})) tr[k as keyof typeof tr] = qosh(tr[k as keyof typeof tr] ?? 0, v ?? 0);
   return {
     ...(Object.keys(tr).length ? { transportChiqar: tr } : {}),
-    summalar: s, nomalum: a.nomalum + b.nomalum, nomalumSoni: a.nomalumSoni + b.nomalumSoni, summasizSoni: a.summasizSoni + b.summasizSoni,
+    summalar: s, nomalum: qosh(a.nomalum, b.nomalum), nomalumSoni: a.nomalumSoni + b.nomalumSoni, summasizSoni: a.summasizSoni + b.summasizSoni,
     ...(y ? { yaxlit: y } : {}),
-    ...(a.yaxlitQator != null || b.yaxlitQator != null ? { yaxlitQator: (a.yaxlitQator ?? 0) + (b.yaxlitQator ?? 0) } : {}),
+    ...(a.yaxlitQator != null || b.yaxlitQator != null ? { yaxlitQator: qosh(a.yaxlitQator ?? 0, b.yaxlitQator ?? 0) } : {}),
   };
 }
 
 const yig = (xs: Array<number | null>): number | null => {
   let t = 0;
-  for (const x of xs) { if (x == null) return null; t += x; }
+  for (const x of xs) { if (x == null) return null; t = qosh(t, x); }
   return yaxlit2(t);
 };
 
@@ -88,7 +88,7 @@ export function f2Baholash(bloklar: readonly F2Blok[], smeta: HisobKirish): F2Ba
     qqsBilan: yig(birliklar.map((u) => u.natija.qqsBilan)),
     qqs: yig(birliklar.map((u) => u.natija.qqs)),
     ustamali: yig(birliklar.map((u) => u.natija.ustamali)),
-    ustamasiz: yaxlit2(birliklar.reduce((t, u) => t + u.natija.ustamasiz, 0)),
+    ustamasiz: yaxlit2(birliklar.reduce((t, u) => qosh(t, u.natija.ustamasiz), 0)),
     nomalumBirlik: birliklar.filter((u) => u.natija.qqsBilan == null).length,
   };
 }

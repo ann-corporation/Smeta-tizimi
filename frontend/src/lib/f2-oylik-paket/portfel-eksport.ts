@@ -5,6 +5,7 @@
  *  keyingi varaqlar — har akt uchun mavjud Ф-2 varag'i (`f2HujjatVaraqlar`, F2 tarixi bilan bir xil generator, formulasiz).
  * Hujjat RUS tilida (rasmiy hujjat qoidasi). Summasi noma'lum katak BO'SH (0 emas).
  */
+import { qosh as qoshA } from '../hisob-yadro/yaxlit';
 import { RasmiyVaraq, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, sumFormula, yaxlit2, type ImzoNomlar, type RasmiyUstun } from '../hujjat-yozuvchi';
 import { davrMatni } from '../nakopitelniy-vedomost-export';
 import type { F2Bosqich, Summa } from '../f2-reestr/reestr';
@@ -86,7 +87,7 @@ export function portfelSvodVaraq(p: Portfel, o: PortfelSvodOpsiya): RasmiyVaraq 
         const izoh = [o.varaqlar.get(r.akt.id) ? `${o.faylRejimi ? 'файл' : 'лист'} «${o.varaqlar.get(r.akt.id)}»` : '', bekor ? 'аннулирован — в итоги не входит' : '',
           o.kirmadi?.get(r.akt.id) ?? '', r.moliya?.taxminiy ? 'приблизительно' : '', r.moliyaXato ? 'строки акта не прочитаны' : '',
           r.moliya && r.moliya.narxsizQator > 0 ? `строк без цены: ${r.moliya.narxsizQator}` : ''].filter(Boolean).join('; ');
-        if (!bekor) narxsizN += r.moliya?.narxsizQator ?? 0;
+        if (!bekor) narxsizN = qoshA(narxsizN, r.moliya?.narxsizQator ?? 0);
         const qiymat: Array<string | number | null> = [++no, davrMatni(r.akt.oy ?? ''), r.akt.raqam ?? '', BOSQICH_RU[r.bosqich], null, null, null, null, izoh];
         for (const [k, i] of KOLON) qiymat[i] = aktQiymat(r, k);
         const n = v.qator('oddiy', qiymat, bekor ? { rang: 'almashtirilgan' } : undefined);

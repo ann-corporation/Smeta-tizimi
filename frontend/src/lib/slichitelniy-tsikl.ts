@@ -5,6 +5,7 @@
  * к доплате = max(fakt − Ф-2, 0), к снятию = min(fakt − Ф-2, 0), svod/yaxlit bo'limlar ham hujjatdagi taqsim bilan.
  * NULL ≠ 0: fakt/narx/Ф-2 summasi noma'lum qator yukka kirmaydi. Qoralama yaratiladi, TASDIQLANMAYDI.
  */
+import { qosh as qoshA } from './hisob-yadro/yaxlit';
 import { svodGuruhlari, type SlichitelniyModel } from './slichitelniy-vedomost';
 import { yaxlit2 } from './hisob-yadro';
 import { bosKatKesim, katKesimgaQosh, type KatKesim } from './ustamali-summa';
@@ -46,7 +47,7 @@ export function slichitelniyTsiklYuki(model: SlichitelniyModel, yaxlitIdlar?: Re
   const lump = new Map<number, { sof: number; koef: number }>(); // qator indeksi -> bo'lim sofi va koeffitsient
   const lumpQatorlar = new Map<number, TsiklQator[]>();
   for (const idx of svodGuruhlari(model.qatorlar).values()) {
-    const sof = yaxlit2(idx.reduce((s, i) => s + (model.qatorlar[i].doplataSumma ?? 0), 0));
+    const sof = yaxlit2(idx.reduce((s, i) => qoshA(s, (model.qatorlar[i].doplataSumma ?? 0)), 0));
     const bir = idx.reduce((s, i) => { const d = model.qatorlar[i].doplataSumma ?? 0; return Math.sign(d) === Math.sign(sof) ? s + d : s; }, 0);
     for (const i of idx) lump.set(i, { sof, koef: Math.abs(sof) < 0.005 || !bir ? 0 : sof / bir });
   }
@@ -66,7 +67,7 @@ export function slichitelniyTsiklYuki(model: SlichitelniyModel, yaxlitIdlar?: Re
     if (d > 0) katKesimgaQosh(plusKesim, q.kat ?? null, d, yx); else katKesimgaQosh(minusKesim, q.kat ?? null, -d, yx);
     const eff: TsiklEffektiv = { idx: i, summa: d, hajm: dh == null || Math.abs(dh) < 1e-9 ? 0 : dh };
     effektiv.push(eff);
-    if (dh == null || Math.abs(dh) < 1e-9) { sigmadi.soni++; sigmadi.summa += d; return; }
+    if (dh == null || Math.abs(dh) < 1e-9) { sigmadi.soni++; sigmadi.summa = qoshA(sigmadi.summa, d); return; }
     const qator: TsiklQator = {
       qatorId: q.id, certifiedQuantity: dh, certifiedUnitPrice: d / dh, certifiedAmount: d,
       rawSnapshot: { ...MANBA, bolim: d > 0 ? 'doplata' : 'snyatie', faktHajm: q.faktHajm, f2Hajm: q.f2Hajm, enteredQuantity: dh, enteredAmount: d },
@@ -81,14 +82,14 @@ export function slichitelniyTsiklYuki(model: SlichitelniyModel, yaxlitIdlar?: Re
     const L = [...lump.entries()].find(([i]) => model.qatorlar[i].yaxlitTaqsim === bid)?.[1];
     if (!L || !qs.length) continue;
     for (const x of qs) x.certifiedAmount = yaxlit2(x.certifiedAmount);
-    const qoldiq = yaxlit2(L.sof - qs.reduce((s, x) => s + x.certifiedAmount, 0));
+    const qoldiq = yaxlit2(L.sof - qs.reduce((s, x) => qoshA(s, x.certifiedAmount), 0));
     if (qoldiq) { const o = qs[qs.length - 1]; o.certifiedAmount = yaxlit2(o.certifiedAmount + qoldiq); }
   }
   sigmadi.summa = yaxlit2(sigmadi.summa);
   for (const e of effektiv) if (e.qator) e.summa = e.qator.certifiedAmount;
   return {
     doplata, snyatie, plusKesim, minusKesim, sigmadi, nomalum, effektiv,
-    doplataJami: yaxlit2(doplata.reduce((s, x) => s + x.certifiedAmount, 0)),
-    snyatieJami: yaxlit2(snyatie.reduce((s, x) => s + x.certifiedAmount, 0)),
+    doplataJami: yaxlit2(doplata.reduce((s, x) => qoshA(s, x.certifiedAmount), 0)),
+    snyatieJami: yaxlit2(snyatie.reduce((s, x) => qoshA(s, x.certifiedAmount), 0)),
   };
 }

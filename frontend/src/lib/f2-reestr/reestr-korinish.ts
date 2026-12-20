@@ -3,6 +3,7 @@
  * Yangi biznes formula YO'Q: reestrQur bergan summalarni smeta (=100%) ga nisbatan chiziq bo'laklariga ajratadi.
  * Bu SUMMA nisbati — jismoniy bajarilish foizi emas. NULL ≠ 0: smeta noma'lum yoki ≤ 0 bo'lsa foiz ham noma'lum (null).
  */
+import { qosh as qoshA, ayir as ayirA } from '../hisob-yadro/yaxlit';
 import { yaxlit2 } from '../hisob-yadro';
 import { bosqich, type Summa } from './reestr';
 
@@ -49,7 +50,7 @@ export function reestrUlush(p: { tasdiqlangan: Summa; tasdiqImport: Summa; tasdi
   const jami = p.tasdiqlangan.malum;
   const boshqa = Math.max(0, jami - p.tasdiqImport.malum - p.tasdiqTizim.malum);
   let qoldi = 1;
-  const kes = (x: number) => { const v = Math.min(qoldi, ulush(x, s)); qoldi -= v; return v; };
+  const kes = (x: number) => { const v = Math.min(qoldi, ulush(x, s)); qoldi = ayirA(qoldi, v); return v; };
   const importUlush = kes(p.tasdiqImport.malum);
   const tizimUlush = kes(p.tasdiqTizim.malum);
   const boshqaUlush = kes(boshqa);
@@ -76,7 +77,7 @@ export function oylikJami(aktlar: readonly { oy: string; hujjat_jami: number | n
     if (!/^\d{4}-\d{2}$/.test(oy)) continue;
     const r = m.get(oy) ?? { oy, tasdiqlangan: 0, jarayonda: 0, rad: 0, bekor: 0, nomalumSoni: 0 };
     if (a.hujjat_jami == null || !Number.isFinite(Number(a.hujjat_jami))) r.nomalumSoni++;
-    else r[bosqich(a)] += Number(a.hujjat_jami);
+    else r[bosqich(a)] = qoshA(r[bosqich(a)], Number(a.hujjat_jami));
     m.set(oy, r);
   }
   return [...m.values()].sort((x, y) => x.oy.localeCompare(y.oy));

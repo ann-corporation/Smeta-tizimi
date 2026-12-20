@@ -5,8 +5,8 @@
  */
 import { katJami, katSummalari, type Kat, type KatSummalar, type Kesim, type TrKalit } from './kategoriya';
 import { podvalAniqla, podvalBahola, podvalKf, podvalNdsFoizi, type KoefKod, type Podval } from './podval';
-import { qqsSumma } from './nds';
-import { yaxlit2 } from './yaxlit';
+import { qqsAjrat2, qqsSumma } from './nds';
+import { ayir, jami, kop2, qosh, yaxlit2 } from './yaxlit';
 import { yaxlitKOplate } from './yaxlit-svod';
 
 export type UstamaQadam = { kod: string; nom: string; tur: 'foiz' | 'summa' | 'jami'; foiz: number | null; summa: number | null };
@@ -80,13 +80,13 @@ export function kaskad(s0: Partial<KatSummalar> & Partial<Record<TrKalit, number
   for (const y of kirish) {
     if (y.bosqich === 'togri_xarajat') {
       // Noma'lum (null) kategoriya summasi — 0 emas: butun natija noma'lum bo'ladi (pastda).
-      for (const [k, v] of Object.entries(y.kategoriyalar)) { if (v == null || !Number.isFinite(v)) togriNomalum = true; else s[k as Kat] = (s[k as Kat] ?? 0) + v; }
+      for (const [k, v] of Object.entries(y.kategoriyalar)) { if (v == null || !Number.isFinite(v)) togriNomalum = true; else s[k as Kat] = qosh(s[k as Kat] ?? 0, v); }
     }
-    else if (y.bosqich === 'qqssiz_ustamadan_keyin') qqssizOldin += y.qqssiz;
+    else if (y.bosqich === 'qqssiz_ustamadan_keyin') qqssizOldin = qosh(qqssizOldin, y.qqssiz);
     else {
-      keyinBor = true; qqsBilanKeyin += y.qqsBilan;
-      const siz = raqam(y.qqssiz) ? y.qqssiz : qqsFoiz == null ? null : yaxlit2(y.qqsBilan / (1 + qqsFoiz / 100));
-      qqssizKeyin = qqssizKeyin == null || siz == null ? null : qqssizKeyin + siz;
+      keyinBor = true; qqsBilanKeyin = qosh(qqsBilanKeyin, y.qqsBilan);
+      const siz = raqam(y.qqssiz) ? y.qqssiz : qqsFoiz == null ? null : qqsAjrat2(y.qqsBilan, qqsFoiz);
+      qqssizKeyin = qqssizKeyin == null || siz == null ? null : qosh(qqssizKeyin, siz);
     }
   }
   const n = podvalBahola(podval, s, { summaQosh: o.asosiy !== false });
@@ -98,7 +98,7 @@ export function kaskad(s0: Partial<KatSummalar> & Partial<Record<TrKalit, number
   const ndsBor = kodlar.has('nds');
   const kaskadItogo4 = kodlar.has('itogo4') ? q.itogo4 : n.vsego;
   const nom = raqam(o.nomalumQism) && o.nomalumQism !== 0 ? yaxlit2(o.nomalumQism) : null;
-  const oldin = yaxlit2((nom ?? 0) + qqssizOldin);
+  const oldin = yaxlit2(qosh(nom ?? 0, qqssizOldin));
   const yaxlitN = keyinBor ? { qqsBilan: yaxlit2(qqsBilanKeyin), qqssiz: qqssizKeyin == null ? null : yaxlit2(qqssizKeyin) } : null;
   const vk = n.vsegoKod;
   const vi = podval.qatorlar.findIndex((x) => x.kod === vk);
@@ -112,7 +112,7 @@ export function kaskad(s0: Partial<KatSummalar> & Partial<Record<TrKalit, number
   const buyurtmachi = (qq: Record<string, number | null>, vsego: number | null) => {
     const b = podval.qatorlar.slice(vi + 1).map((x) => ({ kod: x.kod, nom: x.nom, summa: qq[x.kod] ?? null, amal: x.amal ?? 'qoshiladi' as const }));
     const jami = !b.length || vsego == null ? null : b.some((x) => x.amal !== 'korsatish' && x.summa == null) ? null
-      : yaxlit2(b.reduce((t, x) => t + (x.amal === 'qoshiladi' ? (x.summa as number) : x.amal === 'ayiriladi' ? -(x.summa as number) : 0), vsego));
+      : yaxlit2(b.reduce((t, x) => qosh(t, x.amal === 'qoshiladi' ? (x.summa as number) : x.amal === 'ayiriladi' ? -(x.summa as number) : 0), vsego));
     return { buyurtmachi: b, buyurtmachiJami: jami };
   };
   const bosh = { pryamye, kaskadItogo4, qqsFoiz, nomalumQism: nom, nomalumQatorlar };
@@ -128,16 +128,16 @@ export function kaskad(s0: Partial<KatSummalar> & Partial<Record<TrKalit, number
   const orada = podval.qatorlar.slice(i4i + 1, vi).filter((x) => x.kod !== 'nds');
   if (orada.length || vi < i4i) return rad('SVOD_YAXLIT_ITOGO4_DAN_KEYIN_QATOR', orada.map((x) => x.kod));
   // Ishlar + kat noma'lum + `qqssiz_ustamadan_keyin` (ustamasiz): ИТОГО-4 → НДС → ВСЕГО; so'ng `qqsdan_keyin` (aynan).
-  const i4w = kaskadItogo4 == null ? null : yaxlit2(kaskadItogo4 + oldin);
+  const i4w = kaskadItogo4 == null ? null : yaxlit2(qosh(kaskadItogo4, oldin));
   const ndsW = oldin === 0 ? (ndsBor ? q.nds : null) : ndsBor ? qqsSumma(i4w, qqsFoiz) : null;
-  const vsegoW = oldin === 0 ? n.vsego : i4w == null ? null : ndsBor ? (ndsW == null ? null : yaxlit2(i4w + ndsW)) : i4w;
-  const vsego = vsegoW == null ? null : yaxlitN ? yaxlit2(vsegoW + yaxlitN.qqsBilan) : vsegoW;
+  const vsegoW = oldin === 0 ? n.vsego : i4w == null ? null : ndsBor ? (ndsW == null ? null : yaxlit2(qosh(i4w, ndsW))) : i4w;
+  const vsego = vsegoW == null ? null : yaxlitN ? yaxlit2(qosh(vsegoW, yaxlitN.qqsBilan)) : vsegoW;
   // Ikkinchi o'tish: ВСЕГО dan keyingi (buyurtmachi) qatorlar yakuniy baza (yaxlit qo'shilgan ВСЕГО) dan hisoblanadi.
   const q2 = podvalBahola(podval, s, { summaQosh: o.asosiy !== false, almashtir: { itogo4: i4w, ...(ndsBor ? { nds: ndsW } : {}), [vk]: vsego } }).qiymat;
   const qiymat = { ...q2, kaskad_itogo4: kaskadItogo4, nomalum_qism: nom, yaxlit_oldin: qqssizOldin ? yaxlit2(qqssizOldin) : null, yaxlit: yaxlitN?.qqsBilan ?? null };
   // Sarlavha: QQS siz = ishlar + svod QQS siz; QQS = ishlar QQS + (svod − svod QQS siz) (ayirma — yig'indi aynan).
-  const itogo4 = i4w == null ? null : yaxlitN ? (yaxlitN.qqssiz == null ? null : yaxlit2(i4w + yaxlitN.qqssiz)) : i4w;
-  const qqs = !ndsBor || ndsW == null ? null : yaxlitN ? (yaxlitN.qqssiz == null ? null : yaxlit2(ndsW + yaxlitN.qqsBilan - yaxlitN.qqssiz)) : ndsW;
+  const itogo4 = i4w == null ? null : yaxlitN ? (yaxlitN.qqssiz == null ? null : yaxlit2(qosh(i4w, yaxlitN.qqssiz))) : i4w;
+  const qqs = !ndsBor || ndsW == null ? null : yaxlitN ? (yaxlitN.qqssiz == null ? null : yaxlit2(qosh(ndsW, ayir(yaxlitN.qqsBilan, yaxlitN.qqssiz)))) : ndsW;
   return { ...bosh, qiymat, qadamlar: qadamlar(qiymat), itogo4, qqs, qqsBilan: ndsBor ? vsego : null, vsego, yaxlit: yaxlitN, ...buyurtmachi(qiymat, vsego) };
 }
 /** Kategoriya koeffitsientlari (к оплате = to'g'ri xarajat × Kf), yaxlitlashsiz. Noma'lum foiz — null. */
@@ -166,7 +166,7 @@ export function kOplate(summa: number | null | undefined, kat: Kat | null, kf: R
   if (yaxlitmi) return yaxlitKOplate(summa, ndsFoiz);
   if (kat == null) return yaxlitKOplate(summa, ndsFoiz);
   const k = kf[kat];
-  return k == null ? null : yaxlit2(summa * k);
+  return k == null ? null : kop2(summa, k);
 }
 
 /** Natija (6-band): ko'rsatish tartibi — QQS bilan, keyin ustamali (QQS siz), keyin ustamasiz. */
@@ -200,8 +200,8 @@ export type HisobKirish = { podval?: Podval | null; koef?: Partial<Record<KoefKo
 /** Kesim → to'liq natija. Podval bo'lmasa koeffitsientlardan standart podval (server tartibi). */
 export function hisob(k: Kesim, kirish: HisobKirish): HisobNatija {
   const kategoriyalar = katSummalari(k);
-  const yaxlit = (k.yaxlit || k.yaxlitQator != null) ? (k.yaxlit?.qqssiz ?? 0) + (k.yaxlitQator ?? 0) : null;
-  const ustamasiz = yaxlit2(katJami(kategoriyalar) + k.nomalum + (k.yaxlit?.barglar ?? 0) + (k.yaxlitQator ?? 0));
+  const yaxlit = (k.yaxlit || k.yaxlitQator != null) ? qosh(k.yaxlit?.qqssiz ?? 0, k.yaxlitQator ?? 0) : null;
+  const ustamasiz = yaxlit2(jami([katJami(kategoriyalar), k.nomalum, k.yaxlit?.barglar ?? 0, k.yaxlitQator ?? 0]));
   const taxminiy = k.nomalumSoni > 0 || k.nomalum !== 0;
   const bosh: HisobNatija = {
     qqsBilan: null, qqs: null, ustamali: null, itogo4: null, ustamasiz, ustama: [], qqsFoiz: null, kategoriyalar,
@@ -216,7 +216,7 @@ export function hisob(k: Kesim, kirish: HisobKirish): HisobNatija {
   let oldin: YaxlitKirish[] | null = null;
   if (yaxlit != null) {
     const svQ = k.yaxlit?.svodQqsBilan ?? 0, svS = k.yaxlit?.svodQqssiz ?? 0;
-    const qolgan = yaxlit - svS;
+    const qolgan = ayir(yaxlit, svS);
     if (svQ !== 0 || svS !== 0) yx = { qqsBilan: yaxlit2(svQ), qqssiz: yaxlit2(svS) };
     if (Math.abs(qolgan) >= 0.005) oldin = [{ bosqich: 'qqssiz_ustamadan_keyin', qqssiz: qolgan }];
   }
