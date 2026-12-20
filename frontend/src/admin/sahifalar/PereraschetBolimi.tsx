@@ -59,8 +59,6 @@ export function PereraschetBolimi({ companyId, obyektId, obyektNom, tomonlar, nd
   const [sahifa, setSahifa] = useState(0);
   const [ochiq, setOchiq] = useState<number | null>(null);
   const [tarix, setTarix] = useState<F2Tafsilot[] | null>(null);
-  const [raqam, setRaqam] = useState('');
-  const [oy, setOy] = useState(() => new Date().toISOString().slice(0, 7));
   const [yozilmoqda, setYozilmoqda] = useState(false);
   const [yangila, setYangila] = useState(0);
   const ustama = useUstamaliSumma(obyektId, { kompaniyaId: companyId });

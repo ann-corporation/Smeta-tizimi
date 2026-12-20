@@ -1,4 +1,5 @@
 /** Yangi yuk e‘loni: marshrut, hajm, sana, to‘lov shakli; masofa serverdan (kesh), tavsiya narx t·km formulasi bilan (kelishish erkin). */
+import { bugunToshkent } from '../../lib/aosr-sana';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calculator, Route } from 'lucide-react';
 import { toast } from '../../umumiy/ui/Toast';
@@ -12,7 +13,7 @@ import { FmtN } from '../../lib/format';
 import { nuqtaOqi, TOLOV_SHAKLI_NOM, YUK_TURI_NOM } from './yuk-ui';
 
 const son = (v: string): number | null => { const n = Number(v.replace(',', '.')); return v.trim() !== '' && Number.isFinite(n) && n > 0 ? n : null; };
-const bugunISO = () => new Date().toISOString().slice(0, 10);
+const bugunISO = () => bugunToshkent();
 
 /** Buyurtmadan transport so'ralganda oldindan to'ldiriladigan maydonlar (yetkazuvchi: «Transport so'rash»). */
 export type YukBoshlang = { nom?: string; aNom?: string; bNom?: string; tonna?: string; izoh?: string };

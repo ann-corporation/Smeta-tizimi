@@ -2,6 +2,7 @@
  * LabProtokolYuklash.tsx — laboratoriya kompaniyasi protokolni O'ZI yuklaydi: taklif etilgan obyekt → (АОСР) → tur, namuna, natija
  * (mos / mos emas / noma'lum), sana, PDF (R2, hujjatYukla) → pudratchiga taqdim. Pul maydonlari yo'q. Noma'lum natija hech qachon «mos» hisoblanmaydi.
  */
+import { bugunToshkent } from '../../lib/aosr-sana';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from '../../umumiy/ui/Toast';
 import { sbLoyihaUmumiy } from '../../api/t2-loyiha';
@@ -24,7 +25,7 @@ export function LabProtokolYuklash({ kompaniyaId, aslSorov, onTayyor, onYopish }
   const [namunaSoni, setNamunaSoni] = useState('');
   const [natija, setNatija] = useState<Natija | ''>('');
   const [raqam, setRaqam] = useState('');
-  const [sana, setSana] = useState(new Date().toISOString().slice(0, 10));
+  const [sana, setSana] = useState(bugunToshkent());
   const [xulosa, setXulosa] = useState('');
   const [qiymat, setQiymat] = useState<Record<string, string>>({});
   const [fayllar, setFayllar] = useState<File[]>([]);

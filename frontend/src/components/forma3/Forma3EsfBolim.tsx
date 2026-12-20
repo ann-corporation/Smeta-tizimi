@@ -3,11 +3,13 @@
  * Tashqi servis chaqirilmaydi: paket brauzerda quriladi, buxgalter JSON/Excel faylni didox/faktura.uz ga o'zi yuklaydi.
  * Bazaga faqat: shartnoma ID maydonlari (my3 / kapital.imv / kadastr) va F3 ESF holati + tashqi ID.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Download, FileJson } from 'lucide-react';
 import { t } from '../../i18n/til';
 import type { Shartnoma } from '../../api/t2-shartnoma';
-import { forma3EsfHolatYoz, shartnomaEsfIdYoz } from '../../api/t2-document-control';
+import { esfKodOl, esfKodSaqla, forma3EsfHolatYoz, shartnomaEsfIdYoz } from '../../api/t2-document-control';
+import { yangiOperationId } from '../../api/supabase';
+import { birXilNomliQatorlar, esfNomKalit, kodTanla, saqlanadiganlar, xotiraXaritasi, type EsfKodXotiraQator } from '../../lib/esf/esf-kod-xotira';
 import type { Forma3Rekvizit, F3ShartnomaYigindi } from '../../lib/forma3-export';
 import {
   ESF_ID_NOMI, ESF_ID_TURLARI, ESF_T_ESLATMA, esfCsv, esfJson, esfPaketQur, esfQatorlarF3dan, esfTekshir,
@@ -44,8 +46,45 @@ export function Forma3EsfBolim({ kompaniyaId, boshHolat = null, boshTashqiId = '
   const [band, setBand] = useState(false);
   const [holat, setHolat] = useState<Holat | null>(boshHolat);
 
+  // Eslab qolingan kodlar (kompaniya + nom): faqat TAKLIF — foydalanuvchi o'zgartirmaguncha ko'rsatiladi, manbasi yoziladi; taxmin yo'q.
+  const [xotiraRoyxat, setXotiraRoyxat] = useState<EsfKodXotiraQator[]>([]);
+  const xotira = useMemo(() => xotiraXaritasi(xotiraRoyxat), [xotiraRoyxat]);
+  const asosQatorlar = useMemo(() => esfQatorlarF3dan(yigindi), [yigindi]);
+  const nomlarKalit = asosQatorlar.map((q) => q.nom).join('\u0001');
+  useEffect(() => {
+    if (!asosQatorlar.length) return;
+    let faol = true;
+    // Migratsiya hali qo'llanmagan yoki tarmoq xatosi — jim: forma avvalgidek (qo'lda) ishlaydi.
+    void esfKodOl({ kompaniyaId, nomlar: asosQatorlar.map((q) => q.nom) }).then((r) => { if (faol) setXotiraRoyxat(r); }).catch(() => undefined);
+    return () => { faol = false; };
+  }, [kompaniyaId, nomlarKalit]); // eslint-disable-line react-hooks/exhaustive-deps
+  const kodlar = asosQatorlar.map((q, i) => {
+    const x = xotira.get(esfNomKalit(q.nom));
+    return { ikpu: kodTanla(ikpu[i], x?.ikpu), birlik: kodTanla(birlik[i], x?.birlik_kodi), sana: x?.yangilandi ? String(x.yangilandi).slice(0, 10) : null };
+  });
+  const kodOp = useRef(yangiOperationId());
+  const kodlarniSaqla = async () => {
+    const q = saqlanadiganlar(asosQatorlar.map((x, i) => ({ nom: x.nom, ikpu: kodlar[i].ikpu.qiymat, birlik: kodlar[i].birlik.qiymat })), xotira);
+    if (!q.length) return;
+    try {
+      await esfKodSaqla({ kompaniyaId, qatorlar: q, operationId: kodOp.current });
+      kodOp.current = yangiOperationId();
+      setXotiraRoyxat((eski) => {
+        const m = xotiraXaritasi(eski);
+        for (const r of q) { const k = esfNomKalit(r.nom); const o = m.get(k); m.set(k, { nom: r.nom, ikpu: r.ikpu ?? o?.ikpu ?? null, birlik_kodi: r.birlik_kodi ?? o?.birlik_kodi ?? null, yangilandi: new Date().toISOString() }); }
+        return [...m.values()];
+      });
+      setIkpu({}); setBirlik({});
+    } catch { /* eslab qolish ixtiyoriy: yuklab olish bunga bog'liq emas */ }
+  };
+  const barchasigaQollash = (i: number) => {
+    const idlar = birXilNomliQatorlar(asosQatorlar.map((q) => q.nom), i);
+    setIkpu((s) => { const n = { ...s }; for (const j of idlar) n[j] = kodlar[i].ikpu.qiymat; return n; });
+    setBirlik((s) => { const n = { ...s }; for (const j of idlar) n[j] = kodlar[i].birlik.qiymat; return n; });
+  };
+
   const kiritma: EsfKiritma = useMemo(() => {
-    const qatorlar = esfQatorlarF3dan(yigindi).map((q, i) => ({ ...q, ikpu: ikpu[i] ?? null, birlikKodi: birlik[i] ?? null }));
+    const qatorlar = asosQatorlar.map((q, i) => ({ ...q, ikpu: kodlar[i].ikpu.qiymat || null, birlikKodi: kodlar[i].birlik.qiymat || null }));
     return {
       forma3Raqam, davr: oy, hujjatSana: null,
       sotuvchi: { nom: pudratchi?.toliqNom, stir: pudratchi?.inn, bank: pudratchi?.bank, hisobRaqam: pudratchi?.hisobRaqam, mfo: pudratchi?.mfo, manzil: pudratchi?.manzil },
@@ -53,7 +92,7 @@ export function Forma3EsfBolim({ kompaniyaId, boshHolat = null, boshTashqiId = '
       shartnoma: { raqam: shartnoma.raqam, sana: shartnoma.sana ?? null, idTuri: idTuri || null, my3Id: my3, kapitalId: kapital, kadastr },
       qqsFoiz, qatorlar,
     };
-  }, [yigindi, ikpu, birlik, forma3Raqam, oy, pudratchi, zakazchik, shartnoma, idTuri, my3, kapital, kadastr, qqsFoiz]);
+  }, [asosQatorlar, ikpu, birlik, xotira, forma3Raqam, oy, pudratchi, zakazchik, shartnoma, idTuri, my3, kapital, kadastr, qqsFoiz]);
   const tekshiruv = useMemo(() => esfTekshir(kiritma), [kiritma]);
 
   const idSaqla = async () => {
@@ -89,6 +128,7 @@ export function Forma3EsfBolim({ kompaniyaId, boshHolat = null, boshTashqiId = '
     );
     if (!r.ok) { toast(r.xabar, 'danger'); return; }
     if (r.xabar) toast(r.xabar, 'ok');
+    void kodlarniSaqla();
   };
   return (
     <section aria-label={t('E-faktura (ESF) tayyorlash')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', borderTop: '1px solid var(--border)', paddingTop: 'var(--space-3)' }}>
@@ -134,8 +174,14 @@ export function Forma3EsfBolim({ kompaniyaId, boshHolat = null, boshTashqiId = '
             {kiritma.qatorlar.map((q, i) => (
               <div key={i} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: 13 }}>
                 <span style={{ minWidth: 220 }}>{q.nom}</span>
-                <input className="input" placeholder={t('IKPU kodi')} aria-label={`IKPU ${i + 1}`} value={ikpu[i] ?? ''} onChange={(e) => setIkpu((s) => ({ ...s, [i]: e.target.value }))} />
-                <input className="input" placeholder={t('Birlik kodi')} aria-label={`${t('Birlik kodi')} ${i + 1}`} value={birlik[i] ?? ''} onChange={(e) => setBirlik((s) => ({ ...s, [i]: e.target.value }))} />
+                <input className="input" placeholder={t('IKPU kodi')} aria-label={`IKPU ${i + 1}`} value={kodlar[i].ikpu.qiymat} onChange={(e) => setIkpu((s) => ({ ...s, [i]: e.target.value }))} />
+                <input className="input" placeholder={t('Birlik kodi')} aria-label={`${t('Birlik kodi')} ${i + 1}`} value={kodlar[i].birlik.qiymat} onChange={(e) => setBirlik((s) => ({ ...s, [i]: e.target.value }))} />
+                {birXilNomliQatorlar(kiritma.qatorlar.map((x) => x.nom), i).length > 1 && (kodlar[i].ikpu.qiymat || kodlar[i].birlik.qiymat) && (
+                  <button type="button" className="fz-btn fz-btn--ghost fz-btn--sm" onClick={() => barchasigaQollash(i)}>{t('Bir xil nomli barcha qatorlarga qo‘llash')}</button>
+                )}
+                {(kodlar[i].ikpu.manba === 'xotira' || kodlar[i].birlik.manba === 'xotira') && (
+                  <span className="fz-kpi__label" data-testid="esf-kod-manba">{t('Oldingi ESF dan eslab qolingan')}{kodlar[i].sana ? ` · ${kodlar[i].sana}` : ''} · {t('o‘zgartirish mumkin')}</span>
+                )}
               </div>
             ))}
           </div>

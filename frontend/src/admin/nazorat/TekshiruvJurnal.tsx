@@ -2,6 +2,7 @@
  * TekshiruvJurnal.tsx - /admin/nazorat/jurnal. Texnadzorning o'z tekshiruvlari jurnali (kun/davr bo'yicha), har tekshiruvning foto va
  * predpisaniyalari holati (raund, muddat) va rasmiy ruscha jurnalni Excelga yuklash (mavjud RasmiyVaraq).
  */
+import { bugunToshkent, bugungiOyToshkent } from '../../lib/aosr-sana';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
@@ -19,7 +20,7 @@ import { Bolim } from '../zakazchik/tomon-ui';
 import { inp } from '../zakazchik/tomon-yordam';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
-const oyBoshi = () => { const d = new Date(); return iso(new Date(d.getFullYear(), d.getMonth(), 1)); };
+const oyBoshi = () => `${bugungiOyToshkent()}-01`;
 const kun = (s: string) => s.slice(0, 10).split('-').reverse().join('.');
 
 function Tafsilot({ kompaniyaId, id }: { kompaniyaId: number; id: number }) {
@@ -44,7 +45,7 @@ export default function TekshiruvJurnal() {
   const { joriy } = useKompaniya();
   const kompaniyaId = joriy?.id ?? null;
   const [dan, setDan] = useState(oyBoshi());
-  const [gacha, setGacha] = useState(iso(new Date()));
+  const [gacha, setGacha] = useState(bugunToshkent());
   const [royxat, setRoyxat] = useState<TekshiruvQisqa[]>([]);
   const [ochiq, setOchiq] = useState<number | null>(null);
   const [yuklandi, setYuklandi] = useState(false);
@@ -71,7 +72,7 @@ export default function TekshiruvJurnal() {
           <div className="flex flex-wrap items-end gap-3">
             <label className="text-xs text-text-dim">{t('Dan')}<input type="date" className={`${inp} mt-1 block`} value={dan} onChange={(e) => setDan(e.target.value)} /></label>
             <label className="text-xs text-text-dim">{t('Gacha')}<input type="date" className={`${inp} mt-1 block`} value={gacha} onChange={(e) => setGacha(e.target.value)} /></label>
-            <button type="button" className="fz-btn fz-btn--sm" onClick={() => { setDan(iso(new Date())); setGacha(iso(new Date())); }}>{t('Bugun')}</button>
+            <button type="button" className="fz-btn fz-btn--sm" onClick={() => { setDan(bugunToshkent()); setGacha(bugunToshkent()); }}>{t('Bugun')}</button>
           </div>
         </Bolim>
         <Bolim sarlavha="Tekshiruvlar" amal={<Link className="fz-btn fz-btn--sm" to="/admin/nazorat/tekshiruv">{t('Yangi tekshiruv')}</Link>}>
