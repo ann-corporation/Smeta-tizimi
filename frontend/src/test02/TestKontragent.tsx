@@ -1,11 +1,12 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, CheckCircle2, AlertCircle, Save, RefreshCw, Archive, Network, UserPlus } from 'lucide-react';
 import { toast } from '../umumiy/ui/Toast';
 import { t } from '../i18n/til';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { useKompaniya } from './KompaniyaTanlov';
-import { sbKontragentSaqla, sbKontragentlarOl, type Kontragent } from '../api/t2-kontragent';
+import { sbKontragentSaqla, sbKontragentlarOl, stirTaklifOl, type Kontragent } from '../api/t2-kontragent';
+import { royxatdanTopish, stirToliqMi, taklifQoyish, type KontragentForma } from '../lib/kontragent-taklif';
 import { arxivlashJarayoni } from '../api/t2-arxiv';
 import { onEntityChanged } from '../api/entity-consistency';
 import { taqsimot } from '../lib/kompaniya-ops-korinish';
@@ -55,10 +56,24 @@ export default function TestKontragent() {
     if (joriy && event.detail.kompaniyaId === joriy.id && event.detail.type === 'kontragent') void royxatniYangila();
   }), [joriy, royxatniYangila]);
 
-  const handleFetchINN = async () => {
-    // ⚠️ QAT'IY QOIDA: mock yo'q. Didox/Soliq API ulanmaguncha — faqat qo'lda kiritish.
-    toast(t('Didox API hali ulanmagan. Iltimos, ma’lumotlarni qo‘lda kiriting.'), 'warn');
-  };
+  /* STIR to'liq terilgach mavjud ma'lumotdan to'ldirish (qo'lda terilgan ustiga yozilmaydi): avval shu kompaniyaning o'z ro'yxati,
+   * keyin platformadagi OCHIQ profil (faqat nom). Tashqi reestrga (Didox/Soliq) so'rov yo'q — qat'iy qoida: mock ham yo'q. */
+  const oxirgiSorov = useRef('');
+  const [taklifManba, setTaklifManba] = useState<'royxat' | 'platforma' | null>(null);
+  const taklifQil = useCallback(async (stir: string, qolda: boolean) => {
+    if (!joriy || !stirToliqMi(stir)) return;
+    if (!qolda && oxirgiSorov.current === stir) return;   // bir STIR uchun bitta so'rov (tez-tez tergan odam bazani urmasin)
+    oxirgiSorov.current = stir;
+    const mavjud = royxatdanTopish(kontragentlar, stir);
+    let ochiq: { nom: string; hudud?: string | null; stir_holat?: string | null } | null = null;
+    if (!mavjud) { try { ochiq = await stirTaklifOl(joriy.id, stir); } catch { ochiq = null; } }
+    const r = taklifQoyish(formData as KontragentForma, mavjud, ochiq);
+    setFormData(r.forma as typeof formData);
+    setTaklifManba(r.manba);
+    if (qolda && !mavjud && !ochiq) toast(t('Bu STIR bo‘yicha tayyor ma‘lumot topilmadi — rekvizitlarni bir marta kiriting, keyingi safar o‘zi chiqadi.'), 'warn');
+  }, [joriy, kontragentlar, formData]);
+  useEffect(() => { if (stirToliqMi(inn)) void taklifQil(inn, false); else { oxirgiSorov.current = ''; setTaklifManba(null); } }, [inn, taklifQil]);
+  const handleFetchINN = () => taklifQil(inn, true);
 
   const handleSave = async () => {
     if (!joriy) return;
@@ -112,8 +127,9 @@ export default function TestKontragent() {
               <OpsMaydon nom={t('STIR (INN)')}>
                 <span className="flex gap-2">
                   <input type="text" maxLength={9} value={inn} onChange={(e) => setInn(e.target.value.replace(/[^0-9]/g, ''))} placeholder={t('9 xonali raqam')} className="font-mono" />
-                  <button type="button" onClick={() => void handleFetchINN()} className="fz-btn fz-btn--icon" title={t('Didox’dan tortish (hozircha ishlamaydi)')} aria-label={t('Didox’dan tortish (hozircha ishlamaydi)')}><Search /></button>
+                  <button type="button" onClick={() => void handleFetchINN()} className="fz-btn fz-btn--icon" title={t('Ma‘lumotni topish')} aria-label={t('Ma‘lumotni topish')}><Search /></button>
                 </span>
+                {taklifManba && <span className="mt-1 block text-[11px] text-text-dim" data-testid="kontragent-manba">{taklifManba === 'royxat' ? t('Maydonlar sizning kontragentlar ro‘yxatingizdan to‘ldirildi') : t('Nom platformadagi ochiq profildan olindi; qolganini bir marta kiriting')}</span>}
               </OpsMaydon>
               <OpsMaydon nom={t('Kompaniya to‘liq nomi')} majburiy>
                 <input type="text" value={formData.nom} onChange={(e) => setFormData((p) => ({ ...p, nom: e.target.value }))} />

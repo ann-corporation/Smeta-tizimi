@@ -25,6 +25,8 @@ import { sbAosrBogSaqla, sbAosrCoverageOl, sbFaktSanalarOl, sbQatorMetaOl } from
 import { sbAosrV2Ol, sbAosrYozV2, type AosrV2 } from '../../api/t2-ijro';
 import { obyektImzochilarOl } from '../../api/obyekt-imzochi';
 import { qoralamaGuruhdan, sanaOraligi, yetishmayotganlar, type YetishmaydiGuruh } from '../ijro-tayyorla';
+import { namunaAkt } from '../aosr-zanjir';
+import { bugunToshkent } from '../aosr-sana';
 import { qidiruvTayyorla } from '../qidiruv-normalizatsiya';
 import {
   bosKiritma, f2Jami, f2MumkinHajmlarniOl, f2Qatorlar, f2Qur, f2Yacheykalar, f2Yuk, f2ZamenaQolla, type F2Manba, type F2ZamenaKontekst,
@@ -136,7 +138,7 @@ export async function aosrQoralamaReja(d: HujjatDeps, obyektId: number, filtr: s
     if (!aktlarR.ok) return ['✗ АОСР reestri o‘qilmadi — raqam berib bo‘lmaydi'];
     const barchaIds = ishli.flatMap((x) => [...x.ishlar.map((c) => c.qator_id), ...x.g.resurslar.filter((r) => x.ishlar.some((c) => c.qator_id === r.ishId)).map((r) => r.c.qator_id)]);
     const fakt = await d.faktSanalar(obyektId, barchaIds);
-    const oxirgi = aktlar.find((a) => a.holat !== 'bekor');
+    const oxirgi = namunaAkt(aktlar);
     const sukut = oxirgi ? { komissiya: Array.isArray(oxirgi.komissiya) ? oxirgi.komissiya.map((k) => ({ ...k })) : undefined, blank: oxirgi.blank_varianti, loyihaTashkiloti: oxirgi.loyiha_tashkiloti } : undefined;
     let raqam = Math.max(0, ...aktlar.map((a) => Number(String(a.raqam ?? '').replace(/\D+/g, ''))).filter((n) => Number.isFinite(n) && n > 0));
     const out: string[] = []; let tayyor = 0;
@@ -144,7 +146,7 @@ export async function aosrQoralamaReja(d: HujjatDeps, obyektId: number, filtr: s
       const resurslar = g.resurslar.filter((r) => ishlar.some((c) => c.qator_id === r.ishId));
       const imzo = await d.imzochilar(d.kompaniyaId, obyektId, g.razdelId).catch(() => null);
       const sanalar = sanaOraligi([...ishlar, ...resurslar.map((r) => r.c)].map((c) => c.qator_id), fakt.links, fakt.aktlar);
-      const malumot = qoralamaGuruhdan(g, ishlar, { raqam: String(raqam + 1), sanalar, imzochilar: imzo && imzo.ok ? imzo.natija.imzochilar : null, sukut });
+      const malumot = qoralamaGuruhdan(g, ishlar, { raqam: String(raqam + 1), sanalar, imzochilar: imzo && imzo.ok ? imzo.natija.imzochilar : null, sukut, bugun: bugunToshkent(), keyingiIshlar: g.keyingiIshlar });
       const r = await d.aosrYoz({ kompaniyaId: d.kompaniyaId, obyektId, malumot, operationId: d.opId() });
       if (!r.ok || !r.id) { out.push(`✗ ${g.nom || 'Bo‘limsiz'}: ${r.error || 'АОСР yozilmadi'}`); break; }
       raqam++;

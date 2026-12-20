@@ -1,3 +1,4 @@
+import { bugunToshkent } from '../lib/aosr-sana';
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { sorovHavolasi } from '../lib/bozor/havola';
@@ -195,7 +196,7 @@ export default function TestZayavka() {
     }
   };
 
-  const bugun = new Date().toISOString().slice(0, 10);
+  const bugun = bugunToshkent();
   const xulosa = useMemo(() => zayavkaXulosa(zayavkalar, bugun), [zayavkalar, bugun]);
   const quvur = useMemo(() => taqsimot(zayavkalar, (z) => z.status, ZAYAVKA_TARTIB), [zayavkalar]);
   const obyektNomi = (id: number) => obyektlar.find((o) => o.id === id)?.nom || t('Noma’lum obyekt');
