@@ -230,14 +230,18 @@ ${matn.trimEnd()}
 
 /* ───────── Narx sahifasi ───────── */
 const NARX = {
-  uz: { title: "QURAI narxlari: obuna yo'q, bepul 1000 token", h1: "QURAI narxlari: obuna yo'q, faqat tayyor hujjat uchun to'laysiz", desc: "QURAI narxlari: obuna yo'q, tokenlar oldindan to'lanadi. Ro'yxatdan o'tganda bepul 1000 token. Qaysi amal necha token turishi jadvali.", crumb: 'Narxlar',
-    lead: `Obuna yo'q. Ro'yxatdan o'tganingizda ${BONUS_TOKEN} token bepul beriladi, karta kerak emas.`,
+  uz: { title: "QURAI narxlari: bepul 1000 token, ixtiyoriy reja", h1: "QURAI narxlari: bepul boshlang, keyin reja yoki token bilan", desc: "QURAI narxlari: ro'yxatdan o'tganda bepul 1000 token; xohlasangiz oylik yoki yillik reja (shaxsiy yoki kompaniya), qo'shimcha tokenlar alohida. Qaysi amal necha token turishi jadvali.", crumb: 'Narxlar',
+    lead: `Ro'yxatdan o'tganingizda ${BONUS_TOKEN} token bepul beriladi, karta kerak emas. Xohlasangiz keyin oylik yoki yillik reja olasiz.`,
+    reja: "Reja shaxsiy yoki kompaniya uchun bo'ladi. Unda 5 soatlik va haftalik foydalanish chegarasi bor. Chegaradan oshganda, ruxsat bersangiz, token balansingizdan sarflanadi; qo'shimcha tokenlarni alohida sotib olasiz. Reja o'zi uzaytirilmaydi: tugash sanasida to'xtaydi. Reja narxlari ilovadagi «Obuna» bo'limida QQS bilan ko'rsatiladi. Sinov rejimida reja so'rov bilan beriladi: administrator tasdiqlagach yoqiladi.",
+    rejaSarlavha: 'Oylik va yillik rejalar',
     soon: `Narxlar tez orada e'lon qilinadi — bepul ${BONUS_TOKEN} token bilan boshlang`,
     paket: 'Token paketlari', jadval: 'Qaysi amal necha token turadi', amal: 'Amal', tok: 'Token', bepul: 'bepul',
     izoh: "Hujjat narxi hajmiga qarab o'zgaradi: yuqoridagi qiymat — o'rtacha hujjat (≈200 hisoblangan katak) uchun taxminiy. Aniq narx hujjat yaratishdan oldin ko'rsatiladi. Texnik xato bo'lsa, tokenlar qaytariladi; sarflangan tokenlar qaytarilmaydi (<a href=\"/oferta\">oferta</a>).",
     cta: `Bepul boshlash: ${BONUS_TOKEN} token`, href: '/#entry-account', ikkinchi: 'Imkoniyatlarni ko‘rish', ikkinchiHref: '/smeta' },
-  ru: { title: 'QURAI: цены, без подписки, 1000 бесплатных токенов', h1: 'Цены QURAI: без подписки, платите только за готовый документ', desc: 'Цены QURAI: подписки нет, токены оплачиваются заранее. 1000 бесплатных токенов при регистрации. Таблица: какое действие сколько токенов стоит.', crumb: 'Цены',
-    lead: `Подписки нет. При регистрации вы получаете ${BONUS_TOKEN} токенов бесплатно, карта не нужна.`,
+  ru: { title: 'QURAI: цены, 1000 бесплатных токенов, тариф по желанию', h1: 'Цены QURAI: начните бесплатно, дальше тариф или токены', desc: 'Цены QURAI: 1000 бесплатных токенов при регистрации; при желании месячный или годовой тариф (личный или для компании), дополнительные токены отдельно. Таблица: какое действие сколько токенов стоит.', crumb: 'Цены',
+    lead: `При регистрации вы получаете ${BONUS_TOKEN} токенов бесплатно, карта не нужна. Позже можно взять месячный или годовой тариф.`,
+    reja: 'Тариф бывает личный или для компании. В нём есть лимит на 5 часов и на неделю. Если лимит исчерпан, с вашего разрешения токены списываются с баланса; дополнительные токены покупаются отдельно. Тариф не продлевается сам: он заканчивается в дату окончания. Цены тарифов с НДС показаны в приложении, в разделе «Подписка». В тестовом режиме тариф выдаётся по заявке: после подтверждения администратором.',
+    rejaSarlavha: 'Месячные и годовые тарифы',
     soon: `Цены скоро будут опубликованы — начните с ${BONUS_TOKEN} бесплатных токенов`,
     paket: 'Пакеты токенов', jadval: 'Что сколько токенов стоит', amal: 'Действие', tok: 'Токены', bepul: 'бесплатно',
     izoh: 'Стоимость документа зависит от объёма: значение выше — ориентировочное для среднего документа (≈200 расчётных ячеек). Точная цена показывается до создания документа. При технической ошибке токены возвращаются; потраченные токены не возвращаются (<a href="/ru/oferta">оферта</a>).',
@@ -257,6 +261,8 @@ function narxSahifa(lang) {
     ? `В тестовом режиме: ${BONUS_TOKEN} бесплатных токенов; дополнительные токены — вручную через администратора (Telegram: <a data-rek-havola="tg" href="https://t.me/${ESC(aloqa.telegram)}"><span data-rek="aloqa.telegram">@${ESC(aloqa.telegram)}</span></a>). Онлайн-оплата и банковские счета пока недоступны.`
     : `Sinov rejimida: ${BONUS_TOKEN} bepul token; qo'shimcha token — administrator orqali qo'lda (Telegram: <a data-rek-havola="tg" href="https://t.me/${ESC(aloqa.telegram)}"><span data-rek="aloqa.telegram">@${ESC(aloqa.telegram)}</span></a>). Onlayn to'lov va bank schet hozircha yo'q.`}</p>
       <p><a class="cta" href="${m.href}">${ESC(m.cta)}</a><a class="cta ikkinchi" href="${m.ikkinchiHref}">${ESC(m.ikkinchi)}</a></p>
+      <h2>${ESC(m.rejaSarlavha)}</h2>
+      <p data-narx-reja>${ESC(m.reja)}</p>
       <h2>${ESC(m.paket)}</h2>
       <div id="narx-paketlar">
         <p class="narx-tezda" data-narx-tezda>${ESC(m.soon)}</p>

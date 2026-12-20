@@ -4,7 +4,8 @@
  * ✅ EGASI TASDIQLADI (2026-12-14): saytda JORIY tarif ko'rsatiladi. Raqamlar 2026-12-13 dagi JONLI tarifdan olingan
  * (t2_token_sozlama: token_som = 100, royxat_bonus_token = 1000, foyda 30%; t2_token_narx formulasi; t2_token_paket).
  * Ilovadagi tarif («Tokenlar va obuna») o'zgarsa yoki egasi saytda boshqa narx ko'rsatmoqchi bo'lsa — SHU FAYLNI yangilang.
- * QURAI da obuna YO'Q, faqat token (egasi qarori 2026-12-05). Narxlar QQS siz (pul qoidasi: QQS faqat alohida yorliq bilan).
+ * Model (egasi 2026-12-18, 05.12 dagi «obuna yo'q» qarori bekor): bepul boshlash + ixtiyoriy oylik/yillik reja (5 soat/hafta chegarasi) + qo'shimcha token.
+ * Reja narxi/chegarasi BU YERDA YO'Q (pultda o'zgaradi). Hujjat va paket narxlari QQS siz (pul qoidasi: QQS faqat alohida yorliq bilan).
  * Har matn [o'zbek lotin, rus, ingliz] — public-entry `local()` shakli (o'zbek kirill avtomatik).
  */
 import type { EntryCopy } from './product-scope';
@@ -46,7 +47,13 @@ export const bonusF2Soni = () => Math.floor((BONUS_TOKEN * TOKEN_SOM) / HUJJAT_N
 const b = sonFormat(BONUS_TOKEN), bs = sonFormat(BONUS_TOKEN * TOKEN_SOM);
 export const narxCopy = {
   eyebrow: ['Narxlar', 'Цены', 'Pricing'] as EntryCopy,
-  title: ['Obuna yo‘q. Faqat tayyor hujjat uchun to‘laysiz.', 'Без подписки. Платите только за готовый документ.', 'No subscription. Pay only for finished documents.'] as EntryCopy,
+  title: ['Bepul boshlang. Keyin reja yoki token bilan.', 'Начните бесплатно. Дальше — тариф или токены.', 'Start free. Then a plan or tokens.'] as EntryCopy,
+  /** Reja modeli so'z bilan (raqamsiz: reja narxi va chegarasini egasi pultda o'zgartiradi, ilovadagi «Obuna» bo'limida ko'rsatiladi). */
+  reja: [
+    'Xohlasangiz oylik yoki yillik reja olasiz: shaxsiy yoki kompaniya uchun. Rejada 5 soatlik va haftalik foydalanish chegarasi bor. Chegaradan oshganda, ruxsat bersangiz, token balansingizdan sarflanadi; qo‘shimcha tokenlarni alohida sotib olasiz. Reja o‘zi uzaytirilmaydi: tugash sanasida to‘xtaydi. Reja narxlari ilovadagi «Obuna» bo‘limida QQS bilan ko‘rsatiladi. Sinov rejimida reja so‘rov bilan beriladi: administrator tasdiqlagach yoqiladi; onlayn to‘lov hozircha yo‘q.',
+    'При желании можно взять месячный или годовой тариф: личный или для компании. В тарифе есть лимит на 5 часов и на неделю. Если лимит исчерпан, с вашего разрешения токены списываются с баланса; дополнительные токены покупаются отдельно. Тариф не продлевается сам: он заканчивается в дату окончания. Цены тарифов с НДС показаны в приложении, в разделе «Подписка». В тестовом режиме тариф выдаётся по заявке: после подтверждения администратором; онлайн-оплаты пока нет.',
+    'If you like, take a monthly or yearly plan, personal or for a company. A plan has a 5-hour and a weekly usage limit. When the limit runs out, tokens are taken from your balance if you allow it; extra tokens are bought separately. A plan does not renew by itself: it ends on its end date. Plan prices, including VAT, are shown in the app under “Subscription”. In trial mode a plan is given on request: it starts once an administrator confirms; there is no online payment yet.',
+  ] as EntryCopy,
   note: [
     `Ro‘yxatdan o‘tganingizda ${b} token (≈ ${bs} so‘m) sovg‘a — taxminan ${bonusF2Soni()} ta F-2 uchun yetadi. Karta kerak emas.`,
     `При регистрации — ${b} токенов в подарок (≈ ${bs} сум), примерно на ${bonusF2Soni()} акта Ф-2. Карта не нужна.`,

@@ -72,7 +72,7 @@
     "ish-joylarim": { "joy": { "tur": "sozlama", "qatlam": "men", "kod": "kompaniyalarim" } },
     "kurs": { "joy": { "tur": "bolim", "kod": "men" } },
     "topshiriqlar": { "joy": { "tur": "bolim", "kod": "bosh", "yolBolim": true } },
-    "mutaxassis": { "joy": { "tur": "sozlama", "qatlam": "men", "kod": "profil" } },
+    "mutaxassis": { "joy": { "tur": "sozlama", "qatlam": "men", "kod": "xizmatlar" } },
     "osuvchi": { "joy": { "tur": "bolim", "kod": "men" } },
     "akkaunt": { "joy": { "tur": "sozlama", "qatlam": "men", "kod": "profil" } },
     "imzo": { "joy": { "tur": "sozlama", "qatlam": "men", "kod": "imzo" } },

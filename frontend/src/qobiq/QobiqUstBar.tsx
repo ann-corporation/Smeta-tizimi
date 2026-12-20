@@ -264,7 +264,7 @@ export function QobiqQidiruv({ nk }: { nk: NavKontekst }) {
           {natija.sahifalar.length > 0 && <p className={sarlavha}>{t('Sahifalar')}</p>}
           {natija.sahifalar.map((x) => <button key={x.kalit} type="button" data-testid={`qidiruv-sahifa-${x.kalit}`} className={qatorStil} onClick={() => git(x.qobiqYol)}>▤ {x.nom} <span className="text-text-dim">· {t(x.joyNomi)}</span></button>)}
           <button type="button" data-testid="qidiruv-hammasi" className={`${qatorStil} border-t border-border text-text-dim`}
-            onClick={() => { setFokus(false); window.dispatchEvent(new CustomEvent('palitra:och')); }}>{t('Barcha sahifa va hujjatlardan izlash (Ctrl+K)')}</button>
+            onClick={() => { setFokus(false); window.dispatchEvent(new CustomEvent('palitra:och', { detail: { q } })); }}>{t('Odam, hujjat, sozlama va sahifalardan izlash')}</button>
         </div>
       )}
     </div>
