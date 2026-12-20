@@ -1,6 +1,6 @@
 /**
  * /ijro va /imzo — ochiq sotuv sahifalari (KIRMASDAN, statik; ADR MAHSULOT_TUZILMASI §7 M3).
- * Tuzilma: bitta asosiy jumla, 3 skrinshot joyi, narx kartasi (token modeli, QQS bilan; obuna YO'Q), «Boshlash», pastda Smeta'ga havola.
+ * Tuzilma: bitta asosiy jumla, 3 skrinshot joyi, narx kartasi (bepul boshlash + ixtiyoriy reja + qo'shimcha token, QQS bilan), «Boshlash», pastda Smeta'ga havola.
  * «Boshlash» yangi yo'l ochmaydi: mavjud kirish/ro'yxatdan o'tish sahifasiga (`/`: Telegram, Google, email) o'tadi;
  * kirgach foydalanuvchi mahsulotning ish sahifasiga qaytariladi (state.qaytish — lib/nav/qaytish).
  * Skrinshot rasmi hozircha yo'q: joy egallovchi ramka (yangi binar fayl qo'shilmaydi). Narx summasi uydirilmaydi.
@@ -74,7 +74,7 @@ export function MahsulotSotuv({ mahsulot }: { mahsulot: SotuvMahsulot }) {
       <section aria-label={t('Narx')} data-testid="narx-karta" className="rounded-xl border border-border p-4">
         <h2 className="text-[18px] font-bold">{t('Narx')}</h2>
         <p className="mt-1 text-[16px]">{t(z.narxQator)}</p>
-        <p className="mt-2 text-[14px] opacity-80">{t('Obuna yo‘q: faqat ishlatgan tokeningiz uchun to‘laysiz. Narx QQS bilan ko‘rsatiladi.')}</p>
+        <p className="mt-2 text-[14px] opacity-80">{t('Bepul boshlaysiz. Xohlasangiz oylik yoki yillik reja olasiz, qo‘shimcha tokenlar alohida. Narx QQS bilan ko‘rsatiladi.')}</p>
       </section>
 
       <Link to="/" state={{ qaytish: z.qaytish }} data-testid="boshlash" className={`${katta} bg-blue-600 text-white`}>{t('Boshlash')}</Link>

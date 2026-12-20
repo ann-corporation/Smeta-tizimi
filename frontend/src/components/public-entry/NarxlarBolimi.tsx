@@ -1,5 +1,5 @@
 /**
- * Ochiq saytdagi «Narxlar» bo'limi: obuna yo'q, bepul boshlash (bonus tokenlar), hujjat narxi namunalari va token paketlari.
+ * Ochiq saytdagi «Narxlar» bo'limi: bepul boshlash (bonus tokenlar), ixtiyoriy reja (so'z bilan), hujjat narxi namunalari va token paketlari.
  * Barcha raqam va matn — `narxlar.ts` (yagona manba, egasi tasdiqlagan joriy tarif). Bu fayl faqat ko'rinish.
  */
 import type { ReactNode } from 'react';
@@ -18,6 +18,7 @@ export function NarxlarBolimi({ local, actions }: { local: Local; actions: React
         <p className="entry-eyebrow"><i className="entry-rhomb" aria-hidden="true" />{local(n.eyebrow)}</p>
         <h2 id="entry-pricing-title">{local(n.title)}</h2>
         <p className="entry-section-description">{local(n.note)}</p>
+        <p className="entry-section-description" data-testid="entry-reja-izoh">{local(n.reja)}</p>
         <SinovIzoh className="entry-section-description" />
       </Reveal>
       <h3 className="entry-narx-kichik">{local(n.bepulSarlavha)}</h3>
