@@ -9,8 +9,9 @@ import { AMALLAR, type Amal } from './amal';
 import { SAHIFALAR } from './sahifa';
 import { ISH_JOYI_META } from './ishJoyi';
 
-export type QidiruvTur = 'sahifa' | 'amal' | 'obyekt' | 'shartnoma' | 'hujjat';
-export type QidiruvNatija = { kalit: string; tur: QidiruvTur; nom: string; izoh: string; yol: string };
+export type QidiruvTur = 'sahifa' | 'amal' | 'obyekt' | 'shartnoma' | 'hujjat' | 'odam' | 'sozlama';
+/** `odam` — tur 'odam' bo'lsa suhbat ochiladigan foydalanuvchi id si (yol bo'sh). */
+export type QidiruvNatija = { kalit: string; tur: QidiruvTur; nom: string; izoh: string; yol: string; odam?: number };
 export type QidiruvBand = { yol: string; nom: string; guruh: string };
 
 /** Matn + uning kirillcha shakli (lotin nom kirill so'rovga ham topilsin). */

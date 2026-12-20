@@ -42,6 +42,8 @@
       { "qatlam": "men", "kod": "bildirish", "nom": "Bildirishnomalar", "izoh": "Qutisi va kanallar" },
       { "qatlam": "men", "kod": "imzo", "nom": "Mening imzom", "izoh": "Imzo kaliti" },
       { "qatlam": "men", "kod": "korinish", "nom": "Ko‘rinish va modullarim", "izoh": "Mavzu, zichlik, shaxsiy menyu" },
+      { "qatlam": "men", "kod": "maxfiylik", "nom": "Maxfiylik", "izoh": "Kim yozadi, guruhga qo‘shadi, telefonni ko‘radi" },
+      { "qatlam": "men", "kod": "xizmatlar", "nom": "Mening xizmatlarim", "izoh": "Mutaxassis profili" },
       { "qatlam": "men", "kod": "kompaniyalarim", "nom": "Mening kompaniyalarim", "izoh": "Ish joyini almashtirish" },
       { "qatlam": "men", "kod": "token", "nom": "Shaxsiy token", "izoh": "Balans va to‘lov" },
       { "qatlam": "men", "kod": "korzinka", "nom": "Korzinka", "izoh": "O‘zim o‘chirganlar, 30 kun" },

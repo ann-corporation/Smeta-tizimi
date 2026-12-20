@@ -84,7 +84,8 @@ test('PTO asosiy yo‘li: smeta → fakt → F-2 qoralama → tasdiq → nakopit
     expect(yarat.qatorlar[2].certified_unit_price).toBe(440_000);
     // Token (billing) sagasi: yechildi va yakunlandi — soxta balans.
     expect(sbYoz(h, 'token_sarfla_v1').length).toBeGreaterThanOrEqual(1);
-    expect(sbYoz(h, 'token_yakunla_v1').length).toBeGreaterThanOrEqual(1);
+    // Yakunlash akt_yarat javobidan KEYIN yuboriladi: kutib tekshiriladi (shart o'sha).
+    await expect.poll(() => sbYoz(h, 'token_yakunla_v1').length).toBeGreaterThanOrEqual(1);
   });
 
   /* ── 4. Tasdiq ────────────────────────────────────────────────────────────────── */

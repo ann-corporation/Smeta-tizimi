@@ -26,6 +26,8 @@ const PultQatlamBolimi = lazy(() => import('../../admin/sahifalar/BoshqaruvPanel
 const PultQoshimcha = lazy(() => import('./PultQoshimcha'));
 const DesktopNazorat = lazy(() => import('../../admin/system-control/DesktopNazorat').then((m) => ({ default: m.DesktopNazorat })));
 const IntegratsiyaBolim = lazy(() => import('./IntegratsiyaBolim'));
+const MaxfiylikBolim = lazy(() => import('../../suhbat/Maxfiylik').then((m) => ({ default: () => <m.MaxfiylikOynasi ichki /> })));
+const XizmatlarBolim = lazy(() => import('../../admin/sahifalar/Mutaxassis'));
 
 function Mazmun({ qatlam, kod }: { qatlam: SozlamaQatlamKod; kod: string }) {
   const k = useKompaniya();
@@ -34,6 +36,8 @@ function Mazmun({ qatlam, kod }: { qatlam: SozlamaQatlamKod; kod: string }) {
   if (qatlam === 'men') {
     if (kod === 'korzinka') return <KorzinkaBolimi rejim="men" />;
     if (kod === 'token') return <TokenBolim />;
+    if (kod === 'maxfiylik') return <MaxfiylikBolim />;
+    if (kod === 'xizmatlar') return <XizmatlarBolim />;
     if (kod === 'kompaniyalarim') return <div className="flex flex-col gap-4"><AkkauntBolimi kod={kod} /><KompaniyaOchish /></div>;
     return <AkkauntBolimi kod={kod} />;
   }
