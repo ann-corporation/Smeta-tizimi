@@ -110,5 +110,13 @@
   "Nomni o‘zgartirib bo‘lmadi.": {
     "ru": "Не удалось изменить имя.",
     "en": "Could not rename."
+  },
+  "Narx: shu smetadan — {n} ta resurs": {
+    "ru": "Цена из этой же сметы — ресурсов: {n}",
+    "en": "Price from this estimate — resources: {n}"
+  },
+  "Ba’zi resurslarda ikki xil narx bor — Narxlash bo‘limida tanlang.": {
+    "ru": "У некоторых ресурсов в смете две разные цены — выберите на шаге «Цены».",
+    "en": "Some resources have two different prices in this estimate — choose in the Pricing step."
   }
 }

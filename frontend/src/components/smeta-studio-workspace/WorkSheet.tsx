@@ -20,6 +20,7 @@ import { QuickEntry } from './QuickEntry';
 import { useHotkeys } from '../../lib/hotkeys/useHotkeys';
 import type { NormWork } from '../../lib/catalog-extraction/norm-catalog';
 import type { QuickAdd, QuickCatalog } from '../../lib/smeta-studio/quick-entry';
+import { withPriceMemory } from '../../lib/smeta-studio/price-memory';
 import { buildClip, CLIP_MIME, mirrorClip, parseClipPayload, pasteCommands, readMirror } from '../../lib/smeta-studio/row-clipboard';
 import { inputdami } from '../../lib/hotkeys/core';
 
@@ -86,7 +87,8 @@ export function WorkSheet({doc,calculation,command,onWork,onSelect,renderDetails
     if(!sectionId){setMessage(t('Avval bo‘lim yarating.'));return;}
     const index=anchor ? doc.sections[sectionId].items.indexOf(anchor.id)+1 : doc.sections[sectionId].items.length;
     const made=pasteCommands(rowsToPaste,sectionId,index,()=>crypto.randomUUID());
-    if(command({type:'BATCH',label:t('Ishlarni qo‘yish'),commands:made.commands})){setSelected(made.ids);setMessage(t('{n} ta ish qo‘yildi. Bir marta bekor qilish mumkin.',{n:made.ids.length}));(onSelect ?? onWork)(made.ids[0]);}
+    const mem=withPriceMemory(doc,{type:'BATCH',label:t('Ishlarni qo‘yish'),commands:made.commands},made.ids,t('Ishlarni qo‘yish'));
+    if(command(mem.command)){setSelected(made.ids);setMessage(t('{n} ta ish qo‘yildi. Bir marta bekor qilish mumkin.',{n:made.ids.length})+(mem.applied?' '+t('Narx: shu smetadan — {n} ta resurs',{n:mem.applied}):mem.conflicts?' '+t('Ba’zi resurslarda ikki xil narx bor — Narxlash bo‘limida tanlang.'):''));(onSelect ?? onWork)(made.ids[0]);}
     else setMessage(t('Buferdagi ma’lumot yaroqsiz — qo‘yilmadi.'));
   }
   async function quickPick(work:NormWork) {

@@ -34,6 +34,7 @@ import { saveToServer } from '../../lib/smeta-studio/server-save';
 import { SmetaDocumentPanel } from '../../components/smeta-studio-pro/SmetaDocumentPanel';
 import { studioPanelLabels } from '../../components/smeta-studio-pro/studioPanelLabels';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { withPriceMemory } from '../../lib/smeta-studio/price-memory';
 import { narxKatalogi, type PriceCatalog } from '../../lib/narx-katalog/price-remote';
 import { indeksniTayyorla } from '../../lib/smeta-studio/resource-match';
 import { HUDUD_KALIT, lsGet, lsSet, unitTextOf } from './studio-sozlama';
@@ -338,7 +339,12 @@ export default function SmetaStudio() {
               const newId=uid();
               const add:StudioCommand={ type: 'ADD_OCCURRENCE', occurrenceId: newId, sectionId, source: snap.source, recipe: snap.recipe,
                 quantity: quantity.trim() || null, basis: catalogueBasis(katalog, work.unitCode) };
-              const ok=amal(target ? add : {type:'BATCH',label:t('Birinchi ishni qo‘shish'),commands:[{type:'ADD_SECTION',sectionId,parentId:null,name:t('Asosiy ishlar')},add]});
+              const plain:StudioCommand=target ? add : {type:'BATCH',label:t('Birinchi ishni qo‘shish'),commands:[{type:'ADD_SECTION',sectionId,parentId:null,name:t('Asosiy ishlar')},add]};
+              /* Narx xotirasi: shu smetada bir xil resursga allaqachon tanlangan narx bir qadamda qo‘yiladi. */
+              const mem=withPriceMemory(doc,plain,[newId],t('Ish qo‘shildi'));
+              const ok=amal(mem.command);
+              if(ok && mem.applied) setLastAction(t('Narx: shu smetadan — {n} ta resurs',{n:mem.applied}));
+              else if(ok && mem.conflicts) setLastAction(t('Ba’zi resurslarda ikki xil narx bor — Narxlash bo‘limida tanlang.'));
               if(ok) {setNishon(sectionId);setBosqich('lrv');}
               return ok ? newId : null;
     } catch (e) { setXato(xatoMatni(e)); return null; }
