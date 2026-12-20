@@ -3,6 +3,7 @@
   "sarlavha": "Smeta jadvalida tezkor kiritish",
   "bandlar": [
     "Smeta jadvalining tepasida yangi maydon: ish shifrini yoki so‘zini yozing, o‘q tugmalari bilan tanlab Enter bosing — ish qo‘shiladi va kursor darhol hajm katagiga o‘tadi. Hajmni yozib Enter bossangiz, kursor yana shu maydonga qaytadi. Maydonga istalgan joydan Alt+N bilan o‘tiladi.",
-    "Kompaniyangiz tez-tez qo‘shadigan ishlar maydonga bosilganda o‘zi chiqadi, shuning uchun takroriy smetalarda deyarli yozish kerak bo‘lmaydi."
+    "Kompaniyangiz tez-tez qo‘shadigan ishlar maydonga bosilganda o‘zi chiqadi, shuning uchun takroriy smetalarda deyarli yozish kerak bo‘lmaydi.",
+    "Jadvaldagi ishlarni belgilab Ctrl+C, Ctrl+X, Ctrl+V bilan nusxalash, qirqish va faol qatordan keyin qo‘yish mumkin — bir smeta ichida, boshqa smetaga yoki brauzerning boshqa oynasiga (shu kompaniya ichida). Resurslar, koeffitsientlar, narxlar va hajm saqlanadi, qo‘yish bir marta bekor qilinadi, Excelga jadval bo‘lib tushadi."
   ]
 }

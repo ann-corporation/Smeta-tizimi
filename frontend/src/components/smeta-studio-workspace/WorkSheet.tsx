@@ -18,6 +18,8 @@ import { QuickEntry } from './QuickEntry';
 import { useHotkeys } from '../../lib/hotkeys/useHotkeys';
 import type { NormWork } from '../../lib/catalog-extraction/norm-catalog';
 import type { QuickAdd, QuickCatalog } from '../../lib/smeta-studio/quick-entry';
+import { buildClip, CLIP_MIME, mirrorClip, parseClipPayload, pasteCommands, readMirror } from '../../lib/smeta-studio/row-clipboard';
+import { inputdami } from '../../lib/hotkeys/core';
 
 const GURUH_KAT = { chel: 'ЧЕЛ', mash: 'МАШ', mat: 'МАТ', ob: 'ОБ', nomalum: null } as const;
 /** Tor stolda («Bo‘lim» va «Amallar» ustunlari) jadval to‘liq ko‘rinishi uchun ikki ustun olib tashlanadi. */
@@ -29,8 +31,8 @@ function useNarrow(): boolean {
 }
 const num = (v: string | null) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
 
-export function WorkSheet({doc,calculation,command,onWork,onSelect,renderDetails,activeWorkId,revealToken=0,docked=false,unitText,quickCatalog=null,onQuickAdd}: {
-  doc:EstimateDoc;calculation:DocCalc;command:(c:StudioCommand)=>boolean;onWork:(id:string)=>void;/** Klaviatura (Enter) bilan keyingi qatorga o‘tish: faqat tanlash, tafsilot ochmaydi. Berilmasa onWork. */onSelect?:(id:string)=>void;renderDetails:(id:string)=>ReactNode;activeWorkId?:string|null;revealToken?:number;docked?:boolean;unitText?:Parameters<typeof ishKesimi>[3];/** Tezkor kiritish: katalog va ishni KatalogPanel bilan bir xil buyruq yo‘li orqali qo‘shuvchi funksiya (yangi qator id si yoki null). */quickCatalog?:QuickCatalog|null;onQuickAdd?:QuickAdd;
+export function WorkSheet({doc,calculation,command,onWork,onSelect,renderDetails,activeWorkId,revealToken=0,docked=false,unitText,quickCatalog=null,onQuickAdd,clipboardCompany}: {
+  doc:EstimateDoc;calculation:DocCalc;command:(c:StudioCommand)=>boolean;onWork:(id:string)=>void;/** Klaviatura (Enter) bilan keyingi qatorga o‘tish: faqat tanlash, tafsilot ochmaydi. Berilmasa onWork. */onSelect?:(id:string)=>void;renderDetails:(id:string)=>ReactNode;activeWorkId?:string|null;revealToken?:number;docked?:boolean;unitText?:Parameters<typeof ishKesimi>[3];/** Tezkor kiritish: katalog va ishni KatalogPanel bilan bir xil buyruq yo‘li orqali qo‘shuvchi funksiya (yangi qator id si yoki null). */quickCatalog?:QuickCatalog|null;onQuickAdd?:QuickAdd;/** Nusxa/qo‘yish faqat shu kompaniya ichida ishlaydi (berilmasa smeta konteksti). */clipboardCompany?:number|null;
 }) {
   const [search,setSearch]=useState(''), [selected,setSelected]=useState<string[]>([]), [page,setPage]=useState(0);
   const narrow=useNarrow();
@@ -55,6 +57,36 @@ export function WorkSheet({doc,calculation,command,onWork,onSelect,renderDetails
   useHotkeys('studio-tezkor',t('Smeta jadvali: tezkor kiritish'),[
     {id:'studio.quick-entry',keys:'alt+n',nom:t('Tezkor kiritish: shifr yoki so‘z yozib ish qo‘shish (Enter — hajmga o‘tadi, hajmda Enter — qaytadi)'),inInput:true,enabled:()=>!!quickCatalog&&!!onQuickAdd,run:()=>{quickInput.current?.focus();quickInput.current?.select();return true;}},
   ]);
+  const company=clipboardCompany===undefined ? doc.context.companyId : clipboardCompany;
+  /** Ctrl+C / Ctrl+X / Ctrl+V: faqat jadval qatorlarida; matn maydonlari ichidagi oddiy nusxa olish buzilmaydi. */
+  const textArea=(e:{target:EventTarget}) => e.target instanceof HTMLElement && inputdami(e.target);
+  const hasTextSelection=()=>{const s=typeof window!=='undefined' ? window.getSelection?.() : null;return !!s && !s.isCollapsed && s.toString().length>0;};
+  function copyRows(e:React.ClipboardEvent,cut:boolean) {
+    if(textArea(e) || hasTextSelection())return;
+    const list=ids.length ? ids : activeWorkId && doc.occurrences[activeWorkId] ? [activeWorkId] : [];
+    const clip=buildClip(doc,list,company);
+    if(!clip)return;
+    e.preventDefault();
+    e.clipboardData.setData(CLIP_MIME,JSON.stringify(clip.payload));e.clipboardData.setData('text/plain',clip.text);mirrorClip(clip);
+    if(cut)batch(list.map(id=>({type:'REMOVE_OCCURRENCE' as const,occurrenceId:id})));
+    else setMessage(t('{n} ta ish nusxalandi',{n:clip.payload.rows.length}));
+  }
+  function pasteRows(e:React.ClipboardEvent) {
+    if(textArea(e))return;
+    const raw=e.clipboardData.getData(CLIP_MIME) || readMirror(e.clipboardData.getData('text/plain'));
+    if(!raw)return;
+    e.preventDefault();
+    let rowsToPaste;
+    try{rowsToPaste=parseClipPayload(raw,company).rows;}
+    catch(err){setMessage(err instanceof Error && err.message==='CLIPBOARD_OTHER_COMPANY' ? t('Boshqa kompaniya ishlarini bu yerga qo‘yib bo‘lmaydi.') : t('Buferdagi ma’lumot yaroqsiz — qo‘yilmadi.'));return;}
+    const anchor=(activeWorkId && doc.occurrences[activeWorkId]) || (ids.length ? doc.occurrences[ids[ids.length-1]] : null) || rows[rows.length-1] || null;
+    const sectionId=anchor?.sectionId ?? Object.keys(doc.sections)[0];
+    if(!sectionId){setMessage(t('Avval bo‘lim yarating.'));return;}
+    const index=anchor ? doc.sections[sectionId].items.indexOf(anchor.id)+1 : doc.sections[sectionId].items.length;
+    const made=pasteCommands(rowsToPaste,sectionId,index,()=>crypto.randomUUID());
+    if(command({type:'BATCH',label:t('Ishlarni qo‘yish'),commands:made.commands})){setSelected(made.ids);setMessage(t('{n} ta ish qo‘yildi. Bir marta bekor qilish mumkin.',{n:made.ids.length}));(onSelect ?? onWork)(made.ids[0]);}
+    else setMessage(t('Buferdagi ma’lumot yaroqsiz — qo‘yilmadi.'));
+  }
   async function quickPick(work:NormWork) {
     const id=await onQuickAdd?.(work);
     if(!id)return false;
@@ -90,9 +122,10 @@ export function WorkSheet({doc,calculation,command,onWork,onSelect,renderDetails
     }
     batch(commands);
   }
-  return <section ref={keyboardRoot} tabIndex={docked ? 0 : undefined} className={`karta min-w-0 space-y-3 p-3 ${docked ? 'studio-worksheet' : ''}`} aria-label={t('Smeta ishlar jadvali')} onKeyDown={e=>{if(!docked || !(e.target instanceof HTMLElement) || e.target.closest('input,textarea,select') || !['ArrowUp','ArrowDown'].includes(e.key))return;const position=filtered.findIndex(w=>w.id===activeWorkId);const next=filtered[Math.max(0,Math.min(filtered.length-1,position+(e.key==='ArrowDown' ? 1 : -1)))];if(next){e.preventDefault();keyboardRoot.current?.focus({preventScroll:true});onWork(next.id);}}}>
+  return <section ref={keyboardRoot} tabIndex={docked ? 0 : undefined} className={`karta min-w-0 space-y-3 p-3 ${docked ? 'studio-worksheet' : ''}`} aria-label={t('Smeta ishlar jadvali')} onCopy={e=>copyRows(e,false)} onCut={e=>copyRows(e,true)} onPaste={pasteRows} onKeyDown={e=>{if(!docked || !(e.target instanceof HTMLElement) || e.target.closest('input,textarea,select') || !['ArrowUp','ArrowDown'].includes(e.key))return;const position=filtered.findIndex(w=>w.id===activeWorkId);const next=filtered[Math.max(0,Math.min(filtered.length-1,position+(e.key==='ArrowDown' ? 1 : -1)))];if(next){e.preventDefault();keyboardRoot.current?.focus({preventScroll:true});onWork(next.id);}}}>
     <div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold">{t('Ishlar va hajmlar')}</h2><input className="input ml-auto w-64 studio-search" aria-label={t('Jadvaldan qidirish')} placeholder={t('Shifr, ish yoki bo‘limdan qidirish')} value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}} /></div>
     <p className="text-xs text-text-dim studio-hint">{t('Hajmni satrda tahrirlang. Bir nechta ishni belgilang va bitta amal bilan o‘zgartiring.')} {t('Enter — keyingi hajm, Shift+Enter — oldingi, Esc — kiritishni bekor qilish.')}</p>
+    <p className="sr-only">{t('Ctrl+C, Ctrl+X, Ctrl+V — belgilangan ishlarni nusxalash, qirqish va faol qatordan keyin qo‘yish.')}</p>
     {Boolean(ids.length) && <div className="studio-bulk">
       <span>{t('Tanlangan ishlar')}: {ids.length}</span>
       <button type="button" className="fz-btn fz-btn--sm" onClick={()=>reorderSelected('first')}>{t('Tanlanganlarni bo‘lim boshiga')}</button>

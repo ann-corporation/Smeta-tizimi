@@ -4,5 +4,12 @@
   "Tezkor kiritish": { "ru": "Быстрый ввод", "en": "Quick entry" },
   "Takliflar": { "ru": "Подсказки", "en": "Suggestions" },
   "Shifr yoki so‘z yozing — Enter qo‘shadi (Alt+N)": { "ru": "Введите шифр или слова — Enter добавит (Alt+N)", "en": "Type a code or words — Enter adds (Alt+N)" },
-  "Ish qo‘shilmadi. Katalogni va bo‘limni tekshiring.": { "ru": "Работа не добавлена. Проверьте каталог и раздел.", "en": "The work was not added. Check the catalogue and the section." }
+  "Ish qo‘shilmadi. Katalogni va bo‘limni tekshiring.": { "ru": "Работа не добавлена. Проверьте каталог и раздел.", "en": "The work was not added. Check the catalogue and the section." },
+  "{n} ta ish nusxalandi": { "ru": "Скопировано работ: {n}", "en": "{n} works copied" },
+  "Boshqa kompaniya ishlarini bu yerga qo‘yib bo‘lmaydi.": { "ru": "Работы другой компании нельзя вставить сюда.", "en": "Works of another company cannot be pasted here." },
+  "Buferdagi ma’lumot yaroqsiz — qo‘yilmadi.": { "ru": "Данные в буфере недействительны — не вставлено.", "en": "The clipboard data is invalid — nothing was pasted." },
+  "Avval bo‘lim yarating.": { "ru": "Сначала создайте раздел.", "en": "Create a section first." },
+  "Ctrl+C, Ctrl+X, Ctrl+V — belgilangan ishlarni nusxalash, qirqish va faol qatordan keyin qo‘yish.": { "ru": "Ctrl+C, Ctrl+X, Ctrl+V — копировать, вырезать отмеченные работы и вставить после активной строки.", "en": "Ctrl+C, Ctrl+X, Ctrl+V — copy, cut the marked works and paste them after the active row." },
+  "Ishlarni qo‘yish": { "ru": "Вставка работ", "en": "Paste works" },
+  "{n} ta ish qo‘yildi. Bir marta bekor qilish mumkin.": { "ru": "Вставлено работ: {n}. Можно отменить одним действием.", "en": "{n} works pasted. One undo reverts them." }
 }

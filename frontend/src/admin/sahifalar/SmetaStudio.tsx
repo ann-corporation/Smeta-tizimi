@@ -476,7 +476,7 @@ export default function SmetaStudio() {
           <div hidden={workspaceView!=='editor' || reviewOpen || bosqich!=='lrv'}>
             {advanced && <DraftAnatomy doc={doc} calculation={hisob} unitText={unitText}/>}
             <div className="studio-lrv-bar"><div className="studio-seg"><button aria-pressed={worksheet} onClick={()=>setWorksheet(true)}>{t('Jadval')}</button><button aria-pressed={!worksheet} onClick={()=>setWorksheet(false)}>{t('Tarkib va bo‘limlar')}</button></div><button className="fz-btn fz-btn--sm" style={{marginLeft:'auto'}} onClick={()=>{setCatalogOpen(true);setInspectorOpen(false);setPanels(3);setBosqich('lrv');}}><Plus aria-hidden="true"/>{t('Ish qo‘shish')}</button></div>
-            {worksheet && <WorkSheet docked unitText={unitText} activeWorkId={selectedWorkId} revealToken={revealToken} doc={doc} calculation={hisob} command={amal} onWork={openWork} onSelect={selectWork} renderDetails={()=>null} quickCatalog={katalog} onQuickAdd={quickAdd}/>}
+            {worksheet && <WorkSheet docked unitText={unitText} activeWorkId={selectedWorkId} revealToken={revealToken} doc={doc} calculation={hisob} command={amal} onWork={openWork} onSelect={selectWork} renderDetails={()=>null} quickCatalog={katalog} onQuickAdd={quickAdd} clipboardCompany={joriyId ?? null}/>}
         <div hidden={worksheet} className="studio-docview">
         <SmetaDocumentPanel focusWorkId={focusWorkId} renderWorkDetails={id => {
           const shifr = doc.occurrences[id]?.source.code;
