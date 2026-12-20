@@ -276,6 +276,26 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
           p_my3: s(b.my3), p_kapital: s(b.kapital), p_kadastr: s(b.kadastr),
         }), 'SHARTNOMA_ESF_ID_FAILED');
       }
+      case 'esf-kod-ol': {
+        // ESF IKPU/birlik kodi xotirasi (20270212010000): kompaniya + nom bo'yicha saqlangan kodlar (taklif; hech qachon taxmin emas).
+        const nomlar = Array.isArray(b.nomlar) ? b.nomlar.map((x: unknown) => String(x ?? '').slice(0, 300)).slice(0, 500) : null;
+        if (!Number.isInteger(Number(b.kompaniya_id)) || Number(b.kompaniya_id) <= 0 || !nomlar)
+          return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+        return reply('t2_esf_kod_ol_v1', await rpc(ctx.env, 't2_esf_kod_ol_v1', {
+          p_actor_id: actorId, p_kompaniya_id: Number(b.kompaniya_id), p_nomlar: nomlar,
+        }), 'ESF_KOD_OL_FAILED');
+      }
+      case 'esf-kod-saqla': {
+        const qatorlar = Array.isArray(b.qatorlar) ? b.qatorlar.slice(0, 500).map((q: Record<string, unknown>) => ({
+          nom: String(q?.nom ?? '').slice(0, 300), ikpu: q?.ikpu == null ? null : String(q.ikpu).slice(0, 32),
+          birlik_kodi: q?.birlik_kodi == null ? null : String(q.birlik_kodi).slice(0, 16),
+        })) : null;
+        if (!Number.isInteger(Number(b.kompaniya_id)) || Number(b.kompaniya_id) <= 0 || !qatorlar)
+          return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+        return reply('t2_esf_kod_saqla_v1', await rpc(ctx.env, 't2_esf_kod_saqla_v1', {
+          p_actor_id: actorId, p_kompaniya_id: Number(b.kompaniya_id), p_qatorlar: qatorlar, p_operation_id: String(opId).slice(0, 64),
+        }), 'ESF_KOD_SAQLA_FAILED');
+      }
       case 'forma3-esf-holat': {
         const holat = b.holat == null || b.holat === '' ? null : String(b.holat);
         if (!Number.isInteger(Number(b.forma3_id)) || Number(b.forma3_id) <= 0 || (holat != null && !['tayyor', 'yuborildi', 'qabul', 'rad'].includes(holat)))

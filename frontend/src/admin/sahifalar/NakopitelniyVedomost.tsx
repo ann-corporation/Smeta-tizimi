@@ -54,6 +54,7 @@ import { ShartnomaQuvur } from '../../components/nakopitelniy/ShartnomaQuvur';
 import { PereraschetBolimi } from './PereraschetBolimi';
 import { SverkaImportPanel } from '../../components/sverka-import/SverkaImportPanel';
 import { raqamTozala } from '../../lib/raqam-belgi';
+import { profilToliqNom } from '../../lib/kompaniya-profil-toliq';
 
 /**
  * T2-PTO-OWNER-CRITICAL-CLOSURE P0-3: the real, line-by-line PTO nakopitelniy
@@ -147,7 +148,7 @@ function Sessiya({ companyId }: { companyId: number }) {
   }, []);
   const pudratchiRek = useMemo<Forma3Rekvizit | null>(() => {
     const k = kompaniyalar.find((x) => x.id === companyId);
-    return k ? { toliqNom: k.toliq_nom, manzil: k.manzil, telefon: k.telefon, hisobRaqam: k.hisob_raqam, bank: k.bank, mfo: k.mfo, inn: k.inn, oked: k.oked, rahbar: k.rahbar } : null;
+    return k ? { toliqNom: profilToliqNom(k), manzil: k.manzil, telefon: k.telefon, hisobRaqam: k.hisob_raqam, bank: k.bank, mfo: k.mfo, inn: k.inn, oked: k.oked, rahbar: k.rahbar, boshHisobchi: k.bosh_hisobchi ?? null } : null;
   }, [kompaniyalar, companyId]);
   const [zakazchikRek, setZakazchikRek] = useState<Forma3Rekvizit | null>(null);
   const [shartnoma, setShartnoma] = useState<{ raqam: string; sana: string | null; summa: number | null } | null>(null);

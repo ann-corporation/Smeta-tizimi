@@ -17,8 +17,9 @@ import { useKompaniya } from './KompaniyaTanlov';
 import { EntityFormModal } from '../umumiy/ui/forms/SharedForms';
 import { onEntityChanged } from '../api/entity-consistency';
 import { taqsimot } from '../lib/kompaniya-ops-korinish';
-import { sbKontragentlarOl } from '../api/t2-kontragent';
-import { keyingiShartnomaRaqam } from '../lib/shartnoma-sukut';
+import { sbKontragentlarOl, type Kontragent } from '../api/t2-kontragent';
+import { buyurtmachiSukut, keyingiShartnomaRaqam, loyihaObyektdan, qqsSukut, zakazchikRekvizitKontragentdan } from '../lib/shartnoma-sukut';
+import { bugunToshkent } from '../lib/aosr-sana';
 import { OpsBoshQator, OpsKpi, OpsKpiQator, OpsQidiruv, OpsTablar, OpsTaqsimot } from '../components/kompaniya-ops/OpsUi';
 
 /**
@@ -49,7 +50,7 @@ export default function TestShartnoma() {
   const [shartnomalar, setShartnomalar] = useState<Shartnoma[]>([]);
   const [qidiruv, setQidiruv] = useState('');
   /** Yangi shartnoma sukut qiymatlari: keyingi raqam (ketma-ket) va taraf — aynan bitta «buyurtmachi» kontragent. */
-  const [buyurtmachi, setBuyurtmachi] = useState<string | null>(null);
+  const [kontragentlar, setKontragentlar] = useState<Kontragent[]>([]);
   /* Loyiha/obyekt: forma shartnomani yaratishdayoq bog'laydi (aks holda Forma 3 shartnoma rejimida «Obyektlar: 0») — joriy kontekstdan oldindan tanlanadi. */
   const ws = usePTOWorkspace();
   const [loyihalar, setLoyihalar] = useState<Loyiha[]>([]);
@@ -68,7 +69,7 @@ export default function TestShartnoma() {
   useEffect(() => {
     if (!joriy) return;
     let faol = true;
-    void sbKontragentlarOl(joriy.id).then((r) => { if (!faol || !r.ok) return; const b = (r.qatorlar ?? []).filter((k) => k.mavqe === 'buyurtmachi'); setBuyurtmachi(b.length === 1 ? b[0].nom : null); }).catch(() => undefined);
+    void sbKontragentlarOl(joriy.id).then((r) => { if (!faol || !r.ok) return; setKontragentlar(r.qatorlar ?? []); }).catch(() => undefined);
     return () => { faol = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- joriy?.id
   }, [joriy?.id]);
@@ -108,6 +109,27 @@ export default function TestShartnoma() {
   const korinadi = shartnomalar.filter((s) => (bekorKorinsin || s.holat !== 'bekor') && `${s.raqam} ${s.nom ?? ''} ${s.taraf ?? ''}`.toLowerCase().includes(q));
   const bekorSoni = shartnomalar.filter((s) => s.holat === 'bekor').length;
 
+  /* «Bir marta kiritish»: yangi shartnoma formasi allaqachon ma'lum narsalar bilan ochiladi (qiymat qayerdan kelgani kichik yozuvda).
+   * Faqat YANGI qoralama va bo'sh maydonlar uchun; saqlangan shartnomalarga tegilmaydi. */
+  const sukut = useMemo(() => {
+    const obyektId = ws.scope?.objectId ?? null;
+    const loyihaId = ws.scope?.projectId ?? loyihaObyektdan(obyektlar, obyektId);
+    const qqs = qqsSukut(shartnomalar);
+    const bs = buyurtmachiSukut(kontragentlar, shartnomalar, loyihaId);
+    const initialData: Record<string, string> = {
+      raqam: keyingiShartnomaRaqam(shartnomalar), sana: bugunToshkent(), nds: qqs.foiz,
+      ...(bs ? { zakazchikId: String(bs.id) } : {}),
+      ...(obyektId ? { obyektId: String(obyektId) } : loyihaId ? { loyihaId: String(loyihaId) } : {}),
+    };
+    const hints: Record<string, string> = {
+      raqam: t('Oxirgi shartnomadan keyingi raqam'), sana: t('Bugun (Toshkent vaqti)'),
+      ...(qqs.manba === 'oxirgi_shartnoma' ? { nds: t('Oxirgi shartnomangizdagi QQS') } : { nds: t('Qonuniy stavka; o‘zgartirsangiz, keyingi safar oxirgi shartnomadan olinadi') }),
+      ...(bs ? { zakazchikId: bs.manba === 'loyiha_shartnomasi' ? t('Shu loyihadagi oxirgi shartnomadan') : t('Yagona buyurtmachi kontragentdan') } : {}),
+      ...(obyektId ? { obyektId: t('Ochiq obyektdan') } : {}),
+    };
+    return { initialData, hints };
+  }, [shartnomalar, kontragentlar, obyektlar, ws.scope?.objectId, ws.scope?.projectId]);
+
   return (
     <Sahifa
       sarlavha="Shartnomalar"
@@ -137,11 +159,10 @@ export default function TestShartnoma() {
         {isFormOpen && (
           <EntityFormModal
             entityType="shartnoma"
-            initialData={{
-              raqam: keyingiShartnomaRaqam(shartnomalar), ...(buyurtmachi ? { taraf: buyurtmachi } : {}),
-              ...(ws.scope?.objectId ? { obyektId: String(ws.scope.objectId) } : ws.scope?.projectId ? { loyihaId: String(ws.scope.projectId) } : {}),
-            }}
+            initialData={sukut.initialData}
+            hints={sukut.hints}
             dynamicOptions={{
+              zakazchikId: kontragentlar.map((k) => ({ value: String(k.id), label: k.nom })),
               loyihaId: loyihalar.map((l) => ({ value: String(l.id), label: l.nom })),
               obyektId: obyektlar.map((o) => ({ value: String(o.id), label: o.nom })),
             }}
@@ -157,9 +178,14 @@ export default function TestShartnoma() {
                 const ndsFoiz = Number(data.nds) || 0;
                 const ndsSumma = sum == null ? undefined : (sum * ndsFoiz) / 100;
                 const jami = sum == null ? undefined : sum + (ndsSumma || 0);
+                /* Buyurtmachi kontragentdan tanlangan bo'lsa: taraf nomi + rekvizit kartadan (matn). Platformadagi kompaniyaga AVTOMATIK
+                 * BOG'LANMAYDI: bog'lanish uni bitim tomoni qiladi (shartnomani ko'radi), bu faqat ongli taklif orqali bo'ladi. */
+                const zk = data.zakazchikId ? kontragentlar.find((k) => String(k.id) === String(data.zakazchikId)) : undefined;
                 const res = await sbT2ShartnomaSaqla({
-                  kompaniyaId: joriy!.id, raqam: data.raqam, nom: data.nom, taraf: data.taraf,
+                  kompaniyaId: joriy!.id, raqam: data.raqam, nom: data.nom, taraf: zk ? zk.nom : data.taraf,
                   summaBezNds: sum, nds: ndsSumma, jamiNdsBilan: jami, izoh: data.izoh,
+                  sana: /^\d{4}-\d{2}-\d{2}$/.test(String(data.sana ?? '')) ? String(data.sana) : undefined,
+                  ...(zk ? { zakazchik: { ...zakazchikRekvizitKontragentdan(zk), rahbar: zk.rahbar } } : {}),
                 });
                 if (!res.ok) throw new Error(res.error || t('Noma’lum xato'));
                 /* Obyekt(lar)ni bog'lash: tanlangan obyekt, yoki tanlangan loyihaning hamma obyekti. Natija aniq aytiladi. */

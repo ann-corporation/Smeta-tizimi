@@ -41,6 +41,7 @@ import { PriceResearchQueue } from '../../components/smeta-studio-workspace/Pric
 import { researchKey, retainResearch } from '../../components/smeta-studio-workspace/price-research-store';
 import { SummaYorliq } from '../../umumiy/ui/QiymatUchlik';
 import { bugunToshkent } from '../../lib/aosr-sana';
+import { keyingiProtokolRaqam, protokolRaqamSaqla } from '../../lib/narx-protokol-raqam';
 
 type UnitText = (code: string | null) => string | null;
 /** «… ПО ПРОЕКТУ» without the project's material is never priced by a guess. */
@@ -704,7 +705,13 @@ export function ResBosqichi({ doc, hisob, unitText, katalog, kompaniyaId, onBack
   katalog: StudioNormCatalog | null; kompaniyaId: number | null; onBack: () => void }) {
   const [xabar, setXabar] = useState('');
   const [tomonlar, setTomonlar, imzoTafsilot] = useHujjatTomonlari(kompaniyaId, doc.context.objectId ?? null);
-  const [protokol, setProtokol] = useState({ raqam: '1', sana: bugunToshkent() });
+  // Raqam: obyekt va yil bo'yicha keyingi bo'sh raqam (qo'lda yozilsa — o'sha); protokol chiqarilgach eslab qolinadi.
+  const [protokolQolda, setProtokolQolda] = useState<{ raqam: string | null; sana: string }>({ raqam: null, sana: bugunToshkent() });
+  const [protokolSaqlandi, setProtokolSaqlandi] = useState(0);
+  const protokolObyektId = doc.context.objectId ?? null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const protokolTaklif = useMemo(() => keyingiProtokolRaqam(protokolObyektId, protokolQolda.sana), [protokolObyektId, protokolQolda.sana, protokolSaqlandi]);
+  const protokol = { raqam: protokolQolda.raqam ?? protokolTaklif, sana: protokolQolda.sana };
   const yuklabBer = (bytes: Uint8Array, nom: string) => {
     downloadBlob(bytes, nom); // tizim imzosi shu yo'lda qo'yiladi
   };
@@ -726,6 +733,8 @@ export function ResBosqichi({ doc, hisob, unitText, katalog, kompaniyaId, onBack
         imzo: tomonlar, ustunNomlari: STUDIO_PROTOKOL_USTUNLARI, maqsad: STUDIO_PROTOKOL_MAQSADI });
       const tx = await tokenBilanBer(r.bytes, r.faylNomi, 'PROTOKOL_NARX', 'Протокол согласования цен');
       if (tx == null) return null;
+      protokolRaqamSaqla(protokolObyektId, protokol.sana, protokol.raqam);
+      setProtokolQolda((q) => ({ ...q, raqam: null })); setProtokolSaqlandi((n) => n + 1);
       const m = t('Narxlarni kelishish protokoli yuklandi: {n} pozitsiya. Ikki tomon imzosidan keyin kuchga kiradi.', { n: r.soni }) + (tx ? ` · ${tx}` : '');
       setXabar(m); return m;
     } catch { setXabar(t('Hujjat tayyorlanmadi. Qayta urinib ko‘ring.')); return null; }
@@ -788,8 +797,8 @@ export function ResBosqichi({ doc, hisob, unitText, katalog, kompaniyaId, onBack
       <p className="text-xs text-text-mute">{t('Har resurs: asos hujjatdagi narx (smeta birligida), smetaga qo‘yilgan kelishiladigan narx, og‘ish va obosnovaniye. Ikki tomon imzosi bilan.')}</p>
       <HujjatTomonlariPanel qiymat={tomonlar} onChange={setTomonlar} tafsilot={imzoTafsilot} />
       <div className="flex flex-wrap items-end gap-2">
-        <label className="text-xs">{t('Protokol raqami')}<input aria-label={t('Protokol raqami')} className="input mt-0.5 block h-8 w-24" value={protokol.raqam} onChange={e => setProtokol({ ...protokol, raqam: e.target.value })} /></label>
-        <label className="text-xs">{t('Sana')}<input aria-label={t('Protokol sanasi')} type="date" className="input mt-0.5 block h-8" value={protokol.sana} onChange={e => setProtokol({ ...protokol, sana: e.target.value || protokol.sana })} /></label>
+        <label className="text-xs">{t('Protokol raqami')}<input aria-label={t('Protokol raqami')} className="input mt-0.5 block h-8 w-24" value={protokol.raqam} onChange={e => setProtokolQolda({ ...protokolQolda, raqam: e.target.value })} /></label>
+        <label className="text-xs">{t('Sana')}<input aria-label={t('Protokol sanasi')} type="date" className="input mt-0.5 block h-8" value={protokol.sana} onChange={e => setProtokolQolda({ ...protokolQolda, sana: e.target.value || protokolQolda.sana })} /></label>
         <button type="button" className="fz-btn fz-btn--sm" onClick={() => void protokolYukla()}>{t('Протокол согласования цен (Excel)')}</button>
       </div>
     </section>

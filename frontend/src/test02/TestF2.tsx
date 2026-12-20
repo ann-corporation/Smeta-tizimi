@@ -22,6 +22,7 @@
  *
  * Bu sahifa hozircha FAQAT O'QIYDI. F2 import yo'li keyingi qadam.
  */
+import { bugungiOyToshkent } from '../lib/aosr-sana';
 import { useCallback, useEffect, useState } from 'react';
 import { matnSora } from '../umumiy/ui/Tasdiq';
 import { f2BekorXatoMatni } from '../lib/f2-bekor';
@@ -79,7 +80,7 @@ export default function TestF2() {
    * (t2_akt_yarat / tasdiqlash / bekor) tayyor va sinovdan o'tgan. */
   const [ochiq, setOchiq] = useState(false);
   const [tur, setTur] = useState<'fakt' | 'f2'>('fakt');
-  const [oy, setOy] = useState(() => new Date().toISOString().slice(0, 7));
+  const [oy, setOy] = useState(() => bugungiOyToshkent());
   const [raqam, setRaqam] = useState('');
   const [kiritilgan, setKiritilgan] = useState<Record<number, string>>({});
   const [yubor, setYubor] = useState(false);

@@ -8,6 +8,7 @@ import reestrJson from './qobiq-reestr.json';
 import { SAHIFALAR } from '../lib/reestr/sahifa';
 import { NAV_SAHIFALAR } from '../lib/nav/navReestr';
 import { sahifaKorinadi, type NavKontekst } from '../lib/nav/navFiltr';
+import { sozlamaOl, sozlamaYoz } from '../lib/sozlama/foydalanuvchi-sozlama';
 
 /** v3 (Variant A): 7 bo'lim. elgi — lucide nomi (ikonlar.ts / QIcons.kt); kim — ko'rinish qoidasi (bolimKorinish.ts); 	abbar:false — telefon tabbariga chiqmaydi. */
 export type QobiqBolimKod = 'bosh' | 'suhbat' | 'asboblar' | 'ai' | 'kompaniya' | 'pult' | 'men';
@@ -236,8 +237,15 @@ export function oxirgiYoz(uid: number | null | undefined, kid: number | null | u
   return r;
 }
 
+/** Oxirgi obyekt — YAGONA sozlama (`oxirgi_obyekt`, umumiy/kontekst/oxirgiObyekt.ts bilan bir xil yozuv): mahalliy darhol, server fonda. */
 export const oxirgiObyektOl = (uid: number | null | undefined, kid: number | null | undefined): number | null => {
-  const v = Number(xOl<unknown>(xKalit('oxirgi-obyekt', uid, kid), null));
-  return Number.isSafeInteger(v) && v > 0 ? v : null;
+  const v = sozlamaOl<{ objectId?: unknown }>(uid, kid, 'oxirgi_obyekt');
+  const id = Number(v?.objectId);
+  if (Number.isSafeInteger(id) && id > 0) return id;
+  const eski = Number(xOl<unknown>(xKalit('oxirgi-obyekt', uid, kid), null));   // eski mahalliy kalit: qiymat yo'qolmasin
+  return Number.isSafeInteger(eski) && eski > 0 ? eski : null;
 };
-export const oxirgiObyektYoz = (uid: number | null | undefined, kid: number | null | undefined, id: number): void => xYoz(xKalit('oxirgi-obyekt', uid, kid), id);
+export const oxirgiObyektYoz = (uid: number | null | undefined, kid: number | null | undefined, id: number): void => {
+  const v = sozlamaOl<{ objectId?: unknown; periodId?: unknown }>(uid, kid, 'oxirgi_obyekt');
+  sozlamaYoz(uid, kid, 'oxirgi_obyekt', { objectId: id, periodId: v?.objectId === id && typeof v.periodId === 'string' ? v.periodId : null });
+};

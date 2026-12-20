@@ -20,7 +20,7 @@ import { DebitorPanel } from './DebitorPanel';
 import { TolovZanjirPaneli } from './TolovZanjirPaneli';
 import { ZanjirChizigi } from '../components/ZanjirChizigi';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
-import { bugunToshkent } from '../../lib/aosr-sana';
+import { bugunToshkent, bugungiOyToshkent } from '../../lib/aosr-sana';
 
 const kirit = 'w-full rounded-md border border-border bg-surface px-2 py-1 text-[12.5px] text-text outline-none focus:border-accent';
 const yorliq = 'mb-1 block text-[11px] font-medium uppercase tracking-wide text-text-mute';
@@ -318,7 +318,7 @@ export function Qarzdorlik() {
     const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf as ArrayBuffer);
     const faylNomi = `ОБОСНОВАНИЕ_ЗАДОЛЖЕННОСТИ_${bugunToshkent()}.xlsx`;
     // Har hujjat token yechadi; bir xil mazmunni qayta yuklash bepul.
-    const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes, hujjat: 'QARZDORLIK', disk: diskJoy({ tur: 'qarzdorlik', kompaniyaId: kid, oy: new Date().toISOString().slice(0, 7), faylNomi }), sabab: 'Обоснование задолженности' }, () => {
+    const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes, hujjat: 'QARZDORLIK', disk: diskJoy({ tur: 'qarzdorlik', kompaniyaId: kid, oy: bugungiOyToshkent(), faylNomi }), sabab: 'Обоснование задолженности' }, () => {
       downloadBlob(bytes, faylNomi, undefined, { turi: 'qarzdorlik' });   // yagona yo'l: tizim imzosi + manba QR
     });
     toast(r.xabar, r.ok ? 'ok' : 'danger');
