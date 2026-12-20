@@ -38,6 +38,9 @@ describe('raqam-nazorat-matn', () => {
     expect(topilmaPul({ kod: 'qator_yigindi', holat: 'farq', miqdor: 240.5, asos: null })).toMatch(/^Tizimda .* so‘m ko‘p$/);
     expect(topilmaPul({ kod: 'qogoz_jami', holat: 'farq', miqdor: -240.5, asos: null })).not.toContain('-');
     expect(topilmaPul({ kod: 'resurs_norma', holat: 'farq', miqdor: 150, asos: null })).toMatch(/^Taxminiy ta’sir: /);
+    // ortiqcha va kam alohida, qisqartirilmaydi
+    const ikki = topilmaPul({ kod: 'resurs_norma', holat: 'farq', miqdor: 200, asos: null, tafsilot: { resurs_kop: 200, resurs_kam: -200 } });
+    expect(ikki).toMatch(/^Ortiqcha: .*200.* · kam: .*200/); expect(ikki).not.toContain('-');
     expect(topilmaHavola({ kod: 'qogoz_jami', akt_id: 9 }, 7)).toBe('/admin/f2-tarix?obyekt=7&akt=9');
     expect(topilmaHavola({ kod: 'f3_aktsiz', akt_id: null }, 7)).toBe('/admin/nakopitelniy?obyekt=7&f3=1');
   });

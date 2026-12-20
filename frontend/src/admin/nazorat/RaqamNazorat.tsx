@@ -33,10 +33,12 @@ function TopilmaQatori({ x, obyektId, obyektNom }: { x: RaqamTopilma; obyektId: 
         </div>
         <div className="text-[12.5px] text-text-dim break-words">{sababMatni(x.kod, x.sabab)}</div>
         {taxminiy && <div className="text-[12px] text-text-dim">{t('So‘m — hajm farqi × narx: taxminiy ta’sir, rasmiy summa emas.')}</div>}
+        {taxminiy && (x.tafsilot?.qogozda_ham_soni ?? 0) > 0 && <div className="text-[12px] text-text-dim">{t('Qog‘ozda ham shunday: imzolangan hujjat jami tizim bilan mos, lekin resurs yalpi faktdan hisoblangan.')}</div>}
+        {x.kod === 'resurs_norma' && (x.tafsilot?.normasiz_soni ?? 0) > 0 && <div className="text-[12px] text-text-dim">{t('{n} ta resursda norma yo‘q', { n: x.tafsilot?.normasiz_soni })}</div>}
         {(x.soni ?? 0) > 0 && <div className="text-[12.5px] text-text-dim">{t('{n} ta qator/yozuv', { n: x.soni ?? 0 })}{(x.taqqoslanmadi ?? 0) > 0 ? ` · ${t('{n} tasi solishtirilmadi', { n: x.taqqoslanmadi ?? 0 })}` : ''}</div>}
       </div>
       <div className="mt-auto flex items-center justify-between gap-2" data-testid="raqam-topilma-past">
-        {malumot ? <span className="fz-chip">{t('Ma’lumot')}</span> : <span className={`fz-chip ${farq ? 'fz-chip--warn' : ''}`}>{farq ? topilmaPul(x) : t('Solishtirib bo‘lmadi')}</span>}
+        {malumot ? <span className="fz-chip">{t('Ma’lumot')}</span> : <span className={`fz-chip ${farq ? 'fz-chip--warn' : ''}`}>{farq ? topilmaPul(x as RaqamTopilma) : t('Solishtirib bo‘lmadi')}</span>}
         <Link className="fz-btn fz-btn--sm shrink-0" to={topilmaHavola(x, obyektId)}>{topilmaTugma(x)}</Link>
       </div>
     </li>

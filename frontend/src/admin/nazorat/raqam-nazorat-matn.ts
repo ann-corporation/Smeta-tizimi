@@ -59,14 +59,17 @@ export function sababMatni(kod: string, sabab: string | null): string {
     case 'qogoz_masshtab': return t('Qog‘oz jami boshqa o‘lchovda (masshtab): solishtirib bo‘lmadi.');
     case 'reestr_farq': return t('Imzolangan reestrdagi jami bilan tizim jami boshqa.');
     case 'reestr_yoq': return t('Bu akt reestrda topilmadi: solishtirib bo‘lmadi.');
+    case 'reestr_avto': return t('Reestr yozuvini tizimning o‘zi hisoblab yozgan: u mustaqil dalil emas, solishtirib bo‘lmadi.');
+    case 'saqlangan_hosila': return t('Saqlangan jami hujjatdan emas, tizim hisobidan yozilgan: mustaqil dalil emas, solishtirib bo‘lmadi.');
+    case 'resurs_norma_yoq': return t('Resursda norma yo‘q: ish hajmi × norma bilan solishtirib bo‘lmadi.');
     case 'bekor_akt_reestrda_faol': return t('Akt bekor qilingan, reestrda esa hali faol turibdi.');
     case 'jami_toliq_emas': return t('Narxi yo‘q qatorlar jamiga kirmagan (nol emas, noma’lum): jami to‘liq emas.');
     case 'foiz_nomalum_nol_olingan': return t('Ba’zi foizlar noma’lum edi va nol deb olingan.');
     case 'effektiv_foiz_yozilgan': return t('Foiz shartnomadan emas, jamidan teskari hisoblab yozilgan.');
     case 'saqlangan_farq': return t('Aktda saqlangan podval jami hozirgi hisobdan boshqa.');
-    case 'resurs_norma_farq': return t('Resurs hajmi shu aktdagi ish hajmi × norma dan boshqa (masalan, ish hajmi kamaytirilgan, resurs eski hajmda qolgan). Zamena, t·km va qo‘lda o‘zgartirilgan norma hisobga olinmagan.');
+    case 'resurs_norma_farq': return t('Resurs hajmi shu aktdagi ish hajmi × norma dan boshqa (masalan, ish hajmi kamaytirilgan, resurs eski hajmda qolgan). Zamena va t·km qatorlari solishtirilmagan; qo‘lda o‘zgartirilgan norma ajratilmaydi.');
     case 'resurs_ish_yoq': return t('Resursning ishi aktda yo‘q: solishtirib bo‘lmadi.');
-    case 'resurs_istisno': return t('Faqat zamena, t·km yoki qo‘lda o‘zgartirilgan resurslar bor: oddiy norma tekshiruvi qo‘llanmaydi.');
+    case 'resurs_istisno': return t('Faqat zamena yoki t·km resurslari bor: oddiy norma tekshiruvi qo‘llanmaydi.');
     case 'takror_gumon': return t('Boshqa aktda xuddi shu qatorlar soni va xuddi shu jami bor. Bu faqat gumon.');
     case 'f3_aktsiz': return t('F-3 ning jami qaysi aktlardan yig‘ilgani ko‘rinmaydi.');
     case 'f3_summa_farq': return t('F-3 dagi bajarilgan jami bog‘langan aktlar jamiga teng emas.');
@@ -89,7 +92,15 @@ export function sababMatni(kod: string, sabab: string | null): string {
 /** Qatordagi pul: «Farq: N so‘m» yoki asos (xavf ostidagi summa). Noma’lum — «—». */
 const TIZIM_FARQI = new Set(['qator_yigindi', 'qogoz_jami', 'reestr_jami', 'saqlangan_podval']); // miqdor = tizim − (qatorlar | qog‘oz | reestr | saqlangan)
 const TAXMINIY = new Set(['resurs_norma', 'kum_fakt', 'kum_smeta']); // hajm farqi × narx: taxminiy ta’sir, rasmiy summa emas
-export function topilmaPul(x: Pick<RaqamTopilma, 'kod' | 'miqdor' | 'asos' | 'holat'>): string {
+export function topilmaPul(x: Pick<RaqamTopilma, 'kod' | 'miqdor' | 'asos' | 'holat'> & { tafsilot?: Record<string, any> }): string { // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (x.kod === 'resurs_norma' && x.tafsilot) {
+    // ortiqcha va kam ALOHIDA (o‘zaro qisqartirilmaydi); ikkalasi ham taxminiy ta’sir
+    const kop = raqamSon(x.tafsilot.resurs_kop), kam = raqamSon(x.tafsilot.resurs_kam);
+    const qismlar: string[] = [];
+    if (kop != null && kop > 0) qismlar.push(t('Ortiqcha: {n} so‘m', { n: pulMatni(kop) }));
+    if (kam != null && kam < 0) qismlar.push(t('kam: {n} so‘m', { n: pulMatni(Math.abs(kam)) }));
+    if (qismlar.length) return qismlar.join(' · ');
+  }
   const m = raqamSon(x.miqdor);
   if (m != null) {
     const n = pulMatni(Math.abs(m));
@@ -144,11 +155,12 @@ export function aktQogozMatni(h: AktQogoz): string {
 /** Obyekt jami satri. «Hammasi mos» faqat bitta aktda ham farq/solishtirilmagan bo‘lmaganda. */
 export function jamiMatni(j: RaqamJami): { matn: string; yashil: boolean } {
   if (j.aktlar === 0) return { matn: t('Tekshiradigan F-2 akt yo‘q'), yashil: false };
-  const yashil = j.aktlar_farq === 0 && j.aktlar_solishtirib_bolmadi === 0 && j.topilma_soni === 0 && j.solishtirilmagan_soni === 0;
+  const yashil = j.aktlar_farq === 0 && j.aktlar_solishtirib_bolmadi === 0 && j.topilma_soni === 0 && j.solishtirilmagan_soni === 0 && !(j.normasiz_resurs_soni ?? 0);
   return {
     yashil,
     matn: t('{n} ta akt tekshirildi: {a} mos, {b} farq, {c} solishtirib bo‘lmadi', { n: j.aktlar, a: j.aktlar_mos, b: j.aktlar_farq, c: j.aktlar_solishtirib_bolmadi })
       + (j.topilma_soni > j.aktlar_farq ? ` · ${t('ro‘yxatda {n} ta topilma: bitta aktda bir nechta farq bo‘lishi mumkin', { n: j.topilma_soni })}` : '')
-      + (j.malumot_soni ?` · ${t('{n} ta ma’lumot', { n: j.malumot_soni })}` : ''),
+      + (j.normasiz_resurs_soni ? ` · ${t('{n} ta resursda norma yo‘q', { n: j.normasiz_resurs_soni })}` : '')
+      + (j.malumot_soni ?` ·${t('{n} ta ma’lumot', { n: j.malumot_soni })}` : ''),
   };
 }
