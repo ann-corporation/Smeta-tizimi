@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { forwardRef, useEffect, useId, useRef, useState } from 'react';
 import { t } from '../../i18n/til';
 import type { NormWork } from '../../lib/catalog-extraction/norm-catalog';
@@ -61,6 +62,7 @@ export const QuickEntry = forwardRef<HTMLInputElement, {
   }
   const open = result.rows.length > 0;
   return <div className="studio-quick relative">
+    <Plus aria-hidden="true" className="studio-quick__icon" />
     <input ref={ref} className="input w-full" role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
       aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined} aria-label={t('Tezkor kiritish')} autoComplete="off" disabled={busy}
       placeholder={t('Shifr yoki so‘z yozing — Enter qo‘shadi (Alt+N)')} value={text}

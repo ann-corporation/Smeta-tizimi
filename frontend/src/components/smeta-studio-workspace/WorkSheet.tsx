@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import { RowOrderControls } from '../row-order/RowOrderControls';
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { t } from '../../i18n/til';
@@ -127,7 +128,8 @@ export function WorkSheet({doc,calculation,command,onWork,onSelect,renderDetails
     batch(commands);
   }
   return <section ref={keyboardRoot} tabIndex={docked ? 0 : undefined} className={`karta min-w-0 space-y-3 p-3 ${docked ? 'studio-worksheet' : ''}`} aria-label={t('Smeta ishlar jadvali')} onCopy={e=>copyRows(e,false)} onCut={e=>copyRows(e,true)} onPaste={pasteRows} onKeyDown={e=>{if(!docked || !(e.target instanceof HTMLElement) || e.target.closest('input,textarea,select') || !['ArrowUp','ArrowDown'].includes(e.key))return;const position=filtered.findIndex(w=>w.id===activeWorkId);const next=filtered[Math.max(0,Math.min(filtered.length-1,position+(e.key==='ArrowDown' ? 1 : -1)))];if(next){e.preventDefault();keyboardRoot.current?.focus({preventScroll:true});onWork(next.id);}}}>
-    <div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold">{t('Ishlar va hajmlar')}</h2><input className="input ml-auto w-64 studio-search" aria-label={t('Jadvaldan qidirish')} placeholder={t('Shifr, ish yoki bo‘limdan qidirish')} value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}} /></div>
+    {quickCatalog && onQuickAdd && <QuickEntry ref={quickInput} catalog={quickCatalog} onPick={quickPick} companyId={doc.context.companyId} />}
+    <div className="studio-sheet-head flex flex-wrap items-center gap-2"><h2 className="font-semibold">{t('Ishlar va hajmlar')}</h2><label className="studio-filter relative ml-auto"><Search aria-hidden="true" className="studio-filter__icon" /><input className="input w-64 studio-search" aria-label={t('Jadvaldan qidirish')} placeholder={t('Jadvalni filtrlash: shifr, ish yoki bo‘lim')} value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}} /></label></div>
     <p className="text-xs text-text-dim studio-hint">{t('Hajmni satrda tahrirlang. Bir nechta ishni belgilang va bitta amal bilan o‘zgartiring.')} {t('Enter — keyingi hajm, Shift+Enter — oldingi, Esc — kiritishni bekor qilish.')}</p>
     <p className="sr-only">{t('Ctrl+C, Ctrl+X, Ctrl+V — belgilangan ishlarni nusxalash, qirqish va faol qatordan keyin qo‘yish.')}</p>
     {Boolean(ids.length) && <div className="studio-bulk">
@@ -141,7 +143,6 @@ export function WorkSheet({doc,calculation,command,onWork,onSelect,renderDetails
       <button className="fz-btn fz-btn--sm" disabled={!doc.sections[destination]} onClick={()=>batch(ids.filter(id=>doc.occurrences[id].sectionId!==destination).map(id=>({type:'MOVE_OCCURRENCE',occurrenceId:id,sectionId:destination})))}>{t('Ko‘chirish')}</button>
       <button className="fz-btn fz-btn--sm" onClick={()=>batch(ids.map(id=>({type:'REMOVE_OCCURRENCE',occurrenceId:id})))}>{t('Tanlangan ishlarni olib tashlash')}</button>
     </div>}
-    {quickCatalog && onQuickAdd && <QuickEntry ref={quickInput} catalog={quickCatalog} onPick={quickPick} companyId={doc.context.companyId} />}
     <VolumesPanel doc={doc} command={command} />
     {message && <p role="status" className="text-xs text-accent">{message}</p>}
     <div className="overflow-x-auto fz-table-wrap"><table className="fz-table"><thead><tr>

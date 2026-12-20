@@ -130,5 +130,9 @@
   "obyektdan": {
     "ru": "из объекта",
     "en": "from the object"
+  },
+  "Jadvalni filtrlash: shifr, ish yoki bo‘lim": {
+    "ru": "Фильтр таблицы: шифр, работа или раздел",
+    "en": "Filter the table: code, work or section"
   }
 }
