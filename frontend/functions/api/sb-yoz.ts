@@ -4185,22 +4185,6 @@ export const onRequestPost: PagesFunction<{
         });
       } catch { /* sana keyin ham kiritiladi */ }
     }
-    /* To'lov chegarasi (20270212010400): to'lov AYNAN avvalgidek saqlanadi; qoldiqdan oshsa yoki dublikat bo'lsa javobga ixtiyoriy
-       `ogohlantirish` qo'shiladi. Funksiya yo'q (migratsiya qo'llanmagan) yoki xato - to'lov va javob o'zgarmaydi. Rad etish YO'Q (avans qonuniy). */
-    if (amal === 'tolov_yoz' && natija?.ok === true && natija.ogohlantirish === undefined
-        && Number.isSafeInteger(Number(natija.tolov_id)) && Number.isSafeInteger(Number((yuk as Record<string, unknown>).p_kompaniya_id)) && sess.foydalanuvchi_id) {
-      try {
-        const og = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/t2_tolov_ogoh_v1', {
-          method: 'POST',
-          headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: Number((yuk as Record<string, unknown>).p_kompaniya_id), p_tolov_id: Number(natija.tolov_id) }),
-        });
-        if (og.ok) {
-          const o = await og.json() as { ok?: boolean; ogohlantirish?: unknown };
-          if (o?.ok === true && o.ogohlantirish && typeof o.ogohlantirish === 'object') natija = { ...natija, ogohlantirish: o.ogohlantirish };
-        }
-      } catch { /* ogohlantirish ixtiyoriy */ }
-    }
     return Response.json({ ...natija, amal, ms: Date.now() - t0 });
 
   } catch (err: unknown) {

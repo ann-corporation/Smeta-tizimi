@@ -1,4 +1,4 @@
--- Rollback 20270212010400_t2_tolov_chegara_ogoh_v1: t2_zakazchik_tolov_yoz_v1 eski tanasi aynan (20270212001100); yangi yordamchilar olib tashlanadi.
+-- Rollback 20270212010400_t2_tolov_chegara_ogoh_v1: t2_zakazchik_tolov_yoz_v1 eski tanasi aynan (20270212001100) va t2_tolov_yoz prod tanasi aynan; yangi yordamchilar olib tashlanadi.
 -- Ma'lumot o'zgarmaydi (hech narsa yozilmagan).
 begin;
 create or replace function public.t2_zakazchik_tolov_yoz_v1(
@@ -38,6 +38,46 @@ begin
   returning id into v_id;
   return jsonb_build_object('ok', true, 'id', v_id, 'holat', 'xabar');
 end $$;
+CREATE OR REPLACE FUNCTION public.t2_tolov_yoz(p_shartnoma_id bigint, p_summa numeric, p_tur text DEFAULT 'tolov'::text, p_sana date DEFAULT NULL::date, p_obyekt_id bigint DEFAULT NULL::bigint, p_izoh text DEFAULT NULL::text, p_operation_id uuid DEFAULT NULL::uuid, p_kompaniya_id bigint DEFAULT NULL::bigint, p_manba text DEFAULT 'frontend'::text, p_kim text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v_komp bigint; v_id bigint; v_bor bigint;
+begin
+  if p_operation_id is not null then
+    select id into v_bor from t2_tolov where operation_id = p_operation_id;
+    if found then
+      return jsonb_build_object('ok', true, 'takror', true, 'tolov_id', v_bor);
+    end if;
+  end if;
+
+  if p_summa is null or p_summa = 0 then
+    return jsonb_build_object('ok', false, 'sabab', 'summa', 'xabar', 'Summa 0 yoki bo''sh bo''lishi mumkin emas');
+  end if;
+  if p_tur not in ('avans','tolov','qaytarim') then
+    return jsonb_build_object('ok', false, 'sabab', 'tur', 'xabar', 'tur: avans|tolov|qaytarim');
+  end if;
+  if not exists (select 1 from t2_shartnoma where id = p_shartnoma_id) then
+    return jsonb_build_object('ok', false, 'sabab', 'shartnoma', 'xabar', 'Shartnoma topilmadi');
+  end if;
+
+  v_komp := p_kompaniya_id;
+  if v_komp is null then select id into v_komp from t2_kompaniya order by id limit 1; end if;
+
+  perform t2_manba_belgila(case when p_manba in
+    ('frontend','sheets','baza','import','markirovka','narxlash','rollup','ai','kopruk')
+    then p_manba else 'frontend' end);
+
+  insert into t2_tolov (kompaniya_id, shartnoma_id, obyekt_id, sana, summa, tur, izoh,
+                        operation_id, kim)
+  values (v_komp, p_shartnoma_id, p_obyekt_id, coalesce(p_sana, current_date),
+          p_summa, p_tur, p_izoh, p_operation_id, p_kim)
+  returning id into v_id;
+
+  return jsonb_build_object('ok', true, 'takror', false, 'tolov_id', v_id);
+end $function$;;
+
 drop function if exists public.t2_tolov_ogoh_v1(bigint, bigint, bigint);
 drop function if exists public._t2_tomon_tolov_ogoh_v1(bigint);
 drop function if exists public._t2_tolov_ogoh_v1(bigint);

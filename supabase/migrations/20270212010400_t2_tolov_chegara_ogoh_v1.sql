@@ -23,8 +23,8 @@
 --
 -- QAYSI YO'LLAR QOPLANADI:
 --   1) t2_zakazchik_tolov_yoz_v1 (buyurtmachi to'lov xabari) - shu migratsiyada almashtiriladi (javobga 'ogohlantirish').
---   2) t2_tolov_yoz (qo'lda to'lov: buyurtmachi to'lovi VA subpudratchiga to'lov) - tanasi repoda YO'Q (asos sxemadan oldingi), shuning uchun
---      almashtirilmaydi; shlyuz (sb-yoz 'tolov_yoz') saqlangandan KEYIN yangi t2_tolov_ogoh_v1 ni chaqiradi (funksiya yo'q yoki xato - to'lov va javob o'zgarmaydi).
+--   2) t2_tolov_yoz (qo'lda to'lov: buyurtmachi to'lovi VA subpudratchiga to'lov) - prod tanasi (md5 yuqorida) shu migratsiyada almashtiriladi:
+--      javobga ixtiyoriy 'ogohlantirish' (takror operation_id da qaytmaydi). Shlyuzda alohida chaqiruv YO'Q.
 --   QOPLANMAGAN: t2_tomon_tolov_qaror_v1 (tasdiq), t2_sverka_import_v1 (to'plam), t2_bux_bank_qabul_v1, t2_sotuv_tolov_yoz_v1 (uy sotish bitimi).
 --   Token/obuna to'lovlari (t2_token_*, t2_tolov_sorov) umuman tegilmaydi.
 -- Qo'llashdan oldin t2_zakazchik_tolov_yoz_v1 tanasi (md5) tekshiriladi; mos kelmasa to'xtaydi. BEGIN/COMMIT: faylning o'zida.
@@ -40,6 +40,11 @@ begin
   -- Egasi: prod md5 ni shu yerga yozing. Hozir: repodagi eng oxirgi ta'rif (20270212001100) md5 si.
   if v_h is distinct from '9b9ac82fa02a58ae8f6bb1cb25b9eb9e' then
     raise exception 'TOLOV_CHEGARA: t2_zakazchik_tolov_yoz_v1 kutilgan ta''rifda emas (%) - rollback ni yangilamasdan qo''llanmaydi', v_h;
+  end if;
+  select md5(regexp_replace(substring(pg_get_functiondef(p.oid) from '\$[a-z_]*\$(.*)\$[a-z_]*\$'), '\s+', '', 'g')) into v_h
+    from pg_proc p where p.oid = to_regprocedure('public.t2_tolov_yoz(bigint,numeric,text,date,bigint,text,uuid,bigint,text,text)');
+  if v_h is distinct from '2f11be9e7e7b8b5f839fd025970290d5' then
+    raise exception 'TOLOV_CHEGARA: t2_tolov_yoz kutilgan ta''rifda emas (%) - rollback ni yangilamasdan qo''llanmaydi', v_h;
   end if;
 end $pre$;
 
@@ -193,6 +198,50 @@ begin
   v_o := public._t2_tomon_tolov_ogoh_v1(v_id);
   return jsonb_build_object('ok', true, 'id', v_id, 'holat', 'xabar') || case when v_o is null then '{}'::jsonb else jsonb_build_object('ogohlantirish', v_o) end;
 end $$;
+
+-- 6b. t2_tolov_yoz (prod ta'rifi, md5 yuqorida): tana, imzo, search_path (SECURITY INVOKER), grantlar o'zgarmaydi; faqat javobga 'ogohlantirish'.
+CREATE OR REPLACE FUNCTION public.t2_tolov_yoz(p_shartnoma_id bigint, p_summa numeric, p_tur text DEFAULT 'tolov'::text, p_sana date DEFAULT NULL::date, p_obyekt_id bigint DEFAULT NULL::bigint, p_izoh text DEFAULT NULL::text, p_operation_id uuid DEFAULT NULL::uuid, p_kompaniya_id bigint DEFAULT NULL::bigint, p_manba text DEFAULT 'frontend'::text, p_kim text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v_komp bigint; v_id bigint; v_bor bigint; v_o jsonb;
+begin
+  if p_operation_id is not null then
+    select id into v_bor from t2_tolov where operation_id = p_operation_id;
+    if found then
+      return jsonb_build_object('ok', true, 'takror', true, 'tolov_id', v_bor);
+    end if;
+  end if;
+
+  if p_summa is null or p_summa = 0 then
+    return jsonb_build_object('ok', false, 'sabab', 'summa', 'xabar', 'Summa 0 yoki bo''sh bo''lishi mumkin emas');
+  end if;
+  if p_tur not in ('avans','tolov','qaytarim') then
+    return jsonb_build_object('ok', false, 'sabab', 'tur', 'xabar', 'tur: avans|tolov|qaytarim');
+  end if;
+  if not exists (select 1 from t2_shartnoma where id = p_shartnoma_id) then
+    return jsonb_build_object('ok', false, 'sabab', 'shartnoma', 'xabar', 'Shartnoma topilmadi');
+  end if;
+
+  v_komp := p_kompaniya_id;
+  if v_komp is null then select id into v_komp from t2_kompaniya order by id limit 1; end if;
+
+  perform t2_manba_belgila(case when p_manba in
+    ('frontend','sheets','baza','import','markirovka','narxlash','rollup','ai','kopruk')
+    then p_manba else 'frontend' end);
+
+  insert into t2_tolov (kompaniya_id, shartnoma_id, obyekt_id, sana, summa, tur, izoh,
+                        operation_id, kim)
+  values (v_komp, p_shartnoma_id, p_obyekt_id, coalesce(p_sana, current_date),
+          p_summa, p_tur, p_izoh, p_operation_id, p_kim)
+  returning id into v_id;
+
+  -- 20270212010400: saqlash yuqorida o'zgarishsiz; faqat YANGI saqlangan to'lov uchun ixtiyoriy ogohlantirish (takror operation_id yuqorida qaytadi - ogohlantirishsiz).
+  v_o := public._t2_tolov_ogoh_v1(v_id);
+  return jsonb_build_object('ok', true, 'takror', false, 'tolov_id', v_id)
+         || case when v_o is null then '{}'::jsonb else jsonb_build_object('ogohlantirish', v_o) end;
+end $function$;;
 
 -- 7. Ruxsatlar: faqat service_role.
 revoke all on function public._t2_tolov_ogoh_qur_v1(text, numeric, numeric, numeric, bigint, text) from public, anon, authenticated;
