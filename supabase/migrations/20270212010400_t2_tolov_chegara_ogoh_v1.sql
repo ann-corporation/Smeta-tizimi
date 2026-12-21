@@ -263,9 +263,9 @@ grant execute on function public._t2_shartnoma_jami_qqs_v1(bigint) to service_ro
 grant execute on function public._t2_tolov_ogoh_v1(bigint) to service_role;
 grant execute on function public.t2_tolov_ogoh_v1(bigint, bigint, bigint) to service_role;
 grant execute on function public._t2_tomon_tolov_ogoh_v1(bigint) to service_role;
-comment on function public.t2_tolov_ogoh_v1(bigint, bigint, bigint) is 'versiya: tarix - t2_qator o''qilmaydi. To''lov chegarasi ogohlantirishi (rad etmaydi), faqat o''qish.';
-comment on function public._t2_tolov_ogoh_v1(bigint) is 'versiya: tarix - t2_qator o''qilmaydi.';
-comment on function public._t2_tomon_tolov_ogoh_v1(bigint) is 'versiya: tarix - t2_qator o''qilmaydi.';
-comment on function public._t2_shartnoma_jami_qqs_v1(bigint) is 'versiya: tarix - t2_qator o''qilmaydi.';
+comment on function public.t2_tolov_ogoh_v1(bigint, bigint, bigint) is 'versiya: tarix - smeta qatorlari o''qilmaydi. To''lov chegarasi ogohlantirishi (rad etmaydi), faqat o''qish.';
+comment on function public._t2_tolov_ogoh_v1(bigint) is 'versiya: tarix - smeta qatorlari o''qilmaydi.';
+comment on function public._t2_tomon_tolov_ogoh_v1(bigint) is 'versiya: tarix - smeta qatorlari o''qilmaydi.';
+comment on function public._t2_shartnoma_jami_qqs_v1(bigint) is 'versiya: tarix - smeta qatorlari o''qilmaydi.';
 
 commit;
