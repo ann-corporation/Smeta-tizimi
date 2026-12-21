@@ -137,6 +137,28 @@ function varaqYasa(tur: ShablonTuri, k: ShablonKirish): RasmiyVaraq {
     nuq.forEach((q, i) => v.blok([{ c1: 0, c2: 3, matn: `${i + 1}. ${q.matn}${bosh(q.joy) ? ` (${q.joy})` : ''}${sanaRu(q.muddat) ? `; срок устранения: ${sanaRu(q.muddat)}` : ''}`, tur: 'qiymat' }]));
     return v;
   }
+  if (tur === 'nuqson_dalolatnoma' && k.defektQatorlar) {
+    // Ta'mirlash ishlari defekt akti: smeta ishlaridan (nom, birlik, hajm) + bir marta yozilgan nuqson matni. Narx yo'q. Normativ asos o'ylab topilmaydi.
+    const v = new RasmiyVaraq({
+      nom: n.varaq, kattaHarf: false, sarlavha, yonalish: 'landscape',
+      ostSarlavha: ['(ведомость дефектов и перечень работ по их устранению)'],
+      titul: umumiyTitul(k, [
+        ['Заказчик:', bosh(k.zakazchik)], ['Подрядчик:', bosh(k.pudratchi)], ['Технический надзор:', bosh(k.texnadzor)],
+        ['Адрес объекта:', bosh(k.manzil)], ['Договор подряда:', bosh(k.shartnoma)],
+      ]),
+      ustunlar: [ustun('№ п/п', 6, 'tartib'), ustun('Наименование конструкции, помещения', 24), ustun('Выявленный дефект', 30), ustun('Рекомендуемые работы', 30),
+        ustun('Ед. изм.', 8, 'birlik'), ustun('Кол-во', 10, 'hajm'), ustun('Примечание', 16)],
+    });
+    for (const q of k.defektQatorlar) v.qator('oddiy', [null, bosh(q.nom), bosh(q.nuqson), bosh(q.tavsiya), bosh(q.birlik), q.hajm ?? null, bosh(q.izoh)]);
+    if (!k.defektQatorlar.length) v.qator('oddiy', [null, null, null, null, null, null, null]);
+    v.bosh();
+    v.blok([{ c1: 0, c2: 6, matn: 'Комиссия в составе:', tur: 'qalin' }]);
+    const komissiya = (k.komissiya ?? []).filter((q) => bosh(q.nom));
+    if (!komissiya.length) v.blok([{ c1: 0, c2: 6, matn: '____________________', tur: 'qiymat' }]);
+    komissiya.forEach((q, i) => v.blok([{ c1: 0, c2: 6, matn: `${i + 1}. ${[bosh(q.lavozim), q.nom.trim()].filter(Boolean).join(', ')}${bosh(q.tashkilot) ? ` (${q.tashkilot!.trim()})` : ''}`, tur: 'qiymat' }]));
+    v.blok([{ c1: 0, c2: 6, matn: `Заключение: ${bosh(k.xulosa) ?? '____________________'}`, tur: 'qalin' }]);
+    return v;
+  }
   if (tur === 'nuqson_dalolatnoma') {
     const v = new RasmiyVaraq({
       nom: n.varaq, kattaHarf: false, sarlavha, yonalish: 'portrait',
