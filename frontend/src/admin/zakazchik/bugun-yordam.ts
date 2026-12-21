@@ -3,7 +3,9 @@
  * ma'lum qiymatlardan, nechta noma'lum qolgani alohida aytiladi. Qarz serverda hisoblanadi (F3 - to'langan) — bu yerda qayta hisoblanmaydi.
  */
 import { yaxlit2 } from '../../lib/hisob-yadro';
-import type { Bugun, BugunKutayotgan, BugunObyekt } from '../../api/t2-tomon';
+import { t } from '../../i18n/til';
+import { qisqaSumma } from '../../api/t2-mutaxassis';
+import type { Bugun, BugunKutayotgan, BugunObyekt, TolovOgohlantirish } from '../../api/t2-tomon';
 
 export type NullJami = { summa: number | null; nomalum: number };
 
@@ -70,5 +72,21 @@ export function etiborBelgisi(o: BugunObyekt): 'qarz' | 'qaror' | 'murojaat' | n
   if (o.kutayotgan_taqdim > 0) return 'qaror';
   if (o.qarz != null && o.qarz > 0) return 'qarz';
   if (o.ochiq_murojaat > 0) return 'murojaat';
+  return null;
+}
+
+/** To'lov chegarasi ogohlantirishi (formada, saqlashdan OLDIN): qarz allaqachon yuklangan (BugunObyekt.qarz, QQS bilan) - qayta so'rov yo'q.
+ *  Faqat ogohlantiradi, saqlashni to'smaydi (avans va ortiqcha to'lov qonuniy). qarz null = noma'lum -> taqqoslanmaydi (0 emas). */
+export type TolovOgoh = { tur: 'oshiq'; qarz: number; summa: number } | { tur: 'nomalum' } | null;
+export function tolovOgoh(qarz: number | null | undefined, summa: number): TolovOgoh {
+  if (!Number.isFinite(summa) || summa <= 0) return null;
+  if (qarz == null || !Number.isFinite(qarz)) return { tur: 'nomalum' };
+  return summa > qarz ? { tur: 'oshiq', qarz, summa } : null;
+}
+/** Saqlangandan keyingi javobdagi `ogohlantirish` -> bitta qisqa qator (null = jim). Saqlash allaqachon bo'lgan; bu faqat eslatma. */
+export function ogohQatori(o: TolovOgohlantirish | null | undefined): string | null {
+  if (!o) return null;
+  if (o.oshiq) return t('Qoldiq {q}, siz {s} kiritdingiz ({o} ortiqcha)', { q: qisqaSumma(o.oshiq.qoldiq_oldin), s: qisqaSumma(o.oshiq.yangi), o: qisqaSumma(o.oshiq.ortiqcha) });
+  if (o.dublikat) return t('xuddi shunday to‘lov (bir xil summa va sana) allaqachon yozilgan');
   return null;
 }
