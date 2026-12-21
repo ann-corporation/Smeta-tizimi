@@ -4,7 +4,7 @@
  */
 import { yaxlit2 } from '../../lib/hisob-yadro';
 import { t } from '../../i18n/til';
-import { qisqaSumma } from '../../api/t2-mutaxassis';
+import { pulMatni } from '../../lib/format-yagona';
 import type { Bugun, BugunKutayotgan, BugunObyekt, TolovOgohlantirish } from '../../api/t2-tomon';
 
 export type NullJami = { summa: number | null; nomalum: number };
@@ -86,7 +86,7 @@ export function tolovOgoh(qarz: number | null | undefined, summa: number): Tolov
 /** Saqlangandan keyingi javobdagi `ogohlantirish` -> bitta qisqa qator (null = jim). Saqlash allaqachon bo'lgan; bu faqat eslatma. */
 export function ogohQatori(o: TolovOgohlantirish | null | undefined): string | null {
   if (!o) return null;
-  if (o.oshiq) return t('Qoldiq {q}, siz {s} kiritdingiz ({o} ortiqcha)', { q: qisqaSumma(o.oshiq.qoldiq_oldin), s: qisqaSumma(o.oshiq.yangi), o: qisqaSumma(o.oshiq.ortiqcha) });
+  if (o.oshiq) return t('Qoldiq {q}, siz {s} kiritdingiz ({o} ortiqcha)', { q: pulMatni(o.oshiq.qoldiq_oldin), s: pulMatni(o.oshiq.yangi), o: pulMatni(o.oshiq.ortiqcha) });
   if (o.dublikat) return t('xuddi shunday to‘lov (bir xil summa va sana) allaqachon yozilgan');
   return null;
 }

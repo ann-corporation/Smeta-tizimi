@@ -83,4 +83,5 @@ drop function if exists public._t2_tomon_tolov_ogoh_v1(bigint);
 drop function if exists public._t2_tolov_ogoh_v1(bigint);
 drop function if exists public._t2_shartnoma_jami_qqs_v1(bigint);
 drop function if exists public._t2_tolov_ogoh_qur_v1(text, numeric, numeric, numeric, bigint, text);
+drop function if exists public._t2_pul_matn_v1(numeric);
 commit;

@@ -45,8 +45,8 @@ describe('TolovXabariYozish: saqlashdan OLDIN ogohlantirish, tugma yoqilgan qola
     expect(screen.queryByRole('status')).toBeNull();
     fireEvent.change(summa, { target: { value: '125000000' } });
     const qator = await screen.findByRole('status');
-    expect(qator.textContent).toMatch(/12,5 mln/);
-    expect(qator.textContent).toMatch(/125 mln/);
+    expect(qator.textContent).toMatch(/12\s500\s000/);
+    expect(qator.textContent).toMatch(/125\s000\s000/);
     const tugma = screen.getByRole('button', { name: /Xabar yuborish/ }) as HTMLButtonElement;
     expect(tugma.disabled).toBe(false);
     fireEvent.click(tugma);
@@ -61,6 +61,18 @@ describe('TolovXabariYozish: saqlashdan OLDIN ogohlantirish, tugma yoqilgan qola
     rerender(<TolovXabariYozish kompaniyaId={5} obyektlar={[ob({ qarz: null })]} tanlangan={1} onOzgardi={() => {}} />);
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: '999000000' } });
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('toast xom server xabarini emas, formatlangan sonlarni ko‘rsatadi', async () => {
+    m.tolovXabarYoz.mockResolvedValue({ ok: true, natija: { id: 3, holat: 'xabar', ogohlantirish: { oshiq: { asos: 'forma3', jami_qqs_bilan: 2295761000, oldingi_tolangan: 0, yangi: 999999999999, qoldiq_oldin: 2295761000, ortiqcha: 997704238999, xabar: 'Qoldiq 2295761000.00, siz 999999999999 kiritdingiz (997704238999.00 ortiqcha)' } } } });
+    render(<TolovXabariYozish kompaniyaId={5} obyektlar={[ob()]} tanlangan={1} onOzgardi={() => {}} />);
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: '5000' } });
+    fireEvent.click(screen.getByRole('button', { name: /Xabar yuborish/ }));
+    await waitFor(() => expect(m.toast).toHaveBeenCalledWith(expect.stringMatching(/Diqqat/), 'warn'));
+    const matn = String(m.toast.mock.calls.find((x) => x[1] === 'warn')![0]);
+    expect(matn).toMatch(/2\s295\s761\s000/);
+    expect(matn).toMatch(/999\s999\s999\s999/);
+    expect(matn).not.toMatch(/\.00|2295761000/);
   });
 
   it('saqlangach server ogohlantirishi toast bilan ko\'rsatiladi', async () => {

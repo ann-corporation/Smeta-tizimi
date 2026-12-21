@@ -13,7 +13,7 @@ import { tolovXabarBekor, tolovXabarlariOl, tolovXabarQarori, tolovXabarYoz, typ
 import { Bolim } from './tomon-ui';
 import { inp, pul, sana, tugma, tugmaAsosiy } from './tomon-yordam';
 import { ogohQatori, tolovOgoh } from './bugun-yordam';
-import { qisqaSumma } from '../../api/t2-mutaxassis';
+import { pulMatni } from '../../lib/format-yagona';
 
 const HOLAT_NOMI: Record<TolovXabari['holat'], string> = { xabar: 'Pudratchi javobi kutilmoqda', tasdiqlangan: 'Pudratchi tasdiqladi', rad: 'Pudratchi rad etdi', bekor: 'Bekor qilindi' };
 const HOLAT_RANG: Record<TolovXabari['holat'], string> = { xabar: 'fz-stamp--warn', tasdiqlangan: 'fz-stamp--ok', rad: 'fz-stamp--danger', bekor: 'fz-stamp--draft' };
@@ -62,7 +62,7 @@ export function TolovXabariYozish({ kompaniyaId, obyektlar, tanlangan, onOzgardi
           <label className="text-xs text-text-dim">{t('Sana')}<input type="date" className={`${inp} mt-1 block w-full`} value={sanaV} onChange={(e) => setSanaV(e.target.value)} /></label>
           <label className="text-xs text-text-dim">{t('To‘lov topshiriq №')}<input className={`${inp} mt-1 block w-full`} value={raqam} onChange={(e) => setRaqam(e.target.value)} /></label>
           <div className="flex items-end"><button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void yubor()}>{t('Xabar yuborish')}</button></div>
-          {ogoh?.tur === 'oshiq' && <p role="status" className="text-xs text-warn md:col-span-6">{t('Qarz {q}, siz {s} kiritayapsiz — saqlash mumkin, lekin summani tekshiring', { q: qisqaSumma(ogoh.qarz), s: qisqaSumma(ogoh.summa) })}</p>}
+          {ogoh?.tur === 'oshiq' && <p role="status" className="text-xs text-warn md:col-span-6">{t('Qarz {q}, siz {s} kiritayapsiz — saqlash mumkin, lekin summani tekshiring', { q: pulMatni(ogoh.qarz), s: pulMatni(ogoh.summa) })}</p>}
           <label className="text-xs text-text-dim md:col-span-6">{t('Izoh')}<input className={`${inp} mt-1 block w-full`} value={izoh} onChange={(e) => setIzoh(e.target.value)} /></label>
         </div>
       )}

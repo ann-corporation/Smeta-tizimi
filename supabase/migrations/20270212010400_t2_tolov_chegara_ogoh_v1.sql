@@ -48,9 +48,16 @@ begin
   end if;
 end $pre$;
 
+-- 0. Xabar matni uchun son formati: bo'shliq bilan guruhlangan, kasr faqat bo'lsa (2 raqam). Faqat zaxira xabar (MCP) uchun - klient matnni raqamli maydonlardan o'zi yig'adi.
+create or replace function public._t2_pul_matn_v1(a numeric) returns text language sql immutable set search_path = public, pg_temp as $$
+  select case when a is null then null else
+    case when a < 0 and round(a, 2) <> 0 then '-' else '' end
+    || regexp_replace(trunc(abs(round(a, 2)))::text, '(\d)(?=(\d{3})+$)', '\1 ', 'g')
+    || case when abs(round(a, 2)) <> trunc(abs(round(a, 2))) then ',' || lpad(((abs(round(a, 2)) - trunc(abs(round(a, 2)))) * 100)::integer::text, 2, '0') else '' end end
+$$;
 -- 1. Umumiy quruvchi: ogohlantirish obyekti (NULL = jim). Pul arifmetikasi faqat qo'shish/ayirish/solishtirish.
 create or replace function public._t2_tolov_ogoh_qur_v1(p_asos text, p_jami numeric, p_oldingi numeric, p_yangi numeric, p_dublikat_id bigint, p_sabab text)
-returns jsonb language plpgsql immutable set search_path = public, pg_temp as $$
+returns jsonb language plpgsql stable set search_path = public, pg_temp as $$
 declare v_o jsonb := '{}'::jsonb; v_ort numeric; v_qoldiq numeric;
 begin
   if p_yangi is null or p_yangi <= 0 then return null; end if;
@@ -63,7 +70,7 @@ begin
     if v_ort > 0 then
       v_o := jsonb_build_object('oshiq', jsonb_build_object('asos', p_asos, 'jami_qqs_bilan', p_jami, 'oldingi_tolangan', coalesce(p_oldingi, 0),
                'yangi', p_yangi, 'qoldiq_oldin', v_qoldiq, 'ortiqcha', v_ort,
-               'xabar', format('Qoldiq %s, siz %s kiritdingiz (%s ortiqcha)', v_qoldiq, p_yangi, v_ort)));
+               'xabar', format('Qoldiq %s, siz %s kiritdingiz (%s ortiqcha)', public._t2_pul_matn_v1(v_qoldiq), public._t2_pul_matn_v1(p_yangi), public._t2_pul_matn_v1(v_ort))));
     end if;
   end if;
   if p_dublikat_id is not null then
@@ -245,6 +252,8 @@ end $function$;;
 
 -- 7. Ruxsatlar: faqat service_role.
 revoke all on function public._t2_tolov_ogoh_qur_v1(text, numeric, numeric, numeric, bigint, text) from public, anon, authenticated;
+revoke all on function public._t2_pul_matn_v1(numeric) from public, anon, authenticated;
+grant execute on function public._t2_pul_matn_v1(numeric) to service_role;
 revoke all on function public._t2_shartnoma_jami_qqs_v1(bigint) from public, anon, authenticated;
 revoke all on function public._t2_tolov_ogoh_v1(bigint) from public, anon, authenticated;
 revoke all on function public.t2_tolov_ogoh_v1(bigint, bigint, bigint) from public, anon, authenticated;

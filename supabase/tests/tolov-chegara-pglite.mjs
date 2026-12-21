@@ -125,6 +125,9 @@ end $function$;`);
   const w2 = await oh(a2);
   assert.equal(Number(w2.oshiq.ortiqcha), 0.01); assert.equal(w2.oshiq.asos, 'shartnoma'); assert.equal(w2.dublikat, undefined);
   ok('1 tiyin ortiq - ogohlantirish');
+  const pm = await one(`select public._t2_pul_matn_v1(2295761000.00) a, public._t2_pul_matn_v1(999999999999) b, public._t2_pul_matn_v1(12.5) c, public._t2_pul_matn_v1(0.01) d, public._t2_pul_matn_v1(-1234.5) e`);
+  assert.equal(pm.a, '2 295 761 000'); assert.equal(pm.b, '999 999 999 999'); assert.equal(pm.c, '12,50'); assert.equal(pm.d, '0,01'); assert.equal(pm.e, '-1 234,50');
+  assert.equal(w2.oshiq.xabar, 'Qoldiq 0, siz 0,01 kiritdingiz (0,01 ortiqcha)'); ok('server xabari bo\'shliq bilan guruhlangan, .00 yo\'q');
   assert.equal(Number(w2.oshiq.qoldiq_oldin), 0); assert.match(w2.oshiq.xabar, /Qoldiq/);
 
   // avans hujjatsiz: shartnoma ichida jim, undan oshsa ogohlantirish
