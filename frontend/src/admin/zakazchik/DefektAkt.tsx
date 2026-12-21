@@ -119,11 +119,11 @@ export function DefektKorinish({ obyektlar, holat, ozgar, ishlar, ishXato, xotir
       <section aria-label={t('Komissiya')} className="space-y-1">
         <div className="text-xs font-semibold">{t('Komissiya a’zolari')}{!holat.komissiya.some((x) => !bosh(x.nom)) && <Yetmaydi />}</div>
         {holat.komissiya.map((a, i) => (
-          <div key={i} className="grid gap-2 md:grid-cols-[2fr_2fr_2fr_auto]">
+          <div key={i} className="relative grid gap-2 rounded border border-border p-2 pr-11 md:grid-cols-3 md:border-0 md:p-0 md:pr-11" data-testid="komissiya-azo">
             <input className={inp} value={a.nom} onChange={(e) => komOzgar(i, { ...a, nom: e.target.value })} placeholder={t('F.I.O.')} aria-label={`${t('F.I.O.')} ${i + 1}`} />
             <input className={inp} value={a.lavozim} onChange={(e) => komOzgar(i, { ...a, lavozim: e.target.value })} placeholder={t('Lavozim')} aria-label={`${t('Lavozim')} ${i + 1}`} />
             <input className={inp} value={a.tashkilot} onChange={(e) => komOzgar(i, { ...a, tashkilot: e.target.value })} placeholder={t('Tashkilot')} aria-label={`${t('Tashkilot')} ${i + 1}`} />
-            <button type="button" className={tugma} onClick={() => ozgar({ ...holat, komissiya: holat.komissiya.filter((_, j) => j !== i) })} aria-label={`${t('A’zoni olib tashlash')}: ${i + 1}`}><Trash2 size={13} /></button>
+            <button type="button" className={`${tugma} absolute right-1 top-1 !w-auto md:top-0`} onClick={() => ozgar({ ...holat, komissiya: holat.komissiya.filter((_, j) => j !== i) })} aria-label={`${t('A’zoni olib tashlash')}: ${i + 1}`}><Trash2 size={13} /></button>
           </div>))}
         <button type="button" className={tugma} onClick={() => ozgar({ ...holat, komissiya: [...holat.komissiya, { nom: '', lavozim: '', tashkilot: '' }] })}><Plus size={13} className="mr-1 inline" />{t('A’zo qo‘shish')}</button>
         {holat.komissiya.length > 0 && <p className="text-[11px] text-text-dim">{t('Imzochilar reestridan to‘ldirildi; o‘zgartirish mumkin.')}</p>}

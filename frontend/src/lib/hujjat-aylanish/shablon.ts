@@ -149,7 +149,7 @@ function varaqYasa(tur: ShablonTuri, k: ShablonKirish): RasmiyVaraq {
       ustunlar: [ustun('№ п/п', 6, 'tartib'), ustun('Наименование конструкции, помещения', 24), ustun('Выявленный дефект', 30), ustun('Рекомендуемые работы', 30),
         ustun('Ед. изм.', 8, 'birlik'), ustun('Кол-во', 10, 'hajm'), ustun('Примечание', 16)],
     });
-    for (const q of k.defektQatorlar) v.qator('oddiy', [null, bosh(q.nom), bosh(q.nuqson), bosh(q.tavsiya), bosh(q.birlik), q.hajm ?? null, bosh(q.izoh)]);
+    k.defektQatorlar.forEach((q, i) => v.qator('oddiy', [i + 1, bosh(q.nom), bosh(q.nuqson), bosh(q.tavsiya), bosh(q.birlik), q.hajm ?? null, bosh(q.izoh)]));
     if (!k.defektQatorlar.length) v.qator('oddiy', [null, null, null, null, null, null, null]);
     v.bosh();
     v.blok([{ c1: 0, c2: 6, matn: 'Комиссия в составе:', tur: 'qalin' }]);

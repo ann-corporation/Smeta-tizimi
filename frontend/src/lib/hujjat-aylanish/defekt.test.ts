@@ -49,6 +49,13 @@ describe('Defekt akti (ta’mirlash): eksport tarkibi', () => {
     expect(h.varaqlar.every((v) => v.a4 && v.bittaEnli && v.printArea)).toBe(true);
   });
 
+  it('«№ п/п» ustuni 1, 2, ... bilan to‘ladi (A15, A16)', () => {
+    const k = katak(shablonYoz('nuqson_dalolatnoma', TOLIQ).bytes);
+    const a = (ref: string) => k.find((x) => x.ref === ref);
+    expect(a('A15')?.v ?? a('A15')?.matn).toBe('1');
+    expect(a('A16')?.v ?? a('A16')?.matn).toBe('2');
+  });
+
   it('hajm raqam sifatida (1-qator 120,5), birlik va tavsiya smetadagi qiymat', () => {
     const k = katak(shablonYoz('nuqson_dalolatnoma', TOLIQ).bytes);
     const raqamlar = k.filter((x) => x.v != null && x.matn == null).map((x) => Number(x.v));
