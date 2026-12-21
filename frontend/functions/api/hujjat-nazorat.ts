@@ -161,6 +161,15 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       return reply('t2_raqam_hisob_izoh_v1', await rpc(ctx.env, 't2_raqam_hisob_izoh_v1',
         { p_kompaniya_id: kompaniyaId, p_actor_id: actorId, p_akt_id: aktQ }), 'RAQAM_HISOB_FAILED');
     }
+    if (amal === 'reestr-bekor-korish') {
+      // Aktning faol reestr qatorlari + qo'lda yopish mumkinligi (FAQAT O'QISH; a'zolik + f2.read bazada). Funksiya yo'q bo'lsa — 501.
+      const kompaniyaId = num(u.searchParams.get('kompaniya_id'));
+      const aktQ = num(u.searchParams.get('akt_id'));
+      if (kompaniyaId == null || !Number.isSafeInteger(kompaniyaId) || kompaniyaId <= 0 || aktQ == null || !Number.isSafeInteger(aktQ) || aktQ <= 0)
+        return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+      return reply('t2_f2_reestr_bekor_korish_v1', await rpc(ctx.env, 't2_f2_reestr_bekor_korish_v1',
+        { p_kompaniya_id: kompaniyaId, p_actor_id: actorId, p_akt_id: aktQ }), 'REESTR_BEKOR_KORISH_FAILED');
+    }
     if (obyektId == null) return Response.json({ ok: false, code: 'OBYEKT_REQUIRED' }, { status: 400 });
 
     switch (amal) {

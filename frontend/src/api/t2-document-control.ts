@@ -331,6 +331,28 @@ export function useRaqamNazorat(kompaniyaId: number | null | undefined, obyektId
   });
 }
 
+// ── Reestr qatorini qo'lda yopish («Bekor qilingan akt reestrda hali faol» topilmasi): o'qish + bitta yozuv buyrug'i ──
+export type ReestrBekorQator = { reestr_id: number; versiya: number; raqam: string; qqssiz: number | string | null; qqs_bilan: number | string | null; obyekt_ish: string | null; obyekt_nom: string | null; mumkin: boolean; sabab_kod: string | null };
+export type ReestrBekorKorish = { ok: true; akt_id: number; qatorlar: ReestrBekorQator[] };
+export const reestrBekorKorishOl = (kompaniyaId: number, aktId: number) =>
+  get({ amal: 'reestr-bekor-korish', kompaniya_id: kompaniyaId, akt_id: aktId }) as Promise<ReestrBekorKorish>;
+/** Funksiya prodda yo'q bo'lsa HTTP_501 -> UI tugmani ko'rsatmaydi. */
+export function useReestrBekorKorish(kompaniyaId: number | null | undefined, aktId: number | null | undefined) {
+  return useQuery({
+    queryKey: ['reestrBekorKorish', kompaniyaId, aktId],
+    queryFn: () => reestrBekorKorishOl(kompaniyaId!, aktId!),
+    enabled: !!kompaniyaId && !!aktId,
+    staleTime: 30_000,
+    retry: raqamRetry,
+  });
+}
+/** Yozish: /api/sb-yoz f2_reestr_bekor_v1 (financial.write; operation_id idempotent). Natija { ok, code?, error? }. */
+export async function reestrBekorQil(p: { kompaniyaId: number; reestrId: number; versiya: number; sabab: string; operationId?: string }) {
+  const { yozAmali } = await import('./supabase');
+  return yozAmali({ amal: 'f2_reestr_bekor_v1', kompaniya_id: p.kompaniyaId, reestr_id: p.reestrId, kutilgan_versiya: p.versiya, sabab: p.sabab,
+    operation_id: p.operationId ?? crypto.randomUUID() });
+}
+
 export function useRaqamHisob(kompaniyaId: number | null | undefined, aktId: number | null | undefined, yoqilgan: boolean) {
   return useQuery({
     queryKey: ['raqamHisob', kompaniyaId, aktId],
