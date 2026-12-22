@@ -25,6 +25,12 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.junit.Test
 import uz.anncorp.qurai.ui.components.QIconButton
 import uz.anncorp.qurai.ui.icons.QIcons
+import uz.anncorp.qurai.ui.icons.QobiqIkon
+import uz.anncorp.qurai.ui.nav.QBugunOyna
+import uz.anncorp.qurai.ui.nav.QHolatKarta
+import uz.anncorp.qurai.ui.nav.QKutilmoqdaKarta
+import uz.anncorp.qurai.ui.nav.QOxirgi
+import uz.anncorp.qurai.ui.nav.QTezAmal
 import uz.anncorp.qurai.ui.nav.QBoshRoyxat
 import uz.anncorp.qurai.ui.nav.QQobiqChip
 import uz.anncorp.qurai.ui.nav.QQobiqTelefon
@@ -86,6 +92,25 @@ class QobiqTelefonRasmTest {
         }
     }
 
+    /** Bosh -> Bugun: the same QBugunOyna the Windows Bosh right pane draws (single column on a phone). */
+    @Composable private fun bugun() = QBugunOyna(
+        t = { it },
+        holat = listOf(
+            QHolatKarta("obyektlar", "Obyektlar", "HardHat", "accent", 3),
+            QHolatKarta("kutilmoqda", "Sizdan kutilmoqda", "Clock", "warn", 2, "Kechikkan: 1", bosiladi = true),
+            QHolatKarta("oqilmagan", "O‘qilmagan xabarlar", "MessageSquare", "accent", 12),
+        ),
+        kutilmoqda = listOf(
+            QKutilmoqdaKarta("f2:1", "F-2 №4 imzosi", "Imzo", "Texnadzor", "Muddat: 20.12", true, true, "Ochish", "imzo"),
+            QKutilmoqdaKarta("z:2", "Zayavka №18", "Tasdiq", "Ta’minot", null, false, false, "Ochish", "tasdiq"),
+        ),
+        kutHolat = QSuhbatHolat.Tayyor,
+        oxirgi = listOf(QOxirgi("obyekt", "1", "Navoiy bog‘i, 1-bosqich", true), QOxirgi("asbob", "smeta", "Smeta", false)),
+        tezAmallar = listOf(QTezAmal("t:fakt", "Fakt kiritish", true), QTezAmal("t:f2", "F-2 tayyorlash", true), QTezAmal("q:obyekt", "Yangi obyekt", false)),
+        onHolat = {}, onKarta = {}, onKutYangila = {}, onOxirgi = {}, onTezAmal = {},
+        sarlavha = false,
+    )
+
     @Composable private fun men() = Column(Modifier.fillMaxSize()) {
         QMenQatorUi(QMenQator("kompaniya", "Kompaniya", "Namuna qurilish MChJ", QIcons.Building2)) {}
         listOf(
@@ -114,7 +139,7 @@ class QobiqTelefonRasmTest {
                             QIconButton(QIcons.Bell, "Bildirishnomalar", {}, tint = Q.colors.text)
                         }
                     },
-                ) { when (kod) { "suhbat" -> suhbat(); "asboblar" -> asboblar(); "ai" -> ai(); else -> men() } }
+                ) { when (kod) { "suhbat" -> suhbat(); "asboblar" -> asboblar(); "ai" -> ai(); "bugun" -> bugun(); else -> men() } }
             }
         }
         val fayl = File(papka, "qobiq-$kod-" + (if (tun) "tun" else "ganch") + "-390.png")
@@ -126,7 +151,7 @@ class QobiqTelefonRasmTest {
     }
 
     @Test fun qolgan_bolimlar_tun_va_ganch_chiziladi() {
-        for (kod in listOf("suhbat", "asboblar", "ai", "men")) {
+        for (kod in listOf("suhbat", "asboblar", "ai", "bugun", "men")) {
             val tun = chizBolim(kod, true); val ganch = chizBolim(kod, false)
             assertTrue(tun.length() > 10_000 && ganch.length() > 10_000, "$kod rasmi bo'sh")
             assertTrue(!tun.readBytes().contentEquals(ganch.readBytes()), "$kod: tun va ganch bir xil chiqdi")
@@ -152,10 +177,13 @@ class QobiqTelefonRasmTest {
                     },
                 ) {
                     QBoshRoyxat(
+                        // Same rows, names and icons as the shared QobiqBoshTarkib.tepa(birUstun = true) (ui-common has no :shared dependency, so spelled here).
                         tepa = listOf(
-                            QTepaQator("kut", "Kutilmoqda", QIcons.Inbox, 3), QTepaQator("ai", "QURAI AI", QIcons.Sparkles),
-                            QTepaQator("obyektlar", "Barcha obyektlar", QIcons.Building2), QTepaQator("bugun", "Bugun", QIcons.CalendarCheck),
+                            QTepaQator("kutilmoqda", "Kutilmoqda", QobiqIkon.Clock, 3), QTepaQator("ai", "QURAI AI", QIcons.Bot),
+                            QTepaQator("tarmoq", "Tarmoq va hamkorlar", QobiqIkon.Handshake), QTepaQator("obyektlar", "Barcha obyektlar", QobiqIkon.ChartColumn),
+                            QTepaQator("bugun", "Bugun", QIcons.CalendarCheck),
                         ),
+                        pinlar = setOf("o:1"), onPin = {},
                         onTepa = {},
                         chiplar = listOf(QQobiqChip("hammasi", "Hammasi", 6), QQobiqChip("obyektlar", "Obyektlar", 3), QQobiqChip("odamlar", "Odamlar", 3)),
                         chip = "hammasi", onChip = {},

@@ -53,9 +53,13 @@ async function yoz<T = Record<string, unknown>>(amal: string, kompaniyaId: numbe
   return { ok: true, natija: d as unknown as T };
 }
 
-export const sinovTurlariOl = (k: number) => oqi<SinovTuri[]>('turlar', k);
-export const sorovlarOl = (k: number, p: { yonalish: 'kelgan' | 'yuborilgan'; holat?: string; obyektId?: number | null; aosrId?: number | null }) =>
-  oqi<SorovQisqa[]>('royxat', k, { yonalish: p.yonalish, holat: p.holat, obyekt_id: p.obyektId, aosr_id: p.aosrId });
+/** API chegarasi (qoida 16): kutilgan ro'yxat massiv bo'lmasa - oddiy xato (sahifa yiqilmaydi). */
+export function massivTekshir<T>(r: LabJavob<T[]>, nom: string): LabJavob<T[]> {
+  return r.ok && !Array.isArray(r.natija) ? { ok: false, error: `${nom}: server ro‘yxat qaytarmadi` } : r;
+}
+export const sinovTurlariOl = async (k: number) => massivTekshir(await oqi<SinovTuri[]>('turlar', k), 'sinov turlari');
+export const sorovlarOl = async (k: number, p: { yonalish: 'kelgan' | 'yuborilgan'; holat?: string; obyektId?: number | null; aosrId?: number | null }) =>
+  massivTekshir(await oqi<SorovQisqa[]>('royxat', k, { yonalish: p.yonalish, holat: p.holat, obyekt_id: p.obyektId, aosr_id: p.aosrId }), 'sinov so‘rovlari');
 export const sorovTafsilotOl = async (k: number, id: number): Promise<LabJavob<SorovTafsilot>> => {
   const r = await oqi<SorovTafsilot & { ok?: boolean }>('tafsilot', k, { murojaat_id: id });
   return r;
@@ -70,7 +74,7 @@ export type LabNatija = {
   id: number; kompaniya_id: number; sinov_turi: string; sinov_nom: string; holat: string; natija: 'mos' | 'mos_emas' | 'nomalum'; protokol_raqam: string | null; protokol_sana: string | null;
   xulosa: string | null; maydon: Record<string, string | number> | null; obyekt_id: number; obyekt_nom: string | null; konstruksiya: string | null; qayta_sinov: boolean;
 };
-export const labNatijalarOl = (k: number, obyektId?: number | null) => oqi<LabNatija[]>('natija_royxat', k, { obyekt_id: obyektId });
+export const labNatijalarOl = async (k: number, obyektId?: number | null) => massivTekshir(await oqi<LabNatija[]>('natija_royxat', k, { obyekt_id: obyektId }), 'laboratoriya natijalari');
 
 export type SorovYuborish = {
   aloqaId: number; sinovTuri?: string; obyektId?: number | null; aosrId?: number | null; qatorId?: number | null; konstruksiya?: string; joy?: string;
@@ -107,7 +111,11 @@ export type AosrLab = {
   protokollar: Array<{ id: number; sinov_nom: string; natija: SorovNatija; protokol_raqam: string | null; protokol_sana: string | null; namuna: string | null; majburiy: boolean; qayta_sinov: boolean;
     tashabbus: boolean; xulosa: string | null; lab_nom: string | null; taqdim_id: number | null; taqdim_holat: string | null; bloklaydi: boolean }>;
 };
-export const labStolOl = (k: number, p: { filtr?: LabStolFiltr; obyektId?: number | null } = {}) => oqi<LabStol>('stol', k, { filtr: p.filtr, obyekt_id: p.obyektId });
+export const labStolOl = async (k: number, p: { filtr?: LabStolFiltr; obyektId?: number | null } = {}): Promise<LabJavob<LabStol>> => {
+  const r = await oqi<LabStol>('stol', k, { filtr: p.filtr, obyekt_id: p.obyektId });
+  if (r.ok && (!r.natija || !Array.isArray(r.natija.qatorlar) || typeof r.natija.jami !== 'object' || r.natija.jami == null)) return { ok: false, error: 'laboratoriya stoli: server noto‘g‘ri javob qaytardi' };
+  return r;
+};
 export const labObyektlarOl = async (k: number): Promise<LabJavob<LabObyekt[]>> => {
   const r = await oqi<{ obyektlar?: LabObyekt[] }>('obyektlar', k);
   return r.ok ? { ok: true, natija: r.natija.obyektlar ?? [] } : r;
