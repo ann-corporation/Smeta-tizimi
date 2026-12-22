@@ -45,6 +45,8 @@ const OQISH: Record<string, string> = {
   sub_aktlar: 't2_sub_akt_royxat_v1',
   sub_akt: 't2_sub_akt_tafsilot_v1',
   sub_tolov: 't2_sub_tolov_holati_v1',
+  /* 20270212011300: subpudrat zanjiri — bitta aloqa bo'yicha bir qadam yuqori/past bog'inlar va hajm hisobi (faqat o'qish) */
+  sub_zanjir: 't2_sub_zanjir_v1',
   /* 20270212004990: subpudratchi kunlik yozuvlari navbati (PTO qarori) va oylik xulosa; texnika ijarasi */
   sub_kun_navbat: 't2_sub_kun_navbat_v1',
   sub_oy_xulosa: 't2_sub_oy_xulosa_v1',
@@ -587,6 +589,7 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
     case 'sub_ishlarim': case 'sub_tolov': return { p_kompaniya_id };
     case 'sub_boshqaruv': return sonmi(q.get('obyekt_id')) ? { p_kompaniya_id, p_obyekt_id: Number(q.get('obyekt_id')) } : 'obyekt_id kerak';
     case 'sub_aktlar': return { p_kompaniya_id, p_yonalish: q.get('yonalish') === 'kelgan' ? 'kelgan' : 'yuborilgan' };
+    case 'sub_zanjir': return sonmi(q.get('aloqa_id')) ? { p_kompaniya_id, p_aloqa_id: Number(q.get('aloqa_id')) } : 'aloqa_id kerak';
     case 'sub_kun_navbat': return q.get('sub_akt_id') == null || q.get('sub_akt_id') === '' ? { p_kompaniya_id }
       : sonmi(q.get('sub_akt_id')) ? { p_kompaniya_id, p_sub_akt_id: Number(q.get('sub_akt_id')) } : 'sub_akt_id noto‘g‘ri';
     case 'sub_oy_xulosa': {
@@ -637,6 +640,8 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
   if (/LAB_MOS_EMAS/.test(msg)) return { status: 409, body: { ok: false, code: 'LAB_MOS_EMAS', error: 'Majburiy sinov natijasi «mos emas» — qayta sinovdan mos chiqmaguncha АОСР tasdiqqa yuborilmaydi' } };
   if (/AOSR_REMARK_OCHIQ/.test(msg)) return { status: 409, body: { ok: false, code: 'AOSR_REMARK_OCHIQ', error: 'Akt bo‘yicha yopilmagan remark bor — avval remarklarni yoping' } };
   if (code === '23514' && /SUB_KUN_QABUL_KERAK/.test(msg)) return { status: 409, body: { ok: false, code: 'SUB_KUN_QABUL_KERAK', error: 'Kunlik yozuvlar PTO tomonidan qabul qilinmagan - avval «Qabul qilinganlardan to‘ldirish»' } };
+  if (code === '23514' && /ZANJIR_QABUL_QAROR_KERAK/.test(msg)) return { status: 409, body: { ok: false, code: 'ZANJIR_QABUL_QAROR_KERAK', error: 'Pastki darajadagi subpudratchi aktini qabul qilish qoidasi hali tasdiqlanmagan — akt yuborilgan holatda qoladi' } };
+  if (code === '23514' && /ZANJIR_[A-Z_]+/.test(msg)) return { status: 409, body: { ok: false, code: /ZANJIR_[A-Z_]+/.exec(msg)![0], error: 'Subpudrat zanjiri qoidasiga zid: hajm, halqa yoki daraja chegarasi' } };
   if (code === '42501' && /DALIL_BEGONA/.test(msg)) return { status: 403, body: { ok: false, code: 'DALIL_BEGONA', error: 'Dalil fayli sizning kompaniyangizniki emas yoki hali saqlanmagan' } };
   if (code === '42501') {
     if (/TOMON_ROL_YETARLI_EMAS/.test(msg)) return { status: 403, body: { ok: false, code: 'ROL_YETARLI_EMAS', error: 'Sizning rolingiz bu amal uchun yetarli emas' } };
