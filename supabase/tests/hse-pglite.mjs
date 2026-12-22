@@ -11,7 +11,7 @@ try {
   // Stand-ins for the EXISTING objects the migration depends on (same column names as the HR functions read).
   // actor 1000: member, document.read + document.write; actor 2000: member, document.read only; anyone else: not a member.
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
-    create table public.t2_kompaniya(id bigint generated always as identity primary key, nom text);
+    create table public.t2_kompaniya(id bigint generated always as identity primary key, nom text, kod text not null unique);
     create table public.t2_obyekt(id bigint generated always as identity primary key, nom text, kompaniya_id bigint, holat text default 'faol');
     create table public.t2_kadr_mustaqil(id bigint generated always as identity primary key, ism_sharif text, lavozim text, kompaniya_id bigint, holat text);
     create table public.t2_kadr_bog(id bigint generated always as identity primary key, kadr_id bigint, obyekt_id bigint, holat text, dan date, gacha date);

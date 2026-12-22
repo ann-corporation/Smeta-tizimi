@@ -6,6 +6,8 @@
  */
 export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   akt_yarat: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  hse_instruktaj_yoz_v1: "Mehnat muhofazasi instruktaji (HR - Mehnat muhofazasi tabi); hozir sahifa orqali, AI amali keyingi qadamda",
+  hse_instruktaj_bekor_v1: "Mehnat muhofazasi instruktaj yozuvini bekor qilish (sabab bilan, sahifa orqali); AI amali keyingi qadamda",
   audit_yoz: "Tizim/ichki yoki sozlama: alohida AI yuzasi kerak emas",
   'boshqaruv:sinov_amal': "Superadmin «Shubhali ro'yxatlar»: sinov bonusini bekor qilish/berish (audit bilan); foydalanuvchi AI amali emas",
   'boshqaruv:sinov_sozlama_saqla': "Superadmin sinov bonusi himoya sozlamasi (kunlik limit va h.k.); AI amali emas",

@@ -2,7 +2,7 @@
 --   actor 1000 = member with document.read + document.write; actor 2000 = member with document.read only; any other actor = not a member.
 do $$ declare k bigint; o1 bigint; o2 bigint; a bigint; b bigint; c bigint; d bigint; r jsonb; op uuid := gen_random_uuid(); op2 uuid := gen_random_uuid(); y bigint; n int;
 begin
-  insert into public.t2_kompaniya(nom) values ('HSE-K') returning id into k;
+  insert into public.t2_kompaniya(nom, kod) values ('HSE-K', 'hse-accept-' || substr(md5(random()::text), 1, 10)) returning id into k;
   insert into public.t2_obyekt(nom, kompaniya_id, holat) values ('Obyekt 1', k, 'faol') returning id into o1;
   insert into public.t2_obyekt(nom, kompaniya_id, holat) values ('Obyekt 2', k, 'faol') returning id into o2;
   insert into public.t2_kadr_mustaqil(ism_sharif, lavozim, kompaniya_id, holat) values ('Ivanov I.', 'Kamenshchik', k, 'faol') returning id into a;
@@ -54,7 +54,7 @@ begin
   r := public.t2_hr_hse_royxat_v1(k, 2000, o1);
   if not exists (select 1 from jsonb_array_elements(r->'yozuvlar') e where (e->>'id')::bigint = y and (e->>'bekor')::boolean) then raise exception 'bekor flag'; end if;
   -- a cancelled row cannot be reached from another company
-  insert into public.t2_kompaniya(nom) values ('HSE-K2') returning id into d;
+  insert into public.t2_kompaniya(nom, kod) values ('HSE-K2', 'hse-accept-' || substr(md5(random()::text), 1, 10)) returning id into d;
   -- actor 1000 is a member of every company in the stand-in, so the only valid refusal is YOZUV_YOQ (the row belongs to another company)
   if public.t2_hr_hse_instruktaj_bekor_v1(1000, d, gen_random_uuid(), y, 'boshqa kompaniya')->>'code' is distinct from 'YOZUV_YOQ' then raise exception 'cross-company storno'; end if;
   -- the table itself rejects a cancelled row without a reason
