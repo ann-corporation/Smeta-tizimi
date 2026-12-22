@@ -10,15 +10,15 @@ import { t } from '../../i18n/til';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { toast } from '../../umumiy/ui/Toast';
 import { bugunToshkent } from '../../lib/aosr-sana';
-import { useKamchiliklar } from '../../api/t2-nuqson-royxat';
+import { hseBilanBirlashtir, useHseChoralar, useKamchiliklar } from '../../api/t2-nuqson-royxat';
 import {
   MANBALAR, filtrla, hisoblagich, joylar, kechikkanmi, shablonKirishi, tartiblash,
   type Kamchilik, type KamchilikHolat, type KamchilikManba, type KamchilikToplam,
 } from '../../lib/nuqson/royxat';
 
-const MANBA_NOMI: Record<KamchilikManba, string> = { remark: 'Zamechaniya', predpisaniya: 'Predpisaniya', lab: 'Laboratoriya', nuqson: 'Topshirish nuqsoni' };
+const MANBA_NOMI: Record<KamchilikManba, string> = { remark: 'Zamechaniya', predpisaniya: 'Predpisaniya', lab: 'Laboratoriya', nuqson: 'Topshirish nuqsoni', hse: 'Mehnat muhofazasi' };
 const HOLAT_NOMI: Record<KamchilikHolat, string> = { ochiq: 'Ochiq', tekshiruvda: 'Tuzatildi, tekshiruvda', yopilgan: 'Yopilgan', rad: 'Rad / bekor' };
-const MANBA_YETISHMAYDI = { eslatmalar: 'Zamechaniya va predpisaniyalar', nuqsonlar: 'Topshirish va kafolat nuqsonlari' } as const;
+const MANBA_YETISHMAYDI = { eslatmalar: 'Zamechaniya va predpisaniyalar', nuqsonlar: 'Topshirish va kafolat nuqsonlari', hse: 'Mehnat muhofazasi choralari' } as const;
 
 function Qator({ k, bugun }: { k: Kamchilik; bugun: string }) {
   const kech = kechikkanmi(k, bugun);
@@ -94,7 +94,9 @@ export function NuqsonRoyxatiKorinish({ data, bugun, obyektNom, onEksport }: { d
 
 export function NuqsonRoyxati({ kompaniyaId, obyektId, obyektNom }: { kompaniyaId: number | null | undefined; obyektId: number | null | undefined; obyektNom?: string | null }) {
   const { joriy } = useKompaniya();
-  const q = useKamchiliklar(kompaniyaId, obyektId);
+  const q0 = useKamchiliklar(kompaniyaId, obyektId);
+  const hse = useHseChoralar(kompaniyaId, obyektId);
+  const q = q0.data ? { ...q0, data: hseBilanBirlashtir(q0.data, hse) } : q0;
   const bugun = bugunToshkent();
   if (!kompaniyaId || !obyektId) return null;
   if (q.isLoading) return <p className="text-xs text-text-dim">{t('Kamchiliklar yuklanmoqda…')}</p>;

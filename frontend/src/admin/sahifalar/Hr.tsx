@@ -15,7 +15,7 @@ import { HrSozlamaTab, HrXodimlar } from '../hr/HrXodimlar';
 import { HrKalendar, HrTabel } from '../hr/HrTabelKalendar';
 import { HrIshHaqi, HrPanel, HrTuzatmalar } from '../hr/HrPul';
 import { HrMen } from '../hr/HrMen';
-import { HrMehnat } from '../hr/HrMehnat';
+import { HrMehnat, mehnatBolimOqi } from '../hr/HrMehnat';
 import { HrBoshlash, type BoshlashQadam } from '../hr/HrBoshlash';
 
 type Tab = 'men' | 'xodimlar' | 'tabel' | 'kalendar' | 'tuzatma' | 'panel' | 'oylik' | 'sozlama' | 'mehnat';
@@ -31,7 +31,9 @@ export default function Hr() {
   const { joriy } = useKompaniya();
   const kid = joriy?.id ?? null;
   const [qs, setQs] = useSearchParams();
-  const [tanlangan, setTanlangan] = useState<Tab | null>(() => (qs.get('tab') === 'men' ? 'men' : null));
+  const [tanlangan, setTanlangan] = useState<Tab | null>(() => (qs.get('tab') === 'men' ? 'men' : qs.get('tab') === 'mehnat' ? 'mehnat' : null));
+  /* Bildirishnoma havolasi: ?tab=mehnat&bolim=guvohnoma — Mehnat muhofazasining kerakli bo'limi ochiladi. */
+  const [mehnatBolim] = useState(() => mehnatBolimOqi(qs.get('bolim')));
   const [yangiXodim, setYangiXodim] = useState(0);
   const [oy, setOy] = useState(() => oyKaliti(new Date()));
 
@@ -66,7 +68,7 @@ export default function Hr() {
         <XatoQutisi xato={xato} />
 
         {kid != null && tab === 'men' && <HrMen kid={kid} />}
-        {kid != null && tab === 'mehnat' && <HrMehnat kid={kid} kompaniyaNom={kompaniyaNom} hr={xod.data} />}
+        {kid != null && tab === 'mehnat' && <HrMehnat kid={kid} kompaniyaNom={kompaniyaNom} hr={xod.data} bolim={mehnatBolim} />}
         {kid != null && xod.data && (tab === 'xodimlar' || tab === 'sozlama') && <HrBoshlash d={xod.data} tanla={boshlash} />}
         {kid != null && xod.data && tab === 'xodimlar' && <HrXodimlar key={`x${yangiXodim}`} kid={kid} d={xod.data} qayta={async () => { await Promise.all([xod.qayta(), qoida.qayta()]); }} azolar={qoida.data?.azolar ?? null} boshidaYangi={yangiXodim > 0} />}
         {kid != null && xod.data && tab === 'sozlama' && <HrSozlamaTab key={`${xod.data.sozlama?.versiya ?? 0}-${qoida.data?.kpi_pulga_tasir ? 1 : 0}`} kid={kid} d={xod.data} qayta={xod.qayta} qoida={qoida.data} qoidaQayta={qoida.qayta} />}

@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
 import { eslatmalarOl } from './t2-nazorat';
 import { bitimlarOl } from './t2-bitim';
 import { nuqsonlarOl } from './t2-uk-topshirish';
-import { birlashtir, eslatmaDan, nuqsonDan, type Kamchilik, type KamchilikToplam, type YetishmaydiManba } from '../lib/nuqson/royxat';
+import { hseKengaytmaOl, hseQollanmagan } from './t2-hse';
+import { birlashtir, eslatmaDan, hseChoraDan, nuqsonDan, type Kamchilik, type KamchilikToplam, type YetishmaydiManba } from '../lib/nuqson/royxat';
 
 const ESLATMA_LIMIT = 200; // t2_tomon_eslatmalar_v1 yuqori chegarasi (tomon.ts)
 const NUQSON_LIMIT = 100;  // t2_bitim_nuqsonlar_v1 chegarasi
@@ -60,7 +61,36 @@ export function kamchiliklarKeshdan(kompaniyaId: number, obyektId: number, hozir
 }
 export const kamchilikKeshiniTozala = () => kesh.clear();
 
-export type KamchilikHolati = { data: KamchilikToplam | null; isLoading: boolean; isError: boolean; error: unknown };
+/* Mehnat muhofazasi choralari (20270212014300, t2_hse_chora) — alohida manba, o'z keshi bilan (asosiy ikki manba o'qishiga qo'shilmaydi).
+   Baza yoqilmagan bo'lsa — jim (bu manba hali yo'q); boshqa xato — «yetishmaydi» bo'lib aytiladi. */
+export type HseChoraManba = { royxat: Kamchilik[]; yetishmaydi: YetishmaydiManba | null };
+const hseKesh = new Map<string, { t: number; p: Promise<HseChoraManba> }>();
+export function hseChoralarKeshdan(kompaniyaId: number, obyektId: number, hozir: number = Date.now()): Promise<HseChoraManba> {
+  const kalit = `${kompaniyaId}:${obyektId}`;
+  const bor = hseKesh.get(kalit);
+  if (bor && hozir - bor.t < KESH_MS) return bor.p;
+  const p = hseKengaytmaOl(kompaniyaId, obyektId, 'choralar').then((r): HseChoraManba => (r.ok
+    ? { royxat: r.choralar.map((c) => hseChoraDan(c, obyektId)), yetishmaydi: null }
+    : { royxat: [], yetishmaydi: r.qollanmagan || hseQollanmagan(r.error) ? null : { manba: 'hse', sabab: r.error } }));
+  hseKesh.set(kalit, { t: hozir, p });
+  void p.then((x) => { if (x.yetishmaydi && hseKesh.get(kalit)?.p === p) hseKesh.delete(kalit); });
+  return p;
+}
+export function useHseChoralar(kompaniyaId: number | null | undefined, obyektId: number | null | undefined): HseChoraManba | null {
+  const [h, setH] = useState<HseChoraManba | null>(null);
+  useEffect(() => {
+    if (!kompaniyaId || !obyektId) { setH(null); return; }
+    let bekor = false;
+    void hseChoralarKeshdan(kompaniyaId, obyektId).then((x) => { if (!bekor) setH(x); });
+    return () => { bekor = true; };
+  }, [kompaniyaId, obyektId]);
+  return h;
+}
+/** Asosiy to'plamga HSE choralarini qo'shadi (sof). */
+export const hseBilanBirlashtir = (d: KamchilikToplam, h: HseChoraManba | null): KamchilikToplam =>
+  !h ? d : { ...d, royxat: [...d.royxat, ...h.royxat], yetishmaydi: h.yetishmaydi ? [...d.yetishmaydi, h.yetishmaydi] : d.yetishmaydi };
+
+export type KamchilikHolati ={ data: KamchilikToplam | null; isLoading: boolean; isError: boolean; error: unknown };
 export function useKamchiliklar(kompaniyaId: number | null | undefined, obyektId: number | null | undefined): KamchilikHolati {
   const [h, setH] = useState<KamchilikHolati>({ data: null, isLoading: true, isError: false, error: null });
   useEffect(() => {
