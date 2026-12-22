@@ -63,7 +63,6 @@ import uz.anncorp.smeta.BuildConfig
 import uz.anncorp.smeta.R
 import uz.anncorp.smeta.core.qobiq.QobiqIlova
 import uz.anncorp.smeta.core.suhbat.SuhbatYol
-import uz.anncorp.smeta.feature.home.brauzerdaOch
 import uz.anncorp.smeta.core.i18n.Lang
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.feature.hub.uiLang
@@ -116,7 +115,7 @@ class XodimViewModel @Inject constructor(private val api: BffApi, private val ct
         val w = ctx.current.value ?: return null
         val tr = KTransport { path, method, body -> api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
         // Excel vedomost is native when the screen gives a file platform (token confirm -> charge -> SAF save); otherwise the signed web link.
-        val veb = { viewModelScope.launch { openWeb(SuhbatYol.imzoliUrl(api, QobiqIlova.biletYol("hr"), QobiqIlova.vebYol("hr"), BuildConfig.API_BASE_URL)) }; Unit }
+        val veb = { openWeb(QobiqIlova.biletYol("hr")) }
         val hujjat = hujjatPl?.let { uz.anncorp.qurai.ui.kadr.KadrHujjat.yarat(tr, w.companyId, { UUID.randomUUID().toString() }, it) }
         return KadrContext(KadrApi(tr, w.companyId) { UUID.randomUUID().toString() }, w.nom, t, { java.time.YearMonth.now().toString() }, veb, hujjat, fayl)
     }
@@ -175,7 +174,10 @@ fun XodimScreen(onBack: () -> Unit, vm: XodimViewModel = hiltViewModel()) {
     val saqlash = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument(XLSX_MIME)) { hujjatPl.natija(it) }
     androidx.compose.runtime.SideEffect { hujjatPl.launcher = { saqlash.launch(it) } }
     val kbFayl = uz.anncorp.smeta.core.ui.rememberKbFayl(if (ui.noCompany) null else vm.kompaniyaId, vm.bff)
-    val kctx = androidx.compose.runtime.remember(ui.noCompany, lang, kbFayl) { vm.kadrContext({ SiteI18n.t(it, lang) }, kbFayl, { appCtx.brauzerdaOch(it) }, hujjatPl) }
+    // Sayt sahifasi (HR) qobiq ichida ochiladi: [openWeb] ga bilet yo'li (`/admin/hr`) keladi.
+    val vebOch = uz.anncorp.smeta.feature.web.LocalVebOch.current
+    val xodimNom = stringResource(R.string.na1_mod_xodim)
+    val kctx = androidx.compose.runtime.remember(ui.noCompany, lang, kbFayl) { vm.kadrContext({ SiteI18n.t(it, lang) }, kbFayl, { vebOch(it, xodimNom) }, hujjatPl) }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         WorkTopBar(stringResource(R.string.na1_mod_xodim), onBack)
         if (!ui.noCompany) QTabs(listOf("xodim") + KADR_BOLIMLAR.map { it.first }, kadrTab, { k -> SiteI18n.t(if (k == "xodim") "Xodimlar" else KADR_BOLIMLAR.first { it.first == k }.second, lang) }, { kadrTab = it }, Modifier.padding(horizontal = 8.dp))

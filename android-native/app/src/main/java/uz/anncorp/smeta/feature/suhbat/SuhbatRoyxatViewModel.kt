@@ -34,7 +34,7 @@ import javax.inject.Inject
 /**
  * Qobiq «Bosh»idagi suhbatlar ro'yxati: POST /api/suhbat {amal:"royxat"} (sayt va Windows bilan bitta BFF, qurilma Bearer'i mavjud
  * [ApiClient.http] interceptor'i orqali) + joriy kompaniya obyektlari (Room, mavjud obyekt ro'yxati). Yangilash — ekran ochilganda va tugma
- * bilan (fon so'rovi yo'q). Ilovada chat oynasi hali yo'q: qator saytdagi suhbat sahifasini bir martalik bilet bilan ochadi.
+ * bilan (fon so'rovi yo'q). Ilovada chat oynasi hali yo'q: qator saytdagi suhbat sahifasini qobiq ichida ochadi (`QobiqBolimlar.kt`, `VebSahifa`).
  */
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -61,7 +61,6 @@ class SuhbatRoyxatViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private var yuklanmoqda = false
-    private var ochilmoqda = false
 
     init {
         yangila()
@@ -84,24 +83,6 @@ class SuhbatRoyxatViewModel @Inject constructor(
                     is SuhbatNatija.Xato -> QSuhbatHolat.Xato
                 }
             } finally { yuklanmoqda = false }
-        }
-    }
-
-    /** Chat qatori: saytdagi suhbat sahifasi (bilet bilan kirgan holda; bilet bo'lmasa — oddiy sahifa). */
-    fun ochSuhbat(id: String, och: (String) -> Unit) {
-        val bilet = SuhbatYol.bilet(id) ?: return
-        val veb = SuhbatYol.veb(id) ?: return
-        ochVeb(bilet, veb, och)
-    }
-
-    fun ochYangi(och: (String) -> Unit) = ochVeb(SuhbatYol.YANGI_BILET, SuhbatYol.YANGI_VEB, och)
-
-    private fun ochVeb(bilet: String, veb: String, och: (String) -> Unit) {
-        if (ochilmoqda) return
-        if (demo) { och(base.trimEnd('/') + veb); return }
-        ochilmoqda = true
-        viewModelScope.launch {
-            try { och(SuhbatYol.imzoliUrl(api, bilet, veb, base)) } finally { ochilmoqda = false }
         }
     }
 }
