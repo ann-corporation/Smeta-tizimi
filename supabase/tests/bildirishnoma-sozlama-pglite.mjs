@@ -72,6 +72,8 @@ try {
   await rad(null, '{"yoqilgan":true,"boshi":"25:00","oxiri":"07:00"}', 'TINCH_NOTOGRI');
   await rad(null, '{"yoqilgan":true,"boshi":"22:00","oxiri":"22:00"}', 'TINCH_NOTOGRI');
   await rad(null, '{"boshi":"22:00","oxiri":"07:00"}', 'TINCH_NOTOGRI');
+  await rad(null, '{"yoqilgan":true}', 'TINCH_NOTOGRI');   // vaqt umuman kelmasa ham ichki xato emas, rad
+  await rad(null, '{"yoqilgan":true,"boshi":"22:00"}', 'TINCH_NOTOGRI');
   ok('yaroqsiz guruh/kanal/vaqt rad etiladi');
 
   // ---- begona qator ----

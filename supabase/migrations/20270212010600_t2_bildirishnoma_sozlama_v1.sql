@@ -83,7 +83,7 @@ begin
     if jsonb_typeof(p_tinch) <> 'object' or jsonb_typeof(p_tinch -> 'yoqilgan') is distinct from 'boolean' then
       return jsonb_build_object('ok', false, 'code', 'TINCH_NOTOGRI'); end if;
     v_yoq := (p_tinch ->> 'yoqilgan')::boolean;
-    if (p_tinch ->> 'boshi') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' or (p_tinch ->> 'oxiri') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then
+    if coalesce(p_tinch ->> 'boshi', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' or coalesce(p_tinch ->> 'oxiri', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then
       return jsonb_build_object('ok', false, 'code', 'TINCH_NOTOGRI'); end if;
     v_bosh := (p_tinch ->> 'boshi')::time; v_okh := (p_tinch ->> 'oxiri')::time;
     if v_yoq and v_bosh = v_okh then return jsonb_build_object('ok', false, 'code', 'TINCH_NOTOGRI'); end if;
