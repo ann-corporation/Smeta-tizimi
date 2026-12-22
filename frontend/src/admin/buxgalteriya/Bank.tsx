@@ -11,6 +11,7 @@ import { yigindi2 } from '../../lib/hisob-yadro';
 import { Izoh, Son, XatoQator } from './umumiy';
 import { ddmmyyyy, kirit, td, th, type Davr } from './yordamchi';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
+import { TolovDublikatlar } from './TolovDublikatlar';
 
 const SABAB: Record<string, () => string> = {
   raqam: () => t('shartnoma raqami bo‘yicha'), inn: () => t('STIR bo‘yicha'), nom: () => t('nomi bo‘yicha'),
@@ -126,6 +127,7 @@ export function Bank({ kid, davr, versiya, onOzgardi }: { kid: number; davr: Dav
         )}
       </div>
 
+      <TolovDublikatlar kid={kid} shartnomaRaqam={(id) => d?.shartnomalar.find((s) => s.id === id)?.raqam ?? null} onOzgardi={onOzgardi} />
       <div className="fz-panel grid grid-cols-2 gap-2 text-[12.5px]" aria-label={t('To‘lovlar jami')}>
         <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Kirim (buyurtmachidan)')}</span><Son v={jami.kirim} qalin /></div>
         <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Chiqim (kontragentlarga)')}</span><Son v={jami.chiqim} qalin /></div>
