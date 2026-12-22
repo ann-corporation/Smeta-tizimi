@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { t } from '../../i18n/til';
 
-type Joy = { x: number; y: number; matn: string };
+type Joy = { x: number; y: number; matn: string; korsatkich?: string };
 const MIN = 2; const MAX = 200;
 
 /** Tanlangan matn kiritish maydonida (parol, forma, tahrirlanadigan joy) bo'lsa — HECH QACHON taklif qilinmaydi. */
@@ -19,6 +19,13 @@ export function selektsiyaMatni(sel: Selection | null): string | null {
   return matn;
 }
 
+/** Belgilangan matn sahifa e'lon qilgan ko'rsatkich ichida bo'lsa (`data-ai-korsatkich="kalit"`) — uning kaliti («qayerdan olingan?»). */
+export function selektsiyaKorsatkich(sel: Selection | null): string | undefined {
+  const n = sel?.anchorNode; const el = n instanceof Element ? n : n?.parentElement;
+  const k = el?.closest('[data-ai-korsatkich]')?.getAttribute('data-ai-korsatkich') ?? '';
+  return /^[a-z0-9_]{1,40}$/.test(k) ? k : undefined;
+}
+
 /**
  * Ko'rinib turgan istalgan matn yoki raqamni belgilang — yonida «AI: tushuntir» chiqadi. Bosilsa AI shu atama/raqam nimani bildirishini
  * va qanday hisoblanganini (sahifa va lavozim doirasida) tushuntiradi. Faqat foydalanuvchi o'zi belgilagan va «tushuntir» bosgan matn yuboriladi;
@@ -33,7 +40,7 @@ export function AiSelektsiya() {
       if (!matn || !sel) { setJoy(null); return; }
       const range = sel.getRangeAt(0);
       const r = typeof range.getBoundingClientRect === 'function' ? range.getBoundingClientRect() : { left: 24, top: 48, width: 0, height: 0 };
-      setJoy({ x: Math.min(window.innerWidth - 140, Math.max(8, r.left + r.width / 2 - 55)), y: Math.max(8, r.top - 34), matn });
+      setJoy({ x: Math.min(window.innerWidth - 140, Math.max(8, r.left + r.width / 2 - 55)), y: Math.max(8, r.top - 34), matn, korsatkich: selektsiyaKorsatkich(sel) });
     };
     const yop = () => setJoy(null);
     document.addEventListener('mouseup', korsat);
@@ -43,7 +50,7 @@ export function AiSelektsiya() {
   }, []);
   if (!joy) return null;
   const sora = () => {
-    window.dispatchEvent(new CustomEvent('ai:ochish', { detail: { savol: `${t('Bu nimani bildiradi va qanday hisoblangan?')} «${joy.matn}»` } }));
+    window.dispatchEvent(new CustomEvent('ai:ochish', { detail: { savol: `${t('Bu nimani bildiradi va qanday hisoblangan?')} «${joy.matn}»`, ...(joy.korsatkich ? { korsatkich: joy.korsatkich } : {}) } }));
     window.getSelection()?.removeAllRanges(); setJoy(null);
   };
   return (
