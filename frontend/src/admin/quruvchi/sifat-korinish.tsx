@@ -368,7 +368,7 @@ export function GeodezForma({ kompaniyaId, obyektId, tur: boshTur, aosrId, qator
   const reper = tur === 'reper';
   return (
     <div className="mt-2 flex flex-col gap-2 rounded border border-border p-2" data-testid="geodez-forma">
-      <div className="flex gap-1" role="group" aria-label={t('Akt turi')}>
+      <div className="flex flex-wrap gap-1" role="group" aria-label={t('Akt turi')}>
         {(['razbivka', 'reper', 'syomka'] as const).map((k) => <button key={k} type="button" aria-pressed={tur === k} onClick={() => setTur(k)} className={`fz-btn min-h-[44px] flex-1 text-[12px] ${tur === k ? 'fz-btn--primary' : ''}`}>{t(GEODEZ_TUR_NOMI[k])}</button>)}
       </div>
       {ishNom && <div className="text-[12px] text-text-mute">{t('Ish')}: {ishNom}</div>}
@@ -433,7 +433,7 @@ export function GeodezForma({ kompaniyaId, obyektId, tur: boshTur, aosrId, qator
 const ROL_NOMI: Record<string, string> = { texnadzor: 'Texnik nazorat', pudratchi: 'Pudratchi', zakazchik: 'Buyurtmachi', loyihachi: 'Loyihachi (mualliflik nazorati)', subpudratchi: 'Subpudratchi' };
 
 /* ───── Hujjat kartalari (sxema / geodezik akt) ───── */
-export function SxemaKarta({ s, obyektNom, kompaniyaId, yoqilgan, onBekor }: { s: SxemaYozuv; obyektNom: string; kompaniyaId: number; yoqilgan: boolean; onBekor: () => void }) {
+export function SxemaKarta({ s, ish = null, obyektNom, kompaniyaId, yoqilgan, onBekor }: { s: SxemaYozuv; ish?: string | null; obyektNom: string; kompaniyaId: number; yoqilgan: boolean; onBekor: () => void }) {
   const [ochiq, setOchiq] = useState(false);
   return (
     <li className="rounded border border-border px-2 py-1.5 text-[13px]" data-testid="sxema-karta">
@@ -447,11 +447,11 @@ export function SxemaKarta({ s, obyektNom, kompaniyaId, yoqilgan, onBekor }: { s
         <button type="button" className="fz-btn fz-btn--sm min-h-[36px]" aria-expanded={ochiq} onClick={() => setOchiq((x) => !x)}>{ochiq ? t('Yopish') : t('Rasmiy ko‘rinish')}</button>
         <BekorTugma kompaniyaId={kompaniyaId} tur="sxema" id={s.id} yoqilgan={yoqilgan} onBekor={onBekor} />
       </div>
-      {ochiq && <RasmiyKorinish tur="ijro_sxema" jadval={ijroSxemaHujjat({ obyekt: obyektNom, ish: null, sxema: s })} />}
+      {ochiq && <RasmiyKorinish tur="ijro_sxema" jadval={ijroSxemaHujjat({ obyekt: obyektNom, ish, sxema: s })} />}
     </li>
   );
 }
-export function GeodezKarta({ g, obyektNom, kompaniyaId, yoqilgan, onBekor }: { g: GeodezYozuv; obyektNom: string; kompaniyaId: number; yoqilgan: boolean; onBekor: () => void }) {
+export function GeodezKarta({ g, ish = null, obyektNom, kompaniyaId, yoqilgan, onBekor }: { g: GeodezYozuv; ish?: string | null; obyektNom: string; kompaniyaId: number; yoqilgan: boolean; onBekor: () => void }) {
   const [ochiq, setOchiq] = useState(false);
   const topilmadi = g.imzochilar.filter((i) => i.topilmadi).map((i) => t(ROL_NOMI[i.rol] ?? i.rol));
   return (
@@ -467,7 +467,7 @@ export function GeodezKarta({ g, obyektNom, kompaniyaId, yoqilgan, onBekor }: { 
         <button type="button" className="fz-btn fz-btn--sm min-h-[36px]" aria-expanded={ochiq} onClick={() => setOchiq((x) => !x)}>{ochiq ? t('Yopish') : t('Rasmiy ko‘rinish')}</button>
         <BekorTugma kompaniyaId={kompaniyaId} tur="geodez" id={g.id} yoqilgan={yoqilgan} onBekor={onBekor} />
       </div>
-      {ochiq && <RasmiyKorinish tur="geodezik_akt" jadval={geodezAktHujjat({ obyekt: obyektNom, ish: null, akt: g })} />}
+      {ochiq && <RasmiyKorinish tur="geodezik_akt" jadval={geodezAktHujjat({ obyekt: obyektNom, ish, akt: g })} />}
     </li>
   );
 }
@@ -483,6 +483,16 @@ function BekorTugma({ kompaniyaId, tur, id, yoqilgan, onBekor }: { kompaniyaId: 
     {ochiq && <span className="flex w-full gap-1"><input className={`${inp} mt-0 flex-1`} aria-label={t('Bekor qilish sababi')} placeholder={t('Bekor qilish sababi')} value={sabab} onChange={(e) => setSabab(e.target.value)} />
       <button type="button" className="fz-btn fz-btn--sm min-h-[40px]" disabled={band || sabab.trim().length < 3} onClick={() => void yubor()}>{t('Tasdiqlash')}</button></span>}
   </>;
+}
+
+/** Hujjat bog'langan ish nomi: qator bo'yicha yoki АОСР ishlari; topilmasa null (hujjatda «—»). */
+export function ishNomlari(ijro: { qamrov: readonly { qator_id: number; nom: string | null }[]; aosrBog: ReadonlyMap<number, readonly number[]> } | null, grafik: readonly { id: number; nom: string }[] = []) {
+  const nom = new Map<number, string>(grafik.map((x) => [x.id, x.nom] as const));
+  for (const c of ijro?.qamrov ?? []) if (c.nom) nom.set(c.qator_id, c.nom);
+  return (y: { qatorId: number | null; aosrId: number | null }): string | null => {
+    const ids = y.qatorId ? [y.qatorId] : y.aosrId ? ijro?.aosrBog.get(y.aosrId) ?? [] : [];
+    return ids.map((i) => nom.get(i)).filter(Boolean).join('; ') || null;
+  };
 }
 
 /* ───── Geodezist ish ekrani ───── */
@@ -508,6 +518,7 @@ export function GeodezistKorinish({ kompaniyaId, obyektId, obyektNom, bugun, tay
   }, [data, bugun, ijro]);
   if (!data) return <div className="text-[13px] text-text-mute" aria-busy="true">{t('Yuklanmoqda…')}</div>;
   const yoqilgan = data.sifat.ok;
+  const ishNomi = ishNomlari(data.manba.ijro.ok ? data.manba.ijro : null, data.manba.grafik.ok ? data.manba.grafik.qatorlar : []);
   const yangiAkt = (tur: GeodezTur) => setOchiq({ kalit: 'yangi', tur: 'geodez', geodez: tur, aosrId: null, qatorId: null, nom: null });
   return (
     <div className="flex flex-col gap-3" data-testid="maydon-geodezist">
@@ -541,8 +552,8 @@ export function GeodezistKorinish({ kompaniyaId, obyektId, obyektNom, bugun, tay
           <h3 className="mb-2 text-[14px] font-semibold">{t('Obyekt geodezik hujjatlari')} <span className="text-[12px] font-normal text-text-mute">({ijro.geodez.length + ijro.sxemalar.length})</span></h3>
           {ijro.geodez.length + ijro.sxemalar.length === 0 ? <div className="text-[13px] text-text-mute">{t('Hali hujjat yozilmagan')}</div> : (
             <ul className="flex flex-col gap-1">
-              {ijro.geodez.map((g) => <GeodezKarta key={`g${g.id}`} g={g} obyektNom={obyektNom} kompaniyaId={kompaniyaId} yoqilgan={yoqilgan} onBekor={yangila} />)}
-              {ijro.sxemalar.map((s) => <SxemaKarta key={`s${s.id}`} s={s} obyektNom={obyektNom} kompaniyaId={kompaniyaId} yoqilgan={yoqilgan} onBekor={yangila} />)}
+              {ijro.geodez.map((g) => <GeodezKarta key={`g${g.id}`} g={g} ish={ishNomi(g)} obyektNom={obyektNom} kompaniyaId={kompaniyaId} yoqilgan={yoqilgan} onBekor={yangila} />)}
+              {ijro.sxemalar.map((s) => <SxemaKarta key={`s${s.id}`} s={s} ish={ishNomi(s)} obyektNom={obyektNom} kompaniyaId={kompaniyaId} yoqilgan={yoqilgan} onBekor={yangila} />)}
             </ul>
           )}
         </section>

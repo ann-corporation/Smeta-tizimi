@@ -14,7 +14,7 @@ import { kirishJurnali, KIRISH_OGOH_NOMI, type KirishJurnal } from '../../lib/qu
 import { ijroToliqlik, type AosrHolati, type IjroQator, type IjroToliqlik } from '../../lib/quruvchi/ijro-toliqlik';
 import { ijroXaritasi, type IjroRoyxat, type NazoratRoyxat } from '../../lib/quruvchi/sifat';
 import { ijroRoyxatOl, nazoratRoyxatOl, SIFAT_YOQ_SABAB, type SifatOqish } from '../../api/t2-sifat';
-import { KirishNatijaChip, KirishNazoratXulosa, NazoratForma, NazoratYopish, SertifikatChip, SifatYoqOgoh, SxemaForma, SxemaKarta } from './sifat-korinish';
+import { ishNomlari, KirishNatijaChip, KirishNazoratXulosa, NazoratForma, NazoratYopish, SertifikatChip, SifatYoqOgoh, SxemaForma, SxemaKarta } from './sifat-korinish';
 import { kuzatuv, KUZATUV_MANBA_NOMI, type Kuzatuv } from '../../lib/quruvchi/eslatma-kuzatuv';
 import { haftalikOl, keshKaliti, type Haftalik, type HaftalikManba } from '../../lib/quruvchi/haftalik';
 import { davrOqiOmbor, guruhlar as hseGuruhlar } from '../../lib/hse/hisob';
@@ -248,6 +248,7 @@ export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorS
   const sifatYoq = !s.data ? (s.xato ?? SIFAT_YOQ_SABAB) : !s.data.ijro.ok ? (s.data.ijro.yoq ? SIFAT_YOQ_SABAB : s.data.ijro.sabab) : null;
   const yoqilgan = !sifatYoq;
   const bog = r.data.aosrBog;
+  const ishNomi = ishNomlari(r.data);
   const qatorAosr = (qid: number): number | null => { for (const [aid, qs] of bog) if (qs.includes(qid)) return aid; return null; };
   const aosrRaqam = new Map(r.data.aosrlar.map((a) => [a.id, a.raqam] as const));
   const yangila = () => { setSxemaOchiq(null); s.qayta(); };
@@ -271,7 +272,7 @@ export function IjroKorinish({ kompaniyaId, obyektId, obyektNom, tayyor, tayyorS
         <details className="mb-2 rounded border border-border px-2 py-1 text-[13px]" data-testid="aosr-sxema">
           <summary className="min-h-[36px] cursor-pointer py-1">{t('АОСР ga biriktirilgan ijro sxemalari')} ({[...xarita.aosrSxema.values()].reduce((a, l) => a + l.length, 0)})</summary>
           <ul className="mt-1 flex flex-col gap-1">{[...xarita.aosrSxema.entries()].map(([aid, l]) => l.map((sx) => (
-            <SxemaKarta key={`${aid}-${sx.id}`} s={{ ...sx, aosrRaqam: sx.aosrRaqam ?? aosrRaqam.get(aid) ?? null }} obyektNom={obyektNom ?? ''} kompaniyaId={kompaniyaId} yoqilgan={yoqilgan} onBekor={yangila} />
+            <SxemaKarta key={`${aid}-${sx.id}`} s={{ ...sx, aosrRaqam: sx.aosrRaqam ?? aosrRaqam.get(aid) ?? null }} ish={ishNomi(sx)} obyektNom={obyektNom ?? ''} kompaniyaId={kompaniyaId} yoqilgan={yoqilgan} onBekor={yangila} />
           )))}</ul>
         </details>
       )}
