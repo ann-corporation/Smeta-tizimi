@@ -1,5 +1,6 @@
 /** Vositalarning haqiqiy bog'lanishi: MAVJUD klient/shlyuz funksiyalari (aktor serverda sessiyadan; operation_id bilan). */
 import { sbT2AktBekor, sbT2AktReestrOl, sbT2AktTasdiqlash, sbT2AktYaratV2, yangiOperationId } from '../../../api/supabase';
+import { f2YozishXatoMatni } from '../../f2-tayyor-sabab';
 import { t2AktLifecycleTransition } from '../../../api/t2-akt-lifecycle';
 import { tasdiqRadMatni } from '../../f2-tasdiq-sabab';
 import { sbT2ShartnomalarOl } from '../../../api/t2-shartnoma';
@@ -118,7 +119,7 @@ export function haqiqiyVositaApi(k: number): VositaApi {
       /* Sahifa (SlichitelniyTsikl) bilan AYNAN bir yo'l: token mexanizmi + t2_akt_yarat_v2 (F-2 qoralama). Tasdiqlanmaydi. */
       const r = await tokenBilan({ kompaniyaId: k, amal: 'f2_qoralama', birlikSoni: birlik, meta: { obyekt: p.obyektId, qator: qatorlar.length, yacheyka: birlik, manba: 'slichitelniy_tsikl', tur: p.tur } }, async () => {
         const res = await sbT2AktYaratV2({ obyektId: p.obyektId, oy: `${p.oy}-01`, operationId: p.operationId, raqam: aktRaqam, qatorlar });
-        if (!res.ok) throw new Error(res.error || res.xabar || 'F2 qoralama yaratilmadi.');
+        if (!res.ok) throw new Error(f2YozishXatoMatni(res, 'F2 qoralama yaratilmadi.'));
         return res;
       }).catch((e: unknown) => ({ ok: false as const, xabar: e instanceof Error ? e.message : 'Javob olinmadi' }));
       return r.ok ? { ok: true } : { ok: false, error: r.xabar };

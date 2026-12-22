@@ -415,3 +415,26 @@ describe('EGASI UCHUN: F-3 jami rejimi QQS ajratish (forma3-export.ts:1561)', ()
     expect(qqsAjrat2(2.38, 12)).toBe(2.13);
   });
 });
+
+describe('Ombor/ta’minot hujjatlari (m4, m11, m15, buyurtma, spisaniya_akti, zayavka): formula zanjiri katakma-katak', () => {
+  it('har tur: formula keshdan qayta hisoblanadi (1e-6), raqam/sana yozuvdan, narxsiz qator — bo‘sh va jami noma’lum', async () => {
+    const { m4Modeli, chiqimModeli, buyurtmaModeli, zayavkaModeli, spisaniyaAktiModeli } = await import('../ombor-hujjat/model');
+    const { ombordaHujjatXlsx } = await import('../ombor-hujjat/eksport');
+    const y = (id: number, narx: number | null) => ({ id, sana: '2026-03-05', nomi: 'Sinov material', birligi: 'kg', obyomi: 10.5, postavshik: 'Sinov MChJ', qabul_qiluvchi: 'Sinov brigada', qabul_turi: 'brigada', izoh: null, narx });
+    const K = { obyektNom: 'Sinov obyekt', qqsFoiz: 12, omborNom: 'Sinov ombor' };
+    const z = { id: 5, obyekt: 'Sinov obyekt', nomi: 'Sinov material', miqdor: 40, birligi: 't', kerak_sana: '2026-03-20', izoh: null, sana: '2026-03-01', kim: 'Sinov' };
+    const modellar = [
+      m4Modeli([y(11, 1234.56), y(12, null)], K), chiqimModeli('m11', [y(21, 55.1)], K), chiqimModeli('m15', [y(22, 55.1)], K),
+      buyurtmaModeli({ ...z, xarid: { id: 9, yetkazuvchi: 'Sinov MChJ', narx: 1500.5, qqs_foiz: 12, sana: '2026-03-02' } }, K), zayavkaModeli(z, K),
+      spisaniyaAktiModeli({ id: 3, davr: '2026-02', tuzildi: '2026-02-28T09:00:00Z', holat: 'qabul_qilindi', m29_hujjat_id: null, qatorlar: [{ nomi: 'Sinov material', birligi: 'kg', miqdor: 2, norma: null }], norma_ortiq: [], pto_sabablar: [] } as never, { obyektNom: 'Sinov obyekt' }),
+    ];
+    for (const m of modellar) {
+      const { bytes } = ombordaHujjatXlsx(m);
+      const r = formulalarniQaytaHisobla(bytes, { chegara: 1e-6 });
+      expect(r.xato, m.tur).toEqual([]);
+      expect(r.farq, m.tur).toEqual([]);
+      expect(String(m.raqam), m.tur).toMatch(/\d/);
+    }
+    expect(modellar[0].summaJami, 'narxsiz qator bor: jami noma’lum, 0 emas').toBeNull();
+  });
+});

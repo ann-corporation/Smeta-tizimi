@@ -16,6 +16,8 @@ import { ijaraAktAmal, ijaraAktYoz, ijaraKunImzo, ijaraKunYoz, ijaraOl, ijaraYar
 import { AKT_HOLAT_YORLIQ, TARIF_STAVKA_YORLIQ, TARIF_YORLIQ, aktTuzsaBoladi, bugun, imzosizSoni, oyBoshi, oyJamiSoat } from '../../lib/texnika-ijara/yorliq';
 import { t } from '../../i18n/til';
 import { hajmKorsat, pulKorsat } from '../subpudratchi/sub-ui';
+import { HujjatTugma } from '../hujjat-boshqa/HujjatTugma';
+import { esm7HujjatTayyorla } from '../../lib/hujjat-boshqa/tayyorlash';
 
 export default function TexnikaIjara() {
   const { joriy } = useKompaniya();
@@ -152,6 +154,7 @@ export default function TexnikaIjara() {
             <div className="flex flex-wrap items-center gap-2 text-[13px]">
               <input type="month" className="px-2 py-1" value={oy.slice(0, 7)} onChange={(e) => setOy(`${e.target.value || oy.slice(0, 7)}-01`)} />
               <span>{t('Jami soat')}: {hajmKorsat(oyJamiSoat(kunlar, oy))} · {t('imzosiz')}: {imzosizSoni(kunlar, oy)}</span>
+              {kid != null && <HujjatTugma kalit="esm7" kid={kid} obyektId={tafsilot.ijara.obyekt_id} sabab={`ЭСМ-7 ${oy.slice(0, 7)}`} yorliq={t('ESM-7 spravka')} tayyorla={() => esm7HujjatTayyorla(kid, { ijara: tafsilot.ijara, qisqa: tanlanganIjara ?? null, kunlar, akt: aktOy, oy })} />}
             </div>
             {aktOy ? (
               <div className="flex flex-col gap-2 text-[13px]">

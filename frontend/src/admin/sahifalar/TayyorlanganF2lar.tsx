@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { sbT2AktReestrOl, type T2AktReestr } from '../../api/supabase';
-import { f2ImportQilinganmi } from '../../lib/f2-manba';
+import { f2ImportAktlari, f2ImportQilinganmi } from '../../lib/f2-manba';
 import { FmtN } from '../../lib/format';
 import { f2Yorliq } from '../../lib/f2-holat-yorliq';
 import { useF2Rejim } from '../../lib/useF2Rejim';
@@ -23,7 +23,10 @@ export function TayyorlanganF2lar({ kompaniyaId, obyektId, yangilash = 0 }: { ko
       try {
         const r = await sbT2AktReestrOl(obyektId);
         const f2 = (r.ok ? r.qatorlar ?? [] : []).filter((a) => a.tur === 'f2' && a.holat !== 'bekor');
-        const belgilar = await Promise.all(f2.map((a) => f2ImportQilinganmi(a.id).catch(() => false)));
+        // Tezlik (2026-12-22): har akt uchun alohida «importmi?» o'qishi o'rniga BITTA to'plam so'rovi (f2ImportAktlari, F2 tarixidagi kabi).
+        // To'plam o'qilmasa — avvalgi akt-akt yo'l (har biri o'z xatosida `false`: tugma yashirilmaydi).
+        const importlar = await Promise.resolve().then(() => f2ImportAktlari(f2.map((a) => a.id))).catch(() => null);
+        const belgilar = importlar ? f2.map((a) => importlar.has(a.id)) : await Promise.all(f2.map((a) => f2ImportQilinganmi(a.id).catch(() => false)));
         if (faol) setAktlar(f2.filter((_, i) => !belgilar[i]));
       } catch { if (faol) setAktlar([]); }
     })();

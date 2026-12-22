@@ -25,6 +25,7 @@ object QobiqSahifaNomi {
         "narx-indekslari" to "Narx indekslari (oʻzgarish koeffitsientlari)",
         "oferta" to "Tender oferta",
         "fakt" to "Fakt kiritish",
+        "maydon" to "Qurilish maydoni",
         "naryad" to "Naryad (brigada topshirig‘i)",
         "foto" to "Foto-dalil",
         "m29" to "M-29 (material sarfi)",
