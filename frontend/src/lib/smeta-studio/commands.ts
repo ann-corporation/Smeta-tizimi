@@ -291,7 +291,7 @@ export function applyCommand(input: EstimateDoc, cmd: StudioCommand): EstimateDo
       const at = list.findIndex(v => v.name.toLowerCase() === String(cmd.from ?? '').trim().toLowerCase());
       if (at < 0) fail('VOLUME_UNDEFINED');
       const to = String(cmd.to ?? '').trim();
-      const next = list.map((v, i) => ({ name: i === at ? to : v.name, formula: renameInFormula(v.formula, list[at].name, to) }));
+      const next = list.map((v, i) => ({ ...v, name: i === at ? to : v.name, formula: renameInFormula(v.formula, list[at].name, to) }));
       volumesOf(next); // name rules, duplicates (another volume already called so), cycles
       doc.volumes = next;
       for (const o of Object.values(doc.occurrences)) {
@@ -306,7 +306,7 @@ export function applyCommand(input: EstimateDoc, cmd: StudioCommand): EstimateDo
     }
     case 'SET_VOLUMES': {
       if (!Array.isArray(cmd.volumes)) fail('VOLUME_FORMULA_INVALID');
-      const list = cmd.volumes.map(v => ({ name: String(v?.name ?? '').trim(), formula: String(v?.formula ?? '').trim() }));
+      const list = cmd.volumes.map(v => ({ name: String(v?.name ?? '').trim(), formula: String(v?.formula ?? '').trim(), ...(v?.source ? { source: v.source } : {}) }));
       volumesOf(list);
       if (list.length) doc.volumes = list; else delete doc.volumes;
       // Dependents are recalculated in the same step; a formula that no longer resolves rejects the whole command.
