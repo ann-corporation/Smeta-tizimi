@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { KORSATMA } from './korsatma';
 import type { Muhit } from './muhit';
 import { toolChaqir, type ToolTarif } from './tool';
+import { yozishKirish } from './xavfsiz';
 import { f2Import } from './tools/f2-import';
 import { HUJJAT_TOOLLAR } from './tools/hujjat';
 import { HUJJAT_PAKET_TOOLLAR } from './tools/hujjat-paket';
@@ -34,7 +35,7 @@ import { RPC_GURUH_OQISH_TOOLLAR, RPC_GURUH_YOZ_TOOLLAR } from './tools/rpc-guru
 import { SMETA_AUDIT_TOOLLAR } from './tools/smeta-audit';
 import { BILIM_TOOLLAR } from './tools/bilim';
 
-export const VERSIYA = '0.6.0';
+export const VERSIYA = '0.7.0';
 
 export const TOOLLAR: ToolTarif[] = [
   // o'qish
@@ -80,11 +81,11 @@ export const TOOLLAR: ToolTarif[] = [
 ];
 
 export function serverYasa(mu: Muhit): McpServer {
-  const s = new McpServer({ name: 'smeta', version: VERSIYA }, { instructions: KORSATMA });
+  const s = new McpServer({ name: 'smeta', version: VERSIYA }, { instructions: `SERVER: «smeta» — LOKAL stdio (smeta-mcp v${VERSIYA}), bazaga to'g'ridan-to'g'ri ulangan. Masofaviy server («smeta-remote») alohida. Yozuvchi toollar standart PREVIEW; haqiqiy yozish — dry_run:false + tasdiq:true.\n${KORSATMA}` });
   for (const t of TOOLLAR) {
     s.registerTool(t.nom, {
-      description: t.tavsif + (t.yozadi ? ' [YOZADI]' : ' [faqat o\'qish]'),
-      inputSchema: t.kirish,
+      description: t.tavsif + (t.yozadi ? ' [YOZADI] XAVFSIZ STANDART: preview (dry_run:true, ROLLBACK); haqiqiy yozish — dry_run:false VA tasdiq:true (foydalanuvchi roziligidan keyin).' : ' [faqat o\'qish]'),
+      inputSchema: yozishKirish(t),
       annotations: { readOnlyHint: !t.yozadi, destructiveHint: t.yozadi, openWorldHint: false },
     }, async (args: unknown) => {
       // Audit: qaysi MCP mijoz (initialize.clientInfo) chaqirdi — bazadagi audit qatoriga `mijoz` sifatida yoziladi.

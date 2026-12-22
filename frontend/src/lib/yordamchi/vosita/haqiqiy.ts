@@ -1,6 +1,7 @@
 /** Vositalarning haqiqiy bog'lanishi: MAVJUD klient/shlyuz funksiyalari (aktor serverda sessiyadan; operation_id bilan). */
 import { sbT2AktBekor, sbT2AktReestrOl, sbT2AktTasdiqlash, sbT2AktYaratV2, yangiOperationId } from '../../../api/supabase';
 import { t2AktLifecycleTransition } from '../../../api/t2-akt-lifecycle';
+import { tasdiqRadMatni } from '../../f2-tasdiq-sabab';
 import { sbT2ShartnomalarOl } from '../../../api/t2-shartnoma';
 import { sbT2TolovYoz } from '../../../api/t2-buxgalteriya';
 import { pulXarajatKirit } from '../../../api/t2-pul-tahlil';
@@ -59,7 +60,10 @@ export function haqiqiyVositaApi(k: number): VositaApi {
       const r = await sbT2AktReestrOl(obyektId, 'f2');
       return r.ok ? (r.qatorlar ?? []).map((a) => ({ id: a.id, raqam: a.raqam, oy: a.oy, holat: a.holat, versiya: a.versiya, lifecycle_status: a.lifecycle_status })) : null;
     },
-    aktTasdiqla: async (id, versiya, op) => holat(await sbT2AktTasdiqlash(id, versiya, op)),
+    aktTasdiqla: async (id, versiya, op) => {
+      const r = await sbT2AktTasdiqlash(id, versiya, op);
+      return { ok: r.ok, error: r.ok ? undefined : (tasdiqRadMatni(r) ?? r.error) };
+    },
     aktBekorQoralama: async (id, sabab, versiya) => holat(await sbT2AktBekor(id, sabab, versiya)),
     aktBekorLifecycle: async (id, versiya, sabab, op) => holat(await t2AktLifecycleTransition({ kompaniyaId: k, aktId: id, toStatus: 'cancelled', expectedVersion: versiya, reason: sabab, operationId: op })),
     shartnomalar: async () => { const r = await sbT2ShartnomalarOl(k, true); return r.ok ? (r.qatorlar ?? []).map((s) => ({ id: s.id, raqam: s.raqam, nom: s.nom })) : null; },

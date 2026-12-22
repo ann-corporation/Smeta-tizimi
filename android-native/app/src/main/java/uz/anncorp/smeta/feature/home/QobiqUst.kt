@@ -273,7 +273,7 @@ private const val MODUL_PREFIKS = "m:"
  * Oxirida «Boshqa»: katalogda asbobi yo'q, lekin ilovada ekrani bor modullar ([boshqaModullar]) — hech bir ekran yo'qolmaydi.
  */
 @Composable
-internal fun QobiqAsboblarA(k: QobiqKorinish, onOch: (QobiqNishon) -> Unit, onModul: (ModuleDef) -> Unit) {
+internal fun QobiqAsboblarA(k: QobiqKorinish, onOch: (QobiqNishon) -> Unit, onModul: (ModuleDef) -> Unit, onAsbob: (AsbobTavsif) -> Unit = {}) {
     val ctx = LocalContext.current
     val til = ctx.til
     val boshqa = remember(k) { boshqaModullar(k.visible, k.asboblar.mapNotNull { it.androidModul }.toSet()) }
@@ -294,7 +294,7 @@ internal fun QobiqAsboblarA(k: QobiqKorinish, onOch: (QobiqNishon) -> Unit, onMo
                 when {
                     q.kalit.startsWith(MODUL_PREFIKS) -> boshqa.firstOrNull { it.code == q.kalit.removePrefix(MODUL_PREFIKS) }?.let(onModul)
                     q.kalit.startsWith(QobiqBitim.PREFIKS) -> QobiqBitim.kirish(q.kalit)?.let { onOch(QobiqNishon.Bitim((it as? QobiqBitim.Kirish.Kabinet)?.kabinet?.kod)) }
-                    else -> k.asboblar.firstOrNull { it.id == q.kalit }?.let { onOch(QobiqNav.asbobNishoni(it, k.korinadi)) }
+                    else -> k.asboblar.firstOrNull { it.id == q.kalit }?.let { a -> QobiqNav.asbobNishoni(a, k.korinadi).let { n -> if (n != QobiqNishon.Yoq) onAsbob(a); onOch(n) } }
                 }
             },
             webLabel = stringResource(R.string.qu_asb_veb), keyinLabel = stringResource(R.string.qu_asb_keyin), searchHint = stringResource(R.string.qu_asb_qidir), emptyText = stringResource(R.string.qu_asb_yoq),
