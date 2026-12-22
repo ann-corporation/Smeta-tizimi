@@ -1,0 +1,8 @@
+{
+  "sana": "2026-12-22",
+  "sarlavha": "Smeta yuklanganda fayl jamilari tekshiriladi",
+  "bandlar": [
+    "Smeta faylini yuklaganingizda fayldagi jami summalar (lokal smeta, resurs vedomosti, svod) tizim hisobi bilan solishtiriladi va farq tiyingacha ko'rsatiladi. Farqning sababi bo'lishi mumkin bo'lgan qatorlar manzili bilan chiqadi.",
+    "Pozitsiya jami o'z resurslari yig'indisiga teng bo'lmasa, tizim sababini aytadi: masalan, «прочие» qatori ikki marta sanalgan. Yuklash to'xtamaydi, hech narsa o'zgarmaydi; farqlar «Сверка» hujjatiga ham qo'shiladi."
+  ]
+}
