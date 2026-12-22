@@ -4,6 +4,8 @@
  * hisobga olinmaydi, kg/t bitta guruh, median bilan nisbat).
  */
 
+import { yaxlit2 as y2 } from '../hisob-yadro';
+
 export type NarxQatori = { key: string; kod: string | null; nom: string; birlik: string | null; narx: number | null };
 export type NarxFarq = { kod: string; birlik: string; narxlar: Array<{ narx: number; soni: number }>; qatorKeylari: string[] };
 export type NarxChetlangan = { key: string; kod: string; birlik: string; narx: number; median: number; nisbat: number; sabab: 'masshtab_1000' | 'median_nisbat' };
@@ -21,7 +23,6 @@ const KG = new Set(['KG', '\u041a\u0413']);
 const TONNA = new Set(['T', '\u0422', 'TN', '\u0422\u041d']);
 const kgOmil = (bk: string): number | null => (KG.has(bk) ? 1 : TONNA.has(bk) ? 1000 : null);
 const narxli = (r: NarxQatori): r is NarxQatori & { narx: number } => typeof r.narx === 'number' && Number.isFinite(r.narx) && r.narx > 0;
-const y2 = (x: number) => Math.round(x * 100) / 100;
 
 function median(xs: number[]): number {
   const s = [...xs].sort((a, b) => a - b), m = s.length >> 1;
@@ -61,7 +62,7 @@ export function narxChetlanishi(rows: readonly NarxQatori[], nisbat = 10): NarxC
     for (const x of l) {
       const q = x.bn / m, k = q >= 1 ? q : 1 / q;
       if (k < nisbat) continue;
-      out.push({ key: x.r.key, kod: x.kod, birlik: x.bk, narx: x.r.narx, median: m, nisbat: Math.round(k * 100) / 100,
+      out.push({ key: x.r.key, kod: x.kod, birlik: x.bk, narx: x.r.narx, median: m, nisbat: y2(k),
         sabab: x.massa && q >= 500 && q <= 2000 || x.massa && q >= 0.0005 && q <= 0.002 ? 'masshtab_1000' : 'median_nisbat' });
     }
   }
