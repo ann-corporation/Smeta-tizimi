@@ -40,7 +40,7 @@ export function subAktHujjat(k: SubAktEksportKirish): { bytes: Uint8Array; faylN
   k.qatorlar.forEach((q, i) => {
     v.qator('ish', (rr) => [
       i + 1, q.kod ?? null, q.nom ?? null, q.birlik ?? null, q.hajm, q.narx,
-      q.narx == null ? null : { f: `${H(4)}${rr}*${H(5)}${rr}`, v: qatorSumma(q.hajm, q.narx) },
+      q.narx == null ? null : { f: `ROUND(${H(4)}${rr}*${H(5)}${rr},2)`, v: qatorSumma(q.hajm, q.narx) },
     ] as Qiymat[]);
   });
   const oxir = v.r - 1;

@@ -710,5 +710,7 @@ grant execute on function public.t2_maydon_ol_v1(bigint, bigint, text, jsonb) to
 
 comment on function public.t2_maydon_material_sorov_v1(bigint, bigint, uuid, bigint, bigint, bigint, numeric, date, text) is
   'versiya: faol — ish va resurs faqat faol smetadan (nom, birlik). Zayavka t2_usta_zayavka_v1 orqali (parallel zanjir yo''q).';
+comment on function public.t2_maydon_kunlik_hisobot_v1(bigint, bigint, uuid, bigint, date, jsonb) is
+  'versiya: texnik — t2_qator dan faqat to''xtalishga bog''langan ish NOMI id bo''yicha (tarixdagi qator ham bo''lishi mumkin); hajm va narx o''qilmaydi. Raqam va sana yozuvdan.';
 comment on function public.t2_maydon_ol_v1(bigint, bigint, text, jsonb) is
   'versiya: faol — ishlar/ish_resurs faqat faol smeta; prostoy/material bo''limidagi ish nomi id bo''yicha (tarix). Qurilish maydoni o''qishi (fakt.read).';

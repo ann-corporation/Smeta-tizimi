@@ -1,0 +1,17 @@
+{
+  "rpc": "t2_sub_akt_qaror_v1",
+  "args": {
+    "p_actor_id": 3,
+    "p_kompaniya_id": 3,
+    "p_taqdim_id": 1,
+    "p_qaror": "qabul",
+    "p_izoh": null
+  },
+  "v": {
+    "id": 1,
+    "ok": true,
+    "holat": "qabul",
+    "xarajat_id": 1,
+    "fakt_akt_id": 11
+  }
+}

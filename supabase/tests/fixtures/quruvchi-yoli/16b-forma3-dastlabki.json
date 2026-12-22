@@ -1,0 +1,129 @@
+{
+  "rpc": "t2_forma3_dastlabki_v1",
+  "args": {
+    "p_forma3_id": 1,
+    "p_actor_id": 6
+  },
+  "v": {
+    "ok": true,
+    "holat": "qoralama",
+    "aktlar": [
+      {
+        "oy": "2026-11-01",
+        "holat": "tasdiqlangan",
+        "raqam": "F2-11",
+        "akt_id": 5,
+        "obyekt_id": 2
+      }
+    ],
+    "rasmiy": {
+      "soni": 1,
+      "toliq": true,
+      "yadro": {
+        "qqs": 0,
+        "soat": {
+          "chel": 0,
+          "mash": 0,
+          "mashinist": 0
+        },
+        "kesim": {
+          "ob": 0,
+          "mat": 0,
+          "chel": 0,
+          "mash": 0,
+          "svod": 0,
+          "nomalum": 0,
+          "subpudrat": 0,
+          "ustamasiz": 0
+        },
+        "ustama": {
+          "nds": 0,
+          "risk": 0,
+          "strax": 0,
+          "tr_ob": 0,
+          "vsego": 0,
+          "itogo1": 0,
+          "itogo2": 0,
+          "itogo3": 0,
+          "itogo4": 0,
+          "skl_mk": 0,
+          "tr_kab": 0,
+          "tr_mat": 0,
+          "zag_ob": 0,
+          "prochie": 0,
+          "skl_mat": 0
+        },
+        "qqs_foiz": 12,
+        "ustamali": 0,
+        "qqs_bilan": 0,
+        "ustamasiz": 0,
+        "qator_soni": 0,
+        "obyekt_soni": 1,
+        "narxsiz_soni": 0,
+        "ustamasiz_qism": 0,
+        "subpudratchilar": []
+      },
+      "akt_ids": [
+        5
+      ],
+      "ustamasiz": 0
+    },
+    "dastlabki": {
+      "soni": 1,
+      "toliq": true,
+      "yadro": {
+        "qqs": 0,
+        "soat": {
+          "chel": 0,
+          "mash": 0,
+          "mashinist": 0
+        },
+        "kesim": {
+          "ob": 0,
+          "mat": 0,
+          "chel": 0,
+          "mash": 0,
+          "svod": 0,
+          "nomalum": 0,
+          "subpudrat": 0,
+          "ustamasiz": 0
+        },
+        "ustama": {
+          "nds": 0,
+          "risk": 0,
+          "strax": 0,
+          "tr_ob": 0,
+          "vsego": 0,
+          "itogo1": 0,
+          "itogo2": 0,
+          "itogo3": 0,
+          "itogo4": 0,
+          "skl_mk": 0,
+          "tr_kab": 0,
+          "tr_mat": 0,
+          "zag_ob": 0,
+          "prochie": 0,
+          "skl_mat": 0
+        },
+        "qqs_foiz": 12,
+        "ustamali": 0,
+        "qqs_bilan": 0,
+        "ustamasiz": 0,
+        "qator_soni": 0,
+        "obyekt_soni": 1,
+        "narxsiz_soni": 0,
+        "ustamasiz_qism": 0,
+        "subpudratchilar": []
+      },
+      "akt_ids": [
+        5
+      ],
+      "ustamasiz": 0,
+      "qoralama_soni": 0,
+      "qoralama_akt_ids": []
+    },
+    "forma3_id": 1,
+    "saqlanmaydi": true,
+    "saqlangan_ustamasiz": 0
+  }
+}

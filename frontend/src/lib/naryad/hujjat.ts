@@ -6,7 +6,12 @@
  */
 import { RasmiyVaraq, bugunSana, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, type ImzoNomlar, type Qiymat, type RasmiyUstun } from '../hujjat-yozuvchi';
 import { odamNomi, type Til } from '../qurilish-lugat';
-import { HOLAT_NOMI, naryadJami, satrTahlil, type Naryad } from './index';
+import { naryadJami, satrTahlil, type Naryad, type NaryadHolat } from './index';
+
+/** Rasmiy hujjat rus tilida: holat nomi ham ruscha (HOLAT_NOMI — UI uchun o'zbekcha). */
+const HOLAT_RU: Readonly<Record<NaryadHolat, string>> = {
+  berildi: 'выдан', bajarildi: 'выполнен (мастер)', qabul: 'принят (прораб)', hisoblandi: 'начислен', bekor: 'отменён',
+};
 
 const USTUNLAR: RasmiyUstun[] = [
   { sarlavha: '№ п/п', kenglik: 6, tur: 'tartib' },
@@ -42,7 +47,7 @@ export function naryadHujjat(n: Naryad, o: NaryadHujjatOpsiya): { bytes: Uint8Ar
   const v = new RasmiyVaraq({
     nom: 'Наряд',
     sarlavha: 'НАРЯД-ЗАДАНИЕ БРИГАДЕ (МАСТЕРУ) НА ВЫПОЛНЕНИЕ РАБОТ',
-    ostSarlavha: [`№ ${n.raqam}${davr ? ` · период: ${davr}` : ''}`, `Состояние: ${HOLAT_NOMI[n.holat]}; суммы — без НДС и накладных (прямые затраты труда)`],
+    ostSarlavha: [`№ ${n.raqam}${davr ? ` · период: ${davr}` : ''}`, `Состояние: ${HOLAT_RU[n.holat]}; суммы — без НДС и накладных (прямые затраты труда)`],
     titul: [
       ['Объект:', o.obyektNom],
       ['Подрядчик:', o.pudratchi ?? null],

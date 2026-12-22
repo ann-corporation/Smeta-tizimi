@@ -1,0 +1,17 @@
+{
+  "rpc": "t2_kompaniya_yarat_v1",
+  "args": {
+    "p_actor_id": 1,
+    "p_nom": "Boshqa Qurilish MChJ",
+    "p_inn": "987654321",
+    "p_telefon": null,
+    "p_operation_id": "00000000-0000-4000-8000-009400000009"
+  },
+  "v": {
+    "ok": true,
+    "kod": "BOSHQAQURILI",
+    "rol": "boss",
+    "azolik_id": 8,
+    "kompaniya_id": 4
+  }
+}

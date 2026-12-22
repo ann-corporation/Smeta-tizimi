@@ -150,7 +150,8 @@ object QobiqNav {
         val obyekt = p["obyekt"]?.takeIf { RAQAM.matches(it) }?.toLong()
         val aniqSorov = aniq || p.keys.any { it != "obyekt" && it != "loyiha" }
         val a = asbob(kalit, r)
-        val sarlavha = nom ?: r.asbobNomlari[kalit] ?: a?.nom ?: QobiqBitim.kabinetlar(r).firstOrNull { it.sahifa == kalit }?.nom ?: "Sayt"
+        val sarlavha = nom ?: r.asbobNomlari[kalit] ?: a?.takeIf { it.sahifalar.firstOrNull() == kalit }?.nom ?: QobiqBitim.kabinetlar(r).firstOrNull { it.sahifa == kalit }?.nom
+            ?: r.sahifaNomi(kalit) ?: a?.nom ?: "Sayt"
         val veb = if (biletYolYaroqli(bilet)) QobiqNishon.Veb(bilet, sarlavha) else QobiqNishon.Yoq
         if (aniqSorov) return veb
         // Qobiqning o'z joylari: sayt ham ularni bo'lim sifatida ochadi.

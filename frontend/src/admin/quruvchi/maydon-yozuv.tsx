@@ -6,7 +6,7 @@
  * Oflayn navbat yo'q (sahifa navbatni qo'llamaydi): tarmoq bo'lmasa xabar chiqadi, kiritilgan qiymat shaklda qoladi; operation_id qayta
  * yuborishni xavfsiz qiladi (server ikki marta yozmaydi).
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t } from '../../i18n/til';
 import {
   brigadaAzo, brigadaSaqla, brigadalarOl, davomatOl, davomatYoz, funksiyaYoqmi, hisobotOl, hisobotlarOl, ishResurslariOl, ishlarOl, kodMatni,
@@ -36,6 +36,7 @@ const NF = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 3 });
 const son = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? '—' : NF.format(x));
 const raqammi = (s: string) => /^\d{1,2}([.,]\d{1,2})?$/.test(s.trim());
 const songa = (s: string) => Number(s.trim().replace(',', '.'));
+const musbat = (n: number) => Number.isFinite(n) && n > 0;
 
 function Qism({ sarlavha, manba, children, testId }: { sarlavha: string; manba: string; children: ReactNode; testId?: string }) {
   return (
@@ -55,6 +56,25 @@ export const ServerYangilanmagan = () => (
 const Xabar = ({ x }: { x: { tur: 'ok' | 'xato'; matn: string } | null }) => (x ? <div className={`mt-2 text-[13px] ${x.tur === 'ok' ? 'text-ok' : 'text-danger'}`} role={x.tur === 'ok' ? 'status' : 'alert'}>{x.matn}</div> : null);
 type XabarT = { tur: 'ok' | 'xato'; matn: string } | null;
 const xatoXabar = (r: { ok: boolean; code?: string }): XabarT => ({ tur: 'xato', matn: t(kodMatni(r.code)) });
+
+/** operation_id mazmunga bog'langan: xuddi shu yozuv qayta yuborilsa id bir xil (dublikat bo'lmaydi), tahrirlansa — yangi. */
+function useAmalId() {
+  const o = useRef<{ kalit: string; id: string } | null>(null);
+  return {
+    ol: (yuk: unknown): string => { const kalit = JSON.stringify(yuk); if (o.current?.kalit !== kalit) o.current = { kalit, id: crypto.randomUUID() }; return o.current.id; },
+    tozala: () => { o.current = null; },
+  };
+}
+/** Soat katagi: matn alohida turadi («8,» yozilayotganda yo'qolmaydi); 0–24 dan tashqari yoki noto'g'ri — null va qizil hoshiya. */
+function SoatKatak({ ism, soat, ozgar }: { ism: string; soat: number | null; ozgar: (s: number | null) => void }) {
+  const [matn, setMatn] = useState(soat == null ? '' : String(soat));
+  const qiymat = raqammi(matn) && songa(matn) <= 24 ? songa(matn) : null;
+  useEffect(() => { if (soat !== qiymat && (soat != null || qiymat != null)) setMatn(soat == null ? '' : String(soat)); }, [soat]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <input className="fz-input min-h-[44px] w-[70px] text-right" inputMode="decimal" aria-label={t('{ism}: soat', { ism })} aria-invalid={matn.trim() !== '' && qiymat == null} value={matn}
+      onChange={(e) => { const v = e.target.value; setMatn(v); ozgar(raqammi(v) && songa(v) <= 24 ? songa(v) : null); }} />
+  );
+}
 
 function Chiplar<K extends string>({ qiymatlar, nom, tanlangan, tanla, nomi }: { qiymatlar: readonly K[]; nom: Record<K, string>; tanlangan: K | null; tanla: (k: K) => void; nomi: string }) {
   return (
@@ -114,20 +134,21 @@ function ProstoyShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
   const [ishOchiq, setIshOchiq] = useState(false);
   const [yuk, setYuk] = useState(false);
   const [x, setX] = useState<XabarT>(null);
-  const [op, setOp] = useState(() => crypto.randomUUID());
+  const op = useAmalId();
   const javobgar = jav ?? (sabab ? sukutJavobgar(sabab) : null);
-  const tayyor = sabab != null && raqammi(soat) && songa(soat) > 0 && songa(soat) <= 24 && (sabab !== 'boshqa' || izoh.trim() !== '');
+  const tayyor = sabab != null && raqammi(soat) && musbat(songa(soat)) && songa(soat) <= 24 && (sabab !== 'boshqa' || izoh.trim() !== '');
   const qatorlar = m.prostoy.ok ? m.prostoy.qatorlar : [];
   const xul = prostoyXulosa(qatorlar);
   const yoz = async () => {
     if (!tayyor || !sabab) return;
     setYuk(true); setX(null);
-    const r = await prostoyYoz({ kompaniyaId, obyektId, sana: bugun, soat: songa(soat), sabab, javobgar: jav, qatorId: ish?.qator_id ?? null, brigadaId: brigada,
-      odamSoni: odam.trim() ? Number(odam) : null, izoh: izoh.trim() || null, operationId: op });
+    const yozuv = { kompaniyaId, obyektId, sana: bugun, soat: songa(soat), sabab, javobgar: jav, qatorId: ish?.qator_id ?? null, brigadaId: brigada,
+      odamSoni: odam.trim() ? Number(odam) : null, izoh: izoh.trim() || null };
+    const r = await prostoyYoz({ ...yozuv, operationId: op.ol(yozuv) });
     setYuk(false);
     if (!r.ok) { setX(xatoXabar(r)); return; }
     setX({ tur: 'ok', matn: t('To‘xtalish yozildi') });
-    setSabab(null); setSoat(''); setJav(null); setJavOchiq(false); setIzoh(''); setOdam(''); setIsh(null); setOp(crypto.randomUUID()); yangila();
+    setSabab(null); setSoat(''); setJav(null); setJavOchiq(false); setIzoh(''); setOdam(''); setIsh(null); op.tozala(); yangila();
   };
   const bekor = async (p: MProstoy) => {
     const s = window.prompt(t('Bekor qilish sababi'));
@@ -141,7 +162,7 @@ function ProstoyShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
         <Chiplar nomi="Sabab" qiymatlar={PROSTOY_SABABLARI} nom={PROSTOY_SABAB_NOMI} tanlangan={sabab} tanla={(k) => { setSabab(k); setJav(null); setJavOchiq(false); }} />
         <div className="flex items-end gap-2">
           <label className="w-[110px] text-[12px] text-text-dim">{t('Necha soat')}<input className={inp} inputMode="decimal" value={soat} onChange={(e) => setSoat(e.target.value)} placeholder="0" aria-invalid={soat !== '' && !raqammi(soat)} /></label>
-          {[1, 2, 4, 8].map((s) => <button key={s} type="button" className={kichik} onClick={() => setSoat(String(s))}>{s}</button>)}
+          {[1, 2, 4, 8].map((s) => <button key={s} type="button" className={`${kichik} min-w-[44px]`} onClick={() => setSoat(String(s))}>{s}</button>)}
         </div>
         {sabab && (
           <div className="text-[13px]" data-testid="prostoy-javobgar">
@@ -153,9 +174,9 @@ function ProstoyShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
         <details className="text-[13px]">
           <summary className="min-h-[40px] cursor-pointer py-2">{t('Qo‘shimcha: ish, brigada, odam soni, izoh')}</summary>
           <div className="flex flex-col gap-2">
-            {ish ? <div>{t('Ish')}: <b>{ish.kod ? `${ish.kod} · ` : ''}{ish.nom}</b> <button type="button" className={kichik} onClick={() => setIsh(null)}>{t('O‘zgartirish')}</button></div>
-              : ishOchiq ? <IshTanlash kompaniyaId={kompaniyaId} obyektId={obyektId} tanla={(i) => { setIsh(i); setIshOchiq(false); }} />
-                : <button type="button" className={kichik} onClick={() => setIshOchiq(true)}>{t('Ishga bog‘lash')}</button>}
+            {ish && <div>{t('Ish')}: <b>{ish.kod ? `${ish.kod} · ` : ''}{ish.nom}</b> <button type="button" className={kichik} onClick={() => setIsh(null)}>{t('O‘zgartirish')}</button></div>}
+            {!ish && ishOchiq && <IshTanlash kompaniyaId={kompaniyaId} obyektId={obyektId} tanla={(i) => { setIsh(i); setIshOchiq(false); }} />}
+            {!ish && !ishOchiq && <button type="button" className={kichik} onClick={() => setIshOchiq(true)}>{t('Ishga bog‘lash')}</button>}
             {m.brigadalar.length > 0 && (
               <label className="text-[12px] text-text-dim">{t('Brigada')}
                 <select className={inp} value={brigada ?? ''} onChange={(e) => setBrigada(e.target.value ? Number(e.target.value) : null)}>
@@ -198,9 +219,10 @@ function IshTanlash({ kompaniyaId, obyektId, tanla, tayyor }: { kompaniyaId: num
   return (
     <div className="flex flex-col gap-1.5" data-testid="ish-tanlash">
       <input className={inp} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Ish nomi yoki shifri')} aria-label={t('Ish qidirish')} />
-      {!l ? <div className="text-[13px] text-text-mute">{t('Yuklanmoqda…')}</div> : !l.ok ? <div className="text-[13px] text-text-dim">{t(kodMatni(l.code))}</div>
-        : l.qatorlar.length === 0 ? <div className="text-[13px] text-text-mute">{t('Faol smetada materiali bor ish topilmadi')}</div>
-          : <ul className="flex max-h-[320px] flex-col gap-1 overflow-auto">{l.qatorlar.map((i) => (
+      {!l && <div className="text-[13px] text-text-mute">{t('Yuklanmoqda…')}</div>}
+      {l && !l.ok && <div className="text-[13px] text-text-dim">{t(kodMatni(l.code))}</div>}
+      {l && l.ok && l.qatorlar.length === 0 && <div className="text-[13px] text-text-mute">{t('Faol smetada materiali bor ish topilmadi')}</div>}
+      {l && l.ok && l.qatorlar.length > 0 && <ul className="flex max-h-[320px] flex-col gap-1 overflow-auto">{l.qatorlar.map((i) => (
             <li key={i.qator_id}><button type="button" className="min-h-[44px] w-full rounded border border-border px-2 py-1.5 text-left text-[13px] hover:bg-surface-2" onClick={() => tanla(i)}>
               {i.kod ? <span className="text-text-mute">{i.kod} </span> : null}{i.nom}<span className="text-[11px] text-text-mute"> · {t('{n} ta material', { n: i.resurs_soni })}</span></button></li>
           ))}</ul>}
@@ -216,7 +238,7 @@ function TalabShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaId:
   const [kerak, setKerak] = useState('');
   const [yuk, setYuk] = useState(false);
   const [x, setX] = useState<XabarT>(null);
-  const [op, setOp] = useState(() => crypto.randomUUID());
+  const op = useAmalId();
   useEffect(() => {
     if (!ish) { setResurslar(null); return; }
     let tirik = true;
@@ -228,11 +250,12 @@ function TalabShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaId:
   const yubor = async () => {
     if (!ish || !resurs || !yaroqli) return;
     setYuk(true); setX(null);
-    const r = await talabnomaYoz({ kompaniyaId, obyektId, ishQatorId: ish.qator_id, resursQatorId: resurs.qator_id, miqdor: songa(miqdor), kerakSana: kerak || null, operationId: op });
+    const yozuv = { kompaniyaId, obyektId, ishQatorId: ish.qator_id, resursQatorId: resurs.qator_id, miqdor: songa(miqdor), kerakSana: kerak || null };
+    const r = await talabnomaYoz({ ...yozuv, operationId: op.ol(yozuv) });
     setYuk(false);
     if (!r.ok) { setX(xatoXabar(r)); return; }
     setX({ tur: 'ok', matn: t('Talabnoma ta’minotga yuborildi') });
-    setIsh(null); setResurs(null); setMiqdor(''); setKerak(''); setOp(crypto.randomUUID()); yangila();
+    setIsh(null); setResurs(null); setMiqdor(''); setKerak(''); op.tozala(); yangila();
   };
   const taklif = resurs ? talabTaklif(resurs) : null;
   return (
@@ -242,12 +265,14 @@ function TalabShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaId:
       </ol>
       {qadam === 1 && <IshTanlash kompaniyaId={kompaniyaId} obyektId={obyektId} tanla={setIsh} />}
       {ish && <div className="mb-1 text-[13px]">{t('Ish')}: <b>{ish.nom}</b> <button type="button" className={kichik} onClick={() => { setIsh(null); setResurs(null); }}>{t('O‘zgartirish')}</button></div>}
-      {qadam === 2 && (!resurslar ? <div className="text-[13px] text-text-mute">{t('Yuklanmoqda…')}</div> : !resurslar.ok ? <div className="text-[13px] text-text-dim">{t(kodMatni(resurslar.code))}</div> : (
+      {qadam === 2 && !resurslar && <div className="text-[13px] text-text-mute">{t('Yuklanmoqda…')}</div>}
+      {qadam === 2 && resurslar && !resurslar.ok && <div className="text-[13px] text-text-dim">{t(kodMatni(resurslar.code))}</div>}
+      {qadam === 2 && resurslar && resurslar.ok && (
         <ul className="flex flex-col gap-1">{resurslar.qatorlar.map((r) => (
           <li key={r.qator_id}><button type="button" className="min-h-[44px] w-full rounded border border-border px-2 py-1.5 text-left text-[13px] hover:bg-surface-2" onClick={() => setResurs(r)}>
             {r.nom}<span className="text-[11px] text-text-mute"> · {t('smetada')} {son(r.hajm)} {r.birlik ?? ''}</span></button></li>
         ))}</ul>
-      ))}
+      )}
       {resurs && (
         <div className="flex flex-col gap-2">
           <div className="text-[13px]">{t('Material')}: <b>{resurs.nom}</b> <span className="text-text-mute">({resurs.birlik ?? t('birliksiz')}, {t('smetadan')})</span> <button type="button" className={kichik} onClick={() => setResurs(null)}>{t('O‘zgartirish')}</button></div>
@@ -268,7 +293,7 @@ function TalabShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaId:
     </Qism>
   );
 }
-const TALAB_HOLAT: Record<string, string> = { submitted: 'yuborildi', draft: 'qoralama', approved: 'tasdiqlandi', ordered: 'buyurtma berildi', delivered: 'keldi', partially_delivered: 'qisman keldi', rejected: 'rad etildi', cancelled: 'bekor qilindi' };
+const TALAB_HOLAT: Record<string, string> = { submitted: 'yuborildi', draft: 'qoralama', approved: 'tasdiqlandi', procurement: 'xarid qilinmoqda', ordered: 'buyurtma berildi', delivered: 'keldi', partially_delivered: 'qisman keldi', rejected: 'rad etildi', cancelled: 'bekor qilindi', closed: 'yopildi' };
 
 function HisobotShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaId: number; obyektId: number; bugun: string; m: BugunYozuvManba; yangila: () => void }) {
   const [yuk, setYuk] = useState(false);
@@ -396,9 +421,9 @@ function TabelShakl({ kompaniyaId, obyektId, kun, b, davomat, davomatXato, yangi
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="min-w-0 text-[13px] font-medium">{q.ism}</span>
               <span className="flex items-center gap-1">
-                <input className="fz-input min-h-[44px] w-[70px] text-right" inputMode="decimal" aria-label={t('{ism}: soat', { ism: q.ism })} value={q.soat ?? ''} onChange={(e) => { const v = e.target.value.trim(); qoy(q.kadr_id, { soat: v === '' ? null : raqammi(v) ? songa(v) : q.soat }); }} />
-                <button type="button" className={kichik} onClick={() => qoy(q.kadr_id, { soat: 8, sabab: null })}>8</button>
-                <button type="button" className={kichik} onClick={() => qoy(q.kadr_id, { soat: 0 })} aria-label={t('Kelmadi')}>0</button>
+                <SoatKatak ism={q.ism} soat={q.soat} ozgar={(v) => qoy(q.kadr_id, { soat: v })} />
+                <button type="button" className={`${kichik} min-w-[44px]`} onClick={() => qoy(q.kadr_id, { soat: 8, sabab: null })}>8</button>
+                <button type="button" className={`${kichik} min-w-[44px]`} onClick={() => qoy(q.kadr_id, { soat: 0 })} aria-label={t('Kelmadi')}>0</button>
               </span>
             </div>
             <div className="text-[11px] text-text-mute">{q.manba === 'yozuv' ? t('yozilgan') : q.manba === 'oldingi' ? t('taklif: {sana} dagi soat', { sana: q.manbaSana ?? '' }) : q.soat == null ? t('kiritilmagan') : t('siz kiritdingiz')}</div>

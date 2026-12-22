@@ -47,6 +47,10 @@ fun openWeb(path: String) { runCatching { java.awt.Desktop.getDesktop().browse(j
  * Demo / offline / refused -> the plain page ([openWeb]); the site then asks for its own sign-in. The ticket link must point at our own server.
  */
 suspend fun openWebSigned(sv: Services, kalit: String) {
+    // Inside the shell the page opens IN the window ([IchkiVeb]); the browser is only the fallback outside it.
+    val ichki = IchkiVebNav.och
+    val yol = VebMantiq.kalitYoli(kalit)
+    if (ichki != null && yol != null) { ichki(yol, null); return }
     val url = if (sv.demo) null else runCatching {
         val r = sv.api.webTicket(uz.anncorp.smeta.core.qobiq.QobiqIlova.biletYol(kalit))
         (r.body as? kotlinx.serialization.json.JsonObject)?.get("url")?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { p -> p.isString }?.content }
@@ -59,7 +63,10 @@ suspend fun openWebSigned(sv: Services, kalit: String) {
  * Same as [openWebSigned] for a page given by its path pair (not a registry key), e.g. a chat: ticket path `/admin/suhbatlar?s=<id>`, plain page
  * `/q/bosh?s=<id>`. The ticket / same-server / fallback rule is the shared `SuhbatYol.imzoliUrl` (Android uses the same function).
  */
-suspend fun openWebSigned(sv: Services, biletYol: String, vebYol: String) {
+suspend fun openWebSigned(sv: Services, biletYol: String, vebYol: String, tashqi: Boolean = false) {
+    // [tashqi] = the user asked for the browser («Saytda ochish» on an in-app page); otherwise the page opens inside the shell.
+    val ichki = IchkiVebNav.och
+    if (!tashqi && ichki != null && uz.anncorp.smeta.core.qobiq.QobiqNav.biletYolYaroqli(biletYol)) { ichki(biletYol, null); return }
     if (sv.demo) { openWeb(vebYol); return }
     val url = runCatching { uz.anncorp.smeta.core.suhbat.SuhbatYol.imzoliUrl(sv.api, biletYol, vebYol, BuildInfo.API_BASE) }.getOrNull()
     if (url == null) { openWeb(vebYol); return }
