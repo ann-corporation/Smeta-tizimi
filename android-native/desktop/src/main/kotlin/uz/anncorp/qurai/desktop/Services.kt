@@ -61,6 +61,10 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
     val suhbat by lazy { uz.anncorp.smeta.core.suhbat.SuhbatKlient(realApi.http, base) }
     /** F3 push: bitta WebSocket (`/api/suhbat-ws`): bildirish/kutilmoqda/balans signallari va suhbat o'qilmaganlari. Polling o'rniga. Demo'da ulanmaydi. */
     val push by lazy { uz.anncorp.smeta.core.suhbat.PushUlanish(realApi.http, base) }
+    private val suhbatHttp by lazy { uz.anncorp.smeta.core.suhbat.SuhbatXabarKlient.http(realApi.http, base) }
+    /** Inside a chat (history, send, read cursor, new chat, privacy): the same POST /api/suhbat; the demo answers from synthetic chats ([DemoSuhbat]). */
+    val suhbatIchi: uz.anncorp.smeta.core.suhbat.SuhbatXabarKlient get() = if (demo) demoSuhbat else suhbatHttp
+    private val demoSuhbat by lazy { DemoSuhbat.klient { demoNet?.offline == true } }
     var session = SessionRepository(realApi, json); private set
     var jarvis = JarvisRepository(realApi); private set
 
