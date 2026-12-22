@@ -9613,6 +9613,7 @@
 "Qator yozilmadi: fakt qabul qilinmadi. Hajmni tekshirib qayta urinib ko‘ring.":"Строка не записана: факт не принят. Проверьте объём и повторите.",
 "Qator yo‘q":"Строк нет",
 "Qator №":"Строка №",
+"Qator(lar) #{ids} yangi smeta versiyasi yoki zamena bilan almashtirilgan — F2 faqat faol qatorlarga yoziladi. Shu qatorlarni olib tashlab, zamenasini qo‘shing; qolgan qatorlar o‘zgarmaydi.":"Строка(и) #{ids} заменены новой версией сметы или заменой — в Ф-2 попадают только активные строки. Уберите эти строки и добавьте их замену; остальные строки не меняются.",
 "Qator-baqator farq":"Разница по строкам",
 "Qator: {v}":"Строка: {v}",
 "Qatordan qatorga":"От строки к строке",
