@@ -412,7 +412,8 @@ export const AKT_REESTR_KESH_MS = 10_000;
 export function sbT2AktReestrOl(obyektId: number, tur?: 'f2' | 'fakt'): Promise<SbJavob<T2AktReestr>> {
   // Navbat + dedupe + qisqa kesh (AKT_REESTR_KESH_MS): bir ochilishda qobiq konteksti, qadam chizig'i va sahifa uni bir marta o'qiydi.
   // Yangi akt yaratilgach reestr darhol to'g'ri: har yozish shu keshni tozalaydi (yozAmali + tarmoq qatlami -> ogirYozildi).
-  return ogirRpc('akt-reestr:' + obyektId + ':' + (tur ?? ''), () => sbT2AktReestrOlYakka(obyektId, tur), { ustuvor: OGIR_USTUVOR.akt, ttlMs: AKT_REESTR_KESH_MS });
+  // Kesh FAQAT brauzerda: MCP/server (uzoq yashovchi jarayon, turli aktor va tashqi yozuvlar) da kalit aktorsiz — u yerda keshsiz.
+  return ogirRpc('akt-reestr:' + obyektId + ':' + (tur ?? ''), () => sbT2AktReestrOlYakka(obyektId, tur), { ustuvor: OGIR_USTUVOR.akt, ttlMs: typeof window === 'undefined' ? 0 : AKT_REESTR_KESH_MS });
 }
 async function sbT2AktReestrOlYakka(obyektId: number, tur?: 'f2' | 'fakt'): Promise<SbJavob<T2AktReestr>> {
   // Nakopitelniy to'liq yuklanayotgan bo'lsa — tugashini kutadi (prod 2026-10-27: parallel og'ir so'rovlar 30 s timeout).
