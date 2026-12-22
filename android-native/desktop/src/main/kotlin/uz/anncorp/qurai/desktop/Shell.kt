@@ -1,15 +1,16 @@
 package uz.anncorp.qurai.desktop
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -37,28 +38,23 @@ import kotlinx.coroutines.launch
 import uz.anncorp.smeta.core.suhbat.PUSH_ZAXIRA_MS
 import uz.anncorp.smeta.core.suhbat.PushHodisa
 import uz.anncorp.smeta.core.suhbat.PushSignal
+import uz.anncorp.smeta.core.suhbat.SuhbatRoyxat
+import uz.anncorp.smeta.core.suhbat.SuhbatYol
 import uz.anncorp.qurai.ui.components.QButton
 import uz.anncorp.qurai.ui.components.QButtonKind
 import uz.anncorp.qurai.ui.components.QDialog
 import uz.anncorp.qurai.ui.components.QLoading
 import uz.anncorp.qurai.ui.components.QSelect
 import uz.anncorp.qurai.ui.icons.QIcons
-import uz.anncorp.qurai.ui.nav.QAppShell
-import uz.anncorp.qurai.ui.nav.QAsbob
-import uz.anncorp.qurai.ui.nav.QAsboblar
-import uz.anncorp.qurai.ui.nav.QAsbobGuruhi
-import uz.anncorp.qurai.ui.nav.QNav
-import uz.anncorp.qurai.ui.nav.QObyektTablari
-import uz.anncorp.qurai.ui.nav.QQobiqShell
-import uz.anncorp.qurai.ui.nav.QRailItem
+import uz.anncorp.qurai.ui.nav.QBalansChip
 import uz.anncorp.qurai.ui.screens.QBubble
 import uz.anncorp.qurai.ui.screens.QChatItem
 import uz.anncorp.qurai.ui.screens.QJarvisChat
+import uz.anncorp.qurai.ui.screens.qAvatarHarflar
 import uz.anncorp.qurai.ui.theme.Q
 import uz.anncorp.smeta.core.data.ChatCursor
 import uz.anncorp.smeta.core.data.ChatInfo
 import uz.anncorp.smeta.core.data.ChatSnapshot
-import uz.anncorp.smeta.core.data.ChatWrite
 import uz.anncorp.smeta.core.data.JarvisRepository
 import uz.anncorp.smeta.core.data.ChatMsg
 import uz.anncorp.smeta.core.data.PendingJarvisWrite
@@ -66,16 +62,19 @@ import uz.anncorp.smeta.core.data.JarvisResult
 import uz.anncorp.smeta.core.data.TodayRepository
 import uz.anncorp.smeta.core.data.ObjectLeaf
 import uz.anncorp.smeta.core.data.WorkScope
-import uz.anncorp.smeta.core.data.scopeSummary
 import uz.anncorp.smeta.core.data.scopedLeaves
 import uz.anncorp.smeta.core.data.Workplace
 import uz.anncorp.smeta.core.data.arr
 import uz.anncorp.smeta.core.qobiq.QobiqIlova
 import uz.anncorp.smeta.core.qobiq.QobiqBolimKorinish
-import uz.anncorp.smeta.core.qobiq.QobiqBitim
+import uz.anncorp.smeta.core.qobiq.QobiqBalans
+import uz.anncorp.smeta.core.qobiq.QobiqKompaniya
+import uz.anncorp.smeta.core.qobiq.QobiqQoshish
+import uz.anncorp.smeta.core.qobiq.Tolovchi
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.AsbobKatalog
 import uz.anncorp.smeta.core.qobiq.AsbobTavsif
+import uz.anncorp.smeta.core.qobiq.KutilmoqdaKarta
 import uz.anncorp.smeta.core.data.num
 import uz.anncorp.smeta.core.data.str
 import uz.anncorp.smeta.feature.common.*
@@ -90,7 +89,7 @@ object Shortcuts {
 /** Lets a screen open another module by its id (the site reaches «Foto-dalil» through the module list, not the menu tree): set by the shell while it is on screen. */
 object ModNav { @Volatile var go: ((String) -> Unit)? = null }
 
-/** The pages this app implements: ids are those of the ONE navigation model ([QNav]) shared with Android and the website. */
+/** The pages this app implements itself: ids are those the registry maps site pages to (`QobiqIlova.ILOVA_ID`, `AsbobKatalog.NATIV`). */
 enum class Mod(val id: String, val needsObject: Boolean) {
     Today("bugun", false), Objects("obyektlar", false), Smeta("smeta", true), F2("f2", true), Fakt("fakt", true), Foto("foto", true), Nakop("nakop", true),
     Narx("narx", false), Ombor("ombor", false), M29("m29", true), Taminot("zayavka", false), Zamena("zamena", true), Aosr("aosr", false), Naryad("naryad", false), Money("moliya", false), Docs("hujjat", false), Flow("aylanish", true), Notif("bildirish", false), Settings("sozlama", false),
@@ -120,14 +119,28 @@ class JarvisState {
     fun reset() { previews.clear(); msgs.clear(); chatId = UUID.randomUUID().toString(); etag = null; showChats = false; needsHistory = false }
 }
 
+/** A page opened over the current section (the site's `/q/a/<page>`, `/q/bitim`): shown in the content area under the shell's header and rail. */
+private sealed interface Oyna {
+    data class Asbob(val mod: Mod, val nom: String) : Oyna
+    data class Veb(val nishon: QobiqYol.Nishon.Veb, val nom: String) : Oyna
+    data class Bitim(val kabinet: String?) : Oyna
+    data object Obuna : Oyna
+}
+
+/**
+ * THE shell of the Windows app: the site's desktop `/q` frame (header 56, rail 72, section content), driven by the registry copy the app ships.
+ * There is no other navigation: every section, tool, tab and settings part comes from [QobiqYol]; this function only keeps what is open.
+ */
 @Composable
-fun MainScreen(sv: Services, me: SessionUser) {
+fun MainScreen(
+    sv: Services, me: SessionUser,
+    /** What to open at start (design QA, render test): a rail section, an own screen (`Mod.id`) or a registry page key. Nothing = the registry's home. */
+    startBolim: String? = System.getenv("QURAI_BOLIM"), startMod: String? = System.getenv("QURAI_START"), startSahifa: String? = System.getenv("QURAI_SAHIFA"),
+) {
     val repo = remember(sv) { Repo(sv) }
     var places by remember { mutableStateOf<List<Workplace>>(emptyList()) }
     var place by remember { mutableStateOf<Workplace?>(null) }
-    var mod by remember { mutableStateOf(Mod.entries.firstOrNull { it.id == System.getenv("QURAI_START") } ?: Mod.Today) }
     var tick by remember { mutableStateOf(0) }
-    var jarvisOpen by remember { mutableStateOf(false) }
     var focusTick by remember { mutableStateOf(0) }
     var objId by remember { mutableStateOf<Long?>(null) }
     /** F-2 module: the company registry (all objects) or the chosen object's acts. */
@@ -136,35 +149,31 @@ fun MainScreen(sv: Services, me: SessionUser) {
     var scope by remember { mutableStateOf(WorkScope()) }
     var unread by remember { mutableStateOf(0) }
     var navbatOpen by remember { mutableStateOf(false) }
-    // New Telegram-like shell (opt-in in Settings): rail "bosh" (Today) / "asboblar" (tool grid from the site registry); qTool = a tool is open inside Asboblar.
-    val qobiq = DesktopPrefs.qobiq
     val uiScope = rememberCoroutineScope()
-    // Places of variant A: bosh | suhbat | asboblar | ai | men (rail on Windows). Bosh and Men show a module through screenUi (Today / Notif, Settings); Asboblar a tool.
-    fun placeOf(m: Mod) = when (m) { Mod.Today, Mod.Notif -> "bosh"; Mod.Settings -> "men"; else -> "asboblar" }
-    var qSection by remember { mutableStateOf(placeOf(mod)) }
-    var qTool by remember { mutableStateOf(placeOf(mod) == "asboblar") }
-    var palitraOpen by remember { mutableStateOf(false) }
-    var qoshOpen by remember { mutableStateOf(false) }
-    // Native Bitim screen (Asboblar «Bitimlar», Suhbat button, Ctrl+K): [bitimKab] = the cabinet filter of the registry (null = all deals).
-    var bitimOpen by remember { mutableStateOf(false) }
-    var bitimKab by remember { mutableStateOf<String?>(null) }
-    // Obuna ekrani (yuqori paneldagi halqa / «Obuna» tugmasi).
-    var obunaOpen by remember { mutableStateOf(false) }
-    /** Every module switch goes through here, so the classic menu, shortcuts, Disk links and the new shell stay in step. */
-    fun openMod(id: String) {
-        mod = Mod.of(id); jarvisOpen = false; bitimOpen = false; obunaOpen = false
-        qSection = placeOf(mod); qTool = qSection == "asboblar"
-    }
+    val lang = DesktopPrefs.lang
+    val p = place
+
+    // What is open: the rail section, a page over it, and inside Bosh / Suhbat / Men the chosen row.
+    val kontekst = QobiqBolimKorinish.kontekst(p)
+    val rels = remember(kontekst) { QobiqYol.rels(kontekst) }
+    var bolim by remember { mutableStateOf(QobiqYol.bolim(startBolim, QobiqBolimKorinish.kontekst(null))) }
+    var oyna by remember { mutableStateOf<Oyna?>(null) }
+    var boshOyna by remember { mutableStateOf<BoshOyna>(BoshOyna.Bugun) }
+    var suhbatChat by remember { mutableStateOf<BoshOyna.Chat?>(null) }
+    var menBolim by remember { mutableStateOf<String?>(null) }
+    var soz by remember { mutableStateOf("") }
+    val qidiruvFokus = remember { FocusRequester() }
+    var oxirgi by remember(p?.companyId) { mutableStateOf(QobiqXotira.oxirgi(p?.companyId)) }
+    // A section this workplace does not show (Kompaniya for a non-manager) is never left open after switching the workplace.
+    LaunchedEffect(rels) { if (rels.none { it.kod == bolim }) { bolim = QobiqYol.uy(kontekst); oyna = null } }
+    LaunchedEffect(sv) { QobiqXotira.yoziladi = !sv.demo }
+
     // Offline write queue: resume after (re)login, replay on reconnect, show the count of undelivered writes.
     LaunchedEffect(sv) { sv.offline.resumeAfterLogin(); sv.offline.start(this) }
     val navbatRows by sv.offline.rows.collectAsState()
     val navbatBlocked by sv.offline.unavailable.collectAsState()
     val navbatN = navbatRows.unsentCount()
     val jarvis = remember(me.id, place?.companyId) { JarvisState() }
-    // The language setting retranslates the shared menu titles (Android strings; unknown titles stay Uzbek).
-    val lang = DesktopPrefs.lang
-    val sections = remember(lang) { QNav.visible(Mod.ids).map { s -> s.copy(title = I18n.t(s.title, lang), items = s.items.map { it.copy(title = I18n.t(it.title, lang)) }) } }
-    val order = remember(sections) { sections.flatMap { s -> s.items.map { it.id } } }
 
     LaunchedEffect(Unit) {
         val r = sv.read("joylarim", { sv.api.bff("/api/ish-joyi?bolim=joylarim") }) { b ->
@@ -176,22 +185,6 @@ fun MainScreen(sv: Services, me: SessionUser) {
         places = r.valueOrNull().orEmpty()
         place = place ?: places.firstOrNull()
     }
-    DisposableEffect(Unit) { ModNav.go = { id -> runCatching { openMod(id) } }; onDispose { ModNav.go = null } }
-    DisposableEffect(order, qobiq) {
-        Shortcuts.handler = h@{ e ->
-            if (e.type != KeyEventType.KeyDown) return@h false
-            when {
-                // Variant A: Ctrl+K = command palette (objects, tools); Jarvis stays on Ctrl+E and the rail's AI place. Classic shell keeps Ctrl+K = Jarvis.
-                e.isCtrlPressed && e.key == Key.K -> { if (qobiq) palitraOpen = true else { jarvisOpen = !jarvisOpen; if (jarvisOpen) focusTick++ }; true }
-                e.isCtrlPressed && e.key == Key.E -> { if (qobiq) { qSection = "ai"; qTool = false; focusTick++ } else { jarvisOpen = true; focusTick++ }; true }
-                e.key == Key.F5 -> { tick++; true }
-                e.isCtrlPressed && e.key.keyCode in digitKeys.keys -> { digitKeys[e.key.keyCode]?.let { i -> order.getOrNull(i)?.let { openMod(it) } }; true }
-                else -> false
-            }
-        }
-        onDispose { Shortcuts.handler = null }
-    }
-    val p = place
     LaunchedEffect(p?.companyId) {
         if (p == null) return@LaunchedEffect
         val tr = TodayRepository(sv.api)
@@ -222,190 +215,215 @@ fun MainScreen(sv: Services, me: SessionUser) {
     val shown = if (scope.loyihaId == null && scope.shartnomaId == null) list else list.filter { it.id in scoped }
     val obj = shown.firstOrNull { it.id == objId } ?: shown.firstOrNull()
 
-    val qTop = rememberQobiqTop(sv, places, p, tick, qobiq)
-    /** Bitim entry (Asboblar band / Ctrl+K result): the native Bitim screen, filtered by the cabinet when one is given. */
-    fun openBitim(k: QobiqBitim.Kirish) {
-        bitimKab = (k as? QobiqBitim.Kirish.Kabinet)?.kabinet?.kod
-        bitimOpen = true; jarvisOpen = false; obunaOpen = false
+    val qTop = rememberQobiqTop(sv, places, p, tick, true)
+    val suhbat = rememberSuhbatlar(sv, tick)
+    val tablar = remember { QobiqYol.obyektTablari() }
+
+    fun eslab(tur: String, kalit: String, nom: String) { oxirgi = QobiqXotira.oxirgiYoz(p?.companyId, QobiqXotira.Oxirgi(tur, kalit, nom)) }
+    fun bolimga(kod: String) { oyna = null; bolim = QobiqYol.bolim(kod, kontekst); if (bolim == "ai") focusTick++ }
+    fun openObyekt(id: Long, tab: String? = null) {
+        applyScope(scope.copy(obyektId = id)); oyna = null; bolim = QobiqYol.bolim("bosh", kontekst); boshOyna = BoshOyna.Obyekt(id, tab)
+        list.firstOrNull { it.id == id }?.let { eslab(QobiqXotira.OBYEKT, id.toString(), it.nom) }
     }
-    /** One way to open a tool of the A catalogue: own screen, signed website page, or the AI place; «Keyin» does nothing. */
-    fun openAsbob(a: AsbobTavsif) {
-        when (AsbobKatalog.yol(a, Mod.ids)) {
-            AsbobKatalog.Yol.NATIV -> a.ilovaId?.let { openMod(it) }
-            AsbobKatalog.Yol.VEB -> a.veb?.let { k -> uiScope.launch { openWebSigned(sv, k) } }
-            AsbobKatalog.Yol.AI -> { qSection = "ai"; qTool = false; jarvisOpen = false; focusTick++ }
-            AsbobKatalog.Yol.KEYIN -> Unit
+    /** Every own screen opens through here (tools, links between screens, Disk, the start request): where it lives in the shell is decided once. */
+    fun openMod(id: String, nom: String? = null) {
+        val m = Mod.of(id)
+        when (m) {
+            Mod.Today -> { bolimga("bosh"); boshOyna = BoshOyna.Bugun }
+            Mod.Objects -> { bolimga("bosh"); boshOyna = BoshOyna.Barcha }
+            Mod.Notif -> { bolimga(QobiqYol.MEN); menBolim = "bildirish" }
+            Mod.Settings -> bolimga(QobiqYol.MEN)
+            else -> { bolim = QobiqYol.bolim("asboblar", kontekst); oyna = Oyna.Asbob(m, nom ?: st(QobiqIlova.reestr.asbobNomi(QobiqIlova.ILOVA_ID.entries.firstOrNull { it.value == id }?.key ?: id))) }
         }
     }
-    val jarvisPanel: @Composable () -> Unit = {
-        if (p != null) JarvisPanel(sv, p, obj, jarvis, focusTick) { jarvisOpen = false }
+    fun openNishon(n: QobiqYol.Nishon, nom: String) {
+        when (n) {
+            is QobiqYol.Nishon.Nativ -> openMod(n.mod, nom)
+            // The site's `/q/a/<page>` lives under Asboblar: the rail shows where the page belongs.
+            is QobiqYol.Nishon.Veb -> { bolim = QobiqYol.bolim("asboblar", kontekst); oyna = Oyna.Veb(n, nom) }
+            QobiqYol.Nishon.Ai -> bolimga("ai")
+            QobiqYol.Nishon.Keyin -> Unit
+        }
     }
-    val topBarUi: @Composable () -> Unit = {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Q.layout.gutter, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                QSelect(place, places, { it.nom.ifBlank { "Kompaniya" } + " (${it.rol})" }, { place = it; objId = null }, placeholder = "Kompaniya tanlang", minWidth = if (Q.layout.wide) 220 else 120, modifier = Modifier.weight(1f, fill = false))
-                QButton(
-                    if (Q.layout.wide) (scopeSummary(scope, hier, leaves, I18n.s("ier_no_loyiha", "Loyihasiz"), I18n.s("ier_no_shartnoma", "Shartnomasiz")) ?: I18n.s("ier_context_all", "Kontekst: hammasi")) else "",
-                    { scopeOpen = true }, kind = if (scope.isEmpty) QButtonKind.Secondary else QButtonKind.Primary, icon = QIcons.FolderKanban,
-                )
-                if (mod.needsObject) QSelect(obj, shown, { it.nom }, { applyScope(scope.copy(obyektId = it.id)) }, placeholder = "Obyekt tanlang", minWidth = if (Q.layout.wide) 240 else 120, modifier = Modifier.weight(1f, fill = false))
-                Box(Modifier.weight(1f))
-                sv.demoNet?.let { net -> QButton(if (net.offline) DemoTx.offlineOn else DemoTx.offlineOff, { net.offline = !net.offline; if (!net.offline) sv.offline.kick() }, kind = if (net.offline) QButtonKind.Danger else QButtonKind.Ghost, icon = QIcons.RefreshCw) }
-                if (navbatN > 0 || navbatBlocked != null) QButton(if (Q.layout.wide) NavbatTx.badge(navbatN) else "$navbatN", { navbatOpen = true }, kind = if (navbatRows.any { it.state == uz.anncorp.smeta.core.db.OutboxState.FAILED } || navbatBlocked != null) QButtonKind.Danger else QButtonKind.Secondary, icon = QIcons.RefreshCw)
-                QButton(if (Q.layout.wide) "Yangilash (F5)" else "", { tick++ }, icon = QIcons.RefreshCw)
-                // The new shell has no full menu: Notifications and Settings (where the shell is switched back) stay one click away.
-                if (qobiq) {
-                    QButton("", { openMod(Mod.Notif.id) }, kind = if (mod == Mod.Notif) QButtonKind.Primary else QButtonKind.Ghost, icon = QIcons.Bell)
-                    QButton("", { openMod(Mod.Settings.id) }, kind = if (mod == Mod.Settings) QButtonKind.Primary else QButtonKind.Ghost, icon = QIcons.Settings)
-                }
-                QButton(if (Q.layout.wide) "Jarvis (Ctrl+K)" else "", { jarvisOpen = !jarvisOpen; if (jarvisOpen) focusTick++ }, kind = if (jarvisOpen) QButtonKind.Primary else QButtonKind.Secondary, icon = QIcons.Sparkles)
+    /** A page key of the registry (a quick action, a balance, a link): own screen or the site page in the content area. */
+    fun openSahifa(kalit: String) = openNishon(QobiqYol.sahifa(kalit), st(QobiqIlova.reestr.asbobNomi(kalit)))
+    fun openAsbob(a: AsbobTavsif) {
+        val n = QobiqYol.asbob(a)
+        if (n != QobiqYol.Nishon.Keyin) eslab(QobiqXotira.ASBOB, a.id, a.nom)
+        openNishon(n, AsbobKatalog.nomi(a, lang))
+    }
+    fun openBitim(kabinet: String?) { bolim = QobiqYol.bolim("suhbat", kontekst); oyna = Oyna.Bitim(kabinet) }
+    fun openQosh(q: QobiqQoshish) {
+        if (q.kod == "chat") oyna = Oyna.Veb(QobiqYol.Nishon.Veb(SuhbatYol.YANGI_BILET, SuhbatYol.YANGI_VEB), st(q.nom))
+        else q.sahifa?.let { oyna = Oyna.Veb(QobiqYol.Nishon.Veb("/admin/$it?yangi=1", QobiqIlova.vebYol(it) + "?yangi=1"), st(q.nom)) }
+    }
+    /** A waiting card decides nothing here: it opens the existing flow page (signature, approval) where the decision is made. */
+    fun openKarta(k: KutilmoqdaKarta) { oyna = Oyna.Veb(QobiqYol.Nishon.Veb(k.sahifa, SuhbatYol.ROYXAT_VEB), k.sarlavha) }
+    fun yangiChat() { oyna = Oyna.Veb(QobiqYol.Nishon.Veb(SuhbatYol.YANGI_BILET, SuhbatYol.YANGI_VEB), st("Yangi suhbat")) }
+
+    DisposableEffect(Unit) { ModNav.go = { id -> runCatching { openMod(id) } }; onDispose { ModNav.go = null } }
+    LaunchedEffect(Unit) { startMod?.let { id -> if (id in Mod.ids) openMod(id) }; startSahifa?.let { k -> if (k in QobiqIlova.barchaKalitlar()) openSahifa(k) } }
+    DisposableEffect(kontekst) {
+        Shortcuts.handler = h@{ e ->
+            if (e.type != KeyEventType.KeyDown) return@h false
+            val nom = when (e.key) { Key.K -> "K"; Key.F5 -> "F5"; else -> "" }
+            when (QobiqYol.tugma(e.isCtrlPressed, nom)) {
+                // The site's Ctrl+K: the header search (objects, tools, deals, settings).
+                QobiqYol.Tugma.QIDIRUV -> { runCatching { qidiruvFokus.requestFocus() }; true }
+                QobiqYol.Tugma.YANGILASH -> { tick++; true }
+                // App extra kept from before: Ctrl+E = the AI section.
+                null -> if (e.isCtrlPressed && e.key == Key.E) { bolimga("ai"); true } else false
             }
+        }
+        onDispose { Shortcuts.handler = null }
     }
-    // Variant A top bar: workplace picker (SINOV hidden), search (Ctrl K), MEN / KOMPANIYA · TO'LAYDI balances, «+», then the app actions (offline queue, refresh, bell).
-    val topBarQobiq: @Composable () -> Unit = {
-        QobiqTopBar(
-            places, p, { place = it; objId = null }, qTop, onPalitra = { palitraOpen = true }, onBalans = { uiScope.launch { openWebSigned(sv, "tokenlar") } }, onQosh = { qoshOpen = true },
-            trailing = {
-                sv.demoNet?.let { net -> QButton(if (net.offline) DemoTx.offlineOn else DemoTx.offlineOff, { net.offline = !net.offline; if (!net.offline) sv.offline.kick() }, kind = if (net.offline) QButtonKind.Danger else QButtonKind.Ghost, icon = QIcons.RefreshCw) }
-                if (navbatN > 0 || navbatBlocked != null) QButton(if (Q.layout.wide) NavbatTx.badge(navbatN) else "$navbatN", { navbatOpen = true }, kind = if (navbatRows.any { it.state == uz.anncorp.smeta.core.db.OutboxState.FAILED } || navbatBlocked != null) QButtonKind.Danger else QButtonKind.Secondary, icon = QIcons.RefreshCw)
-                QButton("", { tick++ }, icon = QIcons.RefreshCw, kind = QButtonKind.Ghost)
-                QButton("", { openMod(Mod.Notif.id) }, kind = if (mod == Mod.Notif) QButtonKind.Primary else QButtonKind.Ghost, icon = QIcons.Bell)
-            },
-            obuna = { ObunaHalqaWin(sv, qTop, p?.companyId ?: uz.anncorp.smeta.core.qobiq.QobiqBalans.shaxsiy(places)?.companyId) { obunaOpen = true; jarvisOpen = false; bitimOpen = false } },
-        )
+
+    val natija = remember(soz, list, p, lang) { QobiqYol.qidir(soz, list.map { it.id to it.nom }, p, null, lang) }
+    val tolaydi = QobiqBalans.tolaydi(p)
+    val korinadiJoylar = remember(places, p?.companyId) { QobiqBalans.korinadigan(places, p?.companyId, false) }
+
+    val jarvisPanel: @Composable () -> Unit = { if (p != null) JarvisPanel(sv, p, obj, jarvis, focusTick) { bolimga(QobiqYol.uy(kontekst)) } else QLoading() }
+    /** The own screen of a module, exactly as before (business screens are not touched by the shell). */
+    val modEkran: @Composable (Mod) -> Unit = { mod ->
+        if (p == null || objects == null) QLoading() else {
+            val ctx = Ctx(sv, repo, me, p, list, obj, tick, hier, hierLoad != null, scope, ::applyScope)
+            when (mod) {
+                Mod.Today -> TodayScreen(ctx) { openMod(it.id) }
+                Mod.Objects -> ObjectsScreen(ctx, onGo = { openMod(it.id) }) { applyScope(scope.copy(obyektId = it.id)) }
+                Mod.Smeta -> SmetaScreen(ctx)
+                Mod.F2 -> F2Entry(ctx, f2Reestr, { f2Reestr = it }) { oid -> applyScope(scope.copy(obyektId = oid)) }
+                Mod.Fakt -> FaktScreen(ctx)
+                Mod.Foto -> FotoScreen(ctx)
+                Mod.Nakop -> NakopScreen(ctx)
+                Mod.Narx -> NarxScreen(ctx)
+                Mod.Ombor -> OmborScreen(ctx)
+                Mod.M29 -> M29Screen(ctx)
+                Mod.Taminot -> TaminotScreen(ctx)
+                Mod.Zamena -> ZamenaScreen(ctx)
+                Mod.Aosr -> AosrScreen(ctx)
+                Mod.Naryad -> NaryadScreen(ctx)
+                Mod.Money -> MoneyScreen(ctx)
+                Mod.Docs -> DocsHub(ctx) { DiskScreen(ctx) { id, o -> if (id in Mod.ids) { if (o != null) objId = o; openMod(id) } } }
+                Mod.Flow -> DocsScreen(ctx)
+                Mod.Notif -> NotifScreen(ctx) { unread = 0 }
+                Mod.Settings -> MenNativ("profil", ctx, places) { place = it; objId = null }
+                Mod.Rahbar -> RahbarScreen(ctx)
+                Mod.Qarzdor -> QarzdorScreen(ctx)
+                Mod.Tomonlar -> SvodScreen(ctx)
+                Mod.Xodim -> XodimScreen(ctx)
+                Mod.Nazorat, Mod.NazoratTekshiruv, Mod.NazoratJurnal, Mod.Zakazchik, Mod.Laboratoriya,
+                Mod.Subpudratchi, Mod.Subpudrat, Mod.Yetkazuvchi, Mod.Tender, Mod.TenderOchiq -> KabinetBolim(sv, p, tick, mod.id)
+            }
+        }
     }
-    val dialogsUi: @Composable () -> Unit = {
-        if (palitraOpen) QobiqPalitra(
-            list, { o -> palitraOpen = false; applyScope(scope.copy(obyektId = o.id)); openMod(Mod.Objects.id) },
-            { a -> palitraOpen = false; openAsbob(a) }, { k -> palitraOpen = false; openBitim(k) }, { palitraOpen = false },
-        )
-        if (qoshOpen) QobiqQoshDialog(sv) { qoshOpen = false }
+    val ajratgich: @Composable () -> Unit = { Box(Modifier.width(1.dp).fillMaxHeight().background(Q.colors.border)) }
+
+    QobiqRamka(
+        ustbar = {
+            QBelgi()
+            IshJoyiTanlagich(korinadiJoylar, p) { place = it; objId = null; oyna = null; boshOyna = BoshOyna.Bugun; suhbatChat = null }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                QobiqQidiruvMaydon(
+                    soz, { soz = it }, natija, qidiruvFokus, Modifier.fillMaxWidth(),
+                    onObyekt = { id -> soz = ""; openObyekt(id) }, onAsbob = { a -> soz = ""; openAsbob(a) }, onBitim = { b -> soz = ""; openBitim(b.kod) },
+                    onSozlama = { s -> soz = ""; bolimga(s.qatlam); if (s.qatlam == QobiqYol.MEN) menBolim = s.bolim.kod },
+                )
+            }
+            // App-only state the site does not have: the demo's offline switch and the queue of writes not delivered yet (shown only when there is one).
+            sv.demoNet?.let { net -> QButton(if (!Q.layout.wide) "" else if (net.offline) DemoTx.offlineOn else DemoTx.offlineOff, { net.offline = !net.offline; if (!net.offline) sv.offline.kick() }, kind = if (net.offline) QButtonKind.Danger else QButtonKind.Ghost, icon = QIcons.RefreshCw) }
+            if (navbatN > 0 || navbatBlocked != null) QButton(if (Q.layout.wide) NavbatTx.badge(navbatN) else "$navbatN", { navbatOpen = true }, kind = if (navbatRows.any { it.state == uz.anncorp.smeta.core.db.OutboxState.FAILED } || navbatBlocked != null) QButtonKind.Danger else QButtonKind.Secondary, icon = QIcons.RefreshCw)
+            if (Q.layout.wide) QobiqBalanslarUi(
+                QBalansChip(st("Men"), QobiqBalans.matn(qTop.men), tolaydi == Tolovchi.MEN),
+                QobiqBalans.tashkilot(p)?.let { QBalansChip(st("Kompaniya"), QobiqBalans.matn(qTop.kompaniya), tolaydi == Tolovchi.KOMPANIYA) },
+            ) { openSahifa("tokenlar") }
+            ObunaHalqaWin(sv, qTop, p?.companyId ?: QobiqBalans.shaxsiy(places)?.companyId) { oyna = Oyna.Obuna }
+            QoshTugma(QobiqYol.qoshish(), ::openQosh)
+            ProfilTugma(qAvatarHarflar(me.email.substringBefore('@').replace('.', ' ')), QobiqYol.profilMenyu(kontekst), { bolimga(it) }) { uiScope.launch { sv.signOut() } }
+        },
+        rels = { QobiqRels(rels, bolim, unread + qTop.kutilmoqda.size + pushHolat.oqilmagan, false) { bolimga(it) } },
+        pastki = if (Q.layout.wide) null else ({ QobiqRels(rels, bolim, unread + qTop.kutilmoqda.size + pushHolat.oqilmagan, true) { bolimga(it) } }),
+    ) {
         if (navbatOpen) OfflineNavbatDialog(sv.offline) { navbatOpen = false }
         if (scopeOpen) QDialog(I18n.s("ier_context", "Kontekst"), { scopeOpen = false }, dismissText = I18n.s("ier_d_close", "Yopish")) { ScopeBody(leaves, hier, scope, ::applyScope) }
-    }
-    val screenUi: @Composable () -> Unit = {
         Column(Modifier.fillMaxSize()) {
             objects?.Banner()
-            if (jarvisOpen && p != null && !Q.layout.wide) jarvisPanel()
-            else if (p == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { QLoading(text = "Kompaniya yuklanmoqda...") }
-            else Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
-                if (objects == null && mod != Mod.Settings) QLoading() else {
-                    val ctx = Ctx(sv, repo, me, p, list, obj, tick, hier, hierLoad != null, scope, ::applyScope)
-                    when (mod) {
-                        // New shell's Bosh: chats + objects in one list above today's items (classic shell unchanged).
-                        Mod.Today -> if (qobiq) BoshQobiq(sv, qTop) { TodayScreen(ctx) { openMod(it.id) } }
-                            else TodayScreen(ctx) { openMod(it.id) }
-                        Mod.Objects -> ObjectsScreen(ctx, onGo = { openMod(it.id) }) { applyScope(scope.copy(obyektId = it.id)) }
-                        Mod.Smeta -> SmetaScreen(ctx)
-                        Mod.F2 -> F2Entry(ctx, f2Reestr, { f2Reestr = it }) { oid -> applyScope(scope.copy(obyektId = oid)) }
-                        Mod.Fakt -> FaktScreen(ctx)
-                        Mod.Foto -> FotoScreen(ctx)
-                        Mod.Nakop -> NakopScreen(ctx)
-                        Mod.Narx -> NarxScreen(ctx)
-                        Mod.Ombor -> OmborScreen(ctx)
-                        Mod.M29 -> M29Screen(ctx)
-                        Mod.Taminot -> TaminotScreen(ctx)
-                        Mod.Zamena -> ZamenaScreen(ctx)
-                        Mod.Aosr -> AosrScreen(ctx)
-                        Mod.Naryad -> NaryadScreen(ctx)
-                        Mod.Money -> MoneyScreen(ctx)
-                        Mod.Docs -> DocsHub(ctx) { DiskScreen(ctx) { id, o -> if (id in Mod.ids) { if (o != null) objId = o; openMod(id) } } }
-                        Mod.Flow -> DocsScreen(ctx)
-                        Mod.Notif -> NotifScreen(ctx) { unread = 0 }
-                        Mod.Settings -> SettingsScreen(ctx)
-                        Mod.Rahbar -> RahbarScreen(ctx)
-                        Mod.Qarzdor -> QarzdorScreen(ctx)
-                        Mod.Tomonlar -> SvodScreen(ctx)
-                        Mod.Xodim -> XodimScreen(ctx)
-                        Mod.Nazorat, Mod.NazoratTekshiruv, Mod.NazoratJurnal, Mod.Zakazchik, Mod.Laboratoriya,
-                        Mod.Subpudratchi, Mod.Subpudrat, Mod.Yetkazuvchi, Mod.Tender, Mod.TenderOchiq -> KabinetBolim(sv, p, tick, mod.id)
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when (val o = oyna) {
+                    Oyna.Obuna -> ObunaEkranWin(sv, qTop, places, p) { oyna = null }
+                    is Oyna.Bitim -> BitimBolim(sv, p?.companyId, o.kabinet, tick, onNativ = { id -> openMod(id) }, onOrqaga = { oyna = null })
+                    is Oyna.Veb -> Column(Modifier.fillMaxSize()) { PaneSarlavha(o.nom, { oyna = null }); VebOyna(sv, o.nishon, o.nom) }
+                    is Oyna.Asbob -> Column(Modifier.fillMaxSize()) {
+                        PaneSarlavha(o.nom, { oyna = null }) {
+                            if (o.mod.needsObject) QSelect(obj, shown, { it.nom }, { applyScope(scope.copy(obyektId = it.id)) }, placeholder = st("Obyekt tanlang"), minWidth = if (Q.layout.wide) 260 else 120)
+                        }
+                        Box(Modifier.weight(1f).fillMaxWidth().padding(Q.layout.gutter)) { modEkran(o.mod) }
+                    }
+                    null -> when (bolim) {
+                        "suhbat" -> {
+                            val royxat: @Composable (Modifier) -> Unit = { m -> SuhbatRoyxatUstun(suhbat, !me.offline, suhbatChat?.id, { openBitim(null) }, ::yangiChat, { id, nom -> suhbatChat = BoshOyna.Chat(id, nom) }, m) }
+                            val pane: @Composable () -> Unit = { ChatOyna(sv, suhbatChat, if (Q.layout.wide) null else ({ suhbatChat = null }), ::yangiChat) }
+                            if (!Q.layout.wide) { if (suhbatChat == null) royxat(Modifier.fillMaxWidth()) else pane() }
+                            else Row(Modifier.fillMaxSize()) { royxat(Modifier.width(QobiqMavzu.SUHBAT_ROYXAT.dp)); ajratgich(); Box(Modifier.weight(1f).fillMaxHeight()) { pane() } }
+                        }
+                        "asboblar" -> AsboblarBolim(oxirgi, ::openAsbob)
+                        "ai" -> jarvisPanel()
+                        "kompaniya" -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) { KompaniyaBolim(sv, p, tick) }
+                        QobiqYol.MEN -> MenBolim(
+                            st("Men"), QobiqYol.menBolimlari(), menBolim, { menBolim = it },
+                            nativ = { kod -> if (p == null) QLoading() else MenNativ(kod, Ctx(sv, repo, me, p, list, obj, tick, hier, hierLoad != null, scope, ::applyScope), places, { unread = 0 }) { place = it; objId = null } },
+                            veb = { b, n -> VebOyna(sv, n, SiteI18n.t(b.nom, lang)) },
+                        )
+                        else -> {
+                            val royxat: @Composable (Modifier) -> Unit = { m ->
+                                BoshRoyxat(
+                                    suhbat, shown, qTop.kutilmoqda, soz, !me.offline, p?.companyId, boshOyna, !scope.isEmpty, { scopeOpen = true }, ::yangiChat,
+                                    onAi = { bolimga("ai") }, onTarmoq = { openBitim(null) },
+                                    onOyna = { x -> if (x is BoshOyna.Obyekt) openObyekt(x.id) else boshOyna = x }, modifier = m,
+                                )
+                            }
+                            val orqaga: (() -> Unit)? = if (Q.layout.wide) null else ({ boshOyna = BoshOyna.Bugun })
+                            val pane: @Composable () -> Unit = {
+                                when (val b = boshOyna) {
+                                    BoshOyna.Bugun -> BugunOyna(
+                                        shown.count { !SuhbatRoyxat.sinovNomiMi(it.nom) }, qTop, SuhbatRoyxat.jamiOqilmagan(suhbat.holat), oxirgi, QobiqYol.qoshish(),
+                                        onKutilmoqda = { boshOyna = BoshOyna.Kutilmoqda }, onKarta = ::openKarta,
+                                        onOxirgi = { x -> if (x.tur == QobiqXotira.OBYEKT) x.kalit.toLongOrNull()?.let { openObyekt(it) } else AsbobKatalog.asboblar.firstOrNull { it.id == x.kalit }?.let(::openAsbob) },
+                                        onSahifa = ::openSahifa, onQosh = ::openQosh,
+                                        // The app's own «today» list (deadlines, approvals of the day) stays under the site's blocks.
+                                        qoshimcha = { Box(Modifier.fillMaxWidth().height(560.dp)) { modEkran(Mod.Today) } },
+                                    )
+                                    BoshOyna.Kutilmoqda -> Column(Modifier.fillMaxSize()) { if (orqaga != null) PaneSarlavha(st("Sizdan kutilmoqda"), orqaga); KutilmoqdaOyna(qTop, ::openKarta) }
+                                    BoshOyna.Barcha -> Column(Modifier.fillMaxSize()) {
+                                        if (orqaga != null) PaneSarlavha(st("Barcha obyektlar"), orqaga)
+                                        Box(Modifier.weight(1f).fillMaxWidth().padding(Q.layout.gutter)) { modEkran(Mod.Objects) }
+                                    }
+                                    is BoshOyna.Chat -> ChatOyna(sv, b, orqaga, ::yangiChat)
+                                    is BoshOyna.Obyekt -> {
+                                        val faol = tablar.firstOrNull { it.kod == b.tab } ?: tablar.firstOrNull()
+                                        ObyektOyna(list.firstOrNull { it.id == b.id }?.nom ?: st("Obyekt"), tablar, faol, { t -> boshOyna = b.copy(tab = t.kod) }, orqaga) {
+                                            Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) { faol?.sahifa?.ilovaId?.let { modEkran(Mod.of(it)) } }
+                                        }
+                                    }
+                                }
+                            }
+                            if (!Q.layout.wide) { if (boshOyna == BoshOyna.Bugun) royxat(Modifier.fillMaxWidth()) else pane() }
+                            else Row(Modifier.fillMaxSize()) { royxat(Modifier.width(QobiqMavzu.BOSH_ROYXAT.dp)); ajratgich(); Box(Modifier.weight(1f).fillMaxHeight()) { pane() } }
+                        }
                     }
                 }
             }
         }
     }
-    val sidePanelUi: (@Composable () -> Unit)? = if (jarvisOpen && p != null && Q.layout.wide) ({
-            Column(Modifier.width(420.dp).fillMaxHeight().background(Q.colors.surface)) { jarvisPanel() }
-    }) else null
-    if (qobiq) {
-        // Variant A (Telegram): the rail is built from the shared registry v3 (`bolimlar("windows")`, filtered by `kim`), not a hard-coded list: Pult is web-only, Kompaniya
-        // is [KompaniyaBolim] (Rekvizit / A'zolar native, the rest the signed site page). Titles come from the site's i18n copy. Asboblar = the groups of the registry catalogue (AsbobKatalog).
-        val kontekst = QobiqBolimKorinish.kontekst(p)
-        val bolimlar = remember(kontekst) { QobiqBolimKorinish.rail("windows", kontekst) }
-        val railItems = remember(lang, bolimlar) { bolimlar.map { QRailItem(it.kod, SiteI18n.t(it.nom, lang), QIcons.byName[it.belgi] ?: QIcons.House) } }        // F2: same tab structure as the site's Obyekt page (Smeta va fakt, Fakt, Hujjatlar, Bitimlar). Windows has own screens for all but Bitimlar (Boshqa's F-2/Pul/Ombor are separate tabs here);
-        // Bitimlar (read-only deals) has none yet, so it is not shown here (opens on the web), nothing is invented.
-        val tabs = remember(lang) { QobiqIlova.obyektTablariIlovada(Mod.ids) }
-        val groups = remember(lang) { asbobGuruhlari(lang) }
-        QQobiqShell(
-            railItems, qSection,
-            { id ->
-                jarvisOpen = false; bitimOpen = false; obunaOpen = false
-                when (id) {
-                    "bosh" -> openMod(Mod.Today.id)
-                    "men" -> openMod(Mod.Settings.id)
-                    "kompaniya" -> { qSection = "kompaniya"; qTool = false }
-                    "asboblar" -> { qSection = "asboblar"; qTool = false }
-                    "ai" -> { qSection = "ai"; focusTick++ }
-                    else -> qSection = id
-                }
-            },
-            badges = mapOf("bosh" to (unread + qTop.kutilmoqda.size + pushHolat.oqilmagan)),
-            railHeader = { Box(Modifier.padding(bottom = 8.dp)) { BrandMark(32) } },
-            railFooter = { Text("v${BuildInfo.VERSION}", style = Q.type.labelSmall, color = Q.colors.textMute) },
-            topBar = topBarQobiq, sidePanel = null,
-        ) {
-            dialogsUi()
-            when {
-                obunaOpen -> Box(Modifier.fillMaxSize()) { ObunaEkranWin(sv, qTop, places, p) { obunaOpen = false } }
-                bitimOpen -> Box(Modifier.fillMaxSize()) {
-                    BitimBolim(sv, p?.companyId, bitimKab, tick, onNativ = { id -> openMod(id) }, onOrqaga = { bitimOpen = false })
-                }
-                qSection == "suhbat" -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
-                    Column(Modifier.fillMaxSize()) {
-                        QButton(SiteI18n.t(QobiqBitim.GURUH_NOMI, lang), { openBitim(QobiqBitim.Kirish.Royxat) }, kind = QButtonKind.Secondary, icon = QIcons.FileSignature)
-                        SuhbatBosh(sv, list, tick, { id -> applyScope(scope.copy(obyektId = id)); openMod(Mod.Objects.id) }) {}
-                    }
-                }
-                qSection == "kompaniya" -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) { KompaniyaBolim(sv, p, tick) }
-                qSection == "ai" -> if (p != null) Box(Modifier.fillMaxSize()) { jarvisPanel() } else QLoading()
-                qSection == "asboblar" && !qTool -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
-                    QAsboblar(
-                        groups, { a -> if (a.kalit.startsWith(QobiqBitim.PREFIKS)) QobiqBitim.kirish(a.kalit)?.let(::openBitim) else AsbobKatalog.asboblar.firstOrNull { it.id == a.kalit }?.let(::openAsbob) },
-                        webLabel = I18n.s("qu_asb_veb", "Veb", lang), keyinLabel = I18n.s("qu_asb_keyin", "Keyin", lang),
-                        searchHint = I18n.s("qu_asb_qidir", "Asbob qidirish: F-2, ombor, narx…", lang), emptyText = I18n.s("qu_asb_yoq", "Asbob topilmadi", lang),
-                    )
-                }
-                else -> Column(Modifier.fillMaxSize()) {
-                    if (qSection == "asboblar") Row(Modifier.fillMaxWidth().padding(horizontal = Q.layout.gutter, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        QButton("", { qTool = false; jarvisOpen = false }, kind = QButtonKind.Ghost, icon = QIcons.ArrowLeft)
-                        tabs.firstOrNull { it.sahifa.ilovaId == mod.id }?.let { cur ->
-                            QObyektTablari(tabs, cur, { I18n.t(it.nom, lang) }, { t -> t.sahifa.ilovaId?.let { openMod(it) } }, Modifier.weight(1f))
-                        }
-                    }
-                    Box(Modifier.weight(1f).fillMaxWidth()) { screenUi() }
-                }
-            }
-        }    } else
-    QAppShell(
-        sections, mod.id, ::openMod,
-        badges = mapOf("bildirish" to unread), hints = order.take(9).withIndex().associate { (i, id) -> id to "Ctrl+${i + 1}" },
-        sidebarHeader = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 4.dp)) {
-                BrandMark(28)
-                Text("QURAI", style = Q.type.titleMedium, color = Q.colors.text)
-            }
-        },
-        sidebarFooter = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(me.email, style = Q.type.labelSmall, color = Q.colors.textMute, maxLines = 1)
-                if (me.offline) Text(Tx.off, style = Q.type.labelSmall, color = Q.colors.danger)
-                Text("v${BuildInfo.VERSION}", style = Q.type.labelSmall, color = Q.colors.textMute)
-            }
-        },
-        topBar = topBarUi, sidePanel = sidePanelUi,
-    ) { dialogsUi(); screenUi() }
 }
 
-private val digitKeys: Map<Long, Int> = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine).mapIndexed { i, k -> k.keyCode to i }.toMap()
+/** Chat pane of Bosh / Suhbat: the app has no native chat window yet, so the chosen chat is the site page inside the shell; nothing chosen = the site's empty state. */
+@Composable
+private fun ChatOyna(sv: Services, chat: BoshOyna.Chat?, onOrqaga: (() -> Unit)?, onYangi: () -> Unit) {
+    val b = chat?.let { SuhbatYol.bilet(it.id) }; val v = chat?.let { SuhbatYol.veb(it.id) }
+    if (chat == null || b == null || v == null) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        BoshHolat(QobiqIkon.MessageSquarePlus, st("Suhbatni tanlang"), st("Yoki yangi suhbat boshlang."), Modifier.widthIn(max = 420.dp), amal = { ATugma(st("Yangi suhbat"), onYangi) })
+    } else Column(Modifier.fillMaxSize()) { PaneSarlavha(chat.nom, onOrqaga); VebOyna(sv, QobiqYol.Nishon.Veb(b, v), chat.nom) }
+}
 
 /** Jarvis panel: the same server brain as the web and Android (shared [uz.anncorp.smeta.core.data.JarvisRepository]) and the SAME chat UI as Android ([QJarvisChat]). */
 @Composable

@@ -8,6 +8,7 @@ import { yangiOperationId } from '../../api/supabase';
 import { hrKpiQoidaSaqla, hrSxemaSaqla, hrXodimSaqla, type HrAzo, type HrBazaTuri, type HrKpiKod, type HrQoida, type HrRol, type HrSozlama, type HrXodim, type HrXodimlarJavob } from '../../api/t2-hr';
 import { BAZA_TURI_NOMI, HR_ROL_BAZA_TURI, KPI_NOMI, ROL_NOMI } from '../../lib/hr/qarorlar';
 import { yozNatija, type Qayta } from './umumiy';
+import { HrHujjatPanel } from './HrHujjatPanel';
 
 const ROLLAR: Array<[HrRol, string]> = (Object.keys(ROL_NOMI) as HrRol[]).map((k) => [k, ROL_NOMI[k]]);
 const rolNomi = (r: string | null) => (r ? t(ROLLAR.find(([k]) => k === r)?.[1] ?? r) : '—');
@@ -157,6 +158,7 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
           </div>
           {formaOzgarishSoni === 0 && <div className="mt-3 flex gap-2"><button type="button" className="fz-btn" onClick={() => setForma(null)}>{t('Bekor qilish')}</button></div>}
           <SaqlashPaneli kalit="hr-xodim-forma" className="mt-3" soni={formaOzgarishSoni} band={saqlanmoqda} taqiq={!forma.ism.trim()} saqla={saqla} bekor={() => setForma(null)} />
+          {forma.kadrId != null && (() => { const x = d.xodimlar.find((e) => e.kadr_id === forma.kadrId); return x ? <HrHujjatPanel key={x.kadr_id} kid={kid} xodim={x} d={d} /> : null; })()}
         </div>
       )}
     </div>
