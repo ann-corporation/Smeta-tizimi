@@ -7,6 +7,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { TanlovQidiruv } from '../../umumiy/ui/TanlovQidiruv';
+import { KASBLAR, KASB_GURUHLAR, kasbMatndan } from '../../lib/kasb/reestr';
 import { sbT2ObyektlarOlKomp } from '../../api/supabase';
 import { sbObyektManzilOl } from '../../api/t2-aosr';
 import { shartnomaLiniyaOl } from '../../api/t2-shartnoma-liniya';
@@ -121,7 +123,8 @@ export function DefektKorinish({ obyektlar, holat, ozgar, ishlar, ishXato, xotir
         {holat.komissiya.map((a, i) => (
           <div key={i} className="relative grid gap-2 rounded border border-border p-2 pr-11 md:grid-cols-3 md:border-0 md:p-0 md:pr-11" data-testid="komissiya-azo">
             <input className={inp} value={a.nom} onChange={(e) => komOzgar(i, { ...a, nom: e.target.value })} placeholder={t('F.I.O.')} aria-label={`${t('F.I.O.')} ${i + 1}`} />
-            <input className={inp} value={a.lavozim} onChange={(e) => komOzgar(i, { ...a, lavozim: e.target.value })} placeholder={t('Lavozim')} aria-label={`${t('Lavozim')} ${i + 1}`} />
+            <TanlovQidiruv royxat={KASBLAR} guruhlar={KASB_GURUHLAR} qiymat={kasbMatndan(a.lavozim)?.kod ?? a.lavozim} yaqinKalit="qurai.kasb.yaqin"
+              ariaLabel={`${t('Lavozim')} ${i + 1}`} placeholder={t('Lavozim')} onTanla={(kod, el) => komOzgar(i, { ...a, lavozim: el ? el.uz : kod })} />
             <input className={inp} value={a.tashkilot} onChange={(e) => komOzgar(i, { ...a, tashkilot: e.target.value })} placeholder={t('Tashkilot')} aria-label={`${t('Tashkilot')} ${i + 1}`} />
             <button type="button" className={`${tugma} absolute right-1 top-1 !w-auto md:top-0`} onClick={() => ozgar({ ...holat, komissiya: holat.komissiya.filter((_, j) => j !== i) })} aria-label={`${t('A’zoni olib tashlash')}: ${i + 1}`}><Trash2 size={13} /></button>
           </div>))}
