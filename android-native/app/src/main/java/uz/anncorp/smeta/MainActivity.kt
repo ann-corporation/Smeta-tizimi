@@ -80,9 +80,10 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() { super.onStart(); lock.onStart() }
     override fun onStop() { lock.onStop(); super.onStop() }
 
+    /** Tizim panellari qobiq foni bilan bir rangda — qiymat Variant A tokenidan (saytdagi `/q` foni), qo'lda yozilmagan. */
     private fun applyBars(dark: Boolean) {
-        val bg = 0xFF0E1113.toInt()
-        val light = 0xFFF5F7FB.toInt()
+        val bg = uz.anncorp.qurai.ui.theme.QVariantA.palette(true).bg.toInt()
+        val light = uz.anncorp.qurai.ui.theme.QVariantA.palette(false).bg.toInt()
         enableEdgeToEdge(
             statusBarStyle = if (dark) SystemBarStyle.dark(bg) else SystemBarStyle.light(light, light),
             navigationBarStyle = if (dark) SystemBarStyle.dark(bg) else SystemBarStyle.light(light, light),
@@ -112,7 +113,8 @@ class MainActivity : AppCompatActivity() {
                 ScreenSecurity.global = lock.protectScreen
                 if (lock.protectScreen) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
-            QuraiTheme(dark) {
+            // Variant A palitrasi: ilova saytning `/q` qobig'i bilan bir xil ranglarda (tun / ganch).
+            QuraiTheme(dark, variantA = true) {
                 // Every screen sits on the theme background (a screen without its own background used to show the dark window colour in the light theme).
                 Box(androidx.compose.ui.Modifier.background(androidx.compose.material3.MaterialTheme.colorScheme.background)) {
                     AppNav(events, lock, if (uz.anncorp.smeta.core.demo.Demo.enabled(this@MainActivity)) HOME else SPLASH)
@@ -169,6 +171,7 @@ private const val SETTINGS = "settings"
 private const val KOMPANIYA = "kompaniya"
 private const val NAZORAT = "nazorat"
 private const val AOSR = "aosr"
+private const val VEB = "veb?yol={yol}&nom={nom}"
 
 @Composable
 private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
@@ -185,7 +188,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         }
     }
     // Jarvis floating button: on every signed-in screen except where it would be in the way (start, sign-in, camera) or redundant (Jarvis itself).
-    val jarvisHidden = route.isEmpty() || route == SPLASH || route == LOGIN || route == SIGNUP || route == INVITE || route.startsWith("jarvis") || route.startsWith("photo/")
+    val jarvisHidden = route.isEmpty() || route == SPLASH || route == LOGIN || route == SIGNUP || route == INVITE || route.startsWith("jarvis") || route.startsWith("photo/") || route.startsWith("veb?")
     var fabHidden by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val fabScroll = androidx.compose.runtime.remember {
         object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
@@ -196,8 +199,16 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         }
     }
     LaunchedEffect(route) { fabHidden = false }
+    // Sayt sahifasi qobiq ichida: ilovaning hamma joyi shu orqali ochadi (yo'l — `/admin/...`; bilet ekranning o'zida so'raladi, marshrutga yozilmaydi).
+    val vebOch: (String, String) -> Unit = androidx.compose.runtime.remember(nav) {
+        { yol, nom -> if (uz.anncorp.smeta.core.qobiq.QobiqNav.biletYolYaroqli(yol)) nav.navigate("veb?yol=${Uri.encode(yol)}&nom=${Uri.encode(nom)}") }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(uz.anncorp.smeta.feature.web.LocalVebOch provides vebOch) {
     Box(androidx.compose.ui.Modifier.fillMaxSize().nestedScroll(fabScroll)) {
     NavHost(nav, startDestination = start) {
+        composable(VEB, listOf(navArgument("yol") { type = NavType.StringType; defaultValue = "" }, navArgument("nom") { type = NavType.StringType; defaultValue = "" })) {
+            uz.anncorp.smeta.feature.web.VebSahifaScreen(onBack = { nav.popBackStack() })
+        }
         composable(SPLASH) {
             SplashScreen(onRoute = { r ->
                 if (nav.currentDestination?.route == SPLASH) nav.navigate(if (r == StartRoute.HOME) HOME else LOGIN) { popUpTo(SPLASH) { inclusive = true } }
@@ -242,7 +253,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
                     }
                 }, onInvite = { nav.navigate(PEOPLE_INVITE) }, onInvites = { nav.navigate(PEOPLE_INVITES) },
                 onNotifications = { nav.navigate(NOTIFICATIONS) }, onSettings = { nav.navigate(SETTINGS) }, onKompaniya = { nav.navigate(KOMPANIYA) },
-                onKabinet = { nav.navigate("kabinet/$it") },
+                onKabinet = { nav.navigate("kabinet/$it") }, onRoute = { nav.navigate(it) },
             )
         }
         composable(SETTINGS) { uz.anncorp.smeta.feature.settings.SettingsScreen(onBack = { nav.popBackStack() }) }
@@ -327,6 +338,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         visible = !jarvisHidden, epoch = jarvisEpoch, scrollHidden = fabHidden,
         screenObject = uz.anncorp.smeta.feature.jarvis.screenObjectId(route, here?.arguments?.getLong("id")),
     )
+    }
     }
 }
 

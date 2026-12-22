@@ -1,29 +1,25 @@
 package uz.anncorp.smeta.feature.home
 
-import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,59 +28,50 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import uz.anncorp.smeta.R
-import androidx.compose.runtime.remember
 import uz.anncorp.qurai.ui.icons.QIcons
-import uz.anncorp.qurai.ui.nav.QBottomNav
-import uz.anncorp.qurai.ui.nav.QNav
-import uz.anncorp.qurai.ui.nav.QNavSection
 import uz.anncorp.qurai.ui.nav.QQobiqShell
+import uz.anncorp.qurai.ui.nav.QQobiqTelefon
 import uz.anncorp.qurai.ui.nav.QRailItem
-import uz.anncorp.smeta.core.qobiq.QobiqBolimKorinish
-import uz.anncorp.smeta.core.qobiq.QobiqIlova
-import uz.anncorp.smeta.core.i18n.SiteI18n
-import androidx.compose.foundation.layout.navigationBarsPadding
+import uz.anncorp.qurai.ui.nav.QSahifaSarlavha
+import uz.anncorp.qurai.ui.theme.Q
+import uz.anncorp.smeta.R
+import uz.anncorp.smeta.core.data.ModuleDef
 import uz.anncorp.smeta.core.data.NativeTarget
-import uz.anncorp.smeta.core.data.isBossRole
 import uz.anncorp.smeta.core.data.Workplace
+import uz.anncorp.smeta.core.data.isBossRole
+import uz.anncorp.smeta.core.i18n.SiteI18n
+import uz.anncorp.smeta.core.qobiq.QobiqBalans
+import uz.anncorp.smeta.core.qobiq.QobiqBolimKorinish
+import uz.anncorp.smeta.core.qobiq.QobiqNav
+import uz.anncorp.smeta.core.qobiq.QobiqNishon
 import uz.anncorp.smeta.core.ui.OutboxBanner
-import uz.anncorp.smeta.core.ui.QurLogo
 import uz.anncorp.smeta.feature.company.CabinetSheet
 import uz.anncorp.smeta.feature.company.WorkplaceSheet
-import uz.anncorp.smeta.feature.hub.HubScreen
 import uz.anncorp.smeta.feature.onboarding.OnboardingScreen
 import uz.anncorp.smeta.feature.profile.ProfileScreen
 import uz.anncorp.smeta.feature.today.TodayScreen
-import uz.anncorp.smeta.feature.ombor.OmborScreen
+import uz.anncorp.smeta.feature.web.LocalVebOch
 import uz.anncorp.smeta.feature.work.BannerViewModel
 import uz.anncorp.smeta.feature.work.ObjectsScreen
 
-private const val OMBOR_TAB = 5
-/** New shell only: the tool grid (Asboblar). Bosh = Bugun (tab 3), Profil = tab 4. */
-private const val ASBOB_TAB = 6
-/** New shell only: chats + objects («Suhbat») and the AI place. */
-private const val SUHBAT_TAB = 7
-private const val AI_TAB = 8
-
-/** Bottom bar = sections of the ONE navigation model (QNav: Bugun, Obyekt, Hujjatlar ...) + "Yana" (hub of all modules) + Profile. */
-private fun navSections(): List<QNavSection> {
-    fun s(id: String) = QNav.sections.first { it.id == id }
-    return listOf(s("bugun"), s("obyekt"), s("hujjatlar"), QNavSection("yana", "Yana", QIcons.Menu, emptyList()), QNavSection("profil", "Profil", QIcons.User, emptyList()))
-}
-private fun tabOfSection(id: String): Int = when (id) { "bugun" -> 3; "obyekt" -> 1; "hujjatlar" -> 2; "profil" -> 4; else -> 0 }
-private fun sectionOfTab(tab: Int): String = when (tab) { 3 -> "bugun"; 1 -> "obyekt"; 2 -> "hujjatlar"; 4 -> "profil"; else -> "yana" }
+/*
+ * ILOVANING YAGONA QOBIG'I — saytning `/q` qobig'i bilan bir muhit (Variant A, Telegramday). Ikkinchi (klassik) qobiq yo'q.
+ * Bo'limlar, tartib va nomlar `qobiq-reestr.json` dan (shared `QobiqNav` / `QobiqBolimKorinish`); bu faylda menyu ro'yxati YOZILMAGAN.
+ * Hamma rol uchun birinchi ekran — Bosh; rolga qarab faqat ko'rinadigan bo'lim va asboblar farq qiladi.
+ */
 
 /**
  * Rail / bottom tabs of variant A come from the shared registry v3 (`bolimlar("android")`, filtered by `kim`): no hard-coded list. The rail shows every section of this
@@ -96,20 +83,10 @@ internal fun qobiqRail(w: Workplace?, til: String?, tabbar: Boolean = false): Li
     return list.map { QRailItem(it.kod, SiteI18n.t(it.nom, til), QIcons.byName[it.belgi] ?: QIcons.House) }
 }
 
-/** Registry section code -> this app's tab (null: no screen of its own, the site page opens). */
-internal fun qobiqTabOf(kod: String): Int? = when (kod) { "bosh" -> 3; "men" -> 4; "suhbat" -> SUHBAT_TAB; "ai" -> AI_TAB; "asboblar" -> ASBOB_TAB; else -> null }
+/** Registry section code -> this app's tab (null: not a tab — Kompaniya opens its own screen from Men / the rail). */
+internal fun qobiqTabOf(kod: String): Int? = when (kod) { "bosh" -> TAB_BOSH; "men" -> TAB_MEN; "suhbat" -> TAB_SUHBAT; "ai" -> TAB_AI; "asboblar" -> TAB_ASBOB; else -> null }
 
-internal fun qobiqKodOf(tab: Int): String = when (tab) { 3 -> "bosh"; 4 -> "men"; SUHBAT_TAB -> "suhbat"; AI_TAB -> "ai"; else -> "asboblar" }
-private data class Tab(@StringRes val label: Int, val icon: ImageVector)
-
-// 0 Apps (hub), 1 Objects, 2 Approvals, 3 Today, 4 Profile. Fact and Photo are hub modules (and live on the object card).
-private val Tabs = listOf(
-    Tab(R.string.nav_apps, QIcons.Menu),
-    Tab(R.string.nav_objects, QIcons.FolderKanban),
-    Tab(R.string.nav_approval, QIcons.CircleCheck),
-    Tab(R.string.nav_today, QIcons.CalendarDays),
-    Tab(R.string.nav_profile, QIcons.User),
-)
+internal fun qobiqKodOf(tab: Int): String = qobiqFaolBolim(QobiqHolat(tab))
 
 @Composable
 fun HomeScreen(
@@ -118,23 +95,22 @@ fun HomeScreen(
     onJarvis: () -> Unit = {}, onRahbar: () -> Unit = {}, onZayavka: () -> Unit = {}, onM29: () -> Unit = {}, onInvite: () -> Unit = {}, onInvites: () -> Unit = {}, onNotifications: () -> Unit = {}, onSettings: () -> Unit = {}, onKompaniya: () -> Unit = {},
     onModule: (NativeTarget) -> Unit = {},
     onKabinet: (String) -> Unit = {},
+    /** NavHost marshruti (obyekti ma'lum modul: `smeta/12`, `f2/12` ...). */
+    onRoute: (String) -> Unit = {},
     vm: HomeViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val signOut by vm.signOutUi.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(if (state.qobiq) 3 else 0) }
-    var sheet by rememberSaveable { mutableStateOf(false) }
-    var cabinetSheet by rememberSaveable { mutableStateOf(false) }
-    var searchSheet by rememberSaveable { mutableStateOf(false) }
-    var asbobQuery by rememberSaveable { mutableStateOf("") }
-    // Native Bitim screen (Asboblar «Bitimlar», Suhbat button, search): bitimKab = the cabinet filter of the registry (null = all deals).
+    // Birinchi ekran — reestrning uy bo'limi (Bosh), hamma rol uchun.
+    var tab by rememberSaveable { mutableIntStateOf(qobiqTabOf(QobiqNav.birinchiEkran()) ?: TAB_BOSH) }
     var bitimOpen by rememberSaveable { mutableStateOf(false) }
     var bitimKab by rememberSaveable { mutableStateOf<String?>(null) }
     var obunaOpen by rememberSaveable { mutableStateOf(false) }
-    val openBitim: (uz.anncorp.smeta.core.qobiq.QobiqBitim.Kirish) -> Unit = { k ->
-        bitimKab = (k as? uz.anncorp.smeta.core.qobiq.QobiqBitim.Kirish.Kabinet)?.kabinet?.kod
-        bitimOpen = true
-    }
+    var kutOpen by rememberSaveable { mutableStateOf(false) }
+    var sheet by rememberSaveable { mutableStateOf(false) }
+    var cabinetSheet by rememberSaveable { mutableStateOf(false) }
+    var searchSheet by rememberSaveable { mutableStateOf(false) }
+    var plusSheet by rememberSaveable { mutableStateOf(false) }
     val workspace by vm.workspace.collectAsStateWithLifecycle()
     // F3 push: WS faqat ilova oldingi planda; Bosh nishoni — suhbatlardagi o'qilmaganlar (push'dan).
     val push by vm.pushHolat.collectAsStateWithLifecycle()
@@ -153,77 +129,123 @@ fun HomeScreen(
         return
     }
 
+    val ctx = LocalContext.current
+    val til = ctx.til
+    val vebOch = LocalVebOch.current
+    val korinish = rememberQobiqKorinish()
+    val holat = QobiqHolat(tab, bitimOpen, obunaOpen, kutOpen)
+    fun qoy(h: QobiqHolat) { tab = h.tab; bitimOpen = h.bitim; obunaOpen = h.obuna; kutOpen = h.kut }
+
+    fun ochModul(m: ModuleDef) {
+        when (val t = m.target ?: return) {
+            NativeTarget.OBJECTS -> qoy(qobiqBolimga(TAB_OBYEKTLAR))
+            NativeTarget.TODAY -> qoy(qobiqBolimga(TAB_BUGUN))
+            NativeTarget.WAREHOUSE -> qoy(qobiqBolimga(TAB_OMBOR))
+            NativeTarget.FAKT -> onPickFakt()
+            NativeTarget.PHOTO -> onPickPhoto()
+            NativeTarget.JARVIS -> onJarvis()
+            NativeTarget.RAHBAR -> onRahbar()
+            NativeTarget.ZAYAVKA -> onZayavka()
+            else -> onModule(t)
+        }
+    }
+
+    /** BITTA ochish yo'li: Asboblar, qidiruv, «+», Kutilmoqda kartasi, Men va ro'yxat qatorlari — hammasi shu orqali (shared `QobiqNishon`). */
+    fun och(n: QobiqNishon) {
+        when (n) {
+            is QobiqNishon.Bolim -> qobiqTabOf(n.kod)?.let { qoy(qobiqBolimga(it)) } ?: if (n.kod == "kompaniya") onKompaniya() else Unit
+            is QobiqNishon.Modul -> {
+                val yol = n.obyektId?.let { modulObyektYoli(n.kod, it) }
+                if (yol != null) onRoute(yol) else korinish.visible.firstOrNull { it.code == n.kod }?.let(::ochModul)
+            }
+            is QobiqNishon.Obyekt -> openObject(n.id)
+            is QobiqNishon.Bitim -> { bitimKab = n.kabinetKod; bitimOpen = true }
+            is QobiqNishon.Sozlama -> when {
+                n.qatlam == "kompaniya" -> onKompaniya()
+                n.kod == null -> qoy(qobiqBolimga(TAB_MEN))
+                else -> when (val a = QobiqNav.menAmal(n.kod!!)) {
+                    QobiqNav.MenAmal.Sozlamalar -> onSettings()
+                    QobiqNav.MenAmal.Bildirishnoma -> onNotifications()
+                    QobiqNav.MenAmal.IshJoyi -> sheet = true
+                    is QobiqNav.MenAmal.Veb -> vebOch(a.biletYol, SiteI18n.t(QobiqNav.menBolimlari().firstOrNull { it.kod == n.kod }?.nom ?: "Men", til))
+                }
+            }
+            QobiqNishon.Ai -> onJarvis()
+            is QobiqNishon.Veb -> vebOch(n.biletYol, SiteI18n.t(n.nom, til))
+            QobiqNishon.Yoq -> Unit
+        }
+    }
+
+    // «Orqaga» — bitta qoida (qobiqOrqaga): ustki sahifa -> bo'lim -> Bosh; Bosh'da tizim «Orqaga»si. Ichki ekranning o'z BackHandler'i (keyin e'lon qilingan) ustun.
+    val orqaga = qobiqOrqaga(holat)
+    BackHandler(enabled = orqaga != null) { orqaga?.let(::qoy) }
+    val orqagaMatn = stringResource(R.string.p1_back)
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Q.colors.bg,
         topBar = {
-            Column {
-                if (state.qobiq) QobiqUstBar(state.selected, qobiqIshJoylari(state.workplaces, state.selected?.companyId), onPicker = { sheet = true }, onSearch = { searchSheet = true }, onBalans = { onSettings() }, onObuna = { obunaOpen = true })
-                else WorkplaceBar(state.selected, state.workplaces.size > 1, workspace, onCabinets = { cabinetSheet = true }) { sheet = true }
+            Column(Modifier.fillMaxWidth()) {
+                Surface(color = Q.colors.surface) {
+                    QobiqUstBar(
+                        state.selected, qobiqIshJoylari(state.workplaces, state.selected?.companyId), onPicker = { sheet = true }, onSearch = { searchSheet = true },
+                        onBalans = { och(QobiqNishon.Sozlama("men", "token")) }, onObuna = { obunaOpen = true }, onPlus = { plusSheet = true }, onBell = onNotifications,
+                    )
+                }
                 uz.anncorp.smeta.feature.company.ContextBar(); UpdateBanner()
             }
         },
-        // With the keyboard open the bar would sit under it and push the content below the keyboard (Ombor command field was hidden): drop it, the Scaffold then pads for the IME.
-        bottomBar = {
-            if (!state.qobiq && androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) {
-                // The website's work places (same names and order, shared QNav) + "Yana" (all modules) + Profile, in the shared bottom bar.
-                val sections = remember { navSections() }
-                QBottomNav(
-                    sections, selectedSection = sectionOfTab(tab), onSection = { if (it.id == "hujjatlar") onModule(NativeTarget.HUJJAT) else tab = tabOfSection(it.id) },
-                    modifier = Modifier.navigationBarsPadding(), onMore = { tab = 0 },
-                )
-            }        },
     ) { padding ->
         val content: @Composable () -> Unit = {
             when {
                 state.loading && state.workplaces.isEmpty() -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     CircularProgressIndicator()
                     Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.home_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.home_loading), color = Q.colors.textDim)
                 }
-                state.qobiq && obunaOpen -> { BackHandler { obunaOpen = false }; ObunaScreen(hiltViewModel(), uz.anncorp.smeta.core.qobiq.QobiqBalans.shaxsiy(state.workplaces)?.companyId, uz.anncorp.smeta.core.qobiq.QobiqBalans.tashkilot(state.selected)?.companyId, state.selected?.companyId) { obunaOpen = false } }
-                state.qobiq && bitimOpen -> { BackHandler { bitimOpen = false }; uz.anncorp.smeta.feature.bitim.BitimScreen(state.selected?.companyId, bitimKab, onOrqaga = { bitimOpen = false }, onKabinet = onKabinet) }
-                state.qobiq && tab == ASBOB_TAB -> QobiqAsboblarA(onNative = { routeNative(it, { t -> tab = t }, onPickFakt, onPickPhoto, onJarvis, onRahbar, onZayavka, onModule) }, onJarvis = onJarvis, onBitim = openBitim, query = asbobQuery)
-                state.qobiq && tab == SUHBAT_TAB -> Column(Modifier.fillMaxSize()) {
-                    val tilS = androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0].language
-                    uz.anncorp.qurai.ui.components.QButton(
-                        SiteI18n.t(uz.anncorp.smeta.core.qobiq.QobiqBitim.GURUH_NOMI, tilS), { openBitim(uz.anncorp.smeta.core.qobiq.QobiqBitim.Kirish.Royxat) },
-                        Modifier.padding(horizontal = 12.dp, vertical = 4.dp), kind = uz.anncorp.qurai.ui.components.QButtonKind.Secondary, icon = QIcons.FileSignature,
-                    )
-                    Box(Modifier.weight(1f)) { uz.anncorp.smeta.feature.suhbat.SuhbatBosh(onOpenObject = openObject) {} }
+                obunaOpen -> ObunaScreen(hiltViewModel(), QobiqBalans.shaxsiy(state.workplaces)?.companyId, QobiqBalans.tashkilot(state.selected)?.companyId, state.selected?.companyId) { obunaOpen = false }
+                bitimOpen -> uz.anncorp.smeta.feature.bitim.BitimScreen(state.selected?.companyId, bitimKab, onOrqaga = { bitimOpen = false }, onKabinet = onKabinet)
+                kutOpen -> QobiqKutilmoqdaOyna(onOrqaga = { kutOpen = false }, yol = { QobiqNav.hal(it, korinish.korinadi) }, onOch = ::och)
+                tab == TAB_ASBOB -> QobiqAsboblarA(korinish, onOch = ::och, onModul = ::ochModul)
+                tab == TAB_SUHBAT -> QobiqSuhbatTab(onOch = ::och)
+                tab == TAB_AI -> QobiqAiTab(onJarvis)
+                tab == TAB_MEN -> ProfileScreen(
+                    state, kompaniya = remember(state.selected) { QobiqNav.menOrqali(state.selected) }, kabinet = workspace?.takeIf { it.cabinets.size > 1 }?.partyName,
+                    onOch = ::och, onKabinet = { cabinetSheet = true }, onSwitch = { sheet = true }, onSignOut = vm::requestSignOut,
+                    onInvite = onInvite, onInvites = onInvites, onSettings = onSettings,
+                )
+                tab == TAB_OMBOR -> Column(Modifier.fillMaxSize()) {
+                    QSahifaSarlavha(stringResource(R.string.mod_warehouse), { qoy(qobiqBolimga(TAB_ASBOB)) }, orqagaMatn = orqagaMatn)
+                    Box(Modifier.weight(1f)) { uz.anncorp.smeta.feature.ombor.OmborSkladScreen(onZayavka, onM29) }
                 }
-                state.qobiq && tab == AI_TAB -> QobiqAiTab(onJarvis)
-                tab == OMBOR_TAB -> { BackHandler { tab = 0 }; uz.anncorp.smeta.feature.ombor.OmborSkladScreen(onZayavka, onM29) }
-                tab == 4 -> ProfileScreen(state, onTheme = vm::setTheme, onSwitch = { sheet = true }, onSignOut = vm::requestSignOut, onInvite = onInvite, onInvites = onInvites, onSettings = onSettings, onQobiq = vm::setQobiq)
-                // New shell's Bosh: chats + objects in one list (as the site's /q/bosh), today's items below. The classic UI is unchanged.
-                state.qobiq && tab == 3 -> QobiqBosh {
-                    TabBody(state, tab, vm::load, openObject, onOpenFakt, onOpenApproval, { tab = it }, onOutbox, onPickFakt, onPickPhoto, vm::resumeOnboarding, onJarvis, onRahbar, onNotifications, onZayavka, onModule)
+                tab == TAB_OBYEKTLAR || tab == TAB_BUGUN -> Column(Modifier.fillMaxSize()) {
+                    QSahifaSarlavha(if (tab == TAB_OBYEKTLAR) SiteI18n.t("Barcha obyektlar", til) else stringResource(R.string.nav_today), { qoy(qobiqBolimga(TAB_BOSH)) }, orqagaMatn = orqagaMatn)
+                    Box(Modifier.weight(1f)) { IchkiSahifa(state, tab, vm::load, openObject, onOutbox, vm::resumeOnboarding, onRahbar) { onModule(NativeTarget.APPROVALS) } }
                 }
-                else -> TabBody(state, tab, vm::load, openObject, onOpenFakt, onOpenApproval, { tab = it }, onOutbox, onPickFakt, onPickPhoto, vm::resumeOnboarding, onJarvis, onRahbar, onNotifications, onZayavka, onModule)
+                else -> QobiqBoshTab(
+                    onOch = ::och, onKutilmoqda = { kutOpen = true }, onObyektlar = { qoy(qobiqBolimga(TAB_OBYEKTLAR)) }, onBugun = { qoy(qobiqBolimga(TAB_BUGUN)) }, onTaklif = onInvites,
+                )
             }
         }
         Box(Modifier.padding(padding).imePadding().fillMaxSize()) {
-            if (state.qobiq) {
-                // New shell: places from the site registry (Bosh, Asboblar) + the app's own Profil; a tool opened from Asboblar keeps "Asboblar" lit, Back returns to the grid.
-                val til = androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0].language
-                val places = remember(state.selected, til) { qobiqRail(state.selected, til) }
-                val bottom = remember(state.selected, til) { qobiqRail(state.selected, til, tabbar = true) }
-                val ust: QobiqUstViewModel = hiltViewModel()
-                val ctxK = androidx.compose.ui.platform.LocalContext.current
-                if (tab != 3 && tab != 4 && tab != ASBOB_TAB && tab != SUHBAT_TAB && tab != AI_TAB) BackHandler { tab = ASBOB_TAB }
-                val keyboardOpen = androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
-                QQobiqShell(
-                    places, selected = qobiqKodOf(tab),
-                    onSelect = { id -> bitimOpen = false; obunaOpen = false;qobiqTabOf(id)?.let { tab = it } ?: if (id == "kompaniya") onKompaniya() else ust.ochVeb(QobiqIlova.biletYol(id), "/q/$id") { ctxK.brauzerdaOch(it) } },
-                    bottomItems = bottom,
-                    modifier = Modifier.navigationBarsPadding(), showBar = !keyboardOpen, badges = mapOf("bosh" to push.oqilmagan),
-                ) { content() }
-            } else content()
+            val klaviatura = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            val nishonlar = mapOf("bosh" to push.oqilmagan)
+            val tanla: (String) -> Unit = { id -> och(QobiqNishon.Bolim(id)) }
+            if (Q.layout.wide) {
+                // Keng ekran (planshet): chap rels — reestrning hamma bo'limi (Kompaniya bilan), sayt va Windows'dagidek.
+                val rels = remember(state.selected, til) { qobiqRail(state.selected, til) }
+                val past = remember(state.selected, til) { qobiqRail(state.selected, til, tabbar = true) }
+                QQobiqShell(rels, selected = qobiqFaolBolim(holat), onSelect = tanla, bottomItems = past, modifier = Modifier.navigationBarsPadding(), showBar = !klaviatura, badges = nishonlar) { content() }
+            } else {
+                val tablar = remember(state.selected, til) { qobiqRail(state.selected, til, tabbar = true) }
+                QQobiqTelefon(tablar, tanlangan = qobiqFaolBolim(holat), onTanla = tanla, modifier = Modifier.navigationBarsPadding(), nishonlar = nishonlar, tabbar = !klaviatura) { content() }
+            }
         }
     }
 
     if (cabinetSheet) workspace?.let { w -> CabinetSheet(w.cabinets, onPick = { vm.chooseCabinet(it); cabinetSheet = false }, onDismiss = { cabinetSheet = false }) }
-    if (searchSheet) QobiqQidiruvSheet(onObyekt = { searchSheet = false; openObject(it) }, onAsbob = { a -> searchSheet = false; asbobQuery = a.nom; tab = ASBOB_TAB }, onBitim = { k -> searchSheet = false; openBitim(k) }, onYop = { searchSheet = false })
-    if (sheet) WorkplaceSheet(if (state.qobiq) qobiqIshJoylari(state.workplaces, state.selected?.companyId) else state.workplaces, state.selected, onPick = { vm.select(it); sheet = false }, onDismiss = { sheet = false })
+    if (searchSheet) QobiqQidiruvSheet(state.selected, korinish, onOch = { searchSheet = false; och(it) }, onYop = { searchSheet = false })
+    if (plusSheet) QobiqQoshishSheet(korinish, onOch = ::och, onYop = { plusSheet = false })
+    if (sheet) WorkplaceSheet(qobiqIshJoylari(state.workplaces, state.selected?.companyId), state.selected, onPick = { vm.select(it); sheet = false }, onDismiss = { sheet = false })
     SignOutDialog(signOut, onSend = vm::sendThenSignOut, onKeep = vm::keepAndSignOut, onDelete = vm::deleteAndSignOut, onCancel = vm::cancelSignOut)
 }
 
@@ -262,37 +284,6 @@ private fun SignOutDialog(ui: SignOutUi, onSend: () -> Unit, onKeep: () -> Unit,
 }
 
 @Composable
-private fun WorkplaceBar(selected: Workplace?, canSwitch: Boolean, workspace: uz.anncorp.smeta.core.data.Workspace?, onCabinets: () -> Unit, onClick: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.background) {
-        Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            QurLogo(26.dp)
-            Spacer(Modifier.width(12.dp))
-            Row(
-                Modifier.weight(1f).then(if (canSwitch) Modifier.clickable(onClick = onClick) else Modifier),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    selected?.nom?.ifBlank { null } ?: "QURAI", style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
-                )
-                if (canSwitch) Icon(QIcons.ChevronDown, contentDescription = stringResource(R.string.workplace_switch), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            // The chip is the active CABINET (party) from the server; with several cabinets it opens the switcher. Old server: plain role chip.
-            if (workspace != null && workspace.partyName.isNotBlank()) {
-                val several = workspace.cabinets.size > 1
-                Row(Modifier.then(if (several) Modifier.clickable(onClick = onCabinets) else Modifier), verticalAlignment = Alignment.CenterVertically) {
-                    RoleChip(workspace.partyName)
-                    if (several) Icon(QIcons.ChevronDown, contentDescription = stringResource(R.string.ws_cabinet_switch), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            } else selected?.rol?.takeIf { it.isNotBlank() }?.let { RoleChip(it) }
-        }
-    }
-}
-
-@Composable
 fun RoleChip(role: String) {
     Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(50)) {
         Text(
@@ -302,60 +293,37 @@ fun RoleChip(role: String) {
     }
 }
 
-/** ONE routing of a native module target to a Home tab or a screen: the classic hub and the new shell's Asboblar grid both use it. */
-private fun routeNative(
-    target: NativeTarget, goTab: (Int) -> Unit, onPickFakt: () -> Unit, onPickPhoto: () -> Unit, onJarvis: () -> Unit, onRahbar: () -> Unit, onZayavka: () -> Unit, onModule: (NativeTarget) -> Unit,
-) {
-    when (target) {
-        NativeTarget.OBJECTS -> goTab(1)
-        NativeTarget.APPROVALS -> onModule(NativeTarget.APPROVALS)
-        NativeTarget.TODAY -> goTab(3)
-        NativeTarget.FAKT -> onPickFakt()
-        NativeTarget.PHOTO -> onPickPhoto()
-        NativeTarget.WAREHOUSE -> goTab(OMBOR_TAB)
-        NativeTarget.JARVIS -> onJarvis()
-        NativeTarget.RAHBAR -> onRahbar()
-        NativeTarget.ZAYAVKA -> onZayavka()
-        else -> onModule(target)
-    }
-}
-
+/** Bosh ichidagi ilova sahifalari: «Barcha obyektlar» (obyektlar ro'yxati, yuborilmaganlar belgisi bilan) va «Bugun» (bugungi ishlar). */
 @Composable
-private fun TabBody(
-    state: HomeState, tab: Int, onRetry: () -> Unit, onOpenObject: (Long) -> Unit, onOpenFakt: (Long) -> Unit, onOpenApproval: (Long) -> Unit,
-    onGoTab: (Int) -> Unit, onOutbox: () -> Unit, onPickFakt: () -> Unit, onPickPhoto: () -> Unit, onOnboard: () -> Unit, onJarvis: () -> Unit, onRahbar: () -> Unit, onNotifications: () -> Unit, onZayavka: () -> Unit, onModule: (NativeTarget) -> Unit,
-    banner: BannerViewModel = hiltViewModel(),
+private fun IchkiSahifa(
+    state: HomeState, tab: Int, onRetry: () -> Unit, onOpenObject: (Long) -> Unit, onOutbox: () -> Unit, onOnboard: () -> Unit, onRahbar: () -> Unit,
+    banner: BannerViewModel = hiltViewModel(), onApprovals: () -> Unit,
 ) {
     val bannerState by banner.state.collectAsStateWithLifecycle()
-    val work = tab == 0 || tab == 1
+    val obyektlar = tab == TAB_OBYEKTLAR
     Column(Modifier.fillMaxSize()) {
-        if (work) OutboxBanner(bannerState, onOutbox)
-        if (state.offline && !work) {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.offline_banner), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        if (obyektlar) OutboxBanner(bannerState, onOutbox)
+        if (state.offline && !obyektlar) {
+            Surface(color = Q.colors.surface2, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.offline_banner), style = MaterialTheme.typography.bodySmall, color = Q.colors.warn, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             }
         }
         if (state.failed) {
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(stringResource(R.string.err_server), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.err_server), color = Q.colors.textDim, textAlign = TextAlign.Center)
                 TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
             }
-        } else if (tab == 0) {
-            HubScreen(
-                onNative = { target -> routeNative(target, onGoTab, onPickFakt, onPickPhoto, onJarvis, onRahbar, onZayavka, onModule) },
-                onObject = onOpenObject, onFakt = onOpenFakt, onOnboard = onOnboard, onNotifications = onNotifications,
-            )
         } else if (state.selected == null && !state.loading) {
             Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(stringResource(R.string.workplace_none), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+                Text(stringResource(R.string.workplace_none), style = MaterialTheme.typography.titleMedium, color = Q.colors.text)
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.workplace_none_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.workplace_none_hint), style = MaterialTheme.typography.bodyMedium, color = Q.colors.textDim, textAlign = TextAlign.Center)
                 TextButton(onClick = onOnboard) { Text(stringResource(R.string.hub_no_company_action)) }
             }
-        } else if (tab == 1) {
+        } else if (obyektlar) {
             ObjectsScreen(onOpen = onOpenObject)
         } else {
-            TodayScreen(onOpenApprovals = { onModule(NativeTarget.APPROVALS) }, onOutbox = onOutbox, showRahbar = isBossRole(state.selected?.rol), onRahbar = onRahbar)
+            TodayScreen(onOpenApprovals = onApprovals, onOutbox = onOutbox, showRahbar = isBossRole(state.selected?.rol), onRahbar = onRahbar)
         }
     }
 }
