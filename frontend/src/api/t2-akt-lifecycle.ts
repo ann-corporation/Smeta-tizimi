@@ -10,6 +10,8 @@ export type PtoLifecycleResult = AktNatija & {
   version?: number;
   history_id?: number;
   retry?: boolean;
+  /** Server ogohlantirishlari (NARXSIZ_QATOR_BOR, F2_RESURS_TUSHGAN …) va tasdiq yadrosining `ogohlantirish` obyekti. */
+  ogohlantirishlar?: unknown;
 };
 
 export type PtoLifecycleHistoryRow = {

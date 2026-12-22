@@ -1,0 +1,22 @@
+-- Rollback: 20270212012500_t2_ish_tashkil_v1 (faqat shu migratsiya obyektlari; qarorlar/topilmalar/belgilar jadvallari ma'lumoti bilan o'chadi).
+drop function if exists public.t2_ish_joyi_royxat_v1(bigint, bigint, bigint);
+drop function if exists public.t2_ish_joyi_chiq_v1(bigint, bigint, bigint, text, text);
+drop function if exists public.t2_ish_joyi_belgila_v1(bigint, bigint, bigint, text, text, text, integer);
+drop function if exists public.t2_holat_ol_v1(bigint, bigint, bigint, text);
+drop function if exists public.t2_holat_yoz_v1(bigint, bigint, uuid, bigint, text, numeric, text, text, bigint);
+drop function if exists public.t2_topilma_royxat_v1(bigint, bigint, bigint, text, integer);
+drop function if exists public.t2_topilma_otish_v1(bigint, bigint, uuid, bigint, integer, text, text, text);
+drop function if exists public.t2_topilma_yoz_v1(bigint, bigint, uuid, bigint, bigint, text, text, numeric, text, text, text);
+drop function if exists public.t2_qaror_royxat_v1(bigint, bigint, bigint, bigint, boolean, integer);
+drop function if exists public.t2_qaror_yoz_v1(bigint, bigint, uuid, bigint, bigint, text, text, text, date, text, bigint);
+drop function if exists public.t2_ochiq_savollar_v1(bigint, bigint, bigint, integer);
+drop function if exists public.t2_topshiriq_belgi_v1(bigint, bigint, uuid, bigint, integer, boolean, bigint, text);
+drop table if exists public.t2_ish_joyi_hozir;
+drop table if exists public.t2_holat_surat;
+drop table if exists public.t2_topilma_otish;
+drop table if exists public.t2_topilma;
+drop table if exists public.t2_qaror;
+drop index if exists public.t2_topshiriq_savol_idx;
+alter table public.t2_topshiriq drop column if exists natija_fayl;
+alter table public.t2_topshiriq drop column if exists kutayotgan_foydalanuvchi_id;
+alter table public.t2_topshiriq drop column if exists savol;
