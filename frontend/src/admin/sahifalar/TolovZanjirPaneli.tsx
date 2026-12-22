@@ -61,7 +61,7 @@ function Jadval({ sarlavha, qatorlar }: { sarlavha: string; qatorlar: ZanjirQato
             <tr key={q.kalit} className="border-t border-border/40">
               <td className="py-1 pr-2">{QATOR_NOM[q.kalit](f2Rejim)}</td>
               <td className={`py-1 pr-2 ${yorliq}`}>{DARAJA_NOM[q.daraja]()}</td>
-              <td className="py-1 text-right"><ZanjirKatak katak={q.katak} kalit={q.kalit} soni={q.daraja === 'soni'} /></td>
+              <td className="py-1 text-right" {...(q.kalit === 'qarz' && q.katak.holat === 'qiymat' ? { 'data-ai-korsatkich': 'qarz', 'data-ai-nom': 'Buyurtmachi qarzi' } : {})}><ZanjirKatak katak={q.katak} kalit={q.kalit} soni={q.daraja === 'soni'} /></td>
             </tr>))}
         </tbody>
       </table>

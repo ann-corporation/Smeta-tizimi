@@ -37,6 +37,8 @@ import { downloadBlob } from '../../lib/construction-document-control/export/dow
 import { toast } from '../../umumiy/ui/Toast';
 import { paketUchligi, type SummaPaket } from '../../lib/summa-paket';
 import { ustamasizUchlik } from '../../lib/ustamali-summa';
+import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import type { TafsilQism } from '../../lib/summa-tafsilot';
 
 type Dashboard = NonNullable<ReturnType<typeof useBossDashboard>['data']>;
@@ -287,6 +289,12 @@ function Markaz({ kompaniyaId, nom, rp, davr, setDavr, davrQ }: {
   // Markaz bo'limlari faqat to'liq javob bilan (eski/qisman javob — faqat avvalgi bo'limlar).
   const markaz = rp.data && rp.data.kartalar?.tolandi && Array.isArray(rp.data.pul_oqimi?.oylar) && Array.isArray(rp.data.diqqat) ? rp.data : null;
   const obyektNomi = (id: number | null) => rp.data?.obyektlar.find((o) => o.obyekt_id === id)?.nom ?? (id != null ? `#${id}` : t('Kompaniya'));
+  /* AI sahifa konteksti: davr filtri, matritsada ochilgan obyekt; «debitor qarzi bor» belgisi (karta allaqachon ko'rsatgan qiymat). */
+  const debitor = markaz?.kartalar?.debitor?.qiymat;
+  useSahifaKontekst(sahifaHolati({ kalit: 'dashboard', kompaniyaId,
+    tanlangan: tanlangan ? { tur: 'obyekt', idlar: [tanlangan.id] } : null,
+    filtr: { davr: davr === 'hammasi' ? null : davr },
+    belgilar: { qarz_bor: debitor != null && debitor > 0 } }));
   return <>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="fz-card__title">{t('Boshqaruv markazi')}</h2>

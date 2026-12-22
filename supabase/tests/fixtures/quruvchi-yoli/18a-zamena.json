@@ -1,0 +1,33 @@
+{
+  "rpc": "t2_ish_abc_saqla_v1",
+  "args": {
+    "p_actor_id": 4,
+    "p_kompaniya_id": 3,
+    "p_obyekt_id": 2,
+    "p_command": "resurs_zamena",
+    "p_ota_qator_id": null,
+    "p_almashtirilayotgan_qator_id": 19,
+    "p_ish": null,
+    "p_resurslar": {
+      "__j": [
+        {
+          "nom": "Qoplama keramik",
+          "birlik": "m2",
+          "norma": 2,
+          "kat": "МАТ",
+          "narx": 80000
+        }
+      ]
+    },
+    "p_fakt_hajm": null,
+    "p_sana": null,
+    "p_sabab": "sinov zamena",
+    "p_operation_id": "00000000-0000-4000-8000-579400000069",
+    "p_kutilgan_versiya": null
+  },
+  "v": {
+    "ok": true,
+    "qator_id": 24,
+    "change_id": 10
+  }
+}

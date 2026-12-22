@@ -1,0 +1,102 @@
+package uz.anncorp.smeta.core.qobiq
+
+/**
+ * Human names of the site pages (`frontend/src/lib/reestr/sahifa.ts` `kalit` -> `nom`, plus the few pages the site's page catalogue names that are not in it).
+ * The in-app page header must never show a raw page key: [QobiqReestr.sahifaNomi] reads the registry first (tool names, tabs, buttons, deal cabinets)
+ * and falls back to this table. `QobiqSahifaNomiTest` compares it with the site's `sahifa.ts` when the site sources are next to the app, so it cannot drift.
+ */
+object QobiqSahifaNomi {
+    val NOMLAR: Map<String, String> = linkedMapOf(
+        "dashboard" to "Rahbar paneli",
+        "obyektlar" to "Obyektlar",
+        "loyiha" to "Loyihalar",
+        "mindmap" to "Mindmap (xarita)",
+        "grafik" to "Ish grafigi va pul oqimi",
+        "smeta-studio" to "Smeta studiyasi",
+        "holat" to "Smeta va Fakt / LRV",
+        "loyiha-smeta" to "Loyiha ↔ Smeta ↔ Fakt",
+        "begona-smeta" to "Begona smetani tekshirish",
+        "smeta-narxlash" to "Smetani narxlash (RES)",
+        "narx-dalil" to "Narx dalili (Обоснование цен)",
+        "narx-tekshiruv" to "Narx tekshiruvi (usta narxi)",
+        "nakrutka" to "Nakrutka (ustama)",
+        "narxlar" to "Narxlar nazorati",
+        "narx-manbalari" to "Narx manbalari (katalog, faktura, КП)",
+        "narx-indekslari" to "Narx indekslari (oʻzgarish koeffitsientlari)",
+        "oferta" to "Tender oferta",
+        "fakt" to "Fakt kiritish",
+        "naryad" to "Naryad (brigada topshirig‘i)",
+        "foto" to "Foto-dalil",
+        "m29" to "M-29 (material sarfi)",
+        "f2-tayyorlash" to "F2 tayyorlash",
+        "f2" to "F2 import (tayyor F2 faylidan)",
+        "f2-tarix" to "F2 tarixi va tasdiqlash",
+        "f2-reestr" to "F2 reestri",
+        "nakopitelniy" to "Nakopitelniy va F3",
+        "solishtiruv" to "Solishtiruv (qayerda farq bor)",
+        "moliya" to "Moliya (to‘lov, xarajat)",
+        "shartnoma-liniya" to "Shartnomalar va tomonlar",
+        "qarzdorlik" to "Qarzdorlik (postavshik, subpudrat)",
+        "buxgalteriya" to "Buxgalteriya (provodka, hisob-kitob)",
+        "kontragentlar" to "Kontragentlar",
+        "yetkazuvchi" to "Yetkazuvchi: bugun",
+        "subpudratchi" to "Subpudratchi: bugun",
+        "subpudrat" to "Subpudrat boshqaruvi",
+        "documents" to "Disk",
+        "hujjat-nazorat" to "Hujjat nazorati",
+        "aosr" to "Yashirin ishlar akti (АОСР)",
+        "nazorat" to "Texnik nazorat",
+        "nazorat/tekshiruv" to "Yangi tekshiruv (sayt)",
+        "nazorat/jurnal" to "Tekshiruvlar jurnali",
+        "zakazchik" to "Buyurtmachi kabineti",
+        "taqdimlar" to "Tomonlar hujjatlari",
+        "murojaatlar" to "Murojaatlar (remark, so‘rov)",
+        "chizmalar" to "Chizmalar va revizyalar",
+        "loyihachi" to "Loyihachi: bugun",
+        "laboratoriya" to "Laboratoriya (sinov so‘rovlari)",
+        "hujjat-aylanish" to "Hujjat aylanishi (kiruvchi, xat, tasdiq)",
+        "logistika" to "Ta‘minot va sklad",
+        "xarid" to "Xarid navbati",
+        "tender" to "Tender / xarid",
+        "yuk-birjasi" to "Yuk birjasi",
+        "bozor-sorov" to "Bozordan narx so‘rash",
+        "bozor-kabinet" to "Bozor kabineti (sotuvchi)",
+        "bozor-moderatsiya" to "Bozor moderatsiyasi",
+        "tender-ochiq" to "Ochiq tender (lot, taqqos, bayonnoma)",
+        "haydovchi" to "Haydovchi rejimi",
+        "erp" to "Texnika",
+        "hr" to "Kadrlar, KPI va ish haqi",
+        "sotuv" to "Uy sotish",
+        "kompaniya" to "Kompaniya, a‘zolar va modullar",
+        "system-control" to "Integratsiyalar va audit",
+        "hujjat-dizayn" to "Hujjatlar dizayni",
+        "tokenlar" to "Tokenlar va obuna",
+        "ai-agentlar" to "AI ishchilar",
+        "korzinka" to "Korzinka",
+        "kutilmoqda" to "Sizdan kutilmoqda",
+        "ish-joylarim" to "Ish joylarim",
+        "kurs" to "Kurs (o‘rganish)",
+        "topshiriqlar" to "Mening topshiriqlarim",
+        "mutaxassis" to "Mening xizmatlarim",
+        "osuvchi" to "Tizim o‘rganishi",
+        "akkaunt" to "Akkaunt markazi",
+        "imzo" to "Mening imzom",
+        "sozlamalar" to "Sozlamalar markazi",
+        "tomonlar-katalog" to "Tomonlar (katalog, hamkorlarim)",
+        "suhbatlar" to "Suhbatlar",
+        "bugun" to "Bugun",
+        "ruxsatlar-jadvali" to "Ruxsatlar jadvali",
+        "boshqaruv" to "Platforma boshqaruvi",
+        "tizim-xaritasi" to "Tizim xaritasi",
+        // Not in the site's `sahifa.ts` but opened by the apps (work-desk action `/admin/zayavka`; site `lib/sayt-xaritasi/pageCatalog.ts` names it).
+        "zayavka" to "Zayavkalar",
+        // `/admin/smeta` (route in App.tsx, the Disk «smeta» files open it).
+        "smeta" to "Smeta",
+    )
+
+    /** `/admin/<kalit>[?…]`, `/q/a/<kalit>` or a bare key -> the page key (no query, no slashes at the ends). */
+    fun kalitdan(manzil: String): String {
+        val yol = manzil.substringBefore('#').substringBefore('?').trim().trimEnd('/')
+        return yol.removePrefix("/admin/").removePrefix("/q/a/").trim('/')
+    }
+}

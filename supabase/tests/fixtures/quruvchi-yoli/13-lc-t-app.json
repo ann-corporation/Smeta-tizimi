@@ -1,0 +1,84 @@
+{
+  "rpc": "t2_akt_lifecycle_transition_v1",
+  "args": {
+    "p_kompaniya_id": 3,
+    "p_akt_id": 5,
+    "p_to_status": "approved",
+    "p_actor_id": 3,
+    "p_expected_version": 3,
+    "p_operation_id": "00000000-0000-4000-8000-988900000054",
+    "p_reason": null
+  },
+  "v": {
+    "ok": true,
+    "akt_id": 5,
+    "status": "approved",
+    "version": 4,
+    "history_id": 4,
+    "from_status": "checked",
+    "ogohlantirishlar": [
+      {
+        "code": "F2_RESURS_TUSHGAN",
+        "soni": 5,
+        "xabar": "F2 da ish qatori bor, lekin uning resurslari F2 ga tushmagan — summa to'liq emas. Resurslarni qo'shing.",
+        "qatorlar": [
+          {
+            "kod": null,
+            "nom": "Beton M300",
+            "tur": "rs",
+            "narx": 500000,
+            "bl_id": 15,
+            "bl_kod": "S-A",
+            "qator_id": 16,
+            "summa_taxmin": 3060000,
+            "f2_mumkin_hajm": 6.12
+          },
+          {
+            "kod": null,
+            "nom": "Armatura A500",
+            "tur": "rs",
+            "narx": 12000000,
+            "bl_id": 15,
+            "bl_kod": "S-A",
+            "qator_id": 17,
+            "summa_taxmin": 7200000,
+            "f2_mumkin_hajm": 0.6
+          },
+          {
+            "kod": null,
+            "nom": "Ishchi",
+            "tur": "rs",
+            "narx": 10000,
+            "bl_id": 15,
+            "bl_kod": "S-A",
+            "qator_id": 18,
+            "summa_taxmin": 300000,
+            "f2_mumkin_hajm": 30
+          },
+          {
+            "kod": null,
+            "nom": "Qoplama",
+            "tur": "rs",
+            "narx": null,
+            "bl_id": 15,
+            "bl_kod": "S-A",
+            "qator_id": 19,
+            "summa_taxmin": null,
+            "f2_mumkin_hajm": 12
+          },
+          {
+            "kod": null,
+            "nom": "Qolip taxtasi",
+            "tur": "rs",
+            "narx": 2000000,
+            "bl_id": 20,
+            "bl_kod": "S-B",
+            "qator_id": 21,
+            "summa_taxmin": 12000000,
+            "f2_mumkin_hajm": 6
+          }
+        ]
+      }
+    ]
+  }
+}
