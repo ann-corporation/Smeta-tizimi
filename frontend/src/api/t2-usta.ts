@@ -6,6 +6,8 @@
 import { sbOqi, yozAmali, type AktNatija, type SbJavob } from './supabase';
 import { hujjatYukla } from './t2-hujjat-canonical';
 import { sbFaktYoz } from './t2-fakt';
+import { TANLANADIGAN_MANBA } from '../lib/fakt-manba/mantiq';
+import type { ManbaYozuv } from '../lib/fakt-manba/joriy';
 import { naryadlarOl, naryadOl } from './t2-naryad';
 import type { Naryad } from '../lib/naryad';
 import type { NavbatYozuv, YuborNatija } from '../lib/usta/navbat';
@@ -86,7 +88,10 @@ export async function faktTogriYoz(y: NavbatYozuv): Promise<YuborNatija> {
   }
   const asosIzoh = (p.izoh as string) ?? 'Telefondan (Bugun)';
   const izoh = fotoId != null ? `${asosIzoh} · foto: hujjat ${fotoId}` : asosIzoh;
-  const r = await sbFaktYoz({ obyektId: y.obyektId, sana: String(p.sana), operationId: y.id, qatorlar: p.qatorlar as Array<{ qator_id: number; hajm: number }>, izoh });
+  /* Fakt manbasi (WP-15): usta ekrani tanlagan bo'lsa (server funksiyasi bor) - fakt yozilgach manba ham yoziladi. Navbat oflayn bo'lsa ham payload bilan ketadi. */
+  const mt = typeof p.manba === 'string' && (TANLANADIGAN_MANBA as readonly string[]).includes(p.manba) ? (p.manba as ManbaYozuv['manba']) : null;
+  const manba = mt ? { manba: mt, kim: typeof p.kelishdi_kim === 'string' && p.kelishdi_kim.trim() ? p.kelishdi_kim.trim() : null, kompaniyaId: y.kompaniyaId } : undefined;
+  const r = await sbFaktYoz({ obyektId: y.obyektId, sana: String(p.sana), operationId: y.id, qatorlar: p.qatorlar as Array<{ qator_id: number; hajm: number }>, izoh, manba });
   if (r.ok) return { ok: true };
   return { ok: false, qayta: vaqtinchalikXato(r.code), xato: ustaXatoMatni(r) };
 }
