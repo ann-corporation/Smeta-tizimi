@@ -46,8 +46,25 @@ export async function agentOqi<T>(bolim: string, kompaniyaId: number | null, par
   for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
   const d = await chaqir('/api/agent-ish?' + q.toString());
   if (d.ok === false) return { ok: false, error: d.error || 'Xato', code: d.code };
+  const tekshir = AGENT_SHAKL[bolim];
+  if (tekshir && !tekshir(d)) return { ok: false, error: 'Noto‘g‘ri javob' };
   return { ok: true, natija: d as unknown as T };
 }
+
+const _massivlar = (...k: string[]) => (n: Record<string, unknown>) => k.every((x) => Array.isArray(n[x]));
+const _obyekt = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x);
+/**
+ * Chegara tekshiruvi (qoida 16): faqat SQL har doim qaytaradigan va sahifa massiv/obyekt sifatida ishlatadigan maydonlar
+ * (docs/CHEGARA_TEKSHIRUV.md). `ok:false` shoxlari yuqorida o'tadi; skalyar-only bo'limlar (kompaniya_sozlama, shaxsiy, model_siyosat) tekshirilmaydi.
+ */
+export const AGENT_SHAKL: Record<string, (n: Record<string, unknown>) => boolean> = {
+  takliflar: _massivlar('natija'), buyruqlar: _massivlar('natija'), signallar: _massivlar('natija'), jurnal: _massivlar('natija'),
+  bilim: _massivlar('natija'), kuzatuv: _massivlar('natija'), openrouter_modellar: _massivlar('natija'),
+  modellar: _massivlar('agentlar', 'katalog'), muhit_royxat: _massivlar('qoidalar', 'manbalar'), hisobot: _massivlar('agentlar', 'kunlar'),
+  model_shaxsiy: _massivlar('tanlovlar'), bilim_holat: _massivlar('oxirgi_veb'), ai_holat: _massivlar('jurnal'),
+  kasb: _massivlar('kategoriyalar', 'namuna_savollar', 'boshqalar'),
+  markaz: (n) => _massivlar('kompaniyalar', 'kunlar', 'agentlar', 'modellar')(n) && _obyekt(n.sonlar),
+};
 
 export async function agentYoz<T = Record<string, unknown>>(amal: string, kompaniyaId: number | null, yuk: Record<string, unknown> = {}): Promise<AgentJavob<T>> {
   const d = await chaqir('/api/agent-ish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, ...(kompaniyaId != null ? { kompaniya_id: kompaniyaId } : {}), ...yuk }) });
@@ -98,6 +115,7 @@ export type SignalGuruhi = { sahifa: string; tur: string; soni: number; kompaniy
 export type MuhitQoidasi = { doira: 'yadro' | 'global' | 'company'; kod: string; matn: string; versiya: number };
 export type MuhitKorinishi = { qoidalar: MuhitQoidasi[]; manbalar: Array<{ domen: string; nom: string }> };
 
+/** Chegara tekshiruvi: pult `kompaniyalar` ni massiv sifatida ishlatadi — yo'q bo'lsa sahifa yiqilmaydi, oddiy xato qaytadi. */
 export const markazOl = () => agentOqi<Markaz>('markaz', null);
 export const sarfHisobotiOl = (k: number) => agentOqi<SarfHisoboti>('hisobot', k);
 export const kompaniyaSozlamaOl = (k: number) => agentOqi<KompaniyaSozlama>('kompaniya_sozlama', k);
@@ -147,6 +165,10 @@ export async function kasbSavolOqim(k: number | null, savol: string, o: { sahifa
   matn?: (jami: string) => void;
   /** Platform price index rows found in the browser for a price question (public reference data, R2). */
   katalog?: KatalogKontekst[]; studio?: StudioKontekst | null;
+  /** Joriy sahifa konteksti (lib/jarvis/sahifa-kontekst): faqat havolalar; server ruxsat bilan qayta tekshiradi. */
+  sahifaKontekst?: import('../lib/jarvis/sahifa-kontekst').SahifaKontekst | null;
+  /** «Bu raqam qayerdan olingan?» — sahifa kontekstidagi ko'rsatkich kaliti (model chaqirilmaydi). */
+  izohKorsatkich?: string | null;
   /** Oldingi javobdagi `ctx` (obyekt/akt/smeta id) — «shu akt» kabi havolalar uchun. */
   ctx?: import('../lib/jarvis/entity-ctx').JarvisCtx | null;
   /** Suhbat id (serverda t2_jarvis_ctx kaliti): sahifa qayta yuklansa ham «shu akt» konteksti tiklanadi. */
@@ -154,7 +176,7 @@ export async function kasbSavolOqim(k: number | null, savol: string, o: { sahifa
   let r: Response;
   try {
     r = await fetch('/api/agent-ish', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, signal: o.signal,
-      body: JSON.stringify({ amal: 'kasb_savol', kompaniya_id: k, savol, sahifa: o.sahifa, obyekt_id: o.obyektId ?? undefined, akt_id: o.aktId ?? undefined, ...(o.ctx ? { ctx: o.ctx } : {}), ...(o.suhbatId ? { suhbat_id: o.suhbatId } : {}), ...(o.obyektNomi ? { obyekt_nomi: o.obyektNomi } : {}), ...(o.tarix?.length ? { tarix: o.tarix } : {}), oqim: true, ...(o.katalog?.length ? { katalog: o.katalog } : {}), ...(o.studio ? { studio: o.studio } : {}) }) });
+      body: JSON.stringify({ amal: 'kasb_savol', kompaniya_id: k, savol, sahifa: o.sahifa, obyekt_id: o.obyektId ?? undefined, akt_id: o.aktId ?? undefined, ...(o.ctx ? { ctx: o.ctx } : {}), ...(o.suhbatId ? { suhbat_id: o.suhbatId } : {}), ...(o.obyektNomi ? { obyekt_nomi: o.obyektNomi } : {}), ...(o.tarix?.length ? { tarix: o.tarix } : {}), oqim: true, ...(o.katalog?.length ? { katalog: o.katalog } : {}), ...(o.studio ? { studio: o.studio } : {}), ...(o.sahifaKontekst ? { sahifa_kontekst: o.sahifaKontekst } : {}), ...(o.izohKorsatkich ? { izoh_korsatkich: o.izohKorsatkich } : {}) }) });
   } catch (e) { return { ok: false, error: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
   if (!(r.headers.get('content-type') ?? '').includes('x-ndjson') || !r.body) {
     try { return { ...(await r.json() as KasbYakun), status: r.status }; } catch { return { ok: false, error: `Server javob bermadi (HTTP ${r.status})` }; }

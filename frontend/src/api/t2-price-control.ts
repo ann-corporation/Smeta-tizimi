@@ -43,7 +43,7 @@ export function priceControlOl(obyektId: number, opt: { yangi?: boolean } = {}):
   return ogirRpc('price_control:' + obyektId, async () => {
     const r = await soroOqi<{ ok: boolean; qatorlar: PriceControlLine[] }>({ soro: 'price_control_v1', obyekt_id: obyektId });
     if (!r.ok || !r.natija || r.natija.ok !== true) return { ok: false, qatorlar: [], error: r.error || 'Narx nazorati o‘qilmadi', ...(r.code ? { code: r.code } : {}) };
-    return { ok: true, qatorlar: r.natija.qatorlar || [] };
+    return { ok: true, qatorlar: Array.isArray(r.natija.qatorlar) ? r.natija.qatorlar : [] };
   }, { ustuvor: OGIR_USTUVOR.narx, yangi: opt.yangi, ttlMs: PRICE_KESH_MS });
 }
 
@@ -56,7 +56,7 @@ export type F2ExactLine = {
 export async function f2ExactQatorlarOl(aktId: number): Promise<{ ok: boolean; qatorlar: F2ExactLine[]; error?: string }> {
   const r = await soroOqi<{ ok: boolean; qatorlar: F2ExactLine[] }>({ soro: 'f2_exact_qatorlar_v1', akt_id: aktId });
   if (!r.ok || !r.natija || r.natija.ok !== true) return { ok: false, qatorlar: [], error: r.error || 'F2 aniq ma\'lumot o\'qilmadi' };
-  return { ok: true, qatorlar: r.natija.qatorlar || [] };
+  return { ok: true, qatorlar: Array.isArray(r.natija.qatorlar) ? r.natija.qatorlar : [] };
 }
 
 export const PRICE_STATE_BADGE: Record<PriceState, { emoji: string; label: string; className: string }> = {
