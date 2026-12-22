@@ -7,6 +7,7 @@ import { son } from '../format';
 import { obyektBormi } from '../malumot';
 import { shartnomaSolishtir, SVOD_DARAJALAR, type AktYadro, type NazoratTopilma, type SvodAkt } from '../yagona-raqam';
 import { obyektIdS, tool } from '../tool';
+import { ixchamla, timeoutMsS } from '../xavfsiz';
 import { azoTekshir, sanaS } from './ish-oqimi';
 
 // ───────────────────────────── 1. rahbar_panel ─────────────────────────────
@@ -19,6 +20,8 @@ export const rahbarPanel = tool({
     obyekt_id: obyektIdS.optional(),
     davr_dan: sanaS.optional(),
     davr_gacha: sanaS.optional(),
+    ixcham: z.boolean().optional().describe('standart true — ixcham panel (< 10 000 belgi): uzun massivlar 10 tagacha qisqartiriladi, qisqargani `<kalit>_toliq_emas:true` + `<kalit>_jami_soni` bilan belgilanadi. false — to\'liq panel (katta bo\'lishi mumkin).'),
+    timeout_ms: timeoutMsS,
   },
   yozadi: false,
   bajar: async (a, mu) => mu.oqish(async (m) => {
@@ -32,9 +35,17 @@ export const rahbarPanel = tool({
     const r = (await m.query<{ r: unknown }>(
       'select public.t2_kesh_rahbar_panel_v1($1, $2, $3, $4, $5) as r',
       [a.kompaniya_id, aktor, a.davr_dan ?? null, a.davr_gacha ?? null, a.obyekt_id ?? null])).rows[0]?.r;
-    return { kompaniya_id: a.kompaniya_id, ...(a.obyekt_id != null ? { obyekt_id: a.obyekt_id } : {}), panel: r ?? null };
-  }),
+    const ixcham = a.ixcham !== false;
+    return {
+      kompaniya_id: a.kompaniya_id, ...(a.obyekt_id != null ? { obyekt_id: a.obyekt_id } : {}),
+      ixcham,
+      panel: ixcham ? ixchamla(r ?? null, PANEL_MAX_BELGI) : r ?? null,
+    };
+  }, { sqlTimeoutMs: a.timeout_ms ?? null }),
 });
+
+/** Ixcham panel chegarasi: butun javob (konvert bilan) 10 000 belgidan kichik. */
+const PANEL_MAX_BELGI = 9_000;
 
 // ───────────────────────────── 2. shartnoma_svod ─────────────────────────────
 
@@ -106,6 +117,7 @@ export const shartnomaSvod = tool({
     loyiha_id: z.number().int().positive().optional(),
     limit: z.number().int().positive().max(200).optional(),
     offset: z.number().int().min(0).optional(),
+    timeout_ms: timeoutMsS,
     solishtir: z.boolean().optional().describe('true — svod F-2 va aktma-akt yadro jami solishtiriladi (og\'irroq: har akt keshdan, har obyekt raqam nazoratidan)'),
   },
   yozadi: false,
@@ -134,7 +146,7 @@ export const shartnomaSvod = tool({
       ...(r.jami ? { jami: r.jami } : {}),
       ...(a.solishtir ? { solishtirish: await svodSolishtir(m, a.kompaniya_id, aktor, kesim) } : {}),
     };
-  }, a.solishtir ? { sqlTimeoutMs: 30_000 } : undefined),
+  }, { sqlTimeoutMs: a.timeout_ms ?? (a.solishtir ? 30_000 : null) }),
 });
 
 // ───────────────────────────── 3. obyekt_moliya ─────────────────────────────
@@ -145,6 +157,7 @@ export const obyektMoliya = tool({
   kirish: {
     kompaniya_id: z.number().int().positive(),
     obyekt_ids: z.array(obyektIdS).min(1).max(100),
+    timeout_ms: timeoutMsS,
   },
   yozadi: false,
   bajar: async (a, mu) => mu.oqish(async (m) => {
@@ -155,7 +168,7 @@ export const obyektMoliya = tool({
       'select public.t2_kesh_financials_v1($1, $2, $3::bigint[]) as r',
       [a.kompaniya_id, aktor, [...new Set(a.obyekt_ids)]])).rows[0]?.r;
     return { kompaniya_id: a.kompaniya_id, obyekt_ids: a.obyekt_ids, moliya: r ?? null };
-  }),
+  }, { sqlTimeoutMs: a.timeout_ms ?? null }),
 });
 
 export const MOLIYA_TOOLLAR = [rahbarPanel, shartnomaSvod, obyektMoliya];

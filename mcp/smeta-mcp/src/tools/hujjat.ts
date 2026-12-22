@@ -147,7 +147,7 @@ export const f2Excel = tool({
     akt_idlar: z.array(z.number().int().positive()).min(1).max(20).optional().describe('bir nechta akt (har biri alohida hujjat va token)'),
     papka: z.string().min(1).optional().describe('lokal chiqish papkasi (standart ~/Downloads/smeta-f2)'),
     disk: z.boolean().optional().describe('true + tasdiq:true — kompaniya Diskiga ham arxivlash'),
-    tasdiq: z.boolean().optional().describe('true — token yechiladi va fayl yoziladi. Standart false (preview).'),
+    tasdiq: z.boolean().optional().describe('true — token yechiladi va fayl yoziladi; faqat dry_run:false BILAN birga (xavfsiz standart: dry_run:true → preview). Standart false (preview).'),
     dry_run: dryRun,
   },
   yozadi: true,

@@ -72,7 +72,7 @@ describe('f2_excel — sayt bilan paritet', () => {
   it('tasdiq:true — fayl sayt generatori bilan katakma-katak teng; fayl nomi hujjatFaylNomi; token f2 kaliti bilan', async () => {
     const { mu, h } = mockMuhit(bazaJavobi());
     const dir = papka();
-    const r = await toolChaqir(f2Excel, mu, { akt_id: 246, papka: dir, tasdiq: true });
+    const r = await toolChaqir(f2Excel, mu, { akt_id: 246, papka: dir, tasdiq: true, dry_run: false });
     expect(r.isError).toBeUndefined();
     const j = JSON.parse(r.content[0].text) as { natija?: unknown } & Javob;
     const x = j.hujjatlar[0];
@@ -115,7 +115,7 @@ describe('f2_excel — sayt bilan paritet', () => {
 
   it('qayta yuklash bepul (RPC takror) — token 0, fayl baribir yoziladi', async () => {
     const { mu } = mockMuhit(bazaJavobi({ token: { ok: true, takror: true } }));
-    const r = await toolChaqir(f2Excel, mu, { akt_id: 246, papka: papka(), tasdiq: true });
+    const r = await toolChaqir(f2Excel, mu, { akt_id: 246, papka: papka(), tasdiq: true, dry_run: false });
     expect((JSON.parse(r.content[0].text) as Javob).hujjatlar[0].token).toEqual({ sarflandi: 0, bepul_takror: true });
   });
 
@@ -126,7 +126,7 @@ describe('f2_excel — sayt bilan paritet', () => {
     const jp = JSON.parse((await toolChaqir(f2Excel, p.mu, { akt_id: 246, papka: dir })).content[0].text) as Javob;
     expect(jp.hujjatlar[0].token).toEqual({ yetmaydi: true, kerak: 12, balans: 3 });
     const t = mockMuhit(bazaJavobi({ token: yetmaydi }));
-    const rt = await toolChaqir(f2Excel, t.mu, { akt_id: 246, papka: dir, tasdiq: true });
+    const rt = await toolChaqir(f2Excel, t.mu, { akt_id: 246, papka: dir, tasdiq: true, dry_run: false });
     expect(rt.isError).toBe(true);
     expect(rt.content[0].text).toMatch(/TOKEN_YETMAYDI/);
     expect(existsSync(path.join(dir, faylNomiTozala(sayt().faylNomi)))).toBe(false);
@@ -137,7 +137,7 @@ describe('f2_excel — sayt bilan paritet', () => {
 describe('f2_excel — biznes qoidalari', () => {
   it('bekor (holat=bekor) akt rad etiladi — token yechilmaydi', async () => {
     const { mu, h } = mockMuhit(bazaJavobi({ akt: { holat: 'bekor' }, reestr: [{ ...AKT, holat: 'bekor' }] }));
-    const r = await toolChaqir(f2Excel, mu, { akt_id: 246, papka: papka(), tasdiq: true });
+    const r = await toolChaqir(f2Excel, mu, { akt_id: 246, papka: papka(), tasdiq: true, dry_run: false });
     expect(r.isError).toBe(true);
     expect(r.content[0].text).toMatch(/bekor/);
     expect(h.sorovlar.some((s) => s.sql.includes('t2_token_sarfla_v1'))).toBe(false);
@@ -145,7 +145,7 @@ describe('f2_excel — biznes qoidalari', () => {
 
   it('obyekt+oyiga 2 ta bekor qilinmagan F-2 — rad, akt idlari bilan', async () => {
     const { mu, h } = mockMuhit(bazaJavobi({ reestr: [AKT, { ...AKT, id: 300, raqam: '2', holat: 'qoralama' }, { ...AKT, id: 301, holat: 'bekor' }] }));
-    const r = await toolChaqir(f2Excel, mu, { akt_id: 246, papka: papka(), tasdiq: true });
+    const r = await toolChaqir(f2Excel, mu, { akt_id: 246, papka: papka(), tasdiq: true, dry_run: false });
     expect(r.isError).toBe(true);
     expect(r.content[0].text).toMatch(/#246/);
     expect(r.content[0].text).toMatch(/#300/);
@@ -190,7 +190,7 @@ describe('f2_excel — biznes qoidalari', () => {
         return asos(sql, params);
       };
       const { mu, h } = mockMuhit(javob);
-      const j = JSON.parse((await toolChaqir(f2Excel, mu, { akt_id: 246, papka: papka(), tasdiq: true, disk: true })).content[0].text) as Javob & { hujjatlar: Array<{ disk?: string }> };
+      const j = JSON.parse((await toolChaqir(f2Excel, mu, { akt_id: 246, papka: papka(), tasdiq: true, dry_run: false, disk: true })).content[0].text) as Javob & { hujjatlar: Array<{ disk?: string }> };
       expect(j.hujjatlar[0].disk).toBe('ok');
       expect(puts).toHaveLength(1);
       expect(puts[0]).toMatchObject({ method: 'PUT', auth: 'Bearer tok-test' });
@@ -200,7 +200,7 @@ describe('f2_excel — biznes qoidalari', () => {
       expect(nomlar.indexOf('t2_token_sarfla_v1')).toBeLessThan(nomlar.indexOf('t2_document_canonical_reserve_v1'));
       // taxminiy qoralama (prorab tasdig'i kutilmoqda) F-2 — Diskka yozilmaydi; oddiy qoralama endi YOZILADI (egasi 2026-11-19)
       const q = mockMuhit(bazaJavobi({ akt: { holat: 'qoralama', raqam: 'TAXMINIY-1' }, reestr: [{ ...AKT, holat: 'qoralama', raqam: 'TAXMINIY-1' }] }));
-      const jq = JSON.parse((await toolChaqir(f2Excel, q.mu, { akt_id: 246, papka: papka(), tasdiq: true, disk: true })).content[0].text) as { hujjatlar: Array<{ disk?: string }> };
+      const jq = JSON.parse((await toolChaqir(f2Excel, q.mu, { akt_id: 246, papka: papka(), tasdiq: true, dry_run: false, disk: true })).content[0].text) as { hujjatlar: Array<{ disk?: string }> };
       expect(jq.hujjatlar[0].disk).toBe('otkazildi');
     } finally {
       globalThis.fetch = saqla.f;
@@ -213,7 +213,7 @@ describe('f2_excel — biznes qoidalari', () => {
     delete process.env.CLOUDFLARE_API_TOKEN; delete process.env.CLOUDFLARE_ACCOUNT_ID;
     try {
       const { mu, h } = mockMuhit(bazaJavobi());
-      const r = await toolChaqir(f2Excel, mu, { akt_id: 246, papka: papka(), tasdiq: true, disk: true });
+      const r = await toolChaqir(f2Excel, mu, { akt_id: 246, papka: papka(), tasdiq: true, dry_run: false, disk: true });
       expect(r.isError).toBe(true);
       expect(r.content[0].text).toMatch(/R2_SOZLANMAGAN/);
       expect(h.sorovlar.some((s) => s.sql.includes('t2_token_sarfla_v1'))).toBe(false);

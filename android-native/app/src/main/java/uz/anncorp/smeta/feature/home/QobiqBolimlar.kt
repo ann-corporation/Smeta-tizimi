@@ -23,7 +23,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.height
 import uz.anncorp.qurai.ui.icons.QIcons
+import uz.anncorp.qurai.ui.icons.QobiqIkon
+import uz.anncorp.qurai.ui.nav.QBugunOyna
+import uz.anncorp.qurai.ui.nav.QHolatKarta
+import uz.anncorp.qurai.ui.nav.QOxirgi
+import uz.anncorp.qurai.ui.nav.QTezAmal
+import uz.anncorp.qurai.ui.screens.QSuhbatHolat
+import uz.anncorp.smeta.core.qobiq.QobiqBoshTarkib
+import uz.anncorp.smeta.core.qobiq.QobiqPlatforma
 import uz.anncorp.qurai.ui.nav.QBoshAmal
 import uz.anncorp.qurai.ui.nav.QBoshRoyxat
 import uz.anncorp.qurai.ui.nav.QKutilmoqdaBlok
@@ -75,10 +84,13 @@ private fun ochQator(q: QSuhbatQator, onOch: (QobiqNishon) -> Unit) {
     }
 }
 
-/** Bosh — birinchi ekran (reestrning uy bo'limi), hamma rol uchun. [obyektlarTab] / [bugun] — ilovaning o'z ekranlari (obyektlar ro'yxati, bugungi ishlar). */
+/**
+ * Bosh — birinchi ekran (reestrning uy bo'limi), hamma rol uchun. Tepa qatorlar Windows bilan BITTA ro'yxatdan (shared [QobiqBoshTarkib.tepa], bitta
+ * ustun: Kutilmoqda, QURAI AI, Tarmoq va hamkorlar, Barcha obyektlar, Bugun); qatorlarni qadash (pin) ham Windows'dagidek. [cid] — joriy kompaniya.
+ */
 @Composable
 internal fun QobiqBoshTab(
-    onOch: (QobiqNishon) -> Unit, onKutilmoqda: () -> Unit, onObyektlar: () -> Unit, onBugun: () -> Unit, onTaklif: () -> Unit,
+    cid: Long?, onOch: (QobiqNishon) -> Unit, onKutilmoqda: () -> Unit, onObyektlar: () -> Unit, onBugun: () -> Unit, onTaklif: () -> Unit,
     ust: QobiqUstViewModel = hiltViewModel(), vm: SuhbatRoyxatViewModel = hiltViewModel(),
 ) {
     val ctx = LocalContext.current
@@ -97,18 +109,28 @@ internal fun QobiqBoshTab(
     }
     val chiplar = remember(hammasi, til) { QobiqChiplar.bosh(hammasi.count { it.obyekt }, hammasi.count { !it.obyekt }).map { QQobiqChip(it.kod, SiteI18n.t(it.nom, til), it.soni) } }
     val faolChip = chip.takeIf { c -> chiplar.any { it.kod == c } } ?: "hammasi"
-    val qatorlar = remember(hammasi, faolChip) { QobiqChiplar.boshFiltr(hammasi, faolChip) { it.obyekt } }
-    val tepa = listOf(
-        QTepaQator("kut", SiteI18n.t("Kutilmoqda", til), QIcons.Inbox, kut.size),
-        QTepaQator("ai", SiteI18n.t("QURAI AI", til), QIcons.Sparkles),
-        QTepaQator("obyektlar", SiteI18n.t("Barcha obyektlar", til), QIcons.Building2),
-        QTepaQator("bugun", stringResource(R.string.nav_today), QIcons.CalendarCheck),
-    )
+    var pinlar by remember(cid) { mutableStateOf(QobiqXotira.pinlar(ctx, cid)) }
+    val qatorlar = remember(hammasi, faolChip, pinlar) { QobiqBoshTarkib.pinlabTartib(QobiqChiplar.boshFiltr(hammasi, faolChip) { it.obyekt }, pinlar) { it.kalit } }
+    val tepa = QobiqBoshTarkib.tepa(birUstun = true).map { t ->
+        QTepaQator(t.kod, SiteI18n.t(t.nom, til), QobiqIkon.nom(t.belgi, QIcons.House), if (t.kod == QobiqBoshTarkib.KUTILMOQDA) kut.size else 0)
+    }
     QBoshRoyxat(
         tepa = tepa,
-        onTepa = { q -> when (q.kalit) { "kut" -> onKutilmoqda(); "ai" -> onOch(QobiqNishon.Ai); "obyektlar" -> onObyektlar(); else -> onBugun() } },
+        onTepa = { q ->
+            when (q.kalit) {
+                QobiqBoshTarkib.KUTILMOQDA -> onKutilmoqda()
+                QobiqBoshTarkib.OBYEKTLAR -> onObyektlar()
+                QobiqBoshTarkib.BUGUN -> onBugun()
+                else -> QobiqBoshTarkib.tepaNishon(q.kalit)?.let(onOch)
+            }
+        },
         chiplar = chiplar, chip = faolChip, onChip = { chip = it },
-        qatorlar = qatorlar, holat = natija, onOch = { ochQator(it, onOch) }, matn = royxatMatn(),
+        qatorlar = qatorlar, holat = natija, matn = royxatMatn(),
+        onOch = { q ->
+            if (q.obyekt) QobiqXotira.oxirgiYoz(ctx, cid, QobiqBoshTarkib.Oxirgi(QobiqBoshTarkib.OBYEKT, q.kalit.removePrefix("o:"), q.nom))
+            ochQator(q, onOch)
+        },
+        pinlar = pinlar.toSet(), onPin = { q -> pinlar = QobiqXotira.pinAlmashtir(ctx, cid, q.kalit) }, pinMatn = SiteI18n.t("Qadab qo‘yish", til),
         // Bo'sh Bosh (saytdagi `BoshEkran`): obyekt ochish, odam yoki tashkilot topish, taklif havolasi.
         boshAmallar = listOf(
             QBoshAmal("obyekt", SiteI18n.t("Obyekt ochish", til)), QBoshAmal("odam", SiteI18n.t("Odam yoki tashkilot topish", til)), QBoshAmal("taklif", SiteI18n.t("Taklif havolam bor", til)),
@@ -168,14 +190,7 @@ internal fun QobiqKutilmoqdaOyna(onOrqaga: () -> Unit, yol: (String) -> QobiqNis
     val ctx = LocalContext.current
     val kut by vm.kut.collectAsStateWithLifecycle()
     val holat by vm.kutHolat.collectAsStateWithLifecycle()
-    val kartalar = remember(kut) {
-        kut.map { k ->
-            QKutilmoqdaKarta(
-                "${k.manbaJadval}:${k.manbaId}", k.sarlavha, ctx.kutString("qu_kut_tur_${k.tur}", uz.anncorp.smeta.core.qobiq.Kutilmoqda.turNomi(k.tur)),
-                k.kimdan, k.muddat, k.kechikkan, k.oqilmagan, ctx.kutString("qu_kut_amal_${k.asosiyAmal}", k.asosiyAmal),
-            )
-        }
-    }
+    val kartalar = remember(kut) { kut.map { it.uiKarta(ctx) } }
     val matn = QKutilmoqdaMatn(
         stringResource(R.string.qu_kut_sarlavha), stringResource(R.string.qu_kut_bosh), stringResource(R.string.qu_kut_oflayn), stringResource(R.string.qu_kut_xato),
         stringResource(R.string.qu_kut_yangila), stringResource(R.string.qu_kut_kechikkan), stringResource(R.string.qu_kut_yangi),
@@ -191,6 +206,52 @@ internal fun QobiqKutilmoqdaOyna(onOrqaga: () -> Unit, yol: (String) -> QobiqNis
         }
     }
 }
+
+/**
+ * «Bugun» (Bosh → Bugun) — Windows'dagi Bosh o'ng oynasining AYNI tarkibi va chizmasi (shared [QobiqBoshTarkib] + ui-common [QBugunOyna]): Holat kartalari,
+ * Sizdan kutilmoqda, Oxirgi ochilganlar, Tez amallar; ostida ilovaning o'z «bugungi ishlar» bloki ([qoshimcha]) — Windows ham shunday qiladi.
+ */
+@Composable
+internal fun QobiqBugunSahifa(
+    cid: Long?, k: QobiqKorinish, onOch: (QobiqNishon) -> Unit, onKutilmoqda: () -> Unit, qoshimcha: @Composable () -> Unit,
+    ust: QobiqUstViewModel = hiltViewModel(), vm: SuhbatRoyxatViewModel = hiltViewModel(),
+) {
+    val ctx = LocalContext.current
+    val til = ctx.til
+    val t: (String) -> String = { SiteI18n.t(it, til) }
+    val kut by ust.kut.collectAsStateWithLifecycle()
+    val kutHolat by ust.kutHolat.collectAsStateWithLifecycle()
+    val obyektlar by ust.obyektlar.collectAsStateWithLifecycle()
+    val holat by vm.holat.collectAsStateWithLifecycle()
+    val oxirgi = remember(cid) { QobiqXotira.oxirgi(ctx, cid) }
+    val tez = remember(k) { QobiqBoshTarkib.tezAmallar(k.korinadi, QobiqPlatforma.ANDROID) }
+    val qosh = remember(k) { QobiqNav.qoshish(k.korinadi) }
+    val tayyor = kutHolat == QSuhbatHolat.Tayyor
+    val kartalar = remember(kut) { kut.map { it.uiKarta(ctx) } }
+    val holatlar = QobiqBoshTarkib.holat(obyektlar.count { !SuhbatRoyxat.sinovNomiMi(it.second) }, if (tayyor) kut.size else null, kut.count { it.kechikkan }, SuhbatRoyxat.jamiOqilmagan(holat))
+        .map { h -> QHolatKarta(h.kod, t(h.nom), h.belgi, h.rang, h.qiymat, h.izohKalit?.let { x -> t(x) + (h.izohSon?.let { ": $it" } ?: "") }, h.bosiladi) }
+    val tezUi = tez.map { QTezAmal("t:" + it.kalit, t(it.nom), true) } + qosh.map { QTezAmal("q:" + it.kod, t(it.nom), false) }
+    QBugunOyna(
+        t, holatlar, kartalar, kutHolat, oxirgi.map { QOxirgi(it.tur, it.kalit, it.nom, it.tur == QobiqBoshTarkib.OBYEKT) }, tezUi,
+        onHolat = { onKutilmoqda() },
+        onKarta = { q -> kut.firstOrNull { "${it.manbaJadval}:${it.manbaId}" == q.kalit }?.let { c -> QobiqNav.hal(c.sahifa, k.korinadi).takeIf { it != QobiqNishon.Yoq }?.let(onOch) } },
+        onKutYangila = ust::yangila,
+        onOxirgi = { x ->
+            if (x.obyekt) x.kalit.toLongOrNull()?.let { onOch(QobiqNishon.Obyekt(it)) }
+            else k.asboblar.firstOrNull { it.id == x.kalit }?.let { onOch(QobiqNav.asbobNishoni(it, k.korinadi)) }
+        },
+        onTezAmal = { a ->
+            tez.firstOrNull { "t:" + it.kalit == a.kalit }?.let { onOch(it.nishon) }
+            qosh.firstOrNull { "q:" + it.kod == a.kalit }?.let { b -> onOch((b.nishon as? QobiqNishon.Veb)?.copy(nom = a.nom) ?: b.nishon) }
+        },
+        sarlavha = false, qoshimcha = { Box(Modifier.fillMaxWidth().height(560.dp)) { qoshimcha() } },
+    )
+}
+
+private fun uz.anncorp.smeta.core.qobiq.KutilmoqdaKarta.uiKarta(ctx: Context) = QKutilmoqdaKarta(
+    "$manbaJadval:$manbaId", sarlavha, ctx.kutString("qu_kut_tur_$tur", uz.anncorp.smeta.core.qobiq.Kutilmoqda.turNomi(tur)),
+    kimdan, muddat, kechikkan, oqilmagan, ctx.kutString("qu_kut_amal_$asosiyAmal", asosiyAmal), tur,
+)
 
 /** «+» menyusi: bandlar reestrdan (`qoshish`: Yangi obyekt, Yangi chat), nomlar sayt i18n nusxasidan. */
 @OptIn(ExperimentalMaterial3Api::class)
