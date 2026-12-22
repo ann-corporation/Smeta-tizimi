@@ -18,6 +18,7 @@ import { t } from '../../i18n/til';
 import { sbT2LoyihalarOl, type Loyiha } from '../../api/t2-loyiha';
 import { PtoNazoratKarta } from '../nazorat/PtoNazoratKarta';
 import { DavlatNazoratKarta } from '../nazorat/DavlatNazoratKarta';
+import { NuqsonRoyxati } from '../nuqson/NuqsonRoyxati';
 import { RaqamNazoratRoyxati } from '../nazorat/RaqamNazorat';
 import { useHujjatNazoratModel, progressValuationPage } from '../../api/t2-document-control';
 
@@ -105,6 +106,7 @@ export default function HujjatNazoratPage() {
         <RaqamNazoratRoyxati kompaniyaId={joriy?.id} obyektId={obyektId} />
         <PtoNazoratKarta kompaniyaId={joriy?.id} obyektId={obyektId} />
         <DavlatNazoratKarta kompaniyaId={joriy?.id} obyektId={obyektId} />
+        <NuqsonRoyxati kompaniyaId={joriy?.id} obyektId={obyektId} obyektNom={(loyiha?.obyektlar ?? []).find((o) => o.obyekt_id === obyektId)?.obyekt_nom ?? null} />
 
         {model && page && <>
           <ConstructionDocumentWorkbench model={model} page={page} />

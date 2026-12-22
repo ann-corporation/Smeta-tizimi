@@ -18,6 +18,7 @@ import { MehmonDavo } from './MehmonDavo';
 import { YangiBitim } from './YangiBitim';
 import { KafolatPanel } from './KafolatPanel';
 import { TopshirishPanel } from './TopshirishPanel';
+import { NuqsonSoni } from '../nuqson/NuqsonSoni';
 import { hisobliTopshirishApi } from '../../api/t2-uk-topshirish';
 
 const musbat = (v: string | null) => (v && /^[1-9][0-9]{0,15}$/.test(v) ? Number(v) : null);
@@ -142,6 +143,7 @@ export default function Bitimlar() {
         )}
         {superadmin && !yangi && <div><button type="button" className="fz-btn fz-btn--primary" data-testid="yangi-bitim-tugma" onClick={() => setYangi(true)}>{t('Yangi bitim')}</button></div>}
         {superadmin && yangi && <YangiBitim kompaniyaId={kompaniyaId} onYopish={() => setYangi(false)} onYaratildi={(id) => { setYangi(false); void yukla(); och(id); }} />}
+        {obyektId && <NuqsonSoni kompaniyaId={kompaniyaId} obyektId={obyektId} />}
         {obyektId && <KafolatPanel kompaniyaId={kompaniyaId} obyektId={obyektId} />}
         <MehmonDavo kompaniyaId={kompaniyaId} onBog={(id) => { void yukla(); och(id); }} />
         {tafsilot && <BitimTafsilotKorinish b={tafsilot} />}
