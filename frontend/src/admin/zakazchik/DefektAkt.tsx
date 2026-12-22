@@ -23,8 +23,8 @@ export type DefektKomissiya = { nom: string; lavozim: string; tashkilot: string 
 export type DefektHolat = { obyektId: number | null; qatorlar: DefektQator[]; komissiya: DefektKomissiya[] };
 export const DEFEKT_BOSH: DefektHolat = { obyektId: null, qatorlar: [], komissiya: [] };
 
-type Manba = 'reestr' | 'shartnoma' | 'kompaniya' | 'obyekt';
-const MANBA_NOMI: Record<Manba, string> = { reestr: 'imzochilar reestridan', shartnoma: 'shartnomadan', kompaniya: 'kompaniya profilidan', obyekt: 'obyekt ma’lumotidan' };
+export type Manba = 'reestr' | 'shartnoma' | 'kompaniya' | 'obyekt';
+export const MANBA_NOMI: Record<Manba, string> = { reestr: 'imzochilar reestridan', shartnoma: 'shartnomadan', kompaniya: 'kompaniya profilidan', obyekt: 'obyekt ma’lumotidan' };
 const ROL_NOMI: Record<string, string> = { zakazchik: 'Представитель заказчика', pudratchi: 'Представитель подрядчика', texnadzor: 'Технический надзор', subpudratchi: 'Представитель субподрядчика' };
 const KOMISSIYA_TARTIB = ['zakazchik', 'texnadzor', 'pudratchi', 'subpudratchi'] as const;
 const bosh = (v: string | null | undefined) => !(v ?? '').trim();
@@ -41,7 +41,7 @@ export function komissiyaReestrdan(imzochilar: readonly ObyektImzochi[] | null |
   return out;
 }
 
-const Yetmaydi = () => <span className="ml-1 rounded bg-danger/15 px-1 text-[11px] font-normal text-danger" data-testid="toldirilmagan">{t('to‘ldirilmagan')}</span>;
+export const Yetmaydi = () => <span className="ml-1 rounded bg-danger/15 px-1 text-[11px] font-normal text-danger" data-testid="toldirilmagan">{t('to‘ldirilmagan')}</span>;
 
 /* ───────── Sof ko'rinish (fixture bilan ham ishlaydi) ───────── */
 export type DefektKorinishProps = {
@@ -52,7 +52,7 @@ export type DefektKorinishProps = {
   tanlaObyekt: (id: number | null) => void; matnSaqla?: () => void;
 };
 
-function Maydon({ nom, k, q, ol, manbalar, katta, kerak = true }: { nom: string; k: string; q: Record<string, string>; ol: (k: string, v: string) => void; manbalar: DefektKorinishProps['manbalar']; katta?: boolean; kerak?: boolean }) {
+export function Maydon({ nom, k, q, ol, manbalar, katta, kerak = true }: { nom: string; k: string; q: Record<string, string>; ol: (k: string, v: string) => void; manbalar: Partial<Record<string, Manba>>; katta?: boolean; kerak?: boolean }) {
   const qiymat = q[k] ?? '';
   const manba = manbalar[k];
   const avto = manba && qiymat.trim() ? t(MANBA_NOMI[manba]) : null;
