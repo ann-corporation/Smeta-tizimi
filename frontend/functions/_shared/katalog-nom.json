@@ -263,6 +263,10 @@
   "ru": "Задолженность (поставщики, субподряд)",
   "en": "Payables (suppliers, subcontractors)"
  },
+ "Qurilish maydoni": {
+  "ru": "Стройплощадка",
+  "en": "Construction site"
+ },
  "Rahbar paneli": {
   "ru": "Панель руководителя",
   "en": "Executive dashboard"
