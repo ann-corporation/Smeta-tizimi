@@ -99,8 +99,8 @@ QA uchun muhit o'zgaruvchilari: `QURAI_DEMO=1`, `QURAI_DAVOM=1` (saqlangan hisob
 
 * MSI o'rnatuvchi lokal yig'ilmadi (jpackage yo'q) — CI natijasi kerak.
 * JavaFX WebKit sayt SPA'sining barcha sahifalarida tekshirilmadi (qolgan 21 veb joy).
-* Yangi nativ ekranlar (suhbat, bitimlar tabi, «+» oynalari, maxfiylik, token, paket) faqat demo rejimda va
-  testlar bilan ko'rildi; haqiqiy hisobda yozuv (xabar yuborish, obyekt yaratish, maxfiylik saqlash) sinalmadi.
+* Yangi nativ ekranlardan suhbat, bitimlar tabi, «+» oynalari, maxfiylik va token demo rejimda ko'z bilan ko'rildi
+  (faqat keng oyna, tun mavzusi). Hujjatlar paketi, Disk tabi, tray ikonka va tor oyna ko'z bilan ko'rilmadi; haqiqiy hisobda yozuv (xabar yuborish, obyekt yaratish, maxfiylik saqlash) sinalmadi.
 * Ichki veb seansi tugashi: endi sahifaning o'z `/api/` so'roviga 401 kelsa (fetch/XHR kuzatuvi `SESSIYA_JS`
   → `QuraiBridge.s401`) jim qayta bilet olinadi, foydalanuvchi turgan sahifa qayta ochiladi, 20 s da ko'pi
   bilan bir marta (`VebMantiq.qaytaKirish`, test bor). Haqiqiy tugagan seansda ko'z bilan ko'rilmadi.
