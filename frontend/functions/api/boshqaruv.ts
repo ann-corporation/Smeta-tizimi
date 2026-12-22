@@ -258,6 +258,8 @@ async function rpc(env: Env, nom: string, yuk: Record<string, unknown>): Promise
   let d: unknown = null;
   try { d = JSON.parse(text); } catch { return Response.json({ ok: false, error: 'Noto‘g‘ri javob' }, { status: 502 }); }
   if (d && typeof d === 'object' && !Array.isArray(d) && (d as { ok?: unknown }).ok === false) return Response.json(d);
+  // Ba'zi RPC'lar o'zi { ok: true, natija } qaytaradi — ikki marta o'ralmasin (aks holda sahifa natija.natija ni kutmay yiqiladi).
+  if (d && typeof d === 'object' && !Array.isArray(d) && (d as { ok?: unknown }).ok === true && 'natija' in d) return Response.json(d);
   return Response.json({ ok: true, natija: d });
 }
 
