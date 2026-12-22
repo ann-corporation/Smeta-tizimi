@@ -31,7 +31,7 @@ export async function m29KirishOl(oid: number, o?: { /** Faqat ish va resurs qat
   if (!f.ok || f.toliq === false) throw new Error(t('F2 qatorlari to‘liq o‘qilmadi — M-29 chala ma’lumot ustida tuzilmaydi.'));
   const ogoh = s.ok ? '' : t('Sklad harakatlari o‘qilmadi — «Фактически» ustuni bo‘sh (noma’lum) qoladi.');
   const smeta = (d.qatorlar || []) as unknown as M29SmetaQator[];
-  const f2 = (f.qatorlar || []).map((q) => ({ qator_id: q.qator_id, oy: String(q.oy), hajm: q.certified_quantity ?? q.hajm, akt_holat: q.akt_holat }));
+  const f2 = (f.qatorlar || []).map((q) => ({ qator_id: q.qator_id, oy: String(q.oy), hajm: q.certified_quantity ?? q.hajm, akt_holat: q.akt_holat, akt_id: q.akt_id, raqam: q.raqam }));
   const sklad = s.ok ? (s.qatorlar || []) : [];
   const kirish: M29Kirish = { smeta, f2, sklad };
   return { kirish, ogoh, oylar: m29Oylari(kirish) };
@@ -61,4 +61,27 @@ export async function m29PaketFayli(p: { kompaniyaId: number; obyektId: number; 
   const pudratchi = p.pudratchi !== undefined ? p.pudratchi : await pudratchiNomiOl(p.kompaniyaId).catch(() => null);
   const h = m29HujjatQur({ kirish: y.kirish, davr: p.oy, obyektNom: p.obyektNom, pudratchi, imzo: p.imzo });
   return { ok: true, nom: h.faylNomi, bytes: h.bytes };
+}
+
+/** Bitta F-2 aktlari ro'yxati (M-29 kirishidagi qatorlardan): akt_id bo'yicha, oy va raqam bilan. */
+export function m29Aktlari(k: M29Kirish): Array<{ aktId: number; oy: string; raqam: string | null; holat: string }> {
+  const m = new Map<number, { aktId: number; oy: string; raqam: string | null; holat: string }>();
+  for (const f of k.f2) if (f.akt_id != null && !m.has(f.akt_id)) m.set(f.akt_id, { aktId: f.akt_id, oy: f.oy.slice(0, 7), raqam: f.raqam ?? null, holat: f.akt_holat });
+  return [...m.values()].sort((a, b) => b.oy.localeCompare(a.oy) || b.aktId - a.aktId);
+}
+
+/**
+ * Faqat bitta F-2 dan M-29 kirishi (WP-10 T-15). `qoralamaSifatida` — akt hali tasdiqlanmagan: qatorlar faqat kerakli material
+ * hisobi uchun tasdiqlangan deb olinadi (rasmiy hujjatga bu yo'l bilan chiqmaydi). Sklad — butun obyekt (qoldiq to'liq ko'rinsin).
+ */
+export function m29BittaAktKirish(k: M29Kirish, aktId: number, qoralamaSifatida = false): M29Kirish {
+  const f2 = k.f2.filter((f) => f.akt_id === aktId).map((f) => (qoralamaSifatida ? { ...f, akt_holat: 'tasdiqlangan' } : f));
+  return { smeta: k.smeta, f2, sklad: k.sklad };
+}
+
+/** Bitta tasdiqlangan F-2 uchun to'liq M-29 (hisobot oyi = akt oyi). Akt tasdiqlanmagan bo'lsa — null: rasmiy hujjat chiqmaydi. */
+export function m29BittaAktHujjat(p: { kirish: M29Kirish; aktId: number; obyektNom: string; pudratchi: string | null; imzo?: ImzoNomlar }): { bytes: Uint8Array; faylNomi: string } | null {
+  const akt = m29Aktlari(p.kirish).find((a) => a.aktId === p.aktId);
+  if (!akt || akt.holat !== 'tasdiqlangan') return null;
+  return m29HujjatQur({ kirish: m29BittaAktKirish(p.kirish, p.aktId), davr: akt.oy, obyektNom: p.obyektNom, pudratchi: p.pudratchi, imzo: p.imzo });
 }

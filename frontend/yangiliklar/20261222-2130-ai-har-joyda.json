@@ -1,0 +1,10 @@
+{
+  "sana": "2026-12-22",
+  "sarlavha": "Jarvis endi qaysi sahifada turganingizni biladi",
+  "bandlar": [
+    "Jarvisni qaysi sahifadan ochsangiz, u o'sha sahifani, tanlangan obyektni, ochiq F2 yoki hujjatni va davrni o'zi oladi. Oyna tepasida «Shu sahifa: …» qatori ko'rinadi.",
+    "Har sahifada tayyor savollar: «Bu raqam qayerdan olingan?», «Bu yerda nima yetishmaydi?», «Shu hujjatni tayyorlashga yordam ber», «Keyingi qadam nima?» — bir bosishda.",
+    "«Qayerdan olingan?» javobini tizimning o'z hisobotidan beradi: raqam o'zgartirilmaydi va AI uni o'zi hisoblamaydi. Manbasi yo'q raqamga «noma'lum» deydi. Bu savol token sarflamaydi.",
+    "Yangi ko'rinishda (/q) ham xuddi shunday: ochiq oynadagi sahifa Jarvisga ma'lum."
+  ]
+}
