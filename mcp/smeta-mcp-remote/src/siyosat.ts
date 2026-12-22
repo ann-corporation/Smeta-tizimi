@@ -29,13 +29,15 @@ import { bolimYarat, ishTahrir, resursIshZamena, smetaOzgarish, smetaVersiyalar 
 import { obyektMoliya, rahbarPanel, shartnomaSvod } from '../../smeta-mcp/src/tools/moliya';
 import { m29, m29Royxat, omborQoldiq, omborTarix } from '../../smeta-mcp/src/tools/ombor-m29';
 import { aosr, aosrRoyxat, topshiriq, topshiriqRoyxat } from '../../smeta-mcp/src/tools/ijro-topshiriq';
-import { SUPERADMIN_OQISH_TOOLLAR, SUPERADMIN_TOOLLAR, SUPERADMIN_YOZISH_TOOLLAR } from '../../smeta-mcp/src/tools/platforma-superadmin';
+import { SUPERADMIN_OQISH_TOOLLAR, SUPERADMIN_YOZISH_TOOLLAR } from '../../smeta-mcp/src/tools/platforma-superadmin';
 import { azolikBoshqar, kompaniyaHolat, obyektBoshqar } from '../../smeta-mcp/src/tools/kompaniya-admin';
 import { moliyaYoz, narxManba, narxManbaRoyxat, shartnomaBoshqar, shartnomaRoyxat } from '../../smeta-mcp/src/tools/shartnoma-moliya';
 import { kadrHolat, kadrYoz } from '../../smeta-mcp/src/tools/kadr-hr';
 import { smetaVersiyaBoshqar, taminotBoshqar, taminotRoyxat } from '../../smeta-mcp/src/tools/taminot-smeta';
 import { MOLIYA_F3_TOOLLAR, tolovZanjir } from '../../smeta-mcp/src/tools/moliya-f3';
 import { RPC_GURUH_OQISH_TOOLLAR, RPC_GURUH_YOZ_TOOLLAR } from '../../smeta-mcp/src/tools/rpc-guruh';
+import { smetaAudit } from '../../smeta-mcp/src/tools/smeta-audit';
+import { bilimOqish, bilimYoz, tizimTadqiqot } from '../../smeta-mcp/src/tools/bilim';
 import { havolaSoni, havolalarYig, kompaniyalargaAylantir } from './doira';
 import { oqishMumkin, yozishMumkin, type Vakolat } from './vakolat';
 
@@ -47,6 +49,8 @@ export const OQISH: ToolTarif[] = [
   kompaniyaHolat, shartnomaRoyxat, narxManbaRoyxat, kadrHolat, taminotRoyxat,
   // v5 (2026-12-08): to'lov zanjiri va RPC o'qish paketlari (moliya_ol, sotuv_ol, ijro_ol, narx_indeks_ol)
   tolovZanjir, ...RPC_GURUH_OQISH_TOOLLAR,
+  // v6 (0.6.0): smeta auditi va bilim bazasidan o'qish (faqat o'qish; obyekt/kompaniya doirasi bilan)
+  smetaAudit, bilimOqish,
 ];
 export const YOZISH: ToolTarif[] = [
   faktYoz, f2QoralamaYarat, f2QoralamaTahrir, f2QoralamaYangila, f2Holat, f2Yarat, zamenaQosh, ishOchir, aktBekor, forma3, bajarilmadi, qoshimchaIsh, narxTuzat, podvalTahrir, snapshotOl, snapshotQaytar,
@@ -55,13 +59,15 @@ export const YOZISH: ToolTarif[] = [
   azolikBoshqar, obyektBoshqar, shartnomaBoshqar, moliyaYoz, narxManba, kadrYoz, taminotBoshqar, smetaVersiyaBoshqar,
   // v5: F-3 sotuv, buyurtmachi to'lovi, ESF holati va RPC yozuvchi guruhlari (dry_run standart + tasdiq:true)
   ...MOLIYA_F3_TOOLLAR.filter((t) => t !== tolovZanjir), ...RPC_GURUH_YOZ_TOOLLAR,
+  // v6: bilim bazasiga yozish (dry_run standart + tasdiq:true)
+  bilimYoz,
 ];
 export const MASOFAVIY_TOOLLAR: ToolTarif[] = [...OQISH, ...YOZISH];
 
 /** Faqat platforma superadmini ko'radigan/chaqiradigan maxsus boshqaruv toollari (`v.superadmin === true`). */
-export const SUPERADMIN_OQISH: ToolTarif[] = SUPERADMIN_OQISH_TOOLLAR;
+export const SUPERADMIN_OQISH: ToolTarif[] = [...SUPERADMIN_OQISH_TOOLLAR, tizimTadqiqot];
 export const SUPERADMIN_YOZISH: ToolTarif[] = SUPERADMIN_YOZISH_TOOLLAR;
-export const SUPERADMIN_MASOFAVIY: ToolTarif[] = SUPERADMIN_TOOLLAR;
+export const SUPERADMIN_MASOFAVIY: ToolTarif[] = [...SUPERADMIN_OQISH, ...SUPERADMIN_YOZISH];
 
 /** Hech qachon masofadan ochilmaydigan toollar (test bilan qo'riqlanadi). */
 export const TAQIQLANGAN = ['sql_yozish', 'rpc', 'sql_oqish', 'sxema', 'aktor', 'aktor_tanla', 'qator_tahrir', 'qator_qosh', 'qator_ochir', 'f2_import', 'f2_excel'];
