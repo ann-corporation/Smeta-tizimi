@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Haydovchi ish joyi (sayt: /admin/haydovchi) -->
+    <string name="mod_haydovchi">Haydovchi</string>
+    <string name="mod_haydovchi_d">Bugungi reyslar, qadamlar</string>
+    <string name="hd_today">Bugungi reyslar</string>
+    <string name="hd_empty">Bugun reys yo\'q.</string>
+    <string name="hd_no_profile">Haydovchi profili yo\'q. Avval saytda profil yarating.</string>
+    <string name="hd_unsent">yuborilmagan</string>
+    <string name="hd_unsent_hint">Tarmoq qaytganda o\'zi yuboriladi.</string>
+    <string name="hd_rejected">Server qabul qilmadi: %1$s</string>
+    <string name="hd_retry">Qayta yuborish</string>
+    <string name="hd_discard">O\'chirish</string>
+    <string name="hd_step_keldi">Yuklash joyiga keldim</string>
+    <string name="hd_step_yuklandi">Yukladim</string>
+    <string name="hd_step_yolda">Yo\'lga chiqdim</string>
+    <string name="hd_finish_web">Yetkazishni saytda yakunlang: foto va imzo kerak.</string>
+    <string name="hd_open_web">Saytda ochish</string>
+    <string name="hd_cancel">Bekor qilish</string>
+    <string name="hd_cancel_reason">Bekor qilish sababi</string>
+    <string name="hd_cancelling">Bekor qilish yuborilmagan</string>
+    <string name="hd_delivered">Yetkazildi</string>
+    <string name="hd_price">%1$s so\'m (QQS siz)</string>
+    <string name="hd_price_unknown">Narx noma\'lum</string>
+    <string name="hd_step_now">Hozirgi qadam: %1$s</string>
+    <string name="hd_s_bron">Band qilingan</string>
+    <string name="hd_s_keldi">Keldim</string>
+    <string name="hd_s_yuklandi">Yukladim</string>
+    <string name="hd_s_yolda">Yo\'lda</string>
+    <string name="hd_s_yetkazdi">Yetkazdim</string>
+    <string name="hd_outbox">Reys %1$s</string>
+</resources>
