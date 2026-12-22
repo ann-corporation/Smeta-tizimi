@@ -150,6 +150,8 @@ const AMALLAR = {
   narx_indeks_yoz_v1: { rpc: 't2_narx_indeks_yoz_v1' },
   narx_indeks_bekor_v1: { rpc: 't2_narx_indeks_bekor_v1' },
   shartnoma_narx_shart_saqla_v1: { rpc: 't2_shartnoma_narx_shart_saqla_v1' },
+  /* WP-17: shartnoma kartasi (to'liq qiymat, yillik limit, ekspertiza, sana manbasi, tender koef). RPC a'zolik + financial.write ni o'zi tekshiradi; idempotent. */
+  shartnoma_karta_saqla_v1: { rpc: 't2_shartnoma_karta_saqla_v1' },
   /* Egasi 2026-11-03: UY SOTISH (20261124000000) — inventar, narx, bitim, bron, grafik, to'lov. Yuk: _shared/sotuv-yuk.ts (oq ro'yxat);
      RPC a'zolik + sales.* ni o'zi tekshiradi; idempotent (operation_id). */
   sotuv_loyiha_saqla_v1: { rpc: 't2_sotuv_loyiha_saqla_v1' },
@@ -1628,6 +1630,22 @@ export const onRequestPost: PagesFunction<{
         return Response.json({ ok: false, error: 'Narx indeksi: yozuv, versiya va operatsiya talab qilinadi.' }, { status: 400 });
       }
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_id: Number(so.id), p_kutilgan_versiya: kv, p_operation_id: so.operation_id };
+    } else if (amal === 'shartnoma_karta_saqla_v1') {
+      /* Shartnoma kartasi: maydonlar oq royxatdan (matn/son); qiymat, daraja va koef RPC da tekshiriladi; optimistik versiya (0 = hali saqlanmagan). */
+      const kv = Number(so.kutilgan_versiya ?? 0);
+      const m = so.malumot && typeof so.malumot === 'object' && !Array.isArray(so.malumot) ? so.malumot as Record<string, unknown> : null;
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !Number.isSafeInteger(Number(so.shartnoma_id)) || Number(so.shartnoma_id) <= 0
+          || !Number.isSafeInteger(kv) || kv < 0 || !m) {
+        return Response.json({ ok: false, error: 'Shartnoma kartasi: shartnoma, malumot, versiya va operatsiya talab qilinadi.' }, { status: 400 });
+      }
+      const toza: Record<string, unknown> = {};
+      for (const k of ['tolik_qiymat', 'tolik_daraja', 'yillik_limit', 'yillik_limit_daraja', 'ekspertiza_qiymat', 'ekspertiza_daraja', 'sana_manba', 'tender_koef']) {
+        const v = m[k];
+        if (v == null || v === '') continue;
+        if (typeof v !== 'string' && typeof v !== 'number') return Response.json({ ok: false, error: 'Shartnoma kartasi: maydon matn yoki son bolishi kerak.' }, { status: 400 });
+        toza[k] = typeof v === 'string' ? v.slice(0, 600) : v;
+      }
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_shartnoma_id: Number(so.shartnoma_id), p_malumot: toza, p_kutilgan_versiya: kv, p_operation_id: so.operation_id };
     } else if (amal === 'shartnoma_narx_shart_saqla_v1') {
       /* Shartnoma narx-o'zgarish sharti: rejim oq ro'yxatdan; qolgan qiymatlar RPC da tekshiriladi; optimistik versiya (0 = hali saqlanmagan). */
       const kv = Number(so.kutilgan_versiya ?? 0);

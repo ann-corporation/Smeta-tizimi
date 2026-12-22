@@ -1,0 +1,32 @@
+{
+  "rpc": "t2_shartnoma_svod_v1",
+  "args": {
+    "p_kompaniya_id": 3,
+    "p_actor_id": 4
+  },
+  "v": {
+    "ok": true,
+    "generated_at": "2026-12-22T17:29:29.923+00:00",
+    "shartnomalar": [
+      {
+        "ds": [],
+        "f2": [],
+        "f3": [],
+        "id": 1,
+        "nom": "Sinov shartnoma",
+        "holat": "faol",
+        "raqam": "SH-1",
+        "asosiy": true,
+        "tolovlar": [],
+        "loyiha_id": 1,
+        "obyektlar": [
+          {
+            "id": 2,
+            "nom": "Sinov obyekt"
+          }
+        ],
+        "jami_nds_bilan": 1120000000
+      }
+    ]
+  }
+}

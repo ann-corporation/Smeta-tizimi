@@ -17,6 +17,9 @@ import { HrIshHaqi, HrPanel, HrTuzatmalar } from '../hr/HrPul';
 import { HrMen } from '../hr/HrMen';
 import { HrMehnat, mehnatBolimOqi } from '../hr/HrMehnat';
 import { HrBoshlash, type BoshlashQadam } from '../hr/HrBoshlash';
+import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
+import { AiSon } from '../../umumiy/ui/AiKorsatkich';
 
 type Tab = 'men' | 'xodimlar' | 'tabel' | 'kalendar' | 'tuzatma' | 'panel' | 'oylik' | 'sozlama' | 'mehnat';
 const TABLAR: Array<[Tab, string]> = [
@@ -52,6 +55,9 @@ export default function Hr() {
   const boshlash = (q: BoshlashQadam) => {
     if (q === 'xodim') { setYangiXodim((n) => n + 1); setTab('xodimlar'); } else setTab(q === 'sozlama' ? 'sozlama' : 'tabel');
   };
+  /* AI sahifa konteksti: bo'lim (tab), oy; «ish haqi qoralamada» belgisi — faqat yuklangan KPI javobidan (maosh summasi yuborilmaydi). */
+  useSahifaKontekst(sahifaHolati({ kalit: 'hr', kompaniyaId: kid, davr: OY_KERAK.has(tab) ? oy : null, filtr: { tab },
+    belgilar: { oylik_ochiq: !!kpi.data?.saqlangan?.some((s) => s.holat === 'qoralama') } }));
   const tablar: Array<[Tab, string]> = faqatMen ? [['men', 'Mening oyligim va KPI'], ['mehnat', 'Mehnat muhofazasi']] : [['men', 'Mening oyligim va KPI'], ...TABLAR];
 
   return (
@@ -61,6 +67,7 @@ export default function Hr() {
           {tablar.map(([k, nom]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} className={`fz-chip ${tab === k ? 'fz-chip--accent' : ''}`} onClick={() => setTab(k)}>{t(nom)}</button>
           ))}
+          {xod.data && tab === 'xodimlar' && <AiSon kalit="kadr" nom="Xodimlar soni va oylik holati" className="fz-chip ml-auto">{t('{n} xodim', { n: xod.data.xodimlar.length })}</AiSon>}
           {OY_KERAK.has(tab) && <div className="ml-auto"><OyTanlov oy={oy} onChange={setOy} /></div>}
         </div>
 

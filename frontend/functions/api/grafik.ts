@@ -3,7 +3,10 @@
  *   GET  ?kompaniya_id=&obyekt_id=                          -> t2_grafik_reja_v1 (pudratchi a'zosi)
  *   GET  ?kompaniya_id=&obyekt_id=&beruvchi_kompaniya_id=   -> t2_tomon_grafik_v1 (buyurtmachi: grant 'grafik'/'korish')
  *   POST { amal:'sozlama', kompaniya_id, obyekt_id, razdel_id (0 = obyekt sukuti), brigada?, smena_soat?, boshlanish_sana?, kun?, kutilgan_versiya?, tozala? }
- * Ixtiyoriy jadval/RPC nomi qabul qilinmaydi; faqat ikki RPC (o'qish) va bitta RPC (yozish).
+ *   GET  ?kompaniya_id=&obyekt_id=&kalendar=1                -> t2_grafik_kalendar_ol_v1 (kalendar reja: bog'liqlik, kalendar, baza + hajm/akt ulushi)
+ *   POST { amal:'kalendar', kompaniya_id, obyekt_id, reja, kutilgan_versiya?, operation_id } -> t2_grafik_kalendar_saqla_v1
+ *   Kalendar funksiyalari hali qo'llanmagan bo'lsa -> 404 { code: 'FUNKSIYA_YOQ' } (UI brauzer qoralamasiga o'tadi).
+ * Ixtiyoriy jadval/RPC nomi qabul qilinmaydi; faqat uch RPC (o'qish) va ikki RPC (yozish).
  */
 import { cachedAuthority } from '../_shared/permission-policy';
 import { tekshir } from '../_shared/auth';
@@ -31,6 +34,8 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
   if (code === '42501' && /GRAFIK_RUXSAT_YOQ/.test(msg)) return { status: 403, body: { ok: false, code: 'RUXSAT_YOQ', error: 'Grafik sozlamasini o‘zgartirish huquqingiz yo‘q' } };
   if (code === '42501') return { status: 403, body: { ok: false, code: 'AZO_EMAS', error: 'Siz bu kompaniyaning faol a’zosi emassiz' } };
   if (code === '22023') return { status: 400, body: { ok: false, error: 'Noto‘g‘ri so‘rov' } };
+  // Kalendar reja funksiyasi hali qo'llanmagan (migratsiya 20270212011200): UI brauzer qoralamasida ishlaydi.
+  if (code === 'PGRST202' || code === '42883') return { status: 404, body: { ok: false, code: 'FUNKSIYA_YOQ', error: 'Server funksiyasi hali qo‘llanmagan' } };
   return { status: 502, body: { ok: false, error: 'Server xatosi' } };
 }
 
@@ -38,6 +43,7 @@ export function xatoJavobi(text: string): { status: number; body: Yuk } {
 export function oqishYuki(q: URLSearchParams): { rpc: string; yuk: Yuk } | string {
   const kompaniya = butun(q.get('kompaniya_id')); const obyekt = butun(q.get('obyekt_id'));
   if (!kompaniya || !obyekt) return 'kompaniya_id va obyekt_id kerak';
+  if (q.get('kalendar') === '1') return { rpc: 't2_grafik_kalendar_ol_v1', yuk: { p_kompaniya_id: kompaniya, p_obyekt_id: obyekt } };
   const beruvchi = q.get('beruvchi_kompaniya_id');
   if (beruvchi != null && beruvchi !== '') {
     const b = butun(beruvchi);
@@ -48,7 +54,23 @@ export function oqishYuki(q: URLSearchParams): { rpc: string; yuk: Yuk } | strin
 }
 
 /** Yozish tanasini RPC yukiga aylantiradi (sof funksiya). */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Kalendar reja (bog'liqliklar, kalendar, baza) yozish yuki. Tarkib bazada to'liq tekshiriladi; bu yerda faqat shakl va hajm. */
+export function kalendarYuki(so: Yuk): { rpc: string; yuk: Yuk } | string {
+  const kompaniya = butun(so.kompaniya_id); const obyekt = butun(so.obyekt_id);
+  if (!kompaniya || !obyekt) return 'kompaniya_id va obyekt_id kerak';
+  const reja = so.reja;
+  if (!reja || typeof reja !== 'object' || Array.isArray(reja)) return 'reja obyekt bo‘lishi kerak';
+  if (JSON.stringify(reja).length > 400_000) return 'Reja juda katta';
+  if (typeof so.operation_id !== 'string' || !UUID.test(so.operation_id)) return 'operation_id (uuid) kerak';
+  const ver = so.kutilgan_versiya == null || so.kutilgan_versiya === '' ? null : butun(so.kutilgan_versiya);
+  if (so.kutilgan_versiya != null && so.kutilgan_versiya !== '' && !ver) return 'kutilgan_versiya noto‘g‘ri';
+  return { rpc: 't2_grafik_kalendar_saqla_v1', yuk: { p_kompaniya_id: kompaniya, p_obyekt_id: obyekt, p_reja: reja, p_kutilgan_versiya: ver, p_operation_id: so.operation_id } };
+}
+
 export function yozishYuki(so: Yuk): { rpc: string; yuk: Yuk } | string {
+  if (so.amal === 'kalendar') return kalendarYuki(so);
   if (so.amal !== 'sozlama') return 'Amal nomalum';
   const kompaniya = butun(so.kompaniya_id); const obyekt = butun(so.obyekt_id);
   if (!kompaniya || !obyekt) return 'kompaniya_id va obyekt_id kerak';

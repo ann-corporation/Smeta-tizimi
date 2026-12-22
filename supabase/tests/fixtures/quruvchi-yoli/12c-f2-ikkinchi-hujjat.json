@@ -1,0 +1,52 @@
+{
+  "rpc": "t2_akt_yarat_v2",
+  "args": {
+    "p_obyekt_id": 2,
+    "p_oy": "2026-11-01",
+    "p_qatorlar": {
+      "__j": [
+        {
+          "qator_id": 22,
+          "certified_quantity": 1,
+          "certified_unit_price": 100000,
+          "certified_amount": 100000
+        }
+      ]
+    },
+    "p_actor_id": 4,
+    "p_raqam": "F2-11c",
+    "p_operation_id": "00000000-0000-4000-8000-642900000046",
+    "p_manba": "sinov"
+  },
+  "v": {
+    "ok": true,
+    "oy": "2026-11",
+    "tur": "f2",
+    "izoh": "1 qatorda Ф2 FAKTdan oshadi — tekshiring",
+    "jami": 100000,
+    "holat": "qoralama",
+    "toliq": true,
+    "akt_id": 6,
+    "podval": {
+      "bor": false,
+      "xabar": "Obyektning smeta podvali topilmadi: nakrutka foizlari shartnoma/kompaniya/standart bo'yicha hisoblanadi.",
+      "ogohlantirish": "SMETA_PODVALI_YOQ"
+    },
+    "takror": false,
+    "narxsiz": 0,
+    "contract": "CERTIFIED_F2_V2",
+    "qator_soni": 1,
+    "revision_id": 1,
+    "ogohlantirish": [
+      {
+        "bor": 0,
+        "nom": "Qo'shimcha ish C",
+        "chegara": 0,
+        "qator_id": 22,
+        "qoshilmoqda": 1
+      }
+    ],
+    "ogohlantirish_soni": 1,
+    "arithmetic_mismatch_soni": 0
+  }
+}

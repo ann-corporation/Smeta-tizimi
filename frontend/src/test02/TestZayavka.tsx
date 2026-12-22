@@ -17,6 +17,8 @@ import { OpsBoshQator, OpsChiziq, OpsKpi, OpsKpiQator, OpsMaydon, OpsOyna, OpsQi
 import { BuyurtmaBerish } from '../components/buyurtma/BuyurtmaBerish';
 import { BuyurtmaRoyxati } from '../components/buyurtma/BuyurtmaRoyxati';
 import { useFaolAloqalar } from '../components/buyurtma/aloqalar';
+import { useSahifaKontekst } from '../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../lib/jarvis/sahifa-kontekst';
 
 /**
  * Zayavkalar — obyektdan ta'minotga talabnoma (egasi 2026-10-25: Firuza ko'rinishi).
@@ -205,6 +207,11 @@ export default function TestZayavka() {
   const obyektNomi = (id: number) => obyektlar.find((o) => o.id === id)?.nom || t('Noma’lum obyekt');
   const korinadi = zayavkalar.filter((z) => (!filtr || z.status === filtr)
     && (!qidiruv || `${z.itemText} ${obyektNomi(z.obyektId)} ${z.note ?? ''}`.toLowerCase().includes(qidiruv.toLowerCase())));
+  /* AI sahifa konteksti (Ta'minot va sklad -> zayavka): holat filtri, qidiruv, ochiq buyurtma oynasidagi zayavka; «muddati o'tgan bor» belgisi. */
+  useSahifaKontekst(sahifaHolati({ kalit: 'logistika', kompaniyaId: joriy?.id,
+    hujjat: { tur: 'zayavka', id: buyurtmaZ?.id ?? null },
+    filtr: { bolim: 'zayavka', holat: filtr, qidiruv },
+    belgilar: { zayavka_kechikkan: xulosa.muddatiOtgan > 0 } }));
 
   return (
     <Sahifa

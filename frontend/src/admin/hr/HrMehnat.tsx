@@ -58,7 +58,7 @@ export function OdamlarJadvali({ qatorlar, tanlangan, belgila }: OdamlarJadvaliP
   return (
     <ul className="flex flex-col gap-2" aria-label={t('Obyektdagi xodimlar')}>
       {qatorlar.map(({ odam, h }) => (
-        <li key={odam.kadrId} className="rounded-md border border-line p-2" data-testid="odam-qator" data-holat={h.holat}>
+        <li key={odam.kadrId} className="rounded-md border border-border p-2" data-testid="odam-qator" data-holat={h.holat}>
           <label className="flex min-h-[44px] items-start gap-2">
             <input type="checkbox" className="mt-1" checked={tanlangan.has(odam.kadrId)} onChange={(e) => belgila(odam.kadrId, e.target.checked)} />
             <span className="flex flex-col text-[13px]">
@@ -179,12 +179,12 @@ export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
 
   return (
     <section className="flex flex-col gap-4" aria-label={t('Mehnat muhofazasi')} data-testid="hr-mehnat">
-      <p className="rounded-md border border-line p-2 text-[12px] text-text-mute">
+      <p className="rounded-md border border-border p-2 text-[12px] text-text-mute">
         {t('Hujjatlar rus tilida, rasmiy shaklda tayyorlanadi. Ishlatishdan oldin yurist yoki mehnat muhofazasi mutaxassisi tekshirishi shart: tizim qonun talabini o‘zi tasdiqlamaydi.')}
       </p>
-      {qollanmagan && <div role="status" className="rounded-md border border-warn bg-warn-soft p-3 text-[13px]" data-testid="qollanmagan">
+      {qollanmagan && <div role="status" className="rounded-md border border-warn bg-[var(--warn-soft)] p-3 text-[13px]" data-testid="qollanmagan">
         {t('Mehnat muhofazasi bazasi hali yoqilmagan (migratsiya qo‘llanmagan). Xodimlar HR ro‘yxatidan olinmoqda va hujjatlarni yuklab olish mumkin, lekin instruktajni saqlab bo‘lmaydi, shuning uchun muddatlar ko‘rsatilmaydi.')}</div>}
-      {faqatXato && <div role="alert" className="rounded-md border border-danger bg-danger-soft p-3 text-[13px] text-danger">{t(hseXato({ error: hse.xato ?? '' }))}</div>}
+      {faqatXato && <div role="alert" className="rounded-md border border-danger bg-[var(--danger-soft)] p-3 text-[13px] text-danger">{t(hseXato({ error: hse.xato ?? '' }))}</div>}
 
       <div className="grid gap-2 md:grid-cols-4">
         <label className="text-xs text-text-dim">{t('Obyekt')}
@@ -221,7 +221,7 @@ export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
         </div>
         <OdamlarJadvali qatorlar={g.qatorlar} tanlangan={tanlangan} belgila={belgila} />
 
-        <div className="rounded-md border border-line p-3" data-testid="instruktaj-forma">
+        <div className="rounded-md border border-border p-3" data-testid="instruktaj-forma">
           <h3 className="mb-2 text-[14px] font-semibold">{t('Instruktaj o‘tkazildi')}</h3>
           <div className="grid gap-2 md:grid-cols-4">
             <label className="text-xs text-text-dim">{t('Turi')}
@@ -242,7 +242,7 @@ export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
                 {!y.bekor && <button type="button" className="fz-btn fz-btn--ghost ml-2" onClick={() => void bekor(y)}>{t('Bekor qilish')}</button>}</li>))}</ul></details>}
         </div>
 
-        <div className="rounded-md border border-line p-3" data-testid="hujjat-forma">
+        <div className="rounded-md border border-border p-3" data-testid="hujjat-forma">
           <h3 className="mb-2 text-[14px] font-semibold">{t('Hujjat (Excel)')}</h3>
           <div className="grid gap-2 md:grid-cols-4">
             <label className="text-xs text-text-dim md:col-span-2">{t('Hujjat')}

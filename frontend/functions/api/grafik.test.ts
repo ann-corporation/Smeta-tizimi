@@ -17,6 +17,15 @@ describe('grafik shlyuzi', () => {
     expect(typeof yozishYuki({ amal: 'sozlama', kompaniya_id: 1, obyekt_id: 2, boshlanish_sana: '2030/01/05' })).toBe('string');
     expect(typeof yozishYuki({ amal: 'sozlama', kompaniya_id: 1, obyekt_id: 2, razdel_id: -4 })).toBe('string');
   });
+  it('kalendar reja: o‘qish va yozish yuki, operation_id majburiy', () => {
+    expect(oqishYuki(new URLSearchParams('kompaniya_id=3&obyekt_id=9&kalendar=1'))).toEqual({ rpc: 't2_grafik_kalendar_ol_v1', yuk: { p_kompaniya_id: 3, p_obyekt_id: 9 } });
+    const op = '0b7a3c1e-1111-4222-8333-944455556666';
+    expect(yozishYuki({ amal: 'kalendar', kompaniya_id: 1, obyekt_id: 2, reja: { v: 1 }, kutilgan_versiya: 3, operation_id: op }))
+      .toEqual({ rpc: 't2_grafik_kalendar_saqla_v1', yuk: { p_kompaniya_id: 1, p_obyekt_id: 2, p_reja: { v: 1 }, p_kutilgan_versiya: 3, p_operation_id: op } });
+    expect(typeof yozishYuki({ amal: 'kalendar', kompaniya_id: 1, obyekt_id: 2, reja: { v: 1 } })).toBe('string');
+    expect(typeof yozishYuki({ amal: 'kalendar', kompaniya_id: 1, obyekt_id: 2, reja: [1], operation_id: op })).toBe('string');
+    expect(xatoJavobi(JSON.stringify({ code: 'PGRST202', message: 'Could not find the function' }))).toMatchObject({ status: 404, body: { code: 'FUNKSIYA_YOQ' } });
+  });
   it('xato javoblari ichki matnni sizdirmaydi', () => {
     expect(xatoJavobi(JSON.stringify({ code: '42501', message: 'TOMON_RUXSAT_YOQ' })).status).toBe(403);
     expect(xatoJavobi(JSON.stringify({ code: '42501', message: 'GRAFIK_RUXSAT_YOQ' })).body.code).toBe('RUXSAT_YOQ');
