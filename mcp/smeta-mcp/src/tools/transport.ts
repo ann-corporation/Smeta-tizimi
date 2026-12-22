@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { obyektIdS, tool } from '../tool';
 import { dryRunT, quruq } from './ish-oqimi';
+import { timeoutMsS } from '../xavfsiz';
 export { transportOgoh } from '../transport-ogoh';
 
 type AuditJavob = {
@@ -24,12 +25,13 @@ export const transportTekshir = tool({
     + 'OGOHLANTIRISH (bloklamaydi): material % bazada, lekin perevozka/avtovozka qatori uni nomi bilan qoplaydi (FOIZ_VA_PEREVOZKA), perevozka qatorining o\'zi % bazada (PEREVOZKA_QATORI_FOIZ_BAZADA) — tuzatish: transport_belgila usul=ish. '
     + 'SKLAD (sklad % ikki marta): podvalda bir kategoriya ikki sklad qatori bazasida (SKLAD_PODVAL_TAKROR), БЕЗСКЛАД kategoriya sklad bazasida (SKLAD_BEZSKLAD_BAZADA) — XATO; uskuna (tur=ob) qatori kat=МАТ/КАБ/М/К, material sklad-% oladi (SKLAD_USKUNA_MATERIAL_KAT) — OGOHLANTIRISH; xulosa.sklad_xato_soni / sklad_ogoh_soni. '
     + 'Aktor kerak (aktor_tanla / SMETA_AKTOR_ID). `xulosa.xato_soni = 0` — toza.',
-  kirish: { obyekt_id: obyektIdS },
+  kirish: { obyekt_id: obyektIdS, timeout_ms: timeoutMsS },
   yozadi: false,
   bajar: async (a, mu) => {
     if (mu.aktorId == null) throw new Error('Aktor o\'rnatilmagan — aktor_tanla yoki SMETA_AKTOR_ID.');
     const aktor = mu.aktorId;
-    const r = await mu.oqish((m) => m.query<{ r: AuditJavob | null }>('select public.t2_qator_transport_audit_v1($1::bigint, $2::bigint) as r', [aktor, a.obyekt_id]));
+    // Katta obyektda (26 000 qator) audit 15 s dan oshishi mumkin: standart 30 s (maks), `timeout_ms` bilan toraytirish mumkin. Oshsa — VAQT_OSHDI + keyingi qadam.
+    const r = await mu.oqish((m) => m.query<{ r: AuditJavob | null }>('select public.t2_qator_transport_audit_v1($1::bigint, $2::bigint) as r', [aktor, a.obyekt_id]), { sqlTimeoutMs: a.timeout_ms ?? 30_000 });
     const j = r.rows[0]?.r;
     if (!j) throw new Error('t2_qator_transport_audit_v1 javob bermadi.');
     if (j.ok !== true) throw new Error(`Transport auditi rad etildi: ${j.code ?? 'XATO'}${j.error ? ` — ${j.error}` : ''}`);

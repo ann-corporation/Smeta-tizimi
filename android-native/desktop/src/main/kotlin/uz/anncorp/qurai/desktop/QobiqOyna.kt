@@ -61,6 +61,9 @@ import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.launch
 import uz.anncorp.qurai.ui.components.QDivider
 import uz.anncorp.qurai.ui.icons.QIcons
+import uz.anncorp.qurai.ui.icons.QobiqIkon
+import uz.anncorp.qurai.ui.nav.ATugma
+import uz.anncorp.qurai.ui.nav.BoshHolat
 import uz.anncorp.qurai.ui.nav.QBalansChip
 import uz.anncorp.qurai.ui.theme.Q
 import uz.anncorp.smeta.core.data.Workplace
@@ -70,7 +73,13 @@ import uz.anncorp.smeta.core.qobiq.AsbobTavsif
 import uz.anncorp.smeta.core.qobiq.QobiqBitim
 import uz.anncorp.smeta.core.qobiq.QobiqBitimKabinet
 import uz.anncorp.smeta.core.qobiq.QobiqBolim
-import uz.anncorp.smeta.core.qobiq.QobiqQoshish
+import uz.anncorp.smeta.core.qobiq.QobiqKompaniya
+import uz.anncorp.smeta.core.qobiq.QobiqMen
+import uz.anncorp.smeta.core.qobiq.QobiqNav
+import uz.anncorp.smeta.core.qobiq.QobiqNishon
+import uz.anncorp.smeta.core.qobiq.QobiqQidiruvNatija
+import uz.anncorp.smeta.core.qobiq.QobiqSozlamaBolim
+import uz.anncorp.smeta.core.qobiq.QobiqVeb
 
 /*
  * The frame of the site's desktop `/q` (frontend/src/qobiq/QobiqShell.tsx + QobiqUstBar.tsx), drawn for Windows with the same measures:
@@ -115,7 +124,7 @@ fun QobiqRels(bolimlar: List<QobiqBolim>, faol: String, boshSoni: Int, yotiq: Bo
                     contentAlignment = Alignment.Center,
                 ) { Text(if (boshSoni > 99) "99+" else boshSoni.toString(), style = aMatn(11, FontWeight.Bold), color = c.onAccent, maxLines = 1) }
             }
-            Text(QobiqYol.nomi(b, I18n.lang), style = aMatn(QobiqMavzu.F12, if (tanlangan) FontWeight.SemiBold else FontWeight.Normal), color = if (tanlangan) c.accentText else c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(st(b.nom), style = aMatn(QobiqMavzu.F12, if (tanlangan) FontWeight.SemiBold else FontWeight.Normal), color = if (tanlangan) c.accentText else c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
     if (yotiq) Row(Modifier.fillMaxWidth().background(c.surface)) { bolimlar.filter { it.tabbar }.forEach { b -> katak(b, Modifier.weight(1f)) } }
@@ -163,8 +172,8 @@ fun IshJoyiTanlagich(joylar: List<Workplace>, joriy: Workplace?, onTanla: (Workp
  */
 @Composable
 fun QobiqQidiruvMaydon(
-    soz: String, onSoz: (String) -> Unit, natija: QobiqYol.Qidiruv, fokus: FocusRequester, modifier: Modifier = Modifier,
-    onObyekt: (Long) -> Unit, onAsbob: (AsbobTavsif) -> Unit, onBitim: (QobiqBitimKabinet) -> Unit, onSozlama: (QobiqYol.SozlamaTopildi) -> Unit,
+    soz: String, onSoz: (String) -> Unit, natija: QobiqQidiruvNatija, fokus: FocusRequester, modifier: Modifier = Modifier,
+    onObyekt: (Long) -> Unit, onAsbob: (AsbobTavsif) -> Unit, onBitim: (QobiqBitimKabinet) -> Unit, onBolim: (QobiqBolim) -> Unit, onSozlama: (QobiqSozlamaBolim) -> Unit,
 ) {
     val c = Q.colors
     val til = I18n.lang
@@ -176,6 +185,7 @@ fun QobiqQidiruvMaydon(
         natija.obyektlar.firstOrNull()?.let { onObyekt(it.first); return true }
         natija.asboblar.firstOrNull()?.let { onAsbob(it); return true }
         natija.bitimlar.firstOrNull()?.let { onBitim(it); return true }
+        natija.bolimlar.firstOrNull()?.let { onBolim(it); return true }
         natija.sozlamalar.firstOrNull()?.let { onSozlama(it); return true }
         return false
     }
@@ -217,8 +227,10 @@ fun QobiqQidiruvMaydon(
                 natija.asboblar.forEach { a -> qator(AsbobKatalog.nomi(a, til), AsbobKatalog.guruhNomi(AsbobKatalog.guruhlar.first { it.id == a.guruh }, til)) { onAsbob(a) } }
                 if (natija.bitimlar.isNotEmpty()) sarlavha(st(QobiqBitim.GURUH_NOMI))
                 natija.bitimlar.forEach { b -> qator(SiteI18n.t(b.nom, til), null) { onBitim(b) } }
+                if (natija.bolimlar.isNotEmpty()) sarlavha(st("Bo‘limlar"))
+                natija.bolimlar.forEach { b -> qator(SiteI18n.t(b.nom, til), null) { onBolim(b) } }
                 if (natija.sozlamalar.isNotEmpty()) sarlavha(st("Sozlamalar"))
-                natija.sozlamalar.forEach { s -> qator(SiteI18n.t(s.bolim.nom, til), st(if (s.qatlam == QobiqYol.MEN) "Men" else "Kompaniya")) { onSozlama(s) } }
+                natija.sozlamalar.forEach { s -> qator(SiteI18n.t(s.nom, til), st(if (s.qatlam == QobiqKompaniya.QATLAM) "Kompaniya" else "Men")) { onSozlama(s) } }
             }
         }
     }
@@ -242,7 +254,7 @@ fun QobiqBalanslarUi(men: QBalansChip, kompaniya: QBalansChip?, onClick: () -> U
 
 /** «+» (`qobiq-qosh`): round 40 dp accent button, menu of the registry's `qoshish` rows. */
 @Composable
-fun QoshTugma(bandlar: List<QobiqQoshish>, onTanla: (QobiqQoshish) -> Unit) {
+fun QoshTugma(bandlar: List<QobiqNav.Qoshish>, onTanla: (QobiqNav.Qoshish) -> Unit) {
     val c = Q.colors
     var ochiq by remember { mutableStateOf(false) }
     Box {
@@ -253,9 +265,9 @@ fun QoshTugma(bandlar: List<QobiqQoshish>, onTanla: (QobiqQoshish) -> Unit) {
     }
 }
 
-/** Profile (`qobiq-profil`): round 36 dp avatar with initials; menu = the registry's settings layers this user may open + sign out. */
+/** Profile (`qobiq-profil`): round 36 dp avatar with initials; menu = the shared Men list ([QobiqMen.profilMenyu]: settings layers + sign out). */
 @Composable
-fun ProfilTugma(harflar: String, menyu: List<QobiqBolim>, onBolim: (String) -> Unit, onChiqish: () -> Unit) {
+fun ProfilTugma(harflar: String, menyu: List<QobiqMen.Band>, onBolim: (String) -> Unit, onChiqish: () -> Unit) {
     val c = Q.colors
     var ochiq by remember { mutableStateOf(false) }
     Box {
@@ -263,14 +275,17 @@ fun ProfilTugma(harflar: String, menyu: List<QobiqBolim>, onBolim: (String) -> U
             Text(harflar, style = aMatn(QobiqMavzu.F13, FontWeight.Bold), color = c.accentText, maxLines = 1)
         }
         DropdownMenu(ochiq, { ochiq = false }) {
-            menyu.forEach { b ->
-                DropdownMenuItem(
-                    text = { Text(QobiqYol.nomi(b, I18n.lang), style = aMatn(14), color = c.text) },
-                    leadingIcon = { Icon(QobiqIkon.nom(b.belgi), null, Modifier.size(16.dp), tint = c.textDim) },
-                    onClick = { ochiq = false; onBolim(b.kod) },
-                )
+            menyu.forEach { band ->
+                when (band) {
+                    is QobiqMen.Band.Qatlam -> DropdownMenuItem(
+                        text = { Text(st(band.bolim.nom), style = aMatn(14), color = c.text) },
+                        leadingIcon = { Icon(QobiqIkon.nom(band.bolim.belgi), null, Modifier.size(16.dp), tint = c.textDim) },
+                        onClick = { ochiq = false; onBolim(band.bolim.kod) },
+                    )
+                    QobiqMen.Band.Chiqish -> DropdownMenuItem(text = { Text(st("Tizimdan chiqish"), style = aMatn(14), color = c.danger) }, onClick = { ochiq = false; onChiqish() })
+                    is QobiqMen.Band.Bolim -> Unit
+                }
             }
-            DropdownMenuItem(text = { Text(st("Tizimdan chiqish"), style = aMatn(14), color = c.danger) }, onClick = { ochiq = false; onChiqish() })
         }
     }
 }
@@ -291,55 +306,22 @@ fun PaneSarlavha(nom: String, onOrqaga: (() -> Unit)?, amallar: @Composable RowS
     }
 }
 
-/** Empty-state card of the site (`BoshHolat`): soft round icon, title, one line of text, optional action. */
-@Composable
-fun BoshHolat(ikon: ImageVector, sarlavha: String, matn: String? = null, modifier: Modifier = Modifier, amal: (@Composable () -> Unit)? = null) {
-    val c = Q.colors
-    Column(
-        modifier.fillMaxWidth().background(c.surface, RoundedCornerShape(16.dp)).border(BorderStroke(1.dp, c.border), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(Modifier.size(56.dp).background(c.accentSoft, CircleShape), contentAlignment = Alignment.Center) { Icon(ikon, null, Modifier.size(26.dp), tint = c.accentText) }
-        Text(sarlavha, style = aMatn(QobiqMavzu.F15, FontWeight.SemiBold), color = c.text, textAlign = TextAlign.Center)
-        if (matn != null) Text(matn, Modifier.widthIn(max = 320.dp), style = aMatn(QobiqMavzu.F13), color = c.textDim, textAlign = TextAlign.Center)
-        amal?.invoke()
-    }
-}
-
-/** Accent button of the shell (`rounded-[10px] bg-accent ... text-on-accent`). */
-@Composable
-fun ATugma(matn: String, onClick: () -> Unit, modifier: Modifier = Modifier, asosiy: Boolean = true) {
-    val c = Q.colors
-    Box(
-        modifier.clip(RoundedCornerShape(QobiqMavzu.R10.dp)).background(if (asosiy) c.accent else androidx.compose.ui.graphics.Color.Transparent)
-            .border(BorderStroke(1.dp, if (asosiy) c.accent else c.border), RoundedCornerShape(QobiqMavzu.R10.dp)).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) { Text(matn, style = aMatn(QobiqMavzu.F15, if (asosiy) FontWeight.SemiBold else FontWeight.Medium), color = if (asosiy) c.onAccent else c.text, maxLines = 1) }
-}
-
-/** Chip of the shell (`h-9 rounded-full`): chosen = accent, otherwise bordered surface. */
-@Composable
-fun AChip(matn: String, tanlangan: Boolean, onClick: () -> Unit) {
-    val c = Q.colors
-    Box(
-        Modifier.height(36.dp).clip(CircleShape).background(if (tanlangan) c.accent else c.surface).border(BorderStroke(1.dp, if (tanlangan) c.accent else c.border), CircleShape).clickable(onClick = onClick).padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) { Text(matn, style = aMatn(QobiqMavzu.F13, FontWeight.Medium), color = if (tanlangan) c.onAccent else c.text, maxLines = 1) }
-}
-
 /**
- * A page that has no own screen yet, INSIDE the shell (same header, rail and pane header as every other page): the app has no browser engine,
- * so the page itself is shown by the site. The button opens it signed in through the existing one-time ticket ([openWebSigned]); nothing is stored.
+ * A page that has no own screen yet, INSIDE the shell (same header, rail and pane header as every other page). Android shows the same page in its
+ * in-shell WebView; Windows has no browser engine (embedding one is the owner's open decision), so the SAME resolved target ([QobiqNishon.Veb], from
+ * the shared `QobiqNav`) is opened by the site, signed in through the existing one-time ticket ([openWebSigned]); nothing is stored. The wording is the
+ * shared one ([QobiqVeb.TASHQI_MATN] / [QobiqVeb.TASHQI_TUGMA]) that Android also uses where it hands a page to the site (Kompaniya fallback).
  */
 @Composable
-fun VebOyna(sv: Services, n: QobiqYol.Nishon.Veb, nom: String) {
+fun VebOyna(sv: Services, n: QobiqNishon.Veb, nom: String) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val veb = QobiqVeb.saytYol(n.biletYol)
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         BoshHolat(
-            QIcons.LayoutDashboard, nom, st("Bu bo'lim saytda ochiladi (kirishingiz saqlanadi)"), Modifier.widthIn(max = 520.dp),
+            QIcons.LayoutDashboard, nom, st(QobiqVeb.TASHQI_MATN), Modifier.widthIn(max = 520.dp),
             amal = {
-                ATugma(st("Saytda ochish"), { scope.launch { openWebSigned(sv, n.bilet, n.veb) } })
-                Text(BuildInfo.API_BASE.removePrefix("https://").trimEnd('/') + n.veb, style = aMatn(QobiqMavzu.F12), color = Q.colors.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ATugma(st(QobiqVeb.TASHQI_TUGMA), { scope.launch { openWebSigned(sv, n.biletYol, veb) } })
+                Text(BuildInfo.API_BASE.removePrefix("https://").trimEnd('/') + veb, style = aMatn(QobiqMavzu.F12), color = Q.colors.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
         )
     }

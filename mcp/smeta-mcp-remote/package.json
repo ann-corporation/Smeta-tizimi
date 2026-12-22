@@ -1,6 +1,6 @@
 {
   "name": "smeta-mcp-remote",
-  "version": "0.1.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "Smeta tizimi masofaviy MCP server (Cloudflare Worker, OAuth 2.1). Tool mantig'i — ../smeta-mcp/src (umumiy yadro).",

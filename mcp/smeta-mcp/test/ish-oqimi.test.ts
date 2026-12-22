@@ -240,7 +240,7 @@ describe('f2_holat (mock)', () => {
         : sql.includes('narxsizSabab') ? [{ n: 0, idlar: null }]
           : sql.includes('proargnames') ? [LC]
             : sql.includes('"t2_akt_lifecycle_transition_v1"(') ? [{ x: { ok: true, status: p[2], version: Number(p[4]) + 1 } }] : []));
-    const j = await toolChaqir(f2Holat, mu, { akt_idlar: [10], holat: 'approved', toliq_tasdiq: true, dry_run: false });
+    const j = await toolChaqir(f2Holat, mu, { akt_idlar: [10], holat: 'approved', toliq_tasdiq: true, dry_run: false, tasdiq: true });
     expect(j.isError).toBeFalsy();
     const r = JSON.parse(j.content[0].text);
     expect(r.aktlar[0]).toMatchObject({ akt_id: 10, oldin: 'draft', keyin: 'approved', versiya: 6, qadamlar: 3, snapshot_id: 77 });
@@ -254,7 +254,7 @@ describe('f2_holat (mock)', () => {
         : sql.includes('narxsizSabab') ? [{ n: 2, idlar: [5, 6] }]
           : sql.includes('proargnames') ? [LC]
             : sql.includes('"t2_akt_lifecycle_transition_v1"(') ? [{ x: { ok: true, version: 4, ogohlantirishlar: [{ code: 'F2_RESURS_TUSHGAN', xabar: 'resurs' }] } }] : []));
-    const r = JSON.parse((await toolChaqir(f2Holat, mu, { akt_idlar: [10], holat: 'submitted', dry_run: false })).content[0].text);
+    const r = JSON.parse((await toolChaqir(f2Holat, mu, { akt_idlar: [10], holat: 'submitted', dry_run: false, tasdiq: true })).content[0].text);
     expect(r.aktlar[0].xato).toBeUndefined();
     expect(r.aktlar[0].ogohlantirishlar.join(' ')).toMatch(/NARXSIZ_QATOR_BOR/);
   });

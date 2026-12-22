@@ -1,0 +1,9 @@
+{
+  "sana": "2026-12-22",
+  "sarlavha": "Imzolangan akt rekvizitlari: raqam, sana, qog'oz jami va skan",
+  "bandlar": [
+    "F2 reestrida tasdiqlangan aktning «Rekvizit» tugmasi: imzolangan raqam, imzo sanasi, qog'ozdagi ИТОГО va ВСЕГО (darajasi bilan) va skan havolasi — har biri qayerdan olingani yozilgan holda ko'rinadi.",
+    "Sana kiritilganda manba so'raladi; sanasiz akt «Sanasiz» deb ko'rinadi. Qog'oz jami bilan tizim jami farqi faqat ko'rsatiladi: akt summasi ham, qog'oz jami ham o'zgarmaydi.",
+    "Tahrirlash yo'li server tayyor bo'lguncha sababi bilan o'chiq turadi; tasdiqlangan aktning rekvizitini o'zgartirish egasi qarori bilan yoqiladi."
+  ]
+}
