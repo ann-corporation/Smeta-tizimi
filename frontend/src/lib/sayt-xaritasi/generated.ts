@@ -454,6 +454,14 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_hr_kpi_qoida_saqla_v1"
     },
     {
+      "amal": "hse_instruktaj_yoz_v1",
+      "rpc": "t2_hr_hse_instruktaj_yoz_v1"
+    },
+    {
+      "amal": "hse_instruktaj_bekor_v1",
+      "rpc": "t2_hr_hse_instruktaj_bekor_v1"
+    },
+    {
       "amal": "bux_boshlash_v1",
       "rpc": "t2_bux_boshlash_v1"
     },
@@ -660,6 +668,10 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "f2_reestr_bekor_v1",
       "rpc": "t2_f2_reestr_bekor_v1"
+    },
+    {
+      "amal": "akt_rekvizit_yoz_v1",
+      "rpc": "t2_akt_rekvizit_yoz_v1"
     },
     {
       "amal": "fayl_amal_v1",

@@ -3,7 +3,8 @@ import { Fuel, MapPin, Plus, Pencil, Gauge } from 'lucide-react';
 import { FmtN } from '../../lib/format';
 import { useTexnikaData, useTexnikaQosh, useTexnikaTarixQosh, useTexnikaTahrir } from '../../api/hooks';
 import { Sahifa, Skelet } from '../../umumiy/ui/Sahifa';
-import { ErpQoshModal, type ErpField } from '../ErpQoshModal';
+import { ErpQoshModal, type ErpField, type ErpOption } from '../ErpQoshModal';
+import { TEXNIKALAR, TEXNIKA_GURUHLAR, ERP_ESKI_NOM } from '../../lib/texnika/reestr';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 import { yoqilgiUlush } from '../../lib/kompaniya-ops-korinish';
@@ -185,10 +186,18 @@ export default function ErpTexnika() {
 
 /* Qo'shish va tahrirlash uchun YAGONA maydonlar ro'yxati — ikki joyda
    alohida yozilsa, biri yangilanib ikkinchisi eskirib qolardi. */
+/** Texnika turi variantlari — yagona reestrdan, guruhlangan. Saqlanadigan qiymat: o'zbekcha nom; eski 5 qiymat (Ekskavator, Kran, Samosval, Buldozer, Boshqa) o'z ko'rinishida qoladi. */
+const ESKI_QIYMAT = new Map(Object.entries(ERP_ESKI_NOM).map(([nom, kod]) => [kod, nom]));
+const TEXNIKA_TUR_VARIANTLARI: ErpOption[] = TEXNIKALAR.map((x) => ({
+  value: ESKI_QIYMAT.get(x.kod) ?? x.uz,
+  label: ESKI_QIYMAT.get(x.kod) ?? x.uz, // ErpQoshModal guruhli variantni t() qiladi (til almashganda yangilanadi)
+  guruh: TEXNIKA_GURUHLAR.find((g) => g.kod === x.guruh)?.uz ?? '',
+}));
+
 const TEXNIKA_MAYDONLAR: ErpField[] = [
   { key: 'nom', label: 'Nomi', type: 'text', required: true, placeholder: 'Hyundai Ekskavator' },
   { key: 'davlatRaqami', label: 'Davlat raqami', type: 'text', placeholder: '01 A 123 AA' },
-  { key: 'turi', label: 'Turi', type: 'select', options: ['Ekskavator', 'Kran', 'Samosval', 'Buldozer', 'Boshqa'] },
+  { key: 'turi', label: 'Turi', type: 'select', options: TEXNIKA_TUR_VARIANTLARI },
   { key: 'holat', label: 'Holati', type: 'select', options: ['Ishlayapti', 'Remontda', 'Kutishda', 'Ijara'] },
   { key: 'obyekt', label: 'Obyekt', type: 'text' },
   { key: 'haydovchi', label: 'Haydovchi', type: 'text' },

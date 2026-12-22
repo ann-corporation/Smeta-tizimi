@@ -58,11 +58,15 @@ internal fun modulObyektYoli(kod: String, obyektId: Long): String? = when (kod) 
 }
 
 /** Qobiqning o'z joyi bor modullar (Bosh qatorlari, AI tabi, Men -> Kompaniya): Asboblarda takrorlanmaydi. */
-internal val QOBIQ_JOYI_BOR = setOf("bugun", "obyektlar", "jarvis", "kompaniya")
+internal val QOBIQ_JOYI_BOR: Set<String> = uz.anncorp.smeta.core.qobiq.QobiqPlatforma.ANDROID.qobiqJoylari
 
 /**
  * Rolga ochiq, o'z ekrani bor, lekin reestr katalogida asbobi yo'q modullar (masalan Qabul, Logistika): Asboblar oxiridagi «Boshqa» guruhida chiqadi,
  * shunda hech bir native ekran yangi qobiqda yo'qolmaydi. Ro'yxat qo'lda yozilmagan: `ModuleCatalog` − katalog asboblari − qobiq joylari.
  */
-internal fun boshqaModullar(visible: List<ModuleDef>, asbobModullari: Set<String>): List<ModuleDef> =
-    visible.filter { it.target != null && it.code !in asbobModullari && it.code !in QOBIQ_JOYI_BOR }
+internal fun boshqaModullar(visible: List<ModuleDef>, asbobModullari: Set<String>): List<ModuleDef> {
+    // The rule itself is shared with Windows (QobiqNav.boshqa); only the module list is Android's.
+    val ekranlar = visible.filter { it.target != null }
+    val kodlar = uz.anncorp.smeta.core.qobiq.QobiqNav.boshqa(ekranlar.map { it.code }, asbobModullari, uz.anncorp.smeta.core.qobiq.QobiqPlatforma.ANDROID).toSet()
+    return ekranlar.filter { it.code in kodlar }
+}

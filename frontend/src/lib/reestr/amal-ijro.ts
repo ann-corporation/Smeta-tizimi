@@ -7,9 +7,10 @@ import { sbZayavkaYoz } from '../../api/t2-zayavka';
 import { tolovYoz } from '../../api/t2-nakopitelniy';
 import { sbArxivla } from '../../api/t2-arxiv';
 import { sbFaktYoz } from '../../api/t2-fakt';
-import { aloqalarOl, kodBilanQabul, murojaatTurlariOl, murojaatYarat, taqdimlarOl, taqdimQarori, taqdimYubor } from '../../api/t2-tomon';
+import { kodBilanQabul, murojaatTurlariOl, murojaatYarat, taqdimlarOl, taqdimQarori, taqdimYubor } from '../../api/t2-tomon';
 import { hrOylikAmal } from '../../api/t2-hr';
 import { sbT2AktReestrOl, sbT2AktTasdiqlash } from '../../api/supabase';
+import { tasdiqRadMatni } from '../f2-tasdiq-sabab';
 import { buyurtmaQabul, buyurtmaTafsilotOl, buyurtmalarOl } from '../../api/t2-buyurtma';
 import { chizmalarOl, revizyaChiqar } from '../../api/t2-loyihachi';
 import { pulXarajatKirit } from '../../api/t2-pul-tahlil';
@@ -23,6 +24,7 @@ import type { T2QatorHolat } from '../../api/supabase';
 import { qidiruvTayyorla } from '../qidiruv-normalizatsiya';
 import { yaxlit2 } from '../hisob-yadro';
 import type { AmalKontekst, Ijrochi, Nomzod } from './amal-motor';
+import { aloqaNomzod, IJROCHILAR_TOMONLAR } from './amal-ijro-tomonlar';
 
 const som = (n: number): string => `${yaxlit2(n).toLocaleString('ru-RU')} so‘m`;
 const obyektNomi = (ctx: AmalKontekst, id: unknown): string => ctx.obyektlar.find((o) => o.id === Number(id))?.nom ?? `#${String(id)}`;
@@ -239,7 +241,7 @@ export const IJROCHILAR: Readonly<Record<string, Ijrochi>> = {
       if (!akt) return { ok: false, xabar: 'F2 topilmadi yoki yangilangan - qayta urinib ko\'ring.' };
       if (akt.holat !== 'qoralama') return { ok: false, xabar: 'Bu F2 endi qoralama emas - tasdiqlab bo\'lmaydi.' };
       const t = await sbT2AktTasdiqlash(akt.id, akt.versiya, operationId);
-      return (t as { ok?: boolean }).ok ? { ok: true, xabar: 'F2 tasdiqlandi.', havola: '/admin/f2-tarix' } : { ok: false, xabar: xato(t as { error?: string }, 'F2 tasdiqlanmadi.') };
+      return (t as { ok?: boolean }).ok ? { ok: true, xabar: 'F2 tasdiqlandi.', havola: '/admin/f2-tarix' } : { ok: false, xabar: tasdiqRadMatni(t as Parameters<typeof tasdiqRadMatni>[0], 'F2 tasdiqlanmadi.') ?? 'F2 tasdiqlanmadi.' };
     },
   },
   /* 16) Buyurtmani TO'LIQ qabul qilish (xaridor): topshirilgan buyurtma, hamma qator to'liq keldi */
@@ -288,18 +290,6 @@ export const IJROCHILAR: Readonly<Record<string, Ijrochi>> = {
       return (r as { ok?: boolean }).ok ? { ok: true, xabar: 'Xarajat yozildi.', havola: '/admin/moliya' } : { ok: false, xabar: xato(r as { error?: string }, 'Xarajat yozilmadi.') };
     },
   },
+  /* 19+) 2-to'plam: hujjat aylanishi, subpudrat, texnadzor, laboratoriya, solishtiruv, yuk birjasi (amal-ijro-tomonlar.ts) */
+  ...IJROCHILAR_TOMONLAR,
 };
-
-/** Faol aloqalar (tomonlar): so'rovdagi nom/rol bo'yicha filtr (buyurtmachi -> zakazchik …); `rol` berilsa faqat shu qarshi rol. */
-async function aloqaNomzod(ctx: AmalKontekst, matn: string, rol?: string): Promise<Nomzod[]> {
-  if (ctx.kompaniyaId == null) return [];
-  const r = await aloqalarOl(ctx.kompaniyaId);
-  if (!r.ok) return [];
-  let royxat = r.natija.filter((a) => a.holat === 'faol');
-  if (rol) royxat = royxat.filter((a) => a.qarshi_rol === rol);
-  const ROL_SIN: Record<string, string> = { buyurtmachi: 'zakazchik', заказчик: 'zakazchik', texnadzor: 'texnadzor', loyihachi: 'loyihachi', laboratoriya: 'laboratoriya', yetkazuvchi: 'taminotchi', поставщик: 'taminotchi', subpudratchi: 'subpudratchi' };
-  const t = matn.toLowerCase();
-  const rollar = Object.entries(ROL_SIN).filter(([k]) => t.includes(k)).map(([, v]) => v);
-  const nomli = royxat.filter((a) => rollar.includes(a.qarshi_rol) || (a.qarshi_nom && a.qarshi_nom.length >= 4 && t.includes(a.qarshi_nom.toLowerCase().slice(0, Math.max(4, a.qarshi_nom.length - 2)))));
-  return (nomli.length ? nomli : royxat).slice(0, 3).map((a) => ({ id: a.id, nom: `${a.qarshi_nom} (${a.qarshi_rol})` }));
-}

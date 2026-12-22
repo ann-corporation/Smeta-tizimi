@@ -9,6 +9,7 @@ import { toast } from '../../umumiy/ui/Toast';
 import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
 import type { ToplamKorinishi } from '../../api/t2-loyihachi';
 import { joriyRevizyasi } from '../../lib/loyihachi/chizma-yadro';
+import { LoyihachiIzohiKorinishi } from './ChizmaDavom';
 import {
   BIRLIK_YOZUVI, TUR_BIRLIKLARI, bosholchovTolami, ekrandanSahifaga, korsat, masofa, masshtabIkkiNuqtadan, masshtabYozilgandan, qiymat, qogozMm,
   sahifadanEkranga, tolamHolati, zoomQil, type Korinish, type Nuqta, type Olchov, type OlchovBirligi, type OlchovTolami, type OlchovTuri, type UzunlikBirligi,
@@ -416,6 +417,7 @@ export default function ChizmaOlchov({ kompaniyaId, toplam, onYop, revizyaId, bu
         <span className="ml-auto text-text-dim" aria-live="polite">{saqlash === 'saqlanmoqda' ? t('Saqlanmoqda…') : saqlash === 'server' ? t('Saqlandi') : saqlash === 'ziddiyat' ? t('Boshqa qurilmada o‘zgargan — sahifani yangilang') : saqlash === 'brauzer' ? t('Faqat shu brauzerda saqlangan') : ''}</span>
         <button type="button" className="fz-btn fz-btn--sm" onClick={onYop}>{t('Yopish')}</button>
       </div>
+      <LoyihachiIzohiKorinishi toplam={toplam} revizya={rev.revizya} />
       <p className="text-text-dim">{t('Faqat PDF chizma. DWG hozircha qo‘llab-quvvatlanmaydi — uni PDF qilib yuklang.')}</p>
       {Object.keys(oldingi).some(k => Number(k) !== rev.id) && (
         <p className="text-text-dim">{t('Boshqa revizyalarda o‘lchovlar bor')}: {revizyalar.filter(r => r.id !== rev.id && oldingi[r.id]).map(r => `rev. ${r.revizya} (${oldingi[r.id]}${joriy && r.revizya < joriy.revizya ? `, ${t('eski reviziya')}` : ''})`).join('; ')}</p>)}
