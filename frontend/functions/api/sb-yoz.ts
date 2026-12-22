@@ -158,6 +158,8 @@ const AMALLAR = {
   forma3_f2_bog_v1: { rpc: 't2_forma3_f2_bog_v1' },
   /* Rasmiy F2 reestri jamilari (QQSsiz / QQS / QQS bilan): t2_akt.hujjat_jami — bog'langan qatorlar pryamye, hujjat jami emas. */
   f2_reestr_yoz_v1: { rpc: 't2_f2_reestr_yoz_v1' },
+  /* Reestr qatorini qo'lda yopish (Raqamlar nazorati: «Bekor qilingan akt reestrda hali faol»): holat=bekor, summalar o'zgarmaydi (20270212010300). */
+  f2_reestr_bekor_v1: { rpc: 't2_f2_reestr_bekor_v1' },
   /* Egasi 2026-10-20: fayl menejeri — o'z papkalari, ko'rinadigan nom, ko'chirish, savat (kanonik hujjat o'zgarmaydi). */
   fayl_amal_v1: { rpc: 't2_fayl_amal_v1' },
   /* Egasi 2026-10-21 (ADR-3): ombor Fakt orqali emas — bajarilgan M-29 orqali kamayadi. */
@@ -1178,6 +1180,16 @@ export const onRequestPost: PagesFunction<{
         qatorlar.push(r);
       }
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_qatorlar: qatorlar, p_operation_id: so.operation_id };
+    } else if (amal === 'f2_reestr_bekor_v1') {
+      const reestrId = Number(so.reestr_id);
+      const versiya = Number(so.kutilgan_versiya);
+      const sabab = typeof so.sabab === 'string' ? so.sabab.trim() : '';
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !Number.isSafeInteger(Number(so.kompaniya_id)) || Number(so.kompaniya_id) <= 0
+          || !Number.isSafeInteger(reestrId) || reestrId <= 0 || !Number.isSafeInteger(versiya) || versiya < 0 || !sabab) {
+        return Response.json({ ok: false, error: 'Reestrni yopish: reestr, versiya, sabab va operatsiya talab qilinadi.' }, { status: 400 });
+      }
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: Number(so.kompaniya_id), p_reestr_id: reestrId, p_expected_version: versiya,
+        p_sabab: sabab.slice(0, 500), p_operation_id: so.operation_id };
     } else if (amal === 'shartnoma_saqla_v2') {
       const m = so.malumot;
       if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !m || typeof m !== 'object' || Array.isArray(m)
@@ -4123,6 +4135,10 @@ export const onRequestPost: PagesFunction<{
     /* Material izi 2-bosqich: migratsiya hali qo'llanmagan (PGRST202) — tushunarli xabar, xom matn qaytmaydi. */
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && /^(sklad_mjsh_|m29_tasdiq_)/.test(amal)) {
       return Response.json({ ok: false, code: 'MATERIAL_ZANJIR_YOQILMAGAN', error: 'Moddiy javobgar shaxs va spisaniya zanjiri bu bazada hali yoqilmagan.' }, { status: 503 });
+    }
+    /* Reestrni yopish: migratsiya (20270212010300) hali qo'llanmagan — aniq 501, xom matn qaytmaydi (UI hech narsani buzmaydi). */
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal === 'f2_reestr_bekor_v1') {
+      return Response.json({ ok: false, code: 'REESTR_BEKOR_YOQILMAGAN', error: 'Reestrni yopish bu bazada hali yoqilmagan.' }, { status: 501 });
     }
     if (!r.ok && ['qoshimcha_ish_yarat_v1', 'zamena_ish_yarat_v1', 'resurs_bola_qosh_v1', 'ish_resurslar_bilan_yarat_v1'].includes(amal)) {
       let code = '';
