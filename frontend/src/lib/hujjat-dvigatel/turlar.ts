@@ -13,12 +13,16 @@ export type HujjatKalit =
   | 'loyiha_smeta_fakt' | 'lab_protokol' | 'predpisaniya' | 'akt_osvidetelstvovaniya' | 'soprovod_xat' | 'yakuniy_qabul' | 'zayavka' | 'sub_akt'
   | 'nuqson_dalolatnoma' | 'namuna_akti' | 'taklif_solishtirma'
   | 'akt_sverka' | 'naryad' | 'ish_haqi_vedomost' | 'kalendar_reja'
+  /* Yuk tashish reysi (lib/yuk-tashish/hujjat-eksport.ts): заявка, договор перевозки, доверенность, ТТН, путевой лист, акт услуг, сверка рейсов. */
+  | 'yuk_zayavka' | 'yuk_shartnoma' | 'yuk_ishonchnoma' | 'yuk_ttn' | 'yuk_putevoy' | 'yuk_akt' | 'yuk_sverka'
   | 'shartnoma'
   | 'tolov_topshiriqnoma' | 'shartnoma_ds' | 'zamena_akti' | 'bajarilmadi_akti' | 'esm7' | 'sotuv_akt'
   | 'm4' | 'm11' | 'm15' | 'spisaniya_akti' | 'buyurtma' | 'kirish_nazorat_jurnal' | 'ijro_sxema' | 'geodezik_akt';
 
 /** Tomon rollari (t2_yonalish / hujjat-aylanish zanjir kalitlari bilan bir xil). */
-export type TomonRol = 'pudratchi' | 'subpudratchi' | 'buyurtmachi' | 'texnadzor' | 'loyihachi' | 'laboratoriya' | 'yetkazuvchi' | 'ekspertiza';
+export type TomonRol = 'pudratchi' | 'subpudratchi' | 'buyurtmachi' | 'texnadzor' | 'loyihachi' | 'laboratoriya' | 'yetkazuvchi' | 'ekspertiza'
+  /** Yuk tashish reysi tomonlari (t2_yb_bron). */
+  | 'tashuvchi' | 'haydovchi' | 'yuk_oluvchi';
 
 /** Hayot sikli: qoralama → tekshiruv → yuborildi → qaror → arxiv. */
 export type HujjatBosqich = 'qoralama' | 'tekshiruv' | 'yuborildi' | 'qaror' | 'arxiv';
@@ -26,7 +30,9 @@ export type HujjatBosqich = 'qoralama' | 'tekshiruv' | 'yuborildi' | 'qaror' | '
 export type QarorNatija = 'qabul' | 'tuzatish' | 'rad';
 
 /** Maydon qiymati qayerdan avtomatik to'ldiriladi. 'qolda' — odam kiritadi (tizim o'ylab topmaydi). */
-export type AvtoManba = 'obyekt' | 'shartnoma' | 'kompaniya' | 'tomon' | 'f2' | 'fakt' | 'smeta' | 'hisob-yadro' | 'laboratoriya' | 'buxgalteriya' | 'kadr' | 'naryad' | 'ombor' | 'taminot' | 'qolda';
+export type AvtoManba = 'obyekt' | 'shartnoma' | 'kompaniya' | 'tomon' | 'f2' | 'fakt' | 'smeta' | 'hisob-yadro' | 'laboratoriya' | 'buxgalteriya' | 'kadr' | 'naryad' | 'ombor' | 'taminot' | 'qolda'
+  /** Yuk tashish reysi: buyurtma, qabul, tayinlash, qadamlar, mashina/haydovchi profili (t2_yb_hujjat_ol_v1). */
+  | 'yuk_reys';
 export type MajburiyMaydon = { kalit: string; nom: string; manba: AvtoManba };
 
 /** Eksportdan oldingi tekshiruv qadami. Hech biri hujjatni BLOKLAMAYDI (holat ko'rsatadi) — mavjud xulq saqlanadi. */

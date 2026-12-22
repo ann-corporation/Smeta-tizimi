@@ -64,6 +64,7 @@ export function YukKuzatuvKarta({ d, yukId, a = null, b = null }: { d: EgaKuzat;
       {joy.tur === 'eskirgan' && <p className="text-[13px]" role="status">{t('Joy: ma‘lumot yo‘q')} <span className="text-text-mute">· {t('oxirgi signal {s} ({n} daqiqa oldin)', { s: soatToshkent(joy.vaqt), n: joy.daqiqa })}</span></p>}
       {joy.tur === 'yoq' && d.bron && d.bron.qadam !== 'yetkazdi' && <p className="text-[13px] text-text-mute">{t('Joy: ma‘lumot yo‘q')}</p>}
       {d.joy?.arxivlandi && d.joy.iz_km != null && <span className="text-[12px] text-text-mute">{t('Yo‘l')}: {d.joy.iz_km} {t('km')}{d.joy.iz_daqiqa != null ? ` · ${d.joy.iz_daqiqa} ${t('daq.')}` : ''}</span>}
+      {d.bron && <Link className="text-[13px] underline" to={'/admin/yuk-reys?bron=' + d.bron.id}>{t('Reys hujjatlari: shartnoma, TTN, akt')} →</Link>}
       {d.yuk_holat === 'takliflar' && <Link className="text-[13px] underline" to={'/admin/yuk-birjasi?id=' + yukId}>{t('Takliflarni ko‘rish va tanlash')}</Link>}
       {d.qabul_so_rov && d.buyurtma_id != null && <Link className="text-[13px] underline" to="/admin/logistika">{t('Yuk yetkazildi — omborga qabul qiling (Ta‘minot va sklad).')}</Link>}
     </section>

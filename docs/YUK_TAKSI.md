@@ -50,15 +50,15 @@ Uchta mashina reestri bor va hali bitta emas: `t2_tr_*` (o'z parki, reys, yoqilg
 
 | Bor | Yo'q |
 |---|---|
-| Firma profili; haydovchini login bo'yicha qo'shish (firma a'zosi); qabul qilingan reysni o'z haydovchisi va mashinasiga tayinlash; firma hamma reysni ko'radi (`logistics.dispatch`). | Hamma mashinalar bir xaritada yo'q. O'z parki (`t2_tr_mashina`) birja mashinasi bilan bog'lanmagan. Yo'l varag'i, TTN chop etish yo'q. |
+| Firma profili; haydovchini login bo'yicha qo'shish (firma a'zosi); qabul qilingan reysni o'z haydovchisi va mashinasiga tayinlash; firma hamma reysni ko'radi (`logistics.dispatch`). | Hamma mashinalar bir xaritada yo'q. O'z parki (`t2_tr_mashina`) birja mashinasi bilan bog'lanmagan. Dispetcher ekrani (`/admin/yuk-dispetcher`): kelgan buyurtma → o'z mashinasi (sig'im tekshiruvi) → qabul → haydovchi tayinlash → reys hujjatlari. |
 
 ## Hujjatlar va avtomatik bog'lanishlar
 
 | Kerak | Holat |
 |---|---|
-| Товарно-транспортная накладная (TTN) | **Yo'q.** Ma'lumot bor (yuk, tonna, A/B, tashuvchi, mashina, qabul qiluvchi, imzo, vaqtlar). |
-| Путевой лист | **Yo'q** (birja reysi uchun ham, o'z parki `t2_tr_reys` uchun ham). |
-| Bajarilgan xizmat akti | **Yo'q.** |
+| Товарно-транспортная накладная (TTN) | **Bor (ekranda)** — `/admin/yuk-reys`; yuklab olish token kaliti kutilmoqda. |
+| Путевой лист | **Bor (ekranda)** birja reysi uchun; o'z parki `t2_tr_reys` uchun — `TexnikaHujjat`. |
+| Bajarilgan xizmat akti | **Bor (ekranda)**; shuningdek заявка, договор перевозки (2/3 tomon), доверенность, сверка рейсов. |
 | Reys → omborga kirim | Qisman: `buyurtma_id` bo'lsa yetkazilganda bir marta «omborga qabul qiling» so'rovi (`qabul_so_rov_vaqt`, outbox) va havola; kirimni odam mavjud `t2_buyurtma_qabul_v1` bilan qiladi. |
 | Reys → obyekt xarajati | **Yo'q** birja reysi uchun (o'z parki uchun `t2_tr_xarajat_otkaz_v1` bor). |
 
@@ -81,7 +81,7 @@ Uchta mashina reestri bor va hali bitta emas: `t2_tr_*` (o'z parki, reys, yoqilg
 | 9 | Obyekt/yetkazuvchi koordinatasi bazada yo'q | Qoldi — migratsiya kerak (`t2_obyekt.lat/lng` yoki manzil jadvali) |
 | 10 | Bitta haydovchiga taklif + taymer + keyingisiga o'tish | Qoldi — migratsiya + server ishi (taklif navbati jadvali, muddati o'tganda keyingisi); qaysi biri (hammaga / navbat bilan) — egasi tanlovi |
 | 11 | Onlayn holat va joy eskirsa bildirishnoma ketmasin | Qoldi — triggerga `joy_vaqt` sharti (migratsiya) |
-| 12 | TTN, yo'l varag'i, xizmat akti (rasmiy shakl, ruscha) | Qoldi — shablon va qaysi rasmiy shakl: egasi/huquqiy tasdiq |
+| 12 | TTN, yo'l varag'i, xizmat akti (rasmiy shakl, ruscha) | **Kodda yopildi** (pastdagi «Reys bitimi va hujjatlari»): ekranda ko'rinadi; yuklab olish — token kaliti va huquqiy tasdiq kutilmoqda |
 | 13 | Reys narxi → obyekt xarajati | Qoldi — pul qoidasi: egasi qarori |
 | 14 | Server narxni hisoblasin va qulflasin | Qoldi — tarif qoidasi: egasi qarori |
 | 15 | Hajm (m³) formada; tarozi cheki dalil turi; ETA; jonli oqim | Qoldi |
@@ -93,5 +93,22 @@ Uchta mashina reestri bor va hali bitta emas: `t2_tr_*` (o'z parki, reys, yoqilg
 2. **Komissiya / token:** reys uchun platforma haqi — komissiya foizi (hozir 0), har yopilgan reysga token, yoki obuna ichida.
 3. **Bekor qilish:** haydovchi yo'lga chiqqach bekor qilsa yoki buyurtmachi kechikib bekor qilsa — to'lov/jarima bormi, qancha, kimga. Hozir faqat sabab va hisoblagich (`bekor_soni`).
 4. **Moslash usuli:** hammaga bir vaqtda (hozirgi) yoki taksidagidek navbat bilan bittadan (taklif muddati necha soniya).
-5. **Hujjat shakli:** TTN va yo'l varag'ining qaysi rasmiy shakli.
+5. **Hujjat shakli:** TTN va yo'l varag'ining qaysi rasmiy shakli (hozir klassik 1-Т va 4-П tuzilishi; elektron TTN operatori orqali talab bo'lsa — alohida ish).
 6. **Reys xarajati obyektga:** qaysi moddaga, ustamasiz/ustamali.
+7. **Hujjat token kalitlari:** yuk tashish hujjatlari uchun yangi kalit va narx (taklif: `YUK_ZAYAVKA`, `YUK_SHARTNOMA`, `YUK_ISHONCHNOMA`, `YUK_TTN`, `YUK_PUTEVOY`, `YUK_AKT`, `YUK_SVERKA` — yoki bitta `YUK_HUJJAT`). Qaror bo'lguncha yuklab olish o'chiq (`YUK_TOKEN_KODI`, `lib/yuk-tashish/hujjat-eksport.ts`).
+8. **Huquqshunos tekshiruvi:** shakllar matni, elektron qabul/qadam belgilari imzo o'rnida qabul qilinishi (hozir yozilgan: «информационный характер, юридическую силу имеет подписанный экземпляр»), uch tomonlama shartnoma bandlari (4.1, 5.1), договор-заявка bir martalik reysda shartnoma o'rnida ishlatilishi.
+
+## Reys bitimi va hujjatlari (20270212013400)
+
+Bitim modeli: qabul qilingan reys (`t2_yb_bron`) — bitimning o'zi. Tomonlar har safar reysdan hosil bo'ladi; qo'shimcha ma'lumot `t2_yb_reys_hujjat` da (sxema, yuk jo'natuvchi/qabul qiluvchi, ishonchnoma kerakmi), mashina markasi/tirkama `t2_yb_mashina` da, haydovchi guvohnomasi `t2_yb_haydovchi_hujjat` da — bir marta kiritiladi, keyingi reyslarga o'zi to'ladi.
+
+| Sxema | Tomonlar | Bitim reestri |
+|---|---|---|
+| `ikki_haydovchi` | yuk egasi — yakka haydovchi | Yo'q (yakka haydovchi kompaniya emas, `t2_bitim_tomon` faqat kompaniya) — shartnoma qog'ozda, tizimdagi qabul/qadamlar dalil |
+| `ikki_firma` | yuk egasi — logistika firmasi (firma o'z haydovchisini tayinlaydi) | Ha: `t2_yb_bitim_bogla_v1` → `t2_bitim` (turi `yuk_tashish`, manba `t2_yb_bron`), imzo — mavjud bitim «imzo» kartasi (faqat hisob orqali sanaladi) |
+| `uch_firma_haydovchi` | yuk egasi — firma — haydovchi | Firma qismi reestrda; haydovchi imzosi qog'ozda |
+| `uch_yetkazuvchi` | yuk egasi — yetkazuvchi (buyurtmadagi `ijrochi_kompaniya_id` yoki reysda yozilgan) — tashuvchi | Yuk egasi–tashuvchi qismi reestrda (firma bo'lsa); yetkazuvchi imzosi qog'ozda |
+
+Hujjatlar (`lib/yuk-tashish/hujjat-eksport.ts`, reestrda `yuk_*`): Заявка на перевозку (договор-заявка), Договор перевозки (2/3 tomon), Доверенность (М-2 tuzilishi), ТТН (1-Т tuzilishi), Путевой лист (4-П tuzilishi), Акт оказанных услуг, Акт сверки рейсов (davr). Imzo/tasdiq manbai: e'lon tasdig'i, qabul, tayinlash, «Keldim»/«Yuklandi»/«Yetkazdim» qadamlari, yuklash fotosi, qabul qiluvchi ismi+imzo/kod, yuk egasining yakuniy tasdig'i; mexanizmi yo'q imzo «qog'ozda» deb ochiq yoziladi.
+
+Ekranlar: `/admin/yuk-reys?bron=ID` (bitta reys — bitta ekran), `/admin/yuk-dispetcher` (firma: kelgan buyurtmalar → o'z mashinasi (sig'im — `moslik.ts`) → qabul; tayinlash; reyslar hujjat holati bilan). Haydovchi narxni ko'rmaydi (server `null` beradi). Bitim reestri holat funksiyasi (`_t2_bitim_holat_v1`) `t2_yb_bron` uchun tarmoqqa ega emas — bitim kartasida qadamlar bo'sh ko'rinadi (qoldi).

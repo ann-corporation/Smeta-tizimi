@@ -139,6 +139,8 @@ export const GENERATED_SITE_MAP = {
     "mutaxassis",
     "yuk-birjasi",
     "haydovchi",
+    "yuk-reys",
+    "yuk-dispetcher",
     "buxgalteriya",
     "nakrutka",
     "narx-manbalari",
