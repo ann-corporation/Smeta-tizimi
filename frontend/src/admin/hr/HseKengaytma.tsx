@@ -302,7 +302,7 @@ function Sizlar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki & { 
   const odamlar = obyektId == null ? data.odamlar : data.odamlar.filter((o) => o.obyektlar.includes(obyektId));
   const [kadr, setKadr] = useState<number | null>(null);
   const [berildi, setBerildi] = useState(data.bugun);
-  const [imzo, setImzo] = useState(true);
+  const [imzo, setImzo] = useState(false); // rasmiy kartochkada «подписано» deb chiqadi — faqat odam o'zi tasdiqlasa
   const [q, setQ] = useState<SizQator[]>([{ ...BOSH_SIZ }]);
   const oxirgi = useMemo(() => oxirgiSiz(data.siz), [data.siz]);
   const kadrSiz = oxirgi.filter((s) => s.kadrId === kadr);
@@ -324,7 +324,7 @@ function Sizlar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki & { 
   const saqla = async () => {
     if (sabab() || kadr == null) return;
     const r = await sizYoz(kid, { kadrId: kadr, berildi, imzo, qatorlar: toliq.map((x) => ({ kod: x.kod, nom: x.kod === 'boshqa' ? x.nom.trim() : null, olcham: x.olcham.trim() || null, soni: Number(x.soni), muddat_oy: x.muddat === '' ? null : Number(x.muddat) })) });
-    if (await natija(r, 'СИЗ berildi deb yozildi', qayta)) setQ([{ ...BOSH_SIZ }]);
+    if (await natija(r, 'СИЗ berildi deb yozildi', qayta)) { setQ([{ ...BOSH_SIZ }]); setImzo(false); }
   };
   const bekor = async (id: number) => {
     const s = (globalThis.prompt?.(t('Bekor qilish sababi (kamida 3 belgi):')) ?? '').trim();
@@ -339,7 +339,7 @@ function Sizlar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki & { 
       <Karta sarlavha="СИЗ berish (shaxsiy kartochka)" testid="siz-forma">
         <div className="grid gap-2 md:grid-cols-3">
           <label className="text-xs text-text-dim">{t('Xodim')}
-            <select className="input mt-1 block h-10 w-full" value={kadr ?? ''} onChange={(e) => setKadr(e.target.value ? Number(e.target.value) : null)}>
+            <select className="input mt-1 block h-10 w-full" value={kadr ?? ''} onChange={(e) => { setKadr(e.target.value ? Number(e.target.value) : null); setImzo(false); }}>
               <option value="">{t('Xodimni tanlang')}</option>{odamlar.map((o) => <option key={o.kadrId} value={o.kadrId}>{o.ism}</option>)}</select></label>
           <label className="text-xs text-text-dim">{t('Berilgan sana')}<input type="date" className="input mt-1 block h-10 w-full" max={data.bugun} value={berildi} onChange={(e) => setBerildi(e.target.value)} /></label>
           <label className="flex min-h-[44px] items-end gap-2 text-[13px]"><input type="checkbox" checked={imzo} onChange={(e) => setImzo(e.target.checked)} />{t('Xodim kartochkaga imzo qo‘ydi')}</label>

@@ -61,6 +61,15 @@ describe('HseKengaytma', () => {
     hal({ ok: true });
     await waitFor(() => expect(qayta).toHaveBeenCalled());
   });
+  it('СИЗ: xodim imzosi oldindan belgilanmaydi va xodim almashsa bekor bo‘ladi', () => {
+    chiz('siz');
+    const imzo = screen.getByLabelText('Xodim kartochkaga imzo qo‘ydi') as HTMLInputElement;
+    expect(imzo.checked).toBe(false);
+    fireEvent.click(imzo);
+    expect(imzo.checked).toBe(true);
+    fireEvent.change(screen.getByLabelText('Xodim'), { target: { value: '11' } });
+    expect(imzo.checked).toBe(false);
+  });
   it('hodisa: bir nechta jabrlanuvchi, ism bo‘yicha xodimga bog‘lanadi', async () => {
     m.hodisa.mockResolvedValue({ ok: true, id: 9 });
     const d = data();
