@@ -84,13 +84,40 @@ fun parseSuggestResult(body: JsonElement?): SuggestResult? {
 // ---------- write (site omborYoz) ----------
 data class KirimInput(
     val kind: String, val name: String, val unit: String, val qty: String, val price: String?, val mode: PriceMode, val date: String, val party: String?, val operationId: String,
+    /** The document does not say whether QQS is included: the server keeps the price as an observation only. */
+    val vatUnknown: Boolean = false,
+    /** Supplier document number / date (receipt only). The server has no date column, so the date travels in the note. */
+    val docNo: String? = null, val docDate: String? = null,
 )
+
+/** Unit price and line total from whichever the person typed (a computed unit price is rounded to 2 dp). null = not computable, never 0. */
+data class NarxHisob(val unit: Double?, val total: Double?)
+
+fun narxHisob(qty: String, value: String, isTotal: Boolean): NarxHisob {
+    val q = numberOf(qty)?.takeIf { it.isFinite() && it > 0 }
+    val v = numberOf(value)?.takeIf { it.isFinite() && it > 0 }
+    return if (isTotal) NarxHisob(if (q != null && v != null) yaxlit2(v / q).takeIf { it > 0 } else null, v)
+    else NarxHisob(v, if (q != null && v != null) yaxlit2(v * q) else null)
+}
+
+/** The unit price string the write carries: the typed one, or total / quantity. null = nothing to send. */
+fun unitPriceWire(qty: String, value: String, isTotal: Boolean): String? {
+    if (!isTotal) return value.replace(',', '.').replace(Regex("[\\s\u00A0\u202F]"), "").trim().ifEmpty { null }
+    return narxHisob(qty, value, true).unit?.let { BigDecimal.valueOf(it).stripTrailingZeros().toPlainString() }
+}
+
+/** `{ok:true, narx_saqlanmadi:true}`: written, but the server could not keep the price. */
+fun priceNotStored(r: ApiResult): Boolean = (r.body.obj()?.get("narx_saqlanmadi") as? JsonPrimitive)?.booleanOrNull == true
 
 /** Same fields as the site YozInput; the price travels with its mode and the SERVER converts it to QQS siz. */
 fun yozBody(companyId: Long, skladId: Long, i: KirimInput): JsonObject = buildJsonObject {
     put("amal", "yoz"); put("kompaniya_id", companyId); put("sklad_id", skladId)
     put("operatsiya", if (i.kind == "chiqim") "chiqim" else "prixod"); put("nomi", i.name.trim()); put("birligi", i.unit.trim()); put("miqdor", i.qty)
-    if (i.kind != "chiqim" && !i.price.isNullOrBlank()) { put("narx", i.price); put("narx_rejim", i.mode.wire) }
+    if (i.kind != "chiqim" && !i.price.isNullOrBlank()) { put("narx", i.price); if (i.vatUnknown) put("nds_holati", "nomalum") else put("narx_rejim", i.mode.wire) }
+    if (i.kind != "chiqim") {
+        i.docNo?.trim()?.takeIf { it.isNotEmpty() }?.let { put("sf", it.take(200)) }
+        i.docDate?.trim()?.takeIf { it.isNotEmpty() }?.let { put("izoh", "Hujjat sanasi: $it") }
+    }
     put("sana", i.date)
     if (!i.party.isNullOrBlank()) put("kontragent", i.party.trim())
     put("operation_id", i.operationId)

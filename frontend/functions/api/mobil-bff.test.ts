@@ -568,6 +568,12 @@ describe('mobil BFF: tekshiruv (PTO texnadzor takliflari)', () => {
     for (const q of ['', '?amal=workbench&obyekt_id=5', '?amal=closeout&obyekt_id=5', '?amal=ozgarish-royxat&obyekt_id=5'])
       expect((await bff('/api/hujjat-nazorat' + q)).status).toBe(400);
   });
+  it('skaner: akt-rekvizit is read only and needs company and act ids', async () => {
+    expect((await bff('/api/hujjat-nazorat', 'POST', { amal: 'akt-rekvizit', kompaniya_id: 8, akt_id: 5 })).status).toBe(400);
+    for (const q of ['?amal=akt-rekvizit', '?amal=akt-rekvizit&kompaniya_id=8', '?amal=akt-rekvizit&akt_id=5'])
+      expect((await bff('/api/hujjat-nazorat' + q)).status).toBe(400);
+    expect((await bff('/api/hujjat-nazorat?amal=akt-rekvizit&kompaniya_id=8&akt_id=5')).status).not.toBe(400);
+  });
   it('routes GET amal=nakopitelniy to the handler as the device actor', async () => {
     const base = globalThis.fetch as unknown as (raw: string, init?: RequestInit) => Promise<Response>;
     vi.stubGlobal('fetch', vi.fn(async (raw: string, init?: RequestInit) => {
@@ -588,6 +594,27 @@ describe('mobil BFF: kutilmoqda (qobiq Bosh)', () => {
     expect(MOBIL_PATH.test('/api/kutilmoqda?kompaniya_id=7&limit=50')).toBe(true);
     expect(MOBIL_PATH.test('/api/kutilmoqda')).toBe(true);
     expect(MOBIL_PATH.test('/api/kutilmoqda-x')).toBe(false);
+  });
+});
+
+describe('mobil BFF: Qurilish maydoni (Android) — grafik GET va eslatmalar o\'qish', () => {
+  const u = (p: string) => new URL(p, 'https://x.test');
+  it('MOBIL_PATH /api/grafik ni o\'tkazadi, qo\'shnilarini emas', () => {
+    expect(MOBIL_PATH.test('/api/grafik?kompaniya_id=8&obyekt_id=5')).toBe(true);
+    expect(MOBIL_PATH.test('/api/grafik-x?obyekt_id=5')).toBe(false);
+    expect(MOBIL_PATH.test('/api/grafikx')).toBe(false);
+  });
+  it('grafik: faqat GET obyekt_id bilan; sozlama (POST) va tomon ko\'rinishi ochilmaydi', async () => {
+    expect(yolRuxsat(u('/api/grafik?kompaniya_id=8&obyekt_id=5'), 'GET', undefined)).toBe(true);
+    expect(yolRuxsat(u('/api/grafik?kompaniya_id=8'), 'GET', undefined)).toBe(false);
+    expect(yolRuxsat(u('/api/grafik?kompaniya_id=8&obyekt_id=5&beruvchi_kompaniya_id=9'), 'GET', undefined)).toBe(false);
+    for (const amal of ['sozlama', '']) expect(yolRuxsat(u('/api/grafik'), 'POST', { amal })).toBe(false);
+    expect((await bff('/api/grafik', 'POST', { amal: 'sozlama', kompaniya_id: 8, obyekt_id: 5, razdel_id: 0 })).status).toBe(400);
+  });
+  it('tomon: eslatmalar o\'qiladi; yozuvlar ro\'yxati o\'zgarmadi', () => {
+    expect(yolRuxsat(u('/api/tomon?bolim=eslatmalar&kompaniya_id=8&obyekt_id=5'), 'GET', undefined)).toBe(true);
+    expect(yolRuxsat(u('/api/tomon?bolim=eslatma_yoz&kompaniya_id=8'), 'GET', undefined)).toBe(false);
+    for (const amal of ['taqdim_yarat', 'qaror', 'sub_akt', 'vakolat_ber', 'grant_saqla', 'tolov_qaror']) expect(yolRuxsat(u('/api/tomon'), 'POST', { amal })).toBe(false);
   });
 });
 

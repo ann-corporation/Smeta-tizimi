@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import uz.anncorp.qurai.ui.components.*
 import uz.anncorp.smeta.core.data.formatDate
 import uz.anncorp.smeta.feature.common.omborFmt
-import uz.anncorp.smeta.feature.maydon.*
+import uz.anncorp.smeta.feature.quruvchi.*
 import java.time.LocalDate
 
 /*

@@ -1,4 +1,5 @@
-package uz.anncorp.smeta.feature.maydon
+// Windows «Qurilish maydoni» (faqat o'qish). `feature.maydon` Android «Maydon» bo'liminiki — nomlar to'qnashmasligi uchun alohida paket.
+package uz.anncorp.smeta.feature.quruvchi
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

@@ -192,6 +192,7 @@ class HomeViewModel @Inject constructor(
         prefs.clearRecent()
         workspaces.clear()
         work.set(null)
+        uz.anncorp.smeta.feature.skaner.SkanStore.tozala(appContext)
         db.clearCaches()   // before the logout event: leaving the screen may cancel this scope
         if (uz.anncorp.smeta.core.demo.Demo.enabled(appContext)) uz.anncorp.smeta.core.demo.Demo.exit(appContext) else api.signOut()
     }

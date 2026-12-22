@@ -180,6 +180,7 @@ class SettingsViewModel @Inject constructor(
         prefs.clearRecent()
         workspaces.clear()
         work.set(null)
+        uz.anncorp.smeta.feature.skaner.SkanStore.tozala(appContext)
         db.clearCaches()
         if (uz.anncorp.smeta.core.demo.Demo.enabled(appContext)) uz.anncorp.smeta.core.demo.Demo.exit(appContext) else api.signOut()
     }
