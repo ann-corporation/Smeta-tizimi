@@ -19,6 +19,8 @@ import { qarzdorlikXlsxYarat } from '../../lib/qarzdorlik/eksport';
 import { DebitorPanel } from './DebitorPanel';
 import { TolovZanjirPaneli } from './TolovZanjirPaneli';
 import { ZanjirChizigi } from '../components/ZanjirChizigi';
+import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 import { bugunToshkent, bugungiOyToshkent } from '../../lib/aosr-sana';
 
@@ -309,6 +311,11 @@ export function Qarzdorlik() {
       && (!q || `${sh.kontragent ?? ''} ${sh.raqam} ${sh.nom ?? ''} ${sh.predmet ?? ''}`.toLowerCase().includes(q)));
   }, [qatorlar, filtr, qidir, faqatOgoh]);
   const jami = useMemo(() => royxatJami(korinadigan.map(({ sh, h }) => ({ ...h, shartnomaSumma: sh.shartnoma_summa, spravkaQarz: sh.spravka_qarz }))), [korinadigan]);
+
+  /* AI sahifa konteksti: ochiq shartnoma kartasi (id), tur/qidiruv/«faqat ogohlantirish» filtri. «Qarz bor» belgisi qo'yilmaydi:
+     bu jadvaldagi qarz — kreditor (postavshik) qarzi, `tolov_zanjir` o'quvchisi esa buyurtmachi zanjiri — boshqa son. */
+  useSahifaKontekst(sahifaHolati({ kalit: 'qarzdorlik', kompaniyaId: kid,
+    hujjat: { tur: 'shartnoma', id: ochiq }, filtr: { tur: filtr === 'hammasi' ? null : filtr, qidiruv: qidir, faqat_ogoh: faqatOgoh } }));
 
   const eksport = async () => {
     const buf = await qarzdorlikXlsxYarat(korinadigan.map(({ sh }) => ({

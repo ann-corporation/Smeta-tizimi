@@ -1,0 +1,44 @@
+{
+  "rpc": "t2_m29_chiqim_izi_v1",
+  "args": {
+    "p_actor_id": 4,
+    "p_kompaniya_id": 3,
+    "p_obyekt_id": 2,
+    "p_davr": "2026-11"
+  },
+  "v": {
+    "ok": true,
+    "davr": "2026-11",
+    "jami": {
+      "boglangan": 1,
+      "boglanmagan": 0,
+      "chiqim_soni": 1,
+      "taqsimlanmagan": 0
+    },
+    "chiqimlar": [
+      {
+        "nomi": "Beton M300",
+        "sana": "2026-11-30",
+        "manba": "m29",
+        "miqdor": 6,
+        "birligi": "m3",
+        "qatorlar": [
+          {
+            "kod": null,
+            "nom": "Beton M300",
+            "usul": "qolda",
+            "birlik": "m3",
+            "miqdor": 6,
+            "ish_kod": "S-A",
+            "ish_nom": "Beton quyish",
+            "qator_id": 16,
+            "ish_qator_id": 15
+          }
+        ],
+        "m29_hujjat_id": 1,
+        "sklad_harakat_id": 3
+      }
+    ],
+    "obyekt_id": 2
+  }
+}

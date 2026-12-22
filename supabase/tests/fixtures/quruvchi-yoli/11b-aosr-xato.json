@@ -1,0 +1,20 @@
+{
+  "rpc": "t2_aosr_yoz_v2",
+  "args": {
+    "p_kompaniya_id": 3,
+    "p_obyekt_id": 2,
+    "p_malumot": {
+      "__j": {
+        "tur": "xato"
+      }
+    },
+    "p_id": null,
+    "p_kutilgan_versiya": null,
+    "p_operation_id": "00000000-0000-4000-8000-946900000041",
+    "p_kim": "x"
+  },
+  "v": {
+    "ok": false,
+    "error": "tur noto'g'ri"
+  }
+}

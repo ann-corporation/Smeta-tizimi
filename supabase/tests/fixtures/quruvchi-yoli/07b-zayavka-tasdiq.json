@@ -1,0 +1,16 @@
+{
+  "rpc": "t2_zayavka_tasdiq_v1",
+  "args": {
+    "p_actor_id": 3,
+    "p_kompaniya_id": 3,
+    "p_zayavka_id": 1,
+    "p_qaror": "tasdiq",
+    "p_izoh": null,
+    "p_operation_id": "00000000-0000-4000-8000-942400000025"
+  },
+  "v": {
+    "id": 1,
+    "ok": true,
+    "holat": "approved"
+  }
+}

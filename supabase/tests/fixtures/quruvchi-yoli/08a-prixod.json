@@ -1,0 +1,32 @@
+{
+  "rpc": "t2_ombor_prixod_v3",
+  "args": {
+    "p_actor_id": 4,
+    "p_kompaniya_id": 3,
+    "p_sklad_id": 1,
+    "p_nomi": "Beton M300",
+    "p_birligi": "m3",
+    "p_miqdor": 10.2,
+    "p_sana": "2026-11-05",
+    "p_postavshik": "Sinov Yetkazuvchi",
+    "p_tur": "mat",
+    "p_izoh": null,
+    "p_sf": "SF-1",
+    "p_narx": 500000,
+    "p_nds_holati": "nds_siz",
+    "p_narx_xom": null,
+    "p_operation_id": "00000000-0000-4000-8000-975200000030"
+  },
+  "v": {
+    "ok": true,
+    "takror": false,
+    "kuzatuv": {
+      "id": 1,
+      "ok": true,
+      "code": null,
+      "takror": false
+    },
+    "harakat_id": 1,
+    "qoldiq_keyin": 10.2
+  }
+}

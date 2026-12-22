@@ -97,7 +97,7 @@ export function RahbarKartalar({ p }: { p: RahbarPanel }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7" aria-label={t('Asosiy ko‘rsatkichlar')}>
       <Karta nom={t('Portfel')} savol={t('Jami qancha ishim bor?')} holat={kartaHolati('portfel', p)} href="/admin/shartnoma-liniya"
-        ost={<>{t('Shartnomalar (QQS bilan)')}: {k.portfel.shartnoma_qqs_bilan != null ? <FmtN val={k.portfel.shartnoma_qqs_bilan} /> : t('kiritilmagan')} · {k.portfel.shartnoma_soni}</>}>
+        ost={<span data-ai-korsatkich="shartnoma_svod" data-ai-nom="Shartnoma svodi">{t('Shartnomalar (QQS bilan)')}: {k.portfel.shartnoma_qqs_bilan != null ? <FmtN val={k.portfel.shartnoma_qqs_bilan} /> : t('kiritilmagan')} · {k.portfel.shartnoma_soni}</span>}>
         <SmetaJamiJuft juft={smetaJuftlik(k.portfel.smeta, k.portfel.smeta_joriy)} kiritishYoli={{ yol: '/admin/smeta-studio' }} />
       </Karta>
       <Karta nom={t('Bajarildi (fakt)')} savol={t('Haqiqatda qancha ish bajarildi?')} holat={kartaHolati('fakt', p)} href="/admin/fakt"
@@ -129,7 +129,7 @@ export function RahbarKartalar({ p }: { p: RahbarPanel }) {
       </Karta>
       <Karta nom={t('Debitor')} savol={t('Menga kim qancha qarz va necha kundan beri?')} holat={kartaHolati('debitor', p)} href="/admin/qarzdorlik"
         ost={yosh ? <>0–30: <FmtN val={yosh.k0_30} /> · 30–60: <FmtN val={yosh.k30_60} /> · <span className={yosh.k60 > 0 ? 'text-danger' : ''}>60+: <FmtN val={yosh.k60} /></span></> : undefined}>
-        {k.debitor.qiymat == null ? <Kiritilmagan manbalar={k.debitor.manbalar_yoq} /> : <QarzSon v={k.debitor.qiymat} bosh />}
+        {k.debitor.qiymat == null ? <Kiritilmagan manbalar={k.debitor.manbalar_yoq} /> : <span data-ai-korsatkich="qarz" data-ai-nom="Buyurtmachi qarzi"><QarzSon v={k.debitor.qiymat} bosh /></span>}
       </Karta>
       <Karta nom={t('Kreditor')} savol={t('Men kimga qarzman?')} holat={kartaHolati('kreditor', p)}>
         {k.kreditor.qiymat == null ? <Kiritilmagan manbalar={k.kreditor.manbalar_yoq} /> : <b className="text-[15px]">{pul(k.kreditor.qiymat)}</b>}
@@ -220,14 +220,14 @@ const SIGNAL_NOM: Record<string, () => string> = {
 };
 
 /** To'lov yozilgan daraja + manba (M-08): shartnoma darajasidagi to'lov «kiritilmagan» deb ko'rsatilmaydi. */
-function TolovDarajaKatak({ o, sh }: { o: RahbarObyekt; sh: RahbarPanel['shartnomalar'] }) {
+function TolovDarajaKatak({ o, sh, chap = false }: { o: RahbarObyekt; sh: RahbarPanel['shartnomalar']; chap?: boolean }) {
   const d = tolovDaraja(o, sh);
   if (d.daraja === 'shartnoma') {
     return (
-      <span className="flex flex-col items-end" data-testid="tolov-shartnoma-daraja">
+      <span className={`flex flex-col ${chap ? 'items-start' : 'items-end'}`} data-testid="tolov-shartnoma-daraja">
         <FmtN val={d.summa} />
-        <span className="text-[10px] text-text-mute">{t('shartnoma darajasida')}{d.raqam ? ` · ${d.raqam}` : ''}</span>
-        <span className="text-[10px] text-text-mute">{t('manba: to‘lov taqsimoti (obyektga bo‘linmagan)')}</span>
+        <span className="text-[11px] text-text-mute">{t('shartnoma darajasida')}{d.raqam ? ` · ${d.raqam}` : ''}</span>
+        <span className="text-[11px] text-text-mute">{t('manba: to‘lov taqsimoti (obyektga bo‘linmagan)')}</span>
       </span>
     );
   }
@@ -301,7 +301,7 @@ export function ObyektlarMatritsa({ p, onTanla }: { p: RahbarPanel; onTanla?: (o
             <SummaJuft paket={o.f2} kichik kesimYoq yorliq={t('F2, QQS bilan')} />
             <Bosqichlar o={o} />
             <span className="text-[11px] text-text-dim">{t('Qarz')}: <QarzSon v={o.qarz} /></span>
-            {o.tolangan_foiz == null && <span className="text-[11px] text-text-dim">{t('To‘langan')}: <TolovDarajaKatak o={o} sh={p.shartnomalar} /></span>}
+            {o.tolangan_foiz == null && <span className="text-[11px] text-text-dim">{t('To‘langan')}: <TolovDarajaKatak o={o} sh={p.shartnomalar} chap /></span>}
           </li>
         ))}
       </ul>

@@ -1,0 +1,17 @@
+{
+  "rpc": "t2_kompaniya_yarat_v1",
+  "args": {
+    "p_actor_id": 1,
+    "p_nom": "Sinov Qurilish MChJ",
+    "p_inn": "123456789",
+    "p_telefon": null,
+    "p_operation_id": "00000000-0000-4000-8000-009300000002"
+  },
+  "v": {
+    "ok": true,
+    "kod": "SINOVQURILIS",
+    "rol": "boss",
+    "azolik_id": 2,
+    "kompaniya_id": 3
+  }
+}

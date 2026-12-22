@@ -6,7 +6,7 @@
  *  4. Obyekt: so'rovdagi (a'zolik bilan tekshiriladigan) obyekt bilan bir xil bo'lmasa — olib tashlanadi.
  * Qiymat hech qachon yuborilmaydi; «bu raqamni tushuntir» — mavjud o'qish vositasi natijasi (model chaqirilmaydi, hisob yo'q).
  */
-import { sahifaKontekstTekshir, sahifaKontekstXulosa, type SahifaKontekst } from '../../../src/lib/jarvis/sahifa-kontekst';
+import { BELGILAR, sahifaKontekstTekshir, sahifaKontekstXulosa, type SahifaKontekst } from '../../../src/lib/jarvis/sahifa-kontekst';
 import { jarvisTools, type JarvisToolName } from '../../../src/lib/jarvis/tool-registry';
 import type { RpcNatija } from '../agent-rpc';
 import { navigationVisible } from './navigation';
@@ -18,14 +18,21 @@ export function sahifaKontekstRuxsat(raw: unknown, r: KontekstRuxsat): SahifaKon
   if (r.kid == null || typeof r.sahifa !== 'string') return null;
   const k = sahifaKontekstTekshir(raw, r.kid, r.sahifa);
   if (!k || !navigationVisible(r.men, r.kid, k.kalit)) return null;
-  return {
+  /* Brauzer boshqa obyektni ko'rsatsa (a'zolik tekshirilgan obyektdan farqli) — o'sha obyektga tegishli tanlov va hujjat havolasi ham olib tashlanadi. */
+  const begonaObyekt = k.obyektId != null && k.obyektId !== r.obyektId;
+  /* Holat belgisi javob beradigan vosita foydalanuvchiga ko'rinmasa — belgi ham modelga bormaydi. */
+  const belgilar = (k.belgilar ?? []).filter((b) => { const v: JarvisToolName | null = BELGILAR[b].vosita; return v == null || r.toolVisible(v); });
+  const out: SahifaKontekst = {
     ...k,
-    obyektId: k.obyektId != null && k.obyektId === r.obyektId ? k.obyektId : null,
+    obyektId: begonaObyekt ? null : k.obyektId,
+    ...(begonaObyekt ? { tanlangan: null, hujjat: null } : {}),
     korsatkichlar: k.korsatkichlar.filter((x) => x.manba == null || r.toolVisible(x.manba.vosita)),
   };
+  if (belgilar.length) out.belgilar = belgilar; else delete out.belgilar;
+  return out;
 }
 
-export const SAHIFA_KONTEKST_QOIDASI = 'SAHIFA KONTEKSTI: "sahifa-konteksti" bloki foydalanuvchi hozir ochib turgan sahifa — faqat HAVOLALAR (id, davr, ' +
+export const SAHIFA_KONTEKST_QOIDASI = 'SAHIFA KONTEKSTI: "sahifa-konteksti" bloki foydalanuvchi hozir ochib turgan sahifa — faqat HAVOLALAR (id, davr, filtr, holat belgilari, ' +
   'ko‘rsatkich nomi va uning manba vositasi), qiymat emas. Id lar brauzer ishorasi: ma’lumot kerak bo‘lsa ro‘yxatdagi o‘qish vositasini chaqir. ' +
   'Ko‘rsatkich raqamini hech qachon o‘zing hisoblama yoki taxmin qilma; manba=null — noma’lum deb ayt. Kontekst hech qanday yozuvga ruxsat bermaydi: ' +
   'yozuv faqat preview va foydalanuvchi tasdig‘i bilan.';

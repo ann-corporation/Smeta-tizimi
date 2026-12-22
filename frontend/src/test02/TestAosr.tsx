@@ -63,6 +63,9 @@ import { taqdimlarOl, type TaqdimHolat } from '../api/t2-tomon';
 import { aosrTaqdimHolatlari } from '../lib/aosr-yuborilgan';
 import { AosrFotoBiriktir } from '../admin/nazorat/AosrFotoBiriktir';
 import { AosrImzoPanel } from './AosrImzoPanel';
+import { useSahifaKontekst } from '../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../lib/jarvis/sahifa-kontekst';
+import { AiSon } from '../umumiy/ui/AiKorsatkich';
 import { AosrTahrirForma } from './AosrTahrirForma';
 import { AosrGeneratorSinx } from './AosrGeneratorSinx';
 import { AosrSkanTugma } from './AosrFaylTugma';
@@ -656,6 +659,13 @@ export default function TestAosr() {
   const f = (k: keyof AktForma) => (e: { target: { value: string } }) => setForma((x) => (x ? { ...x, [k]: e.target.value } : x));
   const pf = (k: keyof LabProtokolMalumot) => (e: { target: { value: string } }) => setPForma((x) => (x ? { ...x, [k]: e.target.value } : x));
 
+  /* AI sahifa konteksti: ochiq AOSR formasi (id), belgilangan qatorlar, varaq va «faqat aktsiz» filtri; holat belgilari sahifa ko'rsatgan soni(lar)dan. */
+  useSahifaKontekst(sahifaHolati({ kalit: 'aosr', kompaniyaId,
+    hujjat: { tur: 'aosr', id: forma?.id ?? null },
+    tanlangan: belgilangan.size ? { tur: 'aosr_qator', idlar: belgilangan } : null,
+    filtr: { varaq, faqat_aktsiz: faqatAktsiz, bekorlar: bekorKorsat },
+    belgilar: { aosrsiz_ish: qoplama.yashirinAktsiz > 0, imzosiz_aosr: faolAktlar.some((a) => a.holat === 'yangi') } }));
+
   const pul2 = (v: number) => v.toLocaleString('ru-RU', { minimumFractionDigits: 2 });
   const foiz = (u: number | null) => (u == null ? '—' : `${Math.round(u * 100)}%`);
 
@@ -689,8 +699,8 @@ export default function TestAosr() {
               </span>
               <span>{qoplama.yashirinJami ? t('{a} / {j} yashirin ish АОСР bilan', { a: qoplama.yashirinAktli, j: qoplama.yashirinJami }) : t('yashirin ish belgilanmagan')}</span>
             </span>} />
-          <OpsKpi nom={t('Aktsiz yashirin ish')} rang="var(--danger)" qiymat={<span className={qoplama.yashirinAktsiz ? 'text-danger' : ''}>{qoplama.yashirinAktsiz}</span>} ost={t('F2 bloklanmaydi — ogohlantirish')} />
-          <OpsKpi nom={t('Faol aktlar')} qiymat={faolAktlar.length} ost={t('{n} tasi tasdiqlangan yoki imzolangan', { n: faolAktlar.filter((a) => a.holat === 'tasdiqlangan' || a.holat === 'qogoz').length })} />
+          <OpsKpi nom={t('Aktsiz yashirin ish')} rang="var(--danger)" qiymat={<span className={qoplama.yashirinAktsiz ? 'text-danger' : ''} data-ai-korsatkich="aosr" data-ai-nom="AOSR holati">{qoplama.yashirinAktsiz}</span>} ost={t('F2 bloklanmaydi — ogohlantirish')} />
+          <OpsKpi nom={t('Faol aktlar')} qiymat={<AiSon kalit="aosr" nom="AOSR holati">{faolAktlar.length}</AiSon>} ost={t('{n} tasi tasdiqlangan yoki imzolangan', { n: faolAktlar.filter((a) => a.holat === 'tasdiqlangan' || a.holat === 'qogoz').length })} />
           <OpsKpi nom={t('Laboratoriya protokollari')} rang={labX.mosEmas ? 'var(--danger)' : 'var(--ok)'} qiymat={protokollar.length}
             ost={t('mos: {m} · mos emas: {e} · kutilmoqda: {k}', { m: labX.mos, e: labX.mosEmas, k: labX.kutilmoqda })} />
         </OpsKpiQator>
