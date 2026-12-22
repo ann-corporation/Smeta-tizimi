@@ -98,7 +98,11 @@ export type SignalGuruhi = { sahifa: string; tur: string; soni: number; kompaniy
 export type MuhitQoidasi = { doira: 'yadro' | 'global' | 'company'; kod: string; matn: string; versiya: number };
 export type MuhitKorinishi = { qoidalar: MuhitQoidasi[]; manbalar: Array<{ domen: string; nom: string }> };
 
-export const markazOl = () => agentOqi<Markaz>('markaz', null);
+/** Chegara tekshiruvi: pult `kompaniyalar` ni massiv sifatida ishlatadi — yo'q bo'lsa sahifa yiqilmaydi, oddiy xato qaytadi. */
+export const markazOl = async (): Promise<AgentJavob<Markaz>> => {
+  const r = await agentOqi<Markaz>('markaz', null);
+  return r.ok && !(r.natija && Array.isArray(r.natija.kompaniyalar)) ? { ok: false, error: 'Noto‘g‘ri javob' } : r;
+};
 export const sarfHisobotiOl = (k: number) => agentOqi<SarfHisoboti>('hisobot', k);
 export const kompaniyaSozlamaOl = (k: number) => agentOqi<KompaniyaSozlama>('kompaniya_sozlama', k);
 export const kompaniyaSozlamaSaqla = (k: number, p: { aiYoqilgan: boolean; tokenLimit: number | null; kuzatuvRuxsat: boolean }) =>

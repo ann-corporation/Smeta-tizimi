@@ -68,8 +68,51 @@ export async function tomonOqi<T>(bolim: string, kompaniyaId: number, params: Re
   for (const [k, v] of Object.entries(params)) if (v != null && v !== '') q.set(k, String(v));
   const d = await chaqir('/api/tomon?' + q.toString(), { credentials: 'same-origin' } as RequestInit);
   if (d.ok === false) return { ok: false, error: d.error || 'Xato', code: d.code };
-  return { ok: true, natija: ('natija' in d ? d.natija : d) as T };
+  const natija = 'natija' in d ? d.natija : d;
+  const tekshir = TOMON_SHAKL[bolim];
+  if (tekshir && !tekshir(natija, params)) return { ok: false, error: 'Noto‘g‘ri javob' };
+  return { ok: true, natija: natija as T };
 }
+
+const _obj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const _arr = (x: unknown) => Array.isArray(x);
+const _kalit = (...k: string[]) => (n: unknown) => _obj(n) && k.every((x) => _arr(n[x]));
+/**
+ * Chegara tekshiruvi (qoida 16): sahifa massiv sifatida ishlatadigan maydonlar. Shakl noto'g'ri bo'lsa
+ * (masalan faqat `{ ok: true }`) sahifa yiqilmaydi — oddiy `{ ok:false, error }` qaytadi. Ixtiyoriy maydonlar tekshirilmaydi.
+ */
+export const TOMON_SHAKL: Record<string, (n: unknown, p: Record<string, unknown>) => boolean> = {
+  aloqalar: _arr, resurslar: _arr, taqdimlar: _arr, obyektlar: _arr, murojaatlar: _arr, murojaat_turlari: _arr, tolovlar: _arr, tekshiruvlar: _arr, ichki_navbat: _arr,
+  aloqa: (n) => _kalit('berilgan', 'olingan', 'hodisalar')(n),
+  taqdim: (n) => _kalit('qatorlar', 'hodisalar')(n) && _obj((n as Record<string, unknown>).taqdim),
+  murojaat: (n) => _kalit('hujjatlar', 'hodisalar')(n) && _obj((n as Record<string, unknown>).murojaat),
+  bugun: (n) => _kalit('obyektlar')(n) && _obj((n as Record<string, unknown>).kutayotgan),
+  izohlar: _kalit('izohlar'),
+  nazorat_tayinlar: _kalit('bergan', 'olgan', 'xodimlar', 'kim_tekshiradi'),
+  tomon_qidir: _kalit('odamlar', 'tashkilotlar'),
+  katalog: _kalit('qatorlar'),
+  faoliyat: _kalit('yonalishlar', 'faoliyat'),
+  nazorat_uy: (n) => _kalit('obyektlar')(n) && _obj((n as Record<string, unknown>).jami),
+  tekshiruv: (n) => _kalit('fotolar', 'predpisaniyalar')(n) && _obj((n as Record<string, unknown>).tekshiruv),
+  aosr_korik: _kalit('protokollar', 'fotolar', 'ishlar'),
+  f2_tekshiruv: (n) => _kalit('muammolar')(n) && _obj((n as Record<string, unknown>).xulosa),
+  aosr_qamrov: (n) => _kalit('qatorlar')(n) && _obj((n as Record<string, unknown>).xulosa),
+  aosr_remarklar: _kalit('remarklar'),
+  nazorat_aosr_stol: (n) => _kalit('qatorlar')(n) && _obj((n as Record<string, unknown>).jami),
+  eslatmalar: _kalit('eslatmalar'),
+  f2_eslatma_bayroq: _kalit('eslatmalar'),
+  imzochilar: _kalit('imzochilar'),
+  sub_ishlarim: _kalit('ishlar'),
+  sub_boshqaruv: _kalit('topshiriqlar'),
+  sub_aktlar: _kalit('aktlar'),
+  sub_tolov: _kalit('aktlar'),
+  sub_akt: (n) => _kalit('qatorlar', 'hodisalar')(n) && _obj((n as Record<string, unknown>).akt),
+  sub_oy_xulosa: _kalit('aktlar', 'subpudratchilar'),
+  // Ikki shakl: ro'yxat (parametrsiz) yoki bitta ijara tafsiloti (ijara_id bilan).
+  texnika_ijaralar: (n, p) => (p.ijara_id != null ? _kalit('kunlar', 'aktlar')(n) && _obj((n as Record<string, unknown>).ijara) : _kalit('ijaralar')(n)),
+  // Ikki shakl: sub_akt_id bilan — bitta aktning qatorlari; usiz — aktlar ro'yxati.
+  sub_kun_navbat: (n, p) => (p.sub_akt_id != null ? _kalit('qatorlar')(n) : _kalit('aktlar')(n)),
+};
 
 export async function tomonYoz<T = Record<string, unknown>>(amal: string, kompaniyaId: number, yuk: Record<string, unknown> = {}): Promise<TomonJavob<T>> {
   const d = await chaqir('/api/tomon', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal, kompaniya_id: kompaniyaId, ...yuk }) } as RequestInit);
