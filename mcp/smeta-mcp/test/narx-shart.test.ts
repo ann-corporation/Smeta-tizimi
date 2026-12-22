@@ -44,11 +44,11 @@ describe('shartnoma_boshqar narx_shart', () => {
   });
   it('dry_run:false — COMMIT; mavjud versiya bazadan olinadi; aniq kutilgan_versiya ustun', async () => {
     const { mu, h } = mockMuhit(baza({ versiya: 3 }));
-    expect((await toolChaqir(shartnomaBoshqar, mu, { amal: 'narx_shart', kompaniya_id: 2, shartnoma_id: 5, narx_shart: { rejim: 'haqiqiy_xarajat' }, dry_run: false })).isError).toBeFalsy();
+    expect((await toolChaqir(shartnomaBoshqar, mu, { amal: 'narx_shart', kompaniya_id: 2, shartnoma_id: 5, narx_shart: { rejim: 'haqiqiy_xarajat' }, dry_run: false, tasdiq: true })).isError).toBeFalsy();
     expect(rpcSorov(h, 't2_shartnoma_narx_shart_saqla_v1')!.params).toContain(3);
     expect(h.sorovlar.some((x) => /^COMMIT/.test(x.sql))).toBe(true);
     const k = mockMuhit(baza({ versiya: 3 }));
-    await toolChaqir(shartnomaBoshqar, k.mu, { amal: 'narx_shart', kompaniya_id: 2, shartnoma_id: 5, narx_shart: { rejim: 'nomalum' }, kutilgan_versiya: 7, dry_run: false });
+    await toolChaqir(shartnomaBoshqar, k.mu, { amal: 'narx_shart', kompaniya_id: 2, shartnoma_id: 5, narx_shart: { rejim: 'nomalum' }, kutilgan_versiya: 7, dry_run: false, tasdiq: true });
     expect(rpcSorov(k.h, 't2_shartnoma_narx_shart_saqla_v1')!.params).toContain(7);
   });
   it('majburiy maydonlar, noto\'g\'ri rejim va begona shartnoma rad etiladi', async () => {
@@ -61,10 +61,10 @@ describe('shartnoma_boshqar narx_shart', () => {
   });
   it('financial.write yo\'q => RUXSAT_YOQ (document.write yetarli emas); RPC {ok:false} xato bo\'lib chiqadi', async () => {
     const { mu } = mockMuhit(baza({ ruxsat: (p) => p === 'document.write' }));
-    const r = await toolChaqir(shartnomaBoshqar, mu, { amal: 'narx_shart', kompaniya_id: 2, shartnoma_id: 5, narx_shart: { rejim: 'qatiy' }, dry_run: false });
+    const r = await toolChaqir(shartnomaBoshqar, mu, { amal: 'narx_shart', kompaniya_id: 2, shartnoma_id: 5, narx_shart: { rejim: 'qatiy' }, dry_run: false, tasdiq: true });
     expect(r.isError).toBe(true); expect(r.content[0]?.text).toMatch(/RUXSAT_YOQ.*financial\.write/);
     const c = mockMuhit(baza({ saqla: { ok: false, code: 'VERSION_CONFLICT', bordagi_versiya: 4 } }));
-    const x = await toolChaqir(shartnomaBoshqar, c.mu, { amal: 'narx_shart', kompaniya_id: 2, shartnoma_id: 5, narx_shart: { rejim: 'qatiy' }, dry_run: false });
+    const x = await toolChaqir(shartnomaBoshqar, c.mu, { amal: 'narx_shart', kompaniya_id: 2, shartnoma_id: 5, narx_shart: { rejim: 'qatiy' }, dry_run: false, tasdiq: true });
     expect(x.isError).toBe(true); expect(x.content[0]?.text).toMatch(/VERSION_CONFLICT/);
   });
   it('boshqa amallar document.write bilan ishlashda davom etadi (regressiya)', async () => {
