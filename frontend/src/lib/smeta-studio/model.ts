@@ -96,7 +96,9 @@ export type EstimateDoc = {
   /** Named volumes of this estimate (Ф1, Ф2 …), each a formula; a work's volume cell may refer to them. Absent = none. */
   volumes?: NamedVolume[];
 };
-export type NamedVolume = { name: string; formula: string };
+/** `source`: where the number came from (drawing takeoff: drawing, page, revision, measurement) so the quantity can be proven later. */
+export type VolumeSource = { sxema: string; toplamId: number; revizyaId: number; revizya: number; sahifa: number; olchovId: string; marka?: string; varaq?: string };
+export type NamedVolume = { name: string; formula: string; source?: VolumeSource };
 
 export function emptyDoc(draftId: string, currency = 'UZS'): EstimateDoc {
   return { schema: STUDIO_SCHEMA, draftId, currency,

@@ -1,0 +1,118 @@
+{
+  "AI vaqtincha o‘chirilgan. Uni platforma administratori yoqadi.": {
+    "ru": "ИИ временно отключён. Включить его может администратор платформы.",
+    "en": "AI is temporarily turned off. The platform administrator can turn it back on."
+  },
+  "Kompaniya administratori AI ni o‘chirgan. Yoqish uchun administratorga murojaat qiling (Sozlamalar → AI).": {
+    "ru": "Администратор компании отключил ИИ. Чтобы включить, обратитесь к администратору (Настройки → ИИ).",
+    "en": "The company administrator turned AI off. Ask the administrator to turn it on (Settings → AI)."
+  },
+  "Boshqa bo‘limlar odatdagidek ishlaydi.": {
+    "ru": "Остальные разделы работают как обычно.",
+    "en": "All other sections work as usual."
+  },
+  "AI o‘chirgichi (platforma)": {
+    "ru": "Выключатель ИИ (платформа)",
+    "en": "AI switch (platform)"
+  },
+  "AI o‘chirgichi (kompaniya)": {
+    "ru": "Выключатель ИИ (компания)",
+    "en": "AI switch (company)"
+  },
+  "AI hamma uchun o‘chirilgan": {
+    "ru": "ИИ отключён для всех",
+    "en": "AI is off for everyone"
+  },
+  "AI kompaniyada o‘chirilgan": {
+    "ru": "ИИ в компании отключён",
+    "en": "AI is off in the company"
+  },
+  "AI hamma uchun yoqilgan": {
+    "ru": "ИИ включён для всех",
+    "en": "AI is on for everyone"
+  },
+  "AI kompaniyada yoqilgan": {
+    "ru": "ИИ в компании включён",
+    "en": "AI is on in the company"
+  },
+  "Provayder nosozligi, nazoratsiz sarf yoki hodisada barcha pullik AI chaqiruvlarini bir zumda to‘xtatadi.": {
+    "ru": "При сбое провайдера, неконтролируемых расходах или инциденте мгновенно останавливает все платные вызовы ИИ.",
+    "en": "Instantly stops every paid AI call during a provider outage, runaway spend or an incident."
+  },
+  "O‘chirsangiz, kompaniyada hech kim AI dan foydalana olmaydi va token sarflanmaydi.": {
+    "ru": "Если отключить, в компании никто не сможет пользоваться ИИ, токены расходоваться не будут.",
+    "en": "If you turn it off, nobody in the company can use AI and no tokens are spent."
+  },
+  "AI ni yoqish": {
+    "ru": "Включить ИИ",
+    "en": "Turn AI on"
+  },
+  "AI ni o‘chirish": {
+    "ru": "Отключить ИИ",
+    "en": "Turn AI off"
+  },
+  "Faqat platforma administratori o‘zgartira oladi.": {
+    "ru": "Изменить может только администратор платформы.",
+    "en": "Only the platform administrator can change this."
+  },
+  "Faqat kompaniya administratori o‘zgartira oladi.": {
+    "ru": "Изменить может только администратор компании.",
+    "en": "Only the company administrator can change this."
+  },
+  "Platforma AI ni hamma uchun o‘chirgan — uni faqat platforma administratori yoqadi. Kompaniya o‘chirgichi alohida saqlanadi.": {
+    "ru": "Платформа отключила ИИ для всех — включить его может только администратор платформы. Выключатель компании хранится отдельно.",
+    "en": "The platform has turned AI off for everyone — only the platform administrator can turn it on. The company switch is kept separately."
+  },
+  "Kim o‘chirgan": {
+    "ru": "Кто отключил",
+    "en": "Turned off by"
+  },
+  "O‘zgarishlar tarixi": {
+    "ru": "История изменений",
+    "en": "Change history"
+  },
+  "Yoqildi": {
+    "ru": "Включено",
+    "en": "Turned on"
+  },
+  "AI o‘chirildi": {
+    "ru": "ИИ отключён",
+    "en": "AI turned off"
+  },
+  "AI yoqildi": {
+    "ru": "ИИ включён",
+    "en": "AI turned on"
+  },
+  "Hamma kompaniyalarda AI darhol to‘xtaydi: Jarvis, AI tugmalari va fon ishchilar javob bermaydi, token sarflanmaydi va provayderga so‘rov ketmaydi. AI dan boshqa hamma narsa odatdagidek ishlaydi.": {
+    "ru": "ИИ немедленно остановится во всех компаниях: Джарвис, кнопки ИИ и фоновые работники не отвечают, токены не расходуются, запросы провайдеру не отправляются. Всё, кроме ИИ, работает как обычно.",
+    "en": "AI stops at once in every company: Jarvis, AI buttons and background workers stop answering, no tokens are spent and no request goes to the provider. Everything except AI keeps working."
+  },
+  "Kompaniyangizda hech kim AI dan foydalana olmaydi: Jarvis va AI tugmalari «AI o‘chirilgan» deb javob beradi, token sarflanmaydi. AI dan boshqa hamma narsa ishlaydi. Istalgan vaqt yoqishingiz mumkin.": {
+    "ru": "В вашей компании никто не сможет пользоваться ИИ: Джарвис и кнопки ИИ ответят «ИИ отключён», токены не расходуются. Всё, кроме ИИ, работает. Включить можно в любой момент.",
+    "en": "Nobody in your company can use AI: Jarvis and AI buttons will answer “AI is turned off” and no tokens are spent. Everything except AI keeps working. You can turn it on any time."
+  },
+  "AI hamma kompaniyalar uchun yana ishlaydi va tokenlar yana sarflanadi (o‘z o‘chirgichini yoqmagan kompaniyalarda).": {
+    "ru": "ИИ снова заработает для всех компаний и токены снова будут расходоваться (кроме компаний со своим включённым выключателем).",
+    "en": "AI works again for all companies and tokens are spent again (except companies that turned their own switch off)."
+  },
+  "Kompaniyangizda AI yana ishlaydi va tokenlar yana sarflanadi.": {
+    "ru": "ИИ в вашей компании снова заработает и токены снова будут расходоваться.",
+    "en": "AI will work again in your company and tokens will be spent again."
+  },
+  "AI ni hamma uchun o‘chirasizmi?": {
+    "ru": "Отключить ИИ для всех?",
+    "en": "Turn AI off for everyone?"
+  },
+  "Kompaniyada AI ni o‘chirasizmi?": {
+    "ru": "Отключить ИИ в компании?",
+    "en": "Turn AI off in the company?"
+  },
+  "AI ni yoqasizmi?": {
+    "ru": "Включить ИИ?",
+    "en": "Turn AI on?"
+  },
+  "Sabab (majburiy, kamida 5 belgi)": {
+    "ru": "Причина (обязательно, не менее 5 символов)",
+    "en": "Reason (required, at least 5 characters)"
+  }
+}
