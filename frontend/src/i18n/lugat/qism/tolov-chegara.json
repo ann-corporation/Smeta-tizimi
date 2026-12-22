@@ -1,0 +1,15 @@
+{
+  "Diqqat: {x}": { "ru": "Внимание: {x}", "en": "Heads up: {x}" },
+  "Qarz {q}, siz {s} kiritayapsiz — saqlash mumkin, lekin summani tekshiring": {
+    "ru": "Долг {q}, вы вводите {s} — сохранить можно, но проверьте сумму",
+    "en": "Debt {q}, you are entering {s} — you can still save, but check the amount"
+  },
+  "Qoldiq {q}, siz {s} kiritdingiz ({o} ortiqcha)": {
+    "ru": "Остаток {q}, вы внесли {s} (лишние {o})",
+    "en": "Remaining {q}, you entered {s} ({o} over)"
+  },
+  "xuddi shunday to‘lov (bir xil summa va sana) allaqachon yozilgan": {
+    "ru": "такой же платёж (та же сумма и дата) уже записан",
+    "en": "an identical payment (same amount and date) is already recorded"
+  }
+}
