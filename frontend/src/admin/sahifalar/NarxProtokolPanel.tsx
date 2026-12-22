@@ -18,7 +18,8 @@ import { manbaRekviziti } from '../../lib/narx-asoslash-export';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { diskJoy } from '../../lib/disk-joy';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
-import { narxProtokolXlsx, protokolNomzodlari } from '../../lib/narx-protokol-hujjat';
+import { narxProtokolXlsx } from '../../lib/narx-protokol-hujjat';
+import { dalilProtokolNomzodlari, dalilsizTavsiyalarSoni } from '../../lib/narx-dalil/dalil-protokol';
 import type { ImzoNomlar } from '../../lib/hujjat-yozuvchi';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
@@ -52,12 +53,12 @@ export function NarxProtokolPanel(p: { kompaniyaId: number; obyektId: number; ob
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void yukla(); }, [p.obyektId]);
 
-  const nomzodlar = useMemo(() => protokolNomzodlari(
-    p.dalillar.map((d) => ({ qator_id: d.qator_id, kat: d.kat, kod: d.kod, nom: d.nom, birlik: d.birlik, smeta_narx: d.hozirgi_narx ?? d.smeta_narx, manba_narx: d.manba_narx, izoh: `${NARX_MANBA_TUR_NOMI[d.manba_tur]}: ${manbaRekviziti(d)}` })),
-    p.takliflar.map((n) => { const x = n.tavsiya; return { qator_id: n.qator_id, kat: n.kat, kod: x.kod, nom: x.nom, birlik: x.birlik, smeta_narx: n.smeta_narx, manba_narx: x.manba_narx, manba_qator_id: x.manba_qator_id,
-      izoh: `${NARX_MANBA_TUR_NOMI[x.manba_tur]}: ${manbaRekviziti({ manba_nom: x.manba_nom, manba_raqam: x.manba_raqam, manba_sana: x.manba_sana, yetkazuvchi: x.yetkazuvchi, yetkazuvchi_inn: null, yil: x.yil, kvartal: x.kvartal, region: x.region, nds_holati: x.nds_holati, ishlab_chiqaruvchi: x.ishlab_chiqaruvchi, nds_izoh: x.nds_izoh })}` }; }),
-    band,
-  ), [p.dalillar, p.takliflar, band]);
+  /* WP-12: protokolga FAQAT dalili bor qator kiradi; narx QQS siz (QQS bilan bo'lsa avtomatik ajratiladi); QQS belgisi yo'q narx kirmaydi. */
+  const { nomzodlar, rad } = useMemo(() => {
+    const r = dalilProtokolNomzodlari(p.dalillar, band);
+    return { nomzodlar: r.nomzodlar.map((n) => { const d = p.dalillar.find((x) => x.qator_id === n.qator_id); return d ? { ...n, izoh: `${NARX_MANBA_TUR_NOMI[d.manba_tur]}: ${manbaRekviziti(d)}; ${n.izoh}` } : n; }), rad: r.rad };
+  }, [p.dalillar, band]);
+  const dalilsizTavsiya = useMemo(() => dalilsizTavsiyalarSoni(p.takliflar.map((n) => n.qator_id), new Set(p.dalillar.map((d) => d.qator_id))), [p.takliflar, p.dalillar]);
 
   const hujjat = async (pr: Pick<NarxProtokol, 'id' | 'raqam' | 'sana'>) => {
     const q = await narxProtokolQatorlariOl(p.obyektId, pr.id);
@@ -115,6 +116,8 @@ export function NarxProtokolPanel(p: { kompaniyaId: number; obyektId: number; ob
             <FileSpreadsheet size={13} /> {t('Protokol tuzish ({n})', { n: tanlov.size })}
           </button>
         </div>
+        {dalilsizTavsiya > 0 && <p role="status" className="text-[11.5px] text-warning">{t('{n} ta qator dalilsiz — protokolga kirmaydi. Avval «Takliflar» varag‘ida dalil bog‘lang.', { n: dalilsizTavsiya })}</p>}
+        {rad.length > 0 && <p role="status" className="text-[11.5px] text-warning">{t('{n} ta qator protokolga kirmadi: manba narxida QQS belgisi yo‘q yoki narx yo‘q (taxmin qilinmaydi).', { n: rad.length })}</p>}
         <div className="max-h-[420px] overflow-auto rounded-lg border">
           <table className="w-full min-w-[900px] text-xs">
             <thead className="sticky top-0 bg-surface text-text-dim"><tr className="text-left">
