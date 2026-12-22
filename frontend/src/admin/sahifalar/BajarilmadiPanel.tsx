@@ -13,6 +13,8 @@ import { t } from '../../i18n/til';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { Info } from 'lucide-react';
 import { bugunToshkent } from '../../lib/aosr-sana';
+import { HujjatTugma } from '../hujjat-boshqa/HujjatTugma';
+import { bajarilmadiHujjatTayyorla } from '../../lib/hujjat-boshqa/tayyorlash';
 
 const BARG = new Set(['bl', 'rs', 'mat', 'ob']);
 const sabNom = (k: string) => BAJARILMADI_SABABLAR.find((s) => s.kod === k)?.nom ?? k;
@@ -141,7 +143,7 @@ export function BajarilmadiPanel({ kompaniyaId, obyektId, obyektNomi, qatorlar, 
               <td className="fz-c-num"><FmtN val={x.bajarilmagan_hajm} /> {x.birlik ?? ''}</td>
               <td>{t(sabNom(x.sabab_kod))}{x.sabab_izoh ? ` — ${x.sabab_izoh}` : ''}{x.hujjat_nom ? ` · ${x.hujjat_nom}` : ''}</td>
               <td>{x.sana}</td><td>{x.kim ?? '—'}</td>
-              <td><button type="button" disabled={band} onClick={() => void bekor(x)} className="fz-btn fz-btn--sm">{t('Bekor qilish')}</button></td>
+              <td className="flex flex-wrap gap-1"><HujjatTugma kalit="bajarilmadi_akti" kid={kompaniyaId} obyektId={obyektId} sabab={`Акт о невыполнении ${x.id}`} yorliq={t('Akt')} tayyorla={() => bajarilmadiHujjatTayyorla(kompaniyaId, obyektId, x, obyektNomi)} /><button type="button" disabled={band} onClick={() => void bekor(x)} className="fz-btn fz-btn--sm">{t('Bekor qilish')}</button></td>
             </tr>))}</tbody>
         </table></div>
       )}

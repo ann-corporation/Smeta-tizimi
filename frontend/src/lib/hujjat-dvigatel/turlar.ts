@@ -13,6 +13,7 @@ export type HujjatKalit =
   | 'loyiha_smeta_fakt' | 'lab_protokol' | 'predpisaniya' | 'akt_osvidetelstvovaniya' | 'soprovod_xat' | 'yakuniy_qabul' | 'zayavka' | 'sub_akt'
   | 'nuqson_dalolatnoma' | 'namuna_akti' | 'taklif_solishtirma'
   | 'akt_sverka' | 'naryad' | 'ish_haqi_vedomost' | 'kalendar_reja'
+  | 'tolov_topshiriqnoma' | 'shartnoma_ds' | 'zamena_akti' | 'bajarilmadi_akti' | 'esm7' | 'sotuv_akt'
   | 'm4' | 'm11' | 'm15' | 'spisaniya_akti' | 'buyurtma';
 
 /** Tomon rollari (t2_yonalish / hujjat-aylanish zanjir kalitlari bilan bir xil). */
