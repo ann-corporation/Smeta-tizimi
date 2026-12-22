@@ -5,6 +5,7 @@
  */
 import { tomonOqi, tomonYoz } from './t2-tomon';
 import { yangiOperationId } from './supabase';
+import { zanjirTekshir, type Zanjir } from '../lib/subpudratchi/zanjir';
 
 export type SubAktHolat = 'qoralama' | 'yuborilgan' | 'qabul' | 'tuzatish' | 'bekor';
 
@@ -53,6 +54,13 @@ export const subBoshqaruvOl = (k: number, obyektId: number) => tomonOqi<{ topshi
 export const subAktlarOl = (k: number, yonalish: 'kelgan' | 'yuborilgan') => tomonOqi<{ aktlar: SubAktQisqa[] }>('sub_aktlar', k, { yonalish });
 export const subAktTafsilotOl = (k: number, aktId: number) => tomonOqi<SubAktTafsilot>('sub_akt', k, { sub_akt_id: aktId });
 export const subTolovOl = (k: number) => tomonOqi<{ aktlar: SubTolovQator[] }>('sub_tolov', k);
+
+/** Subpudrat zanjiri (20270212011300): bitta aloqa bo'yicha aktor ko'ra oladigan bog'inlar. Javob chegarada tekshiriladi (shakl xato -> ok:false). */
+export async function subZanjirOl(k: number, aloqaId: number): Promise<{ ok: true; natija: Zanjir } | { ok: false; error: string; code?: string }> {
+  const r = await tomonOqi<unknown>('sub_zanjir', k, { aloqa_id: aloqaId });
+  if (!r.ok) return r;
+  try { return { ok: true, natija: zanjirTekshir(r.natija) }; } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+}
 
 export const subTopshir = (k: number, p: { aloqaId: number; obyektId: number; qatorlar?: TopshirishQatori[]; bolimId?: number | null; shartnomaId?: number | null; qqsFoiz?: number | null; umumiySumma?: number | null }) =>
   tomonYoz<{ yangi: number; yangilandi: number; grant_yaratildi: boolean }>('sub_topshir', k, {
