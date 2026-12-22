@@ -19,6 +19,7 @@ import { usePortfelUstamali } from '../../umumiy/ui/usePortfelUstamali';
 import { HisobMeterIxcham, ShartnomaZanjir, ZanjirKpi } from '../../components/shartnoma-liniya/ShartnomaZanjir';
 import { ShartnomaHujjatlar } from '../../components/shartnoma-liniya/ShartnomaHujjatlar';
 import { ShartnomaNarxShart } from '../../components/shartnoma-liniya/ShartnomaNarxShart';
+import { ShartnomaTuzish } from '../../components/shartnoma-liniya/ShartnomaTuzish';
 import { raqamTozala } from '../../lib/raqam-belgi';
 import { ArxivTugma } from '../../components/arxiv/ArxivTugma';
 
@@ -50,6 +51,8 @@ export function ShartnomaLiniya() {
   }, [liniya]);
   const [saqlanmoqda, setSaqlanmoqda] = useState(false);
   const [obQidir, setObQidir] = useState('');
+  /** «Shartnoma tuzish» fayl biriktirgach asl hujjatlar ro'yxati qayta o'qiladi. */
+  const [hujjatKalit, setHujjatKalit] = useState(0);
   // Ochiq shartnoma obyektlarining smeta qiymati — USTAMALI (ИТОГО-4, QQS siz) va QQS bilan: shartnoma summasi (QQS siz)
   // aynan ИТОГО-4 bilan solishtiriladi (avval to'g'ri xarajat bilan solishtirilardi — baza mos emas edi).
   const shaklObyektlar = useMemo(() => (shakl?.obyektlar ?? []).map((obyektId) => ({ obyektId, shartnomaId: shakl?.id ?? null })), [shakl?.obyektlar, shakl?.id]);
@@ -173,7 +176,8 @@ export function ShartnomaLiniya() {
         </header>
         <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4">
           {s.id != null && svod?.get(s.id) && <ShartnomaZanjir sv={svod.get(s.id)!} />}
-          {s.id != null && <ShartnomaHujjatlar kompaniyaId={kid} shartnomaId={s.id} />}
+          {s.id != null && <ShartnomaTuzish key={`tuz-${s.id}`} kompaniyaId={kid} shartnomaId={s.id} onBiriktirildi={() => setHujjatKalit((n) => n + 1)} />}
+          {s.id != null && <ShartnomaHujjatlar key={`huj-${s.id}-${hujjatKalit}`} kompaniyaId={kid} shartnomaId={s.id} />}
           {s.id != null && <ShartnomaNarxShart kompaniyaId={kid} shartnomaId={s.id} />}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label><span className={yorliq}>{tr('Loyiha')} *</span>
