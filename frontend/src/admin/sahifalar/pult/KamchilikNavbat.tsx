@@ -22,9 +22,11 @@ export function KamchilikNavbat() {
 
   const yukla = useCallback(async () => {
     const r = await boshqaruvOqi<Royxat>('kamchilik', { holat, ogirlik, modul: modul.trim().toLowerCase() });
-    if (r.ok) { setD(r.natija); setXato(null); } else setXato(r.error);
+    // Chegarada tekshiruv: javob shakli kutilgandek bo'lmasa sahifa yiqilmaydi, xato ko'rsatiladi.
+    if (r.ok && r.natija && Array.isArray(r.natija.qatorlar)) { setD({ qatorlar: r.natija.qatorlar, soni: r.natija.soni ?? {} }); setXato(null); }
+    else setXato(r.ok ? t('Noto‘g‘ri javob') : r.error);
     const s = await boshqaruvOqi<KamchilikSozlamaQator[]>('kamchilik_sozlama');
-    if (s.ok) setSozlama(s.natija);
+    if (s.ok && Array.isArray(s.natija)) setSozlama(s.natija);
   }, [holat, ogirlik, modul]);
   useEffect(() => { void yukla(); }, [yukla]);
 

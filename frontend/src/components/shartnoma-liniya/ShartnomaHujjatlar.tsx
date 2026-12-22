@@ -18,6 +18,7 @@ import {
 import { hajmKorinish, joriySumma, sanaKorinish } from '../../lib/shartnoma-hujjat-korinish';
 import { raqamTozala } from '../../lib/raqam-belgi';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
+import { TanlovMaydoni } from '../../umumiy/ui/TanlovMaydoni';
 
 const QABUL = '.pdf,.jpg,.jpeg,.png,.tif,.tiff,.doc,.docx,.xls,.xlsx,application/pdf,image/*';
 
@@ -26,6 +27,7 @@ export function ShartnomaHujjatlar({ kompaniyaId, shartnomaId }: { kompaniyaId: 
   const [xato, setXato] = useState<string | null>(null);
   const [band, setBand] = useState(false);
   const [tanlangan, setTanlangan] = useState('');
+  const [hujjatTuri, setHujjatTuri] = useState('shartnoma');
   const fayl = useRef<HTMLInputElement>(null);
   const nishon = useRef<number | null>(null);
 
@@ -43,7 +45,7 @@ export function ShartnomaHujjatlar({ kompaniyaId, shartnomaId }: { kompaniyaId: 
     setBand(true);
     let soni = 0;
     for (const f of Array.from(fs)) {
-      const r = await shartnomaFaylYukla({ file: f, kompaniyaId, shartnomaId, dsId: nishon.current });
+      const r = await shartnomaFaylYukla({ file: f, kompaniyaId, shartnomaId, dsId: nishon.current, hujjatTuri: hujjatTuri === 'shartnoma' ? null : hujjatTuri });
       if (r.ok) soni += 1; else toast(`${f.name}: ${r.xato}`, 'danger');
     }
     setBand(false);
@@ -97,6 +99,7 @@ export function ShartnomaHujjatlar({ kompaniyaId, shartnomaId }: { kompaniyaId: 
         <p className="fz-panel__h">{tr('Asl hujjatlar va qo‘shimcha kelishuvlar')}</p>
         <button type="button" disabled={band || !kompaniyaId} onClick={() => tanla(null)} className="fz-btn fz-btn--sm ml-auto"><Upload size={12} />{band ? tr('Yuklanmoqda…') : tr('Shartnoma faylini yuklash')}</button>
       </div>
+      <div className="mb-1.5"><TanlovMaydoni rejim="hujjat" guruhlar={['shartnoma', 'ruxsat']} xotira="shartnoma-fayl" yorliq={tr('Fayl turi')} qiymat={hujjatTuri} onTanla={setHujjatTuri} disabled={band} /></div>
       {xato && <p role="alert" className="text-[12px] text-danger">{xato}</p>}
       {!m && !xato && <div className="skel h-12 rounded-md" />}
       {m && <>

@@ -12,7 +12,8 @@ import { t } from '../../i18n/til';
 import { qatorSumma } from '../../lib/hisob-yadro';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { bzBaho, bzGolibTanla, bzQabul, bzSorovRoyxat, bzSorovYarat, bzTaqqos, type SorovQator, type Taqqos } from '../../api/t2-bozor';
-import { BIRLIKLAR, ELON_TURLARI, HUDUDLAR } from '../../lib/bozor/katalog';
+import { BirlikTanlagich } from '../../umumiy/ui/BirlikTanlagich';
+import { ELON_TURLARI, HUDUDLAR } from '../../lib/bozor/katalog';
 import { sorovBoshlangichOqi, yetkazishHavolasi } from '../../lib/bozor/havola';
 
 const maydon = 'h-12 w-full rounded-lg border border-border px-3 text-[16px]';
@@ -47,7 +48,7 @@ function Forma({ kompaniyaId, onYaratildi }: { kompaniyaId: number; onYaratildi:
       <input className={maydon} aria-label={t('Nima kerak')} placeholder={t('Nima kerak')} value={nom} onChange={(e) => setNom(e.target.value)} />
       <div className="flex gap-2">
         <input className={maydon} type="number" min={0} step="any" inputMode="decimal" aria-label={t('Hajm')} placeholder={t('Hajm')} value={hajm} onChange={(e) => setHajm(e.target.value)} />
-        <select className="h-12 w-28 shrink-0 rounded-lg border border-border px-2" aria-label={t('Birlik')} value={birlik} onChange={(e) => setBirlik(e.target.value)}>{[...new Set([birlik, ...BIRLIKLAR])].map((x) => <option key={x}>{x}</option>)}</select>
+        <BirlikTanlagich className="h-12 w-36 shrink-0 rounded-lg border border-border px-2" qiymat={birlik} onChange={setBirlik} />
       </div>
       <select className={maydon} aria-label={t('Hudud')} value={hudud} onChange={(e) => setHudud(e.target.value)}><option value="">{t('Hudud (obyekt joyi)')}</option>{HUDUDLAR.map((h) => <option key={h}>{h}</option>)}</select>
       <label className="flex flex-col gap-1 text-[13px] text-text-mute">{t('Kerakli sana')}<input className={maydon} type="date" value={muddat} onChange={(e) => setMuddat(e.target.value)} /></label>
