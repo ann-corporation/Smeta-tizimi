@@ -4,6 +4,7 @@
  */
 import { sbOqi, sbT2DaraxtOl, sbT2KompaniyalarOl, type T2Kompaniya } from '../../api/supabase';
 import { sbT2F2TafsilotOl } from '../../api/t2-narx';
+import { davalcheskiySmetaOl } from '../../api/t2-davalcheskiy';
 import { t } from '../../i18n/til';
 import { m29Hisobla, type M29Kirish, type M29SmetaQator, type M29SkladQator } from '../m29';
 import { m29Hujjat } from '../m29/export';
@@ -20,9 +21,9 @@ export function m29Oylari(k: M29Kirish): string[] {
 }
 
 /** Smeta + to'liq F2 qatorlari + sklad chiqimi. F2 to'liq o'qilmasa - xato (chala ma'lumot ustida M-29 tuzilmaydi). Sklad o'qilmasa - ogohlantirish. */
-export async function m29KirishOl(oid: number): Promise<M29Yuklangan> {
+export async function m29KirishOl(oid: number, o?: { /** Faqat ish va resurs qatorlari, narxsiz (давальческие hujjatlari: pul kerak emas, bo'lim qatorlari o'qilmaydi). */ yengil?: boolean }): Promise<M29Yuklangan> {
   const [d, f, s] = await Promise.all([
-    sbT2DaraxtOl(oid),
+    o?.yengil ? davalcheskiySmetaOl(oid) : sbT2DaraxtOl(oid),
     sbT2F2TafsilotOl({ obyektId: oid, tur: 'f2' }),
     sbOqi<M29SkladQator>({ jadval: 't2_sklad_harakat', filtr: `obyekt_id=eq.${oid}&holat=eq.faol`, ustunlar: 'operatsiya,sana,nomi,birligi,obyomi', limit: 100000 }),
   ]);
