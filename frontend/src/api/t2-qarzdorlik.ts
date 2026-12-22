@@ -6,7 +6,7 @@
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yozAmali, type AktNatija } from './supabase';
 import type { AsosQator } from '../lib/qarzdorlik/hisob';
-import type { DebitorQator } from '../lib/qarzdorlik/debitor';
+import { debitorQarzNormal, type DebitorQator } from '../lib/qarzdorlik/debitor';
 import { importYuk, type ImportShartnoma } from '../lib/qarzdorlik/parse';
 
 export type QarzObyekt = { id: number; nom: string };
@@ -80,8 +80,10 @@ export async function qarzSvodOl(kompaniyaId: number): Promise<{ ok: true; qator
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ soro: 'qarz_svod_v1', kompaniya_id: kompaniyaId }),
     });
-    const j = await r.json() as { ok: boolean; natija?: { ok: boolean; qatorlar?: DebitorQator[] }; error?: string };
+    const j = await r.json() as { ok: boolean; natija?: { ok: boolean; qatorlar?: unknown }; error?: string };
     if (!j.ok || !j.natija?.qatorlar) return { ok: false, error: j.error || 'Buyurtmachi qarzini o‘qib bo‘lmadi.' };
-    return { ok: true, qatorlar: j.natija.qatorlar };
+    // Chegara tekshiruvi: ro'yxat massiv bo'lmasa — oddiy xato (sahifa yiqilmaydi). F-3 sotuvi yo'q debitor qarzi — noma'lum (Q-Z1).
+    if (!Array.isArray(j.natija.qatorlar)) return { ok: false, error: 'Buyurtmachi qarzi javobi noto‘g‘ri (ro‘yxat emas).' };
+    return { ok: true, qatorlar: debitorQarzNormal(j.natija.qatorlar.filter((x): x is DebitorQator => x != null && typeof x === 'object')) };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }
