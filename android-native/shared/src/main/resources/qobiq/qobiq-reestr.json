@@ -121,7 +121,7 @@
     ],
     "asboblar": [
       {"kod":"smeta-studiya","guruh":"smeta","nom":"Smeta studiyasi","tavsif":"Smeta qatorlarini tahrirlash va narxlash","ikon":"Table2","sahifalar":["smeta-studio"]},
-      {"kod":"smeta-fakt","guruh":"smeta","nom":"Smeta va fakt","tavsif":"Smeta daraxti, qidiruv va qator fakti","ikon":"Calculator","sahifalar":["holat","mindmap","loyiha-smeta"]},
+      {"kod":"smeta-fakt","guruh":"smeta","nom":"Smeta va fakt","tavsif":"Smeta daraxti, qidiruv va qator fakti","ikon":"Calculator","sahifalar":["holat","mindmap","loyiha-smeta","begona-smeta"]},
       {"kod":"narx","guruh":"smeta","nom":"Narx manbalari","tavsif":"Narx manbasi, dalil va nazorat","ikon":"Tag","sahifalar":["narx-manbalari","narxlar","smeta-narxlash","narx-dalil","nakrutka","oferta"]},
       {"kod":"normativ","guruh":"smeta","nom":"Normativ qidiruv","tavsif":"ShNK, KMK va resurs normalari bo'yicha qidirish","ikon":"BookOpen","sahifalar":[],"keyin":true},
       {"kod":"zamena","guruh":"smeta","nom":"Zamena va qo'shimcha ish","tavsif":"Material almashtirish va qo'shimcha ishlar","ikon":"Replace","sahifalar":["holat"]},
