@@ -21,6 +21,9 @@ import { keshOqi as idbKeshOqi, keshYoz as idbKeshYoz, navbatOmbori, navbatniYub
 import { birlikIzohi, hajmMatni, QADAM } from '../../lib/usta/birlik';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
+import { useFaktManba } from './fakt-manba/useFaktManba';
+import { ManbaTanlovi, type TanlovQiymati } from './fakt-manba/ManbaTanlovi';
+import { manbaTekshir } from '../../lib/fakt-manba/mantiq';
 
 type Ekran = 'bosh' | 'ishlar' | 'kirit' | 'zayavka' | 'tabel';
 
@@ -140,7 +143,12 @@ export default function UstaBugun() {
   useEffect(() => () => { if (fotoUrl) URL.revokeObjectURL(fotoUrl); }, [fotoUrl]);
   useEffect(() => () => { try { tanish.current?.stop(); } catch { /* ignore */ } }, []);
 
-  const tozala = () => { setHajm(0); setIzoh(''); setFoto(null); setFotoUrl(null); setTanlangan(null); };
+  /* Fakt manbasi (WP-15): faqat fakt.write egasi to'g'ridan-to'g'ri yozganda va server funksiyasi bor bo'lsa so'raladi. Usta qoralamasida manbani prorab belgilaydi. */
+  const manbaHolati = useFaktManba(faktYoza ? kid : null, faktYoza ? obyektId : null).holat;
+  const manbaKerak = faktYoza && manbaHolati.t === 'bor';
+  const [manbaT, setManbaT] = useState<TanlovQiymati>({ manba: null, kim: '' });
+  const manbaTayyor = !manbaKerak || (manbaT.manba != null && !manbaTekshir(manbaT.manba, manbaT.kim));
+  const tozala = () => { setHajm(0); setIzoh(''); setFoto(null); setFotoUrl(null); setTanlangan(null); setManbaT({ manba: null, kim: '' }); };
   const qoldiqOshdi = tanlangan?.qoldiq_hajm != null && hajm > tanlangan.qoldiq_hajm + 1e-9;
 
   const ovozBoshla = () => {
@@ -154,11 +162,12 @@ export default function UstaBugun() {
   };
 
   const yuborFakt = async () => {
-    if (!tanlangan || kid == null || obyektId == null || hajm === 0 || yuborilmoqda) return;
+    if (!tanlangan || kid == null || obyektId == null || hajm === 0 || yuborilmoqda || !manbaTayyor) return;
     setYuborilmoqda(true);
     try {
       const y: NavbatYozuv = { id: yangiOperationId(), tur: 'fakt', kompaniyaId: kid, obyektId, yaratildi: Date.now(), urinish: 0, foto, fotoOperationId: foto ? yangiOperationId() : undefined,
-        payload: { sana: mahalliySana(), qatorlar: [{ qator_id: tanlangan.qator_id, hajm }], izoh: izoh.trim() || null } };
+        payload: { sana: mahalliySana(), qatorlar: [{ qator_id: tanlangan.qator_id, hajm }], izoh: izoh.trim() || null,
+          ...(manbaKerak && manbaT.manba ? { manba: manbaT.manba, kelishdi_kim: manbaT.manba === 'kelishilgan' ? manbaT.kim.trim() : null } : {}) } };
       await ombor.current!.qosh(y); await yangilaNavbat();
       const h = await navbatniYubor(ombor.current!, yubor);
       await yangilaNavbat();
@@ -289,6 +298,8 @@ export default function UstaBugun() {
         <div className="text-center text-[15px] text-text-dim">{tanlangan.birlik ? `${t('Birlik')}: ${tanlangan.birlik}` : ''}</div>
         {qoldiqOshdi && ekran === 'kirit' && <p role="alert" className="m-0 rounded-[var(--radius-sm)] bg-warn-soft p-2 text-[14px] text-text">{t('Diqqat: bu qoldiqdan ko‘p. Tekshirib yuboring — prorab ko‘rib chiqadi.')}</p>}
         <textarea value={izoh} onChange={(e) => setIzoh(e.target.value)} rows={2} placeholder={t('Izoh (ixtiyoriy)')} aria-label={t('Izoh')} className="input w-full p-3 text-[16px]" />
+        {ekran === 'kirit' && manbaKerak && <ManbaTanlovi qiymat={manbaT} onOzgar={setManbaT} katta />}
+        {ekran === 'kirit' && faktYoza && manbaHolati.t === 'yoq' && <p data-testid="usta-manba-yoq" className="m-0 text-center text-[12px] text-text-mute">{t('Fakt manbasi yashirin')}: {t(manbaHolati.sabab)}</p>}
         {ekran === 'kirit' && <div className="grid grid-cols-2 gap-2">
           <label className="flex min-h-[56px] cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface text-[16px] font-semibold text-text">
             <Camera size={22} />{foto ? t('Foto bor') : t('Foto')}
@@ -297,7 +308,7 @@ export default function UstaBugun() {
           {ovozBor() ? <Katta onClick={ovozBoshla} className={yozmoqda ? 'bg-danger-soft' : ''} aria-pressed={yozmoqda}><Mic size={22} />{yozmoqda ? t('Eshityapman…') : t('Gapirib yozish')}</Katta> : <div />}
         </div>}
         {fotoUrl && <img src={fotoUrl} alt={t('Foto')} className="max-h-40 w-full rounded-[var(--radius-md)] object-cover" />}
-        <Katta disabled={yuborilmoqda || (ekran === 'kirit' ? hajm === 0 : hajm <= 0)} onClick={() => void (ekran === 'kirit' ? yuborFakt() : yuborZayavka())} className="bg-accent text-white">
+        <Katta disabled={yuborilmoqda || (ekran === 'kirit' ? hajm === 0 || !manbaTayyor : hajm <= 0)} onClick={() => void (ekran === 'kirit' ? yuborFakt() : yuborZayavka())} className="bg-accent text-white">
           {yuborilmoqda ? t('Yuborilmoqda…') : ekran === 'kirit' ? (faktYoza ? t('Saqlash') : t('Yuborish')) : t('Zayavka yuborish')}
         </Katta>
         {ekran === 'kirit' && !faktYoza && <p className="m-0 text-center text-[13px] text-text-mute">{t('Prorab tasdiqlagach faktga o‘tadi.')}</p>}
