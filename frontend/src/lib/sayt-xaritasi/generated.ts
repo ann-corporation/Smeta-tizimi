@@ -1148,6 +1148,26 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_aosr_fayl_biriktir_v1"
     },
     {
+      "amal": "sklad_kirish_nazorat_yoz_v1",
+      "rpc": "t2_sklad_kirish_nazorat_yoz_v1"
+    },
+    {
+      "amal": "sklad_kirish_nazorat_yop_v1",
+      "rpc": "t2_sklad_kirish_nazorat_yop_v1"
+    },
+    {
+      "amal": "aosr_ijro_sxema_yoz_v1",
+      "rpc": "t2_aosr_ijro_sxema_yoz_v1"
+    },
+    {
+      "amal": "aosr_ijro_geodez_yoz_v1",
+      "rpc": "t2_aosr_ijro_geodez_yoz_v1"
+    },
+    {
+      "amal": "aosr_ijro_bekor_v1",
+      "rpc": "t2_aosr_ijro_bekor_v1"
+    },
+    {
       "amal": "aosr_bog_ommaviy_v1",
       "rpc": "t2_aosr_bog_ommaviy_v1"
     },

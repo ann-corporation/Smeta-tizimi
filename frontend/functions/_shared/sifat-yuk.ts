@@ -1,0 +1,116 @@
+/**
+ * SIFAT va GEODEZIYA (20270212014200) — /api/sb-yoz yozuvchi amallari uchun yuk (RPC parametrlari). SOF funksiya: sb-yoz.ts shu yerga murojaat qiladi,
+ * testlar shuni import qiladi. Actor DOIM sessiyadan; kompaniya a'zoligi va egalikni sb-yoz (tenant-yozish) tekshiradi; ruxsat (document.write) va
+ * biznes qoidalarini (dopusk, qiyoslash muddati, rad sababi) RPC o'zi tekshiradi. Maydonlar oq ro'yxatdan, matnlar kesiladi. Pul yo'q.
+ */
+type Yuk = Record<string, unknown>;
+type So = Record<string, unknown>;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const id = (v: unknown) => (v != null && v !== '' && Number.isSafeInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
+const ixtiyoriyId = (v: unknown): number | null | undefined => (v == null || v === '' ? null : id(v) ?? undefined);
+
+/** Obyekt maydonlarini oq ro'yxat bo'yicha ko'chiradi: faqat matn/son/bool/null, matn ≤ n. */
+function oq(x: unknown, kalitlar: readonly string[], n = 300): Yuk | null {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  const r: Yuk = {};
+  for (const k of kalitlar) {
+    const v = (x as Record<string, unknown>)[k];
+    if (v === undefined) continue;
+    if (v !== null && !['string', 'number', 'boolean'].includes(typeof v)) continue;
+    r[k] = typeof v === 'string' ? v.slice(0, n) : v;
+  }
+  return r;
+}
+
+const NAZORAT_KALIT = ['natija', 'izoh', 'rad_miqdor', 'yetkazuvchi_hujjat', 'yetkazuvchi_hujjat_sana', 'sertifikat_turi', 'sertifikat_raqam',
+  'sertifikat_sana', 'sertifikat_bergan', 'sertifikat_amal_gacha', 'tekshirdi_fio', 'tekshiruv_sana', 'lab_namuna'] as const;
+const SXEMA_KALIT = ['nom', 'raqam', 'varaq', 'sana', 'chizdi_fio', 'tekshirdi_fio'] as const;
+const CHETLANISH_KALIT = ['nom', 'loyiha', 'haqiqiy', 'birlik', 'dopusk_minus', 'dopusk_plus'] as const;
+const GEODEZ_KALIT = ['tur', 'raqam', 'sana', 'joy', 'asbob_nom', 'asbob_raqam', 'asbob_tekshiruv_sana', 'asbob_amal_gacha', 'dopusk_plan_mm',
+  'dopusk_balandlik_mm', 'bajardi_fio', 'izoh'] as const;
+const NUQTA_KALIT = ['nom', 'x_l', 'y_l', 'z_l', 'x_h', 'y_h', 'z_h'] as const;
+const IMZO_ROLLAR = ['zakazchik', 'pudratchi', 'subpudratchi', 'texnadzor', 'loyihachi'] as const;
+
+export const SIFAT_AMALLAR = {
+  sklad_kirish_nazorat_yoz_v1: 't2_sklad_kirish_nazorat_yoz_v1',
+  sklad_kirish_nazorat_yop_v1: 't2_sklad_kirish_nazorat_yop_v1',
+  aosr_ijro_sxema_yoz_v1: 't2_aosr_ijro_sxema_yoz_v1',
+  aosr_ijro_geodez_yoz_v1: 't2_aosr_ijro_geodez_yoz_v1',
+  aosr_ijro_bekor_v1: 't2_aosr_ijro_bekor_v1',
+} as const;
+export type SifatAmal = keyof typeof SIFAT_AMALLAR;
+export const sifatAmalmi = (a: string): a is SifatAmal => Object.prototype.hasOwnProperty.call(SIFAT_AMALLAR, a);
+
+/** Yuk yoki xato matni (400). */
+export function sifatYuk(amal: SifatAmal, so: So, actorId: number): Yuk | string {
+  const kid = id(so.kompaniya_id);
+  if (!kid) return 'kompaniya_id noto‘g‘ri';
+  if (!Number.isSafeInteger(actorId) || actorId <= 0) return 'Sessiyada foydalanuvchi yo‘q';
+  const op = String(so.operation_id ?? '');
+  if (!UUID.test(op)) return 'operation_id UUID bo‘lishi shart';
+  const bosh: Yuk = { p_actor_id: actorId, p_kompaniya_id: kid };
+  switch (amal) {
+    case 'sklad_kirish_nazorat_yoz_v1': {
+      const oid = id(so.obyekt_id); const hid = id(so.harakat_id);
+      const qid = ixtiyoriyId(so.qator_id); const did = ixtiyoriyId(so.document_id); const pid = ixtiyoriyId(so.protokol_id);
+      const m = oq(so.malumot, NAZORAT_KALIT, 1000);
+      if (!oid || !hid) return 'obyekt_id va kirim (harakat_id) kerak';
+      if (qid === undefined || did === undefined || pid === undefined) return 'Ish, fayl yoki protokol ID si noto‘g‘ri';
+      if (!m || !['qabul', 'izohli', 'rad'].includes(String(m.natija))) return 'Natija: qabul | izohli | rad';
+      return { ...bosh, p_obyekt_id: oid, p_harakat_id: hid, p_qator_id: qid, p_document_id: did, p_protokol_id: pid, p_malumot: m, p_operation_id: op };
+    }
+    case 'sklad_kirish_nazorat_yop_v1': {
+      const nid = id(so.nazorat_id); const sabab = typeof so.sabab === 'string' ? so.sabab.trim() : '';
+      if (!nid || !['qaytarildi', 'bekor'].includes(String(so.yop_amal)) || sabab.length < 3) return 'Yozuv, amal (qaytarildi | bekor) va sabab kerak';
+      return { ...bosh, p_nazorat_id: nid, p_amal: so.yop_amal, p_sabab: sabab.slice(0, 1000), p_operation_id: op };
+    }
+    case 'aosr_ijro_sxema_yoz_v1': {
+      const oid = id(so.obyekt_id); const aid = ixtiyoriyId(so.aosr_id); const qid = ixtiyoriyId(so.qator_id); const did = ixtiyoriyId(so.document_id);
+      const m = oq(so.malumot, SXEMA_KALIT);
+      if (!oid || aid === undefined || qid === undefined || did === undefined) return 'obyekt_id va to‘g‘ri ID lar kerak';
+      if (aid == null && qid == null) return 'Sxemani ishga yoki АОСР ga bog‘lang';
+      if (!m) return 'Sxema maydonlari kerak';
+      const ch = (so.malumot as So).chetlanishlar;
+      if (ch != null && (!Array.isArray(ch) || ch.length > 200)) return 'Chetlanishlar: ≤200 qator';
+      m.chetlanishlar = Array.isArray(ch) ? ch.map((x) => oq(x, CHETLANISH_KALIT, 200)).filter((x): x is Yuk => !!x) : [];
+      return { ...bosh, p_obyekt_id: oid, p_aosr_id: aid, p_qator_id: qid, p_document_id: did, p_malumot: m, p_operation_id: op };
+    }
+    case 'aosr_ijro_geodez_yoz_v1': {
+      const oid = id(so.obyekt_id); const aid = ixtiyoriyId(so.aosr_id); const qid = ixtiyoriyId(so.qator_id); const did = ixtiyoriyId(so.document_id);
+      const m = oq(so.malumot, GEODEZ_KALIT, 500);
+      if (!oid || aid === undefined || qid === undefined || did === undefined) return 'obyekt_id va to‘g‘ri ID lar kerak';
+      if (!m || !['razbivka', 'reper', 'syomka'].includes(String(m.tur))) return 'Tur: razbivka | reper | syomka';
+      const n = (so.malumot as So).nuqtalar;
+      if (!Array.isArray(n) || n.length === 0 || n.length > 500) return 'Nuqtalar: 1..500';
+      m.nuqtalar = n.map((x) => oq(x, NUQTA_KALIT, 50)).filter((x): x is Yuk => !!x);
+      const r = (so.malumot as So).imzochi_rollar;
+      m.imzochi_rollar = Array.isArray(r) ? [...new Set(r.map(String).filter((x) => (IMZO_ROLLAR as readonly string[]).includes(x)))] : [];
+      return { ...bosh, p_obyekt_id: oid, p_aosr_id: aid, p_qator_id: qid, p_document_id: did, p_malumot: m, p_operation_id: op };
+    }
+    case 'aosr_ijro_bekor_v1': {
+      const yid = id(so.yozuv_id); const sabab = typeof so.sabab === 'string' ? so.sabab.trim() : '';
+      if (!yid || !['sxema', 'geodez'].includes(String(so.tur)) || sabab.length < 3) return 'Yozuv, tur (sxema | geodez) va sabab kerak';
+      return { ...bosh, p_tur: so.tur, p_yozuv_id: yid, p_sabab: sabab.slice(0, 1000), p_operation_id: op };
+    }
+  }
+}
+
+/** Migratsiya hali qo'llanmagan (PostgREST PGRST202 — funksiya yo'q) — FUNKSIYA_YOQ. */
+export function sifatFunksiyaYoqmi(amal: string, status: number, matn: string): boolean {
+  return sifatAmalmi(amal) && status === 404 && /PGRST202/.test(matn);
+}
+
+/**
+ * Rad etilgan partiya qo'riqchisi (KIRISH_RAD_BLOK, 23514) har qanday ombor chiqimida (M-29 va boshqalar) ko'tariladi.
+ * Foydalanuvchiga material nomi va sababli matn qaytadi (o'z kompaniyasi ma'lumoti); xom SQL tafsiloti emas. Boshqa xato - null.
+ */
+export function kirishRadBlokXabari(matn: string): string | null {
+  try {
+    const j = JSON.parse(matn) as { code?: unknown; message?: unknown };
+    const m = typeof j.message === 'string' ? j.message : '';
+    const t = /^KIRISH_RAD_BLOK:\s*(.{1,600})$/s.exec(m);
+    if (j.code === '23514' && t) return t[1].trim();
+  } catch { /* JSON emas */ }
+  return null;
+}

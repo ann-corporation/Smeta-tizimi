@@ -8,6 +8,7 @@ import { yangiOperationId } from '../../api/supabase';
 import { spisaniyaTaklifi, spisaniyaYarat } from '../../api/t2-sklad-mjsh';
 import { m29Bajar, m29Bekor, m29ChiqimTaklifi, m29HujjatOl, m29IziOl, type M29ChiqimQator, type M29Hujjat, type M29IziChiqim } from '../../api/t2-m29';
 import type { M29Material } from '../../lib/m29';
+import { M29KarantinOgoh } from '../quruvchi/sifat-korinish';
 
 /**
  * M-29 bajarish — ombordan chiqim (egasi 2026-10-21, ADR-3). Fakt omborni kamaytirmaydi; davr uchun M-29 bajarilganda
@@ -132,6 +133,7 @@ export function M29Chiqim({ kompaniyaId, obyektId, davr, materiallar, onYangilan
           {!hujjat && !zanjir?.ochiq && <button type="button" disabled={band || !taklif.length} onClick={() => setOchiq((x) => !x)} className={`fz-btn fz-btn--sm ${ochiq ? '' : 'fz-btn--primary'}`}><PackageMinus />{ochiq ? t('Yopish') : zanjir && !zanjir.yoqilmagan ? t('Spisaniya tuzish') : t('Ombordan chiqim qilish')}</button>}
         </span>
       </div>
+      {!hujjat && <M29KarantinOgoh kompaniyaId={kompaniyaId} obyektId={obyektId} />}
       {hujjat && iziOchiq && <M29IziJadval izi={izi} />}
       {!hujjat && !taklif.length && <p className="text-text-mute">{t('Bu davrda norma bo‘yicha sarflangan material yo‘q (tasdiqlangan F2 yo‘q).')}</p>}
       {!hujjat && ochiq && (
