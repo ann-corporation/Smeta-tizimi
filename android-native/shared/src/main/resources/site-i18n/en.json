@@ -14331,6 +14331,7 @@
 "Yuklab olish havolasi (https://)":"Download link (https://)",
 "Yuklab olish havolasi hali e’lon qilinmagan.":"The download link has not been published yet.",
 "Yuklab olish havolasi https:// bilan boshlansin.":"The download link must start with https://.",
+"Yuklab olish o‘chirilgan: token kaliti qarori kutilmoqda.":"Download is disabled: the token key decision is pending.",
 "Yuklab olish shakli":"Download format",
 "Yuklab olish uchun tasdiqlangan F2 yo‘q":"No approved F2 to download",
 "Yuklab olishni boshlab boʻlmadi. Keyinroq urinib koʻring.":"Could not start the download. Try again later.",

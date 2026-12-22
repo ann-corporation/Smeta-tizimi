@@ -12,6 +12,7 @@ import { shartnomaLiniyaOl } from '../../api/t2-shartnoma-liniya';
 import { ishJurnaliManbalari } from '../../api/t2-ish-jurnali';
 import { HujjatTomonlariPanel, useHujjatTomonlari } from '../../umumiy/hujjat/HujjatTomonlari';
 import { useGlobalObyektId } from '../../umumiy/kontekst/PTOWorkspaceContext';
+import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { toast } from '../../umumiy/ui/Toast';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { jurnalYigish, kunBoshmi, BOLIM_NOMI, davrYaroqlimi, type JurnalModeli, type ManbaToplam } from '../../lib/ish-jurnali/yigish';
@@ -23,6 +24,8 @@ import { inp, tugma, tugmaAsosiy } from './tomon-yordam';
 const oldingi = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 const kattaInp = `${inp} mt-1 block min-h-[44px] w-full text-base`;
 const kattaTugma = `${tugmaAsosiy} min-h-[48px] w-full text-base`;
+/** Token kaliti qarori egasidan kutilmoqda: null bo'lguncha Excel berilmaydi (fayl faqat hujjatTokenBilan orqali beriladi). */
+const TOKEN_KODI: string | null = null;
 const nomOl = (nomlar: object, rol: string): string => { const v = Object.entries(nomlar).find(([k]) => k === rol)?.[1]; return typeof v === 'string' ? v : ''; };
 const MASUL_ROL: Array<[string, string]> = [['zakazchik', 'Buyurtmachi'], ['pudratchi', 'Pudratchi'], ['texnadzor', 'Texnik nazorat'], ['loyihachi', 'Loyihachi']];
 
@@ -95,7 +98,7 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom }: { kompaniyaId: number;
   }), [tafsilot, nomlar]);
 
   const yuklab = async () => {
-    if (!model || obyektId == null) return;
+    if (!model || obyektId == null || TOKEN_KODI == null) return;
     const { jurnalYoz } = await import('../../lib/ish-jurnali/hujjat');
     const { downloadBlob } = await import('../../lib/construction-document-control/export/download-helper');
     const ru: Record<string, string> = { zakazchik: 'Заказчик', pudratchi: 'Подрядчик', texnadzor: 'Технический надзор', loyihachi: 'Проектная организация' };
@@ -104,7 +107,8 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom }: { kompaniyaId: number;
       tomonlar: { zakazchik: nomlar.zakazchik, pudratchi: nomlar.pudratchi || kompaniyaNom || undefined, texnadzor: nomlar.texnadzor, loyihachi: nomlar.loyihachi },
       masullar: masullar.map((x) => ({ rol: ru[x.rol] ?? x.rol, nom: x.qiymat || null, manba: x.man ? t(x.man) : null })),
     });
-    downloadBlob(r.bytes, r.faylNomi);
+    const tk = await hujjatTokenBilan({ kompaniyaId, bytes: r.bytes, hujjat: TOKEN_KODI, sabab: `Общий журнал работ · ${obyektNom ?? ''} · ${dan} - ${gacha}`, obyekt: obyektId }, () => downloadBlob(r.bytes, r.faylNomi));
+    if (!tk.ok) { toast(tk.xabar, 'danger'); return; }
     toast(r.yetishmaydi ? t('Hujjat yuklandi; ba’zi bo‘limlar bo‘sh qoldi') : t('Hujjat yuklandi'), 'ok');
   };
 
@@ -166,7 +170,8 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom }: { kompaniyaId: number;
             <HujjatTomonlariPanel qiymat={nomlar} onChange={saqlaNomlar} tafsilot={tafsilot} />
             {model && <p className="text-xs text-text-dim" data-testid="jurnal-jami">{t('Jami')}: {model.jami.length ? model.jami.map((j) => `${j.hajm} ${j.birlik}`.trim()).join(' · ') : '—'} · {t('kun')}: {model.kunlar.length}</p>}
             {model && model.yoq.length > 0 && <p className="text-xs text-text-dim">{t('Ma’lumot yo‘q bo‘limlar')}: {model.yoq.map((y) => t(BOLIM_NOMI[y.bolim])).join(', ')}</p>}
-            <button type="button" className={kattaTugma} disabled={!model || yuklanmoqda} onClick={() => void yuklab()}>{t('Hujjatni yuklab olish (.xlsx)')}</button>
+            <button type="button" className={kattaTugma} disabled={!model || yuklanmoqda || TOKEN_KODI == null} onClick={() => void yuklab()}>{t('Hujjatni yuklab olish (.xlsx)')}</button>
+            {TOKEN_KODI == null && <p className="text-xs text-text-dim" data-testid="token-kutilmoqda">{t('Yuklab olish o‘chirilgan: token kaliti qarori kutilmoqda.')}</p>}
             <button type="button" className={`${tugma} min-h-[44px]`} onClick={() => void yukla()}>{t('Yangilash')}</button>
           </section>
         </>
