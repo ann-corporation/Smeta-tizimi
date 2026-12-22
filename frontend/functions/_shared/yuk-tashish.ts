@@ -11,7 +11,7 @@ export const operationIdYaroqli = (v: unknown): v is string => typeof v === 'str
 const id = (v: unknown) => (v != null && v !== '' && Number.isSafeInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
 
 /** Amal turlari: o'qish (actor, bolim, filtr) | yozish (actor, op, data) | joy (actor, data) | ega o'qish/yozish (kompaniya) */
-type Tur = 'tashuvchi_ol' | 'yozish' | 'filtr' | 'joy' | 'ega_kuzat' | 'ega_yozish' | 'faqat_actor' | 'iz' | 'ega_ids';
+type Tur = 'tashuvchi_ol' | 'yozish' | 'filtr' | 'joy' | 'ega_kuzat' | 'ega_yozish' | 'faqat_actor' | 'iz' | 'ega_ids' | 'ega_oqish';
 export const AMALLAR: Readonly<Record<string, { rpc: string; tur: Tur; bolim?: string; kalit: readonly string[] }>> = {
   profil: { rpc: 't2_yb_tashuvchi_ol_v1', tur: 'tashuvchi_ol', bolim: 'profil', kalit: [] },
   reys: { rpc: 't2_yb_p2_reys_v1', tur: 'faqat_actor', kalit: [] },
@@ -32,6 +32,13 @@ export const AMALLAR: Readonly<Record<string, { rpc: string; tur: Tur; bolim?: s
   buyurtma_yuklar: { rpc: 't2_yb_p2_buyurtma_yuklar_v1', tur: 'ega_ids', kalit: [] },
   ega_kuzat: { rpc: 't2_yb_p2_ega_kuzat_v1', tur: 'ega_kuzat', kalit: ['yuk_id'] },
   yuk_qosh: { rpc: 't2_yb_p1_yuk_qosh_v1', tur: 'ega_yozish', kalit: ['yuk_id', 'narx_rejim', 'mashina_sinf', 'zayavka_id', 'buyurtma_id'] },
+  // Yuk-taksi 2-bosqich (20270212013300): navbat (bitta haydovchiga taklif, muddat bilan) va obyekt/yetkazuvchi nuqtalari
+  menga_taklif: { rpc: 't2_yb_p3_menga_taklif_v1', tur: 'faqat_actor', kalit: [] },
+  navbat_javob: { rpc: 't2_yb_p3_navbat_javob_v1', tur: 'yozish', kalit: ['yuk_id', 'javob', 'mashina_id', 'tashuvchi_id'] },
+  navbat_ol: { rpc: 't2_yb_p3_navbat_ol_v1', tur: 'ega_kuzat', kalit: ['yuk_id'] },
+  // Obyekt id mijozdan OLINMAYDI: server uni shu kompaniyaning buyurtmasi yoki ta'minot so'rovidan topadi.
+  manzil_ol: { rpc: 't2_yb_p3_manzil_ol_v1', tur: 'ega_oqish', kalit: ['buyurtma_id', 'zayavka_id'] },
+  manzil_saqla: { rpc: 't2_yb_p3_manzil_saqla_v1', tur: 'ega_yozish', kalit: ['nuqta', 'buyurtma_id', 'zayavka_id', 'lat', 'lng', 'nom', 'manba', 'versiya'] },
 };
 export const yukTashishAmalmi = (a: unknown): a is string => typeof a === 'string' && Object.prototype.hasOwnProperty.call(AMALLAR, a);
 
@@ -80,6 +87,7 @@ export function quraRpc(amal: unknown, actorId: number, so: So): Qurilgan {
     if (yid == null) return { ok: false, code: 'YUK_KERAK' };
     return { ok: true, rpc: a.rpc, body: { p_kompaniya_id: kid, p_actor_id: actorId, p_yuk_id: yid }, ega: true };
   }
+  if (a.tur === 'ega_oqish') return { ok: true, rpc: a.rpc, body: { p_kompaniya_id: kid, p_actor_id: actorId, p_data: data }, ega: true };
   if (!operationIdYaroqli(so.operation_id)) return { ok: false, code: 'OPERATION_ID_REQUIRED' };
   return { ok: true, rpc: a.rpc, body: { p_kompaniya_id: kid, p_actor_id: actorId, p_operation_id: so.operation_id, p_data: data }, ega: true };
 }

@@ -25,6 +25,23 @@ export function kodKalit(s: string | null | undefined): string {
   return String(s ?? '').toUpperCase().replace(/[А-ЯЁ]/g, (c) => LOOKALIKE[c] ?? c).replace(/[^A-Z0-9А-Я]/g, '');
 }
 
+/** N-08: faqat raqamlardan iborat so'z (o'nlik kasr emas). */
+export const butunRaqam = (s: string | null | undefined): boolean => /^\d+$/.test(String(s ?? '').trim());
+/** N-08: raqamli shifr (bo'shliqsiz) — «003456», «3456». */
+export const raqamliKod = (s: string | null | undefined): boolean => butunRaqam(s);
+/** N-08: raqamli shifr kaliti: bosh nollar tushiriladi («003456» → «3456», «000» → «0»); raqamli bo'lmasa o'zgarmaydi. Bazadagi `_t2_kod_kalit_v1` bilan bir xil qoida. */
+export function raqamKodKalit(s: string | null | undefined): string {
+  const t = String(s ?? '').trim();
+  return butunRaqam(t) ? (t.replace(/^0+/, '') || '0') : t;
+}
+/** N-08: bazaga yuboriladigan qidiruv variantlari: berilgan, bosh nollarsiz va 6 xonali to'ldirilgan («3456» → 3456, 003456). Raqamli bo'lmasa — faqat o'zi. */
+export function kodVariantlari(matn: string): string[] {
+  const t = String(matn ?? '').trim();
+  if (!butunRaqam(t) || t.length > 6) return [t];
+  const kal = raqamKodKalit(t);
+  return [...new Set([t, kal, kal.padStart(6, '0')])];
+}
+
 /** Matn kaliti (ruscha ko'rinish): kichik harf, ё→е, apostrof olib tashlanadi, ortiqcha belgilar bo'shliq. */
 export function matnKalit(s: string | null | undefined): string {
   return String(s ?? '').toLowerCase().replace(/ё/g, 'е').replace(/[ʻʼ‘’'`´]/g, '').replace(/[^\p{L}\p{N}/.-]+/gu, ' ').replace(/\s+/g, ' ').trim();
@@ -80,6 +97,7 @@ export function likeAndozalar(q: SorovTayyor): string[] {
   for (const s of q.sozlar) {
     for (const x of s.ru) { qosh(x); if (!s.son && x.length >= 5) { qosh(x.slice(0, -1)); if (x.length >= 6) qosh(x.slice(0, -2)); } }
     for (const y of s.yaqin) qosh(y);
+    if (butunRaqam(s.asl)) qosh(raqamKodKalit(s.asl)); // N-08: «003456» → «3456» (bosh nollarsiz saqlangan kodni ham topadi)
     if (s.kod) {
       qosh(s.asl);
       const h = s.ru[s.ru.length - 1] ?? '';
@@ -170,6 +188,8 @@ export function baholash(q: SorovTayyor, kod: string | null | undefined, nom: st
       else if (kodK && sk.length >= 3 && kodK.startsWith(sk)) { b = { b: Math.max(b.b, 1.05), izoh: `shifr «${kod}» shu bilan boshlanadi` }; kodMos ??= 'boshi'; }
       else if (sk.length >= 3 && (kodK.includes(sk) || nomK.includes(sk))) { b = { b: Math.max(b.b, 0.9), izoh: `shifr «${sk}» ichida` }; kodMos ??= 'ichida'; }
     }
+    // N-08: sof raqamli shifr — bosh nollar farqsiz («3456» = «003456»)
+    if (butunRaqam(s.asl) && kod && raqamliKod(kod) && raqamKodKalit(kod) === raqamKodKalit(s.asl)) { b = { b: 1.15, izoh: `shifr «${kod}» aniq mos (bosh nollar farqsiz)` }; kodMos = 'aniq'; }
     if (b.b > 0) { mos.push(s.asl); if (b.izoh) sabab.push(b.izoh); } else yet.push(s.asl);
     // uzun (aniqroq) so'z og'irroq: noma'lum o'zbekcha so'z («qoplama») qolgan so'zlar topilganini yo'qqa chiqarmasin
     const w = 0.5 + Math.min(matnKalit(s.asl).length, 8) / 8;

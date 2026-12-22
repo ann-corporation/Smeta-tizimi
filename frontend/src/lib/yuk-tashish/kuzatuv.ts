@@ -72,6 +72,26 @@ export function joyKorinish(d: Pick<EgaKuzat, 'joy' | 'bron'>, chegaraDaq = JOY_
   return { tur: 'yangi', lat: j.lat, lng: j.lng, daqiqa, vaqt: j.vaqt };
 }
 
+export type Nishon = { lat: number; lng: number };
+/**
+ * Yetib kelish vaqti (ETA) qaysi nuqtaga va hisoblab bo'ladimi. Faqat YANGI joydan (joyKorinish 'yangi') va nishon nuqtasi ma'lum bo'lsa —
+ * aks holda 'nomalum' (taxmin uydirilmaydi). Bron qadamida mashina A ga keladi; yuklandi/yo'lda — B ga. Keldi/yetkazdi/bronsiz — ETA ko'rsatilmaydi.
+ */
+export function etaRejasi(d: Pick<EgaKuzat, 'joy' | 'bron'>, a: Nishon | null, b: Nishon | null, chegaraDaq = JOY_ESKIRISH_DAQ):
+  { tur: 'yoq' } | { tur: 'nomalum'; nishon: 'a' | 'b' } | { tur: 'hisobla'; nishon: 'a' | 'b'; dan: Nishon; ga: Nishon } {
+  const q = d.bron?.qadam;
+  const nishon = q === 'bron' ? 'a' : q === 'yuklandi' || q === 'yolda' ? 'b' : null;
+  if (!nishon || d.bron?.holat === 'bekor') return { tur: 'yoq' };
+  const ga = nishon === 'a' ? a : b;
+  const joy = joyKorinish(d, chegaraDaq);
+  if (!ga || joy.tur !== 'yangi') return { tur: 'nomalum', nishon };
+  return { tur: 'hisobla', nishon, dan: { lat: joy.lat, lng: joy.lng }, ga };
+}
+/** Marshrut javobidan ETA daqiqasi: faqat haqiqiy yo'l marshruti (manba 'yol'); to'g'ri chiziq bahosi — noma'lum (null). */
+/** Masofa bor-u vaqt 0 bo'lsa (provayder vaqt bermagan) — ham noma'lum. */
+export const etaDaqiqa = (m: { km: number; daqiqa: number | null; manba: string } | null): number | null =>
+  m && m.manba === 'yol' && typeof m.daqiqa === 'number' && Number.isFinite(m.daqiqa) && (m.daqiqa > 0 || m.km === 0) ? Math.max(1, Math.round(m.daqiqa)) : null;
+
 /** «HH:MM» Toshkent vaqti (UTC+5, yozgi vaqt yo'q). Noto'g'ri vaqt — «—». */
 export function soatToshkent(iso: string): string {
   const t = Date.parse(iso);

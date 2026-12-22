@@ -123,6 +123,7 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   cat_birlik_latin: { domen: 'smeta', izoh: 'birlik katalogi (lotin)' },
   norm_birlik: { domen: 'smeta', izoh: 'birlik normallashtirish' },
   norm_text: { domen: 'smeta', izoh: 'matn normallashtirish (katalog kaliti)' },
+  _t2_kod_kalit_v1: { domen: 'smeta', izoh: 'Kod kaliti: boshidagi nollarsiz solishtirish (narx anomaliyasi o\'qish funksiyasi ishlatadi); egasi 2026-12-22 tasdiqladi' },
   t2_qaror: { domen: 'ijro', izoh: 'Ish tashkili: qarorlar jurnali (kim, qachon, asos); egasi 2026-12-22 tasdiqladi' },
   t2_qaror_yoz_v1: { domen: 'ijro', izoh: 'Ish tashkili: qarorlar jurnali (kim, qachon, asos); egasi 2026-12-22 tasdiqladi' },
   t2_qaror_royxat_v1: { domen: 'ijro', izoh: 'Ish tashkili: qarorlar jurnali (kim, qachon, asos); egasi 2026-12-22 tasdiqladi' },
