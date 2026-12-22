@@ -10,6 +10,8 @@ import {
   type KirimQator, type MjshAkt, type MjshHolat, type Navbat, type Spisaniya, type YozNatija,
 } from '../../api/t2-sklad-mjsh';
 import { M29PartiyaIzi } from './M29PartiyaIzi';
+import { OmborHujjatTugma } from '../../components/ombor/OmborHujjatTugma';
+import { spisaniyaAktiModeli } from '../../lib/ombor-hujjat/model';
 
 /**
  * Material izi 2-bosqich (egasi 2026-12-13): moddiy javobgar shaxs (MJSh) va spisaniya zanjiri.
@@ -75,8 +77,8 @@ export function MaterialNavbat({ kompaniyaId, kalit, onTanla }: { kompaniyaId: n
 }
 
 /** Obyekt bo'yicha: MJSh, kirim tasdig'i, shu davr spisaniyasi va partiya izi. */
-export function ObyektMaterial({ kompaniyaId, obyektId, davr, kalit, onHolat, onYangilandi }: {
-  kompaniyaId: number; obyektId: number; davr: string; kalit: number;
+export function ObyektMaterial({ kompaniyaId, obyektId, obyektNom, davr, kalit, onHolat, onYangilandi }: {
+  kompaniyaId: number; obyektId: number; obyektNom?: string; davr: string; kalit: number;
   onHolat: (h: { ochiqSpisaniya: boolean; yoqilmagan: boolean }) => void; onYangilandi: () => void;
 }) {
   const [h, setH] = useState<MjshHolat | null | undefined>(undefined);
@@ -114,7 +116,7 @@ export function ObyektMaterial({ kompaniyaId, obyektId, davr, kalit, onHolat, on
       {!h.mjsh?.men && h.tasdiqlanmagan_kirim > 0 && h.mjsh && (
         <p className="text-text-dim">{t('{n} ta kirim moddiy javobgar shaxs tasdig‘ini kutmoqda.', { n: h.tasdiqlanmagan_kirim })}</p>
       )}
-      {davrSp && <SpisaniyaKarta kompaniyaId={kompaniyaId} sp={davrSp} h={h} rollar={rollar} band={band} bajar={bajar} />}
+      {davrSp && <SpisaniyaKarta kompaniyaId={kompaniyaId} obyektNom={obyektNom} sp={davrSp} h={h} rollar={rollar} band={band} bajar={bajar} />}
       <div className="flex justify-end">
         <button type="button" className="fz-btn fz-btn--sm" onClick={() => setIzi((x) => !x)}><Route />{izi ? t('Yopish') : t('Partiya izi')}</button>
       </div>
@@ -232,8 +234,8 @@ function KirimTasdiq({ kompaniyaId, kirimlar, band, bajar }: { kompaniyaId: numb
 }
 
 /** Shu davr spisaniyasi: 4 bosqich chizig'i va faqat shu odamga tegishli bitta amal. */
-function SpisaniyaKarta({ kompaniyaId, sp, h, rollar, band, bajar }: {
-  kompaniyaId: number; sp: Spisaniya; h: MjshHolat; rollar: { pto: boolean; bugalter: boolean }; band: boolean; bajar: Bajar;
+function SpisaniyaKarta({ kompaniyaId, obyektNom, sp, h, rollar, band, bajar }: {
+  kompaniyaId: number; obyektNom?: string; sp: Spisaniya; h: MjshHolat; rollar: { pto: boolean; bugalter: boolean }; band: boolean; bajar: Bajar;
 }) {
   const [sabablar, setSabablar] = useState<Record<string, string>>({});
   const b = bosqichRaqam(sp.holat);
@@ -258,6 +260,7 @@ function SpisaniyaKarta({ kompaniyaId, sp, h, rollar, band, bajar }: {
       <div className="flex flex-wrap items-center gap-2">
         <ClipboardCheck size={15} className="text-text-mute" />
         <span className="font-medium">{t('Spisaniya · {d} · {n} ta material', { d: sp.davr, n: sp.material_soni })}</span>
+        <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={h.obyekt_id} qur={() => spisaniyaAktiModeli(sp, { obyektNom })} />
         <ol className="ml-auto flex gap-1 text-[11.5px]" aria-label={t('Bosqichlar')}>
           {BOSQICHLAR.map((nom, i) => (
             <li key={nom} className={`fz-stamp ${b < 0 ? 'fz-stamp--draft' : i < b ? 'fz-stamp--ok' : i === b ? 'fz-stamp--warn' : 'fz-stamp--draft'}`}>{t(nom)}</li>
