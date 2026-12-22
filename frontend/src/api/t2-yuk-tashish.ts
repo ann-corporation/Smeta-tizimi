@@ -3,6 +3,7 @@
  * Actor sessiyadan; yakka haydovchi kompaniyasiz ishlaydi. Narx QQS siz; NULL = noma'lum. Server: 20261216400000_t2_logistika_yuk_p1_v1.
  */
 import { yangiOperationId } from './supabase';
+import { egaKuzatTekshir } from '../lib/yuk-tashish/kuzatuv';
 
 export type YtNatija<T> = { ok: true; natija: T } | { ok: false; code: string };
 export type YtQadam = 'bron' | 'keldi' | 'yuklandi' | 'yolda' | 'yetkazdi';
@@ -40,8 +41,13 @@ const yoz = <T>(amal: string, data: Record<string, unknown>, operationId: string
   chaqir<T>(amal, { data, operation_id: operationId, ...(kompaniyaId != null ? { kompaniya_id: kompaniyaId } : {}) });
 
 export const ytProfil = () => chaqir<{ tashuvchi: TashuvchiProfil | null; mashinalar: MashinaQator[] }>('profil', {});
-export const ytReys = () => chaqir<{ bronlar: MenikiBron[] }>('reys', {});
-export const ytYaqin = (f: { lat?: number; lng?: number; radius_km?: number }) => chaqir<{ yuklar: YaqinYuk[] }>('yaqin', { data: f });
+/** Ro'yxat maydoni massiv bo'lmasa — normal xato (qoida 16: javob chegarada tekshiriladi, sahifa yiqilmaydi). */
+export function royxatTekshir<K extends string, T>(r: YtNatija<Record<K, T[]>>, maydon: K): YtNatija<Record<K, T[]>> {
+  if (!r.ok) return r;
+  return Array.isArray((r.natija as Record<string, unknown>)[maydon]) ? r : { ok: false, code: 'JAVOB_NOTOGRI' };
+}
+export const ytReys = async () => royxatTekshir(await chaqir<{ bronlar: MenikiBron[] }>('reys', {}), 'bronlar');
+export const ytYaqin = async (f: { lat?: number; lng?: number; radius_km?: number }) => royxatTekshir(await chaqir<{ yuklar: YaqinYuk[] }>('yaqin', { data: f }), 'yuklar');
 export const ytSaqla = (d: { ism: string; telefon?: string; davlat_raqami?: string; turi?: string; yuk_t?: number; kompaniya_id?: number }) => yoz<{ tashuvchi_id: number; daraja: number }>('saqla', d);
 export const ytHolat = (onlayn: boolean, joy?: { lat: number; lng: number }) => yoz<{ onlayn: boolean }>('holat', { onlayn, ...(joy ?? {}) });
 export const ytQabul = (yukId: number, harakat: 'bron' | 'taklif', narx?: number) => yoz<{ ok: true }>('qabul', { yuk_id: yukId, harakat, ...(narx != null ? { narx_qqs_siz: narx } : {}) });
@@ -51,7 +57,11 @@ export const ytDalil = (bronId: number, tur: 'yuklash' | 'yetkazish', r2Kalit: s
 export const ytBekor = (bronId: number, sabab: string) => yoz<{ ok: true }>('bekor', { bron_id: bronId, sabab });
 export const ytBaho = (bronId: number, ball: number, izoh?: string) => yoz<{ ok: true }>('baho', { bron_id: bronId, ball, ...(izoh ? { izoh } : {}) });
 export const ytJoy = (bronId: number, lat: number, lng: number, aniqlikM?: number) => chaqir<{ iz_soni?: number }>('joy', { data: { bron_id: bronId, lat, lng, ...(aniqlikM != null ? { aniqlik_m: Math.round(aniqlikM) } : {}) } });
-export const ytEgaKuzat = (kompaniyaId: number, yukId: number) => chaqir<EgaKuzat>('ega_kuzat', { kompaniya_id: kompaniyaId, data: { yuk_id: yukId } });
+export async function ytEgaKuzat(kompaniyaId: number, yukId: number): Promise<YtNatija<EgaKuzat>> {
+  const r = await chaqir<EgaKuzat>('ega_kuzat', { kompaniya_id: kompaniyaId, data: { yuk_id: yukId } });
+  if (!r.ok) return r;
+  try { return { ok: true, natija: egaKuzatTekshir(r.natija) }; } catch { return { ok: false, code: 'JAVOB_NOTOGRI' }; }
+}
 export const ytYukQosh = (kompaniyaId: number, d: { yuk_id: number; narx_rejim?: 'qat_iy' | 'taklif'; mashina_sinf?: string; zayavka_id?: number; buyurtma_id?: number }) =>
   yoz<{ id: number }>('yuk_qosh', d, yangiOperationId(), kompaniyaId);
 
@@ -76,7 +86,7 @@ export type BuyurtmaYuk = { buyurtma_id: number; yuk_id: number; holat: string; 
 export const ytBuyurtmaYuklar = (kompaniyaId: number, ids: number[]) => chaqir<{ yuklar: BuyurtmaYuk[] }>('buyurtma_yuklar', { kompaniya_id: kompaniyaId, data: { ids } });
 
 export const YT_XATO: Readonly<Record<string, string>> = {
-  NETWORK: 'Tarmoq xatosi. Qayta urining.', AUTH_REQUIRED: 'Tizimga qayta kiring.', PERMISSION_DENIED: 'Ruxsat yo‘q.', SERVER_YANGILANMAGAN: 'Server hali yangilanmagan.',
+  NETWORK: 'Tarmoq xatosi. Qayta urining.', JAVOB_NOTOGRI: 'Server javobi kutilgandek emas. Keyinroq urining.', AUTH_REQUIRED: 'Tizimga qayta kiring.', PERMISSION_DENIED: 'Ruxsat yo‘q.', SERVER_YANGILANMAGAN: 'Server hali yangilanmagan.',
   YB_TASHUVCHI_YOQ: 'Avval haydovchi profilini yarating.', JOY_KERAK: 'Joylashuvni yoqing.', REJIM_TAKLIF: 'Bu yuk uchun narx taklif qilinadi.', REJIM_QATIY: 'Bu yuk qat‘iy narxda.',
   HOLAT: 'Yuk endi band yoki holati o‘zgargan.', QADAM_TARTIB: 'Qadam tartibi buzildi.', DALIL_KERAK: 'Avval foto qo‘shing.', QABUL_NOM_KERAK: 'Qabul qiluvchi nomini kiriting.',
   BRON_TOPILMADI: 'Reys topilmadi.', REYS_FAOL_EMAS: 'Reys faol emas.', DARAJA_YETARLI_EMAS: 'Mashina va sig‘imni kiriting.', MASHINA_KERAK: 'Avval mashina qo‘shing.', KOD_NOTOGRI: 'Kod noto‘g‘ri.', OZ_YUKI: 'O‘z yukingizni qabul qila olmaysiz: yukni boshqa kompaniya yoki boshqa haydovchi qabul qiladi.',
