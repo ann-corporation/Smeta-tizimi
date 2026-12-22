@@ -8,6 +8,8 @@ const royxat = vi.fn();
 const bitta = vi.fn();
 vi.mock('../../umumiy/kontekst/KompaniyaKontekst', () => ({ useKompaniya: () => ({ joriy: { id: 7 } }) }));
 vi.mock('../../api/t2-bitim', () => ({ bitimlarOl: (...a: unknown[]) => royxat(...a), bitimOl: (...a: unknown[]) => bitta(...a), suhbatOl: async () => ({ ok: true, natija: { mening_rolim: 'ijrochi', kartalar: [], takliflar: [], mehmonlar: [] } }), bitimYoz: async () => ({ ok: true, natija: {} }), yangiOperatsiya: () => 'op' }));
+const zanjir = vi.fn();
+vi.mock('../../api/t2-sub', () => ({ subZanjirOl: (...a: unknown[]) => zanjir(...a) }));
 vi.mock('../../umumiy/ui/Sahifa', () => ({ Sahifa: ({ sarlavha, children }: { sarlavha: string; children: React.ReactNode }) => <div><h1>{sarlavha}</h1>{children}</div> }));
 import Bitimlar from './Bitimlar';
 
@@ -49,5 +51,20 @@ describe('Bitimlar sahifasi', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Server xatosi');
     fireEvent.click(screen.getByRole('button', { name: 'Qayta urinish' }));
     expect(await screen.findByTestId('bitim-bosh')).toBeTruthy();
+  });
+
+  it('subpudrat bitimi: zanjir paneli aloqa (manba_id) bo‘yicha so‘raladi; boshqa turda so‘ralmaydi', async () => {
+    const sub = { ...tafsilot, turi: 'subpudrat' as const, manba_id: 95 };
+    royxat.mockResolvedValue({ ok: true, natija: [{ ...qator, turi: 'subpudrat' as const }] });
+    bitta.mockResolvedValue({ ok: true, natija: sub });
+    zanjir.mockResolvedValue({ ok: true, natija: { aloqa_id: 95, max_daraja: 4, tugunlar: [] } });
+    ochiq('/admin/bitimlar?bitim=12');
+    expect(await screen.findByTestId('bitim-tafsilot')).toBeTruthy();
+    await vi.waitFor(() => expect(zanjir).toHaveBeenCalledWith(7, 95));
+    cleanup(); zanjir.mockClear();
+    bitta.mockResolvedValue({ ok: true, natija: tafsilot });
+    ochiq('/admin/bitimlar?bitim=12');
+    expect(await screen.findByTestId('bitim-tafsilot')).toBeTruthy();
+    expect(zanjir).not.toHaveBeenCalled();
   });
 });
