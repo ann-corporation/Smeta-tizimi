@@ -1,0 +1,50 @@
+{
+  "Reestr qatori o‘zgargan. Ro‘yxat yangilandi — qayta urinib ko‘ring.": {
+    "ru": "Строка реестра изменилась. Список обновлён — повторите попытку.",
+    "en": "The register row has changed. The list was refreshed — please try again."
+  },
+  "Bu reestr qatori allaqachon bekor qilingan.": {
+    "ru": "Эта строка реестра уже аннулирована.",
+    "en": "This register row has already been cancelled."
+  },
+  "Qator F-3 ga bog‘langan: avval F-3 bog‘ini ajrating.": {
+    "ru": "Строка связана с Ф-3: сначала отвяжите её от Ф-3.",
+    "en": "The row is linked to an F-3: unlink it from the F-3 first."
+  },
+  "Akt hali bekor qilinmagan, qatorni bu yerda yopib bo‘lmaydi.": {
+    "ru": "Акт ещё не аннулирован, строку здесь закрыть нельзя.",
+    "en": "The act is not cancelled yet, so the row cannot be closed here."
+  },
+  "Bu amal serverda hali yoqilmagan.": {
+    "ru": "Это действие на сервере пока не включено.",
+    "en": "This action is not enabled on the server yet."
+  },
+  "Reestrni o‘zgartirish uchun ruxsatingiz yo‘q.": {
+    "ru": "У вас нет прав на изменение реестра.",
+    "en": "You do not have permission to change the register."
+  },
+  "Reestrda bekor qilib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.": {
+    "ru": "Не удалось аннулировать в реестре. Повторите попытку чуть позже.",
+    "en": "Could not cancel in the register. Please try again shortly."
+  },
+  "Akt bekor qilingan": {
+    "ru": "Акт аннулирован",
+    "en": "Act cancelled"
+  },
+  "Reestrda bekor qilish": {
+    "ru": "Аннулировать в реестре",
+    "en": "Cancel in register"
+  },
+  "Reestr №": {
+    "ru": "Реестр №",
+    "en": "Register no."
+  },
+  "Reestrdagi summa (QQS siz)": {
+    "ru": "Сумма в реестре (без НДС)",
+    "en": "Register amount (excl. VAT)"
+  },
+  "Faqat holat o‘zgaradi («Аннулировано»); summalar va akt bog‘i o‘zgarmaydi.": {
+    "ru": "Меняется только статус («Аннулировано»); суммы и связь с актом не меняются.",
+    "en": "Only the status changes («Аннулировано»); amounts and the link to the act stay as they are."
+  }
+}

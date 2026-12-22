@@ -656,6 +656,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_f2_reestr_yoz_v1"
     },
     {
+      "amal": "f2_reestr_bekor_v1",
+      "rpc": "t2_f2_reestr_bekor_v1"
+    },
+    {
       "amal": "fayl_amal_v1",
       "rpc": "t2_fayl_amal_v1"
     },

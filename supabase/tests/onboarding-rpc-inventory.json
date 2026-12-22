@@ -3727,5 +3727,41 @@
   "holat": "xavfli",
   "sabab": "mijoz chaqiruvi topilmadi (evristika qoldirgan bolishi mumkin), isbotlanmagan",
   "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_f2_reestr_bekor_v1",
+  "imzo": "t2_f2_reestr_bekor_v1(bigint,bigint,bigint,integer,text,uuid)",
+  "command": "f2_reestr_bekor_v1",
+  "natija_kalitlari": [
+   "akt_id",
+   "bekor",
+   "bekor_qildi",
+   "code",
+   "f2_reestr",
+   "f2_reestr_bekor_v1",
+   "holat",
+   "holat_matn",
+   "kim",
+   "kutilgan",
+   "ok",
+   "qqs_bilan",
+   "qqssiz",
+   "raqam",
+   "reestr_id",
+   "sabab",
+   "versiya"
+  ],
+  "mijoz_maydonlari": [
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/nazorat/ReestrBekorTugma.tsx",
+   "frontend/src/api/t2-document-control.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfli",
+  "sabab": "ruxsat ro'yxatida yo'q (20270204000400): pglite SINALDI_OK, lekin buyruq ro'yxatga kiritilmagan - arxivlanmaydi (ro'yxatni kengaytirish alohida migratsiya)",
+  "pglite": "SINALDI_OK"
  }
 ]
