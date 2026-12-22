@@ -55,6 +55,7 @@ export const ARXIV_SIYOSATLARI: readonly ArxivSiyosat[] = [
   QATOR('t2_signal', 'id', 'bigint', 'updated_at', 30, 'yopilgan (resolved/dismissed) signallar; ochiq signal HECH QACHON (DB sharti: _t2_arxiv_shart_v1)'),
   SAQLANADI('t2_arxiv_bolak', 'arxiv manifesti (R2 indeksi)'),
   SAQLANADI('t2_arxiv_siyosat', 'siyosat reyestri'),
+  SAQLANADI('t2_ai_ochirgich_jurnal', 'AI o\'chirgich jurnali (kim, qachon, nima uchun o\'chirdi/yoqdi); audit uchun doim saqlanadi, kichik, sovuq arxivga o\'tkazilmaydi; egasi 2026-12-22 tasdiqladi'),
   SAQLANADI('t2_arxiv_ish_jurnal', 'arxivlovchi ish jurnali (kichik; 90 kundan keyin o\'zi tozalanadi)'),
 ];
 

@@ -156,6 +156,8 @@ const oqishIchki = async (ctx: EventContext<Env, string, unknown>, sa: boolean):
     if (kid == null) return xato('kompaniya_id kerak');
     return chiqar(await rpcData(ctx.env, 't2_agent_harakat_royxat_v1', { p_actor_id: k.actor, p_kompaniya_id: kid, p_limit: 30 }));
   }
+  /* AI o'chirgich holati: a'zo uchun faqat yoqiq/o'chiq va kim yoqishi; sabab/kim/jurnal — faqat o'zgartira oladiganlarga (baza hal qiladi). kid=null — platforma (faqat superadmin). */
+  if (bolim === 'ai_holat') return chiqar(await rpcData(ctx.env, 't2_ai_ochirgich_holat_v1', { p_actor_id: k.actor, p_kompaniya_id: kid }));
   if (bolim === 'kompaniya_sozlama') {
     if (kid == null) return xato('kompaniya_id kerak');
     return chiqar(await rpcData(ctx.env, 't2_agent_kompaniya_sozlama_v1', { p_actor_id: k.actor, p_kompaniya_id: kid }));
@@ -403,6 +405,15 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
     const lim = so.token_limit == null || so.token_limit === '' ? null : Number(so.token_limit);
     if (lim != null && !Number.isFinite(lim)) return xato('token_limit noto‘g‘ri');
     return chiqar(await rpcData(env, 't2_agent_kompaniya_sozlama_saqla_v1', { p_actor_id: k.actor, p_kompaniya_id: kid, p_ai_yoqilgan: so.ai_yoqilgan !== false, p_token_limit: lim, p_kuzatuv_ruxsat: so.kuzatuv_ruxsat !== false }));
+  }
+  /* AI o'chirgich (migratsiya 20270212010800): kid=null — platforma (faqat superadmin), aks holda shu kompaniya admini. Ruxsatni baza tekshiradi; sabab majburiy. */
+  if (amal === 'ai_ochirgich_belgila') {
+    if (typeof so.ochirilgan !== 'boolean') return xato('ochirilgan true yoki false bo‘lishi kerak');
+    const sabab = matn(so.sabab, 500);
+    if (!sabab || sabab.length < 5) return xato('Sababni yozing (kamida 5 belgi)');
+    const op = typeof so.operation_id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(so.operation_id) ? so.operation_id : null;
+    if (!op) return xato('operation_id (uuid) kerak');
+    return chiqar(await rpcData(env, 't2_ai_ochirgich_belgila_v1', { p_actor_id: k.actor, p_kompaniya_id: kid, p_ochirilgan: so.ochirilgan, p_sabab: sabab, p_operation_id: op }));
   }
   if (amal === 'ustama_belgila') {
     const foiz = so.foiz == null || so.foiz === '' ? null : Number(so.foiz);
