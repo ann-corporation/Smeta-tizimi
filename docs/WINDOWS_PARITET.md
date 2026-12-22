@@ -1,4 +1,4 @@
-# Windows ilovasi — sayt bilan paritet (22.12.2026)
+# Windows ilovasi — sayt bilan paritet (23.12.2026)
 
 Windows ilovasi = `android-native/desktop` (Compose Multiplatform Desktop, JBR 21). Navigatsiya sayt bilan
 bitta reestrdan: `shared/src/main/resources/qobiq/qobiq-reestr.json` (`QobiqNav.hal`, platforma `WINDOWS`).
@@ -12,13 +12,32 @@ Jadvalni test o'zi tuzadi: `WindowsParitetInventarTest` → `android-native/desk
 | Bosh oynasi panellari | 5 | 5 (suhbat ichi — yangi) | 0 | 0 |
 | Obyekt tablari | 7 | 7 (Bitimlar — yangi) | 0 | 0 |
 | Hujjat tugmalari | 6 | 4 | 2 | 0 |
-| Asboblar katalogi | 36 | 23 (Disk — yangi) | 10 | 3 (`normativ`, `kalk`, `sxema` — reestrda «keyin», saytda ham hali yo'q) |
+| Asboblar katalogi | 37 | 24 (Qurilish maydoni — yangi, qisman) | 10 | 3 (`normativ`, `kalk`, `sxema` — reestrda «keyin», saytda ham hali yo'q) |
 | Sahifa kalitlari | 18 | 14 | 4 | 0 |
 | Bitim kabinetlari | 13 | 13 | 0 | 0 |
 | Men qismlari | 12 | 7 (maxfiylik, token — yangi) | 5 | 0 |
 | Kompaniya qismlari | 7 | 7 | 0 | 0 |
 | «+» amallari | 2 | 2 (yangi obyekt, yangi suhbat — yangi) | 0 | 0 |
-| **Jami** | **113** | **88** (oldin 81) | **21** (oldin 28) | **4** |
+| **Jami** | **114** | **89** | **21** | **4** |
+
+### 3-to'lqin (23.12)
+
+* **Qurilish maydoni** (yangi asbob): Bugun, Brigada, Ijro — faqat o'qish. Qisman: «Bugun rejadagi» va
+  «Kechikayotgan ishlar» nativda yo'q — kalendar grafik `/api/grafik` qurilma shlyuzida (`mobil/bff.ts`) yo'q va
+  uning hisobi nativda qayta yozilmaydi. Texnika, Kirish nazorati, Eslatma, Hafta tablari — «Saytda ochish».
+  Saytdagi `/admin/maydon` havolalari hozircha veb ochiladi: ularni nativga bog'lash uchun `design/tokens.json`
+  `nav` → `obyekt` bo'limiga `maydon` («Qurilish maydoni») bandi kerak (`DesignTokensTest.navigationMatchesTokens`
+  va `QobiqNavMoslikTest`); guard o'zgartirilmadi.
+* **Ombor → Kirimlar**: narxli kirim ro'yxati va kirim yozish (birlik narxi yoki jami summa; hujjat raqami;
+  QQS bilan / siz / noma'lum). Hujjat sanasi uchun serverda alohida ustun yo'q — izohga yoziladi.
+* **Suhbat**: shaxsiy suhbatda kontaktga qo'shish / bloklash (`/api/suhbat` `kontakt`, `blok`).
+
+### «Yo'q» 4 joy — aniq to'siq
+
+| Joy | To'siq |
+|---|---|
+| `pult` | reestrda bo'limning `platforma` ro'yxatida `windows` yo'q (superadmin — faqat veb, egasi qarori kerak) |
+| `normativ`, `kalk`, `sxema` | `qobiq-reestr.json` da `"keyin": true`, `"sahifalar": []` — saytda ham sahifa va endpoint yo'q; avval server/sayt qismi yozilishi kerak |
 
 23.12 da nativga o'tdi (7 joy): suhbat ichi (xabarlar, yuborish, qayta urinish, eski xabarlar, o'qildi belgisi),
 obyekt «Bitimlar» tabi, «+ Yangi obyekt» va «+ Yangi suhbat» (shaxsiy va guruh) oynalari, Men → Maxfiylik
@@ -96,6 +115,9 @@ QA uchun muhit o'zgaruvchilari: `QURAI_DEMO=1`, `QURAI_DAVOM=1` (saqlangan hisob
 * Server funksiyalari, BFF, pul hisobi o'zgarmadi; ilova serverdan kelganini ko'rsatadi.
 
 ## Hali yo'q / tekshirilmagan
+
+* 3-to'lqin ekranlari (Qurilish maydoni, Ombor → Kirimlar, suhbatdagi kontakt/blok) ko'z bilan ko'rilmadi:
+  faqat kompilyatsiya va testlar. Haqiqiy hisobda o'qish/yozish sinalmadi.
 
 * MSI o'rnatuvchi lokal yig'ilmadi (jpackage yo'q) — CI natijasi kerak.
 * JavaFX WebKit sayt SPA'sining barcha sahifalarida tekshirilmadi (qolgan 21 veb joy).

@@ -51,6 +51,6 @@ describe('manba QR qamrovi', () => {
     expect(ishlaydi.length).toBeGreaterThan(5);
     for (const t of ishlaydi) expect(barcha.some((f) => f.yol === t.eksport!.modul), `${t.kalit}: ${t.eksport!.modul}`).toBe(true);
     expect(Object.keys(HUJJAT_TURLARI).sort(), 'Hujjat dvigateliga yangi tur qo‘shildi: u downloadBlob orqali beriladimi? (QR qamrovi) - ro‘yxatni yangilang').toEqual(
-      ['aosr', 'akt_osvidetelstvovaniya', 'f2', 'forma3', 'lab_protokol', 'loyiha_smeta_fakt', 'm29', 'nakopitelniy', 'ostatka', 'predpisaniya', 'slichitelniy', 'soprovod_xat', 'sub_akt', 'yakuniy_qabul', 'zayavka', 'nuqson_dalolatnoma', 'namuna_akti', 'taklif_solishtirma', 'akt_sverka', 'naryad', 'ish_haqi_vedomost', 'kalendar_reja', 'bajarilmadi_akti', 'esm7', 'shartnoma_ds', 'sotuv_akt', 'tolov_topshiriqnoma', 'zamena_akti', 'buyurtma', 'm11', 'm15', 'm4', 'spisaniya_akti'].sort());
+      ['aosr', 'akt_osvidetelstvovaniya', 'f2', 'forma3', 'lab_protokol', 'loyiha_smeta_fakt', 'm29', 'nakopitelniy', 'ostatka', 'predpisaniya', 'shartnoma', 'slichitelniy', 'soprovod_xat', 'sub_akt', 'yakuniy_qabul', 'zayavka', 'nuqson_dalolatnoma', 'namuna_akti', 'taklif_solishtirma', 'akt_sverka', 'naryad', 'ish_haqi_vedomost', 'kalendar_reja', 'buyurtma', 'm11', 'm15', 'm4', 'spisaniya_akti', 'bajarilmadi_akti', 'esm7', 'shartnoma_ds', 'sotuv_akt', 'tolov_topshiriqnoma', 'zamena_akti'].sort());
   });
 });

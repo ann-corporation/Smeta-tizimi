@@ -100,7 +100,7 @@ object ModNav { @Volatile var go: ((String) -> Unit)? = null }
 /** The pages this app implements itself: ids are those the registry maps site pages to (`QobiqIlova.ILOVA_ID`, `AsbobKatalog.NATIV`). */
 enum class Mod(val id: String, val needsObject: Boolean) {
     Today("bugun", false), Objects("obyektlar", false), Smeta("smeta", true), F2("f2", true), Fakt("fakt", true), Foto("foto", true), Nakop("nakop", true),
-    Narx("narx", false), Ombor("ombor", false), M29("m29", true), Taminot("zayavka", false), Zamena("zamena", true), Aosr("aosr", false), Naryad("naryad", false), Money("moliya", false), Docs("hujjat", false), Flow("aylanish", true), Notif("bildirish", false), Settings("sozlama", false),
+    Narx("narx", false), Ombor("ombor", false), M29("m29", true), Taminot("zayavka", false), Zamena("zamena", true), Aosr("aosr", false), Naryad("naryad", false), Maydon("maydon", true), Money("moliya", false), Docs("hujjat", false), Flow("aylanish", true), Notif("bildirish", false), Settings("sozlama", false),
     // Tools of the Asboblar catalogue that open on their own screen (before: signed website page): Rahbar paneli, Qarzdorlik, Shartnoma svodi, Xodimlar.
     Rahbar("rahbar", false), Qarzdor("qarzdor", false), Tomonlar("tomonlar", false), Xodim("xodim", false),
     // Bitim kabinetlari (QobiqIlova.BITIM_KABINET_IDLARI): Bitim tabidan (va Texnik nazorat nav bandidan) ochiladi, ekran — KabinetBolim (ui-common `kabinet`).
@@ -367,6 +367,7 @@ fun MainScreen(
                 Mod.Zamena -> ZamenaScreen(ctx)
                 Mod.Aosr -> AosrScreen(ctx)
                 Mod.Naryad -> NaryadScreen(ctx)
+                Mod.Maydon -> MaydonScreen(ctx)
                 Mod.Money -> MoneyScreen(ctx)
                 Mod.Docs -> DocsHub(ctx) { DiskScreen(ctx) { id, o -> if (id in Mod.ids) { if (o != null) objId = o; openMod(id) } } }
                 Mod.Flow -> DocsScreen(ctx)
