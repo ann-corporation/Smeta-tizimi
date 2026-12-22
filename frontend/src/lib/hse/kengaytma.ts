@@ -236,11 +236,11 @@ export function tavsiyaChoralar(ishTuri: IshTuri | string): NaryadChora[] {
 }
 
 /** Hodisani yopish uchun nima yetishmaydi (SQL qoidalari bilan bir xil): tavsif ≥10 belgi, ≥1 sabab, ≥1 chora; baxtsiz hodisada og'irlik va ≥3 komissiya a'zosi. */
-export function hodisaYopishYetishmaydi(h: Pick<HseHodisa, 'turi' | 'tavsif' | 'sabablar' | 'ogirlik' | 'komissiya'>, choraSoni: number): string[] {
+export function hodisaYopishYetishmaydi(h: Pick<HseHodisa, 'turi' | 'tavsif' | 'sabablar' | 'ogirlik'> & { komissiyaSoni: number }, choraSoni: number): string[] {
   const v: string[] = [];
   if (!h.tavsif || h.tavsif.trim().length < 10) v.push('YOPISH_TAVSIF_KERAK');
   if (!h.sabablar.length) v.push('YOPISH_SABAB_KERAK');
   if (choraSoni < 1) v.push('YOPISH_CHORA_KERAK');
-  if (h.turi === 'baxtsiz' && (!h.ogirlik || h.komissiya.length < 3)) v.push('YOPISH_KOMISSIYA_KERAK');
+  if (h.turi === 'baxtsiz' && (!h.ogirlik || h.komissiyaSoni < 3)) v.push('YOPISH_KOMISSIYA_KERAK');
   return v;
 }

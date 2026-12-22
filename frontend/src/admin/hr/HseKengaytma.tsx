@@ -9,10 +9,8 @@ import { useMemo, useState } from 'react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { TanlovQidiruv } from '../../umumiy/ui/TanlovQidiruv';
-import { yangiOperationId } from '../../api/supabase';
-import {
-  hseBekor, hseChoraYoz, hseGuvohnomaYoz, hseHodisaYoz, hseNaryadAmal, hseNaryadYoz, hseOk, hseSizYoz, hseXato, type HseKengYoz,
-} from '../../api/t2-hse';
+import { hseOk, hseXato, type HseKengYoz } from '../../api/t2-hse';
+import { bekorYoz, choraYoz, guvohnomaYoz, hodisaYoz, naryadAmal, naryadYoz, sizYoz } from '../../lib/hse/bir-marta';
 import {
   GUVOHNOMA, GUVOHNOMA_GURUH, GUVOHNOMA_TANLOV, HODISA_TURI_NOMI, HODISA_VID_GURUH, HODISA_VID_TANLOV, ISH_TURI, ISH_TURI_GURUH, ISH_TURI_TANLOV,
   OGIRLIK_NOMI, SABABLAR, SABAB_GURUHLAR, SABAB_TANLOV, SIZ, SIZ_GURUHLAR, SIZ_TANLOV, type HodisaTuri, type Ogirlik,
@@ -86,19 +84,18 @@ function Karta({ sarlavha, soni, children, testid }: { sarlavha: string; soni?: 
 /* ───────────── Bugun ───────────── */
 function Bugun({ data, obyektId, kid, qayta, qollanmagan }: Ichki) {
   const b = useMemo(() => bugunKorinish(data, obyektId, t), [data, obyektId]);
-  const ism = (id: number) => data.odamlar.find((o) => o.kadrId === id)?.ism ?? `#${id}`;
   const [ch, setCh] = useState({ matn: '', masul: '', muddat: '' });
   const choraSabab = qollanmagan ? t('Baza yoqilmagan.') : obyektId == null ? t('Avval obyektni tanlang.') : ch.matn.trim().length < 3 ? t('Chora matnini yozing.')
     : ch.masul.trim().length < 2 ? t('Mas’ul shaxsni yozing.') : !ch.muddat ? t('Muddatni kiriting.') : null;
   const choraQosh = async () => {
     if (choraSabab || obyektId == null) return;
-    const r = await hseChoraYoz(kid, yangiOperationId(), null, { manba: 'tekshiruv', obyekt_id: obyektId, matn: ch.matn.trim(), masul: ch.masul.trim(), muddat: ch.muddat });
+    const r = await choraYoz(kid, null, { manba: 'tekshiruv', obyekt_id: obyektId, matn: ch.matn.trim(), masul: ch.masul.trim(), muddat: ch.muddat });
     if (await natija(r, 'Chora qo‘shildi', qayta)) setCh({ matn: '', masul: '', muddat: '' });
   };
   const choraHolat = async (id: number, holat: 'bajarildi' | 'bekor') => {
     const izoh = holat === 'bekor' ? (globalThis.prompt?.(t('Bekor qilish sababi (kamida 3 belgi):')) ?? '').trim() : null;
     if (holat === 'bekor' && (!izoh || izoh.length < 3)) return;
-    await natija(await hseChoraYoz(kid, yangiOperationId(), id, { holat, izoh }), holat === 'bajarildi' ? 'Chora bajarildi deb belgilandi' : 'Chora bekor qilindi', qayta);
+    await natija(await choraYoz(kid, id, { holat, izoh }), holat === 'bajarildi' ? 'Chora bajarildi deb belgilandi' : 'Chora bekor qilindi', qayta);
   };
   return (
     <div className="grid gap-3 md:grid-cols-2">
@@ -179,7 +176,7 @@ function Naryadlar({ data, obyektId, kid, qayta, qollanmagan, yuklash, obyektNom
   };
   const saqla = async () => {
     if (sabab() || obyektId == null) return;
-    const r = await hseNaryadYoz(kid, yangiOperationId(), { obyektId, ishTuri: f.ishTuri, ishNomi: f.ishNomi.trim(), ishJoyi: f.ishJoyi.trim(), xavf: f.xavf.trim() || null,
+    const r = await naryadYoz(kid, { obyektId, ishTuri: f.ishTuri, ishNomi: f.ishNomi.trim(), ishJoyi: f.ishJoyi.trim(), xavf: f.xavf.trim() || null,
       dan: f.dan, gacha: f.gacha, beruvchi: f.beruvchi.trim(), rahbar: f.rahbar.trim(), ishlabChiqaruvchi: f.ishlabChiqaruvchi.trim(), choralar: f.choralar, kadrIds: [...brigada], raqam: f.raqam.trim() || null });
     if (r.code === 'BRIGADA_TEKSHIRUV' && Array.isArray(r.rad)) {
       setRad(new Map(r.rad.map((x) => [Number(x.kadr_id), x.sabablar])));
@@ -255,7 +252,7 @@ function NaryadKarta({ n, data, kid, qayta, qollanmagan, yuklash }: { n: HseNary
   const faol = n.azolar.filter((a) => a.faol);
   const yangilar = data.odamlar.filter((o) => o.obyektlar.includes(n.obyektId) && !faol.some((a) => a.kadrId === o.kadrId));
   const qoshSabab = qosh ? brigadaTekshir(data, n.obyektId, Number(qosh), n.ishTuri, n.gacha) : [];
-  const amal = async (a: Parameters<typeof hseNaryadAmal>[3], q: Parameters<typeof hseNaryadAmal>[4], ok: string) => natija(await hseNaryadAmal(kid, yangiOperationId(), n.id, a, q), ok, qayta);
+  const amal = async (a: Parameters<ReturnType<typeof naryadAmal>>[2], q: Parameters<ReturnType<typeof naryadAmal>>[3], ok: string) => natija(await naryadAmal(n.versiya)(kid, n.id, a, q), ok, qayta);
   const sorab = (s: string) => (globalThis.prompt?.(t(s)) ?? '').trim();
   const max = uzaytirishMax(n.gacha);
   return (
@@ -326,12 +323,12 @@ function Sizlar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki & { 
   };
   const saqla = async () => {
     if (sabab() || kadr == null) return;
-    const r = await hseSizYoz(kid, yangiOperationId(), { kadrId: kadr, berildi, imzo, qatorlar: toliq.map((x) => ({ kod: x.kod, nom: x.kod === 'boshqa' ? x.nom.trim() : null, olcham: x.olcham.trim() || null, soni: Number(x.soni), muddat_oy: x.muddat === '' ? null : Number(x.muddat) })) });
+    const r = await sizYoz(kid, { kadrId: kadr, berildi, imzo, qatorlar: toliq.map((x) => ({ kod: x.kod, nom: x.kod === 'boshqa' ? x.nom.trim() : null, olcham: x.olcham.trim() || null, soni: Number(x.soni), muddat_oy: x.muddat === '' ? null : Number(x.muddat) })) });
     if (await natija(r, 'СИЗ berildi deb yozildi', qayta)) setQ([{ ...BOSH_SIZ }]);
   };
   const bekor = async (id: number) => {
     const s = (globalThis.prompt?.(t('Bekor qilish sababi (kamida 3 belgi):')) ?? '').trim();
-    if (s.length >= 3) await natija(await hseBekor(kid, yangiOperationId(), 'siz', id, s), 'Yozuv bekor qilindi', qayta);
+    if (s.length >= 3) await natija(await bekorYoz(kid, 'siz', id, s), 'Yozuv bekor qilindi', qayta);
   };
   return (
     <div className="flex flex-col gap-3">
@@ -401,13 +398,13 @@ function Guvohnomalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichk
   };
   const saqla = async () => {
     if (sabab() || !tv) return;
-    const r = await hseGuvohnomaYoz(kid, yangiOperationId(), { kadrId: Number(f.kadr), tur: tv.kod, raqam: f.raqam.trim() || null, berilgan: f.berilgan || null, amalGacha: f.amalGacha || null,
+    const r = await guvohnomaYoz(kid, { kadrId: Number(f.kadr), tur: tv.kod, raqam: f.raqam.trim() || null, berilgan: f.berilgan || null, amalGacha: f.amalGacha || null,
       guruh: tv.guruhli ? Number(f.guruh) : null, tashkilot: f.tashkilot.trim() || null });
     if (await natija(r, 'Guvohnoma yozildi', qayta)) setF({ ...f, raqam: '', berilgan: '', amalGacha: '', guruh: '' });
   };
   const bekor = async (id: number) => {
     const s = (globalThis.prompt?.(t('Bekor qilish sababi (kamida 3 belgi):')) ?? '').trim();
-    if (s.length >= 3) await natija(await hseBekor(kid, yangiOperationId(), 'guvohnoma', id, s), 'Yozuv bekor qilindi', qayta);
+    if (s.length >= 3) await natija(await bekorYoz(kid, 'guvohnoma', id, s), 'Yozuv bekor qilindi', qayta);
   };
   return (
     <div className="flex flex-col gap-3">
@@ -447,16 +444,17 @@ function Guvohnomalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichk
 /* ───────────── Hodisalar (N-1) ───────────── */
 type HodisaForma = {
   id: number | null; versiya: number | null; turi: HodisaTuri; sana: string; soat: string; joy: string; hodisaTuri: string; ogirlik: string; tavsif: string;
-  jabrlanuvchi: string; tashxis: string; guvohlar: string; sabablar: string[]; sababIzoh: string; buzilganTalab: string; mast: string; uskuna: string; komissiya: string; javobgarlar: string;
+  jabrlanuvchilar: string; guvohlar: string; sabablar: string[]; sababIzoh: string; buzilganTalab: string; mast: string; uskuna: string; komissiya: string; javobgarlar: string;
 };
-const BOSH_HODISA = (bugun: string): HodisaForma => ({ id: null, versiya: null, turi: 'yaqin_xavf', sana: bugun, soat: '', joy: '', hodisaTuri: '', ogirlik: '', tavsif: '', jabrlanuvchi: '', tashxis: '',
+const BOSH_HODISA = (bugun: string): HodisaForma => ({ id: null, versiya: null, turi: 'yaqin_xavf', sana: bugun, soat: '', joy: '', hodisaTuri: '', ogirlik: '', tavsif: '', jabrlanuvchilar: '',
   guvohlar: '', sabablar: [], sababIzoh: '', buzilganTalab: '', mast: '', uskuna: '', komissiya: '', javobgarlar: '' });
-const qatorlar = (s: string): HseShaxs[] => s.split('\n').map((x) => x.trim()).filter((x) => x.length >= 2).slice(0, 20)
-  .map((x) => { const [ism, lav] = x.split(',').map((y) => y.trim()); return { ism, kadrId: null, lavozim: lav || null, tashxis: null, buzilish: null }; });
-const qatorMatn = (a: HseShaxs[]) => a.map((s) => [s.ism, s.lavozim].filter(Boolean).join(', ')).join('\n');
+/** Har qator: «F.I.Sh., lavozim, qo'shimcha» (qo'shimcha — jabrlanuvchida tashxis, talabni buzganda nima buzilgani). */
+const qatorlar = (s: string): Array<{ ism: string; lavozim: string; qoshimcha: string }> => s.split('\n').map((x) => x.trim()).filter((x) => x.length >= 2).slice(0, 20)
+  .map((x) => { const [ism, lavozim = '', ...q] = x.split(',').map((y) => y.trim()); return { ism, lavozim, qoshimcha: q.join(', ') }; });
+const qatorMatn = (a: HseShaxs[], k?: 'tashxis' | 'buzilish') => a.map((s) => { const q = k ? s[k] : null; return q ? `${s.ism}, ${s.lavozim ?? ''}, ${q}` : [s.ism, s.lavozim].filter(Boolean).join(', '); }).join('\n');
 const formadan = (h: HseHodisa): HodisaForma => ({ id: h.id, versiya: h.versiya, turi: h.turi, sana: h.sana, soat: h.soat ?? '', joy: h.joy, hodisaTuri: h.hodisaTuri, ogirlik: h.ogirlik ?? '', tavsif: h.tavsif ?? '',
-  jabrlanuvchi: h.jabrlanuvchilar[0]?.ism ?? '', tashxis: h.jabrlanuvchilar[0]?.tashxis ?? '', guvohlar: qatorMatn(h.guvohlar), sabablar: h.sabablar, sababIzoh: h.sababIzoh ?? '',
-  buzilganTalab: h.buzilganTalab ?? '', mast: h.mast == null ? '' : h.mast ? 'ha' : 'yoq', uskuna: h.uskuna ?? '', komissiya: qatorMatn(h.komissiya), javobgarlar: qatorMatn(h.javobgarlar) });
+  jabrlanuvchilar: qatorMatn(h.jabrlanuvchilar, 'tashxis'), guvohlar: qatorMatn(h.guvohlar), sabablar: h.sabablar, sababIzoh: h.sababIzoh ?? '',
+  buzilganTalab: h.buzilganTalab ?? '', mast: h.mast == null ? '' : h.mast ? 'ha' : 'yoq', uskuna: h.uskuna ?? '', komissiya: qatorMatn(h.komissiya), javobgarlar: qatorMatn(h.javobgarlar, 'buzilish') });
 
 function Hodisalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki & { yuklash: Yuklash }) {
   const [f, setF] = useState<HodisaForma | null>(null);
@@ -464,12 +462,17 @@ function Hodisalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki &
   const hodisalar = data.hodisalar.filter((h) => obyektId == null || h.obyektId === obyektId);
   const tanlangan = f?.id != null ? data.hodisalar.find((h) => h.id === f.id) ?? null : null;
   const choralar = tanlangan ? data.choralar.filter((c) => c.hodisaId === tanlangan.id) : [];
+  /* Ism ro'yxatdagi bitta xodimga aynan mos kelsa — kadr bilan bog'lanadi; bir xil ismlilar bo'lsa taxmin qilinmaydi. */
+  const shaxslar = (s: string, k?: 'tashxis' | 'buzilish') => qatorlar(s).map((q) => {
+    const mos = data.odamlar.filter((o) => o.ism === q.ism);
+    return { ism: q.ism, ...(mos.length === 1 ? { kadr_id: mos[0].kadrId } : {}), ...(q.lavozim ? { lavozim: q.lavozim } : {}), ...(k && q.qoshimcha ? { [k]: q.qoshimcha } : {}) };
+  });
   const yuk = (x: HodisaForma, holat: 'tergov' | 'yopildi') => ({
     obyekt_id: tanlangan?.obyektId ?? obyektId, turi: x.turi, sana: x.sana, soat: x.soat || null, joy: x.joy.trim(), hodisa_turi: x.hodisaTuri, ogirlik: x.turi === 'baxtsiz' ? x.ogirlik || null : null,
-    tavsif: x.tavsif.trim() || null, jabrlanuvchilar: x.jabrlanuvchi.trim() ? [{ ism: x.jabrlanuvchi.trim(), ...(x.tashxis.trim() ? { tashxis: x.tashxis.trim() } : {}) }] : [],
-    guvohlar: qatorlar(x.guvohlar).map(({ ism, lavozim }) => ({ ism, ...(lavozim ? { lavozim } : {}) })), sabablar: x.sabablar, sabab_izoh: x.sababIzoh.trim() || null,
+    tavsif: x.tavsif.trim() || null, jabrlanuvchilar: shaxslar(x.jabrlanuvchilar, 'tashxis'),
+    guvohlar: shaxslar(x.guvohlar), sabablar: x.sabablar, sabab_izoh: x.sababIzoh.trim() || null,
     buzilgan_talab: x.buzilganTalab.trim() || null, mast: x.mast === '' ? null : x.mast === 'ha', uskuna: x.uskuna.trim() || null,
-    komissiya: qatorlar(x.komissiya).map(({ ism, lavozim }) => ({ ism, ...(lavozim ? { lavozim } : {}) })), javobgarlar: qatorlar(x.javobgarlar).map(({ ism, lavozim }) => ({ ism, ...(lavozim ? { lavozim } : {}) })), holat,
+    komissiya: shaxslar(x.komissiya), javobgarlar: shaxslar(x.javobgarlar, 'buzilish'), holat,
   });
   const sabab = (x: HodisaForma): string | null => {
     if (qollanmagan) return t('Baza yoqilmagan.');
@@ -478,20 +481,20 @@ function Hodisalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki &
     if (x.soat && !/^([01]\d|2[0-3]):[0-5]\d$/.test(x.soat)) return t('Vaqt SS:DD ko‘rinishida bo‘lsin.');
     if (x.joy.trim().length < 2) return t('Hodisa joyini yozing.');
     if (!x.hodisaTuri) return t('Hodisa turini tanlang.');
-    if (x.turi === 'baxtsiz' && x.jabrlanuvchi.trim().length < 2) return t('Baxtsiz hodisada jabrlanuvchini kiriting.');
+    if (x.turi === 'baxtsiz' && !qatorlar(x.jabrlanuvchilar).length) return t('Baxtsiz hodisada jabrlanuvchini kiriting.');
     return null;
   };
   const saqla = async (holat: 'tergov' | 'yopildi') => {
     if (!f || sabab(f)) return;
-    const r = await hseHodisaYoz(kid, yangiOperationId(), f.id, f.versiya, yuk(f, holat));
+    const r = await hodisaYoz(kid, f.id, f.versiya, yuk(f, holat));
     if (await natija(r, holat === 'yopildi' ? 'Tergov yopildi' : 'Hodisa saqlandi', qayta)) {
       if (holat === 'yopildi') setF(null); else if (f.id == null && typeof r.id === 'number') setF({ ...f, id: r.id, versiya: 1 }); else setF({ ...f, versiya: (f.versiya ?? 1) + 1 });
     }
   };
-  const yopYetishmaydi = f ? hodisaYopishYetishmaydi({ turi: f.turi, tavsif: f.tavsif, sabablar: f.sabablar, ogirlik: f.ogirlik || null, komissiya: qatorlar(f.komissiya) }, choralar.filter((c) => c.holat !== 'bekor').length) : [];
+  const yopYetishmaydi = f ? hodisaYopishYetishmaydi({ turi: f.turi, tavsif: f.tavsif, sabablar: f.sabablar, ogirlik: f.ogirlik || null, komissiyaSoni: qatorlar(f.komissiya).length }, choralar.filter((c) => c.holat !== 'bekor').length) : [];
   const choraQosh = async () => {
     if (!tanlangan) return;
-    const r = await hseChoraYoz(kid, yangiOperationId(), null, { manba: 'hodisa', hodisa_id: tanlangan.id, matn: ch.matn.trim(), masul: ch.masul.trim(), muddat: ch.muddat });
+    const r = await choraYoz(kid, null, { manba: 'hodisa', hodisa_id: tanlangan.id, matn: ch.matn.trim(), masul: ch.masul.trim(), muddat: ch.muddat });
     if (await natija(r, 'Chora qo‘shildi', qayta)) setCh({ matn: '', masul: '', muddat: '' });
   };
   const ol = <K extends keyof HodisaForma>(k: K, v: HodisaForma[K]) => setF((o) => (o ? { ...o, [k]: v } : o));
@@ -514,11 +517,12 @@ function Hodisalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki &
           {f.turi === 'baxtsiz' && <label className="text-xs text-text-dim">{t('Og‘irlik darajasi')}<select className="input mt-1 block h-10 w-full" value={f.ogirlik} onChange={(e) => ol('ogirlik', e.target.value)}>
             <option value="">—</option>{(Object.keys(OGIRLIK_NOMI) as Ogirlik[]).map((k) => <option key={k} value={k}>{t(OGIRLIK_NOMI[k].uz)}</option>)}</select></label>}
           <label className="text-xs text-text-dim">{t('Uskuna, mashina, asbob')}<input className="input mt-1 block h-10 w-full" value={f.uskuna} onChange={(e) => ol('uskuna', e.target.value)} /></label>
-          <label className="text-xs text-text-dim">{t('Jabrlanuvchi (F.I.Sh.)')}<input className="input mt-1 block h-10 w-full" list="hse-odamlar" value={f.jabrlanuvchi} onChange={(e) => ol('jabrlanuvchi', e.target.value)} /></label>
-          <label className="text-xs text-text-dim">{t('Tashxis / jarohat')}<input className="input mt-1 block h-10 w-full" value={f.tashxis} onChange={(e) => ol('tashxis', e.target.value)} /></label>
           <label className="text-xs text-text-dim">{t('Mastlik holati')}<select className="input mt-1 block h-10 w-full" value={f.mast} onChange={(e) => ol('mast', e.target.value)}>
             <option value="">{t('aniqlanmagan')}</option><option value="yoq">{t('yo‘q (tekshirilgan)')}</option><option value="ha">{t('aniqlangan')}</option></select></label>
-          <datalist id="hse-odamlar">{data.odamlar.map((o) => <option key={o.kadrId} value={o.ism} />)}</datalist>
+          <div className="text-xs text-text-dim md:col-span-3">
+            <label>{t('Jabrlanuvchilar (har qatorda: F.I.Sh., lavozim, tashxis)')}<textarea className="input mt-1 block min-h-[64px] w-full" value={f.jabrlanuvchilar} onChange={(e) => ol('jabrlanuvchilar', e.target.value)} /></label>
+            <select className="input mt-1 block h-10 w-full" aria-label={t('Jabrlanuvchini xodimlardan qo‘shish')} value="" onChange={(e) => { const o = data.odamlar.find((x) => x.kadrId === Number(e.target.value)); if (o) ol('jabrlanuvchilar', [f.jabrlanuvchilar.trim(), [o.ism, o.lavozim].filter(Boolean).join(', ')].filter(Boolean).join('\n')); }}>
+              <option value="">{t('Jabrlanuvchini xodimlardan qo‘shish')}</option>{data.odamlar.map((o) => <option key={o.kadrId} value={o.kadrId}>{o.ism}</option>)}</select></div>
           <label className="text-xs text-text-dim md:col-span-3">{t('Hodisa holatlari (nima, qanday bo‘ldi)')}<textarea className="input mt-1 block min-h-[72px] w-full" value={f.tavsif} onChange={(e) => ol('tavsif', e.target.value)} /></label>
           <div className="text-xs text-text-dim md:col-span-3">{t('Sabablar')}
             <TanlovQidiruv royxat={SABAB_TANLOV} guruhlar={SABAB_GURUHLAR} qiymat="" onTanla={(k) => { if (k && !f.sabablar.includes(k)) ol('sabablar', [...f.sabablar, k]); }} yaqinKalit="hse-sabab" ariaLabel={t('Sabab qo‘shish')} boshqaRuxsat={false} className="mt-1" />
@@ -528,7 +532,7 @@ function Hodisalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki &
           <label className="text-xs text-text-dim md:col-span-3">{t('Buzilgan talablar (hujjat, band)')}<input className="input mt-1 block h-10 w-full" value={f.buzilganTalab} onChange={(e) => ol('buzilganTalab', e.target.value)} /></label>
           <label className="text-xs text-text-dim">{t('Guvohlar (har qatorda: F.I.Sh., lavozim)')}<textarea className="input mt-1 block min-h-[64px] w-full" value={f.guvohlar} onChange={(e) => ol('guvohlar', e.target.value)} /></label>
           <label className="text-xs text-text-dim">{t('Tergov komissiyasi (har qatorda: F.I.Sh., lavozim)')}<textarea className="input mt-1 block min-h-[64px] w-full" value={f.komissiya} onChange={(e) => ol('komissiya', e.target.value)} /></label>
-          <label className="text-xs text-text-dim">{t('Talabni buzgan shaxslar (har qatorda: F.I.Sh., lavozim)')}<textarea className="input mt-1 block min-h-[64px] w-full" value={f.javobgarlar} onChange={(e) => ol('javobgarlar', e.target.value)} /></label>
+          <label className="text-xs text-text-dim">{t('Talabni buzgan shaxslar (har qatorda: F.I.Sh., lavozim, nimani buzgan)')}<textarea className="input mt-1 block min-h-[64px] w-full" value={f.javobgarlar} onChange={(e) => ol('javobgarlar', e.target.value)} /></label>
         </fieldset>
         {tergovda && <div className="mt-3 flex flex-wrap items-center gap-2">
           <button type="button" className="fz-btn fz-btn--primary min-h-[44px]" disabled={!!sabab(f)} onClick={() => void saqla('tergov')}>{t('Saqlash')}</button>

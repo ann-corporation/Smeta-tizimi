@@ -130,9 +130,9 @@ describe('«Bugun» ko‘rinishi', () => {
 
 describe('hodisa va choralar', () => {
   it('yopish uchun yetishmaydiganlar', () => {
-    expect(hodisaYopishYetishmaydi({ turi: 'baxtsiz', tavsif: 'qisqa', sabablar: [], ogirlik: null, komissiya: [] }, 0))
+    expect(hodisaYopishYetishmaydi({ turi: 'baxtsiz', tavsif: 'qisqa', sabablar: [], ogirlik: null, komissiyaSoni: 0 }, 0))
       .toEqual(['YOPISH_TAVSIF_KERAK', 'YOPISH_SABAB_KERAK', 'YOPISH_CHORA_KERAK', 'YOPISH_KOMISSIYA_KERAK']);
-    expect(hodisaYopishYetishmaydi({ turi: 'yaqin_xavf', tavsif: 'Kran ilgagidan yuk tushdi', sabablar: ['nazorat'], ogirlik: null, komissiya: [] }, 1)).toEqual([]);
+    expect(hodisaYopishYetishmaydi({ turi: 'yaqin_xavf', tavsif: 'Kran ilgagidan yuk tushdi', sabablar: ['nazorat'], ogirlik: null, komissiyaSoni: 0 }, 1)).toEqual([]);
   });
   it('ish turi bo‘yicha tavsiya choralar belgilanmagan holda keladi', () => {
     const c = tavsiyaChoralar('balandlik');

@@ -462,6 +462,38 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_hr_hse_instruktaj_bekor_v1"
     },
     {
+      "amal": "hse_sozlama_yoz_v1",
+      "rpc": "t2_hse_sozlama_yoz_v1"
+    },
+    {
+      "amal": "hse_naryad_yoz_v1",
+      "rpc": "t2_hse_naryad_yoz_v1"
+    },
+    {
+      "amal": "hse_naryad_amal_v1",
+      "rpc": "t2_hse_naryad_amal_v1"
+    },
+    {
+      "amal": "hse_siz_yoz_v1",
+      "rpc": "t2_hse_siz_yoz_v1"
+    },
+    {
+      "amal": "hse_guvohnoma_yoz_v1",
+      "rpc": "t2_hse_guvohnoma_yoz_v1"
+    },
+    {
+      "amal": "hse_hodisa_yoz_v1",
+      "rpc": "t2_hse_hodisa_yoz_v1"
+    },
+    {
+      "amal": "hse_chora_yoz_v1",
+      "rpc": "t2_hse_chora_yoz_v1"
+    },
+    {
+      "amal": "hse_bekor_v1",
+      "rpc": "t2_hse_bekor_v1"
+    },
+    {
       "amal": "bux_boshlash_v1",
       "rpc": "t2_bux_boshlash_v1"
     },
