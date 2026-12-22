@@ -20,6 +20,9 @@ const QOIDALAR: Array<[RegExp, string]> = [
   [/_NOT_FOUND|TOPILMADI|topilmadi/i, 'Maslahat: id noto\'g\'ri yoki boshqa kompaniyaga tegishli — tegishli ro\'yxat tooli bilan id ni qayta toping.'],
   [/HOLAT_INVALID|MALUMOT_INVALID|_MAYDON|_INVALID/i, 'Maslahat: majburiy maydon yoki qiymat noto\'g\'ri — tool tavsifidagi maydonlarni tekshiring (dry_run javobi aniq sababni ko\'rsatadi).'],
   [/MUZLAGAN|DEPENDENTS_EXIST|muhrlangan/i, 'Maslahat: tasdiqlangan/muhrlangan hujjat o\'zgarmaydi — tuzatish/storno yoki bog\'liq hujjatni avval bekor qilish kerak.'],
+  [/TASDIQ_KERAK/i, 'Maslahat: avval dry_run (preview) natijasini foydalanuvchiga ko\'rsating; roziligidan keyin dry_run:false VA tasdiq:true bilan qayta chaqiring.'],
+  [/OPERATION_ID_BOSHQA/i, 'Maslahat: bir operation_id faqat bitta amal uchun — yangi uuid yarating; avvalgi amal natijasini bir xil argument + bir xil operation_id bilan qayta yuborib oling.'],
+  [/JAVOB_KATTA|toliq_emas/i, 'Maslahat: natija to\'liq emas — limit/offset yoki filtr (obyekt_id, davr) bilan toraytiring, yoki ixcham rejimni yoqing.'],
   [/Argument xatosi/i, 'Maslahat: tool tavsifidagi argument nomlari va turlariga qarang; ortiqcha kalit rad etiladi.'],
 ];
 

@@ -37,7 +37,7 @@ const yozuvlar = (h: { sorovlar: Array<{ sql: string }> }) => h.sorovlar.filter(
 
 describe('v0.6.0 ro\'yxat', () => {
   it('toollar bor, o\'qish/yozish belgisi to\'g\'ri, server yig\'iladi', () => {
-    expect(VERSIYA).toBe('0.6.0');
+    expect(VERSIYA).toBe('0.7.0');
     const nom = TOOLLAR.map((t) => t.nom);
     for (const n of ['smeta_audit', 'bilim_oqish', 'bilim_yoz', 'tizim_tadqiqot']) expect(nom).toContain(n);
     expect(new Set(nom).size).toBe(nom.length);
@@ -169,7 +169,7 @@ describe('bilim_yoz', () => {
     expect(d.isError).toBeFalsy();
     expect(JSON.parse(d.content[0].text).dry_run).toBe(true);
     expect(h.sorovlar.at(-1)!.sql).toBe('ROLLBACK');
-    const rr = await toolChaqir(bilimYoz, mu, { ...xotira, dry_run: false });
+    const rr = await toolChaqir(bilimYoz, mu, { ...xotira, dry_run: false, tasdiq: true });
     expect(rr.isError).toBeFalsy();
     expect(h.sorovlar.at(-1)!.sql).toBe('COMMIT');
     const c = h.sorovlar.filter((s) => s.sql.includes('"t2_smeta_xotira_yoz_v1"(') && !s.sql.includes('proargnames')).at(-1)!;
@@ -178,7 +178,7 @@ describe('bilim_yoz', () => {
   it('sir o\'xshash matn bazaga yetmasdan rad etiladi', async () => {
     const { mu, h } = mockMuhit(baza({ rpc: { t2_smeta_xotira_yoz_v1: { ok: true } } }));
     for (const s of ['postgres://u:p@host/db', 'password: abc12345', 'Bearer abcdefghijkl1234']) {
-      const r = await toolChaqir(bilimYoz, mu, { ...xotira, mazmun: s, dry_run: false });
+      const r = await toolChaqir(bilimYoz, mu, { ...xotira, mazmun: s, dry_run: false, tasdiq: true });
       expect(r.isError, s).toBe(true);
     }
     expect(h.sorovlar.length).toBe(0);
@@ -187,18 +187,18 @@ describe('bilim_yoz', () => {
     const { mu } = mockMuhit(baza({ rpc: { t2_smeta_xotira_yoz_v1: { ok: true } } }));
     expect((await toolChaqir(bilimYoz, mu, { ...xotira, daraja: 'tizim' })).isError).toBe(true);
     const { mu: m2 } = mockMuhit(baza({ ruxsat: false }));
-    expect((await toolChaqir(bilimYoz, m2, { ...xotira, daraja: 'kompaniya', dry_run: false })).content[0].text).toMatch(/RUXSAT_YOQ/);
+    expect((await toolChaqir(bilimYoz, m2, { ...xotira, daraja: 'kompaniya', dry_run: false, tasdiq: true })).content[0].text).toMatch(/RUXSAT_YOQ/);
   });
   it('server {ok:false} qaytarsa (masalan MAXFIY_QIYMAT) — xato, yozilmaydi', async () => {
     const { mu, h } = mockMuhit(baza({ rpc: { t2_osuvchi_yoz_v1: { ok: false, code: 'MAXFIY_QIYMAT' } } }));
-    const r = await toolChaqir(bilimYoz, mu, { amal: 'tajriba', kompaniya_id: 2, domen: 'lugat', kalit: 'k', qiymat: 'v', dry_run: false });
+    const r = await toolChaqir(bilimYoz, mu, { amal: 'tajriba', kompaniya_id: 2, domen: 'lugat', kalit: 'k', qiymat: 'v', dry_run: false, tasdiq: true });
     expect(r.isError).toBe(true);
     expect(h.sorovlar.at(-1)!.sql).toBe('ROLLBACK');
   });
   it('doiradan tashqari kompaniya: yozilmaydi', async () => {
     const { mu, h } = mockMuhit(baza({ rpc: { t2_smeta_xotira_yoz_v1: { ok: true } } }));
     mu.kompaniyaDoira = [9];
-    const r = await toolChaqir(bilimYoz, mu, { ...xotira, dry_run: false });
+    const r = await toolChaqir(bilimYoz, mu, { ...xotira, dry_run: false, tasdiq: true });
     expect(r.content[0].text).toMatch(/RUXSAT_YOQ/);
     expect(h.sorovlar.some((s) => s.sql.includes('t2_smeta_xotira_yoz_v1'))).toBe(false);
   });

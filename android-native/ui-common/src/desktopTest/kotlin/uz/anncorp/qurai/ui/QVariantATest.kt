@@ -51,4 +51,15 @@ class QVariantATest {
         assertNotEquals(QVariantA.palette(true).bg, QVariantA.palette(false).bg)
         assertEquals(10, QVariantA.RADIUS_MD); assertEquals(12, QVariantA.RADIUS_LG); assertEquals(15, QVariantA.QATOR_MATN)
     }
+
+    /** Android and Windows get the same full A type scale: every Material slot uses a size from the site's scale (12/13/15/17/20/24), none left at M3 defaults. */
+    @Test fun shrift_shkalasi_toliq_A() {
+        val t = QVariantA.typography(androidx.compose.ui.text.font.FontFamily.Default)
+        val slotlar = listOf(
+            t.displayLarge, t.displayMedium, t.displaySmall, t.headlineLarge, t.headlineMedium, t.headlineSmall, t.titleLarge, t.titleMedium, t.titleSmall,
+            t.bodyLarge, t.bodyMedium, t.bodySmall, t.labelLarge, t.labelMedium, t.labelSmall,
+        )
+        for (s in slotlar) assertTrue(s.fontSize.value.toInt() in QVariantA.SHKALA, "shkalada yo'q o'lcham: ${s.fontSize}")
+        assertEquals(QVariantA.QATOR_MATN, t.bodyLarge.fontSize.value.toInt())
+    }
 }

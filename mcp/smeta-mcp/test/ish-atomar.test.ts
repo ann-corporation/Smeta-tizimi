@@ -102,7 +102,7 @@ describe('ish_olib_tashla — F-2 qoralama', () => {
   it('haqiqiy yozuv (dry_run:false): snapshot olinadi, COMMIT', async () => {
     const h = yangi();
     const { mu, h: pg } = mockMuhit(baza(h));
-    const { r, text } = await json(ishOlibTashla, mu, { akt_id: 20, ish_idlar: [60], dry_run: false });
+    const { r, text } = await json(ishOlibTashla, mu, { akt_id: 20, ish_idlar: [60], dry_run: false, tasdiq: true });
     expect(r, text).toMatchObject({ dry_run: false, snapshot_id: 77, natija: { olib_tashlandi_jami: 2 } });
     expect(pg.sorovlar.some((x) => x.sql.startsWith('select snapshot.ol('))).toBe(true);
     expect(pg.sorovlar.at(-1)!.sql).toBe('COMMIT');
@@ -110,7 +110,7 @@ describe('ish_olib_tashla — F-2 qoralama', () => {
 
   it('tasdiqlangan/yuborilgan F-2 ga tegmaydi', async () => {
     const { mu, h: pg } = mockMuhit(baza(yangi(), { akt: { holat: 'tasdiqlangan', lifecycle_status: 'approved' } }));
-    const { j } = await json(ishOlibTashla, mu, { akt_id: 20, ish_idlar: [50], dry_run: false });
+    const { j } = await json(ishOlibTashla, mu, { akt_id: 20, ish_idlar: [50], dry_run: false, tasdiq: true });
     expect(j.isError).toBe(true);
     expect(j.content[0].text).toMatch(/AKT_QORALAMA_EMAS/);
     expect(chaqiruv(pg, 't2_f2_qoralama_yangila_v1')).toBeUndefined();
