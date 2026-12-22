@@ -274,5 +274,13 @@
   "▸ obyekt paneli": {
     "ru": "▸ панель объекта",
     "en": "▸ object panel"
+  },
+  "shartnoma darajasida": {
+    "ru": "на уровне договора",
+    "en": "at contract level"
+  },
+  "manba: to‘lov taqsimoti (obyektga bo‘linmagan)": {
+    "ru": "источник: распределение платежей (не разнесено по объектам)",
+    "en": "source: payment allocation (not split by object)"
   }
 }
