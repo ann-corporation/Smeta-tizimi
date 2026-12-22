@@ -16,6 +16,14 @@ function Son({ v }: { v: number | null }) {
   return v == null ? <span className="text-text-mute" title={t('Noma‘lum')}>—</span> : <span className="tabular-nums"><FmtN val={v} /></span>;
 }
 
+/** Qarz katagi: F-3 sotuvi yo'q bo'lsa «noma'lum (F-3 sotuvi yo'q)» — 0 ham, manfiy son ham ko'rsatilmaydi (Q-Z1). */
+function QarzKatak({ x }: { x: Pick<DebitorQator, 'qarz' | 'qarz_sabab'> }) {
+  if (x.qarz == null && x.qarz_sabab === 'F3_YOQ') {
+    return <span data-testid="qarz-nomalum" className="text-text-mute">{t('noma‘lum')}<span className="ml-1 text-[10.5px] font-normal">({t('F-3 sotuvi yo‘q')})</span></span>;
+  }
+  return <Son v={x.qarz} />;
+}
+
 /** Buyurtmachi bizga qarzi (debitor) — mavjud Qarzdorlik sahifasi ichida; yangi menyu yo‘q. Hisob bazada (qarz_svod_v1). */
 export function DebitorPanel({ kid }: { kid: number }) {
   const [q, setQ] = useState<DebitorQator[] | null>(null);
@@ -40,6 +48,7 @@ export function DebitorPanel({ kid }: { kid: number }) {
         <div><span className={yorliq}>{t('Qarz')}</span><b><Son v={jami.qarz} /></b></div>
       </div>
       {jami.qarzNomalum > 0 && <p className="mt-1 text-[11px] text-text-mute">{t('{n} ta shartnomada qarz noma‘lum — jamiga kirmagan.', { n: jami.qarzNomalum })}</p>}
+      {jami.qarzF3Yoq > 0 && <p className="mt-1 text-[11px] text-text-mute">{t('{n} tasida F-3 sotuvi yo‘q: to‘lov ko‘rinadi, qarz esa F-3 chiqarilgach hisoblanadi.', { n: jami.qarzF3Yoq })}</p>}
       <div className="mt-2 max-h-[70vh] overflow-auto">
         <table className="w-full min-w-[820px] text-[12px]" aria-label={t('Buyurtmachi qarzi ro‘yxati')}>
           <thead className="sticky top-0 z-10 bg-surface"><tr className="text-left text-[11px] uppercase text-text-mute">
@@ -52,7 +61,7 @@ export function DebitorPanel({ kid }: { kid: number }) {
               <tr key={x.shartnoma_id} className="border-t border-border/60">
                 <td className="px-2 py-1 font-medium">{x.kontragent ?? '—'}</td><td className="px-2 py-1">{x.raqam ?? '—'}</td>
                 <td className="px-2 py-1 text-right"><Son v={x.f2_nakrutkasiz} /></td><td className="px-2 py-1 text-right"><Son v={x.f3_sotuv} /></td>
-                <td className="px-2 py-1 text-right"><Son v={x.tolangan} /></td><td className="px-2 py-1 text-right"><b><Son v={x.qarz} /></b></td>
+                <td className="px-2 py-1 text-right"><Son v={x.tolangan} /></td><td className="px-2 py-1 text-right"><b><QarzKatak x={x} /></b></td>
                 <td className="px-2 py-1"><span className="flex flex-wrap gap-1">{debitorOgoh(x).map((o) => (
                   <span key={o} className="inline-flex items-center gap-0.5 rounded bg-warn/15 px-1 text-[10.5px] text-warn"><AlertTriangle size={11} />{OGOH_MATN[o]()}</span>))}</span></td>
               </tr>))}
