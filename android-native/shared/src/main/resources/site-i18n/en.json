@@ -16284,6 +16284,8 @@
 "{n} ta qatorda narx yo‘q (qoralamada avtomatik narxsiz) — tasdiqlashdan oldin narx kiriting yoki «narxsiz» deb belgilang.":"{n} lines have no price (auto-unpriced in the draft) — before approval enter a price or mark them «unpriced».",
 "{n} ta qatorda narx yo‘q yoki 0 ({jami} resursdan) — bu LRV smeta, narxlash kerak (RES bilan). Narxsiz qatorlar summaga 0 bo‘lib kiradi. Baribir import qilinsinmi?":"{n} rows have no price or 0 (of {jami} resources) — this is an LRV estimate and needs pricing (via RES). Unpriced rows count as 0 in totals. Import anyway?",
 "{n} ta qatorda narx yo‘q — import to‘xtatildi, RES narxlarini ulang":"{n} rows have no price — import stopped, attach the RES prices",
+"{n} ta qatorda ogohlantirish":"Warning on {n} rows",
+"{n} ta qatorda ogohlantirish. Birinchisi — {i}-qator: {x}":"Warning on {n} rows. First one — row {i}: {x}",
 "{n} ta qatorda summa hajm × narxdan farq qiladi":"{n} rows where amount ≠ qty × price",
 "{n} ta qatorda summa noma‘lum":"Amount unknown in {n} rows",
 "{n} ta qatorda summa noma’lum":"{n} lines have an unknown amount",

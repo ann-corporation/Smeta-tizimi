@@ -16284,6 +16284,8 @@
 "{n} ta qatorda narx yo‘q (qoralamada avtomatik narxsiz) — tasdiqlashdan oldin narx kiriting yoki «narxsiz» deb belgilang.":"В {n} строках нет цены (в черновике автоматически без цены) — до утверждения введите цену или отметьте «без цены».",
 "{n} ta qatorda narx yo‘q yoki 0 ({jami} resursdan) — bu LRV smeta, narxlash kerak (RES bilan). Narxsiz qatorlar summaga 0 bo‘lib kiradi. Baribir import qilinsinmi?":"В {n} строках цена отсутствует или 0 (из {jami} ресурсов) — это ЛРВ смета, нужно оценить (через РЕС). Строки без цены войдут в сумму как 0. Всё равно импортировать?",
 "{n} ta qatorda narx yo‘q — import to‘xtatildi, RES narxlarini ulang":"В {n} строках нет цены — импорт остановлен, подключите цены РЕС",
+"{n} ta qatorda ogohlantirish":"Предупреждение в строках: {n}",
+"{n} ta qatorda ogohlantirish. Birinchisi — {i}-qator: {x}":"Предупреждение в строках: {n}. Первое — строка {i}: {x}",
 "{n} ta qatorda summa hajm × narxdan farq qiladi":"Строк, где сумма ≠ объём × цена: {n}",
 "{n} ta qatorda summa noma‘lum":"Сумма неизвестна в {n} строках",
 "{n} ta qatorda summa noma’lum":"В {n} строках сумма неизвестна",
