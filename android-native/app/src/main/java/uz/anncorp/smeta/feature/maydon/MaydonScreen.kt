@@ -178,6 +178,7 @@ class MaydonViewModel @Inject constructor(
         MaydonTab.BUGUN -> {
             val g = m.grafik(cid, oid)
             val t = bugunTaxta(s.bugun, g, m.zayavka(cid, oid), m.bugungiOdamlar(cid, oid, s.bugun), MaydonManba.aosrBugun(m.aosr(cid, oid)), m.lab(cid, oid))
+                .copy(qabul = m.qabulKutayotgan(cid, oid), kutish = m.texnikaKutishi(cid, oid, s.bugun))
             ({ it.copy(taxta = t) })
         }
         MaydonTab.HAFTA -> {
@@ -215,7 +216,7 @@ private fun jamiKor(l: List<BirlikJami>): String = if (l.isEmpty()) "—" else l
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun MaydonScreen(onBack: () -> Unit, vm: MaydonViewModel = hiltViewModel()) {
+fun MaydonScreen(onBack: () -> Unit, onNaryad: () -> Unit = {}, vm: MaydonViewModel = hiltViewModel()) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val til = LocalConfiguration.current.locales[0].language
     val t: (String) -> String = { SiteI18n.t(it, til) }
@@ -240,7 +241,7 @@ fun MaydonScreen(onBack: () -> Unit, vm: MaydonViewModel = hiltViewModel()) {
                     ui.xato?.let { x -> item { Text(t(x), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) } }
                     if (ui.obyektId == null) item { Text(t("Obyektni tanlang"), style = MaterialTheme.typography.bodyMedium) }
                     else when (ui.tab) {
-                        MaydonTab.BUGUN -> bugunBolim(ui, t, vm::izoh)
+                        MaydonTab.BUGUN -> bugunBolim(ui, t, vm::izoh, onNaryad)
                         MaydonTab.HAFTA -> haftaBolim(ui, t, vm::hafta) { veb("/admin/grafik", t("Ish grafigi")) }
                         MaydonTab.BRIGADA -> brigadaBolim(ui, t, vm::brigadaKun)
                         MaydonTab.ESLATMA -> {
@@ -264,10 +265,25 @@ private fun Karta(content: @Composable () -> Unit) = WorkCard(modifier = Modifie
 
 private fun LazyListScope.kutish(ui: MaydonUi, bor: Boolean) { if (!bor && ui.yuklanmoqda) item { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) } }
 
-private fun LazyListScope.bugunBolim(ui: MaydonUi, t: (String) -> String, onIzoh: (String) -> Unit) {
+private fun LazyListScope.bugunBolim(ui: MaydonUi, t: (String) -> String, onIzoh: (String) -> Unit, onNaryad: () -> Unit) {
     val b = ui.taxta
     kutish(ui, b != null)
     if (b != null) {
+        b.qabul?.let { r ->
+            item {
+                Karta {
+                    Sarlavha(t("Qabul kutayotgan naryadlar"))
+                    when (r) {
+                        is Manba.Yoq -> Yoq(t, r.sabab)
+                        is Manba.Bor -> {
+                            if (r.qatorlar.isEmpty()) Izoh(t("Qabul kutayotgan naryad yo‘q"))
+                            r.qatorlar.take(5).forEach { n -> Text(n.raqam + " · " + n.usta + (n.brigada?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodyMedium) }
+                            if (r.qatorlar.isNotEmpty()) OutlinedButton(onClick = onNaryad, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t("Naryadlarni ochish") + " (" + r.qatorlar.size + ")") }
+                        }
+                    }
+                }
+            }
+        }
         item {
             Karta {
                 Sarlavha(t("Bugun rejada"))
@@ -291,6 +307,36 @@ private fun LazyListScope.bugunBolim(ui: MaydonUi, t: (String) -> String, onIzoh
                         Text(sanaKor(x.kerak) + if (x.muddatOtgan) " · " + t("muddati o‘tgan") else "", style = MaterialTheme.typography.labelMedium,
                             color = if (x.muddatOtgan) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                }
+            }
+        }
+        b.zayavkaOchiq?.let { r ->
+            item {
+                Karta {
+                    Sarlavha(t("Kutilayotgan material zayavkalari"))
+                    when (r) {
+                        is Manba.Yoq -> Yoq(t, r.sabab)
+                        is Manba.Bor -> {
+                            if (r.qatorlar.isEmpty()) Izoh(t("Ochiq zayavka yo‘q")) else Izoh(t("Ochiq") + ": " + r.qatorlar.size)
+                            r.qatorlar.take(5).forEach { x -> Text(x.nom + " · " + hajmKor(x.qoldi) + " " + (x.birlik ?: "") + (x.kerak?.let { " · " + sanaKor(it) } ?: ""), style = MaterialTheme.typography.bodyMedium) }
+                        }
+                    }
+                }
+            }
+        }
+        b.kutish?.let { r ->
+            item {
+                Karta {
+                    Sarlavha(t("Texnika kutishi (bugungi reyslar)"))
+                    when (r) {
+                        is Manba.Yoq -> Yoq(t, r.sabab)
+                        is Manba.Bor -> {
+                            if (r.qatorlar.isEmpty()) Izoh(t("Reyslarda kutish yozilmagan"))
+                            r.qatorlar.forEach { x -> Text(x.mashina + " — " + hajmKor(x.daqiqa) + " " + t("daqiqa"), style = MaterialTheme.typography.bodyMedium) }
+                            if (r.toliqEmas) Izoh(t("Ro‘yxat chegarasiga yetdi — to‘liq ro‘yxat saytda"))
+                        }
+                    }
+                    Izoh(t("Serverda obyekt prostoyi reyestri yo‘q: faqat reyslardagi kutish daqiqalari ko‘rsatiladi."))
                 }
             }
         }
@@ -493,6 +539,8 @@ val MAYDON_EKRAN_KALITLARI: List<String> = MaydonTab.entries.map { it.kalit } + 
     "Ish grafigi", "Jami", "Naryad tafsiloti o‘qilmadi", "Bu kunga fakt yozilmagan", "Bir nechta naryadda", "Naryadsiz ishlar", "Ochiq", "Kechikkan", "7 kun ichida",
     "Tekshiruvda", "Ro‘yxat chegarasiga yetdi — to‘liq ro‘yxat saytda", "Ochiq remark yo‘q", "Muddatsiz", "Muddat", "Yana", "Jami bajarildi", "Bu haftada yozuv yo‘q",
     "Ishlar", "Foto", "Berildi", "Yopildi",
+    "Qabul kutayotgan naryadlar", "Qabul kutayotgan naryad yo‘q", "Naryadlarni ochish", "Kutilayotgan material zayavkalari", "Ochiq zayavka yo‘q",
+    "Texnika kutishi (bugungi reyslar)", "Reyslarda kutish yozilmagan", "daqiqa", "Serverda obyekt prostoyi reyestri yo‘q: faqat reyslardagi kutish daqiqalari ko‘rsatiladi.",
     // reasons from the shared readers
     "Fakt hujjatlari o‘qilmadi", "Fakt qatorlari o‘qilmadi", "Smeta qator nomlari o‘qilmadi", "Xodimlar ro‘yxati o‘qilmadi (ruxsat yoki tarmoq)", "Tabel o‘qilmadi (ruxsat yoki tarmoq)",
     "Naryadlar o‘qilmadi", "Reyslar o‘qilmadi (ruxsat yoki tarmoq)", "Ombor ro‘yxati o‘qilmadi", "Ombor kirimi o‘qilmadi", "Ombor kirimi bir sahifaga sig‘madi — davrni qisqartiring",

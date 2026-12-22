@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_nar_g_waiting">Awaiting acceptance</string>
+    <string name="dl_nar_accept">Accept</string>
+    <string name="dl_nar_accept_hint">Check the accepted volume for each job. The server records who accepted.</string>
+    <string name="dl_nar_accept_line">Plan: %1$s %3$s. Reported: %2$s</string>
+    <string name="dl_nar_accept_sign">Accept and confirm</string>
+    <string name="dl_nar_unlock">Confirm the work order acceptance</string>
+    <string name="dl_nar_accept_done">Accepted. Posting to fact and costing are on the website.</string>
+    <string name="dl_nar_accept_fakt">The current fact could not be read: the difference was taken from the fact on the day the order was given. Check before posting.</string>
+    <string name="dl_nar_e_net">No connection. What you entered is kept; try again when online.</string>
+    <string name="dl_nar_e_stale">The order was changed elsewhere. It has been reloaded: check and confirm again.</string>
+    <string name="dl_nar_e_state">This order is not in a state that can be accepted.</string>
+    <string name="dl_nar_e_perm">You do not have permission to accept.</string>
+    <string name="dl_nar_e_volume">Check the volumes: each line needs zero or a positive number.</string>
+    <string name="dl_nar_e_other">Not accepted (%1$s).</string>
+
+    <string name="ki_price_unit">Unit price</string>
+    <string name="ki_price_total">Line total</string>
+    <string name="ki_price_total_hint">Line total (optional)</string>
+    <string name="ki_unit_calc">Unit price: %1$s (rounded to 0.01)</string>
+    <string name="ki_total_calc">Total: %1$s</string>
+    <string name="ki_vat_unknown">Unknown</string>
+    <string name="ki_vat_unknown_hint">VAT state unknown: the price is kept as an observation and does not enter warehouse totals.</string>
+    <string name="ki_doc_no">Supplier document number (optional)</string>
+    <string name="ki_doc_date">Document date, YYYY-MM-DD (optional)</string>
+    <string name="ki_doc_date_bad">The document date must be YYYY-MM-DD and not in the future.</string>
+    <string name="ki_in_no_price">Receipt saved, BUT the price was not stored.</string>
+    <string name="ombor_price_central">Receipts with a price are made in the central warehouse (Sklad). A direct receipt to a site has no price field on the server.</string>
+</resources>

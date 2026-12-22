@@ -67,5 +67,16 @@
   "Ombor kirimiga foto biriktirish serverda hali yo‘q": { "ru": "Привязка фото к приходу склада на сервере пока не реализована", "en": "Attaching a photo to a warehouse receipt is not on the server yet" },
   "Eslatmalar": { "ru": "Напоминания", "en": "Reminders" },
   "Eslatmalarni yoqish": { "ru": "Включить напоминания", "en": "Turn on reminders" },
-  "Kechikkan remark va sizdan kutilayotgan ishlar haqida telefon eslatib tursinmi?": { "ru": "Напоминать на телефоне о просроченных замечаниях и о том, что ждут от вас?", "en": "Should the phone remind you about overdue remarks and what is waiting for you?" }
+  "Kechikkan remark va sizdan kutilayotgan ishlar haqida telefon eslatib tursinmi?": { "ru": "Напоминать на телефоне о просроченных замечаниях и о том, что ждут от вас?", "en": "Should the phone remind you about overdue remarks and what is waiting for you?" },
+  "Bugungi holat": { "ru": "Обстановка на сегодня", "en": "Today's status" },
+  "Naryad qabuli": { "ru": "Приёмка нарядов", "en": "Accept work orders" },
+  "Qabul kutayotgan naryadlar": { "ru": "Наряды на приёмке", "en": "Work orders awaiting acceptance" },
+  "Qabul kutayotgan naryad yo‘q": { "ru": "Нарядов на приёмке нет", "en": "No work orders awaiting acceptance" },
+  "Naryadlarni ochish": { "ru": "Открыть наряды", "en": "Open work orders" },
+  "Kutilayotgan material zayavkalari": { "ru": "Ожидаемые заявки на материалы", "en": "Pending material requests" },
+  "Ochiq zayavka yo‘q": { "ru": "Открытых заявок нет", "en": "No open requests" },
+  "Qabul kutmoqda": { "ru": "Ждут приёмки", "en": "Awaiting acceptance" },
+  "Texnika kutishi (bugungi reyslar)": { "ru": "Ожидание техники (рейсы за сегодня)", "en": "Vehicle waiting (today's trips)" },
+  "Reyslarda kutish yozilmagan": { "ru": "В рейсах ожидание не записано", "en": "No waiting recorded on trips" },
+  "Serverda obyekt prostoyi reyestri yo‘q: faqat reyslardagi kutish daqiqalari ko‘rsatiladi.": { "ru": "Реестра простоев по объекту на сервере нет: показаны только минуты ожидания из рейсов.", "en": "The server has no site downtime register: only waiting minutes recorded on trips are shown." }
 }

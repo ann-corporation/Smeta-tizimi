@@ -245,6 +245,8 @@ fun HomeScreen(
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.ZAYAVKA -> onRoute("zayavka/new")
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.AOSR -> onModule(NativeTarget.AOSR)
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.HSE -> onRoute("hse")
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.HOLAT -> onRoute("maydon?tab=bugun")
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.NARYAD -> onRoute("naryad")
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.REYS -> onRoute("haydovchi")
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.AI -> onJarvis()
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.BILDIRISH -> onNotifications()

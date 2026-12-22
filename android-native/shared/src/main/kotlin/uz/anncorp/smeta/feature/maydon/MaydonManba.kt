@@ -155,6 +155,31 @@ class MaydonManba(private val api: BffApi) {
         }, toliqEmas = tafsilot && davrda.size > tafsil.size)
     }
 
+    /** Work orders of the object the crew has reported and nobody has accepted yet. */
+    suspend fun qabulKutayotgan(kompaniyaId: Long, obyektId: Long): Manba<NaryadKutuvchi> {
+        val n = naryadOl(kompaniyaId, "royxat", buildJsonObject { put("obyekt_id", obyektId); put("holat", "bajarildi"); put("limit", 100) }) ?: return Manba.Yoq("Naryadlar o‘qilmadi")
+        val l = n["naryadlar"].arr()?.mapNotNull { it.obj() } ?: return Manba.Yoq("Naryadlar o‘qilmadi")
+        return Manba.Bor(l.filter { it["holat"].str() == "bajarildi" }.mapNotNull { x ->
+            NaryadKutuvchi(id(x["id"]) ?: return@mapNotNull null, x["raqam"].str().orEmpty(), x["usta_nom"].str().orEmpty(), matn(x["brigada"]))
+        }, toliqEmas = l.size >= 100)
+    }
+
+    /** Waiting minutes (`kutish_daqiqa`) of the day's trips tied to the object, per machine. A trip without the value is not counted. */
+    suspend fun texnikaKutishi(kompaniyaId: Long, obyektId: Long, sana: String): Manba<TexnikaKutishi> {
+        val r = sb(buildJsonObject {
+            put("soro", "transport_ol_v1"); put("kompaniya_id", kompaniyaId); put("bolim", "reyslar")
+            put("filtr", buildJsonObject { put("dan", sana); put("gacha", sana); put("limit", 500) })
+        })
+        val o = r.body.obj(); val n = o?.get("natija").obj()
+        val rs = (if (ok(o) && ok(n)) n?.get("reyslar").arr() else null) ?: return Manba.Yoq("Reyslar o‘qilmadi (ruxsat yoki tarmoq)")
+        val bor = rs.mapNotNull { it.obj() }.filter { x ->
+            x["holat"].str() != "bekor" && x["holat"].str() != "reja" && x["sana"].str()?.take(10) == sana &&
+                x["taqsimot"].arr()?.any { id(it.obj()?.get("obyekt_id")) == obyektId } == true && (x["kutish_daqiqa"].num() ?: 0.0) > 0
+        }
+        val guruh = bor.groupBy { listOfNotNull(matn(it["mashina_nomi"]) ?: "—", matn(it["davlat_raqami"])).joinToString(" ") }
+        return Manba.Bor(guruh.map { (m, l) -> TexnikaKutishi(m, l.sumOf { it["kutish_daqiqa"].num() ?: 0.0 }, l.size) }.sortedByDescending { it.daqiqa }, toliqEmas = rs.size >= 500)
+    }
+
     // ---------- Texnika (transport_ol_v1 reyslar) ----------
     suspend fun texnika(kompaniyaId: Long, obyektId: Long, dan: String, gacha: String): Manba<TexnikaYozuv> {
         val r = sb(buildJsonObject {

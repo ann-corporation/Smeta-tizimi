@@ -314,7 +314,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         composable("xodim") { uz.anncorp.smeta.feature.xodim.XodimScreen(onBack = { nav.popBackStack() }) }
         composable("haydovchi") { uz.anncorp.smeta.feature.haydovchi.HaydovchiScreen(onBack = { nav.popBackStack() }) }
         composable("hse") { uz.anncorp.smeta.feature.hse.HseScreen(onBack = { nav.popBackStack() }) }
-        composable("maydon?tab={tab}", listOf(navArgument("tab") { type = NavType.StringType; defaultValue = "bugun" })) { uz.anncorp.smeta.feature.maydon.MaydonScreen(onBack = { nav.popBackStack() }) }
+        composable("maydon?tab={tab}", listOf(navArgument("tab") { type = NavType.StringType; defaultValue = "bugun" })) { uz.anncorp.smeta.feature.maydon.MaydonScreen(onBack = { nav.popBackStack() }, onNaryad = { nav.navigate(NARYAD) }) }
         composable(QABUL) { uz.anncorp.smeta.feature.qabul.QabulScreen(onBack = { nav.popBackStack() }, onPhoto = { nav.navigate("photo/$it") }) }
         composable(PICK_PHOTO) { PickObjectScreen(R.string.mod_photo, onBack = { nav.popBackStack() }) { nav.navigate("photo/$it") } }
         composable("$JARVIS?obyekt={obyekt}", listOf(navArgument("obyekt") { type = NavType.LongType; defaultValue = -1L })) { JarvisScreen(onBack = { nav.popBackStack() }) }

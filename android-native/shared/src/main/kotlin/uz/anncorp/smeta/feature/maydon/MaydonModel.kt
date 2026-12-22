@@ -216,7 +216,16 @@ data class BugunAosr(val raqam: String?, val ishNomi: String?, val holat: String
 
 data class BugunTaxta(
     val bugun: String, val reja: Manba<RejaIsh>, val material: Manba<MaterialKutish>, val odam: Manba<OdamXulosa>, val aktlar: Manba<KutayotganAkt>,
+    /** Every open material request of the object (not only the ones due soon). */
+    val zayavkaOchiq: Manba<ZayavkaQator>? = null,
+    /** Work orders waiting for the foreman's acceptance; null = not read. */
+    val qabul: Manba<NaryadKutuvchi>? = null,
+    /** Waiting minutes recorded on today's trips (the server has no downtime register); null = not read. */
+    val kutish: Manba<TexnikaKutishi>? = null,
 )
+
+data class NaryadKutuvchi(val id: Long, val raqam: String, val usta: String, val brigada: String?)
+data class TexnikaKutishi(val mashina: String, val daqiqa: Double, val reys: Int)
 
 const val MATERIAL_OYNA_KUN = 2
 private val YOPIQ_ZAYAVKA = setOf("delivered", "closed", "cancelled", "draft")
@@ -261,7 +270,11 @@ fun bugunTaxta(bugun: String, grafik: Manba<GrafikJadval>, zayavka: Manba<Zayavk
     when (lab) { is Manba.Bor -> lab.qatorlar.filter { it.natijaKod == "kutilmoqda" && it.holat != "bekor" }.forEach { akt.add(KutayotganAkt("lab", it.raqam, it.konstruksiya, kun10(it.sana))) }; is Manba.Yoq -> sabab.add(lab.sabab) }
     val aktlar: Manba<KutayotganAkt> = if (aosr is Manba.Yoq && lab is Manba.Yoq) Manba.Yoq(sabab.joinToString("; "))
     else Manba.Bor(akt.sortedBy { it.sana ?: "9999" }, toliqEmas = sabab.isNotEmpty())
-    return BugunTaxta(bugun, reja, material, odam, aktlar)
+    val ochiq: Manba<ZayavkaQator> = when (zayavka) {
+        is Manba.Bor -> Manba.Bor(zayavka.qatorlar.filter { it.holat !in YOPIQ_ZAYAVKA }, zayavka.toliqEmas)
+        is Manba.Yoq -> zayavka
+    }
+    return BugunTaxta(bugun, reja, material, odam, aktlar, ochiq)
 }
 
 // ───────────────────────────── Brigada kunlik hisoboti ─────────────────────────────
