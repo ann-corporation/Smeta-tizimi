@@ -1,0 +1,22 @@
+{
+  "rpc": "t2_zayavka_xarid_oldim_v1",
+  "args": {
+    "p_actor_id": 4,
+    "p_kompaniya_id": 3,
+    "p_zayavka_id": 1,
+    "p_miqdor": 10.2,
+    "p_narx": 500000,
+    "p_qqs_foiz": 12,
+    "p_yetkazuvchi": "Sinov Yetkazuvchi",
+    "p_kontragent_id": null,
+    "p_birligi": "m3",
+    "p_izoh": null,
+    "p_operation_id": "00000000-0000-4000-8000-734700000026"
+  },
+  "v": {
+    "ok": true,
+    "qolgan": 0,
+    "xarid_id": 1,
+    "zayavka_holat": "ordered"
+  }
+}
