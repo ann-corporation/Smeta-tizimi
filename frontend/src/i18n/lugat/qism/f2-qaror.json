@@ -1,0 +1,30 @@
+{
+  "Shu obyekt va oy uchun F-2 allaqachon bor. Yangisini ochmang — F2 tarixidan mavjudini oching.": {
+    "ru": "По этому объекту и месяцу Ф-2 уже есть. Не создавайте новую — откройте существующую в истории Ф-2.",
+    "en": "An F-2 already exists for this object and month. Do not create another one — open the existing one from the F-2 history."
+  },
+  "Shu obyektda {oy} oyi uchun F-2 allaqachon bor: {akt}. Yangisini ochmang — mavjudini oching.": {
+    "ru": "По этому объекту за {oy} Ф-2 уже есть: {akt}. Не создавайте новую — откройте существующую.",
+    "en": "This object already has an F-2 for {oy}: {akt}. Do not create another one — open the existing one."
+  },
+  "Shu obyekt va oy uchun F-2 allaqachon bor: {akt}. Yangisini ochmang — mavjudini oching.": {
+    "ru": "По этому объекту и месяцу Ф-2 уже есть: {akt}. Не создавайте новую — откройте существующую.",
+    "en": "An F-2 already exists for this object and month: {akt}. Do not create another one — open the existing one."
+  },
+  "Minus hajm shu ish bo‘yicha ilgari tasdiqlangan F-2 hajmidan ko‘p — minus hajmni kamaytiring.": {
+    "ru": "Минусовой объём больше ранее утверждённого объёма Ф-2 по этой работе — уменьшите минус.",
+    "en": "The negative quantity exceeds the F-2 quantity already approved for this work — reduce it."
+  },
+  "Minus hajm ko‘p: {q} — so‘ralgan {s}, ilgari tasdiqlangan F-2 hajmi {m}. Minus tasdiqlangan hajmdan oshmasin (natija 0 dan pastga tushmaydi).": {
+    "ru": "Слишком большой минус: {q} — запрошено {s}, ранее утверждённый объём Ф-2 {m}. Минус не может превышать утверждённый объём (итог не опускается ниже 0).",
+    "en": "The negative quantity is too large: {q} — requested {s}, F-2 quantity already approved {m}. It cannot exceed the approved quantity (the result never goes below 0)."
+  },
+  "Yana {n} ta qatorda ham shunday.": {
+    "ru": "То же ещё в {n} строках.",
+    "en": "The same applies to {n} more rows."
+  },
+  "Mavjud F-2 ni ochish": {
+    "ru": "Открыть существующую Ф-2",
+    "en": "Open the existing F-2"
+  }
+}

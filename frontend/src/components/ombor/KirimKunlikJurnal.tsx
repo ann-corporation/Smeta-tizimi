@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { History, RefreshCw } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { sbOqi } from '../../api/supabase';
+import { chiqimHujjatTuri, chiqimModeli, m4Modeli, type OmborHarakatYozuvi, type OmborHujjatKontekst, type OmborHujjatModeli } from '../../lib/ombor-hujjat/model';
+import { OmborHujjatTugma } from './OmborHujjatTugma';
 
 export type KunlikHarakat = {
   id: number;
@@ -23,7 +25,26 @@ export type KunlikHarakat = {
   kim: string | null;
   manba: string | null;
   m29_hujjat_id: number | null;
+  /** Birlik narxi (QQS siz), kirimda; kiritilmagan — null (0 emas). */
+  narx?: number | null;
 };
+
+const faolmi = (r: KunlikHarakat) => r.holat == null || r.holat === 'faol';
+const bir = (a: string | null | undefined, b: string | null | undefined) => (a ?? '').trim() === (b ?? '').trim();
+const yozuvga = (r: KunlikHarakat): OmborHarakatYozuvi => ({
+  id: r.id, sana: r.sana, nomi: r.nomi, birligi: r.birligi, obyomi: r.obyomi, postavshik: r.postavshik, qabul_qiluvchi: r.qabul_qiluvchi,
+  qabul_turi: r.qabul_turi, izoh: r.izoh, narx: r.narx == null ? null : Number(r.narx),
+});
+
+/** Hodisaning o'z hujjati: kirim → М-4 (bir sana + yetkazuvchi); chiqim → М-11 (ishga) yoki М-15 (uchinchi shaxsga). Bekor/teskari yozuvga hujjat yo'q. */
+export function harakatHujjatiQuruvchi(row: KunlikHarakat, hammasi: readonly KunlikHarakat[], k: OmborHujjatKontekst): (() => OmborHujjatModeli) | null {
+  if (!faolmi(row) || (row.operatsiya !== 'prixod' && row.operatsiya !== 'rasxod')) return null;
+  const guruh = hammasi.filter((r) => faolmi(r) && r.operatsiya === row.operatsiya && bir(r.sana, row.sana)
+    && (row.operatsiya === 'prixod' ? bir(r.postavshik, row.postavshik) : bir(r.qabul_qiluvchi, row.qabul_qiluvchi) && bir(r.qabul_turi, row.qabul_turi))).map(yozuvga);
+  if (row.operatsiya === 'prixod') return () => m4Modeli(guruh, k);
+  const tur = chiqimHujjatTuri(row.qabul_turi) ?? 'm11';
+  return () => chiqimModeli(tur, guruh, k);
+}
 
 function nomaLum(value: string | null | undefined) { return value?.trim() || t('Noma’lum'); }
 
@@ -48,7 +69,7 @@ export function KirimKunlikJurnal({ kompaniyaId, obyektId, obyektNomi, yangilash
     void sbOqi<KunlikHarakat>({
       jadval: 't2_sklad_harakat',
       filtr: `kompaniya_id=eq.${company}&obyekt_id=eq.${object}`,
-      ustunlar: 'id,kompaniya_id,obyekt_id,operatsiya,turi,sana,nomi,birligi,obyomi,postavshik,qabul_qiluvchi,qabul_turi,izoh,operation_id,holat,yaratildi,kim,manba,m29_hujjat_id',
+      ustunlar: 'id,kompaniya_id,obyekt_id,operatsiya,turi,sana,nomi,birligi,obyomi,postavshik,qabul_qiluvchi,qabul_turi,izoh,operation_id,holat,yaratildi,kim,manba,m29_hujjat_id,narx',
       tartib: 'yaratildi.desc,id.desc', limit: 1000,
     }).then((result) => {
       if (!active) return;
@@ -78,7 +99,7 @@ export function KirimKunlikJurnal({ kompaniyaId, obyektId, obyektNomi, yangilash
       <table className="fz-table min-w-[1100px]">
         <thead><tr>
           <th>{t('Sana')}</th><th>{t('Yaratilgan vaqt')}</th><th>{t('Holat')}</th><th>{t('Harakat')}</th><th>{t('Material')}</th>
-          <th className="fz-c-num">{t('Miqdor')}</th><th>{t('Yetkazuvchi')}</th><th>{t('Qabul qiluvchi')}</th><th>{t('Maqsad va izoh')}</th><th>{t('Kim kiritdi')}</th>
+          <th className="fz-c-num">{t('Miqdor')}</th><th>{t('Yetkazuvchi')}</th><th>{t('Qabul qiluvchi')}</th><th>{t('Maqsad va izoh')}</th><th>{t('Kim kiritdi')}</th><th>{t('Hujjat')}</th>
         </tr></thead>
         <tbody>
           {qatorlar.map((row) => <tr key={`${row.id}-${row.operation_id ?? ''}`}>
@@ -91,8 +112,9 @@ export function KirimKunlikJurnal({ kompaniyaId, obyektId, obyektNomi, yangilash
             <td>{nomaLum(row.postavshik)}</td><td>{nomaLum(row.qabul_qiluvchi)}</td>
             <td className="max-w-[260px] whitespace-pre-wrap break-words">{row.izoh?.trim() || row.qabul_turi || t('Noma’lum')}{row.izoh?.trim() && row.qabul_turi ? ` · ${row.qabul_turi}` : ''}</td>
             <td>{nomaLum(row.kim)}</td>
+            <td>{(() => { const qur = harakatHujjatiQuruvchi(row, qatorlar, { obyektNom: obyektNomi }); return qur ? <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={obyektId} qur={qur} /> : null; })()}</td>
           </tr>)}
-          {qatorlar.length === 0 && <tr><td colSpan={10} className="py-8 text-center text-sm text-text-mute">{t('Bu obyekt uchun jurnal qatori topilmadi.')}</td></tr>}
+          {qatorlar.length === 0 && <tr><td colSpan={11}className="py-8 text-center text-sm text-text-mute">{t('Bu obyekt uchun jurnal qatori topilmadi.')}</td></tr>}
         </tbody>
       </table>
     </div>}

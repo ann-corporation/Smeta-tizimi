@@ -92,7 +92,7 @@ import { amaldagiProtokolNarxlari, narxProtokolQatorlariOl, type NarxProtokolQat
 import {
   bosKiritma, f2Jami, f2KatKesim, f2Qatorlar, f2Qur, f2Yacheykalar, f2Yuk, f2ZamenaQolla, ishBirlikNarxi, narxsizNomzodlar, olibniQaytar, olibTashlanganlar, ortiqchaXulosa, qolniQaytar, smetaNarxXulosa, sonOqi, ulushHajm,
   type QolTahrir, type F2Bolim, type F2Ish, type F2Kiritma, type F2Manba, type F2Qator, type F2Resurs, type F2ZamenaKontekst, bolimOlRejasi, f2MumkinHajmlarniOl, sonMatn, y6, type BolimOlReja } from '../../lib/f2-tayyor';
-import { bloklovchi, davomMumkinmi, f2YozishXatoMatni, saqlashSabablari, type SaqlashSabab } from '../../lib/f2-tayyor-sabab';
+import { bloklovchi, davomMumkinmi, f2MavjudAktId, f2YozishXatoMatni, saqlashSabablari, type SaqlashSabab } from '../../lib/f2-tayyor-sabab';
 import { t2ToliqOqi } from '../../api/t2-toliq-oqish';
 import { MinusCircle, Repeat2, RotateCcw } from 'lucide-react';
 import { rolF2YozishYopiq } from '../../lib/nav/menyuRolYopiq';
@@ -837,7 +837,7 @@ export function F2TayyorlashNative() {
       if (!r.ok) {
         // STALE_VERSION: kiritmalar JIM ustidan yozilmaydi va jim qayta yuklanmaydi — operator o'zi qayta yuklaydi.
         if (r.code === 'STALE_VERSION') toast(t('Qoralama boshqa oynada o‘zgargan — qayta yuklang.'), 'warn', undefined, 15000, { label: t('Qayta yuklash'), onClick: () => void yuklash() });
-        else toast(f2YozishXatoMatni(r, t('F2 qoralama yangilanmadi.')), 'danger');
+        else toast(f2YozishXatoMatni(r, t('F2 qoralama yangilanmadi.'), qatorNomi), 'danger');
         return;
       }
       if (typeof r.versiya === 'number') aktVersiya.current.set(akt.id, r.versiya);
@@ -848,6 +848,7 @@ export function F2TayyorlashNative() {
       await yuklash();
     } catch { toast(t('Javob olinmadi. Qayta urinib ko‘ring.'), 'danger'); }
   };
+  const qatorNomi = (id: number) => rows.find((x) => x.id === id)?.nom;
   const saqlash = async () => {
     // Qulf eng boshida (A-16) — tasdiq oynalari va paket ogohidan OLDIN.
     if (saqlashQulf.current || saving) return;
@@ -863,12 +864,18 @@ export function F2TayyorlashNative() {
       const yuk = f2Yuk(qatorlar, raqam, manba);
       const opId = operatsiyaYukUchun(JSON.stringify([obyektId, oy, raqam.trim(), yuk]));
       // Token (egasi 2026-10-02): F2 qoralama — "f2_qoralama"; server xato bersa token avtomatik qaytadi.
+      const rad: { akt: number | null } = { akt: null }; // Q-F2 radi: shu oyning mavjud F-2 si — xabarda ochish tugmasi
       const tk = await tokenBilan({ kompaniyaId: joriy.id, amal: 'f2_qoralama', birlikSoni: f2Yacheyka, meta: { obyekt: obyektId, qator: qatorlar.length, yacheyka: f2Yacheyka } }, async () => {
         const result = await sbT2AktYaratV2({ obyektId, oy, operationId: opId, qatorlar: yuk, raqam: raqam.trim() || undefined });
-        if (!result.ok) throw new Error(f2YozishXatoMatni(result as typeof result & { code?: string }, t('F2 qoralama yaratilmadi.')));
+        if (!result.ok) { rad.akt = f2MavjudAktId(result); throw new Error(f2YozishXatoMatni(result, t('F2 qoralama yaratilmadi.'), qatorNomi)); }
         return result;
       });
-      if (!tk.ok) { toast(tk.xabar, 'danger'); return; }
+      if (!tk.ok) {
+        const id = rad.akt;
+        if (id == null) toast(tk.xabar, 'danger');
+        else toast(tk.xabar, 'danger', undefined, 20000, { label: t('Mavjud F-2 ni ochish'), onClick: () => setParams((p) => { const x = new URLSearchParams(p); x.set('akt', String(id)); x.delete('avto'); x.delete('yangi'); return x; }) });
+        return;
+      }
       f2SessiyaTozala(obyektId); // saqlandi — saqlanmagan kiritma qolmadi
       toast(t('F2 qoralama yaratildi ({n} token). Tasdiqlash — F2 tarixida.', { n: tk.sarflandi }), 'ok');
       setQoralamaYozildi({ obyektId, n: qatorlar.length });

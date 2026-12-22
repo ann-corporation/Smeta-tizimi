@@ -704,6 +704,8 @@ export type AktNatija = {
   podval?: { bor?: boolean; manba?: string; ogohlantirish?: string; xabar?: string };
   akt_id?: number; qator_id?: number; takror?: boolean; holat?: string; tur?: string; oy?: string;
   qator_soni?: number; narxsiz?: number; jami?: number | null; toliq?: boolean;
+  /** F-2 radlari (20270212014400): F2_OY_HUJJAT_BOR — mavjud hujjat; F2_MANFIY_ORTIQ — qatorlar. Eski serverda kelmaydi. */
+  mavjud_akt_id?: unknown; mavjud?: unknown; qatorlar?: unknown;
   buzilish?: AktBuzilish[] | null; maslahat?: string;
   sizning_versiya?: number; bazadagi_versiya?: number;
   /** Klient tomonida: 'OFFLINE' (brauzer oflayn), 'NETWORK' (server ko'rinmaydi), 'SEND_FAILED' (server bor, lekin so'rov chiqmadi),
