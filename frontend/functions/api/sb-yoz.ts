@@ -299,7 +299,8 @@ const AMALLAR = {
   shartnoma_ochir: { rpc: 't2_shartnoma_ochir' },
   shartnoma_bog_saqla: { rpc: 't2_shartnoma_bog_saqla' },
   nakrutka_saqla: { rpc: 't2_nakrutka_saqla' },
-  tolov_yoz: { rpc: 't2_tolov_yoz' },
+  /* v2/v3 (20270212014500): actor RPC ichida tekshiriladi; bazada hali yo'q bo'lsa ESKI_RPC orqali v1/v2 ga qaytadi. */
+  tolov_yoz: { rpc: 't2_tolov_yoz_v2' },
   tolov_tahrir: { rpc: 't2_tolov_tahrir' },
   tolov_ochir: { rpc: 't2_tolov_ochir' },
   xarajat_yoz: { rpc: 't2_xarajat_yoz' },
@@ -331,7 +332,7 @@ const AMALLAR = {
   aosr_avto_qoralama_v1: { rpc: 't2_aosr_avto_qoralama_v1' },
   /* Ijro hujjatlari v2 (2026-10-01): АОСР to'liq blank maydonlari, laboratoriya
      protokollari (laboratoriya — kontragent), kompaniya logosi. */
-  aosr_yoz_v2: { rpc: 't2_aosr_yoz_v2' },
+  aosr_yoz_v2: { rpc: 't2_aosr_yoz_v3' },
   lab_protokol_yoz: { rpc: 't2_lab_protokol_yoz_v1' },
   lab_protokol_bekor: { rpc: 't2_lab_protokol_bekor_v1' },
   lab_protokol_bog_saqla: { rpc: 't2_lab_protokol_bog_saqla_v1' },
@@ -2272,7 +2273,9 @@ export const onRequestPost: PagesFunction<{
         return Response.json({ ok: false,
           error: 'operation_id (UUID) majburiy — usiz takroriy so\'rov ikkinchi to\'lov yaratadi' });
       }
+      if (!sess.foydalanuvchi_id) return Response.json({ ok: false, code: 'ACTOR_REQUIRED', error: 'Tasdiqlangan foydalanuvchi talab qilinadi' }, { status: 401 });
       yuk = {
+        p_actor_id: sess.foydalanuvchi_id,
         p_shartnoma_id: shartnomaId,
         p_summa: summa,
         p_tur: so.tur ? String(so.tur).slice(0, 20) : 'tolov',
@@ -2717,6 +2720,7 @@ export const onRequestPost: PagesFunction<{
       if (!id && !uuidRe.test(operationId)) {
         return Response.json({ ok: false, error: 'operation_id (UUID) majburiy — usiz takroriy so\'rov ikkinchi yozuv yaratadi' });
       }
+      if (amal === 'aosr_yoz_v2' && !sess.foydalanuvchi_id) return Response.json({ ok: false, code: 'ACTOR_REQUIRED', error: 'Tasdiqlangan foydalanuvchi talab qilinadi' }, { status: 401 });
       const m = so.malumot && typeof so.malumot === 'object' && !Array.isArray(so.malumot) ? so.malumot : {};
       const toza: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(m)) {
@@ -2736,6 +2740,7 @@ export const onRequestPost: PagesFunction<{
         p_kompaniya_id: kompaniyaId, p_obyekt_id: obyektId, p_malumot: toza,
         p_id: id, p_kutilgan_versiya: so.kutilgan_versiya == null ? null : Number(so.kutilgan_versiya),
         p_operation_id: id ? null : operationId, p_kim: sess.email || '',
+        ...(amal === 'aosr_yoz_v2' ? { p_actor_id: sess.foydalanuvchi_id } : {}),
       };
 
     } else if (amal === 'lab_protokol_bekor') {
@@ -4198,6 +4203,17 @@ export const onRequestPost: PagesFunction<{
         try { matn = JSON.stringify({ ...JSON.parse(matn), izi_yoqilmagan: true }); } catch { /* quyida xavfsiz xato */ }
       }
     }
+    /* To'lov va AOSR: actor argumentli RPC (20270212014500) hali bazada yo'q — avvalgi RPC, avvalgi yuk (o'sha operation_id). */
+    const eskiRpc = ESKI_RPC[amal];
+    if (!r.ok && eskiRpc && r.status === 404 && /PGRST202/.test(matn)) {
+      const { p_actor_id: _actor, ...eskiYuk } = yuk;
+      r = await fetch(supabaseBaseUrl(ctx.env.SUPABASE_URL) + '/rest/v1/rpc/' + eskiRpc, {
+        method: 'POST',
+        headers: { apikey: ctx.env.SUPABASE_KEY, Authorization: 'Bearer ' + ctx.env.SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(eskiYuk),
+      });
+      matn = await r.text();
+    }
     /* Material izi 2-bosqich: migratsiya hali qo'llanmagan (PGRST202) — tushunarli xabar, xom matn qaytmaydi. */
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && /^(sklad_mjsh_|m29_tasdiq_)/.test(amal)) {
       return Response.json({ ok: false, code: 'MATERIAL_ZANJIR_YOQILMAGAN', error: 'Moddiy javobgar shaxs va spisaniya zanjiri bu bazada hali yoqilmagan.' }, { status: 503 });
@@ -4279,6 +4295,10 @@ export const onRequestPost: PagesFunction<{
 };
 
 /** A duplicate act number is a business conflict, not a stale-version instruction. */
+/** Actor argumentli RPC hali qo'llanmagan bazada (PGRST202) chaqiriladigan avvalgi RPC: yuk aynan o'sha, faqat p_actor_id siz.
+    A'zolik va ruxsatni bu yo'lda shlyuzning o'zi tekshiradi (mayWriteCompanies, avvalgidek). */
+const ESKI_RPC: Partial<Record<Amal, string>> = { tolov_yoz: 't2_tolov_yoz', aosr_yoz_v2: 't2_aosr_yoz_v2' };
+
 export function f2AktRaqamZiddiyati(amal: string, matn: string): boolean {
   if (amal !== 'akt_yarat_v2') return false;
   try {

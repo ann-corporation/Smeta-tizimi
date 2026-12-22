@@ -1059,7 +1059,7 @@ export const GENERATED_SITE_MAP = {
     },
     {
       "amal": "tolov_yoz",
-      "rpc": "t2_tolov_yoz"
+      "rpc": "t2_tolov_yoz_v2"
     },
     {
       "amal": "tolov_tahrir",
@@ -1159,7 +1159,7 @@ export const GENERATED_SITE_MAP = {
     },
     {
       "amal": "aosr_yoz_v2",
-      "rpc": "t2_aosr_yoz_v2"
+      "rpc": "t2_aosr_yoz_v3"
     },
     {
       "amal": "lab_protokol_yoz",
