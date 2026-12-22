@@ -16,8 +16,10 @@ import { keyingiQadam, QADAM_NOM, YT_BEKOR_SABAB } from '../../lib/yuk-tashish/q
 import { moslikBilanTartib, yukMoslik, type Moslik } from '../../lib/yuk-tashish/moslik';
 import {
   YT_XATO, ytBaho, ytHaydovchiQosh, ytPark, ytTayinla, type ParkHaydovchi, ytBekor, ytDalil, ytFaylYukla, ytHolat, ytJoy, ytProfil, ytReys, ytQabul, ytQadam, ytSaqla, ytYaqin,
-  type MashinaQator, type MenikiBron, type TashuvchiProfil, type YaqinYuk,
+  ytMengaTaklif, ytNavbatJavob, type MashinaQator, type MenikiBron, type TashuvchiProfil, type YaqinYuk,
 } from '../../api/t2-yuk-tashish';
+import type { NavbatTaklif } from '../../lib/yuk-tashish/navbat';
+import { yangiOperationId } from '../../api/supabase';
 import { ImzoTaxtasi, type ImzoRef } from './ImzoTaxtasi';
 
 const xabar = (code: string) => t(YT_XATO[code] ?? 'Xatolik yuz berdi. Qayta urining.');
@@ -59,6 +61,31 @@ export default function HaydovchiSahifa() {
     let toxta = false;
     const yukla = async () => { const j = joy ?? await joyOl(); if (j && !joy) setJoy({ lat: j.lat, lng: j.lng, vaqt: new Date().toISOString() }); const r = await ytYaqin(j ? { lat: j.lat, lng: j.lng } : {}); if (!toxta && r.ok) setYuklar(r.natija.yuklar ?? []); };
     void yukla(); const id = setInterval(() => void yukla(), 20000);
+    return () => { toxta = true; clearInterval(id); };
+  }, [onlayn, faol?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* Liniyada kutish: joyni har 4 daqiqada yangilash. Server joyi 10 daqiqadan eski haydovchiga yangi yuk yubormaydi (20270212013300) —
+     sahifa ochiq turgan kutayotgan haydovchi «eskirgan» bo'lib qolmasin. Sahifa yashirin bo'lsa yuborilmaydi (joy uydirilmaydi). */
+  useEffect(() => {
+    if (!onlayn || faol) return;
+    const id = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      void joyOl().then((j) => { if (j) { setJoy({ lat: j.lat, lng: j.lng, vaqt: new Date().toISOString() }); void ytHolat(true, { lat: j.lat, lng: j.lng }); } });
+    }, 240000);
+    return () => clearInterval(id);
+  }, [onlayn, faol?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* Navbat taklifi (taksidagidek: yuk faqat SIZGA, muddat bilan). Server funksiyasi yo'q bo'lsa — ko'rsatilmaydi. */
+  const [takliflar, setTakliflar] = useState<NavbatTaklif[]>([]);
+  useEffect(() => {
+    if (!onlayn || faol) { setTakliflar([]); return; }
+    let toxta = false;
+    const ol = async () => {
+      const r = await ytMengaTaklif(); if (toxta) return;
+      setTakliflar(r.ok ? r.natija : []);
+      if (!r.ok && r.code === 'SERVER_YANGILANMAGAN') clearInterval(id); // server hali yangilanmagan — so'rovlar to'xtaydi
+    };
+    const id = setInterval(() => void ol(), 10000); void ol();
     return () => { toxta = true; clearInterval(id); };
   }, [onlayn, faol?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -112,6 +139,8 @@ export default function HaydovchiSahifa() {
         {faol && <ReysKarta bron={faol} onYangila={yangila} />}
         {profil.tur === 'firma' && <FirmaPaneli reyslar={firmaReyslar} onYangila={yangila} />}
 
+        {onlayn && !faol && takliflar.map((k) => <NavbatKarta key={k.yuk_id} k={k} onTugadi={yangila} onYopildi={() => setTakliflar((x) => x.filter((q) => q.yuk_id !== k.yuk_id))} />)}
+
         {onlayn && !faol && (
           <section className="flex flex-col gap-3" aria-label={t('Yaqin yuklar')}>
             <h2 className="text-[15px] font-semibold">{t('Yaqin yuklar')} ({yuklar.length})</h2>
@@ -120,7 +149,7 @@ export default function HaydovchiSahifa() {
             {tartiblangan.map((y) => (
               <article key={y.id} className="rounded-xl border border-border p-3">
                 <div className="flex justify-between gap-2"><b>{y.nom}</b><span className="text-[13px] text-text-mute">{y.joydan_km} {t('km uzoqda')}</span></div>
-                <div className="text-[13px]">{y.a_nom ?? '—'} → {y.b_nom ?? '—'}{y.masofa_km != null ? ` · ${y.masofa_km} ${t('km')}` : ''}{y.tonna != null ? ` · ${y.tonna} ${t('t')}` : ''}</div>
+                <div className="text-[13px]">{y.a_nom ?? '—'} → {y.b_nom ?? '—'}{y.masofa_km != null ? ` · ${y.masofa_km} ${t('km')}` : ''}{y.tonna != null ? ` · ${y.tonna} ${t('t')}` : ''}{y.hajm_m3 != null ? ` · ${y.hajm_m3} ${t('m³')}` : ''}</div>
                 <MoslikBelgi m={y.moslik} />
                 <div className="mt-1 text-[14px]">
                   {y.narx_rejim === 'qat_iy'
@@ -230,6 +259,33 @@ function ReysKarta({ bron, onYangila }: { bron: MenikiBron; onYangila: Yangila }
           <button type="button" disabled={band || !bekorSabab} onClick={() => void bekor()} className="h-11 rounded-lg border border-border px-3">{t('Bekor qilish')}</button>
         </div>
       )}
+    </section>
+  );
+}
+/** Navbat taklifi kartasi: yuk faqat shu haydovchiga, qolgan soniya ko'rinadi. Qabul — bitta operation_id (qayta bosish ikkinchi bron qilmaydi). */
+function NavbatKarta({ k, onTugadi, onYopildi }: { k: NavbatTaklif; onTugadi: Yangila; onYopildi: () => void }) {
+  const [qoldi, setQoldi] = useState(k.soniya_qoldi);
+  const [band, setBand] = useState(false);
+  const op = useRef(yangiOperationId());
+  useEffect(() => { setQoldi(k.soniya_qoldi); }, [k.soniya_qoldi]);
+  useEffect(() => { const id = setInterval(() => setQoldi((s) => Math.max(0, s - 1)), 1000); return () => clearInterval(id); }, []);
+  const javob = async (j: 'qabul' | 'rad') => {
+    setBand(true);
+    const r = await ytNavbatJavob(k.yuk_id, j, j === 'qabul' ? op.current : yangiOperationId());
+    setBand(false);
+    if (!r.ok) { toast(xabar(r.code), 'danger'); onYopildi(); return; }
+    if (j === 'qabul') { toast(t('Yuk sizniki. Yo‘lga chiqing.'), 'ok'); void onTugadi(); } else onYopildi();
+  };
+  return (
+    <section className="flex flex-col gap-2 rounded-xl border-2 border-amber-500 p-3" aria-label={t('Sizga yuk taklifi')}>
+      <div className="flex justify-between gap-2"><h2 className="text-[15px] font-semibold">{t('Sizga yuk taklifi')}: {k.nom}</h2>
+        <span role="timer" aria-live="off" className="text-[14px] font-semibold">{t('{n} s', { n: qoldi })}</span></div>
+      <div className="text-[13px]">{k.a_nom ?? '—'} → {k.b_nom ?? '—'}{k.masofa_km != null ? ` · ${k.masofa_km} ${t('km')}` : ''}{k.tonna != null ? ` · ${k.tonna} ${t('t')}` : ''}{k.hajm_m3 != null ? ` · ${k.hajm_m3} ${t('m³')}` : ''}{k.joydan_km != null ? ` · ${k.joydan_km} ${t('km uzoqda')}` : ''}</div>
+      <div className="text-[14px]">{k.narx_taklif_qqs_siz != null ? <b><FmtN val={k.narx_taklif_qqs_siz} /></b> : '—'} <span className="text-[12px] text-text-mute">UZS · {t('QQS siz')}</span></div>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" disabled={band} onClick={() => void javob('rad')} className={`${KATTA} border border-border`}>{t('Rad etish')}</button>
+        <button type="button" disabled={band || qoldi <= 0} onClick={() => void javob('qabul')} className={`${KATTA} bg-blue-600 text-white`}>{t('Qabul qilish')}</button>
+      </div>
     </section>
   );
 }

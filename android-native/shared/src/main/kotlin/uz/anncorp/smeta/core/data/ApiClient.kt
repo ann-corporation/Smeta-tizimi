@@ -97,6 +97,9 @@ interface BffApi {
     /** Company-level system-document upload (Disk save of a generated Excel): POST /api/mobil/yukla; [obyektId] null = no obyekt_id (company scope), like the site. */
     suspend fun tizimUpload(companyId: Long, obyektId: Long?, body: okhttp3.RequestBody): ApiResult = ApiResult(404, null)
 
+    /** Freight-trip proof photo / receiver signature (POST /api/mobil/yuk-dalil: multipart `fayl` + `operation_id`, JPEG/PNG/WebP up to 2 MiB). Answer `{ok, r2_kalit, sha256}`. */
+    suspend fun yukDalilUpload(body: okhttp3.RequestBody): ApiResult = ApiResult(404, null)
+
     /** One-time (30 s) link that signs the in-app WebView into the website page [path] (POST /api/mobil/web-bilet; body "url"). */
     suspend fun webTicket(path: String): ApiResult = ApiResult(404, null)
 
@@ -274,6 +277,9 @@ class ApiClient(
 
     override suspend fun diskUpload(body: okhttp3.RequestBody): ApiResult =
         send(Request.Builder().url(baseUrl.resolve("/api/mobil/hujjat-yukla")!!).post(body).build(), uploadHttp)
+
+    override suspend fun yukDalilUpload(body: okhttp3.RequestBody): ApiResult =
+        send(Request.Builder().url(baseUrl.resolve(uz.anncorp.smeta.feature.haydovchi.YT_DALIL_PATH)!!).post(body).build(), uploadHttp)
 
     override suspend fun webTicket(path: String): ApiResult = post("/api/mobil/web-bilet", buildJsonObject { put("yol", path) })
 
