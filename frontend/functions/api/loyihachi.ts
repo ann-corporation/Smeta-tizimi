@@ -17,6 +17,7 @@ export const OQISH: Record<string, string> = {
   takliflar: 't2_chizma_taklif_royxat_v1',
   taasir: 't2_chizma_taasir_v1',
   bugun: 't2_loyihachi_bugun_v1',
+  olchov: 't2_chizma_olchov_ol_v1',
 };
 export const YOZISH: Record<string, string> = {
   toplam_saqla: 't2_chizma_toplam_saqla_v1',
@@ -28,6 +29,7 @@ export const YOZISH: Record<string, string> = {
   qaror: 't2_chizma_qaror_v1',
   boglash: 't2_chizma_boglash_v1',
   taklif_pto: 't2_chizma_taklif_pto_v1',
+  olchov_saqla: 't2_chizma_olchov_saqla_v1',
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -87,6 +89,13 @@ export function yozishYuki(amal: string, so: Yuk): Yuk | string {
       if (so.qaror === 'ozgarishga' && !sonmi(so.obyekt_id)) return 'obyekt_id kerak';
       return { p_kompaniya_id, p_taklif_id: Number(so.taklif_id), p_qaror: String(so.qaror), p_obyekt_id: ixtSon(so.obyekt_id), p_qator_id: ixtSon(so.qator_id), p_izoh: matn(so.izoh, 1000),
                p_operation_id: opId(so.operation_id) };
+    case 'olchov_saqla': {
+      if (!sonmi(so.revizya_id)) return 'revizya_id kerak';
+      const h = so.hujjat;
+      if (!h || typeof h !== 'object' || Array.isArray(h) || (h as Yuk).sxema !== 'chizma-olchov-v1') return 'hujjat noto‘g‘ri';
+      if (JSON.stringify(h).length > 400_000) return 'hujjat juda katta';
+      return { p_kompaniya_id, p_revizya_id: Number(so.revizya_id), p_hujjat: h, p_kutilgan_versiya: nolSon(so.kutilgan_versiya) ? Number(so.kutilgan_versiya) : 0 };
+    }
     default: return 'Amal ochiq emas';
   }
 }
@@ -99,6 +108,7 @@ export function oqishYuki(bolim: string, q: URLSearchParams): Yuk | string {
   switch (bolim) {
     case 'bugun': return { p_kompaniya_id };
     case 'royxat': case 'taasir': return { p_kompaniya_id, p_obyekt_id: ixtSon(q.get('obyekt_id')) };
+    case 'olchov': return sonmi(q.get('revizya_id')) ? { p_kompaniya_id, p_revizya_id: Number(q.get('revizya_id')) } : 'revizya_id kerak';
     case 'takliflar': return sonmi(q.get('revizya_id')) ? { p_kompaniya_id, p_revizya_id: Number(q.get('revizya_id')) } : 'revizya_id kerak';
     default: return 'Bo‘lim ochiq emas';
   }

@@ -7,7 +7,7 @@
  * loyihachi taklifini smeta o'zgarishiga aylantiradi (PTO). Ruxsat serverda; bu yerda faqat ko'rinish.
  */
 import { matnSora } from '../../umumiy/ui/Tasdiq';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Paperclip } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
@@ -30,6 +30,9 @@ import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { Bolim } from '../zakazchik/tomon-ui';
 import { inp, sana, tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
+
+/** Hajm olish asbobi (pdf.js bilan) faqat ochilganda yuklanadi. */
+const ChizmaOlchov = lazy(() => import('./ChizmaOlchov'));
 
 const RANG: Record<string, string> = { joriy: 'fz-stamp--ok', eskirgan: 'fz-stamp--warn', ruxsatsiz: 'fz-stamp--draft', bekor: 'fz-stamp--draft' };
 
@@ -291,6 +294,7 @@ export default function ChizmaReestri() {
   const [obyektFiltr, setObyektFiltr] = useState<number | ''>('');
   const [filtr, setFiltr] = useState<string>(qidiruv.get('holat') ?? (qidiruv.get('taklif') ? 'taklif' : ''));
   const [tanlangan, setTanlangan] = useState<number | null>(null);
+  const [olchovOchiq, setOlchovOchiq] = useState<number | null>(null);
   const perm = (joriy as { permissions?: string[] } | null)?.permissions;
   const loyihachi = perm ? perm.includes('design.write') : ['loyihachi', 'boss', 'admin', 'superadmin'].includes(joriy?.rol ?? '');
 
@@ -345,6 +349,9 @@ export default function ChizmaReestri() {
                 <div className="mt-2 space-y-2">
                   <ul className="space-y-2">{x.revizyalar.map((r) => (
                     <RevizyaQator key={r.id} kompaniyaId={kompaniyaId} toplam={x} r={r} korinish={holatlar.get(r.id) ?? 'ruxsatsiz'} aloqalar={aloqalar} taklifOch={filtr === 'taklif'} yangila={() => void yukla()} />))}</ul>
+                  {x.revizyalar.some((r) => r.holat !== 'bekor') && (olchovOchiq === x.id
+                    ? <Suspense fallback={<p className="text-xs text-text-dim">{t('Yuklanmoqda…')}</p>}><ChizmaOlchov kompaniyaId={kompaniyaId} toplam={x} onYop={() => setOlchovOchiq(null)} /></Suspense>
+                    : <button type="button" className={tugma} onClick={() => setOlchovOchiq(x.id)}>{t('Hajm olish (o‘lchash)')}</button>)}
                   {x.egasi && loyihachi && <YangiRevizya kompaniyaId={kompaniyaId} toplam={x} onTayyor={() => void yukla()} />}
                   {!x.egasi && <Boglanishlar kompaniyaId={kompaniyaId} toplam={x} boglanishlar={boglanishlar} yangila={() => void yukla()} />}
                 </div>)}

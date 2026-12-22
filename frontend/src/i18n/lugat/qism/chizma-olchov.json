@@ -1,0 +1,254 @@
+{
+  "Yetarli nuqta yo‘q": {
+    "ru": "Недостаточно точек",
+    "en": "Not enough points"
+  },
+  "Avval yuzani tanlang (Tanlash asbobi bilan), keyin teshik chizing": {
+    "ru": "Сначала выберите площадь (инструментом «Выбор»), затем рисуйте отверстие",
+    "en": "Select the area first (with the Select tool), then draw the hole"
+  },
+  "Bu eski yoki ruxsatsiz revizya — o‘lchov qo‘shib bo‘lmaydi": {
+    "ru": "Это старая или неутверждённая ревизия — измерения добавлять нельзя",
+    "en": "This revision is old or not released — measurements cannot be added"
+  },
+  "Endi shu ikki nuqta orasidagi haqiqiy uzunlikni yozing": {
+    "ru": "Теперь введите реальную длину между этими двумя точками",
+    "en": "Now enter the real length between these two points"
+  },
+  "Ikkinchi nuqtani bosing": {
+    "ru": "Нажмите вторую точку",
+    "en": "Click the second point"
+  },
+  "Avval Masshtab asbobi bilan ikki nuqta belgilang": {
+    "ru": "Сначала отметьте две точки инструментом «Масштаб»",
+    "en": "First mark two points with the Scale tool"
+  },
+  "Haqiqiy uzunlik musbat son bo‘lsin va ikki nuqta har xil bo‘lsin": {
+    "ru": "Реальная длина должна быть положительным числом, а точки — разными",
+    "en": "The real length must be a positive number and the two points must differ"
+  },
+  "Masshtabni «1:100» ko‘rinishida yozing": {
+    "ru": "Введите масштаб в виде «1:100»",
+    "en": "Write the scale like “1:100”"
+  },
+  "Smetaga yuboriladigan o‘lchovlarni belgilang": {
+    "ru": "Отметьте измерения для отправки в смету",
+    "en": "Tick the measurements to send to the estimate"
+  },
+  "Smeta qoralamasi topilmadi": {
+    "ru": "Черновик сметы не найден",
+    "en": "Estimate draft not found"
+  },
+  "Qoralama boshqa obyektniki": {
+    "ru": "Черновик относится к другому объекту",
+    "en": "The draft belongs to another object"
+  },
+  "Smetaga yozib bo‘lmadi: nomli hajmlar 100 tadan oshmasin yoki nom noto‘g‘ri": {
+    "ru": "Не удалось записать в смету: именованных объёмов не больше 100 или имя неверно",
+    "en": "Could not write to the estimate: at most 100 named volumes, or the name is invalid"
+  },
+  "ta o‘tkazib yuborildi (masshtab yo‘q yoki qiymat nol)": {
+    "ru": "пропущено (нет масштаба или значение ноль)",
+    "en": "skipped (no scale or zero value)"
+  },
+  "ta allaqachon yuborilgan": {
+    "ru": "уже отправлено ранее",
+    "en": "already sent earlier"
+  },
+  "ta nomli hajm smeta qoralamasiga qo‘shildi": {
+    "ru": "именованных объёмов добавлено в черновик сметы",
+    "en": "named volumes added to the estimate draft"
+  },
+  "Tayyor: «Smeta studiyasi» → Nomli hajmlar bo‘limida ko‘ring": {
+    "ru": "Готово: смотрите в «Студии сметы» → Именованные объёмы",
+    "en": "Done: see Estimate studio → Named volumes"
+  },
+  "Bu varaqda revizya yo‘q": {
+    "ru": "У этого листа нет ревизий",
+    "en": "This sheet has no revisions"
+  },
+  "eski reviziya": {
+    "ru": "старая ревизия",
+    "en": "old revision"
+  },
+  "o‘lchovlar faqat ko‘rish uchun, smetaga yuborilmaydi": {
+    "ru": "измерения только для просмотра, в смету не отправляются",
+    "en": "measurements are view-only and are not sent to the estimate"
+  },
+  "Ruxsatsiz revizya: o‘lchov qo‘shib bo‘lmaydi": {
+    "ru": "Ревизия не выпущена: измерения добавлять нельзя",
+    "en": "Revision not released: measurements cannot be added"
+  },
+  "Boshqa qurilmada o‘zgargan — sahifani yangilang": {
+    "ru": "Изменено на другом устройстве — обновите страницу",
+    "en": "Changed on another device — reload the page"
+  },
+  "Faqat shu brauzerda saqlangan": {
+    "ru": "Сохранено только в этом браузере",
+    "en": "Saved only in this browser"
+  },
+  "Faqat PDF chizma. DWG hozircha qo‘llab-quvvatlanmaydi — uni PDF qilib yuklang.": {
+    "ru": "Только PDF-чертежи. DWG пока не поддерживается — загрузите его как PDF.",
+    "en": "PDF drawings only. DWG is not supported yet — upload it as PDF."
+  },
+  "Boshqa revizyalarda o‘lchovlar bor": {
+    "ru": "В других ревизиях есть измерения",
+    "en": "Other revisions have measurements"
+  },
+  "Kichraytirish": {
+    "ru": "Уменьшить",
+    "en": "Zoom out"
+  },
+  "Kattalashtirish": {
+    "ru": "Увеличить",
+    "en": "Zoom in"
+  },
+  "Sig‘dirish": {
+    "ru": "Вписать",
+    "en": "Fit"
+  },
+  "Snap": {
+    "ru": "Привязка",
+    "en": "Snap"
+  },
+  "Vektor nuqtalar o‘qilmoqda…": {
+    "ru": "Чтение векторных точек…",
+    "en": "Reading vector points…"
+  },
+  "Snap yoqilgan: vektor nuqtalar": {
+    "ru": "Привязка включена: векторных точек",
+    "en": "Snap is on: vector points"
+  },
+  "Bu sahifa skaner (rasm): snap o‘chiq, nuqtani qo‘lda qo‘ying": {
+    "ru": "Эта страница — скан (изображение): привязка выключена, ставьте точки вручную",
+    "en": "This page is a scan (image): snap is off, place points by hand"
+  },
+  "Masshtab qo‘yilmagan: uzunlik va yuza ko‘rinmaydi": {
+    "ru": "Масштаб не задан: длины и площади не показываются",
+    "en": "Scale not set: lengths and areas are not shown"
+  },
+  "Yozilgan masshtab": {
+    "ru": "Масштаб по надписи",
+    "en": "Written scale"
+  },
+  "Qog‘oz": {
+    "ru": "Бумага",
+    "en": "Paper"
+  },
+  "Ikki nuqta orasi (haqiqiy)": {
+    "ru": "Между двумя точками (реально)",
+    "en": "Between two points (real)"
+  },
+  "Masshtabni qo‘yish": {
+    "ru": "Задать масштаб",
+    "en": "Set scale"
+  },
+  "nuqta": {
+    "ru": "точек",
+    "en": "points"
+  },
+  "Oxirgi nuqtani olib tashlash": {
+    "ru": "Убрать последнюю точку",
+    "en": "Remove last point"
+  },
+  "Chizma: o‘lchash maydoni. Strelkalar — nishon, Probel — nuqta, Enter — tugatish, Esc — bekor, + va − — masshtab, PageUp/PageDown — sahifa": {
+    "ru": "Чертёж: область измерения. Стрелки — прицел, Пробел — точка, Enter — завершить, Esc — отмена, + и − — масштаб, PageUp/PageDown — страница",
+    "en": "Drawing: measuring area. Arrows — crosshair, Space — point, Enter — finish, Esc — cancel, + and − — zoom, PageUp/PageDown — page"
+  },
+  "Chizma yuklanmoqda…": {
+    "ru": "Чертёж загружается…",
+    "en": "Loading the drawing…"
+  },
+  "Bu revizyaga PDF fayl yuklanmagan": {
+    "ru": "К этой ревизии не загружен PDF-файл",
+    "en": "No PDF file has been uploaded for this revision"
+  },
+  "Chizmani ochib bo‘lmadi. Fayl PDF ekanini tekshiring (DWG qo‘llab-quvvatlanmaydi).": {
+    "ru": "Не удалось открыть чертёж. Проверьте, что файл — PDF (DWG не поддерживается).",
+    "en": "Could not open the drawing. Check that the file is a PDF (DWG is not supported)."
+  },
+  "O‘lchovlar ro‘yxati": {
+    "ru": "Список измерений",
+    "en": "Measurement list"
+  },
+  "O‘lchovlar": {
+    "ru": "Измерения",
+    "en": "Measurements"
+  },
+  "Hali o‘lchov yo‘q. Masshtab qo‘ying, so‘ng uzunlik, yuza yoki sonni o‘lchang.": {
+    "ru": "Измерений пока нет. Задайте масштаб, затем измерьте длину, площадь или количество.",
+    "en": "No measurements yet. Set the scale, then measure length, area or count."
+  },
+  "Smetaga yuborish uchun belgilash": {
+    "ru": "Отметить для отправки в смету",
+    "en": "Mark for sending to the estimate"
+  },
+  "masshtab kerak": {
+    "ru": "нужен масштаб",
+    "en": "scale needed"
+  },
+  "Smetaga yuborish": {
+    "ru": "Отправить в смету",
+    "en": "Send to the estimate"
+  },
+  "Eski revizya o‘lchovlari smetaga yuborilmaydi. Joriy revizyada qayta o‘lchang.": {
+    "ru": "Измерения старой ревизии в смету не отправляются. Измерьте заново в текущей ревизии.",
+    "en": "Old-revision measurements are not sent to the estimate. Measure again on the current revision."
+  },
+  "Bu obyekt uchun smeta qoralamasi yo‘q. Avval «Smeta studiyasi»da qoralama oching — tasdiqlangan hujjatga hech narsa yozilmaydi.": {
+    "ru": "Для этого объекта нет черновика сметы. Сначала откройте черновик в «Студии сметы» — в утверждённые документы ничего не записывается.",
+    "en": "There is no estimate draft for this object. Open a draft in the Estimate studio first — nothing is written into approved documents."
+  },
+  "Har o‘lchov nomli hajm bo‘ladi va chizma, bet, revizyaga havola bilan saqlanadi.": {
+    "ru": "Каждое измерение становится именованным объёмом и хранится со ссылкой на чертёж, лист и ревизию.",
+    "en": "Each measurement becomes a named volume and is stored with a link to the drawing, page and revision."
+  },
+  "Hajm olish (o‘lchash)": {
+    "ru": "Снять объёмы (измерить)",
+    "en": "Take quantities (measure)"
+  },
+  "Uzunlik": {
+    "ru": "Длина",
+    "en": "Length"
+  },
+  "Tanlash / surish": {
+    "ru": "Выбор / сдвиг",
+    "en": "Select / pan"
+  },
+  "Yuza": {
+    "ru": "Площадь",
+    "en": "Area"
+  },
+  "Teshik": {
+    "ru": "Отверстие",
+    "en": "Hole"
+  },
+  "PDF o‘lchami (1:1)": {
+    "ru": "Размер PDF (1:1)",
+    "en": "PDF size (1:1)"
+  },
+  "A0 (1189 mm)": {
+    "ru": "A0 (1189 мм)",
+    "en": "A0 (1189 mm)"
+  },
+  "A1 (841 mm)": {
+    "ru": "A1 (841 мм)",
+    "en": "A1 (841 mm)"
+  },
+  "A2 (594 mm)": {
+    "ru": "A2 (594 мм)",
+    "en": "A2 (594 mm)"
+  },
+  "A3 (420 mm)": {
+    "ru": "A3 (420 мм)",
+    "en": "A3 (420 mm)"
+  },
+  "A4 (297 mm)": {
+    "ru": "A4 (297 мм)",
+    "en": "A4 (297 mm)"
+  },
+  "chizmadan": {
+    "ru": "из чертежа",
+    "en": "from drawing"
+  }
+}
