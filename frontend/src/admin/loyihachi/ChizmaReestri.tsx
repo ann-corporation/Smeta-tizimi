@@ -30,6 +30,8 @@ import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { Bolim } from '../zakazchik/tomon-ui';
 import { inp, sana, tugma, tugmaAsosiy } from '../zakazchik/tomon-yordam';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
+import { TanlovMaydoni } from '../../umumiy/ui/TanlovMaydoni';
+import { hujjatKodi } from '../../lib/hujjat-katalog/turlar';
 
 /** Hajm olish asbobi (pdf.js bilan) faqat ochilganda yuklanadi. */
 const ChizmaOlchov = lazy(() => import('./ChizmaOlchov'));
@@ -37,10 +39,10 @@ const ChizmaOlchov = lazy(() => import('./ChizmaOlchov'));
 const RANG: Record<string, string> = { joriy: 'fz-stamp--ok', eskirgan: 'fz-stamp--warn', ruxsatsiz: 'fz-stamp--draft', bekor: 'fz-stamp--draft' };
 
 /** Fayl(lar)ni R2 ga yuklaydi (kompaniyaning umumiy loyihasi ostida) va birinchi hujjat ID sini qaytaradi. */
-async function faylYukla(kompaniyaId: number, file: File): Promise<number | null> {
+async function faylYukla(kompaniyaId: number, file: File, hujjatTuri = 'chizma'): Promise<number | null> {
   const lr = await sbLoyihaUmumiy(kompaniyaId);
   if (!lr.ok || !lr.id) { toast(lr.error || t('Fayl uchun loyiha topilmadi'), 'danger'); return null; }
-  const r = await hujjatYukla({ file, kompaniyaId, loyihaId: lr.id, documentType: 'chizma' });
+  const r = await hujjatYukla({ file, kompaniyaId, loyihaId: lr.id, documentType: hujjatKodi(hujjatTuri) ?? 'chizma' });
   if (!r.ok) { toast(r.xato || t('Fayl yuklanmadi'), 'danger'); return null; }
   return r.data.document_id;
 }
@@ -102,11 +104,12 @@ function YangiRevizya({ kompaniyaId, toplam, onTayyor }: { kompaniyaId: number; 
   const [izoh, setIzoh] = useState('');
   const [taasir, setTaasir] = useState('');
   const [band, setBand] = useState(false);
+  const [hujjatTuri, setHujjatTuri] = useState('chizma');
   const birinchi = toplam.revizyalar.length === 0;
   const yarat = async () => {
     setBand(true);
     let docId: number | null = null;
-    if (file) { docId = await faylYukla(kompaniyaId, file); if (docId == null) { setBand(false); return; } }
+    if (file) { docId = await faylYukla(kompaniyaId, file, hujjatTuri); if (docId == null) { setBand(false); return; } }
     const r = await revizyaYarat(kompaniyaId, { toplamId: toplam.id, documentId: docId, ozgarishIzohi: izoh, taasirIzoh: taasir });
     setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
@@ -116,6 +119,7 @@ function YangiRevizya({ kompaniyaId, toplam, onTayyor }: { kompaniyaId: number; 
     <div className="space-y-2 rounded border border-border p-2">
       <div className="text-xs font-semibold">{birinchi ? t('Birinchi chiqarish (rev. 0)') : t('Yangi revizya')}</div>
       <input type="file" className="block text-xs" aria-label={t('Chizma fayli')} onChange={(e) => setFile(e.target.files?.[0] ?? null)} /><DiskdanTanlashTugma onFayllar={(f) => setFile(f[0] ?? null)} />
+      <TanlovMaydoni rejim="hujjat" guruhlar={['loyiha', 'ruxsat']} xotira="chizma-fayl" yorliq={t('Hujjat turi')} qiymat={hujjatTuri} onTanla={setHujjatTuri} disabled={band} />
       <textarea className={`${inp} block h-14 w-full`} value={izoh} onChange={(e) => setIzoh(e.target.value)} placeholder={birinchi ? t('Izoh (ixtiyoriy)') : t('Nima o‘zgardi? (majburiy)')} />
       <textarea className={`${inp} block h-12 w-full`} value={taasir} onChange={(e) => setTaasir(e.target.value)} placeholder={t('Smetaga ta’siri (ixtiyoriy): qaysi ish qo‘shiladi, almashadi yoki hajmi o‘zgaradi')} />
       <button type="button" className={tugma} disabled={band || (!birinchi && izoh.trim().length < 3)} onClick={() => void yarat()}>{t('Qoralama yaratish')}</button>

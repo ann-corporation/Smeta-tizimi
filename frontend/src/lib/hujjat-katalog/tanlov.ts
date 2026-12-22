@@ -18,6 +18,8 @@ export type TanlovSoz = {
   chastota?: Readonly<Record<string, number>>;
   /** Oxirgi/tez-tez guruhi uzunligi (default 6). */
   tepaSoni?: number;
+  /** Faqat hujjat tanlovi: shu guruhlar bilan cheklash (bo'sh/yo'q = hammasi). */
+  guruhlar?: readonly string[];
 };
 
 function tepaTanla(kodlar: string[], p: TanlovSoz, mavjud: (k: string) => boolean): string[] {
@@ -34,7 +36,7 @@ export function hujjatTanlovi(p: TanlovSoz = {}): TanlovGuruhi[] {
   const til = p.til ?? 'uz';
   const mos = qidiruvTayyorla(p.qidiruv ?? '');
   const matn = (t: HujjatTuriYozuv) => `${t.nom.uz} ${t.nom.ru} ${t.nom.en} ${t.kod} ${t.eski.join(' ')}`;
-  const royxat = HUJJAT_TURLARI_KATALOG.filter((t) => mos(matn(t)));
+  const royxat = HUJJAT_TURLARI_KATALOG.filter((t) => (!p.guruhlar?.length || p.guruhlar.includes(t.guruh)) && mos(matn(t)));
   const kodlar = royxat.map((t) => t.kod);
   const band = (t: HujjatTuriYozuv): TanlovBandi => ({ kod: t.kod, nom: t.nom[til] });
   const out: TanlovGuruhi[] = [];

@@ -32,30 +32,53 @@ Yagona material kategoriya daraxti yo'q edi - faqat bozor 13 tovar kaliti.
 
 - `frontend/src/lib/hujjat-katalog/turlar.ts` - 252 hujjat turi, 14 guruh (ruxsat, loyiha, shartnoma, ijro, sifat, xavfsizlik, oylik, ta'minot, moliya, kadr, yozishma, topshirish, texnika, boshqa), uz/ru/en.
   Mavjud kodlar o'zgarmagan; takrorlar `eski` ro'yxatida; `hujjatKodi()` eski/yangi/`kompaniya_` prefiksli kodni asosiyga keltiradi; `hujjatShartnomaTuri()` yangi kodni serverga faqat 4 eski qiymat bilan yuboradi.
-- `frontend/src/lib/material-katalog/daraxt.ts` - 26 guruh va ~190 kichik guruh (agregat ... SHHV + «Boshqa»), uz/ru/en; material bitta tugunda. `ESKI_KATEGORIYA` bozorning 13 tovar kalitini guruhga bog'laydi; `bozorKategoriyasi()` yangi kodni server check'ga mos eski kalitga qaytaradi.
+- `frontend/src/lib/material-katalog/daraxt.ts` - 26 guruh va 178 kichik guruh (agregat ... SHHV + «Boshqa»), uz/ru/en; material bitta tugunda. `ESKI_KATEGORIYA` bozorning 13 tovar kalitini guruhga bog'laydi; `bozorKategoriyasi()` yangi kodni server check'ga mos eski kalitga qaytaradi.
 - `frontend/src/lib/hujjat-katalog/tanlov.ts` - `hujjatTanlovi` / `materialTanlovi`: «Oxirgi ishlatilganlar» + chastota birinchi, keyin guruhlar, lotin/kirill qidiruv, uz/ru/en matnda.
 - Test: `lib/hujjat-katalog/katalog.test.ts` (11 test): takror yo'q, har kodda uz/ru/en, eski kodlar hal bo'ladi, bozor kodlari mos, qidiruv/oxirgilar.
 
-## 3. Soni: oldin -> keyin
+## 3. Soni: oldin -> keyin (koddan sanalgan, 22.12)
 
 | Ro'yxat | Oldin | Keyin (katalogda) |
 |---|---|---|
-| Hujjat turlari (yagona) | 0 (8-31 tarqoq ro'yxatlar) | 252 |
+| Hujjat turlari (yagona) | 0 (3-31 elementli tarqoq ro'yxatlar) | 252 |
 | Hujjat guruhlari | - | 14 |
-| Ijro: yashirin ishlar turlari | 1 (aosr) | 20 |
-| Ijro: jurnallar | 0 | 10 |
-| Sifat (sertifikat/pasport/lab) | 1-2 | 20 |
+| Ruxsat/boshlang'ich | 0 | 27 |
+| Loyiha va smeta | ~5 (smeta, lrv, resurs, narx) | 34 |
+| Shartnoma/DS | 4 (fayl turi) | 16 |
+| Ijro (jami) | 1 (aosr) | 46: AOSR 20 (umumiy + 19 tur), jurnal 11, qolgani akt/sxema/reestr |
+| Sifat (sertifikat/pasport/lab) | 1-2 | 22 |
 | Xavfsizlik | 0 | 14 |
+| Oylik yopish | 7 | 18 |
 | Ta'minot/ombor | 1 (zayavka) | 15 |
 | Moliya | ~4 | 13 |
 | Kadr | 6 | 12 |
 | Yozishma | 6 | 14 |
 | Topshirish/kafolat | 2 | 11 |
-| Material guruhlari | 13 tovar kaliti, 1 daraja | 26 guruh, ~190 kichik guruh |
+| Texnika | 3 | 7 |
+| Boshqa | 1 | 3 |
+| Material guruhlari | 13 tovar kaliti, 1 daraja | 26 guruh, 178 kichik guruh |
+
+## 3a. Ekranga ulanish (22.12, ikkinchi bosqich)
+
+Umumiy komponent: `umumiy/ui/TanlovMaydoni.tsx` (guruhlangan, qidiruv lotin/kirill/ru/en, «Oxirgi ishlatilganlar» tepada, 44 px, 390 px da to'liq kenglik).
+Oxirgi/tez-tez xotirasi: faqat brauzer localStorage (`lib/hujjat-katalog/oxirgi.ts`), serversiz.
+
+To'liq ro'yxat ko'rinadigan ekranlar:
+- Shartnoma kartasi, asl hujjatlar (`ShartnomaHujjatlar.tsx`): «Fayl turi» (shartnoma + ruxsat guruhlari, 43 tur). `document_type` erkin matn sifatida saqlanadi; server `shartnoma_hujjat_bogla_v1` ga faqat eski 4 tur (`hujjatShartnomaTuri`) ketadi. Tanlanmasa eski xatti-harakat ('shartnoma').
+- Chizmalar reyestri, yangi revizya (`ChizmaReestri.tsx`): «Hujjat turi» (loyiha + ruxsat guruhlari, 61 tur), `document_type` erkin matn; standart 'chizma'.
+
+Ulanmagan ekranlar va sababi:
+- `HujjatAylanish.tsx` (xat turi, shablon turi, texnika turi): taqiqlangan fayl; 3 ta tanlov shu yerda. Ulash: `<TanlovMaydoni rejim="hujjat" guruhlar={['yozishma']} .../>` va shablon uchun `['ijro','sifat','topshirish']`. Lekin shablon turi generator bilan bog'liq (8 shablon) - ro'yxatni kengaytirish uchun avval generator kerak.
+- Disk (`HujjatMaydoni.tsx`, `hmYukla`): yuklashda hujjat turi yo'q; `/api/hujjat-maydoni-yukla` `turi` qabul qilmaydi - server (worker) o'zgarishi kerak.
+- HR hujjatlari (`HrHujjatPanel.tsx`): tanlov generator turlari (qabul/bo'shatish/ta'til/mehnat shartnomasi/karta); kengaytirish uchun yangi generatorlar kerak.
+- Laboratoriya yuklash (`LabProtokolYuklash.tsx`, `ProtokolForma.tsx`): `document_type='lab_protokol'` ga lab ko'rinishlari bog'liq, lab sinov turi serverdan (`SinovTuri`) - o'zgartirilmadi.
+- Hujjat paketi chiplari (`HujjatPaket.tsx`): faqat tizim yasaydigan 6 tur filtri - katalog turi emas.
+- Bozor e'loni (`BozorKabinet.tsx`, `BozorOchiq.tsx`): kategoriya kaliti serverda check; yangi kichik guruh saqlanmaydi. Migratsiya: e'lon jadvaliga `material_kategoriya text` (daraxt kodi, `^[a-z_]+(\.[a-z_]+)?$` check) qo'shish; shundan keyin `TanlovMaydoni rejim="material"` + `bozorKategoriyasi()` eski kalit uchun.
+- Material kategoriyasi (ombor kirimi, zayavka, M-29): ustun yo'q (ombor guruhlari faqat nom bo'yicha), shuning uchun material tanlovi hech qaysi ekranga ulanmadi. Migratsiya kerak: `t2_ombor_harakat` va zayavka qatoriga `kategoriya text` (daraxt kodi) + nom bo'yicha taklif.
 
 ## 4. NIMA ULANMAGAN va nima kerak (halol holat)
 
-- Katalog yaratildi va testlandi, lekin UI tanlov joylari (HujjatAylanish.tsx shablon tanlovi, Disk yuklash turi, bozor e'loni, ombor) hali katalogdan o'qimaydi.
+- Katalog ikki ekranga ulangan (3a bo'lim); qolgan tanlov joylari yuqoridagi sabablar bilan ulanmagan.
   `HujjatAylanish.tsx` taqiqlangan fayl: dvigatel reestri (`hujjat-dvigatel/reestr.ts`) eksportyor talab qiladi (`satisfies Record<HujjatKalit,...>`), shuning uchun
   eksportyorsiz turlarni unga qo'shib bo'lmaydi; shablon tanlovini kengaytirish uchun HujjatAylanish.tsx dagi tanlovni `hujjatTanlovi()` ga ulash kerak (egasi PR).
 - Server tomonda migratsiya kerak (men o'zgartirmadim): `t2_hujjat_turi` jadvaliga yangi guruhlar (papka/mindmap), `shartnoma_hujjat_bogla_v1` `tur` qiymatlari kengayishi (hozir 4), bozor e'lon kategoriya check (yangi kichik guruhlar bozorga eski 13 kalit orqali ketadi).
