@@ -1,0 +1,10 @@
+{
+  "sana": "2026-12-22",
+  "sarlavha": "Omborda kirim hujjatdan o'zi to'ldiriladi",
+  "bandlar": [
+    "Ombor kirimida va Xarid sahifasidagi «Keldi» kartasida yangi tugma: «Hujjatdan to'ldirish». Yetkazuvchining hisob-fakturasi yoki накладной rasmini oling (yoki PDF, ЭСФ faylini yuklang) — yetkazuvchi, raqam, sana va tovar qatorlari o'zi to'ldiriladi.",
+    "Rasm yoki PDF ni sun'iy intellekt o'qiydi: o'qishdan oldin narxi (token va so'm) ko'rsatiladi, siz «O'qish» ni bossangiz boshlanadi. ЭСФ JSON fayli tekin va sun'iy intellektsiz o'qiladi.",
+    "Har qator omboringizdagi materialga va obyekt smetasiga solishtiriladi. Aniq topilganlari tayyor, bir nechta variant bo'lsa birini bosasiz, topilmasa yangi material bo'ladi. Siz tanlagan moslik eslab qolinadi — keyingi safar shu yozuv so'ralmaydi.",
+    "Miqdor × narx, qatorlar yig'indisi va QQS tekshiriladi: farq bo'lsa qator ostida summasi bilan ko'rinadi. Hujjatdagi raqamlar o'zgartirilmaydi, birliklar o'zi aylantirilmaydi. Siz tasdiqlamaguncha hech narsa yozilmaydi."
+  ]
+}

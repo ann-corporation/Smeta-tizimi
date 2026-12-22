@@ -53,6 +53,7 @@ export function VolumesPanel({ doc, command }: { doc: EstimateDoc; command: (c: 
         <input className="input min-w-40 flex-1" aria-label={t('Formula')} value={v.formula} onChange={e => edit(i, { formula: e.target.value })} onBlur={() => commit(draft)}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(draft); } }} placeholder="12 * 0,6" />
         <output className="tabular-nums" aria-label={t('Natija')}>{done != null ? `= ${done}` : ''}</output>
+        {v.source && <span className="text-xs text-text-dim" title={`${v.source.marka ?? ''}-${v.source.varaq ?? ''} · ${t('bet')} ${v.source.sahifa} · rev. ${v.source.revizya}`}>{t('chizmadan')}</span>}
         <button type="button" className="fz-btn fz-btn--sm" aria-label={t('Nomni o‘chirish')} onClick={() => { const next = draft.filter((_, k) => k !== i); setDraft(next); commit(next); }}>×</button>
       </div>;
     })}

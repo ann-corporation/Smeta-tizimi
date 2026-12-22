@@ -14,6 +14,7 @@ import { useObyektMotor } from './yordamchi/useObyektMotor';
 import type { YordamchiUlanish } from './yordamchi/ishlov';
 import { AiChat, type TayyorSavol } from './AiChat';
 import { ModelChip } from './ModelChip';
+import { AiOchiqXabar } from './AiOchiqXabar';
 import { AiSelektsiya } from './AiSelektsiya';
 import { AiFikrPanel } from './AiFikrPanel';
 import { AiJurnal } from './AiJurnal';
@@ -235,6 +236,7 @@ export function AiHelper() {
           </div>
           {taklifKarta && <div className="shrink-0 p-3">{taklifKarta}</div>}
 
+          {tab === 'chat' && <AiOchiqXabar kompaniyaId={joriyId ?? null} />}
           {tab === 'chat' && kasb && <ModelChip profil={kasb.profil} kompaniyaId={joriyId ?? null} ixcham={telefon} />}
           {tab === 'chat' && <AiChat foydalanuvchiId={uid} kompaniyaId={joriyId ?? null} kasb={kasb} sahifa={yolNaqshi(location.pathname)} generatsiya={companyRef.current.generation} tayyorSavol={tayyor} onOqildi={() => setTayyor(null)} yordamchi={yordamchi} ixcham={telefon} faol={isOpen} onOtish={() => setIsOpen(false)} />}
           {tab === 'jurnal' && (joriyId ? <AiJurnal kompaniyaId={joriyId} admin={ADMIN_ROLLAR.includes(kasb?.rol ?? '')} /> : <p className="p-4 text-sm text-text-dim">{t('Avval kompaniyani tanlang')}</p>)}

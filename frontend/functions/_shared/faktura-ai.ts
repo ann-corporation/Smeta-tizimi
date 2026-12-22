@@ -180,3 +180,62 @@ export function normalizeFakturaAiPayload(raw: unknown): FakturaAiResult {
   }
   return { ok: true, items: validItems, supplier: supplier || validItems[0].postavshik, warnings };
 }
+
+/* ───────────── Hujjatdan to'ldirish (kirim/xarid): arifmetikani RAD ETMAYDI ─────────────
+   Yuqoridagi fail-closed yo'l o'zgarmagan. Bu yerda hujjatning o'z raqamlari AYNAN saqlanadi;
+   farqni mijoz (lib/hujjat-oqish/nazorat) qator bo'yicha summa bilan ko'rsatadi. Yo'q qiymat — null (0 emas). */
+export type FakturaHujjatQator = {
+  nomi: string; birligi: string | null; miqdori: number | null; narxi: number | null;
+  jamiNdsSiz: number | null; ndsSummasi: number | null; jamiNdsBilan: number | null; ndsStavkasi: number | null;
+};
+export type FakturaHujjat = {
+  raqam: string | null; sana: string | null; yetkazuvchi: string | null; inn: string | null;
+  jamiNdsSiz: number | null; ndsSummasi: number | null; jamiNdsBilan: number | null; qatorlar: FakturaHujjatQator[];
+};
+export type FakturaHujjatNatija = { ok: boolean; hujjat?: FakturaHujjat; xabar?: string };
+
+export const FAKTURA_HUJJAT_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    raqam: { type: ['string', 'null'] }, sana: { type: ['string', 'null'] }, yetkazuvchi: { type: ['string', 'null'] }, inn: { type: ['string', 'null'] },
+    jamiNdsSiz: { type: ['number', 'null'] }, ndsSummasi: { type: ['number', 'null'] }, jamiNdsBilan: { type: ['number', 'null'] },
+    qatorlar: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          nomi: { type: ['string', 'null'] }, birligi: { type: ['string', 'null'] }, miqdori: { type: ['number', 'null'] }, narxi: { type: ['number', 'null'] },
+          jamiNdsSiz: { type: ['number', 'null'] }, ndsSummasi: { type: ['number', 'null'] }, jamiNdsBilan: { type: ['number', 'null'] }, ndsStavkasi: { type: ['number', 'null'] },
+        },
+        required: ['nomi', 'birligi', 'miqdori', 'narxi', 'jamiNdsSiz', 'ndsSummasi', 'jamiNdsBilan', 'ndsStavkasi'],
+      },
+    },
+  },
+  required: ['raqam', 'sana', 'yetkazuvchi', 'inn', 'jamiNdsSiz', 'ndsSummasi', 'jamiNdsBilan', 'qatorlar'],
+};
+
+export function normalizeFakturaAiHujjat(raw: unknown): FakturaHujjatNatija {
+  const root = objectOf(raw);
+  const rows = Array.isArray(root.qatorlar) ? root.qatorlar : [];
+  const qatorlar: FakturaHujjatQator[] = [];
+  for (const r of rows) {
+    const v = objectOf(r);
+    const nomi = stringValue(first(v, 'nomi', 'name'));
+    if (!nomi) continue; // nomsiz qator tovar emas
+    qatorlar.push({
+      nomi, birligi: stringValue(first(v, 'birligi', 'unit')),
+      miqdori: numberValue(first(v, 'miqdori', 'quantity')), narxi: numberValue(first(v, 'narxi', 'unitPrice')),
+      jamiNdsSiz: numberValue(first(v, 'jamiNdsSiz')), ndsSummasi: numberValue(first(v, 'ndsSummasi')),
+      jamiNdsBilan: numberValue(first(v, 'jamiNdsBilan')), ndsStavkasi: numberValue(first(v, 'ndsStavkasi')),
+    });
+  }
+  if (!qatorlar.length) return { ok: false, xabar: 'Hujjatdan tovar qatorlari topilmadi.' };
+  return { ok: true, hujjat: {
+    raqam: stringValue(first(root, 'raqam', 'fakturaRaqami')), sana: dateValue(first(root, 'sana', 'kelganSana')),
+    yetkazuvchi: stringValue(first(root, 'yetkazuvchi', 'supplier')), inn: stringValue(first(root, 'inn')),
+    jamiNdsSiz: numberValue(first(root, 'jamiNdsSiz')), ndsSummasi: numberValue(first(root, 'ndsSummasi')), jamiNdsBilan: numberValue(first(root, 'jamiNdsBilan')),
+    qatorlar,
+  } };
+}

@@ -7,6 +7,7 @@ import { supabaseBaseUrl } from './supabase-url';
 import { aiCall, type AiEnv, type AiRequest, type AiResponse } from './ai';
 import { studioModelRequest, type StudioRoutingEnv } from './smeta-ai-routing';
 import { telemetriyaYoz, xatoKodi, yuzaAniqla } from './ai-telemetriya';
+import { AI_OCHIQ_XABAR } from './ai-ochirgich';
 
 export type HisobEnv = AiEnv & StudioRoutingEnv & { SUPABASE_URL?: string; SUPABASE_KEY?: string };
 export class AiByudjetXatosi extends Error { constructor(readonly kod: string, readonly xabar: string) { super(kod); } }
@@ -14,7 +15,8 @@ const XABAR: Record<string, string> = {
   BYUDJET_YOQ: 'AI uchun oylik limit belgilanmagan — Boshqaruv → AI markazi → Xarajat bo‘limida limit qo‘ying',
   BYUDJET_TUGADI: 'AI oylik limiti tugadi — limitni oshiring yoki keyingi oyni kuting',
   TOKEN_YETMAYDI: 'Tokenlar yetarli emas — hisobni to‘ldiring',
-  KOMPANIYA_AI_OCHIQ: 'Kompaniya admini AI ni o‘chirgan (Sozlamalar → AI)',
+  KOMPANIYA_AI_OCHIQ: AI_OCHIQ_XABAR.KOMPANIYA_AI_OCHIQ,
+  PLATFORMA_AI_OCHIQ: AI_OCHIQ_XABAR.PLATFORMA_AI_OCHIQ,
   TOKEN_LIMIT_TUGADI: 'Kompaniyaning AI oylik token limiti tugadi',
 };
 
