@@ -100,8 +100,11 @@ object VebSessiya {
 }
 
 /** The page's only way to hand a file to the app (blob / `<a download>`): base64 in, Documents\QURAI out, opened with the Windows program. */
-class VebKoprik(private val ozSahifa: () -> Boolean, private val xabar: (String) -> Unit) {
+class VebKoprik(private val ozSahifa: () -> Boolean, private val xabar: (String) -> Unit, private val sessiya: (String) -> Unit = {}) {
     fun fail() { if (ozSahifa()) xabar(st("Faylni yuklab bo‘lmadi")) }
+
+    /** The page's own API answered 401 ([VebMantiq.SESSIYA_JS]); the shell decides ([VebMantiq.qaytaKirish]) whether to sign in again. */
+    fun s401(url: String?) { if (ozSahifa() && !url.isNullOrBlank()) sessiya(url) }
 
     fun save(name: String?, mime: String?, b64: String?) {
         if (!ozSahifa() || b64.isNullOrEmpty()) { xabar(st("Faylni yuklab bo‘lmadi")); return }
@@ -137,13 +140,16 @@ fun IchkiVeb(sv: Services, biletYol: String, nom: String) {
     var yuklanish by remember(biletYol) { mutableStateOf(0.0) }
     var xabar by remember(biletYol) { mutableStateOf<String?>(null) }
     val engine = remember(biletYol) { arrayOfNulls<WebEngine>(1) }
+    /** Silent re-sign-in after the page's web session expired: the ticket path of the page the user was on ([VebMantiq.qaytaKirish]). */
+    var qaytaYol by remember(biletYol) { mutableStateOf<String?>(null) }
+    var oxirgiQayta by remember(biletYol) { mutableStateOf(0L) }
 
     LaunchedEffect(biletYol, urinish, cid) {
         holat = Holat.Yuklanmoqda
         // Real session: wait until the shell knows the workplace (the page is per company, `k=`); the demo has no site session anyway.
         // (an account without any workplace still opens the page after a short wait).
         if (cid == null && !sv.demo) kotlinx.coroutines.delay(2500)
-        val yol = VebMantiq.biletYoli(biletYol, cid, tun)
+        val yol = qaytaYol?.also { qaytaYol = null } ?: VebMantiq.biletYoli(biletYol, cid, tun)
         val b = if (sv.demo) VebMantiq.Bilet.Rad else withContext(Dispatchers.IO) {
             val r = runCatching { sv.api.webTicket(yol) }.getOrNull()
             if (r == null) VebMantiq.Bilet.Oflayn
@@ -175,7 +181,12 @@ fun IchkiVeb(sv: Services, biletYol: String, nom: String) {
                     )
                 }
                 is Holat.Tayyor -> key(h.url) {
-                    WebPanel(h.url, fon, engine, onYuklanish = { yuklanish = it }, onXabar = { xabar = it }, onXato = { holat = Holat.Oflayn })
+                    WebPanel(h.url, fon, engine, onYuklanish = { yuklanish = it }, onXabar = { xabar = it }, onXato = { holat = Holat.Oflayn },
+                        onSessiya = { joriy, sorov ->
+                            if (!sv.demo) VebMantiq.qaytaKirish(401, sorov, joriy, biletYol, cid, tun, oxirgiQayta, System.currentTimeMillis())?.let { y ->
+                                Log.i("web session expired: re-ticket"); oxirgiQayta = System.currentTimeMillis(); qaytaYol = y; urinish++
+                            }
+                        })
                 }
             }
         }
@@ -184,7 +195,7 @@ fun IchkiVeb(sv: Services, biletYol: String, nom: String) {
 
 /** The JavaFX WebView in a SwingPanel. Everything JavaFX happens on the FX thread; results come back to Compose through the callbacks. */
 @Composable
-private fun WebPanel(url: String, fon: String, engine: Array<WebEngine?>, onYuklanish: (Double) -> Unit, onXabar: (String?) -> Unit, onXato: () -> Unit) {
+private fun WebPanel(url: String, fon: String, engine: Array<WebEngine?>, onYuklanish: (Double) -> Unit, onXabar: (String?) -> Unit, onXato: () -> Unit, onSessiya: (joriy: String?, sorov: String) -> Unit) {
     val ui: (() -> Unit) -> Unit = { f -> javax.swing.SwingUtilities.invokeLater(f) }
     DisposableEffect(url) {
         onDispose { val e = engine[0]; engine[0] = null; Platform.runLater { runCatching { e?.load(null) } } }
@@ -205,7 +216,10 @@ private fun WebPanel(url: String, fon: String, engine: Array<WebEngine?>, onYukl
                 runCatching { e.userDataDirectory = VebSessiya.papka() }
                 e.isJavaScriptEnabled = true
                 runCatching { wv.pageFill = javafx.scene.paint.Color.web(fon) }
-                val koprik = VebKoprik({ VebMantiq.nav(e.location) == QobiqVeb.Amal.QOL && e.location?.startsWith("http") == true }) { m -> ui { onXabar(m) } }
+                val koprik = VebKoprik(
+                    { VebMantiq.nav(e.location) == QobiqVeb.Amal.QOL && e.location?.startsWith("http") == true }, { m -> ui { onXabar(m) } },
+                    sessiya = { u -> val joy = e.location; ui { onSessiya(joy, u) } },
+                )
                 // The site uses alert()/confirm() (e.g. delete confirmations): without handlers WebView silently answers «cancel».
                 e.onAlert = javafx.event.EventHandler { ev -> if (VebMantiq.nav(e.location) == QobiqVeb.Amal.QOL) Alert(Alert.AlertType.INFORMATION, ev.data, ButtonType.OK).apply { headerText = null; title = "QURAI" }.showAndWait() }
                 e.confirmHandler = javafx.util.Callback { msg ->
@@ -242,6 +256,7 @@ private fun WebPanel(url: String, fon: String, engine: Array<WebEngine?>, onYukl
                             if (VebMantiq.nav(e.location) == QobiqVeb.Amal.QOL) runCatching {
                                 (e.executeScript("window") as netscape.javascript.JSObject).setMember("QuraiBridge", koprik)
                                 e.executeScript(VebMantiq.HOOK_JS)
+                                e.executeScript(VebMantiq.SESSIYA_JS)
                             }.onFailure { Log.i("web bridge ${it::class.simpleName}") }
                         }
                         // A failed main page (no network, DNS) is the offline message, not a blank pane.

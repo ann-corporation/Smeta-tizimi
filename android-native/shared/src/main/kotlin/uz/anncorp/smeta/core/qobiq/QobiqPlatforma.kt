@@ -28,7 +28,8 @@ class QobiqPlatforma private constructor(
         val WINDOWS = QobiqPlatforma(
             "windows", QobiqIlova.ILOVA_ID, { it.ilovaId },
             qobiqJoylari = setOf("bugun", "obyektlar", "bildirish", "sozlama") + QobiqIlova.BITIM_KABINET_IDLARI,
-            menNativ = setOf("profil", "seans", "bildirish", "korinish", "kompaniyalarim"),
+            // maxfiylik: native over POST /api/suhbat sozlama/sozlama_yoz; token: native balances (read-only) + the site page for top-up/history.
+            menNativ = setOf("profil", "seans", "bildirish", "korinish", "kompaniyalarim", "maxfiylik", "token"),
         )
         val HAMMASI: List<QobiqPlatforma> = listOf(ANDROID, WINDOWS)
     }
