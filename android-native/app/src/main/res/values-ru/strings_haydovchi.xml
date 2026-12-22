@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mod_haydovchi">Водитель</string>
+    <string name="mod_haydovchi_d">Рейсы на сегодня, шаги</string>
+    <string name="hd_today">Рейсы на сегодня</string>
+    <string name="hd_empty">Сегодня рейсов нет.</string>
+    <string name="hd_no_profile">Профиля водителя нет. Сначала создайте его на сайте.</string>
+    <string name="hd_unsent">не отправлено</string>
+    <string name="hd_unsent_hint">Отправится само, когда появится сеть.</string>
+    <string name="hd_rejected">Сервер не принял: %1$s</string>
+    <string name="hd_retry">Отправить снова</string>
+    <string name="hd_discard">Удалить</string>
+    <string name="hd_step_keldi">Прибыл на погрузку</string>
+    <string name="hd_step_yuklandi">Загрузился</string>
+    <string name="hd_step_yolda">Выехал</string>
+    <string name="hd_finish_web">Завершите доставку на сайте: нужны фото и подпись.</string>
+    <string name="hd_open_web">Открыть на сайте</string>
+    <string name="hd_cancel">Отменить</string>
+    <string name="hd_cancel_reason">Причина отмены</string>
+    <string name="hd_cancelling">Отмена не отправлена</string>
+    <string name="hd_delivered">Доставлено</string>
+    <string name="hd_price">%1$s сум (без НДС)</string>
+    <string name="hd_price_unknown">Цена неизвестна</string>
+    <string name="hd_step_now">Текущий шаг: %1$s</string>
+    <string name="hd_s_bron">Забронирован</string>
+    <string name="hd_s_keldi">Прибыл</string>
+    <string name="hd_s_yuklandi">Загружен</string>
+    <string name="hd_s_yolda">В пути</string>
+    <string name="hd_s_yetkazdi">Доставил</string>
+    <string name="hd_outbox">Рейс %1$s</string>
+</resources>

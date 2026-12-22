@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mod_haydovchi">Driver</string>
+    <string name="mod_haydovchi_d">Today\'s trips, steps</string>
+    <string name="hd_today">Today\'s trips</string>
+    <string name="hd_empty">No trips today.</string>
+    <string name="hd_no_profile">No driver profile. Create one on the site first.</string>
+    <string name="hd_unsent">not sent</string>
+    <string name="hd_unsent_hint">It will be sent automatically when the network is back.</string>
+    <string name="hd_rejected">The server did not accept it: %1$s</string>
+    <string name="hd_retry">Send again</string>
+    <string name="hd_discard">Delete</string>
+    <string name="hd_step_keldi">I arrived at the loading point</string>
+    <string name="hd_step_yuklandi">Loaded</string>
+    <string name="hd_step_yolda">I am on the road</string>
+    <string name="hd_finish_web">Finish the delivery on the site: a photo and a signature are needed.</string>
+    <string name="hd_open_web">Open on the site</string>
+    <string name="hd_cancel">Cancel trip</string>
+    <string name="hd_cancel_reason">Reason for cancelling</string>
+    <string name="hd_cancelling">Cancellation not sent</string>
+    <string name="hd_delivered">Delivered</string>
+    <string name="hd_price">%1$s UZS (excl. VAT)</string>
+    <string name="hd_price_unknown">Price unknown</string>
+    <string name="hd_step_now">Current step: %1$s</string>
+    <string name="hd_s_bron">Booked</string>
+    <string name="hd_s_keldi">Arrived</string>
+    <string name="hd_s_yuklandi">Loaded</string>
+    <string name="hd_s_yolda">On the road</string>
+    <string name="hd_s_yetkazdi">Delivered</string>
+    <string name="hd_outbox">Trip %1$s</string>
+</resources>

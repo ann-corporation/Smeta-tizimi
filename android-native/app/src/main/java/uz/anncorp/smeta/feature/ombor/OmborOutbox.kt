@@ -23,6 +23,7 @@ fun outboxTitle(e: OutboxEntity): String {
         val s = uz.anncorp.smeta.feature.m29.summarizeM29(e.payloadJson)
         return stringResource(R.string.dl_m29_outbox, s?.davr.orEmpty(), s?.lineCount ?: 0) + " - " + e.obyektNom
     }
+    if (uz.anncorp.smeta.feature.haydovchi.isYukKind(e.kind)) return stringResource(R.string.hd_outbox, uz.anncorp.smeta.feature.haydovchi.navbatdan(e.id, e.kind, e.payloadJson, e.state, e.lastError)?.bronId?.toString().orEmpty())
     if (uz.anncorp.smeta.feature.naryad.isNaryadKind(e.kind)) return stringResource(R.string.dl_nar_outbox, uz.anncorp.smeta.feature.naryad.summarizeReport(e.payloadJson).orEmpty()) + " - " + e.obyektNom
     if (!isOmborKind(e.kind)) return e.obyektNom
     val s = summarizePayload(e.payloadJson) ?: return e.obyektNom

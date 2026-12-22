@@ -74,8 +74,14 @@ async function oqi<T>(soro: string, kompaniyaId: number, oy?: string): Promise<T
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }
 
-export const hrXodimlarOl = (kid: number) => oqi<HrXodimlarJavob>('hr_xodimlar_v1', kid);
-export const hrOyOl = (kid: number, oy: string) => oqi<HrOy>('hr_oy_v1', kid, oy);
+/** Server javobi ro'yxat (massiv) maydonlarini bermasa — sahifani yiqitmaydigan oddiy xato (API chegarasida tekshiruv). */
+function royxatTekshir<T extends object>(r: T | Xato, maydonlar: ReadonlyArray<keyof T & string>): T | Xato {
+  if (!r || (r as Xato).ok === false) return r;
+  for (const m of maydonlar) if (!Array.isArray((r as Record<string, unknown>)[m])) return { ok: false, error: `HR javobi to‘liq emas (${m}).` };
+  return r;
+}
+export const hrXodimlarOl = async (kid: number) => royxatTekshir(await oqi<HrXodimlarJavob>('hr_xodimlar_v1', kid), ['xodimlar', 'sxemalar', 'obyektlar']);
+export const hrOyOl = async (kid: number, oy: string) => royxatTekshir(await oqi<HrOy>('hr_oy_v1', kid, oy), ['kunlar', 'tabel', 'tatillar', 'tuzatmalar', 'istisnolar']);
 export const hrKpiOl = (kid: number, oy: string) => oqi<HrKpi>('hr_kpi_v1', kid, oy);
 export const hrBuxgalteriyaOl = (kid: number, oy: string) =>
   oqi<{ ok: true; oy: string; qatorlar: Array<{ oylik_id: number; kadr_id: number; hisoblangan: number; ndfl: number; inps: number; sof: number; provodka_holat: string; provodka_id: number | null }> }>('hr_oylik_buxgalteriya_v1', kid, oy);
