@@ -111,6 +111,7 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   t2_akt_qator_sklad_bekor: { domen: 'resurs', izoh: 'F2 bekor -> sklad qaytarish' },
   _t2_ostatka_agg_v1: { domen: 'smeta', izoh: "Ostatka paketi uchun turkum yig'indisi (t2_object_ostatka_paket_v1 chaqiradi; ta'rif _t2_obyekt_nk_v1 dan)" },
   v_erp_kadrlar_dashboard: { domen: 'kadr', izoh: 'ERP kadr paneli' },
+  t2_amaliy_birlik_kod_v1: { domen: 'smeta', izoh: "amaliy o'lchov birligi kodini tanlov bo'yicha birlashtirish (egasi tasdig'i 22.12.2026)" },
   v_erp_sifat_dashboard: { domen: 'ijro', izoh: 'ERP sifat paneli' },
   v_erp_taminot_dashboard: { domen: 'resurs', izoh: 'ERP ta\'minot paneli' },
   v_erp_texnika_dashboard: { domen: 'resurs', izoh: 'ERP texnika paneli' },
