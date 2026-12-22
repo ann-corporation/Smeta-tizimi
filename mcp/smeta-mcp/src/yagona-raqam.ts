@@ -60,7 +60,7 @@ export type DaraxtJuft = { ustamasiz: number | null; ustamali: number | null } |
 export type YadroPaket = { ustamasiz: number | null; ustamali: number | null; qqs_bilan: number | null; ustamasiz_qism: number | null; nk_manba: string | null } | null | undefined;
 
 export const RASMIY_OBYEKT = 'yadro_jami';
-const DARAXT_NOM = 'jami (daraxt: bolimSummalari, t2_qator_holat, faol smeta)';
+const DARAXT_NOM = 'daraxt_jami (daraxt: bolimSummalari, t2_qator_holat, faol smeta)';
 const YADRO_NOM = 'yadro_jami (_t2_summa_paket_v1 — rasmiy)';
 
 /** Farq sababi — faqat ma'lum ma'lumotdan (taxmin emas): qaysi qatlam farq qildi va yadro nimani qo'shadi. */
@@ -100,7 +100,7 @@ export function obyektSolishtir(daraxt: Partial<Record<'smeta' | 'f2' | 'fakt', 
   }
   return {
     rasmiy: RASMIY_OBYEKT,
-    izoh: 'Rasmiy jami — yadro_jami (_t2_summa_paket_v1; kesh, ekran va hujjatlar shu raqamni beradi). «jami» va «bolimlar» — o\'sha qatorlarning bo\'lim daraxti bo\'yicha bo\'linishi. '
+    izoh: 'Rasmiy jami — yadro_jami (_t2_summa_paket_v1; kesh, ekran va hujjatlar shu raqamni beradi). «jami» shu raqamning o\'zi. «daraxt_jami» va «bolimlar» — o\'sha qatorlarning bo\'lim daraxti bo\'yicha bo\'linishi. '
       + 'Farq bo\'lsa: farq = daraxt − yadro (tiyingacha), sababi yozilgan; farq yo\'q bo\'lmaguncha daraxt jamisini rasmiy deb keltirmang.',
     olchovlar,
   };
