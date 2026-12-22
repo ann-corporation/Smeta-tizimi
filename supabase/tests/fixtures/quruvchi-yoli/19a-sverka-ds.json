@@ -1,0 +1,26 @@
+{
+  "rpc": "t2_sverka_yozuv_v1",
+  "args": {
+    "p_actor_id": 6,
+    "p_kompaniya_id": 3,
+    "p_shartnoma_id": 1,
+    "p_tur": "ds",
+    "p_yozuv_id": null,
+    "p_kutilgan_versiya": null,
+    "p_malumot": {
+      "__j": {
+        "raqam": "DS-1",
+        "sana": "2026-12-10",
+        "jami_nds_bilan": 56000000,
+        "izoh": "sinov"
+      }
+    },
+    "p_operation_id": "00000000-0000-4000-8000-570600000079"
+  },
+  "v": {
+    "id": 1,
+    "ok": true,
+    "tur": "ds",
+    "versiya": 1
+  }
+}

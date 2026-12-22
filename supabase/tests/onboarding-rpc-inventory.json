@@ -3765,6 +3765,45 @@
   "pglite": "SINALDI_OK"
  },
  {
+  "rpc": "t2_shartnoma_karta_saqla_v1",
+  "imzo": "t2_shartnoma_karta_saqla_v1(bigint,bigint,bigint,jsonb,integer,uuid)",
+  "command": "t2_shartnoma_karta_saqla_v1",
+  "natija_kalitlari": [
+   "bordagi_versiya",
+   "code",
+   "ekspertiza_daraja",
+   "ekspertiza_qiymat",
+   "id",
+   "ok",
+   "sana_manba",
+   "shartnoma",
+   "shartnoma_id",
+   "shartnoma_karta_saqla",
+   "t2_shartnoma_karta_saqla_v1",
+   "tender_koef",
+   "tolik_daraja",
+   "tolik_qiymat",
+   "ustamali",
+   "ustamasiz",
+   "versiya",
+   "yillik_limit",
+   "yillik_limit_daraja"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok"
+  ],
+  "mijozlar": [
+   "frontend/src/api/t2-shartnoma-karta.ts",
+   "frontend/src/components/shartnoma-liniya/ShartnomaKarta.tsx",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfsiz",
+  "holat": "xavfli",
+  "sabab": "ruxsat ro'yxatida yo'q (20270212012100): yangi RPC, arxivlanmaydi (ro'yxatni kengaytirish alohida migratsiya)",
+  "pglite": "SINALDI_OK"
+ },
+ {
   "rpc": "t2_akt_rekvizit_yoz_v1",
   "imzo": "t2_akt_rekvizit_yoz_v1(bigint,bigint,bigint,integer,jsonb,text,uuid)",
   "command": "akt_rekvizit_yoz_v1",

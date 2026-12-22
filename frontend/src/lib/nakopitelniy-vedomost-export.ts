@@ -212,8 +212,9 @@ export function nakopitelniyJamilar(qatorlar: readonly NakopitelniyQator[]): Nak
     oldingi = qoshA(oldingi, q.oldingi_summa);
     joriy = qoshA(joriy, q.joriy_summa);
   }
-  const jami = oldingi + joriy;
-  return { smeta, oldingi, joriy, jami, qoldiq: smeta - jami };
+  // Aniq yig'indi/ayirma (hisob-yadro): float «0,1 + 0,2» dumi jami va qoldiqqa tushmaydi; tiyinli kirishda natija avvalgidek.
+  const jami = qoshA(oldingi, joriy);
+  return { smeta, oldingi, joriy, jami, qoldiq: ayirA(smeta, jami) };
 }
 
 /** Накопительная ведомость (.xlsx). */
@@ -255,7 +256,7 @@ export function nakopitelniyVedomostHujjat(
     ...q, qator_id: -q.qator_id, tur: q.tur === 'bl' ? 'mat' : q.tur, kod: null, zamena: false, qoshimcha: false, ozgarish_izoh: null, norma: null,
     smeta_hajm: -(q.almashtirilgan_hajm ?? 0), smeta_summa: -(q.almashtirilgan_summa ?? 0), fakt_hajm: 0, fakt_summa: 0,
     oldingi_hajm: 0, oldingi_summa: 0, joriy_hajm: 0, joriy_summa: 0, joriy_qoralama_summa: 0, jami_hajm: 0, jami_summa: 0, f2_mumkin_hajm: 0,
-    qoldiq_hajm: 0, qoldiq_summa: 0, almashtirilgan_hajm: 0, almashtirilgan_summa: null, jami_baseline_summa: 0, jami_actual_summa: null, narx_variance_summa: 0, bajarilish_foiz: null,
+    qoldiq_hajm: 0, qoldiq_summa: 0, almashtirilgan_hajm: 0, almashtirilgan_summa: null, jami_baseline_summa: null, jami_actual_summa: null, narx_variance_summa: null, bajarilish_foiz: null,
   });
   const qatorlar: NakopitelniyQator[] = [];
   for (const q of qatorlarXom) { qatorlar.push(q); if (bargQator(q) && minusKerak(q)) qatorlar.push(minusQator(q)); }

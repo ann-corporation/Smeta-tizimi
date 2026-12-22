@@ -16,11 +16,18 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
 import uz.anncorp.smeta.core.data.SessionCheck
 
 
 private enum class Stage { Boot, Choose, Login, Main }
 
+@OptIn(FlowPreview::class)
 fun main(args: Array<String>) {
     val smoke = "--smoke" in args
     // Design QA: `--gallery=<login|objects|ombor|f2|jarvis>` shows the shared screens with SAMPLE data (no login, no network) for side-by-side comparison with the site.
@@ -28,8 +35,27 @@ fun main(args: Array<String>) {
     val gallery = args.firstOrNull { it.startsWith("--gallery=") }?.substringAfter("=")
     Log.i("start v${BuildInfo.VERSION} smoke=$smoke java=${System.getProperty("java.version")} os=${System.getProperty("os.name")}")
     val services = Services()
+    if (bench == null && gallery == null) VebSessiya.oldindan()
+    val joy = OynaXotira.yukla()
     application {
-        Window(icon = BitmapPainter(useResource("qurai-icon.png", ::loadImageBitmap)), onCloseRequest = { Log.i("exit"); exitApplication() }, title = "QURAI", state = rememberWindowState(size = DpSize(1360.dp, 820.dp)), onPreviewKeyEvent = { Shortcuts.dispatch(it) }) {
+        // Size, place and «maximised» of the last run (OynaXotira); a place that is no longer on a screen opens centred.
+        val oyna = rememberWindowState(
+            placement = if (joy.max) WindowPlacement.Maximized else WindowPlacement.Floating,
+            position = if (joy.x != null && joy.y != null) WindowPosition(joy.x.dp, joy.y.dp) else WindowPosition(Alignment.Center),
+            size = DpSize(joy.w.dp, joy.h.dp),
+        )
+        LaunchedEffect(oyna) {
+            snapshotFlow { Triple(oyna.placement, oyna.position, oyna.size) }.debounce(800).collect { (pl, pos, s) ->
+                val max = pl == WindowPlacement.Maximized
+                // While maximised the restored size/place is kept from the last floating state.
+                val old = OynaXotira.oqi(runCatching { java.io.File(AppPaths.root, "window.txt").readText() }.getOrNull())
+                if (max) OynaXotira.saqla(old.copy(max = true))
+                else if (pl == WindowPlacement.Floating && s.width.value >= OynaXotira.MIN_W && s.height.value >= OynaXotira.MIN_H)
+                    OynaXotira.saqla(OynaXotira.Joy(pos.x.value.takeIf { pos.isSpecified }?.toInt(), pos.y.value.takeIf { pos.isSpecified }?.toInt(), s.width.value.toInt(), s.height.value.toInt(), false))
+            }
+        }
+        Window(icon = BitmapPainter(useResource("qurai-icon.png", ::loadImageBitmap)), onCloseRequest = { Log.i("exit"); exitApplication() }, title = "QURAI", state = oyna, onPreviewKeyEvent = { Shortcuts.dispatch(it) }) {
+            window.minimumSize = java.awt.Dimension(OynaXotira.MIN_W, OynaXotira.MIN_H)
             // One look on every surface: the Variant A tokens of the site's `/q` (light = ganch, dark = tun), over the shared page theme.
             QobiqATheme(DesktopPrefs.dark) { if (bench != null) GridBench(bench) { exitApplication() } else if (gallery != null) uz.anncorp.qurai.ui.screens.QGallery(gallery) else Root(services) }
             if (smoke) LaunchedEffect(Unit) {
@@ -47,7 +73,7 @@ private fun Root(sv: Services) {
     var me by remember { mutableStateOf<SessionUser?>(null) }
 
     LaunchedEffect(Unit) {
-        sv.events.logout.collect { me = null; stage = if (sv.tokens.token() != null) Stage.Choose else Stage.Login }
+        sv.events.logout.collect { VebSessiya.tozala(); me = null; stage = if (sv.tokens.token() != null) Stage.Choose else Stage.Login }
     }
     LaunchedEffect(Unit) {
         if (System.getenv("QURAI_DEMO") == "1") { sv.enterDemo(); me = SessionUser(1L, "demo@example.test", "admin", offline = false); stage = Stage.Main; return@LaunchedEffect }
@@ -65,7 +91,8 @@ private fun Root(sv: Services) {
     fun startDemo() { sv.enterDemo(); me = SessionUser(1L, "demo@example.test", "admin", offline = false); stage = Stage.Main }
     when (stage) {
         Stage.Boot -> BootScreen()
-        Stage.Choose -> ChooseScreen(me?.email.orEmpty(), { stage = Stage.Main }, { sv.signOut() }, { startDemo() })
+        // Design QA / screenshots (like QURAI_DEMO, QURAI_START): QURAI_DAVOM=1 continues with the saved account without the choice screen.
+        Stage.Choose -> if (System.getenv("QURAI_DAVOM") == "1" && me != null) LaunchedEffect(Unit) { stage = Stage.Main } else ChooseScreen(me?.email.orEmpty(), { stage = Stage.Main }, { sv.signOut() }, { startDemo() })
         Stage.Login -> LoginScreen(sv, { startDemo() }) { u -> me = u; sv.cache.scope(u.id); saveMe(sv, u); stage = Stage.Main }
         Stage.Main -> MainScreen(sv, me!!)
     }

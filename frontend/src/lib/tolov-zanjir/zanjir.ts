@@ -8,13 +8,13 @@
  */
 import { qatorSumma, yigindi2Qatiy } from '../hisob-yadro';
 import { yigNull } from '../qarzdorlik/hisob';
-import { debitorJami, type DebitorQator } from '../qarzdorlik/debitor';
+import { debitorJami, debitorQarzNormal, type DebitorQator } from '../qarzdorlik/debitor';
 import type { SummaPaket } from '../summa-paket';
 import type { QarzShartnoma } from '../../api/t2-qarzdorlik';
 import type { TolovXabari } from '../../api/t2-tomon';
 import type { SubAktQisqa, SubTopshiriq } from '../../api/t2-sub';
 
-export type NomalumSabab = 'obyekt_tanlang' | 'shartnoma_kesim_yoq' | 'malumot_yoq' | 'manba_bermaydi';
+export type NomalumSabab = 'obyekt_tanlang' | 'shartnoma_kesim_yoq' | 'malumot_yoq' | 'manba_bermaydi' | 'f3_yoq';
 export type Katak =
   | { holat: 'qiymat'; qiymat: number }
   | { holat: 'nomalum'; sabab?: NomalumSabab }
@@ -52,7 +52,7 @@ export type Kesim = { obyektId: number | null; shartnomaId: number | null };
 /* ───────────── 1) Buyurtmachi → GC ───────────── */
 export type DebitorKesim = { qatorlar: DebitorQator[]; qarzNomalum: number };
 export function debitorTanla(q: ReadonlyArray<DebitorQator>, k: Kesim): DebitorQator[] {
-  return q.filter((x) => x.yonalish === 'debitor'
+  return debitorQarzNormal(q).filter((x) => x.yonalish === 'debitor'
     && (k.shartnomaId == null || x.shartnoma_id === k.shartnomaId)
     && (k.obyektId == null || x.obyektlar.some((o) => o.id === k.obyektId)));
 }
@@ -61,7 +61,10 @@ export function buyurtmachiGc(p: { debitor: Manba<DebitorQator[]>; kesim: Kesim;
   const d = p.debitor;
   const jami = d.holat === 'ok' ? debitorJami(debitorTanla(d.data, p.kesim)) : null;
   const bos = d.holat === 'ok' && debitorTanla(d.data, p.kesim).length === 0;
-  const dk = (f: (j: NonNullable<typeof jami>) => number | null): Katak => manbaKatak(d, () => (bos || !jami ? nomalum('malumot_yoq') : qiymatKatak(f(jami))));
+  const dk = (f: (j: NonNullable<typeof jami>) => number | null, sabab?: (j: NonNullable<typeof jami>) => NomalumSabab | undefined): Katak =>
+    manbaKatak(d, () => (bos || !jami ? nomalum('malumot_yoq') : qiymatKatak(f(jami), sabab?.(jami))));
+  // Q-Z1: tanlangan shartnomalarning hammasida F-3 sotuvi yo'q — qarz noma'lum, sababi bilan (0 ham, manfiy ham emas).
+  const qarzSabab = (j: NonNullable<typeof jami>): NomalumSabab | undefined => (j.qarzF3Yoq > 0 && j.qarzF3Yoq === j.soni ? 'f3_yoq' : undefined);
 
   // F2 ustamali — faqat obyekt kesimida (rahbar paneli paketi); shartnoma kesimida manba bermaydi.
   const ustamali: Katak = p.kesim.shartnomaId != null ? nomalum('shartnoma_kesim_yoq')
@@ -77,7 +80,7 @@ export function buyurtmachiGc(p: { debitor: Manba<DebitorQator[]>; kesim: Kesim;
     { kalit: 'f2_ustamali', daraja: 'ustamali', katak: ustamali },
     { kalit: 'f3', daraja: 'qqs_bilan', katak: dk((j) => j.f3) },
     { kalit: 'tolangan', daraja: 'qqs_bilan', katak: dk((j) => j.tolangan) },
-    { kalit: 'qarz', daraja: 'qqs_bilan', katak: dk((j) => j.qarz) },
+    { kalit: 'qarz', daraja: 'qqs_bilan', katak: dk((j) => j.qarz, qarzSabab) },
     { kalit: 'xabar_soni', daraja: 'soni', katak: xab((r) => ({ holat: 'qiymat', qiymat: r.length })) },
     { kalit: 'xabar_summa', daraja: 'qqs_bilan', katak: xab((r) => (r.length === 0 ? nomalum('malumot_yoq') : qiymatKatak(yigNull(r.map((x) => x.summa))))) },
   ];

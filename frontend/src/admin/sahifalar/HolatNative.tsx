@@ -1,4 +1,6 @@
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
+import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { obyektHujjatManba } from '../../lib/disk-hujjat';
 import { ContractScopePanel } from '../../components/contract-scope/ContractScopePanel';
 import { ObjectMoneySummary } from '../../components/pto-workspace/ObjectMoneySummary';
@@ -398,6 +400,10 @@ export function HolatNative() {
 
   /* Smeta hali yuklanmagan obyektda fakt/F-2 tugmalari o'lik yo'l edi: avval «Smeta yuklash» (pastdagi eslatma) ko'rsatiladi. */
   const smetaYoq = validId && !loading && !error && tree.length === 0;
+  /* AI sahifa konteksti: ochiq tab va rejim, AOSR siz yashirin ish belgisi (faqat havola/belgi, qiymat yo'q). */
+  useSahifaKontekst(sahifaHolati({ kalit: 'holat', kompaniyaId: joriy?.id,
+    filtr: { tab: activeTab, rejim: varaq ? 'varaq' : 'daraxt', faqat_farq: slichFaqatFarq },
+    belgilar: { aosrsiz_ish: (zanjirAosr?.v?.boglanmagan ?? 0) > 0 } }));
   const amalTugmalar = (<>
         {selected && <button type="button" className="fz-btn" aria-expanded={exportsOpen} onClick={() => setExportsOpen(v => !v)}><FileSpreadsheet aria-hidden="true" />{t('Hujjatlar va eksport')}<ChevronDown aria-hidden="true" style={{ transform: exportsOpen ? 'rotate(180deg)' : undefined, transition: 'transform .12s' }} /></button>}
         {selected && <ArxivTugma tur="obyekt" id={selected.id} nom={selected.nom} kichik={false} onDone={() => { workspace.setObjectId(null); workspace.refresh(); navigate('/admin/obyektlar'); }} />}
