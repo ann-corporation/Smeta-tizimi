@@ -63,6 +63,24 @@
   }
 }
 
+/* Kartali jadval (telefon): `table.fz-table--karta` — har qator bitta karta, katak oldida ustun nomi (`td[data-label]`).
+ * Keng jadval yonga surilib, kerakli ustunlar ko'rinmay qolmasin. Faqat <768px; desktopda jadval o'zgarmaydi. Faqat ko'rinish. */
+@media (max-width: 767px) {
+  .os-workspace table.fz-table--karta:not(:is(.studio-desk) *) { display: block; overflow: visible; }
+  .os-workspace table.fz-table--karta:not(:is(.studio-desk) *) thead { display: none; }
+  .os-workspace table.fz-table--karta:not(:is(.studio-desk) *) :is(tbody, tfoot, tr) { display: block; }
+  .os-workspace table.fz-table--karta:not(:is(.studio-desk) *) tr { padding: 6px 0; border-top: 1px solid var(--border); }
+  .os-workspace table.fz-table--karta:not(:is(.studio-desk) *) td {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    height: auto; padding: 3px 0; border: 0; text-align: right; white-space: normal; background: transparent;
+  }
+  .os-workspace table.fz-table--karta:not(:is(.studio-desk) *) td:first-child { position: static; }
+  .os-workspace table.fz-table--karta:not(:is(.studio-desk) *) td:first-child:not([data-label]) { font-weight: 600; text-align: left; }
+  .os-workspace table.fz-table--karta:not(:is(.studio-desk) *) td[data-label]::before {
+    content: attr(data-label); flex: 0 0 42%; max-width: 42%; text-align: left; font-weight: 400; color: var(--text-mute); font-size: 11.5px;
+  }
+}
+
 /* Sahifa AI yordamchisi (Fakt / F2): telefonda suzuvchi tugma va oyna pastki tab-panelni (Jarvis tabini) yopmasin (UX audit №7). */
 @media (max-width: 767px) {
   .ai-yordamchi-fab { right: 12px !important; bottom: calc(68px + env(safe-area-inset-bottom)) !important; }

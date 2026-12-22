@@ -1,0 +1,17 @@
+{
+  "rpc": "t2_obyekt_yarat_v1",
+  "args": {
+    "p_kompaniya_id": 3,
+    "p_actor_id": 4,
+    "p_loyiha_id": 1,
+    "p_nom": "Sinov obyekt",
+    "p_operation_id": "00000000-0000-4000-8000-021700000014"
+  },
+  "v": {
+    "ok": true,
+    "nom": "Sinov obyekt",
+    "versiya": 1,
+    "loyiha_id": 1,
+    "obyekt_id": 2
+  }
+}

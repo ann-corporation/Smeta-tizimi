@@ -1,0 +1,19 @@
+{
+  "rpc": "t2_grafik_sozlama_saqla_v1",
+  "args": {
+    "p_actor_id": 4,
+    "p_kompaniya_id": 3,
+    "p_obyekt_id": 2,
+    "p_razdel_id": 14,
+    "p_brigada": 2,
+    "p_smena_soat": 8,
+    "p_boshlanish_sana": "2026-11-02",
+    "p_kun": null,
+    "p_kutilgan_versiya": 1,
+    "p_tozala": false
+  },
+  "v": {
+    "ok": true,
+    "versiya": 1
+  }
+}

@@ -104,7 +104,7 @@ export function SmetaAnatomiya({ tree, obyektId }: { tree: readonly TreeNode[]; 
     <section className="fz-doc" aria-label={t('Smeta anatomiyasi')}>
       <div className="fz-doc__sheet">
         <div className="fz-kpis">
-          <div className="fz-kpi" data-testid="obyekt-qiymati"><span className="fz-kpi__label">{maxraj.joriy ? t('Smeta qiymati') : t('Smeta qiymati (asl)')}</span>
+          <div className="fz-kpi" data-testid="obyekt-qiymati" data-ai-korsatkich="smeta_qiymati" data-ai-nom="Smeta qiymati"><span className="fz-kpi__label">{maxraj.joriy ? t('Smeta qiymati') : t('Smeta qiymati (asl)')}</span>
             {qiymatSumma}
             {nomalumBelgi(umumiy.nomalum.smeta)}
             {maxraj.joriy
@@ -118,7 +118,7 @@ export function SmetaAnatomiya({ tree, obyektId }: { tree: readonly TreeNode[]; 
         </div>
         <Chiziq k={kor} katta />
         {toliqEmas && <p className="fz-note fz-note--warn" role="note"><AlertTriangle aria-hidden="true" />{toliqEmas}</p>}
-        <div className="fz-doc__meta"><span>{t('{n} bo‘lim', { n: bolimlar.length })}</span><span>{t('{n} ish', { n: bolimlar.reduce((a, b) => a + b.ishSoni, 0) })}</span><span>{t('{n} resurs', { n: bolimlar.reduce((a, b) => a + b.resursSoni, 0) })}</span>{bolimlar.some((b) => b.oshgan > 0) && <span className="fz-chip fz-chip--warn">{t('{n} ish smetadan oshgan', { n: bolimlar.reduce((a, b) => a + b.oshgan, 0) })}</span>}</div>
+        <div className="fz-doc__meta"><span>{t('{n} bo‘lim', { n: bolimlar.length })}</span><span>{t('{n} ish', { n: bolimlar.reduce((a, b) => a + b.ishSoni, 0) })}</span><span>{t('{n} resurs', { n: bolimlar.reduce((a, b) => a + b.resursSoni, 0) })}</span>{bolimlar.some((b) => b.oshgan > 0) && <span className="fz-chip fz-chip--warn" data-ai-korsatkich="farq" data-ai-nom="Smeta va fakt farqi">{t('{n} ish smetadan oshgan', { n: bolimlar.reduce((a, b) => a + b.oshgan, 0) })}</span>}</div>
       </div>
 
       {/* Egasi 2026-11-06: smeta — const; qo'shimcha / zamena / bajarilmaydi — alohida, asosi bilan. */}

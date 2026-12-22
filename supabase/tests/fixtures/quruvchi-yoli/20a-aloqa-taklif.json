@@ -1,0 +1,23 @@
+{
+  "rpc": "t2_tomon_taklif_v1",
+  "args": {
+    "p_actor_id": 3,
+    "p_kompaniya_id": 3,
+    "p_qabul_kompaniya_id": 4,
+    "p_qabul_inn": "300000002",
+    "p_qabul_nom": null,
+    "p_taklif_rol": "pudratchi",
+    "p_qabul_rol": "subpudratchi",
+    "p_turi": "shartnoma",
+    "p_nom": "sinov sub",
+    "p_izoh": null,
+    "p_kod_xesh": null,
+    "p_operation_id": "00000000-0000-4000-8000-960600000082"
+  },
+  "v": {
+    "id": 1,
+    "ok": true,
+    "holat": "taklif",
+    "kod_kerak": false
+  }
+}

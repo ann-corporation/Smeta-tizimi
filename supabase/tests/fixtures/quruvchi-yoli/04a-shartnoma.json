@@ -1,0 +1,42 @@
+{
+  "rpc": "t2_shartnoma_saqla_v2",
+  "args": {
+    "p_actor_id": 4,
+    "p_kompaniya_id": 3,
+    "p_id": null,
+    "p_kutilgan_versiya": null,
+    "p_malumot": {
+      "raqam": "SH-1",
+      "nom": "Sinov shartnoma",
+      "loyiha_id": 1,
+      "summa_bez_nds": 1000000000,
+      "nds": 120000000,
+      "jami_nds_bilan": 1120000000,
+      "asosiy": true
+    },
+    "p_tomonlar": {
+      "__j": [
+        {
+          "rol": "zakazchik",
+          "nom": "Sinov Buyurtmachi MChJ",
+          "inn": "111111111"
+        },
+        {
+          "rol": "pudratchi",
+          "nom": "Sinov Qurilish MChJ"
+        }
+      ]
+    },
+    "p_obyektlar": {
+      "__j": [
+        2
+      ]
+    },
+    "p_operation_id": "00000000-0000-4000-8000-232500000016"
+  },
+  "v": {
+    "id": 1,
+    "ok": true,
+    "versiya": 1
+  }
+}

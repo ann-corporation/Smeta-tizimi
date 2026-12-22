@@ -1,0 +1,28 @@
+{
+  "rpc": "t2_forma3_royxat_v1",
+  "args": {
+    "p_loyiha_id": 1,
+    "p_obyekt_id": 2,
+    "p_actor_id": 6
+  },
+  "v": {
+    "ok": true,
+    "forma3lar": [
+      {
+        "id": 1,
+        "holat": "qoralama",
+        "raqam": "F3-11",
+        "aktlar": [
+          5
+        ],
+        "obyekt_id": 2,
+        "davr_boshi": "2026-11-01",
+        "davr_oxiri": "2026-11-30",
+        "qoida_holat": "FORMA3_RULE_MAPPED",
+        "qoida_manba": "EGA_QAROR_B_NAKRUTKA_KASKAD_V1: ВСЕГО К ОПЛАТЕ = nakrutka kaskadi (t2_nakrutka_hisob_v1 bilan aynan: ИТОГО-4 × (1+НДС)); davr ustunlari faqat holat=tasdiqlangan F2 dan; qamrov — loyiha (shartnoma) darajasida; avans kirmaydi; hisob — frontend lib/forma3-export.ts jonli formulalar bilan (tiyingacha nazorat).",
+        "bajarilgan_f2_summa": 0
+      }
+    ],
+    "unresolved_soni": 0
+  }
+}

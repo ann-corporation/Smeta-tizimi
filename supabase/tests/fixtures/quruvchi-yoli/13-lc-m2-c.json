@@ -1,0 +1,21 @@
+{
+  "rpc": "t2_akt_lifecycle_transition_v1",
+  "args": {
+    "p_kompaniya_id": 3,
+    "p_akt_id": 9,
+    "p_to_status": "checked",
+    "p_actor_id": 3,
+    "p_expected_version": 2,
+    "p_operation_id": "00000000-0000-4000-8000-141000000075",
+    "p_reason": null
+  },
+  "v": {
+    "ok": true,
+    "akt_id": 9,
+    "status": "checked",
+    "version": 3,
+    "history_id": 7,
+    "from_status": "submitted",
+    "ogohlantirishlar": []
+  }
+}
