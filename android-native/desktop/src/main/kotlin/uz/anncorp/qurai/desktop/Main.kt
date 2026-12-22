@@ -30,7 +30,8 @@ fun main(args: Array<String>) {
     val services = Services()
     application {
         Window(icon = BitmapPainter(useResource("qurai-icon.png", ::loadImageBitmap)), onCloseRequest = { Log.i("exit"); exitApplication() }, title = "QURAI", state = rememberWindowState(size = DpSize(1360.dp, 820.dp)), onPreviewKeyEvent = { Shortcuts.dispatch(it) }) {
-            QuraiTheme(DesktopPrefs.dark) { if (bench != null) GridBench(bench) { exitApplication() } else if (gallery != null) uz.anncorp.qurai.ui.screens.QGallery(gallery) else Root(services) }
+            // One look on every surface: the Variant A tokens of the site's `/q` (light = ganch, dark = tun), over the shared page theme.
+            QobiqATheme(DesktopPrefs.dark) { if (bench != null) GridBench(bench) { exitApplication() } else if (gallery != null) uz.anncorp.qurai.ui.screens.QGallery(gallery) else Root(services) }
             if (smoke) LaunchedEffect(Unit) {
                 delay(6_000)
                 Log.i("smoke: window alive after 6s, exiting")
