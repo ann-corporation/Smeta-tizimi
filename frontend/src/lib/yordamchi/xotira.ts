@@ -4,6 +4,8 @@
  * Xotiraga PUL summalari, parol/kalit, karta/hujjat raqamlari, e-pochta/telefon YOZILMAYDI; xotira hech qachon ruxsatni kengaytirmaydi.
  * Sof funksiyalar (server va klient bir xil qoida).
  */
+import { maxfiyMi } from '../ai-xotira/filtr';
+
 export type XotiraDaraja = 'foydalanuvchi' | 'kompaniya';
 export type XotiraTekshiruv = { ok: true; mazmun: string } | { ok: false; sabab: string };
 
@@ -23,6 +25,9 @@ export function xotiraTekshir(xom: string): XotiraTekshiruv {
   if (mazmun.length < 4) return { ok: false, sabab: 'juda qisqa' };
   if (mazmun.length > MAX) return { ok: false, sabab: `${MAX} belgidan uzun` };
   for (const [re, sabab] of MAXFY) if (re.test(mazmun)) return { ok: false, sabab };
+  // 22.12: umumiy maxfiylik filtri (bir martalik kod, karta, API kalit, token) — eski va yangi xotira yo'lida bir xil.
+  const maxfiy = maxfiyMi(mazmun);
+  if (maxfiy) return { ok: false, sabab: maxfiy };
   return { ok: true, mazmun };
 }
 
