@@ -193,7 +193,9 @@ export function yolRuxsat(target: URL, method: string, body: unknown): boolean {
     case '/api/f2-buyruq': return amalRuxsat(MOBIL_F2_AMAL, method, body);
     case '/api/tekshiruv': return method === 'GET' ? target.searchParams.get('amal') === 'akt' && !target.searchParams.has('token') : amalRuxsat(MOBIL_TEKSHIRUV_AMAL, method, body);
     case '/api/hujjat-paket': return method === 'GET' ? target.searchParams.get('amal') === 'ol' : amalRuxsat(MOBIL_PAKET_AMAL, method, body);
-    case '/api/hujjat-nazorat': return method === 'GET' && target.searchParams.get('amal') === 'nakopitelniy';
+    /* + skaner: akt-rekvizit FAQAT o'qish (kompaniya_id + akt_id) - skanni F-2 ga bog'lashdan oldin versiya va mavjud skan tekshiriladi. */
+    case '/api/hujjat-nazorat': return method === 'GET' && (target.searchParams.get('amal') === 'nakopitelniy'
+      || (target.searchParams.get('amal') === 'akt-rekvizit' && target.searchParams.has('kompaniya_id') && target.searchParams.has('akt_id')));
     case '/api/kutilmoqda': return method === 'GET';
     case '/api/grafik': return method === 'GET' && target.searchParams.has('obyekt_id') && !target.searchParams.has('beruvchi_kompaniya_id');
     case '/api/bitim': return method === 'GET' || amalRuxsat(MOBIL_BITIM_YOZISH, method, body);

@@ -568,6 +568,12 @@ describe('mobil BFF: tekshiruv (PTO texnadzor takliflari)', () => {
     for (const q of ['', '?amal=workbench&obyekt_id=5', '?amal=closeout&obyekt_id=5', '?amal=ozgarish-royxat&obyekt_id=5'])
       expect((await bff('/api/hujjat-nazorat' + q)).status).toBe(400);
   });
+  it('skaner: akt-rekvizit is read only and needs company and act ids', async () => {
+    expect((await bff('/api/hujjat-nazorat', 'POST', { amal: 'akt-rekvizit', kompaniya_id: 8, akt_id: 5 })).status).toBe(400);
+    for (const q of ['?amal=akt-rekvizit', '?amal=akt-rekvizit&kompaniya_id=8', '?amal=akt-rekvizit&akt_id=5'])
+      expect((await bff('/api/hujjat-nazorat' + q)).status).toBe(400);
+    expect((await bff('/api/hujjat-nazorat?amal=akt-rekvizit&kompaniya_id=8&akt_id=5')).status).not.toBe(400);
+  });
   it('routes GET amal=nakopitelniy to the handler as the device actor', async () => {
     const base = globalThis.fetch as unknown as (raw: string, init?: RequestInit) => Promise<Response>;
     vi.stubGlobal('fetch', vi.fn(async (raw: string, init?: RequestInit) => {

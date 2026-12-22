@@ -192,7 +192,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         }
     }
     // Jarvis floating button: on every signed-in screen except where it would be in the way (start, sign-in, camera) or redundant (Jarvis itself).
-    val jarvisHidden = route.isEmpty() || route == SPLASH || route == LOGIN || route == SIGNUP || route == INVITE || route.startsWith("jarvis") || route.startsWith("photo/") || route.startsWith("veb?")
+    val jarvisHidden = route.isEmpty() || route == SPLASH || route == LOGIN || route == SIGNUP || route == INVITE || route.startsWith("jarvis") || route.startsWith("photo/") || route.startsWith("veb?") || route == "skaner"
     var fabHidden by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val fabScroll = androidx.compose.runtime.remember {
         object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
@@ -348,6 +348,14 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         composable(PAKET) { uz.anncorp.smeta.feature.hujjat.PaketScreen(onBack = { nav.popBackStack() }) }
         composable(PHOTO_QUEUE) { uz.anncorp.smeta.feature.photo.PhotoQueueScreen(onBack = { nav.popBackStack() }) }
         composable(OUTBOX) { OutboxScreen(onBack = { nav.popBackStack() }, onEditDraft = { nav.navigate("draft/$it") }) }
+        composable("skaner") {
+            // Tekshiruv sahifalari ochiq (kirishsiz) sahifa: tizim brauzerida ochiladi.
+            val kontekst = androidx.compose.ui.platform.LocalContext.current
+            uz.anncorp.smeta.feature.skaner.SkanerScreen(
+                onBack = { nav.popBackStack() }, onOutbox = { nav.navigate(OUTBOX) },
+                onVeb = { url -> runCatching { kontekst.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } },
+            )
+        }
     }
     uz.anncorp.smeta.feature.jarvis.JarvisOverlay(
         visible = !jarvisHidden, epoch = jarvisEpoch, scrollHidden = fabHidden,
