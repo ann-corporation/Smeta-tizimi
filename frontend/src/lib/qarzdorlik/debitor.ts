@@ -31,6 +31,22 @@ export function debitorJami(q: ReadonlyArray<DebitorQator>): DebitorJami {
   };
 }
 
+/** Avans chegarasi — `debitorOgoh` bilan bir xil (-0.5): tiyin yaxlitlash shovqini avans emas. */
+const AVANS_CHEGARA = -0.5;
+
+export type QarzKorinish = { tur: 'nomalum' | 'qarz' | 'avans'; qiymat: number | null };
+
+/**
+ * Ko'rsatish qoidasi (hisob EMAS): serverdan kelgan qarz manfiy bo'lsa — bu qarz emas, avans qoldig'i.
+ * `qiymat` avans uchun faqat ishorasi ko'rsatish uchun teskari (−v → +v); manba son o'zgarmaydi, qayta hisoblanmaydi.
+ */
+export function qarzKorinish(v: number | null | undefined): QarzKorinish {
+  const x = son(v);
+  if (x == null) return { tur: 'nomalum', qiymat: null };
+  if (x < AVANS_CHEGARA) return { tur: 'avans', qiymat: -x };
+  return { tur: 'qarz', qiymat: x };
+}
+
 /** Pudratchi uchun muhim signallar: F2 tasdiqlangan, lekin F3 (hisob-faktura) chiqarilmagan; avans; hali to'lov yo'q. */
 export function debitorOgoh(x: DebitorQator): DebitorOgoh[] {
   const o: DebitorOgoh[] = [];

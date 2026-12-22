@@ -26,6 +26,7 @@ import { diskJoy } from '../../lib/disk-joy';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { defektQatorlari, xotiraYoz } from '../../lib/hujjat-aylanish/defekt';
 import { DEFEKT_BOSH, DefektAkt, type DefektHolat } from './DefektAkt';
+import { IshJurnali } from './IshJurnali';
 import { TEXNIKA_NOMI, TEXNIKA_TURLARI, TexnikaHujjat, texnikaTurimi, type TexnikaTuri } from './TexnikaHujjat';
 import { SvodniyRaschet } from './SvodniyRaschet';
 import { DavalcheskiyAkt } from './DavalcheskiyAkt';
@@ -33,8 +34,9 @@ import type { DavTur } from '../../lib/hujjat-aylanish/davalcheskiy';
 import { t } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
 import { inp, sana, tugma, tugmaAsosiy } from './tomon-yordam';
+import { BirMartaMaydon, BirMartaQoshimcha, BirMartaYuqori, useBirMarta } from './BirMartaMaydon';
 
-type Tab = 'kiruvchi' | 'zanjir' | 'xat' | 'shablon' | 'ssr';
+type Tab = 'kiruvchi' | 'zanjir' | 'xat' | 'shablon' | 'jurnal' | 'ssr';
 const ZANJIR_HOLAT: Record<string, string> = { jarayonda: 'Jarayonda', tasdiqlandi: 'Tasdiqlandi', rad: 'Rad etildi', qaytarildi: 'Qaytarildi — tuzatish kerak', bekor: 'Bekor qilingan' };
 const QADAM_HOLAT: Record<string, string> = { kutilmoqda: 'Kutilmoqda', navbat: 'Navbatda', tasdiqlandi: 'Tasdiqlandi', rad: 'Rad etildi', qaytarildi: 'Qaytarildi' };
 const XAT_TUR_NOMI: Record<XatTuri, string> = { xat: 'Xat', soprovod: 'Soprovod xat', talabnoma: 'Talabnoma', ogohlantirish: 'Ogohlantirish', javob_xati: 'Javob xati', boshqa: 'Boshqa' };
@@ -344,6 +346,8 @@ function Shablonlar() {
   const [dav, setDav] = useState<DavTur | null>(null);
   const ol = useCallback((k: string, v: string) => setQ((x) => ({ ...x, [k]: v })), []);
   const tamir = !dav && tur === 'nuqson_dalolatnoma' && defektRejim;
+  // «Bir marta kiritish»: tizim biladigan maydonlar o'zi to'ladi (ta'mirlash defekt akti va давальческие o'z to'ldirishiga ega).
+  const pf = useBirMarta({ kompaniyaId: joriy?.id ?? null, kompaniyaNom: joriy?.nom ?? null, tur, ozRol: TAYYORLOVCHI[tur] ?? 'pudratchi', faol: !dav && !tamir, q, ol });
   useEffect(() => { if (tamir) setQ((x) => (x.sana ? x : { ...x, sana: bugunToshkent() })); }, [tamir]);
   const maydonBoshqaruvi = (m: (typeof MAYDONLAR)[ShablonTuri][number]) => {
     const qiymat = q[m.k] ?? '';
@@ -362,9 +366,10 @@ function Shablonlar() {
     const kirish = {
       ...q, obyekt: q.obyekt, raqam: q.raqam, sana: q.sana, yuboruvchi: joriy?.nom ?? q.yuboruvchi,
       // Ta'mirlash aktida qo'lda yozilgan yoki reestrdan to'lgan qiymat kompaniya nomidan ustun (bir marta kiritish).
-      pudratchi: tamir ? q.pudratchi?.trim() || joriy?.nom : meniki === 'pudratchi' ? joriy?.nom ?? q.pudratchi : q.pudratchi,
-      texnadzor: tamir ? q.texnadzor : meniki === 'texnadzor' ? joriy?.nom ?? q.texnadzor : q.texnadzor,
-      zakazchik: meniki === 'zakazchik' ? joriy?.nom ?? q.zakazchik : q.zakazchik,
+      // Ustunlik: shu hujjatda yozilgan/tizimdan to'lgan qiymat > hujjatni tayyorlovchi kompaniya nomi.
+      pudratchi: q.pudratchi?.trim() || (meniki === 'pudratchi' ? joriy?.nom : undefined),
+      texnadzor: q.texnadzor?.trim() || (meniki === 'texnadzor' ? joriy?.nom : undefined),
+      zakazchik: q.zakazchik?.trim() || (meniki === 'zakazchik' ? joriy?.nom : undefined),
       nuqsonlar: tamir ? undefined : tur === 'predpisaniya' || tur === 'yakuniy_qabul' ? qatorlar('nuqsonlar').map((matn) => ({ matn }))
         : tur === 'nuqson_dalolatnoma' ? qatorlar('nuqsonlar').map(nuqsonQatori) : undefined,
       defektQatorlar: tamir ? defektQatorlari(defekt.qatorlar) : undefined,
@@ -382,6 +387,7 @@ function Shablonlar() {
     const tk = await hujjatTokenBilan({ kompaniyaId: joriy.id, bytes: r.bytes, hujjat: SHABLON_TOKEN_KODI[tur], disk: diskJoy({ tur: 'hujjat_aylanish', kompaniyaId: joriy.id, qism: `-`, qismNom: ` `.trim(), faylNomi: r.faylNomi }), sabab: `${tur} · ${q.obyekt ?? ''} · ${q.raqam ?? ''}` }, () => downloadBlob(r.bytes, r.faylNomi));
     if (!tk.ok) { toast(tk.xabar, 'danger'); return; }
     if (tk.xabar) toast(tk.xabar, 'ok');
+    pf.saqla();
     setYetishmaydi((await import('../../lib/hujjat-aylanish/toliqlik')).shablonToliqligi(tur, kirish));
   };
   const shablonTanlov = (
@@ -399,17 +405,19 @@ function Shablonlar() {
   return (
     <Bolim sarlavha={t('Hujjat shablonlari')}>
       <p className="mb-2 text-xs text-text-dim">{t('Yetishmagan maydonlar hujjat ichida «e’tibor talab qiladigan o‘rinlar» bo‘lib chiqadi; hech narsa o‘ylab topilmaydi.')}</p>
+      <BirMartaYuqori pf={pf} />
       <div className="grid gap-2 md:grid-cols-4">
         {shablonTanlov}
         <label className="text-xs text-text-dim">{t('Raqam')}<input className={`${inp} mt-1 block w-full`} value={q.raqam ?? ''} onChange={(e) => ol('raqam', e.target.value)} /></label>
-        <label className="text-xs text-text-dim">{t('Sana')}<input type="date" className={`${inp} mt-1 block w-full`} value={q.sana ?? ''} onChange={(e) => ol('sana', e.target.value)} /></label>
+        <BirMartaMaydon pf={pf} k="sana"><input type="date" className={`${inp} mt-1 block w-full`} value={q.sana ?? ''} onChange={(e) => ol('sana', e.target.value)} /></BirMartaMaydon>
         {dav && joriy && <div className="md:col-span-4"><DavalcheskiyAkt kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} tur={dav} q={q} ol={ol} /></div>}
-        {!dav && !tamir &&<label className="text-xs text-text-dim">{t('Obyekt')}<input className={`${inp} mt-1 block w-full`} value={q.obyekt ?? ''} onChange={(e) => ol('obyekt', e.target.value)} /></label>}
+        {!dav && !tamir &&<BirMartaMaydon pf={pf} k="obyekt"><input className={`${inp} mt-1 block w-full`} value={q.obyekt ?? ''} onChange={(e) => ol('obyekt', e.target.value)} /></BirMartaMaydon>}
         {!dav && tur === 'nuqson_dalolatnoma' && <label className="flex items-center gap-2 text-xs md:col-span-4"><input type="checkbox" checked={defektRejim} onChange={(e) => setDefektRejim(e.target.checked)} />
           {t('Ta’mirlash defekt akti (smeta ishlaridan)')}</label>}
         {tamir && joriy && <div className="md:col-span-4"><DefektAkt kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} holat={defekt} ozgar={setDefekt} q={q} ol={ol} /></div>}
         {!dav && (tamir ? MAYDONLAR[tur].filter((m) => m.k === 'xulosa') : MAYDONLAR[tur]).map((m) => (
-          <label key={m.k} className={`text-xs text-text-dim ${m.katta ? 'md:col-span-2' : ''}`}>{t(m.nom)}{maydonBoshqaruvi(m)}</label>))}
+          <BirMartaMaydon key={m.k} pf={pf} k={m.k} nom={m.nom} katta={m.katta}>{maydonBoshqaruvi(m)}</BirMartaMaydon>))}
+        {!dav && !tamir && <BirMartaQoshimcha pf={pf} forma={['obyekt', 'sana', 'raqam', ...MAYDONLAR[tur].map((m) => m.k)]} />}
       </div>
       {!dav && <div className="mt-3"><button type="button" className={tugmaAsosiy} onClick={() => void yukla()}>{t('Hujjatni yuklab olish (.xlsx)')}</button></div>}
       {!dav && yetishmaydi.length > 0 &&<ul className="mt-2 list-disc pl-5 text-xs text-danger">{yetishmaydi.map((y) => <li key={y.nom}>{y.nom}: {y.sabab}</li>)}</ul>}
@@ -434,7 +442,7 @@ export default function HujjatAylanish() {
     const x = id('xat'); const z = id('zanjir');
     if (x) { setTab('xat'); setXatId(x); } else if (z) { setTab('zanjir'); setZanjirId(z); }
   }, [sp]);
-  const tablar = useMemo((): [Tab, string][] => [['kiruvchi', 'Kiruvchi hujjatlar'], ['zanjir', 'Tasdiq zanjirlari'], ['xat', 'Xatlar reestri'], ['shablon', 'Shablonlar'], ['ssr', 'Svodniy hisob (ССР)']], []);
+  const tablar = useMemo((): [Tab, string][] => [['kiruvchi', 'Kiruvchi hujjatlar'], ['zanjir', 'Tasdiq zanjirlari'], ['xat', 'Xatlar reestri'], ['shablon', 'Shablonlar'], ['jurnal', 'Ish jurnali'], ['ssr', 'Svodniy hisob (ССР)']], []);
   if (!kompaniyaId) return <KompaniyaKerak nima={t('Hujjat aylanishi')} />;
   return (
     <Sahifa sarlavha={t('Hujjat aylanishi')} tavsif={t('Tomonlar orasida hujjat, xat va tasdiq — raqamli, muddatli, izohli.')}>
@@ -445,6 +453,7 @@ export default function HujjatAylanish() {
       {tab === 'zanjir' && <Zanjirlar kompaniyaId={kompaniyaId} aloqalar={aloqalar} tanlangan={zanjirId} tanlash={setZanjirId} />}
       {tab === 'xat' && <Xatlar kompaniyaId={kompaniyaId} aloqalar={aloqalar} tanlangan={xatId} tanlash={setXatId} />}
       {tab === 'shablon' && <Shablonlar />}
+      {tab === 'jurnal' && <IshJurnali kompaniyaId={kompaniyaId} kompaniyaNom={joriy?.nom ?? null} />}
       {tab === 'ssr' && <SvodniyRaschet kompaniyaId={kompaniyaId} />}
     </Sahifa>
   );
