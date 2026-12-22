@@ -8,6 +8,9 @@ import {
   smetaOzgarishQatlamOl, type OzgarishAkt, type OzgarishAsos, type OzgarishKesimQismi, type SmetaOzgarishQatlam as Qatlam,
 } from '../../api/t2-ozgarish';
 import { kimMatni } from '../../lib/raqam-belgi';
+import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { HujjatTugma } from '../../admin/hujjat-boshqa/HujjatTugma';
+import { dopKelishuvTayyorla, zamenaHujjatTayyorla } from '../../lib/hujjat-boshqa/tayyorlash';
 
 /**
  * SMETA (ASL) CONST + ASOSLANGAN O'ZGARISHLAR (egasi 2026-11-06: «smeta — const; undan boshqa farqlari asoslanib ko'rsatilishi
@@ -41,6 +44,7 @@ function NarxBelgi({ x }: { x: { narx_manba?: string; narxsiz?: boolean; narxsiz
 }
 
 export function SmetaOzgarishQatlam({ obyektId }: { obyektId: number | null }) {
+  const kid = useKompaniya().joriy?.id ?? null;
   const [d, setD] = useState<Qatlam | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   useEffect(() => {
@@ -118,16 +122,17 @@ export function SmetaOzgarishQatlam({ obyektId }: { obyektId: number | null }) {
         <div className="max-h-[520px] overflow-auto">
           {d.qoshimcha.qatorlar.length > 0 && <table className="w-full text-[12px]" data-testid="ozgarish-qoshimcha">
             <caption className="py-1 text-left font-semibold">{t('Qo‘shimcha ishlar')}</caption>
-            <thead><tr className="text-left text-text-mute"><th>{t('Qator')}</th><th className="text-right">{t('Summa (ustamasiz)')}</th><th>{t('Asos')}</th><th>{t('Kim')}</th><th>{t('Qachon')}</th></tr></thead>
+            <thead><tr className="text-left text-text-mute"><th>{t('Qator')}</th><th className="text-right">{t('Summa (ustamasiz)')}</th><th>{t('Asos')}</th><th>{t('Kim')}</th><th>{t('Qachon')}</th><th>{t('Hujjat')}</th></tr></thead>
             <tbody>{d.qoshimcha.qatorlar.map((x) => <tr key={x.qator_id} className="border-t border-border align-top">
               <td>{x.kod && <span className="fz-c-shifr mr-1">{x.kod}</span>}{x.nom}{x.ota_nom && <small className="block text-text-mute">{x.ota_nom}</small>}</td>
               <td className="text-right tabular-nums"><FmtN val={x.summa ?? null} kasr={0} />{x.narxsiz_soni > 0 && <small className="block text-warn">{t('narxsiz: {n}', { n: String(x.narxsiz_soni) })}</small>}</td>
               <td><Asos asos={x.asos} akt={x.akt} /></td><td>{kimMatni(x.asos?.kim) ?? '—'}</td><td>{sana(x.asos?.qachon)}</td>
+              <td>{kid ? <HujjatTugma kalit="shartnoma_ds" kid={kid} obyektId={obyektId} sabab={`Доп. соглашение ${x.asos?.change_id ?? x.qator_id}`} yorliq={t('Qo‘shimcha kelishuv')} tayyorla={() => dopKelishuvTayyorla(kid, obyektId, x)} /> : null}</td>
             </tr>)}</tbody>
           </table>}
           {d.zamena.qatorlar.length > 0 && <table className="mt-3 w-full text-[12px]" data-testid="ozgarish-zamena">
             <caption className="py-1 text-left font-semibold">{t('Zamenalar')}</caption>
-            <thead><tr className="text-left text-text-mute"><th>{t('Zamena')}</th><th>{t('Asl qator')}</th><th className="text-right">{t('Zamena summasi')}</th><th className="text-right">{t('Almashtirilgan')}</th><th className="text-right">{t('Farq')}</th><th>{t('Asos')}</th><th>{t('Kim')}</th><th>{t('Qachon')}</th></tr></thead>
+            <thead><tr className="text-left text-text-mute"><th>{t('Zamena')}</th><th>{t('Asl qator')}</th><th className="text-right">{t('Zamena summasi')}</th><th className="text-right">{t('Almashtirilgan')}</th><th className="text-right">{t('Farq')}</th><th>{t('Asos')}</th><th>{t('Kim')}</th><th>{t('Qachon')}</th><th>{t('Hujjat')}</th></tr></thead>
             <tbody>{d.zamena.qatorlar.map((x) => <tr key={x.qator_id} className="border-t border-border align-top">
               <td>{x.kod && <span className="fz-c-shifr mr-1">{x.kod}</span>}{x.nom}</td>
               <td>{x.asl_kod && <span className="fz-c-shifr mr-1">{x.asl_kod}</span>}{x.asl_nom ?? '—'}</td>
@@ -136,6 +141,7 @@ export function SmetaOzgarishQatlam({ obyektId }: { obyektId: number | null }) {
               <td className="text-right tabular-nums"><FmtN val={x.almashtirilgan_summa ?? null} kasr={0} /></td>
               <td className="text-right tabular-nums"><FmtN val={x.farq ?? null} kasr={0} /></td>
               <td><Asos asos={x.asos} akt={x.akt} /></td><td>{kimMatni(x.asos?.kim) ?? '—'}</td><td>{sana(x.asos?.qachon)}</td>
+              <td>{kid ? <HujjatTugma kalit="zamena_akti" kid={kid} obyektId={obyektId} sabab={`Акт замены ${x.asos?.change_id ?? x.qator_id}`} yorliq={t('Zamena akti')} tayyorla={() => zamenaHujjatTayyorla(kid, obyektId, x)} /> : null}</td>
             </tr>)}</tbody>
           </table>}
           {d.bajarilmadi.qatorlar.length > 0 && <table className="mt-3 w-full text-[12px]" data-testid="ozgarish-bajarilmadi">
