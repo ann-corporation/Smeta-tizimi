@@ -391,6 +391,9 @@ export const onRequestPost: PagesFunction<{
         tender_tafsilot_v2: 'kompaniya_actor',
         tender_yetkazuvchilar_v1: 'kompaniya_actor',
         tender_tahlil_v1: 'kompaniya_actor',
+        /* WP-06 (20270212011800): ehtimoliy dublikat to'lovlar ro'yxati va kiritish paytidagi tekshiruv. `stable`, faqat o'qish; a'zolik + financial.read RPC ichida. */
+        tolov_dublikat_royxat_v1: 'kompaniya_actor',
+        tolov_dublikat_tekshir_v1: 'kompaniya_actor',
       };
       const tur = OQISH_RPC[so.soro];
       if (!tur) {
@@ -642,6 +645,28 @@ export const onRequestPost: PagesFunction<{
           const n = Number(lim);
           if (!Number.isInteger(n) || n < 1 || n > 2000) return Response.json({ ok: false, error: "limit 1..2000 bo'lishi kerak" });
           q.set('p_limit', String(n));
+        }
+      }
+      if (so.soro === 'tolov_dublikat_royxat_v1' && so.limit != null && String(so.limit) !== '') {
+        const lim = Number(so.limit);
+        if (!Number.isInteger(lim) || lim < 1 || lim > 200) return Response.json({ ok: false, error: 'limit 1..200' });
+        q.set('p_limit', String(lim));
+      }
+      if (so.soro === 'tolov_dublikat_tekshir_v1') {
+        const sx = so as unknown as Record<string, unknown>;
+        const sid = Number(sx.shartnoma_id);
+        const summa = Number(sx.summa);
+        if (!Number.isSafeInteger(sid) || sid <= 0) return Response.json({ ok: false, error: "shartnoma_id noto'g'ri" });
+        if (!Number.isFinite(summa) || summa <= 0 || summa > 1e15) return Response.json({ ok: false, error: "summa noto'g'ri" });
+        if (typeof sx.sana !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(sx.sana)) return Response.json({ ok: false, error: 'sana YYYY-MM-DD bo\'lishi kerak' });
+        q.set('p_shartnoma_id', String(sid)); q.set('p_summa', String(summa)); q.set('p_sana', sx.sana);
+        if (sx.hujjat_raqam != null && sx.hujjat_raqam !== '') {
+          if (typeof sx.hujjat_raqam !== 'string' || sx.hujjat_raqam.length > 60) return Response.json({ ok: false, error: "hujjat_raqam noto'g'ri" });
+          q.set('p_hujjat_raqam', sx.hujjat_raqam);
+        }
+        if (sx.tur != null && sx.tur !== '') {
+          if (sx.tur !== 'tolov' && sx.tur !== 'avans' && sx.tur !== 'qaytarim') return Response.json({ ok: false, error: "tur noto'g'ri" });
+          q.set('p_tur', sx.tur);
         }
       }
       if ((so.soro === 'moliya_tahlil_v1' || so.soro === 'solishtiruv_v1') && so.obyekt_id != null && String(so.obyekt_id) !== '') {
