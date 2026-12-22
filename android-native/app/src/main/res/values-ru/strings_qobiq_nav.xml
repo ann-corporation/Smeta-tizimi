@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qn_qoshish">Добавить</string>
+    <string name="qn_pal_bolimlar">Разделы</string>
+    <string name="qn_pal_sozlamalar">Настройки</string>
+    <string name="qn_bosh_bosh">Пока нет ни объектов, ни чатов. Выберите, с чего начать.</string>
+    <string name="qn_veb_ochilmadi">Сервер не отдал страницу. Попробуйте ещё раз.</string>
+</resources>
