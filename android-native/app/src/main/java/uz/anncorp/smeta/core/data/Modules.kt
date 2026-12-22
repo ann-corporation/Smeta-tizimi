@@ -64,7 +64,9 @@ object ModuleCatalog {
         ModuleDef("svod", R.string.na1_mod_svod, R.string.na1_mod_svod_d, ModuleKind.NATIVE, listOf(BOSS, "financial.read", "project.write", "object.write"), "module.loyiha", target = NativeTarget.SVOD, webPath = "/admin/shartnoma-liniya"),
         ModuleDef("xodim", R.string.na1_mod_xodim, R.string.na1_mod_xodim_d, ModuleKind.NATIVE, listOf("hr.read", "hr.tabel.write", "payroll.read"), "module.erp", target = NativeTarget.XODIM, webPath = "/admin/hr"),
         ModuleDef("sotuv", R.string.mod_sales, R.string.mod_sales_d, ModuleKind.NATIVE, listOf("sales.read"), "module.sotuv", target = NativeTarget.SOTUV, webPath = "/admin/sotuv"),
-        ModuleDef("kompaniya", R.string.mod_company, R.string.mod_company_d, ModuleKind.NATIVE, listOf(BOSS, "company.member.manage", "company.profile.update"), target = NativeTarget.KOMPANIYA, webPath = "/admin/kompaniya"),
+        // Site page `haydovchi` (sahifa.ts: ruxsat [] = everyone, modul module.erp): driver workplace, own native screen.
+        ModuleDef("haydovchi", R.string.mod_haydovchi, R.string.mod_haydovchi_d, ModuleKind.NATIVE, emptyList(), "module.erp", NativeTarget.HAYDOVCHI, webPath = "/admin/haydovchi"),
+        ModuleDef("kompaniya",R.string.mod_company, R.string.mod_company_d, ModuleKind.NATIVE, listOf(BOSS, "company.member.manage", "company.profile.update"), target = NativeTarget.KOMPANIYA, webPath = "/admin/kompaniya"),
     )
 
     /**
