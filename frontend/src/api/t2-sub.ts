@@ -3,7 +3,7 @@
  * Hamma ruxsat serverda (a'zolik, rol, grant, aloqa); bu fayl faqat so'rov yuboradi va javobni tiplaydi.
  * Pul bu yerda HISOBLANMAYDI: summa/QQS/farq - lib/subpudratchi orqali hisob-yadroda.
  */
-import { tomonOqi, tomonYoz } from './t2-tomon';
+import { royxatTekshir, tomonOqi, tomonYoz } from './t2-tomon';
 import { yangiOperationId } from './supabase';
 
 export type SubAktHolat = 'qoralama' | 'yuborilgan' | 'qabul' | 'tuzatish' | 'bekor';
@@ -48,11 +48,11 @@ export type SubTolovQator = {
 
 export type TopshirishQatori = { qator_id: number; hajm?: number | null; narx?: number | null };
 
-export const subIshlarimOl = (k: number) => tomonOqi<{ ishlar: SubIsh[] }>('sub_ishlarim', k);
-export const subBoshqaruvOl = (k: number, obyektId: number) => tomonOqi<{ topshiriqlar: SubTopshiriq[] }>('sub_boshqaruv', k, { obyekt_id: obyektId });
-export const subAktlarOl = (k: number, yonalish: 'kelgan' | 'yuborilgan') => tomonOqi<{ aktlar: SubAktQisqa[] }>('sub_aktlar', k, { yonalish });
-export const subAktTafsilotOl = (k: number, aktId: number) => tomonOqi<SubAktTafsilot>('sub_akt', k, { sub_akt_id: aktId });
-export const subTolovOl = (k: number) => tomonOqi<{ aktlar: SubTolovQator[] }>('sub_tolov', k);
+export const subIshlarimOl = (k: number) => royxatTekshir(tomonOqi<{ ishlar: SubIsh[] }>('sub_ishlarim', k), 'ishlar');
+export const subBoshqaruvOl = (k: number, obyektId: number) => royxatTekshir(tomonOqi<{ topshiriqlar: SubTopshiriq[] }>('sub_boshqaruv', k, { obyekt_id: obyektId }), 'topshiriqlar');
+export const subAktlarOl = (k: number, yonalish: 'kelgan' | 'yuborilgan') => royxatTekshir(tomonOqi<{ aktlar: SubAktQisqa[] }>('sub_aktlar', k, { yonalish }), 'aktlar');
+export const subAktTafsilotOl = (k: number, aktId: number) => royxatTekshir(tomonOqi<SubAktTafsilot>('sub_akt', k, { sub_akt_id: aktId }), 'qatorlar');
+export const subTolovOl = (k: number) => royxatTekshir(tomonOqi<{ aktlar: SubTolovQator[] }>('sub_tolov', k), 'aktlar');
 
 export const subTopshir = (k: number, p: { aloqaId: number; obyektId: number; qatorlar?: TopshirishQatori[]; bolimId?: number | null; shartnomaId?: number | null; qqsFoiz?: number | null; umumiySumma?: number | null }) =>
   tomonYoz<{ yangi: number; yangilandi: number; grant_yaratildi: boolean }>('sub_topshir', k, {
@@ -80,11 +80,11 @@ export const subKunHisobot = (k: number, p: { topshiriqId: number; sana: string;
   tomonYoz<{ sub_akt_id: number; qator_id: number; yangi_akt: boolean; qayta?: boolean }>('sub_kun_hisobot', k, {
     topshiriq_id: p.topshiriqId, sana: p.sana, hajm: p.hajm, izoh: p.izoh || null, foto_idlar: p.fotoIdlar ?? [], operation_id: p.operationId ?? yangiOperationId(),
   });
-export const subKunNavbatOl = (k: number) => tomonOqi<{ aktlar: SubKunAktQisqa[] }>('sub_kun_navbat', k);
+export const subKunNavbatOl = (k: number) => royxatTekshir(tomonOqi<{ aktlar: SubKunAktQisqa[] }>('sub_kun_navbat', k), 'aktlar');
 export const subKunAktOl = (k: number, aktId: number) =>
-  tomonOqi<{ sub_akt_id: number; holat: SubAktHolat; oy: string; tomon: 'sub' | 'bosh_pudratchi'; qatorlar: SubKunQator[] }>('sub_kun_navbat', k, { sub_akt_id: aktId });
+  royxatTekshir(tomonOqi<{ sub_akt_id: number; holat: SubAktHolat; oy: string; tomon: 'sub' | 'bosh_pudratchi'; qatorlar: SubKunQator[] }>('sub_kun_navbat', k, { sub_akt_id: aktId }), 'qatorlar');
 export const subKunQaror = (k: number, p: { qatorId: number; kunOperationId: string; qaror: 'qabul' | 'rad'; sabab?: string }) =>
   tomonYoz<{ qaror: string; qayta?: boolean }>('sub_kun_qaror', k, { qator_id: p.qatorId, kun_operation_id: p.kunOperationId, qaror: p.qaror, sabab: p.sabab || null });
 export const subAktQabulli = (k: number, aktId: number, boshOlibTashla = false) =>
   tomonYoz<{ id: number; yangilandi: number; olib_tashlandi: number }>('sub_akt_qabulli', k, { sub_akt_id: aktId, bosh_olib_tashla: boshOlibTashla });
-export const subOyXulosaOl = (k: number, oy?: string) => tomonOqi<{ oy: string; aktlar: SubOyAkt[]; subpudratchilar: SubOyPudratchi[] }>('sub_oy_xulosa', k, { oy });
+export const subOyXulosaOl = (k: number, oy?: string) => royxatTekshir(tomonOqi<{ oy: string; aktlar: SubOyAkt[]; subpudratchilar: SubOyPudratchi[] }>('sub_oy_xulosa', k, { oy }), 'aktlar', 'subpudratchilar');
