@@ -421,11 +421,8 @@ export default function TestAosr() {
   /** АОСР PDF (6-ilova shakli): xlsx dan mavjud yagona PDF dvigateli orqali; token bilan beriladi, so'ng aktga biriktiriladi (pdf_url). */
   const pdf = async (a: AosrV2) => {
     if (!kompaniyaId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
-<<<<<<< HEAD
     if (!(await ijroTasdigi([a]))) return;
-=======
     eksportOgoh(a.id);
->>>>>>> origin/main
     try {
       const logo = await sbKompaniyaLogoOl(kompaniyaId);
       const r = await aosrPdfYasa(aktKirish(a, logo), { sanasiz });
@@ -444,11 +441,8 @@ export default function TestAosr() {
   /** Egasining АКТ shabloni (xlsx; ШНК 3.01.01-22 Прил.6): bitta akt — xlsx yoki PDF; token mavjud AOSR yo'li bilan. */
   const shablon = async (a: AosrV2, format: 'xlsx' | 'pdf') => {
     if (!kompaniyaId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
-<<<<<<< HEAD
     if (!(await ijroTasdigi([a]))) return;
-=======
     eksportOgoh(a.id);
->>>>>>> origin/main
     try {
       const logo = await sbKompaniyaLogoOl(kompaniyaId);
       const kirish = aktKirish(a, logo);
