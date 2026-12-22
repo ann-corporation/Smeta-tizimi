@@ -6,6 +6,7 @@
  */
 export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   akt_yarat: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  bux_tolov_dublikat_inkor_v1: "Buxgalter «Dublikat emas» belgisi (sabab bilan, Bank sahifasi orqali); AI amali emas",
   hse_instruktaj_yoz_v1: "Mehnat muhofazasi instruktaji (HR - Mehnat muhofazasi tabi); hozir sahifa orqali, AI amali keyingi qadamda",
   hse_instruktaj_bekor_v1: "Mehnat muhofazasi instruktaj yozuvini bekor qilish (sabab bilan, sahifa orqali); AI amali keyingi qadamda",
   'loyihachi:olchov_saqla': "Chizmadan hajm olish (o'lchovlarni saqlash): faqat chizma ko'rish oynasidan; AI yuzasi hozircha kerak emas, hajm smeta qoralamasiga alohida buyruq bilan o'tadi",

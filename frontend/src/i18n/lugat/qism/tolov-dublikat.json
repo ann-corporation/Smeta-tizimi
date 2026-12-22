@@ -1,0 +1,22 @@
+{
+  "Sababni yozing (kamida 3 belgi)": { "ru": "Укажите причину (не менее 3 символов)", "en": "Write a reason (at least 3 characters)" },
+  "Belgilab bo‘lmadi": { "ru": "Не удалось отметить", "en": "Could not mark it" },
+  "«Dublikat emas» deb belgilandi": { "ru": "Отмечено как «не дубликат»", "en": "Marked as “not a duplicate”" },
+  "Ehtimoliy dublikat to‘lovlar": { "ru": "Возможные дубликаты платежей", "en": "Possible duplicate payments" },
+  "Ehtimoliy dublikat to‘lovlar: {n} ta": { "ru": "Возможные дубликаты платежей: {n}", "en": "Possible duplicate payments: {n}" },
+  "Bir xil shartnoma, tur va summa; sana bir necha kun farqda yoki hujjat raqami bir xil. Bu faqat eslatma: to‘lovlar o‘zgarmaydi. Haqiqatan boshqa to‘lov bo‘lsa «Dublikat emas» ni bosing.": {
+    "ru": "Тот же договор, вид и сумма; даты отличаются на несколько дней или номер документа совпадает. Это только напоминание: платежи не меняются. Если это действительно другой платёж, нажмите «Не дубликат».",
+    "en": "Same contract, type and amount; dates a few days apart or the same document number. This is only a reminder: payments are not changed. If it really is a different payment, press “Not a duplicate”."
+  },
+  "Ikki to‘lov": { "ru": "Два платежа", "en": "Two payments" },
+  "Nega dublikat emas? (sabab)": { "ru": "Почему не дубликат? (причина)", "en": "Why is it not a duplicate? (reason)" },
+  "Dublikat emas": { "ru": "Не дубликат", "en": "Not a duplicate" },
+  "bir xil hujjat raqami": { "ru": "совпадает номер документа", "en": "same document number" },
+  "bir xil sana": { "ru": "та же дата", "en": "same date" },
+  "sana bir necha kun farqda": { "ru": "даты отличаются на несколько дней", "en": "dates a few days apart" },
+  "Diqqat: shu shartnomada xuddi shunday to‘lov bor ({sana}, {sabab}). Agar bu boshqa to‘lov bo‘lsa, davom eting — saqlanadi.": {
+    "ru": "Внимание: в этом договоре уже есть такой же платёж ({sana}, {sabab}). Если это другой платёж, продолжайте — он сохранится.",
+    "en": "Note: this contract already has the same payment ({sana}, {sabab}). If it is a different payment, go on — it will be saved."
+  },
+  "Yana {n} ta.": { "ru": "Ещё {n}.", "en": "{n} more." }
+}
