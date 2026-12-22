@@ -1,0 +1,94 @@
+{
+  "Buyurtmachi materiallari (давальческие): ro‘yxat smetadan, miqdorlar ombor va M-29 hisobidan. Hujjatda narx yo‘q.": {
+    "ru": "Материалы заказчика (давальческие): список из сметы, количества из данных склада и расчёта М-29. В документе цен нет.",
+    "en": "Customer-supplied materials: list from the estimate, quantities from warehouse data and the M-29 calculation. The document has no prices."
+  },
+  "Davr (shu oy oxirigacha, boshidan)": {
+    "ru": "Период (с начала работ по конец этого месяца)",
+    "en": "Period (from the start of works to the end of this month)"
+  },
+  "Buyurtmachi materiallari": {
+    "ru": "Материалы заказчика",
+    "en": "Customer-supplied materials"
+  },
+  "Tizimda material egasi belgilanmaydi — buyurtmachiga tegishli materiallarni o‘zingiz belgilang. Ombor kirimi umumiy ko‘rsatiladi; faqat buyurtmachi materialiga tegishli bo‘lsa belgilang.": {
+    "ru": "В системе не отмечается владелец материала — отметьте материалы заказчика сами. Поступление на склад показано общее; отмечайте только материал заказчика.",
+    "en": "The system does not record who owns a material, so tick the customer's materials yourself. Warehouse receipts are shown in total; tick only customer-supplied materials."
+  },
+  "Material nomi": {
+    "ru": "Название материала",
+    "en": "Material name"
+  },
+  "Smeta materiallari": {
+    "ru": "Материалы сметы",
+    "en": "Estimate materials"
+  },
+  "Mos material topilmadi.": {
+    "ru": "Подходящий материал не найден.",
+    "en": "No matching material found."
+  },
+  "Hujjat qatorlari": {
+    "ru": "Строки документа",
+    "en": "Document rows"
+  },
+  "Material": {
+    "ru": "Материал",
+    "en": "Material"
+  },
+  "Materiallar": {
+    "ru": "Материалы",
+    "en": "Materials"
+  },
+  "Jami": {
+    "ru": "Итого",
+    "en": "Total"
+  },
+  "Smeta bo‘yicha": {
+    "ru": "По смете",
+    "en": "Per estimate"
+  },
+  "Buyurtmachidan qabul qilingan": {
+    "ru": "Принято от заказчика",
+    "en": "Received from the customer"
+  },
+  "Buyurtmachidan olingan": {
+    "ru": "Получено от заказчика",
+    "en": "Received from the customer"
+  },
+  "Norma bo‘yicha sarf": {
+    "ru": "Расход по норме",
+    "en": "Use per norm"
+  },
+  "Amalda sarf": {
+    "ru": "Фактический расход",
+    "en": "Actual use"
+  },
+  "Qaytariladigan qoldiq": {
+    "ru": "Остаток к возврату",
+    "en": "Remainder to return"
+  },
+  "Farq (amalda − norma)": {
+    "ru": "Отклонение (факт − норма)",
+    "en": "Difference (actual − norm)"
+  },
+  "Qo‘shimcha izoh (hujjat oxirida)": {
+    "ru": "Дополнительное примечание (в конце документа)",
+    "en": "Additional note (at the end of the document)"
+  },
+  "Nima yetishmayapti?": {
+    "ru": "Чего не хватает?",
+    "en": "What is missing?"
+  },
+  "Yuklanmadi.": {
+    "ru": "Не удалось загрузить.",
+    "en": "Could not load."
+  },
+  "Buyurtmachi materiallarini qabul qilish akti (давальческие)": {
+    "ru": "Акт приёма-передачи давальческих материалов",
+    "en": "Acceptance certificate for customer-supplied materials"
+  },
+  "Buyurtmachi materiallari sarfi hisoboti (давальческие)": {
+    "ru": "Отчёт об использовании давальческих материалов",
+    "en": "Report on use of customer-supplied materials"
+  }
+}
