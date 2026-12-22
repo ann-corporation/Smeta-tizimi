@@ -84,11 +84,6 @@ class BitimViewModel @Inject constructor(@ApplicationContext app: Context, priva
     /** taqdimlar / murojaatlar / loyihachi native kabinetlari uchun: mavjud BFF (Bearer + step-up ApiClient ichida). */
     fun transport() = KTransport { path, method, body -> api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
 
-    /** Imzolangan veb sahifa (bir martalik bilet, bo'lmasa oddiy sahifa): chat qatorlari bilan bir xil qoida. */
-    fun ochVeb(biletYol: String, vebYol: String, och: (String) -> Unit) {
-        if (demo) { och(base.trimEnd('/') + vebYol); return }
-        viewModelScope.launch { och(SuhbatYol.imzoliUrl(api, biletYol, vebYol, base)) }
-    }
 }
 
 private val Context.til: String get() = resources.configuration.locales[0].language
@@ -124,6 +119,8 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, onKa
     val matn = remember(til) { bitimMatn(ctx) }
     val t: (String, Map<String, Any>) -> String = { k, p -> SiteI18n.t(k, til, p) }
     val kabinetlar = remember { QobiqBitim.kabinetlar() }
+    // Sayt sahifasi qobiq ichida ochiladi (tashqi brauzer emas).
+    val vebOch = uz.anncorp.smeta.feature.web.LocalVebOch.current
     LaunchedEffect(kompaniyaId, kabinet) { if (!vm.demo) ekran.ochish(kompaniyaId, kabinet) }
 
     // Native kabinet (hamma 13 bitim kabineti): shu ekran ichida ochiladi, «Orqaga» bitimga qaytaradi. Faqat nazorat/tekshiruv/jurnal/zakazchik/laboratoriya — onKabinet (KabinetScreen).
@@ -135,7 +132,7 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, onKa
         when (val n = BitimTab.nishon(k, nativIdlar)) {
             // QobiqIlova.BITIM_NATIV_HAMMASI: KABINET_NATIV (subpudrat/tender) va BITIM_KABINET_NATIV (taqdimlar/murojaatlar/loyihachi) shu ekran ichida; qolgani (5 ta) — onKabinet.
             is BitimTab.Nishon.Nativ -> if (n.ilovaId in KABINET_NATIV || n.ilovaId in BITIM_KABINET_NATIV) { if (kompaniyaId != null) nativKod = n.ilovaId } else onKabinet(n.ilovaId)
-            is BitimTab.Nishon.Veb -> vm.ochVeb(n.biletYol, n.vebYol) { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+            is BitimTab.Nishon.Veb -> vebOch(n.biletYol, SiteI18n.t(k.nom, til))
         }
     }
 
@@ -183,7 +180,7 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, onKa
         BackHandler { nativKod = null }
         if (nk in BITIM_KABINET_NATIV) {
             val kbFayl = uz.anncorp.smeta.core.ui.rememberKbFayl(kompaniyaId, vm.bff)
-            val bctx = remember(kompaniyaId, til, kbFayl) { BContext(vm.transport(), kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, til) }, fayl = kbFayl, openWeb = { sahifa -> kabinetlar.firstOrNull { it.sahifa == sahifa }?.let { k -> (BitimTab.nishon(k, emptySet()) as? BitimTab.Nishon.Veb)?.let { n -> vm.ochVeb(n.biletYol, n.vebYol) { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } } } }) }
+            val bctx = remember(kompaniyaId, til, kbFayl) { BContext(vm.transport(), kompaniyaId, { UUID.randomUUID().toString() }, { SiteI18n.t(it, til) }, fayl = kbFayl, openWeb = { sahifa -> kabinetlar.firstOrNull { it.sahifa == sahifa }?.let { k -> (BitimTab.nishon(k, emptySet()) as? BitimTab.Nishon.Veb)?.let { n -> vebOch(n.biletYol, SiteI18n.t(k.nom, til)) } } }) }
             Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
                 QButton(matn.orqaga, { nativKod = null }, modifier = Modifier.padding(8.dp), kind = QButtonKind.Ghost)
                 BitimKabinetEkran(nk, bctx)
@@ -219,6 +216,7 @@ fun BitimScreen(kompaniyaId: Long?, kabinet: String?, onOrqaga: () -> Unit, onKa
 private fun KabinetHost(kod: String, kompaniyaId: Long, vm: BitimViewModel, til: String, onOrqaga: () -> Unit) {
     val ctx = LocalContext.current
     val kabinetlar = remember { QobiqBitim.kabinetlar() }
+    val vebOch = uz.anncorp.smeta.feature.web.LocalVebOch.current
     // Bayonnoma (Excel): native (token tasdig'i -> yechish -> SAF saqlash -> Disk).
     val hujjatPl = remember(ctx) { uz.anncorp.smeta.feature.xodim.AndroidHujjatPlatforma(ctx, vm.bff) }
     val saqlash = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument(uz.anncorp.smeta.feature.xodim.XLSX_MIME)) { hujjatPl.natija(it) }
@@ -230,7 +228,7 @@ private fun KabinetHost(kod: String, kompaniyaId: Long, vm: BitimViewModel, til:
             t = { SiteI18n.t(it, til) }, nowEpochDay = { System.currentTimeMillis() / 86_400_000L }, newOp = { UUID.randomUUID().toString() },
             openWeb = { sahifa ->
                 kabinetlar.firstOrNull { it.kod == sahifa }?.let { k ->
-                    vm.ochVeb(QobiqBitim.biletYol(k), QobiqBitim.vebYol(k)) { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+                    vebOch(QobiqBitim.biletYol(k), SiteI18n.t(k.nom, til))
                 }
             },
             hujjat = uz.anncorp.qurai.ui.kadr.KadrHujjat.yarat(tr, kompaniyaId, { UUID.randomUUID().toString() }, hujjatPl),
