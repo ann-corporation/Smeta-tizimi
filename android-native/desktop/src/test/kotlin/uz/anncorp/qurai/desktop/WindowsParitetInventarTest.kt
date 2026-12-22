@@ -30,15 +30,26 @@ class WindowsParitetInventarTest {
     private fun jadval(): List<Triple<String, String, String>> = buildList {
         r.bolimlar.forEach { b -> add(Triple("Bo'lim (rels)", b.kod, if ("windows" in b.platforma) "NATIV" else "YOQ (faqat veb: ${b.kim})")) }
         listOf("Bugun", "Kutilmoqda", "Barcha obyektlar", "Obyekt sahifasi").forEach { add(Triple("Bosh oynasi", it, "NATIV")) }
-        add(Triple("Bosh oynasi", "Suhbat (chat)", "VEB"))
-        QobiqIlova.obyektSahifaTablari(Mod.ids).forEach { t -> add(Triple("Obyekt tabi", t.kod, if (t.sahifa.native) "NATIV" else t.sahifa.kalit.let { k -> QobiqNav.hal(k, Mod.ids, p = win).let(::tur) })) }
+        // The chat window, the «Bitimlar» tab and the two «+» dialogs are drawn by the Windows shell itself (WinNativ = what Shell.kt renders).
+        add(Triple("Bosh oynasi", "Suhbat (chat)", if (WinNativ.CHAT) "NATIV" else "VEB"))
+        QobiqIlova.obyektSahifaTablari(Mod.ids).forEach { t -> add(Triple("Obyekt tabi", t.kod, if (t.sahifa.native || t.kod in WinNativ.OBYEKT_TAB) "NATIV" else t.sahifa.kalit.let { k -> QobiqNav.hal(k, Mod.ids, p = win).let(::tur) })) }
         r.obyektSahifa.hujjatTugmalari.forEach { b -> add(Triple("Hujjat tugmasi", b.kod, tur(QobiqNav.hal(b.sahifa, Mod.ids, p = win)))) }
         AsbobKatalog.asboblar.forEach { a -> add(Triple("Asbob", a.id, tur(QobiqNav.asbobNishoni(a, Mod.ids, win)))) }
         QobiqIlova.barchaKalitlar().sorted().forEach { k -> add(Triple("Sahifa kaliti", k, tur(QobiqNav.hal(k, Mod.ids, p = win)))) }
         QobiqBitim.kabinetlar().forEach { k -> add(Triple("Bitim kabineti", k.kod, if (k.kod in QobiqIlova.BITIM_NATIV_HAMMASI) "NATIV" else "VEB")) }
         QobiqNav.menBolimlari().forEach { b -> add(Triple("Men", b.kod, if (QobiqNav.menAmal(b.kod, win) is QobiqNav.MenAmal.Veb) "VEB" else "NATIV")) }
         r.sozlamaBolimlari(QobiqKompaniya.QATLAM).forEach { b -> add(Triple("Kompaniya", b.kod, if (QobiqKompaniya.yol(b.kod) == QobiqKompaniya.Yol.NATIV) "NATIV" else "VEB")) }
-        QobiqNav.qoshish(Mod.ids, p = win).forEach { q -> add(Triple("«+»", q.kod, tur(q.nishon))) }
+        QobiqNav.qoshish(Mod.ids, p = win).forEach { q -> add(Triple("«+»", q.kod, if (q.kod in WinNativ.QOSHISH) "NATIV" else tur(q.nishon))) }
+    }
+
+    /** What the table calls a native object tab is exactly what the shell shows as a tab (same [WinNativ.obyektTablari] list), and nothing more. */
+    @Test fun nativ_obyekt_tablari_qobiqda_bor() {
+        val qobiqda = WinNativ.obyektTablari(Mod.ids).map { it.kod }
+        val jadvalda = jadval().filter { it.first == "Obyekt tabi" && it.third == "NATIV" }.map { it.second }
+        assertEquals(jadvalda, qobiqda)
+        // Every Windows-drawn tab / «+» item exists in the registry (no invented place).
+        assertTrue(WinNativ.OBYEKT_TAB.all { k -> QobiqIlova.obyektSahifaTablari(Mod.ids).any { it.kod == k } })
+        assertTrue(WinNativ.QOSHISH.all { k -> QobiqNav.qoshish(Mod.ids, p = win).any { it.kod == k } })
     }
 
     @Test fun inventar_yoziladi_va_hech_narsa_yoq_emas() {
