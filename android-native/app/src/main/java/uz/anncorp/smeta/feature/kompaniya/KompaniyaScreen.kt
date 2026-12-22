@@ -50,7 +50,6 @@ import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.QobiqKompaniya
 import uz.anncorp.smeta.core.suhbat.SuhbatYol
 import uz.anncorp.smeta.core.ui.WorkTopBar
-import uz.anncorp.smeta.feature.home.brauzerdaOch
 import uz.anncorp.smeta.feature.hub.uiLang
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -78,11 +77,6 @@ class KompaniyaViewModel @Inject constructor(val api: BffApi, work: WorkContext,
         if (permsFor == w.companyId) return
         permsFor = w.companyId; _perms.value = null
         viewModelScope.launch { _perms.value = runCatching { fetchPermissions(api, w.companyId) }.getOrNull() }
-    }
-
-    /** One-time ticket page of the site for the few things that stay there (data export, invitations by login, company invitations). */
-    fun ochVeb(kod: String, och: (String) -> Unit) {
-        viewModelScope.launch { och(SuhbatYol.imzoliUrl(api, QobiqKompaniya.BILET_YOL, QobiqKompaniya.vebYol(kod), BuildConfig.API_BASE_URL)) }
     }
 }
 
@@ -113,6 +107,9 @@ fun KompaniyaScreen(onBack: () -> Unit, vm: KompaniyaViewModel = hiltViewModel()
         }
         qayta?.invoke(f)
     }
+    // Saytda qoladigan bir nechta narsa (ma'lumot eksporti, login bilan taklif): sayt sahifasi qobiq ichida.
+    val vebOch = uz.anncorp.smeta.feature.web.LocalVebOch.current
+    val kompVeb: () -> Unit = { vebOch(QobiqKompaniya.BILET_YOL, SiteI18n.t("Kompaniya", lang)) }
     val ctx = remember(w?.companyId, lang) {
         w?.let { p ->
             val tr = KTransport { path, method, body -> vm.api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
@@ -120,7 +117,7 @@ fun KompaniyaScreen(onBack: () -> Unit, vm: KompaniyaViewModel = hiltViewModel()
                 api = KompaniyaApi(tr, p.companyId) { UUID.randomUUID().toString() }, kompaniyaNom = p.nom,
                 direktor = QobiqKompaniya.direktor(p), admin = QobiqKompaniya.admin(p),
                 t = { SiteI18n.t(it, lang) }, nowEpochDay = { System.currentTimeMillis() / 86_400_000L },
-                openWeb = { kod -> vm.ochVeb(kod) { appCtx.brauzerdaOch(it) } },
+                openWeb = { _ -> kompVeb() },
                 saytManzil = BuildConfig.API_BASE_URL,
                 tasodifiy = { n -> ByteArray(n).also { rnd.nextBytes(it) } },
                 logoTanla = { qayta -> logoQayta = qayta; logoTanlagich.launch("image/*") },
@@ -143,7 +140,7 @@ fun KompaniyaScreen(onBack: () -> Unit, vm: KompaniyaViewModel = hiltViewModel()
                     faol.izoh?.let { QHint(SiteI18n.t(it, lang)) }
                     when (QobiqKompaniya.yol(faol.kod)) {
                         QobiqKompaniya.Yol.NATIV -> KompaniyaBolimi(faol.kod, ctx)
-                        QobiqKompaniya.Yol.VEB -> { QHint(SiteI18n.t("Bu bo'lim saytda ochiladi (kirishingiz saqlanadi)", lang)); uz.anncorp.qurai.ui.components.QButton(SiteI18n.t("Saytda ochish", lang), { vm.ochVeb(faol.kod) { appCtx.brauzerdaOch(it) } }) }
+                        QobiqKompaniya.Yol.VEB -> { QHint(SiteI18n.t(uz.anncorp.smeta.core.qobiq.QobiqVeb.TASHQI_MATN, lang)); uz.anncorp.qurai.ui.components.QButton(SiteI18n.t(uz.anncorp.smeta.core.qobiq.QobiqVeb.TASHQI_TUGMA, lang), { kompVeb() }) }
                     }
                 }
             }

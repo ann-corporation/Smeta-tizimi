@@ -17,11 +17,6 @@ class Prefs(private val sp: SharedPreferences) : PicksStore, WorkspaceCache {
     private val _company = MutableStateFlow(sp.getLong(KEY_COMPANY, -1L).takeIf { it > 0 })
     val selectedCompany: StateFlow<Long?> = _company.asStateFlow()
 
-    /** Telegram-like shell (Variant A, like the site's `/q`) is the default; Profil keeps the switch back to the classic bottom bar (an explicit choice is kept). */
-    private val _qobiq = MutableStateFlow(sp.getBoolean(KEY_QOBIQ, true))
-    val qobiq: StateFlow<Boolean> = _qobiq.asStateFlow()
-    fun setQobiq(on: Boolean) { sp.edit().putBoolean(KEY_QOBIQ, on).apply(); _qobiq.value = on }
-
     fun setTheme(mode: ThemeMode) { sp.edit().putString(KEY_THEME, mode.name).apply(); _theme.value = mode }
     fun selectCompany(id: Long) { sp.edit().putLong(KEY_COMPANY, id).apply(); _company.value = id }
     fun clearCompany() { sp.edit().remove(KEY_COMPANY).apply(); _company.value = null }
@@ -73,7 +68,6 @@ class Prefs(private val sp: SharedPreferences) : PicksStore, WorkspaceCache {
 
     private companion object {
         const val KEY_THEME = "theme"
-        const val KEY_QOBIQ = "qobiq_shell"
         const val KEY_COMPANY = "company"
         const val KEY_PICKS = "picks:"
         const val KEY_WS = "ws:"
