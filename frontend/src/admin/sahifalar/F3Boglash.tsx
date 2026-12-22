@@ -64,7 +64,7 @@ function Tafsil({ kompaniyaId, obyektNom }: { kompaniyaId: number; obyektNom: (i
   );
 }
 
-function F3Qator({ q, kompaniyaId, obyektNom, yangila }: { q: F3Boglanmagan; kompaniyaId: number; obyektNom: (id: number) => string | null; yangila: () => Promise<void> }) {
+function F3Qator({ q, kompaniyaId, obyektNom, yangila }: { q: F3Boglanmagan; kompaniyaId: number; obyektNom: (id: number) => string | null; yangila(): Promise<void> }) {
   const [tanlov, setTanlov] = useState<Set<string>>(() => new Set(q.taklif));
   const [band, setBand] = useState(false);
   const [xato, setXato] = useState('');
