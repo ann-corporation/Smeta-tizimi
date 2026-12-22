@@ -14,6 +14,7 @@ export type HujjatKalit =
   | 'nuqson_dalolatnoma' | 'namuna_akti' | 'taklif_solishtirma'
   | 'akt_sverka' | 'naryad' | 'ish_haqi_vedomost' | 'kalendar_reja'
   | 'shartnoma'
+  | 'tolov_topshiriqnoma' | 'shartnoma_ds' | 'zamena_akti' | 'bajarilmadi_akti' | 'esm7' | 'sotuv_akt'
   | 'm4' | 'm11' | 'm15' | 'spisaniya_akti' | 'buyurtma';
 
 /** Tomon rollari (t2_yonalish / hujjat-aylanish zanjir kalitlari bilan bir xil). */

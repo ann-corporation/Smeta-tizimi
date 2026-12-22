@@ -315,6 +315,11 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   /* ---- Boshqa ---- */
   y('boshqa', 'boshqa', 'Boshqa hujjat', 'Прочий документ', 'Other document'),
   y('foto_dalil', 'boshqa', 'Foto / video dalil', 'Фото / видео подтверждение', 'Photo / video evidence'),
+  /* ---- Hodisa → hujjat (22.12.2026: har amal rasmiy hujjat qoldiradi) ---- */
+  y('zamena_akti', 'loyiha', 'Material / ish zamena akti', 'Акт замены материала (работы)', 'Replacement act'),
+  y('bajarilmadi_akti', 'ijro', 'Bajarilmaganlik akti (talab asosi)', 'Акт о невыполнении работ', 'Non-performance act'),
+  y('esm7', 'texnika', 'Mashina ishlari spravkasi (ESM-7)', 'Справка о работах машин и механизмов (ЭСМ-7)', 'Machinery services statement (ESM-7)'),
+  y('sotuv_akt', 'topshirish', 'Qabul-topshirish akti (sotuv)', 'Акт приёма-передачи (продажа)', 'Handover act (sale)'),
   y('skan_nusxa', 'boshqa', 'Skan nusxa (turi noma’lum)', 'Скан-копия (тип неизвестен)', 'Scanned copy (type unknown)'),
 ];
 
