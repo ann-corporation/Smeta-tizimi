@@ -24,9 +24,6 @@
   "Qoldiq = kirim − chiqim: mos": { "ru": "Остаток = приход − расход: сходится", "en": "Balance = in − out: matches" },
   "Qoldiq = kirim − chiqim: nomoslik bor": { "ru": "Остаток = приход − расход: есть расхождение", "en": "Balance = in − out: mismatch found" },
   "Oxirgi kirim yozuvi 7 kundan eski yoki yo‘q.": { "ru": "Последняя запись прихода старше 7 дней или отсутствует.", "en": "The last receipt entry is older than 7 days or missing." },
-<<<<<<< HEAD
-  "Provodkasiz eski hujjatlar": { "ru": "Старые документы без проведения", "en": "Old documents not posted" }
-=======
   "Provodkasiz eski hujjatlar": { "ru": "Старые документы без проведения", "en": "Old documents not posted" },
   "Mavjud emas: ustun yo‘q": { "ru": "Недоступно: нет столбца", "en": "Not available: column missing" },
   "Narx va obyekt bo‘yicha tekshiruv mavjud emas: bu fayl ustunlari yo‘q.": { "ru": "Проверка цены и объекта недоступна: в этом файле нет таких столбцов.", "en": "Price and object check not available: this file has no such columns." },
@@ -53,5 +50,4 @@
   "Bir STIR — bir necha nom": { "ru": "Один ИНН — несколько названий", "en": "One tax ID — several names" },
   "Bir nom — bir necha STIR": { "ru": "Одно название — несколько ИНН", "en": "One name — several tax IDs" },
   "STIR noto‘g‘ri uzunlikda": { "ru": "ИНН неверной длины", "en": "Tax ID has the wrong length" }
->>>>>>> origin/main
 }
