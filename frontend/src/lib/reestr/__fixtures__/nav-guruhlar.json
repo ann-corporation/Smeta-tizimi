@@ -252,6 +252,18 @@
               "fakt.write",
               "fakt.read+self.work.write"
             ]
+          },
+          {
+            "yol": "/admin/maydon",
+            "ilova": "ff",
+            "nom": "Qurilish maydoni",
+            "ruxsat": [
+              "control.company.read",
+              "fakt.write",
+              "fakt.read+self.work.write",
+              "project.write",
+              "object.write"
+            ]
           }
         ]
       },

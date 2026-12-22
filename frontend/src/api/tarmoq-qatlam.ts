@@ -19,7 +19,41 @@ export const SAHIFA_ALMASHDI = 'SAHIFA_ALMASHDI';
 export const sahifaAlmashdiMi = (e: unknown): boolean => e instanceof DOMException && e.name === 'AbortError' && e.message === SAHIFA_ALMASHDI;
 
 export const SB_PARALLEL = 6;
+/**
+ * Ustuvor o'qish (2026-12-22, F2 tayyorlash 15 s skelet): sahifaning ASOSIY ma'lumoti (masalan smeta daraxti + holat) shu sarlavha
+ * bilan yuboriladi — navbatda ikkinchi darajali o'qishlardan OLDIN turadi va band bo'lsa ham qo'shimcha joy oladi (sekin yon panellar
+ * asosiy jadvalni kutdirmaydi). Sarlavha serverga YUBORILMAYDI (qatlam olib tashlaydi). Qatlam o'rnatilmagan bo'lsa — zararsiz sarlavha.
+ */
+export const USTUVOR_SARLAVHA = 'X-Qurai-Ustuvor';
+export const SB_USTUVOR_QOSHIMCHA = 2;
 export const GET_KESH_MS = 10_000;
+/** Server keshidan O'QIYDIGAN POST yo'llari (yozish emas): kesh/tinglovchilar tozalanmaydi. */
+const OQISH_POST = new Set(['kesh']);
+
+/**
+ * Yozishdan keyin tozalanadigan mijoz keshlari (og'ir RPC keshi va h.k.): har yozish (`/api/sb-yoz`, boshqa POST) YUBORILGANDA va
+ * JAVOB KELGANDA chaqiriladi — yozishdan keyingi o'qish hech qachon eski javobni olmaydi. Qaytaradi: obunani bekor qilish.
+ */
+const yozishTinglovchilar = new Set<() => void>();
+export function yozishniKuzat(fn: () => void): () => void {
+  yozishTinglovchilar.add(fn);
+  return () => { yozishTinglovchilar.delete(fn); };
+}
+function yozildi(): void {
+  for (const fn of yozishTinglovchilar) { try { fn(); } catch { /* tinglovchi xatosi yozishni to'smaydi */ } }
+}
+const sarlavhaBor = (h: HeadersInit | undefined, nom: string): boolean => {
+  if (!h) return false;
+  if (typeof Headers !== 'undefined' && h instanceof Headers) return h.has(nom);
+  if (Array.isArray(h)) return h.some(([k]) => k.toLowerCase() === nom.toLowerCase());
+  return Object.keys(h).some((k) => k.toLowerCase() === nom.toLowerCase());
+};
+const sarlavhasiz = (h: HeadersInit | undefined, nom: string): HeadersInit | undefined => {
+  if (!h) return h;
+  if (typeof Headers !== 'undefined' && h instanceof Headers) { const n = new Headers(h); n.delete(nom); return n; }
+  if (Array.isArray(h)) return h.filter(([k]) => k.toLowerCase() !== nom.toLowerCase());
+  return Object.fromEntries(Object.entries(h).filter(([k]) => k.toLowerCase() !== nom.toLowerCase()));
+};
 /** Birlashgan so'rovning oxirgi tinglovchisi ketgach, haqiqiy uzishdan oldingi imkon (yangi sahifa xuddi shu so'rovni so'rashi mumkin). */
 export const UZISH_KUTISH_MS = 60;
 
@@ -47,6 +81,8 @@ type SbYozuv = {
   kalit: string; init: RequestInit; input: RequestInfo | URL;
   ctl: AbortController; tinglovchilar: Set<Obuna>; promise: Promise<Response>;
   boshlandi: boolean; tugadi: boolean; uzishTaymer?: ReturnType<typeof setTimeout>;
+  /** Asosiy (ustuvor) o'qish: navbatda oldinda, qo'shimcha joy bilan. */
+  ustuvor: boolean;
   ishga: () => void;
 };
 
@@ -71,20 +107,28 @@ export function qatlamYarat(asl: typeof fetch, joriyOrigin: () => string = () =>
   }
 
   function navbatniSur(): void {
-    while (faol < SB_PARALLEL && navbat.length) {
-      const y = navbat.shift()!;
-      if (y.tugadi || y.ctl.signal.aborted || y.tinglovchilar.size === 0) continue;
-      y.ishga();
+    for (;;) {
+      // Yaroqsizlar (tugagan, uzilgan, tinglovchisiz) navbatdan chiqariladi.
+      for (let i = navbat.length - 1; i >= 0; i--) {
+        const y = navbat[i];
+        if (y.tugadi || y.ctl.signal.aborted || y.tinglovchilar.size === 0) navbat.splice(i, 1);
+      }
+      if (!navbat.length) return;
+      // Ustuvor (asosiy) o'qish — birinchi, oddiy chegaradan tashqari SB_USTUVOR_QOSHIMCHA joy bilan; qolgani FIFO.
+      const u = navbat.findIndex((y) => y.ustuvor);
+      if (u >= 0 && faol < SB_PARALLEL + SB_USTUVOR_QOSHIMCHA) { navbat.splice(u, 1)[0].ishga(); continue; }
+      if (faol >= SB_PARALLEL) return;
+      navbat.shift()!.ishga();
     }
   }
 
-  function sbYozuvQur(kalit: string, input: RequestInfo | URL, init: RequestInit): SbYozuv {
+  function sbYozuvQur(kalit: string, input: RequestInfo | URL, init: RequestInit, ustuvor = false): SbYozuv {
     const ctl = new AbortController();
     let hal!: (r: Response) => void; let rad!: (e: unknown) => void;
     const promise = new Promise<Response>((a, b) => { hal = a; rad = b; });
     promise.catch(() => undefined); // tinglovchisiz qolsa «unhandled» bo'lmasin
     const y: SbYozuv = {
-      kalit, init, input, ctl, tinglovchilar: new Set(), promise, boshlandi: false, tugadi: false,
+      kalit, init, input, ctl, tinglovchilar: new Set(), promise, boshlandi: false, tugadi: false, ustuvor,
       ishga: () => {
         y.boshlandi = true; faol++; stat.tarmoq++;
         stat.parallelMax = Math.max(stat.parallelMax, faol);
@@ -98,13 +142,15 @@ export function qatlamYarat(asl: typeof fetch, joriyOrigin: () => string = () =>
     return y;
   }
 
-  function sbChaqir(input: RequestInfo | URL, init: RequestInit, kalit: string, sahifaBogli: boolean): Promise<Response> {
+  function sbChaqir(input: RequestInfo | URL, init: RequestInit, kalit: string, sahifaBogli: boolean, ustuvor = false): Promise<Response> {
     let y = sbBirlashgan.get(kalit);
     if (y && !y.tugadi && !y.ctl.signal.aborted) {
       stat.birlashdi++;
+      if (ustuvor) y.ustuvor = true; // navbatdagi oddiy so'rovni asosiy o'qish so'rasa — u ham oldinga o'tadi
+
       if (y.uzishTaymer) { clearTimeout(y.uzishTaymer); y.uzishTaymer = undefined; }
     } else {
-      y = sbYozuvQur(kalit, input, init);
+      y = sbYozuvQur(kalit, input, init, ustuvor);
       sbBirlashgan.set(kalit, y);
       navbat.push(y);
       stat.navbatdaMax = Math.max(stat.navbatdaMax, navbat.length);
@@ -199,9 +245,18 @@ export function qatlamYarat(asl: typeof fetch, joriyOrigin: () => string = () =>
           umumiy = (typeof b.soro === 'string' && UMUMIY_SORO.has(b.soro)) || (typeof b.jadval === 'string' && UMUMIY_JADVAL.has(b.jadval));
         } catch { /* tanasi JSON emas — oddiy so'rov */ }
         stat.chaqiruv++;
-        return sbChaqir(input, init, init.body, !umumiy);
+        const ustuvor = sarlavhaBor(init.headers, USTUVOR_SARLAVHA);
+        const toza = ustuvor ? { ...init, headers: sarlavhasiz(init.headers, USTUVOR_SARLAVHA) } : init;
+        return sbChaqir(input, toza, init.body, !umumiy, ustuvor);
       }
-      if (metod !== 'HEAD' && metod !== 'OPTIONS' && yol !== 'sb') tozalaGet();
+      if (metod !== 'HEAD' && metod !== 'OPTIONS' && yol !== 'sb') {
+        tozalaGet(); // avvalgidek: har qanday sb bo'lmagan yozuv GET keshini tozalaydi
+        if (OQISH_POST.has(yol)) return asl(input, init);
+        yozildi();
+        const p = asl(input, init);
+        p.then(yozildi, yozildi);
+        return p;
+      }
     } catch { /* qatlam xatosi so'rovni to'smasin */ }
     return asl(input, init);
   }) as typeof fetch;
