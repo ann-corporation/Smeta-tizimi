@@ -4,7 +4,7 @@ import { onRequestGet, onRequestPost } from './ombor-ovoz';
 import { imzola, type Sess } from '../_shared/auth';
 import { vakolatKeshTozala } from '../_shared/role-authority';
 /* Telemetriya (t2_ai_telemetriya_yoz_v1) tashqi provayder chaqiruvi emas - sanashda hisobga olinmaydi. */
-const prov=(f:{mock:{calls:unknown[][]}})=>f.mock.calls.filter(c=>!String(c[0]).includes('t2_ai_telemetriya_yoz_v1'));
+const prov=(f:{mock:{calls:unknown[][]}})=>f.mock.calls.filter(c=>!/t2_ai_telemetriya_yoz_v1|t2_ai_ochirgich_holat_v1/.test(String(c[0])));
 const env={SUPABASE_URL:'https://synthetic.supabase.co',SUPABASE_KEY:'synthetic-service',SESSIYA_KALIT:'k'.repeat(32),ELEVENLABS_API_KEY:'synthetic-provider-secret',ELEVENLABS_COMPANY_IDS:'123'};
 type TestEnv=Omit<typeof env,'ELEVENLABS_API_KEY'|'ELEVENLABS_COMPANY_IDS'>&{ELEVENLABS_API_KEY?:string;ELEVENLABS_COMPANY_IDS?:string};
 const session:Sess={rol:'pto',exp:Date.now()+600000,jti:'synthetic',foydalanuvchi_id:183,kompaniyalar:[{kompaniya_id:123,rol:'pto'}],permissionsByCompany:{123:['document.write']}};

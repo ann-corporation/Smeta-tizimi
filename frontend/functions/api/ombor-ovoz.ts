@@ -2,6 +2,7 @@ import { tekshir, type Sess } from '../_shared/auth';
 import { cachedAuthority, yopiqModul } from '../_shared/permission-policy';
 import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob } from '../_shared/role-authority';
 import { telemetriyaYoz } from '../_shared/ai-telemetriya';
+import { aiOchirgichRad } from '../_shared/ai-ochirgich';
 
 type Env = { SUPABASE_URL: string; SUPABASE_KEY: string; SESSIYA_KALIT: string; ELEVENLABS_API_KEY?: string; ELEVENLABS_COMPANY_IDS?: string; AI?: { run: (model: string, input: Record<string, unknown>) => Promise<unknown> } };
 type Context = Parameters<PagesFunction<Env>>[0];
@@ -104,6 +105,8 @@ async function ovozPost(ctx: Context, meta: Meta): Promise<Response> {
   try {form=/application\/json/i.test(ctx.request.headers.get('Content-Type')??'')?await jsonForm(ctx.request):await multipart(ctx.request);}catch{return fail('AUDIO_FORM_REQUIRED',400);}
   if(form instanceof Response)return form;
   const denied=access(session,Number(form.get('kompaniya_id')));if(denied)return denied;
+  // AI o'chirgich: ovoz → matn ham pullik provayder; sarf_tekshir'dan o'tmaydi, shuning uchun ~1 daqiqa keshlangan alohida tekshiruv (o'qib bo'lmasa — avvalgidek ishlaydi).
+  const ochiq=await aiOchirgichRad(ctx.env,Number(session.foydalanuvchi_id),Number(form.get('kompaniya_id')));if(ochiq)return ochiq;
   // ElevenLabs sozlangan va kompaniya ruxsat etilgan bo'lsa — u; aks holda Cloudflare Workers AI (Whisper); ikkalasi yo'q bo'lsa — eski xato kodi.
   const scope=providerScope(ctx.env,Number(form.get('kompaniya_id')));if(scope&&!ctx.env.AI)return scope;
   meta.actor=Number(session.foydalanuvchi_id);meta.kid=Number(form.get('kompaniya_id'));meta.model=scope?'whisper-large-v3-turbo':'elevenlabs-scribe_v2';
