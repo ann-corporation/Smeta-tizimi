@@ -64,7 +64,7 @@ private fun Yuk.ui(): QBitimYuk = when (this) { Yuk.YUKLANMOQDA -> QBitimYuk.Yuk
  * xabar yozish, 13 kabinet tabi). Hamma narsa mavjud `/api/bitim` orqali; yozish faqat onlayn. Kabinetning o'z ekrani bo'lsa native ochiladi ([onNativ]), bo'lmasa imzolangan veb.
  */
 @Composable
-fun BitimBolim(sv: Services, kompaniyaId: Long?, kabinet: String?, tick: Int, onNativ: (String) -> Unit, onOrqaga: () -> Unit) {
+fun BitimBolim(sv: Services, kompaniyaId: Long?, kabinet: String?, tick: Int, onNativ: (String) -> Unit, onOrqaga: () -> Unit, bitimId: Long? = null) {
     val scope = rememberCoroutineScope()
     val ekran = remember(sv) { BitimEkran(BitimKlient(sv.api), scope) }
     val h by ekran.holat.collectAsState()
@@ -72,7 +72,8 @@ fun BitimBolim(sv: Services, kompaniyaId: Long?, kabinet: String?, tick: Int, on
     val matn = remember(lang) { bitimMatn(lang) }
     val t: (String, Map<String, Any>) -> String = { k, p -> SiteI18n.t(k, lang, p) }
     val kabinetlar = remember { QobiqBitim.kabinetlar() }
-    LaunchedEffect(sv, kompaniyaId, kabinet) { if (!sv.demo) ekran.ochish(kompaniyaId, kabinet) }
+    // [bitimId]: opened from the object page «Bitimlar» tab («Suhbat» on a deal card) — the site's `/q/bitim/<id>`.
+    LaunchedEffect(sv, kompaniyaId, kabinet, bitimId) { if (!sv.demo) ekran.ochish(kompaniyaId, kabinet, bitimId) }
     var eskiTick by remember { mutableStateOf(tick) }
     LaunchedEffect(tick) { if (tick != eskiTick) { eskiTick = tick; if (!sv.demo) ekran.yangila() } }
 
