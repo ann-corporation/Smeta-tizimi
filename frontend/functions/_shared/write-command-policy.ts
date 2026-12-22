@@ -44,6 +44,9 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   hr_tuzatma_qaror_v1: 'payroll.write',
   hr_oylik_v1: 'payroll.write',
   hr_kpi_qoida_saqla_v1: 'payroll.write',
+  /* Mehnat muhofazasi (20270212011100): mehnat_muhofaza roli document.write ga ega; RPC a'zolik + ruxsatni yana tekshiradi. */
+  hse_instruktaj_yoz_v1: 'document.write',
+  hse_instruktaj_bekor_v1: 'document.write',
   bux_boshlash_v1: 'financial.write',
   bux_hisob_saqla_v1: 'financial.write',
   bux_moslik_saqla_v1: 'financial.write',
