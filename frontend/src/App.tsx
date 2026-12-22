@@ -72,6 +72,8 @@ const BozorSorov = lazy(() => import('./admin/bozor/BozorSorov'));
 const BozorKabinet = lazy(() => import('./admin/bozor/BozorKabinet'));
 const BozorModeratsiya = lazy(() => import('./admin/bozor/BozorModeratsiya'));
 const HaydovchiSahifa = lazy(() => import('./admin/yuk-tashish/HaydovchiSahifa'));
+const ReysHujjatlari = lazy(() => import('./admin/yuk-tashish/ReysHujjatlari'));
+const YukDispetcher = lazy(() => import('./admin/yuk-tashish/Dispetcher'));
 const YukOchiq = lazy(() => import('./admin/yuk-tashish/YukOchiq'));
 const TestTolov     = lazy(() => import('./test02/TestTolov'));
 const TestFaktura   = lazy(() => import('./test02/TestFaktura'));
@@ -124,6 +126,7 @@ const LabKabinet = lazy(() => import('./admin/laboratoriya/LabKabinet'));
 const ChizmaReestri = lazy(() => import('./admin/loyihachi/ChizmaReestri'));
 const LoyihaSmetaFakt = lazy(() => import('./admin/sahifalar/LoyihaSmetaFakt'));
 const Solishtiruv = lazy(() => import('./admin/sahifalar/Solishtiruv'));
+const QurilishMaydoni = lazy(() => import('./admin/quruvchi/QurilishMaydoni'));
 const LoyihachiBugun = lazy(() => import('./admin/loyihachi/LoyihachiBugun'));
 const HujjatAylanish = lazy(() => import('./admin/zakazchik/HujjatAylanish'));
 const NarxDalil = lazy(() => import('./admin/sahifalar/NarxDalil'));
@@ -238,6 +241,8 @@ export default function App() {
             {/* 2026-11-12 (P2): «Fakt» bandida ikki tab — Fakt kiritish va Foto-dalil (URL'lar o'zgarmagan). */}
             <Route path="fakt" element={<FaktNative />} />
             <Route path="foto" element={<Suspense fallback={<SahifaYuklanmoqda />}><FotoLenta /></Suspense>} />
+            {/* 2026-12-22: «Qurilish maydoni» — Fakt bandida uchinchi tab (bugun, brigada, texnika, kirish nazorati, ijro, remarklar, hafta). */}
+            <Route path="maydon" element={<Suspense fallback={<SahifaYuklanmoqda />}><QurilishMaydoni /></Suspense>} />
             {/* 2026-12-14: «Ta'minot va sklad» bandida ikki tab — Ta'minot va sklad (zayavkalar shu yerda; eski /admin/zayavka yo'naltiriladi) va Xarid navbati. */}
             <Route path="logistika" element={<WrapperLogistika />} />
             <Route path="xarid" element={<Xarid />} />
@@ -270,6 +275,8 @@ export default function App() {
             <Route path="mutaxassis" element={<Suspense fallback={<SahifaYuklanmoqda />}><Mutaxassis /></Suspense>} />
             <Route path="yuk-birjasi" element={<Suspense fallback={<SahifaYuklanmoqda />}><YukBirjasiSahifa /></Suspense>} />
             <Route path="haydovchi" element={<Suspense fallback={<SahifaYuklanmoqda />}><HaydovchiSahifa /></Suspense>} />
+            <Route path="yuk-reys" element={<Suspense fallback={<SahifaYuklanmoqda />}><ReysHujjatlari /></Suspense>} />
+            <Route path="yuk-dispetcher" element={<Suspense fallback={<SahifaYuklanmoqda />}><YukDispetcher /></Suspense>} />
             <Route path="buxgalteriya" element={<Suspense fallback={<SahifaYuklanmoqda />}><Buxgalteriya /></Suspense>} />
             <Route path="nakrutka" element={<NakrutkaNative />} />
             <Route path="narx-manbalari" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxManbalari /></Suspense>} />

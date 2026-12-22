@@ -63,6 +63,7 @@ import { taqdimlarOl, type TaqdimHolat } from '../api/t2-tomon';
 import { aosrTaqdimHolatlari } from '../lib/aosr-yuborilgan';
 import { AosrFotoBiriktir } from '../admin/nazorat/AosrFotoBiriktir';
 import { AosrImzoPanel } from './AosrImzoPanel';
+import { AosrToliqlik } from './AosrToliqlik';
 import { useSahifaKontekst } from '../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../lib/jarvis/sahifa-kontekst';
 import { AiSon } from '../umumiy/ui/AiKorsatkich';
@@ -456,7 +457,13 @@ export default function TestAosr() {
         const tk = await hujjatTokenBilan({ kompaniyaId, bytes: r.xlsx, hujjat: 'AOSR', sabab: `АОСР PDF (шаблон) № ${a.raqam ?? ''} · ${a.obyekt ?? ''}`, obyekt: obyektId ?? undefined }, () => {
           downloadBlob(r.pdf, r.faylNomi, 'application/pdf');
         });
-        if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
+        if (!tk.ok) { toast(tk.xabar, 'danger'); return; }
+        if (tk.xabar) toast(tk.xabar, 'ok');
+        /* Shablon PDF ham aktga biriktiriladi: aks holda aktda «fayl yo'q» bo'lib qolar edi. «Sanasiz» nusxa biriktirilmaydi. */
+        if (!sanasiz) {
+          const s = await aosrFaylniSaqla({ kompaniyaId, aosrId: a.id, fayl: new File([r.pdf as BlobPart], r.faylNomi, { type: 'application/pdf' }), tur: 'pdf' });
+          if (s.ok) yukla(); else toast(t('PDF yuklab olindi, lekin aktga biriktirilmadi: {x}', { x: s.xato }), 'warn');
+        }
         return;
       }
       const bytes = await shablonBaytlari(a, logo);
@@ -723,6 +730,16 @@ export default function TestAosr() {
           <AosrZanjir kompaniyaId={kompaniyaId} obyektId={obyektId} coverage={coverage} qatorMeta={qatorMeta} tanlangan={belgilangan} aktlar={aktlar}
             onYopish={() => setZanjirOchiq(false)} onTayyor={() => { setZanjirOchiq(false); yukla(); }} />
         )}
+        {varaq === 'akt' && !yuklanmoqda && kompaniyaId && obyektId && (
+          <AosrToliqlik kompaniyaId={kompaniyaId} obyektId={obyektId} aktlar={aktlar} onYangila={yukla}
+            onOch={(x) => setForma({ ...x, komissiya: Array.isArray(x.komissiya) ? x.komissiya : [], holat: x.holat === 'bekor' ? 'yangi' : x.holat })}
+            amallar={(a) => <>
+              <button type="button" onClick={() => void pdf(a)} className="fz-btn fz-btn--sm"><FileText /> {t('PDF')}</button>
+              <AosrSkanTugma kompaniyaId={kompaniyaId} aosrId={a.id} onTayyor={yukla} />
+              {a.holat === 'yangi' && <ZakazchigaYuborish kompaniyaId={kompaniyaId} aktId={a.id} resurs="aosr" kamchiliklar={(sifat.get(a.id) ?? []).map((x) => AKT_SIFAT_NOM[x])} onYuborildi={yukla} />}
+            </>} />
+        )}
+
         {yashirinAktsiz > 0 && varaq === 'akt' && (
           <p className="text-[11.5px] text-text-mute">{t('F2 bloklanmaydi — АОСР yo‘qligi faqat ogohlantirish.')}</p>
         )}

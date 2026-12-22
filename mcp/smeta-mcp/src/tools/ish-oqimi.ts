@@ -236,7 +236,7 @@ export const f2QoralamaYarat = tool({
   nom: 'f2_qoralama_yarat',
   tavsif: 'Fakt qoldig\'idan (t2_qator_holat.f2_mumkin_hajm ≠ 0 — MINUS qatorlar («normaga keltirish») ham, manfiy hajm bilan; faol versiya, faol «bajarilmadi» belgisiz) bir yoki ko\'p obyekt uchun F2 QORALAMA (t2_akt_yarat_v2, manba frontend_v2). '
     + 'Ish (bl) — narxsiz; resurs narxi = smeta narxi yoki `narx_override` {qator_id:{narx,manba}}; narxi yo\'q resurs — avto narxsiz (tasdiqdan oldin narx kerak). '
-    + '`chang_pul` — ish+resurslari ma\'lum qiymati shundan kam bo\'lsa tashlanadi. Obyektda ochiq F2 qoralama bo\'lsa — o\'tkaziladi (`majburiy:true` — baribir). '
+    + '`chang_pul` — ish+resurslari ma\'lum qiymati shundan kam bo\'lsa tashlanadi. Obyektda ochiq F2 qoralama bo\'lsa — o\'tkaziladi (`majburiy:true` — baribir, lekin faqat BOSHQA oy uchun: bir oyda ikkinchi F-2 ni server F2_OY_HUJJAT_BOR bilan rad etadi). '
     + 'Javob: har obyekt qator soni, summa ustamasiz/ustamali/QQS bilan, namuna. Masalan: {obyekt_idlar:[11,12], oy:"2026-10"} → keyin dry_run:false.',
   kirish: {
     obyekt_idlar: obyektlarS, oy: oyS, raqam: z.string().max(100).optional().describe('F2 raqami (hamma obyektga bir xil)'),

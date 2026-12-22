@@ -32,6 +32,11 @@ class SuhbatXabarlarTest {
         assertEquals("""{"amal":"sozlama_yoz","sozlama":{"rasm":{"m":"hamma"}}}""", SuhbatSorov.sozlamaYoz("rasm", SuhbatQoida("hamma")).toString())
     }
 
+    @Test fun blok_va_kontakt_tanasi() {
+        assertEquals("""{"amal":"blok","id":7,"yoq":true}""", SuhbatSorov.blok(7, true).toString())
+        assertEquals("""{"amal":"kontakt","id":7,"yoq":false}""", SuhbatSorov.kontakt(7, false).toString())
+    }
+
     @Test fun xabarlar_seq_boyicha_birlashadi() {
         val a = SuhbatOynaMantiq.xabarQosh(listOf(x(3), x(1)), listOf(x(2), x(3, matn = "tahrir")))
         assertEquals(listOf(1L, 2L, 3L), a.map { it.seq })
