@@ -60,6 +60,8 @@ describe('guruhlar haqiqiy mavzulardan', () => {
   it('har haqiqiy mavzu aynan bitta guruhga tushadi', () => {
     for (const m of HAQIQIY_MAVZULAR) {
       const mos = GURUH_KODLARI.filter((g) => GURUHLAR[g].prefikslar.some((p) => m.startsWith(p)));
+      // Xavfsizlik xabari hech bir guruhda emas: uni o'chirib bo'lmaydi va tinch soat ham ushlamaydi.
+      if (tinchSoatniOtkazadi(m)) { expect(mos, m).toHaveLength(0); expect(mavzuGuruhi(m)).toBeNull(); continue; }
       expect(mos, m).toHaveLength(1);
       expect(mavzuGuruhi(m)).toBe(mos[0]);
     }
@@ -107,7 +109,9 @@ describe('qaror', () => {
     }
     expect(qarorChiqar({ mavzu: 'hujjat.xat_keldi', parametrlar: { hozir_kutilmoqda: true } }, 'telegram', S, kecha)).toEqual({ amal: 'yubor' });
     expect(tinchSoatniOtkazadi('hujjat.xat_keldi', { hozir_kutilmoqda: 'true' })).toBe(false);
-    for (const m of HAQIQIY_MAVZULAR) expect(tinchSoatniOtkazadi(m), m).toBe(false);
+    // Haqiqiy mavzulardan faqat xavfsizlik xabarlari tinch soatni o'tkazadi; qolgan hammasi ushlanadi.
+    for (const m of HAQIQIY_MAVZULAR) expect(tinchSoatniOtkazadi(m), m).toBe(m.startsWith('xavfsizlik.'));
+    expect(HAQIQIY_MAVZULAR.filter((m) => tinchSoatniOtkazadi(m))).toEqual(['xavfsizlik.yangi_qurilma']);
   });
 });
 
