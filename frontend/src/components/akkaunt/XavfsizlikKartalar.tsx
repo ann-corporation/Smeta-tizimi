@@ -11,6 +11,8 @@ import {
   type Profil, type ProfilSessiya,
 } from '../../api/profil';
 import { INPUT_SINF, INPUT_STIL, Karta, Maydon, Nota, Qator } from './AkkauntUi';
+import { VEB_SESSIYALAR_KALIT } from '../../api/veb-sessiyalar';
+import { VebSessiyalarRoyxati, useVebSessiyalar } from './VebSessiyalar';
 
 function sanaVaqt(iso: string | null | undefined): string {
   if (!iso) return '—';
@@ -145,6 +147,8 @@ export function qolganMuddat(tugaydi: Date, hozir: number): string {
 export function SessiyaKarta({ sessiya, onChiqildi }: { sessiya: ProfilSessiya | null; onChiqildi?: () => void }) {
   const [band, setBand] = useState(false);
   const [xato, setXato] = useState<string | null>(null);
+  const veb = useVebSessiyalar();
+  const qc = useQueryClient();
   const boshl = sessiya ? new Date(sessiya.boshlangan) : null;
   const tug = sessiya ? new Date(sessiya.tugaydi) : null;
   const yaroqli = !!boshl && !!tug && !Number.isNaN(boshl.getTime()) && !Number.isNaN(tug.getTime()) && tug > boshl;
@@ -164,6 +168,7 @@ export function SessiyaKarta({ sessiya, onChiqildi }: { sessiya: ProfilSessiya |
     setBand(false);
     if (!r.ok) { setXato(xatoMatn(r.code)); return; }
     toast(t('Boshqa qurilmalardagi sessiyalar yopildi.'), 'ok');
+    void qc.invalidateQueries({ queryKey: VEB_SESSIYALAR_KALIT });
     onChiqildi?.();
   };
 
@@ -191,7 +196,9 @@ export function SessiyaKarta({ sessiya, onChiqildi }: { sessiya: ProfilSessiya |
       <button type="button" className="fz-btn fz-btn--danger self-start" onClick={() => { void chiq(); }} disabled={band}>
         <LogOut aria-hidden="true" />{band ? t('Bajarilmoqda…') : t('Boshqa barcha qurilmalardan chiqish')}
       </button>
-      <Nota tur="info">{t('Qurilmalar ro‘yxati yuritilmaydi: serverda har bir qurilma alohida kuzatilmaydi, shu sababli faqat «boshqa hammasidan chiqish» mavjud.')}</Nota>
+      {veb.data
+        ? <VebSessiyalarRoyxati royxat={veb.data} />
+        : <Nota tur="info">{t('Qurilmalar ro‘yxati yuritilmaydi: serverda har bir qurilma alohida kuzatilmaydi, shu sababli faqat «boshqa hammasidan chiqish» mavjud.')}</Nota>}
     </Karta>
   );
 }

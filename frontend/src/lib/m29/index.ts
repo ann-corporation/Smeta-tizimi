@@ -91,11 +91,11 @@ export interface M29Natija {
   jami: { farqSummaJami: number | null; tejashSumma: number; ortiqchaSumma: number };
 }
 
-const matKalit = (nom: unknown, bir: unknown) => `${normNom(nom)}||${normBir(bir)}`;
+export const matKalit = (nom: unknown, bir: unknown) => `${normNom(nom)}||${normBir(bir)}`;
 const EPS = 1e-9;
 const r6 = (x: number) => kopN(x, 1, 6);
 
-function m29Kat(q: M29SmetaQator): M29Kat | null {
+export function m29Kat(q: M29SmetaQator): M29Kat | null {
   const k = nakrutkaKat(q.kat);
   if (k === 'МАТ' || k === 'КАБ' || k === 'М/К' || k === 'ОБ') return k;
   if (k) return null; // ЧЕЛ / МАШ
