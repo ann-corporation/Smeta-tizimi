@@ -1,5 +1,33 @@
 package uz.anncorp.smeta.feature.haydovchi
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.IntSize
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import uz.anncorp.smeta.core.media.PhotoProcessor
+import java.io.ByteArrayOutputStream
+import java.io.File
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,7 +99,8 @@ import javax.inject.Inject
  * Driver workplace (site: /admin/haydovchi). Reads `profil` + `reys` and writes `qadam` / `bekor` through /api/yuk-tashish with the same
  * operation ids discipline as the site. Every write goes through the app's durable outbox first (Room + WorkManager), so a step pressed without
  * network stays on the phone, is marked «yuborilmagan» and is sent when the network is back, once (deterministic operation id).
- * Delivery (photo + signature) and odometer / fuel do not exist on the site's driver page and are not invented here.
+ * Proof photos and the receiver's signature are uploaded online through /api/mobil/yuk-dalil and linked with `dalil`; delivery (`yetkazdi`: photo +
+ * receiver name, signature optional — same rule as the site) is sent from the phone. Odometer / fuel do not exist on the site and are not invented here.
  */
 
 private val DRIVER_BUTTON = 64.dp
@@ -79,13 +108,22 @@ private val DRIVER_BUTTON = 64.dp
 data class HaydovchiUi(
     val profil: YtProfilJavob? = null, val reyslar: List<YtReys>? = null, val navbat: List<YtNavbat> = emptyList(),
     val syncing: Boolean = true, val failed: Boolean = false, val offline: Boolean = false,
+    /** Proof photos per trip and kind ("yuklash" / "yetkazish"): stored on the server and linked to the trip in this session. */
+    val dalil: Map<Pair<Long, String>, YtFayl> = emptyMap(),
+    /** Upload in progress (trip id), and the last upload error per trip (server code; NETWORK = no connection). */
+    val yuklanmoqda: Long? = null, val dalilXato: Map<Long, String> = emptyMap(),
 )
+
+/** A processed photo that has not reached the server yet: kept so «retry» sends the same bytes with the same upload id (no retake). */
+private class KutilayotganFoto(val bytes: ByteArray, val mime: String, val opId: String)
 
 @HiltViewModel
 class HaydovchiViewModel @Inject constructor(
     private val api: BffApi, private val db: AppDb, private val outbox: OutboxRepository, private val processor: OutboxProcessor, private val json: Json,
+    private val photos: PhotoProcessor,
 ) : ViewModel() {
     private val st = MutableStateFlow(HaydovchiUi())
+    private val kutilayotgan = mutableMapOf<Pair<Long, String>, KutilayotganFoto>()
     private val navbatFlow = outbox.active.map { l -> l.mapNotNull { navbatdan(it.id, it.kind, it.payloadJson, it.state, it.lastError) } }
     val state: StateFlow<HaydovchiUi> = combine(st, navbatFlow) { s, n -> s.copy(navbat = n) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HaydovchiUi())
     val bff: BffApi get() = api
@@ -134,6 +172,65 @@ class HaydovchiViewModel @Inject constructor(
         enqueue(bekorOperationId(reys.id), bekorBody(reys.id, sabab))
     }
 
+    /** Uploads one file (online only) and returns the stored key, or sets the trip's error code. */
+    private suspend fun faylYubor(bronId: Long, f: KutilayotganFoto): YtFayl? {
+        val body = yukDalilMultipart(f.bytes, f.mime, f.opId) ?: run { xato(bronId, "FAYL_KATTA"); return null }
+        val r = api.yukDalilUpload(body)
+        val fayl = if (r.ok) parseYukDalil(r.body) else null
+        if (fayl == null) xato(bronId, if (r.ok) "JAVOB_NOTOGRI" else yukDalilRadKodi(r))
+        return fayl
+    }
+
+    private fun xato(bronId: Long, kod: String?) {
+        st.value = st.value.copy(dalilXato = if (kod == null) st.value.dalilXato - bronId else st.value.dalilXato + (bronId to kod))
+    }
+
+    /** Photo -> /api/mobil/yuk-dalil -> `dalil` write (direct, online). No network: the processed photo stays here for «retry». */
+    fun foto(reys: YtReys, tur: String, uri: Uri?) {
+        if (uri == null || tur !in YT_DALIL_TURLAR) return
+        viewModelScope.launch {
+            st.value = st.value.copy(yuklanmoqda = reys.id); xato(reys.id, null)
+            val p = photos.process(uri, YT_DALIL_MAX_BYTES)
+            if (p == null) { xato(reys.id, "FAYL_OQILMADI"); st.value = st.value.copy(yuklanmoqda = null); return@launch }
+            kutilayotgan[reys.id to tur] = KutilayotganFoto(p.jpeg, "image/jpeg", faylOperationId())
+            yuborFoto(reys.id, tur)
+        }
+    }
+
+    fun fotoQayta(reys: YtReys, tur: String) { viewModelScope.launch { st.value = st.value.copy(yuklanmoqda = reys.id); xato(reys.id, null); yuborFoto(reys.id, tur) } }
+
+    fun kutilayotganBor(reys: YtReys, tur: String): Boolean = kutilayotgan.containsKey(reys.id to tur)
+
+    private suspend fun yuborFoto(bronId: Long, tur: String) {
+        val f = kutilayotgan[bronId to tur] ?: run { st.value = st.value.copy(yuklanmoqda = null); return }
+        val fayl = faylYubor(bronId, f)
+        if (fayl != null) {
+            val d = yukNatijasi(api.bff(YT_PATH, "POST", dalilBody(bronId, tur, fayl)))
+            if (d.ok) { kutilayotgan.remove(bronId to tur); st.value = st.value.copy(dalil = st.value.dalil + ((bronId to tur) to fayl)) }
+            else xato(bronId, if (d.networkError) "NETWORK" else d.code)
+        }
+        st.value = st.value.copy(yuklanmoqda = null)
+    }
+
+    /** Delivery: optional signature upload (online), then `yetkazdi` through the outbox with the trip's deterministic id. */
+    fun yetkaz(reys: YtReys, qabulNom: String, imzoPng: ByteArray?) {
+        val fotoBor = st.value.dalil.containsKey(reys.id to "yetkazish")
+        if (yetkazishTekshir(reys, state.value.navbat, fotoBor, qabulNom) != null) return
+        viewModelScope.launch {
+            var imzo: String? = null
+            if (imzoPng != null && imzoPng.isNotEmpty()) {
+                st.value = st.value.copy(yuklanmoqda = reys.id); xato(reys.id, null)
+                val key = reys.id to "imzo"
+                val f = kutilayotgan[key]?.takeIf { it.bytes.contentEquals(imzoPng) } ?: KutilayotganFoto(imzoPng, "image/png", faylOperationId()).also { kutilayotgan[key] = it }
+                imzo = faylYubor(reys.id, f)?.r2Kalit
+                st.value = st.value.copy(yuklanmoqda = null)
+                if (imzo == null) return@launch // the error is shown; name, photo and drawing stay on the screen
+                kutilayotgan.remove(key)
+            }
+            enqueue(qadamOperationId(reys.id, "yetkazdi"), yetkazdiBody(reys.id, qabulNom, imzo))
+        }
+    }
+
     fun qayta(id: String) { viewModelScope.launch { outbox.retry(id); runCatching { processor.drain() }; refresh() } }
     fun ochir(id: String) { viewModelScope.launch { outbox.delete(id); refresh() } }
 
@@ -173,7 +270,7 @@ fun HaydovchiScreen(onBack: () -> Unit, vm: HaydovchiViewModel = hiltViewModel()
                         item { Text(stringResource(R.string.hd_today) + " (${today.size})", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) }
                         if (ui.offline) item { Text(stringResource(R.string.err_network), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         if (today.isEmpty()) item { Text(stringResource(R.string.hd_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        items(today, key = { it.id }) { r -> ReysCard(r, ui.navbat, lang, vm, openWeb) }
+                        items(today, key = { it.id }) { r -> ReysCard(r, ui.navbat, ui, lang, vm, openWeb) }
                     }
                 }
             }
@@ -182,7 +279,7 @@ fun HaydovchiScreen(onBack: () -> Unit, vm: HaydovchiViewModel = hiltViewModel()
 }
 
 @Composable
-private fun ReysCard(r: YtReys, navbat: List<YtNavbat>, lang: Lang, vm: HaydovchiViewModel, openWeb: () -> Unit) {
+private fun ReysCard(r: YtReys, navbat: List<YtNavbat>, ui: HaydovchiUi, lang: Lang, vm: HaydovchiViewModel, openWeb: () -> Unit) {
     val own = navbat.filter { it.bronId == r.id }
     val joriy = korinadiganQadam(r, navbat)
     val (keyingi, rad) = qadamTekshir(r, navbat)
@@ -207,11 +304,19 @@ private fun ReysCard(r: YtReys, navbat: List<YtNavbat>, lang: Lang, vm: Haydovch
                     TextButton(onClick = { vm.ochir(n.id) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.hd_discard), color = MaterialTheme.colorScheme.error) }
                 }
             }
+            val band = ui.yuklanmoqda == r.id
+            ui.dalilXato[r.id]?.let { kod ->
+                Text(if (kod == "NETWORK") stringResource(R.string.hd_upload_offline) else stringResource(R.string.hd_upload_failed, SiteI18n.t(ytXatoKaliti(kod), lang)),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            }
+            if (band) Text(stringResource(R.string.hd_uploading), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // The server refuses `yuklandi` / `yolda` without a loading photo: offered here so the step is not rejected.
+            if (yuklashFotoKerak(r, navbat)) FotoQator(r, "yuklash", R.string.hd_photo_load, ui, vm, band)
             when {
                 keyingi != null && rad == null -> Button(onClick = { vm.qadam(r) }, modifier = Modifier.fillMaxWidth().heightIn(min = DRIVER_BUTTON)) { Text(tugmaMatni(keyingi), style = MaterialTheme.typography.titleMedium) }
                 rad == QadamRad.SaytdaYakunlash -> {
-                    Text(stringResource(R.string.hd_finish_web), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Button(onClick = openWeb, modifier = Modifier.fillMaxWidth().heightIn(min = DRIVER_BUTTON)) { Text(stringResource(R.string.hd_open_web), style = MaterialTheme.typography.titleMedium) }
+                    YetkazishForma(r, navbat, ui, vm, band)
+                    TextButton(onClick = openWeb, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.hd_finish_web)) }
                 }
                 else -> Unit
             }
@@ -222,4 +327,100 @@ private fun ReysCard(r: YtReys, navbat: List<YtNavbat>, lang: Lang, vm: Haydovch
             }
         }
     }
+}
+
+/** Camera first (CAMERA permission asked when pressed); denied or no camera -> gallery picker. The file goes to the app cache only. */
+@Composable
+private fun rememberFotoOl(onUri: (Uri?) -> Unit): () -> Unit {
+    val ctx = LocalContext.current
+    val fayl = remember { arrayOfNulls<File>(1) }
+    val galereya = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> onUri(uri) }
+    val kamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val f = fayl[0]
+        onUri(if (ok && f != null) FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f) else null)
+    }
+    val galereyaOch = { galereya.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val kameraOch = {
+        val dir = File(ctx.cacheDir, "webup").also { it.mkdirs() }
+        val f = File(dir, "yuk-" + System.currentTimeMillis() + ".jpg")
+        fayl[0] = f
+        runCatching { kamera.launch(FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)) }.onFailure { galereyaOch() }
+        Unit
+    }
+    val ruxsat = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) kameraOch() else galereyaOch() }
+    return {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) kameraOch()
+        else ruxsat.launch(Manifest.permission.CAMERA)
+    }
+}
+
+@Composable
+private fun FotoQator(r: YtReys, tur: String, yorliq: Int, ui: HaydovchiUi, vm: HaydovchiViewModel, band: Boolean) {
+    val ol = rememberFotoOl { uri -> vm.foto(r, tur, uri) }
+    val saqlangan = ui.dalil.containsKey(r.id to tur)
+    if (saqlangan) Text(stringResource(R.string.hd_photo_saved), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = ol, enabled = !band, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+            Text(stringResource(if (saqlangan) R.string.hd_photo_retake else yorliq))
+        }
+        if (!saqlangan && ui.dalilXato[r.id] != null && vm.kutilayotganBor(r, tur)) {
+            OutlinedButton(onClick = { vm.fotoQayta(r, tur) }, enabled = !band, modifier = Modifier.heightIn(min = 56.dp)) { Text(stringResource(R.string.hd_retry)) }
+        }
+    }
+}
+
+/** Delivery on the phone (same rule as the web): delivery photo + receiver name required, signature optional. */
+@Composable
+private fun YetkazishForma(r: YtReys, navbat: List<YtNavbat>, ui: HaydovchiUi, vm: HaydovchiViewModel, band: Boolean) {
+    var qabulNom by rememberSaveable(r.id) { mutableStateOf("") }
+    val chiziqlar = remember(r.id) { mutableStateListOf<List<Offset>>() }
+    val joriyChiziq = remember(r.id) { mutableStateListOf<Offset>() }
+    var olcham by remember(r.id) { mutableStateOf(IntSize.Zero) }
+    val fotoBor = ui.dalil.containsKey(r.id to "yetkazish")
+    val rad = yetkazishTekshir(r, navbat, fotoBor, qabulNom)
+    FotoQator(r, "yetkazish", R.string.hd_photo_deliver, ui, vm, band)
+    OutlinedTextField(
+        value = qabulNom, onValueChange = { qabulNom = it.take(YT_QABUL_NOM_MAX) }, singleLine = true,
+        label = { Text(stringResource(R.string.hd_receiver)) }, modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+    )
+    Text(stringResource(R.string.hd_signature), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val rang = MaterialTheme.colorScheme.onSurface
+    Canvas(
+        Modifier.fillMaxWidth().height(160.dp).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+            .onSizeChanged { olcham = it }
+            .pointerInput(r.id) {
+                detectDragGestures(
+                    onDragStart = { joriyChiziq.clear(); joriyChiziq.add(it) },
+                    onDrag = { ch, _ -> joriyChiziq.add(ch.position) },
+                    onDragEnd = { if (joriyChiziq.size > 1) chiziqlar.add(joriyChiziq.toList()); joriyChiziq.clear() },
+                )
+            }
+            .semantics { contentDescription = "imzo" },
+    ) {
+        (chiziqlar + listOf(joriyChiziq.toList())).forEach { c -> for (i in 1 until c.size) drawLine(rang, c[i - 1], c[i], strokeWidth = 4f, cap = StrokeCap.Round) }
+    }
+    if (chiziqlar.isNotEmpty()) TextButton(onClick = { chiziqlar.clear() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.hd_signature_clear)) }
+    when (rad) {
+        YetkazishRad.FotoKerak -> Text(stringResource(R.string.hd_need_photo), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        YetkazishRad.QabulNomKerak -> Text(stringResource(R.string.hd_need_receiver), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else -> Unit
+    }
+    Button(
+        onClick = { vm.yetkaz(r, qabulNom, imzoPng(chiziqlar.toList(), olcham)) }, enabled = rad == null && !band,
+        modifier = Modifier.fillMaxWidth().heightIn(min = DRIVER_BUTTON),
+    ) { Text(stringResource(R.string.hd_deliver), style = MaterialTheme.typography.titleMedium) }
+}
+
+/** Signature strokes -> PNG (black on white). Nothing drawn -> null (the signature is optional). */
+private fun imzoPng(chiziqlar: List<List<Offset>>, olcham: IntSize): ByteArray? {
+    if (chiziqlar.isEmpty() || olcham.width <= 0 || olcham.height <= 0) return null
+    val bmp = android.graphics.Bitmap.createBitmap(olcham.width, olcham.height, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    c.drawColor(android.graphics.Color.WHITE)
+    val p = android.graphics.Paint().apply { color = android.graphics.Color.BLACK; strokeWidth = 4f; style = android.graphics.Paint.Style.STROKE; strokeCap = android.graphics.Paint.Cap.ROUND; isAntiAlias = true }
+    chiziqlar.forEach { s -> for (i in 1 until s.size) c.drawLine(s[i - 1].x, s[i - 1].y, s[i].x, s[i].y, p) }
+    val out = ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    bmp.recycle()
+    return out
 }

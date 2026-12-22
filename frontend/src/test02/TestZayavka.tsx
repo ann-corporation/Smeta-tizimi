@@ -47,10 +47,13 @@ const QADAMLAR: { dan: ZayavkaHolat[]; ga: ZayavkaHolat; nom: string; title: str
   { dan: ['draft', 'submitted'], ga: 'cancelled', nom: 'Bekor qilish', title: 'Bekor qilish', cls: 'fz-btn--ghost' },
 ];
 
-/** Zayavka qatoridan «Yuk chaqirish» formasiga bir bosishda: yuk nomi, (tonna bo'lsa) og'irlik va zayavka raqami. */
+/** Zayavka qatoridan «Yuk chaqirish» formasiga bir bosishda: yuk nomi, (tonna bo'lsa) og'irlik, (m³ bo'lsa) hajm va zayavka raqami.
+ *  Obyekt manzili (B nuqta) server tomonda zayavka orqali topiladi — URL ga qo'yilmaydi. */
 function yukHavola(z: T2Zayavka): string {
   const p = new URLSearchParams({ nom: String(z.itemText ?? ''), zayavka: String(z.id) });
-  if (['t', 'т', 'tn', 'tonna', 'тонна'].includes(String(z.unit ?? '').trim().toLowerCase()) && Number(z.requestedQty) > 0) p.set('tonna', String(z.requestedQty));
+  const birlik = String(z.unit ?? '').trim().toLowerCase();
+  if (['t', 'т', 'tn', 'tonna', 'тонна'].includes(birlik) && Number(z.requestedQty) > 0) p.set('tonna', String(z.requestedQty));
+  if (['m3', 'm³', 'м3', 'м³', 'kub', 'куб'].includes(birlik) && Number(z.requestedQty) > 0) p.set('hajm', String(z.requestedQty));
   return '/admin/yuk-chaqirish?' + p.toString();
 }
 

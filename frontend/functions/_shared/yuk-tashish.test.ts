@@ -29,6 +29,20 @@ describe('yuk-tashish gateway (sof qurilish)', () => {
     expect(quraRpc('dalil', 4, { operation_id: OP, data: { bron_id: 1, tur: 'yetkazish', r2_kalit: dalilPrefiks(4) + '../x' } })).toEqual({ ok: false, code: 'R2_KALIT_NOTOGRI' });
     expect(quraRpc('qadam', 4, { operation_id: OP, data: { bron_id: 1, qadam: 'yetkazdi', imzo_r2_kalit: 'yb/u9/x.png' } })).toEqual({ ok: false, code: 'R2_KALIT_NOTOGRI' });
   });
+  it('navbat va manzil amallari (2-bosqich): actor sessiyadan, maydonlar oq ro\'yxatda', () => {
+    expect(quraRpc('menga_taklif', 3, { data: { actor_id: 9 } })).toEqual({ ok: true, rpc: 't2_yb_p3_menga_taklif_v1', body: { p_actor_id: 3 }, ega: false });
+    expect(quraRpc('navbat_javob', 3, { data: { yuk_id: 5, javob: 'qabul' } })).toEqual({ ok: false, code: 'OPERATION_ID_REQUIRED' });
+    expect(quraRpc('navbat_javob', 3, { operation_id: OP, data: { yuk_id: 5, javob: 'qabul', narx_qqs_siz: 1 } }))
+      .toEqual({ ok: true, rpc: 't2_yb_p3_navbat_javob_v1', body: { p_actor_id: 3, p_operation_id: OP, p_data: { yuk_id: 5, javob: 'qabul' } }, ega: false });
+    expect(quraRpc('navbat_ol', 3, { kompaniya_id: 9, data: { yuk_id: 5 } })).toMatchObject({ ok: true, ega: true, body: { p_kompaniya_id: 9, p_actor_id: 3, p_yuk_id: 5 } });
+    expect(quraRpc('manzil_ol', 3, { data: { zayavka_id: 1 } })).toEqual({ ok: false, code: 'KOMPANIYA_KERAK' });
+    // obyekt_id va kompaniya_id tanadan o'tmaydi: obyekt serverda buyurtma/so'rovdan topiladi
+    expect(quraRpc('manzil_ol', 3, { kompaniya_id: 9, data: { obyekt_id: 1, buyurtma_id: 2, zayavka_id: 4, kompaniya_id: 7 } }))
+      .toEqual({ ok: true, rpc: 't2_yb_p3_manzil_ol_v1', body: { p_kompaniya_id: 9, p_actor_id: 3, p_data: { buyurtma_id: 2, zayavka_id: 4 } }, ega: true });
+    expect(quraRpc('manzil_saqla', 3, { kompaniya_id: 9, data: { nuqta: 'obyekt', zayavka_id: 4, lat: 40, lng: 65 } })).toEqual({ ok: false, code: 'OPERATION_ID_REQUIRED' });
+    expect(quraRpc('manzil_saqla', 3, { kompaniya_id: 9, operation_id: OP, data: { nuqta: 'obyekt', zayavka_id: 4, obyekt_id: 1, lat: 40, lng: 65, versiya: 1 } }))
+      .toMatchObject({ ok: true, body: { p_data: { nuqta: 'obyekt', zayavka_id: 4, lat: 40, lng: 65, versiya: 1 } } });
+  });
   it('faqat t2_yb_* RPC lar oq ro\'yxatda; pg xato kodlari xaritasi', () => {
     for (const a of Object.values(AMALLAR)) expect(a.rpc).toMatch(/^t2_yb_/);
     expect(yukTashishAmalmi('profil')).toBe(true); expect(yukTashishAmalmi('__proto__')).toBe(false);
