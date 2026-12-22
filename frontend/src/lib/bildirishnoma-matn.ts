@@ -31,6 +31,7 @@ export const BILDIRISHNOMA_MATN: Readonly<Record<string, string>> = {
   'nuqson.muddat_yaqin': 'Nuqsonni bartaraf etish muddati yaqin',
   'nuqson.muddat_otdi': 'Nuqsonni bartaraf etish muddati oʻtdi',
   'topshirish.holat': 'UK ga topshirish holati oʻzgardi',
+  'xavfsizlik.yangi_qurilma': 'Yangi qurilmadan kirildi',
 };
 
 /** Muddat qatori (Telegram matnida va ro'yxatda). */
@@ -73,6 +74,7 @@ export function bildirishnomaHavolasi(b: { havola?: string | null; mavzu: string
     const bitim = musbatId(p.bitim_id);
     return bitim ? `/admin/bitimlar?bitim=${bitim}` : '/admin/bitimlar';
   }
+  if (b.mavzu === 'xavfsizlik.yangi_qurilma') return '/admin/akkaunt?bolim=xavfsizlik';
   if (b.mavzu.startsWith('chizma.')) return '/admin/chizmalar';
   if (b.mavzu.startsWith('tomon.')) {
     // Tomon hodisasi payload'i (t2_tomon_hodisa → t2_outbox): taqdim_id / murojaat_id. Aniq hujjatni ochamiz.

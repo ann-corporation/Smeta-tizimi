@@ -31,8 +31,10 @@ import { TAMINOT_SMETA_TOOLLAR } from './tools/taminot-smeta';
 import { NARX_DINAMIKA_TOOLLAR } from './tools/narx-dinamika';
 import { MOLIYA_F3_TOOLLAR } from './tools/moliya-f3';
 import { RPC_GURUH_OQISH_TOOLLAR, RPC_GURUH_YOZ_TOOLLAR } from './tools/rpc-guruh';
+import { SMETA_AUDIT_TOOLLAR } from './tools/smeta-audit';
+import { BILIM_TOOLLAR } from './tools/bilim';
 
-export const VERSIYA = '0.5.0';
+export const VERSIYA = '0.6.0';
 
 export const TOOLLAR: ToolTarif[] = [
   // o'qish
@@ -72,6 +74,9 @@ export const TOOLLAR: ToolTarif[] = [
   ...MOLIYA_F3_TOOLLAR,
   ...RPC_GURUH_YOZ_TOOLLAR,
   ...RPC_GURUH_OQISH_TOOLLAR,
+  // v0.6.0: smeta_audit (faol smeta + narx manbalari, faqat o'qish), bilim_oqish/bilim_yoz (dry_run standart), tizim_tadqiqot (superadmin, faqat o'qish)
+  ...SMETA_AUDIT_TOOLLAR,
+  ...BILIM_TOOLLAR,
 ];
 
 export function serverYasa(mu: Muhit): McpServer {
