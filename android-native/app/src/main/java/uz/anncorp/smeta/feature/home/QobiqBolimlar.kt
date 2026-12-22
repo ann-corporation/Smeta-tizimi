@@ -214,6 +214,7 @@ internal fun QobiqKutilmoqdaOyna(onOrqaga: () -> Unit, yol: (String) -> QobiqNis
 @Composable
 internal fun QobiqBugunSahifa(
     cid: Long?, k: QobiqKorinish, onOch: (QobiqNishon) -> Unit, onKutilmoqda: () -> Unit, qoshimcha: @Composable () -> Unit,
+    ustBlok: (@Composable () -> Unit)? = null,
     ust: QobiqUstViewModel = hiltViewModel(), vm: SuhbatRoyxatViewModel = hiltViewModel(),
 ) {
     val ctx = LocalContext.current
@@ -244,7 +245,7 @@ internal fun QobiqBugunSahifa(
             tez.firstOrNull { "t:" + it.kalit == a.kalit }?.let { onOch(it.nishon) }
             qosh.firstOrNull { "q:" + it.kod == a.kalit }?.let { b -> onOch((b.nishon as? QobiqNishon.Veb)?.copy(nom = a.nom) ?: b.nishon) }
         },
-        sarlavha = false, qoshimcha = { Box(Modifier.fillMaxWidth().height(560.dp)) { qoshimcha() } },
+        sarlavha = false, qoshimcha = { Box(Modifier.fillMaxWidth().height(560.dp)) { qoshimcha() } }, ustBlok = ustBlok,
     )
 }
 

@@ -36,6 +36,8 @@ import { qoralamaTanlangandan } from '../lib/aosr-qoralama';
 import { aosrReestrXlsx, labReestrXlsx } from '../lib/ijro-reestr-export';
 import { toast } from '../umumiy/ui/Toast';
 import { hujjatTokenBilan, xlsxYacheykaSoni } from '../lib/token-hujjat';
+import { faktManbaTasdiq, ijroUchunTekshir } from '../api/t2-fakt-manba';
+import { qatorIdlariBirlash } from '../lib/fakt-manba/mantiq';
 import { narxHisob, tokenHolatOl } from '../api/t2-token';
 import { useGlobalObyektId, usePTOWorkspace } from '../umumiy/kontekst/PTOWorkspaceContext';
 import { useKompaniya } from './KompaniyaTanlov';
@@ -354,11 +356,37 @@ export default function TestAosr() {
     return aosrShablonXlsx(sanasiz ? { ...k, sana: null, boshlanishSana: null, tugashSana: null } : k);
   };
 
+  /**
+   * Ijro hujjati (AOSR) prorab tasdig'isiz chiqmaydi (WP-15, A-15): bog'langan ishlarning fakt qatorlarida tasdiq bo'lmasa, sabab ko'rsatiladi va
+   * prorab (fakt.write) tasdiqlagandan keyingina davom etadi. Tekshiruv o'qilmasa - fail-closed (hujjat chiqmaydi). Server funksiyasi yo'q (migratsiya
+   * qo'llanmagan) - eski xulq. Aktga hech qanday fakt bog'lanmagan bo'lsa tasdiqlanadigan narsa yo'q. Faqat fakt tasdig'i yoziladi, akt o'zgarmaydi.
+   */
+  const ijroTasdigi = async (royxat: readonly AosrV2[]): Promise<boolean> => {
+    if (!kompaniyaId || !obyektId) return true;
+    try {
+      const idlar = royxat.map((a) => a.id).filter((x): x is number => typeof x === 'number');
+      const tek = await ijroUchunTekshir(kompaniyaId, obyektId, qatorIdlariBirlash(await sbAosrBogOl(kompaniyaId, idlar), idlar));
+      if ('yoq' in tek || tek.tozami) return true;
+      const s = tek.sabablar;
+      const sabab = [s.nomalum ? t('manbasi noma’lum: {n}', { n: s.nomalum }) : '', s.kelishilgan ? t('prorab bilan kelishilgan, tasdiqsiz: {n}', { n: s.kelishilgan }) : '', s.tasdiqsiz ? t('prorab tasdig‘isiz: {n}', { n: s.tasdiqsiz }) : ''].filter(Boolean).join('; ');
+      const ok = await tasdiqSora({ sarlavha: t('Prorab tasdig‘i kerak'), matn: t('Ijro hujjati faktga tayanadi, lekin {n} ta fakt qatorini prorab tasdiqlamagan ({sabab}). Prorab tasdiqlasa hujjat chiqadi.', { n: tek.tasdiqsiz.length, sabab }), tasdiqMatni: t('Prorab tasdiqlaydi, davom etish') });
+      if (!ok) return false;
+      const w = await faktManbaTasdiq({ kompaniyaId, obyektId, qatorIdlar: tek.qatorIdlar, sabab: t('Ijro hujjati chiqarishdan oldin tasdiqlandi') });
+      if ('ok' in w && w.ok) return true;
+      toast('xato' in w ? w.xato : t('Prorab tasdig‘i yozilmadi'), 'danger');
+      return false;
+    } catch (e) {
+      toast(t('Prorab tasdig‘i tekshirilmadi: {x}', { x: e instanceof Error ? e.message : String(e) }), 'danger');
+      return false;
+    }
+  };
+
   /** «Pechat kitobi»: hamma faol aktlar (razdel tartibida) bitta xlsx da — har akt alohida varaq + ilovalari. Avto-qoralamalar kirmaydi. */
   const pechatKitobi = async () => {
     if (!kompaniyaId || !obyektId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
     const royxat = tartiblangan.filter((a) => a.holat !== 'bekor' && !avtoQoralamami(a));
     if (!royxat.length) { toast(t('Kitob uchun akt yo‘q'), 'warn'); return; }
+    if (!(await ijroTasdigi(royxat))) return;
     setPaketBand(true);
     try {
       const logo = await sbKompaniyaLogoOl(kompaniyaId);
@@ -395,6 +423,7 @@ export default function TestAosr() {
   /** АОСР PDF (6-ilova shakli): xlsx dan mavjud yagona PDF dvigateli orqali; token bilan beriladi, so'ng aktga biriktiriladi (pdf_url). */
   const pdf = async (a: AosrV2) => {
     if (!kompaniyaId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
+    if (!(await ijroTasdigi([a]))) return;
     eksportOgoh(a.id);
     try {
       const logo = await sbKompaniyaLogoOl(kompaniyaId);
@@ -414,6 +443,7 @@ export default function TestAosr() {
   /** Egasining АКТ shabloni (xlsx; ШНК 3.01.01-22 Прил.6): bitta akt — xlsx yoki PDF; token mavjud AOSR yo'li bilan. */
   const shablon = async (a: AosrV2, format: 'xlsx' | 'pdf') => {
     if (!kompaniyaId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
+    if (!(await ijroTasdigi([a]))) return;
     eksportOgoh(a.id);
     try {
       const logo = await sbKompaniyaLogoOl(kompaniyaId);
@@ -444,6 +474,7 @@ export default function TestAosr() {
     if (!kompaniyaId || !obyektId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
     const royxat = tartiblangan.filter((a) => a.holat !== 'bekor' && !avtoQoralamami(a));
     if (!royxat.length) { toast(t('Paket uchun akt yo‘q'), 'warn'); return; }
+    if (!(await ijroTasdigi(royxat))) return;
     setPaketBand(true);
     try {
       const logo = await sbKompaniyaLogoOl(kompaniyaId);
@@ -482,6 +513,7 @@ export default function TestAosr() {
   const paket = async () => {
     if (!kompaniyaId || !obyektId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
     if (!tartiblangan.some((a) => a.holat !== 'bekor')) { toast(t('Paket uchun akt yo‘q'), 'warn'); return; }
+    if (!(await ijroTasdigi(tartiblangan.filter((x) => x.holat !== 'bekor' && !avtoQoralamami(x))))) return;
     setPaketBand(true);
     try {
       const obyektNomi = obyektlar.find((o) => o.id === obyektId)?.nom ?? 'Объект';

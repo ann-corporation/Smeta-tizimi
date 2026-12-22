@@ -83,8 +83,54 @@ export async function boshqaruvOqi<T>(bolim: 'umumiy' | 'foydalanuvchilar' | 'ko
   try {
     const r = await fetch('/api/boshqaruv?' + q.toString());
     const j = await r.json();
-    return j.ok ? { ok: true, natija: j.natija as T } : { ok: false, error: j.error || j.code || 'Xato', code: j.code };
+    if (!j || !j.ok) return { ok: false, error: j?.error || j?.code || 'Xato', code: j?.code };
+    return boshqaruvChegara<T>(bolim, j.natija);
   } catch { return { ok: false, error: 'Tarmoq xatosi' }; }
+}
+
+const obj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const royxat = (x: unknown) => Array.isArray(x);
+/** Har bo'lim uchun sahifa ishlatadigan eng kichik shakl (massiv/ichki obyekt). Boshqa maydonlar tekshirilmaydi. */
+const SHAKL: Partial<Record<Parameters<typeof boshqaruvOqi>[0], (n: unknown) => boolean>> = {
+  umumiy: (n) => obj(n) && obj(n.foydalanuvchi) && obj(n.kompaniya) && obj(n.token) && royxat(n.token_amal) && royxat(n.royxat_oxirgi),
+  foydalanuvchilar: (n) => royxat(n) && (n as unknown[]).every((f) => obj(f) && royxat(f.azoliklar)),
+  kompaniyalar: royxat,
+  token: (n) => obj(n) && royxat(n.harakatlar) && royxat(n.oylar),
+  audit: royxat,
+  tolovlar: royxat,
+  token_saga: (n) => obj(n) && royxat(n.kutilmoqda),
+  tizim_ruxsat: obj,
+  xarajat: (n) => obj(n) && royxat(n.qatorlar),
+  disk: (n) => obj(n) && obj(n.jami) && royxat(n.qatorlar),
+  hujjat_daromad: (n) => obj(n) && royxat(n.qatorlar),
+  manba: (n) => obj(n) && royxat(n.kanal) && royxat(n.jadval) && royxat(n.oxirgi),
+  stir_navbat: (n) => obj(n) && royxat(n.kompaniyalar),
+  kamchilik: (n) => obj(n) && royxat(n.qatorlar),
+  kamchilik_paket: (n) => n != null,
+  kamchilik_sozlama: royxat,
+  sinov_shubhali: (n) => obj(n) && royxat(n.qatorlar) && royxat(n.sozlama),
+  schetlar: royxat,
+  rekvizit: obj,
+  rozilik: (n) => obj(n) && royxat(n.hujjatlar) && royxat(n.foydalanuvchilar) && (n.foydalanuvchilar as unknown[]).every((f) => obj(f) && royxat(f.hujjatlar)),
+  obuna: (n) => obj(n) && royxat(n.rejalar) && royxat(n.sorovlar),
+  obuna_usd: (n) => obj(n) && obj(n.sozlama),
+};
+
+/**
+ * Chegara tekshiruvi (qoida 16): server javobi kutilgan shaklda bo'lmasa sahifa yiqilmaydi, oddiy `{ ok:false, error }` qaytadi.
+ * Ikki marta o'ralgan `{ ok:true, natija:{ ok:true, natija } }` bitta qatlamga ochiladi; ichki `{ ok:false }` xato bo'ladi.
+ */
+export function boshqaruvChegara<T>(bolim: Parameters<typeof boshqaruvOqi>[0], natija: unknown): Javob<T> {
+  let n = natija;
+  if (obj(n) && typeof n.ok === 'boolean' && 'natija' in n && Object.keys(n).every((k) => k === 'ok' || k === 'natija')) {
+    if (n.ok === false) return { ok: false, error: 'Noto‘g‘ri javob' };
+    n = n.natija;
+  } else if (obj(n) && n.ok === false) {
+    return { ok: false, error: typeof n.error === 'string' && n.error ? n.error : 'Noto‘g‘ri javob', code: typeof n.code === 'string' ? n.code : undefined };
+  }
+  const tekshir = SHAKL[bolim];
+  if (tekshir && !tekshir(n)) return { ok: false, error: 'Noto‘g‘ri javob' };
+  return { ok: true, natija: n as T };
 }
 
 export async function boshqaruvYoz(amal: 'foydalanuvchi_holat' | 'azolik' | 'narx' | 'sozlama' | 'tolov_hal' | 'token_saga_hal' | 'xarajat_saqla' | 'stir_qaror' | 'kamchilik_holat' | 'kamchilik_sozlama_saqla' | 'sinov_amal' | 'sinov_sozlama_saqla' | 'schet_holat' | 'rekvizit_saqla' | 'obuna_reja_saqla' | 'obuna_sorov_hal' | 'obuna_ber' | 'obuna_bekor' | 'obuna_tarif_saqla' | 'obuna_narx_saqla' | 'obuna_yuk_saqla' | 'obuna_sozlama_saqla', so: Record<string, unknown>): Promise<{ ok: boolean; xabar: string }> {

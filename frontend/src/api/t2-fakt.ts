@@ -1,5 +1,7 @@
 import { yozAmali, sbOqi } from './supabase';
 import { t2ToliqOqi, t2ToliqOqiParallel } from './t2-toliq-oqish';
+import { faktManbaYoz } from './t2-fakt-manba';
+import { joriyHolat, type ManbaYozuv } from '../lib/fakt-manba/joriy';
 
 /* ⚡ 2026-08-28 (Claude) — YURAK ORGANI: «nima bajarildi».
  *
@@ -77,8 +79,17 @@ export function sbFaktYoz(p: {
   /** Berilmasa tizim sanadan yasaydi: F20260828-01 */
   raqam?: string;
   operationId?: string;
-}) {
-  return yozAmali({
+  /**
+   * Fakt manbasi (WP-15). Berilmasa - Fakt sahifasidagi manba paneli tanlovi (panel ochiq bo'lsa); `null` - manba yozilmaydi.
+   * Fakt yoziladi, KEYIN manba qo'shiladi: manba yozilmasa fakt bekor bo'lmaydi (manbasi «noma'lum» qoladi).
+   * `sana` - ish bajarilgan kun; kiritilgan vaqtni server o'zi qo'yadi.
+   */
+  manba?: ManbaYozuv | null;
+}): Promise<FaktNatija & { error?: string; code?: string }> {
+  const joriy = p.manba === undefined ? joriyHolat(p.obyektId) : null;
+  if (joriy?.holat === 'kerak') return Promise.resolve({ ok: false, code: 'MANBA_KERAK', error: 'Avval fakt manbasini tanlang (o\u2018lchangan, kelishilgan, jurnaldan yoki import).' });
+  const manba = p.manba !== undefined ? p.manba : joriy?.holat === 'bor' ? joriy.tanlov : null;
+  return (yozAmali({
     amal: 'fakt_yoz_v2',
     obyekt_id: p.obyektId,
     sana: p.sana,
@@ -86,7 +97,17 @@ export function sbFaktYoz(p: {
     izoh: p.izoh,
     raqam: p.raqam,
     operation_id: p.operationId,
-  }) as Promise<FaktNatija & { error?: string; code?: string }>;
+  }) as Promise<FaktNatija & { error?: string; code?: string }>).then(async (r) => {
+    const aktId = Number(r?.akt_id);
+    if (manba && r?.ok && Number.isSafeInteger(aktId) && aktId > 0) {
+      const idlar = [...new Set(p.qatorlar.filter((x) => x.hajm !== 0).map((x) => x.qator_id))];
+      if (idlar.length) {
+        try { await faktManbaYoz({ kompaniyaId: manba.kompaniyaId, obyektId: p.obyektId, aktId, qatorIdlar: idlar, manba: manba.manba, kelishdiKim: manba.kim, ishSana: p.sana }); }
+        catch { /* manba yozilmadi: fakt saqlangan, manbasi «noma'lum» bo'lib qoladi (panelda ko'rinadi, keyin belgilanadi) */ }
+      }
+    }
+    return r;
+  });
 }
 
 /**

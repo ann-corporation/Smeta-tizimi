@@ -21,7 +21,10 @@ export function bitimlarOl(kompaniyaId: number, obyektId?: number | null): Promi
 }
 
 export function suhbatOl(kompaniyaId: number, bitimId: number): Promise<Natija<Suhbat>> {
-  return ol(new URLSearchParams({ kompaniya_id: String(kompaniyaId), bitim_id: String(bitimId), suhbat: '1' }), (d) => d as unknown as Suhbat);
+  return ol(new URLSearchParams({ kompaniya_id: String(kompaniyaId), bitim_id: String(bitimId), suhbat: '1' }), (d) => {
+    if (!Array.isArray(d.kartalar) || !Array.isArray(d.takliflar) || !Array.isArray(d.mehmonlar)) throw new Error('Server javobi notoʻgʻri (suhbat)');
+    return d as unknown as Suhbat;
+  });
 }
 
 /** Yozish (POST /api/bitim). operation_id HAR AMAL uchun yangi uuid (takror bosish o'sha natijani beradi). Xato matni serverdan (kod). */
@@ -36,5 +39,9 @@ export async function bitimYoz<T = Record<string, unknown>>(yuk: Record<string, 
 export const yangiOperatsiya = (): string => crypto.randomUUID();
 
 export function bitimOl(kompaniyaId: number, bitimId: number): Promise<Natija<BitimTafsilot>> {
-  return ol(new URLSearchParams({ kompaniya_id: String(kompaniyaId), bitim_id: String(bitimId) }), (d) => d.bitim as BitimTafsilot);
+  return ol(new URLSearchParams({ kompaniya_id: String(kompaniyaId), bitim_id: String(bitimId) }), (d) => {
+    const b = d.bitim as Record<string, unknown> | null | undefined;
+    if (!b || typeof b !== 'object' || !Array.isArray(b.tomonlar) || !Array.isArray(b.asboblar)) throw new Error('Server javobi notoʻgʻri (bitim)');
+    return b as unknown as BitimTafsilot;
+  });
 }
