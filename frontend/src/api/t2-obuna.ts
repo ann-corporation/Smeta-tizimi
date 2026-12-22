@@ -62,7 +62,7 @@ export async function obunaHolatOl(kompaniyaId: number): Promise<Oqish<ObunaHola
 export async function obunaRejalarOl(kompaniyaId: number): Promise<Oqish<ObunaRejalar>> {
   const r = await obunaOqi<Partial<ObunaRejalar>>('obuna_rejalar_v1', kompaniyaId);
   if (!r.ok) return r;
-  return { ok: true, natija: { qqs_foiz: r.natija.qqs_foiz ?? null, rejalar: r.natija.rejalar ?? [] } };
+  return { ok: true, natija: { qqs_foiz: r.natija.qqs_foiz ?? null, rejalar: Array.isArray(r.natija.rejalar) ? r.natija.rejalar : [] } };
 }
 
 /** Kompaniya yuki: ruxsat yo'q (boss/admin emas) yoki RPC yo'q — ok:false (UI kalkulyatorni ko'rsatmaydi). */
@@ -71,7 +71,7 @@ export async function obunaYukOl(kompaniyaId: number): Promise<Oqish<ObunaYuk>> 
   if (!r.ok || r.natija.jami_som == null || !r.natija.yuk) return { ok: false };
   const n = r.natija;
   return { ok: true, natija: { reja_kod: String(n.reja_kod ?? ''), nom: String(n.nom ?? ''), obuna_faol: n.obuna_faol === true, baza_som: Number(n.baza_som ?? 0),
-    yuk: { azo: 0, obyekt: 0, disk_mb: 0, oylik_sarf: 0, ...n.yuk }, kvota: n.kvota ?? {}, qoshimcha: n.qoshimcha ?? [],
+    yuk: { azo: 0, obyekt: 0, disk_mb: 0, oylik_sarf: 0, ...n.yuk }, kvota: n.kvota ?? {}, qoshimcha: Array.isArray(n.qoshimcha) ? n.qoshimcha : [],
     jami_som: Number(n.jami_som), qqs_foiz: n.qqs_foiz ?? null } };
 }
 

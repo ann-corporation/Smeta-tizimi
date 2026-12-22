@@ -20,6 +20,8 @@ export async function solishtiruvOl(p: { kompaniyaId: number; obyektId?: number 
     });
     const j = await r.json() as { ok: boolean; natija?: SolishtiruvJavob | { ok: false; code?: string }; error?: string };
     if (!j.ok || !j.natija || j.natija.ok !== true) return { ok: false, error: j.error || 'Solishtiruvni o‘qib bo‘lmadi.' };
+    const n = j.natija as Partial<SolishtiruvJavob>;
+    if (!Array.isArray(n.royxat) || !n.hisob || typeof n.hisob !== 'object') return { ok: false, error: 'Noto‘g‘ri javob' };
     return { ok: true, natija: j.natija };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }

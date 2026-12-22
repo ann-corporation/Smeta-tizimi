@@ -67,6 +67,18 @@ export type SotuvPanel = {
 
 type Oqildi<T> = { ok: true; natija: T } | { ok: false; error: string; code?: string };
 
+const _o = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const _massivlar = (...k: string[]) => (n: unknown) => _o(n) && k.every((x) => Array.isArray(n[x]));
+/** Chegara tekshiruvi (qoida 16): SQL (20261124000000_t2_uy_sotuv_v1) ok-shoxida har doim qaytaradigan maydonlar; docs/CHEGARA_TEKSHIRUV.md. */
+export const SOTUV_SHAKL: Record<string, (n: unknown) => boolean> = {
+  sotuv_bitimlar_v1: _massivlar('bitimlar'),
+  sotuv_mijozlar_v1: _massivlar('mijozlar'),
+  // birlik va bron NULL bo'lishi mumkin (tekshirilmaydi); mijoz — NOT NULL FK, sahifa k.mijoz.fio ni o'qiydi
+  sotuv_bitim_v1: (n) => _massivlar('grafik', 'tolovlar', 'audit')(n) && _o((n as Record<string, unknown>).jami) && _o((n as Record<string, unknown>).bitim) && _o((n as Record<string, unknown>).mijoz),
+  sotuv_panel_v1: (n) => _massivlar('kechikkanlar', 'prognoz', 'manbalar', 'menejerlar', 'binolar', 'loyihalar')(n)
+    && ['zaxira', 'sotuv', 'qarz', 'voronka'].every((k) => _o((n as Record<string, unknown>)[k])),
+};
+
 async function oqi<T>(soro: string, kompaniyaId: number, qoshimcha: Record<string, unknown> = {}): Promise<Oqildi<T>> {
   try {
     const r = await vaqtliOqish('/api/sb', {
@@ -76,6 +88,8 @@ async function oqi<T>(soro: string, kompaniyaId: number, qoshimcha: Record<strin
     const j = await r.json() as { ok: boolean; natija?: T & { ok?: boolean; code?: string }; error?: string };
     if (!j.ok || !j.natija) return { ok: false, error: j.error || 'Sotuv ma’lumotini o‘qib bo‘lmadi.' };
     if (j.natija.ok === false) return { ok: false, error: sotuvXato(j.natija), code: j.natija.code };
+    const tekshir = SOTUV_SHAKL[soro];
+    if (tekshir && !tekshir(j.natija)) return { ok: false, error: 'Noto‘g‘ri javob' };
     return { ok: true, natija: j.natija };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }

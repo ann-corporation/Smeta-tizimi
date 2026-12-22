@@ -12,7 +12,7 @@ import { obyektBormi } from '../malumot';
 import { sababTekshir } from '../muhit';
 import { xatoMatni } from '../maxfiy';
 import { avlodlar, bolimXarita, f2CertYuki, f2YangilaYuki, moslash, qoldiqHolati, tarixTahlil, type DaraxtQator, type SmetaQ, type TarixRef } from '../pto';
-import { birXilNom } from '../qidiruv';
+import { birXilNom, kodVariantlari } from '../qidiruv';
 import { obyektIdS, tool } from '../tool';
 import { ishNomzodlari, ishonchDarajasi, takliflarQur } from '../frontend';
 import {
@@ -504,6 +504,16 @@ export const faktJurnal = tool({
 
 // ───────────────────────────── 10. normativ_qidir ─────────────────────────────
 
+/** N-08: bir nechta qidiruv variantining `natijalar` ro'yxatlarini takrorsiz birlashtiradi (tartib saqlanadi). */
+export function birlashtir(javoblar: ReadonlyArray<Record<string, unknown>>, limit: number): { natijalar: unknown[] } {
+  const korilgan = new Set<string>(); const out: unknown[] = [];
+  for (const j of javoblar) {
+    const n = Array.isArray(j?.natijalar) ? j.natijalar : [];
+    for (const x of n) { const k = JSON.stringify(x); if (!korilgan.has(k)) { korilgan.add(k); out.push(x); } }
+  }
+  return { natijalar: out.slice(0, limit) };
+}
+
 export const normativQidir = tool({
   nom: 'normativ_qidir',
   tavsif: 'Qidiruv (faqat o\'qish): `tur:"normativ"` — ShNK/normativ hujjatlar: masofada saytdagi R2 manbasi (tasdiqlangan matn, SHA, tahrir, sahifa), lokal stdio SQL; '
@@ -519,7 +529,13 @@ export const normativQidir = tool({
       if (a.matn.trim().length > 120) throw new Error('normativ_qidir (tur=normativ): `matn` 120 belgigacha bo\'lishi kerak.');
       if (mu.normativQidir) {
         const company = await mu.oqish(async m => Number((await obyektBormi(m, a.obyekt_id)).kompaniya_id));
-        return { tur: 'normativ', ...await mu.normativQidir(company, a.matn.trim(), normativLimit, a.tahrir) };
+        const nq = mu.normativQidir;
+        // N-08: raqamli shifr («3456» / «003456») — ikkala ko'rinish birlashtiriladi
+        const variantlar = kodVariantlari(a.matn.trim());
+        if (variantlar.length === 1) return { tur: 'normativ', ...await nq(company, variantlar[0], normativLimit, a.tahrir) };
+        const javoblar: Array<Record<string, unknown>> = [];
+        for (const v of variantlar) javoblar.push(await nq(company, v, normativLimit, a.tahrir) as Record<string, unknown>);
+        return { tur: 'normativ', ...javoblar[0], ...birlashtir(javoblar, normativLimit) };
       }
     }
     return mu.oqish(async (m) => {
@@ -527,17 +543,27 @@ export const normativQidir = tool({
       const tur = a.tur ?? 'normativ';
       // t2_normativ_qidir_v1 faqat p_limit 1..4 qabul qiladi; resurs/ish variantlari uchun oldingi 20/100 saqlanadi.
       const limit = tur === 'normativ' ? Math.min(4, Math.max(1, a.limit ?? 4)) : (a.limit ?? 20);
+      // N-08: raqamli shifr («3456» / «003456») — har variant alohida so'raladi, natijalar birlashtiriladi (matn raqamli bo'lmasa — bitta so'rov, avvalgidek)
+      const variantlar = kodVariantlari(a.matn.trim());
+      const matnlar = variantlar.length === 1 ? [a.matn] : variantlar;
+      const yigish = (royxatlar: unknown[][]) => birlashtir(royxatlar.map((natijalar) => ({ natijalar })), limit).natijalar;
       if (tur === 'normativ') {
-        const r = (await m.query<{ r: { ok?: boolean; natijalar?: Array<Record<string, unknown>>; code?: string } }>('select public.t2_normativ_qidir_v1($1::bigint, $2::bigint, $3::text, $4::text, null, null, $5::int) as r', [aktor, Number(ob.kompaniya_id), a.matn, a.tahrir ?? null, normativLimit])).rows[0]?.r;
-        if (!r || r.ok === false) throw new Error(`t2_normativ_qidir_v1: ${xatoIzoh(r ?? 'javob yo\'q')}`);
-        return { tur, natijalar: (r.natijalar ?? []).map((x) => ({ norma_kod: x.norma_kod, nom: x.nom, tahrir: x.tahrir, bob_punkt: x.bob_punkt, jadval_kod: x.jadval_kod, sahifa_pdf: x.sahifa_pdf, sahifa_bosma: x.sahifa_bosma, hujjat_id: x.hujjat_id, unit: x.unit })) };
+        const royxatlar: unknown[][] = [];
+        for (const mt of matnlar) {
+          const r = (await m.query<{ r: { ok?: boolean; natijalar?: Array<Record<string, unknown>>; code?: string } }>('select public.t2_normativ_qidir_v1($1::bigint, $2::bigint, $3::text, $4::text, null, null, $5::int) as r', [aktor, Number(ob.kompaniya_id), mt, a.tahrir ?? null, normativLimit])).rows[0]?.r;
+          if (!r || r.ok === false) throw new Error(`t2_normativ_qidir_v1: ${xatoIzoh(r ?? 'javob yo\'q')}`);
+          royxatlar.push((r.natijalar ?? []).map((x) => ({ norma_kod: x.norma_kod, nom: x.nom, tahrir: x.tahrir, bob_punkt: x.bob_punkt, jadval_kod: x.jadval_kod, sahifa_pdf: x.sahifa_pdf, sahifa_bosma: x.sahifa_bosma, hujjat_id: x.hujjat_id, unit: x.unit })));
+        }
+        return { tur, natijalar: yigish(royxatlar) };
       }
-      if (tur === 'resurs') {
-        const r = (await m.query<{ r: unknown }>('select public.t2_resurs_qidir_v1($1::bigint, $2::bigint, $3::text, $4::text) as r', [a.obyekt_id, aktor, a.matn, a.kat ?? ''])).rows[0]?.r;
-        return { tur, natijalar: (Array.isArray(r) ? r : []).slice(0, limit) };
+      const royxatlar: unknown[][] = [];
+      for (const mt of matnlar) {
+        const r = tur === 'resurs'
+          ? (await m.query<{ r: unknown }>('select public.t2_resurs_qidir_v1($1::bigint, $2::bigint, $3::text, $4::text) as r', [a.obyekt_id, aktor, mt, a.kat ?? ''])).rows[0]?.r
+          : (await m.query<{ r: unknown }>('select public.t2_ish_turi_qidir_v1($1::bigint, $2::bigint, $3::text) as r', [a.obyekt_id, aktor, mt])).rows[0]?.r;
+        royxatlar.push(Array.isArray(r) ? r : []);
       }
-      const r = (await m.query<{ r: unknown }>('select public.t2_ish_turi_qidir_v1($1::bigint, $2::bigint, $3::text) as r', [a.obyekt_id, aktor, a.matn])).rows[0]?.r;
-      return { tur, natijalar: (Array.isArray(r) ? r : []).slice(0, limit) };
+      return { tur, natijalar: yigish(royxatlar) };
     });
   },
 });

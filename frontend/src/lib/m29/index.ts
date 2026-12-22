@@ -33,7 +33,7 @@ export interface M29SmetaQator {
   kod: string | null; nom: string | null; birlik: string | null;
   hajm: number | null; narx: number | null; norma?: number | null; kat: string | null;
 }
-export interface M29F2Qator { qator_id: number; oy: string; hajm: number | null; akt_holat: string }
+export interface M29F2Qator { qator_id: number; oy: string; hajm: number | null; akt_holat: string; /** Bitta F-2 uchun M-29 (WP-10): qator qaysi aktdan. */ akt_id?: number; raqam?: string | null }
 export interface M29SkladQator { operatsiya: string; sana: string; nomi: string | null; birligi: string | null; obyomi: number | null }
 
 export interface M29Kirish { smeta: readonly M29SmetaQator[]; f2: readonly M29F2Qator[]; sklad: readonly M29SkladQator[] }

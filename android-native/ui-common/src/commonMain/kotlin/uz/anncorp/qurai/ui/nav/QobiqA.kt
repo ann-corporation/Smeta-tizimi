@@ -186,12 +186,15 @@ fun QBugunOyna(
     t: (String) -> String, holat: List<QHolatKarta>, kutilmoqda: List<QKutilmoqdaKarta>, kutHolat: QSuhbatHolat, oxirgi: List<QOxirgi>, tezAmallar: List<QTezAmal>,
     onHolat: (QHolatKarta) -> Unit, onKarta: (QKutilmoqdaKarta) -> Unit, onKutYangila: () -> Unit, onOxirgi: (QOxirgi) -> Unit, onTezAmal: (QTezAmal) -> Unit,
     modifier: Modifier = Modifier, sarlavha: Boolean = true, maxEn: Int = 760, kutilmoqdaKorinadi: Int = 4, oxirgiKorinadi: Int = 5, qoshimcha: (@Composable () -> Unit)? = null,
+    /** Ilovaning o'z bloki sarlavha ostida, «Holat»dan oldin (Android «Obyektda» tez amallari). null — hech narsa (Windows o'zgarmaydi). */
+    ustBlok: (@Composable () -> Unit)? = null,
 ) {
     val c = Q.colors
     val tayyor = kutHolat == QSuhbatHolat.Tayyor
     Box(modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = maxEn.dp).fillMaxWidth().padding(if (Q.layout.wide) 24.dp else 16.dp)) {
             if (sarlavha) Text(t("Bugun"), Modifier.padding(bottom = 16.dp), style = aMatn(QVariantA.F24, FontWeight.Bold), color = c.text)
+            ustBlok?.invoke()
             Bolak(t("Holat")) {
                 val karta: @Composable (QHolatKarta, Modifier) -> Unit = { h, m -> HolatKartaUi(h, m, if (h.bosiladi) ({ onHolat(h) }) else null) }
                 // Three in a row on a wide pane, one under another on a phone (single column).

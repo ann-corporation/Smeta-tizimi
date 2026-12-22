@@ -4,11 +4,25 @@ import { smetaXotiraYoz, smetaXotirasi, type XotiraYozuv } from '../../api/smeta
 import { t } from '../../i18n/til';
 import { xotiraKalit, xotiraTekshir } from '../../lib/yordamchi/xotira';
 import { toast } from './Toast';
+import { aiXotiraRoyxat } from '../../api/ai-xotira';
+import { AiXotiraEslab, useAiXotiraRoyxat } from './AiXotiraEslab';
 
 const DARAJA_NOMI = { foydalanuvchi: 'Shaxsiy', kompaniya: 'Kompaniya', tizim: 'Tizim (hammaga umumiy)' } as const;
 
+/**
+ * Xotira ekrani. 20270212013600 migratsiyasi qo'llangan bo'lsa — «Nimani eslab qoldim» (manba, muallif, vaqt, doira; tuzatish, o'chirish).
+ * Qo'llanmagan bo'lsa (FUNKSIYA_YOQ) yoki o'qib bo'lmasa — bugungi ekran o'zgarmay.
+ */
+export function AiXotira({ kompaniyaId, obyekt = null }: { kompaniyaId: number | null; obyekt?: { id: number; nom: string } | null }) {
+  const { royxat, yangila } = useAiXotiraRoyxat(kompaniyaId, aiXotiraRoyxat);
+  if (!kompaniyaId) return null;
+  if (royxat?.holat === 'ok') return <AiXotiraEslab kompaniyaId={kompaniyaId} royxat={royxat} yangila={yangila} obyekt={obyekt} />;
+  if (royxat == null) return null;
+  return <AiXotiraEski kompaniyaId={kompaniyaId} />;
+}
+
 /** «Jarvis men haqimda nimani biladi»: shaxsiy va kompaniya xotirasini ko'rish, qo'shish, o'chirish (tizim xotirasi — faqat o'qish). Pul summalari/parol yozilmaydi. */
-export function AiXotira({ kompaniyaId }: { kompaniyaId: number | null }) {
+export function AiXotiraEski({ kompaniyaId }: { kompaniyaId: number | null }) {
   const [royxat, setRoyxat] = useState<XotiraYozuv[] | null>(null);
   const [matn, setMatn] = useState('');
   const [daraja, setDaraja] = useState<'foydalanuvchi' | 'kompaniya'>('foydalanuvchi');

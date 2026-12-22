@@ -36,6 +36,7 @@ import { studioTanlovSignali } from '../_shared/studio-tanlov-signali';
 import { birlikNormKalit } from '../../src/lib/smeta-ai/narx-birlik';
 import { rpcData } from '../_shared/agent-rpc';
 import { xotiraOqi } from '../_shared/jarvis-xotira';
+import { aiXotiraAmal } from '../_shared/ai-xotira';
 import { kimMendan, kimPromptBloki } from '../../src/lib/yordamchi/kim';
 import { normaAmaliyotKalit, normaKalit, xotiraBloklari, type NormaTajriba, type ResursAmaliyoti, type XotiraDarajalari } from '../../src/lib/smeta-ai/tajriba';
 import { aiPublicError, type AiRequest, type AiResponse, type AiTier } from '../_shared/ai';
@@ -439,6 +440,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
         return Response.json(await rpcData(ctx.env, 't2_agent_xotira_yoz_v1', { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kompaniyaId, p_profil: null, p_kalit: clip(so.kalit, 80), p_mazmun: clip(so.mazmun, 1500) }).then(x => x.data));
       return Response.json(r.data, { status: r.ok ? 200 : r.status });
     }
+    // «Nimani eslab qoldim» (20270212013600): ro'yxat / yozish-tuzatish / o'chirish; funksiya yo'q bo'lsa FUNKSIYA_YOQ.
+    if (so.amal === 'ai_xotira' || so.amal === 'ai_xotira_yoz' || so.amal === 'ai_xotira_ochir') return await aiXotiraAmal(ctx.env, sess.foydalanuvchi_id, kompaniyaId, so);
     if (so.amal === 'tajriba_yoz') {
       const tanlovlar = (Array.isArray(so.tanlovlar) ? so.tanlovlar.slice(0, 60) : []).map(t => { const x = (t ?? {}) as Record<string, unknown>;
         return { kod: clip(x.kod, 80), tavsif: clip(x.tavsif, 400), birlik: clip(x.birlik, 40), koef: clip(x.koef, 200), manba: x.manba === 'qolda' ? 'qolda' : 'ai' }; }).filter(t => t.kod.length >= 2);
