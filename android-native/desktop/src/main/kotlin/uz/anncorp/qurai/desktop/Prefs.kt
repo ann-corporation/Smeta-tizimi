@@ -28,7 +28,10 @@ object TreePrefs {
     }
 }
 
-/** qobiq.txt content -> shell on/off: only an explicit "off" (the user went back to the classic menu) keeps the old menu; no file or anything else = new shell. */
+/**
+ * qobiq.txt content -> shell on/off, from the time the app had two shells. The classic menu is gone (the site-like shell is the only one), so nothing
+ * reads qobiq.txt any more; the function stays because `QobiqParitetTest` still pins its rule. Remove both together.
+ */
 internal fun qobiqBoshlangich(fayl: String?): Boolean = fayl?.trim() != "off"
 
 /** Small per-user choices of the Windows app (kept in %APPDATA%\QURAI): the colour theme (theme.txt, dark like the site by default) and the language (lang.txt: uz | ru). */
@@ -42,10 +45,4 @@ object DesktopPrefs {
     var lang by mutableStateOf(runCatching { langFile.readText().trim().takeIf { it in I18n.languages } }.getOrNull() ?: "uz")
         private set
     fun chooseLang(v: String) { if (v !in I18n.languages) return; lang = v; runCatching { langFile.writeText(v) } }
-
-    /** Telegram-like shell (Variant A, like the site's `/q`) is the DEFAULT; Settings keeps the switch back to the classic menu (qobiq.txt: on | off; no file = on). */
-    private val qobiqFile = java.io.File(AppPaths.root, "qobiq.txt")
-    var qobiq by mutableStateOf(qobiqBoshlangich(runCatching { qobiqFile.readText() }.getOrNull()))
-        private set
-    fun chooseQobiq(v: Boolean) { qobiq = v; runCatching { qobiqFile.writeText(if (v) "on" else "off") } }
 }
