@@ -89,8 +89,9 @@ export const bloklovchi = (s: readonly SaqlashSabab[]) => s.filter((x) => x.dara
  * F2 yozish RPC/shlyuz kodlari → tushunarli matn (audit A-8: avval umumiy «yuklab bo‘lmadi»). Noma'lum kod — server xabari,
  * u ham bo'lmasa `zaxira`.
  */
-export function f2YozishXatoMatni(r: { code?: string | null; xabar?: string | null; error?: string | null; bogliq?: unknown; soni?: unknown }, zaxira: string): string {
+export function f2YozishXatoMatni(r: { code?: string | null; xabar?: string | null; error?: string | null; bogliq?: unknown; soni?: unknown; qatorlar?: unknown }, zaxira: string): string {
   const bogliq = Array.isArray(r.bogliq) ? r.bogliq.map((x) => (x && typeof x === 'object' ? String((x as { raqam?: unknown; id?: unknown }).raqam ?? (x as { id?: unknown }).id ?? '') : String(x))).filter(Boolean).join(', ') : '';
+  const almIds = Array.isArray(r.qatorlar) ? r.qatorlar.filter((x): x is number | string => typeof x === 'number' || typeof x === 'string').slice(0, 10).join(', #') : '';
   const soni = typeof r.soni === 'number' || typeof r.soni === 'string' ? String(r.soni) : '?';
   const M: Record<string, () => string> = {
     STORNO_LINE_INVALID: () => t('Storno qatori noto‘g‘ri (eski F2 qatoriga mos emas) — storno blokini qayta yarating.'),
@@ -103,7 +104,7 @@ export function f2YozishXatoMatni(r: { code?: string | null; xabar?: string | nu
     MISSING_CERTIFIED_PRICE: () => t('Narxi yo‘q qator bor — narx kiriting yoki «narxsiz» deb belgilang.'),
     MISSING_CERTIFIED_AMOUNT: () => t('Summasi yo‘q qator bor — narx yoki summani tekshiring.'),
     F2_LINES_REQUIRED: () => t('F2 da birorta qator yo‘q — avval ish hajmini kiriting.'),
-    QATOR_ALMASHTIRILGAN: () => t('Qator yangi smeta versiyasi bilan almashtirilgan — F2 faqat faol qatorlarga yoziladi. Sahifani yangilang.'),
+    QATOR_ALMASHTIRILGAN: () => (almIds ? t('Qator(lar) #{ids} yangi smeta versiyasi yoki zamena bilan almashtirilgan — F2 faqat faol qatorlarga yoziladi. Shu qatorlarni olib tashlab, zamenasini qo‘shing; qolgan qatorlar o‘zgarmaydi.', { ids: almIds }) : t('Qator yangi smeta versiyasi bilan almashtirilgan — F2 faqat faol qatorlarga yoziladi. Sahifani yangilang.')),
     F2_ACT_NUMBER_CONFLICT: () => t('Shu raqam bilan F2 allaqachon mavjud — boshqa raqam kiriting yoki mavjud F2 ni yangilang.'),
     STALE_VERSION: () => t('Qoralama boshqa oynada o‘zgargan — qayta yuklang.'),
   };

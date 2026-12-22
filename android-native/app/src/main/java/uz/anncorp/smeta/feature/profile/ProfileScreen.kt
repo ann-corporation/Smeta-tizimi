@@ -29,8 +29,7 @@ import uz.anncorp.qurai.ui.theme.Q
 import uz.anncorp.smeta.BuildConfig
 import uz.anncorp.smeta.R
 import uz.anncorp.smeta.core.i18n.SiteI18n
-import uz.anncorp.smeta.core.qobiq.QobiqBolim
-import uz.anncorp.smeta.core.qobiq.QobiqNav
+import uz.anncorp.smeta.core.qobiq.QobiqMen
 import uz.anncorp.smeta.core.qobiq.QobiqNishon
 import uz.anncorp.smeta.feature.home.HomeState
 import uz.anncorp.smeta.feature.home.RoleChip
@@ -43,16 +42,18 @@ private fun menBelgi(kod: String): ImageVector = when (kod) {
 }
 
 /**
- * «Men» (saytdagi `/q/men`): bo'limlar ro'yxati `qobiq-reestr.json` `sozlama` (qatlam `men`) dan, o'sha tartib va nomlar bilan. Bo'limning ilovada ekrani bo'lsa
- * o'sha ochiladi (sozlamalar, bildirishnomalar, ish joyi), bo'lmasa sayt sahifasi qobiq ichida. Tabbar'da yo'q «Kompaniya» ([kompaniya], faqat ruxsatli rolga) shu yerdan.
+ * «Men» (saytdagi `/q/men`): Windows profil menyusi bilan BITTA ro'yxat — shared [QobiqMen.menTab] (sozlama qatlamlari: Kompaniya faqat ruxsatli rolga,
+ * keyin reestrdagi Men bo'limlari, oxirida «Tizimdan chiqish»). Bo'limning ilovada ekrani bo'lsa o'sha ochiladi, bo'lmasa sayt sahifasi qobiq ichida.
  */
 @Composable
 fun ProfileScreen(
-    state: HomeState, kompaniya: List<QobiqBolim>, kabinet: String?, onOch: (QobiqNishon) -> Unit, onKabinet: () -> Unit, onSwitch: () -> Unit, onSignOut: () -> Unit,
+    state: HomeState, bandlar: List<QobiqMen.Band>, kabinet: String?, onOch: (QobiqNishon) -> Unit, onKabinet: () -> Unit, onSwitch: () -> Unit, onSignOut: () -> Unit,
     onInvite: () -> Unit = {}, onInvites: () -> Unit = {}, onSettings: () -> Unit = {},
 ) {
     val til = LocalContext.current.resources.configuration.locales[0].language
-    val bolimlar = remember { QobiqNav.menBolimlari() }
+    val kompaniya = bandlar.filterIsInstance<QobiqMen.Band.Qatlam>().map { it.bolim }
+    val bolimlar = bandlar.filterIsInstance<QobiqMen.Band.Bolim>().map { it.bolim }
+    val chiqish = QobiqMen.Band.Chiqish in bandlar
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
         Column(Modifier.padding(horizontal = Q.layout.gutter)) {
             uz.anncorp.smeta.feature.settings.ProfileHeader(fallbackName = state.session?.email.orEmpty(), onOpen = onSettings)
@@ -79,7 +80,7 @@ fun ProfileScreen(
                 uz.anncorp.smeta.feature.people.UsernameSection(onInvite = onInvite, onInvites = onInvites)
             }
             Spacer(Modifier.height(20.dp))
-            Button(
+            if (chiqish) Button(
                 onClick = onSignOut, modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer),
             ) { Text(stringResource(R.string.profile_logout), style = MaterialTheme.typography.titleMedium) }

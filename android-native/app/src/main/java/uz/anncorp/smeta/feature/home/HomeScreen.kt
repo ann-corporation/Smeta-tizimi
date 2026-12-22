@@ -55,8 +55,10 @@ import uz.anncorp.smeta.core.data.isBossRole
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.QobiqBalans
 import uz.anncorp.smeta.core.qobiq.QobiqBolimKorinish
+import uz.anncorp.smeta.core.qobiq.QobiqMen
 import uz.anncorp.smeta.core.qobiq.QobiqNav
 import uz.anncorp.smeta.core.qobiq.QobiqNishon
+import uz.anncorp.smeta.core.qobiq.QobiqPlatforma
 import uz.anncorp.smeta.core.ui.OutboxBanner
 import uz.anncorp.smeta.feature.company.CabinetSheet
 import uz.anncorp.smeta.feature.company.WorkplaceSheet
@@ -205,11 +207,13 @@ fun HomeScreen(
                 obunaOpen -> ObunaScreen(hiltViewModel(), QobiqBalans.shaxsiy(state.workplaces)?.companyId, QobiqBalans.tashkilot(state.selected)?.companyId, state.selected?.companyId) { obunaOpen = false }
                 bitimOpen -> uz.anncorp.smeta.feature.bitim.BitimScreen(state.selected?.companyId, bitimKab, onOrqaga = { bitimOpen = false }, onKabinet = onKabinet)
                 kutOpen -> QobiqKutilmoqdaOyna(onOrqaga = { kutOpen = false }, yol = { QobiqNav.hal(it, korinish.korinadi) }, onOch = ::och)
-                tab == TAB_ASBOB -> QobiqAsboblarA(korinish, onOch = ::och, onModul = ::ochModul)
+                tab == TAB_ASBOB -> QobiqAsboblarA(korinish, onOch = ::och, onModul = ::ochModul) { a ->
+                    QobiqXotira.oxirgiYoz(ctx, state.selected?.companyId, uz.anncorp.smeta.core.qobiq.QobiqBoshTarkib.Oxirgi(uz.anncorp.smeta.core.qobiq.QobiqBoshTarkib.ASBOB, a.id, ctx.asbobNomi(a)))
+                }
                 tab == TAB_SUHBAT -> QobiqSuhbatTab(onOch = ::och)
                 tab == TAB_AI -> QobiqAiTab(onJarvis)
                 tab == TAB_MEN -> ProfileScreen(
-                    state, kompaniya = remember(state.selected) { QobiqNav.menOrqali(state.selected) }, kabinet = workspace?.takeIf { it.cabinets.size > 1 }?.partyName,
+                    state, bandlar = remember(state.selected) { QobiqMen.menTab(QobiqBolimKorinish.kontekst(state.selected), QobiqPlatforma.ANDROID) }, kabinet = workspace?.takeIf { it.cabinets.size > 1 }?.partyName,
                     onOch = ::och, onKabinet = { cabinetSheet = true }, onSwitch = { sheet = true }, onSignOut = vm::requestSignOut,
                     onInvite = onInvite, onInvites = onInvites, onSettings = onSettings,
                 )
@@ -217,12 +221,21 @@ fun HomeScreen(
                     QSahifaSarlavha(stringResource(R.string.mod_warehouse), { qoy(qobiqBolimga(TAB_ASBOB)) }, orqagaMatn = orqagaMatn)
                     Box(Modifier.weight(1f)) { uz.anncorp.smeta.feature.ombor.OmborSkladScreen(onZayavka, onM29) }
                 }
-                tab == TAB_OBYEKTLAR || tab == TAB_BUGUN -> Column(Modifier.fillMaxSize()) {
-                    QSahifaSarlavha(if (tab == TAB_OBYEKTLAR) SiteI18n.t("Barcha obyektlar", til) else stringResource(R.string.nav_today), { qoy(qobiqBolimga(TAB_BOSH)) }, orqagaMatn = orqagaMatn)
+                tab == TAB_OBYEKTLAR -> Column(Modifier.fillMaxSize()) {
+                    QSahifaSarlavha(SiteI18n.t("Barcha obyektlar", til), { qoy(qobiqBolimga(TAB_BOSH)) }, orqagaMatn = orqagaMatn)
                     Box(Modifier.weight(1f)) { IchkiSahifa(state, tab, vm::load, openObject, onOutbox, vm::resumeOnboarding, onRahbar) { onModule(NativeTarget.APPROVALS) } }
                 }
+                // Bugun = the same parts as the right pane of the Windows Bosh (shared model + ui-common QBugunOyna); the app's today list stays under them.
+                tab == TAB_BUGUN -> Column(Modifier.fillMaxSize()) {
+                    QSahifaSarlavha(SiteI18n.t("Bugun", til), { qoy(qobiqBolimga(TAB_BOSH)) }, orqagaMatn = orqagaMatn)
+                    Box(Modifier.weight(1f)) {
+                        QobiqBugunSahifa(state.selected?.companyId, korinish, onOch = ::och, onKutilmoqda = { kutOpen = true }, qoshimcha = {
+                            IchkiSahifa(state, tab, vm::load, openObject, onOutbox, vm::resumeOnboarding, onRahbar) { onModule(NativeTarget.APPROVALS) }
+                        })
+                    }
+                }
                 else -> QobiqBoshTab(
-                    onOch = ::och, onKutilmoqda = { kutOpen = true }, onObyektlar = { qoy(qobiqBolimga(TAB_OBYEKTLAR)) }, onBugun = { qoy(qobiqBolimga(TAB_BUGUN)) }, onTaklif = onInvites,
+                    cid = state.selected?.companyId, onOch = ::och, onKutilmoqda = { kutOpen = true }, onObyektlar = { qoy(qobiqBolimga(TAB_OBYEKTLAR)) }, onBugun = { qoy(qobiqBolimga(TAB_BUGUN)) }, onTaklif = onInvites,
                 )
             }
         }

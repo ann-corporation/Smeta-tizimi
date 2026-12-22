@@ -1,4 +1,4 @@
-package uz.anncorp.qurai.desktop
+package uz.anncorp.qurai.ui.icons
 
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -6,12 +6,11 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
-import uz.anncorp.qurai.ui.icons.QIcons
 
 /*
  * Lucide icons the site's `/q` shell uses (BoshOynalar.tsx, bolimlar.tsx, SuhbatlarSahifa.tsx) that the generated `QIcons` does not carry yet:
- * clock, pin, circle-check, chart-column, message-square-plus, handshake. Same 24x24 / 2 px round stroke as `QIcons`. They belong in the generator
- * list (android-native/tools/gen-lucide.cjs); kept here because the shared icon file is not ours to edit in this change.
+ * clock, pin, circle-check, chart-column, message-square-plus, handshake. Same 24x24 / 2 px round stroke as `QIcons`. Shared by the Android and
+ * Windows shells (was desktop-only). They belong in the generator list (android-native/tools/gen-lucide.cjs).
  */
 object QobiqIkon {
     private fun lucide(nom: String, vararg yollar: String): ImageVector =
@@ -27,6 +26,11 @@ object QobiqIkon {
     val MessageSquarePlus: ImageVector by lazy { lucide("MessageSquarePlus", "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", "M12 7v6", "M9 10h6") }
     val Handshake: ImageVector by lazy { lucide("Handshake", "m11 17 2 2a1 1 0 1 0 3-3", "m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4", "m21 3 1 11h-2", "M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3", "M3 4h8") }
 
-    /** A lucide name of the registry (`belgi`, `ikon`) -> icon; an unknown name never leaves a hole. */
-    fun nom(n: String?, zaxira: ImageVector = QIcons.FileText): ImageVector = n?.let { QIcons.byName[it] } ?: zaxira
+    private val QOSHIMCHA: Map<String, () -> ImageVector> = mapOf(
+        "Clock" to { Clock }, "Pin" to { Pin }, "CircleCheck" to { CircleCheck }, "ChartColumn" to { ChartColumn },
+        "MessageSquarePlus" to { MessageSquarePlus }, "Handshake" to { Handshake },
+    )
+
+    /** A lucide name of the registry / shared model (`belgi`, `ikon`) -> icon; an unknown name never leaves a hole. */
+    fun nom(n: String?, zaxira: ImageVector = QIcons.FileText): ImageVector = n?.let { QIcons.byName[it] ?: QOSHIMCHA[it]?.invoke() } ?: zaxira
 }

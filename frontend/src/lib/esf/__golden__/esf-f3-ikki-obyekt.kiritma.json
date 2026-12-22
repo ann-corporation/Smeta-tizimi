@@ -1,0 +1,15 @@
+{
+  "forma3Raqam": "F3-2026-11/07",
+  "davr": "2026-11",
+  "hujjatSana": "2026-11-30",
+  "sotuvchi": { "nom": "OOO \"Sinov Qurilish\"", "stir": "301 234 567", "bank": "Sinov bank", "hisobRaqam": "2020 8000 1234 5678 9001", "mfo": "00440", "manzil": "Toshkent sh." },
+  "xaridor": { "nom": "Sinov Direksiya", "stir": "207654321", "bank": "Sinov bank 2", "hisobRaqam": "20210000987654321001", "mfo": "00401", "manzil": "Navoiy sh." },
+  "shartnoma": { "raqam": "17-Q", "sana": "2026-03-01", "idTuri": "my3", "my3Id": "MY3-998877", "kapitalId": null, "kadastr": null },
+  "qqsFoiz": 12,
+  "qatorlar": [
+    { "nom": "Строительно-монтажные работы: Obyekt A", "ikpu": "10305001001000000", "birlikKodi": "1", "birlikNomi": "komplekt", "miqdor": 1,
+      "summaNdsiz": 12345678.9, "qqsSumma": 1481481.47, "summaNdsBilan": 13827160.37 },
+    { "nom": "Строительно-монтажные работы: Obyekt B", "birlikNomi": "komplekt", "miqdor": 1,
+      "summaNdsiz": 250000.05, "qqsSumma": 30000.01, "summaNdsBilan": 280000.06 }
+  ]
+}

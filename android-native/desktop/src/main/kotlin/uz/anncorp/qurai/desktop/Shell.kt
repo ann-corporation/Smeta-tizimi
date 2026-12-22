@@ -69,7 +69,15 @@ import uz.anncorp.smeta.core.qobiq.QobiqIlova
 import uz.anncorp.smeta.core.qobiq.QobiqBolimKorinish
 import uz.anncorp.smeta.core.qobiq.QobiqBalans
 import uz.anncorp.smeta.core.qobiq.QobiqKompaniya
-import uz.anncorp.smeta.core.qobiq.QobiqQoshish
+import uz.anncorp.smeta.core.qobiq.QobiqBoshTarkib
+import uz.anncorp.smeta.core.qobiq.QobiqMen
+import uz.anncorp.smeta.core.qobiq.QobiqNav
+import uz.anncorp.smeta.core.qobiq.QobiqNishon
+import uz.anncorp.smeta.core.qobiq.QobiqPlatforma
+import uz.anncorp.smeta.core.qobiq.QobiqQidiruvHamma
+import uz.anncorp.qurai.ui.icons.QobiqIkon
+import uz.anncorp.qurai.ui.nav.ATugma
+import uz.anncorp.qurai.ui.nav.BoshHolat
 import uz.anncorp.smeta.core.qobiq.Tolovchi
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.core.qobiq.AsbobKatalog
@@ -122,15 +130,28 @@ class JarvisState {
 /** A page opened over the current section (the site's `/q/a/<page>`, `/q/bitim`): shown in the content area under the shell's header and rail. */
 private sealed interface Oyna {
     data class Asbob(val mod: Mod, val nom: String) : Oyna
-    data class Veb(val nishon: QobiqYol.Nishon.Veb, val nom: String) : Oyna
+    data class Veb(val nishon: QobiqNishon.Veb, val nom: String) : Oyna
     data class Bitim(val kabinet: String?) : Oyna
     data object Obuna : Oyna
 }
 
 /**
  * THE shell of the Windows app: the site's desktop `/q` frame (header 56, rail 72, section content), driven by the registry copy the app ships.
- * There is no other navigation: every section, tool, tab and settings part comes from [QobiqYol]; this function only keeps what is open.
+ * There is no other navigation: every section, tool, page, tab and settings part is resolved by the SHARED [QobiqNav] with
+ * [QobiqPlatforma.WINDOWS] — the same code the Android shell calls with [QobiqPlatforma.ANDROID]; this function only keeps what is open.
  */
+private val WIN = QobiqPlatforma.WINDOWS
+
+/** Keyboard shortcuts of the shell: the site's Ctrl+K (search) plus F5, which in the browser reloads the page. */
+object QobiqTugma {
+    enum class Tugma { QIDIRUV, YANGILASH }
+    fun tugma(ctrl: Boolean, kalit: String): Tugma? = when {
+        ctrl && kalit.equals("K", ignoreCase = true) -> Tugma.QIDIRUV
+        !ctrl && kalit == "F5" -> Tugma.YANGILASH
+        else -> null
+    }
+}
+
 @Composable
 fun MainScreen(
     sv: Services, me: SessionUser,
@@ -155,17 +176,19 @@ fun MainScreen(
 
     // What is open: the rail section, a page over it, and inside Bosh / Suhbat / Men the chosen row.
     val kontekst = QobiqBolimKorinish.kontekst(p)
-    val rels = remember(kontekst) { QobiqYol.rels(kontekst) }
-    var bolim by remember { mutableStateOf(QobiqYol.bolim(startBolim, QobiqBolimKorinish.kontekst(null))) }
+    val rels = remember(kontekst) { QobiqNav.rels(kontekst, WIN) }
+    var bolim by remember { mutableStateOf(QobiqNav.bolim(startBolim, QobiqBolimKorinish.kontekst(null), WIN)) }
     var oyna by remember { mutableStateOf<Oyna?>(null) }
     var boshOyna by remember { mutableStateOf<BoshOyna>(BoshOyna.Bugun) }
+    /** Narrow window (one column, like the phone): the shared «Bugun» top row opens the Bugun pane over the list. */
+    var bugunOchiq by remember { mutableStateOf(false) }
     var suhbatChat by remember { mutableStateOf<BoshOyna.Chat?>(null) }
     var menBolim by remember { mutableStateOf<String?>(null) }
     var soz by remember { mutableStateOf("") }
     val qidiruvFokus = remember { FocusRequester() }
     var oxirgi by remember(p?.companyId) { mutableStateOf(QobiqXotira.oxirgi(p?.companyId)) }
     // A section this workplace does not show (Kompaniya for a non-manager) is never left open after switching the workplace.
-    LaunchedEffect(rels) { if (rels.none { it.kod == bolim }) { bolim = QobiqYol.uy(kontekst); oyna = null } }
+    LaunchedEffect(rels) { if (rels.none { it.kod == bolim }) { bolim = QobiqNav.uy(kontekst, WIN); oyna = null } }
     LaunchedEffect(sv) { QobiqXotira.yoziladi = !sv.demo }
 
     // Offline write queue: resume after (re)login, replay on reconnect, show the count of undelivered writes.
@@ -217,49 +240,55 @@ fun MainScreen(
 
     val qTop = rememberQobiqTop(sv, places, p, tick, true)
     val suhbat = rememberSuhbatlar(sv, tick)
-    val tablar = remember { QobiqYol.obyektTablari() }
+    val tablar = remember { QobiqIlova.obyektTablariIlovada(Mod.ids) }
+    val qoshish = remember { QobiqNav.qoshish(Mod.ids, p = WIN) }
+    val tezAmallar = remember { QobiqBoshTarkib.tezAmallar(Mod.ids, WIN) }
+    // «Boshqa» of Asboblar: the same derived rule as Android (own screens − catalogue tools − the shell's own places), named from the registry.
+    val boshqa = remember { QobiqNav.boshqa(Mod.entries.map { it.id }, WIN).map { id -> id to st(QobiqIlova.reestr.asbobNomi(QobiqIlova.ILOVA_ID.entries.firstOrNull { it.value == id }?.key ?: id)) } }
 
-    fun eslab(tur: String, kalit: String, nom: String) { oxirgi = QobiqXotira.oxirgiYoz(p?.companyId, QobiqXotira.Oxirgi(tur, kalit, nom)) }
-    fun bolimga(kod: String) { oyna = null; bolim = QobiqYol.bolim(kod, kontekst); if (bolim == "ai") focusTick++ }
+    fun eslab(tur: String, kalit: String, nom: String) { oxirgi = QobiqXotira.oxirgiYoz(p?.companyId, QobiqBoshTarkib.Oxirgi(tur, kalit, nom)) }
+    fun bolimga(kod: String) { oyna = null; bolim = QobiqNav.bolim(kod, kontekst, WIN); if (bolim == "ai") focusTick++ }
     fun openObyekt(id: Long, tab: String? = null) {
-        applyScope(scope.copy(obyektId = id)); oyna = null; bolim = QobiqYol.bolim("bosh", kontekst); boshOyna = BoshOyna.Obyekt(id, tab)
-        list.firstOrNull { it.id == id }?.let { eslab(QobiqXotira.OBYEKT, id.toString(), it.nom) }
+        applyScope(scope.copy(obyektId = id)); oyna = null; bolim = QobiqNav.bolim("bosh", kontekst, WIN); boshOyna = BoshOyna.Obyekt(id, tab)
+        list.firstOrNull { it.id == id }?.let { eslab(QobiqBoshTarkib.OBYEKT, id.toString(), it.nom) }
     }
     /** Every own screen opens through here (tools, links between screens, Disk, the start request): where it lives in the shell is decided once. */
     fun openMod(id: String, nom: String? = null) {
         val m = Mod.of(id)
         when (m) {
-            Mod.Today -> { bolimga("bosh"); boshOyna = BoshOyna.Bugun }
+            Mod.Today -> { bolimga("bosh"); boshOyna = BoshOyna.Bugun; bugunOchiq = true }
             Mod.Objects -> { bolimga("bosh"); boshOyna = BoshOyna.Barcha }
-            Mod.Notif -> { bolimga(QobiqYol.MEN); menBolim = "bildirish" }
-            Mod.Settings -> bolimga(QobiqYol.MEN)
-            else -> { bolim = QobiqYol.bolim("asboblar", kontekst); oyna = Oyna.Asbob(m, nom ?: st(QobiqIlova.reestr.asbobNomi(QobiqIlova.ILOVA_ID.entries.firstOrNull { it.value == id }?.key ?: id))) }
+            Mod.Notif -> { bolimga("men"); menBolim = "bildirish" }
+            Mod.Settings -> bolimga("men")
+            else -> { bolim = QobiqNav.bolim("asboblar", kontekst, WIN); oyna = Oyna.Asbob(m, nom ?: st(QobiqIlova.reestr.asbobNomi(QobiqIlova.ILOVA_ID.entries.firstOrNull { it.value == id }?.key ?: id))) }
         }
     }
-    fun openNishon(n: QobiqYol.Nishon, nom: String) {
+    fun openBitim(kabinet: String?) { bolim = QobiqNav.bolim("suhbat", kontekst, WIN); oyna = Oyna.Bitim(kabinet) }
+    /** THE single open path (as Android's `och`): every target the shared resolver returns lands here. */
+    fun openNishon(n: QobiqNishon, nom: String) {
         when (n) {
-            is QobiqYol.Nishon.Nativ -> openMod(n.mod, nom)
+            is QobiqNishon.Bolim -> bolimga(n.kod)
+            is QobiqNishon.Modul -> if (n.kod in Mod.ids) { n.obyektId?.let { objId = it }; openMod(n.kod, nom) }
+            is QobiqNishon.Obyekt -> openObyekt(n.id)
+            is QobiqNishon.Bitim -> openBitim(n.kabinetKod)
+            is QobiqNishon.Sozlama -> { bolimga(n.qatlam); if (n.qatlam == "men") menBolim = n.kod }
+            QobiqNishon.Ai -> bolimga("ai")
             // The site's `/q/a/<page>` lives under Asboblar: the rail shows where the page belongs.
-            is QobiqYol.Nishon.Veb -> { bolim = QobiqYol.bolim("asboblar", kontekst); oyna = Oyna.Veb(n, nom) }
-            QobiqYol.Nishon.Ai -> bolimga("ai")
-            QobiqYol.Nishon.Keyin -> Unit
+            is QobiqNishon.Veb -> { bolim = QobiqNav.bolim("asboblar", kontekst, WIN); oyna = Oyna.Veb(n, nom) }
+            QobiqNishon.Yoq -> Unit
         }
     }
     /** A page key of the registry (a quick action, a balance, a link): own screen or the site page in the content area. */
-    fun openSahifa(kalit: String) = openNishon(QobiqYol.sahifa(kalit), st(QobiqIlova.reestr.asbobNomi(kalit)))
+    fun openSahifa(kalit: String) = openNishon(QobiqNav.hal(kalit, Mod.ids, p = WIN), st(QobiqIlova.reestr.asbobNomi(kalit)))
     fun openAsbob(a: AsbobTavsif) {
-        val n = QobiqYol.asbob(a)
-        if (n != QobiqYol.Nishon.Keyin) eslab(QobiqXotira.ASBOB, a.id, a.nom)
+        val n = QobiqNav.asbobNishoni(a, Mod.ids, WIN)
+        if (n != QobiqNishon.Yoq) eslab(QobiqBoshTarkib.ASBOB, a.id, a.nom)
         openNishon(n, AsbobKatalog.nomi(a, lang))
     }
-    fun openBitim(kabinet: String?) { bolim = QobiqYol.bolim("suhbat", kontekst); oyna = Oyna.Bitim(kabinet) }
-    fun openQosh(q: QobiqQoshish) {
-        if (q.kod == "chat") oyna = Oyna.Veb(QobiqYol.Nishon.Veb(SuhbatYol.YANGI_BILET, SuhbatYol.YANGI_VEB), st(q.nom))
-        else q.sahifa?.let { oyna = Oyna.Veb(QobiqYol.Nishon.Veb("/admin/$it?yangi=1", QobiqIlova.vebYol(it) + "?yangi=1"), st(q.nom)) }
-    }
+    fun openQosh(q: QobiqNav.Qoshish) = openNishon(q.nishon, st(q.nom))
     /** A waiting card decides nothing here: it opens the existing flow page (signature, approval) where the decision is made. */
-    fun openKarta(k: KutilmoqdaKarta) { oyna = Oyna.Veb(QobiqYol.Nishon.Veb(k.sahifa, SuhbatYol.ROYXAT_VEB), k.sarlavha) }
-    fun yangiChat() { oyna = Oyna.Veb(QobiqYol.Nishon.Veb(SuhbatYol.YANGI_BILET, SuhbatYol.YANGI_VEB), st("Yangi suhbat")) }
+    fun openKarta(k: KutilmoqdaKarta) { oyna = Oyna.Veb(QobiqNishon.Veb(k.sahifa, k.sarlavha), k.sarlavha) }
+    fun yangiChat() { oyna = Oyna.Veb(QobiqNishon.Veb(SuhbatYol.YANGI_BILET, st("Yangi suhbat")), st("Yangi suhbat")) }
 
     DisposableEffect(Unit) { ModNav.go = { id -> runCatching { openMod(id) } }; onDispose { ModNav.go = null } }
     LaunchedEffect(Unit) { startMod?.let { id -> if (id in Mod.ids) openMod(id) }; startSahifa?.let { k -> if (k in QobiqIlova.barchaKalitlar()) openSahifa(k) } }
@@ -267,10 +296,10 @@ fun MainScreen(
         Shortcuts.handler = h@{ e ->
             if (e.type != KeyEventType.KeyDown) return@h false
             val nom = when (e.key) { Key.K -> "K"; Key.F5 -> "F5"; else -> "" }
-            when (QobiqYol.tugma(e.isCtrlPressed, nom)) {
+            when (QobiqTugma.tugma(e.isCtrlPressed, nom)) {
                 // The site's Ctrl+K: the header search (objects, tools, deals, settings).
-                QobiqYol.Tugma.QIDIRUV -> { runCatching { qidiruvFokus.requestFocus() }; true }
-                QobiqYol.Tugma.YANGILASH -> { tick++; true }
+                QobiqTugma.Tugma.QIDIRUV -> { runCatching { qidiruvFokus.requestFocus() }; true }
+                QobiqTugma.Tugma.YANGILASH -> { tick++; true }
                 // App extra kept from before: Ctrl+E = the AI section.
                 null -> if (e.isCtrlPressed && e.key == Key.E) { bolimga("ai"); true } else false
             }
@@ -278,11 +307,12 @@ fun MainScreen(
         onDispose { Shortcuts.handler = null }
     }
 
-    val natija = remember(soz, list, p, lang) { QobiqYol.qidir(soz, list.map { it.id to it.nom }, p, null, lang) }
+    // The same search as Android (shared QobiqQidiruvHamma): objects, tools, deal cabinets, sections and settings parts this user may open.
+    val natija = remember(soz, list, p, lang) { QobiqQidiruvHamma.qobiqda(soz, list.map { it.id to it.nom }, AsbobKatalog.asboblar, p, WIN, tr, cheklov = 5) }
     val tolaydi = QobiqBalans.tolaydi(p)
     val korinadiJoylar = remember(places, p?.companyId) { QobiqBalans.korinadigan(places, p?.companyId, false) }
 
-    val jarvisPanel: @Composable () -> Unit = { if (p != null) JarvisPanel(sv, p, obj, jarvis, focusTick) { bolimga(QobiqYol.uy(kontekst)) } else QLoading() }
+    val jarvisPanel: @Composable () -> Unit = { if (p != null) JarvisPanel(sv, p, obj, jarvis, focusTick) { bolimga(QobiqNav.uy(kontekst, WIN)) } else QLoading() }
     /** The own screen of a module, exactly as before (business screens are not touched by the shell). */
     val modEkran: @Composable (Mod) -> Unit = { mod ->
         if (p == null || objects == null) QLoading() else {
@@ -321,12 +351,13 @@ fun MainScreen(
     QobiqRamka(
         ustbar = {
             QBelgi()
-            IshJoyiTanlagich(korinadiJoylar, p) { place = it; objId = null; oyna = null; boshOyna = BoshOyna.Bugun; suhbatChat = null }
+            IshJoyiTanlagich(korinadiJoylar, p) { place = it; objId = null; oyna = null; boshOyna = BoshOyna.Bugun; bugunOchiq = false; suhbatChat = null }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 QobiqQidiruvMaydon(
                     soz, { soz = it }, natija, qidiruvFokus, Modifier.fillMaxWidth(),
                     onObyekt = { id -> soz = ""; openObyekt(id) }, onAsbob = { a -> soz = ""; openAsbob(a) }, onBitim = { b -> soz = ""; openBitim(b.kod) },
-                    onSozlama = { s -> soz = ""; bolimga(s.qatlam); if (s.qatlam == QobiqYol.MEN) menBolim = s.bolim.kod },
+                    onBolim = { b -> soz = ""; bolimga(b.kod) },
+                    onSozlama = { s -> soz = ""; openNishon(QobiqNishon.Sozlama(s.qatlam, s.kod), st(s.nom)) },
                 )
             }
             // App-only state the site does not have: the demo's offline switch and the queue of writes not delivered yet (shown only when there is one).
@@ -337,8 +368,8 @@ fun MainScreen(
                 QobiqBalans.tashkilot(p)?.let { QBalansChip(st("Kompaniya"), QobiqBalans.matn(qTop.kompaniya), tolaydi == Tolovchi.KOMPANIYA) },
             ) { openSahifa("tokenlar") }
             ObunaHalqaWin(sv, qTop, p?.companyId ?: QobiqBalans.shaxsiy(places)?.companyId) { oyna = Oyna.Obuna }
-            QoshTugma(QobiqYol.qoshish(), ::openQosh)
-            ProfilTugma(qAvatarHarflar(me.email.substringBefore('@').replace('.', ' ')), QobiqYol.profilMenyu(kontekst), { bolimga(it) }) { uiScope.launch { sv.signOut() } }
+            QoshTugma(qoshish, ::openQosh)
+            ProfilTugma(qAvatarHarflar(me.email.substringBefore('@').replace('.', ' ')), QobiqMen.profilMenyu(kontekst, WIN), { bolimga(it) }) { uiScope.launch { sv.signOut() } }
         },
         rels = { QobiqRels(rels, bolim, unread + qTop.kutilmoqda.size + pushHolat.oqilmagan, false) { bolimga(it) } },
         pastki = if (Q.layout.wide) null else ({ QobiqRels(rels, bolim, unread + qTop.kutilmoqda.size + pushHolat.oqilmagan, true) { bolimga(it) } }),
@@ -365,33 +396,44 @@ fun MainScreen(
                             if (!Q.layout.wide) { if (suhbatChat == null) royxat(Modifier.fillMaxWidth()) else pane() }
                             else Row(Modifier.fillMaxSize()) { royxat(Modifier.width(QobiqMavzu.SUHBAT_ROYXAT.dp)); ajratgich(); Box(Modifier.weight(1f).fillMaxHeight()) { pane() } }
                         }
-                        "asboblar" -> AsboblarBolim(oxirgi, ::openAsbob)
+                        "asboblar" -> AsboblarBolim(oxirgi, boshqa, ::openAsbob) { id -> openMod(id) }
                         "ai" -> jarvisPanel()
                         "kompaniya" -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) { KompaniyaBolim(sv, p, tick) }
-                        QobiqYol.MEN -> MenBolim(
-                            st("Men"), QobiqYol.menBolimlari(), menBolim, { menBolim = it },
+                        "men" -> MenBolim(
+                            st("Men"), QobiqNav.menBolimlari(), menBolim, { menBolim = it },
                             nativ = { kod -> if (p == null) QLoading() else MenNativ(kod, Ctx(sv, repo, me, p, list, obj, tick, hier, hierLoad != null, scope, ::applyScope), places, { unread = 0 }) { place = it; objId = null } },
                             veb = { b, n -> VebOyna(sv, n, SiteI18n.t(b.nom, lang)) },
                         )
                         else -> {
                             val royxat: @Composable (Modifier) -> Unit = { m ->
                                 BoshRoyxat(
-                                    suhbat, shown, qTop.kutilmoqda, soz, !me.offline, p?.companyId, boshOyna, !scope.isEmpty, { scopeOpen = true }, ::yangiChat,
-                                    onAi = { bolimga("ai") }, onTarmoq = { openBitim(null) },
+                                    suhbat, shown, qTop.kutilmoqda, soz, !me.offline, p?.companyId, boshOyna, !Q.layout.wide, !scope.isEmpty, { scopeOpen = true }, ::yangiChat,
+                                    // The shared top rows: own pane (Kutilmoqda, Barcha, Bugun) or the shared target (AI, Tarmoq va hamkorlar).
+                                    onTepa = { kod ->
+                                        when (kod) {
+                                            QobiqBoshTarkib.KUTILMOQDA -> boshOyna = BoshOyna.Kutilmoqda
+                                            QobiqBoshTarkib.OBYEKTLAR -> boshOyna = BoshOyna.Barcha
+                                            QobiqBoshTarkib.BUGUN -> { boshOyna = BoshOyna.Bugun; bugunOchiq = true }
+                                            else -> QobiqBoshTarkib.tepaNishon(kod)?.let { openNishon(it, st(kod)) }
+                                        }
+                                    },
                                     onOyna = { x -> if (x is BoshOyna.Obyekt) openObyekt(x.id) else boshOyna = x }, modifier = m,
                                 )
                             }
-                            val orqaga: (() -> Unit)? = if (Q.layout.wide) null else ({ boshOyna = BoshOyna.Bugun })
+                            val orqaga: (() -> Unit)? = if (Q.layout.wide) null else ({ boshOyna = BoshOyna.Bugun; bugunOchiq = false })
                             val pane: @Composable () -> Unit = {
                                 when (val b = boshOyna) {
-                                    BoshOyna.Bugun -> BugunOyna(
-                                        shown.count { !SuhbatRoyxat.sinovNomiMi(it.nom) }, qTop, SuhbatRoyxat.jamiOqilmagan(suhbat.holat), oxirgi, QobiqYol.qoshish(),
-                                        onKutilmoqda = { boshOyna = BoshOyna.Kutilmoqda }, onKarta = ::openKarta,
-                                        onOxirgi = { x -> if (x.tur == QobiqXotira.OBYEKT) x.kalit.toLongOrNull()?.let { openObyekt(it) } else AsbobKatalog.asboblar.firstOrNull { it.id == x.kalit }?.let(::openAsbob) },
-                                        onSahifa = ::openSahifa, onQosh = ::openQosh,
-                                        // The app's own «today» list (deadlines, approvals of the day) stays under the site's blocks.
-                                        qoshimcha = { Box(Modifier.fillMaxWidth().height(560.dp)) { modEkran(Mod.Today) } },
-                                    )
+                                    BoshOyna.Bugun -> Column(Modifier.fillMaxSize()) {
+                                        if (orqaga != null) PaneSarlavha(st("Bugun"), orqaga)
+                                        BugunOyna(
+                                            shown.count { !SuhbatRoyxat.sinovNomiMi(it.nom) }, qTop, SuhbatRoyxat.jamiOqilmagan(suhbat.holat), oxirgi, tezAmallar, qoshish,
+                                            onKutilmoqda = { boshOyna = BoshOyna.Kutilmoqda }, onKarta = ::openKarta,
+                                            onOxirgi = { x -> if (x.tur == QobiqBoshTarkib.OBYEKT) x.kalit.toLongOrNull()?.let { openObyekt(it) } else AsbobKatalog.asboblar.firstOrNull { it.id == x.kalit }?.let(::openAsbob) },
+                                            onNishon = ::openNishon,
+                                            // The app's own «today» list (deadlines, approvals of the day) stays under the site's blocks.
+                                            qoshimcha = { Box(Modifier.fillMaxWidth().height(560.dp)) { modEkran(Mod.Today) } },
+                                        )
+                                    }
                                     BoshOyna.Kutilmoqda -> Column(Modifier.fillMaxSize()) { if (orqaga != null) PaneSarlavha(st("Sizdan kutilmoqda"), orqaga); KutilmoqdaOyna(qTop, ::openKarta) }
                                     BoshOyna.Barcha -> Column(Modifier.fillMaxSize()) {
                                         if (orqaga != null) PaneSarlavha(st("Barcha obyektlar"), orqaga)
@@ -406,7 +448,7 @@ fun MainScreen(
                                     }
                                 }
                             }
-                            if (!Q.layout.wide) { if (boshOyna == BoshOyna.Bugun) royxat(Modifier.fillMaxWidth()) else pane() }
+                            if (!Q.layout.wide) { if (boshOyna == BoshOyna.Bugun && !bugunOchiq) royxat(Modifier.fillMaxWidth()) else pane() }
                             else Row(Modifier.fillMaxSize()) { royxat(Modifier.width(QobiqMavzu.BOSH_ROYXAT.dp)); ajratgich(); Box(Modifier.weight(1f).fillMaxHeight()) { pane() } }
                         }
                     }
@@ -422,7 +464,7 @@ private fun ChatOyna(sv: Services, chat: BoshOyna.Chat?, onOrqaga: (() -> Unit)?
     val b = chat?.let { SuhbatYol.bilet(it.id) }; val v = chat?.let { SuhbatYol.veb(it.id) }
     if (chat == null || b == null || v == null) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         BoshHolat(QobiqIkon.MessageSquarePlus, st("Suhbatni tanlang"), st("Yoki yangi suhbat boshlang."), Modifier.widthIn(max = 420.dp), amal = { ATugma(st("Yangi suhbat"), onYangi) })
-    } else Column(Modifier.fillMaxSize()) { PaneSarlavha(chat.nom, onOrqaga); VebOyna(sv, QobiqYol.Nishon.Veb(b, v), chat.nom) }
+    } else Column(Modifier.fillMaxSize()) { PaneSarlavha(chat.nom, onOrqaga); VebOyna(sv, QobiqNishon.Veb(b, chat.nom), chat.nom) }
 }
 
 /** Jarvis panel: the same server brain as the web and Android (shared [uz.anncorp.smeta.core.data.JarvisRepository]) and the SAME chat UI as Android ([QJarvisChat]). */

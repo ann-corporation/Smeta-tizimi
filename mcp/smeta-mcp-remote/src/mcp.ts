@@ -17,7 +17,6 @@ import { f2Fayl } from './fayl';
 import { hujjatPaketMasofaviy, paketKirish } from './paket';
 import { sqlOqish, sxema } from '../../smeta-mcp/src/tools/oqish';
 import { toolChaqir } from '../../smeta-mcp/src/tool';
-import { JAVOB_MAX } from './siyosat';
 import { normativUla } from './normativ';
 import { SMETA_MCP_READS } from '../../../frontend/src/lib/jarvis/mcp-contract';
 import { yopiqModul } from '../../../frontend/functions/_shared/permission-policy';
@@ -34,7 +33,8 @@ function normativMumkin(v: Vakolat): boolean {
   });
 }
 
-export const VERSIYA = '0.1.0';
+export const VERSIYA = '0.7.0';
+const SERVER_NOMI = (v: string) => `SERVER: «smeta-remote» — MASOFAVIY (Cloudflare Worker, smeta-mcp-remote v${v}), OAuth/SSO aktori. Lokal «smeta» (stdio) alohida server.\n`;
 /** So'rov tanasi chegarasi (f2_yarat 5000 qator ≈ 0,5 MB). */
 export const SOROV_MAX = 1_000_000;
 
@@ -43,8 +43,8 @@ export const KORSATMA_MASOFAVIY = `${KORSATMA.replace(/ RPC aktori:.*$/, '')} Ak
   + QOIDALAR;
 
 export function masofaviyServer(mu: Muhit, v: Vakolat, sayt?: string, faqatOqish = false, fayl?: { env: Env; origin: string }): McpServer {
-  const s = new McpServer({ name: 'smeta-remote', version: VERSIYA }, { instructions: faqatOqish
-    ? `${KORSATMA.replace(/ RPC aktori:.*$/, '')} Aktor — tizim SSO sessiyasi; faqat joriy kompaniya. Faqat o'qish. smeta://qoidalar.` : KORSATMA_MASOFAVIY });
+  const s = new McpServer({ name: 'smeta-remote', version: VERSIYA }, { instructions: SERVER_NOMI(VERSIYA) + (faqatOqish
+    ? `${KORSATMA.replace(/ RPC aktori:.*$/, '')} Aktor — tizim SSO sessiyasi; faqat joriy kompaniya. Faqat o'qish. smeta://qoidalar.` : KORSATMA_MASOFAVIY) });
   s.registerResource('qoidalar', 'smeta://qoidalar', { title: 'QURAI domen qoidalari', description: 'NDS siz narx, ustamasiz/ustamali, asl smeta const, F2 narxi = max(smeta, xarid), dry_run/tasdiq.', mimeType: 'text/markdown' },
     async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'text/markdown', text: QOIDALAR }] }));
   const jarvisReads = new Set<string>(SMETA_MCP_READS);
@@ -109,8 +109,7 @@ export function masofaviyServer(mu: Muhit, v: Vakolat, sayt?: string, faqatOqish
         mu.kompaniyaDoira = v.kompaniyalar.map((k) => k.kompaniya_id);
         const j = await toolChaqir(t, mu, args);
         console.log(JSON.stringify({ tur: 'mcp_remote', tool: t.nom, aktor: v.foydalanuvchiId, superadmin: true, ok: !j.isError, ms: Date.now() - t0 }));
-        const text = j.content[0]?.text ?? '';
-        return text.length > JAVOB_MAX ? { ...j, content: [{ type: 'text' as const, text: `${text.slice(0, JAVOB_MAX)}\n…[qisqartirildi — limit/offset bilan toraytiring]` }] } : j;
+        return j; // hajm chegarasi toolChaqir ichida: oshsa `toliq_emas:true` konvert (jim qirqish yo'q)
       });
     }
     for (const t of SUPERADMIN_MASOFAVIY) {
