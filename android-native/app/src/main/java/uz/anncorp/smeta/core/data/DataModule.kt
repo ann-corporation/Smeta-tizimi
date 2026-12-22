@@ -122,7 +122,14 @@ object DataModule {
     @Provides @Singleton
     fun outboxProcessor(db: AppDb, api: BffApi, json: Json, photos: PhotoSender) = OutboxProcessor(
         db.outbox(),
-        { e -> if (e.kind == KIND_PHOTO) photos.send(e) else api.bff("/api/sb-yoz", "POST", json.parseToJsonElement(e.payloadJson)) },
+        { e ->
+            when {
+                e.kind == KIND_PHOTO -> photos.send(e)
+                // Driver writes go to the freight gateway, exactly as the web driver page does; a business rejection (200 + natija.ok=false) is mapped to a rejected verdict.
+                uz.anncorp.smeta.feature.haydovchi.isYukKind(e.kind) -> uz.anncorp.smeta.feature.haydovchi.yukNatijasi(api.bff(uz.anncorp.smeta.feature.haydovchi.YT_PATH, "POST", json.parseToJsonElement(e.payloadJson)))
+                else -> api.bff("/api/sb-yoz", "POST", json.parseToJsonElement(e.payloadJson))
+            }
+        },
         json,
     )
 
