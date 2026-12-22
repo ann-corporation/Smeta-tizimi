@@ -70,7 +70,7 @@ export async function tomonOqi<T>(bolim: string, kompaniyaId: number, params: Re
   if (d.ok === false) return { ok: false, error: d.error || 'Xato', code: d.code };
   const natija = 'natija' in d ? d.natija : d;
   const tekshir = TOMON_SHAKL[bolim];
-  if (tekshir && !tekshir(natija, params)) return { ok: false, error: 'Noto‘g‘ri javob' };
+  if (tekshir && !tekshir(natija, params)) return { ok: false, error: 'Server javobi noto‘g‘ri' };
   return { ok: true, natija: natija as T };
 }
 
@@ -98,7 +98,7 @@ export const TOMON_SHAKL: Record<string, (n: unknown, p: Record<string, unknown>
   f2_tekshiruv: (n) => _kalit('muammolar')(n) && _obj((n as Record<string, unknown>).xulosa),
   aosr_qamrov: (n) => _kalit('qatorlar')(n) && _obj((n as Record<string, unknown>).xulosa),
   aosr_remarklar: _kalit('remarklar'),
-  nazorat_aosr_stol: (n) => _kalit('qatorlar')(n) && _obj((n as Record<string, unknown>).jami),
+  nazorat_aosr_stol: _kalit('qatorlar'), // jami SQL da har doim bor, lekin davlat pasporti faqat qatorlar o'qiydi (NazoratAosrStoli jami ni o'zi tekshiradi)
   eslatmalar: _kalit('eslatmalar'),
   f2_eslatma_bayroq: _kalit('eslatmalar'),
   imzochilar: _kalit('imzochilar'),

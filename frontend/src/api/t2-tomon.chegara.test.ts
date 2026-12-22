@@ -7,7 +7,7 @@ import { tomonQidir } from './t2-ekotizim';
 
 const javob = (j: unknown) => vi.stubGlobal('fetch', vi.fn(async () => ({ status: 200, text: async () => JSON.stringify(j) })));
 afterEach(() => vi.unstubAllGlobals());
-const xato = { ok: false, error: 'Noto‘g‘ri javob' };
+const xato = { ok: false, error: 'Server javobi noto‘g‘ri' };
 
 describe('tomonOqi - chegara tekshiruvi', () => {
   const massivlar: Array<[string, () => Promise<unknown>]> = [

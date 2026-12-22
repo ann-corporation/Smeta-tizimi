@@ -36,7 +36,7 @@ describe('AI markaz / token holati - chegara tekshiruvi', () => {
   it('markazOl: kompaniyalarsiz javob - xato; to\'g\'ri javob o\'tadi', async () => {
     fetchJson({ ok: true });
     expect(await markazOl()).toMatchObject({ ok: false, error: 'Noto‘g‘ri javob' });
-    fetchJson({ ok: true, kompaniyalar: [], oy_sarfi_usd: 0 });
+    fetchJson({ ok: true, kompaniyalar: [], kunlar: [], agentlar: [], modellar: [], sonlar: {}, oy_sarfi_usd: 0 });
     expect((await markazOl()).ok).toBe(true);
   });
   it('tokenHolatOl: narxlar/sozlama yo\'q - xato; to\'g\'ri javob o\'tadi', async () => {
