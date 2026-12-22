@@ -5,7 +5,7 @@
 import { yaxlit2 } from '../../lib/hisob-yadro';
 import { t } from '../../i18n/til';
 import { pulMatni } from '../../lib/format-yagona';
-import type { Bugun, BugunKutayotgan, BugunObyekt, TolovOgohlantirish } from '../../api/t2-tomon';
+import type { Bugun, BugunKutayotgan, BugunObyekt, TolovOgohlantirish, TolovYigmaOgoh } from '../../api/t2-tomon';
 
 export type NullJami = { summa: number | null; nomalum: number };
 
@@ -89,4 +89,13 @@ export function ogohQatori(o: TolovOgohlantirish | null | undefined): string | n
   if (o.oshiq) return t('Qoldiq {q}, siz {s} kiritdingiz ({o} ortiqcha)', { q: pulMatni(o.oshiq.qoldiq_oldin), s: pulMatni(o.oshiq.yangi), o: pulMatni(o.oshiq.ortiqcha) });
   if (o.dublikat) return t('xuddi shunday to‘lov (bir xil summa va sana) allaqachon yozilgan');
   return null;
+}
+
+/** Partiyaviy yozuv (1C sverka importi): server bitta yig'ma qaytaradi {soni, qatorlar: dastlabki qatorlar}. Bitta qisqa qator; null = jim.
+ *  `solishtirib_bolmadi` (jami noma'lum) ko'rsatilmaydi - ogohQatori bilan bir xil. Noto'g'ri shakl (server eski/yangi) = jim, saqlash allaqachon bo'lgan. */
+export function yigmaOgohQatori(o: TolovYigmaOgoh | null | undefined): string | null {
+  if (!o || typeof o !== 'object' || !Number.isFinite(o.soni) || o.soni <= 0) return null;
+  const birinchi = Array.isArray(o.qatorlar) ? o.qatorlar[0] : undefined;
+  const x = birinchi ? ogohQatori(birinchi.ogohlantirish) : null;
+  return x ? t('{n} ta qatorda ogohlantirish. Birinchisi — {i}-qator: {x}', { n: String(o.soni), i: String(birinchi!.i), x }) : t('{n} ta qatorda ogohlantirish', { n: String(o.soni) });
 }

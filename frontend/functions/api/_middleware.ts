@@ -5,6 +5,7 @@ import { supabaseBaseUrl } from '../_shared/supabase-url';
 import { webGate } from '../_shared/mobil-bilet';
 import { qulfDarvoza } from '../_shared/qulf-darvoza';
 import { fondaYangila } from '../_shared/hujjat-fon';
+import { vebSeansTekshir } from '../_shared/veb-seans';
 
 type Env = { SUPABASE_URL:string; SUPABASE_KEY:string; SESSIYA_KALIT:string };
 const positive = (v:unknown) => Number.isSafeInteger(Number(v)) && Number(v)>0 ? Number(v) : null;
@@ -91,6 +92,11 @@ const inner: PagesFunction<Env> = async ctx => {
 export const onRequest: PagesFunction<Env> = async ctx => {
   const gate = await webGate(ctx.request, ctx.env).catch(() => ({ deny: true as const }));
   if (gate?.deny) return Response.json({ ok: false, code: 'AUTH_REQUIRED', error: 'Tizimga qayta kiring.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+  /* Veb sessiyalar: egasi yopgan sessiya (Sozlamalar → Xavfsizlik) shu yerda to'xtaydi; yangi sessiya ro'yxatga olinadi.
+   * Tekshiruv 60 s keshlanadi (_shared/veb-seans.ts); migratsiya qo'llanmagan bo'lsa — o'zgarishsiz. */
+  const veb = await vebSeansTekshir(ctx.request, ctx.env).catch(() => 'ok' as const);
+  if (veb === 'bekor') return yaroqsizSessiyaJavob();
+  if (veb === 'xato') return fail('AUTHORITY_UNAVAILABLE', 503);
   const res = await inner(ctx);
   // «Hujjat doim tayyor»: javob qaytgach fonda navbatdan bitta hujjat (functions/_shared/hujjat-fon.ts). Javobga ta'sir qilmaydi.
   fondaYangila(ctx as never, new URL(ctx.request.url).pathname.split('/').filter(Boolean).at(-1) || '', res.status);

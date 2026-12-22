@@ -26,6 +26,7 @@ export async function deviceHash(token: string): Promise<string> {
 
 /** Fixed server-side RPC family only. Never forwards caller-selected RPC names or credentials. */
 export type DesktopRpc = 't2_desktop_qurilma_yarat_v2' | 't2_desktop_qurilma_yarat_v3' | 't2_desktop_sessiyalar_v1' | 't2_desktop_sessiya_bekor_v1' | 't2_desktop_sessiya_boshqalar_bekor_v1' | 't2_desktop_qurilma_tekshir_v2' | 't2_desktop_qurilma_bekor_v1' | 't2_desktop_lease_chegara_v2'
+  | 't2_veb_seans_royxat_v1' | 't2_veb_seans_bekor_v1' | 't2_veb_seans_boshqalar_bekor_v1'
   | 't2_desktop_boshqaruv_v1' | 't2_desktop_boshqaruv_buyruq_v1' | 't2_desktop_siyosat_saqla_v1' | 't2_desktop_yangilanish_v1';
 export async function desktopRpc(env: DesktopEnv, command: DesktopRpc, args: Record<string, unknown>): Promise<Record<string, unknown>> {
   const r = await fetch(supabaseBaseUrl(env.SUPABASE_URL) + '/rest/v1/rpc/' + command, {
