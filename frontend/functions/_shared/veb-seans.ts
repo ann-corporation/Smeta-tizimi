@@ -4,8 +4,9 @@
  *
  * Qanchalik tez kuchga kiradi: tekshiruv har so'rovda bazaga BORMAYDI — har sessiya uchun isolate xotirasida 60 s keshlanadi
  * (roleAuthority vakolat keshi bilan bir xil). Sessiya yopilsa, shu isolate keshni darhol tozalaydi; boshqa isolate'lar eng ko'pi
- * bilan VEB_KESH_MS (60 s) ichida biladi. Baza vaqtincha javob bermasa — oxirgi ma'lum «ok» holati VEB_ESKI_MS (2 min) gacha ishlatiladi,
- * undan keyin FAIL CLOSED (503). Migratsiya qo'llanmagan bo'lsa (RPC yo'q) — hech narsa o'zgarmaydi: sessiya yaroqli (5 min keshlanadi).
+ * bilan VEB_KESH_MS (60 s) ichida biladi. Baza vaqtincha javob bermasa — sessiya YAROQLI deb qoladi (fail-open) va VEB_XATO_QAYTA_MS dan keyin qayta so'raladi:
+ * bu qatlam faqat qo'shimcha rad etish, baza sekinlashganda hammani 503 bilan chiqarib yubormasligi kerak. Yopilgani ma'lum sessiya yopiqligicha qoladi;
+ * butun hisob bo'yicha chiqarish (sessiya_bekor_dan, roleAuthority) avvalgidek fail-closed. Migratsiya qo'llanmagan bo'lsa (RPC yo'q) — hech narsa o'zgarmaydi: sessiya yaroqli (5 min keshlanadi).
  * Cookie imzosi/muddati/roleAuthority tekshiruvlari O'ZGARMAGAN: bu faqat QO'SHIMCHA rad etish.
  */
 import { SESSIYA_MUDDAT_MS, tekshir } from './auth';
@@ -14,7 +15,7 @@ import { supabaseBaseUrl } from './supabase-url';
 
 export const VEB_KESH_MS = 60_000;
 export const VEB_YOQ_KESH_MS = 300_000;
-export const VEB_ESKI_MS = 120_000;
+export const VEB_XATO_QAYTA_MS = 15_000;
 const BEKOR_KESH_MS = 600_000;
 const RPC_MUDDAT_MS = 3000;
 
@@ -91,9 +92,10 @@ export async function vebSeansTekshir(request: Request, env: DesktopEnv): Promis
         return holat;
       } catch (e) {
         if (e instanceof RpcYoq) { yoqVaqt = Date.now(); return 'ok'; }
-        const eski = kesh.get(key);
-        if (eski && eski.holat === 'ok' && Date.now() - eski.vaqt < VEB_ESKI_MS) return 'ok';
-        return 'xato';
+        // Baza xatosi: yopilgani ma'lum sessiya yopiq qoladi; qolgani yaroqli, qisqa muddatdan keyin qayta so'raladi (bazani urib tashlamaslik uchun).
+        if (kesh.get(key)?.holat === 'bekor') return 'bekor';
+        kesh.set(key, { vaqt: Date.now() - VEB_KESH_MS + VEB_XATO_QAYTA_MS, holat: 'ok' });
+        return 'ok';
       } finally { uchishda.delete(key); }
     })();
     uchishda.set(key, p);

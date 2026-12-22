@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { imzola, SESSIYA_MUDDAT_MS } from './auth';
 import { bindBffDevice } from './desktop-device';
-import { VEB_ESKI_MS, VEB_KESH_MS, VEB_YOQ_KESH_MS, qurilmaSozlari, seansHash, vebKeshTozala, vebSeansTekshir } from './veb-seans';
+import { VEB_XATO_QAYTA_MS, VEB_KESH_MS, VEB_YOQ_KESH_MS, qurilmaSozlari, seansHash, vebKeshTozala, vebSeansTekshir } from './veb-seans';
 
 const env = { SUPABASE_URL: 'https://synthetic.supabase.co', SUPABASE_KEY: 'synthetic-only', SESSIYA_KALIT: 'synthetic-only'.repeat(3) };
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
@@ -96,22 +96,24 @@ describe('vebSeansTekshir', () => {
     expect(calls).toHaveLength(2);
   });
 
-  it('a database failure is fail-closed, except that a recent known-good answer is reused for a short grace period', async () => {
+  it('a database failure never locks users out: the session stays valid and is re-asked shortly; a known-ended session stays ended', async () => {
     const cookie = await sess();
     javob = () => new Response('boom', { status: 500 });
-    expect(await vebSeansTekshir(req(cookie), env)).toBe('xato');
-    javob = () => Response.json({ ok: true, bekor: false });
     expect(await vebSeansTekshir(req(cookie), env)).toBe('ok');
+    const n = calls.length;
+    expect(await vebSeansTekshir(req(cookie), env)).toBe('ok');
+    expect(calls).toHaveLength(n); // failing database is not hammered
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(Date.now() + VEB_XATO_QAYTA_MS + 1000);
+    javob = () => Response.json({ ok: true, bekor: true });
+    expect(await vebSeansTekshir(req(cookie), env)).toBe('bekor'); // asked again soon, not after the full cache time
     javob = () => new Response('boom', { status: 500 });
-    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(Date.now() + VEB_KESH_MS + 1000);
-    expect(await vebSeansTekshir(req(cookie), env)).toBe('ok'); // within the grace window
-    vi.setSystemTime(Date.now() + VEB_ESKI_MS + 1000);
-    expect(await vebSeansTekshir(req(cookie), env)).toBe('xato');
+    vi.setSystemTime(Date.now() + 3_600_000);
+    expect(await vebSeansTekshir(req(cookie), env)).toBe('bekor'); // an ended session is never revived by an outage
   });
 
   it('a malformed database answer never counts as "ended" and never opens anything', async () => {
     javob = () => Response.json([1, 2, 3]);
-    expect(await vebSeansTekshir(req(await sess()), env)).toBe('xato');
+    expect(await vebSeansTekshir(req(await sess()), env)).toBe('ok');
     vebKeshTozala();
     javob = () => Response.json({ ok: false, code: 'ACTOR' });
     expect(await vebSeansTekshir(req(await sess()), env)).toBe('ok'); // account decisions stay with roleAuthority
