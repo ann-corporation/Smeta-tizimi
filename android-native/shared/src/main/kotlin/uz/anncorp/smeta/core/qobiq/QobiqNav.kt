@@ -166,7 +166,26 @@ object QobiqNav {
     fun menVebYol(kod: String): String = when (kod) {
         "token" -> "/admin/tokenlar"
         "korzinka" -> "/admin/korzinka"
+        "imzo" -> "/admin/imzo"
         else -> "/admin/akkaunt?bolim=$kod"
+    }
+
+    /** Men bo'limi bosilganda nima ochiladi: ilovaning o'z ekrani bor bo'lsa — o'sha, bo'lmasa sayt sahifasi qobiq ichida. */
+    sealed interface MenAmal {
+        /** Ilova sozlamalari ekrani (profil, til, mavzu, qulf, seanslar). */
+        data object Sozlamalar : MenAmal
+        /** Bildirishnomalar qutisi. */
+        data object Bildirishnoma : MenAmal
+        /** Ish joyini almashtirish oynasi. */
+        data object IshJoyi : MenAmal
+        data class Veb(val biletYol: String) : MenAmal
+    }
+
+    fun menAmal(kod: String): MenAmal = when (kod) {
+        "profil", "pin", "seans", "korinish" -> MenAmal.Sozlamalar
+        "bildirish" -> MenAmal.Bildirishnoma
+        "kompaniyalarim" -> MenAmal.IshJoyi
+        else -> MenAmal.Veb(menVebYol(kod))
     }
 
     /* ---------- «≤3 bosish» qoidasi ---------- */
@@ -261,6 +280,15 @@ object QobiqVeb {
             add("tema=" + if (tun) "dark" else "light")
         }.joinToString("&")
         return yol + (if (yol.contains('?')) "&" else "?") + qism
+    }
+
+    /**
+     * Ilova ichidan kelgan sayt yo'li -> bilet so'raladigan yo'l: `/admin/...` o'zi, `/q/a/<kalit>` -> `/admin/<kalit>` (server bileti faqat `/admin/...` ni qabul qiladi);
+     * boshqa yoki yaroqsiz yo'l — null (hech narsa ochilmaydi, tashqi brauzerga ham chiqilmaydi).
+     */
+    fun biletYolga(yol: String): String? {
+        val y = yol.trim().let { if (it.startsWith("/q/a/")) "/admin/" + it.removePrefix("/q/a/") else it }
+        return y.takeIf(QobiqNav::biletYolYaroqli)
     }
 
     private fun uri(url: String): java.net.URI? = runCatching { java.net.URI(url) }.getOrNull()

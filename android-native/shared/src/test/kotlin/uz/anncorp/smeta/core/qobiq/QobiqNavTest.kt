@@ -67,6 +67,18 @@ class QobiqNavTest {
         assertEquals(vebMen, QobiqNav.menBolimlari().map { it.nom })
     }
 
+    @Test fun men_bolimlari_ochiladi_nativ_yoki_qobiq_ichidagi_veb() {
+        QobiqNav.menBolimlari().forEach { b ->
+            val a = QobiqNav.menAmal(b.kod)
+            if (a is QobiqNav.MenAmal.Veb) assertTrue(b.kod, QobiqNav.biletYolYaroqli(QobiqVeb.embedYol(a.biletYol, 7, false)))
+        }
+        assertEquals(QobiqNav.MenAmal.Sozlamalar, QobiqNav.menAmal("pin"))
+        assertEquals(QobiqNav.MenAmal.Bildirishnoma, QobiqNav.menAmal("bildirish"))
+        assertEquals(QobiqNav.MenAmal.IshJoyi, QobiqNav.menAmal("kompaniyalarim"))
+        assertEquals(QobiqNav.MenAmal.Veb("/admin/tokenlar"), QobiqNav.menAmal("token"))
+        assertEquals(QobiqNav.MenAmal.Veb("/admin/akkaunt?bolim=kirish"), QobiqNav.menAmal("kirish"))
+    }
+
     @Test fun kompaniya_telefonda_men_orqali() {
         assertEquals(listOf("kompaniya"), QobiqNav.menOrqali(w("boss")).map { it.kod })
         assertTrue(QobiqNav.menOrqali(w("prorab")).isEmpty())
@@ -230,5 +242,9 @@ class QobiqNavTest {
         assertEquals("akt.xlsx", QobiqVeb.faylNomi("C:\\x\\akt.xlsx", "application/pdf"))
         assertEquals("hujjat.pdf", QobiqVeb.faylNomi(null, "application/pdf"))
         assertNotNull(QobiqVeb.UA_BELGI)
+        assertEquals("/admin/tokenlar", QobiqVeb.biletYolga("/admin/tokenlar"))
+        assertEquals("/admin/f2-reestr?obyekt=4", QobiqVeb.biletYolga("/q/a/f2-reestr?obyekt=4"))
+        assertEquals(null, QobiqVeb.biletYolga("/q/tarmoq"))
+        assertEquals(null, QobiqVeb.biletYolga("https://boshqa.uz/admin/x"))
     }
 }
