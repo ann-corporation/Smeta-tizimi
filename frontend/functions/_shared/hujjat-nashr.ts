@@ -8,7 +8,12 @@
  */
 import { imzoRpc, type ImzoEnv } from './imzo';
 import { tasodifiyToken } from '../../src/lib/imzo/yadro';
-import { nashrQoy, type NashrAdapter } from '../../src/lib/imzo/nashr';
+import { nashrQoy, type NashrAdapter, type NashrManba } from '../../src/lib/imzo/nashr';
+
+/** Nashrni manba yozuviga bog'laydi (QR skaner qilinganda hozirgi holat shu yozuvdan). Xato hujjatni to'xtatmaydi. */
+export async function serverManbaBogla(env: ImzoEnv, actorId: number, token: string, m: NashrManba): Promise<boolean> {
+  return (await imzoRpc(env, 't2_nashr_manba_v1', { p_actor_id: actorId, p_token: token, p_jadval: m.jadval, p_id: m.id }))?.ok === true;
+}
 
 export type NashrNatija = { bytes: Uint8Array; token: string; nusxaKerak: boolean };
 
@@ -26,6 +31,7 @@ export function serverNashrAdapter(env: ImzoEnv, o: { actorId: number; origin: s
     biriktir: async () => false,
     origin: () => o.origin,
     bogla: async (token, aktId) => (await imzoRpc(env, 't2_f2_tekshiruv_bog_v1', { p_actor_id: o.actorId, p_token: token, p_akt_id: aktId }))?.ok === true,
+    manbaBogla: (token, m) => serverManbaBogla(env, o.actorId, token, m),
   };
 }
 
