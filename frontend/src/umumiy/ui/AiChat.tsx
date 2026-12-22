@@ -33,13 +33,16 @@ import { ISHCHI_HODISA, type IshchiHodisa } from './useIshchiNatija';
 import { TOIFA_NOMI } from './ai-harakat';
 import { studioKontekstObuna, studioKontekstOl, studioKontekstScope } from '../../lib/jarvis/studio-kontekst';
 import { sensorliQurilma } from '../../lib/mobil/korinish-viewport';
+import { sahifaKontekstOl, sahifaTakliflari } from '../../lib/jarvis/sahifa-kontekst';
+import { useJoriySahifaKonteksti } from '../../lib/jarvis/useSahifaKontekst';
+import { SahifaKontekstQatori } from './SahifaKontekstQatori';
 
 type Xabar = { id: string; rol: 'user' | 'ai'; matn: string; yakun?: KasbYakun; qadamlar?: Qadam[]; jonli?: boolean; xato?: boolean; sahifalar?: SahifaIshora[]; yordam?: boolean;
   /** Yagona yordamchi (Jarvis) javobi: navigatsiya/o‘qish/taklif kartasi. */
   jarvis?: boolean; taklif?: IshlovTaklif; obyektTanla?: ObyektQisqa[]; kutadi?: string;
   /** Aniqlashtiruvchi savol variantlari (bosilsa shu matn javob sifatida yuboriladi). */ tanlov?: Variant[] };
 /** Istalgan joydan chatni tayyor savol bilan ochish: AiHelper `ai:ochish` hodisasini (detail: { savol }) eshitadi. */
-export type TayyorSavol = { id: number; matn: string };
+export type TayyorSavol = { id: number; matn: string; korsatkich?: string };
 
 const XATO_MATNI: Record<string, string> = {
   BYUDJET_YOQ: 'AI hali sozlanmagan: platforma oylik limiti belgilanmagan. Administratorga murojaat qiling.',
@@ -112,6 +115,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
   const abort = useRef<AbortController | null>(null);
   const busy = useRef(false);
   const studioScope = useSyncExternalStore(studioKontekstObuna, () => studioKontekstScope(kompaniyaId, sahifa), () => '');
+  const sahifaKtxKorinish = useJoriySahifaKonteksti({ kompaniyaId, pathname: location.pathname, search: location.search, obyektId: yordamchi?.joriyObyekt?.id ?? null });
   const actScope = ['/admin/f2-tarix', '/admin/f2-tayyorlash'].includes(sahifa) ? location.search : '';
   const scope = `${generatsiya}|${foydalanuvchiId}|${kompaniyaId}|${sahifa}|${studioScope}|${yordamchi?.joriyObyekt?.id ?? ''}|${actScope}`;
   const suhbatAvlod = useRef(0);
@@ -239,7 +243,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
   useEffect(() => {
     if (tayyorSavol?.matn && !outboxLoading && tayyorSavolOqildi.current !== tayyorSavol.id) {
       tayyorSavolOqildi.current = tayyorSavol.id;
-      void yubor(tayyorSavol.matn);
+      void yubor(tayyorSavol.matn, undefined, tayyorSavol.korsatkich ? { korsatkich: tayyorSavol.korsatkich } : undefined);
       onOqildi?.();
     }
   }, [tayyorSavol?.id, outboxScope, scope]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -709,7 +713,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
   };
 
 
-  const yubor = async (savol: string, davom?: { id: string }) => {
+  const yubor = async (savol: string, davom?: { id: string }, opt?: { korsatkich?: string }) => {
     const s = savol.trim();
     if (!s || outboxLoading || tahrirSorov.current === gen.current || (busy.current && !davom)) return;
     const boshlangich = gen.current;
@@ -721,7 +725,7 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     const ya = yaRef.current;
     const f2Write = jarvisF2WriteIntent(s) || (Boolean(ya?.kim?.ruxsatlar?.includes('warehouse.write')) && warehouseWriteIntent(s));
     if (f2Write) davomRef.current = null;
-    if (ya && ya.sahifalar.length && !jarvisKichikGap(s) && !f2Write) {
+    if (ya && ya.sahifalar.length && !jarvisKichikGap(s) && !f2Write && !opt?.korsatkich) {
       const davom = davomRef.current; davomRef.current = null;
       if (davom && davomBekorMi(s)) { setXabarlar((p) => [...p, { id, rol: 'user', matn: s }, { id: id + 'a', rol: 'ai', jarvis: true, matn: t('Bekor qildim — hech narsa yozilmadi.') }]); setMatn(''); return; }
       let n: Niyat = davom ? { tur: 'vosita', id: davom.id, davom } : niyatAniqla(s, { sahifalar: ya.sahifalar, obyektlar: ya.obyektlar, joriyObyekt: ya.joriyObyekt, sahifaAmallar: ya.sahifaAmallar });
@@ -807,8 +811,10 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
     }
     if (katalog.length && gen.current === boshlangich)
       setXabarlar((p) => p.map((x) => (x.id === id + 'a' ? { ...x, qadamlar: [...(x.qadamlar ?? []), { ms: 0, belgi: '📚', matn: t('Platforma narx indeksidan {n} ta mos qator olindi', { n: katalog.length }) }] } : x)));
+    /* Sahifa konteksti (yuborish paytida o'qiladi, faqat shu kompaniya): havolalar, qiymat emas — server ruxsat bilan qayta tekshiradi. */
+    const sahifaKtx = kompaniyaId != null && !studio ? sahifaKontekstOl({ kompaniyaId, pathname: location.pathname, search: location.search, obyektId: ya?.joriyObyekt?.id ?? null }) : null;
     const yakun = await kasbSavolOqim(kompaniyaId, s, {
-      sahifa, signal: ctrl.signal, katalog, studio, obyektId: ya?.joriyObyekt?.id ?? null,
+      sahifa, signal: ctrl.signal, katalog, studio, obyektId: ya?.joriyObyekt?.id ?? null, sahifaKontekst: sahifaKtx, izohKorsatkich: opt?.korsatkich ?? null,
       aktId: ['/admin/f2-tarix', '/admin/f2-tayyorlash'].includes(sahifa) ? Number(new URLSearchParams(location.search).get('akt')) || null : null,
       obyektNomi: ya?.joriyObyekt?.nom ?? null, tarix: tarixOl(id),
       // «shu akt/obyekt/smeta»: oxirgi javobdagi id'lar (mahalliy javoblar ctx yo'q — ular o'tkazib yuboriladi).
@@ -908,6 +914,9 @@ function AiChatContent({ kompaniyaId, kasb, sahifa, generatsiya, tayyorSavol, on
           <button type="button" onClick={() => setDiscardPending(false)} className="rounded border border-border px-2 py-1">{t('Bekor qilish')}</button>
         </div>)}
       </div>}
+      {sahifaKtxKorinish && !studioScope && <SahifaKontekstQatori ktx={sahifaKtxKorinish} obyektNomi={yordamchi?.joriyObyekt?.nom ?? null} ixcham={ixcham}
+        takliflar={sahifaTakliflari(sahifaKtxKorinish)} band={band || outboxLoading} ruxsatlar={yordamchi?.kim?.ruxsatlar ?? null}
+        sora={(matn, korsatkich) => void yubor(matn, undefined, korsatkich ? { korsatkich } : undefined)} />}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4" aria-live="polite">
         {studioScope && kasb?.kategoriyalar.includes('smeta_pul') && <p className="rounded-lg border border-border p-2 text-xs text-text-dim">{t('Jarvis joriy qoralamani o‘qiydi; u hali tasdiqlangan hujjat emas.')}</p>}
         {xabarlar.length === 0 && !kompaniyaId && (

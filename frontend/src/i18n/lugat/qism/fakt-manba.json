@@ -1,0 +1,186 @@
+{
+  "Fakt hali kiritilmagan.": {
+    "ru": "Факт ещё не внесён.",
+    "en": "No fact has been entered yet."
+  },
+  "Fakt manbasi": {
+    "ru": "Источник факта",
+    "en": "Fact source"
+  },
+  "Fakt manbasi bo‘limi yashirin": {
+    "ru": "Раздел источника факта скрыт",
+    "en": "Fact source section is hidden"
+  },
+  "Fakt manbasi serverda hali yoqilmagan": {
+    "ru": "Источник факта на сервере пока не включён",
+    "en": "Fact source is not enabled on the server yet"
+  },
+  "Fakt manbasi vaqtincha o‘qilmadi": {
+    "ru": "Источник факта временно не прочитан",
+    "en": "Fact source could not be read for now"
+  },
+  "Fakt manbasi yashirin": {
+    "ru": "Источник факта скрыт",
+    "en": "Fact source is hidden"
+  },
+  "Fakt qatori yo‘q.": {
+    "ru": "Строк факта нет.",
+    "en": "No fact lines."
+  },
+  "Foto biriktirildi": {
+    "ru": "Фото прикреплено",
+    "en": "Photo attached"
+  },
+  "Foto biriktirilmadi": {
+    "ru": "Фото не прикреплено",
+    "en": "Photo was not attached"
+  },
+  "Foto: {n}": {
+    "ru": "Фото: {n}",
+    "en": "Photos: {n}"
+  },
+  "Fotoni biriktirish": {
+    "ru": "Прикрепить фото",
+    "en": "Attach photo"
+  },
+  "Ijro hujjati chiqarishdan oldin tasdiqlandi": {
+    "ru": "Подтверждено перед выпуском исполнительного документа",
+    "en": "Confirmed before issuing the as-built document"
+  },
+  "Ijro hujjati faktga tayanadi, lekin {n} ta fakt qatorini prorab tasdiqlamagan ({sabab}). Prorab tasdiqlasa hujjat chiqadi.": {
+    "ru": "Исполнительный документ опирается на факт, но прораб не подтвердил строк факта: {n} ({sabab}). После подтверждения прорабом документ будет выпущен.",
+    "en": "The as-built document relies on the fact, but the foreman has not confirmed {n} fact lines ({sabab}). The document is issued once the foreman confirms."
+  },
+  "Import qilingan": {
+    "ru": "Импортировано",
+    "en": "Imported"
+  },
+  "Ish jurnalidan": {
+    "ru": "Из журнала работ",
+    "en": "From the works journal"
+  },
+  "Ish kuni — jurnaldagi «Sana». Tizimga kiritilgan vaqt avtomatik yoziladi.": {
+    "ru": "День работ — «Дата» в журнале. Время внесения в систему записывается автоматически.",
+    "en": "Work day is the journal «Date». The time of entry into the system is recorded automatically."
+  },
+  "Jurnaldan": {
+    "ru": "Из журнала",
+    "en": "From journal"
+  },
+  "Kelishilgan": {
+    "ru": "Согласовано",
+    "en": "Agreed"
+  },
+  "Kim bilan kelishilgan": {
+    "ru": "С кем согласовано",
+    "en": "Agreed with"
+  },
+  "Kim bilan kelishilganini yozing": {
+    "ru": "Укажите, с кем согласовано",
+    "en": "Enter who it was agreed with"
+  },
+  "Manba belgilandi": {
+    "ru": "Источник отмечен",
+    "en": "Source set"
+  },
+  "Manbani belgilash": {
+    "ru": "Отметить источник",
+    "en": "Set source"
+  },
+  "Manbani tanlamaguncha fakt saqlanmaydi.": {
+    "ru": "Пока не выбран источник, факт не сохраняется.",
+    "en": "Fact is not saved until a source is chosen."
+  },
+  "Manbani tanlang": {
+    "ru": "Выберите источник",
+    "en": "Choose a source"
+  },
+  "Manbasi noma’lum": {
+    "ru": "Источник неизвестен",
+    "en": "Source unknown"
+  },
+  "Masalan: prorab ismi yoki lavozimi": {
+    "ru": "Например: имя или должность прораба",
+    "en": "For example: foreman name or position"
+  },
+  "Obyektda o‘lchangan": {
+    "ru": "Измерено на объекте",
+    "en": "Measured on site"
+  },
+  "Oxirgi fakt qatorlari: manba, sanalar, foto": {
+    "ru": "Последние строки факта: источник, даты, фото",
+    "en": "Latest fact lines: source, dates, photo"
+  },
+  "O‘lchangan": {
+    "ru": "Измерено",
+    "en": "Measured"
+  },
+  "O‘lchanmagan ulush": {
+    "ru": "Доля неизмеренного",
+    "en": "Unmeasured share"
+  },
+  "Prorab bilan kelishilgan": {
+    "ru": "Согласовано с прорабом",
+    "en": "Agreed with the foreman"
+  },
+  "Prorab fakt qatorini tasdiqladi": {
+    "ru": "Прораб подтвердил строку факта",
+    "en": "Foreman confirmed the fact line"
+  },
+  "Prorab tasdig‘i kerak": {
+    "ru": "Нужно подтверждение прораба",
+    "en": "Foreman confirmation required"
+  },
+  "Prorab tasdig‘i tekshirilmadi: {x}": {
+    "ru": "Подтверждение прораба не проверено: {x}",
+    "en": "Foreman confirmation could not be checked: {x}"
+  },
+  "Prorab tasdig‘i yozildi": {
+    "ru": "Подтверждение прораба записано",
+    "en": "Foreman confirmation recorded"
+  },
+  "Prorab tasdig‘i yozilmadi": {
+    "ru": "Подтверждение прораба не записано",
+    "en": "Foreman confirmation was not recorded"
+  },
+  "Prorab tasdig‘isiz": {
+    "ru": "Без подтверждения прораба",
+    "en": "Without foreman confirmation"
+  },
+  "Prorab tasdiqlagan": {
+    "ru": "Подтверждено прорабом",
+    "en": "Confirmed by the foreman"
+  },
+  "Prorab tasdiqlaydi": {
+    "ru": "Прораб подтверждает",
+    "en": "Foreman confirms"
+  },
+  "Prorab tasdiqlaydi, davom etish": {
+    "ru": "Прораб подтверждает, продолжить",
+    "en": "Foreman confirms, continue"
+  },
+  "Ro‘yxat o‘qilmadi": {
+    "ru": "Список не прочитан",
+    "en": "List could not be read"
+  },
+  "Yangi kiritiladigan fakt manbasi": {
+    "ru": "Источник нового вносимого факта",
+    "en": "Source of the fact being entered"
+  },
+  "manbasi noma’lum: {n}": {
+    "ru": "источник неизвестен: {n}",
+    "en": "source unknown: {n}"
+  },
+  "prorab bilan kelishilgan, tasdiqsiz: {n}": {
+    "ru": "согласовано с прорабом, без подтверждения: {n}",
+    "en": "agreed with the foreman, unconfirmed: {n}"
+  },
+  "prorab tasdig‘isiz: {n}": {
+    "ru": "без подтверждения прораба: {n}",
+    "en": "without foreman confirmation: {n}"
+  },
+  "{n} kun kechikib kiritilgan": {
+    "ru": "внесено с опозданием на {n} дн.",
+    "en": "entered {n} days late"
+  }
+}
