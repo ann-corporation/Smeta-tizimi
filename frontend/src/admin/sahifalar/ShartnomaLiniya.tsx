@@ -1,4 +1,6 @@
 import { t as tr } from '../../i18n/til';
+import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Building2, FileSignature, Link2, Plus, Save, Trash2, Users, X } from 'lucide-react';
@@ -178,7 +180,7 @@ export function ShartnomaLiniya() {
           <button type="button" aria-label="Yopish" onClick={() => setShakl(null)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm"><X size={16} /></button>
         </header>
         <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4">
-          {s.id != null && svod?.get(s.id) && <ShartnomaZanjir sv={svod.get(s.id)!} />}
+          {s.id != null && svod?.get(s.id) && <div data-ai-korsatkich="shartnoma_svod" data-ai-nom="Shartnoma svodi"><ShartnomaZanjir sv={svod.get(s.id)!} /></div>}
           {s.id != null && <ShartnomaKarta kompaniyaId={kid} shartnoma={{ id: s.id, raqam: s.raqam, nom: s.nom || null, turi: s.turi || null, asosiy: s.asosiy, tomonlar: s.tomonlar, obyektlar: s.obyektlar }} obyektNomlari={obNom}
             svod={moliyaOqish ? svod?.get(s.id) ?? null : null} moliya={moliyaOqish} onOzgartir={kartaOzgartir} />}
           {s.id != null && <ShartnomaHujjatlar kompaniyaId={kid} shartnomaId={s.id} />}
@@ -292,6 +294,10 @@ export function ShartnomaLiniya() {
     );
   }
 
+  /* AI sahifa konteksti: ochiq shartnoma kartasi (id), obyekt qidiruvi; «shartnoma tanlangan» — aniq taklif savoli. */
+  useSahifaKontekst(sahifaHolati({ kalit: 'shartnoma-liniya', kompaniyaId: kid,
+    hujjat: { tur: 'shartnoma', id: shakl?.id ?? null }, filtr: { obyekt_qidiruv: obQidir },
+    belgilar: { shartnoma_tanlangan: shakl?.id != null } }));
   const bosh = <section className="fz-card hidden items-center justify-center p-6 text-center text-[13px] text-text-mute lg:flex">{tr('Shartnomani tanlang yoki yangisini qo‘shing — bu yerda uning zanjiri (qo‘shimcha kelishuv → F2 → F3 → to‘lov → akt-sverka) va kartasi ochiladi.')}</section>;
   return (
     <Sahifa sarlavha="Shartnoma liniyasi" tavsif="Loyiha → shartnoma (tomonlar) → obyektlar" onYangila={() => { void yukla(); void svodYukla(); }} yangilanmoqda={yuklanmoqda}
@@ -300,7 +306,7 @@ export function ShartnomaLiniya() {
       {!kid && <section className="fz-card p-4 text-text-dim">{tr('Avval kompaniyani tanlang.')}</section>}
       {xato && <section role="alert" className="fz-note fz-note--danger"><AlertTriangle size={16} />{xato}</section>}
       {!liniya && yuklanmoqda && <div className="skel min-h-[280px] rounded-xl" />}
-      {liniya && svodJ && <ZanjirKpi jami={svodJ} soni={svod?.size ?? 0} />}
+      {liniya && svodJ && <div data-ai-korsatkich="shartnoma_svod" data-ai-nom="Shartnoma svodi"><ZanjirKpi jami={svodJ} soni={svod?.size ?? 0} /></div>}
       {liniya && (
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
           <div className="min-h-0 space-y-3 overflow-auto">

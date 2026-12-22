@@ -20,7 +20,8 @@ class ProcessedPhoto(val jpeg: ByteArray, val width: Int, val height: Int, val s
  * separate fields, never inside the file. The app requests no location permission.
  */
 class PhotoProcessor(private val context: Context) {
-    suspend fun process(uri: Uri): ProcessedPhoto? = withContext(Dispatchers.IO) {
+    /** [maxBytes]: upload ceiling of the target endpoint (default: the outbox photo cap; freight proof photos pass the 2 MiB cap of /api/yuk-dalil). */
+    suspend fun process(uri: Uri, maxBytes: Int = uz.anncorp.smeta.core.data.PHOTO_MAX_UPLOAD_BYTES): ProcessedPhoto? = withContext(Dispatchers.IO) {
         val cr = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return@withContext null
@@ -48,7 +49,7 @@ class PhotoProcessor(private val context: Context) {
         val out = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, m, true)
         if (out !== decoded) decoded.recycle()
         // Quality 85 normally fits far below the ceiling; a detailed scene steps the quality down until it does.
-        val encoded = ImageMath.encodeWithin(uz.anncorp.smeta.core.data.PHOTO_MAX_UPLOAD_BYTES) { q -> ByteArrayOutputStream().also { out.compress(Bitmap.CompressFormat.JPEG, q, it) }.toByteArray() }
+        val encoded = ImageMath.encodeWithin(maxBytes) { q -> ByteArrayOutputStream().also { out.compress(Bitmap.CompressFormat.JPEG, q, it) }.toByteArray() }
         val w = out.width; val h = out.height
         out.recycle()
         val clean = JpegExif.strip(encoded)

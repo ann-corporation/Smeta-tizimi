@@ -1,0 +1,13 @@
+{
+  "Hujjatlar": { "ru": "Документы", "en": "Documents" },
+  "{a} / {b} tayyor": { "ru": "{a} / {b} готово", "en": "{a} / {b} ready" },
+  "Bor — yuqoridagi «Ф-2 Excel»": { "ru": "Есть — кнопка «Ф-2 Excel» выше", "en": "Available — use «Ф-2 Excel» above" },
+  "Yasash": { "ru": "Сформировать", "en": "Generate" },
+  "Ochish": { "ru": "Открыть", "en": "Open" },
+  "Yo‘q": { "ru": "Нет", "en": "No" },
+  "Hujjat yuklandi": { "ru": "Документ скачан", "en": "Document downloaded" },
+  "Hujjatni yaratib bo‘lmadi.": { "ru": "Не удалось сформировать документ.", "en": "Could not generate the document." },
+  "Akt oyi noma’lum — oylik hujjat yasalmaydi": { "ru": "Месяц акта неизвестен — месячный документ не формируется", "en": "Act month is unknown — the monthly document is not generated" },
+  "F2 hali tasdiqlanmagan — oylik hujjat tasdiqdan keyin yasaladi": { "ru": "Ф-2 ещё не утверждена — месячный документ формируется после утверждения", "en": "F-2 is not approved yet — the monthly document is generated after approval" },
+  "Aktda qator tafsiloti yo‘q": { "ru": "В акте нет строк", "en": "The act has no line details" }
+}

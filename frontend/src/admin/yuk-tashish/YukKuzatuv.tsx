@@ -7,10 +7,29 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { t } from '../../i18n/til';
 import { YT_XATO, ytEgaKuzat, type EgaKuzat } from '../../api/t2-yuk-tashish';
-import { holatChizigi, joyKorinish, soatToshkent } from '../../lib/yuk-tashish/kuzatuv';
+import { etaDaqiqa, etaRejasi, holatChizigi, joyKorinish, soatToshkent, type Nishon } from '../../lib/yuk-tashish/kuzatuv';
+import { GEO_PROVAYDER } from '../../lib/yuk-tashish/geo';
 import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
 
-export function YukKuzatuvKarta({ d, yukId }: { d: EgaKuzat; yukId: number }) {
+/** ETA qatori: faqat yangi joydan va haqiqiy yo'l marshrutidan; aks holda «noma'lum». Bir xil nuqtalar uchun marshrut qayta so'ralmaydi. */
+function EtaQator({ d, a, b }: { d: EgaKuzat; a: Nishon | null; b: Nishon | null }) {
+  const reja = etaRejasi(d, a, b);
+  const kalit = reja.tur === 'hisobla' ? [reja.dan.lat, reja.dan.lng, reja.ga.lat, reja.ga.lng].map((x) => x.toFixed(3)).join(',') : '';
+  const [eta, setEta] = useState<{ kalit: string; daqiqa: number | null } | null>(null);
+  useEffect(() => {
+    if (reja.tur !== 'hisobla') return;
+    let tirik = true;
+    void GEO_PROVAYDER.marshrut(reja.dan, reja.ga).then((m) => { if (tirik) setEta({ kalit, daqiqa: etaDaqiqa(m) }); }, () => { if (tirik) setEta({ kalit, daqiqa: null }); });
+    return () => { tirik = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- kalit nuqtalarni to'liq ifodalaydi
+  }, [kalit]);
+  if (reja.tur === 'yoq') return null;
+  const yorliq = reja.nishon === 'a' ? t('Yuklash joyiga yetib kelish') : t('Manzilga yetib kelish');
+  const daqiqa = reja.tur === 'hisobla' && eta?.kalit === kalit ? eta.daqiqa : null;
+  return <p className="text-[13px]" data-testid="eta">{yorliq}: {daqiqa != null ? <b>{t('~{n} daqiqa', { n: daqiqa })}</b> : <span className="text-text-mute">{t('noma‘lum')}</span>}</p>;
+}
+
+export function YukKuzatuvKarta({ d, yukId, a = null, b = null }: { d: EgaKuzat; yukId: number; a?: Nishon | null; b?: Nishon | null }) {
   const ch = holatChizigi(d);
   const joy = joyKorinish(d);
   const belgi: XaritaBelgi[] = joy.tur === 'yangi' ? [{ id: 'm', lat: joy.lat, lng: joy.lng, yorliq: t('Mashina'), rang: 'mashina' }] : [];
@@ -35,6 +54,7 @@ export function YukKuzatuvKarta({ d, yukId }: { d: EgaKuzat; yukId: number }) {
         </div>
       )}
       {!d.bron && d.yuk_holat !== 'bekor' && <p className="text-[13px] text-text-mute">{t('Haydovchi hali qabul qilmadi. Yaqin atrofdagi onlayn haydovchilarga xabar yuborildi.')}</p>}
+      <EtaQator d={d} a={a} b={b} />
       {joy.tur === 'yangi' && (
         <>
           <TileMap markaz={{ lat: joy.lat, lng: joy.lng }} zoom={11} belgilar={belgi} iz={(d.joy?.iz ?? []).map(([la, ln]) => [la, ln] as [number, number])} yorliq={t('Mashina joyi')} balandlik={200} />
@@ -51,7 +71,7 @@ export function YukKuzatuvKarta({ d, yukId }: { d: EgaKuzat; yukId: number }) {
 }
 
 /** Serverdan oladi va har 20 s yangilaydi. Xato — matn (sahifa yiqilmaydi). */
-export default function YukKuzatuv({ kompaniyaId, yukId }: { kompaniyaId: number; yukId: number }) {
+export default function YukKuzatuv({ kompaniyaId, yukId, a = null, b = null }: { kompaniyaId: number; yukId: number; a?: Nishon | null; b?: Nishon | null }) {
   const [d, setD] = useState<EgaKuzat | null>(null);
   const [xato, setXato] = useState<string | null>(null);
   useEffect(() => {
@@ -62,5 +82,5 @@ export default function YukKuzatuv({ kompaniyaId, yukId }: { kompaniyaId: number
   }, [kompaniyaId, yukId]);
   if (xato && !d) return <p role="alert" className="text-[13px] text-text-mute">{t('Buyurtma ma‘lumoti hozir mavjud emas.')} {YT_XATO[xato] ? t(YT_XATO[xato]) : ''}</p>;
   if (!d) return <p className="text-[13px] text-text-mute">{t('Yuklanmoqda...')}</p>;
-  return <YukKuzatuvKarta d={d} yukId={yukId} />;
+  return <YukKuzatuvKarta d={d} yukId={yukId} a={a} b={b} />;
 }

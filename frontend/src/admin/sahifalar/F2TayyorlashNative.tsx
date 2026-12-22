@@ -1,4 +1,7 @@
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
+import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
+import { AiSon } from '../../umumiy/ui/AiKorsatkich';
 import { BoshHolatYol } from '../../components/modullarim/BoshHolatYol';
 import { topshirilganPaketOgohi } from '../../lib/f2-oylik-paket/ogoh';
 import { TayyorlanganF2lar } from './TayyorlanganF2lar';
@@ -1194,12 +1197,17 @@ export function F2TayyorlashNative() {
   const tahrirHolati = aktXato ? <span className="text-danger">{aktXato}</span>
     : !akt ? <span className="text-text-dim">{t('F2 akti o‘qilmoqda…')}</span>
     : <>
-      <b className="text-text">{t('F2 qoralamani tahrirlash')}: № {akt.raqam || '—'} · {akt.oy?.slice(0, 7)} (akt #{akt.id})</b>
+      <AiSon kalit="f2_holat" nom="F2 holati"><b className="text-text">{t('F2 qoralamani tahrirlash')}: № {akt.raqam || '—'} · {akt.oy?.slice(0, 7)} (akt #{akt.id})</b></AiSon>
       {aktKorish
         ? <span className="text-warn">{t('Bu F2 qoralama emas (tasdiqlangan yoki yuborilgan) - faqat ko‘rish; o‘zgartirib bo‘lmaydi.')}</span>
         : <span className="text-text-dim">{t('Saqlash yangi akt yaratmaydi - shu qoralama yangilanadi (raqami saqlanadi).')}</span>}
     </>;
 
+  /* AI sahifa konteksti: ochiq qoralama akt, davr, hajm manbai/filtrlar, hajm kiritilgan ishlar (id, 20 tagacha) va holat belgilari. */
+  useSahifaKontekst(sahifaHolati({ kalit: 'f2-tayyorlash', kompaniyaId: joriy?.id, hujjat: { tur: 'f2', id: aktId }, davr: oy,
+    tanlangan: { tur: 'smeta_qator', idlar: Object.keys(k.hajm).map(Number) },
+    filtr: { manba, faqat_kiritilgan: faqatKiritilgan, faqat_mumkin: faqatMumkin, bolim: bolimId ?? null },
+    belgilar: { narxsiz_qator: narxsizlar.length > 0, aosrsiz_ish: (aosrQamrov?.aktsiz ?? 0) > 0 } }));
   return <Sahifa sarlavha="F2 tayyorlash" tavsif="Ishni tanlang — resurslar, narx va summa avtomatik; har narx manbasi ko‘rinadi">
     {korinish.oyna}
     <div ref={moneyScope} className="flex min-h-full flex-col gap-3">

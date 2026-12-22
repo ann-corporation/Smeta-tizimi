@@ -212,8 +212,9 @@ export function nakopitelniyJamilar(qatorlar: readonly NakopitelniyQator[]): Nak
     oldingi = qoshA(oldingi, q.oldingi_summa);
     joriy = qoshA(joriy, q.joriy_summa);
   }
-  const jami = oldingi + joriy;
-  return { smeta, oldingi, joriy, jami, qoldiq: smeta - jami };
+  // Aniq yig'indi/ayirma (hisob-yadro): float «0,1 + 0,2» dumi jami va qoldiqqa tushmaydi; tiyinli kirishda natija avvalgidek.
+  const jami = qoshA(oldingi, joriy);
+  return { smeta, oldingi, joriy, jami, qoldiq: ayirA(smeta, jami) };
 }
 
 /** Накопительная ведомость (.xlsx). */

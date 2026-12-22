@@ -5,7 +5,7 @@
  */
 import { sumRefs } from '../hujjat-yozuvchi/formula';
 import { RasmiyVaraq, bugunSana, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, ustunHarfi, type Qiymat } from '../hujjat-yozuvchi';
-import { yaxlit2, yigindi2 } from '../hisob-yadro';
+import { ayirma2, yaxlit2, yigindi2 } from '../hisob-yadro';
 import { sverkaQatorlari, saldoTomoni } from './hisob';
 import { rasmiyKod } from './forma12';
 import type { BuxHisobot, BuxHujjatQator, BuxOsv, BuxSverka, KassaKitob } from '../../api/t2-bux-hisob';
@@ -88,7 +88,7 @@ export function aktSverkaHujjat(k: SverkaKirish): { bytes: Uint8Array; faylNomi:
     const dt = yigindi2(g.qatorlar.map((h) => h.dt)); const kt = yigindi2(g.qatorlar.map((h) => h.kt));
     const iR = v.qator('jami', () => [null, 'Итого по договору:', { f: `SUM(${C}${bosh}:${C}${oxir})`, v: dt }, { f: `SUM(${D}${bosh}:${D}${oxir})`, v: kt }, null, null]);
     itogoQatorlar.push(iR);
-    const net = saldoTomoni(yaxlit2(dt - kt));
+    const net = saldoTomoni(ayirma2(dt, kt) ?? 0);
     v.qator('jami', () => [null, 'Сальдо конечное по договору',
       { f: `MAX(${C}${iR}-${D}${iR},0)`, v: net.dt ?? 0 }, { f: `MAX(${D}${iR}-${C}${iR},0)`, v: net.kt ?? 0 }, null, null]);
   }
@@ -199,7 +199,7 @@ export function sverkaTomonHujjat(k: { kompaniya: string | null; s: BuxSverka })
     ],
     yonalish: 'landscape',
   });
-  v.qator('oddiy', () => [null, ddmmyyyy(k.s.dan), 'Сальдо на начало периода', yaxlit2(k.s.ochilish_men), null, yaxlit2(k.s.ochilish_ular), yaxlit2(k.s.ochilish_men - k.s.ochilish_ular), null] as Qiymat[]);
+  v.qator('oddiy', () => [null, ddmmyyyy(k.s.dan), 'Сальдо на начало периода', yaxlit2(k.s.ochilish_men), null, yaxlit2(k.s.ochilish_ular), ayirma2(k.s.ochilish_men, k.s.ochilish_ular), null] as Qiymat[]);
   k.s.qatorlar.forEach((q, i) => v.qator('ish', () => [i + 1, q.a_sana ? ddmmyyyy(q.a_sana) : null, q.hujjat ?? null, q.a_summa == null ? null : yaxlit2(q.a_summa),
     q.b_sana ? ddmmyyyy(q.b_sana) : null, q.b_summa == null ? null : yaxlit2(q.b_summa), yaxlit2(q.farq), SVERKA_HOLAT_RU[q.holat] ?? q.holat] as Qiymat[]));
   v.qator('jami', () => [null, null, 'Сальдо на конец периода', yaxlit2(k.s.yopilish_men), null, yaxlit2(k.s.yopilish_ular), yaxlit2(k.s.farq), k.s.farqli_soni > 0 ? `Расхождений: ${k.s.farqli_soni}` : 'Расхождений нет'] as Qiymat[]);

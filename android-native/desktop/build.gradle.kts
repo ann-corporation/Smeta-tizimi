@@ -17,6 +17,7 @@ kotlin {
 }
 
 val appVersion = "0.3.0"
+val javafxVersion = "21.0.5"
 val apiBase = (project.findProperty("apiBase") as String?) ?: "https://qurai.uz"
 
 // Build-time constants (no secrets): app version and the canonical API host.
@@ -54,6 +55,9 @@ dependencies {
     implementation(compose.material3)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.jna.platform)
+    // In-app web pages (sections without an own screen yet open INSIDE the window, signed in by the one-time ticket): JavaFX WebView in a SwingPanel.
+    // Windows-only artefacts (classifier `win`): the app ships only as a Windows .msi.
+    listOf("base", "graphics", "controls", "media", "web", "swing").forEach { implementation("org.openjfx:javafx-$it:$javafxVersion:win") }
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -69,7 +73,8 @@ compose.desktop {
             packageVersion = appVersion
             description = "QURAI - qurilish smeta va fakt tizimi"
             vendor = "ANN Corporation"
-            modules("java.net.http", "jdk.unsupported")
+            // jdk.jsobject / jdk.xml.dom / java.xml / java.scripting: what the JavaFX WebView (in-app site pages) needs from the runtime.
+            modules("java.net.http", "jdk.unsupported", "jdk.jsobject", "jdk.xml.dom", "java.xml", "java.scripting", "java.logging")
             windows {
                 menuGroup = "QURAI"
                 perUserInstall = true
