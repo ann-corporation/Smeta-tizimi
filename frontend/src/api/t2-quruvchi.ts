@@ -25,6 +25,7 @@ import type { Kamchilik } from '../lib/nuqson/royxat';
 import type { Odam as HseOdam, Yozuv as HseYozuv } from '../lib/hse/hisob';
 import type { FaktYozuv, ManbaToplam, OdamYozuv } from '../lib/ish-jurnali/yigish';
 import type { Manba } from '../lib/quruvchi/umumiy';
+import type { NavbatGrafik } from '../lib/quruvchi/sifat';
 import { kun10 } from '../lib/quruvchi/umumiy';
 import { TABEL_BELGILAR, type TabelBelgi } from '../lib/hr/hisob';
 
@@ -182,6 +183,32 @@ export async function kuzatuvManbaOl(p: { kompaniyaId: number; obyektId: number 
     ),
   ]);
   return { kamchilik: k, hse: h };
+}
+
+/* ───── 8. Sifat va geodeziya (20270212014200): geodezist navbati va kirish nazorati tanlovlari ───── */
+/** Geodezist ekrani: ijro manbalari (qamrov, АОСР, bog'), kalendar reja (faqat o'z jadvali bor ishlar — pul maydonlari olinmaydi). */
+export async function geodezistManbaOl(p: { kompaniyaId: number; obyektId: number }): Promise<{
+  ijro: Awaited<ReturnType<typeof ijroManbaOl>>;
+  grafik: Manba<NavbatGrafik>;
+}> {
+  const [ijro, g] = await Promise.all([
+    ijroManbaOl(p),
+    grafikQatorlar(p.kompaniyaId, p.obyektId).catch(() => yoq('Grafik o‘qilmadi')),
+  ]);
+  const grafik: Manba<NavbatGrafik> = g.ok
+    ? { ok: true, qatorlar: g.qatorlar.filter((q) => q.oz).map((q) => ({ id: q.id, kod: q.kod, nom: q.nom, bosh: q.oz!.bosh, tugash: q.oz!.tugash, holat: q.holat, qatorId: q.id })) }
+    : g;
+  return { ijro, grafik };
+}
+
+/** Kirish nazorati formasi uchun tanlovlar: fakt hajmi bor ishlar (material qaysi ishga) va faol laboratoriya protokollari. Xato — bo'sh ro'yxat + sabab. */
+export async function nazoratTanlovOl(p: { kompaniyaId: number; obyektId: number }): Promise<{
+  ishlar: Array<{ id: number; kod: string | null; nom: string }>; protokollar: Array<{ id: number; raqam: string; natija: string }>; sabab: string | null;
+}> {
+  const [cov, lab] = await Promise.all([sbAosrCoverageOl(p.obyektId).catch(() => null), sbLabProtokollarOl(p.kompaniyaId, p.obyektId).catch(() => null)]);
+  const ishlar = cov && cov.ok && massiv(cov.qatorlar) ? cov.qatorlar.filter((c) => c && Number(c.fakt_hajm) > 0).map((c) => ({ id: c.qator_id, kod: c.kod ?? null, nom: c.nom ?? `#${c.qator_id}` })) : [];
+  const protokollar = lab && lab.ok && massiv(lab.qatorlar) ? lab.qatorlar.filter(Boolean).map((l) => ({ id: l.id, raqam: String(l.raqam ?? ''), natija: String(l.natija ?? '') })) : [];
+  return { ishlar, protokollar, sabab: !cov || !cov.ok ? 'Ishlar ro‘yxati o‘qilmadi' : !lab || !lab.ok ? 'Laboratoriya protokollari o‘qilmadi' : null };
 }
 
 /* ───── 7. Haftalik xulosa manbalari (navbat + dedupe orqali) ───── */

@@ -32,6 +32,7 @@ import { roleAuthority, sessiyaYaroqsizmi, yaroqsizSessiyaJavob, mayWriteCompani
 import { egaQarori, egalarniOqi, yozishTalablari } from '../_shared/tenant-yozish';
 import { katalogSnapshotlari } from '../_shared/narx-katalog-snapshot';
 import { sotuvAmalmi, sotuvYuk } from '../_shared/sotuv-yuk';
+import { kirishRadBlokXabari, sifatAmalmi, sifatFunksiyaYoqmi, sifatYuk } from '../_shared/sifat-yuk';
 import { UY_OCHIQ_TA_SIR, uyOchiqTozala, uyOchiqYangila } from '../_shared/uy-ochiq';
 import { ybAmalmi, ybYuk } from '../_shared/yuk-birjasi-yuk';
 import { TENDER_AMALLAR, tenderYuk } from '../_shared/tender-yuk';
@@ -326,6 +327,13 @@ const AMALLAR = {
   /* AOSR <-> «Akt generator» REYESTR sinxroni (20270212009400): dry_run standart true; QURAI ustun, faqat bo'sh maydonlar to'ldiriladi. */
   aosr_reestr_sinx_v1: { rpc: 't2_aosr_reestr_sinx_v1' },
   aosr_fayl_biriktir_v1: { rpc: 't2_aosr_fayl_biriktir_v1' },
+  /* SIFAT va GEODEZIYA (20270212014200): kirish nazorati, ijro sxemasi, geodezik hujjat. Yuk: _shared/sifat-yuk.ts (oq ro'yxat);
+     RPC a'zolik + document.write ni o'zi tekshiradi; idempotent (operation_id). Bazada hali yo'q bo'lsa — FUNKSIYA_YOQ (501). */
+  sklad_kirish_nazorat_yoz_v1: { rpc: 't2_sklad_kirish_nazorat_yoz_v1' },
+  sklad_kirish_nazorat_yop_v1: { rpc: 't2_sklad_kirish_nazorat_yop_v1' },
+  aosr_ijro_sxema_yoz_v1: { rpc: 't2_aosr_ijro_sxema_yoz_v1' },
+  aosr_ijro_geodez_yoz_v1: { rpc: 't2_aosr_ijro_geodez_yoz_v1' },
+  aosr_ijro_bekor_v1: { rpc: 't2_aosr_ijro_bekor_v1' },
   /* AOSR <-> smeta ommaviy bog'lash (20270212000800): dry_run (standart) -> tasdiq; akt yo'q ishlar uchun QORALAMA. */
   aosr_bog_ommaviy_v1: { rpc: 't2_aosr_bog_ommaviy_v1' },
   aosr_avto_qoralama_v1: { rpc: 't2_aosr_avto_qoralama_v1' },
@@ -4142,6 +4150,11 @@ export const onRequestPost: PagesFunction<{
       const y = sotuvYuk(amal, so as Record<string, unknown>, Number(sess.foydalanuvchi_id));
       if (typeof y === 'string') return Response.json({ ok: false, error: y }, { status: 400 });
       yuk = y;
+    } else if (sifatAmalmi(amal)) {
+      /* Sifat va geodeziya: yuk oq ro'yxatdan (_shared/sifat-yuk.ts); actor sessiyadan. */
+      const y = sifatYuk(amal, so as Record<string, unknown>, Number(sess.foydalanuvchi_id));
+      if (typeof y === 'string') return Response.json({ ok: false, error: y }, { status: 400 });
+      yuk = y;
     } else {
       return Response.json({ ok: false,
         error: 'Amal "' + amal + '" ro\'yxatda bor, lekin hali parametr moslashtirilmagan (TODO)' });
@@ -4209,6 +4222,15 @@ export const onRequestPost: PagesFunction<{
     /* Akt rekvizitlari: migratsiya (20270212012600) hali qo'llanmagan — aniq 501 + FUNKSIYA_YOQ (UI yo'lni sababi bilan o'chirib qo'yadi). */
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal === 'akt_rekvizit_yoz_v1') {
       return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Akt rekvizitlari bu bazada hali yoqilmagan.' }, { status: 501 });
+    }
+    /* Sifat va geodeziya: migratsiya (20270212014200) hali qo'llanmagan — FUNKSIYA_YOQ (UI yo'lni sababi bilan o'chirib qo'yadi). */
+    if (!r.ok && sifatFunksiyaYoqmi(amal, r.status, matn)) {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Kirish nazorati va ijro hujjatlari bu bazada hali yoqilmagan.' }, { status: 501 });
+    }
+    /* Rad etilgan partiya ishga berilmaydi (har qanday ombor chiqimi) — sababli 409, xom SQL emas. */
+    if (!r.ok) {
+      const rad = kirishRadBlokXabari(matn);
+      if (rad) return Response.json({ ok: false, code: 'KIRISH_RAD_BLOK', error: rad }, { status: 409 });
     }
     if (!r.ok && ['qoshimcha_ish_yarat_v1', 'zamena_ish_yarat_v1', 'resurs_bola_qosh_v1', 'ish_resurslar_bilan_yarat_v1'].includes(amal)) {
       let code = '';
