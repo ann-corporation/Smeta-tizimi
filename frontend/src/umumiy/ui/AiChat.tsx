@@ -46,7 +46,7 @@ const XATO_MATNI: Record<string, string> = {
   BYUDJET_TUGADI: 'AI oylik limiti tugadi. Administrator limitni oshirishi mumkin.',
   TOKEN_YETMAYDI: 'Tokenlar yetarli emas — hisobni to‘ldiring.',
   LIMIT_TUGADI: 'Obuna limiti tugadi — keyinroq tiklanadi. Ortiqcha uchun balansdan yechishni yoqing yoki token sotib oling.',
-  KOMPANIYA_AI_OCHIQ: 'Kompaniya administratori AI ni o‘chirgan (Sozlamalar → AI).',
+  KOMPANIYA_AI_OCHIQ: 'Kompaniya administratori AI ni o‘chirgan. Yoqish uchun administratorga murojaat qiling (Sozlamalar → AI).', PLATFORMA_AI_OCHIQ: 'AI vaqtincha o‘chirilgan. Uni platforma administratori yoqadi.',
   TOKEN_LIMIT_TUGADI: 'Kompaniyaning AI oylik token limiti tugadi.',
 };
 
