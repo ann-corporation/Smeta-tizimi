@@ -244,7 +244,7 @@ fun MainScreen(
     val qoshish = remember { QobiqNav.qoshish(Mod.ids, p = WIN) }
     val tezAmallar = remember { QobiqBoshTarkib.tezAmallar(Mod.ids, WIN) }
     // «Boshqa» of Asboblar: the same derived rule as Android (own screens − catalogue tools − the shell's own places), named from the registry.
-    val boshqa = remember { QobiqNav.boshqa(Mod.entries.map { it.id }, WIN).map { id -> id to st(QobiqIlova.reestr.asbobNomi(QobiqIlova.ILOVA_ID.entries.firstOrNull { it.value == id }?.key ?: id)) } }
+    val boshqa = remember { QobiqNav.boshqa(Mod.entries.map { it.id }, WIN).map { id -> id to st(QobiqIlova.ekranNomi(id) ?: id) } }
 
     fun eslab(tur: String, kalit: String, nom: String) { oxirgi = QobiqXotira.oxirgiYoz(p?.companyId, QobiqBoshTarkib.Oxirgi(tur, kalit, nom)) }
     fun bolimga(kod: String) { oyna = null; bolim = QobiqNav.bolim(kod, kontekst, WIN); if (bolim == "ai") focusTick++ }
@@ -260,7 +260,7 @@ fun MainScreen(
             Mod.Objects -> { bolimga("bosh"); boshOyna = BoshOyna.Barcha }
             Mod.Notif -> { bolimga("men"); menBolim = "bildirish" }
             Mod.Settings -> bolimga("men")
-            else -> { bolim = QobiqNav.bolim("asboblar", kontekst, WIN); oyna = Oyna.Asbob(m, nom ?: st(QobiqIlova.reestr.asbobNomi(QobiqIlova.ILOVA_ID.entries.firstOrNull { it.value == id }?.key ?: id))) }
+            else -> { bolim = QobiqNav.bolim("asboblar", kontekst, WIN); oyna = Oyna.Asbob(m, nom ?: st(QobiqIlova.ekranNomi(id) ?: id)) }
         }
     }
     fun openBitim(kabinet: String?) { bolim = QobiqNav.bolim("suhbat", kontekst, WIN); oyna = Oyna.Bitim(kabinet) }
@@ -279,7 +279,7 @@ fun MainScreen(
         }
     }
     /** A page key of the registry (a quick action, a balance, a link): own screen or the site page in the content area. */
-    fun openSahifa(kalit: String) = openNishon(QobiqNav.hal(kalit, Mod.ids, p = WIN), st(QobiqIlova.reestr.asbobNomlari[kalit] ?: QobiqNav.asbob(kalit)?.nom ?: QobiqIlova.reestr.asbobNomi(kalit)))
+    fun openSahifa(kalit: String) = openNishon(QobiqNav.hal(kalit, Mod.ids, p = WIN), st(QobiqIlova.reestr.sahifaNomi(kalit) ?: QobiqNav.asbob(kalit)?.nom ?: kalit))
     fun openAsbob(a: AsbobTavsif) {
         val n = QobiqNav.asbobNishoni(a, Mod.ids, WIN)
         if (n != QobiqNishon.Yoq) eslab(QobiqBoshTarkib.ASBOB, a.id, a.nom)
