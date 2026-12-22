@@ -144,7 +144,7 @@ function Sessiya({ companyId }: { companyId: number }) {
           <M29Solishtiruv kompaniyaId={companyId} obyektId={oid} kirish={kirish} natija={natija} obyektNom={obyektNom} pudratchi={pudratchi} imzo={tomonlar} yangilash={zKalit} />
         )}
         {objectId && davr && (
-          <ObyektMaterial kompaniyaId={companyId} obyektId={oid} davr={davr} kalit={zKalit} onHolat={zanjirHolat}
+          <ObyektMaterial kompaniyaId={companyId} obyektId={oid} obyektNom={obyektNom} davr={davr} kalit={zKalit} onHolat={zanjirHolat}
             onYangilandi={() => { setZKalit((k) => k + 1); void yukla(oid); }} />
         )}
 
