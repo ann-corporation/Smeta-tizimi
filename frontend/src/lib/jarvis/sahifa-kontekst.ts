@@ -21,8 +21,8 @@ export type SahifaDomen = 'obyekt' | 'smeta' | 'fakt' | 'm29' | 'f2' | 'moliya' 
   | 'hr' | 'hujjat' | 'nazorat' | 'tomon' | 'sotuv' | 'kompaniya' | 'shaxsiy' | 'platforma';
 export const DOMENLAR: readonly SahifaDomen[] = ['obyekt', 'smeta', 'fakt', 'm29', 'f2', 'moliya', 'rahbar', 'shartnoma', 'taminot', 'ombor', 'logistika',
   'hr', 'hujjat', 'nazorat', 'tomon', 'sotuv', 'kompaniya', 'shaxsiy', 'platforma'];
-export type HujjatTur = 'f2' | 'f3' | 'm29' | 'aosr' | 'shartnoma' | 'hujjat' | 'zayavka' | 'reys' | 'smeta';
-const HUJJAT_TURLARI: readonly HujjatTur[] = ['f2', 'f3', 'm29', 'aosr', 'shartnoma', 'hujjat', 'zayavka', 'reys', 'smeta'];
+export type HujjatTur = 'f2' | 'f3' | 'm29' | 'aosr' | 'shartnoma' | 'hujjat' | 'zayavka' | 'reys' | 'smeta' | 'yuk';
+const HUJJAT_TURLARI: readonly HujjatTur[] = ['f2', 'f3', 'm29', 'aosr', 'shartnoma', 'hujjat', 'zayavka', 'reys', 'smeta', 'yuk'];
 export type KorsatkichBirlik = 'pul' | 'miqdor' | 'foiz' | 'soni';
 const BIRLIKLAR: readonly KorsatkichBirlik[] = ['pul', 'miqdor', 'foiz', 'soni'];
 /** Ko'rsatkich manbasi: mavjud o'qish vositasi va uning tahlilchisi qabul qiladigan kanonik so'rov. `null` — manba e'lon qilinmagan (noma'lum). */
@@ -32,9 +32,39 @@ export type SahifaKontekst = {
   schema: 1; kalit: string; yol: string; nom: string; domen: SahifaDomen; kompaniyaId: number;
   obyektId: number | null; hujjat: { tur: HujjatTur; id: number } | null; davr: string | null;
   tanlangan: { tur: string; idlar: number[] } | null; korsatkichlar: Korsatkich[];
+  /** Sahifadagi faol filtrlar (ixcham: kalit -> qisqa qiymat; id emas). Bo'sh bo'lsa maydon yo'q. */
+  filtr?: Record<string, string>;
+  /** Sahifa allaqachon bilgan holat belgilari (masalan «narxsiz qator bor») — faqat oq ro'yxat, qiymat/son yo'q. Bo'sh bo'lsa maydon yo'q. */
+  belgilar?: Belgi[];
 };
 
-export const KONTEKST_CHEGARA = { idlar: 20, korsatkich: 8, nom: 80, sorov: 120, kalit: 40 } as const;
+export const KONTEKST_CHEGARA = { idlar: 20, korsatkich: 8, nom: 80, sorov: 120, kalit: 40, filtr: 6, filtrQiymat: 40, belgi: 6 } as const;
+
+/**
+ * Sahifa holat belgilari (AI-SAHIFA-ULASH-20261222): sahifa o'zida bor signal -> aniq taklif savoli. Belgi — faqat «bor/yo'q»,
+ * son yoki summa emas. `vosita` — savolga javob beradigan o'qish vositasi: foydalanuvchiga ko'rinmasa belgi serverda tashlanadi.
+ */
+export const BELGILAR = {
+  narxsiz_qator: { savol: 'Narxsiz qatorlarni ko‘rsat', vosita: 'f2_register' },
+  qoralama_bor: { savol: 'Tasdiqlanmagan F2 qoralamalar qaysilar?', vosita: 'f2_register' },
+  jami_farqi: { savol: 'Qaysi F2 da jami farqi bor va nega?', vosita: 'f2_register' },
+  aosrsiz_ish: { savol: 'AOSR siz yashirin ishlar qaysilar?', vosita: 'aosr_holat' },
+  kam_qoldiq: { savol: 'Qaysi materiallar tugab qolyapti?', vosita: 'warehouse_balance' },
+  manfiy_qoldiq: { savol: 'Manfiy qoldiq qayerda va nega?', vosita: 'warehouse_balance' },
+  m29_qoralama: { savol: 'Yopilmagan M-29 lar qaysilar?', vosita: 'm29_holat' },
+  fakt_farqi: { savol: 'Smetadan oshgan fakt qatorlarini ko‘rsat', vosita: 'discrepancy' },
+  imzosiz_aosr: { savol: 'Imzolanmagan AOSR lar qaysilar?', vosita: 'aosr_holat' },
+  muddati_otgan: { savol: 'Muddati o‘tgan hujjatlar qaysilar?', vosita: 'approval_queue' },
+  zayavka_kechikkan: { savol: 'Muddati o‘tgan zayavka materiallari omborda bormi?', vosita: 'warehouse_balance' },
+  qarz_bor: { savol: 'Eng katta qarzdorlar kimlar?', vosita: 'tolov_zanjir' },
+  f3_qoralama: { savol: 'Tasdiqlanmagan F-3 lar qaysilar?', vosita: 'forma3_royxat' },
+  yolda_yuk: { savol: 'Yo‘ldagi yuklar qaysi qadamda?', vosita: 'yuk_holat' },
+  taklif_kutilmoqda: { savol: 'Qaysi yuklarga taklif keldi?', vosita: 'yuk_holat' },
+  oylik_ochiq: { savol: 'Shu oy oyligi qaysi holatda?', vosita: 'kadr_holat' },
+  shartnoma_tanlangan: { savol: 'Shu shartnoma bo‘yicha F-2, F-3 va to‘lovlar holati', vosita: 'shartnoma_svod' },
+} as const satisfies Record<string, { savol: string; vosita: JarvisToolName | null }>;
+export type Belgi = keyof typeof BELGILAR;
+const BELGI_ROYXAT = Object.keys(BELGILAR) as Belgi[];
 
 /* ---------------- Boy profillar (15+ eng ko'p ishlatiladigan sahifa) ---------------- */
 type Profil = { domen: SahifaDomen; hujjat?: { param: string; tur: HujjatTur }; korsatkichlar?: readonly Korsatkich[] };
@@ -59,11 +89,15 @@ export const PROFILLAR: Readonly<Record<string, Profil>> = {
   buxgalteriya: { domen: 'moliya', korsatkichlar: [k('pnl', 'Obyekt foyda va zarari', 'pul', 'obyekt_pnl', 'Obyekt foyda va zarari')] },
   logistika: { domen: 'ombor', hujjat: { param: 'zayavka_id', tur: 'zayavka' }, korsatkichlar: [k('qoldiq', 'Markaziy ombor qoldig‘i', 'miqdor', 'warehouse_balance', 'Markaziy ombor qoldig‘i')] },
   xarid: { domen: 'taminot' },
-  'yuk-birjasi': { domen: 'logistika', hujjat: { param: 'reys', tur: 'reys' }, korsatkichlar: [k('reys', 'Reys va yuk holati', 'soni', null)] },
+  /* `yuklar` — yuk_holat (mavjud t2_yb_ol_v1 / t2_yb_p2_ega_kuzat_v1). `reys` — haydovchi reyslari ro'yxati faqat haydovchining o'ziga
+     (t2_yb_p2_reys_v1, actor) ochiq: kompaniya nomidan o'quvchi yo'q — noma'lum qoladi. */
+  'yuk-birjasi': { domen: 'logistika', hujjat: { param: 'id', tur: 'yuk' }, korsatkichlar: [k('yuklar', 'Yuklar holati', 'soni', 'yuk_holat', 'Yuklar holati'), k('reys', 'Haydovchi reyslari', 'soni', null)] },
   haydovchi: { domen: 'logistika', hujjat: { param: 'reys', tur: 'reys' } },
   hr: { domen: 'hr', korsatkichlar: [k('kadr', 'Xodimlar soni va oylik holati', 'soni', 'kadr_holat', 'Xodimlar soni, oylik holati')] },
   documents: { domen: 'hujjat', hujjat: { param: 'hujjat', tur: 'hujjat' } },
   'hujjat-aylanish': { domen: 'hujjat', hujjat: { param: 'hujjat', tur: 'hujjat' }, korsatkichlar: [k('navbat', 'Tasdiq navbati', 'soni', 'approval_queue', 'Tasdiqlash navbati')] },
+  /* Hujjat nazorati: shu obyektning nakopitelniy (F2 jamlanmasi) ish oynasi — o'quvchi o'sha `cumulative`. */
+  'hujjat-nazorat': { domen: 'hujjat', korsatkichlar: [k('nakopitelniy', 'Nakopitelniy', 'pul', 'cumulative', 'Nakopitelniy {davr}')] },
   aosr: { domen: 'hujjat', hujjat: { param: 'id', tur: 'aosr' }, korsatkichlar: [k('aosr', 'AOSR holati', 'soni', 'aosr_holat', 'AOSR holati')] },
   kutilmoqda: { domen: 'shaxsiy', korsatkichlar: [k('navbat', 'Tasdiq navbati', 'soni', 'approval_queue', 'Tasdiqlash navbati')] },
   topshiriqlar: { domen: 'shaxsiy', korsatkichlar: [k('topshiriq', 'Ochiq topshiriqlar', 'soni', 'task_list', 'Mening ochiq topshiriqlarim')] },
@@ -73,7 +107,8 @@ export const PROFILLAR: Readonly<Record<string, Profil>> = {
 };
 /** Eng ko'p ishlatiladigan sahifalar (boy profil, hisobot uchun). */
 export const BOY_SAHIFALAR: readonly string[] = ['f2-tayyorlash', 'f2-tarix', 'f2-reestr', 'holat', 'smeta-studio', 'fakt', 'm29', 'nakopitelniy', 'logistika',
-  'xarid', 'shartnoma-liniya', 'moliya', 'dashboard', 'hr', 'documents', 'hujjat-aylanish', 'aosr', 'yuk-birjasi'];
+  'xarid', 'shartnoma-liniya', 'moliya', 'dashboard', 'hr', 'documents', 'hujjat-aylanish', 'aosr', 'yuk-birjasi',
+  'hujjat-nazorat', 'qarzdorlik'];
 
 const GURUH_DOMEN: Readonly<Record<string, SahifaDomen>> = {
   obyekt: 'obyekt', smeta: 'smeta', fakt: 'fakt', f2: 'f2', moliya: 'moliya', taminot: 'taminot', hujjat: 'hujjat', sotuv: 'sotuv',
@@ -136,7 +171,36 @@ export type SahifaQoshimcha = {
   kalit: string; kompaniyaId: number;
   hujjat?: { tur: HujjatTur; id: number } | null; davr?: string | null;
   tanlangan?: { tur: string; idlar: readonly number[] } | null; korsatkichlar?: readonly Korsatkich[];
+  filtr?: Readonly<Record<string, string>> | null; belgilar?: readonly Belgi[] | null;
 };
+/** Sahifa holatidan (React state) ixcham qo'shimcha quradi: bo'sh filtr/belgi/tanlov tashlanadi; davr `YYYY-MM`; kompaniya yo'q — null. */
+export type SahifaHolatKirish = {
+  kalit: string; kompaniyaId: number | null | undefined;
+  hujjat?: { tur: HujjatTur; id: number | null | undefined } | null; davr?: string | null;
+  tanlangan?: { tur: string; idlar: Iterable<number> } | null;
+  filtr?: Readonly<Record<string, string | number | boolean | null | undefined>>;
+  belgilar?: Readonly<Partial<Record<Belgi, boolean | null | undefined>>>;
+  korsatkichlar?: readonly Korsatkich[];
+};
+export function sahifaHolati(h: SahifaHolatKirish): SahifaQoshimcha | null {
+  const kid = butun(h.kompaniyaId);
+  if (!kid) return null;
+  const hid = h.hujjat ? butun(h.hujjat.id) : null;
+  const idlar = h.tanlangan ? [...new Set(Array.from(h.tanlangan.idlar).map(butun).filter((n): n is number => n != null))].slice(0, KONTEKST_CHEGARA.idlar) : [];
+  const davr = typeof h.davr === 'string' && DAVR.test(h.davr.slice(0, 7)) ? h.davr.slice(0, 7) : null;
+  const filtrXom: Record<string, string | number | boolean> = {};
+  for (const [kl, v] of Object.entries(h.filtr ?? {})) if (v != null && v !== '' && v !== false) filtrXom[kl] = v;
+  const belgilar = (Object.entries(h.belgilar ?? {}) as Array<[Belgi, boolean | null | undefined]>).filter(([, v]) => v === true).map(([b]) => b);
+  return {
+    kalit: h.kalit, kompaniyaId: kid,
+    ...(h.hujjat !== undefined ? { hujjat: h.hujjat && hid ? { tur: h.hujjat.tur, id: hid } : null } : {}),
+    ...(h.davr !== undefined ? { davr } : {}),
+    tanlangan: h.tanlangan && idlar.length ? { tur: h.tanlangan.tur, idlar } : null,
+    filtr: filtrTekshir(filtrXom), belgilar: belgilarTekshir(belgilar),
+    ...(h.korsatkichlar?.length ? { korsatkichlar: h.korsatkichlar } : {}),
+  };
+}
+
 type Manba = { id: symbol; read: () => SahifaQoshimcha | null };
 let manbalar: Manba[] = [];
 /** Qobiq oynasidan (iframe) kelgan, tekshirilgan kontekst — faqat Qobiq ota oynasida. */
@@ -158,12 +222,15 @@ export function tashqiKontekstQoy(k: SahifaKontekst | null): void { tashqi = k; 
 function birlash(asos: SahifaKontekst, q: SahifaQoshimcha | null): SahifaKontekst {
   if (!q || q.kalit !== asos.kalit || q.kompaniyaId !== asos.kompaniyaId) return asos;
   const qosh = [...(q.korsatkichlar ?? [])].filter((x) => !asos.korsatkichlar.some((y) => y.kalit === x.kalit));
+  const filtr = q.filtr && Object.keys(q.filtr).length ? { ...q.filtr } : asos.filtr;
+  const belgilar = q.belgilar?.length ? [...q.belgilar] : asos.belgilar;
   return {
     ...asos,
     hujjat: q.hujjat === undefined ? asos.hujjat : q.hujjat,
     davr: q.davr === undefined ? asos.davr : q.davr,
     tanlangan: q.tanlangan ? { tur: q.tanlangan.tur, idlar: [...q.tanlangan.idlar] } : asos.tanlangan,
     korsatkichlar: [...asos.korsatkichlar, ...qosh],
+    ...(filtr ? { filtr } : {}), ...(belgilar?.length ? { belgilar } : {}),
   };
 }
 
@@ -177,7 +244,8 @@ export function sahifaKontekstOl(kirish: UmumiyKirish): SahifaKontekst | null {
   let natija = asos;
   if (tashqi && tashqi.kalit === asos.kalit && tashqi.kompaniyaId === asos.kompaniyaId) {
     natija = { ...asos, obyektId: asos.obyektId ?? tashqi.obyektId, hujjat: tashqi.hujjat ?? asos.hujjat, davr: tashqi.davr ?? asos.davr, tanlangan: tashqi.tanlangan,
-      korsatkichlar: [...asos.korsatkichlar, ...tashqi.korsatkichlar.filter((x) => !asos.korsatkichlar.some((y) => y.kalit === x.kalit))] };
+      korsatkichlar: [...asos.korsatkichlar, ...tashqi.korsatkichlar.filter((x) => !asos.korsatkichlar.some((y) => y.kalit === x.kalit))],
+      ...(tashqi.filtr ? { filtr: tashqi.filtr } : {}), ...(tashqi.belgilar?.length ? { belgilar: tashqi.belgilar } : {}) };
   }
   for (const m of manbalar) {
     let q: SahifaQoshimcha | null = null;
@@ -232,8 +300,32 @@ export function sahifaKontekstTekshir(raw: unknown, kompaniyaId: number | null, 
   const korsatkichlar = (Array.isArray(x.korsatkichlar) ? x.korsatkichlar : []).map(korsatkichTekshir)
     .filter((y): y is Korsatkich => !!y).filter((y, i, a) => a.findIndex((z) => z.kalit === y.kalit) === i).slice(0, KONTEKST_CHEGARA.korsatkich);
   const davr = typeof x.davr === 'string' && DAVR.test(x.davr) ? x.davr : null;
+  const filtr = filtrTekshir(x.filtr);
+  const belgilar = belgilarTekshir(x.belgilar);
   return { schema: 1, kalit: s.kalit, yol: s.yol, nom: s.nom, domen: x.domen as SahifaDomen, kompaniyaId: Number(kompaniyaId),
-    obyektId: butun(x.obyektId), hujjat, davr, tanlangan, korsatkichlar };
+    obyektId: butun(x.obyektId), hujjat, davr, tanlangan, korsatkichlar, ...(filtr ? { filtr } : {}), ...(belgilar.length ? { belgilar } : {}) };
+}
+
+/**
+ * Filtr: kalit `[a-z_]` (raqam va «_id»/«obyekt»/«kompaniya» kalitlari YO'Q — id lar faqat tekshiriladigan maydonlarda), qiymat qisqa matn/son/ha-yo'q.
+ * 6 tagacha; bo'sh qiymat tashlanadi. Yaroqsiz kalit — faqat o'sha juft tashlanadi.
+ */
+export function filtrTekshir(v: unknown): Record<string, string> | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const out: Record<string, string> = {};
+  for (const [kalit, q] of Object.entries(v as Record<string, unknown>)) {
+    if (Object.keys(out).length >= KONTEKST_CHEGARA.filtr) break;
+    if (!/^[a-z][a-z_]{0,23}$/.test(kalit) || /(?:^|_)id$|obyekt|kompaniya|actor|foydalanuvchi/.test(kalit)) continue;
+    if (typeof q !== 'string' && typeof q !== 'number' && typeof q !== 'boolean') continue;
+    const s = qisqa(String(q), KONTEKST_CHEGARA.filtrQiymat);
+    if (s) out[kalit] = s;
+  }
+  return Object.keys(out).length ? out : null;
+}
+/** Belgilar: faqat `BELGILAR` oq ro'yxati, takrorsiz, 6 tagacha. */
+export function belgilarTekshir(v: unknown): Belgi[] {
+  if (!Array.isArray(v)) return [];
+  return [...new Set(v.filter((x): x is Belgi => typeof x === 'string' && (BELGI_ROYXAT as string[]).includes(x)))].slice(0, KONTEKST_CHEGARA.belgi);
 }
 
 /* ---------------- Modelga ixcham blok (token tejash: havola + xulosa) ---------------- */
@@ -243,12 +335,15 @@ export function sahifaKontekstXulosa(k: SahifaKontekst): Record<string, unknown>
     ...(k.obyektId ? { obyekt_id: k.obyektId } : {}), ...(k.hujjat ? { hujjat: k.hujjat } : {}), ...(k.davr ? { davr: k.davr } : {}),
     ...(k.tanlangan ? { tanlangan: { tur: k.tanlangan.tur, soni: k.tanlangan.idlar.length, idlar: k.tanlangan.idlar } } : {}),
     ...(k.korsatkichlar.length ? { korsatkichlar: k.korsatkichlar.map((x) => ({ kalit: x.kalit, nom: x.nom, birlik: x.birlik, manba: x.manba?.vosita ?? null })) } : {}),
+    ...(k.filtr && Object.keys(k.filtr).length ? { filtr: k.filtr } : {}),
+    ...(k.belgilar?.length ? { belgilar: k.belgilar } : {}),
   };
 }
 
 /* ---------------- Sahifa turi bo'yicha taklif savollari ---------------- */
-export type TaklifTur = 'tushuntir' | 'yetishmaydi' | 'tayyorla' | 'keyingi';
-export type SahifaTaklif = { tur: TaklifTur; matn: string; korsatkich?: string };
+export type TaklifTur = 'tushuntir' | 'holat' | 'yetishmaydi' | 'tayyorla' | 'keyingi';
+/** `vosita` — holat taklifiga javob beradigan o'qish vositasi (ruxsat bo'lmasa UI ko'rsatmaydi; server baribir tekshiradi). */
+export type SahifaTaklif = { tur: TaklifTur; matn: string; korsatkich?: string; belgi?: Belgi; vosita?: JarvisToolName };
 /** «Shu hujjatni tayyorla» — domen bo'yicha (o'zbek lotin kalit, UI t() bilan tarjima qiladi). Yozuv baribir preview + tasdiq orqali. */
 const TAYYORLA: Partial<Record<SahifaDomen, string>> = {
   f2: 'Shu F2 ni tekshirib, tasdiqqa tayyorla', m29: 'M-29 hujjatini tayyorlashga yordam ber', fakt: 'Fakt yozuvini tayyorlashga yordam ber',
@@ -260,6 +355,11 @@ const TAYYORLA: Partial<Record<SahifaDomen, string>> = {
 export function sahifaTakliflari(k: SahifaKontekst | null): SahifaTaklif[] {
   if (!k) return [];
   const out: SahifaTaklif[] = k.korsatkichlar.slice(0, 2).map((x) => ({ tur: 'tushuntir', matn: '«{nom}» qayerdan olingan?', korsatkich: x.kalit }));
+  /* Sahifa holatiga xos savollar (belgi bo'lsa, 2 tagacha) — umumiy savollardan oldin. */
+  for (const b of (k.belgilar ?? []).slice(0, 2)) {
+    const d: { savol: string; vosita: JarvisToolName | null } = BELGILAR[b];
+    out.push({ tur: 'holat', matn: d.savol, belgi: b, ...(d.vosita ? { vosita: d.vosita } : {}) });
+  }
   out.push({ tur: 'yetishmaydi', matn: 'Bu yerda nima yetishmaydi?' });
   const tay = TAYYORLA[k.domen];
   if (tay) out.push({ tur: 'tayyorla', matn: tay });
