@@ -25,7 +25,7 @@
 import { t2ToliqOqiParallel } from './t2-toliq-oqish';
 import { obyektlarEskirdi, obyektlarModuldaKesh } from './obyektlar-kesh-belgi';
 import { ogirYuklashKut } from './ogir-sorov-navbat';
-import { sahifaAlmashdiMi } from './tarmoq-qatlam';
+import { USTUVOR_SARLAVHA, sahifaAlmashdiMi } from './tarmoq-qatlam';
 import { lrvPozitsiyaRaqamlari, ozgarishBor, ozgarishXaritasi } from '../lib/lrv-ozgarish';
 
 export type SbJavob<T> = {
@@ -75,13 +75,13 @@ export function vaqtliFetch(url: string, init: RequestInit, ms: number): Promise
 }
 const chegaraOtdimi = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
 
-/** Supabase ko'zgusidan o'qiydi. Xato bo'lsa TASHLAMAYDI — javobda aytadi. */
-export async function sbOqi<T = Record<string, unknown>>(s: SbSoro): Promise<SbJavob<T>> {
+/** Supabase ko'zgusidan o'qiydi. Xato bo'lsa TASHLAMAYDI — javobda aytadi. opt.ustuvor — sahifaning asosiy ma'lumoti (tarmoq qatlamida navbat oldida). */
+export async function sbOqi<T = Record<string, unknown>>(s: SbSoro, opt?: { ustuvor?: boolean }): Promise<SbJavob<T>> {
   const t0 = performance.now();
   try {
     const r = await vaqtliFetch('/api/sb', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(opt?.ustuvor ? { [USTUVOR_SARLAVHA]: '1' } : {}) },
       body: JSON.stringify(s),
     }, OQISH_CHEGARA_MS);
     const j = (await r.json()) as SbJavob<T>;
@@ -194,7 +194,7 @@ export function sbDaraxtQur(qatorlar: SbHolatQator[]): SbTugun[] {
 import type { TreeNode } from './types';
 import { f2MumkinIshorali, faktSummaF2Narxda } from '../lib/hisob-yadro';
 import { birlash } from './birlash';
-import { OGIR_USTUVOR, ogirRpc } from '../lib/og-ir-rpc-navbat';
+import { OGIR_USTUVOR, ogirRpc, ogirYozildi } from '../lib/og-ir-rpc-navbat';
 
 export function sbTreeQur(qatorlar: SbHolatQator[]): TreeNode[] {
   const son = (v: unknown) => Number(v) || 0;
@@ -407,9 +407,12 @@ export type T2AktReestr = {
  * Audit C m2 (2026-11-06): avval `limit 500` tur filtrsiz edi — fakt aktlari ko'p obyektda F2 lar kesilardi. Endi `tur`
  * filtri (ixtiyoriy), tartib noyob (oy.desc, id.desc) va to'liq bo'lmagan javob — `ok: false` (jim kesish yo'q).
  */
+/** Akt reestri mijoz keshi: faqat bir sahifa ochilishidagi takrorlarni birlashtiradi (yozishdan keyin darhol tozalanadi). */
+export const AKT_REESTR_KESH_MS = 10_000;
 export function sbT2AktReestrOl(obyektId: number, tur?: 'f2' | 'fakt'): Promise<SbJavob<T2AktReestr>> {
-  // Navbat + dedupe (keshsiz: yangi akt yaratilgach reestr darhol to'g'ri bo'lishi shart).
-  return ogirRpc('akt-reestr:' + obyektId + ':' + (tur ?? ''), () => sbT2AktReestrOlYakka(obyektId, tur), { ustuvor: OGIR_USTUVOR.akt, ttlMs: 0 });
+  // Navbat + dedupe + qisqa kesh (AKT_REESTR_KESH_MS): bir ochilishda qobiq konteksti, qadam chizig'i va sahifa uni bir marta o'qiydi.
+  // Yangi akt yaratilgach reestr darhol to'g'ri: har yozish shu keshni tozalaydi (yozAmali + tarmoq qatlami -> ogirYozildi).
+  return ogirRpc('akt-reestr:' + obyektId + ':' + (tur ?? ''), () => sbT2AktReestrOlYakka(obyektId, tur), { ustuvor: OGIR_USTUVOR.akt, ttlMs: AKT_REESTR_KESH_MS });
 }
 async function sbT2AktReestrOlYakka(obyektId: number, tur?: 'f2' | 'fakt'): Promise<SbJavob<T2AktReestr>> {
   // Nakopitelniy to'liq yuklanayotgan bo'lsa — tugashini kutadi (prod 2026-10-27: parallel og'ir so'rovlar 30 s timeout).
@@ -444,8 +447,9 @@ export async function sbSoroQatorlar<T>(soro: string, params: Record<string, unk
              code: chegaraOtdimi(e) ? 'TIMEOUT' : 'NETWORK', ms: ms() };
   }
 }
-export async function sbT2DaraxtOl(obyektId: number, ustunlar?: string) {
-  const result = await t2ToliqOqiParallel<T2Qator>(sbOqi, {
+/** opt.ustuvor — sahifaning asosiy o'qishi (F2 tayyorlash): tarmoq qatlamida ikkinchi darajali o'qishlardan oldin. Natija bir xil. */
+export async function sbT2DaraxtOl(obyektId: number, ustunlar?: string, opt?: { ustuvor?: boolean }) {
+  const result = await t2ToliqOqiParallel<T2Qator>((s) => sbOqi<T2Qator>(s, opt), {
     jadval: 't2_daraxt',
     filtr: 'obyekt_id=eq.' + obyektId,
     // Teng tartibda id: qo'shimcha/zamena langar qatoridan keyin (t2_addrepl joylash qoidasi).
@@ -678,7 +682,7 @@ export async function sbT2QatorTahrir(
                              kutilgan_versiya: kutilganVersiya }),
     });
     const j = (await r.json()) as T2TahrirNatija;
-    if (j.ok) obyektlarEskirdi();
+    if (j.ok) { obyektlarEskirdi(); ogirYozildi(); }
     return { ...j, ms: Math.round(performance.now() - t0) };
   } catch {
     return { ok: false, error: 'O‘zgarishni saqlab bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.',
@@ -762,7 +766,7 @@ export async function yozAmali(yuk: Record<string, unknown>): Promise<AktNatija>
     if (r.status === 401) { j.ok = false; j.code = 'SESSION_EXPIRED'; j.error = SESSIYA_TUGAGAN; }
     else if (!r.ok) { j.ok = false; if (!j.error) j.error = `HTTP ${r.status}: yozish so'rovi rad etildi`; if (!j.code) j.code = r.status >= 500 ? 'SERVER' : r.status === 403 ? 'FORBIDDEN' : undefined; }
     /* Har muvaffaqiyatli yozish obyektlar ro'yxati jami (qator soni, summa, narxsiz) ni o'zgartirishi mumkin. */
-    if (j.ok) obyektlarEskirdi();
+    if (j.ok) { obyektlarEskirdi(); ogirYozildi(); }
     return { ...j, ms: ms() };
   } catch (e) {
     if (chegaraOtdimi(e)) return { ok: false, code: 'TIMEOUT', error: 'Server 90 soniyada javob bermadi — amal serverda bajarilgan bo‘lishi mumkin. Sahifani yangilab tekshiring; qayta saqlash xavfsiz (bir xil amal ID, ikkinchi hujjat yaratilmaydi).', ms: ms() };

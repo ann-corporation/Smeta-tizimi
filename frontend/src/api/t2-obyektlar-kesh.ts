@@ -66,3 +66,24 @@ export function useT2ObyektlarRoyxati(kompaniyaId: number | null | undefined) {
   const mos = holat.kid === (kompaniyaId ?? null);
   return { obyektlar: mos ? holat.obyektlar : [], xato: mos ? holat.xato : '', yuklanmoqda: mos ? holat.yuklanmoqda : kompaniyaId != null };
 }
+
+/**
+ * Obyekt TANLAGICHI uchun nomlar (stale-while-revalidate, tezlik 2026-12-22): sahifa qayta yuklanganda (F5) tanlagich bo'sh turmaydi —
+ * shu varaqda oxirgi ko'rilgan ro'yxat (faqat id + nom, sessionStorage, foydalanuvchi+kompaniya kaliti) darhol ko'rsatiladi, server
+ * ro'yxati kelgach almashtiriladi. Pul/jami maydonlari saqlanmaydi va ko'rsatilmaydi (ular faqat serverdan). Xato bo'lsa eski nomlar
+ * ko'rsatilmaydi (noma'lum — noma'lum).
+ */
+export type ObyektNomi = { id: number; nom: string };
+const nomKaliti = (kid: number, uid: number | null | undefined) => `fz-obyekt-nomlari:${uid ?? 0}:${kid}`;
+export function obyektNomlariOqi(kid: number, uid?: number | null): ObyektNomi[] | null {
+  try {
+    const x = JSON.parse(sessionStorage.getItem(nomKaliti(kid, uid)) || 'null') as unknown;
+    if (!Array.isArray(x)) return null;
+    const r = x.filter((o): o is ObyektNomi => !!o && typeof (o as ObyektNomi).id === 'number' && typeof (o as ObyektNomi).nom === 'string');
+    return r.length === x.length ? r : null;
+  } catch { return null; }
+}
+/** Faqat MUVAFFAQIYATLI server ro'yxatidan keyin chaqiriladi (xato javob eski nusxani yangilamaydi). */
+export function obyektNomlariYoz(kid: number, uid: number | null | undefined, r: readonly ObyektNomi[]): void {
+  try { sessionStorage.setItem(nomKaliti(kid, uid), JSON.stringify(r.map((o) => ({ id: o.id, nom: o.nom })))); } catch { /* xotira yopiq — kesh yo'q */ }
+}
