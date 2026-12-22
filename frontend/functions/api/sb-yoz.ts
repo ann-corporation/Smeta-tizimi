@@ -163,6 +163,8 @@ const AMALLAR = {
   f2_reestr_yoz_v1: { rpc: 't2_f2_reestr_yoz_v1' },
   /* Reestr qatorini qo'lda yopish (Raqamlar nazorati: «Bekor qilingan akt reestrda hali faol»): holat=bekor, summalar o'zgarmaydi (20270212010300). */
   f2_reestr_bekor_v1: { rpc: 't2_f2_reestr_bekor_v1' },
+  /* Imzolangan akt rekvizitlari (raqam, sana, qog'oz jami, skan + manbalar): FAQAT metama'lumot, akt summasi o'zgarmaydi (20270212012600). */
+  akt_rekvizit_yoz_v1: { rpc: 't2_akt_rekvizit_yoz_v1' },
   /* Egasi 2026-10-20: fayl menejeri — o'z papkalari, ko'rinadigan nom, ko'chirish, savat (kanonik hujjat o'zgarmaydi). */
   fayl_amal_v1: { rpc: 't2_fayl_amal_v1' },
   /* Egasi 2026-10-21 (ADR-3): ombor Fakt orqali emas — bajarilgan M-29 orqali kamayadi. */
@@ -1193,6 +1195,20 @@ export const onRequestPost: PagesFunction<{
       }
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: Number(so.kompaniya_id), p_reestr_id: reestrId, p_expected_version: versiya,
         p_sabab: sabab.slice(0, 500), p_operation_id: so.operation_id };
+    } else if (amal === 'akt_rekvizit_yoz_v1') {
+      const aktId = Number(so.akt_id);
+      const versiya = Number(so.kutilgan_versiya);
+      const mf = so.maydonlar;
+      const ruxsat = ['raqam', 'raqam_manba', 'imzo_sana', 'sana_manba', 'qogoz_itogo', 'qogoz_itogo_daraja', 'qogoz_itogo_manba', 'qogoz_vsego', 'qogoz_vsego_daraja', 'qogoz_vsego_manba', 'skan_ref', 'skan_manba'];
+      const mfOk = !!mf && typeof mf === 'object' && !Array.isArray(mf) && Object.keys(mf).length > 0
+        && Object.entries(mf as Record<string, unknown>).every(([k, v]) => ruxsat.includes(k) && (v === null || typeof v === 'string' || typeof v === 'number'));
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !Number.isSafeInteger(Number(so.kompaniya_id)) || Number(so.kompaniya_id) <= 0
+          || !Number.isSafeInteger(aktId) || aktId <= 0 || !Number.isSafeInteger(versiya) || versiya < 0 || !mfOk
+          || (so.sabab != null && typeof so.sabab !== 'string')) {
+        return Response.json({ ok: false, error: 'Akt rekviziti: akt, versiya, maydonlar va operatsiya talab qilinadi.' }, { status: 400 });
+      }
+      yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: Number(so.kompaniya_id), p_akt_id: aktId, p_expected_version: versiya, p_maydonlar: mf,
+        p_sabab: typeof so.sabab === 'string' ? so.sabab.trim().slice(0, 500) : null, p_operation_id: so.operation_id };
     } else if (amal === 'shartnoma_saqla_v2') {
       const m = so.malumot;
       if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || '')) || !m || typeof m !== 'object' || Array.isArray(m)
@@ -4166,6 +4182,10 @@ export const onRequestPost: PagesFunction<{
     /* Reestrni yopish: migratsiya (20270212010300) hali qo'llanmagan — aniq 501, xom matn qaytmaydi (UI hech narsani buzmaydi). */
     if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal === 'f2_reestr_bekor_v1') {
       return Response.json({ ok: false, code: 'REESTR_BEKOR_YOQILMAGAN', error: 'Reestrni yopish bu bazada hali yoqilmagan.' }, { status: 501 });
+    }
+    /* Akt rekvizitlari: migratsiya (20270212012600) hali qo'llanmagan — aniq 501 + FUNKSIYA_YOQ (UI yo'lni sababi bilan o'chirib qo'yadi). */
+    if (!r.ok && r.status === 404 && /PGRST202/.test(matn) && amal === 'akt_rekvizit_yoz_v1') {
+      return Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'Akt rekvizitlari bu bazada hali yoqilmagan.' }, { status: 501 });
     }
     if (!r.ok && ['qoshimcha_ish_yarat_v1', 'zamena_ish_yarat_v1', 'resurs_bola_qosh_v1', 'ish_resurslar_bilan_yarat_v1'].includes(amal)) {
       let code = '';
