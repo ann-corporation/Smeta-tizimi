@@ -1,0 +1,22 @@
+{
+ "yana {n} ta": { "ru": "ещё {n}", "en": "{n} more" },
+ "shu hujjat": { "ru": "этот документ", "en": "this document" },
+ "{n} ta qatorda narx yo‘q (avtomatik qoralama) — tasdiqlanmaydi.": { "ru": "В {n} строках нет цены (автоматический черновик) — не будет утверждён.", "en": "{n} lines have no price (automatic draft) — it will not be approved." },
+ "«Tizimda tahrirlash» orqali narx kiriting yoki qatorni «narxsiz» deb belgilang.": { "ru": "Введите цену через «Редактировать в системе» или отметьте строку «без цены».", "en": "Enter the price via “Edit in the system” or mark the line “unpriced”." },
+ "{n} ta qatorda narx yo‘q — jami to‘liq emas, lekin hujjat tasdiqlanadi.": { "ru": "В {n} строках нет цены — итог неполный, но документ будет утверждён.", "en": "{n} lines have no price — the total is incomplete, but the document will be approved." },
+ "Narx kiriting yoki tasdiqlashdan oldin narxsiz ekanini tekshiring.": { "ru": "Введите цену или перед утверждением проверьте, что строка действительно без цены.", "en": "Enter the price, or check before approving that the line is really unpriced." },
+ "Hajm qoldig‘i o‘qilmadi — limit oldindan ko‘rsatilmadi (server tasdiqda tekshiradi).": { "ru": "Остаток объёма не прочитан — лимит заранее не показан (сервер проверит при утверждении).", "en": "The volume balance could not be read — the limit is not shown in advance (the server checks it on approval)." },
+ "Sahifani yangilang.": { "ru": "Обновите страницу.", "en": "Refresh the page." },
+ "Bu tuzatish akti: asl akt hajmi serverda ayiriladi, limit oldindan hisoblanmadi.": { "ru": "Это акт-исправление: объём исходного акта вычитается на сервере, лимит заранее не рассчитан.", "en": "This is a correction act: the original act's volume is subtracted on the server; the limit is not calculated in advance." },
+ "Asl aktni bekor qilganingizni tekshiring — aks holda hajm ikki marta sanaladi.": { "ru": "Убедитесь, что исходный акт отменён — иначе объём будет посчитан дважды.", "en": "Make sure the original act is cancelled — otherwise the volume is counted twice." },
+ "hosila fakt": { "ru": "производный факт", "en": "derived actual" },
+ "F-2 ni tasdiqlab bo‘lmaydi: {n} qatorda F-2 hajmi faktdan oshadi (shu hujjat bilan birga): ": { "ru": "Ф-2 нельзя утвердить: в {n} строках объём Ф-2 превышает факт (вместе с этим документом): ", "en": "F-2 cannot be approved: in {n} lines the F-2 volume exceeds the actual (together with this document): " },
+ "{n} qatorda F-2 hajmi faktdan oshadi (shu hujjat bilan birga) — server «akt tasdiqlash» yo‘lida rad etadi: ": { "ru": "В {n} строках объём Ф-2 превышает факт (вместе с этим документом) — сервер отклонит на пути «утверждение акта»: ", "en": "In {n} lines the F-2 volume exceeds the actual (together with this document) — the server rejects this on the “act approval” path: " },
+ "Hujjatdagi hajmni kamaytiring, avval faktni kiriting yoki ortiqcha F-2 ni bekor qiling.": { "ru": "Уменьшите объём в документе, сначала внесите факт или отмените лишний Ф-2.", "en": "Reduce the volume in the document, enter the actual first, or cancel the extra F-2." },
+ "Fakt kiritilmagan yoki 0, solishtirib bo‘lmadi ({n} qator: ": { "ru": "Факт не внесён или равен 0, сравнить нельзя ({n} строк: ", "en": "Actual not entered or 0, cannot compare ({n} lines: " },
+ "Faktni kiriting, so‘ng tasdiqlang.": { "ru": "Внесите факт, затем утверждайте.", "en": "Enter the actual, then approve." },
+ "Fakt yo‘q qatorda jami F-2 smeta hajmidan oshadi ({n} qator: ": { "ru": "В строке без факта итог Ф-2 превышает объём сметы ({n} строк: ", "en": "On a line without actual, the F-2 total exceeds the estimate volume ({n} lines: " },
+ "Hajmni smeta doirasiga keltiring.": { "ru": "Приведите объём в пределы сметы.", "en": "Bring the volume within the estimate." },
+ "Hosila fakt (ish normasidan) dan oshadi ({n} qator: ": { "ru": "Превышает производный факт (из нормы работы) ({n} строк: ", "en": "Exceeds the derived actual (from the work norm) ({n} lines: " },
+ "Ish faktini yangilab, qatorlarni qayta hisoblang.": { "ru": "Обновите факт работы и пересчитайте строки.", "en": "Update the work actual and recalculate the lines." }
+}
