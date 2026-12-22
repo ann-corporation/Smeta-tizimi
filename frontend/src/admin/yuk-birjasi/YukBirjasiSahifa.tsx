@@ -15,6 +15,9 @@ import { FmtN } from '../../lib/format';
 import { Bosh, sanaKun, TOLOV_SHAKLI_NOM, YukHolatBelgi } from './yuk-ui';
 import { YukTafsilot } from './YukTafsilot';
 import { YukTahrir, type YukBoshlang } from './YukTahrir';
+import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
+import { AiSon } from '../../umumiy/ui/AiKorsatkich';
 
 /* «Yuk chaqirish» (nima, qayerdan qayerga, qachon — narx darhol) alohida sahifa EMAS: shu sahifaning amali (?chaqirish=1; eski /admin/yuk-chaqirish yo'naltiriladi). */
 const YukChaqirish = lazy(() => import('../yuk-tashish/YukChaqirish'));
@@ -53,6 +56,12 @@ export default function YukBirjasiSahifa() {
   const korinadi = qatorlar.filter((q) => (tab === 'yopiq') === YUK_YAKUNIY.has(q.holat)
     && (!qidiruv || `${q.nom} ${q.a_nom ?? ''} ${q.b_nom ?? ''}`.toLowerCase().includes(qidiruv.toLowerCase())));
   const faolSoni = qatorlar.filter((q) => !YUK_YAKUNIY.has(q.holat)).length;
+  /* AI sahifa konteksti: ochiq yuk (?id), tab, qidiruv; «yo'lda yuk bor» / «taklif keldi» belgilari — yuklangan ro'yxat holatidan.
+     Ochiq yuk uchun alohida ko'rsatkich: mavjud yuk_holat o'quvchisi `Yuk #id holati` (t2_yb_p2_ega_kuzat_v1). */
+  useSahifaKontekst(sahifaHolati({ kalit: 'yuk-birjasi', kompaniyaId: joriy?.id,
+    hujjat: { tur: 'yuk', id: tanlangan }, filtr: { tab, qidiruv },
+    belgilar: { yolda_yuk: qatorlar.some((q) => q.holat === 'yolda'), taklif_kutilmoqda: qatorlar.some((q) => !YUK_YAKUNIY.has(q.holat) && (q.faol_takliflar ?? 0) > 0) },
+    korsatkichlar: tanlangan ? [{ kalit: 'yuk_kuzat', nom: 'Yuk holati', birlik: 'soni', manba: { vosita: 'yuk_holat', sorov: `Yuk #${tanlangan} holati` } }] : undefined }));
   if (!joriy) return <Sahifa sarlavha="Yuk birjasi"><Bosh>{t('Kompaniya tanlang.')}</Bosh></Sahifa>;
   if (chaqirish && !tanlangan) return (
     <div className="flex flex-col">
@@ -78,6 +87,7 @@ export default function YukBirjasiSahifa() {
           <>
             <div className="flex flex-wrap items-center gap-2">
               <OpsTablar<Tab> tablar={[{ id: 'faol', nom: t('Faol'), soni: faolSoni }, { id: 'yopiq', nom: t('Yopilgan') }]} joriy={tab} onTanla={setTab} yorliq={t('Yuklar')} />
+              <AiSon kalit="yuklar" nom="Yuklar holati" className="fz-chip">{t('{n} ta faol yuk', { n: faolSoni })}</AiSon>
               <OpsQidiruv qiymat={qidiruv} onChange={setQidiruv} placeholder={t('Yuk yoki manzil bo‘yicha qidirish')} />
             </div>
             {xato ? <Bosh>{t(xato)}</Bosh> : korinadi.length === 0 ? <Bosh>{yuk ? t('Yuklanmoqda…') : t('Yuk yo‘q. «Yangi yuk» tugmasi bilan birinchi e’lonni bering.')}</Bosh> : (

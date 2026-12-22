@@ -21,6 +21,9 @@ import { DavlatNazoratKarta } from '../nazorat/DavlatNazoratKarta';
 import { NuqsonRoyxati } from '../nuqson/NuqsonRoyxati';
 import { RaqamNazoratRoyxati } from '../nazorat/RaqamNazorat';
 import { useHujjatNazoratModel, progressValuationPage } from '../../api/t2-document-control';
+import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
+import { AiSon } from '../../umumiy/ui/AiKorsatkich';
 
 export default function HujjatNazoratPage() {
   const { joriy } = useKompaniya();
@@ -69,6 +72,10 @@ export default function HujjatNazoratPage() {
   const notApplied = (q.error as any)?.code === 'HTTP_501';
   const noPerm = (q.error as any)?.code === 'HTTP_403';
 
+  /* AI sahifa konteksti: davr (YYYY-MM bo'lsa), bo'lim/qidiruv filtri — faqat havola, qatorlar yuborilmaydi. */
+  useSahifaKontekst(sahifaHolati({ kalit: 'hujjat-nazorat', kompaniyaId: joriy?.id, davr: davr || null,
+    filtr: { bolim_tanlangan: !!sectionId, qidiruv, sahifa: pageOffset > 0 ? pageOffset / pageSize + 1 : null } }));
+
   if (!joriy?.id) return <KompaniyaKerak nima="Hujjat nazorati (F2/Nakopitelniy)" />;
 
   const sel = 'mt-1 block w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-[13px] text-text';
@@ -110,7 +117,7 @@ export default function HujjatNazoratPage() {
 
         {model && page && <>
           <ConstructionDocumentWorkbench model={model} page={page} />
-          <div className="fz-card flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-[12.5px] text-text-dim" aria-label="Nakopitelniy sahifalash"><span className="tabular-nums">{sahifaMatn}</span><div className="flex items-center gap-2"><button type="button" onClick={() => setPageOffset((old) => Math.max(0, old - pageSize))} disabled={pageOffset === 0} className="fz-btn fz-btn--sm"><ChevronLeft size={14} />{t('Oldingi')}</button><button type="button" onClick={() => setPageOffset((old) => old + pageSize)} disabled={pageOffset + page.rows.length >= page.totalCount} className="fz-btn fz-btn--sm">{t('Keyingi')}<ChevronRight size={14} /></button></div></div>
+          <div className="fz-card flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-[12.5px] text-text-dim" aria-label="Nakopitelniy sahifalash"><AiSon kalit="nakopitelniy" nom="Nakopitelniy" className="tabular-nums">{sahifaMatn}</AiSon><div className="flex items-center gap-2"><button type="button" onClick={() => setPageOffset((old) => Math.max(0, old - pageSize))} disabled={pageOffset === 0} className="fz-btn fz-btn--sm"><ChevronLeft size={14} />{t('Oldingi')}</button><button type="button" onClick={() => setPageOffset((old) => old + pageSize)} disabled={pageOffset + page.rows.length >= page.totalCount} className="fz-btn fz-btn--sm">{t('Keyingi')}<ChevronRight size={14} /></button></div></div>
         </>}
       </div>
     </Sahifa>

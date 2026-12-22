@@ -1,4 +1,7 @@
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
+import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
+import { AiSon } from '../../umumiy/ui/AiKorsatkich';
 import { topshirilganPaketOgohi } from '../../lib/f2-oylik-paket/ogoh';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ban, CheckCircle2, Download, Eye, FileText, Pencil, Calculator, RefreshCw, RotateCcw, ShieldAlert, Upload } from 'lucide-react';
@@ -433,6 +436,11 @@ export function F2TarixNative() {
     ? <Link className="fz-btn fz-btn--sm" to={`/admin/f2?obyekt=${obyektId}&akt=${akt.id}`} title={t('Import oynasida qayta ochib, xato joylarini tuzatish')}><Pencil />{t('Tahrirlash')}</Link>
     : <><Link className="fz-btn fz-btn--sm" to={`/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${akt.id}`} title={t('F2 tayyorlashda ochib, hajm va narxni yangilash')}><Pencil />{t('Tizimda tahrirlash')}</Link><Link className="fz-btn fz-btn--sm fz-btn--ghost" to={`/admin/f2?obyekt=${obyektId}&akt=${akt.id}`} title={t('Yangi (tuzatilgan) Excel faylni shu qoralamaga yuklash')}><Upload />{t('Fayldan yangilash')}</Link></>);
 
+  /* AI sahifa konteksti: ochiq akt, bekor qilish uchun belgilangan aktlar, reestr belgilari (son yo'q — faqat «bor»). */
+  useSahifaKontekst(sahifaHolati({ kalit: 'f2-tarix', kompaniyaId: workspace.companyId ?? joriy?.id,
+    hujjat: { tur: 'f2', id: selectedAkt?.id }, davr: selectedAkt?.oy ?? null,
+    tanlangan: { tur: 'f2_akt', idlar: tanlangan },
+    belgilar: { narxsiz_qator: f2Reestr.some((a) => !!a.narxsiz_qator), qoralama_bor: f2Reestr.some((a) => a.holat === 'qoralama'), jami_farqi: f2Reestr.some((a) => a.reestr_holat === 'farq') } }));
   return (
     <>{korinish.oyna}
     {bekorOyna && (workspace.companyId ?? joriy?.id) && <F2BekorOyna kompaniyaId={(workspace.companyId ?? joriy?.id) as number} aktlar={bekorOyna}
@@ -454,7 +462,7 @@ export function F2TarixNative() {
               <ObyektOptionlari obyektlar={obyektlar} />
             </select>
           </label>
-          <div className="flex gap-2 text-[12px] text-text-dim"><span className="fz-chip">{t('{n} ta F2', { n: f2Reestr.length })}</span><span className="fz-chip fz-chip--accent">{t('{n} tasi tasdiqlangan', { n: f2Reestr.filter((a) => a.holat === 'tasdiqlangan').length })}</span></div>
+          <div className="flex gap-2 text-[12px] text-text-dim"><AiSon kalit="f2_holat" nom="F2 holati" className="fz-chip">{t('{n} ta F2', { n: f2Reestr.length })}</AiSon><AiSon kalit="f2_holat" nom="F2 holati" className="fz-chip fz-chip--accent">{t('{n} tasi tasdiqlangan', { n: f2Reestr.filter((a) => a.holat === 'tasdiqlangan').length })}</AiSon></div>
           {validId && mayPrepare && <button type="button" data-testid="podval-backfill-tugma" className="fz-btn fz-btn--ghost" title={t('Tasdiqlangan F2 ning asl faylidan faqat podvalni o‘qib, akt bilan moslaydi')} onClick={() => setPodvalOyna(true)}><Upload />{t('F2 podvalini fayldan tiklash')}</button>}
           {tanlanganAktlar.length > 0 && <button type="button" className="fz-btn fz-btn--danger" onClick={() => setBekorOyna(tanlanganAktlar.map(bekorAkt))}><Ban />{t('Tanlanganlarni bekor qilish ({n})', { n: tanlanganAktlar.length })}</button>}
         </section>

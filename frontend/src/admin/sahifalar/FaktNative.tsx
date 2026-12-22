@@ -23,6 +23,8 @@ import { FaktQamrov } from './FaktQamrov';
 import { jurnalQur, type JurnalHolat, type JurnalIsh } from '../../lib/fakt-jurnal';
 import { bajarilmaydiXarita, faktQamrovBekor, holatXarita, markirovkaIshlari } from '../../lib/fakt-qamrov';
 import { bugunToshkent } from '../../lib/aosr-sana';
+import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 
 
 export function FaktNative() {
@@ -70,6 +72,10 @@ export function FaktNative() {
   /** Avval saqlanmagan kiritmalarni saqlaydi, so'ng F2 tayyorlashga o'tadi (yuqori tugma va Fakt Studio paneli uchun umumiy). */
   const f2gaOt = async (avto = false, oy?: string) => { if (otmoqda) return; setOtmoqda(true); try { const ok = jurnalSaqlash.current ? await jurnalSaqlash.current() : true; if (!ok) { toast('Fakt saqlanmadi. Avval saqlang, keyin F2 tayyorlashga o\u2018ting.', 'warn'); return; } navigate(`/admin/f2-tayyorlash?obyekt=${obyektId}${avto ? '&avto=1' : ''}${(oy ?? workspace.scope?.periodId) ? `&oy=${oy ?? workspace.scope?.periodId}` : ''}`); } finally { setOtmoqda(false); } };
   const birinchiYuklash = loading && tree.length === 0;
+  /* AI sahifa konteksti: ko'rinish, markirovka va filtr; «smetadan oshgan fakt bor» belgisi (taqqoslash, hisob yo'q). */
+  useSahifaKontekst(sahifaHolati({ kalit: 'fakt', kompaniyaId: joriy?.id, davr: workspace.scope?.periodId ?? null,
+    filtr: { korinish, markirovka: marker, faktsiz_f2: boshFaktsizF2 },
+    belgilar: { fakt_farqi: states.some((r) => r.fakt_hajm != null && r.smeta_hajm != null && r.fakt_hajm > r.smeta_hajm) } }));
   const korinishlar = [['tezkor', t('Fakt jurnali')], ['xotira', t('Xotiradan')], ['daraxt', t('Daraxt')]] as const;
   const jurnal = valid && joriy?.id && !birinchiYuklash && !error && (korinish === 'tezkor' || (korinish === 'daraxt' && tree.length === 0));
   const amallar = <>
@@ -96,7 +102,7 @@ export function FaktNative() {
         {amallar}
       </section>}
       {valid && korinish === 'daraxt' && !birinchiYuklash && !error && tree.length > 0 && <section className="fz-card flex flex-wrap items-end gap-3 p-3" aria-label={t('Fakt markirovka boshqaruvi')}>
-        <span className="text-[12px] text-text-dim"><b className="text-text">{t('Smeta')}:</b> {smetaJami.toLocaleString('ru-RU')} · <b className="text-text">{t('Fakt')}:</b> {faktJami.toLocaleString('ru-RU')}</span>
+        <span className="text-[12px] text-text-dim" data-ai-korsatkich="farq" data-ai-nom="Smeta va fakt farqi"><b className="text-text">{t('Smeta')}:</b> {smetaJami.toLocaleString('ru-RU')} · <b className="text-text">{t('Fakt')}:</b> {faktJami.toLocaleString('ru-RU')}</span>
         <label className="min-w-[220px] text-[12px] font-medium text-text-dim">{t('Markirovka bo‘yicha 100%')}
           <select aria-label={t('Fakt markirovkasi')} value={marker} onChange={e => setMarker(e.target.value)} className="input mt-1 block h-9 w-full px-2 text-text"><option value="">{t('Markirovkani tanlang')}</option>{markers.map(m => <option key={m} value={m}>{m}</option>)}</select>
         </label>

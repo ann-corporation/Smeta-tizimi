@@ -202,7 +202,7 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
     return { status: 200, body: { ok: true, kasb: ish, model: 'local', provider: 'local', ...answer } };
   }
   const construction = reads && so.studio == null && !writeIntent && !navigatsiyaSorovi(savol) ? firstReadTool([
-    'obyekt_pnl', 'tolov_zanjir', 'zakazchik_tolov', 'shartnoma_svod', 'forma3_royxat', 'm29_holat', 'aosr_holat', 'kadr_holat', 'token_balans',
+    'obyekt_pnl', 'tolov_zanjir', 'zakazchik_tolov', 'shartnoma_svod', 'forma3_royxat', 'm29_holat', 'aosr_holat', 'kadr_holat', 'token_balans', 'yuk_holat',
   ], savol) : null;
   if (reads && construction) {
     const answer = await reads.run(construction);
