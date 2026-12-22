@@ -8,6 +8,7 @@ import { toast } from '../../umumiy/ui/Toast';
 import { chizmaBoglash, chizmaTaasiriOl, chizmalarOl, type Boglanish, type ToplamKorinishi } from '../../api/t2-loyihachi';
 import { aosrLoyihaHujjatiMatni, joriyRevizyasi } from '../../lib/loyihachi/chizma-yadro';
 import { t } from '../../i18n/til';
+import { LoyihachiIzohiKorinishi } from './ChizmaDavom';
 
 export function AosrChizmaTanlash({ kompaniyaId, obyektId, aosrId, onToldir }: { kompaniyaId: number; obyektId: number; aosrId: number | undefined; onToldir: (matn: string) => void }) {
   const [toplamlar, setToplamlar] = useState<ToplamKorinishi[]>([]);
@@ -62,6 +63,7 @@ export function AosrChizmaTanlash({ kompaniyaId, obyektId, aosrId, onToldir }: {
         <button type="button" className="fz-btn fz-btn--sm fz-btn--primary" disabled={mening.length === 0} onClick={toldir}>{t('Maydonni chizmadan to‘ldirish')}</button>
       </div>
       {mening.length > 0 && <div className="text-text-dim">{mening.map((b) => `${b.marka}-${b.varaq} rev.${b.ishlatilgan}`).join('; ')}</div>}
+      {mening.map((b) => { const x = toplamlar.find((q) => q.id === b.toplam_id); return x ? <LoyihachiIzohiKorinishi key={b.id} toplam={x} revizya={b.ishlatilgan} /> : null; })}
       {eskirgan.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-warn">
           {t('Chizma yangilangan — akt eski revizyaga tayangan')}: {eskirgan.map((b) => `${b.marka}-${b.varaq} (${b.ishlatilgan} → ${b.joriy})`).join('; ')}

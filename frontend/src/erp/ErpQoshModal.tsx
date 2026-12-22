@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { t } from '../i18n/til';
 import { OpsMaydon, OpsOyna } from '../components/kompaniya-ops/OpsUi';
 
-export type ErpOption = string | { value: string; label: string };
+export type ErpOption = string | { value: string; label: string; guruh?: string };
 
 export type ErpField = {
   key: string;
@@ -69,11 +69,22 @@ export function ErpQoshModal({ isOpen, title, fields, onClose, onSubmit, isSavin
             ) : f.type === 'select' ? (
               <select value={qiymatlar[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)}>
                 <option value="">{t('— tanlang —')}</option>
-                {(f.options || []).map((o) => {
-                  const val = typeof o === 'string' ? o : o.value;
-                  const lab = typeof o === 'string' ? t(o) : o.label;
-                  return <option key={val} value={val}>{lab}</option>;
-                })}
+                {(() => {
+                  const qator = (o: ErpOption) => {
+                    const val = typeof o === 'string' ? o : o.value;
+                    const lab = typeof o === 'string' ? t(o) : o.guruh ? t(o.label) : o.label;
+                    return <option key={val} value={val}>{lab}</option>;
+                  };
+                  // Uzun ro'yxat guruhlanadi (<optgroup>); guruhsiz variantlar avvalgidek tekis.
+                  const guruhlar = new Map<string, ErpOption[]>();
+                  const tekis: ErpOption[] = [];
+                  for (const o of f.options || []) {
+                    const g = typeof o === 'string' ? undefined : o.guruh;
+                    if (!g) { tekis.push(o); continue; }
+                    guruhlar.set(g, [...(guruhlar.get(g) ?? []), o]);
+                  }
+                  return [...tekis.map(qator), ...[...guruhlar].map(([g, a]) => <optgroup key={g} label={t(g)}>{a.map(qator)}</optgroup>)];
+                })()}
               </select>
             ) : f.type === 'textarea' ? (
               <textarea className="resize-none" rows={3} placeholder={f.placeholder} value={qiymatlar[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)} />

@@ -107,7 +107,7 @@ describe('f2_import — aktual smeta', () => {
 
 describe('f2_import — maqsad: fakt', () => {
   it('musbat delta yoziladi (eski qatordagi fakt hisobga olinadi); delta semantikasi', async () => {
-    const { n, h } = await chaqir(baza({ fakt: [{ qator_id: 11, hajm: 4 }] }), { maqsad: 'fakt', taklif_qabul: true });
+    const { n, h } = await chaqir(baza({ fakt: [{ qator_id: 11, hajm: 4 }] }), { maqsad: 'fakt', taklif_qabul: true, dry_run: false, tasdiq: true });
     expect(n.maqsad).toBe('fakt');
     expect(n.fakt.yoziladi.map((x: { qatorId: number; delta: number; mavjud: number }) => [x.qatorId, x.mavjud, x.delta])).toEqual([[21, 4, 6]]);
     // rs qator fakt sifatida alohida yozilmaydi (ish normasidan ergashadi).
@@ -121,7 +121,7 @@ describe('f2_import — maqsad: fakt', () => {
   });
 
   it('fakt allaqachon tizimda bor (fayl ≤ mavjud) — yozilmaydi, RPC chaqirilmaydi', async () => {
-    const { n, h } = await chaqir(baza({ fakt: [{ qator_id: 11, hajm: 7 }, { qator_id: 21, hajm: 3 }] }), { maqsad: 'fakt', taklif_qabul: true });
+    const { n, h } = await chaqir(baza({ fakt: [{ qator_id: 11, hajm: 7 }, { qator_id: 21, hajm: 3 }] }), { maqsad: 'fakt', taklif_qabul: true, dry_run: false, tasdiq: true });
     expect(n.yozildi).toBe(false);
     expect(n.fakt.yoziladi_soni).toBe(0);
     expect(n.fakt.tizimda_bor.find((x: { qatorId: number }) => x.qatorId === 21).sabab).toBe('tizimda bor — yozilmaydi');

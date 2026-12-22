@@ -2,7 +2,7 @@
 import { tilOl } from '../../i18n/til';
 import type { TaqdimHolat, TomonResurs } from '../../api/t2-tomon';
 
-export const ROL_TAKLIFLARI = ['pudratchi', 'zakazchik', 'subpudratchi', 'texnadzor', 'laboratoriya', 'taminotchi', 'loyihachi', 'investor', 'bank'] as const;
+export const ROL_TAKLIFLARI = ['pudratchi', 'zakazchik', 'subpudratchi', 'texnadzor', 'laboratoriya', 'taminotchi', 'loyihachi', 'investor', 'bank', 'inspeksiya'] as const;
 export const TUR_TAKLIFLARI = ['shartnoma', 'nazorat', 'ta‘minot', 'loyiha', 'moliya'] as const;
 
 export const pul = (v: number | string | null | undefined) =>

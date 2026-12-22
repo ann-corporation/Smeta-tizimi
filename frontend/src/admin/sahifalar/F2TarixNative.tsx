@@ -53,6 +53,7 @@ import { PereraschetOyna } from './PereraschetOyna';
 import { useIxtiyoriyQueryClient } from '../../api/t2-obyektlar-kesh';
 import { daraxtKaliti } from '../../umumiy/daraxt/useT2Daraxt';
 import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
+import { tasdiqBloklari, tasdiqOgohMatnlari, tasdiqRadMatni, tasdiqSabablari, type TasdiqHolat } from '../../lib/f2-tasdiq-sabab';
 
 type F2Detail = F2Tafsilot;
 
@@ -176,6 +177,33 @@ export function F2TarixNative() {
   }, [selectedAkt, tafsilot, aktQatorlar, smetaById]);
   /** NARXSIZ_QATOR_BOR: avtomatik narxsiz qoralama qatorlari — server tasdiqni rad etadi, oldindan sababi va yo'li ko'rsatiladi. */
   const avtoNarxsiz = useMemo(() => (selectedAkt?.holat === 'qoralama' ? avtoNarxsizSoni(aktQatorlar.get(selectedAkt.id) ?? []) : 0), [selectedAkt, aktQatorlar]);
+  /* WP-04: tasdiqlashdan OLDIN serverning limit/fakt qoidasi ko'rinadi (qoida o'zgarmagan; `lib/f2-tasdiq-sabab`). */
+  const [tasdiqHolat, setTasdiqHolat] = useState<{ aktId: number; qatorlar: TasdiqHolat[] | null } | null>(null);
+  const tasdiqAktId = selectedAkt?.holat === 'qoralama' ? selectedAkt.id : null;
+  const tasdiqAktQatorlar = useMemo(() => (tasdiqAktId != null ? aktQatorlar.get(tasdiqAktId) ?? [] : []), [tasdiqAktId, aktQatorlar]);
+  useEffect(() => {
+    if (tasdiqAktId == null || !validId) { setTasdiqHolat(null); return; }
+    const ids = [...new Set(tasdiqAktQatorlar.map((q) => q.qator_id).filter((x): x is number => Number.isSafeInteger(x) && x > 0))];
+    if (!ids.length) { setTasdiqHolat({ aktId: tasdiqAktId, qatorlar: [] }); return; }
+    let faol = true;
+    void (async () => {
+      const out: TasdiqHolat[] = [];
+      for (let i = 0; i < ids.length; i += 200) {
+        const r = await sbOqi<TasdiqHolat>({ jadval: 't2_qator_holat', filtr: `obyekt_id=eq.${obyektId}&qator_id=in.(${ids.slice(i, i + 200).join(',')})`, ustunlar: 'qator_id,nom,f2_hajm,fakt_hajm,smeta_hajm,fakt_manbasi', limit: 1000 });
+        if (!r.ok) { if (faol) setTasdiqHolat({ aktId: tasdiqAktId, qatorlar: null }); return; }
+        out.push(...(r.qatorlar ?? []));
+      }
+      if (faol) setTasdiqHolat({ aktId: tasdiqAktId, qatorlar: out });
+    })().catch(() => { if (faol) setTasdiqHolat({ aktId: tasdiqAktId, qatorlar: null }); });
+    return () => { faol = false; };
+  }, [tasdiqAktId, tasdiqAktQatorlar, obyektId, validId]);
+  const tasdiqSabablar = useMemo(() => {
+    if (tasdiqAktId == null || tasdiqHolat?.aktId !== tasdiqAktId) return [];
+    const akt = selectedAkt as (T2AktReestr & { correction_of_akt_id?: number | null }) | null;
+    const avtoIdlar = tasdiqAktQatorlar.filter((q) => (q.raw_snapshot as { narxsizSabab?: unknown } | null | undefined)?.narxsizSabab === 'avto_qoralama').map((q) => q.qator_id);
+    return tasdiqSabablari({ aktQatorlar: tasdiqAktQatorlar, holat: tasdiqHolat.qatorlar, avtoNarxsizIdlar: avtoIdlar, tuzatish: akt?.correction_of_akt_id != null });
+  }, [tasdiqAktId, tasdiqHolat, tasdiqAktQatorlar, selectedAkt]);
+  const tasdiqBlok = tasdiqBloklari(tasdiqSabablar);
   const ierarxiya = useMemo(() => f2Ierarxiya(selectedLines, smeta, pul), [selectedLines, smeta]);
   const selectedArithmeticIssues = useMemo(() => selectedLines.filter((line) => {
     const quantity = line.gorunish_hajm ?? line.certified_quantity ?? line.hajm;
@@ -294,9 +322,12 @@ export function F2TarixNative() {
         });
         if (!result.ok) {
           if (result.code !== 'NETWORK' && result.code !== 'TIMEOUT') opIdlar.current.delete(opKalit);
-          toast(f2LifecycleError(result.code), 'danger', undefined, 9000);
+          // Server sababi (invariant/buzilish) bo'lsa — qatorlari bilan aynan shu matn; aks holda kod bo'yicha oddiy matn.
+          const limitRad = result.sabab === 'invariant' || (Array.isArray(result.buzilish) && result.buzilish.length > 0);
+          toast((limitRad ? tasdiqRadMatni(result as Parameters<typeof tasdiqRadMatni>[0]) : null) ?? f2LifecycleError(result.code), 'danger', undefined, 12000);
           return;
         }
+        for (const m of tasdiqOgohMatnlari(result as Parameters<typeof tasdiqOgohMatnlari>[0])) toast(m, 'warn', undefined, 12000);
         opIdlar.current.delete(opKalit);
         bajarildi = true;
         expectedVersion = result.version ?? expectedVersion + 1;
@@ -476,7 +507,7 @@ export function F2TarixNative() {
                   obyektId={obyektId} obyektNom={obyektNom}
                   lines={selectedLines} barchaQatorlar={tafsilot} aktlar={f2Reestr} ierarxiya={ierarxiya} smetaHajm={smetaHajm}
                   amallar={<>
-                    {!f2YozishYopiq && selectedAkt.holat === 'qoralama' && tugmaMatni(selectedAkt) && <button type="button" title={avtoNarxsiz > 0 ? t('{n} ta qator narxsiz (avtomatik) — avval narx kiriting yoki «narxsiz» deb belgilang', { n: avtoNarxsiz }) : tugmaRuxsat(selectedAkt) ? (rejim === 'korporativ' ? t('Har bosqichni boshqa xodim bajaradi (tayyorlovchi ≠ tekshiruvchi ≠ tasdiqlovchi)') : '') : t('F2 tasdiqlash ruxsati berilmagan')} onClick={() => void tasdiqlash(selectedAkt)} disabled={savingId != null || !tugmaRuxsat(selectedAkt) || avtoNarxsiz > 0} className="fz-btn fz-btn--primary"><CheckCircle2 />{savingId === selectedAkt.id ? '…' : t(tugmaMatni(selectedAkt) ?? '')}</button>}
+                    {!f2YozishYopiq && selectedAkt.holat === 'qoralama' && tugmaMatni(selectedAkt) && <button type="button" title={avtoNarxsiz > 0 ? t('{n} ta qator narxsiz (avtomatik) — avval narx kiriting yoki «narxsiz» deb belgilang', { n: avtoNarxsiz }) : tugmaRuxsat(selectedAkt) ? (rejim === 'korporativ' ? t('Har bosqichni boshqa xodim bajaradi (tayyorlovchi ≠ tekshiruvchi ≠ tasdiqlovchi)') : '') : t('F2 tasdiqlash ruxsati berilmagan')} onClick={() => void tasdiqlash(selectedAkt)} disabled={savingId != null || !tugmaRuxsat(selectedAkt) || avtoNarxsiz > 0 || tasdiqBlok.length > 0} className="fz-btn fz-btn--primary"><CheckCircle2 />{savingId === selectedAkt.id ? '…' : t(tugmaMatni(selectedAkt) ?? '')}</button>}
                     {tahrirHavolalari(selectedAkt)}
                     {selectedLines.length > 0 && <>
                       <button type="button" onClick={() => void narxBilanChiqar(selectedAkt, true)} disabled={chiqarilmoqda} className="fz-btn"><Eye />{t('Koʻrish')}<TokenNarx kompaniyaId={workspace.companyId ?? joriy?.id} amal="f2_hujjat" /></button>
@@ -499,6 +530,12 @@ export function F2TarixNative() {
                   ostida={<>
                     {importAkt?.id === selectedAkt.id && importAkt.import === 'xato' && selectedAkt.lifecycle_status === 'approved' && <p className="fz-note fz-note--warn"><ShieldAlert />{t('Hujjat manbasi (import yoki tizim) o‘qilmadi — zakazchikka yuborish yashirildi. Sahifani yangilang.')}</p>}
                     {avtoNarxsiz > 0 && <p className="fz-note fz-note--danger" data-testid="avto-narxsiz-ogoh"><ShieldAlert />{t('{n} ta qator narxsiz (avtomatik qoralama) — bunday F2 tasdiqlanmaydi. «Tizimda tahrirlash» orqali narx kiriting yoki qatorni ongli «narxsiz» deb belgilang.', { n: avtoNarxsiz })}{' '}<Link to={`/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${selectedAkt.id}`}>{t('Narx kiritish / narxsiz belgilash')}</Link></p>}
+                    {selectedAkt.holat === 'qoralama' && tasdiqSabablar.filter((s) => s.kod !== 'avto_narxsiz').map((s) => (
+                      <p key={s.kod} className={`fz-note fz-note--${s.daraja === 'blok' ? 'danger' : 'warn'}`} data-testid={`tasdiq-sabab-${s.kod}`}>
+                        <ShieldAlert />{s.matn} {s.qadam}
+                        {s.qatorIdlar.length > 0 && <> <Link to={`/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${selectedAkt.id}&qator=${s.qatorIdlar[0]}`}>{t('Qatorga o‘tish')}</Link></>}
+                      </p>
+                    ))}
                     {importAkt?.id === selectedAkt.id && importAkt.import === true && <p className="fz-note fz-note--info"><FileText />{t('F2 importdan kiritilgan (o‘tgan davr) — zakazchikka yuborilmaydi. Yangi F2 ni «F2 tayyorlash»da yarating va o‘sha yerdan yuboring.')}</p>}
                     {selectedAkt.holat === 'tasdiqlangan' && <p className="fz-note fz-note--info"><ShieldAlert />{t('Tasdiqlangan davr · tarix muzlatilgan')}</p>}
                     {selectedArithmeticIssues.length > 0 && <p className="fz-note fz-note--warn"><ShieldAlert />{t('{n} ta arifmetik farq', { n: selectedArithmeticIssues.length })}</p>}

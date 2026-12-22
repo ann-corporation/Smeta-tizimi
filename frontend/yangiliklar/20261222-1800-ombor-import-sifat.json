@@ -1,0 +1,9 @@
+{
+  "sana": "2026-12-22",
+  "sarlavha": "Ombor importi: narxsiz, obyektsiz va takror qatorlar endi ko'rinadi",
+  "bandlar": [
+    "Import qilingan kirim qatorlarida narxi yoki obyekti yo'qlari alohida sanaladi va sababi bilan navbatga tushadi. Hech qaysi qator jim tashlanmaydi va narx nol deb yozilmaydi.",
+    "Bir xil fayl qayta yuklansa, qator qo'shilmaydi. Ro'yxatda yo'q yetkazuvchi yangi qilib ochilmaydi, navbatda turadi. Bitta materialning birligi bitta bo'ladi, aylantirib bo'lmaydigan birliklar ro'yxatda ko'rsatiladi.",
+    "Qoldiq kirim minus chiqimga tengligi tekshiriladi, farq bo'lsa ko'rsatiladi. Oxirgi kirim yozuvi yoki provodkasiz hujjat 7 kundan eski bo'lsa ogohlantirish chiqadi."
+  ]
+}
