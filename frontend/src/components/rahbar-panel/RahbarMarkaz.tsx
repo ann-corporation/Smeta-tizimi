@@ -18,6 +18,8 @@ import type { Ustun } from '../../umumiy/jadval-filtr/ustunFiltr';
 import type { RahbarDiqqat, RahbarObyekt, RahbarPanel, RahbarTasdiq } from '../../api/t2-rahbar-panel';
 import { bosqichFoizlari, diqqatYoli, faktKarta, kartaHolati, trendNuqtalari, type DavrTur, type KartaHolat } from '../../lib/rahbar-panel/markaz';
 import { kimMatni } from '../../lib/raqam-belgi';
+import { QarzSon } from './QarzSon';
+import { tolovDaraja } from '../../lib/rahbar-panel/tolov-daraja';
 
 const KIRITISH_YOL = '/admin/moliya';
 const HOLAT_RANG: Record<KartaHolat, string> = { yaxshi: 'var(--ok)', etibor: 'var(--warn)', xavf: 'var(--danger)', nomalum: 'var(--border)' };
@@ -127,7 +129,7 @@ export function RahbarKartalar({ p }: { p: RahbarPanel }) {
       </Karta>
       <Karta nom={t('Debitor')} savol={t('Menga kim qancha qarz va necha kundan beri?')} holat={kartaHolati('debitor', p)} href="/admin/qarzdorlik"
         ost={yosh ? <>0–30: <FmtN val={yosh.k0_30} /> · 30–60: <FmtN val={yosh.k30_60} /> · <span className={yosh.k60 > 0 ? 'text-danger' : ''}>60+: <FmtN val={yosh.k60} /></span></> : undefined}>
-        {k.debitor.qiymat == null ? <Kiritilmagan manbalar={k.debitor.manbalar_yoq} /> : <b className="text-[15px]">{pul(k.debitor.qiymat)}</b>}
+        {k.debitor.qiymat == null ? <Kiritilmagan manbalar={k.debitor.manbalar_yoq} /> : <QarzSon v={k.debitor.qiymat} bosh />}
       </Karta>
       <Karta nom={t('Kreditor')} savol={t('Men kimga qarzman?')} holat={kartaHolati('kreditor', p)}>
         {k.kreditor.qiymat == null ? <Kiritilmagan manbalar={k.kreditor.manbalar_yoq} /> : <b className="text-[15px]">{pul(k.kreditor.qiymat)}</b>}
@@ -217,6 +219,21 @@ const SIGNAL_NOM: Record<string, () => string> = {
   missing_price: () => t('Narx asosi yetishmaydi'), data_quality: () => t('Smeta ma’lumotini tekshirish kerak'), document_missing: () => t('Majburiy hujjat qayd etilmagan'),
 };
 
+/** To'lov yozilgan daraja + manba (M-08): shartnoma darajasidagi to'lov «kiritilmagan» deb ko'rsatilmaydi. */
+function TolovDarajaKatak({ o, sh }: { o: RahbarObyekt; sh: RahbarPanel['shartnomalar'] }) {
+  const d = tolovDaraja(o, sh);
+  if (d.daraja === 'shartnoma') {
+    return (
+      <span className="flex flex-col items-end" data-testid="tolov-shartnoma-daraja">
+        <FmtN val={d.summa} />
+        <span className="text-[10px] text-text-mute">{t('shartnoma darajasida')}{d.raqam ? ` · ${d.raqam}` : ''}</span>
+        <span className="text-[10px] text-text-mute">{t('manba: to‘lov taqsimoti (obyektga bo‘linmagan)')}</span>
+      </span>
+    );
+  }
+  return <span className="text-text-mute">{t('kiritilmagan')}</span>;
+}
+
 export function ObyektlarMatritsa({ p, onTanla }: { p: RahbarPanel; onTanla?: (o: RahbarObyekt) => void }) {
   const ustunlar = useMemo<Ustun<RahbarObyekt>[]>(() => [
     { kalit: 'nom', nom: t('Obyekt'), tur: 'matn', qiymat: (o) => o.nom },
@@ -264,8 +281,8 @@ export function ObyektlarMatritsa({ p, onTanla }: { p: RahbarPanel; onTanla?: (o
                 <td className="fz-c-num" data-testid="matritsa-fakt"><SummaJuft paket={o.fakt} kichik kesimYoq className="items-end text-right" /></td>
                 <td className="fz-c-num"><SummaJuft paket={o.f2} kichik kesimYoq className="items-end text-right" /></td>
                 <td className="fz-c-num">{o.f2_qoralama.soni > 0 ? <><FmtN val={o.f2_qoralama.qqs_bilan} /><span className="block text-[10px] text-text-mute">{o.f2_qoralama.soni} {t('ta')}</span></> : '—'}</td>
-                <td className="fz-c-num">{o.tolangan_foiz != null ? `${o.tolangan_foiz}%` : <span className="text-text-mute">{t('kiritilmagan')}</span>}</td>
-                <td className="fz-c-num">{o.qarz != null ? <FmtN val={o.qarz} /> : <span className="text-text-mute">{t('kiritilmagan')}</span>}</td>
+                <td className="fz-c-num">{o.tolangan_foiz != null ? `${o.tolangan_foiz}%` : <TolovDarajaKatak o={o} sh={p.shartnomalar} />}</td>
+                <td className="fz-c-num"><QarzSon v={o.qarz} /></td>
                 <td className="text-[12px]">{o.signal.soni > 0
                   ? <span className={o.signal.kritik > 0 ? 'text-danger' : 'text-warn'}>{(o.signal.eng_kop && SIGNAL_NOM[o.signal.eng_kop]?.()) || ichkiKalitNomi(o.signal.eng_kop)} · {o.signal.soni}</span>
                   : <span className="text-text-mute">—</span>}</td>
@@ -283,7 +300,8 @@ export function ObyektlarMatritsa({ p, onTanla }: { p: RahbarPanel; onTanla?: (o
             <SummaJuft paket={o.fakt} kichik kesimYoq yorliq={t('Fakt, QQS bilan')} />
             <SummaJuft paket={o.f2} kichik kesimYoq yorliq={t('F2, QQS bilan')} />
             <Bosqichlar o={o} />
-            <span className="text-[11px] text-text-dim">{t('Qarz')}: {o.qarz != null ? <FmtN val={o.qarz} /> : t('kiritilmagan')}</span>
+            <span className="text-[11px] text-text-dim">{t('Qarz')}: <QarzSon v={o.qarz} /></span>
+            {o.tolangan_foiz == null && <span className="text-[11px] text-text-dim">{t('To‘langan')}: <TolovDarajaKatak o={o} sh={p.shartnomalar} /></span>}
           </li>
         ))}
       </ul>

@@ -5,6 +5,7 @@ import { OpsOyna } from '../kompaniya-ops/OpsUi';
 import { sbSkladKirimRoyxat, sbSkladKirimStorno, type KirimFiltr, type KirimRoyxat } from '../../api/t2-sklad-kirim';
 import { yangiOperationId } from '../../api/supabase';
 import { stornoMumkin } from '../../lib/ombor-prixod/yozish';
+import { OmborKirimSifatBolim } from './OmborKirimSifatBolim';
 
 const SAHIFA = 50;
 const n = (v: number | null | undefined) => (v == null ? '—' : raqamFormatla(Number(v), { maximumFractionDigits: 6 }));
@@ -111,6 +112,7 @@ export function OmborKirimJadval({ kompaniyaId, skladId, yozishMumkin, yangilash
       </div>
       <MaterialJami data={data} sarlavha={t('Material bo‘yicha jami (tanlangan filtr)')} />
     </>}
+    {data && <OmborKirimSifatBolim kompaniyaId={kompaniyaId} data={data} filtrBor={Object.keys(filtr).length > 0} offset={offset} />}
     {yuklanmoqda && data && <p className="m-0 flex items-center gap-2 text-[12px] text-text-mute"><LoaderCircle size={14} className="animate-spin" aria-hidden="true" />{t('Yangilanmoqda…')}</p>}
 
     <OpsOyna ochiq={storno != null} onYop={() => setStorno(null)} band={storno?.band} sarlavha={t('Kirimni storno qilish')}
