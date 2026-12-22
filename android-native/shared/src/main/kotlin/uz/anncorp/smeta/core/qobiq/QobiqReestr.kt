@@ -106,7 +106,24 @@ data class QobiqReestr(
     /** Uy bo'limi (sayt `QOBIQ_UY`): `uy: true` bo'lgani, bo'lmasa birinchisi. */
     val uy: QobiqBolim get() = bolimlar.firstOrNull { it.uy } ?: bolimlar.first()
 
-    /** Asbob nomi saytdagidek: `asbobNomlari`, topilmasa sahifa kalitining o'zi. */
+    /**
+     * Sahifa kalitining odam tilidagi nomi saytdagidek: asbob nomi, obyekt tab/tugma nomi, «+» bandi, bitim kabineti, so'ng sayt sahifalari jadvali
+     * ([QobiqSahifaNomi]). Hech biri topilmasa `null` (xom kalit nom EMAS).
+     */
+    fun sahifaNomi(kalit: String): String? = asbobNomlari[kalit]
+        ?: obyektSahifa.hujjatTugmalari.firstOrNull { it.sahifa == kalit }?.nom
+        ?: obyektSahifa.boshqaTugmalari.firstOrNull { it.sahifa == kalit }?.nom
+        ?: obyektSahifa.tablar.firstOrNull { it.sahifa == kalit }?.nom
+        ?: obyektTablari.firstOrNull { it.sahifa == kalit }?.nom
+        ?: bitimKabinetlar.royxat.firstOrNull { it.sahifa == kalit }?.nom
+        ?: qoshish.firstOrNull { it.sahifa == kalit }?.nom
+        ?: QobiqSahifaNomi.NOMLAR[kalit]
+        ?: asbobKatalog.asboblar.firstOrNull { it.sahifalar.firstOrNull() == kalit }?.nom
+
+    /** Sarlavhada ko'rsatiladigan nom: [sahifaNomi]; faqat reestrda ham, jadvalda ham yo'q kalit uchun kalitning o'zi (test buni rad etadi). */
+    fun nomi(kalit: String): String = sahifaNomi(kalit) ?: kalit
+
+    /** Faqat `asbobNomlari` (qisqa asbob nomi); topilmasa kalitning o'zi. Sarlavha uchun [nomi] ishlating. */
     fun asbobNomi(kalit: String): String = asbobNomlari[kalit] ?: kalit
 }
 
@@ -195,6 +212,18 @@ object QobiqIlova {
         "chizmalar" to null,
     )
 
+    /** Qobiqning o'z ekranlari (sahifa kaliti emas): Bildirishnomalar, Sozlamalar. */
+    private val QOBIQ_EKRAN_NOMLARI = mapOf("bildirish" to "Bildirishnomalar", "sozlama" to "Sozlamalar", "bugun" to "Bugun")
+
+    /**
+     * Platforma ekran kodining (Windows `Mod.id`) odam nomi: shu ekranga olib boradigan sahifa kaliti nomi, katalog asbobi nomi, qobiq ekrani.
+     * Hech biri bo'lmasa `null` — ekran kodi sarlavhada xom ko'rinmasin (`SahifaNomiTest` har `Mod` uchun tekshiradi).
+     */
+    fun ekranNomi(id: String, r: QobiqReestr = reestr): String? =
+        ILOVA_ID.entries.firstOrNull { it.value == id }?.key?.let { r.sahifaNomi(it) }
+            ?: AsbobKatalog.qur(r).second.firstOrNull { it.ilovaId == id }?.nom
+            ?: QOBIQ_EKRAN_NOMLARI[id] ?: r.sahifaNomi(id)
+
     /** Saytdagi sahifa manzili qobiq ichida: har reestr kaliti `/admin/<kalit>` sahifasi, qobiqda `/q/a/<kalit>` (E4 «Veb'da ochish»). */
     fun vebYol(kalit: String): String = "/q/a/$kalit"
 
@@ -251,7 +280,7 @@ object QobiqIlova {
 
     /** Asboblar panjarasi saytdagi tartibda. Sahifa tushib qolmaydi: o'z ekrani yo'qlari `native = false` (vebda ochiladi). */
     fun asboblar(mavjud: Set<String>, r: QobiqReestr = reestr): List<IlovaAsbobGuruhi> =
-        r.asboblar.map { g -> IlovaAsbobGuruhi(g.guruh, g.sahifalar.map { k -> sahifa(k, r.asbobNomi(k), mavjud) }) }
+        r.asboblar.map { g -> IlovaAsbobGuruhi(g.guruh, g.sahifalar.map { k -> sahifa(k, r.nomi(k), mavjud) }) }
             .filter { it.sahifalar.isNotEmpty() }
 
     /** Obyekt ichidagi tablar saytdagi tartib va nomda. */

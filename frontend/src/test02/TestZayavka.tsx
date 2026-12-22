@@ -17,6 +17,8 @@ import { OpsBoshQator, OpsChiziq, OpsKpi, OpsKpiQator, OpsMaydon, OpsOyna, OpsQi
 import { BuyurtmaBerish } from '../components/buyurtma/BuyurtmaBerish';
 import { BuyurtmaRoyxati } from '../components/buyurtma/BuyurtmaRoyxati';
 import { useFaolAloqalar } from '../components/buyurtma/aloqalar';
+import { useSahifaKontekst } from '../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../lib/jarvis/sahifa-kontekst';
 
 /**
  * Zayavkalar — obyektdan ta'minotga talabnoma (egasi 2026-10-25: Firuza ko'rinishi).
@@ -47,10 +49,13 @@ const QADAMLAR: { dan: ZayavkaHolat[]; ga: ZayavkaHolat; nom: string; title: str
   { dan: ['draft', 'submitted'], ga: 'cancelled', nom: 'Bekor qilish', title: 'Bekor qilish', cls: 'fz-btn--ghost' },
 ];
 
-/** Zayavka qatoridan «Yuk chaqirish» formasiga bir bosishda: yuk nomi, (tonna bo'lsa) og'irlik va zayavka raqami. */
+/** Zayavka qatoridan «Yuk chaqirish» formasiga bir bosishda: yuk nomi, (tonna bo'lsa) og'irlik, (m³ bo'lsa) hajm va zayavka raqami.
+ *  Obyekt manzili (B nuqta) server tomonda zayavka orqali topiladi — URL ga qo'yilmaydi. */
 function yukHavola(z: T2Zayavka): string {
   const p = new URLSearchParams({ nom: String(z.itemText ?? ''), zayavka: String(z.id) });
-  if (['t', 'т', 'tn', 'tonna', 'тонна'].includes(String(z.unit ?? '').trim().toLowerCase()) && Number(z.requestedQty) > 0) p.set('tonna', String(z.requestedQty));
+  const birlik = String(z.unit ?? '').trim().toLowerCase();
+  if (['t', 'т', 'tn', 'tonna', 'тонна'].includes(birlik) && Number(z.requestedQty) > 0) p.set('tonna', String(z.requestedQty));
+  if (['m3', 'm³', 'м3', 'м³', 'kub', 'куб'].includes(birlik) && Number(z.requestedQty) > 0) p.set('hajm', String(z.requestedQty));
   return '/admin/yuk-chaqirish?' + p.toString();
 }
 
@@ -202,6 +207,11 @@ export default function TestZayavka() {
   const obyektNomi = (id: number) => obyektlar.find((o) => o.id === id)?.nom || t('Noma’lum obyekt');
   const korinadi = zayavkalar.filter((z) => (!filtr || z.status === filtr)
     && (!qidiruv || `${z.itemText} ${obyektNomi(z.obyektId)} ${z.note ?? ''}`.toLowerCase().includes(qidiruv.toLowerCase())));
+  /* AI sahifa konteksti (Ta'minot va sklad -> zayavka): holat filtri, qidiruv, ochiq buyurtma oynasidagi zayavka; «muddati o'tgan bor» belgisi. */
+  useSahifaKontekst(sahifaHolati({ kalit: 'logistika', kompaniyaId: joriy?.id,
+    hujjat: { tur: 'zayavka', id: buyurtmaZ?.id ?? null },
+    filtr: { bolim: 'zayavka', holat: filtr, qidiruv },
+    belgilar: { zayavka_kechikkan: xulosa.muddatiOtgan > 0 } }));
 
   return (
     <Sahifa

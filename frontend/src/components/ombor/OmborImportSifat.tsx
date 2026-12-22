@@ -12,6 +12,8 @@ export const RAD_SABAB: Record<RadSabab, string> = {
 };
 const foiz = (x: number) => `${(x * 100).toFixed(1)} %`;
 const YOQ = 'Mavjud emas: ustun yo‘q';
+/** Miqdor — mahsulotning boshqa joylaridagidek: probel bilan minglik, vergulli kasr (faqat ko'rsatish). */
+const miqdor = (x: number) => x.toLocaleString('ru-RU', { maximumFractionDigits: 3 });
 
 /** `ustunlar`: manba (import fayli / ro'yxat) da shu ustun bormi. Yo'q bo'lsa tekshiruv «mavjud emas» deb ko'rsatiladi, 0 deb emas. */
 export type Ustunlar = { narx?: boolean; obyekt?: boolean };
@@ -27,24 +29,27 @@ export function OmborImportSifat({ reja, sifat, balans, signal, ustunlar }: { re
       </p>
       : <p role="status" className="text-text-dim">{t('Narx va obyekt bo‘yicha tekshiruv mavjud emas: bu fayl ustunlari yo‘q.')}</p>}
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      <div><dt>{t('Yoziladi')}</dt><dd>{reja.yoziladi}</dd></div>
-      <div><dt>{t('Navbatda (kutish)')}</dt><dd>{reja.kutish}</dd></div>
-      <div><dt>{t('Takror (qo‘shilmaydi)')}</dt><dd>{reja.takror}</dd></div>
-      <div><dt>{t('Rad etilgan')}</dt><dd>{reja.rad}</dd></div>
-      <div><dt>{t('Narxsiz')}</dt><dd>{narxBor ? `${sifat.narxsiz} (${foiz(sifat.narxsiz_ulush)})` : t(YOQ)}</dd></div>
-      <div><dt>{t('Obyektsiz')}</dt><dd>{obyektBor ? `${sifat.obyektsiz} (${foiz(sifat.obyektsiz_ulush)})` : t(YOQ)}</dd></div>
-      {narxBor && obyektBor && <div><dt>{t('Chegara')}</dt><dd>{foiz(sifat.chegara)}</dd></div>}
+      <div className="min-w-0"><dt className="text-[12px] text-text-mute">{t('Yoziladi')}</dt><dd className="font-semibold tabular-nums">{reja.yoziladi}</dd></div>
+      <div className="min-w-0"><dt className="text-[12px] text-text-mute">{t('Navbatda (kutish)')}</dt><dd className="font-semibold tabular-nums">{reja.kutish}</dd></div>
+      <div className="min-w-0"><dt className="text-[12px] text-text-mute">{t('Takror (qo‘shilmaydi)')}</dt><dd className="font-semibold tabular-nums">{reja.takror}</dd></div>
+      <div className="min-w-0"><dt className="text-[12px] text-text-mute">{t('Rad etilgan')}</dt><dd className="font-semibold tabular-nums">{reja.rad}</dd></div>
+      <div className="min-w-0"><dt className="text-[12px] text-text-mute">{t('Narxsiz')}</dt><dd className="font-semibold tabular-nums">{narxBor ? `${sifat.narxsiz} (${foiz(sifat.narxsiz_ulush)})` : t(YOQ)}</dd></div>
+      <div className="min-w-0"><dt className="text-[12px] text-text-mute">{t('Obyektsiz')}</dt><dd className="font-semibold tabular-nums">{obyektBor ? `${sifat.obyektsiz} (${foiz(sifat.obyektsiz_ulush)})` : t(YOQ)}</dd></div>
+      {narxBor && obyektBor && <div className="min-w-0"><dt className="text-[12px] text-text-mute">{t('Chegara')}</dt><dd className="font-semibold tabular-nums">{foiz(sifat.chegara)}</dd></div>}
     </dl>
-    {sabablar.length > 0 && <ul aria-label={t('Navbat sabablari')} className="flex flex-col gap-1">
-      {sabablar.map(([s, n]) => <li key={s}>{t(SABAB[s])}: {n}</li>)}
-    </ul>}
+    {sabablar.length > 0 && <div>
+      <h3 className="font-semibold">{t('Navbat sabablari')}</h3>
+      <ul aria-label={t('Navbat sabablari')} className="m-0 flex list-disc flex-col gap-1 pl-4">
+        {sabablar.map(([s, n]) => <li key={s}>{t(SABAB[s])}: {n}</li>)}
+      </ul>
+    </div>}
     {reja.birlik_nizolari.length > 0 && <div>
       <h3 className="font-semibold">{t('Birlik nizolari')}</h3>
-      <ul>{reja.birlik_nizolari.map((n) => <li key={n.material}>{n.material}: {n.birliklar.join(' / ')}</li>)}</ul>
+      <ul className="m-0 list-disc pl-4">{reja.birlik_nizolari.map((n) => <li key={n.material}>{n.material}: {n.birliklar.join(' / ')}</li>)}</ul>
     </div>}
     {balans && <div>
       <h3 className="font-semibold">{balans.mos ? t('Qoldiq = kirim − chiqim: mos') : t('Qoldiq = kirim − chiqim: nomoslik bor')}</h3>
-      <ul>{balans.nomosliklar.map((x) => <li key={x.kalit}>{x.nomi}: {x.hisoblangan} {x.birligi}{x.korsatilgan != null ? ` ≠ ${x.korsatilgan}` : ''}</li>)}</ul>
+      <ul className="m-0 list-disc pl-4">{balans.nomosliklar.map((x) => <li key={x.kalit}>{x.nomi}: {miqdor(x.hisoblangan)} {x.birligi}{x.korsatilgan != null ? ` ≠ ${miqdor(x.korsatilgan)}` : ''}</li>)}</ul>
     </div>}
     {signal?.signal && <p role="alert" className="font-semibold text-[var(--danger)]">
       {signal.oxirgi_yozuv_eskirgan ? t('Oxirgi kirim yozuvi 7 kundan eski yoki yo‘q.') : ''}

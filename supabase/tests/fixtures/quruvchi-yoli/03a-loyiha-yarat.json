@@ -1,0 +1,15 @@
+{
+  "rpc": "t2_loyiha_yarat",
+  "args": {
+    "p_actor_id": 3,
+    "p_kompaniya_id": 3,
+    "p_nom": "Sinov loyiha",
+    "p_izoh": null,
+    "p_hudud": "Sinov hudud",
+    "p_byudjet": 1000000000
+  },
+  "v": {
+    "id": 1,
+    "ok": true
+  }
+}

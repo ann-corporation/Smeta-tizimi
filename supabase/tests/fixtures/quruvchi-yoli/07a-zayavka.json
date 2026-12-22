@@ -1,0 +1,19 @@
+{
+  "rpc": "t2_zayavka_sorov_v1",
+  "args": {
+    "p_actor_id": 5,
+    "p_kompaniya_id": 3,
+    "p_obyekt_id": 2,
+    "p_nomi": "Beton M300",
+    "p_miqdor": 10.2,
+    "p_birligi": "m3",
+    "p_kerak_sana": "2026-11-05",
+    "p_izoh": "sinov",
+    "p_operation_id": "00000000-0000-4000-8000-055800000023"
+  },
+  "v": {
+    "id": 1,
+    "ok": true,
+    "holat": "submitted"
+  }
+}

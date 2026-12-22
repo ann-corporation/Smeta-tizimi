@@ -116,8 +116,8 @@ export function NarxProtokolPanel(p: { kompaniyaId: number; obyektId: number; ob
             <FileSpreadsheet size={13} /> {t('Protokol tuzish ({n})', { n: tanlov.size })}
           </button>
         </div>
-        {dalilsizTavsiya > 0 && <p role="status" className="text-[11.5px] text-warning">{t('{n} ta qator dalilsiz — protokolga kirmaydi. Avval «Takliflar» varag‘ida dalil bog‘lang.', { n: dalilsizTavsiya })}</p>}
-        {rad.length > 0 && <p role="status" className="text-[11.5px] text-warning">{t('{n} ta qator protokolga kirmadi: manba narxida QQS belgisi yo‘q yoki narx yo‘q (taxmin qilinmaydi).', { n: rad.length })}</p>}
+        {dalilsizTavsiya > 0 && <p role="status" className="text-[11.5px] text-warn">{t('{n} ta qator dalilsiz — protokolga kirmaydi. Avval «Takliflar» varag‘ida dalil bog‘lang.', { n: dalilsizTavsiya })}</p>}
+        {rad.length > 0 && <p role="status" className="text-[11.5px] text-warn">{t('{n} ta qator protokolga kirmadi: manba narxida QQS belgisi yo‘q yoki narx yo‘q (taxmin qilinmaydi).', { n: rad.length })}</p>}
         <div className="max-h-[420px] overflow-auto rounded-lg border">
           <table className="w-full min-w-[900px] text-xs">
             <thead className="sticky top-0 bg-surface text-text-dim"><tr className="text-left">
@@ -157,7 +157,7 @@ export function NarxProtokolPanel(p: { kompaniyaId: number; obyektId: number; ob
               {protokollar.map((pr) => (
                 <tr key={pr.id} className="border-t align-top">
                   <td className="px-2 py-1.5">№ {pr.raqam}<div className="text-text-dim">{pr.sana?.slice(0, 10)}</div></td>
-                  <td className={'px-2 py-1.5 ' + (pr.holat === 'tasdiqlangan' ? 'text-ok' : pr.holat === 'bekor' ? 'text-text-dim line-through' : 'text-warning')}>{t(HOLAT_NOMI[pr.holat])}</td>
+                  <td className={'px-2 py-1.5 ' + (pr.holat === 'tasdiqlangan' ? 'text-ok' : pr.holat === 'bekor' ? 'text-text-dim line-through' : 'text-warn')}>{t(HOLAT_NOMI[pr.holat])}</td>
                   <td className="px-2 py-1.5 text-right tabular-nums">{pr.qator_soni}</td>
                   <td className="px-2 py-1.5">{pr.kuchga_kirish?.slice(0, 7) ?? '—'}</td>
                   <td className="px-2 py-1.5">{pr.document_id ? <a className="text-accent underline" href={hujjatYuklabOlishUrl(pr.document_id)}>{pr.hujjat_nom ?? t('fayl')}</a> : '—'}</td>

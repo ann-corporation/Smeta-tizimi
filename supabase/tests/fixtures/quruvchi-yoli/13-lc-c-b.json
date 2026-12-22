@@ -1,0 +1,21 @@
+{
+  "rpc": "t2_akt_lifecycle_transition_v1",
+  "args": {
+    "p_kompaniya_id": 3,
+    "p_akt_id": 6,
+    "p_to_status": "cancelled",
+    "p_actor_id": 4,
+    "p_expected_version": 1,
+    "p_operation_id": "00000000-0000-4000-8000-516900000047",
+    "p_reason": "sinov: ortiqcha hujjat"
+  },
+  "v": {
+    "ok": true,
+    "akt_id": 6,
+    "status": "cancelled",
+    "version": 2,
+    "history_id": 1,
+    "from_status": "draft",
+    "ogohlantirishlar": []
+  }
+}

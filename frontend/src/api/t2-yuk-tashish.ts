@@ -4,6 +4,7 @@
  */
 import { yangiOperationId } from './supabase';
 import { egaKuzatTekshir } from '../lib/yuk-tashish/kuzatuv';
+import { manzilOlTekshir, navbatOlTekshir, navbatTakliflarTekshir } from '../lib/yuk-tashish/navbat';
 
 export type YtNatija<T> = { ok: true; natija: T } | { ok: false; code: string };
 export type YtQadam = 'bron' | 'keldi' | 'yuklandi' | 'yolda' | 'yetkazdi';
@@ -85,7 +86,26 @@ export const ytTayinla = (bronId: number, haydovchiId: number, mashinaId?: numbe
 export type BuyurtmaYuk = { buyurtma_id: number; yuk_id: number; holat: string; qabul_so_rov: boolean };
 export const ytBuyurtmaYuklar = (kompaniyaId: number, ids: number[]) => chaqir<{ yuklar: BuyurtmaYuk[] }>('buyurtma_yuklar', { kompaniya_id: kompaniyaId, data: { ids } });
 
+// Yuk-taksi 2-bosqich (20270212013300). Server funksiyasi yo'q bo'lsa — SERVER_YANGILANMAGAN, UI imkoniyatni yashiradi.
+async function tekshirib<T>(r: YtNatija<unknown>, f: (x: unknown) => T): Promise<YtNatija<T>> {
+  if (!r.ok) return r;
+  try { return { ok: true, natija: f(r.natija) }; } catch { return { ok: false, code: 'JAVOB_NOTOGRI' }; }
+}
+/** Buyurtma/ta'minot so'rovi uchun ma'lum A/B nuqtalar (manbasi bilan). Obyektni server o'zi topadi. */
+export const ytManzilOl = async (kompaniyaId: number, d: { buyurtma_id?: number; zayavka_id?: number }) =>
+  tekshirib(await chaqir<unknown>('manzil_ol', { kompaniya_id: kompaniyaId, data: d }), manzilOlTekshir);
+/** Nuqtani bir marta saqlash: 'obyekt' — buyurtma/so'rov obyekti; 'kompaniya' — o'z yuklash nuqtasi. Bor nuqtani o'zgartirish faqat versiya bilan. */
+export const ytManzilSaqla = (kompaniyaId: number, d: { nuqta: 'obyekt' | 'kompaniya'; buyurtma_id?: number; zayavka_id?: number; lat: number; lng: number; nom?: string; manba?: 'xarita' | 'qidiruv' | 'qolda'; versiya?: number }) =>
+  yoz<{ id: number; versiya: number }>('manzil_saqla', d, yangiOperationId(), kompaniyaId);
+export const ytMengaTaklif = async () => tekshirib(await chaqir<unknown>('menga_taklif', {}), navbatTakliflarTekshir);
+export const ytNavbatJavob = (yukId: number, javob: 'qabul' | 'rad', operationId: string = yangiOperationId()) =>
+  yoz<{ yuk_id: number; javob: string; bron_id?: number }>('navbat_javob', { yuk_id: yukId, javob }, operationId);
+export const ytNavbatOl = async (kompaniyaId: number, yukId: number) =>
+  tekshirib(await chaqir<unknown>('navbat_ol', { kompaniya_id: kompaniyaId, data: { yuk_id: yukId } }), navbatOlTekshir);
+
 export const YT_XATO: Readonly<Record<string, string>> = {
+  NAVBAT_BOSHQADA: 'Bu yuk hozir boshqa haydovchiga taklif qilingan.', MUDDAT_OTDI: 'Javob vaqti tugadi.', TAKLIF_SIZGA_EMAS: 'Bu taklif sizga emas.', NAVBAT_YOQ: 'Taklif topilmadi.', RAD_ETILGAN: 'Siz bu taklifni rad etgansiz.',
+  OBYEKT_SCOPE_MISMATCH: 'Obyekt topilmadi.', BUYURTMA_SCOPE_MISMATCH: 'Buyurtma topilmadi.', ZAYAVKA_SCOPE_MISMATCH: 'So‘rov topilmadi.', OBYEKT_KERAK: 'Obyekt aniqlanmadi.', BOR: 'Nuqta allaqachon saqlangan.', VERSION_CONFLICT: 'Nuqtani boshqa odam o‘zgartirgan. Sahifani yangilang.', KOORDINATA_NOTOGRI: 'Nuqta noto‘g‘ri.',
   NETWORK: 'Tarmoq xatosi. Qayta urining.', JAVOB_NOTOGRI: 'Server javobi kutilgandek emas. Keyinroq urining.', AUTH_REQUIRED: 'Tizimga qayta kiring.', PERMISSION_DENIED: 'Ruxsat yo‘q.', SERVER_YANGILANMAGAN: 'Server hali yangilanmagan.',
   YB_TASHUVCHI_YOQ: 'Avval haydovchi profilini yarating.', JOY_KERAK: 'Joylashuvni yoqing.', REJIM_TAKLIF: 'Bu yuk uchun narx taklif qilinadi.', REJIM_QATIY: 'Bu yuk qat‘iy narxda.',
   HOLAT: 'Yuk endi band yoki holati o‘zgargan.', QADAM_TARTIB: 'Qadam tartibi buzildi.', DALIL_KERAK: 'Avval foto qo‘shing.', QABUL_NOM_KERAK: 'Qabul qiluvchi nomini kiriting.',

@@ -1,0 +1,25 @@
+{
+  "rpc": "t2_sub_topshir_v1",
+  "args": {
+    "p_actor_id": 3,
+    "p_kompaniya_id": 3,
+    "p_aloqa_id": 1,
+    "p_obyekt_id": 2,
+    "p_qatorlar": {
+      "__j": [
+        {
+          "qator_id": 22,
+          "hajm": 1,
+          "narx": 90000
+        }
+      ]
+    }
+  },
+  "v": {
+    "ok": true,
+    "yangi": 1,
+    "yangilandi": 0,
+    "grant_yaratildi": true,
+    "sub_kompaniya_id": 4
+  }
+}
