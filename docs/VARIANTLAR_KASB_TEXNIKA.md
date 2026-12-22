@@ -24,7 +24,7 @@ Qoidalar: kod o'zgarmaydi va o'chirilmaydi, faqat qo'shiladi; eski kodlar o'z no
 | `admin/components/OdamTakliflari.tsx` `ODAM_TAKLIF_ROLLARI` | kompaniya ROLI (server roli, ruxsat beradi) | 24 | O'ZGARMADI — rol, kasb emas |
 | `admin/pages/KompaniyaPage.tsx` rol selectlari | rol (ruxsat) | ~25 | O'ZGARMADI — server enum |
 | `admin/hr/HrXodimlar.tsx` «Lavozim» | erkin matn input | 0 variant | **reestrga ulandi** (qidiruvli tanlagich, «boshqa» saqlandi) |
-| `admin/zakazchik/DefektAkt.tsx` komissiya «Lavozim» | erkin matn | 0 | ulanmagan (keyingi qadam) |
+| `admin/zakazchik/DefektAkt.tsx` komissiya «Lavozim» | erkin matn | 0 | **reestrga ulandi** |
 | `admin/hr/HrHujjatPanel.tsx`, KompaniyaPage «Rahbar lavozimi» | erkin matn | 0 | ulanmagan |
 | `lib/hr/qarorlar` `ROL_NOMI` (HR roli: ishchi, ITR …) | HR roli (maosh turi bilan bog'liq) | kichik | O'ZGARMADI |
 
