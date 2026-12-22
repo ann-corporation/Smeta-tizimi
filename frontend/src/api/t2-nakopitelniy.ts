@@ -53,7 +53,8 @@ export type NakopitelniyQator = {
 
 export type NakopitelniyDavr = {
   oy: string; akt_id: number; raqam: string | null; holat: string; hujjat_jami: number | null;
-  davr_muhr: string | null; revision_id: number | null; joriy: boolean; oldingi: boolean; certified: boolean;
+  /** t2_akt.davr_muhr — bazada `boolean` (t2_nakopitelniy_v2: 'davr_muhr', a.davr_muhr); null — belgi yo'q (eski akt). */
+  davr_muhr: boolean | null; revision_id: number | null; joriy: boolean; oldingi: boolean; certified: boolean;
 };
 
 export type NakopitelniyJami = {
