@@ -80,6 +80,7 @@ drop function if exists public.t2_ai_ochirgich_belgila_v1(bigint, bigint, boolea
 drop function if exists public.t2_ai_ochirgich_holat_v1(bigint, bigint);
 drop trigger if exists t2_ai_ochirgich_jurnal_ozgarmas on public.t2_ai_ochirgich_jurnal;
 drop function if exists public._t2_ai_ochirgich_jurnal_ozgarmas();
+do $$ begin if to_regclass('public.t2_arxiv_siyosat') is not null then delete from public.t2_arxiv_siyosat where jadval = 't2_ai_ochirgich_jurnal'; end if; end $$;
 drop table if exists public.t2_ai_ochirgich_jurnal;
 drop table if exists public.t2_ai_ochirgich_platforma;
 alter table public.t2_agent_kompaniya_sozlama drop column if exists ochirgan_actor_id;

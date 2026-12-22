@@ -215,3 +215,12 @@ revoke all on function public.t2_ai_ochirgich_belgila_v1(bigint, bigint, boolean
   public._t2_ai_ochirgich_jurnal_ozgarmas() from public, anon, authenticated;
 grant execute on function public.t2_ai_ochirgich_belgila_v1(bigint, bigint, boolean, text, uuid), public.t2_ai_ochirgich_holat_v1(bigint, bigint) to service_role;
 -- Almashtirilgan funksiyalar (saqla, sarf_tekshir, ai_ish_ai_yoz) huquqlarini `create or replace` saqlaydi — qayta berilmaydi.
+
+-- Arxiv siyosati: jurnal doim saqlanadi (egasi 2026-12-22 tasdiqladi).
+do $$ begin
+  if to_regclass('public.t2_arxiv_siyosat') is not null then
+    insert into public.t2_arxiv_siyosat (jadval, rejim, saqlash_kun, kalit, kalit_tur, vaqt, shart_ustun, shart_emas, format, tiklash, izoh) values
+  ('t2_ai_ochirgich_jurnal', 'saqlanadi', null, null, null, null, null, null, '-', '-', 'AI o''chirgich jurnali (kim, qachon, nima uchun o''chirdi/yoqdi); audit uchun doim saqlanadi, kichik, sovuq arxivga o''tkazilmaydi; egasi 2026-12-22 tasdiqladi')
+    on conflict (jadval) do nothing;
+  end if;
+end $$;
