@@ -1,3 +1,4 @@
+import { qosh as qoshA, ayir as ayirA } from './hisob-yadro/yaxlit';
 import { nomIzohBilan } from './smeta-model';
 /**
  * НАКОПИТЕЛЬНАЯ ВЕДОМОСТЬ ВЫПОЛНЕННЫХ РАБОТ — rasmiy hujjat (P3, H1–H9).
@@ -206,10 +207,10 @@ export function nakopitelniyJamilar(qatorlar: readonly NakopitelniyQator[]): Nak
   const daraxtBor = ota.size > 0;
   for (const q of qatorlar) {
     if (!BARG.has(q.tur) && !(q.tur === 'bl' && daraxtBor && !ota.has(q.qator_id))) continue;
-    smeta += q.smeta_summa ?? 0;   // egasi qoidasi: narxsiz qator jamini bo'shatmaydi (bildirishnoma alohida)
-    if (minusKerak(q)) smeta -= q.almashtirilgan_summa!;
-    oldingi += q.oldingi_summa;
-    joriy += q.joriy_summa;
+    smeta = qoshA(smeta, q.smeta_summa ?? 0);   // egasi qoidasi: narxsiz qator jamini bo'shatmaydi (bildirishnoma alohida)
+    if (minusKerak(q)) smeta = ayirA(smeta, q.almashtirilgan_summa!);
+    oldingi = qoshA(oldingi, q.oldingi_summa);
+    joriy = qoshA(joriy, q.joriy_summa);
   }
   const jami = oldingi + joriy;
   return { smeta, oldingi, joriy, jami, qoldiq: smeta - jami };
@@ -304,9 +305,9 @@ export function nakopitelniyVedomostHujjat(
   // jamidan jim tushib qolardi (real obyektda server jamisidan kam chiqqan). Ish hajmi ogohlantirishi `q.tur === 'bl'` bo'yicha qoladi.
   if (canonicalTree) for (const node of nodes) if (node.tur === 'bl' && !node.bolalar.length) node.tur = 'barg';
   /** Qator bo'yicha: davrlar yig'indisi (с начала) va hisobot davri (oxirgi davr). */
-  const jamiH = (q: NakopitelniyQator) => davrlar.reduce((s, d) => s + d.hajm(q), 0);
+  const jamiH = (q: NakopitelniyQator) => davrlar.reduce((s, d) => qoshA(s, d.hajm(q)), 0);
   /* Noma'lum oy summasi (null) jamiga qo'shilmaydi — faqat ma'lum qism (katak bo'sh, diqqat ro'yxatida aytiladi). */
-  const jamiS = (q: NakopitelniyQator) => davrlar.reduce((s, d) => s + (d.summa(q) ?? 0), 0);
+  const jamiS = (q: NakopitelniyQator) => davrlar.reduce((s, d) => qoshA(s, (d.summa(q) ?? 0)), 0);
   /** Ko'rsatiladigan fakt hajmi — yozilganidek (egasi: F2 dan fakt chiqarilmaydi, fakt < F2 — normal). */
   const faktKor = (q: NakopitelniyQator): number => q.fakt_hajm;
   /** Fakt summasi = fakt hajmi × smeta narxi (tirik formula `=H*F`); narx noma'lum va fakt bor — noma'lum (null). */
@@ -434,7 +435,7 @@ export function nakopitelniyVedomostHujjat(
   };
   const ostatok = (idx: readonly number[]): number | string => {
     const bl = bargIdx(idx);
-    return bl.reduce((s, k) => s + (smetaOf(reja[k].q!) ?? 0) - jamiS(reja[k].q!), 0);
+    return bl.reduce((s, k) => qoshA(s, (smetaOf(reja[k].q!) ?? 0) - jamiS(reja[k].q!)), 0);
   };
   const n = (x: number | null | undefined): Qiymat => (x == null ? null : x);
   // Excel читает числа с 15 значащими цифрами; сравнение должно использовать ту же точность.
@@ -542,7 +543,7 @@ export function nakopitelniyVedomostHujjat(
           const kat = nakrutkaKat(q.kat);
           // Smeta (G) va остаток — bo'limning barcha avlodlari yaxlit; F2/fakt ustunlari — ЧЕЛ/МАШ oddiy kategoriya.
           if (!kat || (smetaUstunmi(p) ? yaxlitmiG(q) : yaxlitmi(q))) continue;
-          ks[kat] += colQiymat(q, p);
+          ks[kat] = qoshA(ks[kat], colQiymat(q, p));
         }
         katSummalar[p] = ks;
       }
@@ -552,9 +553,9 @@ export function nakopitelniyVedomostHujjat(
       if (yaxlitBor && svQ && bNds != null) {
         const yq = bargRows.map((i) => reja[i].q!).filter(yaxlitmi);
         const qb = (x: number) => yaxlitKOplate(x, bNds) as number;
-        const jamiQb = qb(bargRows.map((i) => reja[i].q!).filter(yaxlitmiG).reduce((t, q) => t + jamiS(q), 0));
+        const jamiQb = qb(bargRows.map((i) => reja[i].q!).filter(yaxlitmiG).reduce((t, q) => qoshA(t, jamiS(q)), 0));
         const y: Record<string, number> = {};
-        for (const c of b.cols) y[c] = c === 'G' ? svQ.qqsBilan : c === U.ostS ? yaxlit2(svQ.qqsBilan - jamiQb) : qb(yq.reduce((t, q) => t + colQiymat(q, c), 0));
+        for (const c of b.cols) y[c] = c === 'G' ? svQ.qqsBilan : c === U.ostS ? yaxlit2(svQ.qqsBilan - jamiQb) : qb(yq.reduce((t, q) => qoshA(t, colQiymat(q, c)), 0));
         // Svod bo'limi bu F-2/faktda ishtirok etmasa — nol qator chiqmaydi (svod bir marta: smeta blokida).
         yaxlit = b.smetaTuri || Object.values(y).some((x) => Math.abs(x) >= 0.005) ? y : null;
       }
@@ -562,7 +563,7 @@ export function nakopitelniyVedomostHujjat(
       const nq = bargRows.map((i) => reja[i].q!).filter(katsizmi);
       const nomalumBlok = nq.some((q) => b.cols.some((c) => Math.abs(colQiymat(q, c)) >= 0.005));
       if (nomalumBlok) {
-        nomalum = Object.fromEntries(b.cols.map((p) => [p, yaxlit2(nq.reduce((t, q) => t + colQiymat(q, p), 0))]));
+        nomalum = Object.fromEntries(b.cols.map((p) => [p, yaxlit2(nq.reduce((t, q) => qoshA(t, colQiymat(q, p)), 0))]));
         nomalumF = Object.fromEntries(b.cols.map((p) => [p, `SUMIF(${U.kat}${a1}:${U.kat}${b1},"${NOMALUM_KAT}",${p}${a1}:${p}${b1})`]));
       }
       v.bosh();
@@ -603,7 +604,7 @@ export function nakopitelniyVedomostHujjat(
             });
             qv[s.kod] = s.summa;
           }
-          const ustunJami = yaxlit2(bargRows.reduce((t, i) => t + (pulOf(reja[i].q!, c) ?? 0), 0));
+          const ustunJami = yaxlit2(bargRows.reduce((t, i) => qoshA(t, (pulOf(reja[i].q!, c) ?? 0)), 0));
           if (qv.pryamye != null) {
             v.qator('oddiy', () => {
               const cc: Qiymat[] = Array(U.ustunlar.length).fill(null);
@@ -655,7 +656,7 @@ export function nakopitelniyVedomostHujjat(
           const bi = blokInfo.get(c)!;
           const rn = bi.qatorMap?.[kod] ?? (kod === 'vsego' ? bi.vsegoQator : podvalQatorRaqami(bi.bosh, bi.podval, kod, bi.yaxlitBor, bi.nomalumBor));
           if (val == null) return { f: null, v: null };
-          s += val;
+          s = qoshA(s, val);
           if (rn != null) refs.push(`${c}${rn}`);
         }
         return { f: refs.length === aktCols.length && refs.length ? `ROUND(${refs.join('+')},2)` : null, v: yaxlit2(s) };
@@ -663,7 +664,7 @@ export function nakopitelniyVedomostHujjat(
       const yaxSum = (): { f: string | null; v: number } | null => {
         const refs = aktCols.filter((c) => blokInfo.get(c)!.yaxlitQator != null).map((c) => ({ c, r: blokInfo.get(c)!.yaxlitQator! }));
         if (!refs.length) return null;
-        return { f: `ROUND(${refs.map((x) => `${x.c}${x.r}`).join('+')},2)`, v: yaxlit2(refs.reduce((t, x) => t + (natijalar[x.c].qiymat.yaxlit ?? 0), 0)) };
+        return { f: `ROUND(${refs.map((x) => `${x.c}${x.r}`).join('+')},2)`, v: yaxlit2(refs.reduce((t, x) => qoshA(t, (natijalar[x.c].qiymat.yaxlit ?? 0)), 0)) };
       };
       const satr = (nom: string, kod: string, uslub: 'oddiy' | 'jami' | 'vsego' = 'oddiy') => {
         const x = kodSummasi(kod);
@@ -692,7 +693,7 @@ export function nakopitelniyVedomostHujjat(
   if (o.aktlarKOplate && !aktRejim) {
     const oyD = o.davr.slice(0, 7);
     const hamma = o.aktlarKOplate.filter((a) => !a.oy || a.oy.slice(0, 7) <= oyD);
-    const jamla = (l: ReadonlyArray<F3DavrAkt>): number | null => { let s = 0; for (const a of l) { if (a.qqsBilan == null) return null; s += a.qqsBilan; } return yaxlit2(s); };
+    const jamla = (l: ReadonlyArray<F3DavrAkt>): number | null => { let s = 0; for (const a of l) { if (a.qqsBilan == null) return null; s = qoshA(s, a.qqsBilan); } return yaxlit2(s); };
     aktKO = { davr: jamla(hamma.filter((a) => a.oy?.slice(0, 7) === oyD)), jami: jamla(hamma) };
     v.bosh();
     v.bolim('К ОПЛАТЕ ПО АКТАМ Ф-2 (накрутка и НДС — по подвалу каждого акта)', { daraja: 0 });
@@ -758,7 +759,7 @@ function izmSvodVaraq(p: {
   const sh = `'${p.glavNom}'!`;
   const rng = (c: string) => `${sh}${c}${p.a1}:${c}${p.b1}`;
   const sumifs = (c: string, izm: string) => `ROUND(SUMIFS(${rng(c)},${rng(U.izm)},"${izm}",${rng(U.belgi)},1),2)`;
-  const qiym = (izm: string, c: string) => yaxlit2(p.bargQ.filter((q) => izmBelgisi(q) === izm).reduce((t, q) => t + (c === 'G' ? (p.pulOf(q, 'G') ?? 0) : p.jamiS(q)), 0));
+  const qiym = (izm: string, c: string) => yaxlit2(p.bargQ.filter((q) => izmBelgisi(q) === izm).reduce((t, q) => qoshA(t, (c === 'G' ? (p.pulOf(q, 'G') ?? 0) : p.jamiS(q))), 0));
   const satrlar: Array<[string, string]> = [
     ['СМЕТА ДО ИЗМЕНЕНИЙ (первоначальные позиции; заменяемые показаны полностью)', IZM_ASL],
     ['ИСКЛЮЧАЕМЫЕ ПОЗИЦИИ (заменённая часть первоначальных позиций, со знаком минус)', IZM_ISKLYUCHAEMAYA],
@@ -775,7 +776,7 @@ function izmSvodVaraq(p: {
   const posle = sv.qator('vsego', (rr) => ['СМЕТА ПОСЛЕ ИЗМЕНЕНИЙ', { f: `ROUND(SUM(B${r0}:B${r3}),2)`, v: tot('G') }, { f: `ROUND(SUM(C${r0}:C${r3}),2)`, v: tot('J') }, { f: `ROUND(B${rr}-C${rr},2)`, v: yaxlit2(tot('G') - tot('J')) }]);
   sv.qator('oddiy', (rr) => ['Контроль: «ВСЕГО ПО ОБЪЕКТУ» в накопительной ведомости (должно совпадать)', { f: `${sh}G${p.vsegoR}`, v: tot('G') }, { f: `${sh}${U.jamiS}${p.vsegoR}`, v: tot('J') }, { f: `ROUND(B${posle}-B${rr},2)`, v: 0 }]);
   // «Не выполняется» (t2_qator_bajarilmadi): qator hujjatda o'z joyida qoladi; smeta summasi shu yerda alohida (ma'lumot, «после изменений» ga qo'shilmaydi).
-  const nevSum = (c: string) => yaxlit2(p.bargQ.filter(bajarilmadiMi).reduce((t, q) => t + (c === 'G' ? (p.pulOf(q, 'G') ?? 0) : p.jamiS(q)), 0));
+  const nevSum = (c: string) => yaxlit2(p.bargQ.filter(bajarilmadiMi).reduce((t, q) => qoshA(t, (c === 'G' ? (p.pulOf(q, 'G') ?? 0) : p.jamiS(q))), 0));
   sv.qator('oddiy', (rr) => ['в т.ч. НЕ ВЫПОЛНЯЕТСЯ (отмечено «не выполнено»; позиции остаются в ведомости со своей сметной суммой)', { f: `ROUND(SUMIFS(${rng('G')},${rng(U.nev)},1,${rng(U.belgi)},1),2)`, v: nevSum('G') }, { f: `ROUND(SUMIFS(${rng(U.jamiS)},${rng(U.nev)},1,${rng(U.belgi)},1),2)`, v: nevSum(U.jamiS) }, { f: `ROUND(B${rr}-C${rr},2)`, v: yaxlit2(nevSum('G') - nevSum(U.jamiS)) }]);
   if (p.bekorAktlar.length) {
     sv.bosh();

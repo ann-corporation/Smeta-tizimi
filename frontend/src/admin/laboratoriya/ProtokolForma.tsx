@@ -2,6 +2,7 @@
  * ProtokolForma.tsx — laboratoriya protokolni to'ldiradi: tur bo'yicha tuzilgan maydonlar, natija (mos / mos emas), fayl (R2), hisob-faktura.
  * Natija maslahati faqat taklif; tanlov va mas'uliyat laboratoriyada. Yuborilgach protokol АОSR va ish qatoriga avtomat ilova bo'ladi.
  */
+import { bugunToshkent } from '../../lib/aosr-sana';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Paperclip } from 'lucide-react';
 import { toast } from '../../umumiy/ui/Toast';
@@ -26,12 +27,12 @@ export function ProtokolForma({ kompaniyaId, id, onTayyor }: { kompaniyaId: numb
   const [qiymat, setQiymat] = useState<Record<string, string>>({});
   const [natija, setNatija] = useState<'mos' | 'mos_emas' | 'nomalum' | ''>('');
   const [raqam, setRaqam] = useState('');
-  const [sana, setSana] = useState(new Date().toISOString().slice(0, 10));
+  const [sana, setSana] = useState(bugunToshkent());
   const [xulosa, setXulosa] = useState('');
   const [summa, setSumma] = useState('');
   const [invRaqam, setInvRaqam] = useState('');
   const [invSana, setInvSana] = useState('');
-  const [muddat, setMuddat] = useState(() => new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
+  const [muddat, setMuddat] = useState(() => bugunToshkent(new Date(Date.now() + 7 * 86400000)));
   const [fayllar, setFayllar] = useState<File[]>([]);
   const [band, setBand] = useState(false);
 

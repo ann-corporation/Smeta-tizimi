@@ -73,7 +73,8 @@ export async function mockBffOrnat(page: Page, s: MockSozlama): Promise<MockHola
   const h: MockHolat = { jadvallar: structuredClone(s.jadvallar), log: [], mosKelmadi: [] };
   const json = (r: Route, body: unknown, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-  await page.route('**/api/**', async (r) => {
+  // Faqat /api/... (dev serverda /src/api/*.ts modullari ham **/api/** ga mos kelardi).
+  await page.route((url) => url.pathname.startsWith('/api/'), async (r) => {
     const req = r.request();
     const url = new URL(req.url());
     let tana: Record<string, unknown> | null = null;
@@ -100,6 +101,8 @@ export async function mockBffOrnat(page: Page, s: MockSozlama): Promise<MockHola
     // Server tomon ruxsat tekshiruvi (RuxsatGuard): hammasiga ruxsat.
     if (url.pathname === '/api/company' && url.searchParams.get('authorize') === '1') return json(r, { ok: true, allowed: true, platform_role: 'none', membership_role: 'boss', permissions: [], company_id: KOMPANIYA_ID });
     // Shaxsiy ish joyini ta'minlash (KompaniyaKontekst, bir martalik, idempotent): sinov foydalanuvchida allaqachon tashkilot bor.
+    // Odam sozlamalari (oxirgi obyekt va h.k.): GET bo'sh ro'yxat, POST qabul qilinadi.
+    if (url.pathname === '/api/foydalanuvchi-sozlama') return json(r, r.request().method() === 'GET' ? { ok: true, sozlamalar: [] } : { ok: true, ozgardi: true });
     if (url.pathname === '/api/shaxsiy-ish-joyi') return json(r, { ok: true, kompaniya_id: 2, yangi: false });
     if (url.pathname === '/api/modullarim') return json(r, { ok: true, tanlangan: ['fakt', 'f2'], tartib: [], versiya: 1 });
 

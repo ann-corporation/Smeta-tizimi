@@ -16,6 +16,7 @@
  *  • Resurs hajmi = norma × ish hajmi (formula) — faqat smetadagi qiymat shunga teng bo'lsa; aks holda qiymat.
  *  • $ yo'q (nisbiy formulalar), muzlatilgan sarlavha va № | Шифр | Наименование, avtofiltr, yumshoq qator ranglari.
  */
+import { kopN, qosh as qoshA } from './hisob-yadro/yaxlit';
 import type { T2Qator, T2QatorHolat } from '../api/supabase';
 import type { NakrutkaKoeffitsientlar } from '../api/t2-nakrutka';
 import { RANG_TARTIB, RasmiyVaraq, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, yaxlit2, type ImzoNomlar, type QatorRangi, type RangMavzusi, type Qiymat, type RasmiyUstun } from './hujjat-yozuvchi';
@@ -83,7 +84,7 @@ const C = { kod: 'B', nom: 'C', norma: 'E', F: 'F', G: 'G', H: 'H', I: 'I', J: '
 const PUL = ['H', 'L', 'N'] as const;
 
 const son = (v: unknown): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
-const y6 = (x: number) => Math.round(x * 1e6) / 1e6;
+const y6 = (x: number) => kopN(x, 1, 6);
 const BARG = new Set(['rs', 'mat', 'ob']);
 
 type Tugun = { q: T2Qator; bolalar: Tugun[]; olcham: number; barg: boolean };
@@ -98,7 +99,7 @@ function daraxt(rows: readonly T2Qator[]): Tugun[] {
   const qur = (ota: number | null): Tugun[] => (bolalar.get(ota) ?? []).map((q) => {
     const b = qur(q.id);
     const barg = BARG.has(q.tur ?? '') || (q.tur === 'bl' && b.length === 0);
-    return { q, bolalar: b, barg, olcham: 1 + b.reduce((s, x) => s + x.olcham, 0) };
+    return { q, bolalar: b, barg, olcham: 1 + b.reduce((s, x) => qoshA(s, x.olcham), 0) };
   });
   return qur(null);
 }

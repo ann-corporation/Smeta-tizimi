@@ -45,6 +45,8 @@ function varaqlarniTahlilQil(kitob: KirishKitob): VaraqAnatomiyasi[] {
 
 /** Hamroh natijalar (transport/perevozka, moddali svod, «tushunilmadi» darvozasi) va ularning review'lari. */
 function hamrohlar(kitob: KirishKitob, varaqlar: readonly VaraqAnatomiyasi[], review: ReviewBand[]): Pick<KitobAnatomiyasi, 'erkin' | 'svod' | 'tushunilmadi'> {
+  // Rad etilgan varaqlar (ombor harakati hisoboti): kitob darajasida ham ko'rinadi — «hamma narsa ok» deb o'tib ketmasin.
+  for (const v of varaqlar) review.push(...v.review.filter((r) => r.kod === 'ombor_harakat_hisoboti'));
   const erkin = erkinVaraqlar(kitob, varaqlar);
   for (const e of erkin) {
     if (!e.yakuniy) review.push({ kod: 'erkin_summa_yoq', izoh: `"${e.varaq}" varag'ida ИТОГО/ВСЕГО summasi topilmadi — operator ko'rib chiqadi` });

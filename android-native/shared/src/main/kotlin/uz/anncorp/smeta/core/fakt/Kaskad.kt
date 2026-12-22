@@ -55,12 +55,12 @@ fun kaskad(s0: Map<Kat, Double>, podval: Podval, o: KaskadOpsiya = KaskadOpsiya(
     val qqsFoiz = podvalNdsFoizi(podval)
     for (y in kirish) {
         when (y) {
-            is YaxlitKirish.TogriXarajat -> for ((k, v) in y.kategoriyalar) { if (v == null || !v.isFinite()) togriNomalum = true else s[k] = (s[k] ?: 0.0) + v }
-            is YaxlitKirish.QqssizUstamadanKeyin -> qqssizOldin += y.qqssiz
+            is YaxlitKirish.TogriXarajat -> for ((k, v) in y.kategoriyalar) { if (v == null || !v.isFinite()) togriNomalum = true else s[k] = qosh(s[k] ?: 0.0, v) }
+            is YaxlitKirish.QqssizUstamadanKeyin -> qqssizOldin = qosh(qqssizOldin, y.qqssiz)
             is YaxlitKirish.QqsdanKeyin -> {
-                keyinBor = true; qqsBilanKeyin += y.qqsBilan
-                val siz = if (raqam(y.qqssiz)) y.qqssiz else if (qqsFoiz == null) null else yaxlit2(y.qqsBilan / (1 + qqsFoiz / 100))
-                qqssizKeyin = if (qqssizKeyin == null || siz == null) null else qqssizKeyin!! + siz
+                keyinBor = true; qqsBilanKeyin = qosh(qqsBilanKeyin, y.qqsBilan)
+                val siz = if (raqam(y.qqssiz)) y.qqssiz else if (qqsFoiz == null) null else qqsAjrat2(y.qqsBilan, qqsFoiz)
+                qqssizKeyin = if (qqssizKeyin == null || siz == null) null else qosh(qqssizKeyin!!, siz)
             }
         }
     }
@@ -73,7 +73,7 @@ fun kaskad(s0: Map<Kat, Double>, podval: Podval, o: KaskadOpsiya = KaskadOpsiya(
     val ndsBor = "nds" in kodlar
     val kaskadItogo4 = if ("itogo4" in kodlar) q["itogo4"] else n.vsego
     val nom = if (raqam(o.nomalumQism) && o.nomalumQism != 0.0) yaxlit2(o.nomalumQism!!) else null
-    val oldin = yaxlit2((nom ?: 0.0) + qqssizOldin)
+    val oldin = yaxlit2(qosh(nom ?: 0.0, qqssizOldin))
     val yaxlitN = if (keyinBor) YaxlitN(yaxlit2(qqsBilanKeyin), qqssizKeyin?.let { yaxlit2(it) }) else null
     val vk = n.vsegoKod
     val vi = podval.qatorlar.indexOfFirst { it.kod == vk }
@@ -83,7 +83,7 @@ fun kaskad(s0: Map<Kat, Double>, podval: Podval, o: KaskadOpsiya = KaskadOpsiya(
         val b = podval.qatorlar.drop(vi + 1).map { x -> Buyurtmachi(x.kod, x.nom, qq[x.kod], x.amal ?: "qoshiladi") }
         val jami = if (b.isEmpty() || vsego == null) null
         else if (b.any { it.amal != "korsatish" && it.summa == null }) null
-        else yaxlit2(b.fold(vsego) { t, x -> t + (if (x.amal == "qoshiladi") x.summa!! else if (x.amal == "ayiriladi") -x.summa!! else 0.0) })
+        else yaxlit2(b.fold(vsego) { t, x -> qosh(t, if (x.amal == "qoshiladi") x.summa!! else if (x.amal == "ayiriladi") -x.summa!! else 0.0) })
         return b to jami
     }
     if (oldin == 0.0 && yaxlitN == null) {
@@ -96,17 +96,17 @@ fun kaskad(s0: Map<Kat, Double>, podval: Podval, o: KaskadOpsiya = KaskadOpsiya(
     val i4i = podval.qatorlar.indexOfFirst { it.kod == "itogo4" }
     val orada = (if (vi <= i4i + 1) emptyList() else podval.qatorlar.subList(i4i + 1, vi)).filter { it.kod != "nds" }
     if (orada.isNotEmpty() || vi < i4i) return rad("SVOD_YAXLIT_ITOGO4_DAN_KEYIN_QATOR", orada.map { it.kod })
-    val i4w = kaskadItogo4?.let { yaxlit2(it + oldin) }
+    val i4w = kaskadItogo4?.let { yaxlit2(qosh(it, oldin)) }
     val ndsW = if (oldin == 0.0) (if (ndsBor) q["nds"] else null) else if (ndsBor) qqsSumma(i4w, qqsFoiz) else null
-    val vsegoW: Double? = if (oldin == 0.0) n.vsego else if (i4w == null) null else if (ndsBor) (if (ndsW == null) null else yaxlit2(i4w + ndsW)) else i4w
-    val vsego = if (vsegoW == null) null else if (yaxlitN != null) yaxlit2(vsegoW + yaxlitN.qqsBilan) else vsegoW
+    val vsegoW: Double? = if (oldin == 0.0) n.vsego else if (i4w == null) null else if (ndsBor) (if (ndsW == null) null else yaxlit2(qosh(i4w, ndsW))) else i4w
+    val vsego = if (vsegoW == null) null else if (yaxlitN != null) yaxlit2(qosh(vsegoW, yaxlitN.qqsBilan)) else vsegoW
     // Second pass: the customer rows after VSEGO are computed from the final base (VSEGO with the round part).
     val alm = LinkedHashMap<String, Double?>(); alm["itogo4"] = i4w; if (ndsBor) alm["nds"] = ndsW; alm[vk] = vsego
     val q2 = podvalBahola(podval, s, PodvalRejim(summaQosh = o.asosiy, almashtir = alm)).qiymat
     val qiymat = LinkedHashMap<String, Double?>(q2)
     qiymat["kaskad_itogo4"] = kaskadItogo4; qiymat["nomalum_qism"] = nom; qiymat["yaxlit_oldin"] = if (qqssizOldin != 0.0) yaxlit2(qqssizOldin) else null; qiymat["yaxlit"] = yaxlitN?.qqsBilan
-    val itogo4 = if (i4w == null) null else if (yaxlitN != null) (if (yaxlitN.qqssiz == null) null else yaxlit2(i4w + yaxlitN.qqssiz)) else i4w
-    val qqs = if (!ndsBor || ndsW == null) null else if (yaxlitN != null) (if (yaxlitN.qqssiz == null) null else yaxlit2(ndsW + yaxlitN.qqsBilan - yaxlitN.qqssiz)) else ndsW
+    val itogo4 = if (i4w == null) null else if (yaxlitN != null) (if (yaxlitN.qqssiz == null) null else yaxlit2(qosh(i4w, yaxlitN.qqssiz))) else i4w
+    val qqs = if (!ndsBor || ndsW == null) null else if (yaxlitN != null) (if (yaxlitN.qqssiz == null) null else yaxlit2(qosh(ndsW, ayir(yaxlitN.qqsBilan, yaxlitN.qqssiz)))) else ndsW
     val (b, bj) = buyurtmachi(qiymat, vsego)
     return KaskadNatija(pryamye, qiymat, qadamlar(qiymat), itogo4, kaskadItogo4, qqs, if (ndsBor) vsego else null, qqsFoiz, vsego, nom, yaxlitN, b, bj, nomalumQatorlar)
 }
@@ -123,7 +123,7 @@ fun kOplate(summa: Double?, kat: Kat?, kf: Map<Kat, Double?>, yaxlitmi: Boolean 
     if (yaxlitmi) return yaxlitKOplate(summa, ndsFoiz)
     if (kat == null) return yaxlitKOplate(summa, ndsFoiz)
     val k = kf[kat] ?: return null
-    return yaxlit2(summa * k)
+    return kop2(summa, k)
 }
 
 class HisobNatija(
@@ -135,8 +135,8 @@ class HisobNatija(
 /** Cut -> full result. No podval -> the standard one from the coefficients (server order). */
 fun hisob(k: Kesim, podval: Podval? = null, koef: Map<String, Double?>? = null): HisobNatija {
     val kategoriyalar = katSummalari(k)
-    val yaxlit: Double? = if (k.yaxlit != null || k.yaxlitQator != null) (k.yaxlit?.qqssiz ?: 0.0) + (k.yaxlitQator ?: 0.0) else null
-    val ustamasiz = yaxlit2(katJami(kategoriyalar) + k.nomalum + (k.yaxlit?.barglar ?: 0.0) + (k.yaxlitQator ?: 0.0))
+    val yaxlit: Double? = if (k.yaxlit != null || k.yaxlitQator != null) qosh(k.yaxlit?.qqssiz ?: 0.0, k.yaxlitQator ?: 0.0) else null
+    val ustamasiz = yaxlit2(jami(katJami(kategoriyalar), k.nomalum, k.yaxlit?.barglar ?: 0.0, k.yaxlitQator ?: 0.0))
     val taxminiy = k.nomalumSoni > 0 || k.nomalum != 0.0
     fun bosh(kaskad: KaskadNatija? = null, sabab: String? = null) = HisobNatija(null, null, null, null, ustamasiz, emptyList(), null, kategoriyalar, k.summasizSoni, k.nomalumSoni, yaxlit2(k.nomalum), yaxlit?.let { yaxlit2(it) }, taxminiy, kaskad, sabab)
     val p = podvalAniqla(podval, koef) ?: return bosh(sabab = "KOEF_YOQ")
@@ -146,7 +146,7 @@ fun hisob(k: Kesim, podval: Podval? = null, koef: Map<String, Double?>? = null):
     var oldin: List<YaxlitKirish>? = null
     if (yaxlit != null) {
         val svQ = k.yaxlit?.svodQqsBilan ?: 0.0; val svS = k.yaxlit?.svodQqssiz ?: 0.0
-        val qolgan = yaxlit - svS
+        val qolgan = ayir(yaxlit, svS)
         if (svQ != 0.0 || svS != 0.0) yx = YaxlitKirish.QqsdanKeyin(yaxlit2(svQ), yaxlit2(svS))
         if (kotlin.math.abs(qolgan) >= 0.005) oldin = listOf(YaxlitKirish.QqssizUstamadanKeyin(qolgan))
     }
@@ -178,9 +178,9 @@ fun serverUchligi(itogo4: Double?, vsego: Double?, hasResult: Boolean, ustamasiz
 
 /** Difference of two triples (plus - minus): each value only when both are known. */
 fun uchlikAyir(a: QiymatUchlik, b: QiymatUchlik): QiymatUchlik {
-    fun ay(x: Double?, y: Double?): Double? = if (x == null || y == null) null else yaxlit2(x - y)
+    fun ay(x: Double?, y: Double?): Double? = if (x == null || y == null) null else yaxlit2(ayir(x, y))
     val qqsBilan = ay(a.qqsBilan, b.qqsBilan)
-    return QiymatUchlik(qqsBilan, ay(a.ustamali, b.ustamali), ay(a.ustamasiz, b.ustamasiz), a.taxminiy || b.taxminiy, yaxlit2(a.nomalum - b.nomalum), if (qqsBilan != null) null else a.sabab ?: b.sabab ?: "HISOBLANMADI")
+    return QiymatUchlik(qqsBilan, ay(a.ustamali, b.ustamali), ay(a.ustamasiz, b.ustamasiz), a.taxminiy || b.taxminiy, yaxlit2(ayir(a.nomalum, b.nomalum)), if (qqsBilan != null) null else a.sabab ?: b.sabab ?: "HISOBLANMADI")
 }
 
 /** Portfolio (several objects) triple. Objects with no markup computed are valued at their direct cost - approximate. */
@@ -188,7 +188,7 @@ fun portfelUchligi(ustamali: Double?, ndsBilan: Double?, nomalumSoni: Int, hisob
     val asos = if (ustamasiz != null && ustamasiz.isFinite()) ustamasiz else null
     if (ustamali == null) return QiymatUchlik(null, null, asos, false, 0.0, if (asos == null) "SUMMA_YOQ" else "HISOBLANMADI")
     val qisman = nomalumSoni > 0
-    val qolgan = if (qisman && asos != null) maxOf(0.0, asos - hisoblanganUstamasiz) else 0.0
-    val qqsBilan = if (ndsBilan == null) null else yaxlit2(ndsBilan + qolgan)
-    return QiymatUchlik(qqsBilan, yaxlit2(ustamali + qolgan), asos, qisman, qolgan, if (qqsBilan == null) "HISOBLANMADI" else null)
+    val qolgan = if (qisman && asos != null) maxOf(0.0, ayir(asos, hisoblanganUstamasiz)) else 0.0
+    val qqsBilan = if (ndsBilan == null) null else yaxlit2(qosh(ndsBilan, qolgan))
+    return QiymatUchlik(qqsBilan, yaxlit2(qosh(ustamali, qolgan)), asos, qisman, qolgan, if (qqsBilan == null) "HISOBLANMADI" else null)
 }

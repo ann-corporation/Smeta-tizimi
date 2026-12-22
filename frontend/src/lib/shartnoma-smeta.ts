@@ -1,3 +1,4 @@
+import { qosh as qoshA } from './hisob-yadro/yaxlit';
 import { NDS_SUKUT_ULUSH, yaxlit2 } from './hisob-yadro';
 /**
  * Shartnoma ↔ smeta summasi aloqasi (egasi 2026-10-20: «smeta summasi va shartnoma o'rtasidagi aloqani ta'minla va
@@ -21,7 +22,7 @@ export function smetaAloqa(obyektIdlar: readonly number[], obyektlar: ReadonlyMa
     return { id, nom: o?.nom ?? `#${id}`, jami, bor: jami != null };
   });
   const bor = qatorlar.filter((q) => q.bor);
-  return { qatorlar, smeta: bor.length ? yaxlit2(bor.reduce((a, q) => a + (q.jami as number), 0)) : null, nomalum: qatorlar.length - bor.length };
+  return { qatorlar, smeta: bor.length ? yaxlit2(bor.reduce((a, q) => qoshA(a, (q.jami as number)), 0)) : null, nomalum: qatorlar.length - bor.length };
 }
 
 /** Shartnoma summasi (QQSsiz) − smeta summasi; biri noma'lum bo'lsa — null. */

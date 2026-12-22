@@ -1,3 +1,4 @@
+import { bugungiOyToshkent } from '../../lib/aosr-sana';
 import { useEffect, useState } from 'react';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
 import { t } from '../../i18n/til';
@@ -30,7 +31,7 @@ export function FaktStudioBar({ yigindi, obyektId, kompaniyaId, onF2, onYangiIsh
 }) {
   const y = yigindi;
   const f2Rejim = useF2Rejim(kompaniyaId);
-  const [oy, setOy] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
+  const [oy, setOy] = useState(() => bugungiOyToshkent());
   /** Nakopitelniy jami (faqat jami: limit 1) — daraxt jamisi bilan solishtirish uchun; o'qilmasa solishtirilmaydi. */
   const [nak, setNak] = useState<NakopitelniyJami | null>(null);
   const bor = !!jami;

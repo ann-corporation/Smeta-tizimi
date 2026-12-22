@@ -9,7 +9,7 @@
  * hech qachon jim 0 yoki shartnoma qiymati bilan almashtirilmaydi.
  */
 import { KATLAR, type Kat, type TrKalit } from './kategoriya';
-import { yaxlit2 } from './yaxlit';
+import { aniqFoiz, aniqIshora, aniqKop, aniqOl, aniqQosh, aniqSon, aniqTiyin, jami, type Aniq } from './yaxlit';
 
 export const KOEF_KODLAR = [
   'ЗТР_СОЦСТРАХ', 'ТРАНСПОРТ_МАТЕРИАЛ', 'СКЛАДСКИЕ_МАТЕРИАЛ', 'СКЛАДСКИЕ_МК',
@@ -173,42 +173,51 @@ export type PodvalRejim = {
   almashtir?: Record<string, number | null>;
 };
 
-/** Podval baholovchisi — YAGONA kaskad hisobi. Kategoriya summasi yo'q — 0 so'm (foiz emas). */
+/**
+ * Podval baholovchisi — YAGONA kaskad hisobi. Kategoriya summasi yo'q — 0 so'm (foiz emas).
+ * Barcha qadamlar ANIQ o'nli (BigInt): foiz qatori = ROUND(baza x foiz / 100, 2) float xatosiz; baza ayirmasi
+ * (transport chiqarish) ham aniq. Noma'lum (cheksiz/NaN) kirish — qator null.
+ */
 export function podvalBahola(p: Podval, s: Partial<Record<Kat | TrKalit, number>>, r: PodvalRejim = {}): PodvalNatija {
-  const yax = r.yaxlit !== false ? yaxlit2 : (v: number) => v;
+  const yaxlitla = r.yaxlit !== false;
+  const yax = (v: Aniq): Aniq => (yaxlitla ? { m: aniqTiyin(v), s: 2 } : v);
   const summaQosh = r.summaQosh !== false;
-  const qiymat: Record<string, number | null> = {};
+  const A0: Aniq = { m: 0n, s: 0 };
+  const qa: Record<string, Aniq | null> = {};
   const nomalum: string[] = [];
-  const had = (h: PodvalHad): number | null => {
-    const v = 'kat' in h ? Number(s[h.kat] ?? 0) : qiymat[h.qator] ?? null;
-    return v == null ? null : v * (h.k ?? 1);
+  const had = (h: PodvalHad): Aniq | null => {
+    const v = 'kat' in h ? aniqOl(Number(s[h.kat] ?? 0)) : qa[h.qator] ?? null;
+    if (v == null) return null;
+    const k = h.k ?? 1;
+    return k === 1 ? v : k === -1 ? aniqIshora(v) : aniqKop(v, aniqOl(k) ?? A0);
   };
-  const yig = (b: readonly PodvalHad[] | undefined): number | null => {
-    let t = 0;
-    for (const h of b ?? []) { const v = had(h); if (v == null) return null; t += v; }
+  const yig = (b: readonly PodvalHad[] | undefined): Aniq | null => {
+    let t = A0;
+    for (const h of b ?? []) { const v = had(h); if (v == null) return null; t = aniqQosh(t, v); }
     return t;
   };
   for (const q of p.qatorlar) {
-    let v: number | null;
-    if (q.tur === 'summa') v = summaQosh ? (q.summa == null ? null : yax(Number(q.summa))) : 0;
+    let v: Aniq | null;
+    if (q.tur === 'summa') { const x = q.summa == null ? null : aniqOl(Number(q.summa)); v = !summaQosh ? A0 : x == null ? null : yax(x); }
     else if (q.tur === 'jami') { const b = yig(q.baza); v = b == null ? null : yax(b); }
     else {
       // Baza aynan 0 bo'lsa natija 0 — foiz noma'lum bo'lsa ham (matematik aniq, taxmin emas).
       const b0 = yig(q.baza);
       const tk = trChiqarKaliti(q);
-      const b = b0 != null && tk ? b0 - Number(s[tk] ?? 0) : b0;
-      const f = q.foiz == null || !Number.isFinite(Number(q.foiz)) ? null : Number(q.foiz);
-      v = b == null ? null : b === 0 ? 0 : f == null ? null : yax((b * f) / 100);
+      const b = b0 != null && tk ? aniqQosh(b0, aniqIshora(aniqOl(Number(s[tk] ?? 0)) ?? A0)) : b0;
+      const f = q.foiz == null ? null : aniqOl(Number(q.foiz));
+      v = b == null ? null : b.m === 0n ? A0 : f == null ? null : yax(aniqFoiz(aniqKop(b, f)));
     }
-    if (r.almashtir && q.kod in r.almashtir) v = r.almashtir[q.kod];
-    qiymat[q.kod] = v;
+    if (r.almashtir && q.kod in r.almashtir) { const x = r.almashtir[q.kod]; v = x == null ? null : aniqOl(x); }
+    qa[q.kod] = v;
     if (v == null) nomalum.push(q.kod);
   }
+  const qiymat: Record<string, number | null> = {};
+  for (const [kod, v] of Object.entries(qa)) qiymat[kod] = v == null ? null : aniqSon(v);
   const vsegoKod = podvalVsegoKodi(p) ?? '';
   if (!vsegoKod) nomalum.push('vsego');
   return { qiymat, vsego: vsegoKod ? qiymat[vsegoKod] ?? null : null, vsegoKod, nomalum };
 }
-
 /** Kategoriya koeffitsientlari (chiziqli qism, yaxlitlashsiz, summa qatorlarisiz). Noma'lum foiz — null. */
 export function podvalKf(p: Podval): Record<Kat, number | null> {
   const kf = {} as Record<Kat, number | null>;
@@ -218,9 +227,9 @@ export function podvalKf(p: Podval): Record<Kat, number | null> {
 
 /** Belgilangan (chiziqli bo'lmagan) summalar jami. Birortasi noma'lum — null. */
 export function podvalBelgilanganSumma(p: Podval): number | null {
-  let t = 0;
-  for (const q of p.qatorlar) if (q.tur === 'summa') { if (q.summa == null) return null; t += Number(q.summa); }
-  return t;
+  const xs: number[] = [];
+  for (const q of p.qatorlar) if (q.tur === 'summa') { if (q.summa == null) return null; xs.push(Number(q.summa)); }
+  return jami(xs);
 }
 
 /** QQS foizi podvalning `nds` foiz qatoridan; qator yo'q yoki foiz kiritilmagan — null. */

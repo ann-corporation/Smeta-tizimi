@@ -17,29 +17,27 @@ private fun son2(x: Double?): Double? = if (x == null || !x.isFinite()) null els
 
 // ---------- yaxlit.ts ----------
 
-/** The ONE money rounding: Excel ROUND(x;2) - half away from zero, symmetric, immune to binary error (cleaned to 15 significant digits: 1.005 -> 1.01, -2.675 -> -2.68). */
+/** The ONE money rounding: Excel ROUND(x;2) - half away from zero, EXACT decimal (the shortest decimal text of x, BigDecimal): 1.005 -> 1.01, -2.675 -> -2.68. */
 fun yaxlit2(x: Double): Double {
     if (!x.isFinite()) return x
-    val a = BigDecimal(abs(x) * 100).round(MathContext(15, RoundingMode.HALF_UP)).toDouble()   // JS Number((|x|*100).toPrecision(15))
-    val r = floor(a + 0.5) / 100                                                               // JS Math.round(a) / 100
-    if (r == 0.0) return 0.0
-    return if (x < 0) -r else r
+    val r = tiyin(bd(x)).toDouble()
+    return if (r == 0.0) 0.0 else r
 }
 
 fun yaxlit2N(x: Double?): Double? = if (!fin(x)) null else yaxlit2(x!!)
 
-/** Row sum = ROUND(volume x price, 2); volume or price unknown -> null. */
-fun qatorSumma(hajm: Double?, narx: Double?): Double? = if (!fin(hajm) || !fin(narx)) null else yaxlit2(hajm!! * narx!!)
+/** Row sum = ROUND(volume x price, 2), exact; volume or price unknown -> null. */
+fun qatorSumma(hajm: Double?, narx: Double?): Double? = if (!fin(hajm) || !fin(narx)) null else kop2(hajm!!, narx!!)
 
-/** Sum (ROUND 2); nulls are skipped ("sums are always visible"). */
-fun yigindi2(xs: Iterable<Double?>): Double { var t = 0.0; for (x in xs) if (fin(x)) t += x!!; return yaxlit2(t) }
+/** Sum (ROUND 2), exact and order independent; nulls are skipped ("sums are always visible"). */
+fun yigindi2(xs: Iterable<Double?>): Double { var t = 0.0; for (x in xs) if (fin(x)) t = qosh(t, x!!); return yaxlit2(t) }
 fun yigindi2(vararg xs: Double?): Double = yigindi2(xs.asIterable())
 
 /** Strict sum: any unknown -> null (NULL is not 0). Empty -> 0. */
-fun yigindi2Qatiy(xs: Iterable<Double?>): Double? { var t = 0.0; for (x in xs) { if (!fin(x)) return null; t += x!! }; return yaxlit2(t) }
+fun yigindi2Qatiy(xs: Iterable<Double?>): Double? { var t = 0.0; for (x in xs) { if (!fin(x)) return null; t = qosh(t, x!!) }; return yaxlit2(t) }
 
 /** Difference (ROUND 2) only when both are known. */
-fun ayirma2(a: Double?, b: Double?): Double? = if (a == null || b == null) null else yaxlit2(a - b)
+fun ayirma2(a: Double?, b: Double?): Double? = if (a == null || b == null) null else yaxlit2(ayir(a, b))
 
 // ---------- kategoriya.ts ----------
 
@@ -74,10 +72,10 @@ fun bosKesim() = Kesim()
 
 fun kesimgaQosh(k: Kesim, kat: String?, summa: Double?, yaxlitmi: Boolean = false): Kesim {
     if (!fin(summa)) { k.summasizSoni++; return k }
-    if (yaxlitmi) { k.yaxlitQator = (k.yaxlitQator ?: 0.0) + summa!!; return k }
+    if (yaxlitmi) { k.yaxlitQator = qosh(k.yaxlitQator ?: 0.0, summa!!); return k }
     val nk = katAniqla(kat)
-    if (nk == null) { k.nomalum += summa!!; k.nomalumSoni++; return k }
-    k.summalar[nk] = (k.summalar[nk] ?: 0.0) + summa!!
+    if (nk == null) { k.nomalum = qosh(k.nomalum, summa!!); k.nomalumSoni++; return k }
+    k.summalar[nk] = qosh(k.summalar[nk] ?: 0.0, summa!!)
     return k
 }
 
@@ -90,12 +88,12 @@ fun <T> kesimYigish(qatorlar: Iterable<T>, kat: (T) -> String?, summa: (T) -> Do
 /** Copy of the cut + the unknown-category difference (nothing added when ~0). */
 fun kesimNomalumBilan(k: Kesim, farq: Double?): Kesim {
     val n = k.copy()
-    if (farq != null && farq.isFinite() && abs(farq) >= 0.005) { n.nomalum += farq; n.nomalumSoni += 1 }
+    if (farq != null && farq.isFinite() && abs(farq) >= 0.005) { n.nomalum = qosh(n.nomalum, farq); n.nomalumSoni += 1 }
     return n
 }
 
 /** Exact categories total (the direct cost the markup applies to). */
-fun katJami(s: Map<Kat, Double>): Double = Kat.entries.fold(0.0) { t, k -> t + (s[k] ?: 0.0) }
+fun katJami(s: Map<Kat, Double>): Double = Kat.entries.fold(0.0) { t, k -> qosh(t, s[k] ?: 0.0) }
 
 // ---------- yaxlit-svod.ts ----------
 
@@ -103,15 +101,15 @@ fun yaxlitMasshtab(yaxlit: Double?, bolalarSumma: Double?): Double? = if (yaxlit
 
 /** View value of a round-sum section = round x (view children / smeta children). F2 view is not scaled (see korinish). */
 fun yaxlitKorinish(yaxlit: Double?, smetaBolalar: Double?, korinishBolalar: Double?): Double? {
-    val k = yaxlitMasshtab(yaxlit, smetaBolalar)
-    return if (k == null || korinishBolalar == null) null else yaxlit2(korinishBolalar * k)
+    if (yaxlit == null || smetaBolalar == null || korinishBolalar == null || smetaBolalar == 0.0 || !yaxlit.isFinite() || !smetaBolalar.isFinite() || !korinishBolalar.isFinite()) return null
+    return kopBol2(yaxlit, korinishBolalar, smetaBolalar)      // ROUND(round x view / smeta, 2), exact
 }
 
-/** Round row "to pay" (QQS bilan): no markup, only VAT: x (1 + rate/100). */
-fun yaxlitKOplate(summa: Double?, ndsFoiz: Double?): Double? = if (summa == null || ndsFoiz == null || !summa.isFinite()) null else yaxlit2(summa * (1 + ndsFoiz / 100))
+/** Round row "to pay" (QQS bilan): no markup, only VAT: x (1 + rate/100), exact. */
+fun yaxlitKOplate(summa: Double?, ndsFoiz: Double?): Double? = if (summa == null || ndsFoiz == null || !summa.isFinite() || !ndsFoiz.isFinite()) null else qqsOshir2(summa, ndsFoiz)
 
 /** Svod (round) section remainder for F2 = round - F2 EXACTLY (F2 is not scaled). */
-fun yaxlitQoldiqF2(yaxlit: Double?, f2Jami: Double?): Double? = if (!fin(yaxlit)) null else yaxlit2(yaxlit!! - (son2(f2Jami) ?: 0.0))
+fun yaxlitQoldiqF2(yaxlit: Double?, f2Jami: Double?): Double? = if (!fin(yaxlit)) null else yaxlit2(ayir(yaxlit!!, son2(f2Jami) ?: 0.0))
 
 // ---------- korinish.ts ----------
 
@@ -127,7 +125,7 @@ fun faktSummaF2Narxda(faktHajm: Double?, f2Hajm: Double?, f2Summa: Double?, fakt
     if (f2h == null || f2h == 0.0) return FaktSummaNatija(son2(faktSummaAsl), "fakt", null)
     if (f2SummaYoq != null && f2SummaYoq > 0) return FaktSummaNatija(son2(faktSummaAsl), "fakt", null)
     if (f2s == null) return FaktSummaNatija(null, "f2", null)
-    return FaktSummaNatija(if (fk == null) null else yaxlit2((fk * f2s) / f2h), "f2", f2s / f2h)
+    return FaktSummaNatija(if (fk == null) null else yaxlitFloat8((fk * f2s) / f2h), "f2", f2s / f2h)   // SQL _t2_f2_narxda_v1 is float8 by design (see yaxlitFloat8)
 }
 
 
@@ -135,7 +133,7 @@ fun faktSummaF2Narxda(faktHajm: Double?, f2Hajm: Double?, f2Summa: Double?, fakt
 
 /** Section round WITHOUT VAT: from the svod amount (with VAT) and the rate; otherwise the children's sum. Unknown rate -> null. */
 fun yaxlitQqssiz(svodSumma: Double?, qqsStavka: Double?, bolalarSumma: Double?): Double? {
-    if (svodSumma != null && svodSumma.isFinite()) { if (qqsStavka == null || !qqsStavka.isFinite()) return null; return yaxlit2(svodSumma / (1 + qqsStavka / 100)) }
+    if (svodSumma != null && svodSumma.isFinite()) { if (qqsStavka == null || !qqsStavka.isFinite()) return null; return qqsAjrat2(svodSumma, qqsStavka) }
     return bolalarSumma?.let { yaxlit2(it) }
 }
 
@@ -144,19 +142,20 @@ class IdSumma<I>(val id: I, val summa: Double?)
 /** Children distributed into the round sum to the kopeck (largest remainder): sum of results == round exactly. Unknown child / zero total -> null. */
 fun <I> yaxlitTaqsim(yaxlit: Double, bolalar: List<IdSumma<I>>): Map<I, Double>? {
     if (bolalar.isEmpty() || bolalar.any { it.summa == null || !it.summa.isFinite() }) return null
-    val jami = bolalar.sumOf { it.summa!! }
-    if (kotlin.math.abs(jami) < 1e-9) return null
-    val maqsad = Math.floor(yaxlit2(yaxlit) * 100 + 0.5)                       // JS Math.round
-    val xom = bolalar.map { (it.summa!! * maqsad) / jami }
-    val past = xom.map { Math.floor(it + 1e-9) }.toMutableList()
-    var qoldiq = (maqsad - past.sum()).toLong()
-    val tartib = xom.mapIndexed { i, x -> i to (x - past[i]) }.sortedWith(Comparator { a, b -> val c = b.second.compareTo(a.second); if (c != 0) c else a.first.compareTo(b.first) })
+    // Exact (BigDecimal): share = summa x target / total, floored to the kopeck; the remainder goes to the largest fractional parts (ties: lower index first).
+    val hadlar = bolalar.map { bd(it.summa!!) }
+    val jami = hadlar.fold(java.math.BigDecimal.ZERO) { t, x -> t.add(x) }
+    if (jami.signum() == 0) return null
+    val maqsad = tiyin(bd(yaxlit2(yaxlit))).movePointRight(2)                  // target in kopecks (integer)
+    val xom = hadlar.map { it.multiply(maqsad) }                               // share numerators (denominator = jami)
+    val past = xom.map { it.divide(jami, 0, java.math.RoundingMode.FLOOR) }.toMutableList()
+    val qol = xom.mapIndexed { i, x -> x.subtract(past[i].multiply(jami)).abs() }  // fractional part x |jami|
+    var qoldiq = maqsad.subtract(past.fold(java.math.BigDecimal.ZERO) { t, x -> t.add(x) }).toBigInteger().toInt()
+    val tartib = qol.indices.sortedWith(Comparator { a, b -> val c = qol[b].compareTo(qol[a]); if (c != 0) c else a.compareTo(b) })
     var j = 0
-    while (qoldiq > 0 && tartib.isNotEmpty()) { past[tartib[j].first] = past[tartib[j].first] + 1; j = (j + 1) % tartib.size; qoldiq-- }
-    j = 0
-    while (qoldiq < 0 && tartib.isNotEmpty()) { val idx = tartib[tartib.size - 1 - j].first; past[idx] = past[idx] - 1; j = (j + 1) % tartib.size; qoldiq++ }
+    while (qoldiq > 0 && tartib.isNotEmpty()) { past[tartib[j]] = past[tartib[j]].add(java.math.BigDecimal.ONE); j = (j + 1) % tartib.size; qoldiq-- }
     val out = LinkedHashMap<I, Double>()
-    bolalar.forEachIndexed { i, b -> out[b.id] = past[i] / 100 }
+    bolalar.forEachIndexed { i, b -> out[b.id] = past[i].movePointLeft(2).toDouble() }
     return out
 }
 
@@ -167,13 +166,13 @@ fun yaxlitSvodSumma(svodSumma: Double?, qqsStavka: Double?, bolalarSumma: Double
     if (svodSumma != null && svodSumma.isFinite()) {
         val qqsBilan = yaxlit2(svodSumma)
         val st = qqsStavka ?: ndsFoiz
-        val qqssiz = if (st == null || !st.isFinite()) null else yaxlit2(svodSumma / (1 + st / 100))
-        return YaxlitSvodSumma(qqsBilan, qqssiz, qqssiz?.let { yaxlit2(qqsBilan - it) })
+        val qqssiz = if (st == null || !st.isFinite()) null else qqsAjrat2(svodSumma, st)
+        return YaxlitSvodSumma(qqsBilan, qqssiz, qqssiz?.let { yaxlit2(ayir(qqsBilan, it)) })
     }
     if (bolalarSumma == null) return YaxlitSvodSumma(null, null, null)
     val qqssiz = yaxlit2(bolalarSumma)
     val qqsBilan = yaxlitKOplate(qqssiz, ndsFoiz)
-    return YaxlitSvodSumma(qqsBilan, qqssiz, qqsBilan?.let { yaxlit2(it - qqssiz) })
+    return YaxlitSvodSumma(qqsBilan, qqssiz, qqsBilan?.let { yaxlit2(ayir(it, qqssiz)) })
 }
 
 class Yakun(val itogo4: Double?, val nds: Double?, val vsego: Double?)
@@ -181,9 +180,9 @@ class Yakun(val itogo4: Double?, val nds: Double?, val vsego: Double?)
 /** Works result (ITOGO-4, NDS, VSEGO) + the round svod (with VAT, exact) -> header. No round -> null. */
 fun yaxlitBilanYakun(itogo4: Double, nds: Double?, vsego: Double?, qqsBilan: Double?, qqssiz: Double?): Yakun? {
     if (qqsBilan == null || !qqsBilan.isFinite()) return null
-    val v = if (vsego == null) null else yaxlit2(vsego + qqsBilan)
+    val v = if (vsego == null) null else yaxlit2(qosh(vsego, qqsBilan))
     if (qqssiz == null) return Yakun(null, null, v)
-    return Yakun(yaxlit2(itogo4 + qqssiz), nds?.let { yaxlit2(it + qqsBilan - qqssiz) }, v)
+    return Yakun(yaxlit2(qosh(itogo4, qqssiz)), nds?.let { yaxlit2(qosh(it, ayir(qqsBilan, qqssiz))) }, v)
 }
 
 /** Distribute `jami` over the KNOWN rows (to the kopeck); unknown rows stay out (null). All zero and jami 0 -> each 0. */
@@ -205,7 +204,7 @@ class KorinishQator(
 )
 
 /** Remainder = smeta - F2 - replaced (ROUND 2). Smeta unknown -> null. F2 / replaced missing -> 0. */
-fun qoldiq(smeta: Double?, f2: Double?, almashtirilgan: Double? = null): Double? = if (smeta == null || !smeta.isFinite()) null else yaxlit2(smeta - (f2 ?: 0.0) - (almashtirilgan ?: 0.0))
+fun qoldiq(smeta: Double?, f2: Double?, almashtirilgan: Double? = null): Double? = if (smeta == null || !smeta.isFinite()) null else yaxlit2(ayir(ayir(smeta, f2 ?: 0.0), almashtirilgan ?: 0.0))
 
 /** A row's direct cost (no markup, no VAT) in the view. null = unknown. */
 fun korinishSummasi(q: KorinishQator, k: Korinish, f2Narx: Boolean = false): Double? = when (k) {
@@ -231,7 +230,7 @@ fun faktSummaF2NarxFormula(fakt: String, f2Hajm: String, f2Summa: String, asl: S
 class ServerCats(val chel: Double, val mash: Double, val mat: Double, val ob: Double, val mk: Double, val kab: Double, val bez: Double)
 
 /** Server `cats` (mat = the WHOLE basket) -> category sums (MAT = pure material). */
-fun serverCatsdan(c: ServerCats): KatSummalar = mapOf(Kat.CHEL to c.chel, Kat.MASH to c.mash, Kat.MAT to c.mat - c.kab - c.mk - c.bez, Kat.OB to c.ob, Kat.KAB to c.kab, Kat.MK to c.mk, Kat.BEZ to c.bez)
+fun serverCatsdan(c: ServerCats): KatSummalar = mapOf(Kat.CHEL to c.chel, Kat.MASH to c.mash, Kat.MAT to ayir(ayir(ayir(c.mat, c.kab), c.mk), c.bez), Kat.OB to c.ob, Kat.KAB to c.kab, Kat.MK to c.mk, Kat.BEZ to c.bez)
 
 /** Server cats -> cut (+ svod round part, exact). */
 fun katKesimServerdan(c: ServerCats, yaxlit: SvodYaxlit? = null): Kesim {

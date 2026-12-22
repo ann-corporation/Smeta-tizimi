@@ -7,6 +7,7 @@
  *  - preview: eski / yangi koeffitsientlar va obyekt jami summasiga ta'sir (ustamasiz + ustamali).
  * Avtomatik ommaviy yozish yo'q — saqlash faqat operator tasdig'i bilan.
  */
+import { qosh as qoshA } from './hisob-yadro/yaxlit';
 import type { NakrutkaKoeffitsientlar, NakrutkaKoefKod } from '../api/t2-nakrutka';
 import { NAKRUTKA_FOIZ_KODLARI, nakrutkaPodvaliniOqi, nakrutkaVaraqlari, type NakrutkaKoefKodi, type NakrutkaPodvalOqish } from './smeta-anatomiya/nakrutka';
 import { kitobHamrohlari } from './smeta-anatomiya';
@@ -120,9 +121,9 @@ export function ustamaTasiri(s: KatSummalar, eski: Partial<NakrutkaKoeffitsientl
 export function jamiQatorlarYigindisi(qiymatlar: readonly number[]): number {
   if (qiymatlar.length < 2) return qiymatlar[0] ?? 0;
   const eng = Math.max(...qiymatlar);
-  const qolgan = qiymatlar.reduce((s, x) => s + x, 0) - eng;
+  const qolgan = qiymatlar.reduce((s, x) => qoshA(s, x), 0) - eng;
   if (eng > 0 && Math.abs(eng - qolgan) <= Math.max(0.05, eng * 0.005)) return eng;
-  return qiymatlar.reduce((s, x) => s + x, 0);
+  return qiymatlar.reduce((s, x) => qoshA(s, x), 0);
 }
 
 /** Fayl (yoki R2 dagi asl fayl) → anatomiya kitobi → podval o'qishi. */

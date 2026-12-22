@@ -143,6 +143,24 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
       return reply('t2_forma3_shartnoma_smeta_ol_v1', await rpc(ctx.env, 't2_forma3_shartnoma_smeta_ol_v1',
         { p_shartnoma_id: shartnomaId, p_actor_id: actorId }), 'FORMA3_SMETA_FAILED');
     }
+    if (amal === 'raqam-nazorat') {
+      // Raqamlar nazorati (FAQAT O'QISH): kompaniya bo'yicha keshdan, obyekt berilsa — shu obyektning batafsil natijasi.
+      const kompaniyaId = num(u.searchParams.get('kompaniya_id'));
+      const obyektQ = num(u.searchParams.get('obyekt_id'));
+      if (kompaniyaId == null || !Number.isSafeInteger(kompaniyaId) || kompaniyaId <= 0 || (obyektQ != null && (!Number.isSafeInteger(obyektQ) || obyektQ <= 0)))
+        return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+      return reply('t2_kesh_raqam_nazorat_v1', await rpc(ctx.env, 't2_kesh_raqam_nazorat_v1',
+        { p_kompaniya_id: kompaniyaId, p_actor_id: actorId, p_obyekt_id: obyektQ }), 'RAQAM_NAZORAT_FAILED');
+    }
+    if (amal === 'raqam-hisob') {
+      // Aktning hisob yo'li (qatorlar -> kategoriyalar -> ustama -> QQS); FAQAT O'QISH.
+      const kompaniyaId = num(u.searchParams.get('kompaniya_id'));
+      const aktQ = num(u.searchParams.get('akt_id'));
+      if (kompaniyaId == null || !Number.isSafeInteger(kompaniyaId) || kompaniyaId <= 0 || aktQ == null || !Number.isSafeInteger(aktQ) || aktQ <= 0)
+        return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+      return reply('t2_raqam_hisob_izoh_v1', await rpc(ctx.env, 't2_raqam_hisob_izoh_v1',
+        { p_kompaniya_id: kompaniyaId, p_actor_id: actorId, p_akt_id: aktQ }), 'RAQAM_HISOB_FAILED');
+    }
     if (obyektId == null) return Response.json({ ok: false, code: 'OBYEKT_REQUIRED' }, { status: 400 });
 
     switch (amal) {
@@ -257,6 +275,26 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
           p_actor_id: actorId, p_shartnoma_id: Number(b.shartnoma_id), p_id_turi: turi,
           p_my3: s(b.my3), p_kapital: s(b.kapital), p_kadastr: s(b.kadastr),
         }), 'SHARTNOMA_ESF_ID_FAILED');
+      }
+      case 'esf-kod-ol': {
+        // ESF IKPU/birlik kodi xotirasi (20270212010000): kompaniya + nom bo'yicha saqlangan kodlar (taklif; hech qachon taxmin emas).
+        const nomlar = Array.isArray(b.nomlar) ? b.nomlar.map((x: unknown) => String(x ?? '').slice(0, 300)).slice(0, 500) : null;
+        if (!Number.isInteger(Number(b.kompaniya_id)) || Number(b.kompaniya_id) <= 0 || !nomlar)
+          return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+        return reply('t2_esf_kod_ol_v1', await rpc(ctx.env, 't2_esf_kod_ol_v1', {
+          p_actor_id: actorId, p_kompaniya_id: Number(b.kompaniya_id), p_nomlar: nomlar,
+        }), 'ESF_KOD_OL_FAILED');
+      }
+      case 'esf-kod-saqla': {
+        const qatorlar = Array.isArray(b.qatorlar) ? b.qatorlar.slice(0, 500).map((q: Record<string, unknown>) => ({
+          nom: String(q?.nom ?? '').slice(0, 300), ikpu: q?.ikpu == null ? null : String(q.ikpu).slice(0, 32),
+          birlik_kodi: q?.birlik_kodi == null ? null : String(q.birlik_kodi).slice(0, 16),
+        })) : null;
+        if (!Number.isInteger(Number(b.kompaniya_id)) || Number(b.kompaniya_id) <= 0 || !qatorlar)
+          return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
+        return reply('t2_esf_kod_saqla_v1', await rpc(ctx.env, 't2_esf_kod_saqla_v1', {
+          p_actor_id: actorId, p_kompaniya_id: Number(b.kompaniya_id), p_qatorlar: qatorlar, p_operation_id: String(opId).slice(0, 64),
+        }), 'ESF_KOD_SAQLA_FAILED');
       }
       case 'forma3-esf-holat': {
         const holat = b.holat == null || b.holat === '' ? null : String(b.holat);

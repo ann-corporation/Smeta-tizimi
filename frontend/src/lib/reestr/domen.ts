@@ -49,7 +49,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     't2_rollup', 't2_kaskad', 't2_f2_ustamali', 't2_ilk_matn', 't2_qator_muhr', 't2_topilmaganlar',
   ],
   ijro: [
-    't2_akt', 't2_f2', 't2_forma3', 't2_aosr', 't2_nakopitelniy', 't2_fakt', 't2_foto', 't2_usta', 't2_lab', 't2_chizma',
+    't2_akt', 't2_f2', 't2_forma3', 't2_esf', 't2_aosr', 't2_nakopitelniy', 't2_fakt', 't2_foto', 't2_usta', 't2_lab', 't2_chizma',
     't2_sub', 't2_nazorat', 't2_imzochi', 't2_obyekt_imzochi', 't2_obyekt_imzochilar', 't2_kozgu', 't2_grafik', 't2_bajarilmadi',
     't2_qator_bajarilmadi', 't2_qator_holat', 't2_tekshiruv', 't2_primitiv', 't2_erp_sifat', 't2_ortiqcha', 't2_workbench', 't2_viborka_qabul_yoz',
     't2_qator_f2da', 't2_qoshilgan_tarixda', 't2_rs_hosila',
@@ -124,6 +124,9 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   norm_birlik: { domen: 'smeta', izoh: 'birlik normallashtirish' },
   norm_text: { domen: 'smeta', izoh: 'matn normallashtirish (katalog kaliti)' },
   t2_pto_nazorat_v1: { domen: 'ijro', izoh: 'PTO nazorat hisoboti: F-2 akt <-> reestr <-> fakt farqlari (faqat oqish)' },
+  t2_raqam_nazorat_v1: { domen: 'ijro', izoh: 'Raqamlar nazorati: F-2 akt raqamlari qog\'oz/reestr/qatorlar bilan (faqat oqish)' },
+  _t2_raqam_nazorat_hisob_v1: { domen: 'ijro', izoh: 'Raqamlar nazorati yadrosi (ichki, faqat oqish)' },
+  t2_raqam_hisob_izoh_v1: { domen: 'ijro', izoh: 'Akt hisob yoli: qatorlar -> kategoriya -> ustama -> QQS (faqat oqish)' },
   t2_aosr_remark_yoz_v1: { domen: 'tomonlar', izoh: 'АОСР remarki = tomon murojaati (t2_tomon_murojaat/hodisa) yozuvi; ijro jadvalini yozmaydi' },
   t2_obyekt_nk_v1: { domen: 'smeta', izoh: 'obyekt nakrutkasi (smeta podvalidan)' },
   t2_obyekt_doira_ok: { domen: 'loyiha', izoh: 'obyekt doirasi ruxsati - loyiha tekshiruvi' },

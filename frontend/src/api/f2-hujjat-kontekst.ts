@@ -5,9 +5,10 @@
 import { shartnomaLiniyaOl } from './t2-shartnoma-liniya';
 import { t2ObyektNakrutka, type NakrutkaKoeffitsientlar } from './t2-nakrutka';
 import { obyektPodvaliOqi, ustamaKontekstXatosi } from './t2-nakrutka-podval';
-import { obyektImzoNomlari, shartnomaImzoNomlari } from '../lib/obyekt-imzochi';
+import { obyektImzoNomlari, profildanImzoSukut, shartnomaImzoNomlari, shartnomaRahbarlari, profildanImzoOz, type ImzoOzProfil } from '../lib/obyekt-imzochi';
 import { obyektImzochilarOl } from './obyekt-imzochi';
-import { kompaniyaSozlamaOl, type KompaniyaSozlama } from './kompaniya-sozlama-yuklovchi';
+import { kompaniyaSozlamaOl, kompaniyaSozlamaYoz, type KompaniyaSozlama } from './kompaniya-sozlama-yuklovchi';
+import { imzoKontragentlarOl, imzoProfilOl } from './hujjat-imzo-manba';
 import { dizaynTozala, hujjatDizayniniOrnat, hujjatDizayniniSaqla, type ImzoNomlar } from '../lib/hujjat-yozuvchi';
 
 /**
@@ -24,6 +25,22 @@ export function kompaniyaDizayniniQoy(soz: Pick<KompaniyaSozlama, 'sozlamalar'> 
     hujjatDizayniniSaqla(d);   // brauzer: keyingi generatorlar localStorage dan o'qiydi
     hujjatDizayniniOrnat(d);   // Worker (localStorage yo'q): shu so'rov uchun modul holati — server dvigateli ham kompaniya dizaynini qo'llaydi
   }
+}
+
+const imzoSukutUruglandi = new Set<number>();
+/**
+ * `hujjat.imzo_tomonlari` hech qachon saqlanmagan bo'lsa — kompaniya profilidan (rahbar → tuzuvchi, bosh hisobchi → tekshiruvchi)
+ * olinadi: qaytariladi (shu hujjat uchun) va ruxsat bo'lsa bir marta jimgina saqlanadi. Saqlangan qiymat hech qachon o'zgarmaydi.
+ */
+export function imzoSukutUrugla(kompaniyaId: number, soz: Pick<KompaniyaSozlama, 'sozlamalar' | 'yozish_mumkin'> | null | undefined, oz: ImzoOzProfil | null): ImzoNomlar | null {
+  if (!soz) return null; // sozlama o'qilmadi — «hech qachon saqlanmagan» deb bo'lmaydi
+  if (soz.sozlamalar['hujjat.imzo_tomonlari']) return null; // yozuv bor (hatto tozalangan) — foydalanuvchi qarori, qayta urug'lanmaydi
+  const sukut = profildanImzoSukut(oz);
+  if (sukut && soz.yozish_mumkin && !imzoSukutUruglandi.has(kompaniyaId)) {
+    imzoSukutUruglandi.add(kompaniyaId);
+    void kompaniyaSozlamaYoz({ kompaniya_id: kompaniyaId, kalit: 'hujjat.imzo_tomonlari', qiymat: { ...sukut } }).catch(() => imzoSukutUruglandi.delete(kompaniyaId));
+  }
+  return sukut;
 }
 
 /** Faqat dizaynni sinxronlash (kontekstsiz eksport yo'llari uchun, masalan F2 tayyorlash). Xato — jim (joriy nusxa qoladi). */
@@ -47,9 +64,10 @@ export type F2HujjatKonteksti = { imzo: ImzoNomlar; shartnoma: string | null; na
  * F2 tayyorlash, F2 tarixi va oylik paket bir xil imzochilarni chiqaradi (bitta resolver: lib/obyekt-imzochi).
  */
 export async function f2HujjatKonteksti(kompaniyaId: number, obyektId: number): Promise<F2HujjatKonteksti> {
-  const [liniya, nk, imz, soz] = await Promise.all([
+  const [liniya, nk, imz, soz, profil] = await Promise.all([
     shartnomaLiniyaOl(kompaniyaId).catch(() => null), t2ObyektNakrutka(obyektId).catch(() => null),
     obyektImzochilarOl(kompaniyaId, obyektId).catch(() => null), kompaniyaSozlamaOl(kompaniyaId).catch(() => null),
+    imzoProfilOl(kompaniyaId),
   ]);
   let shartnoma: string | null = null;
   if (liniya?.ok) {
@@ -57,12 +75,20 @@ export async function f2HujjatKonteksti(kompaniyaId: number, obyektId: number): 
     const asosiy = liniya.natija.shartnomalar.find((s) => s.id === ob?.asosiy_shartnoma_id);
     shartnoma = asosiy ? `№ ${asosiy.raqam}${asosiy.nom ? ` — ${asosiy.nom}` : ''}` : null;
   }
+  /* Kontragentlar ro'yxati faqat shartnoma tomonining rahbari shartnomaning o'zida yozilmagan bo'lsa kerak. */
+  const rahbarsiz = !!liniya?.ok && liniya.natija.shartnomalar.some((s) => (s.asosiy || s.obyektlar.includes(obyektId)) && s.tomonlar.some((t) => !(typeof t.rekvizit?.rahbar === 'string' && t.rekvizit.rahbar.trim())));
+  const kontragentlar = rahbarsiz ? await imzoKontragentlarOl(kompaniyaId) : null;
   kompaniyaDizayniniQoy(soz);
-  const sukut = soz?.sozlamalar['hujjat.imzo_tomonlari']?.qiymat;
+  const oz = profildanImzoOz(profil);
+  const saqlangan = soz?.sozlamalar['hujjat.imzo_tomonlari']?.qiymat;
+  const sukut = saqlangan && typeof saqlangan === 'object' ? saqlangan as ImzoNomlar : imzoSukutUrugla(kompaniyaId, soz, oz);
+  const ozTomon = imz?.ok ? imz.natija.mening_tomonim : null;
   const imzo = obyektImzoNomlari({
     imzochilar: imz?.ok ? imz.natija.imzochilar : null,
     shartnoma: liniya?.ok ? shartnomaImzoNomlari(liniya.natija, obyektId) : null,
-    kompaniya: sukut && typeof sukut === 'object' ? sukut as ImzoNomlar : null,
+    rahbarlar: liniya?.ok ? shartnomaRahbarlari(liniya.natija, obyektId, kontragentlar) : null,
+    kompaniya: sukut,
+    oz, ozTomon,
   });
   // «Podval yo'q» va «o'qilmadi» farqlanadi: o'qish xatosi xato da (jim standartga tushilmaydi).
   const pod = nk?.ok ? await obyektPodvaliOqi(kompaniyaId, obyektId, nk.shartnoma_id ?? null, nk.nakrutka_podval_id ?? null) : null;

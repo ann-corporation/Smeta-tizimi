@@ -4,6 +4,8 @@ import { bosh, kalit, son, toliqUstunlar, xom } from './matn';
 import { sarlavhaBlokiniTop, tartibRaqamlariQatorimi, ustunXaritasi, type SarlavhaBloki } from './ustun';
 import { qoshimchaUstunlar, uchlikniMoslashtir } from './ustun-dalil';
 import { varaqProfili } from './profil';
+import { futerQatorimi } from './futer';
+import { omborHarakatiniTop } from './ombor-hisobot';
 import type {
   Dalil, Ish, Katak, KirishVaraq, Manzil, Resurs, UstunXaritasi, VaraqAnatomiyasi, VaraqRoli,
 } from './turlar';
@@ -151,6 +153,28 @@ function normaUstuniniMalumotdanTop(rows: readonly Katak[][], u: UstunXaritasi):
   if (namuna < 5 || mos / namuna < 0.8) return null;
   return { ustun: c, izoh: `norma ustuni sarlavhasiz, ma'lumotdan isbotlandi: ${mos}/${namuna} resursda miqdor = ish hajmi × norma` };
 }
+/**
+ * Ekspert narx protokoli («на ед. измерения» | «ОБЩАЯ», alohida «цена» ustuni yo'q): «на ед. измерения» ustuni
+ * norma emas, birlik NARXI — summa ustuni (ОБЩАЯ) bilan yonma-yon va ma'lumot isbotlaydi:
+ * resurs summasi = shu ustun × tegishli ish miqdori. Faqat isbot bilan (kamida 3 qator, ≥ 80 %); aks holda null.
+ */
+function birlikNarxiUstuniniTop(malumot: readonly Katak[][], u: UstunXaritasi): string | null {
+  if (u.hajmBirlikka < 0 || u.summa !== u.hajmBirlikka + 1 || u.hajmLoyiha < 0 || u.hajmLoyiha === u.hajmBirlikka) return null;
+  let ishMiqdori: number | null = null;
+  let sinalgan = 0, mos = 0;
+  for (const row of malumot) {
+    const t = ol(row, u.tartib);
+    if (butunTartib(t)) { ishMiqdori = son(ol(row, u.hajmLoyiha)); continue; }
+    if (!ichkiTartib(t) || ishMiqdori == null) continue;
+    const h = son(ol(row, u.hajmBirlikka)), s = son(ol(row, u.summa));
+    if (h == null || s == null || h === 0 || s === 0) continue;
+    sinalgan++;
+    if (Math.abs(h * ishMiqdori - s) <= Math.max(0.51, Math.abs(s) * 0.005)) mos++;
+  }
+  if (sinalgan < 3 || mos / sinalgan < 0.8) return null;
+  return `«на ед. измерения» ustuni birlik narxi: ${mos}/${sinalgan} resursda ustun × ish miqdori = summa (miqdor ustuni emas)`;
+}
+
 function matnYoki(row: readonly Katak[], i: number): string | null {
   const t = xom(ol(row, i));
   return t || null;
@@ -323,6 +347,19 @@ export type AnatomiyaOpsiya = { ustunlar?: Partial<Omit<UstunXaritasi, 'sarlavha
 
 export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshId = 1, opsiya: AnatomiyaOpsiya = {}): VaraqAnatomiyasi {
   const rows = varaq.rows;
+  // Ombor harakati hisoboti (qoldiq | kirim | chiqim | qoldiq) smeta emas: resurs deb o'qilsa kirim summasi smeta bo'lib qoladi.
+  const ombor = omborHarakatiniTop(rows);
+  if (ombor) {
+    return {
+      fayl, varaq: varaq.nom, rol: 'bosh', ustunlar: null,
+      rolDalil: [{ qoida: 'ombor_harakat_hisoboti', ishonch: 'yuqori', izoh: `${ombor.qator}-qatorda ustun guruhlari: ${ombor.guruhlar.join(' | ')}` }],
+      titul: [], sarlavhalar: [], ishlar: [], vedomost: [], jamilar: [],
+      review: [{
+        kod: 'ombor_harakat_hisoboti', bloklovchi: true, manzil: { fayl, varaq: varaq.nom, qator: ombor.qator },
+        izoh: `"${varaq.nom}" varag'i omborxona/kassa harakati hisoboti (boshlang'ich qoldiq, kirim, chiqim, oxirgi qoldiq ustunlari) — bu smeta emas, shuning uchun o'qilmadi. Smeta o'rniga shu hisobotni yuklash kirim summalarini smeta resursi qilib yuboradi.`,
+      }],
+    };
+  }
   let blok = sarlavhaBlokiniTop(rows);
   const sarlavhasiz = blok ? null : sarlavhasizResBloki(rows);
   if (sarlavhasiz) blok = sarlavhasiz.blok;
@@ -382,7 +419,12 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
       u.hajmLoyiha = m.uchlik.hajm; u.narx = m.uchlik.narx; u.summa = m.uchlik.summa;
     }
     rolDalil.push({ qoida: `ustunlar:${m.qoida}`, ishonch: m.ishonch, izoh: m.izoh });
-    const nb = normaUstuniniMalumotdanTop(rows.slice(u.malumotBoshi, u.malumotBoshi + 3000), u);
+    const birlikNarxi = u.narx < 0 ? birlikNarxiUstuniniTop(rows.slice(u.malumotBoshi, u.malumotBoshi + 3000), u) : null;
+    if (birlikNarxi) {
+      u.narx = u.hajmBirlikka; u.hajmBirlikka = -1; band.add(u.narx);
+      rolDalil.push({ qoida: 'ustunlar:birlik_narxi_kontekst', ishonch: 'yuqori', izoh: birlikNarxi });
+    }
+    const nb = birlikNarxi ? null : normaUstuniniMalumotdanTop(rows.slice(u.malumotBoshi, u.malumotBoshi + 3000), u);
     if (nb) {
       u.hajmBirlikka = nb.ustun;
       ishHajmiNormaUstunida = true;
@@ -466,6 +508,57 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
   let joriyIsh: Ish | null = null;
   let vedomostRejimi = rol === 'res';
   let guruh: string | null = null;
+
+  /** QQS / ustama futeri: shifrsiz, miqdorsiz, birligi bo'sh yoki «СУМ» qator (qarang futer.ts). */
+  const futerShakli = (row: readonly Katak[]): boolean => futerQatorimi({
+    nom: xom(ol(row, u.nom)) || null,
+    kod: xom(ol(row, u.shifr)) || null,
+    birlik: xom(ol(row, u.birlik)) || null,
+    miqdorBor: [u.hajmBirlikka, u.hajmLoyiha].some((c) => c >= 0 && son(row[c]) != null),
+    tartibRaqam: butunTartib(ol(row, u.tartib)) || ichkiTartib(ol(row, u.tartib)),
+  });
+  const futerQiymati = (row: readonly Katak[], r: number) => {
+    const belgilangan = son(ol(row, u.summa));
+    const raqamli = row.flatMap((cell, ustun) => ustun >= Math.max(0, u.narx) && typeof cell === 'number' && Number.isFinite(cell) ? [{ qiymat: cell, ustun }] : []);
+    const q = belgilangan != null ? { qiymat: belgilangan, ustun: u.summa } : raqamli.length === 1 ? raqamli[0] : { qiymat: null, ustun: u.summa };
+    (natija.podvalSatrlar ??= []).push({ xom: xom(ol(row, u.nom)), qiymat: q.qiymat, manzil: manzil(r, q.ustun) });
+  };
+  /**
+   * Tartib raqami bor, nomi «ИТОГО …» bilan boshlanadigan qator jami emas, ro'yxat qatori bo'lishi mumkin
+   * (ekspert protokoli: «1 | ИТОГО ОСНОВНАЯ ЗАРПЛАТА (ГОНОРАР) | сум | … | 12 605 957 408», keyin «2 | Отчисление 12%»,
+   * keyin haqiqiy «ИТОГО ПО ТРУДОВЫМ РЕСУРСАМ» tartibsiz). Isbot: shu qator + undan keyingi tartibli qatorlar yig'indisi
+   * keyingi tartibsiz jamiga teng VA oldingi qatorlar yig'indisi shu qator summasiga teng EMAS (ya'ni u oraliq jami emas).
+   * Isbot bo'lmasa — avvalgidek jami. Qator tashlanmaydi.
+   */
+  const nomerliJamiResursmi = (row: readonly Katak[], r: number, nomK: string): boolean => {
+    if (!JAMI.test(nomK) || !butunTartib(ol(row, u.tartib))) return false;
+    const s0 = son(ol(row, u.summa));
+    if (s0 == null || u.summa < 0) return false;
+    const tol = (x: number) => Math.max(0.5, Math.abs(x) * 1e-4);
+    let oldingi = 0;
+    for (let k = r - 1; k >= u.malumotBoshi && k > r - 400; k--) {
+      const rk = rows[k] ?? [];
+      if (!toliqUstunlar(rk).length) continue;
+      if (JAMI.test(kalit(ol(rk, u.nom))) || JAMI.test(kalit(rk[toliqUstunlar(rk)[0]]))) break;
+      const sk = son(ol(rk, u.summa));
+      if (sk != null && (butunTartib(ol(rk, u.tartib)) || ichkiTartib(ol(rk, u.tartib)))) oldingi += sk;
+    }
+    if (oldingi !== 0 && Math.abs(oldingi - s0) <= tol(s0)) return false;
+    let yigindi = s0;
+    for (let k = r + 1; k < rows.length && k < r + 400; k++) {
+      const rk = rows[k] ?? [];
+      const t = toliqUstunlar(rk);
+      if (!t.length) continue;
+      const tk = ol(rk, u.tartib);
+      const sk = son(ol(rk, u.summa));
+      if (JAMI.test(kalit(ol(rk, u.nom))) || JAMI.test(kalit(rk[t[0]]))) {
+        if (butunTartib(tk)) { if (sk != null) yigindi += sk; continue; } // yana tartibli «ИТОГО …» qator — u ham ro'yxat qatori
+        return sk != null && Math.abs(yigindi - sk) <= tol(sk);            // tartibsiz — haqiqiy jami
+      }
+      if (sk != null && (butunTartib(tk) || ichkiTartib(tk))) yigindi += sk;
+    }
+    return false;
+  };
 
   const resursOl = (row: readonly Katak[], r: number, vedomost: boolean, marker?: string | null): Resurs => {
     const e = son(ol(row, u.hajmBirlikka));
@@ -620,7 +713,7 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
     }
 
     const nomK = kalit(ol(row, u.nom));
-    if (JAMI.test(bk) || JAMI.test(nomK) || HISOB_QATORI.test(bk)) {
+    if ((JAMI.test(bk) || JAMI.test(nomK) || HISOB_QATORI.test(bk)) && !nomerliJamiResursmi(row, r, nomK)) {
       const jamiMatn = JAMI.test(bk) ? birinchiMatn : xom(ol(row, u.nom));
       const jamiQiymat = jamiQiymatiniOl(row, r);
       natija.jamilar.push({ xom: jamiMatn, qiymat: jamiQiymat.qiymat, manzil: manzil(r, jamiQiymat.ustun) });
@@ -639,6 +732,7 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
       review('f2_podval_qatori', 'F2 hisob/podval satri; ish-resurs moslashiga qo‘shilmadi, manba faylda saqlandi', r);
       continue;
     }
+    if (rol === 'lrv' && !texnik && futerShakli(row)) { futerQiymati(row, r); continue; }
     // Ish ro'yxati tagidagi nomsiz, faqat sonlardan iborat yig'indi satri (ЧЕЛ | МАШ | МАТ | ОБ kategoriya jamlari) —
     // ma'lumot emas; «tanilmagan qator» ogohlantirishi bermaydi.
     if (rol === 'lrv' && !vedomostRejimi && bosh(ol(row, u.tartib)) && toliq.every((i) => typeof row[i] === 'number')) {
@@ -703,6 +797,8 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
         natija.jamilar.push({ xom: 'ИТОГО (yozuvsiz, birlik СУМ)', qiymat: jq.qiymat, manzil: manzil(r, jq.ustun) });
         continue;
       }
+      // QQS / ustama futeri (НДС 12%, ТРАНСПОРТНЫЕ УСЛУГИ=5% …) resurs EMAS: resurs jamini shishiradi. Qator saqlanadi (podvalSatrlar).
+      if (nomBor && futerShakli(row)) { futerQiymati(row, r); continue; }
       if ((butunTartib(tartibKatak) && nomBor) || tartibsiz) natija.vedomost.push(resursOl(row, r, true));
       else if (toliq.length <= 2 && !toliq.some((i) => son(row[i]) != null && typeof row[i] === 'number')) guruh = birinchiMatn;
       else review('noaniq_qator', `vedomost ichida tanilmagan qator: "${birinchiMatn.slice(0, 60)}"`, r);
@@ -801,6 +897,22 @@ export function varaqniTahlilQil(fayl: string, varaq: KirishVaraq, sarlavhaBoshI
     review('noaniq_qator', `tanilmagan qator: "${birinchiMatn.slice(0, 60)}"`, r);
   }
 
+  // Ikkinchi narx ustuni (qo'lda to'ldirilgan «Цена подрядчика», «Стоимость … за ед.»): chop etilgan smeta narxi har doim ustun;
+  // boshqa ustun qiymati farq qilsa jim qolmaydi — ko'rinadigan izoh (yaxlitlash shovqini hisobga olinmaydi).
+  if (u.narx >= 0 && natija.qoshimchaUstunlar?.length) {
+    for (const q of natija.qoshimchaUstunlar.filter((x) => /ЦЕНА|NARX|БАҲО|ЗА ЕД|СТОИМОСТЬ.*\bЕД/.test(x.sarlavha) && !/ОБЩ|ВСЕГО|СУММ/.test(x.sarlavha))) {
+      let n = 0, birinchi = -1;
+      for (let r = u.malumotBoshi; r < rows.length; r++) {
+        const a = typeof rows[r]?.[u.narx] === 'number' ? (rows[r][u.narx] as number) : null;
+        const b = typeof rows[r]?.[q.ustun] === 'number' ? (rows[r][q.ustun] as number) : null;
+        if (a == null || b == null || Math.abs(a - b) <= Math.max(1, Math.abs(a) * 1e-4)) continue;
+        n++; if (birinchi < 0) birinchi = r;
+      }
+      if (n > 0) {
+        review('narx_ustun_farqi', `«${q.sarlavha.slice(0, 40)}» (${q.ustun + 1}-ustun) narxi ${n} qatorda chop etilgan smeta narxidan (${u.narx + 1}-ustun) farq qiladi (birinchisi: ${rows[birinchi][u.narx]} ≠ ${rows[birinchi][q.ustun]}); smeta narxi olindi, boshqa ustun e'tiborga olinmadi`, birinchi);
+      }
+    }
+  }
   natija.sarlavhalar = iq.sarlavhalar.filter((s) => !natija.titul.includes(s));
   if (rol === 'lrv' && !natija.ishlar.length) review('ish_yoq', 'LRV sarlavhasi bor, lekin birorta ish qatori topilmadi');
   return natija;

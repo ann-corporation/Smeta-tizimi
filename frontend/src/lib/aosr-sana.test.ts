@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aosrSanaXatosi, bugunToshkent } from './aosr-sana';
+import { aosrSanaXatosi, bugunToshkent, bugungiOyToshkent } from './aosr-sana';
 
 describe('АОСР sana qoidasi (trigger bilan bir xil)', () => {
   const bugun = '2026-12-08';
@@ -23,5 +23,13 @@ describe('АОСР sana qoidasi (trigger bilan bir xil)', () => {
     expect(aosrSanaXatosi({ sana: '2026-03-01T19:00:00.000Z' }, bugun)).toBeNull();
     expect(bugunToshkent(new Date('2026-12-08T20:30:00Z'))).toBe('2026-12-09');
     expect(bugunToshkent(new Date('2026-12-08T10:00:00Z'))).toBe('2026-12-08');
+  });
+});
+
+describe('Toshkent oyi/kuni (UTC emas)', () => {
+  it('UTC da oy oxiri, Toshkentda yangi oy boshi', () => {
+    const d = new Date('2026-12-31T20:30:00Z');
+    expect(bugunToshkent(d)).toBe('2027-01-01');
+    expect(bugungiOyToshkent(d)).toBe('2027-01');
   });
 });

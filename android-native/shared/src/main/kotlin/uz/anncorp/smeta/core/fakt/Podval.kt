@@ -1,5 +1,6 @@
 package uz.anncorp.smeta.core.fakt
 
+import java.math.BigDecimal
 import uz.anncorp.smeta.core.fakt.PodvalTexts.Koef
 
 /*
@@ -14,10 +15,10 @@ import uz.anncorp.smeta.core.fakt.PodvalTexts.Koef
 const val NDS_SUKUT_FOIZ = 12.0
 
 /** VAT amount = ROUND(base x rate/100, 2); unknown base or rate -> null. */
-fun qqsSumma(asos: Double?, foiz: Double?): Double? = if (asos == null || foiz == null || !asos.isFinite() || !foiz.isFinite()) null else yaxlit2(asos * foiz / 100)
+fun qqsSumma(asos: Double?, foiz: Double?): Double? = if (asos == null || foiz == null || !asos.isFinite() || !foiz.isFinite()) null else foiz2(asos, foiz)
 
 /** With VAT = base + ROUND(base x rate/100, 2). */
-fun qqsBilan(asos: Double?, foiz: Double?): Double? { val q = qqsSumma(asos, foiz); return if (q == null || asos == null) null else yaxlit2(asos + q) }
+fun qqsBilan(asos: Double?, foiz: Double?): Double? { val q = qqsSumma(asos, foiz); return if (q == null || asos == null) null else yaxlit2(qosh(asos, q)) }
 
 /** A valid rate (0 <= rate < 100) or null. */
 fun ndsFoizTozala(x: Double?): Double? = if (x != null && x.isFinite() && x >= 0 && x < 100) x else null
@@ -113,30 +114,33 @@ class PodvalRejim(
 
 /** The ONE cascade evaluator. No category sum -> 0 so'm (not a percent). */
 fun podvalBahola(p: Podval, s: Map<Kat, Double>, r: PodvalRejim = PodvalRejim()): PodvalNatija {
-    val yax: (Double) -> Double = if (r.yaxlit) ::yaxlit2 else { v -> v }
-    val qiymat = LinkedHashMap<String, Double?>()
+    // Every step is EXACT decimal (BigDecimal): a percentage row = ROUND(base x percent / 100, 2) without float error; the transport base subtraction is exact too.
+    val yax: (BigDecimal) -> BigDecimal = if (r.yaxlit) { v -> tiyin(v) } else { v -> v }
+    val qa = LinkedHashMap<String, BigDecimal?>()
     val nomalum = ArrayList<String>()
-    fun had(h: PodvalHad): Double? {
-        val v = when (h) { is KatHad -> s[h.kat] ?: 0.0; is QatorHad -> qiymat[h.qator] }
-        return if (v == null) null else v * h.k
+    fun had(h: PodvalHad): BigDecimal? {
+        val v = when (h) { is KatHad -> (s[h.kat] ?: 0.0).let { if (it.isFinite()) bd(it) else null }; is QatorHad -> qa[h.qator] }
+        return if (v == null) null else if (h.k == 1.0) v else v.multiply(bd(h.k))
     }
-    fun yig(b: List<PodvalHad>?): Double? { var t = 0.0; for (h in b.orEmpty()) { val v = had(h) ?: return null; t += v }; return t }
+    fun yig(b: List<PodvalHad>?): BigDecimal? { var t = BigDecimal.ZERO; for (h in b.orEmpty()) { val v = had(h) ?: return null; t = t.add(v) }; return t }
     for (q in p.qatorlar) {
-        var v: Double?
+        var v: BigDecimal?
         when (q.tur) {
-            PodvalTur.Summa -> v = if (r.summaQosh) (q.summa?.let { yax(it) }) else 0.0
+            PodvalTur.Summa -> v = if (r.summaQosh) (q.summa?.takeIf { it.isFinite() }?.let { yax(bd(it)) }) else BigDecimal.ZERO
             PodvalTur.Jami -> { val b = yig(q.baza); v = if (b == null) null else yax(b) }
             PodvalTur.Foiz -> {
                 // Base exactly 0 -> 0 even with an unknown percentage (mathematically exact, not a guess).
                 val b = yig(q.baza)
                 val f = q.foiz?.takeIf { it.isFinite() }
-                v = if (b == null) null else if (b == 0.0) 0.0 else if (f == null) null else yax(b * f / 100)
+                v = if (b == null) null else if (b.signum() == 0) BigDecimal.ZERO else if (f == null) null else yax(b.multiply(bd(f)).movePointLeft(2))
             }
         }
-        if (r.almashtir != null && r.almashtir.containsKey(q.kod)) v = r.almashtir[q.kod]
-        qiymat[q.kod] = v
+        if (r.almashtir != null && r.almashtir.containsKey(q.kod)) v = r.almashtir[q.kod]?.takeIf { it.isFinite() }?.let { bd(it) }
+        qa[q.kod] = v
         if (v == null) nomalum.add(q.kod)
     }
+    val qiymat = LinkedHashMap<String, Double?>()
+    for ((kod, v) in qa) qiymat[kod] = v?.toDouble()?.let { if (it == 0.0) 0.0 else it }
     val vsegoKod = podvalVsegoKodi(p) ?: ""
     if (vsegoKod.isEmpty()) nomalum.add("vsego")
     return PodvalNatija(qiymat, if (vsegoKod.isNotEmpty()) qiymat[vsegoKod] else null, vsegoKod, nomalum)

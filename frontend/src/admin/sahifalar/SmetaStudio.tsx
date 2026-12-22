@@ -10,6 +10,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { t } from '../../i18n/til';
 import { RemoteNormCatalog } from '../../lib/catalog-extraction/norm-remote';
 import { NormLibraryCatalog, type StudioNormCatalog } from '../../lib/catalog-extraction/norm-library';
+import type { NormWork } from '../../lib/catalog-extraction/norm-catalog';
+import type { NormDetail } from '../../lib/catalog-extraction/norm-remote';
 import { emptyDoc } from '../../lib/smeta-studio/model';
 import { dispatch, historyOf, redo, undo, type History, type StudioCommand } from '../../lib/smeta-studio/commands';
 import { calcDoc } from '../../lib/smeta-studio/calc';
@@ -32,9 +34,11 @@ import { saveToServer } from '../../lib/smeta-studio/server-save';
 import { SmetaDocumentPanel } from '../../components/smeta-studio-pro/SmetaDocumentPanel';
 import { studioPanelLabels } from '../../components/smeta-studio-pro/studioPanelLabels';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { withPriceMemory } from '../../lib/smeta-studio/price-memory';
 import { narxKatalogi, type PriceCatalog } from '../../lib/narx-katalog/price-remote';
 import { indeksniTayyorla } from '../../lib/smeta-studio/resource-match';
-import { HUDUD_KALIT, lsGet, lsSet, unitTextOf } from './studio-sozlama';
+import { HUDUD_KALIT, hududTanlovKalit, lsGet, lsSet, obyektHududiStandart, unitTextOf } from './studio-sozlama';
+import { obyektHududOl } from '../../api/t2-narx-dalil';
 import { KoeffitsientlarPaneli, NarxlashBosqichi, ResBosqichi } from './StudioBosqichlar';
 import { MateriallarPaneli } from './StudioMateriallar';
 import { SmetaAiChat } from './SmetaAiChat';
@@ -120,11 +124,27 @@ export default function SmetaStudio() {
   const doc = hist.present;
   const saveAction=useRef(serverga);saveAction.current=serverga;
   currentDraft.current = { id: doc.draftId, edits: doc.edits, snapshot:doc };
-  const hisob = useMemo(() => calcDoc(doc), [doc]);
-  const [narxKat, setNarxKat] = useState<PriceCatalog | null>(null);
+  const hisob = useMemo(() => calcDoc(doc), [doc]);  const [narxKat, setNarxKat] = useState<PriceCatalog | null>(null);
   // The AI estimator is the default entry: describe the work in words; the catalogue stays one click away.
   const [hudud, setHududState] = useState<string>(() => lsGet(HUDUD_KALIT) ?? '');
-  const setHudud = (v: string) => { setHududState(v); lsSet(HUDUD_KALIT, v); };
+  const [hududObyektdan, setHududObyektdan] = useState(false);
+ /* Foydalanuvchi tanlovi (yoki AI agent) shu qoralama uchun eslab qolinadi; obyekt hududi esa faqat standart qiymat. */
+ const setHudud = (v: string) => { setHududState(v); lsSet(HUDUD_KALIT, v); lsSet(hududTanlovKalit(doc.draftId), '1'); setHududObyektdan(false); };
+ const docNow = useRef(doc); docNow.current = doc;
+ const hududNomi = useMemo(() => { if (!hudud || !narxKat) return null; const i = narxKat.dict.hududKalit.indexOf(hudud); return i >= 0 ? narxKat.dict.hudud[i] : null; }, [hudud, narxKat]);
+ useEffect(() => {
+  const objectId = doc.context.objectId; setHududObyektdan(false);
+  if (!objectId || !narxKat || lsGet(hududTanlovKalit(doc.draftId))) return undefined;
+  let alive = true;
+  void obyektHududOl(objectId).then(r => {
+   if (!alive) return;
+   const known = new Set(narxKat.dict.hududKalit.filter((k): k is string => !!k));
+   const hasPrices = Object.values(docNow.current.occurrences).some(o => Object.values(o.overrides).some(ov => ov?.price));
+   const pick = obyektHududiStandart({ objectHudud: r?.hudud, known, chosenForDraft: !!lsGet(hududTanlovKalit(doc.draftId)), hasPrices });
+   if (pick) { setHududState(pick); setHududObyektdan(true); }
+  }).catch(() => {});
+  return () => { alive = false; };
+ }, [doc.context.objectId, doc.draftId, narxKat]);
   const unitText = useMemo(() => unitTextOf(katalog), [katalog]);
   const qKesim = useMemo(() => qoralamaKesimi(doc, hisob, unitText), [doc, hisob, unitText]);
   useStudioKontekst(doc, hisob, unitText, joriyId ?? null);
@@ -324,6 +344,35 @@ export default function SmetaStudio() {
   function openWork(id:string) {setCatalogOpen(false);setInspectorTab('work');setInspectorOpen(true);setFocusWorkId(id);setRevealToken(v=>v+1);}
   /** Klaviatura bilan qatorlar orasida yurish: faqat tanlaydi, katalogni yopmaydi va inspektorni ochmaydi. */
   function selectWork(id:string) {setFocusWorkId(id);}
+  /** Katalog ishini smetaga qo‘shishning YAGONA yo‘li (KatalogPanel va tezkor kiritish): yangi qator id si yoki null. */
+  function addCatalogWork(work:NormWork,detail:NormDetail,quantity:string):string|null {
+    if(!katalog)return null;
+    try {
+              if (!detail.recipeCount) throw new Error('Resurs retsepti yo‘q — ishni smetaga qo‘shib bo‘lmaydi.');
+              const tableLabel = katalog.tableLabel(work.id);
+              const snap = snapshotWork(katalog, detail.work.id, katalog.manifest.revision, tableLabel);
+              const target=nishon && doc.sections[nishon] ? nishon : doc.rootOrder.find(id=>doc.sections[id]) ?? null;
+              const sectionId=target ?? uid();
+              const newId=uid();
+              const add:StudioCommand={ type: 'ADD_OCCURRENCE', occurrenceId: newId, sectionId, source: snap.source, recipe: snap.recipe,
+                quantity: quantity.trim() || null, basis: catalogueBasis(katalog, work.unitCode) };
+              const plain:StudioCommand=target ? add : {type:'BATCH',label:t('Birinchi ishni qo‘shish'),commands:[{type:'ADD_SECTION',sectionId,parentId:null,name:t('Asosiy ishlar')},add]};
+              /* Narx xotirasi: shu smetada bir xil resursga allaqachon tanlangan narx bir qadamda qo‘yiladi. */
+              const mem=withPriceMemory(doc,plain,[newId],t('Ish qo‘shildi'));
+              const ok=amal(mem.command);
+              if(ok && mem.applied) setLastAction(t('Narx: shu smetadan — {n} ta resurs',{n:mem.applied}));
+              else if(ok && mem.conflicts) setLastAction(t('Ba’zi resurslarda ikki xil narx bor — Narxlash bo‘limida tanlang.'));
+              if(ok) {setNishon(sectionId);setBosqich('lrv');}
+              return ok ? newId : null;
+    } catch (e) { setXato(xatoMatni(e)); return null; }
+  }
+  const addWorkRef=useRef(addCatalogWork);addWorkRef.current=addCatalogWork;
+  /** Tezkor kiritish: resurslarni yuklab, so‘ng eng yangi holat bilan qo‘shadi (await oralig‘ida holat eskirmasin). */
+  async function quickAdd(work:NormWork) {
+    if(!katalog)return null;
+    await katalog.load(work.id);
+    return addWorkRef.current(work,katalog.detail(work.id,0),'');
+  }
   const selectedWorkId=focusWorkId && doc.occurrences[focusWorkId] ? focusWorkId : Object.values(doc.occurrences)[0]?.id ?? null;
   function deskAction(action:DeskAction) {
     if(action==='save'){void serverga();return;}
@@ -363,7 +412,7 @@ export default function SmetaStudio() {
     <KoeffitsientlarPaneli doc={doc} command={amal} kompaniyaId={joriyId ?? null} agentOnly/>
     <header className="studio-desk-header">
       <div className="studio-brand"><span className="studio-brand-icon" aria-hidden="true" />
-        <div><h1 className="fz-pagehead__title">{t('Smeta Studio')}</h1><p className="studio-doc-title"><strong>{doc.context.title || t('Yangi smeta')}</strong><span className="fz-stamp fz-stamp--draft">{t('Qoralama')}</span></p></div></div>
+        <div><h1 className="fz-pagehead__title">{t('Smeta Studio')}</h1><p className="studio-doc-title"><strong>{doc.context.title || t('Yangi smeta')}</strong><span className="fz-stamp fz-stamp--draft">{t('Qoralama')}</span>{hududNomi && <button type="button" className="fz-stamp" title={t('Narx hududi — o‘zgartirish uchun bosing')} onClick={()=>setBosqich('narx')}>{t('Hudud')}: {hududNomi}{hududObyektdan ? ` · ${t('obyektdan')}` : ''}</button>}</p></div></div>
       <div className="studio-desk-actions">
         <button className="fz-btn fz-btn--sm" aria-label={t('Bekor qilish')} disabled={!hist.past.length} onClick={()=>setHist(undo)} title={t('Ctrl+Z')}><Undo2 aria-hidden="true"/> {t('Bekor qilish')}</button>
         <button className="fz-btn fz-btn--sm" aria-label={t('Qaytarish')} disabled={!hist.future.length} onClick={()=>setHist(redo)} title={t('Ctrl+Y')}><Redo2 aria-hidden="true"/> {t('Qaytarish')}</button>
@@ -428,20 +477,7 @@ export default function SmetaStudio() {
         {katalogHolat === 'yoq' && <p className="text-warn">{t('Platforma normativ katalogi hali yuklanmagan.')}</p>}
         {katalogHolat === 'xato' && <p className="text-danger">{t('Katalog ochilmadi. Sahifani yangilab qayta urinib ko‘ring.')}</p>}
         {katalog && <KatalogPanel key={`${catalogSource}:${katalog.manifest.revision}`} katalog={katalog} commandError={xato} nishon={nishon ? doc.sections[nishon]?.name ?? null : null}
-          onAdd={(work, detail, quantity) => {
-            try {
-              if (!detail.recipeCount) throw new Error('Resurs retsepti yo‘q — ishni smetaga qo‘shib bo‘lmaydi.');
-              const tableLabel = katalog.tableLabel(work.id);
-              const snap = snapshotWork(katalog, detail.work.id, katalog.manifest.revision, tableLabel);
-              const target=nishon && doc.sections[nishon] ? nishon : doc.rootOrder.find(id=>doc.sections[id]) ?? null;
-              const sectionId=target ?? uid();
-              const add:StudioCommand={ type: 'ADD_OCCURRENCE', occurrenceId: uid(), sectionId, source: snap.source, recipe: snap.recipe,
-                quantity: quantity.trim() || null, basis: catalogueBasis(katalog, work.unitCode) };
-              const ok=amal(target ? add : {type:'BATCH',label:t('Birinchi ishni qo‘shish'),commands:[{type:'ADD_SECTION',sectionId,parentId:null,name:t('Asosiy ishlar')},add]});
-              if(ok) {setNishon(sectionId);setBosqich('lrv');}
-              return ok;
-            } catch (e) { setXato(xatoMatni(e)); return false; }
-          }} />}
+          onAdd={(work, detail, quantity) => addCatalogWork(work, detail, quantity) != null} />}
 
         </div>
       </section>
@@ -463,7 +499,7 @@ export default function SmetaStudio() {
           <div hidden={workspaceView!=='editor' || reviewOpen || bosqich!=='lrv'}>
             {advanced && <DraftAnatomy doc={doc} calculation={hisob} unitText={unitText}/>}
             <div className="studio-lrv-bar"><div className="studio-seg"><button aria-pressed={worksheet} onClick={()=>setWorksheet(true)}>{t('Jadval')}</button><button aria-pressed={!worksheet} onClick={()=>setWorksheet(false)}>{t('Tarkib va bo‘limlar')}</button></div><button className="fz-btn fz-btn--sm" style={{marginLeft:'auto'}} onClick={()=>{setCatalogOpen(true);setInspectorOpen(false);setPanels(3);setBosqich('lrv');}}><Plus aria-hidden="true"/>{t('Ish qo‘shish')}</button></div>
-            {worksheet && <WorkSheet docked unitText={unitText} activeWorkId={selectedWorkId} revealToken={revealToken} doc={doc} calculation={hisob} command={amal} onWork={openWork} onSelect={selectWork} renderDetails={()=>null}/>}
+            {worksheet && <WorkSheet docked unitText={unitText} activeWorkId={selectedWorkId} revealToken={revealToken} doc={doc} calculation={hisob} command={amal} onWork={openWork} onSelect={selectWork} renderDetails={()=>null} quickCatalog={katalog} onQuickAdd={quickAdd} clipboardCompany={joriyId ?? null}/>}
         <div hidden={worksheet} className="studio-docview">
         <SmetaDocumentPanel focusWorkId={focusWorkId} renderWorkDetails={id => {
           const shifr = doc.occurrences[id]?.source.code;

@@ -12,6 +12,7 @@
  *   I — qator turi (rz/bl/rs/mat) LRV_PLUS kabi: hujjat F2 importga qaytib yuklansa aniq o'qiladi.
  * hammasi o'zi qayta hisoblanadi. Narxsiz resurs (ongli tanlov) — summa bo'sh va jami bo'sh (H7: NULL ≠ 0).
  */
+import { kopN, qatorSumma, qosh as qoshA } from './hisob-yadro/yaxlit';
 import type { F2Bolim, F2Qator } from './f2-tayyor';
 import { RANG_TARTIB, RasmiyVaraq, hujjatFaylNomi, rasmiyKitob, summaSozBilan, yaxlit2, type ImzoNomlar, type ImzoTomon, type QatorRangi, type RangMavzusi, type Qiymat, type RasmiyUstun } from './hujjat-yozuvchi';
 import { davrMatni } from './nakopitelniy-vedomost-export';
@@ -128,7 +129,7 @@ export function davrSozBilan(davr: string): string {
 /** Hujjat nomi — imzolangan Ф-2 muqovasi bilan bir xil («АКТ О ПРИЁМКЕ ВЫПОЛНЕННЫХ РАБОТ (Форма № 02)»). */
 export const F2_SARLAVHA = 'АКТ О ПРИЁМКЕ ВЫПОЛНЕННЫХ РАБОТ';
 
-const yaxlit6 = (x: number) => Math.round(x * 1e6) / 1e6;
+const yaxlit6 = (x: number) => kopN(x, 1, 6); // aniq, yarmi noldan uzoqqa (SQL round(x, 6))
 
 /** Ф-2 hujjati: `bolimlar` — F2 tayyorlash daraxti, `qatorlar` — shu aktga tanlangan qatorlar (f2Qatorlar natijasi). */
 export function f2Hujjat(bolimlar: readonly F2Bolim[], qatorlar: readonly F2Qator[], o: F2HujjatOpsiya): { bytes: Uint8Array; faylNomi: string; jami: number | null; yacheykalar: number } {
@@ -209,9 +210,6 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
     const narxBor = !x.narxsiz && x.narx != null;
     /* Summa narxsiz ham ma'lum bo'lishi mumkin (sertifikatlangan summa, yaxlit М/К) — yadro va server uni sanaydi, hujjat ham. */
     const summaBor = !x.narxsiz && x.summa != null;
-    const hisob = narxBor ? yaxlit2(x.hajm * (x.narx as number)) : null;
-    // Hujjat summasi qo'lda o'zgartirilgan (ARIFMETIKA), narxsiz ma'lum summa yoki hajm noma'lum — qiymat yoziladi.
-    const summaQiymat = summaBor && (!narxBor || hajmNomalum || Math.abs((x.summa as number) - (hisob as number)) > 0.005);
     const ishgaBogliq = !hajmNomalum && ishQator != null && amaldagiSarf == null && norma != null && norma > 0 && x.ogoh !== 'RESURS_CHEGARA';
     /* Ongli narxsiz (masalan «затраты труда машинистов» — mashina narxi ichida, alohida to'lanmaydi): summa yo'q,
      * lekin bu MA'LUMOT YETISHMASLIGI EMAS — jami bo'sh bo'lmaydi (Game Club F2 №249: 31 shunday qator ИТОГО ni yo'qotardi).
@@ -223,7 +221,7 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
     if (narxsizBelgi) narxsizN++;
     oxirgiSumma = summaBor ? x.summa : null;
     const yaxlitQator = !!o.yaxlitIds && f2YaxlitQator(o.yaxlitIds, x);
-    if (oxirgiSumma != null) { jamiJS = (jamiJS ?? 0) + oxirgiSumma; if (yaxlitQator) yaxlitJS += oxirgiSumma; else if (kat) ks[kat] += oxirgiSumma; else nomJS += oxirgiSumma; }
+    if (oxirgiSumma != null) { jamiJS = qoshA(jamiJS ?? 0, oxirgiSumma); if (yaxlitQator) yaxlitJS = qoshA(yaxlitJS, oxirgiSumma); else if (kat) ks[kat] = qoshA(ks[kat], oxirgiSumma); else nomJS = qoshA(nomJS, oxirgiSumma); }
     const qatorR = v.r;
     rowInfo.set(x.id, { r: qatorR, norma });
     const tkmMid = tkm.get(x.id);
@@ -237,20 +235,26 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
       if (Math.abs(yaxlit6(m.hajm * z * km) - x.hajm) > 1e-6) return null;
       return { hajm: { f: `ROUND(F${mi.r}*${z}*${km},6)`, v: yaxlit6(x.hajm) }, norma: mi.norma != null ? { f: `ROUND(E${mi.r}*${z}*${km},6)`, v: yaxlit6(mi.norma * z * km) } : null };
     })();
+    // F katagida KO'RINADIGAN hajm (6 xonaga yaxlitlangan formula bo'lsa shu) — Excel F x G ni shundan qayta hisoblaydi.
+    // Saqlangan akt qator summasi shundan farq qilsa, fayl SAQLANGAN summani bosadi (qayta hisoblangan emas): qatorlar, jami va akt mos.
+    const korinadiganHajm = tkmTirik || ishgaBogliq ? yaxlit6(x.hajm) : x.hajm;
+    const hisob = narxBor ? qatorSumma(korinadiganHajm, x.narx as number) : null;
+    // Hujjat summasi qo'lda o'zgartirilgan (ARIFMETIKA), narxsiz ma'lum summa yoki hajm noma'lum — qiymat yoziladi.
+    const summaQiymat = summaBor && (!narxBor || hajmNomalum || Math.abs((x.summa as number) - (hisob as number)) > 0.005);
     const tashish = ishQatori ? tashishIshimi(kod, x.nom) : joriyTashish;
     const trBelgi = tkmMid != null ? TR_BELGI.tkmQator : trChiqaradimi(usulOf(x.id)) ? usulOf(x.id)! : tashish ? TR_BELGI.tashish : '';
     if (oxirgiSumma != null && !yaxlitQator) {
-      if (tkmMid != null) tkmJS += oxirgiSumma;
-      else if (trChiqaradimi(usulOf(x.id))) { const tk = trKaliti(kat); if (tk) trks[tk] = (trks[tk] ?? 0) + oxirgiSumma; if (usulOf(x.id) === 'ish') ishJS += oxirgiSumma; }
-      if (tashish && tkmMid == null) tashishJS += oxirgiSumma;
+      if (tkmMid != null) tkmJS = qoshA(tkmJS, oxirgiSumma);
+      else if (trChiqaradimi(usulOf(x.id))) { const tk = trKaliti(kat); if (tk) trks[tk] = qoshA(trks[tk] ?? 0, oxirgiSumma); if (usulOf(x.id) === 'ish') ishJS = qoshA(ishJS, oxirgiSumma); }
+      if (tashish && tkmMid == null) tashishJS = qoshA(tashishJS, oxirgiSumma);
     }
     const guruh = resursGuruhKaliti(kat, x.nom, x.birlik);
     const vk = `${joriyIldiz?.kalit ?? ''}|${guruh}|${narxBor ? x.narx : '-'}`;
     const vd: VedQator = vedomost.get(vk) ?? { guruh, kat, kodlar: [], nom: x.nom.trim(), birlik: (x.birlik ?? '').trim(), qatorlar: [], summaQatorlar: [], hajm: 0, summa: null, narx: narxBor ? (x.narx as number) : null, narxFarqli: false, ildiz: joriyIldiz?.kalit ?? null, ildizNom: joriyIldiz?.nom ?? '' };
-    vd.qatorlar.push(qatorR); vd.hajm = yaxlit6(vd.hajm + x.hajm);
+    vd.qatorlar.push(qatorR); vd.hajm = yaxlit6(qoshA(vd.hajm, x.hajm));
     if (kod) vd.kodlar.push(kod);
     // Faqat sonli summali qatorlar formulaga kiradi (narxsiz/ma'lumot qatori - matn «—», SUM/ROUND uni #VALUE! qilardi).
-    if (oxirgiSumma != null) { vd.summa = yaxlit2((vd.summa ?? 0) + oxirgiSumma); vd.summaQatorlar.push(qatorR); }
+    if (oxirgiSumma != null) { vd.summa = yaxlit2(qoshA(vd.summa ?? 0, oxirgiSumma)); vd.summaQatorlar.push(qatorR); }
     vedomost.set(vk, vd);
     return v.qator(ishQatori ? 'ish' : 'oddiy', (r): Qiymat[] => [
       ishQator != null || ishOstida ? ishOstiRaqam() : ++n, shifrKorinish(kod), tkmMid != null ? tkmSarlavha(x.nom, { material: tanlangan.get(tkmMid)?.nom ?? rowT.get(tkmMid)?.nom, zichlik: tkmT?.transport_zichlik, km: tkmT?.transport_km, narx: x.narx }) : x.nom, x.birlik ?? '',
@@ -275,7 +279,7 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
     const { ishlar, alohida } = tanlash(b);
     const tarkib: number[] = [];
     let bolimJS = 0;
-    const qosh = (x: number | null) => { bolimJS += x ?? 0; };
+    const qosh = (x: number | null) => { bolimJS = qoshA(bolimJS, x ?? 0); };
     for (const ish of ishlar) {
       const bl = tanlangan.get(ish.id);
       joriyTashish = tashishIshimi(ish.kod, ish.nom);
@@ -330,7 +334,7 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
     for (const q of b.qatorlar) {
       if (bargEmasIsh(q)) continue;
       const kat = nakrutkaKat(q.kat);
-      if (q.summa != null) { bJami += q.summa; if (o.yaxlitIds && f2YaxlitQator(o.yaxlitIds, q)) bYax += q.summa; else if (kat) bks[kat] += q.summa; else bNom += q.summa; }
+      if (q.summa != null) { bJami = qoshA(bJami, q.summa); if (o.yaxlitIds && f2YaxlitQator(o.yaxlitIds, q)) bYax = qoshA(bYax, q.summa); else if (kat) bks[kat] = qoshA(bks[kat], q.summa); else bNom = qoshA(bNom, q.summa); }
     }
     const tarkib = eskiDaraxtYoz(eskiDaraxt(b.qatorlar, rowById), bargEmasIsh, {
       qator: (q, daraja, ishOstida) => {
@@ -361,7 +365,7 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
       nomalum: Math.abs(bNom) >= 0.005 ? { H: yaxlit2(bNom) } : null, yaxlitOldin: Math.abs(bYax) >= 0.005 ? { H: yaxlit2(bYax) } : null,
       sarlavha: `РАСЧЕТ К ОПЛАТЕ — Сторно Ф-2 № ${b.nom} (${b.nk ? 'подвал исходного документа' : 'подвал сметы'})`, vsegoNom: `ВСЕГО К ОПЛАТЕ — Сторно Ф-2 № ${b.nom}` });
     eskiVsegoQatorlar.push(pr.vsegoQator);
-    eskiVsegoJS += pr.natija.H.vsego ?? 0;
+    eskiVsegoJS = qoshA(eskiVsegoJS, pr.natija.H.vsego ?? 0);
     v.bosh();
   }
   birinchi = v.r;
@@ -382,8 +386,8 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
     if (t.ota == null) joriyIldiz = { kalit: t.kalit, nom: t.nom };
     const b = bolimById.get(kalit);
     const tarkib: number[] = []; let js = 0;
-    if (b) { yozilgan.add(kalit); const r = bolimQatorlari(b); tarkib.push(...r.tarkib); js += r.js; }
-    for (const f of t.farzandlar) { const c = tugunYoz(f); if (c) { tarkib.push(c.satr); js += c.js; } }
+    if (b) { yozilgan.add(kalit); const r = bolimQatorlari(b); tarkib.push(...r.tarkib); js = qoshA(js, r.js); }
+    for (const f of t.farzandlar) { const c = tugunYoz(f); if (c) { tarkib.push(c.satr); js = qoshA(js, c.js); } }
     return { satr: jamiQator(t.daraja === 0 ? `Итого по «${t.nom}»` : `Итого по разделу «${t.nom}»`, tarkib, js), js: yaxlit2(js) };
   };
   if (ier) for (const t of ier.tugunlar) if (t.ota == null) { const r = tugunYoz(t.kalit); if (r) bolimJamiQatorlari.push(r.satr); joriyIldiz = null; }
@@ -419,7 +423,7 @@ export function f2HujjatVaraqlar(bolimlar: readonly F2Bolim[], qatorlar: readonl
     if (tkm.size || ishBor) {
       const qv = yp.natija.H.qiymat;
       const foizKod = ['tr_mat', 'tr_kab', 'tr_ob'].filter((kk) => yp.qator[kk] != null);
-      const foizQ = foizKod.length && foizKod.every((kk) => qv[kk] != null) ? yaxlit2(foizKod.reduce((t, kk) => t + (qv[kk] as number), 0)) : null;
+      const foizQ = foizKod.length && foizKod.every((kk) => qv[kk] != null) ? yaxlit2(foizKod.reduce((t, kk) => qoshA(t, (qv[kk] as number)), 0)) : null;
       const rL = `L${birinchi}:L${oxirgi}`; const rH = `H${birinchi}:H${oxirgi}`;
       const satr = (nom: string, h: Qiymat) => v.qator('oddiy', (): Qiymat[] => [null, null, nom, null, null, null, null, h, null, null]);
       v.bosh();
@@ -529,20 +533,20 @@ function eskiDaraxtYoz(
     const satrlar: number[] = [];
     let js = 0;
     for (const el of xs) {
-      if (el.k === 'qator') { satrlar.push(y.qator(el.q, 2)); js += el.q.summa ?? 0; continue; }
+      if (el.k === 'qator') { satrlar.push(y.qator(el.q, 2)); js = qoshA(js, el.q.summa ?? 0); continue; }
       if (el.k === 'ish') {
         const { bl: bl0, resurslar } = el.ish;
         const bl = bargEmas(bl0) ? { ...bl0, summa: null } : bl0;
-        const resJS = resurslar.reduce((s, q) => s + (q.summa ?? 0), 0);
+        const resJS = resurslar.reduce((s, q) => qoshA(s, (q.summa ?? 0)), 0);
         satrlar.push(y.ish(bl, resurslar.length, resJS));
         for (const q of resurslar) { const r = y.qator(q, 2, true); if (bl.summa != null) satrlar.push(r); }
-        js += (bl.summa ?? 0) + resJS;
+        js = qoshA(js, (bl.summa ?? 0) + resJS);
         continue;
       }
       y.bolim(el.t.yol.length > 1 ? el.t.yol.join(' / ') : el.t.nom);
       const c = yoz(el.t.ichki);
       satrlar.push(y.jami(el.t.yol.length > 1 ? `Итого по разделу «${el.t.nom}»` : `Итого по «${el.t.nom}»`, c.satrlar, c.js));
-      js += c.js;
+      js = qoshA(js, c.js);
     }
     return { satrlar, js: yaxlit2(js) };
   };

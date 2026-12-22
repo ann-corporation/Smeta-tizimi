@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { yangiOperationId } from '../../api/supabase';
 import { aloqalarOl, type Aloqa } from '../../api/t2-tomon';
+import { aosrKomissiyaToldir } from '../../api/t2-aosr-imzo';
 import { aosrlarniYubor, aosrQoralamalarYarat, slichitelniyAsosOl } from '../../api/t2-slichitelniy-asos';
 import { AMAL_NOMI, amalBoyichaGuruh, tayyorlikFoiz, type AsosJavob } from '../../lib/slichitelniy-asos';
 import { t } from '../../i18n/til';
@@ -58,7 +59,13 @@ export function SlichitelniyTayyorlik({ kompaniyaId, obyektId, onOzgardi }: { ko
     try {
       const r = await aosrQoralamalarYarat(kompaniyaId, obyektId, idlar, yangiOperationId());
       if (!r.ok) { toast(r.error || t('АОСР qoralamalari yaratilmadi'), 'danger'); return; }
-      toast(`${t('АОСР qoralamalari yaratildi')}: ${r.yaratildi?.length ?? 0}${r.otkazildi?.length ? ` · ${t('o‘tkazib yuborildi')}: ${r.otkazildi.length}` : ''}`, 'ok');
+      const yaratildi = r.yaratildi ?? [];
+      // Yangi SQL versiyasi (009800) qoralamani o'zi to'ldiradi va «yetishmaydi» ni qaytaradi. U hali yo'q bo'lsa — mavjud
+      // «komissiyani reestrdan to'ldirish» amali bilan zaxira (faqat bo'sh komissiya; xato bo'lsa qoralama baribir tayyor).
+      const yangiVersiya = yaratildi.length > 0 && yaratildi.every((x) => typeof x.yetishmaydi_soni === 'number');
+      if (yaratildi.length && !yangiVersiya) await aosrKomissiyaToldir(kompaniyaId, obyektId, false, yaratildi.map((x) => x.aosr_id)).catch(() => null);
+      const yetishmaydi = yaratildi.reduce((s, x) => s + (x.yetishmaydi_soni ?? 0), 0);
+      toast(`${t('АОСР qoralamalari yaratildi')}: ${yaratildi.length}${r.otkazildi?.length ? ` · ${t('o‘tkazib yuborildi')}: ${r.otkazildi.length}` : ''}${yetishmaydi ? ` · ${t('{n} ta maydon yetishmaydi', { n: yetishmaydi })}` : ''}`, 'ok');
       setTanlangan(new Set()); await yangila(); onOzgardi?.();
     } finally { setBand(false); }
   };

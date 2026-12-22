@@ -8,6 +8,7 @@
  * Qoidalar: hamma summa QQS bilan; minus ruxsat; NULL = noma'lum (0 emas).
  */
 
+import { qosh as qoshA } from '../hisob-yadro/yaxlit';
 import { yaxlit2 } from '../hisob-yadro/yaxlit';
 
 export type AsosTur = 'yetkazib_berish' | 'bajarilgan_ish' | 'tolov' | 'boshlangich_qoldiq';
@@ -59,7 +60,7 @@ export function qatorSumma(q: Pick<AsosQator, 'summa' | 'hajm' | 'narx'>): numbe
 /** Noma'lumlarni tashlab yig'adi; birorta ham ma'lum qiymat bo'lmasa NULL (0 emas). */
 export function yigNull(qiymatlar: ReadonlyArray<number | null | undefined>): number | null {
   let jami = 0; let bor = false;
-  for (const v of qiymatlar) { if (son(v)) { jami += v; bor = true; } }
+  for (const v of qiymatlar) { if (son(v)) { jami = qoshA(jami, v); bor = true; } }
   return bor ? yaxlit(jami) : null;
 }
 

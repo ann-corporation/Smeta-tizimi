@@ -70,6 +70,8 @@ export type Occurrence = {
   material?: string | null;
   /** -1: an «исключать» position (e.g. «на каждый 1 мм изменения толщины … исключать») — its quantities and costs count negative. */
   ishora?: -1;
+  /** Formula text typed in the volume cell when it refers to named volumes; `quantity` always holds the resolved number. */
+  quantityFormula?: string;
 };
 /** Which resource quantities a coefficient multiplies. МАТ = every material category (МАТ/КАБ/М/К/БЕЗ СКЛАД). */
 export type CoefScope = 'ALL' | 'ЧЕЛ' | 'МАШ' | 'ЧЕЛ+МАШ' | 'МАТ';
@@ -91,7 +93,10 @@ export type EstimateDoc = {
   edits: number;
   /** Pricing-step markup rates; absent until the operator confirms them (then the RES carries the cascade). */
   rates?: EstimateRates | null;
+  /** Named volumes of this estimate (Ф1, Ф2 …), each a formula; a work's volume cell may refer to them. Absent = none. */
+  volumes?: NamedVolume[];
 };
+export type NamedVolume = { name: string; formula: string };
 
 export function emptyDoc(draftId: string, currency = 'UZS'): EstimateDoc {
   return { schema: STUDIO_SCHEMA, draftId, currency,

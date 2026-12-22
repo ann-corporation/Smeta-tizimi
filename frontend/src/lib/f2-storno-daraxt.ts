@@ -9,6 +9,7 @@
  * NULL ≠ 0: summasi noma'lum qator «noma'lum» sanaladi; faqat resurslari bor ishning bo'sh o'z summasi noma'lum EMAS
  * (ish puli resurslarida — hujjatda ish katagi resurslar yig'indisi).
  */
+import { qosh as qoshA } from './hisob-yadro/yaxlit';
 import { eskiDaraxt, type EskiBlokQator, type EskiEl } from './f2-hujjat';
 import { daraxtTartibida } from './daraxt-tartibi';
 import { qatorSumma, yigindi2 } from './hisob-yadro';
@@ -129,8 +130,8 @@ export function stornoJamlar(ildiz: readonly StornoTugun[], tanlangan: ReadonlyS
       else { qolganSoni++; qol.push(q.summa); if (nomalummi) qolganNomalum++; }
     }
     for (const b of bolalar) {
-      soni += b.soni; nomalum += b.nomalum; tan.push(b.jami);
-      qolganSoni += b.qolganSoni; qolganNomalum += b.qolganNomalum; qol.push(b.qolganJami);
+      soni = qoshA(soni, b.soni); nomalum = qoshA(nomalum, b.nomalum); tan.push(b.jami);
+      qolganSoni = qoshA(qolganSoni, b.qolganSoni); qolganNomalum = qoshA(qolganNomalum, b.qolganNomalum); qol.push(b.qolganJami);
     }
     const j: StornoJam = { barchasi: t.barglar.length, soni, jami: yigindi2(tan), nomalum, qolganSoni, qolganJami: yigindi2(qol), qolganNomalum };
     out.set(t.id, j);
@@ -143,7 +144,7 @@ export function stornoJamlar(ildiz: readonly StornoTugun[], tanlangan: ReadonlyS
 /** Ildiz bo'yicha umumiy yig'indi (footer). */
 export function stornoUmumiy(ildiz: readonly StornoTugun[], jam: ReadonlyMap<string, StornoJam>): StornoJam {
   const xs = ildiz.map((t) => jam.get(t.id)!).filter(Boolean);
-  const s = (f: (x: StornoJam) => number) => xs.reduce((a, x) => a + f(x), 0);
+  const s = (f: (x: StornoJam) => number) => xs.reduce((a, x) => qoshA(a, f(x)), 0);
   return {
     barchasi: s((x) => x.barchasi), soni: s((x) => x.soni), nomalum: s((x) => x.nomalum), jami: yigindi2(xs.map((x) => x.jami)),
     qolganSoni: s((x) => x.qolganSoni), qolganNomalum: s((x) => x.qolganNomalum), qolganJami: yigindi2(xs.map((x) => x.qolganJami)),
