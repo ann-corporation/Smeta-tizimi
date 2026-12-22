@@ -8,8 +8,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,21 +18,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
-import uz.anncorp.qurai.ui.aosr.AosrWire
-import uz.anncorp.qurai.ui.aosr.parseAkt
 import uz.anncorp.smeta.BuildConfig
 import uz.anncorp.smeta.core.data.ApiClient
 import uz.anncorp.smeta.core.data.BffApi
 import uz.anncorp.smeta.core.data.ObjectsRepository
 import uz.anncorp.smeta.core.data.OutboxRepository
 import uz.anncorp.smeta.core.data.WorkContext
-import uz.anncorp.smeta.core.data.f2ListRequest
-import uz.anncorp.smeta.core.data.num
-import uz.anncorp.smeta.core.data.parseF2List
-import uz.anncorp.smeta.core.data.parseSb
-import uz.anncorp.smeta.core.data.shartnomaBogRequest
-import uz.anncorp.smeta.core.data.shartnomaRequest
-import uz.anncorp.smeta.core.data.str
 import uz.anncorp.smeta.core.db.ObyektEntity
 import uz.anncorp.smeta.core.demo.Demo
 import uz.anncorp.smeta.core.skaner.OchiqQrManba
@@ -47,8 +36,6 @@ import uz.anncorp.smeta.core.skaner.quraiQrHavola
 import uz.anncorp.smeta.core.skaner.skanTakliflari
 import uz.anncorp.smeta.core.suhbat.SuhbatKlient
 import uz.anncorp.smeta.core.suhbat.SuhbatNatija
-import uz.anncorp.smeta.feature.ombor.jurnalRequest
-import uz.anncorp.smeta.feature.ombor.parseJurnal
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -91,6 +78,7 @@ class SkanViewModel @Inject constructor(
     private var nomzodlar: List<SkanNomzod> = emptyList()
     // Public verification reads go without any credentials: a client of its own, never [ApiClient.http].
     private val qrManba: QrHolatManba by lazy { OchiqQrManba(OkHttpClient(), BuildConfig.API_BASE_URL.toHttpUrl()) }
+    private val suhbatKlient by lazy { SuhbatKlient(client.http, BuildConfig.API_BASE_URL.toHttpUrl()) }
 
     init {
         viewModelScope.launch {
@@ -99,8 +87,7 @@ class SkanViewModel @Inject constructor(
                 if (w == null) flowOf(emptyList()) else objects.observe(w.companyId)
             }.collectLatest { list ->
                 val cid = _ui.value.companyId ?: return@collectLatest
-                val oxirgi = _ui.value.obyekt?.id ?: prefs.getLong("obyekt:$cid", 0L)
-                val tanlangan = list.firstOrNull { it.id == oxirgi } ?: list.firstOrNull()
+                val tanlangan = obyektTanlovi(list, { it.id }, _ui.value.obyekt?.id, prefs.getLong("obyekt:$cid", 0L))
                 val tray = store.royxat(cid)
                 _ui.update { it.copy(obyektlar = list, obyekt = tanlangan, qoralamalar = tray) }
             }
@@ -134,7 +121,7 @@ class SkanViewModel @Inject constructor(
     fun och(q: SkanQoralama) {
         _ui.update { it.copy(ochiq = q, takliflar = emptyList()) }
         viewModelScope.launch {
-            nomzodlar = runCatching { yigil(q.companyId, _ui.value.obyekt) }.getOrDefault(emptyList())
+            nomzodlar = runCatching { skanNomzodlari(api, q.companyId, _ui.value.obyekt?.id, LocalDate.now()) }.getOrDefault(emptyList())
             saralash()
         }
     }
@@ -162,62 +149,11 @@ class SkanViewModel @Inject constructor(
         _ui.update { it.copy(takliflar = t) }
     }
 
-    /** What may be waiting for this scan. A read that fails (offline, no right) just adds nothing. */
-    private suspend fun yigil(companyId: Long, o: ObyektEntity?): List<SkanNomzod> = coroutineScope {
-        val aosr = async {
-            if (o == null) emptyList() else {
-                val r = api.bff("/api/sb", "POST", AosrWire.reestr(companyId, o.id))
-                parseSb(r.body.takeIf { r.ok })?.rows.orEmpty().mapNotNull(::parseAkt)
-                    .filter { it.holat != "bekor" && it.pdfUrl == null }
-                    .map { SkanNomzod(SkanManzil.AOSR, it.id, "№ ${it.raqam} · ${it.ishNomi}".trim(), it.sana.orEmpty(), raqam = it.raqam, sana = it.sana) }
-                    .take(20)
-            }
-        }
-        val f2 = async {
-            if (o == null) emptyList() else {
-                val r = api.bff("/api/sb", "POST", f2ListRequest(o.id))
-                parseF2List(r.body.takeIf { r.ok }).orEmpty()
-                    .map { SkanNomzod(SkanManzil.F2, it.id, "Ф-2 ${it.raqam.orEmpty()}".trim(), it.oy.orEmpty().take(7), raqam = it.raqam) }.take(12)
-            }
-        }
-        val kirim = async {
-            if (o == null) emptyList() else {
-                val r = api.bff("/api/sb", "POST", jurnalRequest(companyId, o.id))
-                val chegara = LocalDate.now().minusDays(3).toString()
-                parseJurnal(parseSb(r.body.takeIf { r.ok })?.rows.orEmpty())
-                    .filter { it.amal == "kirim" && it.holat != "storno" && (it.sana ?: "") >= chegara }
-                    // One delivery note has several material rows: one candidate per day and supplier.
-                    .groupBy { it.sana to it.postavshik.orEmpty() }
-                    .map { (_, g) ->
-                        val a = g.first()
-                        SkanNomzod(SkanManzil.KIRIM, a.id, a.postavshik?.takeIf { it.isNotBlank() } ?: a.nomi.orEmpty(),
-                            "${a.sana.orEmpty()} · ${a.nomi.orEmpty()}" + if (g.size > 1) " +${g.size - 1}" else "", sana = a.sana, yetkazuvchi = a.postavshik)
-                    }
-            }
-        }
-        val shartnoma = async {
-            val r = api.bff("/api/sb", "POST", shartnomaRequest(companyId))
-            val bog = if (o == null) null else api.bff("/api/sb", "POST", shartnomaBogRequest(companyId))
-            val bogli = parseSb(bog?.body.takeIf { bog?.ok == true })?.rows.orEmpty()
-                .filter { it["obyekt_id"].num()?.toLong() == o?.id }.mapNotNull { it["shartnoma_id"].num()?.toLong() }.toSet()
-            parseSb(r.body.takeIf { r.ok })?.rows.orEmpty().mapNotNull { x ->
-                val id = x["id"].num()?.toLong() ?: return@mapNotNull null
-                SkanNomzod(SkanManzil.SHARTNOMA, id, x["nom"].str() ?: x["raqam"].str().orEmpty(), x["raqam"].str().orEmpty(), raqam = x["raqam"].str())
-            }.sortedByDescending { it.id in bogli }.take(if (bogli.isEmpty()) 5 else bogli.size.coerceAtMost(8))
-        }
-        aosr.await() + kirim.await() + f2.await() + shartnoma.await()
-    }
-
-    private val suhbatKlient by lazy { SuhbatKlient(client.http, BuildConfig.API_BASE_URL.toHttpUrl()) }
-
     fun suhbatlarniYukla() {
         if (Demo.enabled(app)) return
         viewModelScope.launch {
             val r = suhbatKlient.royxat() as? SuhbatNatija.Tayyor ?: return@launch
-            val j = r.qiymat
-            val list = j.royxat.filter { it.kompaniyaId == null || it.kompaniyaId == _ui.value.companyId }.map { e ->
-                SkanSuhbat(e.suhbat, e.nom ?: e.hamroh?.let { j.profillar[it.toString()]?.ism } ?: e.suhbat.take(8))
-            }.take(20)
+            val list = suhbatlar(r.qiymat, _ui.value.companyId)
             _ui.update { it.copy(suhbatlar = list) }
         }
     }
@@ -232,7 +168,7 @@ class SkanViewModel @Inject constructor(
     fun yubor(manzil: SkanManzil, manzilId: Long? = null, suhbat: String? = null, izoh: String? = null) {
         val q = _ui.value.ochiq ?: return
         val o = _ui.value.obyekt
-        if (_ui.value.band || (o == null && manzil != SkanManzil.SHARTNOMA)) return
+        if (!yuborsaBoladi(_ui.value.band, o != null, manzil)) return
         _ui.update { it.copy(band = true) }
         viewModelScope.launch {
             val ok = runCatching { store.navbatga(q, outbox, o?.id, o?.nom.orEmpty(), manzil, manzilId, suhbat, izoh) }.getOrDefault(false)
