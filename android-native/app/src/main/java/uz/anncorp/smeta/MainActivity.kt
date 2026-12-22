@@ -248,6 +248,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
                         uz.anncorp.smeta.core.data.NativeTarget.KOMPANIYA -> nav.navigate(KOMPANIYA)
                         uz.anncorp.smeta.core.data.NativeTarget.SVOD -> nav.navigate("svod")
                         uz.anncorp.smeta.core.data.NativeTarget.XODIM -> nav.navigate("xodim")
+                        uz.anncorp.smeta.core.data.NativeTarget.HAYDOVCHI -> nav.navigate("haydovchi")
                         uz.anncorp.smeta.core.data.NativeTarget.APPROVALS -> nav.navigate("aylanish")
                         else -> nav.navigate("hujjat")
                     }
@@ -300,6 +301,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         }
         composable("svod") { uz.anncorp.smeta.feature.svod.SvodScreen(onBack = { nav.popBackStack() }) }
         composable("xodim") { uz.anncorp.smeta.feature.xodim.XodimScreen(onBack = { nav.popBackStack() }) }
+        composable("haydovchi") { uz.anncorp.smeta.feature.haydovchi.HaydovchiScreen(onBack = { nav.popBackStack() }) }
         composable(QABUL) { uz.anncorp.smeta.feature.qabul.QabulScreen(onBack = { nav.popBackStack() }, onPhoto = { nav.navigate("photo/$it") }) }
         composable(PICK_PHOTO) { PickObjectScreen(R.string.mod_photo, onBack = { nav.popBackStack() }) { nav.navigate("photo/$it") } }
         composable("$JARVIS?obyekt={obyekt}", listOf(navArgument("obyekt") { type = NavType.LongType; defaultValue = -1L })) { JarvisScreen(onBack = { nav.popBackStack() }) }

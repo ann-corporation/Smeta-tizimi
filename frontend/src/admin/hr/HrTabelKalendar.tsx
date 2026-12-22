@@ -6,6 +6,7 @@ import { yangiOperationId } from '../../api/supabase';
 import { hrKalendarSaqla, hrTabelSaqla, type HrOy, type HrTatil, type HrXodimlarJavob } from '../../api/t2-hr';
 import { TABEL_BELGILAR, TABEL_NOMI, bayramlarYil, ishKunlariK, tabelJamlari, tatildanTaklif, type TabelBelgi } from '../../lib/hr/hisob';
 import { yozNatija, type Qayta } from './umumiy';
+import { TabelHujjatTugma } from './HrHujjatPanel';
 
 const HAFTA = ['', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 const BELGI_RANG: Record<TabelBelgi, { rang: string; fon: string }> = {
@@ -64,6 +65,7 @@ export function HrTabel({ kid, oy, d, o, qayta }: { kid: number; oy: string; d: 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="fz-btn" onClick={tatildan}><Wand2 size={14} /> {t('Tasdiqlangan tatildan to‘ldirish')}</button>
         <button type="button" className="fz-btn" onClick={() => void saqla(true)}><Check size={14} /> {t('Tabelni tasdiqlash')}</button>
+        <TabelHujjatTugma kid={kid} oy={oy} d={d} o={o} />
         <span className="text-[12px] text-text-mute">{t('Norma: 5 kunlik {a} kun / {b} soat; 6 kunlik {c} kun', { a: o.norma['5'].kun, b: o.norma['5'].soat, c: o.norma['6'].kun })}</span>
       </div>
       <div className="fz-table-wrap max-h-[64vh]">

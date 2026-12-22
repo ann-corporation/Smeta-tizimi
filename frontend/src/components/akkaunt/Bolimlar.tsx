@@ -28,6 +28,7 @@ import { GoogleKarta, ParolForma, SessiyaKarta } from './XavfsizlikKartalar';
 import { Karta, Nota, Qator, Skelet, Tezorada, XatoQayta } from './AkkauntUi';
 import { Avatar } from './AkkauntTugmasi';
 import { RozilikQaytarKarta } from './RozilikQaytarKarta';
+import { BildirishnomaSozlamaKarta } from './BildirishnomaSozlamaKarta';
 import {
   initsiallar, kompaniyaRollari, rolNomi, sessiyaTugashi, sonYoki,
 } from './akkaunt-lib';
@@ -278,6 +279,7 @@ export function BildirishnomaBolimi() {
         )}
         <Link to="/admin/topshiriqlar" className="fz-btn fz-btn--sm self-start">{t('Barcha topshiriqlarni ochish')}</Link>
       </Karta>
+      <BildirishnomaSozlamaKarta />
       <Karta sarlavha="Kanallar" tavsif="Xabarlar qaysi kanal orqali keladi.">
         <Qator yorliq="Ilova ichida" qiymat={<span className="fz-chip fz-chip--accent">{t('Faol')}</span>} />
         <TelegramKarta />
