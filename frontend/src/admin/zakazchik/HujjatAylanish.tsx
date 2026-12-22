@@ -23,6 +23,9 @@ import { STANDART_ZANJIRLAR, egasiAmallari, menQarorChiqaraman, type ZanjirModel
 import { SHABLON_TOKEN_KODI, SHABLON_TURLARI, type ShablonTuri } from '../../lib/hujjat-aylanish/toliqlik';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { diskJoy } from '../../lib/disk-joy';
+import { bugunToshkent } from '../../lib/aosr-sana';
+import { defektQatorlari, xotiraYoz } from '../../lib/hujjat-aylanish/defekt';
+import { DEFEKT_BOSH, DefektAkt, type DefektHolat } from './DefektAkt';
 import { t } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
 import { inp, sana, tugma, tugmaAsosiy } from './tomon-yordam';
@@ -326,7 +329,12 @@ function Shablonlar() {
   const [tur, setTur] = useState<ShablonTuri>('lab_protokol');
   const [q, setQ] = useState<Record<string, string>>({});
   const [yetishmaydi, setYetishmaydi] = useState<Array<{ nom: string; sabab: string }>>([]);
-  const ol = (k: string, v: string) => setQ((x) => ({ ...x, [k]: v }));
+  // Nuqson dalolatnomasi: ta'mirlash defekt akti (smeta ishlaridan) — standart; o'chirilsa avvalgi texnik nazorat shakli.
+  const [defektRejim, setDefektRejim] = useState(true);
+  const [defekt, setDefekt] = useState<DefektHolat>(DEFEKT_BOSH);
+  const ol = useCallback((k: string, v: string) => setQ((x) => ({ ...x, [k]: v })), []);
+  const tamir = tur === 'nuqson_dalolatnoma' && defektRejim;
+  useEffect(() => { if (tamir) setQ((x) => (x.sana ? x : { ...x, sana: bugunToshkent() })); }, [tamir]);
   const maydonBoshqaruvi = (m: (typeof MAYDONLAR)[ShablonTuri][number]) => {
     const qiymat = q[m.k] ?? '';
     if (m.tanlov) return <select className={`${inp} mt-1 block w-full`} value={qiymat} onChange={(e) => ol(m.k, e.target.value)}>{m.tanlov.map(([v, nom]) => <option key={v} value={v}>{t(nom)}</option>)}</select>;
@@ -340,23 +348,27 @@ function Shablonlar() {
     const qaror = q.qabulQarori;
     const qabulQarori: 'qabul' | 'qabul_emas' | undefined = tur === 'yakuniy_qabul' && (qaror === 'qabul' || qaror === 'qabul_emas') ? qaror : undefined;
     const { namunaQatori, nuqsonQatori, taklifQatori } = await import('../../lib/hujjat-aylanish/kiritma');
-    const meniki = TAYYORLOVCHI[tur] ?? 'pudratchi';
+    const meniki = tamir ? 'pudratchi' : TAYYORLOVCHI[tur] ?? 'pudratchi';
     const kirish = {
       ...q, obyekt: q.obyekt, raqam: q.raqam, sana: q.sana, yuboruvchi: joriy?.nom ?? q.yuboruvchi,
-      pudratchi: meniki === 'pudratchi' ? joriy?.nom ?? q.pudratchi : q.pudratchi,
-      texnadzor: meniki === 'texnadzor' ? joriy?.nom ?? q.texnadzor : q.texnadzor,
+      // Ta'mirlash aktida qo'lda yozilgan yoki reestrdan to'lgan qiymat kompaniya nomidan ustun (bir marta kiritish).
+      pudratchi: tamir ? q.pudratchi?.trim() || joriy?.nom : meniki === 'pudratchi' ? joriy?.nom ?? q.pudratchi : q.pudratchi,
+      texnadzor: tamir ? q.texnadzor : meniki === 'texnadzor' ? joriy?.nom ?? q.texnadzor : q.texnadzor,
       zakazchik: meniki === 'zakazchik' ? joriy?.nom ?? q.zakazchik : q.zakazchik,
-      nuqsonlar: tur === 'predpisaniya' || tur === 'yakuniy_qabul' ? qatorlar('nuqsonlar').map((matn) => ({ matn }))
+      nuqsonlar: tamir ? undefined : tur === 'predpisaniya' || tur === 'yakuniy_qabul' ? qatorlar('nuqsonlar').map((matn) => ({ matn }))
         : tur === 'nuqson_dalolatnoma' ? qatorlar('nuqsonlar').map(nuqsonQatori) : undefined,
+      defektQatorlar: tamir ? defektQatorlari(defekt.qatorlar) : undefined,
+      muddat: tamir ? undefined : q.muddat, normativ: tamir ? undefined : q.normativ,
       namunalar: tur === 'namuna_akti' ? qatorlar('namunalar').map(namunaQatori) : undefined,
       takliflar: tur === 'taklif_solishtirma' ? qatorlar('takliflar').map(taklifQatori) : undefined,
       ilovalar: tur === 'soprovod_xat' ? qatorlar('ilovalar').map((nom) => ({ nom })) : undefined,
       korsatkichlar: undefined,
-      komissiya: tur === 'yakuniy_qabul' ? qatorlar('komissiya').map((x) => { const [nom, lavozim, tashkilot] = x.split(',').map((y) => y.trim()); return { nom, lavozim: lavozim || null, tashkilot: tashkilot || null }; }) : undefined,
+      komissiya: tamir ? defekt.komissiya.map((a) => ({ nom: a.nom.trim(), lavozim: a.lavozim.trim() || null, tashkilot: a.tashkilot.trim() || null })).filter((a) => a.nom) : tur === 'yakuniy_qabul' ? qatorlar('komissiya').map((x) => { const [nom, lavozim, tashkilot] = x.split(',').map((y) => y.trim()); return { nom, lavozim: lavozim || null, tashkilot: tashkilot || null }; }) : undefined,
       qabulQarori,
     };
     const r = shablonYoz(tur, kirish);
     if (!joriy) return;
+    if (tamir && defekt.obyektId != null) xotiraYoz(globalThis.localStorage, joriy.id, defekt.obyektId, defekt.qatorlar);
     const tk = await hujjatTokenBilan({ kompaniyaId: joriy.id, bytes: r.bytes, hujjat: SHABLON_TOKEN_KODI[tur], disk: diskJoy({ tur: 'hujjat_aylanish', kompaniyaId: joriy.id, qism: `-`, qismNom: ` `.trim(), faylNomi: r.faylNomi }), sabab: `${tur} · ${q.obyekt ?? ''} · ${q.raqam ?? ''}` }, () => downloadBlob(r.bytes, r.faylNomi));
     if (!tk.ok) { toast(tk.xabar, 'danger'); return; }
     if (tk.xabar) toast(tk.xabar, 'ok');
@@ -371,8 +383,11 @@ function Shablonlar() {
             {SHABLON_TURLARI.map((x) => <option key={x} value={x}>{t(SHABLON_NOMI[x])}</option>)}</select></label>
         <label className="text-xs text-text-dim">{t('Raqam')}<input className={`${inp} mt-1 block w-full`} value={q.raqam ?? ''} onChange={(e) => ol('raqam', e.target.value)} /></label>
         <label className="text-xs text-text-dim">{t('Sana')}<input type="date" className={`${inp} mt-1 block w-full`} value={q.sana ?? ''} onChange={(e) => ol('sana', e.target.value)} /></label>
-        <label className="text-xs text-text-dim">{t('Obyekt')}<input className={`${inp} mt-1 block w-full`} value={q.obyekt ?? ''} onChange={(e) => ol('obyekt', e.target.value)} /></label>
-        {MAYDONLAR[tur].map((m) => (
+        {!tamir && <label className="text-xs text-text-dim">{t('Obyekt')}<input className={`${inp} mt-1 block w-full`} value={q.obyekt ?? ''} onChange={(e) => ol('obyekt', e.target.value)} /></label>}
+        {tur === 'nuqson_dalolatnoma' && <label className="flex items-center gap-2 text-xs md:col-span-4"><input type="checkbox" checked={defektRejim} onChange={(e) => setDefektRejim(e.target.checked)} />
+          {t('Ta’mirlash defekt akti (smeta ishlaridan)')}</label>}
+        {tamir && joriy && <div className="md:col-span-4"><DefektAkt kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} holat={defekt} ozgar={setDefekt} q={q} ol={ol} /></div>}
+        {(tamir ? MAYDONLAR[tur].filter((m) => m.k === 'xulosa') : MAYDONLAR[tur]).map((m) => (
           <label key={m.k} className={`text-xs text-text-dim ${m.katta ? 'md:col-span-2' : ''}`}>{t(m.nom)}{maydonBoshqaruvi(m)}</label>))}
       </div>
       <div className="mt-3"><button type="button" className={tugmaAsosiy} onClick={() => void yukla()}>{t('Hujjatni yuklab olish (.xlsx)')}</button></div>

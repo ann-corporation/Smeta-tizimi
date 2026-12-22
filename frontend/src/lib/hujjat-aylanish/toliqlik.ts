@@ -38,6 +38,14 @@ export type ShablonKirish = {
   /** taklif_solishtirma (tender): xarid predmeti — mavzu; takliflar QQS siz summa bilan (kiritilgan qiymat, tizim hisoblamaydi); g'olib. */
   takliflar?: ReadonlyArray<{ ishtirokchi: string; summa?: number | null; muddat?: string | null; kafolat?: string | null; izoh?: string | null }>;
   golib?: string | null;
+  /**
+   * nuqson_dalolatnoma — ta'mirlash ishlari «ведомость дефектов» ko'rinishi (smeta ishlaridan). Berilsa (massiv, bo'sh ham) hujjat
+   * shu jadval bilan chiqadi: konstruksiya/xona, aniqlangan nuqson, tavsiya etilgan ish, birlik, hajm, izoh. Narx YO'Q.
+   * Noma'lum maydon — null (bo'sh katak), o'ylab topilmaydi.
+   */
+  defektQatorlar?: ReadonlyArray<{ nom?: string | null; nuqson?: string | null; tavsiya?: string | null; birlik?: string | null; hajm?: number | null; izoh?: string | null }>;
+  /** Obyekt manzili (defekt akti sarlavhasi). */
+  manzil?: string | null;
   /** Umumiy xulosa / qaror matni. */
   xulosa?: string | null;
 };
@@ -45,13 +53,28 @@ export type ShablonKirish = {
 export type Yetishmaydi = { nom: string; sabab: string };
 
 const yoq = (v: unknown) => v == null || String(v).trim() === '';
-type Qoida = { nom: string; sabab: string; yetishmaydi: (k: ShablonKirish) => boolean };
+type Qoida = { nom: string; sabab: string | ((k: ShablonKirish) => string); yetishmaydi: (k: ShablonKirish) => boolean };
 
 const UMUMIY: Qoida[] = [
   { nom: 'Номер документа', sabab: 'не указан номер', yetishmaydi: (k) => yoq(k.raqam) },
   { nom: 'Дата', sabab: 'не указана дата', yetishmaydi: (k) => yoq(k.sana) },
   { nom: 'Объект', sabab: 'не указан объект', yetishmaydi: (k) => yoq(k.obyekt) },
 ];
+
+/** Ta'mirlash defekt aktining qator darajasidagi tekshiruvi: qaysi pozitsiyada nima yo'qligi raqami bilan aytiladi. */
+const poz = (k: ShablonKirish, yoqMi: (q: NonNullable<ShablonKirish['defektQatorlar']>[number]) => boolean) =>
+  (k.defektQatorlar ?? []).map((q, i) => (yoqMi(q) ? String(i + 1) : '')).filter(Boolean).join(', ');
+const borQator = (q: NonNullable<ShablonKirish['defektQatorlar']>[number]) => !yoq(q.nom) || !yoq(q.tavsiya);
+const DEFEKT_QATOR_QOIDALARI: Qoida[] = [
+  { nom: 'Описание дефектов по позициям', sabab: (k) => `не описан дефект в позициях: ${poz(k, (q) => borQator(q) && yoq(q.nuqson))}`, yetishmaydi: (k) => !!poz(k, (q) => borQator(q) && yoq(q.nuqson)) },
+  { nom: 'Единица и объём по позициям', sabab: (k) => `не указаны ед. изм. или объём в позициях: ${poz(k, (q) => borQator(q) && (yoq(q.birlik) || q.hajm == null))}`, yetishmaydi: (k) => !!poz(k, (q) => borQator(q) && (yoq(q.birlik) || q.hajm == null)) },
+  { nom: 'Комиссия', sabab: 'не указан ни один член комиссии', yetishmaydi: (k) => !!k.defektQatorlar && !(k.komissiya ?? []).some((q) => !yoq(q.nom)) },
+];
+
+/** Qaysi pozitsiyalarda nima yetishmaydi — UI «to'ldirilmagan» belgisi va hujjatdagi diqqat bloki uchun. */
+export function defektQatorYetishmaydi(k: ShablonKirish): Array<{ tartib: number; nuqson: boolean; birlik: boolean; hajm: boolean }> {
+  return (k.defektQatorlar ?? []).map((q, i) => ({ tartib: i + 1, nuqson: yoq(q.nuqson), birlik: yoq(q.birlik), hajm: q.hajm == null })).filter((x) => x.nuqson || x.birlik || x.hajm);
+}
 
 const QOIDALAR: Record<ShablonTuri, Qoida[]> = {
   lab_protokol: [
@@ -89,8 +112,9 @@ const QOIDALAR: Record<ShablonTuri, Qoida[]> = {
   nuqson_dalolatnoma: [
     ...UMUMIY,
     { nom: 'Подрядчик', sabab: 'не указан подрядчик, выполнивший работы', yetishmaydi: (k) => yoq(k.pudratchi) },
-    { nom: 'Выявленные дефекты', sabab: 'не перечислено ни одного дефекта', yetishmaydi: (k) => !(k.nuqsonlar ?? []).some((q) => !yoq(q.matn)) },
-    { nom: 'Срок устранения', sabab: 'не указан срок', yetishmaydi: (k) => yoq(k.muddat) && !((k.nuqsonlar ?? []).length > 0 && (k.nuqsonlar ?? []).every((q) => !yoq(q.muddat))) },
+    { nom: 'Выявленные дефекты', sabab: 'не перечислено ни одного дефекта', yetishmaydi: (k) => (k.defektQatorlar ? !k.defektQatorlar.some((q) => !yoq(q.nuqson)) : !(k.nuqsonlar ?? []).some((q) => !yoq(q.matn))) },
+    { nom: 'Срок устранения', sabab: 'не указан срок', yetishmaydi: (k) => !k.defektQatorlar && yoq(k.muddat) && !((k.nuqsonlar ?? []).length > 0 && (k.nuqsonlar ?? []).every((q) => !yoq(q.muddat))) },
+    ...DEFEKT_QATOR_QOIDALARI,
   ],
   namuna_akti: [
     ...UMUMIY,
@@ -117,5 +141,5 @@ const QOIDALAR: Record<ShablonTuri, Qoida[]> = {
 };
 
 export function shablonToliqligi(tur: ShablonTuri, k: ShablonKirish): Yetishmaydi[] {
-  return QOIDALAR[tur].filter((q) => q.yetishmaydi(k)).map(({ nom, sabab }) => ({ nom, sabab }));
+  return QOIDALAR[tur].filter((q) => q.yetishmaydi(k)).map(({ nom, sabab }) => ({ nom, sabab: typeof sabab === 'function' ? sabab(k) : sabab }));
 }

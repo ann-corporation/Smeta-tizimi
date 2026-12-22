@@ -13,6 +13,8 @@ import { sbT2KompaniyalarOl, yangiOperationId, type T2Kompaniya, type T2Obyekt }
 import { obyektlarKeshdan, useIxtiyoriyQueryClient } from '../../api/t2-obyektlar-kesh';
 import { sbT2ShartnomaBogOl, sbT2ShartnomalarOl, zakazchikRekvizit, type Shartnoma } from '../../api/t2-shartnoma';
 import type { Forma3Rekvizit } from '../../lib/forma3-export';
+import { ogohQatori } from '../zakazchik/bugun-yordam';
+import type { TolovOgohlantirish } from '../../api/t2-tomon';
 import { eskirganYorliq, shartnomaSvodOl, sverkaXato, sverkaYozuvYoz, t2NakopitelniyToliq, tolovYoz, type NakopitelniyProgress, type NakopitelniyQator, type NakopitelniyDavr, type NakopitelniyJami, type SverkaYozuvTur } from '../../api/t2-nakopitelniy';
 import { shartnomaSvodi, somga, sverkaHisobla, sverkaMatniniOqi, tiyin, type F3Holat, type SvodShartnoma, type SverkaImportNatija, type TolovTur } from '../../lib/nakopitelniy-svod';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
@@ -688,6 +690,7 @@ function ShartnomaSvodBolimi({ companyId, shartnomaId, tashkilot }: { companyId:
     if (shakl.tur === 'tolov') {
       const r = await tolovYoz({ kompaniyaId: companyId, shartnomaId, summa: Math.abs(summa), tur: shakl.tolovTur, sana: shakl.sana, izoh: shakl.izoh || null, operationId: yangiOperationId() });
       ok = r.ok; if (!r.ok) toast(t(sverkaXato(r)), 'danger');
+      else { const og = ogohQatori((r as { ogohlantirish?: TolovOgohlantirish }).ogohlantirish); if (og) toast(t('Diqqat: {x}', { x: og }), 'warn'); }
     } else if (shakl.tur === 'f3') {
       ok = await yoz('f3_sotuv', { sotuv_sana: shakl.sana, raqam: shakl.raqam || null, sotuv_summa: summa, izoh: shakl.izoh || null });
     } else {

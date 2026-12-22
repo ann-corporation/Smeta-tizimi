@@ -12,6 +12,8 @@ import { t } from '../../i18n/til';
 import { tolovXabarBekor, tolovXabarlariOl, tolovXabarQarori, tolovXabarYoz, type BugunObyekt, type TolovXabari } from '../../api/t2-tomon';
 import { Bolim } from './tomon-ui';
 import { inp, pul, sana, tugma, tugmaAsosiy } from './tomon-yordam';
+import { ogohQatori, tolovOgoh } from './bugun-yordam';
+import { pulMatni } from '../../lib/format-yagona';
 
 const HOLAT_NOMI: Record<TolovXabari['holat'], string> = { xabar: 'Pudratchi javobi kutilmoqda', tasdiqlangan: 'Pudratchi tasdiqladi', rad: 'Pudratchi rad etdi', bekor: 'Bekor qilindi' };
 const HOLAT_RANG: Record<TolovXabari['holat'], string> = { xabar: 'fz-stamp--warn', tasdiqlangan: 'fz-stamp--ok', rad: 'fz-stamp--danger', bekor: 'fz-stamp--draft' };
@@ -30,6 +32,7 @@ export function TolovXabariYozish({ kompaniyaId, obyektlar, tanlangan, onOzgardi
   const ol = useCallback(async () => { const r = await tolovXabarlariOl(kompaniyaId, { yonalish: 'mendan' }); if (r.ok) setRoyxat(r.natija); }, [kompaniyaId]);
   useEffect(() => { void ol(); }, [ol]);
   const tolovBor = obyektlar.filter((o) => o.tolangan != null || o.f3 != null);
+  const ogoh = tolovOgoh(obyektlar.find((o) => o.obyekt_id === obyektId)?.qarz, Number(summa.replace(/\s/g, '').replace(',', '.')));
   const yubor = async () => {
     const s = Number(summa.replace(/\s/g, '').replace(',', '.'));
     if (obyektId === '') { toast(t('Obyektni tanlang'), 'danger'); return; }
@@ -38,7 +41,9 @@ export function TolovXabariYozish({ kompaniyaId, obyektlar, tanlangan, onOzgardi
     const r = await tolovXabarYoz(kompaniyaId, { obyektId, summa: s, sana: sanaV, hujjatRaqam: raqam, izoh });
     setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
-    toast(t('To‘lov xabari pudratchiga yuborildi'), 'ok'); setSumma(''); setRaqam(''); setIzoh(''); void ol(); onOzgardi();
+    toast(t('To‘lov xabari pudratchiga yuborildi'), 'ok');
+    const og = ogohQatori(r.natija.ogohlantirish); if (og) toast(t('Diqqat: {x}', { x: og }), 'warn');
+    setSumma(''); setRaqam(''); setIzoh(''); void ol(); onOzgardi();
   };
   const bekor = async (id: number) => {
     if (!(await tasdiqSora({ matn: t('To‘lov xabari bekor qilinsinmi?'), tasdiqMatni: t('Bekor qilish'), xavfli: true }))) return;
@@ -57,6 +62,7 @@ export function TolovXabariYozish({ kompaniyaId, obyektlar, tanlangan, onOzgardi
           <label className="text-xs text-text-dim">{t('Sana')}<input type="date" className={`${inp} mt-1 block w-full`} value={sanaV} onChange={(e) => setSanaV(e.target.value)} /></label>
           <label className="text-xs text-text-dim">{t('To‘lov topshiriq №')}<input className={`${inp} mt-1 block w-full`} value={raqam} onChange={(e) => setRaqam(e.target.value)} /></label>
           <div className="flex items-end"><button type="button" className={tugmaAsosiy} disabled={band} onClick={() => void yubor()}>{t('Xabar yuborish')}</button></div>
+          {ogoh?.tur === 'oshiq' && <p role="status" className="text-xs text-warn md:col-span-6">{t('Qarz {q}, siz {s} kiritayapsiz — saqlash mumkin, lekin summani tekshiring', { q: pulMatni(ogoh.qarz), s: pulMatni(ogoh.summa) })}</p>}
           <label className="text-xs text-text-dim md:col-span-6">{t('Izoh')}<input className={`${inp} mt-1 block w-full`} value={izoh} onChange={(e) => setIzoh(e.target.value)} /></label>
         </div>
       )}
