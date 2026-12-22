@@ -52,10 +52,10 @@ export type OmborLike = { getItem(k: string): string | null; setItem(k: string, 
 const xotiraKaliti = (kompaniyaId: number, obyektId: number) => `defekt-matn:${kompaniyaId}:${obyektId}`;
 const qoralamaKaliti = (kompaniyaId: number, obyektId: number) => `defekt-qoralama:${kompaniyaId}:${obyektId}`;
 
-function oqi<T>(ombor: OmborLike | null | undefined, kalit: string, bosh: T): T {
+export function oqi<T>(ombor: OmborLike | null | undefined, kalit: string, bosh: T): T {
   try { const x = JSON.parse(ombor?.getItem(kalit) || 'null'); return x && typeof x === 'object' ? x as T : bosh; } catch { return bosh; }
 }
-function yoz(ombor: OmborLike | null | undefined, kalit: string, qiymat: unknown) {
+export function yoz(ombor: OmborLike | null | undefined, kalit: string, qiymat: unknown) {
   try { ombor?.setItem(kalit, JSON.stringify(qiymat)); } catch { /* xotira yopiq — faqat shu sessiya */ }
 }
 

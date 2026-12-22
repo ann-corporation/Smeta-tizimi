@@ -1,0 +1,10 @@
+{
+  "Kirilgan boshqa qurilmalar": { "ru": "Другие устройства, где выполнен вход", "en": "Other signed-in devices" },
+  "Boshqa qurilmada kirilmagan.": { "ru": "На других устройствах вход не выполнен.", "en": "You are not signed in on any other device." },
+  "Sessiyani yopish": { "ru": "Завершить сеанс", "en": "End session" },
+  "Bu qurilmadagi sessiya yopiladi, u qayta kirishi kerak bo‘ladi. Davom etasizmi?": { "ru": "Сеанс на этом устройстве будет завершён, потребуется войти заново. Продолжить?", "en": "The session on that device will end and it will have to sign in again. Continue?" },
+  "Sessiya yopildi.": { "ru": "Сеанс завершён.", "en": "Session ended." },
+  "Sessiyani yopib bo‘lmadi. Qayta urinib ko‘ring.": { "ru": "Не удалось завершить сеанс. Попробуйте ещё раз.", "en": "Could not end the session. Please try again." },
+  "Yangi qurilmadan kirilsa, sizga bildirishnoma keladi.": { "ru": "Если выполнен вход с нового устройства, вы получите уведомление.", "en": "You will get a notification when someone signs in from a new device." },
+  "Noma‘lum qurilma": { "ru": "Неизвестное устройство", "en": "Unknown device" }
+}

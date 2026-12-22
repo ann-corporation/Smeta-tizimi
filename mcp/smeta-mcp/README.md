@@ -160,6 +160,19 @@ Namunalar:
 - **Disk:** `disk:true` (+ `tasdiq:true`) — faqat tasdiqlangan F-2, sayt bilan bir xil yo'l (reserve → R2 → finalize → Disk). R2 ga yozish Cloudflare REST orqali:
   `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` (+ ixtiyoriy `SMETA_R2_BUCKET`) kerak; yo'q bo'lsa token yechilishidan OLDIN xato. (REST orqali `customMetadata` yozilmaydi.)
 - Masofaviy Worker (`smeta-mcp-remote`) da bu tool ochilmaydi (`TAQIQLANGAN`): lokal fayl yozadi va token yechadi.
+
+### v0.6.0 — smeta auditi va bilim bazasi (changelog)
+
+Eski `antigravity/mcp-ai-v0.5.0` (b1c6323a0) dan qayta ko'chirilgan 7 toolning 3 tasi (`smeta_audit`, `bilim_oqish`, `bilim_yoz`) va yangidan yozilgan `tizim_tadqiqot`; qolganlari ko'chirilmadi
+(`smeta_loyiha_yasa` — `bolim_yarat` + `ish_qosh` qoplaydi; `smeta_studio_narxla` — `smeta_audit` taklifi + `smeta_versiya_boshqar(res_narxla)`; `smeta_excel` — ixtiyoriy papkaga fayl yozardi va o'z formulasi bor edi).
+
+| Tool | Tur | Nima qiladi |
+|---|---|---|
+| `smeta_audit(obyekt_id, chegara_foiz?, limit?)` | o'qish | FAOL smeta: narxsiz (null) / ongli nol (0), minus hajm, ichki dublikat narx, birlik narxini `t2_narx_taklif` (kompaniya + platforma manbalari, faqat `nds_siz`) bilan taqqoslash va narxsiz resursga manba narxi TAKLIFI. Jami — `smetaSummaServer` (ustamasiz + ustamali). Foyda/rentabellik hisoblanmaydi |
+| `bilim_oqish(kompaniya_id, turi?)` | o'qish | `xotira` (`t2_smeta_xotira_v1`: tizim + kompaniya + aktorning O'ZI) · `agent_muhit` · `tajriba` (aktorning o'zi) · `alias` · `norma` (anonim agregat) |
+| `bilim_yoz(amal, kompaniya_id, …, dry_run?)` | **yozish** | `xotira` (daraja foydalanuvchi \| kompaniya; kalit `smeta.*`) · `tajriba` (`t2_osuvchi_yoz_v1`). `dry_run` standart true; masofada `dry_run:false` + `tasdiq:true`. Platforma darajasi yo'q; xotira matniga sir tushsa rad |
+| `tizim_tadqiqot(bolim)` | o'qish, superadmin | `friksiya` · `osuvchi_taklif` · `versiya_audit` · `rivojlanish` — faqat DB, hech narsa yozmaydi, tashqi manbaga bormaydi |
+
 ## Ishlatish namunalari
 
 - «153 obyekt holati, 2-darajagacha» → `obyekt_holat {obyekt_id:153, daraja:2}`
