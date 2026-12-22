@@ -60,7 +60,7 @@ export type IshlovDeps = {
 const XATO_KODLARI: Record<string, string> = {
   BYUDJET_YOQ: 'AI hali sozlanmagan: oylik limit belgilanmagan. Administratorga murojaat qiling.',
   BYUDJET_TUGADI: 'AI oylik limiti tugadi.', TOKEN_YETMAYDI: 'Tokenlar yetarli emas — hisobni to‘ldiring.', LIMIT_TUGADI: 'Obuna limiti tugadi — keyinroq tiklanadi. Ortiqcha uchun balansdan yechishni yoqing yoki token sotib oling.',
-  KOMPANIYA_AI_OCHIQ: 'Kompaniya administratori AI ni o‘chirgan.', FORBIDDEN: 'Bu kompaniyaga ruxsat yo‘q.', AUTH_REQUIRED: 'Sessiya tugagan — qayta kiring.',
+  KOMPANIYA_AI_OCHIQ: 'Kompaniya administratori AI ni o‘chirgan. Yoqish uchun administratorga murojaat qiling (Sozlamalar → AI).', PLATFORMA_AI_OCHIQ: 'AI vaqtincha o‘chirilgan. Uni platforma administratori yoqadi.', FORBIDDEN: 'Bu kompaniyaga ruxsat yo‘q.', AUTH_REQUIRED: 'Sessiya tugagan — qayta kiring.',
 };
 
 const h = (s: SahifaHavola): IshlovHavola => ({ yol: s.url, nom: s.nom });

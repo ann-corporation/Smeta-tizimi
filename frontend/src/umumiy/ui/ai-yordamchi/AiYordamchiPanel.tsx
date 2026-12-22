@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Mic, MicOff, Sparkles, X } from 'lucide-react';
 import { t, tilOl } from '../../../i18n/til';
 import { ModelChip } from '../ModelChip';
+import { AiOchiqXabar } from '../AiOchiqXabar';
 import { useMobilEkran } from '../../../lib/mobil/useMobilEkran';
 import { AgentAmallar, AgentPulTasdiq, AgentQadamlar, AgentXabarlar, type AgentQadam } from './AgentQismlar';
 import { agentSikli, type SahifaVositalar } from '../../../lib/ai-yordamchi/sikl';
@@ -25,7 +26,7 @@ const XATO: Record<string, string> = {
   AI_NOT_CONFIGURED: 'AI hali sozlanmagan (Cloudflare’da AI kaliti yo‘q).',
   BYUDJET_YOQ: 'AI uchun oylik limit belgilanmagan — Boshqaruv → AI markazi → Xarajat bo‘limida limit qo‘ying.',
   BYUDJET_TUGADI: 'AI oylik limiti tugadi.', TOKEN_YETMAYDI: 'Tokenlar yetarli emas — hisobni to‘ldiring.', LIMIT_TUGADI: 'Obuna limiti tugadi — keyinroq tiklanadi. Ortiqcha uchun balansdan yechishni yoqing yoki token sotib oling.',
-  KOMPANIYA_AI_OCHIQ: 'Kompaniya admini AI ni o‘chirgan.', FORBIDDEN: 'Bu kompaniyaga ruxsat yo‘q.', AUTH_REQUIRED: 'Sessiya tugagan — qayta kiring.',
+  KOMPANIYA_AI_OCHIQ: 'Kompaniya administratori AI ni o‘chirgan. Yoqish uchun administratorga murojaat qiling (Sozlamalar → AI).', PLATFORMA_AI_OCHIQ: 'AI vaqtincha o‘chirilgan. Uni platforma administratori yoqadi.', FORBIDDEN: 'Bu kompaniyaga ruxsat yo‘q.', AUTH_REQUIRED: 'Sessiya tugagan — qayta kiring.',
 };
 const xatoMatn = (code: string, message?: string) => t(XATO[code] ?? message ?? 'AI hozir javob bermadi. Keyinroq qayta urinib ko‘ring.');
 
@@ -196,6 +197,7 @@ function AiYordamchiPanelContent({ kompaniyaId, vositalar, saqlashKalit, sarlavh
       {xabarlar.length > 0 && <button type="button" className="text-[11px] text-text-mute underline" disabled={band} onClick={() => { setXabarlar([]); setTakliflar([]); setQadamlar([]); setPulTasdiq(false); }}>{t('Yangi suhbat')}</button>}
       <button type="button" onClick={() => setOchiq(false)} aria-label={t('Yopish')} className="rounded p-1 text-text-dim hover:bg-surface-3 hover:text-text"><X size={16} /></button>
     </div>
+    <AiOchiqXabar kompaniyaId={kompaniyaId} />
     <ModelChip profil="smeta_ai" kompaniyaId={kompaniyaId} />
     {qoshimcha}
     <div className="karta min-h-[140px] flex-1 space-y-2 overflow-auto p-2" role="log" aria-live="polite">
