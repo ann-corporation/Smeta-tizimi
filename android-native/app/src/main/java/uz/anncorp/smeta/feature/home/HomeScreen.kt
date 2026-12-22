@@ -231,6 +231,25 @@ fun HomeScreen(
                     Box(Modifier.weight(1f)) {
                         QobiqBugunSahifa(state.selected?.companyId, korinish, onOch = ::och, onKutilmoqda = { kutOpen = true }, qoshimcha = {
                             IchkiSahifa(state, tab, vm::load, openObject, onOutbox, vm::resumeOnboarding, onRahbar) { onModule(NativeTarget.APPROVALS) }
+                        }, ustBlok = {
+                            // «Obyektda»: the on-site actions of the user's role, each one tap from here (Bosh -> Bugun -> action).
+                            val amallar = remember(state.selected?.rol, korinish.korinadi) { uz.anncorp.smeta.feature.maydon.maydonAmallari(state.selected?.rol, korinish.korinadi) }
+                            uz.anncorp.smeta.feature.maydon.MaydonPanel(amallar) { a ->
+                                when (a) {
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.KUTILMOQDA -> kutOpen = true
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.FAKT -> onPickFakt()
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.FOTO -> onPickPhoto()
+                                    // Work journal: assembled by the site from facts, timesheet, trips, warehouse and AOSR; its daily notes have no server store yet -> site page in the app.
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.JURNAL -> vebOch(uz.anncorp.smeta.core.qobiq.QobiqIlova.biletYol("hujjat-aylanish"), SiteI18n.t(a.kalit, til))
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.KIRIM -> qoy(qobiqBolimga(TAB_OMBOR))
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.ZAYAVKA -> onRoute("zayavka/new")
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.AOSR -> onModule(NativeTarget.AOSR)
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.HSE -> onRoute("hse")
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.REYS -> onRoute("haydovchi")
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.AI -> onJarvis()
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.BILDIRISH -> onNotifications()
+                                }
+                            }
                         })
                     }
                 }
