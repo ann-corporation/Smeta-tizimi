@@ -63,6 +63,7 @@ import { F2EgizakNusxa } from './F2EgizakNusxa';
 import { F2DublikatPanel } from './F2DublikatPanel';
 import { F2MoslashHisoboti } from './F2MoslashHisoboti';
 import { toast } from '../../umumiy/ui/Toast';
+import { f2YozishXatoMatni } from '../../lib/f2-tayyor-sabab';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 import { moslikHisobla, moslikTuzilma, type MoslikNatija } from '../../lib/ish-material-moslik';
 import { IshMaterialOgohRoyxat } from '../../components/fakt/IshMaterialOgoh';
@@ -1486,6 +1487,8 @@ function Sessiya({ companyId }: { companyId: number }) {
           const m = t('Shu obyekt va oy uchun bu raqamdagi F2 allaqachon mavjud. Tasdiqlangan aktni qayta import bilan almashtirib bo‘lmaydi.');
           setAktZiddiyat(true); setXato(m); qadam('akt', 'xato', m);
         }
+        else if (code === 'F2_OY_HUJJAT_BOR') { const m = f2YozishXatoMatni(r, ''); setAktZiddiyat(true); setXato(m); qadam('akt', 'xato', m); }
+        else if (code === 'F2_MANFIY_ORTIQ') qadam('akt', 'xato', f2YozishXatoMatni(r, '', (id) => rows.find((x) => x.id === id)?.nom));
         else if (code === 'STALE_VERSION') { setTekshiruv((v) => v + 1); qadam('akt', 'xato', t('Qoralama boshqa oynada o‘zgargan — qayta yuklang.')); }
         else qadam('akt', 'xato', `${r.xabar || r.error || r.sabab || t('xato')}`);
         return;

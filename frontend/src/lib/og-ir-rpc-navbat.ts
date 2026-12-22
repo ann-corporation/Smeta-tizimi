@@ -9,6 +9,7 @@
  * Faqat O'QISH uchun. Pul qiymatlariga tegmaydi: funksiya natijani o'zgartirmay uzatadi.
  */
 import { ogirYuklashKut } from '../api/ogir-sorov-navbat';
+import { yozishniKuzat } from '../api/tarmoq-qatlam';
 
 export const OGIR_MAKS_PARALLEL = 2;
 export const OGIR_KESH_MS = 45_000;
@@ -40,6 +41,18 @@ const uchmoqda = new Map<string, Promise<unknown>>();
 const kesh = new Map<string, { t: number; v: unknown }>();
 const stat = { chaqiruv: 0, boshlandi: 0, maksParallel: 0, jamiFaol: 0 };
 let seq = 0;
+/** Yozish davri: har yozishda oshadi; yozishdan OLDIN boshlangan o'qish natijasi keshga yozilmaydi (eskirgan javob qolmasin). */
+let yozishDavri = 0;
+
+/** Yozishdan keyin darhol to'g'ri bo'lishi shart kalitlar (avval keshsiz edi). Qolgan og'ir o'qishlar tegilmaydi: ularning TTL i avvalgidek. */
+const YOZISHGA_SEZGIR = 'akt-reestr:';
+
+/** Har qanday yozishdan keyin (tarmoq qatlami signali yoki yozAmali): faqat YOZISHGA_SEZGIR kesh va uchib turgan o'qishlar unutiladi. */
+export function ogirYozildi(): void {
+  yozishDavri++;
+  for (const m of [kesh, uchmoqda]) for (const k of [...m.keys()]) if (k.startsWith(YOZISHGA_SEZGIR)) m.delete(k);
+}
+yozishniKuzat(ogirYozildi);
 
 const yaxshiSukut = (v: unknown) => !(v && typeof v === 'object' && (v as { ok?: unknown }).ok === false);
 
@@ -123,6 +136,7 @@ export function ogirRpc<T>(kalit: string, fn: () => Promise<T>, opt: OgirOpt<T> 
   }
   const g = guruhOl(opt.guruh ?? 'sahifa');
   const yaxshi = opt.yaxshi ?? yaxshiSukut;
+  const davr0 = yozishDavri;
   const p: Promise<T> = (async () => {
     await ogirYuklashKut(); // Nakopitelniy to'liq yuklanayotgan bo'lsa — avval u (mavjud qoida)
     await new Promise<void>((boshla) => {
@@ -131,7 +145,7 @@ export function ogirRpc<T>(kalit: string, fn: () => Promise<T>, opt: OgirOpt<T> 
     });
     try {
       const v = await fn();
-      if (ttl > 0 && yaxshi(v)) kesh.set(kalit, { t: Date.now(), v });
+      if (ttl > 0 && yaxshi(v) && (davr0 === yozishDavri || !kalit.startsWith(YOZISHGA_SEZGIR))) kesh.set(kalit, { t: Date.now(), v });
       return v;
     } finally {
       g.faol--; stat.jamiFaol--;

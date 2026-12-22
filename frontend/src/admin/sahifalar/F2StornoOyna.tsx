@@ -27,6 +27,8 @@ async function oxirgiQoralamaTop(obyektId: number, raqam: string): Promise<numbe
   } catch { return null; }
 }
 
+import { f2YozishXatoMatni } from '../../lib/f2-tayyor-sabab';
+
 export type F2StornoAkt = { id: number; raqam: string | null; oy: string | null; hujjat_jami: number | null };
 
 const bugun = () => bugunToshkent();
@@ -35,10 +37,11 @@ const kalit = (aktId: number, qatorId: number) => `${aktId}:${qatorId}`;
 const snap = (x: { raw_snapshot?: unknown }) => (x.raw_snapshot && typeof x.raw_snapshot === 'object' ? x.raw_snapshot as Record<string, unknown> : {});
 
 /** Server xatosi — kodi bilan o'qiladigan matn (audit B2: umumiy xabar emas). */
-function stornoServerXato(r: { code?: string; error?: string; xabar?: string; sabab?: string }, sukut: string): string {
+function stornoServerXato(r: { code?: string; error?: string; xabar?: string; sabab?: string; qatorlar?: unknown }, sukut: string): string {
   const kod = r.code || r.sabab;
   if (kod === 'DUPLICATE_F2_SOURCE_LINE') return t('Server bitta hujjatda bir qatorni ikki marta qabul qilmadi (DUPLICATE_F2_SOURCE_LINE). Takror qatorlar belgisini oling yoki eski F2 larni alohida storno qiling.');
   if (kod === 'STORNO_SOURCE_NOT_APPROVED') return t('Storno manbai tasdiqlangan F2 emas (STORNO_SOURCE_NOT_APPROVED).');
+  if (kod === 'F2_MANFIY_ORTIQ') return f2YozishXatoMatni({ ...r, code: kod }, sukut);
   const m = r.xabar || r.error || sukut;
   return kod && !m.includes(kod) ? `${m} [${kod}]` : m;
 }
