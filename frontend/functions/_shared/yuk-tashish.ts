@@ -32,6 +32,13 @@ export const AMALLAR: Readonly<Record<string, { rpc: string; tur: Tur; bolim?: s
   buyurtma_yuklar: { rpc: 't2_yb_p2_buyurtma_yuklar_v1', tur: 'ega_ids', kalit: [] },
   ega_kuzat: { rpc: 't2_yb_p2_ega_kuzat_v1', tur: 'ega_kuzat', kalit: ['yuk_id'] },
   yuk_qosh: { rpc: 't2_yb_p1_yuk_qosh_v1', tur: 'ega_yozish', kalit: ['yuk_id', 'narx_rejim', 'mashina_sinf', 'zayavka_id', 'buyurtma_id'] },
+  /* Reys bitimi va hujjatlari (20270212013400). Rol (yuk egasi / tashuvchi / haydovchi) RPC ichida bron bo'yicha aniqlanadi. */
+  lenta: { rpc: 't2_yb_tashuvchi_ol_v1', tur: 'tashuvchi_ol', bolim: 'lenta', kalit: [] },
+  hujjat_ol: { rpc: 't2_yb_hujjat_ol_v1', tur: 'iz', kalit: ['bron_id'] },
+  hujjat_saqla: { rpc: 't2_yb_hujjat_saqla_v1', tur: 'yozish', kalit: ['tur', 'bron_id', 'sxema', 'yuk_jonatuvchi_nom', 'yuk_oluvchi_nom', 'ishonchnoma_kerak',
+    'mashina_id', 'marka', 'tirkama_raqami', 'foydalanuvchi_id', 'guvohnoma_raqam', 'guvohnoma_toifa', 'guvohnoma_sana'] },
+  bitim_bogla: { rpc: 't2_yb_bitim_bogla_v1', tur: 'yozish', kalit: ['bron_id'] },
+  sverka: { rpc: 't2_yb_sverka_v1', tur: 'joy', kalit: ['kompaniya_id', 'tashuvchi_id', 'qarshi_kompaniya_id', 'dan', 'gacha'] },
 };
 export const yukTashishAmalmi = (a: unknown): a is string => typeof a === 'string' && Object.prototype.hasOwnProperty.call(AMALLAR, a);
 
