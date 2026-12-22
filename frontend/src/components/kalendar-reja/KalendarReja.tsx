@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { t } from '../../i18n/til';
+import { tasdiqSora } from '../../umumiy/ui/Tasdiq';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import type { GrafikMalumot } from '../../lib/grafik/reja';
 import { KALENDAR_SUKUT, doimiyBayramlar, kunRaqami, sanami } from '../../lib/kalendar-reja/kalendar';
@@ -403,7 +404,7 @@ function Sozlamalar({ faol, n, onSaqla, onQaytaTuz }: { faol: KalendarQoralama; 
           {n.holat === 'ok' && <button type="button" className="fz-btn" onClick={() => void onSaqla({ ...faol, baza: bazaYarat(n, bugunToshkent()) })} data-testid="kalendar-baza">{faol.baza ? t('Bazani yangilash') : t('Joriy rejani baza qilib saqlash')}</button>}
           {faol.baza && <span className="text-text-mute">{t('Baza: {sana}', { sana: dmy(faol.baza.sana) })}</span>}
           {faol.baza && <button type="button" className="fz-btn" onClick={() => void onSaqla({ ...faol, baza: null })}>{t('Bazani oʻchirish')}</button>}
-          <button type="button" className="fz-btn" onClick={() => { if (window.confirm(t('Bogʻliqliklar smeta tartibidagi ketma-ketlikka qaytariladi. Davom etasizmi?'))) onQaytaTuz(); }}>{t('Bogʻliqliklarni smetadan qayta tuzish')}</button>
+          <button type="button" className="fz-btn" onClick={async () => { if (await tasdiqSora({ sarlavha: t('Bogʻliqliklarni smetadan qayta tuzish'), matn: t('Bogʻliqliklar smeta tartibidagi ketma-ketlikka qaytariladi. Davom etasizmi?') })) onQaytaTuz(); }}>{t('Bogʻliqliklarni smetadan qayta tuzish')}</button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="fz-btn" disabled aria-describedby="kalendar-yuklash-sabab">{t('«Календарный план» Excel')}</button>
