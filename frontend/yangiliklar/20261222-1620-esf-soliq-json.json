@@ -1,0 +1,9 @@
+{
+  "sana": "2026-12-22",
+  "sarlavha": "E-faktura: Soliq tuzilmasidagi fayl va kiruvchi ESF dan to‘ldirish",
+  "bandlar": [
+    "Forma 3 dagi «E-faktura (ESF) tayyorlash» bo‘limida ESF faylini Soliq tuzilmasida yuklab olish mumkin. Summalar tiyinigacha aniq, QQS alohida. Faylda bo‘sh qoladigan maydonlar oldindan ko‘rsatiladi.",
+    "Buxgalteriya → QQS → «ESF kiritish» oynasida yetkazuvchidan kelgan ESF JSON faylini tanlasangiz, ESF raqami va sanasi o‘zi to‘ladi, summa va STIR solishtiriladi.",
+    "Tekshiruvdan o‘tgan asl ESF fayli kompaniya arxiviga saqlanadi. ESF operatoriga ulanish hali yo‘q — fayl operator kabinetiga qo‘lda yuklanadi."
+  ]
+}

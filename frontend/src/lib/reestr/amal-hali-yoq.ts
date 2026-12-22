@@ -6,6 +6,8 @@
  */
 export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   akt_yarat: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  hse_instruktaj_yoz_v1: "Mehnat muhofazasi instruktaji (HR - Mehnat muhofazasi tabi); hozir sahifa orqali, AI amali keyingi qadamda",
+  hse_instruktaj_bekor_v1: "Mehnat muhofazasi instruktaj yozuvini bekor qilish (sabab bilan, sahifa orqali); AI amali keyingi qadamda",
   'loyihachi:olchov_saqla': "Chizmadan hajm olish (o'lchovlarni saqlash): faqat chizma ko'rish oynasidan; AI yuzasi hozircha kerak emas, hajm smeta qoralamasiga alohida buyruq bilan o'tadi",
   'fakt-manba:yoz': "Fakt qatori manbasi (o'lchangan/kelishilgan/jurnal/import) Fakt sahifasida tanlanadi; AI amali keyingi qadamda (egasi 2026-12-22)",
   'fakt-manba:tasdiq': "Usta/prorab fakt tasdig'i ijro hujjati oldidan sahifada beriladi; AI amali emas (egasi 2026-12-22)",
