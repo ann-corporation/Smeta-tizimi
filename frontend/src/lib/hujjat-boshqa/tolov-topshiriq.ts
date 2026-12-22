@@ -5,7 +5,7 @@
  * Pul: summa yozuvdagi (QQS bilan); QQS siz va QQS — faqat hisob-yadro (qqsAjrat2, ayirma2); stavka — kontragent QQS to'lovchi bo'lsa NDS_SUKUT_FOIZ (yoki berilgan).
  */
 import { RasmiyVaraq, hujjatFaylNomi, imzoTomonlari, rasmiyKitob, summaSozBilan, type ImzoNomlar } from '../hujjat-yozuvchi';
-import { NDS_SUKUT_FOIZ, ayirma2, qqsAjrat2 } from '../hisob-yadro';
+import { NDS_SUKUT_FOIZ, ayirma2, qqsAjrat2, qqsAjratFormulasi } from '../hisob-yadro';
 import { JOYLAR, imzoNomlari, sanaRu, sonOl, toza, yetishmaydiYigish, yetishmaydiYoz, type HujjatNatija, type Rekvizit } from './umumiy';
 import type { Kontekst } from '../hujjat-aylanish/bir-marta';
 
@@ -95,7 +95,7 @@ export function tolovTopshiriqHujjat(k: TolovTopshiriqKirish): HujjatNatija & { 
   v.qator('ish', ['Сумма платежа (с учётом НДС)', null, null, m.summa == null ? '' : m.summa]);
   if (m.qqsHolat === 'ajratildi' && m.qqsFoiz != null) {
     const f = m.qqsFoiz;
-    v.qator('oddiy', [`Сумма без НДС (с НДС / (1 + ${f}/100))`, null, null, m.qqsSiz == null ? '' : { f: `ROUND(D${r1}/(1+${f}/100),2)`, v: m.qqsSiz }]);
+    v.qator('oddiy', [`Сумма без НДС (ставка ${f}%)`, null, null, m.qqsSiz == null ? '' : { f: qqsAjratFormulasi(`D${r1}`, f), v: m.qqsSiz }]);
     v.qator('oddiy', [`в т.ч. НДС ${f}%`, null, null, m.qqs == null ? '' : { f: `ROUND(D${r1}-D${r1 + 1},2)`, v: m.qqs }]);
   } else if (m.qqsHolat === 'qqssiz') v.qator('oddiy', ['НДС', null, null, 'без НДС']);
   else v.qator('oddiy', ['НДС', null, null, 'не определён']);
