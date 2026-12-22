@@ -1,0 +1,10 @@
+{
+  "sana": "2026-12-22",
+  "sarlavha": "So'rov paketi: nazorat organi so'ragan hujjatlar bitta ekranda",
+  "bandlar": [
+    "Hujjat nazorati sahifasida «So'rov paketi» paydo bo'ldi: har so'ralgan band uchun nima bor, nima yo'q va kim berishi kerakligi ko'rinadi.",
+    "So'ragan tomonga va har mas'ul tomonga alohida ro'yxat Excelga chiqadi. Ichki izohlar tashqi ro'yxatga hech qachon tushmaydi.",
+    "Yigirmata faylni birdan tanlasangiz, tizim har biriga band taklif qiladi; siz tasdiqlaysiz. Takror fayl o'zi aniqlanadi, yangi versiya eskisini arxivga o'tkazadi.",
+    "Server tayyor bo'lgunicha so'rovlar faqat shu brauzerda saqlanadi, ekranda ogohlantirish chiqadi."
+  ]
+}
