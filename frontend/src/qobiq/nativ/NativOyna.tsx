@@ -5,7 +5,7 @@
  * (F5, havola ulashish va brauzer «orqaga» to'g'ri ishlaydi). /admin dagi RuxsatGuard + modul tekshiruvi + PTO ish maydoni (obyekt/loyiha
  * scope) aynan o'sha. Ro'yxatda yo'q yo'l — iframe zaxirasi. Og'ir kod faqat shu asbob ochilganda lazy yuklanadi.
  */
-import { Suspense, lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { t } from '../../i18n/til';
@@ -17,52 +17,60 @@ import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { useModullar } from '../../api/t2-modul';
 import { menyuModulYoqilgan } from '../../lib/modullar';
 import { AsbobOyna } from '../AsbobOyna';
-import { NATIV_ASBOBLAR, nativSarlavha } from './nativReestr';
+import { NATIV_ASBOBLAR, nativKalit, nativSarlavha } from './nativReestr';
 import { SanalYonaltirgich } from './SanalYonaltirgich';
 
 type Komp = LazyExoticComponent<ComponentType>;
-/* Har bir asbob alohida lazy bo'lak: faqat ochilganda yuklanadi. */
-const KOMPONENT: Record<string, Komp> = {
-  'holat': lazy(() => import('../../admin/sahifalar/HolatNative')),
-  'fakt': lazy(() => import('../../admin/sahifalar/FaktNative')),
-  'f2-tayyorlash': lazy(() => import('../../admin/sahifalar/F2TayyorlashNative')),
-  'nakopitelniy': lazy(() => import('../../admin/sahifalar/NakopitelniyVedomost')),
-  'aosr': lazy(() => import('../../test02/TestAosr')),
-  'shartnoma-liniya': lazy(() => import('../../admin/sahifalar/ShartnomaLiniya')),
-  'logistika': lazy(() => import('../../test02/WrapperLogistika')),
-  'moliya': lazy(() => import('../../test02/WrapperMoliya')),
-  'f2': lazy(() => import('../../admin/sahifalar/F2ImportV3')),
-  'f2-tarix': lazy(() => import('../../admin/sahifalar/F2TarixNative')),
-  'f2-reestr': lazy(() => import('../../admin/sahifalar/F2Reestr')),
-  'm29': lazy(() => import('../../admin/sahifalar/M29Native')),
-  'obyektlar': lazy(() => import('../../test02/TestObyektlar')),
-  'dashboard': lazy(() => import('../../admin/sahifalar/BossDashboard')),
-  'documents': lazy(() => import('../../hujjat-maydoni/HujjatMaydoni')),
-  'smeta-studio': lazy(() => import('../../admin/sahifalar/SmetaStudio')),
-  'loyiha-smeta': lazy(() => import('../../admin/sahifalar/LoyihaSmetaFakt')),
-  'smeta-narxlash': lazy(() => import('../../admin/sahifalar/SmetaNarxlashResNative')),
-  'narxlar': lazy(() => import('../../admin/sahifalar/Narxlar')),
-  'nakrutka': lazy(() => import('../../admin/sahifalar/NakrutkaNative')),
-  'narx-dalil': lazy(() => import('../../admin/sahifalar/NarxDalil')),
-  'narx-tekshiruv': lazy(() => import('../../admin/sahifalar/NarxTekshiruv')),
-  'narx-manbalari': lazy(() => import('../../admin/sahifalar/NarxManbalari')),
-  'narx-indekslari': lazy(() => import('../../admin/sahifalar/NarxIndekslari')),
-  'solishtiruv': lazy(() => import('../../admin/sahifalar/Solishtiruv')),
-  'buxgalteriya': lazy(() => import('../../admin/sahifalar/Buxgalteriya')),
-  'qarzdorlik': lazy(() => import('../../admin/sahifalar/Qarzdorlik')),
-  'sotuv': lazy(() => import('../../admin/sotuv/SotuvSahifa')),
-  'kontragentlar': lazy(() => import('../../admin/tomonlar/Kontragentlar')),
-  'hr': lazy(() => import('../../admin/sahifalar/Hr')),
-  'yuk-birjasi': lazy(() => import('../../admin/yuk-birjasi/YukBirjasiSahifa')),
-  'hujjat-nazorat': lazy(() => import('../../admin/pages/HujjatNazoratPage')),
-  'nazorat/aosr': lazy(() => import('../../admin/nazorat/NazoratAosrStoli')),
-  'laboratoriya': lazy(() => import('../../admin/laboratoriya/LabKabinet')),
-  'hujjat-aylanish': lazy(() => import('../../admin/zakazchik/HujjatAylanish')),
-  'nazorat': lazy(() => import('../../admin/nazorat/NazoratUy')),
-  'nazorat/tekshiruv': lazy(() => import('../../admin/nazorat/TekshiruvForma')),
-  'nazorat/jurnal': lazy(() => import('../../admin/nazorat/TekshiruvJurnal')),
-  'chizmalar': lazy(() => import('../../admin/loyihachi/ChizmaReestri')),
+const IMPORTLAR: Record<string, Parameters<typeof lazy>[0]> = {
+  'holat': () => import('../../admin/sahifalar/HolatNative'),
+  'fakt': () => import('../../admin/sahifalar/FaktNative'),
+  'f2-tayyorlash': () => import('../../admin/sahifalar/F2TayyorlashNative'),
+  'nakopitelniy': () => import('../../admin/sahifalar/NakopitelniyVedomost'),
+  'aosr': () => import('../../test02/TestAosr'),
+  'shartnoma-liniya': () => import('../../admin/sahifalar/ShartnomaLiniya'),
+  'logistika': () => import('../../test02/WrapperLogistika'),
+  'moliya': () => import('../../test02/WrapperMoliya'),
+  'f2': () => import('../../admin/sahifalar/F2ImportV3'),
+  'f2-tarix': () => import('../../admin/sahifalar/F2TarixNative'),
+  'f2-reestr': () => import('../../admin/sahifalar/F2Reestr'),
+  'm29': () => import('../../admin/sahifalar/M29Native'),
+  'obyektlar': () => import('../../test02/TestObyektlar'),
+  'dashboard': () => import('../../admin/sahifalar/BossDashboard'),
+  'documents': () => import('../../hujjat-maydoni/HujjatMaydoni'),
+  'smeta-studio': () => import('../../admin/sahifalar/SmetaStudio'),
+  'loyiha-smeta': () => import('../../admin/sahifalar/LoyihaSmetaFakt'),
+  'smeta-narxlash': () => import('../../admin/sahifalar/SmetaNarxlashResNative'),
+  'narxlar': () => import('../../admin/sahifalar/Narxlar'),
+  'nakrutka': () => import('../../admin/sahifalar/NakrutkaNative'),
+  'narx-dalil': () => import('../../admin/sahifalar/NarxDalil'),
+  'narx-tekshiruv': () => import('../../admin/sahifalar/NarxTekshiruv'),
+  'narx-manbalari': () => import('../../admin/sahifalar/NarxManbalari'),
+  'narx-indekslari': () => import('../../admin/sahifalar/NarxIndekslari'),
+  'solishtiruv': () => import('../../admin/sahifalar/Solishtiruv'),
+  'buxgalteriya': () => import('../../admin/sahifalar/Buxgalteriya'),
+  'qarzdorlik': () => import('../../admin/sahifalar/Qarzdorlik'),
+  'sotuv': () => import('../../admin/sotuv/SotuvSahifa'),
+  'kontragentlar': () => import('../../admin/tomonlar/Kontragentlar'),
+  'hr': () => import('../../admin/sahifalar/Hr'),
+  'yuk-birjasi': () => import('../../admin/yuk-birjasi/YukBirjasiSahifa'),
+  'hujjat-nazorat': () => import('../../admin/pages/HujjatNazoratPage'),
+  'nazorat/aosr': () => import('../../admin/nazorat/NazoratAosrStoli'),
+  'laboratoriya': () => import('../../admin/laboratoriya/LabKabinet'),
+  'hujjat-aylanish': () => import('../../admin/zakazchik/HujjatAylanish'),
+  'nazorat': () => import('../../admin/nazorat/NazoratUy'),
+  'nazorat/tekshiruv': () => import('../../admin/nazorat/TekshiruvForma'),
+  'nazorat/jurnal': () => import('../../admin/nazorat/TekshiruvJurnal'),
+  'chizmalar': () => import('../../admin/loyihachi/ChizmaReestri'),
 };
+/* Har bir asbob alohida lazy bo'lak. Tezlik (2026-12-22): ochilayotgan asbob bo'lagi ruxsat tekshiruvi (`/api/company?authorize`) bilan PARALLEL
+   yuklana boshlaydi (avval: ruxsat, keyin bo'lak, keyin sahifa so'rovlari — ketma-ket). Modul keshi bir marta yuklaydi. */
+const KOMPONENT: Record<string, Komp> = Object.fromEntries(Object.entries(IMPORTLAR).map(([k, f]) => [k, lazy(f)]));
+/** Joriy yo'l asbobining bo'lagini oldindan yuklaydi (xato bo'lsa jim — lazy o'zi qayta urinadi va xatoni ko'rsatadi). */
+function asbobBolaginiYukla(yol: string): void {
+  const k = nativKalit(yol);
+  const f = k ? IMPORTLAR[k] : undefined;
+  if (f) void f().catch(() => undefined);
+}
 
 /** /admin dagi AdminShell bilan bir xil: kompaniyada o'chirilgan modul sahifasi ochilmaydi, so'ng ruxsat qo'riqchisi. */
 function ModulVaRuxsat() {
@@ -99,6 +107,8 @@ function PaneBosh({ sarlavha, orqaga, amallar }: { sarlavha?: string; orqaga?: (
 }
 
 function Ichki({ sarlavha, orqaga, amallar, bosh }: { sarlavha?: string; orqaga?: () => void; amallar?: ReactNode; bosh: boolean }) {
+  const { pathname } = useLocation();
+  useEffect(() => { asbobBolaginiYukla(pathname); }, [pathname]);
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="nativ-oyna" data-obyekt-sarlavhada={bosh && amallar ? "1" : undefined}>
       {bosh && <PaneBosh sarlavha={sarlavha} orqaga={orqaga} amallar={amallar} />}
