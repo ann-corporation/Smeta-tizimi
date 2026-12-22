@@ -591,6 +591,27 @@ describe('mobil BFF: kutilmoqda (qobiq Bosh)', () => {
   });
 });
 
+describe('mobil BFF: Qurilish maydoni (Android) — grafik GET va eslatmalar o\'qish', () => {
+  const u = (p: string) => new URL(p, 'https://x.test');
+  it('MOBIL_PATH /api/grafik ni o\'tkazadi, qo\'shnilarini emas', () => {
+    expect(MOBIL_PATH.test('/api/grafik?kompaniya_id=8&obyekt_id=5')).toBe(true);
+    expect(MOBIL_PATH.test('/api/grafik-x?obyekt_id=5')).toBe(false);
+    expect(MOBIL_PATH.test('/api/grafikx')).toBe(false);
+  });
+  it('grafik: faqat GET obyekt_id bilan; sozlama (POST) va tomon ko\'rinishi ochilmaydi', async () => {
+    expect(yolRuxsat(u('/api/grafik?kompaniya_id=8&obyekt_id=5'), 'GET', undefined)).toBe(true);
+    expect(yolRuxsat(u('/api/grafik?kompaniya_id=8'), 'GET', undefined)).toBe(false);
+    expect(yolRuxsat(u('/api/grafik?kompaniya_id=8&obyekt_id=5&beruvchi_kompaniya_id=9'), 'GET', undefined)).toBe(false);
+    for (const amal of ['sozlama', '']) expect(yolRuxsat(u('/api/grafik'), 'POST', { amal })).toBe(false);
+    expect((await bff('/api/grafik', 'POST', { amal: 'sozlama', kompaniya_id: 8, obyekt_id: 5, razdel_id: 0 })).status).toBe(400);
+  });
+  it('tomon: eslatmalar o\'qiladi; yozuvlar ro\'yxati o\'zgarmadi', () => {
+    expect(yolRuxsat(u('/api/tomon?bolim=eslatmalar&kompaniya_id=8&obyekt_id=5'), 'GET', undefined)).toBe(true);
+    expect(yolRuxsat(u('/api/tomon?bolim=eslatma_yoz&kompaniya_id=8'), 'GET', undefined)).toBe(false);
+    for (const amal of ['taqdim_yarat', 'qaror', 'sub_akt', 'vakolat_ber', 'grant_saqla', 'tolov_qaror']) expect(yolRuxsat(u('/api/tomon'), 'POST', { amal })).toBe(false);
+  });
+});
+
 describe('mobil BFF: bitim (native Bitim ekrani)', () => {
   const u = (p: string) => new URL(p, 'https://x.test');
   it('o\'qish ochiq; yozishda faqat karta va karta_amal', () => {

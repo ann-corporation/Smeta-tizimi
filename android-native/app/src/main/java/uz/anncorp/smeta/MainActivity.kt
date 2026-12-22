@@ -79,6 +79,7 @@ class MainActivity : AppCompatActivity() {
     override fun onUserInteraction() { super.onUserInteraction(); lock.touch() }
     override fun onStart() { super.onStart(); lock.onStart() }
     override fun onStop() { lock.onStop(); super.onStop() }
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); uz.anncorp.smeta.core.eslatma.EslatmaHavola.qabul(intent) }
 
     /** Tizim panellari qobiq foni bilan bir rangda — qiymat Variant A tokenidan (saytdagi `/q` foni), qo'lda yozilmagan. */
     private fun applyBars(dark: Boolean) {
@@ -102,6 +103,9 @@ class MainActivity : AppCompatActivity() {
         // Decrypted staging copies of opened documents never outlive the process; sign-out also wipes the encrypted document cache.
         DocFiles.cleanup(this)
         lifecycleScope.launch { events.logout.collect { docCache.clear(); readCache.wipe() } }
+        // Local reminders: a tapped notification's target, and the periodic check (KEEP: never stacked).
+        uz.anncorp.smeta.core.eslatma.EslatmaHavola.qabul(intent)
+        uz.anncorp.smeta.core.eslatma.Eslatmalar.rejala(this)
         setContent {
             val mode by prefs.theme.collectAsStateWithLifecycle()
             val dark = isDarkFor(mode)
@@ -203,6 +207,13 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
     val vebOch: (String, String) -> Unit = androidx.compose.runtime.remember(nav) {
         { yol, nom -> if (uz.anncorp.smeta.core.qobiq.QobiqNav.biletYolYaroqli(yol)) nav.navigate("veb?yol=${Uri.encode(yol)}&nom=${Uri.encode(nom)}") }
     }
+    // A tapped reminder opens its page once the signed-in home is up (the lock and sign-in come first).
+    val eslatmaHavola by uz.anncorp.smeta.core.eslatma.EslatmaHavola.kutilmoqda.collectAsStateWithLifecycle()
+    LaunchedEffect(route, eslatmaHavola) {
+        if (route == HOME && eslatmaHavola != null) uz.anncorp.smeta.core.eslatma.EslatmaHavola.ol()?.let { h ->
+            if (h.startsWith("native:")) nav.navigate(h.removePrefix("native:")) else vebOch(h, uz.anncorp.smeta.core.i18n.SiteI18n.t("Sizdan kutilmoqda", java.util.Locale.getDefault().language))
+        }
+    }
     androidx.compose.runtime.CompositionLocalProvider(uz.anncorp.smeta.feature.web.LocalVebOch provides vebOch) {
     Box(androidx.compose.ui.Modifier.fillMaxSize().nestedScroll(fabScroll)) {
     NavHost(nav, startDestination = start) {
@@ -303,6 +314,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         composable("xodim") { uz.anncorp.smeta.feature.xodim.XodimScreen(onBack = { nav.popBackStack() }) }
         composable("haydovchi") { uz.anncorp.smeta.feature.haydovchi.HaydovchiScreen(onBack = { nav.popBackStack() }) }
         composable("hse") { uz.anncorp.smeta.feature.hse.HseScreen(onBack = { nav.popBackStack() }) }
+        composable("maydon?tab={tab}", listOf(navArgument("tab") { type = NavType.StringType; defaultValue = "bugun" })) { uz.anncorp.smeta.feature.maydon.MaydonScreen(onBack = { nav.popBackStack() }) }
         composable(QABUL) { uz.anncorp.smeta.feature.qabul.QabulScreen(onBack = { nav.popBackStack() }, onPhoto = { nav.navigate("photo/$it") }) }
         composable(PICK_PHOTO) { PickObjectScreen(R.string.mod_photo, onBack = { nav.popBackStack() }) { nav.navigate("photo/$it") } }
         composable("$JARVIS?obyekt={obyekt}", listOf(navArgument("obyekt") { type = NavType.LongType; defaultValue = -1L })) { JarvisScreen(onBack = { nav.popBackStack() }) }

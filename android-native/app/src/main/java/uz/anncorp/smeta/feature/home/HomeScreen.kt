@@ -239,8 +239,8 @@ fun HomeScreen(
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.KUTILMOQDA -> kutOpen = true
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.FAKT -> onPickFakt()
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.FOTO -> onPickPhoto()
-                                    // Work journal: assembled by the site from facts, timesheet, trips, warehouse and AOSR; its daily notes have no server store yet -> site page in the app.
-                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.JURNAL -> vebOch(uz.anncorp.smeta.core.qobiq.QobiqIlova.biletYol("hujjat-aylanish"), SiteI18n.t(a.kalit, til))
+                                    // Work journal + «Qurilish maydoni» tabs (today, week plan, brigades, remarks): native over the site's own readers.
+                                    uz.anncorp.smeta.feature.maydon.MaydonAmal.JURNAL -> onRoute("maydon?tab=jurnal")
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.KIRIM -> qoy(qobiqBolimga(TAB_OMBOR))
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.ZAYAVKA -> onRoute("zayavka/new")
                                     uz.anncorp.smeta.feature.maydon.MaydonAmal.AOSR -> onModule(NativeTarget.AOSR)
