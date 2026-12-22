@@ -78,6 +78,15 @@ describe('ReestrBekorTugma', () => {
     expect(screen.queryByTestId('reestr-bekor')).toBeNull();
   });
 
+  it('javobda qatorlar ro‘yxati yo‘q bo‘lsa: tugma yo‘q, sahifa yiqilmaydi', async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ ok: true }) });
+    ochish(<div data-testid="atrof"><ReestrBekorTugma kompaniyaId={1} aktId={5} /></div>);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByTestId('atrof')).toBeTruthy();
+    expect(screen.queryByTestId('reestr-bekor')).toBeNull();
+  });
+
   it('bo‘sh sabab bilan tasdiqlab bo‘lmaydi', async () => {
     fetchMock.mockResolvedValue(javob([qator()]));
     ochish();

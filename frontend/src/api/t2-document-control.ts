@@ -357,8 +357,14 @@ export function useRaqamNazorat(kompaniyaId: number | null | undefined, obyektId
 // ── Reestr qatorini qo'lda yopish («Bekor qilingan akt reestrda hali faol» topilmasi): o'qish + bitta yozuv buyrug'i ──
 export type ReestrBekorQator = { reestr_id: number; versiya: number; raqam: string; qqssiz: number | string | null; qqs_bilan: number | string | null; obyekt_ish: string | null; obyekt_nom: string | null; mumkin: boolean; sabab_kod: string | null };
 export type ReestrBekorKorish = { ok: true; akt_id: number; qatorlar: ReestrBekorQator[] };
-export const reestrBekorKorishOl = (kompaniyaId: number, aktId: number) =>
-  get({ amal: 'reestr-bekor-korish', kompaniya_id: kompaniyaId, akt_id: aktId }) as Promise<ReestrBekorKorish>;
+/** Kutilmagan shakldagi javob: SHAKL xatosi, tugma ko'rinmaydi, sahifa yiqilmaydi. */
+export function reestrBekorKorishTekshir(d: unknown): ReestrBekorKorish {
+  const k = d as ReestrBekorKorish | null;
+  if (!k || typeof k !== 'object' || !qator(k.qatorlar)) throw shaklXato();
+  return k;
+}
+export const reestrBekorKorishOl = async (kompaniyaId: number, aktId: number) =>
+  reestrBekorKorishTekshir(await get({ amal: 'reestr-bekor-korish', kompaniya_id: kompaniyaId, akt_id: aktId }));
 /** Funksiya prodda yo'q bo'lsa HTTP_501 -> UI tugmani ko'rsatmaydi. */
 export function useReestrBekorKorish(kompaniyaId: number | null | undefined, aktId: number | null | undefined) {
   return useQuery({
