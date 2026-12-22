@@ -177,9 +177,15 @@ export type TolovXabari = {
   kelgan: boolean; qaror_izoh: string | null; qaror_vaqti: string | null; yaratildi: string;
 };
 export const bugunOl = (k: number) => tomonOqi<Bugun>('bugun', k);
+/** To'lov chegarasi (20270212010400): rad etmaydi, faqat ogohlantiradi. Kalit yo'q = jim; solishtirib_bolmadi = jami NULL (0 emas). */
+export type TolovOgohlantirish = {
+  oshiq?: { asos: string; jami_qqs_bilan: number; oldingi_tolangan: number; yangi: number; qoldiq_oldin: number; ortiqcha: number; xabar: string };
+  dublikat?: { id: number; xabar: string };
+  solishtirib_bolmadi?: boolean; sabab?: string;
+};
 export const tolovXabarlariOl = (k: number, p: { yonalish?: 'menga' | 'mendan'; holat?: string } = {}) => tomonOqi<TolovXabari[]>('tolovlar', k, { yonalish: p.yonalish, holat: p.holat });
 export const tolovXabarYoz = (k: number, p: { obyektId: number; summa: number; sana: string; forma3Id?: number | null; hujjatRaqam?: string; izoh?: string }) =>
-  tomonYoz<{ id: number; holat: string }>('tolov_xabar', k, { obyekt_id: p.obyektId, summa: p.summa, sana: p.sana, forma3_id: p.forma3Id ?? null, hujjat_raqam: p.hujjatRaqam || null, izoh: p.izoh || null, operation_id: yangiOperationId() });
+  tomonYoz<{ id: number; holat: string; ogohlantirish?: TolovOgohlantirish }>('tolov_xabar', k, { obyekt_id: p.obyektId, summa: p.summa, sana: p.sana, forma3_id: p.forma3Id ?? null, hujjat_raqam: p.hujjatRaqam || null, izoh: p.izoh || null, operation_id: yangiOperationId() });
 export const tolovXabarBekor = (k: number, tolovId: number) => tomonYoz('tolov_xabar_bekor', k, { tolov_id: tolovId });
 export const tolovXabarQarori = (k: number, tolovId: number, qaror: 'tasdiq' | 'rad', izoh?: string) => tomonYoz('tolov_qaror', k, { tolov_id: tolovId, qaror, izoh: izoh || null });
 

@@ -1,0 +1,8 @@
+{
+  "sana": "2026-12-21",
+  "sarlavha": "To'lov summasi qarzdan oshsa, tizim ogohlantiradi",
+  "bandlar": [
+    "To'lov xabarini yozayotganda summa qarzdan katta bo'lsa, formada В«Qarz 12,5 mln, siz 125 mln kiritayapsizВ» degan qator chiqadi. Saqlash baribir mumkin: avans va ortiqcha to'lov qurilishda bo'ladi.",
+    "Saqlangandan keyin ham, agar to'lov qoldiqdan oshgan yoki xuddi shunday to'lov (bir xil summa va sana) allaqachon yozilgan bo'lsa, ekranda eslatma chiqadi. Qarz yoki shartnoma summasi noma'lum bo'lsa, tizim taqqoslamaydi va nolga tenglamaydi."
+  ]
+}
