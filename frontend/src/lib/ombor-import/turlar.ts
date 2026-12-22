@@ -48,6 +48,8 @@ export type TahlilKontekst = {
   kontragentlar: readonly KontragentYozuv[];
   sinonimlar: readonly LugatSinonim[];
   birlik_lugati?: BirlikLugati;
+  /** false — yetkazuvchi ro'yxati o'qilmagan: yetkazuvchi tekshiruvi o'tkazilmaydi (qator shu sababdan kutishga tushmaydi). */
+  kontragent_tekshir?: boolean;
 };
 
 export type BirlikNizo = { material: string; birliklar: string[]; asosiy: string; sabab: 'OILA_BOSHQA' | 'KOEF_YOQ'; qatorlar: number[] };

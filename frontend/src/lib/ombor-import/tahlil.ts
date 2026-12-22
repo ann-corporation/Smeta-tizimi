@@ -90,8 +90,10 @@ export function importReja(qatorlar: readonly ImportQator[], ctx: TahlilKontekst
     const s: NavbatSabab[] = [];
     if (q.narx == null) s.push('NARX_YOQ');
     if (!toza(q.obyekt)) s.push('OBYEKT_YOQ');
-    const kh = kontragentTopish(q, ctx.kontragentlar, ctx.sinonimlar);
-    if (kh.holat === 'topildi') b.kontragent_nomi = kh.nomi; else s.push(KHOLAT_SABAB[kh.holat]);
+    if (ctx.kontragent_tekshir !== false) {
+      const kh = kontragentTopish(q, ctx.kontragentlar, ctx.sinonimlar);
+      if (kh.holat === 'topildi') b.kontragent_nomi = kh.nomi; else s.push(KHOLAT_SABAB[kh.holat]);
+    }
     const m = mb.get(nomKaliti(toza(q.nomi)!));
     const kod = birlikNormal(q.birligi);
     if (!kod) s.push('BIRLIK_NOMALUM');
