@@ -313,12 +313,35 @@ export type RaqamKompaniya = { ok: true; kompaniya_id: number; obyektlar: RaqamO
 export type RaqamQadam = Record<string, any> & { qadam: number; nom: string; formula?: string }; // eslint-disable-line @typescript-eslint/no-explicit-any
 export type RaqamHisob = { ok: true; akt_id: number; raqam?: string | null; qadamlar: RaqamQadam[]; jami: Record<string, number | null>; qogoz: Record<string, number | null>; foiz_manbasi?: string; eslatma?: string };
 
-export const raqamNazoratOl = (kompaniyaId: number, obyektId?: number | null) =>
-  get({ amal: 'raqam-nazorat', kompaniya_id: kompaniyaId, ...(obyektId ? { obyekt_id: obyektId } : {}) }) as Promise<RaqamKompaniya>;
-export const raqamHisobOl = (kompaniyaId: number, aktId: number) =>
-  get({ amal: 'raqam-hisob', kompaniya_id: kompaniyaId, akt_id: aktId }) as Promise<RaqamHisob>;
+/** Kutilmagan shakldagi javob sahifani yiqitmasin: xato deb qaytadi (UI «yuklab bo‘lmadi» deydi), hech qachon «farq topilmadi» emas. */
+const shaklXato = () => Object.assign(new Error('Raqamlar nazorati javobi kutilgan shaklda emas'), { code: 'SHAKL' });
+const qator = (x: unknown): x is unknown[] => Array.isArray(x);
 
-const raqamRetry = (n: number, e: any) => e?.code !== 'AUTH_REQUIRED' && e?.code !== 'HTTP_403' && e?.code !== 'HTTP_501' && n < 1; // eslint-disable-line @typescript-eslint/no-explicit-any
+/** Obyekt natijasining ro‘yxatlari massiv bo‘lmasa natija «hali hisoblanmagan» deb olinadi (yashil emas). */
+export function raqamKompaniyaTekshir(d: unknown): RaqamKompaniya {
+  const k = d as RaqamKompaniya | null;
+  if (!k || typeof k !== 'object' || !qator(k.obyektlar) || !qator(k.topilmalar)) throw shaklXato();
+  return {
+    ...k,
+    obyektlar: k.obyektlar.filter((o) => o && typeof o === 'object').map((o) => {
+      const n = o.natija;
+      return n && (!qator(n.aktlar) || !qator(n.topilmalar) || !n.jami) ? { ...o, natija: null } : o;
+    }),
+  };
+}
+
+export function raqamHisobTekshir(d: unknown): RaqamHisob {
+  const h = d as RaqamHisob | null;
+  if (!h || typeof h !== 'object' || !qator(h.qadamlar)) throw shaklXato();
+  return h;
+}
+
+export const raqamNazoratOl = async (kompaniyaId: number, obyektId?: number | null) =>
+  raqamKompaniyaTekshir(await get({ amal: 'raqam-nazorat', kompaniya_id: kompaniyaId, ...(obyektId ? { obyekt_id: obyektId } : {}) }));
+export const raqamHisobOl = async (kompaniyaId: number, aktId: number) =>
+  raqamHisobTekshir(await get({ amal: 'raqam-hisob', kompaniya_id: kompaniyaId, akt_id: aktId }));
+
+const raqamRetry = (n: number, e: any) => e?.code !== 'AUTH_REQUIRED' && e?.code !== 'HTTP_403' && e?.code !== 'HTTP_501' && e?.code !== 'SHAKL' && n < 1; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 /** Obyekt berilsa — shu obyektning batafsil natijasi; berilmasa — butun kompaniya (keshdan). Prodda funksiya yo'q bo'lsa HTTP_501: UI yashiriladi. */
 export function useRaqamNazorat(kompaniyaId: number | null | undefined, obyektId?: number | null) {
