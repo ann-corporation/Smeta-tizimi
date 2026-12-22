@@ -11,6 +11,7 @@ vi.mock('../../umumiy/ui/Toast', () => ({ toast: vi.fn() }));
 
 import { HrMehnat, OdamlarJadvali, hrdanObyektlar, hrdanOdamlar } from './HrMehnat';
 import { guruhlar } from '../../lib/hse/hisob';
+import { bugunToshkent } from '../../lib/aosr-sana';
 import type { HrXodimlarJavob } from '../../api/t2-hr';
 
 const hr = {
@@ -21,7 +22,8 @@ const hr = {
   ],
 } as unknown as HrXodimlarJavob;
 
-const bugun = new Date().toISOString().slice(0, 10);
+// Komponent sanani Toshkent vaqti bo'yicha oladi; UTC bilan solishtirish 00:00-05:00 (Toshkent) oralig'ida yiqilardi.
+const bugun = bugunToshkent();
 const yaxshi = (yozuvlar: unknown[] = []) => ({
   ok: true, obyektlar: [{ id: 1, nom: 'Объект А' }],
   odamlar: [{ kadrId: 5, ism: 'Иванов Иван', lavozim: 'Каменщик', dan: null, gacha: null }, { kadrId: 7, ism: 'Сидоров Семён', lavozim: null, dan: null, gacha: null }], yozuvlar,
