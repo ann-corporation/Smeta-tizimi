@@ -1,0 +1,10 @@
+{
+  "sana": "2026-12-22",
+  "sarlavha": "Mehnat muhofazasi (sinov)",
+  "bandlar": [
+    "Xodimlar bo'limida yangi «Mehnat muhofazasi» yorlig'i: obyektni tanlang — shu obyektga biriktirilgan xodimlar o'zi chiqadi, kimning instruktaji qachon o'tganini ko'rasiz.",
+    "Bir guruh xodimni belgilab, bitta bosishda «Instruktaj o'tkazildi» deb yozing. Instruktaj yozuvi yo'q odam «ma'lumot yo'q» deb ko'rinadi — tizim o'zidan muddat o'ylab topmaydi. Takroriy instruktaj davrini (necha oyda bir) o'zingiz kiritasiz.",
+    "Excelga yuklab olish: kirish va ish joyidagi instruktaj jurnallari, xavfli ishlar naryad-ruxsatnomasi, amaldagi obyektda ishlash akti, mas'ullarni tayinlash buyrug'i va СИЗ vedomosti. Hujjatlar rus tilida; ishlatishdan oldin yurist yoki mehnat muhofazasi mutaxassisi tekshirishi kerak. Yuklab olish boshqa hujjatlar kabi token bilan.",
+    "Instruktajni saqlash serverda yoqilgunicha ekran buni ochiq aytadi; hujjatlarni esa hozir ham tayyorlash mumkin."
+  ]
+}
