@@ -5,6 +5,8 @@
  */
 import { yangiOperationId } from './supabase';
 import type { ChizmaBosqich, TaqdimHolatiK } from '../lib/loyihachi/chizma-yadro';
+import { javobsizSavollar, royxatniTekshir } from '../lib/loyihachi/chizma-davom';
+import { murojaatlarOl, type MurojaatQisqa } from './t2-tomon';
 
 export type RevizyaKorinishi = {
   id: number; revizya: number; holat: 'qoralama' | 'ruxsat' | 'bekor';
@@ -57,9 +59,30 @@ export async function loyihaYoz<T = Record<string, unknown>>(amal: string, kompa
   return { ok: true, natija: d as unknown as T };
 }
 
-export const chizmalarOl = (k: number, obyektId?: number | null) => loyihaOqi<{ toplamlar: ToplamKorinishi[] }>('royxat', k, { obyekt_id: obyektId });
-export const chizmaTakliflariOl = (k: number, revizyaId: number) => loyihaOqi<{ egasi: boolean; obyekt_id: number; takliflar: Taklif[] }>('takliflar', k, { revizya_id: revizyaId });
-export const chizmaTaasiriOl = (k: number, obyektId?: number | null) => loyihaOqi<{ boglanishlar: Boglanish[] }>('taasir', k, { obyekt_id: obyektId });
+/** Server javobining kutilgan maydoni massiv bo'lmasa — oddiy xato (`{ ok: true }` yolg'iz kelsa ham sahifa yiqilmaydi). */
+async function massivli<T extends Record<string, unknown>>(p: Promise<LoyihaJavob<T>>, maydon: keyof T & string): Promise<LoyihaJavob<T>> {
+  const r = await p;
+  if (!r.ok) return r;
+  if (!r.natija || !Array.isArray((r.natija as Record<string, unknown>)[maydon])) return { ok: false, error: 'Server javobi noto‘g‘ri', code: 'JAVOB_NOTOGRI' };
+  return r;
+}
+export const chizmalarOl = (k: number, obyektId?: number | null) => massivli(loyihaOqi<{ toplamlar: ToplamKorinishi[] }>('royxat', k, { obyekt_id: obyektId }), 'toplamlar');
+export const chizmaTakliflariOl = (k: number, revizyaId: number) => massivli(loyihaOqi<{ egasi: boolean; obyekt_id: number; takliflar: Taklif[] }>('takliflar', k, { revizya_id: revizyaId }), 'takliflar');
+/**
+ * Loyihachiga javobsiz savollar — BITTA ro'yxat (mavjud murojaat oqimi, turi `savol`, holati `ochiq`). Ikki yo'nalish birlashadi
+ * (menga berilgan + mendan so'ralgan), takrorlar id bo'yicha olib tashlanadi. Server javobi massiv bo'lmasa — oddiy xato.
+ */
+export async function javobsizSavollarOl(k: number, bugun: string): Promise<LoyihaJavob<Array<MurojaatQisqa & { kechikdi: boolean }>>> {
+  const javoblar = await Promise.all([murojaatlarOl(k, { yonalish: 'menga', holat: 'ochiq' }), murojaatlarOl(k, { yonalish: 'mendan', holat: 'ochiq' })]);
+  for (const x of javoblar) if (!x.ok) return { ok: false, error: x.error, code: x.code };
+  try {
+    const hammasi = javoblar.flatMap((x) => (x.ok ? royxatniTekshir<MurojaatQisqa>(x.natija, 'murojaatlar') : []));
+    const yagona = [...new Map(hammasi.map((s) => [s.id, s])).values()];
+    return { ok: true, natija: javobsizSavollar<MurojaatQisqa>(yagona, bugun) };
+  } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Server javobi noto‘g‘ri', code: 'JAVOB_NOTOGRI' }; }
+}
+
+export const chizmaTaasiriOl =(k: number, obyektId?: number | null) => massivli(loyihaOqi<{ boglanishlar: Boglanish[] }>('taasir', k, { obyekt_id: obyektId }), 'boglanishlar');
 export const loyihachiBugunOl = (k: number) => loyihaOqi<BugunSanoq>('bugun', k);
 
 export const toplamSaqla = (k: number, p: { aloqaId: number; obyektId: number; bosqich: ChizmaBosqich; marka: string; varaq: string; nom?: string }) =>

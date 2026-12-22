@@ -1,0 +1,8 @@
+{
+ "Yaqinda tanlanganlar": { "ru": "Недавно выбранные", "en": "Recently chosen" },
+ "Yozib qidiring…": { "ru": "Начните вводить для поиска…", "en": "Type to search…" },
+ "Hech narsa topilmadi": { "ru": "Ничего не найдено", "en": "Nothing found" },
+ "Boshqa: «{matn}» deb yozish": { "ru": "Другое: записать «{matn}»", "en": "Other: use “{matn}”" },
+ "Lavozim yoki kasbni yozib qidiring…": { "ru": "Введите должность или профессию для поиска…", "en": "Type a position or trade to search…" },
+ "Ko‘p ishlatiladigan": { "ru": "Часто используемые", "en": "Frequently used" }
+}
