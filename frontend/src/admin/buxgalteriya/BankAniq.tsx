@@ -10,6 +10,7 @@ import { readWorkbookGrids } from '../../lib/qarzdorlik/parse';
 import { Izoh, Son, XatoQator } from './umumiy';
 import { ddmmyyyy, td, th } from './yordamchi';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
+import { ogohQatori } from '../zakazchik/bugun-yordam';
 
 /** Bank: ko'chirma qatorlari navbati. Har qatorga taklif (ball + sabab); bir bosishda qabul (to'lov yoki oylik); aniqlanmaganlar navbatda qoladi. */
 export function BankAniq({ kid, versiya, yozadi, onOzgardi }: { kid: number; versiya: number; yozadi: boolean; onOzgardi: () => void }) {
@@ -47,7 +48,9 @@ export function BankAniq({ kid, versiya, yozadi, onOzgardi }: { kid: number; ver
     const r = await buxBankQabul({ kompaniyaId: kid, qatorId, shartnomaId, oylikId, operationId: op.current[kalit] ?? (op.current[kalit] = yangiOperationId()) });
     setBand(false);
     if (!r.ok) { setXato(buxXato(r)); delete op.current[kalit]; return; }
-    delete op.current[kalit]; setXato(null); toast(t('Qabul qilindi va yozildi'), 'ok'); void yukla(); onOzgardi();
+    delete op.current[kalit]; setXato(null); toast(t('Qabul qilindi va yozildi'), 'ok');
+    const og = ogohQatori(r.ogohlantirish); if (og) toast(t('Diqqat: {x}', { x: og }), 'warn');
+    void yukla(); onOzgardi();
   };
 
   return (

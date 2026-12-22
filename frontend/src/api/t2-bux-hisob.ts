@@ -5,6 +5,7 @@
  */
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yozAmali, type AktNatija } from './supabase';
+import type { TolovOgohlantirish } from './t2-tomon';
 import type { KompaniyaPnlJavob } from '../lib/buxgalteriya/kompaniya-pnl';
 
 export type BuxHisob = { kod: string; nom_uz: string; nom_ru: string; tur: string; kontragent_analitika: boolean; faol: boolean; standart: boolean; tekshirilsin?: boolean };
@@ -269,7 +270,7 @@ export const buxTannarxUlushli = (p: { kompaniyaId: number; dan: string; gacha: 
 export type BankYuklash = { kalit: string; sana: string; summa: string; yonalish: 'kirim' | 'chiqim'; hujjat_raqam?: string | null; izoh?: string | null; inn?: string | null; kontragent?: string | null };
 export const buxBankYuklash = (kompaniyaId: number, qatorlar: ReadonlyArray<BankYuklash>, operationId: string): Promise<YozNatija & { yangi?: number; takror?: number; xato?: number }> =>
   yozAmali({ amal: 'bux_bank_yuklash_v1', kompaniya_id: kompaniyaId, qatorlar, operation_id: operationId }) as unknown as Promise<YozNatija & { yangi?: number; takror?: number; xato?: number }>;
-export const buxBankQabul = (p: { kompaniyaId: number; qatorId: number; shartnomaId?: number | null; oylikId?: number | null; operationId: string }): Promise<YozNatija & { takror?: boolean }> =>
+export const buxBankQabul = (p: { kompaniyaId: number; qatorId: number; shartnomaId?: number | null; oylikId?: number | null; operationId: string }): Promise<YozNatija & { takror?: boolean; ogohlantirish?: TolovOgohlantirish }> =>
   yozAmali({ amal: 'bux_bank_qabul_v1', kompaniya_id: p.kompaniyaId, qator_id: p.qatorId, shartnoma_id: p.shartnomaId ?? null, oylik_id: p.oylikId ?? null, operation_id: p.operationId });
 export const buxKassaYoz = (p: { kompaniyaId: number; tur: 'kirim' | 'chiqim'; sana: string; summa: number; qarshi: string; kontragentId?: number | null; shartnomaId?: number | null; obyektId?: number | null; asos?: string | null; operationId: string }): Promise<YozNatija & { id?: number; yil?: number; raqam?: number; manfiy_qoldiq?: boolean }> =>
   yozAmali({ amal: 'bux_kassa_yoz_v1', kompaniya_id: p.kompaniyaId, tur: p.tur, sana: p.sana, summa: p.summa, qarshi: p.qarshi, kontragent_id: p.kontragentId ?? null, shartnoma_id: p.shartnomaId ?? null, obyekt_id: p.obyektId ?? null, asos: p.asos ?? null, operation_id: p.operationId });

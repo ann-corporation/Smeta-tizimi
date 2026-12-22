@@ -7,6 +7,15 @@ import { vaqtliOqish } from './vaqtli-fetch';
 import { yozAmali, type AktNatija } from './supabase';
 import type { MoslashShartnoma } from '../lib/sverka-1c/turlar';
 import { barqarorUuid } from '../lib/sverka-1c/reja';
+import type { TolovYigmaOgoh } from './t2-tomon';
+
+/** Partiya javobidagi ixtiyoriy `ogohlantirish` (20270212010500). Shakli noto'g'ri bo'lsa jim o'tkaziladi: yozuv allaqachon saqlangan, xato ko'rsatish noto'g'ri bo'lardi. */
+function yigmaOl(x: unknown): TolovYigmaOgoh | null {
+  if (!x || typeof x !== 'object') return null;
+  const o = x as Partial<TolovYigmaOgoh>;
+  if (typeof o.soni !== 'number' || !Number.isFinite(o.soni) || !Array.isArray(o.qatorlar)) return null;
+  return { soni: o.soni, qatorlar: o.qatorlar, ...(typeof o.solishtirib_bolmadi === 'number' ? { solishtirib_bolmadi: o.solishtirib_bolmadi } : {}) };
+}
 
 export async function sverkaMoslashOl(kompaniyaId: number): Promise<{ ok: true; shartnomalar: MoslashShartnoma[] } | { ok: false; error: string }> {
   try {
@@ -24,7 +33,7 @@ export type SverkaImportQator = {
   f2_akt_ids?: number[]; f2_reestr_ids?: number[];
 };
 export type QatorNatija = { i: number; tur: string; holat: 'yangi' | 'takror' | 'xato' | 'yangilandi'; id?: number; code?: string; f2_bog?: AktNatija & { code?: string }; taqsimot?: AktNatija & { code?: string } };
-export type PartiyaNatija = { ok: boolean; yangi: number; takror: number; xato: number; natija: QatorNatija[]; error?: string };
+export type PartiyaNatija = { ok: boolean; yangi: number; takror: number; xato: number; natija: QatorNatija[]; error?: string; ogohlantirish?: TolovYigmaOgoh };
 
 export const PARTIYA = 150;
 
@@ -37,6 +46,13 @@ export async function sverkaImportYoz(kompaniyaId: number, qatorlar: readonly Sv
     if (!r.ok) return { ...jami, ok: false, error: r.error || r.xabar || r.code || 'Yozib bo‘lmadi.' };
     jami.yangi += r.yangi ?? 0; jami.takror += r.takror ?? 0; jami.xato += r.xato ?? 0;
     jami.natija.push(...(r.natija ?? []).map((n) => ({ ...n, i: n.i + i })));
+    const og = yigmaOl((r as { ogohlantirish?: unknown }).ogohlantirish);
+    if (og && (og.soni > 0 || og.solishtirib_bolmadi)) {
+      const y = jami.ogohlantirish ?? (jami.ogohlantirish = { soni: 0, qatorlar: [] });
+      y.soni += og.soni;
+      if (og.solishtirib_bolmadi) y.solishtirib_bolmadi = (y.solishtirib_bolmadi ?? 0) + og.solishtirib_bolmadi;
+      for (const x of og.qatorlar) if (y.qatorlar.length < 5) y.qatorlar.push({ ...x, i: x.i + i });
+    }
     jarayon?.(Math.min(i + PARTIYA, qatorlar.length), qatorlar.length);
   }
   return jami;
