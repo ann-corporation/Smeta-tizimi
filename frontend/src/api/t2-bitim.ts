@@ -17,7 +17,7 @@ async function ol<T>(q: URLSearchParams, tanla: (d: Record<string, unknown>) => 
 export function bitimlarOl(kompaniyaId: number, obyektId?: number | null): Promise<Natija<BitimQator[]>> {
   const q = new URLSearchParams({ kompaniya_id: String(kompaniyaId) });
   if (obyektId) q.set('obyekt_id', String(obyektId));
-  return ol(q, (d) => (d.bitimlar as BitimQator[] | undefined) ?? []);
+  return ol(q, (d) => { if (!Array.isArray(d.bitimlar)) throw new Error('Server javobi notoʻgʻri (bitimlar roʻyxati yoʻq)'); return d.bitimlar as BitimQator[]; });
 }
 
 export function suhbatOl(kompaniyaId: number, bitimId: number): Promise<Natija<Suhbat>> {
