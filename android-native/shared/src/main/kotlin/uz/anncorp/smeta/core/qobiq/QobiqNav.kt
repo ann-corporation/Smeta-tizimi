@@ -32,7 +32,8 @@ sealed interface QobiqNishon {
 }
 
 object QobiqNav {
-    const val PLATFORMA = "android"
+    /** Sukut platforma (Android chaqiruvlari parametrsiz qoladi); Windows har chaqiruvda [QobiqPlatforma.WINDOWS] beradi. */
+    val PLATFORMA: String get() = QobiqPlatforma.ANDROID.kod
 
     /** Server `functions/_shared/mobil-bilet.ts` `BILET_YOL` bilan bir xil: faqat `/admin/...` va oddiy so'rov qismi (200 belgigacha, `..` yo'q). */
     val BILET_YOL = Regex("^/admin(?:/[A-Za-z0-9_.~-]+)*(?:\\?[A-Za-z0-9_=&.%-]*)?$")
@@ -43,8 +44,16 @@ object QobiqNav {
     fun birinchiEkran(r: QobiqReestr = QobiqIlova.reestr): String = r.uy.kod
 
     /** Telefon pastki tabbari / keng ekran relsi: reestr tartibida, `kim` va `platforma` filtri bilan. */
-    fun tabbar(w: Workplace?, r: QobiqReestr = QobiqIlova.reestr): List<QobiqBolim> = QobiqBolimKorinish.tabbar(PLATFORMA, QobiqBolimKorinish.kontekst(w), r)
-    fun rels(w: Workplace?, r: QobiqReestr = QobiqIlova.reestr): List<QobiqBolim> = QobiqBolimKorinish.rail(PLATFORMA, QobiqBolimKorinish.kontekst(w), r)
+    fun tabbar(w: Workplace?, r: QobiqReestr = QobiqIlova.reestr, p: QobiqPlatforma = QobiqPlatforma.ANDROID): List<QobiqBolim> = QobiqBolimKorinish.tabbar(p.kod, QobiqBolimKorinish.kontekst(w), r)
+    fun rels(w: Workplace?, r: QobiqReestr = QobiqIlova.reestr, p: QobiqPlatforma = QobiqPlatforma.ANDROID): List<QobiqBolim> = rels(QobiqBolimKorinish.kontekst(w), p, r)
+    fun rels(k: QobiqKontekst, p: QobiqPlatforma, r: QobiqReestr = QobiqIlova.reestr): List<QobiqBolim> = QobiqBolimKorinish.rail(p.kod, k, r)
+
+    /** Birinchi ekran shu foydalanuvchi uchun: reestrning `uy` bo'limi ko'rinsa o'sha, bo'lmasa birinchi ko'rinadigan bo'lim. */
+    fun uy(k: QobiqKontekst, p: QobiqPlatforma, r: QobiqReestr = QobiqIlova.reestr): String = rels(k, p, r).let { v -> (v.firstOrNull { it.uy } ?: v.first()).kod }
+
+    /** So'ralgan bo'lim shu foydalanuvchiga ko'rinsa — o'sha, aks holda uy bo'limi (yashirin bo'lim kod bilan ham ochilmaydi). */
+    fun bolim(kod: String?, k: QobiqKontekst, p: QobiqPlatforma, r: QobiqReestr = QobiqIlova.reestr): String =
+        rels(k, p, r).firstOrNull { it.kod == kod }?.kod ?: uy(k, p, r)
 
     /** Tabbar'da yo'q, lekin shu foydalanuvchiga ko'rinadigan bo'limlar (Kompaniya): saytdagidek Men orqali ochiladi. */
     fun menOrqali(w: Workplace?, r: QobiqReestr = QobiqIlova.reestr): List<QobiqBolim> = rels(w, r).filter { !it.tabbar }
@@ -52,10 +61,10 @@ object QobiqNav {
     /** «+» tugmasi bandlari (reestr `qoshish`): [nishon] — nima ochiladi. `yol`dagi `/q/a/<kalit>?…` sayt sahifasi, `/q/bosh?yangi=1` — yangi suhbat. */
     data class Qoshish(val kod: String, val nom: String, val nishon: QobiqNishon)
 
-    fun qoshish(mavjudModul: Set<String>, r: QobiqReestr = QobiqIlova.reestr): List<Qoshish> = r.qoshish.mapNotNull { b ->
+    fun qoshish(mavjudModul: Set<String>, r: QobiqReestr = QobiqIlova.reestr, p: QobiqPlatforma = QobiqPlatforma.ANDROID): List<Qoshish> = r.qoshish.mapNotNull { b ->
         val n = when {
-            b.yol != null -> hal(b.yol, mavjudModul, r, nom = b.nom, aniq = true)
-            b.sahifa != null -> hal(b.sahifa, mavjudModul, r, nom = b.nom)
+            b.yol != null -> hal(b.yol, mavjudModul, r, nom = b.nom, aniq = true, p = p)
+            b.sahifa != null -> hal(b.sahifa, mavjudModul, r, nom = b.nom, p = p)
             else -> QobiqNishon.Yoq
         }
         if (n == QobiqNishon.Yoq) null else Qoshish(b.kod, b.nom, n)
@@ -78,25 +87,28 @@ object QobiqNav {
      * [mavjudModul] — shu rolga ko'rinadigan `ModuleCatalog` kodlari. [aniq] = true: so'rov qismi (masalan `?yangi=1`) native ekran bera olmaydigan aniq amal —
      * sayt sahifasi ochiladi. So'rovida `obyekt`dan boshqa parametr bo'lgan manzil ham aniq hisoblanadi (bitta hujjat/xat/taqdim).
      */
-    fun hal(manzil: String, mavjudModul: Set<String>, r: QobiqReestr = QobiqIlova.reestr, nom: String? = null, aniq: Boolean = false): QobiqNishon {
+    fun hal(
+        manzil: String, mavjudModul: Set<String>, r: QobiqReestr = QobiqIlova.reestr, nom: String? = null, aniq: Boolean = false,
+        p: QobiqPlatforma = QobiqPlatforma.ANDROID,
+    ): QobiqNishon {
         var m = manzil.trim()
         Regex("^https?://[^/]+").find(m)?.let { m = m.removeRange(it.range).ifEmpty { "/" } }
         m = m.substringBefore('#')
         val yol = m.substringBefore('?').trimEnd('/')
         val q = if (m.contains('?')) m.substringAfter('?') else null
-        val p = sorov(q)
+        val s = sorov(q)
         return when {
-            yol.startsWith("/q/a/") -> sahifa(yol.removePrefix("/q/a/"), q, p, mavjudModul, r, nom, aniq)
+            yol.startsWith("/q/a/") -> sahifa(yol.removePrefix("/q/a/"), q, s, mavjudModul, r, nom, aniq, p)
             yol == "/q" || yol.isEmpty() && m.startsWith("/") -> QobiqNishon.Bolim(birinchiEkran(r))
-            yol.startsWith("/q/") -> qYol(yol.removePrefix("/q/"), p, r, nom)
-            yol.startsWith("/admin/") -> sahifa(yol.removePrefix("/admin/"), q, p, mavjudModul, r, nom, aniq)
+            yol.startsWith("/q/") -> qYol(yol.removePrefix("/q/"), s, r, nom, p)
+            yol.startsWith("/admin/") -> sahifa(yol.removePrefix("/admin/"), q, s, mavjudModul, r, nom, aniq, p)
             yol == "/admin" -> QobiqNishon.Bolim(birinchiEkran(r))
             yol.startsWith("/") -> QobiqNishon.Yoq
-            else -> sahifa(yol, q, p, mavjudModul, r, nom, aniq)
+            else -> sahifa(yol, q, s, mavjudModul, r, nom, aniq, p)
         }
     }
 
-    private fun qYol(qism: String, p: Map<String, String>, r: QobiqReestr, nom: String?): QobiqNishon {
+    private fun qYol(qism: String, p: Map<String, String>, r: QobiqReestr, nom: String?, pl: QobiqPlatforma): QobiqNishon {
         val bolak = qism.split('/')
         val bosh = bolak.first()
         return when {
@@ -112,7 +124,7 @@ object QobiqNav {
                 val kod = bolak.getOrNull(1)?.takeIf { k -> r.sozlamaBolimlari(bosh).any { it.kod == k } }
                 if (kod == null && bosh == "men") QobiqNishon.Bolim("men") else QobiqNishon.Sozlama(bosh, kod)
             }
-            r.bolimlar(PLATFORMA).any { it.kod == bosh } -> QobiqNishon.Bolim(bosh)
+            r.bolimlar(pl.kod).any { it.kod == bosh } -> QobiqNishon.Bolim(bosh)
             else -> QobiqNishon.Yoq   // Pult va noma'lum yo'llar: ilovada yo'q
         }
     }
@@ -123,7 +135,15 @@ object QobiqNav {
         return a.firstOrNull { it.sahifalar.firstOrNull() == kalit } ?: a.firstOrNull { kalit in it.sahifalar }
     }
 
-    private fun sahifa(kalitYol: String, q: String?, p: Map<String, String>, mavjud: Set<String>, r: QobiqReestr, nom: String?, aniq: Boolean): QobiqNishon {
+    /**
+     * Sahifa kalitining SHU platformadagi o'z ekrani (rol filtrisiz): avval umumiy jadval ([QobiqPlatforma.sahifaJadvali]), so'ng birinchi sahifasi aynan shu kalit
+     * bo'lgan katalog asbobining ekrani. Asbobning ikkinchi darajali sahifasi (masalan `mindmap`) asbob ekraniga TUSHIRILMAYDI — u aniq sahifa, saytda ochiladi.
+     * Ikkala qobiq ham shu qoidadan foydalanadi (Windows'dagi «asbobning istalgan sahifasi» qoidasi olib tashlandi).
+     */
+    fun ekran(kalit: String, p: QobiqPlatforma, r: QobiqReestr = QobiqIlova.reestr): String? =
+        p.sahifaJadvali[kalit] ?: asbob(kalit, r)?.takeIf { !it.ai && !it.keyin && it.sahifalar.firstOrNull() == kalit }?.let(p.asbobEkrani)
+
+    private fun sahifa(kalitYol: String, q: String?, p: Map<String, String>, mavjud: Set<String>, r: QobiqReestr, nom: String?, aniq: Boolean, pl: QobiqPlatforma): QobiqNishon {
         val kalit = kalitYol.trim('/')
         if (kalit.isEmpty()) return QobiqNishon.Bolim(birinchiEkran(r))
         val bilet = "/admin/$kalit" + (q?.takeIf { it.isNotEmpty() }?.let { "?$it" } ?: "")
@@ -141,21 +161,50 @@ object QobiqNav {
             "akkaunt" -> return QobiqNishon.Bolim("men")
         }
         QobiqBitim.kabinetlar(r).firstOrNull { it.sahifa == kalit }?.let { return QobiqNishon.Bitim(it.kod) }
-        QobiqIlova.ANDROID_MODUL[kalit]?.takeIf { it in mavjud }?.let { return QobiqNishon.Modul(it, obyekt) }
+        pl.sahifaJadvali[kalit]?.takeIf { it in mavjud }?.let { return QobiqNishon.Modul(it, obyekt) }
         if (a != null) {
             if (a.ai) return QobiqNishon.Ai
-            a.androidModul?.takeIf { it in mavjud && a.sahifalar.firstOrNull() == kalit }?.let { return QobiqNishon.Modul(it, obyekt) }
+            pl.asbobEkrani(a)?.takeIf { it in mavjud && a.sahifalar.firstOrNull() == kalit }?.let { return QobiqNishon.Modul(it, obyekt) }
         }
         return veb
     }
 
-    /** Asbob plitkasi bosilganda: native modul (rolga ochiq bo'lsa), AI, sayt sahifasi qobiq ichida yoki hech narsa (`keyin`). */
-    fun asbobNishoni(a: AsbobTavsif, mavjudModul: Set<String>): QobiqNishon = when (AsbobKatalog.yol(a, mavjudModul = mavjudModul)) {
-        AsbobKatalog.Yol.NATIV -> QobiqNishon.Modul(a.androidModul!!)
-        AsbobKatalog.Yol.AI -> QobiqNishon.Ai
-        AsbobKatalog.Yol.VEB -> a.veb?.let { k -> "/admin/$k".takeIf(::biletYolYaroqli)?.let { QobiqNishon.Veb(it, a.nom) } } ?: QobiqNishon.Yoq
-        AsbobKatalog.Yol.KEYIN -> QobiqNishon.Yoq
+    /** Asbob plitkasi bosilganda: native ekran (shu platformada bor va rolga ochiq bo'lsa), AI, sayt sahifasi qobiq ichida yoki hech narsa (`keyin`). */
+    fun asbobNishoni(a: AsbobTavsif, mavjudModul: Set<String>, p: QobiqPlatforma = QobiqPlatforma.ANDROID): QobiqNishon {
+        val ekran = p.asbobEkrani(a)
+        return when {
+            a.keyin -> QobiqNishon.Yoq
+            a.ai -> QobiqNishon.Ai
+            ekran != null && ekran in mavjudModul -> QobiqNishon.Modul(ekran)
+            else -> a.veb?.let { k -> "/admin/$k".takeIf(::biletYolYaroqli)?.let { QobiqNishon.Veb(it, a.nom) } } ?: QobiqNishon.Yoq
+        }
     }
+
+    /* ---------- Asboblar sahifasi ---------- */
+
+    const val HAMMASI = "hammasi"
+
+    /** Asboblar sahifasi saytdagidek (`AsboblarBolim.tsx`): tanlangan guruh chipi ([guruh], «hammasi» — hammasi) va nom + tavsif bo'yicha qidiruv. */
+    fun katalog(asboblar: List<AsbobTavsif>, guruh: String, soz: String, tr: (String) -> String = { it }, r: QobiqReestr = QobiqIlova.reestr): List<Pair<AsbobGuruh, List<AsbobTavsif>>> {
+        val s = searchKey(soz)
+        return AsbobKatalog.qur(r).first.filter { guruh == HAMMASI || it.id == guruh }.map { g ->
+            g to asboblar.filter { a -> a.guruh == g.id && (s.isEmpty() || listOf(a.nom, a.tavsif, tr(a.nom), tr(a.tavsif)).any { searchKey(it).contains(s) }) }
+        }.filter { it.second.isNotEmpty() }
+    }
+
+    /** «Boshqa» guruhi (ikkala ilovada bir xil qoida): o'z ekrani bor, lekin katalogda asbobi yo'q va qobiqning o'z joyida turmaydigan ekranlar. */
+    val BOSHQA_GURUH = AsbobGuruh("boshqa", "Boshqa", "Box", "dim")
+
+    /**
+     * [ekranlar] — shu foydalanuvchiga ochiq o'z ekranlari (platforma kodlari, tartibi saqlanadi); [asboblar] — Asboblar sahifasida unga KO'RINADIGAN
+     * katalog asboblari (ko'rinmaydigan asbobning ekrani «Boshqa»da qoladi, yo'qolmaydi). Natija qo'lda yozilmaydi: ekranlar − asboblar ekrani − qobiq joylari.
+     */
+    fun boshqa(ekranlar: List<String>, p: QobiqPlatforma, r: QobiqReestr = QobiqIlova.reestr, asboblar: List<AsbobTavsif> = AsbobKatalog.qur(r).second): List<String> =
+        boshqa(ekranlar, asboblar.mapNotNull(p.asbobEkrani).toSet(), p)
+
+    /** Xuddi shu qoida, asboblar ekrani tayyor to'plam sifatida ([asbobEkranlari]). */
+    fun boshqa(ekranlar: List<String>, asbobEkranlari: Set<String>, p: QobiqPlatforma): List<String> =
+        ekranlar.distinct().filter { it !in asbobEkranlari && it !in p.qobiqJoylari }
 
     /* ---------- Men (sozlama qatlami) ---------- */
 
@@ -181,11 +230,18 @@ object QobiqNav {
         data class Veb(val biletYol: String) : MenAmal
     }
 
-    fun menAmal(kod: String): MenAmal = when (kod) {
-        "profil", "pin", "seans", "korinish" -> MenAmal.Sozlamalar
-        "bildirish" -> MenAmal.Bildirishnoma
-        "kompaniyalarim" -> MenAmal.IshJoyi
-        else -> MenAmal.Veb(menVebYol(kod))
+    /** Ikkala ilova uchun bitta qoida: bo'lim shu platformada o'z ekraniga ega bo'lsa ([QobiqPlatforma.menNativ]) — o'sha, bo'lmasa sayt sahifasi qobiq ichida. */
+    fun menAmal(kod: String, p: QobiqPlatforma = QobiqPlatforma.ANDROID): MenAmal = when {
+        kod !in p.menNativ -> MenAmal.Veb(menVebYol(kod))
+        kod == "bildirish" -> MenAmal.Bildirishnoma
+        kod == "kompaniyalarim" -> MenAmal.IshJoyi
+        else -> MenAmal.Sozlamalar
+    }
+
+    /** Profil tugmasi / Men tabining tepasi: shu platformada shu foydalanuvchi ocha oladigan sozlama qatlamlari (reestr `sozlama.qatlamlar`, rels tartibida). */
+    fun sozlamaQatlamlari(k: QobiqKontekst, p: QobiqPlatforma, r: QobiqReestr = QobiqIlova.reestr): List<QobiqBolim> {
+        val qatlamlar = r.sozlamaQatlamlari(p.kod).map { it.kod }.toSet()
+        return rels(k, p, r).filter { it.kod in qatlamlar }
     }
 
     /* ---------- «≤3 bosish» qoidasi ---------- */
@@ -244,6 +300,19 @@ data class QobiqQidiruvNatija(
 
 object QobiqQidiruvHamma {
     /**
+     * Qobiq qidiruvi ikkala ilovada BIR XIL: bo'limlar shu platforma relsidan, sozlamalar = Men bo'limlari + (Kompaniya ko'rinsa) Kompaniya bo'limlari.
+     * [asboblar] — shu foydalanuvchiga chiqadigan katalog asboblari.
+     */
+    fun qobiqda(
+        q: String, obyektlar: List<Pair<Long, String>>, asboblar: List<AsbobTavsif>, joy: Workplace?, p: QobiqPlatforma,
+        tr: (String) -> String = { it }, ruxsatlar: Set<String>? = null, cheklov: Int = 6, r: QobiqReestr = QobiqIlova.reestr,
+    ): QobiqQidiruvNatija {
+        val bolimlar = QobiqNav.rels(QobiqBolimKorinish.kontekst(joy), p, r)
+        val sozlamalar = QobiqNav.menBolimlari(r) + if (bolimlar.any { it.kod == QobiqKompaniya.QATLAM }) QobiqKompaniya.bolimlar(joy, ruxsatlar, r) else emptyList()
+        return qidir(q, obyektlar, asboblar, QobiqBitim.kabinetlar(r), bolimlar, sozlamalar, tr, cheklov)
+    }
+
+    /**
      * [asboblar] va [bolimlar], [sozlamalar] — chaqiruvchi rol filtri bilan bergan ro'yxatlar (ko'rinmaydigan narsa topilmaydi).
      * [tr] — joriy til tarjimasi: nom o'zbekcha manba matni bo'yicha HAM, tarjimasi bo'yicha HAM topiladi (lotin/kirill farqsiz, `searchKey`).
      */
@@ -286,6 +355,28 @@ object QobiqVeb {
      * Ilova ichidan kelgan sayt yo'li -> bilet so'raladigan yo'l: `/admin/...` o'zi, `/q/a/<kalit>` -> `/admin/<kalit>` (server bileti faqat `/admin/...` ni qabul qiladi);
      * boshqa yoki yaroqsiz yo'l — null (hech narsa ochilmaydi, tashqi brauzerga ham chiqilmaydi).
      */
+    /**
+     * Bilet yo'li (`/admin/...`) -> saytning yangi qobiqdagi oddiy manzili: bilet berilmasa (demo, oflayn, rad) sahifa shu manzil bilan ochiladi va sayt o'zi kirishni so'raydi.
+     * `/admin/suhbatlar?…` -> `/q/bosh?…`, `/admin/akkaunt?bolim=<k>` -> `/q/men/<k>`, `/admin/kompaniya` -> `/q/kompaniya`, qolgani `/admin/<k>` -> `/q/a/<k>`.
+     */
+    /** Sahifa ilova ichida ochilmaganda (Windows: brauzer yo'q; Android: Kompaniya zaxirasi) — ikkala ilovada bir xil matn (sayt i18n kaliti). */
+    const val TASHQI_MATN = "Bu bo'lim saytda ochiladi (kirishingiz saqlanadi)"
+    const val TASHQI_TUGMA = "Saytda ochish"
+
+    fun saytYol(biletYol: String): String {
+        val yol = biletYol.substringBefore('?')
+        val q = biletYol.substringAfter('?', "").takeIf { it.isNotEmpty() }
+        val qism = yol.removePrefix("/admin").trim('/')
+        val bolim = q?.split('&')?.firstOrNull { it.startsWith("bolim=") }?.removePrefix("bolim=")
+        return when {
+            qism == "suhbatlar" -> "/q/bosh" + (q?.let { "?$it" } ?: "")
+            qism == "akkaunt" -> "/q/men" + (bolim?.let { "/$it" } ?: "")
+            qism == "kompaniya" -> "/q/kompaniya"
+            qism.isEmpty() -> "/q"
+            else -> "/q/a/$qism" + (q?.let { "?$it" } ?: "")
+        }
+    }
+
     fun biletYolga(yol: String): String? {
         val y = yol.trim().let { if (it.startsWith("/q/a/")) "/admin/" + it.removePrefix("/q/a/") else it }
         return y.takeIf(QobiqNav::biletYolYaroqli)

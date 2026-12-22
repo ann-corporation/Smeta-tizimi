@@ -161,6 +161,16 @@ Namunalar:
   `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` (+ ixtiyoriy `SMETA_R2_BUCKET`) kerak; yo'q bo'lsa token yechilishidan OLDIN xato. (REST orqali `customMetadata` yozilmaydi.)
 - Masofaviy Worker (`smeta-mcp-remote`) da bu tool ochilmaydi (`TAQIQLANGAN`): lokal fayl yozadi va token yechadi.
 
+### v0.7.0 — xavfsiz standart (changelog, WP-07)
+
+- **Yozish siyosati ikkala serverda BIR XIL** (src/xavfsiz.ts; lokal stdio ham, masofaviy Worker ham shuni ishlatadi): har yozuvchi tool sukut bo'yicha PREVIEW (dry_run:true, ROLLBACK). Haqiqiy yozish faqat `dry_run:false` + `tasdiq:true`; preview rejimi yo'q toolda (`snapshot_ol`) faqat `tasdiq:true`. Eskidan lokal server `dry_run` ni sukut false qilardi (`f2_excel`/`hujjat_paket`/`fakt_qamrov`/`rpc`/`sql_yozish`/`qator_*`/`f2_import`/`snapshot_qaytar`) — endi yo'q.
+- **Xato kodlari:** `TASDIQ_KERAK`, `ARGUMENT_XATO`, `OPERATION_ID_BOSHQA` (+ mavjud `VAQT_OSHDI`, `RUXSAT_YOQ`); har birida «Maslahat:» (keyingi qadam).
+- **Idempotent amal:** har yozuvchi toolda ixtiyoriy `operation_id` (uuid). O'zida bor toollarda server RPC idempotent; yo'q toollarda shu sessiyada bir xil id + bir xil argument qayta yozmaydi (`takror_chaqiruv:true`), boshqa argument — `OPERATION_ID_BOSHQA`. `operation_id` bazaviy auditga ham yoziladi.
+- **timeout_ms:** `transport_tekshir` (standart 30 s), `rahbar_panel`, `shartnoma_svod`, `obyekt_moliya` (1000–30000 ms).
+- **rahbar_panel ixcham rejim:** standart `ixcham:true` — panel < 10 000 belgi; qisqargan massiv `<kalit>_toliq_emas:true` + `<kalit>_jami_soni`. `ixcham:false` — to'liq.
+- **Javob hajmi:** chegaradan (`SMETA_JAVOB_MAX`, standart 200 000 belgi) oshsa jim qirqilmaydi — `{toliq_emas:true, javob_belgi, chegara_belgi, maslahat, boshi}` konverti (lokal va masofaviy).
+- **Server nomi:** ko'rsatmalar boshida qaysi server («smeta» lokal / «smeta-remote» masofaviy) va versiyasi aytiladi. Versiya: ikkala paket 0.7.0.
+- Pul arifmetikasi va SQL funksiyalari o'zgarmadi.
 ### v0.6.0 — smeta auditi va bilim bazasi (changelog)
 
 Eski `antigravity/mcp-ai-v0.5.0` (b1c6323a0) dan qayta ko'chirilgan 7 toolning 3 tasi (`smeta_audit`, `bilim_oqish`, `bilim_yoz`) va yangidan yozilgan `tizim_tadqiqot`; qolganlari ko'chirilmadi
