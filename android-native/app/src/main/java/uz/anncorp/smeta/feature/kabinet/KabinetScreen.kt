@@ -43,7 +43,6 @@ import uz.anncorp.smeta.core.qobiq.QobiqIlova
 import uz.anncorp.smeta.core.suhbat.SuhbatYol
 import uz.anncorp.smeta.core.ui.WorkTopBar
 import uz.anncorp.smeta.core.ui.rememberKbFayl
-import uz.anncorp.smeta.feature.home.brauzerdaOch
 import uz.anncorp.smeta.feature.hub.uiLang
 import java.time.LocalDate
 import java.util.UUID
@@ -52,11 +51,6 @@ import javax.inject.Inject
 @HiltViewModel
 class KabinetViewModel @Inject constructor(val api: BffApi, work: WorkContext, @Suppress("unused") app: Application) : ViewModel() {
     val place: StateFlow<Workplace?> = work.current
-
-    /** Saytda qoladigan amallar (Excel jurnal, nazoratchi tayinlash, yangi sinov so'rovi): imzolangan bir martalik sahifa. */
-    fun ochVeb(kod: String, och: (String) -> Unit) {
-        viewModelScope.launch { och(SuhbatYol.imzoliUrl(api, QobiqIlova.biletYol(kod), QobiqIlova.vebYol(kod), BuildConfig.API_BASE_URL)) }
-    }
 }
 
 /** Ilova id (`nazorat-tekshiruv`) -> sayt sahifa kaliti (`nazorat/tekshiruv`); noma'lum id bo'lsa null. */
@@ -82,13 +76,15 @@ fun KabinetScreen(ilovaId: String, onBack: () -> Unit, onQabulOch: () -> Unit, v
     val hujjatPl = remember(appCtx) { uz.anncorp.smeta.feature.xodim.AndroidHujjatPlatforma(appCtx, vm.api) }
     val saqlash = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument(uz.anncorp.smeta.feature.xodim.XLSX_MIME)) { hujjatPl.natija(it) }
     androidx.compose.runtime.SideEffect { hujjatPl.launcher = { saqlash.launch(it) } }
+    // Saytda qoladigan amallar (nazoratchi tayinlash, yangi sinov so'rovi): sayt sahifasi qobiq ichida.
+    val vebOch = uz.anncorp.smeta.feature.web.LocalVebOch.current
     val ctx = remember(w?.companyId, lang, kod, fayl) {
         w?.let { p ->
             val tr = KTransport { path, method, body -> vm.api.bff(path, method, body).let { KRes(it.status, it.body, it.code) } }
             KbContext(
                 api = KabinetApi(tr, p.companyId) { UUID.randomUUID().toString() },
                 t = { SiteI18n.t(it, lang) }, bugun = { LocalDate.now().toString() }, fayl = fayl,
-                openWeb = { k -> vm.ochVeb(k) { appCtx.brauzerdaOch(it) } }, qabulOch = onQabulOch,
+                openWeb = { k -> vebOch(QobiqIlova.biletYol(k), nom) }, qabulOch = onQabulOch,
                 hujjat = uz.anncorp.qurai.ui.kadr.KadrHujjat.yarat(tr, p.companyId, { UUID.randomUUID().toString() }, hujjatPl), kompaniyaNom = p.nom,
             )
         }
