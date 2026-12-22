@@ -18,6 +18,7 @@ import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { TokenNarx } from '../../umumiy/ui/TokenNarx';
 import { toast } from '../../umumiy/ui/Toast';
 import { M29Chiqim } from './M29Chiqim';
+import { M29Solishtiruv } from '../../components/m29/M29Solishtiruv';
 import { MaterialNavbat, ObyektMaterial } from './M29Zanjir';
 import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
@@ -144,6 +145,9 @@ function Sessiya({ companyId }: { companyId: number }) {
           <M29Chiqim key={`${oid}|${davr}|${zKalit}`} kompaniyaId={companyId} obyektId={oid} davr={davr}
             materiallar={natija.guruhlar.flatMap((g) => g.materiallar)} onYangilandi={() => { setZKalit((k) => k + 1); void yukla(oid); }}
             zanjir={{ ochiq: zanjir.ochiqSpisaniya, yoqilmagan: zanjir.yoqilmagan, onYuborildi: () => setZKalit((k) => k + 1) }} />
+        )}
+        {natija && kirish && objectId && (
+          <M29Solishtiruv kompaniyaId={companyId} obyektId={oid} kirish={kirish} natija={natija} obyektNom={obyektNom} pudratchi={pudratchi} imzo={tomonlar} yangilash={zKalit} />
         )}
         {objectId && davr && (
           <ObyektMaterial kompaniyaId={companyId} obyektId={oid} davr={davr} kalit={zKalit} onHolat={zanjirHolat}
