@@ -97,6 +97,9 @@ const AMALLAR = {
   hr_tuzatma_qaror_v1: { rpc: 't2_hr_tuzatma_qaror_v1' },
   hr_oylik_v1: { rpc: 't2_hr_oylik_hisobla_v1' },
   hr_kpi_qoida_saqla_v1: { rpc: 't2_hr_kpi_qoida_saqla_v1' },
+  /* Mehnat muhofazasi (20270212011100): instruktaj yozuvi (guruh uchun bitta operatsiya) va storno. RPC a'zolik + document.write ni o'zi tekshiradi. */
+  hse_instruktaj_yoz_v1: { rpc: 't2_hr_hse_instruktaj_yoz_v1' },
+  hse_instruktaj_bekor_v1: { rpc: 't2_hr_hse_instruktaj_bekor_v1' },
   /* Egasi 2026-11-04: buxgalteriya (reja, o'zgarmas jurnal, avto-provodka, davr, bank importi, HR ilgagi). RPC a'zolik + accounting.* ni o'zi tekshiradi; idempotent (operation_id). */
   bux_boshlash_v1: { rpc: 't2_bux_boshlash_v1' },
   bux_hisob_saqla_v1: { rpc: 't2_bux_hisob_saqla_v1' },
@@ -1465,6 +1468,30 @@ export const onRequestPost: PagesFunction<{
         yuk = { ...asos, p_oy: String(so.oy), p_amal: String(so.oylik_amal), p_kadr_ids: ids == null ? null : (ids as unknown[]).map(Number) };
       } else {
         return yaroqsiz('HR amali noma’lum.');
+      }
+    } else if (amal.startsWith('hse_')) {
+      /* Mehnat muhofazasi: maydonlar qat'iy tekshiriladi; ruxsat va biznes qoidalarni RPC tekshiradi. */
+      const yaroqsiz = (x: string) => Response.json({ ok: false, error: x }, { status: 400 });
+      if (!sess.foydalanuvchi_id || !uuidRe.test(String(so.operation_id || ''))) return yaroqsiz('Mehnat muhofazasi: operatsiya noto‘g‘ri.');
+      const asos = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: so.kompaniya_id, p_operation_id: so.operation_id };
+      if (amal === 'hse_instruktaj_yoz_v1') {
+        const ids = so.kadr_ids;
+        const oid = Number(so.obyekt_id);
+        if (!Number.isSafeInteger(oid) || oid <= 0 || !Array.isArray(ids) || ids.length < 1 || ids.length > 500
+            || ids.some((x: unknown) => !Number.isSafeInteger(Number(x)) || Number(x) <= 0)
+            || !['kirish', 'birlamchi', 'takroriy', 'rejadan_tashqari', 'maqsadli'].includes(String(so.tur))
+            || !/^\d{4}-\d{2}-\d{2}$/.test(String(so.sana || ''))
+            || typeof so.instruktor !== 'string' || so.instruktor.trim().length < 2 || so.instruktor.length > 120
+            || (so.mavzu != null && (typeof so.mavzu !== 'string' || so.mavzu.length > 300))) {
+          return yaroqsiz('Instruktaj: obyekt, tur, sana, instruktor (2..120 belgi) va 1..500 xodim talab qilinadi.');
+        }
+        yuk = { ...asos, p_obyekt_id: oid, p_tur: String(so.tur), p_sana: String(so.sana), p_instruktor: so.instruktor.trim(), p_mavzu: so.mavzu == null || so.mavzu === '' ? null : String(so.mavzu).trim(), p_kadr_ids: (ids as unknown[]).map(Number) };
+      } else if (amal === 'hse_instruktaj_bekor_v1') {
+        const id = Number(so.id);
+        if (!Number.isSafeInteger(id) || id <= 0 || typeof so.sabab !== 'string' || so.sabab.trim().length < 3 || so.sabab.length > 300) return yaroqsiz('Storno: yozuv va sabab (3..300 belgi) talab qilinadi.');
+        yuk = { ...asos, p_id: id, p_sabab: so.sabab.trim() };
+      } else {
+        return yaroqsiz('Mehnat muhofazasi amali noma’lum.');
       }
     } else if (amal === 'shartnoma_oylik_paket_saqla_v1') {
       /* Shartnoma oylik paketi: manifest ob'ekt (fayllar massivi bilan), ZIP esa kanonik saqlashda (hujjat_id). Server izni o'zi hisoblaydi. */

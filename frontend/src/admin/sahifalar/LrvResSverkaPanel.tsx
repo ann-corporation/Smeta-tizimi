@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { obyektHujjatManba } from '../../lib/disk-hujjat';
 import { sverkaManbalardan, SVERKA_KAT_NOMI, type SverkaManba, type SverkaNatija, type SverkaHolat } from '../../lib/smeta-anatomiya/sverka';
+import type { KitobSverka } from '../../lib/smeta-anatomiya/kitob-sverka';
 import { SVERKA_HOLAT_NOMI, sverkaHujjatXlsx } from '../../lib/lrv-res-sverka-export';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
@@ -20,7 +21,9 @@ const HOLAT_UZ: Record<SverkaHolat, string> = {
 };
 const fmt = (x: number | null, kasr = 3) => (x == null ? '—' : x.toLocaleString('ru-RU', { maximumFractionDigits: kasr }));
 
-export function LrvResSverkaPanel({ lrvlar, reslar, obyektNomi, obyektId, blok }: {
+export function LrvResSverkaPanel({ lrvlar, reslar, obyektNomi, obyektId, blok, kitob }: {
+  /** WP-21: fayl jamilari ↔ tizim hisobi — «Сверка» hujjatiga qo'shimcha bo'lim bo'lib kiradi (bo'lmasa hujjat avvalgidek). */
+  kitob?: KitobSverka | null;
   lrvlar: readonly SverkaManba[];
   reslar: readonly SverkaManba[];
   obyektNomi: string;
@@ -58,7 +61,7 @@ export function LrvResSverkaPanel({ lrvlar, reslar, obyektNomi, obyektId, blok }
     const rad = blok ?? bosHujjatSababi(natija.pozitsiyalar.length);
     if (rad) { toast(rad, 'danger'); return; }
     if (!joriy?.id) { toast('Hujjat uchun kompaniyani tanlang.', 'danger'); return; }
-    const { bytes, faylNomi } = sverkaHujjatXlsx(natija, { obyektNomi: obyektNomi || 'Объект', lrvManba, resManba, faqatFarq });
+    const { bytes, faylNomi } = sverkaHujjatXlsx(natija, { obyektNomi: obyektNomi || 'Объект', lrvManba, resManba, faqatFarq, ...(kitob ? { kitob } : {}) });
     const t = await hujjatTokenBilan({ kompaniyaId: joriy.id, bytes, hujjat: 'SVERKA_LRV_RES', sabab: `Сверка ЛРВ и РС · ${obyektNomi || 'Объект'}`,
         ...(obyektId ? { disk: { turi: 'sverka_lrv_res' as const, obyektId, faylNomi, manba: obyektHujjatManba({ tur: 'sverka_lrv_res', obyektId, obyekt: obyektNomi || null, oy: null }) } } : {}) },
       () => { if (korish) korinish.ochish(bytes, faylNomi); else downloadBlob(bytes, faylNomi); });

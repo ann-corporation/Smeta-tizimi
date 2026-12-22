@@ -6,6 +6,7 @@ import { buxQqsEsfYoz, buxQqsHolatOl, buxXato, type BuxQqsHolat, type EsfHolat a
 import { deklaratsiyaTekshir, eTiborTalab, QQS_HOLATLAR, QQS_HOLAT_NOM } from '../../lib/buxgalteriya/qqs';
 import { sonOl } from '../../lib/qarzdorlik/parse';
 import { Izoh, Son, XatoQator } from './umumiy';
+import { EsfKiruvchiImport } from './EsfKiruvchiImport';
 import { ddmmyyyy, kirit, td, th, yorliq, type Davr } from './yordamchi';
 
 const ORTA_NOM: Record<string, string> = { past: 'Past', orta: 'O‘rta', yuqori: 'Yuqori' };
@@ -92,6 +93,8 @@ export function EsfHolat({ kid, davr, versiya, yozadi, onOzgardi }: { kid: numbe
       {tanlangan && (
         <div className="fz-panel space-y-2" role="group" aria-label={t('ESF kiritish')}>
           <div className="text-[12.5px] font-semibold">{t('ESF kiritish')}: {tanlangan.hujjat ?? `#${tanlangan.manba_id}`}</div>
+          <EsfKiruvchiImport kompaniyaId={kid} key={`${tanlangan.manba_tur}:${tanlangan.manba_id}`} xarid={{ inn: tanlangan.inn, asos: tanlangan.asos, nds: tanlangan.nds }}
+            onTaklif={(p) => { if (p.raqam) setRaqam(p.raqam); if (p.sana) setSana(p.sana); setHolat((h) => h || 'kutilmoqda'); }} />
           <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
             <label><span className={yorliq}>{t('ESF holati')}</span>
               <select className={kirit} value={holat} onChange={(e) => setHolat(e.target.value as EsfHolatT | '')}>
