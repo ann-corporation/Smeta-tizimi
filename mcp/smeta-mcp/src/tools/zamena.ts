@@ -19,7 +19,7 @@ import { obyektIdS, tool } from '../tool';
 import {
   aktQatorlari, aktSummaServer, daraxtOl, farqQur, qoralamaTekshir, raqamQ, smetaSummaServer, TQ_SQL, type TQ,
 } from './ish-atomar';
-import { aktOl, dryRunT, f2TahrirYadro, KAT, mumkinOl, opS, qisqa, quruq, rpcOk, sanaS } from './ish-oqimi';
+import { aktOl, dryRunT, f2TahrirYadro, faktYozOk, KAT, mumkinOl, opS, qisqa, quruq, rpcOk, sanaS } from './ish-oqimi';
 import { andozaShart } from './qidiruv';
 
 const resursS = z.object({
@@ -68,6 +68,24 @@ export function tarkibSolishtir(asl: readonly TQ[], yangi: readonly ResursK[]): 
   }
   const aslFaqat = asl.filter((a) => !ishlatildi.has(a.id)).map((a) => `#${a.id} ${qisqa(a.nom, 60)}`);
   return { juft: ayni.length, ayni_soni: ayni.length, asl_soni: asl.length, yangi_soni: yangi.length, ayni, yangi_faqat: yangiFaqat, asl_faqat: aslFaqat };
+}
+
+/** Z-03: asl tarkibdagi, yangi tarkibda aynan mos kelmagan resurslar (asl_faqat) - material (mat/ob) alohida ogohlantiriladi. */
+export function qolganMaterialOgoh(asl: readonly TQ[], f: TarkibFarq): string[] {
+  const qolgan = new Set(f.asl_faqat.map((x) => Number((/^#(\d+)/.exec(x) ?? [])[1])));
+  const qolganQ = asl.filter((a) => qolgan.has(a.id));
+  if (!qolganQ.length) return [];
+  const mat = qolganQ.filter((a) => a.tur === 'mat' || a.tur === 'ob');
+  const out: string[] = [];
+  if (mat.length) out.push(`MATERIAL QOLADI: asl ishning ${mat.length} ta materiali/uskunasi yangi ish tarkibida yo'q (${mat.slice(0, 8).map((a) => `#${a.id} ${qisqa(a.nom, 50)}`).join('; ')}) - ular zamenaga O'TMAYDI; kerak bo'lsa \`resurslar\` ga qo'shing yoki zamenadan keyin alohida kiriting.`);
+  const boshqa = qolganQ.length - mat.length;
+  if (boshqa) out.push(`${boshqa} ta boshqa resurs (mehnat/mexanizm) ham yangi tarkibda yo'q: ${qolganQ.filter((a) => !mat.includes(a)).slice(0, 8).map((a) => `#${a.id}`).join(', ')}.`);
+  return out;
+}
+
+/** Z-03: asl ish resurslari bo'yicha qaysi biri o'tadi / qaysi biri qoladi (javobda). */
+export function tarkibQoladi(f: TarkibFarq) {
+  return { otadi: f.ayni.map((x) => ({ asl_qator_id: x.asl_qator_id, nom: x.nom })), qoladi: f.asl_faqat, yangi_faqat: f.yangi_faqat };
 }
 
 const farqMatn = (n: TarkibFarq['ayni']) => n.map((x) => `#${x.asl_qator_id} «${x.nom}»: norma ${x.norma[0] ?? '—'} → ${x.norma[1] ?? '—'}, narx ${x.narx[0] ?? '—'} → ${x.narx[1] ?? '—'}`).slice(0, 8).join('; ');
@@ -138,6 +156,7 @@ export const zamena = tool({
       // 3) BIR XIL tekshiruvi (material o'sha bo'lsa — zamena emas)
       const nomFarq = birXilNom(asl.nom, nom);
       let resurslar: ResursK[] = [];
+      let tarkibF: TarkibFarq | null = null;
       if (rejim === 'resurs') {
         const yNorma = yn.norma ?? (nusxa?.norma != null && nusxa.norma > 0 ? nusxa.norma : undefined);
         const yNarx = yn.narx ?? (nusxa?.narx != null ? nusxa.narx : undefined);
@@ -168,6 +187,13 @@ export const zamena = tool({
         if (!resurslar.length) throw new Error('ish zamenasi RESURSLARI BILAN birga: `resurslar` yoki tarkibli `nusxa_qator_id` bering (resursiz ish zamenasi yozilmaydi — ish summasi resurslardan).');
         for (const [i, r] of resurslar.entries()) if (r.norma == null && (r.hajm == null || r.hajm <= 0)) throw new Error(`resurs ${i + 1}: norma yoki hajm kerak`);
         const f = tarkibSolishtir(aslBolalar, resurslar);
+        tarkibF = f;
+        // Z-03: asl ishning resursi yangi tarkibda yo'q bo'lsa jimgina yo'qolmasin - qoladigan resurslar (ayniqsa material) ro'yxati aytiladi.
+        for (const x of qolganMaterialOgoh(aslBolalar, f)) ogoh.push(x);
+        if (asl.ota_id != null && asl.tartib != null) {
+          const yonida = (await m.query<{ id: number; nom: string | null }>("select id, nom from public.t2_qator where ota_id = $1 and tur in ('mat', 'ob') and coalesce(versiya_holat, 'faol') = 'faol' and tartib > $2 and tartib < coalesce((select min(c.tartib) from public.t2_qator c where c.ota_id = $1 and c.tur = 'bl' and c.tartib > $2), 1e18) order by tartib limit 10", [asl.ota_id, asl.tartib])).rows;
+          if (yonida.length) ogoh.push(`ASL ISH YONIDA ALOHIDA MATERIAL BOR (ish tarkibida emas): ${yonida.map((x) => `#${x.id} ${qisqa(x.nom, 50)}`).join('; ')} - zamenaga O'TMAYDI; kerak bo'lsa shu material uchun alohida zamena/narx belgilang.`);
+        }
         const tarkibAyni = aslBolalar.length > 0 && f.ayni_soni === f.asl_soni && f.ayni_soni === f.yangi_soni;
         if (tarkibAyni) {
           throw new Error(`MATERIAL_BIR_XIL — yangi ish tarkibi asl ish tarkibi bilan AYNAN bir xil materiallar (${f.ayni_soni} ta). Material o'sha bo'lsa bu ZAMENA EMAS: sarf farqi — norma_ozgartir {ish_qator_id: ${asl.id}, resurslar: [...]}; narx farqi — narx_tuzat. `
@@ -245,7 +271,7 @@ export const zamena = tool({
           if (yangiTur === 'rs') {
             ogoh.push(`fakt_hajm (${faktHajm}) e'tiborga olinmadi: norma asosidagi resurs (rs) fakti ota ish (bl) orqali hisoblanadi; faqat mustaqil material/uskuna (mat/ob) ga to'g'ridan fakt yoziladi.`);
           } else {
-            await rpcOk(m, 't2_fakt_yoz_v2', {
+            await faktYozOk(m, {
               p_obyekt_id: a.obyekt_id, p_sana: a.sana ?? new Date().toISOString().slice(0, 10), p_qatorlar: [{ qator_id: yangiId, hajm: faktHajm }], p_actor_id: aktor,
               p_operation_id: uuidHosila(asos, 'fakt'), p_izoh: `zamena: ${a.sabab}`.slice(0, 500), p_raqam: null, p_actor_label: `mcp:actor:${aktor}`,
             }, aktor);
@@ -285,6 +311,7 @@ export const zamena = tool({
         resurs_ids: resIds, ...(nusxa ? { nusxa: { qator_id: nusxa.id, nom: qisqa(nusxa.nom, 60) } } : {}), ...(res.qayta_ishlatildi || res.takror ? { qayta_ishlatildi: true } : {}),
         tekshiruv: { material_bir_xil: false, nom_oxshashlik: nomFarq.oxshashlik, ...(rejim === 'ish' ? { resurs_soni: resurslar.length } : {}) },
         joylashuv: { asl_tagida: joylashdi, asl_ota_id: asl.ota_id, bolim: aslOta ? qisqa(aslOta.nom, 60) : null },
+        ...(tarkibF ? { tarkib: tarkibQoladi(tarkibF) } : {}),
         asl_holat: { oldin: aslOldin, keyin: aslKeyin }, smeta_summa: farqQur(oldinSmeta, keyinSmeta), ...(f2 ? { f2 } : {}),
         tasirlangan_qatorlar: [asl.id, yangiId, ...resIds], change_id: res.change_id ?? null,
         eslatma: `Asl qator #${asl.id} o'zgarmadi (const). Smeta summasi: zamena qo'shiladi, asl qoldig'i «almashtirilgan» qatlam orqali kamayadi (F-2/fakt kelgan sari).`,
