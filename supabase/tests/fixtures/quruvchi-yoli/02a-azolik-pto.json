@@ -1,0 +1,18 @@
+{
+  "rpc": "t2_azolik_qosh_v1",
+  "args": {
+    "p_actor_id": 3,
+    "p_kompaniya_id": 3,
+    "p_login": "sinov_pto",
+    "p_rol": "pto",
+    "p_email": null,
+    "p_ism": "sinov_pto",
+    "p_operation_id": "00000000-0000-4000-8000-950200000004"
+  },
+  "v": {
+    "ok": true,
+    "rol": "pto",
+    "azolik_id": 4,
+    "foydalanuvchi_id": 4
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "F-3 sotuvi yo‘q": { "ru": "нет продажи Ф-3", "en": "no F-3 sale" },
+  "{n} tasida F-3 sotuvi yo‘q: to‘lov ko‘rinadi, qarz esa F-3 chiqarilgach hisoblanadi.": { "ru": "В {n} нет продажи Ф-3: оплата показана, долг будет рассчитан после выставления Ф-3.", "en": "{n} have no F-3 sale: payments are shown, the debt is calculated once an F-3 is issued." }
+}

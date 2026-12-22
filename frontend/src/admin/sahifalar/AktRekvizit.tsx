@@ -135,7 +135,7 @@ function AktRekvizitTafsil({ kompaniyaId, aktId }: { kompaniyaId: number | null 
       {ochiq && yoq && <p className="fz-note" role="status" data-testid="akt-rekvizit-yoq">{t('Imzolangan rekvizitlar serverda hali yoqilmagan: o‘zgartirib bo‘lmaydi.')}</p>}
       {ochiq && q.isError && !yoq && <p className="fz-note fz-note--danger" role="alert" data-testid="akt-rekvizit-xato">{kod === 'HTTP_403' ? rekvizitXabari(kod) : t('Rekvizitni o‘qib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.')}</p>}
       {ochiq && d && (
-        <div className="flex flex-col gap-1 rounded border border-border p-2">
+        <div className="flex min-w-[15rem] flex-col gap-1 rounded border border-border p-2">
           <div><span className="text-text-dim">{t('Imzolangan raqam')}:</span> <Qiymat qiymat={r?.raqam} manba={r?.raqam_manba} />
             {!r?.raqam && d.akt_raqam && <span className="ml-1 text-[11px] text-text-mute">({t('aktda')}: {d.akt_raqam})</span>}</div>
           <div><span className="text-text-dim">{t('Imzo sanasi')}:</span>{' '}

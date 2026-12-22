@@ -1,0 +1,16 @@
+{
+  "rpc": "t2_forma3_qayta_hisobla_v1",
+  "args": {
+    "p_forma3_id": 1,
+    "p_kompaniya_id": 35,
+    "p_actor_id": 6,
+    "p_kutilgan_versiya": null,
+    "p_manba_xesh": null,
+    "p_yoz": true
+  },
+  "v": {
+    "ok": false,
+    "code": "FORMA3_MANBA_ESKIRGAN",
+    "versiya": 2
+  }
+}

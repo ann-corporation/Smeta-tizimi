@@ -502,7 +502,8 @@ export function ostatkaHujjatXlsx(model: OstatkaModel, o: OstatkaHujjatOpsiya): 
       r = v.qator('ish', (n) => [
         q.tartib, q.kod, q.nom, q.birlik, qiy(q.smetaHajm), qiy(q.faktHajm),
         { f: `IF(OR(E${n}="",F${n}=""),"",MAX(E${n}-F${n},0))`, v: q.ostatkaHajm ?? '' },
-        { f: `IF(OR(I${n}="",N(G${n})=0),"",I${n}/G${n})`, v: q.narx ?? '' },
+        // Birlik narxi tizimda yadroYaxlit2(summa / ostatka) — Excel ham ROUND(...,2) bilan aynan shu sonni beradi (yarim tiyin farqi yo'q).
+        { f: `IF(OR(I${n}="",N(G${n})=0),"",ROUND(I${n}/G${n},2))`, v: q.narx ?? '' },
         { f: kid('I'), v: q.summa ?? '' },
         { f: kid('J'), v: q.nomalum },
         koYig(q.bolalar), null,
