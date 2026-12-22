@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qn_qoshish">Add</string>
+    <string name="qn_pal_bolimlar">Sections</string>
+    <string name="qn_pal_sozlamalar">Settings</string>
+    <string name="qn_bosh_bosh">No objects or chats yet. Choose how to start.</string>
+    <string name="qn_veb_ochilmadi">The server did not return the page. Try again.</string>
+</resources>

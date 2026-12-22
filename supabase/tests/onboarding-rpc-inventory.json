@@ -3763,5 +3763,49 @@
   "holat": "xavfli",
   "sabab": "ruxsat ro'yxatida yo'q (20270204000400): pglite SINALDI_OK, lekin buyruq ro'yxatga kiritilmagan - arxivlanmaydi (ro'yxatni kengaytirish alohida migratsiya)",
   "pglite": "SINALDI_OK"
+ },
+ {
+  "rpc": "t2_akt_rekvizit_yoz_v1",
+  "imzo": "t2_akt_rekvizit_yoz_v1(bigint,bigint,bigint,integer,jsonb,text,uuid)",
+  "command": "akt_rekvizit_yoz_v1",
+  "natija_kalitlari": [
+   "akt_id",
+   "akt_rekvizit",
+   "akt_rekvizit_yoz_v1",
+   "code",
+   "imzo_sana",
+   "kutilgan",
+   "maydon",
+   "ok",
+   "ozgardi",
+   "qogoz_itogo",
+   "qogoz_itogo_daraja",
+   "qogoz_itogo_manba",
+   "qogoz_vsego",
+   "qogoz_vsego_daraja",
+   "qogoz_vsego_manba",
+   "raqam",
+   "raqam_manba",
+   "sabab",
+   "sana_manba",
+   "skan_ref",
+   "ustamali",
+   "ustamasiz",
+   "versiya"
+  ],
+  "mijoz_maydonlari": [
+   "code",
+   "ok",
+   "versiya"
+  ],
+  "mijozlar": [
+   "frontend/src/admin/sahifalar/AktRekvizit.tsx",
+   "frontend/src/api/t2-akt-rekvizit.ts",
+   "frontend/src/lib/reestr/amal.ts"
+  ],
+  "qoida_holat": "xavfli",
+  "holat": "xavfli",
+  "sabab": "xulosada yo'q: versiya",
+  "pglite": "SINALDI_OK"
  }
 ]

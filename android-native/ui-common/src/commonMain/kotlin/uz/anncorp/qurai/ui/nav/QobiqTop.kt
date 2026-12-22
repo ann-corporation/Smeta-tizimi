@@ -97,6 +97,8 @@ fun QPalitra(
 /** One «Sizdan kutilmoqda» card. [tur] = already translated type label, [amal] = the primary button label. */
 data class QKutilmoqdaKarta(
     val kalit: String, val sarlavha: String, val tur: String, val kimdan: String?, val muddat: String?, val kechikkan: Boolean, val oqilmagan: Boolean, val amal: String,
+    /** Server type code (`imzo` | `tasdiq` | `javob` | `yuklash`): picks the icon and the type chip filter. */
+    val turKod: String = "",
 )
 
 data class QKutilmoqdaMatn(

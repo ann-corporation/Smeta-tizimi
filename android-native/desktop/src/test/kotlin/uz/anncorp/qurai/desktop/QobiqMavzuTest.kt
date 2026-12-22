@@ -1,5 +1,6 @@
 package uz.anncorp.qurai.desktop
 
+import uz.anncorp.qurai.ui.theme.QVariantA
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,10 +29,12 @@ class QobiqMavzuTest {
     @Test fun palitra_saytning_variant_a_qiymatlari_yorug_va_tun() {
         listOf(false to yorug, true to tun).forEach { (dark, css) ->
             val p = QobiqMavzu.palitra(dark)
-            QobiqMavzu.ALIASLAR.forEach { a ->
-                val sayt = css[a.a] ?: error("saytda --a-${a.a} yo'q")
-                assertEquals("${if (dark) "tun" else "ganch"} ${a.sayt} = --a-${a.a}", rang(sayt), a.maydon(p))
+            // The one alias table now lives in ui-common QVariantA (Android paints with it too); the CSS check is unchanged.
+            QVariantA.ALIAS.forEach { (saytNom, aNom) ->
+                val sayt = css[aNom] ?: error("saytda --a-$aNom yo'q")
+                assertEquals("${if (dark) "tun" else "ganch"} --$saytNom = --a-$aNom", rang(sayt), QVariantA.MAYDON.getValue(saytNom)(p))
             }
+            assertEquals("har alias palitra maydoniga ega", QVariantA.ALIAS.keys, QVariantA.MAYDON.keys)
         }
         assertTrue("tun va ganch bir xil bo'lmasligi kerak", QobiqMavzu.palitra(true).bg != QobiqMavzu.palitra(false).bg)
     }
@@ -41,7 +44,7 @@ class QobiqMavzuTest {
         val sayt = aCss.readLines().mapNotNull { Regex("""^\s*(--[a-z0-9-]+):\s*var\(--a-([a-z0-9-]+)\);""").find(it)?.let { m -> m.groupValues[1] to m.groupValues[2] } }
             .distinct()
         val ranglar = sayt.filter { !it.first.startsWith("--color-") && !it.first.startsWith("--shadow-") && !it.first.startsWith("--radius-") && it.first != "--focus" }
-        assertEquals(ranglar.sortedBy { it.first }, QobiqMavzu.ALIASLAR.map { it.sayt to it.a }.sortedBy { it.first })
+        assertEquals(ranglar.sortedBy { it.first }, QVariantA.ALIAS.map { (s, a) -> "--$s" to a }.sortedBy { it.first })
         // Radii: the theme's medium / large shapes are the tokens the site points --radius-md / --radius-lg at.
         assertTrue("--radius-md" to "r10" in sayt); assertTrue("--radius-lg" to "r12" in sayt)
     }
