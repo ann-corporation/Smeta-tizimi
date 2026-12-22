@@ -351,6 +351,21 @@ export const HUJJAT_TURLARI = {
     taqdim: null,
     tokenKalit: null, tokenYoq: 'Shartnoma hujjatlari uchun token kaliti yo‘q (t2_token_narx_tolovchi da qator yo‘q) — egasi tasdiqlashi kerak: SHARTNOMA, SHARTNOMA_DS, SHARTNOMA_BEKOR, SHARTNOMA_QABUL_AKT, PRETENZIYA',
   },
+  kalendar_reja: {
+    kalit: 'kalendar_reja', nom: 'Kalendar reja (ish ishlab chiqarish grafigi)', nomRu: 'Календарный план производства работ', holat: 'ishlaydi',
+    eksport: { modul: 'lib/kalendar-reja/eksport.ts', izoh: 'kalendarRejaHujjat: smeta razdellari + t2_grafik_sozlama + fakt (t2_grafik_reja_v1), CPM lib/kalendar-reja/tarmoq.ts' },
+    majburiy: [
+      { kalit: 'obyekt', nom: 'Obyekt', manba: 'obyekt' },
+      { kalit: 'ishlar', nom: 'Ishlar va mehnat (chel-soat)', manba: 'smeta' },
+      { kalit: 'boshlanish', nom: 'Boshlanish sanasi', manba: 'shartnoma' },
+      { kalit: 'bajarilish', nom: 'Bajarilish', manba: 'fakt' },
+    ],
+    tekshiruv: ['fakt'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'arxiv'],
+    imzo: { tayyorlaydi: 'pudratchi', tasdiqlaydi: [] },
+    taqdim: null,
+    tokenKalit: null, tokenYoq: 'Token kaliti egasi qarorini kutmoqda (taklif: KALENDAR_REJA) — yuklab olish o‘chirilgan',
+  },
 } as const satisfies Record<HujjatKalit, HujjatTuri>;
 
 export const HUJJAT_KALITLARI = Object.keys(HUJJAT_TURLARI) as HujjatKalit[];
