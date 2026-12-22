@@ -48,6 +48,8 @@ export async function tokenHolatOl(kompaniyaId: number): Promise<{ ok: true; nat
   try {
     const r = await vaqtliOqish('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro: 'token_holat_v1', kompaniya_id: kompaniyaId }) });
     const j = await r.json() as { ok: boolean; natija?: TokenHolat; error?: string };
+    // Chegara tekshiruvi: pult va narx paneli narxlar (massiv) va sozlama (obyekt) ni to'g'ridan ishlatadi.
+    if (j.ok && j.natija && (!Array.isArray(j.natija.narxlar) || !j.natija.sozlama || typeof j.natija.sozlama !== 'object')) return { ok: false, error: 'Noto‘g‘ri javob' };
     if (j.ok && j.natija) { balansOzgardi(kompaniyaId, j.natija.balans); return { ok: true, natija: j.natija }; }
     return { ok: false, error: j.error || 'Token holatini o‘qib bo‘lmadi' };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
