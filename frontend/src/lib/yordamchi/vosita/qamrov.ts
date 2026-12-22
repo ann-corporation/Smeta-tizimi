@@ -40,6 +40,7 @@ export const QAMROV: Readonly<Record<string, Qamrov>> = {
   murojaatlar: q(['murojaat_yubor', 'bugun'], ['murojaatga javob berish/yopish']), chizmalar: q([], ['chizma yuklash/revizya']),
   loyihachi: q(['bugun']), laboratoriya: q(['murojaat_yubor'], ['sinov so‘rovi/protokol']), 'hujjat-aylanish': q(['bugun'], ['hujjat tasdiqlash zanjiri']),
   logistika: q([], ['sklad kirim/chiqim', 'zayavka yaratish (sahifa yaratish formasini ochadi)']),
+  'taminot-nazorat': q([], ['narxsiz kirimlarga narx yozish (foydalanuvchi sahifada tekshirib saqlaydi)']),
   xarid: q([], ['material so‘rash, tasdiqlash, sotib oldim, keldi, to‘landi (har rol o‘z navbatini sahifada bosadi)']),
   tender: q([], ['tender yaratish']), 'yuk-birjasi': q([], ['yuk chaqirish (slot bilan forma ochiladi)']), 'bozor-sorov': q([], ['narx so‘rovi yuborish']), 'bozor-kabinet': q([], ['e’lon/taklif']),
   'bozor-moderatsiya': q([], ['moderatsiya qarori']), 'tender-ochiq': q([], ['lot/taklif']),

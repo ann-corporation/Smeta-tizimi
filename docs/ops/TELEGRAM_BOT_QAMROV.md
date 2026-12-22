@@ -115,6 +115,7 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/logistika | qisman | qisman | qisman | — | qisman → qisman | ombor ovoz/hisobot bor; to'liq — **Codex PR-3 (ombor) + PR-6** |
 | /admin/zayavka | ❌ | ❌ | — | ❌ | ❌ → ❌ | zayavka yaratish: bitta kiritish → AI → bir bosish (PR 3) |
 | /admin/xarid | ❌ | ❌ | — | ❌ | ❌ → ❌ | xarid navbati: material kerak, tasdiqlash, sotib oldim, keldi, to'landi (keyingi PR) |
+| /admin/taminot-nazorat | ❌ | ❌ | — | ❌ | ❌ → ❌ | narx nazorati va F-2 signali (keyingi PR) |
 | /admin/tender | ❌ | ❌ | ❌ | ❌ | ❌ → ❌ | PR 6 |
 | /admin/yuk-birjasi | ❌ | ❌ | — | ❌ | ❌ → ❌ | Telegram-first haydovchi oqimi (alohida ADR) |
 | /admin/bozor-sorov | ❌ | ❌ | — | ❌ | ❌ → ❌ | PR 6 |
@@ -150,13 +151,13 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/tizim-xaritasi | ❌ | — | — | — | ❌ → ❌ | `/menyu` o'rnini bosadi |
 | /admin/fayl-boglash | ❌ | ❌ | — | — | ❌ → ❌ | texnik; botga kerak emas |
 
-## 4. Hisob (sahifa darajasida, 83 sahifa; +1: /admin/narx-indekslari; +1: /admin/suhbatlar (Suhbat M1), +1: /admin/kutilmoqda (S1), +1: /admin/tomonlar (Tomonlar katalogi), +1: /admin/xarid (Xarid oddiy yo'li) — barchasi ham barcha qatorlarda ❌ ga qo'shildi)
+## 4. Hisob (sahifa darajasida, 84 sahifa; +1: /admin/taminot-nazorat; +1: /admin/narx-indekslari; +1: /admin/suhbatlar (Suhbat M1), +1: /admin/kutilmoqda (S1), +1: /admin/tomonlar (Tomonlar katalogi), +1: /admin/xarid (Xarid oddiy yo'li) — barchasi ham barcha qatorlarda ❌ ga qo'shildi)
 
 | | ✅ | qisman | ❌ |
 |---|---|---|---|
-| PR 1 gacha | 1 | 14 | 72 |
-| PR 1 dan keyin | 1 | 18 | 67 |
-| PR 2 dan keyin | 3 | 18 | 66 |
+| PR 1 gacha | 1 | 14 | 73 |
+| PR 1 dan keyin | 1 | 18 | 68 |
+| PR 2 dan keyin | 3 | 18 | 67 |
 
 PR 2: `/admin/fakt` va `/admin/topshiriqlar` qisman→✅; `/admin/murojaatlar` va `/admin/tokenlar` ❌→qisman (murojaat javobi/to'ldirish — Mini App havolasi).
 

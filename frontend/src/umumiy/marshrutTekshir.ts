@@ -50,7 +50,7 @@ export const ADMIN_MARSHRUTLARI = [
   /* 2026-11-12: Texnik nazorat (texnadzor). */
   'nazorat', 'nazorat/tekshiruv', 'nazorat/jurnal',
   /* 2026-11-11: loyihachi / mualliflik nazorati (chizma reyestri + rol uyi «Bugun»). */
-  'chizmalar', 'loyihachi', 'loyiha-smeta', 'begona-smeta', 'solishtiruv',
+  'chizmalar', 'loyihachi', 'loyiha-smeta', 'begona-smeta', 'solishtiruv', 'taminot-nazorat',
   /* 2026-11-18: Hujjat maydoni (Hujjatlarim / Kompaniya diski). */
   'hujjat-maydoni',
   /* 2026-12-05: Suhbatlar (ichki messenger, M1). */

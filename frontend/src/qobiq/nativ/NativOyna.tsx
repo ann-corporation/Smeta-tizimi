@@ -48,6 +48,7 @@ const KOMPONENT: Record<string, Komp> = {
   'narx-manbalari': lazy(() => import('../../admin/sahifalar/NarxManbalari')),
   'narx-indekslari': lazy(() => import('../../admin/sahifalar/NarxIndekslari')),
   'solishtiruv': lazy(() => import('../../admin/sahifalar/Solishtiruv')),
+  'taminot-nazorat': lazy(() => import('../../admin/sahifalar/TaminotNazorat')),
   'buxgalteriya': lazy(() => import('../../admin/sahifalar/Buxgalteriya')),
   'qarzdorlik': lazy(() => import('../../admin/sahifalar/Qarzdorlik')),
   'sotuv': lazy(() => import('../../admin/sotuv/SotuvSahifa')),
