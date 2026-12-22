@@ -37,7 +37,10 @@ object AsbobKatalog {
         "f2" to Nativ("f2", "f2"),
         "aosr" to Nativ("aosr", "aosr"),
         "nakop" to Nativ("nakop", "nakop"),
-        "paket" to Nativ("hujjat", "hujjat"),
+        "paket" to Nativ("hujjat", "f2reestr"),     // Android: F-2 reestri (paket shu ekrandan yig'iladi)
+        "disk" to Nativ(androidModul = "hujjat"),    // Android: Disk o'z ekrani (Windows: mavjud tartib o'zgarmaydi)
+        "buxg" to Nativ(androidModul = "buxgalteriya"),
+        "sotuv" to Nativ(androidModul = "sotuv"),
         "aylanish" to Nativ("aylanish", "tasdiq"),
         "naryad" to Nativ("naryad", "naryad"),
         "rahbar" to Nativ("rahbar", "rahbar"),
