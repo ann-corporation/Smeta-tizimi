@@ -23,6 +23,7 @@ import {
   type Javobgar, type KelmaslikSabab, type MBrigada, type MDavomat, type MImzo, type MIsh, type MKadr, type MMaterial, type MProstoy, type MResurs, type ProstoySabab, type TabelQator,
 } from '../../lib/quruvchi/maydon';
 import { hisobotXulosa, kunlikBolimlar, type KunlikHisobot } from '../../lib/quruvchi/kunlik-hisobot';
+import { matnSora } from '../../umumiy/ui/Tasdiq';
 import { texnikaKunlik } from '../../lib/quruvchi/texnika-kunlik';
 import { kunQosh } from '../../lib/quruvchi/umumiy';
 import { HUJJAT_TURLARI } from '../../lib/hujjat-dvigatel/reestr';
@@ -151,7 +152,7 @@ function ProstoyShakl({ kompaniyaId, obyektId, bugun, m, yangila }: { kompaniyaI
     setSabab(null); setSoat(''); setJav(null); setJavOchiq(false); setIzoh(''); setOdam(''); setIsh(null); op.tozala(); yangila();
   };
   const bekor = async (p: MProstoy) => {
-    const s = window.prompt(t('Bekor qilish sababi'));
+    const s = await matnSora({ matn: 'Bekor qilish sababi', tasdiqMatni: 'Bekor qilish', xavfli: true });
     if (!s || !s.trim()) return;
     const r = await prostoyBekor({ kompaniyaId, prostoyId: p.id, sabab: s.trim() });
     setX(r.ok ? { tur: 'ok', matn: t('Bekor qilindi') } : xatoXabar(r)); if (r.ok) yangila();

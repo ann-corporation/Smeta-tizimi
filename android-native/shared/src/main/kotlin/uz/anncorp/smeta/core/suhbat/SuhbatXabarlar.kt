@@ -165,6 +165,8 @@ object SuhbatSorov {
     }
     fun qidir(soz: String): JsonObject = buildJsonObject { put("amal", "qidir"); put("soz", soz) }
     fun sozlama(): JsonObject = buildJsonObject { put("amal", "sozlama") }
+    fun blok(id: Long, yoq: Boolean): JsonObject = buildJsonObject { put("amal", "blok"); put("id", id); put("yoq", yoq) }
+    fun kontakt(id: Long, yoq: Boolean): JsonObject = buildJsonObject { put("amal", "kontakt"); put("id", id); put("yoq", yoq) }
     fun sozlamaYoz(kalit: String, q: SuhbatQoida): JsonObject = buildJsonObject {
         put("amal", "sozlama_yoz")
         put("sozlama", buildJsonObject {
@@ -200,6 +202,8 @@ class SuhbatXabarKlient(private val post: suspend (JsonObject) -> SuhbatNatija<J
     suspend fun qidir(soz: String): SuhbatNatija<List<SuhbatOdam>> = amal(SuhbatSorov.qidir(soz)) { json.decodeFromJsonElement(QidirJavob.serializer(), it).royxat }
     suspend fun sozlama(): SuhbatNatija<SozlamaJavob> = amal(SuhbatSorov.sozlama()) { json.decodeFromJsonElement(SozlamaJavob.serializer(), it) }
     suspend fun sozlamaYoz(kalit: String, q: SuhbatQoida): SuhbatNatija<Unit> = amal(SuhbatSorov.sozlamaYoz(kalit, q)) { }
+    suspend fun blok(id: Long, yoq: Boolean): SuhbatNatija<Unit> = amal(SuhbatSorov.blok(id, yoq)) { }
+    suspend fun kontakt(id: Long, yoq: Boolean): SuhbatNatija<Unit> = amal(SuhbatSorov.kontakt(id, yoq)) { }
 
     companion object {
         private const val JAVOB_MAX = 2L * 1024 * 1024

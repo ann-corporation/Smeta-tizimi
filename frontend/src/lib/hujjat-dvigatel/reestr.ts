@@ -336,6 +336,21 @@ export const HUJJAT_TURLARI = {
     taqdim: null,
     tokenKalit: 'ISH_HAQI_VEDOMOST',
   },
+  shartnoma: {
+    kalit: 'shartnoma', nom: 'Shartnoma va ilovalari (2 va 3 tomonli shablonlar)', nomRu: 'Договор, доп. соглашение, соглашение о расторжении, акт приёмки, претензия', holat: 'ishlaydi',
+    eksport: { modul: 'lib/shartnoma-shablon/hujjat.ts', izoh: 'hujjatXlsx: 14 shartnoma turi (lib/shartnoma-shablon/katalog.ts), tomonlar — shartnoma liniyasi + kompaniya profili + kontragentlar; pul hisoblanmaydi' },
+    majburiy: [
+      { kalit: 'shartnoma', nom: 'Shartnoma (raqam, sana, predmet)', manba: 'shartnoma' },
+      { kalit: 'tomonlar', nom: 'Tomonlar rekvizitlari va imzolovchilar', manba: 'tomon' },
+      { kalit: 'kompaniya', nom: 'O‘z kompaniyamiz rekvizitlari', manba: 'kompaniya' },
+      { kalit: 'shartlar', nom: 'Variantlar va muddatlar', manba: 'qolda' },
+    ],
+    tekshiruv: ['summa'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'arxiv'],
+    imzo: { tayyorlaydi: 'pudratchi', tasdiqlaydi: ['buyurtmachi'] },
+    taqdim: null,
+    tokenKalit: null, tokenYoq: 'Shartnoma hujjatlari uchun token kaliti yo‘q (t2_token_narx_tolovchi da qator yo‘q) — egasi tasdiqlashi kerak: SHARTNOMA, SHARTNOMA_DS, SHARTNOMA_BEKOR, SHARTNOMA_QABUL_AKT, PRETENZIYA',
+  },
   m4: {
     kalit: 'm4', nom: 'Prixod orderi (М-4)', nomRu: 'Приходный ордер (форма М-4)', holat: 'ishlaydi',
     eksport: { modul: 'lib/ombor-hujjat/eksport.ts', izoh: 'ombordaHujjatXlsx(m4Modeli): bir sana va yetkazuvchining kirim yozuvlari (t2_sklad_harakat), narx QQS siz; mavjud o\'quvchi sbOqi t2_sklad_harakat' },

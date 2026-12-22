@@ -268,6 +268,7 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('tabel', 'kadr', 'Ish vaqti tabeli', 'Табель учёта рабочего времени', 'Timesheet'),
   y('ish_haqi_vedomost', 'kadr', 'Ish haqi hisoblash vedomosti', 'Ведомость начисления заработной платы', 'Payroll statement', 'ish_haqi'),
   y('kalendar_reja', 'loyiha', 'Kalendar reja (ish ishlab chiqarish grafigi)', 'Календарный план производства работ', 'Construction schedule (calendar plan)'),
+  y('kunlik_hisobot', 'ijro', 'Buyurtmachiga kunlik hisobot', 'Ежедневный отчёт о ходе строительства', 'Daily progress report to the client'),
   y('naryad', 'kadr', 'Naryad-topshiriq (brigada)', 'Наряд-задание бригаде', 'Crew work order'),
   y('komandirovka_buyruq', 'kadr', 'Xizmat safari buyrug‘i', 'Приказ о командировке', 'Business trip order'),
   y('jazo_buyruq', 'kadr', 'Rag‘batlantirish / intizomiy buyruq', 'Приказ о поощрении / взыскании', 'Incentive / disciplinary order'),

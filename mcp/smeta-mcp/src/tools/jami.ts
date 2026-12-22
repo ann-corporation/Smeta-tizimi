@@ -30,7 +30,7 @@ function summaYaxlit(summa: Summa): Summa {
 export const f2Jami = tool({
   nom: 'f2_jami',
   tavsif: 'Kompaniya F2 aktlari bo\'yicha JAMI summa (lot/shartnoma/oy kesimida): har akt — obyekt, holat, ustamasiz, ustamali (QQS siz), QQS, QQS bilan; '
-    + 'shartnoma bo\'yicha va umumiy jami. Raqamlar sayt hujjatlari bilan bir xil yadrodan (t2_akt_summa_paket_v1). '
+    + 'shartnoma bo\'yicha va umumiy jami (namuna — sinov — obyekt aktlari kirmaydi). Raqamlar sayt hujjatlari bilan bir xil yadrodan (t2_akt_summa_paket_v1). '
     + 'Misol: «2-lot noyabr F-2 jami» → oy:"2026-11-01", holat:"qoralama", shartnoma_id ixtiyoriy. Obyektlar ro\'yxati va kompaniya_id — `obyektlar` toolidan.',
   kirish: {
     kompaniya_id: z.number().int().positive().describe('kompaniya id (obyektlar tooli natijasida)'),
@@ -45,7 +45,7 @@ export const f2Jami = tool({
     const aktlar = await m.query<Record<string, unknown>>(
       `select a.id, a.raqam, a.oy, a.holat, a.shartnoma_id, a.obyekt_id, o.nom as obyekt
          from public.t2_akt a join public.t2_obyekt o on o.id = a.obyekt_id
-        where a.kompaniya_id = $1 and a.tur = 'f2'
+        where a.kompaniya_id = $1 and a.tur = 'f2' and not coalesce(o.namuna, false)
           and ($2::date is null or a.oy = $2::date)
           and (case when $3::text is null then coalesce(a.holat, '') not in ('bekor', 'bekor_qilingan') else a.holat = $3 end)
           and ($4::bigint is null or a.shartnoma_id = $4)
