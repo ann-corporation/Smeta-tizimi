@@ -26,11 +26,12 @@ import { diskJoy } from '../../lib/disk-joy';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { defektQatorlari, xotiraYoz } from '../../lib/hujjat-aylanish/defekt';
 import { DEFEKT_BOSH, DefektAkt, type DefektHolat } from './DefektAkt';
+import { SvodniyRaschet } from './SvodniyRaschet';
 import { t } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
 import { inp, sana, tugma, tugmaAsosiy } from './tomon-yordam';
 
-type Tab = 'kiruvchi' | 'zanjir' | 'xat' | 'shablon';
+type Tab = 'kiruvchi' | 'zanjir' | 'xat' | 'shablon' | 'ssr';
 const ZANJIR_HOLAT: Record<string, string> = { jarayonda: 'Jarayonda', tasdiqlandi: 'Tasdiqlandi', rad: 'Rad etildi', qaytarildi: 'Qaytarildi — tuzatish kerak', bekor: 'Bekor qilingan' };
 const QADAM_HOLAT: Record<string, string> = { kutilmoqda: 'Kutilmoqda', navbat: 'Navbatda', tasdiqlandi: 'Tasdiqlandi', rad: 'Rad etildi', qaytarildi: 'Qaytarildi' };
 const XAT_TUR_NOMI: Record<XatTuri, string> = { xat: 'Xat', soprovod: 'Soprovod xat', talabnoma: 'Talabnoma', ogohlantirish: 'Ogohlantirish', javob_xati: 'Javob xati', boshqa: 'Boshqa' };
@@ -413,7 +414,7 @@ export default function HujjatAylanish() {
     const x = id('xat'); const z = id('zanjir');
     if (x) { setTab('xat'); setXatId(x); } else if (z) { setTab('zanjir'); setZanjirId(z); }
   }, [sp]);
-  const tablar = useMemo((): [Tab, string][] => [['kiruvchi', 'Kiruvchi hujjatlar'], ['zanjir', 'Tasdiq zanjirlari'], ['xat', 'Xatlar reestri'], ['shablon', 'Shablonlar']], []);
+  const tablar = useMemo((): [Tab, string][] => [['kiruvchi', 'Kiruvchi hujjatlar'], ['zanjir', 'Tasdiq zanjirlari'], ['xat', 'Xatlar reestri'], ['shablon', 'Shablonlar'], ['ssr', 'Svodniy hisob (ССР)']], []);
   if (!kompaniyaId) return <KompaniyaKerak nima={t('Hujjat aylanishi')} />;
   return (
     <Sahifa sarlavha={t('Hujjat aylanishi')} tavsif={t('Tomonlar orasida hujjat, xat va tasdiq — raqamli, muddatli, izohli.')}>
@@ -424,6 +425,7 @@ export default function HujjatAylanish() {
       {tab === 'zanjir' && <Zanjirlar kompaniyaId={kompaniyaId} aloqalar={aloqalar} tanlangan={zanjirId} tanlash={setZanjirId} />}
       {tab === 'xat' && <Xatlar kompaniyaId={kompaniyaId} aloqalar={aloqalar} tanlangan={xatId} tanlash={setXatId} />}
       {tab === 'shablon' && <Shablonlar />}
+      {tab === 'ssr' && <SvodniyRaschet kompaniyaId={kompaniyaId} />}
     </Sahifa>
   );
 }
