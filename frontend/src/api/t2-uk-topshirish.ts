@@ -110,6 +110,7 @@ export async function nuqsonlarOl(kompaniyaId: number, holat?: string): Promise<
     const r = await fetch('/api/bitim?' + q.toString(), { credentials: 'same-origin' });
     const d = await r.json().catch(() => null) as Javob | null;
     if (!d || d.ok === false) return { ok: false, error: matn(d, r.status) };
-    return { ok: true, natija: (d.nuqsonlar as Nuqson[] | undefined) ?? [] };
+    if (!Array.isArray(d.nuqsonlar)) return { ok: false, error: 'Server javobi notoʻgʻri (nuqsonlar roʻyxati yoʻq)' };
+    return { ok: true, natija: d.nuqsonlar as Nuqson[] };
   } catch (e) { return { ok: false, error: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
 }
