@@ -61,7 +61,10 @@ class DesktopDemoApi(private val json: Json) : BffApi {
             path.startsWith("/api/obyekt-paket") -> ok(asset("paket"))
             path.startsWith("/api/obyekt-tugun-summa") -> ok(asset("tugun"))   // F-2 daraxt: server node sums (synthetic)
             path.startsWith("/api/foto-dalil") -> ok(asset("foto"))
+            path.startsWith("/api/sb-yoz") && ((body as? JsonObject)?.get("amal") as? JsonPrimitive)?.content == "obyekt_yarat" -> ok("""{"ok":true,"obyekt_id":901}""")
             path.startsWith("/api/sb-yoz") -> ok(asset("fakt_ok"))
+            // Object page «Bitimlar» tab (synthetic deal, no real party).
+            path.startsWith("/api/bitim") && path.contains("obyekt_id=") -> ok("""{"ok":true,"bitimlar":[{"id":71,"turi":"pudrat","nom":"Demo pudrat bitimi","mening_rolim":"pudratchi","holat":"faol","qarshi_tomon":"Demo buyurtmachi","obyektlar":[]}]}""")
             path.startsWith("/api/agent-ish") && (((body as? JsonObject)?.get("savol") as? JsonPrimitive)?.content.orEmpty().lowercase().let { it.contains("hajmini") || it.contains("kirim qil") }) ->
                 ok("""{"ok":true,"provider":"demo","javob":"**Yozishdan oldin ko\u2018rib chiqing** (hali saqlanmagan)\n\n- Demo qator: hajm 10 \u2192 2","f2_preview":{"ok":true,"holat":"tasdiq_kerak","token":"demo-preview-token"}}""")
             path.startsWith("/api/f2-buyruq") -> demoF2(body as? JsonObject)
@@ -74,6 +77,10 @@ class DesktopDemoApi(private val json: Json) : BffApi {
             path.startsWith("/api/ombor-buyruq") -> when (((body as? JsonObject)?.get("amal") as? JsonPrimitive)?.content) {
                 "hisobot" -> ok(asset("ombor_hisobot")); "qoldiq" -> ok(asset("ombor_qoldiq_sana")); else -> ok("""{"ok":true,"holat":"javob","matn":"Demo rejimi: buyruq yuborilmaydi","nomzodlar":[]}""")
             }
+            // «Hujjatlar paketi» (synthetic rows; the demo never builds a file: «yig» is refused as on a server without the engine).
+            path.startsWith("/api/hujjat-maydoni") && path.contains("amal=paket_royxat") -> ok("""{"ok":true,"jami":3,"offset":0,"barcha_kalitlar":["f2:501","f2:502","m29:31"],"nomzodlar":[{"kalit":"f2:501","tur":"f2","sarlavha":"F-2 №1","holat":"tasdiqlangan","obyekt_nom":"Demo obyekt","oy":"2026-10","obyekt_id":101,"akt_id":501,"fayl_id":11,"versiya":2},{"kalit":"f2:502","tur":"f2","sarlavha":"F-2 №2","holat":"qoralama","obyekt_nom":"Demo obyekt","oy":"2026-11","obyekt_id":101,"akt_id":502},{"kalit":"m29:31","tur":"m29","sarlavha":"M-29","holat":"tasdiqlangan","obyekt_nom":"Demo obyekt","oy":"2026-11","obyekt_id":101}],"variantlar":{"shartnomalar":[],"obyektlar":[{"id":101,"nom":"Demo obyekt"}]}}""")
+            path.startsWith("/api/hujjat-paket") && ((body as? JsonObject)?.get("amal") as? JsonPrimitive)?.content == "baho" -> ok("""{"ok":true,"tanlangan":2,"tolanadigan":1,"bepul":1,"token":null}""")
+            path.startsWith("/api/hujjat-paket") -> ApiResult(503, null, "DEMO")
             path.startsWith("/api/hujjat-maydoni") && method == "POST" -> ok("""{"ok":true}""")
             path.startsWith("/api/hujjat-maydoni") -> when {
                 path.contains("amal=ulashilgan") -> ok("""{"ok":true,"royxat":[{"turi":"fayl","id":31,"nom":"Shartnoma ilovasi.pdf","mime":"application/pdf","bergan":"Demo hamkor","daraja":"korish","tugaydi":null}]}""")
