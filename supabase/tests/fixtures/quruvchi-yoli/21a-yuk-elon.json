@@ -1,0 +1,21 @@
+{
+  "rpc": "t2_yb_yuk_elon_v1",
+  "args": {
+    "p_kompaniya_id": 35,
+    "p_actor_id": 5,
+    "p_operation_id": "00000000-0000-4000-8000-991600000085",
+    "p_data": {
+      "__j": {
+        "yuk_nomi": "Beton",
+        "ogirlik_t": 10,
+        "qayerdan": "Zavod",
+        "qayerga": "Obyekt",
+        "sana": "2026-12-03"
+      }
+    }
+  },
+  "v": {
+    "ok": false,
+    "code": "NOT_FOUND"
+  }
+}

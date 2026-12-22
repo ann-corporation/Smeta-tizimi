@@ -1,0 +1,12 @@
+{
+  "rpc": "t2_zayavka_xarid_keldi_v1",
+  "args": {
+    "p_actor_id": 5,
+    "p_kompaniya_id": 3,
+    "p_xarid_id": 1,
+    "p_miqdor": 10.2,
+    "p_izoh": null,
+    "p_operation_id": "00000000-0000-4000-8000-722300000028"
+  },
+  "threw": "function public.t2_skladga_yozish(bigint, unknown, bigint, unknown, date, text, text, numeric, text, unknown, unknown, text, uuid, unknown, text) does not exist"
+}

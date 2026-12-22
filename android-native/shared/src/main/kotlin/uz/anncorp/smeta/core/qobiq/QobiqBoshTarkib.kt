@@ -61,7 +61,7 @@ object QobiqBoshTarkib {
     data class TezAmal(val kalit: String, val nom: String, val nishon: QobiqNishon)
 
     fun tezAmallar(mavjud: Set<String>, p: QobiqPlatforma, r: QobiqReestr = QobiqIlova.reestr): List<TezAmal> =
-        TEZ_AMALLAR.map { k -> TezAmal(k, r.asbobNomi(k), QobiqNav.hal(k, mavjud, r, p = p)) }.filter { it.nishon != QobiqNishon.Yoq }
+        TEZ_AMALLAR.map { k -> TezAmal(k, r.nomi(k), QobiqNav.hal(k, mavjud, r, p = p)) }.filter { it.nishon != QobiqNishon.Yoq }
 
     /* ---------- qadash va oxirgi ochilganlar (sayt brauzerda saqlaydigan holat; ilova o'z joyida saqlaydi) ---------- */
 

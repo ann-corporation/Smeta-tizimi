@@ -19,6 +19,8 @@ import { OmborIshJoyi } from '../components/ombor/OmborIshJoyi';
 import { MarkaziyBerdimForm } from '../components/ombor/MarkaziyBerdimForm';
 import { OmborKirimJadval, OmborQoldiqJadval } from '../components/ombor/OmborKirimJadval';
 import { kirimRuxsat } from '../lib/ombor-prixod/yozish';
+import { useSahifaKontekst } from '../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../lib/jarvis/sahifa-kontekst';
 
 /** Egasi (KOORDINATSIYA 2026-10-28): «Navoiy park.xlsx» → «Приход» shu omborda ko'rinsin. Avtomatik yaratilmaydi — tugma bilan. */
 export const NAVOIY_SKLAD_NOMI = "NEW TIMES BUILDINGS MCHJ — Navoiy bog' skladi";
@@ -162,6 +164,11 @@ export default function TestSklad() {
   const kirimOch = () => { if (tanlanganSklad) { setActiveTab('omborchi'); setExcelOchiq(false); } };
   /** BERDIM: ombordan obyektga — obyekt formada majburiy, oldindan tanlanmaydi. */
   const chiqimOch = () => { if (tanlanganSklad) { setActiveTab('omborchi'); setBerdimOchiq(true); } };
+  /* AI sahifa konteksti (Ta'minot va sklad -> sklad): bo'lim, ombor va obyekt filtri; «manfiy / tugagan qoldiq bor» belgilari. */
+  useSahifaKontekst(sahifaHolati({ kalit: 'logistika', kompaniyaId: aktKomp,
+    tanlangan: obyektId != null ? { tur: 'obyekt', idlar: [obyektId] } : null,
+    filtr: { bolim: 'sklad', tab: activeTab, ombor_tanlangan: tanlanganSklad != null, qidiruv: searchTerm },
+    belgilar: { manfiy_qoldiq: xulosa.manfiy > 0, kam_qoldiq: xulosa.nol > 0 } }));
 
   return (
     <Sahifa
@@ -241,7 +248,7 @@ export default function TestSklad() {
                       return (
                         <tr key={i}>
                           <td className="font-medium text-text">{kq.material_nomi}</td>
-                          <td className={`fz-c-num font-semibold ${kq.jami_qoldiq < 0 ? 'text-danger' : ''}`}><FmtN val={kq.jami_qoldiq} /> <span className="text-[11px] font-normal text-text-mute">{kq.birligi}</span></td>
+                          <td className={`fz-c-num font-semibold ${kq.jami_qoldiq < 0 ? 'text-danger' : ''}`} data-ai-korsatkich="qoldiq" data-ai-nom="Markaziy ombor qoldig‘i"><FmtN val={kq.jami_qoldiq} /> <span className="text-[11px] font-normal text-text-mute">{kq.birligi}</span></td>
                           <td>
                             <div className="fz-split mb-1.5" role="img" aria-label={ul.map((o) => `${o.obyekt_nom}: ${o.qoldiq}`).join(', ')}>
                               {ul.filter((o) => o.ulush > 0).map((o) => <i key={o.obyekt_id} style={{ background: obyektRangi.get(o.obyekt_id), flexGrow: o.ulush }} title={`${o.obyekt_nom}: ${o.qoldiq}`} />)}
