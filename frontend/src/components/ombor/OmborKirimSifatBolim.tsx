@@ -45,13 +45,11 @@ export function OmborKirimSifatBolim({ kompaniyaId, data, filtrBor, offset }: { 
     <summary className="min-h-[48px] cursor-pointer text-[13px] font-semibold text-text">{t('Ma’lumot sifati')}</summary>
     <div className="mt-2 flex flex-col gap-3 text-[13px]">
       <div aria-label={t('Eskirish signali')}>
-        {signal == null
-          ? <p className="m-0 text-text-dim">{t('Eskirish signali: filtrsiz birinchi sahifada ko‘rsatiladi.')}</p>
-          : signal.signal
-            ? <p role="alert" className="m-0 font-semibold text-[var(--danger)]">{signal.oxirgi_yozuv_sana
-              ? t('Oxirgi kirim yozuvi {kun} kun oldin ({sana}) — 7 kundan eski.', { kun: signal.oxirgi_yozuv_kun ?? 0, sana: signal.oxirgi_yozuv_sana })
-              : t('Oxirgi kirim yozuvi 7 kundan eski yoki yo‘q.')}</p>
-            : <p className="m-0 text-text">{t('Oxirgi kirim yozuvi {sana} — yangi.', { sana: signal.oxirgi_yozuv_sana ?? '' })}</p>}
+        {signal == null && <p className="m-0 text-text-dim">{t('Eskirish signali: filtrsiz birinchi sahifada ko‘rsatiladi.')}</p>}
+        {signal?.signal === true && <p role="alert" className="m-0 font-semibold text-[var(--danger)]">{signal.oxirgi_yozuv_sana
+          ? t('Oxirgi kirim yozuvi {kun} kun oldin ({sana}) — 7 kundan eski.', { kun: signal.oxirgi_yozuv_kun ?? 0, sana: signal.oxirgi_yozuv_sana })
+          : t('Oxirgi kirim yozuvi 7 kundan eski yoki yo‘q.')}</p>}
+        {signal?.signal === false && <p className="m-0 text-text">{t('Oxirgi kirim yozuvi {sana} — yangi.', { sana: signal.oxirgi_yozuv_sana ?? '' })}</p>}
         <p className="m-0 text-[12px] text-text-mute">{t('Provodka bo‘yicha tekshiruv mavjud emas: ro‘yxatda provodka ustuni yo‘q.')}</p>
       </div>
 
