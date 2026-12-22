@@ -8,6 +8,7 @@ import { kompaniyaSozlamaOl, kompaniyaSozlamaSaqla, sarfHisobotiOl, type Kompani
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
+import { AiOchirgichKarta } from '../ai-markaz/AiOchirgichKarta';
 import { AgentKompaniyaBilimi } from './AgentKompaniyaBilimi';
 import { AgentModelSiyosati } from './AgentModelSiyosati';
 
@@ -21,6 +22,8 @@ export function AgentKompaniyaSozlama({ kompaniyaId }: { kompaniyaId: number }) 
   const [yoq, setYoq] = useState(true);
   const [kuzatuv, setKuzatuv] = useState(true);
   const [limit, setLimit] = useState('');
+  /* AI o'chirgich (migratsiya 20270212010800) mavjud bo'lsa — AI yoqish/o'chirish sababli alohida karta orqali; yo'q bo'lsa — avvalgi katakcha. */
+  const [ochirgich, setOchirgich] = useState(false);
 
   const yukla = useCallback(async () => {
     const [a, b] = await Promise.all([kompaniyaSozlamaOl(kompaniyaId), sarfHisobotiOl(kompaniyaId)]);
@@ -32,7 +35,7 @@ export function AgentKompaniyaSozlama({ kompaniyaId }: { kompaniyaId: number }) 
   const saqla = async () => {
     const lim = limit.trim() === '' ? null : Number(limit);
     if (lim != null && (!Number.isFinite(lim) || lim < 0)) { toast(t('Token limiti musbat son bo‘lishi kerak'), 'warn'); return false; }
-    const r = await kompaniyaSozlamaSaqla(kompaniyaId, { aiYoqilgan: yoq, tokenLimit: lim, kuzatuvRuxsat: kuzatuv });
+    const r = await kompaniyaSozlamaSaqla(kompaniyaId, { aiYoqilgan: ochirgich && z ? z.ai_yoqilgan : yoq, tokenLimit: lim, kuzatuvRuxsat: kuzatuv });
     if (r.ok) { toast(t('AI sozlamalari saqlandi'), 'ok'); void yukla(); return true; }
     toast(r.error, 'danger');
     return false;
@@ -41,7 +44,7 @@ export function AgentKompaniyaSozlama({ kompaniyaId }: { kompaniyaId: number }) 
   if (xato) return <p className="text-xs text-text-dim">{t('AI sozlamalari mavjud emas')}: {xato}</p>;
   if (!z) return <p className="text-xs text-text-dim">{t('Yuklanmoqda…')}</p>;
   const tahrir = z.tahrir_mumkin;
-  const ozgarish = (yoq !== z.ai_yoqilgan ? 1 : 0) + (kuzatuv !== z.kuzatuv_ruxsat ? 1 : 0) + (limit.trim() !== (z.oylik_token_limit != null ? String(z.oylik_token_limit) : '') ? 1 : 0);
+  const ozgarish = (!ochirgich && yoq !== z.ai_yoqilgan ? 1 : 0) + (kuzatuv !== z.kuzatuv_ruxsat ? 1 : 0) + (limit.trim() !== (z.oylik_token_limit != null ? String(z.oylik_token_limit) : '') ? 1 : 0);
   const limitFoiz = z.oylik_token_limit ? Math.min(100, Math.round((z.oy_token / z.oylik_token_limit) * 100)) : 0;
   return (
     <section className="space-y-3" aria-label={t('Kompaniya AI sozlamalari')}>
@@ -63,11 +66,12 @@ export function AgentKompaniyaSozlama({ kompaniyaId }: { kompaniyaId: number }) 
         </div>
       </div>
 
+      <AiOchirgichKarta kompaniyaId={kompaniyaId} onMavjud={setOchirgich} />
       <div className="karta space-y-2 p-3">
-        <label className="flex items-start gap-2 text-[13px]">
+        {!ochirgich && <label className="flex items-start gap-2 text-[13px]">
           <input type="checkbox" disabled={!tahrir} checked={yoq} onChange={(e) => setYoq(e.target.checked)} className="mt-0.5" />
           <span><b className="text-text">{t('Kompaniyada AI yoqilgan')}</b><br /><span className="text-[12px] text-text-mute">{t('O‘chirsangiz, hech bir foydalanuvchi uchun AI javob bermaydi va token sarflanmaydi.')}</span></span>
-        </label>
+        </label>}
         <label className="flex items-start gap-2 text-[13px]">
           <input type="checkbox" disabled={!tahrir} checked={kuzatuv} onChange={(e) => setKuzatuv(e.target.checked)} className="mt-0.5" />
           <span><b className="text-text">{t('A’zolar AI kuzatuvini yoqa olsin')}</b><br /><span className="text-[12px] text-text-mute">{t('Yoqilgan foydalanuvchiga qiyinchilikda ixtiyoriy taklif beriladi. Matn va kiritilgan qiymatlar o‘qilmaydi; har kim o‘zi yoqadi/o‘chiradi.')}</span></span>

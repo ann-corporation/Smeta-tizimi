@@ -1,0 +1,9 @@
+{
+    "sana":  "2026-12-22",
+    "sarlavha":  "Chizmadan hajm olish",
+    "bandlar":  [
+                    "Chizmalar sahifasida PDF chizmani oching, masshtabni bir marta qo‘ying va sichqoncha yoki barmoq bilan uzunlik, yuza va sonni o‘lchang. Yozuv raqamlari aniq chiqadi.",
+                    "O‘lchovlarni belgilab «Smetaga yuborish» desangiz, ular smeta qoralamasiga nomli hajm bo‘ladi va qaysi chizma, bet va revizyadan olingani saqlanadi. Yangi revizya chiqsa, eskisining o‘lchovlari «eski reviziya» deb belgilanadi va smetaga yuborilmaydi.",
+                    "Hozircha faqat PDF; DWG ni PDF qilib yuklang."
+                ]
+}

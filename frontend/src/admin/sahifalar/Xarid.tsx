@@ -8,7 +8,9 @@ import { useKompaniya } from '../../test02/KompaniyaTanlov';
 import { sbOqi, sbT2ObyektlarOlKomp, type T2Obyekt } from '../../api/supabase';
 import { t2ToliqOqi } from '../../api/t2-toliq-oqish';
 import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
-import { boshObyekt, materialVariantlari, oxirgiObyektOl, oxirgiObyektSaqla, type HolatMat, type MaterialVariant, type ObyektManba } from '../../lib/xarid-avto';
+import { boshObyekt, materialVariantlari, oxirgiObyektOl, oxirgiObyektSaqla, skladTanla, type HolatMat, type MaterialVariant, type ObyektManba } from '../../lib/xarid-avto';
+import { sbSkladlarOl } from '../../api/t2-resurs';
+import { HujjatdanToldirish } from '../../components/ombor/HujjatdanToldirish';
 import { xaridTaklifOl, type XaridTaklif } from '../../lib/xarid-taklif';
 import {
   materialSora, navbatJami, xaridBekor, xaridKeldi, xaridNavbatOl, xaridOldim, xaridTolandi, zayavkaTasdiq,
@@ -318,6 +320,14 @@ function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaI
 function KeldiKarta({ x, kompaniyaId, bekorQila, band, bajar }: { x: XaridQator; kompaniyaId: number; bekorQila: boolean; band: boolean; bajar: Bajar }) {
   const [ochiq, setOchiq] = useState(false);
   const [miqdor, setMiqdor] = useState(String(x.miqdor));
+  const [hujjatBelgi, setHujjatBelgi] = useState<string | null>(null);
+  // Ombor (alias eslab qolish uchun): obyektga bog'langan ombor, bo'lmasa birinchisi — xaridTaklifOl bilan bir xil tanlov.
+  const [skladId, setSkladId] = useState<number | null>(null);
+  useEffect(() => {
+    let faol = true;
+    void sbSkladlarOl(kompaniyaId).then((r) => { if (faol && r.ok) setSkladId(skladTanla(r.qatorlar ?? [], x.obyekt_id ?? null)); }).catch(() => undefined);
+    return () => { faol = false; };
+  }, [kompaniyaId, x.obyekt_id]);
   const m = sonOl(miqdor);
   const bekor = async () => {
     const sabab = await matnSora({ matn: t('Nega bekor qilinadi?'), majburiy: true });
@@ -345,6 +355,9 @@ function KeldiKarta({ x, kompaniyaId, bekorQila, band, bajar }: { x: XaridQator;
         </div>
       )}
       {ochiq && m != null && m !== x.miqdor && m > 0 && <div className="text-[12px] text-text-dim">{t('Farq yoziladi: {f}', { f: fmt(m - x.miqdor) })}</div>}
+      {hujjatBelgi && <div className="text-[12px] text-text-dim" data-testid="keldi-hujjat">{t('Hujjatdan to‘ldirildi: {h}. Tekshirib «Tasdiqlash» ni bosing.', { h: hujjatBelgi })}</div>}
+      {!ochiq && <HujjatdanToldirish kompaniyaId={kompaniyaId} rejim="xarid" skladId={skladId} xarid={{ nomi: x.nomi, birligi: x.birligi, miqdor: x.miqdor, obyektId: x.obyekt_id }}
+        onXaridTanlandi={(r) => { setMiqdor(String(r.miqdor)); setHujjatBelgi(r.hujjat || t('hujjat')); setOchiq(true); }} />}
     </div>
   );
 }
