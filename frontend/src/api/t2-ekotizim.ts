@@ -23,16 +23,18 @@ export type ShaxsiyStol = {
   modullar: Array<{ kod: string; holat?: string; nom?: string }>; yonalishlar: Array<{ yonalish: string }>;
 };
 
-async function json<T>(url: string, init?: RequestInit): Promise<TomonJavob<T>> {
+/** `massivlar` — sahifa massiv sifatida ishlatadigan maydonlar; yo'q bo'lsa oddiy xato (chegara tekshiruvi, qoida 16). */
+async function json<T>(url: string, init?: RequestInit, massivlar: readonly string[] = []): Promise<TomonJavob<T>> {
   try {
     const r = await fetch(url, { credentials: 'same-origin', ...init });
     const d = await r.json().catch(() => null) as (Record<string, unknown> & { ok?: boolean; error?: string; code?: string }) | null;
     if (!d || d.ok === false) return { ok: false, error: d?.error || `Server javob bermadi (HTTP ${r.status})`, code: d?.code };
+    for (const m of massivlar) if (!Array.isArray(d[m])) return { ok: false, error: 'Noto‘g‘ri javob' };
     return { ok: true, natija: d as unknown as T };
   } catch (e) { return { ok: false, error: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
 }
 
-export const shaxsiyStolOl = () => json<ShaxsiyStol>('/api/shaxsiy-ish-joyi?stol=1');
+export const shaxsiyStolOl = () => json<ShaxsiyStol>('/api/shaxsiy-ish-joyi?stol=1', undefined, ['tashkilotlar', 'kelgan_takliflar', 'modullar']);
 export const shaxsiyModulQoy = (modul: string, holat: 'on' | 'off') =>
   json<{ ok: true }>('/api/shaxsiy-ish-joyi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amal: 'modul', modul, holat, operation_id: yangiOperationId() }) });
 export const umumiyObyektlarOl = (kompaniyaId: number) =>
