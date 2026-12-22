@@ -278,6 +278,8 @@ export const onRequestPost: PagesFunction<{
         /* 2026-11-12: «Mening oyligim» (faqat o'z qatori; a'zolik yetarli) va KPI qoidalari/sozlama. */
         hr_men_v1: 'kompaniya_actor',
         hr_qoida_v1: 'kompaniya_actor',
+        /* Mehnat muhofazasi (20270212011100): obyektlar + obyektdagi odamlar + instruktaj yozuvlari. `stable`; a'zolik + document.read RPC ichida. */
+        hr_hse_royxat_v1: 'kompaniya_actor',
         /* Egasi 2026-11-04: buxgalteriya o'qishlari (reja, jurnal, ОСВ, kontragent hisob-kitobi, QQS reyestri, bank/kassa). `stable`; a'zolik + rol + accounting.read RPC ichida. */
         bux_holat_v1: 'kompaniya_actor',
         bux_jurnal_v1: 'kompaniya_actor',
@@ -558,7 +560,7 @@ export const onRequestPost: PagesFunction<{
           q.set('p_shartnoma_id', String(sid));
         }
       }
-      if ((so.soro === 'f2_import_job_royxat_v1' || so.soro === 'bajarilmadi_royxat_v1') && so.obyekt_id != null && String(so.obyekt_id) !== '') {
+      if ((so.soro === 'f2_import_job_royxat_v1' || so.soro === 'bajarilmadi_royxat_v1' || so.soro === 'hr_hse_royxat_v1') && so.obyekt_id != null && String(so.obyekt_id) !== '') {
         const oid = Number(so.obyekt_id);
         if (!Number.isInteger(oid) || oid <= 0) return Response.json({ ok: false, error: 'obyekt_id noto\'g\'ri' });
         q.set('p_obyekt_id', String(oid));

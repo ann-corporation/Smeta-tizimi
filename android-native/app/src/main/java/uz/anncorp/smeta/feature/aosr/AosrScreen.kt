@@ -31,7 +31,6 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import uz.anncorp.smeta.BuildConfig
 import uz.anncorp.smeta.core.suhbat.SuhbatYol
-import uz.anncorp.smeta.feature.home.brauzerdaOch
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -66,11 +65,6 @@ import javax.inject.Inject
 @HiltViewModel
 class AosrViewModel @Inject constructor(val api: BffApi, val objects: ObjectsRepository, work: WorkContext, @Suppress("unused") app: Application) : ViewModel() {
     val place = work.current
-
-    /** One-time signed link of a site page (/admin/...), same as the Kompaniya screen's «saytda» buttons. */
-    fun ochVeb(path: String, och: (String) -> Unit) {
-        viewModelScope.launch { och(SuhbatYol.imzoliUrl(api, path, path, BuildConfig.API_BASE_URL)) }
-    }
 }
 
 /**
@@ -93,6 +87,8 @@ fun AosrScreen(onBack: () -> Unit, vm: AosrViewModel = hiltViewModel()) {
     // SAF: a launcher result is handed back to the suspended `pickFile` of the shared screen.
     var pending by remember { mutableStateOf<CompletableDeferred<Uri?>?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pending?.complete(uri); pending = null }
+    // «Saytda» tugmalari: sayt sahifasi qobiq ichida ochiladi.
+    val vebOch = uz.anncorp.smeta.feature.web.LocalVebOch.current
     val ctx = remember(w?.companyId, lang, obyektlar) {
         val p = w ?: return@remember null
         val list = obyektlar ?: return@remember null
@@ -107,7 +103,7 @@ fun AosrScreen(onBack: () -> Unit, vm: AosrViewModel = hiltViewModel()) {
                     is UploadResult.Error -> KOut.Fail(KFail.OTHER, null, r.message)
                 }
             },
-            openWeb = { path -> vm.ochVeb(path) { appCtx.brauzerdaOch(it) } },
+            openWeb = { path -> uz.anncorp.smeta.core.qobiq.QobiqVeb.biletYolga(path)?.let { vebOch(it, "AOSR") } },
             pickFile = {
                 val d = CompletableDeferred<Uri?>()
                 pending = d
