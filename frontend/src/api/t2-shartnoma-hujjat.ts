@@ -8,6 +8,7 @@
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yangiOperationId, yozAmali, type AktNatija } from './supabase';
 import { hujjatYukla } from './t2-hujjat-canonical';
+import { hujjatKodi, hujjatShartnomaTuri } from '../lib/hujjat-katalog/turlar';
 
 export type ShartnomaHujjatTur = 'asosiy' | 'ds' | 'ilova' | 'boshqa';
 
@@ -52,12 +53,16 @@ export function shartnomaHujjatAjrat(p: { kompaniyaId: number; id: number; opera
 /** Asl faylni kanonik R2 ga yuklab, shartnomaga (dsId berilsa — o'sha DS ga) bog'laydi. Bitta amal — ikki bosqich. */
 export async function shartnomaFaylYukla(p: {
   file: File; kompaniyaId: number; shartnomaId: number; dsId?: number | null; tur?: ShartnomaHujjatTur | null; izoh?: string | null;
+  /** Katalog hujjat turi (lib/hujjat-katalog): registry document_type (erkin matn) sifatida saqlanadi; bog' turi serverning eski 4 qiymatiga tushiriladi. Yo'q = 'shartnoma' (eski xatti-harakat). */
+  hujjatTuri?: string | null;
 }): Promise<{ ok: true; documentId: number } | { ok: false; xato: string }> {
-  const up = await hujjatYukla({ file: p.file, kompaniyaId: p.kompaniyaId, documentType: 'shartnoma' });
+  const kod = p.hujjatTuri ? hujjatKodi(p.hujjatTuri) : null;
+  const up = await hujjatYukla({ file: p.file, kompaniyaId: p.kompaniyaId, documentType: kod ?? 'shartnoma' });
   if (!up.ok) return { ok: false, xato: up.xato || up.code };
+  const eski = kod ? hujjatShartnomaTuri(kod) : null;
   const b = await shartnomaHujjatBogla({
     kompaniyaId: p.kompaniyaId, shartnomaId: p.shartnomaId, dsId: p.dsId ?? null, documentId: up.data.document_id,
-    tur: p.tur ?? (p.dsId ? 'ds' : 'asosiy'), izoh: p.izoh ?? null, operationId: yangiOperationId(),
+    tur: p.tur ?? (eski === 'ilova' || eski === 'boshqa' ? eski : (p.dsId ? 'ds' : 'asosiy')), izoh: p.izoh ?? null, operationId: yangiOperationId(),
   });
   if (!b.ok) return { ok: false, xato: shartnomaHujjatXato(b) };
   return { ok: true, documentId: up.data.document_id };
