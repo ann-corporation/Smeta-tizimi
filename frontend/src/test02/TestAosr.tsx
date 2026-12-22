@@ -47,6 +47,8 @@ import { aosrTartibMeta, aosrTartibla, keyingiIshNomi, komissiyaImzochilardan, q
 import { labYetishmaydi, LAB_TALAB_NOM, aktSifatMuammolari, aktDublikatlari, AKT_SIFAT_NOM } from '../lib/ijro-qoida';
 import { zipSync } from 'fflate';
 import { AosrYetishmaydi } from './AosrYetishmaydi';
+import { AosrReestrXulosa, AosrTekshiruvPaneli, topilmaMatni } from './AosrTekshiruvPaneli';
+import { aosrReestrTekshir, aosrTekshir, faqatIshlar } from '../lib/aosr-tekshiruv';
 import { AosrTaklif } from './AosrTaklif';
 import { obyektZakazchikNomi } from '../lib/pto-markazi/obyekt-zakazchik';
 import { obyektImzochiSaqla, obyektImzochilarOl, type ImzochiRol } from '../api/obyekt-imzochi';
@@ -187,7 +189,16 @@ export default function TestAosr() {
   const tartibNomi = useMemo(() => { const m = new Map<number, number>(); let n = 0; for (const a of tartiblangan) if (a.holat !== 'bekor') m.set(a.id, ++n); return m; }, [tartiblangan]);
   const reestrTartib = useMemo(() => new Map([...tartibMeta].map(([id, m]) => [id, { ...m, labYetishmaydi: labYoq.get(id) ?? [] }] as const)), [tartibMeta, labYoq]);
   const guruhlar = useMemo(() => yetishmayotganlar(coverage, qatorMeta), [coverage, qatorMeta]);
-  const yashirinAktsiz = coverage.filter((c) => c.yashirin && !c.akt_bor).length;
+  /* A-12: qamrov faqat ISHLAR bo'yicha — material/uskuna qatorlari sanalmaydi. */
+  const ishCoverage = useMemo(() => faqatIshlar(coverage), [coverage]);
+  const yashirinAktsiz = ishCoverage.filter((c) => c.yashirin && !c.akt_bor).length;
+  /* WP-16: АОСР tekshiruvi (bloklamaydi). Kontekst: bog'langan qatorlar, fakt hajmi, laboratoriya talabi. */
+  const tekshiruvKontekst = useMemo(() => ({
+    bogQatorlar: bog.size ? bog : undefined,
+    faktHajm: new Map(coverage.map((c) => [c.qator_id, c.fakt_hajm == null ? null : Number(c.fakt_hajm)] as const)),
+    labYetishmaydi: new Map([...labYoq].map(([id, v]) => [id, v as readonly string[]] as const)),
+  }), [bog, coverage, labYoq]);
+  const tekshiruv = useMemo(() => aosrReestrTekshir(Array.isArray(aktlar) ? aktlar : [], tekshiruvKontekst), [aktlar, tekshiruvKontekst]);
   const korinadiganIshlar = faqatAktsiz ? coverage.filter((c) => !c.akt_bor) : coverage;
 
   /** Imzochilar (t2_obyekt_imzochi) bo'sh bo'lsa — shu formada bir marta kiritiladi. */
@@ -307,6 +318,11 @@ export default function TestAosr() {
   };
 
   /** Akt → eksport kirishi: blank maydonlari + ilovalar (ijro hajm hisobi, laboratoriya/sertifikat ro'yxati). */
+  /** Hujjat chiqarishdan OLDIN: tekshiruv topilmalari soni (bloklamaydi — hujjat baribir chiqadi). */
+  const eksportOgoh = (aktId: number) => {
+    const x = (tekshiruv.akt.get(aktId) ?? []).filter((p) => p.daraja !== 'malumot');
+    if (x.length) toast(t('Tekshiruv: {n} ta topilma — hujjat chiqadi, lekin akt formasida ko‘rib chiqing', { n: x.length }), 'warn');
+  };
   const aktKirish = (a: AosrV2, logo: Awaited<ReturnType<typeof sbKompaniyaLogoOl>>): AosrKirish => {
     const qIds = bog.get(a.id) ?? [];
     const ishlar = qIds.map((id) => coverage.find((c) => c.qator_id === id)).filter((c): c is AosrCoverage => !!c);
@@ -377,6 +393,7 @@ export default function TestAosr() {
   /** АОСР PDF (6-ilova shakli): xlsx dan mavjud yagona PDF dvigateli orqali; token bilan beriladi, so'ng aktga biriktiriladi (pdf_url). */
   const pdf = async (a: AosrV2) => {
     if (!kompaniyaId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
+    eksportOgoh(a.id);
     try {
       const logo = await sbKompaniyaLogoOl(kompaniyaId);
       const r = await aosrPdfYasa(aktKirish(a, logo), { sanasiz });
@@ -395,6 +412,7 @@ export default function TestAosr() {
   /** Egasining АКТ shabloni (xlsx; ШНК 3.01.01-22 Прил.6): bitta akt — xlsx yoki PDF; token mavjud AOSR yo'li bilan. */
   const shablon = async (a: AosrV2, format: 'xlsx' | 'pdf') => {
     if (!kompaniyaId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
+    eksportOgoh(a.id);
     try {
       const logo = await sbKompaniyaLogoOl(kompaniyaId);
       const kirish = aktKirish(a, logo);
@@ -599,7 +617,7 @@ export default function TestAosr() {
     return [...m.entries()];
   }, [protokollar]);
 
-  const qoplama = useMemo(() => aosrQoplama(coverage), [coverage]);
+  const qoplama = useMemo(() => aosrQoplama(ishCoverage), [ishCoverage]);
   const labX = useMemo(() => protokolXulosa(protokollar), [protokollar]);
   const f = (k: keyof AktForma) => (e: { target: { value: string } }) => setForma((x) => (x ? { ...x, [k]: e.target.value } : x));
   const pf = (k: keyof LabProtokolMalumot) => (e: { target: { value: string } }) => setPForma((x) => (x ? { ...x, [k]: e.target.value } : x));
@@ -720,6 +738,7 @@ export default function TestAosr() {
                     <div className="text-[14px] font-semibold text-text">{forma.id ? t('Akt № {r}', { r: forma.raqam ?? '' }) : t('Yangi akt')}</div>
                     <button type="button" onClick={() => setForma(null)} className="fz-btn fz-btn--ghost fz-btn--icon fz-btn--sm" aria-label={t('Yopish')}><X /></button>
                   </div>
+                  <AosrTekshiruvPaneli topilmalar={forma.id ? tekshiruv.akt.get(forma.id) ?? [] : aosrTekshir({ ...forma, id: 0, boglangan_ish_soni: undefined, pdf_url: null, generator_akt_id: null }, { ...tekshiruvKontekst, bogQatorlar: undefined }).filter((x) => x.daraja !== 'malumot')} />
                   {yetKalit.size > 0 ? (
                     <div className="fz-note fz-note--warn flex-col items-stretch gap-1" role="status" data-testid="aosr-yetishmaydi-banner">
                       <span className="font-medium">{t('{n} ta maydon yetishmaydi', { n: yetKalit.size })}</span>
@@ -826,6 +845,7 @@ export default function TestAosr() {
                       {raqamHolati.takror.length > 0 && t('Takror raqamlar: {x}.', { x: raqamHolati.takror.join(', ') })}
                     </span></div>
                   )}
+                  <AosrReestrXulosa k={tekshiruv.korsatkich} />
                   {tartiblangan.map((a) => (
                     <div key={a.id} className={`cursor-pointer px-4 py-2.5 hover:bg-surface-2 ${a.holat === 'bekor' ? 'opacity-60' : ''}`} onClick={() => setForma({ ...a, komissiya: Array.isArray(a.komissiya) ? a.komissiya : [], holat: a.holat === 'bekor' ? 'yangi' : a.holat })}>
                       <div className="flex items-start justify-between gap-2">
@@ -843,6 +863,9 @@ export default function TestAosr() {
                             {tartibMeta.get(a.id)?.razdel.nom && <span className="min-w-0 break-words md:truncate" title={tartibMeta.get(a.id)?.razdel.nom}>{tartibMeta.get(a.id)?.razdel.nom}</span>}
                             {a.holat !== 'bekor' && (sifat.get(a.id) ?? []).length > 0 && (
                               <span className="fz-chip" title={(sifat.get(a.id) ?? []).map((x) => t(AKT_SIFAT_NOM[x])).join('; ')}>{t('{n} kamchilik', { n: (sifat.get(a.id) ?? []).length })}</span>
+                            )}
+                            {a.holat !== 'bekor' && (tekshiruv.akt.get(a.id) ?? []).some((x) => x.daraja !== 'malumot') && (
+                              <span className={`fz-chip ${(tekshiruv.akt.get(a.id) ?? []).some((x) => x.daraja === 'xato') ? 'fz-chip--warn' : ''}`} data-testid="aosr-tekshiruv-chip" title={(tekshiruv.akt.get(a.id) ?? []).filter((x) => x.daraja !== 'malumot').map(topilmaMatni).join('; ')}>{t('{n} ta tekshiruv topilmasi', { n: (tekshiruv.akt.get(a.id) ?? []).filter((x) => x.daraja !== 'malumot').length })}</span>
                             )}
                             {dublikat.has(a.id) && <span className="fz-chip fz-chip--warn" title={t('Shu obyektda bir xil ish nomli akt bor')}>{t('dublikat?')}</span>}
                             {a.holat !== 'bekor' && aosrSinovMatni(sinovHolat.get(a.id)) && (
