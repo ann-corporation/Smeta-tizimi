@@ -1,0 +1,26 @@
+{
+  "{n} ta qator dalilsiz — protokolga kirmaydi. Avval «Takliflar» varag‘ida dalil bog‘lang.": {
+    "ru": "Строк без обоснования: {n} — в протокол не попадают. Сначала привяжите обоснование на вкладке «Предложения».",
+    "en": "{n} line(s) without evidence are not included in the protocol. Link evidence on the Suggestions tab first."
+  },
+  "{n} ta qator protokolga kirmadi: manba narxida QQS belgisi yo‘q yoki narx yo‘q (taxmin qilinmaydi).": {
+    "ru": "Строк не вошло в протокол: {n} — у цены источника нет отметки НДС или нет цены (не угадывается).",
+    "en": "{n} line(s) left out of the protocol: the source price has no VAT mark or no price (never guessed)."
+  },
+  "Lot ro‘yxati: {a} ta smeta arzon, {q} ta qimmat": {
+    "ru": "Список лота: в смете ниже — {a}, выше — {q}",
+    "en": "Lot list: estimate lower on {a}, higher on {q}"
+  },
+  "Avval narx dalilini bog‘lang": {
+    "ru": "Сначала привяжите обоснование цены",
+    "en": "Link price evidence first"
+  },
+  "Lot ro‘yxati": {
+    "ru": "Список лота",
+    "en": "Lot list"
+  },
+  "Narxsiz qator: {n} ta — obyektni yopishdan oldin narx qo‘ying.": {
+    "ru": "Строк без цены: {n} — задайте цену до закрытия объекта.",
+    "en": "{n} line(s) without a price — set a price before closing the object."
+  }
+}
