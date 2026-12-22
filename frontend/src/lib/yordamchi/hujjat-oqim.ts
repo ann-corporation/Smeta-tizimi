@@ -87,7 +87,8 @@ export async function qarzMatni(d: Pick<HujjatDeps, 'kompaniyaId' | 'qarz'>): Pr
   const j = debitorJami(q);
   const satrlar = [...q].sort((a, b) => (b.qarz ?? -Infinity) - (a.qarz ?? -Infinity)).slice(0, 12).map((x) => {
     const og = debitorOgoh(x).map((o) => (o === 'f3_yoq' ? 'F3 yo‘q' : o === 'avans' ? 'avans' : 'to‘lov yo‘q'));
-    return `- ${x.raqam ?? '—'} ${x.kontragent ?? x.nom ?? ''}: qarz **${pul(x.qarz)}** (F2 ustamasiz ${pul(x.f2_nakrutkasiz)})${og.length ? ` ⚠ ${og.join(', ')}` : ''}`;
+    const sabab = x.qarz == null && x.qarz_sabab === 'F3_YOQ' ? ' (F-3 sotuvi yo‘q)' : '';
+    return `- ${x.raqam ?? '—'} ${x.kontragent ?? x.nom ?? ''}: qarz **${pul(x.qarz)}**${sabab} (F2 ustamasiz ${pul(x.f2_nakrutkasiz)})${og.length ? ` ⚠ ${og.join(', ')}` : ''}`;
   });
   return [`**Buyurtmachi bizga qarzi** (F3 QQS bilan − to‘lov): **${pul(j.qarz)}**${j.qarzNomalum ? ` (${j.qarzNomalum} ta shartnomada noma’lum — jamiga kirmaydi)` : ''}`,
     `F3: ${pul(j.f3)} · to‘langan: ${pul(j.tolangan)} · F2 (ustamasiz): ${pul(j.f2)} · ${j.soni} ta shartnoma`, ...satrlar].join('\n');

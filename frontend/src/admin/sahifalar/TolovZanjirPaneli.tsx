@@ -38,6 +38,7 @@ const PLATFORMA_NOM: Record<PlatformaKalit, () => string> = {
 const SABAB_NOM: Record<NomalumSabab, () => string> = {
   obyekt_tanlang: () => t('obyekt tanlansa hisoblanadi'), shartnoma_kesim_yoq: () => t('shartnoma kesimida manba bermaydi'),
   malumot_yoq: () => t('ma‘lumot yo‘q'), manba_bermaydi: () => t('manba bermaydi'),
+  f3_yoq: () => t('F-3 sotuvi yo‘q'),
 };
 
 /** Bitta katak: qiymat / noma'lum (0 emas) / ko'rinmaydi (ruxsat yo'q) / platforma kutilmoqda (raqamsiz). */
