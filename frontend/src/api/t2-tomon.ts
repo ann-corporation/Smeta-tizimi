@@ -183,11 +183,14 @@ export type TolovOgohlantirish = {
   dublikat?: { id: number; xabar: string };
   solishtirib_bolmadi?: boolean; sabab?: string;
 };
+/** 20270212010500: partiyaviy yozuv (sverka importi) yig'masi: soni = oshiq/dublikat qatorlar, qatorlar = dastlabki 5, solishtirib_bolmadi = jami noma'lum qatorlar soni. */
+export type TolovYigmaOgoh = { soni: number; qatorlar: { i: number; id: number; ogohlantirish: TolovOgohlantirish }[]; solishtirib_bolmadi?: number };
 export const tolovXabarlariOl = (k: number, p: { yonalish?: 'menga' | 'mendan'; holat?: string } = {}) => tomonOqi<TolovXabari[]>('tolovlar', k, { yonalish: p.yonalish, holat: p.holat });
 export const tolovXabarYoz = (k: number, p: { obyektId: number; summa: number; sana: string; forma3Id?: number | null; hujjatRaqam?: string; izoh?: string }) =>
   tomonYoz<{ id: number; holat: string; ogohlantirish?: TolovOgohlantirish }>('tolov_xabar', k, { obyekt_id: p.obyektId, summa: p.summa, sana: p.sana, forma3_id: p.forma3Id ?? null, hujjat_raqam: p.hujjatRaqam || null, izoh: p.izoh || null, operation_id: yangiOperationId() });
 export const tolovXabarBekor = (k: number, tolovId: number) => tomonYoz('tolov_xabar_bekor', k, { tolov_id: tolovId });
-export const tolovXabarQarori = (k: number, tolovId: number, qaror: 'tasdiq' | 'rad', izoh?: string) => tomonYoz('tolov_qaror', k, { tolov_id: tolovId, qaror, izoh: izoh || null });
+export const tolovXabarQarori = (k: number, tolovId: number, qaror: 'tasdiq' | 'rad', izoh?: string) =>
+  tomonYoz<{ id?: number; holat?: string; tolov_id?: number | null; ogohlantirish?: TolovOgohlantirish }>('tolov_qaror', k, { tolov_id: tolovId, qaror, izoh: izoh || null });
 
 /* ───── Qator izohi (P4 t2_izoh): taqdim qilingan F2 aktning har qatoriga ───── */
 export type QatorIzoh = {

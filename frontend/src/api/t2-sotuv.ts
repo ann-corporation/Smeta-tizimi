@@ -5,6 +5,7 @@
  */
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yozAmali, yangiOperationId, type AktNatija } from './supabase';
+import type { TolovOgohlantirish } from './t2-tomon';
 
 export type BirlikHolat = 'bosh' | 'bron' | 'sotilgan' | 'sotuvda_emas' | 'zaxira';
 export type BirlikTur = 'xonadon' | 'uy' | 'tijorat' | 'parking' | 'ombor';
@@ -86,7 +87,9 @@ export const bitimOl = (kompaniyaId: number, bitimId: number) => oqi<BitimKarta>
 export const mijozlarOl = (kompaniyaId: number, qidiruv?: string) => oqi<{ ok: true; mijozlar: Mijoz[] }>('sotuv_mijozlar_v1', kompaniyaId, { qidiruv });
 export const sotuvPanelOl = (kompaniyaId: number, loyihaId?: number | null) => oqi<SotuvPanel>('sotuv_panel_v1', kompaniyaId, { loyiha_id: loyihaId ?? null });
 
-export type SotuvNatija = AktNatija & { code?: string; id?: number; versiya?: number; yangi?: number; yangilandi?: number; otkazildi?: number; ozgardi?: number };
+export type SotuvNatija = AktNatija & { code?: string; id?: number; versiya?: number; yangi?: number; yangilandi?: number; otkazildi?: number; ozgardi?: number;
+  /** To'lov yozilganda (20270212010500): jami = bitim summasi; kalit yo'q = jim. */
+  ogohlantirish?: TolovOgohlantirish };
 const yoz = (amal: string, kompaniyaId: number, yuk: Record<string, unknown>, opKerak = true) =>
   yozAmali({ amal, kompaniya_id: kompaniyaId, ...yuk, ...(opKerak ? { operation_id: yuk.operation_id ?? yangiOperationId() } : {}) }) as Promise<SotuvNatija>;
 

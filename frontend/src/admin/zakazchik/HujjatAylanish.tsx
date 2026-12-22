@@ -27,6 +27,8 @@ import { bugunToshkent } from '../../lib/aosr-sana';
 import { defektQatorlari, xotiraYoz } from '../../lib/hujjat-aylanish/defekt';
 import { DEFEKT_BOSH, DefektAkt, type DefektHolat } from './DefektAkt';
 import { TEXNIKA_NOMI, TEXNIKA_TURLARI, TexnikaHujjat, texnikaTurimi, type TexnikaTuri } from './TexnikaHujjat';
+import { DavalcheskiyAkt } from './DavalcheskiyAkt';
+import type { DavTur } from '../../lib/hujjat-aylanish/davalcheskiy';
 import { t } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
 import { inp, sana, tugma, tugmaAsosiy } from './tomon-yordam';
@@ -41,6 +43,9 @@ const HUJJAT_TURI_NOMI: Record<string, string> = {
   yakuniy_qabul: 'Yakuniy qabul dalolatnomasi (obyektni topshirish)',
   nuqson_dalolatnoma: 'Nuqson dalolatnomasi', namuna_akti: 'Beton namunalarini olish akti', taklif_solishtirma: 'Takliflar solishtirma jadvali (tender)', loyiha_ozgarish: 'Loyiha o‘zgarishi', ekspertiza_javob: 'Ekspertiza izohiga javob',
 };
+/** Давальческие materiallar hujjatlari: alohida forma (DavalcheskiyAkt), shablon ro'yxatida qo'shimcha bandlar. */
+const DAV_NOMI: Record<DavTur, string> = { qabul: 'Buyurtmachi materiallarini qabul qilish akti (давальческие)', hisobot: 'Buyurtmachi materiallari sarfi hisoboti (давальческие)' };
+const DAV_TURLARI: readonly DavTur[] = ['qabul', 'hisobot'];
 const SHABLON_NOMI: Record<ShablonTuri, string> = {
   lab_protokol: 'Laboratoriya sinov protokoli', akt_osvidetelstvovaniya: 'Osvidetelstvovaniya akti', predpisaniya: 'Texnik nazorat predpisaniyasi', soprovod_xat: 'Soprovod xat', yakuniy_qabul: 'Yakuniy qabul dalolatnomasi',
   nuqson_dalolatnoma: 'Nuqson dalolatnomasi', namuna_akti: 'Beton namunalarini olish akti', taklif_solishtirma: 'Takliflar solishtirma jadvali (tender)',
@@ -334,8 +339,10 @@ function Shablonlar() {
   // Nuqson dalolatnomasi: ta'mirlash defekt akti (smeta ishlaridan) — standart; o'chirilsa avvalgi texnik nazorat shakli.
   const [defektRejim, setDefektRejim] = useState(true);
   const [defekt, setDefekt] = useState<DefektHolat>(DEFEKT_BOSH);
+  // Давальческие materiallar hujjatlari (qabul akti / sarf hisoboti): null — oddiy shablon.
+  const [dav, setDav] = useState<DavTur | null>(null);
   const ol = useCallback((k: string, v: string) => setQ((x) => ({ ...x, [k]: v })), []);
-  const tamir = tur === 'nuqson_dalolatnoma' && defektRejim;
+  const tamir = !dav && tur === 'nuqson_dalolatnoma' && defektRejim;
   useEffect(() => { if (tamir) setQ((x) => (x.sana ? x : { ...x, sana: bugunToshkent() })); }, [tamir]);
   const maydonBoshqaruvi = (m: (typeof MAYDONLAR)[ShablonTuri][number]) => {
     const qiymat = q[m.k] ?? '';
@@ -378,8 +385,14 @@ function Shablonlar() {
   };
   const shablonTanlov = (
     <label className="text-xs text-text-dim">{t('Shablon')}
-      <select className={`${inp} mt-1 block w-full`} value={texnika ?? tur} onChange={(e) => { if (texnikaTurimi(e.target.value)) setTexnika(e.target.value); else { setTexnika(null); setTur(e.target.value as ShablonTuri); setYetishmaydi([]); } }}>
+      <select className={`${inp} mt-1 block w-full`} value={texnika ?? (dav ? `dav:${dav}` : tur)} onChange={(e) => {
+        const v = e.target.value; setYetishmaydi([]);
+        if (texnikaTurimi(v)) { setTexnika(v); return; }
+        setTexnika(null);
+        if (v.startsWith('dav:')) { setDav(v.slice(4) as DavTur); if (!q.sana) ol('sana', bugunToshkent()); } else { setDav(null); setTur(v as ShablonTuri); }
+      }}>
         {SHABLON_TURLARI.map((x) => <option key={x} value={x}>{t(SHABLON_NOMI[x])}</option>)}
+        {DAV_TURLARI.map((x) => <option key={x} value={`dav:${x}`}>{t(DAV_NOMI[x])}</option>)}
         {TEXNIKA_TURLARI.map((x) => <option key={x} value={x}>{t(TEXNIKA_NOMI[x])}</option>)}</select></label>);
   if (texnika && joriy) return <TexnikaHujjat kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} tur={texnika} tanlov={shablonTanlov} />;
   return (
@@ -389,15 +402,16 @@ function Shablonlar() {
         {shablonTanlov}
         <label className="text-xs text-text-dim">{t('Raqam')}<input className={`${inp} mt-1 block w-full`} value={q.raqam ?? ''} onChange={(e) => ol('raqam', e.target.value)} /></label>
         <label className="text-xs text-text-dim">{t('Sana')}<input type="date" className={`${inp} mt-1 block w-full`} value={q.sana ?? ''} onChange={(e) => ol('sana', e.target.value)} /></label>
-        {!tamir && <label className="text-xs text-text-dim">{t('Obyekt')}<input className={`${inp} mt-1 block w-full`} value={q.obyekt ?? ''} onChange={(e) => ol('obyekt', e.target.value)} /></label>}
-        {tur === 'nuqson_dalolatnoma' && <label className="flex items-center gap-2 text-xs md:col-span-4"><input type="checkbox" checked={defektRejim} onChange={(e) => setDefektRejim(e.target.checked)} />
+        {dav && joriy && <div className="md:col-span-4"><DavalcheskiyAkt kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} tur={dav} q={q} ol={ol} /></div>}
+        {!dav && !tamir &&<label className="text-xs text-text-dim">{t('Obyekt')}<input className={`${inp} mt-1 block w-full`} value={q.obyekt ?? ''} onChange={(e) => ol('obyekt', e.target.value)} /></label>}
+        {!dav && tur === 'nuqson_dalolatnoma' && <label className="flex items-center gap-2 text-xs md:col-span-4"><input type="checkbox" checked={defektRejim} onChange={(e) => setDefektRejim(e.target.checked)} />
           {t('Ta’mirlash defekt akti (smeta ishlaridan)')}</label>}
         {tamir && joriy && <div className="md:col-span-4"><DefektAkt kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} holat={defekt} ozgar={setDefekt} q={q} ol={ol} /></div>}
-        {(tamir ? MAYDONLAR[tur].filter((m) => m.k === 'xulosa') : MAYDONLAR[tur]).map((m) => (
+        {!dav && (tamir ? MAYDONLAR[tur].filter((m) => m.k === 'xulosa') : MAYDONLAR[tur]).map((m) => (
           <label key={m.k} className={`text-xs text-text-dim ${m.katta ? 'md:col-span-2' : ''}`}>{t(m.nom)}{maydonBoshqaruvi(m)}</label>))}
       </div>
-      <div className="mt-3"><button type="button" className={tugmaAsosiy} onClick={() => void yukla()}>{t('Hujjatni yuklab olish (.xlsx)')}</button></div>
-      {yetishmaydi.length > 0 && <ul className="mt-2 list-disc pl-5 text-xs text-danger">{yetishmaydi.map((y) => <li key={y.nom}>{y.nom}: {y.sabab}</li>)}</ul>}
+      {!dav && <div className="mt-3"><button type="button" className={tugmaAsosiy} onClick={() => void yukla()}>{t('Hujjatni yuklab olish (.xlsx)')}</button></div>}
+      {!dav && yetishmaydi.length > 0 &&<ul className="mt-2 list-disc pl-5 text-xs text-danger">{yetishmaydi.map((y) => <li key={y.nom}>{y.nom}: {y.sabab}</li>)}</ul>}
     </Bolim>
   );
 }

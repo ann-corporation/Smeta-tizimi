@@ -36,7 +36,7 @@ const TALAB_KODLARI = new Set([
   'ESKI_PAROL_XATO', 'PAROL_QISQA', 'PAROL_UZUN', 'PAROL_BIR_XIL',
   'GOOGLE_PAROLSIZ', 'GOOGLE_BOSHQA_HISOB', 'GOOGLE_ALLAQACHON_ULANGAN', 'GOOGLE_MALUMOT_NOTOGRI',
   'LOGIN_PAROL_XATO', 'OZI', 'PAROLSIZ_HISOB',
-  'USERNAME_QISQA', 'USERNAME_UZUN', 'USERNAME_FORMAT', 'USERNAME_BOSHLANISH', 'USERNAME_UNDERSCORE', 'USERNAME_BAND_SOZ', 'SOZLAMA_NOTOGRI', 'QIYMAT_NOTOGRI',
+  'USERNAME_QISQA', 'USERNAME_UZUN', 'USERNAME_FORMAT', 'USERNAME_BOSHLANISH', 'USERNAME_UNDERSCORE', 'USERNAME_BAND_SOZ', 'SOZLAMA_NOTOGRI', 'QIYMAT_NOTOGRI', 'GURUH_NOTOGRI', 'KANAL_NOTOGRI', 'TINCH_NOTOGRI',
   'TAKLIF_YAROQSIZ', 'TAKLIF_MUDDATI_OTGAN',
   'SUPERADMIN_FARQI', 'TELEGRAM_HISOB_YOQ', 'HISOB_YOQ', 'KOD_YAROQSIZ', 'OXIRGI_USUL', 'EMAIL_LOGIN', 'USUL_TOPILMADI', 'USUL_BIRLASHTIRILGAN', 'DOKAZ_NOTOGRI',
 ]);
@@ -376,6 +376,23 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       const j = await rpc(env, 't2_username_ommaviy_v1', { p_actor_id: id, p_idlar: idlar });
       if (!j?.ok) return rpcXato(j);
       return json({ ok: true, username: j.username ?? {} });
+    }
+
+    /* ── Bildirishnoma sozlamasi (20270212010600): actor FAQAT sessiyadan; boshqa foydalanuvchi qatoriga yo'l yo'q (so'rovdan id olinmaydi). ── */
+    case 'bildirish_sozlama_ol': {
+      const j = await rpc(env, 't2_bildirishnoma_sozlama_ol_v1', { p_actor_id: id });
+      if (!j?.ok) return rpcXato(j);
+      return json({ ok: true, mavjud: j.mavjud === true, guruhlar: j.guruhlar ?? {}, tinch: j.tinch ?? null });
+    }
+
+    case 'bildirish_sozlama_yoz': {
+      const obyekt = (v: unknown) => v === null || v === undefined ? null : v && typeof v === 'object' && !Array.isArray(v) ? v : undefined;
+      const guruhlar = obyekt(b.guruhlar), tinch = obyekt(b.tinch);
+      if (guruhlar === undefined || tinch === undefined) return talab();
+      const opId = typeof b.operation_id === 'string' && /^[0-9a-f-]{36}$/i.test(b.operation_id) ? b.operation_id : crypto.randomUUID();
+      const j = await rpc(env, 't2_bildirishnoma_sozlama_yoz_v1', { p_actor_id: id, p_guruhlar: guruhlar, p_tinch: tinch, p_operation_id: opId });
+      if (!j?.ok) return rpcXato(j);
+      return json({ ok: true, guruhlar: j.guruhlar ?? {}, tinch: j.tinch ?? null });
     }
 
     case 'taklif_royxat': {

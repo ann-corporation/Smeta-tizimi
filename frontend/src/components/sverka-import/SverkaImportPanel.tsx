@@ -15,6 +15,7 @@ import { shartnomaSvodOl, sverkaYozuvYoz, sverkaXato } from '../../api/t2-nakopi
 import { sbT2TolovOchir, sbT2TolovTahrir } from '../../api/t2-buxgalteriya';
 import { yangiOperationId } from '../../api/supabase';
 import { sverkaMoslashOl, sverkaImportYoz, sverkaImportXato, type SverkaImportQator } from '../../api/t2-sverka-import';
+import { yigmaOgohQatori } from '../../admin/zakazchik/bugun-yordam';
 import { joriyShartnomaSummasi } from '../../lib/nakopitelniy-svod';
 import { sverkaJadvalOqi } from '../../lib/sverka-1c/tahlil';
 import { readXlsx } from '../../lib/f2-import-parse/xlsxReader';
@@ -125,6 +126,7 @@ export function SverkaImportPanel({ companyId }: { companyId: number }) {
     const xatolar = r.natija.filter((n) => n.holat === 'xato');
     toast(t('Yozildi: yangi {y}, takror {k}, xato {x}', { y: String(r.yangi), k: String(r.takror), x: String(r.xato) }), r.xato ? 'warn' : 'ok');
     if (xatolar.length) toast(xatolar.slice(0, 3).map((x) => t(sverkaImportXato(x.code))).join('; '), 'danger');
+    const og = yigmaOgohQatori(r.ogohlantirish); if (og) toast(t('Diqqat: {x}', { x: og }), 'warn');
     await yukla();
   }
 

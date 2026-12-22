@@ -1,0 +1,10 @@
+{
+  "{n} ta qatorda ogohlantirish": {
+    "ru": "Предупреждение в строках: {n}",
+    "en": "Warning on {n} rows"
+  },
+  "{n} ta qatorda ogohlantirish. Birinchisi — {i}-qator: {x}": {
+    "ru": "Предупреждение в строках: {n}. Первое — строка {i}: {x}",
+    "en": "Warning on {n} rows. First one — row {i}: {x}"
+  }
+}
