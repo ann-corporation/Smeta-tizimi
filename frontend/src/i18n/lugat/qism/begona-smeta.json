@@ -5,6 +5,7 @@
   "Arifmetika: qator va formulalar tekshirildi": { "ru": "Арифметика: проверены строки и формулы", "en": "Arithmetic: rows and formulas checked" },
   "avtomatik tanlandi": { "ru": "выбрано автоматически", "en": "chosen automatically" },
   "Barcha hududlar": { "ru": "Все регионы", "en": "All regions" },
+  "Smetangizga hech narsa yozilmaydi; faylning asli kompaniya diskida saqlanadi.": { "ru": "В вашу смету ничего не записывается; исходный файл сохраняется на диске компании.", "en": "Nothing is written to your estimate; the original file is kept on the company drive." },
   "Begona smetani tekshirish": { "ru": "Проверка чужой сметы", "en": "Check a foreign estimate" },
   "Bir bo‘limda bir xil shifr va hajm ikki marta. Ikki xonada bir xil ish bo‘lishi mumkin — tekshirib ko‘ring.": { "ru": "Один шифр и объём дважды в одном разделе. В двух помещениях может быть одна и та же работа — проверьте.", "en": "The same code and quantity twice in one section. Two rooms may legitimately have the same work — please check." },
   "birlik bazasi mos emas yoki nomaʼlum": { "ru": "базы единиц не совпадают или неизвестны", "en": "unit bases do not match or are unknown" },

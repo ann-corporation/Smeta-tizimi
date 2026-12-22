@@ -2,12 +2,14 @@
  * BegonaSmetaTekshir.tsx — «Begona smetani tekshirish»: o'zga tuzgan smeta (Excel: LRV / RS / ABC) obyektga import qilinmasdan
  * bir daqiqada tekshiriladi. Foydalanuvchi FAQAT faylni tashlaydi: davr, hudud, ustunlar, fayl turi, ustama foizlari fayldan yoki
  * oxirgi tanlovdan aniqlanadi va chip bo'lib ko'rinadi (o'zgartirish mumkin; ishonch past bo'lsa chipda aytiladi, to'sqinlik qilinmaydi).
- * Hech narsa yozilmaydi. Hisob yadrosi — lib/begona-smeta (mavjud anatomiya, hujjat-tekshir, compareMarket, norma katalogi qayta ishlatilgan).
+ * Obyekt yoki smetaga hech narsa yozilmaydi; faylning asli umumiy qoida bo'yicha kompaniya diskida (R2) saqlanadi. Hisob yadrosi — lib/begona-smeta (mavjud anatomiya, hujjat-tekshir, compareMarket, norma katalogi qayta ishlatilgan).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FileSpreadsheet, UploadCloud, Loader2, AlertTriangle, Download } from 'lucide-react';
 import { t } from '../../i18n/til';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
+import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
+import { aslFaylSaqla } from '../../api/t2-asl-fayl';
 import { periodKey, type MarketPeriod } from '../../lib/smeta-studio/market-comparison';
 import { OqishXatosi } from '../../lib/begona-smeta/oqish';
 import { narxTekshir, type NarxManba } from '../../lib/begona-smeta/narx';
@@ -70,6 +72,7 @@ const xatoMatni = (k: string): string => ({
 }[k] ?? t('Faylni o‘qib bo‘lmadi. Boshqa fayl bilan urinib ko‘ring.'));
 
 export default function BegonaSmetaTekshir({ deps = HAQIQIY }: { deps?: BegonaDeps }) {
+  const { joriyId } = useKompaniya();
   const [holat, setHolat] = useState<'bosh' | 'oqilmoqda' | 'tayyor' | 'xato'>('bosh');
   const [xatoKod, setXatoKod] = useState<string>('oqilmadi');
   const [faktlar, setFaktlar] = useState<FaylFaktlari | null>(null);
@@ -97,13 +100,14 @@ export default function BegonaSmetaTekshir({ deps = HAQIQIY }: { deps?: BegonaDe
 
   const faylTanla = useCallback(async (f: File | undefined | null) => {
     if (!f) return;
+    void aslFaylSaqla(f, { kompaniyaId: joriyId, turi: 'asl_boshqa' });   // asl nusxa diskda; saqlash xatosi tekshiruvni to'xtatmaydi
     setHolat('oqilmoqda'); setFaktlar(null); setNorma(null); setNarx(null); setTanlov(null); setTur(new Set()); setSahifa(0);
     try {
       const bytes = new Uint8Array(await f.arrayBuffer());
       const fk = await deps.oqi(bytes, f.name);
       setFaktlar(fk); setHolat('tayyor');
     } catch (e) { setXatoKod(e instanceof OqishXatosi ? e.kod : 'oqilmadi'); setHolat('xato'); }
-  }, [deps]);
+  }, [deps, joriyId]);
 
   // Davr/hudud: fayldan → oxirgi tanlov → standart. Foydalanuvchidan hech narsa so'ralmaydi.
   useEffect(() => {
@@ -160,6 +164,7 @@ export default function BegonaSmetaTekshir({ deps = HAQIQIY }: { deps?: BegonaDe
         <UploadCloud aria-hidden className="h-7 w-7 text-text-dim" />
         <span className="font-medium">{faktlar ? t('Boshqa fayl tashlash') : t('Smeta faylini shu yerga tashlang yoki tanlang')}</span>
         <span className="text-xs text-text-dim">{t('Excel: .xlsx, .xls (LRV, RS, ABC). PDF qo‘llab-quvvatlanmaydi.')}</span>
+        <span className="text-xs text-text-dim">{t('Smetangizga hech narsa yozilmaydi; faylning asli kompaniya diskida saqlanadi.')}</span>
         <input ref={fayl} type="file" accept=".xlsx,.xls" className="sr-only" data-testid="begona-fayl"
           onChange={(e) => { void faylTanla(e.target.files?.[0]); e.target.value = ''; }} />
       </label>

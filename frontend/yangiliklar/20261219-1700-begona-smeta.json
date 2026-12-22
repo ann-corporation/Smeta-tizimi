@@ -4,6 +4,6 @@
   "bandlar": [
     "Boshqa kishi tuzgan smeta Excel faylini tashlang — hech narsa kiritmasdan, obyektga import qilmasdan nima noto‘g‘ri ekani va qancha pulga ekani ko‘rinadi: katalogda yo‘q shifrlar, birlik va sarf farqlari, narx farqi, hisob-kitob xatolari va takrorlar.",
     "Davr va hududni tizim fayldan o‘zi aniqlaydi va oxirgi tanlovingizni eslab qoladi; xohlasangiz o‘zgartirasiz. Nechta qator solishtirilgani ham ochiq ko‘rsatiladi, solishtirilmagan qator «yaxshi» deb hisoblanmaydi.",
-    "Hozircha faqat Excel (.xlsx, .xls); PDF qo‘llab-quvvatlanmaydi."
+    "Hozircha faqat Excel (.xlsx, .xls); PDF qo‘llab-quvvatlanmaydi. Faylning asli kompaniya diskida saqlanadi."
   ]
 }
