@@ -27,6 +27,21 @@ import uz.anncorp.smeta.core.data.SessionCheck
 
 private enum class Stage { Boot, Choose, Login, Main }
 
+/**
+ * The in-app site page is a HEAVYWEIGHT panel (JavaFX in a SwingPanel): Compose popups drawn on the window canvas (header menus: workplace,
+ * «+», profile, search results) would be hidden under it. Compose Desktop's own switch `compose.layers.type=WINDOW` draws every popup and
+ * dialog in its own window, above the web panel. Set before the first window; an explicit value (-D on the command line) is kept.
+ */
+object OynaQatlam {
+    const val KALIT = "compose.layers.type"
+    const val QIYMAT = "WINDOW"
+    fun qoy(oqi: (String) -> String? = System::getProperty, yoz: (String, String) -> Unit = { k, v -> System.setProperty(k, v) }): String {
+        val bor = oqi(KALIT)
+        if (bor.isNullOrBlank()) yoz(KALIT, QIYMAT)
+        return bor?.takeIf { it.isNotBlank() } ?: QIYMAT
+    }
+}
+
 @OptIn(FlowPreview::class)
 fun main(args: Array<String>) {
     val smoke = "--smoke" in args
@@ -34,6 +49,7 @@ fun main(args: Array<String>) {
     val bench = args.firstOrNull { it.startsWith("--gridbench") }?.substringAfter("=", "10000")?.toIntOrNull()
     val gallery = args.firstOrNull { it.startsWith("--gallery=") }?.substringAfter("=")
     Log.i("start v${BuildInfo.VERSION} smoke=$smoke java=${System.getProperty("java.version")} os=${System.getProperty("os.name")}")
+    Log.i("layers ${OynaQatlam.qoy()}")
     val services = Services()
     if (bench == null && gallery == null) VebSessiya.oldindan()
     val joy = OynaXotira.yukla()
@@ -54,8 +70,11 @@ fun main(args: Array<String>) {
                     OynaXotira.saqla(OynaXotira.Joy(pos.x.value.takeIf { pos.isSpecified }?.toInt(), pos.y.value.takeIf { pos.isSpecified }?.toInt(), s.width.value.toInt(), s.height.value.toInt(), false))
             }
         }
+        // Tray icon with the unread count + «Sizdan kutilmoqda» notifications (WinBildirish); not for the design-QA / bench runs.
+        if (bench == null && gallery == null && !smoke) QuraiTray(onOch = { oyna.isMinimized = false; WinBildirish.korsat++ }, onChiq = { Log.i("exit (tray)"); exitApplication() })
         Window(icon = BitmapPainter(useResource("qurai-icon.png", ::loadImageBitmap)), onCloseRequest = { Log.i("exit"); exitApplication() }, title = "QURAI", state = oyna, onPreviewKeyEvent = { Shortcuts.dispatch(it) }) {
             window.minimumSize = java.awt.Dimension(OynaXotira.MIN_W, OynaXotira.MIN_H)
+            LaunchedEffect(WinBildirish.korsat) { if (WinBildirish.korsat > 0) runCatching { window.toFront(); window.requestFocus() } }
             // One look on every surface: the Variant A tokens of the site's `/q` (light = ganch, dark = tun), over the shared page theme.
             QobiqATheme(DesktopPrefs.dark) { if (bench != null) GridBench(bench) { exitApplication() } else if (gallery != null) uz.anncorp.qurai.ui.screens.QGallery(gallery) else Root(services) }
             if (smoke) LaunchedEffect(Unit) {

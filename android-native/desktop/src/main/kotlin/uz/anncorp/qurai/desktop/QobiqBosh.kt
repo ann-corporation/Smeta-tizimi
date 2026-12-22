@@ -49,6 +49,11 @@ fun rememberQobiqTop(sv: Services, places: List<Workplace>, place: Workplace?, t
     }
     // Obuna limiti (halqa): server hali qo'llamagan bo'lsa null -> halqa jim yashirin. Kompaniya ish joyida o'sha kompaniya, aks holda shaxsiy.
     var obuna by remember { mutableStateOf<ObunaHolat?>(null) }
+    // F3 push (one WS, no polling): «kutilmoqda» / «balans» signal of this workplace (or an account-wide one) or a reconnect -> read once more.
+    LaunchedEffect(sv, enabled, place?.companyId) {
+        if (!enabled || sv.demo) return@LaunchedEffect
+        sv.push.hodisa.collect { h -> if (WinBildirish.qaytaOqish(h, place?.companyId)) qayta++ }
+    }
     val obunaId = place?.companyId ?: shaxsiy
     LaunchedEffect(enabled, sv.demo, obunaId, tick, qayta) {
         if (!enabled || sv.demo || obunaId == null) { obuna = null; return@LaunchedEffect }

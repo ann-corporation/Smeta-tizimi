@@ -25,7 +25,10 @@ async function shartnomaLiniyaOlYakka(kompaniyaId: number): Promise<{ ok: true; 
     const r = await vaqtliOqish('/api/sb', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soro: 'shartnoma_liniya_v1', kompaniya_id: kompaniyaId }) });
     const j = await r.json() as { ok: boolean; natija?: Liniya; error?: string };
     if (!j.ok || !j.natija) return { ok: false, error: j.error || 'Liniyani o‘qib bo‘lmadi.' };
-    return { ok: true, natija: j.natija };
+    // Chegara (qoida 16): kutilgan ro'yxatlar massiv bo'lmasa — oddiy xato (sahifa `.find` da yiqilmasin).
+    const n = j.natija as Partial<Liniya>;
+    if (!Array.isArray(n.obyektlar) || !Array.isArray(n.shartnomalar)) return { ok: false, error: 'Liniya javobi kutilgan shaklda emas.' };
+    return { ok: true, natija: { ...j.natija, loyihalar: Array.isArray(n.loyihalar) ? n.loyihalar : [], rollar: Array.isArray(n.rollar) ? n.rollar : [], turlar: Array.isArray(n.turlar) ? n.turlar : [] } };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Tarmoq xatosi' }; }
 }
 
