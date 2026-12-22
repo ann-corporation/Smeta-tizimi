@@ -51,7 +51,7 @@ function PredSatr({ q }: { q: PredQator }) {
   return (
     <li className="rounded border border-border p-2 text-[13px]" data-testid={`davlat-pred-${q.id}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <b className="min-w-0 flex-1">{q.sarlavha}</b>
+        <b className="min-w-[12rem] flex-1">{q.sarlavha}</b>
         <span className={`fz-chip ${q.muddatHolati === 'otgan' ? 'fz-chip--warn' : ''}`}>
           {q.muddat ? `${t('Muddat')}: ${q.muddat}` : t('Muddatsiz')}
           {q.kechikkanKun > 0 ? ` · ${q.kechikkanKun} ${t('kun kechikkan')}` : ''}

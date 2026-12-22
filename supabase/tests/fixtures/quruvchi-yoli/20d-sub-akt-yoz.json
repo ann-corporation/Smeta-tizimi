@@ -1,0 +1,27 @@
+{
+  "rpc": "t2_sub_akt_yoz_v1",
+  "args": {
+    "p_actor_id": 8,
+    "p_kompaniya_id": 4,
+    "p_aloqa_id": 1,
+    "p_obyekt_id": 2,
+    "p_oy": "2026-12-01",
+    "p_qatorlar": {
+      "__j": [
+        {
+          "topshiriq_id": 1,
+          "hajm": 1
+        }
+      ]
+    },
+    "p_akt_id": null,
+    "p_raqam": "SUB-1",
+    "p_izoh": null,
+    "p_operation_id": "00000000-0000-4000-8000-527300000083"
+  },
+  "v": {
+    "id": 1,
+    "ok": true,
+    "qator_soni": 1
+  }
+}

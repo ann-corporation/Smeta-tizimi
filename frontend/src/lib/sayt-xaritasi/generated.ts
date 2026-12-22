@@ -608,6 +608,10 @@ export const GENERATED_SITE_MAP = {
       "rpc": "t2_shartnoma_narx_shart_saqla_v1"
     },
     {
+      "amal": "shartnoma_karta_saqla_v1",
+      "rpc": "t2_shartnoma_karta_saqla_v1"
+    },
+    {
       "amal": "sotuv_loyiha_saqla_v1",
       "rpc": "t2_sotuv_loyiha_saqla_v1"
     },

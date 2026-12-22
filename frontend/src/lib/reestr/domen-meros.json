@@ -112,6 +112,7 @@
   "t2_yb_bitim_bogla_v1>t2_bitim_tomon": "yuk bitimini bog‘lash: bitim va tomonlarini yaratish (egasi tasdig‘i 22.12.2026)"
  },
  "pul": {
+  "t2_narx_anomaliya_v1": "egasi 2026-12-22: faqat o'qiydi; round(narx,2) bir xil narxlarni guruhlash uchun, pul hisoblamaydi",
   "_t2_bux_kerak_avto": "meros 2026-11-12",
   "_t2_bux_kerak_v2": "meros 2026-11-12",
   "_t2_buyurtma_yarat_ichki": "meros 2026-11-12",

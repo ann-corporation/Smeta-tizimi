@@ -9,6 +9,7 @@ import { cashflowHisobla, grafikHisobla, type GrafikMalumot, type GrafikQator } 
 import { GrafikGantt } from '../../components/grafik/GrafikGantt';
 import { HOLAT_NOMI, foizMatni } from '../../lib/grafik/gantt';
 import { GrafikPulOqimi } from '../../components/grafik/GrafikPulOqimi';
+import { KalendarReja } from '../../components/kalendar-reja/KalendarReja';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
 
@@ -17,7 +18,7 @@ import { t } from '../../i18n/til';
  * Grafik smetadan avtomatik: razdel davomiyligi = mehnat (chel-soat) / (brigada x smena), tartib bo'yicha ketma-ket,
  * boshlanish - shartnoma sanasi. Faqat o'zgartirilgan qiymatlar (override) saqlanadi. `?beruvchi=ID` - buyurtmachi (faqat ko'rish).
  */
-type Tab = 'grafik' | 'pul';
+type Tab = 'grafik' | 'pul' | 'kalendar';
 
 function SozlamaMaydon({ nom, qiymat, tur = 'number', onSaqla, disabled, w = 'w-24' }: { nom: string; qiymat: string; tur?: 'number' | 'date'; onSaqla: (v: string) => void; disabled?: boolean; w?: string }) {
   const [v, setV] = useState(qiymat);
@@ -35,7 +36,7 @@ export default function GrafikSahifa() {
   const [params, setParams] = useSearchParams();
   const obyektId = Number(params.get('obyekt')); const valid = Number.isSafeInteger(obyektId) && obyektId > 0;
   const beruvchi = Number(params.get('beruvchi')); const tomon = Number.isSafeInteger(beruvchi) && beruvchi > 0;
-  const tab: Tab = params.get('tab') === 'pul' ? 'pul' : 'grafik';
+  const tabP = params.get('tab'); const tab: Tab = tabP === 'pul' ? 'pul' : tabP === 'kalendar' ? 'kalendar' : 'grafik';
   const { obyektlar } = useT2ObyektlarRoyxati(joriy?.id ?? null);
   const [m, setM] = useState<GrafikMalumot | null>(null);
   const [xato, setXato] = useState<string | null>(null);
@@ -94,6 +95,7 @@ export default function GrafikSahifa() {
             <div role="tablist" className="flex gap-2">
               <button role="tab" aria-selected={tab === 'grafik'} className={`fz-btn ${tab === 'grafik' ? 'is-active' : ''}`} onClick={() => setTab('grafik')}>{t('Grafik')}</button>
               <button role="tab" aria-selected={tab === 'pul'} className={`fz-btn ${tab === 'pul' ? 'is-active' : ''}`} onClick={() => setTab('pul')}>{t('Pul oqimi')}</button>
+              <button role="tab" aria-selected={tab === 'kalendar'} className={`fz-btn ${tab === 'kalendar' ? 'is-active' : ''}`} onClick={() => setTab('kalendar')} data-testid="tab-kalendar">{t('Kalendar reja')}</button>
             </div>
 
             {tab === 'grafik' && (
@@ -158,6 +160,8 @@ export default function GrafikSahifa() {
             )}
 
             {tab === 'pul' && <GrafikPulOqimi malumot={m} cf={cf} />}
+
+            {tab === 'kalendar' && kompaniyaId != null && <KalendarReja malumot={m} kompaniyaId={kompaniyaId} obyektId={obyektId} tahrir={tahrirlanadigan} onSozlama={(id, p) => saqla(id, p)} />}
           </>
         )}
       </div>

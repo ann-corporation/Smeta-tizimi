@@ -307,22 +307,9 @@ fun PaneSarlavha(nom: String, onOrqaga: (() -> Unit)?, amallar: @Composable RowS
 }
 
 /**
- * A page that has no own screen yet, INSIDE the shell (same header, rail and pane header as every other page). Android shows the same page in its
- * in-shell WebView; Windows has no browser engine (embedding one is the owner's open decision), so the SAME resolved target ([QobiqNishon.Veb], from
- * the shared `QobiqNav`) is opened by the site, signed in through the existing one-time ticket ([openWebSigned]); nothing is stored. The wording is the
- * shared one ([QobiqVeb.TASHQI_MATN] / [QobiqVeb.TASHQI_TUGMA]) that Android also uses where it hands a page to the site (Kompaniya fallback).
+ * A page that has no own screen yet, INSIDE the shell (same header, rail and pane header as every other page), as Android's in-shell WebView: the SAME
+ * resolved target ([QobiqNishon.Veb], from the shared `QobiqNav`) is loaded in the window by [IchkiVeb], signed in through the existing one-time
+ * ticket. The browser stays available from the page's own bar («Saytda ochish»).
  */
 @Composable
-fun VebOyna(sv: Services, n: QobiqNishon.Veb, nom: String) {
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val veb = QobiqVeb.saytYol(n.biletYol)
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        BoshHolat(
-            QIcons.LayoutDashboard, nom, st(QobiqVeb.TASHQI_MATN), Modifier.widthIn(max = 520.dp),
-            amal = {
-                ATugma(st(QobiqVeb.TASHQI_TUGMA), { scope.launch { openWebSigned(sv, n.biletYol, veb) } })
-                Text(BuildInfo.API_BASE.removePrefix("https://").trimEnd('/') + veb, style = aMatn(QobiqMavzu.F12), color = Q.colors.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            },
-        )
-    }
-}
+fun VebOyna(sv: Services, n: QobiqNishon.Veb, nom: String) = IchkiVeb(sv, n.biletYol, nom)

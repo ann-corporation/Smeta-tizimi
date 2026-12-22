@@ -16,6 +16,7 @@ import { AiChat, type TayyorSavol } from './AiChat';
 import { ModelChip } from './ModelChip';
 import { AiOchiqXabar } from './AiOchiqXabar';
 import { AiSelektsiya } from './AiSelektsiya';
+import { AiKorsatkichTeginish } from './AiKorsatkich';
 import { AiFikrPanel } from './AiFikrPanel';
 import { AiJurnal } from './AiJurnal';
 import { AiShaxsiy } from './AiShaxsiy';
@@ -207,6 +208,7 @@ export function AiHelper() {
   return (
     <>
       {location.pathname.startsWith('/admin') && <AiSelektsiya />}
+      {location.pathname.startsWith('/admin') && <AiKorsatkichTeginish kalitlar={oynaKtx?.korsatkichlar.map((x) => x.kalit) ?? []} />}
       {ochilgan && (
         <div hidden={!isOpen} role="dialog" aria-modal="false" aria-label={t('Jarvis AI yordamchisi')} data-testid="jarvis-oyna" data-jarvis="1" data-rejim={rejim}
           style={rejim === 'kichik' ? suzuvchiRect(oyna, vp.w, vp.h) : rejim === 'yon' ? { width: yonW } : telefon ? { top: korinish?.yuqori ?? 0, bottom: 'auto', height: korinish ? korinish.balandlik : '100dvh' } : undefined}

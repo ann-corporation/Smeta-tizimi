@@ -25,6 +25,7 @@ import { aosrAnswer, aosrIntent, forma3Answer, forma3Intent, jarvisRole, kadrAns
 shartnomaSvodIntent, tokenBalansAnswer, tokenIntent, tolovZanjirAnswer, tolovZanjirIntent, zakazchikTolovAnswer, zakazchikTolovIntent, type JarvisRestRead } from './construction-reads';
 import { supabaseBaseUrl } from '../supabase-url';
 import { narxDinamikaAnswer, narxDinamikaIntent, type NarxDinamikaIntent } from './narx-dinamika';
+import { yukHolatAnswer, yukHolatIntent } from './logistics';
 
 type Answer = { javob: string; rad?: boolean; dalil?: unknown; sahifalar?: Array<{ yol: string; nom: string }> };
 type LocalCall = { name: JarvisToolName; args: unknown };
@@ -44,6 +45,7 @@ const parsers = {
   narx_dinamika: (q: string) => narxDinamikaIntent(q),
   shartnoma_svod: shartnomaSvodIntent, zakazchik_tolov: zakazchikTolovIntent, tolov_zanjir: tolovZanjirIntent, forma3_royxat: forma3Intent,
   m29_holat: m29Intent, aosr_holat: aosrIntent, kadr_holat: kadrIntent, token_balans: tokenIntent, obyekt_pnl: pnlIntent,
+  yuk_holat: yukHolatIntent,
 } satisfies Record<JarvisToolName, (query: string) => unknown>;
 
 export function readToolCall(name: JarvisToolName, query: string, history?: unknown): LocalCall | null {
@@ -124,6 +126,7 @@ export function jarvisReadTools(env: JarvisEnv, scope: JarvisObjectScope, men: R
         case 'token_balans': answer = await tokenBalansAnswer(rpc, scope, men); break;
         case 'obyekt_pnl': answer = await pnlAnswer(rpc, scope, args as NonNullable<ReturnType<typeof pnlIntent>>, men); break;
         case 'narx_dinamika': answer = await narxDinamikaAnswer(rpc, scope, args as NarxDinamikaIntent, men); break;
+        case 'yuk_holat': answer = await yukHolatAnswer(rpc, scope, args as NonNullable<ReturnType<typeof yukHolatIntent>>, men); break;
         case 'estimate_total': answer = !visible(call.name) ? denied : await pulJavobi(rpc, {
           actor, kid: company, savol: String(args), tarix: scope.history, obyektId: scope.objectId, ruxsat: categories, text,
         }); break;

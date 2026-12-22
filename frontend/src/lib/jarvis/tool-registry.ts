@@ -26,6 +26,7 @@ export const jarvisTools = {
   kadr_holat: { mode: 'read', description: 'Read HR headcount and, for payroll readers, the monthly payroll posting status. No personal data. Query: Xodimlar soni, oylik holati.', permissions: [] },
   token_balans: { mode: 'read', description: 'Read the company token balance and plan. Money tool. Query: Token balansi qancha?', permissions: ['company.read'] },
   obyekt_pnl: { mode: 'read', description: 'Read object profit and loss (P&L) from the ledger cache. Boss, admin and accountant only. Query: Obyekt foyda va zarari.', permissions: ['accounting.read'] },
+  yuk_holat: { mode: 'read', description: 'Read company cargo (yuk birjasi) and trip status: counts by status, or one cargo trip step by id. No prices, phones or coordinates. Query: Yuklar holati. Yuk #12 holati.', permissions: ['procurement.read'] },
 } as const;
 
 export type JarvisToolName = keyof typeof jarvisTools;

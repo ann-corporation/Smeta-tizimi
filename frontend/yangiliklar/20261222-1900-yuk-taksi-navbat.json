@@ -1,0 +1,11 @@
+{
+  "sana": "2026-12-22",
+  "sarlavha": "Mashina chaqirish: manzil o‘zi to‘ladi, hajm va yetib kelish vaqti",
+  "bandlar": [
+    "Zayavka yoki buyurtmadan «Mashina chaqirish» ochilsa, obyekt va yetkazuvchi manzili o‘zi qo‘yiladi — xaritada bosish shart emas. Qayerdan olingani kichik yozuvda ko‘rinadi.",
+    "Obyekt manzili hali yo‘q bo‘lsa, birinchi marta tanlangan nuqta saqlanadi va keyingi safar o‘zi to‘ladi.",
+    "Yuk hajmini (m³) kiritish mumkin: haydovchiga faqat kuzovi sig‘adigan yuk ko‘rsatiladi.",
+    "Kuzatuvda «yetib kelish vaqti» faqat mashinaning yangi joyidan hisoblanadi; joy eski bo‘lsa «noma’lum» deb yoziladi.",
+    "Joyi eskirgan haydovchiga yangi yuk xabari bormaydi. Yukni bitta haydovchiga navbat bilan taklif qilish tayyorlandi; u platforma sozlamasida yoqilgandan keyin ishlaydi."
+  ]
+}

@@ -55,8 +55,8 @@ export function KitobSverkaPanel({ natija }: { natija: KitobSverka | null }) {
       <p className="text-[11.5px] text-text-mute">{t('Import to‘xtatilmaydi. Farq = tizim hisobi − fayldagi jami, so‘mda, tiyingacha.')}</p>
 
       {natija.jamilar.length > 0 && (
-        <div className="fz-table-wrap max-h-72">
-          <table className="fz-table" style={{ fontSize: 12.5 }}>
+        <div className="fz-table-wrap md:max-h-72">
+          <table className="fz-table fz-table--karta" style={{ fontSize: 12.5 }}>
             <thead>
               <tr>
                 <th>{t('Tur')}</th><th>{t('Varaq')}</th>
@@ -67,8 +67,8 @@ export function KitobSverkaPanel({ natija }: { natija: KitobSverka | null }) {
             <tbody>
               {natija.jamilar.map((j: JamiFarq, i) => (
                 <tr key={i} style={{ verticalAlign: 'top' }}>
-                  <td>{t(TUR_NOMI[j.tur])}</td>
-                  <td>
+                  <td data-label={t('Tur')}>{t(TUR_NOMI[j.tur])}</td>
+                  <td data-label={t('Varaq')}><div className="min-w-0">
                     {j.yorliq}
                     <span className="block text-[11px] text-text-mute">{j.varaq}{j.manzil ? `, ${j.manzil.qator}-qator` : ''}</span>
                     {(j.izoh || j.tushuntirish.length > 0) && (
@@ -78,11 +78,11 @@ export function KitobSverkaPanel({ natija }: { natija: KitobSverka | null }) {
                         <Tushuntirish qatorlar={j.tushuntirish} />
                       </details>
                     )}
-                  </td>
-                  <td className="fz-c-num">{pulMatn(j.hujjat)}</td>
-                  <td className="fz-c-num">{pulMatn(j.tizim)}</td>
-                  <td className="fz-c-num" style={j.holat === 'farq' ? { color: 'var(--danger)' } : undefined}>{farqMatn(j.farq)}</td>
-                  <td><span className={`fz-stamp ${HOLAT_MUHR[j.holat]}`}>{t(HOLAT_NOMI[j.holat])}</span></td>
+                  </div></td>
+                  <td data-label={t('Faylda')} className="fz-c-num">{pulMatn(j.hujjat)}</td>
+                  <td data-label={t('Tizimda')} className="fz-c-num">{pulMatn(j.tizim)}</td>
+                  <td data-label={t('Farq')} className="fz-c-num" style={j.holat === 'farq' ? { color: 'var(--danger)' } : undefined}>{farqMatn(j.farq)}</td>
+                  <td data-label={t('Holat')}><span className={`fz-stamp ${HOLAT_MUHR[j.holat]}`}>{t(HOLAT_NOMI[j.holat])}</span></td>
                 </tr>
               ))}
             </tbody>
