@@ -229,11 +229,11 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
 
   /* ---- Ta'minot va ombor ---- */
   y('zayavka', 'taminot', 'Material zayavkasi', 'Заявка на материалы', 'Material request'),
-  y('taminot_buyurtma', 'taminot', 'Yetkazib berish buyurtmasi', 'Заказ поставщику', 'Purchase order'),
+  y('taminot_buyurtma', 'taminot', 'Yetkazib berish buyurtmasi', 'Заказ поставщику', 'Purchase order', 'buyurtma'),
   y('nakladnoy', 'taminot', 'Yuk xati (tovar-transport nakladnoy)', 'Товарно-транспортная накладная', 'Delivery waybill'),
   y('tovar_nakladnoy', 'taminot', 'Tovar nakladnoyi', 'Товарная накладная', 'Goods invoice (waybill)'),
-  y('kirim_order', 'taminot', 'Kirim orderi (omborga kirim)', 'Приходный ордер', 'Goods receipt note'),
-  y('chiqim_order', 'taminot', 'Chiqim orderi (ombordan chiqim)', 'Расходный ордер', 'Goods issue note'),
+  y('kirim_order', 'taminot', 'Kirim orderi (omborga kirim)', 'Приходный ордер', 'Goods receipt note', 'm4'),
+  y('chiqim_order', 'taminot', 'Chiqim orderi (ombordan chiqim)', 'Расходный ордер', 'Goods issue note', 'm11', 'm15'),
   y('limit_zabor_karta', 'taminot', 'Limit-zabor kartasi', 'Лимитно-заборная карта', 'Limit-withdrawal card'),
   y('qabul_dalolatnoma', 'taminot', 'Material qabul qilish dalolatnomasi', 'Акт приёмки материалов', 'Material receiving act'),
   y('qaytarish_akti', 'taminot', 'Materialni qaytarish akti', 'Акт возврата материалов', 'Return act'),
