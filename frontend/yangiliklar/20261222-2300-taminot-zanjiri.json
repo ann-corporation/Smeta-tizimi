@@ -1,0 +1,11 @@
+{
+  "sana": "2026-12-22",
+  "sarlavha": "F-2 qatoridan bir bosishda: kirim, faktura, shartnoma va to'lov",
+  "bandlar": [
+    "F-2 tarixida material qatori yonida «Zanjir» tugmasi bor. Bossangiz shu qatorning omborga kirimi, yetkazuvchi fakturasi, shartnomasi va to'lovi bitta oynada ko'rinadi — har birining hajmi, summasi va qayerdan olingani bilan.",
+    "Tizim o'zi «Nima yetishmaydi» ro'yxatini chiqaradi: kirim bog'lanmagan, faktura raqami yo'q, narx yo'q, shartnoma topilmadi, to'lov yo'q, hajm yetmaydi. Mos kirimlar taklif qilinadi — tasdiqlab bog'laysiz.",
+    "F-2 narxi xarid narxidan (QQS siz) yuqori bo'lsa, farq birlikda va F-2 hajmiga ko'rsatiladi.",
+    "«Raqamsiz kirimlar» bo'limida faktura raqami yo'q kirimlar soni va summasi ko'rinadi; raqamni shu yerning o'zida kiritasiz.",
+    "«Fakturalar» bo'limida «06», «6», «№ 6» kabi yozilgan bitta faktura bitta deb hisoblanadi. Qaysi obyektga tegishliligi belgilanmagan faktura obyekt jamiga kirmaydi va alohida ro'yxatda turadi — bir bosishda belgilanadi."
+  ]
+}
