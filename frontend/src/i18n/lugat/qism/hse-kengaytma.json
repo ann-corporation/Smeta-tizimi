@@ -177,8 +177,6 @@
   "Baxtsiz hodisani yopish uchun og‘irlik darajasi va kamida 3 komissiya a’zosi kerak.": { "ru": "Для закрытия несчастного случая нужны степень тяжести и не менее 3 членов комиссии.", "en": "To close an accident, the severity and at least 3 commission members are required." },
   "Yozuv holati bu amalga ruxsat bermaydi (yopilgan yoki bekor qilingan).": { "ru": "Состояние записи не позволяет это действие (закрыта или отменена).", "en": "The record state does not allow this action (closed or cancelled)." },
   "Sanani kiriting.": { "ru": "Укажите дату.", "en": "Enter the date." },
-  "Guvohnoma yoki tibbiy ko‘rik muddati yaqinlashmoqda": { "ru": "Истекает срок удостоверения или медосмотра", "en": "A certificate or medical check is about to expire" },
-  "Guvohnoma yoki tibbiy ko‘rik muddati tugadi": { "ru": "Срок удостоверения или медосмотра истёк", "en": "A certificate or medical check has expired" },
   "Balandlikda ishlar": { "ru": "Работы на высоте", "en": "Work at height" },
   "Olovli ishlar (payvandlash, kesish)": { "ru": "Огневые работы", "en": "Hot work (welding, cutting)" },
   "Qazish ishlari (transheya, kotlovan)": { "ru": "Земляные работы", "en": "Excavation" },

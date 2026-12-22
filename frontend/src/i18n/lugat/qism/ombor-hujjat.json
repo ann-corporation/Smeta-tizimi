@@ -1,0 +1,7 @@
+{
+  "To‘ldirilmagan ({n})": { "ru": "Не заполнено ({n})", "en": "Not filled in ({n})" },
+  "Faylni yuklab olish bu hujjat turi uchun hali yoqilmagan (tarif ulanmagan). Ekrandagi hujjat to‘liq va yozuvdagi ma’lumotdan tuzilgan.": {
+    "ru": "Скачивание файла для этого вида документа пока не включено (тариф не подключён). Документ на экране полный и составлен по данным записи.",
+    "en": "File download is not yet enabled for this document type (no tariff connected). The document on screen is complete and built from the record's data."
+  }
+}

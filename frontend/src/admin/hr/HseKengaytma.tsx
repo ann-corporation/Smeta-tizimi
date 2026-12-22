@@ -9,7 +9,8 @@ import { useMemo, useState } from 'react';
 import { t } from '../../i18n/til';
 import { toast } from '../../umumiy/ui/Toast';
 import { TanlovQidiruv } from '../../umumiy/ui/TanlovQidiruv';
-import { hseOk, hseXato, type HseKengYoz } from '../../api/t2-hse';
+import { hseXato } from '../../api/t2-hse';
+import { ismQisqa, muddatTartib, natija, sizSoniXato, type Ichki, type NaryadAmalQoshimcha, type NaryadAmalTuri, type NaryadKartaProps, type Props, type Yuklash } from '../../lib/hse/ekran';
 import { bekorYoz, choraYoz, guvohnomaYoz, hodisaYoz, naryadAmal, naryadYoz, sizYoz } from '../../lib/hse/bir-marta';
 import {
   GUVOHNOMA, GUVOHNOMA_GURUH, GUVOHNOMA_TANLOV, HODISA_TURI_NOMI, HODISA_VID_GURUH, HODISA_VID_TANLOV, ISH_TURI, ISH_TURI_GURUH, ISH_TURI_TANLOV,
@@ -34,18 +35,6 @@ const HOLAT_RANG: Record<string, string> = { otgan: 'text-danger', yaqin: 'text-
 const MUDDAT_NOMI: Record<string, string> = { otgan: 'Muddati o‘tgan', yaqin: '30 kun ichida tugaydi', amalda: 'Amalda', muddatsiz: 'Muddatsiz' };
 const NARYAD_NOMI: Record<string, string> = { amalda: 'Amalda', boshlanmagan: 'Hali boshlanmagan', muddati_otgan: 'Muddati o‘tgan — yoping yoki uzaytiring', yopilgan: 'Yopilgan', bekor: 'Bekor qilingan' };
 
-type Props = {
-  kid: number; kompaniyaNom: string; bolim: HseBolim; obyektId: number | null; obyektNomi: string;
-  data: HseKengaytma | null; qollanmagan: boolean; xato: string | null; qayta: () => Promise<void>;
-};
-
-/** Saqlash natijasi: muvaffaqiyat — toast + qayta yuklash; aks holda odam tilidagi xato. */
-async function natija(r: HseKengYoz, okMatn: string, qayta: () => Promise<void>): Promise<boolean> {
-  if (hseOk(r)) { toast(t(okMatn), 'ok'); await qayta(); return true; }
-  toast(t(hseXato(r)), 'danger', undefined, 8000);
-  return false;
-}
-
 export function HseKengaytma(p: Props) {
   const { data, qollanmagan, xato } = p;
   const yopiq = qollanmagan ? t('Mehnat muhofazasi kengaytmasi bazada hali yoqilmagan (migratsiya qo‘llanmagan): ko‘rish va saqlash hozircha o‘chirilgan.') : null;
@@ -69,8 +58,6 @@ export function HseKengaytma(p: Props) {
   );
 }
 
-type Ichki = Props & { data: HseKengaytma };
-type Yuklash = (tur: KengHujjatTuri, k: Omit<KengHujjatKirish, 'tashkilot' | 'obyekt' | 'bugun' | 'odamlar'>, sabab: string) => Promise<void>;
 
 function Karta({ sarlavha, soni, children, testid }: { sarlavha: string; soni?: number; children: React.ReactNode; testid: string }) {
   return (
@@ -169,7 +156,7 @@ function Naryadlar({ data, obyektId, kid, qayta, qollanmagan, yuklash, obyektNom
     if (f.ishNomi.trim().length < 3) return t('Ish nomini yozing.');
     if (f.ishJoyi.trim().length < 2) return t('Ish joyini yozing.');
     if (muddatXato) return t(hseXato({ code: muddatXato }));
-    if ([f.beruvchi, f.rahbar, f.ishlabChiqaruvchi].some((x) => x.trim().length < 2)) return t('Naryadni beruvchi, mas’ul rahbar va ish ishlab chiqaruvchining ismini yozing.');
+    if (ismQisqa(f.beruvchi, f.rahbar, f.ishlabChiqaruvchi)) return t('Naryadni beruvchi, mas’ul rahbar va ish ishlab chiqaruvchining ismini yozing.');
     if (!f.choralar.length) return t('Xavfsizlik choralari ro‘yxati to‘liq emas.');
     if (!brigada.size) return t('Brigadaga kamida bitta xodim tanlang.');
     return null;
@@ -243,7 +230,7 @@ function Naryadlar({ data, obyektId, kid, qayta, qollanmagan, yuklash, obyektNom
   );
 }
 
-function NaryadKarta({ n, data, kid, qayta, qollanmagan, yuklash }: { n: HseNaryad; data: HseKengaytma; kid: number; qayta: () => Promise<void>; qollanmagan: boolean; yuklash: Yuklash }) {
+function NaryadKarta({ n, data, kid, qayta, qollanmagan, yuklash }: NaryadKartaProps) {
   const [uz, setUz] = useState({ gacha: '', sabab: '' });
   const [qosh, setQosh] = useState('');
   const k = naryadKorinish(n, data.bugun);
@@ -252,7 +239,7 @@ function NaryadKarta({ n, data, kid, qayta, qollanmagan, yuklash }: { n: HseNary
   const faol = n.azolar.filter((a) => a.faol);
   const yangilar = data.odamlar.filter((o) => o.obyektlar.includes(n.obyektId) && !faol.some((a) => a.kadrId === o.kadrId));
   const qoshSabab = qosh ? brigadaTekshir(data, n.obyektId, Number(qosh), n.ishTuri, n.gacha) : [];
-  const amal = async (a: Parameters<ReturnType<typeof naryadAmal>>[2], q: Parameters<ReturnType<typeof naryadAmal>>[3], ok: string) => natija(await naryadAmal(n.versiya)(kid, n.id, a, q), ok, qayta);
+  const amal = async (a: NaryadAmalTuri, q: NaryadAmalQoshimcha, ok: string) => natija(await naryadAmal(n.versiya)(kid, n.id, a, q), ok, qayta);
   const sorab = (s: string) => (globalThis.prompt?.(t(s)) ?? '').trim();
   const max = uzaytirishMax(n.gacha);
   return (
@@ -317,7 +304,7 @@ function Sizlar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichki & { 
     if (!berildi || berildi > data.bugun) return t('Berilgan sana bugundan keyin bo‘lishi mumkin emas.');
     if (!toliq.length) return t('Kamida bitta СИЗ tanlang.');
     if (toliq.some((x) => x.kod === 'boshqa' && x.nom.trim().length < 2)) return t('«Boshqa» СИЗ uchun nomini yozing.');
-    if (toliq.some((x) => !/^\d+$/.test(x.soni) || Number(x.soni) < 1 || Number(x.soni) > 100)) return t('Soni 1..100 bo‘lishi kerak.');
+    if (sizSoniXato(toliq)) return t('Soni 1..100 bo‘lishi kerak.');
     if (toliq.some((x) => x.muddat !== '' && (!/^\d+$/.test(x.muddat) || Number(x.muddat) < 1 || Number(x.muddat) > 120))) return t('Kiyish muddati 1..120 oy yoki bo‘sh («до износа»).');
     return null;
   };
@@ -384,7 +371,7 @@ function Guvohnomalar({ data, obyektId, kid, qayta, qollanmagan, yuklash }: Ichk
   const ism = (id: number) => data.odamlar.find((o) => o.kadrId === id)?.ism ?? `#${id}`;
   const korinadi = odamlar.map((o) => o.kadrId);
   const royxat = (hammasi ? data.guvohnomalar.filter((g) => !g.bekor) : oxirgiGuvohnomalar(data.guvohnomalar)).filter((g) => korinadi.includes(g.kadrId))
-    .sort((a, b) => (a.amalGacha ?? '9999') < (b.amalGacha ?? '9999') ? -1 : 1);
+    .sort(muddatTartib);
   const tv = GUVOHNOMA(f.tur);
   const sabab = (): string | null => {
     if (qollanmagan) return t('Baza yoqilmagan.');

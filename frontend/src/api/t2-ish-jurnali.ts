@@ -22,7 +22,7 @@ const oylar = (dan: string, gacha: string): string[] => { const o: string[] = []
 
 async function catch_<T>(f: () => Promise<Manba<T>>, sabab: string): Promise<Manba<T>> { try { return await f(); } catch { return yoq(sabab); } }
 
-async function faktOl(obyektId: number, dan: string, gacha: string): Promise<Manba<FaktYozuv>> {
+export async function faktOl(obyektId: number, dan: string, gacha: string): Promise<Manba<FaktYozuv>> {
   const a = await sbOqi<{ id: number; sana: string | null }>({ jadval: 't2_akt', filtr: `obyekt_id=eq.${obyektId}&tur=eq.fakt&holat=neq.bekor`, ustunlar: 'id,sana', limit: 20000 });
   if (!a.ok || !massiv(a.qatorlar) || a.toliq === false) return yoq('Fakt hujjatlari o‘qilmadi');
   const sanaOf = new Map<number, string>();
@@ -51,7 +51,7 @@ async function faktOl(obyektId: number, dan: string, gacha: string): Promise<Man
   return { ok: true, qatorlar: out };
 }
 
-async function odamOl(kompaniyaId: number, obyektId: number, dan: string, gacha: string): Promise<Manba<OdamYozuv>> {
+export async function odamOl(kompaniyaId: number, obyektId: number, dan: string, gacha: string): Promise<Manba<OdamYozuv>> {
   const x = await hrXodimlarOl(kompaniyaId);
   if (!('xodimlar' in x) || !massiv(x.xodimlar)) return yoq('Xodimlar ro‘yxati o‘qilmadi (ruxsat yoki tarmoq)');
   const bog = x.xodimlar.filter((e) => massiv(e.obyektlar) && e.obyektlar.some((o) => o.obyekt_id === obyektId && (!o.dan || o.dan <= gacha) && (!o.gacha || o.gacha >= dan)));

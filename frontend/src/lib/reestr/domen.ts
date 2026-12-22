@@ -64,7 +64,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
     't2_f2_reestr', 't2_hr_oylik_buxgalteriya',
     't2_retention', 't2_avans', // S7 to'lov zanjiri: shartnoma ushlab qolishi va avans zachoti (moliya faktlari)
   ],
-  kadr: ['t2_hr', 't2_naryad', 't2_kadr', 't2_erp_kadr'],
+  kadr: ['t2_hr', 't2_naryad', 't2_kadr', 't2_erp_kadr', 't2_hse'],
   tomonlar: [
     't2_tomon', 't2_yonalish', 't2_shaxs_yonalish', 't2_ish_joyi', 't2_ish_joylarim', 't2_xizmat', 't2_xat', 't2_izoh', 't2_izohlar', 't2_topshiriqlar',
     't2_topshiriq', 't2_zakazchik', 't2_yet', 't2_loyihachi', 't2_kontragent_tomon',

@@ -39,7 +39,8 @@ fun rememberSuhbatlar(sv: Services, tick: Int): SuhbatHolati {
     var natija by remember(sv) { mutableStateOf(if (sv.demo) QSuhbatHolat.Tayyor else QSuhbatHolat.Yuklanmoqda) }
     var qayta by remember { mutableStateOf(0) }
     LaunchedEffect(sv, tick, qayta) {
-        if (sv.demo) return@LaunchedEffect
+        // Demo: synthetic chats (never a real account), so the native chat window can be seen and tried.
+        if (sv.demo) { holat = SuhbatRoyxat.keldi(holat, DemoSuhbat.royxat()); return@LaunchedEffect }
         if (holat.royxat.isEmpty()) natija = QSuhbatHolat.Yuklanmoqda
         natija = when (val r = sv.suhbat.royxat()) {
             is SuhbatNatija.Tayyor -> { holat = SuhbatRoyxat.keldi(holat, r.qiymat); QSuhbatHolat.Tayyor }

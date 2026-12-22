@@ -131,7 +131,7 @@ class JarvisState {
 private sealed interface Oyna {
     data class Asbob(val mod: Mod, val nom: String) : Oyna
     data class Veb(val nishon: QobiqNishon.Veb, val nom: String) : Oyna
-    data class Bitim(val kabinet: String?) : Oyna
+    data class Bitim(val kabinet: String?, val bitimId: Long? = null) : Oyna
     data object Obuna : Oyna
 }
 
@@ -240,7 +240,10 @@ fun MainScreen(
 
     val qTop = rememberQobiqTop(sv, places, p, tick, true)
     val suhbat = rememberSuhbatlar(sv, tick)
-    val tablar = remember { QobiqIlova.obyektTablariIlovada(Mod.ids) }
+    val tablar = remember { WinNativ.obyektTablari(Mod.ids) }
+    var yangiChatOchiq by remember { mutableStateOf(false) }
+    var yangiObyektOchiq by remember { mutableStateOf(false) }
+    val onlayn = !me.offline && sv.demoNet?.offline != true
     val qoshish = remember { QobiqNav.qoshish(Mod.ids, p = WIN) }
     val tezAmallar = remember { QobiqBoshTarkib.tezAmallar(Mod.ids, WIN) }
     // «Boshqa» of Asboblar: the same derived rule as Android (own screens − catalogue tools − the shell's own places), named from the registry.
@@ -263,7 +266,7 @@ fun MainScreen(
             else -> { bolim = QobiqNav.bolim("asboblar", kontekst, WIN); oyna = Oyna.Asbob(m, nom ?: st(QobiqIlova.ekranNomi(id) ?: id)) }
         }
     }
-    fun openBitim(kabinet: String?) { bolim = QobiqNav.bolim("suhbat", kontekst, WIN); oyna = Oyna.Bitim(kabinet) }
+    fun openBitim(kabinet: String?, bitimId: Long? = null) { bolim = QobiqNav.bolim("suhbat", kontekst, WIN); oyna = Oyna.Bitim(kabinet, bitimId) }
     /** THE single open path (as Android's `och`): every target the shared resolver returns lands here. */
     fun openNishon(n: QobiqNishon, nom: String) {
         when (n) {
@@ -285,11 +288,23 @@ fun MainScreen(
         if (n != QobiqNishon.Yoq) eslab(QobiqBoshTarkib.ASBOB, a.id, a.nom)
         openNishon(n, AsbobKatalog.nomi(a, lang))
     }
-    fun openQosh(q: QobiqNav.Qoshish) = openNishon(q.nishon, st(q.nom))
+    /** «+»: new object / new chat are native dialogs on Windows ([WinNativ.QOSHISH]); anything else the registry adds opens its target. */
+    fun openQosh(q: QobiqNav.Qoshish) {
+        when (q.kod) {
+            "obyekt" -> yangiObyektOchiq = true
+            "chat" -> yangiChatOchiq = true
+            else -> openNishon(q.nishon, st(q.nom))
+        }
+    }
     /** A waiting card decides nothing here: it opens the existing flow page (signature, approval) where the decision is made. */
     fun openKarta(k: KutilmoqdaKarta) { oyna = Oyna.Veb(QobiqNishon.Veb(k.sahifa, k.sarlavha), k.sarlavha) }
-    fun yangiChat() { oyna = Oyna.Veb(QobiqNishon.Veb(SuhbatYol.YANGI_BILET, st("Yangi suhbat")), st("Yangi suhbat")) }
+    fun yangiChat() { yangiChatOchiq = true }
 
+    // Tray badge = the rail badge; a NEW «Sizdan kutilmoqda» card raises one Windows notification; the tray item opens the list.
+    val badge = unread + qTop.kutilmoqda.size + pushHolat.oqilmagan
+    androidx.compose.runtime.SideEffect { WinBildirish.oqilmagan = badge }
+    LaunchedEffect(qTop.kutilmoqda, qTop.kutHolat, p?.companyId) { if (qTop.kutHolat == uz.anncorp.qurai.ui.screens.QSuhbatHolat.Tayyor) WinBildirish.kartalarKeldi(sv.demo, p?.companyId, qTop.kutilmoqda) }
+    LaunchedEffect(WinBildirish.ochKutilmoqda) { if (WinBildirish.ochKutilmoqda > 0) { bolimga("bosh"); boshOyna = BoshOyna.Kutilmoqda; bugunOchiq = true } }
     DisposableEffect(Unit) { ModNav.go = { id -> runCatching { openMod(id) } }; onDispose { ModNav.go = null } }
     // Every «open on the site» of the app (kabinet, Kompaniya, Xodim, token, Bitim buttons) opens the page INSIDE the shell (IchkiVeb), not the browser.
     DisposableEffect(Unit) {
@@ -298,6 +313,15 @@ fun MainScreen(
     }
     androidx.compose.runtime.SideEffect { IchkiVebNav.kompaniyaId = p?.companyId }
     LaunchedEffect(Unit) { startMod?.let { id -> if (id in Mod.ids) openMod(id) }; startSahifa?.let { k -> if (k in QobiqIlova.barchaKalitlar()) openSahifa(k) } }
+    // Design QA (demo screenshots without input): QURAI_SUHBAT=<chat id> opens that chat, QURAI_QOSH=<obyekt|chat> opens the «+» dialog,
+    // QURAI_MEN=<part> opens a Men part, QURAI_OBYEKT_TAB=<tab> opens the first object on that tab.
+    LaunchedEffect(Unit) {
+        System.getenv("QURAI_SUHBAT")?.takeIf { uz.anncorp.smeta.core.suhbat.suhbatIdYaroqli(it) }?.let { id -> bolimga("suhbat"); suhbatChat = BoshOyna.Chat(id, System.getenv("QURAI_SUHBAT_NOM") ?: id) }
+        System.getenv("QURAI_MEN")?.let { k -> bolimga("men"); menBolim = k }
+        when (System.getenv("QURAI_QOSH")) { "obyekt" -> yangiObyektOchiq = true; "chat" -> yangiChatOchiq = true }
+    }
+    val startTab = remember { System.getenv("QURAI_OBYEKT_TAB") }
+    LaunchedEffect(list.firstOrNull()?.id) { val o = list.firstOrNull(); if (startTab != null && o != null && boshOyna !is BoshOyna.Obyekt) { openObyekt(o.id, startTab) } }
     DisposableEffect(kontekst) {
         Shortcuts.handler = h@{ e ->
             if (e.type != KeyEventType.KeyDown) return@h false
@@ -307,7 +331,12 @@ fun MainScreen(
                 QobiqTugma.Tugma.QIDIRUV -> { runCatching { qidiruvFokus.requestFocus() }; true }
                 QobiqTugma.Tugma.YANGILASH -> { tick++; true }
                 // App extra kept from before: Ctrl+E = the AI section.
-                null -> if (e.isCtrlPressed && e.key == Key.E) { bolimga("ai"); true } else false
+                null -> when {
+                    e.isCtrlPressed && e.key == Key.E -> { bolimga("ai"); true }
+                    // Ctrl+N: «Yangi suhbat» (the «+» chat dialog), as in Telegram Desktop.
+                    e.isCtrlPressed && e.key == Key.N -> { yangiChatOchiq = true; true }
+                    else -> false
+                }
             }
         }
         onDispose { Shortcuts.handler = null }
@@ -381,6 +410,12 @@ fun MainScreen(
         pastki = if (Q.layout.wide) null else ({ QobiqRels(rels, bolim, unread + qTop.kutilmoqda.size + pushHolat.oqilmagan, true) { bolimga(it) } }),
     ) {
         if (navbatOpen) OfflineNavbatDialog(sv.offline) { navbatOpen = false }
+        if (yangiChatOchiq) YangiSuhbatDialog(sv, onlayn, onOchildi = { id, nom ->
+            yangiChatOchiq = false; suhbat.yangila(); oyna = null; bolim = QobiqNav.bolim("suhbat", kontekst, WIN); suhbatChat = BoshOyna.Chat(id, nom)
+        }) { yangiChatOchiq = false }
+        if (yangiObyektOchiq) YangiObyektDialog(sv, p?.companyId, hier?.loyihalar.orEmpty(), onlayn, onYaratildi = { id ->
+            yangiObyektOchiq = false; tick++; openObyekt(id)
+        }) { yangiObyektOchiq = false }
         if (scopeOpen) QDialog(I18n.s("ier_context", "Kontekst"), { scopeOpen = false }, dismissText = I18n.s("ier_d_close", "Yopish")) { ScopeBody(leaves, hier, scope, ::applyScope) }
         Column(Modifier.fillMaxSize()) {
             YangilanishQatori(sv.demo)
@@ -388,7 +423,7 @@ fun MainScreen(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val o = oyna) {
                     Oyna.Obuna -> ObunaEkranWin(sv, qTop, places, p) { oyna = null }
-                    is Oyna.Bitim -> BitimBolim(sv, p?.companyId, o.kabinet, tick, onNativ = { id -> openMod(id) }, onOrqaga = { oyna = null })
+                    is Oyna.Bitim -> BitimBolim(sv, p?.companyId, o.kabinet, tick, onNativ = { id -> openMod(id) }, onOrqaga = { oyna = null }, bitimId = o.bitimId)
                     is Oyna.Veb -> Column(Modifier.fillMaxSize()) { PaneSarlavha(o.nom, { oyna = null }); VebOyna(sv, o.nishon, o.nom) }
                     is Oyna.Asbob -> Column(Modifier.fillMaxSize()) {
                         PaneSarlavha(o.nom, { oyna = null }) {
@@ -399,7 +434,7 @@ fun MainScreen(
                     null -> when (bolim) {
                         "suhbat" -> {
                             val royxat: @Composable (Modifier) -> Unit = { m -> SuhbatRoyxatUstun(suhbat, !me.offline, suhbatChat?.id, { openBitim(null) }, ::yangiChat, { id, nom -> suhbatChat = BoshOyna.Chat(id, nom) }, m) }
-                            val pane: @Composable () -> Unit = { ChatOyna(sv, suhbatChat, if (Q.layout.wide) null else ({ suhbatChat = null }), ::yangiChat) }
+                            val pane: @Composable () -> Unit = { ChatOyna(sv, suhbatChat, suhbat, onlayn, tick, if (Q.layout.wide) null else ({ suhbatChat = null }), ::yangiChat) }
                             if (!Q.layout.wide) { if (suhbatChat == null) royxat(Modifier.fillMaxWidth()) else pane() }
                             else Row(Modifier.fillMaxSize()) { royxat(Modifier.width(QobiqMavzu.SUHBAT_ROYXAT.dp)); ajratgich(); Box(Modifier.weight(1f).fillMaxHeight()) { pane() } }
                         }
@@ -408,7 +443,10 @@ fun MainScreen(
                         "kompaniya" -> Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) { KompaniyaBolim(sv, p, tick) }
                         "men" -> MenBolim(
                             st("Men"), QobiqNav.menBolimlari(), menBolim, { menBolim = it },
-                            nativ = { kod -> if (p == null) QLoading() else MenNativ(kod, Ctx(sv, repo, me, p, list, obj, tick, hier, hierLoad != null, scope, ::applyScope), places, { unread = 0 }) { place = it; objId = null } },
+                            nativ = { kod -> if (kod == "maxfiylik") MaxfiylikNativ(sv, onlayn) else if (kod == "token") MenTokenNativ(
+                                st("Men"), QobiqBalans.matn(qTop.men), QobiqBalans.tashkilot(p)?.let { st("Kompaniya") to QobiqBalans.matn(qTop.kompaniya) },
+                                onObuna = { oyna = Oyna.Obuna }, onSayt = { openNishon(QobiqNishon.Veb(QobiqNav.menVebYol("token"), st("Tokenlar")), st("Tokenlar")) },
+                            ) else if (p == null) QLoading() else MenNativ(kod, Ctx(sv, repo, me, p, list, obj, tick, hier, hierLoad != null, scope, ::applyScope), places, { unread = 0 }) { place = it; objId = null } },
                             veb = { b, n -> VebOyna(sv, n, SiteI18n.t(b.nom, lang)) },
                         )
                         else -> {
@@ -446,11 +484,16 @@ fun MainScreen(
                                         if (orqaga != null) PaneSarlavha(st("Barcha obyektlar"), orqaga)
                                         Box(Modifier.weight(1f).fillMaxWidth().padding(Q.layout.gutter)) { modEkran(Mod.Objects) }
                                     }
-                                    is BoshOyna.Chat -> ChatOyna(sv, b, orqaga, ::yangiChat)
+                                    is BoshOyna.Chat -> ChatOyna(sv, b, suhbat, onlayn, tick, orqaga, ::yangiChat)
                                     is BoshOyna.Obyekt -> {
                                         val faol = tablar.firstOrNull { it.kod == b.tab } ?: tablar.firstOrNull()
                                         ObyektOyna(list.firstOrNull { it.id == b.id }?.nom ?: st("Obyekt"), tablar, faol, { t -> boshOyna = b.copy(tab = t.kod) }, orqaga) {
-                                            Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) { faol?.sahifa?.ilovaId?.let { modEkran(Mod.of(it)) } }
+                                            Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
+                                                when {
+                                                    faol?.kod in WinNativ.OBYEKT_TAB && p != null -> ObyektBitimlar(sv, p.companyId, b.id, tick) { bid -> openBitim(null, bid) }
+                                                    else -> faol?.sahifa?.ilovaId?.let { modEkran(Mod.of(it)) }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -465,13 +508,12 @@ fun MainScreen(
     }
 }
 
-/** Chat pane of Bosh / Suhbat: the app has no native chat window yet, so the chosen chat is the site page inside the shell; nothing chosen = the site's empty state. */
+/** Chat pane of Bosh / Suhbat: the NATIVE conversation ([ChatOynaNativ]); nothing chosen (or an id outside the contract) = the site's empty state. */
 @Composable
-private fun ChatOyna(sv: Services, chat: BoshOyna.Chat?, onOrqaga: (() -> Unit)?, onYangi: () -> Unit) {
-    val b = chat?.let { SuhbatYol.bilet(it.id) }; val v = chat?.let { SuhbatYol.veb(it.id) }
-    if (chat == null || b == null || v == null) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+private fun ChatOyna(sv: Services, chat: BoshOyna.Chat?, royxat: SuhbatHolati, onlayn: Boolean, tick: Int, onOrqaga: (() -> Unit)?, onYangi: () -> Unit) {
+    if (chat == null || !uz.anncorp.smeta.core.suhbat.suhbatIdYaroqli(chat.id)) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         BoshHolat(QobiqIkon.MessageSquarePlus, st("Suhbatni tanlang"), st("Yoki yangi suhbat boshlang."), Modifier.widthIn(max = 420.dp), amal = { ATugma(st("Yangi suhbat"), onYangi) })
-    } else Column(Modifier.fillMaxSize()) { PaneSarlavha(chat.nom, onOrqaga); VebOyna(sv, QobiqNishon.Veb(b, chat.nom), chat.nom) }
+    } else ChatOynaNativ(sv, chat.id, chat.nom, royxat, onlayn, onOrqaga, tick)
 }
 
 /** Jarvis panel: the same server brain as the web and Android (shared [uz.anncorp.smeta.core.data.JarvisRepository]) and the SAME chat UI as Android ([QJarvisChat]). */
