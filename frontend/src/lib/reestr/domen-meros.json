@@ -107,7 +107,9 @@
   "t2_kompaniya_taklif_bekor_v1>t2_tomon_aloqa": "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
   "t2_kompaniya_taklif_qabul_v1>t2_tomon_aloqa": "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
   "t2_kompaniya_taklif_tekshiruv_qaror_v1>t2_tomon_aloqa": "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
-  "t2_kompaniya_taklif_yarat_v1>t2_tomon_aloqa": "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish."
+  "t2_kompaniya_taklif_yarat_v1>t2_tomon_aloqa": "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish.",
+  "t2_yb_bitim_bogla_v1>t2_bitim": "yuk bitimini bog‘lash: bitim va tomonlarini yaratish (egasi tasdig‘i 22.12.2026)",
+  "t2_yb_bitim_bogla_v1>t2_bitim_tomon": "yuk bitimini bog‘lash: bitim va tomonlarini yaratish (egasi tasdig‘i 22.12.2026)"
  },
  "pul": {
   "t2_narx_anomaliya_v1": "egasi 2026-12-22: faqat o'qiydi; round(narx,2) bir xil narxlarni guruhlash uchun, pul hisoblamaydi",

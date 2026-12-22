@@ -3,7 +3,7 @@
  * Tashuvchi (haydovchi) tomoni Telegram botda (PR4). Narx — tavsiya (t·km), yakuniy narx va to‘lov shaklini tomonlar kelishadi.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Plus, RefreshCw, Truck } from 'lucide-react';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { useKompaniya } from '../../test02/KompaniyaTanlov';
@@ -78,6 +78,7 @@ export default function YukBirjasiSahifa() {
         <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void yukla()} disabled={yuk}><RefreshCw className={yuk ? 'animate-spin' : ''} /> {t('Yangilash')}</button>
         <button type="button" className="fz-btn" onClick={() => chaqirishOch(true)}><Truck /> {t('Yuk chaqirish')}</button>
         <button type="button" className="fz-btn fz-btn--primary" onClick={() => setYangi(true)}><Plus /> {t('Yangi yuk')}</button>
+        <Link className="fz-btn fz-btn--ghost" to="/admin/yuk-dispetcher">{t('Dispetcher (logistika firmasi)')}</Link>
       </> : undefined}
     >
       <div className="flex flex-col gap-3 overflow-auto">
