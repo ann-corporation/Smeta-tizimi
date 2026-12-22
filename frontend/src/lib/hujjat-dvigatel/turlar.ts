@@ -15,6 +15,8 @@ export type HujjatKalit =
   | 'akt_sverka' | 'naryad' | 'ish_haqi_vedomost' | 'kalendar_reja'
   /* Yuk tashish reysi (lib/yuk-tashish/hujjat-eksport.ts): заявка, договор перевозки, доверенность, ТТН, путевой лист, акт услуг, сверка рейсов. */
   | 'yuk_zayavka' | 'yuk_shartnoma' | 'yuk_ishonchnoma' | 'yuk_ttn' | 'yuk_putevoy' | 'yuk_akt' | 'yuk_sverka'
+  | 'shartnoma'
+  | 'tolov_topshiriqnoma' | 'shartnoma_ds' | 'zamena_akti' | 'bajarilmadi_akti' | 'esm7' | 'sotuv_akt'
   | 'm4' | 'm11' | 'm15' | 'spisaniya_akti' | 'buyurtma';
 
 /** Tomon rollari (t2_yonalish / hujjat-aylanish zanjir kalitlari bilan bir xil). */

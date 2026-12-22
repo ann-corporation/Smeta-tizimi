@@ -69,3 +69,8 @@ export function qqsOshir2(summa: number, foiz: number): number {
 export function qqsFormulasi(asosRef: string, foiz: number | string): string {
   return `ROUND(${asosRef}*${foiz}/100,2)`;
 }
+
+/** Excel formulasi (kesh — `qqsAjrat2`): QQS bilan summadan QQS siz = ROUND(bilan / (1 + foiz/100), 2). */
+export function qqsAjratFormulasi(bilanRef: string, foiz: number | string): string {
+  return `ROUND(${bilanRef}/(1+${foiz}/100),2)`;
+}
