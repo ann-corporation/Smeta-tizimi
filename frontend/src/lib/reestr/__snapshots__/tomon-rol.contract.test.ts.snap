@@ -503,6 +503,7 @@ exports[`tomon-rol contract: rol -> ko'rinish (menyu va modullar) > rol -> ko'ri
     "/admin/ai-agentlar",
     "/admin/akkaunt",
     "/admin/aosr",
+    "/admin/begona-smeta",
     "/admin/bozor-kabinet",
     "/admin/bozor-moderatsiya",
     "/admin/bozor-sorov",
@@ -727,6 +728,7 @@ exports[`tomon-rol contract: rol -> ko'rinish (menyu va modullar) > rol -> ko'ri
   "prorab": [
     "/admin/akkaunt",
     "/admin/aosr",
+    "/admin/begona-smeta",
     "/admin/bozor-kabinet",
     "/admin/bozor-moderatsiya",
     "/admin/bozor-sorov",
@@ -792,6 +794,7 @@ exports[`tomon-rol contract: rol -> ko'rinish (menyu va modullar) > rol -> ko'ri
   "pto": [
     "/admin/akkaunt",
     "/admin/aosr",
+    "/admin/begona-smeta",
     "/admin/bozor-kabinet",
     "/admin/bozor-moderatsiya",
     "/admin/bozor-sorov",
@@ -887,6 +890,7 @@ exports[`tomon-rol contract: rol -> ko'rinish (menyu va modullar) > rol -> ko'ri
     "/admin/ai-agentlar",
     "/admin/akkaunt",
     "/admin/aosr",
+    "/admin/begona-smeta",
     "/admin/bozor-kabinet",
     "/admin/bozor-moderatsiya",
     "/admin/bozor-sorov",
