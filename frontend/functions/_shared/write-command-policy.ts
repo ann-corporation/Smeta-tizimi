@@ -66,6 +66,7 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   bux_hisobot_saqla_v1: 'financial.write',
   bux_bank_yuklash_v1: 'financial.write',
   bux_bank_qabul_v1: 'financial.write',
+  bux_tolov_dublikat_inkor_v1: 'financial.write',
   bux_kassa_yoz_v1: 'financial.write',
   bux_kassa_bekor_v1: 'financial.write',
   /* Ish haqi hujjati: faqat bugalter va direktor (payroll.write); pto da financial.write bor, payroll yo'q. RPC ham payroll.write ni tekshiradi. */
