@@ -1,0 +1,37 @@
+{
+  "rpc": "t2_m29_bajar_v2",
+  "args": {
+    "p_actor_id": 5,
+    "p_kompaniya_id": 3,
+    "p_obyekt_id": 2,
+    "p_davr": "2026-11",
+    "p_qatorlar": {
+      "__j": [
+        {
+          "nomi": "Beton M300",
+          "birligi": "m3",
+          "miqdor": 6,
+          "qatorlar": [
+            {
+              "qator_id": 16,
+              "miqdor": 6
+            }
+          ]
+        }
+      ]
+    },
+    "p_operation_id": "00000000-0000-4000-8000-361600000058"
+  },
+  "v": {
+    "ok": false,
+    "code": "QOLDIQ_YETMAYDI",
+    "yetmaydi": [
+      {
+        "bor": 0,
+        "nomi": "Beton M300",
+        "kerak": 6,
+        "birligi": "m3"
+      }
+    ]
+  }
+}
