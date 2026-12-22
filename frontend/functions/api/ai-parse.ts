@@ -3,7 +3,7 @@ import { tekshir } from '../_shared/auth';
 import { aiPublicError, parseJsonText } from '../_shared/ai';
 import { AiByudjetXatosi, aiHisobli } from '../_shared/ai-hisobli';
 import { sessiyaKompaniya } from '../_shared/ai-kompaniya';
-import { FAKTURA_AI_SCHEMA, normalizeFakturaAiPayload } from '../_shared/faktura-ai';
+import { FAKTURA_AI_SCHEMA, FAKTURA_HUJJAT_SCHEMA, normalizeFakturaAiHujjat, normalizeFakturaAiPayload } from '../_shared/faktura-ai';
 
 type Env = {
   SESSIYA_KALIT: string;
@@ -53,7 +53,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     const session = cachedAuthority(ctx) ?? await tekshir(ctx.request.headers.get('Cookie'), ctx.env.SESSIYA_KALIT);
     if (!session) return jsonError('Кириш талаб қилинади', 401);
 
-    let body: { base64?: string; mimeType?: string; nomi?: string; text?: string; kompaniya_id?: unknown };
+    let body: { base64?: string; mimeType?: string; nomi?: string; text?: string; kompaniya_id?: unknown; rejim?: unknown };
     try {
       body = await ctx.request.json();
     } catch {
@@ -81,7 +81,14 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       return jsonError('Fayl yoki matn yuborilishi kerak');
     }
 
-    const prompt = [
+    const hujjatRejim = body.rejim === 'hujjat';
+    const prompt = hujjatRejim ? [
+      'Bu yetkazib beruvchining hisob-fakturasi, накладная yoki ЭСФ hujjati (rasm yoki PDF).',
+      'Hujjatdagi qiymatlarni AYNAN ko\'chiring: hech narsani hisoblamang, tuzatmang, birlikni o\'zgartirmang.',
+      'O\'qilmagan yoki yo\'q qiymatni null qaytaring (0 faqat hujjatda aniq 0 bo\'lsa).',
+      'raqam, sana (YYYY-MM-DD yoki DD.MM.YYYY), yetkazuvchi nomi va INN, hujjat jami (QQS siz, QQS summasi, QQS bilan) va har bir tovar qatori (nomi, birligi, miqdori, narxi, qator jami QQS siz, QQS summasi, QQS bilan, QQS stavkasi %).',
+      text ? `Qo'shimcha matn:\n${text}` : '',
+    ].filter(Boolean).join('\n') : [
       'Bu qurilish kompaniyasining hisob-fakturasi/EHF hujjati.',
       'Hujjatdagi qiymatlarni aynan ko\'chiring; taxmin qilmang.',
       'O\'qilmagan yoki yo\'q qiymatni null qaytaring. 0 faqat hujjatda aniq 0 bo\'lsa ishlatiladi.',
@@ -94,12 +101,18 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       system: 'Siz OCR va hujjat rekvizitlarini ajratuvchi yordamchisiz. Javob faqat berilgan JSON schema bo\'yicha bo\'lsin.',
       text: prompt,
       attachment,
-      jsonSchema: { name: 'faktura_parse', schema: FAKTURA_AI_SCHEMA },
+      jsonSchema: hujjatRejim ? { name: 'hujjat_oqish', schema: FAKTURA_HUJJAT_SCHEMA } : { name: 'faktura_parse', schema: FAKTURA_AI_SCHEMA },
       temperature: 0,
       maxOutputTokens: 4000,
     });
 
     const parsed = parseJsonText(result.text);
+    if (hujjatRejim) {
+      // Hujjatdan to'ldirish: hujjatning o'z raqamlari saqlanadi, arifmetika farqi mijozda ko'rsatiladi (rad etilmaydi).
+      const h = normalizeFakturaAiHujjat(parsed);
+      if (!h.ok) return Response.json({ ...h, provider: result.provider, ms: Date.now() - started }, { status: 422 });
+      return Response.json({ ...h, provider: result.provider, model: result.model, ms: Date.now() - started });
+    }
     const normalized = normalizeFakturaAiPayload(parsed);
     if (!normalized.ok) {
       return Response.json({ ...normalized, provider: result.provider, ms: Date.now() - started }, { status: 422 });
