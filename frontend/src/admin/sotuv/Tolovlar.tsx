@@ -8,6 +8,7 @@ import { ModalOyna } from '../../components/pto-workspace/ModalOyna';
 import { yangiOperationId } from '../../api/supabase';
 import { tolovBekor, tolovYoz, type SotuvTolov, type TolovUsul, type Valyuta } from '../../api/t2-sotuv';
 import { ipoteka } from '../../lib/sotuv/hisob';
+import { ogohQatori } from '../zakazchik/bugun-yordam';
 import { bugun } from '../../lib/sotuv/bitim-korinish';
 import { Maydon, Pul, Sana } from './umumiy';
 import { USUL_NOMI, kirit, sonOl, useSotuvYangila, xatoMatn } from './sotuv-umumiy';
@@ -68,7 +69,9 @@ function TolovQosh({ kid, bitimId, valyuta, shartnomadan, yop }: { kid: number; 
     const r = await tolovYoz(kid, { bitimId, sana, summa: s, tur, usul, hujjat: hujjat.trim() || undefined, izoh: izoh.trim() || undefined, operationId: op.current });
     setBand(false);
     if (!r.ok) { toast(xatoMatn(r), 'danger'); return; }
-    toast(t('To‘lov yozildi')); yangila(); yop();
+    toast(t('To‘lov yozildi'));
+    const og = ogohQatori(r.ogohlantirish); if (og) toast(t('Diqqat: {x}', { x: og }), 'warn');
+    yangila(); yop();
   };
   return (
     <ModalOyna sarlavha={t('To‘lov qo‘shish')} yop={yop} kenglik={460}>

@@ -12,8 +12,9 @@
 import { saytUrl, tengSatr, tgApi, tgRpc, tokenBormi, type TgEnv } from '../_shared/telegram';
 import { bildirishnomaTugmalari } from '../_shared/telegram-tugma';
 import { fcmBormi, fcmMijoz, type FcmEnv } from '../_shared/fcm';
-import { yetkazPush, type PushQator } from '../_shared/bildirishnoma-push';
-import { tgTarjima, xulosa, yetkazPartiya, type Bogliqlik, type Manzil, type NavbatQator, type TgTil } from '../_shared/bildirishnoma-yetkaz';
+import { yetkazPush, type PushNatija, type PushQator } from '../_shared/bildirishnoma-push';
+import { tgTarjima, xulosa, yetkazPartiya, type Bogliqlik, type Manzil, type Natija, type NavbatQator, type TgTil } from '../_shared/bildirishnoma-yetkaz';
+import { jamlamaPush, jamlamaTelegram, rejaTuz, sozlamalarOl, ushlanganSoni, yetkazilganlar, type Ushlandi } from '../_shared/bildirishnoma-tinch';
 
 import { faollikNudgeYubor, type NudgeEnv } from '../_shared/faollik-nudge';
 
@@ -62,29 +63,34 @@ async function telegramQismi(env: Env): Promise<Qism> {
   const n = await tgRpc<{ ok?: boolean; qatorlar?: NavbatQator[]; navbatga?: number; otkazildi?: number; nomalum?: number }>(env,
     't2_bildirishnoma_tg_navbat_v1', { p_limit: PARTIYA, p_max_urinish: MAX_URINISH });
   if (!n?.ok || !Array.isArray(n.qatorlar)) return { javob: javob({ ok: false, code: 'NAVBAT_XATO' }, 502), hisob: {} };
-  const natijalar = await yetkazPartiya(n.qatorlar, bogliqlik(env));
+  // Foydalanuvchi sozlamasi (kanal o'chirgichi + tinch soat): butun partiya uchun BITTA so'rov; o'qilmasa — bugungidek.
+  const reja = rejaTuz(n.qatorlar as (NavbatQator & { ushlangan?: boolean })[], n.qatorlar.length ? await sozlamalarOl(env, n.qatorlar.map((q) => q.foydalanuvchi_id)) : new Map(), 'telegram', new Date());
+  const dep = bogliqlik(env);
+  const natijalar: (Natija | Ushlandi)[] = [...reja.oldindan, ...(await yetkazPartiya(reja.yubor, dep)), ...(await jamlamaTelegram(reja.jamlama, dep))];
   let yozildi = 0;
   if (natijalar.length) {
     const w = await tgRpc<{ ok?: boolean; yangilandi?: number }>(env, 't2_bildirishnoma_tg_natija_v1', { p_natijalar: natijalar, p_max_urinish: MAX_URINISH });
     // Natija yozilmasa qatorlar «yuborilmoqda» qoladi va 30 daqiqadan keyin «nomalum» bo'ladi — qayta yuborilmaydi.
-    if (!w?.ok) return { javob: javob({ ok: false, code: 'NATIJA_YOZILMADI', olindi: natijalar.length, ...xulosa(natijalar) }, 502), hisob: {} };
+    if (!w?.ok) return { javob: javob({ ok: false, code: 'NATIJA_YOZILMADI', olindi: natijalar.length, ...xulosa(yetkazilganlar<Natija>(natijalar)) }, 502), hisob: {} };
     yozildi = w.yangilandi ?? 0;
   }
-  return { hisob: { telegram: true, olindi: natijalar.length, yozildi, navbatga: n.navbatga ?? 0, ...xulosa(natijalar) } };
+  return { hisob: { telegram: true, olindi: natijalar.length, yozildi, navbatga: n.navbatga ?? 0, ushlandi: ushlanganSoni(natijalar), ...xulosa(yetkazilganlar<Natija>(natijalar)) } };
 }
 
 async function pushQismi(env: Env): Promise<Qism> {
   const n = await tgRpc<{ ok?: boolean; qatorlar?: PushQator[]; navbatga?: number }>(env, 't2_bildirishnoma_push_navbat_v1', { p_limit: PUSH_PARTIYA, p_max_urinish: MAX_URINISH });
   if (!n?.ok || !Array.isArray(n.qatorlar)) return { javob: javob({ ok: false, code: 'PUSH_NAVBAT_XATO' }, 502), hisob: {} };
-  const natijalar = await yetkazPush(n.qatorlar, fcmMijoz(env));
+  const fcm = fcmMijoz(env);
+  const reja = rejaTuz(n.qatorlar as (PushQator & { ushlangan?: boolean })[], n.qatorlar.length ? await sozlamalarOl(env, n.qatorlar.map((q) => q.foydalanuvchi_id)) : new Map(), 'push', new Date());
+  const natijalar: (PushNatija | Ushlandi)[] = [...reja.oldindan, ...(await yetkazPush(reja.yubor, fcm)), ...(await jamlamaPush(reja.jamlama, fcm))];
   let yozildi = 0;
   if (natijalar.length) {
     const w = await tgRpc<{ ok?: boolean; yangilandi?: number }>(env, 't2_bildirishnoma_push_natija_v1', { p_natijalar: natijalar, p_max_urinish: MAX_URINISH });
     if (!w?.ok) return { javob: javob({ ok: false, code: 'PUSH_NATIJA_YOZILMADI', push_olindi: natijalar.length }, 502), hisob: {} };
     yozildi = w.yangilandi ?? 0;
   }
-  const x = xulosa(natijalar);
-  return { hisob: { push: true, push_olindi: natijalar.length, push_yozildi: yozildi, push_yuborildi: x.yuborildi, push_xato: x.xato, push_otkazildi: x.otkazildi, push_nomalum: x.nomalum } };
+  const x = xulosa(yetkazilganlar<PushNatija>(natijalar));
+  return { hisob: { push: true, push_ushlandi: ushlanganSoni(natijalar), push_olindi: natijalar.length, push_yozildi: yozildi, push_yuborildi: x.yuborildi, push_xato: x.xato, push_otkazildi: x.otkazildi, push_nomalum: x.nomalum } };
 }
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
