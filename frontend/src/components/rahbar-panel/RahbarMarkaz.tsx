@@ -220,14 +220,14 @@ const SIGNAL_NOM: Record<string, () => string> = {
 };
 
 /** To'lov yozilgan daraja + manba (M-08): shartnoma darajasidagi to'lov «kiritilmagan» deb ko'rsatilmaydi. */
-function TolovDarajaKatak({ o, sh }: { o: RahbarObyekt; sh: RahbarPanel['shartnomalar'] }) {
+function TolovDarajaKatak({ o, sh, chap = false }: { o: RahbarObyekt; sh: RahbarPanel['shartnomalar']; chap?: boolean }) {
   const d = tolovDaraja(o, sh);
   if (d.daraja === 'shartnoma') {
     return (
-      <span className="flex flex-col items-end" data-testid="tolov-shartnoma-daraja">
+      <span className={`flex flex-col ${chap ? 'items-start' : 'items-end'}`} data-testid="tolov-shartnoma-daraja">
         <FmtN val={d.summa} />
-        <span className="text-[10px] text-text-mute">{t('shartnoma darajasida')}{d.raqam ? ` · ${d.raqam}` : ''}</span>
-        <span className="text-[10px] text-text-mute">{t('manba: to‘lov taqsimoti (obyektga bo‘linmagan)')}</span>
+        <span className="text-[11px] text-text-mute">{t('shartnoma darajasida')}{d.raqam ? ` · ${d.raqam}` : ''}</span>
+        <span className="text-[11px] text-text-mute">{t('manba: to‘lov taqsimoti (obyektga bo‘linmagan)')}</span>
       </span>
     );
   }
@@ -301,7 +301,7 @@ export function ObyektlarMatritsa({ p, onTanla }: { p: RahbarPanel; onTanla?: (o
             <SummaJuft paket={o.f2} kichik kesimYoq yorliq={t('F2, QQS bilan')} />
             <Bosqichlar o={o} />
             <span className="text-[11px] text-text-dim">{t('Qarz')}: <QarzSon v={o.qarz} /></span>
-            {o.tolangan_foiz == null && <span className="text-[11px] text-text-dim">{t('To‘langan')}: <TolovDarajaKatak o={o} sh={p.shartnomalar} /></span>}
+            {o.tolangan_foiz == null && <span className="text-[11px] text-text-dim">{t('To‘langan')}: <TolovDarajaKatak o={o} sh={p.shartnomalar} chap /></span>}
           </li>
         ))}
       </ul>

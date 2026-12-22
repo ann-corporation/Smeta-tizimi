@@ -532,8 +532,8 @@ export function F2TarixNative() {
                     {avtoNarxsiz > 0 && <p className="fz-note fz-note--danger" data-testid="avto-narxsiz-ogoh"><ShieldAlert />{t('{n} ta qator narxsiz (avtomatik qoralama) — bunday F2 tasdiqlanmaydi. «Tizimda tahrirlash» orqali narx kiriting yoki qatorni ongli «narxsiz» deb belgilang.', { n: avtoNarxsiz })}{' '}<Link to={`/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${selectedAkt.id}`}>{t('Narx kiritish / narxsiz belgilash')}</Link></p>}
                     {selectedAkt.holat === 'qoralama' && tasdiqSabablar.filter((s) => s.kod !== 'avto_narxsiz').map((s) => (
                       <p key={s.kod} className={`fz-note fz-note--${s.daraja === 'blok' ? 'danger' : 'warn'}`} data-testid={`tasdiq-sabab-${s.kod}`}>
-                        <ShieldAlert />{s.matn} {s.qadam}
-                        {s.qatorIdlar.length > 0 && <> <Link to={`/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${selectedAkt.id}&qator=${s.qatorIdlar[0]}`}>{t('Qatorga o‘tish')}</Link></>}
+                        <ShieldAlert /><span>{s.matn} {s.qadam}
+                        {s.qatorIdlar.length > 0 && <> <Link to={`/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${selectedAkt.id}&qator=${s.qatorIdlar[0]}`} className="font-medium underline">{t('Qatorga o‘tish')}</Link></>}</span>
                       </p>
                     ))}
                     {importAkt?.id === selectedAkt.id && importAkt.import === true && <p className="fz-note fz-note--info"><FileText />{t('F2 importdan kiritilgan (o‘tgan davr) — zakazchikka yuborilmaydi. Yangi F2 ni «F2 tayyorlash»da yarating va o‘sha yerdan yuboring.')}</p>}
