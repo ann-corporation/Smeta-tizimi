@@ -56,7 +56,9 @@ export class Muhit {
   /** Remote MCP reuses the site's authoritative R2 normative reader, when supplied by its host. */
   normativQidir?: (company: number, query: string, limit: number, edition?: string) => Promise<Record<string, unknown>>;
   /** Sessiya ichida obyekt → oxirgi MCP snapshot (26 soatda bir martadan ko'p olinmaydi). */
-  private readonly snapshotKesh = new Map<number, { id: number; vaqt: number }>();
+  /** operation_id takrori (shu sessiya): `tool:operation_id` → imzo + avvalgi javob matni (tool_chaqir ishlatadi). */
+  readonly amalKesh = new Map<string, { imzo: string; matn: string }>();
+  private readonly snapshotKesh =new Map<number, { id: number; vaqt: number }>();
   constructor(readonly sozlama: Sozlama, private readonly hovuzYasa: (s: Sozlama) => Hovuz = (s) => { pgTurlariniOrnat(); return pgHovuz(s); }) {
     this.aktorId = sozlama.aktorId;
   }

@@ -18,6 +18,7 @@ import { SinovBoshlash } from '../components/SinovBoshlash';
 import { useRahbarPult, type RahbarPult } from '../../api/t2-rahbar-pult';
 import { RealFoydaPanel } from '../../components/rahbar-panel/RealFoydaPanel';
 import { NarxXavfiPlitka } from './NarxXavfiPlitka';
+import { QarzSon } from '../../components/rahbar-panel/QarzSon';
 
 /** Plitka: sarlavha, katta raqam, izoh; butun plitka havola. */
 export function Plitka({ yol, nom, children, ost, xavf = false, testId }: {
@@ -70,7 +71,7 @@ export function PultPlitkalari({ d }: { d: RahbarPult }) {
           ? t('To‘lov yozuvlari kiritilmagan')
           : <>{t('Hujjatlangan')}: <FmtN val={deb.hujjatlangan} kasr={0} /> · {t('To‘langan')}: <FmtN val={deb.tolangan} kasr={0} />
               {deb.yosh && deb.yosh.k60 > 0 && <> · {t('60 kundan oshgan')}: <FmtN val={deb.yosh.k60} kasr={0} /></>}</>}>
-        {deb.qiymat == null ? yoq : <><FmtN val={deb.qiymat} kasr={0} /> <span className="text-[13px] font-normal text-text-mute">{t('QQS bilan, debitor')}</span></>}
+        {deb.qiymat == null ? yoq : <><QarzSon v={deb.qiymat} kasr={0} /> <span className="text-[13px] font-normal text-text-mute">{t('QQS bilan, debitor')}</span></>}
       </Plitka>
 
       <Plitka yol="/admin/murojaatlar" nom="Kechikkanlar" testId="pult-kechikkan" xavf={kechSoni > 0}

@@ -36,6 +36,8 @@ import { t } from '../../i18n/til';
 import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
 import { toast } from '../../umumiy/ui/Toast';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
+import { ZamenaZanjiri } from './ZamenaZanjiri';
+import { LotOldinKeyin, type LotYuk } from './LotOldinKeyin';
 import { useUstamaliSumma } from '../../umumiy/ui/useUstamaliSumma';
 
 const SAHIFA = 100;
@@ -205,6 +207,18 @@ export function SmetaVersiyaFarq({ kompaniyaId, obyektId, obyektNom, joriyQatorl
     return { royxat: [...map.values()].sort((a, b) => b.kesilgan - a.kesilgan), jami };
   }, [qatorlar]);
 
+  /* Lot «oldin va keyin» (Z-12): tanlangan bo'lim jamilari (yuqoridagi `bolimlar` dan) + holatlar soni. */
+  const [lotKalit, setLotKalit] = useState<string | null>(null);
+  const lot: LotYuk | null = useMemo(() => {
+    if (lotKalit == null) return null;
+    const b = lotKalit === 'jami' ? bolimlar.jami : bolimlar.royxat.find((x) => x.kalit === lotKalit);
+    if (!b) return null;
+    const q = lotKalit === 'jami' ? qatorlar : qatorlar.filter((x) => x.bolim === lotKalit);
+    const n = (h: MoslikHolat) => q.filter((x) => x.m.holat === h).length;
+    return { nom: lotKalit === 'jami' ? t('Jami') : lotKalit, eski: b.eski, joriy: b.joriy, kesilgan: b.kesilgan, oshgan: b.oshgan,
+      soni: { kamaygan: n('kamaygan'), oshgan: n('oshgan'), yangi: n('yangi'), ochirilgan: n('ochirilgan'), almashtirilgan: n('almashtirilgan') } };
+  }, [lotKalit, bolimlar, qatorlar]);
+
   const korinadigan = useMemo(() => {
     const r = qatorlar.filter((q) => (holatF === 'hammasi' ? true : holatF === 'kerak' ? q.kerak : q.m.holat === holatF)
       && (!bolimF || q.bolim === bolimF) && (!qidiruv.trim() || qidiruvdaBor(q.matn, qidiruv)));
@@ -346,6 +360,8 @@ export function SmetaVersiyaFarq({ kompaniyaId, obyektId, obyektNom, joriyQatorl
       )}
       {versiyalar && !versiyalar.length && <p className="text-text-mute">{t('Bu obyektda hali boshqa smeta versiyasi yuklanmagan. Yuqoridagi maydondan ikkinchi (masalan, ekspertizagacha bo‘lgan) smeta faylini yuklang — tizim farqini ko‘rsatadi.')}</p>}
 
+      <ZamenaZanjiri obyektId={obyektId} joriyQatorlar={joriyQatorlar} />
+
       {versiya?.tur === 'dastlabki' && versiya.holat === 'tayyor' && mos && (
         <FaollashtirishFarqiPanel kompaniyaId={kompaniyaId} obyektId={obyektId} versiya={versiya} mosliklar={mos} joriyQatorlar={joriyQatorlar} />
       )}
@@ -359,6 +375,7 @@ export function SmetaVersiyaFarq({ kompaniyaId, obyektId, obyektNom, joriyQatorl
                 <th className="px-2 text-right">{t('Eski versiya')}</th><th className="px-2 text-right">{t('Yangi versiya (joriy smeta)')}</th>
                 <th className="px-2 text-right">{t('Kesilgan')}</th><th className="px-2 text-right">{t('Oshgan')}</th>
                 <th className="px-2 text-right">{t('Talab (qurilgan)')}</th><th className="px-2 text-right">{t('Qaror kutilmoqda')}</th>
+                <th className="px-2 text-right">{t('Lot')}</th>
               </tr></thead>
               <tbody>
                 {[...bolimlar.royxat.filter((b) => b.kesilgan > 0 || b.oshgan > 0 || b.dava > 0).slice(0, 80), bolimlar.jami].map((b) => (
@@ -371,6 +388,10 @@ export function SmetaVersiyaFarq({ kompaniyaId, obyektId, obyektNom, joriyQatorl
                     <td className="px-2 text-right tabular-nums text-success"><FmtN val={b.oshgan} /></td>
                     <td className="px-2 text-right"><SummaJuft obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={b.dava} katKesim={b.davaKesim} kichik /></td>
                     <td className="px-2 text-right tabular-nums">{b.qarorKutilmoqda || '—'}{b.noaniq ? <span className="ml-1 text-warn">({t('noaniq')}: {b.noaniq})</span> : null}</td>
+                    <td className="px-2 text-right">
+                      <button type="button" className="tugma" aria-pressed={lotKalit === b.kalit}
+                        onClick={(e) => { e.stopPropagation(); setLotKalit(lotKalit === b.kalit ? null : b.kalit); }}>{t('Oldin va keyin')}</button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -379,6 +400,7 @@ export function SmetaVersiyaFarq({ kompaniyaId, obyektId, obyektNom, joriyQatorl
               {bolimlar.jami.narxsiz > 0 && ` ${t('Narxi to‘liq bo‘lmagan pozitsiyalar: {n}.', { n: String(bolimlar.jami.narxsiz) })}`}
               {yangilarSoni > 0 && ` ${t('Joriy smetada yangi pozitsiyalar: {n}.', { n: String(yangilarSoni) })}`}</p>
           </section>
+          {lot && <LotOldinKeyin lot={lot} yop={() => setLotKalit(null)} />}
 
           <div className="flex flex-wrap items-end gap-2 text-[12px]">
             <label>{t('Holat')}

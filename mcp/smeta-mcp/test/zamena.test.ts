@@ -192,7 +192,7 @@ describe('zamena — ish zamenasi', () => {
   });
   it('haqiqiy yozuv (dry_run:false): snapshot, COMMIT', async () => {
     const { mu, h: pg } = mockMuhit(baza(yangiH()));
-    const { r, text } = await json(zamena, mu, { obyekt_id: 900, asl_qator_id: 50, nusxa_qator_id: 80, hajm: 20, sabab: 'yozuv', dry_run: false });
+    const { r, text } = await json(zamena, mu, { obyekt_id: 900, asl_qator_id: 50, nusxa_qator_id: 80, hajm: 20, sabab: 'yozuv', dry_run: false, tasdiq: true });
     expect(r, text).toMatchObject({ dry_run: false, snapshot_id: 77 });
     expect(pg.sorovlar.some((x) => x.sql.startsWith('select snapshot.ol('))).toBe(true);
     expect(pg.sorovlar.at(-1)!.sql).toBe('COMMIT');
@@ -202,7 +202,7 @@ describe('zamena — ish zamenasi', () => {
 describe('egasi qoidalari: qo\'shimcha ish «СМЕТАДАН ТАШҚАРИ» ga tashlanmaydi; qator_qidir lotin/kirill', () => {
   it('qoshimcha_ish ota_qator_id siz — rad (server hech narsa yozmaydi)', async () => {
     const { mu, h: pg } = mockMuhit(baza(yangiH()));
-    const j = await toolChaqir(TOOLLAR.find((t) => t.nom === 'qoshimcha_ish')!, mu, { obyekt_id: 900, ish: { nom: 'X', birlik: 'м', hajm: 1 }, sabab: 'sinov', dry_run: false });
+    const j = await toolChaqir(TOOLLAR.find((t) => t.nom === 'qoshimcha_ish')!, mu, { obyekt_id: 900, ish: { nom: 'X', birlik: 'м', hajm: 1 }, sabab: 'sinov', dry_run: false, tasdiq: true });
     expect(j.isError).toBe(true); expect(j.content[0].text).toMatch(/OTA_QATOR_KERAK/);
     expect(chaqiruv(pg, 't2_ish_abc_saqla_v1')).toBeUndefined();
   });

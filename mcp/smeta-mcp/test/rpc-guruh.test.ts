@@ -62,7 +62,7 @@ describe('yozuvchi guruh: sotuv_yoz', () => {
 
   it('dry_run:false — snapshot (obyekt_id bor) + COMMIT', async () => {
     const { mu, h } = mockMuhit(baza());
-    const r = await toolChaqir(sotuvTool, mu, { amal: 'tolov_yoz', kompaniya_id: 1, obyekt_id: 900, args: { p_summa: 100 }, dry_run: false });
+    const r = await toolChaqir(sotuvTool, mu, { amal: 'tolov_yoz', kompaniya_id: 1, obyekt_id: 900, args: { p_summa: 100 }, dry_run: false, tasdiq: true });
     const j = JSON.parse(r.content[0].text);
     expect(j.snapshot_id).toBe(55);
     expect(h.sorovlar.at(-1)!.sql).toBe('COMMIT');
