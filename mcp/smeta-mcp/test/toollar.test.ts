@@ -57,7 +57,7 @@ describe('sql_oqish', () => {
 describe('rpc', () => {
   it('aktor, label va operation_id avtomatik; obyekt p_obyekt_id dan; snapshot avval', async () => {
     const { mu, h } = mockMuhit((sql) => umumiy(sql) ?? (sql.includes('proargnames') ? [FAKT_TAVSIF] : sql.includes('"t2_fakt_yoz_v2"(') ? [{ t2_fakt_yoz_v2: { ok: true, akt_id: 555 } }] : []));
-    const j = await toolChaqir(rpc, mu, { nom: 't2_fakt_yoz_v2', args: { p_obyekt_id: 153, p_sana: '2026-10-26', p_qatorlar: [{ qator_id: 9, hajm: 1.5 }] } });
+    const j = await toolChaqir(rpc, mu, { nom: 't2_fakt_yoz_v2', args: { p_obyekt_id: 153, p_sana: '2026-10-26', p_qatorlar: [{ qator_id: 9, hajm: 1.5 }] }, dry_run: false, tasdiq: true });
     expect(j.isError).toBeFalsy();
     const r = JSON.parse(j.content[0].text);
     expect(r.snapshot_id).toBe(77);
@@ -96,7 +96,7 @@ describe('qator_tahrir', () => {
         : sql.includes('for update') ? [{ id: 5, obyekt_id: 153, hajm: 10, qoshimcha: false, zamena: false, replaces_line_id: null, versiya: 3 }]
           : sql.includes('pg_attribute') ? [{ nom: 'hajm', tur: 'numeric' }, { nom: 'versiya', tur: 'integer' }]
             : sql.startsWith('update') ? [{ id: 5, hajm: 12, versiya: 4 }] : []));
-    const j = await toolChaqir(qatorTahrir, mu, { id: 5, maydonlar: { hajm: 12 } });
+    const j = await toolChaqir(qatorTahrir, mu, { id: 5, maydonlar: { hajm: 12 }, dry_run: false, tasdiq: true });
     const r = JSON.parse(j.content[0].text);
     expect(r.natija.oldin).toEqual({ hajm: 10 });
     expect(r.natija.keyin).toEqual({ hajm: 12, versiya: 4 });
@@ -184,7 +184,7 @@ describe('fakt_yoz — narxsiz qator ogohlantirishi (bloklamaydi)', () => {
           : sql.includes('"t2_fakt_yoz_v2"(') ? [{ t2_fakt_yoz_v2: res }] : []);
   it('server narxsiz_soni qaytarsa — yozuv bajariladi, ogohlantirish va qator ro\'yxati chiqadi', async () => {
     const { mu } = mockMuhit(javob({ ok: true, akt_id: 31, narxsiz_soni: 1, narxsiz_qatorlar: [{ qator_id: 5, kod: 'M1', nom: 'MATERIAL' }], narxsiz_ogohlantirish: 'narxsiz qator: summa bo\'sh, narx_tuzat bilan narx qo\'ying' }));
-    const j = await toolChaqir(faktYoz, mu, { obyekt_id: 900, sana: '2026-10-26', qatorlar: [{ qator_id: 5, hajm: 2 }, { qator_id: 6, hajm: 1 }] });
+    const j = await toolChaqir(faktYoz, mu, { obyekt_id: 900, sana: '2026-10-26', qatorlar: [{ qator_id: 5, hajm: 2 }, { qator_id: 6, hajm: 1 }], dry_run: false, tasdiq: true });
     expect(j.isError).toBeFalsy();
     const r = JSON.parse(j.content[0].text);
     expect(r.natija.akt_id).toBe(31);
@@ -194,7 +194,7 @@ describe('fakt_yoz — narxsiz qator ogohlantirishi (bloklamaydi)', () => {
   });
   it('narxsiz yo\'q (narx 0 ham narxsiz emas) — ogohlantirish yo\'q', async () => {
     const { mu } = mockMuhit(javob({ ok: true, akt_id: 32 }));
-    const r = JSON.parse((await toolChaqir(faktYoz, mu, { obyekt_id: 900, sana: '2026-10-26', qatorlar: [{ qator_id: 6, hajm: 1 }] })).content[0].text);
+    const r = JSON.parse((await toolChaqir(faktYoz, mu, { obyekt_id: 900, sana: '2026-10-26', qatorlar: [{ qator_id: 6, hajm: 1 }], dry_run: false, tasdiq: true })).content[0].text);
     expect(r.natija.narxsiz_soni).toBeUndefined();
     expect(r.ogohlantirishlar.join(' ')).not.toMatch(/narxsiz/);
   });
@@ -208,7 +208,7 @@ describe('fakt_qamrov', () => {
           : sql.includes('from public.t2_qator_holat') ? HOLAT
             : sql.includes('proargnames') ? [FAKT_TAVSIF]
               : sql.includes('"t2_fakt_yoz_v2"(') ? [{ t2_fakt_yoz_v2: { ok: true, akt_id: 31 } }] : []));
-    const j = await toolChaqir(faktQamrov, mu, { obyekt_id: 900, qamrov_id: 1, foiz: 50, sana: '2026-10-26' });
+    const j = await toolChaqir(faktQamrov, mu, { obyekt_id: 900, qamrov_id: 1, foiz: 50, sana: '2026-10-26', dry_run: false, tasdiq: true });
     expect(j.isError, j.content[0].text).toBeFalsy();
     const r = JSON.parse(j.content[0].text);
     expect(r.natija.yozildi).toBe(true);

@@ -1,0 +1,2062 @@
+{
+ "Rahbariyat va boshqaruv": {
+  "ru": "Руководство и управление",
+  "en": "Management"
+ },
+ "Muhandis-texnik xodimlar (MTX)": {
+  "ru": "ИТР (инженерно-технические работники)",
+  "en": "Engineers and technical staff"
+ },
+ "Loyihalash va izlanish": {
+  "ru": "Проектирование и изыскания",
+  "en": "Design and surveys"
+ },
+ "Nazorat, sifat va xavfsizlik": {
+  "ru": "Контроль, качество и безопасность",
+  "en": "Supervision, quality and safety"
+ },
+ "Ishchilar: asosiy qurilish": {
+  "ru": "Рабочие: основное строительство",
+  "en": "Trades: main construction"
+ },
+ "Ishchilar: pardozlash": {
+  "ru": "Рабочие: отделка",
+  "en": "Trades: finishing"
+ },
+ "Ishchilar: muhandislik tarmoqlari": {
+  "ru": "Рабочие: инженерные сети",
+  "en": "Trades: building services"
+ },
+ "Ishchilar: yo‘l, obodonlashtirish": {
+  "ru": "Рабочие: дороги и благоустройство",
+  "en": "Trades: roads and landscaping"
+ },
+ "Texnika operatorlari va mashinistlar": {
+  "ru": "Операторы и машинисты",
+  "en": "Equipment operators"
+ },
+ "Haydovchilar": {
+  "ru": "Водители",
+  "en": "Drivers"
+ },
+ "Yordamchi va xizmat xodimlari": {
+  "ru": "Вспомогательный и обслуживающий персонал",
+  "en": "Support and service staff"
+ },
+ "Idora va ta‘minot": {
+  "ru": "Офис и снабжение",
+  "en": "Office and supply"
+ },
+ "Rahbar (direktor)": {
+  "ru": "Руководитель (директор)",
+  "en": "Director"
+ },
+ "Direktor o‘rinbosari": {
+  "ru": "Заместитель директора",
+  "en": "Deputy director"
+ },
+ "Ishlab chiqarish direktori": {
+  "ru": "Директор по производству",
+  "en": "Production director"
+ },
+ "Texnik direktor": {
+  "ru": "Технический директор",
+  "en": "Technical director"
+ },
+ "Tijorat direktori": {
+  "ru": "Коммерческий директор",
+  "en": "Commercial director"
+ },
+ "Moliya direktori": {
+  "ru": "Финансовый директор",
+  "en": "Finance director"
+ },
+ "Loyiha rahbari (menejer)": {
+  "ru": "Руководитель проекта",
+  "en": "Project manager"
+ },
+ "Obyekt boshlig‘i": {
+  "ru": "Начальник объекта",
+  "en": "Site manager"
+ },
+ "Uchastka boshlig‘i": {
+  "ru": "Начальник участка",
+  "en": "Section head"
+ },
+ "Prorab (ish yurituvchi)": {
+  "ru": "Прораб",
+  "en": "Site foreman"
+ },
+ "Katta prorab": {
+  "ru": "Старший прораб",
+  "en": "Senior site foreman"
+ },
+ "Brigadir": {
+  "ru": "Бригадир",
+  "en": "Gang leader"
+ },
+ "Usta": {
+  "ru": "Мастер",
+  "en": "Site master"
+ },
+ "Smena ustasi": {
+  "ru": "Сменный мастер",
+  "en": "Shift master"
+ },
+ "Bo‘lim boshlig‘i": {
+  "ru": "Начальник отдела",
+  "en": "Department head"
+ },
+ "Bosh muhandis": {
+  "ru": "Главный инженер",
+  "en": "Chief engineer"
+ },
+ "Bosh mexanik": {
+  "ru": "Главный механик",
+  "en": "Chief mechanic"
+ },
+ "Bosh energetik": {
+  "ru": "Главный энергетик",
+  "en": "Chief power engineer"
+ },
+ "Bosh hisobchi": {
+  "ru": "Главный бухгалтер",
+  "en": "Chief accountant"
+ },
+ "Bosh geodezist": {
+  "ru": "Главный геодезист",
+  "en": "Chief surveyor"
+ },
+ "Bosh texnolog": {
+  "ru": "Главный технолог",
+  "en": "Chief technologist"
+ },
+ "Muhandis": {
+  "ru": "Инженер",
+  "en": "Engineer"
+ },
+ "Qurilish muhandisi": {
+  "ru": "Инженер-строитель",
+  "en": "Civil engineer"
+ },
+ "PTO muhandisi": {
+  "ru": "Инженер ПТО",
+  "en": "Production-technical engineer"
+ },
+ "PTO boshlig‘i": {
+  "ru": "Начальник ПТО",
+  "en": "Head of PTO"
+ },
+ "Smetachi (smeta muhandisi)": {
+  "ru": "Сметчик (инженер-сметчик)",
+  "en": "Estimator"
+ },
+ "Katta smetachi": {
+  "ru": "Ведущий сметчик",
+  "en": "Senior estimator"
+ },
+ "Geodezist (marksheyder)": {
+  "ru": "Геодезист",
+  "en": "Surveyor"
+ },
+ "Reja-grafik muhandisi (planovik)": {
+  "ru": "Инженер-плановик",
+  "en": "Scheduler / planning engineer"
+ },
+ "Montaj muhandisi": {
+  "ru": "Инженер по монтажу",
+  "en": "Erection engineer"
+ },
+ "Texnolog": {
+  "ru": "Технолог",
+  "en": "Technologist"
+ },
+ "Beton texnologi": {
+  "ru": "Технолог бетонного производства",
+  "en": "Concrete technologist"
+ },
+ "Mexanik": {
+  "ru": "Механик",
+  "en": "Mechanic (fleet)"
+ },
+ "Kolonna mexanigi (avtopark)": {
+  "ru": "Механик колонны",
+  "en": "Fleet mechanic"
+ },
+ "Energetik (elektr xo‘jaligi)": {
+  "ru": "Энергетик",
+  "en": "Power engineer"
+ },
+ "Elektr muhandisi": {
+  "ru": "Инженер-электрик",
+  "en": "Electrical engineer"
+ },
+ "Santexnika (VK) muhandisi": {
+  "ru": "Инженер ВК",
+  "en": "Plumbing engineer"
+ },
+ "Isitish-shamollatish (OV) muhandisi": {
+  "ru": "Инженер ОВиК",
+  "en": "HVAC engineer"
+ },
+ "Kuchsiz tok (SS) muhandisi": {
+  "ru": "Инженер слаботочных систем",
+  "en": "Low-voltage systems engineer"
+ },
+ "Avtomatlashtirish (KIPiA) muhandisi": {
+  "ru": "Инженер КИПиА",
+  "en": "Instrumentation and automation engineer"
+ },
+ "Gaz ta‘minoti muhandisi": {
+  "ru": "Инженер по газоснабжению",
+  "en": "Gas supply engineer"
+ },
+ "BIM-menejer": {
+  "ru": "BIM-менеджер",
+  "en": "BIM manager"
+ },
+ "BIM-modellovchi": {
+  "ru": "BIM-моделлер",
+  "en": "BIM modeller"
+ },
+ "Tender mutaxassisi": {
+  "ru": "Специалист по тендерам",
+  "en": "Tender specialist"
+ },
+ "Shartnoma va da‘vo muhandisi": {
+  "ru": "Инженер по договорам и претензиям",
+  "en": "Contracts and claims engineer"
+ },
+ "Ekspert": {
+  "ru": "Эксперт",
+  "en": "Expert"
+ },
+ "Beton zavodi muhandisi": {
+  "ru": "Инженер бетонного завода",
+  "en": "Batching plant engineer"
+ },
+ "Asbob-uskunalar muhandisi": {
+  "ru": "Инженер по оборудованию",
+  "en": "Equipment engineer"
+ },
+ "Loyihachi": {
+  "ru": "Проектировщик",
+  "en": "Designer"
+ },
+ "Bosh loyiha muhandisi (GIP)": {
+  "ru": "Главный инженер проекта (ГИП)",
+  "en": "Chief project engineer"
+ },
+ "Bosh arxitektor loyihalari (GAP)": {
+  "ru": "Главный архитектор проекта (ГАП)",
+  "en": "Chief project architect"
+ },
+ "Arxitektor": {
+  "ru": "Архитектор",
+  "en": "Architect"
+ },
+ "Konstruktor (KJ/KM)": {
+  "ru": "Конструктор (КР/КЖ/КМ)",
+  "en": "Structural designer"
+ },
+ "Elektr bo‘limi loyihachisi": {
+  "ru": "Проектировщик электроснабжения",
+  "en": "Electrical designer"
+ },
+ "Suv va kanalizatsiya loyihachisi (VK)": {
+  "ru": "Проектировщик ВК",
+  "en": "Plumbing designer"
+ },
+ "Isitish va shamollatish loyihachisi (OV)": {
+  "ru": "Проектировщик ОВиК",
+  "en": "HVAC designer"
+ },
+ "Gaz ta‘minoti loyihachisi": {
+  "ru": "Проектировщик газоснабжения",
+  "en": "Gas designer"
+ },
+ "Kuchsiz tok loyihachisi": {
+  "ru": "Проектировщик слаботочных систем",
+  "en": "Low-voltage designer"
+ },
+ "Texnologik loyihachi": {
+  "ru": "Инженер-технолог проекта",
+  "en": "Process designer"
+ },
+ "Bosh reja va transport loyihachisi": {
+  "ru": "Проектировщик генплана и транспорта",
+  "en": "Masterplan and transport designer"
+ },
+ "Avtomobil yo‘llari loyihachisi": {
+  "ru": "Проектировщик автомобильных дорог",
+  "en": "Road designer"
+ },
+ "QTT (POS) loyihachisi": {
+  "ru": "Проектировщик ПОС/ППР",
+  "en": "Construction organisation designer"
+ },
+ "Smeta hujjatlari loyihachisi": {
+  "ru": "Проектировщик сметной документации",
+  "en": "Estimating designer"
+ },
+ "Interyer dizayneri": {
+  "ru": "Дизайнер интерьера",
+  "en": "Interior designer"
+ },
+ "Landshaft dizayneri": {
+  "ru": "Ландшафтный дизайнер",
+  "en": "Landscape designer"
+ },
+ "Chizmachi (CAD operatori)": {
+  "ru": "Чертёжник (оператор CAD)",
+  "en": "Draughtsperson"
+ },
+ "Muhandis-geolog": {
+  "ru": "Инженер-геолог",
+  "en": "Geotechnical engineer"
+ },
+ "Gidrogeolog": {
+  "ru": "Гидрогеолог",
+  "en": "Hydrogeologist"
+ },
+ "Muhandislik-geodezik izlanish mutaxassisi": {
+  "ru": "Специалист инженерно-геодезических изысканий",
+  "en": "Survey specialist"
+ },
+ "Ekolog": {
+  "ru": "Эколог",
+  "en": "Environmental specialist"
+ },
+ "Texnik nazoratchi (buyurtmachi)": {
+  "ru": "Технический надзор (заказчика)",
+  "en": "Technical supervisor (client)"
+ },
+ "Mualliflik nazorati muhandisi": {
+  "ru": "Инженер авторского надзора",
+  "en": "Author supervision engineer"
+ },
+ "Inspektor": {
+  "ru": "Инспектор",
+  "en": "Inspector"
+ },
+ "Arxitektura-qurilish nazorati inspektori": {
+  "ru": "Инспектор архитектурно-строительного контроля",
+  "en": "Building control inspector"
+ },
+ "Sifat nazorati muhandisi (QA/QC)": {
+  "ru": "Инженер по качеству (QA/QC)",
+  "en": "QA/QC engineer"
+ },
+ "Sifat nazoratchisi": {
+  "ru": "Контролёр качества",
+  "en": "Quality controller"
+ },
+ "Mehnat muhofazasi va xavfsizlik muhandisi (HSE)": {
+  "ru": "Инженер по охране труда и ТБ (HSE)",
+  "en": "HSE engineer"
+ },
+ "Yong‘in xavfsizligi mutaxassisi": {
+  "ru": "Специалист по пожарной безопасности",
+  "en": "Fire safety officer"
+ },
+ "Ekologik nazorat mutaxassisi": {
+  "ru": "Специалист по экологическому контролю",
+  "en": "Environmental compliance officer"
+ },
+ "Laborant": {
+  "ru": "Лаборант",
+  "en": "Laboratory technician"
+ },
+ "Qurilish laboratoriyasi boshlig‘i": {
+  "ru": "Начальник строительной лаборатории",
+  "en": "Laboratory head"
+ },
+ "Grunt laboranti": {
+  "ru": "Лаборант по грунтам",
+  "en": "Soil lab technician"
+ },
+ "Beton laboranti": {
+  "ru": "Лаборант по бетону",
+  "en": "Concrete lab technician"
+ },
+ "Asfalt-beton laboranti": {
+  "ru": "Лаборант по асфальтобетону",
+  "en": "Asphalt lab technician"
+ },
+ "Payvand choklarini nazorat qiluvchi (defektoskopist)": {
+  "ru": "Дефектоскопист",
+  "en": "NDT inspector"
+ },
+ "Ichki auditor": {
+  "ru": "Внутренний аудитор",
+  "en": "Internal auditor"
+ },
+ "G‘isht teruvchi (g‘ishtchi)": {
+  "ru": "Каменщик",
+  "en": "Bricklayer"
+ },
+ "Tosh teruvchi": {
+  "ru": "Каменщик по камню",
+  "en": "Stonemason"
+ },
+ "Betonchi (beton ishchisi)": {
+  "ru": "Бетонщик",
+  "en": "Concrete worker"
+ },
+ "Beton pol (styazhka) ustasi": {
+  "ru": "Мастер по бетонным полам и стяжке",
+  "en": "Screed / floor slab finisher"
+ },
+ "Armaturachi (armatura bog‘lovchi)": {
+  "ru": "Арматурщик",
+  "en": "Rebar fixer"
+ },
+ "Opalubkachi": {
+  "ru": "Опалубщик",
+  "en": "Formworker"
+ },
+ "Payvandchi": {
+  "ru": "Сварщик",
+  "en": "Welder"
+ },
+ "Elektr yoyli payvandchi (qo‘lda)": {
+  "ru": "Электросварщик ручной сварки",
+  "en": "Manual arc welder (MMA)"
+ },
+ "Gaz payvandchisi": {
+  "ru": "Газосварщик",
+  "en": "Gas welder"
+ },
+ "Yarim avtomat payvandchi (MIG/MAG)": {
+  "ru": "Сварщик полуавтоматической сварки",
+  "en": "Semi-automatic welder (MIG/MAG)"
+ },
+ "Argon payvandchisi (TIG)": {
+  "ru": "Сварщик аргонодуговой сварки",
+  "en": "TIG welder"
+ },
+ "Quvur payvandchisi": {
+  "ru": "Сварщик трубопроводов",
+  "en": "Pipe welder"
+ },
+ "Polietilen quvur payvandchisi": {
+  "ru": "Сварщик полиэтиленовых труб",
+  "en": "PE pipe fusion welder"
+ },
+ "Gaz bilan kesuvchi": {
+  "ru": "Газорезчик",
+  "en": "Gas cutter"
+ },
+ "Metall konstruksiya montajchisi": {
+  "ru": "Монтажник стальных конструкций",
+  "en": "Steel erector"
+ },
+ "Temirbeton konstruksiya montajchisi": {
+  "ru": "Монтажник железобетонных конструкций",
+  "en": "Precast concrete erector"
+ },
+ "Balandlikda ishlovchi montajchi": {
+  "ru": "Монтажник-высотник",
+  "en": "High-rise rigger / steel fixer"
+ },
+ "Sendvich-panel montajchisi": {
+  "ru": "Монтажник сэндвич-панелей",
+  "en": "Sandwich panel installer"
+ },
+ "Yengil po‘lat konstruksiya (LSTK) montajchisi": {
+  "ru": "Монтажник ЛСТК",
+  "en": "Light steel frame installer"
+ },
+ "Stropalchi (yuk ilgichi)": {
+  "ru": "Стропальщик",
+  "en": "Rigger / slinger"
+ },
+ "Signalchi (kran signalchisi)": {
+  "ru": "Сигнальщик (такелажник)",
+  "en": "Banksman / signaller"
+ },
+ "Iskala yig‘uvchi (iskalachi)": {
+  "ru": "Монтажник строительных лесов",
+  "en": "Scaffolder"
+ },
+ "Duradgor (qurilish)": {
+  "ru": "Плотник",
+  "en": "Carpenter"
+ },
+ "Stolyar (mebel, eshik-deraza)": {
+  "ru": "Столяр",
+  "en": "Joiner"
+ },
+ "Tom yopuvchi": {
+  "ru": "Кровельщик",
+  "en": "Roofer"
+ },
+ "Metall tom (profnastil) yopuvchi": {
+  "ru": "Кровельщик по металлу",
+  "en": "Metal roofer"
+ },
+ "Yumshoq tom (bitum, membrana) yopuvchi": {
+  "ru": "Кровельщик по рулонным и мембранным кровлям",
+  "en": "Membrane / flat roofer"
+ },
+ "Gidroizolyatsiyachi": {
+  "ru": "Гидроизолировщик",
+  "en": "Waterproofer"
+ },
+ "Issiqlik izolyatsiyachisi": {
+  "ru": "Изолировщик",
+  "en": "Insulation installer"
+ },
+ "Gazobeton va blok teruvchi": {
+  "ru": "Каменщик блочной кладки",
+  "en": "Block layer"
+ },
+ "Pechkachi (o‘choq, kamin)": {
+  "ru": "Печник",
+  "en": "Stove / fireplace builder"
+ },
+ "Buzish va demontaj ishchisi": {
+  "ru": "Рабочий по демонтажу",
+  "en": "Demolition worker"
+ },
+ "Qo‘lda qazuvchi (zemlekop)": {
+  "ru": "Землекоп",
+  "en": "Excavation labourer"
+ },
+ "Svay ishchisi": {
+  "ru": "Свайщик",
+  "en": "Piling hand"
+ },
+ "Burg‘ulovchi": {
+  "ru": "Бурильщик",
+  "en": "Driller"
+ },
+ "Tunnel va shaxta ishchisi (prokhodchik)": {
+  "ru": "Проходчик",
+  "en": "Tunneller"
+ },
+ "Quduq qazuvchi": {
+  "ru": "Копщик колодцев",
+  "en": "Well digger"
+ },
+ "Sanoat alpinisti": {
+  "ru": "Промышленный альпинист",
+  "en": "Rope-access technician"
+ },
+ "Olmos bilan kesuvchi va burg‘ulovchi": {
+  "ru": "Резчик и бурильщик алмазным инструментом",
+  "en": "Diamond cutting and coring operator"
+ },
+ "Lift montajchisi": {
+  "ru": "Монтажник лифтов",
+  "en": "Lift installer"
+ },
+ "Chilangar (slesar)": {
+  "ru": "Слесарь",
+  "en": "Fitter / locksmith"
+ },
+ "Qurilish-montaj chilangari": {
+  "ru": "Слесарь-строитель",
+  "en": "Construction fitter"
+ },
+ "Tokar": {
+  "ru": "Токарь",
+  "en": "Lathe operator"
+ },
+ "Temirchi (kovka)": {
+  "ru": "Кузнец",
+  "en": "Blacksmith"
+ },
+ "Suvoqchi (shtukatur)": {
+  "ru": "Штукатур",
+  "en": "Plasterer"
+ },
+ "Mashina suvoqchisi": {
+  "ru": "Штукатур-машинист",
+  "en": "Machine plasterer"
+ },
+ "Shpatlyovkachi": {
+  "ru": "Шпаклёвщик",
+  "en": "Skim plasterer"
+ },
+ "Plitkachi (kafel yotqizuvchi)": {
+  "ru": "Плиточник",
+  "en": "Tiler"
+ },
+ "Bo‘yoqchi (malyar)": {
+  "ru": "Маляр",
+  "en": "Painter"
+ },
+ "Bo‘yoq purkovchi (apparat bilan)": {
+  "ru": "Маляр-распылитель",
+  "en": "Spray painter"
+ },
+ "Gipsokartonchi": {
+  "ru": "Монтажник гипсокартона",
+  "en": "Drywall installer"
+ },
+ "Osma shift montajchisi": {
+  "ru": "Монтажник подвесных потолков",
+  "en": "Suspended ceiling installer"
+ },
+ "Oboychi (qog‘oz yopishtiruvchi)": {
+  "ru": "Обойщик",
+  "en": "Wallpaper hanger"
+ },
+ "Pol yotqizuvchi (parket, laminat, linoleum)": {
+  "ru": "Облицовщик полов",
+  "en": "Floor layer"
+ },
+ "Parketchi": {
+  "ru": "Паркетчик",
+  "en": "Parquet layer"
+ },
+ "Shishachi (oyna o‘rnatuvchi)": {
+  "ru": "Стекольщик",
+  "en": "Glazier"
+ },
+ "Deraza va eshik montajchisi": {
+  "ru": "Монтажник окон и дверей",
+  "en": "Window and door installer"
+ },
+ "Fasad ishchisi (shamollatiladigan fasad)": {
+  "ru": "Фасадчик",
+  "en": "Facade installer"
+ },
+ "Fasad suvoqchisi (ho‘l fasad, issiqlik)": {
+  "ru": "Фасадчик мокрого фасада",
+  "en": "ETICS / render facade worker"
+ },
+ "Dekorativ pardozchi (lepnina, dekor)": {
+  "ru": "Декоратор-лепщик",
+  "en": "Decorative finisher"
+ },
+ "Umumiy pardozchi": {
+  "ru": "Отделочник широкого профиля",
+  "en": "General finisher"
+ },
+ "Tabiiy va sun‘iy tosh bilan qoplovchi": {
+  "ru": "Облицовщик камнем",
+  "en": "Stone cladding installer"
+ },
+ "Mebel montajchisi": {
+  "ru": "Сборщик мебели",
+  "en": "Furniture assembler"
+ },
+ "Santexnik": {
+  "ru": "Сантехник",
+  "en": "Plumber"
+ },
+ "Quvur o‘tkazgich montajchisi": {
+  "ru": "Монтажник трубопроводов",
+  "en": "Pipefitter"
+ },
+ "Tashqi tarmoqlar (suv, kanalizatsiya) montajchisi": {
+  "ru": "Монтажник наружных сетей ВК",
+  "en": "External utilities pipelayer"
+ },
+ "Elektrmontajchi (elektrik)": {
+  "ru": "Электромонтажник",
+  "en": "Electrician"
+ },
+ "Kabel tortuvchi": {
+  "ru": "Кабельщик-монтажник",
+  "en": "Cable installer"
+ },
+ "Kabel muftachisi": {
+  "ru": "Кабельщик-спайщик",
+  "en": "Cable jointer"
+ },
+ "Elektr shit yig‘uvchi": {
+  "ru": "Сборщик электрощитов",
+  "en": "Switchboard assembler"
+ },
+ "Isitish-shamollatish montajchisi": {
+  "ru": "Монтажник систем ОВиК",
+  "en": "HVAC fitter"
+ },
+ "Konditsioner (split) montajchisi": {
+  "ru": "Монтажник кондиционеров",
+  "en": "AC installer"
+ },
+ "Havo kanali montajchisi": {
+  "ru": "Монтажник воздуховодов",
+  "en": "Ductwork installer"
+ },
+ "Gaz tarmoqlari montajchisi": {
+  "ru": "Монтажник газового оборудования",
+  "en": "Gas fitter"
+ },
+ "Kuchsiz tok tarmoqlari montajchisi": {
+  "ru": "Монтажник слаботочных систем",
+  "en": "Low-voltage installer"
+ },
+ "Yong‘in signalizatsiyasi va o‘chirish montajchisi": {
+  "ru": "Монтажник пожарной сигнализации и пожаротушения",
+  "en": "Fire alarm and sprinkler installer"
+ },
+ "Isitish tizimlari (radiator, issiq pol) montajchisi": {
+  "ru": "Монтажник систем отопления",
+  "en": "Heating installer"
+ },
+ "Nasos va qozonxona jihozlari montajchisi": {
+  "ru": "Монтажник насосов и котельного оборудования",
+  "en": "Pump and boiler installer"
+ },
+ "Quvur izolyatsiyachisi": {
+  "ru": "Изолировщик трубопроводов",
+  "en": "Pipe insulator"
+ },
+ "Elektr o‘lchash va sinov (laboratoriya) elektrigi": {
+  "ru": "Электромонтёр-испытатель",
+  "en": "Electrical test technician"
+ },
+ "Asbob-avtomatika (KIPiA) montajchisi": {
+  "ru": "Слесарь КИПиА",
+  "en": "Instrument fitter"
+ },
+ "Yo‘l ishchisi": {
+  "ru": "Дорожный рабочий",
+  "en": "Road worker"
+ },
+ "Asfalt yotqizuvchi": {
+  "ru": "Асфальтировщик",
+  "en": "Asphalt layer"
+ },
+ "Asfalt qo‘lda tekislovchi (greblo)": {
+  "ru": "Асфальтобетонщик (ручной)",
+  "en": "Asphalt raker"
+ },
+ "Trotuar plitka va bruschatka yotqizuvchi": {
+  "ru": "Укладчик тротуарной плитки и брусчатки",
+  "en": "Paver"
+ },
+ "Bordyur o‘rnatuvchi": {
+  "ru": "Бордюрщик",
+  "en": "Kerb layer"
+ },
+ "Yo‘l chiziqlari va belgilari ishchisi": {
+  "ru": "Дорожный разметчик",
+  "en": "Road marking worker"
+ },
+ "Yo‘l belgilari va to‘siq o‘rnatuvchi": {
+  "ru": "Монтажник дорожных знаков и ограждений",
+  "en": "Road sign and barrier installer"
+ },
+ "Temir yo‘l (izli) ishchisi": {
+  "ru": "Монтёр пути",
+  "en": "Track worker"
+ },
+ "Ko‘prik ishchisi": {
+  "ru": "Мостовик",
+  "en": "Bridge worker"
+ },
+ "Obodonlashtirish ishchisi (landshaft)": {
+  "ru": "Рабочий по благоустройству",
+  "en": "Landscaper"
+ },
+ "Bog‘bon": {
+  "ru": "Садовник",
+  "en": "Gardener"
+ },
+ "Maysazor va sug‘orish tizimi ishchisi": {
+  "ru": "Рабочий по газонам и поливу",
+  "en": "Lawn and irrigation worker"
+ },
+ "Daraxt va ko‘chat o‘tqazuvchi": {
+  "ru": "Озеленитель",
+  "en": "Tree planter"
+ },
+ "Melioratsiya va ariq ishchisi": {
+  "ru": "Рабочий мелиоративных работ",
+  "en": "Irrigation canal worker"
+ },
+ "Kran operatori (kranchi)": {
+  "ru": "Машинист крана",
+  "en": "Crane operator"
+ },
+ "Avtokran mashinisti": {
+  "ru": "Машинист автокрана",
+  "en": "Mobile crane operator"
+ },
+ "Minorali kran operatori": {
+  "ru": "Машинист башенного крана",
+  "en": "Tower crane operator"
+ },
+ "Gusenitsali kran operatori": {
+  "ru": "Машинист гусеничного крана",
+  "en": "Crawler crane operator"
+ },
+ "Kran-manipulyator operatori": {
+  "ru": "Машинист крана-манипулятора",
+  "en": "Loader crane operator"
+ },
+ "Ekskavatorchi": {
+  "ru": "Машинист экскаватора",
+  "en": "Excavator operator"
+ },
+ "Mini-ekskavator operatori": {
+  "ru": "Машинист мини-экскаватора",
+  "en": "Mini-excavator operator"
+ },
+ "Buldozerchi": {
+  "ru": "Машинист бульдозера",
+  "en": "Bulldozer operator"
+ },
+ "Yuklagich (pogruzchik) operatori": {
+  "ru": "Машинист погрузчика",
+  "en": "Loader operator"
+ },
+ "Ekskavator-yuklagich operatori": {
+  "ru": "Машинист экскаватора-погрузчика",
+  "en": "Backhoe loader operator"
+ },
+ "Greyderchi": {
+  "ru": "Машинист автогрейдера",
+  "en": "Grader operator"
+ },
+ "Katok (yo‘l g‘ildirak) mashinisti": {
+  "ru": "Машинист катка",
+  "en": "Roller operator"
+ },
+ "Asfalt yotqizgich mashinisti": {
+  "ru": "Машинист асфальтоукладчика",
+  "en": "Paver operator"
+ },
+ "Sovuq frezerlash mashinisti": {
+  "ru": "Машинист дорожной фрезы",
+  "en": "Cold planer operator"
+ },
+ "Skreper mashinisti": {
+  "ru": "Машинист скрепера",
+  "en": "Scraper operator"
+ },
+ "Traktorchi": {
+  "ru": "Тракторист",
+  "en": "Tractor operator"
+ },
+ "Avtobeton nasos operatori": {
+  "ru": "Машинист автобетононасоса",
+  "en": "Concrete pump operator"
+ },
+ "Beton zavodi (BSU) operatori": {
+  "ru": "Оператор бетонного завода",
+  "en": "Batching plant operator"
+ },
+ "Beton aralashtirgich operatori": {
+  "ru": "Машинист бетоносмесителя",
+  "en": "Mixer operator"
+ },
+ "Burg‘ulash qurilmasi mashinisti": {
+  "ru": "Машинист буровой установки",
+  "en": "Drilling rig operator"
+ },
+ "Svay urish qurilmasi mashinisti": {
+  "ru": "Машинист копровой установки",
+  "en": "Piling rig operator"
+ },
+ "Qurilish lifti (yuk-yo‘lovchi) operatori": {
+  "ru": "Машинист строительного подъёмника",
+  "en": "Hoist operator"
+ },
+ "Avtogidropodyomnik (avtovyshka) operatori": {
+  "ru": "Машинист автогидроподъёмника",
+  "en": "Aerial platform operator"
+ },
+ "Teleskopik yuklagich operatori": {
+  "ru": "Машинист телескопического погрузчика",
+  "en": "Telehandler operator"
+ },
+ "Forklift (avtoyuklagich) haydovchisi": {
+  "ru": "Водитель погрузчика",
+  "en": "Forklift operator"
+ },
+ "Kompressor mashinisti": {
+  "ru": "Машинист компрессора",
+  "en": "Compressor operator"
+ },
+ "Dizel elektrostansiya mashinisti": {
+  "ru": "Машинист дизельной электростанции",
+  "en": "Generator operator"
+ },
+ "Qozonxona operatori (kochegar)": {
+  "ru": "Оператор котельной",
+  "en": "Boiler operator"
+ },
+ "Nasos stansiyasi operatori": {
+  "ru": "Оператор насосной станции",
+  "en": "Pump operator"
+ },
+ "Haydovchi": {
+  "ru": "Водитель",
+  "en": "Driver"
+ },
+ "Haydovchi (B toifa, yengil avtomobil)": {
+  "ru": "Водитель категории B (легковой)",
+  "en": "Driver, category B"
+ },
+ "Haydovchi (C toifa, yuk avtomobili)": {
+  "ru": "Водитель категории C (грузовой)",
+  "en": "Driver, category C"
+ },
+ "Haydovchi (CE toifa, tirkamali)": {
+  "ru": "Водитель категории CE (с прицепом)",
+  "en": "Driver, category CE"
+ },
+ "Haydovchi (D toifa, avtobus)": {
+  "ru": "Водитель категории D (автобус)",
+  "en": "Driver, category D"
+ },
+ "Samosval haydovchisi": {
+  "ru": "Водитель самосвала",
+  "en": "Dump truck driver"
+ },
+ "Avtobeton aralashtirgich haydovchisi": {
+  "ru": "Водитель автобетоносмесителя",
+  "en": "Mixer truck driver"
+ },
+ "Bortli yuk avtomobili haydovchisi": {
+  "ru": "Водитель бортового автомобиля",
+  "en": "Flatbed truck driver"
+ },
+ "Fura (tentli tirkama) haydovchisi": {
+  "ru": "Водитель фуры (тягач с полуприцепом)",
+  "en": "Semi-trailer driver"
+ },
+ "Treyler (tral) haydovchisi": {
+  "ru": "Водитель трала",
+  "en": "Low-loader driver"
+ },
+ "Avtotsisterna haydovchisi": {
+  "ru": "Водитель автоцистерны",
+  "en": "Tanker driver"
+ },
+ "Xavfli yuk (ADR) haydovchisi": {
+  "ru": "Водитель опасных грузов (ADR)",
+  "en": "ADR driver"
+ },
+ "Xodimlar avtobusi haydovchisi": {
+  "ru": "Водитель вахтового автобуса",
+  "en": "Crew bus driver"
+ },
+ "Xizmat avtomobili haydovchisi": {
+  "ru": "Водитель служебного автомобиля",
+  "en": "Company car driver"
+ },
+ "Evakuator haydovchisi": {
+  "ru": "Водитель эвакуатора",
+  "en": "Tow truck driver"
+ },
+ "Oddiy ishchi (yordamchi)": {
+  "ru": "Разнорабочий",
+  "en": "General labourer"
+ },
+ "Qurilish ishchisi (umumiy)": {
+  "ru": "Рабочий строительный",
+  "en": "Construction worker"
+ },
+ "Yuk tashuvchi (gruzchik)": {
+  "ru": "Грузчик",
+  "en": "Loader hand"
+ },
+ "Geodezist yordamchisi (reykachi)": {
+  "ru": "Помощник геодезиста (реечник)",
+  "en": "Surveyor assistant / rod person"
+ },
+ "Laborant yordamchisi": {
+  "ru": "Помощник лаборанта",
+  "en": "Lab assistant"
+ },
+ "Payvandchi yordamchisi": {
+  "ru": "Подсобник сварщика",
+  "en": "Welder helper"
+ },
+ "Montajchi yordamchisi": {
+  "ru": "Подсобник монтажника",
+  "en": "Fitter helper"
+ },
+ "Qorovul (qo‘riqchi)": {
+  "ru": "Охранник (сторож)",
+  "en": "Security guard"
+ },
+ "Shlagbaum va kirish nazoratchisi": {
+  "ru": "Контролёр на КПП",
+  "en": "Gate controller"
+ },
+ "Tozalovchi (uborshchik)": {
+  "ru": "Уборщик",
+  "en": "Cleaner"
+ },
+ "Oshpaz (obyekt oshxonasi)": {
+  "ru": "Повар",
+  "en": "Cook"
+ },
+ "Tibbiyot xodimi (obyekt)": {
+  "ru": "Медработник на объекте",
+  "en": "Site medic"
+ },
+ "Turar joy (vagon-uy) mudiri": {
+  "ru": "Комендант вахтового посёлка",
+  "en": "Camp manager"
+ },
+ "Yoqilg‘i quyuvchi (zapravshchik)": {
+  "ru": "Заправщик",
+  "en": "Fuel attendant"
+ },
+ "Avtoelektrik": {
+  "ru": "Автоэлектрик",
+  "en": "Auto electrician"
+ },
+ "Avtoslesar (avto ustasi)": {
+  "ru": "Автослесарь",
+  "en": "Vehicle mechanic"
+ },
+ "Shinomontajchi (balon ustasi)": {
+  "ru": "Шиномонтажник",
+  "en": "Tyre fitter"
+ },
+ "Mashina yuvuvchi": {
+  "ru": "Мойщик машин",
+  "en": "Vehicle washer"
+ },
+ "Buxgalter": {
+  "ru": "Бухгалтер",
+  "en": "Accountant"
+ },
+ "Ish haqi buxgalteri": {
+  "ru": "Бухгалтер по заработной плате",
+  "en": "Payroll accountant"
+ },
+ "Material hisobi buxgalteri": {
+  "ru": "Бухгалтер по учёту материалов",
+  "en": "Materials accountant"
+ },
+ "Asosiy vositalar buxgalteri": {
+  "ru": "Бухгалтер по основным средствам",
+  "en": "Fixed assets accountant"
+ },
+ "Kassir": {
+  "ru": "Кассир",
+  "en": "Cashier"
+ },
+ "Iqtisodchi": {
+  "ru": "Экономист",
+  "en": "Economist"
+ },
+ "Moliyaviy tahlilchi": {
+  "ru": "Финансовый аналитик",
+  "en": "Financial analyst"
+ },
+ "Soliq mutaxassisi": {
+  "ru": "Налоговый специалист",
+  "en": "Tax specialist"
+ },
+ "Auditor": {
+  "ru": "Аудитор",
+  "en": "Auditor"
+ },
+ "Kadrlar bo‘yicha mutaxassis (HR)": {
+  "ru": "Специалист по кадрам (HR)",
+  "en": "HR officer"
+ },
+ "Kadrlar bo‘limi boshlig‘i": {
+  "ru": "Начальник отдела кадров",
+  "en": "HR manager"
+ },
+ "Mehnat me‘yorlash muhandisi": {
+  "ru": "Инженер по нормированию труда",
+  "en": "Labour rating engineer"
+ },
+ "Ta‘minotchi (snabjenets)": {
+  "ru": "Специалист по снабжению",
+  "en": "Procurement / supply officer"
+ },
+ "Ta‘minot bo‘limi boshlig‘i": {
+  "ru": "Начальник отдела снабжения",
+  "en": "Head of supply"
+ },
+ "Xarid menejeri": {
+  "ru": "Менеджер по закупкам",
+  "en": "Purchasing manager"
+ },
+ "Omborchi (skladchi)": {
+  "ru": "Кладовщик",
+  "en": "Storekeeper"
+ },
+ "Ombor mudiri": {
+  "ru": "Заведующий складом",
+  "en": "Warehouse manager"
+ },
+ "Dispetcher": {
+  "ru": "Диспетчер",
+  "en": "Dispatcher"
+ },
+ "Logist": {
+  "ru": "Логист",
+  "en": "Logistician"
+ },
+ "Transport va texnika menejeri": {
+  "ru": "Менеджер по транспорту и технике",
+  "en": "Fleet manager"
+ },
+ "Yurist (yuriskonsult)": {
+  "ru": "Юрист (юрисконсульт)",
+  "en": "Lawyer"
+ },
+ "Shartnoma mutaxassisi": {
+  "ru": "Специалист по договорам",
+  "en": "Contract administrator"
+ },
+ "Sotuv menejeri": {
+  "ru": "Менеджер по продажам",
+  "en": "Sales manager"
+ },
+ "Marketolog": {
+  "ru": "Маркетолог",
+  "en": "Marketer"
+ },
+ "Kotib (kotiba)": {
+  "ru": "Секретарь",
+  "en": "Secretary"
+ },
+ "Ofis menejeri": {
+  "ru": "Офис-менеджер",
+  "en": "Office manager"
+ },
+ "Hujjat aylanishi (devonxona) mutaxassisi": {
+  "ru": "Делопроизводитель",
+  "en": "Records clerk"
+ },
+ "Arxivchi": {
+  "ru": "Архивариус",
+  "en": "Archivist"
+ },
+ "Ma‘lumot kiritish operatori": {
+  "ru": "Оператор ввода данных",
+  "en": "Data entry operator"
+ },
+ "IT-mutaxassis": {
+  "ru": "ИТ-специалист",
+  "en": "IT specialist"
+ },
+ "Tizim administratori": {
+  "ru": "Системный администратор",
+  "en": "System administrator"
+ },
+ "Tarjimon": {
+  "ru": "Переводчик",
+  "en": "Translator"
+ },
+ "Xo‘jalik mudiri (AXCh)": {
+  "ru": "Заведующий хозяйством (АХЧ)",
+  "en": "Facilities manager"
+ },
+ "Foto va video hujjatlashtiruvchi": {
+  "ru": "Фото- и видеофиксация",
+  "en": "Site photographer"
+ },
+ "Yer ishlari texnikasi": {
+  "ru": "Землеройная техника",
+  "en": "Earthmoving"
+ },
+ "Yuk ko‘tarish texnikasi": {
+  "ru": "Подъёмная техника",
+  "en": "Lifting"
+ },
+ "Beton va qorishma texnikasi": {
+  "ru": "Бетонная техника",
+  "en": "Concrete"
+ },
+ "Yo‘l qurilish texnikasi": {
+  "ru": "Дорожная техника",
+  "en": "Road building"
+ },
+ "Transport vositalari": {
+  "ru": "Транспортные средства",
+  "en": "Vehicles"
+ },
+ "Kichik mexanizatsiya": {
+  "ru": "Малая механизация",
+  "en": "Small mechanisation"
+ },
+ "Boshqa": {
+  "ru": "Прочее",
+  "en": "Other"
+ },
+ "Ekskavator": {
+  "ru": "Экскаватор",
+  "en": "Excavator"
+ },
+ "G‘ildirakli ekskavator": {
+  "ru": "Колёсный экскаватор",
+  "en": "Wheeled excavator"
+ },
+ "Zanjirli (gusenitsali) ekskavator": {
+  "ru": "Гусеничный экскаватор",
+  "en": "Crawler excavator"
+ },
+ "Mini-ekskavator": {
+  "ru": "Мини-экскаватор",
+  "en": "Mini excavator"
+ },
+ "Ekskavator-yuklagich (JCB)": {
+  "ru": "Экскаватор-погрузчик",
+  "en": "Backhoe loader"
+ },
+ "Draglayn (uzun strelali ekskavator)": {
+  "ru": "Драглайн",
+  "en": "Dragline / long-reach excavator"
+ },
+ "Buldozer": {
+  "ru": "Бульдозер",
+  "en": "Bulldozer"
+ },
+ "Yengil buldozer": {
+  "ru": "Бульдозер лёгкий",
+  "en": "Light bulldozer"
+ },
+ "Og‘ir buldozer": {
+  "ru": "Бульдозер тяжёлый",
+  "en": "Heavy bulldozer"
+ },
+ "Avtogreyder": {
+  "ru": "Автогрейдер",
+  "en": "Motor grader"
+ },
+ "Skreper": {
+  "ru": "Скрепер",
+  "en": "Scraper"
+ },
+ "Yuklagich (pogruzchik)": {
+  "ru": "Погрузчик",
+  "en": "Wheel loader"
+ },
+ "Frontal g‘ildirakli yuklagich": {
+  "ru": "Фронтальный погрузчик",
+  "en": "Front-end loader"
+ },
+ "Mini-yuklagich (Bobcat)": {
+  "ru": "Мини-погрузчик (Bobcat)",
+  "en": "Skid-steer loader"
+ },
+ "Traktor": {
+  "ru": "Трактор",
+  "en": "Tractor"
+ },
+ "Gusenitsali traktor": {
+  "ru": "Гусеничный трактор",
+  "en": "Crawler tractor"
+ },
+ "Burg‘ulash qurilmasi": {
+  "ru": "Буровая установка",
+  "en": "Drilling rig"
+ },
+ "Svay urish qurilmasi (kopyor)": {
+  "ru": "Копровая установка (сваебой)",
+  "en": "Pile driver"
+ },
+ "Burg‘ulab svay qurish qurilmasi": {
+  "ru": "Буровая установка для свай",
+  "en": "Bored pile rig"
+ },
+ "Vibropogruzhatel (shpunt, svay)": {
+  "ru": "Вибропогружатель",
+  "en": "Vibratory hammer"
+ },
+ "Gidromolot (ekskavatorga)": {
+  "ru": "Гидромолот",
+  "en": "Hydraulic breaker"
+ },
+ "Grunt zichlash katogi (kulachokli)": {
+  "ru": "Грунтовый каток (кулачковый)",
+  "en": "Padfoot soil compactor"
+ },
+ "Transheya qazuvchi (trencher)": {
+  "ru": "Траншеекопатель",
+  "en": "Trencher"
+ },
+ "Gidromonitor (suv bilan yuvish)": {
+  "ru": "Гидромонитор",
+  "en": "Hydromonitor"
+ },
+ "Kran": {
+  "ru": "Кран",
+  "en": "Crane"
+ },
+ "Avtokran 16 t gacha": {
+  "ru": "Автокран до 16 т",
+  "en": "Truck crane up to 16 t"
+ },
+ "Avtokran 25 t": {
+  "ru": "Автокран 25 т",
+  "en": "Truck crane 25 t"
+ },
+ "Avtokran 50 t": {
+  "ru": "Автокран 50 т",
+  "en": "Truck crane 50 t"
+ },
+ "Avtokran 100 t va undan og‘ir": {
+  "ru": "Автокран 100 т и выше",
+  "en": "Truck crane 100 t and above"
+ },
+ "G‘ildirakli (pnevmog‘ildirak) kran": {
+  "ru": "Пневмоколёсный кран",
+  "en": "Wheeled crane"
+ },
+ "Gusenitsali kran": {
+  "ru": "Гусеничный кран",
+  "en": "Crawler crane"
+ },
+ "Minorali (bashnya) kran": {
+  "ru": "Башенный кран",
+  "en": "Tower crane"
+ },
+ "Portal kran": {
+  "ru": "Портальный кран",
+  "en": "Portal / gantry crane"
+ },
+ "Ko‘prikli va kozlovoy kran": {
+  "ru": "Козловой и мостовой кран",
+  "en": "Overhead / gantry crane"
+ },
+ "Kran-manipulyator (yuk mashinasida)": {
+  "ru": "Кран-манипулятор",
+  "en": "Loader crane truck"
+ },
+ "Teleskopik yuklagich": {
+  "ru": "Телескопический погрузчик",
+  "en": "Telehandler"
+ },
+ "Avtogidropodyomnik (avtovyshka)": {
+  "ru": "Автогидроподъёмник (автовышка)",
+  "en": "Aerial platform truck"
+ },
+ "Qaychi podyomnik": {
+  "ru": "Ножничный подъёмник",
+  "en": "Scissor lift"
+ },
+ "Bo‘g‘inli (strelali) podyomnik": {
+  "ru": "Коленчатый подъёмник",
+  "en": "Boom lift"
+ },
+ "Qurilish lifti (yuk-yo‘lovchi)": {
+  "ru": "Строительный подъёмник",
+  "en": "Construction hoist"
+ },
+ "Mini yuk lifti (machta)": {
+  "ru": "Мачтовый подъёмник",
+  "en": "Mast hoist"
+ },
+ "Forklift (avtoyuklagich)": {
+  "ru": "Вилочный погрузчик",
+  "en": "Forklift"
+ },
+ "Tal va lebyodka": {
+  "ru": "Таль и лебёдка",
+  "en": "Hoist and winch"
+ },
+ "Gidravlik domkrat va ko‘targich": {
+  "ru": "Гидравлический домкрат",
+  "en": "Hydraulic jack"
+ },
+ "Osma lyulka (fasad ishlari)": {
+  "ru": "Строительная люлька",
+  "en": "Suspended access cradle"
+ },
+ "Avtobeton aralashtirgich (mikser)": {
+  "ru": "Автобетоносмеситель",
+  "en": "Concrete mixer truck"
+ },
+ "Avtobeton aralashtirgich 6 m³ gacha": {
+  "ru": "Автобетоносмеситель до 6 м³",
+  "en": "Mixer truck up to 6 m3"
+ },
+ "Avtobeton aralashtirgich 7–9 m³": {
+  "ru": "Автобетоносмеситель 7–9 м³",
+  "en": "Mixer truck 7–9 m3"
+ },
+ "Avtobeton aralashtirgich 10–12 m³": {
+  "ru": "Автобетоносмеситель 10–12 м³",
+  "en": "Mixer truck 10–12 m3"
+ },
+ "Avtobetonnasos (strelali)": {
+  "ru": "Автобетононасос (со стрелой)",
+  "en": "Truck-mounted concrete pump"
+ },
+ "Statsionar beton nasos": {
+  "ru": "Стационарный бетононасос",
+  "en": "Stationary concrete pump"
+ },
+ "Beton zavodi (BSU)": {
+  "ru": "Бетонный завод (БСУ)",
+  "en": "Batching plant"
+ },
+ "Qorishma tuguni (RBU)": {
+  "ru": "Растворный узел (РБУ)",
+  "en": "Mortar plant"
+ },
+ "Beton aralashtirgich (qurilish maydonida)": {
+  "ru": "Бетоносмеситель",
+  "en": "Site concrete mixer"
+ },
+ "Suvoq va qorishma nasosi (stansiya)": {
+  "ru": "Штукатурная станция",
+  "en": "Plastering machine"
+ },
+ "Beton yotqizgich (slipform)": {
+  "ru": "Бетоноукладчик",
+  "en": "Slipform paver"
+ },
+ "Beton va asfalt kesuvchi (shov kesgich)": {
+  "ru": "Нарезчик швов",
+  "en": "Concrete saw"
+ },
+ "Beton silliqlash mashinasi (vertolyot)": {
+  "ru": "Затирочная машина",
+  "en": "Power trowel"
+ },
+ "Beton bunker (badya) va kran bilan tashish": {
+  "ru": "Бадья для бетона",
+  "en": "Concrete skip"
+ },
+ "Asfalt yotqizgich (ukladchik)": {
+  "ru": "Асфальтоукладчик",
+  "en": "Asphalt paver"
+ },
+ "Silliq barabanli katok": {
+  "ru": "Каток гладковальцовый",
+  "en": "Smooth drum roller"
+ },
+ "Tebranma katok": {
+  "ru": "Каток вибрационный",
+  "en": "Vibratory roller"
+ },
+ "Pnevmog‘ildirakli katok": {
+  "ru": "Каток пневмоколёсный",
+  "en": "Pneumatic tyre roller"
+ },
+ "Qo‘lda boshqariladigan kichik katok": {
+  "ru": "Ручной каток",
+  "en": "Walk-behind roller"
+ },
+ "Yo‘l frezasi (sovuq frezerlash)": {
+  "ru": "Дорожная фреза",
+  "en": "Cold planer"
+ },
+ "Bitum purkagich (avtogudronator)": {
+  "ru": "Автогудронатор",
+  "en": "Bitumen sprayer"
+ },
+ "Shag‘al sochgich": {
+  "ru": "Щебнераспределитель",
+  "en": "Chip spreader"
+ },
+ "Asfalt-beton zavodi (ABZ)": {
+  "ru": "Асфальтобетонный завод (АБЗ)",
+  "en": "Asphalt plant"
+ },
+ "Bitum eritgich qozon": {
+  "ru": "Битумный котёл",
+  "en": "Bitumen boiler"
+ },
+ "Yo‘l chiziqlari chizish mashinasi": {
+  "ru": "Маркировочная машина",
+  "en": "Road marking machine"
+ },
+ "Ko‘cha supuruvchi mashina": {
+  "ru": "Подметально-уборочная машина",
+  "en": "Street sweeper"
+ },
+ "Suv sepish (polivomoyka) mashinasi": {
+  "ru": "Поливомоечная машина",
+  "en": "Water sprinkler truck"
+ },
+ "Qor tozalash texnikasi": {
+  "ru": "Снегоуборочная техника",
+  "en": "Snow removal equipment"
+ },
+ "Shag‘al maydalash qurilmasi (drobilka)": {
+  "ru": "Дробильная установка",
+  "en": "Crushing plant"
+ },
+ "Elash (grohot) qurilmasi": {
+  "ru": "Грохот",
+  "en": "Screening plant"
+ },
+ "Yuk avtomobili": {
+  "ru": "Грузовой автомобиль",
+  "en": "Truck"
+ },
+ "Pikap va kichik yuk (≈1 t gacha)": {
+  "ru": "Пикап и малотоннажный (до ~1 т)",
+  "en": "Pickup / small van (≈1 t)"
+ },
+ "Yengil yuk (≈1,5 t, Gazel)": {
+  "ru": "Малотоннажный грузовик (≈1,5 т)",
+  "en": "Light truck (≈1.5 t)"
+ },
+ "Kichik yuk mashinasi (≈3 t)": {
+  "ru": "Грузовик (≈3 т)",
+  "en": "Small truck (≈3 t)"
+ },
+ "Bortli yuk avtomobili ≈5 t": {
+  "ru": "Бортовой автомобиль ≈5 т",
+  "en": "Flatbed truck ≈5 t"
+ },
+ "Bortli yuk avtomobili ≈10 t": {
+  "ru": "Бортовой автомобиль ≈10 т",
+  "en": "Flatbed truck ≈10 t"
+ },
+ "Bortli yuk avtomobili ≈20 t (3 o‘qli)": {
+  "ru": "Бортовой автомобиль ≈20 т (3-осный)",
+  "en": "Flatbed truck ≈20 t (3-axle)"
+ },
+ "Samosval": {
+  "ru": "Самосвал",
+  "en": "Dump truck"
+ },
+ "Samosval ≈5 t": {
+  "ru": "Самосвал ≈5 т",
+  "en": "Dump truck ≈5 t"
+ },
+ "Samosval ≈10 t": {
+  "ru": "Самосвал ≈10 т",
+  "en": "Dump truck ≈10 t"
+ },
+ "Samosval ≈15 t": {
+  "ru": "Самосвал ≈15 т",
+  "en": "Dump truck ≈15 t"
+ },
+ "Samosval ≈25 t (6×4)": {
+  "ru": "Самосвал ≈25 т (6×4)",
+  "en": "Dump truck ≈25 t (6x4)"
+ },
+ "Karer samosvali ≈40 t va undan og‘ir": {
+  "ru": "Карьерный самосвал ≈40 т и выше",
+  "en": "Off-highway dump truck ≈40 t+"
+ },
+ "Samosval yarim tirkama (tyagach bilan)": {
+  "ru": "Самосвальный полуприцеп с тягачом",
+  "en": "Tipper semi-trailer"
+ },
+ "Tentli fura (≈20 t)": {
+  "ru": "Тентованная фура (≈20 т)",
+  "en": "Curtain-side semi-trailer (≈20 t)"
+ },
+ "Tentli yuk avtomobili ≈5 t": {
+  "ru": "Тентованный грузовик ≈5 т",
+  "en": "Tilt truck ≈5 t"
+ },
+ "Yopiq furgon": {
+  "ru": "Фургон",
+  "en": "Box van"
+ },
+ "Refrijerator": {
+  "ru": "Рефрижератор",
+  "en": "Refrigerated truck"
+ },
+ "Avtotsisterna (suv, yoqilg‘i)": {
+  "ru": "Автоцистерна",
+  "en": "Tanker truck"
+ },
+ "Sement tashuvchi (sementovoz)": {
+  "ru": "Цементовоз",
+  "en": "Cement bulk carrier"
+ },
+ "Sochma yuk tashuvchi (zernovoz, mel)": {
+  "ru": "Самосвал-зерновоз / сыпучие грузы",
+  "en": "Bulk carrier"
+ },
+ "Quvur va uzun yuk tashuvchi (trubovoz)": {
+  "ru": "Трубовоз",
+  "en": "Pipe / long-load carrier"
+ },
+ "Armatura va prokat tashuvchi (≈12 m)": {
+  "ru": "Длинномер (арматура, прокат)",
+  "en": "Long-load truck (rebar, steel)"
+ },
+ "Temirbeton plita tashuvchi (plitovoz)": {
+  "ru": "Плитовоз",
+  "en": "Slab carrier"
+ },
+ "Panel va blok tashuvchi (panelevoz)": {
+  "ru": "Панелевоз",
+  "en": "Panel carrier"
+ },
+ "Treyler (tral, og‘ir texnika tashuvchi)": {
+  "ru": "Трал (низкорамный трейлер)",
+  "en": "Low-loader"
+ },
+ "Konteyner tashuvchi": {
+  "ru": "Контейнеровоз",
+  "en": "Container carrier"
+ },
+ "Evakuator": {
+  "ru": "Эвакуатор",
+  "en": "Tow truck"
+ },
+ "Tirkama (pritsep)": {
+  "ru": "Прицеп",
+  "en": "Trailer"
+ },
+ "Traktor tirkamasi bilan": {
+  "ru": "Трактор с прицепом",
+  "en": "Tractor with trailer"
+ },
+ "Avtobus": {
+  "ru": "Автобус",
+  "en": "Bus"
+ },
+ "Mikroavtobus (xodimlar tashish)": {
+  "ru": "Микроавтобус",
+  "en": "Minibus"
+ },
+ "Yengil avtomobil": {
+  "ru": "Легковой автомобиль",
+  "en": "Passenger car"
+ },
+ "Yo‘ltanlamas (SUV, UAZ)": {
+  "ru": "Внедорожник (УАЗ)",
+  "en": "SUV / 4x4"
+ },
+ "Elektromobil": {
+  "ru": "Электромобиль",
+  "en": "Electric car"
+ },
+ "Metanda yuruvchi avtomobil": {
+  "ru": "Автомобиль на метане",
+  "en": "CNG car"
+ },
+ "Propanda yuruvchi avtomobil": {
+  "ru": "Автомобиль на пропане",
+  "en": "LPG car"
+ },
+ "Mototsikl va skuter": {
+  "ru": "Мотоцикл и скутер",
+  "en": "Motorcycle"
+ },
+ "Kompressor": {
+  "ru": "Компрессор",
+  "en": "Compressor"
+ },
+ "Elektr generator (dizel/benzin)": {
+  "ru": "Электростанция (генератор)",
+  "en": "Generator"
+ },
+ "Payvandlash agregati": {
+  "ru": "Сварочный агрегат",
+  "en": "Welding set"
+ },
+ "Payvandlash apparati (invertor)": {
+  "ru": "Сварочный аппарат (инвертор)",
+  "en": "Welding machine"
+ },
+ "Vibrotrambovka (qurbaqa)": {
+  "ru": "Вибротрамбовка",
+  "en": "Rammer"
+ },
+ "Vibroplita": {
+  "ru": "Виброплита",
+  "en": "Plate compactor"
+ },
+ "Chuqur vibrator (beton uchun)": {
+  "ru": "Глубинный вибратор",
+  "en": "Poker vibrator"
+ },
+ "Yuza vibrator (reyka)": {
+  "ru": "Поверхностный вибратор",
+  "en": "Surface vibrator"
+ },
+ "Suv nasosi (motonasos)": {
+  "ru": "Мотопомпа",
+  "en": "Water pump"
+ },
+ "Drenaj (cho‘kuvchi) nasos": {
+  "ru": "Дренажный насос",
+  "en": "Submersible dewatering pump"
+ },
+ "Vakuum nasos (suv tushirish)": {
+  "ru": "Вакуумная установка водопонижения",
+  "en": "Wellpoint pump"
+ },
+ "Perforator va urma burg‘i": {
+  "ru": "Перфоратор",
+  "en": "Rotary hammer"
+ },
+ "Olmos burg‘ulash qurilmasi (kern)": {
+  "ru": "Установка алмазного бурения",
+  "en": "Core drill"
+ },
+ "Devor kesgich (shtrobo-rez)": {
+  "ru": "Штроборез",
+  "en": "Wall chaser"
+ },
+ "Burchak silliqlash mashinasi (bolgarka)": {
+  "ru": "УШМ (болгарка)",
+  "en": "Angle grinder"
+ },
+ "Elektr arra (disk, zanjirli)": {
+  "ru": "Электропила",
+  "en": "Electric saw"
+ },
+ "Benzin arra (motopila)": {
+  "ru": "Бензопила",
+  "en": "Chainsaw"
+ },
+ "Bo‘yoq purkash apparati (airless)": {
+  "ru": "Окрасочный аппарат",
+  "en": "Airless sprayer"
+ },
+ "Suvoq purkash agregati": {
+  "ru": "Штукатурный агрегат",
+  "en": "Plaster spraying unit"
+ },
+ "Pol silliqlash mashinasi": {
+  "ru": "Шлифовальная машина по бетону",
+  "en": "Floor grinder"
+ },
+ "Issiq havo isitgich (teplogenerator)": {
+  "ru": "Тепловая пушка",
+  "en": "Heat gun / space heater"
+ },
+ "Yoritish minorasi": {
+  "ru": "Осветительная мачта",
+  "en": "Lighting tower"
+ },
+ "Yuqori bosimli yuvish apparati (karcher)": {
+  "ru": "Мойка высокого давления",
+  "en": "Pressure washer"
+ },
+ "Plitka kesgich (stanok)": {
+  "ru": "Плиткорез",
+  "en": "Tile cutter"
+ },
+ "Gaz-kesish apparati": {
+  "ru": "Газорезательный аппарат",
+  "en": "Gas cutting set"
+ },
+ "Qo‘l aravasi va kichik transport (tachka)": {
+  "ru": "Строительная тачка",
+  "en": "Wheelbarrow"
+ },
+ "Boshqa texnika": {
+  "ru": "Прочее",
+  "en": "Other equipment"
+ },
+ "Uzunlik": {
+  "ru": "Длина",
+  "en": "Length"
+ },
+ "Yuza": {
+  "ru": "Площадь",
+  "en": "Area"
+ },
+ "Hajm": {
+  "ru": "Объём",
+  "en": "Volume"
+ },
+ "Massa (og‘irlik)": {
+  "ru": "Масса",
+  "en": "Mass"
+ },
+ "Dona va to‘plam": {
+  "ru": "Штуки и комплекты",
+  "en": "Pieces and sets"
+ },
+ "Qadoq va o‘ram": {
+  "ru": "Упаковка",
+  "en": "Packaging"
+ },
+ "Vaqt": {
+  "ru": "Время",
+  "en": "Time"
+ },
+ "Mehnat va mashina vaqti": {
+  "ru": "Трудозатраты и машинное время",
+  "en": "Labour and machine time"
+ },
+ "Tashish": {
+  "ru": "Перевозки",
+  "en": "Haulage"
+ },
+ "Energiya va quvvat": {
+  "ru": "Энергия и мощность",
+  "en": "Energy and power"
+ },
+ "Millimetr": {
+  "ru": "Миллиметр",
+  "en": "Millimetre"
+ },
+ "Santimetr": {
+  "ru": "Сантиметр",
+  "en": "Centimetre"
+ },
+ "Detsimetr": {
+  "ru": "Дециметр",
+  "en": "Decimetre"
+ },
+ "Metr": {
+  "ru": "Метр",
+  "en": "Metre"
+ },
+ "Kilometr": {
+  "ru": "Километр",
+  "en": "Kilometre"
+ },
+ "Pog‘on metr": {
+  "ru": "Погонный метр",
+  "en": "Linear metre"
+ },
+ "Kvadrat santimetr": {
+  "ru": "Квадратный сантиметр",
+  "en": "Square centimetre"
+ },
+ "Kvadrat detsimetr": {
+  "ru": "Квадратный дециметр",
+  "en": "Square decimetre"
+ },
+ "Kvadrat metr": {
+  "ru": "Квадратный метр",
+  "en": "Square metre"
+ },
+ "Sotix": {
+  "ru": "Сотка",
+  "en": "Sotka (100 m²)"
+ },
+ "Gektar": {
+  "ru": "Гектар",
+  "en": "Hectare"
+ },
+ "Kvadrat kilometr": {
+  "ru": "Квадратный километр",
+  "en": "Square kilometre"
+ },
+ "Kub santimetr": {
+  "ru": "Кубический сантиметр",
+  "en": "Cubic centimetre"
+ },
+ "Millilitr": {
+  "ru": "Миллилитр",
+  "en": "Millilitre"
+ },
+ "Litr": {
+  "ru": "Литр",
+  "en": "Litre"
+ },
+ "Kub metr": {
+  "ru": "Кубический метр",
+  "en": "Cubic metre"
+ },
+ "Gramm": {
+  "ru": "Грамм",
+  "en": "Gram"
+ },
+ "Kilogramm": {
+  "ru": "Килограмм",
+  "en": "Kilogram"
+ },
+ "Sentner (100 kg)": {
+  "ru": "Центнер (100 кг)",
+  "en": "Quintal (100 kg)"
+ },
+ "Tonna": {
+  "ru": "Тонна",
+  "en": "Tonne"
+ },
+ "Dona": {
+  "ru": "Штука",
+  "en": "Piece"
+ },
+ "Juft": {
+  "ru": "Пара",
+  "en": "Pair"
+ },
+ "Komplekt": {
+  "ru": "Комплект",
+  "en": "Set"
+ },
+ "Uzel (tugun)": {
+  "ru": "Узел",
+  "en": "Unit assembly"
+ },
+ "Tizim": {
+  "ru": "Система",
+  "en": "System"
+ },
+ "Nuqta (punkt)": {
+  "ru": "Точка",
+  "en": "Point"
+ },
+ "Shartli birlik": {
+  "ru": "Условная единица",
+  "en": "Conditional unit"
+ },
+ "Ming dona": {
+  "ru": "Тысяча штук",
+  "en": "Thousand pieces"
+ },
+ "Yuz dona": {
+  "ru": "Сто штук",
+  "en": "Hundred pieces"
+ },
+ "Xonadon (kvartira)": {
+  "ru": "Квартира",
+  "en": "Apartment"
+ },
+ "Obyekt": {
+  "ru": "Объект",
+  "en": "Facility"
+ },
+ "Qop": {
+  "ru": "Мешок",
+  "en": "Bag"
+ },
+ "Quti (korobka)": {
+  "ru": "Коробка",
+  "en": "Box"
+ },
+ "Paket (pachka)": {
+  "ru": "Пачка (пакет)",
+  "en": "Pack"
+ },
+ "Rulon": {
+  "ru": "Рулон",
+  "en": "Roll"
+ },
+ "List": {
+  "ru": "Лист",
+  "en": "Sheet"
+ },
+ "Bochka": {
+  "ru": "Бочка",
+  "en": "Barrel"
+ },
+ "Bidon (kanistra)": {
+  "ru": "Канистра",
+  "en": "Jerry can"
+ },
+ "Banka (chelak)": {
+  "ru": "Банка (ведро)",
+  "en": "Tin / bucket"
+ },
+ "Ballon (gaz, bo‘yoq)": {
+  "ru": "Баллон",
+  "en": "Cylinder"
+ },
+ "Patron (montaj ko‘pigi, silikon)": {
+  "ru": "Туба / картридж",
+  "en": "Cartridge"
+ },
+ "Poddon (palet)": {
+  "ru": "Поддон",
+  "en": "Pallet"
+ },
+ "Big-bag (yumshoq konteyner)": {
+  "ru": "Биг-бэг",
+  "en": "Big bag"
+ },
+ "Konteyner": {
+  "ru": "Контейнер",
+  "en": "Container"
+ },
+ "G‘altak (kabel, sim)": {
+  "ru": "Барабан (катушка)",
+  "en": "Drum / reel"
+ },
+ "To‘plam (bog‘lam)": {
+  "ru": "Связка",
+  "en": "Bundle"
+ },
+ "Daqiqa": {
+  "ru": "Минута",
+  "en": "Minute"
+ },
+ "Soat": {
+  "ru": "Час",
+  "en": "Hour"
+ },
+ "Smena": {
+  "ru": "Смена",
+  "en": "Shift"
+ },
+ "Kun": {
+  "ru": "День (сутки)",
+  "en": "Day"
+ },
+ "Hafta": {
+  "ru": "Неделя",
+  "en": "Week"
+ },
+ "Oy": {
+  "ru": "Месяц",
+  "en": "Month"
+ },
+ "Yil": {
+  "ru": "Год",
+  "en": "Year"
+ },
+ "Odam-soat": {
+  "ru": "Человеко-час",
+  "en": "Man-hour"
+ },
+ "Odam-kun": {
+  "ru": "Человеко-день",
+  "en": "Man-day"
+ },
+ "Mashina-soat": {
+  "ru": "Машино-час",
+  "en": "Machine-hour"
+ },
+ "Mashina-smena": {
+  "ru": "Машино-смена",
+  "en": "Machine-shift"
+ },
+ "Mashina-kun": {
+  "ru": "Машино-день",
+  "en": "Machine-day"
+ },
+ "Motosoat": {
+  "ru": "Моточас",
+  "en": "Engine-hour"
+ },
+ "Reys": {
+  "ru": "Рейс",
+  "en": "Trip"
+ },
+ "Tonna-kilometr": {
+  "ru": "Тонно-километр",
+  "en": "Tonne-kilometre"
+ },
+ "Tashilgan tonna": {
+  "ru": "Тонна перевезённого груза",
+  "en": "Tonne hauled"
+ },
+ "Avtomobil-kun": {
+  "ru": "Автомобиле-день",
+  "en": "Vehicle-day"
+ },
+ "Vatt": {
+  "ru": "Ватт",
+  "en": "Watt"
+ },
+ "Kilovatt": {
+  "ru": "Киловатт",
+  "en": "Kilowatt"
+ },
+ "Megavatt": {
+  "ru": "Мегаватт",
+  "en": "Megawatt"
+ },
+ "Kilovatt-soat": {
+  "ru": "Киловатт-час",
+  "en": "Kilowatt-hour"
+ },
+ "Gigakaloriya": {
+  "ru": "Гигакалория",
+  "en": "Gigacalorie"
+ },
+ "Ot kuchi": {
+  "ru": "Лошадиная сила",
+  "en": "Horsepower"
+ }
+}

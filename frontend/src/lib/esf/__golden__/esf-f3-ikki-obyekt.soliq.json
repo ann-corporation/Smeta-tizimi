@@ -1,0 +1,56 @@
+{
+  "FacturaDoc": {
+    "FacturaNo": "F3-2026-11/07",
+    "FacturaDate": "2026-11-30"
+  },
+  "ContractDoc": {
+    "ContractNo": "17-Q",
+    "ContractDate": "2026-03-01"
+  },
+  "SellerTin": "301234567",
+  "BuyerTin": "207654321",
+  "Seller": {
+    "Name": "OOO \"Sinov Qurilish\"",
+    "Account": "20208000123456789001",
+    "BankId": "00440",
+    "Address": "Toshkent sh."
+  },
+  "Buyer": {
+    "Name": "Sinov Direksiya",
+    "Account": "20210000987654321001",
+    "BankId": "00401",
+    "Address": "Navoiy sh."
+  },
+  "ProductList": {
+    "Tin": "301234567",
+    "HasVat": true,
+    "Products": [
+      {
+        "OrdNo": 1,
+        "CatalogCode": "10305001001000000",
+        "Name": "Строительно-монтажные работы: Obyekt A",
+        "MeasureId": "1",
+        "Count": 1,
+        "Summa": 12345678.9,
+        "DeliverySum": 12345678.9,
+        "VatRate": 12,
+        "VatSum": 1481481.47,
+        "DeliverySumWithVat": 13827160.37,
+        "WithoutVat": false
+      },
+      {
+        "OrdNo": 2,
+        "CatalogCode": null,
+        "Name": "Строительно-монтажные работы: Obyekt B",
+        "MeasureId": null,
+        "Count": 1,
+        "Summa": 250000.05,
+        "DeliverySum": 250000.05,
+        "VatRate": 12,
+        "VatSum": 30000.01,
+        "DeliverySumWithVat": 280000.06,
+        "WithoutVat": false
+      }
+    ]
+  }
+}

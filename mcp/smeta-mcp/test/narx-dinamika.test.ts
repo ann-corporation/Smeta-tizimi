@@ -97,7 +97,7 @@ describe('narx_kuzatuv_yoz (yozish)', () => {
   });
   it('dry_run:false — COMMIT; operation_id server RPC ga o\'tadi (idempotent: takror:true qaytadi)', async () => {
     const { mu, h } = mockMuhit(yoz({ ok: true, id: 55, takror: true }));
-    const r = parse(await toolChaqir(narxKuzatuvYoz, mu, { ...kirish, operation_id: UUID, dry_run: false }));
+    const r = parse(await toolChaqir(narxKuzatuvYoz, mu, { ...kirish, operation_id: UUID, dry_run: false, tasdiq: true }));
     expect(r).toMatchObject({ dry_run: false, operation_id: UUID, kuzatuv_id: 55, takror: true });
     const q = ishSorovlari(h.sorovlar).find((s) => s.sql.includes('t2_narx_kuzatuv_yoz_v1'))!;
     expect(q.params.slice(0, 4)).toEqual([2, 7, UUID, 'MAT-1']); expect(q.params[9]).toBe(1200);
@@ -110,7 +110,7 @@ describe('narx_kuzatuv_yoz (yozish)', () => {
     const kalitsiz = mockMuhit(yoz({ ok: true }));
     expect((await toolChaqir(narxKuzatuvYoz, kalitsiz.mu, { ...kirish, kod: undefined, nom: undefined })).isError).toBe(true);
     const nr = mockMuhit((sql) => asos(sql, false) ?? []);
-    const jr = await toolChaqir(narxKuzatuvYoz, nr.mu, { ...kirish, dry_run: false });
+    const jr = await toolChaqir(narxKuzatuvYoz, nr.mu, { ...kirish, dry_run: false, tasdiq: true });
     expect(jr.isError).toBe(true); expect(jr.content[0].text).toContain('narx.write');
     const doira = mockMuhit(yoz({ ok: true, id: 1 })); doira.mu.kompaniyaDoira = [9];
     expect((await toolChaqir(narxKuzatuvYoz, doira.mu, kirish)).isError).toBe(true);
