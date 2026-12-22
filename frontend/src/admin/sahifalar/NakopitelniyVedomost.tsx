@@ -9,6 +9,9 @@ import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { ZanjirChizigi } from '../components/ZanjirChizigi';
+import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
+import { AiSon } from '../../umumiy/ui/AiKorsatkich';
 import { sbT2KompaniyalarOl, yangiOperationId, type T2Kompaniya, type T2Obyekt } from '../../api/supabase';
 import { obyektlarKeshdan, useIxtiyoriyQueryClient } from '../../api/t2-obyektlar-kesh';
 import { sbT2ShartnomaBogOl, sbT2ShartnomalarOl, zakazchikRekvizit, type Shartnoma } from '../../api/t2-shartnoma';
@@ -506,6 +509,10 @@ function Sessiya({ companyId }: { companyId: number }) {
     </>
   );
 
+  /* AI sahifa konteksti: tanlangan oy, rejim (obyekt/shartnoma), qidiruv; «tanlangan oy F2 qoralama» belgisi — sahifa ko'rsatgan shtampdan. */
+  useSahifaKontekst(sahifaHolati({ kalit: 'nakopitelniy', kompaniyaId: companyId, davr: davr || null,
+    filtr: { f3_rejim: f3Rejim, qidiruv }, belgilar: { qoralama_bor: !!davr && !!davrQator && !sertifikat } }));
+
   return (
     <Sahifa sarlavha={t('Nakopitelniy vedomost')} tavsif={t('Tasdiqlangan F2 aktlarining oyma-oy kumulyativ reestri: smeta, fakt va topshirilgan ish bir joyda.')} amallar={amallar}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
@@ -536,7 +543,7 @@ function Sessiya({ companyId }: { companyId: number }) {
               {sertifikat ? t('Tasdiqlangan') : t('Qoralama')}
             </span>
           )}
-          {!!davrlar.length && <span style={{ alignSelf: 'flex-end', marginBottom: 6, fontSize: 12, color: 'var(--text-mute)' }}>{t('Tasdiqlangan oylar: {a} / {b}', { a: tasdiqlanganSoni, b: davrlar.length })}</span>}
+          {!!davrlar.length && <span style={{ alignSelf: 'flex-end', marginBottom: 6, fontSize: 12, color: 'var(--text-mute)' }}><AiSon kalit="nakopitelniy" nom="Nakopitelniy">{t('Tasdiqlangan oylar: {a} / {b}', { a: tasdiqlanganSoni, b: davrlar.length })}</AiSon></span>}
           {qatorlar.length > 0 && (
             <label style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span className="fz-kpi__label">{t('Qidirish')}</span>

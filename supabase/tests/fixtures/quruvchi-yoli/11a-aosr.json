@@ -1,0 +1,30 @@
+{
+  "rpc": "t2_aosr_yoz_v2",
+  "args": {
+    "p_kompaniya_id": 3,
+    "p_obyekt_id": 2,
+    "p_malumot": {
+      "__j": {
+        "tur": "aosr",
+        "raqam": "AOSR-1",
+        "sana": "2026-11-12",
+        "ish_nomi": "Beton quyish",
+        "ish_tavsifi": "poydevor",
+        "boshlanish_sana": "2026-11-10",
+        "tugash_sana": "2026-11-12",
+        "materiallar": "Beton M300",
+        "izoh": "sinov"
+      }
+    },
+    "p_id": null,
+    "p_kutilgan_versiya": null,
+    "p_operation_id": "00000000-0000-4000-8000-649300000038",
+    "p_kim": "actor:4"
+  },
+  "v": {
+    "id": 1,
+    "ok": true,
+    "takror": false,
+    "versiya": 1
+  }
+}

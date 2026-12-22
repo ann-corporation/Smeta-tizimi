@@ -1,0 +1,20 @@
+{
+  "rpc": "t2_tolov_yoz",
+  "args": {
+    "p_shartnoma_id": 1,
+    "p_summa": 10000000,
+    "p_tur": "tolov",
+    "p_sana": "2026-12-01",
+    "p_obyekt_id": 2,
+    "p_izoh": "sinov",
+    "p_operation_id": "00000000-0000-4000-8000-563500000066",
+    "p_kompaniya_id": 3,
+    "p_manba": "sinov",
+    "p_kim": "actor:6"
+  },
+  "v": {
+    "ok": true,
+    "takror": false,
+    "tolov_id": 2
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "rpc": "t2_akt_yarat_v2",
+  "args": {
+    "p_obyekt_id": 2,
+    "p_oy": "2026-10-01",
+    "p_qatorlar": {
+      "__j": [
+        {
+          "qator_id": 20,
+          "certified_quantity": -15,
+          "certified_unit_price": 1000000,
+          "certified_amount": -15000000,
+          "manba_akt_qator_id": 7,
+          "raw_snapshot": {
+            "source": "storno",
+            "stornoOf": 5
+          }
+        }
+      ]
+    },
+    "p_actor_id": 4,
+    "p_raqam": "F2-s",
+    "p_operation_id": "00000000-0000-4000-8000-967000000072",
+    "p_manba": "sinov"
+  },
+  "v": {
+    "ok": false,
+    "code": "STORNO_LINE_INVALID",
+    "xabar": "Storno qatori manba F2 qatoriga mos emas (ishora teskari, hajm manbadan oshmasin, narx manba narxi).",
+    "qatorlar": [
+      {
+        "tartib": 1,
+        "qator_id": 20,
+        "manba_akt_qator_id": 7
+      }
+    ]
+  }
+}

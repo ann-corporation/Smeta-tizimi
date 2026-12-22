@@ -1,0 +1,42 @@
+{
+  "rpc": "t2_fakt_yoz_v2",
+  "args": {
+    "p_obyekt_id": 2,
+    "p_sana": "2026-11-10",
+    "p_qatorlar": {
+      "__j": [
+        {
+          "qator_id": 15,
+          "hajm": 6
+        }
+      ]
+    },
+    "p_actor_id": 5,
+    "p_operation_id": "00000000-0000-4000-8000-963000000033",
+    "p_izoh": "sinov",
+    "p_raqam": null,
+    "p_actor_label": null
+  },
+  "v": {
+    "ok": true,
+    "oy": "2026-11",
+    "tur": "fakt",
+    "izoh": "1 qatorda narx yo'q — JAMI TO'LIQ EMAS.",
+    "jami": null,
+    "sana": "2026-11-10",
+    "holat": "qoralama",
+    "raqam": "F20261110-01",
+    "toliq": false,
+    "akt_id": 1,
+    "takror": false,
+    "narxsiz": 1,
+    "actor_id": 5,
+    "contract": "FAKT_V2",
+    "qator_soni": 1,
+    "revision_id": 1,
+    "entry_policy": "BL_MAT_OB_RS_F2_COPY",
+    "ogohlantirish": null,
+    "minus_juft_soni": 0,
+    "ogohlantirish_soni": 0
+  }
+}

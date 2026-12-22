@@ -7,11 +7,12 @@ import { t } from '../../i18n/til';
 import { jarvisTools } from '../../lib/jarvis/tool-registry';
 import type { SahifaKontekst, SahifaTaklif } from '../../lib/jarvis/sahifa-kontekst';
 
-const HUJJAT_NOMI: Record<string, string> = { f2: 'F2', f3: 'F-3', m29: 'M-29', aosr: 'AOSR', shartnoma: 'Shartnoma', hujjat: 'Hujjat', zayavka: 'Zayavka', reys: 'Reys', smeta: 'Smeta' };
+const HUJJAT_NOMI: Record<string, string> = { f2: 'F2', f3: 'F-3', m29: 'M-29', aosr: 'AOSR', shartnoma: 'Shartnoma', hujjat: 'Hujjat', zayavka: 'Zayavka', reys: 'Reys', smeta: 'Smeta', yuk: 'Yuk' };
 
 /** Ko'rsatkich taklifi faqat manba vositasi foydalanuvchi ruxsatiga mos bo'lsa (server baribir qayta tekshiradi). */
 export function korinadiganTakliflar(ktx: SahifaKontekst, takliflar: readonly SahifaTaklif[], ruxsatlar: readonly string[] | null): SahifaTaklif[] {
   return takliflar.filter((x) => {
+    if (x.vosita && ruxsatlar && !jarvisTools[x.vosita].permissions.every((p) => ruxsatlar.includes(p))) return false;
     if (!x.korsatkich) return true;
     const k = ktx.korsatkichlar.find((y) => y.kalit === x.korsatkich);
     if (!k) return false;
@@ -38,7 +39,7 @@ export function SahifaKontekstQatori({ ktx, obyektNomi, takliflar, sora, band, i
         {korinadi.map((x) => {
           const k = x.korsatkich ? ktx.korsatkichlar.find((y) => y.kalit === x.korsatkich) : undefined;
           const matn = k ? t(x.matn, { nom: t(k.nom) }) : t(x.matn);
-          return <button key={x.tur + (x.korsatkich ?? '')} type="button" disabled={band} data-testid={`jarvis-taklif-${x.tur}`}
+          return <button key={x.tur + (x.korsatkich ?? '') + (x.belgi ?? '')} type="button" disabled={band} data-testid={`jarvis-taklif-${x.tur}`}
             onClick={() => sora(matn, x.korsatkich)}
             className="shrink-0 whitespace-nowrap rounded-full border border-accent/40 px-2.5 py-1 text-xs text-accent hover:bg-accent/10 disabled:opacity-50">{matn}</button>;
         })}

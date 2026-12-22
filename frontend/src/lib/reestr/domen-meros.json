@@ -110,6 +110,7 @@
   "t2_kompaniya_taklif_yarat_v1>t2_tomon_aloqa": "KOMPANIYA-ONBOARDING-20261203: taklif aloqasi t2_tomon_aloqa/shartnoma tomoni qatorini yagona tranzaksiyada (INN, tenant, audit, operation_id) yozadi; tomonlar domeni alohida taklif-qabul RPC si hali yo'q. Egasi qarori: tomonlar domeniga ko'chirish."
  },
  "pul": {
+  "t2_narx_anomaliya_v1": "egasi 2026-12-22: faqat o'qiydi; round(narx,2) bir xil narxlarni guruhlash uchun, pul hisoblamaydi",
   "_t2_bux_kerak_avto": "meros 2026-11-12",
   "_t2_bux_kerak_v2": "meros 2026-11-12",
   "_t2_buyurtma_yarat_ichki": "meros 2026-11-12",

@@ -1,0 +1,130 @@
+{
+  "rpc": "t2_sverka_moslash_v1",
+  "args": {
+    "p_kompaniya_id": 3,
+    "p_actor_id": 6
+  },
+  "v": {
+    "ok": true,
+    "generated_at": "2026-12-22T17:29:32.625+00:00",
+    "shartnomalar": [
+      {
+        "f2": [
+          {
+            "oy": "2026-11-01",
+            "holat": "tasdiqlangan",
+            "raqam": "F2-11",
+            "akt_id": 5,
+            "ustama": {
+              "paket": {
+                "qqs": 0,
+                "soat": {
+                  "chel": 0,
+                  "mash": 0,
+                  "mashinist": 0
+                },
+                "kesim": {
+                  "ob": 0,
+                  "mat": 0,
+                  "chel": 0,
+                  "mash": 0,
+                  "svod": 0,
+                  "nomalum": 0,
+                  "subpudrat": 0,
+                  "ustamasiz": 0
+                },
+                "olchov": "aktlar",
+                "ustama": {
+                  "nds": 0,
+                  "risk": 0,
+                  "strax": 0,
+                  "tr_ob": 0,
+                  "vsego": 0,
+                  "itogo1": 0,
+                  "itogo2": 0,
+                  "itogo3": 0,
+                  "itogo4": 0,
+                  "skl_mk": 0,
+                  "tr_kab": 0,
+                  "tr_mat": 0,
+                  "zag_ob": 0,
+                  "prochie": 0,
+                  "skl_mat": 0
+                },
+                "nk_manba": "sukut",
+                "qqs_foiz": 12,
+                "ustamali": 0,
+                "podval_id": null,
+                "qqs_bilan": 0,
+                "ustamasiz": 0,
+                "qator_soni": 0,
+                "narxsiz_soni": 0,
+                "ustamasiz_qism": 0,
+                "subpudratchilar": [],
+                "yaxlit_qqs_bilan": null
+              },
+              "katsiz": 0,
+              "podval": {
+                "nds": 0,
+                "risk": 0,
+                "strax": 0,
+                "tr_ob": 0,
+                "vsego": 0,
+                "itogo1": 0,
+                "itogo2": 0,
+                "itogo3": 0,
+                "itogo4": 0,
+                "skl_mk": 0,
+                "tr_kab": 0,
+                "tr_mat": 0,
+                "zag_ob": 0,
+                "prochie": 0,
+                "skl_mat": 0
+              },
+              "pryamye": 0,
+              "ustamali": 0,
+              "narxsiz_qator": 0
+            },
+            "obyekt_id": 2,
+            "hujjat_jami": 22560000
+          }
+        ],
+        "f3": [],
+        "id": 1,
+        "raqam": "SH-1",
+        "tolovlar": [
+          {
+            "id": 2,
+            "tur": "tolov",
+            "izoh": "sinov",
+            "sana": "2026-12-01",
+            "manba": null,
+            "summa": 10000000,
+            "versiya": 1,
+            "taqsimot": [],
+            "obyekt_id": 2,
+            "hujjat_raqam": null,
+            "operation_id": "00000000-0000-4000-8000-563500000066"
+          }
+        ],
+        "f2_reestr": [
+          {
+            "id": 1,
+            "oy": "2026-11-01",
+            "lot": null,
+            "qqs": 0,
+            "davr": "Ноябрь 2026",
+            "raqam": "1",
+            "akt_id": 5,
+            "qqssiz": 0,
+            "versiya": 1,
+            "forma3_id": null,
+            "qqs_bilan": 0,
+            "holat_matn": "Активно",
+            "obyekt_ish": "Sinov obyekt"
+          }
+        ]
+      }
+    ]
+  }
+}
