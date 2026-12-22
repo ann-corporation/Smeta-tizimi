@@ -25,13 +25,14 @@ import { UstamaTaqsimot } from '../buxgalteriya/UstamaTaqsimot';
 import { ObyektFoyda } from '../buxgalteriya/ObyektFoyda';
 import { KompaniyaFoyda } from '../buxgalteriya/KompaniyaFoyda';
 import { BankAniq } from '../buxgalteriya/BankAniq';
+import { Eksport } from '../buxgalteriya/Eksport';
 import { Kassa } from '../buxgalteriya/Kassa';
 import { IshHaqi } from '../buxgalteriya/IshHaqi';
 import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-store';
 import { Izoh, XatoQator } from '../buxgalteriya/umumiy';
 import { bugun, bugunOyBoshi, chorakBoshi, kirit, yilBoshi, type Davr } from '../buxgalteriya/yordamchi';
 
-type Tab = 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'os' | 'matsverka' | 'ustama' | 'ishhaqi' | 'obyektfoyda' | 'kompaniyafoyda';
+type Tab = 'hisobkitob' | 'bank' | 'osv' | 'kartochka' | 'nds' | 'jurnal' | 'reja' | 'qoida' | 'davr' | 'hisobot' | 'saldo' | 'tannarx' | 'sverka' | 'bankaniq' | 'kassa' | 'os' | 'matsverka' | 'ustama' | 'ishhaqi' | 'obyektfoyda' | 'kompaniyafoyda' | 'eksport';
 const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['hisobkitob', () => t('Kontragent bilan hisob-kitob'), () => t('Kim bizga qarz, biz kimga qarz — hujjatlargacha, akt-sverka bilan.')],
   ['bank', () => t('Bank va kassa'), () => t('To‘lovlar va bank ko‘chirmasini yuklash.')],
@@ -52,6 +53,7 @@ const TABLAR: Array<[Tab, () => string, () => string]> = [
   ['ustama', () => t('Ustama taqsimoti'), () => t('Ustama (накладные, 2510) xarajatini obyektlarga taqsimlash va tannarxni (9110) ulushli yopish: avval ko‘rik, keyin tasdiqlash.')],
   ['kompaniyafoyda', () => t('Kompaniya foydasi'), () => t('Butun kompaniya foyda/zarari obyektlar bo‘yicha va jami (daftardan), F-3/F-2 bilan tiyinigacha tenglik; natija bir marta hisoblanib saqlanadi.')],
   ['obyektfoyda', () => t('Obyekt foydasi'), () => t('Obyekt foyda/zarari daftardan: daromad, xarajat elementlari, MAT ikki manbadan (A va B) — foyda A va foyda B yonma-yon.')],
+  ['eksport', () => t('Eksport'), () => t('Bank to‘lov topshiriqlari, 1C va QQS reestrlari uchun fayllar: davr, ko‘rik, sverka (выгрузка).')],
   ['saldo', () => t('Boshlang‘ich qoldiq'), () => t('1C dan o‘tish: ОСВ eksportini yuklash, ko‘rik, bitta partiya bilan yozish (начальные остатки).')],
   ['davr', () => t('Davrni yopish'), () => t('Oyni yopish va yopiq oyga yozishni bloklash (закрытие периода).')],
 ];
@@ -230,6 +232,7 @@ export function Buxgalteriya() {
               {tab === 'tannarx' && <Tannarx kid={kid} onOzgardi={ozgardi} tasdiqlaydi={tasdiqlaydi} />}
               {tab === 'os' && <AsosiyVositalar kid={kid} versiya={versiya} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} onOzgardi={ozgardi} />}
               {tab === 'saldo' && <Saldo kid={kid} onOzgardi={ozgardi} tasdiqlaydi={tasdiqlaydi} />}
+              {tab === 'eksport' && <Eksport kid={kid} davr={davr} versiya={versiya} perm={perm} />}
               {tab === 'nds' && <Nds kid={kid} davr={davr} versiya={versiya} yozadi={yozadi} onOzgardi={ozgardi} />}
               {tab === 'jurnal' && <Jurnal kid={kid} davr={davr} versiya={versiya} hisoblar={holat.hisoblar} hisob={jurnalHisob} onHisob={setJurnalHisob} onOzgardi={ozgardi} yozadi={yozadi} />}
               {(tab === 'reja' || tab === 'qoida' || tab === 'davr') && <Sozlama kid={kid} holat={holat} onOzgardi={ozgardi} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} bolim={tab} versiya={versiya} />}
