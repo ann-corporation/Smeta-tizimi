@@ -1,0 +1,6 @@
+{
+  "Qator(lar) #{ids} yangi smeta versiyasi yoki zamena bilan almashtirilgan — F2 faqat faol qatorlarga yoziladi. Shu qatorlarni olib tashlab, zamenasini qo‘shing; qolgan qatorlar o‘zgarmaydi.": {
+    "ru": "Строка(и) #{ids} заменены новой версией сметы или заменой — в Ф-2 попадают только активные строки. Уберите эти строки и добавьте их замену; остальные строки не меняются.",
+    "en": "Line(s) #{ids} were replaced by a new estimate version or a replacement — only active lines go into the F-2. Remove these lines and add their replacement; other lines stay unchanged."
+  }
+}

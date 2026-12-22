@@ -9747,6 +9747,7 @@
 "Qator yozilmadi: fakt qabul qilinmadi. Hajmni tekshirib qayta urinib ko‘ring.":"The line was not saved: the actual was rejected. Check the quantity and try again.",
 "Qator yo‘q":"No rows",
 "Qator №":"Row no.",
+"Qator(lar) #{ids} yangi smeta versiyasi yoki zamena bilan almashtirilgan — F2 faqat faol qatorlarga yoziladi. Shu qatorlarni olib tashlab, zamenasini qo‘shing; qolgan qatorlar o‘zgarmaydi.":"Line(s) #{ids} were replaced by a new estimate version or a replacement — only active lines go into the F-2. Remove these lines and add their replacement; other lines stay unchanged.",
 "Qator-baqator farq":"Line-by-line difference",
 "Qator: {v}":"Row: {v}",
 "Qatordan qatorga":"Row to row",
