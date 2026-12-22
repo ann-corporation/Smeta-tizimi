@@ -91,7 +91,9 @@ export function TolovXabarlariKelgan({ kompaniyaId }: { kompaniyaId: number }) {
     if (q === 'rad' && (sabab[x.id] ?? '').trim().length < 3) { toast(t('Rad etish sababini yozing'), 'danger'); return; }
     setBand(true); const r = await tolovXabarQarori(kompaniyaId, x.id, q, sabab[x.id]); setBand(false);
     if (!r.ok) { toast(r.error, 'danger'); return; }
-    toast(q === 'tasdiq' ? t('To‘lov tasdiqlandi va qarzga yozildi') : t('To‘lov xabari rad etildi'), 'ok'); void ol();
+    toast(q === 'tasdiq' ? t('To‘lov tasdiqlandi va qarzga yozildi') : t('To‘lov xabari rad etildi'), 'ok');
+    const og = q === 'tasdiq' ? ogohQatori(r.natija?.ogohlantirish) : null; if (og) toast(t('Diqqat: {x}', { x: og }), 'warn');
+    void ol();
   };
   return (
     <Bolim sarlavha="Buyurtmachidan kelgan to‘lov xabarlari">
