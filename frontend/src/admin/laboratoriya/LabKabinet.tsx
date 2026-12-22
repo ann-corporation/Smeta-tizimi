@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
-import { sorovlarOl, type SorovQisqa } from '../../api/t2-lab-sorov';
+import { labObyektlarOl, sorovlarOl, type LabObyekt, type SorovQisqa } from '../../api/t2-lab-sorov';
 import { t } from '../../i18n/til';
 import { Bolim } from '../zakazchik/tomon-ui';
 import { tugma } from '../zakazchik/tomon-yordam';
@@ -23,9 +23,18 @@ export default function LabKabinet() {
   const [rejim, setRejim] = useState<Rejim>('kelgan');
   const [tanlangan, setTanlangan] = useState<number | null>(null);
   const [yangilash, setYangilash] = useState(0);
+  const [obyektlar, setObyektlar] = useState<LabObyekt[]>([]);
+  const [obyektFiltr, setObyektFiltr] = useState<number | ''>('');
   const [qayta, setQayta] = useState<SorovQisqa | null>(null);
   const [soni, setSoni] = useState<{ kelgan: number; kechikkan: number; yuborilgan: number } | null>(null);
 
+  useEffect(() => {
+    setObyektlar([]); setObyektFiltr('');
+    if (!kompaniyaId) return;
+    let tirik = true;
+    void labObyektlarOl(kompaniyaId).then((r) => { if (tirik && r.ok && Array.isArray(r.natija)) setObyektlar(Array.from(new Map(r.natija.map((o) => [o.obyekt_id, o])).values())); });
+    return () => { tirik = false; };
+  }, [kompaniyaId]);
   useEffect(() => {
     setSoni(null); // kompaniya almashganda eski sonlar «—» bo'lib turadi (0 emas)
     if (!kompaniyaId) return;
@@ -60,7 +69,13 @@ export default function LabKabinet() {
         </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
           <Bolim sarlavha={rejim === 'kelgan' ? 'Kelgan so‘rovlar' : 'Yuborgan so‘rovlarim'}>
-            <SorovlarRoyxati kompaniyaId={kompaniyaId} yonalish={rejim} tanlangan={tanlangan} onTanla={(id) => { setTanlangan(id); setQayta(null); }} yangilash={yangilash}
+            {rejim === 'kelgan' && obyektlar.length > 0 && (
+              <label className="mb-2 block text-xs text-text-dim">{t('Obyekt bo‘yicha')}
+                <select className="fz-input mt-1 block w-full" value={obyektFiltr} onChange={(e) => { setObyektFiltr(e.target.value ? Number(e.target.value) : ''); setTanlangan(null); }} data-testid="lab-obyekt-filtr">
+                  <option value="">{t('Barcha obyektlar')}</option>
+                  {obyektlar.map((o) => <option key={o.obyekt_id} value={o.obyekt_id}>{o.obyekt_nom}</option>)}
+                </select></label>)}
+            <SorovlarRoyxati kompaniyaId={kompaniyaId} yonalish={rejim} obyektId={rejim === 'kelgan' && obyektFiltr !== '' ? obyektFiltr : undefined} tanlangan={tanlangan} onTanla={(id) => { setTanlangan(id); setQayta(null); }} yangilash={yangilash}
               onQayta={rejim === 'yuborilgan' ? (s) => { setQayta(s); setTanlangan(null); } : undefined} />
           </Bolim>
           <Bolim sarlavha={qayta ? 'Qayta sinov' : rejim === 'kelgan' ? 'Protokol' : 'So‘rov'}>

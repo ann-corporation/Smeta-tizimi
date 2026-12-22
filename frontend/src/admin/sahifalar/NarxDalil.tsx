@@ -18,6 +18,8 @@ import {
 import { narxTakliflari } from '../../lib/narx-dalil/taklif';
 import { manbaRekviziti, narxAsoslashXlsx, type AsoslashResurs } from '../../lib/narx-asoslash-export';
 import { narxIzohi } from '../../lib/narx-dalil/izoh';
+import { javobRoyxati, lotRoyxati, lotRoyxatiXlsx, yopishTekshiruvi } from '../../lib/narx-dalil/dalil-protokol';
+import { bugunToshkent } from '../../lib/aosr-sana';
 import { HUDUDLAR, hududNomi, joylashuvdanHudud } from '../../lib/hudud';
 import { t } from '../../i18n/til';
 import { useHujjatTomonlari } from '../../umumiy/hujjat/HujjatTomonlari';
@@ -73,7 +75,8 @@ export default function NarxDalil() {
     ]);
     setYuklanmoqda(false);
     setTakliflar(t.ok ? t.qatorlar ?? [] : []);
-    setDalillar(d.ok ? d.qatorlar ?? [] : []);
+    // API chegarasi: dalillar ro'yxati massiv bo'lmasa — oddiy xato (jim bo'sh ro'yxat emas).
+    try { setDalillar(javobRoyxati<NarxDalilHolat>(d, 'dalillar')); } catch (e) { setDalillar([]); toast(e instanceof Error ? e.message : String(e), 'danger'); }
     setResurslar((q.ok ? q.qatorlar ?? [] : []).filter((x) => x.tur === 'rs' || x.tur === 'mat' || x.tur === 'ob')
       .map((x) => ({ qator_id: x.id, kat: x.kat, kod: x.kod, nom: x.nom, birlik: x.birlik, hajm: x.hajm, narx: x.narx })));
     setTanlov(new Map());
@@ -119,12 +122,26 @@ export default function NarxDalil() {
     toast(`«Обоснование цен»: ${tasdiqlangan} tasdiqlangan, ${dalilsiz} dalilsiz${tk.xabar ? ' · ' + tk.xabar : ''}`, 'ok');
   };
 
+  // WP-12 (N-13): «1-lot ro'yxati» — bitta tugma; token yo'li hujjatTokenBilan orqali (PROTOKOL_NARX — shu protokol oilasi).
+  const lot = useMemo(() => lotRoyxati(dalillar), [dalillar]);
+  const lotExcel = async () => {
+    if (!obyekt || !kompaniyaId || !lot.qatorlar.length) return;
+    const { bytes, faylNomi } = lotRoyxatiXlsx(lot, { obyektNomi: obyekt.nom, sana: bugunToshkent(), imzo: tomonlar });
+    const tk = await hujjatTokenBilan({ kompaniyaId, bytes, hujjat: 'PROTOKOL_NARX', disk: diskJoy({ tur: 'narx_protokol', kompaniyaId, obyektId: obyekt.id, obyekt: obyekt.nom, faylNomi }), sabab: `Список лота · ${obyekt.nom}`, obyekt: obyekt.id }, () => {
+      downloadBlob(bytes, faylNomi);
+    });
+    if (!tk.ok) { toast(tk.xabar, 'danger'); return; }
+    toast(t('Lot ro‘yxati: {a} ta smeta arzon, {q} ta qimmat', { a: lot.arzon, q: lot.qimmat }) + (tk.xabar ? ' · ' + tk.xabar : ''), 'ok');
+  };
+  // N-04 / F-19: narxsiz qatorlar yopishdan oldin ko'rinadi (izoh saqlash joyi — egasi qarori kutilmoqda, shu uchun izohsiz sanaladi).
+  const yopish = useMemo(() => yopishTekshiruvi(resurslar), [resurslar]);
   const qamrov = dalilQamrovi(resurslar.length, dalillar.length, natijalar.length);
   const VARAQLAR = [['taklif', t('Takliflar ({n})', { n: String(natijalar.length) })], ['dalil', t('Bog‘langan dalillar ({n})', { n: String(dalillar.length) })], ['protokol', t('Протокол согласования цен')]] as const;
   const MOSLIK: Record<NarxTaklif['moslik'], string> = { kod: t('kod bo‘yicha'), nom_birlik: t('nom+birlik'), hudud: t('hudud bo‘yicha') };
   const amallar = <>
     {!ws.isProvider && <select aria-label={t('Obyekt')} className="h-8 max-w-xs px-2 text-[13px]" value={obyektId ?? ''} onChange={(e) => setObyektId(Number(e.target.value))}><ObyektOptionlari obyektlar={obyektlar} /></select>}
     <button type="button" onClick={() => void excel()} disabled={!obyekt || !resurslar.length} className="fz-btn"><FileSpreadsheet size={14} /> Обоснование цен</button>
+    <button type="button" onClick={() => void lotExcel()} disabled={!obyekt || !lot.qatorlar.length} className="fz-btn" title={lot.qatorlar.length ? undefined : t('Avval narx dalilini bog‘lang')}><FileSpreadsheet size={14} /> {t('Lot ro‘yxati')}</button>
   </>;
 
   return (
@@ -151,6 +168,10 @@ export default function NarxDalil() {
           {hudud && !hudud.hudud && !hududTaklif && <span className="fz-chip fz-chip--warn self-start">{t('Xaritada joylashuv belgilanmagan — hududni qo‘lda tanlang')}</span>}
         </section>
       </div>
+
+      {!yuklanmoqda && yopish.narxsiz.length > 0 && (
+        <p role="status" className="fz-chip fz-chip--warn self-start">{t('Narxsiz qator: {n} ta — obyektni yopishdan oldin narx qo‘ying.', { n: yopish.narxsiz.length.toLocaleString('ru-RU') })}</p>
+      )}
 
       <div className="inline-flex gap-0.5 self-start rounded-[var(--radius-sm)] border border-border bg-surface-2 p-0.5" role="tablist">
         {VARAQLAR.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={varaq === k} onClick={() => setVaraq(k)} className={'fz-btn fz-btn--sm ' + (varaq === k ? 'border-transparent bg-accent/15 text-text' : 'fz-btn--ghost')}>{l}</button>)}

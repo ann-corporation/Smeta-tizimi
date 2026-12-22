@@ -157,6 +157,69 @@ export async function mumkinOl(m: Mijoz, obyektId: number, idlar: number[] | nul
   return { rows: r.rows.map((x) => ({ ...x, mumkin: Number(x.mumkin), smeta_narx: x.smeta_narx == null ? null : Number(x.smeta_narx) })), bajHisobda: baj };
 }
 
+export type MumkinEmas = { qator_id: number; kod: 'topilmadi' | 'faol_emas' | 'bajarilmadi' | 'zamena_yopgan' | 'qoldiq_yoq'; zamena_id: number | null; nom: string | null; matn: string };
+
+/**
+ * F-03: qator `f2_mumkin_hajm > 0` ko'rinsa ham `qosh_mumkindan` rad etishi mumkin (MUMKIN_SQL shartlari). Har rad etilgan qator uchun SABAB:
+ * eski versiya / «bajarilmadi» / asl zamena bilan to'liq yopilgan (zamena id si bilan) / fakt qoldig'i yo'q. Faqat o'qiydi; hisob formulasi o'zgarmaydi.
+ */
+export async function mumkinEmasSabab(m: Mijoz, obyektId: number, idlar: readonly number[]): Promise<MumkinEmas[]> {
+  if (!idlar.length) return [];
+  const baj = await jadvalBor(m, 'public.t2_qator_bajarilmadi');
+  const zm = await zamenaPredikatBor(m);
+  const r = await m.query<{ id: number; nom: string | null; versiya_holat: string | null; obyekt_id: number | null; mumkin: number | null; baj: boolean | null; yopilgan: boolean | null; zamena_id: number | null }>(
+    `select q.id, q.nom, q.versiya_holat, q.obyekt_id, h.f2_mumkin_hajm as mumkin,
+            ${baj ? "exists (select 1 from public.t2_qator_bajarilmadi b where b.qator_id = q.id and b.holat = 'faol')" : 'false'} as baj,
+            ${zm ? 'public.t2_zamena_yopilgan_v1(q.id)' : 'false'} as yopilgan,
+            (select z.id from public.t2_qator z where (z.replaces_line_id = q.id or (q.tur in ('rs', 'mat', 'ob') and z.replaces_line_id = q.ota_id)) and coalesce(z.versiya_holat, 'faol') = 'faol' order by z.id limit 1) as zamena_id
+       from public.t2_qator q left join public.t2_qator_holat h on h.qator_id = q.id and h.obyekt_id = $1
+      where q.id = any($2::bigint[])`, [obyektId, [...idlar]]);
+  const bor = new Map(r.rows.map((x) => [Number(x.id), x]));
+  return idlar.map((id): MumkinEmas => {
+    const x = bor.get(id);
+    if (!x || (x.obyekt_id != null && Number(x.obyekt_id) !== obyektId)) return { qator_id: id, kod: 'topilmadi', zamena_id: null, nom: null, matn: `#${id}: bu obyektda qator yo'q` };
+    const nom = qisqa(x.nom, 50); const zid = x.zamena_id == null ? null : Number(x.zamena_id);
+    if ((x.versiya_holat ?? 'faol') !== 'faol') return { qator_id: id, kod: 'faol_emas', zamena_id: zid, nom, matn: `#${id} «${nom}»: eski smeta versiyasi qatori (faol emas) - joriy versiya qatorini oling` };
+    if (x.baj) return { qator_id: id, kod: 'bajarilmadi', zamena_id: zid, nom, matn: `#${id} «${nom}»: «bajarilmadi» belgisi faol - belgi bekor qilinmaguncha F-2 ga o'tmaydi` };
+    if (x.yopilgan) return { qator_id: id, kod: 'zamena_yopgan', zamena_id: zid, nom, matn: `#${id} «${nom}»: asl qator zamena${zid != null ? ` #${zid}` : ''} bilan TO'LIQ yopilgan - f2_mumkin ko'rinsa ham uning o'rniga ${zid != null ? `zamena #${zid}` : 'zamena qatori'} olinadi (ikki marta olinmasin)` };
+    return { qator_id: id, kod: 'qoldiq_yoq', zamena_id: zid, nom, matn: `#${id} «${nom}»: fakt qoldig'i yo'q (f2_mumkin ${x.mumkin == null ? "noma'lum" : Number(x.mumkin)})` };
+  });
+}
+
+/** F-02: QATOR_ALMASHTIRILGAN xatosida qaysi qatorlar va ularning zamenasi (id, nom). Faqat o'qiydi. */
+export async function almashtirilganIzoh(m: Mijoz, idlar: readonly number[]): Promise<string> {
+  if (!idlar.length) return '';
+  const r = await m.query<{ id: number; nom: string | null; zamena_id: number | null; zamena_nom: string | null }>(
+    `select q.id, q.nom, z.id as zamena_id, z.nom as zamena_nom from public.t2_qator q
+       left join lateral (select zz.id, zz.nom from public.t2_qator zz where (zz.replaces_line_id = q.id or (q.tur in ('rs', 'mat', 'ob') and zz.replaces_line_id = q.ota_id)) and coalesce(zz.versiya_holat, 'faol') = 'faol' order by zz.id limit 1) z on true
+      where q.id = any($1::bigint[]) order by q.id`, [[...idlar]]);
+  return r.rows.slice(0, 20).map((x) => `#${x.id} «${qisqa(x.nom, 50)}»${x.zamena_id != null ? ` -> zamena #${x.zamena_id} «${qisqa(x.zamena_nom, 50)}»` : ' (zamenasi topilmadi: eski smeta versiyasi qatori)'}`).join('; ');
+}
+
+/** Z-07: t2_fakt_yoz_v2 FAKT_DERIVED_OR_ROLLUP_LINE xatosini ota ish id si va storno yo'li bilan to'ldiradi. */
+export async function faktDerivedIzoh(m: Mijoz, obyektId: number, idlar: readonly number[]): Promise<string> {
+  const r = await m.query<{ id: number; tur: string; nom: string | null; ota_id: number | null; ota_tur: string | null; ota_nom: string | null }>(
+    `select q.id, q.tur, q.nom, q.ota_id, p.tur as ota_tur, p.nom as ota_nom from public.t2_qator q left join public.t2_qator p on p.id = q.ota_id
+      where q.obyekt_id = $1 and q.id = any($2::bigint[]) and q.tur not in ('bl', 'mat', 'ob') order by q.id`, [obyektId, [...idlar]]);
+  return r.rows.slice(0, 10).map((x) => {
+    const id = Number(x.id);
+    if (x.tur === 'rs' && x.ota_id != null && x.ota_tur === 'bl') return `#${id} resurs (rs) fakti norma orqali ota ish #${Number(x.ota_id)} «${qisqa(x.ota_nom, 50)}» faktidan hisoblanadi: storno uchun shu ish faktini kamaytiring - fakt_yoz {qatorlar:[{qator_id:${Number(x.ota_id)}, hajm:-X}], sabab}`;
+    return `#${id} (${x.tur}) qatoriga fakt yozilmaydi: fakt faqat ish (bl), mustaqil material (mat) yoki uskuna (ob) qatoriga yoziladi${x.ota_id != null ? `; ota qator #${Number(x.ota_id)}` : ''}`;
+  }).join('; ');
+}
+
+/** t2_fakt_yoz_v2 chaqiruvi: FAKT_DERIVED_OR_ROLLUP_LINE bo'lsa xatoga ota ish id si va storno yo'li qo'shiladi (Z-07). */
+export async function faktYozOk(m: Mijoz, args: Record<string, unknown>, aktor: number): Promise<Record<string, unknown>> {
+  try { return await rpcOk(m, 't2_fakt_yoz_v2', args, aktor); } catch (e) {
+    const matn = e instanceof Error ? e.message : String(e);
+    if (!matn.includes('FAKT_DERIVED_OR_ROLLUP_LINE')) throw e;
+    const q = Array.isArray(args.p_qatorlar) ? (args.p_qatorlar as Array<{ qator_id?: unknown }>).map((x) => Number(x.qator_id)).filter((x) => Number.isFinite(x)) : [];
+    let qosh = '';
+    try { qosh = await faktDerivedIzoh(m, Number(args.p_obyekt_id), q); } catch { /* izoh ixtiyoriy */ }
+    throw new Error(`${matn}${qosh ? ` | Qaysi qator va nima qilish kerak: ${qosh}` : ''}`);
+  }
+}
+
 const namuna = (yuk: readonly F2YukQator[], meta: Map<number, { tur: string; kod: string | null; nom: string | null }>, n: number) =>
   yuk.slice(0, n).map((q) => { const s = meta.get(q.qator_id); return { qator_id: q.qator_id, tur: s?.tur, kod: s?.kod, nom: qisqa(s?.nom, 60), hajm: q.certified_quantity, narx: q.certified_unit_price, summa: q.certified_amount }; });
 
@@ -280,7 +343,10 @@ export type F2TahrirArgs = { akt_id: number; ozgartir?: Array<{ qator_id: number
   /** Bo'lim ostidagi barcha f2_mumkin ≠ 0 qatorlar (plyus va oddiy minus). */ mumkin_bolim_id?: number;
   /** Pereraschet MINUS: tasdiqlangan F-2 > fakt bo'lgan qatorlar (id lar). */ qosh_ortiqcha?: number[];
   /** Pereraschet MINUS: bo'lim ostidagi barcha ortiqcha qatorlar. */ ortiqcha_bolim_id?: number;
+  /** F-02: zamena bilan almashtirilgan (QATOR_ALMASHTIRILGAN) qatorlar yukdan chiqarilib, qolganlari saqlanadi. */ almashtirilganni_otkaz?: boolean;
   narx_override?: Record<string, { narx: number; manba?: string }>; kutilgan_versiya?: number; operation_id?: string };
+
+const stornoYukmi = (q: { raw_snapshot?: unknown; manba_akt_qator_id?: unknown }) => (q.raw_snapshot as { source?: unknown } | null | undefined)?.source === 'storno' || q.manba_akt_qator_id != null;
 
 /** F2 qoralama tahriri yadrosi (f2_qoralama_tahrir va ish_olib_tashla/norma_ozgartir/ish_qosh bir xil yo'ldan o'tadi). Tranzaksiya chaqiruvchida. */
 export async function f2TahrirYadro(m: Mijoz, aktor: number, a: F2TahrirArgs) {
@@ -302,11 +368,16 @@ export async function f2TahrirYadro(m: Mijoz, aktor: number, a: F2TahrirArgs) {
     rows = rows.filter((r) => { if (!aniqSet.has(r.qator_id) && qoralamada.has(r.qator_id)) { otkazildi.push(r.qator_id); return false; } return true; });
     const bor = new Set(rows.map((r) => r.qator_id));
     const yoq = aniq.filter((id) => !bor.has(id));
-    if (yoq.length) throw new Error(`qosh_mumkindan: ${yoq.length} ta qatorda fakt qoldig'i yo'q yoki «bajarilmadi»: ${yoq.slice(0, 20).join(', ')}`);
+    if (yoq.length) {
+      const sabablar = await mumkinEmasSabab(m, akt.obyekt_id, yoq.slice(0, 20));
+      throw new Error(`qosh_mumkindan: ${yoq.length} ta qatorda fakt qoldig'i yo'q yoki «bajarilmadi» yoki asl zamena bilan yopilgan: ${sabablar.map((x) => x.matn).join('; ') || yoq.slice(0, 20).join(', ')}`);
+    }
     const manba = f2HujjatManba(akt.raqam);
     qosh = rows.map((r) => f2Qator(r, r.mumkin, manba, a.narx_override?.[String(r.qator_id)]));
   }
   let ortiqchaSoni = 0;
+  const ortiqchaIdlar: number[] = [];
+  const asosAktlar: Array<{ qator_id: number; asos_akt_idlar: number[] }> = [];
   if (a.qosh_ortiqcha?.length || a.ortiqcha_bolim_id != null) {
     const rows = await ortiqchaOl(m, akt.obyekt_id, a.qosh_ortiqcha?.length ? a.qosh_ortiqcha : null, a.ortiqcha_bolim_id ?? null);
     if (a.qosh_ortiqcha?.length) {
@@ -321,7 +392,19 @@ export async function f2TahrirYadro(m: Mijoz, aktor: number, a: F2TahrirArgs) {
       const ov = a.narx_override?.[String(r.qator_id)] ?? (r.f2_narx != null ? { narx: r.f2_narx, manba: 'цена утверждённого КС-2 (перерасчёт)' } : undefined);
       const y = f2Qator(r, r.ortiqcha, manba, ov);
       qosh.push({ ...y, raw_snapshot: { ...y.raw_snapshot, hajmManba: 'pereraschet_ortiqcha' } });
+      ortiqchaIdlar.push(r.qator_id);
       ortiqchaSoni++;
+    }
+  }
+  // F-11: har MINUS qator uchun asos (tasdiqlangan F-2) akt id lari - raw_snapshot ga va javobga yoziladi.
+  if (ortiqchaIdlar.length) {
+    const asos = (await m.query<{ qator_id: number; aktlar: number[] }>(
+      `select aq.qator_id, array_agg(distinct a.id order by a.id) as aktlar from public.t2_akt_qator aq join public.t2_akt a on a.id = aq.akt_id
+        where aq.qator_id = any($1::bigint[]) and a.obyekt_id = $2 and a.tur = 'f2' and a.holat = 'tasdiqlangan' and a.id <> $3 group by aq.qator_id`, [ortiqchaIdlar, akt.obyekt_id, a.akt_id])).rows;
+    const xr = new Map(asos.map((x) => [Number(x.qator_id), (x.aktlar ?? []).map(Number)]));
+    for (const q of qosh) {
+      const ids = xr.get(q.qator_id);
+      if (ids?.length && (q.raw_snapshot as { hajmManba?: unknown } | undefined)?.hajmManba === 'pereraschet_ortiqcha') { q.raw_snapshot = { ...q.raw_snapshot, asosAktIdlar: ids }; asosAktlar.push({ qator_id: q.qator_id, asos_akt_idlar: ids }); }
     }
   }
   const otaXarita = new Map<number, number | null>();
@@ -338,14 +421,33 @@ export async function f2TahrirYadro(m: Mijoz, aktor: number, a: F2TahrirArgs) {
   };
   const oldingiSumma = await yadroSumma();
   const eski = mavjud.map((x) => ({ qator_id: x.qator_id, certified_amount: x.provenance_status === 'price_intentionally_absent' ? null : x.certified_amount, price_intentionally_absent: x.provenance_status === 'price_intentionally_absent', raw_snapshot: x.raw_snapshot ?? {} }));
-  const res = await rpcOk(m, 't2_f2_qoralama_yangila_v1', {
+  const yangila = (yukP: unknown) => rpcOk(m, 't2_f2_qoralama_yangila_v1', {
     p_actor_id: aktor, p_kompaniya_id: akt.kompaniya_id, p_akt_id: a.akt_id, p_kutilgan_versiya: a.kutilgan_versiya ?? akt.versiya,
-    p_qatorlar: t.yuk, p_operation_id: a.operation_id ?? randomUUID(), p_manba: 'frontend_v2',
+    p_qatorlar: yukP, p_operation_id: a.operation_id ?? randomUUID(), p_manba: 'frontend_v2',
   }, aktor);
+  let yuk = t.yuk;
+  const almashtirilganOtkazildi: number[] = [];
+  let res: Record<string, unknown>;
+  try { res = await yangila(yuk); } catch (e) {
+    const matn = e instanceof Error ? e.message : String(e);
+    if (!matn.includes('QATOR_ALMASHTIRILGAN')) throw e;
+    const ids = [...new Set(((/qatorlar=\[([\d,\s]*)\]/.exec(matn) ?? [])[1] ?? '').split(',').map((x) => Number(x.trim())).filter((x) => x > 0))];
+    if (!a.almashtirilganni_otkaz || !ids.length) {
+      let izoh = '';
+      try { izoh = await almashtirilganIzoh(m, ids); } catch { /* izoh ixtiyoriy */ }
+      throw new Error(`${matn} | Almashtirilgan qator(lar): ${izoh || ids.join(', ') || 'id aniqlanmadi'}. Bu qatorlarni olib_tashla bilan chiqaring (zamenasini qo'shing) yoki \`almashtirilganni_otkaz:true\` bering - qolgan qatorlar saqlanadi.`);
+    }
+    const chiq = new Set(ids);
+    yuk = t.yuk.filter((q) => !chiq.has(q.qator_id) || stornoYukmi(q));
+    almashtirilganOtkazildi.push(...ids);
+    res = await yangila(yuk);
+  }
   return {
     akt_id: a.akt_id, raqam: akt.raqam, ozgardi: t.ozgardi, olindi: t.olindi, qoshildi: t.qoshildi, versiya: res.versiya ?? null,
     ...(ortiqchaSoni ? { ortiqcha_minus_qoshildi: ortiqchaSoni } : {}), ...(otkazildi.length ? { otkazildi_qoralamada_bor: otkazildi.length, otkazildi_namuna: otkazildi.slice(0, 20) } : {}),
-    oldin: { ...yukJami(eski), summa: oldingiSumma }, keyin: { ...yukJami(t.yuk), summa: await yadroSumma() },
+    oldin: { ...yukJami(eski), summa: oldingiSumma }, keyin: { ...yukJami(yuk), summa: await yadroSumma() },
+    ...(almashtirilganOtkazildi.length ? { almashtirilgan_otkazildi: almashtirilganOtkazildi } : {}),
+    ...(asosAktlar.length ? { ortiqcha_asos_aktlar: asosAktlar } : {}),
     ...(res.ogohlantirish_soni ? { server_ogoh: res.ogohlantirish_soni } : {}),
   };
 }
@@ -364,6 +466,7 @@ export const f2QoralamaTahrir = tool({
     mumkin_bolim_id: z.number().int().positive().optional().describe('bo\'lim (ota qator) ostidagi barcha f2_mumkin ≠ 0 qatorlar'),
     qosh_ortiqcha: z.array(z.number().int().positive()).max(5000).optional().describe('pereraschet MINUS: tasdiqlangan F-2 > fakt qatorlar'),
     ortiqcha_bolim_id: z.number().int().positive().optional().describe('pereraschet MINUS: bo\'lim ostidagi barcha ortiqcha qatorlar'),
+    almashtirilganni_otkaz: z.boolean().optional().describe('zamena bilan almashtirilgan qator bo\'lsa butun tahrir to\'xtamasin: shu qatorlar chiqarib tashlanadi, qolgani saqlanadi (javobda ro\'yxat)'),
     narx_override: z.record(z.string().regex(/^\d+$/), z.object({ narx: z.number().min(0), manba: z.string().max(200).optional() })).optional(),
     sabab: z.string().max(1000).optional().describe('MAJBURIY (≥3 belgi): nima uchun o\'zgartirilyapti — audit jurnaliga «nima uchun» sifatida yoziladi'),
     kutilgan_versiya: z.number().int().optional(), operation_id: opS, dry_run: dryRunT,
@@ -577,7 +680,7 @@ export const bajarilmadi = tool({
           ...('direct_fakt_hajm' in j ? { direct_fakt_hajm: j.direct_fakt_hajm == null ? null : Number(j.direct_fakt_hajm) } : {}) })));
         for (const o of f.otkazildi.slice(0, 10)) ogoh.push(`#${o.qator_id}: ${o.sabab}`);
         if (f.qatorlar.length) {
-          await rpcOk(m, 't2_fakt_yoz_v2', { p_obyekt_id: a.obyekt_id, p_sana: a.sana ?? new Date().toISOString().slice(0, 10), p_qatorlar: f.qatorlar, p_actor_id: aktor,
+          await faktYozOk(m, { p_obyekt_id: a.obyekt_id, p_sana: a.sana ?? new Date().toISOString().slice(0, 10), p_qatorlar: f.qatorlar, p_actor_id: aktor,
             p_operation_id: uuidHosila(asos, 'fakt_nol'), p_izoh: `bajarilmadi: ${a.sabab_kod}`, p_raqam: null, p_actor_label: `mcp:actor:${aktor}` }, aktor);
         }
         fakt = { nolga: f.qatorlar.length, otkazildi: f.otkazildi.length };
@@ -658,7 +761,7 @@ export const faktYoz = tool({
       const oldin = await oq();
       const yoq = ids.filter((id) => !oldin.has(id));
       if (yoq.length) throw new Error(`qatorlar bu obyektda yo'q: ${yoq.slice(0, 20).join(', ')}`);
-      const res = await rpcOk(m, 't2_fakt_yoz_v2', { p_obyekt_id: a.obyekt_id, p_sana: a.sana ?? new Date().toISOString().slice(0, 10), p_qatorlar: a.qatorlar, p_actor_id: aktor,
+      const res = await faktYozOk(m, { p_obyekt_id: a.obyekt_id, p_sana: a.sana ?? new Date().toISOString().slice(0, 10), p_qatorlar: a.qatorlar, p_actor_id: aktor,
         p_operation_id: a.operation_id ?? randomUUID(), p_izoh: a.izoh ?? null, p_raqam: a.raqam ?? null, p_actor_label: `mcp:actor:${aktor}` }, aktor);
       const keyin = await oq();
       // Narxsiz qator (narx NULL): fakt yoziladi (BLOKLANMAYDI), summa bo'sh — server (t2_fakt_yoz_v2) qaytargan ogohlantirish chiqariladi. Narx 0 — narxsiz emas.
