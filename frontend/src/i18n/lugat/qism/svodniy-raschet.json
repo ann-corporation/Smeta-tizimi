@@ -1,0 +1,178 @@
+{
+  "Svodniy hisob (ССР)": {
+    "ru": "Сводный расчёт (ССР)",
+    "en": "Summary estimate (SSR)"
+  },
+  "Hech bir obyekt tanlanmagan.": {
+    "ru": "Не выбран ни один объект.",
+    "en": "No object selected."
+  },
+  "{nom}: smeta summasi hisoblanmagan — bob va undan pastdagi jamilar to‘ldirilmaydi.": {
+    "ru": "{nom}: сумма сметы не рассчитана — глава и итоги ниже не заполняются.",
+    "en": "{nom}: the estimate total is not calculated — the chapter and the totals below stay empty."
+  },
+  "{nom}: {son} ta narxsiz qator bor — summa to‘liq emas.": {
+    "ru": "{nom}: строк без цены — {son}; сумма неполная.",
+    "en": "{nom}: {son} lines without a price; the total is incomplete."
+  },
+  "{nom}: foiz yoki summa kiritilmagan — jamiga kiritilmagan.": {
+    "ru": "{nom}: процент или сумма не введены — в итог не включено.",
+    "en": "{nom}: percent or amount not entered — not included in the total."
+  },
+  "QQS stavkasi aniqlanmagan — QQS va «Всего» hisoblanmadi. Stavkani o‘zingiz kiriting.": {
+    "ru": "Ставка НДС не определена — НДС и «Всего» не рассчитаны. Введите ставку сами.",
+    "en": "The VAT rate is not determined, so VAT and the grand total are not calculated. Enter the rate yourself."
+  },
+  "Smetalardagi QQS stavkalari farq qiladi ({nom}) — QQS va «Всего» hisoblanmadi.": {
+    "ru": "Ставки НДС в сметах различаются ({nom}) — НДС и «Всего» не рассчитаны.",
+    "en": "VAT rates differ between the estimates ({nom}), so VAT and the grand total are not calculated."
+  },
+  "Bob": {
+    "ru": "Глава",
+    "en": "Chapter"
+  },
+  "Foiz, %": {
+    "ru": "Процент, %",
+    "en": "Percent, %"
+  },
+  "Summa, so‘m (QQS siz)": {
+    "ru": "Сумма, сум (без НДС)",
+    "en": "Amount, UZS (excl. VAT)"
+  },
+  "Asos: {asos} = {summa}": {
+    "ru": "Основа: {asos} = {summa}",
+    "en": "Base: {asos} = {summa}"
+  },
+  "Asos: {asos}": {
+    "ru": "Основа: {asos}",
+    "en": "Base: {asos}"
+  },
+  "foydalanuvchi kiritadi (shartnoma bo‘yicha eslab qolinadi)": {
+    "ru": "вводит пользователь (запоминается по договору)",
+    "en": "entered by the user (remembered per contract)"
+  },
+  "«Сводный сметный расчёт»: obyektlar boblarga joylanadi, summalar smetaning tayyor natijasidan olinadi (yangi formula yo‘q). Noma’lum qiymat «—» bo‘lib qoladi.": {
+    "ru": "«Сводный сметный расчёт»: объекты распределяются по главам, суммы берутся из готового результата сметы (новых формул нет). Неизвестное значение остаётся «—».",
+    "en": "Summary estimate: objects are placed into chapters and amounts come from the finished estimate result (no new formulas). An unknown value stays as a dash."
+  },
+  "Qurilish (obyekt) nomi": {
+    "ru": "Название стройки (объекта)",
+    "en": "Construction (object) name"
+  },
+  "Boshqa: obyektlarni o‘zim tanlayman": {
+    "ru": "Другое: выберу объекты сам",
+    "en": "Other: I will pick the objects"
+  },
+  "Hujjatga kiradigan obyektlar": {
+    "ru": "Объекты в документе",
+    "en": "Objects in the document"
+  },
+  "Bu bobda obyekt yo‘q.": {
+    "ru": "В этой главе нет объектов.",
+    "en": "There are no objects in this chapter."
+  },
+  "Siz belgilagansiz.": {
+    "ru": "Указано вами.",
+    "en": "Set by you."
+  },
+  "Smeta raqami": {
+    "ru": "Номер сметы",
+    "en": "Estimate number"
+  },
+  "{son} ta narxsiz qator — summa to‘liq emas.": {
+    "ru": "Строк без цены: {son} — сумма неполная.",
+    "en": "{son} lines without a price; the total is incomplete."
+  },
+  "Bob {n} bo‘yicha jami": {
+    "ru": "Итого по главе {n}",
+    "en": "Total for chapter {n}"
+  },
+  "Jami 1–7 boblar": {
+    "ru": "Итого по главам 1–7",
+    "en": "Total, chapters 1–7"
+  },
+  "Jami 1–12 boblar": {
+    "ru": "Итого по главам 1–12",
+    "en": "Total, chapters 1–12"
+  },
+  "8–12 boblar va zaxira": {
+    "ru": "Главы 8–12 и резерв",
+    "en": "Chapters 8–12 and contingency"
+  },
+  "Boblar 8–12 va zaxira": {
+    "ru": "Главы 8–12 и резерв",
+    "en": "Chapters 8–12 and contingency"
+  },
+  "Bu boblar smetadan emas: foiz yoki summani bir marta o‘zingiz kiriting, shartnoma bo‘yicha eslab qolinadi.": {
+    "ru": "Эти главы не берутся из сметы: введите процент или сумму один раз — запоминается по договору.",
+    "en": "These chapters do not come from the estimate: enter a percent or an amount once and it is remembered per contract."
+  },
+  "Yakuniy jamilar": {
+    "ru": "Итоговые суммы",
+    "en": "Final totals"
+  },
+  "Zaxira bilan jami": {
+    "ru": "Итого с резервом",
+    "en": "Total with contingency"
+  },
+  "Siz kiritgansiz.": {
+    "ru": "Введено вами.",
+    "en": "Entered by you."
+  },
+  "Smeta podvalidan olindi.": {
+    "ru": "Взято из подвала сметы.",
+    "en": "Taken from the estimate footer."
+  },
+  "Smetada yagona stavka yo‘q — kiriting.": {
+    "ru": "В сметах нет единой ставки — введите.",
+    "en": "The estimates have no single rate — enter it."
+  },
+  "To‘ldirilmagan": {
+    "ru": "Не заполнено",
+    "en": "Not filled in"
+  },
+  "Excel (.xlsx) yuklab olish": {
+    "ru": "Скачать Excel (.xlsx)",
+    "en": "Download Excel (.xlsx)"
+  },
+  "Fayl chiqarish uchun token narxi kaliti hali yo‘q — egasi qarori kerak. Ekrandagi hisob tayyor.": {
+    "ru": "Для выдачи файла ещё нет ключа цены токена — нужно решение владельца. Расчёт на экране готов.",
+    "en": "There is no token price key for the file yet — the owner must decide. The on-screen calculation is ready."
+  },
+  "Grafalar: «Всего» smetaning ustamali summasi (QQS siz). Qurilish/montaj/uskuna bo‘linishi smeta ma’lumotida yuritilmaydi, shuning uchun 4–7-grafalar bo‘sh.": {
+    "ru": "Графа «Всего» — сумма сметы с накладными (без НДС). Разбивка на строительные, монтажные работы и оборудование в данных сметы не ведётся, поэтому графы 4–7 пустые.",
+    "en": "The total column is the estimate amount with overheads (excl. VAT). The split into construction, installation and equipment is not kept in the estimate data, so columns 4–7 stay empty."
+  },
+  "Smeta summalarini o‘qib bo‘lmadi. Qayta urinib ko‘ring.": {
+    "ru": "Не удалось прочитать суммы смет. Повторите попытку.",
+    "en": "Could not read the estimate totals. Please try again."
+  },
+  "nomida «tayyorlov / buzish / planirovka» belgisi bor": {
+    "ru": "в названии есть признак «подготовка / снос / планировка»",
+    "en": "the name contains a preparation / demolition / grading hint"
+  },
+  "nomida «obodonlashtirish / ko‘kalamzorlashtirish» belgisi bor": {
+    "ru": "в названии есть признак «благоустройство / озеленение»",
+    "en": "the name contains a landscaping / greening hint"
+  },
+  "nomida «tashqi tarmoq / suv / kanalizatsiya / issiqlik / gaz» belgisi bor": {
+    "ru": "в названии есть признак «наружные сети / водопровод / канализация / тепло / газ»",
+    "en": "the name contains an external networks / water / sewage / heating / gas hint"
+  },
+  "nomida «elektr / energetika / podstansiya / qozonxona» belgisi bor": {
+    "ru": "в названии есть признак «электро / энергетика / подстанция / котельная»",
+    "en": "the name contains an electricity / energy / substation / boiler hint"
+  },
+  "nomida «yo‘l / transport / aloqa» belgisi bor": {
+    "ru": "в названии есть признак «дорога / транспорт / связь»",
+    "en": "the name contains a road / transport / communications hint"
+  },
+  "nomida «yordamchi / ombor / garaj / ustaxona» belgisi bor": {
+    "ru": "в названии есть признак «подсобный / склад / гараж / мастерская»",
+    "en": "the name contains an auxiliary / warehouse / garage / workshop hint"
+  },
+  "nomida aniq belgi topilmadi — asosiy obyekt deb taxmin qilindi, tekshirib chiqing": {
+    "ru": "в названии нет явного признака — предположен основной объект, проверьте",
+    "en": "no clear hint in the name — assumed to be a main object, please check"
+  }
+}

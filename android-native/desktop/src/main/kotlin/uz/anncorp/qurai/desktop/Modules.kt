@@ -606,14 +606,62 @@ internal fun uz.anncorp.smeta.core.data.NotifKind.label(): String = when (this) 
 
 // ============================ Sozlamalar / profil ============================
 
+/**
+ * The parts of «Men» (registry `sozlama.bolimlar`, layer `men`) this app draws itself ([QobiqYol.MEN_NATIV]): the former single «Sozlamalar» page,
+ * split along the site's parts. Nothing new is stored: profile, theme / language files and the device sessions are the same as before.
+ */
 @Composable
-fun SettingsScreen(c: Ctx) {
+fun MenNativ(kod: String, c: Ctx, joylar: List<Workplace>, onOqildi: () -> Unit = {}, onJoy: (Workplace) -> Unit) {
+    when (kod) {
+        "seans" -> Page(st("Seanslar va qurilmalar")) { DeviceSessionsPanel(c.sv.api, c.me.offline); IlovaPanel(c) }
+        "bildirish" -> NotifScreen(c, onOqildi)
+        "korinish" -> Page(st("Ko‘rinish va modullarim")) { KorinishPanel() }
+        "kompaniyalarim" -> KompaniyalarimPanel(joylar, c.place, onJoy)
+        else -> ProfilPanel(c)
+    }
+}
+
+/** Til + Mavzu: the same two files as before (theme.txt, lang.txt); light = the site's `ganch`, dark = `tun`. */
+@Composable
+private fun KorinishPanel() {
+    QPanel {
+        Text(I18n.s("qa2_theme", "Mavzu"), fontWeight = FontWeight.SemiBold)
+        QFilterBar(listOf(false, true), DesktopPrefs.dark, { if (it) I18n.s("qa2_theme_dark", "Qorong'i") else I18n.s("qa2_theme_light", "Yorug'") }, { DesktopPrefs.chooseDark(it) })
+        Text(T("Til"), fontWeight = FontWeight.SemiBold)
+        QFilterBar(I18n.languages, DesktopPrefs.lang, { I18n.names[it] ?: it }, { DesktopPrefs.chooseLang(it) })
+    }
+    QPanel {
+        Text("Tezkor tugmalar", fontWeight = FontWeight.SemiBold)
+        Text("Ctrl+K: qidiruv   |   F5: yangilash   |   Ctrl+E: QURAI AI   |   Esc: yopish")
+    }
+}
+
+@Composable
+private fun IlovaPanel(c: Ctx) {
+    var msg by remember { mutableStateOf<String?>(null) }
+    QPanel {
+        Text("Ilova", fontWeight = FontWeight.SemiBold)
+        Text("QURAI Windows v${BuildInfo.VERSION}")
+        Text("Server: ${BuildInfo.API_BASE}")
+        Text("Ma'lumotlar: ${AppPaths.root.absolutePath}")
+        QHint("Oflayn nusxa shifrlangan (Windows DPAPI), 72 soat saqlanadi.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QSecondaryButton(onClick = { c.sv.cache.wipe(); c.sv.cache.scope(c.me.id); msg = "Oflayn nusxa tozalandi" }) { Text("Oflayn nusxani tozalash") }
+            QSecondaryButton(onClick = { openFile(AppPaths.logs) }) { Text("Jurnal papkasi") }
+            QSecondaryButton(onClick = { openFile(downloadsDir()) }) { Text("Yuklangan hujjatlar") }
+        }
+        msg?.let { Text(it) }
+    }
+}
+
+@Composable
+private fun ProfilPanel(c: Ctx) {
     val prof = load(c.me.id, c.tick) { c.repo.profile() }
     var name by remember { mutableStateOf<String?>(null) }
     var phone by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     var msg by remember { mutableStateOf<String?>(null) }
-    Page(T("Sozlamalar")) {
+    Page(st("Profil")) {
         if (prof == null) { QLoading(); return@Page }
         prof.Banner()
         val p = prof.valueOrNull()
@@ -631,32 +679,5 @@ fun SettingsScreen(c: Ctx) {
             }, enabled = (name != null || phone != null) && !c.me.offline) { Text("Saqlash") }
             msg?.let { Text(it) }
         }
-        // Til + Mavzu on top of the page (QA 2026-11-18: no language setting on Windows). The language list reads the same translations as Android.
-        QPanel {
-            Text(T("Til"), fontWeight = FontWeight.SemiBold)
-            QFilterBar(I18n.languages, DesktopPrefs.lang, { I18n.names[it] ?: it }, { DesktopPrefs.chooseLang(it) })
-            Text(I18n.s("qa2_theme", "Mavzu"), fontWeight = FontWeight.SemiBold)
-            QFilterBar(listOf(true, false), DesktopPrefs.dark, { if (it) I18n.s("qa2_theme_dark", "Qorong'i") else I18n.s("qa2_theme_light", "Yorug'") }, { DesktopPrefs.chooseDark(it) })
-            Text(I18n.s("qobiq_shell", "Yangi qobiq (Bosh va Asboblar)"))
-            QFilterBar(listOf(true, false), DesktopPrefs.qobiq, { if (it) I18n.s("qobiq_on", "Yoqilgan") else I18n.s("qobiq_off", "Eski menyu") }, { DesktopPrefs.chooseQobiq(it) })
-        }
-        DeviceSessionsPanel(c.sv.api, c.me.offline)
-        QPanel {
-            Text("Ilova", fontWeight = FontWeight.SemiBold)
-            Text("QURAI Windows v${BuildInfo.VERSION}")
-            Text("Server: ${BuildInfo.API_BASE}")
-            Text("Ma'lumotlar: ${AppPaths.root.absolutePath}")
-            QHint("Oflayn nusxa shifrlangan (Windows DPAPI), 72 soat saqlanadi.")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QSecondaryButton(onClick = { c.sv.cache.wipe(); c.sv.cache.scope(c.me.id); msg = "Oflayn nusxa tozalandi" }) { Text("Oflayn nusxani tozalash") }
-                QSecondaryButton(onClick = { openFile(AppPaths.logs) }) { Text("Jurnal papkasi") }
-                QSecondaryButton(onClick = { openFile(downloadsDir()) }) { Text("Yuklangan hujjatlar") }
-            }
-        }
-        QPanel {
-            Text("Tezkor tugmalar", fontWeight = FontWeight.SemiBold)
-            Text("Ctrl+K: Jarvis paneli   |   Ctrl+1..9: bo'limlar   |   F5: yangilash   |   Ctrl+E: Jarvis ga fokus")
-        }
-        QPrimaryButton(onClick = { scope.launch { c.sv.signOut() } }) { Text("Chiqish") }
     }
 }

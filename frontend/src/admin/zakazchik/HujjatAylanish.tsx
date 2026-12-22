@@ -26,13 +26,15 @@ import { diskJoy } from '../../lib/disk-joy';
 import { bugunToshkent } from '../../lib/aosr-sana';
 import { defektQatorlari, xotiraYoz } from '../../lib/hujjat-aylanish/defekt';
 import { DEFEKT_BOSH, DefektAkt, type DefektHolat } from './DefektAkt';
+import { TEXNIKA_NOMI, TEXNIKA_TURLARI, TexnikaHujjat, texnikaTurimi, type TexnikaTuri } from './TexnikaHujjat';
+import { SvodniyRaschet } from './SvodniyRaschet';
 import { DavalcheskiyAkt } from './DavalcheskiyAkt';
 import type { DavTur } from '../../lib/hujjat-aylanish/davalcheskiy';
 import { t } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
 import { inp, sana, tugma, tugmaAsosiy } from './tomon-yordam';
 
-type Tab = 'kiruvchi' | 'zanjir' | 'xat' | 'shablon';
+type Tab = 'kiruvchi' | 'zanjir' | 'xat' | 'shablon' | 'ssr';
 const ZANJIR_HOLAT: Record<string, string> = { jarayonda: 'Jarayonda', tasdiqlandi: 'Tasdiqlandi', rad: 'Rad etildi', qaytarildi: 'Qaytarildi — tuzatish kerak', bekor: 'Bekor qilingan' };
 const QADAM_HOLAT: Record<string, string> = { kutilmoqda: 'Kutilmoqda', navbat: 'Navbatda', tasdiqlandi: 'Tasdiqlandi', rad: 'Rad etildi', qaytarildi: 'Qaytarildi' };
 const XAT_TUR_NOMI: Record<XatTuri, string> = { xat: 'Xat', soprovod: 'Soprovod xat', talabnoma: 'Talabnoma', ogohlantirish: 'Ogohlantirish', javob_xati: 'Javob xati', boshqa: 'Boshqa' };
@@ -332,6 +334,7 @@ const TAYYORLOVCHI: Partial<Record<ShablonTuri, 'pudratchi' | 'texnadzor' | 'zak
 function Shablonlar() {
   const { joriy } = useKompaniya();
   const [tur, setTur] = useState<ShablonTuri>('lab_protokol');
+  const [texnika, setTexnika] = useState<TexnikaTuri | null>(null);
   const [q, setQ] = useState<Record<string, string>>({});
   const [yetishmaydi, setYetishmaydi] = useState<Array<{ nom: string; sabab: string }>>([]);
   // Nuqson dalolatnomasi: ta'mirlash defekt akti (smeta ishlaridan) — standart; o'chirilsa avvalgi texnik nazorat shakli.
@@ -381,17 +384,23 @@ function Shablonlar() {
     if (tk.xabar) toast(tk.xabar, 'ok');
     setYetishmaydi((await import('../../lib/hujjat-aylanish/toliqlik')).shablonToliqligi(tur, kirish));
   };
+  const shablonTanlov = (
+    <label className="text-xs text-text-dim">{t('Shablon')}
+      <select className={`${inp} mt-1 block w-full`} value={texnika ?? (dav ? `dav:${dav}` : tur)} onChange={(e) => {
+        const v = e.target.value; setYetishmaydi([]);
+        if (texnikaTurimi(v)) { setTexnika(v); return; }
+        setTexnika(null);
+        if (v.startsWith('dav:')) { setDav(v.slice(4) as DavTur); if (!q.sana) ol('sana', bugunToshkent()); } else { setDav(null); setTur(v as ShablonTuri); }
+      }}>
+        {SHABLON_TURLARI.map((x) => <option key={x} value={x}>{t(SHABLON_NOMI[x])}</option>)}
+        {DAV_TURLARI.map((x) => <option key={x} value={`dav:${x}`}>{t(DAV_NOMI[x])}</option>)}
+        {TEXNIKA_TURLARI.map((x) => <option key={x} value={x}>{t(TEXNIKA_NOMI[x])}</option>)}</select></label>);
+  if (texnika && joriy) return <TexnikaHujjat kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} tur={texnika} tanlov={shablonTanlov} />;
   return (
     <Bolim sarlavha={t('Hujjat shablonlari')}>
       <p className="mb-2 text-xs text-text-dim">{t('Yetishmagan maydonlar hujjat ichida «e’tibor talab qiladigan o‘rinlar» bo‘lib chiqadi; hech narsa o‘ylab topilmaydi.')}</p>
       <div className="grid gap-2 md:grid-cols-4">
-        <label className="text-xs text-text-dim">{t('Shablon')}
-          <select className={`${inp} mt-1 block w-full`} value={dav ? `dav:${dav}` : tur} onChange={(e) => {
-            const v = e.target.value; setYetishmaydi([]);
-            if (v.startsWith('dav:')) { setDav(v.slice(4) as DavTur); if (!q.sana) ol('sana', bugunToshkent()); } else { setDav(null); setTur(v as ShablonTuri); }
-          }}>
-            {SHABLON_TURLARI.map((x) => <option key={x} value={x}>{t(SHABLON_NOMI[x])}</option>)}
-            {DAV_TURLARI.map((x) => <option key={x} value={`dav:${x}`}>{t(DAV_NOMI[x])}</option>)}</select></label>
+        {shablonTanlov}
         <label className="text-xs text-text-dim">{t('Raqam')}<input className={`${inp} mt-1 block w-full`} value={q.raqam ?? ''} onChange={(e) => ol('raqam', e.target.value)} /></label>
         <label className="text-xs text-text-dim">{t('Sana')}<input type="date" className={`${inp} mt-1 block w-full`} value={q.sana ?? ''} onChange={(e) => ol('sana', e.target.value)} /></label>
         {dav && joriy && <div className="md:col-span-4"><DavalcheskiyAkt kompaniyaId={joriy.id} kompaniyaNom={joriy.nom} tur={dav} q={q} ol={ol} /></div>}
@@ -425,7 +434,7 @@ export default function HujjatAylanish() {
     const x = id('xat'); const z = id('zanjir');
     if (x) { setTab('xat'); setXatId(x); } else if (z) { setTab('zanjir'); setZanjirId(z); }
   }, [sp]);
-  const tablar = useMemo((): [Tab, string][] => [['kiruvchi', 'Kiruvchi hujjatlar'], ['zanjir', 'Tasdiq zanjirlari'], ['xat', 'Xatlar reestri'], ['shablon', 'Shablonlar']], []);
+  const tablar = useMemo((): [Tab, string][] => [['kiruvchi', 'Kiruvchi hujjatlar'], ['zanjir', 'Tasdiq zanjirlari'], ['xat', 'Xatlar reestri'], ['shablon', 'Shablonlar'], ['ssr', 'Svodniy hisob (ССР)']], []);
   if (!kompaniyaId) return <KompaniyaKerak nima={t('Hujjat aylanishi')} />;
   return (
     <Sahifa sarlavha={t('Hujjat aylanishi')} tavsif={t('Tomonlar orasida hujjat, xat va tasdiq — raqamli, muddatli, izohli.')}>
@@ -436,6 +445,7 @@ export default function HujjatAylanish() {
       {tab === 'zanjir' && <Zanjirlar kompaniyaId={kompaniyaId} aloqalar={aloqalar} tanlangan={zanjirId} tanlash={setZanjirId} />}
       {tab === 'xat' && <Xatlar kompaniyaId={kompaniyaId} aloqalar={aloqalar} tanlangan={xatId} tanlash={setXatId} />}
       {tab === 'shablon' && <Shablonlar />}
+      {tab === 'ssr' && <SvodniyRaschet kompaniyaId={kompaniyaId} />}
     </Sahifa>
   );
 }

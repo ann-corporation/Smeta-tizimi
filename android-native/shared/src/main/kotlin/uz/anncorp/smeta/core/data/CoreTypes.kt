@@ -56,7 +56,7 @@ enum class NativeTarget {
     /** Office modules read through the simple native reader (ModuleFeed.kt). */
     NARX, MOLIYA, BUXGALTERIYA, AOSR, TENDER, LOGISTIKA, HR, SOTUV, KOMPANIYA,
     /** Own screens of two Asboblar tools: contract svod (site `shartnoma-liniya`) and the employee list (site HR page). */
-    SVOD, XODIM,
+    SVOD, XODIM, HAYDOVCHI,
 }
 
 /**
