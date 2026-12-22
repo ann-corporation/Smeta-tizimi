@@ -120,6 +120,8 @@ const AMALLAR = {
   bux_hisobot_saqla_v1: { rpc: 't2_bux_hisobot_saqla_v1' },
   bux_bank_yuklash_v1: { rpc: 't2_bux_bank_yuklash_v1' },
   bux_bank_qabul_v1: { rpc: 't2_bux_bank_qabul_v1' },
+  /* WP-06 (20270212011800): ikki to'lovni «dublikat emas» deb belgilash (audit jurnali, idempotent; to'lovlarga tegmaydi). RPC a'zolik + financial.write ni o'zi tekshiradi. */
+  bux_tolov_dublikat_inkor_v1: { rpc: 't2_tolov_dublikat_inkor_v1' },
   bux_kassa_yoz_v1: { rpc: 't2_bux_kassa_yoz_v1' },
   bux_kassa_bekor_v1: { rpc: 't2_bux_kassa_bekor_v1' },
   bux_ish_haqi_hujjat_yoz_v1: { rpc: 't2_bux_ish_haqi_hujjat_yoz_v1' },
@@ -1706,6 +1708,9 @@ export const onRequestPost: PagesFunction<{
       } else if (amal === 'bux_bank_qabul_v1') {
         if (idXato(so.qator_id) || so.qator_id == null || idXato(so.shartnoma_id) || idXato(so.oylik_id) || (so.shartnoma_id == null) === (so.oylik_id == null)) return xato400('qator va bitta nishon (shartnoma yoki oylik) talab qilinadi.');
         yuk = { ...asos, p_qator_id: Number(so.qator_id), p_shartnoma_id: butun(so.shartnoma_id), p_oylik_id: butun(so.oylik_id) };
+      } else if (amal === 'bux_tolov_dublikat_inkor_v1') {
+        if (idXato(so.tolov_a) || so.tolov_a == null || idXato(so.tolov_b) || so.tolov_b == null || Number(so.tolov_a) === Number(so.tolov_b) || String(matn(so.sabab, 500) ?? '').trim().length < 3) return xato400('ikki xil to‘lov va sabab (kamida 3 belgi) talab qilinadi.');
+        yuk = { ...asos, p_tolov_a: Number(so.tolov_a), p_tolov_b: Number(so.tolov_b), p_sabab: matn(so.sabab, 500) };
       } else if (amal === 'bux_kassa_yoz_v1') {
         if (!['kirim', 'chiqim'].includes(String(so.tur)) || sanaXato(so.sana) || !so.sana || sonXato(so.summa) || so.summa == null || !/^\d{4}$/.test(String(so.qarshi || '')) || idXato(so.kontragent_id) || idXato(so.shartnoma_id) || idXato(so.obyekt_id)) return xato400('kassa order maydonlari noto‘g‘ri.');
         yuk = { ...asos, p_tur: String(so.tur), p_sana: String(so.sana), p_summa: Number(so.summa), p_qarshi: String(so.qarshi), p_kontragent_id: butun(so.kontragent_id), p_shartnoma_id: butun(so.shartnoma_id), p_obyekt_id: butun(so.obyekt_id), p_asos: matn(so.asos, 300) };

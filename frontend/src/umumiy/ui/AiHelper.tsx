@@ -28,6 +28,9 @@ import { haqiqiyVositaApi } from '../../lib/yordamchi/vosita/haqiqiy';
 import { yangiOperationId } from '../../api/supabase';
 import { amalRejim, oynaKaliti, oynaOqi, oynaYoz, olchamlash, surish, suzuvchiRect, telefonmi, yonOlcham, yonSukut, type OynaHolat, type Rejim } from '../../lib/yordamchi/oyna';
 import { sensorliQurilma, useKorinishOlchami } from '../../lib/mobil/korinish-viewport';
+import { adminYolga } from '../../lib/jarvis/sahifa-kontekst';
+import { useJoriySahifaKonteksti, useQobiqKontekstYubor } from '../../lib/jarvis/useSahifaKontekst';
+import { qobiqOynaMi } from '../../qobiq/reestr';
 
 type Tab = 'chat' | 'jurnal' | 'fikr' | 'sozlama';
 const TABLAR: Array<[Tab, string]> = [['chat', 'Suhbat'], ['jurnal', 'Jurnal'], ['fikr', 'Fikr / muammo'], ['sozlama', 'Sozlamalar']];
@@ -85,6 +88,9 @@ export function AiHelper() {
   const joriyObyekt = obyektlar.find((o) => o.id === ws.scope.objectId) ?? null;
   const motor = useObyektMotor({ kompaniyaId: joriyId ?? null, obyektId: ws.isProvider ? ws.scope.objectId : null, obyektNomi: joriyObyekt?.nom, faol: isOpen, sahifalar, och: (yol) => { navigate(yol); setIsOpen(false); } });
   const sahifaAmallar = useSahifaAmallari();
+  /* Qobiq oynasi (iframe) ichida: sahifa konteksti ota Qobiq yordamchisiga uzatiladi (o'z origin; ota qayta tekshiradi). */
+  const oynaKtx = useJoriySahifaKonteksti({ kompaniyaId: joriyId ?? null, pathname: location.pathname, search: location.search, obyektId: ws.isProvider ? ws.scope.objectId : null });
+  useQobiqKontekstYubor(oynaKtx, location.pathname + location.search, qobiqOynaMi());
   /* KIM: sessiyadan (useMen -> KompaniyaKontekst). Foydalanuvchi matnidan hech qachon olinmaydi. */
   const kim = useMemo(() => kimMalumoti(kk, location.pathname, joriyObyekt?.nom ?? null, ws.scope.objectId ?? null), [kk, location.pathname, joriyObyekt, ws.scope.objectId]);
   /* OYNA: rejim/joy/o'lcham foydalanuvchi bo'yicha eslab qolinadi (localStorage). */
@@ -149,9 +155,12 @@ export function AiHelper() {
   /* Istalgan sahifa/komponent `window.dispatchEvent(new CustomEvent('ai:ochish', { detail: { savol } }))` bilan AI ni tayyor savol bilan ochadi. */
   useEffect(() => {
     const eshit = (e: Event) => {
-      const savol = String((e as CustomEvent<{ savol?: string }>).detail?.savol ?? '').trim().slice(0, 600);
+      const detail = (e as CustomEvent<{ savol?: string; korsatkich?: unknown }>).detail;
+      const savol = String(detail?.savol ?? '').trim().slice(0, 600);
+      /* «Bu raqam qayerdan olingan?»: sahifa kontekstidagi ko'rsatkich kaliti (shakl tekshiriladi; qolgani serverda). */
+      const korsatkich = typeof detail?.korsatkich === 'string' && /^[a-z0-9_]{1,40}$/.test(detail.korsatkich) ? detail.korsatkich : undefined;
       setIsOpen(true); setTab('chat');
-      if (savol) setTayyor({ id: Date.now(), matn: savol });
+      if (savol) setTayyor({ id: Date.now(), matn: savol, ...(korsatkich ? { korsatkich } : {}) });
     };
     window.addEventListener('ai:ochish', eshit);
     /* «Kamchilik ayting»: shell tugmasi yoki Jarvis («xato bor…») — paneldagi kamchilik oynasini (ixtiyoriy tayyor matn bilan) ochadi. */
@@ -238,7 +247,7 @@ export function AiHelper() {
 
           {tab === 'chat' && <AiOchiqXabar kompaniyaId={joriyId ?? null} />}
           {tab === 'chat' && kasb && <ModelChip profil={kasb.profil} kompaniyaId={joriyId ?? null} ixcham={telefon} />}
-          {tab === 'chat' && <AiChat foydalanuvchiId={uid} kompaniyaId={joriyId ?? null} kasb={kasb} sahifa={yolNaqshi(location.pathname)} generatsiya={companyRef.current.generation} tayyorSavol={tayyor} onOqildi={() => setTayyor(null)} yordamchi={yordamchi} ixcham={telefon} faol={isOpen} onOtish={() => setIsOpen(false)} />}
+          {tab === 'chat' && <AiChat foydalanuvchiId={uid} kompaniyaId={joriyId ?? null} kasb={kasb} sahifa={yolNaqshi(adminYolga(location.pathname))} generatsiya={companyRef.current.generation} tayyorSavol={tayyor} onOqildi={() => setTayyor(null)} yordamchi={yordamchi} ixcham={telefon} faol={isOpen} onOtish={() => setIsOpen(false)} />}
           {tab === 'jurnal' && (joriyId ? <AiJurnal kompaniyaId={joriyId} admin={ADMIN_ROLLAR.includes(kasb?.rol ?? '')} /> : <p className="p-4 text-sm text-text-dim">{t('Avval kompaniyani tanlang')}</p>)}
           {tab === 'fikr' && <AiFikrPanel kompaniyaId={joriyId ?? undefined} sahifa={yolNaqshi(location.pathname)} boshlangich={kamMatn} obyektId={ws.scope.objectId ?? null} kamchilikRejim={kamRejim} />}
           {tab === 'sozlama' && <AiShaxsiy kasb={kasb} kuzatuvYoqilgan={kuzatuv.yoqilgan} kuzatuvAlmashtir={kuzatuv.almashtir} />}
