@@ -7,6 +7,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import uz.anncorp.smeta.core.data.ApiResult
 import uz.anncorp.smeta.core.data.arr
 import uz.anncorp.smeta.core.data.num
@@ -21,8 +23,11 @@ import java.util.UUID
  * Driver workplace (haydovchi) wire contract. Same server calls as the web page `frontend/src/admin/yuk-tashish/HaydovchiSahifa.tsx`
  * (client `frontend/src/api/t2-yuk-tashish.ts`): POST /api/yuk-tashish { amal, data, operation_id }; the amal list is the server white-list
  * (`_shared/yuk-tashish.ts` AMALLAR), already open on the mobile gateway. Reads: `profil`, `reys`. Writes used here: `qadam` (keldi / yuklandi /
- * yolda) and `bekor`. The web has NO odometer or fuel entry on the driver page, so none is invented here. `yetkazdi` needs a delivery photo
- * (POST /api/yuk-dalil, not on the mobile gateway) and a signature: it stays a web step. Pure (no Android): unit-tested.
+ * yolda / yetkazdi), `dalil` and `bekor`. The web has NO odometer or fuel entry on the driver page, so none is invented here.
+ * Photos: the file goes to POST /api/mobil/yuk-dalil (multipart `fayl` + `operation_id`, same server code as the site's /api/yuk-dalil; the R2 key
+ * comes back under the driver's own prefix `yb/u<actor>/`), then the `dalil` write links it to the trip. `yetkazdi` is sent from the phone with the
+ * receiver's name, after a delivery photo, optionally with a signature image (same rule as the web: photo + receiver name required, signature
+ * optional). Uploads need the network (no file is queued); the step writes go through the outbox. Pure (no Android): unit-tested.
  */
 
 const val YT_PATH = "/api/yuk-tashish"
@@ -41,7 +46,7 @@ fun keyingiQadam(joriy: String): String? {
     return if (i < 0 || i >= YT_QADAMLAR.size - 1) null else YT_QADAMLAR[i + 1]
 }
 
-/** Steps the phone sends itself. `yetkazdi` needs photo + receiver + signature (web), so the app hands it to the site. */
+/** Steps sent by the single big button. `yetkazdi` needs a photo and the receiver's name, so it has its own form ([yetkazishTekshir]). */
 fun qadamTelefondaMumkin(qadam: String?): Boolean = qadam == "keldi" || qadam == "yuklandi" || qadam == "yolda"
 
 /** Cancel reasons: same list and wording as the web (`YT_BEKOR_SABAB`; the key is the Uzbek text the server stores). */
@@ -180,7 +185,7 @@ fun bekorKutilmoqda(reys: YtReys, navbat: List<YtNavbat>): Boolean = navbat.any 
 /** Why a press on the next-step button is not allowed (null = allowed). Mirrors the server order check so the phone never queues a step the server would refuse. */
 sealed interface QadamRad {
     data object TartibYoq : QadamRad
-    /** Delivery needs a photo and a signature: opens on the site. */
+    /** Delivery is not a one-press step: it needs a photo and the receiver's name (the delivery form on the phone, or the site). */
     data object SaytdaYakunlash : QadamRad
     data object Kutilmoqda : QadamRad
 }
@@ -202,11 +207,108 @@ fun bekorMumkin(reys: YtReys, navbat: List<YtNavbat>): Boolean {
 
 fun bekorTekshir(sabab: String?): Boolean = sabab != null && sabab in YT_BEKOR_SABAB
 
+// ---- Proof photos and delivery (POST /api/mobil/yuk-dalil, then `dalil` / `qadam yetkazdi` through /api/yuk-tashish) ----
+
+const val YT_DALIL_PATH = "/api/mobil/yuk-dalil"
+
+/** Server file cap of /api/yuk-dalil (2 MiB). The phone re-encodes below it; a bigger file is never sent. */
+const val YT_DALIL_MAX_BYTES = 2 * 1024 * 1024
+
+/** Receiver name limit of the server (t2_yb_p2_qadam_v1 reads `qabul_nom` up to 200 characters). */
+const val YT_QABUL_NOM_MAX = 200
+
+val YT_DALIL_MIME = setOf("image/jpeg", "image/png", "image/webp")
+
+/** Proof kind: loading photo (needed before `yuklandi` / `yolda`) or delivery photo (needed before `yetkazdi`). */
+val YT_DALIL_TURLAR = listOf("yuklash", "yetkazish")
+
+/** A file the server stored: its R2 key (always under the driver's own prefix) and the SHA-256 the server computed. */
+data class YtFayl(val r2Kalit: String, val sha256: String)
+
+private val SHA256_HEX = Regex("^[0-9a-f]{64}$")
+
+/**
+ * Upload answer `{ok:true, r2_kalit, sha256}` -> [YtFayl]; anything else (rejection, missing key, a key outside `yb/u<n>/`, `..`, bad hash) -> null.
+ * The gateway re-checks the prefix against the session actor; this only refuses to forward a malformed answer.
+ */
+fun parseYukDalil(body: JsonElement?): YtFayl? {
+    val o = body.obj() ?: return null
+    if ((o["ok"] as? JsonPrimitive)?.booleanOrNull != true) return null
+    val k = o["r2_kalit"].str() ?: return null
+    val sha = o["sha256"].str()?.lowercase() ?: return null
+    if (!Regex("^yb/u\\d+/").containsMatchIn(k) || k.contains("..") || k.length > 300 || !SHA256_HEX.matches(sha)) return null
+    return YtFayl(k, sha)
+}
+
+/** Upload rejection code (`{ok:false, code}` or plain HTTP), for the message shown to the driver. */
+fun yukDalilRadKodi(r: ApiResult): String = when {
+    r.networkError -> "NETWORK"
+    r.status == 413 -> "FAYL_KATTA"
+    else -> r.body.obj()?.get("code").str() ?: r.code ?: "XATO"
+}
+
+/** One capture = one upload id (fresh per photo); a retry of the SAME capture reuses it, so the server stores one file. */
+fun faylOperationId(): String = UUID.randomUUID().toString()
+
+/** Linking a stored file to a trip is one write per (trip, kind, file): replaying it never adds a second proof. */
+fun dalilOperationId(bronId: Long, tur: String, r2Kalit: String): String = UUID.nameUUIDFromBytes("yt:dalil:$bronId:$tur:$r2Kalit".toByteArray()).toString()
+
+fun dalilBody(bronId: Long, tur: String, fayl: YtFayl): JsonObject = buildJsonObject {
+    put("amal", "dalil")
+    put("data", buildJsonObject { put("bron_id", bronId); put("tur", tur); put("r2_kalit", fayl.r2Kalit); put("sha256", fayl.sha256) })
+    put("operation_id", dalilOperationId(bronId, tur, fayl.r2Kalit))
+}
+
+/** `yetkazdi` with the receiver (and the signature key when drawn). Same deterministic id as every other step of this trip. */
+fun yetkazdiBody(bronId: Long, qabulNom: String, imzoKalit: String?): JsonObject = buildJsonObject {
+    put("amal", "qadam")
+    put("data", buildJsonObject {
+        put("bron_id", bronId); put("qadam", "yetkazdi"); put("qabul_nom", qabulNom.trim().take(YT_QABUL_NOM_MAX))
+        if (imzoKalit != null) put("imzo_r2_kalit", imzoKalit)
+    })
+    put("operation_id", qadamOperationId(bronId, "yetkazdi"))
+}
+
+/** Multipart body of one proof file: fields `fayl` (the image, with its MIME) and `operation_id`. Refuses an unsupported MIME or an over-cap file. */
+fun yukDalilMultipart(bytes: ByteArray, mime: String, operationId: String): okhttp3.MultipartBody? {
+    if (mime !in YT_DALIL_MIME || bytes.isEmpty() || bytes.size > YT_DALIL_MAX_BYTES) return null
+    val ext = when (mime) { "image/png" -> "png"; "image/webp" -> "webp"; else -> "jpg" }
+    return okhttp3.MultipartBody.Builder().setType(okhttp3.MultipartBody.FORM)
+        .addFormDataPart("fayl", "dalil.$ext", bytes.toRequestBody(mime.toMediaType()))
+        .addFormDataPart("operation_id", operationId)
+        .build()
+}
+
+/** Why the delivery form cannot be sent yet (null = it can). */
+sealed interface YetkazishRad {
+    /** The trip is not on the road (or a cancel / an earlier step is still waiting). */
+    data object TartibYoq : YetkazishRad
+    data object FotoKerak : YetkazishRad
+    data object QabulNomKerak : YetkazishRad
+    /** `yetkazdi` for this trip is already in the outbox. */
+    data object Kutilmoqda : YetkazishRad
+}
+
+/** Delivery is possible only right after `yolda` (server order), with a stored delivery photo and the receiver's name (signature optional, like the web). */
+fun yetkazishTekshir(reys: YtReys, navbat: List<YtNavbat>, fotoBor: Boolean, qabulNom: String): YetkazishRad? {
+    if (!reys.faol || bekorKutilmoqda(reys, navbat)) return YetkazishRad.TartibYoq
+    if (navbat.any { it.bronId == reys.id && it.amal == "qadam" && it.qadam == "yetkazdi" && it.yuborilmagan() }) return YetkazishRad.Kutilmoqda
+    if (keyingiQadam(korinadiganQadam(reys, navbat)) != "yetkazdi") return YetkazishRad.TartibYoq
+    if (!fotoBor) return YetkazishRad.FotoKerak
+    if (qabulNom.trim().isEmpty()) return YetkazishRad.QabulNomKerak
+    return null
+}
+
+/** A loading photo is offered while the next step is `yuklandi` or `yolda` (the server refuses both without one). */
+fun yuklashFotoKerak(reys: YtReys, navbat: List<YtNavbat>): Boolean =
+    reys.faol && !bekorKutilmoqda(reys, navbat) && keyingiQadam(korinadiganQadam(reys, navbat)) in setOf("yuklandi", "yolda")
+
 /** Server code -> the Uzbek key of a message the site already translates (`YT_XATO`, i18n in `site-i18n`). Unknown code -> generic. */
 val YT_XATO: Map<String, String> = mapOf(
     "NETWORK" to "Tarmoq xatosi. Qayta urining.", "AUTH_REQUIRED" to "Tizimga qayta kiring.", "PERMISSION_DENIED" to "Ruxsat yo‘q.",
     "SERVER_YANGILANMAGAN" to "Server hali yangilanmagan.", "HOLAT" to "Yuk endi band yoki holati o‘zgargan.", "QADAM_TARTIB" to "Qadam tartibi buzildi.",
     "DALIL_KERAK" to "Avval foto qo‘shing.", "BRON_TOPILMADI" to "Reys topilmadi.", "REYS_FAOL_EMAS" to "Reys faol emas.",
+    "QABUL_NOM_KERAK" to "Qabul qiluvchi nomini kiriting.", "KOD_NOTOGRI" to "Kod noto‘g‘ri.",
 )
 
 fun ytXatoKaliti(kod: String?): String = YT_XATO[kod] ?: "Xatolik yuz berdi. Qayta urining."
