@@ -13,6 +13,7 @@ import { z } from 'zod';
 import type { Muhit } from '../../smeta-mcp/src/muhit';
 import { toolChaqir, type ToolJavob, type ToolTarif } from '../../smeta-mcp/src/tool';
 import { argYashir } from '../../smeta-mcp/src/maxfiy';
+import { JAVOB_MAX_STANDART, dryRunBor, javobCheklash, tasdiqOzida, tasdiqS, yozishKirish, yozishSiyosati } from '../../smeta-mcp/src/xavfsiz';
 import { bajarilmadi, f2Holat, f2QoralamaTahrir, f2QoralamaYarat, faktYoz, narxTuzat, podvalTahrir, qoshimchaIsh, yoyilma } from '../../smeta-mcp/src/tools/ish-oqimi';
 import { f2, f2Royxat, obyektHolat, obyektlar, pereraschet, qator, qatorQidir } from '../../smeta-mcp/src/tools/obyekt';
 import { aktBekor, f2QoralamaYangila, f2Yarat, faktJurnal, forma3, forma3QaytaHisobla, ishOchir, nakopitelniy, normativQidir, ostatka, shartnomaMoslash, slichitelniy, zamenaQosh } from '../../smeta-mcp/src/tools/pto';
@@ -75,17 +76,14 @@ export const TAQIQLANGAN = ['sql_yozish', 'rpc', 'sql_oqish', 'sxema', 'aktor', 
 /** Doirasiz (id siz) chaqirilishi mumkin bo'lgan o'qish toollari — natija `mu.kompaniyaDoira` bilan filtrlanadi. */
 const DOIRASIZ = new Set(['obyektlar']);
 
-/** Javob matni chegarasi (LLM konteksti va Worker xotirasi uchun). */
-export const JAVOB_MAX = 200_000;
+/** Javob matni chegarasi (LLM konteksti va Worker xotirasi uchun). Oshsa — `toliq_emas:true` konvert (jim qirqish yo'q). */
+export const JAVOB_MAX = JAVOB_MAX_STANDART;
 
-export const tasdiqS = z.boolean().optional().describe('Haqiqiy yozish uchun MAJBURIY: true + dry_run:false. Bo\'lmasa — faqat preview (dry_run, ROLLBACK).');
+export { tasdiqS };
 
-const dryRunBor = (t: ToolTarif) => Object.prototype.hasOwnProperty.call(t.kirish, 'dry_run');
-const tasdiqOzida = (t: ToolTarif) => Object.prototype.hasOwnProperty.call(t.kirish, 'tasdiq');
-
-/** Masofaviy kirish sxemasi: yozuvchilarga `tasdiq` qo'shiladi. */
+/** Masofaviy kirish sxemasi: yozuvchilarga `tasdiq` (+ `operation_id`) qo'shiladi — lokal server bilan BIR XIL. */
 export function masofaviyKirish(t: ToolTarif): z.ZodRawShape {
-  return t.yozadi && !tasdiqOzida(t) ? { ...t.kirish, tasdiq: tasdiqS } : t.kirish;
+  return yozishKirish(t);
 }
 
 export function masofaviyTavsif(t: ToolTarif): string {
@@ -98,17 +96,7 @@ export function masofaviyTavsif(t: ToolTarif): string {
 
 /** Yozish argumentlari: dry_run standart true; haqiqiy yozish faqat dry_run:false + tasdiq:true. */
 export function yozishArgs(t: ToolTarif, a: Record<string, unknown>): { args: Record<string, unknown>; haqiqiy: boolean } | { xato: string } {
-  const { tasdiq, ...qolgan } = a;
-  const out: Record<string, unknown> = tasdiqOzida(t) ? { ...qolgan, tasdiq } : qolgan;
-  if (!dryRunBor(t)) {
-    if (tasdiq !== true) return { xato: `${t.nom}: preview rejimi yo'q — bajarish uchun tasdiq:true kerak (foydalanuvchi roziligi bilan).` };
-    return { args: out, haqiqiy: true };
-  }
-  if (a.dry_run === false) {
-    if (tasdiq !== true) return { xato: `${t.nom}: dry_run:false uchun tasdiq:true majburiy. Avval dry_run bilan preview qiling va foydalanuvchi roziligini oling.` };
-    return { args: { ...out, dry_run: false }, haqiqiy: true };
-  }
-  return { args: { ...out, dry_run: true }, haqiqiy: false };
+  return yozishSiyosati(t, a);
 }
 
 const xato = (text: string): ToolJavob => ({ content: [{ type: 'text', text }], isError: true });
@@ -175,13 +163,16 @@ export async function masofaviyChaqir(t: ToolTarif, mu: Muhit, v: Vakolat, xom: 
     if (!mumkin) { yoz(false, 'ruxsat'); return xato(t.yozadi && haqiqiy ? 'RUXSAT_YOQ — bu kompaniyada yozish huquqingiz yo\'q.' : 'RUXSAT_YOQ — topilmadi yoki ruxsat yo\'q.'); }
   }
   mu.kompaniyaDoira = v.kompaniyalar.map((k) => k.kompaniya_id);
-  const j = await toolChaqir(t, mu, args);
+  const j = await toolChaqir(t, mu, args, { siyosatTekshirilgan: true });
   yoz(!j.isError, j.isError ? 'tool_xato' : 'ok', haqiqiy);
+  return cheklash(j);
+}
+
+/** Javob chegaradan oshsa — jim qirqilmaydi: `toliq_emas:true` konvert (xato emas). */
+function cheklash(j: ToolJavob): ToolJavob {
   const text = j.content[0]?.text ?? '';
-  if (text.length > JAVOB_MAX) {
-    return { ...j, content: [{ type: 'text', text: `${text.slice(0, JAVOB_MAX)}\n…[javob ${text.length} belgidan ${JAVOB_MAX} gacha qisqartirildi — limit/offset/korsat yoki filtr bilan toraytiring]` }] };
-  }
-  return j;
+  const c = javobCheklash(text, JAVOB_MAX);
+  return c.toliq_emas ? { ...j, content: [{ type: 'text', text: c.text }] } : j;
 }
 
 /** Platforma superadmini toollari: `v.superadmin` majburiy, yozishda dry_run + tasdiq:true saqlanadi, global scope ruxsat etiladi. */
@@ -199,11 +190,7 @@ export async function superadminChaqir(t: ToolTarif, mu: Muhit, v: Vakolat, xom:
     args = y.args; haqiqiy = y.haqiqiy;
   }
   mu.kompaniyaDoira = v.kompaniyalar.map((k) => k.kompaniya_id);
-  const j = await toolChaqir(t, mu, args);
+  const j = await toolChaqir(t, mu, args, { siyosatTekshirilgan: true });
   yoz(!j.isError, j.isError ? 'tool_xato' : 'ok', haqiqiy);
-  const text = j.content[0]?.text ?? '';
-  if (text.length > JAVOB_MAX) {
-    return { ...j, content: [{ type: 'text', text: `${text.slice(0, JAVOB_MAX)}\n…[qisqartirildi — limit/offset bilan toraytiring]` }] };
-  }
-  return j;
+  return cheklash(j);
 }

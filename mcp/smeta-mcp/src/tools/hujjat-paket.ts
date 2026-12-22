@@ -30,7 +30,7 @@ export const hujjatPaket = tool({
     holatlar: z.array(z.enum(['qoralama', 'tasdiqlangan'])).optional(),
     kalitlar: z.array(z.string().max(240)).max(500).optional().describe('faqat shu hujjat kalitlari (f2:<akt_id> ...); bo\'sh = filtrga mos hammasi'),
     papka: z.string().min(1).optional(), disk: z.boolean().optional(),
-    tasdiq: z.boolean().optional().describe('true — yasash va token yechish. Standart false (preview).'),
+    tasdiq: z.boolean().optional().describe('true — yasash va token yechish; faqat dry_run:false BILAN birga (xavfsiz standart: dry_run:true → preview). Standart false (preview).'),
     dry_run: dryRun,
   },
   yozadi: true,

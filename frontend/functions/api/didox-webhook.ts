@@ -1,7 +1,11 @@
 /**
- * Didox integratsiyasi HALI ULANMAGAN (2026-10-20). Avval bu endpoint hech narsa qilmasdan «sinxronizatsiya boshlandi,
- * topildi: 5» / «OCR tugatildi: 12 qator» deb SOXTA muvaffaqiyat qaytarardi. Endi halol javob: ulanmagan.
- * Haqiqiy integratsiya (imzo bilan tekshiriladigan webhook) alohida vazifa.
+ * /api/didox-webhook — ESF operatori holat webhooki (yo'l nomi tarixiy; ichi provayderdan mustaqil: functions/_shared/esf/webhook.ts).
+ * Sukut holat: ESF_PROVIDER / ESF_WEBHOOK_SECRET o'rnatilmagan → 501 ESF_NOT_CONFIGURED, hech narsa yozilmaydi.
+ * Ulanganda: imzo + vaqt tekshiruvi, idempotent yozuv (t2_esf_webhook_qabul_v1), Forma 3 ESF holatiga bog'lash.
  */
-export const onRequestPost: PagesFunction = async () =>
-  Response.json({ ok: false, code: 'DIDOX_NOT_CONNECTED', error: 'Didox integratsiyasi hali ulanmagan.' }, { status: 501, headers: { 'Cache-Control': 'no-store' } });
+import { esfWebhookDepsEnv, esfWebhookQabul } from '../_shared/esf/webhook';
+import type { EsfEnv } from '../_shared/esf/provayder';
+
+type Env = EsfEnv & { SUPABASE_URL?: string; SUPABASE_KEY?: string };
+
+export const onRequestPost: PagesFunction<Env> = async (ctx) => esfWebhookQabul(ctx.request, esfWebhookDepsEnv(ctx.env));

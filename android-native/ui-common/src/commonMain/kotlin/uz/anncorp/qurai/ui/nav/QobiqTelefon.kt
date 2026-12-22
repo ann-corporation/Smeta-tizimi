@@ -162,6 +162,8 @@ fun QBoshRoyxat(
     chiplar: List<QQobiqChip>, chip: String, onChip: (String) -> Unit,
     qatorlar: List<QSuhbatQator>, holat: QSuhbatHolat, onOch: (QSuhbatQator) -> Unit, modifier: Modifier = Modifier,
     matn: QRoyxatMatn = QRoyxatMatn(), boshAmallar: List<QBoshAmal> = emptyList(), onAmal: (QBoshAmal) -> Unit = {}, onYangila: (() -> Unit)? = null,
+    /** Qadash (saytdagi pin tugmasi, Windows ro'yxatidagi bilan bir xil): [pinlar] — qadalgan kalitlar, [onPin] berilsa har qator o'ngida tugma. Tartibni chaqiruvchi beradi. */
+    pinlar: Set<String> = emptySet(), onPin: ((QSuhbatQator) -> Unit)? = null, pinMatn: String = "Qadab qo‘yish",
 ) {
     LazyColumn(modifier.fillMaxSize()) {
         items(tepa, key = { "t:" + it.kalit }) { q -> QTepaQatorUi(q) { onTepa(q) } }
@@ -174,7 +176,16 @@ fun QBoshRoyxat(
             QSuhbatHolat.Yopiq -> if (qatorlar.none { !it.obyekt }) item(key = "yopiq") { QNote(matn.yopiq, Modifier.padding(horizontal = Q.layout.gutter, vertical = 6.dp)) }
             QSuhbatHolat.Tayyor -> Unit
         }
-        items(qatorlar, key = { it.kalit }) { q -> QSuhbatQatorUi(q) { onOch(q) } }
+        items(qatorlar, key = { it.kalit }) { q ->
+            if (onPin == null) QSuhbatQatorUi(q) { onOch(q) }
+            else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                QSuhbatQatorUi(q, Modifier.weight(1f)) { onOch(q) }
+                val pinli = q.kalit in pinlar
+                Box(Modifier.padding(end = 4.dp).size(44.dp).clickable(role = Role.Button) { onPin(q) }.semantics { contentDescription = pinMatn; selected = pinli }, contentAlignment = Alignment.Center) {
+                    Icon(uz.anncorp.qurai.ui.icons.QobiqIkon.Pin, null, Modifier.size(16.dp), tint = if (pinli) Q.colors.accent else Q.colors.borderStrong)
+                }
+            }
+        }
         if (qatorlar.isEmpty() && (holat == QSuhbatHolat.Tayyor || holat == QSuhbatHolat.Yopiq)) item(key = "bosh") {
             Column(Modifier.fillMaxWidth().padding(Q.layout.gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(matn.bosh, style = Q.type.bodyLarge, color = Q.colors.textDim)

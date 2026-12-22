@@ -15,6 +15,7 @@ import {
   ESF_ID_NOMI, ESF_ID_TURLARI, ESF_T_ESLATMA, esfCsv, esfJson, esfPaketQur, esfQatorlarF3dan, esfTekshir,
   type EsfIdTuri, type EsfKiritma,
 } from '../../lib/esf/esf-tayyorlash';
+import { esfHujjatQur, soliqEsfJson } from '../../lib/esf/esf-hujjat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { diskJoy } from '../../lib/disk-joy';
@@ -94,6 +95,8 @@ export function Forma3EsfBolim({ kompaniyaId, boshHolat = null, boshTashqiId = '
     };
   }, [asosQatorlar, ikpu, birlik, xotira, forma3Raqam, oy, pudratchi, zakazchik, shartnoma, idTuri, my3, kapital, kadastr, qqsFoiz]);
   const tekshiruv = useMemo(() => esfTekshir(kiritma), [kiritma]);
+  // Soliq tuzilmasidagi ESF JSON: summalar tiyinda F3 dan ko'chiriladi; IKPU/birlik kodi faqat kiritilgan/saqlangan bo'lsa, yo'qlari ro'yxatda.
+  const soliq = useMemo(() => esfHujjatQur(kiritma), [kiritma]);
 
   const idSaqla = async () => {
     setBand(true);
@@ -113,7 +116,7 @@ export function Forma3EsfBolim({ kompaniyaId, boshHolat = null, boshTashqiId = '
     } catch { toast(t('ESF holati saqlanmadi.'), 'danger'); }
     finally { setBand(false); }
   };
-  const yuklab = async (tur: 'json' | 'csv') => {
+  const yuklab = async (tur: 'json' | 'csv' | 'soliq') => {
     const p = esfPaketQur(kiritma);
     const json = esfJson(p);
     const nom = `ESF_${(shartnoma.raqam || 'shartnoma').replace(/[^\w.-]+/g, '_')}_${oy}`;
@@ -123,6 +126,7 @@ export function Forma3EsfBolim({ kompaniyaId, boshHolat = null, boshTashqiId = '
         disk: diskJoy({ tur: 'esf', kompaniyaId, oy, qism: shartnoma.raqam || 'shartnoma', qismNom: shartnoma.raqam ? `shartnoma №${shartnoma.raqam}` : null, faylNomi: `${nom}.json`, mime: 'application/json' }) },
       () => {
         if (tur === 'json') downloadBlob(new TextEncoder().encode(json), `${nom}.json`, 'application/json');
+        else if (tur === 'soliq') downloadBlob(new TextEncoder().encode(soliqEsfJson(soliq.hujjat)), `${nom}_soliq.json`, 'application/json');
         else downloadBlob(new TextEncoder().encode(esfCsv(p)), `${nom}.csv`, 'text/csv;charset=utf-8');
       },
     );
@@ -191,8 +195,14 @@ export function Forma3EsfBolim({ kompaniyaId, boshHolat = null, boshTashqiId = '
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button type="button" className="fz-btn fz-btn--primary" onClick={() => void yuklab('json')}><FileJson /> {t('JSON yuklab olish')}</button>
         <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void yuklab('csv')}><Download /> {t('Excel (CSV) yuklab olish')}</button>
+        <button type="button" className="fz-btn fz-btn--ghost" onClick={() => void yuklab('soliq')}><FileJson /> {t('Soliq tuzilmasida yuklab olish (ESF JSON)')}</button>
         <button type="button" className="fz-btn fz-btn--ghost" disabled={band || forma3Id == null || !tekshiruv.tayyor} onClick={() => void holatYoz('tayyor')}>{t('ESF tayyor deb belgilash')}</button>
       </div>
+
+      <p className="fz-card__sub" style={{ margin: 0 }} data-testid="esf-soliq-izoh">
+        {t('Soliq tuzilmasidagi fayl: maydon nomlari operator bilan hali tekshirilmagan. Yuklashdan oldin operator kabinetida ko‘rib chiqing.')}
+        {soliq.yetishmaydi.length > 0 && ` ${t('Faylda bo‘sh qoladi: {r}', { r: soliq.yetishmaydi.map((x) => t(x.nom)).filter((v, i, a) => a.indexOf(v) === i).join(', ') })}`}
+      </p>
 
       {forma3Id != null && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>

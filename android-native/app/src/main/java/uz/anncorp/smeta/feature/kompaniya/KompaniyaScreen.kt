@@ -140,7 +140,7 @@ fun KompaniyaScreen(onBack: () -> Unit, vm: KompaniyaViewModel = hiltViewModel()
                     faol.izoh?.let { QHint(SiteI18n.t(it, lang)) }
                     when (QobiqKompaniya.yol(faol.kod)) {
                         QobiqKompaniya.Yol.NATIV -> KompaniyaBolimi(faol.kod, ctx)
-                        QobiqKompaniya.Yol.VEB -> { QHint(SiteI18n.t("Bu bo'lim saytda ochiladi (kirishingiz saqlanadi)", lang)); uz.anncorp.qurai.ui.components.QButton(SiteI18n.t("Saytda ochish", lang), { kompVeb() }) }
+                        QobiqKompaniya.Yol.VEB -> { QHint(SiteI18n.t(uz.anncorp.smeta.core.qobiq.QobiqVeb.TASHQI_MATN, lang)); uz.anncorp.qurai.ui.components.QButton(SiteI18n.t(uz.anncorp.smeta.core.qobiq.QobiqVeb.TASHQI_TUGMA, lang), { kompVeb() }) }
                     }
                 }
             }

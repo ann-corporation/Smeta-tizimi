@@ -18,6 +18,7 @@ import { MehmonDavo } from './MehmonDavo';
 import { YangiBitim } from './YangiBitim';
 import { KafolatPanel } from './KafolatPanel';
 import { TopshirishPanel } from './TopshirishPanel';
+import { ZanjirPanel } from './ZanjirPanel';
 import { NuqsonSoni } from '../nuqson/NuqsonSoni';
 import { hisobliTopshirishApi } from '../../api/t2-uk-topshirish';
 
@@ -147,6 +148,7 @@ export default function Bitimlar() {
         {obyektId && <KafolatPanel kompaniyaId={kompaniyaId} obyektId={obyektId} />}
         <MehmonDavo kompaniyaId={kompaniyaId} onBog={(id) => { void yukla(); och(id); }} />
         {tafsilot && <BitimTafsilotKorinish b={tafsilot} />}
+        {tafsilot && tafsilot.turi === 'subpudrat' && tafsilot.manba_jadval === 't2_tomon_aloqa' && tafsilot.manba_id > 0 && <ZanjirPanel kompaniyaId={kompaniyaId} aloqaId={tafsilot.manba_id} />}
         {tafsilot && tafsilot.turi === 'uk_topshirish' && topshirishApi && <TopshirishPanel api={topshirishApi} vakilYoq={!tafsilot.tomonlar.some((x) => x.rol === 'nazoratchi' && x.holat === 'faol')} />}
         {tafsilot && tanlangan && <BitimSuhbatPanel kompaniyaId={kompaniyaId} bitimId={tanlangan} tomonlar={tafsilot.tomonlar} superadmin={superadmin} />}
         {royxat && royxat.length === 0 && !xato && <div data-testid="bitim-bosh">{t('Bu yerda siz tomon bo‘lgan bitim hali yo‘q')}</div>}

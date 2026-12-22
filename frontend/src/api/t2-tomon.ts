@@ -77,7 +77,21 @@ export async function tomonYoz<T = Record<string, unknown>>(amal: string, kompan
   return { ok: true, natija: d as unknown as T };
 }
 
-export const aloqalarOl = (k: number) => tomonOqi<Aloqa[]>('aloqalar', k);
+/**
+ * Chegara tekshiruvi: kutilgan ro'yxat massiv bo'lmasa (masalan server faqat `{ ok: true }` qaytarsa) — oddiy xato javob,
+ * sahifa `natija.xxx.map` da qulamaydi. `kalitlar` — natija ichidagi massiv maydonlari; bo'sh bo'lsa natijaning o'zi massiv.
+ */
+export async function royxatTekshir<T>(p: Promise<TomonJavob<T>>, ...kalitlar: string[]): Promise<TomonJavob<T>> {
+  const r = await p;
+  if (!r.ok) return r;
+  const n = r.natija as unknown;
+  if (kalitlar.length === 0) return Array.isArray(n) ? r : { ok: false, error: 'Server javobi noto‘g‘ri: ro‘yxat kutilgan edi' };
+  const obj = n && typeof n === 'object' ? (n as Record<string, unknown>) : null;
+  for (const k of kalitlar) if (!obj || !Array.isArray(obj[k])) return { ok: false, error: `Server javobi noto‘g‘ri: «${k}» ro‘yxati yo‘q` };
+  return r;
+}
+
+export const aloqalarOl = (k: number) => royxatTekshir(tomonOqi<Aloqa[]>('aloqalar', k));
 export const aloqaTafsilotOl = (k: number, aloqaId: number) => tomonOqi<AloqaTafsilot>('aloqa', k, { aloqa_id: aloqaId });
 export const resurslarOl = (k: number) => tomonOqi<TomonResurs[]>('resurslar', k);
 export const taqdimlarOl = (k: number, p: { yonalish?: 'kelgan' | 'yuborilgan'; holat?: string; aloqaId?: number } = {}) =>

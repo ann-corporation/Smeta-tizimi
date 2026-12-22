@@ -34,6 +34,7 @@ import { F2OylikPaket } from './F2OylikPaket';
 import { F2Portfel } from './F2Portfel';
 import { HujjatPaket } from './HujjatPaket';
 import { F2Takrorlar } from './F2Takrorlar';
+import { AktRekvizit } from './AktRekvizit';
 import { ozgarishlarOl } from '../../api/t2-ozgarish';
 import { f2ReestrOl, obyektF2Fayllari, type ReestrMalumot } from '../../api/t2-f2-reestr';
 import type { CenterDocument } from '../../api/t2-hujjat-canonical';
@@ -90,13 +91,14 @@ function ManbaBelgi({ a, fayl }: { a: ReestrAkt; fayl: string | null }) {
 function AktlarJadval({ aktlar, nomi }: { aktlar: ReestrAkt[]; nomi: ReadonlyMap<number, string> }) {
   const ustunlar = useMemo<Ustun<ReestrAkt>[]>(() => aktUstunlar((a) => (a.hujjat_id != null ? nomi.get(a.hujjat_id) ?? null : null)), [nomi]);
   const f = useJadvalFiltr(aktlar, ustunlar);
+  const kompaniyaId = useKompaniya().joriy?.id ?? null;
   const F = (kalit: string) => <UstunFiltrTugma {...f.tugma(kalit)} />;
   const bosh = f.natija.length === 0;
   return <>
     <div className="mb-1"><FiltrHolatQatori soni={f.soni} natija={f.natija.length} jami={aktlar.length} tozala={f.tozala} /></div>
     <div className="fz-table-wrap"><table className="fz-table">
       <thead><tr><th>{t('Oy')}{F('oy')}</th><th>{t('Raqam')}{F('raqam')}</th><th>{t('Manba')}{F('manba')}</th><th>{t('Holat')}{F('holat')}</th>
-        <th className="fz-c-num">{t('Summa')}{F('summa')}</th><th className="fz-c-num">{t('Qatorlar')}{F('qatorlar')}</th></tr></thead>
+        <th className="fz-c-num">{t('Summa')}{F('summa')}</th><th className="fz-c-num">{t('Qatorlar')}{F('qatorlar')}</th><th>{t('Imzolangan rekvizit')}</th></tr></thead>
       <tbody>{f.natija.map(a => {
         const b = bosqich(a);
         const narxsiz = (a.narxsiz_qator ?? 0) > 0 ? t('({n} narxsiz)', { n: a.narxsiz_qator ?? 0 }) : null;
@@ -106,9 +108,10 @@ function AktlarJadval({ aktlar, nomi }: { aktlar: ReestrAkt[]; nomi: ReadonlyMap
           <td><span className={`fz-stamp ${BOSQICH_STAMP[b]}`}>{t(BOSQICH_NOMI[b])}</span></td>
           <td className="fz-c-num">{a.hujjat_jami != null ? <FmtN val={a.hujjat_jami} /> : <span className="fz-chip fz-chip--warn">{t('noma’lum')}</span>}</td>
           <td className="fz-c-num">{a.qator_soni ?? '—'}{narxsiz && <span className="ml-1 text-warn">{narxsiz}</span>}</td>
+          <td>{b === 'tasdiqlangan' ? <AktRekvizit kompaniyaId={kompaniyaId} aktId={a.id} /> : <span className="text-text-mute">—</span>}</td>
         </tr>;
       })}
-      {bosh && <tr><td colSpan={6} className="text-text-mute">{t('Filtr bo‘yicha qator topilmadi.')}</td></tr>}</tbody>
+      {bosh && <tr><td colSpan={7} className="text-text-mute">{t('Filtr bo‘yicha qator topilmadi.')}</td></tr>}</tbody>
     </table></div>
   </>;
 }

@@ -10,6 +10,7 @@ import { sbFaktYoz } from '../../api/t2-fakt';
 import { kodBilanQabul, murojaatTurlariOl, murojaatYarat, taqdimlarOl, taqdimQarori, taqdimYubor } from '../../api/t2-tomon';
 import { hrOylikAmal } from '../../api/t2-hr';
 import { sbT2AktReestrOl, sbT2AktTasdiqlash } from '../../api/supabase';
+import { tasdiqRadMatni } from '../f2-tasdiq-sabab';
 import { buyurtmaQabul, buyurtmaTafsilotOl, buyurtmalarOl } from '../../api/t2-buyurtma';
 import { chizmalarOl, revizyaChiqar } from '../../api/t2-loyihachi';
 import { pulXarajatKirit } from '../../api/t2-pul-tahlil';
@@ -240,7 +241,7 @@ export const IJROCHILAR: Readonly<Record<string, Ijrochi>> = {
       if (!akt) return { ok: false, xabar: 'F2 topilmadi yoki yangilangan - qayta urinib ko\'ring.' };
       if (akt.holat !== 'qoralama') return { ok: false, xabar: 'Bu F2 endi qoralama emas - tasdiqlab bo\'lmaydi.' };
       const t = await sbT2AktTasdiqlash(akt.id, akt.versiya, operationId);
-      return (t as { ok?: boolean }).ok ? { ok: true, xabar: 'F2 tasdiqlandi.', havola: '/admin/f2-tarix' } : { ok: false, xabar: xato(t as { error?: string }, 'F2 tasdiqlanmadi.') };
+      return (t as { ok?: boolean }).ok ? { ok: true, xabar: 'F2 tasdiqlandi.', havola: '/admin/f2-tarix' } : { ok: false, xabar: tasdiqRadMatni(t as Parameters<typeof tasdiqRadMatni>[0], 'F2 tasdiqlanmadi.') ?? 'F2 tasdiqlanmadi.' };
     },
   },
   /* 16) Buyurtmani TO'LIQ qabul qilish (xaridor): topshirilgan buyurtma, hamma qator to'liq keldi */
