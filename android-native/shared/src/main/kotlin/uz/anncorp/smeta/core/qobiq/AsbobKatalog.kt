@@ -43,6 +43,7 @@ object AsbobKatalog {
         "sotuv" to Nativ(androidModul = "sotuv"),
         "aylanish" to Nativ("aylanish", "tasdiq"),
         "naryad" to Nativ("naryad", "naryad"),
+        "maydon" to Nativ("maydon"),     // Windows: Bugun/Brigada/Ijro (faqat o'qish); Android: veb
         "rahbar" to Nativ("rahbar", "rahbar"),
         "pul" to Nativ("moliya", "moliya"),
         "svod" to Nativ("tomonlar", "svod"),

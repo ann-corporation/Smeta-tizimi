@@ -96,6 +96,15 @@ class DesktopDemoApi(private val json: Json) : BffApi {
                 fun s(k: String) = (o?.get(k) as? JsonPrimitive)?.content
                 val jadval = s("jadval")
                 when {
+                    // «Qurilish maydoni» (synthetic names and volumes).
+                    s("soro") == "hr_xodimlar_v1" -> ok("""{"ok":true,"natija":{"ok":true,"xodimlar":[{"kadr_id":1,"ism":"Demo usta","obyektlar":[{"obyekt_id":101}]},{"kadr_id":2,"ism":"Demo ishchi","obyektlar":[{"obyekt_id":101}]}]}}""")
+                    s("soro") == "hr_oy_v1" -> ok("""{"ok":true,"natija":{"ok":true,"tabel":[{"kadr_id":1,"kunlar":{"${java.time.LocalDate.now().dayOfMonth}":"K"}}],"tatillar":[]}}""")
+                    jadval == "t2_zayavka_royxat" && s("filtr")?.contains("obyekt_id=eq.") == true -> ok("""{"ok":true,"qatorlar":[{"id":1,"item_text":"Demo sement","unit":"t","status":"ordered","required_date":"${java.time.LocalDate.now()}","remaining_qty":12}]}""")
+                    jadval == "t2_aosr_reestr_v2" -> ok("""{"ok":true,"qatorlar":[{"id":10,"raqam":"1","ish_nomi":"Demo poydevor","holat":"yangi","sana":"2026-11-10"}]}""")
+                    jadval == "t2_lab_protokol_reestr" -> ok("""{"ok":true,"qatorlar":[]}""")
+                    jadval == "t2_aosr_coverage" -> ok("""{"ok":true,"qatorlar":[{"qator_id":1001,"kod":"E6-1","nom":"Demo beton quyish","birlik":"m3","fakt_hajm":12.5,"yashirin":true,"akt_bor":false},{"qator_id":1002,"kod":"E8-2","nom":"Demo g'isht terish","birlik":"m3","fakt_hajm":4,"yashirin":false,"akt_bor":false}]}""")
+                    jadval == "t2_aosr_qator_holat" || jadval == "t2_aosr_bog" -> ok("""{"ok":true,"qatorlar":[]}""")
+                    s("soro") == "naryad_ol_v1" -> ok("""{"ok":true,"natija":{"ok":true,"naryadlar":[]}}""")
                     s("soro") == "rahbar_panel_v1" -> ok(asset("panel"))
                     s("soro") == "akt_reestr_obyekt_v1" -> ok(asset("f2list"))
                     s("soro") == "akt_summa_paket_v1" -> demoActSumma((o?.get("akt_id") as? JsonPrimitive)?.content?.toLongOrNull())

@@ -81,6 +81,7 @@ fun QSuhbatOyna(
     sarlavha: String, guruh: Boolean, xabarlar: List<QXabarUi>, yuk: QSuhbatHolat, yana: Boolean, matnQiymat: String, onMatn: (String) -> Unit,
     onYubor: () -> Unit, yuborsaBoladi: Boolean, modifier: Modifier = Modifier, izoh: String? = null, matn: QSuhbatOynaMatn = QSuhbatOynaMatn(),
     onOrqaga: (() -> Unit)? = null, onYangila: (() -> Unit)? = null, onEski: (() -> Unit)? = null, onQayta: ((String) -> Unit)? = null,
+    amallar: (@Composable () -> Unit)? = null,
 ) {
     val c = Q.colors
     val royxat = rememberLazyListState()
@@ -98,6 +99,7 @@ fun QSuhbatOyna(
                 Text(sarlavha, style = Q.type.titleMedium, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (izoh != null) Text(izoh, style = Q.type.bodySmall, color = c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            amallar?.invoke()
             if (onYangila != null) QIconButton(QIcons.RefreshCw, matn.yangilash, onYangila)
         }
         QDivider()

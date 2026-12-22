@@ -35,6 +35,8 @@ import { F2Portfel } from './F2Portfel';
 import { HujjatPaket } from './HujjatPaket';
 import { F2Takrorlar } from './F2Takrorlar';
 import { AktRekvizit } from './AktRekvizit';
+import { AktRekvizitsiz } from './AktRekvizitsiz';
+import { F3Boglash } from './F3Boglash';
 import { ozgarishlarOl } from '../../api/t2-ozgarish';
 import { f2ReestrOl, obyektF2Fayllari, type ReestrMalumot } from '../../api/t2-f2-reestr';
 import type { CenterDocument } from '../../api/t2-hujjat-canonical';
@@ -305,6 +307,9 @@ export default function F2Reestr() {
       {yuklanmoqda && !reestr && <Skelet qatorlar={6} />}
 
       {reestr && <XulosaTasma jami={reestr.jami} qatorlar={reestr.qatorlar} f2Paket={f2Paket} f2Jami={f2Jami} />}
+      {malumot && kompaniyaId != null && <AktRekvizitsiz kompaniyaId={kompaniyaId} aktlar={malumot.aktlar.filter((a) => bosqich(a) === 'tasdiqlangan')
+        .map((a) => ({ id: a.id, oy: a.oy, raqam: a.raqam, obyekt: malumot.obyektlar.find((o) => o.id === a.obyekt_id)?.nom ?? '—' }))} />}
+      {kompaniyaId != null && <F3Boglash kompaniyaId={kompaniyaId} obyektNom={(id) => malumot?.obyektlar.find((o) => o.id === id)?.nom ?? null} />}
       <F2DavomRoyxat kompaniyaId={kompaniyaId} />
       {malumot && <F2BittaBanner takrorlar={oyTakrorlari(malumot.aktlar)} obyektNom={(id) => malumot.obyektlar.find((o) => o.id === id)?.nom ?? null} />}
       {malumot && <F2Takrorlar malumot={malumot} />}

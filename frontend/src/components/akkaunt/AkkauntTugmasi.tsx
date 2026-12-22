@@ -17,6 +17,7 @@ import { t } from '../../i18n/til';
 import { initsiallar, kompaniyaRollari, rolNomi } from './akkaunt-lib';
 import { zichlikOqi, zichlikQollash } from './korinish-sozlama';
 import { useYangiMenyu } from '../../lib/nav/yangiMenyu';
+import { oxirgiFoydalanuvchiBelgila } from '../../lib/tanlov/oxirgi';
 
 export function Avatar({ ism, rasm, rang, olcham = 32 }: { ism: string; rasm?: string | null; rang?: string | null; olcham?: number }) {
   const [xato, setXato] = useState(false);
@@ -56,6 +57,7 @@ export function AkkauntTugmasi() {
   const id = useId();
 
   useEffect(() => { zichlikQollash(zichlikOqi()); }, []);
+  useEffect(() => { oxirgiFoydalanuvchiBelgila(profil?.id ?? null); }, [profil?.id]);
 
   const email = k.foydalanuvchi?.email ?? sess.data?.email ?? null;
   const ism = profil?.ism || k.foydalanuvchi?.ism || k.foydalanuvchi?.login || email || '';

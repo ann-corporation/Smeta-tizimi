@@ -42,6 +42,8 @@ import { narxHisob, tokenHolatOl } from '../api/t2-token';
 import { useGlobalObyektId, usePTOWorkspace } from '../umumiy/kontekst/PTOWorkspaceContext';
 import { useKompaniya } from './KompaniyaTanlov';
 import { t } from '../i18n/til';
+import { Tanlov } from '../umumiy/ui/Tanlov';
+import { KASB_MANBA } from '../lib/tanlov/manba';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { tasdiqSora } from '../umumiy/ui/Tasdiq';
 import { aosrQoplama, protokolXulosa } from '../lib/aosr-korinish';
@@ -61,6 +63,7 @@ import { taqdimlarOl, type TaqdimHolat } from '../api/t2-tomon';
 import { aosrTaqdimHolatlari } from '../lib/aosr-yuborilgan';
 import { AosrFotoBiriktir } from '../admin/nazorat/AosrFotoBiriktir';
 import { AosrImzoPanel } from './AosrImzoPanel';
+import { AosrToliqlik } from './AosrToliqlik';
 import { useSahifaKontekst } from '../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../lib/jarvis/sahifa-kontekst';
 import { AiSon } from '../umumiy/ui/AiKorsatkich';
@@ -454,7 +457,13 @@ export default function TestAosr() {
         const tk = await hujjatTokenBilan({ kompaniyaId, bytes: r.xlsx, hujjat: 'AOSR', sabab: `АОСР PDF (шаблон) № ${a.raqam ?? ''} · ${a.obyekt ?? ''}`, obyekt: obyektId ?? undefined }, () => {
           downloadBlob(r.pdf, r.faylNomi, 'application/pdf');
         });
-        if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
+        if (!tk.ok) { toast(tk.xabar, 'danger'); return; }
+        if (tk.xabar) toast(tk.xabar, 'ok');
+        /* Shablon PDF ham aktga biriktiriladi: aks holda aktda «fayl yo'q» bo'lib qolar edi. «Sanasiz» nusxa biriktirilmaydi. */
+        if (!sanasiz) {
+          const s = await aosrFaylniSaqla({ kompaniyaId, aosrId: a.id, fayl: new File([r.pdf as BlobPart], r.faylNomi, { type: 'application/pdf' }), tur: 'pdf' });
+          if (s.ok) yukla(); else toast(t('PDF yuklab olindi, lekin aktga biriktirilmadi: {x}', { x: s.xato }), 'warn');
+        }
         return;
       }
       const bytes = await shablonBaytlari(a, logo);
@@ -721,6 +730,16 @@ export default function TestAosr() {
           <AosrZanjir kompaniyaId={kompaniyaId} obyektId={obyektId} coverage={coverage} qatorMeta={qatorMeta} tanlangan={belgilangan} aktlar={aktlar}
             onYopish={() => setZanjirOchiq(false)} onTayyor={() => { setZanjirOchiq(false); yukla(); }} />
         )}
+        {varaq === 'akt' && !yuklanmoqda && kompaniyaId && obyektId && (
+          <AosrToliqlik kompaniyaId={kompaniyaId} obyektId={obyektId} aktlar={aktlar} onYangila={yukla}
+            onOch={(x) => setForma({ ...x, komissiya: Array.isArray(x.komissiya) ? x.komissiya : [], holat: x.holat === 'bekor' ? 'yangi' : x.holat })}
+            amallar={(a) => <>
+              <button type="button" onClick={() => void pdf(a)} className="fz-btn fz-btn--sm"><FileText /> {t('PDF')}</button>
+              <AosrSkanTugma kompaniyaId={kompaniyaId} aosrId={a.id} onTayyor={yukla} />
+              {a.holat === 'yangi' && <ZakazchigaYuborish kompaniyaId={kompaniyaId} aktId={a.id} resurs="aosr" kamchiliklar={(sifat.get(a.id) ?? []).map((x) => AKT_SIFAT_NOM[x])} onYuborildi={yukla} />}
+            </>} />
+        )}
+
         {yashirinAktsiz > 0 && varaq === 'akt' && (
           <p className="text-[11.5px] text-text-mute">{t('F2 bloklanmaydi — АОСР yo‘qligi faqat ogohlantirish.')}</p>
         )}
@@ -817,7 +836,7 @@ export default function TestAosr() {
                           {([['texnadzor', 'Texnik nazorat'], ['zakazchik', 'Buyurtmachi'], ['pudratchi', 'Pudratchi'], ['loyihachi', 'Loyihachi']] as const).map(([r, n]) => <option key={r} value={r}>{t(n)}</option>)}
                         </select>
                         <input aria-label={t('F.I.Sh.')} className="h-8 min-w-[9rem] flex-1 px-2 text-[13px]" placeholder={t('F.I.Sh.')} value={imzochiForma.fio} onChange={(e) => setImzochiForma((y) => ({ ...y, fio: e.target.value }))} />
-                        <input aria-label={t('Lavozim')} className="h-8 w-32 px-2 text-[13px]" placeholder={t('Lavozim')} value={imzochiForma.lavozim} onChange={(e) => setImzochiForma((y) => ({ ...y, lavozim: e.target.value }))} />
+                        <Tanlov manba={KASB_MANBA} className="w-44" tugmaClass="h-8" qiymat={imzochiForma.lavozim} xotira="kasb" yorliq={t('Lavozim')} placeholder={t('Lavozim')} boshqaRuxsat onTanla={(kod, b) => setImzochiForma((y) => ({ ...y, lavozim: b ? b.ru : kod }))} />
                         <button type="button" className="fz-btn fz-btn--sm" onClick={() => void imzochiniSaqla()}>{t('Obyekt uchun saqlash')}</button>
                       </div>
                     </div>
@@ -831,7 +850,7 @@ export default function TestAosr() {
                         <div key={i} className="grid grid-cols-[1.1fr_1fr_1fr_1.2fr_auto] gap-1.5">
                           <select className={inp} value={k.rol} onChange={(e) => set({ rol: e.target.value })}>{Object.entries(ROL_NOMI).map(([r, n]) => <option key={r} value={r}>{t(n)}</option>)}</select>
                           <input className={inp + yet('komissiya.' + k.rol)} placeholder={t('F.I.Sh.')} value={k.fio ?? ''} onChange={(e) => set({ fio: e.target.value })} />
-                          <input className={inp} placeholder={t('Lavozim')} value={k.lavozim ?? ''} onChange={(e) => set({ lavozim: e.target.value })} />
+                          <Tanlov manba={KASB_MANBA} qiymat={k.lavozim ?? ''} xotira="kasb" yorliq={`${t('Lavozim')} ${i + 1}`} placeholder={t('Lavozim')} boshqaRuxsat onTanla={(kod, b) => set({ lavozim: b ? b.ru : kod })} />
                           <input className={inp} placeholder={t('Tashkilot')} value={k.tashkilot ?? ''} onChange={(e) => set({ tashkilot: e.target.value })} />
                           <span className="flex items-center gap-1">
                             {aktToldi && !forma.id && imzochiRoli(k.rol) && String(k.fio ?? '').trim() && !aktToldi.reestrdan.includes(k.rol) && (

@@ -204,7 +204,9 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       't2_namuna_obyekt_yarat_v1', 't2_namuna_obyekt_ochir_v1',
                      /* 2026-12-18 (egasi: obuna + 5 soatlik/haftalik limit, 20270212009500): reja so'rovi va ortiqcha ruxsati; actor sessiyadan,
                         operation_id majburiy (uuid), kompaniya rejasi/ortiqchasi uchun boss/admin ni RPC tekshiradi; sotib olish superadmin tasdig'idan o'tadi. */
-                     't2_obuna_sorov_v1', 't2_obuna_ortiqcha_v1'].sort();
+                     't2_obuna_sorov_v1', 't2_obuna_ortiqcha_v1',
+                      /* 2026-12-23 (egasi tasdiqladi, #1181): kirish nazorati va ijro sxema/geodeziya yozuvlari. */
+                      't2_sklad_kirish_nazorat_yoz_v1', 't2_sklad_kirish_nazorat_yop_v1', 't2_aosr_ijro_sxema_yoz_v1', 't2_aosr_ijro_geodez_yoz_v1', 't2_aosr_ijro_bekor_v1'].sort();
     T('RPC ro\'yxati AYNAN belgilangan ' + KUTILGAN.length + ' ta domen amali',
       JSON.stringify(amallar) === JSON.stringify(KUTILGAN),
       'topildi: ' + amallar.join(', '));
