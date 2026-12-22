@@ -517,4 +517,8 @@ end $g$;
 comment on function public.t2_sklad_kirish_nazorat_royxat_v1(bigint, bigint, bigint) is 'Kirish nazorati jurnali (o''qish, pul yo''q). stable: /api/sb orqali GET.';
 comment on function public.t2_aosr_ijro_royxat_v1(bigint, bigint, bigint) is 'Ijro sxemalari va geodezik hujjatlar (o''qish). stable: /api/sb orqali GET.';
 
+comment on function public.t2_sklad_kirish_nazorat_yoz_v1(bigint, bigint, bigint, bigint, bigint, bigint, bigint, jsonb, uuid) is 'versiya: tarix — smeta qatori faqat id + obyekt tegishliligi bo''yicha tekshiriladi';
+comment on function public._t2_sklad_kirish_rad_qorovul() is 'versiya: tarix — sklad yozuvlari bo''yicha qo''riqchi, smeta asosi o''qilmaydi';
+comment on function public._t2_aosr_ijro_bog_tekshir(bigint, bigint, bigint, bigint, bigint) is 'versiya: tarix — smeta qatori faqat id + obyekt tegishliligi bo''yicha tekshiriladi';
+
 commit;

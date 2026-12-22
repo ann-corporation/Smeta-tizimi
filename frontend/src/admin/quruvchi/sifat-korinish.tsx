@@ -17,11 +17,23 @@ import {
 import { kirishJurnalHujjat, ijroSxemaHujjat, geodezAktHujjat, type RasmiyJadval } from '../../lib/quruvchi/sifat-hujjat';
 import { HUJJAT_TURLARI } from '../../lib/hujjat-dvigatel/reestr';
 import {
-  geodezYoz, ijroBekor, ijroRoyxatOl, ijroSxemaYoz, kirishNazoratYop, kirishNazoratYoz, nazoratRoyxatOl, sifatFaylYukla,
+  geodezYoz, ijroBekor, ijroRoyxatOl, ijroSxemaYoz, kirishNazoratYop, kirishNazoratYoz, nazoratRoyxatOl,
   SIFAT_YOQ_SABAB, type SifatOqish,
 } from '../../api/t2-sifat';
 import { geodezistManbaOl, nazoratTanlovOl } from '../../api/t2-quruvchi';
 import type { KirishQator } from '../../lib/quruvchi/kirish-jurnal';
+import { hujjatYukla } from '../../api/t2-hujjat-canonical';
+import { sbLoyihaUmumiy } from '../../api/t2-loyiha';
+
+/** Asl fayl — kanonik yuklash (R2 + reyestr); fayl tanlanmagan bo‘lsa id = null. */
+async function sifatFaylYukla(kompaniyaId: number, fayl: File | null, documentType: 'sifat_sertifikat' | 'ijro_sxema' | 'geodezik_akt') {
+  if (!fayl) return { ok: true as const, id: null };
+  const lr = await sbLoyihaUmumiy(kompaniyaId);
+  if (!lr.ok || !lr.id) return { ok: false as const, xato: lr.error || 'Fayl uchun loyiha topilmadi' };
+  const y = await hujjatYukla({ file: fayl, kompaniyaId, loyihaId: lr.id, documentType });
+  if (!y.ok) return { ok: false as const, xato: y.xato || 'Fayl yuklanmadi' };
+  return { ok: true as const, id: y.data.document_id };
+}
 
 /* ───── kichik bo'laklar ───── */
 const inp = 'mt-1 block min-h-[40px] w-full rounded border border-border bg-transparent px-2 text-[14px]';

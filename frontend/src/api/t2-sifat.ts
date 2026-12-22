@@ -4,8 +4,6 @@
  * Har javob chegarada tekshiriladi (lib/quruvchi/sifat.ts). Server funksiyasi hali yo'q bo'lsa — `{ ok: false, yoq: true }` (FUNKSIYA_YOQ):
  * UI eski «noma'lum» holatini va sababini ko'rsatadi, yozish tugmalari o'chadi. Fayl baytlari — mavjud kanonik yuklash (R2, hujjatYukla).
  */
-import { hujjatYukla } from './t2-hujjat-canonical';
-import { sbLoyihaUmumiy } from './t2-loyiha';
 import { yangiOperationId } from './supabase';
 import { ijroRoyxatOqi, nazoratRoyxatOqi, type IjroRoyxat, type NazoratRoyxat, type ChetlanishKirish, type NuqtaKirish, type GeodezTur, type NazoratNatija, type SertifikatTuri } from '../lib/quruvchi/sifat';
 
@@ -73,16 +71,6 @@ async function yoz(yuk: Record<string, unknown>): Promise<SifatYozNatija> {
     const chetda = typeof n.chetda_soni === 'number' ? n.chetda_soni : null;
     return { ok: true, id, ogoh: Array.isArray(n.ogoh) ? n.ogoh.filter((x): x is string => typeof x === 'string') : [], chetda, qayta: n.qayta === true };
   } catch (e) { return { ok: false, yoq: false, code: null, xato: 'Tarmoq: ' + (e instanceof Error ? e.message : String(e)) }; }
-}
-
-/** Faylni kanonik yo'l bilan (R2) yuklaydi; document_id qaytaradi. Fayl yo'q — null. */
-export async function sifatFaylYukla(kompaniyaId: number, fayl: File | null, documentType: 'sifat_sertifikat' | 'ijro_sxema' | 'geodezik_akt'): Promise<{ ok: true; id: number | null } | { ok: false; xato: string }> {
-  if (!fayl) return { ok: true, id: null };
-  const lr = await sbLoyihaUmumiy(kompaniyaId);
-  if (!lr.ok || !lr.id) return { ok: false, xato: lr.error || 'Fayl uchun loyiha topilmadi' };
-  const y = await hujjatYukla({ file: fayl, kompaniyaId, loyihaId: lr.id, documentType });
-  if (!y.ok) return { ok: false, xato: y.xato || 'Fayl yuklanmadi' };
-  return { ok: true, id: y.data.document_id };
 }
 
 export type NazoratForma = {
