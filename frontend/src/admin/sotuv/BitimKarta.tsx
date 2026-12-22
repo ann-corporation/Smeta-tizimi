@@ -18,6 +18,8 @@ import { useBitim, useShaxmatka } from './sorovlar';
 import { BosqichTanla, BronBekorTugma } from './BosqichAmal';
 import { GrafikGenerator } from './GrafikGenerator';
 import { IpotekaKalk, Tolovlar } from './Tolovlar';
+import { HujjatTugma } from '../hujjat-boshqa/HujjatTugma';
+import { sotuvAktTayyorla } from '../../lib/hujjat-boshqa/tayyorlash';
 
 type Bino = { id: number; nom: string };
 
@@ -104,6 +106,7 @@ function Ichki({ kid, k, ruxsat, binolar }: { kid: number; k: BitimKartaT; ruxsa
           <Qator nom={t('Qoldiq')}><Pul val={k.jami.qoldiq} valyuta={valyuta} /></Qator>
           <Qator nom={t('Muddati o‘tgan')}><Pul val={k.jami.muddati_otgan} valyuta={valyuta} cl={k.jami.muddati_otgan > 0 ? 'text-danger' : ''} /></Qator>
         </div>
+        {(sotilgan || b.bosqich === 'topshirildi') && <div className="mt-2"><HujjatTugma kalit="sotuv_akt" kid={kid} sabab={`Акт приёма-передачи ${b.id}`} yorliq={t('Qabul-topshirish akti')} tayyorla={() => sotuvAktTayyorla(kid, k)} /></div>}
       </Blok>
 
       {ruxsat.yozish && !yopiq

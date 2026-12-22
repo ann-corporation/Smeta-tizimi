@@ -85,11 +85,43 @@ export function saqlashSabablari(k: SababKirish): SaqlashSabab[] {
 /** Saqlashni to'xtatadigan sabablar (ogohlantirishlar emas). */
 export const bloklovchi = (s: readonly SaqlashSabab[]) => s.filter((x) => x.daraja === 'blok');
 
+const obyektmi = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const sonmi = (x: unknown): number | null => { const n = typeof x === 'number' ? x : typeof x === 'string' && x.trim() ? Number(x) : NaN; return Number.isFinite(n) ? n : null; };
+const hajmMatn = (n: number) => String(Math.round(n * 1e6) / 1e6).replace('.', ',');
+
+/** Q-F2 radi (20270212014400): shu oy uchun mavjud F-2 id si — ochish tugmasi uchun. Boshqa kod yoki yaroqsiz id — null. */
+export function f2MavjudAktId(r: { code?: string | null; mavjud_akt_id?: unknown }): number | null {
+  if (r.code !== 'F2_OY_HUJJAT_BOR') return null;
+  const n = sonmi(r.mavjud_akt_id);
+  return n != null && Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+/** Q-F2: bitta obyekt + oy uchun bitta tirik F-2. Raqam/oy kelmasa — to'qilmaydi, umumiy matn. */
+function oyHujjatMatni(r: { mavjud_akt_id?: unknown; mavjud?: unknown }): string {
+  const id = f2MavjudAktId({ code: 'F2_OY_HUJJAT_BOR', mavjud_akt_id: r.mavjud_akt_id });
+  if (id == null) return t('Shu obyekt va oy uchun F-2 allaqachon bor. Yangisini ochmang — F2 tarixidan mavjudini oching.');
+  const a = obyektmi(r.mavjud) ? r.mavjud : {};
+  const akt = typeof a.raqam === 'string' && a.raqam.trim() ? `№${a.raqam.trim()}, akt #${id}` : `akt #${id}`;
+  return typeof a.oy === 'string' && a.oy
+    ? t('Shu obyektda {oy} oyi uchun F-2 allaqachon bor: {akt}. Yangisini ochmang — mavjudini oching.', { oy: a.oy, akt })
+    : t('Shu obyekt va oy uchun F-2 allaqachon bor: {akt}. Yangisini ochmang — mavjudini oching.', { akt });
+}
+
+/** Q-F4: belgisiz minus hajm shu ish bo'yicha tasdiqlangan F-2 hajmidan oshmaydi. Son kelmasa — 0 deb to'qilmaydi. */
+function manfiyOrtiqMatni(r: { qatorlar?: unknown }, nomOl?: (id: number) => string | null | undefined): string {
+  const qs = Array.isArray(r.qatorlar) ? r.qatorlar.filter(obyektmi) : [];
+  const q = qs[0]; const id = sonmi(q?.qator_id); const s = sonmi(q?.soralgan); const mv = sonmi(q?.mavjud);
+  if (id == null || s == null || mv == null) return t('Minus hajm shu ish bo‘yicha ilgari tasdiqlangan F-2 hajmidan ko‘p — minus hajmni kamaytiring.');
+  const nom = nomOl?.(id)?.trim();
+  const asos = t('Minus hajm ko‘p: {q} — so‘ralgan {s}, ilgari tasdiqlangan F-2 hajmi {m}. Minus tasdiqlangan hajmdan oshmasin (natija 0 dan pastga tushmaydi).', { q: nom ? `«${nom}»` : `#${id}`, s: hajmMatn(s), m: hajmMatn(mv) });
+  return qs.length > 1 ? `${asos} ${t('Yana {n} ta qatorda ham shunday.', { n: qs.length - 1 })}` : asos;
+}
+
 /**
  * F2 yozish RPC/shlyuz kodlari → tushunarli matn (audit A-8: avval umumiy «yuklab bo‘lmadi»). Noma'lum kod — server xabari,
  * u ham bo'lmasa `zaxira`.
  */
-export function f2YozishXatoMatni(r: { code?: string | null; xabar?: string | null; error?: string | null; bogliq?: unknown; soni?: unknown; qatorlar?: unknown }, zaxira: string): string {
+export function f2YozishXatoMatni(r: { code?: string | null; xabar?: string | null; error?: string | null; bogliq?: unknown; soni?: unknown; qatorlar?: unknown; mavjud_akt_id?: unknown; mavjud?: unknown }, zaxira: string, nomOl?: (id: number) => string | null | undefined): string {
   const bogliq = Array.isArray(r.bogliq) ? r.bogliq.map((x) => (x && typeof x === 'object' ? String((x as { raqam?: unknown; id?: unknown }).raqam ?? (x as { id?: unknown }).id ?? '') : String(x))).filter(Boolean).join(', ') : '';
   const almIds = Array.isArray(r.qatorlar) ? r.qatorlar.filter((x): x is number | string => typeof x === 'number' || typeof x === 'string').slice(0, 10).join(', #') : '';
   const soni = typeof r.soni === 'number' || typeof r.soni === 'string' ? String(r.soni) : '?';
@@ -106,6 +138,8 @@ export function f2YozishXatoMatni(r: { code?: string | null; xabar?: string | nu
     F2_LINES_REQUIRED: () => t('F2 da birorta qator yo‘q — avval ish hajmini kiriting.'),
     QATOR_ALMASHTIRILGAN: () => (almIds ? t('Qator(lar) #{ids} yangi smeta versiyasi yoki zamena bilan almashtirilgan — F2 faqat faol qatorlarga yoziladi. Shu qatorlarni olib tashlab, zamenasini qo‘shing; qolgan qatorlar o‘zgarmaydi.', { ids: almIds }) : t('Qator yangi smeta versiyasi bilan almashtirilgan — F2 faqat faol qatorlarga yoziladi. Sahifani yangilang.')),
     F2_ACT_NUMBER_CONFLICT: () => t('Shu raqam bilan F2 allaqachon mavjud — boshqa raqam kiriting yoki mavjud F2 ni yangilang.'),
+    F2_OY_HUJJAT_BOR: () => oyHujjatMatni(r),
+    F2_MANFIY_ORTIQ: () => manfiyOrtiqMatni(r, nomOl),
     STALE_VERSION: () => t('Qoralama boshqa oynada o‘zgargan — qayta yuklang.'),
   };
   const kod = r.code ?? '';

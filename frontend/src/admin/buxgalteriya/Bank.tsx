@@ -12,6 +12,9 @@ import { Izoh, Son, XatoQator } from './umumiy';
 import { ddmmyyyy, kirit, td, th, type Davr } from './yordamchi';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 import { TolovDublikatlar } from './TolovDublikatlar';
+import { HujjatTugma } from '../hujjat-boshqa/HujjatTugma';
+import { tolovHujjatTayyorla } from '../../lib/hujjat-boshqa/tayyorlash';
+import { tolovChiqimmi } from '../../lib/hujjat-boshqa/tolov-topshiriq';
 
 const SABAB: Record<string, () => string> = {
   raqam: () => t('shartnoma raqami bo‘yicha'), inn: () => t('STIR bo‘yicha'), nom: () => t('nomi bo‘yicha'),
@@ -133,13 +136,14 @@ export function Bank({ kid, davr, versiya, onOzgardi }: { kid: number; davr: Dav
         <div><span className="mb-1 block text-[11px] uppercase text-text-mute">{t('Chiqim (kontragentlarga)')}</span><Son v={jami.chiqim} qalin /></div>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[860px] text-[12.5px]" aria-label={t('To‘lovlar ro‘yxati')}>
+        <table className="w-full min-w-[980px] text-[12.5px]" aria-label={t('To‘lovlar ro‘yxati')}>
           <thead><tr className="text-left text-[11px] uppercase text-text-mute">
             <th className={th}>{t('Sana')}</th><th className={th}>{t('Yo‘nalish')}</th><th className={th}>{t('Kontragent')}</th><th className={th}>{t('Shartnoma')}</th>
             <th className={`${th} text-right`}>{t('Summa')}</th><th className={th}>{t('Hujjat №')}</th><th className={th}>{t('Provodka')}<Izoh matn={t('Provodkada: bu to‘lov jurnalga yozilgan. Aks holda «Hujjatlardan yangilash» ni bosing.')} /></th>
+            <th className={th}>{t('Hujjat')}</th>
           </tr></thead>
           <tbody>
-            {!yuk && (d?.tolovlar.length ?? 0) === 0 && <tr><td colSpan={7} className="px-2 py-6 text-center text-text-mute">{d ? t('Bu davrda to‘lov yo‘q.') : t('Yuklanmoqda…')}</td></tr>}
+            {!yuk && (d?.tolovlar.length ?? 0) === 0 && <tr><td colSpan={8} className="px-2 py-6 text-center text-text-mute">{d ? t('Bu davrda to‘lov yo‘q.') : t('Yuklanmoqda…')}</td></tr>}
             {(d?.tolovlar ?? []).map((x) => (
               <tr key={x.id} className="border-t border-border/50">
                 <td className={td}>{ddmmyyyy(x.sana)}</td>
@@ -148,6 +152,7 @@ export function Bank({ kid, davr, versiya, onOzgardi }: { kid: number; davr: Dav
                 <td className={`${td} text-right`}><Son v={x.summa} /></td>
                 <td className={td}>{x.hujjat_raqam ?? '—'}</td>
                 <td className={td}>{x.provodkada ? <span className="text-ok">{t('Yozilgan')}</span> : <span className="text-warn">{t('Kutmoqda')}</span>}</td>
+                <td className={td}>{tolovChiqimmi(x) ? <HujjatTugma kalit="tolov_topshiriqnoma" kid={kid} obyektId={x.obyekt_id} sabab={`Платёжное поручение ${x.hujjat_raqam ?? x.id}`} yorliq={t('To‘lov topshiriqnomasi')} tayyorla={() => tolovHujjatTayyorla(kid, x)} /> : null}</td>
               </tr>
             ))}
           </tbody>

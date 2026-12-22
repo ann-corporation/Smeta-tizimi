@@ -1,0 +1,23 @@
+{
+  "Rasmiy hujjatni ko‘rish": { "ru": "Посмотреть официальный документ", "en": "View the official document" },
+  "Yuklab olish": { "ru": "Скачать", "en": "Download" },
+  "Yuklab olish hali yoqilmagan: bu hujjat turi uchun token kaliti belgilanmagan. Ko‘rish ochiq.": { "ru": "Скачивание пока не включено: для этого вида документа не задан ключ токена. Просмотр доступен.", "en": "Download is not enabled yet: no token key is set for this document type. Viewing is available." },
+  "Hujjat tayyorlanmoqda…": { "ru": "Документ готовится…", "en": "Preparing the document…" },
+  "To‘ldirilmagan ma’lumotlar": { "ru": "Не заполнено в системе", "en": "Not filled in the system" },
+  "To‘lov topshiriqnomasi": { "ru": "Платёжное поручение", "en": "Payment order" },
+  "Qo‘shimcha kelishuv": { "ru": "Дополнительное соглашение", "en": "Additional agreement" },
+  "Zamena akti": { "ru": "Акт замены", "en": "Replacement act" },
+  "Akt": { "ru": "Акт", "en": "Act" },
+  "ESM-7 spravka": { "ru": "Справка ЭСМ-7", "en": "ESM-7 statement" },
+  "Qabul-topshirish akti": { "ru": "Акт приёма-передачи", "en": "Handover act" },
+  "Qo‘shimcha kelishuv (DS) — qo‘shimcha ish": { "ru": "Дополнительное соглашение (ДС) — допработы", "en": "Additional agreement — extra work" },
+  "Zamena akti (material / ish)": { "ru": "Акт замены (материал / работа)", "en": "Replacement act (material / work)" },
+  "Bajarilmaganlik akti (talab asosi)": { "ru": "Акт о невыполнении (основание претензии)", "en": "Non-performance act (claim basis)" },
+  "Mashina ishlari spravkasi (ESM-7)": { "ru": "Справка о работах машин (ЭСМ-7)", "en": "Machinery services statement (ESM-7)" },
+  "Qabul-topshirish akti (sotuv)": { "ru": "Акт приёма-передачи (продажа)", "en": "Handover act (sale)" },
+  "Kompaniya profili": { "ru": "Профиль компании", "en": "Company profile" },
+  "Kontragentlar (tomonlar)": { "ru": "Контрагенты (стороны)", "en": "Counterparties" },
+  "Shartnomalar va tomonlar": { "ru": "Договоры и стороны", "en": "Contracts and parties" },
+  "Hujjat imzolari (obyekt)": { "ru": "Подписанты документов (объект)", "en": "Document signers (object)" },
+  "Shu yozuvning o‘zida": { "ru": "В самой записи", "en": "In the record itself" }
+}
