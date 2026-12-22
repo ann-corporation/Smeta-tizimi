@@ -1,7 +1,9 @@
 import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 import { topshirilganPaketOgohi } from '../../lib/f2-oylik-paket/ogoh';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Ban, CheckCircle2, Download, Eye, FileText, Pencil, Calculator, RefreshCw, RotateCcw, ShieldAlert, Upload } from 'lucide-react';
+import { Ban, CheckCircle2, Download, Eye, FileText, Pencil, Calculator, RefreshCw, RotateCcw, ShieldAlert, Upload, Link2 } from 'lucide-react';
+import { TaminotZanjirTortma } from '../../components/zanjir/TaminotZanjirTortma';
+import { katGuruh } from '../../lib/f2-hujjat-korinish';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArxivTugma } from '../../components/arxiv/ArxivTugma';
 import { F2HujjatKorinish } from '../../components/f2-hujjat/F2HujjatKorinish';
@@ -111,6 +113,7 @@ export function F2TarixNative() {
   const [importAkt, setImportAkt] = useState<{ id: number; import: boolean | 'xato' } | null>(null);
   /** Akt id → `t2_akt_qator` (noyob tartib, to'liq; audit C M1) — storno bloklari, avto-narxsiz belgisi, bekor akt ko'rinishi. */
   const [aktQatorlar, setAktQatorlar] = useState<ReadonlyMap<number, AktQatorXom[]>>(new Map());
+  const [zanjirQator, setZanjirQator] = useState<number | null>(null);
   /** Ro'yxat summalari (m3): har akt yadro bahosi — QQS bilan, ustamali, ustamasiz (o'z podvali bilan). */
   const [moliya, setMoliya] = useState<ReadonlyMap<number, AktMoliya>>(new Map());
   /** m6: bitta o'tish (akt, bosqich, versiya) uchun BIR operation_id — javob yo'qolib qayta bosilsa server takrorni taniydi. */
@@ -365,6 +368,9 @@ export function F2TarixNative() {
   const holatYorligi = (akt: T2AktReestr) => (akt.lifecycle_status ? f2HolatYorligi(akt.lifecycle_status, rejim) : holatMatni[akt.holat]) || 'Noma’lum holat';
 
   const obyektNom = obyektlar.find((o) => o.id === obyektId)?.nom || '';
+  /* WP-09: ta'minot zanjiri material/jihoz qatorlarida (kirim-faktura-to'lov ular uchun); kategoriyasi noma'lum qator ham ochiladi. */
+  const zanjirKompaniya = workspace.companyId ?? joriy?.id ?? null;
+  const zanjirKerakmi = (kat: string | null | undefined) => { const g = katGuruh(kat); return g === 'mat' || g === 'ob' || g === 'nomalum'; };
   const smetaHajm = useMemo(() => new Map(smetaRows.map((r) => [r.id, r.hajm == null ? null : Number(r.hajm)] as const)), [smetaRows]);
   const statusOf = (akt: T2AktReestr): PtoLifecycleStatus => akt.lifecycle_status ?? (akt.holat === 'tasdiqlangan' ? 'approved' : akt.holat === 'bekor' ? 'cancelled' : 'draft');
   /** Bekor qilish ruxsati: f2.cancel; tasdiqlangan F2 uchun qo'shimcha f2.approve (server ham tekshiradi). */
@@ -475,6 +481,11 @@ export function F2TarixNative() {
                   akt={selectedAkt} status={statusOf(selectedAkt)} rejim={rejim} holatYorligi={holatYorligi(selectedAkt)}
                   obyektId={obyektId} obyektNom={obyektNom}
                   lines={selectedLines} barchaQatorlar={tafsilot} aktlar={f2Reestr} ierarxiya={ierarxiya} smetaHajm={smetaHajm}
+                  qatorAmal={zanjirKompaniya ? (line) => (zanjirKerakmi(line.kat) ? (
+                    <button type="button" className="fz-btn fz-btn--ghost ml-1.5 !px-1.5 !py-0.5 text-[11px]" data-testid={`zanjir-ochish-${line.akt_qator_id}`}
+                      aria-label={t('Ta’minot zanjirini ochish: {n}', { n: line.nom || t('Nomsiz qator') })} title={t('Ta’minot zanjiri: kirim, faktura, shartnoma, to‘lov')}
+                      onClick={() => setZanjirQator(line.akt_qator_id)}><Link2 className="h-3.5 w-3.5" />{t('Zanjir')}</button>
+                  ) : null) : undefined}
                   amallar={<>
                     {!f2YozishYopiq && selectedAkt.holat === 'qoralama' && tugmaMatni(selectedAkt) && <button type="button" title={avtoNarxsiz > 0 ? t('{n} ta qator narxsiz (avtomatik) — avval narx kiriting yoki «narxsiz» deb belgilang', { n: avtoNarxsiz }) : tugmaRuxsat(selectedAkt) ? (rejim === 'korporativ' ? t('Har bosqichni boshqa xodim bajaradi (tayyorlovchi ≠ tekshiruvchi ≠ tasdiqlovchi)') : '') : t('F2 tasdiqlash ruxsati berilmagan')} onClick={() => void tasdiqlash(selectedAkt)} disabled={savingId != null || !tugmaRuxsat(selectedAkt) || avtoNarxsiz > 0} className="fz-btn fz-btn--primary"><CheckCircle2 />{savingId === selectedAkt.id ? '…' : t(tugmaMatni(selectedAkt) ?? '')}</button>}
                     {tahrirHavolalari(selectedAkt)}
@@ -520,6 +531,9 @@ export function F2TarixNative() {
               ) : <div className="fz-note fz-note--info"><FileText />{t('Tafsilotlarni ko‘rish uchun F2 hujjatini tanlang.')}</div>}
             </section>
           </div>
+        )}
+        {zanjirQator != null && zanjirKompaniya && obyektId > 0 && (
+          <TaminotZanjirTortma kompaniyaId={zanjirKompaniya} aktQatorId={zanjirQator} obyektId={obyektId} obyektNom={obyektNom} onClose={() => setZanjirQator(null)} />
         )}
       </div>
     </Sahifa></>

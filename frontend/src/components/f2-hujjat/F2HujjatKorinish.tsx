@@ -79,6 +79,8 @@ export function F2HujjatKorinish(p: {
   ierarxiya: readonly F2IerQator<Line>[];
   smetaHajm: ReadonlyMap<number, number | null>;
   amallar?: ReactNode; ostida?: ReactNode;
+  /** Hujjat qatori yonidagi ixtiyoriy amal (masalan ta'minot zanjiri tugmasi). Chop etishda ko'rinmaydi. */
+  qatorAmal?: (line: Line) => ReactNode;
 }) {
   const { akt, lines } = p;
   const oldin = useMemo(() => hajmXaritasi(p.barchaQatorlar, oldingiTasdiqlanganAktlar(p.aktlar, akt)), [p.barchaQatorlar, p.aktlar, akt]);
@@ -225,6 +227,7 @@ export function F2HujjatKorinish(p: {
                   <td style={pad}>
                     {k === 0 && <KatNishon kat={line.kat} className="mr-1.5" />}
                     {line.kod && <span className="fz-c-shifr" style={{ marginRight: 6 }}>{line.kod}</span>}{line.nom || t('Nomsiz qator')}{k === 0 && belgi}
+                    {p.qatorAmal && <span className="print:hidden">{p.qatorAmal(line)}</span>}
                   </td>
                   <td className="fz-c-unit">{line.birlik || ''}</td>
                   <td className="fz-c-num">{k === 0 ? <FmtN val={b.smeta} /> : ''}</td>
