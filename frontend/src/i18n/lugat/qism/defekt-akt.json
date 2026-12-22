@@ -1,0 +1,174 @@
+{
+  "to‘ldirilmagan": {
+    "ru": "не заполнено",
+    "en": "not filled in"
+  },
+  "o‘zgartirish mumkin": {
+    "ru": "можно изменить",
+    "en": "can be changed"
+  },
+  "Qo‘lda qo‘shilgan qator": {
+    "ru": "Строка добавлена вручную",
+    "en": "Row added manually"
+  },
+  "Qatorni olib tashlash": {
+    "ru": "Удалить строку",
+    "en": "Remove row"
+  },
+  "Konstruksiya / xona nomi": {
+    "ru": "Конструкция / помещение",
+    "en": "Structure / room name"
+  },
+  "Tavsiya etilgan ish": {
+    "ru": "Рекомендуемая работа",
+    "en": "Recommended work"
+  },
+  "Aniqlangan nuqson": {
+    "ru": "Выявленный дефект",
+    "en": "Defect found"
+  },
+  "Shu ish uchun avval yozilgan": {
+    "ru": "Ранее записано для этой работы",
+    "en": "Previously written for this work"
+  },
+  "Shuni qo‘llash": {
+    "ru": "Применить",
+    "en": "Use this"
+  },
+  "Birlik": {
+    "ru": "Ед. изм.",
+    "en": "Unit"
+  },
+  "Hajm": {
+    "ru": "Объём",
+    "en": "Quantity"
+  },
+  "Izoh": {
+    "ru": "Примечание",
+    "en": "Note"
+  },
+  "Ta’mirlash ishlari uchun defekt akti: ishlar smetadan olinadi, nuqson matni bir marta yoziladi. Hujjatda narx yo‘q.": {
+    "ru": "Дефектный акт для ремонтных работ: работы берутся из сметы, описание дефекта вводится один раз. В документе нет цен.",
+    "en": "Defect act for repair works: works come from the estimate, the defect text is typed once. The document has no prices."
+  },
+  "Obyekt": {
+    "ru": "Объект",
+    "en": "Object"
+  },
+  "— obyektni tanlang —": {
+    "ru": "— выберите объект —",
+    "en": "— choose an object —"
+  },
+  "Komissiya": {
+    "ru": "Комиссия",
+    "en": "Commission"
+  },
+  "Komissiya a’zolari": {
+    "ru": "Члены комиссии",
+    "en": "Commission members"
+  },
+  "F.I.O.": {
+    "ru": "Ф.И.О.",
+    "en": "Full name"
+  },
+  "Lavozim": {
+    "ru": "Должность",
+    "en": "Position"
+  },
+  "Tashkilot": {
+    "ru": "Организация",
+    "en": "Organization"
+  },
+  "A’zoni olib tashlash": {
+    "ru": "Удалить члена комиссии",
+    "en": "Remove member"
+  },
+  "A’zo qo‘shish": {
+    "ru": "Добавить члена комиссии",
+    "en": "Add member"
+  },
+  "Imzochilar reestridan to‘ldirildi; o‘zgartirish mumkin.": {
+    "ru": "Заполнено из реестра подписантов; можно изменить.",
+    "en": "Filled from the signatory registry; can be changed."
+  },
+  "Ishlar": {
+    "ru": "Работы",
+    "en": "Works"
+  },
+  "Defekt ro‘yxati": {
+    "ru": "Перечень дефектов",
+    "en": "Defect list"
+  },
+  "Avval obyektni tanlang.": {
+    "ru": "Сначала выберите объект.",
+    "en": "Choose an object first."
+  },
+  "Quyidagi smeta ishlaridan tanlang yoki qo‘lda qator qo‘shing.": {
+    "ru": "Выберите из работ сметы ниже или добавьте строку вручную.",
+    "en": "Pick from the estimate works below or add a row manually."
+  },
+  "Smeta ishlaridan qo‘shish": {
+    "ru": "Добавить из работ сметы",
+    "en": "Add from estimate works"
+  },
+  "Ish nomi yoki shifri": {
+    "ru": "Название или шифр работы",
+    "en": "Work name or code"
+  },
+  "Yuklanmoqda…": {
+    "ru": "Загрузка…",
+    "en": "Loading…"
+  },
+  "Smeta ishlari": {
+    "ru": "Работы сметы",
+    "en": "Estimate works"
+  },
+  "Mos ish topilmadi.": {
+    "ru": "Подходящих работ не найдено.",
+    "en": "No matching works."
+  },
+  "Qo‘lda qator qo‘shish": {
+    "ru": "Добавить строку вручную",
+    "en": "Add a row manually"
+  },
+  "imzochilar reestridan": {
+    "ru": "из реестра подписантов",
+    "en": "from the signatory registry"
+  },
+  "shartnomadan": {
+    "ru": "из договора",
+    "en": "from the contract"
+  },
+  "kompaniya profilidan": {
+    "ru": "из профиля компании",
+    "en": "from the company profile"
+  },
+  "obyekt ma’lumotidan": {
+    "ru": "из данных объекта",
+    "en": "from the object data"
+  },
+  "Ta’mirlash defekt akti (smeta ishlaridan)": {
+    "ru": "Дефектный акт для ремонта (из работ сметы)",
+    "en": "Repair defect act (from estimate works)"
+  },
+  "Manzil": {
+    "ru": "Адрес",
+    "en": "Address"
+  },
+  "Shartnoma (raqam, sana)": {
+    "ru": "Договор (номер, дата)",
+    "en": "Contract (number, date)"
+  },
+  "Buyurtmachi": {
+    "ru": "Заказчик",
+    "en": "Customer"
+  },
+  "Pudratchi": {
+    "ru": "Подрядчик",
+    "en": "Contractor"
+  },
+  "Texnik nazorat": {
+    "ru": "Технадзор",
+    "en": "Technical supervision"
+  }
+}
