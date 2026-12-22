@@ -127,6 +127,8 @@ object DataModule {
                 e.kind == KIND_PHOTO -> photos.send(e)
                 // Driver writes go to the freight gateway, exactly as the web driver page does; a business rejection (200 + natija.ok=false) is mapped to a rejected verdict.
                 uz.anncorp.smeta.feature.haydovchi.isYukKind(e.kind) -> uz.anncorp.smeta.feature.haydovchi.yukNatijasi(api.bff(uz.anncorp.smeta.feature.haydovchi.YT_PATH, "POST", json.parseToJsonElement(e.payloadJson)))
+                // HSE briefing (sb-yoz): a business rejection in a 200 answer becomes a visible FAILED entry, as on the site (`ok && code == null`).
+                uz.anncorp.smeta.feature.hse.isHseKind(e.kind) -> uz.anncorp.smeta.feature.hse.hseNatijasi(api.bff("/api/sb-yoz", "POST", json.parseToJsonElement(e.payloadJson)))
                 else -> api.bff("/api/sb-yoz", "POST", json.parseToJsonElement(e.payloadJson))
             }
         },
