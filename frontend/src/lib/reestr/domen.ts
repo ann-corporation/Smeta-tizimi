@@ -106,6 +106,11 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
 /** Aniq nom -> domen (prefiksdan ustun). `noaniq` - egasi aniq emas, vaqtincha shu yerga qo'yilgan (hujjatdagi 'noaniq' soni). */
 export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noaniq?: true }>> = {
   // bir-biriga o'xshash prefiksli, lekin boshqa domenga tegishli (prefiks qoidasi noto'g'ri tushadigan joylar)
+  // PTO nazorati (2026-12-23, egasi tasdiqladi): hujjat qarzi va shubhali juft fakt — ijro faktlari
+  _t2_pto_qarz_belgi_v1: { domen: 'ijro', izoh: 'PTO hujjat qarzi belgisi' },
+  _t2_pto_qarz_hisob_v1: { domen: 'ijro', izoh: 'PTO hujjat qarzi hisobi' },
+  t2_juft_fakt_belgi: { domen: 'ijro', izoh: 'shubhali juft fakt belgisi (jadval)' },
+  t2_juft_fakt_belgi_v1: { domen: 'ijro', izoh: 'shubhali juft fakt belgisi yozish' },
   t2_qator_bez_sklad_trg: { domen: 'resurs', izoh: 'qator o\'chishi/o\'zgarishi sklad qoidasiga tegadi' },
   t2_akt_qator_sklad: { domen: 'resurs', izoh: 'F2 akt qatori -> sklad chiqimi (trigger funksiyasi nomi trg_ prefiksli)' },
   t2_akt_qator_sklad_bekor: { domen: 'resurs', izoh: 'F2 bekor -> sklad qaytarish' },
