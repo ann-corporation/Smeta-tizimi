@@ -25,8 +25,6 @@ data class HomeState(
     val workplaces: List<Workplace> = emptyList(),
     val selected: Workplace? = null,
     val theme: ThemeMode = ThemeMode.DARK,
-    /** New shell (Bosh / Asboblar / Profil) chosen in Profile. */
-    val qobiq: Boolean = false,
     val onboardBusy: Boolean = false,
     val onboardError: uz.anncorp.smeta.core.data.OnboardError? = null,
     /** The user chose to carry on without a company (the account stays company-less; the hub explains how to start). */
@@ -64,7 +62,7 @@ class HomeViewModel @Inject constructor(
     private val sinovRepo: uz.anncorp.smeta.core.data.SinovRepository,
     private val push: uz.anncorp.smeta.core.suhbat.PushUlanish,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(HomeState(theme = prefs.theme.value, qobiq = prefs.qobiq.value))
+    private val _state = MutableStateFlow(HomeState(theme = prefs.theme.value))
     val state: StateFlow<HomeState> = _state.asStateFlow()
 
     /** The selected cabinet's server-driven workspace (shared with the hub): drives the cabinet switcher in the top bar. */
@@ -155,11 +153,6 @@ class HomeViewModel @Inject constructor(
                 is uz.anncorp.smeta.core.data.OnboardResult.Failed -> _state.update { it.copy(onboardBusy = false, onboardError = r.error) }
             }
         }
-    }
-
-    fun setQobiq(on: Boolean) {
-        prefs.setQobiq(on)
-        _state.update { it.copy(qobiq = on) }
     }
 
     fun setTheme(mode: ThemeMode) {

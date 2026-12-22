@@ -61,7 +61,6 @@ import uz.anncorp.smeta.core.ui.EmptyState
 import uz.anncorp.smeta.core.ui.SkeletonList
 import uz.anncorp.smeta.core.ui.WorkCard
 import uz.anncorp.smeta.core.ui.WorkTopBar
-import uz.anncorp.smeta.feature.home.brauzerdaOch
 import uz.anncorp.smeta.feature.hub.uiLang
 import java.time.LocalDate
 import java.time.ZoneId
@@ -137,8 +136,6 @@ class HaydovchiViewModel @Inject constructor(
     fun qayta(id: String) { viewModelScope.launch { outbox.retry(id); runCatching { processor.drain() }; refresh() } }
     fun ochir(id: String) { viewModelScope.launch { outbox.delete(id); refresh() } }
 
-    suspend fun saytUrl(): String = SuhbatYol.imzoliUrl(api, QobiqIlova.biletYol("haydovchi"), QobiqIlova.vebYol("haydovchi"), BuildConfig.API_BASE_URL)
-
     private companion object { const val KEY_PROFIL = "yt_profil"; const val KEY_REYS = "yt_reys" }
 }
 
@@ -158,7 +155,10 @@ fun HaydovchiScreen(onBack: () -> Unit, vm: HaydovchiViewModel = hiltViewModel()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val lang = remember { Lang.entries.firstOrNull { it.code == uiLang() } ?: Lang.Uz }
     val bugun = remember { LocalDate.now(ZoneId.of("Asia/Tashkent")).toString() }
-    val openWeb: () -> Unit = { scope.launch { runCatching { vm.saytUrl() }.getOrNull()?.let { ctx.brauzerdaOch(it) } } }
+    // Sayt sahifasi qobiq ichida ochiladi (tashqi brauzer emas): bilet `VebSahifa`ning o'zida so'raladi.
+    val vebOch = uz.anncorp.smeta.feature.web.LocalVebOch.current
+    val sarlavha = stringResource(R.string.mod_haydovchi)
+    val openWeb: () -> Unit = { vebOch(QobiqIlova.biletYol("haydovchi"), sarlavha) }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         WorkTopBar(stringResource(R.string.mod_haydovchi), onBack)
         val reyslar = ui.reyslar
