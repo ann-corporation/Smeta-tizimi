@@ -1,0 +1,10 @@
+{
+  "Almashtirilgan: amaldagisi": { "ru": "Заменена: действующая", "en": "Superseded: current is" },
+  "arxivda saqlanadi": { "ru": "хранится в архиве", "en": "kept in archive" },
+  "Revizya almashgach ko‘rib chiqiladigan ishlar": { "ru": "Работы к пересмотру после смены ревизии", "en": "Items to review after the revision change" },
+  "Eski revizyaga tayangan qator, АОСР yoki o‘lchov topilmadi": { "ru": "Строк сметы, АОСР или замеров по старой ревизии не найдено", "en": "No estimate lines, АОСР or measurements based on an older revision" },
+  "Loyihachi izohi": { "ru": "Примечание проектировщика", "en": "Designer's note" },
+  "Javobsiz savol yo‘q": { "ru": "Вопросов без ответа нет", "en": "No unanswered questions" },
+  "Loyihachiga javobsiz savollar": { "ru": "Вопросы проектировщику без ответа", "en": "Unanswered questions to the designer" },
+  "Muddatsiz": { "ru": "Без срока", "en": "No deadline" }
+}
