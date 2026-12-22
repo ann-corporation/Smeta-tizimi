@@ -2484,11 +2484,8 @@
 "Bugun nimaga e’tibor berish kerak?":"На что обратить внимание сегодня?",
 "Bugun qanday smeta tayyorlaymiz?":"Какую смету составим сегодня?",
 "Bugun qolgan o‘zgartirishlar":"Осталось изменений сегодня",
-<<<<<<< HEAD
 "Bugun rejada":"По плану на сегодня",
-=======
 "Bugun rejadagi ishlar":"Работы по плану на сегодня",
->>>>>>> origin/main
 "Bugun sizga berilgan ishlarni telefonda toping.":"Найдите на телефоне работы, назначенные вам на сегодня.",
 "Bugun uchun ish topilmadi.":"Работ на сегодня не найдено.",
 "Bugun username’ni o‘zgartirish limiti tugadi (kuniga 5 marta).":"Лимит изменений username на сегодня исчерпан (5 раз в сутки).",
@@ -2496,11 +2493,8 @@
 "Bugun, brigada, texnika, kirish nazorati, ijro va remarklar":"Сегодня, бригады, техника, входной контроль, исполнительная и замечания",
 "Bugun: kelgan so‘rovlar":"Сегодня: входящие запросы",
 "Bugun: {n} token":"Сегодня: {n} токенов",
-<<<<<<< HEAD
-"Bugunga rejalangan ish yo‘q":"На сегодня работ по плану нет",
-=======
 "Bugunga grafikda ish yo‘q":"На сегодня в графике работ нет",
->>>>>>> origin/main
+"Bugunga rejalangan ish yo‘q":"На сегодня работ по плану нет",
 "Bugungi bajarilgan hajmni yozing — shu xabarga javob bering (masalan: 12,5). Kamaytirish uchun minus.":"Напишите объём, выполненный сегодня — ответом на это сообщение (например: 12,5). Для уменьшения — со знаком минус.",
 "Bugungi davomat":"Посещаемость сегодня",
 "Bugungi ishlar":"Работы на сегодня",
@@ -5984,11 +5978,8 @@
 "Jami F-2 hajmi fakt hajmidan oshib ketgan":"Накопленный объём Ф-2 превышает факт",
 "Jami F-2 hajmi smeta hajmidan oshib ketgan":"Накопленный объём Ф-2 превышает смету",
 "Jami Faktni o‘rnatish":"Задать итоговый факт",
-<<<<<<< HEAD
 "Jami bajarildi":"Всего выполнено",
-=======
 "Jami bajarilgan":"Всего выполнено",
->>>>>>> origin/main
 "Jami ball":"Итоговый балл",
 "Jami daromad":"Общий доход",
 "Jami fakt (shu qiymatga tenglashtiriladi)":"Итоговый факт (приравнивается к этому значению)",
@@ -7758,11 +7749,8 @@
 "Material javobgarligi":"Ответственность за материалы",
 "Material kerak":"Нужен материал",
 "Material kimdan:":"Материал от кого:",
-<<<<<<< HEAD
-"Material kutilmoqda":"Ожидается материал",
-=======
 "Material kirimlari":"Приходы материалов",
->>>>>>> origin/main
+"Material kutilmoqda":"Ожидается материал",
 "Material miqdori":"Количество материала",
 "Material nomi":"Наименование материала",
 "Material nomi (masalan: sement M400)":"Название материала (например: цемент М400)",
@@ -7788,10 +7776,7 @@
 "Material va miqdor":"Материал и количество",
 "Material variantini tanlang":"Выберите вариант материала",
 "Material yoki buyruq":"Материал или команда",
-<<<<<<< HEAD
-=======
 "Material zayavkalari (hali kelmagan, muddati 2 kun ichida yoki o‘tgan)":"Заявки на материалы (ещё не поставлены, срок в течение 2 дней или просрочен)",
->>>>>>> origin/main
 "Material zayavkalari o‘qilmadi":"Заявки на материалы не прочитаны",
 "Material zayavkasi yaratish":"Создать заявку на материал",
 "Material, birlik va miqdorni kiriting.":"Укажите материал, единицу и количество.",
@@ -8668,12 +8653,9 @@
 "Naryad davriga tushgan {n} kun tabel bo‘yicha qayta to‘lanmadi.":"{n} дн., попавших в период наряда, по табелю повторно не оплачены.",
 "Naryad o‘qilmadi":"Наряд не прочитан",
 "Naryad qabul qilindi":"Наряд принят",
-<<<<<<< HEAD
 "Naryad tafsiloti o‘qilmadi":"Детали наряда не прочитаны",
-=======
 "Naryad tafsiloti o‘qilmadi — ishlar bog‘lanmadi":"Детали наряда не прочитаны — работы не привязаны",
 "Naryad va fakt jurnali":"Наряд и журнал факта",
->>>>>>> origin/main
 "Naryad yaratildi":"Наряд создан",
 "Naryad yo‘q.":"Нарядов нет.",
 "Naryadda hali yuborilmagan {n} ta ish bor. «Saqlash» — qolganlari keyin; «Hammasi tugadi» — qolganlari 0 deb prorabga yuboriladi.":"В наряде ещё не отправлено работ: {n}. «Сохранить» — остальное позже; «Всё готово» — остальные уйдут прорабу как 0.",
@@ -8930,11 +8912,7 @@
 "Noto‘liq aloqa yozuvlari":"Неполные записи связей",
 "Noyob material / qator":"Уникальных материалов / строк",
 "Nuqson":"Доля сбоев",
-<<<<<<< HEAD
-"Nuqson (bitim)":"Дефект (сделка)",
-=======
 "Nuqson (bitim)":"Дефект (приёмка)",
->>>>>>> origin/main
 "Nuqson / daraja":"Дефект / степень",
 "Nuqson dalolatnomasi":"Дефектный акт",
 "Nuqson holati oʻzgardi":"Статус дефекта изменён",
@@ -9285,11 +9263,8 @@
 "Ochiq qoldiqning {p}% i":"{p}% открытого остатка",
 "Ochiq qoralamaga qo‘shishda fakt o‘zgarmaydi. Saqlash — F2 tayyorlashdagi «Saqlash» tugmasi bilan.":"При добавлении в открытый черновик факт не меняется. Сохранение — кнопкой «Сохранить» в подготовке Ф2.",
 "Ochiq remark":"Открытые замечания",
-<<<<<<< HEAD
-"Ochiq remark yo‘q":"Открытых замечаний нет",
-=======
 "Ochiq remark yoki predpisaniya yo‘q":"Открытых замечаний и предписаний нет",
->>>>>>> origin/main
+"Ochiq remark yo‘q":"Открытых замечаний нет",
 "Ochiq remarklar va muddatlar":"Открытые замечания и сроки",
 "Ochiq remarkli":"С открытыми замечаниями",
 "Ochiq sahifa":"Публичная страница",
@@ -9468,12 +9443,9 @@
 "Ombor kirimi tarixidan taklif":"Предложение из истории прихода на склад",
 "Ombor kirimi to‘g‘ridan-to‘g‘ri 2010 ga yozilmoqda":"Приход на склад проводится сразу в 2010",
 "Ombor kirimi va subpudrat dalolatnomalari bo‘yicha xarid va hisobga olinadigan QQS. QQS to‘lamaydigan kontragentda QQS ajratilmaydi.":"Покупки и НДС к зачёту по приходам на склад и актам субподряда. Если контрагент не плательщик НДС — НДС не выделяется.",
-<<<<<<< HEAD
 "Ombor kirimiga biriktirish":"Привязать к приходу склада",
 "Ombor kirimiga foto biriktirish serverda hali yo‘q":"Привязка фото к приходу склада на сервере пока не реализована",
-=======
 "Ombor kirimlari (prixod) — qayta kiritilmaydi":"Приходы склада — повторно не вводятся",
->>>>>>> origin/main
 "Ombor ko‘rsatkichlari":"Показатели склада",
 "Ombor lugati":"Словарь склада",
 "Ombor mudiri":"Заведующий складом",
@@ -11175,10 +11147,7 @@
 "Qurilish lifti (yuk-yo‘lovchi)":"Строительный подъёмник",
 "Qurilish lifti (yuk-yo‘lovchi) operatori":"Машинист строительного подъёмника",
 "Qurilish maydoni":"Стройплощадка",
-<<<<<<< HEAD
-=======
 "Qurilish maydoni bo‘limlari":"Разделы стройплощадки",
->>>>>>> origin/main
 "Qurilish muhandisi":"Инженер-строитель",
 "Qurilish ruxsatnomasi":"Разрешение на строительство",
 "Qurilish xavfi sugʻurtasi":"Страхование строительных рисков",
@@ -11447,11 +11416,8 @@
 "Remark sarlavhasi":"Заголовок замечания",
 "Remark va predpisaniya":"Замечания и предписания",
 "Remark va predpisaniyalar":"Замечания и предписания",
-<<<<<<< HEAD
-"Remark va predpisaniyalar o‘qilmadi":"Замечания и предписания не прочитаны",
-=======
 "Remark va predpisaniyalar kuzatuvi":"Контроль замечаний и предписаний",
->>>>>>> origin/main
+"Remark va predpisaniyalar o‘qilmadi":"Замечания и предписания не прочитаны",
 "Remark yozildi, akt tuzatishga qaytarildi":"Замечание записано, акт возвращён на исправление",
 "Remark yozing, muddat qo‘ying, bajarilganini yoping":"Напишите замечание, задайте срок, закройте выполненное",
 "Remark yozish":"Написать замечание",
@@ -11559,12 +11525,9 @@
 "Reys ma‘lumoti hozir mavjud emas.":"Данные рейса сейчас недоступны.",
 "Reys topilmadi.":"Рейс не найден.",
 "Reys va yuk holati":"Статус рейса и груза",
-<<<<<<< HEAD
+"Reyslar":"Рейсы",
 "Reyslar o‘qilmadi":"Рейсы не прочитаны",
 "Reyslar o‘qilmadi (ruxsat yoki tarmoq)":"Рейсы не прочитаны (права или сеть)",
-=======
-"Reyslar":"Рейсы",
->>>>>>> origin/main
 "Reyslarni taqsimlash":"Диспетчеризация рейсов",
 "Reyting":"Рейтинг",
 "Reyting = odam soni x muvaffaqiyatsizlik ulushi (tashlab ketish, xato, topilmagan qidiruv). Hodisalar yakka-yakka saqlanmaydi, faqat sanoq.":"Рейтинг = число людей x доля неудач (брошено, ошибка, ненайденный поиск). События по отдельности не хранятся, только счётчики.",
@@ -18408,10 +18371,7 @@
 "АОСР qoralamalari yaratilmadi":"Черновики АОСР не созданы",
 "АОСР qoralamasi":"черновик АОСР",
 "АОСР qoralamasini tayyorla ({n})":"Подготовить черновик АОСР ({n})",
-<<<<<<< HEAD
-=======
 "АОСР reestri (imzolanmagan) va laboratoriya protokollari (natija kutilmoqda)":"Реестр АОСР (не подписаны) и протоколы лаборатории (ожидается результат)",
->>>>>>> origin/main
 "АОСР reestri o‘qilmadi":"Реестр АОСР не прочитан",
 "АОСР shu obyekt bo‘yicha yuritiladi.":"АОСР ведётся по выбранному объекту.",
 "АОСР talab qilinmaydi":"АОСР не требуется",

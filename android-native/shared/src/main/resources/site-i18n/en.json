@@ -2484,11 +2484,8 @@
 "Bugun nimaga e’tibor berish kerak?":"What needs attention today?",
 "Bugun qanday smeta tayyorlaymiz?":"What shall we estimate today?",
 "Bugun qolgan o‘zgartirishlar":"Changes left today",
-<<<<<<< HEAD
 "Bugun rejada":"Planned for today",
-=======
 "Bugun rejadagi ishlar":"Work planned for today",
->>>>>>> origin/main
 "Bugun sizga berilgan ishlarni telefonda toping.":"Find today's assigned work on your phone.",
 "Bugun uchun ish topilmadi.":"No works found for today.",
 "Bugun username’ni o‘zgartirish limiti tugadi (kuniga 5 marta).":"Today’s username change limit is used up (5 per day).",
@@ -2496,11 +2493,8 @@
 "Bugun, brigada, texnika, kirish nazorati, ijro va remarklar":"Today, crews, machinery, incoming inspection, as-built docs and remarks",
 "Bugun: kelgan so‘rovlar":"Today: incoming requests",
 "Bugun: {n} token":"Today: {n} tokens",
-<<<<<<< HEAD
-"Bugunga rejalangan ish yo‘q":"No work planned for today",
-=======
 "Bugunga grafikda ish yo‘q":"No work scheduled for today",
->>>>>>> origin/main
+"Bugunga rejalangan ish yo‘q":"No work planned for today",
 "Bugungi bajarilgan hajmni yozing — shu xabarga javob bering (masalan: 12,5). Kamaytirish uchun minus.":"Write today's completed quantity as a reply to this message (e.g. 12,5). Use a minus to reduce.",
 "Bugungi davomat":"Today’s attendance",
 "Bugungi ishlar":"Today's works",
@@ -3775,11 +3769,7 @@
 "Fakt nega kam? Qaysi bo‘limlar 0%?":"Why are actuals low? Which sections are at 0%?",
 "Fakt ni F2 ga tenglash":"Set actual equal to F2",
 "Fakt noma’lum":"Actual unknown",
-<<<<<<< HEAD
-"Fakt o‘qilmadi":"Fact was not read",
-=======
 "Fakt o‘qilmadi":"Actuals could not be read",
->>>>>>> origin/main
 "Fakt o‘zgarmaydi: hech qanday fakt yozuvi qo‘shilmaydi.":"The fact is unchanged: no fact entries are added.",
 "Fakt qatori yo‘q.":"No fact lines.",
 "Fakt qatoriga biriktirish":"Attach to a fact row",
@@ -4493,11 +4483,7 @@
 "Grafik hisoblanmadi":"Schedule could not be calculated",
 "Grafik hisoblanmoqda…":"Calculating the schedule…",
 "Grafik jami shartnoma summasiga teng emas.":"Schedule total does not equal the contract amount.",
-<<<<<<< HEAD
-"Grafik o‘qilmadi":"Schedule was not read",
-=======
 "Grafik o‘qilmadi":"Schedule could not be read",
->>>>>>> origin/main
 "Grafik saqlandi":"Schedule saved",
 "Grafik tuzilmagan":"No schedule yet",
 "Grafik tuzish":"Build schedule",
@@ -5992,11 +5978,8 @@
 "Jami F-2 hajmi fakt hajmidan oshib ketgan":"Cumulative F-2 quantity exceeds the actual quantity",
 "Jami F-2 hajmi smeta hajmidan oshib ketgan":"Cumulative F-2 quantity exceeds the estimate",
 "Jami Faktni o‘rnatish":"Set total actual",
-<<<<<<< HEAD
 "Jami bajarildi":"Total done",
-=======
 "Jami bajarilgan":"Total done",
->>>>>>> origin/main
 "Jami ball":"Total score",
 "Jami daromad":"Total income",
 "Jami fakt (shu qiymatga tenglashtiriladi)":"Total actual (set to this value)",
@@ -7265,21 +7248,13 @@
 "Laboratoriya natijasi mos emas":"Lab result non-conforming",
 "Laboratoriya nomi":"Laboratory name",
 "Laboratoriya nomini kiriting":"Enter the laboratory name",
-<<<<<<< HEAD
-"Laboratoriya o‘qilmadi":"Laboratory was not read",
-=======
 "Laboratoriya o‘qilmadi":"Lab could not be read",
->>>>>>> origin/main
 "Laboratoriya protokoli":"Laboratory protocol",
 "Laboratoriya protokoli bog‘lanmagan":"No lab report linked",
 "Laboratoriya protokoli ulanmagan: {x}":"Lab protocol not linked: {x}",
 "Laboratoriya protokollari":"Laboratory protocols",
 "Laboratoriya protokollari ({n})":"Laboratory protocols ({n})",
-<<<<<<< HEAD
-"Laboratoriya protokollari o‘qilmadi":"Laboratory reports were not read",
-=======
 "Laboratoriya protokollari o‘qilmadi":"Lab reports could not be read",
->>>>>>> origin/main
 "Laboratoriya qilish":"Make laboratory",
 "Laboratoriya roli":"Laboratory role",
 "Laboratoriya sinov protokoli":"Laboratory test protocol",
@@ -7774,11 +7749,8 @@
 "Material javobgarligi":"Material responsibility",
 "Material kerak":"Need material",
 "Material kimdan:":"Material supplied by:",
-<<<<<<< HEAD
-"Material kutilmoqda":"Materials expected",
-=======
 "Material kirimlari":"Material receipts",
->>>>>>> origin/main
+"Material kutilmoqda":"Materials expected",
 "Material miqdori":"Material quantity",
 "Material nomi":"Material name",
 "Material nomi (masalan: sement M400)":"Material name (e.g. cement M400)",
@@ -7804,12 +7776,8 @@
 "Material va miqdor":"Material and quantity",
 "Material variantini tanlang":"Choose a material variant",
 "Material yoki buyruq":"Material or command",
-<<<<<<< HEAD
-"Material zayavkalari o‘qilmadi":"Material requests were not read",
-=======
 "Material zayavkalari (hali kelmagan, muddati 2 kun ichida yoki o‘tgan)":"Material requests (not yet delivered, due within 2 days or overdue)",
 "Material zayavkalari o‘qilmadi":"Material requests could not be read",
->>>>>>> origin/main
 "Material zayavkasi yaratish":"Create a material request",
 "Material, birlik va miqdorni kiriting.":"Enter material, unit and quantity.",
 "Material, obyekt yoki izoh bo‘yicha…":"By material, site or note…",
@@ -8685,20 +8653,13 @@
 "Naryad davriga tushgan {n} kun tabel bo‘yicha qayta to‘lanmadi.":"{n} day(s) inside the naryad period were not paid again via the timesheet.",
 "Naryad o‘qilmadi":"Work order could not be read",
 "Naryad qabul qilindi":"Work order accepted",
-<<<<<<< HEAD
 "Naryad tafsiloti o‘qilmadi":"Work order details were not read",
-"Naryad yaratildi":"Work order created",
-"Naryad yo‘q.":"No work orders.",
-"Naryadda hali yuborilmagan {n} ta ish bor. «Saqlash» — qolganlari keyin; «Hammasi tugadi» — qolganlari 0 deb prorabga yuboriladi.":"{n} works in this order are not reported yet. “Save” — the rest later; “All done” — the rest are sent to the site manager as 0.",
-"Naryadlar o‘qilmadi":"Work orders were not read",
-=======
 "Naryad tafsiloti o‘qilmadi — ishlar bog‘lanmadi":"Work order details not read — work not linked",
 "Naryad va fakt jurnali":"Work order and actuals log",
 "Naryad yaratildi":"Work order created",
 "Naryad yo‘q.":"No work orders.",
 "Naryadda hali yuborilmagan {n} ta ish bor. «Saqlash» — qolganlari keyin; «Hammasi tugadi» — qolganlari 0 deb prorabga yuboriladi.":"{n} works in this order are not reported yet. “Save” — the rest later; “All done” — the rest are sent to the site manager as 0.",
 "Naryadlar o‘qilmadi":"Work orders could not be read",
->>>>>>> origin/main
 "Naryadlar o‘qilmadi. Ruxsat (smeta.read) va migratsiyani tekshiring.":"Work orders could not be read. Check the permission (smeta.read) and migration.",
 "Naryadni tanlang.":"Select a work order.",
 "Naryadsiz ishlar":"Work without a work order",
@@ -8951,11 +8912,7 @@
 "Noto‘liq aloqa yozuvlari":"Incomplete relationship records",
 "Noyob material / qator":"Unique materials / lines",
 "Nuqson":"Failure rate",
-<<<<<<< HEAD
-"Nuqson (bitim)":"Defect (deal)",
-=======
 "Nuqson (bitim)":"Defect (handover)",
->>>>>>> origin/main
 "Nuqson / daraja":"Defect / severity",
 "Nuqson dalolatnomasi":"Defect report",
 "Nuqson holati oʻzgardi":"Defect status changed",
@@ -9306,11 +9263,8 @@
 "Ochiq qoldiqning {p}% i":"{p}% of open remainder",
 "Ochiq qoralamaga qo‘shishda fakt o‘zgarmaydi. Saqlash — F2 tayyorlashdagi «Saqlash» tugmasi bilan.":"Adding to the open draft does not change the fact. Save with the «Save» button in F2 preparation.",
 "Ochiq remark":"Open remarks",
-<<<<<<< HEAD
-"Ochiq remark yo‘q":"No open remarks",
-=======
 "Ochiq remark yoki predpisaniya yo‘q":"No open remarks or orders",
->>>>>>> origin/main
+"Ochiq remark yo‘q":"No open remarks",
 "Ochiq remarklar va muddatlar":"Open remarks and deadlines",
 "Ochiq remarkli":"With open remarks",
 "Ochiq sahifa":"Public page",
@@ -9483,31 +9437,19 @@
 "Ombor kirimi":"Warehouse receipts",
 "Ombor kirimi (QQS siz)":"Warehouse receipt (excl. VAT)",
 "Ombor kirimi (prixod)":"Warehouse receipts",
-<<<<<<< HEAD
-"Ombor kirimi bir sahifaga sig‘madi — davrni qisqartiring":"Warehouse receipts did not fit one page — shorten the period",
-"Ombor kirimi o‘qilmadi":"Warehouse receipts were not read",
-=======
 "Ombor kirimi bir sahifaga sig‘madi — davrni qisqartiring":"Warehouse receipts exceed one page — shorten the period",
 "Ombor kirimi o‘qilmadi":"Warehouse receipts could not be read",
->>>>>>> origin/main
 "Ombor kirimi qoidasi (xarid.ombor) o‘chirilgan":"The warehouse receipt rule (xarid.ombor) is disabled",
 "Ombor kirimi tarixidan taklif":"Suggestion from warehouse receipts",
 "Ombor kirimi to‘g‘ridan-to‘g‘ri 2010 ga yozilmoqda":"Warehouse receipts are posted straight to 2010",
 "Ombor kirimi va subpudrat dalolatnomalari bo‘yicha xarid va hisobga olinadigan QQS. QQS to‘lamaydigan kontragentda QQS ajratilmaydi.":"Purchases and input VAT from warehouse receipts and subcontract acts. No VAT is split out for non-VAT-payer counterparties.",
-<<<<<<< HEAD
 "Ombor kirimiga biriktirish":"Attach to a warehouse receipt",
 "Ombor kirimiga foto biriktirish serverda hali yo‘q":"Attaching a photo to a warehouse receipt is not on the server yet",
-"Ombor ko‘rsatkichlari":"Warehouse indicators",
-"Ombor lugati":"Warehouse dictionary",
-"Ombor mudiri":"Warehouse manager",
-"Ombor o‘qilmadi":"Warehouse was not read",
-=======
 "Ombor kirimlari (prixod) — qayta kiritilmaydi":"Warehouse receipts — not re-entered",
 "Ombor ko‘rsatkichlari":"Warehouse indicators",
 "Ombor lugati":"Warehouse dictionary",
 "Ombor mudiri":"Warehouse manager",
 "Ombor o‘qilmadi":"Warehouse could not be read",
->>>>>>> origin/main
 "Ombor prixodi (B) yo‘q":"No warehouse receipts (B)",
 "Ombor prixodi MAT (B) yo‘q":"No warehouse-receipt MAT (B)",
 "Ombor qoldig'i":"Warehouse stock",
@@ -9515,11 +9457,7 @@
 "Ombor qoldig‘i minusga tushgan pozitsiyalar (chiqim kirimdan oshgan): M-29 / prixod xatosi belgisi. Muammo bo‘lmasa jim turadi.":"Stock positions that went negative (issues exceed receipts): a sign of an M-29 / receipt error. Stays silent when all is fine.",
 "Ombor qoldig‘i va БЕЗСКЛАД qoidasi bo‘yicha istisnolarni topadi.":"Finds exceptions in warehouse stock and the БЕЗСКЛАД rule.",
 "Ombor qoldig‘idagi kabi bitta material deb olindi: {v}":"Treated as one material, as in the warehouse balance: {v}",
-<<<<<<< HEAD
-"Ombor ro‘yxati o‘qilmadi":"Warehouse list was not read",
-=======
 "Ombor ro‘yxati o‘qilmadi":"Warehouse list could not be read",
->>>>>>> origin/main
 "Ombor tanlanmagan. Fayl faqat ko‘rib chiqiladi; ombor yozuvi yaratilmaydi.":"No warehouse selected. The file is preview-only; no warehouse record is created.",
 "Ombor topilmadi yoki bu kompaniyaga tegishli emas.":"Warehouse not found or belongs to another company.",
 "Ombor topilmadi yoki faol emas.":"Warehouse not found or inactive.",
@@ -11209,10 +11147,7 @@
 "Qurilish lifti (yuk-yo‘lovchi)":"Construction hoist",
 "Qurilish lifti (yuk-yo‘lovchi) operatori":"Hoist operator",
 "Qurilish maydoni":"Construction site",
-<<<<<<< HEAD
-=======
 "Qurilish maydoni bo‘limlari":"Construction site sections",
->>>>>>> origin/main
 "Qurilish muhandisi":"Civil engineer",
 "Qurilish ruxsatnomasi":"Construction permit",
 "Qurilish xavfi sugʻurtasi":"Construction risk insurance",
@@ -11481,22 +11416,15 @@
 "Remark sarlavhasi":"Remark title",
 "Remark va predpisaniya":"Remarks and orders",
 "Remark va predpisaniyalar":"Remarks and prescriptions",
-<<<<<<< HEAD
-"Remark va predpisaniyalar o‘qilmadi":"Remarks and orders were not read",
-=======
 "Remark va predpisaniyalar kuzatuvi":"Remarks and orders tracker",
->>>>>>> origin/main
+"Remark va predpisaniyalar o‘qilmadi":"Remarks and orders were not read",
 "Remark yozildi, akt tuzatishga qaytarildi":"Remark saved, act returned for correction",
 "Remark yozing, muddat qo‘ying, bajarilganini yoping":"Write a remark, set a deadline, close what is done",
 "Remark yozish":"Write remark",
 "Remark yo‘q":"No remarks",
 "Remark, predpisaniya, savol va sinov so‘rovlari: yozing → ijrochi bajaradi va dalil qo‘yadi → siz yopasiz yoki qayta ochasiz":"Remarks, orders, questions and test requests: you write → the assignee fixes it and attaches evidence → you close or reopen",
 "Remarklar":"Remarks",
-<<<<<<< HEAD
-"Remarklar o‘qilmadi":"Remarks were not read",
-=======
 "Remarklar o‘qilmadi":"Remarks could not be read",
->>>>>>> origin/main
 "Remontda":"In repair",
 "Rentabellik":"Profitability",
 "Resurs":"Resource",
@@ -11597,12 +11525,9 @@
 "Reys ma‘lumoti hozir mavjud emas.":"Trip data is not available right now.",
 "Reys topilmadi.":"Trip not found.",
 "Reys va yuk holati":"Trip and cargo status",
-<<<<<<< HEAD
+"Reyslar":"Trips",
 "Reyslar o‘qilmadi":"Trips were not read",
 "Reyslar o‘qilmadi (ruxsat yoki tarmoq)":"Trips were not read (permission or network)",
-=======
-"Reyslar":"Trips",
->>>>>>> origin/main
 "Reyslarni taqsimlash":"Dispatch trips",
 "Reyting":"Rating",
 "Reyting = odam soni x muvaffaqiyatsizlik ulushi (tashlab ketish, xato, topilmagan qidiruv). Hodisalar yakka-yakka saqlanmaydi, faqat sanoq.":"Score = people x failure share (abandoned, error, zero-result search). Individual events are not stored, only counters.",
@@ -13364,13 +13289,8 @@
 "Tabel kiritilmagan":"No timesheet",
 "Tabel kiritish":"Record timesheets",
 "Tabel kunlari noto‘g‘ri.":"Invalid timesheet days.",
-<<<<<<< HEAD
-"Tabel o‘qilmadi":"Timesheet was not read",
-"Tabel o‘qilmadi (ruxsat yoki tarmoq)":"Timesheet was not read (permission or network)",
-=======
 "Tabel o‘qilmadi":"Timesheet could not be read",
 "Tabel o‘qilmadi (ruxsat yoki tarmoq)":"Timesheet could not be read (permission or network)",
->>>>>>> origin/main
 "Tabel o‘qilmadi.":"Could not load the timesheet.",
 "Tabel saqlandi":"Timesheet saved",
 "Tabel tasdiqlandi":"Timesheet approved",
@@ -15286,11 +15206,7 @@
 "Xodimlar avtobusi haydovchisi":"Crew bus driver",
 "Xodimlar ish haqi holati":"Employee payroll status",
 "Xodimlar ro‘yxati ochilmadi (ruxsat yoki internet).":"The staff list did not open (permission or internet).",
-<<<<<<< HEAD
-"Xodimlar ro‘yxati o‘qilmadi (ruxsat yoki tarmoq)":"Staff list was not read (permission or network)",
-=======
 "Xodimlar ro‘yxati o‘qilmadi (ruxsat yoki tarmoq)":"Staff list could not be read (permission or network)",
->>>>>>> origin/main
 "Xodimlar soni va oylik holati":"Headcount and payroll status",
 "Xodimlar topilmadi.":"No staff found.",
 "Xodimlar va brigadalar":"Staff and crews",
@@ -18443,11 +18359,7 @@
 "АОСР ni ko‘ring":"Open hidden-works acts",
 "АОСР ni smeta ishiga bog‘lash":"Link AOSR to smeta works",
 "АОСР ni tekshiring":"Check hidden-works acts",
-<<<<<<< HEAD
-"АОСР o‘qilmadi":"AOSR was not read",
-=======
 "АОСР o‘qilmadi":"Hidden-works acts could not be read",
->>>>>>> origin/main
 "АОСР qabul qilinmagan":"AOSR not accepted",
 "АОСР qamrovi":"AOSR coverage",
 "АОСР qamrovini o‘qiyapman…":"Reading AOSR coverage…",
@@ -18459,12 +18371,8 @@
 "АОСР qoralamalari yaratilmadi":"AOSR drafts were not created",
 "АОСР qoralamasi":"AOSR draft",
 "АОСР qoralamasini tayyorla ({n})":"Prepare AOSR draft ({n})",
-<<<<<<< HEAD
-"АОСР reestri o‘qilmadi":"AOSR register was not read",
-=======
 "АОСР reestri (imzolanmagan) va laboratoriya protokollari (natija kutilmoqda)":"Hidden-works acts register (unsigned) and lab reports (result pending)",
 "АОСР reestri o‘qilmadi":"Hidden-works acts register could not be read",
->>>>>>> origin/main
 "АОСР shu obyekt bo‘yicha yuritiladi.":"AOSR is kept per selected object.",
 "АОСР talab qilinmaydi":"Hidden-works act not required",
 "АОСР tasdiqlangan":"AOSR approved",
