@@ -49,6 +49,32 @@ object VebMantiq {
     const val MAX_FAYL = 25L * 1024 * 1024
 
     /**
+     * The page's own API answered 401 (its web session expired while the app session is alive): the ticket path to sign in again SILENTLY
+     * (the page the user is on, else the opened one), as Android does. null = not a session expiry (another host, `/api/mobil/`, not 401)
+     * or asked again too soon (at most once per 20 s, so a page that keeps failing cannot loop).
+     */
+    fun qaytaKirish(status: Int, sorovUrl: String, joriyUrl: String?, zaxira: String, kompaniyaId: Long?, tun: Boolean, oxirgi: Long, hozir: Long, asos: String = BuildInfo.API_BASE): String? {
+        if (!QobiqVeb.sessiyaTugadi(status, sorovUrl, asos)) return null
+        if (!QobiqVeb.yangilashMumkin(oxirgi, hozir)) return null
+        return QobiqVeb.qaytaBiletYol(joriyUrl, biletYoli(zaxira, kompaniyaId, tun), kompaniyaId, tun, asos)
+    }
+
+    /**
+     * Injected with [HOOK_JS]: the page's fetch / XHR answers are watched for 401 of its own `/api/` calls and reported to
+     * `QuraiBridge.s401(url)` (WebView has no hook for sub-request statuses; Android gets them from its WebViewClient).
+     */
+    val SESSIYA_JS: String = """
+        (function(){
+          if (window.__qS401) return; window.__qS401 = 1;
+          function bil(u, s) { try { if (s === 401) QuraiBridge.s401(String(new URL(u, location.href))); } catch (e) {} }
+          var f = window.fetch;
+          if (f) window.fetch = function(i, o) { var u = (i && i.url) || i; return f.apply(this, arguments).then(function(r){ bil(u, r.status); return r; }); };
+          var op = XMLHttpRequest.prototype.open;
+          XMLHttpRequest.prototype.open = function(m, u){ this.__qU = u; this.addEventListener('loadend', function(){ bil(this.__qU, this.status); }); return op.apply(this, arguments); };
+        })()
+    """.trimIndent()
+
+    /**
      * Injected once per document: files the page makes (blob / data links, `<a download>` of our own host) are read in the page and handed to
      * `QuraiBridge.save(name, mime, base64)` — WebView has no download manager of its own. `window.__qGrab` lets the app fetch a blob opened by
      * `window.open`. Same idea as Android's `HOOK_JS` + `blobSkript` (shared size limit [MAX_FAYL]).
