@@ -155,6 +155,7 @@ fun HujjatScreen(onBack: () -> Unit, onOpenChain: (Long) -> Unit, onOpenModule: 
     val today = LocalDate.now()
     val context = androidx.compose.ui.platform.LocalContext.current
     // What the phone does with a file / a link: open or share through the system (FileProvider), jump to a screen, or open the website page.
+    val vebOch = uz.anncorp.smeta.feature.web.LocalVebOch.current
     val host = remember(context, onOpenModule) {
         object : uz.anncorp.smeta.feature.disk.DiskHost {
             override fun deliver(name: String, mime: String, bytes: ByteArray, open: Boolean) {
@@ -163,9 +164,8 @@ fun HujjatScreen(onBack: () -> Unit, onOpenChain: (Long) -> Unit, onOpenModule: 
             }
             override val modules = setOf("smeta", "f2", "nakop", "m29", "naryad")
             override fun openModule(module: String, objectId: Long?) = onOpenModule(module, objectId)
-            override fun openWeb(path: String) {
-                runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(uz.anncorp.smeta.BuildConfig.API_BASE_URL.trimEnd('/') + path)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            }
+            // Hujjatni yasagan sayt sahifasi: qobiq ichida, kirgan holda (tashqi brauzer emas).
+            override fun openWeb(path: String) { uz.anncorp.smeta.core.qobiq.QobiqVeb.biletYolga(path)?.let { vebOch(it, "") } }
         }
     }
     androidx.compose.runtime.LaunchedEffect(host) { vm.disk.host = host }

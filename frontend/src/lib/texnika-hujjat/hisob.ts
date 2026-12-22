@@ -8,6 +8,7 @@
  * Noma'lum qiymat — null (bo'sh katak, 0 emas) va `yetishmaydi` ro'yxatida.
  */
 import { yaxlit2 } from '../hisob-yadro';
+import { SERVER_TURLAR, serverTuriRu } from '../texnika/reestr';
 import { tannarxHisobla, type MashinaTannarx, type ReysTannarx, type YoqilgiTuri } from '../transport/xarajat';
 
 export type MashinaQator = {
@@ -26,10 +27,8 @@ export type BekatQator = { reys_id: number; tartib: number; turi: string | null;
 export type Yetishmaydi = { nom: string; sabab: string };
 
 export const YOQILGI_NOMI: Readonly<Record<string, string>> = { dizel: 'Дизельное топливо', benzin: 'Бензин', metan: 'Метан', propan: 'Пропан', elektr: 'Электроэнергия' };
-export const MASHINA_TURI_NOMI: Readonly<Record<string, string>> = {
-  yuk: 'Грузовой автомобиль', samosval: 'Самосвал', beton_mikser: 'Автобетоносмеситель', kran: 'Кран', ekskavator: 'Экскаватор',
-  yuklagich: 'Погрузчик', buldozer: 'Бульдозер', avtobus: 'Автобус', yengil: 'Легковой автомобиль', boshqa: 'Прочее',
-};
+// Ruscha nomlar yagona texnika reestridan (lib/texnika/reestr.ts); kalitlar — t2_tr_mashina.turi CHECK qiymatlari.
+export const MASHINA_TURI_NOMI: Readonly<Record<string, string>> = Object.fromEntries(SERVER_TURLAR.map((k) => [k, serverTuriRu(k)]));
 /** Bajarilgan reys holatlari; reja va bekor reyslar hujjatga kirmaydi. */
 const BAJARILGAN = new Set(['yolda', 'yetkazildi', 'yopildi']);
 export const bajarilganmi = (r: Pick<ReysQator, 'holat'>) => BAJARILGAN.has(r.holat);

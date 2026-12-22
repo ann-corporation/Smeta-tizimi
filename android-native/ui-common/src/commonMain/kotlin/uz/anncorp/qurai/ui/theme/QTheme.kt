@@ -114,10 +114,33 @@ private val QType = Typography(
  * so every Q component and shared screen adapts the same way on the phone and on the desktop.
  */
 @Composable
-fun QuraiTheme(dark: Boolean = true, content: @Composable () -> Unit) {
-    val p = if (dark) QuraiTokens.dark else QuraiTokens.light
+fun QuraiTheme(dark: Boolean = true, content: @Composable () -> Unit) = QuraiTheme(dark, variantA = false, content = content)
+
+/** Variant A shakllari: `--radius-md: var(--a-r10)`, `--radius-lg: var(--a-r12)` (qobiq-a.css). */
+private val QShapesA = Shapes(
+    extraSmall = RoundedCornerShape(QuraiTokens.RADIUS_XS.dp), small = RoundedCornerShape(QuraiTokens.RADIUS_SM.dp),
+    medium = RoundedCornerShape(QVariantA.RADIUS_MD.dp), large = RoundedCornerShape(QVariantA.RADIUS_LG.dp),
+)
+
+/** Variant A ning Material sxemasi (qobiq-a.css bilan): konteyner = accent-soft, xato foni = danger-soft (shaffoflik qo'shilmaydi). */
+private fun schemeA(p: QuraiPalette, dark: Boolean): ColorScheme {
+    fun c(v: Long) = Color(v)
+    return scheme(p, dark).copy(
+        primaryContainer = c(p.accentSoft), onPrimaryContainer = c(p.accentText),
+        errorContainer = c(p.dangerSoft), onErrorContainer = c(p.danger),
+    )
+}
+
+/**
+ * [variantA] = true — saytning `/q` qobig'i ([QVariantA]: tun/ganch palitrasi, r10/r12, TO'LIQ A shrift shkalasi). Android VA Windows ilovasi shu bilan
+ * bo'yaladi — bitta mavzu, ikkinchi nusxa yo'q. [shrift] — platforma shrifti (Windows: Segoe UI fayllari; Android: tizim sans). false — klassik Firuza.
+ */
+@Composable
+fun QuraiTheme(dark: Boolean, variantA: Boolean, shrift: FontFamily = QFontSans, content: @Composable () -> Unit) {
+    val p = if (variantA) QVariantA.palette(dark) else if (dark) QuraiTokens.dark else QuraiTokens.light
     val colors = QColors(p, dark)
-    MaterialTheme(colorScheme = scheme(p, dark), shapes = QShapes, typography = QType) {
+    val tur = androidx.compose.runtime.remember(variantA, shrift) { if (variantA) QVariantA.typography(shrift) else QType }
+    MaterialTheme(colorScheme = if (variantA) schemeA(p, dark) else scheme(p, dark), shapes = if (variantA) QShapesA else QShapes, typography = tur) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             CompositionLocalProvider(LocalQColors provides colors, LocalQLayout provides QLayout(maxWidth.value)) {
                 // Without a Surface the default content colour is black on the dark page.
