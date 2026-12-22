@@ -23,6 +23,7 @@ import { korinadiganBolimlar, tabbarBolimlari } from './bolimKorinish';
 import { useSozlamaKontekst } from './sozlama/useSozlamaKontekst';
 import { sozlamaBandlari } from './sozlama/qidiruv';
 import { useMavzu } from '../umumiy/ui/Mavzu';
+import { useQobiqKontekstQabul } from '../lib/jarvis/useSahifaKontekst';
 import './qobiq-a.css';
 
 /* QURAI AI: mavjud AiHelper paneli Qobiqning o'zida (iframe emas). Og'ir bo'lgani uchun birinchi «ai:ochish» so'rovigacha yuklanmaydi;
@@ -62,6 +63,8 @@ function QobiqIchki() {
   const nk = useNavKontekst();
   const sozlamaK = useSozlamaKontekst();
   const aiPanel = useAiYuklagich();
+  /* Oyna (iframe) ichidagi sahifa konteksti -> Qobiq yordamchisi (o'z origin, o'z oynasi, tekshirilgan shakl). */
+  useQobiqKontekstQabul(k.joriyId ?? null);
   const oqilmagan = nishonMatni(usePushQobiq());
   const faol = bolimYoldan(joy.pathname);
   /* Bo'limlar reestrdan (v3): Kompaniya - ruxsatlilarga, Pult - faqat superadminga; telefon tabbari - tabbar:false dan tashqari. */
