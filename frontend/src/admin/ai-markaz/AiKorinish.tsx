@@ -3,6 +3,7 @@ import type { Markaz } from '../../api/t2-agent-ish';
 import { t } from '../../i18n/til';
 import { foiz, usd, ustunBalandligi } from './ai-markaz-yordam';
 import { orBand } from './or-band';
+import { AiOchirgichKarta } from './AiOchirgichKarta';
 
 type Holat = 'ok' | 'ogoh' | 'kerak';
 type Band = { holat: Holat; nom: string; izoh: string; amal?: string; bolim?: string };
@@ -32,6 +33,7 @@ export function AiKorinish({ m, bolimOch }: { m: Markaz; bolimOch: (b: string) =
   const s = m.sonlar;
   return (
     <div className="space-y-3">
+      <AiOchirgichKarta kompaniyaId={null} />
       <section className={`karta p-4 ${kerak ? 'border-danger/40' : 'border-ok/40'}`} aria-label={t('AI tayyorligi')}>
         <h2 className="mb-1 text-[14px] font-semibold text-text">{kerak ? t('AI hali ishga tayyor emas') : t('AI ishga tayyor')}</h2>
         <ul className="space-y-1.5">

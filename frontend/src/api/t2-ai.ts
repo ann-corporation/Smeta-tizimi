@@ -1,4 +1,5 @@
 import { vaqtliOqish } from './vaqtli-fetch';
+import type { OqilganHujjat, OqishNatija } from '../lib/hujjat-oqish/turlar';
 /**
  * t2-ai.ts — AI UCHUN KONTEKST (Postgres'da hisoblangan)
  * ═══════════════════════════════════════════════════════════════════
@@ -208,6 +209,29 @@ export async function t2AiFakturaParse(payload: {
       xabar: 'AI tarmoq xatosi: ' + (error?.message || String(error)),
       ms: Math.round(performance.now() - t0),
     };
+  }
+}
+
+/** Hujjatdan to'ldirish: rasm/PDF -> qatorlar. Server arifmetikani rad etmaydi (`rejim: 'hujjat'`); AI chaqiruvi hisobli (limit/hamyon/o'chirgich shu yo'lda). */
+export async function t2AiHujjatOqi(payload: { base64: string; mimeType: string; nomi: string; kompaniya_id?: number }): Promise<OqishNatija> {
+  try {
+    const response = await fetch('/api/ai-parse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, rejim: 'hujjat' }),
+    });
+    const raw = await response.text();
+    let j: { ok?: boolean; hujjat?: unknown; xabar?: string; code?: string } | null = null;
+    try { j = JSON.parse(raw); } catch { /* quyida */ }
+    if (!j) return { ok: false, xabar: 'AI serveri JSON qaytarmadi' };
+    // Javob chegarada tekshiriladi: ro'yxat massiv bo'lmasa — oddiy xato (sahifa yiqilmaydi).
+    const h = j.hujjat as { qatorlar?: unknown } | undefined;
+    if (j.ok !== true || !h || typeof h !== 'object' || !Array.isArray(h.qatorlar)) {
+      return { ok: false, xabar: j.xabar || 'Hujjatni o‘qib bo‘lmadi', code: j.code };
+    }
+    return { ok: true, hujjat: { ...(h as Omit<OqilganHujjat, 'manba'>), manba: 'ai' } };
+  } catch (error: any) {
+    return { ok: false, xabar: 'AI tarmoq xatosi: ' + (error?.message || String(error)) };
   }
 }
 

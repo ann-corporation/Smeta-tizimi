@@ -8,6 +8,7 @@
 import { supabaseBaseUrl } from './supabase-url';
 import { AiByudjetXatosi } from './ai-hisobli';
 import { telemetriyaYoz, xatoKodi } from './ai-telemetriya';
+import { AI_OCHIQ_XABAR } from './ai-ochirgich';
 
 export const CF_AMAL = 'jarvis_eski_cf';
 export const KUNLIK_FOYDALANUVCHI = 20;
@@ -17,6 +18,8 @@ export type CfHisobEnv = { SUPABASE_URL?: string; SUPABASE_KEY?: string; JARVIS_
 const XABAR: Record<string, string> = {
   BYUDJET_YOQ: 'AI uchun oylik limit belgilanmagan — Boshqaruv → AI markazi → Xarajat bo\'limida limit qo\'ying',
   BYUDJET_TUGADI: 'AI oylik limiti tugadi — limitni oshiring yoki keyingi oyni kuting',
+  KOMPANIYA_AI_OCHIQ: AI_OCHIQ_XABAR.KOMPANIYA_AI_OCHIQ,
+  PLATFORMA_AI_OCHIQ: AI_OCHIQ_XABAR.PLATFORMA_AI_OCHIQ,
   KUNLIK_FOYDALANUVCHI: 'Bugungi AI so\'rovlar limiti tugadi — ertaga qayta urinib ko\'ring',
   KUNLIK_KOMPANIYA: 'Kompaniyaning bugungi AI so\'rovlar limiti tugadi — ertaga qayta urinib ko\'ring',
   HISOB_XATOSI: 'AI hozir mavjud emas (hisob tekshiruvi o\'tmadi)',
