@@ -16,6 +16,7 @@ export const SAHIFA_SINONIM: Readonly<Record<string, Sinonim>> = {
   '/admin/smeta-studio': { uz: ['smeta studiyasi', 'studiya', 'studio'], ru: ['студия смет', 'студия'], en: ['estimate studio', 'studio'] },
   '/admin/holat': { uz: ['smeta va fakt', 'lrv', 'holat', 'obyekt holati', 'smeta holati'], ru: ['состояние', 'смета и факт', 'лрв'], en: ['status', 'estimate and actuals'] },
   '/admin/solishtiruv': { uz: ['solishtiruv', 'qayerda farq bor', 'modullar orasidagi farq', 'farqlar ro‘yxati'], ru: ['сверка', 'где расхождение', 'расхождения между модулями'], en: ['reconciliation', 'where is the mismatch', 'show discrepancies'] },
+  '/admin/begona-smeta': { uz: ['begona smetani tekshirish', 'boshqa smetani tekshir', 'smeta xatolarini topish'], ru: ['проверка чужой сметы', 'проверить смету', 'ошибки в смете'], en: ['check foreign estimate', 'estimate audit', 'find estimate errors'] },
   '/admin/loyiha-smeta': { uz: ['loyiha bilan smetani solishtir', 'loyiha smeta fakt', 'smetaga kirmagan ishlar', 'kr-5 da nima farq', 'chizmadagi hajm'], ru: ['сверка проекта и сметы', 'проект смета факт', 'работы не вошедшие в смету', 'что отличается по кр-5'], en: ['compare design with estimate', 'design estimate actual', 'work missing from estimate'] },
   '/admin/smeta-narxlash': { uz: ['narxlash', 'smetani narxlash', 'res'], ru: ['ценообразование', 'расценка', 'ресурсы'], en: ['pricing', 'estimate pricing'] },
   '/admin/narx-dalil': { uz: ['narx dalili'], ru: ['обоснование цен'], en: ['price justification'] },
