@@ -46,6 +46,8 @@ export type NakopitelniyQator = {
   ledger_semantics?: 'v1';
   /** Pul bo'yicha yopiladigan qatorda (birlik «сум», narx 1) baseline/farq — null («qo'llanmaydi»), 0 emas. */
   jami_baseline_summa: number | null; jami_actual_summa: number | null; narx_variance_summa: number | null;
+  /** Server 20270212014000 (Q-N2): baseline umuman yo'q qatorda jami_baseline_summa NULL (oldin 0) va sababi. Eski serverda yo'q. */
+  baseline_sabab?: 'BASELINE_YOQ';
   bajarilish_foiz: number | null;
   /** Pul bo'yicha yopiladigan ish (t2_pul_bilan_yopiladi_v1); eski RPC da yo'q — frontend predikatidan. */
   pul_bilan?: boolean;
@@ -61,6 +63,8 @@ export type NakopitelniyJami = {
   smeta_summa: number; fakt_summa: number; oldingi_summa: number; joriy_tasdiqlangan_summa: number;
   joriy_qoralama_summa: number; jami_tasdiqlangan_summa: number; qoldiq_summa: number;
   f2_mumkin_summa: number; baseline_summa: number | null; narx_variance_summa: number | null;
+  /** Server 20270212014000 (Q-N2): baseline yo'q bo'lsa baseline_summa va narx_variance_summa NULL (oldin 0 / vr - 0) va sababi. */
+  baseline_sabab?: 'BASELINE_YOQ';
   pending_ozgarish_delta: number; bajarilish_foiz: number | null;
   /** v2: smeta summasi faqat barglardan (rs/mat/ob); summasi noma'lum barglar soni. */
   smeta_summa_asos?: 'barglar'; smeta_summa_nomalum?: number;
