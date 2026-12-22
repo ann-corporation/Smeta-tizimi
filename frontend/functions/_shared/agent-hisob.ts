@@ -6,6 +6,7 @@
 import { aiCall as aiXom, aiPublicError, type AiEnv, type AiRequest, type AiResponse } from './ai';
 import { rpcData, type AgentRpcEnv, type RpcNatija } from './agent-rpc';
 import { telemetriyaYoz, xatoKodi, yuzaAniqla } from './ai-telemetriya';
+import { AI_OCHIQ_XABAR, aiOchiqKodmi } from './ai-ochirgich';
 
 const JAVOB = { headers: { 'Cache-Control': 'no-store' } };
 
@@ -14,7 +15,8 @@ const BYUDJET_XABAR: Record<string, string> = {
   BYUDJET_YOQ: 'AI uchun oylik limit belgilanmagan — avval Boshqaruv → AI markazi → Xarajat bo‘limida limit qo‘ying',
   BYUDJET_TUGADI: 'AI oylik limiti tugadi — limitni oshiring yoki keyingi oyni kuting',
   TOKEN_YETMAYDI: 'Tokenlar yetarli emas — hisobni to‘ldiring',
-  KOMPANIYA_AI_OCHIQ: 'Kompaniya admini AI ni o‘chirgan (Sozlamalar → AI)',
+  KOMPANIYA_AI_OCHIQ: AI_OCHIQ_XABAR.KOMPANIYA_AI_OCHIQ,
+  PLATFORMA_AI_OCHIQ: AI_OCHIQ_XABAR.PLATFORMA_AI_OCHIQ,
   TOKEN_LIMIT_TUGADI: 'Kompaniyaning AI oylik token limiti tugadi — admin limitni oshirishi mumkin',
 };
 
@@ -59,7 +61,7 @@ export async function aiHisobli(env: AiEnv & AgentRpcEnv, actor: number, kid: nu
 }
 /** Model xatosi/limit xatosini foydalanuvchiga tushunarli ma'lumotga aylantiradi (status + tana). */
 export function aiXatoMalumoti(e: unknown): { status: number; body: Record<string, unknown> } {
-  if (e instanceof ByudjetXatosi) return { status: 402, body: { ok: false, code: e.kod, error: e.xabar } };
+  if (e instanceof ByudjetXatosi) return { status: 402, body: { ok: false, code: e.kod, error: e.xabar, ...(aiOchiqKodmi(e.kod) ? { ai_ochirilgan: true } : {}) } };
   const p = aiPublicError(e);
   return { status: p.code === 'not_configured' ? 503 : 502, body: { ok: false, code: p.code, error: p.message } };
 }

@@ -11,6 +11,7 @@ import { omborXatoMatni } from './ombor-xato';
 import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { narxBilanga, narxSizga } from '../../lib/ombor-moslash/narx';
 import { joriyNarxQatori, ndsYorliq, type Nds } from './prixod-narx';
+import { HujjatdanToldirish } from './HujjatdanToldirish';
 
 /**
  * Omborchi YAGONA kiritish paneli: Kirim/Chiqim tugmasi + bitta kiritish qatori (matn yoki ovoz) + aqlli takliflar + bir bosishlik tasdiq kartasi.
@@ -151,6 +152,8 @@ export function OmborKiritish({ kompaniyaId, skladId, onYozildi }: { kompaniyaId
       <button type="button" aria-pressed={kirimMi} onClick={() => turTanla('prixod')} className={`fz-btn min-h-[52px] justify-center text-[15px] font-semibold ${kirimMi ? 'fz-btn--primary' : ''}`}><ArrowDownToLine size={18} aria-hidden="true" />{t('Kirim')}</button>
       <button type="button" aria-pressed={!kirimMi} onClick={() => turTanla('chiqim')} className={`fz-btn min-h-[52px] justify-center text-[15px] font-semibold ${!kirimMi ? 'fz-btn--primary' : ''}`}><ArrowUpFromLine size={18} aria-hidden="true" />{t('Chiqim')}</button>
     </div>
+
+    {kirimMi && !karta && !natija && <HujjatdanToldirish kompaniyaId={kompaniyaId} skladId={skladId} rejim="kirim" onYozildi={onYozildi} />}
 
     <div className="relative">
       <div className="flex gap-2">
