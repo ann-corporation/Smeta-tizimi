@@ -24,7 +24,7 @@ export const ID_JADVAL: Readonly<Record<string, string>> = {
   p_kadr_id: 't2_kadr_mustaqil',
   p_xarajat_id: 't2_xarajat',
   p_loyiha_id: 't2_loyiha',
-  p_aosr_id: 't2_aosr',
+  p_aosr_id: 't2_aosr', p_manba_aosr_id: 't2_aosr',
   p_protokol_id: 't2_lab_protokol',
   p_azolik_id: 't2_azolik',
   p_document_id: 't2_document_registry',

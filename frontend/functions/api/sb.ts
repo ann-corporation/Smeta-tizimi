@@ -69,7 +69,7 @@ const RUXSAT_JADVALLAR = new Set([
   /* AOSR natural-hajm qamrovi (#969, «222/302 dona yopildi»): yengil agregat, qobiq Obyekt → Hujjatlar belgisi uchun (FAQAT O'QISH, view). */
   't2_aosr_natural_qamrov_v1',
   /* Ijro hujjatlari v2 (2026-10-01): АОСР blank maydonlari, laboratoriya, logo */
-  't2_aosr_reestr_v2', 't2_aosr_bog', 't2_lab_protokol_reestr', 't2_kompaniya_logo',
+  't2_aosr_reestr_v2', 't2_aosr_hodisa_v1', 't2_aosr_bog', 't2_lab_protokol_reestr', 't2_kompaniya_logo',
   /* Nakrutka podval konstruktori (2026-10-01) */
   't2_nakrutka_podval_royxat',
   /* Narx manbalari va dalil (2026-10-01) */

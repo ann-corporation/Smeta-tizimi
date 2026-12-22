@@ -1,0 +1,230 @@
+{
+    "Bu amal server yangilangach ishlaydi.":  {
+                                                  "ru":  "Это действие заработает после обновления сервера.",
+                                                  "en":  "This action will work after the server is updated."
+                                              },
+    "Tasdiqlandi: {n} ta akt":  {
+                                    "ru":  "Подтверждено актов: {n}",
+                                    "en":  "Confirmed acts: {n}"
+                                },
+    "{n} tasi o‘tkazib yuborildi":  {
+                                        "ru":  "Пропущено: {n}",
+                                        "en":  "Skipped: {n}"
+                                    },
+    "Avtomatik qoralamalar":  {
+                                  "ru":  "Автоматические черновики",
+                                  "en":  "Automatic drafts"
+                              },
+    "Haqiqiy akt soniga kirmaydi":  {
+                                        "ru":  "Не входят в число настоящих актов",
+                                        "en":  "Not counted as real acts"
+                                    },
+    "Ko‘rib tasdiqlash":  {
+                              "ru":  "Просмотреть и подтвердить",
+                              "en":  "Review and confirm"
+                          },
+    "Haqiqiy akt deb tasdiqlash ({n})":  {
+                                             "ru":  "Подтвердить как настоящие акты ({n})",
+                                             "en":  "Confirm as real acts ({n})"
+                                         },
+    "Aktlar o‘qilmadi":  {
+                             "ru":  "Акты не прочитаны",
+                             "en":  "Acts could not be read"
+                         },
+    "Haqiqiy akt":  {
+                        "ru":  "Настоящие акты",
+                        "en":  "Real acts"
+                    },
+    "Imzolangan (skan bor)":  {
+                                  "ru":  "Подписан (есть скан)",
+                                  "en":  "Signed (scan attached)"
+                              },
+    "Belgi bor, skan yo‘q":  {
+                                 "ru":  "Есть отметка, скана нет",
+                                 "en":  "Marked, no scan"
+                             },
+    "Matnsiz":  {
+                    "ru":  "Без текста",
+                    "en":  "No text"
+                },
+    "Avto qoralama":  {
+                          "ru":  "Авточерновики",
+                          "en":  "Auto drafts"
+                      },
+    "Barcha obyektlar bo‘yicha aktlar":  {
+                                             "ru":  "Акты по всем объектам",
+                                             "en":  "Acts across all objects"
+                                         },
+    "Faqat oxirgi 2000 ta akt hisobga olindi.":  {
+                                                     "ru":  "Учтены только последние 2000 актов.",
+                                                     "en":  "Only the latest 2000 acts are counted."
+                                                 },
+    "Skan holati server yangilangach hisoblanadi.":  {
+                                                         "ru":  "Наличие сканов будет учтено после обновления сервера.",
+                                                         "en":  "Scan status will be counted after the server is updated."
+                                                     },
+    "Akt «{o}» obyektiga o‘tkazildi":  {
+                                           "ru":  "Акт перенесён на объект «{o}»",
+                                           "en":  "The act was moved to “{o}”"
+                                       },
+    "{n} ta smeta bog‘lanishi uzildi — tarixda saqlandi":  {
+                                                               "ru":  "Отвязано позиций сметы: {n} — сохранено в истории",
+                                                               "en":  "Estimate links removed: {n} — kept in history"
+                                                           },
+    "{n} ta smeta bog‘lanishi tiklandi":  {
+                                              "ru":  "Восстановлено привязок к смете: {n}",
+                                              "en":  "Estimate links restored: {n}"
+                                          },
+    "{n} ta bog‘lanish tiklanmadi — qo‘lda bog‘lang":  {
+                                                           "ru":  "Не восстановлено привязок: {n} — привяжите вручную",
+                                                           "en":  "Links not restored: {n} — link them manually"
+                                                       },
+    "{n} ta akt yaratildi (qoralama)":  {
+                                            "ru":  "Создано актов (черновики): {n}",
+                                            "en":  "Acts created (drafts): {n}"
+                                        },
+    "raqam band":  {
+                       "ru":  "номер занят",
+                       "en":  "number already used"
+                   },
+    "Imzo belgisi":  {
+                         "ru":  "Отметка о подписи",
+                         "en":  "Signature mark"
+                     },
+    "Akt holati va tarixi":  {
+                                 "ru":  "Состояние и история акта",
+                                 "en":  "Act status and history"
+                             },
+    "Avtomatik qoralama":  {
+                               "ru":  "Автоматический черновик",
+                               "en":  "Automatic draft"
+                           },
+    "Namuna akt: № {r} ({o})":  {
+                                    "ru":  "Акт-образец: № {r} ({o})",
+                                    "en":  "Source act: No. {r} ({o})"
+                                },
+    "Boshqa obyektga o‘tkazish":  {
+                                      "ru":  "Перенести на другой объект",
+                                      "en":  "Move to another object"
+                                  },
+    "Boshqa obyektlarga nusxa":  {
+                                     "ru":  "Копии на другие объекты",
+                                     "en":  "Copy to other objects"
+                                 },
+    "Qoralama deb belgilash":  {
+                                   "ru":  "Пометить как черновик",
+                                   "en":  "Mark as draft"
+                               },
+    "Qaysi obyektga":  {
+                           "ru":  "На какой объект",
+                           "en":  "To which object"
+                       },
+    "Yangi raqam":  {
+                        "ru":  "Новый номер",
+                        "en":  "New number"
+                    },
+    "Yangi raqam (bo‘sh — {r} saqlanadi)":  {
+                                                "ru":  "Новый номер (пусто — останется {r})",
+                                                "en":  "New number (empty keeps {r})"
+                                            },
+    "Raqam va tarix saqlanadi. Smeta bog‘lanishlari uziladi; orqaga qaytarilsa tiklanadi.":  {
+                                                                                                 "ru":  "Номер и история сохраняются. Привязки к смете снимаются; при возврате восстанавливаются.",
+                                                                                                 "en":  "Number and history are kept. Estimate links are removed and restored if moved back."
+                                                                                             },
+    "Sana, imzochilar va skan nusxalanmaydi. Yangi aktlar qoralama bo‘lib yaratiladi.":  {
+                                                                                             "ru":  "Дата, подписанты и скан не копируются. Новые акты создаются черновиками.",
+                                                                                             "en":  "Date, signatories and scan are not copied. New acts are created as drafts."
+                                                                                         },
+    "{n}: miqdor":  {
+                        "ru":  "{n}: количество",
+                        "en":  "{n}: quantity"
+                    },
+    "Yaratish ({n})":  {
+                           "ru":  "Создать ({n})",
+                           "en":  "Create ({n})"
+                       },
+    "Yozuv yo‘q":  {
+                       "ru":  "Записей нет",
+                       "en":  "No records"
+                   },
+    "Oldingi o‘tkazishni qaytarish":  {
+                                          "ru":  "Возврат предыдущего переноса",
+                                          "en":  "Reverting the previous move"
+                                      },
+    "+{n} avtomatik qoralama (hisobda yo‘q)":  {
+                                                   "ru":  "+{n} авточерновиков (не учтены)",
+                                                   "en":  "+{n} automatic drafts (not counted)"
+                                               },
+    "imzolangan (skan bor): {i} · belgi bor, skan yo‘q: {s}":  {
+                                                                   "ru":  "подписано (есть скан): {i} · отметка без скана: {s}",
+                                                                   "en":  "signed (with scan): {i} · marked, no scan: {s}"
+                                                               },
+    "alohida {q} ta avtomatik qoralama":  {
+                                              "ru":  "отдельно авточерновиков: {q}",
+                                              "en":  "{q} automatic drafts counted separately"
+                                          },
+    "imzo belgisi bor":  {
+                             "ru":  "есть отметка о подписи",
+                             "en":  "signature mark present"
+                         },
+    "qo‘lda qoralama deb belgilangan":  {
+                                            "ru":  "помечен черновиком вручную",
+                                            "en":  "marked as draft manually"
+                                        },
+    "tizim izohida «avto»":  {
+                                 "ru":  "пометка «авто» в примечании системы",
+                                 "en":  "“auto” in the system note"
+                             },
+    "avtomatik raqam":  {
+                            "ru":  "автоматический номер",
+                            "en":  "automatic number"
+                        },
+    "nomi smeta bo‘lim sarlavhasi, matni yo‘q":  {
+                                                     "ru":  "название — заголовок раздела сметы, текста нет",
+                                                     "en":  "title is an estimate section heading, no text"
+                                                 },
+    "Imzo belgisi bor, skan yo‘q":  {
+                                        "ru":  "Есть отметка о подписи, скана нет",
+                                        "en":  "Signature mark, no scan"
+                                    },
+    "Imzo belgisi bor, skan tekshirilmagan":  {
+                                                  "ru":  "Есть отметка о подписи, скан не проверен",
+                                                  "en":  "Signature mark, scan not checked"
+                                              },
+    "Haqiqiy akt deb tasdiqlandi":  {
+                                        "ru":  "Подтверждён как настоящий акт",
+                                        "en":  "Confirmed as a real act"
+                                    },
+    "Qoralama deb belgilandi":  {
+                                    "ru":  "Помечен черновиком",
+                                    "en":  "Marked as draft"
+                                },
+    "Boshqa obyektga o‘tkazildi":  {
+                                       "ru":  "Перенесён на другой объект",
+                                       "en":  "Moved to another object"
+                                   },
+    "Namunadan yaratildi":  {
+                                "ru":  "Создан по образцу",
+                                "en":  "Created from a source act"
+                            },
+    "Imzo belgisi (qog‘ozda)":  {
+                                    "ru":  "Отметка о подписи (на бумаге)",
+                                    "en":  "Signature mark (on paper)"
+                                },
+    "АОСР: imzo belgisi bor":  {
+                                   "ru":  "АОСР: есть отметка о подписи",
+                                   "en":  "AOSR: signature mark present"
+                               },
+    "АОСР: imzo belgisi (qog‘ozda)":  {
+                                          "ru":  "АОСР: отметка о подписи (на бумаге)",
+                                          "en":  "AOSR: signature mark (on paper)"
+                                      },
+    "Server hali yangilanmagan":  {
+                                      "ru":  "Сервер ещё не обновлён",
+                                      "en":  "The server has not been updated yet"
+                                  },
+    "Belgilab bo‘lmadi: skan bor yoki akt yuborilgan":  {
+                                                            "ru":  "Пометить нельзя: есть скан или акт отправлен",
+                                                            "en":  "Cannot mark: a scan exists or the act was sent"
+                                                        }
+}

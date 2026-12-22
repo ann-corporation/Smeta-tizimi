@@ -304,6 +304,7 @@ export const GENERATED_SITE_MAP = {
     "t2_aosr_qator_holat",
     "t2_aosr_natural_qamrov_v1",
     "t2_aosr_reestr_v2",
+    "t2_aosr_hodisa_v1",
     "t2_aosr_bog",
     "t2_lab_protokol_reestr",
     "t2_kompaniya_logo",
@@ -1150,6 +1151,18 @@ export const GENERATED_SITE_MAP = {
     {
       "amal": "aosr_fayl_biriktir_v1",
       "rpc": "t2_aosr_fayl_biriktir_v1"
+    },
+    {
+      "amal": "aosr_tasdiqla_v1",
+      "rpc": "t2_aosr_tasdiqla_v1"
+    },
+    {
+      "amal": "aosr_kochir_v1",
+      "rpc": "t2_aosr_kochir_v1"
+    },
+    {
+      "amal": "aosr_nusxa_v1",
+      "rpc": "t2_aosr_nusxa_v1"
     },
     {
       "amal": "aosr_bog_ommaviy_v1",

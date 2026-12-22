@@ -202,7 +202,7 @@ export function KirishKorinish({ kompaniyaId, obyektId, obyektNom, dan, gacha, t
 
 /* ───── 5. Ijro hujjatlari to'liqligi ───── */
 const AOSR_NOMI: Record<AosrHolati, { nom: string; rang: 'ok' | 'warn' | 'danger' | 'dim' }> = {
-  tasdiqlangan: { nom: 'АОСР imzolangan', rang: 'ok' }, qogoz: { nom: 'АОСР qog‘ozda imzolangan', rang: 'ok' }, yangi: { nom: 'АОСР imzolanmagan', rang: 'warn' },
+  tasdiqlangan: { nom: 'АОСР: imzo belgisi bor', rang: 'ok' }, qogoz: { nom: 'АОСР: imzo belgisi (qog‘ozda)', rang: 'ok' }, yangi: { nom: 'АОСР imzolanmagan', rang: 'warn' },
   yoq: { nom: 'АОСР yo‘q', rang: 'danger' }, kerak_emas: { nom: 'АОСР talab qilinmaydi', rang: 'dim' }, bor_holat_nomalum: { nom: 'АОСР bor, holati noma’lum', rang: 'dim' },
 };
 export function IjroKorinish({ kompaniyaId, obyektId, tayyor }: { kompaniyaId: number; obyektId: number; tayyor?: Awaited<ReturnType<typeof ijroManbaOl>> }) {
@@ -321,7 +321,7 @@ export function HaftaKorinish({ kompaniyaId, obyektId, obyektNom, dan, gacha, bu
         <Kart nom="Brigadalar" qiymat={yoki(h.brigada, (x) => x.soni)} />
         <Kart nom="Texnika reyslari" qiymat={yoki(h.texnika, (x) => x.reys)} izoh={h.texnika ? t('{n} ta mashina', { n: h.texnika.mashina }) : null} />
         <Kart nom="Material kirimlari" qiymat={yoki(h.material, (x) => x.kirim)} izoh={h.material ? t('{n} xil material', { n: h.material.turlar }) : null} />
-        <Kart nom="АОСР" qiymat={yoki(h.aosr, (x) => x.tasdiqlangan)} izoh={h.aosr ? <>{t('imzolangan')} · {t('imzolanmagan')}: {h.aosr.yangi}</> : null} />
+        <Kart nom="АОСР" qiymat={yoki(h.aosr, (x) => x.tasdiqlangan)} izoh={h.aosr ? <>{t('imzo belgisi bor')} · {t('imzolanmagan')}: {h.aosr.yangi}</> : null} />
         <Kart nom="Laboratoriya" qiymat={yoki(h.lab, (x) => x.jami)} izoh={h.lab ? <span className={h.lab.mosEmas ? 'text-danger' : ''}>{t('mos emas')}: {h.lab.mosEmas}</span> : null} />
         <Kart nom="Remarklar" qiymat={yoki(h.remark, (x) => x.berildi)} izoh={h.remark ? <>{t('yopildi')}: {h.remark.yopildi} · <span className={h.remark.ochiqMuddatiOtgan ? 'text-danger' : ''}>{t('muddati o‘tgan')}: {h.remark.ochiqMuddatiOtgan}</span></> : null} />
         <Kart nom="Grafikdan kechikayotgan ishlar" qiymat={yoki(h.grafik, (x) => <span className={x.kechikmoqda ? 'text-danger' : ''}>{x.kechikmoqda}</span>)} />
