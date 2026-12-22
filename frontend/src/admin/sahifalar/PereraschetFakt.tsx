@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Download, ExternalLink, FilePlus2 } from 'lucide-react';
 import { sbT2AktYaratV2, yangiOperationId } from '../../api/supabase';
 import { tokenBilan } from '../../api/t2-token';
+import { f2YozishXatoMatni } from '../../lib/f2-tayyor-sabab';
 import type { PQator } from '../../lib/pereraschet';
 import { faktJurnalHavola, faktPereraschetHisobla, farqYuk, qaytaYuk, stornoYuk, type BoglanmaganSabab, type FaktFormat, type FaktTekshirSabab } from '../../lib/pereraschet-fakt';
 import { pereraschetFaktXlsx } from '../../lib/pereraschet-export';
@@ -109,7 +110,7 @@ export function PereraschetFakt({ companyId, obyektId, obyektNom, tomonlar, ndsF
       const r = await tokenBilan({ kompaniyaId: companyId, amal: 'f2_qoralama', birlikSoni: birlik, meta: { obyekt: obyektId, qator: yukSoni, yacheyka: birlik, manba: 'pereraschet_fakt', format } }, async () => {
         const yarat = async (raq: string, qatorlar: typeof farq.qatorlar, op: string) => {
           const res = await sbT2AktYaratV2({ obyektId, oy: `${oy}-01`, operationId: op, raqam: raq, qatorlar });
-          if (!res.ok) throw new Error(res.error || res.xabar || 'F2 qoralama yaratilmadi.');
+          if (!res.ok) throw new Error(f2YozishXatoMatni(res, t('F2 qoralama yaratilmadi.')));
           return res;
         };
         if (format === 'farq') return yarat(rq, farq.qatorlar, operationId.current.a);
