@@ -125,6 +125,7 @@ const LabKabinet = lazy(() => import('./admin/laboratoriya/LabKabinet'));
 const ChizmaReestri = lazy(() => import('./admin/loyihachi/ChizmaReestri'));
 const LoyihaSmetaFakt = lazy(() => import('./admin/sahifalar/LoyihaSmetaFakt'));
 const Solishtiruv = lazy(() => import('./admin/sahifalar/Solishtiruv'));
+const QurilishMaydoni = lazy(() => import('./admin/quruvchi/QurilishMaydoni'));
 const LoyihachiBugun = lazy(() => import('./admin/loyihachi/LoyihachiBugun'));
 const HujjatAylanish = lazy(() => import('./admin/zakazchik/HujjatAylanish'));
 const NarxDalil = lazy(() => import('./admin/sahifalar/NarxDalil'));
@@ -239,6 +240,8 @@ export default function App() {
             {/* 2026-11-12 (P2): «Fakt» bandida ikki tab — Fakt kiritish va Foto-dalil (URL'lar o'zgarmagan). */}
             <Route path="fakt" element={<FaktNative />} />
             <Route path="foto" element={<Suspense fallback={<SahifaYuklanmoqda />}><FotoLenta /></Suspense>} />
+            {/* 2026-12-22: «Qurilish maydoni» — Fakt bandida uchinchi tab (bugun, brigada, texnika, kirish nazorati, ijro, remarklar, hafta). */}
+            <Route path="maydon" element={<Suspense fallback={<SahifaYuklanmoqda />}><QurilishMaydoni /></Suspense>} />
             {/* 2026-12-14: «Ta'minot va sklad» bandida ikki tab — Ta'minot va sklad (zayavkalar shu yerda; eski /admin/zayavka yo'naltiriladi) va Xarid navbati. */}
             <Route path="logistika" element={<WrapperLogistika />} />
             <Route path="xarid" element={<Xarid />} />

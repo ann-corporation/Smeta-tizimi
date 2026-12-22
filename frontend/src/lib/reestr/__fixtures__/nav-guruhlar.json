@@ -252,6 +252,18 @@
               "fakt.write",
               "fakt.read+self.work.write"
             ]
+          },
+          {
+            "yol": "/admin/maydon",
+            "ilova": "ff",
+            "nom": "Qurilish maydoni",
+            "ruxsat": [
+              "control.company.read",
+              "fakt.write",
+              "fakt.read+self.work.write",
+              "project.write",
+              "object.write"
+            ]
           }
         ]
       },
@@ -696,6 +708,19 @@
               "procurement.approve",
               "warehouse.receive",
               "accounting.write"
+            ],
+            "modul": "module.erp"
+          },
+          {
+            "yol": "/admin/taminot-nazorat",
+            "ilova": "xarid",
+            "nom": "Ta‘minot nazorati",
+            "ruxsat": [
+              "control.company.read",
+              "project.write",
+              "object.write",
+              "procurement.approve",
+              "accounting.approve"
             ],
             "modul": "module.erp"
           }

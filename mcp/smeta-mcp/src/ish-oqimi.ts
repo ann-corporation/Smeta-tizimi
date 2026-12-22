@@ -192,6 +192,8 @@ const XATO_IZOH: Record<string, string> = {
   DUPLICATE_F2_SOURCE_LINE: 'bir qator ikki marta berilgan',
   QATOR_SCOPE_INVALID: 'qator bu obyektga tegishli emas',
   QATOR_ALMASHTIRILGAN: 'qator yangi smeta versiyasi bilan almashtirilgan — unga faqat storno yoziladi',
+  F2_OY_HUJJAT_BOR: 'shu obyekt va oy uchun F-2 bor — ikkinchisi ochilmaydi (`majburiy:true` ham o\'tkazmaydi); qoralama bo\'lsa uni tahrirlang, tasdiqlangan bo\'lsa tuzatish (f2_tuzatish) tuzing',
+  F2_MANFIY_ORTIQ: 'minus hajm shu qator bo\'yicha tasdiqlangan F-2 hajmidan ko\'p — natija 0 dan pastga tushmaydi, minusni kamaytiring',
   F2_LINES_REQUIRED: 'F2 qatorlari bo\'sh',
   SABAB_KOD_INVALID: 'sabab_kod ro\'yxatda yo\'q',
   SABAB_IZOH_MAJBURIY: 'sabab_kod=boshqa uchun sabab_izoh majburiy',
@@ -230,6 +232,23 @@ export function bogliqIzoh(b: unknown): string {
   return q.join('; ');
 }
 
+/** F-2 yaratish/tahrir radlari (20270212014400): sonlar va mavjud akt id si aniq matnda. Ma'lumot to'liq kelmasa — null (umumiy yo'l). */
+export function f2QarorIzoh(o: Record<string, unknown>): string | null {
+  const ob = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, unknown> : {});
+  if (o.code === 'F2_OY_HUJJAT_BOR') {
+    const m = ob(o.mavjud); const id = o.mavjud_akt_id ?? m.akt_id;
+    if (id == null) return null;
+    const qism = [m.raqam ? `№${String(m.raqam)}` : '', m.oy ? `oy ${String(m.oy)}` : '', m.holat ? String(m.holat) : ''].filter(Boolean).join(', ');
+    return `F2_OY_HUJJAT_BOR — ${XATO_IZOH.F2_OY_HUJJAT_BOR}. Mavjud: akt #${String(id)}${qism ? ` (${qism})` : ''}`;
+  }
+  if (o.code === 'F2_MANFIY_ORTIQ') {
+    const qs = (Array.isArray(o.qatorlar) ? o.qatorlar : []).map(ob).filter((x) => x.qator_id != null && x.soralgan != null && x.mavjud != null);
+    if (!qs.length) return null;
+    return `F2_MANFIY_ORTIQ — ${XATO_IZOH.F2_MANFIY_ORTIQ}. ${qs.slice(0, 10).map((x) => `qator #${String(x.qator_id)}: so'ralgan ${String(x.soralgan)}, tasdiqlangan ${String(x.mavjud)}`).join('; ')}${qs.length > 10 ? ` (yana ${qs.length - 10} ta)` : ''}`;
+  }
+  return null;
+}
+
 /** Server xato kodini o'qiladigan matnga: «KOD — izoh». Kod matn ichida bo'lsa ham (raise exception 'KOD: …') topiladi. */
 export function xatoIzoh(javobYokiMatn: unknown): string {
   const o = javobYokiMatn && typeof javobYokiMatn === 'object' ? javobYokiMatn as Record<string, unknown> : null;
@@ -237,9 +256,13 @@ export function xatoIzoh(javobYokiMatn: unknown): string {
     const b = bogliqIzoh(o.bogliq);
     return `DEPENDENTS_EXIST — bu aktga bog'liq hujjatlar bor${b ? `: ${b}` : ''}`;
   }
+  const qaror = o ? f2QarorIzoh(o) : null;
+  if (qaror) return qaror;
   const matn = o ? String(o.code ?? o.error ?? o.sabab ?? JSON.stringify(o)) : String(javobYokiMatn ?? '');
   // Allaqachon aniqlashtirilgan DEPENDENTS_EXIST (rpcOk dan o'tgan) qayta umumiy matnga aylantirilmaydi.
   if (!o) { const i = matn.indexOf('DEPENDENTS_EXIST — bu aktga bog\'liq hujjatlar bor:'); if (i >= 0) return matn.slice(i, i + 600); }
+  // F-2 radlari ham: qayta o'ralganda sonlar va akt id si yo'qolmaydi.
+  if (!o) { const q = /F2_(OY_HUJJAT_BOR|MANFIY_ORTIQ) — /.exec(matn); if (q) return matn.slice(q.index, q.index + 1200); }
   const kod = Object.keys(XATO_IZOH).find((k) => matn.includes(k)) ?? (o?.code ? String(o.code) : null);
   const qoshimcha = o ? Object.entries(o).filter(([k]) => !['ok', 'code', 'contract'].includes(k)).map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v).slice(0, 300) : String(v)}`).join(', ') : '';
   const asos = kod && XATO_IZOH[kod] ? `${kod} — ${XATO_IZOH[kod]}` : matn.slice(0, 500);

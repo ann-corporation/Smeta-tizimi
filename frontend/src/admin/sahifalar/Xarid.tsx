@@ -13,6 +13,9 @@ import { sbSkladlarOl } from '../../api/t2-resurs';
 import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { HujjatdanToldirish } from '../../components/ombor/HujjatdanToldirish';
+import { OmborHujjatTugma } from '../../components/ombor/OmborHujjatTugma';
+import { buyurtmaModeli, zayavkaModeli } from '../../lib/ombor-hujjat/model';
+import { menikidanZayavka, sotibdanBuyurtma, tasdiqdanZayavka, xariddanBuyurtma } from '../../lib/ombor-hujjat/manba';
 import { xaridTaklifOl, type XaridTaklif } from '../../lib/xarid-taklif';
 import {
   materialSora, navbatJami, xaridBekor, xaridKeldi, xaridNavbatOl, xaridOldim, xaridTolandi, zayavkaTasdiq,
@@ -118,7 +121,7 @@ export default function Xarid() {
           )}
           {n.meniki.length > 0 && (
             <Bolim nom={t('Mening so‘rovlarim')} soni={n.jami.meniki}>
-              {n.meniki.map((z) => <MenikiKarta key={z.id} z={z} />)}
+              {n.meniki.map((z) => <MenikiKarta key={z.id} z={z} kompaniyaId={kid} />)}
             </Bolim>
           )}
           {!n.imkon.sorov && !n.imkon.tasdiq && !n.imkon.xarid && !n.imkon.qabul && !n.imkon.tolov && (
@@ -246,6 +249,7 @@ function TasdiqKarta({ z, kompaniyaId, band, bajar }: { z: TasdiqQator; kompaniy
   return (
     <div className="fz-card flex items-center gap-2 p-3" data-testid="tasdiq-karta">
       <Qator z={z} />
+      <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(tasdiqdanZayavka(z))} />
       <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void rad()} aria-label={t('Rad etish')}><X /></button>
       <button type="button" className="fz-btn fz-btn--primary" disabled={band}
         onClick={() => void bajar(() => zayavkaTasdiq({ kompaniyaId, zayavkaId: z.id, qaror: 'tasdiq' }), 'Tasdiqlandi.')}><Check />{t('Tasdiqlash')}</button>
@@ -291,6 +295,7 @@ function SotibKarta({ z, kompaniyaId, band, bajar }: { z: SotibQator; kompaniyaI
     <div className="fz-card space-y-2 p-3" data-testid="sotib-karta">
       <div className="flex items-center gap-2">
         <Qator z={z} tepa={qisman ? ' · ' + t('qoldi: {n}', { n: fmt(z.qolgan) }) : null} />
+        {!ochiq && <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => buyurtmaModeli(sotibdanBuyurtma(z))} />}
         {!ochiq && <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => setOchiq(true)}><ShoppingCart />{t('Sotib oldim')}</button>}
       </div>
       {ochiq && (
@@ -347,6 +352,7 @@ function KeldiKarta({ x, kompaniyaId, bekorQila, band, bajar }: { x: XaridQator;
     <div className="fz-card space-y-2 p-3" data-testid="keldi-karta">
       <div className="flex items-center gap-2">
         <Qator z={x} tepa={' · ' + t('kimdan: {k}', { k: x.yetkazuvchi })} />
+        {!ochiq && <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={x.obyekt_id} qur={() => buyurtmaModeli(xariddanBuyurtma(x))} />}
         {bekorQila && !ochiq && <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void bekor()} aria-label={t('Xaridni bekor qilish')}><X /></button>}
         {!ochiq && <button type="button" className="fz-btn fz-btn--primary" disabled={band} onClick={() => setOchiq(true)}><PackageCheck />{t('Keldi')}</button>}
       </div>
@@ -389,18 +395,20 @@ function TolashKarta({ x, kompaniyaId, band, bajar }: { x: XaridQator; kompaniya
           {x.holat === 'olindi' ? ' · ' + t('hali kelmagan') : ''}
         </div>
       </div>
+      <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={x.obyekt_id} qur={() => buyurtmaModeli(xariddanBuyurtma(x))} />
       <button type="button" className="fz-btn fz-btn--primary" disabled={band}
         onClick={() => void bajar(() => xaridTolandi({ kompaniyaId, xaridId: x.id }), 'To‘landi deb belgilandi.')}><Wallet />{t('To‘landi')}</button>
     </div>
   );
 }
 
-function MenikiKarta({ z }: { z: MenikiQator }) {
+function MenikiKarta({ z, kompaniyaId }: { z: MenikiQator; kompaniyaId: number }) {
   const holat = HOLAT_MATN[z.holat] ?? z.holat;
   const yetdi = z.yetkazildi != null && z.yetkazildi > 0 && z.holat !== 'delivered' ? ' · ' + t('keldi: {n}', { n: fmt(z.yetkazildi) }) : '';
   return (
     <div className="fz-card flex items-center gap-2 p-3" data-testid="meniki-karta">
       <Qator z={z} tepa={yetdi} />
+      <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(menikidanZayavka(z))} />
       <span className={`fz-stamp ${z.holat === 'delivered' ? 'fz-stamp--ok' : z.holat === 'cancelled' ? 'fz-stamp--danger' : 'fz-stamp--warn'}`}>{t(holat)}</span>
     </div>
   );

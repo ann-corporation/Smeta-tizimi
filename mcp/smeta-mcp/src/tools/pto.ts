@@ -228,7 +228,7 @@ export const f2Yarat = tool({
   nom: 'f2_yarat',
   tavsif: 'Aniq qatorli F2 qoralama (t2_akt_yarat_v2, manba frontend_v2) — certified_* maydonlar bilan: `qatorlar [{qator_id, hajm, narx?, summa?, narxsiz?, narx_manba?, izoh?}]`. '
     + 'Ish (bl) — avtomatik price_intentionally_absent; resurs narxi berilmasa — smeta narxi; `narx:null` — avto narxsiz (tasdiqdan oldin narx kerak); narx 0 — ongli narxsiz (summa null, 0 emas); '
-    + '`narxsiz:true` — ongli narxsiz. Hajm f2_mumkin dan oshsa — bloklanmaydi, ogohlantirish. Ochiq qoralama bo\'lsa — `majburiy:true` siz rad. Javob: qator soni, summa ustamasiz/ustamali/QQS bilan.',
+    + '`narxsiz:true` — ongli narxsiz. Hajm f2_mumkin dan oshsa — bloklanmaydi, ogohlantirish. Ochiq qoralama bo\'lsa — `majburiy:true` siz rad; shu oyda F-2 bo\'lsa server har holda rad etadi (F2_OY_HUJJAT_BOR, mavjud akt id si bilan). Minus hajm shu qatorning tasdiqlangan F-2 hajmidan oshmaydi (F2_MANFIY_ORTIQ). Javob: qator soni, summa ustamasiz/ustamali/QQS bilan.',
   kirish: {
     obyekt_id: obyektIdS, oy: oyS, raqam: z.string().max(100).optional(),
     qatorlar: z.array(z.object({

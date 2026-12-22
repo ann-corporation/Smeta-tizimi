@@ -14,7 +14,7 @@ describe('Asboblar katalogi (Variant A, 08 §1.7)', () => {
     expect(ASBOB_KATALOG.guruhlar.map((g) => g.kod)).toEqual(['smeta', 'ijro', 'moliya', 'ombor', 'kadr', 'ai']);
     const kodlar = ASBOB_KATALOG.asboblar.map((a) => a.kod);
     expect(new Set(kodlar).size).toBe(kodlar.length);
-    expect(ASBOB_KATALOG.asboblar).toHaveLength(36);
+    expect(ASBOB_KATALOG.asboblar).toHaveLength(38);
     for (const a of ASBOB_KATALOG.asboblar) expect(ASBOB_KATALOG.guruhlar.some((g) => g.kod === a.guruh), a.kod).toBe(true);
   });
 

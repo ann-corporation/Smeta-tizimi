@@ -30,6 +30,7 @@ export const SAHIFA_SINONIM: Readonly<Record<string, Sinonim>> = {
   '/admin/grafik': { uz: ['grafik', 'ish grafigi', 'gantt', 'pul oqimi', 'cashflow', 'kechikish'], ru: ['график', 'график работ', 'диаграмма ганта', 'денежный поток'], en: ['schedule', 'gantt', 'cash flow', 'work schedule'] },
   '/admin/foto': { uz: ['foto', 'foto dalil', 'rasm', 'suratlar', 'foto hisobot', 'foto lenta'], ru: ['фото', 'фотофиксация', 'фотоотчет', 'фотоотчёт'], en: ['photos', 'photo evidence', 'photo report'] },
   '/admin/fakt': { uz: ['fakt kiritish', 'fakt', 'fakt jurnali'], ru: ['факт', 'ввод факта'], en: ['actuals', 'fact entry'] },
+  '/admin/maydon': { uz: ['qurilish maydoni', 'prorab bugun', 'brigada hisoboti', 'texnika jurnali', 'kirish nazorati'], ru: ['стройплощадка', 'прораб сегодня', 'журнал входного контроля'], en: ['site board', 'incoming inspection log'] },
   '/admin/m29': { uz: ['m29', 'material sarfi'], ru: ['м29', 'расход материалов'], en: ['m29', 'material consumption'] },
   '/admin/f2-tayyorlash': { uz: ['f2 tayyorlash', 'f2 tayyorla', 'f2 yarat', 'f2 tuz', 'f2 qoralama'], ru: ['подготовка ф2', 'ф2 подготовка', 'ф2 черновик'], en: ['f2 prepare', 'f2 draft'] },
   '/admin/f2': { uz: ['f2 import', 'f2 yuklash', 'f2 fayl'], ru: ['импорт ф2', 'загрузка ф2'], en: ['f2 import', 'f2 upload'] },

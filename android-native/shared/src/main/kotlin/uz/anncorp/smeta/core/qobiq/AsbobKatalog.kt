@@ -38,11 +38,12 @@ object AsbobKatalog {
         "aosr" to Nativ("aosr", "aosr"),
         "nakop" to Nativ("nakop", "nakop"),
         "paket" to Nativ("hujjat", "f2reestr"),     // Android: F-2 reestri (paket shu ekrandan yig'iladi)
-        "disk" to Nativ(androidModul = "hujjat"),    // Android: Disk o'z ekrani (Windows: mavjud tartib o'zgarmaydi)
+        "disk" to Nativ(ilovaId = "hujjat", androidModul = "hujjat"),    // Disk o'z ekrani: Android va Windows (Hujjatlar ichidagi DiskScreen, /api/hujjat-maydoni)
         "buxg" to Nativ(androidModul = "buxgalteriya"),
         "sotuv" to Nativ(androidModul = "sotuv"),
         "aylanish" to Nativ("aylanish", "tasdiq"),
         "naryad" to Nativ("naryad", "naryad"),
+        "maydon" to Nativ("maydon"),     // Windows: Bugun/Brigada/Ijro (faqat o'qish); Android: veb
         "rahbar" to Nativ("rahbar", "rahbar"),
         "pul" to Nativ("moliya", "moliya"),
         "svod" to Nativ("tomonlar", "svod"),

@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { FilePlus2, RefreshCw } from 'lucide-react';
 import { sbT2AktYaratV2, yangiOperationId, type T2Qator, type T2QatorHolat } from '../../api/supabase';
 import { tokenBilan } from '../../api/t2-token';
+import { f2YozishXatoMatni } from '../../lib/f2-tayyor-sabab';
 import { slichitelniyModeli } from '../../lib/slichitelniy-vedomost';
 import { ustamaManbaOl } from '../../lib/oylik-hujjat/ostatka-slichitelniy';
 import { yaxlitQatorIdlari, type SvodYaxlit } from '../../lib/svod-yaxlit';
@@ -74,7 +75,7 @@ export function SlichitelniyTsikl({ kompaniyaId, obyektId, qatorlar: daraxt, hol
       const birlik = qatorlar.length * 3;
       const r = await tokenBilan({ kompaniyaId, amal: 'f2_qoralama', birlikSoni: birlik, meta: { obyekt: obyektId, qator: qatorlar.length, yacheyka: birlik, manba: 'slichitelniy_tsikl', tur } }, async () => {
         const res = await sbT2AktYaratV2({ obyektId, oy: `${oy}-01`, operationId: operationId.current[tur], raqam: aktRaqam, qatorlar });
-        if (!res.ok) throw new Error(res.error || res.xabar || 'F2 qoralama yaratilmadi.');
+        if (!res.ok) throw new Error(f2YozishXatoMatni(res, t('F2 qoralama yaratilmadi.')));
         return res;
       });
       if (!r.ok) { toast(r.xabar, 'danger'); return; }
