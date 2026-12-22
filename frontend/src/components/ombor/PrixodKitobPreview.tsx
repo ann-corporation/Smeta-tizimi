@@ -18,6 +18,8 @@ import {
 } from '../../lib/ombor-prixod/yozish';
 import { sbSkladKirimImport, sbSkladKirimYozilganQatorlar } from '../../api/t2-sklad-kirim';
 import { hujjatYukla } from '../../api/t2-hujjat-canonical';
+import { prixodTahlil } from '../../lib/ombor-import/prixod-adapter';
+import { OmborImportNavbat, OmborImportSifat, RAD_SABAB, SABAB } from './OmborImportSifat';
 
 const SAHIFA_HAJMI = 50;
 /** hujjat-yukla.ts: shu chegaradan kichik fayl serverda qayta hash qilinadi (sha256_verified) — import faqat shunday faylni oladi. */
@@ -181,11 +183,19 @@ export function PrixodKitobPreview({ kompaniyaId, skladId, skladNomi, yozishMumk
     xato: korinadi.filter((q) => q.holat === 'xato').length,
   }), [korinadi]);
   const tasdiqlanmagan = useMemo(() => [...qoralamalar.values()].filter((d) => !qoralamaTasdiqlangan(d) && qoralamaQator(d).holat === 'yangi').length, [qoralamalar]);
+  // Sifat tekshiruvi (WP-08): kutish/rad qatorlar jim yozilmaydi, navbatda sababi bilan ko'rsatiladi.
+  const tahlil = useMemo(() => prixodTahlil(korinadi), [korinadi]);
+  const navbat = useMemo(() => korinadi.flatMap((q) => {
+    const k = tahlil.kutish.get(q.manbaQator), r = tahlil.rad.get(q.manbaQator);
+    if (k) return [{ manbaQator: q.manbaQator, nom: q.nom, sabablar: k.map((s) => SABAB[s]) }];
+    if (r) return [{ manbaQator: q.manbaQator, nom: q.nom, sabablar: [RAD_SABAB[r]] }];
+    return [];
+  }), [korinadi, tahlil]);
   // Faqat tasdiqlangan tahrir yoziladi; tahrirlangan, lekin tasdiqlanmagan qator yozilmaydi.
   const yoziladigan = useMemo(() => korinadi.filter((q) => {
     const d = qoralamalar.get(q.manbaQator);
-    return q.holat === 'yangi' && (!d || qoralamaTasdiqlangan(d));
-  }), [korinadi, qoralamalar]);
+    return q.holat === 'yangi' && (!d || qoralamaTasdiqlangan(d)) && !tahlil.kutish.has(q.manbaQator) && !tahlil.rad.has(q.manbaQator);
+  }), [korinadi, qoralamalar, tahlil]);
   // RU Excel: faqat tasdiqlangan (yangi) qoralamalar; takror qator hech qachon eksportga kirmaydi.
   const takrorManbalar = useMemo(() => new Set((kitob?.qatorlar ?? []).filter((q) => q.holat === 'takror').map((q) => q.manbaQator)), [kitob]);
   const eksportQatorlari = useMemo<OmborHisobotQator[]>(() => [...qoralamalar.values()]
@@ -365,6 +375,12 @@ export function PrixodKitobPreview({ kompaniyaId, skladId, skladNomi, yozishMumk
         </div>}
         {kitob.ogohlar.length > 0 && <div className="fz-note fz-note--warn" role="status"><ShieldAlert size={16} aria-hidden="true" />
           <div className="min-w-0 space-y-1">{kitob.ogohlar.map((kod, i) => <p className="m-0" key={`${kod}-${i}`}>{t(OGOH_MATN[kod])}</p>)}</div></div>}
+
+        <OmborImportNavbat qatorlar={navbat} />
+        <details className="rounded-md border border-border bg-surface-2 p-3">
+          <summary className="min-h-[48px] cursor-pointer text-[13px] font-semibold text-text">{t('Import sifati')}</summary>
+          <OmborImportSifat reja={tahlil.reja} sifat={tahlil.sifat} ustunlar={{ narx: tahlil.ustunlar.narx, obyekt: tahlil.ustunlar.obyekt }} />
+        </details>
 
         <YozishPaneli yozish={yozish} yoziladi={oldingiReja ? oldingiReja.jamiQator - yozilganSoni(oldingiReja) : yoziladigan.length}
           davom={oldingiReja != null} tayyor={yozishTayyor} tasdiqlanmagan={tasdiqlanmagan} yozishMumkin={yozishMumkin} kattaFayl={kattaFayl}
