@@ -7,7 +7,7 @@
  *  - pudratchi kartasi uchun predpisaniya qatorlari va «yopish uchun nima kerak» qadamlari.
  * NULL noma'lum - 0 emas. Sana Toshkent: chaqiruvchi bugunToshkent() beradi.
  */
-import { kechikkanKun, muddatHolati, type MuddatHolati } from './predpisaniya';
+import { kechikkanKun, muddatHolati, type MuddatHolati, type PredpisaniyaHolat } from './predpisaniya';
 
 export const DAVLAT_ROL = 'inspeksiya';
 export const davlatAloqami = (rol: string | null | undefined): boolean => rol === DAVLAT_ROL;
@@ -122,7 +122,7 @@ export function yopishQadamlari(holat: string): YopishQadam[] {
 }
 
 export function predQator(e: PredEslatma, bugun: string): PredQator {
-  const h = e.holat === 'ochiq' || e.holat === 'bajarildi' || e.holat === 'yopildi' || e.holat === 'bekor' ? e.holat : 'ochiq';
+  const h: PredpisaniyaHolat = e.holat === 'ochiq' || e.holat === 'bajarildi' || e.holat === 'yopildi' || e.holat === 'bekor' ? e.holat : 'ochiq';
   const q = { holat: h, muddat: e.muddat };
   const qadamlar = yopishQadamlari(e.holat);
   return {
