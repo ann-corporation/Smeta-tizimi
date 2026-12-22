@@ -1,0 +1,22 @@
+{
+  "Subpudrat zanjiri": { "ru": "Цепочка субподряда", "en": "Subcontract chain" },
+  "Faqat siz tomon bo‘lgan bog‘inlar: bir qadam yuqori va bir qadam past": { "ru": "Только звенья, где вы сторона: на шаг выше и на шаг ниже", "en": "Only links you are party to: one step up and one step down" },
+  "{nom} → siz": { "ru": "{nom} → вы", "en": "{nom} → you" },
+  "siz → {nom}": { "ru": "вы → {nom}", "en": "you → {nom}" },
+  "berilgan {h} {b}": { "ru": "передано {h} {b}", "en": "assigned {h} {b}" },
+  "qabul {h}": { "ru": "принято {h}", "en": "accepted {h}" },
+  "kutilmoqda {h}": { "ru": "ожидает {h}", "en": "pending {h}" },
+  "Siz — bosh pudratchi (o‘z smetangiz)": { "ru": "Вы — генподрядчик (ваша смета)", "en": "You are the general contractor (your own estimate)" },
+  "Yuqori bo‘g‘in yopiq: ruxsat bekor qilingan yoki zanjir uzilgan": { "ru": "Верхнее звено закрыто: доступ отозван или цепочка прервана", "en": "Upper link is closed: access revoked or the chain is broken" },
+  "Siz: {d}-daraja": { "ru": "Вы: уровень {d}", "en": "You: level {d}" },
+  "Sizga berilgan {a} = pastga {b} + o‘zingizda {c}": { "ru": "Передано вам {a} = передано ниже {b} + осталось у вас {c}", "en": "Assigned to you {a} = passed down {b} + kept {c}" },
+  "Tasdiqlangan F-2 da: {a}": { "ru": "В утверждённых Ф-2: {a}", "en": "In approved F-2: {a}" },
+  "Yuqoriga qabul: {a}": { "ru": "Принято наверху: {a}", "en": "Accepted upstream: {a}" },
+  "Pastdan qabul: {b}": { "ru": "Принято снизу: {b}", "en": "Accepted from below: {b}" },
+  "Farq: {f}": { "ru": "Разница: {f}", "en": "Difference: {f}" },
+  "noma‘lum": { "ru": "неизвестно", "en": "unknown" },
+  "Pastdan qabul qilingan hajm yuqoriga to‘liq o‘tgan": { "ru": "Объём, принятый снизу, полностью передан наверх", "en": "Volume accepted from below has fully passed upstream" },
+  "Yuqoriga ko‘proq o‘tgan: o‘z kuchingiz bilan bajarilgan yoki pastdan akt hali kelmagan": { "ru": "Наверх передано больше: выполнено своими силами или акт снизу ещё не пришёл", "en": "More passed upstream: done by your own crew or the act from below has not arrived yet" },
+  "Pastdan qabul qilingan, lekin yuqoriga hali topshirilmagan": { "ru": "Принято снизу, но ещё не сдано наверх", "en": "Accepted from below but not yet handed upstream" },
+  "Farq noma‘lum: yuqori bo‘g‘in yopiq yoki ma‘lumot yo‘q": { "ru": "Разница неизвестна: верхнее звено закрыто или нет данных", "en": "Difference unknown: upper link closed or no data" }
+}
