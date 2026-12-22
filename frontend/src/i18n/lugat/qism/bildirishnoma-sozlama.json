@@ -1,0 +1,19 @@
+{
+  "Tinch soat": { "ru": "Тихие часы", "en": "Quiet hours" },
+  "Shu vaqtda push va Telegram yuborilmaydi — tugagach bitta xabar bo‘lib keladi. Ilova ichida hammasi yoziladi.": { "ru": "В это время push и Telegram не отправляются — после окончания придёт одно сообщение. В приложении записывается всё.", "en": "Push and Telegram are held during this time and arrive as one message afterwards. Everything is still recorded in the app." },
+  "Tinch soat {boshi}–{oxiri}": { "ru": "Тихие часы {boshi}–{oxiri}", "en": "Quiet hours {boshi}–{oxiri}" },
+  "Boshlanishi": { "ru": "Начало", "en": "From" },
+  "Tugashi": { "ru": "Конец", "en": "Until" },
+  "Vaqt Toshkent bo‘yicha. Kirish kodi, parol va yangi qurilma xabarlari tinch soatda ham darhol keladi.": { "ru": "Время ташкентское. Коды входа, пароль и уведомления о новом устройстве приходят сразу, даже в тихие часы.", "en": "Tashkent time. Login codes, password and new-device notices arrive immediately, even during quiet hours." },
+  "Qaysi xabar qayerga keladi": { "ru": "Какое уведомление куда приходит", "en": "Which notification goes where" },
+  "Ilova ichida hamma xabar doim bor. Push va Telegramni tur bo‘yicha o‘chirishingiz mumkin.": { "ru": "В приложении все уведомления есть всегда. Push и Telegram можно отключить по типам.", "en": "Every notification is always in the app. You can turn push and Telegram off by type." },
+  "Hujjatlar va xatlar": { "ru": "Документы и письма", "en": "Documents and letters" },
+  "F-2 va texnadzor": { "ru": "Ф-2 и технадзор", "en": "F-2 and supervision" },
+  "Taqdim va qarorlar": { "ru": "Представления и решения", "en": "Submissions and decisions" },
+  "Chizmalar": { "ru": "Чертежи", "en": "Drawings" },
+  "Narx o‘zgarishi": { "ru": "Изменение цен", "en": "Price changes" },
+  "Kafolat, nuqson va topshirish": { "ru": "Гарантия, дефекты и передача", "en": "Warranty, defects and handover" },
+  "Bildirishnoma sozlamasini o‘qib bo‘lmadi.": { "ru": "Не удалось прочитать настройки уведомлений.", "en": "Could not load notification settings." },
+  "Saqlab bo‘lmadi. Qayta urinib ko‘ring.": { "ru": "Не удалось сохранить. Попробуйте ещё раз.", "en": "Could not save. Please try again." },
+  "Tinch soat vaqtida {soni} ta yangi bildirishnoma keldi. Ilovada koʻring.": { "ru": "За тихие часы пришло уведомлений: {soni}. Откройте приложение.", "en": "{soni} new notifications arrived during quiet hours. Open the app." }
+}
