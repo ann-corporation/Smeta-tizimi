@@ -9,6 +9,7 @@ import { pul, qatorTozala, sahifala, son, summaJuft } from '../format';
 import { holatlarOl, kesimJami, obyektBormi, qatorlarOl, serverPaket, ustamaOl, type HolatRow, type QatorRow, type Ustama } from '../malumot';
 import { sozMuqobil } from '../qidiruv';
 import { obyektIdS, tool } from '../tool';
+import { bolimlarHolati, DARAJA, obyektSolishtir } from '../yagona-raqam';
 
 type T2QatorFE = Parameters<typeof jurnalQur>[0][number];
 const fe = (rows: QatorRow[]) => rows as unknown as T2QatorFE[];
@@ -43,7 +44,8 @@ export const obyektHolat = tool({
   nom: 'obyekt_holat',
   tavsif: 'Obyekt holati bo\'lim (rz) daraxti bo\'yicha: smeta / fakt / F2 / qoldiq / almashtirilgan — har biri ustamasiz va ustamali (ИТОГО-4, NDS siz; NDS alohida), '
     + 'bajarilish ulushi, ish soni. Manba: t2_qator + t2_qator_holat (frontend bolimSummalari/jurnalQur bilan bir xil) va Nakopitelniy jami (t2_nakopitelniy_v2) solishtirish uchun. '
-    + '`daraja` — ildiz/`bolim_id` dan necha daraja pastgacha (standart 1).',
+    + '`daraja` — ildiz/`bolim_id` dan necha daraja pastgacha (standart 1; 0 — bo\'limlar so\'ralmagan, `bolimlar_holati` da yoziladi). '
+    + 'RASMIY obyekt jami — `yadro_jami` (_t2_summa_paket_v1); `jami` — bo\'lim daraxti ko\'rinishi; ikkalasi `solishtirish` da tiyingacha taqqoslanadi (farq va sababi).',
   kirish: {
     obyekt_id: obyektIdS, daraja: z.number().int().min(0).max(10).optional(), bolim_id: z.number().int().positive().optional(),
     nakopitelniy: z.boolean().optional().describe('false — Nakopitelniy jami o\'qilmaydi (katta obyektda eng og\'ir qism: 4–11 s)'),
@@ -98,13 +100,22 @@ export const obyektHolat = tool({
     const ildizKalit = ildiz ?? 0;
     const ildizB = ildiz != null ? bolimlar.find((b) => b.id === ildiz) : null;
     if (ildiz != null && !ildizB) throw new Error(`Bo'lim #${ildiz} bu obyektda topilmadi (rz bo'lishi kerak).`);
+    const ildizJuft = juftlar(sum.get(ildizKalit), u);
+    // R-04: F-2 bor, fakt summasi noma'lum barg qatorlar — «fakt − F-2» ularda noma'lum (0 deb ayirilmaydi).
+    const faktNomalum = states.filter((s) => ['rs', 'mat', 'ob'].includes(s.tur ?? '') && s.fakt_summa == null && s.f2_summa != null).length;
     return {
       obyekt: ob, ustama: u.holat === 'tayyor' ? (u.izoh ?? 'standart kaskad') : u.izoh,
       qatorlar_soni: rows.length,
-      [ildiz != null ? 'bolim' : 'jami']: { ...(ildizB ? { id: ildizB.id, nom: ildizB.nom, ulush: ildizB.ulush } : {}), ...juftlar(sum.get(ildizKalit), u), almashtirilgan: almJuft(ildizKalit) },
+      [ildiz != null ? 'bolim' : 'jami']: { ...(ildizB ? { id: ildizB.id, nom: ildizB.nom, ulush: ildizB.ulush } : {}), ...ildizJuft, almashtirilgan: almJuft(ildizKalit),
+        manba: 'daraxt: bolimSummalari (t2_qator_holat, faol smeta) — bo\'limlarga bo\'lish ko\'rinishi; rasmiy jami — yadro_jami',
+        qoldiq_izoh: 'qoldiq — daraxt: smeta − F-2 qator bo\'yicha (ustamasiz kesim); yadroda alohida qoldiq o\'lchovi yo\'q' },
       bolimlar: tanlangan.map((b) => ({ ...b, ...juftlar(sum.get(b.id), u), almashtirilgan: almJuft(b.id) })),
-      yadro_jami: yadro,
-      ...(nak !== undefined ? { nakopitelniy_jami: nak } : {}),
+      bolimlar_holati: bolimlarHolati(dar, tanlangan.length, bolimlar.filter((b) => b.id !== ildiz).length),
+      yadro_jami: { ...yadro, manba: 'yadro:_t2_summa_paket_v1 (rasmiy; kesh va ekran jami shu)', darajalar: DARAJA },
+      // Bir javobda ikki jami bo'lsa — nomlanadi va tiyingacha solishtiriladi (R-02, R-03). Faqat butun obyekt uchun: yadro bo'lim kesimini bermaydi.
+      ...(ildiz == null ? { solishtirish: obyektSolishtir({ smeta: ildizJuft?.smeta, f2: ildizJuft?.f2, fakt: ildizJuft?.fakt }, yadro, u.holat === 'tayyor' ? (u.izoh ?? 'standart kaskad') : (u.izoh ?? 'ustama yo\'q')) } : {}),
+      ...(faktNomalum ? { fakt_nomalum: { soni: faktNomalum, izoh: 'F-2 bor, fakt summasi noma\'lum barg qatorlar: «fakt − F-2» bu qatorlarda noma\'lum (0 deb ayirilmaydi, soxta minus yo\'q).' } } : {}),
+      ...(nak !== undefined ? { nakopitelniy_jami: nak, nakopitelniy_izoh: 'Nakopitelniy (t2_kesh_nakopitelniy_v1) — o\'z ta\'rifi: smeta_asl (qo\'shimcha/zamenasiz) va smeta_joriy; yuqoridagi «smeta» bilan bir xil ta\'rif emas.' } : {}),
       izoh: 'summalar NDS siz; «ustamali» — ИТОГО-4 (kat noma\'lum qism ustamasiz qo\'shilgan); nds — alohida. null — noma\'lum (0 emas).',
     };
   }, { sqlTimeoutMs: a.timeout_ms ?? OBYEKT_HOLAT_TIMEOUT_MS }),
