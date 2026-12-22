@@ -230,7 +230,7 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   /* ---- Ta'minot va ombor ---- */
   y('zayavka', 'taminot', 'Material zayavkasi', 'Заявка на материалы', 'Material request'),
   y('taminot_buyurtma', 'taminot', 'Yetkazib berish buyurtmasi', 'Заказ поставщику', 'Purchase order'),
-  y('nakladnoy', 'taminot', 'Yuk xati (tovar-transport nakladnoy)', 'Товарно-транспортная накладная', 'Delivery waybill'),
+  y('nakladnoy', 'taminot', 'Yuk xati (tovar-transport nakladnoy)', 'Товарно-транспортная накладная', 'Delivery waybill', 'yuk_ttn'),
   y('tovar_nakladnoy', 'taminot', 'Tovar nakladnoyi', 'Товарная накладная', 'Goods invoice (waybill)'),
   y('kirim_order', 'taminot', 'Kirim orderi (omborga kirim)', 'Приходный ордер', 'Goods receipt note'),
   y('chiqim_order', 'taminot', 'Chiqim orderi (ombordan chiqim)', 'Расходный ордер', 'Goods issue note'),
@@ -243,6 +243,11 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('ombor_qoralama', 'taminot', 'Ombor kirim qoralamasi', 'Черновик прихода на склад', 'Warehouse receipt draft'),
   y('gtd', 'taminot', 'Yuk bojxona deklaratsiyasi (GTD)', 'Грузовая таможенная декларация (ГТД)', 'Customs declaration'),
   y('taminot_sertifikat_toplam', 'taminot', 'Partiya hujjatlari to‘plami (sertifikat + nakladnoy)', 'Комплект документов партии', 'Batch document set'),
+  y('yuk_zayavka', 'taminot', 'Tashish zayavkasi', 'Заявка на перевозку груза', 'Cargo transport request'),
+  y('yuk_shartnoma', 'taminot', 'Tashish shartnomasi', 'Договор перевозки груза', 'Cargo carriage contract'),
+  y('yuk_ishonchnoma', 'taminot', 'Ishonchnoma (yukni olish)', 'Доверенность на получение ТМЦ', 'Power of attorney to receive goods'),
+  y('yuk_akt', 'taminot', 'Bajarilgan xizmat akti (tashish)', 'Акт оказанных услуг по перевозке', 'Transport services acceptance act'),
+  y('yuk_sverka', 'taminot', 'Reyslar sverkasi (davr)', 'Акт сверки рейсов', 'Trip reconciliation act'),
 
   /* ---- Moliya ---- */
   y('tolov_topshiriqnoma', 'moliya', 'To‘lov topshiriqnomasi', 'Платёжное поручение', 'Payment order'),
@@ -304,7 +309,7 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   y('kadastr_royxat', 'topshirish', 'Kadastr hujjati / mulk ro‘yxati', 'Кадастровый документ / регистрация', 'Cadastre / registration document'),
 
   /* ---- Texnika ---- */
-  y('putevoy', 'texnika', 'Yo‘l varag‘i', 'Путевой лист', 'Waybill (trip sheet)'),
+  y('putevoy', 'texnika', 'Yo‘l varag‘i', 'Путевой лист', 'Waybill (trip sheet)', 'yuk_putevoy'),
   y('raport', 'texnika', 'Mashina ish soati raporti', 'Рапорт машиниста (машино-часы)', 'Machine hours report'),
   y('gsm', 'texnika', 'Yoqilg‘i sarfi qaydnomasi', 'Ведомость расхода ГСМ', 'Fuel consumption sheet'),
   y('texnika_pasport', 'texnika', 'Texnika pasporti / ro‘yxatdan o‘tish', 'Паспорт / регистрация техники', 'Machinery passport / registration'),

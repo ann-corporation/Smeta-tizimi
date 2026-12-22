@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
+import { MoneyInput } from '../../umumiy/ui/MoneyInput';
 import { t } from '../../i18n/til';
 import { yukMoslik, type Moslik } from '../../lib/yuk-tashish/moslik';
 import { reysHujjatQisqa } from '../../lib/yuk-tashish/bitim-hujjat';
@@ -58,7 +59,7 @@ export function LentaKarta({ y, park, onQabul, band }: { y: LentaYuk; park: Park
       </fieldset>
       {narxKerak && (
         <label className="mt-2 block text-[13px]">{t('Taklif narxi (QQS siz)')}
-          <input inputMode="decimal" className="mt-1 w-full rounded-lg border border-border bg-surface px-2 py-2" value={narx} onChange={(e) => setNarx(e.target.value)} />
+          <MoneyInput className="mt-1 w-full rounded-lg border border-border bg-surface px-2 py-2" value={narx} onValueChange={setNarx} />
         </label>
       )}
       <button type="button" className={`${TUGMA} mt-2 w-full bg-accent text-bg`}
