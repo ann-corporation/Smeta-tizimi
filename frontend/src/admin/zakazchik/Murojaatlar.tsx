@@ -24,6 +24,7 @@ import { HODISA_NOMI, inp, sana, tugma, tugmaAsosiy } from './tomon-yordam';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 import { QatorTanlagich, type TanlanganQator } from '../loyihachi/QatorTanlagich';
 import { eslatmaYoz } from '../../api/t2-nazorat';
+import { davlatAloqami } from '../../lib/nazorat/davlat-nazorat';
 
 const MUHIMLIK: Muhimlik[] = ['past', 'oddiy', 'yuqori', 'kritik'];
 const MUHIMLIK_NOMI: Record<Muhimlik, string> = { past: 'Past', oddiy: 'Oddiy', yuqori: 'Yuqori', kritik: 'Kritik' };
@@ -33,7 +34,8 @@ const turNomi = (k: string, turlar: readonly MurojaatTuri[]) => { const x = turl
 
 function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId: number; aloqalar: Aloqa[]; turlar: MurojaatTuri[]; onYaratildi: () => void }) {
   const faol = aloqalar.filter((a) => a.holat === 'faol');
-  const [aloqaId, setAloqaId] = useState<number | ''>('');
+  // Inspektor pasportidan chuqur havola: ?aloqa=&obyekt= oldindan tanlanadi (qiymat faqat son; tekshiruv serverda).
+  const [aloqaId, setAloqaId] = useState<number | ''>(() => { const v = Number(typeof window === 'undefined' ? 0 : new URLSearchParams(window.location.search).get('aloqa')); return Number.isSafeInteger(v) && v > 0 ? v : ''; });
   // ?yangi=predpisaniya — «Bugun» dagi katta tugmadan kelganda tur oldindan tanlangan (Router talab qilinmaydi).
   const [turi, setTuri] = useState(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('yangi') === 'predpisaniya' ? 'predpisaniya' : 'remark'));
   const [foto, setFoto] = useState<File[]>([]);
@@ -42,7 +44,7 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
   const [muhimlik, setMuhimlik] = useState<Muhimlik>('oddiy');
   const [muddat, setMuddat] = useState('');
   const [joy, setJoy] = useState('');
-  const [obyektId, setObyektId] = useState<number | ''>('');
+  const [obyektId, setObyektId] = useState<number | ''>(() => { const v = Number(typeof window === 'undefined' ? 0 : new URLSearchParams(window.location.search).get('obyekt')); return Number.isSafeInteger(v) && v > 0 ? v : ''; });
   const [oz, setOz] = useState<T2Obyekt[]>([]);
   const [ochilgan, setOchilgan] = useState<ZakazchikObyekt[]>([]);
   const [band, setBand] = useState(false);
@@ -57,8 +59,11 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
     ...oz.map((o) => ({ id: o.id, nom: o.nom })),
     ...ochilgan.filter((o) => aloqaId === '' || o.aloqa_id === aloqaId).map((o) => ({ id: o.obyekt_id, nom: `${o.obyekt_nom} (${o.qarshi_nom})` })),
   ], [oz, ochilgan, aloqaId]);
+  // Davlat inspeksiyasi predpisaniyasi: muddat va kamida bitta foto majburiy (muddatsiz predpisaniya huquqiy kuchga ega emas).
+  const davlatPred = turi === 'predpisaniya' && davlatAloqami(aloqalar.find((a) => a.id === aloqaId)?.men_rol);
   const yubor = async () => {
     if (aloqaId === '') return;
+    if (davlatPred && (!muddat || foto.length === 0)) { toast(t('Davlat predpisaniyasi uchun muddat va kamida bitta foto kerak'), 'danger'); return; }
     setBand(true);
     // Foto-dalil avval yuklanadi (xato bo'lsa murojaat yaratilmaydi); keyin murojaatga biriktiriladi.
     const y = await murojaatDalilYukla(kompaniyaId, foto);
@@ -90,7 +95,7 @@ function Yaratish({ kompaniyaId, aloqalar, turlar, onYaratildi }: { kompaniyaId:
         <select className={`${inp} mt-1 block w-full`} value={turi} onChange={(e) => setTuri(e.target.value)}>{turlar.map((x) => <option key={x.kalit} value={x.kalit}>{turNomi(x.kalit, turlar)}</option>)}</select></label>
       <label className="text-xs text-text-dim">{t('Muhimlik')}
         <select className={`${inp} mt-1 block w-full`} value={muhimlik} onChange={(e) => setMuhimlik(e.target.value as Muhimlik)}>{MUHIMLIK.map((m) => <option key={m} value={m}>{t(MUHIMLIK_NOMI[m])}</option>)}</select></label>
-      <label className="text-xs text-text-dim">{t('Muddat')}<input type="date" className={`${inp} mt-1 block w-full`} value={muddat} onChange={(e) => setMuddat(e.target.value)} /></label>
+      <label className="text-xs text-text-dim">{t('Muddat')}{davlatPred ? ' *' : ''}<input type="date" required={davlatPred} className={`${inp} mt-1 block w-full`} value={muddat} onChange={(e) => setMuddat(e.target.value)} /></label>
       <label className="text-xs text-text-dim md:col-span-2">{t('Sarlavha')}<input className={`${inp} mt-1 block w-full`} value={sarlavha} onChange={(e) => setSarlavha(e.target.value)} placeholder={t('masalan: Poydevor betoni sinfi mos emas')} /></label>
       <label className="text-xs text-text-dim">{t('Obyekt')}
         <select className={`${inp} mt-1 block w-full`} value={obyektId} onChange={(e) => setObyektId(e.target.value ? Number(e.target.value) : '')}>

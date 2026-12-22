@@ -1,6 +1,6 @@
 {
   "name": "smeta-mcp",
-  "version": "0.1.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Smeta tizimi (T2) uchun MCP server: Postgres'ga to'g'ridan-to'g'ri o'qish/yozish, avtomatik snapshot, audit.",
   "type": "module",

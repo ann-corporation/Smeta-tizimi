@@ -26,6 +26,8 @@ kotlin {
             dependencies {
                 implementation(kotlin("test-junit"))
                 implementation(libs.kotlinx.coroutines.core)
+                // Qobiq rasm testi (QobiqTelefonRasmTest): ekrandan tashqari chizish uchun Skia (faqat testda; :desktop allaqachon shuni ishlatadi).
+                implementation(compose.desktop.currentOs)
             }
         }
     }

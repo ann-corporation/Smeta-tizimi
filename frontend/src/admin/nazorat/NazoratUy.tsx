@@ -9,7 +9,9 @@ import { ClipboardCheck, FileSignature, FileSpreadsheet, ListChecks, NotebookTex
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
-import { zakazchikObyektlarOl, type ZakazchikObyekt } from '../../api/t2-tomon';
+import { aloqalarOl, zakazchikObyektlarOl } from '../../api/t2-tomon';
+import { davlatAloqami, pulsizObyektlar, type PulsizObyekt } from '../../lib/nazorat/davlat-nazorat';
+import { DavlatObyektPasport } from './DavlatObyektPasport';
 import { nazoratUyOl, type NazoratUy as UyMalumot } from '../../api/t2-nazorat';
 import { labNatijalarOl, type LabNatija } from '../../api/t2-lab-sorov';
 import { nazoratTayinlarOl, type NazoratTayinlar } from '../../api/t2-tomon';
@@ -32,7 +34,9 @@ function KattaTugma({ x }: { x: Tugma }) {
 export default function NazoratUy() {
   const { joriy } = useKompaniya();
   const kompaniyaId = joriy?.id ?? null;
-  const [obyektlar, setObyektlar] = useState<ZakazchikObyekt[]>([]);
+  const [obyektlar, setObyektlar] = useState<PulsizObyekt[]>([]);
+  const [davlat, setDavlat] = useState(false);
+  const [ochiqPasport, setOchiqPasport] = useState<number | null>(null);
   const [uy, setUy] = useState<UyMalumot | null>(null);
   const [lab, setLab] = useState<LabNatija[]>([]);
   const [tayin, setTayin] = useState<NazoratTayinlar | null>(null);
@@ -42,11 +46,16 @@ export default function NazoratUy() {
   useEffect(() => {
     if (!kompaniyaId) return;
     let bekor = false;
+    void aloqalarOl(kompaniyaId).then((a) => { if (!bekor && a.ok && Array.isArray(a.natija)) setDavlat(a.natija.some((x) => x.holat === 'faol' && davlatAloqami(x.men_rol))); });
     void Promise.all([zakazchikObyektlarOl(kompaniyaId), nazoratUyOl(kompaniyaId)]).then(([o, u]) => {
       if (bekor) return;
+      let oxato = '';
+      let ob: PulsizObyekt[] = [];
+      // Chegara tekshiruvi (qoida 16) + pulsiz proyeksiya: shartnoma/F2 pul maydonlari holatga umuman kirmaydi.
+      if (o.ok) { try { ob = pulsizObyektlar(o.natija); } catch (er) { oxato = er instanceof Error ? er.message : String(er); } }
       const e = [o, u].find((x) => !x.ok);
-      setXato(e && !e.ok ? e.error : '');
-      if (o.ok) setObyektlar(o.natija);
+      setXato(e && !e.ok ? e.error : oxato);
+      if (o.ok) setObyektlar(ob);
       if (u.ok) setUy(u.natija);
       setYuklandi(true);
     });
@@ -67,7 +76,7 @@ export default function NazoratUy() {
   ];
 
   return (
-    <Sahifa sarlavha="Texnik nazorat" tavsif="Bugungi ishingiz: tekshirish, qaror chiqarish, predpisaniyalarni nazorat qilish">
+    <Sahifa sarlavha={davlat ? 'Davlat nazorati' : 'Texnik nazorat'} tavsif="Bugungi ishingiz: tekshirish, qaror chiqarish, predpisaniyalarni nazorat qilish">
       <div className="space-y-4">
         {xato && <div role="alert" className="fz-note fz-note--danger">{xato}</div>}
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={t('Asosiy amallar')}>{tugmalar.map((x) => <KattaTugma key={x.yol} x={x} />)}</section>
@@ -120,7 +129,9 @@ export default function NazoratUy() {
                   {s && s.aosr_kutayotgan > 0 && <span className="fz-chip fz-chip--warn">{t('АОСР kutmoqda')}: {s.aosr_kutayotgan}</span>}
                   {s && s.f2_kutayotgan > 0 && <span className="fz-chip fz-chip--warn">{t('F2 kutmoqda')}: {s.f2_kutayotgan}</span>}
                   <span className="text-text-mute">{s?.oxirgi_tekshiruv ? `${t('oxirgi tekshiruv')}: ${s.oxirgi_tekshiruv}` : t('hali tekshirilmagan')}</span>
-                  <Link className="fz-btn fz-btn--sm fz-btn--primary ml-auto" to={`/admin/nazorat/tekshiruv?aloqa=${o.aloqa_id}&obyekt=${o.obyekt_id}`}>{t('Tekshirish')}</Link>
+                  <button type="button" className="fz-btn fz-btn--sm ml-auto" aria-expanded={ochiqPasport === o.obyekt_id} onClick={() => setOchiqPasport(ochiqPasport === o.obyekt_id ? null : o.obyekt_id)}>{t('Pasport')}</button>
+                  <Link className="fz-btn fz-btn--sm fz-btn--primary" to={`/admin/nazorat/tekshiruv?aloqa=${o.aloqa_id}&obyekt=${o.obyekt_id}`}>{t('Tekshirish')}</Link>
+                  {ochiqPasport === o.obyekt_id && <div className="w-full"><DavlatObyektPasport kompaniyaId={kompaniyaId} aloqaId={o.aloqa_id} obyektId={o.obyekt_id} /></div>}
                 </li>
               );
             })}

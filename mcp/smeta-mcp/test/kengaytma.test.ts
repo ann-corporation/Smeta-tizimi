@@ -421,7 +421,7 @@ describe('moliya, ombor/M-29, AOSR va topshiriq toollari', () => {
     const aTahDry = JSON.parse((await toolChaqir(aosr, mu, { amal: 'tahrir', aosr_id: 88, ish_tavsifi: 'T', materiallar: [{ nomi: 'Beton', marka: 'M300', soni: 5, birlik: 'm3' }], komissiya: [{ rol: 'texnadzor', fio: 'A' }], dry_run: true })).content[0].text);
     expect(aTahDry.natija.natija.dry_run).toBe(true);
     expect((await toolChaqir(aosr, mu, { amal: 'tahrir', aosr_id: 88 })).isError).toBe(true);
-    const aTah = JSON.parse((await toolChaqir(aosr, mu, { amal: 'tahrir', aosr_id: 88, ish_tavsifi: 'T', dry_run: false, kutilgan_versiya: 1 })).content[0].text);
+    const aTah = JSON.parse((await toolChaqir(aosr, mu, { amal: 'tahrir', aosr_id: 88, ish_tavsifi: 'T', dry_run: false, tasdiq: true, kutilgan_versiya: 1 })).content[0].text);
     expect(aTah.natija.natija.versiya).toBe(2);
     expect(JSON.parse((await toolChaqir(aosr, mu, { amal: 'seriya_yoz', obyekt_id: 900, seriya_kod: 'MF-AU', seriya_nom: 'MagicFun АУ', tur: 'ustanovka' })).content[0].text).natija.natija.kod).toBe('MF-AU');
     expect(JSON.parse((await toolChaqir(aosr, mu, { amal: 'seriya_royxat', obyekt_id: 900 })).content[0].text).seriyalar[0].keyingi_raqam).toBe('4');

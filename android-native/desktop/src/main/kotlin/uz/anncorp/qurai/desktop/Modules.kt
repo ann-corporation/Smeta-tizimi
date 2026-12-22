@@ -607,7 +607,7 @@ internal fun uz.anncorp.smeta.core.data.NotifKind.label(): String = when (this) 
 // ============================ Sozlamalar / profil ============================
 
 /**
- * The parts of «Men» (registry `sozlama.bolimlar`, layer `men`) this app draws itself ([QobiqYol.MEN_NATIV]): the former single «Sozlamalar» page,
+ * The parts of «Men» (registry `sozlama.bolimlar`, layer `men`) this app draws itself (shared `QobiqPlatforma.WINDOWS.menNativ`): the former single «Sozlamalar» page,
  * split along the site's parts. Nothing new is stored: profile, theme / language files and the device sessions are the same as before.
  */
 @Composable

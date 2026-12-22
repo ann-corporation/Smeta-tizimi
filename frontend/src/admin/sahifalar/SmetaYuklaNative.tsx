@@ -18,6 +18,7 @@ import { smetaPaketQatorlariniYoy, smetaPaketRejasiniTekshir, type SmetaPaketMan
 import { lrvVaIchkiResniAjrat } from '../../lib/smeta-lrv-boundary';
 import type { SverkaManba } from '../../lib/smeta-anatomiya/sverka';
 import { LrvResSverkaPanel } from './LrvResSverkaPanel';
+import { KitobSverkaPanel, kitobSverkasiXavfsiz } from './KitobSverkaPanel';
 import { varaqRoliniAniqla } from '../../lib/smeta-anatomiya/rol';
 import { HujjatTekshiruvPanel } from './HujjatTekshiruvPanel';
 import {
@@ -2091,6 +2092,8 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
     if (!anatKitob) return null;
     try { return kitobHamrohlari(anatKitob); } catch { return null; }
   }, [anatKitob]);
+  /** WP-21: fayl jamilari ↔ tizim hisobi (faqat o'qish, import to'xtamaydi); panel va «Сверка» hujjati bir natijani oladi. */
+  const kitobSverka = useMemo(() => kitobSverkasiXavfsiz(hamroh?.varaqlar ?? null, hamroh?.svod ?? null), [hamroh]);
   /** Smeta podvalidan nakrutka (egasi 2026-10-26): svod o'qigan varaqlar, bo'lmasa operator tanlagan LRV/RES. Faqat o'qish. */
   const nakrutkaOqish = useMemo(() => {
     if (!anatKitob || !hamroh) return null;
@@ -2626,7 +2629,8 @@ function Sessiya({ companyId, fixedObjectId, onImportlandi, yonaltirish }: { com
             )}
 
             <HujjatTekshiruvPanel book={book} faylNomi={rawFile.current?.name ?? ''} />
-            <LrvResSverkaPanel lrvlar={sverkaLrvlar} reslar={sverkaReslar} obyektNomi={selectedObject?.nom ?? ''} obyektId={selectedObject?.id ?? null} blok={bosDaraxtRef.current ? bosDaraxtXabari() : null} />
+            <LrvResSverkaPanel lrvlar={sverkaLrvlar} reslar={sverkaReslar} obyektNomi={selectedObject?.nom ?? ''} obyektId={selectedObject?.id ?? null} blok={bosDaraxtRef.current ? bosDaraxtXabari() : null} kitob={kitobSverka} />
+            <KitobSverkaPanel natija={kitobSverka} />
 
             {/* Owner (2026-09-10): "narxlanmagan rs mat ob kabi har bir
                 qatorlarni bildirishi va sababini keltirib bera olishi kerak" --

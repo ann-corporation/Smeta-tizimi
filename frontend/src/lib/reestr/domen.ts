@@ -123,7 +123,22 @@ export const ISTISNO: Readonly<Record<string, { domen: Domen; izoh: string; noan
   cat_birlik_latin: { domen: 'smeta', izoh: 'birlik katalogi (lotin)' },
   norm_birlik: { domen: 'smeta', izoh: 'birlik normallashtirish' },
   norm_text: { domen: 'smeta', izoh: 'matn normallashtirish (katalog kaliti)' },
+<<<<<<< HEAD
   _t2_kod_kalit_v1: { domen: 'smeta', izoh: 'Kod kaliti: boshidagi nollarsiz solishtirish (narx anomaliyasi o\'qish funksiyasi ishlatadi); egasi 2026-12-22 tasdiqladi' },
+=======
+  t2_qaror: { domen: 'ijro', izoh: 'Ish tashkili: qarorlar jurnali (kim, qachon, asos); egasi 2026-12-22 tasdiqladi' },
+  t2_qaror_yoz_v1: { domen: 'ijro', izoh: 'Ish tashkili: qarorlar jurnali (kim, qachon, asos); egasi 2026-12-22 tasdiqladi' },
+  t2_qaror_royxat_v1: { domen: 'ijro', izoh: 'Ish tashkili: qarorlar jurnali (kim, qachon, asos); egasi 2026-12-22 tasdiqladi' },
+  t2_topilma: { domen: 'ijro', izoh: 'Ish tashkili: topilma holati (topildi, mustaqil tekshirildi, tasdiqlandi); egasi 2026-12-22 tasdiqladi' },
+  t2_topilma_otish: { domen: 'ijro', izoh: 'Ish tashkili: topilma holati (topildi, mustaqil tekshirildi, tasdiqlandi); egasi 2026-12-22 tasdiqladi' },
+  t2_topilma_yoz_v1: { domen: 'ijro', izoh: 'Ish tashkili: topilma holati (topildi, mustaqil tekshirildi, tasdiqlandi); egasi 2026-12-22 tasdiqladi' },
+  t2_topilma_otish_v1: { domen: 'ijro', izoh: 'Ish tashkili: topilma holati (topildi, mustaqil tekshirildi, tasdiqlandi); egasi 2026-12-22 tasdiqladi' },
+  t2_topilma_royxat_v1: { domen: 'ijro', izoh: 'Ish tashkili: topilma holati (topildi, mustaqil tekshirildi, tasdiqlandi); egasi 2026-12-22 tasdiqladi' },
+  t2_holat_surat: { domen: 'ijro', izoh: 'Ish tashkili: bugungi holat raqami bitta versiyada (daraja va manba bilan); egasi 2026-12-22 tasdiqladi' },
+  t2_holat_yoz_v1: { domen: 'ijro', izoh: 'Ish tashkili: bugungi holat raqami bitta versiyada (daraja va manba bilan); egasi 2026-12-22 tasdiqladi' },
+  t2_holat_ol_v1: { domen: 'ijro', izoh: 'Ish tashkili: bugungi holat raqami bitta versiyada (daraja va manba bilan); egasi 2026-12-22 tasdiqladi' },
+  t2_ochiq_savollar_v1: { domen: 'tomonlar', izoh: 'Ish tashkili: ochiq savollar ro\'yxati (topshiriq asosida, faqat oqish); egasi 2026-12-22 tasdiqladi' },
+>>>>>>> origin/main
   t2_pto_nazorat_v1: { domen: 'ijro', izoh: 'PTO nazorat hisoboti: F-2 akt <-> reestr <-> fakt farqlari (faqat oqish)' },
   t2_raqam_nazorat_v1: { domen: 'ijro', izoh: 'Raqamlar nazorati: F-2 akt raqamlari qog\'oz/reestr/qatorlar bilan (faqat oqish)' },
   _t2_raqam_nazorat_hisob_v1: { domen: 'ijro', izoh: 'Raqamlar nazorati yadrosi (ichki, faqat oqish)' },

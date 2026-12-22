@@ -1,0 +1,11 @@
+{
+  "sana": "2026-12-22",
+  "sarlavha": "Narx dalili: protokolga faqat dalilli narx kiradi",
+  "bandlar": [
+    "Narx protokoliga endi faqat hujjat bilan tasdiqlangan narx kiradi. Dalilsiz qatorlar protokolga tushmaydi, ularning soni ko‘rinib turadi.",
+    "Manba narxi QQS bilan bo‘lsa, tizim uni o‘zi QQS siz narxga va QQS ga ajratadi. QQS bor-yo‘qligi belgilanmagan narx taxmin qilinmaydi va protokolga kirmaydi.",
+    "Har dalilda hudud va narx varianti yoziladi.",
+    "Narx dalili sahifasida «Lot ro‘yxati» tugmasi: smeta narxi arzon va qimmat resurslar, hajm va summaga ta’siri bilan bitta Excelda.",
+    "Narxsiz qatorlar soni sahifada ko‘rinadi — obyektni yopishdan oldin narx qo‘yish kerak."
+  ]
+}

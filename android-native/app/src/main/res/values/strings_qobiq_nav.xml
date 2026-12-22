@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Yagona qobiq (saytdagi /q): bo'lim, asbob va sozlama nomlari reestr + sayt i18n nusxasidan keladi; bu yerda faqat saytda yo'q matnlar. -->
+    <string name="qn_qoshish">Qo‘shish</string>
+    <string name="qn_pal_bolimlar">Bo‘limlar</string>
+    <string name="qn_pal_sozlamalar">Sozlamalar</string>
+    <string name="qn_bosh_bosh">Hali obyekt ham, suhbat ham yo‘q. Boshlash uchun tanlang.</string>
+    <string name="qn_veb_ochilmadi">Server sahifani bermadi. Qayta urinib ko‘ring.</string>
+</resources>
