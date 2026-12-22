@@ -6,7 +6,7 @@
  * data. Forma-3 legal totals stay intentionally unavailable (FORMA3_RULE_UNRESOLVED).
  * EGALIK: Claude (integration lane).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Info } from 'lucide-react';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ConstructionDocumentWorkbench } from '../../components/construction-document-control';
@@ -20,6 +20,8 @@ import { PtoNazoratKarta } from '../nazorat/PtoNazoratKarta';
 import { NuqsonRoyxati } from '../nuqson/NuqsonRoyxati';
 import { RaqamNazoratRoyxati } from '../nazorat/RaqamNazorat';
 import { useHujjatNazoratModel, progressValuationPage } from '../../api/t2-document-control';
+
+const SorovPaketi = lazy(() => import('../sorov/SorovPaketi'));
 
 export default function HujjatNazoratPage() {
   const { joriy } = useKompaniya();
@@ -102,6 +104,7 @@ export default function HujjatNazoratPage() {
           <div role="alert" className="fz-note fz-note--danger" style={{ alignItems: 'center' }}><span className="flex-1">{t('Ma’lumotlarni yuklab bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.')}</span><button type="button" onClick={() => void q.refetch()} className="fz-btn fz-btn--danger fz-btn--sm">{t('Qayta urinish')}</button></div>
         )}
 
+        <Suspense fallback={null}><SorovPaketi kompaniyaId={joriy.id} obyektId={obyektId} /></Suspense>
         <RaqamNazoratRoyxati kompaniyaId={joriy?.id} obyektId={obyektId} />
         <PtoNazoratKarta kompaniyaId={joriy?.id} obyektId={obyektId} />
         <NuqsonRoyxati kompaniyaId={joriy?.id} obyektId={obyektId} obyektNom={(loyiha?.obyektlar ?? []).find((o) => o.obyekt_id === obyektId)?.obyekt_nom ?? null} />
