@@ -107,7 +107,7 @@ export function TanlovQidiruv({ royxat, guruhlar, qiymat, onTanla, yaqinKalit, p
             const i = elIdx;
             return (
               <li key={r.kalit} role="option" aria-selected={r.x.kod === qiymat}
-                className={`cursor-pointer px-2 py-1 ${i === faol ? 'bg-accent/15' : ''} ${r.x.kod === qiymat ? 'font-semibold' : ''}`}
+                className={`flex min-h-[44px] cursor-pointer items-center px-2 py-1 md:min-h-0 ${i === faol ? 'bg-accent/15' : ''} ${r.x.kod === qiymat ? 'font-semibold' : ''}`}
                 onMouseEnter={() => setFaol(i)} onMouseDown={(e) => { e.preventDefault(); tanla(r.x); }}>
                 {nom(r.x)}
               </li>
@@ -116,7 +116,7 @@ export function TanlovQidiruv({ royxat, guruhlar, qiymat, onTanla, yaqinKalit, p
           {elementlar.length === 0 && !boshqaBor && <li role="presentation" className="px-2 py-1 text-text-mute">{t('Hech narsa topilmadi')}</li>}
           {boshqaBor && (
             <li role="option" aria-selected={false}
-              className={`cursor-pointer border-t border-border px-2 py-1 ${faol === elementlar.length ? 'bg-accent/15' : ''}`}
+              className={`flex min-h-[44px] cursor-pointer items-center border-t border-border px-2 py-1 md:min-h-0 ${faol === elementlar.length ? 'bg-accent/15' : ''}`}
               onMouseEnter={() => setFaol(elementlar.length)} onMouseDown={(e) => { e.preventDefault(); boshqa(); }}>
               {t('Boshqa: «{matn}» deb yozish', { matn: soz })}
             </li>

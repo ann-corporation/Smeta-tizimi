@@ -1,0 +1,41 @@
+{
+  "rpc": "t2_akt_yarat_v2",
+  "args": {
+    "p_obyekt_id": 2,
+    "p_oy": "2026-11-01",
+    "p_qatorlar": {
+      "__j": [
+        {
+          "qator_id": 15,
+          "certified_quantity": 6,
+          "certified_unit_price": 1760000,
+          "certified_amount": 10560000
+        },
+        {
+          "qator_id": 20,
+          "certified_quantity": 12,
+          "certified_unit_price": 1000000,
+          "certified_amount": 12000000
+        }
+      ]
+    },
+    "p_actor_id": 4,
+    "p_raqam": "F2-11b",
+    "p_operation_id": "00000000-0000-4000-8000-989700000044",
+    "p_manba": "sinov"
+  },
+  "v": {
+    "ok": false,
+    "code": "F2_OY_QATOR_TAKROR",
+    "xabar": "Bu obyektda shu oy uchun boshqa F-2 qoralamada bir xil qatorlar bor. Obyekt x oy = bitta F-2: mavjud qoralamani yangilang.",
+    "kesish": {
+      "akt_ids": [
+        5
+      ],
+      "qator_ids": [
+        15,
+        20
+      ]
+    }
+  }
+}

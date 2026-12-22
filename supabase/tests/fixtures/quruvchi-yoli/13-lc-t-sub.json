@@ -1,0 +1,21 @@
+{
+  "rpc": "t2_akt_lifecycle_transition_v1",
+  "args": {
+    "p_kompaniya_id": 3,
+    "p_akt_id": 5,
+    "p_to_status": "submitted",
+    "p_actor_id": 4,
+    "p_expected_version": 1,
+    "p_operation_id": "00000000-0000-4000-8000-732800000050",
+    "p_reason": null
+  },
+  "v": {
+    "ok": true,
+    "retry": true,
+    "akt_id": 5,
+    "status": "submitted",
+    "version": 2,
+    "history_id": 2,
+    "from_status": "draft"
+  }
+}

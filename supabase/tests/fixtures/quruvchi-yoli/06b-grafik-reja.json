@@ -1,0 +1,143 @@
+{
+  "rpc": "t2_grafik_reja_v1",
+  "args": {
+    "p_actor_id": 4,
+    "p_kompaniya_id": 3,
+    "p_obyekt_id": 2
+  },
+  "v": {
+    "ok": true,
+    "bugun": "2026-12-22",
+    "tomon": false,
+    "obyekt": {
+      "id": 2,
+      "nom": "Sinov obyekt",
+      "kompaniya_id": 3
+    },
+    "sozlama": [
+      {
+        "kun": null,
+        "brigada": 2,
+        "versiya": 1,
+        "razdel_id": 14,
+        "smena_soat": 8,
+        "boshlanish_sana": "2026-11-02"
+      }
+    ],
+    "f2_oylik": [],
+    "razdellar": [
+      {
+        "id": 14,
+        "kod": null,
+        "nom": "Poydevor",
+        "summa": null,
+        "daraja": 0,
+        "ota_id": null,
+        "tartib": 1,
+        "narxsiz": 0,
+        "chel_soat": 0,
+        "fakt_summa": null,
+        "fakt_oxirgi": null,
+        "fakt_birinchi": null
+      }
+    ],
+    "paket_fakt": {
+      "qqs": 0,
+      "soat": {
+        "chel": 0,
+        "mash": 0,
+        "mashinist": 0
+      },
+      "kesim": {
+        "ob": 0,
+        "mat": 0,
+        "chel": 0,
+        "mash": 0,
+        "svod": 0,
+        "nomalum": 0,
+        "subpudrat": 0,
+        "ustamasiz": 0
+      },
+      "olchov": "fakt",
+      "ustama": {
+        "nds": 0,
+        "risk": 0,
+        "strax": 0,
+        "tr_ob": 0,
+        "vsego": 0,
+        "itogo1": 0,
+        "itogo2": 0,
+        "itogo3": 0,
+        "itogo4": 0,
+        "skl_mk": 0,
+        "tr_kab": 0,
+        "tr_mat": 0,
+        "zag_ob": 0,
+        "prochie": 0,
+        "skl_mat": 0
+      },
+      "nk_manba": "sukut",
+      "qqs_foiz": 12,
+      "ustamali": 0,
+      "podval_id": null,
+      "qqs_bilan": 0,
+      "ustamasiz": 0,
+      "qator_soni": 0,
+      "narxsiz_soni": 0,
+      "ustamasiz_qism": 0,
+      "smetadan_oshgan": 0,
+      "subpudratchilar": [],
+      "yaxlit_qqs_bilan": null,
+      "smetadan_oshgan_soni": 0
+    },
+    "paket_smeta": {
+      "qqs": 0,
+      "soat": {
+        "chel": 0,
+        "mash": 0,
+        "mashinist": 0
+      },
+      "kesim": {
+        "ob": 0,
+        "mat": 0,
+        "chel": 0,
+        "mash": 0,
+        "svod": 0,
+        "nomalum": 0,
+        "subpudrat": 0,
+        "ustamasiz": 0
+      },
+      "olchov": "smeta",
+      "ustama": {
+        "nds": 0,
+        "risk": 0,
+        "strax": 0,
+        "tr_ob": 0,
+        "vsego": 0,
+        "itogo1": 0,
+        "itogo2": 0,
+        "itogo3": 0,
+        "itogo4": 0,
+        "skl_mk": 0,
+        "tr_kab": 0,
+        "tr_mat": 0,
+        "zag_ob": 0,
+        "prochie": 0,
+        "skl_mat": 0
+      },
+      "nk_manba": "sukut",
+      "qqs_foiz": 12,
+      "ustamali": 0,
+      "podval_id": null,
+      "qqs_bilan": 0,
+      "ustamasiz": 0,
+      "qator_soni": 0,
+      "narxsiz_soni": 0,
+      "ustamasiz_qism": 0,
+      "subpudratchilar": [],
+      "yaxlit_qqs_bilan": null
+    },
+    "tolov_oylik": [],
+    "shartnoma_sana": null
+  }
+}

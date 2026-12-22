@@ -1,0 +1,13 @@
+{
+  "rpc": "t2_azolik_qosh_v1",
+  "args": {
+    "p_actor_id": 7,
+    "p_kompaniya_id": 3,
+    "p_login": "sinov_x",
+    "p_rol": "pto",
+    "p_email": null,
+    "p_ism": "x",
+    "p_operation_id": "00000000-0000-4000-8000-313100000008"
+  },
+  "threw": "MANAGE_ROLE_REQUIRED"
+}

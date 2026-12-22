@@ -206,6 +206,25 @@ export const forma3Boshqar = tool({
 
 // ───────────────────────────── 4. tolov_zanjir ─────────────────────────────
 
+/**
+ * Q-Z1 (egasi 22.12.2026): F-3 sotuvi yo'q buyurtmachi shartnomasida qarz NOMA'LUM (0 ham, `0 - to'lov` manfiy son ham emas).
+ * Yangi server (20270212014000) `qarz_qqs_bilan: null` + `qarz_sabab: 'F3_YOQ'` beradi; eski server `qarz_qqs_bilan = -to'lov` beradi —
+ * `f3_soni = 0` (server sanog'i, aynan shu ta'rif) bo'lsa shu yerda NULL + sabab qilinadi. Boshqa maydonlar (to'lov, avans) o'zgarmaydi; qayta hisob yo'q.
+ */
+export function zanjirQarzNomalum<T>(natija: T): T {
+  if (!natija || typeof natija !== 'object' || !Array.isArray((natija as { yuqori?: unknown }).yuqori)) return natija;
+  const n = natija as T & { yuqori: unknown[] };
+  return {
+    ...n,
+    yuqori: n.yuqori.map((r) => {
+      if (!r || typeof r !== 'object') return r;
+      const q = r as Record<string, unknown>;
+      const f3Yoq = q.qarz_sabab === 'F3_YOQ' || (q.yonalish === 'debitor' && q.f3_soni != null && Number(q.f3_soni) === 0);
+      return f3Yoq ? { ...q, qarz_qqs_bilan: null, qarz_sabab: 'F3_YOQ', qarz_izoh: 'noma\'lum: F-3 sotuvi yo\'q (to\'lov/avans alohida ko\'rinadi)' } : q;
+    }),
+  };
+}
+
 export const tolovZanjir = tool({
   nom: 'tolov_zanjir',
   tavsif: 'To\'lov zanjiri (yuqori buyurtmachi → pudratchi → sub: F-2, F-3, to\'lov, avans zachyoti) `amal:"zanjir"` (`t2_tolov_zanjir_v1`, obyekt_id yoki shartnoma_id bilan toraytiring) '
@@ -224,7 +243,7 @@ export const tolovZanjir = tool({
     if ((a.amal ?? 'zanjir') === 'retention') {
       return { amal: 'retention', natija: await rpcOk(m, 't2_retention_holat_v1', { p_kompaniya_id: a.kompaniya_id, p_actor_id: aktor, p_shartnoma_id: a.shartnoma_id ?? null }, aktor) };
     }
-    return { amal: 'zanjir', natija: await rpcOk(m, 't2_tolov_zanjir_v1', { p_kompaniya_id: a.kompaniya_id, p_actor_id: aktor, p_obyekt_id: a.obyekt_id ?? null, p_shartnoma_id: a.shartnoma_id ?? null }, aktor) };
+    return { amal: 'zanjir', natija: zanjirQarzNomalum(await rpcOk(m, 't2_tolov_zanjir_v1', { p_kompaniya_id: a.kompaniya_id, p_actor_id: aktor, p_obyekt_id: a.obyekt_id ?? null, p_shartnoma_id: a.shartnoma_id ?? null }, aktor)) };
   }, { sqlTimeoutMs: 30_000 }),
 });
 
