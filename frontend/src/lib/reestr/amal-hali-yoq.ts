@@ -6,6 +6,7 @@
  */
 export const AMAL_HALI_YOQ: Readonly<Record<string, string>> = {
   akt_yarat: "Keyingi qadamda amal reestriga qo'shiladi (hozir sahifa orqali)",
+  bux_tolov_dublikat_inkor_v1: "Buxgalter «Dublikat emas» belgisi (sabab bilan, Bank sahifasi orqali); AI amali emas",
   audit_yoz: "Tizim/ichki yoki sozlama: alohida AI yuzasi kerak emas",
   'boshqaruv:sinov_amal': "Superadmin «Shubhali ro'yxatlar»: sinov bonusini bekor qilish/berish (audit bilan); foydalanuvchi AI amali emas",
   'boshqaruv:sinov_sozlama_saqla': "Superadmin sinov bonusi himoya sozlamasi (kunlik limit va h.k.); AI amali emas",
