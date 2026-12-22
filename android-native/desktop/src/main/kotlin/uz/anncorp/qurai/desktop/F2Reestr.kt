@@ -53,7 +53,10 @@ internal fun registryFilterLabel(f: RegistryFilter): String = when (f) {
  */
 @Composable
 fun F2Entry(c: Ctx, registry: Boolean, setRegistry: (Boolean) -> Unit, openObject: (Long) -> Unit) {
-    if (c.obj == null || registry) { F2ReestrScreen(c) { oid -> setRegistry(false); openObject(oid) }; return }
+    // «Hujjatlar paketi» at the registry (the site's F2Reestr.tsx button): the native package screen over the same page.
+    var paket by remember(c.place.companyId) { mutableStateOf(false) }
+    if (paket) { PaketEkran(c) { paket = false }; return }
+    if (c.obj == null || registry) { F2ReestrScreen(c, onPaket = { paket = true }) { oid -> setRegistry(false); openObject(oid) }; return }
     Column(Modifier.fillMaxSize()) {
         QButton("← F-2 reestri (barcha obyektlar)", { setRegistry(true) }, kind = QButtonKind.Ghost)
         F2Screen(c)
@@ -61,7 +64,7 @@ fun F2Entry(c: Ctx, registry: Boolean, setRegistry: (Boolean) -> Unit, openObjec
 }
 
 @Composable
-fun F2ReestrScreen(c: Ctx, onOpenObject: (Long) -> Unit) {
+fun F2ReestrScreen(c: Ctx, onPaket: (() -> Unit)? = null, onOpenObject: (Long) -> Unit) {
     val acts = load(c.place.companyId, c.tick) { loadRegistry(c) }
     var filter by remember { mutableStateOf(RegistryFilter.ALL) }
     var query by remember { mutableStateOf("") }
@@ -81,6 +84,7 @@ fun F2ReestrScreen(c: Ctx, onOpenObject: (Long) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             QSearchField(query, { query = it }, Modifier.width(320.dp), placeholder = "Obyekt nomi")
             QFilterBar(RegistryFilter.entries, filter, ::registryFilterLabel, { filter = it })
+            if (onPaket != null) QButton(st("Hujjatlar paketi"), onPaket, kind = QButtonKind.Secondary, icon = QIcons.Package)
         }
         Box(Modifier.fillMaxWidth().height(340.dp)) {
             GridTable(

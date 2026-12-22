@@ -11,6 +11,7 @@
 import { F2_VOSITALAR, OQISH_NOMLARI, YOZISH_NOMLARI, type Vosita as F2Vosita } from '../../jarvis/f2-vositalar';
 import { t } from '../../../i18n/til';
 import type { F2Javob, F2Preview, F2Uchlik } from '../../jarvis/f2-javob';
+import { f2YozishXatoMatni } from '../../f2-tayyor-sabab';
 import { pulMatn } from './yordam';
 import type { Vosita, VositaJavob, VositaKont } from './tur';
 
@@ -30,6 +31,7 @@ export function f2XatoMatni(j: F2Javob): string {
     OBYEKT_KERAK: 'Obyektni tanlang.', QIDIRUV_BOSH: 'Qidiruv uchun nom, kod yoki tur bering.', SABAB_KERAK: 'Sababni yozing (kamida 3 belgi).', FAQAT_RESURS: 'Faqat resurs (rs/mat/ob) narxi tuzatiladi.',
   };
   const code = String(j.code ?? j.xabar ?? '');
+  if (code === 'F2_OY_HUJJAT_BOR' || code === 'F2_MANFIY_ORTIQ') return f2YozishXatoMatni({ ...j, code }, code);
   return m[code] ?? (j.xabar ? String(j.xabar) : `Amal bajarilmadi (${String(j.code ?? 'xato')}).`);
 }
 

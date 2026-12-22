@@ -231,11 +231,11 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
 
   /* ---- Ta'minot va ombor ---- */
   y('zayavka', 'taminot', 'Material zayavkasi', 'Заявка на материалы', 'Material request'),
-  y('taminot_buyurtma', 'taminot', 'Yetkazib berish buyurtmasi', 'Заказ поставщику', 'Purchase order'),
+  y('taminot_buyurtma', 'taminot', 'Yetkazib berish buyurtmasi', 'Заказ поставщику', 'Purchase order', 'buyurtma'),
   y('nakladnoy', 'taminot', 'Yuk xati (tovar-transport nakladnoy)', 'Товарно-транспортная накладная', 'Delivery waybill'),
   y('tovar_nakladnoy', 'taminot', 'Tovar nakladnoyi', 'Товарная накладная', 'Goods invoice (waybill)'),
-  y('kirim_order', 'taminot', 'Kirim orderi (omborga kirim)', 'Приходный ордер', 'Goods receipt note'),
-  y('chiqim_order', 'taminot', 'Chiqim orderi (ombordan chiqim)', 'Расходный ордер', 'Goods issue note'),
+  y('kirim_order', 'taminot', 'Kirim orderi (omborga kirim)', 'Приходный ордер', 'Goods receipt note', 'm4'),
+  y('chiqim_order', 'taminot', 'Chiqim orderi (ombordan chiqim)', 'Расходный ордер', 'Goods issue note', 'm11', 'm15'),
   y('limit_zabor_karta', 'taminot', 'Limit-zabor kartasi', 'Лимитно-заборная карта', 'Limit-withdrawal card'),
   y('qabul_dalolatnoma', 'taminot', 'Material qabul qilish dalolatnomasi', 'Акт приёмки материалов', 'Material receiving act'),
   y('qaytarish_akti', 'taminot', 'Materialni qaytarish akti', 'Акт возврата материалов', 'Return act'),
@@ -317,6 +317,11 @@ export const HUJJAT_TURLARI_KATALOG: readonly HujjatTuriYozuv[] = [
   /* ---- Boshqa ---- */
   y('boshqa', 'boshqa', 'Boshqa hujjat', 'Прочий документ', 'Other document'),
   y('foto_dalil', 'boshqa', 'Foto / video dalil', 'Фото / видео подтверждение', 'Photo / video evidence'),
+  /* ---- Hodisa → hujjat (22.12.2026: har amal rasmiy hujjat qoldiradi) ---- */
+  y('zamena_akti', 'loyiha', 'Material / ish zamena akti', 'Акт замены материала (работы)', 'Replacement act'),
+  y('bajarilmadi_akti', 'ijro', 'Bajarilmaganlik akti (talab asosi)', 'Акт о невыполнении работ', 'Non-performance act'),
+  y('esm7', 'texnika', 'Mashina ishlari spravkasi (ESM-7)', 'Справка о работах машин и механизмов (ЭСМ-7)', 'Machinery services statement (ESM-7)'),
+  y('sotuv_akt', 'topshirish', 'Qabul-topshirish akti (sotuv)', 'Акт приёма-передачи (продажа)', 'Handover act (sale)'),
   y('skan_nusxa', 'boshqa', 'Skan nusxa (turi noma’lum)', 'Скан-копия (тип неизвестен)', 'Scanned copy (type unknown)'),
 ];
 
