@@ -14,15 +14,19 @@ export type AosrYozuv = { sana: string | null; raqam: string | null; nom: string
 export type LabYozuv = { sana: string | null; raqam: string; tur: string; natija: string; konstruksiya: string | null };
 export type MurojaatYozuv = { id: number; turi: string; sarlavha: string; holat: string; berildi: string; yopildi: string | null; muddat: string | null };
 export type FotoYozuv = { sana: string; soni: number };
+/** To'xtalish (Qurilish maydoni, 20270212014100). Bekor qilingani kirmaydi. Pul yo'q. */
+export type ProstoyYozuv = { sana: string; soat: number; sabab: string; javobgar: string; ish: string | null; brigada: string | null; odamSoni: number | null; izoh: string | null };
 
 export type ManbaToplam = {
   fakt: Manba<FaktYozuv>; odam: Manba<OdamYozuv>; naryad: Manba<NaryadYozuv>; texnika: Manba<TexnikaYozuv>; material: Manba<MaterialYozuv>;
   aosr: Manba<AosrYozuv>; lab: Manba<LabYozuv>; murojaat: Manba<MurojaatYozuv>; foto: Manba<FotoYozuv>;
+  /** Ixtiyoriy: server yangilangan bo'lsa (t2_maydon_ol_v1). Berilmasa jurnal avvalgidek. */
+  prostoy?: Manba<ProstoyYozuv>;
 };
 export type BolimKalit = keyof ManbaToplam;
 export const BOLIM_NOMI: Record<BolimKalit, string> = {
   fakt: 'Bajarilgan ishlar', odam: 'Tabel (xodimlar)', naryad: 'Naryad (brigadalar)', texnika: 'Texnika (reyslar)', material: 'Kelgan materiallar',
-  aosr: 'Yashirin ishlar dalolatnomalari', lab: 'Laboratoriya natijalari', murojaat: 'Remark va predpisaniyalar', foto: 'Foto-dalil',
+  aosr: 'Yashirin ishlar dalolatnomalari', lab: 'Laboratoriya natijalari', murojaat: 'Remark va predpisaniyalar', foto: 'Foto-dalil', prostoy: 'To‘xtalishlar',
 };
 
 export type KunYozuvi = {
@@ -31,6 +35,8 @@ export type KunYozuvi = {
   odamlar: string[]; brigadalar: Array<{ usta: string; brigada: string | null }>;
   texnika: TexnikaYozuv[]; materiallar: MaterialYozuv[]; aosr: AosrYozuv[]; lab: LabYozuv[];
   berilgan: MurojaatYozuv[]; yopilgan: MurojaatYozuv[]; fotoSoni: number | null;
+  /** Faqat to'xtalish manbasi berilganda va shu kun to'xtalish bo'lsa. */
+  prostoylar?: ProstoyYozuv[];
 };
 export type Jami = { birlik: string; hajm: number };
 export type JurnalModeli = { dan: string; gacha: string; kunlar: KunYozuvi[]; yoq: Array<{ bolim: BolimKalit; sabab: string }>; jami: Jami[]; murojaatlar: MurojaatYozuv[] };
@@ -69,7 +75,7 @@ export function jurnalYigish(m: ManbaToplam, dan: string, gacha: string): Jurnal
     return k;
   };
   const yoq: JurnalModeli['yoq'] = [];
-  for (const kalit of Object.keys(m) as BolimKalit[]) { const x = m[kalit]; if (!x.ok) yoq.push({ bolim: kalit, sabab: x.sabab }); }
+  for (const kalit of Object.keys(m) as BolimKalit[]) { const x = m[kalit]; if (x && !x.ok) yoq.push({ bolim: kalit, sabab: x.sabab }); }
 
   if (m.fakt.ok) {
     // Bir kunda bir ish bir necha hujjatda bo'lsa — qator bo'yicha yig'iladi.
@@ -93,6 +99,7 @@ export function jurnalYigish(m: ManbaToplam, dan: string, gacha: string): Jurnal
   if (m.material.ok) for (const t of m.material.qatorlar) kun(t.sana)?.materiallar.push(t);
   if (m.aosr.ok) for (const a of m.aosr.qatorlar) kun(kun10(a.sana))?.aosr.push(a);
   if (m.lab.ok) for (const a of m.lab.qatorlar) kun(kun10(a.sana))?.lab.push(a);
+  if (m.prostoy?.ok) for (const p of m.prostoy.qatorlar) { const k = kun(p.sana); if (k) (k.prostoylar ??= []).push(p); }
   if (m.foto.ok) for (const f of m.foto.qatorlar) { const k = kun(f.sana); if (k) k.fotoSoni = (k.fotoSoni ?? 0) + f.soni; }
   const murojaatlar: MurojaatYozuv[] = [];
   if (m.murojaat.ok) {
@@ -109,7 +116,7 @@ export function jurnalYigish(m: ManbaToplam, dan: string, gacha: string): Jurnal
 }
 
 /** Oddiy kun: ma'lumot bor, hamma bo'lim o'qilgan — bitta bosish bilan tasdiqlanadi. */
-export const kunBoshmi = (k: KunYozuvi | undefined): boolean => !k || (!k.ishlar.length && !k.odamlar.length && !k.brigadalar.length && !k.texnika.length && !k.materiallar.length && !k.aosr.length && !k.lab.length && !k.berilgan.length && !k.yopilgan.length);
+export const kunBoshmi = (k: KunYozuvi | undefined): boolean => !k || (!k.ishlar.length && !k.odamlar.length && !k.brigadalar.length && !k.texnika.length && !k.materiallar.length && !k.aosr.length && !k.lab.length && !k.berilgan.length && !k.yopilgan.length && !k.prostoylar?.length);
 
 /** Davr to'g'ri va MAX_KUN dan uzun emasmi. */
 export const davrYaroqlimi = (dan: string, gacha: string): boolean => isoMi(dan) && isoMi(gacha) && dan <= gacha && kunlarRoyxati(dan, gacha).length === Math.round((Date.parse(gacha) - Date.parse(dan)) / 86_400_000) + 1;

@@ -3,6 +3,8 @@
  * MAVJUD yozuvlardan quriladi (yangi kiritish yo'q — «bir marta kiritish»): Bugun, Brigada, Texnika, Kirish nazorati, Ijro to'liqligi,
  * Remarklar, Hafta. Har ko'rinish o'z manbasini ko'rsatadi; o'qilmagan manba — «ma'lumot yo'q» (sabab bilan), 0 emas. Pul yo'q.
  * Telefon: 390 px — tablar gorizontal aylanadi, jadval o'rniga kartalar.
+ * Kiritish (20270212014100, maydon-yozuv.tsx): Bugun — to'xtalish, master talabnomasi, buyurtmachiga kunlik hisobot; Brigada — obyekt
+ * tabeli, brigada tarkibi, naryad imzosi. Server yangilanmagan bo'lsa shakllar o'rniga sabab ko'rinadi, ko'rinishlar avvalgidek.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -15,6 +17,7 @@ import { bugunToshkent } from '../../lib/aosr-sana';
 import { t } from '../../i18n/til';
 import { haftaOraligi, kunQosh } from '../../lib/quruvchi/umumiy';
 import { BugunKorinish, BrigadaKorinish, TexnikaKorinish, KirishKorinish, IjroKorinish, EslatmaKorinish, HaftaKorinish } from './korinishlar';
+import { BugunYozuvlar, BrigadaYozuvlar } from './maydon-yozuv';
 
 export const MAYDON_TABLAR = [
   { kod: 'bugun', nom: 'Bugun' },
@@ -108,8 +111,8 @@ export default function QurilishMaydoni() {
         {(obyektId == null || obyektNom == null) && (obyektlar?.length ?? 0) > 0 && <div className="text-[13px] text-text-mute">{t('Obyektni tanlang')}</div>}
         {obyektId != null && obyektNom != null && (
           <div role="tabpanel" aria-label={t(MAYDON_TABLAR.find((m) => m.kod === tab)!.nom)}>
-            {tab === 'bugun' && <BugunKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} />}
-            {tab === 'brigada' && <BrigadaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} />}
+            {tab === 'bugun' && <div className="flex flex-col gap-3"><BugunYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /><BugunKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} bugun={bugun} /></div>}
+            {tab === 'brigada' && <div className="flex flex-col gap-3"><BrigadaYozuvlar kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} /><BrigadaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} kun={kun} /></div>}
             {tab === 'texnika' && !davrXato && <TexnikaKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} dan={dan} gacha={gacha} />}
             {tab === 'kirish' && !davrXato && <KirishKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} obyektNom={obyektNom} dan={dan} gacha={gacha} />}
             {tab === 'ijro' && <IjroKorinish kompaniyaId={kompaniyaId} obyektId={obyektId} />}

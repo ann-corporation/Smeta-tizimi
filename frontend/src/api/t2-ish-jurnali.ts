@@ -1,6 +1,6 @@
 /**
  * t2-ish-jurnali.ts — «Общий журнал работ» uchun manbalarni davr bo'yicha BIR MARTA o'qiydi (mavjud o'qish funksiyalari qayta ishlatiladi).
- * Yangi RPC yo'q. Har manba alohida: o'qib bo'lmasa (ruxsat/tarmoq/javob noto'g'ri) — `{ ok: false, sabab }`, boshqalar ishlayveradi.
+ * Yangi RPC faqat to'xtalishlar uchun (t2_maydon_ol_v1, ixtiyoriy manba). Har manba alohida: o'qib bo'lmasa (ruxsat/tarmoq/javob noto'g'ri) — `{ ok: false, sabab }`, boshqalar ishlayveradi.
  * Har javob chegarada tekshiriladi: kutilgan ro'yxat massiv bo'lmasa xato (sahifani yiqitmaydi).
  */
 import { sbOqi } from './supabase';
@@ -11,7 +11,8 @@ import { sbAosrV2Ol, sbLabProtokollarOl, SINOV_NATIJA_NOM, SINOV_TURI_NOM } from
 import { murojaatlarOl } from './t2-tomon';
 import { fotoRoyxatOl } from './t2-foto-dalil';
 import { omborHisobot, omborKontekst } from './t2-ombor';
-import type { AosrYozuv, FaktYozuv, FotoYozuv, LabYozuv, Manba, ManbaToplam, MaterialYozuv, MurojaatYozuv, NaryadYozuv, OdamYozuv, TexnikaYozuv } from '../lib/ish-jurnali/yigish';
+import { funksiyaYoqmi, prostoyOl } from './t2-maydon';
+import type { AosrYozuv, FaktYozuv, FotoYozuv, LabYozuv, Manba, ManbaToplam, MaterialYozuv, MurojaatYozuv, NaryadYozuv, OdamYozuv, ProstoyYozuv, TexnikaYozuv } from '../lib/ish-jurnali/yigish';
 
 const yoq = (sabab: string): { ok: false; sabab: string } => ({ ok: false, sabab });
 const massiv = (x: unknown): x is unknown[] => Array.isArray(x);
@@ -130,13 +131,21 @@ async function fotoOl(kompaniyaId: number, obyektId: number, dan: string, gacha:
   return { ok: true, qatorlar: r.sanalar.map((s) => ({ sana: s.sana.slice(0, 10), soni: s.soni })) };
 }
 
+/** To'xtalishlar (Qurilish maydoni yozuvi, t2_maydon_ol_v1): bekor qilingani kirmaydi. Server yangilanmagan bo'lsa — aniq sabab. */
+export async function prostoyManbaOl(kompaniyaId: number, obyektId: number, dan: string, gacha: string): Promise<Manba<ProstoyYozuv>> {
+  const r = await prostoyOl(kompaniyaId, obyektId, dan, gacha);
+  if (!r.ok) return yoq(funksiyaYoqmi(r) ? 'Server hali yangilanmagan — to‘xtalish yozuvlari yoqilmagan' : 'To‘xtalishlar o‘qilmadi');
+  return { ok: true, qatorlar: r.qatorlar.filter((q) => q.holat === 'faol').map((q) => ({ sana: q.sana, soat: q.soat, sabab: q.sabab, javobgar: q.javobgar, ish: q.ish, brigada: q.brigada, odamSoni: q.odam_soni, izoh: q.izoh })) };
+}
+
 /** Hamma manbani parallel, bir martadan o'qiydi. */
 export async function ishJurnaliManbalari(p: { kompaniyaId: number; obyektId: number; obyektNom: string; dan: string; gacha: string }): Promise<ManbaToplam> {
   const { kompaniyaId: k, obyektId: o, obyektNom: nom, dan, gacha } = p;
-  const [fakt, odam, naryad, texnika, material, aosr, lab, murojaat, foto] = await Promise.all([
+  const [fakt, odam, naryad, texnika, material, aosr, lab, murojaat, foto, prostoy] = await Promise.all([
     catch_(() => faktOl(o, dan, gacha), 'Fakt o‘qilmadi'), catch_(() => odamOl(k, o, dan, gacha), 'Tabel o‘qilmadi'), catch_(() => naryadOl(k, o), 'Naryad o‘qilmadi'),
     catch_(() => texnikaOl(k, o, dan, gacha), 'Reyslar o‘qilmadi'), catch_(() => materialOl(k, o, nom, dan, gacha), 'Ombor o‘qilmadi'), catch_(() => aosrOl(k, o), 'АОСР o‘qilmadi'),
     catch_(() => labOl(k, o), 'Laboratoriya o‘qilmadi'), catch_(() => murojaatOl(k, nom), 'Murojaatlar o‘qilmadi'), catch_(() => fotoOl(k, o, dan, gacha), 'Foto o‘qilmadi'),
+    catch_(() => prostoyManbaOl(k, o, dan, gacha), 'To‘xtalishlar o‘qilmadi'),
   ]);
-  return { fakt, odam, naryad, texnika, material, aosr, lab, murojaat, foto };
+  return { fakt, odam, naryad, texnika, material, aosr, lab, murojaat, foto, prostoy };
 }

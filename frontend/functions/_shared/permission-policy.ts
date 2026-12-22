@@ -39,6 +39,9 @@ export function dataPermission(name: string, write: boolean, body: Record<string
   if (n === 'osuvchi_yoz_v1') { const oa = String(body.osuvchi_amal || ''); return oa === 'taklif_yigish' || oa === 'taklif_qaror' ? 'control.global.write' : oa === 'sozlama_saqla' ? 'control.company.write' : 'company.read'; }
   if (n === 'osuvchi_ol_v1') return 'company.read';
   if (n === 'osuvchi_platforma_ol_v1') return 'control.global.read';
+  /* Qurilish maydoni (20270212014100): o'qish fakt.read (usta, brigadir, prorab, PTO); yozish — write-command-policy.ts dagi aniq
+     capability (reyestrda yo'q maydon_* amali fail-closed). RPC ham shuni tekshiradi. */
+  if (/^maydon_/.test(n)) return write ? writeCommandPermission(n, body) : 'fakt.read';
   if (n === 'naryad_yoz_v1') return write && body.naryad_amal === 'bajarildi' ? 'self.work.write|smeta.write' : 'smeta.write';
   if (write) {
     if (n === 'akt_tasdiqlash') return 'f2.approve';

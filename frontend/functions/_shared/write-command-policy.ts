@@ -292,6 +292,15 @@ export const WRITE_COMMAND_POLICY: Readonly<Record<string, string>> = {
   /* Usta «Bugun»: qoralama/zayavka — self.work.write (RPC ham tekshiradi); qaror — fakt.write. */
   usta_fakt_qoralama_v1: 'self.work.write',
   usta_zayavka_v1: 'self.work.write',
+  /* Qurilish maydoni (20270212014100): RPC bilan bir xil capability (| — ikkalasidan biri). */
+  maydon_brigada_saqla_v1: 'hr.tabel.write',
+  maydon_brigada_azo_v1: 'hr.tabel.write',
+  maydon_davomat_yoz_v1: 'hr.tabel.write',
+  maydon_prostoy_yoz_v1: 'self.work.write|fakt.write',
+  maydon_prostoy_bekor_v1: 'self.work.write|fakt.write',
+  maydon_material_sorov_v1: 'self.work.write|procurement.write',
+  maydon_naryad_imzo_v1: 'self.work.write|smeta.write',
+  maydon_kunlik_hisobot_v1: 'fakt.write',
   /* Xarid oddiy yo'li (20270212009300): RPC bilan bir xil capability. */
   zayavka_sorov_v1: 'procurement.write',
   zayavka_tasdiq_v1: 'procurement.approve',
