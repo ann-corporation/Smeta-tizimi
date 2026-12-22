@@ -39,6 +39,7 @@ import { useYordamchiSahifaAmallari } from '../../lib/yordamchi/sahifa-amal-stor
 import { diskHolatiniKorsat } from '../../lib/disk-saqla';
 import { useHujjatKorinish } from '../../umumiy/hujjat/HujjatKorinish';
 import { F2TayyorBelgi } from './F2TayyorBelgi';
+import { F2Hujjatlar } from './F2Hujjatlar';
 import { RaqamAktQatori } from '../nazorat/RaqamNazorat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import { t, tilLocale } from '../../i18n/til';
@@ -497,6 +498,7 @@ export function F2TarixNative() {
                     {selectedAkt.holat === 'qoralama' && !f2YozishYopiq && <ArxivTugma tur="akt" id={selectedAkt.id} nom={`F2 № ${selectedAkt.raqam ?? selectedAkt.id}`} kichik={false} onDone={() => { aktTanla(null); void yuklash(); }} />}
                   </>}
                   ostida={<>
+                    {(workspace.companyId ?? joriy?.id) != null && <F2Hujjatlar kompaniyaId={(workspace.companyId ?? joriy?.id) as number} obyektId={obyektId} obyektNom={obyektNom} akt={selectedAkt} />}
                     {importAkt?.id === selectedAkt.id && importAkt.import === 'xato' && selectedAkt.lifecycle_status === 'approved' && <p className="fz-note fz-note--warn"><ShieldAlert />{t('Hujjat manbasi (import yoki tizim) o‘qilmadi — zakazchikka yuborish yashirildi. Sahifani yangilang.')}</p>}
                     {avtoNarxsiz > 0 && <p className="fz-note fz-note--danger" data-testid="avto-narxsiz-ogoh"><ShieldAlert />{t('{n} ta qator narxsiz (avtomatik qoralama) — bunday F2 tasdiqlanmaydi. «Tizimda tahrirlash» orqali narx kiriting yoki qatorni ongli «narxsiz» deb belgilang.', { n: avtoNarxsiz })}{' '}<Link to={`/admin/f2-tayyorlash?obyekt=${obyektId}&akt=${selectedAkt.id}`}>{t('Narx kiritish / narxsiz belgilash')}</Link></p>}
                     {importAkt?.id === selectedAkt.id && importAkt.import === true && <p className="fz-note fz-note--info"><FileText />{t('F2 importdan kiritilgan (o‘tgan davr) — zakazchikka yuborilmaydi. Yangi F2 ni «F2 tayyorlash»da yarating va o‘sha yerdan yuboring.')}</p>}
