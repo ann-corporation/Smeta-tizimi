@@ -114,10 +114,26 @@ private val QType = Typography(
  * so every Q component and shared screen adapts the same way on the phone and on the desktop.
  */
 @Composable
-fun QuraiTheme(dark: Boolean = true, content: @Composable () -> Unit) {
-    val p = if (dark) QuraiTokens.dark else QuraiTokens.light
+fun QuraiTheme(dark: Boolean = true, content: @Composable () -> Unit) = QuraiTheme(dark, variantA = false, content = content)
+
+/** Variant A shakllari: `--radius-md: var(--a-r10)`, `--radius-lg: var(--a-r12)` (qobiq-a.css). */
+private val QShapesA = Shapes(
+    extraSmall = RoundedCornerShape(QuraiTokens.RADIUS_XS.dp), small = RoundedCornerShape(QuraiTokens.RADIUS_SM.dp),
+    medium = RoundedCornerShape(QVariantA.RADIUS_MD.dp), large = RoundedCornerShape(QVariantA.RADIUS_LG.dp),
+)
+
+/** Variant A: ro'yxat qatori matni 15 (qobiq `text-[15px]`); qolgan o'lchamlar sayt shkalasida (sahifalar ichi saytdagidek 13). */
+private val QTypeA = QType.copy(bodyLarge = ts(DesignTokens.BODY_LARGE.copy(size = QVariantA.QATOR_MATN, line = 22)))
+
+/**
+ * [variantA] = true — saytning `/q` qobig'i palitrasi ([QVariantA], tun/ganch): Android ilovasi shu bilan bo'yaladi, shunda telefon va sayt bir muhit.
+ * false — klassik Firuza palitrasi (Windows hozircha shunda).
+ */
+@Composable
+fun QuraiTheme(dark: Boolean, variantA: Boolean, content: @Composable () -> Unit) {
+    val p = if (variantA) QVariantA.palette(dark) else if (dark) QuraiTokens.dark else QuraiTokens.light
     val colors = QColors(p, dark)
-    MaterialTheme(colorScheme = scheme(p, dark), shapes = QShapes, typography = QType) {
+    MaterialTheme(colorScheme = scheme(p, dark), shapes = if (variantA) QShapesA else QShapes, typography = if (variantA) QTypeA else QType) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             CompositionLocalProvider(LocalQColors provides colors, LocalQLayout provides QLayout(maxWidth.value)) {
                 // Without a Surface the default content colour is black on the dark page.

@@ -1,20 +1,17 @@
 package uz.anncorp.smeta.feature.home
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,28 +42,26 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import uz.anncorp.qurai.ui.components.QButton
-import uz.anncorp.qurai.ui.components.QButtonKind
-import uz.anncorp.qurai.ui.components.QCard
+import uz.anncorp.qurai.ui.components.QIconButton
 import uz.anncorp.qurai.ui.icons.QIcons
 import uz.anncorp.qurai.ui.nav.QAsbob
 import uz.anncorp.qurai.ui.nav.QAsbobGuruhi
 import uz.anncorp.qurai.ui.nav.QAsboblar
 import uz.anncorp.qurai.ui.nav.QBalansChip
 import uz.anncorp.qurai.ui.nav.QBalanslar
-import uz.anncorp.qurai.ui.nav.QKutilmoqdaBlok
-import uz.anncorp.qurai.ui.nav.QKutilmoqdaKarta
-import uz.anncorp.qurai.ui.nav.QKutilmoqdaMatn
+import uz.anncorp.qurai.ui.nav.QMenQator
+import uz.anncorp.qurai.ui.nav.QMenQatorUi
 import uz.anncorp.qurai.ui.nav.QPalitra
 import uz.anncorp.qurai.ui.nav.QPalitraGuruh
 import uz.anncorp.qurai.ui.nav.QPalitraQator
+import uz.anncorp.qurai.ui.nav.QTepaQator
+import uz.anncorp.qurai.ui.nav.QTepaQatorUi
 import uz.anncorp.qurai.ui.screens.QSuhbatHolat
 import uz.anncorp.qurai.ui.theme.Q
-import uz.anncorp.smeta.BuildConfig
 import uz.anncorp.smeta.R
 import uz.anncorp.smeta.core.data.ApiClient
 import uz.anncorp.smeta.core.data.ModuleCatalog
-import uz.anncorp.smeta.core.data.NativeTarget
+import uz.anncorp.smeta.core.data.ModuleDef
 import uz.anncorp.smeta.core.data.ObjectsRepository
 import uz.anncorp.smeta.core.data.WorkContext
 import uz.anncorp.smeta.core.data.Workplace
@@ -78,15 +73,17 @@ import uz.anncorp.smeta.core.obuna.ObunaKlient
 import uz.anncorp.smeta.core.obuna.ObunaRejalar
 import uz.anncorp.smeta.core.obuna.ObunaYozNatija
 import uz.anncorp.smeta.core.qobiq.AsbobKatalog
-import uz.anncorp.smeta.core.qobiq.QobiqBitim
 import uz.anncorp.smeta.core.qobiq.AsbobTavsif
 import uz.anncorp.smeta.core.qobiq.KutilmoqdaKarta
 import uz.anncorp.smeta.core.qobiq.KutilmoqdaNatija
 import uz.anncorp.smeta.core.qobiq.QobiqBalans
-import uz.anncorp.smeta.core.qobiq.QobiqQidiruv
+import uz.anncorp.smeta.core.qobiq.QobiqBitim
+import uz.anncorp.smeta.core.qobiq.QobiqKompaniya
+import uz.anncorp.smeta.core.qobiq.QobiqNav
+import uz.anncorp.smeta.core.qobiq.QobiqNishon
+import uz.anncorp.smeta.core.qobiq.QobiqQidiruvHamma
 import uz.anncorp.smeta.core.qobiq.QobiqTopKlient
 import uz.anncorp.smeta.core.qobiq.Tolovchi
-import uz.anncorp.smeta.core.suhbat.SuhbatYol
 import uz.anncorp.smeta.core.ui.QurLogo
 import uz.anncorp.smeta.feature.hub.HubViewModel
 import javax.inject.Inject
@@ -99,12 +96,11 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 class QobiqUstViewModel @Inject constructor(
     @ApplicationContext app: Context,
-    private val api: ApiClient,
+    api: ApiClient,
     work: WorkContext,
     objects: ObjectsRepository,
 ) : ViewModel() {
     private val demo = Demo.enabled(app)
-    private val base = BuildConfig.API_BASE_URL
     private val klient = QobiqTopKlient(api)
 
     private val _men = MutableStateFlow<Long?>(null)
@@ -155,24 +151,42 @@ class QobiqUstViewModel @Inject constructor(
     }
 
     fun yangila() { key?.let { yukla(it.first, it.second, it.third, majbur = true) } }
+}
 
-    /** Signed website page ([biletYol] with a one-time ticket, [vebYol] plain fallback): the same rule as the chat rows. */
-    fun ochVeb(biletYol: String, vebYol: String, och: (String) -> Unit) {
-        if (demo) { och(base.trimEnd('/') + vebYol); return }
-        viewModelScope.launch { och(SuhbatYol.imzoliUrl(api, biletYol, vebYol, base)) }
+/** Language of the app (the site's i18n copy is keyed by the Uzbek text; unknown language = Uzbek). */
+internal val Context.til: String get() = resources.configuration.locales[0].language
+
+internal fun Context.asbobNomi(a: AsbobTavsif) = AsbobKatalog.nomi(a, til)
+internal fun Context.asbobTavsifi(a: AsbobTavsif) = AsbobKatalog.tavsifi(a, til)
+
+/**
+ * Shu foydalanuvchiga nima ko'rinadi (rol ruxsatlari, o'chirilgan modullar, kabinet): Asboblar, qidiruv, «+» va chuqur havola BIR XIL ro'yxatdan ishlaydi.
+ * [korinadi] — o'z ekrani bor va rolga ochiq modul kodlari; [asboblar] — reestr katalogidan shu rolga chiqadigan asboblar.
+ */
+internal data class QobiqKorinish(val visible: List<ModuleDef>, val korinadi: Set<String>, val asboblar: List<AsbobTavsif>)
+
+@Composable
+internal fun rememberQobiqKorinish(hub: HubViewModel = hiltViewModel()): QobiqKorinish {
+    val ui by hub.state.collectAsStateWithLifecycle()
+    val granted = remember(ui.workspace) { ui.workspace?.grantedModules().orEmpty() }
+    return remember(ui.permissions, ui.offModules, granted) {
+        val visible = ModuleCatalog.visible(ui.permissions, ui.offModules, granted)
+        val korinadi = visible.filter { it.target != null }.map { it.code }.toSet()
+        val katalog = ModuleCatalog.all.map { it.code }.toSet()
+        QobiqKorinish(visible, korinadi, AsbobKatalog.asboblar.filter { AsbobKatalog.androidKorinadimi(it, katalog, korinadi) })
     }
 }
 
-internal fun Context.brauzerdaOch(url: String) {
-    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-}
-
-/** Phone top bar of the A shell: logo + workplace picker (SINOV hidden by the sheet's list) + search; under it the two balances. */
+/**
+ * Qobiqning tepa paneli (saytdagi `/q` tepa paneli): logo + ish joyi tanlagich, o'ngda qidiruv, «+» (reestr `qoshish`) va bildirishnomalar;
+ * ostida ikki balans va obuna halqasi.
+ */
 @Composable
 fun QobiqUstBar(
     selected: Workplace?, workplaces: List<Workplace>, onPicker: () -> Unit, onSearch: () -> Unit, onBalans: () -> Unit, vm: QobiqUstViewModel = hiltViewModel(),
-    onObuna: () -> Unit = {},
+    onObuna: () -> Unit = {}, onPlus: () -> Unit = {}, onBell: () -> Unit = {},
 ) {
+    val ctx = LocalContext.current
     val men by vm.men.collectAsStateWithLifecycle()
     val komp by vm.komp.collectAsStateWithLifecycle()
     val shaxsiy = QobiqBalans.shaxsiy(workplaces)?.companyId
@@ -183,53 +197,65 @@ fun QobiqUstBar(
     val kompChip = QobiqBalans.tashkilot(selected)?.let {
         QBalansChip(stringResource(if (tolaydi == Tolovchi.KOMPANIYA) R.string.qu_bal_kompaniya_tolaydi else R.string.qu_bal_kompaniya), QobiqBalans.matn(komp), tolaydi == Tolovchi.KOMPANIYA)
     }
-    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QurLogo(26.dp)
             Row(Modifier.weight(1f).clickable(enabled = workplaces.size > 1, onClick = onPicker), verticalAlignment = Alignment.CenterVertically) {
-                Text(selected?.nom?.ifBlank { null } ?: "QURAI", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (workplaces.size > 1) androidx.compose.material3.Icon(QIcons.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(selected?.nom?.ifBlank { null } ?: "QURAI", style = MaterialTheme.typography.titleMedium, color = Q.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (workplaces.size > 1) androidx.compose.material3.Icon(QIcons.ChevronDown, stringResource(R.string.workplace_switch), tint = Q.colors.textDim)
             }
-            QButton("", onSearch, kind = QButtonKind.Ghost, icon = QIcons.Search)
+            QIconButton(QIcons.Search, stringResource(R.string.qu_pal_title), onSearch, tint = Q.colors.text)
+            QIconButton(QIcons.Plus, stringResource(R.string.qn_qoshish), onPlus, tint = Q.colors.text)
+            QIconButton(QIcons.Bell, SiteI18n.t("Bildirishnomalar", ctx.til), onBell, tint = Q.colors.text)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QBalanslar(menChip, kompChip, onBalans)
             ObunaHalqa(vm, selected?.companyId ?: shaxsiy, onObuna)
         }
     }
 }
 
-/** Search sheet (phone version of Ctrl+K): objects (SINOV hidden) and tools of the A catalogue by name. */
+/**
+ * Qidiruv (saytdagi palitra kabi) BUTUN reestr bo'yicha: bo'limlar, obyektlar (SINOV yashirin), asboblar, bitim kabinetlari va sozlama bo'limlari.
+ * Natija bosilganda joyning O'ZI ochiladi ([onOch]) — native ekran, bo'lim yoki qobiq ichidagi sayt sahifasi.
+ */
 @Composable
-fun QobiqQidiruvSheet(onObyekt: (Long) -> Unit, onAsbob: (AsbobTavsif) -> Unit, onBitim: (QobiqBitim.Kirish) -> Unit, onYop: () -> Unit, vm: QobiqUstViewModel = hiltViewModel()) {
+internal fun QobiqQidiruvSheet(joy: Workplace?, k: QobiqKorinish, onOch: (QobiqNishon) -> Unit, onYop: () -> Unit, vm: QobiqUstViewModel = hiltViewModel()) {
     val ctx = LocalContext.current
+    val til = ctx.til
     val obyektlar by vm.obyektlar.collectAsStateWithLifecycle()
     var soz by remember { mutableStateOf("") }
-    val natija = remember(soz, obyektlar) { QobiqQidiruv.qidir(soz, obyektlar, AsbobKatalog.asboblar, bitimKabinetlar = QobiqBitim.kabinetlar()) }
+    val bolimlar = remember(joy) { QobiqNav.rels(joy) }
+    val sozlamalar = remember(joy, bolimlar) { QobiqNav.menBolimlari() + if (bolimlar.any { it.kod == "kompaniya" }) QobiqKompaniya.bolimlar(joy, null) else emptyList() }
+    val natija = remember(soz, obyektlar, k, bolimlar, sozlamalar, til) {
+        QobiqQidiruvHamma.qidir(soz, obyektlar, k.asboblar, QobiqBitim.kabinetlar(), bolimlar, sozlamalar, tr = { SiteI18n.t(it, til) })
+    }
     val guruhlar = listOf(
+        QPalitraGuruh(stringResource(R.string.qn_pal_bolimlar), natija.bolimlar.map { QPalitraQator("b:${it.kod}", SiteI18n.t(it.nom, til)) }),
         QPalitraGuruh(stringResource(R.string.qu_pal_obyektlar), natija.obyektlar.map { (id, nom) -> QPalitraQator("o:$id", nom) }),
         QPalitraGuruh(stringResource(R.string.qu_pal_asboblar), natija.asboblar.map { QPalitraQator("a:${it.id}", ctx.asbobNomi(it), ctx.asbobTavsifi(it)) }),
-        QPalitraGuruh(SiteI18n.t(QobiqBitim.GURUH_NOMI, ctx.til), QobiqBitim.palitraQatorlari(natija.bitimlar) { SiteI18n.t(it, ctx.til) }.map { QPalitraQator(it.first, it.second) }),
+        QPalitraGuruh(SiteI18n.t(QobiqBitim.GURUH_NOMI, til), QobiqBitim.palitraQatorlari(natija.bitimlar) { SiteI18n.t(it, til) }.map { QPalitraQator(it.first, it.second) }),
+        QPalitraGuruh(stringResource(R.string.qn_pal_sozlamalar), natija.sozlamalar.map { QPalitraQator("s:${it.qatlam}:${it.kod}", SiteI18n.t(it.nom, til), it.izoh?.let { i -> SiteI18n.t(i, til) }) }),
     )
     QPalitra(
         stringResource(R.string.qu_pal_title), soz, { soz = it }, guruhlar,
         onTanla = { r ->
-            when {
-                r.kalit.startsWith("o:") -> r.kalit.removePrefix("o:").toLongOrNull()?.let(onObyekt)
-                r.kalit.startsWith("a:") -> AsbobKatalog.asboblar.firstOrNull { it.id == r.kalit.removePrefix("a:") }?.let(onAsbob)
-                r.kalit.startsWith(QobiqBitim.PALITRA_PREFIKS) -> QobiqBitim.kirish(r.kalit)?.let(onBitim)
+            val n: QobiqNishon? = when {
+                r.kalit.startsWith("b:") -> QobiqNishon.Bolim(r.kalit.removePrefix("b:"))
+                r.kalit.startsWith("o:") -> r.kalit.removePrefix("o:").toLongOrNull()?.let { QobiqNishon.Obyekt(it) }
+                r.kalit.startsWith("a:") -> k.asboblar.firstOrNull { it.id == r.kalit.removePrefix("a:") }?.let { QobiqNav.asbobNishoni(it, k.korinadi) }
+                r.kalit.startsWith("s:") -> r.kalit.removePrefix("s:").split(':').takeIf { it.size == 2 }?.let { QobiqNishon.Sozlama(it[0], it[1]) }
+                r.kalit.startsWith(QobiqBitim.PALITRA_PREFIKS) -> QobiqBitim.kirish(r.kalit)?.let { QobiqNishon.Bitim((it as? QobiqBitim.Kirish.Kabinet)?.kabinet?.kod) }
+                else -> null
             }
+            if (n != null && n != QobiqNishon.Yoq) onOch(n)
         },
         onYop = onYop, placeholder = stringResource(R.string.qu_search_hint), bosh = stringResource(R.string.qu_pal_bosh),
         yopText = stringResource(R.string.qu_pal_yop), boshHint = stringResource(R.string.qu_pal_hint),
     )
 }
 
-/** Language of the app (the site's i18n copy is keyed by the Uzbek text; unknown language = Uzbek). */
-private val Context.til: String get() = resources.configuration.locales[0].language
-
-/** Tool texts of the registry catalogue in the app language, from the site's own i18n copy (no second string table). */
-/** «Bitimlar» guruhi: birinchi band = native bitim ekrani (ro'yxat), 13 kabinet = shu ekran kabinet filtri bilan (sahifaning o'zi bitim ichidagi tab / tugma orqali imzolangan veb'da). */
+/** «Bitimlar» guruhi: birinchi band = native bitim ekrani (ro'yxat), 13 kabinet = shu ekran kabinet filtri bilan. */
 internal fun bitimGuruhi(til: String?): List<QAsbobGuruhi> = QobiqBitim.kabinetlar().takeIf { it.isNotEmpty() }?.let { royxat ->
     listOf(QAsbobGuruhi(
         SiteI18n.t(QobiqBitim.GURUH_NOMI, til),
@@ -239,112 +265,55 @@ internal fun bitimGuruhi(til: String?): List<QAsbobGuruhi> = QobiqBitim.kabinetl
     ))
 }.orEmpty()
 
-internal fun Context.asbobNomi(a: AsbobTavsif) = AsbobKatalog.nomi(a, til)
-internal fun Context.asbobTavsifi(a: AsbobTavsif) = AsbobKatalog.tavsifi(a, til)
-
-/** Bosh of the A shell: «Sizdan kutilmoqda» pinned on top, today's items below (chats are the «Suhbat» tab). */
-@Composable
-fun QobiqBosh(vm: QobiqUstViewModel = hiltViewModel(), bugun: @Composable () -> Unit) {
-    val ctx = LocalContext.current
-    val kut by vm.kut.collectAsStateWithLifecycle()
-    val holat by vm.kutHolat.collectAsStateWithLifecycle()
-    val kartalar = remember(kut) {
-        kut.map { k ->
-            QKutilmoqdaKarta(
-                "${k.manbaJadval}:${k.manbaId}", k.sarlavha, ctx.kutString("qu_kut_tur_${k.tur}", uz.anncorp.smeta.core.qobiq.Kutilmoqda.turNomi(k.tur)),
-                k.kimdan, k.muddat, k.kechikkan, k.oqilmagan, ctx.kutString("qu_kut_amal_${k.asosiyAmal}", k.asosiyAmal),
-            )
-        }
-    }
-    val matn = QKutilmoqdaMatn(
-        stringResource(R.string.qu_kut_sarlavha), stringResource(R.string.qu_kut_bosh), stringResource(R.string.qu_kut_oflayn), stringResource(R.string.qu_kut_xato),
-        stringResource(R.string.qu_kut_yangila), stringResource(R.string.qu_kut_kechikkan), stringResource(R.string.qu_kut_yangi),
-    )
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            QKutilmoqdaBlok(
-                kartalar, holat,
-                onOch = { q -> kut.firstOrNull { "${it.manbaJadval}:${it.manbaId}" == q.kalit }?.let { k -> vm.ochVeb(k.sahifa, SuhbatYol.ROYXAT_VEB) { ctx.brauzerdaOch(it) } } },
-                onYangila = vm::yangila, matn = matn,
-            )
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) { bugun() }
-    }
-}
-
-private fun Context.kutString(key: String, fallback: String): String {
-    val n = resources.getIdentifier(key, "string", packageName)
-    return if (n != 0) getString(n) else fallback
-}
+private const val MODUL_PREFIKS = "m:"
 
 /**
- * Asboblar of the A shell: six groups of the A catalogue. A tool with an own screen AND an allowed module opens natively; a module the role cannot open is
- * not drawn (no greyed tiles); a tool without a module opens the site page signed in («Veb»); not built yet = «Keyin»; AI tools open Jarvis.
+ * Asboblar: reestr katalogining olti guruhi (sayt bilan bir xil nom va tartib) + «Bitimlar». O'z ekrani bor va rolga ochiq asbob native ochiladi,
+ * qolgani — sayt sahifasi QOBIQ ICHIDA («Veb» belgisi bilan); hali qurilmagani «Keyin»; AI asboblari Jarvisni ochadi. Rol ocha olmaydigan modul chizilmaydi.
+ * Oxirida «Boshqa»: katalogda asbobi yo'q, lekin ilovada ekrani bor modullar ([boshqaModullar]) — hech bir ekran yo'qolmaydi.
  */
 @Composable
-fun QobiqAsboblarA(onNative: (NativeTarget) -> Unit, onJarvis: () -> Unit, onBitim: (QobiqBitim.Kirish) -> Unit, query: String = "", hub: HubViewModel = hiltViewModel(), vm: QobiqUstViewModel = hiltViewModel()) {
+internal fun QobiqAsboblarA(k: QobiqKorinish, onOch: (QobiqNishon) -> Unit, onModul: (ModuleDef) -> Unit) {
     val ctx = LocalContext.current
-    val ui by hub.state.collectAsStateWithLifecycle()
-    val granted = remember(ui.workspace) { ui.workspace?.grantedModules().orEmpty() }
-    val visible = remember(ui.permissions, ui.offModules, granted) { ModuleCatalog.visible(ui.permissions, ui.offModules, granted) }
-    val korinadi = remember(visible) { visible.filter { it.target != null }.map { it.code }.toSet() }
-    val katalog = remember { ModuleCatalog.all.map { it.code }.toSet() }
-    val tools = remember(korinadi) { AsbobKatalog.asboblar.filter { AsbobKatalog.androidKorinadimi(it, katalog, korinadi) } }
-    val groups = remember(tools) {
-        AsbobKatalog.guruhlab(tools).map { (g, list) ->
+    val til = ctx.til
+    val boshqa = remember(k) { boshqaModullar(k.visible, k.asboblar.mapNotNull { it.androidModul }.toSet()) }
+    val boshqaNom = stringResource(R.string.qobiq_g_boshqa)
+    val groups = remember(k, til, boshqa) {
+        AsbobKatalog.guruhlab(k.asboblar).map { (g, list) ->
             QAsbobGuruhi(
-                AsbobKatalog.guruhNomi(g, ctx.til),
-                list.map { a -> QAsbob(a.id, ctx.asbobNomi(a), a.ilovaId, AsbobKatalog.yol(a, mavjudModul = korinadi) == AsbobKatalog.Yol.NATIV || a.ai, ctx.asbobTavsifi(a), a.keyin, a.ikon) },
+                AsbobKatalog.guruhNomi(g, til),
+                list.map { a -> QAsbob(a.id, ctx.asbobNomi(a), a.ilovaId, AsbobKatalog.yol(a, mavjudModul = k.korinadi) == AsbobKatalog.Yol.NATIV || a.ai, ctx.asbobTavsifi(a), a.keyin, a.ikon) },
                 g.ikon, g.rang,
             )
-        } + bitimGuruhi(ctx.til)
-    }
-    fun open(a: AsbobTavsif) {
-        when (AsbobKatalog.yol(a, mavjudModul = korinadi)) {
-            AsbobKatalog.Yol.NATIV -> visible.firstOrNull { it.code == a.androidModul }?.target?.let(onNative)
-            AsbobKatalog.Yol.VEB -> a.veb?.let { k -> vm.ochVeb("/admin/$k", "/q/a/$k") { ctx.brauzerdaOch(it) } }
-            AsbobKatalog.Yol.AI -> onJarvis()
-            AsbobKatalog.Yol.KEYIN -> Unit
-        }
+        } + bitimGuruhi(til) +
+            (if (boshqa.isEmpty()) emptyList() else listOf(QAsbobGuruhi(boshqaNom, boshqa.map { QAsbob(MODUL_PREFIKS + it.code, ctx.getString(it.title), null, true) }, "Box", "dim")))
     }
     Box(Modifier.fillMaxSize().padding(Q.layout.gutter)) {
         QAsboblar(
             groups, { q ->
-                val bitim = if (q.kalit.startsWith(QobiqBitim.PREFIKS)) QobiqBitim.kirish(q.kalit) else null
-                if (bitim != null) onBitim(bitim)
-                else AsbobKatalog.asboblar.firstOrNull { it.id == q.kalit }?.let(::open)
+                when {
+                    q.kalit.startsWith(MODUL_PREFIKS) -> boshqa.firstOrNull { it.code == q.kalit.removePrefix(MODUL_PREFIKS) }?.let(onModul)
+                    q.kalit.startsWith(QobiqBitim.PREFIKS) -> QobiqBitim.kirish(q.kalit)?.let { onOch(QobiqNishon.Bitim((it as? QobiqBitim.Kirish.Kabinet)?.kabinet?.kod)) }
+                    else -> k.asboblar.firstOrNull { it.id == q.kalit }?.let { onOch(QobiqNav.asbobNishoni(it, k.korinadi)) }
+                }
             },
             webLabel = stringResource(R.string.qu_asb_veb), keyinLabel = stringResource(R.string.qu_asb_keyin), searchHint = stringResource(R.string.qu_asb_qidir), emptyText = stringResource(R.string.qu_asb_yoq),
-            initialQuery = query,
         )
     }
 }
 
-/** «AI» tab: the Jarvis assistant and the AI workers of the catalogue; every card opens Jarvis (the AI workers run through it). */
+/** «AI» bo'limi (saytdagidek): tepada «QURAI AI» qatori, ostida katalogdagi AI ishchilar; har biri Jarvisni ochadi (AI ishchilar u orqali ishlaydi). */
 @Composable
 fun QobiqAiTab(onJarvis: () -> Unit) {
     val ctx = LocalContext.current
     val ai = remember { AsbobKatalog.asboblar.filter { it.ai } }
-    Column(Modifier.fillMaxSize().padding(Q.layout.gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.qu_rail_ai), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
-        QCard(Modifier.fillMaxWidth(), onClick = onJarvis) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                androidx.compose.material3.Icon(QIcons.Sparkles, null, Modifier.size(22.dp), tint = Q.colors.accentText)
-                Text("Jarvis", style = MaterialTheme.typography.titleMedium, color = Q.colors.text)
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        ai.forEach { a ->
-            QCard(Modifier.fillMaxWidth(), onClick = onJarvis) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    androidx.compose.material3.Icon(QIcons.Bot, null, Modifier.size(22.dp), tint = Q.colors.accentText)
-                    Column(Modifier.weight(1f)) {
-                        Text(ctx.asbobNomi(a), style = MaterialTheme.typography.bodyMedium, color = Q.colors.text)
-                        Text(ctx.asbobTavsifi(a), style = MaterialTheme.typography.bodySmall, color = Q.colors.textMute)
-                    }
-                }
-            }
-        }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        QTepaQatorUi(QTepaQator("ai", SiteI18n.t("QURAI AI", ctx.til), QIcons.Sparkles), onClick = onJarvis)
+        if (ai.isNotEmpty()) Text(
+            SiteI18n.t("AI ishchilar", ctx.til), style = Q.type.labelLarge, color = Q.colors.textDim,
+            modifier = Modifier.padding(start = Q.layout.gutter, end = Q.layout.gutter, top = 12.dp, bottom = 4.dp),
+        )
+        ai.forEach { a -> QMenQatorUi(QMenQator(a.id, ctx.asbobNomi(a), ctx.asbobTavsifi(a), QIcons.Bot), onClick = onJarvis) }
     }
 }
 

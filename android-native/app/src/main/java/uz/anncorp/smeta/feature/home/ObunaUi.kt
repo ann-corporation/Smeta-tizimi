@@ -50,6 +50,7 @@ fun ObunaHalqa(vm: QobiqUstViewModel, kompaniyaId: Long?, onEkran: () -> Unit) {
     val h by vm.obuna.collectAsStateWithLifecycle()
     val holat = h ?: return
     val scope = rememberCoroutineScope()
+    val vebOch = uz.anncorp.smeta.feature.web.LocalVebOch.current
     var ochiq by remember { mutableStateOf(false) }
     var ortiqcha by remember(holat) { mutableStateOf(holat.obuna?.ortiqchaRuxsat == true) }
     var band by remember { mutableStateOf(false) }
@@ -72,7 +73,7 @@ fun ObunaHalqa(vm: QobiqUstViewModel, kompaniyaId: Long?, onEkran: () -> Unit) {
                     band = false
                 }
             },
-            onTokenSotib = { ochiq = false; vm.ochVeb("/admin/tokenlar", "/q/a/tokenlar") { ctx.brauzerdaOch(it) } },
+            onTokenSotib = { ochiq = false; vebOch("/admin/tokenlar", t(ObunaMatn.TOKEN_SOTIB)) },
             onRejaOzgartir = { ochiq = false; onEkran() },
             onYop = { ochiq = false },
             matn = QObunaPopoverMatn(t(ObunaMatn.ORTIQCHA), t(ObunaMatn.TOKEN_SOTIB), t(ObunaMatn.REJA_OZGARTIR), t(ObunaMatn.YOPISH), t(ObunaMatn.OBUNA_YOQ)),
