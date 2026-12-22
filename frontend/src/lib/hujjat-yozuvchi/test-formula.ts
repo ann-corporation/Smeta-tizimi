@@ -12,7 +12,7 @@ const colN = (c: string) => c.split('').reduce((n, ch) => n * 26 + ch.charCodeAt
 
 function tokenla(f: string): Tok[] {
   const out: Tok[] = [];
-  const re = /\s*(?:("(?:[^"]|"")*")|((?:'[^']+'!)?\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)|([A-Z][A-Z0-9.]*)(?=\()|(\d+(?:\.\d+)?(?:E[+-]?\d+)?)|(<>|<=|>=|[-+*/(),=<>]))/gy;
+  const re = /\s*(?:("(?:[^"]|"")*")|((?:'[^']+'!)?(?:\$?[A-Z]{1,3}:\$?[A-Z]{1,3}(?![\d(])|\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?))|([A-Z][A-Z0-9.]*)(?=\()|(\d+(?:\.\d+)?(?:E[+-]?\d+)?)|(<>|<=|>=|[-+*/(),=<>]))/gy;
   let m: RegExpExecArray | null;
   let pos = 0;
   while (pos < f.length && (m = re.exec(f))) {
@@ -30,7 +30,9 @@ function tokenla(f: string): Tok[] {
 export type FormulaNatija = { soni: number; xato: string[]; farq: string[] };
 
 /** Barcha formulalarni qayta hisoblaydi; xato (parse/#DIV) va keshdan farq (>0.005) ro'yxati qaytadi. */
-export function formulalarniQaytaHisobla(bytes: Uint8Array): FormulaNatija {
+/** `chegara` — keshdan ruxsat etilgan farq (sukut 0.005). Qat'iy tekshiruv (`1e-6`): Excel qayta hisoblaganda ham tizim qiymati chiqadi. */
+export function formulalarniQaytaHisobla(bytes: Uint8Array, o: { chegara?: number } = {}): FormulaNatija {
+  const chegara = o.chegara ?? 0.005;
   const t = hujjatTekshir(bytes);
   const sheets = new Map<string, Map<string, { f: string | null; v: Val }>>();
   for (const v of t.varaqlar) {
@@ -62,6 +64,19 @@ export function formulalarniQaytaHisobla(bytes: Uint8Array): FormulaNatija {
     return r;
   };
   const rangeCells = (sh0: string, s: string): Array<[string, string]> => {
+    const ust = /^(?:'([^']+)'!)?\$?([A-Z]{1,3}):\$?([A-Z]{1,3})$/.exec(s);
+    if (ust) {
+      // Butun ustun (I:I): varaqdagi mavjud kataklar, qator tartibida.
+      const sh = ust[1] ?? sh0; const a = colN(ust[2]), b = colN(ust[3]);
+      // Butun-ustun diapazonlari bir xil uzunlikda (1..varaqning oxirgi qatori) — SUMIFS juftlari tekislanadi.
+      const maxR = Math.max(0, ...[...(sheets.get(sh)?.keys() ?? [])].map((r) => Number(/\d+$/.exec(r)?.[0] ?? 0)));
+      const out: Array<[string, string]> = [];
+      for (let r = 1; r <= maxR; r++) for (let c = Math.min(a, b); c <= Math.max(a, b); c++) {
+        let n = c, col = ''; while (n > 0) { const k = (n - 1) % 26; col = String.fromCharCode(65 + k) + col; n = Math.floor((n - 1) / 26); }
+        out.push([sh, `${col}${r}`]);
+      }
+      return out;
+    }
     const mm = /^(?:'([^']+)'!)?\$?([A-Z]{1,3})\$?(\d+)(?::\$?([A-Z]{1,3})\$?(\d+))?$/.exec(s)!;
     const sh = mm[1] ?? sh0;
     const c1 = colN(mm[2]), r1 = Number(mm[3]), c2 = mm[4] ? colN(mm[4]) : c1, r2 = mm[5] ? Number(mm[5]) : r1;
@@ -124,7 +139,18 @@ export function formulalarniQaytaHisobla(bytes: Uint8Array): FormulaNatija {
         if (!(peek().t === 'op' && peek().s === ')')) { args.push(expr()); while (peek().t === 'op' && peek().s === ',') { i++; args.push(expr()); } }
         i++; // )
         const vals = (a: Node): Val[] => { const x = a(); return Array.isArray(x) ? x.map(([s, r]) => qiymat(s, r)) : [x]; };
-        const crit = (c: Val) => (x: Val) => (typeof c === 'number' ? typeof x === 'number' && Math.abs(x - c) < 1e-9 : String(x ?? '') === String(c ?? ''));
+        const crit = (c: Val) => {
+          const m = typeof c === 'string' ? /^(<=|>=|<>|<|>|=)(.*)$/.exec(c) : null;
+          if (m) {
+            const [, op, s] = m; const n = Number(s); const isN = s !== '' && !Number.isNaN(n);
+            return (x: Val) => {
+              if (isN && typeof x === 'number') return op === '<=' ? x <= n : op === '>=' ? x >= n : op === '<' ? x < n : op === '>' ? x > n : op === '<>' ? x !== n : x === n;
+              // Excel matn mezoni katta-kichik harfni farqlamaydi.
+              const xs = String(x ?? '').toLowerCase(), sl = s.toLowerCase(); return op === '<>' ? xs !== sl : op === '=' ? xs === sl : false;
+            };
+          }
+          return (x: Val) => (typeof c === 'number' ? (typeof x === 'number' && Math.abs(x - c) < 1e-9) || (typeof x === 'string' && x !== '' && Number(x) === c) : String(x ?? '').toLowerCase() === String(c ?? '').toLowerCase());
+        };
         switch (o.s) {
           case 'SUM': return () => args.reduce((s, a) => s + vals(a).reduce<number>((t2, x) => t2 + (typeof x === 'number' ? x : 0), 0), 0);
           case 'ROUND': return () => { const n = num(val(args[0]())), d = num(val(args[1]())); const k = 10 ** d; return Math.round((n + Math.sign(n) * 1e-12) * k) / k; };
@@ -133,6 +159,11 @@ export function formulalarniQaytaHisobla(bytes: Uint8Array): FormulaNatija {
           case 'AND': return () => (args.every((a) => { const x = val(a()); return typeof x === 'number' ? x !== 0 : false; }) ? 1 : 0);
           case 'SUMIF': return () => { const r = vals(args[0]), c = crit(val(args[1]())), s = args[2] ? vals(args[2]) : r; return r.reduce<number>((t2, x, k) => t2 + (c(x) && typeof s[k] === 'number' ? (s[k] as number) : 0), 0); };
           case 'SUMIFS': return () => { const s = vals(args[0]); const pairs: Array<[Val[], (x: Val) => boolean]> = []; for (let k = 1; k + 1 < args.length; k += 2) pairs.push([vals(args[k]), crit(val(args[k + 1]()))]); return s.reduce<number>((t2, x, k) => t2 + (pairs.every(([r, c]) => c(r[k])) && typeof x === 'number' ? x : 0), 0); };
+          case 'MAX': return () => Math.max(...args.flatMap((a) => vals(a).filter((x): x is number => typeof x === 'number')));
+          case 'MIN': return () => Math.min(...args.flatMap((a) => vals(a).filter((x): x is number => typeof x === 'number')));
+          case 'N': return () => { const x = val(args[0]()); return typeof x === 'number' ? x : 0; };
+          case 'ISNUMBER': return () => (typeof val(args[0]()) === 'number' ? 1 : 0);
+          case 'ABS': return () => Math.abs(num(val(args[0]())));
           default: throw new Error(`FUNKSIYA_YOQ ${o.s}`);
         }
       }
@@ -152,7 +183,7 @@ export function formulalarniQaytaHisobla(bytes: Uint8Array): FormulaNatija {
         const a = typeof x === 'number' ? x : x === '' || x == null ? 0 : Number(x);
         const b = typeof c.v === 'number' ? c.v : c.v === '' || c.v == null ? 0 : Number(c.v);
         const ikkisiMatn = (typeof x === 'string' && x !== '' && Number.isNaN(Number(x))) || (typeof c.v === 'string' && c.v !== '' && Number.isNaN(Number(c.v)));
-        if (ikkisiMatn ? String(x) !== String(c.v) : Math.abs(a - b) > 0.005) natija.farq.push(`${sh}!${ref}: formula=${String(x)} kesh=${String(c.v)} f=${c.f}`);
+        if (ikkisiMatn ? String(x) !== String(c.v) : Math.abs(a - b) > chegara) natija.farq.push(`${sh}!${ref}: formula=${String(x)} kesh=${String(c.v)} f=${c.f}`);
       } catch (e) { natija.xato.push(`${sh}!${ref}: ${e instanceof Error ? e.message : String(e)} f=${c.f}`); }
     }
   }

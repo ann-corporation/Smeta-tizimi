@@ -20,6 +20,9 @@ import { toast } from '../../umumiy/ui/Toast';
 import { M29Chiqim } from './M29Chiqim';
 import { M29Solishtiruv } from '../../components/m29/M29Solishtiruv';
 import { MaterialNavbat, ObyektMaterial } from './M29Zanjir';
+import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
+import { AiSon } from '../../umumiy/ui/AiKorsatkich';
 
 /**
  * М-29 — материалы: расход по норме ↔ фактически (egasi 2026-09-28; Firuza ko'rinishi 2026-10-25).
@@ -90,6 +93,8 @@ function Sessiya({ companyId }: { companyId: number }) {
   const oid = Number(objectId);
   const oyNomi = (o: string) => davrNomi(o, tilLocale()) || o;
   const boshObyekt = !!objectId && !busy && !xato && !!kirish && !oylar.length;
+  /* AI sahifa konteksti: tanlangan davr va «ochiq spisaniya bor» belgisi (sahifa allaqachon bilgan holat). */
+  useSahifaKontekst(sahifaHolati({ kalit: 'm29', kompaniyaId: companyId, davr: davr || null, belgilar: { m29_qoralama: zanjir.ochiqSpisaniya } }));
 
   return (
     <>{korinish.oyna}<Sahifa
@@ -115,8 +120,9 @@ function Sessiya({ companyId }: { companyId: number }) {
               {oylar.map((o) => <option key={o} value={o}>{oyNomi(o)}</option>)}
             </select>
           </label>
-          <div className="flex items-end">
+          <div className="flex flex-wrap items-end gap-2">
             <button type="button" className="fz-btn fz-btn--ghost" disabled={!objectId || busy} onClick={() => void yukla(oid)}><RefreshCw className={busy ? 'animate-spin' : ''} /> {t('Yangilash')}</button>
+            {natija && <AiSon kalit="m29_holat" nom="M-29 holati" className="fz-chip">{t('{n} ta material', { n: natija.guruhlar.reduce((s, g) => s + g.materiallar.length, 0) })}</AiSon>}
           </div>
         </section>
 

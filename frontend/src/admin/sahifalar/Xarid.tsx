@@ -10,6 +10,8 @@ import { t2ToliqOqi } from '../../api/t2-toliq-oqish';
 import { usePTOWorkspace } from '../../umumiy/kontekst/PTOWorkspaceContext';
 import { boshObyekt, materialVariantlari, oxirgiObyektOl, oxirgiObyektSaqla, skladTanla, type HolatMat, type MaterialVariant, type ObyektManba } from '../../lib/xarid-avto';
 import { sbSkladlarOl } from '../../api/t2-resurs';
+import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
+import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { HujjatdanToldirish } from '../../components/ombor/HujjatdanToldirish';
 import { OmborHujjatTugma } from '../../components/ombor/OmborHujjatTugma';
 import { buyurtmaModeli, zayavkaModeli } from '../../lib/ombor-hujjat/model';
@@ -66,6 +68,9 @@ export default function Xarid() {
     try { const r = await fn(); const b = natijaXabar(r, ok); if (b) await yukla(); return b; }
     finally { setBand(false); }
   };
+
+  /* AI sahifa konteksti: faqat «material so'rovi formasi ochiq» filtri. Xarid navbati uchun AI o'quvchisi yo'q — son belgilanmaydi, noma'lum qoladi. */
+  useSahifaKontekst(sahifaHolati({ kalit: 'xarid', kompaniyaId: kid, filtr: { forma_ochiq: yangi } }));
 
   if (kid == null) return <div className="p-4 text-[13px] text-text-dim">{t('Avval kompaniyani tanlang.')}</div>;
 

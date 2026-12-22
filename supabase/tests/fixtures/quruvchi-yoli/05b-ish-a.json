@@ -1,0 +1,67 @@
+{
+  "rpc": "t2_ish_abc_saqla_v1",
+  "args": {
+    "p_actor_id": 4,
+    "p_kompaniya_id": 3,
+    "p_obyekt_id": 2,
+    "p_command": "additional",
+    "p_ota_qator_id": 14,
+    "p_almashtirilayotgan_qator_id": null,
+    "p_ish": {
+      "__j": {
+        "nom": "Beton quyish",
+        "birlik": "m3",
+        "hajm": 10,
+        "kod": "S-A"
+      }
+    },
+    "p_resurslar": {
+      "__j": [
+        {
+          "nom": "Beton M300",
+          "birlik": "m3",
+          "norma": 1.02,
+          "kat": "МАТ",
+          "narx": 500000
+        },
+        {
+          "nom": "Armatura A500",
+          "birlik": "t",
+          "norma": 0.1,
+          "kat": "МАТ",
+          "narx": 12000000
+        },
+        {
+          "nom": "Ishchi",
+          "birlik": "soat",
+          "norma": 5,
+          "kat": "ЧЕЛ",
+          "narx": 10000
+        },
+        {
+          "nom": "Qoplama",
+          "birlik": "m2",
+          "norma": 2,
+          "kat": "МАТ"
+        }
+      ]
+    },
+    "p_fakt_hajm": null,
+    "p_sana": null,
+    "p_sabab": "sinov smeta",
+    "p_operation_id": "00000000-0000-4000-8000-650600000021",
+    "p_kutilgan_versiya": 1
+  },
+  "v": {
+    "ok": true,
+    "bolim_id": 14,
+    "qator_id": 15,
+    "change_id": 1,
+    "resurs_ids": [
+      16,
+      17,
+      18,
+      19
+    ]
+  }
+}

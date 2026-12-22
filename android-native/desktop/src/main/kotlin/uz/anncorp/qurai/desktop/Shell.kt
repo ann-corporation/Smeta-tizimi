@@ -244,7 +244,7 @@ fun MainScreen(
     val qoshish = remember { QobiqNav.qoshish(Mod.ids, p = WIN) }
     val tezAmallar = remember { QobiqBoshTarkib.tezAmallar(Mod.ids, WIN) }
     // «Boshqa» of Asboblar: the same derived rule as Android (own screens − catalogue tools − the shell's own places), named from the registry.
-    val boshqa = remember { QobiqNav.boshqa(Mod.entries.map { it.id }, WIN).map { id -> id to st(QobiqIlova.reestr.asbobNomi(QobiqIlova.ILOVA_ID.entries.firstOrNull { it.value == id }?.key ?: id)) } }
+    val boshqa = remember { QobiqNav.boshqa(Mod.entries.map { it.id }, WIN).map { id -> id to st(QobiqIlova.ekranNomi(id) ?: id) } }
 
     fun eslab(tur: String, kalit: String, nom: String) { oxirgi = QobiqXotira.oxirgiYoz(p?.companyId, QobiqBoshTarkib.Oxirgi(tur, kalit, nom)) }
     fun bolimga(kod: String) { oyna = null; bolim = QobiqNav.bolim(kod, kontekst, WIN); if (bolim == "ai") focusTick++ }
@@ -260,7 +260,7 @@ fun MainScreen(
             Mod.Objects -> { bolimga("bosh"); boshOyna = BoshOyna.Barcha }
             Mod.Notif -> { bolimga("men"); menBolim = "bildirish" }
             Mod.Settings -> bolimga("men")
-            else -> { bolim = QobiqNav.bolim("asboblar", kontekst, WIN); oyna = Oyna.Asbob(m, nom ?: st(QobiqIlova.reestr.asbobNomi(QobiqIlova.ILOVA_ID.entries.firstOrNull { it.value == id }?.key ?: id))) }
+            else -> { bolim = QobiqNav.bolim("asboblar", kontekst, WIN); oyna = Oyna.Asbob(m, nom ?: st(QobiqIlova.ekranNomi(id) ?: id)) }
         }
     }
     fun openBitim(kabinet: String?) { bolim = QobiqNav.bolim("suhbat", kontekst, WIN); oyna = Oyna.Bitim(kabinet) }
@@ -279,7 +279,7 @@ fun MainScreen(
         }
     }
     /** A page key of the registry (a quick action, a balance, a link): own screen or the site page in the content area. */
-    fun openSahifa(kalit: String) = openNishon(QobiqNav.hal(kalit, Mod.ids, p = WIN), st(QobiqIlova.reestr.asbobNomi(kalit)))
+    fun openSahifa(kalit: String) = openNishon(QobiqNav.hal(kalit, Mod.ids, p = WIN), st(QobiqIlova.reestr.sahifaNomi(kalit) ?: QobiqNav.asbob(kalit)?.nom ?: kalit))
     fun openAsbob(a: AsbobTavsif) {
         val n = QobiqNav.asbobNishoni(a, Mod.ids, WIN)
         if (n != QobiqNishon.Yoq) eslab(QobiqBoshTarkib.ASBOB, a.id, a.nom)
@@ -291,6 +291,12 @@ fun MainScreen(
     fun yangiChat() { oyna = Oyna.Veb(QobiqNishon.Veb(SuhbatYol.YANGI_BILET, st("Yangi suhbat")), st("Yangi suhbat")) }
 
     DisposableEffect(Unit) { ModNav.go = { id -> runCatching { openMod(id) } }; onDispose { ModNav.go = null } }
+    // Every «open on the site» of the app (kabinet, Kompaniya, Xodim, token, Bitim buttons) opens the page INSIDE the shell (IchkiVeb), not the browser.
+    DisposableEffect(Unit) {
+        IchkiVebNav.och = { yol, nom -> val n = QobiqNav.hal(yol, emptySet(), aniq = true, p = WIN) as? QobiqNishon.Veb; openNishon(QobiqNishon.Veb(yol, nom ?: n?.nom ?: "QURAI"), st(nom ?: n?.nom ?: "QURAI")) }
+        onDispose { IchkiVebNav.och = null }
+    }
+    androidx.compose.runtime.SideEffect { IchkiVebNav.kompaniyaId = p?.companyId }
     LaunchedEffect(Unit) { startMod?.let { id -> if (id in Mod.ids) openMod(id) }; startSahifa?.let { k -> if (k in QobiqIlova.barchaKalitlar()) openSahifa(k) } }
     DisposableEffect(kontekst) {
         Shortcuts.handler = h@{ e ->
@@ -377,6 +383,7 @@ fun MainScreen(
         if (navbatOpen) OfflineNavbatDialog(sv.offline) { navbatOpen = false }
         if (scopeOpen) QDialog(I18n.s("ier_context", "Kontekst"), { scopeOpen = false }, dismissText = I18n.s("ier_d_close", "Yopish")) { ScopeBody(leaves, hier, scope, ::applyScope) }
         Column(Modifier.fillMaxSize()) {
+            YangilanishQatori(sv.demo)
             objects?.Banner()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val o = oyna) {

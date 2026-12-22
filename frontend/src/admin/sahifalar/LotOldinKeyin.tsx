@@ -13,21 +13,21 @@ export function LotOldinKeyin({ lot, yop }: { lot: LotYuk; yop: () => void }) {
   const farq = ayirma2(lot.joriy, lot.eski);
   return (
     <section className="karta p-3 space-y-2" aria-label={t('Lot: oldin va keyin')} data-testid="lot-oldin-keyin">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-[13px] font-semibold">{t('Lot: oldin va keyin')} — {lot.nom}</h4>
         <button type="button" className="tugma" onClick={yop}>{t('Yopish')}</button>
       </div>
-      <table className="w-full text-[12px]">
+      <table className="w-full text-[12px] fz-table--karta">
         <thead className="bg-surface-2 text-text-mute"><tr>
           <th className="px-2 py-1 text-right">{t('Oldin (eski versiya)')}</th><th className="px-2 text-right">{t('Keyin (joriy smeta)')}</th>
           <th className="px-2 text-right">{t('Farq (keyin − oldin)')}</th><th className="px-2 text-right">{t('Kesilgan jami')}</th><th className="px-2 text-right">{t('Oshgan jami')}</th>
         </tr></thead>
         <tbody><tr>
-          <td className="px-2 py-1 text-right tabular-nums" data-testid="lot-oldin"><FmtN val={lot.eski} /></td>
-          <td className="px-2 text-right tabular-nums" data-testid="lot-keyin"><FmtN val={lot.joriy} /></td>
-          <td className={`px-2 text-right tabular-nums ${(farq ?? 0) < 0 ? 'text-danger' : (farq ?? 0) > 0 ? 'text-success' : ''}`} data-testid="lot-farq"><FmtN val={farq} /></td>
-          <td className="px-2 text-right tabular-nums text-danger"><FmtN val={lot.kesilgan} /></td>
-          <td className="px-2 text-right tabular-nums text-success"><FmtN val={lot.oshgan} /></td>
+          <td data-label={t('Oldin (eski versiya)')} className="px-2 py-1 text-right tabular-nums" data-testid="lot-oldin"><FmtN val={lot.eski} /></td>
+          <td data-label={t('Keyin (joriy smeta)')} className="px-2 text-right tabular-nums" data-testid="lot-keyin"><FmtN val={lot.joriy} /></td>
+          <td data-label={t('Farq (keyin − oldin)')} className={`px-2 text-right tabular-nums ${(farq ?? 0) < 0 ? 'text-danger' : (farq ?? 0) > 0 ? 'text-success' : ''}`} data-testid="lot-farq"><FmtN val={farq} /></td>
+          <td data-label={t('Kesilgan jami')} className="px-2 text-right tabular-nums text-danger"><FmtN val={lot.kesilgan} /></td>
+          <td data-label={t('Oshgan jami')} className="px-2 text-right tabular-nums text-success"><FmtN val={lot.oshgan} /></td>
         </tr></tbody>
       </table>
       <p className="text-[12px]" data-testid="lot-soni">

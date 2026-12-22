@@ -1,0 +1,21 @@
+{
+  "rpc": "TABLE t2_akt+t2_akt_qator (mijoz o'qiydi)",
+  "rows": [
+    {
+      "id": 1,
+      "oy": "2026-11-01T00:00:00.000Z",
+      "sana": "2026-11-10T00:00:00.000Z",
+      "qator_id": 15,
+      "hajm": "6",
+      "summa": null
+    },
+    {
+      "id": 2,
+      "oy": "2026-11-01T00:00:00.000Z",
+      "sana": "2026-11-20T00:00:00.000Z",
+      "qator_id": 20,
+      "hajm": "12",
+      "summa": null
+    }
+  ]
+}

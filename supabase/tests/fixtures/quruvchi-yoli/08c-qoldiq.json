@@ -1,0 +1,37 @@
+{
+  "rpc": "t2_ombor_qoldiq_v2",
+  "args": {
+    "p_actor_id": 4,
+    "p_kompaniya_id": 3,
+    "p_sklad_id": 1,
+    "p_filtr": {
+      "__j": {}
+    },
+    "p_limit": 50,
+    "p_offset": 0
+  },
+  "v": {
+    "ok": true,
+    "jami": 1,
+    "limit": 50,
+    "offset": 0,
+    "turlar": [
+      "mat"
+    ],
+    "qatorlar": [
+      {
+        "tur": "mat",
+        "ball": 1,
+        "nomi": "Beton M300",
+        "kalit": "beton m 300",
+        "kirim": 10.2,
+        "chiqim": 6,
+        "qoldiq": 4.2,
+        "birligi": "m3",
+        "harakatlar": 2,
+        "oxirgi_sana": "2026-11-10",
+        "variantlar_soni": 2
+      }
+    ]
+  }
+}
