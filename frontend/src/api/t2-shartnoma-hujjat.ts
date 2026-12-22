@@ -8,6 +8,7 @@
 import { vaqtliOqish } from './vaqtli-fetch';
 import { yangiOperationId, yozAmali, type AktNatija } from './supabase';
 import { hujjatYukla } from './t2-hujjat-canonical';
+import { birlash } from './birlash';
 import { hujjatKodi, hujjatShartnomaTuri } from '../lib/hujjat-katalog/turlar';
 
 export type ShartnomaHujjatTur = 'asosiy' | 'ds' | 'ilova' | 'boshqa';
@@ -24,7 +25,11 @@ export type ShartnomaHujjatlar = {
   ds: ShartnomaDs[]; hujjatlar: ShartnomaFayl[]; boglanmagan: BoglanmaganFayl[];
 };
 
-export async function shartnomaHujjatlarOl(kompaniyaId: number, shartnomaId: number): Promise<{ ok: true; natija: ShartnomaHujjatlar } | { ok: false; error: string }> {
+/** Bir vaqtda uchib turgan aynan shu so'rovni birlashtiradi (shartnoma kartasi va asl hujjatlar bo'limi bitta so'rov oladi). */
+export function shartnomaHujjatlarOl(kompaniyaId: number, shartnomaId: number): Promise<{ ok: true; natija: ShartnomaHujjatlar } | { ok: false; error: string }> {
+  return birlash('shartnoma-hujjat:' + kompaniyaId + ':' + shartnomaId, () => shartnomaHujjatlarOlYakka(kompaniyaId, shartnomaId));
+}
+async function shartnomaHujjatlarOlYakka(kompaniyaId: number, shartnomaId: number): Promise<{ ok: true; natija: ShartnomaHujjatlar } | { ok: false; error: string }> {
   try {
     const r = await vaqtliOqish('/api/sb', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
