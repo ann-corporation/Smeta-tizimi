@@ -201,6 +201,15 @@
         "ikonka": "FileStack",
         "sahifalar": [
           {
+            "yol": "/admin/begona-smeta",
+            "ilova": "pto",
+            "nom": "Begona smetani tekshirish",
+            "ruxsat": [
+              "control.company.read",
+              "smeta.write"
+            ]
+          },
+          {
             "yol": "/admin/loyiha-smeta",
             "ilova": "pto",
             "nom": "Loyiha ↔ Smeta ↔ Fakt",

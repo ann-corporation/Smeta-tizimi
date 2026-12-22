@@ -71,6 +71,7 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 | /admin/grafik | ❌ | ❌ | ❌ | — | ❌ → ❌ | haftalik grafik kartasi (PR 4) |
 | /admin/smeta-studio | ❌ | ❌ | ❌ | — | ❌ → ❌ | Jarvis orqali smeta so'rovi (Codex PR-4 konteksti) |
 | /admin/holat | ❌ | — | — | — | ❌ → qisman | karta + bo'limlar summalari (shu PR); LRV tafsiloti keyin |
+| /admin/begona-smeta | ❌ | ❌ | — | — | ❌ → ❌ | Excel fayl brauzerda o'qiladi; botga kerak emas |
 | /admin/loyiha-smeta | ❌ | ❌ | — | — | ❌ → ❌ | Jarvis orqali (PR 4) |
 | /admin/smeta-narxlash | ❌ | ❌ | — | — | ❌ → ❌ | «narx tuzat» Jarvis vositasi + preview (PR 4) |
 | /admin/narx-dalil | ❌ | ❌ | ❌ | — | ❌ → ❌ | hujjat sifatida (PR 5) |
@@ -153,9 +154,9 @@ Ustunlar: **O'** o'qish · **Y** yozish · **H** hujjat/fayl · **B** bildirishn
 
 | | ✅ | qisman | ❌ |
 |---|---|---|---|
-| PR 1 gacha | 1 | 14 | 71 |
-| PR 1 dan keyin | 1 | 18 | 66 |
-| PR 2 dan keyin | 3 | 18 | 65 |
+| PR 1 gacha | 1 | 14 | 72 |
+| PR 1 dan keyin | 1 | 18 | 67 |
+| PR 2 dan keyin | 3 | 18 | 66 |
 
 PR 2: `/admin/fakt` va `/admin/topshiriqlar` qisman→✅; `/admin/murojaatlar` va `/admin/tokenlar` ❌→qisman (murojaat javobi/to'ldirish — Mini App havolasi).
 

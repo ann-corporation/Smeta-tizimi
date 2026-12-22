@@ -25,6 +25,7 @@ export const NATIV_ASBOBLAR: readonly NativAsbob[] = [
   { kalit: 'dashboard', yol: '/admin/dashboard', marshrut: ['/admin/dashboard'] },
   { kalit: 'documents', yol: '/admin/documents', marshrut: ['/admin/documents'] },
   { kalit: 'smeta-studio', yol: '/admin/smeta-studio', marshrut: ['/admin/smeta-studio'] },
+  { kalit: 'begona-smeta', yol: '/admin/begona-smeta', marshrut: ['/admin/begona-smeta'] },
   { kalit: 'loyiha-smeta', yol: '/admin/loyiha-smeta', marshrut: ['/admin/loyiha-smeta'] },
   { kalit: 'smeta-narxlash', yol: '/admin/smeta-narxlash', marshrut: ['/admin/smeta-narxlash'] },
   { kalit: 'narxlar', yol: '/admin/narxlar', marshrut: ['/admin/narxlar'] },

@@ -128,6 +128,7 @@ const LoyihachiBugun = lazy(() => import('./admin/loyihachi/LoyihachiBugun'));
 const HujjatAylanish = lazy(() => import('./admin/zakazchik/HujjatAylanish'));
 const NarxDalil = lazy(() => import('./admin/sahifalar/NarxDalil'));
 const NarxTekshiruv = lazy(() => import('./admin/sahifalar/NarxTekshiruv'));
+const BegonaSmetaTekshir = lazy(() => import('./admin/sahifalar/BegonaSmetaTekshir'));
 const Naryad = lazy(() => import('./admin/sahifalar/Naryad'));
 const F2Reestr = lazy(() => import('./admin/sahifalar/F2Reestr'));
 const DocumentCenterDemo = lazy(() => import('./admin/document-center/DocumentCenterDemo'));
@@ -274,6 +275,7 @@ export default function App() {
             <Route path="narx-manbalari" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxManbalari /></Suspense>} />
             <Route path="narx-indekslari" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxIndekslari /></Suspense>} />
             <Route path="narx-dalil" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxDalil /></Suspense>} />
+            <Route path="begona-smeta" element={<Suspense fallback={<SahifaYuklanmoqda />}><BegonaSmetaTekshir /></Suspense>} />
             <Route path="narx-tekshiruv" element={<Suspense fallback={<SahifaYuklanmoqda />}><NarxTekshiruv /></Suspense>} />
             <Route path="naryad" element={<Suspense fallback={<SahifaYuklanmoqda />}><Naryad /></Suspense>} />
             <Route path="smeta-narxlash" element={<SmetaNarxlashResNative />} />
