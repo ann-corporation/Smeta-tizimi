@@ -1,0 +1,145 @@
+{
+  "rpc": "t2_tolov_zanjir_v1",
+  "args": {
+    "p_kompaniya_id": 3,
+    "p_actor_id": 6,
+    "p_obyekt_id": 2,
+    "p_shartnoma_id": 1
+  },
+  "v": {
+    "ok": true,
+    "quyi": [],
+    "filtr": {
+      "obyekt_id": 2,
+      "shartnoma_id": 1
+    },
+    "qoida": {
+      "null": "NULL = noma'lum yoki yozuv yo'q; 0 emas",
+      "qqs_siz": "F2 akt ustamasiz/ustamali, sub akt jami_qqs_siz",
+      "qqs_bilan": "to'lov, F3 sotuv, shartnoma summasi, qarz, avans va zachet (kalitda _qqs_bilan)"
+    },
+    "yuqori": [
+      {
+        "nom": "Sinov shartnoma",
+        "turi": null,
+        "hisob": {
+          "raqam": "SH-1",
+          "parametr": {
+            "kafolat_oy": null,
+            "retention_baza": null,
+            "retention_foiz": null,
+            "avans_zachet_foiz": null,
+            "yakuniy_qabul_sana": null,
+            "retention_baza_amal": "f3_qqs"
+          },
+          "yonalish": "debitor",
+          "avans_soni": 0,
+          "sana_sabab": "BAZI_AKT_SANASI_NOMALUM",
+          "shartnoma_id": 1,
+          "retention_jami": null,
+          "avans_qqs_bilan": null,
+          "qaytarish_sanasi": null,
+          "zachet_nomalum_akt": null,
+          "qaytarish_sanasi_matn": "noma'lum",
+          "retention_nomalum_akt": 1,
+          "zachet_jami_qqs_bilan": null,
+          "avans_qoldiq_qqs_bilan": null
+        },
+        "holat": "faol",
+        "raqam": "SH-1",
+        "aktlar": [
+          {
+            "oy": "2026-11-01",
+            "sana": null,
+            "raqam": "F2-11",
+            "akt_id": 5,
+            "f3_qqs": null,
+            "forma3": [
+              {
+                "id": 1,
+                "holat": "qoralama",
+                "manba": "f2",
+                "raqam": "F3-11",
+                "akt_soni": 1,
+                "esf_holat": null,
+                "sotuv_sana": null,
+                "sotuv_qqs_bilan": null
+              }
+            ],
+            "f3_sabab": "F3_YOQ",
+            "obyekt_id": 2,
+            "retention": {
+              "baza": null,
+              "foiz": null,
+              "holat": "nomalum",
+              "summa": null,
+              "baza_sabab": "F3_YOQ",
+              "kafolat_oy": null,
+              "sana_sabab": "YAKUNIY_QABUL_SANA_YOQ",
+              "baza_daraja": "f3_qqs",
+              "qaytarish_sanasi": null,
+              "yakuniy_qabul_sana": null,
+              "qaytarish_sanasi_matn": "noma'lum"
+            },
+            "tolov_soni": 0,
+            "avans_zachet": {
+              "foiz": null,
+              "sabab": "AVANS_YOQ",
+              "baza_qqs_bilan": null,
+              "summa_qqs_bilan": null,
+              "qoldiq_keyin_qqs_bilan": null
+            },
+            "f2_ustamasiz": 22560000,
+            "tolangan_aktga_qqs_bilan": null
+          }
+        ],
+        "ustama": {
+          "ustamali": 0,
+          "ustamasiz": 0,
+          "kategoriyasiz": 0,
+          "narxsiz_qator": 0
+        },
+        "f3_soni": 0,
+        "yonalish": "debitor",
+        "obyektlar": [
+          {
+            "id": 2,
+            "nom": "Sinov obyekt"
+          }
+        ],
+        "kontragent": "Sinov Buyurtmachi MChJ",
+        "tolov_soni": 1,
+        "f2_ustamasiz": 22560000,
+        "shartnoma_id": 1,
+        "kontragent_rol": "zakazchik",
+        "qarz_qqs_bilan": -10000000,
+        "oxirgi_tolov_sana": "2026-12-01",
+        "f3_sotuv_qqs_bilan": null,
+        "tolangan_qqs_bilan": 10000000,
+        "aktga_bogsiz_tolov_soni": 1,
+        "shartnoma_summa_qqs_bilan": 1120000000,
+        "aktga_bogsiz_tolov_qqs_bilan": 10000000
+      }
+    ],
+    "generated_at": "2026-12-22T17:29:31.978+00:00",
+    "sub_akt_chegara": 200,
+    "platforma_kutilmoqda": [
+      {
+        "pr": 904,
+        "izoh": "ustun bor (shartnoma/obyekt); yakuniy qabul dalolatnomasidan to'ldirish - Nazorat #904",
+        "kalit": "yakuniy_qabul_sana"
+      },
+      {
+        "pr": 858,
+        "izoh": "sub -> GC ESF holati (#858 bilan)",
+        "kalit": "sub_esf"
+      },
+      {
+        "pr": 862,
+        "izoh": "sub -> ishchi to'lovi (#862)",
+        "kalit": "sub_ishchi_tolov"
+      }
+    ],
+    "shartnomasiz_sub_aktlar": []
+  }
+}

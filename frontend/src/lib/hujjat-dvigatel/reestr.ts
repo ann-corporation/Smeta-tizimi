@@ -336,6 +336,21 @@ export const HUJJAT_TURLARI = {
     taqdim: null,
     tokenKalit: 'ISH_HAQI_VEDOMOST',
   },
+  kalendar_reja: {
+    kalit: 'kalendar_reja', nom: 'Kalendar reja (ish ishlab chiqarish grafigi)', nomRu: 'Календарный план производства работ', holat: 'ishlaydi',
+    eksport: { modul: 'lib/kalendar-reja/eksport.ts', izoh: 'kalendarRejaHujjat: smeta razdellari + t2_grafik_sozlama + fakt (t2_grafik_reja_v1), CPM lib/kalendar-reja/tarmoq.ts' },
+    majburiy: [
+      { kalit: 'obyekt', nom: 'Obyekt', manba: 'obyekt' },
+      { kalit: 'ishlar', nom: 'Ishlar va mehnat (chel-soat)', manba: 'smeta' },
+      { kalit: 'boshlanish', nom: 'Boshlanish sanasi', manba: 'shartnoma' },
+      { kalit: 'bajarilish', nom: 'Bajarilish', manba: 'fakt' },
+    ],
+    tekshiruv: ['fakt'],
+    bosqichlar: ['qoralama', 'tekshiruv', 'arxiv'],
+    imzo: { tayyorlaydi: 'pudratchi', tasdiqlaydi: [] },
+    taqdim: null,
+    tokenKalit: null, tokenYoq: 'Token kaliti egasi qarorini kutmoqda (taklif: KALENDAR_REJA) — yuklab olish o‘chirilgan',
+  },
   tolov_topshiriqnoma: {
     kalit: 'tolov_topshiriqnoma', nom: 'To\u2018lov topshiriqnomasi', nomRu: 'Платёжное поручение', holat: 'ishlaydi',
     eksport: { modul: 'lib/hujjat-boshqa/tolov-topshiriq.ts', izoh: 'Yozilgan to\u2018lovdan (buxTolovOl): rekvizit — kompaniya profili va kontragent reestri; QQS — hisob-yadro' },

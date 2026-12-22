@@ -1,0 +1,29 @@
+{
+  "rpc": "t2_forma3_yarat_v1",
+  "args": {
+    "p_actor_id": 6,
+    "p_loyiha_id": 1,
+    "p_obyekt_id": 2,
+    "p_shartnoma_id": 1,
+    "p_davr_boshi": "2026-11-01",
+    "p_davr_oxiri": "2026-11-30",
+    "p_akt_ids": [
+      5
+    ],
+    "p_raqam": "F3-11",
+    "p_operation_id": "00000000-0000-4000-8000-378400000063"
+  },
+  "v": {
+    "ok": true,
+    "izoh": "F3 jami qoidasi eganing B qarori bilan MAPPED: nakrutka kaskadi, ВСЕГО К ОПЛАТЕ = F2 к оплате jamisi (tiyingacha). Hisob hujjat-yozuvchida (lib/forma3-export.ts) jonli formulalar bilan.",
+    "rejim": "obyekt",
+    "aktlar": 1,
+    "takror": false,
+    "forma3_id": 1,
+    "qoida_holat": "FORMA3_RULE_MAPPED",
+    "qoida_manba": "EGA_QAROR_B_NAKRUTKA_KASKAD_V1",
+    "f2_summa_nomalum": 0,
+    "ogohlantirishlar": [],
+    "bajarilgan_f2_summa": 22560000
+  }
+}

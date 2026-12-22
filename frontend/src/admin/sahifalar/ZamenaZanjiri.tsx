@@ -21,20 +21,20 @@ const HOLAT_RANG: Record<ZanjirHolat, string> = { qoralama: 'text-warn', kelishi
 function QadamQator({ q, birinchi }: { q: ZanjirQadam; birinchi: boolean }) {
   return (
     <tr className="border-t border-border/50 align-top" data-testid="zanjir-qadam">
-      <td className="px-2 py-1 whitespace-nowrap">{birinchi ? t('Asl qator') : t('Zamena {n}', { n: String(q.tartib - 1) })}</td>
-      <td className="px-2">
+      <td data-label={t('Qadam')} className="px-2 py-1 whitespace-nowrap">{birinchi ? t('Asl qator') : t('Zamena {n}', { n: String(q.tartib - 1) })}</td>
+      <td data-label={t('Nomi')} className="px-2"><div className="min-w-0">
         {q.kod ? <b>{q.kod} </b> : null}{q.nom}
         {q.nomOgoh && <div role="alert" className="flex items-center gap-1 text-[11px] text-warn" data-testid="zanjir-nom-ogoh"><AlertTriangle size={12} /> {t('Nomi aslidan jiddiy farq qiladi — tekshiring')}</div>}
-      </td>
-      <td className="px-2 text-right tabular-nums"><FmtN val={q.hajm} kasr={3} /> {q.birlik ?? ''} × <FmtN val={q.narx} /></td>
-      <td className="px-2 text-right tabular-nums"><FmtN val={q.smeta} /></td>
-      <td className="px-2 text-right tabular-nums">{q.smetaFarq == null ? '—' : <span className={q.smetaFarq < 0 ? 'text-danger' : q.smetaFarq > 0 ? 'text-success' : ''}><FmtN val={q.smetaFarq} /></span>}</td>
-      <td className="px-2 text-right tabular-nums"><FmtN val={q.f2Summa} /></td>
-      <td className="px-2 text-right tabular-nums">{q.f2Farq == null ? '—' : <span className={q.f2Farq < 0 ? 'text-danger' : q.f2Farq > 0 ? 'text-success' : ''}><FmtN val={q.f2Farq} /></span>}</td>
-      <td className="px-2 text-right tabular-nums">{q.almashtirilgan > 0 ? <FmtN val={q.almashtirilgan} kasr={3} /> : '—'}</td>
-      <td className="px-2">{birinchi ? '—' : q.asos ? <><span className="text-text-mute">{q.asos.asos_tur === 'hujjat' ? t('Hujjat') : t('Qaror')}:</span> {q.asos.asos_matn}
-        {(q.asos.kelishgan_kim || q.asos.chizma_varaq) && <div className="text-[10px] text-text-mute">{[q.asos.kelishgan_kim, q.asos.chizma_varaq].filter(Boolean).join(' · ')}</div>}</> : <span className="text-danger">{t('Asos kiritilmagan')}</span>}</td>
-      <td className={`px-2 ${birinchi ? 'text-text-mute' : HOLAT_RANG[q.holat]}`}>{birinchi ? t('Asl smeta') : holatNomi(q.holat)}</td>
+      </div></td>
+      <td data-label={t('Hajm × narx')} className="px-2 text-right tabular-nums"><div className="min-w-0"><FmtN val={q.hajm} kasr={3} /> {q.birlik ?? ''} × <FmtN val={q.narx} /></div></td>
+      <td data-label={t('Smeta summasi')} className="px-2 text-right tabular-nums"><FmtN val={q.smeta} /></td>
+      <td data-label={t('Smeta farqi')} className="px-2 text-right tabular-nums">{q.smetaFarq == null ? '—' : <span className={q.smetaFarq < 0 ? 'text-danger' : q.smetaFarq > 0 ? 'text-success' : ''}><FmtN val={q.smetaFarq} /></span>}</td>
+      <td data-label={t('F-2 (tasdiqlangan)')} className="px-2 text-right tabular-nums"><FmtN val={q.f2Summa} /></td>
+      <td data-label={t('F-2 farqi')} className="px-2 text-right tabular-nums">{q.f2Farq == null ? '—' : <span className={q.f2Farq < 0 ? 'text-danger' : q.f2Farq > 0 ? 'text-success' : ''}><FmtN val={q.f2Farq} /></span>}</td>
+      <td data-label={t('Almashtirilgan hajm')} className="px-2 text-right tabular-nums">{q.almashtirilgan > 0 ? <FmtN val={q.almashtirilgan} kasr={3} /> : '—'}</td>
+      <td data-label={t('Asos')} className="px-2"><div className="min-w-0">{birinchi ? '—' : q.asos ? <><span className="text-text-mute">{q.asos.asos_tur === 'hujjat' ? t('Hujjat') : t('Qaror')}:</span> {q.asos.asos_matn}
+        {(q.asos.kelishgan_kim || q.asos.chizma_varaq) && <div className="text-[10px] text-text-mute">{[q.asos.kelishgan_kim, q.asos.chizma_varaq].filter(Boolean).join(' · ')}</div>}</> : <span className="text-danger">{t('Asos kiritilmagan')}</span>}</div></td>
+      <td data-label={t('Holat')} className={`px-2 ${birinchi ? 'text-text-mute' : HOLAT_RANG[q.holat]}`}>{birinchi ? t('Asl smeta') : holatNomi(q.holat)}</td>
     </tr>
   );
 }
@@ -51,7 +51,7 @@ export function ZamenaZanjiriKorinish({ qatorlar, f2, reestr }: { qatorlar: read
         {asossiz > 0 && <b className="ml-1 text-danger" data-testid="zanjir-asossiz">{t('Asossiz zamenalar: {n}', { n: String(asossiz) })}</b>}</p>
       {zanjirlar.map((z) => (
         <div key={z.aslId} className="overflow-auto" data-testid="zanjir">
-          <table className="w-full text-[12px]">
+          <table className="w-full text-[12px] fz-table--karta">
             <thead className="bg-surface-2 text-text-mute"><tr>
               <th className="px-2 py-1 text-left">{t('Qadam')}</th><th className="px-2 text-left">{t('Nomi')}</th><th className="px-2 text-right">{t('Hajm × narx')}</th>
               <th className="px-2 text-right">{t('Smeta summasi')}</th><th className="px-2 text-right">{t('Smeta farqi')}</th>

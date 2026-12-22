@@ -1,0 +1,15 @@
+{
+  "rpc": "t2_sub_akt_yubor_v1",
+  "args": {
+    "p_actor_id": 8,
+    "p_kompaniya_id": 4,
+    "p_sub_akt_id": 1,
+    "p_izoh": null,
+    "p_operation_id": "00000000-0000-4000-8000-534500000084"
+  },
+  "v": {
+    "id": 1,
+    "ok": true,
+    "holat": "yuborilgan"
+  }
+}

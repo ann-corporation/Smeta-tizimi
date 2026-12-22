@@ -38,6 +38,7 @@ const PLATFORMA_NOM: Record<PlatformaKalit, () => string> = {
 const SABAB_NOM: Record<NomalumSabab, () => string> = {
   obyekt_tanlang: () => t('obyekt tanlansa hisoblanadi'), shartnoma_kesim_yoq: () => t('shartnoma kesimida manba bermaydi'),
   malumot_yoq: () => t('ma‘lumot yo‘q'), manba_bermaydi: () => t('manba bermaydi'),
+  f3_yoq: () => t('F-3 sotuvi yo‘q'),
 };
 
 /** Bitta katak: qiymat / noma'lum (0 emas) / ko'rinmaydi (ruxsat yo'q) / platforma kutilmoqda (raqamsiz). */
@@ -60,7 +61,7 @@ function Jadval({ sarlavha, qatorlar }: { sarlavha: string; qatorlar: ZanjirQato
             <tr key={q.kalit} className="border-t border-border/40">
               <td className="py-1 pr-2">{QATOR_NOM[q.kalit](f2Rejim)}</td>
               <td className={`py-1 pr-2 ${yorliq}`}>{DARAJA_NOM[q.daraja]()}</td>
-              <td className="py-1 text-right"><ZanjirKatak katak={q.katak} kalit={q.kalit} soni={q.daraja === 'soni'} /></td>
+              <td className="py-1 text-right" {...(q.kalit === 'qarz' && q.katak.holat === 'qiymat' ? { 'data-ai-korsatkich': 'qarz', 'data-ai-nom': 'Buyurtmachi qarzi' } : {})}><ZanjirKatak katak={q.katak} kalit={q.kalit} soni={q.daraja === 'soni'} /></td>
             </tr>))}
         </tbody>
       </table>
