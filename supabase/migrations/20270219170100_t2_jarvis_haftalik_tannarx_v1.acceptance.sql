@@ -1,6 +1,5 @@
 -- ACCEPTANCE 20270219170100 (faqat katalog, o'qish; ROLLBACK).
 begin;
-set transaction read only;
 do $acc$
 declare v_src text; v_nom text;
 begin
