@@ -127,7 +127,7 @@ export function SmetaOzgarishQatlam({ obyektId }: { obyektId: number | null }) {
               <td>{x.kod && <span className="fz-c-shifr mr-1">{x.kod}</span>}{x.nom}{x.ota_nom && <small className="block text-text-mute">{x.ota_nom}</small>}</td>
               <td className="text-right tabular-nums"><FmtN val={x.summa ?? null} kasr={0} />{x.narxsiz_soni > 0 && <small className="block text-warn">{t('narxsiz: {n}', { n: String(x.narxsiz_soni) })}</small>}</td>
               <td><Asos asos={x.asos} akt={x.akt} /></td><td>{kimMatni(x.asos?.kim) ?? '—'}</td><td>{sana(x.asos?.qachon)}</td>
-              <td>{kid ? <HujjatTugma kalit="shartnoma_ds" kid={kid} obyektId={obyektId} sabab={`Доп. соглашение ${x.asos?.change_id ?? x.qator_id}`} yorliq={t('Qo‘shimcha kelishuv')} tayyorla={() => dopKelishuvTayyorla(kid, obyektId, x)} /> : null}</td>
+              <td>{kid ? <HujjatTugma kalit="shartnoma_ds" kid={kid} obyektId={obyektId} sabab={`Доп. соглашение ${x.asos?.change_id ?? x.qator_id}`} manba={x.asos?.change_id ? { jadval: 't2_smeta_ozgarish', id: x.asos.change_id } : null} yorliq={t('Qo‘shimcha kelishuv')} tayyorla={() => dopKelishuvTayyorla(kid, obyektId, x)} /> : null}</td>
             </tr>)}</tbody>
           </table>}
           {d.zamena.qatorlar.length > 0 && <table className="mt-3 w-full text-[12px]" data-testid="ozgarish-zamena">
@@ -141,7 +141,7 @@ export function SmetaOzgarishQatlam({ obyektId }: { obyektId: number | null }) {
               <td className="text-right tabular-nums"><FmtN val={x.almashtirilgan_summa ?? null} kasr={0} /></td>
               <td className="text-right tabular-nums"><FmtN val={x.farq ?? null} kasr={0} /></td>
               <td><Asos asos={x.asos} akt={x.akt} /></td><td>{kimMatni(x.asos?.kim) ?? '—'}</td><td>{sana(x.asos?.qachon)}</td>
-              <td>{kid ? <HujjatTugma kalit="zamena_akti" kid={kid} obyektId={obyektId} sabab={`Акт замены ${x.asos?.change_id ?? x.qator_id}`} yorliq={t('Zamena akti')} tayyorla={() => zamenaHujjatTayyorla(kid, obyektId, x)} /> : null}</td>
+              <td>{kid ? <HujjatTugma kalit="zamena_akti" kid={kid} obyektId={obyektId} sabab={`Акт замены ${x.asos?.change_id ?? x.qator_id}`} manba={x.asos?.change_id ? { jadval: 't2_smeta_ozgarish', id: x.asos.change_id } : null} yorliq={t('Zamena akti')} tayyorla={() => zamenaHujjatTayyorla(kid, obyektId, x)} /> : null}</td>
             </tr>)}</tbody>
           </table>}
           {d.bajarilmadi.qatorlar.length > 0 && <table className="mt-3 w-full text-[12px]" data-testid="ozgarish-bajarilmadi">

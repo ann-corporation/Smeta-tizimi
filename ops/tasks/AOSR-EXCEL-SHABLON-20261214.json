@@ -4,7 +4,7 @@
   "owner": "claude",
   "branch": "claude/aosr-excel-shablon",
   "base_sha": "origin/main",
-  "status": "in_progress",
+  "status": "merged",
   "owns": [
     "frontend/src/test02/TestAosr.tsx",
     "frontend/src/lib/aosr-export.ts",
