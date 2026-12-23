@@ -184,7 +184,7 @@ object SuhbatSorov {
  * Windows demo'sida soxta javoblar. Javob o'qish [SuhbatKlient.javobniOqi] bilan bir xil (503 SUHBAT_OCHIQ_EMAS -> Yopiq).
  */
 class SuhbatXabarKlient(private val post: suspend (JsonObject) -> SuhbatNatija<JsonObject>, private val json: Json = SUHBAT_JSON) {
-    private suspend fun <T> amal(body: JsonObject, o: (JsonObject) -> T): SuhbatNatija<T> = when (val r = post(body)) {
+    internal suspend fun <T> amal(body: JsonObject, o: (JsonObject) -> T): SuhbatNatija<T> = when (val r = post(body)) {
         is SuhbatNatija.Tayyor -> runCatching { o(r.qiymat) }.fold({ SuhbatNatija.Tayyor(it) }, { SuhbatNatija.Xato("SHAKL", 200) })
         SuhbatNatija.Yopiq -> SuhbatNatija.Yopiq
         SuhbatNatija.Tarmoq -> SuhbatNatija.Tarmoq

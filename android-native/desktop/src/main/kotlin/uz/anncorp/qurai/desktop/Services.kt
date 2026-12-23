@@ -72,6 +72,14 @@ class Services(apiBase: String = System.getenv("QURAI_API_BASE") ?: BuildInfo.AP
     /** Inside a chat (history, send, read cursor, new chat, privacy): the same POST /api/suhbat; the demo answers from synthetic chats ([DemoSuhbat]). */
     val suhbatIchi: uz.anncorp.smeta.core.suhbat.SuhbatXabarKlient get() = if (demo) demoSuhbat else suhbatHttp
     private val demoSuhbat by lazy { DemoSuhbat.klient { demoNet?.offline == true } }
+    private val mediaHttp by lazy { uz.anncorp.smeta.core.suhbat.SuhbatMediaKlient(realApi.http, base) }
+    private val demoMedia by lazy { DemoSuhbat.media { demoNet?.offline == true } }
+    /** Chat files: /api/suhbat-media (same Bearer); demo answers from memory. */
+    val suhbatMedia: uz.anncorp.smeta.core.suhbat.SuhbatMediaYol get() = if (demo) demoMedia else mediaHttp
+    /** Unsent chat messages and drafts, encrypted per device credential. */
+    val suhbatNavbat by lazy {
+        uz.anncorp.smeta.core.suhbat.SuhbatNavbat({ suhbatIchi }, { suhbatMedia }, java.io.File(AppPaths.root, "suhbat-navbat"), cipher, { if (demo) DEMO_DEVICE_ID else tokens.load()?.deviceId })
+    }
     var session = SessionRepository(realApi, json); private set
     var jarvis = JarvisRepository(realApi); private set
 

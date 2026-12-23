@@ -264,41 +264,21 @@ fun ObyektOyna(nom: String, tablar: List<IlovaObyektTab>, faol: IlovaObyektTab?,
     }
 }
 
-/** Suhbat list column, 320 dp (site `SuhbatlarSahifa` in shell mode): own search, the pinned «Bitimlar» row, chats by last activity. */
+/** Suhbat list column: the shell's header + the SAME list as Android ([SuhbatRoyxatEkran]: pinned, object tree, groups, archive, drafts). */
 @Composable
-fun SuhbatRoyxatUstun(suhbat: SuhbatHolati, onlayn: Boolean, tanlangan: String?, onBitim: () -> Unit, onYangiChat: () -> Unit, onChat: (String, String) -> Unit, modifier: Modifier = Modifier) {
-    val c = Q.colors
-    val til = I18n.lang
-    var soz by remember { mutableStateOf("") }
-    val qatorlar = remember(suhbat.holat, soz, til) {
-        val bm = boshMatn()
-        SuhbatRoyxat.aralash(SuhbatRoyxat.qatorlar(suhbat.holat, soz, st("Suhbat"), System.currentTimeMillis()), emptyList(), soz).map { SuhbatRoyxat.korinish(it, bm) }
-    }
-    Column(modifier.fillMaxHeight().background(c.surface)) {
+fun SuhbatRoyxatUstun(
+    sv: Services, suhbat: SuhbatHolati, onlayn: Boolean, tanlangan: String?, cid: Long?, obyektlar: List<Obj>, onBitim: () -> Unit, onYangiChat: () -> Unit,
+    onObyekt: (Long) -> Unit, onChat: (String, String) -> Unit, modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxHeight().background(Q.colors.surface)) {
         UstunSarlavha(st("Suhbatlar"), SuhbatRoyxat.jamiOqilmagan(suhbat.holat), onlayn) { KichikTugma(QobiqIkon.MessageSquarePlus, st("Yangi suhbat"), onClick = onYangiChat) }
-        Row(Modifier.padding(8.dp).fillMaxWidth().height(36.dp).background(c.surface2, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(QIcons.Search, null, Modifier.size(16.dp), tint = c.textDim)
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (soz.isEmpty()) Text(st("Qidirish"), style = aMatn(QobiqMavzu.F13), color = c.textDim)
-                BasicTextField(soz, { soz = it }, Modifier.fillMaxWidth(), singleLine = true, textStyle = aMatn(QobiqMavzu.F13).copy(color = c.text), cursorBrush = SolidColor(c.accent))
-            }
-        }
-        Box(Modifier.padding(horizontal = 8.dp)) { QatorTugma(QobiqIkon.Handshake, st(QobiqBitim.GURUH_NOMI), onClick = onBitim) }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            if (qatorlar.isEmpty()) item {
-                Text(
-                    when (suhbat.natija) {
-                        QSuhbatHolat.Yuklanmoqda -> st("Yuklanmoqda…"); QSuhbatHolat.Yopiq -> st("Suhbatlar hali yoqilmagan. Tez orada ishga tushadi."); QSuhbatHolat.Xato, QSuhbatHolat.Oflayn -> st("Suhbatlarni yuklab bo‘lmadi.")
-                        else -> if (soz.isBlank()) st("Hali suhbat yo‘q. Yangi suhbat boshlang.") else st("Hech narsa topilmadi.")
-                    },
-                    Modifier.fillMaxWidth().padding(16.dp), style = aMatn(QobiqMavzu.F13), color = c.textDim,
-                )
-            }
-            items(qatorlar, key = { it.kalit }) { k -> val id = k.kalit.removePrefix("c:"); RoyxatQator(k, id == tanlangan, 0, null, null) { onChat(id, k.nom) } }
-        }
+        uz.anncorp.qurai.ui.nazorat.SuhbatRoyxatEkran(
+            suhbat.holat, suhbat.natija, nazoratTil(), sv.suhbatNavbat, sv.suhbatIchi, onlayn, sv.api, cid,
+            obyektlar.map { BoshObyekt(it.id, it.nom, SuhbatRoyxat.isoMs(it.yangilandi), it.unpriced, it.rows) },
+            onChat, { id, _ -> onObyekt(id) }, suhbat.yangila, Modifier.weight(1f), tanlangan = tanlangan, onBitim = onBitim,
+        )
     }
 }
-
 @Composable
 private fun Bolak(nom: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

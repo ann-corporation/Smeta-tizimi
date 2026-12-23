@@ -192,7 +192,7 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
         }
     }
     // Jarvis floating button: on every signed-in screen except where it would be in the way (start, sign-in, camera) or redundant (Jarvis itself).
-    val jarvisHidden = route.isEmpty() || route == SPLASH || route == LOGIN || route == SIGNUP || route == INVITE || route.startsWith("jarvis") || route.startsWith("photo/") || route.startsWith("veb?") || route == "skaner"
+    val jarvisHidden = route.isEmpty() || route == SPLASH || route == LOGIN || route == SIGNUP || route == INVITE || route.startsWith("jarvis") || route.startsWith("photo/") || route.startsWith("veb?") || route.startsWith("suhbat?") || route == "skaner"
     var fabHidden by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val fabScroll = androidx.compose.runtime.remember {
         object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
@@ -205,7 +205,12 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
     LaunchedEffect(route) { fabHidden = false }
     // Sayt sahifasi qobiq ichida: ilovaning hamma joyi shu orqali ochadi (yo'l — `/admin/...`; bilet ekranning o'zida so'raladi, marshrutga yozilmaydi).
     val vebOch: (String, String) -> Unit = androidx.compose.runtime.remember(nav) {
-        { yol, nom -> if (uz.anncorp.smeta.core.qobiq.QobiqNav.biletYolYaroqli(yol)) nav.navigate("veb?yol=${Uri.encode(yol)}&nom=${Uri.encode(nom)}") }
+        { yol, nom ->
+            // Suhbat sahifasi ilovaning o'z ekranida ochiladi (taklif havolasi kabi boshqa parametrli yo'l saytda qoladi).
+            val s = uz.anncorp.smeta.core.suhbat.suhbatManzili(yol)
+            if (s != null) nav.navigate("suhbat?id=${s.suhbat.orEmpty()}&nom=${Uri.encode(if (s.suhbat != null) nom else "")}&yangi=${s.yangi}")
+            else if (uz.anncorp.smeta.core.qobiq.QobiqNav.biletYolYaroqli(yol)) nav.navigate("veb?yol=${Uri.encode(yol)}&nom=${Uri.encode(nom)}")
+        }
     }
     // A tapped reminder opens its page once the signed-in home is up (the lock and sign-in come first).
     val eslatmaHavola by uz.anncorp.smeta.core.eslatma.EslatmaHavola.kutilmoqda.collectAsStateWithLifecycle()
@@ -222,6 +227,19 @@ private fun AppNav(events: AuthEvents, lock: AppLockController, start: String) {
     NavHost(nav, startDestination = start) {
         composable(VEB, listOf(navArgument("yol") { type = NavType.StringType; defaultValue = "" }, navArgument("nom") { type = NavType.StringType; defaultValue = "" })) {
             uz.anncorp.smeta.feature.web.VebSahifaScreen(onBack = { nav.popBackStack() })
+        }
+        composable(
+            "suhbat?id={id}&nom={nom}&yangi={yangi}",
+            listOf(navArgument("id") { type = NavType.StringType; defaultValue = "" }, navArgument("nom") { type = NavType.StringType; defaultValue = "" }, navArgument("yangi") { type = NavType.BoolType; defaultValue = false }),
+        ) { e ->
+            uz.anncorp.smeta.feature.suhbat.SuhbatScreen(
+                e.arguments?.getString("id").orEmpty(), e.arguments?.getString("nom").orEmpty(), e.arguments?.getBoolean("yangi") == true, onBack = { nav.popBackStack() },
+                onChat = { id, nom -> nav.navigate("suhbat?id=$id&nom=${Uri.encode(nom)}") }, onObyekt = { nav.navigate("object/$it") }, onBitim = null,
+                onKarta = { k ->
+                    val (yol, marshrut) = uz.anncorp.smeta.feature.suhbat.suhbatKartaYoli(k)
+                    if (yol != null) vebOch(yol, uz.anncorp.smeta.core.suhbat.KartaKorinish.turi(k.jadval)) else marshrut?.let { nav.navigate(it) }
+                },
+            )
         }
         composable(SPLASH) {
             SplashScreen(onRoute = { r ->
