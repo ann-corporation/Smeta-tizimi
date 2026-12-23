@@ -89,6 +89,7 @@
 .dz-manzil { --dz-maydon: var(--surface-2); --dz-maydon-chet: transparent; }
 .dz-maydon:hover:not(:disabled):not(:focus), .os-app-shell .dz-maydon.dz-maydon.dz-maydon.dz-maydon.dz-maydon:hover:not(:disabled):not(:focus) { border-color: var(--border-strong); }
 .dz-maydon:focus, .os-app-shell .dz-maydon.dz-maydon.dz-maydon.dz-maydon.dz-maydon:focus { outline: none; border-color: var(--accent); background-color: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); }
+.dz-maydon { text-overflow: ellipsis; }
 .dz-maydon::placeholder { color: var(--text-mute); font-weight: 400; }
 select.dz-maydon, .os-app-shell select.dz-maydon.dz-maydon.dz-maydon.dz-maydon.dz-maydon {
   appearance: none; -webkit-appearance: none; padding-right: 42px; text-overflow: ellipsis; cursor: pointer; background-repeat: no-repeat; background-position: right 14px center; background-size: 18px;
@@ -122,6 +123,7 @@ select.dz-maydon, .os-app-shell select.dz-maydon.dz-maydon.dz-maydon.dz-maydon.d
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; padding: 14px; border: 0; border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-raise);
   text-align: left; cursor: pointer; transition: box-shadow var(--harakat-tez) ease, background-color var(--harakat-tez) ease, transform var(--harakat-tez) ease;
 }
+.dz-karta .dz-plitka:not([aria-pressed="true"]) { background: var(--surface-2); box-shadow: none; }
 .dz-plitka:active { transform: scale(.98); }
 .dz-plitka svg { color: var(--text-dim); transition: color var(--harakat-tez) ease; }
 .dz-plitka[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent); }

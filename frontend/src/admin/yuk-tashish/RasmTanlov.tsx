@@ -8,7 +8,7 @@ export function RasmTanlov<K extends string>({ yorliq, qiymat, variantlar, onTan
   return (
     <div role="group" aria-labelledby={id} className="grid gap-2">
       <span id={id} className="text-[14px] font-medium text-text-dim">{yorliq}</span>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {variantlar.map((v) => {
           const on = v.kod === qiymat;
           return (
