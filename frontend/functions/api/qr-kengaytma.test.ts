@@ -2,6 +2,7 @@
 /** QR kengaytmasi: /tekshir QR skaner bilan bir xil xulosa beradi; nazorat/reja shlyuzi; mobil yo'l; davr manbasi. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { imzola } from '../_shared/auth';
 import { vakolatKeshTozala } from '../_shared/role-authority';
 import { holatUrinish, onRequestGet as qrGet } from './qr-holat';
@@ -59,7 +60,7 @@ describe('mobil shlyuz', () => {
 });
 
 describe('manba turlari', () => {
-  const sql = readFileSync(new URL('../../../supabase/migrations/20270215120000_t2_qr_kengaytma_v1.sql', import.meta.url), 'utf8');
+  const sql = readFileSync(resolve(process.cwd(), '../supabase/migrations/20270215120000_t2_qr_kengaytma_v1.sql'), 'utf8');
   it('davr manbasi: SQL kutgan kalit; noto\'g\'ri davr - null', () => {
     expect(davrManbasi('hisobot_m29', 100, '2027-01-01')).toEqual({ jadval: 'hisobot_m29', id: 100202701 }); expect(davrManbasi('hr_tabel', 1, '2027-12')).toEqual({ jadval: 'hr_tabel', id: 1202712 });
     for (const [i, d] of [[100, '2027-13'], [100, ''], [0, '2027-01'], [NaN, '2027-01'], [9_007_199_255, '2027-01']] as const) expect(davrManbasi('hisobot_m29', i, d)).toBeNull();
