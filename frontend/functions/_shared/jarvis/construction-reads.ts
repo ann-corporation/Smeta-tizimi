@@ -3,6 +3,7 @@
  * Faqat o'qish: mavjud nomli RPC lar yoki tenant-tekshirilgan REST. Yangi formula YO'Q: summalar serverdan, null = noma'lum (0 emas).
  * Ruxsat `read-tools.ts` dagi `visible()` (permissions + jarvisToolRules) da; bu yerda ikkinchi qatlam (defense in depth).
  */
+import { haqiqiyAkt } from '../../../src/lib/aosr-hayot';
 import { jarvisMoney } from '../../../src/lib/jarvis/answers';
 import { JARVIS_MONEY_ANY } from '../../../src/lib/jarvis/tool-registry';
 import type { RpcNatija } from '../agent-rpc';
@@ -177,15 +178,20 @@ export async function aosrAnswer(rpc: JarvisReadRpc, rest: JarvisRestRead, scope
   const c = ctx(scope);
   if (!jarvisHasPermission(men, scope.company, 'document.read')) return c.denied('Ijro hujjatlarini ko‘rish uchun hujjat o‘qish ruxsati kerak.', 'Для просмотра исполнительной документации нужен доступ к документам.');
   const p = await pickObject(rpc, scope, c); if (!p.object) return p.stop;
-  const rows = await rest(`t2_aosr_reestr_v2?obyekt_id=eq.${p.object.id}&kompaniya_id=eq.${scope.company}&select=id,tur,raqam,sana,ish_nomi,holat&order=sana.desc.nullslast,id.desc&limit=200`).catch(() => null);
+  // select=*: `qoralama_sabab` ustuni hali yo'q serverda ham so'rov ishlaydi.
+  const rows = await rest(`t2_aosr_reestr_v2?obyekt_id=eq.${p.object.id}&kompaniya_id=eq.${scope.company}&select=*&order=sana.desc.nullslast,id.desc&limit=200`).catch(() => null);
   if (!rows) return c.unavailable;
-  const list = arr(rows);
+  const hammasi = arr(rows) as Array<Rec & Parameters<typeof haqiqiyAkt>[0]>;
+  const qoralama = hammasi.filter(a => a.holat !== 'bekor' && !haqiqiyAkt(a)).length;
+  const list = hammasi.filter(haqiqiyAkt);
   const byState = new Map<string, number>();
   for (const a of list) byState.set(plain(a.holat) || '—', (byState.get(plain(a.holat) || '—') ?? 0) + 1);
   const stats = [...byState].map(([k, v]) => `- ${k}: ${v}`);
   const last = list.slice(0, 5).map(a => `  · ${plain(a.tur)} ${plain(a.raqam)} · ${plain(a.holat)} · ${plain(a.ish_nomi).slice(0, 60)}`);
   return { javob: `**${plain(p.object.nom)}** · AOSR (${list.length})\n\n` + (stats.join('\n') || c.text('AOSR hujjati yo‘q.', 'Актов АОСР нет.')) +
-    (last.length ? '\n\n' + last.join('\n') : '') + '\n\n' + c.text('[AOSR](/admin/aosr)', '[АОСР](/admin/aosr)'),
+    (last.length ? '\n\n' + last.join('\n') : '') +
+    (qoralama ? '\n\n' + c.text('Avtomatik qoralama (hisobga kirmagan): {n}', 'Автоматические черновики (не учтены): {n}', { n: qoralama }) : '') +
+    '\n\n' + c.text('[AOSR](/admin/aosr)', '[АОСР](/admin/aosr)'),
     dalil: { tur: 'aosr-holat', id: p.object.id, soni: list.length } };
 }
 

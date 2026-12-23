@@ -244,7 +244,7 @@ export function ijroXaritasi(p: { ijro: IjroRoyxat; nazorat: readonly NazoratYoz
 
 /* ───────────────────────── Geodezist navbati ───────────────────────── */
 export type NavbatGrafik = { id: number; kod: string | null; nom: string; bosh: string | null; tugash: string | null; holat: string | null; qatorId?: number | null };
-export type NavbatAosr = { id: number; raqam: string | null; holat: string; sana?: string | null };
+export type NavbatAosr = { id: number; raqam: string | null; holat: string; sana?: string | null; qoralama?: boolean };
 export type NavbatQamrov = { qator_id: number; kod: string | null; nom: string | null; yashirin: boolean; fakt_hajm: number };
 export type NavbatTur = 'razbivka' | 'syomka' | 'sxema';
 export type NavbatQator = { kalit: string; tur: NavbatTur; nom: string; kod: string | null; sabab: string; muddat: string | null; kechikish: number | null; aosrId: number | null; qatorId: number | null };
@@ -269,7 +269,7 @@ export function geodezistNavbati(p: {
   for (const s of p.ijro.sxemalar) { if (s.qatorId) ijroQator.add(s.qatorId); if (s.aosrId) { ijroAosr.add(s.aosrId); for (const q of p.aosrBog.get(s.aosrId) ?? []) ijroQator.add(q); } }
   const chiqdi = new Set<string>(); const r: NavbatQator[] = [];
   for (const a of p.aosrlar) {
-    if (a.holat !== 'yangi' || ijroAosr.has(a.id)) continue;
+    if (a.holat !== 'yangi' || a.qoralama || ijroAosr.has(a.id)) continue;
     const qs = p.aosrBog.get(a.id) ?? [];
     if (qs.length && qs.every((q) => ijroQator.has(q))) continue;
     r.push({ kalit: `aosr:${a.id}`, tur: 'syomka', nom: `АОСР № ${a.raqam ?? '—'}`, kod: null, sabab: 'АОСР imzolanishidan oldin ijro s‘yomkasi yoki sxemasi kerak', muddat: kun10(a.sana ?? null), kechikish: null, aosrId: a.id, qatorId: null });

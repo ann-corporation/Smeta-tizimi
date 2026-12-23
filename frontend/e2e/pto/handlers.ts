@@ -98,6 +98,8 @@ export function ptoSozlama(): MockSozlama {
       faollik_holat_v1: () => ({ ok: true, obyekt: true, smeta: true, telefon: true, f2: true, taklif: true, keyingi: null, tayyor: true, namuna_obyekt_id: null, namuna_nom: null }),
       shartnoma_oylik_paket_tekshir_v1: () => ({ ok: true, paketlar: [] }),
       akt_podval_ol_v1: () => ({ ok: true, podvallar: [] }),
+      // Obyekt F-2 jami yagona yadrodan o'qiladi; soxta serverda bo'sh javob (egasi tasdig'i 23.12.2026).
+      obyekt_f2_paket_v1: () => ({ ok: true }),
       akt_podval_nomzod_v1: () => ({ ok: true, aktlar: [] }),
       f2_versiya_kochirma_v1: () => ({ ok: true, obyekt_id: OBYEKT_ID, versiyalar: [], qatorlar: [], moslanmagan: [], jami: { eski_soni: 0, eski_summa: 0, eski_summa_nomalum: 0, kochdi_soni: 0, kochdi_summa: 0, kutilmoqda_soni: 0, kutilmoqda_summa: 0, moslanmagan_soni: 0, moslanmagan_summa: 0, sabablar: {} } }),
       akt_reestr_obyekt_v1: (tana, h) => ({ ok: true, qatorlar: jadval(h, 't2_akt').filter((a) => !tana.tur || a.tur === tana.tur) }),

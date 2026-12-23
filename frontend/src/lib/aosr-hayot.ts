@@ -16,6 +16,9 @@ export function qoralamaSababi(a: QAkt): QoralamaSabab | null {
   return /^(A|AU|S|OQ)-\d{4,}$/.test(String(a.raqam ?? '')) ? 'avto_raqam' : null;
 }
 
+/** Haqiqiy akt: bekor emas va avtomatik qoralama emas. Ro'yxat, jurnal va yordamchi javoblari faqat shularni sanaydi. */
+export const haqiqiyAkt = (a: QAkt): boolean => a.holat !== 'bekor' && qoralamaSababi(a) === null;
+
 export const QORALAMA_SABAB_NOM: Record<QoralamaSabab, string> = {
   belgilangan: 'qo‘lda qoralama deb belgilangan',
   avto_izoh: 'tizim izohida «avto»',

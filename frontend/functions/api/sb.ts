@@ -211,6 +211,10 @@ export const onRequestPost: PagesFunction<{
            the RPC itself checks company membership (t2_actor_kompaniya_azo_tekshir),
            it is never client-supplied. */
         price_control_v1: 'obyekt_actor',
+        /* 20270216100000: obyekt F-2 jami — yagona yadro paketi (har akt o'z podvali). stable; a'zolik + f2.read RPC ichida. */
+        obyekt_f2_paket_v1: 'obyekt_actor',
+        /* WP-11: narx/norma anomaliyalari (faqat o'qish). stable; a'zolik + smeta.read RPC ichida, actor sessiyadan. */
+        narx_anomaliya_v1: 'kompaniya_actor',
         f2_exact_qatorlar_v1: 'akt_actor',
         /* Egasi 2026-11-18 (Windows/Android ilova): bitta akt summa paketi (QQS bilan / ustamali / ustamasiz) — yagona yadro `_t2_summa_paket_v1`, faqat o'qish.
            `stable`; a'zolik + f2.read RPC ichida; actor sessiyadan. */
@@ -569,7 +573,7 @@ export const onRequestPost: PagesFunction<{
           q.set('p_shartnoma_id', String(sid));
         }
       }
-      if ((so.soro === 'f2_import_job_royxat_v1' || so.soro === 'bajarilmadi_royxat_v1' || so.soro === 'hr_hse_royxat_v1' || so.soro === 'hse_kengaytma_v1') && so.obyekt_id != null && String(so.obyekt_id) !== '') {
+      if ((so.soro === 'f2_import_job_royxat_v1' || so.soro === 'bajarilmadi_royxat_v1' || so.soro === 'hr_hse_royxat_v1' || so.soro === 'hse_kengaytma_v1' || so.soro === 'narx_anomaliya_v1') && so.obyekt_id != null && String(so.obyekt_id) !== '') {
         const oid = Number(so.obyekt_id);
         if (!Number.isInteger(oid) || oid <= 0) return Response.json({ ok: false, error: 'obyekt_id noto\'g\'ri' });
         q.set('p_obyekt_id', String(oid));

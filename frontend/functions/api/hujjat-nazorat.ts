@@ -322,11 +322,14 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
         // Obyekt rejimi (obyekt_id) YOKI shartnoma rejimi (obyekt_id yo'q + shartnoma_id): bitta F3, shartnomaning barcha obyektlari.
         const t = forma3YaratTekshir(b);
         if (!t.ok) return Response.json({ ok: false, code: t.code }, { status: 400 });
-        return reply('t2_forma3_yarat_v1', await rpc(ctx.env, 't2_forma3_yarat_v1', {
+        const f3 = await rpc(ctx.env, 't2_forma3_yarat_v1', {
           p_actor_id: actorId, p_loyiha_id: t.p.loyihaId, p_obyekt_id: t.p.obyektId,
           p_shartnoma_id: t.p.shartnomaId, p_davr_boshi: t.p.davrBoshi, p_davr_oxiri: t.p.davrOxiri,
           p_akt_ids: t.p.aktIds, p_raqam: b.raqam ?? null, p_operation_id: opId,
-        }), 'FORMA3_YARAT_FAILED');
+        });
+        /* 20270216100000: F-3 raqami shartnoma ichida takrorlanmaydi (trigger) — sababi ekranga aniq chiqadi. */
+        if (!f3.httpOk && f3.text.includes('FORMA3_RAQAM_TAKROR')) return Response.json({ ok: false, code: 'FORMA3_RAQAM_TAKROR', xato: 'Shu shartnomada bunday raqamli F-3 bor. Boshqa raqam kiriting.' }, { status: 409 });
+        return reply('t2_forma3_yarat_v1', f3, 'FORMA3_YARAT_FAILED');
       }
       case 'forma3-qoida':
         if (!b.forma3_id || !b.qoida_manba) return Response.json({ ok: false, code: 'PARAMS' }, { status: 400 });
