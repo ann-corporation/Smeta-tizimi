@@ -121,6 +121,25 @@ const GURUH_DOMEN: Readonly<Record<string, SahifaDomen>> = {
 export function adminYolga(pathname: string): string {
   return pathname.startsWith('/q/a/') ? '/admin/' + pathname.slice('/q/a/'.length) : pathname;
 }
+/** Yangi qobiqda obyekt tabi -> o'sha ma'lumotni ko'rsatadigan reestr sahifasi (yordamchi sahifani shu nom bilan biladi). */
+const OBYEKT_TABLARI: Readonly<Record<string, string>> = { holat: '/admin/holat', fakt: '/admin/fakt', hujjatlar: '/admin/documents', bitimlar: '/admin/shartnoma-liniya' };
+/**
+ * Ekrandagi sahifaning reestr yo'li va obyekti. Qobiqning o'z sahifalari (`/q/bosh?o=5&tab=fakt`, `/q/suhbat`, `?k=1`) reestrda yo'q —
+ * shu yerda moslanadi; aks holda yordamchi obyekt ochiq turganini bilmay, foydalanuvchidan qayta so'rardi.
+ */
+export function joriySahifa(pathname: string, search = ''): { yol: string; obyektId: number | null } {
+  const q = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+  const yol = adminYolga(pathname.split(/[?#]/)[0]);
+  if (yol.startsWith('/q/')) {
+    const o = butun(q.get('o'));
+    if (o) return { yol: OBYEKT_TABLARI[q.get('tab') ?? 'holat'] ?? OBYEKT_TABLARI.holat, obyektId: o };
+    if (yol.startsWith('/q/suhbat') || q.get('s')) return { yol: '/admin/suhbatlar', obyektId: null };
+    if (q.get('k')) return { yol: '/admin/kutilmoqda', obyektId: null };
+    return { yol, obyektId: null };
+  }
+  const id = /^\/admin\/holat\/(\d+)\/?$/.exec(yol);
+  return { yol, obyektId: butun(q.get('obyekt')) ?? butun(q.get('obyekt_id')) ?? butun(id?.[1]) };
+}
 /** Eng uzun mos yo'l (`/admin/nazorat/jurnal` > `/admin/nazorat`); eski yo'llar ham. Topilmasa null. */
 export function reestrSahifasi(pathname: string): Sahifa | null {
   const yol = adminYolga(pathname.split(/[?#]/)[0]).replace(/\/+$/, '');
@@ -151,7 +170,8 @@ export type UmumiyKirish = { kompaniyaId: number | null; pathname: string; searc
 /** 1-qatlam: reestrdan va URL dan hosil bo'lgan kontekst (har sahifa uchun). Reestrda yo'q sahifa yoki kompaniya yo'q — null. */
 export function umumiyKontekst({ kompaniyaId, pathname, search = '', obyektId }: UmumiyKirish): SahifaKontekst | null {
   if (!butun(kompaniyaId)) return null;
-  const s = reestrSahifasi(pathname);
+  const joriy = joriySahifa(pathname, search);
+  const s = reestrSahifasi(joriy.yol);
   if (!s) return null;
   const p = PROFILLAR[s.kalit];
   const q = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
@@ -160,7 +180,8 @@ export function umumiyKontekst({ kompaniyaId, pathname, search = '', obyektId }:
   const hujjatId = p?.hujjat ? butun(q.get(p.hujjat.param)) : null;
   return {
     schema: 1, kalit: s.kalit, yol: s.yol, nom: s.nom, domen: p?.domen ?? GURUH_DOMEN[s.navGuruh] ?? 'obyekt', kompaniyaId: Number(kompaniyaId),
-    obyektId: butun(obyektId) ?? butun(q.get('obyekt')) ?? butun(q.get('obyekt_id')),
+    /* Qobiqda ochiq turgan obyekt ish joyida oldin tanlangan obyektdan ustun: ekrandagisi haqida so'raladi. */
+    obyektId: (/^\/q\/(?!a\/)/.test(pathname) ? joriy.obyektId : null) ?? butun(obyektId) ?? joriy.obyektId,
     hujjat: p?.hujjat && hujjatId ? { tur: p.hujjat.tur, id: hujjatId } : null,
     davr, tanlangan: null,
     korsatkichlar: (p?.korsatkichlar ?? []).map((x) => ({ ...x, manba: x.manba ? { vosita: x.manba.vosita, sorov: sorovTayyorla(x.manba.sorov, davr) } : null })),

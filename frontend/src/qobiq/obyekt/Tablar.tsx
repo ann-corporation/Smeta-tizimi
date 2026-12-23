@@ -18,6 +18,8 @@ import { AsbobOyna } from '../AsbobOyna';
 import { QOBIQ_REESTR, obyektSahifaManzili, sahifaKalitKorinadi } from '../reestr';
 import { useAosrBelgi, useDisk, useMoliya, usePaket } from './hooks';
 import { RuxsatTsh } from './RuxsatTsh';
+import { Nega } from '../../components/vizual/Nega';
+import { negaObyekt } from '../../lib/vizual/nega';
 import { hujjatTugmalari, ishlarFiltr, type IshHolati, type IshQator } from './obyekt-mantiq';
 
 const karta = 'rounded-lg border border-border bg-surface px-3 py-3';
@@ -75,7 +77,7 @@ export function SmetaFaktTab({ kid, oid, loyihaId, nk, ogirOch }: { kid: number;
   const smetaYol = sahifaKalitKorinadi('holat', nk) ? obyektSahifaManzili('/admin/holat', oid, loyihaId, true) : null;
   if (p.isPending) return <Skelet />;
   if (p.isError) return <div className="p-4"><XatoQutisi xabar={p.error instanceof Error ? p.error.message : t('Obyekt paketini yuklab bo‘lmadi.')} qayta={() => { void p.refetch(); }} /></div>;
-  const x = p.data;
+  const x = p.data; const nega = negaObyekt(x, oid);
   const kartalar: { kod: Metrika; nom: string; qiymat: string; izoh: string }[] = [
     { kod: 'smeta', nom: t('Smeta'), qiymat: t('{n} qator', { n: x.qatorSoni }), izoh: t('{n} ta ish', { n: x.ishSoni }) },
     { kod: 'fakt', nom: t('Fakt'), qiymat: `${x.boshlandi} / ${x.ishSoni}`, izoh: t('ish boshlangan') },
@@ -94,6 +96,7 @@ export function SmetaFaktTab({ kid, oid, loyihaId, nk, ogirOch }: { kid: number;
           </button>
         ))}
       </div>
+      {nega && <div className="mb-4"><Nega m={nega} /></div>}
       {ochiq && <section className={`${karta} mb-4`} data-testid="karta-moliya"><h3 className={h3}>{kartalar.find((k) => k.kod === ochiq)?.nom}</h3><MoliyaPanel kid={kid} oid={oid} metrika={ochiq} /></section>}
       {x.nomalum > 0 && <p className="mb-3 text-[13px] text-warn" data-testid="holat-nomalum">{t('{n} ta ishning smeta hajmi yo‘q — bajarilish foizi hisoblanmaydi', { n: x.nomalum })}</p>}
       <section className="mb-4" data-testid="bolimlar">

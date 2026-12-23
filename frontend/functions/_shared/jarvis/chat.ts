@@ -413,6 +413,9 @@ async function kasbQuvurIchki(env: JarvisEnv, actor: number, kid: number | null,
   if (so.akt_id != null && !pageContext && jarvisF2WriteIntent(savol)) return { status: 200, body: { ok: true, rad: true, javob: text('Joriy F2 hujjatini tekshirib bo‘lmadi. Kerakli obyekt va F2 ni qayta tanlang.', 'Не удалось проверить текущий КС-2. Выберите объект и акт заново.') } };
   if (oldingi) request.text += '\n\n' + tashqiMatnOra('oldingi-kontekst', JSON.stringify({ ...oldingi, izoh: 'Foydalanuvchi «shu akt/obyekt/smeta» dedi va id bermadi: oldingi javobda ishlatilgan shu id lar nazarda tutilgan. Noaniq bo‘lsa bitta qisqa savol ber.' }));
   if (pageContext) request.text += '\n\n' + tashqiMatnOra('joriy-sahifa', JSON.stringify(pageContext));
+  /* Suhbatda javob berilgan xabar matni: boshqa odam yozgan bo'lishi mumkin — faqat MA'LUMOT bloki, savolga qo'shilmaydi. */
+  const chatXabar = matn(so.chat_xabar, 1500);
+  if (chatXabar) request.text += '\n\n' + tashqiMatnOra('suhbat-xabari', chatXabar);
   if (sahifaKtx) { request.text += '\n\n' + tashqiMatnOra('sahifa-konteksti', sahifaKontekstBloki(sahifaKtx)); request.system += '\n' + SAHIFA_KONTEKST_QOIDASI; }
   if (allowedTools.length || writeTools.length || mcpTools.length) {
     request.system += '\nREAD TOOLS: use tool_call with name and arguments {query} only when system data must be read. ' +

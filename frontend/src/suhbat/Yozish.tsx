@@ -2,13 +2,14 @@
  * Xabar yozish paneli. Kompyuterda: Enter — yuborish, Shift+Enter — yangi qator, Esc — javob/tahrirni bekor qilish, ↑ (bo'sh maydonda) — oxirgi xabarni tahrirlash,
  * Ctrl+V — rasm/fayl qo'yish. Telefonda Enter — yangi qator (yuborish tugma bilan).
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, FileText, Paperclip, Pencil, Reply, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowUp, Check, FileText, Paperclip, Pencil, Reply, Sparkles, X } from 'lucide-react';
 import { t } from '../i18n/til';
 import { toast } from '../umumiy/ui/Toast';
 import type { Profil, Xabar } from './holat';
 import { eslatmaBoshi, eslatmaMos, xabarMatni, xabarQisqa, xatoMatn } from './yordamchi';
 import { Avatar, Menyu, type MenyuJoy } from './Umumiy';
+import { JARVIS_NOMI, jarvisChaqirildi } from './jarvis/chaqiruv';
 
 type Props = {
   qoralama: string; onQoralama(m: string): void;
@@ -16,14 +17,20 @@ type Props = {
   azolar: Profil[]; onYubor(matn: string): void; onTahrirla(x: Xabar, matn: string): void; onOxirgisi(): void;
   /** undefined — server fayl/hujjatni hali qabul qilmaydi: biriktirish tugmasi chiqmaydi. */
   onFayl?: (f: File[]) => void; onHujjat?: () => void;
+  /** Jarvis savollari paneli: tugma yoki «@jarvis» yozilganda ochiladi. */
+  jarvis?: (onSavol: (m: string) => void, onYop: () => void) => ReactNode;
 };
+/** Eslatma ro'yxatidagi birinchi «odam»: xotirada yo'q, server a'zosi emas. */
+const JARVIS: Profil = { id: 0, ism: 'Jarvis', username: JARVIS_NOMI };
 const barmoqli = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-export function Yozish({ qoralama, onQoralama, javob, tahrir, javobNom, onBekor, azolar, onYubor, onTahrirla, onOxirgisi, onFayl, onHujjat }: Props) {
+export function Yozish({ qoralama, onQoralama, javob, tahrir, javobNom, onBekor, azolar, onYubor, onTahrirla, onOxirgisi, onFayl, onHujjat, jarvis }: Props) {
   const [matn, setMatn] = useState(qoralama);
   const [kursor, setKursor] = useState(0);
   const [tanlov, setTanlov] = useState(0);
   const [joy, setJoy] = useState<MenyuJoy | null>(null);
+  /** null — o'zi hal qiladi: «@jarvis» yozilganda ochiq. */
+  const [jarvisOchiq, setJarvisOchiq] = useState<boolean | null>(null);
   const maydon = useRef<HTMLTextAreaElement | null>(null);
   const fayl = useRef<HTMLInputElement | null>(null);
 
@@ -47,7 +54,8 @@ export function Yozish({ qoralama, onQoralama, javob, tahrir, javobNom, onBekor,
   useLayoutEffect(() => { const m = maydon.current; if (!m) return; m.style.height = 'auto'; m.style.height = `${Math.min(m.scrollHeight, 160)}px`; }, [matn]);
 
   const es = eslatmaBoshi(matn, kursor);
-  const mos = es && azolar.length ? eslatmaMos(azolar, es.soz) : [];
+  const mos = es ? eslatmaMos(jarvis && !tahrir ? [JARVIS, ...azolar] : azolar, es.soz) : [];
+  const panel = jarvis && !tahrir && (jarvisOchiq ?? jarvisChaqirildi(matn));
   const qoy = (p: Profil) => {
     if (!es || !p.username) return;
     const yangi = `${matn.slice(0, es.bosh)}@${p.username} ${matn.slice(kursor)}`; const k = es.bosh + p.username.length + 2;
@@ -60,7 +68,7 @@ export function Yozish({ qoralama, onQoralama, javob, tahrir, javobNom, onBekor,
     if ([...m].length > 4096) { toast(xatoMatn('MATN_UZUN'), 'danger'); return; }
     if (tahrir) { if (m) onTahrirla(tahrir, m); else onBekor(); return; }
     if (!m) return;
-    onYubor(m); setMatn(''); setKursor(0); oxirgi.current.onQoralama('');
+    onYubor(m); setMatn(''); setKursor(0); setJarvisOchiq(null); oxirgi.current.onQoralama('');
     maydon.current?.focus({ preventScroll: true });
   };
   const fayllar = (l: FileList | null) => { const f = [...(l ?? [])]; if (f.length && onFayl) { onFayl(f); return true; } return false; };
@@ -72,7 +80,7 @@ export function Yozish({ qoralama, onQoralama, javob, tahrir, javobNom, onBekor,
           {mos.map((p, i) => (
             <li key={p.id} role="option" aria-selected={i === tanlov}>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => qoy(p)} className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm ${i === tanlov ? 'bg-[var(--accent-soft)]' : 'hover:bg-surface-2'}`}>
-                <Avatar kichik nom={p.ism} id={p.id} /><span className="min-w-0 flex-1 truncate">{p.ism}</span><span className="text-xs text-text-dim">@{p.username}</span></button>
+                {p === JARVIS ? <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)]"><Sparkles size={16} /></span> : <Avatar kichik nom={p.ism} id={p.id} />}<span className="min-w-0 flex-1 truncate">{p.ism}</span><span className="text-xs text-text-dim">@{p.username}</span></button>
             </li>
           ))}
         </ul>
@@ -87,12 +95,14 @@ export function Yozish({ qoralama, onQoralama, javob, tahrir, javobNom, onBekor,
           <button type="button" className="rounded-full p-2 text-text-dim hover:bg-surface-2" aria-label={t('Bekor qilish')} onClick={onBekor}><X size={18} /></button>
         </div>
       )}
+      {panel && jarvis(s => { setJarvisOchiq(null); if (/^\s*@\S*\s*$/.test(matn)) setMatn(''); onYubor(`@Jarvis ${s}`); }, () => setJarvisOchiq(false))}
       <form className="flex items-end gap-1.5 p-2" onSubmit={e => { e.preventDefault(); jonat(); }}>
         {onFayl && !tahrir && <>
           <button type="button" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text-dim hover:bg-surface-2" aria-label={t('Biriktirish')} aria-haspopup="menu" data-testid="biriktirish"
             onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setJoy({ x: r.left, y: r.top - 104 }); }}><Paperclip size={21} /></button>
           <input ref={fayl} type="file" multiple hidden data-testid="fayl-tanla" onChange={e => { fayllar(e.target.files); e.target.value = ''; }} />
         </>}
+        {jarvis && !tahrir && <button type="button" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-2 ${panel ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]' : 'text-text-dim'}`} aria-label={t('Jarvisdan so‘rash')} aria-expanded={!!panel} data-testid="jarvis-tugma" onClick={() => setJarvisOchiq(!panel)}><Sparkles size={21} /></button>}
         <textarea
           ref={maydon} rows={1} value={matn} placeholder={t('Xabar yozing…')} aria-label={t('Xabar matni')} data-testid="xabar-maydoni"
           onChange={e => { setMatn(e.target.value); setKursor(e.target.selectionStart); setTanlov(0); }}
