@@ -39,7 +39,7 @@ const inner: PagesFunction<Env> = async ctx => {
   if (ctx.request.method==='POST' && !/multipart\/form-data|application\/octet-stream/i.test(contentType)) {
     try { const parsed=await ctx.request.clone().json(); if (parsed && typeof parsed==='object' && !Array.isArray(parsed)) b=parsed as Record<string,unknown>; }
     catch { return fail('BODY_INVALID',400); }
-  } else if (ctx.request.method==='POST' && !['hujjat-yukla','smeta-yukla'].includes(api)) {
+  } else if (ctx.request.method==='POST' && !['hujjat-yukla','smeta-yukla','darvoza-foto'].includes(api)) {
     return fail('BODY_INVALID',400);
   }
   let permission=requestPermission(api,ctx.request.method,b,url.searchParams);

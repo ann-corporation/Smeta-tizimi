@@ -99,6 +99,7 @@ const SmetaStudio = lazy(() => import('./admin/sahifalar/SmetaStudio'));
 const Tokenlar = lazy(() => import('./admin/sahifalar/Tokenlar'));
 const IshJoylarim = lazy(() => import('./admin/sahifalar/IshJoylarim'));
 const Bugun = lazy(() => import('./admin/sahifalar/Bugun'));
+const DarvozaSahifa = lazy(() => import('./admin/darvoza/DarvozaSahifa'));
 const RuxsatlarJadvali = lazy(() => import('./admin/sahifalar/RuxsatlarJadvali'));
 const KursSahifa = lazy(() => import('./components/kurs/KursSahifa'));
 const Kutilmoqda = lazy(() => import('./admin/kutilmoqda/Kutilmoqda'));
@@ -244,6 +245,8 @@ export default function App() {
             <Route path="foto" element={<Suspense fallback={<SahifaYuklanmoqda />}><FotoLenta /></Suspense>} />
             {/* 2026-12-22: «Qurilish maydoni» — Fakt bandida uchinchi tab (bugun, brigada, texnika, kirish nazorati, ijro, remarklar, hafta). */}
             <Route path="maydon" element={<Suspense fallback={<SahifaYuklanmoqda />}><QurilishMaydoni /></Suspense>} />
+            {/* 2026-12-23: «Darvoza» — qorovul yozadi, rahbar/prorab/logist ko'radi va propusk beradi. */}
+            <Route path="darvoza" element={<Suspense fallback={<SahifaYuklanmoqda />}><DarvozaSahifa /></Suspense>} />
             {/* 2026-12-14: «Ta'minot va sklad» bandida ikki tab — Ta'minot va sklad (zayavkalar shu yerda; eski /admin/zayavka yo'naltiriladi) va Xarid navbati. */}
             <Route path="logistika" element={<WrapperLogistika />} />
             <Route path="xarid" element={<Xarid />} />

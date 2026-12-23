@@ -10,7 +10,8 @@ export const TAKLIF_ROLLARI = ['rahbar', 'bugalter', 'pto', 'prorab', 'buyurtmac
   /* Ekotizim rollari (E2 §3.2; SQL t2_ish_joyi_taklif_yarat_v1 bilan bir xil) */
   'omborchi', 'mexanik', 'kadr', 'taminotchi', 'usta', 'brigadir', 'haydovchi', 'inspektor', 'loyihachi',
   /* Uy sotish menejeri (20261124000000) */ 'sotuvchi',
-  /* Bo'limlar katalogi rollari (20270208000700) */ 'yurist', 'laborant', 'dispetcher', 'sifat', 'mehnat_muhofaza', 'tender', 'ekspert'] as const;
+  /* Bo'limlar katalogi rollari (20270208000700) */ 'yurist', 'laborant', 'dispetcher', 'sifat', 'mehnat_muhofaza', 'tender', 'ekspert',
+  /* Darvoza va oddiy ishchi (20270220100000) */ 'qorovul', 'ishchi'] as const;
 
 /** Ochiq kod alifbosi: o'xshash belgilarsiz (0/O, 1/I/L yo'q). */
 const KOD_ALIFBO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';

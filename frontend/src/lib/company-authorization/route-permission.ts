@@ -18,7 +18,9 @@ export function routePermission(path:string):PermissionCode {
   if(['narxlar','narx-dalil','narx-manbalari','narx-indekslari','narx-katalog','smeta-narxlash','nakrutka'].includes(p)) return 'narx.read';
   if(['dashboard','pult','moliya'].includes(p)) return 'financial.read';
   // «Ish joylarim» — har a'zoning o'z ish joylari markazi (ma'lumot faqat o'z a'zoliklaridan, bazada).
-  if(p==='kompaniya'||p==='tokenlar'||p==='tizim-sozlama'||p==='ish-joylarim'||p==='kurs'||p==='mutaxassis'||p==='bugun') return 'company.read';
+  if(p==='kompaniya'||p==='tokenlar'||p==='tizim-sozlama'||p==='ish-joylarim'||p==='kurs'||p==='mutaxassis'||p==='bugun'||p==='darvoza') return 'company.read';
+  // Haydovchi ekrani va «Mening oyligim» (hr, o'z qatori): har a'zo o'zinikini ko'radi; hr.* bo'limlarini sahifa va server alohida tekshiradi.
+  if(p==='haydovchi'||p==='hr') return 'company.read';
   if(p==='ruxsatlar-jadvali') return 'control.company.read';
   if(p==='loyiha'||p==='participants') return 'project.read';
   if(p==='sotuv') return 'sales.read';
