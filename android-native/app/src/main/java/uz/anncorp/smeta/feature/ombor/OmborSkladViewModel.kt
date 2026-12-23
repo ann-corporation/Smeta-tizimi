@@ -136,8 +136,10 @@ class OmborSkladViewModel @Inject constructor(private val api: BffApi, private v
         if (_ui.value.kirimBusy) return
         viewModelScope.launch {
             _ui.update { it.copy(kirimBusy = true, kirimError = null) }
-            val code = omborCode(api.bff(COMMAND_PATH, "POST", yozBody(c, s, i)))
-            if (code == null) { _ui.update { it.copy(kirimBusy = false, doneMessage = if (i.kind == "chiqim") uz.anncorp.smeta.R.string.ki_out_done else uz.anncorp.smeta.R.string.ki_in_done) }; onSaved(); reload() }
+            val r = api.bff(COMMAND_PATH, "POST", yozBody(c, s, i))
+            val code = omborCode(r)
+            val done = if (i.kind == "chiqim") uz.anncorp.smeta.R.string.ki_out_done else if (priceNotStored(r)) uz.anncorp.smeta.R.string.ki_in_no_price else uz.anncorp.smeta.R.string.ki_in_done
+            if (code == null) { _ui.update { it.copy(kirimBusy = false, doneMessage = done) }; onSaved(); reload() }
             else _ui.update { it.copy(kirimBusy = false, kirimError = code) }
         }
     }

@@ -30,7 +30,9 @@ import { sbKontragentlarOl, sbKontragentSaqla, type Kontragent } from '../api/t2
 import { sbT2ObyektlarOlKomp, yangiOperationId, type T2Obyekt } from '../api/supabase';
 import { aosrIlovaExcel, aosrIlovaFaylNomi, aosrKitobExcel, aosrKitobFaylNomi, aosrFaylNomi, aosrKomissiyaTartibi, type AosrKirish } from '../lib/aosr-export';
 import { hajmQatorlari, labIlovaQur, LAB_SOROV_TURI } from '../lib/aosr-ilova';
-import { avtoQoralamami, bekorQilsaBoladigan, keyingiAosrRaqam, namunaAkt } from '../lib/aosr-zanjir';
+import { AosrHayotBlok, AosrQoralamaPanel, AosrSvodPanel, ImzoChip } from './AosrHayot';
+import { IMZO_HOLAT_NOM, aktSoni, imzoHolati, qoralamaSababi } from '../lib/aosr-hayot';
+import { bekorQilsaBoladigan, keyingiAosrRaqam, namunaAkt } from '../lib/aosr-zanjir';
 import { AosrZanjir } from './AosrZanjir';
 import { qoralamaTanlangandan } from '../lib/aosr-qoralama';
 import { aosrReestrXlsx, labReestrXlsx } from '../lib/ijro-reestr-export';
@@ -42,6 +44,8 @@ import { narxHisob, tokenHolatOl } from '../api/t2-token';
 import { useGlobalObyektId, usePTOWorkspace } from '../umumiy/kontekst/PTOWorkspaceContext';
 import { useKompaniya } from './KompaniyaTanlov';
 import { t } from '../i18n/til';
+import { Tanlov } from '../umumiy/ui/Tanlov';
+import { KASB_MANBA } from '../lib/tanlov/manba';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { tasdiqSora } from '../umumiy/ui/Tasdiq';
 import { aosrQoplama, protokolXulosa } from '../lib/aosr-korinish';
@@ -84,7 +88,7 @@ const ROL_NOMI: Record<string, string> = {
   texnadzor: 'Texnik nazorat (buyurtmachi)', loyihachi: 'Loyihachi (avtorlik nazorati)', boshqa: 'Boshqa',
 };
 const TUR_NOMI: Record<AosrV2['tur'], string> = { aosr: 'АОСР (yashirin ishlar)', oraliq_qabul: 'Oraliq qabul (mas’ul konstruksiyalar)', sinov: 'Sinov akti', ustanovka: 'Uskuna oʻrnatish akti (АУ)' };
-const HOLAT_NOMI: Record<string, string> = { yangi: 'Qoralama', tasdiqlangan: 'Tasdiqlangan', qogoz: 'Qog‘ozda imzolangan', bekor: 'Bekor' };
+const HOLAT_NOMI: Record<string, string> = { yangi: 'Qoralama', tasdiqlangan: 'Tasdiqlangan', qogoz: 'Imzo belgisi (qog‘ozda)', bekor: 'Bekor' };
 
 const inp = 'w-full h-8 px-2 text-[13px]';
 const inpKop = 'w-full px-2 py-1.5 text-[13px]';
@@ -95,8 +99,12 @@ const NATIJA_STAMP: Record<string, string> = { mos: 'fz-stamp--ok', mos_emas: 'f
 type AktForma = AosrMalumot & { id?: number; versiya?: number };
 
 /** Ro'yxat belgisi: qoralama АОСР qarshi tomonga yuborilgan bo'lsa — «Qoralama» emas, taqdim holati (yuborilgan / qaror). */
-function aktHolatBelgisi(holat: string, taqdim: TaqdimHolat | undefined) {
+function aktHolatBelgisi(a: AosrV2, taqdim: TaqdimHolat | undefined) {
+  const holat = a.holat;
   if (holat === 'yangi' && taqdim) return <HolatBelgi holat={taqdim} turi="taqdim" />;
+  /* «Imzolangan» faqat skan bilan: belgi bor-u skan bo'lmasa — shunday deb aytiladi (saqlangan holat o'zgarmaydi). */
+  const imzo = imzoHolati(a);
+  if (imzo !== 'belgisiz') return <span className={`fz-stamp ${imzo === 'imzolangan' ? 'fz-stamp--ok' : 'fz-stamp--warn'}`} data-testid="aosr-imzo-holat">{t(IMZO_HOLAT_NOM[imzo])}</span>;
   return <span className={`fz-stamp ${HOLAT_STAMP[holat] ?? ''}`}>{t(HOLAT_NOMI[holat] ?? holat)}</span>;
 }
 
@@ -184,6 +192,7 @@ export default function TestAosr() {
   useEffect(() => { if (!ierarxiyaYuklanmoqda) yukla(); }, [obyektId, kompaniyaId, ierarxiyaYuklanmoqda]);
 
   const faolAktlar = aktlar.filter((a) => a.holat !== 'bekor');
+  const sonlar = aktSoni(aktlar); // haqiqiy aktlar; avtomatik qoralama alohida
   /* Reestr tartibi (bir xil hamma joyda): razdel tartibi → ish sanasi → raqam; laboratoriya talabi kalit so'z qoidasidan. */
   const rz = useMemo(() => razdelXaritasi(qatorMeta), [qatorMeta]);
   const tartibMeta = useMemo(() => new Map(aktlar.map((a) => [a.id, aosrTartibMeta(a, bog.get(a.id) ?? [], rz)] as const)), [aktlar, bog, rz]);
@@ -386,7 +395,7 @@ export default function TestAosr() {
   /** «Pechat kitobi»: hamma faol aktlar (razdel tartibida) bitta xlsx da — har akt alohida varaq + ilovalari. Avto-qoralamalar kirmaydi. */
   const pechatKitobi = async () => {
     if (!kompaniyaId || !obyektId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
-    const royxat = tartiblangan.filter((a) => a.holat !== 'bekor' && !avtoQoralamami(a));
+    const royxat = tartiblangan.filter((a) => a.holat !== 'bekor' && !qoralamaSababi(a));
     if (!royxat.length) { toast(t('Kitob uchun akt yo‘q'), 'warn'); return; }
     if (!(await ijroTasdigi(royxat))) return;
     setPaketBand(true);
@@ -480,7 +489,7 @@ export default function TestAosr() {
   /** Ommaviy: hamma faol aktlar (tartib bo'yicha) shablonda, har biri alohida xlsx, bitta zip; bitta paket sifatida bir marta token. */
   const shablonZip = async () => {
     if (!kompaniyaId || !obyektId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
-    const royxat = tartiblangan.filter((a) => a.holat !== 'bekor' && !avtoQoralamami(a));
+    const royxat = tartiblangan.filter((a) => a.holat !== 'bekor' && !qoralamaSababi(a));
     if (!royxat.length) { toast(t('Paket uchun akt yo‘q'), 'warn'); return; }
     if (!(await ijroTasdigi(royxat))) return;
     setPaketBand(true);
@@ -521,7 +530,7 @@ export default function TestAosr() {
   const paket = async () => {
     if (!kompaniyaId || !obyektId) { toast(t('Kompaniyani tanlang'), 'warn'); return; }
     if (!tartiblangan.some((a) => a.holat !== 'bekor')) { toast(t('Paket uchun akt yo‘q'), 'warn'); return; }
-    if (!(await ijroTasdigi(tartiblangan.filter((x) => x.holat !== 'bekor' && !avtoQoralamami(x))))) return;
+    if (!(await ijroTasdigi(tartiblangan.filter((x) => x.holat !== 'bekor' && !qoralamaSababi(x))))) return;
     setPaketBand(true);
     try {
       const obyektNomi = obyektlar.find((o) => o.id === obyektId)?.nom ?? 'Объект';
@@ -539,7 +548,7 @@ export default function TestAosr() {
         qosh(l.bytes, `00_${l.faylNomi}`);
       }
       let no = 0;
-      for (const a of tartiblangan.filter((x) => x.holat !== 'bekor' && !avtoQoralamami(x))) {
+      for (const a of tartiblangan.filter((x) => x.holat !== 'bekor' && !qoralamaSababi(x))) {
         no++;
         const tartib = String(no).padStart(3, '0');
         const sanaF = sanasiz ? null : a.sana;
@@ -705,13 +714,14 @@ export default function TestAosr() {
               <span>{qoplama.yashirinJami ? t('{a} / {j} yashirin ish АОСР bilan', { a: qoplama.yashirinAktli, j: qoplama.yashirinJami }) : t('yashirin ish belgilanmagan')}</span>
             </span>} />
           <OpsKpi nom={t('Aktsiz yashirin ish')} rang="var(--danger)" qiymat={<span className={qoplama.yashirinAktsiz ? 'text-danger' : ''} data-ai-korsatkich="aosr" data-ai-nom="AOSR holati">{qoplama.yashirinAktsiz}</span>} ost={t('F2 bloklanmaydi — ogohlantirish')} />
-          <OpsKpi nom={t('Faol aktlar')} qiymat={<AiSon kalit="aosr" nom="AOSR holati">{faolAktlar.length}</AiSon>} ost={t('{n} tasi tasdiqlangan yoki imzolangan', { n: faolAktlar.filter((a) => a.holat === 'tasdiqlangan' || a.holat === 'qogoz').length })} />
+          <OpsKpi nom={t('Faol aktlar')} qiymat={<AiSon kalit="aosr" nom="AOSR holati">{sonlar.haqiqiy}</AiSon>}
+            ost={<span data-testid="aosr-akt-sonlari">{t('imzolangan (skan bor): {i} · belgi bor, skan yo‘q: {s}', { i: sonlar.imzolangan, s: sonlar.skanYoq })}{sonlar.qoralama ? ' · ' + t('alohida {q} ta avtomatik qoralama', { q: sonlar.qoralama }) : ''}</span>} />
           <OpsKpi nom={t('Laboratoriya protokollari')} rang={labX.mosEmas ? 'var(--danger)' : 'var(--ok)'} qiymat={protokollar.length}
             ost={t('mos: {m} · mos emas: {e} · kutilmoqda: {k}', { m: labX.mos, e: labX.mosEmas, k: labX.kutilmoqda })} />
         </OpsKpiQator>
 
         <OpsTablar<'akt' | 'lab'> yorliq={t('Ijro hujjatlari bo‘limlari')} joriy={varaq} onTanla={setVaraq} tablar={[
-          { id: 'akt', nom: t('Aktlar (АОСР)'), ikon: <ClipboardList />, soni: faolAktlar.length },
+          { id: 'akt', nom: t('Aktlar (АОСР)'), ikon: <ClipboardList />, soni: sonlar.haqiqiy },
           { id: 'lab', nom: t('Laboratoriya'), ikon: <FlaskConical />, soni: protokollar.length },
         ]} />
 
@@ -727,6 +737,11 @@ export default function TestAosr() {
         {varaq === 'akt' && zanjirOchiq && kompaniyaId && obyektId && (
           <AosrZanjir kompaniyaId={kompaniyaId} obyektId={obyektId} coverage={coverage} qatorMeta={qatorMeta} tanlangan={belgilangan} aktlar={aktlar}
             onYopish={() => setZanjirOchiq(false)} onTayyor={() => { setZanjirOchiq(false); yukla(); }} />
+        )}
+        {varaq === 'akt' && kompaniyaId && <AosrSvodPanel kompaniyaId={kompaniyaId} />}
+        {varaq === 'akt' && !yuklanmoqda && kompaniyaId && obyektId && (
+          <AosrQoralamaPanel kompaniyaId={kompaniyaId} aktlar={aktlar} onYangila={yukla}
+            onOch={(x) => setForma({ ...x, komissiya: Array.isArray(x.komissiya) ? x.komissiya : [], holat: x.holat === 'bekor' ? 'yangi' : x.holat })} />
         )}
         {varaq === 'akt' && !yuklanmoqda && kompaniyaId && obyektId && (
           <AosrToliqlik kompaniyaId={kompaniyaId} obyektId={obyektId} aktlar={aktlar} onYangila={yukla}
@@ -834,7 +849,7 @@ export default function TestAosr() {
                           {([['texnadzor', 'Texnik nazorat'], ['zakazchik', 'Buyurtmachi'], ['pudratchi', 'Pudratchi'], ['loyihachi', 'Loyihachi']] as const).map(([r, n]) => <option key={r} value={r}>{t(n)}</option>)}
                         </select>
                         <input aria-label={t('F.I.Sh.')} className="h-8 min-w-[9rem] flex-1 px-2 text-[13px]" placeholder={t('F.I.Sh.')} value={imzochiForma.fio} onChange={(e) => setImzochiForma((y) => ({ ...y, fio: e.target.value }))} />
-                        <input aria-label={t('Lavozim')} className="h-8 w-32 px-2 text-[13px]" placeholder={t('Lavozim')} value={imzochiForma.lavozim} onChange={(e) => setImzochiForma((y) => ({ ...y, lavozim: e.target.value }))} />
+                        <Tanlov manba={KASB_MANBA} className="w-44" tugmaClass="h-8" qiymat={imzochiForma.lavozim} xotira="kasb" yorliq={t('Lavozim')} placeholder={t('Lavozim')} boshqaRuxsat onTanla={(kod, b) => setImzochiForma((y) => ({ ...y, lavozim: b ? b.ru : kod }))} />
                         <button type="button" className="fz-btn fz-btn--sm" onClick={() => void imzochiniSaqla()}>{t('Obyekt uchun saqlash')}</button>
                       </div>
                     </div>
@@ -848,7 +863,7 @@ export default function TestAosr() {
                         <div key={i} className="grid grid-cols-[1.1fr_1fr_1fr_1.2fr_auto] gap-1.5">
                           <select className={inp} value={k.rol} onChange={(e) => set({ rol: e.target.value })}>{Object.entries(ROL_NOMI).map(([r, n]) => <option key={r} value={r}>{t(n)}</option>)}</select>
                           <input className={inp + yet('komissiya.' + k.rol)} placeholder={t('F.I.Sh.')} value={k.fio ?? ''} onChange={(e) => set({ fio: e.target.value })} />
-                          <input className={inp} placeholder={t('Lavozim')} value={k.lavozim ?? ''} onChange={(e) => set({ lavozim: e.target.value })} />
+                          <Tanlov manba={KASB_MANBA} qiymat={k.lavozim ?? ''} xotira="kasb" yorliq={`${t('Lavozim')} ${i + 1}`} placeholder={t('Lavozim')} boshqaRuxsat onTanla={(kod, b) => set({ lavozim: b ? b.ru : kod })} />
                           <input className={inp} placeholder={t('Tashkilot')} value={k.tashkilot ?? ''} onChange={(e) => set({ tashkilot: e.target.value })} />
                           <span className="flex items-center gap-1">
                             {aktToldi && !forma.id && imzochiRoli(k.rol) && String(k.fio ?? '').trim() && !aktToldi.reestrdan.includes(k.rol) && (
@@ -862,6 +877,10 @@ export default function TestAosr() {
                   </div>
                   {forma.id && kompaniyaId && (
                     <AosrTahrirForma key={`${forma.id}:${forma.versiya}`} kompaniyaId={kompaniyaId} akt={forma as never} onSaqlandi={() => { yukla(); setForma(null); }} />
+                  )}
+                  {kompaniyaId && aktlar.find((x) => x.id === forma.id && x.holat !== 'bekor') && (
+                    <AosrHayotBlok key={`hayot:${forma.id}`} kompaniyaId={kompaniyaId} akt={aktlar.find((x) => x.id === forma.id)!} obyektlar={ws.isProvider ? ws.objects : obyektlar}
+                      onTayyor={() => { setForma(null); yukla(); }} />
                   )}
                   {forma.id && kompaniyaId && obyektId && (
                     <div className="fz-panel">
@@ -912,8 +931,8 @@ export default function TestAosr() {
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 md:flex-nowrap">
                             <span className="w-6 shrink-0 text-right text-[11.5px] tabular-nums text-text-mute">{a.holat === 'bekor' ? '' : tartibNomi.get(a.id)}</span>
                             <span className="min-w-0 break-words text-[13px] font-medium text-text md:truncate" title={`№ ${a.raqam || '—'} · ${a.ish_nomi || '—'}`} data-testid="aosr-akt-nom">№ {a.raqam || '—'} · {a.ish_nomi || '—'}</span>
-                            {aktHolatBelgisi(a.holat, yuborilgan.get(a.id))}
-                            {avtoQoralamami(a) && !yuborilgan.has(a.id) && <span className="fz-chip fz-chip--warn" data-testid="aosr-avto-belgi" title={t('Tizim avtomatik yasagan qoralama — haqiqiy akt emas. Tekshiring yoki bekor qiling.')}>{t('avto-qoralama')}</span>}
+                            {aktHolatBelgisi(a, yuborilgan.get(a.id))}
+                            {a.holat !== 'bekor' && qoralamaSababi(a) && !yuborilgan.has(a.id) && <span className="fz-chip fz-chip--warn" data-testid="aosr-avto-belgi" title={t('Tizim avtomatik yasagan qoralama — haqiqiy akt emas. Tekshiring yoki bekor qiling.')}>{t('avto-qoralama')}</span>}
                           </div>
                           <div className="mt-0.5 flex flex-wrap gap-1.5 text-[11.5px] text-text-mute">
                             <span>{t(TUR_NOMI[a.tur])}</span><span>·</span><span>{a.sana ?? t('sana yo‘q')}</span>

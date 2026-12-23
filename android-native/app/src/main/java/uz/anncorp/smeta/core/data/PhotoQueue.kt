@@ -38,8 +38,11 @@ data class PhotoJob(
     val documentId: Long? = null, val fotoId: Long? = null, val linked: Boolean = false,
     /** Evidence of a work-order (naryad) report: the photo is linked to that naryad instead of being a general object photo. */
     val naryadId: Long? = null,
+    /** Evidence of one fact entry (`t2_akt_qator.id`): linked with manba_turi 'fakt' (server checks same object/company); no row step then. */
+    val aktQatorId: Long? = null,
 ) {
     fun toJson(): JsonObject = buildJsonObject {
+        aktQatorId?.let { put("akt_qator_id", it) }
         put("file", file); put("sha256", sha256); put("size", size); put("kompaniya_id", companyId); put("obyekt_id", obyektId)
         qatorId?.let { put("qator_id", it) }; put("sana", sana)
         lat?.let { put("lat", it) }; lng?.let { put("lng", it) }; izoh?.let { put("izoh", it) }
@@ -56,6 +59,7 @@ fun parsePhotoJob(payload: String): PhotoJob? = runCatching {
         qatorId = o["qator_id"].num()?.toLong(), sana = o["sana"].str() ?: return null, lat = o["lat"].num(), lng = o["lng"].num(), izoh = o["izoh"].str(),
         documentId = o["document_id"].num()?.toLong(), fotoId = o["foto_id"].num()?.toLong(),
         linked = (o["linked"] as? JsonPrimitive)?.booleanOrNull ?: false, naryadId = o["naryad_id"].num()?.toLong()?.takeIf { it > 0 },
+        aktQatorId = o["akt_qator_id"].num()?.toLong()?.takeIf { it > 0 },
     )
 }.getOrNull()
 
@@ -72,8 +76,9 @@ fun uploadBody(bytes: ByteArray, fileName: String, job: PhotoJob, operationId: S
 
 fun linkPayload(job: PhotoJob, operationId: String): JsonObject = buildJsonObject {
     put("amal", "bogla"); put("kompaniya_id", job.companyId); put("obyekt_id", job.obyektId)
-    put("document_id", job.documentId ?: 0L); put("manba_turi", if (job.naryadId != null) "naryad" else "umumiy"); put("sana", job.sana)
-    job.naryadId?.let { put("manba_id", it) }
+    put("document_id", job.documentId ?: 0L)
+    put("manba_turi", when { job.naryadId != null -> "naryad"; job.aktQatorId != null -> "fakt"; else -> "umumiy" }); put("sana", job.sana)
+    (job.naryadId ?: job.aktQatorId)?.let { put("manba_id", it) }
     job.lat?.let { put("lat", it) }; job.lng?.let { put("lng", it) }; job.izoh?.let { put("izoh", it) }
     put("operation_id", operationId)
 }
@@ -127,12 +132,14 @@ class PhotoRepository(
     private val outbox: OutboxRepository, private val dir: File,
     private val now: () -> Long = System::currentTimeMillis, private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
-    suspend fun enqueue(photo: ProcessedPhoto, companyId: Long, obyektId: Long, obyektNom: String, qatorId: Long?, note: String?, date: LocalDate = LocalDate.now(), naryadId: Long? = null): String {
+    suspend fun enqueue(photo: ProcessedPhoto, companyId: Long, obyektId: Long, obyektNom: String, qatorId: Long?, note: String?, date: LocalDate = LocalDate.now(), naryadId: Long? = null, aktQatorId: Long? = null): String {
         val id = newId()
         dir.mkdirs()
         val file = File(dir, "$id.jpg")
         file.writeBytes(photo.jpeg)
-        val job = PhotoJob(file.absolutePath, photo.sha256, photo.jpeg.size, companyId, obyektId, qatorId, date.toString(), photo.lat, photo.lng, note?.trim()?.take(500)?.ifBlank { null }, naryadId = naryadId)
+        // A fact entry already names its estimate row: the row step (manba 'qator') would overwrite the 'fakt' link, so it is skipped.
+        val job = PhotoJob(file.absolutePath, photo.sha256, photo.jpeg.size, companyId, obyektId, if (aktQatorId != null) null else qatorId, date.toString(), photo.lat, photo.lng,
+            note?.trim()?.take(500)?.ifBlank { null }, naryadId = naryadId, aktQatorId = if (naryadId != null) null else aktQatorId)
         outbox.enqueue(OutboxEntity(id, KIND_PHOTO, job.toJson().toString(), obyektId, obyektNom, 1, OutboxState.PENDING, 0, null, null, now()))
         return id
     }

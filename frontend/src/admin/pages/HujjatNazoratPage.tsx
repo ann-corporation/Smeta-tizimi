@@ -17,6 +17,7 @@ import { Sahifa, Skelet } from '../../umumiy/ui/Sahifa';
 import { t } from '../../i18n/til';
 import { sbT2LoyihalarOl, type Loyiha } from '../../api/t2-loyiha';
 import { PtoNazoratKarta } from '../nazorat/PtoNazoratKarta';
+import { PtoQarzNazorat } from '../nazorat/PtoQarzNazorat';
 import { DavlatNazoratKarta } from '../nazorat/DavlatNazoratKarta';
 import { NuqsonRoyxati } from '../nuqson/NuqsonRoyxati';
 import { RaqamNazoratRoyxati } from '../nazorat/RaqamNazorat';
@@ -87,6 +88,7 @@ export default function HujjatNazoratPage() {
     <Sahifa sarlavha="Nakopitelniy va tasdiqlangan F2" tavsif="Smeta, o‘zgarishlar, F2 davrlari va yopilish dalillarini bitta ish oynasida tekshiring."
       amallar={<span className="fz-stamp fz-stamp--ok" title={t('Ma’lumot bevosita bazadan olingan')}>{t('jonli maʼlumot')}</span>}>
       <div className="flex flex-col gap-3 text-text">
+        <PtoQarzNazorat kompaniyaId={joriy.id} />
         <section className="fz-card flex flex-wrap items-end gap-3 p-3" aria-label={t('Tanlov')}>
           <label className={yorliq}>{t('Loyiha')}
             <select className={sel} value={loyihaId ?? ''} onChange={(e) => { setLoyihaId(Number(e.target.value) || null); setPageOffset(0); }}>

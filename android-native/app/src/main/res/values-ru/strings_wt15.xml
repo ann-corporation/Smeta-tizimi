@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_nar_g_waiting">Ждут приёмки</string>
+    <string name="dl_nar_accept">Принять</string>
+    <string name="dl_nar_accept_hint">Проверьте принимаемый объём по каждой работе. Сервер записывает, кто принял.</string>
+    <string name="dl_nar_accept_line">План: %1$s %3$s. Отправил мастер: %2$s</string>
+    <string name="dl_nar_accept_sign">Принимаю и подтверждаю</string>
+    <string name="dl_nar_unlock">Подтвердите приёмку наряда</string>
+    <string name="dl_nar_accept_done">Принято. Запись в факт и расчёт — на сайте.</string>
+    <string name="dl_nar_accept_fakt">Текущий факт не прочитан: разница посчитана от факта на день выдачи наряда. Проверьте до записи в факт.</string>
+    <string name="dl_nar_e_net">Нет связи. Введённое сохранено, повторите при подключении.</string>
+    <string name="dl_nar_e_stale">Наряд изменён в другом месте. Обновлено: проверьте и подтвердите снова.</string>
+    <string name="dl_nar_e_state">Этот наряд сейчас нельзя принять.</string>
+    <string name="dl_nar_e_perm">У вас нет права приёмки.</string>
+    <string name="dl_nar_e_volume">Проверьте объёмы: в каждой строке ноль или положительное число.</string>
+    <string name="dl_nar_e_other">Не принято (%1$s).</string>
+
+    <string name="ki_price_unit">Цена за единицу</string>
+    <string name="ki_price_total">Сумма строки</string>
+    <string name="ki_price_total_hint">Сумма строки (необязательно)</string>
+    <string name="ki_unit_calc">Цена за единицу: %1$s (округлена до тийина)</string>
+    <string name="ki_total_calc">Итого: %1$s</string>
+    <string name="ki_vat_unknown">Неизвестно</string>
+    <string name="ki_vat_unknown_hint">НДС неизвестен: цена сохраняется как наблюдение и не входит в суммы склада.</string>
+    <string name="ki_doc_no">Номер документа поставщика (необязательно)</string>
+    <string name="ki_doc_date">Дата документа, ГГГГ-ММ-ДД (необязательно)</string>
+    <string name="ki_doc_date_bad">Дата документа в формате ГГГГ-ММ-ДД и не в будущем.</string>
+    <string name="ki_in_no_price">Приход записан, НО цена не сохранилась.</string>
+    <string name="ombor_price_central">Приход с ценой оформляется на центральном складе. У прямого прихода на объект на сервере нет поля цены.</string>
+</resources>

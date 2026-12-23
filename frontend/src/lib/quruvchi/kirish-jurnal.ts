@@ -1,28 +1,37 @@
 /**
  * quruvchi/kirish-jurnal.ts — «Журнал входного контроля материалов» ko'rinishi: OMBOR KIRIMLARIDAN quriladi (yangi kiritish yo'q).
  * Kirim (sana, material, birlik, miqdor, yetkazuvchi, izoh) — omborda allaqachon bor; prorab qayta yozmaydi («bir marta kiritish»).
- * Sertifikat / pasport raqami va ko'rik natijasi tizimda HALI saqlanmaydi: ular «noma'lum» bo'lib qoladi — «mos» ham, «hujjat yo'q» ham
- * deyilmaydi (bu server ishi, docs/QURUVCHI_QAMROV.md paketlar ro'yxati). Pul yo'q: narx/summa ustunlari o'qilmaydi.
+ * Sifat hujjati (sertifikat / pasport) va ko'rik natijasi kirish nazorati yozuvidan (20270212014200, 
+azorat xaritasi: kirim id → yozuv) olinadi.
+ * Xarita berilmasa (server funksiyasi hali yo'q) — «noma'lum»; xarita bor, lekin kirimga yozuv yo'q — «tekshirilmagan» (aniq holat).
+ * Pul yo'q: narx/summa ustunlari o'qilmaydi.
  */
 import { birlikBoyicha, kun10, matnMi, type BirlikJami } from './umumiy';
+import type { NazoratYozuv } from './sifat';
 
 export type KirimYozuv = {
   id: number; sana: string; nomi: string; birlik: string | null; hajm: number; yetkazuvchi: string | null; izoh: string | null; ombor: string | null;
 };
 
-export type KirishOgoh = 'yetkazuvchi_yoq' | 'birlik_yoq' | 'storno';
+export type KirishOgoh = 'yetkazuvchi_yoq' | 'birlik_yoq' | 'storno' | 'sertifikat_yoq' | 'sertifikat_muddati' | 'rad_karantin';
 export const KIRISH_OGOH_NOMI: Record<KirishOgoh, string> = {
   yetkazuvchi_yoq: 'Yetkazuvchi yozilmagan',
   birlik_yoq: 'Birlik yozilmagan',
   storno: 'Storno (qaytarish) yozuvi',
+  sertifikat_yoq: 'Sifat hujjati raqami yozilmagan',
+  sertifikat_muddati: 'Sifat hujjati muddati tekshiruv kunida o‘tgan',
+  rad_karantin: 'Rad etilgan — karantinda, ishga berilmaydi',
 };
+export type KirishNatija = 'nomalum' | 'tekshirilmagan' | 'qabul' | 'izohli' | 'rad' | 'qaytarildi';
 
 export type KirishQator = KirimYozuv & {
   /** Jurnal tartib raqami (sana, keyin id bo'yicha). */
   tartib: number;
-  /** Tizimda saqlanmaydi — har doim null (noma'lum). */
-  sertifikat: null;
-  natija: 'nomalum';
+  /** Sifat hujjati raqami (kirish nazoratidan). Nazorat yozuvi yo'q yoki noma'lum — null. */
+  sertifikat: string | null;
+  natija: KirishNatija;
+  /** Kirish nazorati yozuvi (bor bo'lsa). */
+  nazorat: NazoratYozuv | null;
   ogoh: KirishOgoh[];
 };
 
@@ -34,9 +43,11 @@ export type KirishJurnal = {
   ogohSoni: number;
   /** Davr ichidagi, lekin sanasi noto'g'ri bo'lgani uchun tushirilgan yozuvlar soni. */
   tushirildi: number;
+  /** Kirish nazorati bo'yicha son (xarita berilmasa — null: noma'lum). */
+  nazoratSon: { tekshirilmagan: number; qabul: number; izohli: number; rad: number } | null;
 };
 
-export function kirishJurnali(royxat: readonly KirimYozuv[], dan: string, gacha: string): KirishJurnal {
+export function kirishJurnali(royxat: readonly KirimYozuv[], dan: string, gacha: string, nazorat?: ReadonlyMap<number, NazoratYozuv> | null): KirishJurnal {
   let tushirildi = 0;
   const toza = royxat.filter((r) => {
     const s = kun10(r.sana);
@@ -49,7 +60,18 @@ export function kirishJurnali(royxat: readonly KirimYozuv[], dan: string, gacha:
     if (!matnMi(r.yetkazuvchi)) ogoh.push('yetkazuvchi_yoq');
     if (!matnMi(r.birlik)) ogoh.push('birlik_yoq');
     if (r.hajm < 0) ogoh.push('storno');
-    return { ...r, sana: r.sana.slice(0, 10), tartib: i + 1, sertifikat: null, natija: 'nomalum', ogoh };
+    const n = nazorat ? nazorat.get(r.id) ?? null : null;
+    let natija: KirishNatija = 'nomalum';
+    if (nazorat && r.hajm > 0) {
+      if (!n) natija = 'tekshirilmagan';
+      else {
+        natija = n.holat === 'qaytarildi' ? 'qaytarildi' : n.natija;
+        if (!matnMi(n.sertifikatRaqam)) ogoh.push('sertifikat_yoq');
+        if (n.sertifikatAmalGacha && n.sertifikatAmalGacha < n.tekshiruvSana) ogoh.push('sertifikat_muddati');
+        if (n.natija === 'rad' && n.holat === 'faol') ogoh.push('rad_karantin');
+      }
+    }
+    return { ...r, sana: r.sana.slice(0, 10), tartib: i + 1, sertifikat: n?.sertifikatRaqam ?? null, natija, nazorat: n, ogoh };
   });
   const kun = new Map<string, number>();
   const yet = new Map<string, number>();
@@ -65,5 +87,11 @@ export function kirishJurnali(royxat: readonly KirimYozuv[], dan: string, gacha:
     jami: birlikBoyicha(qatorlar),
     ogohSoni: qatorlar.filter((q) => q.ogoh.length > 0).length,
     tushirildi,
+    nazoratSon: nazorat ? {
+      tekshirilmagan: qatorlar.filter((q) => q.natija === 'tekshirilmagan').length,
+      qabul: qatorlar.filter((q) => q.natija === 'qabul').length,
+      izohli: qatorlar.filter((q) => q.natija === 'izohli').length,
+      rad: qatorlar.filter((q) => q.natija === 'rad').length,
+    } : null,
   };
 }

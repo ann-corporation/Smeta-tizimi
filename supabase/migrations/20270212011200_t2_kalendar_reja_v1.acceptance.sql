@@ -6,7 +6,12 @@ do $acc$
 declare
   v_k bigint; v_o bigint; v_u bigint; v_rz bigint; v_rz2 bigint; v_res jsonb; v_op uuid := gen_random_uuid(); v_reja jsonb; v_ver integer;
 begin
-  insert into public.t2_kompaniya (nom) values ('_ACC_KALENDAR_' || gen_random_uuid()) returning id into v_k;
+  -- t2_kompaniya.kod - prodda NOT NULL va UNIQUE (kalendar-reja-pglite.mjs dagi soddalashtirilgan jadvalda bu ustun yo'q).
+  if exists (select 1 from pg_attribute where attrelid = 'public.t2_kompaniya'::regclass and attname = 'kod' and not attisdropped) then
+    execute $i$insert into public.t2_kompaniya (nom, kod) values ('_ACC_KALENDAR_' || gen_random_uuid(), 'ACCKAL' || gen_random_uuid()) returning id$i$ into v_k;
+  else
+    insert into public.t2_kompaniya (nom) values ('_ACC_KALENDAR_' || gen_random_uuid()) returning id into v_k;
+  end if;
   insert into public.t2_foydalanuvchi (login, holat) values ('_ACC_KALENDAR_' || gen_random_uuid(), 'faol') returning id into v_u;
   insert into public.t2_azolik (foydalanuvchi_id, kompaniya_id, rol, holat) values (v_u, v_k, 'pto', 'faol');
   insert into public.t2_obyekt (kompaniya_id, nom) values (v_k, '_ACC_KALENDAR_') returning id into v_o;

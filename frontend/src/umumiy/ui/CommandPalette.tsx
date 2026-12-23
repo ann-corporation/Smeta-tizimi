@@ -9,6 +9,7 @@ import { useKompaniya } from '../kontekst/KompaniyaKontekst';
 import { sbT2ObyektlarOlKomp, type T2Obyekt } from '../../api/supabase';
 import { sbT2ShartnomalarOl } from '../../api/t2-shartnoma';
 import { hujjatRoyxatOl } from '../../api/t2-hujjat-canonical';
+import { obyektNomlariOl } from '../../api/t2-document-control';
 import { t } from '../../i18n/til';
 import { AMAL_MAP } from '../../lib/reestr/amal';
 import { IJROCHILAR } from '../../lib/reestr/amal-ijro';
@@ -46,6 +47,15 @@ export function CommandPalette({ bandlar, permissions, marshrut, sozlamalar, oda
     },
     enabled: isOpen && kompaniyaId != null,
     staleTime: 5 * 60 * 1000,
+  });
+
+  /* Obyektning hujjatlardagi boshqa nomlari — qidiruvda shu obyekt chiqadi (server funksiyasi yo'q bo'lsa jim). */
+  const sinonimlar = useQuery({
+    queryKey: ['palitra-sinonimlar', kompaniyaId],
+    queryFn: async () => (await obyektNomlariOl(kompaniyaId as number)).sinonimlar,
+    enabled: isOpen && kompaniyaId != null,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 
   /* Shartnoma va hujjatlar (nom/raqam bo'yicha) — faqat palitra ochilganda, joriy kompaniya. */
@@ -87,8 +97,10 @@ export function CommandPalette({ bandlar, permissions, marshrut, sozlamalar, oda
   const reestrNatija = sahifaVaAmalQidir(query, bandlar.map((x) => ({ yol: x.yol, nom: t(x.nom), guruh: t(x.guruh) })), permissions);
   const amalNatija: Natija[] = reestrNatija.filter((n) => n.tur === 'amal');
   const sahifalar: Natija[] = reestrNatija.filter((n) => n.tur === 'sahifa');
-  const obyektNatija: Natija[] = yozuvQidir(obyektlar.data || [], query, (o) => o.nom || '', OBYEKT_CHEGARA)
-    .map((o) => ({ kalit: `obyekt-${o.id}`, yol: `/admin/holat/${o.id}`, nom: o.nom, izoh: t('Obyekt'), tur: 'obyekt' as const }));
+  const boshqaNom = new Map<number, string>();
+  for (const x of sinonimlar.data ?? []) boshqaNom.set(x.obyekt_id, `${boshqaNom.get(x.obyekt_id) ?? ''} ${x.nom}`.trim());
+  const obyektNatija: Natija[] = yozuvQidir(obyektlar.data || [], query, (o) => `${o.nom || ''} ${boshqaNom.get(o.id) ?? ''}`.trim(), OBYEKT_CHEGARA)
+    .map((o) => ({ kalit: `obyekt-${o.id}`, yol: `/admin/holat/${o.id}`, nom: o.nom, izoh: boshqaNom.has(o.id) && !qidiruvMosmi(o.nom || '', query) ? t('Obyekt: {nom}', { nom: boshqaNom.get(o.id) ?? '' }) : t('Obyekt'), tur: 'obyekt' as const }));
   const shartnomaNatija: Natija[] = yozuvQidir(shartnomalar.data || [], query, (x) => `${x.raqam} ${x.nom ?? ''} ${x.taraf ?? ''}`, OBYEKT_CHEGARA)
     .map((x) => ({ kalit: `shartnoma-${x.id}`, yol: '/admin/shartnoma-liniya', nom: `№ ${x.raqam}${x.nom ? ' — ' + x.nom : ''}`, izoh: t('Shartnoma'), tur: 'shartnoma' as const }));
   const hujjatNatija: Natija[] = yozuvQidir(hujjatlar.data || [], query, (x) => x.filename || '', OBYEKT_CHEGARA)

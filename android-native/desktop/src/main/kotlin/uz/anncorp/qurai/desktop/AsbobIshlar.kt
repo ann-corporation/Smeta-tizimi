@@ -313,7 +313,7 @@ private fun naryadHolat(h: String): String = when (h) {
 }
 
 private fun naryadGroupLabel(g: NaryadGroup): String = when (g) {
-    NaryadGroup.ALL -> T("Hammasi"); NaryadGroup.OPEN -> T("Ochiq"); NaryadGroup.ACCEPTED -> T("Qabul qilingan")
+    NaryadGroup.ALL -> T("Hammasi"); NaryadGroup.WAITING -> T("Qabul kutmoqda"); NaryadGroup.OPEN -> T("Ochiq");NaryadGroup.ACCEPTED -> T("Qabul qilingan")
     NaryadGroup.PAID -> T("Hisoblangan"); NaryadGroup.CANCELLED -> T("Bekor qilingan")
 }
 

@@ -1,9 +1,12 @@
 /**
- * hujjat-katalog/oxirgi.ts - tanlovning «oxirgi / tez-tez ishlatilgan» xotirasi: faqat brauzer localStorage (serversiz), foydalanuvchi + ro'yxat nomi bo'yicha.
+ * tanlov/oxirgi.ts - tanlovning «oxirgi / tez-tez ishlatilgan» xotirasi: faqat brauzer localStorage (serversiz), foydalanuvchi + ro'yxat nomi bo'yicha.
  * Xotira yo'q yoki buzuq bo'lsa jim bo'sh qaytadi (tanlov ishlashda davom etadi).
  */
 type Xotira = { oxirgi: string[]; soni: Record<string, number> };
-const KALIT = (nom: string, foydalanuvchi?: string | number | null) => `qurai.tanlov.${nom}.${foydalanuvchi ?? 'u'}`;
+/** Kirgan foydalanuvchi (ilova qobig'i bir marta belgilaydi): har odamning «oxirgi»si alohida; belgilanmasa 'u'. */
+let joriyFoydalanuvchi: string | number | null = null;
+export function oxirgiFoydalanuvchiBelgila(id: string | number | null | undefined): void { joriyFoydalanuvchi = id ?? null; }
+const KALIT = (nom: string, foydalanuvchi?: string | number | null) => `qurai.tanlov.${nom}.${foydalanuvchi ?? joriyFoydalanuvchi ?? 'u'}`;
 const BOSH: Xotira = { oxirgi: [], soni: {} };
 const MAX_OXIRGI = 12;
 
