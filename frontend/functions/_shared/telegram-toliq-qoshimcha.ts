@@ -11,7 +11,7 @@
  */
 import { type TgTil, miniAppYoliTugma, tgT } from './telegram';
 import { botChaqiruv } from './telegram-amal';
-import { kompaniyaNomlari, obNomi } from './telegram-kompaniya';
+import { kompaniyaNomlari, obNomi, yanaQatori } from './telegram-kompaniya';
 import { type BotJavob, type Callback, limitOshdi } from './telegram-bot';
 import { obyektOl, opId, pulMatni, sbOqi } from './telegram-bot-oqim';
 import { type BotEnv, type CbNatija, XATO_OQISH, bosh, musbat, navQatori, orqaQatori, rolOl, sahifala, soraydi, xatoMatni, yol } from './telegram-toliq-yadro';
@@ -35,7 +35,13 @@ const rad = (til: TgTil, amal: string, matn: string, markup?: BotJavob['markup']
 const bekorTugma = (til: TgTil) => ({ text: tgT('Bekor', til), callback_data: 'g:no' });
 /** Bot xabari oxiridagi erkin matn belgisi (`#SB:` sabab, `#TX:` xat matni). */
 const belgidanOl = (cb: Callback, b: 'SB' | 'TX') => new RegExp(`\\n#${b}:([^\\n]{3,1500})$`).exec(cb.message?.text ?? '')?.[1] ?? null;
-async function kompaniyalar(env: BotEnv, uid: number) { return (await rolOl(env, uid))?.kompaniyalar.slice(0, 10) ?? null; }
+/** O'qiladigan kompaniyalar (ko'pi bilan 10) va o'qilmay qolganlar soni. */
+async function kompaniyalar(env: BotEnv, uid: number) {
+  const r = await rolOl(env, uid);
+  if (!r) return null;
+  const ks = r.kompaniyalar.slice(0, 10);
+  return Object.assign(ks, { yana: r.jami - ks.length });
+}
 
 /* ═════════ 1) FAKT JURNALI: obyekt → oy → sahifa → yozuv tafsiloti (o'qish) ═════════ */
 type Yozuv = { id?: number; qator_id?: number; hajm?: number | null; summa?: number | null; izoh?: string | null; yaratildi?: string; akt_raqam?: string | null; sana?: string | null };
@@ -181,7 +187,7 @@ export async function tokenBalansi(env: BotEnv, uid: number, til: TgTil, kid: nu
   const orqa = orqaQatori(til, 'g:m');
   if (!ks) return { matn: tgT(XATO_OQISH, til) };
   if (!ks.length) return { matn: tgT('Hali hech qaysi ish joyiga a’zo emassiz.', til), markup: { inline_keyboard: [orqa] } };
-  if (!kid && ks.length > 1) return { matn: [yol(til, tgT('Tokenlar', til)), tgT('Ish joyini tanlang:', til)].join('\n'), markup: { inline_keyboard: [...ks.map((k) => [{ text: bosh(k.nom, 40), callback_data: `g:tk:${k.id}` }]), orqa] } };
+  if (!kid && ks.length > 1) return { matn: [yol(til, tgT('Tokenlar', til)), tgT('Ish joyini tanlang:', til), ...yanaQatori(til, ks.yana)].join('\n'), markup: { inline_keyboard: [...ks.map((k) => [{ text: bosh(k.nom, 40), callback_data: `g:tk:${k.id}` }]), orqa] } };
   const k = kid ? ks.find((x) => x.id === kid) : ks[0];
   if (!k) return { matn: xatoMatni(til, 404), markup: { inline_keyboard: [orqa] } };
   const r = await botChaqiruv<{ ok?: boolean; natija?: TokenHolat }>(env, uid, { api: 'sb', json: { soro: 'token_holat_v1', kompaniya_id: k.id } }, middleware, sbPost);
@@ -210,7 +216,7 @@ export async function xatlarRoyxati(env: BotEnv, uid: number, til: TgTil, p: num
   const { qism, sah, jami } = sahifala(xatlar, p, 5);
   return {
     matn: [yol(til, tgT('Xatlar', til)), tgT('Kiruvchi xatlar: {n}', til, { n: xatlar.length }), ...(murojaatSoni ? [tgT('Murojaatlar: {n} (Mini App da ko‘rib javob bering)', til, { n: murojaatSoni })] : []),
-      ...(qism.length ? qism.map((x) => `• № ${bosh(x.raqam, 16) || x.id} · ${x.komp ? x.komp + ' · ' : ''}${bosh(x.holat, 14)} — ${bosh(x.mavzu, 60)}${x.kechikkan ? ' · ' + tgT('muddati o‘tgan', til) : ''}`) : [tgT('Kiruvchi xat yo‘q.', til)])].join('\n'),
+      ...(qism.length ? qism.map((x) => `• № ${bosh(x.raqam, 16) || x.id} · ${x.komp ? x.komp + ' · ' : ''}${bosh(x.holat, 14)} — ${bosh(x.mavzu, 60)}${x.kechikkan ? ' · ' + tgT('muddati o‘tgan', til) : ''}`) : [tgT('Kiruvchi xat yo‘q.', til)]), ...yanaQatori(til, ks.yana)].join('\n'),
     markup: { inline_keyboard: [...qism.map((x) => [{ text: `№ ${bosh(x.raqam, 12) || x.id} · ${bosh(x.mavzu, 36)}`.slice(0, 60), callback_data: `g:qo:${x.kid}:${x.id}` }]),
       ...(murojaatSoni ? [[miniAppYoliTugma(env, til, '/admin/murojaatlar', 'Murojaatlar')]] : []), ...navQatori(sah, jami, (n) => `g:q:${n}`), orqaQatori(til, 'g:m')] },
   };
@@ -303,7 +309,7 @@ export async function topshiriqlarRoyxati(env: BotEnv, uid: number, til: TgTil, 
   const tab = [{ text: (y === 0 ? '• ' : '') + tgT('Menga berilgan', til), callback_data: 'g:z:0:0' }, { text: (y === 1 ? '• ' : '') + tgT('Men bergan', til), callback_data: 'g:z:1:0' }];
   return {
     matn: [yol(til, tgT('Topshiriqlar', til), tgT(y === 0 ? 'Menga berilgan' : 'Men bergan', til)),
-      ...(qism.length ? qism.map((t) => `• #${t.id} ${[t.komp, bosh(t.obyekt_nom, 40)].filter(Boolean).map((v) => v + ' · ').join('')}${bosh(t.sarlavha, 60)} — ${tgT(HOLAT_NOM[t.holat ?? ''] ?? bosh(t.holat, 20), til)}${t.muddat ? ' · ' + bosh(t.muddat, 10) : ''}`) : [tgT('Topshiriq yo‘q.', til)])].join('\n'),
+      ...(qism.length ? qism.map((t) => `• #${t.id} ${[t.komp, bosh(t.obyekt_nom, 40)].filter(Boolean).map((v) => v + ' · ').join('')}${bosh(t.sarlavha, 60)} — ${tgT(HOLAT_NOM[t.holat ?? ''] ?? bosh(t.holat, 20), til)}${t.muddat ? ' · ' + bosh(t.muddat, 10) : ''}`) : [tgT('Topshiriq yo‘q.', til)]), ...yanaQatori(til, ks.yana)].join('\n'),
     markup: { inline_keyboard: [tab, ...qism.map((t) => [{ text: `#${t.id} ${bosh(t.sarlavha, 40)}`.slice(0, 60), callback_data: `g:zo:${t.kid}:${t.id}:${y}` }]), ...navQatori(sah, jami, (n) => `g:z:${y}:${n}`), orqaQatori(til, 'g:m')] },
   };
 }

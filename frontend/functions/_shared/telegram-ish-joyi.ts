@@ -10,6 +10,7 @@
 import { type TgEnv, type TgTil, belgiliXabar, miniAppYoliTugma, tgRpc, tgT } from './telegram';
 import { type BotJavob, bugunJavobi } from './telegram-bot';
 import { botChaqiruv } from './telegram-amal';
+import { yanaQatori } from './telegram-kompaniya';
 import { TASDIQ_SO_ROV } from './telegram-tugma';
 import { onRequest as middleware } from '../api/_middleware';
 import { onRequestGet as kutilmoqdaGet } from '../api/kutilmoqda';
@@ -22,8 +23,9 @@ type Env = TgEnv & Record<string, unknown>;
 type Azo = { id: number; nom: string; rol: string };
 
 export const RAHBAR_ROLLARI: ReadonlySet<string> = new Set(['superadmin', 'admin', 'boss', 'rahbar', 'director']);
-/** Bitta javobda ko'pi bilan shuncha kompaniya o'qiladi (tashqi so'rov byudjeti). */
+/** Bitta javobda ko'pi bilan shuncha kompaniya o'qiladi (tashqi so'rov byudjeti); qolgani «yana N kompaniya» deb aytiladi. */
 const KOMPANIYA_MAX = 3;
+const KUTILMOQDA_MAX = 10;
 const SAHIFA = 6;
 
 /** Ma'lumotli javob (odam uni boshqaga uzatishi mumkin) — QURAI belgisi bilan. */
@@ -43,11 +45,11 @@ export async function azoliklarOl(env: Env, uid: number): Promise<Azo[] | null> 
 /* ───────── «Sizdan kutilmoqda» ───────── */
 const TUR: Record<Karta['tur'], string> = { imzo: 'Imzo', tasdiq: 'Tasdiq', javob: 'Javob', yuklash: 'Topshiriq' };
 export type KutilganKarta = Karta & { kompaniya: string };
-export type KutilganNatija = { kartalar: KutilganKarta[]; jami: number; kechikkan: number; xato: number; oqildi: number };
+export type KutilganNatija = { kartalar: KutilganKarta[]; jami: number; kechikkan: number; xato: number; oqildi: number; yana: number };
 
-export async function kutilganlarOl(env: Env, uid: number, azoliklar: Azo[]): Promise<KutilganNatija> {
-  const n: KutilganNatija = { kartalar: [], jami: 0, kechikkan: 0, xato: 0, oqildi: 0 };
-  for (const a of azoliklar.slice(0, KOMPANIYA_MAX)) {
+export async function kutilganlarOl(env: Env, uid: number, azoliklar: Azo[], max = KUTILMOQDA_MAX): Promise<KutilganNatija> {
+  const n: KutilganNatija = { kartalar: [], jami: 0, kechikkan: 0, xato: 0, oqildi: 0, yana: Math.max(0, azoliklar.length - max) };
+  for (const a of azoliklar.slice(0, max)) {
     const r = await botChaqiruv<{ ok?: boolean; qatorlar?: Karta[]; jami?: number }>(env, uid,
       { api: 'kutilmoqda', method: 'GET', query: { kompaniya_id: a.id, limit: 50 } }, middleware, kutilmoqdaGet);
     if (r.status !== 200 || !r.body?.ok || !Array.isArray(r.body.qatorlar)) { n.xato += 1; continue; }
@@ -56,7 +58,6 @@ export async function kutilganlarOl(env: Env, uid: number, azoliklar: Azo[]): Pr
     n.kechikkan += r.body.qatorlar.filter((k) => k.kechikkan).length;
     n.kartalar.push(...r.body.qatorlar.map((k) => ({ ...k, kompaniya: a.nom })));
   }
-  n.xato += Math.max(0, azoliklar.length - KOMPANIYA_MAX);   // o'qilmagan kompaniyalar ham «to'liq emas» deb aytiladi
   // Avval muddati o'tgan, keyin muddati yaqin; muddatsizlar oxirida (server tartibi saqlanadi).
   n.kartalar.sort((a, b) => Number(b.kechikkan) - Number(a.kechikkan) || String(a.muddat ?? '9999').localeCompare(String(b.muddat ?? '9999')));
   return n;
@@ -69,10 +70,10 @@ export async function kutilmoqdaJavobi(env: Env, uid: number, til: TgTil, sahifa
   if (!kk.length) return { matn: tgT('Siz hali hech qaysi kompaniyaga a’zo emassiz. Haydovchi bo‘lsangiz — /reys.', til), markup: { inline_keyboard: [orqa(til)] } };
   const n = await kutilganlarOl(env, uid, kk);
   if (!n.oqildi) return oqilmadi;
-  const toliqEmas = n.xato ? tgT('Ba’zi kompaniyalar o‘qilmadi — ro‘yxat to‘liq emas.', til) : null;
+  const toliqEmas = [...(n.xato ? [tgT('Ba’zi kompaniyalar o‘qilmadi — ro‘yxat to‘liq emas.', til)] : []), ...yanaQatori(til, n.yana)];
   const hammasi = ekran(env, til, '/admin/kutilmoqda', 'Hammasini ochish');
   if (!n.kartalar.length) {
-    return { matn: [tgT('Hozircha sizdan hech narsa kutilmayapti.', til), ...(toliqEmas ? [toliqEmas] : [])].join('\n'), markup: { inline_keyboard: [hammasi, orqa(til)] } };
+    return { matn: [tgT('Hozircha sizdan hech narsa kutilmayapti.', til), ...toliqEmas].join('\n'), markup: { inline_keyboard: [hammasi, orqa(til)] } };
   }
   const jamiSahifa = Math.ceil(n.kartalar.length / SAHIFA);
   const s = Math.min(Math.max(0, Math.trunc(sahifa) || 0), jamiSahifa - 1);
@@ -89,7 +90,7 @@ export async function kutilmoqdaJavobi(env: Env, uid: number, til: TgTil, sahifa
     if (k.manba_jadval === 't2_hujjat_zanjir' && k.amallar.includes('tasdiqlash')) qator.push({ text: `${raqam}. ${tgT('Tasdiqlash', til)}`, callback_data: TASDIQ_SO_ROV + k.manba_id });
     tugmalar.push(qator);
   });
-  if (toliqEmas) matn.push(toliqEmas);
+  matn.push(...toliqEmas);
   if (jamiSahifa > 1) {
     tugmalar.push([
       ...(s > 0 ? [{ text: '‹', callback_data: `g:w:${s - 1}` }] : []),
@@ -132,7 +133,9 @@ function darvozaMatni(env: Env, til: TgTil, h: DvHolat): BotJavob {
 export async function darvozaJavobi(env: Env, uid: number, til: TgTil, kompaniyaId?: number, obyektId?: number): Promise<BotJavob> {
   const kk = await azoliklarOl(env, uid);
   if (!kk) return { matn: tgT('Ma’lumotni o‘qib bo‘lmadi. Birozdan keyin urinib ko‘ring.', til) };
-  const tanlangan = kompaniyaId ? kk.filter((a) => a.id === kompaniyaId) : kk.filter((a) => a.rol === 'qorovul' || RAHBAR_ROLLARI.has(a.rol)).slice(0, KOMPANIYA_MAX);
+  const mos = kompaniyaId ? kk.filter((a) => a.id === kompaniyaId) : kk.filter((a) => a.rol === 'qorovul' || RAHBAR_ROLLARI.has(a.rol));
+  const tanlangan = mos.slice(0, KOMPANIYA_MAX);
+  const yana = yanaQatori(til, mos.length - tanlangan.length);
   if (!tanlangan.length) return { matn: tgT('Darvoza ma’lumoti qorovul va rahbarlar uchun.', til), markup: { inline_keyboard: [orqa(til)] } };
   const royxat: (DvObyekt & { kid: number })[] = [];
   for (const a of tanlangan) {
@@ -142,12 +145,12 @@ export async function darvozaJavobi(env: Env, uid: number, til: TgTil, kompaniya
     royxat.push(...(h.obyektlar ?? []).map((o) => ({ ...o, kid: a.id })));
   }
   if (!royxat.length) {
-    return { matn: tgT('Darvoza ma’lumoti topilmadi: obyekt biriktirilmagan yoki server hali yangilanmagan.', til),
+    return { matn: [tgT('Darvoza ma’lumoti topilmadi: obyekt biriktirilmagan yoki server hali yangilanmagan.', til), ...yana].join('\n'),
       markup: { inline_keyboard: [ekran(env, til, '/admin/darvoza', 'Darvoza ekranini ochish'), orqa(til)] } };
   }
   return belgili({
     matn: [tgT('Darvozalar (so‘nggi 24 soatdagi xavf xabarlari va ichkaridagilar):', til),
-      ...royxat.slice(0, 8).map((o) => `• ${bosh(o.nom, 50)} — ${tgT('xavf {x}, ichkarida {y}', til, { x: o.xavf ?? '—', y: o.ichkarida ?? '—' })}`)].join('\n'),
+      ...royxat.slice(0, 8).map((o) => `• ${bosh(o.nom, 50)} — ${tgT('xavf {x}, ichkarida {y}', til, { x: o.xavf ?? '—', y: o.ichkarida ?? '—' })}`), ...yana].join('\n'),
     markup: { inline_keyboard: [...royxat.slice(0, 8).map((o) => [{ text: bosh(o.nom, 50) || '#' + o.id, callback_data: `g:dv:${o.kid}:${o.id}` }]), orqa(til)] },
   });
 }
@@ -230,9 +233,9 @@ export async function bugunKengJavobi(env: Env, uid: number, til: TgTil): Promis
   const kk = await azoliklarOl(env, uid);
   if (!kk?.length) return asos;
   const qator: string[] = [];
-  const n = await kutilganlarOl(env, uid, kk);
+  const n = await kutilganlarOl(env, uid, kk, KOMPANIYA_MAX);   // /bugun da qisqa: so'rov byudjeti
   if (n.oqildi) {
-    qator.push(tgT('Sizdan kutilmoqda: {n} ta (muddati o‘tgan: {k})', til, { n: n.jami, k: n.kechikkan }) + (n.xato ? ' ' + tgT('(to‘liq emas)', til) : ''));
+    qator.push(tgT('Sizdan kutilmoqda: {n} ta (muddati o‘tgan: {k})', til, { n: n.jami, k: n.kechikkan }) + (n.xato || n.yana ? ' ' + tgT('(to‘liq emas)', til) : ''));
   }
   let xavf: number | null = null; let ichkarida: number | null = null;
   for (const a of kk.filter((x) => RAHBAR_ROLLARI.has(x.rol)).slice(0, KOMPANIYA_MAX)) {

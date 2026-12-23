@@ -17719,6 +17719,7 @@
 "Yana yuklash ({a}/{b})":"Load more ({a}/{b})",
 "Yana {m} ta mashinist mehnati qatorida narx yo‘q — bu xato emas: ularning narxi mashina-soat stavkasi ichida (narxsiz {n} ta qatorga kirmaydi).":"{m} more machine-operator labour rows have no price — this is not an error: it is included in the machine-hour rate (not counted in the {n} unpriced rows).",
 "Yana {n} bo‘lim":"{n} more sections",
+"Yana {n} kompaniya bu yerga kirmadi — to‘liq ro‘yxat tizim ekranida.":"{n} more companies are not included here — see the full list in the app.",
 "Yana {n} qator":"{n} more rows",
 "Yana {n} qator yuklanmoqda…":"Loading {n} more rows…",
 "Yana {n} ta":"{n} more",

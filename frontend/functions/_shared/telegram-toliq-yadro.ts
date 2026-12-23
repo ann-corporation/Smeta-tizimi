@@ -28,16 +28,17 @@ export const sonlar = (data: string, prefiks: string, kamida: number, kopi: numb
 
 /* ───────── rol va kompaniyalar ───────── */
 export type Azolik = { id: number; nom: string; rol: string };
-export type RolMalumot = { ijro: boolean; superadmin: boolean; kompaniyalar: Azolik[] };
+export type RolMalumot = { ijro: boolean; superadmin: boolean; kompaniyalar: Azolik[]; jami: number };
 type Men = { ok?: boolean; platform_role?: string; azoliklar?: { kompaniya_id?: number; nom?: string; rol?: string; faol?: boolean }[] };
 
 export async function rolOl(env: BotEnv, uid: number): Promise<RolMalumot | null> {
   const m = await tgRpc<Men>(env, 't2_men_v1', { p_actor_id: uid });
   if (!m?.ok) return null;
-  const kompaniyalar = (m.azoliklar ?? []).filter((a) => a.faol !== false && musbat(a.kompaniya_id))
+  const faol = (m.azoliklar ?? []).filter((a) => a.faol !== false && musbat(a.kompaniya_id));
+  const kompaniyalar = faol
     .slice(0, 20).map((a) => ({ id: a.kompaniya_id as number, nom: bosh(a.nom, 40) || String(a.kompaniya_id), rol: String(a.rol ?? '') }));
   const superadmin = m.platform_role === 'superadmin';
-  return { superadmin, kompaniyalar, ijro: superadmin || kompaniyalar.some((k) => IJRO_ROLLARI.has(k.rol)) };
+  return { superadmin, kompaniyalar, jami: faol.length, ijro: superadmin || kompaniyalar.some((k) => IJRO_ROLLARI.has(k.rol)) };
 }
 
 /* ───────── doimiy menyu (reply keyboard) ───────── */

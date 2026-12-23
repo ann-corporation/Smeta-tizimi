@@ -17719,6 +17719,7 @@
 "Yana yuklash ({a}/{b})":"Загрузить ещё ({a}/{b})",
 "Yana {m} ta mashinist mehnati qatorida narx yo‘q — bu xato emas: ularning narxi mashina-soat stavkasi ichida (narxsiz {n} ta qatorga kirmaydi).":"Ещё в {m} строках труда машинистов нет цены — это не ошибка: она входит в ставку машино-часа (в {n} строк без цены они не входят).",
 "Yana {n} bo‘lim":"Ещё разделов: {n}",
+"Yana {n} kompaniya bu yerga kirmadi — to‘liq ro‘yxat tizim ekranida.":"Ещё компаний не вошло сюда: {n} — полный список на экране системы.",
 "Yana {n} qator":"Ещё {n} строк",
 "Yana {n} qator yuklanmoqda…":"Загружается ещё {n} строк…",
 "Yana {n} ta":"Ещё {n}",

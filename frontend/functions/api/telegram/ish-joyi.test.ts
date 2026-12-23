@@ -6,6 +6,10 @@ vi.mock('../../_shared/telegram-amal', () => ({ botChaqiruv: amal.javob }));
 
 import { belgiliTugmalar, belgiliXabar, botBelgisi } from '../../_shared/telegram';
 import { darvozaJavobi, kutilmoqdaJavobi, reyslarJavobi } from '../../_shared/telegram-ish-joyi';
+import { bugunJavobi } from '../../_shared/telegram-bot';
+import { tasdiqlarRoyxati } from '../../_shared/telegram-toliq-hujjat';
+import { topshiriqlarRoyxati, xatlarRoyxati } from '../../_shared/telegram-toliq-qoshimcha';
+import { topshiriqlarim } from '../../_shared/telegram-topshiriq';
 import { bildirishnomaTugmalari } from '../../_shared/telegram-tugma';
 import { kanalMatnXatosi } from '../../_shared/telegram-kanal';
 import { updateIshla } from './webhook';
@@ -144,5 +148,18 @@ describe('kanal posti: egasi tugmasisiz hech narsa chiqmaydi', () => {
     for (const x of ['https://qurai.uz/', 'https://evil.example/?m=tg', 'http://qurai.uz/?m=tg', 'https://qurai.uz/?m=tg&tel=998901234567', 'https://qurai.uz/u/12?m=tg', 'kirish: evil.com']) {
       expect(kanalMatnXatosi(e, x), x).not.toBeNull();
     }
+  });
+});
+
+describe('25 ta kompaniya a’zosi: o‘qilmay qolgani jim tashlanmaydi', () => {
+  const KOP = Array.from({ length: 25 }, (_, i) => ({ kompaniya_id: 100 + i, nom: 'K' + i, rol: 'boss', faol: true }));
+  it.each([
+    ['/bugun', bugunJavobi, 15], ['/navbat', kutilmoqdaJavobi, 15], ['tasdiqlar', tasdiqlarRoyxati, 15],
+    ['xatlar', xatlarRoyxati, 15], ['topshiriqlar', topshiriqlarRoyxati, 15], ['/vazifalar', topshiriqlarim, 15],
+  ] as const)('%s — «yana N kompaniya»', async (_nom, f, yana) => {
+    tarmoq(KOP);
+    amal.javob.mockResolvedValue({ status: 200, body: { ok: true, sanoq: { zanjir: 0 }, zanjirlar: [], qatorlar: [], xatlar: [], jami: 0, soni: 0, natija: { ok: true, qatorlar: [], xatlar: [] } } });
+    const j = await (f as (e: never, u: number, t: 'uz', p: number) => Promise<{ matn: string }>)(mkEnv() as never, OWNER, 'uz', 0);
+    expect(j.matn).toContain(`Yana ${yana} kompaniya`);
   });
 });
