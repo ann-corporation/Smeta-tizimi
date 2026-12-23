@@ -73,7 +73,7 @@ private fun EntryCard(e: OutboxEntity, vm: OutboxViewModel, onEditDraft: (Long) 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(uz.anncorp.smeta.feature.ombor.outboxTitle(e), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 2)
-                    Text(if (e.kind == KIND_PHOTO) stringResource(R.string.p2_photo_entry) + " · " + formatStamp(e.createdAt).orEmpty() else pluralStringResource(R.plurals.p1_outbox_lines, e.lineCount, e.lineCount, formatStamp(e.createdAt).orEmpty()), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (e.kind == KIND_PHOTO) stringResource(R.string.p2_photo_entry) + " · " + formatStamp(e.createdAt).orEmpty() else if (e.kind == uz.anncorp.smeta.core.skaner.KIND_SKAN) stringResource(R.string.skan_bet, e.lineCount) + " · " + formatStamp(e.createdAt).orEmpty() else pluralStringResource(R.plurals.p1_outbox_lines, e.lineCount, e.lineCount, formatStamp(e.createdAt).orEmpty()), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Surface(shape = RoundedCornerShape(50), color = color.copy(alpha = 0.16f)) {
                     Text(label, style = MaterialTheme.typography.labelMedium, color = color, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
@@ -88,7 +88,7 @@ private fun EntryCard(e: OutboxEntity, vm: OutboxViewModel, onEditDraft: (Long) 
             if (e.state == OutboxState.FAILED) {
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (e.kind != KIND_PHOTO && !uz.anncorp.smeta.feature.ombor.isOmborKind(e.kind) && !uz.anncorp.smeta.feature.zayavka.isZayavkaKind(e.kind) && !uz.anncorp.smeta.feature.m29.isM29Kind(e.kind) && !uz.anncorp.smeta.feature.naryad.isNaryadKind(e.kind) && !uz.anncorp.smeta.feature.haydovchi.isYukKind(e.kind) && !uz.anncorp.smeta.feature.hse.isHseKind(e.kind)) OutlinedButton(onClick = { vm.edit(e.id, onEditDraft) }, modifier = Modifier.heightIn(min = TouchTarget)) { Text(stringResource(R.string.p1_edit)) }
+                    if (e.kind != KIND_PHOTO && e.kind != uz.anncorp.smeta.core.skaner.KIND_SKAN && !uz.anncorp.smeta.feature.ombor.isOmborKind(e.kind) && !uz.anncorp.smeta.feature.zayavka.isZayavkaKind(e.kind) && !uz.anncorp.smeta.feature.m29.isM29Kind(e.kind) && !uz.anncorp.smeta.feature.naryad.isNaryadKind(e.kind) && !uz.anncorp.smeta.feature.haydovchi.isYukKind(e.kind) && !uz.anncorp.smeta.feature.hse.isHseKind(e.kind)) OutlinedButton(onClick = { vm.edit(e.id, onEditDraft) }, modifier = Modifier.heightIn(min = TouchTarget)) { Text(stringResource(R.string.p1_edit)) }
                     OutlinedButton(onClick = { vm.retry(e.id) }, modifier = Modifier.heightIn(min = TouchTarget)) { Text(stringResource(R.string.p1_retry_now)) }
                     TextButton(onClick = { vm.delete(e.id) }, modifier = Modifier.heightIn(min = TouchTarget)) { Text(stringResource(R.string.p1_remove), color = MaterialTheme.colorScheme.error) }
                 }

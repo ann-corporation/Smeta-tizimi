@@ -51,13 +51,13 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                       't2_faktura_yoz', 't2_grafik_sozlama_saqla', 't2_grafik_yangilash', 't2_ish_turi_yoz', 't2_narx_belgila', 't2_narx_sana_qosh',
                       't2_qator_qosh', 't2_qator_tahrir', 't2_shaxsiy_smeta_yarat', 't2_skladga_yozish', 't2_erp_amal', 't2_boss_tahlil_boshla', 't2_sozlama_saqla', 't2_tizim_amal', 't2_xato_yoz', 't2_kirish_amal', 't2_taklif_yubor', 't2_taklif_qabul', 't2_birja_rfq_yarat', 't2_birja_taklif_ber', 't2_viborka_smetadan_toldir', 't2_viborka_qabul_yoz',
                       't2_shartnoma_saqla', 't2_shartnoma_ochir', 't2_shartnoma_bog_saqla', 't2_nakrutka_saqla',
-                      't2_tolov_yoz', 't2_tolov_tahrir', 't2_tolov_ochir', 't2_xarajat_yoz', 't2_xarajat_tahrir', 't2_xarajat_ochir',
+                      't2_tolov_yoz_v2', 't2_tolov_tahrir', 't2_tolov_ochir', 't2_xarajat_yoz', 't2_xarajat_tahrir', 't2_xarajat_ochir',
                       't2_korzinkaga_tashlash', 't2_korzinkadan_tiklash', 't2_butunlay_ochirish', 't2_arxivla_v1', 't2_arxivdan_tiklash_v1', 't2_arxiv_butunlay_v1', 't2_obyekt_yangila',
                       't2_aosr_yoz', 't2_aosr_bekor', 't2_aosr_bog_saqla', 't2_aosr_bog_ochir', 't2_aosr_bog_hajm_v1', 't2_aosr_asos_qoralama_v1', 't2_aosr_komissiya_toldir_v1', 't2_aosr_fayl_biriktir_v1', 't2_aosr_bog_ommaviy_v1', 't2_aosr_avto_qoralama_v1', 't2_audit_yoz',
                       /* 2026-12-14: AOSR <-> «Akt generator» REYESTR sinxroni (20270212009400). RPC ichida _t2_tomon_azo: dry_run — korish,
                          yozish — taqdim; SECURITY DEFINER, search_path '', idempotent operation_id, t2_audit_yoz; BFF: document.write. */
                       't2_aosr_reestr_sinx_v1',
-                      't2_aosr_yoz_v2', 't2_aosr_tahrir_v1', 't2_lab_protokol_yoz_v1', 't2_lab_protokol_bekor_v1', 't2_lab_protokol_bog_saqla_v1', 't2_kompaniya_logo_saqla_v1',
+                      't2_aosr_yoz_v3', 't2_aosr_tahrir_v1', 't2_lab_protokol_yoz_v1', 't2_lab_protokol_bekor_v1', 't2_lab_protokol_bog_saqla_v1', 't2_kompaniya_logo_saqla_v1',
                       't2_nakrutka_podval_saqla_v1', 't2_nakrutka_podval_ochir_v1',
                       't2_narx_manba_yoz_v1', 't2_narx_manba_bekor_v1', 't2_narx_dalil_bogla_v1', 't2_narx_dalil_ochir_v1',
                       /* 2026-10-02: platforma katalogi — superadmin (RPC ichida _t2_boshqaruv_tekshir). */
@@ -206,7 +206,11 @@ console.log('\n── 1. YOZISH ESHIGI TOR QOLGANMI ──');
                         operation_id majburiy (uuid), kompaniya rejasi/ortiqchasi uchun boss/admin ni RPC tekshiradi; sotib olish superadmin tasdig'idan o'tadi. */
                      't2_obuna_sorov_v1', 't2_obuna_ortiqcha_v1',
                       /* 2026-12-23 (egasi tasdiqladi, #1180): qurilish maydoni yozuvlari. */
-                      't2_maydon_brigada_azo_v1', 't2_maydon_brigada_saqla_v1', 't2_maydon_davomat_yoz_v1', 't2_maydon_kunlik_hisobot_v1', 't2_maydon_material_sorov_v1', 't2_maydon_naryad_imzo_v1', 't2_maydon_prostoy_bekor_v1', 't2_maydon_prostoy_yoz_v1'].sort();
+                      't2_maydon_brigada_azo_v1', 't2_maydon_brigada_saqla_v1', 't2_maydon_davomat_yoz_v1', 't2_maydon_kunlik_hisobot_v1', 't2_maydon_material_sorov_v1', 't2_maydon_naryad_imzo_v1', 't2_maydon_prostoy_bekor_v1', 't2_maydon_prostoy_yoz_v1',
+                      /* 2026-12-23 (egasi tasdiqladi, #1181): kirish nazorati va ijro sxema/geodeziya yozuvlari. */
+                      't2_sklad_kirish_nazorat_yoz_v1', 't2_sklad_kirish_nazorat_yop_v1', 't2_aosr_ijro_sxema_yoz_v1', 't2_aosr_ijro_geodez_yoz_v1', 't2_aosr_ijro_bekor_v1',
+                      /* 2026-12-23 (egasi tasdiqladi, #1189): AOSR akt hayoti (tasdiqlash, obyektga o'tkazish, nusxa). */
+                      't2_aosr_tasdiqla_v1', 't2_aosr_kochir_v1', 't2_aosr_nusxa_v1'].sort();
     T('RPC ro\'yxati AYNAN belgilangan ' + KUTILGAN.length + ' ta domen amali',
       JSON.stringify(amallar) === JSON.stringify(KUTILGAN),
       'topildi: ' + amallar.join(', '));

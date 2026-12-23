@@ -11,6 +11,8 @@ import { toast } from '../umumiy/ui/Toast';
 import { bugunToshkent } from '../lib/aosr-sana';
 import { aosrKamchiliklari, type AosrKamchilik } from '../lib/hujjat-toliqlik';
 import { AosrBogTaklif } from './AosrBogTaklif';
+import { qoralamaSababi } from '../lib/aosr-hayot';
+import { ImzoChip } from './AosrHayot';
 
 const NOM: Record<AosrKamchilik, () => string> = {
   boglanish: () => t('smetaga bog‘lanmagan'), sana: () => t('sana yo‘q'), imzo: () => t('imzochi yo‘q'), fayl: () => t('fayl yo‘q'),
@@ -31,7 +33,9 @@ export function AosrToliqlik({ kompaniyaId, obyektId, aktlar, onOch, onYangila, 
   const [umumiy, setUmumiy] = useState('');
   const [band, setBand] = useState(false);
 
-  const faol = aktlar.filter((a) => a.holat !== 'bekor');
+  const bekorEmas = aktlar.filter((a) => a.holat !== 'bekor');
+  const faol = bekorEmas.filter((a) => !qoralamaSababi(a));
+  const qoralama = bekorEmas.length - faol.length;
   const kam = new Map(faol.map((a) => [a.id, aosrKamchiliklari(a)] as const));
   const soni = (k: AosrKamchilik) => faol.filter((a) => kam.get(a.id)!.includes(k)).length;
   const toliq = faol.filter((a) => !kam.get(a.id)!.length).length;
@@ -66,12 +70,13 @@ export function AosrToliqlik({ kompaniyaId, obyektId, aktlar, onOch, onYangila, 
     onYangila();
   };
 
-  if (!faol.length) return null;
+  if (!bekorEmas.length) return null;
   return (
     <section className="fz-card p-3 text-[13px]" aria-label={t('AOSR to‘liqligi')} data-testid="aosr-toliqlik">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="fz-card__title">{t('AOSR to‘liqligi')}</h2>
         <span data-testid="aosr-toliq-soni">{t('To‘liq: {a} / {j}', { a: toliq, j: faol.length })}</span>
+        {qoralama > 0 && <span className="fz-chip fz-chip--warn" data-testid="aosr-toliq-qoralama">{t('+{n} avtomatik qoralama (hisobda yo‘q)', { n: qoralama })}</span>}
         <button type="button" className="fz-btn fz-btn--sm ml-auto" aria-expanded={ochiq} onClick={() => setOchiq(!ochiq)} data-testid="aosr-toliqlik-och">
           {ochiq ? t('Yopish') : t('Nima yetishmaydi')}</button>
       </div>
@@ -109,7 +114,7 @@ export function AosrToliqlik({ kompaniyaId, obyektId, aktlar, onOch, onYangila, 
                     <button type="button" className="break-words text-left font-medium underline-offset-2 hover:underline" onClick={() => onOch(a)}>№ {a.raqam ?? '—'} · {a.ish_nomi ?? '—'}</button>
                     <div className="flex flex-wrap gap-1">
                       {kam.get(a.id)!.map((k) => <span key={k} className="fz-chip fz-chip--warn">{NOM[k]()}</span>)}
-                      {a.holat === 'qogoz' && <span className="fz-chip">{t('Qog‘ozda imzolangan')}</span>}
+                      <ImzoChip akt={a} />
                     </div>
                   </div>
                 </div>

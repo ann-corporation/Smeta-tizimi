@@ -8,6 +8,8 @@ import { toast } from '../umumiy/ui/Toast';
 import { tasdiqSora } from '../umumiy/ui/Tasdiq';
 import { onEntityChanged } from '../api/entity-consistency';
 import { t } from '../i18n/til';
+import { Tanlov } from '../umumiy/ui/Tanlov';
+import { KASB_MANBA } from '../lib/tanlov/manba';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { OpsBoshQator, OpsKpi, OpsKpiQator, OpsMaydon, OpsOyna, OpsQidiruv, OpsTablar } from '../components/kompaniya-ops/OpsUi';
 
@@ -201,7 +203,9 @@ function ErpResurslar({ boshModul }: { boshModul: Modul }) {
         </OpsMaydon>
         <div className="grid grid-cols-2 gap-3">
           <OpsMaydon nom={modul === 'kadrlar' ? t('Lavozim / kasb') : t('Davlat raqami')}>
-            <input type="text" value={fToifa} onChange={(e) => setFToifa(e.target.value)} />
+            {modul === 'kadrlar'
+              ? <Tanlov manba={KASB_MANBA} qiymat={fToifa} xotira="kasb" yorliq={t('Lavozim / kasb')} placeholder={t('Lavozim yoki kasbni yozib qidiring…')} boshqaRuxsat onTanla={(kod, b) => setFToifa(b ? b.uz : kod)} />
+              : <input type="text" value={fToifa} onChange={(e) => setFToifa(e.target.value)} />}
           </OpsMaydon>
           <OpsMaydon nom={modul === 'kadrlar' ? t('Oylik maosh') : t('Yoqilg‘i / motochas')}>
             <MoneyInput grouping={modul === 'kadrlar'} ungroupedType="text" value={fNarx}

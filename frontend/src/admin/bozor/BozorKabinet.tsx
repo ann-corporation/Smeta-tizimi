@@ -14,7 +14,8 @@ import {
   bzBaho, bzElonHolat, bzElonSaqla, bzKabinet, bzProfilOl, bzProfilSaqla, bzRasmUrl, bzRasmYukla, bzSorovOchiq, bzTaklifBer, bzYetkazildi,
   type MeningBuyurtma, type MeningElon, type MeningTaklif, type OchiqSorov, type Profil,
 } from '../../api/t2-bozor';
-import { BirlikTanlagich } from '../../umumiy/ui/BirlikTanlagich';
+import { Tanlov } from '../../umumiy/ui/Tanlov';
+import { BIRLIK_MANBA } from '../../lib/tanlov/manba';
 import { ELON_TURLARI, HUDUDLAR, KATEGORIYALAR, type ElonTur } from '../../lib/bozor/katalog';
 import { yetkazishHavolasi } from '../../lib/bozor/havola';
 
@@ -86,7 +87,7 @@ function TezElon({ onYaratildi }: { onYaratildi: () => void }) {
       <input className={maydon} aria-label={t('Nom')} placeholder={t('Nom (masalan: M400 sement, 50 kg)')} value={sarlavha} onChange={(e) => setSarlavha(e.target.value)} />
       <div className="flex gap-2">
         <MoneyInput className={maydon} aria-label={t('Narx (QQS siz)')} placeholder={t('Narx (QQS siz)')} value={narx} onValueChange={setNarx} />
-        <BirlikTanlagich className="h-12 w-36 shrink-0 rounded-lg border border-border px-2" qiymat={birlik} onChange={setBirlik} />
+        <Tanlov manba={BIRLIK_MANBA} className="w-36 shrink-0" tugmaClass="h-12 rounded-lg" xotira="birlik" yorliq={t('Birlik')} qiymat={birlik} onTanla={(k) => setBirlik(k)} />
       </div>
       <label className="flex items-center gap-2 text-[14px]"><input type="checkbox" checked={qqsBor} onChange={(e) => setQqsBor(e.target.checked)} />{t('QQS to‘lovchiman (narxga QQS alohida qo‘shiladi)')}</label>
       <select className={maydon} aria-label={t('Kategoriya')} value={kat} onChange={(e) => setKat(e.target.value)}><option value="">{t('Kategoriya')}</option>{KATEGORIYALAR.filter((k) => k.tur === tur).map((k) => <option key={k.kalit} value={k.kalit}>{t(k.nom)}</option>)}</select>

@@ -8,6 +8,8 @@ import { useMemo, useState } from 'react';
 import { t } from '../../i18n/til';
 import { useHrYukla } from './yukla';
 import { toast } from '../../umumiy/ui/Toast';
+import { Tanlov } from '../../umumiy/ui/Tanlov';
+import { KASB_MANBA } from '../../lib/tanlov/manba';
 import { yangiOperationId } from '../../api/supabase';
 import type { HrXodimlarJavob } from '../../api/t2-hr';
 import { hseInstruktajBekor, hseInstruktajYoz, hseQollanmagan, hseRoyxatOl, hseXato, type HseObyekt } from '../../api/t2-hse';
@@ -242,7 +244,8 @@ export function HrMehnat({ kid, kompaniyaNom, hr }: Props) {
                 {masullar.map((m, i) => (
                   <div key={i} className="mt-1 grid gap-1 md:grid-cols-3">
                     <input aria-label={t('F.I.Sh.')} placeholder={t('F.I.Sh.')} className="input h-10" value={m.ism} onChange={(e) => setMasullar((a) => a.map((x, j) => (j === i ? { ...x, ism: e.target.value } : x)))} />
-                    <input aria-label={t('Lavozim')} placeholder={t('Lavozim')} className="input h-10" value={m.lavozim} onChange={(e) => setMasullar((a) => a.map((x, j) => (j === i ? { ...x, lavozim: e.target.value } : x)))} />
+                    <Tanlov manba={KASB_MANBA} qiymat={m.lavozim} xotira="kasb" yorliq={`${t('Lavozim')} ${i + 1}`} placeholder={t('Lavozim')} boshqaRuxsat
+                      onTanla={(kod, b) => setMasullar((a) => a.map((x, j) => (j === i ? { ...x, lavozim: b ? b.uz : kod } : x)))} />
                     <input aria-label={t('Mas’uliyat sohasi')} placeholder={t('Mas’uliyat sohasi')} className="input h-10" value={m.soha} onChange={(e) => setMasullar((a) => a.map((x, j) => (j === i ? { ...x, soha: e.target.value } : x)))} />
                   </div>))}
               </div></>}
