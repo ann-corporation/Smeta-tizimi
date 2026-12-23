@@ -22,6 +22,7 @@
  */
 import { tokenJavobTozala } from '../_shared/tizim-maxfiy';
 import { cachedAuthority, dataPermission } from '../_shared/permission-policy';
+import { writeCommandPermission } from '../_shared/write-command-policy';
 import { ilovaDarvozasi } from '../_shared/ilova-darvoza';
 import { amalIlovasi } from '../../src/lib/ilova/ilovalar';
 import { tekshir } from '../_shared/auth';
@@ -4217,7 +4218,9 @@ export const onRequestPost: PagesFunction<{
       if (!ega.ok) return Response.json({ ok: false, code: 'TENANT_FORBIDDEN', error: ega.error }, { status: ega.status });
       const targets = new Set(talab.kompaniyalar);
       for (const rows of topilgan.values()) for (const companyId of rows.values()) if (companyId != null) targets.add(companyId);
-      if (!mayWriteCompanies(sess, [...targets], dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
+      /* Reyestrda «a|b» (ikkalasidan biri, masalan ombor yozuvlari) bo‘lsa — middleware bilan bir xil talab; dataPermission bunday amalni bitta capability ga tasniflaydi. */
+      const reyestr = writeCommandPermission(amal, so);
+      if (!mayWriteCompanies(sess, [...targets], reyestr.includes('|') ? reyestr : dataPermission(amal,true,so))) return Response.json({ ok: false, code: 'PERMISSION_DENIED', error: 'Bu kompaniyada yozish huquqingiz yo‘q.' }, { status: 403 });
     }
 
     /* Keep the public action names stable for old clients/tests, while
