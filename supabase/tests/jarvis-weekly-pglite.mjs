@@ -133,7 +133,7 @@ try {
   // Yangi migratsiyaning rollback'i avvalgi ta'rifni tiklaydi.
   await db.exec('savepoint hajm_rollback');
   await db.exec(await sql('../migrations/20270218130000_t2_jarvis_haftalik_nazorat_v1.rollback.sql'));
-  assert.ok(!(await db.query("select pg_get_functiondef('public.t2_jarvis_haftalik_taklif_v1(bigint,uuid)'::regprocedure) as d")).rows[0].d.includes('tushirilgan_signallar'));
+  assert.ok(!(await db.query("select pg_get_functiondef('public.t2_jarvis_haftalik_taklif_v1(bigint,uuid)'::regprocedure) as d")).rows[0].d.includes('read.pul_qotgan'));
   await db.exec('rollback to savepoint hajm_rollback');
   // Rollback only disables this wrapper; it must not delete existing counters or review decisions.
   await db.exec(await sql(migration + '.rollback.sql'));
