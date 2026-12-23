@@ -11,7 +11,7 @@
  */
 import { AiByudjetXatosi, aiHisobli, type HisobEnv } from './ai-hisobli';
 import { type TgEnv, type TgTil, botNomi, saytUrl, tgApi, tgRpc, tgT, xabarYubor } from './telegram';
-import { type KanalEnv, MAX_POST, chatTanla, postTaklif, superadminUid } from './telegram-kanal';
+import { type KanalEnv, MAX_POST, chatTanla, kanalMatnXatosi, postTaklif, superadminUid } from './telegram-kanal';
 import { yangiOgohmi } from './telegram-soglik';
 
 export type GuruhXabar = {
@@ -105,30 +105,42 @@ type Javob = { matn: string; amal: string };
 const XATO: Record<string, string> = {
   CHAT_SOZLANMAGAN: 'Kanal sozlanmagan (TG_KANAL).', MATN_NOTOGRI: 'Post matni bo‘sh yoki juda uzun.',
   EGASI_TELEGRAM_ULANMAGAN: 'Telegramingiz hisobingizga ulanmagan.', SAQLANMADI: 'Qoralama saqlanmadi. Keyinroq urinib ko‘ring.',
-  AUDIT_YOZILMADI: 'Qoralama saqlanmadi. Keyinroq urinib ko‘ring.', TELEGRAM_RAD: 'Telegram qoralamani qabul qilmadi.',
+  AUDIT_YOZILMADI: 'Qoralama saqlanmadi. Keyinroq urinib ko‘ring.', TELEGRAM_RAD: 'Telegram qoralamani qabul qilmadi.', EGASI_EMAS: 'Faqat egasi uchun',
 };
 
 async function taklifQil(env: KanalEnv, uid: number, til: TgTil, matn: string, amal: string): Promise<Javob> {
   const c = chatTanla(env, 'kanal');
   if (!c) return { matn: tgT(XATO.CHAT_SOZLANMAGAN, til), amal: amal + '_kanal_yoq' };
-  const r = await postTaklif(env, uid, c, { matn });
-  if (!r.ok) return { matn: tgT(XATO[r.code] ?? 'Qoralama yaratilmadi.', til), amal: amal + '_xato' };
+  const r = await postTaklif({ ...env, META_TOKEN: '' }, uid, c, { matn });   // bot orqali — faqat Telegram kanali (ko'rsatuv = chiqadigan narsa)
+  if (!r.ok) return { matn: tgT(('xabar' in r && r.xabar) || (XATO[r.code] ?? 'Qoralama yaratilmadi.'), til), amal: amal + '_xato' };
   return { matn: '', amal };   // qoralamaning o'zi tugmalari bilan egasiga keldi — qo'shimcha xabar shart emas
+}
+
+/** Bitta buyruqda ikki til: --- yoki ## RU qatori ajratadi — har biri ALOHIDA ko'rsatuv va alohida tugma (ko'pi bilan ikkita). */
+export function postQismlari(arg: string): string[] {
+  const m = /^[ \t]*(?:---|##[ \t]*RU)[ \t]*$/m.exec(arg);
+  const xom = m ? [arg.slice(0, m.index), arg.slice(m.index + m[0].length)] : [arg];
+  return xom.map((x) => x.replace(/^\s*##[ \t]*UZ[ \t]*\r?\n/, '').trim()).filter(Boolean);
 }
 
 /** /post <matn> — egasi o'zi yozgan postni qoralama qiladi (Chiqarish / Tahrirlash / Bekor). */
 export async function postBuyruq(env: KanalEnv, uid: number, til: TgTil, arg: string): Promise<Javob> {
   if (!await superadminUid(env, uid)) return { matn: tgT('Bu buyruq faqat superadmin uchun.', til), amal: 'post_ruxsatsiz' };
-  const matn = arg.trim();
-  if (!matn) return { matn: tgT('Namuna: /post Yangi imkoniyat: F-2 endi bir bosishda tayyor.', til), amal: 'post_namuna' };
-  if (matn.length > MAX_POST) return { matn: tgT(XATO.MATN_NOTOGRI, til), amal: 'post_uzun' };
-  return taklifQil(env, uid, til, matn, 'post_taklif');
+  const qismlar = postQismlari(arg);
+  if (!qismlar.length) return { matn: tgT('Namuna: /post Yangi imkoniyat: F-2 endi bir bosishda tayyor.', til), amal: 'post_namuna' };
+  if (qismlar.some((m) => m.length > MAX_POST)) return { matn: tgT(XATO.MATN_NOTOGRI, til), amal: 'post_uzun' };
+  // Avval hammasi tekshiriladi: biri yaroqsiz bo'lsa hech biri qoralama bo'lmaydi.
+  const xato = qismlar.map((m) => kanalMatnXatosi(env, m)).find(Boolean);
+  if (xato) return { matn: tgT(xato, til), amal: 'post_xato_matn' };
+  let j: Javob = { matn: '', amal: 'post_taklif' };
+  for (const m of qismlar) { j = await taklifQil(env, uid, til, m, 'post_taklif'); if (j.matn) break; }
+  return j;
 }
 
 export const POST_AI_TIZIM = [
   'Sen QURAI (qurai.uz) marketing yordamchisisan. QURAI — O‘zbekistondagi qurilish kompaniyalari uchun platforma: smeta (ShNQ), fakt, F-2 akt, PTO hujjatlari, ombor, Telegram bot.',
-  'Vazifa: berilgan mavzu bo‘yicha Telegram kanal va Facebook uchun BITTA post yoz. O‘zbek tilida (lotin), sodda va aniq, 400–700 belgi.',
-  'Tuzilma: birinchi qatorda foyda; 2–4 qisqa qator (kim uchun, nima beradi); oxirida chaqiruv: qurai.uz da sinab ko‘ring.',
+  'Vazifa: berilgan mavzu bo‘yicha Telegram kanal uchun BITTA post yoz. O‘zbek tilida (lotin), sodda va aniq, 300–550 belgi.',
+  'Tuzilma: birinchi qatorda foyda; 2–4 qisqa qator (kim uchun, nima beradi); oxirida chaqiruv va havola aynan shunday: https://qurai.uz/?m=tg',
   'Taqiqlar: o‘ylab topilgan raqam, mijoz nomi, narx va va’da yozma; 2 tadan ortiq hashtag qo‘yma; Markdown va HTML ishlatma. Faqat post matnini qaytar.',
 ].join('\n');
 
