@@ -328,6 +328,10 @@ const AMALLAR = {
   /* AOSR <-> «Akt generator» REYESTR sinxroni (20270212009400): dry_run standart true; QURAI ustun, faqat bo'sh maydonlar to'ldiriladi. */
   aosr_reestr_sinx_v1: { rpc: 't2_aosr_reestr_sinx_v1' },
   aosr_fayl_biriktir_v1: { rpc: 't2_aosr_fayl_biriktir_v1' },
+  /* AOSR akt hayoti (20270214021000): avtomatik qoralamani tasdiqlash/belgilash, boshqa obyektga o'tkazish, namunadan nusxa. dry_run standart true. */
+  aosr_tasdiqla_v1: { rpc: 't2_aosr_tasdiqla_v1' },
+  aosr_kochir_v1: { rpc: 't2_aosr_kochir_v1' },
+  aosr_nusxa_v1: { rpc: 't2_aosr_nusxa_v1' },
   /* SIFAT va GEODEZIYA (20270212014200): kirish nazorati, ijro sxemasi, geodezik hujjat. Yuk: _shared/sifat-yuk.ts (oq ro'yxat);
      RPC a'zolik + document.write ni o'zi tekshiradi; idempotent (operation_id). Bazada hali yo'q bo'lsa — FUNKSIYA_YOQ (501). */
   sklad_kirish_nazorat_yoz_v1: { rpc: 't2_sklad_kirish_nazorat_yoz_v1' },
@@ -2693,6 +2697,39 @@ export const onRequestPost: PagesFunction<{
       if (so.fayl_tur !== 'pdf' && so.fayl_tur !== 'skan') return Response.json({ ok: false, error: 'fayl_tur: pdf yoki skan' });
       if (!uuidRe.test(operationId)) return Response.json({ ok: false, error: 'operation_id (UUID) majburiy' });
       yuk = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kompaniyaId, p_aosr_id: aosrId, p_document_id: documentId, p_tur: so.fayl_tur, p_imzolangan: so.imzolangan === true, p_operation_id: operationId };
+
+    } else if (amal === 'aosr_tasdiqla_v1' || amal === 'aosr_kochir_v1' || amal === 'aosr_nusxa_v1') {
+      const kompaniyaId = Number(so.kompaniya_id);
+      if (!sess.foydalanuvchi_id || !Number.isInteger(kompaniyaId) || kompaniyaId <= 0) {
+        return Response.json({ ok: false, error: 'kompaniya_id majburiy' });
+      }
+      const quruq = so.dry_run !== false;
+      if (!quruq && !uuidRe.test(operationId)) return Response.json({ ok: false, error: 'operation_id (UUID) majburiy' });
+      const musbat = (v: unknown) => Number.isSafeInteger(Number(v)) && Number(v) > 0;
+      const umumiy = { p_actor_id: sess.foydalanuvchi_id, p_kompaniya_id: kompaniyaId, p_dry_run: quruq, p_operation_id: uuidRe.test(operationId) ? operationId : null };
+      if (amal === 'aosr_tasdiqla_v1') {
+        const idlar = Array.isArray(so.aosr_ids) ? so.aosr_ids.map(Number).filter(musbat) : [];
+        if (!idlar.length || idlar.length > 500) return Response.json({ ok: false, error: 'aosr_ids (1..500) majburiy' });
+        yuk = { ...umumiy, p_aosr_ids: idlar, p_qoralama: so.qoralama === true };
+      } else if (amal === 'aosr_kochir_v1') {
+        if (!musbat(so.aosr_id) || !musbat(so.obyekt_id)) return Response.json({ ok: false, error: 'aosr_id va obyekt_id majburiy' });
+        const sabab = String(so.sabab ?? '').trim();
+        if (!sabab) return Response.json({ ok: false, error: 'sabab majburiy' });
+        yuk = { ...umumiy, p_aosr_id: Number(so.aosr_id), p_obyekt_id: Number(so.obyekt_id), p_sabab: sabab.slice(0, 1000),
+          p_kutilgan_versiya: musbat(so.kutilgan_versiya) ? Number(so.kutilgan_versiya) : null, p_yangi_raqam: String(so.yangi_raqam ?? '').trim().slice(0, 40) || null };
+      } else {
+        const royxat = Array.isArray(so.nusxalar) ? so.nusxalar : [];
+        if (!musbat(so.manba_aosr_id) || !royxat.length || royxat.length > 100
+          || royxat.some((x: any) => !x || typeof x !== 'object' || !musbat(x.obyekt_id))) {
+          return Response.json({ ok: false, error: 'manba_aosr_id va nusxalar (1..100, har birida obyekt_id) majburiy' });
+        }
+        yuk = { ...umumiy, p_manba_aosr_id: Number(so.manba_aosr_id), p_nusxalar: royxat.map((x: any) => ({
+          obyekt_id: Number(x.obyekt_id),
+          ...(x.raqam ? { raqam: String(x.raqam).slice(0, 40) } : {}),
+          ...(typeof x.ish_tavsifi === 'string' ? { ish_tavsifi: x.ish_tavsifi.slice(0, 8000) } : {}),
+          ...(Array.isArray(x.materiallar) ? { materiallar: x.materiallar.slice(0, 100) } : {}),
+        })) };
+      }
 
     } else if (amal === 'aosr_bog_ommaviy_v1') {
       const kompaniyaId = Number(so.kompaniya_id);

@@ -212,9 +212,9 @@ export function keyingiAosrRaqam(aktlar: readonly Pick<AosrV2, 'raqam' | 'holat'
 }
 
 /** Tizim o'zi yasagan (slichitelniy asosi — `izoh: 'avto: …'`) va hali qoralama holatidagi akt. */
-export const avtoQoralamami = (a: Pick<AosrV2, 'holat' | 'izoh'>): boolean => a.holat === 'yangi' && /^\s*avto\s*:/i.test(String(a.izoh ?? ''));
+export const avtoQoralamami = (a: Pick<AosrV2, 'holat' | 'izoh'> & { qoralama_belgi?: boolean | null }): boolean => a.holat === 'yangi' && a.qoralama_belgi !== false && /^\s*avto\s*:/i.test(String(a.izoh ?? ''));
 
 /** Bekor qilishga yaroqli avto-qoralamalar: qoralama, hech qanday protokolga ilova qilinmagan va qarshi tomonga yuborilmagan. */
-export function bekorQilsaBoladigan(aktlar: readonly Pick<AosrV2, 'id' | 'holat' | 'izoh' | 'protokol_soni'>[], yuborilgan: ReadonlySet<number>): number[] {
+export function bekorQilsaBoladigan(aktlar: readonly Pick<AosrV2, 'id' | 'holat' | 'izoh' | 'protokol_soni' | 'qoralama_belgi'>[], yuborilgan: ReadonlySet<number>): number[] {
   return aktlar.filter((a) => avtoQoralamami(a) && !(Number(a.protokol_soni ?? 0) > 0) && !yuborilgan.has(a.id)).map((a) => a.id);
 }
