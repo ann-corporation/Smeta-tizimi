@@ -63,7 +63,7 @@ const bez = (xs: string[], ...yoq: string[]) => xs.filter((x) => !a(...yoq).incl
 /* ── Kutilgan menyular (tartib — sidebar tartibi) ── */
 const OBYEKT = a('dashboard', 'obyektlar', 'loyiha', 'mindmap', 'grafik');
 const SMETA = a('smeta-studio', 'holat', 'smeta-narxlash', 'narx-dalil', 'narx-tekshiruv', 'nakrutka', 'narxlar', 'narx-manbalari', 'narx-indekslari', 'oferta', 'begona-smeta', 'loyiha-smeta');
-const FAKT = a('fakt', 'foto', 'maydon', 'naryad', 'm29');
+const FAKT = a('fakt', 'foto', 'maydon', 'darvoza', 'naryad', 'm29');
 const F2 = a('f2-tayyorlash', 'f2', 'f2-tarix', 'f2-reestr', 'nakopitelniy');
 const HUJJAT = a('documents', 'hujjat-nazorat', 'aosr', 'nazorat', 'nazorat/tekshiruv', 'nazorat/jurnal', 'chizmalar', 'loyihachi', 'zakazchik', 'taqdimlar', 'murojaatlar', 'laboratoriya', 'hujjat-aylanish', 'subpudrat', 'subpudratchi');
 const MOLIYA = a('moliya', 'shartnoma-liniya', 'qarzdorlik', 'buxgalteriya', 'kontragentlar', 'solishtiruv');
@@ -95,7 +95,7 @@ const KUTILGAN: Record<string, string[]> = {
   usta: [...a('fakt', 'foto', 'maydon', 'documents'), ...SHAXSIY],
   buyurtmachi: [...a('obyektlar', 'loyiha', 'holat', 'f2-tarix', 'f2-reestr', 'nakopitelniy', 'shartnoma-liniya', 'kontragentlar',
     'documents', 'hujjat-nazorat', 'zakazchik', 'taqdimlar', 'murojaatlar', 'laboratoriya', 'hujjat-aylanish'), ...SHAXSIY],
-  omborchi: [...a('m29', 'documents', 'logistika', 'xarid', 'tender', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'yuk-birjasi'), ...SHAXSIY],
+  omborchi: [...a('darvoza', 'm29', 'documents', 'logistika', 'xarid', 'tender', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'yuk-birjasi'), ...SHAXSIY],
   haydovchi: [...a('documents', 'logistika', 'erp'), ...SHAXSIY],
   /* sotuvchi: project.read (S1 rol ta'rifi) tufayli loyiha/hujjat/kiruvchi bandlari ham ko'rinadi — rol ko'lami alohida qaror. */
   sotuvchi: [...a('loyiha', 'kontragentlar', 'documents', 'hujjat-nazorat', 'zakazchik', 'taqdimlar', 'murojaatlar', 'laboratoriya', 'hujjat-aylanish', 'sotuv'), ...SHAXSIY],

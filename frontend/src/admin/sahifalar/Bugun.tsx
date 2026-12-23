@@ -22,6 +22,10 @@ import { BirinchiQadamlar } from '../../components/modullarim/BirinchiQadamlar';
 
 /* Usta/brigadir: telefon ekrani (bitta «Bugun»: /admin/bugun) — alohida yo'l emas, shu qobiq ichida. */
 const UstaBugun = lazy(() => import('./UstaBugun'));
+const DarvozaUyi = lazy(() => import('../darvoza/DarvozaUyi'));
+const IshchiBugun = lazy(() => import('../darvoza/IshchiBugun'));
+const HseBugun = lazy(() => import('../darvoza/HseBugun'));
+const ROL_EKRANI = { usta: UstaBugun, qorovul: DarvozaUyi, ishchi: IshchiBugun, hse: HseBugun, haydovchi: lazy(() => import('../yuk-tashish/HaydovchiSahifa')) } as const;
 
 /** «Bugun» tugmalari soni: rol profilidan 4–6 ta (profil kamroq bersa — ko'rinadigan sahifalardan to'ldiriladi). */
 const MIN_TUGMA = 4;
@@ -34,7 +38,7 @@ const MAX_TUGMA = 6;
 export default function Bugun() {
   const k = useKompaniya();
   const ekran = bugunEkrani(k.joriy?.rol, k.joriy?.permissions, !!k.superadmin);
-  if (ekran === 'usta') return <Suspense fallback={<div className="p-6 text-text-dim">{t('Yuklanmoqda...')}</div>}><UstaBugun /></Suspense>;
+  if (ekran !== 'tugmalar') { const Ekran = ROL_EKRANI[ekran]; return <Suspense fallback={<div className="p-6 text-text-dim">{t('Yuklanmoqda...')}</div>}><Ekran /></Suspense>; }
   return <BugunTugmalar />;
 }
 

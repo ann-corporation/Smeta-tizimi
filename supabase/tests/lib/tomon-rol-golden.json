@@ -24,6 +24,7 @@
     "fakt.write",
     "financial.read",
     "financial.write",
+    "gate.write",
     "hr.pii.read",
     "hr.pii.write",
     "hr.read",
@@ -88,6 +89,7 @@
       "fakt.write",
       "financial.read",
       "financial.write",
+      "gate.write",
       "hr.pii.read",
       "hr.pii.write",
       "hr.read",
@@ -151,6 +153,7 @@
       "fakt.write",
       "financial.read",
       "financial.write",
+      "gate.write",
       "hr.pii.read",
       "hr.pii.write",
       "hr.read",
@@ -214,6 +217,7 @@
       "fakt.write",
       "financial.read",
       "financial.write",
+      "gate.write",
       "hr.pii.read",
       "hr.pii.write",
       "hr.read",
@@ -536,6 +540,15 @@
       "object.read",
       "project.read",
       "smeta.read"
+    ],
+    "qorovul": [
+      "company.read",
+      "gate.write",
+      "self.work.read"
+    ],
+    "ishchi": [
+      "company.read",
+      "self.work.read"
     ]
   }
 }

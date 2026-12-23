@@ -34,6 +34,7 @@ export const QAMROV: Readonly<Record<string, Qamrov>> = {
   kontragentlar: q([], ['kontragent yaratish', 'ishtirokchi qo‘shish/olib tashlash (ishtirokchi tabi)']), yetkazuvchi: q(['bugun'], ['yetkazuvchi amallari (narx taklifi, yetkazish)']),
   subpudratchi: q(['bugun'], ['subpudrat akt topshirish']), subpudrat: q([], ['subpudrat akt tasdiqlash']),
   maydon: q([]),
+  darvoza: q([], ['darvoza jurnaliga yozish (qorovul)', 'propusk berish/bekor qilish', 'qorovulni obyektga biriktirish']),
   documents: q(['murojaat_yubor'], ['hujjat yuklash/versiya', 'fayl ulashish/taqdim (Jarvis /api/hujjat-buyruq fayl_* vositalari orqali; sahifa UI da to‘liq)']), 'hujjat-nazorat': q([], ['hujjat o‘zgarishini tasdiqlash']),
   aosr: q(['niyat:aosrQoralama', 'niyat:qurilishOqish', 'niyat:qoralamaYozuv', 'niyat:oqish', 'slichitelniy', 'slichitelniy_tsikl', 'hujjat_yasa'], ['АОСР pechat kitobi (Jarvis АОСР sahifasini ochadi; Excel va «sanasiz» tanlovi sahifada)', 'АОСР tasdiqlash/imzolash', 'АОСР ni smeta qatoriga ommaviy bog‘lash (taklif — #413 dan keyin)']),
   nazorat: q(['murojaat_yubor']), 'nazorat/tekshiruv': q([], ['tekshiruv kiritish']), 'nazorat/jurnal': q([]),
