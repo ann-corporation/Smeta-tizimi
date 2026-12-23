@@ -13,7 +13,7 @@ class QobiqReestrTest {
     @Test fun bolimlar_v3_yetti_bolim() {
         assertEquals(3, r.versiya)
         assertEquals(listOf("bosh", "suhbat", "asboblar", "logistika", "ai", "kompaniya", "pult", "men"), r.bolimlar.map { it.kod })
-        assertEquals(listOf("House", "MessageSquare", "LayoutDashboard", "Bot", "Building2", "Crown", "User"), r.bolimlar.map { it.belgi })
+        assertEquals(listOf("House", "MessageSquare", "LayoutDashboard", "Truck", "Bot", "Building2", "Crown", "User"), r.bolimlar.map { it.belgi })
         assertEquals("bosh", r.uy.kod)
         val pult = r.bolimlar.single { it.kod == "pult" }
         assertEquals("superadmin", pult.kim)
