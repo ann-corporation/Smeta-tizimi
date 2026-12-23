@@ -21,7 +21,7 @@ export type BugunManba = { ok: boolean; qatorlar: BugunQator[]; naryad: NaryadSa
 
 export async function bugungiIshlarManbasi(obyektId: number, tur: BugunTur, opts: { kompaniyaId?: number; naryad?: boolean } = {}): Promise<BugunManba> {
   const [r, nar] = await Promise.all([
-    sbOqi<Record<string, unknown>>({ jadval: 't2_qator_holat', filtr: `obyekt_id=eq.${obyektId}&tur=eq.${tur}`, ustunlar: USTUNLAR, tartib: 'kod.asc', limit: 600 }),
+    sbOqi<Record<string, unknown>>({ jadval: 't2_qator_holat', filtr: `obyekt_id=eq.${obyektId}&tur=eq.${tur}`, ustunlar: USTUNLAR, tartib: 'qator_id.asc', limit: 20000 }),
     tur === 'bl' && opts.naryad && opts.kompaniyaId != null ? ustaNaryadlarOl(opts.kompaniyaId, obyektId).catch(() => null) : Promise.resolve(null),
   ]);
   if (!r.ok) return { ok: false, qatorlar: [], naryad: [] };
@@ -30,5 +30,7 @@ export async function bugungiIshlarManbasi(obyektId: number, tur: BugunTur, opts
   const qatorlar = (r.qatorlar ?? []).map((x) => ({ qator_id: Number(x.qator_id), kod: (x.kod as string) ?? null, nom: String(x.nom ?? ''), birlik: (x.birlik as string) ?? null,
     smeta_hajm: num(x.smeta_hajm), fakt_hajm: num(x.fakt_hajm), qoldiq_hajm: num(x.qoldiq_hajm) }))
     .filter((x) => x.nom && (tur === 'mat' || x.qoldiq_hajm == null || x.qoldiq_hajm > 0) && !yopiq.has(x.qator_id));
+  /* Hamma ish o'qiladi (avval 600 tadan keyingisi qidiruvda ham topilmasdi); tartib - kod bo'yicha, shu yerda. */
+  qatorlar.sort((a, b) => (a.kod ?? '').localeCompare(b.kod ?? '', undefined, { numeric: true }) || a.qator_id - b.qator_id);
   return { ok: true, qatorlar, naryad };
 }

@@ -24,7 +24,8 @@ export function dataPermission(name: string, write: boolean, body: Record<string
     return 'procurement.write';
   }
   /* USTA «Bugun» (20261214300000): qoralama fakt va material zayavkasi — self.work.write; qaror (tasdiq/rad) — fakt.write. write-command-policy.ts bilan bir xil. */
-  if (/^usta_/.test(n)) return n === 'usta_fakt_qaror_v1' ? 'fakt.write' : 'self.work.write';
+  /* O'qish (t2_usta_fakt_qoralama) - fakt.read: qaror qiluvchi prorab/PTO da self.work.write yo'q, avval navbat unga 403 bo'lib jim yo'qolardi. */
+  if (/^usta_/.test(n)) return !write ? 'fakt.read' : n === 'usta_fakt_qaror_v1' ? 'fakt.write' : 'self.work.write';
   if (['erp_amal','sozlama_saqla','kirish_amal','taklif_yubor','taklif_qabul'].includes(n)) return 'control.company.write';
   if (n==='token_sarfla_v1'||n==='token_qaytar_v1'||n==='token_yakunla_v1') return 'company.read';
   /* OBUNA-LIMIT (20270212009500): so'rov/ortiqcha — a'zo darajasida; kompaniya rejasi va kompaniya ortiqchasi uchun boss/admin ni RPC tekshiradi
@@ -69,6 +70,31 @@ export function dataPermission(name: string, write: boolean, body: Record<string
   if (/obyekt/.test(n)) return write ? 'object.write' : 'object.read';
   return write ? 'document.write' : 'document.read';
 }
+
+/**
+ * HAJM O'QISHI: obyekt ishlari va materiallarining HAJMI (pulsiz) - maydon odamlariga. t2_qator_holat pul ustunlarini ham beradi, shuning uchun
+ * smeta.read yo'q odamga server faqat HAJM_USTUNLARI ni qaytaradi (hajmUstunlari), filtr va tartib ham faqat shu ustunlar bo'yicha (pulni filtr bilan
+ * topib bo'lmaydi). Ishlar - fakt.read; materiallar (mat/rs) - fakt.read yoki procurement.read (ta'minotchi).
+ */
+export const HAJM_USTUNLARI = ['qator_id','obyekt_id','kod','nom','birlik','tur','kat','smeta_hajm','fakt_hajm','f2_hajm','qoldiq_hajm'] as const;
+const hajmUstuni = (u: string) => (HAJM_USTUNLARI as readonly string[]).includes(u);
+type HajmSoro = { jadval?: unknown; filtr?: unknown; tartib?: unknown };
+export function hajmOqishi(b: HajmSoro): string | null {
+  if (b.jadval !== 't2_qator_holat') return null;
+  const qismlar = String(b.filtr ?? '').split('&').filter(Boolean);
+  if (!qismlar.some((q) => /^obyekt_id=eq\.\d+$/.test(q)) || !qismlar.every((q) => hajmUstuni(q.split('=')[0]))) return null;
+  if (!String(b.tartib ?? '').split(',').filter(Boolean).every((q) => hajmUstuni(q.split('.')[0]))) return null;
+  const faqatMaterial = qismlar.some((q) => q === 'tur=eq.mat' || q === 'tur=eq.rs' || q === 'tur=in.(mat,rs)');
+  return faqatMaterial ? 'smeta.read|fakt.read|procurement.read' : 'smeta.read|fakt.read';
+}
+/** So'ralgan ustunlardan faqat hajm ustunlari; '*' yoki bo'sh - hammasi. */
+export const hajmUstunlari = (ustunlar?: string): string => {
+  const s = String(ustunlar ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  const q = !s.length || s.includes('*') ? [...HAJM_USTUNLARI] : s.filter(hajmUstuni);
+  return (q.length ? q : ['qator_id']).join(',');
+};
+/** /api/sb o'qishi uchun ruxsat(lar): 'a|b' - ikkalasidan biri. Middleware va sb.ts bitta manbadan o'qiydi. */
+export const oqishRuxsati = (b: HajmSoro & { soro?: unknown }, nom = String(b.jadval || b.soro || '')): string => hajmOqishi(b) ?? dataPermission(nom, false);
 
 /** Public/auth/webhook/catalog endpoints retain their own guards. All tenant business APIs are covered here. */
 export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contract-scope','sb','sb-yoz','company','sessiya','men','smeta-studio','smeta-yukla','smeta-ai','smeta-narx-agent','f2-moslash',
@@ -124,6 +150,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'sb' && (b.soro === 'tizim_xaritasi_v1' || b.soro === 'tizim_xaritasi_ruxsat_tekshir_v1')) return null;
   /* «Mening oyligim»: RPC faqat o'z qatorini beradi (foydalanuvchi_id = sessiya); ishchi va haydovchida document.read yo'q. */
   if (api === 'sb' && b.soro === 'hr_men_v1') return 'company.read';
+  if (api === 'sb' && !b.soro) { const h = hajmOqishi(b); if (h) return h; }
   if (api === 'sb') return b.soro === 'modul_holat_v1' ? 'company.read' : dataPermission(String(b.jadval || b.soro || ''),false,b);
   // Yozish — faqat aniq reyestr orqali (fail-closed): reyestrda yo'q amal hech kimga ruxsat etilmaydi.
   if (api === 'kesh') return keshRpcmi(b.rpc) ? dataPermission(keshAsl(b.rpc), false, b) : 'document.read';
@@ -147,7 +174,8 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'boss-documents') return 'document.read';
   if (api === 'gas') return 'control.global.read'; // T1 emergency adapter is not a tenant permission bypass.
   /* Kompaniya hujjati - document.write. self.work.write (usta, brigadir) faqat O'Z ISHI SURATI uchun: cheklovni handler formadagi kompaniya bo'yicha tekshiradi (_shared/oz-ish-surati.ts). */
-  if (api === 'hujjat-yukla') return 'document.write|self.work.write';
+  /* Ombor (warehouse.write/receive) va ta'minot (procurement.write) - faqat kirim hujjatining asl fayli (nakladnoy, ESF, prixod); chegara o'sha handlerda. */
+  if (api === 'hujjat-yukla') return 'document.write|self.work.write|warehouse.write|warehouse.receive|procurement.write';
   /* Yagona hujjat yasash (royxat + yarat): sayt F-2/F-3 Excel ini yuklab olish bilan bir xil darajada — document.read; obyekt egaligi obyekt_id bo'yicha. */
   if (api === 'hujjat-yarat') return 'document.read';
   /* Laboratoriya: so'rov yuborish — pudratchi (document.write); protokol natijasi laboratoriya a'zosi (inspektor) tomonidan — rol va aloqa bazada tekshiriladi. */

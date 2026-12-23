@@ -1,6 +1,8 @@
 /**
  * O'Z ISHI SURATI: document.write YO'Q, self.work.write BOR (usta, brigadir) odam kanonik yuklashdan faqat shuni o'tkazadi -
  * o'ziga biriktirilgan obyektga, tizim hujjati shaxsisiz, haqiqiy rasm. Kompaniya hujjati EMAS; document.write kengaytirilmaydi.
+ * OMBOR/TA'MINOT (omborchi, ta'minotchi; document.write yo'q): faqat kirim hujjatining asl fayli - nakladnoy surati/PDF, ESF JSON, prixod Excel
+ * (KIRIM_TURLAR). Smeta, shartnoma, F-2 va boshqa kompaniya hujjati - rad; tizim hujjati maydonlari - rad.
  * Yozuv actor_id = sessiya egasi (reserve RPC); obyekt-kompaniya mosligini ham o'sha RPC tekshiradi.
  */
 import { supabaseBaseUrl } from './supabase-url';
@@ -10,17 +12,33 @@ export const OZ_ISH_MAX_BYTES = 12 * 1024 * 1024; // mobil/yukla chegarasi bilan
 const TURLAR = new Set(['foto_dalil', 'hujjat']);
 const TAQIQ = ['loyiha_id', 'revision', 'source_slot_key', 'manba_turi', 'manba_id', 'hujjat_kalit', 'korinish_nom', 'shartnoma_id'];
 
+export const KIRIM_MAX_BYTES = 25 * 1024 * 1024; // prixod Excel (PrixodKitobPreview SERVER_HASH_CHEGARA)
+const KIRIM_TURLAR = new Set(['asl_boshqa', 'warehouse_receipt']);
+const KIRIM_RUXSAT = ['warehouse.write', 'warehouse.receive', 'procurement.write'];
+
 const rad = (code: string, xato: string, status = 403) => Response.json({ ok: false, code, xato, error: xato }, { status });
 
 const rasmmi = (b: Uint8Array) => (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff)
   || (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47)
   || (String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP');
 
+const bosh = (b: Uint8Array) => String.fromCharCode(...b);
+/** Rasm, PDF, Excel (xlsx/xls) yoki JSON - baytlar bo'yicha; fayl nomi va MIME ga ishonilmaydi (HTML/SVG/EXE o'tmaydi). */
+const kirimFayliMi = (b: Uint8Array) => rasmmi(b) || bosh(b.slice(0, 5)) === '%PDF-' || (b[0] === 0x50 && b[1] === 0x4b && b[2] === 3 && b[3] === 4)
+  || (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) || /^(?:\xef\xbb\xbf)?\s*[[{]/.test(bosh(b));
+
 /** null - odatdagi yuklash (yoki o'z ishi surati qoidalariga mos); aks holda rad javobi. Kompaniya FORMADAN - query'ga ishonilmaydi. */
 export async function ozIshTekshir(env: { SUPABASE_URL: string; SUPABASE_KEY: string }, sess: Sess, form: FormData, file: File, p: { kompaniyaId: number; obyektId: number | null; turi: string }): Promise<Response | null> {
   if (sess.rol === 'superadmin' || !sess.permissionsByCompany) return null;
   const ruxsat = sess.permissionsByCompany[p.kompaniyaId];
   if (ruxsat?.includes('document.write')) return null;
+  if (KIRIM_TURLAR.has(p.turi) && KIRIM_RUXSAT.some((r) => ruxsat?.includes(r))) {
+    if (TAQIQ.some((k) => String(form.get(k) ?? '') !== '')) return rad('KIRIM_FAQAT_ASL_FAYL', 'Siz faqat kirim hujjatining asl faylini yuklay olasiz.');
+    if (file.size > KIRIM_MAX_BYTES) return rad('FILE_TOO_LARGE', 'Fayl juda katta.', 413);
+    if (!kirimFayliMi(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) return rad('KIRIM_FAQAT_ASL_FAYL', 'Faqat surat, PDF, Excel yoki ЭСФ JSON qabul qilinadi.');
+    return null;
+  }
+  if (!ruxsat?.includes('self.work.write') && KIRIM_RUXSAT.some((r) => ruxsat?.includes(r))) return rad('KIRIM_FAQAT_ASL_FAYL', 'Siz faqat kirim hujjatining asl faylini yuklay olasiz.');
   if (!ruxsat?.includes('self.work.write')) return rad('PERMISSION_DENIED', 'Bu amal uchun ruxsatingiz yo‘q.');
   const faqatSurat = () => rad('OZ_ISH_FAQAT_SURAT', 'Siz faqat o‘z ishingiz suratini yuklay olasiz.');
   const obyektId = p.obyektId;

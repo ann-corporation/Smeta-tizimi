@@ -8,6 +8,8 @@ import { yangiOperationId } from '../../api/supabase';
 import { sbUstaQaror, sbUstaQoralamalarOl, ustaXatoMatni, type UstaQoralama } from '../../api/t2-usta';
 import { hajmMatni } from '../../lib/usta/birlik';
 import { naryadlarOl } from '../../api/t2-naryad';
+import { kompaniyaAzolariOl } from '../../api/t2-men';
+import { hujjatYuklabOlishUrl } from '../../api/t2-hujjat-canonical';
 import type { NaryadQisqa } from '../../lib/naryad';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
@@ -24,14 +26,26 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi 
 }) {
   const [royxat, setRoyxat] = useState<UstaQoralama[]>([]);
   const [band, setBand] = useState(false);
+  const [xato, setXato] = useState(false);
+  const [ismlar, setIsmlar] = useState<ReadonlyMap<number, string>>(new Map());
   /** Usta «Bajardim» deb yuborgan naryadlar — qabul MAVJUD naryad sahifasida (yangi qabul mantig'i yo'q). */
   const [naryadlar, setNaryadlar] = useState<NaryadQisqa[]>([]);
   const yukla = useCallback(async () => {
     const [r, nar] = await Promise.all([sbUstaQoralamalarOl(kompaniyaId, 'qoralama', obyektId), naryadlarOl(kompaniyaId, { obyektId, holat: 'bajarildi', limit: 20 }).catch(() => null)]);
-    setRoyxat(r.ok ? (r.qatorlar ?? []) : []);
-    setNaryadlar(nar ?? []);
+    /* O'qilmadi - «yuborilgan hajm yo'q» EMAS: prorab buni bilishi kerak (avval jim yo'qolardi). */
+    setXato(!r.ok || nar == null);
+    if (r.ok) setRoyxat(r.qatorlar ?? []);
+    if (nar) setNaryadlar(nar);
   }, [kompaniyaId, obyektId]);
   useEffect(() => { void yukla(); }, [yukla]);
+  /** Kim yubordi: hajmni tekshirish uchun prorab ustani bilishi kerak. O'qilmasa ro'yxat ismsiz ko'rinadi. */
+  const yozuvBor = royxat.length > 0;
+  useEffect(() => {
+    if (!yozuvBor) return;
+    let faol = true;
+    void kompaniyaAzolariOl(kompaniyaId).then((a) => { if (faol) setIsmlar(new Map(a.map((x) => [Number(x.foydalanuvchi_id), x.ism || x.login]))); }).catch(() => undefined);
+    return () => { faol = false; };
+  }, [yozuvBor, kompaniyaId]);
 
   const qaror = async (idlar: number[], q: 'tasdiqlangan' | 'rad') => {
     if (!idlar.length || band) return;
@@ -47,7 +61,12 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi 
     void yukla();
   };
 
-  if (!royxat.length && !naryadlar.length) return null;
+  const xatoQatori = xato && (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-border bg-warn-soft px-3 py-2 text-[13px] text-text">
+      <span>{t('Ustalar yuborgan hajmlarni ochib bo‘lmadi. Kutayotgan ish bo‘lishi mumkin.')}</span>
+      <button type="button" className="fz-btn fz-btn--sm" onClick={() => void yukla()}>{t('Qayta urinish')}</button>
+    </div>);
+  if (!royxat.length && !naryadlar.length) return xatoQatori || null;
   const nom = (id: number) => qatorlar.find((x) => x.id === id);
   return (
     <section className="fz-card flex flex-col gap-2 p-3" aria-label={t('Tasdiqlash kutilmoqda')} data-testid="usta-tasdiq-kutilmoqda">
@@ -55,6 +74,7 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi 
         <h3 className="m-0 text-[14px] font-semibold text-text">{t('Tasdiqlash kutilmoqda')} ({royxat.length + naryadlar.length})</h3>
         {royxat.length > 0 && <button type="button" disabled={band} onClick={() => void qaror(royxat.map((x) => x.id), 'tasdiqlangan')} className="fz-btn fz-btn--primary fz-btn--sm">{t('Hammasini tasdiqlash')}</button>}
       </div>
+      {xatoQatori}
       <p className="m-0 text-[12px] text-text-mute">{t('Usta va brigadirlar telefondan kiritgan hajmlar. Tasdiqlagach faktga o‘tadi.')}</p>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {naryadlar.map((n) => (
@@ -64,11 +84,11 @@ export function UstaKutilmoqda({ kompaniyaId, obyektId, qatorlar, onTasdiqlandi 
           </li>))}
         {royxat.map((x) => { const q = nom(x.qator_id); const yosh = qoralamaYoshi(x.created_at); const eski = yosh >= ESKIRGAN_KUN; return (
           <li key={x.id} data-eskirgan={eski ? 'ha' : undefined} className={`flex flex-wrap items-center gap-2 rounded-[var(--radius-sm)] border px-2.5 py-1.5 text-[13px] ${eski ? 'border-warn bg-warn-soft' : 'border-border bg-surface-2'}`}>
-            <span className="min-w-0 flex-1"><b className="text-text">{q?.nom || `#${x.qator_id}`}</b>
-              <span className="ml-2 text-text-dim">{hajmMatni(Number(x.hajm), q?.birlik)} · {x.sana}</span>
+            <span className="min-w-0 flex-1"><b className="text-text">{q?.nom || t('Ish nomi topilmadi')}</b>
+              <span className="ml-2 text-text-dim">{hajmMatni(Number(x.hajm), q?.birlik)} · {x.sana}{ismlar.has(Number(x.yozgan_actor_id)) ? ` · ${ismlar.get(Number(x.yozgan_actor_id))}` : ''}</span>
               {eski && <span className="block font-semibold text-warn">{t('Eskirgan: {n} kundan beri kutmoqda', { n: yosh })}</span>}
               {x.izoh && <span className="block text-text-mute">{x.izoh}</span>}
-              {x.foto_hujjat_id != null && <span className="block text-text-mute">{t('Foto biriktirilgan')} (#{x.foto_hujjat_id})</span>}</span>
+              {x.foto_hujjat_id != null && <a href={hujjatYuklabOlishUrl(x.foto_hujjat_id) + '&korish=1'} target="_blank" rel="noreferrer" className="mt-1 block w-fit"><img src={hujjatYuklabOlishUrl(x.foto_hujjat_id) + '&korish=1'} alt={t('Ish surati')} loading="lazy" className="h-20 w-28 rounded-[var(--radius-sm)] border border-border object-cover" /></a>}</span>
             <button type="button" disabled={band} onClick={() => void qaror([x.id], 'tasdiqlangan')} className="fz-btn fz-btn--sm">{t('Tasdiqlash')}</button>
             <button type="button" disabled={band} onClick={() => void qaror([x.id], 'rad')} className="fz-btn fz-btn--ghost fz-btn--sm">{t('Rad etish')}</button>
           </li>); })}
