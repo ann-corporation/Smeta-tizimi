@@ -1,9 +1,7 @@
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { f2Izi, natijaOl, yopilganQatorlar } from '../../api/t2-taminot-nazorat';
+import { useState } from 'react';
+import { useYopilganNarx, xulosaXatosi } from '../../api/t2-taminot-xulosa';
 import { t } from '../../i18n/til';
-import type { Kuzatuv } from '../../lib/taminot-nazorat/kuzatuv';
-import { realNarxTopuvchi, yopishTahlili, type RealNarx, type YopishSatr } from '../../lib/taminot-nazorat/solishtirma';
+import type { RealNarx, YopishSatr } from '../../lib/taminot-nazorat/solishtirma';
 import { Skelet } from '../../umumiy/ui/Sahifa';
 import { foiz, pul, sana, son } from './matn';
 
@@ -13,16 +11,12 @@ export function asosMatni(r: RealNarx): string {
 }
 
 /** Tasdiqlangan F-2 larda smeta narxi haqiqiy kirim narxidan past yopilgan materiallar. Faqat ko'rsatadi, aktga tegmaydi. */
-export function ArzonYopilgan({ kid, obyekt, kuzatuvlar, kalitOl, obyektNomi }: { kid: number; obyekt: number | null; kuzatuvlar: readonly Kuzatuv[]; kalitOl: (nomi: string, birlik: string | null) => string | null; obyektNomi: (id: number | null) => string }) {
+export function ArzonYopilgan({ kid, obyekt, obyektNomi }: { kid: number; obyekt: number | null; obyektNomi: (id: number | null) => string }) {
   const [tur, setTur] = useState<'arzon' | 'qimmat'>('arzon'); const [soni, setSoni] = useState(40);
-  const bor = kuzatuvlar.length > 0;
-  const iz = useQuery({ queryKey: ['taminot-nazorat', 'f2-iz', kid], enabled: bor, staleTime: 60_000, queryFn: () => natijaOl(f2Izi(kid)) });
-  const q = useQuery({ queryKey: ['taminot-nazorat', 'f2', kid, iz.data], enabled: !!iz.data, staleTime: Infinity, queryFn: () => natijaOl(yopilganQatorlar(kid)) });
-  const r = useMemo(() => (q.data ? yopishTahlili(q.data.filter((x) => obyekt == null || x.obyektId === obyekt), realNarxTopuvchi(kuzatuvlar), kalitOl) : null), [q.data, obyekt, kuzatuvlar, kalitOl]);
-  const xato = iz.error ?? q.error;
-  if (!bor) return <p className="m-0 text-[14px]">{t('Haqiqiy narx hali yo‘q, shuning uchun yopilgan aktlarni tekshirib bo‘lmaydi. Avval «Narxsiz kirimlar» da narx kiriting.')}</p>;
-  if (xato) return <p role="alert" className="m-0 text-[14px] text-danger">{t(xato instanceof Error ? xato.message : 'Ma’lumotni yuklab bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.')}</p>;
+  const q = useYopilganNarx(kid, obyekt), r = q.data;
+  if (q.error) return <p role="alert" className="m-0 text-[14px] text-danger">{t(xulosaXatosi(q.error))}</p>;
   if (!r) return <Skelet qatorlar={5} />;
+  if (!r.narxBor) return <p className="m-0 text-[14px]">{t('Haqiqiy narx hali yo‘q, shuning uchun yopilgan aktlarni tekshirib bo‘lmaydi. Avval «Narxsiz kirimlar» da narx kiriting.')}</p>;
   const xs: YopishSatr[] = r[tur];
   return <div className="flex flex-col gap-3">
     <div className="text-[14px]">

@@ -34,7 +34,7 @@ data class DraftUi(
 
 @HiltViewModel
 class F2DraftViewModel @Inject constructor(
-    handle: SavedStateHandle, private val api: BffApi, private val ctx: WorkContext, private val db: AppDb,
+    handle: SavedStateHandle, val api: BffApi, private val ctx: WorkContext, private val db: AppDb,
     private val transitions: F2TransitionRepository,
 ) : ViewModel() {
     val objectId: Long = checkNotNull(handle["id"])
@@ -45,7 +45,7 @@ class F2DraftViewModel @Inject constructor(
 
     init { load() }
 
-    private fun companyId(): Long? = ctx.current.value?.companyId
+    fun companyId(): Long? = ctx.current.value?.companyId
 
     fun load() {
         val cid = companyId() ?: return

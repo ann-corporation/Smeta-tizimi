@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { davrlarga, engQimmatlagan, qoldiqYigma, razdellarga, yigma, oylari } from './davr';
-import { narxAsosi, narxTarixi, prognozHisobla, qoldiqSabablari, yetkazuvchilar, yopilganTahlil } from './narx';
+import { narxAsosi, narxTarixi, prognozHisobla, qoldiqSabablari } from './narx';
 import { BUGUN, kuz, obyektA, obyektB, obyektNamuna, tannarxNamuna, tarixNamuna } from './namuna.fixture';
 import { narxTarixiTekshir, tannarxObyektTekshir, tannarxTekshir } from './tekshir';
 
@@ -42,27 +42,14 @@ describe('2-savol: qolgan ish', () => {
   });
 });
 
-describe('4-savol: yopilgan qatorlar', () => {
-  const y = yopilganTahlil(obyektNamuna(), narxAsosi(tarixNamuna()));
-  it('F-2: 04.2025 da 500 yo‘qotildi, 06.2024 da 50 yutildi, 10.2026 noma’lum', () => {
-    expect(y.f2.arzon.map((x) => [x.akt, x.zarar])).toEqual([['2', 500]]); expect(y.f2.qimmat.map((x) => [x.akt, x.zarar])).toEqual([['1', -50]]);
-    expect([y.f2.zarar, y.f2.foyda, y.f2.tekshirildi, y.f2.nomalum]).toEqual([500, 50, 2, 1]); expect(y.razdel.get(111)).toBe('Poydevor');
-  });
-  it('M-29: ombordan chiqarilgani alohida', () => expect([y.m29.zarar, y.m29.nomalum]).toEqual([600, 1]));
-});
-
-describe('narx tarixi va 5-savol', () => {
+// 4-savol (yopilgan qatorlar) va 5-savol (yetkazib beruvchi) serverda hisoblanadi: xuddi shu raqamlar supabase/tests/tannarx-server-pglite.mjs da.
+describe('narx tarixi', () => {
   const r = narxTarixi(narxAsosi(tarixNamuna())), beton = r.find((x) => x.nomi === 'Beton')!;
   it('oyma-oy eng arzon, mediana, oxirgi; hamma manba; QQS holati noma’lumi aralashmaydi', () => {
     expect(beton.oylar).toEqual([{ oy: '2024-05', min: 50, mediana: 50, oxirgi: 50, soni: 1 }, { oy: '2025-03', min: 60, mediana: 60, oxirgi: 60, soni: 1 }, { oy: '2026-02', min: 65, mediana: 67.5, oxirgi: 65, soni: 2 }, { oy: '2026-03', min: 72, mediana: 72, oxirgi: 72, soni: 1 }]);
     expect([beton.smeta, beton.soni, beton.chetda, beton.oxirgi.narx]).toEqual([50, 6, 1, 72]); expect(beton.farqFoiz).toBeCloseTo(44, 6);
   });
   it('birligi boshqa bo‘lsa alohida resurs', () => { const a = tarixNamuna(); a.kuzatuvlar.push(kuz(70, 'kp', '2026-05-01', 'Beton', 'т', 30)); expect(narxTarixi(narxAsosi(a)).filter((x) => x.nomi === 'Beton')).toHaveLength(2); });
-  it('yetkazib beruvchi: 70 ga 65 — 7,7% qimmat, lekin bitta solishtirish xulosa uchun kam', () => {
-    const n = yetkazuvchilar(narxAsosi(tarixNamuna()), BUGUN), z = n.nazorat.taminotchilar.find((x) => x.nom === 'Zavod A')!;
-    expect(n.dan).toBe('2026-01-01'); expect(z.xulosa.kod).toBe('SOLISHTIRIB_BOLMAYDI'); expect(z.ortachaFarq).toBeCloseTo(5 / 65 * 100, 6);
-    expect(n.dalil(z.kalit).map((x) => [x.id, x.narx, x.boshqalar, x.ortiqcha])).toEqual([[4, 70, 65, 50]]);
-  });
 });
 
 it('server javobi: faqat { ok: true } — bo‘sh ro‘yxat emas, xato', () => {

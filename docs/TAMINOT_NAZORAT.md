@@ -18,7 +18,8 @@ Eski narxlar (t2_haqiqiy_narx_toldir_v1) ───────┘               
 2. Ishonchni server qo'yadi: aniq nom va birlik — `kuzatilgan`; odam tasdiqlagan, QQS holati va hujjati bor — `tasdiqlangan`; 3 oylik oynadan olingan — `taxminiy`.
 3. Bitta kirimda bitta amaldagi kuzatuv. Bor narx almashmaydi; faqat `taxminiy` narx kuchlirog'iga almashadi, eskisi `bekor` holatida qoladi.
 4. Moslash qoidasi kodda (`lib/taminot-nazorat/bir-c.ts`), skriptda emas.
-5. O'qiydigan ekranlar faqat `t2_narx_kuzatuv` dan o'qiydi. `t2_ombor_narx_keyin` — ombor hisobotlari uchun QQS siz nusxa; QQS holati noma'lum narx unga yozilmaydi. Jadvalga faqat ombor domenining o'z yozuvchisi `_t2_ombor_narx_keyin_yoz_v1` yozadi (audit bilan); narx yadrosi uni chaqiradi.
+5. Storno qilingan yoki ombor tuzatishi bilan bekor qilingan kirimning narxi hisobga kirmaydi (`c11_storno_of_id`, bo'lmasa `c11_juft_id`; egasi qarori 23.12.2026).
+6. O'qiydigan ekranlar faqat `t2_narx_kuzatuv` dan o'qiydi. `t2_ombor_narx_keyin` — ombor hisobotlari uchun QQS siz nusxa; QQS holati noma'lum narx unga yozilmaydi. Jadvalga faqat ombor domenining o'z yozuvchisi `_t2_ombor_narx_keyin_yoz_v1` yozadi (audit bilan); narx yadrosi uni chaqiradi.
 
 Migratsiya: `20270214009000_t2_haqiqiy_narx_v1` (fayl, hech qayerda qo'llanmagan). Usiz narx yozilmaydi: shlyuz `MIGRATSIYA_YOQ` qaytaradi va ekran buni aytadi.
 
@@ -93,6 +94,17 @@ Hali ekrani yo'q: ESF va shartnoma narxini shu yo'lga yozish (server qabul qilad
 
 ## 4. Xulosa qoidasi
 
+Hisob serverda: `20270219120000_t2_taminot_nazorat_v1` (fayl, hech qayerda qo'llanmagan). Sayt, Windows va Android ilovasi, Jarvis va MCP shu bitta natijani o'qiydi. Brauzerdagi eski hisob `lib/taminot-nazorat/etalon.ts` da tenglik testi uchun qoldi (`supabase/tests/taminot-nazorat-pglite.mjs`). Hozircha yagona ilova iste'molchisi `lib/real-tannarx/narx.ts` («Narx va tannarx»): u ham serverga o'tishi kerak. Chegaralar o'zgarsa ikkalasida va `lib/taminot-nazorat/hisob.ts` dagi `QOIDA` da birga o'zgaradi.
+
+| Funksiya | Nima beradi |
+| --- | --- |
+| `t2_kesh_pul_taminot_v1` | Materiallar va ta'minotchilar xulosasi, qamrov, ortiqcha to'langan, narxsizlik sababi |
+| `t2_kesh_pul_taminot_material_v1` | Bitta material: kirimlar, oylik jadval, to'rt narx |
+| `t2_kesh_pul_yopilgan_narx_v1` | Tasdiqlangan F-2 larda haqiqiy narxdan arzon yopilganlar |
+| `t2_kesh_pul_f2_narx_v1` | F-2 signali: saqlangan akt (`p_akt_id`) yoki tahrirdagi qatorlar |
+
+Ilovalardagi F-2 signali saqlangan aktdan o'qiladi: saqlanmagan tahrir unga kirmaydi.
+
 Chegaralar `lib/taminot-nazorat/hisob.ts` dagi `QOIDA` da. Ular boshlang'ich qiymat: haqiqiy narx kiritilgach qayta ko'rish kerak.
 
 1. Narxli kirim 2 tadan kam: **ma'lumot kam**.
@@ -138,7 +150,7 @@ Simulyatsiya: `lib/taminot-nazorat/ssenariy.ts` (sintetik 2023–2026, notekis o
 
 ## 6. Tezlik
 
-Sahifa ochilganda faqat yengil iz so'rovlari ketadi (soni va oxirgi id). Iz o'zgarmasa kirimlar va kuzatuvlar qayta o'qilmaydi; narx yozilganda kirimlar emas, faqat kuzatuvlar yangilanadi. Kesh ochiq sahifa xotirasida: narxlar qurilmada saqlanib qolmaydi, sahifa to'liq yuklansa bir marta qayta o'qiladi. Server keshi yo'q. Yopilgan aktlar faqat o'z bo'limi ochilganda o'qiladi. Smeta narxi ko'pi bilan 60 obyekt uchun o'qiladi.
+Xulosa serverda bir marta hisoblanadi va keshdan o'qiladi. Kirim, narx kuzatuvi, tasdiqlangan F-2, smeta narxi yoki lug'at o'zgarsa versiya izi o'zgaradi va keyingi o'qish qayta hisoblaydi; trigger yo'q. Ruxsat keshdan oldin tekshiriladi. Migratsiya qo'llanmagan bo'lsa sahifa «serverda hali yoqilmagan» deydi, F-2 signali ko'rinmaydi. Xom kirimlar brauzerda faqat «Narxsiz kirimlar» va «Narx harakati» bo'limlarida o'qiladi. Smeta narxi ko'pi bilan 60 obyekt uchun o'qiladi.
 
 Yozishda ehtiyot: har kuzatuv yozuvi narx dinamikasi keshini eskirgan deb belgilaydi. Eski narxlarni ko'chirishni kam yuklamali vaqtda bajarish kerak.
 

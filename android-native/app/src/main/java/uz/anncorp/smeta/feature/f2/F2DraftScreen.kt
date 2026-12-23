@@ -73,6 +73,12 @@ fun F2DraftScreen(onBack: () -> Unit, vm: F2DraftViewModel = hiltViewModel()) {
                 val removed = ui.edits.removed
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 4.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { Head(page, ui, vm) }
+                    vm.companyId()?.let { cid ->
+                        item(key = "narx-signal") {
+                            val til = remember { uz.anncorp.smeta.core.i18n.Lang.entries.firstOrNull { it.code == uz.anncorp.smeta.feature.hub.uiLang() } ?: uz.anncorp.smeta.core.i18n.Lang.Uz }
+                            uz.anncorp.qurai.ui.nazorat.F2NarxSignaliPanel(vm.api, cid, vm.aktId, til, page)
+                        }
+                    }
                     if (ui.suggestions.isNotEmpty()) item { SuggestionSummaryCard(ui.suggestions) }
                     if (page.rows.isEmpty()) item { Text(stringResource(R.string.f2d_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     ui.sections.forEach { (name, rows) ->
