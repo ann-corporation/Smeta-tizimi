@@ -117,7 +117,7 @@ yozish faqat dry_run preview → HMAC tasdiq tokeni (aktor/kompaniya/obyekt, 15 
       /* Suhbat (messenjer) BFF (2026-12): /api/suhbat (POST) va /api/suhbat-ws (WebSocket GET) — aktor FAQAT sessiyadan (sessiyaOl; yo'q -> 401),
          faol kompaniyalar roleAuthority (yangi DB vakolati) dan; tanadagi actor/kompaniyaga ishonilmaydi; kimlar bilan suhbat — t2_suhbat_hamroh_ruxsat_v1 (umumiy faol kompaniya).
          Cookie so'rovlarida CSRF/Origin tekshiruvi (originYaroqli); kompaniya-doirali permission kerak emas (shaxsiy muloqot). Xabar matni bazaga yozilmaydi (suhbat.test.ts). */
-      'suhbat', 'suhbat-ws',
+      'suhbat', 'suhbat-ws', 'suhbat-media', /* fayl va surat: aktor FAQAT sessiyadan, suhbat a'zoligi serverda tekshiriladi (egasi tasdig'i 23.12.2026) */
       /* F3 push (2026-12): /api/signal-tick - sessiyasiz ICHKI chaqiruv (Postgres pg_net): faqat X-Push-Kalit == PUSH_KALIT (>=24 belgi; sozlanmagan -> 503, noto'g'ri -> 403),
          doimiy vaqtli taqqoslash; signal MA'LUMOTSIZ (faqat turi), kompaniya ma'lumoti qaytmaydi, bazaga murojaat yo'q (signal-tick.test.ts). */
       'signal-tick',

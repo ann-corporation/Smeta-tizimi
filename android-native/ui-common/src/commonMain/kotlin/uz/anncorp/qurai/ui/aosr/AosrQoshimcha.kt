@@ -1,7 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package uz.anncorp.qurai.ui.aosr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Checkbox
@@ -125,7 +128,7 @@ internal fun AosrLabPanel(c: AosrContext, o: AosrObyekt, akt: AosrAkt, holat: Ao
                 }
             }
             if (yoza && c.labSorov) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     QButton(t("Sinov so‘rovi"), { dialog = AosrSinovBosh() })
                     talab.mapNotNull { k -> AOSR_LAB_SOROV_TURI[k]?.let { k to it } }.forEach { (k, tur) ->
                         QButton(t("So‘rov") + ": " + (AOSR_LAB_TALAB_NOM[k] ?: k), { dialog = AosrSinovBosh(tur, akt.ishNomi) }, kind = QButtonKind.Ghost)
@@ -208,7 +211,7 @@ internal fun AosrChizmaPanel(c: AosrContext, o: AosrObyekt, akt: AosrAkt, yoza: 
                 t("Chizma yangilangan — akt eski revizyaga tayangan") + ": " + eskirgan.joinToString("; ") { "${it.marka}-${it.varaq} (${it.ishlatilgan} → ${it.joriy})" },
                 tone = QTone.Warn,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (yoza && mening.isNotEmpty()) QButton(t("Maydonni chizmadan to‘ldirish"), { onToldir(aosrLoyihaHujjatiMatni(ch, akt.id)) })
                 // Linking a drawing to the act is the loyihachi `boglash` write, which the device does not do: it stays on the site.
                 if (yoza) c.openWeb?.let { w -> QButton(t("Chizma qo‘shish (saytda)"), { w("/admin/aosr?obyekt=${o.id}") }, kind = QButtonKind.Ghost) }

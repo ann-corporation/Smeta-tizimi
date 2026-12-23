@@ -114,6 +114,26 @@ private fun xatoMatni(r: ApiResult): String =
 /** Server texts of the QR verdict are keys of the site dictionary. */
 private fun saytMatni(k: String): String = uz.anncorp.smeta.core.i18n.SiteI18n.t(k, DesktopPrefs.lang)
 
+/** The QR verdict: conclusion first, then the document, its signatures and one action. */
+@Composable
+internal fun QrNatijaKorinishi(n: QrNatija, onAmal: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        QNote(n.sarlavha?.let(::saytMatni) ?: T(qrXulosaMatni(n.xulosa)), tone = when (n.xulosa) { QrXulosa.HAQIQIY -> QTone.Ok; QrXulosa.NOTOGRI, QrXulosa.BEKOR, QrXulosa.OZGARGAN -> QTone.Danger; else -> QTone.Warn })
+        n.izoh?.let { QHint(saytMatni(it)) }
+        if (n.ozgargan.isNotEmpty()) QHint(n.ozgargan.joinToString(", ") { saytMatni(it) })
+        val hujjat = listOfNotNull(n.turi?.let(::saytMatni), n.tahrir, n.kompaniya, n.sana?.take(10)).joinToString(" · ")
+        if (hujjat.isNotEmpty()) Text(hujjat, style = Q.type.bodySmall, color = Q.colors.text)
+        n.imzolar.forEach { i -> QListRow(listOf(i.kim, i.rol).filter { it.isNotBlank() }.joinToString(" · "), sub = listOf(i.kompaniya, i.vaqt.take(10), T(qrXulosaMatni(i.holat))).filter { it.isNotBlank() }.joinToString(" · ")) }
+        if (n.bogliq.isNotEmpty()) QHint(n.bogliq.joinToString(" · ") { it.nom })
+        n.korishIzoh?.let { QHint(saytMatni(it)) }
+        n.amal.izoh?.let { QHint(saytMatni(it)) }
+        QButton(
+            n.amal.nom?.let(::saytMatni) ?: T(when (n.amal.tur) { QrAmal.Tur.JORIY_NUSXA -> "Joriy nusxani ko'rish"; QrAmal.Tur.SAYTDA, QrAmal.Tur.SERVER -> "Tekshiruv sahifasini ochish"; QrAmal.Tur.QAYTA -> "Qayta tekshirish" }),
+            onAmal,
+        )
+    }
+}
+
 @Composable
 fun SkanerEkran(c: Ctx) {
     val scope = rememberCoroutineScope()
@@ -138,19 +158,7 @@ fun SkanerEkran(c: Ctx) {
         QButton(T("Tekshirish"), { tekshir(kiritma) }, kind = QButtonKind.Primary, loading = tekshirilmoqda, enabled = !c.sv.demo && kiritma.isNotBlank())
         if (begona) QNote(T("Bu QURAI hujjat QR kodi emas. Havola ochilmaydi."), tone = QTone.Danger)
         natija?.let { n ->
-            QNote(n.sarlavha?.let(::saytMatni) ?: T(qrXulosaMatni(n.xulosa)), tone = when (n.xulosa) { QrXulosa.HAQIQIY -> QTone.Ok; QrXulosa.NOTOGRI, QrXulosa.BEKOR, QrXulosa.OZGARGAN -> QTone.Danger; else -> QTone.Warn })
-            n.izoh?.let { QHint(saytMatni(it)) }
-            if (n.ozgargan.isNotEmpty()) QHint(n.ozgargan.joinToString(", ") { saytMatni(it) })
-            val hujjat = listOfNotNull(n.turi?.let(::saytMatni), n.tahrir, n.kompaniya, n.sana?.take(10)).joinToString(" · ")
-            if (hujjat.isNotEmpty()) Text(hujjat, style = Q.type.bodySmall, color = Q.colors.text)
-            n.imzolar.forEach { i -> QListRow(listOf(i.kim, i.rol).filter { it.isNotBlank() }.joinToString(" · "), sub = listOf(i.kompaniya, i.vaqt.take(10), T(qrXulosaMatni(i.holat))).filter { it.isNotBlank() }.joinToString(" · ")) }
-            if (n.bogliq.isNotEmpty()) QHint(n.bogliq.joinToString(" · ") { it.nom })
-            n.korishIzoh?.let { QHint(saytMatni(it)) }
-            n.amal.izoh?.let { QHint(saytMatni(it)) }
-            QButton(
-                n.amal.nom?.let(::saytMatni) ?: T(when (n.amal.tur) { QrAmal.Tur.JORIY_NUSXA -> "Joriy nusxani ko'rish"; QrAmal.Tur.SAYTDA, QrAmal.Tur.SERVER -> "Tekshiruv sahifasini ochish"; QrAmal.Tur.QAYTA -> "Qayta tekshirish" }),
-                { if (n.amal.tur == QrAmal.Tur.QAYTA) tekshir(n.amal.havola) else runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(n.amal.havola)) } },
-            )
+            QrNatijaKorinishi(n) { if (n.amal.tur == QrAmal.Tur.QAYTA) tekshir(n.amal.havola) else runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(n.amal.havola)) } }
         }
 
         // ---- a paper copy that is already a file
