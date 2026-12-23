@@ -747,25 +747,6 @@
         ]
       },
       {
-        "nom": "Yuk birjasi",
-        "ikonka": "Truck",
-        "sahifalar": [
-          {
-            "yol": "/admin/yuk-birjasi",
-            "ilova": "logistika",
-            "nom": "Yuk birjasi",
-            "ruxsat": [
-              "control.company.read",
-              "project.write",
-              "object.write",
-              "procurement.read"
-            ],
-            "modul": "module.erp",
-            "qoshimcha": true
-          }
-        ]
-      },
-      {
         "nom": "Bozor",
         "ikonka": "ClipboardList",
         "sahifalar": [
@@ -877,6 +858,32 @@
             ],
             "modul": "module.erp",
             "qoshimcha": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "logistika",
+    "nom": "Logistika",
+    "ikonka": "Truck",
+    "qatlam": "ish",
+    "bandlar": [
+      {
+        "nom": "Logistika",
+        "ikonka": "Truck",
+        "sahifalar": [
+          {
+            "yol": "/admin/yuk-birjasi",
+            "ilova": "logistika",
+            "nom": "Logistika",
+            "ruxsat": [
+              "control.company.read",
+              "project.write",
+              "object.write",
+              "procurement.read"
+            ],
+            "modul": "module.erp"
           }
         ]
       }

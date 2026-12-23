@@ -18,6 +18,7 @@ import { ShieldAlert, Lock, TriangleAlert, FileWarning, Loader2, RefreshCw } fro
 import { useKompaniya } from './KompaniyaTanlov';
 import { sbT2ObyektlarOlKomp } from '../api/supabase';
 import { priceControlOl, PRICE_STATE_BADGE, type PriceControlLine } from '../api/t2-price-control';
+import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
 
 type Filtr = 'hammasi' | 'muzlagan' | 'xavf_ostida' | 'yuqori_narx' | 'protokolsiz';
 
@@ -79,7 +80,7 @@ export default function TestNarxNazorati() {
         <h2 className="text-sm font-semibold flex items-center gap-2"><ShieldAlert size={15} className="text-accent" /> Narx nazorati</h2>
         <select className="input py-1 text-[12px]" value={obyektId ?? ''} onChange={(e) => setObyektId(Number(e.target.value) || null)}>
           <option value="">— obyekt tanlang —</option>
-          {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+          <ObyektOptionlari yordamchi obyektlar={obyektlar} />
         </select>
         {obyektId && <button className="text-[12px] text-text-dim hover:text-text flex items-center gap-1" onClick={yukla} disabled={yuk}>
           <RefreshCw size={12} className={yuk ? 'animate-spin' : ''} /> yangilash

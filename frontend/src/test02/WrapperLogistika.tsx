@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Box, ShoppingCart, Layers, ClipboardList } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Box, ShoppingCart, Layers, ClipboardList, Truck } from 'lucide-react';
 import { t } from '../i18n/til';
 import { OpsTablar } from '../components/kompaniya-ops/OpsUi';
 import TestSklad from './TestSklad';
@@ -21,7 +22,7 @@ export default function WrapperLogistika() {
           { id: 'sklad', nom: t('Sklad (qoldiq)'), ikon: <Box /> },
           { id: 'birja', nom: t('Ta’minot va birja'), ikon: <ShoppingCart /> },
           { id: 'alias', nom: t('Material nomlari (AI)'), ikon: <Layers /> },
-        ]} />
+        ]} oxirida={<Link className="fz-btn fz-btn--ghost" to="/admin/yuk-birjasi?chaqirish=1"><Truck /> {t('Yuk buyurtma qilish')}</Link>} />
       </div>
       <div className="relative flex-1 overflow-hidden">
         {activeTab === 'zayavka' && <TestZayavka />}

@@ -5,7 +5,7 @@
  */
 import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BarChart3, Bot, Clock, Handshake, HardHat, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, BarChart3, Bot, Clock, Handshake, HardHat, Truck, type LucideIcon } from 'lucide-react';
 import { useKompaniya } from '../umumiy/kontekst/KompaniyaKontekst';
 import { useT2ObyektlarRoyxati } from '../api/t2-obyektlar-kesh';
 import { SAHIFALAR } from '../lib/reestr/sahifa';
@@ -137,6 +137,7 @@ export function BoshBolim() {
       {kid != null && bugunEkrani(k.joriy?.rol, k.joriy?.permissions, !!k.superadmin) !== 'tugmalar' && <QatorTugma id="bosh-mening-ishim" belgi={HardHat} nom={t('Mening ishim')} onClick={() => navigate(MENING_ISHIM_YOL)} />}
       <QatorTugma id="bosh-kutilmoqda" belgi={Clock} nom={t('Kutilmoqda')} son={kut.data?.jami} faol={oynaTuri === 'k'} onClick={() => navigate('/q/bosh?k=1')} />
       <QatorTugma id="bosh-ai" belgi={Bot} nom={t('QURAI AI')} onClick={() => window.dispatchEvent(new CustomEvent('ai:ochish', { detail: {} }))} />
+      <QatorTugma id="bosh-logistika" belgi={Truck} nom={t('Logistika')} onClick={() => navigate('/q/logistika')} />
       <QatorTugma id="bosh-tarmoq" belgi={Handshake} nom={t('Tarmoq va hamkorlar')} onClick={() => navigate('/q/tarmoq')} />
       {umumiy && <QatorTugma id="bosh-barcha-obyektlar" belgi={BarChart3} nom={t('Barcha obyektlar')} faol={oynaTuri === 'bar'} onClick={() => navigate('/q/bosh?bar=1')} />}
     </div>

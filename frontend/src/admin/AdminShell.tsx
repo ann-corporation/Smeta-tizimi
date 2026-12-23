@@ -14,6 +14,7 @@ import { KompaniyaLogoRasm } from '../umumiy/hujjat/KompaniyaLogo';
 import { KompaniyaTanlagich } from '../umumiy/kontekst/KompaniyaTanlagich';
 import { PTOWorkspaceBar, PTOWorkspaceProvider } from '../umumiy/kontekst/PTOWorkspaceContext';
 import { YordamchiSahifaYozuvchi } from '../lib/yordamchi/sahifa-store';
+import { yordamchiRoyxati } from '../lib/yordamchi/sahifa-royxati';
 import { PredpisaniyaOgohlantirish } from './nazorat/PredpisaniyaOgohlantirish';
 import { RuxsatGuard } from '../umumiy/kontekst/RuxsatGuard';
 import { SahifaChegarasi } from '../umumiy/ui/XatoChegarasi';
@@ -286,7 +287,7 @@ function AdminShellInner() {
       {!k.globalRejim && k.joriy && <ModullarimBirinchi kompaniyaId={k.joriy.id} onOchiqOzgar={setModullarOchiq} />}
       <IsmQadam />
       <CommandPalette bandlar={palitraBandlari} permissions={k.joriy?.permissions} />
-      <YordamchiSahifaYozuvchi bandlar={palitraBandlari} />
+      <YordamchiSahifaYozuvchi bandlar={yordamchiRoyxati(palitraBandlari, navK)} />
 
       {/* Firuza YonPanel (2026-10-25): rels (60px, faqat ikonka) yoki mahkamlangan ochiq panel (264px).
        * Rels holatda sichqoncha kelsa panel kontent USTIDA ochiladi — sahifa siljimaydi (avval kontent

@@ -17,6 +17,8 @@ import { NavbatBalon, XabarBalon } from './XabarBalon';
 import { Yozish } from './Yozish';
 import { AzolarOynasi, FaylOynasi, HujjatOynasi, RasmOynasi, UzatishOynasi } from './Oynalar';
 import { HavolaOynasi } from './Havola';
+import { jarvisChaqirildi } from './jarvis/chaqiruv';
+import { JarvisJavobOrni, JarvisPaneli, useJarvisSuhbat } from './jarvis/JarvisQator';
 
 /** Server ruxsat bergan reaksiyalar (workers/suhbat/src/kontrakt.ts REAKSIYALAR bilan bir xil — testda solishtiriladi). */
 export const REAKSIYALAR = ['👍', '❤️', '✅', '👀', '🔥', '❓'];
@@ -42,6 +44,7 @@ export function SuhbatOynasi({ h, element, dispatch, navbat, qoralama, onQoralam
   const id = element.suhbat; const guruh = element.turi === 'guruh'; const kengaytma = h.sozlamalar !== null; const men = h.men;
   const xabarlar = h.xabarlar[id]; const kutilayotgan = h.kutilayotgan.filter(k => k.suhbat === id);
   const nom = suhbatNomi(h, element, t('Suhbat'));
+  const js = useJarvisSuhbat(element, men, xabarlar);
   const [info, setInfo] = useState<SuhbatInfo | null>(null);
   const [faollik, setFaollik] = useState<Faollik | null>(null);
   const [javob, setJavob] = useState<Xabar | null>(null);
@@ -155,7 +158,12 @@ export function SuhbatOynasi({ h, element, dispatch, navbat, qoralama, onQoralam
   /* ---------- amallar ---------- */
   const { profillar } = h;
   const ism = useCallback((u: number) => (u === men ? t('Siz') : profillar[String(u)]?.ism ?? t('A’zo')), [men, profillar]);
-  const yubor = (matn: string) => { navbat.yubor({ klient_id: crypto.randomUUID(), suhbat: id, matn, javob_seq: javob?.seq ?? null, vaqt: Date.now() }); setJavob(null); };
+  const yubor = (matn: string) => {
+    const klient_id = crypto.randomUUID();
+    navbat.yubor({ klient_id, suhbat: id, matn, javob_seq: javob?.seq ?? null, vaqt: Date.now() });
+    if (jarvisChaqirildi(matn)) js.sora(klient_id, matn, javob);
+    setJavob(null);
+  };
   const faylYubor = (f: File[], izoh: string) => {
     f.forEach((x, i) => navbat.yubor({ klient_id: crypto.randomUUID(), suhbat: id, matn: i === 0 ? izoh : '', javob_seq: i === 0 ? javob?.seq ?? null : null, vaqt: Date.now(),
       fayl: { nom: x.name || t('Rasm'), bayt: x.size, rasm: /^image\/(jpe?g|png|webp|gif)$/.test(x.type) } }, x));
@@ -248,12 +256,14 @@ export function SuhbatOynasi({ h, element, dispatch, navbat, qoralama, onQoralam
                       <XabarBalon x={x} men={men} guruh={guruh} bosh={j.bosh || x.seq === bolinmaSeq} oxir={j.oxir} oqilgan={x.seq <= oqilganSeq} belgilangan={belgilangan === x.seq}
                         muallif={ism(x.muallif)} forwardNom={x.forward && !x.ochirildi ? ism(x.forward.muallif) : null} aslNom={asl && ism(asl.muallif)} aslMatn={asl && xabarQisqa(asl)} menUsername={men != null ? profillar[String(men)]?.username : null}
                         ism={ism} onMenyu={menyuOch} onJavob={javobBer} onBor={setBor} onReaksiya={kengaytma ? reaksiya : undefined} onRasm={setRasm} />
+                      {!x.ochirildi && !x.forward && jarvisChaqirildi(x.matn ?? '') && <JarvisJavobOrni js={js} men={men} suhbat={id} klientId={x.klient_id} matn={x.matn} asl={asl} meniki={x.muallif === men} />}
                     </Fragment>
                   );
                 })}
               </div>
             ))}
-            {kutilayotgan.map(k => <NavbatBalon key={k.klient_id} k={k} foiz={navbat.foiz[k.klient_id]} eskiz={navbat.rasm(k.klient_id)} onQayta={() => navbat.qayta(k)} onOlib={() => navbat.olib(k.klient_id)} />)}
+            {kutilayotgan.map(k => <Fragment key={k.klient_id}><NavbatBalon k={k} foiz={navbat.foiz[k.klient_id]} eskiz={navbat.rasm(k.klient_id)} onQayta={() => navbat.qayta(k)} onOlib={() => navbat.olib(k.klient_id)} />
+              {jarvisChaqirildi(k.matn) && <JarvisJavobOrni js={js} men={men} suhbat={id} klientId={k.klient_id} matn={k.matn} asl={k.javob_seq != null ? bySeq.get(k.javob_seq) : null} meniki />}</Fragment>)}
           </div>
         </div>
         {!pastdami && (
@@ -264,7 +274,7 @@ export function SuhbatOynasi({ h, element, dispatch, navbat, qoralama, onQoralam
       </div>
 
       <Yozish qoralama={qoralama} onQoralama={onQoralama} javob={javob} tahrir={tahrir} javobNom={javob ? ism(javob.muallif) : ''} onBekor={() => { setJavob(null); setTahrir(null); }}
-        azolar={azolar} onYubor={yubor} onTahrirla={tahrirla} onOxirgisi={() => { const x = kengaytma ? xabarlar?.findLast(z => z.muallif === men) : undefined; if (x && tahrirMumkin(x, men)) setTahrir(x); }}
+        azolar={azolar} jarvis={(onSavol, onYop) => <JarvisPaneli js={js} men={men} suhbat={id} javob={javob} onSavol={onSavol} onYop={onYop} />} onYubor={yubor} onTahrirla={tahrirla} onOxirgisi={() => { const x = kengaytma ? xabarlar?.findLast(z => z.muallif === men) : undefined; if (x && tahrirMumkin(x, men)) setTahrir(x); }}
         onFayl={kengaytma ? setFayllar : undefined} onHujjat={kengaytma ? () => setOyna('hujjat') : undefined} />
 
       {tashlash && <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-2xl border-2 border-dashed border-accent bg-surface/90 text-lg font-semibold text-[var(--accent-text)]">{t('Faylni shu yerga tashlang')}</div>}

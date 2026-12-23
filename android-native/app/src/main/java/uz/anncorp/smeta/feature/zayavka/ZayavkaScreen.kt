@@ -216,7 +216,10 @@ fun ZayavkaScreen(onBack: () -> Unit, onOutbox: () -> Unit, vm: ZayavkaViewModel
                                     Text(chosen?.nom ?: stringResource(R.string.zay_pick_object), maxLines = 1)
                                 }
                                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                    ui.objects.forEach { o -> DropdownMenuItem(text = { Text(o.nom) }, onClick = { objectId = o.id; menu = false }) }
+                                    uz.anncorp.smeta.core.data.groupByPath(ui.objects, uz.anncorp.smeta.feature.work.rememberHierarchy()) { it.id }.forEach { (path, list) ->
+                                        if (path != null) Text(path, Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                        list.forEach { o -> DropdownMenuItem(text = { Text(o.nom) }, onClick = { objectId = o.id; menu = false }) }
+                                    }
                                 }
                             }
                             OutlinedTextField(item, { item = it; sent = false }, label = { Text(stringResource(R.string.zay_item)) }, singleLine = true, isError = tried && problem == "nom", modifier = Modifier.fillMaxWidth())

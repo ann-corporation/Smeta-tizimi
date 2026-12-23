@@ -155,6 +155,10 @@
   "ru": "Лаборатория (запросы на испытания)",
   "en": "Laboratory (test requests)"
  },
+ "Logistika": {
+  "ru": "Логистика",
+  "en": "Logistics"
+ },
  "Loyiha va smeta": {
   "ru": "Проект и смета",
   "en": "Design and estimate"
@@ -414,10 +418,6 @@
  "Yetkazuvchi: bugun": {
   "ru": "Поставщик: сегодня",
   "en": "Supplier: today"
- },
- "Yuk birjasi": {
-  "ru": "Биржа грузов",
-  "en": "Freight exchange"
  },
  "⚙ Kompaniya": {
   "ru": "⚙ Компания",

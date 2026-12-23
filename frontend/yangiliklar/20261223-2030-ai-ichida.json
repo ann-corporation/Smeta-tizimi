@@ -1,0 +1,12 @@
+{
+  "sana": "2026-12-23",
+  "sarlavha": "Jarvis endi suhbat ichida, kartalarda esa «Nega?» tugmasi bor",
+  "bandlar": [
+    "Istalgan suhbatda «@Jarvis» deb yozing yoki yulduzcha tugmasini bosib tayyor savolni tanlang. Jarvis qaysi obyekt haqida gap ketayotganini suhbatdan o‘zi topadi.",
+    "Savolni hamma ko‘radi, javobni faqat siz ko‘rasiz. Guruhdagi boshqa odam shu savolni o‘z huquqi bilan so‘rashi mumkin, begona summa hech kimga chiqmaydi.",
+    "Hujjatga javob berib so‘rasangiz, Jarvis aynan o‘sha hujjatga qaraydi.",
+    "Moliya kartalari, obyekt holati va ish grafigida «Nega?» tugmasi: sababi va keyingi ish bir bosishda, token sarflanmaydi.",
+    "Obyekt ochiq turganda yordamchi qaysi obyekt va bo‘limda ekaningizni biladi.",
+    "Javob kelmasa sababi aytiladi va qayta so‘rash tugmasi chiqadi."
+  ]
+}

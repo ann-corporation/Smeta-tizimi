@@ -90,4 +90,6 @@ data class RoyxatJavob(
     val men: Long? = null,
     val royxat: List<RoyxatElement> = emptyList(),
     val profillar: Map<String, SuhbatProfil> = emptyMap(),
+    /** Qadalgan / ovozsiz / arxiv (`royxat` javobi); eski server bermasa null. */
+    val sozlamalar: Map<String, SuhbatSozlama>? = null,
 )

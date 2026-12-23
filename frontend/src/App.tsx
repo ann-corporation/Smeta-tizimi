@@ -57,7 +57,7 @@ const TestSmetaBirlashgan = lazy(() => import('./test02/TestSmetaBirlashgan'));
 const Xarid         = lazy(() => import('./admin/sahifalar/Xarid'));
 const TaminotNazorat = lazy(() => import('./admin/sahifalar/TaminotNazorat'));
 const TenderSahifa  = lazy(() => import('./admin/tender/TenderSahifa'));
-const YukBirjasiSahifa = lazy(() => import('./admin/yuk-birjasi/YukBirjasiSahifa'));
+const LogistikaMarkazi = lazy(() => import('./admin/logistika/LogistikaMarkazi'));
 const TenderOchiq = lazy(() => import('./tender/TenderOchiq'));
 const TenderOchiqBoshqaruv = lazy(() => import('./admin/tender/TenderOchiqBoshqaruv'));
 const BozorOchiq = lazy(() => import('./bozor/BozorOchiq'));
@@ -278,7 +278,7 @@ export default function App() {
             <Route path="tender-ochiq" element={<Suspense fallback={<SahifaYuklanmoqda />}><TenderOchiqBoshqaruv /></Suspense>} />
             <Route path="hr" element={<Suspense fallback={<SahifaYuklanmoqda />}><Hr /></Suspense>} />
             <Route path="mutaxassis" element={<Suspense fallback={<SahifaYuklanmoqda />}><Mutaxassis /></Suspense>} />
-            <Route path="yuk-birjasi" element={<Suspense fallback={<SahifaYuklanmoqda />}><YukBirjasiSahifa /></Suspense>} />
+            <Route path="yuk-birjasi" element={<Suspense fallback={<SahifaYuklanmoqda />}><LogistikaMarkazi /></Suspense>} />
             <Route path="haydovchi" element={<Suspense fallback={<SahifaYuklanmoqda />}><HaydovchiSahifa /></Suspense>} />
             <Route path="yuk-reys" element={<Suspense fallback={<SahifaYuklanmoqda />}><ReysHujjatlari /></Suspense>} />
             <Route path="yuk-dispetcher" element={<Suspense fallback={<SahifaYuklanmoqda />}><YukDispetcher /></Suspense>} />
@@ -466,6 +466,7 @@ export default function App() {
           <Route path="suhbat" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSuhbat /></Suspense>} />
           <Route path="bitim/*" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBitim /></Suspense>} />
           <Route path="suhbatlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqSuhbatgaYonalt /></Suspense>} />
+          <Route path="logistika" element={<Suspense fallback={<SahifaYuklanmoqda />}><LogistikaMarkazi /></Suspense>} />
           <Route path="ai" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqAi /></Suspense>} />
           <Route path="obyektlar" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />
           <Route path="obyektlar/:id" element={<Suspense fallback={<SahifaYuklanmoqda />}><QobiqBoshgaYonalt /></Suspense>} />

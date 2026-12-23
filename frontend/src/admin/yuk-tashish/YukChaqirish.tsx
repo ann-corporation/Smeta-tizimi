@@ -5,10 +5,12 @@
  * Zayavka/buyurtmadan to'ldirish: ?nom=&tonna=&a_nom=&b_nom=&a_lat=&a_lng=&b_lat=&b_lng=&buyurtma=&zayavka= ; koordinata kelmasa — shu nom bilan oldin tanlangan nuqta
  * (manzil xotirasi). Buyurtma/so'rovdan ochilsa serverdagi nuqtalar (buyurtma > obyekt; A — yetkazuvchi) bo'sh nuqtani to'ldiradi, manbasi yoziladi
  * (t2_yb_p3_manzil_ol_v1; server funksiyasi yo'q bo'lsa — jim). Hajm (m³) ixtiyoriy: tonna yoki hajm kerak. Narx hisobi o'zgarmagan.
+ * Joy: nomli joylar (JoyTanlash: obyekt, ombor, yetkazuvchi, hozir turgan joy, xarita) — koordinata so'ralmaydi va ko'rsatilmaydi. Bir nechta tushirish joyi: BekatTartib;
+ * bekatlar yuk qoralama paytida, e'londan oldin yoziladi; masofa bu holda taxminiy (to'g'ri chiziqdan). Oxirgi bekat — yukning B nuqtasi.
  * Kuzatuv: YukKuzatuv (holat chizig'i + oxirgi ma'lum joy, eskirgan joy ko'rsatilmaydi; ETA faqat yangi joydan).
  */
 import { bugunToshkent } from '../../lib/aosr-sana';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Sahifa } from '../../umumiy/ui/Sahifa';
 import { toast } from '../../umumiy/ui/Toast';
@@ -21,7 +23,13 @@ import { ybSozlama, ybXato, ybYoz, ybYuklarim, type YukQator } from '../../api/t
 import { YT_XATO, ytManzilOl, ytManzilSaqla, ytYukQosh } from '../../api/t2-yuk-tashish';
 import type { NuqtaManba } from '../../lib/yuk-tashish/navbat';
 import { parametrlarServerdan, shoshilinchlik, SUKUT_PARAMETR, tavsiyaNarx, YUK_TURLARI, type NarxParametr, type YukTuri } from '../../lib/yuk-birjasi/narx';
-import { GEO_PROVAYDER, UZ_MARKAZ, UZ_ZOOM, type ManzilNatija, type Nuqta } from '../../lib/yuk-tashish/geo';
+import { xaritaQamrov } from '../../lib/logistika/xarita';
+import { GEO_PROVAYDER, UZ_MARKAZ, UZ_ZOOM, type Nuqta } from '../../lib/yuk-tashish/geo';
+import { lgBekatlar, lgBekatSaqla, lgKerakSaqla, lgXato } from '../../api/t2-logistika';
+import { qulayTartib, yolTaxmini } from '../../lib/logistika/tartib';
+import type { TanlanganJoy } from '../../lib/logistika/joylar';
+import { JoyTanlash } from '../../components/logistika/JoyTanlash';
+import { BekatTartib } from '../../components/logistika/BekatTartib';
 import { SUKUT_NARX_REJIMI } from '../../lib/yuk-tashish/qadam';
 import { narxP2, narxP2Parametr } from '../../lib/yuk-tashish/narx-p2';
 import { MASHINA_SINF } from '../../lib/yuk-tashish/shipper';
@@ -30,9 +38,10 @@ import TileMap, { type XaritaBelgi } from '../../components/yuk/TileMap';
 import { YUK_TURI_NOM } from '../yuk-birjasi/yuk-ui';
 import YukKuzatuv from './YukKuzatuv';
 
+const JoyOyna = lazy(() => import('../../components/logistika/JoyOyna'));
 const maydon = 'h-12 w-full rounded-lg border border-border px-3 text-[16px]';
 const bugunISO = () => bugunToshkent();
-type Nuq = { nom: string; p: Nuqta | null; manba?: 'havola' | 'xotira' | NuqtaManba };
+type Nuq = { nom: string; p: Nuqta | null; obyekt_id?: number | null; tonna?: string; kalit?: string; manba?: 'havola' | 'xotira' | NuqtaManba };
 const MANBA_YORLIQ: Record<string, string> = { xotira: 'oldingi tanlovdan', havola: 'so‘rovdan', buyurtma: 'buyurtmadan', obyekt: 'obyekt manzilidan', yetkazuvchi: 'yetkazuvchi manzilidan' };
 /** Kuzatuvdagi yukning A/B nuqtalari (ETA uchun): shu sahifada e'lon qilingan yuk — o'sha nuqtalar; aks holda ro'yxat qatorida koordinata bo'lsa — u;
  *  bo'lmasa — null (ETA «noma'lum»; boshqa yukka forma nuqtasi qo'yilmaydi). */
@@ -54,22 +63,6 @@ function boshNuqta(kompaniyaId: number, nom: string | null, lat: string | null, 
   return x ? { nom: nom ?? '', p: x, manba: 'xotira' } : { nom: nom ?? '', p: null };
 }
 
-function ManzilTanlash({ yorliq, qiymat, onO, faol, onFaol }: { yorliq: string; qiymat: Nuq; onO: (n: Nuq) => void; faol: boolean; onFaol: () => void }) {
-  const [natija, setNatija] = useState<ManzilNatija[]>([]);
-  const [band, setBand] = useState(false);
-  const qidir = async () => { setBand(true); try { setNatija(await GEO_PROVAYDER.qidir(qiymat.nom)); } catch { setNatija([]); } setBand(false); };
-  return (
-    <div className={`flex flex-col gap-1 rounded-lg border p-2 ${faol ? 'border-blue-600' : 'border-border'}`}>
-      <div className="flex gap-2">
-        <input className={maydon} aria-label={yorliq} placeholder={yorliq} value={qiymat.nom} onFocus={onFaol} onChange={(e) => onO({ ...qiymat, nom: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') void qidir(); }} />
-        <button type="button" disabled={band || qiymat.nom.trim().length < 3} onClick={() => void qidir()} className="h-12 shrink-0 rounded-lg border border-border px-3">{t('Qidirish')}</button>
-      </div>
-      <span className="text-[12px] text-text-mute">{qiymat.p ? `✓ ${qiymat.p.lat.toFixed(4)}, ${qiymat.p.lng.toFixed(4)}${qiymat.manba && MANBA_YORLIQ[qiymat.manba] ? ' · ' + t(MANBA_YORLIQ[qiymat.manba]) : ''}` : t('Manzil qidiring yoki xaritada bosing.')}</span>
-      {natija.map((n, i) => <button key={i} type="button" className="min-h-[44px] rounded px-2 py-1 text-left text-[13px] hover:bg-surface-2" onClick={() => { onO({ nom: n.nom, p: { lat: n.lat, lng: n.lng } }); setNatija([]); }}>{n.nom}</button>)}
-    </div>
-  );
-}
-
 export default function YukChaqirish() {
   const { joriy } = useKompaniya();
   const [sp] = useSearchParams();
@@ -84,6 +77,11 @@ export default function YukChaqirish() {
   const [sinf, setSinf] = useState('');
   const [a, setA] = useState<Nuq>(() => boshNuqta(kompaniyaId, sp.get('a_nom'), sp.get('a_lat'), sp.get('a_lng')));
   const [b, setB] = useState<Nuq>(() => boshNuqta(kompaniyaId, sp.get('b_nom'), sp.get('b_lat'), sp.get('b_lng')));
+  /** Qo'shimcha tushirish joylari (B dan keyin). Bo'sh — oddiy A → B yuk. */
+  const [qosh, setQosh] = useState<Nuq[]>([]);
+  const [qoshOyna, setQoshOyna] = useState(false);
+  const [bekatYoq, setBekatYoq] = useState<string | null>(null);
+  const [vaqt, setVaqt] = useState('');
   const [tasdiq, setTasdiq] = useState(false);
   const [qaysi, setQaysi] = useState<'a' | 'b'>('a');
   const [sanaDan, setSanaDan] = useState(bugunISO());
@@ -126,13 +124,14 @@ export default function YukChaqirish() {
     return () => { tirik = false; };
   }, [kompaniyaId, havola]);
   /* Har qanday o'zgarish tasdiq oynasini yopadi: tasdiqlangan narx doim ko'rinib turgan narx. */
-  useEffect(() => { setTasdiq(false); }, [nom, tonna, hajm, yukTuri, sinf, a.p, b.p, sanaDan, rejim]);
+  useEffect(() => { setTasdiq(false); }, [nom, tonna, hajm, yukTuri, sinf, a.p, b.p, qosh, sanaDan, vaqt, rejim]);
   useEffect(() => {
     if (!a.p || !b.p) { setMasofa(null); return; }
+    if (qosh.length) { setMasofa(yolTaxmini(a.p, [{ p: b.p }, ...qosh])); return; }
     let tirik = true;
     void GEO_PROVAYDER.marshrut(a.p, b.p).then((r) => { if (tirik) setMasofa(r); });
     return () => { tirik = false; };
-  }, [a.p, b.p]);
+  }, [a.p, b.p, qosh]);
 
   const baho = useMemo(() => tavsiyaNarx({ masofaKm: masofa?.km ?? null, tonna: Number(tonna.replace(',', '.')) || null, yukTuri, shoshilinch: shoshilinchlik(sanaDan || null, bugunISO()), parametr: param }), [masofa, tonna, yukTuri, sanaDan, param]);
   const p2p = useMemo(() => narxP2Parametr(xom), [xom]);
@@ -147,9 +146,23 @@ export default function YukChaqirish() {
   const miqdorBor = (tonnaSon ?? 0) > 0 || hajmSon != null;
   const tayyor = !!nom.trim() && !!a.p && !!b.p && miqdorBor && (rejim === 'taklif' || (yakuniy != null && yakuniy > 0));
 
-  const belgilar: XaritaBelgi[] = [...(a.p ? [{ id: 'a', lat: a.p.lat, lng: a.p.lng, yorliq: 'A', rang: 'a' as const }] : []), ...(b.p ? [{ id: 'b', lat: b.p.lat, lng: b.p.lng, yorliq: 'B', rang: 'b' as const }] : [])];
-  const tanla = (p: Nuqta) => { const n = { nom: `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`, p }; if (qaysi === 'a') { setA(n); setQaysi('b'); } else setB(n); };
-  const nuqtaO = (qay: 'a' | 'b') => (n: Nuq) => { if (n.p && n.nom) manzilEsla(xotira(), kompaniyaId, n.nom, n.p); (qay === 'a' ? setA : setB)(n); setTasdiq(false); };
+  const belgilar: XaritaBelgi[] = [...(a.p ? [{ id: 'a', lat: a.p.lat, lng: a.p.lng, yorliq: 'A', rang: 'a' as const }] : []), ...(b.p ? [{ id: 'b', lat: b.p.lat, lng: b.p.lng, yorliq: 'B', rang: 'b' as const }] : []),
+    ...qosh.flatMap((q, i) => (q.p ? [{ id: 'q' + i, lat: q.p.lat, lng: q.p.lng, yorliq: `${i + 2}. ${q.nom}`, rang: 'b' as const }] : []))];
+  /* Xaritada bosish: yozilgan nom saqlanadi; nom yo'q bo'lsa — tushunarli matn (koordinata emas). */
+  const tanla = (p: Nuqta) => {
+    const n = (x: Nuq): Nuq => ({ ...x, nom: x.nom.trim() || t('Xaritada belgilangan joy'), p, manba: undefined });
+    if (qaysi === 'a') { setA(n); setQaysi('b'); } else setB(n);
+  };
+  const joyO = (qay: 'a' | 'b') => (j: TanlanganJoy) => { if (j.p) manzilEsla(xotira(), kompaniyaId, j.nom, j.p); (qay === 'a' ? setA : setB)({ nom: j.nom, p: j.p, obyekt_id: j.obyekt_id }); if (qay === 'a') setQaysi('b'); setTasdiq(false); };
+  /* Nomni qo'lda o'zgartirish: nuqta qoladi (faqat nomi tuzatiladi), obyekt bog'i uziladi. */
+  const nomO = (qay: 'a' | 'b') => (nom: string) => { (qay === 'a' ? setA : setB)((x) => ({ ...x, nom, obyekt_id: undefined })); setTasdiq(false); };
+  const bekatlar: Nuq[] = [b, ...qosh];
+  const bekatYoz = (x: Nuq[]) => { setB({ ...x[0], manba: undefined }); setQosh(x.slice(1)); };
+  /* Bekatlar serveri bormi — birinchi bosishda so'raladi; yo'q bo'lsa tugma o'chadi va sababi yoziladi. */
+  const bekatQosh = async () => {
+    setBand(true); const r = await lgBekatlar([]); setBand(false);
+    if (r.ok) setQoshOyna(true); else setBekatYoq(r.code === 'SERVER_YANGILANMAGAN' ? 'Bir nechta tushirish joyi server yangilangach ochiladi.' : lgXato(r.code));
+  };
 
   /** 1-bosish: tekshiradi va tasdiq oynasini ochadi (narx + sabab). E'lon faqat «Tasdiqlash» bilan. */
   const chaqir = () => {
@@ -160,9 +173,12 @@ export default function YukChaqirish() {
 
   const elonQil = async () => {
     if (!tayyor || !a.p || !b.p) return;
+    const oxir = bekatlar[bekatlar.length - 1];
+    if (!oxir.p || bekatlar.some((x) => !x.p)) { toast(t('Har tushirish joyini belgilang.'), 'warn'); return; }
     setBand(true);
     const data = {
-      nom: nom.trim(), yuk_turi: yukTuri, a_nom: a.nom || null, a_lat: a.p.lat, a_lng: a.p.lng, b_nom: b.nom || null, b_lat: b.p.lat, b_lng: b.p.lng, masofa_km: masofa?.km ?? null,
+      nom: nom.trim(), yuk_turi: yukTuri, a_nom: a.nom || null, a_lat: a.p.lat, a_lng: a.p.lng, b_nom: oxir.nom || null, b_lat: oxir.p.lat, b_lng: oxir.p.lng,
+      ...(a.obyekt_id ? { a_obyekt_id: a.obyekt_id } : {}), ...(oxir.obyekt_id ? { b_obyekt_id: oxir.obyekt_id } : {}), masofa_km: masofa?.km ?? null,
       tonna: tonnaSon, hajm_m3: hajmSon, sana_dan: sanaDan || null, sana_gacha: sanaDan || null, tolov_shakli: 'otkazma', escrow: false,
       narx_taklif_qqs_siz: rejim === 'qat_iy' ? yakuniy : null, narx_tavsiya_qqs_siz: taxmin, qqs_foiz: param.qqsFoiz,
     };
@@ -170,20 +186,30 @@ export default function YukChaqirish() {
     if (!s.ok || !s.id) { setBand(false); toast(ybXato(s), 'danger'); return; }
     const q = await ytYukQosh(kompaniyaId, { yuk_id: s.id, narx_rejim: rejim, mashina_sinf: sinf || undefined, buyurtma_id: buyurtmaId, zayavka_id: zayavkaId });
     if (!q.ok) { setBand(false); toast(t(YT_XATO[q.code] ?? 'Xatolik yuz berdi. Qayta urining.'), 'danger'); return; }
+    if (qosh.length) {
+      const w = await lgBekatSaqla(kompaniyaId, s.id, bekatlar.flatMap((x) => (x.p ? [{ nom: x.nom || t('Tushirish joyi'), lat: x.p.lat, lng: x.p.lng, ...(sonOl(x.tonna ?? '') ? { tonna: sonOl(x.tonna ?? '') as number } : {}), ...(x.obyekt_id ? { obyekt_id: x.obyekt_id } : {}) }] : [])));
+      if (!w.ok) { setBand(false); toast(t(lgXato(w.code)), 'danger'); return; }
+    }
+    if (vaqt && sanaDan) {
+      const v = await lgKerakSaqla(kompaniyaId, s.id, `${sanaDan}T${vaqt}:00+05:00`);
+      if (!v.ok) toast(t('Yetkazish soati saqlanmadi, sana saqlandi.'), 'warn');
+    }
     const e = await ybYoz(kompaniyaId, 'elon', { id: s.id, versiya: s.versiya }, yangiOperationId());
     setBand(false);
     if (!e.ok) { toast(ybXato(e), 'danger'); return; }
     op.current = yangiOperationId();
     toast(t('Yuk e‘lon qilindi. Haydovchilar ko‘ryapti.'), 'ok');
     /* Bir marta kiritish: obyektning nuqtasi hali yo'q edi — tanlangan B saqlanadi, keyingi buyurtmada xaritada bosish shart emas. */
-    if (obyektNuqtaYoq && obyektgaSaqla && b.p) {
+    if (obyektNuqtaYoq && obyektgaSaqla && b.p && !qosh.length) {
       void ytManzilSaqla(kompaniyaId, { nuqta: 'obyekt', ...havola, lat: b.p.lat, lng: b.p.lng, nom: b.nom || undefined, manba: 'xarita' })
         .then((r) => { if (r.ok) { setObyektNuqtaYoq(false); toast(t('Obyekt manzili saqlandi.'), 'ok'); } });
     }
-    setTasdiq(false); setElonNuqta({ id: s.id, a: a.p, b: b.p }); setKuzat(s.id); void yuklarniOl();
+    setTasdiq(false); setElonNuqta({ id: s.id, a: a.p, b: oxir.p }); setKuzat(s.id); setQosh([]); void yuklarniOl();
   };
 
   if (!joriy) return <Sahifa sarlavha={t('Yuk chaqirish')}><p className="p-4 text-text-mute">{t('Yuk chaqirish uchun ish joyi kerak.')} <Link className="underline" to="/admin/ish-joylarim">{t('Ish joylarim')}</Link></p></Sahifa>;
+  // Hamma nuqta ekranga sig'adi; hali joy tanlanmagan bo'lsa — O'zbekiston.
+  const qamrov = belgilar.length ? xaritaQamrov(belgilar, 320, 220) : { markaz: UZ_MARKAZ, zoom: UZ_ZOOM };
   return (
     <Sahifa sarlavha={t('Yuk chaqirish')} tavsif={t('Nima, qayerdan qayerga, qachon — narx darhol ko‘rinadi.')}>
       <div className="mx-auto grid max-w-3xl gap-4 p-3">
@@ -200,9 +226,22 @@ export default function YukChaqirish() {
 
         <section className="grid gap-2" aria-label={t('2. Qayerdan qayerga')}>
           <h2 className="text-[15px] font-semibold">{t('2. Qayerdan → qayerga')}</h2>
-          <ManzilTanlash yorliq={t('Qayerdan (A)')} qiymat={a} onO={nuqtaO('a')} faol={qaysi === 'a'} onFaol={() => setQaysi('a')} />
-          <ManzilTanlash yorliq={t('Qayerga (B)')} qiymat={b} onO={nuqtaO('b')} faol={qaysi === 'b'} onFaol={() => setQaysi('b')} />
-          <TileMap markaz={a.p ?? UZ_MARKAZ} zoom={a.p ? 9 : UZ_ZOOM} belgilar={belgilar} onTanla={tanla} yorliq={t('Yo‘nalish xaritasi')} balandlik={240} />
+          <JoyTanlash kompaniyaId={kompaniyaId} yorliq={t('Qayerdan (A)')} qiymat={a} manba={a.manba ? MANBA_YORLIQ[a.manba] : undefined} onNom={nomO('a')} onTanla={joyO('a')} faol={qaysi === 'a'} onFaol={() => setQaysi('a')} />
+          <JoyTanlash kompaniyaId={kompaniyaId} yorliq={t('Qayerga (B)')} qiymat={b} manba={b.manba ? MANBA_YORLIQ[b.manba] : undefined} onNom={nomO('b')} onTanla={joyO('b')} faol={qaysi === 'b'} onFaol={() => setQaysi('b')} />
+          {qosh.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="m-0 text-[14px] font-semibold">{t('Tushirish tartibi')}</h3>
+                <button type="button" className="fz-btn fz-btn--ghost min-h-[44px]" disabled={!a.p} onClick={() => bekatYoz(qulayTartib(a.p, bekatlar))}>{t('Qulay tartib')}</button></div>
+              <BekatTartib qatorlar={bekatlar.map((x, i) => ({ id: String(i), nom: x.nom || t('joy noma’lum'), x,
+                ost: <label className="mt-1 flex items-center gap-2 text-[12px] text-text-mute">{t('Shu yerda, tonna')}<input className="h-9 w-24 rounded border border-border bg-surface px-2 text-[14px] text-text" inputMode="decimal" value={x.tonna ?? ''} onChange={(e) => bekatYoz(bekatlar.map((q, j) => (j === i ? { ...q, tonna: e.target.value } : q)))} /></label> }))}
+                onTartib={(q) => bekatYoz(q.map((z) => z.x))} onOchir={(id) => bekatYoz(bekatlar.filter((_, i) => String(i) !== id))} />
+            </div>
+          )}
+          {b.p && <button type="button" disabled={band || bekatYoq != null || bekatlar.length >= 20} onClick={() => void bekatQosh()} className="fz-btn fz-btn--ghost min-h-[44px] self-start">+ {t('Yana tushirish joyi')}</button>}
+          {bekatYoq && <p className="m-0 text-[12px] text-text-mute">{t(bekatYoq)}</p>}
+          {qoshOyna && <Suspense fallback={null}><JoyOyna kompaniyaId={kompaniyaId} sarlavha={t('Yana tushirish joyi')} onYop={() => setQoshOyna(false)}
+            onTanla={(j) => { if (j.p) manzilEsla(xotira(), kompaniyaId, j.nom, j.p); setQosh((x) => [...x, { nom: j.nom, p: j.p, obyekt_id: j.obyekt_id }]); setQoshOyna(false); }} /></Suspense>}
+          <TileMap markaz={qamrov.markaz} zoom={qamrov.zoom} belgilar={belgilar} onTanla={tanla} belgiMarkazlamaydi yorliq={t('Yo‘nalish xaritasi')} balandlik={240} />
           {obyektNuqtaYoq && b.p && (
             <label className="flex min-h-[44px] items-center gap-2 text-[13px]">
               <input type="checkbox" checked={obyektgaSaqla} onChange={(e) => setObyektgaSaqla(e.target.checked)} />
@@ -214,7 +253,10 @@ export default function YukChaqirish() {
 
         <section className="grid gap-2" aria-label={t('3. Qachon')}>
           <h2 className="text-[15px] font-semibold">{t('3. Qachon')}</h2>
-          <input type="date" className={maydon} aria-label={t('Sana')} min={bugunISO()} value={sanaDan} onChange={(e) => setSanaDan(e.target.value)} />
+          <div className="grid grid-cols-2 gap-2">
+            <input type="date" className={maydon} aria-label={t('Sana')} min={bugunISO()} value={sanaDan} onChange={(e) => setSanaDan(e.target.value)} />
+            <label className="flex items-center gap-2 text-[13px]"><span className="shrink-0">{t('Soat nechagacha')}</span><input type="time" className={maydon} value={vaqt} onChange={(e) => setVaqt(e.target.value)} /></label>
+          </div>
           <select className={maydon} aria-label={t('Narx rejimi')} value={rejim} onChange={(e) => setRejim(e.target.value as 'qat_iy' | 'taklif')}>
             <option value="qat_iy">{t('Qat‘iy narx — birinchi qabul qilgan haydovchi')}</option>
             <option value="taklif">{t('Taklif so‘rash — haydovchilar narx aytadi')}</option>
@@ -238,8 +280,8 @@ export default function YukChaqirish() {
           <section role="dialog" aria-modal="false" aria-label={t('Buyurtmani tasdiqlang')} className="grid gap-2 rounded-xl border-2 border-blue-600 p-3">
             <h2 className="text-[15px] font-semibold">{t('Buyurtmani tasdiqlang')}</h2>
             <div className="text-[14px]">{nom.trim()}{tonnaSon ? ` · ${tonnaSon} ${t('t')}` : ''}{hajmSon != null ? ` · ${hajmSon} ${t('m³')}` : ''}</div>
-            <div className="text-[14px]">{a.nom || '—'} → {b.nom || '—'}</div>
-            <div className="text-[14px]">{t('Sana')}: {sanaDan || '—'}</div>
+            <div className="text-[14px]">{a.nom || '—'} → {bekatlar.map((x) => x.nom || '—').join(' → ')}</div>
+            <div className="text-[14px]">{t('Sana')}: {sanaDan || '—'}{vaqt ? ` · ${t('soat {n} gacha', { n: vaqt })}` : ''}</div>
             <div className="text-[16px]">{rejim === 'qat_iy'
               ? <>{t('Narx')}: <b data-testid="tasdiq-narx">{yakuniy != null ? <FmtN val={yakuniy} /> : '—'}</b> UZS · {t('QQS siz')}</>
               : t('Narxni haydovchilar taklif qiladi')}</div>

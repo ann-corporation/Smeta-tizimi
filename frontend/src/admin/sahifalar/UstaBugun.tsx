@@ -26,6 +26,7 @@ import { t } from '../../i18n/til';
 import { useFaktManba } from './fakt-manba/useFaktManba';
 import { ManbaTanlovi, type TanlovQiymati } from './fakt-manba/ManbaTanlovi';
 import { manbaTekshir } from '../../lib/fakt-manba/mantiq';
+import { GuruhliBandlar } from '../../umumiy/ui/GuruhliTbody';
 
 type Ekran = 'bosh' | 'ishlar' | 'kirit' | 'zayavka' | 'tabel';
 
@@ -247,7 +248,7 @@ export default function UstaBugun() {
         <p className="m-0 text-[15px] text-text-dim">{t('Qaysi obyektda ishlayapsiz?')}</p>
         {obYuklanmoqda && <div className="skel h-14 rounded-[var(--radius-md)]" />}
         {!obYuklanmoqda && obyektlar.length === 0 && <p className="text-[15px] text-text-dim">{t('Sizga obyekt biriktirilmagan. Prorabingizga ayting.')}</p>}
-        {obyektlar.map((o) => <Katta key={o.id} onClick={() => obyektTanla(o.id)}><Hammer />{o.nom}</Katta>)}
+        <GuruhliBandlar bandlar={obyektlar} obyektId={(o) => o.id} band={(o) => <Katta key={o.id} onClick={() => obyektTanla(o.id)}><Hammer />{o.nom}</Katta>} />
       </section>}
 
       {ekran === 'ishlar' && <section className="flex flex-col gap-3">

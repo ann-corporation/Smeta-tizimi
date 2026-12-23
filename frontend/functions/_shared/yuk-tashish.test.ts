@@ -44,7 +44,7 @@ describe('yuk-tashish gateway (sof qurilish)', () => {
       .toMatchObject({ ok: true, body: { p_data: { nuqta: 'obyekt', zayavka_id: 4, lat: 40, lng: 65, versiya: 1 } } });
   });
   it('faqat t2_yb_* RPC lar oq ro\'yxatda; pg xato kodlari xaritasi', () => {
-    for (const a of Object.values(AMALLAR)) expect(a.rpc).toMatch(/^t2_yb_/);
+    for (const a of Object.values(AMALLAR)) expect(a.rpc).toMatch(/^(t2_yb_|t2_lg_(bekat_ol|bekat_tartib|bekat_belgi|qadam_joy)_v1$)/);
     expect(yukTashishAmalmi('profil')).toBe(true); expect(yukTashishAmalmi('__proto__')).toBe(false);
     expect(xatoHolati('42501')).toBe(403); expect(xatoHolati('P0002')).toBe(404); expect(xatoHolati('XX')).toBe(500);
   });

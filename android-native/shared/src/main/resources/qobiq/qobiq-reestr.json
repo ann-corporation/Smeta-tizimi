@@ -5,6 +5,7 @@
     { "kod": "bosh", "belgi": "House", "nom": "Bosh", "yol": "/q/bosh", "uy": true, "kim": "hamma", "platforma": ["veb", "windows", "android"] },
     { "kod": "suhbat", "belgi": "MessageSquare", "nom": "Suhbat", "yol": "/q/suhbat", "kim": "hamma", "platforma": ["veb", "windows", "android"] },
     { "kod": "asboblar", "belgi": "LayoutDashboard", "nom": "Asboblar", "yol": "/q/asboblar", "kim": "hamma", "platforma": ["veb", "windows", "android"] },
+    { "kod": "logistika", "belgi": "Truck", "nom": "Logistika", "yol": "/q/logistika", "kim": "hamma", "platforma": ["veb"], "tabbar": false },
     { "kod": "ai", "belgi": "Bot", "nom": "AI", "yol": "/q/ai", "kim": "hamma", "platforma": ["veb", "windows", "android"] },
     { "kod": "kompaniya", "belgi": "Building2", "nom": "Kompaniya", "yol": "/q/kompaniya", "kim": "ruxsatli", "platforma": ["veb", "windows", "android"], "tabbar": false },
     { "kod": "pult", "belgi": "Crown", "nom": "Pult", "yol": "/q/pult", "kim": "superadmin", "platforma": ["veb"], "tabbar": false },

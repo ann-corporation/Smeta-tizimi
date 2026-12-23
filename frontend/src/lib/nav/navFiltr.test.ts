@@ -67,9 +67,9 @@ const FAKT = a('fakt', 'foto', 'maydon', 'naryad', 'm29');
 const F2 = a('f2-tayyorlash', 'f2', 'f2-tarix', 'f2-reestr', 'nakopitelniy');
 const HUJJAT = a('documents', 'hujjat-nazorat', 'aosr', 'nazorat', 'nazorat/tekshiruv', 'nazorat/jurnal', 'chizmalar', 'loyihachi', 'zakazchik', 'taqdimlar', 'murojaatlar', 'laboratoriya', 'hujjat-aylanish', 'subpudrat', 'subpudratchi');
 const MOLIYA = a('moliya', 'shartnoma-liniya', 'qarzdorlik', 'buxgalteriya', 'kontragentlar', 'solishtiruv');
-const TAMINOT = a('logistika', 'xarid', 'taminot-nazorat', 'tender', 'yuk-birjasi', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'erp', 'hr');
+const TAMINOT = a('logistika', 'xarid', 'taminot-nazorat', 'tender', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'erp', 'hr', 'yuk-birjasi');
 /* «Yetkazuvchi: bugun» — faqat yetkazuvchi roli (supply.*) va rahbariyat; ichki xodim (PTO, prorab) ko'rmaydi (egasi 2026-11-12). */
-const TAMINOT_R = a('logistika', 'xarid', 'taminot-nazorat', 'tender', 'yuk-birjasi', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'yetkazuvchi', 'erp', 'hr');
+const TAMINOT_R = a('logistika', 'xarid', 'taminot-nazorat', 'tender', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'yetkazuvchi', 'erp', 'hr', 'yuk-birjasi');
 /* «Loyihachi: bugun» — loyihachi tomonining uyi (design.write/design.issue) va rahbariyat; ichki xodim (PTO, prorab) ko'rmaydi (pudratchi menyu tozalash PR-1). */
 const HUJJAT_ICHKI = bez(HUJJAT, 'loyihachi');
 const ISH = [...OBYEKT, ...SMETA, ...FAKT, ...F2, ...MOLIYA, ...HUJJAT_ICHKI, ...TAMINOT];
@@ -90,12 +90,12 @@ const KUTILGAN: Record<string, string[]> = {
   /* egasi 2026-12-14 ruxsati: PTO moliya/buxgalteriya olib tashlandi (financial va accounting yo'q). */
   pto: [...bez(ISH, 'dashboard', 'moliya', 'qarzdorlik', 'buxgalteriya', 'solishtiruv'), ...SHAXSIY],
   bugalter: [...a('dashboard', 'obyektlar', 'holat', 'f2-tarix', 'f2-reestr', 'nakopitelniy', 'moliya', 'shartnoma-liniya', 'qarzdorlik', 'buxgalteriya', 'kontragentlar', 'solishtiruv',
-    'documents', 'hujjat-nazorat', 'logistika', 'xarid', 'taminot-nazorat', 'tender', 'yuk-birjasi', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'erp', 'hr', 'sotuv'), ...SHAXSIY],
+    'documents', 'hujjat-nazorat', 'logistika', 'xarid', 'taminot-nazorat', 'tender', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'erp', 'hr', 'yuk-birjasi', 'sotuv'), ...SHAXSIY],
   prorab: [...bez(ISH, 'dashboard', 'moliya', 'solishtiruv', 'buxgalteriya', 'qarzdorlik'), ...SHAXSIY],
   usta: [...a('fakt', 'foto', 'maydon', 'documents'), ...SHAXSIY],
   buyurtmachi: [...a('obyektlar', 'loyiha', 'holat', 'f2-tarix', 'f2-reestr', 'nakopitelniy', 'shartnoma-liniya', 'kontragentlar',
     'documents', 'hujjat-nazorat', 'zakazchik', 'taqdimlar', 'murojaatlar', 'laboratoriya', 'hujjat-aylanish'), ...SHAXSIY],
-  omborchi: [...a('m29', 'documents', 'logistika', 'xarid', 'tender', 'yuk-birjasi', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq'), ...SHAXSIY],
+  omborchi: [...a('m29', 'documents', 'logistika', 'xarid', 'tender', 'bozor-sorov', 'bozor-kabinet', 'bozor-moderatsiya', 'tender-ochiq', 'yuk-birjasi'), ...SHAXSIY],
   haydovchi: [...a('documents', 'logistika', 'erp'), ...SHAXSIY],
   /* sotuvchi: project.read (S1 rol ta'rifi) tufayli loyiha/hujjat/kiruvchi bandlari ham ko'rinadi — rol ko'lami alohida qaror. */
   sotuvchi: [...a('loyiha', 'kontragentlar', 'documents', 'hujjat-nazorat', 'zakazchik', 'taqdimlar', 'murojaatlar', 'laboratoriya', 'hujjat-aylanish', 'sotuv'), ...SHAXSIY],
@@ -171,8 +171,8 @@ describe('qatlamlar', () => {
   });
 
   it('guruh tartibi: qurilish zanjiri → ⚙ Kompaniya → Shaxsiy → Platforma', () => {
-    expect(NAV_GURUHLAR.map((g) => g.id)).toEqual(['obyekt', 'smeta', 'fakt', 'f2', 'moliya', 'hujjat', 'taminot', 'sotuv', 'kompaniya', 'shaxsiy', 'platforma']);
-    expect(NAV_GURUHLAR.map((g) => g.qatlam)).toEqual(['ish', 'ish', 'ish', 'ish', 'ish', 'ish', 'ish', 'ish', 'kompaniya', 'shaxsiy', 'platforma']);
+    expect(NAV_GURUHLAR.map((g) => g.id)).toEqual(['obyekt', 'smeta', 'fakt', 'f2', 'moliya', 'hujjat', 'taminot', 'logistika', 'sotuv', 'kompaniya', 'shaxsiy', 'platforma']);
+    expect(NAV_GURUHLAR.map((g) => g.qatlam)).toEqual(['ish', 'ish', 'ish', 'ish', 'ish', 'ish', 'ish', 'ish', 'ish', 'kompaniya', 'shaxsiy', 'platforma']);
   });
 
   it('usta/haydovchi/omborchi/buyurtmachi «AI ishchilar», «Korzinka», «Sayt xaritasi», «Tokenlar» ni ko‘rmaydi', () => {

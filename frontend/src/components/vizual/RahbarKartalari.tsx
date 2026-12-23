@@ -2,7 +2,7 @@
  * Rahbar savollari: har kartada savol, xulosa va bitta rasm; bosilsa to'liq ko'rinish ochiladi (docs/VIZUAL.md).
  * Xulosa va raqam to'liq ko'rinishdagi bilan bir xil hisobdan (o'sha hook, o'sha funksiya). Karta ekranga yaqinlashganda o'qiladi.
  */
-import { useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { t } from '../../i18n/til';
@@ -20,12 +20,21 @@ import type { UstunModel } from '../../lib/vizual/turlar';
 import { holatMatni } from '../pul-va-zarar/Holat';
 import { Izohlar, KechikishOqi, KechikishYoli, Natija, QoplamaChizma, shkala, UlushTasma, Ustun } from './Chizma';
 import { useKorindi } from './hooklar';
+import { Nega } from './Nega';
+import { negaKechikish, negaMaterial, negaOy, negaQotgan, negaZarar, type NegaModel } from '../../lib/vizual/nega';
 
 export type KartaId = 'qotgan' | 'zarar' | 'kechikish' | 'oy' | 'material';
 const ENG_KOP = 4;
 
-function Ichi({ bosh, xato, children }: { bosh: string | undefined; xato: unknown; children: ReactNode }) {
-  if (bosh != null) return <><p className="text-[16px] font-semibold leading-snug">{bosh}</p><div className="mt-1 flex flex-col gap-2">{children}</div></>;
+/** Karta butun yuzasi bilan to'liq ko'rinishga olib boradi; suhbat ichida — havolasiz (o'z tugmasi bor). */
+const KartaYoli = createContext<string | null>(null);
+
+function Ichi({ bosh, xato, nega, children }: { bosh: string | undefined; xato: unknown; nega: NegaModel | null; children: ReactNode }) {
+  const havola = useContext(KartaYoli);
+  if (bosh != null) {
+    const ichi = <><p className="text-[16px] font-semibold leading-snug">{bosh}</p><div className="mt-1 flex flex-col gap-2">{children}</div></>;
+    return <>{havola ? <Link to={havola} className="flex flex-1 flex-col rounded-md hover:bg-surface-2">{ichi}</Link> : ichi}{nega && <Nega m={nega} />}</>;
+  }
   if (xato) return <p className="text-[13px] text-text-dim">{holatMatni(xato) ?? t('Hisobni yuklab bo‘lmadi.')}</p>;
   return <><p className="text-[13px] text-text-mute">{t('Hisoblanmoqda…')}</p><span className="block h-9 animate-pulse rounded bg-surface-2" aria-hidden="true" /></>;
 }
@@ -48,13 +57,13 @@ function Qotgan({ kid }: { kid: number }) {
   const q = usePulQotgan(kid);
   const n = useMemo(() => (q.data ? qotganHisobla(q.data, bugunToshkent(), qisqaSom) : null), [q.data]);
   const m = n && qotganModeli(n);
-  return <Ichi bosh={n?.bosh} xato={q.error}>{m && <><UlushTasma m={m} /><Izohlar qismlar={m.qismlar} nomalumBor={m.nomalumBor} /></>}</Ichi>;
+  return <Ichi bosh={n?.bosh} xato={q.error} nega={n && negaQotgan(n)}>{m && <><UlushTasma m={m} /><Izohlar qismlar={m.qismlar} nomalumBor={m.nomalumBor} /></>}</Ichi>;
 }
 
 function Zarar({ kid }: { kid: number }) {
   const q = usePulZarar(kid);
   const n = useMemo(() => (q.data ? zararHisobla(q.data, qisqaSom) : null), [q.data]);
-  return <Ichi bosh={n?.bosh} xato={q.error}>{n && <Qatorlar m={zararModeli(n)} ishora />}</Ichi>;
+  return <Ichi bosh={n?.bosh} xato={q.error} nega={n && negaZarar(n)}>{n && <Qatorlar m={zararModeli(n)} ishora />}</Ichi>;
 }
 
 function Kechikish({ kid }: { kid: number }) {
@@ -62,7 +71,7 @@ function Kechikish({ kid }: { kid: number }) {
   const n = useMemo(() => (q.data ? kechikishHisobla(q.data) : null), [q.data]);
   const m = n && kechikishModeli(n, ENG_KOP);
   return (
-    <Ichi bosh={n?.bosh} xato={q.error}>
+    <Ichi bosh={n?.bosh} xato={q.error} nega={n && negaKechikish(n)}>
       {m && m.qatorlar.length > 0 && <>
         {m.qatorlar.map((x) => <div key={x.id} className="text-[12.5px]"><div className="flex justify-between gap-3"><span className="min-w-0 truncate">{x.nom}</span><b className={`shrink-0 ${x.engKun > 0 ? 'text-danger' : 'font-normal text-text-mute'}`}>{x.engKun > 0 ? t('{n} kun', { n: x.engKun }) : t('sanasi yo‘q')}</b></div><KechikishYoli q={x} shkala={m.shkala} /></div>)}
         <KechikishOqi kun={m.shkala} />
@@ -74,7 +83,7 @@ function Kechikish({ kid }: { kid: number }) {
 function Oy({ kid }: { kid: number }) {
   const { g, u, o } = useOyKerak(kid, bugunToshkent()); const qotgan = usePulQotgan(kid);
   const n = useMemo(() => (o.data && u && !qotgan.isPending ? oyHisobla(o.data, u, qotgan.data ?? null, qisqaSom) : null), [o.data, u, qotgan.isPending, qotgan.data]);
-  return <Ichi bosh={n?.bosh} xato={g.error ?? o.error}>{n && <QoplamaChizma m={oyModeli(n)} balandlik={20} />}</Ichi>;
+  return <Ichi bosh={n?.bosh} xato={g.error ?? o.error} nega={n && negaOy(n)}>{n && <QoplamaChizma m={oyModeli(n)} balandlik={20} />}</Ichi>;
 }
 
 function Material({ kid }: { kid: number }) {
@@ -82,7 +91,7 @@ function Material({ kid }: { kid: number }) {
   // Arzon yopilgan qatorlar o'qilguncha kutiladi: xulosa keyin o'zgarib ketmasin.
   const n = useMemo(() => (q.data && arzon.tur !== 'kutilmoqda' ? materialHisobla(q.data, arzon, qisqaSom) : null), [q.data, arzon]);
   const m = n && materialModeli(n, arzon);
-  return <Ichi bosh={n?.bosh} xato={q.error}>{m && <Qatorlar m={{ ...m, qatorlar: m.qatorlar.filter((x) => x.qiymat !== 0) }} />}</Ichi>;
+  return <Ichi bosh={n?.bosh} xato={q.error} nega={n && negaMaterial(n)}>{m && <Qatorlar m={{ ...m, qatorlar: m.qatorlar.filter((x) => x.qiymat !== 0) }} />}</Ichi>;
 }
 
 const KARTALAR: Record<KartaId, { savol: () => string; Tana: (p: { kid: number }) => ReactNode }> = {
@@ -97,12 +106,18 @@ function Karta({ id, kid, yol }: { id: KartaId; kid: number; yol: string }) {
   const [ref, korindi] = useKorindi<HTMLLIElement>(); const { savol, Tana } = KARTALAR[id];
   return (
     <li ref={ref} className="min-w-0" data-testid={`rahbar-karta-${id}`}>
-      <Link to={yol} className="fz-panel flex h-full min-h-[140px] flex-col gap-1.5 hover:bg-surface-2">
-        <h2 className="flex items-center justify-between gap-2 text-[13px] font-medium text-text-mute">{savol()}<ChevronRight size={18} className="shrink-0" aria-hidden="true" /></h2>
-        {korindi && <Tana kid={kid} />}
-      </Link>
+      <div className="fz-panel flex h-full min-h-[140px] flex-col gap-1.5">
+        <h2 className="text-[13px] font-medium text-text-mute"><Link to={yol} className="flex items-center justify-between gap-2 hover:underline">{savol()}<ChevronRight size={18} className="shrink-0" aria-hidden="true" /></Link></h2>
+        {korindi && <KartaYoli.Provider value={yol}><Tana kid={kid} /></KartaYoli.Provider>}
+      </div>
     </li>
   );
+}
+
+/** Bitta savolning rasmi — sahifadan tashqarida (suhbat ichidagi javob): o'sha hisob, ko'ruvchining o'z huquqi bilan. */
+export function KartaTanasi({ id, kid }: { id: KartaId; kid: number }) {
+  const { Tana } = KARTALAR[id];
+  return <div className="flex flex-col gap-1.5" data-testid={`karta-tanasi-${id}`}><Tana kid={kid} /></div>;
 }
 
 export function RahbarKartalari({ kid, kartalar, yol }: { kid: number; kartalar: readonly KartaId[]; yol: (id: KartaId) => string }) {

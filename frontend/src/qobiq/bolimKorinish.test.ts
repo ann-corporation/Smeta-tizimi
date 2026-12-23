@@ -8,10 +8,10 @@ const kodlar = (x: readonly { kod: string }[]) => x.map((b) => b.kod);
 
 describe('qobiq bo‘limlari ko‘rinishi (v3)', () => {
   it('oddiy a’zo: Bosh, Suhbat, Asboblar, AI, Men — Kompaniya va Pult yo‘q', () => {
-    expect(kodlar(korinadiganBolimlar(k()))).toEqual(['bosh', 'suhbat', 'asboblar', 'ai', 'men']);
+    expect(kodlar(korinadiganBolimlar(k()))).toEqual(['bosh', 'suhbat', 'asboblar', 'logistika', 'ai', 'men']);
   });
   it('rahbar/direktor: Kompaniya ham; Pult hali yo‘q', () => {
-    expect(kodlar(korinadiganBolimlar(k({ isDirector: true })))).toEqual(['bosh', 'suhbat', 'asboblar', 'ai', 'kompaniya', 'men']);
+    expect(kodlar(korinadiganBolimlar(k({ isDirector: true })))).toEqual(['bosh', 'suhbat', 'asboblar', 'logistika', 'ai', 'kompaniya', 'men']);
   });
   it('capability bor a’zo Kompaniya ni ko‘radi', () => {
     expect(kodlar(korinadiganBolimlar(k({ permissions: ['company.member.manage'] })))).toContain('kompaniya');

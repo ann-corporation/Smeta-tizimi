@@ -15,6 +15,7 @@ import { diskJoy } from '../../lib/disk-joy';
 import { gsmTuz, MASHINA_TURI_NOMI, putevoyTuz, raportTuz, sanaRu, type GsmModel, type PutevoyModel, type RaportModel, type Yetishmaydi } from '../../lib/texnika-hujjat/hisob';
 import { Bolim } from './tomon-ui';
 import { inp, tugmaAsosiy } from './tomon-yordam';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 export type TexnikaTuri = 'putevoy' | 'raport' | 'gsm';
 export const TEXNIKA_TURLARI: readonly TexnikaTuri[] = ['putevoy', 'raport', 'gsm'];
@@ -193,7 +194,7 @@ export function TexnikaHujjat({ kompaniyaId, kompaniyaNom, tur, tanlov }: { komp
             <option value="">{t('— mashinani tanlang —')}</option>{mashinalar.map((m) => <option key={m.id} value={m.id}>{m.nomi}{m.davlat_raqami ? ` · ${m.davlat_raqami}` : ''}</option>)}</select></label>}
         {tur === 'raport' && <label className="text-xs text-text-dim">{t('Obyekt (buyurtmachi uchun)')}
           <select className={`${inp} mt-1 block w-full`} value={obyektId ?? ''} onChange={(e) => setObyektId(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">{t('— tanlang —')}</option>{obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select></label>}
+            <option value="">{t('— tanlang —')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select></label>}
         <Maydon nom={t('Tashkilot')} qiymat={tashkilot} auto={avtoMi('tashkilot')} manba="kompaniya" ozgar={(v) => setOz((x) => ({ ...x, [kalit('tashkilot')]: v }))} />
         {tur !== 'gsm' && <>
           <Maydon nom={t('Mashina nomi')} qiymat={meta.mashinaNomi} auto={avtoMi('mashinaNomi')} manba="reestr" ozgar={(v) => setOz((x) => ({ ...x, [kalit('mashinaNomi')]: v }))} />

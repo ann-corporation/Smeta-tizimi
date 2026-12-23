@@ -80,7 +80,7 @@ export const PREFIKS: Readonly<Record<Domen, readonly string[]>> = {
   ],
   bozor: ['t2_bz', 't2_birja', 't2_mutaxassis', 't2_mutaxassislar', 't2_baho', 't2_reyting'],
   tender: ['t2_tender', 't2_tenderlar', 't2_tn'],
-  logistika: ['t2_yb', 't2_tr', 't2_transport'],
+  logistika: ['t2_yb', 't2_tr', 't2_transport', 't2_lg'],
   sotuv: ['t2_sotuv'],
   platforma: [
     /* USERNAME-V1: @username, band so'zlar, o'zgartirish tarixi (platforma identifikatori). */

@@ -11,6 +11,7 @@ import { yozNatija, type Qayta } from './umumiy';
 import { Tanlov } from '../../umumiy/ui/Tanlov';
 import { KASB_MANBA } from '../../lib/tanlov/manba';
 import { HrHujjatPanel } from './HrHujjatPanel';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const ROLLAR: Array<[HrRol, string]> = (Object.keys(ROL_NOMI) as HrRol[]).map((k) => [k, ROL_NOMI[k]]);
 const rolNomi = (r: string | null) => (r ? t(ROLLAR.find(([k]) => k === r)?.[1] ?? r) : '—');
@@ -140,7 +141,7 @@ export function HrXodimlar({ kid, d, qayta, azolar = null, boshidaYangi = false 
               <div key={i} className="mb-1 flex flex-wrap items-center gap-2">
                 <select className="input h-8 px-2 text-[13px]" value={o.obyekt_id} aria-label={t('Obyekt')}
                   onChange={(e) => set('obyektlar', forma.obyektlar.map((y, j) => (j === i ? { ...y, obyekt_id: e.target.value } : y)))}>
-                  <option value="">{t('— obyekt —')}</option>{d.obyektlar.map((ob) => <option key={ob.id} value={ob.id}>{ob.nom}</option>)}</select>
+                  <option value="">{t('— obyekt —')}</option><ObyektOptionlari yordamchi obyektlar={d.obyektlar} /></select>
                 <label className="flex items-center gap-1 text-[12px] text-text-mute">{t('Ulush, %')}
                   <input className="input h-8 w-20 px-2 text-[13px]" inputMode="decimal" value={o.ulush} onChange={(e) => set('obyektlar', forma.obyektlar.map((y, j) => (j === i ? { ...y, ulush: e.target.value } : y)))} /></label>
                 <input type="date" className="input h-8 px-2 text-[13px]" value={o.dan} aria-label={t('Boshlanish')} onChange={(e) => set('obyektlar', forma.obyektlar.map((y, j) => (j === i ? { ...y, dan: e.target.value } : y)))} />

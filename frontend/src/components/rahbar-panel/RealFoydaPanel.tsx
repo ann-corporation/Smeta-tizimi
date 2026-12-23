@@ -13,6 +13,7 @@ import type { F2TasdiqRejimi } from '../../lib/f2-lifecycle-workflow';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
 import { useT2ObyektlarRoyxati } from '../../api/t2-obyektlar-kesh';
 import { usePnl, PNL_MANBALAR, type PnlManba, type PnlNatija } from '../../api/t2-rahbar-pnl';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const MANBA_NOMI: Record<PnlManba, () => string> = {
   smeta: () => t('Smeta narxi (shartnoma)'),
@@ -96,7 +97,7 @@ export function RealFoydaPanel({ kompaniyaId }: { kompaniyaId: number }) {
         <h2 className="text-[15px] font-semibold">{t('Real foyda / zarar')}</h2>
         <label className="flex flex-col text-[12px] text-text-dim">{t('Obyekt')}
           <select className="fz-input" value={tanlangan ?? ''} onChange={(e) => setOid(Number(e.target.value) || null)} data-testid="pnl-obyekt">
-            {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+            <ObyektOptionlari yordamchi obyektlar={obyektlar} />
           </select>
         </label>
         <label className="flex flex-col text-[12px] text-text-dim">{t('Narx manbasi')}

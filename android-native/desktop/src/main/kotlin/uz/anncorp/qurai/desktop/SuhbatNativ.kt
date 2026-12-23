@@ -35,6 +35,18 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import uz.anncorp.qurai.ui.nazorat.SuhbatOynaEkran
+import uz.anncorp.qurai.ui.nazorat.SuhbatPlatforma
+import uz.anncorp.qurai.ui.nazorat.YangiSuhbatOynasi
+import uz.anncorp.smeta.core.suhbat.SUHBAT_FAYL_MAX
+import uz.anncorp.smeta.core.suhbat.SuhbatFayl
+import uz.anncorp.smeta.core.suhbat.SuhbatKarta
+import uz.anncorp.smeta.core.suhbat.SuhbatMediaYol
+import uz.anncorp.smeta.core.suhbat.SuhbatSozlama
+import uz.anncorp.smeta.core.suhbat.SuhbatAzo
+import uz.anncorp.smeta.core.suhbat.SuhbatInfoToliq
+import uz.anncorp.smeta.core.suhbat.SuhbatInfoToliqJavob
+import uz.anncorp.smeta.core.suhbat.KartalarJavob
 import uz.anncorp.qurai.ui.components.QButton
 import uz.anncorp.qurai.ui.components.QButtonKind
 import uz.anncorp.qurai.ui.components.QCard
@@ -192,10 +204,12 @@ object DemoSuhbat {
         Chat("dm-1-3", "dm", null, 3, mutableListOf(x("dm-1-3", 1, 3, 1500, "F-2 qoralamasi tayyor, ko'rib chiqing.")), 1),
     )
 
+    private val suhbatSozlama = mutableMapOf<String, SuhbatSozlama>()
+
     @Synchronized fun royxat(): RoyxatJavob = RoyxatJavob(MEN, chatlar.map { c ->
         val o = c.xabarlar.last()
         RoyxatElement(c.id, c.turi, c.nom, null, c.hamroh, o.seq, o.vaqt, o.muallif, o.matn, c.oqilgan, (o.seq - c.oqilgan).toInt().coerceAtLeast(0))
-    }, profillar)
+    }, profillar, suhbatSozlama.toMap())
 
     private fun ok(e: JsonElement): SuhbatNatija<JsonObject> = SuhbatNatija.Tayyor(JsonObject(e.jsonObject + ("ok" to JsonPrimitive(true))))
     private fun s(b: JsonObject, k: String) = (b[k] as? JsonPrimitive)?.content
@@ -215,6 +229,17 @@ object DemoSuhbat {
                 ok(json.encodeToJsonElement(YuborJavob.serializer(), YuborJavob(x)))
             }
             "oqildi" -> { c?.let { it.oqilgan = maxOf(it.oqilgan, s(b, "seq")?.toLongOrNull() ?: 0) }; ok(JsonObject(emptyMap())) }
+            "info" -> if (c == null) SuhbatNatija.Xato("TOPILMADI", 404) else {
+                val azolar = listOf(SuhbatAzo(MEN, "egasi", c.oqilgan)) + listOfNotNull(c.hamroh?.let { SuhbatAzo(it, "azo", c.xabarlar.lastOrNull { x -> x.muallif == it }?.seq ?: 0) })
+                ok(json.encodeToJsonElement(SuhbatInfoToliqJavob.serializer(), SuhbatInfoToliqJavob(SuhbatInfoToliq(c.id, c.turi, c.nom, azolar))))
+            }
+            "kartalar" -> ok(json.encodeToJsonElement(KartalarJavob.serializer(), KartalarJavob(emptyList())))
+            "sozla" -> if (c == null) SuhbatNatija.Xato("TOPILMADI", 404) else {
+                val e = suhbatSozlama[c.id] ?: SuhbatSozlama()
+                fun q(k: String, v: Boolean) = s(b, k)?.let { it == "true" } ?: v
+                suhbatSozlama[c.id] = SuhbatSozlama(q("qadalgan", e.qadalgan), q("ovozsiz", e.ovozsiz), q("arxiv", e.arxiv))
+                ok(JsonObject(emptyMap()))
+            }
             "qidir" -> {
                 val q = s(b, "soz").orEmpty().trim().lowercase().removePrefix("@")
                 val r = profillar.values.filter { it.id != MEN && (it.ism.lowercase().contains(q) || it.username?.contains(q) == true) }.map { SuhbatOdam(it.id, it.ism, it.username, true) }
@@ -249,193 +274,71 @@ object DemoSuhbat {
     private val bloklar = mutableSetOf<Long>()
     private val sozlama = SuhbatMaxfiylik.QATORLAR.associate { it.kalit to SuhbatQoida(if (it.kalit == "yozish" || it.kalit == "guruh") "kontakt" else "hamma") }.toMutableMap()
 
+    /** Demo files: a sent file becomes a message in memory; nothing can be downloaded. */
+    fun media(oflayn: () -> Boolean): SuhbatMediaYol = object : SuhbatMediaYol {
+        override suspend fun yukla(suhbat: String, klientId: String, fayl: SuhbatFayl, matn: String?, javobSeq: Long?): SuhbatNatija<SuhbatXabar> {
+            delay(150)
+            if (oflayn()) return SuhbatNatija.Tarmoq
+            return synchronized(DemoSuhbat) {
+                val c = chatlar.firstOrNull { it.id == suhbat } ?: return@synchronized SuhbatNatija.Xato("TOPILMADI", 404)
+                val media = buildJsonObject { put("mime", fayl.mime); put("nom", fayl.nom); put("bayt", fayl.bytes.size); fayl.eskiz?.let { put("eskiz", it) } }
+                val x = SuhbatXabar(c.id, (c.xabarlar.maxOfOrNull { it.seq } ?: 0) + 1, klientId, MEN, System.currentTimeMillis(), "media", matn?.ifBlank { null }, javobSeq, media = media)
+                c.xabarlar += x; c.oqilgan = x.seq
+                SuhbatNatija.Tayyor(x)
+            }
+        }
+        override suspend fun ol(suhbat: String, seq: Long): SuhbatNatija<ByteArray> = SuhbatNatija.Xato("FAYL_TOPILMADI", 404)
+    }
+
     /** [oflayn] = the demo's offline switch: then every call is a network error (the offline state can be seen without a real network). */
     fun klient(oflayn: () -> Boolean): SuhbatXabarKlient = SuhbatXabarKlient({ b -> delay(150); if (oflayn()) SuhbatNatija.Tarmoq else javob(b) })
 }
 
-/** Text typed in a chat but not sent yet survives switching chats / sections (memory only, per chat). */
-private object ChatQoralama { val matn = HashMap<String, String>() }
-
-/** The native conversation pane (replaces the site page in the web view). */
+/** The native conversation pane: the SAME screen as Android ([SuhbatOynaEkran]); only the file picker and image decoding are Windows. */
 @Composable
-fun ChatOynaNativ(sv: Services, chatId: String, nom: String, royxat: SuhbatHolati, onlayn: Boolean, onOrqaga: (() -> Unit)?, tick: Int) {
-    val klient = sv.suhbatIchi
+fun ChatOynaNativ(sv: Services, chatId: String, nom: String, royxat: SuhbatHolati, onlayn: Boolean, onOrqaga: (() -> Unit)?, tick: Int, onKarta: (SuhbatKarta) -> Unit) {
     val scope = rememberCoroutineScope()
-    var h by remember(chatId) { mutableStateOf(SuhbatOynaHolat(chatId)) }
-    var yuk by remember(chatId) { mutableStateOf(QSuhbatHolat.Yuklanmoqda) }
-    var matn by remember(chatId) { mutableStateOf(ChatQoralama.matn[chatId].orEmpty()) }
-    var qayta by remember(chatId) { mutableIntStateOf(0) }
-    val guruh = chatId.startsWith("g-")
-    val element = royxat.holat.royxat.firstOrNull { it.suhbat == chatId }
-
-    LaunchedEffect(chatId, qayta, tick, sv.demo) {
-        val r = klient.tarix(chatId, null)
-        yuk = SuhbatNativ.natija(r)
-        if (r is SuhbatNatija.Tayyor) {
-            h = SuhbatOynaMantiq.tarixKeldi(h, r.qiymat, eski = false)
-            val seq = SuhbatOynaMantiq.oqildiSeq(h)
-            if (SuhbatNativ.oqildiKerak(royxat.holat.royxat.firstOrNull { it.suhbat == chatId }, seq) && seq != null) {
-                if (klient.oqildi(chatId, seq) is SuhbatNatija.Tayyor) royxat.yangila()
-            }
-        } else if (r is SuhbatNatija.Xato) Log.i("suhbat tarix ${r.status} ${r.kod}")
-    }
-    // A new message of THIS chat (WS push) or a reconnect: read the latest page once (no polling).
-    LaunchedEffect(chatId, sv) { if (!sv.demo) sv.push.hodisa.collect { e -> if ((e is PushHodisa.Xabar && e.suhbat == chatId) || e is PushHodisa.Qayta) qayta++ } }
-
-    fun yubor(k: KutilayotganXabar) {
+    fun tanla(rasm: Boolean) {
+        val f = pickFile(st(if (rasm) "Rasm" else "Fayl"), imagesOnly = rasm) ?: return
+        if (f.length() > SUHBAT_FAYL_MAX) { sv.suhbatNavbat.qoshFayl(chatId, SuhbatFayl(f.name, "application/octet-stream", ByteArray(SUHBAT_FAYL_MAX + 1)), "", null); return }
         scope.launch {
-            when (val r = klient.yubor(k.suhbat, k.klientId, k.matn, k.javobSeq)) {
-                is SuhbatNatija.Tayyor -> { h = SuhbatOynaMantiq.qabulQilindi(h, r.qiymat); royxat.yangila() }
-                SuhbatNatija.Tarmoq -> h = SuhbatOynaMantiq.xato(h, k.klientId, "TARMOQ")
-                SuhbatNatija.Yopiq -> h = SuhbatOynaMantiq.xato(h, k.klientId, "YOPIQ")
-                is SuhbatNatija.Xato -> { Log.i("suhbat yubor ${r.status} ${r.kod}"); h = SuhbatOynaMantiq.xato(h, k.klientId, r.kod) }
-            }
+            val fayl = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { winFayl(f) } ?: return@launch
+            sv.suhbatNavbat.yubor(sv.suhbatNavbat.qoshFayl(chatId, fayl, "", null))
         }
     }
-    val yuborsaBoladi = onlayn && yuk != QSuhbatHolat.Yopiq && SuhbatOynaMantiq.yaroqli(matn)
-    val hozir = System.currentTimeMillis()
-    val pufak = remember(h, royxat.holat, I18n.lang) { SuhbatNativ.pufaklar(h, royxat.holat.men, royxat.holat.profillar, guruh, hozir, st("Xabar o‘chirildi"), st("Fayl")) }
-    val izoh = when {
-        !onlayn -> st("Aloqa yo‘q: xabar yuborib bo‘lmaydi.")
-        guruh -> st("Guruh")
-        else -> element?.hamroh?.let { royxat.holat.profillar[it.toString()]?.username }?.let { "@$it" }
-    }
-    QSuhbatOyna(
-        sarlavha = nom, guruh = guruh, xabarlar = pufak, yuk = if (!onlayn && yuk == QSuhbatHolat.Tayyor) QSuhbatHolat.Tayyor else yuk, yana = h.yana,
-        matnQiymat = matn, onMatn = { matn = it; ChatQoralama.matn[chatId] = it },
-        onYubor = {
-            val t = matn.trim()
-            if (yuborsaBoladi) {
-                val k = KutilayotganXabar(UUID.randomUUID().toString(), chatId, t, null, System.currentTimeMillis())
-                h = SuhbatOynaMantiq.kutilmoqda(h, k); matn = ""; ChatQoralama.matn.remove(chatId); yubor(k)
-            }
+    SuhbatOynaEkran(
+        chatId, nom, royxat.holat, nazoratTil(), sv.suhbatIchi, sv.suhbatMedia, sv.suhbatNavbat, if (sv.demo) null else sv.push.hodisa, onlayn,
+        SuhbatPlatforma({ b, px -> runCatching { rasmOch(b, px) }.getOrNull() }, { n, _, b -> runCatching { saveAndOpen(n, b) }.isSuccess }),
+        onOrqaga, royxat.yangila, onKarta, biriktirish = listOf(st("Rasm") to { tanla(true) }, st("Fayl") to { tanla(false) }), tick = tick,
+        onVeb = {
+            val bilet = uz.anncorp.smeta.core.suhbat.SuhbatYol.bilet(chatId); val veb = uz.anncorp.smeta.core.suhbat.SuhbatYol.veb(chatId)
+            if (bilet != null && veb != null) scope.launch { openWebSigned(sv, bilet, veb) }
         },
-        yuborsaBoladi = yuborsaBoladi, izoh = izoh, matn = suhbatOynaMatn(), onOrqaga = onOrqaga, onYangila = { qayta++ },
-        onEski = {
-            val o = SuhbatOynaMantiq.oldin(h)
-            if (o != null) scope.launch { (klient.tarix(chatId, o) as? SuhbatNatija.Tayyor)?.let { h = SuhbatOynaMantiq.tarixKeldi(h, it.qiymat, eski = true) } }
-        },
-        onQayta = { kid -> if (onlayn) h.kutilayotgan.firstOrNull { it.klientId == kid }?.let { k -> h = SuhbatOynaMantiq.qayta(h, kid); yubor(k) } },
-        amallar = element?.hamroh?.takeIf { !guruh }?.let { id -> { KontaktAmallar(klient, id, onlayn) } },
     )
 }
 
-/** «Kontaktga qo'shish» / «Bloklash» in a 1:1 chat (the server's kontakt / blok actions). Nothing is shown until the server said the current state. */
+/** A picked file -> what is sent: mime from the extension, a small JPEG preview for pictures (the site sends one too). */
+internal fun winFayl(f: java.io.File): SuhbatFayl? = runCatching {
+    val bytes = f.readBytes()
+    val mime = when (f.extension.lowercase()) {
+        "jpg", "jpeg" -> "image/jpeg"; "png" -> "image/png"; "webp" -> "image/webp"; "gif" -> "image/gif"; "pdf" -> "application/pdf"
+        else -> "application/octet-stream"
+    }
+    val eskiz = if (!mime.startsWith("image/")) null else runCatching {
+        val asl = org.jetbrains.skia.Image.makeFromEncoded(bytes)
+        val k = maxOf(1f, maxOf(asl.width, asl.height) / 160f)
+        val w = maxOf(1, Math.round(asl.width / k)); val h = maxOf(1, Math.round(asl.height / k))
+        val s = org.jetbrains.skia.Surface.makeRasterN32Premul(w, h)
+        s.canvas.drawImageRect(asl, org.jetbrains.skia.Rect.makeWH(asl.width.toFloat(), asl.height.toFloat()), org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()), org.jetbrains.skia.SamplingMode.LINEAR, null, true)
+        s.makeImageSnapshot().encodeToData(org.jetbrains.skia.EncodedImageFormat.JPEG, 70)?.bytes?.let { "data:image/jpeg;base64," + java.util.Base64.getEncoder().encodeToString(it) }
+    }.getOrNull()
+    SuhbatFayl(f.name, mime, bytes, eskiz)
+}.getOrNull()
+
+/** «+ → Yangi chat»: the shared dialog. */
 @Composable
-private fun KontaktAmallar(klient: SuhbatXabarKlient, id: Long, onlayn: Boolean) {
-    val scope = rememberCoroutineScope()
-    var s by remember(id) { mutableStateOf<SozlamaJavob?>(null) }
-    var qayta by remember(id) { mutableIntStateOf(0) }
-    var band by remember(id) { mutableStateOf(false) }
-    var xato by remember(id) { mutableStateOf(false) }
-    LaunchedEffect(id, qayta, onlayn) { (klient.sozlama() as? SuhbatNatija.Tayyor)?.let { s = it.qiymat } }
-    val v = s ?: return
-    val kontakt = v.kontaktlar.any { it.id == id }
-    val blok = v.bloklangan.any { it.id == id }
-    fun bajar(amal: suspend () -> SuhbatNatija<Unit>) {
-        band = true; xato = false
-        scope.launch { if (amal() is SuhbatNatija.Tayyor) qayta++ else xato = true; band = false }
-    }
-    if (xato) Text(st("Amal bajarilmadi."), style = Q.type.bodySmall, color = Q.colors.danger)
-    QButton(if (kontakt) st("Kontaktdan olib tashlash") else st("Kontaktga qo'shish"), { bajar { klient.kontakt(id, !kontakt) } }, kind = QButtonKind.Ghost, enabled = onlayn && !band)
-    QButton(if (blok) st("Blokdan chiqarish") else st("Bloklash"), { bajar { klient.blok(id, !blok) } }, kind = if (blok) QButtonKind.Secondary else QButtonKind.Ghost, enabled = onlayn && !band)
-}
-
-private fun suhbatOynaMatn() = QSuhbatOynaMatn(
-    xabarYozing = st("Xabar yozing…"), yuborish = st("Yuborish"), orqaga = st("Orqaga"), yangilash = st("Yangilash"), eski = st("Oldingi xabarlar"),
-    bosh = st("Hali xabar yo‘q. Birinchi bo‘lib yozing."), xato = st("Xabarlarni yuklab bo‘lmadi."), oflayn = st("Aloqa yo‘q: xabar yuborib bo‘lmaydi."),
-    yopiq = st("Suhbatlar hali yoqilmagan. Tez orada ishga tushadi."), yuborilmoqda = st("yuborilmoqda…"), yuborilmadi = st("yuborilmadi"),
-    qayta = st("Qayta yuborish"), tahrirlangan = st("tahrirlangan"),
-)
-
-/** «+ → Yangi chat» (the site's «Yangi suhbat»): find a person (`qidir`) -> 1:1 (`dm`), or pick several + a name -> group (`guruh`). Online only. */
-@Composable
-fun YangiSuhbatDialog(sv: Services, onlayn: Boolean, onOchildi: (id: String, nom: String) -> Unit, onYop: () -> Unit) {
-    val klient = sv.suhbatIchi
-    val scope = rememberCoroutineScope()
-    var soz by remember { mutableStateOf("") }
-    var topildi by remember { mutableStateOf<List<SuhbatOdam>?>(null) }
-    var qidirXato by remember { mutableStateOf<String?>(null) }
-    var guruh by remember { mutableStateOf(false) }
-    var tanlangan by remember { mutableStateOf<List<SuhbatOdam>>(emptyList()) }
-    var guruhNom by remember { mutableStateOf("") }
-    var band by remember { mutableStateOf(false) }
-    var xato by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(soz) {
-        qidirXato = null
-        if (!SuhbatOynaMantiq.qidirsaBoladi(soz)) { topildi = null; return@LaunchedEffect }
-        delay(300)
-        when (val r = klient.qidir(soz.trim())) {
-            is SuhbatNatija.Tayyor -> topildi = r.qiymat
-            SuhbatNatija.Tarmoq -> { topildi = null; qidirXato = st("Aloqa yo‘q") }
-            else -> { topildi = null; qidirXato = st("Amal bajarilmadi.") }
-        }
-    }
-    fun xatoMatn(r: SuhbatNatija<*>) = when (r) {
-        SuhbatNatija.Tarmoq -> st("Aloqa yo‘q"); SuhbatNatija.Yopiq -> st("Suhbatlar hali yoqilmagan. Tez orada ishga tushadi.")
-        is SuhbatNatija.Xato -> if (r.kod == "RUXSAT_YOQ") st("Bu odam bilan yozishib bo‘lmaydi (maxfiylik sozlamasi).") else st("Amal bajarilmadi.")
-        else -> null
-    }
-    fun dm(o: SuhbatOdam) {
-        if (band || !onlayn) return
-        band = true; xato = null
-        scope.launch {
-            val r = klient.dm(o.id)
-            band = false
-            if (r is SuhbatNatija.Tayyor) onOchildi(r.qiymat.info.id, o.ism.ifBlank { "#${o.id}" }) else xato = xatoMatn(r)
-        }
-    }
-    val opId = remember { UUID.randomUUID().toString() }
-    QDialog(
-        st("Yangi suhbat"), onYop, dismissText = st("Bekor qilish"),
-        confirm = if (guruh) st("Guruh yaratish") else null,
-        confirmEnabled = onlayn && !band && guruhNom.isNotBlank() && tanlangan.isNotEmpty(),
-        onConfirm = {
-            band = true; xato = null
-            scope.launch {
-                val r = klient.guruh(opId, guruhNom.trim(), tanlangan.map { it.id }, null)
-                band = false
-                if (r is SuhbatNatija.Tayyor) onOchildi(r.qiymat.info.id, r.qiymat.info.nom ?: guruhNom.trim()) else xato = xatoMatn(r)
-            }
-        },
-    ) {
-        Column(Modifier.widthIn(min = 320.dp).heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!onlayn) QNote(st("Aloqa yo‘q: suhbat ochish uchun internet kerak."), tone = QTone.Warn)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                QButton(st("Shaxsiy"), { guruh = false }, kind = if (!guruh) QButtonKind.Primary else QButtonKind.Secondary, icon = QIcons.User)
-                QButton(st("Guruh"), { guruh = true }, kind = if (guruh) QButtonKind.Primary else QButtonKind.Secondary, icon = QIcons.Users)
-            }
-            if (guruh) {
-                QInput(guruhNom, { guruhNom = it.take(120) }, label = st("Guruh nomi"))
-                if (tanlangan.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    tanlangan.forEach { o -> QButton(o.ism, { tanlangan = tanlangan - o }, kind = QButtonKind.Ghost, icon = QIcons.X) }
-                }
-            }
-            QInput(soz, { soz = it.take(80) }, placeholder = st("Ism, @username yoki telefon"), leading = QIcons.Search)
-            qidirXato?.let { Text(it, style = Q.type.bodySmall, color = Q.colors.danger) }
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                val r = topildi
-                when {
-                    r == null -> Text(st("Kamida 3 harf yozing."), style = Q.type.bodySmall, color = Q.colors.textDim)
-                    r.isEmpty() -> Text(st("Hech kim topilmadi."), style = Q.type.bodySmall, color = Q.colors.textDim)
-                    else -> r.forEach { o ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable(enabled = onlayn && !band) { if (guruh) { if (o !in tanlangan) tanlangan = tanlangan + o } else dm(o) }.padding(vertical = 8.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(o.ism.ifBlank { "#${o.id}" }, Modifier.weight(1f), style = Q.type.bodyMedium, color = Q.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            o.username?.let { Text("@$it", style = Q.type.bodySmall, color = Q.colors.textDim) }
-                            if (o.umumiyKompaniya) Text(st("Hamkasb"), style = Q.type.labelSmall, color = Q.colors.accentText)
-                        }
-                    }
-                }
-            }
-            if (band) QLoading()
-            xato?.let { Text(it, style = Q.type.bodySmall, color = Q.colors.danger) }
-        }
-    }
-}
-
+fun YangiSuhbatDialog(sv: Services, onlayn: Boolean, onOchildi: (id: String, nom: String) -> Unit, onYop: () -> Unit) =
+    YangiSuhbatOynasi(sv.suhbatIchi, nazoratTil(), onlayn, onOchildi, onYop)
 /** «+ → Yangi obyekt» (the site's TestObyektlar «Yangi obyekt»): name + optional project; /api/sb-yoz `obyekt_yarat`, online only. */
 @Composable
 fun YangiObyektDialog(sv: Services, kompaniyaId: Long?, loyihalar: List<HLoyiha>, onlayn: Boolean, onYaratildi: (Long) -> Unit, onYop: () -> Unit) {

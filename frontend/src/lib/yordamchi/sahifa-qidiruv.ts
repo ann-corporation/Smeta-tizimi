@@ -7,16 +7,17 @@ import { NAV_SAHIFALAR, navSahifa, type NavSahifa } from '../nav/navReestr';
 import { sozlar, sozMosligi, TOLDIRUVCHI } from './matn';
 import { SAHIFA_SINONIM } from './sinonim';
 
-export type YordamchiSahifa = { yol: string; nom: string; guruh?: string };
+/** `iboralar` — shu foydalanuvchi uchun qo'shimcha chaqiruv so'zlari (sahifa-royxati.ts). */
+export type YordamchiSahifa = { yol: string; nom: string; guruh?: string; iboralar?: readonly string[] };
 export type SahifaHavola = { yol: string; nom: string; url: string };
 
 const ibora = (s: string): string[] => sozlar(s).filter((w) => !TOLDIRUVCHI.has(w));
 
 /** Sahifaning barcha iboralari: ro'yxatdagi nom (qavssiz va to'liq) + sinonimlar. */
-export function sahifaIboralari(yol: string, nom: string): string[][] {
+export function sahifaIboralari(yol: string, nom: string, qoshimcha: readonly string[] = []): string[][] {
   const qavssiz = nom.replace(/\([^)]*\)/g, ' ');
   const s = SAHIFA_SINONIM[yol];
-  const xom = [qavssiz, nom, ...(s?.uz ?? []), ...(s?.ru ?? []), ...(s?.en ?? [])];
+  const xom = [qavssiz, nom, ...(s?.uz ?? []), ...(s?.ru ?? []), ...(s?.en ?? []), ...qoshimcha];
   const out: string[][] = []; const korilgan = new Set<string>();
   for (const x of xom) { const w = ibora(x); const k = w.join(' '); if (w.length && !korilgan.has(k)) { korilgan.add(k); out.push(w); } }
   return out;
@@ -29,7 +30,7 @@ function ballla(tokenlar: readonly string[], sahifalar: readonly YordamchiSahifa
   const out: Ball[] = [];
   for (const s of sahifalar) {
     let eng: Ball | null = null;
-    for (const w of sahifaIboralari(s.yol, s.nom)) {
+    for (const w of sahifaIboralari(s.yol, s.nom, s.iboralar)) {
       let yig = 0; let mos = 0;
       for (const aw of w) {
         let eb = 0; for (const q of tokenlar) eb = Math.max(eb, sozMosligi(q, aw));

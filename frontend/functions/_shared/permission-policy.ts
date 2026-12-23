@@ -1,3 +1,4 @@
+import { logistikaRuxsat } from './logistika';
 import { writeCommandPermission } from './write-command-policy';
 import { keshAsl, keshRpcmi } from './kesh-rpc';
 import { darvozaRuxsat } from './darvoza';
@@ -84,7 +85,7 @@ export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contra
      Handler aktorni faqat sessiyadan oladi, begona obyekt 404; RPC lar a'zolik/ruxsatni bazada takror tekshiradi (transport.test.ts). */
   'transport',
   /* Narx dinamikasi (F5): keshdan o'qish/yangilash/rahbar yig'indisi. Darvoza smeta.read; handler narx.dinamika.read (= smeta+f2+narx.read; rahbar — financial.read ham) ni tekshiradi. */
-  'narx-dinamika',
+  'narx-dinamika', 'logistika',
   /* Shaxsiy ish joyi va «Men kimman» (egasi 2026-12-08): shaxs darajasi — kompaniyasiz foydalanuvchi ham chaqiradi. Darvoza: sessiya + vakolat
      (middleware), aniq kompaniya ruxsati YO'Q (requestPermission null). Actor faqat sessiyadan; RPC lar faol foydalanuvchi/katalog/limitni bazada tekshiradi. */
   'shaxsiy-ish-joyi',
@@ -96,13 +97,16 @@ export const SCOPED_APIS = new Set(['object-financials','object-ostatka','contra
   /* Darvoza jurnali va ishchi ekrani (20270220100000): obyekt_id egasi shu yerda, capability va obyekt doirasi RPC da ham tekshiriladi. */
   'darvoza', 'darvoza-foto',
   /* Keshli hisob o'qish eshigi (POST /api/kesh): 6 ta t2_kesh_* o'ram oq ro'yxati; ruxsat — asl o'qish nomi bo'yicha (sb bilan bir xil), aktor sessiyadan. */
-  'kesh']);
+  'kesh',
+  /* Suhbatni loyiha/shartnoma/obyektga bog'lash (/api/suhbat-bog): kompaniya doirasi va nishon egaligi middleware'da (object.read); suhbat a'zoligi handlerda, ruxsat RPC da takror. */
+  'suhbat-bog']);
 
 export function requestPermission(api: string, method: string, b: Record<string, unknown>, q: URLSearchParams): string | null {
   if (!SCOPED_APIS.has(api) || api === 'sessiya' || api === 'men' || api === 'shaxsiy-ish-joyi' || api === 'foydalanuvchi-sozlama' || api === 'telefon-tasdiq') return null;
   if (api === 'normativ-qidir' && method === 'GET') return 'company.read';
   if (api === 'object-financials') return 'object.read';
   if (api === 'object-ostatka') return 'object.read';
+  if (api === 'suhbat-bog') return 'object.read';
   if (api === 'muhr-isit') return 'smeta.read'; // asl qiymatni R2 dan qaytaradi (xesh bilan tekshirilgan); biznes qiymatini o'zgartirmaydi, javobda qaytarmaydi
   if (api === 'obyekt-tugun-summa') return 'smeta.read'; // obyekt-paket bilan bir xil darvoza (handler f2.read + narx.read ni ham talab qiladi)
   if (api === 'f2-qoralama-preview') return 'f2.read'; // RPC a'zolik + f2.read ni bazada takror tekshiradi
@@ -130,6 +134,7 @@ export function requestPermission(api: string, method: string, b: Record<string,
   if (api === 'system-control') return (b.kompaniya_id || q.get('kompaniya_id')) ? (method === 'GET' ? 'control.company.read' : 'control.company.write') : (method === 'GET' ? 'control.global.read' : 'control.global.write');
   if (api === 'smeta-studio') return b.amal === 'saqla' ? 'smeta.write' : 'smeta.read';
   if (api === 'smeta-yukla') return 'smeta.write';
+  if (api === 'logistika') return logistikaRuxsat(b.amal);
   if (api === 'narx-dinamika') return b.amal === 'rahbar' ? 'financial.read' : 'smeta.read';
   if (api === 'darvoza') return darvozaRuxsat(b.amal);
   /* Rasm: kompaniya so'rov manzilida (multipart tanasi middleware'da o'qilmaydi); ko'rish huquqini t2_dv_foto_v1 tekshiradi. */

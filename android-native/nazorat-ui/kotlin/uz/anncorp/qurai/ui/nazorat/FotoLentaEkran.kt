@@ -168,21 +168,34 @@ fun FotoKatak(yuklagich: FotoYuklagich<ImageBitmap>, documentId: Long, t: NMatn,
 private fun FotoKatta(yuklagich: FotoYuklagich<ImageBitmap>, f: FotoElement, t: NMatn, onYop: () -> Unit) {
     var nonce by remember(f.id) { mutableStateOf(0) }
     var n by remember(f.id) { mutableStateOf<FotoNatija<ImageBitmap>?>(null) }
-    var kat by remember(f.id) { mutableStateOf(1f) }
-    var dx by remember(f.id) { mutableStateOf(0f) }
-    var dy by remember(f.id) { mutableStateOf(0f) }
     LaunchedEffect(f.id, nonce) { n = null; n = yuklagich.katta(f.documentId) }
+    val h = n
+    val x = h as? FotoNatija.Xato
+    KattaRasm(
+        sarlavha = formatDate(f.sana),
+        izoh = listOfNotNull(f.razdelNom?.takeIf { it.isNotEmpty() }, t(manbaNomi(f.manbaTuri)), f.manbaNom?.takeIf { it.isNotEmpty() }).joinToString(" · "),
+        tavsif = fotoIzohi(f).takeIf { it.isNotEmpty() }, rasm = (h as? FotoNatija.Tayyor)?.rasm, xato = x != null, t = t,
+        onQayta = if (x?.qaytaBoladi == true) ({ nonce++ }) else null, onYop = onYop,
+    )
+}
+
+/** To'liq ekran rasm (kattalashtirish bilan): foto lentasi va suhbat rasmi bitta ko'ruvchidan foydalanadi. */
+@Composable
+internal fun KattaRasm(sarlavha: String, izoh: String, tavsif: String?, rasm: ImageBitmap?, xato: Boolean, t: NMatn, onQayta: (() -> Unit)?, onYop: () -> Unit) {
+    var kat by remember(sarlavha, izoh) { mutableStateOf(1f) }
+    var dx by remember(sarlavha, izoh) { mutableStateOf(0f) }
+    var dy by remember(sarlavha, izoh) { mutableStateOf(0f) }
     Dialog(onYop, DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Q.colors.bg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(formatDate(f.sana), style = Q.type.titleSmall, color = Q.colors.text)
-                    Text(listOfNotNull(f.razdelNom?.takeIf { it.isNotEmpty() }, t(manbaNomi(f.manbaTuri)), f.manbaNom?.takeIf { it.isNotEmpty() }).joinToString(" · "), style = Q.type.bodySmall, color = Q.colors.textDim, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(sarlavha, style = Q.type.titleSmall, color = Q.colors.text)
+                    Text(izoh, style = Q.type.bodySmall, color = Q.colors.textDim, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 QButton(t("Yopish"), onYop, kind = QButtonKind.Secondary)
             }
             Box(
-                Modifier.weight(1f).fillMaxWidth().clip(Q.shape.small).pointerInput(f.id) {
+                Modifier.weight(1f).fillMaxWidth().clip(Q.shape.small).pointerInput(sarlavha, izoh) {
                     detectTransformGestures { _, pan, zoom, _ ->
                         kat = (kat * zoom).coerceIn(1f, 6f)
                         if (kat == 1f) { dx = 0f; dy = 0f } else { val mx = size.width * (kat - 1) / 2; val my = size.height * (kat - 1) / 2; dx = (dx + pan.x).coerceIn(-mx, mx); dy = (dy + pan.y).coerceIn(-my, my) }
@@ -190,16 +203,16 @@ private fun FotoKatta(yuklagich: FotoYuklagich<ImageBitmap>, f: FotoElement, t: 
                 },
                 contentAlignment = Alignment.Center,
             ) {
-                when (val h = n) {
-                    null -> QLoading()
-                    is FotoNatija.Tayyor -> Image(h.rasm, fotoIzohi(f).ifEmpty { t("Foto") }, Modifier.fillMaxSize().graphicsLayer { scaleX = kat; scaleY = kat; translationX = dx; translationY = dy }, contentScale = ContentScale.Fit)
-                    is FotoNatija.Xato -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    rasm != null -> Image(rasm, tavsif ?: t("Foto"), Modifier.fillMaxSize().graphicsLayer { scaleX = kat; scaleY = kat; translationX = dx; translationY = dy }, contentScale = ContentScale.Fit)
+                    !xato -> QLoading()
+                    else -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         QNote(t("Rasm ochilmadi"), tone = QTone.Warn)
-                        if (h.qaytaBoladi) QButton(t("Qayta urinish"), { nonce++ }, kind = QButtonKind.Secondary)
+                        if (onQayta != null) QButton(t("Qayta urinish"), onQayta, kind = QButtonKind.Secondary)
                     }
                 }
             }
-            fotoIzohi(f).takeIf { it.isNotEmpty() }?.let { Text(it, style = Q.type.bodyMedium, color = Q.colors.text) }
+            tavsif?.let { Text(it, style = Q.type.bodyMedium, color = Q.colors.text) }
         }
     }
 }

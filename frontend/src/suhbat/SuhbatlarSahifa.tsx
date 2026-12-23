@@ -23,6 +23,7 @@ import { XabarNatijalari } from './Oynalar';
 import { chipFiltr, suhbatChiplari, type BoshChipKod, type SuhbatChipKod } from '../qobiq/reestr';
 import { aralashRoyxat, boshChiplari, boshQismlari, chatKaliti, korinadiganObyektlar, nisbiVaqt, obyektKaliti, type AralashQator, type BoshObyekt } from '../qobiq/bosh';
 import { suhbatGuruhla } from '../qobiq/suhbat-guruh';
+import { SuhbatDaraxt } from './SuhbatDaraxt';
 import { daraxtFiltr, daraxtQur, type IerarxiyaManba } from '../lib/obyekt-ierarxiya';
 import { IyerarxiyaRoyxat } from '../umumiy/ui/IyerarxiyaRoyxat';
 import { yolMatni } from '../umumiy/ui/useIyerarxiya';
@@ -155,6 +156,10 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
     return [...(qadalgan.length ? [{ kod: 'qadalgan', nom: 'Qadalganlar', elementlar: qadalgan }] : []), ...suhbatGuruhla(filtr.filter(e => !qadalgan.includes(e)))];
   }, [bosh, filtr, h]);
   const element = h.royxat.find(e => e.suhbat === ochiq) ?? null;
+  /* Obyekt kontekstida (Bosh ?o= yoki ?obyekt=) yaratilgan YANGI suhbat shu obyektga bog'lanadi; mavjud suhbatga tegilmaydi. */
+  const [yangiBog, setYangiBog] = useState<{ suhbat: string; obyektId: number } | null>(null);
+  const yangiYozildi = useCallback(() => setYangiBog(null), []);
+  const kontekstObyekt = bosh?.faolObyekt ?? (Number(params.get('obyekt')) || null);
 
   if (holat === 'yuklanmoqda') return <div className="p-6 text-sm text-text-dim">{t('Yuklanmoqda…')}</div>;
   if (holat === 'yopiq') return <div className="p-6 text-sm text-text-dim">{t('Suhbatlar hali yoqilmagan. Tez orada ishga tushadi.')}</div>;
@@ -254,7 +259,10 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
                       qator={o => qatorChiz({ tur: 'obyekt', kalit: obyektKaliti(o.id), vaqt: o.vaqt, obyekt: o })} />
                   </li>
                 )}
-                {!!qismlar?.suhbatlar.length && <li data-testid="bosh-suhbatlar"><RoyxatSarlavha nom={t('Suhbatlar')} son={qismlar.suhbatlar.length} />{qismlar.suhbatlar.map(qatorChiz)}</li>}
+                {!!qismlar?.suhbatlar.length && <li data-testid="bosh-suhbatlar"><RoyxatSarlavha nom={t('Suhbatlar')} son={qismlar.suhbatlar.length} />
+                  <ul><SuhbatDaraxt elementlar={qismlar.suhbatlar.flatMap(q => (q.tur === 'chat' ? [q.chat.e] : []))} yangi={yangiBog} onYangiYozildi={yangiYozildi}
+                    qator={e => { const q = qismlar.suhbatlar.find(x => x.tur === 'chat' && x.chat.e.suhbat === e.suhbat); return q ? qatorChiz(q) : null; }}
+                    aks={<li>{qismlar.suhbatlar.map(qatorChiz)}</li>} /></ul></li>}
               </>
             );
             })()}
@@ -264,16 +272,18 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
         <ul className="flex-1 overflow-y-auto" data-testid="suhbat-royxat">
           {arxivQatori}
           {filtr.length === 0 && <li className="p-4 text-center text-sm text-text-dim">{h.royxat.length ? t('Hech narsa topilmadi.') : t('Hali suhbat yo‘q. Yangi suhbat boshlang.')}</li>}
-          {guruhlar.map(g => <li key={g.kod} data-testid={`suhbat-guruh-${g.kod}`}>
-            {guruhlar.length > 1 && <RoyxatSarlavha nom={t(g.nom)} son={g.elementlar.length} />}
-            <ul>{g.elementlar.map(e => {
-            const nom = suhbatNomi(h, e, t(NOMALUM));
+          {(() => {
+            const qatorChiz = (e: RoyxatElement) => <SuhbatQator {...qatorProps(e)} nom={suhbatNomi(h, e, t(NOMALUM))} />;
+            const chizGuruh = (g: (typeof guruhlar)[number]) => <li key={g.kod} data-testid={`suhbat-guruh-${g.kod}`}>
+              {guruhlar.length > 1 && <RoyxatSarlavha nom={t(g.nom)} son={g.elementlar.length} />}
+              <ul>{g.elementlar.map(e => <li key={e.suhbat}>{qatorChiz(e)}</li>)}</ul></li>;
+            /* Qadalganlar eng tepada o'z guruhida qoladi; qolganlari loyiha › shartnoma › obyekt bo'yicha. */
+            const qadalgan = guruhlar.find(g => g.kod === 'qadalgan')?.elementlar ?? [];
             return (
-              <li key={e.suhbat}>
-                <SuhbatQator {...qatorProps(e)} nom={nom} />
-              </li>
+              <SuhbatDaraxt elementlar={filtr} qadalgan={qadalgan} qadalganNom={t('Qadalganlar')} yangi={yangiBog} onYangiYozildi={yangiYozildi}
+                qator={qatorChiz} aks={guruhlar.map(chizGuruh)} />
             );
-          })}</ul></li>)}
+          })()}
           {natijalar}
         </ul>
         )}
@@ -285,7 +295,7 @@ export default function SuhbatlarSahifa({ qobiq = false, bosh, tepa }: { qobiq?:
           : bosOyna}
       </section>
       {maxfiylikOyna && <MaxfiylikOynasi onYop={() => setMaxfiylikOyna(false)} />}
-      {yangiOyna && <YangiSuhbat onYop={() => setYangiOyna(false)} onOchildi={(id, profillar) => { dispatch({ t: 'profillar', profillar }); setYangiOyna(false); void royxatYukla().then(() => och(id)); }} />}
+      {yangiOyna && <YangiSuhbat onYop={() => setYangiOyna(false)} onOchildi={(id, profillar) => { dispatch({ t: 'profillar', profillar }); setYangiOyna(false); if (kontekstObyekt && !h.royxat.some(x => x.suhbat === id)) setYangiBog({ suhbat: id, obyektId: kontekstObyekt }); void royxatYukla().then(() => och(id)); }} />}
     </div>
   );
 }
