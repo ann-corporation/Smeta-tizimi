@@ -691,7 +691,7 @@ export default function TestAosr() {
     filtr: { varaq, faqat_aktsiz: faqatAktsiz, bekorlar: bekorKorsat },
     belgilar: { aosrsiz_ish: qoplama.yashirinAktsiz > 0, imzosiz_aosr: faolAktlar.some((a) => a.holat === 'yangi') } }));
 
-  const iyerarxiya = useIyerarxiya(kompaniyaId);
+  const iyerarxiya = useIyerarxiya(kompaniyaId, true);
   const tanlovObyektlari: readonly ObyektLike[] = ws.isProvider ? ws.objects : obyektlar;
   const tanlovDaraxti = useMemo(() => daraxtQur(tanlovObyektlari, iyerarxiya), [tanlovObyektlari, iyerarxiya]);
   const pul2 = (v: number) => v.toLocaleString('ru-RU', { minimumFractionDigits: 2 });

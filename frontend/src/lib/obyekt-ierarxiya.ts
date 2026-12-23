@@ -182,22 +182,39 @@ async function eskiManba(kompaniyaId: number): Promise<IerarxiyaManba | null> {
 }
 
 // Kompaniya bo'yicha bitta o'qish (60 s kesh) — har sahifa va har ro'yxat qayta so'ramaydi.
-const kesh = new Map<number, { vaqt: number; p: Promise<IerarxiyaManba | null> }>();
-/** Bitta o'qish bazada hali yo'q — shu sahifa umrida qayta so'ralmaydi. */
-let birOqishYoq = false;
-export function ierarxiyaOl(kompaniyaId: number): Promise<IerarxiyaManba | null> {
-  const k = kesh.get(kompaniyaId);
-  if (k && Date.now() - k.vaqt < 60_000) return k.p;
-  const p = (async () => {
-    if (!birOqishYoq) {
-      try { return xomdanManba(await iyerarxiyaXomOl(kompaniyaId)); }
-      catch (e) { if (['FUNKSIYA_YOQ', 'RPC_OCHIQ_EMAS'].includes((e as { code?: string } | null)?.code ?? '')) birOqishYoq = true; }
-    }
-    return eskiManba(kompaniyaId);
-  })();
-  kesh.set(kompaniyaId, { vaqt: Date.now(), p });
-  return p;
+type Kesh = Map<number, { vaqt: number; p: Promise<IerarxiyaManba | null> }>;
+const toliqKesh: Kesh = new Map();
+const yengilKesh: Kesh = new Map();
+const yangi = (k: Kesh, kid: number) => { const x = k.get(kid); return x && Date.now() - x.vaqt < 60_000 ? x.p : null; };
+const keshla = (k: Kesh, kid: number, p: Promise<IerarxiyaManba | null>) => { k.set(kid, { vaqt: Date.now(), p }); return p; };
+
+/** Bitta o'qish bazada hali yo'q: shu brauzer oynasida 30 daqiqa qayta so'ralmaydi (har sahifada bekor xato chaqiruv bo'lmasin). */
+const YOQ_KALIT = 'qurai-iyerarxiya-yoq';
+let yoqVaqti = 0;
+const birOqishYoqmi = () => {
+  if (!yoqVaqti) { try { yoqVaqti = Number(sessionStorage.getItem(YOQ_KALIT)) || 0; } catch { /* xotira yopiq */ } }
+  return Date.now() - yoqVaqti < 30 * 60_000;
+};
+const birOqishYoqDeb = () => { yoqVaqti = Date.now(); try { sessionStorage.setItem(YOQ_KALIT, String(yoqVaqti)); } catch { /* xotira yopiq */ } };
+
+/** Faqat loyiha va shartnoma bog'lanishlari (razdelsiz): daraxtni ko'rsatmaydigan ekranlar — tanlov, jadval guruhi, yopiq tanlagich. To'liq daraxt keshda bo'lsa o'sha olinadi. */
+export function ierarxiyaBoglariOl(kompaniyaId: number): Promise<IerarxiyaManba | null> {
+  return yangi(toliqKesh, kompaniyaId) ?? yangi(yengilKesh, kompaniyaId) ?? keshla(yengilKesh, kompaniyaId, eskiManba(kompaniyaId));
 }
-export function ierarxiyaKeshTozala() { kesh.clear(); birOqishYoq = false; }
+/** To'liq daraxt (razdellar bilan) — faqat daraxtni KO'RSATADIGAN ekranda chaqiriladi. */
+export function ierarxiyaOl(kompaniyaId: number): Promise<IerarxiyaManba | null> {
+  const bor = yangi(toliqKesh, kompaniyaId);
+  if (bor) return bor;
+  return keshla(toliqKesh, kompaniyaId, (async () => {
+    if (!birOqishYoqmi()) {
+      try { return xomdanManba(await iyerarxiyaXomOl(kompaniyaId)); }
+      catch (e) { if (['FUNKSIYA_YOQ', 'RPC_OCHIQ_EMAS'].includes((e as { code?: string } | null)?.code ?? '')) birOqishYoqDeb(); }
+    }
+    return yangi(yengilKesh, kompaniyaId) ?? keshla(yengilKesh, kompaniyaId, eskiManba(kompaniyaId));
+  })());
+}
+/** Ma'lumot o'zgardi: o'qilgan daraxt eskiradi (funksiya bazada yo'qligi haqidagi belgi qoladi). */
+export function ierarxiyaEskirdi() { toliqKesh.clear(); yengilKesh.clear(); }
+export function ierarxiyaKeshTozala() { ierarxiyaEskirdi(); yoqVaqti = 0; try { sessionStorage.removeItem(YOQ_KALIT); } catch { /* xotira yopiq */ } }
 // Obyekt yaratildi/nomlandi/loyihaga biriktirildi: `obyektlarEskirdi()` bilan bir vaqtda daraxt keshi ham eskiradi.
-obyektlarKlientiQayd({ invalidateQueries: () => { kesh.clear(); } });
+obyektlarKlientiQayd({ invalidateQueries: ierarxiyaEskirdi });

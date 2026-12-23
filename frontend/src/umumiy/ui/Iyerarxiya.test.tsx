@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { daraxtFiltr, daraxtObyektlari, daraxtQur, ierarxiyaKeshTozala, ierarxiyaOl, obyektGuruhla, razdelTekis, type IerarxiyaManba } from '../../lib/obyekt-ierarxiya';
+import { daraxtFiltr, daraxtObyektlari, daraxtQur, ierarxiyaKeshTozala, ierarxiyaOl, obyektGuruhla, razdelTekis, ierarxiyaBoglariOl, ierarxiyaEskirdi, type IerarxiyaManba } from '../../lib/obyekt-ierarxiya';
 import { iyerarxiyaTekshir } from '../../api/t2-iyerarxiya';
 import { obyektlarEskirdi } from '../../api/obyektlar-kesh-belgi';
 import { suhbatGuruhla } from '../../qobiq/suhbat-guruh';
@@ -93,6 +93,24 @@ describe('Bitta o‘qish', () => {
     const a = await ierarxiyaOl(5); await ierarxiyaOl(6);
     expect(a).toMatchObject({ boglar: [{ obyekt_id: 100, shartnoma_id: 10 }] }); expect(a?.razdellar).toBeUndefined();
     expect(sorovlar.filter((s) => s.yol.includes('/api/kesh'))).toHaveLength(1);
+  });
+  it('funksiya yo‘qligi ma’lumot o‘zgarganda ham unutilmaydi (qayta bekor chaqiruv yo‘q)', async () => {
+    keshJavob = () => Response.json({ ok: false, code: 'FUNKSIYA_YOQ', error: 'yo‘q' }, { status: 501 });
+    await ierarxiyaOl(5); ierarxiyaEskirdi(); await ierarxiyaOl(5);
+    expect(sorovlar.filter((s) => s.yol.includes('/api/kesh'))).toHaveLength(1);
+  });
+  it('razdelsiz ekran og‘ir daraxtni so‘ramaydi; to‘liq daraxt keshda bo‘lsa yangi so‘rov yo‘q', async () => {
+    await ierarxiyaBoglariOl(5);
+    expect(sorovlar.length).toBeGreaterThan(0); expect(sorovlar.some((s) => s.yol.includes('/api/kesh'))).toBe(false);
+    await ierarxiyaOl(6); const n = sorovlar.length; await ierarxiyaBoglariOl(6);
+    expect(sorovlar).toHaveLength(n);
+  });
+  it('yopiq tanlagich daraxtni o‘qimaydi, ochilganda o‘qiydi', async () => {
+    render(<IyerarxiyaTanlagich obyektlar={obyektlar} kompaniyaId={5} qiymat={100} onTanla={() => {}} yorliq="Obyekt" />);
+    await waitFor(() => expect(screen.getByLabelText('Obyekt').textContent).toContain('Loyiha A'));
+    expect(sorovlar.some((s) => s.yol.includes('/api/kesh'))).toBe(false);
+    fireEvent.click(screen.getByLabelText('Obyekt'));
+    await waitFor(() => expect(sorovlar.filter((s) => s.yol.includes('/api/kesh'))).toHaveLength(1));
   });
   it('faqat {ok:true} kelgan javob — bo‘sh daraxt emas, xato; ro‘yxat eski yo‘lda chiqadi', async () => {
     for (const x of [{ ok: true }, xom({ razdellar: [] }), xom({ razdellar: { 1: {} } }), xom({ obyektlar: null }), xom({ korinadi: {} }), null, []]) expect(() => iyerarxiyaTekshir(x)).toThrow('kutilgan shaklda emas');
