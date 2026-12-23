@@ -80,7 +80,7 @@ class QobiqNavTest {
     }
 
     @Test fun kompaniya_telefonda_men_orqali() {
-        assertEquals(listOf("kompaniya"), QobiqNav.menOrqali(w("boss")).map { it.kod })
+        assertEquals(listOf("logistika", "kompaniya"), QobiqNav.menOrqali(w("boss")).map { it.kod })
         assertTrue(QobiqNav.menOrqali(w("prorab")).isEmpty())
     }
 
