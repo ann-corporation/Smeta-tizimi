@@ -1,0 +1,147 @@
+/**
+ * t2-maydon.ts — Qurilish maydoni YOZUVLARI (migratsiya 20270212014100). O'qish: /api/sb `maydon_ol_v1` (fakt.read RPC ichida);
+ * yozish: /api/sb-yoz `maydon_*_v1` (ruxsat, tenant, obyekt doirasi va operation_id idempotentligi RPC ichida).
+ * Migratsiya hali qo'llanmagan bo'lsa server FUNKSIYA_YOQ qaytaradi: UI shaklni «server hali yangilanmagan» sababi bilan o'chiradi.
+ * Har javob chegarada tekshiriladi (qoida 16): `{ ok: true }` xolos yoki buzuq shakl — `{ ok: false, code: 'SHAKL' }`, sahifa yiqilmaydi.
+ */
+import { vaqtliOqish } from './vaqtli-fetch';
+import { yozAmali } from './supabase';
+import type { MBrigada, MDavomat, MImzo, MIsh, MKadr, MMaterial, MProstoy, MResurs, ProstoySabab, Javobgar, KelmaslikSabab } from '../lib/quruvchi/maydon';
+import type { HisobotBolimlar, KunlikHisobot } from '../lib/quruvchi/kunlik-hisobot';
+
+export type MaydonXato = { ok: false; code: string; xato?: string };
+export type MaydonNatija<T> = ({ ok: true } & T) | MaydonXato;
+/** Server funksiyasi yo'q (migratsiya qo'llanmagan) — shakl sababi bilan o'chiriladi. */
+export const funksiyaYoqmi = (r: { ok: boolean; code?: string } | null | undefined): boolean => !!r && r.ok === false && (r.code === 'FUNKSIYA_YOQ' || r.code === 'HTTP_501');
+
+const massiv = (x: unknown): x is unknown[] => Array.isArray(x);
+const obj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const son = (x: unknown): number | null => (x == null || x === '' ? null : Number.isFinite(Number(x)) ? Number(x) : null);
+const shakl: MaydonXato = { ok: false, code: 'SHAKL', xato: 'Server javobi kutilgan shaklda emas' };
+
+async function ol(kompaniyaId: number, bolim: string, filtr: Record<string, unknown>): Promise<Record<string, unknown> | MaydonXato> {
+  try {
+    const r = await vaqtliOqish('/api/sb', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ soro: 'maydon_ol_v1', kompaniya_id: kompaniyaId, bolim, filtr }),
+    });
+    const j = await r.json().catch(() => null) as { ok?: boolean; code?: string; error?: string; natija?: unknown } | null;
+    if (!j || j.ok !== true) return { ok: false, code: j?.code ?? (r.status === 501 ? 'FUNKSIYA_YOQ' : 'XATO'), xato: j?.error };
+    const n = j.natija as { ok?: boolean; code?: string } | null;
+    if (!obj(n)) return shakl;
+    if (n.ok !== true) return { ok: false, code: typeof n.code === 'string' ? n.code : 'XATO' };
+    return n as Record<string, unknown>;
+  } catch { return { ok: false, code: 'TARMOQ' }; }
+}
+const xatomi = (x: Record<string, unknown> | MaydonXato): x is MaydonXato => x.ok === false;
+
+/** Ro'yxat bo'limi: `qatorlar` massiv bo'lmasa — SHAKL; qator ichida `soat`/`miqdor` sonlari songa keltiriladi. */
+async function royxat<T>(kompaniyaId: number, bolim: string, filtr: Record<string, unknown>, tozala: (q: Record<string, unknown>) => T | null): Promise<MaydonNatija<{ qatorlar: T[] }>> {
+  const r = await ol(kompaniyaId, bolim, filtr);
+  if (xatomi(r)) return r;
+  if (!massiv(r.qatorlar)) return shakl;
+  return { ok: true, qatorlar: r.qatorlar.filter(obj).map(tozala).filter((x): x is T => x != null) };
+}
+
+export async function brigadalarOl(kompaniyaId: number, p: { obyektId?: number; sana?: string } = {}): Promise<MaydonNatija<{ sana: string | null; brigadalar: MBrigada[]; kadrlar: MKadr[] }>> {
+  const r = await ol(kompaniyaId, 'brigadalar', { obyekt_id: p.obyektId, sana: p.sana });
+  if (xatomi(r)) return r;
+  if (!massiv(r.brigadalar) || !massiv(r.kadrlar)) return shakl;
+  const brigadalar = r.brigadalar.filter(obj).filter((b) => typeof b.id === 'number' && typeof b.nom === 'string')
+    .map((b) => ({ ...(b as unknown as MBrigada), azolar: massiv(b.azolar) ? (b.azolar.filter(obj) as unknown as MBrigada['azolar']) : [] }));
+  const kadrlar = r.kadrlar.filter(obj).filter((k) => typeof k.kadr_id === 'number' && typeof k.ism === 'string') as unknown as MKadr[];
+  return { ok: true, sana: typeof r.sana === 'string' ? r.sana : null, brigadalar, kadrlar };
+}
+
+export const davomatOl = (kompaniyaId: number, obyektId: number, dan: string, gacha: string) =>
+  royxat<MDavomat>(kompaniyaId, 'davomat', { obyekt_id: obyektId, dan, gacha }, (q) => (typeof q.kadr_id === 'number' && son(q.soat) != null
+    ? { ...(q as unknown as MDavomat), soat: son(q.soat)! } : null));
+
+export const prostoyOl = (kompaniyaId: number, obyektId: number, dan: string, gacha: string) =>
+  royxat<MProstoy>(kompaniyaId, 'prostoy', { obyekt_id: obyektId, dan, gacha }, (q) => (typeof q.id === 'number' && son(q.soat) != null
+    ? { ...(q as unknown as MProstoy), soat: son(q.soat)!, odam_soni: son(q.odam_soni) } : null));
+
+export const ishlarOl = (kompaniyaId: number, obyektId: number, qidiruv?: string) =>
+  royxat<MIsh>(kompaniyaId, 'ishlar', { obyekt_id: obyektId, qidiruv: qidiruv || undefined }, (q) => (typeof q.qator_id === 'number' && typeof q.nom === 'string' ? q as unknown as MIsh : null));
+
+export const ishResurslariOl = (kompaniyaId: number, obyektId: number, ishQatorId: number) =>
+  royxat<MResurs>(kompaniyaId, 'ish_resurs', { obyekt_id: obyektId, qator_id: ishQatorId }, (q) => (typeof q.qator_id === 'number' && typeof q.nom === 'string'
+    ? { ...(q as unknown as MResurs), hajm: son(q.hajm) } : null));
+
+export const talabnomalarOl = (kompaniyaId: number, obyektId: number, dan: string, gacha: string) =>
+  royxat<MMaterial>(kompaniyaId, 'material', { obyekt_id: obyektId, dan, gacha }, (q) => (typeof q.id === 'number' && son(q.miqdor) != null
+    ? { ...(q as unknown as MMaterial), miqdor: son(q.miqdor)!, keldi: son(q.keldi) } : null));
+
+export const naryadImzolariOl = (kompaniyaId: number, obyektId: number) =>
+  royxat<MImzo>(kompaniyaId, 'naryad_imzo', { obyekt_id: obyektId }, (q) => (typeof q.naryad_id === 'number' && (q.rol === 'master' || q.rol === 'brigadir') ? q as unknown as MImzo : null));
+
+export type HisobotQisqa = { id: number; sana: string; raqam: string; versiya: number; yaratildi: string };
+export const hisobotlarOl = (kompaniyaId: number, obyektId: number, dan: string, gacha: string) =>
+  royxat<HisobotQisqa>(kompaniyaId, 'hisobotlar', { obyekt_id: obyektId, dan, gacha }, (q) => (typeof q.id === 'number' && typeof q.raqam === 'string' ? q as unknown as HisobotQisqa : null));
+
+export async function hisobotOl(kompaniyaId: number, id: number): Promise<MaydonNatija<{ hisobot: KunlikHisobot }>> {
+  const r = await ol(kompaniyaId, 'hisobot', { id });
+  if (xatomi(r)) return r;
+  const h = r.hisobot;
+  if (!obj(h) || typeof h.raqam !== 'string' || !obj(h.tarkib)) return shakl;
+  const t = h.tarkib;
+  if (!massiv(t.odamlar) || !massiv(t.prostoy) || !massiv(t.material_sorov) || !massiv(t.fakt) || !massiv(t.texnika)) return shakl;
+  return { ok: true, hisobot: h as unknown as KunlikHisobot };
+}
+
+/* ───── Yozish ───── */
+type YozNatija = MaydonNatija<{ id?: number; takror?: boolean; [k: string]: unknown }>;
+async function yoz(amal: string, yuk: Record<string, unknown>): Promise<YozNatija> {
+  try {
+    const r = await yozAmali({ amal, ...yuk, operation_id: (yuk.operation_id as string | undefined) ?? crypto.randomUUID() }) as unknown as Record<string, unknown> | null;
+    if (!obj(r)) return shakl;
+    if (r.ok === true) return r as YozNatija;
+    return { ok: false, code: typeof r.code === 'string' ? r.code : (r.status === 501 ? 'FUNKSIYA_YOQ' : 'XATO'), xato: typeof r.error === 'string' ? r.error : undefined };
+  } catch { return { ok: false, code: 'TARMOQ' }; }
+}
+
+export const brigadaSaqla = (p: { kompaniyaId: number; brigadaId?: number | null; kutilganVersiya?: number | null; nom: string; brigadirKadrId?: number | null; holat?: 'faol' | 'yopilgan'; operationId?: string }) =>
+  yoz('maydon_brigada_saqla_v1', { kompaniya_id: p.kompaniyaId, brigada_id: p.brigadaId ?? null, kutilgan_versiya: p.kutilganVersiya ?? null, nom: p.nom, brigadir_kadr_id: p.brigadirKadrId ?? null, holat: p.holat ?? null, operation_id: p.operationId });
+
+export const brigadaAzo = (p: { kompaniyaId: number; brigadaId: number; kadrId: number; amal: 'qosh' | 'chiqar'; sana: string; operationId?: string }) =>
+  yoz('maydon_brigada_azo_v1', { kompaniya_id: p.kompaniyaId, brigada_id: p.brigadaId, kadr_id: p.kadrId, amal_turi: p.amal, sana: p.sana, operation_id: p.operationId });
+
+export const davomatYoz = (p: { kompaniyaId: number; obyektId: number; sana: string; qatorlar: Array<{ kadr_id: number; soat: number; sabab: KelmaslikSabab | null } | { kadr_id: number; ochir: true }>; operationId?: string }) =>
+  yoz('maydon_davomat_yoz_v1', { kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, sana: p.sana, qatorlar: p.qatorlar, operation_id: p.operationId });
+
+export const prostoyYoz = (p: { kompaniyaId: number; obyektId: number; sana: string; soat: number; sabab: ProstoySabab; javobgar?: Javobgar | null; qatorId?: number | null; brigadaId?: number | null; odamSoni?: number | null; izoh?: string | null; operationId?: string }) =>
+  yoz('maydon_prostoy_yoz_v1', { kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, sana: p.sana, soat: p.soat, sabab: p.sabab, javobgar: p.javobgar ?? null, qator_id: p.qatorId ?? null, brigada_id: p.brigadaId ?? null, odam_soni: p.odamSoni ?? null, izoh: p.izoh ?? null, operation_id: p.operationId });
+
+export const prostoyBekor = (p: { kompaniyaId: number; prostoyId: number; sabab: string; operationId?: string }) =>
+  yoz('maydon_prostoy_bekor_v1', { kompaniya_id: p.kompaniyaId, prostoy_id: p.prostoyId, sabab: p.sabab, operation_id: p.operationId });
+
+export const talabnomaYoz = (p: { kompaniyaId: number; obyektId: number; ishQatorId: number; resursQatorId: number; miqdor: number; kerakSana?: string | null; izoh?: string | null; operationId?: string }) =>
+  yoz('maydon_material_sorov_v1', { kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, ish_qator_id: p.ishQatorId, resurs_qator_id: p.resursQatorId, miqdor: p.miqdor, kerak_sana: p.kerakSana ?? null, izoh: p.izoh ?? null, operation_id: p.operationId });
+
+export const naryadImzola = (p: { kompaniyaId: number; naryadId: number; rol: 'master' | 'brigadir'; izoh?: string | null; operationId?: string }) =>
+  yoz('maydon_naryad_imzo_v1', { kompaniya_id: p.kompaniyaId, naryad_id: p.naryadId, rol: p.rol, izoh: p.izoh ?? null, operation_id: p.operationId });
+
+export const kunlikHisobotYoz = (p: { kompaniyaId: number; obyektId: number; sana: string; bolimlar: HisobotBolimlar; operationId?: string }) =>
+  yoz('maydon_kunlik_hisobot_v1', { kompaniya_id: p.kompaniyaId, obyekt_id: p.obyektId, sana: p.sana, bolimlar: p.bolimlar, operation_id: p.operationId });
+
+/** Server rad kodlari — odam tilida (UI t() orqali). */
+export const KOD_MATNI: Record<string, string> = {
+  FUNKSIYA_YOQ: 'Server hali yangilanmagan: bu yozuv bazada yoqilmagan. Administrator migratsiyani qo‘llagach ishlaydi.',
+  TARMOQ: 'Internet yo‘q — yuborilmadi. Qayta urinib ko‘ring.',
+  SHAKL: 'Server javobi kutilgan shaklda emas.',
+  DOIRA_YOQ: 'Bu obyekt sizga biriktirilmagan.',
+  OBYEKT_BEGONA: 'Obyekt bu kompaniyaga tegishli emas.',
+  SANA_NOTOGRI: 'Sana ruxsat etilgan oraliqda emas (kelajak yoki 62 kundan eski).',
+  SABAB_KERAK: 'Sabab yozilishi kerak.',
+  IZOH_KERAK: '«Boshqa» sabab uchun izoh yozing.',
+  ISH_BEGONA: 'Ish bu obyektning amaldagi smetasida yo‘q.',
+  RESURS_BEGONA: 'Material bu ishning smetadagi materiallari orasida yo‘q.',
+  NARYAD_BAJARILMAGAN: 'Naryad hali bajarilmagan — imzolab bo‘lmaydi.',
+  NOM_BAND: 'Bu nomdagi faol brigada bor.',
+  VERSIYA_ESKI: 'Boshqa odam o‘zgartirgan — sahifani yangilang.',
+  KADR_BEGONA: 'Xodim bu kompaniyada yo‘q.',
+  KEYINGI_AZOLIK_BOR: 'Bu xodimning keyingi sanadan boshlangan a’zoligi bor.',
+  BRIGADA_YOPILGAN: 'Brigada yopilgan.',
+  PERMISSION_DENIED: 'Bu amal uchun huquqingiz yo‘q.',
+};
+export const kodMatni = (code: string | undefined): string => KOD_MATNI[code ?? ''] ?? 'Saqlanmadi. Qayta urinib ko‘ring.';
