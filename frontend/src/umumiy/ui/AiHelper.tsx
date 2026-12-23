@@ -29,7 +29,7 @@ import { haqiqiyVositaApi } from '../../lib/yordamchi/vosita/haqiqiy';
 import { yangiOperationId } from '../../api/supabase';
 import { amalRejim, oynaKaliti, oynaOqi, oynaYoz, olchamlash, surish, suzuvchiRect, telefonmi, yonOlcham, yonSukut, type OynaHolat, type Rejim } from '../../lib/yordamchi/oyna';
 import { sensorliQurilma, useKorinishOlchami } from '../../lib/mobil/korinish-viewport';
-import { adminYolga } from '../../lib/jarvis/sahifa-kontekst';
+import { joriySahifa } from '../../lib/jarvis/sahifa-kontekst';
 import { useJoriySahifaKonteksti, useQobiqKontekstYubor } from '../../lib/jarvis/useSahifaKontekst';
 import { qobiqOynaMi } from '../../qobiq/reestr';
 
@@ -249,7 +249,7 @@ export function AiHelper() {
 
           {tab === 'chat' && <AiOchiqXabar kompaniyaId={joriyId ?? null} />}
           {tab === 'chat' && kasb && <ModelChip profil={kasb.profil} kompaniyaId={joriyId ?? null} ixcham={telefon} />}
-          {tab === 'chat' && <AiChat foydalanuvchiId={uid} kompaniyaId={joriyId ?? null} kasb={kasb} sahifa={yolNaqshi(adminYolga(location.pathname))} generatsiya={companyRef.current.generation} tayyorSavol={tayyor} onOqildi={() => setTayyor(null)} yordamchi={yordamchi} ixcham={telefon} faol={isOpen} onOtish={() => setIsOpen(false)} />}
+          {tab === 'chat' && <AiChat foydalanuvchiId={uid} kompaniyaId={joriyId ?? null} kasb={kasb} sahifa={yolNaqshi(joriySahifa(location.pathname, location.search).yol)} generatsiya={companyRef.current.generation} tayyorSavol={tayyor} onOqildi={() => setTayyor(null)} yordamchi={yordamchi} ixcham={telefon} faol={isOpen} onOtish={() => setIsOpen(false)} />}
           {tab === 'jurnal' && (joriyId ? <AiJurnal kompaniyaId={joriyId} admin={ADMIN_ROLLAR.includes(kasb?.rol ?? '')} /> : <p className="p-4 text-sm text-text-dim">{t('Avval kompaniyani tanlang')}</p>)}
           {tab === 'fikr' && <AiFikrPanel kompaniyaId={joriyId ?? undefined} sahifa={yolNaqshi(location.pathname)} boshlangich={kamMatn} obyektId={ws.scope.objectId ?? null} kamchilikRejim={kamRejim} />}
           {tab === 'sozlama' && <AiShaxsiy kasb={kasb} kuzatuvYoqilgan={kuzatuv.yoqilgan} kuzatuvAlmashtir={kuzatuv.almashtir} />}

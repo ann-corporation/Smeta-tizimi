@@ -12,6 +12,8 @@ import { GrafikPulOqimi } from '../../components/grafik/GrafikPulOqimi';
 import { KalendarReja } from '../../components/kalendar-reja/KalendarReja';
 import { toast } from '../../umumiy/ui/Toast';
 import { t } from '../../i18n/til';
+import { Nega } from '../../components/vizual/Nega';
+import { negaGrafik } from '../../lib/vizual/nega';
 
 /**
  * Ish grafigi (P6) va oylik pul oqimi prognozi (P7) - bitta sahifa, obyekt tanlanadi.
@@ -55,6 +57,7 @@ export default function GrafikSahifa() {
 
   const g = useMemo(() => (m ? grafikHisobla(m) : null), [m]);
   const cf = useMemo(() => (m && g ? cashflowHisobla(m, g) : null), [m, g]);
+  const nega = useMemo(() => (g && !tomon ? negaGrafik(g, obyektId) : null), [g, tomon, obyektId]);
   const sozOb = m?.sozlama.find((s) => s.razdel_id === 0);
 
   const saqla = async (razdelId: number, p: { brigada?: number | null; smenaSoat?: number | null; boshlanishSana?: string | null; kun?: number | null }, tozala = false) => {
@@ -106,6 +109,7 @@ export default function GrafikSahifa() {
                   <div><div className="text-xs text-text-mute">{t('Tugash (reja)')}</div><b>{g.tugashSana ?? '—'}</b></div>
                   <div><div className="text-xs text-text-mute">{t('Mehnat jami')}</div><b>{Math.round(g.jamiChelSoat).toLocaleString('ru-RU')} {t('chel-soat')}</b></div>
                   <div><div className="text-xs text-text-mute">{t('Kechikmoqda')}</div><b className={g.kechikmoqda ? 'text-danger' : ''}>{g.kechikmoqda} {t('ta razdel')}</b></div>
+                  {nega && <div className="sm:col-span-2 lg:col-span-4"><Nega m={nega} /></div>}
                 </div>
 
                 {tahrirlanadigan && (

@@ -624,9 +624,11 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
       return { ...result, ok: response.ok && result.ok !== false };
     } : undefined;
     const t0 = Date.now();
+    /* Suhbat (chat) ichidagi «@Jarvis»: faqat o'qish — yozuv ko'rinishi, harakat taklifi umuman tuzilmaydi. */
+    const rejim = so.faqat_oqish === true ? 'read-only' as const : 'interactive' as const;
     if (so.oqim !== true) {
       const qadamlar: Qadam[] = [];
-      const r = await kasbQuvur(jarvisEnv, k.actor, kid, so, (b, m) => qadamlar.push({ ms: Date.now() - t0, belgi: b, matn: m }), 'interactive', preview, ctx.waitUntil?.bind(ctx));
+      const r = await kasbQuvur(jarvisEnv, k.actor, kid, so, (b, m) => qadamlar.push({ ms: Date.now() - t0, belgi: b, matn: m }), rejim, preview, ctx.waitUntil?.bind(ctx));
       return Response.json({ ...r.body, qadamlar }, { status: r.status, ...JAVOB });
     }
     /* OQIM (NDJSON): har qadam sodir bo'lishi bilan foydalanuvchiga yuboriladi — «hozir nima qilinayapti» jonli ko'rinadi. */
@@ -642,7 +644,7 @@ const yozishIchki = async (ctx: EventContext<Env, string, unknown>): Promise<Res
     const ish = (async () => {
       const qadamlar: Qadam[] = [];
       try {
-        const r = await kasbQuvur(jarvisEnv, k.actor, kid, so, (b, m) => { const q = { ms: Date.now() - t0, belgi: b, matn: m }; qadamlar.push(q); void yoz({ t: 'qadam', ...q }); }, 'interactive', preview, ctx.waitUntil?.bind(ctx), matnOqimi);
+        const r = await kasbQuvur(jarvisEnv, k.actor, kid, so, (b, m) => { const q = { ms: Date.now() - t0, belgi: b, matn: m }; qadamlar.push(q); void yoz({ t: 'qadam', ...q }); }, rejim, preview, ctx.waitUntil?.bind(ctx), matnOqimi);
         await yoz({ t: 'yakun', status: r.status, ...r.body, qadamlar });
       } catch (e) {
         const m = aiXatoMalumoti(e);

@@ -1,0 +1,118 @@
+{
+  "Shu hujjatda nima yetishmaydi?": {
+    "ru": "Чего не хватает в этом документе?",
+    "en": "What is missing in this document?"
+  },
+  "Hozir nima yetishmaydi?": {
+    "ru": "Чего сейчас не хватает?",
+    "en": "What is missing right now?"
+  },
+  "Buni kim imzolashi kerak?": {
+    "ru": "Кто должен это подписать?",
+    "en": "Who has to sign this?"
+  },
+  "Shu oyda nima qoldi?": {
+    "ru": "Что осталось на этот месяц?",
+    "en": "What is left this month?"
+  },
+  "F-2 holati qanday?": {
+    "ru": "Каково состояние КС-2 (Ф-2)?",
+    "en": "What is the F-2 status?"
+  },
+  "Faqat sizga ko‘rinadi": {
+    "ru": "Видно только вам",
+    "en": "Only you can see this"
+  },
+  "Qarayapman…": {
+    "ru": "Смотрю…",
+    "en": "Looking…"
+  },
+  "To‘liq ko‘rish": {
+    "ru": "Открыть полностью",
+    "en": "See in full"
+  },
+  "Butun kompaniya bo‘yicha": {
+    "ru": "По всей компании",
+    "en": "Whole company"
+  },
+  "Tizim hisobidan, token sarflanmadi": {
+    "ru": "Из расчёта системы, токены не потрачены",
+    "en": "From the system’s own figures, no tokens used"
+  },
+  "AI javobi, token limitingizdan olindi": {
+    "ru": "Ответ ИИ, списано из вашего лимита токенов",
+    "en": "AI answer, taken from your token limit"
+  },
+  "Javob bera olmadim: {sabab}": {
+    "ru": "Не смог ответить: {sabab}",
+    "en": "I could not answer: {sabab}"
+  },
+  "AI bo‘sh javob qaytardi. Savolni boshqacha yozib ko‘ring.": {
+    "ru": "ИИ вернул пустой ответ. Попробуйте задать вопрос иначе.",
+    "en": "The AI returned an empty answer. Try wording the question differently."
+  },
+  "Jarvis javobini ochish": {
+    "ru": "Открыть ответ Jarvis",
+    "en": "Open Jarvis’s answer"
+  },
+  "Jarvisdan men ham so‘rayman": {
+    "ru": "Спросить Jarvis и мне",
+    "en": "Ask Jarvis for me too"
+  },
+  "Jarvisdan so‘rash": {
+    "ru": "Спросить Jarvis",
+    "en": "Ask Jarvis"
+  },
+  "Qaysi obyekt haqida": {
+    "ru": "О каком объекте",
+    "en": "Which site"
+  },
+  "Obyektlar ro‘yxati ochilmadi. Butun kompaniya bo‘yicha so‘raladi.": {
+    "ru": "Список объектов не открылся. Вопрос будет по всей компании.",
+    "en": "The site list did not open. The question will cover the whole company."
+  },
+  "Savolingizni hamma ko‘radi, javobni faqat siz.": {
+    "ru": "Ваш вопрос видят все, ответ видите только вы.",
+    "en": "Everyone sees your question, only you see the answer."
+  },
+  "Nega?": {
+    "ru": "Почему?",
+    "en": "Why?"
+  },
+  "Bu ishlar bugungacha rejadagidan kam bajarilgan. Eng orqada: {nom}.": {
+    "ru": "Эти работы на сегодня выполнены меньше, чем по плану. Больше всего отстаёт: {nom}.",
+    "en": "These works are behind the plan as of today. Furthest behind: {nom}."
+  },
+  "Ish bajarilgan, lekin fakt kiritilmagan bo‘lsa ham shunday ko‘rinadi.": {
+    "ru": "Так же выглядит, если работа сделана, но факт не внесён.",
+    "en": "It also looks like this when work is done but not recorded."
+  },
+  "Hamma ish tugagan.": {
+    "ru": "Все работы завершены.",
+    "en": "All work is finished."
+  },
+  "Hali birorta ishga fakt kiritilmagan.": {
+    "ru": "Факт пока не внесён ни по одной работе.",
+    "en": "No work has been recorded yet."
+  },
+  "Eng ko‘p ish shu bo‘limda qolgan: {nom}.": {
+    "ru": "Больше всего работ осталось в разделе: {nom}.",
+    "en": "Most of the remaining work is in: {nom}."
+  },
+  "Ish boshlangan, lekin F-2 akt hali yo‘q.": {
+    "ru": "Работы начаты, но акта Ф-2 ещё нет.",
+    "en": "Work has started, but there is no F-2 act yet."
+  },
+  "Smeta hajmi yo‘q ishlar bor, ular tugaganini aytib bo‘lmaydi.": {
+    "ru": "Есть работы без сметного объёма: завершены ли они, сказать нельзя.",
+    "en": "Some works have no estimated volume, so it is unknown whether they are finished."
+  },
+  "{n} ta ish qoldi": {
+    "ru": "осталось работ: {n}",
+    "en": "{n} works left"
+  },
+  "Jarvis": {
+    "ru": "Jarvis",
+    "en": "Jarvis"
+  }
+}
