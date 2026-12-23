@@ -14,13 +14,9 @@ import { jamla, ptoQarzTekshir, type PtoHujjatTur } from '../../pto-nazorat/shak
 import { qotganHisobla } from '../../pul-va-zarar/qotgan';
 import { qotganShaklmi, zararShaklmi } from '../../pul-va-zarar/shakl';
 import { zararHisobla } from '../../pul-va-zarar/zarar';
-import { juftXaritasi, sinonimXaritasi } from '../../taminot-nazorat/bir-c';
-import { nazoratHisobla, QOIDA } from '../../taminot-nazorat/hisob';
-import { bittaNds, narxBiriktir, type Kuzatuv } from '../../taminot-nazorat/kuzatuv';
-import { narxsizSabablari } from '../../taminot-nazorat/narxsiz-sabab';
-import { realNarxTopuvchi, yopishTahlili } from '../../taminot-nazorat/solishtirma';
-import { davrBoshi } from '../../taminot-nazorat/statistika';
-import { kirimlarOqi, kuzatuvQatorlari, STORNO, stornoIdlar, yopilganQatorlarOqi, type Oqi } from '../../taminot-nazorat/yuklash';
+import { QOIDA } from '../../taminot-nazorat/hisob';
+import { taminotShaklmi, yopishShaklmi } from '../../taminot-nazorat/shakl';
+import type { Oqi } from '../../taminot-nazorat/yuklash';
 import type { NazoratNom } from './intent';
 
 export type NazoratMatn = (uz: string, ru: string, qiymatlar?: Record<string, string | number>) => string;
@@ -143,31 +139,11 @@ async function kechikish(i: Ish): Promise<NazoratJavobi> {
   return j;
 }
 
-/** Arzon yopilgan F-2: sahifadagi bilan bir xil o'qishlar va `yopishTahlili`. Ruxsat yoki o'qish yetmasa - «tekshirib bo'lmadi». */
+/** Arzon yopilgan F-2: sahifa ko'rsatadigan server natijasining o'zi. Ruxsat yoki o'qish yetmasa - «tekshirib bo'lmadi». */
 async function arzonYopilgan(i: Ish): Promise<ArzonHolat> {
-  const { ctx } = i;
-  if (!['narx.read', 'f2.read', 'smeta.read', 'document.read'].every((p) => ctx.ruxsat(p))) return { tur: 'xato' };
-  try {
-    const kuz = await kuzatuvlar(ctx);
-    if (!kuz) return { tur: 'xato' };
-    if (!kuz.length) return { tur: 'narx_yoq' };
-    const om = await ctx.oqi<{ id: number }>({ jadval: 't2_sklad_mustaqil', filtr: `kompaniya_id=eq.${ctx.kompaniyaId}&holat=eq.faol`, ustunlar: 'id', tartib: 'id.asc', limit: 1 });
-    if (!om.ok) return { tur: 'xato' };
-    let lugat: Parameters<typeof sinonimXaritasi>[0] = [];
-    if (om.qatorlar?.[0]) {
-      const l = await i.rpc('t2_ombor_lugat_royxat_v1', { ...kesh(i), p_sklad_id: om.qatorlar[0].id, p_tur: 'material', p_limit: 1000 }).catch(() => null) as { qatorlar?: unknown } | null;
-      if (Array.isArray(l?.qatorlar)) lugat = l.qatorlar as typeof lugat;
-    }
-    const q = await yopilganQatorlarOqi(ctx.oqi, ctx.kompaniyaId);
-    return q.ok ? { tur: 'tayyor', d: yopishTahlili(q.d, realNarxTopuvchi(kuz), sinonimXaritasi(lugat)) } : { tur: 'xato' };
-  } catch { return { tur: 'xato' }; }
-}
-
-async function kuzatuvlar(ctx: NazoratCtx): Promise<Kuzatuv[] | null> {
-  const s = await ctx.oqi<{ id: number; c11_storno_of_id: number | null }>({ jadval: 't2_sklad_harakat', filtr: STORNO(ctx.kompaniyaId), ustunlar: 'id,c11_storno_of_id', tartib: 'id.desc', limit: 5000 });
-  if (!s.ok) return null;
-  const r = await kuzatuvQatorlari(ctx.oqi, ctx.kompaniyaId, stornoIdlar(s.qatorlar!));
-  return r.ok ? r.d : null;
+  if (!['narx.read', 'f2.read', 'smeta.read', 'document.read'].every((p) => i.ctx.ruxsat(p))) return { tur: 'xato' };
+  const d = await i.rpc('t2_kesh_pul_yopilgan_narx_v1', kesh(i)).catch(() => null);
+  return !yopishShaklmi(d) ? { tur: 'xato' } : d.narxBor ? { tur: 'tayyor', d } : { tur: 'narx_yoq' };
 }
 
 const FARQ_RU = { ortiq_sarf: 'Списано сверх нормы', ortiq_olingan: 'Получено сверх сметы', kam_sarf: 'Работа выполнена, материал списан не полностью', faktsiz: 'Материал списан без записанной работы' } as const;
@@ -223,24 +199,10 @@ async function oyKerak(i: Ish): Promise<NazoratJavobi> {
 }
 
 async function taminotNarx(i: Ish): Promise<NazoratJavobi> {
-  const { ctx } = i; const { text: m, kompaniyaId: k } = ctx;
-  const kirim = await kirimlarOqi(ctx.oqi, k);
-  if (!kirim.ok) throw new Nomalum();
-  const narxRuxsat = ctx.ruxsat('narx.read');
-  const kuz = narxRuxsat ? await kuzatuvlar(ctx) : [];
-  if (!kuz) throw new Nomalum();
+  const { text: m } = i.ctx;
   // Sahifaning standart davri: oxirgi 12 oy, butun kompaniya.
-  const dan = davrBoshi(ctx.bugun, '12');
-  const davrda = narxBiriktir(kirim.d, kuz).filter((x) => !dan || x.sana >= dan);
-  const nds = bittaNds(davrda);
-  const n = nazoratHisobla(nds.kirimlar, {}, null);
-  const narxli = narxRuxsat ? n.narxliSoni + nds.chetda : null;
-  let juftlar: Parameters<typeof juftXaritasi>[0] = [];
-  if (narxRuxsat) {
-    const r = await i.rpc('t2_narx_nom_juft_royxat_v1', kesh(i)).catch(() => null) as { juftlar?: unknown } | null;
-    if (Array.isArray(r?.juftlar)) juftlar = r.juftlar as typeof juftlar;
-  }
-  const sabab = narxRuxsat ? narxsizSabablari(davrda.filter((x) => x.narx == null), kuz, juftXaritasi(juftlar)) : null;
+  const n = shakl(await i.rpc('t2_kesh_pul_taminot_v1', { ...kesh(i), p_davr: '12' }), taminotShaklmi);
+  const { narxRuxsat } = n, narxli = narxRuxsat ? n.narxliSoni + n.chetda : null, sabab = narxRuxsat ? n.sabab : null;
   const oshgan = n.taminotchilar.filter((t) => t.trend != null && t.trend >= QOIDA.kuzatuvFoiz).sort((a, b) => (b.trend as number) - (a.trend as number));
   const qimmat = n.taminotchilar.filter((t) => t.xulosa.kod === 'MUNTAZAM_QIMMAT');
   const narxsiz = narxli == null ? null : n.kirimSoni - narxli;

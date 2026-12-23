@@ -7,10 +7,8 @@ import { useQuery } from '@tanstack/react-query';
 import { OGIR_QUERY, OGIR_USTUVOR, OgirXato, ogirRpc } from '../lib/og-ir-rpc-navbat';
 import type { GrafikXom, KechikishXom, MaterialXom, OyXom } from '../lib/nazorat-2/turlar';
 import { oyUlushlari, type OyUlush } from '../lib/nazorat-2/oy';
-import { realNarxTopuvchi, yopishTahlili } from '../lib/taminot-nazorat/solishtirma';
-import { sinonimXaritasi } from '../lib/taminot-nazorat/bir-c';
 import type { ArzonHolat } from '../lib/nazorat-2/material';
-import { f2Izi, narxKuzatuvlari, natijaOl, omborHuquqi, yopilganQatorlar } from './t2-taminot-nazorat';
+import { useYopilganNarx } from './t2-taminot-xulosa';
 import { keshOl, qayta } from './t2-pul-va-zarar';
 import { grafikShaklmi, kechikishShaklmi, materialShaklmi, oyShaklmi } from '../lib/nazorat-2/shakl';
 
@@ -45,21 +43,10 @@ export function useMaterialFarq(k: number | null) {
   return useQuery({ queryKey: ['pul-material-farq-v1', k], enabled: k != null, ...OGIR_QUERY, retry: qayta, queryFn: () => materialFarqOl(k as number) });
 }
 
-/** Arzon yopilgan F-2 qatorlari: Ta'minot nazorati bilan BIR XIL so'rov kalitlari va hisob — raqam ikki sahifada bir xil, ikki marta o'qilmaydi. */
+/** Arzon yopilgan F-2 qatorlari: Ta'minot nazorati bilan BIR XIL server natijasi va so'rov kaliti — raqam ikki sahifada bir xil, ikki marta o'qilmaydi. */
 export function useArzonYopilgan(k: number | null): ArzonHolat {
-  const bor = k != null; const kid = k as number;
-  const kuz = useQuery({ queryKey: ['taminot-nazorat', 'kuzatuv', k], enabled: bor, staleTime: 60_000, queryFn: () => natijaOl(narxKuzatuvlari(kid)) });
-  const huquq = useQuery({ queryKey: ['taminot-nazorat', 'huquq', k], enabled: bor, staleTime: 600_000, queryFn: () => omborHuquqi(kid) });
-  const narxBor = (kuz.data?.qatorlar.length ?? 0) > 0;
-  const iz = useQuery({ queryKey: ['taminot-nazorat', 'f2-iz', k], enabled: bor && narxBor, staleTime: 60_000, queryFn: () => natijaOl(f2Izi(kid)) });
-  const q = useQuery({ queryKey: ['taminot-nazorat', 'f2', k, iz.data], enabled: bor && !!iz.data, staleTime: Infinity, queryFn: () => natijaOl(yopilganQatorlar(kid)) });
-  const xatoBor = !!(kuz.error ?? huquq.error ?? iz.error ?? q.error);
-  return useMemo<ArzonHolat>(() => {
-    if (xatoBor || kuz.data?.ruxsat === false) return { tur: 'xato' };
-    if (kuz.data && !narxBor) return { tur: 'narx_yoq' };
-    if (!kuz.data || !huquq.data || !q.data) return { tur: 'kutilmoqda' };
-    return { tur: 'tayyor', d: yopishTahlili(q.data, realNarxTopuvchi(kuz.data.qatorlar), sinonimXaritasi(huquq.data.lugat)) };
-  }, [xatoBor, narxBor, kuz.data, huquq.data, q.data]);
+  const { data, error } = useYopilganNarx(k, null);
+  return useMemo<ArzonHolat>(() => (error ? { tur: 'xato' } : !data ? { tur: 'kutilmoqda' } : data.narxBor ? { tur: 'tayyor', d: data } : { tur: 'narx_yoq' }), [data, error]);
 }
 
 export function useOyKerak(k: number | null, bugun: string) {

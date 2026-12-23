@@ -105,9 +105,9 @@ describe('nazorat o‘qishlari', () => {
     expect(son(j)).toEqual([4, 1, 1, 2]);
   });
   it('taminot: narx ruxsati yo‘q - narxli/narxsiz soni noma’lum (0 emas)', async () => {
-    const oqi = (async (s: { filtr: string }) => ({ ok: true, jamiServerda: s.filtr.includes('operatsiya=eq.prixod') ? 1 : 0, toliq: true,
-      qatorlar: s.filtr.includes('operatsiya=eq.prixod') ? [{ id: 1, sana: '2026-12-01', operatsiya: 'prixod', nomi: 'Sement', birligi: 't', obyomi: 2, postavshik: 'Sinov', manba: 'qol' }] : [] })) as unknown as Oqi;
-    const j = await nazoratOqi(ctx(() => ({ ok: true }), { oqi }, ['document.read']).c, 'taminot_narx');
+    const javob = { ok: true, narxRuxsat: false, materiallar: [], taminotchilar: [], darajalar: {}, materialSoni: 1, taminotchiSoni: 1, kirimSoni: 1, narxliSoni: 0, tashlangan: 0, chetda: 0, nomalum: 0, taxminiy: 0,
+      ortiqcha: { summa: null, solishtirilgan: 0, kerak: 5 }, jamiSumma: null, sabab: { nomsiz: 0, nomTopilmadi: 0, yozilmagan: 0, sanaUzoq: 0 } };
+    const j = await nazoratOqi(ctx(() => javob, {}, ['document.read']).c, 'taminot_narx');
     expect(son(j)).toEqual([1, null, null, null]);
   });
 });
