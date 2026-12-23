@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Base64
 import android.webkit.CookieManager
+import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.JsResult
 import android.webkit.URLUtil
@@ -109,6 +110,8 @@ import javax.inject.Inject
 val LocalVebOch = staticCompositionLocalOf<(yol: String, nom: String) -> Unit> { { _, _ -> } }
 
 private val ASOS = BuildConfig.API_BASE_URL
+/** Aniq yoki taxminiy joylashuvga ruxsat berilganmi. */
+private fun joyBor(ctx: Context): Boolean = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION).any { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 private val ZAXIRA: List<String> = BuildConfig.API_FALLBACK_URLS.split(",").mapNotNull { it.trim().toHttpUrlOrNull()?.host }
 private fun ozXost(url: String) = QobiqVeb.ozXost(url, ASOS, ZAXIRA)
 
@@ -292,6 +295,11 @@ fun VebSahifaScreen(onBack: () -> Unit, vm: VebSahifaViewModel = hiltViewModel()
         else Intent.createChooser(tanlagich, context.getString(R.string.web_upload_choose)).also { if (kam != null) it.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(kam)) }
         runCatching { tanlashLauncher.launch(intent) }.onFailure { tanlash.callback?.onReceiveValue(null); tanlash.callback = null }
     }
+    val joySorov = remember { mutableStateOf<Pair<String, GeolocationPermissions.Callback>?>(null) }
+    val joyRuxsat = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { natija ->
+        joySorov.value?.let { (origin, cb) -> cb.invoke(origin, natija.values.any { it }, false) }
+        joySorov.value = null
+    }
     val kameraRuxsat = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { berildi ->
         val p = tanlash.params
         if (p != null && tanlash.callback != null) tanlashOch(p, kamera = berildi)
@@ -358,6 +366,15 @@ fun VebSahifaScreen(onBack: () -> Unit, vm: VebSahifaViewModel = hiltViewModel()
                                 w.addJavascriptInterface(QuraiBridge(ctx) { ozSahifa.get() }, "QuraiBridge")
                                 w.setDownloadListener { url, ua, cd, mime, _ -> yuklabOl(ctx, w, url, ua, cd, mime) { begona = it } }
                                 w.webChromeClient = object : WebChromeClient() {
+                                    // «Hozir turgan joyim» (yuk topish, reys): faqat o'z saytimiz va faqat telefon ruxsati bilan; eslab qolinmaydi (retain = false).
+                                    override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback) {
+                                        if (origin == null || !ozXost(origin)) { callback.invoke(origin, false, false); return }
+                                        if (joyBor(ctx)) { callback.invoke(origin, true, false); return }
+                                        joySorov.value?.let { (o, c) -> c.invoke(o, false, false) }
+                                        joySorov.value = origin to callback
+                                        joyRuxsat.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                                    }
+                                    override fun onGeolocationPermissionsHidePrompt() { joySorov.value = null }
                                     override fun onProgressChanged(view: WebView, newProgress: Int) { progress = newProgress }
                                     override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                                         tanlash.callback?.onReceiveValue(null)

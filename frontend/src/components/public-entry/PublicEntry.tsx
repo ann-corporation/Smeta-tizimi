@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, ChevronDown, Globe2, Link2, MessageCircle, Phone, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, Globe2, Link2, MessageCircle, Phone, Truck, X } from 'lucide-react';
 import { useTil } from '../../i18n/til';
 import { TilTanlagich } from '../../i18n/TilTanlagich';
 import { SinovBelgisi } from '../sinov/SinovBelgisi';
@@ -144,6 +144,7 @@ export function PublicEntry({ children, onChooseAuth, screenshots = [], supportP
         <div className="entry-hero-facts">
           <span className="entry-free"><i className="entry-rhomb" aria-hidden="true" />{local(ic.free)}</span>
           <a className="entry-hero-contact" href={`tel:${OWNER_PHONE}`}><Phone size={15} aria-hidden="true" />{PHONE_LABEL}<span>{text(c.contact)}</span></a>
+          <a className="entry-hero-contact" href="/yuk" data-testid="entry-yuk"><Truck size={15} aria-hidden="true" />{t('Haydovchimisiz? Yuk toping')}</a>
         </div>
       </Hero>
 

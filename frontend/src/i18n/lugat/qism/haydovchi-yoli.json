@@ -1,0 +1,570 @@
+{
+  "Pulni yuk egasidan olasiz: QURAI to‘lovni ushlamaydi.": {
+    "ru": "Деньги получаете от владельца груза: QURAI оплату не удерживает.",
+    "en": "The cargo owner pays you directly: QURAI does not hold the money."
+  },
+  "Yuk ortilguncha bekor qilish mumkin, jarima yo‘q. Bekor qilishlar soni hisobingizda qoladi.": {
+    "ru": "Отменить можно до погрузки, штрафа нет. Число отмен остаётся в вашем аккаунте.",
+    "en": "You can cancel before loading, with no penalty. The number of cancellations stays on your account."
+  },
+  "Bu yuk hozir faqat sizga taklif qilingan.": {
+    "ru": "Этот груз сейчас предложен только вам.",
+    "en": "This load is offered only to you right now."
+  },
+  "Liniyadaman": {
+    "ru": "Я на линии",
+    "en": "I am on line"
+  },
+  "Liniyada emasman": {
+    "ru": "Я не на линии",
+    "en": "I am off line"
+  },
+  "Yangi yuk chiqsa, shu ekranga o‘zi keladi. Sahifani ochiq qoldiring.": {
+    "ru": "Новый груз сам появится на этом экране. Оставьте страницу открытой.",
+    "en": "A new load will appear on this screen by itself. Keep the page open."
+  },
+  "Yoqsangiz, yaqin yuk chiqqanda o‘zi ekranga keladi.": {
+    "ru": "Включите — и ближайший груз сам появится на экране.",
+    "en": "Turn it on and a nearby load will appear on the screen by itself."
+  },
+  "Shu hafta": {
+    "ru": "Эта неделя",
+    "en": "This week"
+  },
+  "Oldingi buyurtma to‘ldirildi. Narxni ko‘rib, tasdiqlang.": {
+    "ru": "Прошлый заказ заполнен. Проверьте цену и подтвердите.",
+    "en": "The previous order is filled in. Check the price and confirm."
+  },
+  "Takrorlash": {
+    "ru": "Повторить",
+    "en": "Repeat"
+  },
+  "Mashinangiz bormi? Yuk toping": {
+    "ru": "Есть машина? Найдите груз",
+    "en": "Have a truck? Find a load"
+  },
+  "Kompaniya ham, taklif kodi ham kerak emas.": {
+    "ru": "Не нужны ни компания, ни код приглашения.",
+    "en": "No company and no invite code needed."
+  },
+  "Yukingiz bormi? Mashina chaqiring": {
+    "ru": "Есть груз? Вызовите машину",
+    "en": "Have cargo? Call a truck"
+  },
+  "Haydovchimisiz? Yuk toping": {
+    "ru": "Вы водитель? Найдите груз",
+    "en": "Are you a driver? Find a load"
+  },
+  "Haydovchi bo‘lib kirasiz.": {
+    "ru": "Вы входите как водитель.",
+    "en": "You are signing in as a driver."
+  },
+  "Mashina chaqirish uchun kirasiz.": {
+    "ru": "Вы входите, чтобы вызвать машину.",
+    "en": "You are signing in to call a truck."
+  },
+  "Hisob ochilgach mashinangizni kiritasiz va yuklar ro‘yxati ochiladi. Kompaniya yoki taklif kodi kerak emas.": {
+    "ru": "После создания аккаунта укажете машину, и откроется список грузов. Компания или код приглашения не нужны.",
+    "en": "Once the account is created you enter your truck and the list of loads opens. No company or invite code needed."
+  },
+  "Hisob ochilgach yukni belgilaysiz va haydovchilar ko‘radi.": {
+    "ru": "После создания аккаунта укажете груз, и его увидят водители.",
+    "en": "Once the account is created you describe the cargo and drivers will see it."
+  },
+  "Email yoki Google orqali. Emailingizga kod keladi, parol o‘ylab topish shart emas.": {
+    "ru": "Через email или Google. На почту придёт код, придумывать пароль не нужно.",
+    "en": "By email or Google. A code is sent to your email, no need to invent a password."
+  },
+  "Baho o‘rtachadan chiqariladi. Baho o‘chmaydi, sababi saqlanadi.": {
+    "ru": "Оценка исключается из среднего. Она не удаляется, причина сохраняется.",
+    "en": "The rating is removed from the average. It is not deleted, and the reason is kept."
+  },
+  "Sabab (kamida 5 belgi)": {
+    "ru": "Причина (не менее 5 знаков)",
+    "en": "Reason (at least 5 characters)"
+  },
+  "Bahoni bekor qilish": {
+    "ru": "Аннулировать оценку",
+    "en": "Void the rating"
+  },
+  "Baho bekor qilindi.": {
+    "ru": "Оценка аннулирована.",
+    "en": "The rating was voided."
+  },
+  "Yuk reyslari: past baholar": {
+    "ru": "Грузовые рейсы: низкие оценки",
+    "en": "Cargo trips: low ratings"
+  },
+  "Past baho yo‘q.": {
+    "ru": "Низких оценок нет.",
+    "en": "No low ratings."
+  },
+  "{n} reys": {
+    "ru": "рейсов: {n}",
+    "en": "{n} trips"
+  },
+  "Rahmat! Bahongiz": {
+    "ru": "Спасибо! Ваша оценка",
+    "en": "Thank you! Your rating"
+  },
+  "O‘zgartirish (1 soat ichida)": {
+    "ru": "Изменить (в течение часа)",
+    "en": "Change (within 1 hour)"
+  },
+  "Reysni baholang": {
+    "ru": "Оцените рейс",
+    "en": "Rate the trip"
+  },
+  "Reys bekor qilindi": {
+    "ru": "Рейс отменён",
+    "en": "The trip was cancelled"
+  },
+  "Haydovchini baholang": {
+    "ru": "Оцените водителя",
+    "en": "Rate the driver"
+  },
+  "{n} yulduz": {
+    "ru": "звёзд: {n}",
+    "en": "{n} stars"
+  },
+  "Nima yoqmadi? Bittasini tanlang.": {
+    "ru": "Что не понравилось? Выберите одно.",
+    "en": "What went wrong? Choose one."
+  },
+  "Nima yoqdi? (ixtiyoriy)": {
+    "ru": "Что понравилось? (необязательно)",
+    "en": "What did you like? (optional)"
+  },
+  "Baho qarshi tomonga darrov ko‘rinmaydi: ikkalangiz baholagach yoki 14 kundan keyin ochiladi. Kim yozgani aytilmaydi.": {
+    "ru": "Другая сторона увидит оценку не сразу: она откроется, когда оценят оба, или через 14 дней. Кто поставил, не сообщается.",
+    "en": "The other side does not see the rating at once: it opens when both have rated or after 14 days. Who gave it is not shown."
+  },
+  "Baholash mumkin bo‘lgan reyslar": {
+    "ru": "Рейсы, которые можно оценить",
+    "en": "Trips you can rate"
+  },
+  "Mening bahom": {
+    "ru": "Мой рейтинг",
+    "en": "My rating"
+  },
+  "Mashinangiz qanday?": {
+    "ru": "Какая у вас машина?",
+    "en": "What is your truck?"
+  },
+  "Necha tonna ko‘taradi?": {
+    "ru": "Сколько тонн поднимает?",
+    "en": "How many tonnes does it carry?"
+  },
+  "0 dan 100 tonnagacha yozing.": {
+    "ru": "Укажите от 0 до 100 тонн.",
+    "en": "Enter from 0 to 100 tonnes."
+  },
+  "Ismingizni yozing.": {
+    "ru": "Напишите своё имя.",
+    "en": "Enter your name."
+  },
+  "Telefon raqamingizni yozing.": {
+    "ru": "Напишите номер телефона.",
+    "en": "Enter your phone number."
+  },
+  "Mashina turini tanlang.": {
+    "ru": "Выберите тип машины.",
+    "en": "Choose the truck type."
+  },
+  "Sig‘imni tanlang.": {
+    "ru": "Выберите грузоподъёмность.",
+    "en": "Choose the capacity."
+  },
+  "Davlat raqamini yozing.": {
+    "ru": "Напишите госномер.",
+    "en": "Enter the plate number."
+  },
+  "Kompaniya, taklif kodi yoki hujjat kerak emas. Bir daqiqa — va yuklar ro‘yxati ochiladi.": {
+    "ru": "Компания, код приглашения или документы не нужны. Одна минута — и откроется список грузов.",
+    "en": "No company, invite code or documents needed. One minute and the list of loads opens."
+  },
+  "Yuklarni ko‘rish": {
+    "ru": "Смотреть грузы",
+    "en": "See loads"
+  },
+  "Mashina saqlandi.": {
+    "ru": "Машина сохранена.",
+    "en": "Truck saved."
+  },
+  "Yuk olish uchun mashina va necha tonna ko‘tarishini kiriting.": {
+    "ru": "Чтобы брать грузы, укажите машину и её грузоподъёмность.",
+    "en": "To take loads, enter your truck and how many tonnes it carries."
+  },
+  "sig‘im yo‘q": {
+    "ru": "тоннаж не указан",
+    "en": "no capacity"
+  },
+  "Mashina qo‘shish": {
+    "ru": "Добавить машину",
+    "en": "Add a truck"
+  },
+  "Buyurtma yo‘li": {
+    "ru": "Путь заказа",
+    "en": "Order progress"
+  },
+  "Telefon joylashuvni bermadi. Viloyatni tanlang yoki joy nomini yozing.": {
+    "ru": "Телефон не дал местоположение. Выберите область или напишите название места.",
+    "en": "The phone did not share its location. Choose a region or type a place name."
+  },
+  "Qayerdan yuk qidiramiz?": {
+    "ru": "Откуда искать груз?",
+    "en": "Where should we look for loads?"
+  },
+  "Aniqlanmoqda…": {
+    "ru": "Определяем…",
+    "en": "Locating…"
+  },
+  "Viloyatni tanlang": {
+    "ru": "Выберите область",
+    "en": "Choose a region"
+  },
+  "Shahar, tuman yoki joy nomi": {
+    "ru": "Город, район или название места",
+    "en": "City, district or place name"
+  },
+  "kelishiladi": {
+    "ru": "договорная",
+    "en": "negotiable"
+  },
+  "Narxni siz aytasiz": {
+    "ru": "Цену называете вы",
+    "en": "You name the price"
+  },
+  "Yuklash joyigacha": {
+    "ru": "До места погрузки",
+    "en": "To the pickup point"
+  },
+  "Sizning narxingiz, so‘m": {
+    "ru": "Ваша цена, сум",
+    "en": "Your price, UZS"
+  },
+  "Narx yuborish": {
+    "ru": "Отправить цену",
+    "en": "Send price"
+  },
+  "Olaman": {
+    "ru": "Беру",
+    "en": "I take it"
+  },
+  "Siz aytgan narx": {
+    "ru": "Ваша цена",
+    "en": "Your price"
+  },
+  "Roziman, olaman": {
+    "ru": "Согласен, беру",
+    "en": "Agreed, I take it"
+  },
+  "Taklifni qaytarib olish": {
+    "ru": "Отозвать предложение",
+    "en": "Withdraw the offer"
+  },
+  "Javobi kelganlar": {
+    "ru": "С ответом",
+    "en": "Answered"
+  },
+  "Mashinangizni kiriting": {
+    "ru": "Укажите машину",
+    "en": "Enter your truck"
+  },
+  "Yuk tanlang": {
+    "ru": "Выберите груз",
+    "en": "Choose a load"
+  },
+  "Yetkazing": {
+    "ru": "Доставьте",
+    "en": "Deliver"
+  },
+  "3 qadam": {
+    "ru": "3 шага",
+    "en": "3 steps"
+  },
+  "Oxirgi turgan joyim": {
+    "ru": "Моё последнее место",
+    "en": "My last location"
+  },
+  "Narxingiz yuborildi. Yuk egasi javob bersa, shu yerda ko‘rinadi.": {
+    "ru": "Ваша цена отправлена. Ответ владельца груза появится здесь.",
+    "en": "Your price was sent. The cargo owner's reply will appear here."
+  },
+  "Yuk topish": {
+    "ru": "Найти груз",
+    "en": "Find a load"
+  },
+  "Yangi yuk!": {
+    "ru": "Новый груз!",
+    "en": "New load!"
+  },
+  "Vaqt tugasa, yuk ro‘yxatda qoladi.": {
+    "ru": "Если время выйдет, груз останется в списке.",
+    "en": "If time runs out, the load stays in the list."
+  },
+  "Qancha uzoqdan": {
+    "ru": "На каком расстоянии",
+    "en": "How far away"
+  },
+  "Mashinam turiga mosi": {
+    "ru": "Подходящие моей машине",
+    "en": "Matching my truck"
+  },
+  "Yuklar qidirilmoqda…": {
+    "ru": "Ищем грузы…",
+    "en": "Looking for loads…"
+  },
+  "{n} ta yuk topildi": {
+    "ru": "Найдено грузов: {n}",
+    "en": "{n} loads found"
+  },
+  "Hozircha bu yerda yuk yo‘q": {
+    "ru": "Пока здесь нет грузов",
+    "en": "No loads here yet"
+  },
+  "Uzoqroqdan qidirib ko‘ring yoki boshqa joyni tanlang.": {
+    "ru": "Поищите подальше или выберите другое место.",
+    "en": "Try a wider distance or choose another place."
+  },
+  "Butun O‘zbekistonda mashinangizga mos ochiq yuk topilmadi. Yuqoridagi «Liniyadaman» ni yoqsangiz, yaqin yuk chiqqanda o‘zi ekranga keladi (sahifa ochiq tursa).": {
+    "ru": "По всему Узбекистану нет открытых грузов для вашей машины. Включите «Я на линии» выше, и ближайший груз сам появится на экране (если страница открыта).",
+    "en": "There are no open loads for your truck anywhere in Uzbekistan. Turn on “I am on line” above and a nearby load will appear by itself (while the page is open)."
+  },
+  "Butun O‘zbekistondan qidirish": {
+    "ru": "Искать по всему Узбекистану",
+    "en": "Search all of Uzbekistan"
+  },
+  "Yuk egasi narx yozmagan.": {
+    "ru": "Владелец груза не указал цену.",
+    "en": "The cargo owner has not set a price."
+  },
+  "Yangi narx yuborish": {
+    "ru": "Отправить новую цену",
+    "en": "Send a new price"
+  },
+  "Yuk egasining nomi server yangilangach ko‘rinadi.": {
+    "ru": "Имя владельца груза появится после обновления сервера.",
+    "en": "The cargo owner's name will appear after the server is updated."
+  },
+  "Vaqt taxminiy: o‘rtacha 40 km/soat.": {
+    "ru": "Время примерное: в среднем 40 км/ч.",
+    "en": "Time is approximate: 40 km/h on average."
+  },
+  "Qoidalar: to‘lov, bekor qilish, nima ko‘rinadi": {
+    "ru": "Правила: оплата, отмена, что видно",
+    "en": "Rules: payment, cancelling, what is visible"
+  },
+  "To‘lov: pulni yuk egasi to‘g‘ridan-to‘g‘ri sizga to‘laydi. QURAI pulni ushlamaydi va kafolat bermaydi.": {
+    "ru": "Оплата: владелец груза платит вам напрямую. QURAI деньги не удерживает и гарантий не даёт.",
+    "en": "Payment: the cargo owner pays you directly. QURAI does not hold the money and gives no guarantee."
+  },
+  "Bekor qilish: yuk ortilguncha mumkin, sababini tanlaysiz. Jarima yo‘q, lekin bekor qilishlar soni hisobingizda qoladi. Yuk ortilgach bekor qilib bo‘lmaydi.": {
+    "ru": "Отмена: можно до погрузки, с указанием причины. Штрафа нет, но число отмен остаётся в аккаунте. После погрузки отменить нельзя.",
+    "en": "Cancelling: possible before loading, with a reason. No penalty, but the number of cancellations stays on your account. Not possible after loading."
+  },
+  "Yuk egasi sizda ko‘radi: ism, mashina raqami, turi va sig‘imi, bahongiz. Telefoningiz faqat kelishgandan keyin ko‘rinadi.": {
+    "ru": "Владелец груза видит: имя, номер, тип и тоннаж машины, ваш рейтинг. Телефон виден только после договорённости.",
+    "en": "The cargo owner sees your name, plate, truck type and capacity, and your rating. Your phone is visible only after you agree."
+  },
+  "Baho: reysdan keyin ikki tomon bir-birini 1–5 yulduz bilan baholaydi. Ikkalasi baholaguncha yoki 14 kun o‘tguncha baho hech kimga ko‘rinmaydi.": {
+    "ru": "Оценка: после рейса стороны ставят друг другу 1–5 звёзд. Пока не оценят оба или не пройдёт 14 дней, оценку никто не видит.",
+    "en": "Rating: after the trip both sides give each other 1–5 stars. Nobody sees a rating until both have rated or 14 days have passed."
+  },
+  "Yuk egasi nomi yo‘q": {
+    "ru": "Имя владельца груза не указано",
+    "en": "Cargo owner's name not given"
+  },
+  "Kompaniya tekshirilgan": {
+    "ru": "Компания проверена",
+    "en": "Company verified"
+  },
+  "Kompaniya hali tekshirilmagan": {
+    "ru": "Компания ещё не проверена",
+    "en": "Company not verified yet"
+  },
+  "~{n} soat": {
+    "ru": "~{n} ч",
+    "en": "~{n} h"
+  },
+  "Bu yuk mashinangizga sig‘maydi.": {
+    "ru": "Этот груз не поместится в вашу машину.",
+    "en": "This load does not fit your truck."
+  },
+  "Taklif endi amalda emas.": {
+    "ru": "Предложение уже не действует.",
+    "en": "The offer is no longer valid."
+  },
+  "Profilingiz vaqtincha to‘xtatilgan.": {
+    "ru": "Ваш профиль временно приостановлен.",
+    "en": "Your profile is temporarily suspended."
+  },
+  "Yulduzni tanlang.": {
+    "ru": "Выберите звёзды.",
+    "en": "Choose the stars."
+  },
+  "Sababini tanlang.": {
+    "ru": "Выберите причину.",
+    "en": "Choose a reason."
+  },
+  "Sababini ro‘yxatdan tanlang.": {
+    "ru": "Выберите причину из списка.",
+    "en": "Choose a reason from the list."
+  },
+  "Bu reysni baholab bo‘lgansiz.": {
+    "ru": "Вы уже оценили этот рейс.",
+    "en": "You have already rated this trip."
+  },
+  "Bahoni endi o‘zgartirib bo‘lmaydi.": {
+    "ru": "Оценку уже нельзя изменить.",
+    "en": "The rating can no longer be changed."
+  },
+  "Baholash muddati (14 kun) tugagan.": {
+    "ru": "Срок оценки (14 дней) истёк.",
+    "en": "The rating period (14 days) is over."
+  },
+  "Reysni bekor qilgan tomon baho bermaydi.": {
+    "ru": "Сторона, отменившая рейс, не ставит оценку.",
+    "en": "The side that cancelled the trip cannot rate it."
+  },
+  "O‘z kompaniyangiz reysini baholab bo‘lmaydi.": {
+    "ru": "Нельзя оценить рейс своей компании.",
+    "en": "You cannot rate your own company's trip."
+  },
+  "Baho topilmadi yoki allaqachon bekor qilingan.": {
+    "ru": "Оценка не найдена или уже аннулирована.",
+    "en": "The rating was not found or is already voided."
+  },
+  "Haydovchiman: yuk topish": {
+    "ru": "Я водитель: найти груз",
+    "en": "I am a driver: find a load"
+  },
+  "Mashinangizni kiriting va yaqin yuklarni oling. Kompaniya kerak emas.": {
+    "ru": "Укажите машину и берите ближайшие грузы. Компания не нужна.",
+    "en": "Enter your truck and take nearby loads. No company needed."
+  },
+  "Yuk egasi boshqa narx aytdi": {
+    "ru": "Владелец груза назвал другую цену",
+    "en": "The cargo owner named another price"
+  },
+  "Yuk sizniki": {
+    "ru": "Груз ваш",
+    "en": "The load is yours"
+  },
+  "Yuk egasi rad etdi": {
+    "ru": "Владелец груза отказал",
+    "en": "The cargo owner declined"
+  },
+  "Boshqa haydovchi oldi": {
+    "ru": "Взял другой водитель",
+    "en": "Another driver took it"
+  },
+  "Siz qaytarib oldingiz": {
+    "ru": "Вы отозвали",
+    "en": "You withdrew it"
+  },
+  "Yuk egasi yukni bekor qildi": {
+    "ru": "Владелец отменил груз",
+    "en": "The owner cancelled the load"
+  },
+  "Yuk muddati tugadi": {
+    "ru": "Срок груза истёк",
+    "en": "The load has expired"
+  },
+  "Bank o‘tkazmasi": {
+    "ru": "Банковский перевод",
+    "en": "Bank transfer"
+  },
+  "Naqd yoki bank o‘tkazmasi": {
+    "ru": "Наличные или банковский перевод",
+    "en": "Cash or bank transfer"
+  },
+  "Vaqtida keldi": {
+    "ru": "Приехал вовремя",
+    "en": "Arrived on time"
+  },
+  "Yukni ehtiyot qildi": {
+    "ru": "Бережно вёз груз",
+    "en": "Careful with the cargo"
+  },
+  "Muomalasi yaxshi": {
+    "ru": "Вежливый",
+    "en": "Polite"
+  },
+  "Kech keldi": {
+    "ru": "Опоздал",
+    "en": "Arrived late"
+  },
+  "Yukka zarar yetdi": {
+    "ru": "Груз повреждён",
+    "en": "Cargo was damaged"
+  },
+  "Muomalasi yomon": {
+    "ru": "Грубое общение",
+    "en": "Rude"
+  },
+  "Aloqaga chiqmadi": {
+    "ru": "Не выходил на связь",
+    "en": "Did not answer"
+  },
+  "Kelishuvni buzdi": {
+    "ru": "Нарушил договорённость",
+    "en": "Broke the agreement"
+  },
+  "Tez yukladi": {
+    "ru": "Быстро погрузили",
+    "en": "Loaded quickly"
+  },
+  "Pulni vaqtida berdi": {
+    "ru": "Заплатил вовремя",
+    "en": "Paid on time"
+  },
+  "Uzoq kutdirdi": {
+    "ru": "Долго заставил ждать",
+    "en": "Long waiting"
+  },
+  "Manzil noto‘g‘ri edi": {
+    "ru": "Адрес был неверный",
+    "en": "The address was wrong"
+  },
+  "Yuk aytilganidek emas": {
+    "ru": "Груз не соответствует описанию",
+    "en": "Cargo not as described"
+  },
+  "Pul kechikdi": {
+    "ru": "Оплата задержалась",
+    "en": "Payment was late"
+  },
+  "Mashina topildi": {
+    "ru": "Машина найдена",
+    "en": "Truck found"
+  },
+  "Bortli": {
+    "ru": "Бортовой",
+    "en": "Flatbed with sides"
+  },
+  "Ochiq kuzov": {
+    "ru": "Открытый кузов",
+    "en": "Open body"
+  },
+  "Qum, shag‘al": {
+    "ru": "Песок, щебень",
+    "en": "Sand, gravel"
+  },
+  "Yopiq, brezent": {
+    "ru": "Закрытый, тент",
+    "en": "Closed, tarpaulin"
+  },
+  "Sovutgichli": {
+    "ru": "Рефрижератор",
+    "en": "Refrigerated"
+  },
+  "Boshqa tur": {
+    "ru": "Другой тип",
+    "en": "Other type"
+  },
+  "01 A 123 BC": {
+    "ru": "01 A 123 BC",
+    "en": "01 A 123 BC"
+  }
+}
