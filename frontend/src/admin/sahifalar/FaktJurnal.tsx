@@ -12,6 +12,7 @@ import { FaktBajarilmadiTez, type BajarilmadiQatorInfo } from './FaktBajarilmadi
 import { FaktF2Izoh, FaktStudioBar } from './FaktStudioBar';
 import { FaktAiYordamchi } from './FaktAiYordamchi';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
+import { ObyektF2Qator } from '../../umumiy/ui/ObyektF2Jami';
 import { bosKatKesim, katKesimgaQosh, type KatKesim } from '../../lib/ustamali-summa';
 import { yaxlit2, yigindi2 } from '../../lib/hisob-yadro';
 import { faktSummaF2Narxda } from '../../lib/hisob-yadro/korinish';
@@ -1121,6 +1122,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
       </div>}
       {tiklandi && <FaktQoralamaBanner soni={Object.keys(tiklandi.kiritmalar).length} ziddiyatlar={tiklandi.ziddiyatlar} band={band}
         nomi={(id) => barchaById.get(id)?.nom} onSaqla={() => void saqla()} onBekor={qoralamaBekor} />}
+      {bolimlar.length > 0 && <ObyektF2Qator obyektId={obyektId} versiya={summalar.get(0)?.f2.ustamasiz} />}
       <FaktStudioBar yigindi={yigindi} obyektId={obyektId} kompaniyaId={kompaniyaId} onF2={f2Otish} band={band} jami={summalar.get(0)} />
 
       {bolimlar.length === 0 && ildizIshlari.length === 0

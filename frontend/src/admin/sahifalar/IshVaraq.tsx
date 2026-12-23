@@ -8,6 +8,7 @@ import { tuzatishBoglanishlari } from '../../lib/smeta-anatomiya/tuzatish';
 import { JURNAL_XATO_MATN, bolimSummalari, jurnalQur, kiritmaSoni, qoldiqUlushi, type BolimSumma, type JurnalHolat, type JurnalQator, type JurnalXato, type Kiritma, type SummaKesim, type ZamenaBoglanish } from '../../lib/fakt-jurnal';
 import { ustunJoylash, ustunOqi } from '../../lib/fakt-foiz-grid';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
+import { ObyektF2Jami } from '../../umumiy/ui/ObyektF2Jami';
 import { useUstamaliSumma } from '../../umumiy/ui/useUstamaliSumma';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { FaktQoralamaBanner } from '../../components/fakt/FaktQoralamaBanner';
@@ -446,7 +447,9 @@ export function IshVaraq({ kompaniyaId, obyektId, rows, states, holatniYangila }
     </div>
     <div className="sticky bottom-0 z-20 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-b-[var(--radius-md)] border-t border-border-strong bg-surface px-4 py-2" role="region" aria-label={t('Jami va saqlash')} data-testid="ish-varaq-jami">
       {jami && ([['smeta', t('Smeta')], ['fakt', t('Fakt')], ['f2', t('F2')], ['qoldiq', t('F2 qoldiq')]] as const).map(([kalit, yorliq]) =>
-        <span key={kalit} className="inline-flex items-start gap-1.5"><span className="pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-text-mute">{yorliq}</span><SummaJuft kichik obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={jami[kalit].ustamasiz} katKesim={jami[kalit].kesim} /></span>)}
+        <span key={kalit} className="inline-flex items-start gap-1.5"><span className="pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-text-mute">{yorliq}</span>{kalit === 'f2'
+          ? <ObyektF2Jami kichik obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={jami[kalit].ustamasiz} katKesim={jami[kalit].kesim} />
+          : <SummaJuft kichik obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={jami[kalit].ustamasiz} katKesim={jami[kalit].kesim} />}</span>)}
       {/* Saqlanmagan kiritmalar bilan jami (delta): asosiy qiymat ustamali, ustamasiz yonida (SummaJuft); narxsiz — 0 emas, «narxsiz» */}
       {faktBilan && faktFarq && <span className="inline-flex flex-wrap items-start gap-1.5" data-testid="jami-fakt-saqlanmagan">
         <span className="pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-text-mute">{t('Fakt (saqlanmagan bilan)')}</span>
