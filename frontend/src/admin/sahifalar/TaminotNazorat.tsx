@@ -27,6 +27,7 @@ import { davrBoshi, type Davr } from '../../lib/taminot-nazorat/statistika';
 import { KompaniyaKerak } from '../../umumiy/kontekst/KompaniyaKerak';
 import { useKompaniya } from '../../umumiy/kontekst/KompaniyaKontekst';
 import { Sahifa, Skelet } from '../../umumiy/ui/Sahifa';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 type Bolim = 'material' | 'taminotchi' | 'harakat' | 'yopilgan' | 'narxsiz';
 const BOLIM: [Bolim, string][] = [['material', 'Materiallar'], ['taminotchi', 'Ta’minotchilar'], ['harakat', 'Narx harakati'], ['yopilgan', 'Arzon yopilgan ishlar'], ['narxsiz', 'Narxsiz kirimlar']];
@@ -89,7 +90,7 @@ function Ichki({ kid }: { kid: number }) {
         <Qamrov n={n} sabab={sabab} chetda={davrda.chetda} nomalum={davrda.nomalum} taxminiy={taxminiy} narxRuxsat={kuz.data?.ruxsat ?? true} onNarx={bolim === 'narxsiz' ? undefined : () => tanla('narxsiz')} />
         <div className="flex flex-wrap items-center gap-2">
           <select className="h-[44px] min-w-0 max-w-full rounded-md border border-[var(--border-strong)] px-3 text-[14px]" aria-label={t('Obyekt')} value={obyekt ?? ''} onChange={(e) => { setObyekt(Number(e.target.value) || null); setTanlangan(null); }}>
-            <option value="">{t('Hamma obyektlar')}</option>{obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select>
+            <option value="">{t('Hamma obyektlar')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select>
           {(bolim === 'material' || bolim === 'taminotchi') && <div className="flex flex-wrap gap-1" role="group" aria-label={t('Davr')}>{DAVR.map(([k, nom]) => <button key={k} type="button" aria-pressed={davr === k} className={`fz-btn min-h-[44px] ${davr === k ? 'fz-btn--primary' : ''}`} onClick={() => setDavr(k)}>{t(nom)}</button>)}</div>}
         </div>
         <div className="flex flex-wrap gap-1 border-b border-border" role="group" aria-label={t('Bo‘lim')}>{BOLIM.map(([k, nom]) => <button key={k} type="button" aria-pressed={bolim === k}

@@ -59,6 +59,10 @@ data class PickItem(val label: String, val tag: String?, val value: OmborScope)
 @Composable
 fun PickerDialog(title: String, items: List<PickItem>, onPick: (OmborScope) -> Unit, onDismiss: () -> Unit) {
     var q by remember { mutableStateOf("") }
+    // Objects are listed by Loyiha > Shartnoma with the path under the name; warehouses keep their own tag and stay first.
+    val src = uz.anncorp.smeta.feature.work.rememberHierarchy()
+    val (objectItems, other) = items.partition { it.value is OmborScope.Obyekt }
+    val shown = other + uz.anncorp.smeta.core.data.groupByPath(objectItems, src) { (it.value as OmborScope.Obyekt).id }.flatMap { (path, list) -> list.map { it.copy(tag = it.tag ?: path) } }
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         androidx.compose.material3.Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.padding(16.dp)) {
@@ -68,7 +72,7 @@ fun PickerDialog(title: String, items: List<PickItem>, onPick: (OmborScope) -> U
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 )
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                    items(items.filter { matchesQuery(it.label, q) }, key = { it.value.toString() }) { it ->
+                    items(shown.filter { matchesQuery(it.label, q) || matchesQuery(it.tag.orEmpty(), q) }, key = { it.value.toString() }) { it ->
                         Column(Modifier.fillMaxWidth().clickable { onPick(it.value) }.heightIn(min = TouchTarget).padding(horizontal = 4.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
                             Text(it.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 2)
                             it.tag?.let { t -> Text(t, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary) }

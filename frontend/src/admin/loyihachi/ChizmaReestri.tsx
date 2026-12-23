@@ -342,7 +342,7 @@ export default function ChizmaReestri() {
         <Bolim sarlavha="Loyihachiga javobsiz savollar"><JavobsizSavollar kompaniyaId={kompaniyaId} /></Bolim>
         <div className="flex flex-wrap items-center gap-2">
           <select aria-label={t('Obyekt')} className={inp} value={obyektFiltr} onChange={(e) => setObyektFiltr(e.target.value ? Number(e.target.value) : '')}>
-            <option value="">{t('Barcha obyektlar')}</option>{obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select>
+            <option value="">{t('Barcha obyektlar')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select>
           <div className="inline-flex flex-wrap overflow-hidden rounded border text-xs">{FILTRLAR.map(([k, nom]) => (
             <button key={k} type="button" onClick={() => setFiltr(k)} className={'px-3 py-1.5 ' + (filtr === k ? 'bg-accent/15 text-accent' : '')}>{t(nom)}</button>))}</div>
         </div>

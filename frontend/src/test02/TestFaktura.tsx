@@ -10,6 +10,7 @@ import { t } from '../i18n/til';
 import { FmtN } from '../lib/format';
 import { Sahifa } from '../umumiy/ui/Sahifa';
 import { DiskdanTanlashTugma } from '../hujjat-maydoni/DiskdanTanlash';
+import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
 
 const invoiceRowKeys = new WeakMap<object, string>();
 function invoiceRowKey(row: object) { let key=invoiceRowKeys.get(row); if(!key){key=crypto.randomUUID();invoiceRowKeys.set(row,key);}return key; }
@@ -212,7 +213,7 @@ export default function TestFaktura() {
           <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ color: 'var(--text-dim)' }}>{t('Qaysi obyekt skladiga qabul qilinadi')}:</span>
             <select className="input" style={{ height: 'var(--control-md)', padding: '0 8px', minWidth: 240 }} value={tanlanganObId || ''} onChange={e => setTanlanganObId(Number(e.target.value))}>
-              {obyektlar.map(o => <option key={o.id} value={o.id}>{o.nom}</option>)}
+              <ObyektOptionlari yordamchi obyektlar={obyektlar} />
             </select>
           </label>
           <span style={{ flex: 1 }} />

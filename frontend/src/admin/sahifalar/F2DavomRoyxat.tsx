@@ -9,6 +9,7 @@ import { f2DavomRoyxatOl, type T2F2DavomQator } from '../../api/t2-f2-davom';
 import { t } from '../../i18n/til';
 import { navbatdagilar, tartiblangan } from '../../lib/f2-ketma-ketlik';
 import { kimMatni } from '../../lib/raqam-belgi';
+import { GuruhliTbody } from '../../umumiy/ui/GuruhliTbody';
 
 type Props = {
   kompaniyaId: number | null | undefined;
@@ -106,12 +107,12 @@ export function F2DavomRoyxat({ kompaniyaId, obyektId, onOchish, band, yangilash
               <th className="px-1">{t('F2 №')}</th><th className="px-1">{t('Oy')}</th><th className="px-1">{t('Fayl')}</th>
               <th className="px-1 text-right" title={t('✓ aniq moslangan qatorlar · ◐ taxminiy (tekshirib tasdiqlang) · ✕ mos qator topilmadi · foiz — aniq moslangan qatorlar ulushi')}>{t('Bog‘langan')}</th><th className="px-1">{t('O‘zgardi')}</th><th className="px-1" />
             </tr></thead>
-            <tbody>{guruhlar.map(([oid, g]) => (
+            <tbody><GuruhliTbody joy="f2-davom" ustun={6} kompaniyaId={kompaniyaId} qatorlar={guruhlar} obyektId={(x) => x[0]} qator={([oid, g]) => (
               <Fragment key={oid}>
                 {!korObyekt && <tr><td colSpan={6} className="bg-surface-2 px-1 font-semibold">{g.nom}</td></tr>}
                 {g.q.map(satr)}
               </Fragment>
-            ))}</tbody>
+            )} /></tbody>
           </table>
         </div>
       )}

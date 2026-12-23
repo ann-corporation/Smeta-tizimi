@@ -21,6 +21,8 @@ import {
   materialSora, navbatJami, xaridBekor, xaridKeldi, xaridNavbatOl, xaridOldim, xaridTolandi, zayavkaTasdiq,
   type MenikiQator, type SotibQator, type TasdiqQator, type XaridNavbat, type XaridQator, type YozNatija,
 } from '../../api/t2-xarid';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
+import { GuruhliBandlar } from '../../umumiy/ui/GuruhliTbody';
 
 /**
  * Xarid (egasi 2026-12-13: «Bugalterda ham, oddiy ishchida ham Telegram bor va ikkalasining ishi bitadi — platforma ham shunday sodda bo'lsin»).
@@ -100,17 +102,17 @@ export default function Xarid() {
           </p>
           {n.imkon.tasdiq && n.tasdiqlash.length > 0 && (
             <Bolim nom={t('Tasdiqlash')} soni={n.jami.tasdiqlash}>
-              {n.tasdiqlash.map((z) => <TasdiqKarta key={z.id} z={z} kompaniyaId={kid} band={band} bajar={bajar} />)}
+              <GuruhliBandlar kompaniyaId={kid} bandlar={n.tasdiqlash} obyektId={(z) => z.obyekt_id} band={(z) => <TasdiqKarta key={z.id} z={z} kompaniyaId={kid} band={band} bajar={bajar} />} />
             </Bolim>
           )}
           {n.imkon.xarid && n.sotib_olish.length > 0 && (
             <Bolim nom={t('Sotib olish')} soni={n.jami.sotib_olish}>
-              {n.sotib_olish.map((z) => <SotibKarta key={z.id} z={z} kompaniyaId={kid} band={band} bajar={bajar} />)}
+              <GuruhliBandlar kompaniyaId={kid} bandlar={n.sotib_olish} obyektId={(z) => z.obyekt_id} band={(z) => <SotibKarta key={z.id} z={z} kompaniyaId={kid} band={band} bajar={bajar} />} />
             </Bolim>
           )}
           {n.imkon.qabul && n.kelishi.length > 0 && (
             <Bolim nom={t('Kelishi kutilmoqda')} soni={n.jami.kelishi}>
-              {n.kelishi.map((x) => <KeldiKarta key={x.id} x={x} kompaniyaId={kid} bekorQila={n.imkon.xarid} band={band} bajar={bajar} />)}
+              <GuruhliBandlar kompaniyaId={kid} bandlar={n.kelishi} obyektId={(x) => x.obyekt_id} band={(x) => <KeldiKarta key={x.id} x={x} kompaniyaId={kid} bekorQila={n.imkon.xarid} band={band} bajar={bajar} />} />
             </Bolim>
           )}
           {n.imkon.tolov && n.tolash.length > 0 && (
@@ -121,7 +123,7 @@ export default function Xarid() {
           )}
           {n.meniki.length > 0 && (
             <Bolim nom={t('Mening so‘rovlarim')} soni={n.jami.meniki}>
-              {n.meniki.map((z) => <MenikiKarta key={z.id} z={z} kompaniyaId={kid} />)}
+              <GuruhliBandlar kompaniyaId={kid} bandlar={n.meniki} obyektId={(z) => z.obyekt_id} band={(z) => <MenikiKarta key={z.id} z={z} kompaniyaId={kid} />} />
             </Bolim>
           )}
           {!n.imkon.sorov && !n.imkon.tasdiq && !n.imkon.xarid && !n.imkon.qabul && !n.imkon.tolov && (
@@ -210,7 +212,7 @@ function MaterialForma({ kompaniyaId, usta, band, bajar, onYop }: { kompaniyaId:
       <div className="font-medium">{t('Qanday material kerak?')}</div>
       <select className="fz-input w-full" value={obyekt} onChange={(e) => { setObyekt(e.target.value); setObyektManba(null); }} aria-label={t('Obyekt')}>
         <option value="">{t('Obyektni tanlang')}</option>
-        {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+        <ObyektOptionlari yordamchi obyektlar={obyektlar} />
       </select>
       {obyektManba && <p className="m-0 text-[11px] text-text-mute" data-testid="xarid-obyekt-manba">{obyektManba === 'ish_joyi' ? t('Obyekt: ish joyingizdagi obyekt') : obyektManba === 'oxirgi' ? t('Obyekt: oxirgi so‘rovdagi obyekt') : t('Obyekt: yagona obyekt')} · {t('o‘zgartirish mumkin')}</p>}
       {variantlar.length > 0 && (

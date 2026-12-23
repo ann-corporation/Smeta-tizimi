@@ -23,6 +23,7 @@ import { useSahifaKontekst } from '../../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../../lib/jarvis/sahifa-kontekst';
 import { DiskdanTanlashTugma } from '../../hujjat-maydoni/DiskdanTanlash';
 import { bugunToshkent, bugungiOyToshkent } from '../../lib/aosr-sana';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const kirit = 'w-full rounded-md border border-border bg-surface px-2 py-1 text-[12.5px] text-text outline-none focus:border-accent';
 const yorliq = 'mb-1 block text-[11px] font-medium uppercase tracking-wide text-text-mute';
@@ -228,7 +229,7 @@ function ImportOyna({ kid, obyektlar, onYop, onTayyor }: { kid: number; obyektla
         <label><span className={yorliq}>{t('Obyekt (ixtiyoriy)')}</span>
           <select aria-label={t('Obyekt (ixtiyoriy)')} className={kirit} value={obyektId ?? ''} onChange={(e) => setObyektId(e.target.value ? Number(e.target.value) : null)}>
             <option value="">{t('— biriktirilmasin —')}</option>
-            {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+            <ObyektOptionlari yordamchi obyektlar={obyektlar} />
           </select>
         </label>
       </div>

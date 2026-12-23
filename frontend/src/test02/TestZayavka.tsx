@@ -19,6 +19,8 @@ import { BuyurtmaRoyxati } from '../components/buyurtma/BuyurtmaRoyxati';
 import { useFaolAloqalar } from '../components/buyurtma/aloqalar';
 import { useSahifaKontekst } from '../lib/jarvis/useSahifaKontekst';
 import { sahifaHolati } from '../lib/jarvis/sahifa-kontekst';
+import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
+import { GuruhliTbody } from '../umumiy/ui/GuruhliTbody';
 
 /**
  * Zayavkalar — obyektdan ta'minotga talabnoma (egasi 2026-10-25: Firuza ko'rinishi).
@@ -265,7 +267,7 @@ export default function TestZayavka() {
               {korinadi.length === 0 ? (
                 <OpsBoshQator ustun={9} matn={zayavkalar.length ? t('Filtrga mos zayavka yo‘q.') : t('Hozircha zayavkalar yo‘q.')}
                   izoh={zayavkalar.length ? undefined : t('«Yangi zayavka» tugmasi bilan obyekt uchun material so‘rang.')} />
-              ) : korinadi.map((z) => {
+              ) : <GuruhliTbody joy="zayavka" ustun={9} qatorlar={korinadi} obyektId={(z) => z.obyektId} qator={(z) => {
                 const yetkazildi = z.deliveredQty || 0;
                 const { ulush, qolgan } = zayavkaYetkazish(z);
                 const yosh = kunYoshi(z.createdAt);
@@ -324,7 +326,7 @@ export default function TestZayavka() {
                     </td>
                   </tr>
                 );
-              })}
+              }} />}
             </tbody>
           </table>
         </div>
@@ -347,7 +349,7 @@ export default function TestZayavka() {
         <OpsMaydon nom={t('Obyekt')} majburiy>
           <select value={formObyektId} onChange={(e) => setFormObyektId(e.target.value)}>
             <option value="">{t('— tanlang —')}</option>
-            {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+            <ObyektOptionlari yordamchi obyektlar={obyektlar} />
           </select>
         </OpsMaydon>
         <OpsMaydon nom={t('Material / xizmat nomi')} majburiy>

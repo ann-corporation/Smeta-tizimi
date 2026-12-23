@@ -21,6 +21,7 @@ import { bushQoshimcha, qoshimchaOl, qoshimchaYoz, type KunQoshimcha, type Qoshi
 import { t } from '../../i18n/til';
 import { Bolim } from './tomon-ui';
 import { inp, tugma, tugmaAsosiy } from './tomon-yordam';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 const oldingi = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 const kattaInp = `${inp} mt-1 block min-h-[44px] w-full text-base`;
@@ -119,7 +120,7 @@ export function IshJurnali({ kompaniyaId, kompaniyaNom }: { kompaniyaId: number;
       <div className="grid gap-2 md:grid-cols-4">
         <label className="text-xs text-text-dim md:col-span-2">{t('Obyekt')}
           <select className={kattaInp} value={obyektId ?? ''} onChange={(e) => setObyektId(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">{t('— obyektni tanlang —')}</option>{obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select></label>
+            <option value="">{t('— obyektni tanlang —')}</option><ObyektOptionlari yordamchi obyektlar={obyektlar} /></select></label>
         <label className="text-xs text-text-dim">{t('Kun')}
           <input type="date" className={kattaInp} value={kun} min={dan} max={gacha} onChange={(e) => e.target.value && setKun(e.target.value)} /></label>
       </div>

@@ -38,6 +38,7 @@ import {
 } from '../api/supabase';
 import { toast } from '../umumiy/ui/Toast';
 import { useKompaniya } from './KompaniyaTanlov';
+import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
 
 type QatorHolat = {
   id: number; tur: string; raqam: string | null; nom: string | null;
@@ -225,7 +226,7 @@ export default function TestF2() {
               className="w-full bg-[var(--surface-2)] border border-border rounded-lg
                          px-3 py-2 text-[13px] text-text outline-none focus:border-accent/50">
               {!obyektlar.length && <option value="">— obyekt yo'q —</option>}
-              {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+              <ObyektOptionlari yordamchi obyektlar={obyektlar} />
             </select>
           </div>
           <div className="min-w-[200px] flex-1">

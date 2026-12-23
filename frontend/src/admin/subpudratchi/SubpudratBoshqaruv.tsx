@@ -22,6 +22,7 @@ import { katKesimYigish, type KatKesim } from '../../lib/ustamali-summa';
 import { gcQolgan, ikkiMartaXavfi, marjaJami, marjaQatori } from '../../lib/subpudratchi/hisob';
 import { t } from '../../i18n/til';
 import { AktHolatBelgi, hajmKorsat, oyKorsat, pulKorsat } from './sub-ui';
+import { ObyektOptionlari } from '../../umumiy/ui/ObyektOptionlari';
 
 type DaraxtQator = { id: number; ota_id: number | null; tur: string | null; kod: string | null; nom: string | null; birlik: string | null; hajm: number | null; kat: string | null; tartib: number | null; daraja: number | null };
 const ISH_TURLARI = new Set(['bl', 'mat', 'ob']);
@@ -172,7 +173,7 @@ export default function SubpudratBoshqaruv() {
         <section className="fz-panel flex flex-wrap items-end gap-2" aria-label={t('Obyekt')}>
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Obyekt')}
             <select className="px-2 py-1 text-[13px]" value={oid ?? ''} onChange={(e) => setObyektId(Number(e.target.value))}>
-              {obyektlar.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}</select></label>
+              <ObyektOptionlari yordamchi obyektlar={obyektlar} /></select></label>
           <label className="flex flex-col gap-1 text-[12px] text-text-mute">{t('Subpudratchi')}
             <select className="px-2 py-1 text-[13px]" value={aloqa?.id ?? ''} onChange={(e) => setAloqaId(Number(e.target.value))} disabled={!subAloqalar.length}>
               {subAloqalar.map((a) => <option key={a.id} value={a.id}>{a.qarshi_nom}</option>)}</select></label>
