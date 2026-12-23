@@ -1,0 +1,414 @@
+{
+  "Ikkinchi akkaunt birinchisining telefonini o‘ziniki deb tasdiqladi": {
+    "ru": "Второй аккаунт подтвердил телефон первого как свой",
+    "en": "The second account proved the first one’s phone as its own"
+  },
+  "Bitta tasdiqlangan telefon ikkala akkauntda bo‘lgan": {
+    "ru": "Один подтверждённый телефон был в обоих аккаунтах",
+    "en": "The same verified phone has been on both accounts"
+  },
+  "Profilda bir xil telefon yozilgan": {
+    "ru": "В профилях указан один и тот же телефон",
+    "en": "Both profiles list the same phone"
+  },
+  "Bitta Telegram ikkala akkauntga ulangan": {
+    "ru": "К обоим аккаунтам привязан один Telegram",
+    "en": "The same Telegram is linked to both accounts"
+  },
+  "Email bir xil": {
+    "ru": "Одинаковый email",
+    "en": "Same email"
+  },
+  "Haydovchilik guvohnomasi bir xil": {
+    "ru": "Одно и то же водительское удостоверение",
+    "en": "Same driving licence"
+  },
+  "Mashina davlat raqami bir xil": {
+    "ru": "Один и тот же госномер машины",
+    "en": "Same vehicle plate"
+  },
+  "Bitta telefon qurilmasi va ismi o‘xshash": {
+    "ru": "Одно устройство и похожее имя",
+    "en": "Same device and a similar name"
+  },
+  "Bitta internetdan ro‘yxatdan o‘tgan va ismi o‘xshash": {
+    "ru": "Регистрация из одной сети и похожее имя",
+    "en": "Signed up from the same network with a similar name"
+  },
+  "Reyslar va haydovchi profili": {
+    "ru": "Рейсы и профиль водителя",
+    "en": "Trips and driver profile"
+  },
+  "Baholar": {
+    "ru": "Оценки",
+    "en": "Ratings"
+  },
+  "Bozor e’lonlari": {
+    "ru": "Объявления на рынке",
+    "en": "Marketplace listings"
+  },
+  "Obyekt va loyiha ruxsatlari": {
+    "ru": "Доступы к объектам и проектам",
+    "en": "Site and project access"
+  },
+  "Boshqa yozuvlar": {
+    "ru": "Другие записи",
+    "en": "Other records"
+  },
+  "Asosiy bo‘lib qoladi": {
+    "ru": "Останется основным",
+    "en": "Stays as the main account"
+  },
+  "Asosiyga qo‘shiladi": {
+    "ru": "Будет присоединён к основному",
+    "en": "Will be merged into the main one"
+  },
+  "Ochilgan": {
+    "ru": "Создан",
+    "en": "Created"
+  },
+  "Oxirgi kirish": {
+    "ru": "Последний вход",
+    "en": "Last sign-in"
+  },
+  "Baho": {
+    "ru": "Оценка",
+    "en": "Rating"
+  },
+  "Bu ikki akkaunt ikki xil odamniki deb belgilanadi. Yangi belgi chiqmasa, juftlik qayta ko‘rinmaydi.": {
+    "ru": "Аккаунты будут отмечены как принадлежащие разным людям. Пара появится снова только при новом признаке.",
+    "en": "These accounts will be marked as two different people. The pair returns only if a new sign appears."
+  },
+  "Belgilandi: ikki xil odam": {
+    "ru": "Отмечено: разные люди",
+    "en": "Marked: different people"
+  },
+  "Avval nima ko‘chishini ko‘rsatamiz, hali hech narsa o‘zgarmaydi. Nega bir odam deb hisoblaysiz?": {
+    "ru": "Сначала покажем, что будет перенесено, пока ничего не меняется. Почему вы считаете, что это один человек?",
+    "en": "First we show what will move; nothing changes yet. Why do you think this is one person?"
+  },
+  "Akkauntlar birlashtirildi": {
+    "ru": "Аккаунты объединены",
+    "en": "Accounts merged"
+  },
+  "Bir odam bo‘lishi ehtimoli yuqori": {
+    "ru": "Скорее всего, это один человек",
+    "en": "Very likely one person"
+  },
+  "Bir odam bo‘lishi mumkin": {
+    "ru": "Возможно, это один человек",
+    "en": "Possibly one person"
+  },
+  "Boshqa belgi": {
+    "ru": "Другой признак",
+    "en": "Another sign"
+  },
+  "Qaysi akkaunt asosiy bo‘lib qoladi": {
+    "ru": "Какой аккаунт останется основным",
+    "en": "Which account stays as the main one"
+  },
+  "#{b} akkaunti #{a} ga qo‘shiladi. Hali hech narsa o‘zgarmagan.": {
+    "ru": "Аккаунт #{b} будет присоединён к #{a}. Пока ничего не изменено.",
+    "en": "Account #{b} will be merged into #{a}. Nothing has changed yet."
+  },
+  "Kompaniya a’zoliklari": {
+    "ru": "Участие в компаниях",
+    "en": "Company memberships"
+  },
+  "O‘ziga o‘zi qo‘ygan {n} ta baho hisobdan chiqadi": {
+    "ru": "Оценки самому себе ({n}) перестанут учитываться",
+    "en": "{n} self-given ratings will no longer count"
+  },
+  "{n} ta yozuv ikkinchi akkauntda qoladi (asosiyda shundayi bor)": {
+    "ru": "Записей останется во втором аккаунте: {n} (в основном такие уже есть)",
+    "en": "{n} records stay on the second account (the main one already has them)"
+  },
+  "Birlashtirishni tasdiqlash": {
+    "ru": "Подтвердить объединение",
+    "en": "Confirm merge"
+  },
+  "Bir odam — birlashtirish": {
+    "ru": "Один человек — объединить",
+    "en": "Same person — merge"
+  },
+  "Boshqa odam — belgilash": {
+    "ru": "Разные люди — отметить",
+    "en": "Different people — mark"
+  },
+  "Platforma superadmini akkaunti birlashtirilmaydi.": {
+    "ru": "Аккаунт суперадмина платформы не объединяется.",
+    "en": "A platform superadmin account cannot be merged."
+  },
+  "Akkauntlar yana ajratildi": {
+    "ru": "Аккаунты снова разделены",
+    "en": "Accounts separated again"
+  },
+  "Shubhali juftliklar": {
+    "ru": "Подозрительные пары",
+    "en": "Suspicious pairs"
+  },
+  "Bir odamda ikki akkaunt bo‘lishi mumkin. Tizim hech kimni o‘zi bloklamaydi, qaror sizniki. Bitta telefondan bir necha ishchi kirishi shubha hisoblanmaydi.": {
+    "ru": "Возможно, у одного человека два аккаунта. Система никого не блокирует сама, решение за вами. Вход нескольких рабочих с одного телефона подозрительным не считается.",
+    "en": "One person may have two accounts. The system never blocks anyone by itself; you decide. Several workers signing in from one phone is not suspicious."
+  },
+  "Bu tekshiruv serverda hali yoqilmagan.": {
+    "ru": "Эта проверка на сервере ещё не включена.",
+    "en": "This check is not enabled on the server yet."
+  },
+  "Shubhali juftlik topilmadi": {
+    "ru": "Подозрительных пар нет",
+    "en": "No suspicious pairs"
+  },
+  "Birlashtirilgan akkauntlar": {
+    "ru": "Объединённые аккаунты",
+    "en": "Merged accounts"
+  },
+  "Qaytarish muddati tugagan": {
+    "ru": "Срок отмены истёк",
+    "en": "Undo period has ended"
+  },
+  "Qaytarish muddati tugagan.": {
+    "ru": "Срок отмены истёк.",
+    "en": "Undo period has ended."
+  },
+  "Bu raqam bilan akkaunt bor": {
+    "ru": "С этим номером уже есть аккаунт",
+    "en": "An account with this number already exists"
+  },
+  "Bir odamda bitta akkaunt bo‘ladi, shuning uchun ikkinchisini ochmadik. Avvalgi akkauntingizga telefon va parol, email yoki Google bilan kiring.": {
+    "ru": "У одного человека один аккаунт, поэтому второй мы не открыли. Войдите в прежний: по телефону и паролю, email или через Google.",
+    "en": "One person has one account, so we did not open a second one. Sign in to your earlier account with phone and password, email or Google."
+  },
+  "Bu mening raqamim — kirish": {
+    "ru": "Это мой номер — войти",
+    "en": "This is my number — sign in"
+  },
+  "Boshqa raqam bilan urinish": {
+    "ru": "Попробовать другой номер",
+    "en": "Try another number"
+  },
+  "Avvalgi akkauntga kira olmayapsizmi yoki raqam sizga yaqinda o‘tganmi?": {
+    "ru": "Не получается войти в прежний аккаунт или номер перешёл к вам недавно?",
+    "en": "Can’t get into the earlier account, or got this number recently?"
+  },
+  "Yordamga yozing": {
+    "ru": "Напишите в поддержку",
+    "en": "Contact support"
+  },
+  "Raqam sizniki bo‘lsa, eski akkauntingiz bor. Uni shu akkauntga qo‘shing: baho, tarix va kompaniyalaringiz birga qoladi.": {
+    "ru": "Если номер ваш, у вас есть прежний аккаунт. Присоедините его: оценки, история и компании останутся вместе.",
+    "en": "If the number is yours, you have an earlier account. Add it to this one: ratings, history and companies stay together."
+  },
+  "Bu mening raqamim": {
+    "ru": "Это мой номер",
+    "en": "This is my number"
+  },
+  "Ikki xil akkauntni tanlang.": {
+    "ru": "Выберите два разных аккаунта.",
+    "en": "Choose two different accounts."
+  },
+  "Akkauntlardan biri bloklangan yoki allaqachon birlashtirilgan.": {
+    "ru": "Один из аккаунтов заблокирован или уже объединён.",
+    "en": "One of the accounts is blocked or already merged."
+  },
+  "Bu amal boshqa akkauntlar uchun bajarilgan. Sahifani yangilang.": {
+    "ru": "Это действие уже выполнено для других аккаунтов. Обновите страницу.",
+    "en": "This action was already done for other accounts. Refresh the page."
+  },
+  "Bu imkoniyat serverda hali yoqilmagan": {
+    "ru": "Эта возможность на сервере ещё не включена",
+    "en": "This feature is not enabled on the server yet"
+  },
+  "Bu holatda bu amal mumkin emas.": {
+    "ru": "В этом состоянии действие невозможно.",
+    "en": "This action is not possible in this state."
+  },
+  "Bu amal faqat platforma superadmini uchun.": {
+    "ru": "Это действие доступно только суперадмину платформы.",
+    "en": "Only a platform superadmin can do this."
+  },
+  "Amal identifikatori yo‘q — sahifani yangilang.": {
+    "ru": "Нет идентификатора действия — обновите страницу.",
+    "en": "Missing action id — refresh the page."
+  },
+  "Ikkala akkaunt ham #{k} kompaniyada ro‘yxatda. Rahbar ikkinchi akkauntni u yerdan chiqarsin.": {
+    "ru": "Оба аккаунта числятся в компании #{k}. Руководитель должен убрать оттуда второй аккаунт.",
+    "en": "Both accounts are listed in company #{k}. Its manager should remove the second account."
+  },
+  "Ikkala akkauntda ham ochiq reys bor. Avval bittasi tugasin.": {
+    "ru": "На обоих аккаунтах есть открытый рейс. Сначала завершите один из них.",
+    "en": "Both accounts have an open trip. Finish one of them first."
+  },
+  "Ikkala akkaunt bitta yukka taklif bergan. Bittasi qaytarib olinsin.": {
+    "ru": "Оба аккаунта предложили цену на один груз. Одно предложение нужно отозвать.",
+    "en": "Both accounts made an offer on the same load. Withdraw one of them."
+  },
+  "Haydovchi profillari har xil kompaniyaga tegishli.": {
+    "ru": "Профили водителя относятся к разным компаниям.",
+    "en": "The driver profiles belong to different companies."
+  },
+  "Haydovchilik guvohnomasi raqamlari har xil. Bular ikki odam bo‘lishi mumkin.": {
+    "ru": "Номера водительских удостоверений разные. Возможно, это два человека.",
+    "en": "The driving licence numbers differ. These may be two people."
+  },
+  "Bozor profillari har xil kompaniyaga tegishli.": {
+    "ru": "Профили рынка относятся к разным компаниям.",
+    "en": "The market profiles belong to different companies."
+  },
+  "Ikkala akkaunt bozordagi bitta so‘rovga taklif bergan.": {
+    "ru": "Оба аккаунта ответили на один запрос рынка.",
+    "en": "Both accounts made an offer on the same market request."
+  },
+  "Bitta kompaniyada ikkita xodim kartasi bor. Kadrlar bo‘limi bittasini yopsin.": {
+    "ru": "В одной компании две карточки сотрудника. Отдел кадров должен закрыть одну.",
+    "en": "One company has two employee cards. HR should close one of them."
+  },
+  "Ikkinchi akkauntda ombor uchun javobgarlik ochiq. Avval topshirish akti imzolansin.": {
+    "ru": "На втором аккаунте открыта материальная ответственность за склад. Сначала подпишите акт передачи.",
+    "en": "The second account is still responsible for a warehouse. Sign the handover act first."
+  },
+  "Shaxsiy fayllarda bir xil nomlilari bor: {n} ta. Avval nomi o‘zgartirilsin.": {
+    "ru": "Среди личных файлов есть одинаковые имена: {n}. Сначала переименуйте их.",
+    "en": "Some personal files share the same name: {n}. Rename them first."
+  },
+  "Ikkinchi akkauntda shaxsiy obuna bor.": {
+    "ru": "На втором аккаунте есть личная подписка.",
+    "en": "The second account has a personal subscription."
+  },
+  "Ikkinchi akkauntda obuna limiti ishlatilgan.": {
+    "ru": "На втором аккаунте израсходован лимит подписки.",
+    "en": "The second account has used a subscription limit."
+  },
+  "Ikkinchi akkaunt sinov bonusini olgan yoki kutmoqda.": {
+    "ru": "Второй аккаунт получил или ожидает пробный бонус.",
+    "en": "The second account received or is waiting for the trial bonus."
+  },
+  "Ikkinchi akkauntda do‘st taklif qilish bonusi yozuvi bor.": {
+    "ru": "На втором аккаунте есть записи бонуса за приглашение.",
+    "en": "The second account has invite bonus records."
+  },
+  "Ikkinchi akkauntda yakunlanmagan to‘lov bor.": {
+    "ru": "На втором аккаунте есть незавершённый платёж.",
+    "en": "The second account has an unfinished payment."
+  },
+  "Ikkinchi akkauntning shaxsiy ish joyida token harakati bor.": {
+    "ru": "В личном пространстве второго аккаунта есть движение токенов.",
+    "en": "The second account’s personal workspace has token activity."
+  },
+  "Vazifalar va xizmat takliflari": {
+    "ru": "Задачи и предложения услуг",
+    "en": "Tasks and service offers"
+  },
+  "Xodim kartasi va naryadlar": {
+    "ru": "Карточка сотрудника и наряды",
+    "en": "Employee card and work orders"
+  },
+  "Nazorat ruxsatlari": {
+    "ru": "Доступы к контролю",
+    "en": "Inspection access"
+  },
+  "Shaxsiy fayllar": {
+    "ru": "Личные файлы",
+    "en": "Personal files"
+  },
+  "Mijozlar va sotuv bitimlari": {
+    "ru": "Клиенты и сделки продаж",
+    "en": "Customers and sales deals"
+  },
+  "Kirish usullari va kontaktlar": {
+    "ru": "Способы входа и контакты",
+    "en": "Sign-in methods and contacts"
+  },
+  "Hozir birlashtirib bo‘lmaydi. Avval shular hal qilinsin:": {
+    "ru": "Сейчас объединить нельзя. Сначала решите это:",
+    "en": "These accounts cannot be merged yet. Resolve this first:"
+  },
+  "Pul, token va obuna qo‘shib yuborilmaydi: buni platforma egasi hal qiladi.": {
+    "ru": "Деньги, токены и подписка не складываются: это решает владелец платформы.",
+    "en": "Money, tokens and subscriptions are never added up: the platform owner decides."
+  },
+  "Boshqa to‘siq bor ({n} ta).": {
+    "ru": "Есть другое препятствие ({n}).",
+    "en": "There is another obstacle ({n})."
+  },
+  "Imzolar, hujjat mualliflari va tarix o‘zgarmaydi. Yozishmalar va Jarvis suhbatlari ko‘chmaydi.": {
+    "ru": "Подписи, авторы документов и история не меняются. Переписка и беседы с Jarvis не переносятся.",
+    "en": "Signatures, document authors and history stay unchanged. Chats and Jarvis conversations do not move."
+  },
+  "{s} gacha ko‘chgan yozuvlarni qaytarish mumkin. Orada qilingan yangi ishlar asosiy akkauntda qoladi.": {
+    "ru": "До {s} перенесённые записи можно вернуть. Новое, сделанное за это время, останется на основном аккаунте.",
+    "en": "Moved records can be returned until {s}. Anything new done meanwhile stays on the main account."
+  },
+  "#{b} akkaunti yana alohida bo‘ladi va ko‘chgan yozuvlari qaytadi. Birlashtirishdan keyin qilingan yangi ishlar #{a} da qoladi.": {
+    "ru": "Аккаунт #{b} снова станет отдельным, его записи вернутся. Новое, сделанное после объединения, останется на #{a}.",
+    "en": "Account #{b} becomes separate again and its records return. Anything new done after the merge stays on #{a}."
+  },
+  "Akkauntlar ajratildi. {n} ta yozuv qaytmadi: ular keyin o‘zgargan.": {
+    "ru": "Аккаунты разделены. Не вернулось записей: {n}, они изменились позже.",
+    "en": "Accounts separated. {n} records did not return because they changed later."
+  },
+  "Holat o‘zgardi, birlashtirib bo‘lmaydi. Qaytadan tekshiring.": {
+    "ru": "Ситуация изменилась, объединить нельзя. Проверьте заново.",
+    "en": "The situation changed and the accounts cannot be merged. Check again."
+  },
+  "Ikkala akkauntingiz ham «{k}» kompaniyasida. Rahbaridan ikkinchi akkauntingizni chiqarishni so‘rang.": {
+    "ru": "Оба ваших аккаунта состоят в компании «{k}». Попросите руководителя убрать второй аккаунт.",
+    "en": "Both of your accounts are in “{k}”. Ask its manager to remove the second account."
+  },
+  "Ikkala akkauntingizda ham tugamagan reys bor. Avval bittasini yakunlang.": {
+    "ru": "На обоих ваших аккаунтах есть незавершённый рейс. Сначала завершите один.",
+    "en": "Both of your accounts have an unfinished trip. Finish one first."
+  },
+  "Ikkala akkauntingizdan bitta yukka taklif berilgan. Bittasini qaytarib oling.": {
+    "ru": "С обоих аккаунтов сделано предложение на один груз. Отзовите одно из них.",
+    "en": "Both of your accounts made an offer on the same load. Withdraw one."
+  },
+  "Haydovchi profillaringiz har xil kompaniyaga tegishli. Rahbariyatga murojaat qiling.": {
+    "ru": "Ваши профили водителя относятся к разным компаниям. Обратитесь к администрации.",
+    "en": "Your driver profiles belong to different companies. Contact support."
+  },
+  "Haydovchilik guvohnomasi raqamlari har xil. Xato yozilgan bo‘lsa tuzating, bo‘lmasa rahbariyatga murojaat qiling.": {
+    "ru": "Номера водительских удостоверений разные. Исправьте ошибку или обратитесь к администрации.",
+    "en": "The driving licence numbers differ. Correct the mistake or contact support."
+  },
+  "Bozor profillaringiz har xil kompaniyaga tegishli. Rahbariyatga murojaat qiling.": {
+    "ru": "Ваши профили рынка относятся к разным компаниям. Обратитесь к администрации.",
+    "en": "Your market profiles belong to different companies. Contact support."
+  },
+  "Ikkala akkauntingizdan bozordagi bitta so‘rovga taklif berilgan. Bittasini qaytarib oling.": {
+    "ru": "С обоих аккаунтов сделано предложение на один запрос рынка. Отзовите одно из них.",
+    "en": "Both of your accounts made an offer on the same market request. Withdraw one."
+  },
+  "Bitta kompaniyada ikkita xodim kartangiz bor. Kadrlar bo‘limidan bittasini yopishni so‘rang.": {
+    "ru": "В одной компании у вас две карточки сотрудника. Попросите отдел кадров закрыть одну.",
+    "en": "You have two employee cards in one company. Ask HR to close one."
+  },
+  "Ikkinchi akkauntingiz ombor uchun javobgar. Avval topshirish aktini imzolang.": {
+    "ru": "Ваш второй аккаунт материально отвечает за склад. Сначала подпишите акт передачи.",
+    "en": "Your second account is responsible for a warehouse. Sign the handover act first."
+  },
+  "Shaxsiy fayllaringizda bir xil nomlilari bor. Bittasining nomini o‘zgartiring.": {
+    "ru": "Среди ваших личных файлов есть одинаковые имена. Переименуйте один из них.",
+    "en": "Some of your personal files share the same name. Rename one of them."
+  },
+  "Ikkinchi akkauntingizda obuna, bonus, token yoki to‘lov bor. Ular qo‘shib yuborilmaydi. Rahbariyatga murojaat qiling.": {
+    "ru": "На втором аккаунте есть подписка, бонус, токены или платёж. Они не объединяются. Обратитесь к администрации.",
+    "en": "Your second account has a subscription, bonus, tokens or a payment. These are not merged. Contact support."
+  },
+  "Bu holatni o‘zingiz hal qila olmaysiz. Rahbariyatga murojaat qiling.": {
+    "ru": "Вы не можете решить это сами. Обратитесь к администрации.",
+    "en": "You cannot resolve this yourself. Contact support."
+  },
+  "Hozir birlashtirib bo‘lmaydi. Hech narsa o‘zgarmadi.": {
+    "ru": "Сейчас объединить нельзя. Ничего не изменилось.",
+    "en": "These accounts cannot be merged now. Nothing has changed."
+  },
+  "Hal qilgach, qaytadan urinib ko‘ring.": {
+    "ru": "После этого попробуйте ещё раз.",
+    "en": "Try again once this is resolved."
+  },
+  "Rahbariyatga yozish": {
+    "ru": "Написать администрации",
+    "en": "Contact support"
+  }
+}

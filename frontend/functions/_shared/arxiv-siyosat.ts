@@ -56,6 +56,7 @@ export const ARXIV_SIYOSATLARI: readonly ArxivSiyosat[] = [
   SAQLANADI('t2_arxiv_bolak', 'arxiv manifesti (R2 indeksi)'),
   SAQLANADI('t2_arxiv_siyosat', 'siyosat reyestri'),
   SAQLANADI('t2_ai_ochirgich_jurnal', 'AI o\'chirgich jurnali (kim, qachon, nima uchun o\'chirdi/yoqdi); audit uchun doim saqlanadi, kichik, sovuq arxivga o\'tkazilmaydi; egasi 2026-12-22 tasdiqladi'),
+  SAQLANADI('t2_akkaunt_birlashtirish_jurnal', 'akkauntlarni birlashtirish jurnali (har ko\'chgan qatorning eski/yangi qiymati): qaytarish va audit dalili, kichik, sovuq arxivga o\'tkazilmaydi; egasi 2026-12-23 tasdiqladi'),
   SAQLANADI('t2_arxiv_ish_jurnal', 'arxivlovchi ish jurnali (kichik; 90 kundan keyin o\'zi tozalanadi)'),
 ];
 

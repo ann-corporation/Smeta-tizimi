@@ -27,6 +27,8 @@ type RpcNatija = { ok?: boolean; code?: string; holat?: string; yangi?: boolean;
 const RAD: Record<string, [number, string]> = {
   TOPILMADI: [404, 'So‘rov topilmadi yoki eskirgan. Qaytadan boshlang.'],
   MUDDATI_OTGAN: [410, 'Muddat tugadi. Qaytadan boshlang.'],
+  /* Raqam egaligi botda ISBOTLANGACH keladi: bu odamning boshqa usul bilan ochilgan akkaunti bor. Kimniki va qaysi usul ekani aytilmaydi. */
+  TELEFON_HISOB_BOR: [409, 'Bu raqam bilan akkaunt bor. Ikkinchisini ochmaymiz: o‘sha akkauntga avvalgi usulingiz bilan kiring.'],
   KIRISH_RAD: [403, 'Bu raqam bilan Telegram orqali kirib bo‘lmadi. Boshqa usulni tanlang.'],
   LIMIT: [429, 'Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring.'],
 };
