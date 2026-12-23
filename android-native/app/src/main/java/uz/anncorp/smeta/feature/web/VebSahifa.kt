@@ -166,6 +166,12 @@ class VebSahifaViewModel @Inject constructor(
     suspend fun yangiUrl(joriy: String?): String? = bilet(QobiqVeb.qaytaBiletYol(joriy ?: oxirgiUrl, boshYol(), kompaniyaId, tun, ASOS, ZAXIRA))
 }
 
+/**
+ * Embedded pages on screen now. All of them share ONE cookie jar: moving from one page to the next composes the new page before the old one
+ * is disposed, so the old page must not wipe the cookie the new one has just received (its images and data would then fail with 401).
+ */
+private val ochiqSahifalar = java.util.concurrent.atomic.AtomicInteger(0)
+
 private const val MAX_BLOB = 25L * 1024 * 1024
 /** Sahifa dasturiy `<a download>` bosishida bergan nomni eslab qoladi (blob havolada nom yo'q). */
 private const val HOOK_JS = "(function(){if(window.__qHook)return;window.__qHook=1;var c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){try{if(this.download)window.__qName=this.download}catch(e){}return c.apply(this,arguments)}})()"
@@ -291,15 +297,19 @@ fun VebSahifaScreen(onBack: () -> Unit, vm: VebSahifaViewModel = hiltViewModel()
         if (p != null && tanlash.callback != null) tanlashOch(p, kamera = berildi)
     }
 
-    // Veb sessiya cookie'si faqat shu ekran ochiq turganda yashaydi: chiqishda hammasi tozalanadi.
+    // Veb sessiya cookie'si faqat sayt sahifasi ochiq turganda yashaydi: OXIRGISI yopilganda hammasi tozalanadi.
     DisposableEffect(Unit) {
+        ochiqSahifalar.incrementAndGet()
         onDispose {
+            val oxirgisi = ochiqSahifalar.decrementAndGet() <= 0
             tanlash.callback?.onReceiveValue(null); tanlash.callback = null
             File(context.cacheDir, "webup").deleteRecursively()
-            web?.apply { stopLoading(); clearHistory(); clearCache(true); removeJavascriptInterface("QuraiBridge"); destroy() }
-            CookieManager.getInstance().removeAllCookies(null)
-            CookieManager.getInstance().flush()
-            WebStorage.getInstance().deleteAllData()
+            web?.apply { stopLoading(); clearHistory(); if (oxirgisi) clearCache(true); removeJavascriptInterface("QuraiBridge"); destroy() }
+            if (oxirgisi) {
+                CookieManager.getInstance().removeAllCookies(null)
+                CookieManager.getInstance().flush()
+                WebStorage.getInstance().deleteAllData()
+            }
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { web?.onPause() }

@@ -52,6 +52,7 @@ fun qrHolatNatija(body: JsonObject?, havola: String): QrNatija? {
         amal = amal, sarlavha = sarlavha,
         izoh = body["izoh"].str().bor(), korishIzoh = body["korish_izoh"].str().bor(),
         ozgargan = body["dalil"].obj()?.get("ozgargan").arr().orEmpty().mapNotNull { it.obj()?.get("nom").str().bor() },
+        yoli = qrYoli(body["imzo_yoli"].obj()), davr = h["oy"].str().bor(),
     )
 }
 

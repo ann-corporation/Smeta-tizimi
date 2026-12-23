@@ -203,6 +203,7 @@ object QobiqIlova {
         "m29" to "m29",
         "aosr" to "aosr",
         "dashboard" to "rahbar",
+        "haydovchi" to "haydovchi",   // «Transport» asbobining ikkinchi sahifasi: havoladan ham o'z ekrani ochiladi
         "smeta-studio" to null,
         "solishtiruv" to null,
         "shartnoma-liniya" to null,

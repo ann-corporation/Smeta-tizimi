@@ -2,10 +2,9 @@
 
 package uz.anncorp.qurai.desktop
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -20,14 +19,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
+
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import androidx.compose.ui.layout.ContentScale
+
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,12 +37,13 @@ import uz.anncorp.qurai.ui.components.QLoading
 import uz.anncorp.qurai.ui.components.QNote
 import uz.anncorp.qurai.ui.components.QSelect
 import uz.anncorp.qurai.ui.components.QTone
+import uz.anncorp.qurai.ui.nazorat.FotoKatak
 import uz.anncorp.qurai.ui.theme.Q
-import uz.anncorp.smeta.core.data.DOC_MAX_BYTES
+import uz.anncorp.smeta.core.nazorat.NMatn
 import uz.anncorp.smeta.core.i18n.SiteI18n
 import uz.anncorp.smeta.feature.common.Obj
-import uz.anncorp.smeta.feature.common.docPath
 import uz.anncorp.smeta.feature.foto.FotoRazdel
+import uz.anncorp.smeta.feature.foto.FotoYuklagich
 import uz.anncorp.smeta.feature.foto.fotoGuruhla
 import uz.anncorp.smeta.feature.foto.fotoIzohi
 import uz.anncorp.smeta.feature.foto.fotoPath
@@ -66,6 +66,8 @@ fun FotoScreen(c: Ctx) {
     var razdel by remember(o.id) { mutableStateOf<FotoRazdel?>(null) }
     var rejimSana by remember(o.id) { mutableStateOf(true) }
     val range = oyOraligi(oy)
+    val yuklagich = remember(c.sv) { FotoYuklagich(c.sv.api, ochuvchi = ::rasmOch) }
+    val rasmMatni = remember(lang) { NMatn(nazoratTil()) }
     val data = load(o.id, "${c.tick}|$bump|$oy|${razdel?.razdelId}") {
         c.sv.read("foto:${o.id}:$oy:${razdel?.razdelId}", { c.sv.api.bff(fotoPath(c.place.companyId, o.id, razdel?.razdelId, range?.first, range?.second)) }, ::parseFotoRoyxat)
     }
@@ -94,7 +96,7 @@ fun FotoScreen(c: Ctx) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         g.fotolar.forEach { f ->
                             Column(Modifier.width(156.dp)) {
-                                Thumb(c, f.documentId)
+                                FotoKatak(yuklagich, f.documentId, rasmMatni, Modifier.size(156.dp), tavsif = fotoIzohi(f))
                                 Text((if (rejimSana) (f.razdelNom?.takeIf { it.isNotEmpty() } ?: "—") else f.sana) + " · " + manbaNomi(f.manbaTuri), style = Q.type.labelSmall, color = Q.colors.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 fotoIzohi(f).takeIf { it.isNotEmpty() }?.let { Text(it, style = Q.type.labelSmall, color = Q.colors.textMute, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             }
@@ -106,16 +108,13 @@ fun FotoScreen(c: Ctx) {
     }
 }
 
-/** A thumbnail: the same canonical download as every document (/api/hujjat-ol), decoded lazily; an unreadable file shows an empty frame, never an error page. */
-@Composable
-private fun Thumb(c: Ctx, documentId: Long) {
-    val bmp by produceState<ImageBitmap?>(null, documentId) {
-        value = runCatching {
-            val r = c.sv.api.bffBytes(docPath(documentId), DOC_MAX_BYTES)
-            if (r.ok && r.bytes != null) org.jetbrains.skia.Image.makeFromEncoded(r.bytes!!).toComposeImageBitmap() else null
-        }.getOrNull()
-    }
-    Box(Modifier.size(156.dp).background(Q.colors.surface3, Q.shape.small), contentAlignment = Alignment.Center) {
-        bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-    }
+/** Decodes a photo and scales it so that the longest side is at most [px]: the feed keeps thumbnails, not full camera frames. */
+internal fun rasmOch(bytes: ByteArray, px: Int): ImageBitmap? {
+    val asl = org.jetbrains.skia.Image.makeFromEncoded(bytes)
+    val k = maxOf(asl.width, asl.height) / px.toFloat()
+    if (k <= 1f) return asl.toComposeImageBitmap()
+    val w = maxOf(1, Math.round(asl.width / k)); val h = maxOf(1, Math.round(asl.height / k))
+    val s = org.jetbrains.skia.Surface.makeRasterN32Premul(w, h)
+    s.canvas.drawImageRect(asl, org.jetbrains.skia.Rect.makeWH(asl.width.toFloat(), asl.height.toFloat()), org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()), org.jetbrains.skia.SamplingMode.LINEAR, null, true)
+    return s.makeImageSnapshot().toComposeImageBitmap()
 }

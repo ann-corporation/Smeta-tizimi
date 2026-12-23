@@ -1,0 +1,9 @@
+{
+  "Barcha razdellar": { "ru": "Все разделы", "en": "All sections" },
+  "Oxirgi {n} ta foto ko‘rsatildi, jami {j}. Qolganini oy bo‘yicha tanlang.": { "ru": "Показаны последние {n} фото из {j}. Остальные выберите по месяцу.", "en": "Showing the latest {n} photos of {j}. Pick a month to see the rest." },
+  "Internet yo‘q. Ulanganda qayta urining.": { "ru": "Нет интернета. Повторите, когда появится связь.", "en": "No internet. Try again when you are connected." },
+  "Fotolar ro‘yxati ochilmadi.": { "ru": "Не удалось открыть список фото.", "en": "The photo list could not be opened." },
+  "Yuklanmadi. Qayta urinish uchun bosing": { "ru": "Не загрузилось. Нажмите, чтобы повторить", "en": "Not loaded. Tap to try again" },
+  "Rasm ochilmadi": { "ru": "Фото не открылось", "en": "The photo could not be opened" },
+  "Fakt yozuvi": { "ru": "Запись факта", "en": "Fact entry" }
+}
