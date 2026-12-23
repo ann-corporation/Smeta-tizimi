@@ -16,7 +16,7 @@ kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
-val appVersion = "0.4.0"
+val appVersion = "0.5.0"
 val javafxVersion = "21.0.5"
 val apiBase = (project.findProperty("apiBase") as String?) ?: "https://qurai.uz"
 
@@ -45,6 +45,8 @@ val syncI18n = tasks.register<Sync>("syncI18n") {
     }
 }
 sourceSets { main { java.srcDir(genDir); resources.srcDir(i18nDir) } }
+// Screens that need both :shared (logic) and :ui-common (look) - ui-common has no :shared dependency, so both apps compile this folder.
+kotlin { sourceSets.named("main") { kotlin.srcDir("../nazorat-ui/kotlin") } }
 tasks.named("processResources") { dependsOn(syncI18n) }
 tasks.named("compileKotlin") { dependsOn(genConfig) }
 

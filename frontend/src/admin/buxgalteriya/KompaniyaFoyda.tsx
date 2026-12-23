@@ -110,7 +110,7 @@ export function KompaniyaFoyda({ kid, davr, versiya, onObyektOch }: { kid: numbe
               </tr></thead>
               <tbody>
                 {p.obyektlar.length === 0 && <tr><td colSpan={7} className="px-2 py-4 text-center text-text-mute">{t('Obyekt yo‘q.')}</td></tr>}
-                <GuruhliTbody joy="kompaniya-foyda" ustun={7} qatorlar={p.obyektlar} obyektId={(o) => o.obyekt_id}
+                <GuruhliTbody joy="kompaniya-foyda" kompaniyaId={kid} ustun={7} qatorlar={p.obyektlar} obyektId={(o) => o.obyekt_id}
                   yakun={(qs) => <tr className="border-t border-border font-semibold"><td className={td}>{t('Guruh jami')}</td>{(['daromad', 'boshqa_xarajat', 'mat_a', 'mat_b', 'foyda_A', 'foyda_B'] as const).map((k) => <td key={k} className={`${td} text-right`}><Son v={yigindi2Qatiy(qs.map((o) => o[k]))} /></td>)}</tr>}
                   qator={(o) => (
                   <tr key={o.obyekt_id} className="border-t border-border/50">

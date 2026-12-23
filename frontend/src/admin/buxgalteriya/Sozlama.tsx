@@ -6,6 +6,7 @@ import { SaqlashPaneli } from '../../umumiy/ui/SaqlashPaneli';
 import { yangiOperationId } from '../../api/supabase';
 import { buxDavr, buxDavrBlok, buxHisobSaqla, buxHisobTasdiq, buxMoslikSaqla, buxShablonTanla, buxSozlamaOl, buxXato, type BuxHolat, type BuxHisob, type BuxSozlama } from '../../api/t2-bux-hisob';
 import { Izoh, XatoQator } from './umumiy';
+import { DavrTekshir } from './DavrTekshir';
 import { ddmmyyyy, kirit, td, th, yorliq } from './yordamchi';
 
 const TURLAR: Array<[string, () => string]> = [
@@ -44,15 +45,16 @@ export function Sozlama({ kid, holat, onOzgardi, yozadi, tasdiqlaydi, bolim, ver
   return (
     <div className="space-y-6">
       <XatoQator xato={xato} />
-      {bolim === 'davr' && <DavrYopish kid={kid} holat={holat} onOzgardi={onOzgardi} tasdiqlaydi={tasdiqlaydi} setXato={setXato} soz={soz} />}
+      {bolim === 'davr' && <DavrYopish kid={kid} versiya={versiya} holat={holat} onOzgardi={onOzgardi} tasdiqlaydi={tasdiqlaydi} setXato={setXato} soz={soz} />}
       {bolim === 'qoida' && <Qoidalar kid={kid} holat={holat} onOzgardi={onOzgardi} tasdiqlaydi={tasdiqlaydi} setXato={setXato} soz={soz} />}
       {bolim === 'reja' && <Reja kid={kid} holat={holat} onOzgardi={onOzgardi} yozadi={yozadi} tasdiqlaydi={tasdiqlaydi} setXato={setXato} />}
     </div>
   );
 }
 
-function DavrYopish({ kid, holat, onOzgardi, tasdiqlaydi, setXato, soz }: { kid: number; holat: BuxHolat; onOzgardi: () => void; tasdiqlaydi: boolean; setXato: (x: string | null) => void; soz: BuxSozlama | null }) {
+function DavrYopish({ kid, versiya, holat, onOzgardi, tasdiqlaydi, setXato, soz }: { kid: number; versiya: number; holat: BuxHolat; onOzgardi: () => void; tasdiqlaydi: boolean; setXato: (x: string | null) => void; soz: BuxSozlama | null }) {
   const [og, setOg] = useState<{ oy: string; royxat: Array<{ kod: string; xabar: string }> } | null>(null);
+  const [tanlangan, setTanlangan] = useState(() => oylar()[1]);
   const blokYoq = async (blok: boolean) => {
     const r = await buxDavrBlok(kid, blok, yangiOperationId());
     if (!r.ok) { setXato(buxXato(r)); return; }
@@ -85,12 +87,13 @@ function DavrYopish({ kid, holat, onOzgardi, tasdiqlaydi, setXato, soz }: { kid:
           </div>
         </div>
       )}
+      <DavrTekshir kid={kid} oy={tanlangan} versiya={versiya} />
       <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
         {oylar().map((oy) => {
           const yopiq = holatOy.get(oy) === 'yopiq';
           return (
             <li key={oy} className="flex items-center justify-between rounded-md border border-border/60 px-2 py-1 text-[12.5px]">
-              <span>{oy.slice(0, 7)} {yopiq ? <span className="text-text-mute">· {t('yopiq')}</span> : <span className="text-ok">· {t('ochiq')}</span>}</span>
+              <button type="button" className="min-h-[44px] text-left hover:underline" aria-pressed={tanlangan === oy} aria-label={t('{oy}: nima qolganini ko‘rish', { oy: oy.slice(0, 7) })} onClick={() => setTanlangan(oy)}><b className={tanlangan === oy ? '' : 'font-normal'}>{oy.slice(0, 7)}</b> {yopiq ? <span className="text-text-mute">· {t('yopiq')}</span> : <span className="text-ok">· {t('ochiq')}</span>}</button>
               {tasdiqlaydi && (yopiq
                 ? <button type="button" className="fz-btn" onClick={() => void amal(oy, 'och', false)}><LockOpen size={12} /> {t('Qayta ochish')}</button>
                 : <button type="button" className="fz-btn" onClick={() => void amal(oy, 'yop', false)}><Lock size={12} /> {t('Yopish')}</button>)}

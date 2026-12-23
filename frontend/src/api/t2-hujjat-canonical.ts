@@ -94,10 +94,12 @@ export async function hujjatRoyxatOl(p: {
     err.code = (j && j.code) || ('HTTP_' + r.status);
     throw err;
   }
+  if (!Array.isArray(j.documents)) throw Object.assign(new Error('JAVOB_NOTOGRI'), { code: 'JAVOB_NOTOGRI' });
   return j as DocRegistry;
 }
 
 /** Canonical download URL — reads R2 via Cloudflare with authorization. Drive EMAS. */
+/** `+ '&korish=1'`: rasm ekranda ochiladi (telefon ilovasida ham), yuklab olinmaydi. Rasm bo'lmagan fayl baribir yuklab olinadi (hujjat-ol.ts). */
 export function hujjatYuklabOlishUrl(documentId: number): string {
   return '/api/hujjat-ol?id=' + Number(documentId);
 }

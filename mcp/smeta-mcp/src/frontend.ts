@@ -51,3 +51,6 @@ export { PROGNOZ_MIN_OY, prognozQur } from '../../../frontend/src/lib/narx-dinam
 // AOSR eksporti (aosr amal:eksport): egasining АКТ shabloni (xlsx) — sayt bilan YAGONA manba, baza so'rovisiz.
 export { aosrShablonXlsx, aosrShablonZip } from '../../../frontend/src/lib/aosr-shablon/yoz';
 export { aosrFaylNomi, type AosrKirish } from '../../../frontend/src/lib/aosr-export';
+// Nazorat o'qishlari (nazorat toollari): yordamchi bilan YAGONA hisob.
+export { nazoratOqi, NAZORAT_RUXSAT, type NazoratCtx, type NazoratJavobi } from '../../../frontend/src/lib/jarvis/nazorat/korinishlar';
+export { NAZORAT_NOMLARI, type NazoratNom } from '../../../frontend/src/lib/jarvis/nazorat/intent';

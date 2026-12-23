@@ -22,12 +22,15 @@ export function SuhbatDaraxt<E extends { suhbat: string; kompaniya_id: number | 
   yangi?: { suhbat: string; obyektId: number } | null;
   onYangiYozildi?: () => void;
   aks: ReactNode;
+  /** Qadalganlar: daraxtga kirmaydi, tepada o'z sarlavhasi bilan turadi (bog'lash tugmasi bilan). */
+  qadalgan?: readonly E[];
+  qadalganNom?: string;
 }) {
   const k = useKompaniya();
   const kid = k.globalRejim ? null : (k.joriy?.id ?? null);
   const idlar = useMemo(() => p.elementlar.map((e) => e.suhbat), [p.elementlar]);
-  const { boglar, daraxt, yangila } = useSuhbatBoglari(kid, idlar);
   const [tanlash, setTanlash] = useState<E | null>(null);
+  const { boglar, daraxt, yangila } = useSuhbatBoglari(kid, idlar, tanlash !== null);
   const [ochiq, almashtir] = useOchiqTugunlar(`suhbat:${kid ?? '-'}`);
 
   const { yangi, onYangiYozildi } = p;
@@ -37,8 +40,9 @@ export function SuhbatDaraxt<E extends { suhbat: string; kompaniya_id: number | 
     void bogYoz(kid, yangi.suhbat, { obyekt_id: yangi.obyektId }, 'yaratishda').then((r) => { if (r.ok) yangila(); });
   }, [yangi, kid, onYangiYozildi, yangila]);
 
-  if (!boglar || !daraxt || kid == null) return <>{p.aks}</>;
-  const guruhlar = suhbatDaraxti(p.elementlar, boglar, daraxt, {
+  if (!boglar || kid == null || (boglar.length > 0 && !daraxt)) return <>{p.aks}</>;
+  const qadalgan = p.qadalgan ?? [];
+  const guruhlar = suhbatDaraxti(p.elementlar.filter((e) => !qadalgan.includes(e)), boglar, daraxt ?? { loyihalar: [], shartnomalar: [], obyektlar: [] }, {
     loyiha: (_id, nom) => loyihaNomi(nom), shartnoma: (s) => shartnomaNomi(shartnomaYorligi(s)),
   });
   const bogla = async (e: E, n: Nishon) => {
@@ -46,8 +50,23 @@ export function SuhbatDaraxt<E extends { suhbat: string; kompaniya_id: number | 
     const r = await bogYoz(kid, e.suhbat, n, 'qolda');
     if (r.ok) yangila(); else toast(r.code === 'RUXSAT_YOQ' ? t('Bu suhbatni bog‘lashga ruxsatingiz yo‘q.') : t('Bog‘lab bo‘lmadi.'), 'danger');
   };
+  const satr = (e: E) => (
+    <li className="flex items-center">
+      <div className="min-w-0 flex-1">{p.qator(e)}</div>
+      {(e.kompaniya_id == null || e.kompaniya_id === kid) && (
+        <button type="button" data-testid={`suhbat-bogla-${e.suhbat}`} title={t('Obyektga bog‘lash')} aria-label={t('Obyektga bog‘lash')} onClick={() => setTanlash(e)}
+          className="mr-1 flex h-11 w-9 shrink-0 items-center justify-center rounded-md text-text-mute hover:bg-surface-2"><Link2 size={16} aria-hidden="true" /></button>
+      )}
+    </li>
+  );
   return (
     <>
+      {qadalgan.length > 0 && (
+        <li data-testid="suhbat-guruh-qadalgan">
+          <div className="px-3 pb-1 pt-3 text-[13px] font-semibold text-text-dim">{p.qadalganNom}</div>
+          <ul>{qadalgan.map((e) => <Fragment key={e.suhbat}>{satr(e)}</Fragment>)}</ul>
+        </li>
+      )}
       {guruhlar.map((g) => {
         const yopiq = ochiq[g.kalit] === false;
         const nom = g.bogsiz ? t('Bog‘lanmagan') : g.yol.join(' › ');
@@ -59,20 +78,12 @@ export function SuhbatDaraxt<E extends { suhbat: string; kompaniya_id: number | 
               <span className="shrink-0 text-[13px] tabular-nums text-text-mute">{g.elementlar.length}</span>
             </button>
             {!yopiq && <ul>{g.elementlar.map((e) => (
-              <Fragment key={e.suhbat}>
-                <li className="flex items-center">
-                  <div className="min-w-0 flex-1">{p.qator(e)}</div>
-                  {(e.kompaniya_id == null || e.kompaniya_id === kid) && (
-                    <button type="button" data-testid={`suhbat-bogla-${e.suhbat}`} title={t('Obyektga bog‘lash')} aria-label={t('Obyektga bog‘lash')} onClick={() => setTanlash(e)}
-                      className="mr-1 flex h-11 w-9 shrink-0 items-center justify-center rounded-md text-text-mute hover:bg-surface-2"><Link2 size={16} aria-hidden="true" /></button>
-                  )}
-                </li>
-              </Fragment>
+              <Fragment key={e.suhbat}>{satr(e)}</Fragment>
             ))}</ul>}
           </li>
         );
       })}
-      {tanlash && <NishonTanlagich daraxt={daraxt} bogli={boglar.some((b) => b.suhbat === tanlash.suhbat)} yop={() => setTanlash(null)} tanla={(n) => void bogla(tanlash, n)} />}
+      {tanlash && daraxt && <NishonTanlagich daraxt={daraxt} bogli={boglar.some((b) => b.suhbat === tanlash.suhbat)} yop={() => setTanlash(null)} tanla={(n) => void bogla(tanlash, n)} />}
     </>
   );
 }

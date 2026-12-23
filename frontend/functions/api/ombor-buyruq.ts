@@ -214,6 +214,26 @@ async function narxJuft(env: Env, s: Sess, aid: number, b: Record<string, unknow
   return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
 }
 
+/** Obyektdan obyektga ko'chirish (docs/BUX_1C_DAN_KUCHLI.md): bitta hujjat, chiqim + kirim jufti. Qoldiq, birlik, karantin va yopiq oyni baza tekshiradi. */
+async function kochirish(env: Env, s: Sess, aid: number, b: Record<string, unknown>, amal: 'royxat' | 'yoz' | 'bekor'): Promise<Response> {
+  const kid = butun(b.kompaniya_id); if (!kid) return fail('COMPANY_REQUIRED', 400);
+  const rad = ruxsat(s, kid, amal !== 'royxat'); if (rad) return rad;
+  const asosiy = { p_actor_id: aid, p_kompaniya_id: kid };
+  let r: { status: number; data: Record<string, unknown> | null };
+  if (amal === 'royxat') r = await rpc(env, 't2_sklad_kochirish_royxat_v1', { ...asosiy, p_limit: 50 });
+  else if (amal === 'bekor') {
+    const id = butun(b.kochirish_id); if (!id || typeof b.sabab !== 'string') return fail('INVALID_INPUT', 400);
+    r = await rpc(env, 't2_sklad_kochirish_bekor_v1', { ...asosiy, p_kochirish_id: id, p_sabab: b.sabab.slice(0, 500) });
+  } else {
+    const beruvchi = butun(b.beruvchi_obyekt_id), qabul = butun(b.qabul_obyekt_id);
+    if (!beruvchi || !qabul || typeof b.sabab !== 'string' || typeof b.sana !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.sana)
+      || !Array.isArray(b.qatorlar) || !b.qatorlar.length || b.qatorlar.length > 200) return fail('INVALID_INPUT', 400);
+    if (typeof b.operation_id !== 'string' || !UUID.test(b.operation_id)) return fail('OPERATION_ID_REQUIRED', 400);
+    r = await rpc(env, 't2_sklad_kochirish_yoz_v1', { ...asosiy, p_beruvchi_obyekt_id: beruvchi, p_qabul_obyekt_id: qabul, p_sana: b.sana, p_qatorlar: b.qatorlar, p_sabab: b.sabab.slice(0, 500), p_operation_id: b.operation_id });
+  }
+  return r.status === 404 ? fail('MIGRATSIYA_YOQ', 501) : rpcNatija(r);
+}
+
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const origin = ctx.request.headers.get('Origin');
   if (ctx.request.headers.get('Sec-Fetch-Site') === 'cross-site' || (origin && origin !== new URL(ctx.request.url).origin)) return fail('ORIGIN_INVALID', 403);
@@ -241,6 +261,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   // Narx paketi kompaniya darajasida (ombor tanlanmaydi): har kirimning ombori/kompaniyasi bazada tekshiriladi.
   if (amal === 'narx_paket') return narxPaket(ctx.env, s, aid, b);
   if (amal === 'narx_juft_royxat' || amal === 'narx_juft_yoz') return narxJuft(ctx.env, s, aid, b, amal === 'narx_juft_yoz');
+  if (amal === 'kochirish_royxat' || amal === 'kochirish_yoz' || amal === 'kochirish_bekor') return kochirish(ctx.env, s, aid, b, amal.slice(10) as 'royxat' | 'yoz' | 'bekor');
   const kid = butun(b.kompaniya_id), sid = butun(b.sklad_id);
   if (!kid || !sid) return fail('COMPANY_REQUIRED', 400);
   const yozish = ['yoz', 'tuzat', 'alias', 'tahlil', 'tasdiq', 'narx_qoy', 'lugat_tahrir'].includes(amal);

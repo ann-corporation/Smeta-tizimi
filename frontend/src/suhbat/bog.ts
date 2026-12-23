@@ -24,22 +24,26 @@ export const boglarOl = async (kompaniyaId: number, suhbatlar: string[]): Promis
 export const bogYoz = (kompaniyaId: number, suhbat: string, nishon: Nishon, manba: 'qolda' | 'yaratishda') =>
   post({ amal: 'yoz', kompaniya_id: kompaniyaId, suhbat, loyiha_id: null, shartnoma_id: null, obyekt_id: null, ...nishon, manba });
 
-export function useSuhbatBoglari(kompaniyaId: number | null, idlar: readonly string[]) {
-  const [h, setH] = useState<{ kid: number; boglar: SuhbatBogi[]; daraxt: IyerarxiyaXom } | null>(null);
+/** Og'ir daraxt faqat kerak bo'lganda o'qiladi: kamida bitta bog'lanish bor yoki tanlash oynasi ochiq (`daraxtKerak`). */
+export function useSuhbatBoglari(kompaniyaId: number | null, idlar: readonly string[], daraxtKerak = false) {
+  const [h, setH] = useState<{ kid: number; boglar: SuhbatBogi[] } | null>(null);
+  const [d, setD] = useState<{ kid: number; daraxt: IyerarxiyaXom } | null>(null);
   const [token, setToken] = useState(0);
   const kalit = [...idlar].sort().join(',');
   useEffect(() => {
     if (kompaniyaId == null || !kalit) { setH(null); return; }
     let faol = true;
-    void (async () => {
-      const boglar = await boglarOl(kompaniyaId, kalit.split(',').slice(0, 500));
-      if (!boglar) { if (faol) setH(null); return; }
-      try { const daraxt = await iyerarxiyaXomOl(kompaniyaId); if (faol) setH({ kid: kompaniyaId, boglar, daraxt }); }
-      catch { if (faol) setH(null); }
-    })();
+    void boglarOl(kompaniyaId, kalit.split(',').slice(0, 500)).then((boglar) => { if (faol) setH(boglar ? { kid: kompaniyaId, boglar } : null); });
     return () => { faol = false; };
   }, [kompaniyaId, kalit, token]);
   const joriy = h && h.kid === kompaniyaId ? h : null;
+  const oqish = !!joriy && (daraxtKerak || joriy.boglar.length > 0);
+  useEffect(() => {
+    if (kompaniyaId == null || !oqish) return;
+    let faol = true;
+    iyerarxiyaXomOl(kompaniyaId).then((daraxt) => { if (faol) setD({ kid: kompaniyaId, daraxt }); }, () => { if (faol) setD(null); });
+    return () => { faol = false; };
+  }, [kompaniyaId, oqish, token]);
   const yangila = useCallback(() => setToken((n) => n + 1), []);
-  return { boglar: joriy?.boglar ?? null, daraxt: joriy?.daraxt ?? null, yangila };
+  return { boglar: joriy?.boglar ?? null, daraxt: d && d.kid === kompaniyaId ? d.daraxt : null, yangila };
 }

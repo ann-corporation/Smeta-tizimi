@@ -7,26 +7,18 @@ import { vaqtliOqish } from './vaqtli-fetch';
 import { ogirYuklashKut } from './ogir-sorov-navbat';
 import { OGIR_QUERY, OGIR_TIMEOUT_KOD, OGIR_USTUVOR, OgirXato, ogirRpc, ogirTimeoutmi, ogirXabar } from '../lib/og-ir-rpc-navbat';
 import type { QotganXom, ZararXom } from '../lib/pul-va-zarar/turlar';
+import { qotganShaklmi, zararShaklmi } from '../lib/pul-va-zarar/shakl';
 
-const obyektmi = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const SHAKL = 'Server javobi kutilgan shaklda emas.';
 
 export function qotganTekshir(x: unknown): QotganXom {
-  if (!obyektmi(x) || x.ok !== true) throw new OgirXato(SHAKL, 'SHAKL');
-  for (const [k, r] of [['f2siz', 'top'], ['f3siz', 'top'], ['tolanmagan', 'shartnomalar'], ['material', 'top'], ['avans', 'top']] as const) {
-    const b = x[k];
-    if (!obyektmi(b) || !Array.isArray(b[r])) throw new OgirXato(SHAKL, 'SHAKL');
-  }
-  return x as unknown as QotganXom;
+  if (!qotganShaklmi(x)) throw new OgirXato(SHAKL, 'SHAKL');
+  return x;
 }
 
 export function zararTekshir(x: unknown): ZararXom {
-  if (!obyektmi(x) || x.ok !== true || !Array.isArray(x.obyektlar)) throw new OgirXato(SHAKL, 'SHAKL');
-  for (const o of x.obyektlar) {
-    if (!obyektmi(o) || !obyektmi(o.xarajat) || !obyektmi(o.xarajat.kesim) || !Array.isArray(o.xarajat.yetishmaydi) || !obyektmi(o.foyda)
-      || !Array.isArray(o.oylar) || !obyektmi(o.narx_tasiri) || !Array.isArray(o.narx_tasiri.top)) throw new OgirXato(SHAKL, 'SHAKL');
-  }
-  return x as unknown as ZararXom;
+  if (!zararShaklmi(x)) throw new OgirXato(SHAKL, 'SHAKL');
+  return x;
 }
 
 /** Shu eshikdan «Nazorat 2» ko'rinishlari ham o'qiydi (api/t2-nazorat-2.ts). */

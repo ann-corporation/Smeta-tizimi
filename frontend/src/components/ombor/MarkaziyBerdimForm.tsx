@@ -68,7 +68,7 @@ export function MarkaziyBerdimForm({ kompaniyaId, skladId, skladNomi, obyektlar,
   const m = berdimMiqdor(miqdor);
   const ortiq = m != null && tanlangan != null && Number(m) > tanlangan.qoldiq;
   const tayyor = !!obyektId && tanlangan != null && m != null && !ortiq && /^\d{4}-\d{2}-\d{2}$/.test(sana);
-  const iyerarxiya = useIyerarxiya(kompaniyaId);
+  const iyerarxiya = useIyerarxiya(kompaniyaId, true);
   const obyektOptions = useMemo(() => daraxtObyektlari(daraxtQur(obyektlar, iyerarxiya)).map((o) => ({ value: String(o.id), label: o.nom, guruh: yolMatni(o, iyerarxiya) || undefined })), [obyektlar, iyerarxiya]);
 
   const yubor = async () => {

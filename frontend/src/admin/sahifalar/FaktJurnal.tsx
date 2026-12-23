@@ -12,7 +12,7 @@ import { FaktBajarilmadiTez, type BajarilmadiQatorInfo } from './FaktBajarilmadi
 import { FaktF2Izoh, FaktStudioBar } from './FaktStudioBar';
 import { FaktAiYordamchi } from './FaktAiYordamchi';
 import { SummaJuft } from '../../umumiy/ui/SummaJuft';
-import { ObyektF2Qator } from '../../umumiy/ui/ObyektF2Jami';
+import { BolimF2Jami, ObyektF2Qator } from '../../umumiy/ui/ObyektF2Jami';
 import { bosKatKesim, katKesimgaQosh, type KatKesim } from '../../lib/ustamali-summa';
 import { yaxlit2, yigindi2 } from '../../lib/hisob-yadro';
 import { faktSummaF2Narxda } from '../../lib/hisob-yadro/korinish';
@@ -35,7 +35,7 @@ import { avvalgiBilanF2Qoldiq, avvalgiF2Xaritasi, kochmaganBor, type F2VersiyaKo
 import { t } from '../../i18n/til';
 import { f2Yorliq } from '../../lib/f2-holat-yorliq';
 import { useF2Rejim } from '../../lib/useF2Rejim';
-import { qidiruvKaliti } from '../../i18n/lotin-kirill';
+import { kodTeng, qidiruvKaliti } from '../../i18n/lotin-kirill';
 import { useHotkeys, yordamOch } from '../../lib/hotkeys/useHotkeys';
 import { inputdami, sarlavhaBilan } from '../../lib/hotkeys/core';
 import { HOLAT_FILTRLAR, holatFiltrMos, keyingiMoslik, qoldimOl, qoldimYoz, type HolatFiltr } from '../../lib/fakt-klaviatura';
@@ -396,7 +396,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
   type Bolak = { bolim: JurnalBolim | null; nisbiy: number; yol?: string; ishlar: JurnalIsh[] };
   const korinadiAsos = useMemo((): Bolak[] => {
     const q = qidiruvKaliti(qidiruv.trim());
-    const mos = (x: JurnalQator) => qidiruvKaliti(`${x.kod ?? ''} ${x.nom}`).includes(q);
+    const mos = (x: JurnalQator) => kodTeng(x.kod, qidiruv) || qidiruvKaliti(`${x.kod ?? ''} ${x.nom}`).includes(q);
     // «Fakti yo'q, lekin F2 olingan» (pereraschet → fakt jurnali): tasdiqlangan F2 bor, fakt 0.
     const faktsiz = (x: JurnalQator) => { const h = holatMap.get(x.id); return Number(h?.f2_hajm ?? 0) > 1e-9 && !(Number(h?.fakt_hajm ?? 0) > 1e-9); };
     const hf = (x: JurnalQator) => holatFiltrMos(holatFiltr, x, kiritilganIdlar);
@@ -858,7 +858,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
   const moslar = () => {
     if (!qKalit) return [];
     const out: number[] = [];
-    satrlar.forEach((s, i) => { if (s.tur !== 'bolim' && qidiruvKaliti(`${s.qator.kod ?? ''} ${s.qator.nom}`).includes(qKalit)) out.push(i); });
+    satrlar.forEach((s, i) => { if (s.tur !== 'bolim' && (kodTeng(s.qator.kod, qidiruv) || qidiruvKaliti(`${s.qator.kod ?? ''} ${s.qator.nom}`).includes(qKalit))) out.push(i); });
     return out;
   };
   const birinchiMos = (): number | null => { const m = moslar(); if (m.length) return m[0]; const i = satrlar.findIndex((s) => s.tur !== 'bolim'); return i >= 0 ? i : null; };
@@ -1022,8 +1022,10 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
     </div>;
   };
 
-  const summaQatori = (s: BolimSumma | undefined) => s ? <div className="flex flex-wrap items-start gap-x-5 gap-y-1 text-[11px] text-text-mute" data-testid="bolim-summalar">
-    {([['smeta', t('Smeta')], ['f2', t('F2')], ['fakt', t('Fakt')], ['qoldiq', t('F2 qoldiq')]] as const).map(([k, l]) => <span key={k} className="inline-flex items-start gap-1.5"><span className="pt-0.5 font-semibold uppercase tracking-wide">{l}</span><SummaJuft kichik obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={s[k].ustamasiz} katKesim={s[k].kesim} /></span>)}
+  const summaQatori = (s: BolimSumma | undefined, bolim: number) => s ? <div className="flex flex-wrap items-start gap-x-5 gap-y-1 text-[11px] text-text-mute" data-testid="bolim-summalar">
+    {([['smeta', t('Smeta')], ['f2', t('F2')], ['fakt', t('Fakt')], ['qoldiq', t('F2 qoldiq')]] as const).map(([k, l]) => <span key={k} className="inline-flex items-start gap-1.5"><span className="pt-0.5 font-semibold uppercase tracking-wide">{l}</span>{k === 'f2'
+      ? <BolimF2Jami bolimId={bolim} kichik obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={s[k].ustamasiz} katKesim={s[k].kesim} />
+      : <SummaJuft kichik obyektId={obyektId} kompaniyaId={kompaniyaId} ustamasiz={s[k].ustamasiz} katKesim={s[k].kesim} />}</span>)}
     <FaktF2Izoh f2Narxda={s.faktF2.f2Narxda} />
   </div> : null;
 
@@ -1069,7 +1071,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
           <span className="w-[140px]"><BolimMeter ulush={bk.bolim.ulush} /></span>
         </button>
         <div className="flex flex-wrap items-start gap-2">
-          {summaQatori(summalar.get(bk.bolim.id))}
+          {summaQatori(summalar.get(bk.bolim.id), bk.bolim.id)}
           <button type="button" tabIndex={-1} onClick={() => qamrovBolim(bk.bolim!)} aria-label={t('Qamrov %: {nom}', { nom: bk.bolim.nom })} data-testid={`qamrov-bolim-${bk.bolim.id}`}
             className="rounded border border-accent/40 px-1.5 text-[10px] font-semibold text-accent hover:bg-accent/10">{t('Qamrov %')}</button>
         </div>
@@ -1176,7 +1178,7 @@ export function FaktJurnal({ kompaniyaId, obyektId, objects, rows, states, holat
                   </div>}
                   {!qidiruv && tanlanganBolim && <details className="text-[11px] text-text-mute">
                     <summary className="cursor-pointer py-0.5">{t('Bo‘lim summalari')}</summary>
-                    {summaQatori(summalar.get(tanlanganBolim.id))}
+                    {summaQatori(summalar.get(tanlanganBolim.id), tanlanganBolim.id)}
                   </details>}
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-1.5">

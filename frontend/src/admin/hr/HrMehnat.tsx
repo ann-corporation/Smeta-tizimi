@@ -18,6 +18,7 @@ import type { HseKengaytma as HseKengData } from '../../lib/hse/kengaytma';
 import {
   INSTRUKTAJ_NOMI, INSTRUKTAJ_TURLARI, davrOqiOmbor, davrOyOqi, davrYozOmbor, davrdaMi, guruhlar, type Holat, type InstruktajTuri, type Odam, type Yozuv,
 } from '../../lib/hse/hisob';
+import { hseJurnalManbasi } from '../../lib/imzo/nashr';
 import { HSE_TOKEN_KODI, HSE_TURLARI, hseToliqligi, hseYoz, type HseKirish, type HseTuri } from '../../lib/hse/hujjat';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
@@ -167,7 +168,7 @@ export function HrMehnat({ kid, kompaniyaNom, hr, bolim: bolimBosh }: Props) {
   const yetishmaydi = hseToliqligi(hujjat, kirish());
   const yuklash = async () => {
     const x = hseYoz(hujjat, kirish());
-    const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes: x.bytes, hujjat: HSE_TOKEN_KODI, obyekt: obyektId, sabab: `Охрана труда · ${HUJJAT_NOMI[hujjat]} · ${obyektNomi}` }, () => downloadBlob(x.bytes, x.faylNomi));
+    const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes: x.bytes, hujjat: HSE_TOKEN_KODI, obyekt: obyektId, sabab: `Охрана труда · ${HUJJAT_NOMI[hujjat]} · ${obyektNomi}` }, () => downloadBlob(x.bytes, x.faylNomi, undefined, { turi: hseJurnalManbasi(hujjat, obyektId, dan, gacha, bugun) ? 'hse_jurnal' : undefined, obyektId, manba: hseJurnalManbasi(hujjat, obyektId, dan, gacha, bugun) }));
     if (!r.ok) { toast(r.xabar, 'danger'); return; }
     if (r.xabar) toast(r.xabar, 'ok');
   };

@@ -305,7 +305,7 @@ function PortfelIchi({ kompaniyaId, malumot, tashkilot }: { kompaniyaId: number;
             <th className={`${sarlavha} text-right`}>{t('QQS bilan')}</th><th className={sarlavha}>{t('Amallar')}</th>
           </tr></thead>
           <tbody>
-            <GuruhliTbody joy="f2-portfel" ustun={8} qatorlar={aktlar} obyektId={(a) => a.obyekt_id} qator={(a) => {
+            <GuruhliTbody joy="f2-portfel" kompaniyaId={kompaniyaId} ustun={8} qatorlar={aktlar} obyektId={(a) => a.obyekt_id} qator={(a) => {
               const b = portfelBosqich(a); const bekor = b === 'bekor';
               const p = paketOf(a);
               const tahrir = a.holat === 'qoralama' && (a.lifecycle_status ?? 'draft') === 'draft';

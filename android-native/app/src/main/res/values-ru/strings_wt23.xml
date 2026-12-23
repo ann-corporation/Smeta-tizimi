@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wt23_mod_maydon">Стройплощадка</string>
+    <string name="wt23_mod_maydon_d">Сегодня, план недели, бригады, замечания, журнал</string>
+    <string name="wt23_mod_tabel">Табель</string>
+    <string name="wt23_mod_tabel_d">Кто вышел, кто не вышел</string>
+    <string name="wt23_mod_ishhaqi">Зарплата</string>
+    <string name="wt23_mod_ishhaqi_d">Расчёт и утверждение за месяц</string>
+    <string name="wt23_foto_lenta">Фото объекта</string>
+</resources>

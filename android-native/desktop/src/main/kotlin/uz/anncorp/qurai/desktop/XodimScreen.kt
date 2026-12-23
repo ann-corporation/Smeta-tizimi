@@ -67,7 +67,7 @@ private fun bazaMatn(x: Xodim): String = when {
 }
 
 @Composable
-fun XodimScreen(c: Ctx) {
+fun XodimScreen(c: Ctx, boshla: String = "xodim") {
     val cid = c.place.companyId
     var reload by remember { mutableStateOf(0) }
     val res = load(cid, c.tick to reload) { c.repo.xodimlar(cid) }
@@ -78,7 +78,7 @@ fun XodimScreen(c: Ctx) {
     var band by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val repo = remember(c.sv) { XodimRepository(c.sv.api) }
-    var kadrTab by remember { mutableStateOf("xodim") }
+    var kadrTab by remember(boshla) { mutableStateOf(boshla) }
     Page(T("Xodimlar"), T("Ro'yxat, lavozim va obyektga biriktirish. Maosh bazasi serverdan; tabel, KPI va ish haqi — yonidagi bo'limlarda.")) {
         val lang = I18n.lang
         QTabs(listOf("xodim") + KADR_BOLIMLAR.map { it.first }, kadrTab, { k -> SiteI18n.t(if (k == "xodim") "Xodimlar" else KADR_BOLIMLAR.first { it.first == k }.second, lang) }, { kadrTab = it })

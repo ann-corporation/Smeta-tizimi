@@ -1,22 +1,23 @@
 /** Kompaniya daraxti manbasi (loyiha › shartnoma › razdel bog'lanishlari) — hamma ekran shu bitta hookdan oladi. */
 import { useEffect, useState } from 'react';
-import { ierarxiyaKeshTozala, ierarxiyaOl, LOYIHA_NOMALUM, obyektYoli, type IerarxiyaManba, type ObyektLike } from '../../lib/obyekt-ierarxiya';
+import { ierarxiyaBoglariOl, ierarxiyaEskirdi, ierarxiyaOl, LOYIHA_NOMALUM, obyektYoli, type IerarxiyaManba, type ObyektLike } from '../../lib/obyekt-ierarxiya';
 import { onEntityChanged } from '../../api/entity-consistency';
 import { t } from '../../i18n/til';
 
-export function useIyerarxiya(kompaniyaId: number | null | undefined): IerarxiyaManba | null {
+/** `razdelsiz` — ekran razdel qavatini ko'rsatmaydi: og'ir daraxt o'qilmaydi, faqat loyiha/shartnoma bog'lanishlari. */
+export function useIyerarxiya(kompaniyaId: number | null | undefined, razdelsiz = false): IerarxiyaManba | null {
   const [h, setH] = useState<{ kid: number; m: IerarxiyaManba | null } | null>(null);
   const [token, setToken] = useState(0);
   /* Shartnoma/loyiha/obyekt shu oynada o'zgardi — bog'lanish darhol yangilanadi. */
   useEffect(() => onEntityChanged((e) => {
-    if (e.detail.type === 'loyiha' || e.detail.type === 'shartnoma' || e.detail.type === 'obyekt') { ierarxiyaKeshTozala(); setToken((n) => n + 1); }
+    if (e.detail.type === 'loyiha' || e.detail.type === 'shartnoma' || e.detail.type === 'obyekt') { ierarxiyaEskirdi(); setToken((n) => n + 1); }
   }), []);
   useEffect(() => {
     if (kompaniyaId == null) return;
     let faol = true;
-    void ierarxiyaOl(kompaniyaId).then((m) => { if (faol) setH({ kid: kompaniyaId, m }); });
+    void (razdelsiz ? ierarxiyaBoglariOl : ierarxiyaOl)(kompaniyaId).then((m) => { if (faol) setH({ kid: kompaniyaId, m }); });
     return () => { faol = false; };
-  }, [kompaniyaId, token]);
+  }, [kompaniyaId, razdelsiz, token]);
   return h && h.kid === kompaniyaId ? h.m : null;
 }
 

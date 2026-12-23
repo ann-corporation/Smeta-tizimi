@@ -102,7 +102,7 @@ enum class Mod(val id: String, val needsObject: Boolean) {
     Today("bugun", false), Objects("obyektlar", false), Smeta("smeta", true), F2("f2", true), Fakt("fakt", true), Foto("foto", true), Nakop("nakop", true),
     Narx("narx", false), Ombor("ombor", false), M29("m29", true), Taminot("zayavka", false), Zamena("zamena", true), Aosr("aosr", false), Naryad("naryad", false), Maydon("maydon", true), Money("moliya", false), Docs("hujjat", false), Flow("aylanish", true), Notif("bildirish", false), Settings("sozlama", false),
     // Tools of the Asboblar catalogue that open on their own screen (before: signed website page): Rahbar paneli, Qarzdorlik, Shartnoma svodi, Xodimlar.
-    Rahbar("rahbar", false), Qarzdor("qarzdor", false), Tomonlar("tomonlar", false), Xodim("xodim", false),
+    Rahbar("rahbar", false), Qarzdor("qarzdor", false), Tomonlar("tomonlar", false), Xodim("xodim", false), Tabel("tabel", false), IshHaqi("ishhaqi", false),
     // Bitim kabinetlari (QobiqIlova.BITIM_KABINET_IDLARI): Bitim tabidan (va Texnik nazorat nav bandidan) ochiladi, ekran — KabinetBolim (ui-common `kabinet`).
     Nazorat("nazorat", false), NazoratTekshiruv("nazorat-tekshiruv", false), NazoratJurnal("nazorat-jurnal", false), Zakazchik("zakazchik", false), Laboratoriya("laboratoriya", false),
     Subpudratchi("subpudratchi", false), Subpudrat("subpudrat", false), Yetkazuvchi("yetkazuvchi", false), Tender("tender", false), TenderOchiq("tender-ochiq", false);
@@ -193,6 +193,13 @@ fun MainScreen(
 
     // Offline write queue: resume after (re)login, replay on reconnect, show the count of undelivered writes.
     LaunchedEffect(sv) { sv.offline.resumeAfterLogin(); sv.offline.start(this) }
+    // Queued file sends go by themselves once a minute (and right at start).
+    LaunchedEffect(sv) {
+        while (true) {
+            if (!sv.demo) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { sv.skanNavbat.hammasi(sv::skanYubor) } }
+            kotlinx.coroutines.delay(60_000)
+        }
+    }
     val navbatRows by sv.offline.rows.collectAsState()
     val navbatBlocked by sv.offline.unavailable.collectAsState()
     val navbatN = navbatRows.unsentCount()
@@ -370,13 +377,15 @@ fun MainScreen(
                 Mod.Maydon -> MaydonScreen(ctx)
                 Mod.Money -> MoneyScreen(ctx)
                 Mod.Docs -> DocsHub(ctx) { DiskScreen(ctx) { id, o -> if (id in Mod.ids) { if (o != null) objId = o; openMod(id) } } }
-                Mod.Flow -> DocsScreen(ctx)
+                Mod.Flow -> ImzolarimBilan(ctx) { DocsScreen(ctx) }
                 Mod.Notif -> NotifScreen(ctx) { unread = 0 }
                 Mod.Settings -> MenNativ("profil", ctx, places) { place = it; objId = null }
                 Mod.Rahbar -> RahbarScreen(ctx)
                 Mod.Qarzdor -> QarzdorScreen(ctx)
                 Mod.Tomonlar -> SvodScreen(ctx)
                 Mod.Xodim -> XodimScreen(ctx)
+                Mod.Tabel -> XodimScreen(ctx, "tabel")
+                Mod.IshHaqi -> XodimScreen(ctx, "oylik")
                 Mod.Nazorat, Mod.NazoratTekshiruv, Mod.NazoratJurnal, Mod.Zakazchik, Mod.Laboratoriya,
                 Mod.Subpudratchi, Mod.Subpudrat, Mod.Yetkazuvchi, Mod.Tender, Mod.TenderOchiq -> KabinetBolim(sv, p, tick, mod.id)
             }

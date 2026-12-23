@@ -18,9 +18,9 @@ android {
         targetSdk = 35
         // Tauri Android build: major*1e6+minor*1e3+patch (0.1.1 -> 1001). Start above it so a native release upgrades it in place.
         // Play builds (CI bundleRelease) pass -PversionCode=<monotonic>; the site/Telegram APK keeps this value. See docs/play-market/QOLLANMA.md.
-        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 2_000_300
+        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 2_000_400
         // Format must match the server's ilovaVersiya() regex: d{1,4}.d{1,4}.d{1,6}
-        versionName = "0.3.0"
+        versionName = "0.4.0"
         // Domain move (qurai.uz): ONE source for the API host. Canonical host first; the fallback list (comma separated, tried in order
         // on a network failure, see core/data/HostFallback.kt) keeps old/other hosts reachable. Override: -PapiBase=... -PapiFallbacks=...
         val apiBase = (project.findProperty("apiBase") as String?) ?: "https://qurai.uz"
@@ -32,6 +32,9 @@ android {
         val playBuild = (project.findProperty("play") as String?) == "true"
         buildConfigField("boolean", "SELF_UPDATE", (!playBuild).toString())
     }
+
+    // Screens that need both :shared (logic) and :ui-common (look) - the same folder is compiled by :desktop.
+    sourceSets.getByName("main").kotlin.srcDir("../nazorat-ui/kotlin")
 
     buildFeatures {
         compose = true

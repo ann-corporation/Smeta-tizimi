@@ -113,6 +113,9 @@ private fun Root(sv: Services) {
         // Design QA / screenshots (like QURAI_DEMO, QURAI_START): QURAI_DAVOM=1 continues with the saved account without the choice screen.
         Stage.Choose -> if (System.getenv("QURAI_DAVOM") == "1" && me != null) LaunchedEffect(Unit) { stage = Stage.Main } else ChooseScreen(me?.email.orEmpty(), { stage = Stage.Main }, { sv.signOut() }, { startDemo() })
         Stage.Login -> LoginScreen(sv, { startDemo() }) { u -> me = u; sv.cache.scope(u.id); saveMe(sv, u); stage = Stage.Main }
-        Stage.Main -> MainScreen(sv, me!!)
+        Stage.Main -> {
+            MainScreen(sv, me!!)
+            if (!sv.demo) NimaYangi()
+        }
     }
 }

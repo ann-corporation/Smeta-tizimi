@@ -29,7 +29,8 @@ Server xatosi hech qachon «soxta» deb ko'rsatilmaydi (500/503). Noma'lum narsa
 | `cheklangan` | o'z kompaniyasi, lekin ruxsati yoki obyekti yo'q | shuning o'zi + kimdan ruxsat so'rash |
 | `tomon` | egasi, buyurtmachi, bosh pudratchi/subpudratchi, texnadzor | + yo'l (kim tasdiqladi, kim navbatda), nima yetishmaydi, bog'liq hujjatlar va **shu odamning keyingi amali** |
 
-Summa hech kimga qaytmaydi. Bekor qilish sababining matni va nusxani chiqargan xodim faqat egasi kompaniyaga ko'rinadi. Eskirgan yoki o'zgargan qog'oz bo'yicha qaror tugmasi berilmaydi.
+**Kim, qachon imzolagan** (`imzo_yoli`) hammaga chiqadi: qadam nomi, roli, sana va soat, usuli, kim hali imzolamagan. `ochiq`, `begona` va `cheklangan` odamga tasdiqlagan xodimning ismi va loyiha › shartnoma › obyekt yo'li berilmaydi. Yozilmagan ism yoki vaqt o'ylab topilmaydi: `null` va sababi matn bilan.
+Summa faqat hujjat egasi kompaniyaning moliya huquqi bor xodimiga qaytadi, boshqa hech kimga. Bekor qilish sababining matni va nusxani chiqargan xodim faqat egasi kompaniyaga ko'rinadi. Eskirgan yoki o'zgargan qog'oz bo'yicha qaror tugmasi berilmaydi.
 Qog'ozda imzolangan nusxa skani — alohida dalil turi: «skan bor/yo'q» deb ko'rsatiladi, elektron imzo deb sanalmaydi.
 
 ## 3. API (sayt va Android uchun bitta)
@@ -43,6 +44,13 @@ Qog'ozda imzolangan nusxa skani — alohida dalil turi: «skan bor/yo'q» deb ko
   "hujjat": { "turi": "f2", "turi_nom": "…", "raqam": "7", "sana": null, "oy": "2027-01-01", "kompaniya": "…", "ikkinchi_tomon": "…", "chiqarilgan": "ISO" },
   "dalil": { "mazmun_xesh": "64 hex", "manba_mos": true, "ozgargan": [{ "kalit": "qatorlar", "nom": "…" }], "tekshirildi": "ISO" },
   "joriy_havola": null,                       // eskirgan bo'lsa "/t/<yangi token>"
+  "imzo_yoli": {                              // sayt, Android, Windows shu ro'yxatni chizadi; manba t2_nashr_dalil_v1 + t2_imzo
+    "holat": "qisman",                        // bor | qisman | kutilmoqda | yoq | eski (tekshiruv tizimidan oldin) | oqilmadi
+    "matn": "…",
+    "qadamlar": [{ "nom": "Tasdiqladi", "holat": "bajarildi", "holat_nom": "Bajarilgan", "kim": "…", "rol": "Rahbar", "tashkilot": "…", "vaqt": "ISO", "sana": null, "muddat": null, "usul": "…" }],
+    "chiqargan": { "kim": null, "tashkilot": "…", "vaqt": "ISO" },
+    "yol": [{ "tur": "loyiha", "nom": "…" }],  // faqat tomonga
+    "summa": null },                          // { qiymat, nom } | null (null - ko'rsatilmaydi, 0 emas)
   "korish": "tomon", "korish_izoh": "",
   "amallar": [{ "kalit": "zanjir_qaror", "nom": "Tasdiqlash yoki rad etish", "izoh": "…", "havola": "/admin/…" }],   // birinchisi - asosiy tugma
   "tomon": { "egasi": false, "chiqargan": null, "ichki_holat": "submitted", "sabab": null, "holat_vaqti": "ISO",
@@ -54,7 +62,8 @@ Qog'ozda imzolangan nusxa skani — alohida dalil turi: «skan bor/yo'q» deb ko
 ```
 
 Xatolar: 404 `TOPILMADI` (xulosa matni bilan), 429 `KOP_URINISH`, 500 `SERVER_XATO`, 503 `SERVER_YANGILANMAGAN`.
-Migratsiya hali qo'llanmagan bo'lsa javob keladi, lekin `sabab: "server_yangilanmagan"` va xulosa `kuzatilmaydi` (yoki `yangi_tahrir`).
+`20270219140000_t2_qr_dalil_v1` qo'llanmagan bo'lsa `imzo_yoli` eski manbalardan (`t2_imzo`, `tomon.zanjir`) yasaladi, sahifa ishlayveradi.
+QR migratsiyasi hali qo'llanmagan bo'lsa javob keladi, lekin `sabab: "server_yangilanmagan"` va xulosa `kuzatilmaydi` (yoki `yangi_tahrir`).
 Android: notanish `xulosa` yoki `kalit` kelsa — `sarlavha`, `izoh`, `nom`, `havola` ni ko'rsatish yetarli, kodga bog'lanmang.
 
 `amallar.kalit`: `zanjir_qaror`, `taqdim_qaror`, `f2_tekshir`, `taklif_korish`, `f2_yakunla`, `f2_tasdiqla`, `f3_yoz`, `tolov_yoz`, `skan_biriktir`, `aosr_yakunla`, `sub_akt_tuzat`, `qayta_chiqar`, `joriy_nusxa`, `hujjat_och`.
@@ -89,10 +98,17 @@ Migratsiya `20270215120000_t2_qr_kengaytma_v1` xuddi shu mexanizmga (`t2_nashr_m
 | Tabel | `hr_tabel`, kompaniya·10⁶ + YYYYMM | oydagi hamma qator tasdiqlangan | ulangan |
 | Naryad | `t2_naryad` | qabul qilingan yoki hisoblangan | ulangan |
 | Qabul / bo'shatish buyrug'i, mehnat shartnomasi | `hr_qabul`, `hr_boshash`, `hr_shartnoma`; kadr_id | xodim kartasidagi sana bor; mehnat shartnomasi bo'shash sanasidan `bekor` | manba uzatiladi, yuklab olish yopiq (token kaliti yo'q) |
-| Ta'til buyrug'i | `t2_hr_tatil` | tasdiqlangan | faqat server: sana qo'lda ham yoziladi, tanlangan yozuv saqlanmaydi |
+| Ta'til buyrug'i | `t2_hr_tatil` | tasdiqlangan | manba uzatiladi (tatil rejasidan tanlangan, sanasi o'zgartirilmagan bo'lsa), yuklab olish yopiq (token kaliti yo'q) |
 | М-4, М-11, М-15 | `t2_sklad_harakat`, guruhning eng kichik id si | harakat faol | manba uzatiladi, yuklab olish yopiq (narx qarori) |
 | Spisaniya akti | `t2_m29_tasdiq` | bugalter qabul qilgan | manba uzatiladi, yuklab olish yopiq |
-| Shartnoma, qo'shimcha kelishuv, smeta o'zgarishi | `t2_shartnoma`, `t2_shartnoma_ds`, `t2_smeta_ozgarish` | imzolangan/faol; DS shartnoma bekor bo'lsa u ham `bekor` | faqat server: shartnoma tuzgich main da, yuklab olish yopiq |
+| Shartnoma, qo'shimcha kelishuv, smeta o'zgarishi | `t2_shartnoma`, `t2_shartnoma_ds`, `t2_smeta_ozgarish` | imzolangan/faol; DS shartnoma bekor bo'lsa u ham `bekor` | manba uzatiladi, yuklab olish yopiq (token kaliti yo'q) |
+| Ostatka, slichitelniy | `hisobot_ostatka`, `hisobot_slichitelniy`; obyekt·10⁶ + YYYYMM | mos (smeta, hajmlar, istisno/o'zgarish, aktlar). Ustama foizi o'zgarishi kuzatilmaydi | ulangan |
+| Akt-sverka (kontragent / ikki kompaniya) | `bux_sverka` (kontragent·10⁸ + YYYYMMDD), `bux_sverka_tomon` | davr yozuvlari o'zgarmagan | ulangan |
+| Instruktaj jurnallari (kirish, ish joyi) | `hse_kirish`, `hse_ish_joyi`; obyekt·10⁶ + YYYYMM, faqat oy boshidan | yozuvlar mos | ulangan |
+| Shaxsiy karta | `hr_karta`, kadr_id | mos (xodim, shartlar) | manba uzatiladi, yuklab olish yopiq |
+| Zayavka | `t2_erp_taminot`, id | tasdiqlangan; rad/bekor = `bekor` | manba uzatiladi, yuklab olish yopiq |
+
+Ostatka ... zayavka qatorlari `20270218120000_t2_qr_qolgan_v1` migratsiyasidan keyin ishlaydi (hali qo'llanmagan); ungacha QR «holati noma'lum» deydi.
 
 Yangi sabab kodlari: `hisobot_mos` («hisobot ma'lumotga mos, lekin tasdiqlangan hujjat emas») va `yozuv_mos` («yozuv amalda, tomonlar imzosi tizimda tekshirilmagan»). «Tasdiqlangan» so'zi faqat tizimda haqiqatan tasdiqlangan hujjatga yoziladi.
 Kadr hujjatida xodim ismi hech bir xulosada chiqmaydi. Kadr, naryad, ombor va spisaniya umumiy «hujjat» granti bilan begona kompaniyaga ochilmaydi.
@@ -101,8 +117,8 @@ Kadr hujjatida xodim ismi hech bir xulosada chiqmaydi. Kadr, naryad, ombor va sp
 
 | Hujjat | Nima kerak |
 |---|---|
-| Slichitelniy, ostatka, akt-sverka, reestrlar, ombor kitoblari | qaysi hisob holatiga bog'lash alohida loyihalanadi; hozir `kuzatilmaydi` |
-| Bitta F-2 ga M-29, xavfsizlik (HSE) hujjatlari, shaxsiy karta, zayavka, buyurtma | bitta yozuvga mos kelmaydi yoki yuklab olish yopiq |
+| Reestrlar, ombor kitoblari | qaysi hisob holatiga bog'lash alohida loyihalanadi; hozir `kuzatilmaydi` |
+| Bitta F-2 ga M-29, erkin matnli HSE hujjatlari (naryad-dopusk, akt-dopusk, buyruq, SIZ vedomosti), buyurtma | manba yozuvi yo'q yoki bitta yozuvga mos kelmaydi |
 | Saqlanmagan F-2, F-2 portfel bitta kitobda, АОСР pechat kitobi | yozuvsiz yoki bitta QR ga ko'p akt |
 | F-2 ustamasi podval saqlanmagan bo'lsa | podvalni nashrda muzlatish |
 | «Sanasiz» chop etilgan АОСР | nashrga «sanasiz» belgisi |

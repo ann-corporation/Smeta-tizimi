@@ -87,7 +87,7 @@ function Sessiya({ companyId }: { companyId: number }) {
       const h = m29HujjatQur({ kirish, davr, obyektNom, pudratchi, imzo: tomonlar });
       const tk = await hujjatTokenBilan({ kompaniyaId: companyId, bytes: h.bytes, hujjat: 'M-29', sabab: `М-29 · ${obyektNom} · ${davr}`, obyekt: objectId,
           disk: { turi: 'm29', obyektId: Number(objectId), faylNomi: h.faylNomi, davr: davr.slice(0, 7), manba: obyektHujjatManba({ tur: 'm29', obyektId: Number(objectId), obyekt: obyektNom, oy: davr }) } },
-        () => { if (korish) korinish.ochish(h.bytes, h.faylNomi); else downloadBlob(h.bytes, h.faylNomi, undefined, { turi: 'm29', obyektId: Number(objectId), manba: davrManbasi('hisobot_m29', Number(objectId), davr) }); });
+        () => { const qr = { turi: 'm29', obyektId: Number(objectId), manba: davrManbasi('hisobot_m29', Number(objectId), davr) }; if (korish) korinish.ochish(h.bytes, h.faylNomi, qr); else downloadBlob(h.bytes, h.faylNomi, undefined, qr); });
       if (!tk.ok) toast(tk.xabar, 'danger'); else if (tk.xabar) toast(tk.xabar, 'ok');
     } catch (e) { setXato(e instanceof Error ? t('M-29 tuzilmadi: {x}', { x: e.message }) : t('M-29 tuzilmadi.')); }
   }

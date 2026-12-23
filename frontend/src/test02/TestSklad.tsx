@@ -17,6 +17,7 @@ import { KirimKunlikJurnal } from '../components/ombor/KirimKunlikJurnal';
 import { OmborTanlov } from '../components/ombor/OmborTanlov';
 import { OmborIshJoyi } from '../components/ombor/OmborIshJoyi';
 import { MarkaziyBerdimForm } from '../components/ombor/MarkaziyBerdimForm';
+import { ObyektKochirish } from '../components/ombor/ObyektKochirish';
 import { OmborKirimJadval, OmborQoldiqJadval } from '../components/ombor/OmborKirimJadval';
 import { kirimRuxsat } from '../lib/ombor-prixod/yozish';
 import { ObyektOptionlari } from '../umumiy/ui/ObyektOptionlari';
@@ -278,6 +279,7 @@ export default function TestSklad() {
           <div className="flex flex-col gap-2">
             <p className="m-0 text-[12px] text-text-dim">{t('Bu yerda omborda emas — obyektlarga berilgan (sarflangan) materiallar. Standart: barcha obyektlar.')}</p>
             {sarfObyektlar.length > 0 && <p className="m-0 text-[12px] text-text-mute">{sarfObyektlar.map((o) => `${o.nom}: ${o.pozitsiya}`).join(' · ')}</p>}
+            {aktKomp > 0 && ruxsat.korish && <ObyektKochirish kompaniyaId={aktKomp} obyektlar={obyektlar} qoldiqlar={skladQoldiq} boshObyektId={obyektId} yozish={ruxsat.yozish} onOzgardi={() => setHarakatYangilash((n) => n + 1)} />}
             <div className="flex flex-wrap items-center gap-2">{obyektSelect}</div>
             <OpsQidiruv qiymat={searchTerm} onChange={setSearchTerm} placeholder={t('Material nomi bo‘yicha…')} />
             {yuklanmoqda ? <div className="skel h-40 rounded-xl" /> : (

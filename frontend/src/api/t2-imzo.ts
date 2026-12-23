@@ -117,7 +117,7 @@ export async function ochiqTekshir(token: string): Promise<OchiqNatija> {
 }
 
 /** Qisqa imzo kodi (XXXXX-XXXXX) bo'yicha ochiq tekshiruv (/api/imzo-kod). `xulosa` - kod egasi imzoning holati. */
-export type KodNatija = { ok: true; tur: 'imzo'; xulosa: ImzoHolati | null; hujjat: { turi: string | null; tahrir: string | null; sana: string | null; kompaniya: string | null }; imzolar: ImzoKorinish[]; /** Hujjatning hozirgi holati - QR skaner bilan bir xil xulosa; o'qilmagan bo'lsa yo'q. */ qr?: QrHolat } | { ok: false; code: string; status: number };
+export type KodNatija = { ok: true; tur: 'imzo'; xulosa: ImzoHolati | null; hujjat: { turi: string | null; tahrir: string | null; sana: string | null; kompaniya: string | null }; imzolar: ImzoKorinish[]; /** Hujjatning hozirgi holati - QR skaner bilan bir xil xulosa; o'qilmagan bo'lsa yo'q. `imzo_yoli` - kim, qachon imzolagan (yoliOl bilan tekshiriladi). */ qr?: QrHolat & { imzo_yoli?: unknown } } | { ok: false; code: string; status: number };
 export async function kodTekshir(kod: string): Promise<KodNatija> {
   try {
     const r = await fetch('/api/imzo-kod?kod=' + encodeURIComponent(kod));

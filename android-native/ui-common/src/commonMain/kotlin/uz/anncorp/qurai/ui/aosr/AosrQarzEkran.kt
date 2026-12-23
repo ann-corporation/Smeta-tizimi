@@ -1,7 +1,9 @@
 package uz.anncorp.qurai.ui.aosr
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.Text
+import uz.anncorp.qurai.ui.theme.Q
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,7 +34,7 @@ internal fun AosrQarzEkran(c: AosrContext, o: AosrObyekt) {
     fun hajm(v: Double?, b: String?) = (v?.let { aosrHajmMatni(it) } ?: "—") + (b?.let { " $it" } ?: "")
     fun boshi(obyekt: String?) = if (butun && obyekt != null) "$obyekt · " else ""
 
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         QButton(t("Shu obyekt"), { butun = false }, kind = if (!butun) QButtonKind.Primary else QButtonKind.Secondary)
         QButton(t("Butun kompaniya"), { butun = true }, kind = if (butun) QButtonKind.Primary else QButtonKind.Secondary)
         QButton(t("Yangilash"), { nonce++ }, kind = QButtonKind.Ghost)
@@ -43,6 +45,14 @@ internal fun AosrQarzEkran(c: AosrContext, o: AosrObyekt) {
         is KOut.Ok -> {
             val q = r.v
             if ((q.hisoblanmoqda ?: 0) > 0) QNote(t("{n} ta obyekt hali hisoblanmagan").replace("{n}", q.hisoblanmoqda.toString()), tone = QTone.Warn)
+            // Conclusion first. A missing count is unknown, not zero: then the total is only a lower bound.
+            val yoqlar = QARZ_TURLAR.map { (tur, _) -> qarzJamla(q.obyektlar, tur) { it.yoq } }
+            val yetishmaydi = yoqlar.filterNotNull().takeIf { it.isNotEmpty() }?.sum()
+            val toliqEmas = yoqlar.any { it == null } || (q.hisoblanmoqda ?: 0) > 0
+            if (yetishmaydi != null && (yetishmaydi > 0 || !toliqEmas)) Text(
+                t(if (toliqEmas) "Kamida {n} ta hujjat yetishmayapti." else "{n} ta hujjat yetishmayapti.").replace("{n}", yetishmaydi.toString()),
+                style = Q.type.titleLarge, color = Q.colors.text,
+            )
             QSectionLabel(t("Hujjat qarzi"))
             QARZ_TURLAR.forEach { (tur, nom) ->
                 fun j(ol: (QarzSon) -> Long?) = son(qarzJamla(q.obyektlar, tur, ol))

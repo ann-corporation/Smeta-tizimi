@@ -5,6 +5,7 @@
  * bo'lmaganlari oldindan belgilanadi → bitta F3.
  */
 import type { Forma3ShartnomaAkt } from '../api/t2-document-control';
+import { ayirma2 } from './hisob-yadro';
 
 /** «YYYY-MM» → shu oyning birinchi va oxirgi kuni («YYYY-MM-DD»). Noto'g'ri oy — null. */
 export function f3OyChegarasi(oy: string): { boshi: string; oxiri: string } | null {
@@ -64,4 +65,15 @@ export function f3TasdiqlanmaganOgoh(aktlar: ReadonlyArray<Forma3ShartnomaAkt>, 
   return aktlar
     .filter((a) => tanlangan.has(a.akt_id) && a.holat != null && a.holat !== 'tasdiqlangan')
     .map((a) => ({ nom: `Акт Ф-2 № ${a.raqam ?? a.akt_id} (${a.obyekt_nom ?? '#' + a.obyekt_id})`, sabab: 'акт Ф-2 ещё не утверждён (статус: ' + String(a.holat) + ') — включён в Ф-3 по выбору пользователя; суммы могут измениться после утверждения' }));
+}
+
+/**
+ * M-04: qurilish boshidan bajarilgan (QQS bilan) shartnoma summasidan (QQS bilan) oshsa — farq; aks holda null.
+ * Summa noma'lum bo'lsa null (0 emas, ogohlantirish to'qilmaydi). 1 so'mgacha farq yaxlitlash.
+ */
+export function f3ShartnomadanOshdi(jamiQqsBilan: number | null | undefined, shartnomaQqsBilan: number | string | null | undefined): number | null {
+  const s = shartnomaQqsBilan == null || shartnomaQqsBilan === '' ? null : Number(shartnomaQqsBilan);
+  if (jamiQqsBilan == null || s == null || !Number.isFinite(s) || s <= 0) return null;
+  const farq = ayirma2(jamiQqsBilan, s);
+  return farq != null && farq > 1 ? farq : null;
 }

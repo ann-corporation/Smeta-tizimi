@@ -281,7 +281,7 @@ export default function F2Reestr() {
   const F = (kalit: string) => <UstunFiltrTugma {...uf.tugma(kalit)} />;
   const korinadi = uf.natija;
   /* Loyiha › Shartnoma guruhlari (docs/IYERARXIYA.md); ustun saralashi guruh ichida ishlaydi. */
-  const iyerarxiya = useIyerarxiya(kompaniyaId);
+  const iyerarxiya = useIyerarxiya(kompaniyaId, true);
   const daraxt = useMemo(() => daraxtQur(korinadi.map(q => q.obyekt), iyerarxiya), [korinadi, iyerarxiya]);
   const guruhlar = useJadvalGuruhlari(daraxt, korinadi, q => q.obyekt.id, `f2-reestr:${kompaniyaId ?? '-'}`);
   const korinadiganPortfel = useMemo(() => korinadi.map(q => ({ obyektId: q.obyekt.id })), [korinadi]);

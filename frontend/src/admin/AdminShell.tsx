@@ -414,7 +414,7 @@ function AdminShellInner() {
             </span>
             <span className="os-mobil-yashir"><QobiqKirishHavola /></span>
             <span className="os-mobil-yashir"><TilTanlagich ixcham /></span>
-            <SinovBelgisi className="hidden sm:inline-flex" /><Qongiroqcha /><AkkauntTugmasi />
+            <span className="hidden sm:contents"><SinovBelgisi /></span><Qongiroqcha /><AkkauntTugmasi />
           </div>
         </div>
 

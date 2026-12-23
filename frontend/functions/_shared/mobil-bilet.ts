@@ -90,26 +90,39 @@ export async function biletIshlat(p: BiletYuk, env: { SUPABASE_URL: string; SUPA
 // ---- web cookie gate (called first by api/_middleware.ts) -----------------------------------------------------------
 export type WebSess = { wd: string; wh: string; wi: number };
 const tekshirKesh = new Map<string, number>();
-export const webKeshTozala = () => tekshirKesh.clear();
-export async function qurilmaTirikmi(env: DesktopEnv, hash: string, deviceId: string, userId: number, hozir = Date.now()): Promise<boolean> {
-  const key = hash + '|' + deviceId; const c = tekshirKesh.get(key);
-  if (c && c > hozir) return true;
-  try {
-    const r = await desktopRpc(env, 't2_desktop_qurilma_tekshir_v2', { p_token_hash: hash, p_ilova_versiya: null });
-    const ok = r.ok === true && r.device_id === deviceId && r.foydalanuvchi_id === userId && typeof r.tugaydi === 'number' && r.tugaydi > hozir;
-    if (ok) { tekshirKesh.set(key, hozir + 10_000); if (tekshirKesh.size > 500) tekshirKesh.clear(); } else tekshirKesh.delete(key);
-    return ok;
-  } catch { return false; }
+export type QurilmaHolat = 'ok' | 'bekor' | 'xato';
+/** One page of photos fires dozens of requests at once: they share ONE device check instead of each asking the database. */
+const uchishda = new Map<string, Promise<QurilmaHolat>>();
+export const webKeshTozala = () => { tekshirKesh.clear(); uchishda.clear(); };
+/** 'xato' = the database did not answer (asked twice). The request is still refused, but it is NOT a revoked device: the app must not sign the page in again. */
+export async function qurilmaHolati(env: DesktopEnv, hash: string, deviceId: string, userId: number, hozir = Date.now()): Promise<QurilmaHolat> {
+  const key = hash + '|' + deviceId + '|' + userId; const c = tekshirKesh.get(key);
+  if (c && c > hozir) return 'ok';
+  const bor = uchishda.get(key); if (bor) return bor;
+  const p = (async (): Promise<QurilmaHolat> => {
+    for (let urinish = 0; urinish < 2; urinish++) {
+      try {
+        const r = await desktopRpc(env, 't2_desktop_qurilma_tekshir_v2', { p_token_hash: hash, p_ilova_versiya: null });
+        const ok = r.ok === true && r.device_id === deviceId && r.foydalanuvchi_id === userId && typeof r.tugaydi === 'number' && r.tugaydi > hozir;
+        if (ok) { if (tekshirKesh.size > 500) tekshirKesh.clear(); tekshirKesh.set(key, hozir + 10_000); } else tekshirKesh.delete(key);
+        return ok ? 'ok' : 'bekor';
+      } catch { /* one retry, then 'xato' */ }
+    }
+    return 'xato';
+  })().finally(() => uchishda.delete(key));
+  uchishda.set(key, p);
+  return p;
 }
 
-/** null = not a web-ticket cookie (normal flow). {deny:true} = revoked/expired -> 401. {refresh} = new cookie value to set (sliding). */
-export async function webGate(request: Request, env: DesktopEnv, hozir = Date.now()): Promise<null | { deny: true } | { deny: false; refresh?: string }> {
+/** null = not a web-ticket cookie (normal flow). {deny:true} = revoked/expired -> 401; with `xato` = could not be checked -> 503. {refresh} = new cookie value to set (sliding). */
+export async function webGate(request: Request, env: DesktopEnv, hozir = Date.now()): Promise<null | { deny: true; xato?: true } | { deny: false; refresh?: string }> {
   if (request.headers.has('Authorization')) return null;
   const s = await tekshir(request.headers.get('Cookie'), env.SESSIYA_KALIT) as (Sess & Partial<WebSess>) | null;
   if (!s || typeof s.wd !== 'string') return null;
   const hash = typeof s.wh === 'string' ? await hashOch(s.wh, env.SESSIYA_KALIT) : null;
   if (!hash || !uuid(s.wd) || !positiveId(s.foydalanuvchi_id) || !Number.isSafeInteger(s.wi) || hozir - Number(s.wi) > WEB_MAX_MS) return { deny: true };
-  if (!await qurilmaTirikmi(env, hash, s.wd, Number(s.foydalanuvchi_id), hozir)) return { deny: true };
+  const qurilma = await qurilmaHolati(env, hash, s.wd, Number(s.foydalanuvchi_id), hozir);
+  if (qurilma !== 'ok') return qurilma === 'xato' ? { deny: true, xato: true } : { deny: true };
   const issuedAt = s.exp - WEB_SESSIYA_MS;
   if (hozir - issuedAt < WEB_YANGILASH_MS) return { deny: false };
   return { deny: false, refresh: await webCookie({ rol: s.rol, u: Number(s.foydalanuvchi_id), d: s.wd, wh: s.wh!, wi: Number(s.wi) }, env.SESSIYA_KALIT, hozir) };

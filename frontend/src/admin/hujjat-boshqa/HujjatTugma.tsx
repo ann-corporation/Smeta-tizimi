@@ -9,15 +9,18 @@ import { HUJJAT_TURLARI, type HujjatKalit } from '../../lib/hujjat-dvigatel';
 import { hujjatTokenBilan } from '../../lib/token-hujjat';
 import { downloadBlob } from '../../lib/construction-document-control/export/download-helper';
 import type { HujjatNatija, HujjatTayyorla } from '../../lib/hujjat-boshqa/umumiy';
+import type { NashrManba } from '../../lib/imzo/nashr';
 
 /**
  * «Hujjat» tugmasi — hodisaning o'z kartasida (≤2 bosish): 1) «Hujjat» 2) oynada ko'rish; yuklab olish — token orqali.
  * Hujjat shu yerda, bosilganda quriladi (mavjud o'quvchilardan; yangi server funksiya yo'q). Etishmagan qiymat — ro'yxat + to'ldiriladigan joyga havola
  * (qayta so'ralmaydi). Yuklab olish FAQAT hujjatTokenBilan: reestrda token kaliti yo'q tur uchun tugma yopiq va sabab ko'rsatiladi.
  */
-export function HujjatTugma({ kalit, kid, obyektId, tayyorla, sabab, yorliq }: {
+export function HujjatTugma({ kalit, kid, obyektId, tayyorla, sabab, yorliq, manba }: {
   kalit: HujjatKalit; kid: number; obyektId?: number | null; sabab: string;
   tayyorla: HujjatTayyorla; yorliq?: string;
+  /** QR qaysi yozuvga bog'lanadi (masalan smeta o'zgarishi). */
+  manba?: NashrManba | null;
 }) {
   const [ochiq, setOchiq] = useState(false);
   const [natija, setNatija] = useState<HujjatNatija | null>(null);
@@ -61,7 +64,7 @@ export function HujjatTugma({ kalit, kid, obyektId, tayyorla, sabab, yorliq }: {
     try {
       const { bytes, faylNomi } = natija;
       const r = await hujjatTokenBilan({ kompaniyaId: kid, bytes, hujjat: tokenKalit, sabab: sabab.slice(0, 200), obyekt: obyektId ?? null }, () => {
-        downloadBlob(new Uint8Array(bytes), faylNomi, undefined, { turi: kalit, obyektId: obyektId ?? null });
+        downloadBlob(new Uint8Array(bytes), faylNomi, undefined, { turi: kalit, obyektId: obyektId ?? null, manba });
       });
       toast(r.xabar, r.ok ? 'ok' : 'danger');
     } catch (e) { toast(e instanceof Error ? e.message : String(e), 'danger'); }

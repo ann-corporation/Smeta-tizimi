@@ -35,7 +35,7 @@ export function IyerarxiyaTanlagich<O extends ObyektLike>(p: {
 }) {
   const [ochiq, setOchiq] = useState(false);
   const [q, setQ] = useState('');
-  const m = useIyerarxiya(p.kompaniyaId);
+  const m = useIyerarxiya(p.kompaniyaId, !ochiq);   // to'liq daraxt faqat oyna ochilganda o'qiladi
   const tanlangan = p.obyektlar.find((o) => o.id === p.qiymat) ?? null;
   const daraxt = useMemo(() => (ochiq ? daraxtFiltr(daraxtQur([...p.obyektlar].sort((a, b) => (a.nom ?? '').localeCompare(b.nom ?? '', undefined, { numeric: true })), m), q) : []), [ochiq, p.obyektlar, m, q]);
   const oxirgi = useMemo(() => {

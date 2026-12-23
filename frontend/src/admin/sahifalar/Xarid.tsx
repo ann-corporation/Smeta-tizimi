@@ -251,7 +251,7 @@ function TasdiqKarta({ z, kompaniyaId, band, bajar }: { z: TasdiqQator; kompaniy
   return (
     <div className="fz-card flex items-center gap-2 p-3" data-testid="tasdiq-karta">
       <Qator z={z} />
-      <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(tasdiqdanZayavka(z))} />
+      <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(tasdiqdanZayavka(z))} manba={{ jadval: 't2_erp_taminot', id: z.id }} />
       <button type="button" className="fz-btn fz-btn--ghost" disabled={band} onClick={() => void rad()} aria-label={t('Rad etish')}><X /></button>
       <button type="button" className="fz-btn fz-btn--primary" disabled={band}
         onClick={() => void bajar(() => zayavkaTasdiq({ kompaniyaId, zayavkaId: z.id, qaror: 'tasdiq' }), 'Tasdiqlandi.')}><Check />{t('Tasdiqlash')}</button>
@@ -410,7 +410,7 @@ function MenikiKarta({ z, kompaniyaId }: { z: MenikiQator; kompaniyaId: number }
   return (
     <div className="fz-card flex items-center gap-2 p-3" data-testid="meniki-karta">
       <Qator z={z} tepa={yetdi} />
-      <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(menikidanZayavka(z))} />
+      <OmborHujjatTugma kompaniyaId={kompaniyaId} obyektId={z.obyekt_id} qur={() => zayavkaModeli(menikidanZayavka(z))} manba={{ jadval: 't2_erp_taminot', id: z.id }} />
       <span className={`fz-stamp ${z.holat === 'delivered' ? 'fz-stamp--ok' : z.holat === 'cancelled' ? 'fz-stamp--danger' : 'fz-stamp--warn'}`}>{t(holat)}</span>
     </div>
   );

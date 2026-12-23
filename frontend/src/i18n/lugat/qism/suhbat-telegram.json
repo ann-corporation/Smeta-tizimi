@@ -1,0 +1,378 @@
+{
+  "Bu hujjat sizga ochilmagan. Egasidan taqdim qilishni so‘rang.": {
+    "ru": "Этот документ вам не открыт. Попросите владельца передать его вам.",
+    "en": "This document has not been shared with you. Ask its owner to submit it to you."
+  },
+  "Hozircha holatini ko‘rsatib bo‘lmadi.": {
+    "ru": "Пока не удалось показать статус.",
+    "en": "The status cannot be shown right now."
+  },
+  "kompaniya diski": {
+    "ru": "диск компании",
+    "en": "company disk"
+  },
+  "shaxsiy disk": {
+    "ru": "личный диск",
+    "en": "personal disk"
+  },
+  "{n} ta fayl yuborish": {
+    "ru": "Отправка файлов: {n}",
+    "en": "Send {n} files"
+  },
+  "Fayl yuborish": {
+    "ru": "Отправка файла",
+    "en": "Send file"
+  },
+  "Izoh qo‘shing": {
+    "ru": "Добавьте подпись",
+    "en": "Add a caption"
+  },
+  "Hujjat biriktirish": {
+    "ru": "Прикрепить документ",
+    "en": "Attach a document"
+  },
+  "Raqami, nomi yoki obyekt": {
+    "ru": "Номер, название или объект",
+    "en": "Number, title or project"
+  },
+  "Bu turdagi hujjatlarni ko‘rish huquqingiz yo‘q.": {
+    "ru": "У вас нет доступа к документам этого вида.",
+    "en": "You do not have access to documents of this type."
+  },
+  "Kimga uzatamiz?": {
+    "ru": "Кому переслать?",
+    "en": "Forward to whom?"
+  },
+  "A’zolar: {n}": {
+    "ru": "Участники: {n}",
+    "en": "Members: {n}"
+  },
+  "Xabarlar": {
+    "ru": "Сообщения",
+    "en": "Messages"
+  },
+  "Bunday xabar topilmadi.": {
+    "ru": "Такое сообщение не найдено.",
+    "en": "No such message found."
+  },
+  "Eng so‘nggi 30 suhbat ichida qidirildi. Eskisini topish uchun suhbatni ochib, ichidan qidiring.": {
+    "ru": "Поиск выполнен в 30 последних чатах. Чтобы найти более старое, откройте чат и ищите внутри него.",
+    "en": "Searched your 30 most recent chats. To find something older, open the chat and search inside it."
+  },
+  "Ovozini yoqish": {
+    "ru": "Включить звук",
+    "en": "Unmute"
+  },
+  "Ovozsiz qilish": {
+    "ru": "Отключить звук",
+    "en": "Mute"
+  },
+  "Arxivdan chiqarish": {
+    "ru": "Вернуть из архива",
+    "en": "Unarchive"
+  },
+  "Arxivga olish": {
+    "ru": "В архив",
+    "en": "Archive"
+  },
+  "Hali xabar yo‘q": {
+    "ru": "Сообщений пока нет",
+    "en": "No messages yet"
+  },
+  "Ovozsiz": {
+    "ru": "Без звука",
+    "en": "Muted"
+  },
+  "Qoralama:": {
+    "ru": "Черновик:",
+    "en": "Draft:"
+  },
+  "Qadalgan": {
+    "ru": "Закреплён",
+    "en": "Pinned"
+  },
+  "{n} ta o‘qilmagan": {
+    "ru": "Непрочитанных: {n}",
+    "en": "{n} unread"
+  },
+  "Arxivdan qaytish": {
+    "ru": "Назад из архива",
+    "en": "Back from archive"
+  },
+  "Arxiv: {n} ta suhbat": {
+    "ru": "Архив: чатов {n}",
+    "en": "Archive: {n} chats"
+  },
+  "Bu xabarni topib bo‘lmadi.": {
+    "ru": "Не удалось найти это сообщение.",
+    "en": "This message could not be found."
+  },
+  "Nusxalandi.": {
+    "ru": "Скопировано.",
+    "en": "Copied."
+  },
+  "Nusxalab bo‘lmadi.": {
+    "ru": "Не удалось скопировать.",
+    "en": "Could not copy."
+  },
+  "Xabar uzatildi.": {
+    "ru": "Сообщение переслано.",
+    "en": "Message forwarded."
+  },
+  "Uzatish": {
+    "ru": "Переслать",
+    "en": "Forward"
+  },
+  "{n} a’zo": {
+    "ru": "Участников: {n}",
+    "en": "{n} members"
+  },
+  "Suhbat ichida qidirish": {
+    "ru": "Поиск в чате",
+    "en": "Search in chat"
+  },
+  "Suhbat menyusi": {
+    "ru": "Меню чата",
+    "en": "Chat menu"
+  },
+  "Xabarlarni yuklab bo‘lmadi.": {
+    "ru": "Не удалось загрузить сообщения.",
+    "en": "Could not load messages."
+  },
+  "Yangi xabarlar": {
+    "ru": "Новые сообщения",
+    "en": "New messages"
+  },
+  "Oxirgi xabarga, {n} ta yangi": {
+    "ru": "К последнему сообщению, новых: {n}",
+    "en": "Go to the latest message, {n} new"
+  },
+  "Oxirgi xabarga": {
+    "ru": "К последнему сообщению",
+    "en": "Go to the latest message"
+  },
+  "Faylni shu yerga tashlang": {
+    "ru": "Перетащите файл сюда",
+    "en": "Drop the file here"
+  },
+  "Reaksiya: {e}": {
+    "ru": "Реакция: {e}",
+    "en": "Reaction: {e}"
+  },
+  "Xabarni o‘chirasizmi?": {
+    "ru": "Удалить сообщение?",
+    "en": "Delete this message?"
+  },
+  "Xabar hammada o‘chadi, qaytarib bo‘lmaydi. O‘rnida «Xabar o‘chirildi» yozuvi qoladi.": {
+    "ru": "Сообщение удалится у всех, вернуть его нельзя. На его месте останется надпись «Сообщение удалено».",
+    "en": "The message is deleted for everyone and cannot be restored. A “Message deleted” note stays in its place."
+  },
+  "Shu suhbatda qidirish": {
+    "ru": "Искать в этом чате",
+    "en": "Search this chat"
+  },
+  "Oldingi natija": {
+    "ru": "Предыдущий результат",
+    "en": "Previous result"
+  },
+  "Keyingi natija": {
+    "ru": "Следующий результат",
+    "en": "Next result"
+  },
+  "Rasmni ochish": {
+    "ru": "Открыть изображение",
+    "en": "Open image"
+  },
+  "Rasm yuklanmadi": {
+    "ru": "Изображение не загрузилось",
+    "en": "The image did not load"
+  },
+  "Uzatilgan: {n}": {
+    "ru": "Переслано: {n}",
+    "en": "Forwarded: {n}"
+  },
+  "Xabar menyusi": {
+    "ru": "Меню сообщения",
+    "en": "Message menu"
+  },
+  "Aloqa yo‘q — fayl yuborilmadi.": {
+    "ru": "Нет связи — файл не отправлен.",
+    "en": "No connection — the file was not sent."
+  },
+  "Xabarni 48 soat ichida o‘zgartirish mumkin.": {
+    "ru": "Изменить сообщение можно в течение 48 часов.",
+    "en": "A message can be changed within 48 hours."
+  },
+  "Bu xabar o‘chirilgan.": {
+    "ru": "Это сообщение удалено.",
+    "en": "This message was deleted."
+  },
+  "Bu hujjatni ko‘rish huquqingiz yo‘q.": {
+    "ru": "У вас нет доступа к этому документу.",
+    "en": "You do not have access to this document."
+  },
+  "Hujjat biriktirish serverda hali yoqilmagan.": {
+    "ru": "Прикрепление документов на сервере ещё не включено.",
+    "en": "Attaching documents is not enabled on the server yet."
+  },
+  "Diskda joy tugagan. Joy bo‘shating yoki Tokenlar va obuna sahifasida diskni kengaytiring.": {
+    "ru": "На диске закончилось место. Освободите место или увеличьте диск на странице «Токены и подписка».",
+    "en": "The disk is full. Free up space or extend the disk on the Tokens and subscription page."
+  },
+  "Fayl 25 MB dan katta. Uni Disk bo‘limiga yuklab, havolasini yuboring.": {
+    "ru": "Файл больше 25 МБ. Загрузите его в раздел «Диск» и отправьте ссылку.",
+    "en": "The file is larger than 25 MB. Upload it to Disk and send the link."
+  },
+  "Bu turdagi faylni yuborib bo‘lmaydi (dastur va skriptlar taqiqlangan).": {
+    "ru": "Файлы этого типа отправлять нельзя (программы и скрипты запрещены).",
+    "en": "This file type cannot be sent (programs and scripts are not allowed)."
+  },
+  "Fayl bo‘sh.": {
+    "ru": "Файл пустой.",
+    "en": "The file is empty."
+  },
+  "Fayl shu qurilma xotirasidan chiqib ketgan. Qaytadan tanlang.": {
+    "ru": "Файла больше нет в памяти этого устройства. Выберите его заново.",
+    "en": "The file is no longer in this device’s memory. Choose it again."
+  },
+  "Yakshanba": {
+    "ru": "Воскресенье",
+    "en": "Sunday"
+  },
+  "Dushanba": {
+    "ru": "Понедельник",
+    "en": "Monday"
+  },
+  "Seshanba": {
+    "ru": "Вторник",
+    "en": "Tuesday"
+  },
+  "Chorshanba": {
+    "ru": "Среда",
+    "en": "Wednesday"
+  },
+  "Payshanba": {
+    "ru": "Четверг",
+    "en": "Thursday"
+  },
+  "Juma": {
+    "ru": "Пятница",
+    "en": "Friday"
+  },
+  "Shanba": {
+    "ru": "Суббота",
+    "en": "Saturday"
+  },
+  "Yak": {
+    "ru": "Вс",
+    "en": "Sun"
+  },
+  "Dush": {
+    "ru": "Пн",
+    "en": "Mon"
+  },
+  "Sesh": {
+    "ru": "Вт",
+    "en": "Tue"
+  },
+  "Chor": {
+    "ru": "Ср",
+    "en": "Wed"
+  },
+  "Pay": {
+    "ru": "Чт",
+    "en": "Thu"
+  },
+  "Jum": {
+    "ru": "Пт",
+    "en": "Fri"
+  },
+  "Shan": {
+    "ru": "Сб",
+    "en": "Sat"
+  },
+  "yanvar": {
+    "ru": "январь",
+    "en": "January"
+  },
+  "fevral": {
+    "ru": "февраль",
+    "en": "February"
+  },
+  "mart": {
+    "ru": "март",
+    "en": "March"
+  },
+  "aprel": {
+    "ru": "апрель",
+    "en": "April"
+  },
+  "may": {
+    "ru": "май",
+    "en": "May"
+  },
+  "iyun": {
+    "ru": "июнь",
+    "en": "June"
+  },
+  "iyul": {
+    "ru": "июль",
+    "en": "July"
+  },
+  "avgust": {
+    "ru": "август",
+    "en": "August"
+  },
+  "sentabr": {
+    "ru": "сентябрь",
+    "en": "September"
+  },
+  "oktabr": {
+    "ru": "октябрь",
+    "en": "October"
+  },
+  "noyabr": {
+    "ru": "ноябрь",
+    "en": "November"
+  },
+  "dekabr": {
+    "ru": "декабрь",
+    "en": "December"
+  },
+  "Tekshirildi, tasdiq kutmoqda": {
+    "ru": "Проверен, ждёт утверждения",
+    "en": "Checked, awaiting approval"
+  },
+  "Xaridda": {
+    "ru": "В закупке",
+    "en": "Being purchased"
+  },
+  "Buyurtma berilgan": {
+    "ru": "Заказано",
+    "en": "Ordered"
+  },
+  "Qisman yetkazilgan": {
+    "ru": "Доставлено частично",
+    "en": "Partly delivered"
+  },
+  "Zayavkani tasdiqlash": {
+    "ru": "Утвердить заявку",
+    "en": "Approve the request"
+  },
+  "Kimni eslatish": {
+    "ru": "Кого упомянуть",
+    "en": "Mention someone"
+  },
+  "Xabar matni": {
+    "ru": "Текст сообщения",
+    "en": "Message text"
+  },
+  "Rasm yoki fayl": {
+    "ru": "Фото или файл",
+    "en": "Photo or file"
+  },
+  "QURAI hujjati (F-2, АОСР, zayavka)": {
+    "ru": "Документ QURAI (Ф-2, АОСР, заявка)",
+    "en": "QURAI document (F-2, AOSR, request)"
+  }
+}

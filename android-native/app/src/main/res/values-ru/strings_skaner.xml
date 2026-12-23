@@ -62,4 +62,20 @@
     <string name="skan_qr_joriy">Открыть действующую редакцию</string>
     <string name="skan_qr_saytda">Открыть страницу проверки</string>
     <string name="skan_qr_qayta">Проверить снова</string>
+
+    <string name="skan_win_havola">Ссылка или код документа</string>
+    <string name="skan_win_tekshir">Проверить</string>
+    <string name="skan_win_fayl">Скан-файл: что делаем?</string>
+    <string name="skan_win_demo">В демо-режиме файлы не отправляются</string>
+    <string name="skan_win_tanlash">Выбрать PDF или фото</string>
+    <string name="skan_win_tanlang">Выберите скан-файл</string>
+    <string name="skan_win_oqilmadi">Файл не читается или больше 12 МБ (PDF или фото).</string>
+    <string name="skan_win_yuborilmagan">Неотправленные файлы</string>
+    <string name="skan_win_navbatda">В очереди: отправится сам</string>
+    <string name="skan_win_rad">Сервер не принял</string>
+    <string name="skan_win_navbatdan">Убрать из очереди</string>
+    <string name="skan_win_ochadi">Неотправленный файл будет удалён полностью, его придётся выбрать заново.</string>
+    <string name="skan_win_nusxa">Это копия бумажного документа, а не электронная подпись.</string>
+    <string name="skan_win_bet">стр.</string>
+    <string name="skan_win_saqlanmadi">Не удалось сохранить файл в очередь.</string>
 </resources>

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Jadval qatorlari LOYIHA › SHARTNOMA guruhlarida (docs/IYERARXIYA.md). `<tbody>` ichida `rows.map(render)` o'rniga ishlatiladi.
  * Guruh yakuni ixtiyoriy (`yakun`): faqat qatorlarda allaqachon bor raqamlar, `yigindi2Qatiy` bilan (biri noma'lum — yakun ham noma'lum).
  */
@@ -23,7 +23,7 @@ export function GuruhliTbody<Q>(p: {
 }) {
   const k = useKompaniya();
   const kid = p.kompaniyaId ?? k?.joriy?.id ?? null;
-  const m = useIyerarxiya(kid);
+  const m = useIyerarxiya(p.qatorlar.length ? kid : null, true);
   const { qatorlar, obyektId } = p;
   const daraxt = useMemo(() => daraxtQur([...new Set(qatorlar.map((q) => obyektId(q) ?? 0))].map((id) => ({ id, nom: null })), m), [qatorlar, obyektId, m]);
   const guruhlar = useJadvalGuruhlari(daraxt, qatorlar, (q) => obyektId(q) ?? 0, `${p.joy}:${kid ?? '-'}`);
@@ -51,7 +51,7 @@ export function GuruhliBandlar<Q>(p: {
   kompaniyaId?: number | null;
 }) {
   const k = useKompaniya();
-  const m = useIyerarxiya(p.kompaniyaId ?? k?.joriy?.id ?? null);
+  const m = useIyerarxiya(p.bandlar.length ? (p.kompaniyaId ?? k?.joriy?.id ?? null) : null, true);
   if (!m) return <>{p.bandlar.map((q, i) => p.band(q, i))}</>;
   const Sarlavha = p.as ?? 'div';
   const daraxt = daraxtQur([...new Set(p.bandlar.map((q) => p.obyektId(q) ?? 0))].map((id) => ({ id, nom: null })), m);

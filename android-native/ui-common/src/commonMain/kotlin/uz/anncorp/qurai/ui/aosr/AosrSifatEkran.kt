@@ -2,6 +2,7 @@ package uz.anncorp.qurai.ui.aosr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -43,6 +44,7 @@ internal fun AosrSifatEkran(c: AosrContext, o: AosrObyekt) {
     var kirimlar by remember { mutableStateOf<KOut<List<KirimQator>>?>(null) }
     var tanlash by remember { mutableStateOf(false) }
     var kirim by remember { mutableStateOf<KirimQator?>(null) }
+    var sxema by remember { mutableStateOf(false) }
     var yopish by remember { mutableStateOf<Pair<NazoratYozuv, String>?>(null) }
     val yoza = aosrYozaOladi(c.role)
     val bugun = bugunToshkent(c.nowMillis())
@@ -54,7 +56,7 @@ internal fun AosrSifatEkran(c: AosrContext, o: AosrObyekt) {
     fun son(v: Double?, birlik: String?) = (v?.let { aosrHajmMatni(it) } ?: "—") + (birlik?.let { " $it" } ?: "")
 
     xabar?.let { QNote(it, tone = QTone.Ok) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val n = (naz as? KOut.Ok)?.v
         if (yoza && n != null) QButton(t("Yangi tekshiruv"), {
             tanlash = true; kirimlar = null
@@ -108,7 +110,9 @@ internal fun AosrSifatEkran(c: AosrContext, o: AosrObyekt) {
             }
         }
     }
-    c.openWeb?.let { w -> QButton(t("Sxema / geodeziya qo‘shish (saytda)"), { w("/admin/maydon") }, kind = QButtonKind.Secondary) }
+    if (yoza) QButton(t("Ijro sxemasi qo‘shish"), { xabar = null; sxema = true }, kind = QButtonKind.Secondary)
+    if (sxema) SxemaDialog(c, o, bugun, { sxema = false }) { sxema = false; xabar = t("✓ Sxema yozildi"); nonce++ }
+    c.openWeb?.let { w -> QButton(t("Geodeziya va chetlanishlar (saytda)"), { w("/admin/maydon") }, kind = QButtonKind.Secondary) }
 
     if (tanlash) QDialog(t("Kirimni tanlang"), { tanlash = false }) {
         when (val r = kirimlar) {
@@ -146,7 +150,7 @@ private fun NazoratDialog(c: AosrContext, o: AosrObyekt, k: KirimQator, bugun: S
     }) {
         Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             xato?.let { QNote(it, tone = QTone.Danger) }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 NAZORAT_NATIJALAR.forEach { n -> QButton(nazoratNomi(t, n), { f = f.copy(natija = n) }, kind = if (f.natija == n) QButtonKind.Primary else QButtonKind.Secondary) }
             }
             if (f.natija == "rad") QInput(f.radMiqdor, { f = f.copy(radMiqdor = it) }, Modifier.fillMaxWidth(), label = t("Rad miqdori"))

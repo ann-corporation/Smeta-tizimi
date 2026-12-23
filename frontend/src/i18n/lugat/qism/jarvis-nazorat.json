@@ -1,0 +1,11 @@
+{
+  "Pul qayerda qotib qolgan?": { "ru": "Где застряли деньги?", "en": "Where is the money stuck?" },
+  "Qaysi obyekt zararda va nega?": { "ru": "Какие объекты в убытке и почему?", "en": "Which sites are losing money and why?" },
+  "Kim kechiktiryapti?": { "ru": "Кто задерживает?", "en": "Who is causing delays?" },
+  "Material smeta va haqiqat farqi qancha?": { "ru": "Расхождение материалов по смете и факту?", "en": "How do actual materials differ from the estimate?" },
+  "Bu oyga qancha pul kerak?": { "ru": "Сколько денег нужно в этом месяце?", "en": "How much money is needed this month?" },
+  "Qaysi yetkazib beruvchi qimmatlashtirdi?": { "ru": "Какой поставщик подорожал?", "en": "Which supplier raised prices?" },
+  "Nechta kirim narxsiz?": { "ru": "Сколько приходов без цены?", "en": "How many receipts have no price?" },
+  "Imzo kutayotgan hujjatlar bormi?": { "ru": "Какие документы ждут подписи?", "en": "Which documents await signature?" },
+  "PTO hujjat qarzi qancha?": { "ru": "Какой долг ПТО по документам?", "en": "What is the PTO document debt?" }
+}

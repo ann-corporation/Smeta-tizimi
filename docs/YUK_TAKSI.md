@@ -21,6 +21,24 @@ Bu hujjat koddan yozilgan (22.12.2026). «Bor» — kodda bor va qaysi fayl; «Y
 
 Uchta mashina reestri bor va hali bitta emas: `t2_tr_*` (o'z parki, reys, yoqilg'i), `t2_yb_*` (birja), `t2_texnika_*` (ijara). Ko'prik: `t2_yb_mashina.tr_mashina_id` ustuni bor, lekin uni to'ldiradigan oqim yo'q.
 
+## Jarayon boshidan oxirigacha (holat: 18.02.2027 kodi)
+
+| # | Haqiqiy qadam | Tizimda | Bosish (kim) | Qolgan kamchilik |
+|---|---|---|---|---|
+| 1 | Buyurtma: nima, qayerdan, qayerga, og'irlik/hajm, mashina turi | Bor: «Yuk chaqirish», zayavka/buyurtmadan to'ladi, obyekt nuqtasi bir marta saqlanadi | 2 (buyurtmachi) | Ombor chiqim/ko'chirishdan ochish yo'q |
+| 2 | Narx va takliflar | Bor: qat'iy narx yoki taklif so'rash | 1 | Narxni server qulflamaydi (egasi qarori) |
+| 3 | Haydovchi tanlash / biriktirish | Bor: yaqin yuklar lentasi, navbat bilan taklif, firma tayinlashi | 1 (haydovchi), 2 (dispetcher) | Navbat sukutda o'chiq (egasi qarori) |
+| 4 | Yuklash | Bor: «Keldim», «Yuklandi», foto | 2-3 (haydovchi) | Tarozi cheki alohida dalil emas |
+| 5 | Yo'lda | Qisman: oxirgi joy (sahifa ochiq paytda), marshrut bo'yicha ETA | 0 | Jonli GPS va fon joylashuvi yo'q (pastda) |
+| 6 | Tushirish | Bor: foto, qabul qiluvchi, imzo/kod, yakuniy tasdiq | 3 (haydovchi), 1 (buyurtmachi) | — |
+| 7 | Hujjatlar: TTN, yo'l varag'i, akt | Bor (ekranda), buyurtma ma'lumotidan; raqam `ЮТ-<reys>`. **Yangi:** fotolar va qadam vaqtlari kuzatuv va reys sahifasida | 1 | Yuklab olish: token kaliti va huquqiy tasdiq |
+| 8 | Obyekt omboriga kirim | **Yangi:** reys kartasidan shu buyurtmaning qabul oynasi (`?qabul=`), mavjud `t2_buyurtma_qabul_v1` | 2 (ombor) | Buyurtmasiz (faqat zayavka yoki qo'lda) reys kirimga bog'lanmaydi |
+| 9 | Xarajat va to'lov | **Yangi:** reys narxi obyekt xarajatiga (mavjud `t2_xarajat_kirit_v1`, МАШ, QQS siz, bir reys — bitta yozuv) | 1 (moliya) | Tashuvchiga to'lov va qarzdorlik yuritilmaydi |
+
+Reys yakuni migratsiyasi: `20270218110000_t2_yuk_reys_yakun_v1` (yozilgan, **qo'llanmagan**; qo'llanguncha yangi blok ko'rinmaydi). Taxmin: xarajat moddasi o'z parki reysidagidek МАШ, QQS siz — egasi boshqasini aytsa o'zgaradi.
+
+**Real vaqtli GPS uchun kerak bo'ladiganlar:** Android/iOS ilovasida fon joylashuvi (ruxsat matni va do'kon tekshiruvi), joy oqimi uchun doimiy kanal (WebSocket/Durable Object) va saqlash chegarasi, pulli xarita/marshrut provayderi (tirbandlik bilan ETA) va shartnomasi, haydovchidan joylashuvga rozilik matni.
+
 ## Buyurtmachi (prorab / ta'minotchi)
 
 | Qadam | Bor | Yo'q |
@@ -82,7 +100,7 @@ Uchta mashina reestri bor va hali bitta emas: `t2_tr_*` (o'z parki, reys, yoqilg
 | 10 | Bitta haydovchiga taklif + taymer + keyingisiga o'tish | Qoldi — migratsiya + server ishi (taklif navbati jadvali, muddati o'tganda keyingisi); qaysi biri (hammaga / navbat bilan) — egasi tanlovi |
 | 11 | Onlayn holat va joy eskirsa bildirishnoma ketmasin | Qoldi — triggerga `joy_vaqt` sharti (migratsiya) |
 | 12 | TTN, yo'l varag'i, xizmat akti (rasmiy shakl, ruscha) | **Kodda yopildi** (pastdagi «Reys bitimi va hujjatlari»): ekranda ko'rinadi; yuklab olish — token kaliti va huquqiy tasdiq kutilmoqda |
-| 13 | Reys narxi → obyekt xarajati | Qoldi — pul qoidasi: egasi qarori |
+| 13 | Reys narxi → obyekt xarajati | **Kodda yopildi** (20270218110000, qo'llanmagan): foydalanuvchi bosganda, МАШ, QQS siz |
 | 14 | Server narxni hisoblasin va qulflasin | Qoldi — tarif qoidasi: egasi qarori |
 | 15 | Hajm (m³) formada; tarozi cheki dalil turi; ETA; jonli oqim | Qoldi |
 | 16 | Uchta mashina reestrini bog'lash (`tr_mashina_id`) | Qoldi |
